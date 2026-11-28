@@ -7,6 +7,8 @@
     "puerto": "auto"
   },
 
+  "_standby_automatico": "true = a las 19:00 (jueves a sabado) las luces pasan solas a Standby. Cote, 28 nov: apagado hasta la proxima semana.",
+  "standby_automatico": false,
   "servidor": { "puerto": 8080 },
 
   "acceso": {

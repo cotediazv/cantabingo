@@ -419,7 +419,11 @@ namespace KRB {
     // Luces en Standby solas a las 19:00, jueves a sabado (Cote, 27 nov). Una vez por noche, hasta las 00:30; si el programa
     // parte dentro de ese rato (por ejemplo, despues de un corte de luz), tambien, porque el cable parte con todo apagado.
     static string standbyNoche = null;
+    // Interruptor (Cote, 28 nov: «el aviso automatico para que hoy se prendan solas las luces a las 7, desactivenlo… de la
+    // proxima semana empezamos con eso»): apagado. Se vuelve a prender con "standby_automatico": true en luces.json.
+    public static bool StandbyAuto = false;
     public static void RevisarStandby() {
+      if (!StandbyAuto) return;
       DateTime t = Reloj ?? DateTime.Now, d = t.AddHours(-6).Date; double m = (t - d).TotalMinutes; int dw = (int)d.DayOfWeek;
       string noche = d.ToString("yyyy-MM-dd");
       // la noche ya hecha queda en un archivo: si el programa se vuelve a abrir en pleno show, NO repite el Standby
@@ -1318,6 +1322,8 @@ try {
 } catch {}
 $estadoCable = if ([KRB.Dmx]::Conectado) { "cable conectado (" + [KRB.Dmx]::PuertoUsado + ")" } elseif ([KRB.Dmx]::Tipo -eq "simulacion") { "modo simulacion" } else { "SIN CABLE: " + [KRB.Dmx]::Error }
 [KRB.Bitacora]::Anotar("Se abrio la suite de luces (" + $estadoCable + ")")
+# Standby automatico de las 19:00 (jue a sab): solo si luces.json lo pide (Cote, 28 nov: desactivado hasta la proxima semana)
+[KRB.Obs]::StandbyAuto = ($cfg.standby_automatico -eq $true)
 [KRB.Obs]::Iniciar($root)
 [KRB.Web]::CargarMaster()
 [KRB.Web]::CargarSesiones()
