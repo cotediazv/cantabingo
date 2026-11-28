@@ -3182,22 +3182,14 @@ async function djAplicar(i, auto){
   const mg = master; if (e.grupo === 'Standby') master = mg * 0.5;
   let capas; try { capas = djEstado.auto && e.grupo === 'Standby' ? capasStandbyAuto(e) : e.capas(); } finally { master = mg; }
   const seg = 60 / djEstado.bpm;
-  // Cambio de escena SIN parpadeo (Cote, 28 nov: «al cambiar de stand-by a previa… todas las luces parpadean tres veces»).
-  // Antes: se apagaban todos los efectos, despues el fondo y despues, uno por uno, los efectos nuevos: entre medio las luces
-  // se apagaban. Ahora: 1) de una vez, el primer paso de la escena nueva (y apagado lo que no usa); 2) los efectos nuevos
-  // reemplazan a los viejos del mismo nombre; 3) recien al final se quitan los efectos viejos que sobran.
-  const nuevos = capas.map(c => c.id);
-  let viejos = []; try { const st = await api('/api/estado'); viejos = (st.efectos || []).filter(id => !nuevos.includes(id)); } catch(e){ viejos = null; }
+  await efecto('todos', {todos: 'off'});
   // lo que no tocan las capas queda apagado (y los canales fijos de cada equipo en su valor)
   const base = {}; conf.grupos.forEach(g => Object.assign(base, valoresGrupo(g, {color: null, intensidad: 0})));
   capas.forEach(c => Object.keys(c.pasos[0] || {}).forEach(k => delete base[k]));
   djSeguidas().forEach(id => Object.assign(base, valoresGrupo(grupo(id))));   // las cabezas que sigue el DJ quedan como estan
-  const inicio = { ...base }; capas.forEach(c => Object.assign(inicio, c.pasos[0] || {}));
-  await enviar(inicio, 0);
-  const arrancar = () => Promise.all(capas.map(c => { const p = {tipo: 'sec', pasos: pasosTxt(c.pasos), t: (c.seg != null ? c.seg : c.ritmo * seg).toFixed(3), fx: c.fx, ritmo: c.ritmo};
-    return p.pasos.length > 1500 ? efectoPost(c.id, p) : efecto(c.id, p); }));        // las largas (Standby de 9 min) van por POST
-  if (viejos === null){ await efecto('todos', {todos: 'off'}); await arrancar(); }      // no se supo que habia: como antes
-  else { await arrancar(); viejos.forEach(id => efecto(id, {off: '1'})); }
+  enviar(base, 0);
+  capas.forEach(c => { const p = {tipo: 'sec', pasos: pasosTxt(c.pasos), t: (c.seg != null ? c.seg : c.ritmo * seg).toFixed(3), fx: c.fx, ritmo: c.ritmo};
+    p.pasos.length > 1500 ? efectoPost(c.id, p) : efecto(c.id, p); });                  // las largas (Standby de 9 min) van por POST
 }
 /* Ordenes del mini panel (pagina del karaoke de la sala light de Kennedy) */
 const MINI_ORIGEN = o => /^https:\/\/([a-z0-9-]+\.)*(onrender\.com|krbstage\.cl)$/.test(o) || /^http:\/\/localhost(:\d+)?$/.test(o);
