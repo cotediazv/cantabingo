@@ -2284,7 +2284,15 @@ function dibujar3D(){
   };
   window.addEventListener('resize', aplicar);
   aplicar();
-  (function cuadro(){ if (V.sucio) dibujar3D(); requestAnimationFrame(cuadro); })();
+  const V2VIS = { ve: true, firma: '', t: 0 };
+  if (V2 && window.IntersectionObserver) new IntersectionObserver(es => { V2VIS.ve = es[0].isIntersecting; }).observe($('vista'));
+  (function cuadro(t){
+    if (V2){                                                          // panel nuevo: solo cuando cambia lo que sale por el cable
+      if (!document.hidden && V2VIS.ve && !document.body.classList.contains('d2-seguir') && t - V2VIS.t >= 32){
+        const s = V.salida, f = s ? s.join(',') : '';
+        if (f !== V2VIS.firma || V.forzar){ V2VIS.firma = f; V.forzar = false; V2VIS.t = t; dibujar3D(); } }
+    } else if (V.sucio) dibujar3D();
+    requestAnimationFrame(cuadro); })(0);
 })();
 /* Mientras la vista esta abierta, pide al Dell lo que sale por el cable ~7 veces por segundo */
 async function sondearVista(){
@@ -4291,19 +4299,19 @@ function pvTamano(){
   else { pvEscenario(PV.base); pvEmisivo(PV.emis); pvPublico(PV.frente); pvPersona(PV.per); }
 }
 // Cámara fija de la vista previa 3D: de frente, desde el público, a la altura de la cámara de la transmisión
-const PLANO_TOMA = { cam: [0.3, 1.5, 4.9], mira: [0.3, 2.45, -2.0] };
+const PLANO_TOMA = { cam: [-0.25, 1.9, 12.6], mira: [-0.25, 2.47, -2.0] };   // teleobjetivo, como la cámara de la transmisión
 { const c = (PARAMS.get('cam') || '').split(',').map(Number); if (c.length === 6 && c.every(isFinite)){ PLANO_TOMA.cam = c.slice(0, 3); PLANO_TOMA.mira = c.slice(3); } }   // para afinar el encuadre
 function pv3dTamano(){
   const caja = $('d2prev'), vi = $('vista'); if (!caja || !vi) return;
   const maxH = parseFloat(getComputedStyle($('d2cv')).maxHeight) || 1e9, ancho = caja.clientWidth || 300;
   let w = ancho, h = w * PV_H / PV_W; if (h > maxH){ h = maxH; w = h * PV_W / PV_H; }
-  vi.style.width = Math.round(w) + 'px'; vi.style.height = Math.round(h) + 'px'; V.aspecto = null; plano(PLANO_TOMA.cam, PLANO_TOMA.mira); V.sucio = true;
+  vi.style.width = Math.round(w) + 'px'; vi.style.height = Math.round(h) + 'px'; V.aspecto = null; plano(PLANO_TOMA.cam, PLANO_TOMA.mira); V.sucio = true; V.forzar = true;
 }
 function pv3dArmar(){
   $('d2cv').style.display = 'none'; $('d2prev').querySelector('.d2pv').insertBefore($('vista'), $('d2esc'));
   $('vista').classList.remove('oculta'); $('vista').style.setProperty('--vh', '100%');
   djToma = function(){ plano(PLANO_TOMA.cam, PLANO_TOMA.mira); V.sucio = true; };      // siempre la misma toma, también en Standby
-  V.fov = (+PARAMS.get('fov') || 62) * Math.PI / 180; pv3dTamano();
+  V.fov = (+PARAMS.get('fov') || 22) * Math.PI / 180; pv3dTamano();
   window.addEventListener('resize', () => setTimeout(pv3dTamano, 100));
   if (window.ResizeObserver) new ResizeObserver(() => pv3dTamano()).observe($('d2prev'));
 }
