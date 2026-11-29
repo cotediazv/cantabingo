@@ -429,6 +429,28 @@
   body.d2-3d .d2pv #vista{margin:0;border:0;border-radius:0;pointer-events:none;display:block}
   body.d2-3d .d2pv #vista canvas{width:100% !important;height:100% !important}
   body.d2-3d .d2pv #vista .nav3d, body.d2-3d .d2pv #vista .vistas3d, body.d2-3d .d2pv #vista .bar{display:none !important}
+  .d2grid button{padding-top:16px !important}
+  .d2grid button .d2mini{position:absolute;left:7px;right:0;top:0;height:9px;background:var(--g)}
+  .d2grid button::before{display:none}
+  .d2grid button small{display:block;font-size:11px;font-weight:700;color:#9aa0ae;margin-top:2px;text-transform:uppercase;letter-spacing:.5px}
+  .d2grid{grid-auto-rows:minmax(56px,auto) !important;align-content:start !important}
+  /* Revisión de Code 1 (29 nov): todo lo tocable de 44 px o más, letra de 14 px o más */
+  body.en-sala .d2top > b, body.en-sala #d2dot{display:none}
+  .d2tabs button{min-height:44px;font-size:15px}
+  .d2chips button{min-height:44px;font-size:14px;color:#fff;background:linear-gradient(rgba(12,13,18,.55),rgba(12,13,18,.55)),var(--g);border-color:transparent;text-shadow:0 1px 2px #000}
+  .d2chips button::before{display:none}
+  .d2chips button.act{background:linear-gradient(rgba(255,255,255,.08),rgba(255,255,255,.08)),var(--g);color:#fff;border-color:#fff;box-shadow:inset 0 0 0 2px #fff}
+  .d2gru button{min-height:46px;font-size:14px}
+  .d2pal{grid-template-columns:repeat(8,minmax(0,1fr)) !important}
+  .d2pal button{height:44px !important;aspect-ratio:auto !important}
+  .d2est.solo{grid-template-columns:1fr}
+  .d2est button[hidden]{display:none}
+  body.dj2 .djint{margin-bottom:max(8px, env(safe-area-inset-bottom));min-height:44px;display:flex;align-items:center;gap:10px}
+  body.dj2 .djint input{height:36px}
+  .d2fila{grid-template-columns:1fr !important}
+  #d2mesa{overflow-y:auto;overscroll-behavior:contain}
+  @media (max-height:700px){ body.d2-mesa .d2prev canvas, body.d2-mesa .d2pv #vista{max-height:20vh} .d2pal button{height:40px !important} }
+  #d2ajustar{justify-self:end;background:transparent;border:0;color:#9aa0ae;font-size:14px;font-weight:700;text-decoration:underline;min-height:44px;padding:0 4px;margin-top:4px}
   /* teléfono acostado o pantalla ancha: a la izquierda la vista (o el mapa), a la derecha los botones */
   @media (orientation:landscape) and (min-width:560px){
     body.dj2 #dj2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;column-gap:12px;row-gap:8px}
@@ -809,6 +831,7 @@ const MINI = DJ && PARAMS.get('mini') === '1';
 // Panel del DJ nuevo (Cote, 29 nov): bancos por temática, vista previa en plano y Seguir simple. Va aparte (?v2=1): el de hoy queda igual.
 const V2 = DJ && !MINI && !ESTACION && PARAMS.has('v2');
 if (V2) document.body.classList.add('dj2');
+if (V2 && PARAMS.get('en') === 'sala') document.body.classList.add('en-sala');
 // Vista previa con la representación 3D del salón y la cámara fija de frente, como la toma de la transmisión (Cote, 29 nov).
 // ?vista=2d deja el dibujo plano con el motor de luz (en pausa hasta que Cote elija).
 const V2_3D = V2 && PARAMS.get('vista') !== '2d'; window.V2_3D = V2_3D;
@@ -4043,11 +4066,68 @@ function bSeguidorSolo(T){
   col.fondo = T[0]; if (cab){ col[cab] = 'blanco'; const p = djPosEsc()[cab]; pos[cab] = { pan: p.pan, tilt: p.tilt, zoom: 12 }; }
   return [capa('col', [pasoColor(col, { fondo: 15 })], 16), capa('mov', [pasoPos(pos)], 16)];
 }
+// --- Más escenas por banco (revisión de Code 1 y Code 0, 29 nov: «son 7 escenas, no 56»): distintas combinaciones de qué
+// grupos van prendidos, a qué fuerza y con qué movimiento, ordenadas por energía. Nombres: propuesta hasta que Cote elija.
+const apagados = () => { const c = {}; conf.grupos.forEach(g => c[g.id] = null); return c; };
+// Solo la pared: fondo, costados y batería del tono del banco, quietos; nada más
+function bPared(T){ const col = apagados(), int = {}; ['fondo', 'perimetrales', 'bateria'].forEach((id, j) => { col[id] = T[[1, 0, 2][j] % T.length]; int[id] = 80; });
+  return [capa('col', [pasoColor(col, int)], 16)]; }
+// Contraluz: solo los focos del piso, fuertes; quien canta queda en silueta
+function bContraluz(T){ const col = apagados(), int = {}; col.perimetrales = T[0]; col.bateria = T[T.length - 1]; int.perimetrales = 100; int.bateria = 100;
+  return [capa('col', [pasoColor(col, int)], 16)]; }
+// Frente cálido: la persona en blanco cálido y la pared del tono del banco, suave
+function bFrenteCalido(T){ const col = apagados(), int = {}; ['fondo', 'perimetrales', 'bateria'].forEach(id => { col[id] = T[1 % T.length]; int[id] = 40; });
+  Object.assign(col, blancoFrente()); return [capa('col', [pasoColor(col, int)], 16), capa('mov', [pasoPos(djPosEsc())], 16)]; }
+// De lado a lado: un degradado quieto, cada grupo un tono vecino (del más oscuro abajo al más claro arriba)
+function bDegradado(T){ const col = apagados(), int = {}; [['perimetrales', 0], ['bateria', 1], ['fondo', 2], ['mini', 3], ['mini_columnas', 3]].forEach(([id, k]) => { col[id] = T[Math.min(k, T.length - 1)]; int[id] = 90; });
+  return [capa('col', [pasoColor(col, int)], 16), porTiempo(capa('mini', N(4).map(() => pasoPos(djMiniSuave())), 1, 1), 5)]; }
+// Dos tonos: dos tonos vecinos que se turnan por grupos, cada 2 golpes
+function bDosTonos(T){ const a = T[0], b = T[T.length > 2 ? 2 : 1];
+  const pasos = [0, 1].map(k => { const col = apagados(), int = {}; B_SUP().forEach((id, j) => { col[id] = (j + k) % 2 ? a : b; int[id] = 90; }); Object.assign(col, blancoFrente()); return pasoColor(col, int); });
+  return [capa('col', pasos, 2, 0.5), movFrente()]; }
+// Cabezas cruzadas: las 3 cabezas quietas, cruzando el escenario en el tono claro; la pared oscura
+function bCruzadas(T){ const col = apagados(), int = {}; segIds().forEach(id => { col[id] = T[T.length - 1]; int[id] = 90; }); col.fondo = T[0]; int.fondo = 25;
+  const pos = {}; segIds().forEach((id, j) => pos[id] = apuntarCabeza(id, [[-2.2, 1.2, -2.6], [2.2, 1.2, -2.6], [0, 1.4, -3.4]][j % 3]));
+  return [capa('col', [pasoColor(col, int)], 16), capa('mov', [pasoPos(pos)], 16)]; }
+// Barrido lento: las cabezas recorren el salón despacio en el tono del banco
+function bBarrido(T){ const col = apagados(), int = {}; segIds().forEach(id => { col[id] = T[1 % T.length]; int[id] = 80; }); ['fondo', 'perimetrales', 'bateria'].forEach(id => { col[id] = T[0]; int[id] = 45; });
+  return [capa('col', [pasoColor(col, int)], 16), porTiempo(capa('mov', N(8).map(() => pasoPos(posCab('salon'))), 1, 1), 3.5)]; }
+// Escena propia de cada banco
+const B_PROPIAS = {
+  'Azules': { n: 'Noche', e: 1, f: T => { const col = apagados(), int = {}; col.fondo = 'azul_profundo'; col.perimetrales = 'azul_profundo'; int.fondo = 35; int.perimetrales = 25; djMini().forEach(id => { col[id] = 'azul'; int[id] = 30; });
+    return [capa('col', [pasoColor(col, int)], 16), porTiempo(capa('mini', N(4).map(() => pasoPos(djMiniSuave())), 1, 1), 6)]; } },
+  'Azul y violeta': { n: 'Mar', e: 1, f: T => bAgua(['azul_profundo', 'azul', 'violeta', 'azul'], false).map(c => c.id === 'dj-col' ? { ...c, seg: 4 } : c) },
+  'Morados': { n: 'Violeta total', e: 3, f: T => { const col = apagados(), int = {}; conf.grupos.forEach(g => { col[g.id] = 'violeta'; int[g.id] = 100; }); col.frontales = 'lavanda'; int.frontales = 50;
+    return [capa('col', [pasoColor(col, int)], 16), porTiempo(capa('mov', N(6).map(() => pasoPos(posCab('salon'))), 1, 0.6), 1.6)]; } },
+  'Rojos y naranjos': { n: 'Fuego', e: 3, f: T => { const t = ['rojo', 'naranjo', 'rojo_profundo', 'ambar'];
+    const pasos = N(12).map(() => { const col = apagados(), int = {}; B_SUP().forEach(id => { col[id] = elegir(t); int[id] = 60 + Math.round(Math.random() * 40); }); return pasoColor(col, int); });
+    return [porTiempo(capa('col', pasos, 1, 0.4), 0.18)]; } },
+  'Dorados y ámbar': { n: 'Atardecer', e: 1, f: T => bAgua(['ambar', 'dorado', 'naranjo', 'dorado'], false).map(c => c.id === 'dj-col' ? { ...c, seg: 5 } : c) },
+  'Rosados': { n: 'Neón', e: 2, f: T => { const pasos = [0, 1].map(k => { const col = apagados(), int = {}; B_SUP().forEach((id, j) => { col[id] = (j + k) % 2 ? 'fucsia' : 'magenta'; int[id] = 100; }); return pasoColor(col, int); });
+    return [capa('col', pasos, 1, 0.1)]; } },
+  'Blancos': { n: 'Luz de sala', e: 1, f: T => { const col = apagados(), int = {}; ['fondo', 'perimetrales', 'bateria', 'frontales'].forEach(id => { col[id] = 'blanco_calido'; int[id] = 60; }); return [capa('col', [pasoColor(col, int)], 16)]; } },
+  'Fiesta de colores': { n: 'Arcoíris al ritmo', e: 3, f: T => { const c = ['rojo', 'naranjo', 'amarillo', 'lima', 'cian', 'azul', 'violeta', 'fucsia'];
+    const pasos = N(8).map(k => { const col = apagados(), int = {}; B_SUP().concat(segIds()).forEach((id, j) => { col[id] = c[(k + j) % 8]; int[id] = 100; }); return pasoColor(col, int); });
+    return [capa('col', pasos, 1, 0.2), capa('mov', N(8).map(() => pasoPos({ ...posCab('pista'), ...grupos(djMini(), posMini()) })), 2, 0.5)]; } }
+};
+// Miniatura con los colores reales de cada escena (los tonos que usa, en el orden en que aparecen)
+const B_MINI = {
+  'Agua': T => T, 'Agua con frente': T => ['blanco_calido', ...T], 'Va y vuelve': T => [T[1 % T.length], T[T.length - 1], T[1 % T.length]],
+  'Respira': T => [T[1 % T.length], '#000', T[1 % T.length]], 'Al ritmo': T => [...T, ...T], 'Estrobo': T => [T[1 % T.length], 'blanco', T[1 % T.length], 'blanco'],
+  'Seguidor solo': T => [T[0], '#000', 'blanco', '#000', T[0]], 'Solo la pared': T => [T[0], T[1 % T.length], T[2 % T.length]], 'Contraluz': T => ['#000', T[0], '#000', T[T.length - 1], '#000'],
+  'Frente cálido': T => [T[1 % T.length], 'blanco_calido', T[1 % T.length]], 'De lado a lado': T => T, 'Dos tonos': T => [T[0], T[2 % T.length], T[0], T[2 % T.length]],
+  'Cabezas cruzadas': T => ['#000', T[T.length - 1], '#000', T[T.length - 1], '#000'], 'Barrido lento': T => [T[0], T[1 % T.length], T[0]]
+};
+// e = energía: 1 calma, 2 media, 3 arriba (los botones van en ese orden)
 const B_PATRONES = [
-  { n: 'Agua', f: T => bAgua(T, false) }, { n: 'Agua con frente', f: T => bAgua(T, true) }, { n: 'Va y vuelve', f: bVaVuelve },
-  { n: 'Respira', f: bRespira }, { n: 'Al ritmo', f: bRitmo }, { n: 'Estrobo', f: bEstrobo }, { n: 'Seguidor solo', f: bSeguidorSolo }
+  { n: 'Seguidor solo', e: 1, f: bSeguidorSolo }, { n: 'Solo la pared', e: 1, f: bPared }, { n: 'Respira', e: 1, f: bRespira }, { n: 'Contraluz', e: 1, f: bContraluz },
+  { n: 'Frente cálido', e: 1, f: bFrenteCalido }, { n: 'Agua', e: 2, f: T => bAgua(T, false) }, { n: 'Agua con frente', e: 2, f: T => bAgua(T, true) },
+  { n: 'De lado a lado', e: 2, f: bDegradado }, { n: 'Va y vuelve', e: 2, f: bVaVuelve }, { n: 'Cabezas cruzadas', e: 2, f: bCruzadas }, { n: 'Barrido lento', e: 2, f: bBarrido },
+  { n: 'Dos tonos', e: 3, f: bDosTonos }, { n: 'Al ritmo', e: 3, f: bRitmo }, { n: 'Estrobo', e: 3, f: bEstrobo }
 ];
-if (V2) BANCOS.forEach(b => B_PATRONES.forEach(p => DJ_ESCENAS.push({ grupo: b.n, banco: true, n: p.n, i: '', g: degradado(b.t), capas: () => p.f(b.t) })));
+const miniG = cs => 'linear-gradient(90deg,' + cs.map(c => c[0] === '#' ? c : cssDe(c)).join(',') + ')';
+if (V2) BANCOS.forEach(b => { const p0 = B_PROPIAS[b.n], lista = B_PATRONES.concat(p0 ? [{ n: p0.n, e: p0.e, f: p0.f, propia: true }] : []).sort((x, y) => x.e - y.e);
+  lista.forEach(p => DJ_ESCENAS.push({ grupo: b.n, banco: true, n: p.n, e: p.e, i: '', g: p.propia ? degradado(b.t) : miniG((B_MINI[p.n] || (T => T))(b.t)), capas: () => p.f(b.t) })); });
 
 /* ---------- Vista previa: el escenario de Mercado Kennedy con el encuadre de la transmisión (Cote, 29 nov), dibujado en un
    lienzo (sin 3D, sin fotos). Se arma una vez el escenario «a plena luz» y, en cada cuadro, se multiplica por un mapa de la luz
@@ -4337,11 +4417,11 @@ async function pvBucle(){
 let d2Banco = '', d2Siempre = false;
 const D2_VIEJOS = () => [...new Set(DJ_ESCENAS.filter(e => !e.banco).map(e => e.grupo))];
 function d2VerBanco(g){
-  d2Banco = g; d2Siempre = D2_VIEJOS().includes(g); document.body.classList.toggle('d2-siempre', d2Siempre);
-  $('d2sub').hidden = !d2Siempre;
+  d2Siempre = g === '*' || D2_VIEJOS().includes(g); d2Banco = d2Siempre ? '*' : g; document.body.classList.toggle('d2-siempre', d2Siempre);
+  $('d2sub').hidden = true;
   const cont = $('d2grid'); cont.innerHTML = '';
-  DJ_ESCENAS.forEach((e, i) => { if (e.grupo !== g) return;
-    const b = document.createElement('button'); b.dataset.i = i; b.style.setProperty('--g', e.g); b.textContent = e.n;
+  DJ_ESCENAS.forEach((e, i) => { if (d2Siempre ? e.banco : e.grupo !== g) return;
+    const b = document.createElement('button'); b.dataset.i = i; b.style.setProperty('--g', e.g); b.innerHTML = `<span class="d2mini"></span>${e.n}${e.e ? `<small>${['', 'calma', 'media', 'arriba'][e.e]}</small>` : !e.banco ? `<small>${e.grupo}</small>` : ''}`;
     if (e.propia) b.classList.add('propia');
     b.onclick = () => { mesa.activa = false; mesa.corriendo = []; djAplicar(i); }; cont.appendChild(b); });
   dj2Pintar();
@@ -4351,7 +4431,7 @@ function dj2Pintar(){
   const e = DJ_ESCENAS[djEstado.escena], enSiempre = !!e && !e.banco;
   $('d2grid').querySelectorAll('button').forEach(b => b.classList.toggle('act', +b.dataset.i === djEstado.escena));
   $('d2chips').querySelectorAll('button').forEach(b => { const s = b.dataset.g === '*';
-    b.classList.toggle('act', s ? d2Siempre : b.dataset.g === d2Banco); b.classList.toggle('on', s ? enSiempre : !!e && b.dataset.g === e.grupo); });
+    b.classList.toggle('act', b.dataset.g === d2Banco); b.classList.toggle('on', s ? enSiempre : !!e && b.dataset.g === e.grupo); });
   $('d2sub').querySelectorAll('button').forEach(b => { b.classList.toggle('act', b.dataset.g === d2Banco); b.classList.toggle('on', !!e && b.dataset.g === e.grupo); });
   $('d2esc').textContent = e ? (e.grupo + ' · ' + e.n + (djEstado.auto ? ' · Automático' : '')) : (djSeg.activo ? 'Siguiendo al artista' : 'Sin escena');
   pvEtiqueta();
@@ -4501,7 +4581,8 @@ function mesaPintar(){
   $('d2pal').querySelectorAll('button').forEach(b => b.classList.toggle('act', (b.dataset.c || null) === x.c));
   $('d2fuerza').value = x.f; $('d2fuerzaTxt').textContent = x.f + '%';
   $('d2estrobo').classList.toggle('act', x.e);
-  $('d2lento').disabled = !x.e || x.v <= 0; $('d2rapido').disabled = !x.e || x.v >= MESA_VEL.length - 1;
+  $('d2lento').disabled = x.v <= 0; $('d2rapido').disabled = x.v >= MESA_VEL.length - 1; $('d2lento').hidden = $('d2rapido').hidden = !x.e;
+  document.querySelector('.d2est').classList.toggle('solo', !x.e);
   $('d2vel').textContent = x.e ? '●'.repeat(x.v + 1) + '○'.repeat(MESA_VEL.length - x.v - 1) : '';
 }
 function iniciarMesa(){
@@ -4584,7 +4665,7 @@ function iniciarDJ2(){
   const chip = (g, color, txt) => `<button data-g="${g}" style="--g:${color}">${txt || g}</button>`;
   $('d2chips').innerHTML = BANCOS.map(b => chip(b.n, degradado(b.t))).join('') + chip('*', 'linear-gradient(90deg,#2b55ff,#ff8a00,#ff3fa0,#9b3cff)', 'Los de siempre');
   $('d2sub').innerHTML = viejos.map(g => chip(g, (DJ_ESCENAS.find(e => e.grupo === g) || {}).g || '#888')).join('');
-  $('d2chips').querySelectorAll('button').forEach(b => b.onclick = () => d2VerBanco(b.dataset.g === '*' ? (d2Siempre ? d2Banco : viejos[0]) : b.dataset.g));
+  $('d2chips').querySelectorAll('button').forEach(b => b.onclick = () => d2VerBanco(b.dataset.g));
   $('d2sub').querySelectorAll('button').forEach(b => b.onclick = () => d2VerBanco(b.dataset.g));
   // Automático, Apagar e intensidad: los mismos botones del panel de hoy (con todo lo que ya hacen)
   $('djAuto').querySelector('small').textContent = 'dentro del banco';
