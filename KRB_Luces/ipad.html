@@ -347,7 +347,7 @@
   body.d2-mesa .d2prev canvas{max-height:36vh}
   @media (max-height:680px){ body.d2-siempre .d2prev canvas{max-height:19vh} body.d2-mesa .d2prev canvas{max-height:24vh} }
   @media (max-height:600px) and (orientation:portrait){ .d2prev canvas{max-height:22vh} }
-  .d2esc{position:absolute;left:8px;bottom:6px;font-size:12px;font-weight:700;color:#fff;background:#000a;padding:3px 8px;border-radius:8px;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .d2esc{position:absolute;left:8px;bottom:6px;line-height:1.3;font-size:12px;font-weight:700;color:#fff;background:#000a;padding:3px 8px;border-radius:8px;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .d2pag{display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0}
   .d2pag[hidden]{display:none}
   .d2chips,.d2sub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:0 0 auto}
@@ -426,6 +426,9 @@
     .d2venc.aj > *{grid-column:1} .d2venc.aj .d2pad{grid-column:2;grid-row:1 / 6;align-self:center}
     .d2pad button{padding:9px 0;font-size:20px}
   }
+  body.d2-3d .d2pv #vista{margin:0;border:0;border-radius:0;pointer-events:none;display:block}
+  body.d2-3d .d2pv #vista canvas{width:100% !important;height:100% !important}
+  body.d2-3d .d2pv #vista .nav3d, body.d2-3d .d2pv #vista .vistas3d, body.d2-3d .d2pv #vista .bar{display:none !important}
   /* teléfono acostado o pantalla ancha: a la izquierda la vista (o el mapa), a la derecha los botones */
   @media (orientation:landscape) and (min-width:560px){
     body.dj2 #dj2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;column-gap:12px;row-gap:8px}
@@ -806,6 +809,10 @@ const MINI = DJ && PARAMS.get('mini') === '1';
 // Panel del DJ nuevo (Cote, 29 nov): bancos por temática, vista previa en plano y Seguir simple. Va aparte (?v2=1): el de hoy queda igual.
 const V2 = DJ && !MINI && !ESTACION && PARAMS.has('v2');
 if (V2) document.body.classList.add('dj2');
+// Vista previa con la representación 3D del salón y la cámara fija de frente, como la toma de la transmisión (Cote, 29 nov).
+// ?vista=2d deja el dibujo plano con el motor de luz (en pausa hasta que Cote elija).
+const V2_3D = V2 && PARAMS.get('vista') !== '2d'; window.V2_3D = V2_3D;
+if (V2_3D) document.body.classList.add('d2-3d');
 if (DJ) document.body.classList.add('dj');
 const COLOR_CSS = {blanco_calido:'#ffd9a0',blanco:'#ffffff',azul:'#2b55ff',rojo:'#ff2a2a',verde:'#22dd55',lima:'#a6ff00',amarillo:'#ffbe00',ambar:'#ff8a00',morado:'#9b3cff',rosa:'#ff3fa0',cian:'#22e5ff'};
 // Las 4 marcas de calibracion: las que uso Cote en Kennedy (25 nov), con su lugar real en el salon (sal = [u, v] en metros:
@@ -2281,6 +2288,7 @@ function dibujar3D(){
 })();
 /* Mientras la vista esta abierta, pide al Dell lo que sale por el cable ~7 veces por segundo */
 async function sondearVista(){
+  if (V2) return;                                     // el panel nuevo pregunta por su cuenta cada 0,4 s (pvBucle)
   if (DEMO && !CONTROL) return;                       // en el demo la vista se actualiza en cada cuadro (bucleDemo); el control pregunta al demo
   if (!$('vista').classList.contains('oculta') && !document.hidden && !pidiendo){
     try { pintarEstado(await api('/api/estado')); } catch(e){}
@@ -3828,7 +3836,7 @@ function djMomento(nombre){
 function iniciarDJ(){
   // la vista 3D (lo que de verdad sale por el cable) arriba, con la toma fija del escenario de frente
   // (en la estacion de ritmo no: corre en el computador de OBS y no debe quitarle fuerza a la transmision)
-  if (ESTACION || MINI || EN_EL_DELL || V2){ $('djVista').style.display = 'none'; $('vista').classList.add('oculta'); }
+  if (ESTACION || MINI || EN_EL_DELL || (V2 && !V2_3D)){ $('djVista').style.display = 'none'; $('vista').classList.add('oculta'); }
   else { $('djVista').insertBefore($('vista'), $('djFrente'));
     $('vista').classList.remove('oculta'); $('vista').style.setProperty('--vh', '100%'); }
   tomaFija(); V.sucio = true;
@@ -4282,12 +4290,31 @@ function pvTamano(){
     pinta(PV.base, PV.svg.base); pinta(PV.emis, PV.svg.emis); pinta(PV.frente, PV.svg.pub); pinta(PV.per, PV.svg.per); }
   else { pvEscenario(PV.base); pvEmisivo(PV.emis); pvPublico(PV.frente); pvPersona(PV.per); }
 }
+// Cámara fija de la vista previa 3D: de frente, desde el público, a la altura de la cámara de la transmisión
+const PLANO_TOMA = { cam: [0.3, 1.5, 4.9], mira: [0.3, 2.45, -2.0] };
+{ const c = (PARAMS.get('cam') || '').split(',').map(Number); if (c.length === 6 && c.every(isFinite)){ PLANO_TOMA.cam = c.slice(0, 3); PLANO_TOMA.mira = c.slice(3); } }   // para afinar el encuadre
+function pv3dTamano(){
+  const caja = $('d2prev'), vi = $('vista'); if (!caja || !vi) return;
+  const maxH = parseFloat(getComputedStyle($('d2cv')).maxHeight) || 1e9, ancho = caja.clientWidth || 300;
+  let w = ancho, h = w * PV_H / PV_W; if (h > maxH){ h = maxH; w = h * PV_W / PV_H; }
+  vi.style.width = Math.round(w) + 'px'; vi.style.height = Math.round(h) + 'px'; V.aspecto = null; plano(PLANO_TOMA.cam, PLANO_TOMA.mira); V.sucio = true;
+}
+function pv3dArmar(){
+  $('d2cv').style.display = 'none'; $('d2prev').querySelector('.d2pv').insertBefore($('vista'), $('d2esc'));
+  $('vista').classList.remove('oculta'); $('vista').style.setProperty('--vh', '100%');
+  djToma = function(){ plano(PLANO_TOMA.cam, PLANO_TOMA.mira); V.sucio = true; };      // siempre la misma toma, también en Standby
+  V.fov = (+PARAMS.get('fov') || 62) * Math.PI / 180; pv3dTamano();
+  window.addEventListener('resize', () => setTimeout(pv3dTamano, 100));
+  if (window.ResizeObserver) new ResizeObserver(() => pv3dTamano()).observe($('d2prev'));
+}
 function pvArmar(){
+  if (V2_3D){ pv3dArmar(); return; }
   PV.cv = $('d2cv'); PV.ctx = PV.cv.getContext('2d');
   try { PV.ctx.globalCompositeOperation = 'multiply'; PV.mult = PV.ctx.globalCompositeOperation === 'multiply'; PV.ctx.globalCompositeOperation = 'source-over'; } catch(e){ PV.mult = false; }
   pvTamano(); pvCargarSvg();
   window.addEventListener('resize', () => setTimeout(pvTamano, 100));
   if (window.ResizeObserver) new ResizeObserver(() => pvTamano()).observe($('d2prev'));
+  if (V2_3D) return;
   const bucle = t => { if (!document.hidden && !document.body.classList.contains('d2-seguir') && t - PV.ult > 45){ PV.ult = t; pvCuadro(); } requestAnimationFrame(bucle); };
   requestAnimationFrame(bucle);
 }
@@ -4329,7 +4356,7 @@ function pvEtiqueta(){
 function d2Pagina(p){
   document.querySelectorAll('.d2tabs button').forEach(b => b.classList.toggle('act', b.dataset.p === p));
   $('d2bancos').hidden = p !== 'bancos'; $('d2seguir').hidden = p !== 'seguir'; $('d2mesa').hidden = p !== 'mesa';
-  document.body.classList.toggle('d2-mesa', p === 'mesa'); setTimeout(pvTamano, 30);
+  document.body.classList.toggle('d2-mesa', p === 'mesa'); setTimeout(V2_3D ? pv3dTamano : pvTamano, 30);
   document.body.classList.toggle('d2-seguir', p === 'seguir');
   if (p === 'seguir') requestAnimationFrame(mapaArmar);
 }
