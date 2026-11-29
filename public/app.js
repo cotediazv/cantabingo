@@ -1900,7 +1900,7 @@ function lucesTab() {
   bar.innerHTML = '<button type="button" class="on" data-lz="kar">🎤 Karaoke</button><button type="button" data-lz="luces">💡 Luces</button>';
   app.prepend(bar);
   const box = document.createElement('div'); box.className = 'lz-box'; box.hidden = true;
-  box.innerHTML = '<div class="lz-top"><button type="button" data-lz="kar">🎤 Volver al karaoke</button><b>💡 Luces · Mercado Kennedy</b><button type="button" data-lz="nuevo" title="Si el panel pide la clave">↻ Sesión nueva</button></div><div class="lz-dell"></div><div class="lz-frame"><p class="muted" id="lz-msg">Cargando el panel de las luces…</p></div>';
+  box.innerHTML = '<div class="lz-top"><button type="button" data-lz="kar">← Karaoke</button><b>💡 Luces</b><button type="button" class="lz-mini" data-lz="nuevo" title="Sesión nueva (si el panel de las luces pide la clave)" aria-label="Sesión nueva">↻</button></div><div class="lz-dell"></div><div class="lz-frame"><p class="muted" id="lz-msg">Cargando el panel de las luces…</p></div>';
   app.appendChild(box);
   const load = async (nuevo) => {
     const msg = box.querySelector('#lz-msg');
@@ -1919,6 +1919,9 @@ function lucesTab() {
     if (luces && !box.querySelector('iframe')) load(false);
   };
   const onClick = (e) => {
+    // Semáforo del Dell en una línea: tocarla lo despliega o lo pliega (Cote, 29 nov: «menos leseras innecesarias»)
+    const d = e.target.closest('[data-dell-open]');
+    if (d) { const x = box.querySelector('.lz-dell'); x.dataset.open = x.dataset.open === '1' ? '0' : '1'; x.innerHTML = window.dellLinea(x._r, x.dataset.open); return; }
     const b = e.target.closest('[data-lz]'); if (!b) return;
     if (b.dataset.lz === 'nuevo') load(true); else show(b.dataset.lz === 'luces');
   };
@@ -2024,7 +2027,7 @@ views.karaokectl = async (local) => {
     if (!window.dellHtml || !$('#kc-dell')) return;
     const r = await api('GET', '/api/luces/salud').catch(() => null);
     const a = document.querySelector('#kc-dell .dell-in'); if (a) a.innerHTML = window.dellHtml(r);
-    const b = document.querySelector('.lz-dell'); if (b) b.innerHTML = window.dellHtml(r, true);
+    const b = document.querySelector('.lz-dell'); if (b) { b._r = r; b.innerHTML = window.dellLinea(r, b.dataset.open); } // en «Luces», una sola línea
   };
   const dellT = light === 'kennedy' ? setInterval(dellPaint, 10000) : 0;
   if (dellT) dellPaint();

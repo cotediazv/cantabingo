@@ -4135,3 +4135,19 @@ html.evento .games-nav [data-game][hidden] { display: none !important; }
 #app > .ctl-col:not(.open) { padding-top: 14px; padding-bottom: 14px; }
 #ctl-links-box .ctl-links { margin-top: 10px; }
 #ctl-pages .lp-open { margin: 8px 0 0; }
+
+/* Pestaña «Luces» del DJ, más limpia (Cote, 29 nov: «menos leseras innecesarias»): barra de arriba en una línea, «Sesión nueva»
+   como botoncito y el semáforo del Dell en una sola línea que se despliega al tocarla; el panel de las luces usa el resto */
+.lz-top { gap: 6px; padding: 4px 6px; }
+.lz-top b { font-size: .9rem; white-space: nowrap; }
+.lz-top button { padding: 6px 10px; font-size: .9rem; white-space: nowrap; }
+.lz-top button.lz-mini { padding: 6px 10px; min-width: 0; }
+.lz-dell:empty { display: none; }
+.lz-dell { padding: 3px 6px; }
+.dell-linea { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 10px; border-radius: 8px; border: 0; background: rgba(255, 255, 255, .05); color: inherit; font-size: .85rem; font-weight: 700; text-align: left; }
+.dell-linea i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #8a8a96; }
+.dell-linea span { flex: 1; min-width: 0; }
+.dell-linea em { font-style: normal; opacity: .7; }
+.dell-linea + .dell-head { margin-top: 4px; }
+.dell-linea.dell-verde i { background: #2bb673; } .dell-linea.dell-amarillo i { background: #f4bf5a; } .dell-linea.dell-rojo i { background: #e5413a; }
+.dell-linea.dell-rojo { background: rgba(229, 65, 58, .18); } .dell-linea.dell-amarillo { background: rgba(244, 191, 90, .12); }

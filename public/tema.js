@@ -127,4 +127,15 @@
     const rows = (r.orden || []).map((k) => `<div class="dell-row dell-${r.luces[k]}"><i aria-hidden="true"></i><b>${esc(r.nombres[k])}</b><span>${esc(COLOR[r.luces[k]] || '')}</span>${compact ? '' : `<small>${esc(r.textos[k] || '')}</small>`}</div>`).join('');
     return `<p class="small dell-head"><b>${esc(head)}</b>${r.horario ? ' · horario de Kennedy' : ''}${r.avisos ? ' · avisos al celular activos' : ''}</p><div class="dell-rows${compact ? ' dell-compact' : ''}">${rows}</div>`;
   };
+  // En la pestaña «Luces» del DJ, una sola línea (Cote, 29 nov: «menos leseras innecesarias»): nada mientras no llegue ningún
+  // latido; «Dell: todo bien» en verde o «Dell: revisar …» con lo que esté en amarillo o rojo. Se despliega al tocarla
+  // (open '1') o sola si algo está en rojo (salvo que la hayan plegado: open '0').
+  window.dellLinea = (r, open) => {
+    if (!r || !r.recibido) return '';
+    const malos = (r.orden || []).filter((k) => r.luces[k] === 'rojo' || r.luces[k] === 'amarillo');
+    const peor = malos.some((k) => r.luces[k] === 'rojo') ? 'rojo' : malos.length ? 'amarillo' : 'verde';
+    const txt = malos.length ? `Dell: revisar ${malos.map((k) => String(r.nombres[k] || k).replace(/ \(.*\)$/, '')).join(', ')}` : 'Dell: todo bien';
+    const abierto = open === '1' || (open !== '0' && peor === 'rojo');
+    return `<button type="button" class="dell-linea dell-${peor}" data-dell-open aria-expanded="${abierto}"><i aria-hidden="true"></i><span>${esc(txt)}</span><em>${abierto ? '▴' : '▾'}</em></button>${abierto ? window.dellHtml(r, true) : ''}`;
+  };
 })();
