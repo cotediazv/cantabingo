@@ -329,6 +329,67 @@
     body.dj .djesc.muchas .djb{flex-direction:row;font-size:15px;gap:8px;border-radius:14px}
     body.dj .djesc.muchas .djb i{font-size:22px}
   }
+
+  /* ===== Panel del DJ nuevo (Cote, 29 nov): bancos, vista previa en plano y Seguir simple (?v2=1) ===== */
+  #dj2{display:none}
+  body.dj2 #dj{display:none !important}
+  body.dj2 #dj2{display:flex;flex-direction:column;gap:8px;height:100vh;height:100dvh;padding:calc(8px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));box-sizing:border-box;background:#0b0c10;color:#f2f3f7;overflow:hidden}
+  .d2top{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+  .d2top b{font-size:17px;letter-spacing:.3px;white-space:nowrap}
+  .d2tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1;min-width:0}
+  .d2tabs button{border:1px solid #2a2e38;background:#151820;color:#c9ccd6;border-radius:12px;padding:9px 4px;font-size:15px;font-weight:800;white-space:nowrap;cursor:pointer}
+  .d2tabs button.act{background:#f2f3f7;color:#0b0c10;border-color:#f2f3f7}
+  .d2dot{width:10px;height:10px;border-radius:50%;background:#555;flex:0 0 auto}
+  .d2dot.ok{background:#34d27b} .d2dot.mal{background:#ff5a5a}
+  .d2prev{position:relative;flex:0 0 auto;border-radius:14px;overflow:hidden;background:#07080b;border:1px solid #1e212a}
+  .d2prev svg{display:block;width:100%;height:auto}
+  .d2esc{position:absolute;left:8px;bottom:6px;font-size:12px;font-weight:700;color:#fff;background:#000a;padding:3px 8px;border-radius:8px;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .d2pag{display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0}
+  .d2pag[hidden]{display:none}
+  .d2chips{display:flex;gap:6px;overflow-x:auto;flex:0 0 auto;padding-bottom:2px;scrollbar-width:none}
+  .d2chips::-webkit-scrollbar{display:none}
+  .d2chips button{flex:0 0 auto;border:1px solid #2a2e38;background:#151820;color:#e6e8ee;border-radius:999px;padding:8px 13px;font-size:14px;font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:7px;cursor:pointer}
+  .d2chips button i{width:14px;height:14px;border-radius:50%;flex:0 0 auto;background:var(--g)}
+  .d2chips button.act{background:#f2f3f7;color:#0b0c10;border-color:#f2f3f7}
+  .d2chips button.on:not(.act){border-color:#f4bf5a;box-shadow:inset 0 0 0 1px #f4bf5a}
+  @media (min-width:700px) and (min-height:600px){ .d2chips{flex-wrap:wrap;overflow:visible} }
+  .d2chips .sep{flex:0 0 auto;align-self:center;font-size:11px;color:#7d8394;font-weight:700;padding:0 2px 0 6px;white-space:nowrap;text-transform:uppercase;letter-spacing:.6px}
+  .d2grid{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(54px,1fr);gap:8px;flex:1 1 auto;min-height:0;overflow-y:auto;align-content:stretch}
+  .d2grid button{position:relative;border:1px solid #2a2e38;background:#151820;color:#fff;border-radius:14px;padding:10px 10px 10px 16px;font-size:16px;font-weight:800;text-align:left;overflow:hidden;cursor:pointer;white-space:nowrap;text-overflow:ellipsis}
+  .d2grid button::before{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;background:var(--g)}
+  .d2grid button::after{content:"";position:absolute;inset:0;background:var(--g);opacity:.16;pointer-events:none}
+  .d2grid button.act{border-color:#f4bf5a;box-shadow:inset 0 0 0 2px #f4bf5a}
+  .d2grid button.act::after{opacity:.38}
+  .d2ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:0 0 auto}
+  body.dj2 .d2ctl .djc{min-height:0;padding:11px 4px;font-size:15px;border-radius:14px}
+  body.dj2 .d2ctl .djc small{display:none}
+  body.dj2 .djint{flex:0 0 auto;font-size:13px}
+  .d2sel{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:0 0 auto}
+  .d2sel button{border:1px solid #2a2e38;background:#151820;color:#e6e8ee;border-radius:12px;padding:9px 2px;font-size:14px;font-weight:800;white-space:nowrap;cursor:pointer}
+  .d2sel button.act{background:#f2f3f7;color:#0b0c10;border-color:#f2f3f7}
+  .d2mapa{position:relative;flex:1 1 auto;min-height:0;border-radius:14px;overflow:hidden;border:1px solid #1e212a;background:#0e1015;touch-action:none;user-select:none;-webkit-user-select:none}
+  .d2mapa svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .d2ayuda{font-size:12px;color:#9aa0ae;flex:0 0 auto;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .d2fila{display:grid;grid-template-columns:1fr;gap:8px;flex:0 0 auto}
+  .d2fila button{border:1px solid #2a2e38;background:#151820;color:#e6e8ee;border-radius:14px;padding:11px 4px;font-size:15px;font-weight:800;cursor:pointer}
+  body.dj2.d2-seguir .d2prev, body.dj2.d2-seguir .d2ctl, body.dj2.d2-seguir .djint{display:none}
+  /* teléfono acostado o pantalla ancha: a la izquierda la vista (o el mapa), a la derecha los botones */
+  @media (orientation:landscape) and (min-width:560px){
+    body.dj2 #dj2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;column-gap:12px;row-gap:8px}
+    .d2top{grid-column:1 / -1}
+    .d2prev{grid-column:1;grid-row:2 / 6;align-self:start;max-height:100%}
+    .d2pag{grid-column:2;grid-row:2 / 4}
+    .d2ctl{grid-column:2;grid-row:4}
+    body.dj2 .djint{grid-column:2;grid-row:5}
+    .d2grid{grid-auto-rows:minmax(34px,1fr);gap:6px}
+    .d2grid button{font-size:15px;padding:6px 8px 6px 14px;border-radius:12px}
+    body.dj2.d2-seguir #dj2{grid-template-columns:minmax(0,1fr) 210px}
+    body.dj2.d2-seguir #d2seguir{grid-column:1 / -1;grid-row:2 / 6;display:grid;grid-template-columns:minmax(0,1fr) 200px;grid-template-rows:auto minmax(0,1fr) auto;gap:8px}
+    body.dj2.d2-seguir .d2mapa{grid-column:1;grid-row:1 / 4}
+    body.dj2.d2-seguir .d2sel{grid-column:2;grid-row:1;grid-template-columns:1fr 1fr}
+    body.dj2.d2-seguir .d2ayuda{grid-column:2;grid-row:2;white-space:normal;align-self:start}
+    body.dj2.d2-seguir .d2fila{grid-column:2;grid-row:3}
+  }
 </style>
 </head>
 <body>
@@ -356,6 +417,19 @@
   <div class="djent">Entrada <select id="djEntrada"><option value="">Micrófono (predeterminado)</option></select><span class="djnivel"><i id="djNivel"></i></span></div>
   <div id="djAviso"></div>
   <div id="djGira">📱<b>Pon el teléfono vertical</b></div>
+</div>
+<!-- Panel del DJ nuevo (Cote, 29 nov): /dj?v2=1 · bancos por temática, vista previa en plano y Seguir simple -->
+<div id="dj2">
+  <div class="d2top"><b>Luces</b><div class="d2tabs"><button data-p="bancos" class="act">🎨 Bancos</button><button data-p="seguir">🎯 Seguir</button></div><span class="d2dot" id="d2dot"></span></div>
+  <div class="d2prev" id="d2prev"><svg id="d2svg" viewBox="0 0 220 112"></svg><span class="d2esc" id="d2esc">Sin escena</span></div>
+  <div class="d2pag" id="d2bancos"><div class="d2chips" id="d2chips"></div><div class="d2grid" id="d2grid"></div></div>
+  <div class="d2pag" id="d2seguir" hidden>
+    <div class="d2sel" id="d2sel"><button data-c="0">Cabeza 1</button><button data-c="1">Cabeza 2</button><button data-c="2">Cabeza 3</button><button data-c="todas" class="act">Las 3</button></div>
+    <div class="d2mapa" id="d2mapa"><svg id="d2map"></svg></div>
+    <p class="d2ayuda">Arrastra el dedo sobre el artista: las cabezas lo siguen.</p>
+    <div class="d2fila"><button id="d2soltar">↩ Soltar · las cabezas vuelven a la escena</button></div>
+  </div>
+  <div class="d2ctl" id="d2ctl"></div>
 </div>
 <header>
   <h1>Luces KRB</h1>
@@ -635,6 +709,9 @@ const EN_EL_DELL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 // Mini panel (Cote, 27 nov): la pagina del karaoke de la sala light carga este panel oculto (?mini=1) y le manda ordenes
 // (Standby, Previa, Show, Fiesta con Automatico, intensidad, apagar). Sin vista 3D, para no gastar el celular.
 const MINI = DJ && PARAMS.get('mini') === '1';
+// Panel del DJ nuevo (Cote, 29 nov): bancos por temática, vista previa en plano y Seguir simple. Va aparte (?v2=1): el de hoy queda igual.
+const V2 = DJ && !MINI && !ESTACION && PARAMS.has('v2');
+if (V2) document.body.classList.add('dj2');
 if (DJ) document.body.classList.add('dj');
 const COLOR_CSS = {blanco_calido:'#ffd9a0',blanco:'#ffffff',azul:'#2b55ff',rojo:'#ff2a2a',verde:'#22dd55',lima:'#a6ff00',amarillo:'#ffbe00',ambar:'#ff8a00',morado:'#9b3cff',rosa:'#ff3fa0',cian:'#22e5ff'};
 // Las 4 marcas de calibracion: las que uso Cote en Kennedy (25 nov), con su lugar real en el salon (sal = [u, v] en metros:
@@ -3249,6 +3326,7 @@ function djPintar(){
   document.querySelectorAll('#djGrupos button').forEach(b => b.classList.toggle('on', b.dataset.g === ge));
   document.querySelectorAll('#ipadDJ .djb').forEach((b, i) => b.classList.toggle('act', i === djEstado.escena));
   $('djAuto').classList.toggle('act', djEstado.auto); $('ipadDJAuto').classList.toggle('act', djEstado.auto);
+  if (V2) dj2Pintar();
   $('djMusica').classList.toggle('act', !!djEstado.musica); $('ipadDJMusica').classList.toggle('act', !!djEstado.musica);
   $('djMusica').querySelector('small').textContent = djEstado.musica ? ({ suave: 'música suave', medio: 'música media', fuerte: 'música fuerte' })[djEstado.clase] || 'esperando música' : 'según la música';
 }
@@ -3647,7 +3725,7 @@ function djMomento(nombre){
 function iniciarDJ(){
   // la vista 3D (lo que de verdad sale por el cable) arriba, con la toma fija del escenario de frente
   // (en la estacion de ritmo no: corre en el computador de OBS y no debe quitarle fuerza a la transmision)
-  if (ESTACION || MINI || EN_EL_DELL){ $('djVista').style.display = 'none'; $('vista').classList.add('oculta'); }
+  if (ESTACION || MINI || EN_EL_DELL || V2){ $('djVista').style.display = 'none'; $('vista').classList.add('oculta'); }
   else { $('djVista').insertBefore($('vista'), $('djFrente'));
     $('vista').classList.remove('oculta'); $('vista').style.setProperty('--vh', '100%'); }
   tomaFija(); V.sucio = true;
@@ -3763,6 +3841,272 @@ $('emGuardar').onclick = () => guardarEdicion(false);
 $('emOriginal').onclick = () => guardarEdicion(true);
 $('emCerrar').onclick = () => $('editMom').classList.remove('on');
 
+/* =====================================================================
+   PANEL DEL DJ NUEVO (Cote, 29 nov): «necesito que la página 2 del DJ, que es las luces, tenga la opción de distintos
+   bancos… cada banco tenga una temática… colores unificados que vayan haciendo un efecto más de agua… el rojo que va,
+   vuelve, y pasa un naranjo… me falta un seguidor solo y al fondo muy suavecito… se abusa mucho del verde». Y (02:30):
+   «panel amigable, con una vista previa… el DJ tiene que poder llegar al seguidor… ver el local completo… que no se
+   pueda mover nada… que se noten claramente dónde están los pasillos… si lo gira, que se mantenga».
+   Se abre con ?v2=1 (el panel de hoy queda igual). Nombres de bancos y escenas: propuesta para que Cote elija.
+   ===================================================================== */
+// Más gama de colores (Cote: «deberíamos tener más gama de colores distintos»). Los equipos son RGB(W): cualquier color sale.
+const COLOR_EXTRA = {
+  azul_profundo: [{r:0, g:18, b:150, w:0}, '#0a1a8f'], celeste: [{r:0, g:130, b:255, w:0}, '#2a8cff'], turquesa: [{r:0, g:190, b:170, w:0}, '#14c7b4'],
+  indigo: [{r:45, g:0, b:190, w:0}, '#3a14c4'], violeta: [{r:115, g:0, b:255, w:0}, '#7a2cff'], lavanda: [{r:150, g:90, b:255, w:30}, '#a07bff'],
+  magenta: [{r:220, g:0, b:200, w:0}, '#e01cd0'], fucsia: [{r:255, g:0, b:105, w:0}, '#ff1f78'],
+  rojo_profundo: [{r:160, g:0, b:0, w:0}, '#a30a0a'], naranjo: [{r:255, g:65, b:0, w:0}, '#ff5a14'],
+  dorado: [{r:255, g:145, b:10, w:0}, '#ffa21f'], durazno: [{r:255, g:115, b:55, w:40}, '#ff9466'], champagne: [{r:255, g:195, b:120, w:120}, '#ffd9a8']
+};
+function coloresV2(){ Object.entries(COLOR_EXTRA).forEach(([k, [v, css]]) => { if (!conf.colores[k]) conf.colores[k] = v; if (!COLOR_CSS[k]) COLOR_CSS[k] = css; }); }
+// Bancos (propuesta 1.1): cada uno con sus tonos, de oscuro a claro. El verde queda solo en «Fiesta de colores» (propuesta 3.1).
+const BANCOS = [
+  { n: 'Azules', t: ['azul_profundo', 'azul', 'celeste', 'turquesa'] },
+  { n: 'Morados', t: ['indigo', 'violeta', 'morado', 'lavanda'] },
+  { n: 'Rojos y naranjos', t: ['rojo_profundo', 'rojo', 'naranjo', 'ambar'] },
+  { n: 'Dorados y ámbar', t: ['ambar', 'dorado', 'amarillo', 'durazno'] },
+  { n: 'Rosados', t: ['fucsia', 'rosa', 'magenta', 'lavanda'] },
+  { n: 'Blancos', t: ['blanco_calido', 'champagne', 'blanco', 'durazno'] },
+  { n: 'Fiesta de colores', t: ['rojo', 'azul', 'amarillo', 'morado', 'cian', 'rosa', 'lima'] }
+];
+const cssDe = c => COLOR_CSS[c] || (COLOR_EXTRA[c] || [])[1] || '#888';
+const degradado = t => 'linear-gradient(90deg,' + t.map(cssDe).join(',') + ')';
+// Superficies que pintan el color (las cabezas van aparte): abajo, detrás de la batería, arriba, mini del escenario y de las columnas
+const B_SUP = () => ['perimetrales', 'bateria', 'fondo', 'mini', 'mini_columnas'].filter(id => grupo(id));
+const porTiempo = (c, seg) => ({ ...c, seg });
+const vaiven = n => (k => { const m = Math.max(1, n - 1) * 2, x = k % m; return x < n ? x : m - x; });   // 0,1,2,3,2,1,0…
+// 1) Agua: todo del mismo tono; cada foco va un poco más oscuro o más claro, pasa al tono vecino y vuelve, en fundido lento
+function bAgua(T, frente){
+  const ids = B_SUP(), vv = vaiven(T.length);
+  const pasos = N(8).map(k => { const col = {}, int = {};
+    ids.forEach((id, j) => { col[id] = T[vv(k + j * 2)]; int[id] = [100, 70, 50, 80][(k + j) % 4]; });
+    if (frente) Object.assign(col, blancoFrente());
+    else { djCab12().forEach((id, j) => { col[id] = T[vv(k + 1 + j)]; int[id] = 55; }); djCab3().forEach(id => col[id] = null); col.frontales = T[vv(k + 3)]; int.frontales = 30; }
+    return pasoColor(col, int); });
+  return [porTiempo(capa('col', pasos, 1, 1), 2.6), capa('mov', [pasoPos(djPosEsc())], 16), porTiempo(capa('mini', N(6).map(() => pasoPos(djMiniSuave())), 1, 1), 3.5)];
+}
+// 2) Va y vuelve: el tono principal quieto y un tono vecino que recorre los focos de un lado a otro (rojo… pasa el naranjo… vuelve el rojo)
+function bVaVuelve(T){
+  const ids = B_SUP(), base = T[1 % T.length], pasa = T[T.length - 1], ida = ids.concat(ids.slice(1, -1).reverse());
+  const pasos = ida.map(on => { const col = {}, int = {};
+    ids.forEach(id => { col[id] = id === on ? pasa : base; int[id] = id === on ? 100 : 60; });
+    djCab12().forEach(id => { col[id] = base; int[id] = 45; }); djCab3().forEach(id => col[id] = null); col.frontales = base; int.frontales = 25;
+    return pasoColor(col, int); });
+  return [porTiempo(capa('col', pasos, 1, 0.85), 1.1), capa('mov', [pasoPos(djPosEsc())], 16), porTiempo(capa('mini', N(6).map(() => pasoPos(djMiniSuave())), 1, 1), 3)];
+}
+// 3) Respira: todo del mismo color, que sube y baja de intensidad lento
+function bRespira(T){
+  const ids = B_SUP(), ints = [25, 45, 70, 100, 100, 70, 45, 25];
+  const pasos = ints.map((v, k) => { const c = T[(k < 4 ? 0 : 1) + (T.length > 2 ? 1 : 0)] || T[0], col = {}, int = {};
+    ids.forEach(id => { col[id] = c; int[id] = v; }); djCab12().forEach(id => { col[id] = c; int[id] = Math.round(v * 0.5); }); djCab3().forEach(id => col[id] = null);
+    col.frontales = null; return pasoColor(col, int); });
+  return [porTiempo(capa('col', pasos, 1, 1), 1.7), capa('mov', [pasoPos(djPosEsc())], 16), porTiempo(capa('mini', N(4).map(() => pasoPos(djMiniSuave())), 1, 1), 4)];
+}
+// 4) Al ritmo: los tonos cambian con cada golpe de la música y las mini se mueven al compás
+function bRitmo(T){
+  const ids = B_SUP();
+  const pasos = N(8).map(k => { const col = {}, int = {};
+    ids.forEach((id, j) => { col[id] = T[(k + j) % T.length]; int[id] = (k + j) % 2 ? 70 : 100; });
+    Object.assign(col, blancoFrente()); return pasoColor(col, int); });
+  return [capa('col', pasos, 1, 0.25), movFrente(), capa('mini', N(8).map(() => pasoPos(grupos(djMini(), posMini()))), 2, 0.4)];
+}
+// 5) Estrobo (el solo de guitarra): el fondo del tono del banco y destellos blancos rápidos de frente y en las mini
+function bEstrobo(T){
+  const ids = B_SUP().filter(id => id !== 'mini' && id !== 'mini_columnas'), col = {}, int = {};
+  ids.forEach(id => { col[id] = T[1 % T.length]; int[id] = 70; });
+  const flash = on => { const c = {}; djMini().forEach(id => c[id] = on ? 'blanco' : null); djCab12().forEach(id => c[id] = on ? 'blanco' : null); c.frontales = on ? 'blanco' : null; return pasoColor(c); };
+  return [capa('col', [pasoColor(col, int)], 16), porTiempo(capa('flash', [flash(true), flash(false)], 1, 0), 0.07), movFrente()];
+}
+// 6) Seguidor solo (Cote: «un seguidor solo y al fondo muy suavecito, pero el seguidor súper fuerte»)
+function bSeguidorSolo(T){
+  const col = {}; conf.grupos.forEach(g => col[g.id] = null);
+  const cab = djCab12()[0], pos = {};
+  col.fondo = T[0]; if (cab){ col[cab] = 'blanco'; const p = djPosEsc()[cab]; pos[cab] = { pan: p.pan, tilt: p.tilt, zoom: 12 }; }
+  return [capa('col', [pasoColor(col, { fondo: 15 })], 16), capa('mov', [pasoPos(pos)], 16)];
+}
+const B_PATRONES = [
+  { n: 'Agua', f: T => bAgua(T, false) }, { n: 'Agua con frente', f: T => bAgua(T, true) }, { n: 'Va y vuelve', f: bVaVuelve },
+  { n: 'Respira', f: bRespira }, { n: 'Al ritmo', f: bRitmo }, { n: 'Estrobo', f: bEstrobo }, { n: 'Seguidor solo', f: bSeguidorSolo }
+];
+if (V2) BANCOS.forEach(b => B_PATRONES.forEach(p => DJ_ESCENAS.push({ grupo: b.n, banco: true, n: p.n, i: '', g: degradado(b.t), capas: () => p.f(b.t) })));
+
+/* ---------- Vista previa: el escenario de frente, dibujado simple (sin 3D), con el color que sale por el cable ---------- */
+const PV = { el: {}, cuando: 0, pidiendo: false };
+function pvSalida(){ return DEMO ? SIM.salida : V.salida; }
+function pvColor(id){
+  const g = grupo(id), s = pvSalida(); if (!g || !s) return { r: 0, g: 0, b: 0, i: 0 };
+  const ch = g.canales || {}, b = g.direccion - 1, v = n => n ? (s[b + n - 1] || 0) : 0;
+  const dim = ch.dimmer && !g.dimmer_pleno ? v(ch.dimmer) / 255 : (ch.dimmer && !v(ch.dimmer) ? 0 : 1), w = v(ch.w);
+  const r = Math.min(255, v(ch.r) + w), gg = Math.min(255, v(ch.g) + w * 0.9), bb = Math.min(255, v(ch.b) + w * 0.75);
+  const m = Math.max(r, gg, bb, 1);
+  return { r: r / m * 255, g: gg / m * 255, b: bb / m * 255, i: dim * m / 255 };
+}
+const pvX = x => (110 + x * 19).toFixed(1), pvY = y => (104 - y * 19).toFixed(1);
+function pvArmar(){
+  let d = '<defs>', s = '';
+  const grad = (id, rad) => { d += rad ? `<radialGradient id="pg-${id}"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`
+    : `<linearGradient id="pg-${id}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>`; return `url(#pg-${id})`; };
+  s += `<rect x="0" y="0" width="220" height="112" fill="#06070a"/>`;
+  s += `<rect x="${pvX(-5.4)}" y="${pvY(5.2)}" width="${19 * 10.8}" height="${19 * 5.2}" fill="#101219"/>`;                 // pared del fondo
+  // lavado de la pared: focos de fondo (arriba) y perimetrales y bateria (de abajo hacia arriba)
+  [-1, 1].forEach((k, j) => { s += `<ellipse id="pv-fondo${j}" cx="${pvX(k * 2.6)}" cy="${pvY(4.3)}" rx="${19 * 3.1}" ry="${19 * 1.5}" fill="${grad('fondo' + j, true)}"/>`; });
+  [['perimetrales', 3.9], ['bateria', 1.3]].forEach(([id, x]) => [-1, 1].forEach((k, j) => {
+    const x0 = k * x; s += `<polygon id="pv-${id}${j}" points="${pvX(x0 - 0.12)},${pvY(0.45)} ${pvX(x0 + 0.12)},${pvY(0.45)} ${pvX(x0 + 1.05)},${pvY(5.2)} ${pvX(x0 - 1.05)},${pvY(5.2)}" fill="${grad(id + j)}"/>`; }));
+  // tarima y columnas azules
+  s += `<rect x="${pvX(-3.6)}" y="${pvY(0.45)}" width="${19 * 7.2}" height="${19 * 0.45}" fill="#2a2119"/>`;
+  s += `<rect x="0" y="${pvY(0)}" width="220" height="${112 - +pvY(0)}" fill="#08090c"/>`;
+  [-1, 1].forEach(k => { s += `<rect x="${pvX(k * 4.3 - 0.28)}" y="${pvY(4.35)}" width="${19 * 0.56}" height="${19 * 4.35}" fill="#17345a"/>`; });
+  // mini de las columnas y del escenario: un punto y un haz corto hacia arriba
+  [['mini_columnas', 4.3, 4.45, 1.3], ['mini', 1.15, 0.6, 2.6]].forEach(([id, x, y, L]) => [-1, 1].forEach((k, j) => {
+    const x0 = k * x, x1 = x0 + k * 0.7; s += `<polygon id="pv-h${id}${j}" points="${pvX(x0 - 0.08)},${pvY(y)} ${pvX(x0 + 0.08)},${pvY(y)} ${pvX(x1 + 0.35)},${pvY(y + L)} ${pvX(x1 - 0.35)},${pvY(y + L)}" fill="${grad('h' + id + j)}"/>`;
+    s += `<circle id="pv-${id}${j}" cx="${pvX(x0)}" cy="${pvY(y)}" r="2.6" fill="#222"/>`; }));
+  // frontales y cabezas: haces que llegan a quien canta
+  [-1, 1].forEach((k, j) => { s += `<polygon id="pv-frontales${j}" points="${pvX(k * 5.3)},${pvY(5.1)} ${pvX(k * 5.0)},${pvY(5.3)} ${pvX(k * 0.2)},${pvY(0.5)} ${pvX(k * 0.9)},${pvY(0.5)}" fill="${grad('frontales' + j)}" opacity="0.55"/>`; });
+  ['seguidor1', 'seguidor2', 'seguidor3'].forEach((id, j) => { const y0 = 3.6 - j * 0.55;
+    s += `<polygon id="pv-${id}" points="${pvX(5.8)},${pvY(y0 + 0.15)} ${pvX(5.8)},${pvY(y0 - 0.15)} ${pvX(0.1)},${pvY(0.6)} ${pvX(-0.5)},${pvY(2.0)}" fill="${grad(id)}" opacity="0.6"/>`; });
+  // quien canta (se ilumina con los frontales y las cabezas 1 y 2)
+  s += `<g id="pv-artista" fill="#1a1c22"><circle cx="${pvX(0)}" cy="${pvY(1.72)}" r="${19 * 0.2}"/><path d="M${pvX(-0.32)},${pvY(0.5)} L${pvX(-0.26)},${pvY(1.45)} Q${pvX(0)},${pvY(1.6)} ${pvX(0.26)},${pvY(1.45)} L${pvX(0.32)},${pvY(0.5)} Z"/></g>`;
+  $('d2svg').innerHTML = d + '</defs>' + s;
+  PV.el = {}; $('d2svg').querySelectorAll('[id^="pg-"]').forEach(x => PV.el[x.id] = x.querySelectorAll('stop'));
+}
+const rgbTxt = c => `rgb(${c.r | 0},${c.g | 0},${c.b | 0})`;
+function pvPintar(){
+  if (!V2 || document.hidden || document.body.classList.contains('d2-seguir')) return;
+  const tinte = (id, c, a0, a1) => { const st = PV.el['pg-' + id]; if (!st) return; const col = rgbTxt(c);
+    st[0].setAttribute('stop-color', col); st[1].setAttribute('stop-color', col); st[0].setAttribute('stop-opacity', (a0 * c.i).toFixed(2)); st[1].setAttribute('stop-opacity', (a1 * c.i).toFixed(2)); };
+  const fo = pvColor('fondo'); tinte('fondo0', fo, 0.85, 0); tinte('fondo1', fo, 0.85, 0);
+  ['perimetrales', 'bateria'].forEach(id => { const c = pvColor(id); tinte(id + '0', c, 0.9, 0); tinte(id + '1', c, 0.9, 0); });
+  ['mini', 'mini_columnas'].forEach(id => { const c = pvColor(id); tinte('h' + id + '0', c, 0.8, 0); tinte('h' + id + '1', c, 0.8, 0);
+    [0, 1].forEach(j => { const e = $('pv-' + id + j); if (e) e.setAttribute('fill', c.i > 0.03 ? rgbTxt(c) : '#222'); }); });
+  const fr = pvColor('frontales'); tinte('frontales0', fr, 0.1, 0.8); tinte('frontales1', fr, 0.1, 0.8);
+  const cabs = ['seguidor1', 'seguidor2', 'seguidor3'].map(id => { const c = pvColor(id); tinte(id, c, 0.15, 0.85); return c; });
+  // color de quien canta: lo que le llega de frente y de las cabezas 1 y 2
+  const luz = [fr, cabs[0], cabs[1]].reduce((a, c) => ({ r: a.r + c.r * c.i, g: a.g + c.g * c.i, b: a.b + c.b * c.i }), { r: 0, g: 0, b: 0 });
+  const m = Math.max(luz.r, luz.g, luz.b);
+  $('pv-artista').setAttribute('fill', m > 8 ? `rgb(${Math.min(255, 26 + luz.r * 0.85) | 0},${Math.min(255, 28 + luz.g * 0.85) | 0},${Math.min(255, 34 + luz.b * 0.85) | 0})` : '#1a1c22');
+}
+async function pvBucle(){
+  // en el Dell real se pregunta lo que sale por el cable cada 0,4 s (solo con la vista a la vista); en el demo ya esta en SIM
+  if (V2 && !DEMO && !document.hidden && !document.body.classList.contains('d2-seguir') && !PV.pidiendo){
+    PV.pidiendo = true; try { pintarEstado(await api('/api/estado')); } catch(e){} PV.pidiendo = false; }
+  pvPintar(); setTimeout(pvBucle, DEMO ? 90 : 400);
+}
+
+/* ---------- Bancos y escenas ---------- */
+let d2Banco = '';
+function d2VerBanco(g){
+  d2Banco = g;
+  const cont = $('d2grid'); cont.innerHTML = '';
+  DJ_ESCENAS.forEach((e, i) => { if (e.grupo !== g) return;
+    const b = document.createElement('button'); b.dataset.i = i; b.style.setProperty('--g', e.g); b.textContent = e.n;
+    b.onclick = () => djAplicar(i); cont.appendChild(b); });
+  dj2Pintar();
+}
+function dj2Pintar(){
+  if (!V2 || !$('d2grid')) return;
+  const e = DJ_ESCENAS[djEstado.escena];
+  $('d2grid').querySelectorAll('button').forEach(b => b.classList.toggle('act', +b.dataset.i === djEstado.escena));
+  $('d2chips').querySelectorAll('button').forEach(b => { b.classList.toggle('act', b.dataset.g === d2Banco); b.classList.toggle('on', !!e && b.dataset.g === e.grupo); });
+  $('d2esc').textContent = e ? (e.grupo + ' · ' + e.n + (djEstado.auto ? ' · Automático' : '')) : (djSeg.activo ? 'Siguiendo al artista' : 'Sin escena');
+}
+function d2Pagina(p){
+  document.querySelectorAll('.d2tabs button').forEach(b => b.classList.toggle('act', b.dataset.p === p));
+  $('d2bancos').hidden = p !== 'bancos'; $('d2seguir').hidden = p !== 'seguir';
+  document.body.classList.toggle('d2-seguir', p === 'seguir');
+  if (p === 'seguir') requestAnimationFrame(mapaArmar);
+}
+
+/* ---------- Seguir simple: el local completo visto desde arriba, fijo; el dedo mueve al artista ---------- */
+// De pie: el escenario abajo, las cocinas a la izquierda y el pasillo del mall a la derecha. Acostado: el mismo plano girado
+// (escenario a la izquierda, cocinas arriba), así que al girar el teléfono el local queda igual que en la sala.
+const MP = { w: 0, h: 0, pie: true };
+const mpU0 = () => SALON.cocinas + 1.1, mpU1 = () => SALON.pasillo - 1.6;
+function mpXY(u, v){
+  const fu = (mpU0() - u) / (mpU0() - mpU1()), fv = (v - CAB_V0()) / (CAB_V1() - CAB_V0());
+  return MP.pie ? [fu * MP.w, MP.h - fv * MP.h] : [fv * MP.w, fu * MP.h];
+}
+function mpUV(x, y){
+  const fu = MP.pie ? x / MP.w : y / MP.h, fv = MP.pie ? 1 - y / MP.h : x / MP.w;
+  return [mpU0() - fu * (mpU0() - mpU1()), CAB_V0() + fv * (CAB_V1() - CAB_V0())];
+}
+function mapaArmar(){
+  const caja = $('d2mapa').getBoundingClientRect(); if (!caja.width || !caja.height) return;
+  MP.w = caja.width; MP.h = caja.height; MP.pie = caja.height >= caja.width;
+  const svg = $('d2map'); svg.setAttribute('viewBox', `0 0 ${MP.w} ${MP.h}`);
+  const R = (u0, v0, u1, v1, extra) => { const [a, b] = mpXY(u0, v0), [c, d] = mpXY(u1, v1);
+    return `<rect x="${Math.min(a, c).toFixed(1)}" y="${Math.min(b, d).toFixed(1)}" width="${Math.abs(c - a).toFixed(1)}" height="${Math.abs(d - b).toFixed(1)}" ${extra}/>`; };
+  const T = (u, v, txt, size, color, rot) => { const [x, y] = mpXY(u, v), r = rot && MP.pie ? ` transform="rotate(-90 ${x.toFixed(1)} ${y.toFixed(1)})"` : '';
+    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${color || '#cfd3dc'}" font-size="${size}" font-weight="800" text-anchor="middle" dominant-baseline="middle" letter-spacing="1"${r}>${txt}</text>`; };
+  const v0 = CAB_V0(), v1 = CAB_V1(), fs = Math.max(10, Math.min(14, Math.min(MP.w, MP.h) / 26));
+  let s = R(mpU0(), v0, mpU1(), v1, 'fill="#14161c"');
+  s += R(SALON.pasillo, v0, mpU1(), v1, 'fill="#262a33"');                                          // pasillo del mall
+  s += R(mpU0(), v0, SALON.cocinas, v1, 'fill="#2d2924"');                                          // cocinas
+  // pasillos de adentro, bien marcados: entre los sillones y las mesas, y hacia las cocinas
+  const P1 = [FILAS.sillon + 0.75, FILAS.simple - 0.55], P2 = [FILAS.doble[1] + 0.55, SALON.cocinas];
+  [P1, P2].forEach(([a, b]) => { s += R(b, v0, a, v1, 'fill="#2b3a52"');
+    const [x0, y0] = mpXY((a + b) / 2, v0), [x1, y1] = mpXY((a + b) / 2, v1);
+    s += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#5f7aa8" stroke-width="1.5" stroke-dasharray="6 6"/>`; });
+  // mesas y sillones
+  const dm = mesasSalon();
+  dm.sillones.forEach(sv => { if (sv > v0 && sv < v1) s += R(FILAS.sillon - 0.35, sv - 1.0, FILAS.sillon - 1.15, sv + 1.0, 'fill="#5b3a32" rx="3"'); });
+  dm.mesas.forEach(({ u, v }) => { if (v > v0 + 0.4 && v < v1 - 0.4) s += R(u + 0.4, v - 0.4, u - 0.4, v + 0.4, 'fill="#3a2f22" stroke="#a87634" stroke-width="1"'); });
+  // maceteros y pilares (los 3 primeros llevan las cabezas 1, 2 y 3)
+  tramosMaceteros().forEach(([a, b]) => { const aa = Math.max(a, v0), bb = Math.min(b, v1); if (bb > aa) s += R(U_MACETEROS + 0.25, aa, U_MACETEROS - 0.25, bb, 'fill="#2f5d34"'); });
+  colsSalon().forEach(([u, v], i) => { if (v < v0 - 1 || v > v1 + 1) return; const [x, y] = mpXY(u, v);
+    s += `<rect x="${(x - 9).toFixed(1)}" y="${(y - 9).toFixed(1)}" width="18" height="18" rx="3" fill="#34373d" stroke="${i < 3 ? '#f4bf5a' : '#6b7079'}" stroke-width="2"/>`;
+    if (i < 3) s += `<text x="${x.toFixed(1)}" y="${(y + 0.5).toFixed(1)}" fill="#fff" font-size="12" font-weight="800" text-anchor="middle" dominant-baseline="middle">${i + 1}</text>`; });
+  // escenario
+  const tar = TARIMA.map(([x, z]) => { const [u, v] = aSalon([x, 0, z]); const p = mpXY(u, v); return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
+  s += `<polygon points="${tar}" fill="#4a3a26" stroke="#c99a52" stroke-width="2"/>`;
+  const cx = TARIMA.reduce((a, p) => a + p[0], 0) / TARIMA.length, cz = TARIMA.reduce((a, p) => a + p[1], 0) / TARIMA.length, ce = aSalon([cx, 0, cz]);
+  s += T(ce[0], ce[1], 'ESCENARIO', fs, '#ffe2b0');
+  // nombres de las zonas
+  const vm = (v0 + v1) / 2;
+  s += T((SALON.pasillo + mpU1()) / 2, vm, 'PASILLO DEL MALL', fs - 1, '#aeb4c2', true);
+  s += T((mpU0() + SALON.cocinas) / 2, vm, 'COCINAS', fs - 1, '#c9b89a', true);
+  s += T((P1[0] + P1[1]) / 2, vm + (v1 - v0) * 0.18, 'PASILLO', fs, '#bcd0f0', true);
+  s += T((P2[0] + P2[1]) / 2, vm + (v1 - v0) * 0.18, 'PASILLO', fs, '#bcd0f0', true);
+  s += '<g id="mpArtista" style="display:none"><circle r="16" fill="#ffd9a033" stroke="#fff" stroke-width="2.5"/><circle r="4" fill="#fff"/></g>';
+  svg.innerHTML = s;
+  if (djSeg.punto) mapaMarca(djSeg.punto.u, djSeg.punto.v);
+}
+function mapaMarca(u, v){ const g = $('mpArtista'); if (!g) return; const [x, y] = mpXY(u, v); g.style.display = ''; g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`); }
+function iniciarMapa(){
+  const caja = $('d2mapa'); let activo = false;
+  const mover = e => { const r = caja.getBoundingClientRect(); let [u, v] = mpUV(e.clientX - r.left, e.clientY - r.top);
+    u = Math.max(SALON.pasillo, Math.min(SALON.cocinas, u)); v = Math.max(CAB_V0(), Math.min(CAB_V1(), v));
+    mapaMarca(u, v); djApuntar(u, v); };
+  caja.addEventListener('pointerdown', e => { e.preventDefault(); activo = true; caja.setPointerCapture(e.pointerId); djTomar(); mover(e); dj2Pintar(); });
+  caja.addEventListener('pointermove', e => { if (activo) mover(e); });
+  const fin = () => { activo = false; }; caja.addEventListener('pointerup', fin); caja.addEventListener('pointercancel', fin);
+  caja.addEventListener('touchmove', e => e.preventDefault(), { passive: false });   // que la pagina no se mueva con el dedo
+  const rehacer = () => { if (!$('d2seguir').hidden) mapaArmar(); };
+  window.addEventListener('resize', () => setTimeout(rehacer, 120));
+  if (window.ResizeObserver) new ResizeObserver(rehacer).observe(caja);
+  $('d2sel').querySelectorAll('button').forEach(b => b.onclick = () => {
+    $('d2sel').querySelectorAll('button').forEach(x => x.classList.toggle('act', x === b));
+    const igual = document.querySelector(`#djSel button[data-c="${b.dataset.c}"]`); if (igual) igual.onclick(); });
+  $('d2soltar').onclick = () => { $('djSoltar').onclick(); const g = $('mpArtista'); if (g) g.style.display = 'none'; dj2Pintar(); };
+}
+
+function iniciarDJ2(){
+  // Bancos (propuesta) y, al final, los grupos de siempre
+  const viejos = [...new Set(DJ_ESCENAS.filter(e => !e.banco).map(e => e.grupo))];
+  const chip = (g, color) => `<button data-g="${g}"><i style="--g:${color}"></i>${g}</button>`;
+  $('d2chips').innerHTML = BANCOS.map(b => chip(b.n, degradado(b.t))).join('') + '<span class="sep">Los de siempre</span>' +
+    viejos.map(g => chip(g, (DJ_ESCENAS.find(e => e.grupo === g) || {}).g || '#888')).join('');
+  $('d2chips').querySelectorAll('button').forEach(b => b.onclick = () => d2VerBanco(b.dataset.g));
+  // Automático, Apagar e intensidad: los mismos botones del panel de hoy (con todo lo que ya hacen)
+  $('djAuto').querySelector('small').textContent = 'dentro del banco';
+  $('d2ctl').append($('djAuto'), $('djApagar'));
+  $('dj2').appendChild(document.querySelector('.djint'));
+  document.querySelectorAll('.d2tabs button').forEach(b => b.onclick = () => d2Pagina(b.dataset.p));
+  new MutationObserver(() => { const c = $('dot').className; $('d2dot').className = 'd2dot' + (/ok|verde|on/.test(c) ? ' ok' : /mal|err|off|rojo/.test(c) ? ' mal' : ''); })
+    .observe($('dot'), { attributes: true });
+  const e = DJ_ESCENAS[djEstado.escena];
+  d2VerBanco(e ? e.grupo : BANCOS[0].n);
+  pvArmar(); iniciarMapa(); pvBucle();
+}
+
 /* ---------- Inicio ---------- */
 (async () => {
   try { conf = await api(DEMO ? 'luces.json' : '/luces.json'); }
@@ -3772,7 +4116,8 @@ $('emCerrar').onclick = () => $('editMom').classList.remove('on');
   pintarDirecciones(); dibujarPlano(); pintarTodo(); pintarProgramas(); pintarVistas(); pintarJuegos(); pintarPosiciones();
   await publicarMomentos();
   if (DEMO) iniciarDemo();
-  if (DJ) iniciarDJ(); else if (!CONTROL && !TV) iniciarEscenasDJ();
+  if (V2) coloresV2();
+  if (DJ){ iniciarDJ(); if (V2) iniciarDJ2(); } else if (!CONTROL && !TV) iniciarEscenasDJ();
   V.yaw = giroSalon() * 0.6; V.dist = 11; V.pitch = 0.2;   // vista inicial: desde el salon, en diagonal
   sondear(); setInterval(sondear, 3000); sondearVista(); V.sucio = true;
 })();
