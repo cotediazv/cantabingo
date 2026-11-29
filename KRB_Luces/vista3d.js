@@ -267,7 +267,7 @@ function construir(){
         c.fillStyle = '#123a66'; [40, 140, 230].forEach(y => c.fillRect(0, y, w, 8)); }, [1, 2]);
       MAT_TOMA.col = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, emissive: 0x000000 });
       const izq = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, emissive: 0x3d8fd4, emissiveMap: tex, emissiveIntensity: 0.32 });
-      caja(0.8, 5.0, 0.45, x < 0 ? izq : MAT_TOMA.col, x, 2.5, 0.05); } else caja(1.0, 4.3, 1.2, mat.listones, x, 2.15, 0);
+      MAT_TOMA.col.color.setScalar(0.28); caja(0.8, 5.0, 0.45, x < 0 ? izq : MAT_TOMA.col, x, 2.5, 0.05); } else caja(1.0, 4.3, 1.2, mat.listones, x, 2.15, 0);
     const pant = new THREE.Mesh(TOMA ? new THREE.PlaneGeometry(0.84, 1.53) : new THREE.PlaneGeometry(0.7, 1.4), new THREE.MeshBasicMaterial({ map: TOMA ? pantalla(256, 512, (c, w, h) => {
       c.fillStyle = '#0d1424'; c.fillRect(0, 0, w, h); c.fillStyle = '#c9d6f0'; c.font = 'bold 20px sans-serif'; c.fillText('MERCADO KENNEDY', 18, 70);
       c.fillStyle = '#f4bf5a'; c.fillRect(18, 150, 120, 26); c.fillRect(18, 300, 110, 26); c.fillStyle = '#c9d6f0'; c.font = '16px sans-serif';
@@ -350,12 +350,13 @@ function construir(){
   const art = new THREE.Group();
   const cuerpo = sombra(new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.85, 6, 12), mat.ropa)); cuerpo.position.y = 0.45 + 0.62; art.add(cuerpo);
   const cab = sombra(new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), mat.piel)); cab.position.y = 0.45 + 1.33; art.add(cab);
-  if (TOMA){ art.clear(); const ropa = MAT_TOMA.ropa = new THREE.MeshStandardMaterial({ color: 0x24232a, roughness: 0.9, emissive: 0x000000 }), pie = MAT_TOMA.pie = new THREE.MeshStandardMaterial({ color: 0x18171c, roughness: 0.95, emissive: 0x000000 });
-    const p = (geo, m, x, y, z, rz) => { const o = sombra(new THREE.Mesh(geo, m)); o.position.set(x, y, z); if (rz) o.rotation.z = rz; art.add(o); };
-    p(new THREE.CapsuleGeometry(0.2, 0.5, 6, 12), ropa, 0, 1.28, 0); p(new THREE.SphereGeometry(0.115, 16, 12), ropa, 0, 1.78, 0);
-    p(new THREE.CapsuleGeometry(0.07, 0.75, 4, 8), pie, -0.1, 0.5, 0); p(new THREE.CapsuleGeometry(0.07, 0.75, 4, 8), pie, 0.1, 0.5, 0);
-    p(new THREE.CapsuleGeometry(0.055, 0.45, 4, 8), ropa, -0.27, 1.2, 0, 0.15); p(new THREE.CapsuleGeometry(0.055, 0.3, 4, 8), ropa, 0.24, 1.42, 0.08, -0.9);
-    art.scale.setScalar(1.3); art.position.set(-0.3, 0.2, 1.6); }
+  if (TOMA){ art.clear();
+    const W = 0.95, H = 2.05, pl = (map, op, bl) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: op,
+      color: bl ? 0xffffff : 0x0d0d12, blending: bl ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: !bl, toneMapped: false })); m.position.y = H / 2; art.add(m); return m; };
+    PERSONA.cuerpo = pl(texSilueta(240, 520, caminoPersona, 0), 1, false);
+    PERSONA.bordes = [pl(texSilueta(240, 520, caminoPersona, -1), 0, true), pl(texSilueta(240, 520, caminoPersona, 1), 0, true)];
+    PERSONA.bordes.forEach(b => b.position.z = 0.01);
+    art.position.set(-0.3, 0.42, 1.6); }
   else art.position.set(0.3, 0, -1.6);
   scene.add(art); artistaObj = art;
   const rnd = azar(42), sentados = [];
@@ -386,12 +387,12 @@ function construir(){
     for (let x = 0.6; x <= 1.42; x += 0.2){ const m = sombra(new THREE.Mesh(new THREE.BoxGeometry(0.06, 4.0, 0.05), liston)); m.position.set(x, 2.5, -4.46); scene.add(m); }
     // techo negro y cuerdas gruesas color crudo en fila pareja, con nudo en la punta
     const techo = new THREE.Mesh(new THREE.PlaneGeometry(13, 6), carbon); techo.rotation.x = Math.PI / 2; techo.position.set(0, 5.6, -1.3); scene.add(techo);
-    const crudo = MAT_TOMA.cuerda = new THREE.MeshStandardMaterial({ color: 0xcdb895, roughness: 0.9, emissive: 0x000000 }), r2 = azar(7), cu = [];
-    for (let x = -5.7; x <= 5.5; x += 0.2){ cu.push([x + (r2() - 0.5) * 0.06, 1.45 + r2() * 0.3, -2.6 + r2() * 3.4]); }
-    const gCu = new THREE.CylinderGeometry(0.026, 0.026, 1, 6), gNu = new THREE.SphereGeometry(0.06, 8, 6);
+    const crudo = MAT_TOMA.cuerda = new THREE.MeshLambertMaterial({ color: 0xcdb895, emissive: 0x2a2418 }), r2 = azar(7), cu = [];
+    for (let x = -5.7; x <= 5.5; x += 0.2){ cu.push([x + (r2() - 0.5) * 0.06, 1.4 + r2() * 0.45, -2.6 + r2() * 3.4]); }
+    const gCu = new THREE.CylinderGeometry(0.026, 0.026, 1, 6), gNu = new THREE.SphereGeometry(0.034, 8, 6);
     const ic = new THREE.InstancedMesh(gCu, crudo, cu.length), inn = new THREE.InstancedMesh(gNu, crudo, cu.length), o = new THREE.Object3D();
     cu.forEach(([x, L, z], i) => { o.position.set(x, 5.6 - L / 2, z); o.scale.set(1, L, 1); o.rotation.set(0, 0, 0); o.updateMatrix(); ic.setMatrixAt(i, o.matrix);
-      o.position.set(x, 5.6 - L, z); o.scale.set(1, 1.4, 1); o.updateMatrix(); inn.setMatrixAt(i, o.matrix); });
+      o.position.set(x, 5.6 - L, z); o.scale.set(1, 2.3, 1); o.updateMatrix(); inn.setMatrixAt(i, o.matrix); });
     scene.add(ic); scene.add(inn);
     // mangueras de luz rosada enredadas en el techo, arriba al centro (luz fija del local)
     const rosa = new THREE.MeshBasicMaterial({ color: 0xff4fb0 });
@@ -410,7 +411,7 @@ function construir(){
       c.fillStyle = '#0c0c0e'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c9a74e'; c.lineWidth = 7; c.beginPath(); c.arc(w * 0.55, h * 0.11, 44, 0, 7); c.stroke();
       c.fillStyle = '#c9a74e'; c.font = 'bold 56px sans-serif'; c.textAlign = 'center'; c.fillText('E', w * 0.55, h * 0.11 + 20);
       c.fillStyle = 'rgba(201,167,78,.45)'; c.font = '24px sans-serif'; c.textAlign = 'left'; ['ACCESO', 'ESTAC.', 'ASCENS.'].forEach((t, i) => c.fillText(t, 40, h * 0.26 + i * 30)); }), roughness: 0.8 }));
-    muroE.scale.set(0.62, 1, 1); muroE.position.set(-5.25, 2.6, 0.6); scene.add(muroE);
+    muroE.scale.set(0.62, 1, 1); muroE.position.set(-5.25, 1.95, 0.6); scene.add(muroE);
     const neon = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.7, 0.06), new THREE.MeshBasicMaterial({ color: 0x9ff0ff, toneMapped: false })); neon.scale.set(1.6, 1.0, 1); neon.position.set(5.22, 3.55, 1.2); scene.add(neon); halo(5.22, 3.55, 1.15, 1.1, 2.6, 0x7fe0ff, 0.8);
     [[-5.35, 0.4, 0.5, 0.75], [4.95, 0.1, 0.36, 0.55]].forEach(([x, z, w, h]) => { caja(w, h, 0.36, mat.negro, x, 2.25, z); caja(0.05, 1.9, 0.05, mat.gris, x, 0.95, z); });
     // instrumentos como siluetas: teclados a la izquierda, guitarra blanca junto a la columna, guitarras y cajones a la derecha
@@ -420,10 +421,9 @@ function construir(){
     caja(0.3, 0.42, 0.08, mat.negro, 2.2, 0.85, -1.6); caja(0.06, 0.65, 0.04, mat.negro, 2.2, 1.38, -1.6);
     caja(1.0, 0.8, 0.6, mat.negro, 2.85, 0.85, -2.3);
     // público en primer plano: pocas cabezas y hombros grandes y oscuros, a contraluz (tapan el borde de la tarima)
-    const sombraP = new THREE.MeshStandardMaterial({ color: 0x0b0b0e, roughness: 1 });
-    [[-4.6, 7.4], [-2.9, 7.7], [-1.4, 7.5], [1.1, 7.6], [2.8, 7.4], [4.5, 7.7]].forEach(([x, z], i) => {
-      const h = 1.2 + (i % 3) * 0.06, cuerpo = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.5, 4, 12), sombraP); cuerpo.scale.set(1.25, 1, 0.8); cuerpo.position.set(x, h - 0.25, z); scene.add(cuerpo);
-      const cabeza = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 10), sombraP); cabeza.position.set(x, h + 0.33, z); scene.add(cabeza); });
+    const texP = texSilueta(160, 160, caminoPublico, 0), sombraP = new THREE.MeshBasicMaterial({ map: texP, color: 0x08080b, transparent: true, depthWrite: true, alphaTest: 0.5, toneMapped: false });
+    [[-5.0, 7.5], [-3.6, 7.8], [-2.3, 7.4], [-1.2, 7.9], [1.0, 7.6], [2.2, 7.9], [3.4, 7.4], [4.8, 7.7]].forEach(([x, z], i) => {
+      const t = 0.62 + (i % 3) * 0.06, m = new THREE.Mesh(new THREE.PlaneGeometry(t, t), sombraP); m.position.set(x, 0.9 + (i % 2) * 0.08 + t / 2, z); scene.add(m); });
   }
 
   // --- los equipos de luz: un foco real + un haz con humo + el lente encendido ---
@@ -527,6 +527,33 @@ function zPared(x){                                                  // profundi
   return -4.55;
 }
 const PARED = { nube: null, base: null };
+// Siluetas para la toma (cámara fija: un plano de frente basta). Quien canta: proporciones reales, micrófono en la boca.
+function caminoPersona(c, w, h){
+  const u = h / 7.6, cx = w / 2;                                      // u = alto de la cabeza
+  c.beginPath(); c.ellipse(cx, u * 0.62, u * 0.4, u * 0.52, 0, 0, 7); c.fill();                  // cabeza
+  c.beginPath(); c.moveTo(cx - u * 0.17, u * 1.05); c.lineTo(cx + u * 0.17, u * 1.05); c.lineTo(cx + u * 0.2, u * 1.35); c.lineTo(cx - u * 0.2, u * 1.35); c.fill();   // cuello
+  c.beginPath(); c.moveTo(cx - u * 0.95, u * 1.45); c.quadraticCurveTo(cx, u * 1.2, cx + u * 0.95, u * 1.45);                   // hombros
+  c.lineTo(cx + u * 0.72, u * 3.0); c.lineTo(cx + u * 0.62, u * 3.85); c.lineTo(cx + u * 0.72, u * 4.1);                         // torso y cadera
+  c.lineTo(cx + u * 0.52, u * 7.5); c.lineTo(cx + u * 0.18, u * 7.5); c.lineTo(cx + u * 0.06, u * 4.6);                          // pierna derecha
+  c.lineTo(cx - u * 0.06, u * 4.6); c.lineTo(cx - u * 0.18, u * 7.5); c.lineTo(cx - u * 0.52, u * 7.5); c.lineTo(cx - u * 0.72, u * 4.1);
+  c.lineTo(cx - u * 0.62, u * 3.85); c.lineTo(cx - u * 0.72, u * 3.0); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(cx - u * 0.9, u * 1.5); c.quadraticCurveTo(cx - u * 1.15, u * 2.6, cx - u * 0.95, u * 3.75);             // brazo libre
+  c.lineTo(cx - u * 0.72, u * 3.7); c.quadraticCurveTo(cx - u * 0.85, u * 2.6, cx - u * 0.6, u * 1.7); c.fill();
+  c.beginPath(); c.moveTo(cx + u * 0.82, u * 1.5); c.quadraticCurveTo(cx + u * 1.1, u * 2.4, cx + u * 0.55, u * 2.25);              // brazo con el micrófono
+  c.lineTo(cx + u * 0.3, u * 1.25); c.lineTo(cx + u * 0.45, u * 1.15); c.lineTo(cx + u * 0.72, u * 2.0); c.quadraticCurveTo(cx + u * 0.85, u * 1.95, cx + u * 0.62, u * 1.55); c.fill();
+  c.save(); c.translate(cx + u * 0.36, u * 1.0); c.rotate(-0.5); c.fillRect(-u * 0.07, -u * 0.05, u * 0.14, u * 0.55); c.restore();   // micrófono
+}
+function caminoPublico(c, w, h){                                       // cabeza y hombros, de espaldas
+  const u = h / 2.4, cx = w / 2;
+  c.beginPath(); c.ellipse(cx, u * 0.6, u * 0.42, u * 0.56, 0, 0, 7); c.fill();
+  c.beginPath(); c.moveTo(cx - u * 0.2, u * 1.05); c.lineTo(cx + u * 0.2, u * 1.05); c.quadraticCurveTo(cx + u * 1.1, u * 1.25, cx + u * 1.2, h);
+  c.lineTo(cx - u * 1.2, h); c.quadraticCurveTo(cx - u * 1.1, u * 1.25, cx - u * 0.2, u * 1.05); c.fill();
+}
+function texSilueta(w, h, camino, borde){                              // borde: -1 izquierdo, 1 derecho, 0 la silueta entera
+  return textura(w, h, (c) => { c.fillStyle = '#fff'; camino(c, w, h);
+    if (borde){ c.globalCompositeOperation = 'destination-out'; c.save(); c.translate(-borde * 5, 1); camino(c, w, h); c.restore(); } });
+}
+const PERSONA = { cuerpo: null, bordes: [] };
 const LIVIANO = { sinHaz: false, k: 1, t0: 0, n: 0, malos: 0 };
 function actualizarFocos(){
   focos.forEach(f => {
@@ -538,12 +565,13 @@ function actualizarFocos(){
     const m = Math.max(c.r, c.g, c.b) || 1, col = new THREE.Color(c.r / m, c.g / m, c.b / m);
     let destino, ang, fuerzaHaz;
     if (f.g.id === 'perimetrales' || f.g.id === 'bateria'){ destino = [f.pos[0], 2.8, TOMA ? zPared(f.pos[0]) : -3.95]; ang = 0.42; fuerzaHaz = TOMA ? 0.42 : 0.25; }
-    else if (f.g.id === 'fondo'){ destino = TOMA ? [Math.sign(f.pos[0]) * 1.1, 3.6, zPared(Math.sign(f.pos[0]) * 1.1)] : [Math.sign(f.pos[0]) * 2.4, 2.4, -3.97]; ang = 0.45; fuerzaHaz = 0.18; }
+    else if (f.g.id === 'fondo'){ fuerzaHaz = 0; destino = TOMA ? [Math.sign(f.pos[0]) * 1.1, 3.6, zPared(Math.sign(f.pos[0]) * 1.1)] : [Math.sign(f.pos[0]) * 2.4, 2.4, -3.97]; ang = 0.45; fuerzaHaz = TOMA ? 0.05 : 0.18; }
     // frontales: cruzados y a la cara de la persona en el escenario (color parejo), no a los pies (Cote, 24 nov)
     else if (f.g.id === 'frontales'){ destino = [-Math.sign(f.pos[0]) * 0.6, 2.0, -1.5]; ang = 0.22; fuerzaHaz = 0.14; }
     else if (c.pan != null && c.tilt != null){
       const d = direccion(f.pos, c.pan, c.tilt, f.def.piso, f.g.id);
       destino = choque(f.pos, d).p;
+      if (TOMA && f.def.columna != null && artistaObj && destino[2] < 1.5 && Math.abs(destino[0]) < 4.6) destino = [artistaObj.position.x, 1.6, artistaObj.position.z];
       const z = (c.zoom != null ? c.zoom : 50) / 100;                 // foco angosto = mas potente
       ang = 0.05 + 0.22 * z; fuerzaHaz = 0.55 - 0.3 * z;
     } else return;
@@ -553,7 +581,7 @@ function actualizarFocos(){
     f.spot.angle = ang; f.spot.penumbra = f.tipo === 'cabeza' ? 0.35 : 0.6;
     f.spot.target.position.copy(v3(destino)); f.spot.target.updateMatrixWorld();
     // haz con humo: cono desde el equipo hasta donde pega la luz
-    const a = v3(f.pos), b = v3(destino), dir = b.clone().sub(a), largo = Math.min(dir.length(), 60);
+    const a = v3(f.pos), b = v3(destino), dir = b.clone().sub(a), largo = Math.min(dir.length(), 60) * (TOMA && f.def.columna != null ? 0.8 : 1);   // en la toma el haz no tapa a quien canta
     f.haz.position.copy(a);
     f.haz.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.normalize());
     const r = Math.tan(ang) * largo; f.haz.scale.set(r, largo, r);
@@ -565,7 +593,7 @@ function actualizarFocos(){
       const jb = f.g.id === 'bateria' ? focos.filter(x => x.g.id === 'bateria').indexOf(f) : -1;
       const d = jb >= 0 ? [jb ? -0.6 : -2.3, 1.0, -2.35] : f.g.id === 'frontales' ? [-0.3, 1.5, 0.3] : (f.g.id === 'perimetrales' || f.g.id === 'bateria') ? [f.pos[0], 1.7, zPared(f.pos[0]) + 0.15] : [destino[0], destino[1], destino[2] + 0.15];
       f.mancha.position.set(d[0], d[1], d[2]); f.mancha.scale.set(tam[0], tam[1], 1);
-      if (f.g.id === 'frontales') f.mancha.material.color.copy(col); else f.mancha.material.color.setRGB(Math.min(1, col.r + 0.35 * col.b), col.g * 0.3, col.b); f.mancha.material.opacity = Math.min(1, (f.g.id === 'frontales' ? 0.1 : f.g.id === 'fondo' ? 1.4 : f.g.id === 'bateria' ? 1.3 : 0.95) * c.i);
+      if (f.g.id === 'frontales') f.mancha.material.color.copy(col); else { const cc = new THREE.Color(Math.min(1, col.r + 0.35 * col.b), col.g * 0.3, col.b), gr = (cc.r + cc.g + cc.b) / 3; f.mancha.material.color.copy(cc.lerp(new THREE.Color(gr, gr, gr), 0.25)); } f.mancha.material.opacity = Math.min(1, (f.g.id === 'frontales' ? 0.1 : f.g.id === 'fondo' ? 1.4 : f.g.id === 'bateria' ? 1.3 : 0.95) * c.i);
     }
   });
   if (TOMA && PARED.nube){                                         // la pared entera teñida, más fuerte arriba al centro (como una nube)
@@ -574,17 +602,22 @@ function actualizarFocos(){
       const m = Math.max(c.r, c.g, c.b) || 1, r = c.r / m, g = c.g / m, b = c.b / m; t.r += (r + 0.35 * b) * c.i; t.g += g * 0.3 * c.i; t.b += b * c.i; n++; });
     const mx = Math.max(t.r, t.g, t.b);
     PARED.nube.visible = PARED.base.visible = mx > 0.02;
-    if (mx > 0.02){ t.multiplyScalar(1 / mx); PARED.nube.material.color.copy(t); PARED.base.material.color.copy(t);
+    if (mx > 0.02){ t.multiplyScalar(1 / mx); const gr = (t.r + t.g + t.b) / 3; t.lerp(new THREE.Color(gr, gr, gr), 0.3); PARED.nube.material.color.copy(t); PARED.base.material.color.copy(t);
       PARED.nube.material.opacity = Math.min(0.42, 0.16 + 0.12 * mx); PARED.base.material.opacity = Math.min(0.12, 0.05 + 0.04 * mx); }
   }
   if (TOMA){                                                        // columnas y cuerdas toman algo del color
     const tinte = ids => { const t = new THREE.Color(0, 0, 0); focos.forEach(f => { if (!ids.includes(f.g.id)) return; const c = colorGrupo(f.g); if (!c || c.i < 0.01) return;
       const m = Math.max(c.r, c.g, c.b) || 1; t.r += c.r / m * c.i; t.g += c.g / m * c.i; t.b += c.b / m * c.i; }); return t; };
-    if (MAT_TOMA.col) MAT_TOMA.col.emissive.copy(tinte(['mini_columnas'])).multiplyScalar(0.05);
+
     // quien canta: se aclara con lo que le llega de frente (frontales y cabezas que miran al escenario)
-    const lc = tinte(['frontales', 'seguidor1', 'seguidor2']);
-    if (MAT_TOMA.ropa){ MAT_TOMA.ropa.emissive.copy(lc).multiplyScalar(0.045); MAT_TOMA.pie.emissive.copy(lc).multiplyScalar(0.02); }
-    if (MAT_TOMA.cuerda) MAT_TOMA.cuerda.emissive.copy(tinte(['fondo', 'mini', 'perimetrales'])).multiplyScalar(0.035);
+    if (PERSONA.cuerpo){
+      const izq = tinte([segIds()[0]]), der = tinte(segIds().slice(1)), atras = tinte(['fondo', 'perimetrales', 'bateria']), frente = tinte(['frontales']).add(izq.clone().multiplyScalar(0.8)).add(der.clone().multiplyScalar(0.8));
+      const fl = Math.min(1, Math.max(frente.r, frente.g, frente.b));
+      const kf = 0.022 / Math.max(1, fl); PERSONA.cuerpo.material.color.setRGB(0.003 + frente.r * kf, 0.003 + frente.g * kf, 0.005 + frente.b * kf);   // color lineal: 0,003 = #0d0d12
+      const borde = (b, c) => { const m = Math.max(c.r, c.g, c.b); b.material.color.copy(m > 0 ? c.clone().multiplyScalar(1 / m) : c); b.material.opacity = Math.min(0.85, m * 0.6); };
+      borde(PERSONA.bordes[0], izq.clone().add(atras.clone().multiplyScalar(0.6))); borde(PERSONA.bordes[1], der.clone().add(atras.clone().multiplyScalar(0.6)));
+    }
+    if (MAT_TOMA.cuerda) MAT_TOMA.cuerda.emissive.copy(tinte(['fondo', 'mini', 'perimetrales'])).multiplyScalar(0.012);
   }
 }
 
@@ -718,7 +751,7 @@ try {
   if (TOMA){ try { const gl = renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'), n = e ? String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) : '';
     if (/swiftshader|llvmpipe|software/i.test(n)){ LIVIANO.k = 0.75; LIVIANO.soft = true; } } catch (e) {} }
   camera = new THREE.PerspectiveCamera(52, 16 / 9, TOMA ? 4.5 : 0.1, 400);   // en la toma, lo que está a menos de 4,5 m de la cámara no se dibuja
-  window.Vista3D = { ok: true, render, focos };                    // focos: para revisar desde la consola
+  window.Vista3D = { ok: true, render, focos, PERSONA };                    // focos: para revisar desde la consola
   document.getElementById('vista').classList.add('gl');
   try { V.sucio = true; } catch (e) {}
 } catch (e) {
