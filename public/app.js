@@ -2064,7 +2064,10 @@ views.karaokectl = async (local) => {
     if (queue.length) return; // mientras se guarda, se deja lo que se tocó (la lista del servidor aún no lo trae)
     const r = await api('GET', `/api/karaoke/cola${lq}`).catch(() => null);
     if (!r || !$('#kc-list') || queue.length) return;
-    const sig = JSON.stringify(r);
+    // La firma va SIN «at» (la hora de la última lectura de Google, que cambia cada 3 s): si no, el panel creía que la lista
+    // cambiaba siempre y pedía «Ya cantaron» cada 3 s, y cada pedido bloquea la planilla del local (Cote, 28 nov, pedidos
+    // que llegaron al formulario y no a la lista: «Lock timeout» en Kennedy y Frida)
+    const sig = JSON.stringify({ ...r, at: 0 });
     if (sig === last) return;
     last = sig;
     k = r;
@@ -2106,7 +2109,7 @@ views.karaokectl = async (local) => {
     last = '';
     render();
     paint();
-    paintSung(); // los recién marcados aparecen en «Ya cantaron»
+    paintSung(true); // los recién marcados aparecen en «Ya cantaron»
   };
   $('#kc-list').onclick = (e) => {
     const btn = e.target.closest('[data-kc]');
@@ -2119,10 +2122,20 @@ views.karaokectl = async (local) => {
   // «Ya cantaron»: las marcas de esta noche, para revisar y deshacer un error (igual que «Volver» en AppSheet)
   let sungOpen = true; // a la vista por defecto; se puede esconder
   const hhmm = (ms) => (ms ? new Date(ms).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Santiago' }) : '');
-  const paintSung = async () => {
+  // Una sola lectura de «Ya cantaron» a la vez y, sola, como máximo cada 20 s (cada lectura bloquea la planilla del local;
+  // orden de Cote por Code 0, 28 nov). Lo que pide la persona (abrir, después de «Ya cantó» o «Volver») va apenas se pueda.
+  let sungBusy = false; let sungAt = 0; let sungWait = null; let sungAgain = false;
+  const SUNG_MIN_MS = 20000;
+  const paintSung = async (porPersona) => {
+    if (!$('#kc-sung')) return;
     if (!sungOpen) { $('#kc-sung').innerHTML = ''; $('#kc-sung-btn').textContent = '✓ Ya cantaron'; return; }
     $('#kc-sung-btn').textContent = '✓ Ya cantaron · ocultar';
     if (!$('#kc-sung').innerHTML) $('#kc-sung').innerHTML = '<p class="muted small">Cargando…</p>';
+    if (sungBusy) { if (porPersona) sungAgain = true; return; }
+    const falta = SUNG_MIN_MS - (Date.now() - sungAt);
+    if (!porPersona && falta > 0) { if (!sungWait) sungWait = setTimeout(() => { sungWait = null; paintSung(); }, falta); return; }
+    if (sungWait) { clearTimeout(sungWait); sungWait = null; }
+    sungBusy = true; sungAt = Date.now();
     try {
       const r = await api('GET', `/api/karaoke/cantados${lq}`);
       if (!sungOpen || !$('#kc-sung')) return;
@@ -2130,9 +2143,12 @@ views.karaokectl = async (local) => {
         : '<p class="muted small">Esta noche todavía nadie aparece como «ya cantó».</p>'; ajustarKl($('#kc-sung')); return; }
       $('#kc-sung').innerHTML = r.list.length ? r.list.map((x) => `<div class="kc-row kc-sung-row"><em>✓</em><p><small>${x.at ? `Marcado a las ${esc(hhmm(x.at))}` : ''}</small><b>${esc(x.text)}</b></p><div class="kc-act"><button type="button" class="kc-back" data-fila="${x.fila}" data-key="${esc(x.key)}">Volver a la lista</button></div></div>`).join('')
         : '<p class="muted small">Esta noche todavía nadie aparece como «ya cantó».</p>';
-    } catch (err) { if ($('#kc-sung')) $('#kc-sung').innerHTML = `<p class="muted small">⚠️ ${esc(err.message)}</p>`; }
+    } catch (err) { if ($('#kc-sung')) $('#kc-sung').innerHTML = `<p class="muted small">⚠️ ${esc(err.message)}</p>`; } finally {
+      sungBusy = false;
+      if (sungAgain) { sungAgain = false; paintSung(true); }
+    }
   };
-  $('#kc-sung-btn').onclick = () => { sungOpen = !sungOpen; paintSung(); };
+  $('#kc-sung-btn').onclick = () => { sungOpen = !sungOpen; paintSung(true); };
   $('#kc-sung').onclick = async (e) => {
     const btn = e.target.closest('[data-fila]');
     if (!btn || queue.length || btn.disabled) return;
@@ -2141,13 +2157,13 @@ views.karaokectl = async (local) => {
     try { await api('POST', '/api/karaoke/volver', { fila: Number(btn.dataset.fila), key: btn.dataset.key, local: light || undefined }); toast('Volvió a la lista'); } catch (err) { fail(err); }
     last = '';
     paint();
-    paintSung();
+    paintSung(true);
   };
   // «Permitir pedir canciones desde el celular» se quitó del panel del karaoke (pedido de Cote, 27 nov): va solo por horario
   await paint();
-  if (k && k.edit) paintSung();
+  if (k && k.edit) paintSung(true);
   const timer = setInterval(paint, 3000);
-  return () => { clearInterval(timer); clearInterval(dellT); if (stopBar) stopBar(); if (stopMini) stopMini(); tvClose(); };
+  return () => { clearInterval(timer); if (sungWait) clearTimeout(sungWait); clearInterval(dellT); if (stopBar) stopBar(); if (stopMini) stopMini(); tvClose(); };
 };
 
 // Menú de abajo en el panel de todos los juegos (pedido de Cote): «Sortear juego» y después los juegos con su ícono;

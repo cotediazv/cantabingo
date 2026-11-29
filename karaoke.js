@@ -242,7 +242,7 @@ module.exports = function karaoke({ karAbierto = () => false, app, db, save, req
       // Se responde de inmediato con el cambio ya hecho en la lista; la lectura de Google se hace después
       writes++;
       lastWrite[venue] = Date.now();
-      if (b.accion === 'cantado') (sung[venue] ||= {})[p.id] = Date.now() + SUNG_MS;
+      if (b.accion === 'cantado') { (sung[venue] ||= {})[p.id] = Date.now() + SUNG_MS; cantadosCambio(venue); }
       const list = [...((cache[venue] || {}).list || [])];
       const i = list.findIndex((x) => x.id === p.id);
       if (i >= 0) {
@@ -258,9 +258,32 @@ module.exports = function karaoke({ karAbierto = () => false, app, db, save, req
   });
   // «Ya cantaron»: marcas de esta noche en «Cantados», para revisar y deshacer un error
   const timeRe = /^(\d{1,2}\/\d{1,2}\/\d{4} )?(\d{1,2}:\d{2})(:\d{2})? /;
+  // Cada lectura de «Ya cantaron» bloquea la planilla del local (Sala.gs): se guarda 15 s y la comparten todos los paneles,
+  // y nunca hay dos lecturas a la vez por local (orden de Cote por Code 0, 28 nov: pedidos que llegaron al formulario y no
+  // a la lista, «Lock timeout» en Kennedy y Frida). Un «Ya cantó» o un «Volver» la renuevan.
+  const CANTADOS_MS = 15000;
+  const cantadosCache = {}; // local -> { at, gen, data }
+  const cantadosVuelo = {}; // local -> { gen, p } (la lectura que está en curso)
+  const cantadosGen = {}; // sube con cada cambio guardado: lo leído antes ya no sirve
+  const leerCantados = (venue) => {
+    const gen = cantadosGen[venue] || 0;
+    const c = cantadosCache[venue];
+    if (c && c.gen === gen && Date.now() - c.at < CANTADOS_MS) return Promise.resolve(c.data);
+    if (cantadosVuelo[venue]) return cantadosVuelo[venue].p; // la que ya va: no se lanza otra
+    const p = callScript(venue, { accion: 'cantados' })
+      .then((data) => { if ((cantadosGen[venue] || 0) === gen) cantadosCache[venue] = { at: Date.now(), gen, data }; return data; })
+      .finally(() => { delete cantadosVuelo[venue]; });
+    cantadosVuelo[venue] = { gen, p };
+    return p;
+  };
+  const cantadosCambio = (venue) => { cantadosGen[venue] = (cantadosGen[venue] || 0) + 1; };
   app.get('/api/karaoke/cantados', requireLocal, async (req, res) => {
     try {
-      const data = await callScript(pickVenue(req), { accion: 'cantados' });
+      const venue = pickVenue(req);
+      let data = await leerCantados(venue);
+      // si la lectura compartida empezó antes de un «Ya cantó» o un «Volver», se pide una más (sigue siendo una sola a la vez)
+      const c = cantadosCache[venue];
+      if (!c || c.gen !== (cantadosGen[venue] || 0)) data = await leerCantados(venue);
       const list = (Array.isArray(data.lista) ? data.lista : []).map((x) => {
         const key = String(x.clave || '').slice(0, 400);
         const m = key.match(timeRe);
@@ -278,6 +301,7 @@ module.exports = function karaoke({ karAbierto = () => false, app, db, save, req
     try {
       await callScript(pickVenue(req), { accion: 'volver', fila, claveFila: String(b.key || '').slice(0, 400) });
       sung[pickVenue(req)] = {}; // un pedido vuelve a la lista: deja de estar oculto
+      cantadosCambio(pickVenue(req));
       lastWrite[pickVenue(req)] = Date.now();
       writes++;
       refresh(pickVenue(req)); // el pedido vuelve a la lista cuando Google lo confirma
