@@ -11,4 +11,10 @@ la hoja de muestra con `python3 hoja.py`.
 | `pared-baldosa.png` | 256×256 | una equis de listones, repetible | si la pared se arma con baldosas |
 | `columna.png` | 128×256 | listones verticales azules tipo cajón, con rendijas oscuras y travesaños; repite en vertical | caras de las dos columnas |
 
-`pared-contra-toma.png`: la toma (arriba, recortada a la pared) y la textura (abajo) al mismo tamaño, para comparar.
+`pared-contra-toma.jpg`: la toma (arriba, recortada a la pared) y la textura (abajo) al mismo tamaño, para comparar.
+| `cartelera.png` | 128×232 | pantalla vertical de la cartelera: negra con cabecera azul, líneas claras sin texto legible y franja amarilla | pantallas verticales de las columnas (proporción de la toma, 108×197) |
+| `tv.png` | 256×144 | transmisión genérica del escenario (pantalla celeste, columnas, cuerdas, público en sombra, nadie reconocible) con franja de GC abajo | los dos televisores |
+| `led.png` | 256×146 | celeste liso brillante con tres líneas amarillas, como un karaoke | pantalla LED (proporción 315×180) |
+| `letrero.png` | 256×256 | círculo dorado con una «E» sobre muro negro | letrero de la izquierda, fuera del escenario |
+
+Hoja con todas: `hoja.jpg`. Las pantallas (cartelera, televisor y LED) son fuentes de luz: el motor no debería teñirlas.
