@@ -466,7 +466,10 @@ function construir(){
       let mancha = null, brillo = null;
       if (TOMA){ brillo = g.id === 'frontales' || def.columna != null ? null : halo(pos[0], pos[1], pos[2] + 0.2, 0.9, 0.9, 0xffffff, 0);
         if (!real){ mancha = halo(0, 0, 0, 1, 1, 0xffffff, 0); mancha.renderOrder = 2; } }
-      focos.push({ g, def, tipo, pos, spot, haz, lente, mancha, brillo, real });
+      let colu = null;
+      if (TOMA && g.id === 'mini_columnas'){ brillo.scale.set(1.9, 1.9, 1); brillo.material.depthTest = false; brillo.renderOrder = 6;
+        colu = halo(pos[0], 3.0, 0.5, 1.3, 3.6, 0xffffff, 0); colu.material.depthTest = false; colu.renderOrder = 6; }   /* la luz sobre su columna: se ve dónde están */
+      focos.push({ g, def, tipo, pos, spot, haz, lente, mancha, brillo, real, colu });
     });
   });
 
@@ -592,12 +595,24 @@ function actualizarFocos(){
   // Seguir (Code 0, 29 nov: «que se vea a las cabezas seguir»): con el artista en el escenario, la persona va a ese lugar y las
   // cabezas seguidas caen en ella; si el artista baja al salón, los haces van hacia el público, del lado donde está
   let SEGP = null;
+  // cuánto manda el frente sobre el resto de la luz (Code 0, 29 nov): con el frente solo la persona se ve iluminada de frente;
+  // con el fondo fuerte (Vino, Jazz azul) queda a contraluz, como en la toma
+  let kFrente = 0;
+  { let F = 0, B = 0; focos.forEach(f => { const c = colorGrupo(f.g); if (!c || c.i < 0.01) return;
+      if (f.g.id === 'frontales') F += c.i; else if (['fondo', 'perimetrales', 'bateria'].includes(f.g.id) || f.def.columna != null) B += c.i; });
+    if (F > 0.05) kFrente = Math.max(0, Math.min(1, (F / (F + B) - 0.65) / 0.3)); }
+  // exposición de la cámara: con poca luz en total (un grupo solo) se abre y cada luz se lee más; con el escenario
+  // encendido (Previa: 8 o más) queda como en la toma aprobada
+  let T = 0; focos.forEach(f => { const c = colorGrupo(f.g); if (c && c.i > 0.01) T += c.i; });
+  const EXPO = Math.max(1, Math.min(1.9, 1 + (5 - T) * 0.3));
   try { if (TOMA && typeof djSeg !== 'undefined' && djSeg.activo && djSeg.punto && typeof deSalon === 'function'){
     const w = deSalon(djSeg.punto.u, djSeg.punto.v); SEGP = { x: w[0], z: w[2], escena: w[2] < 1.8 && Math.abs(w[0]) < 4.5, ids: djSeguidas() }; } } catch(e){}
+  PERSONA.kFrente = kFrente;
   if (TOMA && artistaObj){ artistaObj.position.x = SEGP && SEGP.escena ? Math.max(-3.0, Math.min(2.6, SEGP.x)) : -0.3; if (PERSONA.piso) PERSONA.piso.position.x = artistaObj.position.x; PERSONA.enSalon = !!(SEGP && !SEGP.escena); }   /* el artista bajó al salón: ya no está en el escenario */
   focos.forEach(f => {
     const c = colorGrupo(f.g);
     const on = c && c.i > 0.01;
+    if (f.colu) f.colu.visible = !!on;
     f.spot.visible = !!on; f.haz.visible = !!on && !LIVIANO.sinHaz; if (f.mancha) f.mancha.visible = !!on; if (f.brillo) f.brillo.visible = !!on;
     f.lente.material.color.setRGB(on ? c.r / 255 : 0.12, on ? c.g / 255 : 0.12, on ? c.b / 255 : 0.12); if (TOMA && f.def.columna != null) f.lente.visible = false;
     if (!on) return;
@@ -630,15 +645,17 @@ function actualizarFocos(){
     f.haz.material.uniforms.uColor.value.copy(col);
     f.haz.material.uniforms.uI.value = fuerzaHaz * c.i;
     if (f.brillo){ f.brillo.material.color.copy(col); f.brillo.material.opacity = Math.min(1, 0.9 * c.i); }
+    if (f.colu){ f.colu.material.color.copy(col); f.colu.material.opacity = Math.min(0.75, 0.35 * c.i * EXPO); }
+    if (f.brillo && f.colu){ const k = 1.1 + 0.9 * (EXPO - 1); f.brillo.scale.set(k, k, 1); }
     if (f.mancha){                                                   // la luz pintada donde pega (pared, piso, persona)
-      const tam = { perimetrales: [3.0, 4.4], bateria: [2.4, 1.7], fondo: [5.2, 3.6], frontales: [6.5, 1.2], mini: [1.5, 1.5], mini_columnas: [1.7, 1.7] }[f.g.id] || [1.5, 1.5];
+      const tam = { perimetrales: [4.2, 3.6], bateria: [2.4, 1.7], fondo: [5.2, 3.6], frontales: [6.5, 1.2], mini: [1.5, 1.5], mini_columnas: [1.7, 1.7] }[f.g.id] || [1.5, 1.5];
       const jb = f.g.id === 'bateria' ? focos.filter(x => x.g.id === 'bateria').indexOf(f) : -1;
-      const d = jb >= 0 ? [jb ? 0.85 : -1.45, 0.6, 1.2] : f.g.id === 'frontales' ? [-0.3, 0.45, 1.2] : (f.g.id === 'perimetrales' || f.g.id === 'bateria') ? [f.pos[0], 1.7, zPared(f.pos[0]) + 0.15] : (TOMA && (f.g.id === 'mini' || f.g.id === 'mini_columnas')) ? (() => { const x = Math.max(-3.8, Math.min(3.8, destino[0])); return [x, Math.max(1.4, Math.min(4.3, destino[1])), zPared(x) + 0.3]; })() : [destino[0], destino[1], destino[2] + 0.15];
-      f.mancha.position.set(d[0], d[1], d[2]); f.mancha.scale.set(tam[0], tam[1], 1);
+      const d = jb >= 0 ? [jb ? 0.85 : -1.45, 0.6, 1.2] : f.g.id === 'frontales' ? [-0.3, 0.45, 1.2] : f.g.id === 'perimetrales' ? [Math.sign(f.pos[0]) * 3.4, 1.0, zPared(Math.sign(f.pos[0]) * 3.3) + 0.5] : f.g.id === 'bateria' ? [f.pos[0], 1.7, zPared(f.pos[0]) + 0.15] : (TOMA && (f.g.id === 'mini' || f.g.id === 'mini_columnas')) ? (() => { const x = Math.max(-3.8, Math.min(3.8, destino[0])); return [x, Math.max(1.4, Math.min(4.3, destino[1])), zPared(x) + 0.3]; })() : [destino[0], destino[1], destino[2] + 0.15];
+      f.mancha.position.set(d[0], d[1], d[2]); f.mancha.scale.set(tam[0], tam[1], 1); if (f.g.id === 'perimetrales'){ f.mancha.material.depthTest = false; f.mancha.renderOrder = 1; }
       if (TOMA && f.def.columna != null && artistaObj && Math.abs(destino[0] - artistaObj.position.x) < 0.01 && Math.abs(destino[2] - artistaObj.position.z) < 0.01){ f.mancha.visible = false; return; }   // la cabeza que cae en la persona: la ilumina su propio volumen, no una mancha plana encima
       if (TOMA && f.g.id === 'fondo'){ f.mancha.visible = false; return; }   /* en la toma la luz del fondo se pinta en la pared misma (sin cantos) */
       if (jb >= 0){ const cc = new THREE.Color(col.r, col.g * kVerde(col.r, col.g, col.b), col.b); f.mancha.material.color.copy(cc); f.mancha.material.opacity = Math.min(1, 1.4 * c.i); return; }
-      if (f.g.id === 'frontales') f.mancha.material.color.copy(col); else { const cc = new THREE.Color(col.r, col.g * kVerde(col.r, col.g, col.b), col.b), gr = (cc.r + cc.g + cc.b) / 3; f.mancha.material.color.copy(cc.lerp(new THREE.Color(gr, gr, gr), 0.25 * Math.max(0, Math.min(1, (Math.min(cc.r, cc.b) - 0.3) * 2.5)))); } f.mancha.material.opacity = Math.min(1, (f.g.id === 'frontales' ? 0.1 : f.g.id === 'fondo' ? 0.9 : f.g.id === 'bateria' ? 1.1 : f.g.id === 'perimetrales' ? 1.1 : 1.0) * c.i);
+      if (f.g.id === 'frontales') f.mancha.material.color.copy(col); else { const cc = new THREE.Color(col.r, col.g * kVerde(col.r, col.g, col.b), col.b), gr = (cc.r + cc.g + cc.b) / 3; f.mancha.material.color.copy(cc.lerp(new THREE.Color(gr, gr, gr), 0.25 * Math.max(0, Math.min(1, (Math.min(cc.r, cc.b) - 0.3) * 2.5)))); } f.mancha.material.opacity = Math.min(1, (f.g.id === 'frontales' ? 0.1 + 0.35 * kFrente : f.g.id === 'fondo' ? 0.9 : f.g.id === 'bateria' ? 1.1 : f.g.id === 'perimetrales' ? 0.42 * EXPO : 1.0 * EXPO) * c.i);
     }
   });
   if (TOMA){                                                        // Seguir con el artista en el salón: la luz cae sobre el público de adelante, de su lado
@@ -686,7 +703,7 @@ function actualizarFocos(){
       const luzP = (m, c, k) => { const x = Math.min(1, Math.max(c.r, c.g, c.b)); m.material.color.copy(x > 0 ? c.clone().multiplyScalar(1 / Math.max(c.r, c.g, c.b)) : c); m.material.opacity = Math.min(0.8, x * k); };
       const dos = Math.max(izq.r, izq.g, izq.b) > 0.05 && Math.max(der.r, der.g, der.b) > 0.05, kc = dos ? 0.2 : 0.8;   // con luz pareja de los dos lados (Previa) apenas iluminada; con un seguidor, fuerte
       const calido = c => dos ? c.clone().lerp(new THREE.Color(1, 0.62, 0.32).multiplyScalar(Math.max(c.r, c.g, c.b)), 0.75) : c;
-      luzP(PERSONA.luz[0], calido(tinte(['frontales'])), 0.14); luzP(PERSONA.luz[1], calido(izq), kc); luzP(PERSONA.luz[2], calido(der), kc);
+      luzP(PERSONA.luz[0], calido(tinte(['frontales'])), 0.14 + 0.3 * PERSONA.kFrente); luzP(PERSONA.luz[1], calido(izq), kc); luzP(PERSONA.luz[2], calido(der), kc);
       // REGLA FIJA (Code 0, 29 nov, 4.ª vez): base #0d0d12 siempre; con luz pareja (Previa) la suma de las luces no pasa del 35 %;
       // con un solo lado (seguidor) hasta el 80 %. Ningún otro cambio puede saltarse esto.
       PERSONA.cuerpo.material.color.setRGB(0.0037, 0.0037, 0.006);
