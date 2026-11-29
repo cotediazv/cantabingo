@@ -347,6 +347,8 @@
   body.d2-mesa .d2prev canvas{max-height:36vh}
   @media (max-height:680px){ body.d2-siempre .d2prev canvas{max-height:19vh} body.d2-mesa .d2prev canvas{max-height:24vh} }
   @media (max-height:600px) and (orientation:portrait){ .d2prev canvas{max-height:22vh} }
+  .d2pv::before{content:'Cargando la vista…';position:absolute;left:0;right:0;top:45%;text-align:center;color:#9aa0ae;font-size:14px;font-weight:700;line-height:1.3}
+  body.v3d-ok .d2pv::before{display:none}
   .d2esc{position:absolute;left:8px;bottom:6px;line-height:1.3;font-size:12px;font-weight:700;color:#fff;background:#000a;padding:3px 8px;border-radius:8px;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .d2pag{display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0}
   .d2pag[hidden]{display:none}
@@ -385,7 +387,7 @@
   .d2gru button{border:1px solid #2a2e38;background:#151820;color:#e6e8ee;border-radius:12px;padding:5px 3px;font-size:12px;line-height:1.12;font-weight:800;min-height:40px;display:flex;align-items:center;justify-content:center;gap:5px;text-align:center;cursor:pointer}
   .d2gru button i{width:10px;height:10px;border-radius:50%;flex:0 0 auto;border:1px solid #555;background:var(--c,transparent)}
   .d2gru button.prendido i{border-color:#fff}
-  .d2gru button.act{background:#f2f3f7;color:#0b0c10;border-color:#f2f3f7}
+  .d2gru button.act{background:#242a36;color:#fff;border-color:#f4bf5a;box-shadow:inset 0 0 0 2px #f4bf5a}
   .d2pal{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;flex:0 0 auto}
   .d2pal button{height:32px;border-radius:9px;border:2px solid transparent;cursor:pointer;padding:0}
   .d2pal button.apagado{background:#151820;color:#c9ccd6;border-color:#2a2e38;font-size:15px}
@@ -2060,7 +2062,7 @@ function direccion(pos, pan, tilt, piso, id){
 function dibujar3D(){
   const cv = $('cv3d'); if (!cv || $('vista').classList.contains('oculta') || !conf) return;
   if (window.Vista3D && Vista3D.ok){                                    // vista realista (vista3d.js, three.js)
-    try { Vista3D.render(); V.sucio = false; return; }
+    try { Vista3D.render(); V.sucio = false; if (!document.body.classList.contains('v3d-ok')) document.body.classList.add('v3d-ok'); return; }
     catch(e){ console.warn('Vista realista fallo, se usa la simple', e); Vista3D.ok = false; $('vista').classList.remove('gl'); }
   }
   const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
@@ -2305,7 +2307,7 @@ function dibujar3D(){
   });
   const vp = JSON.parse(localStorage.getItem('krb_vista') || (EN_EL_DELL ? '{"oculta":true,"grande":false}' : '{"oculta":false,"grande":false}'));
   const aplicar = () => {
-    $('vista').classList.toggle('oculta', vp.oculta);
+    $('vista').classList.toggle('oculta', vp.oculta && !(typeof V2_3D !== 'undefined' && V2_3D));   // en el panel del DJ nuevo la vista previa no se esconde
     $('vista').style.setProperty('--vh', vp.grande ? 'min(60vh,560px)' : (window.innerWidth < 640 ? '200px' : '300px'));
     $('vOcultar').textContent = vp.oculta ? 'Mostrar vista 3D' : 'Ocultar';
     $('vTam').style.display = $('vReset').style.display = $('vSalon').style.display = vp.oculta ? 'none' : '';
@@ -4079,7 +4081,7 @@ function bEstrobo(T){
   ids.forEach(id => { col[id] = T[1 % T.length]; int[id] = 70; });
   const flash = on => { const c = {}, k = {}; ids.forEach(id => { c[id] = on ? 'blanco' : T[1 % T.length]; k[id] = on ? 100 : 70; }); c.frontales = on ? 'blanco' : null;
     djMini().forEach(id => c[id] = null); djCab12().forEach(id => c[id] = null); return pasoColor(c, k); };
-  return [porTiempo(capa('flash', [flash(true), flash(false), flash(false)], 1, 0), 0.07)];
+  return [porTiempo(capa('flash', [flash(true), flash(false), flash(false), flash(false), flash(false), flash(false)], 1, 0), 0.05)];
 }
 // 6) Seguidor solo (Cote: «un seguidor solo y al fondo muy suavecito, pero el seguidor súper fuerte»)
 function bSeguidorSolo(T){
@@ -4407,7 +4409,7 @@ function pv3dTamano(){
   const caja = $('d2prev'), vi = $('vista'); if (!caja || !vi) return;
   const maxH = parseFloat(getComputedStyle($('d2cv')).maxHeight) || 1e9, ancho = caja.clientWidth || 300;
   let w = ancho, h = w * PV_H / PV_W; if (h > maxH){ h = maxH; w = h * PV_W / PV_H; }
-  vi.style.width = Math.round(w) + 'px'; vi.style.height = Math.round(h) + 'px'; V.aspecto = null; plano(PLANO_TOMA.cam, PLANO_TOMA.mira); V.sucio = true; V.forzar = true;
+  vi.style.width = Math.round(w) + 'px'; vi.style.height = Math.round(h) + 'px'; V.aspecto = null; plano(PLANO_TOMA.cam, PLANO_TOMA.mira); V.sucio = true; V.forzar = true; setTimeout(() => { V.forzar = true; }, 150); setTimeout(() => { V.forzar = true; }, 600);
 }
 function pv3dArmar(){
   $('d2cv').style.display = 'none'; $('d2prev').querySelector('.d2pv').insertBefore($('vista'), $('d2esc'));
