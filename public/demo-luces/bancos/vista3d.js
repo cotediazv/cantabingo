@@ -378,8 +378,8 @@ function construir(){
     paño(0.45, -4.05, 0.45, -4.55, 5.0); paño(1.55, -4.05, 1.55, -4.55, 5.0);
     { const tn = textura(256, 128, (c, w, h, r) => { for (let i = 0; i < 70; i++){ const x = r() * w, y = h * (0.25 + r() * 0.7), rr = 18 + r() * 40, g = c.createRadialGradient(x, y, 0, x, y, rr);
         g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x - rr, y - rr, rr * 2, rr * 2); } });
-      PARED.niebla = new THREE.Mesh(new THREE.PlaneGeometry(9.5, 3.2), new THREE.MeshBasicMaterial({ map: tn, color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-      PARED.niebla.position.set(0.2, 2.9, -1.9); scene.add(PARED.niebla); }
+      PARED.niebla = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 2.0), new THREE.MeshBasicMaterial({ map: tn, color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+      PARED.niebla.position.set(0.1, 3.6, -1.9); scene.add(PARED.niebla); }
     PARED.base = halo(0.1, 2.6, -2.75, 10.5, 5.6, 0xffffff, 0); PARED.nube = halo(0.4, 3.4, -2.7, 7.5, 4.2, 0xffffff, 0);
     PARED.base.material.map = null; PARED.base.material.needsUpdate = true;
     // equis grandes de listones, separadas 8 cm del muro (la luz rasante marca sus sombras)
@@ -563,7 +563,7 @@ function texSilueta(w, h, camino, borde){                              // borde:
 }
 function texLuzPersona(w, h, lado){
   return textura(w, h, (c) => { c.fillStyle = '#fff'; caminoPersona(c, w, h); c.globalCompositeOperation = 'source-in';
-    const v = c.createLinearGradient(0, 0, 0, h); v.addColorStop(0, '#fff'); v.addColorStop(0.35, '#d8d8d8'); v.addColorStop(0.6, '#6a6a6a'); v.addColorStop(1, '#181818');
+    const v = c.createLinearGradient(0, 0, 0, h); v.addColorStop(0, '#fff'); v.addColorStop(0.3, '#c8c8c8'); v.addColorStop(0.45, '#3a3a3a'); v.addColorStop(0.6, '#000'); v.addColorStop(1, '#000');
     c.fillStyle = v; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'multiply';
     const x = c.createLinearGradient(0, 0, w, 0), a = lado < 0 ? 1 : lado > 0 ? 0.12 : 0.35, b = lado > 0 ? 1 : lado < 0 ? 0.12 : 0.35;
     x.addColorStop(0, `rgb(${a * 255 | 0},${a * 255 | 0},${a * 255 | 0})`); x.addColorStop(0.5, lado ? '#7a7a7a' : '#ffffff'); x.addColorStop(1, `rgb(${b * 255 | 0},${b * 255 | 0},${b * 255 | 0})`);
@@ -597,7 +597,7 @@ function actualizarFocos(){
     f.spot.angle = ang; f.spot.penumbra = f.tipo === 'cabeza' ? 0.35 : 0.6;
     f.spot.target.position.copy(v3(destino)); f.spot.target.updateMatrixWorld();
     // haz con humo: cono desde el equipo hasta donde pega la luz
-    const b0 = TOMA && f.def.columna != null && destino[2] > 1.2 ? [Math.max(-4, Math.min(4, destino[0] * 0.35)), 0.6, 0.8 - (destino[2] % 3)] : destino;   // en la toma, lo que va al salón (detrás de la cámara) se dibuja sobre el borde del escenario
+    const b0 = TOMA && f.def.columna != null && destino[2] > 1.2 ? [Math.max(-3.8, Math.min(3.8, -destino[0] * 0.7 + (destino[2] % 4) - 2)), 1.2 + (destino[2] % 3), zPared(0) + 0.3] : destino;   // en la toma, lo que va al salón (detrás de la cámara) se dibuja sobre el borde del escenario
     const a = v3(f.pos), b = v3(b0); if (TOMA && f.def.columna != null && a.z > 3) a.set(6.6, f.g.id === 'seguidor2' ? 4.6 : 3.9, f.g.id === 'seguidor2' ? 2.2 : 1.4);   // en la toma: 1 entra por la izquierda y 2 por la derecha (Cote)
     const dir = b.clone().sub(a), largo = Math.min(dir.length(), 60) * (TOMA && f.def.columna != null ? 0.62 : 1);   // en la toma el haz no tapa a quien canta
     f.haz.position.copy(a);
@@ -612,7 +612,7 @@ function actualizarFocos(){
       const d = jb >= 0 ? [jb ? -0.6 : -2.3, 1.6, -2.35] : f.g.id === 'frontales' ? [-0.3, 1.5, 0.3] : (f.g.id === 'perimetrales' || f.g.id === 'bateria') ? [f.pos[0], 1.7, zPared(f.pos[0]) + 0.15] : [destino[0], destino[1], destino[2] + 0.15];
       f.mancha.position.set(d[0], d[1], d[2]); f.mancha.scale.set(tam[0], tam[1], 1);
       if (jb >= 0 && PARED.color){ f.mancha.material.color.copy(PARED.color); f.mancha.material.opacity = Math.min(1, 1.4 * c.i); return; }
-      if (f.g.id === 'frontales') f.mancha.material.color.copy(col); else { const cc = new THREE.Color(col.r, col.g * 0.3, col.b), gr = (cc.r + cc.g + cc.b) / 3; f.mancha.material.color.copy(cc.lerp(new THREE.Color(gr, gr, gr), 0.25 * Math.max(0, Math.min(1, (cc.r - cc.b) * 1.5 + 0.5)))); } f.mancha.material.opacity = Math.min(1, (f.g.id === 'frontales' ? 0.1 : f.g.id === 'fondo' ? 1.4 : f.g.id === 'bateria' ? 1.3 : 0.95) * c.i);
+      if (f.g.id === 'frontales') f.mancha.material.color.copy(col); else { const cc = new THREE.Color(col.r, col.g * 0.3, col.b), gr = (cc.r + cc.g + cc.b) / 3; f.mancha.material.color.copy(cc.lerp(new THREE.Color(gr, gr, gr), 0.25 * Math.max(0, Math.min(1, (Math.min(cc.r, cc.b) - 0.3) * 2.5)))); } f.mancha.material.opacity = Math.min(1, (f.g.id === 'frontales' ? 0.1 : f.g.id === 'fondo' ? 1.4 : f.g.id === 'bateria' ? 1.3 : 0.95) * c.i);
     }
   });
   if (TOMA && PARED.nube){                                         // la pared entera teñida, más fuerte arriba al centro (como una nube)
@@ -621,8 +621,8 @@ function actualizarFocos(){
       const m = Math.max(c.r, c.g, c.b) || 1, r = c.r / m, g = c.g / m, b = c.b / m; t.r += r * c.i; t.g += g * 0.3 * c.i; t.b += b * c.i; n++; });
     const mx = Math.max(t.r, t.g, t.b);
     PARED.nube.visible = PARED.base.visible = mx > 0.02; if (PARED.niebla) PARED.niebla.visible = mx > 0.02;
-    if (mx > 0.02){ t.multiplyScalar(1 / mx); const gr = (t.r + t.g + t.b) / 3, cal = Math.max(0, Math.min(1, (t.r - t.b) * 1.5 + 0.5)); t.lerp(new THREE.Color(gr, gr, gr), 0.3 * cal); PARED.color = t.clone(); PARED.nube.material.color.copy(t); PARED.base.material.color.copy(t);
-      if (PARED.niebla){ PARED.niebla.material.color.copy(t); PARED.niebla.material.opacity = Math.min(0.35, 0.15 + 0.12 * mx); }
+    if (mx > 0.02){ t.multiplyScalar(1 / mx); const gr = (t.r + t.g + t.b) / 3, cal = Math.max(0, Math.min(1, (Math.min(t.r, t.b) - 0.3) * 2.5)); t.lerp(new THREE.Color(gr, gr, gr), 0.3 * cal); PARED.color = t.clone(); PARED.nube.material.color.copy(t); PARED.base.material.color.copy(t);
+      if (PARED.niebla){ PARED.niebla.material.color.copy(t); PARED.niebla.material.opacity = Math.min(0.16, 0.07 + 0.05 * mx); }
       PARED.nube.material.opacity = Math.min(0.5, 0.18 + 0.14 * mx) * (PARED.color && PARED.color.b > PARED.color.r ? 1.25 : 1); PARED.base.material.opacity = Math.min(0.12, 0.05 + 0.04 * mx); }
   }
   if (TOMA){                                                        // columnas y cuerdas toman algo del color
@@ -637,13 +637,15 @@ function actualizarFocos(){
       if (!PERSONA.piso){ PERSONA.piso = halo(-0.3, 0.12, 1.75, 2.6, 0.7, 0xffffff, 0); }
       PERSONA.piso.material.color.copy(sg > 0 ? seg.clone().multiplyScalar(1 / Math.max(seg.r, seg.g, seg.b)) : seg); PERSONA.piso.material.opacity = 0.8 * sg;
       PERSONA.cuerpo.material.color.setRGB(0.003, 0.003, 0.005);                       // base casi negra siempre
-      const luzP = (m, c, k) => { const x = Math.max(c.r, c.g, c.b); m.material.color.copy(x > 0 ? c.clone().multiplyScalar(1 / x) : c); m.material.opacity = Math.min(0.95, x * k); };
-      const dos = Math.max(izq.r, izq.g, izq.b) > 0.05 && Math.max(der.r, der.g, der.b) > 0.05, kc = dos ? 0.3 : 0.85;   // con luz pareja de los dos lados (Previa) apenas iluminada; con un seguidor, fuerte
+      const luzP = (m, c, k) => { const x = Math.min(1, Math.max(c.r, c.g, c.b)); m.material.color.copy(x > 0 ? c.clone().multiplyScalar(1 / Math.max(c.r, c.g, c.b)) : c); m.material.opacity = Math.min(0.8, x * k); };
+      const dos = Math.max(izq.r, izq.g, izq.b) > 0.05 && Math.max(der.r, der.g, der.b) > 0.05, kc = dos ? 0.32 : 0.8;   // con luz pareja de los dos lados (Previa) apenas iluminada; con un seguidor, fuerte
       const calido = c => dos ? c.clone().lerp(new THREE.Color(1, 0.62, 0.32).multiplyScalar(Math.max(c.r, c.g, c.b)), 0.75) : c;
-      luzP(PERSONA.luz[0], calido(tinte(['frontales'])), 0.2); luzP(PERSONA.luz[1], calido(izq), kc); luzP(PERSONA.luz[2], calido(der), kc);   // color lineal: 0,003 = #0d0d12
+      luzP(PERSONA.luz[0], calido(tinte(['frontales'])), 0.14); luzP(PERSONA.luz[1], calido(izq), kc); luzP(PERSONA.luz[2], calido(der), kc);   // color lineal: 0,003 = #0d0d12
       const borde = (b, c) => { const m = Math.max(c.r, c.g, c.b); b.material.color.copy(m > 0 ? c.clone().multiplyScalar(1 / m) : c); b.material.opacity = Math.min(0.7, m * 0.45); };
       const ba = Math.max(atras.r, atras.g, atras.b) > 0.02 ? atras : null;          // el borde toma el color de la escena (lo de atrás)
-      borde(PERSONA.bordes[0], ba ? atras.clone() : izq.clone().multiplyScalar(0.5)); borde(PERSONA.bordes[1], ba ? atras.clone() : der.clone().multiplyScalar(0.5));
+      const hayI = Math.max(izq.r, izq.g, izq.b) > 0.05, hayD = Math.max(der.r, der.g, der.b) > 0.05;
+      borde(PERSONA.bordes[0], hayI ? izq.clone().multiplyScalar(0.7) : ba && !hayD ? atras.clone().multiplyScalar(0.5) : new THREE.Color(0, 0, 0));
+      borde(PERSONA.bordes[1], hayD ? der.clone().multiplyScalar(0.7) : ba && !hayI ? atras.clone().multiplyScalar(0.5) : new THREE.Color(0, 0, 0));
     }
     if (MAT_TOMA.cuerda) MAT_TOMA.cuerda.emissive.copy(tinte(['fondo', 'mini', 'perimetrales'])).multiplyScalar(0.012);
   }
