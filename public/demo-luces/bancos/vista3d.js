@@ -369,15 +369,16 @@ function construir(){
   // --- Toma de frente (panel del DJ nuevo): fondo con paños y relieve, cuerdas, pantalla LED, costados del local ---
   if (TOMA){
     const carbon = new THREE.MeshStandardMaterial({ color: 0x24232a, roughness: 0.95 });
-    const liston = PARED.liston = new THREE.MeshStandardMaterial({ color: 0x4a3f35, roughness: 0.85, emissive: 0x000000 });
+    PARED.u = { uLuz: { value: new THREE.Color(0, 0, 0) } };
+    const luzPorPosicion = (m, k) => { m.onBeforeCompile = sh => { sh.uniforms.uLuz = PARED.u.uLuz;   // la luz del fondo: más fuerte detrás de la pantalla, cae parejo a los dos lados
+      sh.vertexShader = 'varying vec3 vMundo;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvMundo = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = 'uniform vec3 uLuz;\nvarying vec3 vMundo;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\nfloat dxL = (vMundo.x + 0.2) / 2.6, dyL = (vMundo.y - 3.4) / 2.0;\ntotalEmissiveRadiance += uLuz * ' + k.toFixed(2) + ' * (0.04 + 0.96 * exp(-(dxL * dxL + dyL * dyL)));'); }; m.customProgramCacheKey = () => 'luzPared' + k; return m; };
+    const liston = PARED.liston = luzPorPosicion(new THREE.MeshStandardMaterial({ color: 0x2a2520, roughness: 0.85 }), 1.2);   // el listón: lo mismo que la pared en ese punto, un poco más claro
     // El fondo son DOS paredes que se juntan en una esquina, cada una a 45° del frente del escenario; el quiebre queda justo
     // detrás del DJ (Cote, 29 nov: «hay un punto de convergencia… en 45 grados que está justo detrás del DJ… ahí se produce un quiebre»)
-    const brillo = lado => textura(256, 128, (c, w, h) => {          // la luz sobre cada pared: suave, más fuerte arriba y hacia el centro del escenario
-      const cx = lado < 0 ? w * 0.72 : w * 0.3, g = c.createRadialGradient(cx, h * 0.3, 0, cx, h * 0.3, w * 0.75);
-      g.addColorStop(0, '#fff'); g.addColorStop(0.35, '#7a7a7a'); g.addColorStop(0.75, '#262626'); g.addColorStop(1, '#0c0c0c'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-      const e = c.createLinearGradient(lado < 0 ? w : 0, 0, lado < 0 ? w * 0.85 : w * 0.15, 0); e.addColorStop(0, 'rgba(0,0,0,.6)'); e.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = e; c.fillRect(0, 0, w, h); });   // la esquina, más oscura
     const paño = (x0, z0, x1, z1, alto, lado) => { const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz), ang = -Math.atan2(dz, dx);
-      const mt = lado ? new THREE.MeshStandardMaterial({ color: 0x24232a, roughness: 0.95, emissive: 0x000000, emissiveMap: brillo(lado) }) : carbon;
+      const mt = lado ? luzPorPosicion(new THREE.MeshStandardMaterial({ color: 0x24232a, roughness: 0.95 }), 1) : carbon;
       if (lado) PARED.mats.push(mt);
       const m = sombra(new THREE.Mesh(new THREE.BoxGeometry(L, alto, 0.12), mt)); m.position.set((x0 + x1) / 2, alto / 2, (z0 + z1) / 2); m.rotation.y = ang; scene.add(m);
       return { x0, z0, dx, dz, L, ang }; };
@@ -575,10 +576,10 @@ function texSilueta(w, h, camino, borde){                              // borde:
 }
 function texLuzPersona(w, h, lado){
   return textura(w, h, (c) => { c.fillStyle = '#fff'; caminoPersona(c, w, h); c.globalCompositeOperation = 'source-in';
-    const v = c.createLinearGradient(0, 0, 0, h); v.addColorStop(0, '#fff'); v.addColorStop(0.3, '#c8c8c8'); v.addColorStop(0.45, '#3a3a3a'); v.addColorStop(0.6, '#000'); v.addColorStop(1, '#000');
+    const v = c.createLinearGradient(0, 0, 0, h); v.addColorStop(0, '#fff'); v.addColorStop(0.22, '#d0d0d0'); v.addColorStop(0.4, '#5a5a5a'); v.addColorStop(0.55, '#141414'); v.addColorStop(0.75, '#000'); v.addColorStop(1, '#000');
     c.fillStyle = v; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'multiply';
-    const x = c.createLinearGradient(0, 0, w, 0), a = lado < 0 ? 1 : lado > 0 ? 0.12 : 0.35, b = lado > 0 ? 1 : lado < 0 ? 0.12 : 0.35;
-    x.addColorStop(0, `rgb(${a * 255 | 0},${a * 255 | 0},${a * 255 | 0})`); x.addColorStop(0.5, lado ? '#7a7a7a' : '#ffffff'); x.addColorStop(1, `rgb(${b * 255 | 0},${b * 255 | 0},${b * 255 | 0})`);
+    const x = c.createLinearGradient(0, 0, w, 0), a = lado < 0 ? 1 : lado > 0 ? 0.03 : 0.35, b = lado > 0 ? 1 : lado < 0 ? 0.03 : 0.35;
+    x.addColorStop(0, `rgb(${a * 255 | 0},${a * 255 | 0},${a * 255 | 0})`); x.addColorStop(0.5, lado ? '#4a4a4a' : '#ffffff'); x.addColorStop(1, `rgb(${b * 255 | 0},${b * 255 | 0},${b * 255 | 0})`);
     c.fillStyle = x; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'destination-in'; const mk = document.createElement('canvas'); mk.width = w; mk.height = h; const mc = mk.getContext('2d'); mc.fillStyle = '#fff'; caminoPersona(mc, w, h); c.drawImage(mk, 0, 0); });
 }
 const PERSONA = { cuerpo: null, bordes: [], luz: [] };
@@ -623,6 +624,8 @@ function actualizarFocos(){
       const jb = f.g.id === 'bateria' ? focos.filter(x => x.g.id === 'bateria').indexOf(f) : -1;
       const d = jb >= 0 ? [jb ? 0.85 : -1.45, 0.6, 1.2] : f.g.id === 'frontales' ? [-0.3, 1.5, 0.3] : (f.g.id === 'perimetrales' || f.g.id === 'bateria') ? [f.pos[0], 1.7, zPared(f.pos[0]) + 0.15] : [destino[0], destino[1], destino[2] + 0.15];
       f.mancha.position.set(d[0], d[1], d[2]); f.mancha.scale.set(tam[0], tam[1], 1);
+      if (TOMA && f.def.columna != null && artistaObj && Math.abs(destino[0] - artistaObj.position.x) < 0.01 && Math.abs(destino[2] - artistaObj.position.z) < 0.01){ f.mancha.visible = false; return; }   // la cabeza que cae en la persona: la ilumina su propio volumen, no una mancha plana encima
+      if (TOMA && f.g.id === 'fondo'){ f.mancha.visible = false; return; }   /* en la toma la luz del fondo se pinta en la pared misma (sin cantos) */
       if (jb >= 0 && PARED.color){ f.mancha.material.color.copy(PARED.color); f.mancha.material.opacity = Math.min(1, 1.4 * c.i); return; }
       if (f.g.id === 'frontales') f.mancha.material.color.copy(col); else { const cc = new THREE.Color(col.r, col.g * 0.12, col.b), gr = (cc.r + cc.g + cc.b) / 3; f.mancha.material.color.copy(cc.lerp(new THREE.Color(gr, gr, gr), 0.25 * Math.max(0, Math.min(1, (Math.min(cc.r, cc.b) - 0.3) * 2.5)))); } f.mancha.material.opacity = Math.min(1, (f.g.id === 'frontales' ? 0.1 : f.g.id === 'fondo' ? 0.9 : f.g.id === 'bateria' ? 1.1 : 0.8) * c.i);
     }
@@ -633,10 +636,10 @@ function actualizarFocos(){
       const m = Math.max(c.r, c.g, c.b) || 1, r = c.r / m, g = c.g / m, b = c.b / m; t.r += r * c.i; t.g += g * 0.12 * c.i; t.b += b * c.i; n++; });
     t.r += 0.5 * t.b * Math.min(1, t.r * 4);   // si en la mezcla hay algo de morado, el azul de los LED tira a violeta (como en la toma); el azul puro queda azul
     const mx = Math.max(t.r, t.g, t.b);
-    if (mx <= 0.02){ PARED.mats.forEach(m => m.emissive.setRGB(0, 0, 0)); if (PARED.liston) PARED.liston.emissive.setRGB(0, 0, 0); } if (PARED.niebla) PARED.niebla.visible = mx > 0.02;
+    if (mx <= 0.02 && PARED.u) PARED.u.uLuz.value.setRGB(0, 0, 0); if (PARED.niebla) PARED.niebla.visible = mx > 0.02;
     if (mx > 0.02){ t.multiplyScalar(1 / mx); const gr = (t.r + t.g + t.b) / 3, cal = Math.max(0, Math.min(1, (Math.min(t.r, t.b) - 0.3) * 2.5)); t.lerp(new THREE.Color(gr, gr, gr), 0.3 * cal); PARED.color = t.clone(); PARED.nube.material.color.copy(t); PARED.base.material.color.copy(t);
       if (PARED.niebla){ PARED.niebla.material.color.copy(t); PARED.niebla.material.opacity = Math.min(0.16, 0.07 + 0.05 * mx); }
-      const kw = Math.min(1.1, 1.2 * mx); PARED.mats.forEach(m => m.emissive.copy(t).multiplyScalar(0.3 * kw)); if (PARED.liston) PARED.liston.emissive.copy(t).lerp(new THREE.Color(1, 1, 1), 0.15).multiplyScalar(0.16 * kw); PARED.base.material.opacity = Math.min(0.12, 0.05 + 0.04 * mx); }
+      const kw = Math.min(1.1, 1.2 * mx); if (PARED.u){ const gw = (t.r + t.g + t.b) / 3; PARED.u.uLuz.value.copy(t).lerp(new THREE.Color(gw, gw, gw), 0.25).multiplyScalar(0.22 * kw); }   /* un poco más apagada que el color puro, como en la toma */ PARED.base.material.opacity = Math.min(0.12, 0.05 + 0.04 * mx); }
   }
   if (TOMA){                                                        // columnas y cuerdas toman algo del color
     const tinte = ids => { const t = new THREE.Color(0, 0, 0); focos.forEach(f => { if (!ids.includes(f.g.id)) return; const c = colorGrupo(f.g); if (!c || c.i < 0.01) return;
@@ -647,7 +650,7 @@ function actualizarFocos(){
       const izq = tinte([segIds()[0]]), der = tinte(segIds().slice(1)), atras = tinte(['fondo', 'perimetrales', 'bateria']), frente = tinte(['frontales']).add(izq.clone().multiplyScalar(0.8)).add(der.clone().multiplyScalar(0.8));
       const fl = Math.min(1, Math.max(frente.r, frente.g, frente.b)), seg = izq.clone().add(der);
       const sg = Math.min(1, Math.max(seg.r, seg.g, seg.b));
-      if (!PERSONA.piso){ PERSONA.piso = halo(-0.3, 0.12, 1.75, 2.6, 0.7, 0xffffff, 0); }
+      if (!PERSONA.piso){ PERSONA.piso = halo(-0.3, 0.12, 1.4, 2.6, 0.7, 0xffffff, 0); /* detrás de los pies: no tapa las piernas */ }
       PERSONA.piso.material.color.copy(sg > 0 ? seg.clone().multiplyScalar(1 / Math.max(seg.r, seg.g, seg.b)) : seg); PERSONA.piso.material.opacity = 0.8 * sg;
       PERSONA.cuerpo.material.color.setRGB(0.003, 0.003, 0.005);                       // base casi negra siempre
       const luzP = (m, c, k) => { const x = Math.min(1, Math.max(c.r, c.g, c.b)); m.material.color.copy(x > 0 ? c.clone().multiplyScalar(1 / Math.max(c.r, c.g, c.b)) : c); m.material.opacity = Math.min(0.8, x * k); };
