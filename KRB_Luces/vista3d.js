@@ -370,18 +370,21 @@ function construir(){
   if (TOMA){
     const carbon = new THREE.MeshStandardMaterial({ color: 0x24232a, roughness: 0.95 });
     const liston = new THREE.MeshStandardMaterial({ color: 0x4a3f35, roughness: 0.85 });
-    // tres paños: el central más hundido (con listones verticales) y los laterales en un leve ángulo hacia adelante
+    // El fondo son DOS paredes que se juntan en una esquina, cada una a 45° del frente del escenario; el quiebre queda justo
+    // detrás del DJ (Cote, 29 nov: «hay un punto de convergencia… en 45 grados que está justo detrás del DJ… ahí se produce un quiebre»)
     const paño = (x0, z0, x1, z1, alto) => { const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz), ang = -Math.atan2(dz, dx);
       const m = sombra(new THREE.Mesh(new THREE.BoxGeometry(L, alto, 0.12), carbon)); m.position.set((x0 + x1) / 2, alto / 2, (z0 + z1) / 2); m.rotation.y = ang; scene.add(m);
       return { x0, z0, dx, dz, L, ang }; };
-    const P = [paño(-4.6, -2.9, 0.45, -4.05, 5.0), paño(1.55, -4.05, 4.6, -2.8, 5.0)], C = paño(0.45, -4.55, 1.55, -4.55, 5.0);
-    paño(0.45, -4.05, 0.45, -4.55, 5.0); paño(1.55, -4.05, 1.55, -4.55, 5.0);
+    const P = [paño(-3.9, -0.05, ESQ[0], ESQ[1], 5.0), paño(ESQ[0], ESQ[1], 4.0, ESQ[1] + 4.0 - ESQ[0], 5.0)];
     { const tn = textura(256, 128, (c, w, h, r) => { for (let i = 0; i < 70; i++){ const x = r() * w, y = h * (0.25 + r() * 0.7), rr = 18 + r() * 40, g = c.createRadialGradient(x, y, 0, x, y, rr);
         g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x - rr, y - rr, rr * 2, rr * 2); } });
       PARED.niebla = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 2.0), new THREE.MeshBasicMaterial({ map: tn, color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
       PARED.niebla.position.set(0.1, 3.6, -1.9); scene.add(PARED.niebla); }
-    PARED.base = halo(0.1, 2.6, -2.75, 10.5, 5.6, 0xffffff, 0); PARED.nube = halo(0.4, 3.4, -2.7, 7.5, 4.2, 0xffffff, 0);
-    PARED.base.material.map = null; PARED.base.material.needsUpdate = true;
+    // la luz de la pared, pegada a cada una de las dos paredes (el mismo material en las dos)
+    const sobre = (m, p, t) => { const q = m.clone(); q.material = m.material; const cx = p.x0 + p.dx * t, cz = p.z0 + p.dz * t; q.position.set(cx + Math.sin(p.ang) * 0.15, m.position.y, cz + Math.cos(p.ang) * 0.15); q.rotation.y = p.ang; scene.add(q); return q; };
+    const b0 = halo(0, 2.6, 0, 7.5, 5.6, 0xffffff, 0), n0 = halo(0, 3.4, 0, 6.0, 4.2, 0xffffff, 0); scene.remove(b0); scene.remove(n0);
+    b0.material.map = null; b0.material.needsUpdate = true;
+    PARED.base = sobre(b0, P[0], 0.6); PARED.base2 = sobre(b0, P[1], 0.45); PARED.nube = sobre(n0, P[0], 0.72); PARED.nube2 = sobre(n0, P[1], 0.3);
     // equis grandes de listones, separadas 8 cm del muro (la luz rasante marca sus sombras)
     P.forEach(p => { const n = Math.max(1, Math.round(p.L / 2.0)), w = p.L / n;
       for (let i = 0; i < n; i++){ const t = (i + 0.5) / n, cx = p.x0 + p.dx * t, cz = p.z0 + p.dz * t, nx = Math.sin(p.ang) * 0.09, nz = Math.cos(p.ang) * 0.09;
@@ -389,7 +392,6 @@ function construir(){
           m.position.set(cx + nx, 2.55, cz + nz); m.rotation.order = 'YXZ'; m.rotation.y = p.ang; m.rotation.z = sg * Math.atan2(w * 0.92, 3.5); scene.add(m); });
         const b = sombra(new THREE.Mesh(new THREE.BoxGeometry(w * 0.96, 0.12, 0.06), liston)); b.position.set(cx + nx, 0.75, cz + nz); b.rotation.y = p.ang; scene.add(b);
         const a = b.clone(); a.position.y = 4.35; scene.add(a); } });
-    for (let x = 0.6; x <= 1.42; x += 0.2){ const m = sombra(new THREE.Mesh(new THREE.BoxGeometry(0.06, 4.0, 0.05), liston)); m.position.set(x, 2.5, -4.46); scene.add(m); }
     // techo negro y cuerdas gruesas color crudo en fila pareja, con nudo en la punta
     const techo = new THREE.Mesh(new THREE.PlaneGeometry(13, 6), carbon); techo.rotation.x = Math.PI / 2; techo.position.set(0, 5.6, -1.3); scene.add(techo);
     const crudo = MAT_TOMA.cuerda = new THREE.MeshLambertMaterial({ color: 0xcdb895, emissive: 0x2a2418 }), r2 = azar(7), cu = [];
@@ -421,10 +423,10 @@ function construir(){
     [[-5.35, 0.4, 0.5, 0.75], [4.95, 0.1, 0.36, 0.55]].forEach(([x, z, w, h]) => { caja(w, h, 0.36, mat.negro, x, 2.25, z); caja(0.05, 1.9, 0.05, mat.gris, x, 0.95, z); });
     // instrumentos como siluetas: teclados a la izquierda, guitarra blanca junto a la columna, guitarras y cajones a la derecha
     const atrilX = (x, z, w) => { [-1, 1].forEach(k => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.0, 0.04), mat.gris); m.position.set(x, 0.85, z); m.rotation.z = k * 0.5; scene.add(m); const n = m.clone(); n.position.x = x + w; scene.add(n); }); };
-    caja(1.5, 0.09, 0.38, mat.negro, -2.45, 1.32, -1.9); caja(1.45, 0.025, 0.12, new THREE.MeshStandardMaterial({ color: 0xbdb8ae, roughness: 0.6 }), -2.45, 1.37, -1.78); atrilX(-3.0, -1.9, 1.1);
-    caja(1.5, 0.09, 0.38, mat.negro, -2.45, 1.05, -2.05); caja(0.6, 0.45, 0.04, mat.negro, -2.45, 1.7, -2.02);
+    caja(1.5, 0.09, 0.38, mat.negro, -2.45, 1.32, -0.9); caja(1.45, 0.025, 0.12, new THREE.MeshStandardMaterial({ color: 0xbdb8ae, roughness: 0.6 }), -2.45, 1.37, -0.78); atrilX(-3.0, -0.9, 1.1);
+    caja(1.5, 0.09, 0.38, mat.negro, -2.45, 1.05, -1.05); caja(0.6, 0.45, 0.04, mat.negro, -2.45, 1.7, -1.02);
     const blanca = new THREE.MeshStandardMaterial({ color: 0xe6e3dc, roughness: 0.5 });
-    caja(0.32, 0.45, 0.08, blanca, -3.75, 0.85, -0.6); caja(0.06, 0.7, 0.04, blanca, -3.75, 1.4, -0.6);
+    caja(0.32, 0.45, 0.08, blanca, -3.55, 0.85, 0.25); caja(0.06, 0.7, 0.04, blanca, -3.55, 1.4, 0.25);
     [[2.05, -1.6, mat.negro], [2.45, -1.65, blanca]].forEach(([x, z, m]) => { caja(0.3, 0.42, 0.08, m, x, 0.95, z); caja(0.06, 0.7, 0.04, m, x, 1.5, z); caja(0.12, 0.14, 0.05, m, x, 1.9, z);
       const pie = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.7, 0.03), mat.gris); pie.position.set(x, 0.8, z - 0.15); pie.rotation.x = 0.35; scene.add(pie); });
     caja(1.0, 0.8, 0.6, mat.negro, 2.85, 0.85, -2.3);
@@ -529,11 +531,8 @@ function construir(){
 
 /* ---------- cada cuadro: luces segun lo que sale por el cable ---------- */
 const BRILLO = TOMA ? { cabeza: 300, frontales: 420, perimetrales: 110, bateria: 110, fondo: 420 } : { cabeza: 1400, frontales: 420, perimetrales: 110, bateria: 110, fondo: 420 };
-function zPared(x){                                                  // profundidad del fondo en la toma (paños en ángulo)
-  if (x <= 0.45) return -2.9 + (x + 4.6) / 5.05 * (-4.05 + 2.9);
-  if (x >= 1.55) return -4.05 + (x - 1.55) / 3.05 * (-2.8 + 4.05);
-  return -4.55;
-}
+const ESQ = [1.7, -5.6];                                              // la esquina del fondo, detrás del DJ
+function zPared(x){ return ESQ[1] + Math.abs(x - ESQ[0]); }          // profundidad del fondo en la toma: dos paredes a 45°
 const PARED = { nube: null, base: null };
 // Siluetas para la toma (cámara fija: un plano de frente basta). Quien canta: proporciones reales, micrófono en la boca.
 function caminoPersona(c, w, h){
@@ -620,10 +619,10 @@ function actualizarFocos(){
     focos.forEach(f => { if (f.g.id !== 'fondo') return; const c = colorGrupo(f.g); if (!c || c.i < 0.01) return;
       const m = Math.max(c.r, c.g, c.b) || 1, r = c.r / m, g = c.g / m, b = c.b / m; t.r += r * c.i; t.g += g * 0.3 * c.i; t.b += b * c.i; n++; });
     const mx = Math.max(t.r, t.g, t.b);
-    PARED.nube.visible = PARED.base.visible = mx > 0.02; if (PARED.niebla) PARED.niebla.visible = mx > 0.02;
+    PARED.nube.visible = PARED.base.visible = PARED.nube2.visible = PARED.base2.visible = mx > 0.02; if (PARED.niebla) PARED.niebla.visible = mx > 0.02;
     if (mx > 0.02){ t.multiplyScalar(1 / mx); const gr = (t.r + t.g + t.b) / 3, cal = Math.max(0, Math.min(1, (Math.min(t.r, t.b) - 0.3) * 2.5)); t.lerp(new THREE.Color(gr, gr, gr), 0.3 * cal); PARED.color = t.clone(); PARED.nube.material.color.copy(t); PARED.base.material.color.copy(t);
       if (PARED.niebla){ PARED.niebla.material.color.copy(t); PARED.niebla.material.opacity = Math.min(0.16, 0.07 + 0.05 * mx); }
-      PARED.nube.material.opacity = Math.min(0.38, 0.16 + 0.12 * mx); PARED.base.material.opacity = Math.min(0.12, 0.05 + 0.04 * mx); }
+      PARED.nube.material.opacity = Math.min(0.5, 0.22 + 0.14 * mx); PARED.nube2.material.opacity = PARED.nube.material.opacity; PARED.base.material.opacity = Math.min(0.12, 0.05 + 0.04 * mx); }
   }
   if (TOMA){                                                        // columnas y cuerdas toman algo del color
     const tinte = ids => { const t = new THREE.Color(0, 0, 0); focos.forEach(f => { if (!ids.includes(f.g.id)) return; const c = colorGrupo(f.g); if (!c || c.i < 0.01) return;
@@ -638,7 +637,7 @@ function actualizarFocos(){
       PERSONA.piso.material.color.copy(sg > 0 ? seg.clone().multiplyScalar(1 / Math.max(seg.r, seg.g, seg.b)) : seg); PERSONA.piso.material.opacity = 0.8 * sg;
       PERSONA.cuerpo.material.color.setRGB(0.003, 0.003, 0.005);                       // base casi negra siempre
       const luzP = (m, c, k) => { const x = Math.min(1, Math.max(c.r, c.g, c.b)); m.material.color.copy(x > 0 ? c.clone().multiplyScalar(1 / Math.max(c.r, c.g, c.b)) : c); m.material.opacity = Math.min(0.8, x * k); };
-      const dos = Math.max(izq.r, izq.g, izq.b) > 0.05 && Math.max(der.r, der.g, der.b) > 0.05, kc = dos ? 0.32 : 0.8;   // con luz pareja de los dos lados (Previa) apenas iluminada; con un seguidor, fuerte
+      const dos = Math.max(izq.r, izq.g, izq.b) > 0.05 && Math.max(der.r, der.g, der.b) > 0.05, kc = dos ? 0.2 : 0.8;   // con luz pareja de los dos lados (Previa) apenas iluminada; con un seguidor, fuerte
       const calido = c => dos ? c.clone().lerp(new THREE.Color(1, 0.62, 0.32).multiplyScalar(Math.max(c.r, c.g, c.b)), 0.75) : c;
       luzP(PERSONA.luz[0], calido(tinte(['frontales'])), 0.14); luzP(PERSONA.luz[1], calido(izq), kc); luzP(PERSONA.luz[2], calido(der), kc);   // color lineal: 0,003 = #0d0d12
       const borde = (b, c) => { const m = Math.max(c.r, c.g, c.b); b.material.color.copy(m > 0 ? c.clone().multiplyScalar(1 / m) : c); b.material.opacity = Math.min(0.7, m * 0.45); };
