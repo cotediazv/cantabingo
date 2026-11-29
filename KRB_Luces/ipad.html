@@ -429,6 +429,11 @@
   body.d2-3d .d2pv #vista{margin:0;border:0;border-radius:0;pointer-events:none;display:block}
   body.d2-3d .d2pv #vista canvas{width:100% !important;height:100% !important}
   body.d2-3d .d2pv #vista .nav3d, body.d2-3d .d2pv #vista .vistas3d, body.d2-3d .d2pv #vista .bar{display:none !important}
+  .d2grid button{padding-top:16px !important}
+  .d2grid button .d2mini{position:absolute;left:7px;right:0;top:0;height:9px;background:var(--g)}
+  .d2grid button::before{display:none}
+  .d2grid button small{display:block;font-size:11px;font-weight:700;color:#9aa0ae;margin-top:2px;text-transform:uppercase;letter-spacing:.5px}
+  .d2grid{grid-auto-rows:minmax(56px,auto) !important;align-content:start !important}
   /* teléfono acostado o pantalla ancha: a la izquierda la vista (o el mapa), a la derecha los botones */
   @media (orientation:landscape) and (min-width:560px){
     body.dj2 #dj2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;column-gap:12px;row-gap:8px}
@@ -4043,11 +4048,68 @@ function bSeguidorSolo(T){
   col.fondo = T[0]; if (cab){ col[cab] = 'blanco'; const p = djPosEsc()[cab]; pos[cab] = { pan: p.pan, tilt: p.tilt, zoom: 12 }; }
   return [capa('col', [pasoColor(col, { fondo: 15 })], 16), capa('mov', [pasoPos(pos)], 16)];
 }
+// --- Más escenas por banco (revisión de Code 1 y Code 0, 29 nov: «son 7 escenas, no 56»): distintas combinaciones de qué
+// grupos van prendidos, a qué fuerza y con qué movimiento, ordenadas por energía. Nombres: propuesta hasta que Cote elija.
+const apagados = () => { const c = {}; conf.grupos.forEach(g => c[g.id] = null); return c; };
+// Solo la pared: fondo, costados y batería del tono del banco, quietos; nada más
+function bPared(T){ const col = apagados(), int = {}; ['fondo', 'perimetrales', 'bateria'].forEach((id, j) => { col[id] = T[[1, 0, 2][j] % T.length]; int[id] = 80; });
+  return [capa('col', [pasoColor(col, int)], 16)]; }
+// Contraluz: solo los focos del piso, fuertes; quien canta queda en silueta
+function bContraluz(T){ const col = apagados(), int = {}; col.perimetrales = T[0]; col.bateria = T[T.length - 1]; int.perimetrales = 100; int.bateria = 100;
+  return [capa('col', [pasoColor(col, int)], 16)]; }
+// Frente cálido: la persona en blanco cálido y la pared del tono del banco, suave
+function bFrenteCalido(T){ const col = apagados(), int = {}; ['fondo', 'perimetrales', 'bateria'].forEach(id => { col[id] = T[1 % T.length]; int[id] = 40; });
+  Object.assign(col, blancoFrente()); return [capa('col', [pasoColor(col, int)], 16), capa('mov', [pasoPos(djPosEsc())], 16)]; }
+// De lado a lado: un degradado quieto, cada grupo un tono vecino (del más oscuro abajo al más claro arriba)
+function bDegradado(T){ const col = apagados(), int = {}; [['perimetrales', 0], ['bateria', 1], ['fondo', 2], ['mini', 3], ['mini_columnas', 3]].forEach(([id, k]) => { col[id] = T[Math.min(k, T.length - 1)]; int[id] = 90; });
+  return [capa('col', [pasoColor(col, int)], 16), porTiempo(capa('mini', N(4).map(() => pasoPos(djMiniSuave())), 1, 1), 5)]; }
+// Dos tonos: dos tonos vecinos que se turnan por grupos, cada 2 golpes
+function bDosTonos(T){ const a = T[0], b = T[T.length > 2 ? 2 : 1];
+  const pasos = [0, 1].map(k => { const col = apagados(), int = {}; B_SUP().forEach((id, j) => { col[id] = (j + k) % 2 ? a : b; int[id] = 90; }); Object.assign(col, blancoFrente()); return pasoColor(col, int); });
+  return [capa('col', pasos, 2, 0.5), movFrente()]; }
+// Cabezas cruzadas: las 3 cabezas quietas, cruzando el escenario en el tono claro; la pared oscura
+function bCruzadas(T){ const col = apagados(), int = {}; segIds().forEach(id => { col[id] = T[T.length - 1]; int[id] = 90; }); col.fondo = T[0]; int.fondo = 25;
+  const pos = {}; segIds().forEach((id, j) => pos[id] = apuntarCabeza(id, [[-2.2, 1.2, -2.6], [2.2, 1.2, -2.6], [0, 1.4, -3.4]][j % 3]));
+  return [capa('col', [pasoColor(col, int)], 16), capa('mov', [pasoPos(pos)], 16)]; }
+// Barrido lento: las cabezas recorren el salón despacio en el tono del banco
+function bBarrido(T){ const col = apagados(), int = {}; segIds().forEach(id => { col[id] = T[1 % T.length]; int[id] = 80; }); ['fondo', 'perimetrales', 'bateria'].forEach(id => { col[id] = T[0]; int[id] = 45; });
+  return [capa('col', [pasoColor(col, int)], 16), porTiempo(capa('mov', N(8).map(() => pasoPos(posCab('salon'))), 1, 1), 3.5)]; }
+// Escena propia de cada banco
+const B_PROPIAS = {
+  'Azules': { n: 'Noche', e: 1, f: T => { const col = apagados(), int = {}; col.fondo = 'azul_profundo'; col.perimetrales = 'azul_profundo'; int.fondo = 35; int.perimetrales = 25; djMini().forEach(id => { col[id] = 'azul'; int[id] = 30; });
+    return [capa('col', [pasoColor(col, int)], 16), porTiempo(capa('mini', N(4).map(() => pasoPos(djMiniSuave())), 1, 1), 6)]; } },
+  'Azul y violeta': { n: 'Mar', e: 1, f: T => bAgua(['azul_profundo', 'azul', 'violeta', 'azul'], false).map(c => c.id === 'dj-col' ? { ...c, seg: 4 } : c) },
+  'Morados': { n: 'Violeta total', e: 3, f: T => { const col = apagados(), int = {}; conf.grupos.forEach(g => { col[g.id] = 'violeta'; int[g.id] = 100; }); col.frontales = 'lavanda'; int.frontales = 50;
+    return [capa('col', [pasoColor(col, int)], 16), porTiempo(capa('mov', N(6).map(() => pasoPos(posCab('salon'))), 1, 0.6), 1.6)]; } },
+  'Rojos y naranjos': { n: 'Fuego', e: 3, f: T => { const t = ['rojo', 'naranjo', 'rojo_profundo', 'ambar'];
+    const pasos = N(12).map(() => { const col = apagados(), int = {}; B_SUP().forEach(id => { col[id] = elegir(t); int[id] = 60 + Math.round(Math.random() * 40); }); return pasoColor(col, int); });
+    return [porTiempo(capa('col', pasos, 1, 0.4), 0.18)]; } },
+  'Dorados y ámbar': { n: 'Atardecer', e: 1, f: T => bAgua(['ambar', 'dorado', 'naranjo', 'dorado'], false).map(c => c.id === 'dj-col' ? { ...c, seg: 5 } : c) },
+  'Rosados': { n: 'Neón', e: 2, f: T => { const pasos = [0, 1].map(k => { const col = apagados(), int = {}; B_SUP().forEach((id, j) => { col[id] = (j + k) % 2 ? 'fucsia' : 'magenta'; int[id] = 100; }); return pasoColor(col, int); });
+    return [capa('col', pasos, 1, 0.1)]; } },
+  'Blancos': { n: 'Luz de sala', e: 1, f: T => { const col = apagados(), int = {}; ['fondo', 'perimetrales', 'bateria', 'frontales'].forEach(id => { col[id] = 'blanco_calido'; int[id] = 60; }); return [capa('col', [pasoColor(col, int)], 16)]; } },
+  'Fiesta de colores': { n: 'Arcoíris al ritmo', e: 3, f: T => { const c = ['rojo', 'naranjo', 'amarillo', 'lima', 'cian', 'azul', 'violeta', 'fucsia'];
+    const pasos = N(8).map(k => { const col = apagados(), int = {}; B_SUP().concat(segIds()).forEach((id, j) => { col[id] = c[(k + j) % 8]; int[id] = 100; }); return pasoColor(col, int); });
+    return [capa('col', pasos, 1, 0.2), capa('mov', N(8).map(() => pasoPos({ ...posCab('pista'), ...grupos(djMini(), posMini()) })), 2, 0.5)]; } }
+};
+// Miniatura con los colores reales de cada escena (los tonos que usa, en el orden en que aparecen)
+const B_MINI = {
+  'Agua': T => T, 'Agua con frente': T => ['blanco_calido', ...T], 'Va y vuelve': T => [T[1 % T.length], T[T.length - 1], T[1 % T.length]],
+  'Respira': T => [T[1 % T.length], '#000', T[1 % T.length]], 'Al ritmo': T => [...T, ...T], 'Estrobo': T => [T[1 % T.length], 'blanco', T[1 % T.length], 'blanco'],
+  'Seguidor solo': T => [T[0], '#000', 'blanco', '#000', T[0]], 'Solo la pared': T => [T[0], T[1 % T.length], T[2 % T.length]], 'Contraluz': T => ['#000', T[0], '#000', T[T.length - 1], '#000'],
+  'Frente cálido': T => [T[1 % T.length], 'blanco_calido', T[1 % T.length]], 'De lado a lado': T => T, 'Dos tonos': T => [T[0], T[2 % T.length], T[0], T[2 % T.length]],
+  'Cabezas cruzadas': T => ['#000', T[T.length - 1], '#000', T[T.length - 1], '#000'], 'Barrido lento': T => [T[0], T[1 % T.length], T[0]]
+};
+// e = energía: 1 calma, 2 media, 3 arriba (los botones van en ese orden)
 const B_PATRONES = [
-  { n: 'Agua', f: T => bAgua(T, false) }, { n: 'Agua con frente', f: T => bAgua(T, true) }, { n: 'Va y vuelve', f: bVaVuelve },
-  { n: 'Respira', f: bRespira }, { n: 'Al ritmo', f: bRitmo }, { n: 'Estrobo', f: bEstrobo }, { n: 'Seguidor solo', f: bSeguidorSolo }
+  { n: 'Seguidor solo', e: 1, f: bSeguidorSolo }, { n: 'Solo la pared', e: 1, f: bPared }, { n: 'Respira', e: 1, f: bRespira }, { n: 'Contraluz', e: 1, f: bContraluz },
+  { n: 'Frente cálido', e: 1, f: bFrenteCalido }, { n: 'Agua', e: 2, f: T => bAgua(T, false) }, { n: 'Agua con frente', e: 2, f: T => bAgua(T, true) },
+  { n: 'De lado a lado', e: 2, f: bDegradado }, { n: 'Va y vuelve', e: 2, f: bVaVuelve }, { n: 'Cabezas cruzadas', e: 2, f: bCruzadas }, { n: 'Barrido lento', e: 2, f: bBarrido },
+  { n: 'Dos tonos', e: 3, f: bDosTonos }, { n: 'Al ritmo', e: 3, f: bRitmo }, { n: 'Estrobo', e: 3, f: bEstrobo }
 ];
-if (V2) BANCOS.forEach(b => B_PATRONES.forEach(p => DJ_ESCENAS.push({ grupo: b.n, banco: true, n: p.n, i: '', g: degradado(b.t), capas: () => p.f(b.t) })));
+const miniG = cs => 'linear-gradient(90deg,' + cs.map(c => c[0] === '#' ? c : cssDe(c)).join(',') + ')';
+if (V2) BANCOS.forEach(b => { const p0 = B_PROPIAS[b.n], lista = B_PATRONES.concat(p0 ? [{ n: p0.n, e: p0.e, f: p0.f, propia: true }] : []).sort((x, y) => x.e - y.e);
+  lista.forEach(p => DJ_ESCENAS.push({ grupo: b.n, banco: true, n: p.n, e: p.e, i: '', g: p.propia ? degradado(b.t) : miniG((B_MINI[p.n] || (T => T))(b.t)), capas: () => p.f(b.t) })); });
 
 /* ---------- Vista previa: el escenario de Mercado Kennedy con el encuadre de la transmisión (Cote, 29 nov), dibujado en un
    lienzo (sin 3D, sin fotos). Se arma una vez el escenario «a plena luz» y, en cada cuadro, se multiplica por un mapa de la luz
@@ -4341,7 +4403,7 @@ function d2VerBanco(g){
   $('d2sub').hidden = !d2Siempre;
   const cont = $('d2grid'); cont.innerHTML = '';
   DJ_ESCENAS.forEach((e, i) => { if (e.grupo !== g) return;
-    const b = document.createElement('button'); b.dataset.i = i; b.style.setProperty('--g', e.g); b.textContent = e.n;
+    const b = document.createElement('button'); b.dataset.i = i; b.style.setProperty('--g', e.g); b.innerHTML = `<span class="d2mini"></span>${e.n}${e.e ? `<small>${['', 'calma', 'media', 'arriba'][e.e]}</small>` : ''}`;
     if (e.propia) b.classList.add('propia');
     b.onclick = () => { mesa.activa = false; mesa.corriendo = []; djAplicar(i); }; cont.appendChild(b); });
   dj2Pintar();
