@@ -463,6 +463,7 @@
   .d2der{position:relative}
   .d2der::after{content:"";position:absolute;left:0;right:0;bottom:0;height:26px;pointer-events:none;background:linear-gradient(rgba(11,12,16,0),#0b0c10)}
   .d2grid{padding-bottom:22px}
+  #djApagar.prender{background:#1d2a1f !important;border-color:#3f7a45 !important;color:#d7f5dc !important}
   #d2misBtn{display:none}
   body.d2-mesa #d2misBtn{display:block;background:#151820;border:1px solid #2a2e38;color:#e6e8ee;margin:0;min-height:44px}
   body.d2-mesa .d2ctl{grid-template-columns:1fr 1fr 1fr}
@@ -4648,8 +4649,20 @@ function iniciarMesa(){
   $('d2cancelar').onclick = () => { $('d2guardarVen').hidden = true; };
   $('d2misBtn').onclick = () => { misPintar(); $('d2misVen').hidden = false; }; $('d2misCerrar').onclick = () => { $('d2misVen').hidden = true; };
   // al apagar todo, la mesa vuelve a quedar en blanco; al elegir una escena, la mesa suelta el control
-  const apagar = $('djApagar').onclick;
-  $('djApagar').onclick = async () => { mesa.g = {}; mesa.activa = false; mesa.corriendo = []; mesaPintar(); await apagar(); };
+  // Apagar / Prender (Cote, 29 nov: «al apretarlo se apaga; lo aprietas de nuevo, se prende»): el segundo toque vuelve a dejar
+  // las luces como estaban (la misma escena o la misma mesa, con su Automático)
+  const apagar = $('djApagar').onclick, AP = { antes: null };
+  const pintarAp = () => { const off = !!AP.antes; $('djApagar').classList.toggle('prender', off); $('djApagar').innerHTML = off ? '💡 Prender<small>todo</small>' : '⏻ Apagar<small>todo</small>'; };
+  $('djApagar').onclick = async () => {
+    if (AP.antes){ const a = AP.antes; AP.antes = null; pintarAp();
+      if (a.mesa){ mesa.g = a.mesa; mesa.activa = false; mesaPintar(); await mesaAplicar(); }
+      else if (a.escena >= 0){ if (a.auto){ try { await api('/api/dj?auto=1'); } catch(e){} djEstado.auto = true; } await djAplicar(a.escena); djPintar(); }
+      return; }
+    AP.antes = { escena: djEstado.escena, auto: djEstado.auto, mesa: mesa.activa ? JSON.parse(JSON.stringify(mesa.g)) : null };
+    if (AP.antes.escena < 0 && !AP.antes.mesa) AP.antes = null;           // no había nada prendido: queda como siempre
+    mesa.g = {}; mesa.activa = false; mesa.corriendo = []; mesaPintar(); await apagar(); pintarAp(); };
+  // si después de apagar se elige otra escena o la mesa, el botón vuelve a ser «Apagar»
+  const djAplicar0 = djAplicar; djAplicar = async (...x) => { if (AP.antes){ AP.antes = null; pintarAp(); } return djAplicar0(...x); };
   mesaPintar();
 }
 // Escenas guardadas desde la mesa: van en los datos del Dell (los mismos de la calibración), así todos los aparatos las ven
