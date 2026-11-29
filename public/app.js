@@ -1900,7 +1900,7 @@ function lucesTab() {
   bar.innerHTML = '<button type="button" class="on" data-lz="kar">🎤 Karaoke</button><button type="button" data-lz="luces">💡 Luces</button>';
   app.prepend(bar);
   const box = document.createElement('div'); box.className = 'lz-box'; box.hidden = true;
-  box.innerHTML = '<div class="lz-top"><button type="button" data-lz="kar">🎤 Volver al karaoke</button><b>💡 Luces · Mercado Kennedy</b><button type="button" data-lz="nuevo" title="Si el panel pide la clave">↻ Sesión nueva</button></div><div class="lz-dell"></div><div class="lz-frame"><p class="muted" id="lz-msg">Cargando el panel de las luces…</p></div>';
+  box.innerHTML = '<div class="lz-top"><button type="button" data-lz="kar">← Karaoke</button><b>💡 Luces</b><span class="lz-pad" aria-hidden="true"></span></div><div class="lz-dell"></div><div class="lz-frame"><p class="muted" id="lz-msg">Cargando el panel de las luces…</p></div>';
   app.appendChild(box);
   const load = async (nuevo) => {
     const msg = box.querySelector('#lz-msg');
@@ -1911,14 +1911,19 @@ function lucesTab() {
       box.querySelector('.lz-frame').appendChild(f);
       // Sin sesión: el panel de las luces pide la clave adentro; arriba, el motivo (para arreglarlo con Code 4 o en Render)
       if (msg) { msg.hidden = !r.aviso; msg.textContent = r.aviso || ''; msg.classList.toggle('lz-aviso', !!r.aviso); }
-    } catch (err) { if (msg) { msg.hidden = false; msg.textContent = err.message; } }
+      sinSesion = !!r.aviso; // sin sesión: se vuelve a pedir sola al volver a entrar a la pestaña (ya no hay botón «Sesión nueva»)
+    } catch (err) { sinSesion = true; if (msg) { msg.hidden = false; msg.textContent = err.message; } }
   };
+  let sinSesion = false;
   const show = (luces) => {
     box.hidden = !luces; document.body.classList.toggle('lz-on', luces);
     bar.querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.lz === 'luces') === luces));
-    if (luces && !box.querySelector('iframe')) load(false);
+    if (luces && (!box.querySelector('iframe') || sinSesion)) load(sinSesion);
   };
   const onClick = (e) => {
+    // Semáforo del Dell en una línea: tocarla lo despliega o lo pliega (Cote, 29 nov: «menos leseras innecesarias»)
+    const d = e.target.closest('[data-dell-open]');
+    if (d) { const x = box.querySelector('.lz-dell'); x.dataset.open = x.dataset.open === '1' ? '0' : '1'; x.innerHTML = window.dellLinea(x._r, x.dataset.open); return; }
     const b = e.target.closest('[data-lz]'); if (!b) return;
     if (b.dataset.lz === 'nuevo') load(true); else show(b.dataset.lz === 'luces');
   };
@@ -1934,8 +1939,14 @@ function lucesMini() {
     <div class="lm-i"><span>💡</span><input type="range" min="0" max="100" value="100" aria-label="Intensidad de las luces"><b>100%</b><button type="button" class="lm-off" title="Apagar todas las luces">⏻ Apagar</button></div>
     <p class="lm-msg" hidden></p>`;
   document.body.appendChild(bar); document.body.classList.add('lm-on');
+  // El espacio al final de la página mide lo mismo que la barra (con o sin su línea de aviso), para que no tape lo último
+  // de la lista (Cote, 29 nov: el control básico quedaba encima de «Ya cantaron»)
+  const lmAlto = () => { document.body.style.setProperty('--lm-h', `${bar.offsetHeight}px`); };
+  const lmObs = window.ResizeObserver ? new ResizeObserver(lmAlto) : null;
+  if (lmObs) lmObs.observe(bar); else window.addEventListener('resize', lmAlto);
+  lmAlto();
   let frame = null; let origen = '';
-  const msg = (t) => { const m = bar.querySelector('.lm-msg'); m.hidden = !t; m.textContent = t || ''; };
+  const msg = (t) => { const m = bar.querySelector('.lm-msg'); m.hidden = !t; m.textContent = t || ''; lmAlto(); };
   const mandar = (o) => { if (!frame || !origen) { msg('Conectando con las luces…'); return; } frame.contentWindow.postMessage({ krbLuces: o }, origen); };
   (async () => {
     try {
@@ -1958,7 +1969,7 @@ function lucesMini() {
   let t = null;
   bar.querySelector('input').oninput = (e) => { bar.querySelector('b').textContent = `${e.target.value}%`; clearTimeout(t); t = setTimeout(() => mandar({ int: +e.target.value }), 120); };
   bar.querySelector('.lm-off').onclick = () => { bar.querySelectorAll('[data-g]').forEach((x) => x.classList.remove('on')); mandar({ apagar: 1 }); };
-  return () => { window.removeEventListener('message', onMsg); bar.remove(); document.body.classList.remove('lm-on'); };
+  return () => { window.removeEventListener('message', onMsg); if (lmObs) lmObs.disconnect(); else window.removeEventListener('resize', lmAlto); bar.remove(); document.body.classList.remove('lm-on'); document.body.style.removeProperty('--lm-h'); };
 }
 
 // Lista del karaoke de la sala light (Cote, 27 nov: «las letras se ajustan al espacio que tienen, no se cortan»): la canción y
@@ -2014,7 +2025,7 @@ views.karaokectl = async (local) => {
       <p class="muted small kc-horario" style="margin:14px 0 0">Los pedidos desde el celular se abren y se cierran solos según el horario del local (Mercado Kennedy: jue a sáb 21:45–00:30 · Frida: vie y sáb 18:30–00:00 · Tobalaba: vie 21:00–22:10).</p>
       <p class="muted small" id="kc-note" style="margin-top:10px"></p>
     </div>
-    ${light ? `<div class="panel" id="kc-lb"></div>${light === 'kennedy' ? '<div class="panel" id="kc-dell"><h2>💡 Dell de las luces</h2><div class="dell-in"></div></div>' : ''}${staff ? '' : '<p class="back"><a href="#/light">← Salas light</a></p>'}` : activitiesNav('karaoke')}`;
+    ${light ? `<div class="panel" id="kc-lb"></div>${light === 'kennedy' ? '<div id="kc-dell" hidden></div>' : ''}${staff ? '' : '<p class="back"><a href="#/light">← Salas light</a></p>'}` : activitiesNav('karaoke')}`;
   const stopBar = light && views.lightBar ? views.lightBar($('#kc-lt'), $('#kc-lb'), light, staff) : null;
   if (light === 'kennedy') lucesTab(); // pestaña «Luces»: el panel del DJ de las luces, en el mismo lugar
   const stopMini = light === 'kennedy' ? lucesMini() : null; // mini panel de luces fijo abajo
@@ -2023,10 +2034,12 @@ views.karaokectl = async (local) => {
   const dellPaint = async () => {
     if (!window.dellHtml || !$('#kc-dell')) return;
     const r = await api('GET', '/api/luces/salud').catch(() => null);
-    const a = document.querySelector('#kc-dell .dell-in'); if (a) a.innerHTML = window.dellHtml(r);
-    const b = document.querySelector('.lz-dell'); if (b) b.innerHTML = window.dellHtml(r, true);
+    // una sola línea (Cote, 29 nov: «menos leseras»): nada sin latido; se despliega al tocarla o sola si algo está en rojo
+    const a = document.querySelector('#kc-dell'); if (a) { a._r = r; a.innerHTML = window.dellLinea(r, a.dataset.open, true); a.hidden = !a.innerHTML; }
+    const b = document.querySelector('.lz-dell'); if (b) { b._r = r; b.innerHTML = window.dellLinea(r, b.dataset.open); } // en «Luces», una sola línea
   };
   const dellT = light === 'kennedy' ? setInterval(dellPaint, 10000) : 0;
+  if ($('#kc-dell')) $('#kc-dell').onclick = (e) => { const x = $('#kc-dell'); if (!e.target.closest('[data-dell-open]')) return; x.dataset.open = x.dataset.open === '1' ? '0' : '1'; x.innerHTML = window.dellLinea(x._r, x.dataset.open, true); };
   if (dellT) dellPaint();
   let stopTv = null;
   const tvClose = () => { if (stopTv) { stopTv(); stopTv = null; } const bx = $('#kc-tv-box'); if (bx) { bx.hidden = true; bx.innerHTML = ''; } if ($('#kc-tv-que')) $('#kc-tv-que').textContent = ''; if ($('#kc-tv-btn')) $('#kc-tv-btn').innerHTML = '📺 Ver la transmisión en vivo <span>▾</span>'; };
