@@ -379,7 +379,7 @@
   .d2ayuda{font-size:12px;color:#9aa0ae;flex:0 0 auto;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .d2fila{display:grid;grid-template-columns:1fr;gap:8px;flex:0 0 auto}
   .d2fila button{border:1px solid #2a2e38;background:#151820;color:#e6e8ee;border-radius:14px;padding:11px 4px;font-size:15px;font-weight:800;cursor:pointer}
-  body.dj2.d2-seguir .d2prev, body.dj2.d2-seguir .d2ctl, body.dj2.d2-seguir .djint{display:none}
+  body.dj2.d2-seguir .d2ctl, body.dj2.d2-seguir .djint{display:none}
   .d2tabs{grid-template-columns:1fr 1fr 1fr}
   .d2tabs button{font-size:14px;padding:9px 2px}
   .d2gru{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;flex:0 0 auto}
@@ -508,6 +508,34 @@
     body.dj2:not(.d2-seguir) .d2ctl{grid-column:2 !important;grid-row:4 !important}
     body.dj2:not(.d2-seguir) .djint{grid-column:2 !important;grid-row:5 !important}
   }
+  /* Code 0, 29 nov (22:43): que se entienda solo y que la vista no se esconda */
+  .d2top{flex-wrap:wrap;row-gap:4px}
+  .d2guia{flex:1 0 100%;font-size:11.5px;line-height:1.3;color:#b9bfcc;font-weight:600;letter-spacing:.2px}
+  .d2guia:empty{display:none}
+  .d2grid .d2sep{grid-column:1 / -1;font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#9aa0ae;padding:4px 2px 0;border-bottom:1px solid #2a2e38;line-height:1.6}
+  .d2grid .d2sep:first-child{padding-top:0}
+  .d2grid{grid-auto-rows:auto !important}
+  .d2grid button{min-height:46px}
+  .d2grid button.act::after{content:'● puesta';position:absolute;right:8px;bottom:4px;font-size:10px;font-weight:800;color:#f4bf5a;letter-spacing:.5px}
+  body.dj2.d2-seguir .d2prev{display:flex}
+  body.dj2.d2-seguir .d2pv #vista, body.dj2.d2-seguir .d2prev canvas{max-height:15vh}
+  @media (orientation:landscape) and (min-width:560px){
+    body.dj2.d2-seguir #dj2{grid-template-columns:minmax(0,1fr) 210px !important;grid-template-rows:auto auto auto minmax(0,1fr) auto !important}
+    body.dj2.d2-seguir #d2seguir:not([hidden]){display:contents}
+    body.dj2.d2-seguir .d2mapa{grid-column:1;grid-row:2 / 6}
+    body.dj2.d2-seguir .d2prev{grid-column:2 !important;grid-row:2 !important}
+    body.dj2.d2-seguir .d2pv #vista{max-height:30vh}
+    body.dj2.d2-seguir .d2sel{grid-column:2;grid-row:3;grid-template-columns:1fr 1fr}
+    body.dj2.d2-seguir .d2ayuda{grid-column:2;grid-row:4;white-space:normal;align-self:start}
+    body.dj2.d2-seguir .d2fila{grid-column:2;grid-row:5}
+  }
+  @media (orientation:landscape) and (min-width:560px) and (max-height:430px){
+    body.dj2:not(.d2-mesa):not(.d2-seguir) .d2prev canvas, body.dj2:not(.d2-mesa):not(.d2-seguir) .d2pv #vista{max-height:38vh !important}
+    body.dj2.d2-mesa .d2pv #vista, body.dj2.d2-mesa .d2prev canvas{max-height:34vh !important}
+    .d2pal button{height:25px !important;aspect-ratio:auto !important}
+    .d2est button{min-height:34px !important;padding-top:3px !important;padding-bottom:3px !important}
+    .d2fz{min-height:28px !important}
+  }
 </style>
 </head>
 <body>
@@ -538,8 +566,8 @@
 </div>
 <!-- Panel del DJ nuevo (Cote, 29 nov): /dj?v2=1 · bancos por temática, vista previa en plano y Seguir simple -->
 <div id="dj2">
-  <div class="d2top"><b>Luces</b><div class="d2tabs"><button data-p="bancos" class="act">🎨 Bancos</button><button data-p="mesa">🎛️ Mesa</button><button data-p="seguir">🎯 Seguir</button></div><span class="d2dot" id="d2dot"></span></div>
-  <div class="d2prev" id="d2prev"><div class="d2pv"><canvas id="d2cv" aria-label="Vista previa del escenario"></canvas><span class="d2esc" id="d2esc">Sin escena</span></div></div>
+  <div class="d2top"><b>Luces</b><div class="d2tabs"><button data-p="bancos" class="act">🎨 Bancos</button><button data-p="mesa">🎛️ Mesa</button><button data-p="seguir">🎯 Seguir</button></div><span class="d2dot" id="d2dot"></span><div class="d2guia" id="d2guia"></div></div>
+  <div class="d2prev" id="d2prev"><div class="d2pv"><canvas id="d2cv" aria-label="Vista previa del escenario"></canvas><span class="d2esc" id="d2esc">Luces apagadas</span></div></div>
   <div class="d2pag" id="d2bancos"><div class="d2chips" id="d2chips"></div><div class="d2der"><div class="d2sub" id="d2sub" hidden></div><div class="d2grid" id="d2grid"></div></div></div>
   <div class="d2pag" id="d2mesa" hidden>
     <div class="d2mis"><span id="d2edit"></span></div>
@@ -2335,7 +2363,7 @@ function dibujar3D(){
   if (V2 && window.IntersectionObserver) new IntersectionObserver(es => { V2VIS.ve = es[0].isIntersecting; }).observe($('vista'));
   (function cuadro(t){
     if (V2){                                                          // panel nuevo: solo cuando cambia lo que sale por el cable
-      if (!document.hidden && V2VIS.ve && !document.body.classList.contains('d2-seguir') && t - V2VIS.t >= 32){
+      if (!document.hidden && V2VIS.ve && t - V2VIS.t >= 32){   /* también en Seguir: ahí se ve a las cabezas seguir */
         const s = V.salida, f = s ? s.join(',') : '';
         if (f !== V2VIS.firma || V.forzar){ V2VIS.firma = f; V.forzar = false; V2VIS.t = t; dibujar3D(); } }
     } else if (V.sucio) dibujar3D();
@@ -3424,6 +3452,8 @@ async function djAplicar(i, auto){
   // Standby a la mitad de la intensidad (Cote, 26 nov: «por lo menos al 50 % de la intensidad que estan actualmente»)
   const mg = master; if (e.grupo === 'Standby') master = mg * 0.5;
   let capas; try { capas = djEstado.auto && e.grupo === 'Standby' ? capasStandbyAuto(e) : e.capas(); } finally { master = mg; }
+  { const fuera = new Set(); djSeguidas().forEach(id => { const g = grupo(id); if (g) Object.keys(valoresGrupo(g)).forEach(k => fuera.add(String(k))); });   // las cabezas que sigue el DJ no las toca la escena (Code 0, 29 nov: en Seguir quedaban apagadas)
+    if (fuera.size){ capas.forEach(c => c.pasos.forEach(p => Object.keys(p).forEach(k => { if (fuera.has(String(k))) delete p[k]; }))); capas = capas.filter(c => c.pasos.some(p => Object.keys(p).length)); } }
   const seg = 60 / djEstado.bpm;
   // Cambio de escena SIN parpadeo (Cote, 28 nov: «al cambiar de stand-by a previa… todas las luces parpadean tres veces»).
   // Antes: se apagaban todos los efectos, despues el fondo y despues, uno por uno, los efectos nuevos: entre medio las luces
@@ -4439,7 +4469,7 @@ function pvArmar(){
 }
 async function pvBucle(){
   // en el Dell real se pregunta lo que sale por el cable cada 0,4 s (solo con la vista a la vista); en el demo ya esta en SIM
-  if (V2 && !DEMO && !document.hidden && !document.body.classList.contains('d2-seguir') && !PV.pidiendo){
+  if (V2 && !DEMO && !document.hidden && !PV.pidiendo){
     PV.pidiendo = true; try { pintarEstado(await api('/api/estado')); } catch(e){} PV.pidiendo = false; }
   if (V2 && djEstado.escena < 0) pvEtiqueta(); setTimeout(pvBucle, DEMO ? 300 : 400);
 }
@@ -4451,12 +4481,22 @@ function d2VerBanco(g){
   d2Siempre = g === '*' || D2_VIEJOS().includes(g); d2Banco = d2Siempre ? '*' : g; document.body.classList.toggle('d2-siempre', d2Siempre);
   $('d2sub').hidden = true;
   const cont = $('d2grid'); cont.innerHTML = '';
+  let tramo = -1;
   DJ_ESCENAS.forEach((e, i) => { if (d2Siempre ? e.banco : e.grupo !== g) return;
-    const b = document.createElement('button'); b.dataset.i = i; b.style.setProperty('--g', e.g); b.innerHTML = `<span class="d2mini"></span>${e.n}${e.e ? `<small>${['', 'calma', 'media', 'arriba'][e.e]}</small>` : !e.banco ? `<small>${e.grupo}</small>` : ''}`;
+    if (e.e && e.e !== tramo){ tramo = e.e; const t = document.createElement('div'); t.className = 'd2sep'; t.textContent = ['', 'Calma', 'Media', 'Arriba'][e.e]; cont.appendChild(t); }
+    const b = document.createElement('button'); b.dataset.i = i; b.style.setProperty('--g', e.g); b.innerHTML = `<span class="d2mini"></span>${e.n}${!e.e && !e.banco ? `<small>${e.grupo}</small>` : ''}`;
     if (e.propia) b.classList.add('propia');
     b.onclick = () => { mesa.activa = false; mesa.corriendo = []; djAplicar(i); }; cont.appendChild(b); });
   dj2Pintar();
 }
+function d2TocarBanco(g){
+  d2VerBanco(g); if (d2Siempre) return;
+  const e = DJ_ESCENAS[djEstado.escena];
+  let i = e && e.banco ? DJ_ESCENAS.findIndex(x => x.grupo === g && x.n === e.n) : -1;
+  if (i < 0) i = DJ_ESCENAS.findIndex(x => x.grupo === g);
+  if (i >= 0 && i !== djEstado.escena){ mesa.activa = false; mesa.corriendo = []; djAplicar(i); }
+}
+const D2_GUIA = { bancos: '1 Elige el color · 2 Toca una luz · arriba ves cómo queda', mesa: '1 Toca un grupo de focos · 2 Elige su color · 3 Guarda tu escena', seguir: '' };
 function dj2Pintar(){
   if (!V2 || !$('d2grid')) return;
   const e = DJ_ESCENAS[djEstado.escena], enSiempre = !!e && !e.banco;
@@ -4465,16 +4505,16 @@ function dj2Pintar(){
   $('d2chips').querySelectorAll('button').forEach(b => { const s = b.dataset.g === '*';
     b.classList.toggle('act', b.dataset.g === d2Banco); b.classList.toggle('on', s ? enSiempre : !!e && b.dataset.g === e.grupo); });
   $('d2sub').querySelectorAll('button').forEach(b => { b.classList.toggle('act', b.dataset.g === d2Banco); b.classList.toggle('on', !!e && b.dataset.g === e.grupo); });
-  $('d2esc').textContent = e ? (djEstado.auto ? 'Automático · ' + (e.banco ? e.grupo : 'Los de siempre') : e.grupo + ' · ' + e.n) : mesa.activa ? 'Mesa' : (djSeg.activo ? 'Siguiendo al artista' : 'Sin escena');
+  $('d2esc').textContent = djSeg.activo ? 'Siguiendo al artista' + (e ? ' · ' + e.n : '') : e ? (djEstado.auto ? 'Automático · ' + e.grupo + ' · ' + e.n : e.grupo + ' · ' + e.n) : mesa.activa ? 'Mesa · a mano' : (djSeg.activo ? 'Siguiendo al artista' : 'Luces apagadas');
   pvEtiqueta();
 }
 // «Sin escena» solo si de verdad todo esta apagado (si no, la vista previa mostraria luces que el texto niega)
 function pvEtiqueta(){
   const e = DJ_ESCENAS[djEstado.escena], s = pvSalida(), prendido = !!s && s.some(v => v > 8);
-  $('d2esc').style.display = (!e && !djSeg.activo && prendido) ? 'none' : '';
+  $('d2esc').style.display = (!e && !djSeg.activo && !mesa.activa && prendido) ? 'none' : '';
 }
 function d2Pagina(p){
-  document.querySelectorAll('.d2tabs button').forEach(b => b.classList.toggle('act', b.dataset.p === p));
+  document.querySelectorAll('.d2tabs button').forEach(b => b.classList.toggle('act', b.dataset.p === p)); $('d2guia').textContent = D2_GUIA[p] || '';
   $('d2bancos').hidden = p !== 'bancos'; $('d2seguir').hidden = p !== 'seguir'; $('d2mesa').hidden = p !== 'mesa';
   if (p === 'mesa'){ mesaDesdeSalida(); mesaPintar(); }
   document.body.classList.toggle('d2-mesa', p === 'mesa'); setTimeout(V2_3D ? pv3dTamano : pvTamano, 30);
@@ -4740,7 +4780,7 @@ function iniciarDJ2(){
   const chip = (g, color, txt) => `<button data-g="${g}" style="--g:${color}">${txt || g}</button>`;
   $('d2chips').innerHTML = BANCOS.map(b => chip(b.n, degradado(b.t))).join('') + chip('*', 'linear-gradient(90deg,#2b55ff,#ff8a00,#ff3fa0,#9b3cff)', 'Los de siempre');
   $('d2sub').innerHTML = viejos.map(g => chip(g, (DJ_ESCENAS.find(e => e.grupo === g) || {}).g || '#888')).join('');
-  $('d2chips').querySelectorAll('button').forEach(b => b.onclick = () => d2VerBanco(b.dataset.g));
+  $('d2chips').querySelectorAll('button').forEach(b => b.onclick = () => d2TocarBanco(b.dataset.g));
   $('d2sub').querySelectorAll('button').forEach(b => b.onclick = () => d2VerBanco(b.dataset.g));
   // Automático, Apagar e intensidad: los mismos botones del panel de hoy (con todo lo que ya hacen)
   $('djAuto').querySelector('small').textContent = 'dentro del banco';
@@ -4751,7 +4791,14 @@ function iniciarDJ2(){
     .observe($('dot'), { attributes: true });
   const e = DJ_ESCENAS[djEstado.escena];
   d2VerBanco(e ? e.grupo : BANCOS[0].n);
-  if (DEMO){ const z = {}; conf.grupos.forEach(g => Object.assign(z, valoresGrupo(g, { color: null, intensidad: 0 }))); efecto('todos', { todos: 'off' }).then(() => enviar(z, 0)); }
+  $('d2guia').textContent = D2_GUIA.bancos;
+  if (DEMO){ const z = {}; conf.grupos.forEach(g => Object.assign(z, valoresGrupo(g, { color: null, intensidad: 0 })));
+    efecto('todos', { todos: 'off' }).then(() => enviar(z, 0)).then(() => { if (djEstado.escena < 0){ const i = DJ_ESCENAS.findIndex(x => x.grupo === d2Banco); if (i >= 0) djAplicar(i); } }); }
+  const autoAntes = $('djAuto').onclick;
+  $('djAuto').onclick = async () => {
+    if (!djEstado.auto && djEstado.escena < 0 && !d2Siempre){ const i = DJ_ESCENAS.findIndex(x => x.grupo === d2Banco);
+      if (i >= 0){ mesa.activa = false; mesa.corriendo = []; try { await api('/api/dj?auto=1'); } catch(e){} djEstado.auto = true; djEstado.musica = false; await djAplicar(i); djPintar(); return; } }
+    autoAntes(); };
   pvArmar(); iniciarMapa(); iniciarMesa(); iniciarAjuste(); pvBucle();
 }
 
