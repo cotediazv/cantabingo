@@ -409,6 +409,19 @@
   .d2dest button{position:relative;overflow:hidden;border:1px solid #2a2e38;background:#0b0c10;color:#fff;border-radius:10px;padding:11px 6px;font-size:14px;font-weight:800;cursor:pointer}
   .d2dest button::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--g)}
   .d2canc{border:1px solid #2a2e38;background:transparent;color:#c9ccd6;border-radius:10px;padding:10px;font-size:14px;font-weight:700;cursor:pointer}
+  .d2fila{grid-template-columns:1fr}
+  .d2pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:260px;width:100%;align-self:center}
+  .d2pad button{border:1px solid #2a2e38;background:#0b0c10;color:#fff;border-radius:14px;font-size:24px;padding:14px 0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+  .d2pad button:active{background:#2a2e38}
+  .d2padv{display:flex;align-items:center;justify-content:center;font-size:13px;color:#9aa0ae;font-weight:700}
+  .d2dos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .d2ok{border:1px solid #3f7a45;background:#1d2a1f;color:#d7f5dc;border-radius:10px;padding:11px;font-size:15px;font-weight:800;cursor:pointer}
+  #d2aj .d2ajsel{grid-template-columns:repeat(3,1fr) !important;grid-column:auto;grid-row:auto}
+  @media (max-height:520px){
+    .d2venc.aj{max-width:620px;display:grid;grid-template-columns:minmax(0,1fr) 210px;column-gap:14px;row-gap:8px;align-items:start}
+    .d2venc.aj > *{grid-column:1} .d2venc.aj .d2pad{grid-column:2;grid-row:1 / 6;align-self:center}
+    .d2pad button{padding:9px 0;font-size:20px}
+  }
   /* teléfono acostado o pantalla ancha: a la izquierda la vista (o el mapa), a la derecha los botones */
   @media (orientation:landscape) and (min-width:560px){
     body.dj2 #dj2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;column-gap:12px;row-gap:8px}
@@ -478,9 +491,18 @@
     <div class="d2sel" id="d2sel"><button data-c="0">Cabeza 1</button><button data-c="1">Cabeza 2</button><button data-c="2">Cabeza 3</button><button data-c="todas" class="act">Las 3</button></div>
     <div class="d2mapa" id="d2mapa"><svg id="d2map"></svg></div>
     <p class="d2ayuda">Arrastra el dedo sobre el artista: las cabezas lo siguen.</p>
-    <div class="d2fila"><button id="d2soltar">↩ Soltar · las cabezas vuelven a la escena</button></div>
+    <div class="d2fila"><button id="d2soltar">↩ Soltar · las cabezas vuelven a la escena</button><button id="d2ajustar">🔧 Ajustar las cabezas al escenario</button></div>
   </div>
   <div class="d2ctl" id="d2ctl"><button class="djc" id="d2guardar">💾 Guardar como escena</button></div>
+  <div class="d2ven" id="d2aj" hidden><div class="d2venc aj">
+    <b>Ajustar las cabezas al escenario</b>
+    <p>Elige una cabeza y muévela con las flechas hasta que la luz quede en el centro del escenario.</p>
+    <div class="d2sel d2ajsel" id="d2ajsel"><button data-c="0" class="act">Cabeza 1</button><button data-c="1">Cabeza 2</button><button data-c="2">Cabeza 3</button></div>
+    <div class="d2pad"><span></span><button data-d="0,1" aria-label="Arriba">▲</button><span></span>
+      <button data-d="-1,0" aria-label="Izquierda">◀</button><span class="d2padv" id="d2ajv">0 · 0</span><button data-d="1,0" aria-label="Derecha">▶</button>
+      <span></span><button data-d="0,-1" aria-label="Abajo">▼</button><span></span></div>
+    <div class="d2dos"><button class="d2ok" id="d2ajok">💾 Guardar</button><button class="d2canc" id="d2ajno">Cancelar</button></div>
+    <button class="d2canc" id="d2ajcero">Volver esta cabeza a como estaba</button></div></div>
   <div class="d2ven" id="d2guardarVen" hidden><div class="d2venc">
     <b>Guardar como escena</b>
     <input id="d2nombre" maxlength="28" placeholder="Nombre de la escena" autocomplete="off">
@@ -883,7 +905,15 @@ function zoomPara(id, punto, radio){
   const ang = Math.atan(radio / Math.hypot(punto[0] - pos[0], punto[1] - pos[1], punto[2] - pos[2]));
   return Math.max(3, Math.min(100, Math.round((ang - 0.05) / 0.22 * 100)));
 }
+// Ajuste de las cabezas al escenario (Cote, 29 nov: «las cabezas móviles están un poco desajustadas, no están mirando 100 %
+// el escenario»): un corrimiento chico por cabeza, que se guarda en los datos del Dell y se suma donde miran al escenario.
+const ajusteEsc = (z, id) => { const a = id && datos && datos.ajusteEsc && datos.ajusteEsc[id]; if (!a || z.pan == null) return;
+  z.pan = Math.max(0, Math.min(255, z.pan + (a.p || 0))); z.tilt = Math.max(0, Math.min(255, z.tilt + (a.t || 0))); };
 function fijarPosicion(z, nombre, id){
+  if (nombre === 'escenario' && id){ fijarPosicion0(z, nombre, id); ajusteEsc(z, id); return; }
+  fijarPosicion0(z, nombre, id);
+}
+function fijarPosicion0(z, nombre, id){
   // 1) Si esa cabeza tiene la posicion guardada a mano en el local (Seguir → Guardar), se usa esa
   const g = id && datos && datos.posiciones && datos.posiciones[id] && datos.posiciones[id][nombre];
   if (g){ z.posicion = nombre; z.pan = g.pan; z.tilt = g.tilt; if (g.zoom != null) z.zoom = g.zoom; return; }
@@ -2997,7 +3027,7 @@ const blancoFrente = () => ({ ...grupos(djCab12(), 'blanco_calido'), ...grupos(d
 // ligeramente el campo sobre el escenario»): en las escenas del DJ apuntan a 1,75 m de alto (antes al pecho/posicion guardada)
 const ESC_CARA = [0, 1.75, -1.8];
 const djPosEsc = (dp, dt) => { const o = {}; djCab12().forEach((id, j) => { const z = {}; fijarPosicion(z, 'escenario', id);
-  const m = modeloCabeza(id); if (m){ const r = panTiltModelo(m, ESC_CARA, null); z.pan = r.pan; z.tilt = r.tilt; }
+  const m = modeloCabeza(id); if (m){ const r = panTiltModelo(m, ESC_CARA, null); z.pan = r.pan; z.tilt = r.tilt; ajusteEsc(z, id); }
   o[id] = { pan: (z.pan || 128) + (dp || 0) * (j ? -1 : 1), tilt: (z.tilt || 100) + (dt || 0), zoom: z.zoom }; }); return o; };
 const djMiniSuave = () => grupos(djMini(), { pan: azar(50, 205), tilt: azar(0, 35) });
 const djSuave = (c, k) => pasoColor(grupos(djPared(), c[k % c.length]), { perimetrales: 45, fondo: 45 });
@@ -4253,6 +4283,44 @@ async function mesaGuardar(banco){
   toast('Guardada en ' + banco + ': ' + n);
 }
 
+/* ---------- Ajuste de las cabezas al escenario (parte 3; se usa en el local, mirando la luz real) ---------- */
+const AJ = { sel: 0, antes: null, rep: null };
+function ajMostrar(){
+  const ids = segIds(), id = ids[AJ.sel]; if (!id) return;
+  ids.forEach(x => { zona(x).intensidad = 0; });
+  const z = zona(id), pe = djPosEsc()[id]; z.color = 'blanco_calido'; z.intensidad = 100;
+  if (pe){ z.pan = pe.pan; z.tilt = pe.tilt; if (pe.zoom != null) z.zoom = pe.zoom; } else { delete z.pan; fijarPosicion(z, 'escenario', id); }
+  const a = (datos.ajusteEsc || {})[id] || { p: 0, t: 0 };
+  $('d2ajv').textContent = (a.p > 0 ? '+' : '') + a.p + ' · ' + (a.t > 0 ? '+' : '') + a.t;
+  $('d2ajsel').querySelectorAll('button').forEach(b => b.classList.toggle('act', +b.dataset.c === AJ.sel));
+  limitar('aj', () => enviarGrupos(ids, 0));
+}
+function ajMover(dp, dt){
+  const id = segIds()[AJ.sel]; if (!id) return;
+  datos.ajusteEsc = datos.ajusteEsc || {}; const a = datos.ajusteEsc[id] = datos.ajusteEsc[id] || { p: 0, t: 0 };
+  a.p = Math.max(-60, Math.min(60, a.p + dp)); a.t = Math.max(-60, Math.min(60, a.t + dt)); ajMostrar();
+}
+function ajCerrar(){ $('d2aj').hidden = true; segIds().forEach(x => zona(x).intensidad = 0); enviarGrupos(segIds(), 0); }
+function iniciarAjuste(){
+  $('d2ajustar').onclick = async () => {
+    AJ.antes = JSON.stringify(datos.ajusteEsc || {}); mesa.activa = false;
+    djEstado.auto = false; djEstado.musica = false; djEstado.escena = -1; djPintar();
+    djServidor({ auto: '0', musica: '0', escena: '-1', nombre: 'Ajuste de cabezas' });
+    try { await efecto('todos', { todos: 'off' }); } catch(e){}
+    $('d2aj').hidden = false; ajMostrar();
+  };
+  $('d2ajsel').querySelectorAll('button').forEach(b => b.onclick = () => { AJ.sel = +b.dataset.c; ajMostrar(); });
+  $('d2aj').querySelectorAll('.d2pad button').forEach(b => {
+    const [x, y] = b.dataset.d.split(',').map(Number), uno = () => ajMover(x * 2, y * 2);
+    const fin = () => { clearInterval(AJ.rep); AJ.rep = null; };
+    b.addEventListener('pointerdown', e => { e.preventDefault(); uno(); fin(); AJ.rep = setInterval(uno, 140); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, fin));
+  });
+  $('d2ajok').onclick = async () => { try { await guardarDatos(); toast('Ajuste de las cabezas guardado'); } catch(e){ toast('No se pudo guardar en el Dell'); return; } ajCerrar(); };
+  $('d2ajno').onclick = () => { datos.ajusteEsc = JSON.parse(AJ.antes || '{}'); ajCerrar(); };
+  $('d2ajcero').onclick = () => { const id = segIds()[AJ.sel]; if (datos.ajusteEsc && id) delete datos.ajusteEsc[id]; ajMostrar(); };
+}
+
 function iniciarDJ2(){
   // Bancos (propuesta) y, al final, los grupos de siempre
   (datos.misEscenas || []).forEach(x => DJ_ESCENAS.push(escenaPropia(x)));
@@ -4271,7 +4339,7 @@ function iniciarDJ2(){
     .observe($('dot'), { attributes: true });
   const e = DJ_ESCENAS[djEstado.escena];
   d2VerBanco(e ? e.grupo : BANCOS[0].n);
-  pvArmar(); iniciarMapa(); iniciarMesa(); pvBucle();
+  pvArmar(); iniciarMapa(); iniciarMesa(); iniciarAjuste(); pvBucle();
 }
 
 /* ---------- Inicio ---------- */
