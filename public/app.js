@@ -1900,7 +1900,7 @@ function lucesTab() {
   bar.innerHTML = '<button type="button" class="on" data-lz="kar">🎤 Karaoke</button><button type="button" data-lz="luces">💡 Luces</button>';
   app.prepend(bar);
   const box = document.createElement('div'); box.className = 'lz-box'; box.hidden = true;
-  box.innerHTML = '<div class="lz-top"><button type="button" data-lz="kar">← Karaoke</button><b>💡 Luces</b><button type="button" class="lz-mini" data-lz="nuevo" title="Sesión nueva (si el panel de las luces pide la clave)" aria-label="Sesión nueva">↻</button></div><div class="lz-dell"></div><div class="lz-frame"><p class="muted" id="lz-msg">Cargando el panel de las luces…</p></div>';
+  box.innerHTML = '<div class="lz-top"><button type="button" data-lz="kar">← Karaoke</button><b>💡 Luces</b><span class="lz-pad" aria-hidden="true"></span></div><div class="lz-dell"></div><div class="lz-frame"><p class="muted" id="lz-msg">Cargando el panel de las luces…</p></div>';
   app.appendChild(box);
   const load = async (nuevo) => {
     const msg = box.querySelector('#lz-msg');
@@ -1911,12 +1911,14 @@ function lucesTab() {
       box.querySelector('.lz-frame').appendChild(f);
       // Sin sesión: el panel de las luces pide la clave adentro; arriba, el motivo (para arreglarlo con Code 4 o en Render)
       if (msg) { msg.hidden = !r.aviso; msg.textContent = r.aviso || ''; msg.classList.toggle('lz-aviso', !!r.aviso); }
-    } catch (err) { if (msg) { msg.hidden = false; msg.textContent = err.message; } }
+      sinSesion = !!r.aviso; // sin sesión: se vuelve a pedir sola al volver a entrar a la pestaña (ya no hay botón «Sesión nueva»)
+    } catch (err) { sinSesion = true; if (msg) { msg.hidden = false; msg.textContent = err.message; } }
   };
+  let sinSesion = false;
   const show = (luces) => {
     box.hidden = !luces; document.body.classList.toggle('lz-on', luces);
     bar.querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.lz === 'luces') === luces));
-    if (luces && !box.querySelector('iframe')) load(false);
+    if (luces && (!box.querySelector('iframe') || sinSesion)) load(sinSesion);
   };
   const onClick = (e) => {
     // Semáforo del Dell en una línea: tocarla lo despliega o lo pliega (Cote, 29 nov: «menos leseras innecesarias»)
