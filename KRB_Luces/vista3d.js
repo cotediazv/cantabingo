@@ -262,11 +262,11 @@ function construir(){
   // columnas azules del escenario: SIEMPRE visibles (Cote). Las casi invisibles son solo los pilares del salon.
   (TOMA ? [-4.35, 4.35] : [-COL_X, COL_X]).forEach(x => {
     if (TOMA){
-      const tex = textura(128, 256, (c, w, h) => { c.fillStyle = '#071526'; c.fillRect(0, 0, w, h);
+      const tex = textura(128, 256, (c, w, h) => { c.fillStyle = '#163558'; c.fillRect(0, 0, w, h);
         for (let i = 0; i < 6; i++){ const g = c.createLinearGradient(i * 21 + 2, 0, i * 21 + 19, 0); g.addColorStop(0, '#2e6fb4'); g.addColorStop(0.5, '#4f93d6'); g.addColorStop(1, '#25609e'); c.fillStyle = g; c.fillRect(i * 21 + 2, 0, 17, h); }
         c.fillStyle = '#123a66'; [40, 140, 230].forEach(y => c.fillRect(0, y, w, 8)); }, [1, 2]);
       MAT_TOMA.col = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, emissive: 0x000000 });
-      const izq = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, emissive: 0x3d8fd4, emissiveMap: tex, emissiveIntensity: 0.32 });
+      const izq = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, emissive: 0x3a78b8, emissiveMap: tex, emissiveIntensity: 0.16 });
       MAT_TOMA.col.color.setScalar(0.28); caja(1.35, 5.0, 0.45, x < 0 ? izq : MAT_TOMA.col, x, 2.5, 0.05); } else caja(1.0, 4.3, 1.2, mat.listones, x, 2.15, 0);
     const pant = new THREE.Mesh(TOMA ? new THREE.PlaneGeometry(0.92, 1.68) : new THREE.PlaneGeometry(0.7, 1.4), new THREE.MeshBasicMaterial({ map: TOMA ? pantalla(256, 512, (c, w, h) => {
       c.fillStyle = '#0d1424'; c.fillRect(0, 0, w, h); c.fillStyle = '#c9d6f0'; c.font = 'bold 20px sans-serif'; c.fillText('MERCADO KENNEDY', 18, 70);
@@ -356,6 +356,7 @@ function construir(){
     PERSONA.cuerpo = pl(texSilueta(240, 520, caminoPersona, 0), 1, false);
     PERSONA.bordes = [pl(texSilueta(240, 520, caminoPersona, -1), 0, true), pl(texSilueta(240, 520, caminoPersona, 1), 0, true)];
     PERSONA.bordes.forEach(b => b.position.z = 0.01);
+    PERSONA.luz = [0, -1, 1].map(l => { const m = pl(texLuzPersona(240, 520, l), 0, true); m.position.z = 0.005; return m; });   // frente, desde la izquierda, desde la derecha
     art.position.set(-0.3, 0.05, 1.6); }
   else art.position.set(0.3, 0, -1.6);
   scene.add(art); artistaObj = art;
@@ -408,10 +409,10 @@ function construir(){
     caja(2.8, 1.65, 0.08, mat.negro, -0.45, 2.3, -2.25); caja(0.08, 1.6, 0.08, mat.negro, -0.45, 0.9, -2.25); caja(0.9, 0.04, 0.4, mat.negro, -0.55, 0.47, -2.25);
     // izquierda: muro negro con el círculo dorado de la «E»; derecha: neón celeste vertical; parlantes en su atril
     const muroE = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 5), new THREE.MeshStandardMaterial({ map: textura(256, 512, (c, w, h) => {
-      c.fillStyle = '#0c0c0e'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c9a74e'; c.lineWidth = 7; c.beginPath(); c.arc(w * 0.55, h * 0.11, 44, 0, 7); c.stroke();
-      c.fillStyle = '#c9a74e'; c.font = 'bold 56px sans-serif'; c.textAlign = 'center'; c.fillText('E', w * 0.55, h * 0.11 + 20);
+      c.fillStyle = '#0c0c0e'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c9a74e'; c.lineWidth = 7; c.beginPath(); c.arc(w * 0.5, h * 0.11, 44, 0, 7); c.stroke();
+      c.fillStyle = '#c9a74e'; c.font = 'bold 56px sans-serif'; c.textAlign = 'center'; c.fillText('E', w * 0.5, h * 0.11 + 20);
       c.fillStyle = 'rgba(201,167,78,.45)'; c.font = '24px sans-serif'; c.textAlign = 'left'; ['ACCESO', 'ESTAC.', 'ASCENS.'].forEach((t, i) => c.fillText(t, 40, h * 0.26 + i * 30)); }), roughness: 0.8 }));
-    muroE.scale.set(0.42, 1, 1); muroE.position.set(-5.5, 1.95, -0.3); scene.add(muroE);
+    muroE.scale.set(0.42, 1, 1); muroE.position.set(-5.55, 2.05, -0.3); scene.add(muroE);
     const neon = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.7, 0.06), new THREE.MeshBasicMaterial({ color: 0x9ff0ff, toneMapped: false })); neon.scale.set(1.6, 1.0, 1); neon.position.set(5.6, 3.55, 0.4); scene.add(neon); halo(5.6, 3.55, 0.35, 1.1, 2.6, 0x7fe0ff, 0.8);
     [[-5.35, 0.4, 0.5, 0.75], [4.95, 0.1, 0.36, 0.55]].forEach(([x, z, w, h]) => { caja(w, h, 0.36, mat.negro, x, 2.25, z); caja(0.05, 1.9, 0.05, mat.gris, x, 0.95, z); });
     // instrumentos como siluetas: teclados a la izquierda, guitarra blanca junto a la columna, guitarras y cajones a la derecha
@@ -553,14 +554,22 @@ function texSilueta(w, h, camino, borde){                              // borde:
   return textura(w, h, (c) => { c.fillStyle = '#fff'; camino(c, w, h);
     if (borde){ c.globalCompositeOperation = 'destination-out'; c.save(); c.translate(-borde * 5, 1); camino(c, w, h); c.restore(); } });
 }
-const PERSONA = { cuerpo: null, bordes: [] };
+function texLuzPersona(w, h, lado){
+  return textura(w, h, (c) => { c.fillStyle = '#fff'; caminoPersona(c, w, h); c.globalCompositeOperation = 'source-in';
+    const v = c.createLinearGradient(0, 0, 0, h); v.addColorStop(0, '#fff'); v.addColorStop(0.35, '#d8d8d8'); v.addColorStop(0.6, '#6a6a6a'); v.addColorStop(1, '#181818');
+    c.fillStyle = v; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'multiply';
+    const x = c.createLinearGradient(0, 0, w, 0), a = lado < 0 ? 1 : lado > 0 ? 0.12 : 0.35, b = lado > 0 ? 1 : lado < 0 ? 0.12 : 0.35;
+    x.addColorStop(0, `rgb(${a * 255 | 0},${a * 255 | 0},${a * 255 | 0})`); x.addColorStop(0.5, lado ? '#7a7a7a' : '#ffffff'); x.addColorStop(1, `rgb(${b * 255 | 0},${b * 255 | 0},${b * 255 | 0})`);
+    c.fillStyle = x; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'destination-in'; const mk = document.createElement('canvas'); mk.width = w; mk.height = h; const mc = mk.getContext('2d'); mc.fillStyle = '#fff'; caminoPersona(mc, w, h); c.drawImage(mk, 0, 0); });
+}
+const PERSONA = { cuerpo: null, bordes: [], luz: [] };
 const LIVIANO = { sinHaz: false, k: 1, t0: 0, n: 0, malos: 0 };
 function actualizarFocos(){
   focos.forEach(f => {
     const c = colorGrupo(f.g);
     const on = c && c.i > 0.01;
     f.spot.visible = !!on; f.haz.visible = !!on && !LIVIANO.sinHaz; if (f.mancha) f.mancha.visible = !!on; if (f.brillo) f.brillo.visible = !!on;
-    f.lente.material.color.setRGB(on ? c.r / 255 : 0.12, on ? c.g / 255 : 0.12, on ? c.b / 255 : 0.12);
+    f.lente.material.color.setRGB(on ? c.r / 255 : 0.12, on ? c.g / 255 : 0.12, on ? c.b / 255 : 0.12); if (TOMA && f.def.columna != null) f.lente.visible = false;
     if (!on) return;
     const m = Math.max(c.r, c.g, c.b) || 1, col = new THREE.Color(c.r / m, c.g / m, c.b / m);
     let destino, ang, fuerzaHaz;
@@ -617,9 +626,13 @@ function actualizarFocos(){
       const sg = Math.min(1, Math.max(seg.r, seg.g, seg.b));
       if (!PERSONA.piso){ PERSONA.piso = halo(-0.3, 0.12, 1.75, 2.6, 0.7, 0xffffff, 0); }
       PERSONA.piso.material.color.copy(sg > 0 ? seg.clone().multiplyScalar(1 / Math.max(seg.r, seg.g, seg.b)) : seg); PERSONA.piso.material.opacity = 0.8 * sg;
-      const kf = 0.022 / Math.max(1, fl), ks = 0.09; PERSONA.cuerpo.material.color.setRGB(0.003 + frente.r * kf + seg.r * ks, 0.003 + frente.g * kf + seg.g * ks, 0.005 + frente.b * kf + seg.b * ks);   // color lineal: 0,003 = #0d0d12
-      const borde = (b, c) => { const m = Math.max(c.r, c.g, c.b); b.material.color.copy(m > 0 ? c.clone().multiplyScalar(1 / m) : c); b.material.opacity = Math.min(0.85, m * 0.6); };
-      borde(PERSONA.bordes[0], izq.clone().add(atras.clone().multiplyScalar(0.6))); borde(PERSONA.bordes[1], der.clone().add(atras.clone().multiplyScalar(0.6)));
+      PERSONA.cuerpo.material.color.setRGB(0.003, 0.003, 0.005);                       // base casi negra siempre
+      const luzP = (m, c, k) => { const x = Math.max(c.r, c.g, c.b); m.material.color.copy(x > 0 ? c.clone().multiplyScalar(1 / x) : c); m.material.opacity = Math.min(0.95, x * k); };
+      const dos = Math.max(izq.r, izq.g, izq.b) > 0.05 && Math.max(der.r, der.g, der.b) > 0.05, kc = dos ? 0.3 : 0.85;   // con luz pareja de los dos lados (Previa) apenas iluminada; con un seguidor, fuerte
+      luzP(PERSONA.luz[0], tinte(['frontales']), 0.2); luzP(PERSONA.luz[1], izq, kc); luzP(PERSONA.luz[2], der, kc);   // color lineal: 0,003 = #0d0d12
+      const borde = (b, c) => { const m = Math.max(c.r, c.g, c.b); b.material.color.copy(m > 0 ? c.clone().multiplyScalar(1 / m) : c); b.material.opacity = Math.min(0.7, m * 0.45); };
+      const ba = Math.max(atras.r, atras.g, atras.b) > 0.02 ? atras : null;          // el borde toma el color de la escena (lo de atrás)
+      borde(PERSONA.bordes[0], ba ? atras.clone() : izq.clone().multiplyScalar(0.5)); borde(PERSONA.bordes[1], ba ? atras.clone() : der.clone().multiplyScalar(0.5));
     }
     if (MAT_TOMA.cuerda) MAT_TOMA.cuerda.emissive.copy(tinte(['fondo', 'mini', 'perimetrales'])).multiplyScalar(0.012);
   }
