@@ -29,24 +29,24 @@ p('''<defs>
 <linearGradient id="gPersona" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6e0d8"/><stop offset="1" stop-color="#bdb5ab"/></linearGradient>
 <linearGradient id="gTecho" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff6fb4" stop-opacity="0"/><stop offset=".1" stop-color="#ff6fb4"/><stop offset=".9" stop-color="#ff6fb4"/><stop offset="1" stop-color="#ff6fb4" stop-opacity="0"/></linearGradient>
 <radialGradient id="gTechoHalo" cx=".5" cy="0" r=".7"><stop offset="0" stop-color="#ff6fb4" stop-opacity=".45"/><stop offset="1" stop-color="#ff6fb4" stop-opacity="0"/></radialGradient>
-<clipPath id="cMuro"><rect x="330" y="50" width="920" height="452"/></clipPath>
+<clipPath id="cMuro"><rect x="292" y="40" width="1064" height="462"/></clipPath>
 </defs>''')
 
 # fondo del local (detrás de todo)
 p(f'<rect id="fondo" width="{W}" height="{H}" fill="url(#gFondo)"/>')
 
 # pared de listones en diagonal (rombos / X)
-p('<g id="pared"><rect x="330" y="50" width="920" height="452" fill="url(#gMuro)"/></g>')
+p('<g id="pared"><rect x="292" y="40" width="1064" height="462" fill="url(#gMuro)"/></g>')
 p('<g id="listones" clip-path="url(#cMuro)">')
 step = 58
 for k in range(-12, 26):
-    x0 = 330 + k * step
+    x0 = 292 + k * step
     # bajan a la derecha
-    p(f'<path d="M{x0} 50 l460 460 l-13 0 l-460 -460z" fill="url(#gListA)"/>')
-for k in range(-12, 26):
-    x0 = 330 + k * step
-    p(f'<path d="M{x0} 50 l-460 460 l13 0 l460 -460z" fill="url(#gListB)" opacity=".92"/>')
-p('<rect x="330" y="50" width="920" height="452" fill="#000" opacity=".08"/></g>')
+    p(f'<path d="M{x0} 50 l470 470 l-13 0 l-470 -470z" fill="url(#gListA)"/>')
+for k in range(-12, 28):
+    x0 = 292 + k * step
+    p(f'<path d="M{x0} 40 l-470 470 l13 0 l470 -470z" fill="url(#gListB)" opacity=".92"/>')
+p('<rect x="292" y="40" width="1064" height="462" fill="#000" opacity=".08"/></g>')
 
 # línea rosada fija bajo el techo (luz del local)
 p('<g id="linea-techo"><rect x="470" y="0" width="560" height="60" fill="url(#gTechoHalo)"/><rect x="500" y="14" width="500" height="5" rx="2" fill="url(#gTecho)"/></g>')
@@ -70,14 +70,14 @@ p('''<g id="pantalla"><rect x="549" y="234" width="327" height="192" fill="#1111
 <rect x="555" y="240" width="315" height="180" fill="url(#gBrillo)"/></g>''')
 
 def columna(idg, x0, x1):
-    s = [f'<g id="{idg}"><rect x="{x0}" y="100" width="{x1-x0}" height="402" fill="url(#gColFondo)"/>']
-    n = 9; w = (x1 - x0) / n
+    s = [f'<g id="{idg}"><rect x="{x0}" y="90" width="{x1-x0}" height="412" fill="url(#gColFondo)"/>']
+    n = 4; w = (x1 - x0) / n
     for i in range(n):
-        s.append(f'<rect x="{F(x0+i*w+2)}" y="100" width="{F(w-4)}" height="402" fill="url(#gCol)"/>')
-    s.append(f'<rect x="{x0}" y="100" width="{x1-x0}" height="6" fill="#bfe6f4"/></g>')
+        s.append(f'<rect x="{F(x0+i*w+1.5)}" y="90" width="{F(w-3)}" height="412" fill="url(#gCol)"/>')
+    s.append(f'<rect x="{x0}" y="90" width="{x1-x0}" height="5" fill="#bfe6f4"/></g>')
     return ''.join(s)
-p(columna('columna-izq', 130, 290))
-p(columna('columna-der', 1230, 1410))
+p(columna('columna-izq', 236, 292))
+p(columna('columna-der', 1356, 1416))
 
 def vertical(idg, x0, y0, x1, y1):
     return (f'<g id="{idg}"><rect x="{x0-5}" y="{y0-5}" width="{x1-x0+10}" height="{y1-y0+10}" fill="#101013"/>'
@@ -86,8 +86,8 @@ def vertical(idg, x0, y0, x1, y1):
             f'<rect x="{x0+12}" y="{y0+36}" width="{(x1-x0)*.75:.0f}" height="6" fill="#e6e0d8" opacity=".22"/>'
             f'<rect x="{x0+12}" y="{y0+(y1-y0)*.45:.0f}" width="{(x1-x0)*.5:.0f}" height="{(y1-y0)*.25:.0f}" fill="#47b8e6" opacity=".2"/>'
             f'<rect x="{x0}" y="{y0}" width="{x1-x0}" height="{y1-y0}" fill="url(#gBrillo)"/></g>')
-p(vertical('pantalla-v-izq', 120, 170, 230, 380))
-p(vertical('pantalla-v-der', 1235, 155, 1355, 370))
+p(vertical('pantalla-v-izq', 122, 178, 230, 338))
+p(vertical('pantalla-v-der', 1235, 155, 1352, 330))
 
 def tv(idg, x0, y0, x1, y1):
     return (f'<g id="{idg}"><rect x="{x0-4}" y="{y0-4}" width="{x1-x0+8}" height="{y1-y0+8}" fill="#0d0d10"/>'
@@ -96,10 +96,21 @@ def tv(idg, x0, y0, x1, y1):
             f'<rect x="{x0+(x1-x0)*.55:.0f}" y="{y0+12}" width="{(x1-x0)*.35:.0f}" height="8" fill="#e6e0d8" opacity=".2"/>'
             f'<rect x="{x0}" y="{y0}" width="{x1-x0}" height="{y1-y0}" fill="url(#gBrillo)"/></g>')
 p(tv('tv-izq', 105, 385, 245, 470))
-p(tv('tv-der', 1190, 380, 1410, 470))
+p(tv('tv-der', 1190, 377, 1410, 490))
 
 # piso del escenario
 p('<g id="piso"><rect x="0" y="470" width="1472" height="42" fill="url(#gPiso)"/><rect x="0" y="502" width="1472" height="10" fill="#1d1916"/><rect x="0" y="470" width="1472" height="2" fill="#6a5d55" opacity=".6"/></g>')
+
+# parlante en pedestal, a la izquierda de los teclados (en la toma: x 350-390, y 335-500)
+p('<g id="parlante"><path d="M369 500 V440 M352 500 L369 470 L386 500" stroke="#3a3a40" stroke-width="4" fill="none"/>'
+  '<rect x="352" y="335" width="34" height="108" rx="3" fill="url(#gCaja)"/><circle cx="369" cy="362" r="11" fill="#0d0d10" stroke="#55555c" stroke-width="2"/>'
+  '<circle cx="369" cy="406" r="14" fill="#0d0d10" stroke="#55555c" stroke-width="2"/></g>')
+
+# guitarra en su atril, junto a la batería (en la toma: diagonal en x 880-940, y 305-470)
+p('<g id="guitarra"><path d="M900 500 L912 470 L924 500 M912 470 V440" stroke="#2a2a2e" stroke-width="4" fill="none"/>'
+  '<path d="M884 312 L920 420" stroke="#4a3a2c" stroke-width="7" stroke-linecap="round"/><rect x="878" y="300" width="12" height="18" rx="2" transform="rotate(-18 884 309)" fill="#2a2420"/>'
+  '<path d="M906 414 Q890 424 896 446 Q890 470 914 476 Q938 478 940 456 Q948 432 930 420 Q922 404 906 414z" fill="#c8862f"/>'
+  '<circle cx="918" cy="440" r="7" fill="#2a1d12"/><path d="M904 452 l22 -6" stroke="#e8e0d0" stroke-width="2"/></g>')
 
 # teclados: atril en X y teclado con teclas
 keys = ''.join(f'<rect x="{F(396+i*5.2)}" y="392" width="4.2" height="13" fill="#f1ede6"/>' for i in range(32))
@@ -109,7 +120,7 @@ p(f'<g id="teclados"><path d="M410 500 L470 405 M470 500 L410 405 M500 500 L560 
   f'<rect x="392" y="412" width="176" height="14" fill="#202024"/><path d="M398 418h164" stroke="#47b8e6" stroke-width="2" opacity=".5"/></g>')
 
 # batería (atrás, al centro, un poco a la derecha de quien canta)
-p('<g id="bateria">'
+p('<g id="bateria" transform="translate(30 0)">'
   '<ellipse cx="878" cy="444" rx="44" ry="44" fill="url(#gTambor)"/><ellipse cx="878" cy="444" rx="30" ry="30" fill="#e9e2d6"/><ellipse cx="878" cy="444" rx="44" ry="44" fill="none" stroke="#c9c9cf" stroke-width="3"/>'
   '<rect x="836" y="398" width="36" height="22" rx="4" fill="url(#gTambor)"/><ellipse cx="854" cy="398" rx="18" ry="5" fill="#ece6dc"/>'
   '<rect x="884" y="396" width="40" height="24" rx="4" fill="url(#gTambor)"/><ellipse cx="904" cy="396" rx="20" ry="5" fill="#ece6dc"/>'
@@ -119,15 +130,15 @@ p('<g id="bateria">'
   '</g>')
 
 # puesto del DJ: persona de pie (silueta genérica) tras cajones negros
-p('<g id="dj"><ellipse cx="1046" cy="330" rx="17" ry="20" fill="url(#gPersona)"/><path d="M1028 330 Q1028 306 1046 306 Q1064 306 1064 330" stroke="#2a2a30" stroke-width="4" fill="none"/><rect x="1024" y="324" width="8" height="14" rx="3" fill="#2a2a30"/><rect x="1060" y="324" width="8" height="14" rx="3" fill="#2a2a30"/>'
-  '<path d="M1012 400 Q1014 356 1046 352 Q1078 356 1080 400z" fill="url(#gPersona)"/>'
-  '<rect x="992" y="388" width="112" height="16" fill="#3a3a40"/><rect x="1000" y="380" width="44" height="9" fill="#55555c"/><rect x="1050" y="380" width="44" height="9" fill="#55555c"/>'
-  '<rect x="990" y="404" width="116" height="96" fill="url(#gCaja)"/>'
-  '<path d="M990 404h116M990 452h116M1048 404v96" stroke="#7d7d84" stroke-width="3"/>'
-  '<rect x="996" y="410" width="10" height="10" fill="#9a9aa2"/><rect x="1090" y="410" width="10" height="10" fill="#9a9aa2"/><rect x="996" y="484" width="10" height="10" fill="#9a9aa2"/><rect x="1090" y="484" width="10" height="10" fill="#9a9aa2"/></g>')
+p('<g id="dj"><ellipse cx="1046" cy="322" rx="19" ry="23" fill="url(#gPersona)"/><path d="M1026 322 Q1026 296 1046 296 Q1066 296 1066 322" stroke="#2a2a30" stroke-width="4" fill="none"/><rect x="1022" y="316" width="8" height="15" rx="3" fill="#2a2a30"/><rect x="1062" y="316" width="8" height="15" rx="3" fill="#2a2a30"/>'
+  '<path d="M1004 404 Q1006 350 1046 346 Q1086 350 1088 404z" fill="url(#gPersona)"/>'
+  '<rect x="1008" y="388" width="170" height="16" fill="#3a3a40"/><rect x="1020" y="380" width="50" height="9" fill="#55555c"/><rect x="1110" y="380" width="50" height="9" fill="#55555c"/>'
+  '<rect x="1010" y="404" width="165" height="96" fill="url(#gCaja)"/>'
+  '<path d="M1010 404h165M1010 452h165M1065 404v96M1120 404v96" stroke="#7d7d84" stroke-width="3"/>'
+  '<rect x="1016" y="410" width="10" height="10" fill="#9a9aa2"/><rect x="1159" y="410" width="10" height="10" fill="#9a9aa2"/><rect x="1016" y="484" width="10" height="10" fill="#9a9aa2"/><rect x="1159" y="484" width="10" height="10" fill="#9a9aa2"/></g>')
 
 # quien canta: silueta genérica clara (grupo aparte, va encima): de pie, micrófono en la mano
-p('<g id="cantante">'
+p('<g id="cantante" transform="translate(732 632) scale(1.14 1.07) translate(-732 -632)">'
   '<path d="M717 492 L708 632 L730 632 L734 500z M747 492 L740 500 L742 632 L764 632z" fill="#b3aba1"/>'
   '<path d="M732 368 Q706 370 698 384 Q692 398 696 430 L706 470 Q704 486 710 500 L758 500 Q764 486 760 470 L770 430 Q774 398 768 384 Q760 370 732 368z" fill="url(#gPersona)"/>'
   '<path d="M766 388 Q782 420 780 462" stroke="#d6cfc6" stroke-width="15" stroke-linecap="round" fill="none"/>'
