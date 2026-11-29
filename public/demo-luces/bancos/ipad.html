@@ -451,6 +451,13 @@
   #d2mesa{overflow-y:auto;overscroll-behavior:contain}
   @media (max-height:700px){ body.d2-mesa .d2prev canvas, body.d2-mesa .d2pv #vista{max-height:20vh} .d2pal button{height:40px !important} }
   #d2ajustar{justify-self:end;background:transparent;border:0;color:#9aa0ae;font-size:14px;font-weight:700;text-decoration:underline;min-height:44px;padding:0 4px;margin-top:4px}
+  .d2mis{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+  .d2mis span{flex:1;min-width:0;font-size:14px;color:#f4bf5a;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #d2misBtn{border:1px solid #2a2e38;background:#151820;color:#e6e8ee;border-radius:12px;min-height:44px;padding:0 14px;font-size:14px;font-weight:800;cursor:pointer;margin-left:auto}
+  .d2misf{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;padding:6px 0;border-top:1px solid #2a2e38}
+  .d2misf b{font-size:15px} .d2misf small{display:block;color:#9aa0ae;font-size:12px;font-weight:600}
+  .d2misf button{min-height:44px;border-radius:10px;border:1px solid #2a2e38;background:#0b0c10;color:#fff;font-size:14px;font-weight:800;padding:0 12px;cursor:pointer}
+  .d2misf button.borrar{color:#ff8a8a}
   /* teléfono acostado o pantalla ancha: a la izquierda la vista (o el mapa), a la derecha los botones */
   @media (orientation:landscape) and (min-width:560px){
     body.dj2 #dj2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;column-gap:12px;row-gap:8px}
@@ -523,6 +530,7 @@
   <div class="d2prev" id="d2prev"><div class="d2pv"><canvas id="d2cv" aria-label="Vista previa del escenario"></canvas><span class="d2esc" id="d2esc">Sin escena</span></div></div>
   <div class="d2pag" id="d2bancos"><div class="d2chips" id="d2chips"></div><div class="d2der"><div class="d2sub" id="d2sub" hidden></div><div class="d2grid" id="d2grid"></div></div></div>
   <div class="d2pag" id="d2mesa" hidden>
+    <div class="d2mis"><span id="d2edit"></span><button id="d2misBtn">📂 Mis escenas</button></div>
     <div class="d2gru" id="d2gru"></div>
     <div class="d2der2"><div class="d2pal" id="d2pal"></div>
     <div class="d2fz">Fuerza <input type="range" id="d2fuerza" min="0" max="100" value="100"><span id="d2fuerzaTxt">100%</span></div>
@@ -544,6 +552,10 @@
       <span></span><button data-d="0,-1" aria-label="Abajo">▼</button><span></span></div>
     <div class="d2dos"><button class="d2ok" id="d2ajok">💾 Guardar</button><button class="d2canc" id="d2ajno">Cancelar</button></div>
     <button class="d2canc" id="d2ajcero">Volver esta cabeza a como estaba</button></div></div>
+  <div class="d2ven" id="d2misVen" hidden><div class="d2venc">
+    <b>Mis escenas</b><p>Ábrela en la Mesa para cambiarla, o bórrala.</p>
+    <div id="d2misLista"></div>
+    <button class="d2canc" id="d2misCerrar">Cerrar</button></div></div>
   <div class="d2ven" id="d2guardarVen" hidden><div class="d2venc">
     <b>Guardar como escena</b>
     <input id="d2nombre" maxlength="28" placeholder="Nombre de la escena" autocomplete="off">
@@ -4599,9 +4611,10 @@ function iniciarMesa(){
     if (!Object.values(mesa.g).some(x => x.c)) return toast('Primero ponle color a algún grupo');
     $('d2dest').innerHTML = BANCOS.map(b => `<button data-g="${b.n}" style="--g:${degradado(b.t)}">${b.n}</button>`).join('');
     $('d2dest').querySelectorAll('button').forEach(b => b.onclick = () => mesaGuardar(b.dataset.g));
-    $('d2nombre').value = ''; $('d2guardarVen').hidden = false; setTimeout(() => $('d2nombre').focus(), 50);
+    const ed = mesa.edit != null && (datos.misEscenas || [])[mesa.edit]; $('d2nombre').value = ed ? ed.n : ''; $('d2guardarVen').hidden = false; setTimeout(() => $('d2nombre').focus(), 50);
   };
   $('d2cancelar').onclick = () => { $('d2guardarVen').hidden = true; };
+  $('d2misBtn').onclick = () => { misPintar(); $('d2misVen').hidden = false; }; $('d2misCerrar').onclick = () => { $('d2misVen').hidden = true; };
   // al apagar todo, la mesa vuelve a quedar en blanco; al elegir una escena, la mesa suelta el control
   const apagar = $('djApagar').onclick;
   $('djApagar').onclick = async () => { mesa.g = {}; mesa.activa = false; mesa.corriendo = []; mesaPintar(); await apagar(); };
@@ -4610,13 +4623,30 @@ function iniciarMesa(){
 // Escenas guardadas desde la mesa: van en los datos del Dell (los mismos de la calibración), así todos los aparatos las ven
 function escenaPropia(x){ const b = BANCOS.find(k => k.n === x.banco) || BANCOS[0];
   return { grupo: b.n, banco: true, propia: true, n: x.n, i: '', g: degradado(b.t), capas: () => mesaCapas(x.g) }; }
+
+// Abrir una escena guardada en la Mesa para ajustarla, o borrarla (Code 0, 29 nov: «si no, queda a medias»)
+function misPintar(){
+  const l = datos.misEscenas || [];
+  $('d2misLista').innerHTML = l.length ? l.map((x, i) => `<div class="d2misf"><div><b>${x.n}</b><small>${x.banco}</small></div><button data-a="${i}">Abrir</button><button class="borrar" data-b="${i}">🗑 Borrar</button></div>`).join('')
+    : '<p>Todavía no hay escenas guardadas. Arma una en la Mesa y toca «Guardar como escena».</p>';
+  $('d2misLista').querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const x = l[+b.dataset.a];
+    mesa.g = JSON.parse(JSON.stringify(x.g)); mesa.edit = +b.dataset.a; $('d2edit').textContent = 'Editando: ' + x.n; $('d2misVen').hidden = true; mesaPintar(); mesaAplicar(); });
+  $('d2misLista').querySelectorAll('[data-b]').forEach(b => b.onclick = async () => { const i = +b.dataset.b, x = l[i];
+    if (b.dataset.ok !== '1'){ b.dataset.ok = '1'; b.textContent = '¿Seguro?'; return; }       // segundo toque para borrar
+    datos.misEscenas.splice(i, 1);
+    try { await guardarDatos(); } catch(e){ datos.misEscenas.splice(i, 0, x); toast('No se pudo borrar en el Dell'); return; }
+    const k = DJ_ESCENAS.findIndex(e => e.propia && e.n === x.n && e.grupo === x.banco); if (k >= 0) DJ_ESCENAS[k] = { ...DJ_ESCENAS[k], grupo: '-', oculta: true };
+    if (mesa.edit === i){ mesa.edit = null; $('d2edit').textContent = ''; } toast('Escena borrada: ' + x.n); misPintar(); });
+}
 async function mesaGuardar(banco){
   const n = ($('d2nombre').value || '').trim().slice(0, 28);
   if (!n) { toast('Escribe un nombre para la escena'); $('d2nombre').focus(); return; }
-  const x = { n, banco, g: JSON.parse(JSON.stringify(mesa.g)) };
-  datos.misEscenas = (datos.misEscenas || []).concat([x]);
-  try { await guardarDatos(); } catch(e){ datos.misEscenas.pop(); toast('No se pudo guardar en el Dell'); return; }
-  DJ_ESCENAS.push(escenaPropia(x)); $('d2guardarVen').hidden = true;
+  const x = { n, banco, g: JSON.parse(JSON.stringify(mesa.g)) }, antes = JSON.stringify(datos.misEscenas || []);
+  const ed = mesa.edit != null && (datos.misEscenas || [])[mesa.edit], reemplaza = ed && ed.n === n;
+  if (reemplaza){ const k = DJ_ESCENAS.findIndex(e => e.propia && e.n === ed.n && e.grupo === ed.banco); if (k >= 0) DJ_ESCENAS[k] = { ...DJ_ESCENAS[k], grupo: '-', oculta: true };
+    datos.misEscenas[mesa.edit] = x; } else datos.misEscenas = (datos.misEscenas || []).concat([x]);
+  try { await guardarDatos(); } catch(e){ datos.misEscenas = JSON.parse(antes); toast('No se pudo guardar en el Dell'); return; }
+  DJ_ESCENAS.push(escenaPropia(x)); $('d2guardarVen').hidden = true; mesa.edit = null; $('d2edit').textContent = '';
   toast('Guardada en ' + banco + ': ' + n);
 }
 
