@@ -17,6 +17,9 @@ const TOMA = !!window.V2_3D;
 const MAT_TOMA = {};                     // materiales de la toma que toman algo del color de las luces (columnas, cuerdas)
 const TELEFONO = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
 let texHalo = null;
+// Lo que muestran los televisores de las columnas en la toma (dibujo de Code 2, 29 nov: la transmisión vista en el televisor)
+const TV_PNG = 'data:image/png;base64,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';
+function texTv(){ const t = new THREE.TextureLoader().load(TV_PNG); t.colorSpace = THREE.SRGBColorSpace; return t; }
 function halo(x, y, z, w, h, color, op){   // resplandor alrededor de algo que brilla (plano aditivo, sin luz real)
   if (!texHalo) texHalo = textura(128, 128, (c, W, H) => { const g = c.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, W / 2);
     g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); });
@@ -263,18 +266,19 @@ function construir(){
         for (let i = 0; i < 6; i++){ const g = c.createLinearGradient(i * 21 + 2, 0, i * 21 + 19, 0); g.addColorStop(0, '#2e6fb4'); g.addColorStop(0.5, '#4f93d6'); g.addColorStop(1, '#25609e'); c.fillStyle = g; c.fillRect(i * 21 + 2, 0, 17, h); }
         c.fillStyle = '#123a66'; [40, 140, 230].forEach(y => c.fillRect(0, y, w, 8)); }, [1, 2]);
       MAT_TOMA.col = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, emissive: 0x000000 });
-      caja(0.8, 5.0, 0.45, MAT_TOMA.col, x, 2.5, 0.05); } else caja(1.0, 4.3, 1.2, mat.listones, x, 2.15, 0);
+      const izq = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, emissive: 0x3d8fd4, emissiveMap: tex, emissiveIntensity: 0.32 });
+      caja(0.8, 5.0, 0.45, x < 0 ? izq : MAT_TOMA.col, x, 2.5, 0.05); } else caja(1.0, 4.3, 1.2, mat.listones, x, 2.15, 0);
     const pant = new THREE.Mesh(TOMA ? new THREE.PlaneGeometry(0.84, 1.53) : new THREE.PlaneGeometry(0.7, 1.4), new THREE.MeshBasicMaterial({ map: TOMA ? pantalla(256, 512, (c, w, h) => {
       c.fillStyle = '#0d1424'; c.fillRect(0, 0, w, h); c.fillStyle = '#c9d6f0'; c.font = 'bold 20px sans-serif'; c.fillText('MERCADO KENNEDY', 18, 70);
       c.fillStyle = '#f4bf5a'; c.fillRect(18, 150, 120, 26); c.fillRect(18, 300, 110, 26); c.fillStyle = '#c9d6f0'; c.font = '16px sans-serif';
       ['Esta noche', 'Previa 20:00', 'Show 21:00'].forEach((t, i) => c.fillText(t, 18, 220 + i * 26)); c.fillRect(18, 360, 180, 8); c.fillRect(18, 380, 150, 8);
     }) : texRosko(), color: 0xc8c8c8 }));   // muestra: El Rosko (en la toma, la cartelera)
-    pant.position.set(TOMA ? x - Math.sign(x) * 0.22 : x, 3.0, TOMA ? 0.32 : 0.61); scene.add(pant); PANT.vert.push(pant);
-    if (TOMA) caja(0.92, 1.61, 0.04, mat.negro, x - Math.sign(x) * 0.22, 3.0, 0.29);
+    pant.position.set(TOMA ? x - Math.sign(x) * (x < 0 ? 0.6 : 0.22) : x, 3.0, TOMA ? 0.32 : 0.61); scene.add(pant); PANT.vert.push(pant);
+    if (TOMA) caja(0.92, 1.61, 0.04, mat.negro, x - Math.sign(x) * (x < 0 ? 0.6 : 0.22), 3.0, 0.29);
     // debajo, en las DOS columnas: pantalla de 42" (unos 93 x 52 cm), del ancho del pilar
     const tw = TOMA ? (x < 0 ? 1.08 : 1.7) : 0.93, th = TOMA ? (x < 0 ? 0.66 : 0.85) : 0.52, ty = TOMA ? 1.6 : 1.95, tx = TOMA ? x - Math.sign(x) * (x < 0 ? 0.25 : 0.5) : x, tz = TOMA ? 0.36 : 0.652;
     const marco = new THREE.Mesh(new THREE.BoxGeometry(tw + 0.04, th + 0.04, 0.05), mat.negro); marco.position.set(tx, ty, tz - 0.027); scene.add(marco);
-    const t2 = new THREE.Mesh(new THREE.PlaneGeometry(tw, th), new THREE.MeshBasicMaterial({ map: texKaraoke(), color: 0xc8c8c8, toneMapped: !TOMA }));  // muestra: Karaoke
+    const t2 = new THREE.Mesh(new THREE.PlaneGeometry(tw, th), new THREE.MeshBasicMaterial({ map: TOMA ? texTv() : texKaraoke(), color: 0xc8c8c8, toneMapped: !TOMA }));  // muestra: Karaoke
     t2.position.set(tx, ty, tz); scene.add(t2); PANT.h42.push(t2);
   });
   // marco azul, red de cuerdas y lamparas hexagonales
@@ -346,12 +350,12 @@ function construir(){
   const art = new THREE.Group();
   const cuerpo = sombra(new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.85, 6, 12), mat.ropa)); cuerpo.position.y = 0.45 + 0.62; art.add(cuerpo);
   const cab = sombra(new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), mat.piel)); cab.position.y = 0.45 + 1.33; art.add(cab);
-  if (TOMA){ art.clear(); const ropa = new THREE.MeshStandardMaterial({ color: 0x9a96a0, roughness: 0.8 }), pie = new THREE.MeshStandardMaterial({ color: 0x55525a, roughness: 0.8 });
+  if (TOMA){ art.clear(); const ropa = MAT_TOMA.ropa = new THREE.MeshStandardMaterial({ color: 0x24232a, roughness: 0.9, emissive: 0x000000 }), pie = MAT_TOMA.pie = new THREE.MeshStandardMaterial({ color: 0x18171c, roughness: 0.95, emissive: 0x000000 });
     const p = (geo, m, x, y, z, rz) => { const o = sombra(new THREE.Mesh(geo, m)); o.position.set(x, y, z); if (rz) o.rotation.z = rz; art.add(o); };
     p(new THREE.CapsuleGeometry(0.2, 0.5, 6, 12), ropa, 0, 1.28, 0); p(new THREE.SphereGeometry(0.115, 16, 12), ropa, 0, 1.78, 0);
     p(new THREE.CapsuleGeometry(0.07, 0.75, 4, 8), pie, -0.1, 0.5, 0); p(new THREE.CapsuleGeometry(0.07, 0.75, 4, 8), pie, 0.1, 0.5, 0);
     p(new THREE.CapsuleGeometry(0.055, 0.45, 4, 8), ropa, -0.27, 1.2, 0, 0.15); p(new THREE.CapsuleGeometry(0.055, 0.3, 4, 8), ropa, 0.24, 1.42, 0.08, -0.9);
-    art.scale.setScalar(1.05); art.position.set(0.25, 0.45, -1.4); }
+    art.scale.setScalar(1.3); art.position.set(-0.3, 0.2, 1.6); }
   else art.position.set(0.3, 0, -1.6);
   scene.add(art); artistaObj = art;
   const rnd = azar(42), sentados = [];
@@ -370,6 +374,8 @@ function construir(){
       return { x0, z0, dx, dz, L, ang }; };
     const P = [paño(-4.6, -2.9, 0.45, -4.05, 5.0), paño(1.55, -4.05, 4.6, -2.8, 5.0)], C = paño(0.45, -4.55, 1.55, -4.55, 5.0);
     paño(0.45, -4.05, 0.45, -4.55, 5.0); paño(1.55, -4.05, 1.55, -4.55, 5.0);
+    PARED.base = halo(0.1, 2.6, -2.75, 10.5, 5.6, 0xffffff, 0); PARED.nube = halo(0.4, 3.4, -2.7, 7.5, 4.2, 0xffffff, 0);
+    PARED.base.material.map = null; PARED.base.material.needsUpdate = true;
     // equis grandes de listones, separadas 8 cm del muro (la luz rasante marca sus sombras)
     P.forEach(p => { const n = Math.max(1, Math.round(p.L / 2.0)), w = p.L / n;
       for (let i = 0; i < n; i++){ const t = (i + 0.5) / n, cx = p.x0 + p.dx * t, cz = p.z0 + p.dz * t, nx = Math.sin(p.ang) * 0.09, nz = Math.cos(p.ang) * 0.09;
@@ -381,8 +387,8 @@ function construir(){
     // techo negro y cuerdas gruesas color crudo en fila pareja, con nudo en la punta
     const techo = new THREE.Mesh(new THREE.PlaneGeometry(13, 6), carbon); techo.rotation.x = Math.PI / 2; techo.position.set(0, 5.6, -1.3); scene.add(techo);
     const crudo = MAT_TOMA.cuerda = new THREE.MeshStandardMaterial({ color: 0xcdb895, roughness: 0.9, emissive: 0x000000 }), r2 = azar(7), cu = [];
-    for (let x = -5.7; x <= 5.5; x += 0.2){ cu.push([x + (r2() - 0.5) * 0.06, 1.35 + r2() * 0.6, -2.6 + r2() * 3.4]); }
-    const gCu = new THREE.CylinderGeometry(0.011, 0.011, 1, 5), gNu = new THREE.SphereGeometry(0.032, 8, 6);
+    for (let x = -5.7; x <= 5.5; x += 0.2){ cu.push([x + (r2() - 0.5) * 0.06, 1.45 + r2() * 0.3, -2.6 + r2() * 3.4]); }
+    const gCu = new THREE.CylinderGeometry(0.026, 0.026, 1, 6), gNu = new THREE.SphereGeometry(0.06, 8, 6);
     const ic = new THREE.InstancedMesh(gCu, crudo, cu.length), inn = new THREE.InstancedMesh(gNu, crudo, cu.length), o = new THREE.Object3D();
     cu.forEach(([x, L, z], i) => { o.position.set(x, 5.6 - L / 2, z); o.scale.set(1, L, 1); o.rotation.set(0, 0, 0); o.updateMatrix(); ic.setMatrixAt(i, o.matrix);
       o.position.set(x, 5.6 - L, z); o.scale.set(1, 1.4, 1); o.updateMatrix(); inn.setMatrixAt(i, o.matrix); });
@@ -401,11 +407,11 @@ function construir(){
     caja(2.8, 1.65, 0.08, mat.negro, -0.45, 2.3, -2.25); caja(0.08, 1.6, 0.08, mat.negro, -0.45, 0.9, -2.25); caja(0.9, 0.04, 0.4, mat.negro, -0.55, 0.47, -2.25);
     // izquierda: muro negro con el círculo dorado de la «E»; derecha: neón celeste vertical; parlantes en su atril
     const muroE = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 5), new THREE.MeshStandardMaterial({ map: textura(256, 512, (c, w, h) => {
-      c.fillStyle = '#0c0c0e'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c9a74e'; c.lineWidth = 10; c.beginPath(); c.arc(w * 0.42, h * 0.16, 62, 0, 7); c.stroke();
-      c.fillStyle = '#c9a74e'; c.font = 'bold 80px sans-serif'; c.textAlign = 'center'; c.fillText('E', w * 0.42, h * 0.16 + 28);
-      c.font = 'bold 34px sans-serif'; c.textAlign = 'left'; ['ACCESO', 'ESTAC.', 'ASCENS.'].forEach((t, i) => c.fillText(t, 20, h * 0.36 + i * 46)); }), roughness: 0.8 }));
+      c.fillStyle = '#0c0c0e'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c9a74e'; c.lineWidth = 7; c.beginPath(); c.arc(w * 0.55, h * 0.11, 44, 0, 7); c.stroke();
+      c.fillStyle = '#c9a74e'; c.font = 'bold 56px sans-serif'; c.textAlign = 'center'; c.fillText('E', w * 0.55, h * 0.11 + 20);
+      c.fillStyle = 'rgba(201,167,78,.45)'; c.font = '24px sans-serif'; c.textAlign = 'left'; ['ACCESO', 'ESTAC.', 'ASCENS.'].forEach((t, i) => c.fillText(t, 40, h * 0.26 + i * 30)); }), roughness: 0.8 }));
     muroE.scale.set(0.62, 1, 1); muroE.position.set(-5.25, 2.6, 0.6); scene.add(muroE);
-    const neon = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.7, 0.06), new THREE.MeshBasicMaterial({ color: 0x9ff0ff, toneMapped: false })); neon.position.set(5.32, 3.45, 0.5); scene.add(neon); halo(5.32, 3.45, 0.45, 0.8, 2.2, 0x7fe0ff, 0.5);
+    const neon = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.7, 0.06), new THREE.MeshBasicMaterial({ color: 0x9ff0ff, toneMapped: false })); neon.scale.set(1.6, 1.0, 1); neon.position.set(5.22, 3.55, 1.2); scene.add(neon); halo(5.22, 3.55, 1.15, 1.1, 2.6, 0x7fe0ff, 0.8);
     [[-5.35, 0.4, 0.5, 0.75], [4.95, 0.1, 0.36, 0.55]].forEach(([x, z, w, h]) => { caja(w, h, 0.36, mat.negro, x, 2.25, z); caja(0.05, 1.9, 0.05, mat.gris, x, 0.95, z); });
     // instrumentos como siluetas: teclados a la izquierda, guitarra blanca junto a la columna, guitarras y cajones a la derecha
     caja(1.6, 0.08, 0.4, mat.negro, -2.4, 1.35, -1.9); caja(1.6, 0.08, 0.4, mat.negro, -2.4, 1.05, -1.95); caja(0.05, 0.9, 0.05, mat.gris, -3.1, 0.9, -1.9); caja(0.05, 0.9, 0.05, mat.gris, -1.7, 0.9, -1.9);
@@ -415,8 +421,8 @@ function construir(){
     caja(1.0, 0.8, 0.6, mat.negro, 2.85, 0.85, -2.3);
     // público en primer plano: pocas cabezas y hombros grandes y oscuros, a contraluz (tapan el borde de la tarima)
     const sombraP = new THREE.MeshStandardMaterial({ color: 0x0b0b0e, roughness: 1 });
-    [[-4.3, 7.6], [-3.1, 7.9], [-2.0, 7.5], [1.3, 7.7], [2.4, 7.4], [3.5, 7.9], [4.6, 7.5], [-5.3, 7.4], [5.5, 7.8]].forEach(([x, z], i) => {
-      const h = 1.05 + (i % 3) * 0.07, cuerpo = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.5, 4, 12), sombraP); cuerpo.scale.set(1.25, 1, 0.8); cuerpo.position.set(x, h - 0.25, z); scene.add(cuerpo);
+    [[-4.6, 7.4], [-2.9, 7.7], [-1.4, 7.5], [1.1, 7.6], [2.8, 7.4], [4.5, 7.7]].forEach(([x, z], i) => {
+      const h = 1.2 + (i % 3) * 0.06, cuerpo = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.5, 4, 12), sombraP); cuerpo.scale.set(1.25, 1, 0.8); cuerpo.position.set(x, h - 0.25, z); scene.add(cuerpo);
       const cabeza = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 10), sombraP); cabeza.position.set(x, h + 0.33, z); scene.add(cabeza); });
   }
 
@@ -520,6 +526,7 @@ function zPared(x){                                                  // profundi
   if (x >= 1.55) return -4.05 + (x - 1.55) / 3.05 * (-2.8 + 4.05);
   return -4.55;
 }
+const PARED = { nube: null, base: null };
 const LIVIANO = { sinHaz: false, k: 1, t0: 0, n: 0, malos: 0 };
 function actualizarFocos(){
   focos.forEach(f => {
@@ -554,16 +561,29 @@ function actualizarFocos(){
     f.haz.material.uniforms.uI.value = fuerzaHaz * c.i;
     if (f.brillo){ f.brillo.material.color.copy(col); f.brillo.material.opacity = Math.min(1, 0.9 * c.i); }
     if (f.mancha){                                                   // la luz pintada donde pega (pared, piso, persona)
-      const tam = { perimetrales: [2.4, 3.6], bateria: [2.2, 3.4], fondo: [5.2, 3.6], frontales: [1.6, 2.4], mini: [1.2, 1.2], mini_columnas: [1.1, 1.4] }[f.g.id] || [1.5, 1.5];
-      const d = f.g.id === 'frontales' ? [0.25, 1.4, -1.2] : (f.g.id === 'perimetrales' || f.g.id === 'bateria') ? [f.pos[0], 1.7, zPared(f.pos[0]) + 0.15] : [destino[0], destino[1], destino[2] + 0.15];
+      const tam = { perimetrales: [2.4, 3.6], bateria: [1.5, 2.6], fondo: [5.2, 3.6], frontales: [1.6, 2.4], mini: [1.2, 1.2], mini_columnas: [1.1, 1.4] }[f.g.id] || [1.5, 1.5];
+      const jb = f.g.id === 'bateria' ? focos.filter(x => x.g.id === 'bateria').indexOf(f) : -1;
+      const d = jb >= 0 ? [jb ? -0.6 : -2.3, 1.0, -2.35] : f.g.id === 'frontales' ? [-0.3, 1.5, 0.3] : (f.g.id === 'perimetrales' || f.g.id === 'bateria') ? [f.pos[0], 1.7, zPared(f.pos[0]) + 0.15] : [destino[0], destino[1], destino[2] + 0.15];
       f.mancha.position.set(d[0], d[1], d[2]); f.mancha.scale.set(tam[0], tam[1], 1);
-      f.mancha.material.color.copy(col); f.mancha.material.opacity = Math.min(1, (f.g.id === 'frontales' ? 0.3 : f.g.id === 'fondo' ? 1.4 : 0.95) * c.i);
+      if (f.g.id === 'frontales') f.mancha.material.color.copy(col); else f.mancha.material.color.setRGB(Math.min(1, col.r + 0.35 * col.b), col.g * 0.3, col.b); f.mancha.material.opacity = Math.min(1, (f.g.id === 'frontales' ? 0.1 : f.g.id === 'fondo' ? 1.4 : f.g.id === 'bateria' ? 1.3 : 0.95) * c.i);
     }
   });
+  if (TOMA && PARED.nube){                                         // la pared entera teñida, más fuerte arriba al centro (como una nube)
+    const t = new THREE.Color(0, 0, 0); let n = 0;
+    focos.forEach(f => { if (!['fondo', 'perimetrales', 'bateria'].includes(f.g.id)) return; const c = colorGrupo(f.g); if (!c || c.i < 0.01) return;
+      const m = Math.max(c.r, c.g, c.b) || 1, r = c.r / m, g = c.g / m, b = c.b / m; t.r += (r + 0.35 * b) * c.i; t.g += g * 0.3 * c.i; t.b += b * c.i; n++; });
+    const mx = Math.max(t.r, t.g, t.b);
+    PARED.nube.visible = PARED.base.visible = mx > 0.02;
+    if (mx > 0.02){ t.multiplyScalar(1 / mx); PARED.nube.material.color.copy(t); PARED.base.material.color.copy(t);
+      PARED.nube.material.opacity = Math.min(0.42, 0.16 + 0.12 * mx); PARED.base.material.opacity = Math.min(0.12, 0.05 + 0.04 * mx); }
+  }
   if (TOMA){                                                        // columnas y cuerdas toman algo del color
     const tinte = ids => { const t = new THREE.Color(0, 0, 0); focos.forEach(f => { if (!ids.includes(f.g.id)) return; const c = colorGrupo(f.g); if (!c || c.i < 0.01) return;
       const m = Math.max(c.r, c.g, c.b) || 1; t.r += c.r / m * c.i; t.g += c.g / m * c.i; t.b += c.b / m * c.i; }); return t; };
     if (MAT_TOMA.col) MAT_TOMA.col.emissive.copy(tinte(['mini_columnas'])).multiplyScalar(0.05);
+    // quien canta: se aclara con lo que le llega de frente (frontales y cabezas que miran al escenario)
+    const lc = tinte(['frontales', 'seguidor1', 'seguidor2']);
+    if (MAT_TOMA.ropa){ MAT_TOMA.ropa.emissive.copy(lc).multiplyScalar(0.045); MAT_TOMA.pie.emissive.copy(lc).multiplyScalar(0.02); }
     if (MAT_TOMA.cuerda) MAT_TOMA.cuerda.emissive.copy(tinte(['fondo', 'mini', 'perimetrales'])).multiplyScalar(0.035);
   }
 }
@@ -589,7 +609,7 @@ function render(){
   const enSeguir = document.body.classList.contains('en-seguir') || document.body.classList.contains('dj-cabezas');
   const an = V.animador;
   // mientras camina el animador, la artista fija no se muestra; en el panel del DJ hay alguien en el escenario en Previa y Show
-  animadorObj.visible = !!an && !V.escenarioVacio && !V.desafio; artistaObj.visible = !an && !V.escenarioVacio && !V.desafio;
+  animadorObj.visible = !TOMA && !!an && !V.escenarioVacio && !V.desafio; artistaObj.visible = (TOMA || !an) && !V.escenarioVacio && !V.desafio;
   roskoObj.visible = !!V.rosko && !V.desafio;
   if (desafioObj) desafioObj.visible = !!V.desafio;
   if (an){                                                     // camina: posicion, rumbo y piernas en movimiento

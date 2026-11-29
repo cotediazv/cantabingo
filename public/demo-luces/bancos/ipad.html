@@ -3368,7 +3368,7 @@ async function djAplicar(i, auto){
   djEstado.escena = i; master = (DEMO || CONTROL) && DJ ? +$('djInt').value : 100; djPintar();   // la intensidad la baja el Dell (fader)
   if (!DJ){ escenaActiva = -1; efectoPared = null; progActivo = null; pintarEscenas(); pintarEfectos(); pintarProgramas(); }
   // vista previa (Cote, 25 nov): en Previa y Show hay alguien en el escenario; en Standby, Fiesta y Locura no
-  V.escenarioVacio = !['Previa', 'Show', 'Animado'].includes(e.grupo); V.sucio = true;
+  V.escenarioVacio = !['Previa', 'Show', 'Animado'].includes(e.grupo) && !(V2 && e.banco); V.sucio = true; V.forzar = true;
   // en Standby la toma mira un poco mas arriba, para ver como las luces pintan el techo
   djEstado.tomaTecho = e.grupo === 'Standby';
   if (DJ && !document.body.classList.contains('dj-cabezas')) djToma();
