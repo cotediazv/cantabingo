@@ -4675,7 +4675,7 @@ function iniciarMesa(){
     try { if (window.Vista3D && Vista3D.marcar) Vista3D.marcar(MESA_GRUPOS[mesa.sel].ids()); } catch(e){} });
   $('d2pal').innerHTML = MESA_PALETA.filter(c => conf.colores[c]).map(c => `<button data-c="${c}" style="background:${cssDe(c)}" title="${c.replace(/_/g, ' ')}"></button>`).join('') +
     '<button data-c="" class="apagado" title="Apagado">⏻</button>';
-  $('d2pal').querySelectorAll('button').forEach(b => b.onclick = () => { const x = mesaDe(MESA_GRUPOS[mesa.sel].n); x.c = b.dataset.c || null; if (x.c && !x.f) x.f = 100; mesaPintar(); mesaMandar(); });
+  $('d2pal').querySelectorAll('button').forEach(b => b.onclick = () => { const x = mesaDe(MESA_GRUPOS[mesa.sel].n); x.c = b.dataset.c || null; if (x.c && x.f < 60) x.f = 80; mesaPintar(); mesaMandar(); });   /* Code 0, 29 nov: con poca fuerza el color nuevo casi no se veía */
   $('d2fuerza').oninput = () => { const x = mesaDe(MESA_GRUPOS[mesa.sel].n); x.f = +$('d2fuerza').value; $('d2fuerzaTxt').textContent = x.f + '%'; mesaMandar(); };
   $('d2estrobo').onclick = () => { const x = mesaDe(MESA_GRUPOS[mesa.sel].n); x.e = !x.e; if (x.e && !x.c) x.c = 'blanco'; mesaPintar(); mesaMandar(); };
   $('d2lento').onclick = () => { const x = mesaDe(MESA_GRUPOS[mesa.sel].n); x.v = Math.max(0, x.v - 1); mesaPintar(); mesaMandar(); };
