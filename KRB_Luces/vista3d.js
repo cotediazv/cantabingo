@@ -587,7 +587,7 @@ function actualizarFocos(){
     else if (c.pan != null && c.tilt != null){
       const d = direccion(f.pos, c.pan, c.tilt, f.def.piso, f.g.id);
       destino = choque(f.pos, d).p;
-      if (TOMA && f.def.columna != null && artistaObj && destino[2] < 1.5 && Math.abs(destino[0]) < 4.6) destino = [artistaObj.position.x, 1.9, artistaObj.position.z];
+      if (TOMA && f.def.columna != null && artistaObj && destino[2] < 1.5 && Math.abs(destino[0] - artistaObj.position.x) < 1.6 && destino[2] > -2.6) destino = [artistaObj.position.x, 1.9, artistaObj.position.z];   // la que mira a quien canta, cae en la persona
       const z = (c.zoom != null ? c.zoom : 50) / 100;                 // foco angosto = mas potente
       ang = 0.05 + 0.22 * z; fuerzaHaz = (0.55 - 0.3 * z) * (TOMA ? 1.8 : 1);
     } else return;
@@ -597,7 +597,8 @@ function actualizarFocos(){
     f.spot.angle = ang; f.spot.penumbra = f.tipo === 'cabeza' ? 0.35 : 0.6;
     f.spot.target.position.copy(v3(destino)); f.spot.target.updateMatrixWorld();
     // haz con humo: cono desde el equipo hasta donde pega la luz
-    const a = v3(f.pos), b = v3(destino); if (TOMA && f.def.columna != null && a.z > 3){ const d0 = b.clone().sub(a); a.add(d0.multiplyScalar((a.z - 3) / Math.max(0.01, a.z - b.z))); }
+    const b0 = TOMA && f.def.columna != null && destino[2] > 1.2 ? [Math.max(-4, Math.min(4, destino[0] * 0.35)), 0.6, 0.8 - (destino[2] % 3)] : destino;   // en la toma, lo que va al salón (detrás de la cámara) se dibuja sobre el borde del escenario
+    const a = v3(f.pos), b = v3(b0); if (TOMA && f.def.columna != null && a.z > 3) a.set(6.6, f.g.id === 'seguidor2' ? 4.6 : 3.9, f.g.id === 'seguidor2' ? 2.2 : 1.4);   // en la toma: 1 entra por la izquierda y 2 por la derecha (Cote)
     const dir = b.clone().sub(a), largo = Math.min(dir.length(), 60) * (TOMA && f.def.columna != null ? 0.62 : 1);   // en la toma el haz no tapa a quien canta
     f.haz.position.copy(a);
     f.haz.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.normalize());
