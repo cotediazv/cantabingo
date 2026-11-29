@@ -28,3 +28,27 @@ Lienzo: 1472 × 632 (ancho × alto). Medidas aproximadas:
 Luces, dato de Cote: «Desde donde está la vista, a la izquierda hay una cabeza móvil y a la derecha las otras 2».
 Colores vistos en la transmisión: la pared toma el color del lavado (rosado/magenta/morado, azul/violeta, rojo intenso);
 las columnas son celestes; la pantalla LED es lo más luminoso.
+
+## Referencias de color (29 nov, 02:35)
+
+`color-azul.jpg` y `color-rosado.jpg`: la misma toma con dos luces distintas, con las personas tapadas en negro
+(quien canta, el DJ y el público). Sirven para ver CÓMO ES de verdad el lugar; Cote, al ver el primer dibujo
+plano: «No se parece en lo más mínimo».
+
+Lo que se ve y el dibujo tiene que respetar:
+- Todo el local es OSCURO: techo y muros negros. Los colores salen solo donde pega la luz.
+- Pared del fondo: gris carbón muy oscuro, con POCAS equis grandes de listones (no una celosía tupida ni clara).
+  Toma el lavado de forma dispareja, con zonas más fuertes (morado/azul arriba al centro; rosado/magenta).
+- Columnas: estructuras ANGOSTAS de listones verticales pintados azul (tipo cajón o pallet, con rendijas), no
+  cortinas anchas celestes. Delante de cada una: una pantalla vertical negra con la cartelera (texto claro y
+  una franja amarilla) y, más abajo, un televisor con la transmisión.
+- Cuerdas: gruesas, color crudo, cuelgan en fila pareja con un nudo en la punta, hasta un quinto o un tercio
+  del alto. Arriba al centro, mangueras de luz rosada enredadas en el techo.
+- Pantalla LED: celeste brillante, sobre un pie; es lo más luminoso de la imagen.
+- Izquierda: muro negro con un círculo dorado con una «E» y letras doradas; un parlante negro en su atril.
+  Derecha, al borde: un letrero de neón celeste vertical y otro parlante.
+- No se ve una tarima como franja: los instrumentos son siluetas oscuras (teclados a la izquierda, una guitarra
+  blanca en su atril junto a la columna izquierda, guitarras y cajones negros a la derecha).
+- En el piso, detrás de los instrumentos: dos resplandores morados hacia arriba (los focos del piso).
+- Público: pocas cabezas y hombros GRANDES en primer plano, oscuros; no dos filas de cabecitas.
+- Arriba a la derecha de la toma está el logo de la transmisión: no es del lugar.
