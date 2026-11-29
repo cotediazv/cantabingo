@@ -583,6 +583,9 @@ function texLuzPersona(w, h, lado){
     c.fillStyle = x; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'destination-in'; const mk = document.createElement('canvas'); mk.width = w; mk.height = h; const mc = mk.getContext('2d'); mc.fillStyle = '#fff'; caminoPersona(mc, w, h); c.drawImage(mk, 0, 0); });
 }
 const PERSONA = { cuerpo: null, bordes: [], luz: [] };
+// cuánto verde se deja: en la toma los colores casi no tienen verde, pero un blanco (o casi blanco) tiene que verse blanco (Code 0, 29 nov)
+const kVerde = (r, g, b) => { const mx = Math.max(r, g, b) || 1, w = Math.max(0, Math.min(1, (Math.min(r, g, b) / mx - 0.45) / 0.35)), v = Math.max(0, Math.min(1, (g / mx - 0.45) / 0.25));
+  return Math.max(0.12 + 0.88 * w, 0.12 + 0.73 * v); };   /* un color con mucho verde (turquesa, cian, lima) se ve verde: el DJ lo eligió así */
 const FLASH = { prev: 0, t: -1e9, vivo: false };
 const LIVIANO = { sinHaz: false, k: 1, t0: 0, n: 0, malos: 0 };
 function actualizarFocos(){
@@ -603,7 +606,7 @@ function actualizarFocos(){
     if (f.g.id === 'perimetrales' || f.g.id === 'bateria'){ destino = [f.pos[0], 2.8, TOMA ? zPared(f.pos[0]) : -3.95]; ang = 0.42; fuerzaHaz = TOMA ? 0.42 : 0.25; }
     else if (f.g.id === 'fondo'){ fuerzaHaz = 0; destino = TOMA ? [Math.sign(f.pos[0]) * 1.1, 3.6, zPared(Math.sign(f.pos[0]) * 1.1)] : [Math.sign(f.pos[0]) * 2.4, 2.4, -3.97]; ang = 0.45; fuerzaHaz = TOMA ? 0.05 : 0.18; }
     // frontales: cruzados y a la cara de la persona en el escenario (color parejo), no a los pies (Cote, 24 nov)
-    else if (f.g.id === 'frontales'){ destino = [-Math.sign(f.pos[0]) * 0.6, 2.0, -1.5]; ang = 0.22; fuerzaHaz = 0.14; }
+    else if (f.g.id === 'frontales'){ destino = [-Math.sign(f.pos[0]) * 0.6, 2.0, -1.5]; ang = 0.22; fuerzaHaz = TOMA ? 0.3 : 0.14; }
     else if (c.pan != null && c.tilt != null){
       const d = direccion(f.pos, c.pan, c.tilt, f.def.piso, f.g.id);
       destino = choque(f.pos, d).p;
@@ -628,14 +631,14 @@ function actualizarFocos(){
     f.haz.material.uniforms.uI.value = fuerzaHaz * c.i;
     if (f.brillo){ f.brillo.material.color.copy(col); f.brillo.material.opacity = Math.min(1, 0.9 * c.i); }
     if (f.mancha){                                                   // la luz pintada donde pega (pared, piso, persona)
-      const tam = { perimetrales: [2.4, 3.6], bateria: [2.4, 1.7], fondo: [5.2, 3.6], frontales: [6.5, 1.2], mini: [1.2, 1.2], mini_columnas: [1.1, 1.4] }[f.g.id] || [1.5, 1.5];
+      const tam = { perimetrales: [3.0, 4.4], bateria: [2.4, 1.7], fondo: [5.2, 3.6], frontales: [6.5, 1.2], mini: [1.5, 1.5], mini_columnas: [1.7, 1.7] }[f.g.id] || [1.5, 1.5];
       const jb = f.g.id === 'bateria' ? focos.filter(x => x.g.id === 'bateria').indexOf(f) : -1;
       const d = jb >= 0 ? [jb ? 0.85 : -1.45, 0.6, 1.2] : f.g.id === 'frontales' ? [-0.3, 0.45, 1.2] : (f.g.id === 'perimetrales' || f.g.id === 'bateria') ? [f.pos[0], 1.7, zPared(f.pos[0]) + 0.15] : (TOMA && (f.g.id === 'mini' || f.g.id === 'mini_columnas')) ? (() => { const x = Math.max(-3.8, Math.min(3.8, destino[0])); return [x, Math.max(1.4, Math.min(4.3, destino[1])), zPared(x) + 0.3]; })() : [destino[0], destino[1], destino[2] + 0.15];
       f.mancha.position.set(d[0], d[1], d[2]); f.mancha.scale.set(tam[0], tam[1], 1);
       if (TOMA && f.def.columna != null && artistaObj && Math.abs(destino[0] - artistaObj.position.x) < 0.01 && Math.abs(destino[2] - artistaObj.position.z) < 0.01){ f.mancha.visible = false; return; }   // la cabeza que cae en la persona: la ilumina su propio volumen, no una mancha plana encima
       if (TOMA && f.g.id === 'fondo'){ f.mancha.visible = false; return; }   /* en la toma la luz del fondo se pinta en la pared misma (sin cantos) */
-      if (jb >= 0 && PARED.color){ f.mancha.material.color.copy(PARED.color); f.mancha.material.opacity = Math.min(1, 1.4 * c.i); return; }
-      if (f.g.id === 'frontales') f.mancha.material.color.copy(col); else { const cc = new THREE.Color(col.r, col.g * 0.12, col.b), gr = (cc.r + cc.g + cc.b) / 3; f.mancha.material.color.copy(cc.lerp(new THREE.Color(gr, gr, gr), 0.25 * Math.max(0, Math.min(1, (Math.min(cc.r, cc.b) - 0.3) * 2.5)))); } f.mancha.material.opacity = Math.min(1, (f.g.id === 'frontales' ? 0.1 : f.g.id === 'fondo' ? 0.9 : f.g.id === 'bateria' ? 1.1 : 0.8) * c.i);
+      if (jb >= 0){ const cc = new THREE.Color(col.r, col.g * kVerde(col.r, col.g, col.b), col.b); f.mancha.material.color.copy(cc); f.mancha.material.opacity = Math.min(1, 1.4 * c.i); return; }
+      if (f.g.id === 'frontales') f.mancha.material.color.copy(col); else { const cc = new THREE.Color(col.r, col.g * kVerde(col.r, col.g, col.b), col.b), gr = (cc.r + cc.g + cc.b) / 3; f.mancha.material.color.copy(cc.lerp(new THREE.Color(gr, gr, gr), 0.25 * Math.max(0, Math.min(1, (Math.min(cc.r, cc.b) - 0.3) * 2.5)))); } f.mancha.material.opacity = Math.min(1, (f.g.id === 'frontales' ? 0.1 : f.g.id === 'fondo' ? 0.9 : f.g.id === 'bateria' ? 1.1 : f.g.id === 'perimetrales' ? 1.1 : 1.0) * c.i);
     }
   });
   if (TOMA){                                                        // Seguir con el artista en el salón: la luz cae sobre el público de adelante, de su lado
@@ -645,12 +648,12 @@ function actualizarFocos(){
   if (TOMA && PARED.nube){                                         // la pared entera teñida, más fuerte arriba al centro (como una nube)
     const t = new THREE.Color(0, 0, 0); let n = 0;
     // el tono de un foco del fondo, como se ve en la toma: casi sin verde; con algo de morado, el azul tira a violeta; un poco apagado
-    const tono = (c) => { const m = Math.max(c.r, c.g, c.b) || 1, x = new THREE.Color(c.r / m, c.g / m * 0.12, c.b / m); x.r += 0.5 * x.b * Math.min(1, x.r * 4);
+    const tono = (c) => { const m = Math.max(c.r, c.g, c.b) || 1, x = new THREE.Color(c.r / m, c.g / m * kVerde(c.r, c.g, c.b), c.b / m); x.r += 0.5 * x.b * Math.min(1, x.r * 4);
       const mm = Math.max(x.r, x.g, x.b) || 1; x.multiplyScalar(1 / mm); const gr = (x.r + x.g + x.b) / 3, cal = Math.max(0, Math.min(1, (Math.min(x.r, x.b) - 0.3) * 2.5)); x.lerp(new THREE.Color(gr, gr, gr), 0.3 * cal);
       const gw = (x.r + x.g + x.b) / 3; return x.lerp(new THREE.Color(gw, gw, gw), 0.25); };
     const lado = [new THREE.Color(0, 0, 0), new THREE.Color(0, 0, 0)];   // cada lado de la pared con su foco: así se ve cuando la luz va y viene
     focos.forEach(f => { if (f.g.id !== 'fondo') return; const c = colorGrupo(f.g); if (!c || c.i < 0.01) return;
-      const m = Math.max(c.r, c.g, c.b) || 1, r = c.r / m, g = c.g / m, b = c.b / m; t.r += r * c.i; t.g += g * 0.12 * c.i; t.b += b * c.i; n++;
+      const m = Math.max(c.r, c.g, c.b) || 1, r = c.r / m, g = c.g / m, b = c.b / m; t.r += r * c.i; t.g += g * kVerde(r, g, b) * c.i; t.b += b * c.i; n++;
       const kw = Math.min(1.7, 1.05 * Math.pow(c.i / 0.42, 0.8));   /* al 40-45 % (las Previa) igual que antes; más arriba y más abajo se nota (Respira) */
       lado[f.pos[0] < 0 ? 0 : 1].add(tono(c).multiplyScalar(0.22 * kw)); });
     if (n === 1){ const k = lado[0].r + lado[0].g + lado[0].b > 0 ? 0 : 1; lado[1 - k].copy(lado[k]).multiplyScalar(0.35); }   // un solo foco: el otro lado recibe algo
