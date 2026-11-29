@@ -369,11 +369,11 @@ function construir(){
   // --- Toma de frente (panel del DJ nuevo): fondo con paños y relieve, cuerdas, pantalla LED, costados del local ---
   if (TOMA){
     const carbon = new THREE.MeshStandardMaterial({ color: 0x24232a, roughness: 0.95 });
-    PARED.u = { uLuz: { value: new THREE.Color(0, 0, 0) } };
-    const luzPorPosicion = (m, k) => { m.onBeforeCompile = sh => { sh.uniforms.uLuz = PARED.u.uLuz;   // la luz del fondo: más fuerte detrás de la pantalla, cae parejo a los dos lados
+    PARED.u = { uLuz: { value: new THREE.Color(0, 0, 0) }, uLuzD: { value: new THREE.Color(0, 0, 0) } };
+    const luzPorPosicion = (m, k) => { m.onBeforeCompile = sh => { sh.uniforms.uLuz = PARED.u.uLuz; sh.uniforms.uLuzD = PARED.u.uLuzD;   // la luz del fondo: más fuerte detrás de la pantalla, cae parejo a los dos lados
       sh.vertexShader = 'varying vec3 vMundo;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvMundo = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'uniform vec3 uLuz;\nvarying vec3 vMundo;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\nfloat dxL = (vMundo.x + 0.2) / 2.6, dyL = (vMundo.y - 3.4) / 2.0;\ntotalEmissiveRadiance += uLuz * ' + k.toFixed(2) + ' * (0.04 + 0.96 * exp(-(dxL * dxL + dyL * dyL)));'); }; m.customProgramCacheKey = () => 'luzPared' + k; return m; };
+      sh.fragmentShader = 'uniform vec3 uLuz;\nuniform vec3 uLuzD;\nvarying vec3 vMundo;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\nfloat dxL = (vMundo.x + 0.2) / 2.6, dyL = (vMundo.y - 3.4) / 2.0;\ntotalEmissiveRadiance += mix(uLuz, uLuzD, smoothstep(-2.6, 2.2, vMundo.x)) * ' + k.toFixed(2) + ' * (0.04 + 0.96 * exp(-(dxL * dxL + dyL * dyL)));'); }; m.customProgramCacheKey = () => 'luzPared' + k; return m; };
     const liston = PARED.liston = luzPorPosicion(new THREE.MeshStandardMaterial({ color: 0x2a2520, roughness: 0.85 }), 1.2);   // el listón: lo mismo que la pared en ese punto, un poco más claro
     // El fondo son DOS paredes que se juntan en una esquina, cada una a 45° del frente del escenario; el quiebre queda justo
     // detrás del DJ (Cote, 29 nov: «hay un punto de convergencia… en 45 grados que está justo detrás del DJ… ahí se produce un quiebre»)
@@ -583,8 +583,15 @@ function texLuzPersona(w, h, lado){
     c.fillStyle = x; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'destination-in'; const mk = document.createElement('canvas'); mk.width = w; mk.height = h; const mc = mk.getContext('2d'); mc.fillStyle = '#fff'; caminoPersona(mc, w, h); c.drawImage(mk, 0, 0); });
 }
 const PERSONA = { cuerpo: null, bordes: [], luz: [] };
+const FLASH = { prev: 0, t: -1e9, vivo: false };
 const LIVIANO = { sinHaz: false, k: 1, t0: 0, n: 0, malos: 0 };
 function actualizarFocos(){
+  // Seguir (Code 0, 29 nov: «que se vea a las cabezas seguir»): con el artista en el escenario, la persona va a ese lugar y las
+  // cabezas seguidas caen en ella; si el artista baja al salón, los haces van hacia el público, del lado donde está
+  let SEGP = null;
+  try { if (TOMA && typeof djSeg !== 'undefined' && djSeg.activo && djSeg.punto && typeof deSalon === 'function'){
+    const w = deSalon(djSeg.punto.u, djSeg.punto.v); SEGP = { x: w[0], z: w[2], escena: w[2] < 1.8 && Math.abs(w[0]) < 4.5, ids: djSeguidas() }; } } catch(e){}
+  if (TOMA && artistaObj){ artistaObj.position.x = SEGP && SEGP.escena ? Math.max(-3.0, Math.min(2.6, SEGP.x)) : -0.3; if (PERSONA.piso) PERSONA.piso.position.x = artistaObj.position.x; PERSONA.enSalon = !!(SEGP && !SEGP.escena); }   /* el artista bajó al salón: ya no está en el escenario */
   focos.forEach(f => {
     const c = colorGrupo(f.g);
     const on = c && c.i > 0.01;
@@ -600,7 +607,8 @@ function actualizarFocos(){
     else if (c.pan != null && c.tilt != null){
       const d = direccion(f.pos, c.pan, c.tilt, f.def.piso, f.g.id);
       destino = choque(f.pos, d).p;
-      if (TOMA && f.def.columna != null && artistaObj && destino[2] < 1.5 && Math.abs(destino[0] - artistaObj.position.x) < 1.6 && destino[2] > -2.6) destino = [artistaObj.position.x, 1.9, artistaObj.position.z];   // la que mira a quien canta, cae en la persona
+      if (TOMA && f.def.columna != null && artistaObj && destino[2] < 1.5 && Math.abs(destino[0] - artistaObj.position.x) < 1.6 && destino[2] > -2.6) destino = [artistaObj.position.x, 1.9, artistaObj.position.z];
+      if (SEGP && SEGP.ids.includes(f.g.id)) destino = SEGP.escena ? [artistaObj.position.x, 1.9, artistaObj.position.z] : [Math.max(-4.5, Math.min(4.5, SEGP.x * 0.5)), 1.5, 5.5];   // la que mira a quien canta, cae en la persona
       const z = (c.zoom != null ? c.zoom : 50) / 100;                 // foco angosto = mas potente
       ang = 0.05 + 0.22 * z; fuerzaHaz = (0.55 - 0.3 * z) * (TOMA ? 1.8 : 1);
     } else return;
@@ -610,7 +618,7 @@ function actualizarFocos(){
     f.spot.angle = ang; f.spot.penumbra = f.tipo === 'cabeza' ? 0.35 : 0.6;
     f.spot.target.position.copy(v3(destino)); f.spot.target.updateMatrixWorld();
     // haz con humo: cono desde el equipo hasta donde pega la luz
-    const b0 = TOMA && f.def.columna != null && destino[2] > 1.2 ? [Math.max(-3.8, Math.min(3.8, -destino[0] * 0.7 + (destino[2] % 4) - 2)), 1.2 + (destino[2] % 3), zPared(0) + 0.3] : destino;   // en la toma, lo que va al salón (detrás de la cámara) se dibuja sobre el borde del escenario
+    const b0 = SEGP && SEGP.ids.includes(f.g.id) && !SEGP.escena ? destino : TOMA && f.def.columna != null && destino[2] > 1.2 ? [Math.max(-3.8, Math.min(3.8, -destino[0] * 0.7 + (destino[2] % 4) - 2)), 1.2 + (destino[2] % 3), zPared(0) + 0.3] : destino;   // en la toma, lo que va al salón (detrás de la cámara) se dibuja sobre el borde del escenario
     const a = v3(f.pos), b = v3(b0); if (TOMA && f.def.columna != null && a.z <= 3) a.set(-6.8, 4.5, 2.4); else if (TOMA && f.def.columna != null && a.z > 3) a.set(6.6, f.g.id === 'seguidor2' ? 4.6 : 3.9, f.g.id === 'seguidor2' ? 2.2 : 1.4);   // en la toma: 1 entra por la izquierda y 2 por la derecha (Cote)
     const dir = b.clone().sub(a), largo = Math.min(dir.length(), 60) * (TOMA && f.def.columna != null ? 0.62 : 1);   // en la toma el haz no tapa a quien canta
     f.haz.position.copy(a);
@@ -620,9 +628,9 @@ function actualizarFocos(){
     f.haz.material.uniforms.uI.value = fuerzaHaz * c.i;
     if (f.brillo){ f.brillo.material.color.copy(col); f.brillo.material.opacity = Math.min(1, 0.9 * c.i); }
     if (f.mancha){                                                   // la luz pintada donde pega (pared, piso, persona)
-      const tam = { perimetrales: [2.4, 3.6], bateria: [2.4, 1.7], fondo: [5.2, 3.6], frontales: [1.6, 2.4], mini: [1.2, 1.2], mini_columnas: [1.1, 1.4] }[f.g.id] || [1.5, 1.5];
+      const tam = { perimetrales: [2.4, 3.6], bateria: [2.4, 1.7], fondo: [5.2, 3.6], frontales: [6.5, 1.2], mini: [1.2, 1.2], mini_columnas: [1.1, 1.4] }[f.g.id] || [1.5, 1.5];
       const jb = f.g.id === 'bateria' ? focos.filter(x => x.g.id === 'bateria').indexOf(f) : -1;
-      const d = jb >= 0 ? [jb ? 0.85 : -1.45, 0.6, 1.2] : f.g.id === 'frontales' ? [-0.3, 1.5, 0.3] : (f.g.id === 'perimetrales' || f.g.id === 'bateria') ? [f.pos[0], 1.7, zPared(f.pos[0]) + 0.15] : [destino[0], destino[1], destino[2] + 0.15];
+      const d = jb >= 0 ? [jb ? 0.85 : -1.45, 0.6, 1.2] : f.g.id === 'frontales' ? [-0.3, 0.45, 1.2] : (f.g.id === 'perimetrales' || f.g.id === 'bateria') ? [f.pos[0], 1.7, zPared(f.pos[0]) + 0.15] : (TOMA && (f.g.id === 'mini' || f.g.id === 'mini_columnas')) ? (() => { const x = Math.max(-3.8, Math.min(3.8, destino[0])); return [x, Math.max(1.4, Math.min(4.3, destino[1])), zPared(x) + 0.3]; })() : [destino[0], destino[1], destino[2] + 0.15];
       f.mancha.position.set(d[0], d[1], d[2]); f.mancha.scale.set(tam[0], tam[1], 1);
       if (TOMA && f.def.columna != null && artistaObj && Math.abs(destino[0] - artistaObj.position.x) < 0.01 && Math.abs(destino[2] - artistaObj.position.z) < 0.01){ f.mancha.visible = false; return; }   // la cabeza que cae en la persona: la ilumina su propio volumen, no una mancha plana encima
       if (TOMA && f.g.id === 'fondo'){ f.mancha.visible = false; return; }   /* en la toma la luz del fondo se pinta en la pared misma (sin cantos) */
@@ -630,16 +638,35 @@ function actualizarFocos(){
       if (f.g.id === 'frontales') f.mancha.material.color.copy(col); else { const cc = new THREE.Color(col.r, col.g * 0.12, col.b), gr = (cc.r + cc.g + cc.b) / 3; f.mancha.material.color.copy(cc.lerp(new THREE.Color(gr, gr, gr), 0.25 * Math.max(0, Math.min(1, (Math.min(cc.r, cc.b) - 0.3) * 2.5)))); } f.mancha.material.opacity = Math.min(1, (f.g.id === 'frontales' ? 0.1 : f.g.id === 'fondo' ? 0.9 : f.g.id === 'bateria' ? 1.1 : 0.8) * c.i);
     }
   });
+  if (TOMA){                                                        // Seguir con el artista en el salón: la luz cae sobre el público de adelante, de su lado
+    if (!PERSONA.salon) PERSONA.salon = halo(0, 1.25, 5.2, 2.8, 2.0, 0xfff1d6, 0);
+    const on = !!(SEGP && !SEGP.escena); PERSONA.salon.visible = on;
+    if (on){ PERSONA.salon.position.x = Math.max(-2.4, Math.min(2.4, SEGP.x * 0.4)); PERSONA.salon.material.opacity = 0.6; } }
   if (TOMA && PARED.nube){                                         // la pared entera teñida, más fuerte arriba al centro (como una nube)
     const t = new THREE.Color(0, 0, 0); let n = 0;
+    // el tono de un foco del fondo, como se ve en la toma: casi sin verde; con algo de morado, el azul tira a violeta; un poco apagado
+    const tono = (c) => { const m = Math.max(c.r, c.g, c.b) || 1, x = new THREE.Color(c.r / m, c.g / m * 0.12, c.b / m); x.r += 0.5 * x.b * Math.min(1, x.r * 4);
+      const mm = Math.max(x.r, x.g, x.b) || 1; x.multiplyScalar(1 / mm); const gr = (x.r + x.g + x.b) / 3, cal = Math.max(0, Math.min(1, (Math.min(x.r, x.b) - 0.3) * 2.5)); x.lerp(new THREE.Color(gr, gr, gr), 0.3 * cal);
+      const gw = (x.r + x.g + x.b) / 3; return x.lerp(new THREE.Color(gw, gw, gw), 0.25); };
+    const lado = [new THREE.Color(0, 0, 0), new THREE.Color(0, 0, 0)];   // cada lado de la pared con su foco: así se ve cuando la luz va y viene
     focos.forEach(f => { if (f.g.id !== 'fondo') return; const c = colorGrupo(f.g); if (!c || c.i < 0.01) return;
-      const m = Math.max(c.r, c.g, c.b) || 1, r = c.r / m, g = c.g / m, b = c.b / m; t.r += r * c.i; t.g += g * 0.12 * c.i; t.b += b * c.i; n++; });
-    t.r += 0.5 * t.b * Math.min(1, t.r * 4);   // si en la mezcla hay algo de morado, el azul de los LED tira a violeta (como en la toma); el azul puro queda azul
+      const m = Math.max(c.r, c.g, c.b) || 1, r = c.r / m, g = c.g / m, b = c.b / m; t.r += r * c.i; t.g += g * 0.12 * c.i; t.b += b * c.i; n++;
+      const kw = Math.min(1.7, 1.05 * Math.pow(c.i / 0.42, 0.8));   /* al 40-45 % (las Previa) igual que antes; más arriba y más abajo se nota (Respira) */
+      lado[f.pos[0] < 0 ? 0 : 1].add(tono(c).multiplyScalar(0.22 * kw)); });
+    if (n === 1){ const k = lado[0].r + lado[0].g + lado[0].b > 0 ? 0 : 1; lado[1 - k].copy(lado[k]).multiplyScalar(0.35); }   // un solo foco: el otro lado recibe algo
+    t.r += 0.5 * t.b * Math.min(1, t.r * 4);
     const mx = Math.max(t.r, t.g, t.b);
-    if (mx <= 0.02 && PARED.u) PARED.u.uLuz.value.setRGB(0, 0, 0); if (PARED.niebla) PARED.niebla.visible = mx > 0.02;
+    // destello del estrobo: en la vista dura un poco más y se apaga suave (un brillo, no blanco a pantalla completa)
+    { let b = 0; focos.forEach(f => { if (!['fondo', 'perimetrales', 'bateria'].includes(f.g.id)) return; const c = colorGrupo(f.g); if (c) b += c.i * Math.min(c.r, c.g, c.b) / 255; });
+      const ahora = performance.now(); if (b > FLASH.prev + 0.8) FLASH.t = ahora; FLASH.prev = b;
+      const k = Math.max(0, 1 - (ahora - FLASH.t) / 200);
+      if (k > 0){ const w = new THREE.Color(0.1, 0.1, 0.1).multiplyScalar(k); lado[0].add(w); lado[1].add(w);
+        if (!FLASH.vivo){ FLASH.vivo = true; (function sigue(){ V.forzar = true; if (performance.now() - FLASH.t < 220) requestAnimationFrame(sigue); else { FLASH.vivo = false; V.forzar = true; } })(); } } }
+    if (PARED.u){ PARED.u.uLuz.value.copy(lado[0]); PARED.u.uLuzD.value.copy(lado[1]); }
+    if (PARED.niebla) PARED.niebla.visible = mx > 0.02;
     if (mx > 0.02){ t.multiplyScalar(1 / mx); const gr = (t.r + t.g + t.b) / 3, cal = Math.max(0, Math.min(1, (Math.min(t.r, t.b) - 0.3) * 2.5)); t.lerp(new THREE.Color(gr, gr, gr), 0.3 * cal); PARED.color = t.clone(); PARED.nube.material.color.copy(t); PARED.base.material.color.copy(t);
       if (PARED.niebla){ PARED.niebla.material.color.copy(t); PARED.niebla.material.opacity = Math.min(0.16, 0.07 + 0.05 * mx); }
-      const kw = Math.min(1.1, 1.2 * mx); if (PARED.u){ const gw = (t.r + t.g + t.b) / 3; PARED.u.uLuz.value.copy(t).lerp(new THREE.Color(gw, gw, gw), 0.25).multiplyScalar(0.22 * kw); }   /* un poco más apagada que el color puro, como en la toma */ PARED.base.material.opacity = Math.min(0.12, 0.05 + 0.04 * mx); }
+      PARED.base.material.opacity = Math.min(0.12, 0.05 + 0.04 * mx); }
   }
   if (TOMA){                                                        // columnas y cuerdas toman algo del color
     const tinte = ids => { const t = new THREE.Color(0, 0, 0); focos.forEach(f => { if (!ids.includes(f.g.id)) return; const c = colorGrupo(f.g); if (!c || c.i < 0.01) return;
@@ -694,7 +721,7 @@ function render(){
   const enSeguir = document.body.classList.contains('en-seguir') || document.body.classList.contains('dj-cabezas');
   const an = V.animador;
   // mientras camina el animador, la artista fija no se muestra; en el panel del DJ hay alguien en el escenario en Previa y Show
-  animadorObj.visible = !TOMA && !!an && !V.escenarioVacio && !V.desafio; artistaObj.visible = (TOMA || !an) && !V.escenarioVacio && !V.desafio;
+  animadorObj.visible = !TOMA && !!an && !V.escenarioVacio && !V.desafio; artistaObj.visible = (TOMA || !an) && !V.escenarioVacio && !V.desafio && !(TOMA && PERSONA.enSalon);
   roskoObj.visible = !!V.rosko && !V.desafio;
   if (desafioObj) desafioObj.visible = !!V.desafio;
   if (an){                                                     // camina: posicion, rumbo y piernas en movimiento
@@ -807,9 +834,9 @@ try {
   function marcar(ids){                                                // destello suave sobre los focos del grupo elegido en la Mesa
     marcas.forEach(m => { scene.remove(m); }); marcas.length = 0;
     focos.filter(f => ids.includes(f.g.id)).forEach(f => { const p = f.pos, cerca = f.def.columna != null;
-      const m = halo(cerca ? Math.max(-5.4, Math.min(5.4, p[0])) : p[0], cerca ? 4.2 : p[1], cerca ? 0.6 : p[2] + 0.3, 1.6, 1.6, 0xffe9a8, 0.9); m.renderOrder = 5; marcas.push(m); });
+      const m = halo(cerca ? Math.max(-5.0, Math.min(5.0, p[0])) : p[0], cerca ? 3.9 : p[1], cerca ? 0.6 : p[2] + 0.3, 2.4, 2.4, 0xffe9a8, 0.95); m.renderOrder = 20; m.material.depthTest = false; marcas.push(m); });
     const t0 = performance.now();
-    (function apagar(){ const k = 1 - (performance.now() - t0) / 1400; marcas.forEach(m => m.material.opacity = Math.max(0, 0.9 * k)); V.forzar = true;
+    (function apagar(){ const t = (performance.now() - t0) / 1500, k = 1 - t; marcas.forEach(m => m.material.opacity = Math.max(0, 0.95 * (0.55 + 0.45 * Math.cos(t * Math.PI * 4)) * Math.min(1, k * 3)));   /* dos pulsos en 1,5 s */ V.forzar = true;
       if (k > 0) requestAnimationFrame(apagar); else { marcas.forEach(m => scene.remove(m)); marcas.length = 0; V.forzar = true; } })();
   }
   window.Vista3D = { ok: true, render, focos, PERSONA, marcar };                    // focos: para revisar desde la consola
