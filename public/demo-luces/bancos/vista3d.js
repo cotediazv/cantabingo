@@ -597,7 +597,8 @@ function actualizarFocos(){
     f.spot.angle = ang; f.spot.penumbra = f.tipo === 'cabeza' ? 0.35 : 0.6;
     f.spot.target.position.copy(v3(destino)); f.spot.target.updateMatrixWorld();
     // haz con humo: cono desde el equipo hasta donde pega la luz
-    const a = v3(f.pos), b = v3(destino), dir = b.clone().sub(a), largo = Math.min(dir.length(), 60) * (TOMA && f.def.columna != null ? 0.8 : 1);   // en la toma el haz no tapa a quien canta
+    const a = v3(f.pos), b = v3(destino); if (TOMA && f.def.columna != null && a.z > 3){ const d0 = b.clone().sub(a); a.add(d0.multiplyScalar((a.z - 3) / Math.max(0.01, a.z - b.z))); }
+    const dir = b.clone().sub(a), largo = Math.min(dir.length(), 60) * (TOMA && f.def.columna != null ? 0.62 : 1);   // en la toma el haz no tapa a quien canta
     f.haz.position.copy(a);
     f.haz.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.normalize());
     const r = Math.tan(ang) * largo; f.haz.scale.set(r, largo, r);
@@ -610,13 +611,13 @@ function actualizarFocos(){
       const d = jb >= 0 ? [jb ? -0.6 : -2.3, 1.6, -2.35] : f.g.id === 'frontales' ? [-0.3, 1.5, 0.3] : (f.g.id === 'perimetrales' || f.g.id === 'bateria') ? [f.pos[0], 1.7, zPared(f.pos[0]) + 0.15] : [destino[0], destino[1], destino[2] + 0.15];
       f.mancha.position.set(d[0], d[1], d[2]); f.mancha.scale.set(tam[0], tam[1], 1);
       if (jb >= 0 && PARED.color){ f.mancha.material.color.copy(PARED.color); f.mancha.material.opacity = Math.min(1, 1.4 * c.i); return; }
-      if (f.g.id === 'frontales') f.mancha.material.color.copy(col); else { const cc = new THREE.Color(Math.min(1, col.r + 0.35 * col.b), col.g * 0.3, col.b), gr = (cc.r + cc.g + cc.b) / 3; f.mancha.material.color.copy(cc.lerp(new THREE.Color(gr, gr, gr), 0.25 * Math.max(0, Math.min(1, (cc.r - cc.b) * 1.5 + 0.5)))); } f.mancha.material.opacity = Math.min(1, (f.g.id === 'frontales' ? 0.1 : f.g.id === 'fondo' ? 1.4 : f.g.id === 'bateria' ? 1.3 : 0.95) * c.i);
+      if (f.g.id === 'frontales') f.mancha.material.color.copy(col); else { const cc = new THREE.Color(col.r, col.g * 0.3, col.b), gr = (cc.r + cc.g + cc.b) / 3; f.mancha.material.color.copy(cc.lerp(new THREE.Color(gr, gr, gr), 0.25 * Math.max(0, Math.min(1, (cc.r - cc.b) * 1.5 + 0.5)))); } f.mancha.material.opacity = Math.min(1, (f.g.id === 'frontales' ? 0.1 : f.g.id === 'fondo' ? 1.4 : f.g.id === 'bateria' ? 1.3 : 0.95) * c.i);
     }
   });
   if (TOMA && PARED.nube){                                         // la pared entera teñida, más fuerte arriba al centro (como una nube)
     const t = new THREE.Color(0, 0, 0); let n = 0;
-    focos.forEach(f => { if (!['fondo', 'perimetrales', 'bateria'].includes(f.g.id)) return; const c = colorGrupo(f.g); if (!c || c.i < 0.01) return;
-      const m = Math.max(c.r, c.g, c.b) || 1, r = c.r / m, g = c.g / m, b = c.b / m; t.r += (r + 0.35 * b) * c.i; t.g += g * 0.3 * c.i; t.b += b * c.i; n++; });
+    focos.forEach(f => { if (f.g.id !== 'fondo') return; const c = colorGrupo(f.g); if (!c || c.i < 0.01) return;
+      const m = Math.max(c.r, c.g, c.b) || 1, r = c.r / m, g = c.g / m, b = c.b / m; t.r += r * c.i; t.g += g * 0.3 * c.i; t.b += b * c.i; n++; });
     const mx = Math.max(t.r, t.g, t.b);
     PARED.nube.visible = PARED.base.visible = mx > 0.02; if (PARED.niebla) PARED.niebla.visible = mx > 0.02;
     if (mx > 0.02){ t.multiplyScalar(1 / mx); const gr = (t.r + t.g + t.b) / 3, cal = Math.max(0, Math.min(1, (t.r - t.b) * 1.5 + 0.5)); t.lerp(new THREE.Color(gr, gr, gr), 0.3 * cal); PARED.color = t.clone(); PARED.nube.material.color.copy(t); PARED.base.material.color.copy(t);
@@ -777,7 +778,16 @@ try {
   if (TOMA){ try { const gl = renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'), n = e ? String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) : '';
     if (/swiftshader|llvmpipe|software/i.test(n)){ LIVIANO.k = 0.75; LIVIANO.soft = true; } } catch (e) {} }
   camera = new THREE.PerspectiveCamera(52, 16 / 9, TOMA ? 4.5 : 0.1, 400);   // en la toma, lo que está a menos de 4,5 m de la cámara no se dibuja
-  window.Vista3D = { ok: true, render, focos, PERSONA };                    // focos: para revisar desde la consola
+  const marcas = [];
+  function marcar(ids){                                                // destello suave sobre los focos del grupo elegido en la Mesa
+    marcas.forEach(m => { scene.remove(m); }); marcas.length = 0;
+    focos.filter(f => ids.includes(f.g.id)).forEach(f => { const p = f.pos, cerca = f.def.columna != null;
+      const m = halo(cerca ? Math.max(-5.4, Math.min(5.4, p[0])) : p[0], cerca ? 4.2 : p[1], cerca ? 0.6 : p[2] + 0.3, 1.6, 1.6, 0xffe9a8, 0.9); m.renderOrder = 5; marcas.push(m); });
+    const t0 = performance.now();
+    (function apagar(){ const k = 1 - (performance.now() - t0) / 1400; marcas.forEach(m => m.material.opacity = Math.max(0, 0.9 * k)); V.forzar = true;
+      if (k > 0) requestAnimationFrame(apagar); else { marcas.forEach(m => scene.remove(m)); marcas.length = 0; V.forzar = true; } })();
+  }
+  window.Vista3D = { ok: true, render, focos, PERSONA, marcar };                    // focos: para revisar desde la consola
   document.getElementById('vista').classList.add('gl');
   try { V.sucio = true; } catch (e) {}
 } catch (e) {
