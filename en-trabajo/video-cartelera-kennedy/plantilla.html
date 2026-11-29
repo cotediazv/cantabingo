@@ -184,7 +184,7 @@ body{background:var(--noche);color:var(--texto);font-family:var(--txt);padding-l
 <script>
 /*LOGOS*/
 const DATOS = /*DATOS*/;
-const HOY = new Date(2026, 10, 28);
+const HOY = new Date(2026, 10, 29);
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const DIAN = {Lun:'Lunes',Mar:'Martes','Mié':'Miércoles',Jue:'Jueves',Vie:'Viernes','Sáb':'Sábado',Dom:'Domingo'};
 const fd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
@@ -279,7 +279,7 @@ const spot = n => `${foto(n, n.ico, n.col)}
   <div class="tipo2" style="--c:${n.col}">${n.tipo}</div>
   <div class="nom2 fit">${n.nom}</div>
   ${n.juegos ? '<div class="njg"><b>+ Noche de juegos</b><span>Desde las 20 horas</span></div>' : ''}
-  ${n.horas.length ? `<div class="horas">${n.horas.map(h => `<div class="${/juegos/i.test(h.t) ? 'top' : ''}"><b>${h.h}</b><span>${h.t}</span></div>`).join('')}</div>` : ''}`;
+  ${n.horas.length ? `<div class="horas">${n.horas.filter(h => !(n.juegos && /juegos/i.test(h.t))).map(h => `<div class="${/juegos/i.test(h.t) ? 'top' : ''}"><b>${h.h}</b><span>${h.t}</span></div>`).join('')}</div>` : ''}`;
 
 function pasos() {
   const P = [];
