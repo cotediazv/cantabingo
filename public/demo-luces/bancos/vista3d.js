@@ -260,23 +260,23 @@ function construir(){
   caja(0.7, 0.75, 0.5, mat.negro, -2.25, 0.82, -3.15);                               // parlante
   // columnas azules del escenario con su pantalla vertical (y la TV en la derecha)
   // columnas azules del escenario: SIEMPRE visibles (Cote). Las casi invisibles son solo los pilares del salon.
-  [-COL_X, COL_X].forEach(x => {
+  (TOMA ? [-4.35, 4.35] : [-COL_X, COL_X]).forEach(x => {
     if (TOMA){
       const tex = textura(128, 256, (c, w, h) => { c.fillStyle = '#071526'; c.fillRect(0, 0, w, h);
         for (let i = 0; i < 6; i++){ const g = c.createLinearGradient(i * 21 + 2, 0, i * 21 + 19, 0); g.addColorStop(0, '#2e6fb4'); g.addColorStop(0.5, '#4f93d6'); g.addColorStop(1, '#25609e'); c.fillStyle = g; c.fillRect(i * 21 + 2, 0, 17, h); }
         c.fillStyle = '#123a66'; [40, 140, 230].forEach(y => c.fillRect(0, y, w, 8)); }, [1, 2]);
       MAT_TOMA.col = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, emissive: 0x000000 });
       const izq = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, emissive: 0x3d8fd4, emissiveMap: tex, emissiveIntensity: 0.32 });
-      MAT_TOMA.col.color.setScalar(0.28); caja(0.8, 5.0, 0.45, x < 0 ? izq : MAT_TOMA.col, x, 2.5, 0.05); } else caja(1.0, 4.3, 1.2, mat.listones, x, 2.15, 0);
-    const pant = new THREE.Mesh(TOMA ? new THREE.PlaneGeometry(0.84, 1.53) : new THREE.PlaneGeometry(0.7, 1.4), new THREE.MeshBasicMaterial({ map: TOMA ? pantalla(256, 512, (c, w, h) => {
+      MAT_TOMA.col.color.setScalar(0.28); caja(1.35, 5.0, 0.45, x < 0 ? izq : MAT_TOMA.col, x, 2.5, 0.05); } else caja(1.0, 4.3, 1.2, mat.listones, x, 2.15, 0);
+    const pant = new THREE.Mesh(TOMA ? new THREE.PlaneGeometry(0.92, 1.68) : new THREE.PlaneGeometry(0.7, 1.4), new THREE.MeshBasicMaterial({ map: TOMA ? pantalla(256, 512, (c, w, h) => {
       c.fillStyle = '#0d1424'; c.fillRect(0, 0, w, h); c.fillStyle = '#c9d6f0'; c.font = 'bold 20px sans-serif'; c.fillText('MERCADO KENNEDY', 18, 70);
       c.fillStyle = '#f4bf5a'; c.fillRect(18, 150, 120, 26); c.fillRect(18, 300, 110, 26); c.fillStyle = '#c9d6f0'; c.font = '16px sans-serif';
       ['Esta noche', 'Previa 20:00', 'Show 21:00'].forEach((t, i) => c.fillText(t, 18, 220 + i * 26)); c.fillRect(18, 360, 180, 8); c.fillRect(18, 380, 150, 8);
     }) : texRosko(), color: 0xc8c8c8 }));   // muestra: El Rosko (en la toma, la cartelera)
-    pant.position.set(TOMA ? x - Math.sign(x) * (x < 0 ? 0.6 : 0.22) : x, 3.0, TOMA ? 0.32 : 0.61); scene.add(pant); PANT.vert.push(pant);
-    if (TOMA) caja(0.92, 1.61, 0.04, mat.negro, x - Math.sign(x) * (x < 0 ? 0.6 : 0.22), 3.0, 0.29);
+    pant.position.set(x, TOMA ? 3.05 : 3.0, TOMA ? 0.32 : 0.61); scene.add(pant); PANT.vert.push(pant);
+    if (TOMA) caja(0.98, 1.74, 0.04, mat.negro, x, 3.05, 0.29);
     // debajo, en las DOS columnas: pantalla de 42" (unos 93 x 52 cm), del ancho del pilar
-    const tw = TOMA ? (x < 0 ? 1.08 : 1.7) : 0.93, th = TOMA ? (x < 0 ? 0.66 : 0.85) : 0.52, ty = TOMA ? 1.6 : 1.95, tx = TOMA ? x - Math.sign(x) * (x < 0 ? 0.25 : 0.5) : x, tz = TOMA ? 0.36 : 0.652;
+    const tw = TOMA ? 1.25 : 0.93, th = TOMA ? 0.74 : 0.52, ty = TOMA ? 1.6 : 1.95, tx = x, tz = TOMA ? 0.36 : 0.652;
     const marco = new THREE.Mesh(new THREE.BoxGeometry(tw + 0.04, th + 0.04, 0.05), mat.negro); marco.position.set(tx, ty, tz - 0.027); scene.add(marco);
     const t2 = new THREE.Mesh(new THREE.PlaneGeometry(tw, th), new THREE.MeshBasicMaterial({ map: TOMA ? texTv() : texKaraoke(), color: 0xc8c8c8, toneMapped: !TOMA }));  // muestra: Karaoke
     t2.position.set(tx, ty, tz); scene.add(t2); PANT.h42.push(t2);
@@ -351,12 +351,12 @@ function construir(){
   const cuerpo = sombra(new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.85, 6, 12), mat.ropa)); cuerpo.position.y = 0.45 + 0.62; art.add(cuerpo);
   const cab = sombra(new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), mat.piel)); cab.position.y = 0.45 + 1.33; art.add(cab);
   if (TOMA){ art.clear();
-    const W = 0.95, H = 2.05, pl = (map, op, bl) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: op,
+    const W = 1.2, H = 2.6, pl = (map, op, bl) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: op,
       color: bl ? 0xffffff : 0x0d0d12, blending: bl ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: !bl, toneMapped: false })); m.position.y = H / 2; art.add(m); return m; };
     PERSONA.cuerpo = pl(texSilueta(240, 520, caminoPersona, 0), 1, false);
     PERSONA.bordes = [pl(texSilueta(240, 520, caminoPersona, -1), 0, true), pl(texSilueta(240, 520, caminoPersona, 1), 0, true)];
     PERSONA.bordes.forEach(b => b.position.z = 0.01);
-    art.position.set(-0.3, 0.42, 1.6); }
+    art.position.set(-0.3, 0.05, 1.6); }
   else art.position.set(0.3, 0, -1.6);
   scene.add(art); artistaObj = art;
   const rnd = azar(42), sentados = [];
@@ -411,8 +411,8 @@ function construir(){
       c.fillStyle = '#0c0c0e'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c9a74e'; c.lineWidth = 7; c.beginPath(); c.arc(w * 0.55, h * 0.11, 44, 0, 7); c.stroke();
       c.fillStyle = '#c9a74e'; c.font = 'bold 56px sans-serif'; c.textAlign = 'center'; c.fillText('E', w * 0.55, h * 0.11 + 20);
       c.fillStyle = 'rgba(201,167,78,.45)'; c.font = '24px sans-serif'; c.textAlign = 'left'; ['ACCESO', 'ESTAC.', 'ASCENS.'].forEach((t, i) => c.fillText(t, 40, h * 0.26 + i * 30)); }), roughness: 0.8 }));
-    muroE.scale.set(0.62, 1, 1); muroE.position.set(-5.25, 1.95, 0.6); scene.add(muroE);
-    const neon = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.7, 0.06), new THREE.MeshBasicMaterial({ color: 0x9ff0ff, toneMapped: false })); neon.scale.set(1.6, 1.0, 1); neon.position.set(5.22, 3.55, 1.2); scene.add(neon); halo(5.22, 3.55, 1.15, 1.1, 2.6, 0x7fe0ff, 0.8);
+    muroE.scale.set(0.42, 1, 1); muroE.position.set(-5.5, 1.95, -0.3); scene.add(muroE);
+    const neon = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.7, 0.06), new THREE.MeshBasicMaterial({ color: 0x9ff0ff, toneMapped: false })); neon.scale.set(1.6, 1.0, 1); neon.position.set(5.6, 3.55, 0.4); scene.add(neon); halo(5.6, 3.55, 0.35, 1.1, 2.6, 0x7fe0ff, 0.8);
     [[-5.35, 0.4, 0.5, 0.75], [4.95, 0.1, 0.36, 0.55]].forEach(([x, z, w, h]) => { caja(w, h, 0.36, mat.negro, x, 2.25, z); caja(0.05, 1.9, 0.05, mat.gris, x, 0.95, z); });
     // instrumentos como siluetas: teclados a la izquierda, guitarra blanca junto a la columna, guitarras y cajones a la derecha
     caja(1.6, 0.08, 0.4, mat.negro, -2.4, 1.35, -1.9); caja(1.6, 0.08, 0.4, mat.negro, -2.4, 1.05, -1.95); caja(0.05, 0.9, 0.05, mat.gris, -3.1, 0.9, -1.9); caja(0.05, 0.9, 0.05, mat.gris, -1.7, 0.9, -1.9);
@@ -571,9 +571,9 @@ function actualizarFocos(){
     else if (c.pan != null && c.tilt != null){
       const d = direccion(f.pos, c.pan, c.tilt, f.def.piso, f.g.id);
       destino = choque(f.pos, d).p;
-      if (TOMA && f.def.columna != null && artistaObj && destino[2] < 1.5 && Math.abs(destino[0]) < 4.6) destino = [artistaObj.position.x, 1.6, artistaObj.position.z];
+      if (TOMA && f.def.columna != null && artistaObj && destino[2] < 1.5 && Math.abs(destino[0]) < 4.6) destino = [artistaObj.position.x, 1.9, artistaObj.position.z];
       const z = (c.zoom != null ? c.zoom : 50) / 100;                 // foco angosto = mas potente
-      ang = 0.05 + 0.22 * z; fuerzaHaz = 0.55 - 0.3 * z;
+      ang = 0.05 + 0.22 * z; fuerzaHaz = (0.55 - 0.3 * z) * (TOMA ? 1.8 : 1);
     } else return;
     const k = BRILLO[f.tipo] || BRILLO[f.g.id] || 400;
     const concentracion = f.tipo === 'cabeza' ? 0.12 / Math.max(0.05, ang) : 1;
@@ -589,11 +589,12 @@ function actualizarFocos(){
     f.haz.material.uniforms.uI.value = fuerzaHaz * c.i;
     if (f.brillo){ f.brillo.material.color.copy(col); f.brillo.material.opacity = Math.min(1, 0.9 * c.i); }
     if (f.mancha){                                                   // la luz pintada donde pega (pared, piso, persona)
-      const tam = { perimetrales: [2.4, 3.6], bateria: [1.5, 2.6], fondo: [5.2, 3.6], frontales: [1.6, 2.4], mini: [1.2, 1.2], mini_columnas: [1.1, 1.4] }[f.g.id] || [1.5, 1.5];
+      const tam = { perimetrales: [2.4, 3.6], bateria: [1.9, 3.8], fondo: [5.2, 3.6], frontales: [1.6, 2.4], mini: [1.2, 1.2], mini_columnas: [1.1, 1.4] }[f.g.id] || [1.5, 1.5];
       const jb = f.g.id === 'bateria' ? focos.filter(x => x.g.id === 'bateria').indexOf(f) : -1;
-      const d = jb >= 0 ? [jb ? -0.6 : -2.3, 1.0, -2.35] : f.g.id === 'frontales' ? [-0.3, 1.5, 0.3] : (f.g.id === 'perimetrales' || f.g.id === 'bateria') ? [f.pos[0], 1.7, zPared(f.pos[0]) + 0.15] : [destino[0], destino[1], destino[2] + 0.15];
+      const d = jb >= 0 ? [jb ? -0.6 : -2.3, 1.6, -2.35] : f.g.id === 'frontales' ? [-0.3, 1.5, 0.3] : (f.g.id === 'perimetrales' || f.g.id === 'bateria') ? [f.pos[0], 1.7, zPared(f.pos[0]) + 0.15] : [destino[0], destino[1], destino[2] + 0.15];
       f.mancha.position.set(d[0], d[1], d[2]); f.mancha.scale.set(tam[0], tam[1], 1);
-      if (f.g.id === 'frontales') f.mancha.material.color.copy(col); else { const cc = new THREE.Color(Math.min(1, col.r + 0.35 * col.b), col.g * 0.3, col.b), gr = (cc.r + cc.g + cc.b) / 3; f.mancha.material.color.copy(cc.lerp(new THREE.Color(gr, gr, gr), 0.25)); } f.mancha.material.opacity = Math.min(1, (f.g.id === 'frontales' ? 0.1 : f.g.id === 'fondo' ? 1.4 : f.g.id === 'bateria' ? 1.3 : 0.95) * c.i);
+      if (jb >= 0 && PARED.color){ f.mancha.material.color.copy(PARED.color); f.mancha.material.opacity = Math.min(1, 1.4 * c.i); return; }
+      if (f.g.id === 'frontales') f.mancha.material.color.copy(col); else { const cc = new THREE.Color(Math.min(1, col.r + 0.35 * col.b), col.g * 0.3, col.b), gr = (cc.r + cc.g + cc.b) / 3; f.mancha.material.color.copy(cc.lerp(new THREE.Color(gr, gr, gr), 0.25 * Math.max(0, Math.min(1, (cc.r - cc.b) * 1.5 + 0.5)))); } f.mancha.material.opacity = Math.min(1, (f.g.id === 'frontales' ? 0.1 : f.g.id === 'fondo' ? 1.4 : f.g.id === 'bateria' ? 1.3 : 0.95) * c.i);
     }
   });
   if (TOMA && PARED.nube){                                         // la pared entera teñida, más fuerte arriba al centro (como una nube)
@@ -602,8 +603,8 @@ function actualizarFocos(){
       const m = Math.max(c.r, c.g, c.b) || 1, r = c.r / m, g = c.g / m, b = c.b / m; t.r += (r + 0.35 * b) * c.i; t.g += g * 0.3 * c.i; t.b += b * c.i; n++; });
     const mx = Math.max(t.r, t.g, t.b);
     PARED.nube.visible = PARED.base.visible = mx > 0.02;
-    if (mx > 0.02){ t.multiplyScalar(1 / mx); const gr = (t.r + t.g + t.b) / 3; t.lerp(new THREE.Color(gr, gr, gr), 0.3); PARED.nube.material.color.copy(t); PARED.base.material.color.copy(t);
-      PARED.nube.material.opacity = Math.min(0.42, 0.16 + 0.12 * mx); PARED.base.material.opacity = Math.min(0.12, 0.05 + 0.04 * mx); }
+    if (mx > 0.02){ t.multiplyScalar(1 / mx); const gr = (t.r + t.g + t.b) / 3, cal = Math.max(0, Math.min(1, (t.r - t.b) * 1.5 + 0.5)); t.lerp(new THREE.Color(gr, gr, gr), 0.3 * cal); PARED.color = t.clone(); PARED.nube.material.color.copy(t); PARED.base.material.color.copy(t);
+      PARED.nube.material.opacity = Math.min(0.5, 0.18 + 0.14 * mx) * (PARED.color && PARED.color.b > PARED.color.r ? 1.25 : 1); PARED.base.material.opacity = Math.min(0.12, 0.05 + 0.04 * mx); }
   }
   if (TOMA){                                                        // columnas y cuerdas toman algo del color
     const tinte = ids => { const t = new THREE.Color(0, 0, 0); focos.forEach(f => { if (!ids.includes(f.g.id)) return; const c = colorGrupo(f.g); if (!c || c.i < 0.01) return;
@@ -612,8 +613,11 @@ function actualizarFocos(){
     // quien canta: se aclara con lo que le llega de frente (frontales y cabezas que miran al escenario)
     if (PERSONA.cuerpo){
       const izq = tinte([segIds()[0]]), der = tinte(segIds().slice(1)), atras = tinte(['fondo', 'perimetrales', 'bateria']), frente = tinte(['frontales']).add(izq.clone().multiplyScalar(0.8)).add(der.clone().multiplyScalar(0.8));
-      const fl = Math.min(1, Math.max(frente.r, frente.g, frente.b));
-      const kf = 0.022 / Math.max(1, fl); PERSONA.cuerpo.material.color.setRGB(0.003 + frente.r * kf, 0.003 + frente.g * kf, 0.005 + frente.b * kf);   // color lineal: 0,003 = #0d0d12
+      const fl = Math.min(1, Math.max(frente.r, frente.g, frente.b)), seg = izq.clone().add(der);
+      const sg = Math.min(1, Math.max(seg.r, seg.g, seg.b));
+      if (!PERSONA.piso){ PERSONA.piso = halo(-0.3, 0.12, 1.75, 2.6, 0.7, 0xffffff, 0); }
+      PERSONA.piso.material.color.copy(sg > 0 ? seg.clone().multiplyScalar(1 / Math.max(seg.r, seg.g, seg.b)) : seg); PERSONA.piso.material.opacity = 0.8 * sg;
+      const kf = 0.022 / Math.max(1, fl), ks = 0.09; PERSONA.cuerpo.material.color.setRGB(0.003 + frente.r * kf + seg.r * ks, 0.003 + frente.g * kf + seg.g * ks, 0.005 + frente.b * kf + seg.b * ks);   // color lineal: 0,003 = #0d0d12
       const borde = (b, c) => { const m = Math.max(c.r, c.g, c.b); b.material.color.copy(m > 0 ? c.clone().multiplyScalar(1 / m) : c); b.material.opacity = Math.min(0.85, m * 0.6); };
       borde(PERSONA.bordes[0], izq.clone().add(atras.clone().multiplyScalar(0.6))); borde(PERSONA.bordes[1], der.clone().add(atras.clone().multiplyScalar(0.6)));
     }
