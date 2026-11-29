@@ -434,6 +434,23 @@
   .d2grid button::before{display:none}
   .d2grid button small{display:block;font-size:11px;font-weight:700;color:#9aa0ae;margin-top:2px;text-transform:uppercase;letter-spacing:.5px}
   .d2grid{grid-auto-rows:minmax(56px,auto) !important;align-content:start !important}
+  /* Revisión de Code 1 (29 nov): todo lo tocable de 44 px o más, letra de 14 px o más */
+  body.en-sala .d2top > b, body.en-sala #d2dot{display:none}
+  .d2tabs button{min-height:44px;font-size:15px}
+  .d2chips button{min-height:44px;font-size:14px;color:#fff;background:linear-gradient(rgba(12,13,18,.55),rgba(12,13,18,.55)),var(--g);border-color:transparent;text-shadow:0 1px 2px #000}
+  .d2chips button::before{display:none}
+  .d2chips button.act{background:linear-gradient(rgba(255,255,255,.08),rgba(255,255,255,.08)),var(--g);color:#fff;border-color:#fff;box-shadow:inset 0 0 0 2px #fff}
+  .d2gru button{min-height:46px;font-size:14px}
+  .d2pal{grid-template-columns:repeat(8,minmax(0,1fr)) !important}
+  .d2pal button{height:44px !important;aspect-ratio:auto !important}
+  .d2est.solo{grid-template-columns:1fr}
+  .d2est button[hidden]{display:none}
+  body.dj2 .djint{margin-bottom:max(8px, env(safe-area-inset-bottom));min-height:44px;display:flex;align-items:center;gap:10px}
+  body.dj2 .djint input{height:36px}
+  .d2fila{grid-template-columns:1fr !important}
+  #d2mesa{overflow-y:auto;overscroll-behavior:contain}
+  @media (max-height:700px){ body.d2-mesa .d2prev canvas, body.d2-mesa .d2pv #vista{max-height:20vh} .d2pal button{height:40px !important} }
+  #d2ajustar{justify-self:end;background:transparent;border:0;color:#9aa0ae;font-size:14px;font-weight:700;text-decoration:underline;min-height:44px;padding:0 4px;margin-top:4px}
   /* teléfono acostado o pantalla ancha: a la izquierda la vista (o el mapa), a la derecha los botones */
   @media (orientation:landscape) and (min-width:560px){
     body.dj2 #dj2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;column-gap:12px;row-gap:8px}
@@ -814,6 +831,7 @@ const MINI = DJ && PARAMS.get('mini') === '1';
 // Panel del DJ nuevo (Cote, 29 nov): bancos por temática, vista previa en plano y Seguir simple. Va aparte (?v2=1): el de hoy queda igual.
 const V2 = DJ && !MINI && !ESTACION && PARAMS.has('v2');
 if (V2) document.body.classList.add('dj2');
+if (V2 && PARAMS.get('en') === 'sala') document.body.classList.add('en-sala');
 // Vista previa con la representación 3D del salón y la cámara fija de frente, como la toma de la transmisión (Cote, 29 nov).
 // ?vista=2d deja el dibujo plano con el motor de luz (en pausa hasta que Cote elija).
 const V2_3D = V2 && PARAMS.get('vista') !== '2d'; window.V2_3D = V2_3D;
@@ -4399,11 +4417,11 @@ async function pvBucle(){
 let d2Banco = '', d2Siempre = false;
 const D2_VIEJOS = () => [...new Set(DJ_ESCENAS.filter(e => !e.banco).map(e => e.grupo))];
 function d2VerBanco(g){
-  d2Banco = g; d2Siempre = D2_VIEJOS().includes(g); document.body.classList.toggle('d2-siempre', d2Siempre);
-  $('d2sub').hidden = !d2Siempre;
+  d2Siempre = g === '*' || D2_VIEJOS().includes(g); d2Banco = d2Siempre ? '*' : g; document.body.classList.toggle('d2-siempre', d2Siempre);
+  $('d2sub').hidden = true;
   const cont = $('d2grid'); cont.innerHTML = '';
-  DJ_ESCENAS.forEach((e, i) => { if (e.grupo !== g) return;
-    const b = document.createElement('button'); b.dataset.i = i; b.style.setProperty('--g', e.g); b.innerHTML = `<span class="d2mini"></span>${e.n}${e.e ? `<small>${['', 'calma', 'media', 'arriba'][e.e]}</small>` : ''}`;
+  DJ_ESCENAS.forEach((e, i) => { if (d2Siempre ? e.banco : e.grupo !== g) return;
+    const b = document.createElement('button'); b.dataset.i = i; b.style.setProperty('--g', e.g); b.innerHTML = `<span class="d2mini"></span>${e.n}${e.e ? `<small>${['', 'calma', 'media', 'arriba'][e.e]}</small>` : !e.banco ? `<small>${e.grupo}</small>` : ''}`;
     if (e.propia) b.classList.add('propia');
     b.onclick = () => { mesa.activa = false; mesa.corriendo = []; djAplicar(i); }; cont.appendChild(b); });
   dj2Pintar();
@@ -4413,7 +4431,7 @@ function dj2Pintar(){
   const e = DJ_ESCENAS[djEstado.escena], enSiempre = !!e && !e.banco;
   $('d2grid').querySelectorAll('button').forEach(b => b.classList.toggle('act', +b.dataset.i === djEstado.escena));
   $('d2chips').querySelectorAll('button').forEach(b => { const s = b.dataset.g === '*';
-    b.classList.toggle('act', s ? d2Siempre : b.dataset.g === d2Banco); b.classList.toggle('on', s ? enSiempre : !!e && b.dataset.g === e.grupo); });
+    b.classList.toggle('act', b.dataset.g === d2Banco); b.classList.toggle('on', s ? enSiempre : !!e && b.dataset.g === e.grupo); });
   $('d2sub').querySelectorAll('button').forEach(b => { b.classList.toggle('act', b.dataset.g === d2Banco); b.classList.toggle('on', !!e && b.dataset.g === e.grupo); });
   $('d2esc').textContent = e ? (e.grupo + ' · ' + e.n + (djEstado.auto ? ' · Automático' : '')) : (djSeg.activo ? 'Siguiendo al artista' : 'Sin escena');
   pvEtiqueta();
@@ -4563,7 +4581,8 @@ function mesaPintar(){
   $('d2pal').querySelectorAll('button').forEach(b => b.classList.toggle('act', (b.dataset.c || null) === x.c));
   $('d2fuerza').value = x.f; $('d2fuerzaTxt').textContent = x.f + '%';
   $('d2estrobo').classList.toggle('act', x.e);
-  $('d2lento').disabled = !x.e || x.v <= 0; $('d2rapido').disabled = !x.e || x.v >= MESA_VEL.length - 1;
+  $('d2lento').disabled = x.v <= 0; $('d2rapido').disabled = x.v >= MESA_VEL.length - 1; $('d2lento').hidden = $('d2rapido').hidden = !x.e;
+  document.querySelector('.d2est').classList.toggle('solo', !x.e);
   $('d2vel').textContent = x.e ? '●'.repeat(x.v + 1) + '○'.repeat(MESA_VEL.length - x.v - 1) : '';
 }
 function iniciarMesa(){
@@ -4646,7 +4665,7 @@ function iniciarDJ2(){
   const chip = (g, color, txt) => `<button data-g="${g}" style="--g:${color}">${txt || g}</button>`;
   $('d2chips').innerHTML = BANCOS.map(b => chip(b.n, degradado(b.t))).join('') + chip('*', 'linear-gradient(90deg,#2b55ff,#ff8a00,#ff3fa0,#9b3cff)', 'Los de siempre');
   $('d2sub').innerHTML = viejos.map(g => chip(g, (DJ_ESCENAS.find(e => e.grupo === g) || {}).g || '#888')).join('');
-  $('d2chips').querySelectorAll('button').forEach(b => b.onclick = () => d2VerBanco(b.dataset.g === '*' ? (d2Siempre ? d2Banco : viejos[0]) : b.dataset.g));
+  $('d2chips').querySelectorAll('button').forEach(b => b.onclick = () => d2VerBanco(b.dataset.g));
   $('d2sub').querySelectorAll('button').forEach(b => b.onclick = () => d2VerBanco(b.dataset.g));
   // Automático, Apagar e intensidad: los mismos botones del panel de hoy (con todo lo que ya hacen)
   $('djAuto').querySelector('small').textContent = 'dentro del banco';
