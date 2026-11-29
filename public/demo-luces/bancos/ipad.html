@@ -463,6 +463,12 @@
   .d2der{position:relative}
   .d2der::after{content:"";position:absolute;left:0;right:0;bottom:0;height:26px;pointer-events:none;background:linear-gradient(rgba(11,12,16,0),#0b0c10)}
   .d2grid{padding-bottom:22px}
+  #d2misBtn{display:none}
+  body.d2-mesa #d2misBtn{display:block;background:#151820;border:1px solid #2a2e38;color:#e6e8ee;margin:0;min-height:44px}
+  body.d2-mesa .d2ctl{grid-template-columns:1fr 1fr 1fr}
+  .d2mis:empty, .d2mis span:empty{display:none}
+  .d2mis:has(span:empty){display:none}
+  @media (max-height:700px){ body.d2-mesa .d2pv #vista{max-height:15vh} body.d2-mesa .d2prev canvas{max-height:15vh} .d2gru button{min-height:44px;font-size:13px} .d2est button{min-height:48px} .d2fz{min-height:30px} }
   /* teléfono acostado o pantalla ancha: a la izquierda la vista (o el mapa), a la derecha los botones */
   @media (orientation:landscape) and (min-width:560px){
     body.dj2 #dj2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;column-gap:12px;row-gap:8px}
@@ -535,7 +541,7 @@
   <div class="d2prev" id="d2prev"><div class="d2pv"><canvas id="d2cv" aria-label="Vista previa del escenario"></canvas><span class="d2esc" id="d2esc">Sin escena</span></div></div>
   <div class="d2pag" id="d2bancos"><div class="d2chips" id="d2chips"></div><div class="d2der"><div class="d2sub" id="d2sub" hidden></div><div class="d2grid" id="d2grid"></div></div></div>
   <div class="d2pag" id="d2mesa" hidden>
-    <div class="d2mis"><span id="d2edit"></span><button id="d2misBtn">📂 Mis escenas</button></div>
+    <div class="d2mis"><span id="d2edit"></span></div>
     <div class="d2gru" id="d2gru"></div>
     <div class="d2der2"><div class="d2pal" id="d2pal"></div>
     <div class="d2fz">Fuerza <input type="range" id="d2fuerza" min="0" max="100" value="100"><span id="d2fuerzaTxt">100%</span></div>
@@ -547,7 +553,7 @@
     <p class="d2ayuda">Arrastra el dedo sobre el artista: las cabezas lo siguen.</p>
     <div class="d2fila"><button id="d2soltar">↩ Soltar · las cabezas vuelven a la escena</button><button id="d2ajustar">🔧 Ajustar las cabezas al escenario</button></div>
   </div>
-  <div class="d2ctl" id="d2ctl"><button class="djc" id="d2guardar">💾 Guardar como escena</button></div>
+  <div class="d2ctl" id="d2ctl"><button class="djc" id="d2guardar">💾 Guardar</button><button class="djc" id="d2misBtn">📂 Mis escenas</button></div>
   <div class="d2ven" id="d2aj" hidden><div class="d2venc aj">
     <b>Ajustar las cabezas al escenario</b>
     <p>Elige una cabeza y muévela con las flechas hasta que la luz quede en el centro del escenario.</p>
@@ -4407,7 +4413,7 @@ const PLANO_TOMA = { cam: [-0.25, 1.9, 12.6], mira: [-0.25, 2.47, -2.0] };   // 
 { const c = (PARAMS.get('cam') || '').split(',').map(Number); if (c.length === 6 && c.every(isFinite)){ PLANO_TOMA.cam = c.slice(0, 3); PLANO_TOMA.mira = c.slice(3); } }   // para afinar el encuadre
 function pv3dTamano(){
   const caja = $('d2prev'), vi = $('vista'); if (!caja || !vi) return;
-  const maxH = parseFloat(getComputedStyle($('d2cv')).maxHeight) || 1e9, ancho = caja.clientWidth || 300;
+  const maxH = Math.min(parseFloat(getComputedStyle($('d2cv')).maxHeight) || 1e9, parseFloat(getComputedStyle(vi).maxHeight) || 1e9), ancho = caja.clientWidth || 300;
   let w = ancho, h = w * PV_H / PV_W; if (h > maxH){ h = maxH; w = h * PV_W / PV_H; }
   vi.style.width = Math.round(w) + 'px'; vi.style.height = Math.round(h) + 'px'; V.aspecto = null; plano(PLANO_TOMA.cam, PLANO_TOMA.mira); V.sucio = true; V.forzar = true; setTimeout(() => { V.forzar = true; }, 150); setTimeout(() => { V.forzar = true; }, 600);
 }
