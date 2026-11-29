@@ -4464,7 +4464,7 @@ function dj2Pintar(){
   $('d2chips').querySelectorAll('button').forEach(b => { const s = b.dataset.g === '*';
     b.classList.toggle('act', b.dataset.g === d2Banco); b.classList.toggle('on', s ? enSiempre : !!e && b.dataset.g === e.grupo); });
   $('d2sub').querySelectorAll('button').forEach(b => { b.classList.toggle('act', b.dataset.g === d2Banco); b.classList.toggle('on', !!e && b.dataset.g === e.grupo); });
-  $('d2esc').textContent = e ? (e.grupo + ' · ' + e.n + (djEstado.auto ? ' · Automático' : '')) : (djSeg.activo ? 'Siguiendo al artista' : 'Sin escena');
+  $('d2esc').textContent = e ? (djEstado.auto ? 'Automático · ' + (e.banco ? e.grupo : 'Los de siempre') : e.grupo + ' · ' + e.n) : mesa.activa ? 'Mesa' : (djSeg.activo ? 'Siguiendo al artista' : 'Sin escena');
   pvEtiqueta();
 }
 // «Sin escena» solo si de verdad todo esta apagado (si no, la vista previa mostraria luces que el texto niega)
@@ -4475,6 +4475,7 @@ function pvEtiqueta(){
 function d2Pagina(p){
   document.querySelectorAll('.d2tabs button').forEach(b => b.classList.toggle('act', b.dataset.p === p));
   $('d2bancos').hidden = p !== 'bancos'; $('d2seguir').hidden = p !== 'seguir'; $('d2mesa').hidden = p !== 'mesa';
+  if (p === 'mesa'){ mesaDesdeSalida(); mesaPintar(); }
   document.body.classList.toggle('d2-mesa', p === 'mesa'); setTimeout(V2_3D ? pv3dTamano : pvTamano, 30);
   document.body.classList.toggle('d2-seguir', p === 'seguir');
   if (p === 'seguir') requestAnimationFrame(mapaArmar);
@@ -4605,6 +4606,17 @@ async function mesaAplicar(){
   mesa.corriendo = nuevos.map(c => c.id);
 }
 const mesaMandar = () => limitar('mesa', () => mesaAplicar());
+// Al entrar a la Mesa sin haberla tocado, cada grupo parte con el color y la fuerza que tiene en ese momento (Cote: «ir ajustando»)
+function mesaDesdeSalida(){
+  if (mesa.activa || !conf) return;
+  const pal = MESA_PALETA.filter(c => conf.colores[c]).map(c => { const k = conf.colores[c], w = k.w || 0;
+    const r = Math.min(255, (k.r || 0) + w), g = Math.min(255, (k.g || 0) + w * 0.9), b = Math.min(255, (k.b || 0) + w * 0.75), m = Math.max(r, g, b, 1); return { c, r: r / m, g: g / m, b: b / m }; });
+  mesa.g = {};
+  MESA_GRUPOS.forEach(mg => { const id = mg.ids().find(x => { const g = grupo(x), c = g && colorGrupo(g); return c && c.i > 0.03; }); if (!id) return;
+    const c = colorGrupo(grupo(id)), m = Math.max(c.r, c.g, c.b, 1), x = { r: c.r / m, g: c.g / m, b: c.b / m };
+    const best = pal.reduce((a, p) => { const d = (p.r - x.r) ** 2 + (p.g - x.g) ** 2 + (p.b - x.b) ** 2; return d < a.d ? { d, c: p.c } : a; }, { d: 1e9, c: null });
+    mesa.g[mg.n] = { c: best.c, f: Math.max(5, Math.min(100, Math.round(c.i * 100))), e: false, v: 2 }; });
+}
 function mesaPintar(){
   const x = mesaDe(MESA_GRUPOS[mesa.sel].n);
   $('d2gru').querySelectorAll('button').forEach((b, i) => { b.classList.toggle('act', i === mesa.sel);
