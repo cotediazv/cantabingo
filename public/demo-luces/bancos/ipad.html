@@ -347,6 +347,8 @@
   body.d2-mesa .d2prev canvas{max-height:36vh}
   @media (max-height:680px){ body.d2-siempre .d2prev canvas{max-height:19vh} body.d2-mesa .d2prev canvas{max-height:24vh} }
   @media (max-height:600px) and (orientation:portrait){ .d2prev canvas{max-height:22vh} }
+  .d2pv::before{content:'Cargando la vista…';position:absolute;left:0;right:0;top:45%;text-align:center;color:#9aa0ae;font-size:14px;font-weight:700;line-height:1.3}
+  body.v3d-ok .d2pv::before{display:none}
   .d2esc{position:absolute;left:8px;bottom:6px;line-height:1.3;font-size:12px;font-weight:700;color:#fff;background:#000a;padding:3px 8px;border-radius:8px;max-width:calc(100% - 16px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .d2pag{display:flex;flex-direction:column;gap:8px;flex:1 1 auto;min-height:0}
   .d2pag[hidden]{display:none}
@@ -385,7 +387,7 @@
   .d2gru button{border:1px solid #2a2e38;background:#151820;color:#e6e8ee;border-radius:12px;padding:5px 3px;font-size:12px;line-height:1.12;font-weight:800;min-height:40px;display:flex;align-items:center;justify-content:center;gap:5px;text-align:center;cursor:pointer}
   .d2gru button i{width:10px;height:10px;border-radius:50%;flex:0 0 auto;border:1px solid #555;background:var(--c,transparent)}
   .d2gru button.prendido i{border-color:#fff}
-  .d2gru button.act{background:#f2f3f7;color:#0b0c10;border-color:#f2f3f7}
+  .d2gru button.act{background:#242a36;color:#fff;border-color:#f4bf5a;box-shadow:inset 0 0 0 2px #f4bf5a}
   .d2pal{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;flex:0 0 auto}
   .d2pal button{height:32px;border-radius:9px;border:2px solid transparent;cursor:pointer;padding:0}
   .d2pal button.apagado{background:#151820;color:#c9ccd6;border-color:#2a2e38;font-size:15px}
@@ -461,6 +463,12 @@
   .d2der{position:relative}
   .d2der::after{content:"";position:absolute;left:0;right:0;bottom:0;height:26px;pointer-events:none;background:linear-gradient(rgba(11,12,16,0),#0b0c10)}
   .d2grid{padding-bottom:22px}
+  #d2misBtn{display:none}
+  body.d2-mesa #d2misBtn{display:block;background:#151820;border:1px solid #2a2e38;color:#e6e8ee;margin:0;min-height:44px}
+  body.d2-mesa .d2ctl{grid-template-columns:1fr 1fr 1fr}
+  .d2mis:empty, .d2mis span:empty{display:none}
+  .d2mis:has(span:empty){display:none}
+  @media (max-height:700px){ body.d2-mesa .d2pv #vista{max-height:15vh} body.d2-mesa .d2prev canvas{max-height:15vh} .d2gru button{min-height:44px;font-size:13px} .d2est button{min-height:48px} .d2fz{min-height:30px} }
   /* teléfono acostado o pantalla ancha: a la izquierda la vista (o el mapa), a la derecha los botones */
   @media (orientation:landscape) and (min-width:560px){
     body.dj2 #dj2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;column-gap:12px;row-gap:8px}
@@ -533,7 +541,7 @@
   <div class="d2prev" id="d2prev"><div class="d2pv"><canvas id="d2cv" aria-label="Vista previa del escenario"></canvas><span class="d2esc" id="d2esc">Sin escena</span></div></div>
   <div class="d2pag" id="d2bancos"><div class="d2chips" id="d2chips"></div><div class="d2der"><div class="d2sub" id="d2sub" hidden></div><div class="d2grid" id="d2grid"></div></div></div>
   <div class="d2pag" id="d2mesa" hidden>
-    <div class="d2mis"><span id="d2edit"></span><button id="d2misBtn">📂 Mis escenas</button></div>
+    <div class="d2mis"><span id="d2edit"></span></div>
     <div class="d2gru" id="d2gru"></div>
     <div class="d2der2"><div class="d2pal" id="d2pal"></div>
     <div class="d2fz">Fuerza <input type="range" id="d2fuerza" min="0" max="100" value="100"><span id="d2fuerzaTxt">100%</span></div>
@@ -545,7 +553,7 @@
     <p class="d2ayuda">Arrastra el dedo sobre el artista: las cabezas lo siguen.</p>
     <div class="d2fila"><button id="d2soltar">↩ Soltar · las cabezas vuelven a la escena</button><button id="d2ajustar">🔧 Ajustar las cabezas al escenario</button></div>
   </div>
-  <div class="d2ctl" id="d2ctl"><button class="djc" id="d2guardar">💾 Guardar como escena</button></div>
+  <div class="d2ctl" id="d2ctl"><button class="djc" id="d2guardar">💾 Guardar</button><button class="djc" id="d2misBtn">📂 Mis escenas</button></div>
   <div class="d2ven" id="d2aj" hidden><div class="d2venc aj">
     <b>Ajustar las cabezas al escenario</b>
     <p>Elige una cabeza y muévela con las flechas hasta que la luz quede en el centro del escenario.</p>
@@ -2060,7 +2068,7 @@ function direccion(pos, pan, tilt, piso, id){
 function dibujar3D(){
   const cv = $('cv3d'); if (!cv || $('vista').classList.contains('oculta') || !conf) return;
   if (window.Vista3D && Vista3D.ok){                                    // vista realista (vista3d.js, three.js)
-    try { Vista3D.render(); V.sucio = false; return; }
+    try { Vista3D.render(); V.sucio = false; if (!document.body.classList.contains('v3d-ok')) document.body.classList.add('v3d-ok'); return; }
     catch(e){ console.warn('Vista realista fallo, se usa la simple', e); Vista3D.ok = false; $('vista').classList.remove('gl'); }
   }
   const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
@@ -2305,7 +2313,7 @@ function dibujar3D(){
   });
   const vp = JSON.parse(localStorage.getItem('krb_vista') || (EN_EL_DELL ? '{"oculta":true,"grande":false}' : '{"oculta":false,"grande":false}'));
   const aplicar = () => {
-    $('vista').classList.toggle('oculta', vp.oculta);
+    $('vista').classList.toggle('oculta', vp.oculta && !(typeof V2_3D !== 'undefined' && V2_3D));   // en el panel del DJ nuevo la vista previa no se esconde
     $('vista').style.setProperty('--vh', vp.grande ? 'min(60vh,560px)' : (window.innerWidth < 640 ? '200px' : '300px'));
     $('vOcultar').textContent = vp.oculta ? 'Mostrar vista 3D' : 'Ocultar';
     $('vTam').style.display = $('vReset').style.display = $('vSalon').style.display = vp.oculta ? 'none' : '';
@@ -4079,7 +4087,7 @@ function bEstrobo(T){
   ids.forEach(id => { col[id] = T[1 % T.length]; int[id] = 70; });
   const flash = on => { const c = {}, k = {}; ids.forEach(id => { c[id] = on ? 'blanco' : T[1 % T.length]; k[id] = on ? 100 : 70; }); c.frontales = on ? 'blanco' : null;
     djMini().forEach(id => c[id] = null); djCab12().forEach(id => c[id] = null); return pasoColor(c, k); };
-  return [porTiempo(capa('flash', [flash(true), flash(false), flash(false)], 1, 0), 0.07)];
+  return [porTiempo(capa('flash', [flash(true), flash(false), flash(false), flash(false), flash(false), flash(false)], 1, 0), 0.05)];
 }
 // 6) Seguidor solo (Cote: «un seguidor solo y al fondo muy suavecito, pero el seguidor súper fuerte»)
 function bSeguidorSolo(T){
@@ -4405,9 +4413,9 @@ const PLANO_TOMA = { cam: [-0.25, 1.9, 12.6], mira: [-0.25, 2.47, -2.0] };   // 
 { const c = (PARAMS.get('cam') || '').split(',').map(Number); if (c.length === 6 && c.every(isFinite)){ PLANO_TOMA.cam = c.slice(0, 3); PLANO_TOMA.mira = c.slice(3); } }   // para afinar el encuadre
 function pv3dTamano(){
   const caja = $('d2prev'), vi = $('vista'); if (!caja || !vi) return;
-  const maxH = parseFloat(getComputedStyle($('d2cv')).maxHeight) || 1e9, ancho = caja.clientWidth || 300;
+  const maxH = Math.min(parseFloat(getComputedStyle($('d2cv')).maxHeight) || 1e9, parseFloat(getComputedStyle(vi).maxHeight) || 1e9), ancho = caja.clientWidth || 300;
   let w = ancho, h = w * PV_H / PV_W; if (h > maxH){ h = maxH; w = h * PV_W / PV_H; }
-  vi.style.width = Math.round(w) + 'px'; vi.style.height = Math.round(h) + 'px'; V.aspecto = null; plano(PLANO_TOMA.cam, PLANO_TOMA.mira); V.sucio = true; V.forzar = true;
+  vi.style.width = Math.round(w) + 'px'; vi.style.height = Math.round(h) + 'px'; V.aspecto = null; plano(PLANO_TOMA.cam, PLANO_TOMA.mira); V.sucio = true; V.forzar = true; setTimeout(() => { V.forzar = true; }, 150); setTimeout(() => { V.forzar = true; }, 600);
 }
 function pv3dArmar(){
   $('d2cv').style.display = 'none'; $('d2prev').querySelector('.d2pv').insertBefore($('vista'), $('d2esc'));
@@ -4456,7 +4464,7 @@ function dj2Pintar(){
   $('d2chips').querySelectorAll('button').forEach(b => { const s = b.dataset.g === '*';
     b.classList.toggle('act', b.dataset.g === d2Banco); b.classList.toggle('on', s ? enSiempre : !!e && b.dataset.g === e.grupo); });
   $('d2sub').querySelectorAll('button').forEach(b => { b.classList.toggle('act', b.dataset.g === d2Banco); b.classList.toggle('on', !!e && b.dataset.g === e.grupo); });
-  $('d2esc').textContent = e ? (e.grupo + ' · ' + e.n + (djEstado.auto ? ' · Automático' : '')) : (djSeg.activo ? 'Siguiendo al artista' : 'Sin escena');
+  $('d2esc').textContent = e ? (djEstado.auto ? 'Automático · ' + (e.banco ? e.grupo : 'Los de siempre') : e.grupo + ' · ' + e.n) : mesa.activa ? 'Mesa' : (djSeg.activo ? 'Siguiendo al artista' : 'Sin escena');
   pvEtiqueta();
 }
 // «Sin escena» solo si de verdad todo esta apagado (si no, la vista previa mostraria luces que el texto niega)
@@ -4467,6 +4475,7 @@ function pvEtiqueta(){
 function d2Pagina(p){
   document.querySelectorAll('.d2tabs button').forEach(b => b.classList.toggle('act', b.dataset.p === p));
   $('d2bancos').hidden = p !== 'bancos'; $('d2seguir').hidden = p !== 'seguir'; $('d2mesa').hidden = p !== 'mesa';
+  if (p === 'mesa'){ mesaDesdeSalida(); mesaPintar(); }
   document.body.classList.toggle('d2-mesa', p === 'mesa'); setTimeout(V2_3D ? pv3dTamano : pvTamano, 30);
   document.body.classList.toggle('d2-seguir', p === 'seguir');
   if (p === 'seguir') requestAnimationFrame(mapaArmar);
@@ -4597,6 +4606,17 @@ async function mesaAplicar(){
   mesa.corriendo = nuevos.map(c => c.id);
 }
 const mesaMandar = () => limitar('mesa', () => mesaAplicar());
+// Al entrar a la Mesa sin haberla tocado, cada grupo parte con el color y la fuerza que tiene en ese momento (Cote: «ir ajustando»)
+function mesaDesdeSalida(){
+  if (mesa.activa || !conf) return;
+  const pal = MESA_PALETA.filter(c => conf.colores[c]).map(c => { const k = conf.colores[c], w = k.w || 0;
+    const r = Math.min(255, (k.r || 0) + w), g = Math.min(255, (k.g || 0) + w * 0.9), b = Math.min(255, (k.b || 0) + w * 0.75), m = Math.max(r, g, b, 1); return { c, r: r / m, g: g / m, b: b / m }; });
+  mesa.g = {};
+  MESA_GRUPOS.forEach(mg => { const id = mg.ids().find(x => { const g = grupo(x), c = g && colorGrupo(g); return c && c.i > 0.03; }); if (!id) return;
+    const c = colorGrupo(grupo(id)), m = Math.max(c.r, c.g, c.b, 1), x = { r: c.r / m, g: c.g / m, b: c.b / m };
+    const best = pal.reduce((a, p) => { const d = (p.r - x.r) ** 2 + (p.g - x.g) ** 2 + (p.b - x.b) ** 2; return d < a.d ? { d, c: p.c } : a; }, { d: 1e9, c: null });
+    mesa.g[mg.n] = { c: best.c, f: Math.max(5, Math.min(100, Math.round(c.i * 100))), e: false, v: 2 }; });
+}
 function mesaPintar(){
   const x = mesaDe(MESA_GRUPOS[mesa.sel].n);
   $('d2gru').querySelectorAll('button').forEach((b, i) => { b.classList.toggle('act', i === mesa.sel);
