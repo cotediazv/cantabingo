@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vista previa de las luces · muestra</title>
+<style>
+  html, body { margin: 0; background: #0b0c10; color: #f3eee6; font: 15px/1.3 system-ui, sans-serif; }
+  .w { max-width: 900px; margin: 0 auto; padding: 10px; }
+  canvas { display: block; width: 100%; aspect-ratio: 1472 / 632; border-radius: 12px; background: #000; }
+  .fila { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; }
+  button { flex: none; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #2a2a33; background: #17171f; color: inherit; font: inherit; font-weight: 700; }
+  button.on { outline: 3px solid #f4bf5a; }
+  .b-azules { background: #1f3dbb; } .b-morados { background: #5b21b6; } .b-rojos { background: #b91c1c; } .b-dorados { background: #b45309; }
+  .b-rosados { background: #be185d; } .b-blancos { background: #cbd5e1; color: #111; } .b-fiesta { background: linear-gradient(90deg, #7c2cff, #22d3ee, #ff2fa0); }
+  #info { color: #9a96a8; font-size: 13px; }
+</style></head>
+<body><div class="w">
+  <canvas id="cv"></canvas>
+  <div class="fila" id="bancos"></div>
+  <div class="fila" id="escenas"></div>
+  <p id="info"></p>
+</div>
+<script src="vista-previa.js"></script>
+<script>
+  var v = VistaLuces(document.getElementById('cv'));
+  var NB = { azules: 'Azules', morados: 'Morados', rojos: 'Rojos', dorados: 'Dorados', rosados: 'Rosados', blancos: 'Blancos', fiesta: 'Fiesta' };
+  var NE = { agua: 'Agua', vayvuelve: 'Va y vuelve', respira: 'Respira', ritmo: 'Al ritmo', estrobo: 'Estrobo', seguidor: 'Seguidor solo', quieto: 'Quieto' };
+  var q = new URLSearchParams(location.search), est = { banco: q.get('banco') || 'azules', escena: q.get('escena') || 'agua' };
+  function pintar() {
+    document.getElementById('bancos').innerHTML = Object.keys(NB).map(function (k) { return '<button class="b-' + k + (k === est.banco ? ' on' : '') + '" data-b="' + k + '">' + NB[k] + '</button>'; }).join('');
+    document.getElementById('escenas').innerHTML = Object.keys(NE).map(function (k) { return '<button class="' + (k === est.escena ? 'on' : '') + '" data-e="' + k + '">' + NE[k] + '</button>'; }).join('');
+    v.set(est);
+  }
+  document.body.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.b) est.banco = b.dataset.b; if (b.dataset.e) est.escena = b.dataset.e; pintar(); });
+  pintar();
+  setInterval(function () { var s = v.estado(); document.getElementById('info').textContent = 'Lienzo ' + s.ancho + '×' + s.alto + (s.simple ? ' · modo simple (equipo lento)' : ''); }, 1000);
+</script>
+</body></html>
