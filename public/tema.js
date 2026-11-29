@@ -130,12 +130,12 @@
   // En la pestaña «Luces» del DJ, una sola línea (Cote, 29 nov: «menos leseras innecesarias»): nada mientras no llegue ningún
   // latido; «Dell: todo bien» en verde o «Dell: revisar …» con lo que esté en amarillo o rojo. Se despliega al tocarla
   // (open '1') o sola si algo está en rojo (salvo que la hayan plegado: open '0').
-  window.dellLinea = (r, open) => {
+  window.dellLinea = (r, open, full) => {
     if (!r || !r.recibido) return '';
     const malos = (r.orden || []).filter((k) => r.luces[k] === 'rojo' || r.luces[k] === 'amarillo');
     const peor = malos.some((k) => r.luces[k] === 'rojo') ? 'rojo' : malos.length ? 'amarillo' : 'verde';
     const txt = malos.length ? `Dell: revisar ${malos.map((k) => String(r.nombres[k] || k).replace(/ \(.*\)$/, '')).join(', ')}` : 'Dell: todo bien';
     const abierto = open === '1' || (open !== '0' && peor === 'rojo');
-    return `<button type="button" class="dell-linea dell-${peor}" data-dell-open aria-expanded="${abierto}"><i aria-hidden="true"></i><span>${esc(txt)}</span><em>${abierto ? '▴' : '▾'}</em></button>${abierto ? window.dellHtml(r, true) : ''}`;
+    return `<button type="button" class="dell-linea dell-${peor}" data-dell-open aria-expanded="${abierto}"><i aria-hidden="true"></i><span>${esc(txt)}</span><em>${abierto ? '▴' : '▾'}</em></button>${abierto ? window.dellHtml(r, !full) : ''}`;
   };
 })();

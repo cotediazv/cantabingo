@@ -4151,3 +4151,7 @@ html.evento .games-nav [data-game][hidden] { display: none !important; }
 .dell-linea + .dell-head { margin-top: 4px; }
 .dell-linea.dell-verde i { background: #2bb673; } .dell-linea.dell-amarillo i { background: #f4bf5a; } .dell-linea.dell-rojo i { background: #e5413a; }
 .dell-linea.dell-rojo { background: rgba(229, 65, 58, .18); } .dell-linea.dell-amarillo { background: rgba(244, 191, 90, .12); }
+body.lm-on #app { padding-bottom: calc(var(--lm-h, 110px) + 16px); }
+#kc-dell { margin: 8px 0; } #kc-dell .dell-head { margin: 6px 0 4px; }
+/* los avisos («Marcado: ya cantó», errores) salen sobre la barra del control básico, no escondidos detrás */
+body.lm-on #toast { bottom: calc(var(--lm-h, 110px) + 12px); z-index: 41; }
