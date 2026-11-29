@@ -378,23 +378,25 @@
   body.dj2.d2-seguir .d2prev, body.dj2.d2-seguir .d2ctl, body.dj2.d2-seguir .djint{display:none}
   .d2tabs{grid-template-columns:1fr 1fr 1fr}
   .d2tabs button{font-size:14px;padding:9px 2px}
-  .d2gru{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:0 0 auto}
+  .d2gru{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;flex:0 0 auto}
+  .d2gru button{grid-column:span 3} .d2gru button:nth-child(n+5){grid-column:span 4}
   .d2gru button{border:1px solid #2a2e38;background:#151820;color:#e6e8ee;border-radius:12px;padding:5px 3px;font-size:12px;line-height:1.12;font-weight:800;min-height:40px;display:flex;align-items:center;justify-content:center;gap:5px;text-align:center;cursor:pointer}
   .d2gru button i{width:10px;height:10px;border-radius:50%;flex:0 0 auto;border:1px solid #555;background:var(--c,transparent)}
   .d2gru button.prendido i{border-color:#fff}
   .d2gru button.act{background:#f2f3f7;color:#0b0c10;border-color:#f2f3f7}
-  .d2pal{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;flex:0 0 auto}
-  .d2pal button{aspect-ratio:1;min-height:26px;border-radius:9px;border:2px solid transparent;cursor:pointer;padding:0}
+  .d2pal{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;flex:0 0 auto}
+  .d2pal button{height:32px;border-radius:9px;border:2px solid transparent;cursor:pointer;padding:0}
   .d2pal button.apagado{background:#151820;color:#c9ccd6;border-color:#2a2e38;font-size:15px}
   .d2pal button.act{border-color:#fff;box-shadow:0 0 0 2px #f4bf5a}
   .d2fz{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#c9ccd6;flex:0 0 auto}
   .d2fz input{flex:1;min-width:0;height:26px;margin:0}
   .d2fz span{min-width:42px;text-align:right}
   .d2est{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;flex:0 0 auto}
-  .d2est button{border:1px solid #2a2e38;background:#151820;color:#e6e8ee;border-radius:12px;padding:8px 3px;font-size:13px;line-height:1.12;font-weight:800;cursor:pointer;min-height:42px}
+  .d2est button{border:1px solid #2a2e38;background:#151820;color:#e6e8ee;border-radius:12px;padding:6px 3px;font-size:13px;line-height:1.12;font-weight:800;cursor:pointer;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
+  .d2est button i{font-style:normal;font-size:17px;line-height:1}
   .d2est button.act{background:#fff3c4;color:#0b0c10;border-color:#f4bf5a}
   .d2est button:disabled{opacity:.35;cursor:default}
-  .d2velt{font-size:12px;color:#f4bf5a;text-align:center;letter-spacing:3px;min-height:14px;flex:0 0 auto}
+  .d2velt{font-style:normal;font-size:10px;color:#b8860b;letter-spacing:2px;line-height:1;min-height:10px}
   .d2der2{display:flex;flex-direction:column;gap:8px}
   #d2guardar{display:none}
   body.d2-mesa #d2guardar{display:block;background:#1d2a1f;border-color:#3f7a45;color:#d7f5dc}
@@ -435,7 +437,8 @@
     #d2mesa:not([hidden]){display:contents}
     .d2gru{grid-column:1;grid-row:3;align-self:start}
     .d2der2{grid-column:2;grid-row:2 / 4;min-height:0;overflow-y:auto}
-    .d2pal{grid-template-columns:repeat(9,minmax(0,1fr))}
+    .d2pal{grid-template-columns:repeat(8,minmax(0,1fr))}
+    .d2pal button{height:auto;aspect-ratio:1.4}
     .d2ctl{grid-column:2;grid-row:4}
     body.dj2 .djint{grid-column:2;grid-row:5}
     .d2grid{grid-auto-rows:minmax(34px,1fr);gap:6px}
@@ -446,6 +449,17 @@
     body.dj2.d2-seguir .d2sel{grid-column:2;grid-row:1;grid-template-columns:1fr 1fr}
     body.dj2.d2-seguir .d2ayuda{grid-column:2;grid-row:2;white-space:normal;align-self:start}
     body.dj2.d2-seguir .d2fila{grid-column:2;grid-row:3}
+  }
+  @media (min-width:1000px) and (min-height:650px){
+    .d2prev svg{height:min(56vh,40vw) !important}
+    .d2grid{grid-auto-rows:64px !important;align-content:start}
+    .d2chips button{min-height:46px;font-size:14px}
+    body.dj2:not(.d2-seguir) #dj2{height:auto !important;min-height:100vh;grid-template-rows:auto auto auto auto auto minmax(0,1fr) !important;align-content:start}
+    body.dj2:not(.d2-seguir) .d2prev{grid-column:1 !important;grid-row:2 / 7 !important}
+    body.dj2 .d2chips, body.dj2 .d2gru{grid-column:2 !important;grid-row:2 !important}
+    body.dj2 .d2der, body.dj2 .d2der2{grid-column:2 !important;grid-row:3 !important;overflow:visible}
+    body.dj2:not(.d2-seguir) .d2ctl{grid-column:2 !important;grid-row:4 !important}
+    body.dj2:not(.d2-seguir) .djint{grid-column:2 !important;grid-row:5 !important}
   }
 </style>
 </head>
@@ -484,8 +498,7 @@
     <div class="d2gru" id="d2gru"></div>
     <div class="d2der2"><div class="d2pal" id="d2pal"></div>
     <div class="d2fz">Fuerza <input type="range" id="d2fuerza" min="0" max="100" value="100"><span id="d2fuerzaTxt">100%</span></div>
-    <div class="d2est"><button id="d2estrobo">⚡ Estrobo</button><button id="d2lento">🐢 Más despacio</button><button id="d2rapido">🐇 Más rápido</button></div>
-    <div class="d2velt" id="d2vel"></div></div>
+    <div class="d2est"><button id="d2estrobo"><i>⚡</i>Estrobo<em class="d2velt" id="d2vel"></em></button><button id="d2lento"><i>🐢</i>Más despacio</button><button id="d2rapido"><i>🐇</i>Más rápido</button></div></div>
   </div>
   <div class="d2pag" id="d2seguir" hidden>
     <div class="d2sel" id="d2sel"><button data-c="0">Cabeza 1</button><button data-c="1">Cabeza 2</button><button data-c="2">Cabeza 3</button><button data-c="todas" class="act">Las 3</button></div>
@@ -3586,6 +3599,7 @@ function medirEnergia(nv){
   const x = reciente / ref;
   let clase = energia.silencio || x < 0.45 ? 'suave' : x < 0.78 ? 'medio' : 'fuerte';
   if (clase === 'fuerte' && djEstado.bpm && djEstado.bpm < 90) clase = 'medio';
+  if (DEMO || CONTROL) return;
   fetch('/api/energia?v=' + Math.round(x * 100) + '&c=' + clase, { cache: 'no-store', credentials: 'same-origin' }).catch(() => {});
 }
 async function escucharMusica(){
@@ -4205,7 +4219,7 @@ const MESA_GRUPOS = [
   { n: 'Detrás de la batería', ids: () => ['bateria'] }, { n: 'Fondo', ids: () => ['fondo'] },
   { n: 'Mini del escenario', ids: () => ['mini'] }, { n: 'Mini de las columnas', ids: () => ['mini_columnas'] }
 ];
-const MESA_PALETA = ['rojo_profundo', 'rojo', 'naranjo', 'ambar', 'dorado', 'amarillo', 'durazno', 'champagne', 'blanco_calido', 'blanco',
+const MESA_PALETA = ['rojo_profundo', 'rojo', 'naranjo', 'ambar', 'dorado', 'amarillo', 'durazno', 'blanco_calido', 'blanco',
   'rosa', 'fucsia', 'magenta', 'lavanda', 'violeta', 'morado', 'indigo', 'azul_profundo', 'azul', 'celeste', 'turquesa', 'cian', 'lima', 'verde'];
 const MESA_VEL = [0.3, 0.18, 0.11, 0.07, 0.045];                      // segundos de cada destello (de más despacio a más rápido)
 const mesa = { sel: 0, activa: false, g: {}, corriendo: [] };
