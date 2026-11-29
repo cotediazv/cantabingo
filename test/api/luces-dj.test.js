@@ -30,6 +30,14 @@ test('luces: el panel del DJ con la sesión, solo para el moderador', async () =
   assert.match(b.url, /tk1$/); assert.equal(logins.length, 1);
   const c = await srv.admin.get('/api/luces/dj?nuevo=1');
   assert.match(c.url, /tk2$/); assert.equal(logins[0], 'clave-luces');
+  // Panel nuevo (v2): apagado hasta que Cote lo apruebe; lo enciende solo el moderador
+  assert.equal(c.v2, false);
+  assert.equal((await srv.call('POST', '/api/luces/v2', { on: true })).status, 401);
+  assert.deepEqual(await srv.admin.post('/api/luces/v2', { on: true }), { on: true });
+  const d = await srv.admin.get('/api/luces/dj');
+  assert.match(d.url, /\/dj\?v2=1&en=sala#tk=tk2$/); assert.equal(d.v2, true);
+  await srv.admin.post('/api/luces/v2', { on: false });
+  assert.match((await srv.admin.get('/api/luces/dj')).url, /\/dj#tk=tk2$/);
 });
 
 // Cote, 26 nov: «desde el panel del DJ en GC Kennedy Light las luces no funcionan»: sin sesión, el panel se abre igual

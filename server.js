@@ -968,10 +968,16 @@ app.get('/api/luces/dj', async (req, res) => {
       else why = `las luces respondieron con un error (${r.status})`;
       if (why) console.log('Luces DJ:', why, txt.slice(0, 120).replace(/\s+/g, ' '));
     } catch (e) { why = 'el servidor de la Sala no pudo hablar con las luces (¿el computador de las luces o su túnel están apagados?)'; }
-    if (why) return res.json({ url: `${base}/dj`, aviso: `Pon la clave de las luces aquí abajo, una vez. No entró solo porque ${why}.` });
+    if (why) return res.json({ url: `${base}/dj${lucesQs()}`, aviso: `Pon la clave de las luces aquí abajo, una vez. No entró solo porque ${why}.`, v2: !!db.lucesV2 });
   }
-  res.json({ url: `${base}/dj#tk=${encodeURIComponent(db.lucesTk)}` });
+  res.json({ url: `${base}/dj${lucesQs()}#tk=${encodeURIComponent(db.lucesTk)}`, v2: !!db.lucesV2 });
 });
+// Panel nuevo de las luces de Code 4 (bancos, mesa, seguir) dentro de la pestaña «Luces» de la Sala (orden de Cote por
+// Code 0, 29 nov: queda listo y APAGADO hasta que Cote lo apruebe). Encendido, el panel del DJ se abre con ?v2=1&en=sala
+// (en=sala: sin su propio título, porque la barra de la Sala ya dice «Luces»). Solo el moderador lo enciende o apaga.
+const lucesQs = () => (db.lucesV2 ? '?v2=1&en=sala' : '');
+app.get('/api/luces/v2', requireAdmin, (_req, res) => res.json({ on: !!db.lucesV2 }));
+app.post('/api/luces/v2', requireAdmin, (req, res) => { db.lucesV2 = !!(req.body && req.body.on); save(); res.json({ on: db.lucesV2 }); });
 // Registro de las luces del Dell, en línea (pedido de Cote, 28 nov: «no voy a ir a buscar el registro al Dell semana a
 // semana; búsquense una forma en la cual puedan verlo online»). El Dell lo sube solo cada 10 minutos (solo si cambió) con la
 // clave de las luces (la misma LUCES_CLAVE de Render, que nunca está en el repositorio): las últimas noches y el diagnóstico.

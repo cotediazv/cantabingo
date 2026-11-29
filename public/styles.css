@@ -4156,3 +4156,8 @@ body.lm-on #app { padding-bottom: calc(var(--lm-h, 110px) + 16px); }
 /* los avisos («Marcado: ya cantó», errores) salen sobre la barra del control básico, no escondidos detrás */
 body.lm-on #toast { bottom: calc(var(--lm-h, 110px) + 12px); z-index: 41; }
 .lz-top .lz-pad { width: 96px; flex: none; } /* equilibra «← Karaoke» para que «Luces» quede al centro */
+/* Pestaña «Luces»: el panel de las luces ocupa todo el alto útil y respeta la muesca y la barra de inicio del iPhone (dentro
+   del recuadro el panel no puede leer esos márgenes, así que los deja la Sala) */
+.lz-box { padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); box-sizing: border-box; height: 100%; }
+@supports (height: 100dvh) { .lz-box { height: 100dvh; bottom: auto; } }
+.lz-frame iframe { display: block; }
