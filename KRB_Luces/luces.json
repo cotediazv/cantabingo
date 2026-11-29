@@ -48,6 +48,9 @@
     "_ayuda": "Segun el plano dibujado por Cote. salon_hacia: mirando el escenario desde las mesas, hacia donde se extiende el salon (derecha = lado cocinas). angulo_escenario: grados que el escenario esta girado respecto al largo del salon (unos 30). columnas_salon: las 3 columnas del lado pasillo, en metros [de lado, a lo largo] (de lado: 0 = centro, negativo = hacia el pasillo; a lo largo: 0 = frente al escenario).",
     "salon_hacia": "derecha",
     "angulo_escenario": 30,
+    "_fondo": "Fondo del escenario (Cote, 29 nov): dos paredes que se juntan en una esquina, cada una a 45 grados del frente del escenario; el quiebre queda justo detras del DJ. esquina = [x, z] en metros del escenario (x: + a la derecha mirando desde el publico; z: 0 = borde de adelante de la tarima, negativo hacia atras).",
+    "fondo_esquina": [1.7, -5.6],
+    "fondo_angulo": 45,
     "columnas_salon": [[-6.2, 0], [-6.0, 13.5], [-6.0, 23]]
   },
 
