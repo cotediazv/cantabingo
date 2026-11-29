@@ -3417,7 +3417,8 @@ async function djAplicar(i, auto){
   // se apagaban. Ahora: 1) de una vez, el primer paso de la escena nueva (y apagado lo que no usa); 2) los efectos nuevos
   // reemplazan a los viejos del mismo nombre; 3) recien al final se quitan los efectos viejos que sobran.
   const nuevos = capas.map(c => c.id);
-  let viejos = []; try { const st = await api('/api/estado'); viejos = (st.efectos || []).filter(id => !nuevos.includes(id)); } catch(e){ viejos = null; }
+  // Paso 1 del retraso (29 nov): se usan los efectos que el panel ya conoce (los relee cada 3 s) en vez de preguntarlos al Dell: un viaje menos
+  const viejos = (efectosActivos || []).filter(id => !nuevos.includes(id));
   // lo que no tocan las capas queda apagado (y los canales fijos de cada equipo en su valor)
   const base = {}; conf.grupos.forEach(g => Object.assign(base, valoresGrupo(g, {color: null, intensidad: 0})));
   capas.forEach(c => Object.keys(c.pasos[0] || {}).forEach(k => delete base[k]));
