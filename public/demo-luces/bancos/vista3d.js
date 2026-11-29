@@ -10,7 +10,10 @@ import * as THREE from './lib/three.module.min.js';
 let renderer, scene, camera, construido = false;
 const focos = [];            // un foco por equipo: { g, tipo, pos, spot, haz, lente, cuerpo }
 let anilloMarca, animadorObj, artistaObj, roskoObj, techoObj, desafioObj;
-const PANT = { tv:null, vert:[], h42:[] };   // pantallas del escenario (para mostrar las de la Sala en el demo)
+const PANT = { tv:null, vert:[], h42:[] };
+// Toma de frente del panel del DJ nuevo (Cote, 29 nov: «Quiero la vista que teníamos mejorada»): el escenario como en la
+// transmisión de Kennedy. Solo cambia con ?v2=1 (window.V2_3D); la vista del panel de hoy y la del demo quedan iguales.
+const TOMA = !!window.V2_3D;   // pantallas del escenario (para mostrar las de la Sala en el demo)
 
 /* ---------- utilidades ---------- */
 function azar(semilla){ let s = semilla >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -214,9 +217,9 @@ function construir(){
   const forma = new THREE.Shape(TARIMA.map(([x, z]) => new THREE.Vector2(x, -z)));
   const geoT = new THREE.ExtrudeGeometry(forma, { depth: 0.45, bevelEnabled: false }); geoT.rotateX(-Math.PI / 2);
   scene.add(sombra(new THREE.Mesh(geoT, [mat.tarima, mat.madera])));
-  const fondo = new THREE.Mesh(new THREE.PlaneGeometry(10, 4.6), mat.fondo); fondo.position.set(0, 2.3, -4); fondo.receiveShadow = true; scene.add(fondo);
+  const fondo = new THREE.Mesh(new THREE.PlaneGeometry(10, 4.6), mat.fondo); fondo.position.set(0, 2.3, -4); fondo.receiveShadow = true; if (!TOMA) scene.add(fondo);
   const tv = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.25), new THREE.MeshBasicMaterial({ map: texBingo(), color: 0xc8c8c8 }));   // muestra: Bingo
-  tv.position.set(0, 1.97, -3.93); scene.add(tv); PANT.tv = tv;
+  tv.position.set(0, 1.97, -3.93); if (!TOMA) scene.add(tv); PANT.tv = tv;
   // bateria electronica armada, delante de la pantalla (Cote, 24 nov)
   {
     const bat = new THREE.Group(), cromo = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, metalness: 0.9, roughness: 0.3 });
@@ -246,8 +249,12 @@ function construir(){
   // columnas azules del escenario con su pantalla vertical (y la TV en la derecha)
   // columnas azules del escenario: SIEMPRE visibles (Cote). Las casi invisibles son solo los pilares del salon.
   [-COL_X, COL_X].forEach(x => {
-    caja(1.0, 4.3, 1.2, mat.listones, x, 2.15, 0);
-    const pant = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.4), new THREE.MeshBasicMaterial({ map: texRosko(), color: 0xc8c8c8 }));   // muestra: El Rosko
+    if (TOMA){ caja(0.62, 4.6, 0.5, mat.listones, x, 2.3, 0.05); caja(0.66, 4.6, 0.04, mat.negro, x, 2.3, -0.22); } else caja(1.0, 4.3, 1.2, mat.listones, x, 2.15, 0);
+    const pant = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.4), new THREE.MeshBasicMaterial({ map: TOMA ? pantalla(256, 512, (c, w, h) => {
+      c.fillStyle = '#0d1424'; c.fillRect(0, 0, w, h); c.fillStyle = '#c9d6f0'; c.font = 'bold 20px sans-serif'; c.fillText('MERCADO KENNEDY', 18, 70);
+      c.fillStyle = '#f4bf5a'; c.fillRect(18, 150, 120, 26); c.fillRect(18, 300, 110, 26); c.fillStyle = '#c9d6f0'; c.font = '16px sans-serif';
+      ['Esta noche', 'Previa 20:00', 'Show 21:00'].forEach((t, i) => c.fillText(t, 18, 220 + i * 26)); c.fillRect(18, 360, 180, 8); c.fillRect(18, 380, 150, 8);
+    }) : texRosko(), color: 0xc8c8c8 }));   // muestra: El Rosko (en la toma, la cartelera)
     pant.position.set(x, 3.0, 0.61); scene.add(pant); PANT.vert.push(pant);
     // debajo, en las DOS columnas: pantalla de 42" (unos 93 x 52 cm), del ancho del pilar
     const marco = new THREE.Mesh(new THREE.BoxGeometry(0.97, 0.56, 0.05), mat.negro); marco.position.set(x, 1.95, 0.625); scene.add(marco);
@@ -255,7 +262,7 @@ function construir(){
     t2.position.set(x, 1.95, 0.652); scene.add(t2); PANT.h42.push(t2);
   });
   // marco azul, red de cuerdas y lamparas hexagonales
-  const barra = (a, b) => { const d = v3(b).sub(v3(a)), m = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, d.length(), 10), mat.azul);
+  const barra = (a, b) => { if (TOMA) return; const d = v3(b).sub(v3(a)), m = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, d.length(), 10), mat.azul);
     m.position.copy(v3(a).add(d.clone().multiplyScalar(0.5))); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); scene.add(m); };
   barra([-COL_X, 4.5, 0.3], [COL_X, 4.5, 0.3]); barra([-COL_X, 4.5, 0.3], [-COL_X, 4.5, -3.6]); barra([COL_X, 4.5, 0.3], [COL_X, 4.5, -3.6]); barra([-COL_X, 4.5, -2.6], [COL_X, 4.5, -2.6]);
   const pts = [];
@@ -265,9 +272,9 @@ function construir(){
     pts.push(x, 4.5, 0.3, x, 4.35, -2.6);
   }
   for (let z = 0; z >= -2.4; z -= 0.6) pts.push(-COL_X, 4.42, z, COL_X, 4.42, z);
-  const gc = new THREE.BufferGeometry(); gc.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); scene.add(new THREE.LineSegments(gc, mat.cuerda));
-  [[-1.5, 3.6], [0, 3.45], [1.5, 3.6]].forEach(([x, y]) => { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.45, 6), mat.lampara); h.rotation.x = Math.PI / 2; h.position.set(x, y, -1.1); scene.add(h); });
-  [[-2.5, 5], [1.5, 6.5], [-1, 9.5], [3, 11], [-3.5, 13], [1, 15.5]].forEach(([u, v]) => { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.35, 6), mat.lampara); enSalon(h, u, v, 4.3); scene.add(h); });
+  const gc = new THREE.BufferGeometry(); gc.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); if (!TOMA) scene.add(new THREE.LineSegments(gc, mat.cuerda));
+  if (!TOMA) [[-1.5, 3.6], [0, 3.45], [1.5, 3.6]].forEach(([x, y]) => { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.45, 6), mat.lampara); h.rotation.x = Math.PI / 2; h.position.set(x, y, -1.1); scene.add(h); });
+  if (!TOMA) [[-2.5, 5], [1.5, 6.5], [-1, 9.5], [3, 11], [-3.5, 13], [1, 15.5]].forEach(([u, v]) => { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.35, 6), mat.lampara); enSalon(h, u, v, 4.3); scene.add(h); });
 
   // --- costados: cocinas (azulejos al principio, ventanas) y locales del mall ---
   const uc = SALON.cocinas + 0.6;
@@ -301,7 +308,7 @@ function construir(){
     const im = new THREE.InstancedMesh(geo, m, Math.max(1, lista.length)); im.count = lista.length;
     const o = new THREE.Object3D();
     lista.forEach(([u, v, y], i) => { const p = deSalon(u, v, y); o.position.set(p[0], p[1], p[2]); o.rotation.set(0, gs, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
-    im.castShadow = true; im.receiveShadow = true; scene.add(im); return im;
+    im.castShadow = true; im.receiveShadow = true; if (!TOMA) scene.add(im); return im;
   };
   const { mesas, sillones } = mesasSalon();
   inst(new THREE.BoxGeometry(0.8, 0.05, 0.8), mat.mesa, mesas.map(m => [m.u, m.v, 0.745]));
@@ -326,8 +333,68 @@ function construir(){
   art.position.set(0.3, 0, -1.6); scene.add(art); artistaObj = art;
   const rnd = azar(42), sentados = [];
   mesas.filter(m => m.v < 28).forEach(m => m.sillas.forEach(s => { if (rnd() < 0.45) sentados.push([m.u + s * 0.6, m.v]); }));
-  inst(new THREE.CapsuleGeometry(0.17, 0.42, 4, 10), mat.ropaPublico, sentados.map(([u, v]) => [u, v, 0.85]));
+  inst.personas = true; inst(new THREE.CapsuleGeometry(0.17, 0.42, 4, 10), mat.ropaPublico, sentados.map(([u, v]) => [u, v, 0.85]));
   inst(new THREE.SphereGeometry(0.11, 12, 10), mat.piel, sentados.map(([u, v]) => [u, v, 1.3]));
+
+
+  // --- Toma de frente (panel del DJ nuevo): fondo con paños y relieve, cuerdas, pantalla LED, costados del local ---
+  if (TOMA){
+    const carbon = new THREE.MeshStandardMaterial({ color: 0x24232a, roughness: 0.95 });
+    const liston = new THREE.MeshStandardMaterial({ color: 0x3e352e, roughness: 0.85 });
+    // tres paños: el central más hundido (con listones verticales) y los laterales en un leve ángulo hacia adelante
+    const paño = (x0, z0, x1, z1, alto) => { const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz), ang = -Math.atan2(dz, dx);
+      const m = sombra(new THREE.Mesh(new THREE.BoxGeometry(L, alto, 0.12), carbon)); m.position.set((x0 + x1) / 2, alto / 2, (z0 + z1) / 2); m.rotation.y = ang; scene.add(m);
+      return { x0, z0, dx, dz, L, ang }; };
+    const P = [paño(-4.6, -2.9, 0.45, -4.05, 5.0), paño(1.55, -4.05, 4.6, -2.8, 5.0)], C = paño(0.45, -4.55, 1.55, -4.55, 5.0);
+    paño(0.45, -4.05, 0.45, -4.55, 5.0); paño(1.55, -4.05, 1.55, -4.55, 5.0);
+    // equis grandes de listones, separadas 8 cm del muro (la luz rasante marca sus sombras)
+    P.forEach(p => { const n = Math.max(1, Math.round(p.L / 2.0)), w = p.L / n;
+      for (let i = 0; i < n; i++){ const t = (i + 0.5) / n, cx = p.x0 + p.dx * t, cz = p.z0 + p.dz * t, nx = Math.sin(p.ang) * 0.09, nz = Math.cos(p.ang) * 0.09;
+        [1, -1].forEach(sg => { const L2 = Math.hypot(w * 0.92, 3.5), m = sombra(new THREE.Mesh(new THREE.BoxGeometry(0.13, L2, 0.06), liston));
+          m.position.set(cx + nx, 2.55, cz + nz); m.rotation.order = 'YXZ'; m.rotation.y = p.ang; m.rotation.z = sg * Math.atan2(w * 0.92, 3.5); scene.add(m); });
+        const b = sombra(new THREE.Mesh(new THREE.BoxGeometry(w * 0.96, 0.12, 0.06), liston)); b.position.set(cx + nx, 0.75, cz + nz); b.rotation.y = p.ang; scene.add(b);
+        const a = b.clone(); a.position.y = 4.35; scene.add(a); } });
+    for (let x = 0.6; x <= 1.42; x += 0.2){ const m = sombra(new THREE.Mesh(new THREE.BoxGeometry(0.06, 4.0, 0.05), liston)); m.position.set(x, 2.5, -4.46); scene.add(m); }
+    // techo negro y cuerdas gruesas color crudo en fila pareja, con nudo en la punta
+    const techo = new THREE.Mesh(new THREE.PlaneGeometry(13, 6), carbon); techo.rotation.x = Math.PI / 2; techo.position.set(0, 5.0, -1.3); scene.add(techo);
+    const crudo = new THREE.MeshStandardMaterial({ color: 0xcdb895, roughness: 0.9 }), r2 = azar(7), cu = [];
+    for (let x = -6.2; x <= 6.2; x += 0.24){ cu.push([x + (r2() - 0.5) * 0.05, 1.0 + r2() * 0.9, -1.2 + (r2() - 0.5) * 1.6]); }
+    const gCu = new THREE.CylinderGeometry(0.036, 0.036, 1, 6), gNu = new THREE.SphereGeometry(0.065, 8, 6);
+    const ic = new THREE.InstancedMesh(gCu, crudo, cu.length), inn = new THREE.InstancedMesh(gNu, crudo, cu.length), o = new THREE.Object3D();
+    cu.forEach(([x, L, z], i) => { o.position.set(x, 5.0 - L / 2, z); o.scale.set(1, L, 1); o.rotation.set(0, 0, 0); o.updateMatrix(); ic.setMatrixAt(i, o.matrix);
+      o.position.set(x, 5.0 - L, z); o.scale.set(1, 1.3, 1); o.updateMatrix(); inn.setMatrixAt(i, o.matrix); });
+    scene.add(ic); scene.add(inn);
+    // mangueras de luz rosada enredadas en el techo, arriba al centro (luz fija del local)
+    const rosa = new THREE.MeshBasicMaterial({ color: 0xff4fb0 });
+    [[-1.8, 1.6, -2.6], [-1.2, 2.0, -2.9]].forEach(([a, b, z], i) => { const cur = new THREE.CatmullRomCurve3([v3([a, 4.95, z]), v3([(a + b) / 2, 4.82, z + 0.3]), v3([b, 4.93, z - 0.2]), v3([b + 0.6, 4.85, z + 0.1])]);
+      scene.add(new THREE.Mesh(new THREE.TubeGeometry(cur, 40, 0.025, 6), rosa)); });
+    // pantalla LED celeste brillante con la letra del karaoke, sobre un pie, al centro-izquierda
+    const led = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 1.55), new THREE.MeshBasicMaterial({ map: pantalla(512, 294, (c, w, h) => {
+      const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#12d8ea'); g.addColorStop(1, '#0bc4dc'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+      c.textAlign = 'center'; c.font = 'bold 30px sans-serif'; c.fillStyle = '#fff36a'; c.fillText('Que yo nací', w / 2, h * 0.28);
+      c.fillStyle = '#ffffff'; c.fillText('El día en que... te conocí', w / 2, h * 0.5); c.fillText('Contigo aprendí', w / 2, h * 0.72); }) }));
+    led.position.set(-0.55, 1.95, -2.2); scene.add(led); PANT.led = led;
+    caja(2.8, 1.65, 0.08, mat.negro, -0.55, 1.95, -2.25); caja(0.08, 1.2, 0.08, mat.negro, -0.55, 0.75, -2.25); caja(0.9, 0.04, 0.4, mat.negro, -0.55, 0.47, -2.25);
+    // izquierda: muro negro con el círculo dorado de la «E»; derecha: neón celeste vertical; parlantes en su atril
+    const muroE = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 5), new THREE.MeshStandardMaterial({ map: textura(256, 512, (c, w, h) => {
+      c.fillStyle = '#0c0c0e'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c9a74e'; c.lineWidth = 10; c.beginPath(); c.arc(w * 0.42, h * 0.16, 62, 0, 7); c.stroke();
+      c.fillStyle = '#c9a74e'; c.font = 'bold 80px sans-serif'; c.textAlign = 'center'; c.fillText('E', w * 0.42, h * 0.16 + 28);
+      c.font = 'bold 34px sans-serif'; c.textAlign = 'left'; ['ACCESO', 'ESTAC.', 'ASCENS.'].forEach((t, i) => c.fillText(t, 20, h * 0.36 + i * 46)); }), roughness: 0.8 }));
+    muroE.position.set(-6.4, 2.5, 0.2); scene.add(muroE);
+    const neon = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.6, 0.08), new THREE.MeshBasicMaterial({ color: 0x8fe6ff })); neon.position.set(6.25, 3.0, 0.3); scene.add(neon);
+    [[-5.6, 0.2], [5.7, 0.0]].forEach(([x, z]) => { caja(0.5, 0.75, 0.4, mat.negro, x, 2.3, z); caja(0.05, 1.9, 0.05, mat.gris, x, 0.95, z); });
+    // instrumentos como siluetas: teclados a la izquierda, guitarra blanca junto a la columna, guitarras y cajones a la derecha
+    caja(1.6, 0.08, 0.4, mat.negro, -2.4, 1.35, -1.9); caja(1.6, 0.08, 0.4, mat.negro, -2.4, 1.05, -1.95); caja(0.05, 0.9, 0.05, mat.gris, -3.1, 0.9, -1.9); caja(0.05, 0.9, 0.05, mat.gris, -1.7, 0.9, -1.9);
+    const blanca = new THREE.MeshStandardMaterial({ color: 0xe6e3dc, roughness: 0.5 });
+    caja(0.32, 0.45, 0.08, blanca, -3.75, 0.85, -0.6); caja(0.06, 0.7, 0.04, blanca, -3.75, 1.4, -0.6);
+    caja(0.3, 0.42, 0.08, mat.negro, 2.2, 0.85, -1.6); caja(0.06, 0.65, 0.04, mat.negro, 2.2, 1.38, -1.6);
+    caja(1.0, 0.8, 0.6, mat.negro, 2.85, 0.85, -2.3);
+    // público en primer plano: pocas cabezas y hombros grandes y oscuros, a contraluz (tapan el borde de la tarima)
+    const sombraP = new THREE.MeshStandardMaterial({ color: 0x0b0b0e, roughness: 1 });
+    [[-4.4, 3.6], [-3.0, 4.1], [-1.7, 3.5], [-0.7, 4.3], [1.3, 3.8], [2.5, 4.2], [3.7, 3.5], [4.9, 4.0]].forEach(([x, z], i) => {
+      const h = 0.95 + (i % 3) * 0.06, cuerpo = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.5, 4, 12), sombraP); cuerpo.scale.set(1.25, 1, 0.8); cuerpo.position.set(x, h - 0.25, z); scene.add(cuerpo);
+      const cabeza = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 10), sombraP); cabeza.position.set(x, h + 0.33, z); scene.add(cabeza); });
+  }
 
   // --- los equipos de luz: un foco real + un haz con humo + el lente encendido ---
   conf.grupos.forEach(g => {
