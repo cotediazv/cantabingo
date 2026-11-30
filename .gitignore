@@ -5,3 +5,6 @@ test-results/
 playwright-report/
 programacion.json
 respaldos/
+
+# ZIP de flyers para la media manager (Code 2, 30 nov): se publican a propósito
+!public/flyers/*/*.zip
