@@ -16,7 +16,9 @@ Se rehacen con `capturar-sala.js` / `capturar-rosko.js` (Sala local con los dato
 
 ## Cuatro domingos distintos, con los 5 juegos (Cote, 30 nov: «Todas las tardes de juegos deben ser diferentes» · «Que muestre los 5 juegos siempre»)
 `cuatro-domingos/`: un diseño por domingo, de la misma familia, cada uno con un juego adelante y los 5 nombres siempre
-(Bingo · El Rosko · El Festival / El objeto más extraño · ¿Quién quiere ser ganador?, el protagonista en dorado):
+en 5 fichas con cortes en diagonal, cada una con la miniatura de su pantalla real y su nombre exacto (Bingo · El Rosko · El Festival ·
+El objeto más extraño · ¿Quién quiere ser ganador?), la del protagonista en dorado. Cambian de lugar el título (izquierda, derecha, centro)
+y las fichas (fila, fila inclinada, columna) para que en el feed no parezcan el mismo:
 dom 6 Bingo («el celular es el control»: cartón real y las pantallas de los otros juegos en abanico), dom 13 El Rosko (la rueda
 real grande y el teléfono con la Trivia), dom 20 El Festival («el salón juega»: la pantalla del Festival con la votación abierta
 y tres teléfonos adelante) y dom 27 ¿Quién quiere ser ganador? (la pregunta real, el teléfono con las 4 alternativas y el

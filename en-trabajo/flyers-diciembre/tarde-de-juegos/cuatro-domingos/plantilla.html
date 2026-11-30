@@ -30,6 +30,15 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:var(--noche);c
 .juegos5 span{white-space:nowrap}
 .juegos5 b{font-weight:800;color:var(--foco)}
 .juegos5 i{display:inline-block;width:12px;height:12px;margin:0 16px 4px;background:var(--c);transform:rotate(45deg);vertical-align:middle}
+/* pieza fija: los 5 juegos en fichas con su pantalla real, cortes en diagonal; la del protagonista en dorado */
+.fichas{position:absolute;z-index:7;display:flex;gap:12px}
+.ficha{position:relative;flex:1;min-width:0;background:#15131e;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));box-shadow:0 14px 30px rgba(0,0,0,.6)}
+.ficha img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;object-position:50% 40%}
+.ficha b{display:flex;align-items:center;justify-content:center;text-align:center;height:var(--fh2);padding:4px 8px 6px;font-family:var(--disp);font-weight:800;font-size:var(--fj);line-height:.95;text-transform:uppercase;color:var(--texto);border-top:4px solid var(--c)}
+.ficha.pro{background:var(--foco)}.ficha.pro b{color:var(--tinta);border-top-color:var(--foco)}
+.fichas.col{flex-direction:column}.fichas.col .ficha{display:flex;align-items:stretch}.fichas.col .ficha img{width:44%;flex:none}.fichas.col .ficha b{flex:1;height:auto;border-top:0;border-left:4px solid var(--c);justify-content:flex-start;text-align:left}
+.fichas.col .ficha.pro b{border-left-color:var(--foco)}
+.titulo.der{text-align:right}.titulo.cen{text-align:center}
 .titulo .t2{display:block;font-size:var(--f2);color:var(--foco);margin-top:6px}
 /* abajo: horas, lugar y pie (igual a la serie) */
 .abajo{position:absolute;left:60px;right:60px;bottom:var(--bot);z-index:6}
@@ -74,12 +83,12 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:var(--noche);c
   <div class="fondo"></div><div class="rayos"></div>
   <div class="tit"><h2>Domingo <b id="dia">06</b> · Diciembre</h2><i></i><span class="tag">Frida Kahlo</span></div>
   <div id="arte"></div>
-  <div class="juegos5" id="j5"></div>
+  <div class="fichas" id="j5"></div>
   <div class="titulo" id="titulo"><span class="t1">Tarde de</span><span class="t2">juegos</span></div>
   <div class="abajo">
     <div class="horas"><div><small>Música</small><strong>13:30</strong></div><div class="sh"><small>Tarde de juegos</small><strong>14:00</strong></div></div>
     <div class="lugar">Qinto · <span>Cenco Costanera</span></div>
-    <div class="pie"><div class="col"><img class="krb" src="../krb-stage.svg" alt=""><span>@krbstage4</span></div><i></i><div class="col"><img class="loc" src="../logo-frida.png" alt=""></div></div>
+    <div class="pie"><div class="col"><img class="krb" src="../../krb-stage.svg" alt=""><span>@krbstage4</span></div><i></i><div class="col"><img class="loc" src="../../logo-frida.png" alt=""></div></div>
   </div>
 </div>
 <script>
@@ -97,49 +106,54 @@ tit.style.top=TT+'px'; R.setProperty('--f1',story?'140px':'110px'); R.setPropert
 document.querySelector('.rayos').style.setProperty('--ry',(story?640:440)+'px');
 const P=Q.get('p')||'bingo';
 document.getElementById('dia').textContent=({bingo:'06',rosko:'13',festival:'20',desafio:'27'})[P];
-const NOMBRES=[['bingo','Bingo'],['rosko','El Rosko'],['festival','El Festival'],['objeto','El objeto más extraño'],['desafio','¿Quién quiere ser ganador?']];
-const fila=(ks)=>ks.map(k=>{const n=NOMBRES.find(x=>x[0]===k);return k===P?`<span><b>${n[1]}</b></span>`:`<span>${n[1]}</span>`}).join('<i></i>');
-document.getElementById('j5').innerHTML=fila(['bingo','rosko','festival'])+'<br>'+fila(['objeto','desafio']);
-R.setProperty('--fj',story?'44px':'38px');
+const NOMBRES=[['bingo','Bingo','../capturas/tablero-bingo-limpio.jpg'],['rosko','El Rosko','../capturas/tablero-rosko-preg-limpio.jpg'],['festival','El Festival','../capturas/festival-tablero-voto-limpio.jpg'],['objeto','El objeto más extraño','../capturas/tablero-voto-limpio.jpg'],['desafio','¿Quién quiere ser ganador?','../capturas/desafio-tablero-desafio-limpio.jpg']];
+const J5=document.getElementById('j5');J5.innerHTML=NOMBRES.map(n=>`<div class="ficha${n[0]===P?' pro':''}"><img src="${n[2]}" alt=""><b>${n[1]}</b></div>`).join('');
+R.setProperty('--fj',story?'30px':'27px');R.setProperty('--fh2',story?'72px':'62px');
 const tv=(src,x,y,w,tf,z)=>add(`<div class="tv" style="left:${x}px;top:${y}px;width:${w}px;transform:${tf||'none'};z-index:${z||3}"><img src="${src}"></div>`);
 const tel=(src,x,y,w,tf,z)=>add(`<div class="tel" style="left:${x}px;top:${y}px;width:${w}px;height:${w*2.164}px;transform:${tf||'none'};z-index:${z||4}"><div class="pant"><img src="${src}"></div></div>`);
 const mini=(src,x,y,w,rot)=>add(`<div class="tv" style="left:${x}px;top:${y}px;width:${w}px;padding:5px;transform:rotate(${rot}deg);z-index:3"><img src="${src}"></div>`);
 const sy=story?1.45:1, oy=story?120:0, Y=(y)=>oy+(y-140)*sy+140;
+const LAY={bingo:{t:'izq',f:'fila'},rosko:{t:'der',f:'incl'},festival:{t:'cen',f:'fila'},desafio:{t:'der',f:'col'}}[P];
+if(LAY.t==='der')tit.classList.add('der'); if(LAY.t==='cen')tit.classList.add('cen');
 if(P==='bingo'){
-  add(`<div class="glow" style="left:20px;top:${Y(200)}px;width:380px;height:${380*sy}px;background:rgba(224,51,143,.5)"></div>`);
-  tel("capturas/cel-bingo.jpg",80,Y(150),205*sy,'perspective(1400px) rotateY(18deg) rotateZ(-8deg)');
-  const fan=[["capturas/tablero-rosko-preg-limpio.jpg",-7],["capturas/festival-tablero-voto-limpio.jpg",-2],["capturas/tablero-voto-limpio.jpg",3],["capturas/desafio-tablero-desafio-limpio.jpg",8]];
-  fan.forEach(([src,r],i)=>mini(src,440+i*40,Y(150+i*72),340,r));
-  bola(300,Y(440),104*sy,'47','G',-8); bola(310,Y(150),72*sy,'22','I',10);
-  confeti(story?50:36,40,A0+40,1040,Y(560));
+  // dom 6 · Bingo: teléfono a la izquierda con el cartón real; las bolitas saltan; título abajo a la izquierda
+  add(`<div class="glow" style="left:20px;top:${Y(190)}px;width:420px;height:${360*sy}px;background:rgba(224,51,143,.5)"></div>`);
+  tel('../capturas/cel-bingo.jpg',90,Y(150),200*sy,'perspective(1400px) rotateY(18deg) rotateZ(-8deg)');
+  bola(470,Y(200),150*sy,'47','G',-8); bola(700,Y(330),104*sy,'22','I',10); bola(860,Y(170),86*sy,'9','B',-14); bola(560,Y(390),74*sy,'5','B',8);
+  confeti(story?50:36,40,A0+40,1040,Y(470));
 }
 if(P==='rosko'){
-  tv("capturas/tablero-rosko-preg-limpio.jpg",40,Y(165),760*(story?1.2:1),'perspective(1600px) rotateY(14deg) rotateZ(-3deg)');
-  tel("capturas/cel-trivia.jpg",story?760:790,Y(170),190*sy,'rotateZ(7deg)');
-  confeti(story?40:28,40,A0+40,1040,Y(560));
+  // dom 13 · El Rosko: la rueda real grande a la izquierda; el teléfono con la Trivia a la derecha; título a la derecha
+  tv('../capturas/tablero-rosko-preg-limpio.jpg',30,Y(160),760*(story?1.2:1),'perspective(1600px) rotateY(16deg) rotateZ(-3deg)');
+  tel('../capturas/cel-trivia.jpg',story?770:800,Y(155),180*sy,'rotateZ(7deg)');
+  confeti(story?40:28,40,A0+40,1040,Y(470));
 }
 if(P==='festival'){
-  add(`<div style="position:absolute;left:0;top:${Y(110)}px;width:1080px;height:${600*sy}px;background:conic-gradient(from 180deg at 25% 0,transparent 160deg,rgba(244,191,90,.18) 172deg,transparent 184deg),conic-gradient(from 180deg at 75% 0,transparent 176deg,rgba(224,51,143,.25) 188deg,transparent 200deg);z-index:2"></div>`);
-  tv("capturas/festival-tablero-voto-limpio.jpg",(1080-820*(story?1.15:1))/2,Y(150),820*(story?1.15:1),'perspective(1600px) rotateX(10deg)');
-  tel("capturas/festival-cel-voto.jpg",(1080-170*sy)/2,Y(430),170*sy,'perspective(1100px) rotateX(16deg)',4);
-  tel("capturas/cel-bingo.jpg",120,Y(450),145*sy,'perspective(1100px) rotateX(16deg) rotateZ(-10deg)',4);
-  tel("capturas/desafio-cel-desafio.jpg",1080-120-145*sy,Y(450),145*sy,'perspective(1100px) rotateX(16deg) rotateZ(10deg)',4);
-  confeti(story?36:26,40,A0+40,1040,Y(420));
+  // dom 20 · El Festival: la pantalla real al centro como escenario y los teléfonos votando adelante; título al centro
+  add(`<div style="position:absolute;left:0;top:${Y(110)}px;width:1080px;height:${560*sy}px;background:conic-gradient(from 180deg at 25% 0,transparent 160deg,rgba(244,191,90,.18) 172deg,transparent 184deg),conic-gradient(from 180deg at 75% 0,transparent 176deg,rgba(224,51,143,.25) 188deg,transparent 200deg);z-index:2"></div>`);
+  tv('../capturas/festival-tablero-voto-limpio.jpg',(1080-760*(story?1.15:1))/2,Y(138),760*(story?1.15:1),'perspective(1600px) rotateX(10deg)');
+  tel('../capturas/festival-cel-voto.jpg',(1080-150*sy)/2,Y(415),150*sy,'perspective(1100px) rotateX(16deg)',4);
+  tel('../capturas/cel-bingo.jpg',140,Y(430),130*sy,'perspective(1100px) rotateX(16deg) rotateZ(-10deg)',4);
+  tel('../capturas/desafio-cel-desafio.jpg',1080-140-130*sy,Y(430),130*sy,'perspective(1100px) rotateX(16deg) rotateZ(10deg)',4);
+  confeti(story?36:26,40,A0+40,1040,Y(380));
 }
 if(P==='desafio'){
+  // dom 27 · ¿Quién quiere ser ganador?: fichas en columna a la izquierda; la pregunta real y el teléfono a la derecha; título a la derecha
   document.querySelector('.rayos').style.opacity='1.6';
-  mini("capturas/win-tablero-rueda-limpio.jpg",40,Y(140),320,-6);
-  tv("capturas/desafio-tablero-desafio-limpio.jpg",300,Y(215),700*(story?1.05:1),'perspective(1600px) rotateY(-12deg) rotateZ(2deg)');
-  tel("capturas/desafio-cel-desafio.jpg",60,Y(260),170*sy,'rotateZ(-8deg)',4);
-  confeti(story?70:50,40,A0+20,1040,Y(560));
+  tv('../capturas/desafio-tablero-desafio-limpio.jpg',story?430:400,Y(160),story?560:600,'perspective(1600px) rotateY(-14deg) rotateZ(2deg)');
+  tel('../capturas/desafio-cel-desafio.jpg',story?680:700,Y(330),150*sy,'rotateZ(8deg)',4);
+  confeti(story?60:44,400,A0+20,1040,Y(520));
 }
 // velo: lo que baje hasta los nombres se oscurece, así los 5 juegos y el título se leen siempre
 add(`<div id="velo" style="position:absolute;left:0;right:0;height:900px;background:linear-gradient(180deg,rgba(12,11,18,0),rgba(12,11,18,.85) 90px,#0c0b12 260px);z-index:5"></div>`);
 document.fonts.ready.then(()=>{
   // el título queda justo sobre la fila de horas, con el mismo aire en los 3 diseños
   const ab=document.querySelector('.abajo').getBoundingClientRect().top; const t=ab-28-tit.offsetHeight; tit.style.top=t+'px';
-  const j5=document.getElementById('j5'); j5.style.top=(t-18-j5.offsetHeight)+'px';
+  const j5=document.getElementById('j5');
+  if(LAY.f==='col'){ j5.classList.add('col'); j5.style.left='60px'; j5.style.width=(story?400:360)+'px'; j5.style.top=(story?300:150)+'px'; j5.style.bottom='auto';
+    j5.style.height=(t-(story?300:150)-24)+'px'; Array.prototype.forEach.call(j5.children,c=>c.style.flex='1'); }
+  else { j5.style.left='60px'; j5.style.right='60px'; j5.style.top=(t-22-j5.offsetHeight)+'px'; if(LAY.f==='incl') j5.style.transform='rotate(-3deg)'; }
   const velo=document.getElementById('velo');
- if(velo) velo.style.top=(j5.getBoundingClientRect().top-70)+'px';
+ if(velo) velo.style.top=((LAY.f==='col'?t:j5.getBoundingClientRect().top)-70)+'px';
   document.body.dataset.listo=1});
 </script></body></html>
