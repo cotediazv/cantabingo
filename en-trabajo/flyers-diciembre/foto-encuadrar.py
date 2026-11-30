@@ -21,7 +21,9 @@ def fundir(im, abajo=.30, izq=.22):
 def encuadrar(src, W, H, cuerpo, suave=False):
     im = Image.open(src).convert('RGBA')
     bb = im.split()[-1].point(lambda a: 255 if a > 24 else 0).getbbox()
-    corte_abajo = bb[3] >= im.height - 2          # la foto viene cortada en recto abajo (cintura, rodillas...)
+    # la foto viene cortada en recto abajo (cintura, rodillas...): toca el borde, o su última fila opaca es ancha
+    ult = im.split()[-1].crop((bb[0], bb[3] - 3, bb[2], bb[3] - 2)).point(lambda v: 255 if v > 128 else 0)
+    corte_abajo = bb[3] >= im.height - 2 or sum(ult.getdata()) / 255 > 0.25 * (bb[2] - bb[0])
     im = im.crop(bb); bw, bh = im.size
     if suave: im = fundir(im)
     alto = bh if bh / bw < 1.3 else bh * cuerpo          # qué parte de la persona se ve
