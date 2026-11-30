@@ -4081,9 +4081,8 @@ video.lg-fondo { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; 
 /* Con el fondo Kennedy en el GC Light, sin los logos de arriba (pedido de Cote, 27 nov) */
 body.lg-fondo-on #venue-mark { display: none !important; }
 
-/* Copia de eventos (MODO_EVENTO, Cote 27 nov): solo «Manual» con Bingo y ¿Quién quiere ser ganador?; de las otras
-   actividades queda solo el QR */
-html.evento .games-nav [data-draw-mode="sorteo"], html.evento .games-nav [data-draw-mode="votacion"] { display: none !important; }
+/* Copia de eventos (MODO_EVENTO, Cote 27 nov): de las otras actividades queda solo el QR (desde el 28 nov, todos los juegos
+   y las tres formas de elegirlos: órdenes 12 y 13 de Code 0) */
 html.evento .games-nav a[href="#/showctl"], html.evento .games-nav a[href="#/karaokectl"], html.evento .games-nav a[href="#/instactl"] { display: none !important; }
 html.evento .games-nav [data-game][hidden] { display: none !important; }
 /* Sala light (pedido de Cote, 27 nov): botones del GC fijos arriba y, debajo, la transmision en vivo desplegable */
@@ -4109,3 +4108,51 @@ html.evento .games-nav [data-game][hidden] { display: none !important; }
    dorado de la marca, para no confundirla con la Sala de los locales */
 .home-evento .home-ev-tag { display: block; width: fit-content; justify-self: center; margin: 36px auto 4px; padding: 6px 16px; border-radius: 999px; background: #f4bf5a; color: #1a1407; font-weight: 900; font-size: 1.1rem; letter-spacing: .12em; text-transform: uppercase; }
 .home-evento .home-create, .home-evento .home-create.open { background: linear-gradient(135deg, #f4bf5a, #d99a2b); color: #1a1407; box-shadow: 0 10px 28px rgba(244, 191, 90, .35); }
+
+/* Semáforo del Dell de Kennedy (orden 13 de Code 0, 28 nov): una fila por cosa, con su color, su estado en palabras y una
+   línea de texto (el color nunca va solo) */
+.dell-rows { display: grid; gap: 6px; }
+.dell-row { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 6px 10px; border-radius: 8px; background: rgba(255, 255, 255, .04); }
+.dell-row i { width: 14px; height: 14px; border-radius: 50%; background: #8a8a96; }
+.dell-row span { font-weight: 800; font-size: .85rem; }
+.dell-row small { grid-column: 2 / -1; color: var(--muted, #aaa); font-size: .85rem; min-width: 0; overflow-wrap: anywhere; }
+.dell-verde i { background: #2bb673; } .dell-amarillo i { background: #f4bf5a; } .dell-rojo i { background: #e5413a; }
+.dell-rojo { background: rgba(229, 65, 58, .14); } .dell-amarillo { background: rgba(244, 191, 90, .1); }
+.dell-compact { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.dell-compact .dell-row { grid-template-columns: 10px 1fr; padding: 3px 6px; gap: 2px 6px; }
+.dell-compact .dell-row i { width: 10px; height: 10px; }
+.dell-compact .dell-row b { font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dell-compact .dell-row span { grid-column: 2; font-size: .68rem; font-weight: 700; }
+.lz-dell { padding: 4px 8px; } .lz-dell .dell-head { margin: 0 0 4px; font-size: .78rem; }
+
+/* Centro de control en secciones plegadas (orden 14 de Code 0, pedido de Cote, 28 nov): solo el título a la vista; se abre
+   tocándolo. Los enlaces de las pantallas de la sala de juegos (.ctl-main) quedan siempre abiertos */
+#app > .ctl-col > h2 { cursor: pointer; margin: 0; user-select: none; }
+#app > .ctl-col > h2::before { content: '▸ '; }
+#app > .ctl-col.open > h2::before { content: '▾ '; }
+#app > .ctl-col.open > h2 { margin-bottom: 10px; }
+#app > .ctl-col:not(.open) > :not(h2) { display: none !important; }
+#app > .ctl-col:not(.open) { padding-top: 14px; padding-bottom: 14px; }
+#ctl-links-box .ctl-links { margin-top: 10px; }
+#ctl-pages .lp-open { margin: 8px 0 0; }
+
+/* Pestaña «Luces» del DJ, más limpia (Cote, 29 nov: «menos leseras innecesarias»): barra de arriba en una línea, «Sesión nueva»
+   como botoncito y el semáforo del Dell en una sola línea que se despliega al tocarla; el panel de las luces usa el resto */
+.lz-top { gap: 6px; padding: 4px 6px; }
+.lz-top b { font-size: .9rem; white-space: nowrap; }
+.lz-top button { padding: 6px 10px; font-size: .9rem; white-space: nowrap; }
+.lz-top button.lz-mini { padding: 6px 10px; min-width: 0; }
+.lz-dell:empty { display: none; }
+.lz-dell { padding: 3px 6px; }
+.dell-linea { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 10px; border-radius: 8px; border: 0; background: rgba(255, 255, 255, .05); color: inherit; font-size: .85rem; font-weight: 700; text-align: left; }
+.dell-linea i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #8a8a96; }
+.dell-linea span { flex: 1; min-width: 0; }
+.dell-linea em { font-style: normal; opacity: .7; }
+.dell-linea + .dell-head { margin-top: 4px; }
+.dell-linea.dell-verde i { background: #2bb673; } .dell-linea.dell-amarillo i { background: #f4bf5a; } .dell-linea.dell-rojo i { background: #e5413a; }
+.dell-linea.dell-rojo { background: rgba(229, 65, 58, .18); } .dell-linea.dell-amarillo { background: rgba(244, 191, 90, .12); }
+body.lm-on #app { padding-bottom: calc(var(--lm-h, 110px) + 16px); }
+#kc-dell { margin: 8px 0; } #kc-dell .dell-head { margin: 6px 0 4px; }
+/* los avisos («Marcado: ya cantó», errores) salen sobre la barra del control básico, no escondidos detrás */
+body.lm-on #toast { bottom: calc(var(--lm-h, 110px) + 12px); z-index: 41; }
+.lz-top .lz-pad { width: 96px; flex: none; } /* equilibra «← Karaoke» para que «Luces» quede al centro */

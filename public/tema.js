@@ -32,6 +32,7 @@
       // Copia de eventos (MODO_EVENTO): nombre libre (Cote, 27 nov) y todos los juegos (orden 12 de Code 0, 28 nov)
       window.EVENTO = !!r.evento; document.documentElement.classList.toggle('evento', !!r.evento);
       if (r.evento) window.EVENTO_NOMBRE = r.eventoNombre || '';
+      if (r.salas) window.SALAS = r.salas; // nombre de la sala de cada local (orden 15, 28 nov)
       if (typeof r.pub === 'string' && r.pub !== pub) { pub = r.pub; setPub(r.pub); paintPub(); }
       if (typeof r.priv === 'boolean' && r.priv !== priv) { priv = r.priv; paintPriv(); }
       if (typeof r.on === 'boolean' && r.on !== last) { last = r.on; set(r.on); paint(); }
@@ -117,4 +118,24 @@
     paintResp();
   };
   sync(); setInterval(sync, 10000); setInterval(mount, 1000);
+  // Semáforo del Dell de las luces de Kennedy (orden 13 de Code 0, 28 nov): una fila por cosa, con su color y una línea de
+  // texto, y arriba «Último latido hace N s». Va en el panel de la sala light de Mercado Kennedy y en su pestaña «Luces»
+  const COLOR = { verde: 'Bien', amarillo: 'Atención', rojo: 'Problema', gris: 'Sin datos' };
+  window.dellHtml = (r, compact) => {
+    if (!r) return '<p class="muted small">No se pudo leer el estado del Dell.</p>';
+    const head = r.recibido ? `Último latido hace ${r.segundos} s` : 'Todavía no llega ningún latido del Dell (falta instalar la versión con latido)';
+    const rows = (r.orden || []).map((k) => `<div class="dell-row dell-${r.luces[k]}"><i aria-hidden="true"></i><b>${esc(r.nombres[k])}</b><span>${esc(COLOR[r.luces[k]] || '')}</span>${compact ? '' : `<small>${esc(r.textos[k] || '')}</small>`}</div>`).join('');
+    return `<p class="small dell-head"><b>${esc(head)}</b>${r.horario ? ' · horario de Kennedy' : ''}${r.avisos ? ' · avisos al celular activos' : ''}</p><div class="dell-rows${compact ? ' dell-compact' : ''}">${rows}</div>`;
+  };
+  // En la pestaña «Luces» del DJ, una sola línea (Cote, 29 nov: «menos leseras innecesarias»): nada mientras no llegue ningún
+  // latido; «Dell: todo bien» en verde o «Dell: revisar …» con lo que esté en amarillo o rojo. Se despliega al tocarla
+  // (open '1') o sola si algo está en rojo (salvo que la hayan plegado: open '0').
+  window.dellLinea = (r, open, full) => {
+    if (!r || !r.recibido) return '';
+    const malos = (r.orden || []).filter((k) => r.luces[k] === 'rojo' || r.luces[k] === 'amarillo');
+    const peor = malos.some((k) => r.luces[k] === 'rojo') ? 'rojo' : malos.length ? 'amarillo' : 'verde';
+    const txt = malos.length ? `Dell: revisar ${malos.map((k) => String(r.nombres[k] || k).replace(/ \(.*\)$/, '')).join(', ')}` : 'Dell: todo bien';
+    const abierto = open === '1' || (open !== '0' && peor === 'rojo');
+    return `<button type="button" class="dell-linea dell-${peor}" data-dell-open aria-expanded="${abierto}"><i aria-hidden="true"></i><span>${esc(txt)}</span><em>${abierto ? '▴' : '▾'}</em></button>${abierto ? window.dellHtml(r, !full) : ''}`;
+  };
 })();

@@ -261,8 +261,18 @@ window.figSplash = (st) => {
   setTimeout(() => { clearInterval(t); el.remove(); }, left);
 };
 // Enlaces fijos: siempre llevan a la sesión activa, así el QR no cambia de una partida a otra
-// La sala se llama «Los Juegos de Frida»; dentro del bingo, el juego se llama «El Bingo de Frida»
-function bingoName(name) { return String(name || '').replace(/^Los Juegos de /, 'El Bingo de '); }
+// La sala se llama «Tarde de juegos» / «Noche de juegos» (orden 15, 28 nov; antes «Los Juegos de Frida»); dentro del bingo,
+// el juego sigue llamándose «El Bingo de Frida»: se arma con el local de la sala (theme), no con su nombre
+const BINGO_LOCAL = { frida: 'Frida', kennedy: 'Mercado Kennedy', tobalaba: 'Tobalaba' };
+function bingoName(name, theme) {
+  if (BINGO_LOCAL[theme] && /^(?:Los Juegos de|Noche de juegos|Tarde de juegos)\b/i.test(String(name || ''))) return `El Bingo de ${BINGO_LOCAL[theme]}`;
+  return String(name || '').replace(/^Los Juegos de /, 'El Bingo de ');
+}
+// En el panel y el Centro de control, el local va al lado del nombre de la sala (Cote, 28 nov, por Code 0: «Tomo la
+// recomendación»: en pantallas, GC y celular solo «Noche de juegos»; el local, solo al lado en el panel y el Centro de control)
+window.salaConLocal = (s) => { const n = String((s && s.name) || ''); const l = BINGO_LOCAL[s && s.theme]; return l && !n.includes(l) ? `${n} · ${l}` : n; };
+// Nombre de la sala de cada local, como lo decide el servidor (/api/tema: «Noche de juegos», «Tarde de juegos»…)
+window.salaNombre = (v) => ((window.SALAS || {})[v] || { frida: 'Tarde de juegos', kennedy: 'Noche de juegos', tobalaba: 'Noche de juegos' }[v] || '');
 const joinUrl = () => `${window.pubBase()}#/jugar`; // el QR del público: a la dirección elegida en el Centro de control
 const boardUrl = () => `${location.origin}${location.pathname}#/tablero`;
 const gcUrl = () => `${location.origin}${location.pathname}#/gc`;
@@ -360,7 +370,7 @@ views.home = async () => {
   app.innerHTML = `
     <div class="home">
       <h1>KRB Stage · Sala de juegos</h1>
-      ${open ? `<a class="home-create open" href="${bingoHref}"><span>▶</span>Continuar: ${esc(open.name)}</a>
+      ${open ? `<a class="home-create open" href="${bingoHref}"><span>▶</span>Continuar: ${esc(window.salaConLocal(open))}</a>
         <p class="muted small home-note">Hay una sala abierta. Para crear otra, primero ciérrala en el Centro de control.</p>`
     : '<a class="home-create" href="#/nuevo"><span>🎮</span>Crear sala de juegos</a>'}
       <a class="home-control home-control-sm" href="#/control">🎛️ Centro de control</a>
@@ -400,7 +410,7 @@ views.simulada = async () => {
       <div class="wide"><button class="primary big paso">🤖 Crear sala simulada</button></div>
     </form>`;
   const f = $('#f'); let venue = 'frida';
-  const NAMES = { frida: 'Los Juegos de Frida', tobalaba: 'Los Juegos de Tobalaba', kennedy: 'Los Juegos de Mercado Kennedy' };
+  const NAMES = { frida: window.salaNombre('frida'), tobalaba: window.salaNombre('tobalaba'), kennedy: window.salaNombre('kennedy') }; // el servidor igual pone el nombre de ahora
   $('#venues').onclick = (e) => { const v = e.target.dataset.venue; if (!v) return; venue = v; $$('#venues button').forEach((b) => b.classList.toggle('on', b.dataset.venue === v)); };
   f.onsubmit = async (e) => {
     e.preventDefault();
@@ -420,29 +430,59 @@ views.simulada = async () => {
 };
 
 // Centro de control: qué gráfica se ve en la pantalla de OBS
+// Centro de control en secciones plegadas (orden 14 de Code 0, pedido de Cote, 28 nov): cada recuadro con título (también
+// los que agregan tema.js, emisor-ui.js y animador-ui.js) queda plegado y se abre o se cierra tocando su título. Solo los
+// enlaces de las pantallas de la sala de juegos (.ctl-main) quedan a la vista. No se quita ni se cambia nada de adentro.
+const ctlFold = () => {
+  if (!/^#\/control\b/.test(location.hash)) return;
+  app.querySelectorAll(':scope > .panel:not(details):not(.ctl-main)').forEach((p) => {
+    const h = p.querySelector(':scope > h2');
+    if (!h) return;
+    p.classList.add('ctl-col');
+    if (!h.hasAttribute('role')) { h.setAttribute('role', 'button'); h.tabIndex = 0; }
+    h.setAttribute('aria-expanded', p.classList.contains('open') ? 'true' : 'false');
+  });
+};
+setInterval(ctlFold, 600);
+const ctlToggle = (e) => {
+  const h = e.target.closest && e.target.closest('#app > .ctl-col > h2');
+  if (!h || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
+  e.preventDefault();
+  h.parentNode.classList.toggle('open'); ctlFold();
+};
+document.addEventListener('click', ctlToggle);
+document.addEventListener('keydown', ctlToggle);
 views.control = async () => {
   if (!(await isAdmin())) return viewLogin();
   // Pedido de Cote (20 nov): en la aplicación instalada no hay cómo recargar; botoncito «Refrescar página»
   app.innerHTML = `<p class="back ctl-top"><a href="#/">← Inicio</a><button type="button" class="ctl-reload" onclick="location.reload()">↻ Refrescar página</button></p><h1>Centro de control</h1>
-    <div class="panel"><h2>Sala de juegos abierta</h2>
-      <p class="muted small">Si hay más de una, a la gente le aparece una lista para elegir. Cierra las que ya no se usan.</p>
-      <div id="ctl-sala-go"></div><div id="open-list"></div></div>
-    <a class="btn lp-open" href="#/verticalctl/kennedy">📺 Pantallas de los locales · videos vertical y horizontal</a>
-    <details class="panel ctl-fold" id="ctl-stage-fold"><summary><h2>En pantalla</h2><span class="muted small">Tocar para abrir</span></summary>
-      <p class="muted small" id="stage-note"></p>
-      <div class="lp-stages" id="stage"></div>
-      <form class="lp-custom" id="stage-custom" hidden><input type="text" name="text" maxlength="120" autocomplete="off" placeholder="Escribe aquí el texto del GC"><button>✏️ GC personalizable</button></form>
+    <!-- Centro de control en secciones (orden 14 de Code 0, pedido de Cote, 28 nov: «todas las informaciones estén en pestañas…
+         minimizadas… lo único que se vea como en primera opción son los enlaces de las pantallas de la sala de juego»): a la vista
+         solo los enlaces de las pantallas; todo lo demás queda plegado y se abre tocando su título (ctlFold) -->
+    <div id="ctl-sala-go"></div><!-- siempre a la vista, al inicio (Cote, 28 nov: «el botón sala de juego debería estar siempre en el inicio») -->
+    <div class="panel ctl-main" id="ctl-links-box"><h2>📺 Pantallas de la sala de juegos</h2>
       <div class="ctl-links">
         <p><b>📱 Participar</b><small>Lo que abre el público al escanear el QR</small><a class="link" href="${joinUrl()}" target="_blank">${esc(joinUrl())}</a></p>
         <p><b>🖥️ Tablero</b><small>Pantalla del DJ, con sonido</small><a class="link" href="${boardUrl()}" target="_blank">${esc(boardUrl())}</a></p>
         <p id="ctl-obs"><b>🎬 OBS</b><small>Fuente de navegador, 1920×1080, transparente</small><a class="link" href="${stageUrl()}" target="_blank">${esc(stageUrl())}</a></p>
       </div>
+    </div>
+    <div class="panel"><h2>Sala de juegos abierta</h2>
+      <p class="muted small">Si hay más de una, a la gente le aparece una lista para elegir. Cierra las que ya no se usan.</p>
+      <div id="open-list"></div></div>
+    <details class="panel ctl-fold" id="ctl-stage-fold"><summary><h2>En pantalla</h2><span class="muted small">Tocar para abrir</span></summary>
+      <p class="muted small" id="stage-note"></p>
+      <div class="lp-stages" id="stage"></div>
+      <form class="lp-custom" id="stage-custom" hidden><input type="text" name="text" maxlength="120" autocomplete="off" placeholder="Escribe aquí el texto del GC"><button>✏️ GC personalizable</button></form>
     </details>
+    <div class="panel" id="ctl-pages"><h2>🔗 Otras páginas</h2>
+    <a class="btn lp-open" href="#/verticalctl/kennedy">📺 Pantallas de los locales · videos vertical y horizontal</a>
     <a class="btn lp-open" href="#/light">💡 Sala light · karaoke, show y cartelera en otro local</a>
     <a class="btn lp-open" href="#/consola">🖥️ Consola general · los 3 locales en una pantalla</a>
     <a class="btn lp-open" href="#/lucesreg">📋 Registro de las luces del Dell (Kennedy)</a>
     <a class="btn lp-open" href="#/master">🎛️ GC Master · centro de control de transmisión</a>
     <a class="btn lp-open" href="/sala">📱 Sala de juegos en el teléfono · para guardar en el inicio</a>
+    </div>
     <div class="panel"><h2>Karaoke</h2>
       <p class="muted small">Muestra en pantalla la lista de pedidos del sistema de karaoke (formulario y app del equipo).</p>
       <div class="venue-tabs" id="kar-venue" role="tablist"></div>
@@ -517,9 +557,9 @@ views.control = async () => {
     const list = await activeSessions();
     if (!$('#open-list')) return;
     // Pedido de Cote (21 nov): desde el Centro de control, ir directo a la sala en juego o crear una
-    $('#ctl-sala-go').innerHTML = list.length ? `<a class="home-create open ctl-go" href="#/juegos"><span>▶</span>Ir a la sala en juego: ${esc(list[0].name)}</a>`
+    $('#ctl-sala-go').innerHTML = list.length ? `<a class="home-create open ctl-go" href="#/juegos"><span>▶</span>Ir a la sala en juego: ${esc(window.salaConLocal(list[0]))}</a>`
       : '<a class="home-create ctl-go" href="#/nuevo"><span>🎮</span>Crear sala de juegos</a>';
-    $('#open-list').innerHTML = list.length ? `${list.map((s) => `<div class="open-row"><span><b>${esc(s.name)}</b><br><small class="muted">Ronda ${s.round}</small></span><button class="danger" data-close="${s.id}">Cerrar</button></div>`).join('')}
+    $('#open-list').innerHTML = list.length ? `${list.map((s) => `<div class="open-row"><span><b>${esc(window.salaConLocal(s))}</b><br><small class="muted">Ronda ${s.round}</small></span><button class="danger" data-close="${s.id}">Cerrar</button></div>`).join('')}
       ${list.length > 1 ? '<button class="danger big" id="close-all" style="width:100%;margin-top:12px">Cerrar todos</button>' : ''}` : '<p class="muted">No hay ningún bingo abierto.</p>';
   };
   const closeOne = (id) => api('POST', `/api/sessions/${id}/host/close`);
@@ -631,20 +671,16 @@ views.nuevo = async () => {
         <p class="muted small" id="venue-note" style="margin-top:8px"></p>
         <input type="hidden" name="theme" value="frida">
       </div>
-      <label class="f" id="pname-wrap" hidden>Nombre del bingo<input type="text" name="name" maxlength="60" value="Los Juegos de Frida"></label>
+      <label class="f" id="pname-wrap" hidden>Nombre del bingo<input type="text" name="name" maxlength="60" value=""></label>
       <label class="f" id="ptheme-wrap" hidden>Colores en pantalla<select id="ptheme">
         <option value="frida">Magenta (como Frida)</option><option value="tobalaba">Rojo (como Tobalaba)</option><option value="kennedy">Celeste azulado (como Mercado Kennedy)</option></select></label>
-      <label class="f">Número de cartones <span class="hint">de 25 a 3.000</span><input type="number" name="count" min="25" max="3000" value="320" required></label>
-      <div class="wide"><button class="primary big">Crear los cartones</button></div>
+      <label class="f">Número de participantes <span class="hint">de 25 a 3.000</span><input type="number" name="count" min="25" max="3000" value="320" required></label>
+      <div class="wide"><button class="primary big">Crear juego</button></div>
     </form>`;
   const f = $('#f');
   // Copia de eventos (Cote, 27 nov: «una sala aparte… para eventos externos»): en vez del local, el nombre del evento
   const ev = !!(await fetch('/api/tema', { cache: 'no-store' }).then((r) => r.json()).catch(() => ({}))).evento;
   if (ev) {
-    // orden 12 de Code 0, pedido de Cote (28 nov): «debería decir número de participantes. Y crear juego»
-    const cnt = f.querySelector('input[name="count"]').closest('label');
-    cnt.innerHTML = cnt.innerHTML.replace('Número de cartones', 'Número de participantes');
-    f.querySelector('.wide button.primary').textContent = 'Crear juego';
     f.querySelector('.wide').outerHTML = `<label class="f wide">Nombre del evento<input type="text" id="evname" maxlength="45" required placeholder="Ej.: Colada Continua"></label>
       <p class="muted small wide" id="ev-note">La sala se llamará «Los Juegos de …» y el bingo «El Bingo de …».</p>`;
     $('#pname-wrap').remove(); $('#ptheme-wrap').remove();
@@ -653,7 +689,7 @@ views.nuevo = async () => {
     setTimeout(() => $('#evname').focus(), 50);
   }
   // Pestañas de local: cada una fija el nombre y los colores de la pantalla; «Otro nombre» deja elegirlos
-  const VENUES = { frida: ['Los Juegos de Frida', 'magenta'], tobalaba: ['Los Juegos de Tobalaba', 'rojo'], kennedy: ['Los Juegos de Mercado Kennedy', 'celeste azulado'] }; // el local se llama Mercado Kennedy (pedido de Cote, 21 nov)
+  const VENUES = { frida: [window.salaNombre('frida'), 'magenta'], tobalaba: [window.salaNombre('tobalaba'), 'rojo'], kennedy: [window.salaNombre('kennedy'), 'celeste azulado'] }; // Noche / Tarde de juegos (orden 15, 28 nov)
   const pickVenue = (v) => {
     $$('#venues button').forEach((b) => { b.classList.toggle('on', b.dataset.venue === v); b.setAttribute('aria-selected', b.dataset.venue === v); });
     const custom = v === 'new';
@@ -720,7 +756,7 @@ views.figura = async (pid) => {
   const info = await api('GET', `/api/sessions/${p.sessionId}/host`);
   if (info.roundOver) { location.replace(`#/ronda/${pid}`); return undefined; }
   if (info.started) { location.replace(`#/anfitrion/${pid}`); return undefined; }
-  app.innerHTML = `<p class="back"><a href="#/juegos">← Juegos</a></p><h1>${esc(bingoName(p.name))}</h1>
+  app.innerHTML = `<p class="back"><a href="#/juegos">← Juegos</a></p><h1>${esc(bingoName(p.name, p.theme))}</h1>
     <form class="panel" id="f"><h2>¿Qué figura se juega?</h2>${patternPicker(info.patterns)}
       <button class="primary big paso">Empezar el bingo</button></form>`;
   $('#f').onsubmit = async (e) => {
@@ -839,7 +875,7 @@ async function hostConsole(p) {
       <p class="small an-hide" style="text-align:center;margin-top:22px"><a href="#/admin/${p.id}">⚙️ Administración</a></p>
     </div>`;
   const render = () => {
-    $('#title').textContent = bingoName(st.name);
+    $('#title').textContent = bingoName(st.name, st.theme);
     const mins = Math.max(0, Math.round((st.expires - Date.now()) / 60000));
     $('#meta').textContent = `Ronda ${st.round} · ${st.players} participantes · ${st.players * st.cardsPerPlayer} de ${st.totalCards} cartones repartidos · quedan ${Math.floor(mins / 60)} h ${mins % 60} min`;
     $('#pats').innerHTML = patternsInline(st.patterns); // figura de la ronda, a la vista del animador
@@ -1290,7 +1326,7 @@ views.jugar = async (sid) => {
     } else if (k === 'bingofin') {
       const wins = (st.results || []).filter((x) => x.validated && !x.dismissed);
       const names = [...new Set(wins.map((x) => x.name).filter(Boolean))];
-      head = `🎱 ${bingoName(st.name)}`;
+      head = `🎱 ${bingoName(st.name, st.theme)}`;
       body = (wins.some((x) => marks[x.cardNo]) ? '<div class="pvote-win">🎉 ¡BINGO!<small>¡Ganaste el bingo!</small></div>'
         : `<p class="pvote-ask">¡Tenemos ganador!${names.map((n) => `<b>${esc(n)}</b>`).join('')}</p>`) +
         '<p class="pact-next">Ya viene el próximo juego</p>';
@@ -1298,7 +1334,7 @@ views.jugar = async (sid) => {
       head = '🎡 El Rosko';
       body = '<p class="pvote-wait">Ya viene el sorteo de concursantes: ¡puedes salir elegido para participar en nuestro escenario!</p>';
     } else {
-      head = `🎮 Los Juegos de ${venueShort()}`;
+      head = `🎮 ${st.theme === 'evento' ? `Los Juegos de ${venueShort()}` : (st.name || window.salaNombre(st.theme))}`; // Noche / Tarde de juegos (orden 15)
       body = '<p class="pvote-ask">¡Ya estás en la sala!<b>Mira la pantalla: ya viene el próximo juego</b></p><p class="pact-next">Bingo, El Rosko, El Festival o El objeto más extraño</p>';
     }
     const html = `<div class="pvote-head"><b>${esc(head)}</b></div>${body}`;
@@ -1360,7 +1396,7 @@ views.jugar = async (sid) => {
       const h = window.voteHowto(v); phoneHowto(h.title, h.lines);
     } else if (key.startsWith('rosco')) phoneHowto('El Rosko', window.ROSCO_HOWTO);
     else if (key.startsWith('desafio')) phoneHowto('¿Quién quiere ser ganador?', window.DESAFIO_HOWTO);
-    else phoneHowto(bingoName(st.name), BINGO_HOWTO);
+    else phoneHowto(bingoName(st.name, st.theme), BINGO_HOWTO);
   };
   // Pedido de Cote (21 nov): el botón de KRB Kids no aparece durante los juegos, solo en los intermedios (sala abierta
   // esperando, QR, show, karaoke, sorteo o votación del próximo juego, y cuando un juego ya terminó)
@@ -1404,7 +1440,7 @@ views.jugar = async (sid) => {
     syncStage();
     if (round !== null && st.round !== round) me.cards.forEach((c) => marks[c.no].clear());
     round = st.round;
-    $('#title').textContent = bingoName(st.name);
+    $('#title').textContent = bingoName(st.name, st.theme);
     $('#meta').textContent = `${me.name} · Ronda ${st.round} · ${st.drawn.length} valores anunciados`;
     $('#pats').innerHTML = st.started ? patternsInline(st.patterns) : ''; // la figura se ve cuando el bingo empieza
     $('#now').innerHTML = `${ballHTML(st, st.drawn.at(-1), 'mid')}<div><div class="small"><b>Valor actual</b> · anteriores:</div>
@@ -1864,7 +1900,7 @@ function lucesTab() {
   bar.innerHTML = '<button type="button" class="on" data-lz="kar">🎤 Karaoke</button><button type="button" data-lz="luces">💡 Luces</button>';
   app.prepend(bar);
   const box = document.createElement('div'); box.className = 'lz-box'; box.hidden = true;
-  box.innerHTML = '<div class="lz-top"><button type="button" data-lz="kar">🎤 Volver al karaoke</button><b>💡 Luces · Mercado Kennedy</b><button type="button" data-lz="nuevo" title="Si el panel pide la clave">↻ Sesión nueva</button></div><div class="lz-frame"><p class="muted" id="lz-msg">Cargando el panel de las luces…</p></div>';
+  box.innerHTML = '<div class="lz-top"><button type="button" data-lz="kar">← Karaoke</button><b>💡 Luces</b><span class="lz-pad" aria-hidden="true"></span></div><div class="lz-dell"></div><div class="lz-frame"><p class="muted" id="lz-msg">Cargando el panel de las luces…</p></div>';
   app.appendChild(box);
   const load = async (nuevo) => {
     const msg = box.querySelector('#lz-msg');
@@ -1875,14 +1911,19 @@ function lucesTab() {
       box.querySelector('.lz-frame').appendChild(f);
       // Sin sesión: el panel de las luces pide la clave adentro; arriba, el motivo (para arreglarlo con Code 4 o en Render)
       if (msg) { msg.hidden = !r.aviso; msg.textContent = r.aviso || ''; msg.classList.toggle('lz-aviso', !!r.aviso); }
-    } catch (err) { if (msg) { msg.hidden = false; msg.textContent = err.message; } }
+      sinSesion = !!r.aviso; // sin sesión: se vuelve a pedir sola al volver a entrar a la pestaña (ya no hay botón «Sesión nueva»)
+    } catch (err) { sinSesion = true; if (msg) { msg.hidden = false; msg.textContent = err.message; } }
   };
+  let sinSesion = false;
   const show = (luces) => {
     box.hidden = !luces; document.body.classList.toggle('lz-on', luces);
     bar.querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.lz === 'luces') === luces));
-    if (luces && !box.querySelector('iframe')) load(false);
+    if (luces && (!box.querySelector('iframe') || sinSesion)) load(sinSesion);
   };
   const onClick = (e) => {
+    // Semáforo del Dell en una línea: tocarla lo despliega o lo pliega (Cote, 29 nov: «menos leseras innecesarias»)
+    const d = e.target.closest('[data-dell-open]');
+    if (d) { const x = box.querySelector('.lz-dell'); x.dataset.open = x.dataset.open === '1' ? '0' : '1'; x.innerHTML = window.dellLinea(x._r, x.dataset.open); return; }
     const b = e.target.closest('[data-lz]'); if (!b) return;
     if (b.dataset.lz === 'nuevo') load(true); else show(b.dataset.lz === 'luces');
   };
@@ -1898,8 +1939,14 @@ function lucesMini() {
     <div class="lm-i"><span>💡</span><input type="range" min="0" max="100" value="100" aria-label="Intensidad de las luces"><b>100%</b><button type="button" class="lm-off" title="Apagar todas las luces">⏻ Apagar</button></div>
     <p class="lm-msg" hidden></p>`;
   document.body.appendChild(bar); document.body.classList.add('lm-on');
+  // El espacio al final de la página mide lo mismo que la barra (con o sin su línea de aviso), para que no tape lo último
+  // de la lista (Cote, 29 nov: el control básico quedaba encima de «Ya cantaron»)
+  const lmAlto = () => { document.body.style.setProperty('--lm-h', `${bar.offsetHeight}px`); };
+  const lmObs = window.ResizeObserver ? new ResizeObserver(lmAlto) : null;
+  if (lmObs) lmObs.observe(bar); else window.addEventListener('resize', lmAlto);
+  lmAlto();
   let frame = null; let origen = '';
-  const msg = (t) => { const m = bar.querySelector('.lm-msg'); m.hidden = !t; m.textContent = t || ''; };
+  const msg = (t) => { const m = bar.querySelector('.lm-msg'); m.hidden = !t; m.textContent = t || ''; lmAlto(); };
   const mandar = (o) => { if (!frame || !origen) { msg('Conectando con las luces…'); return; } frame.contentWindow.postMessage({ krbLuces: o }, origen); };
   (async () => {
     try {
@@ -1922,7 +1969,7 @@ function lucesMini() {
   let t = null;
   bar.querySelector('input').oninput = (e) => { bar.querySelector('b').textContent = `${e.target.value}%`; clearTimeout(t); t = setTimeout(() => mandar({ int: +e.target.value }), 120); };
   bar.querySelector('.lm-off').onclick = () => { bar.querySelectorAll('[data-g]').forEach((x) => x.classList.remove('on')); mandar({ apagar: 1 }); };
-  return () => { window.removeEventListener('message', onMsg); bar.remove(); document.body.classList.remove('lm-on'); };
+  return () => { window.removeEventListener('message', onMsg); if (lmObs) lmObs.disconnect(); else window.removeEventListener('resize', lmAlto); bar.remove(); document.body.classList.remove('lm-on'); document.body.style.removeProperty('--lm-h'); };
 }
 
 // Lista del karaoke de la sala light (Cote, 27 nov: «las letras se ajustan al espacio que tienen, no se cortan»): la canción y
@@ -1978,10 +2025,22 @@ views.karaokectl = async (local) => {
       <p class="muted small kc-horario" style="margin:14px 0 0">Los pedidos desde el celular se abren y se cierran solos según el horario del local (Mercado Kennedy: jue a sáb 21:45–00:30 · Frida: vie y sáb 18:30–00:00 · Tobalaba: vie 21:00–22:10).</p>
       <p class="muted small" id="kc-note" style="margin-top:10px"></p>
     </div>
-    ${light ? `<div class="panel" id="kc-lb"></div>${staff ? '' : '<p class="back"><a href="#/light">← Salas light</a></p>'}` : activitiesNav('karaoke')}`;
+    ${light ? `<div class="panel" id="kc-lb"></div>${light === 'kennedy' ? '<div id="kc-dell" hidden></div>' : ''}${staff ? '' : '<p class="back"><a href="#/light">← Salas light</a></p>'}` : activitiesNav('karaoke')}`;
   const stopBar = light && views.lightBar ? views.lightBar($('#kc-lt'), $('#kc-lb'), light, staff) : null;
   if (light === 'kennedy') lucesTab(); // pestaña «Luces»: el panel del DJ de las luces, en el mismo lugar
   const stopMini = light === 'kennedy' ? lucesMini() : null; // mini panel de luces fijo abajo
+  // Semáforo del Dell de las luces (orden 13 de Code 0, Cote, 28 nov: «eso debería ir en el GC Lite, porque eso muestra el
+  // estado de los computadores siempre. Y también podría ser en la sala de luces»): en el panel y, compacto, en «Luces»
+  const dellPaint = async () => {
+    if (!window.dellHtml || !$('#kc-dell')) return;
+    const r = await api('GET', '/api/luces/salud').catch(() => null);
+    // una sola línea (Cote, 29 nov: «menos leseras»): nada sin latido; se despliega al tocarla o sola si algo está en rojo
+    const a = document.querySelector('#kc-dell'); if (a) { a._r = r; a.innerHTML = window.dellLinea(r, a.dataset.open, true); a.hidden = !a.innerHTML; }
+    const b = document.querySelector('.lz-dell'); if (b) { b._r = r; b.innerHTML = window.dellLinea(r, b.dataset.open); } // en «Luces», una sola línea
+  };
+  const dellT = light === 'kennedy' ? setInterval(dellPaint, 10000) : 0;
+  if ($('#kc-dell')) $('#kc-dell').onclick = (e) => { const x = $('#kc-dell'); if (!e.target.closest('[data-dell-open]')) return; x.dataset.open = x.dataset.open === '1' ? '0' : '1'; x.innerHTML = window.dellLinea(x._r, x.dataset.open, true); };
+  if (dellT) dellPaint();
   let stopTv = null;
   const tvClose = () => { if (stopTv) { stopTv(); stopTv = null; } const bx = $('#kc-tv-box'); if (bx) { bx.hidden = true; bx.innerHTML = ''; } if ($('#kc-tv-que')) $('#kc-tv-que').textContent = ''; if ($('#kc-tv-btn')) $('#kc-tv-btn').innerHTML = '📺 Ver la transmisión en vivo <span>▾</span>'; };
   if (light) $('#kc-tv-btn').onclick = () => {
@@ -2018,7 +2077,10 @@ views.karaokectl = async (local) => {
     if (queue.length) return; // mientras se guarda, se deja lo que se tocó (la lista del servidor aún no lo trae)
     const r = await api('GET', `/api/karaoke/cola${lq}`).catch(() => null);
     if (!r || !$('#kc-list') || queue.length) return;
-    const sig = JSON.stringify(r);
+    // La firma va SIN «at» (la hora de la última lectura de Google, que cambia cada 3 s): si no, el panel creía que la lista
+    // cambiaba siempre y pedía «Ya cantaron» cada 3 s, y cada pedido bloquea la planilla del local (Cote, 28 nov, pedidos
+    // que llegaron al formulario y no a la lista: «Lock timeout» en Kennedy y Frida)
+    const sig = JSON.stringify({ ...r, at: 0 });
     if (sig === last) return;
     last = sig;
     k = r;
@@ -2060,7 +2122,7 @@ views.karaokectl = async (local) => {
     last = '';
     render();
     paint();
-    paintSung(); // los recién marcados aparecen en «Ya cantaron»
+    paintSung(true); // los recién marcados aparecen en «Ya cantaron»
   };
   $('#kc-list').onclick = (e) => {
     const btn = e.target.closest('[data-kc]');
@@ -2073,10 +2135,20 @@ views.karaokectl = async (local) => {
   // «Ya cantaron»: las marcas de esta noche, para revisar y deshacer un error (igual que «Volver» en AppSheet)
   let sungOpen = true; // a la vista por defecto; se puede esconder
   const hhmm = (ms) => (ms ? new Date(ms).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Santiago' }) : '');
-  const paintSung = async () => {
+  // Una sola lectura de «Ya cantaron» a la vez y, sola, como máximo cada 20 s (cada lectura bloquea la planilla del local;
+  // orden de Cote por Code 0, 28 nov). Lo que pide la persona (abrir, después de «Ya cantó» o «Volver») va apenas se pueda.
+  let sungBusy = false; let sungAt = 0; let sungWait = null; let sungAgain = false;
+  const SUNG_MIN_MS = 20000;
+  const paintSung = async (porPersona) => {
+    if (!$('#kc-sung')) return;
     if (!sungOpen) { $('#kc-sung').innerHTML = ''; $('#kc-sung-btn').textContent = '✓ Ya cantaron'; return; }
     $('#kc-sung-btn').textContent = '✓ Ya cantaron · ocultar';
     if (!$('#kc-sung').innerHTML) $('#kc-sung').innerHTML = '<p class="muted small">Cargando…</p>';
+    if (sungBusy) { if (porPersona) sungAgain = true; return; }
+    const falta = SUNG_MIN_MS - (Date.now() - sungAt);
+    if (!porPersona && falta > 0) { if (!sungWait) sungWait = setTimeout(() => { sungWait = null; paintSung(); }, falta); return; }
+    if (sungWait) { clearTimeout(sungWait); sungWait = null; }
+    sungBusy = true; sungAt = Date.now();
     try {
       const r = await api('GET', `/api/karaoke/cantados${lq}`);
       if (!sungOpen || !$('#kc-sung')) return;
@@ -2084,9 +2156,12 @@ views.karaokectl = async (local) => {
         : '<p class="muted small">Esta noche todavía nadie aparece como «ya cantó».</p>'; ajustarKl($('#kc-sung')); return; }
       $('#kc-sung').innerHTML = r.list.length ? r.list.map((x) => `<div class="kc-row kc-sung-row"><em>✓</em><p><small>${x.at ? `Marcado a las ${esc(hhmm(x.at))}` : ''}</small><b>${esc(x.text)}</b></p><div class="kc-act"><button type="button" class="kc-back" data-fila="${x.fila}" data-key="${esc(x.key)}">Volver a la lista</button></div></div>`).join('')
         : '<p class="muted small">Esta noche todavía nadie aparece como «ya cantó».</p>';
-    } catch (err) { if ($('#kc-sung')) $('#kc-sung').innerHTML = `<p class="muted small">⚠️ ${esc(err.message)}</p>`; }
+    } catch (err) { if ($('#kc-sung')) $('#kc-sung').innerHTML = `<p class="muted small">⚠️ ${esc(err.message)}</p>`; } finally {
+      sungBusy = false;
+      if (sungAgain) { sungAgain = false; paintSung(true); }
+    }
   };
-  $('#kc-sung-btn').onclick = () => { sungOpen = !sungOpen; paintSung(); };
+  $('#kc-sung-btn').onclick = () => { sungOpen = !sungOpen; paintSung(true); };
   $('#kc-sung').onclick = async (e) => {
     const btn = e.target.closest('[data-fila]');
     if (!btn || queue.length || btn.disabled) return;
@@ -2095,13 +2170,13 @@ views.karaokectl = async (local) => {
     try { await api('POST', '/api/karaoke/volver', { fila: Number(btn.dataset.fila), key: btn.dataset.key, local: light || undefined }); toast('Volvió a la lista'); } catch (err) { fail(err); }
     last = '';
     paint();
-    paintSung();
+    paintSung(true);
   };
   // «Permitir pedir canciones desde el celular» se quitó del panel del karaoke (pedido de Cote, 27 nov): va solo por horario
   await paint();
-  if (k && k.edit) paintSung();
+  if (k && k.edit) paintSung(true);
   const timer = setInterval(paint, 3000);
-  return () => { clearInterval(timer); if (stopBar) stopBar(); if (stopMini) stopMini(); tvClose(); };
+  return () => { clearInterval(timer); if (sungWait) clearTimeout(sungWait); clearInterval(dellT); if (stopBar) stopBar(); if (stopMini) stopMini(); tvClose(); };
 };
 
 // Menú de abajo en el panel de todos los juegos (pedido de Cote): «Sortear juego» y después los juegos con su ícono;
@@ -2179,11 +2254,11 @@ async function paintGameNav() {
   if (!g) return;
   const info = GAME_INFO(g.venue);
   const how = g.how || (g.free ? 'manual' : 'sorteo'); // pestaña elegida: «Manual», «Por sorteo» o «Por votación»
-  // Copia de eventos (Cote, 27 nov): solo los juegos del evento y la pestaña «Manual», abierta de una
+  // Copia de eventos: el nombre del evento y sus juegos; Manual, Por sorteo y Por votación, como en los locales (orden 13 de
+  // Code 0, pedido de Cote, 28 nov)
   if (g.evento) {
     if (g.eventoNombre) window.EVENTO_NOMBRE = g.eventoNombre;
     document.querySelectorAll('.games-nav [data-game]').forEach((el) => { el.hidden = !(g.games || []).includes(el.dataset.game); });
-    if (!navOpen) navOpen = 'manual';
   }
   document.querySelectorAll('.g-fest').forEach((b) => { b.textContent = info.festival.name; });
   document.querySelectorAll('[data-game]').forEach((el) => { const done = how === 'sorteo' && g.played.includes(el.dataset.game); el.classList.toggle('g-played', done); el.title = done ? 'Salió en el último sorteo: queda fuera del próximo' : ''; });
