@@ -13,3 +13,12 @@ Diego) son los de los datos de prueba, no personas reales. Los QR de las captura
 - `propuesta-C-*`: «Los juegos» (mosaico de pantallas).
 - `propuesta-B-post`: «El salón juega», descartada por Code 2 (a tamaño de celular los teléfonos quedan chicos y no se lee nada).
 Se rehacen con `capturar-sala.js` / `capturar-rosko.js` (Sala local con los datos de test/e2e) y `node render.js A:post A:historia …`.
+
+## Cuatro domingos distintos, con los 5 juegos (Cote, 30 nov: «Todas las tardes de juegos deben ser diferentes» · «Que muestre los 5 juegos siempre»)
+`cuatro-domingos/`: un diseño por domingo, de la misma familia, cada uno con un juego adelante y los 5 nombres siempre
+(Bingo · El Rosko · El Festival / El objeto más extraño · ¿Quién quiere ser ganador?, el protagonista en dorado):
+dom 6 Bingo («el celular es el control»: cartón real y las pantallas de los otros juegos en abanico), dom 13 El Rosko (la rueda
+real grande y el teléfono con la Trivia), dom 20 El Festival («el salón juega»: la pantalla del Festival con la votación abierta
+y tres teléfonos adelante) y dom 27 ¿Quién quiere ser ganador? (la pregunta real, el teléfono con las 4 alternativas y el
+ganador de El Rosko con confeti). Publicación e historia; `vista-360-publicacion.jpg` los muestra al tamaño del feed.
+Plantilla: `cuatro-domingos/plantilla.html?p=bingo|rosko|festival|desafio&f=post|historia`.

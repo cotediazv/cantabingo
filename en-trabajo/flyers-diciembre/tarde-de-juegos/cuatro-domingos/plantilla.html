@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Manrope:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Tarde de juegos de Frida, propuestas A/B/C (Code 2, 30 nov). Lo que identifica a la serie: franja de fecha, etiqueta del local,
+   fila de horas, lugar y pie de logos. El resto es libre, con capturas reales de la Sala (QR pixelado). */
+:root{--noche:#0c0b12;--tarima:#15131e;--linea:#2a2636;--texto:#f3eee6;--tenue:#a59fb0;--foco:#f4bf5a;--tinta:#1a1407;--c:#e0338f;
+  --disp:"Big Shoulders Display",Impact,sans-serif;--mono:"JetBrains Mono",monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:var(--H);overflow:hidden;background:var(--noche);color:var(--texto);font-family:Manrope,sans-serif}
+.lienzo{position:absolute;left:0;top:0;width:1080px;height:var(--H);overflow:hidden}
+.fondo{position:absolute;left:-10%;top:-10%;right:-10%;bottom:-10%;background:
+  radial-gradient(circle at 50% 34%,rgba(224,51,143,.55) 0,rgba(224,51,143,.18) 30%,transparent 55%),
+  radial-gradient(circle at 85% 88%,rgba(244,191,90,.22) 0,transparent 40%),
+  linear-gradient(170deg,#1d0f1c,#0c0b12 55%,#07060c)}
+.rayos{position:absolute;left:50%;top:var(--ry);width:2400px;height:2400px;margin:-1200px 0 0 -1200px;
+  background:repeating-conic-gradient(from 0deg,rgba(244,191,90,.10) 0 4deg,transparent 4deg 12deg);
+  -webkit-mask:radial-gradient(circle,#000 0,rgba(0,0,0,.5) 25%,transparent 45%);mask:radial-gradient(circle,#000 0,rgba(0,0,0,.5) 25%,transparent 45%)}
+/* franja de fecha (igual a la serie) */
+.tit{position:absolute;left:60px;right:60px;top:var(--top);display:flex;align-items:center;gap:22px;z-index:5}
+.tit h2{font-family:var(--disp);font-weight:800;font-size:58px;text-transform:uppercase;line-height:1;white-space:nowrap}
+.tit h2 b{color:var(--foco)}
+.tit i{flex:1;height:3px;background:linear-gradient(90deg,var(--foco),rgba(244,191,90,.1))}
+.tag{background:var(--c);color:#fff;font-family:var(--mono);font-weight:700;font-size:22px;letter-spacing:.2em;text-transform:uppercase;padding:9px 26px 8px 18px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);white-space:nowrap}
+/* título grande */
+.titulo{position:absolute;left:60px;right:60px;z-index:6;font-family:var(--disp);font-weight:900;text-transform:uppercase;line-height:.8;text-shadow:0 8px 40px rgba(0,0,0,.65)}
+.titulo .t1{display:block;font-size:var(--f1);color:var(--texto)}
+/* los 5 juegos siempre (Cote): nombres exactos, el protagonista en dorado */
+.juegos5{position:absolute;left:60px;right:60px;z-index:7;font-family:var(--disp);font-weight:800;text-transform:uppercase;font-size:var(--fj);line-height:1.18;letter-spacing:.02em;text-shadow:0 4px 18px rgba(0,0,0,.8)}
+.juegos5 span{white-space:nowrap}
+.juegos5 b{font-weight:800;color:var(--foco)}
+.juegos5 i{display:inline-block;width:12px;height:12px;margin:0 16px 4px;background:var(--c);transform:rotate(45deg);vertical-align:middle}
+.titulo .t2{display:block;font-size:var(--f2);color:var(--foco);margin-top:6px}
+/* abajo: horas, lugar y pie (igual a la serie) */
+.abajo{position:absolute;left:60px;right:60px;bottom:var(--bot);z-index:6}
+.horas{display:flex;background:var(--tarima);border-top:3px solid var(--linea);clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%)}
+.horas div{flex:1;padding:16px 22px 14px;border-left:2px solid var(--linea)}
+.horas div:first-child{border-left:0}
+.horas small{display:block;font-family:var(--mono);font-weight:500;font-size:18px;letter-spacing:.14em;text-transform:uppercase;color:var(--tenue)}
+.horas strong{display:block;font-family:var(--disp);font-weight:800;font-size:58px;line-height:1}
+.horas .sh{background:color-mix(in srgb,var(--foco) 14%,var(--tarima))}
+.horas .sh strong{color:var(--foco)}
+.lugar{margin-top:26px;font-family:var(--mono);font-size:24px;letter-spacing:.12em;text-transform:uppercase;text-align:center}
+.lugar span{color:var(--c)}
+.pie{margin-top:26px;display:flex;justify-content:center;align-items:center;gap:34px}
+.pie .col{display:flex;flex-direction:column;align-items:center;gap:10px}
+.pie .krb{width:136px}.pie .loc{width:182px}
+.pie span{font-family:var(--mono);font-size:22px}
+.pie i{width:2px;height:90px;background:rgba(243,238,230,.4)}
+/* teléfono */
+.tel{position:absolute;border-radius:54px;background:linear-gradient(145deg,#2c2a33,#0a090d 60%);padding:14px;
+  box-shadow:0 40px 90px rgba(0,0,0,.7),0 0 0 2px #3a3742,0 0 90px rgba(224,51,143,.45);z-index:4}
+.tel .pant{position:relative;width:100%;height:100%;border-radius:42px;overflow:hidden;background:#0c0b12}
+.tel .pant img{display:block;width:100%}
+.tel .pant::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(120deg,rgba(255,255,255,.16),transparent 38%)}
+.tel::before{content:"";position:absolute;left:50%;top:26px;width:30%;height:26px;margin-left:-15%;border-radius:20px;background:#050407;z-index:2}
+/* pantalla grande (tablero) */
+.tv{position:absolute;background:#050407;padding:10px;box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 120px rgba(224,51,143,.35);z-index:3}
+.tv img{display:block;width:100%}
+/* piezas que salen */
+.bola{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#f3eee6 45%,#c9bfb5);
+  box-shadow:0 0 0 calc(var(--s)*.07) #e0338f,0 18px 40px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;
+  font-family:var(--disp);font-weight:900;color:#1a1407;z-index:5}
+.bola small{position:absolute;top:13%;font-size:.32em;color:#555}
+.letra{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-weight:800;
+  color:#fff;border:3px solid #e0338f;background:#1f1726;box-shadow:0 10px 24px rgba(0,0,0,.5);z-index:5}
+.letra.ok{background:#22b35e;border-color:#7be3a5}.letra.no{background:#d93a3a;border-color:#ff8a8a}.letra.ya{background:#fff;color:#1a1407;border-color:var(--foco);box-shadow:0 0 0 6px rgba(244,191,90,.45),0 10px 24px rgba(0,0,0,.5)}
+.conf{position:absolute;z-index:2}
+.card{position:absolute;box-shadow:0 30px 70px rgba(0,0,0,.7);z-index:6}
+.card img{display:block;width:100%}
+.glow{position:absolute;border-radius:50%;filter:blur(40px);z-index:2}
+</style></head><body>
+<div class="lienzo" id="L">
+  <div class="fondo"></div><div class="rayos"></div>
+  <div class="tit"><h2>Domingo <b id="dia">06</b> · Diciembre</h2><i></i><span class="tag">Frida Kahlo</span></div>
+  <div id="arte"></div>
+  <div class="juegos5" id="j5"></div>
+  <div class="titulo" id="titulo"><span class="t1">Tarde de</span><span class="t2">juegos</span></div>
+  <div class="abajo">
+    <div class="horas"><div><small>Música</small><strong>13:30</strong></div><div class="sh"><small>Tarde de juegos</small><strong>14:00</strong></div></div>
+    <div class="lugar">Qinto · <span>Cenco Costanera</span></div>
+    <div class="pie"><div class="col"><img class="krb" src="../krb-stage.svg" alt=""><span>@krbstage4</span></div><i></i><div class="col"><img class="loc" src="../logo-frida.png" alt=""></div></div>
+  </div>
+</div>
+<script>
+const Q=new URLSearchParams(location.search);const V=Q.get('v')||'A';const story=Q.get('f')==='historia';const H=story?1920:1350;
+const R=document.documentElement.style;R.setProperty('--H',H+'px');R.setProperty('--top',story?'150px':'60px');R.setProperty('--bot',story?'150px':'44px');
+const arte=document.getElementById('arte'),tit=document.getElementById('titulo');
+let sd=11;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+const add=(html)=>{arte.insertAdjacentHTML('beforeend',html)};
+const confeti=(n,x0,y0,x1,y1)=>{const col=['#e0338f','#f4bf5a','#ffffff','#ff7ab8'];for(let i=0;i<n;i++){const x=x0+rnd()*(x1-x0),y=y0+rnd()*(y1-y0),w=8+rnd()*10,h=18+rnd()*16,r=rnd()*360;add(`<i class="conf" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${col[i%4]};transform:rotate(${r}deg);opacity:${.65+rnd()*.35}"></i>`)}};
+const bola=(x,y,s,n,l,rot)=>add(`<div class="bola" style="--s:${s}px;left:${x}px;top:${y}px;width:${s}px;height:${s}px;font-size:${s*.48}px;transform:rotate(${rot||0}deg)"><small>${l}</small>${n}</div>`);
+const letra=(x,y,s,ch,k)=>add(`<div class="letra ${k||''}" style="left:${x}px;top:${y}px;width:${s}px;height:${s}px;font-size:${s*.52}px">${ch}</div>`);
+// zona del arte: entre la franja de fecha y el título
+const A0=story?250:140, TT=story?1060:600; // y del título (se reajusta al final para quedar justo sobre las horas)
+tit.style.top=TT+'px'; R.setProperty('--f1',story?'140px':'110px'); R.setProperty('--f2',story?'220px':'172px');
+document.querySelector('.rayos').style.setProperty('--ry',(story?640:440)+'px');
+const P=Q.get('p')||'bingo';
+document.getElementById('dia').textContent=({bingo:'06',rosko:'13',festival:'20',desafio:'27'})[P];
+const NOMBRES=[['bingo','Bingo'],['rosko','El Rosko'],['festival','El Festival'],['objeto','El objeto más extraño'],['desafio','¿Quién quiere ser ganador?']];
+const fila=(ks)=>ks.map(k=>{const n=NOMBRES.find(x=>x[0]===k);return k===P?`<span><b>${n[1]}</b></span>`:`<span>${n[1]}</span>`}).join('<i></i>');
+document.getElementById('j5').innerHTML=fila(['bingo','rosko','festival'])+'<br>'+fila(['objeto','desafio']);
+R.setProperty('--fj',story?'44px':'38px');
+const tv=(src,x,y,w,tf,z)=>add(`<div class="tv" style="left:${x}px;top:${y}px;width:${w}px;transform:${tf||'none'};z-index:${z||3}"><img src="${src}"></div>`);
+const tel=(src,x,y,w,tf,z)=>add(`<div class="tel" style="left:${x}px;top:${y}px;width:${w}px;height:${w*2.164}px;transform:${tf||'none'};z-index:${z||4}"><div class="pant"><img src="${src}"></div></div>`);
+const mini=(src,x,y,w,rot)=>add(`<div class="tv" style="left:${x}px;top:${y}px;width:${w}px;padding:5px;transform:rotate(${rot}deg);z-index:3"><img src="${src}"></div>`);
+const sy=story?1.45:1, oy=story?120:0, Y=(y)=>oy+(y-140)*sy+140;
+if(P==='bingo'){
+  add(`<div class="glow" style="left:20px;top:${Y(200)}px;width:380px;height:${380*sy}px;background:rgba(224,51,143,.5)"></div>`);
+  tel("capturas/cel-bingo.jpg",80,Y(150),205*sy,'perspective(1400px) rotateY(18deg) rotateZ(-8deg)');
+  const fan=[["capturas/tablero-rosko-preg-limpio.jpg",-7],["capturas/festival-tablero-voto-limpio.jpg",-2],["capturas/tablero-voto-limpio.jpg",3],["capturas/desafio-tablero-desafio-limpio.jpg",8]];
+  fan.forEach(([src,r],i)=>mini(src,440+i*40,Y(150+i*72),340,r));
+  bola(300,Y(440),104*sy,'47','G',-8); bola(310,Y(150),72*sy,'22','I',10);
+  confeti(story?50:36,40,A0+40,1040,Y(560));
+}
+if(P==='rosko'){
+  tv("capturas/tablero-rosko-preg-limpio.jpg",40,Y(165),760*(story?1.2:1),'perspective(1600px) rotateY(14deg) rotateZ(-3deg)');
+  tel("capturas/cel-trivia.jpg",story?760:790,Y(170),190*sy,'rotateZ(7deg)');
+  confeti(story?40:28,40,A0+40,1040,Y(560));
+}
+if(P==='festival'){
+  add(`<div style="position:absolute;left:0;top:${Y(110)}px;width:1080px;height:${600*sy}px;background:conic-gradient(from 180deg at 25% 0,transparent 160deg,rgba(244,191,90,.18) 172deg,transparent 184deg),conic-gradient(from 180deg at 75% 0,transparent 176deg,rgba(224,51,143,.25) 188deg,transparent 200deg);z-index:2"></div>`);
+  tv("capturas/festival-tablero-voto-limpio.jpg",(1080-820*(story?1.15:1))/2,Y(150),820*(story?1.15:1),'perspective(1600px) rotateX(10deg)');
+  tel("capturas/festival-cel-voto.jpg",(1080-170*sy)/2,Y(430),170*sy,'perspective(1100px) rotateX(16deg)',4);
+  tel("capturas/cel-bingo.jpg",120,Y(450),145*sy,'perspective(1100px) rotateX(16deg) rotateZ(-10deg)',4);
+  tel("capturas/desafio-cel-desafio.jpg",1080-120-145*sy,Y(450),145*sy,'perspective(1100px) rotateX(16deg) rotateZ(10deg)',4);
+  confeti(story?36:26,40,A0+40,1040,Y(420));
+}
+if(P==='desafio'){
+  document.querySelector('.rayos').style.opacity='1.6';
+  mini("capturas/win-tablero-rueda-limpio.jpg",40,Y(140),320,-6);
+  tv("capturas/desafio-tablero-desafio-limpio.jpg",300,Y(215),700*(story?1.05:1),'perspective(1600px) rotateY(-12deg) rotateZ(2deg)');
+  tel("capturas/desafio-cel-desafio.jpg",60,Y(260),170*sy,'rotateZ(-8deg)',4);
+  confeti(story?70:50,40,A0+20,1040,Y(560));
+}
+// velo: lo que baje hasta los nombres se oscurece, así los 5 juegos y el título se leen siempre
+add(`<div id="velo" style="position:absolute;left:0;right:0;height:900px;background:linear-gradient(180deg,rgba(12,11,18,0),rgba(12,11,18,.85) 90px,#0c0b12 260px);z-index:5"></div>`);
+document.fonts.ready.then(()=>{
+  // el título queda justo sobre la fila de horas, con el mismo aire en los 3 diseños
+  const ab=document.querySelector('.abajo').getBoundingClientRect().top; const t=ab-28-tit.offsetHeight; tit.style.top=t+'px';
+  const j5=document.getElementById('j5'); j5.style.top=(t-18-j5.offsetHeight)+'px';
+  const velo=document.getElementById('velo');
+ if(velo) velo.style.top=(j5.getBoundingClientRect().top-70)+'px';
+  document.body.dataset.listo=1});
+</script></body></html>
