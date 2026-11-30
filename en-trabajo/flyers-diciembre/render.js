@@ -12,7 +12,7 @@ const JOBS = JSON.parse(fs.readFileSync(path.join(D, process.env.J || 'jobs.json
       const p = await b.newPage({ viewport: { width: 1080, height: H } });
       const qs = new URLSearchParams({ ...j.q, f }).toString();
       await p.goto(`http://localhost:3460/${process.env.T || 'flyer.html'}?${qs}`);
-      await p.waitForLoadState('networkidle'); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(600);
+      await p.waitForLoadState('networkidle'); await p.evaluate(() => document.fonts.ready); await p.waitForSelector('body[data-listo]'); await p.waitForTimeout(400);
       const over = await p.evaluate(() => { const c = document.querySelector('.caja'); return c.scrollHeight - c.clientHeight; });
       const out = path.join(D, 'salida', `${j.name}_${f}.png`);
       await p.screenshot({ path: out });

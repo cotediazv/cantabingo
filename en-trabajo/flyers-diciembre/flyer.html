@@ -127,6 +127,12 @@ document.fonts.ready.then(()=>document.querySelectorAll('.pie .col span').forEac
 document.fonts.ready.then(()=>{const an=document.getElementById('antes');const aw=document.querySelector('.show').clientWidth-72;let ls=.3;while(an.scrollWidth>aw&&ls>.04){ls-=.02;an.style.letterSpacing=ls+'em'}
   const fila=document.querySelector('.show .fila');const h=document.getElementById('titulo');const m=document.getElementById('mas');const w=document.querySelector('.show').clientWidth-72;let fs=fsBase;while(h.scrollWidth>w&&fs>90){fs-=4;h.style.fontSize=fs+'px'}
   if(false){fila.classList.add('col');const w2=document.querySelector('.show').clientWidth-72;fs=fsBase;h.style.fontSize=fs+'px';while(h.scrollWidth>w2&&fs>90){fs-=4;h.style.fontSize=fs+'px'}}});
+// si sobra alto entre la fila de horas y el lugar (por ejemplo, la Tarde de juegos), lo toma el recuadro de la foto,
+// así el espacio queda parejo y no hay un vacío grande arriba del pie (pedido de Code 0, 30 nov)
+document.fonts.ready.then(()=>{const ho=document.getElementById('horas'),lu=document.getElementById('lugar'),fo=document.querySelector('.foto');
+  const gap=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--g4'))||20;
+  const sobra=lu.getBoundingClientRect().top-ho.getBoundingClientRect().bottom-gap*2;
+  if(sobra>12)fo.style.height=(fo.getBoundingClientRect().height+sobra)+'px';document.body.dataset.listo=1});
 // neuronas, como en el fondo de las pantallas (solo en los bordes, nunca sobre los textos)
 const cv=document.getElementById('red'),x=cv.getContext('2d');cv.width=1080;cv.height=H;let sd=7;const r=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
 const col=[L.c,'#f4bf5a','#ffffff'];const pts=[];for(let i=0;i<40;i++){const lado=r()<.5;pts.push({x:lado?r()*60:1020+r()*60,y:r()*H,c:col[Math.floor(r()*3)]})}
