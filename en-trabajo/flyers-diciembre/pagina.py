@@ -2,7 +2,7 @@
 # «Necesito una carpeta que no sea zip… para que la media manager encuentre toda la info necesaria en un solo lugar»).
 # Arma public/flyers/2026-12/: index.html, los 48 JPG completos y miniaturas livianas en mini/. Solo flyers terminados.
 # Uso (desde esta carpeta): python3 pagina.py
-import json, os, re, shutil, html
+import json, os, re, shutil, html, zipfile
 from PIL import Image
 AQUI = os.path.dirname(os.path.abspath(__file__))
 DEST = os.path.join(AQUI, '..', '..', 'public', 'flyers', '2026-12')
@@ -33,7 +33,14 @@ for l, slug, nom, col in LOC:
 <header><p class="fecha">{e(fecha)}</p>{f'<p class="antes">{e(q["antes"])}</p>' if q.get('antes') else ''}<h3>{e(q['titulo'])}</h3>{f'<p class="mas">{e(q["mas"])}</p>' if q.get('mas') else ''}
 <ul class="horas">{horas}</ul></header>
 <div class="imgs">{''.join(imgs)}</div></article>''')
-    sec.append(f'''<section id="{slug}" style="--c:{col}"><h2>{nom}<small>{e(LUGAR[l])} · {len(tarjetas)} flyers</small></h2>{''.join(tarjetas)}</section>''')
+    # todos los flyers del local en un ZIP (pedido de Cote, 30 nov: «descargar todos sus flyers con un solo botón»)
+    archivos = sorted(f for f in os.listdir(DEST) if f.endswith('.jpg') and f'_{slug}_' in f)
+    zipn = f'flyers-diciembre-{slug}.zip'
+    with zipfile.ZipFile(os.path.join(DEST, zipn), 'w', zipfile.ZIP_STORED) as z:
+        for f in archivos: z.write(os.path.join(DEST, f), f)
+    peso = f"{os.path.getsize(os.path.join(DEST, zipn)) / 1024 / 1024:.1f}".replace('.', ',')
+    todo = f'''<div class="todo"><a class="bajar-todo" href="{zipn}" download="{zipn}">Descargar todo {e(nom)}</a><p>{len(archivos)} imágenes · {peso} MB · archivo ZIP</p></div>'''
+    sec.append(f'''<section id="{slug}" style="--c:{col}"><h2>{nom}<small>{e(LUGAR[l])} · {len(tarjetas)} flyers</small></h2>{todo}{''.join(tarjetas)}</section>''')
 pagina = f'''<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
@@ -71,9 +78,13 @@ figcaption{{display:flex;align-items:center;justify-content:space-between;gap:8p
 figcaption span{{font-weight:700;font-size:14px}}
 figcaption small{{display:block;font-weight:400;font-size:12px;color:var(--tenue);font-family:var(--mono)}}
 .bajar{{display:inline-block;text-decoration:none;background:var(--foco);color:var(--tinta);font-weight:800;font-size:14px;padding:10px 14px}}
+.todo{{margin-top:4px}}
+.bajar-todo{{display:inline-block;text-decoration:none;background:var(--c);color:var(--tinta);font-family:var(--disp);font-weight:900;font-size:24px;letter-spacing:.03em;text-transform:uppercase;padding:14px 28px 12px}}
+.bajar-todo:focus-visible{{outline:3px solid var(--foco);outline-offset:2px}}
+.todo p{{margin:6px 0 0;font-family:var(--mono);font-size:13px;color:var(--tenue)}}
 .pie{{margin-top:40px;color:var(--tenue);font-size:13px;text-align:center}}
 @media (min-width:900px){{.show{{display:flex;gap:28px;align-items:flex-start}}.show header{{flex:1;min-width:0}}.imgs{{flex:none;width:600px;margin-top:0}}}}
-@media (max-width:520px){{h1{{font-size:34px}}h3{{font-size:32px}}.show{{padding:14px}}.imgs{{gap:10px}}nav a{{font-size:11px;letter-spacing:.06em}}.bajar{{width:100%;text-align:center}}}}
+@media (max-width:520px){{h1{{font-size:34px}}h3{{font-size:32px}}.show{{padding:14px}}.imgs{{gap:10px}}nav a{{font-size:11px;letter-spacing:.06em}}.bajar-todo{{display:block;text-align:center;font-size:21px}}.bajar{{width:100%;text-align:center}}}}
 </style></head><body><main>
 <h1>Flyers de <b>diciembre</b> 2026 · KRB Stage</h1>
 <p class="intro">Publicación (1080 × 1350) e historia (1080 × 1920) de cada show. Toca «Descargar», o abre la imagen y mantenla apretada para guardarla.</p>
