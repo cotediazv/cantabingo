@@ -20,3 +20,10 @@ Para revisar con Code 0 o Cote:
 2. Se dejaron fuera «00:30 fiesta» (Kennedy) y «Cierre» (Tobalaba y Frida), como en noviembre.
 3. Piano Man va con un flyer por viernes (4, 11 y 18), porque el viernes 25 no hay actividad; en noviembre era uno solo,
    «Todos los viernes».
+
+## Con las fotos de Rodrigo (pedido de Cote, 30 nov: «Las muestras tienen que ser con las imagenes de rodrigo»)
+Así se hizo en noviembre: Rodrigo deja en su carpeta de Drive («2 Flyers rodrigo» → una carpeta por local → una por mes)
+un flyer suyo por show (PNG de 2160×3840, con la foto del artista en un círculo). De ahí se toma la foto redonda con
+`foto-extender.py` (se mide a mano el centro y el radio del círculo) y queda del tamaño exacto del recuadro, sin cortar
+caras, con el fondo extendido y un aro del color del local. Con foto, el recuadro mide siempre lo mismo en los 3 locales.
+Las fotos sueltas no van al repositorio (es público): solo el flyer terminado.
