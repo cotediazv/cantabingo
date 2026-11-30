@@ -6,3 +6,6 @@ playwright-report/
 programacion.json
 respaldos/
 en-trabajo/flyers-diciembre/fotos-trabajo/
+
+# ZIP de flyers para la media manager (Code 2, 30 nov): se publican a propósito
+!public/flyers/*/*.zip
