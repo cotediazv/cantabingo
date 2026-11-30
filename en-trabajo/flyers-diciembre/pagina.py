@@ -9,7 +9,7 @@ DEST = os.path.join(AQUI, '..', '..', 'public', 'flyers', '2026-12')
 os.makedirs(os.path.join(DEST, 'mini'), exist_ok=True)
 J = json.load(open(os.path.join(AQUI, 'jobs-final.json')))
 LOC = [('kennedy', 'mercado-kennedy', 'Mercado Kennedy', '#47b8e6'), ('frida', 'frida-kahlo', 'Frida Kahlo', '#e0338f'), ('tobalaba', 'tobalaba', 'Tobalaba', '#e5413a')]
-LUGAR = {'kennedy': '4.º piso · Parque Arauco · Edificio Oriente', 'frida': 'Quinto piso · Cenco Costanera', 'tobalaba': 'Espacio Gastronómico · Mallplaza Tobalaba'}
+LUGAR = {'kennedy': '4.º piso · Parque Arauco · Edificio Oriente', 'frida': 'Qinto · Cenco Costanera', 'tobalaba': 'Espacio Gastronómico · Mallplaza Tobalaba'}
 e = html.escape
 def kb(p): return f'{os.path.getsize(p) / 1024 / 1024:.1f} MB' if os.path.getsize(p) > 1024 * 1024 else f'{os.path.getsize(p) // 1024} KB'
 sec = []

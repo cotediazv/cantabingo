@@ -47,6 +47,7 @@ canvas{position:absolute;inset:0}
 /* franja de logos, como abajo en los tableros */
 .pie{margin-top:40px;display:flex;align-items:stretch;justify-content:center;gap:34px}
 .pie .col{display:flex;flex-direction:column;align-items:center;gap:12px}
+.pie .col:only-child,.pie .col + i + .col{justify-content:center}
 .pie .logo{height:var(--lh);display:flex;align-items:center;justify-content:center}
 .pie .col span{display:block;font-family:var(--mono);letter-spacing:.02em;color:var(--texto);white-space:nowrap;line-height:1}
 .pie img{display:block;height:auto}.pie .krb{width:var(--lw1)}.pie .loc{width:var(--lw2)}
@@ -120,7 +121,7 @@ if(horas.some(([t,k])=>k.includes('|'))){set('--lblh','2.6em');document.getEleme
 document.getElementById('lugar').innerHTML=Q.get('lugar')||'';
 if(L.solo)document.getElementById('pie').innerHTML=`<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div><span>${L.ig}</span></div>`;else document.getElementById('pie').innerHTML=`<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div><span>${L.ig}</span></div><i></i><div class="col"><div class="logo">${L.logo?`<img class="loc" src="${L.logo}" alt="">`:`<b class="nom">${L.nom||L.n}</b>`}</div>${L.igLoc?`<span>${L.igLoc}</span>`:''}</div>`;
 document.getElementById('redes').style.display='none';
-set('--lw1',story?'150px':'136px');set('--lw2',story?'270px':'246px');set('--lh',story?'96px':'86px');
+set('--lw1',story?'150px':'136px');set('--lw2',(Q.get('l')==='frida'?.74:1)*(story?270:246)+'px');set('--lh',story?'96px':'86px'); // Frida: logo más chico (Cote, 30 nov: «un poco más pequeño»), no más alto que KRB Stage + @krbstage4
 // cada Instagram mide lo mismo que el ancho de su logo
 document.fonts.ready.then(()=>document.querySelectorAll('.pie .col span').forEach(sp=>{const w=sp.parentElement.querySelector('img').getBoundingClientRect().width;let f=40;sp.style.fontSize=f+'px';f=f*w/sp.getBoundingClientRect().width;sp.style.fontSize=f+'px'}));
 // el título nunca se corta: si no cabe a lo ancho, se achica

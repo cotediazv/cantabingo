@@ -8,7 +8,7 @@ MES = 'Diciembre'
 DIA = {'Jue': 'Jueves', 'Vie': 'Viernes', 'Sáb': 'Sábado', 'Dom': 'Domingo'}
 LUGAR = {'MK': '4.º piso · <span>Parque Arauco</span> · Edificio Oriente',
          'TOB': 'Espacio Gastronómico · <span>Mallplaza Tobalaba</span>',
-         'FRIDA': 'Quinto piso · <span>Cenco Costanera</span>'}
+         'FRIDA': 'Qinto · <span>Cenco Costanera</span>'  # nombre del lugar según Cote (30 nov): «QINTO», sin «piso»}
 LOC = {'MK': 'kennedy', 'TOB': 'tobalaba', 'FRIDA': 'frida'}
 SLUG = {'MK': 'mercado-kennedy', 'TOB': 'tobalaba', 'FRIDA': 'frida-kahlo'}
 def slug(s): return re.sub(r'[^a-z0-9]+', '-', unicodedata.normalize('NFD', s.lower()).encode('ascii', 'ignore').decode()).strip('-')
