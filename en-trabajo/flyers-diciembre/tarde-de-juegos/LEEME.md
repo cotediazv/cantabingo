@@ -24,3 +24,9 @@ real grande y el teléfono con la Trivia), dom 20 El Festival («el salón juega
 y tres teléfonos adelante) y dom 27 ¿Quién quiere ser ganador? (la pregunta real, el teléfono con las 4 alternativas y el
 ganador de El Rosko con confeti). Publicación e historia; `vista-360-publicacion.jpg` los muestra al tamaño del feed.
 Plantilla: `cuatro-domingos/plantilla.html?p=bingo|rosko|festival|desafio&f=post|historia`.
+
+## Versión 30 nov (revisión de Code 0, 6 puntos)
+
+`cuatro-domingos/`: cada domingo con su propia composición (6 Bingo con el título a la derecha, 13 El Rosko con la rueda enorme y el título al centro, 20 El Festival con el título arriba, 27 ¿Quién quiere ser ganador? con el título a la izquierda). Los 5 juegos van como 5 fichas iguales con corte en diagonal; la del protagonista en dorado. Los QR de las capturas van tapados con un cuadro magenta. Capturas reales de la Sala al doble de resolución.
+Para volver a armarlos: `cd cuatro-domingos/fuente && node render.js bingo:post rosko:post ...` (Playwright); deja los PNG en `cuatro-domingos/`.
+Sin publicar.
