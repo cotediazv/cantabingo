@@ -39,7 +39,10 @@ for l, slug, nom, col in LOC:
     with zipfile.ZipFile(os.path.join(DEST, zipn), 'w', zipfile.ZIP_STORED) as z:
         for f in archivos: z.write(os.path.join(DEST, f), f)
     peso = f"{os.path.getsize(os.path.join(DEST, zipn)) / 1024 / 1024:.1f}".replace('.', ',')
-    todo = f'''<div class="todo"><a class="bajar-todo" href="{zipn}" download="{zipn}">Descargar todo {e(nom)}</a><p>{len(archivos)} imágenes · {peso} MB · archivo ZIP</p></div>'''
+    todo = (f'''<div class="todo" data-n="{len(archivos)}" data-local="{e(nom)}" data-archivos="{e(json.dumps(archivos))}">'''
+            f'''<a class="bajar-todo" href="{zipn}" download="{zipn}">Descargar todo {e(nom)}</a><div class="partes"></div>'''
+            f'''<p class="info">{len(archivos)} imágenes · {peso} MB</p>'''
+            f'''<p class="ayuda">En el iPhone: toca el botón y elige «Guardar {len(archivos)} imágenes». En computador se descarga un archivo ZIP.</p></div>''')
     sec.append(f'''<section id="{slug}" style="--c:{col}"><h2>{nom}<small>{e(LUGAR[l])} · {len(tarjetas)} flyers</small></h2>{todo}{''.join(tarjetas)}</section>''')
 pagina = f'''<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -82,6 +85,11 @@ figcaption small{{display:block;font-weight:400;font-size:12px;color:var(--tenue
 .bajar-todo{{display:inline-block;text-decoration:none;background:var(--c);color:var(--tinta);font-family:var(--disp);font-weight:900;font-size:24px;letter-spacing:.03em;text-transform:uppercase;padding:14px 28px 12px}}
 .bajar-todo:focus-visible{{outline:3px solid var(--foco);outline-offset:2px}}
 .todo p{{margin:6px 0 0;font-family:var(--mono);font-size:13px;color:var(--tenue)}}
+.todo .ayuda{{font-family:var(--txt);font-size:13px;margin-top:4px}}
+.bajar-todo.cargando{{opacity:.8}}
+.bajar-todo.listo{{background:#4fd08b}}
+.partes{{display:flex;gap:8px}}
+.partes a{{flex:1;margin-top:8px;text-align:center;text-decoration:none;background:#4fd08b;color:var(--tinta);font-weight:800;font-size:15px;padding:12px 8px}}
 .pie{{margin-top:40px;color:var(--tenue);font-size:13px;text-align:center}}
 @media (min-width:900px){{.show{{display:flex;gap:28px;align-items:flex-start}}.show header{{flex:1;min-width:0}}.imgs{{flex:none;width:600px;margin-top:0}}}}
 @media (max-width:520px){{h1{{font-size:34px}}h3{{font-size:32px}}.show{{padding:14px}}.imgs{{gap:10px}}nav a{{font-size:11px;letter-spacing:.06em}}.bajar-todo{{display:block;text-align:center;font-size:21px}}.bajar{{width:100%;text-align:center}}}}
@@ -91,7 +99,58 @@ figcaption small{{display:block;font-weight:400;font-size:12px;color:var(--tenue
 <nav>{''.join(f'<a href="#{s}" style="--c:{c}">{n}</a>' for _, s, n, c in LOC)}</nav>
 {''.join(sec)}
 <p class="pie">KRB Stage · diciembre 2026</p>
-</main></body></html>
+</main>
+<script>
+/* «Descargar todo»: en el iPhone (y donde se pueda) prepara las imágenes y abre la hoja de compartir para «Guardar N imágenes»
+   en Fotos, en dos toques (Safari solo abre la hoja dentro de un toque). Donde no se puede, el botón baja el ZIP como siempre.
+   Si esto falla, los botones «Descargar» de cada imagen siguen igual. Sintaxis de 2019, sin dependencias. */
+(function () {{
+  var prueba;
+  try {{ prueba = new File([new Blob(['x'], {{ type: 'image/jpeg' }})], 'x.jpg', {{ type: 'image/jpeg' }}); }} catch (e) {{ return; }}
+  if (!navigator.share || !navigator.canShare || !navigator.canShare({{ files: [prueba] }})) return;
+  Array.prototype.forEach.call(document.querySelectorAll('.todo'), function (caja) {{
+    var boton = caja.querySelector('.bajar-todo'), partes = caja.querySelector('.partes');
+    var nombres = JSON.parse(caja.getAttribute('data-archivos')), n = nombres.length, archivos = null, cargando = false;
+    var texto0 = boton.textContent;
+    function compartir(lista, el, despues) {{
+      navigator.share({{ files: lista }}).then(function () {{ el.textContent = despues; }}).catch(function (err) {{
+        if (err && err.name === 'AbortError') return;                       // la persona cerró la hoja: no pasa nada
+        if (lista.length === n) dividir();                                   // demasiadas de una vez: en dos partes
+      }});
+    }}
+    function dividir() {{
+      if (partes.childNodes.length) return;
+      [['Publicaciones', '_post.jpg'], ['Historias', '_historia.jpg']].forEach(function (par) {{
+        var sub = archivos.filter(function (f) {{ return f.name.slice(-par[1].length) === par[1]; }});
+        var a = document.createElement('a'); a.href = '#'; a.textContent = 'Guardar ' + par[0].toLowerCase() + ' (' + sub.length + ')';
+        a.addEventListener('click', function (ev) {{ ev.preventDefault(); compartir(sub, a, par[0] + ' guardadas ✓'); }});
+        partes.appendChild(a);
+      }});
+      boton.textContent = 'Guárdalas en dos partes:';
+    }}
+    boton.addEventListener('click', function (ev) {{
+      ev.preventDefault();
+      if (archivos) {{ compartir(archivos, boton, 'Listo ✓ · volver a guardar las ' + n + ' imágenes'); return; }}
+      if (cargando) return;
+      cargando = true; boton.classList.add('cargando');
+      var hechas = 0; boton.textContent = 'Preparando ' + n + ' imágenes… 0/' + n;
+      Promise.all(nombres.map(function (nom) {{
+        return fetch(nom).then(function (r) {{ if (!r.ok) throw new Error(nom); return r.blob(); }}).then(function (b) {{
+          hechas++; boton.textContent = 'Preparando ' + n + ' imágenes… ' + hechas + '/' + n;
+          return new File([b], nom, {{ type: 'image/jpeg' }});
+        }});
+      }})).then(function (lista) {{
+        archivos = lista; cargando = false; boton.classList.remove('cargando'); boton.classList.add('listo');
+        boton.textContent = 'Guardar las ' + n + ' imágenes en el teléfono';
+      }}).catch(function () {{
+        cargando = false; boton.classList.remove('cargando'); boton.textContent = texto0;
+        location.href = boton.getAttribute('href');                          // si algo falla, el ZIP de respaldo
+      }});
+    }});
+  }});
+}})();
+</script>
+</body></html>
 '''
 open(os.path.join(DEST, 'index.html'), 'w').write(pagina)
 print('listo', len(os.listdir(DEST)) - 2, 'flyers;', sum(os.path.getsize(os.path.join(DEST, 'mini', f)) for f in os.listdir(os.path.join(DEST, 'mini'))) // 1024, 'KB en miniaturas')
