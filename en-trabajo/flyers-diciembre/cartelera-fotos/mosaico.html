@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Cartelera de diciembre, opción MOSAICO (la que eligió Cote, 1 dic: «Me encanta esta propuesta, faltan colores de luces varidas manchando el
+   fondo para darle color»). Una tarjeta por fecha con la foto del artista; manchas de luces de colores (magenta, morado, celeste, dorado, rojo)
+   en el fondo y detrás de cada tarjeta. ?l=kennedy|frida|tobalaba &f=post|historia. Fotos: recortes de los flyers aprobados (no van al repositorio). */
+:root{--texto:#f3eee6;--tenue:#b3adbf;--foco:#f4bf5a;--disp:"Big Shoulders Display",Impact,sans-serif;--mono:"JetBrains Mono",monospace;--txt:Manrope,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:var(--H);overflow:hidden;background:#0b0a12;color:var(--texto);font-family:var(--txt)}
+.fondo{position:absolute;left:0;top:0;right:0;bottom:0;background:
+  radial-gradient(circle calc(var(--H)*.36) at 6% 20%,rgba(224,51,143,.55) 0,rgba(224,51,143,.14) 45%,transparent 72%),
+  radial-gradient(circle calc(var(--H)*.38) at 97% 34%,rgba(128,64,232,.58) 0,rgba(128,64,232,.15) 45%,transparent 72%),
+  radial-gradient(circle calc(var(--H)*.34) at 4% 66%,rgba(71,184,230,.50) 0,rgba(71,184,230,.12) 45%,transparent 72%),
+  radial-gradient(circle calc(var(--H)*.34) at 96% 78%,rgba(244,191,90,.42) 0,rgba(244,191,90,.10) 45%,transparent 72%),
+  radial-gradient(circle calc(var(--H)*.32) at 50% 104%,rgba(229,65,58,.48) 0,rgba(229,65,58,.10) 45%,transparent 72%),
+  radial-gradient(circle calc(var(--H)*.30) at 74% 2%,rgba(71,184,230,.30) 0,transparent 70%),
+  radial-gradient(circle calc(var(--H)*.28) at 26% 2%,rgba(244,191,90,.22) 0,transparent 70%),
+  linear-gradient(180deg,#141428 0,#0f0f1e 45%,#0b0a12 100%)}
+.cab{position:absolute;left:0;right:0;top:var(--top);text-align:center}
+.cab img{display:block;margin:0 auto;height:auto}
+.cab small{display:block;margin-top:14px;font:700 21px/1 var(--mono);letter-spacing:.34em;text-transform:uppercase;color:var(--foco)}
+.eg{display:inline-block;text-align:center;font-family:Arial,"Liberation Sans",Helvetica,sans-serif;font-weight:700;line-height:.95}
+.eg .e1{display:block;color:#fff;font-size:64px}.eg .e2{display:block;color:#f8b133;font-size:44px;margin-top:4px}.eg .e3{display:inline-block;margin-top:10px;background:#e4003a;color:#fff;font-size:22px;padding:4px 18px 6px;border-radius:999px}
+.mos{position:absolute;left:48px;right:48px}
+.fila{display:flex;gap:var(--g);margin-bottom:var(--g)}
+.tj{position:relative;overflow:hidden;flex:none;background:radial-gradient(ellipse 85% 75% at var(--fx) 14%,color-mix(in srgb,var(--lc) 62%,transparent) 0,color-mix(in srgb,var(--lc) 18%,transparent) 50%,transparent 78%),linear-gradient(180deg,rgba(16,16,34,.42),rgba(11,10,18,.78))}
+.tj img{position:absolute;display:block}
+.tj::after{content:"";position:absolute;left:0;right:0;bottom:0;height:64%;background:linear-gradient(180deg,transparent 0,rgba(11,10,18,.55) 40%,rgba(11,10,18,.94) 100%)}
+.tj .tx{position:absolute;left:20px;right:16px;bottom:15px;z-index:2}
+.tj .d{font:800 var(--fd)/1 var(--disp);letter-spacing:.03em;text-transform:uppercase;color:var(--foco);white-space:nowrap}
+.tj .a{margin-top:7px;font:700 14px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--ac);white-space:nowrap}
+.tj .n{margin-top:5px;font:900 var(--fn)/.92 var(--disp);text-transform:uppercase;white-space:nowrap}
+.pie{position:absolute;left:40px;right:40px;bottom:var(--bot);text-align:center}
+.hor{display:flex;flex-direction:column;gap:9px;align-items:center}
+.hor div{font:600 21px/1.15 var(--txt);color:var(--tenue);white-space:nowrap}
+.hor div b{font:800 25px/1 var(--disp);letter-spacing:.06em;text-transform:uppercase;color:var(--texto);margin-right:14px}
+.hor div i{font-style:normal;font-weight:800;color:var(--foco)}
+.lugar{margin-top:20px;font:500 19px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase}.lugar span{color:var(--ac)}
+.krb{display:block;margin:16px auto 0;width:78px}
+</style></head><body>
+<div class="fondo"></div>
+<div class="cab" id="cab"></div>
+<div class="mos" id="mos"></div>
+<div class="pie"><div class="hor" id="hor"></div><div class="lugar" id="lugar"></div><img class="krb" src="../krb-stage.svg" alt="KRB Stage"></div>
+<script>
+const Q=new URLSearchParams(location.search),l=Q.get('l')||'kennedy',story=Q.get('f')==='historia',H=story?1920:1350,B='../fotos-trabajo/';
+const set=(k,v)=>document.documentElement.style.setProperty(k,v);set('--H',H+'px');
+const G='bbox/';
+// [fecha, tipo, nombre, foto, centro de la cara (fracción del ancho)]
+const LOC={
+ kennedy:{ac:'#47b8e6',logo:'<img src="../logo-kennedy.png" alt="Mercado Kennedy" style="width:WWpx">',lw:[380,520],
+  lugar:'4.º piso · <span>Parque Arauco</span> · Edificio Oriente',
+  hor:[['Jueves','19:00 Música · 20:00 Previa · 20:15 Noche de juegos · 21:00 Show · 22:00 Karaoke'],['Viernes y sábado','19:00 Música · 20:30 Previa · 21:00 Show · 22:00 Karaoke']],
+  F:[['Jue 3','Doble de','George Michael',G+'K01-George-Michael-1-historia.png',.40],['Vie 4 · 11 · 18','Karaoke Night Show','Piano Man',G+'K02-Piano-Man-1-historia.png',.62],
+     ['Sáb 5','Tributo a','INXS',G+'K03-INXS-1-historia.png',.60],['Jue 10','Doble de','Miguel Bosé',G+'K04-Miguel-Bose-1-historia.png',.50],['Sáb 12','Doble de','Jesse y Joy',G+'K05-Jesse-y-Joy-1-historia.png',.52],
+     ['Jue 17','Tributo a','Bee Gees',G+'K06-Bee-Gees-1-historia.png',.50],['Sáb 19','Doble de','Chayanne',G+'K07-Chayanne-1-historia.png',.48],['Sáb 26','Doble de','Luis Miguel',G+'K08-Luis-Miguel-1-historia.png',.50]],
+  rows:[[[0,1],[2,3,4],[5,6,7]],[[0,1],[2,3],[4,5],[6,7]]]},
+ frida:{ac:'#f06aae',logo:'<img src="../logo-frida.png" alt="Frida Kahlo" style="width:WWpx">',lw:[250,330],
+  lugar:'Qinto · <span>Cenco Costanera</span>',
+  hor:[['Viernes y sábado','19:00 Música · 19:30 Previa en vivo · 20:00 Karaoke · 21:00 Dobles · 22:00 Karaoke y fiesta'],['Domingo','13:30 Música · 14:00 Tarde de juegos']],
+  F:[['Vie 4','Doble de','Karol G',G+'F01-Karol-G-2-historia.png',.44],['Sáb 5','Doble de','Chayanne',G+'F02-Chayanne-1-historia.png',.30],['Dom 6','','Tarde de juegos','gonzalo.png',.44],
+     ['Vie 11','Doble de','Jesse y Joy',G+'F03-Jesse-y-Joy-1-historia.png',.50],['Sáb 12','Doble de','Romeo Santos',G+'F04-Romeo-Santos-1-historia.png',.56],['Dom 13','','Tarde de juegos','gonzalo.png',.44],
+     ['Vie 18','Doble de','Juan Luis Guerra',G+'F05-Juan-Luis-Guerra-1-historia.png',.55],['Sáb 19','Doble de','Luis Miguel',G+'F06-Luis-Miguel-1-historia.png',.50],['Dom 20','','Tarde de juegos','gonzalo.png',.44],
+     ['Sáb 26','Doble de','Yuri',G+'F07-Yuri-1-historia.png',.30],['Dom 27','','Tarde de juegos','gonzalo.png',.44]],
+  rows:[[[0,1,2],[3,4,5],[6,7,8],[9,10]],[[0,1,2],[3,4,5],[6,7,8],[9,10]]]},
+ tobalaba:{ac:'#ff8f80',logo:'<div class="eg" style="zoom:ZZ"><span class="e1">Espacio</span><span class="e2">Gastronómico</span><span class="e3">de Mallplaza Tobalaba</span></div>',lw:[1,1.25],
+  lugar:'Espacio Gastronómico · <span>Mallplaza Tobalaba</span>',
+  hor:[['Viernes','18:30 Música · 19:00 Previa · 19:30 Noche de juegos · 20:15 Show · 21:15 Karaoke']],
+  F:[['Vie 4','Viernes entretenidos · Noche de juegos','Especial Rock 90\'s',G+'tob-rodrigo/rock90-1.png',.5],['Vie 11','Viernes entretenidos · Noche de juegos','Especial Divas Latinas',G+'tob-rodrigo/divas-2.png',.5],
+     ['Vie 18','Viernes entretenidos · Noche de juegos','Rock a la carta','tob/rock-a-la-carta-banda.jpg',.42,'foto','der']],
+  rows:[[[0],[1],[2]],[[0],[1],[2]]]}};
+const L=LOC[l];set('--ac',L.ac);
+const lw=L.lw[story?1:0];
+document.getElementById('cab').innerHTML=L.logo.replace('WW',lw).replace('ZZ',lw)+'<small>Cartelera · Diciembre</small>';
+document.getElementById('hor').innerHTML=L.hor.map(h=>`<div><b>${h[0]}</b>${h[1].replace(/(\d\d:\d\d)/g,'<i>$1</i>')}</div>`).join('');
+document.getElementById('lugar').innerHTML=L.lugar;
+set('--top',(story?150:40)+'px');set('--bot',(story?150:34)+'px');set('--g','12px');
+const LUZ=['#e0338f','#47b8e6','#f4bf5a','#8040e8','#e5413a'];
+const load=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=B+s});
+const fit=(x,w,min)=>{let f=parseFloat(getComputedStyle(x).fontSize);while(x.scrollWidth>w&&f>min){f-=1;x.style.fontSize=f+'px'}};
+(async()=>{
+  const I=await Promise.all(L.F.map(f=>load(f[3])));await document.fonts.ready;
+  document.querySelectorAll('.hor div').forEach(d=>fit(d,1000,12));
+  const cab=document.getElementById('cab').getBoundingClientRect(),pie=document.querySelector('.pie').getBoundingClientRect();
+  const top=cab.bottom+(story?40:26),bot=pie.top-(story?36:18),m=document.getElementById('mos');m.style.top=top+'px';
+  const rows=L.rows[story?1:0],g=12,W=984,avail=bot-top-g*rows.length;
+  // alto de cada fila según cuántas tarjetas lleva (filas con menos tarjetas, un poco más bajas)
+  const wgt=(l==='kennedy'&&!story)?[280,300,299]:rows.map(r=>1),tw=wgt.reduce((a,b)=>a+b,0);
+  const Hs=wgt.map(w=>Math.floor(avail*w/tw));
+  const big=Math.min(...Hs);if(l==='kennedy'&&!story){set('--fd','30px');set('--fn','46px')}else{set('--fd',Math.round(Math.min(34,Math.max(24,big*.10)))+'px');set('--fn',Math.round(Math.min(58,Math.max(34,big*.16)))+'px')}
+  let ci=0;
+  rows.forEach((r,ri)=>{const h=Hs[ri];
+    const nat=r.map(k=>I[k]?(l==='kennedy'?I[k].naturalWidth/I[k].naturalHeight:Math.max(.8,Math.min(1.5,I[k].naturalWidth/I[k].naturalHeight)))*h:h);const tot=nat.reduce((a,b)=>a+b,0);const k=(W-g*(r.length-1))/tot;
+    const fe=document.createElement('div');fe.className='fila';m.appendChild(fe);
+    r.forEach((idx,j)=>{const f=L.F[idx],im=I[idx];const w=Math.round(nat[j]*k);const t=document.createElement('div');t.className='tj';t.style.width=w+'px';t.style.height=h+'px';
+      t.style.setProperty('--fx',(f[4]*100)+'%');t.style.setProperty('--lc',LUZ[(ci++)%LUZ.length]);
+      let img='';if(im){const ar=im.naturalWidth/im.naturalHeight;const cap=(l==='kennedy'&&!story)?99:1.25;let ih=h,iw=ih*ar;if(f[5]==='foto'){iw=Math.max(w,h*ar);ih=iw/ar}else if(iw<w){ih=Math.min(w/ar,h*cap);iw=ih*ar}let x=w/2-f[4]*iw;x=iw>=w?Math.min(0,Math.max(w-iw,x)):Math.min(w-iw,Math.max(0,x));
+        img=`<img src="${im.src}" style="width:${iw}px;height:${ih}px;left:${x}px;top:${f[5]==='foto'?-(ih-h)*.12:12}px">`}
+      t.innerHTML=`${img}<div class="tx"${f[6]==='der'?' style="text-align:right"':''}><div class="d">${f[0]}</div>${f[1]?`<div class="a">${f[1]}</div>`:''}<div class="n">${f[2]}</div></div>`;fe.appendChild(t)})});
+  document.querySelectorAll('.tj .n').forEach(n=>fit(n,n.parentElement.clientWidth,20));
+  document.querySelectorAll('.tj .a').forEach(n=>fit(n,n.parentElement.clientWidth,9));
+  setTimeout(()=>document.body.dataset.listo=1,250)})();
+</script></body></html>
