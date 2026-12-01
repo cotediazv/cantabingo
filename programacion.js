@@ -902,6 +902,35 @@ module.exports = function programacion({ app, dir }) {
   });
   app.get('/api/prog/archivos', auth, (req, res) => { const { y, m } = mesDe(req.query.m); res.json(archivos(y, m)); });
   app.post('/api/prog/importar', auth, (req, res) => res.json({ ok: true, ...importar(req.body || {}) }));
+  // Antes de cargar (pedido de Cote por Code 0, 1 dic: «que él solo me dijera cuáles son las diferencias con las anteriores»):
+  // se carga en una copia, se comparan los días del mes local por local y se vuelve atrás. No cambia nada.
+  const CAMPO_TXT = { show: 'show', dj: 'DJ', extra: 'capacitación o técnico', cantante: 'animador cantante', cantantex: 'turno extra del cantante', animador: 'animador', animadorx: 'turno extra del animador', showPor: 'hace el show', camH: 'cámara en vivo', camHx: 'turno extra en vivo', camV: 'cámara vertical', camVx: 'turno extra vertical', camNota: 'horario de cámaras', editor: 'editor', editorx: 'turno extra del editor', abierto: 'abre' };
+  const fotoCeldas = (y, m) => {
+    const o = {};
+    for (const { fecha } of fechasMes(y, m)) for (const l of LOCALES) {
+      const c = celda(fecha, l); const ab = abierto(fecha, l);
+      const v = { abierto: ab ? 'sí' : 'no', show: ab && !showVacio(c.show) ? showCartelera(c.show, l) : '' };
+      for (const k of [...ROLES, 'showPor', 'camNota']) v[k] = ab ? (c[k] || '') : '';
+      o[`${fecha}|${l}`] = v;
+    }
+    return o;
+  };
+  app.post('/api/prog/importar/previa', auth, (req, res) => {
+    const b = req.body || {}; const { y, m } = mesDe(b.mes);
+    const copia = JSON.stringify({ dias: P.dias, horarios: P.horarios, tarifas: P.tarifas, personas: P.personas });
+    const antes = fotoCeldas(y, m); const horAntes = JSON.stringify(P.horarios);
+    let despues; let horDespues; let r;
+    try { r = importar(b); despues = fotoCeldas(y, m); horDespues = JSON.stringify(P.horarios); }
+    finally { const c = JSON.parse(copia); P.dias = c.dias; P.horarios = c.horarios; P.tarifas = c.tarifas; P.personas = c.personas; }
+    const lista = [];
+    for (const k of Object.keys(antes)) {
+      const [fecha, l] = k.split('|'); const a0 = antes[k]; const a1 = despues[k];
+      const partes = Object.keys(CAMPO_TXT).filter((c) => (a0[c] || '') !== (a1[c] || '')).map((c) => `${CAMPO_TXT[c]}: ${a0[c] || '—'} → ${a1[c] || '—'}`);
+      if (partes.length) lista.push({ fecha, local: l, dia: diaTxt(fecha), etq: NOMBRE_LOCAL[l], texto: partes.join(' · ') });
+    }
+    const horarios = horAntes !== horDespues ? LOCALES.filter((l) => (JSON.parse(horAntes)[l] || '') !== (JSON.parse(horDespues)[l] || '')).map((l) => NOMBRE_LOCAL[l]) : [];
+    res.json({ lista, horarios, tarifas: r ? r.tarifas : 0 });
+  });
 
   // ---------- GLOSA (con un script que Cote pega en la planilla) ----------
   app.get('/api/prog/glosa/script', auth, (_req, res) => res.type('text/plain').send(scriptGlosa(P.glosa.clave)));

@@ -92,3 +92,24 @@ test('Noche de juegos en Tobalaba y Tarde de juegos en Frida (Cote, 28 nov): nad
   assert.doesNotMatch(JSON.stringify(a.filas), /los juegos de/i);
   assert.doesNotMatch(a.cartelera + a.camaras + a.entretencion + a.turnos, /bingo/i);
 });
+
+test('cargar un mes ya hecho: primero muestra las diferencias y no cambia nada', async () => {
+  const srv = await startServer();
+  srvs.push(srv);
+  const j = (m, p, b, t) => fetch(srv.url + p, { method: m, headers: { 'Content-Type': 'application/json', 'x-prog': t || '' }, body: b ? JSON.stringify(b) : undefined });
+  const tok = (await (await j('POST', '/api/prog/login', ADMIN)).json()).token;
+  await j('POST', '/api/prog/celda', { fecha: '2026-12-04', local: 'TOB', celda: { show: { tipo: 'otro', nombre: 'Especial Rock' } } }, tok);
+  const a = await (await j('GET', '/api/prog/archivos?m=2026-12', null, tok)).json();
+  const nuevo = a.cartelera.replace('Especial Rock', 'Especial Pop');
+  assert.equal((await j('POST', '/api/prog/importar/previa', { mes: '2026-12', cartelera: nuevo })).status, 401);
+  const r = await (await j('POST', '/api/prog/importar/previa', { mes: '2026-12', cartelera: nuevo }, tok)).json();
+  const d = r.lista.find((x) => x.fecha === '2026-12-04' && x.local === 'TOB');
+  assert.ok(d && /Especial Rock → .*Especial Pop/.test(d.texto), JSON.stringify(r.lista));
+  // nada se guardó
+  const m = await (await j('GET', '/api/prog/mes?m=2026-12', null, tok)).json();
+  assert.equal(m.fechas.find((x) => x.fecha === '2026-12-04').locales.TOB.show.nombre, 'Especial Rock');
+  // al aceptar, queda el nuevo
+  await j('POST', '/api/prog/importar', { mes: '2026-12', cartelera: nuevo }, tok);
+  const m2 = await (await j('GET', '/api/prog/mes?m=2026-12', null, tok)).json();
+  assert.equal(m2.fechas.find((x) => x.fecha === '2026-12-04').locales.TOB.show.nombre, 'Especial Pop');
+});

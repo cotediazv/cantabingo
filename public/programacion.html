@@ -561,15 +561,33 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
     }).catch(function (e) { aviso(e.message); });
   }
   function vistaImportar() {
-    return '<div class="panel"><h2>Cargar un mes ya hecho</h2><p>Pega los textos de siempre de ' + esc(S.data.nombre) + ' (los que tengas) y toca «Cargar». Con el bloque de TURNOS se aprenden también las tarifas.</p>' +
+    return '<div class="panel"><h2>Cargar un mes ya hecho</h2><p>Pega los textos de siempre de ' + esc(S.data.nombre) + ' (los que tengas) y toca «Ver qué cambia»: primero ves las diferencias con lo que ya está y después aceptas. Con el bloque de TURNOS se aprenden también las tarifas.</p>' +
       ['cartelera|Cartelera', 'entretencion|Turnos Entretención', 'camaras|Turnos Cámaras y Editores', 'turnos|Bloque de la hoja TURNOS'].map(function (s) { var p = s.split('|'); return '<div class="campo" style="margin:8px 0"><small>' + p[1] + '</small><textarea rows="4" data-imp="' + p[0] + '"></textarea></div>'; }).join('') +
-      '<button class="btn foco" id="imp">Cargar</button></div>';
+      '<button class="btn foco" id="imp">Ver qué cambia</button></div><div id="imprev"></div>';
   }
   function enlazarImportar() {
     document.getElementById('imp').onclick = function () {
       var b = { mes: S.mes }; document.querySelectorAll('[data-imp]').forEach(function (t) { if (t.value.trim()) b[t.dataset.imp] = t.value; });
       if (Object.keys(b).length < 2) return aviso('Pega al menos un texto');
-      api('POST', '/api/prog/importar', b).then(function (j) { aviso('Listo: ' + j.celdas + ' locales y días' + (j.tarifas ? ', ' + j.tarifas + ' tarifas' : '')); cargar(); }).catch(function (e) { aviso(e.message); });
+      // Primero se muestran las diferencias con lo que hay (Cote, 1 dic); se carga recién al aceptar
+      var out = document.getElementById('imprev'); out.innerHTML = '<p class="vacio">Comparando…</p>';
+      api('POST', '/api/prog/importar/previa', b).then(function (r) {
+        var h = '<div class="panel"><h2>Diferencias con lo que hay</h2>';
+        if (!r.lista.length && !r.horarios.length) h += '<p class="ok">Los textos dicen lo mismo que ya está cargado. No hay nada que cambiar.</p>';
+        else {
+          h += '<p>Esto cambia si aceptas (antes → ahora). Todavía no se guardó nada.</p>' + filasRev(r.lista, 'Sin cambios en los días.');
+          if (r.horarios.length) h += '<p>También cambian los horarios de la cartelera de: ' + esc(r.horarios.join(', ')) + '.</p>';
+          h += '<div class="fila" style="margin-top:10px"><button class="btn foco" id="impok">Aceptar y cargar estos cambios</button><button class="btn chico" id="impno">Cancelar</button></div>';
+        }
+        out.innerHTML = h + '</div>';
+        out.querySelectorAll('[data-ir]').forEach(function (x) { x.onclick = function () { irDia(x.dataset.ir); }; });
+        var ok = document.getElementById('impok'); var no = document.getElementById('impno');
+        if (no) no.onclick = function () { out.innerHTML = ''; };
+        if (ok) ok.onclick = function () {
+          api('POST', '/api/prog/importar', b).then(function (j) { aviso('Listo: ' + r.lista.length + ' días y locales cambiados' + (j.tarifas ? ', ' + j.tarifas + ' tarifas' : '') + '. Para la GLOSA: pestaña GLOSA → «Enviar solo los cambios»'); cargar(); }).catch(function (e) { aviso(e.message); });
+        };
+        out.scrollIntoView({ block: 'start' });
+      }).catch(function (e) { out.innerHTML = ''; aviso(e.message); });
     };
   }
 
