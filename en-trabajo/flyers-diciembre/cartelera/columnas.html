@@ -67,6 +67,16 @@ canvas{position:absolute;left:0;top:0}
 .pie .col2 span{display:block;font-family:var(--mono);color:var(--texto);white-space:nowrap;line-height:1}
 .pie img{display:block;height:auto}.pie .krb{width:var(--lw1)}.pie .loc{width:var(--lw2)}
 .pie i{width:2px;align-self:center;height:90px;background:rgba(243,238,230,.4)}
+
+/* lenguaje de la opción 2 del hermoseo (Cote eligió «Protagonista grande», 1 dic): fondo limpio con un solo foco, sin neuronas, tarjetas livianas */
+.fondo{background:radial-gradient(ellipse 80% 45% at 50% 22%,color-mix(in srgb,var(--c) 34%,transparent) 0,transparent 70%),linear-gradient(180deg,#0f0e16,#0a0910)}
+canvas{display:none}
+.tj{background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));clip-path:none}
+.tj::before{height:3px}
+.circ{box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 70%,transparent),0 0 36px color-mix(in srgb,var(--c) 35%,transparent)}
+.nom{text-shadow:0 6px 22px rgba(0,0,0,.6)}
+.cab{border-bottom-width:2px}
+.horas{background:rgba(255,255,255,.04);clip-path:none}
 </style></head><body>
 <div class="fondo"></div><canvas id="red"></canvas>
 <div class="caja">
