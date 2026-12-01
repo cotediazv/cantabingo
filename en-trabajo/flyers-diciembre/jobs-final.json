@@ -83,7 +83,8 @@
    "horas": "19:00=Música;20:30=Previa;21:00=Doble;22:00=Karaoke",
    "dest": "Doble",
    "foto": "fotos-trabajo/K05-Jesse-y-Joy-1-post.png",
-   "fotoH": "fotos-trabajo/K05-Jesse-y-Joy-1-historia.png"
+   "fotoH": "fotos-trabajo/K05-Jesse-y-Joy-1-historia.png",
+   "cx": ".5"
   }
  },
  {
@@ -250,7 +251,10 @@
    "dest": "Dobles",
    "foto": "fotos-trabajo/F03-Jesse-y-Joy-1-post.png",
    "mas": "",
-   "fotoH": "fotos-trabajo/F03-Jesse-y-Joy-1-historia.png"
+   "fotoH": "fotos-trabajo/F03-Jesse-y-Joy-1-historia.png",
+   "pz": "1.5",
+   "pzH": "1.1",
+   "cx": ".5"
   }
  },
  {
