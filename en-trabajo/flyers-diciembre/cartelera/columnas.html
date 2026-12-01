@@ -117,7 +117,7 @@ if(V==='A'){
   zona.style.gridTemplateColumns=`repeat(${cols.length},1fr)`;
   // en el encabezado ya va lo fijo de cada día: la tarjeta no lo repite (Frida y Kennedy)
   const filas=Math.max(...cols.map(c=>c.items.length));
-  zona.innerHTML=cols.map(c=>`<div class="col"><div class="cab"><h4>${c.t}</h4>${c.sub.map(s=>`<p>${s}</p>`).join('')}</div>${c.items.map(x=>tarjeta(l==='kennedy'&&x.dia==='Vie'?{...x,antes:''}:x,c.mas)).join('')}</div>`).join('');
+  zona.innerHTML=(l==='tobalaba'?'<div class="cab franja" style="grid-column:1/-1"><h4>Viernes</h4></div>':'')+cols.map(c=>`<div class="col">${l==='tobalaba'?'':`<div class="cab"><h4>${c.t}</h4>${c.sub.map(s=>`<p>${s}</p>`).join('')}</div>`}${c.items.map(x=>tarjeta(l==='kennedy'&&x.dia==='Vie'?{...x,antes:''}:x,c.mas)).join('')}</div>`).join('');
   zona.dataset.filas=filas;
 } else {
   zona.innerHTML=F.map(x=>tarjeta(x,true)).join('');
@@ -133,13 +133,13 @@ document.fonts.ready.then(()=>{
   // medidas según el alto que queda
   const zh=zona.getBoundingClientRect().height;
   if(V==='A'){
-    const filas=+zona.dataset.filas, cabh=l==='tobalaba'?(story?80:64):l==='kennedy'?(story?144:120):(story?120:96), gy=story?16:12; set('--cabh',cabh+'px');set('--gy',gy+'px');set('--gx',(story?20:18)+'px');
+    const filas=+zona.dataset.filas, cabh0=l==='tobalaba'?(story?80:64):l==='kennedy'?(story?144:120):(story?120:96), gy=story?16:12; const cabh=cabh0+(l==='tobalaba'?gy:0);set('--cabh',cabh0+'px');set('--gy',gy+'px');set('--gx',(story?20:18)+'px');
     const th=Math.floor((zh-cabh-gy*filas)/filas); set('--th',th+'px');
     const big=l==='tobalaba'; const cw=Math.min(big?300:(story?190:150),Math.round(th*(big?.5:.56)));
     set('--cw',cw+'px');set('--fn',Math.round(big?120:Math.min(78,th*.36))+'px');set('--fdia',(big?22:16)+'px');
     set('--fcab',(story?60:50)+'px');set('--fsub',(story?20:17)+'px');
     set('--fs',(big?(story?72:60):(story?48:42))+'px');set('--fa',(big?17:15)+'px');set('--fm',(big?40:26)+'px');
-    if(big){document.querySelectorAll('.vA .tj .arr').forEach(a=>{a.style.flexDirection='column';a.style.alignItems='center';a.style.gap='18px'});document.querySelectorAll('.vA .tj .txt').forEach(t=>{t.style.marginTop='22px'});const cwMax=document.querySelector('.vA .tj').clientWidth-60;if(cw>cwMax)set('--cw',cwMax+'px')}
+    if(big){document.querySelectorAll('.vA .tj .arr').forEach(a=>{a.style.flexDirection='column';a.style.alignItems='center';a.style.gap='18px'});document.querySelectorAll('.vA .tj .txt').forEach(t=>{t.style.marginTop='22px';t.style.flex='1'});document.querySelectorAll('.vA .tj .chip').forEach(c=>{c.style.marginTop='auto'});const cwMax=document.querySelector('.vA .tj').clientWidth-60;if(cw>cwMax)set('--cw',cwMax+'px')}
   } else {
     const n=F.length, filas=Math.ceil(n/2), gy=story?16:12; set('--gx',(story?18:16)+'px');document.querySelector('.zona').style.rowGap=gy+'px';
     const th=Math.floor((zh-gy*(filas-1))/filas); set('--th',th+'px');

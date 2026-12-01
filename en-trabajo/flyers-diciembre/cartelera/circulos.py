@@ -51,7 +51,7 @@ def rect(src, box, c, out, circ=False):
     bg = fondo(c); bg.alpha_composite(im, ((N - im.width) // 2, (N - im.height) // 2)); redondo(bg).save(out)
 J = json.load(open(os.path.join(R, 'jobs-final.json')))
 # en la cartelera, la opción de Rodrigo más compacta de esos shows (llena mejor el círculo sin cortarla; pedido de Code 0, 1 dic)
-ALT = {'george-michael': 'fotos-trabajo/K01-George-Michael-2-post.png', 'miguel-bose': 'fotos-trabajo/K04-Miguel-Bose-2-post.png', 'yuri': 'fotos-trabajo/F07-Yuri-2-post.png'}
+ALT = {'george-michael': 'fotos-trabajo/K01-George-Michael-2-historia.png', 'miguel-bose': 'fotos-trabajo/K04-Miguel-Bose-2-post.png', 'yuri': 'fotos-trabajo/F07-Yuri-2-post.png'}
 # Tobalaba: el círculo de los flyers de Rodrigo, completo y con su aro (fotos-trabajo/tob/, no va al repositorio)
 TOB = {'rock-90': 'fotos-trabajo/tob/2026-12-04_rock-90s_flyer-rodrigo-1-circulo.png', 'divas': 'fotos-trabajo/tob/2026-12-11_divas-latinas_flyer-rodrigo-circulo.png', 'rock-a-la-carta': 'fotos-trabajo/tob/rock-a-la-carta-oct-circulo.png'}
 for j in J:

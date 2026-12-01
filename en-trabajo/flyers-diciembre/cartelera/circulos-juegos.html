@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=JetBrains+Mono:wght@700&display=swap">
+<style>
+/* círculos de las Tardes de juegos del 20 y 27 en la cartelera: un elemento del juego que se reconozca (Code 0, 1 dic) */
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:480px;height:480px;background:transparent}
+.c{width:480px;height:480px;border-radius:50%;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  background:radial-gradient(circle at 50% 62%,rgba(224,51,143,.75),#15131e 72%);font-family:"Big Shoulders Display",Impact,sans-serif;color:#f3eee6;text-transform:uppercase}
+.n{background:#f4bf5a;color:#1a1407;font-weight:900;font-size:150px;line-height:1;padding:6px 34px 0}
+.nom{font-weight:900;font-size:78px;line-height:.9}
+.q{font-weight:900;font-size:300px;line-height:.8;color:#f4bf5a;text-shadow:0 10px 30px rgba(0,0,0,.5)}
+.abcd{display:flex;gap:10px}.abcd b{width:56px;height:56px;display:flex;align-items:center;justify-content:center;background:#f4bf5a;color:#1a1407;font-weight:900;font-size:44px;clip-path:polygon(0 0,100% 0,100% 100%,14px 100%,0 calc(100% - 14px))}
+</style></head><body><div class="c" id="c"></div>
+<script>const k=new URLSearchParams(location.search).get('k');
+document.getElementById('c').innerHTML=k==='20'?'<div class="n">3</div><div class="nom">Fernanda</div>':'<div class="q">?</div><div class="abcd"><b>A</b><b>B</b><b>C</b><b>D</b></div>';
+document.fonts.ready.then(()=>document.body.dataset.listo=1)</script></body></html>
