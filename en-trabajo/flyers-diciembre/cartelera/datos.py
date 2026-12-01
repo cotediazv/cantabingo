@@ -19,8 +19,8 @@ D = {}
 for j in sorted(J, key=lambda j: j['name']):
     q = j['q']; m = re.match(r'(\w+) <b>(\d+)</b>', q['fecha'])
     f = q['foto']; n = j['name']
-    if q.get('ajuste') == 'recorte':
-        mini(os.path.join(R, f), os.path.join(A, 'mini', n + '.png')); img = f'mini/{n}.png'; tipo = 'foto'
+    if os.path.exists(os.path.join(A, 'circ', n + '.png')):   # imagen entera dentro del círculo (circulos.py)
+        img = f'circ/{n}.png'; tipo = 'circ'
     else:
         img = '../' + f; tipo = 'icono'
     D.setdefault(q['l'], []).append({'dia': DIAS[m.group(1)], 'num': m.group(2), 'antes': q.get('antes', ''), 'titulo': q['titulo'], 'mas': q.get('mas', ''), 'img': img, 'tipo': tipo})

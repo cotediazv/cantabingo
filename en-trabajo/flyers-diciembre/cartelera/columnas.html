@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Cartelera de diciembre en columnas (Cote, 1 dic: «Cartelera en 2 o 3 columnas»). ?l=kennedy|frida|tobalaba&v=A|B&f=post|historia
+   A: 3 columnas por día de la semana (Tobalaba: una por fecha). B: 2 columnas en orden de fecha, leyendo por filas.
+   Imágenes redondas: siempre ENTERAS dentro del círculo (regla de Cote, 1 dic; ver circulos.py). */
+:root{--noche:#0c0b12;--tarima:#15131e;--tarima2:#1c1828;--linea:#2a2636;--texto:#f3eee6;--tenue:#a59fb0;--foco:#f4bf5a;--tinta:#1a1407;--c:#47b8e6;--onc:#06131a;
+  --disp:"Big Shoulders Display",Impact,sans-serif;--mono:"JetBrains Mono",monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:var(--H);overflow:hidden;color:var(--texto);font-family:Manrope,sans-serif;background:var(--noche)}
+.fondo{position:absolute;left:-10%;top:-10%;right:-10%;bottom:-10%;background:radial-gradient(circle at 26% 14%,color-mix(in srgb,var(--c) 40%,transparent) 0,transparent 40%),radial-gradient(circle at 80% 88%,rgba(244,191,90,.2) 0,transparent 40%),linear-gradient(170deg,#17131f,#0c0b12 55%,#07060c)}
+canvas{position:absolute;left:0;top:0}
+.caja{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;padding:var(--pad) 60px calc(var(--pad) * .55)}
+.tit{display:flex;align-items:center;gap:22px}
+.tit h2{font-family:var(--disp);font-weight:800;font-size:var(--ft);text-transform:uppercase;line-height:1;white-space:nowrap}
+.tit h2 b{color:var(--foco)}
+.tit i{flex:1;height:3px;background:linear-gradient(90deg,var(--foco),color-mix(in srgb,var(--foco) 10%,transparent))}
+.tag{display:inline-block;background:var(--c);color:var(--onc);font-family:var(--mono);font-weight:700;font-size:22px;letter-spacing:.2em;text-transform:uppercase;padding:9px 26px 8px 18px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);white-space:nowrap}
+.eg{flex:none;text-align:center;font-family:Arial,"Liberation Sans",Helvetica,sans-serif;font-weight:700;line-height:.95}
+.eg .e1{display:block;color:#fff;font-size:var(--eg1)}.eg .e2{display:block;color:#f8b133;font-size:var(--eg2);margin-top:2px}
+.eg .e3{display:inline-block;margin-top:6px;background:#e4003a;color:#fff;font-size:var(--eg3);padding:3px 14px 4px;border-radius:999px}
+.zona{flex:1;min-height:0;margin-top:var(--g1);display:grid;gap:var(--gx)}
+/* columnas (A) */
+.col{display:flex;flex-direction:column;gap:var(--gy);min-width:0}
+.cab{flex:none;height:var(--cabh);border-bottom:3px solid var(--c);padding-bottom:10px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
+.cab h4{font-family:var(--disp);font-weight:900;font-size:var(--fcab);text-transform:uppercase;line-height:.9}
+.cab p{font-family:var(--mono);font-weight:700;font-size:var(--fsub);letter-spacing:.06em;text-transform:uppercase;color:var(--tenue);white-space:nowrap;line-height:1.15}
+.cab p b{color:var(--foco);font-weight:700}
+/* tarjeta */
+.tj{position:relative;background:var(--tarima);clip-path:polygon(0 0,100% 0,100% calc(100% - 20px),calc(100% - 20px) 100%,0 100%);min-width:0;overflow:hidden}
+.tj::before{content:"";position:absolute;left:0;top:0;right:0;height:5px;background:var(--c)}
+.tj.dom::before{background:var(--foco)}
+.num{font-family:var(--disp);font-weight:900;color:var(--foco);line-height:.85}
+.num small{display:block;font-family:var(--mono);font-weight:700;font-size:var(--fdia);letter-spacing:.14em;color:var(--tenue);margin-bottom:6px}
+.circ{flex:none;border-radius:50%;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 75%,transparent),0 14px 30px rgba(0,0,0,.45);overflow:hidden;
+  background:radial-gradient(circle at 50% 62%,color-mix(in srgb,var(--c) 55%,transparent),var(--tarima2) 72%)}
+.circ img{display:block;width:100%;height:100%;object-fit:contain}
+.circ.icono img{padding:15%}
+.et{font-family:var(--mono);font-weight:500;font-size:var(--fa);letter-spacing:.14em;text-transform:uppercase;color:var(--tenue);line-height:1.15}
+.nom{font-family:var(--disp);font-weight:900;font-size:var(--fs);text-transform:uppercase;line-height:.92;overflow-wrap:break-word}
+.chip{display:inline-block;align-self:flex-start;margin-top:8px;background:var(--foco);color:var(--tinta);font-family:var(--disp);font-weight:800;font-size:var(--fm);text-transform:uppercase;letter-spacing:.04em;padding:4px 16px 3px 10px;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%);white-space:nowrap}
+/* A: número y círculo arriba, nombre abajo a lo ancho */
+.vA .tj{flex:none;height:var(--th);padding:16px 18px 16px;display:flex;flex-direction:column}
+.vA .tj .arr{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.vA .tj .num{font-size:var(--fn)}
+.vA .tj .circ{width:var(--cw);height:var(--cw)}
+.vA .tj .txt{margin-top:auto;display:flex;flex-direction:column;gap:4px}
+/* B: fecha, círculo y texto en una fila */
+.vB .zona{grid-template-columns:1fr 1fr;grid-auto-rows:var(--th);align-content:start}
+.vB .tj{display:flex;align-items:center;gap:var(--gc);padding:10px 18px 10px 16px}
+.vB .tj .num{flex:none;width:var(--fw);text-align:center;font-size:var(--fn)}
+.vB .tj .circ{width:var(--cw);height:var(--cw)}
+.vB .tj .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+/* horas, lugar y pie */
+.horas{margin-top:var(--g2);display:flex;background:var(--tarima);border-top:3px solid var(--linea);clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%)}
+.horas div{flex:1;padding:12px 20px 10px;border-left:2px solid var(--linea)}
+.horas div:first-child{border-left:0}
+.horas small{display:block;font-family:var(--mono);font-weight:500;font-size:17px;letter-spacing:.12em;text-transform:uppercase;color:var(--tenue);line-height:1.3}
+.horas strong{display:block;font-family:var(--disp);font-weight:800;font-size:42px;line-height:1}
+.horas .sh{background:color-mix(in srgb,var(--foco) 14%,var(--tarima))}.horas .sh strong{color:var(--foco)}
+.lugar{padding-top:var(--g3);font-family:var(--mono);font-size:24px;letter-spacing:.12em;text-transform:uppercase;text-align:center}
+.lugar span{color:var(--c)}
+.pie{margin-top:var(--g4);display:flex;align-items:stretch;justify-content:center;gap:34px}
+.pie .col2{display:flex;flex-direction:column;align-items:center;gap:12px}
+.pie .logo{height:var(--lh);display:flex;align-items:center;justify-content:center}
+.pie .col2 span{display:block;font-family:var(--mono);color:var(--texto);white-space:nowrap;line-height:1}
+.pie img{display:block;height:auto}.pie .krb{width:var(--lw1)}.pie .loc{width:var(--lw2)}
+.pie i{width:2px;align-self:center;height:90px;background:rgba(243,238,230,.4)}
+</style></head><body>
+<div class="fondo"></div><canvas id="red"></canvas>
+<div class="caja">
+  <div class="tit"><h2>Cartelera <b>Diciembre</b></h2><i></i><span class="tag" id="local"></span></div>
+  <div class="zona" id="zona"></div>
+  <div class="horas" id="horas"></div>
+  <div class="lugar" id="lugar"></div>
+  <div class="pie" id="pie"></div>
+</div>
+<script src="datos.js"></script>
+<script>
+const Q=new URLSearchParams(location.search);const l=Q.get('l')||'kennedy';const V=Q.get('v')||'A';const story=Q.get('f')==='historia';const H=story?1920:1350;
+const LOC={kennedy:{c:'#47b8e6',onc:'#06131a',n:'Mercado Kennedy',logo:'../logo-kennedy.png',ig:'@krbstage',igLoc:'@mercadokennedy_',
+    lugar:'4.º piso · <span>Parque Arauco</span> · Edificio Oriente',
+    cols:[['Jue','Jueves',['Shows <b>21:00</b>','<b>+ Noche de juegos 20:15</b>']],['Vie','Viernes',['Karaoke Night Show <b>21:00</b>']],['Sáb','Sábado',['Shows <b>21:00</b>','<b>+ Karaoke</b>']]],
+    horas:[['Noche de juegos · jueves','20:15'],['Shows','21:00',1]]},
+  frida:{c:'#e0338f',onc:'#fff',n:'Frida Kahlo',logo:'../logo-frida.png',ig:'@krbstage4',lugar:'Qinto · <span>Cenco Costanera</span>',
+    cols:[['Vie','Viernes',['Dobles <b>21:00</b>']],['Sáb','Sábado',['Dobles <b>21:00</b>']],['Dom','Domingo',['Tarde de juegos <b>14:00</b>']]],
+    horas:[['Dobles · viernes y sábado','21:00',1],['Tarde de juegos · domingo','14:00',1]]},
+  tobalaba:{c:'#e5413a',onc:'#fff',n:'Tobalaba',eg:true,ig:'@krbstage3',lugar:'Espacio Gastronómico · <span>Mallplaza Tobalaba</span>',
+    horas:[['Noche de juegos','19:30'],['Show','20:15',1],['Karaoke','21:15']]}};
+const L=LOC[l],F=DATOS[l];
+const set=(k,v)=>document.documentElement.style.setProperty(k,v);
+set('--H',H+'px');set('--c',L.c);set('--onc',L.onc);document.body.classList.add('v'+V);
+set('--pad',story?'150px':'60px');set('--ft',story?'64px':'58px');
+set('--g1',story?'40px':'26px');set('--g2',story?'30px':'22px');set('--g3',story?'30px':'20px');set('--g4',story?'30px':'22px');
+if(L.eg){document.getElementById('local').outerHTML='<div class="eg"><span class="e1">Espacio</span><span class="e2">Gastronómico</span><span class="e3">de Mallplaza Tobalaba</span></div>';set('--eg1',story?'56px':'46px');set('--eg2',story?'36px':'30px');set('--eg3',story?'19px':'16px')}
+else document.getElementById('local').textContent=L.n;
+const e=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const tarjeta=(x,conMas)=>`<div class="tj${x.dia==='Dom'?' dom':''}">${V==='A'?'<div class="arr">':''}<div class="num"><small>${x.dia}</small>${x.num}</div><div class="circ${x.tipo==='icono'?' icono':''}"><img src="${x.img}" alt=""></div>${V==='A'?'</div>':''}
+  <div class="txt">${x.antes?`<div class="et">${e(x.antes)}</div>`:''}<div class="nom">${e(x.titulo)}</div>${conMas&&x.mas?`<span class="chip">${e(x.mas)}</span>`:''}</div></div>`;
+const zona=document.getElementById('zona');
+let horas=true;
+if(V==='A'){
+  let cols;
+  if(l==='tobalaba') cols=F.map(x=>({t:'Viernes '+x.num,sub:[],items:[x],mas:true}));
+  else { cols=L.cols.map(c=>({t:c[1],sub:c[2],items:F.filter(x=>x.dia===c[0]),mas:false})); horas=false; }
+  zona.style.gridTemplateColumns=`repeat(${cols.length},1fr)`;
+  // en el encabezado ya va lo fijo de cada día: la tarjeta no lo repite (Frida y Kennedy)
+  const filas=Math.max(...cols.map(c=>c.items.length));
+  zona.innerHTML=cols.map(c=>`<div class="col"><div class="cab"><h4>${c.t}</h4>${c.sub.map(s=>`<p>${s}</p>`).join('')}</div>${c.items.map(x=>tarjeta(l==='kennedy'&&x.dia==='Vie'?{...x,antes:''}:x,c.mas)).join('')}</div>`).join('');
+  zona.dataset.filas=filas;
+} else {
+  zona.innerHTML=F.map(x=>tarjeta(x,true)).join('');
+}
+if(horas)document.getElementById('horas').innerHTML=L.horas.map(h=>`<div class="${h[2]?'sh':''}"><small>${h[0]}</small><strong>${h[1]}</strong></div>`).join('');
+else document.getElementById('horas').style.display='none';
+document.getElementById('lugar').innerHTML=L.lugar;
+set('--lw1',story?'150px':'130px');set('--lw2',(l==='frida'?.74:1)*(story?270:236)+'px');set('--lh',story?'96px':'82px');
+const pie=document.getElementById('pie');
+pie.innerHTML=`<div class="col2"><div class="logo"><img class="krb" src="../krb-stage.svg" alt=""></div><span>${L.ig}</span></div>`+(L.logo?`<i></i><div class="col2"><div class="logo"><img class="loc" src="${L.logo}" alt=""></div>${L.igLoc?`<span>${L.igLoc}</span>`:''}</div>`:'');
+document.fonts.ready.then(()=>{
+  pie.querySelectorAll('.col2 span').forEach(sp=>{const w=sp.parentElement.querySelector('img').getBoundingClientRect().width;sp.style.fontSize='40px';sp.style.fontSize=40*w/sp.getBoundingClientRect().width+'px'});
+  // medidas según el alto que queda
+  const zh=zona.getBoundingClientRect().height;
+  if(V==='A'){
+    const filas=+zona.dataset.filas, cabh=l==='tobalaba'?(story?80:64):l==='kennedy'?(story?144:120):(story?120:96), gy=story?16:12; set('--cabh',cabh+'px');set('--gy',gy+'px');set('--gx',(story?20:18)+'px');
+    const th=Math.floor((zh-cabh-gy*filas)/filas); set('--th',th+'px');
+    const big=l==='tobalaba'; const cw=Math.min(big?300:(story?190:150),Math.round(th*(big?.5:.56)));
+    set('--cw',cw+'px');set('--fn',Math.round(big?120:Math.min(78,th*.36))+'px');set('--fdia',(big?22:16)+'px');
+    set('--fcab',(story?60:50)+'px');set('--fsub',(story?20:17)+'px');
+    set('--fs',(big?(story?72:60):(story?48:42))+'px');set('--fa',(big?17:15)+'px');set('--fm',(big?40:26)+'px');
+    if(big){document.querySelectorAll('.vA .tj .arr').forEach(a=>{a.style.flexDirection='column';a.style.alignItems='center';a.style.gap='22px'})}
+  } else {
+    const n=F.length, filas=Math.ceil(n/2), gy=story?16:12; set('--gx',(story?18:16)+'px');document.querySelector('.zona').style.rowGap=gy+'px';
+    const th=Math.floor((zh-gy*(filas-1))/filas); set('--th',th+'px');
+    set('--cw',Math.round(Math.min(th-20,story?240:150))+'px');set('--fn',Math.round(Math.min(70,th*.44))+'px');set('--fw',Math.round(Math.min(90,th*.6))+'px');set('--gc',(story?18:14)+'px');
+    set('--fdia','15px');set('--fs',(story?44:36)+'px');set('--fa','14px');set('--fm','24px');
+  }
+  // nombres nunca cortados ni tocando bordes: se parten en 2 líneas y, si igual no caben, se achican
+  requestAnimationFrame(()=>{document.querySelectorAll('.tj').forEach(t=>{const tx=t.querySelector('.txt'),nm=t.querySelector('.nom'),et=t.querySelector('.et');
+    let fs=parseFloat(getComputedStyle(nm).fontSize);
+    const cabe=()=>nm.scrollWidth<=tx.clientWidth&&t.scrollHeight<=t.clientHeight+2&&[...nm.textContent.split(' ')].every(w=>{const s=document.createElement('span');s.textContent=w;s.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;font:inherit';nm.appendChild(s);const ok=s.getBoundingClientRect().width<=tx.clientWidth;s.remove();return ok});
+    while(!cabe()&&fs>16){fs-=1;nm.style.fontSize=fs+'px'}
+    if(et){let ls=.14;while(et.scrollWidth>tx.clientWidth&&ls>0){ls-=.02;et.style.letterSpacing=ls+'em'}}});
+    document.body.dataset.listo=1});
+});
+const cv=document.getElementById('red'),x=cv.getContext('2d');cv.width=1080;cv.height=H;let sd=7;const r=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+const col=[L.c,'#f4bf5a','#ffffff'];const pts=[];for(let i=0;i<40;i++){const lado=r()<.5;pts.push({x:lado?r()*46:1034+r()*46,y:r()*H,c:col[Math.floor(r()*3)]})}
+x.lineWidth=1.2;for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const p=pts[i],q=pts[j],d=Math.hypot(p.x-q.x,p.y-q.y);if(d>170)continue;x.globalAlpha=(1-d/170)*.35;x.strokeStyle='#fff';x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.stroke()}
+for(const p of pts){x.globalAlpha=.85;x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,3,0,7);x.fill()}
+</script></body></html>
