@@ -271,4 +271,6 @@ const cv=document.getElementById('red'),x=cv.getContext('2d');cv.width=1080;cv.h
 const col=[L.c,'#f4bf5a','#ffffff'];const pts=[];for(let i=0;i<40;i++){const lado=r()<.5;pts.push({x:lado?r()*60:1020+r()*60,y:r()*H,c:col[Math.floor(r()*3)]})}
 x.lineWidth=1.2;for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const p=pts[i],q=pts[j],d=Math.hypot(p.x-q.x,p.y-q.y);if(d>170)continue;x.globalAlpha=(1-d/170)*.35;x.strokeStyle='#fff';x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.stroke()}
 for(const p of pts){x.globalAlpha=.85;x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,3,0,7);x.fill()}
-</script></body></html>
+</script>
+<script>/* dx: corre a la persona (y su luz) a la izquierda (Cote, 1 dic: «Todos los artistas un poco mas a la izquierda… los que no estan centrados») */(function(){var d=new URLSearchParams(location.search).get('dx');if(!d)return;var t=d+'px 0';var im=document.getElementById('foto');if(im)im.style.translate=t;var fx=document.querySelector('.foto .fx');if(fx)fx.style.translate=t})();</script>
+</body></html>
