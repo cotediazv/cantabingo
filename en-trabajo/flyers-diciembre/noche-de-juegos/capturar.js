@@ -6,7 +6,7 @@ const { startServer } = require(R + '/test/helpers');
 const { chromium } = require('playwright');
 const fx = JSON.parse(JSON.stringify(require(R + '/test/e2e/fixture.json')));
 const LOCAL = process.env.LOCAL || 'kennedy', MODO = process.env.MODO || 'base';
-const COL = { kennedy: '#47b8e6', tobalaba: '#e5413a' }[LOCAL];
+const COL = { kennedy: '#47b8e6', tobalaba: '#e5413a', frida: '#e0338f' }[LOCAL];
 for (const s of Object.values(fx.sessions)) { s.theme = LOCAL; s.name = 'Noche de juegos'; }
 for (const p of Object.values(fx.projects)) { p.theme = LOCAL; p.name = 'Noche de juegos'; }
 const { sid, phone } = fx.fixture; const OUT = process.argv[2];
@@ -36,6 +36,13 @@ if (MODO === 'signup') {
   v.players = v.players.slice(0, 1); v.players[0].thing = 'Bésame mucho · Consuelo Velázquez';
   Object.assign(v, { phase: 'voting', signup: true, signupUntil: Date.now() + 3600000, open: null, onstage: null, sample: null, rank: [], revealed: 0, final: null, winner: null });
 }
+if (MODO === 'objvoto') {
+  const v = fx.vote; v.mode = 'objeto'; v.title = '';
+  const ob = ['Un zapato de payaso', 'Una tetera con forma de gato', 'Un teléfono de disco'];
+  v.players.forEach((p, i) => { p.thing = ob[i % 3]; p.done = i < 2; });
+  const on = v.players[2] || v.players[0]; on.votes = {}; on.voters = {};
+  Object.assign(v, { phase: 'voting', open: on.id, onstage: on.id, openUntil: Date.now() + 3600000, sample: null, rank: [], revealed: 0, final: null, winner: null, signup: false });
+}
 if (MODO === 'desafio') {
   const d = fx.desafio;
   Object.assign(d, { phase: 'question', team: [d.player], lostAt: 0, out: '', stageBy: [d.player, null, null], prizes: ['Premio 1', 'Premio 2', 'Premio 3'], step: 6, chosen: null, hidden: [], outcome: null,
@@ -54,7 +61,7 @@ if (MODO === 'desafio') {
     await p.screenshot({ path: path.join(OUT, name + '.png') }); await ctx.close(); console.log('ok', name);
   }
   const TV = { width: 1920, height: 1080 }, CEL = { width: 390, height: 844 };
-  const run = { base: [['bingo', 'tablero-bingo', 'cel-bingo'], ['voto', 'objeto-tablero', 'objeto-cel']], rosko: [['rueda', 'rosko-tablero', 'rosko-cel']], festival: [['voto', 'festival-tablero-voto', 'festival-cel-voto']], desafio: [['desafio', 'desafio-tablero-desafio', 'desafio-cel-desafio']], signup: [['voto', 'festival-tablero-signup', 'festival-cel-signup']] }[MODO];
+  const run = { base: [['bingo', 'tablero-bingo', 'cel-bingo'], ['voto', 'objeto-tablero', 'objeto-cel']], rosko: [['rueda', 'rosko-tablero', 'rosko-cel']], festival: [['voto', 'festival-tablero-voto', 'festival-cel-voto']], desafio: [['desafio', 'desafio-tablero-desafio', 'desafio-cel-desafio']], signup: [['voto', 'festival-tablero-signup', 'festival-cel-signup']], objvoto: [['voto', 'objeto-tablero-voto', 'objeto-cel-voto']] }[MODO];
   for (const [st, t, c] of run) {
     await srv.admin.post('/api/stage', { show: st });
     if (MODO === 'rosko') await srv.admin.post('/api/wheels/' + Object.keys(fx.wheels)[0] + '/act', { action: 'start' });
