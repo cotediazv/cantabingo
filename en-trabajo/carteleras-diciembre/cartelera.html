@@ -37,6 +37,8 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:var(--noche);c
 .que strong{display:block;font-family:var(--disp);font-weight:900;font-size:var(--sf);text-transform:uppercase;line-height:.95;white-space:nowrap;margin-top:4px}
 .que em{font-style:normal;color:var(--foco);font-family:var(--disp);font-weight:800;font-size:calc(var(--sf) * .62);letter-spacing:.04em;margin-left:14px;text-transform:uppercase;vertical-align:.08em}
 /* con pocas fechas (Tobalaba): «+ Karaoke» en su propia línea, bajo el nombre */
+/* «Viernes entretenidos · Noche de juegos» en un color más claro que destaque y de borde a borde del texto (Cote, 1 dic: «que sea con un color mas claro que se destaque y sea ancho entre margen y margen») */
+.pocos .que small{color:color-mix(in srgb,var(--c) 35%,#fff);letter-spacing:.12em;display:block}
 .pocos .que em{display:block;margin:10px 0 0}
 
 .hora{flex:none;width:var(--hw);height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;border-left:2px solid var(--linea)}
@@ -109,6 +111,10 @@ document.getElementById('horas').innerHTML=D.horas.map(([a,b])=>`<div><small>${a
 // nada se corta: si un texto no cabe a lo ancho, se achica
 document.fonts.ready.then(()=>{
   document.querySelectorAll('.que').forEach(q=>{const w=q.clientWidth-44;for(const el of q.querySelectorAll('strong,small')){let fs=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>w&&fs>12){fs-=1;el.style.fontSize=fs+'px'}}});
+  // con pocas fechas, la línea de arriba del nombre se agranda hasta llenar el ancho del recuadro
+  if(pocos)document.querySelectorAll('.que').forEach(q=>{const el=q.querySelector('small');if(!el)return;const w=q.clientWidth-44;el.style.whiteSpace='nowrap';el.style.display='inline-block';let fs=parseFloat(getComputedStyle(el).fontSize);while(el.offsetWidth<w&&fs<80){fs+=.5;el.style.fontSize=fs+'px'}while(el.offsetWidth>w&&fs>10){fs-=.25;el.style.fontSize=fs+'px'}
+    // el último ajuste fino, con el espacio entre letras, para que llegue justo al borde
+    const n=el.textContent.length;let ls=parseFloat(getComputedStyle(el).letterSpacing)||0;el.style.letterSpacing=(ls+(w-el.offsetWidth)/n)+'px';el.style.display='block'});
   // las filas de horas van todas del mismo tamaño: el de la que menos cabe
   let hmin=99;document.querySelectorAll('.horas div').forEach(r=>{const s=r.querySelector('span');const w=r.clientWidth-(story?0:r.querySelector('small').offsetWidth)-40;let fs=parseFloat(getComputedStyle(s).fontSize);while(s.scrollWidth>w&&fs>12){fs-=.5;s.style.fontSize=fs+'px'}hmin=Math.min(hmin,fs)});
   document.querySelectorAll('.horas span').forEach(s=>s.style.fontSize=hmin+'px');
