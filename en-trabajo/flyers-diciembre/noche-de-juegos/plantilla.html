@@ -157,6 +157,11 @@ if(LOC==='kennedy'){document.getElementById('tag').textContent='Mercado Kennedy'
   document.getElementById('lugar').innerHTML='Espacio Gastronómico · <span>Mallplaza Tobalaba</span>';
   document.getElementById('pie').innerHTML='<div class="col"><img class="krb" src="../krb-stage.svg" alt=""><span>@krbstage3</span></div>';}
 const arte=document.getElementById('arte'),tit=document.getElementById('titulo'),J5=document.getElementById('j5');
+// flyer general: el título en una línea de margen a margen, de 60 a 1020 px (Cote, 1 dic: «Los nombres todavia no estan de margen a margen»)
+const fit1=()=>{if(!Q.get('dias')||tit.dataset.una)return;tit.dataset.una=1;const t1=tit.querySelector('.t1'),t2=tit.querySelector('.t2');
+  [t1,t2].forEach(x=>{x.style.display='inline';x.style.marginTop='0'});t2.style.marginLeft='.18em';tit.style.whiteSpace='nowrap';tit.style.textAlign='left';
+  const rg=document.createRange();const w=()=>{rg.selectNodeContents(tit);return rg.getBoundingClientRect().width};let f=100;t1.style.fontSize=t2.style.fontSize=f+'px';
+  for(let i=0;i<500&&w()<959;i++){f+=1;t1.style.fontSize=t2.style.fontSize=f+'px'}for(let i=0;i<200&&w()>960;i++){f-=.25;t1.style.fontSize=t2.style.fontSize=f+'px'}};
 let sd={k03:3,k10:5,k17:9,t04:13,t11:17,t18:21}[K];const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
 const add=(h)=>arte.insertAdjacentHTML('beforeend',h);
 const confeti=(n,x0,y0,x1,y1)=>{const col=Q.get('color')==='1'?['#f4bf5a','#47b8e6','#e0338f','#3fcf8e','#9b6bff','#ffffff']:[C.c,'#f4bf5a','#ffffff','#ffd98a'];for(let i=0;i<n;i++){const x=x0+rnd()*(x1-x0),y=y0+rnd()*(y1-y0),w=8+rnd()*10,h=18+rnd()*16;add(`<i class="conf" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${col[i%col.length]};transform:rotate(${rnd()*360}deg);opacity:${.65+rnd()*.35}"></i>`)}};
@@ -191,6 +196,12 @@ if(K==='k03'){ // Bingo: bolitas y el cartón en el celular a la izquierda; Gonz
   cel('cel-bingo.jpg',story?420:380,story?260:150,story?270:220,story?520:315,'rotate(-4deg)',6);
   if(Q.get('dias')){GZM='linear-gradient(180deg,#000 78%,transparent 99%)';gonz(story?585:(LOC==='tobalaba'?640:690),story?320:(LOC==='tobalaba'?175:100),story?470:330,4)} // flyer general: Gonzalo con más cuerpo, hasta la cintura (Cote, 1 dic: «no tiene sentido que este cortado»)
   else gonz(story?660:650,story?330:160,story?420:380,4);
+  if(Q.get('dias')){ // los otros 4 juegos en pantallas chicas, con la marca del local y sin QR (Cote, 1 dic: «En los flyers de juegos poner los 5 juegos»)
+    const M=[['rosko','#47b8e6'],['festival','#e0338f'],['objeto','#3fcf8e'],['desafio','#9b6bff']];
+    const mini=(k,c,x,y,w,h,r,z)=>add(`<div class="mini" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;transform:rotate(${r}deg);z-index:${z};border:3px solid ${c};background:#0c0b12;box-shadow:0 12px 30px rgba(0,0,0,.55),0 0 22px color-mix(in srgb,${c} 45%,transparent);overflow:hidden"><img src="../fotos-trabajo/jg-${LOC}/${k}.jpg" alt="" style="width:100%;height:100%;object-fit:cover;object-position:0 0;display:block"></div>`);
+    if(story) M.forEach((m,i)=>mini(m[0],m[1],40+(i%2)*204,712+Math.floor(i/2)*134,192,120,i%2?3:-3,3));
+    else M.forEach((m,i)=>mini(m[0],m[1],40+i*135,462,190,118,[-8,-3,2,7][i],3));
+  }
   confeti(story?40:30,40,Y(140),1040,Y(520));
 }
 if(K==='k10'){ // ¿Quién quiere ser ganador?: Gonzalo a la izquierda; la pregunta en pantalla y en el celular a la derecha; título abajo a la derecha
@@ -233,7 +244,7 @@ if(K==='t18'){ // Bingo: Gonzalo a la izquierda, el cartón en el celular derech
 }
 document.fonts.ready.then(()=>{
   const ab=document.querySelector('.abajo').getBoundingClientRect().top;
-  J5.style.left='60px';J5.style.right='60px'; J5.style.top=(ab-22-(L.f==='arco'?16:0)-J5.offsetHeight)+'px';
+  fit1();J5.style.left='60px';J5.style.right='60px'; J5.style.top=(ab-22-(L.f==='arco'?16:0)-J5.offsetHeight)+'px';
   if(/arriba/.test(L.t)) tit.style.top=(document.querySelector('.tit').getBoundingClientRect().bottom+(story?40:18))+'px';
   else { const jt=J5.getBoundingClientRect().top-(/escalera/.test(L.f)?36:0); tit.style.top=(jt-18-tit.offsetHeight)+'px'; }
   const fs=[...J5.children];
