@@ -84,6 +84,16 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:var(--noche);c
 .tel.medio .pant{-webkit-mask:linear-gradient(180deg,#000 55%,transparent 92%);mask:linear-gradient(180deg,#000 55%,transparent 92%)}
 .tel.medio{background:none;box-shadow:none}.tel.medio::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;border-radius:54px;border:14px solid #1d1b22;border-bottom:0;-webkit-mask:linear-gradient(180deg,#000 55%,transparent 92%);mask:linear-gradient(180deg,#000 55%,transparent 92%);pointer-events:none}
 .sombra{position:absolute;left:0;right:0;z-index:5;pointer-events:none}
+
+/* === Más color, como el aprobado de Noche de juegos Tobalaba 4 (Cote, 1 dic), ?color=1 === */
+.color .fondo{background:radial-gradient(ellipse 70% 40% at 50% 18%,rgba(224,51,143,.85) 0,transparent 72%),radial-gradient(ellipse 50% 40% at 10% 42%,rgba(155,107,255,.7) 0,transparent 70%),radial-gradient(ellipse 50% 40% at 92% 48%,rgba(71,184,230,.55) 0,transparent 70%),radial-gradient(ellipse 60% 25% at 50% 60%,rgba(244,191,90,.4) 0,transparent 70%),linear-gradient(180deg,#3a1236 0,#24123a 48%,#0c0b12 74%,#07060c)}
+.color .haces{position:absolute;left:0;top:0;width:1080px;height:var(--H);z-index:1;pointer-events:none;mix-blend-mode:screen;-webkit-mask:linear-gradient(180deg,#000 0,#000 55%,transparent 80%);mask:linear-gradient(180deg,#000 0,#000 55%,transparent 80%)}
+.color .titulo{text-shadow:0 0 30px rgba(244,191,90,.35),0 8px 40px rgba(0,0,0,.65)}
+.color .titulo .t2{text-shadow:0 0 40px rgba(244,191,90,.55),0 8px 40px rgba(0,0,0,.65)}
+.color .ficha b{border-top:8px solid var(--g)}
+.color .ficha{background:linear-gradient(180deg,color-mix(in srgb,var(--g) 45%,#15131e),color-mix(in srgb,var(--g) 18%,#15131e));box-shadow:0 14px 30px rgba(0,0,0,.6),inset 0 0 0 2px color-mix(in srgb,var(--g) 55%,transparent)}
+.color .ficha.pro{background:var(--foco);box-shadow:0 0 0 4px var(--g),0 0 40px var(--g)}
+.color img.gonz{filter:drop-shadow(0 0 2px rgba(255,255,255,.7)) drop-shadow(0 0 16px var(--gz)) drop-shadow(0 20px 40px rgba(0,0,0,.5)) !important}
 </style></head><body>
 <div class="lienzo" id="L">
   <div class="fondo"></div><div class="rayos"></div>
@@ -104,7 +114,7 @@ document.getElementById('dia').textContent=({bingo:'06',rosko:'13',festival:'20'
 const arte=document.getElementById('arte'),tit=document.getElementById('titulo'),J5=document.getElementById('j5');
 let sd=11;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
 const add=(h)=>arte.insertAdjacentHTML('beforeend',h);
-const confeti=(n,x0,y0,x1,y1)=>{const col=['#e0338f','#f4bf5a','#ffffff','#ff7ab8'];for(let i=0;i<n;i++){const x=x0+rnd()*(x1-x0),y=y0+rnd()*(y1-y0),w=8+rnd()*10,h=18+rnd()*16;add(`<i class="conf" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${col[i%4]};transform:rotate(${rnd()*360}deg);opacity:${.65+rnd()*.35}"></i>`)}};
+const confeti=(n,x0,y0,x1,y1)=>{const col=Q.get('color')==='1'?['#f4bf5a','#47b8e6','#e0338f','#3fcf8e','#9b6bff','#ffffff']:['#e0338f','#f4bf5a','#ffffff','#ff7ab8'];for(let i=0;i<n;i++){const x=x0+rnd()*(x1-x0),y=y0+rnd()*(y1-y0),w=8+rnd()*10,h=18+rnd()*16;add(`<i class="conf" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${col[i%col.length]};transform:rotate(${rnd()*360}deg);opacity:${.65+rnd()*.35}"></i>`)}};
 const bola=(x,y,s,n,l,rot)=>add(`<div class="bola" style="--s:${s}px;left:${x}px;top:${y}px;width:${s}px;height:${s}px;font-size:${s*.48}px;transform:rotate(${rot||0}deg)"><small>${l}</small>${n}</div>`);
 const tel=(src,x,y,w,tf,z,cls)=>add(`<div class="tel ${cls||''}" style="left:${x}px;top:${y}px;width:${w}px;height:${w*2.164}px;transform:${tf||'none'};z-index:${z||4}"><div class="pant"><img src="${src}"></div></div>`);
 // recorte de una captura de 1920x1080 (coordenadas en la pantalla original)
@@ -113,7 +123,9 @@ const crop=(src,sx,sy,sw,sh,x,y,w,tf,z,extra)=>{const k=w/sw;add(`<div class="cr
 const gonz=(x,y,w,z)=>{const h=w*941/663;add(`<div class="glow" style="left:${x-w*.25}px;top:${y+h*.05}px;width:${w*1.5}px;height:${h*.8}px;background:radial-gradient(ellipse at 50% 40%,rgba(224,51,143,.55),transparent 65%);filter:none;z-index:${z-1}"></div>`);
   add(`<img class="gonz" src="fotos-trabajo/gonzalo.png" alt="" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;z-index:${z};filter:drop-shadow(0 20px 40px rgba(0,0,0,.55));-webkit-mask:linear-gradient(180deg,#000 68%,transparent 92%);mask:linear-gradient(180deg,#000 68%,transparent 92%)">`)};
 const NOMBRES=[['bingo','Bingo','ficha-bingo.jpg'],['rosko','El Rosko','ficha-rosko.jpg'],['festival','El Festival','ficha-festival.jpg'],['objeto','El objeto más extraño','ficha-objeto.jpg'],['desafio','¿Quién quiere ser ganador?','ficha-desafio.jpg']];
-J5.innerHTML=NOMBRES.map(n=>`<div class="ficha${n[0]===P?' pro':''}"><img src="${n[2]}" alt=""><b>${n[1]}</b></div>`).join('');
+const GC={bingo:'#f4bf5a',rosko:'#47b8e6',festival:'#e0338f',objeto:'#3fcf8e',desafio:'#9b6bff'};const COLOR=Q.get('color')==='1';
+if(COLOR){document.body.classList.add('color');document.documentElement.style.setProperty('--gz',GC[P]);const B=[['#e0338f',8,190],['#47b8e6',24,170],['#f4bf5a',50,182],['#9b6bff',74,192],['#3fcf8e',92,172]];document.getElementById('L').insertAdjacentHTML('afterbegin','<div class="haces" style="background:'+B.map(([c,x,a])=>`conic-gradient(from ${a-8}deg at ${x}% -4%,transparent 0deg,${c}b0 4deg,${c}55 9deg,transparent 16deg)`).join(',')+'"></div>');}
+J5.innerHTML=NOMBRES.map(n=>`<div class="ficha${n[0]===P?' pro':''}" style="--g:${GC[n[0]]}"><img src="${n[2]}" alt=""><b>${n[1]}</b></div>`).join('');
 R.setProperty('--fj',story?'30px':'27px');R.setProperty('--fh2',story?'72px':'62px');
 R.setProperty('--f1',story?'150px':'118px');R.setProperty('--f2',story?'236px':'186px');
 const oy=story?150:0, sy=story?1.5:1, Y=(y)=>oy+(y-140)*sy+140;
@@ -134,7 +146,6 @@ if(P==='rosko'){
   const w=story?1300:1000, k=w/700; crop('rosko-tablero.jpg',115,310,700,470,(1080-w)/2,(story?820:590)-380*k,w,'rotate(-4deg)',2,'background:none;box-shadow:none;-webkit-mask:linear-gradient(90deg,transparent,#000 9%),linear-gradient(0deg,transparent,#000 6%);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 9%),linear-gradient(0deg,transparent,#000 6%);mask-composite:intersect');
   { const cx=(1080-w)/2+372*k, cy=(story?820:590)-380*k+350*k, r=215*k; add(`<div style="position:absolute;left:${cx-r}px;top:${cy-r}px;width:${2*r}px;height:${2*r}px;border-radius:50%;background:radial-gradient(circle,rgb(66,21,52) 0,rgb(62,20,49) 58%,rgba(60,20,48,0) 76%);z-index:3"></div>`); }
   gonz(story?330:355,story?330:225,story?420:370,4);
-  add(`<div class="card" style="left:${story?700:780}px;top:${Y(170)}px;width:${story?320:260}px;transform:perspective(1200px) rotateY(-14deg) rotateZ(5deg);z-index:6"><img src="trivia-card.jpg"></div>`);
   confeti(story?40:28,40,Y(140),1040,Y(600));
 }
 if(P==='festival'){
@@ -147,8 +158,7 @@ if(P==='festival'){
 if(P==='desafio'){
   // dom 27 · ¿Quién quiere ser ganador?: en diagonal, la escalera de premios a la derecha y la pregunta con sus 4 alternativas a la izquierda; título abajo a la izquierda
   document.querySelector('.rayos').style.setProperty('--ry',Y(420)+'px');
-  crop('desafio-tablero-desafio.jpg',1262,272,610,484,story?620:650,Y(145),story?400:360,'perspective(1400px) rotateY(-16deg) rotateZ(-5deg)',3);
-  crop('desafio-tablero-desafio.jpg',14,150,1236,800,40,Y(150),story?580:520,'perspective(1400px) rotateY(12deg) rotateZ(3deg)',4);
+  crop('desafio-tablero-desafio.jpg',14,150,1236,800,story?30:40,Y(140),story?640:500,'perspective(1400px) rotateY(12deg) rotateZ(3deg)',4);
   gonz(story?660:680,Y(story?400:395),story?380:340,5);
   confeti(story?60:44,40,Y(140),1040,Y(600));
 }
@@ -166,7 +176,7 @@ document.fonts.ready.then(()=>{
   // confeti lejos del título (un papelito sobre una letra parece una tilde)
   { const b=tit.getBoundingClientRect(); document.querySelectorAll('.conf').forEach(c=>{const r=c.getBoundingClientRect(); if(r.right>b.left-50&&r.left<b.right+50&&r.bottom>b.top-60&&r.top<b.bottom+30) c.remove();}); }
   // sombra para que el título se lea encima del arte
-  const tt=tit.getBoundingClientRect(); add(`<div class="sombra" style="top:${tt.top-60}px;height:${tt.height+120}px;background:radial-gradient(ellipse 70% 60% at ${L.t==='der'?'75%':L.t==='izq'?'25%':'50%'} 50%,rgba(12,11,18,${P==='rosko'?.97:.85}),${P==='rosko'?'rgba(12,11,18,.6) 55%,':''}transparent 78%)"></div>`);
+  const tt=tit.getBoundingClientRect(); add(`<div class="sombra" style="top:${tt.top-60}px;height:${tt.height+120}px;background:radial-gradient(ellipse 70% 60% at ${L.t==='der'?'75%':L.t==='izq'?'25%':'50%'} 50%,rgba(12,11,18,${P==='rosko'?.97:(Q.get('color')==='1'?.55:.85)}),${P==='rosko'?'rgba(12,11,18,.6) 55%,':''}transparent 78%)"></div>`);
   const jt=J5.getBoundingClientRect().top; add(`<div class="sombra" style="top:${jt-50}px;height:${H-jt+50}px;background:linear-gradient(180deg,rgba(12,11,18,0),rgba(12,11,18,.9) 50px,#0c0b12 140px)"></div>`);
   document.body.dataset.listo=1});
 </script></body></html>
