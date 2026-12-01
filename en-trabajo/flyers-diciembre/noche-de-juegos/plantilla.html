@@ -184,14 +184,13 @@ if(K==='t04'){ // El Festival: la pantalla real arriba, ancha e inclinada; Gonza
 }
 if(K==='t11'){ // El objeto más extraño: título arriba al centro; la pantalla del objeto con la nota al centro; teléfono a la derecha; Gonzalo a la izquierda
   ry.setProperty('--ry',Y(520)+'px');
-  crop('objeto-tablero.jpg',40,170,1120,820,story?330:350,Y(story?430:420),story?620:560,'perspective(1600px) rotateY(-12deg) rotateZ(2deg)',3);
-  tel('objeto-cel.jpg',story?850:860,Y(story?470:440),story?170:140,'rotateZ(10deg)',4,'medio');
+  crop('objeto-tablero.jpg',200,360,800,490,story?360:420,Y(story?470:440),story?600:470,'perspective(1600px) rotateY(-12deg) rotateZ(2deg)',3);
   gonz(story?20:30,Y(story?400:400),story?400:340,5);
   confeti(story?30:22,40,Y(380),1040,Y(600));
 }
 if(K==='t18'){ // Bingo: el cartón del celular al centro, enorme y de frente; bolitas alrededor; Gonzalo a la derecha; título abajo al centro
   ry.setProperty('--ry',Y(330)+'px');
-  tel('cel-bingo.jpg',story?300:330,Y(story?150:140),story?330:270,'perspective(1400px) rotateY(-14deg) rotateZ(6deg)',3);
+  tel('cel-bingo.jpg',story?320:370,Y(story?150:130),story?300:205,'perspective(1400px) rotateY(-14deg) rotateZ(6deg)',3,'medio');
   bola(story?60:60,Y(story?200:180),story?200:160,'47','G',-10); bola(story?150:150,Y(story?450:380),story?110:88,'22','I',8);
   gonz(story?640:640,Y(story?230:210),story?400:350,5);
   confeti(story?44:32,40,Y(140),1040,Y(540));
