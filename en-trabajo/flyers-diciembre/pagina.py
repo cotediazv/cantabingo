@@ -20,7 +20,7 @@ for l, slug, nom, col in LOC:
     # la cartelera del mes, arriba de todo (orden de Code 0, 1 dic: «mete las 3 carteleras en la página… arriba de cada local»)
     LOCF = {'kennedy': 'kennedy', 'frida': 'frida', 'tobalaba': 'tobalaba'}
     imgs = []
-    for fmt, etiqueta, medida, ancho in (('post', 'Publicación', '1080 × 1350', 360), ('historia', 'Historia', '1080 × 1920', 300)):
+    for fmt, etiqueta, medida, ancho in (('post', 'Publicación', '2160 × 2700', 360), ('historia', 'Historia', '2160 × 3840', 300)):
         archivo = f'2026-12_{slug}_cartelera_{fmt}.jpg'
         shutil.copy(os.path.join(AQUI, 'cartelera-fotos', f'cartelera-{LOCF[l]}-{fmt}.jpg'), os.path.join(DEST, archivo))
         im = Image.open(os.path.join(DEST, archivo)); im.thumbnail((ancho, 10000))
@@ -38,7 +38,7 @@ for l, slug, nom, col in LOC:
         fecha = re.sub(r' 0(\d) ', r' \1 ', fecha)
         if q.get('fechaPagina'): fecha = q['fechaPagina']  # un solo flyer para varias fechas (Piano Man, pedido de Cote)
         imgs = []
-        for fmt, etiqueta, medida, ancho in (('post', 'Publicación', '1080 × 1350', 360), ('historia', 'Historia', '1080 × 1920', 300)):
+        for fmt, etiqueta, medida, ancho in (('post', 'Publicación', '2160 × 2700', 360), ('historia', 'Historia', '2160 × 3840', 300)):
             archivo = f'{n}_{fmt}.jpg'
             shutil.copy(os.path.join(AQUI, 'salida', archivo), os.path.join(DEST, archivo))
             im = Image.open(os.path.join(DEST, archivo)); im.thumbnail((ancho, 10000))
