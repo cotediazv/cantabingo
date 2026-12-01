@@ -31,6 +31,11 @@ if (MODO === 'festival') {
   const on = v.players[2]; on.votes = {}; on.voters = {};
   Object.assign(v, { phase: 'voting', open: on.id, onstage: on.id, openUntil: 0, sample: null, rank: [], revealed: 0, final: null, winner: null, signup: false, last: v.players[1].id });
 }
+if (MODO === 'signup') {
+  const v = fx.vote; v.mode = 'karaoke'; v.title = ''; v.max = 3;
+  v.players = v.players.slice(0, 1); v.players[0].thing = 'Bésame mucho · Consuelo Velázquez';
+  Object.assign(v, { phase: 'voting', signup: true, signupUntil: Date.now() + 3600000, open: null, onstage: null, sample: null, rank: [], revealed: 0, final: null, winner: null });
+}
 if (MODO === 'desafio') {
   const d = fx.desafio;
   Object.assign(d, { phase: 'question', team: [d.player], lostAt: 0, out: '', stageBy: [d.player, null, null], prizes: ['Premio 1', 'Premio 2', 'Premio 3'], step: 6, chosen: null, hidden: [], outcome: null,
@@ -49,7 +54,7 @@ if (MODO === 'desafio') {
     await p.screenshot({ path: path.join(OUT, name + '.png') }); await ctx.close(); console.log('ok', name);
   }
   const TV = { width: 1920, height: 1080 }, CEL = { width: 390, height: 844 };
-  const run = { base: [['bingo', 'tablero-bingo', 'cel-bingo'], ['voto', 'objeto-tablero', 'objeto-cel']], rosko: [['rueda', 'rosko-tablero', 'rosko-cel']], festival: [['voto', 'festival-tablero-voto', 'festival-cel-voto']], desafio: [['desafio', 'desafio-tablero-desafio', 'desafio-cel-desafio']] }[MODO];
+  const run = { base: [['bingo', 'tablero-bingo', 'cel-bingo'], ['voto', 'objeto-tablero', 'objeto-cel']], rosko: [['rueda', 'rosko-tablero', 'rosko-cel']], festival: [['voto', 'festival-tablero-voto', 'festival-cel-voto']], desafio: [['desafio', 'desafio-tablero-desafio', 'desafio-cel-desafio']], signup: [['voto', 'festival-tablero-signup', 'festival-cel-signup']] }[MODO];
   for (const [st, t, c] of run) {
     await srv.admin.post('/api/stage', { show: st });
     if (MODO === 'rosko') await srv.admin.post('/api/wheels/' + Object.keys(fx.wheels)[0] + '/act', { action: 'start' });

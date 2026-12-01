@@ -115,6 +115,8 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:var(--noche);c
 
 /* fichas con la pantalla del celular de cada juego (Cote, 1 dic: «la del celular… mostrar que la gente juega todo con su cel»), ?fcel=1 */
 .fcel .ficha img{aspect-ratio:auto;height:var(--fch,150px);width:auto;max-width:72%;margin:10px auto 0;object-fit:cover;object-position:50% 0;border:5px solid #26232e;border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 0 0 1px rgba(255,255,255,.12);-webkit-mask:linear-gradient(180deg,#000 75%,transparent);mask:linear-gradient(180deg,#000 75%,transparent)}
+.tel.grande{box-shadow:0 40px 90px rgba(0,0,0,.75),0 0 0 3px #4a4655,0 0 60px color-mix(in srgb,var(--c) 55%,transparent)}
+.cels .titulo{--f1:var(--f1c);--f2:var(--f2c)}
 </style></head><body>
 <div class="lienzo" id="L">
   <div class="fondo"></div><div class="rayos"></div>
@@ -193,11 +195,19 @@ if(K==='k17'){ // El Rosko: la rueda de letras de colores, grande y entera a la 
   gonz(story?20:30,Y(story?250:200),story?440:390,5);
   confeti(story?30:22,40,Y(140),1040,Y(520));
 }
-if(K==='t04'){ // El Festival: la pantalla real arriba, ancha e inclinada; Gonzalo a la derecha; título abajo a la izquierda
+if(K==='t04'){ // El Festival: la pantalla real arriba a la izquierda; dos celulares grandes con las etapas (inscribirse y votar); Gonzalo a la derecha; título abajo a la izquierda
   ry.setProperty('--ry',Y(330)+'px');
   add(`<div style="position:absolute;left:0;top:${Y(140)}px;width:1080px;height:${560*sy}px;background:conic-gradient(from 180deg at 25% 0,transparent 160deg,rgba(244,191,90,.2) 172deg,transparent 184deg),conic-gradient(from 180deg at 75% 0,transparent 176deg,color-mix(in srgb,${C.c} 30%,transparent) 188deg,transparent 200deg);z-index:2"></div>`);
-  crop('festival-tablero-voto.jpg',40,170,1120,820,story?40:50,Y(story?160:140),story?640:510,'perspective(1600px) rotateY(12deg) rotateZ(-2deg)',3);
-  gonz(story?620:650,Y(story?250:200),story?430:380,5);
+  if(COLOR&&Q.get('cels')==='1'){ // título arriba; la pantalla, dos celulares grandes (inscribirse y votar) y Gonzalo
+    L.t='arriba-izq';
+    crop('festival-tablero-voto.jpg',40,170,1120,820,story?20:40,Y(story?330:420),story?350:380,'perspective(1600px) rotateY(14deg) rotateZ(-3deg)',3);
+    gonz(story?650:700,Y(story?250:170),story?420:360,4);
+    tel('festival-cel-signup.jpg',story?385:360,Y(story?375:395),story?290:235,'rotateZ(-6deg)',6,'grande');
+    tel('festival-cel-voto.jpg',story?650:590,Y(story?405:425),story?290:235,'rotateZ(6deg)',6,'grande');
+  } else {
+  crop('festival-tablero-voto.jpg',40,170,1120,820,story?40:50,Y(story?150:140),story?560:470,'perspective(1600px) rotateY(12deg) rotateZ(-2deg)',3);
+  gonz(story?640:690,Y(story?200:160),story?420:370,4);
+  }
   confeti(story?30:22,40,Y(140),1040,Y(520));
 }
 if(K==='t11'){ // El objeto más extraño: la tarjeta de Diego con su nota, grande arriba a la derecha; Gonzalo a la izquierda; título abajo a la derecha
