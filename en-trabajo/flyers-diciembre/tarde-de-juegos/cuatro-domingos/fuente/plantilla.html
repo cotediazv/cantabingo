@@ -109,6 +109,9 @@ const bola=(x,y,s,n,l,rot)=>add(`<div class="bola" style="--s:${s}px;left:${x}px
 const tel=(src,x,y,w,tf,z,cls)=>add(`<div class="tel ${cls||''}" style="left:${x}px;top:${y}px;width:${w}px;height:${w*2.164}px;transform:${tf||'none'};z-index:${z||4}"><div class="pant"><img src="${src}"></div></div>`);
 // recorte de una captura de 1920x1080 (coordenadas en la pantalla original)
 const crop=(src,sx,sy,sw,sh,x,y,w,tf,z,extra)=>{const k=w/sw;add(`<div class="crop" style="left:${x}px;top:${y}px;width:${w}px;height:${sh*k}px;transform:${tf||'none'};z-index:${z||3};${extra||''}"><img src="${src}" style="width:${1920*k}px;left:${-sx*k}px;top:${-sy*k}px"></div>`)};
+// Gonzalo, el animador (Cote, 1 dic: «Meter la foto de gonzalo en todas» los flyers de juegos). La foto vive en fotos-trabajo/ (no va al repositorio).
+const gonz=(x,y,w,z)=>{const h=w*941/663;add(`<div class="glow" style="left:${x-w*.25}px;top:${y+h*.05}px;width:${w*1.5}px;height:${h*.8}px;background:radial-gradient(ellipse at 50% 40%,rgba(224,51,143,.55),transparent 65%);filter:none;z-index:${z-1}"></div>`);
+  add(`<img class="gonz" src="fotos-trabajo/gonzalo.png" alt="" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;z-index:${z};filter:drop-shadow(0 20px 40px rgba(0,0,0,.55));-webkit-mask:linear-gradient(180deg,#000 68%,transparent 92%);mask:linear-gradient(180deg,#000 68%,transparent 92%)">`)};
 const NOMBRES=[['bingo','Bingo','ficha-bingo.jpg'],['rosko','El Rosko','ficha-rosko.jpg'],['festival','El Festival','ficha-festival.jpg'],['objeto','El objeto más extraño','ficha-objeto.jpg'],['desafio','¿Quién quiere ser ganador?','ficha-desafio.jpg']];
 J5.innerHTML=NOMBRES.map(n=>`<div class="ficha${n[0]===P?' pro':''}"><img src="${n[2]}" alt=""><b>${n[1]}</b></div>`).join('');
 R.setProperty('--fj',story?'30px':'27px');R.setProperty('--fh2',story?'72px':'62px');
@@ -121,7 +124,8 @@ if(P==='bingo'){
   document.querySelector('.rayos').style.setProperty('--ry',Y(330)+'px');
   add(`<div class="glow" style="left:0;top:${Y(180)}px;width:560px;height:${560*sy}px;background:rgba(224,51,143,.55)"></div>`);
   tel('cel-bingo.jpg',60,Y(150),(story?380:310),'perspective(1400px) rotateY(16deg) rotateZ(-8deg)');
-  bola(story?600:560,Y(170),(story?230:190),'47','G',-8); bola(story?860:850,Y(360),(story?150:124),'22','I',10); bola(story?900:880,Y(150),(story?110:92),'9','B',-14); bola(story?560:540,Y(430),(story?96:80),'5','B',8);
+  bola(story?420:400,Y(160),(story?210:170),'47','G',-8); bola(story?470:450,Y(400),(story?120:96),'22','I',10); bola(story?640:600,Y(150),(story?100:80),'9','B',-14); if(!story)bola(375,Y(500),72,'5','B',8);
+  gonz(story?640:650,Y(story?175:190),story?420:370,4);
   confeti(story?60:44,300,Y(140),1040,Y(560));
 }
 if(P==='rosko'){
@@ -129,6 +133,7 @@ if(P==='rosko'){
   document.querySelector('.rayos').style.setProperty('--ry',Y(470)+'px');
   const w=story?1300:1000, k=w/700; crop('rosko-tablero.jpg',115,310,700,470,(1080-w)/2,(story?820:590)-380*k,w,'rotate(-4deg)',2,'background:none;box-shadow:none;-webkit-mask:linear-gradient(90deg,transparent,#000 9%),linear-gradient(0deg,transparent,#000 6%);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 9%),linear-gradient(0deg,transparent,#000 6%);mask-composite:intersect');
   { const cx=(1080-w)/2+372*k, cy=(story?820:590)-380*k+350*k, r=215*k; add(`<div style="position:absolute;left:${cx-r}px;top:${cy-r}px;width:${2*r}px;height:${2*r}px;border-radius:50%;background:radial-gradient(circle,rgb(66,21,52) 0,rgb(62,20,49) 58%,rgba(60,20,48,0) 76%);z-index:3"></div>`); }
+  gonz(story?330:355,story?330:225,story?420:370,4);
   add(`<div class="card" style="left:${story?700:780}px;top:${Y(170)}px;width:${story?320:260}px;transform:perspective(1200px) rotateY(-14deg) rotateZ(5deg);z-index:6"><img src="trivia-card.jpg"></div>`);
   confeti(story?40:28,40,Y(140),1040,Y(600));
 }
@@ -136,9 +141,7 @@ if(P==='festival'){
   // dom 20 · El Festival: título arriba; abajo la pantalla real del Festival con haces de luz y los teléfonos votando
   add(`<div style="position:absolute;left:0;top:${Y(330)}px;width:1080px;height:${560*sy}px;background:conic-gradient(from 180deg at 22% 0,transparent 158deg,rgba(244,191,90,.22) 170deg,transparent 182deg),conic-gradient(from 180deg at 78% 0,transparent 178deg,rgba(224,51,143,.3) 190deg,transparent 202deg);z-index:2"></div>`);
   crop('festival-tablero-voto.jpg',40,170,1120,820,story?40:50,Y(400),story?640:600,'perspective(1600px) rotateY(10deg)',3);
-  crop('festival-tablero-voto.jpg',1180,440,700,330,story?700:680,Y(410),story?340:350,'perspective(1600px) rotateY(-12deg) rotateZ(2deg)',4);
-  tel('cel-bingo.jpg',story?700:690,Y(590),story?170:140,'rotateZ(-8deg)',4,'medio');
-  tel('festival-cel-voto.jpg',story?880:880,Y(570),story?180:150,'rotateZ(10deg)',5,'medio');
+  gonz(story?640:650,Y(story?400:405),story?420:390,5);
   confeti(story?36:26,40,Y(330),1040,Y(560));
 }
 if(P==='desafio'){
@@ -146,7 +149,7 @@ if(P==='desafio'){
   document.querySelector('.rayos').style.setProperty('--ry',Y(420)+'px');
   crop('desafio-tablero-desafio.jpg',1262,272,610,484,story?620:650,Y(145),story?400:360,'perspective(1400px) rotateY(-16deg) rotateZ(-5deg)',3);
   crop('desafio-tablero-desafio.jpg',14,150,1236,800,40,Y(150),story?580:520,'perspective(1400px) rotateY(12deg) rotateZ(3deg)',4);
-  tel('desafio-cel-desafio.jpg',story?790:815,Y(470),story?220:180,'rotateZ(10deg)',5,'medio');
+  gonz(story?660:680,Y(story?400:395),story?380:340,5);
   confeti(story?60:44,40,Y(140),1040,Y(600));
 }
 document.fonts.ready.then(()=>{
