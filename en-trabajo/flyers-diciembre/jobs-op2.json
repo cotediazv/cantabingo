@@ -382,7 +382,9 @@
    "mas": "",
    "fotoH": "fotos-trabajo/F07-Yuri-1-historia.png",
    "op": "2",
-   "lay": "2"
+   "lay": "2",
+   "nogrow": "1",
+   "dy": "150"
   }
  }
 ]

@@ -186,7 +186,7 @@ const guard=()=>{im.style.transform='';crece();if(!im.naturalWidth||!document.qu
     im.style.transform='';const lg=document.querySelector('.logoloc');
     const cv=document.createElement('canvas');const S=Math.min(1,240/im.naturalWidth);cv.width=Math.round(im.naturalWidth*S);cv.height=Math.round(im.naturalHeight*S);const cx=cv.getContext('2d');cx.drawImage(im,0,0,cv.width,cv.height);
     let A;try{A=cx.getImageData(0,0,cv.width,cv.height).data}catch(e){return}
-    const op=(u,v)=>{const x=Math.floor(u*cv.width),y=Math.floor(v*cv.height);if(x<0||y<0||x>=cv.width||y>=cv.height)return false;return A[(y*cv.width+x)*4+3]>40};
+    const op=(u,v)=>{const x=Math.floor(u*cv.width),y=Math.floor(v*cv.height);if(x<0||y<0||x>=cv.width||y>=cv.height)return false;return A[(y*cv.width+x)*4+3]>12};
     let col=0,cnt=0;for(let y=0;y<cv.height*.6;y+=2)for(let x=0;x<cv.width;x++)if(A[(y*cv.width+x)*4+3]>40){col+=x;cnt++}
     const PZ=+((story&&Q.get('pzH'))||Q.get('pz')||0),PCX=+(Q.get('pcx')||0);
     const cxn=PCX||(cnt?col/cnt/cv.width:.5); // centro de la parte de arriba (cabeza y torso); pcx lo fija a mano (Piano Man: la persona, no el piano)
@@ -194,10 +194,11 @@ const guard=()=>{im.style.transform='';crece();if(!im.naturalWidth||!document.qu
     const rect=()=>{const b=im.getBoundingClientRect();const k=Math.min(b.width/im.naturalWidth,b.height/im.naturalHeight);const dw=im.naturalWidth*k*sc,dh=im.naturalHeight*k*sc;const x0=b.left+(b.width-im.naturalWidth*k)/2+(im.naturalWidth*k-dw)/2+tx,y0=b.bottom-dh+ty;return{x0,y0,dw,dh}};
     // foto angosta: crece hasta ocupar ~62 % del ancho, sin pasar la fecha
     {const r0=rect();const tb=document.querySelector('.tit').getBoundingClientRect().bottom+18;if(PZ){sc=PZ;const r1=rect();ty=tb+(story?30:0)-r1.y0}else if(r0.dw<W*.62){const t0=r0.y0;sc=Math.min(W*.62/r0.dw,1.35);const r1=rect();ty=t0-r1.y0}}  // crece hacia abajo, detrás del nombre (la parte de abajo ya se funde)
-    {const tt=document.getElementById('titulo'),sh=document.querySelector('.show');const corto=!PZ&&tt.scrollWidth<sh.clientWidth*.72;
+    {const tt=document.getElementById('titulo'),sh=document.querySelector('.show');const corto=!PZ&&!Q.get('nogrow')&&tt.scrollWidth<sh.clientWidth*.72;
       if(corto){const r0=rect();const top=r0.y0;const hoy=document.getElementById('horas').getBoundingClientRect().top-10;const dhv=(hoy-top)/.88;const k=Math.min(1.45,dhv/r0.dh*sc,W*.95/r0.dw*sc);if(k>sc){sc=k;const r1=rect();ty+=top-r1.y0}}}
     // un poco cargada a la derecha (Cote: «que vayan un poco al lado… pero no pasarse»): centro del cuerpo en ~60 % (a la derecha del logo si lo hay)
     {const r0=rect();tx=W*.6-(r0.x0+cxn*r0.dw);}
+    if(Q.get('dy'))ty+=+Q.get('dy');  // ajuste a mano (Yuri: bajar para dejar libre el logo)
     const choca=()=>{if(!lg)return false;const L=lg.getBoundingClientRect(),r1=rect();for(let y=L.top-14;y<L.bottom+14;y+=4)for(let x=L.left-14;x<L.right+14;x+=4){if(op((x-r1.x0)/r1.dw,(y-r1.y0)/r1.dh))return true}return false};
     const sale=()=>{const r1=rect();return Math.max(0,r1.x0+r1.dw-W)/r1.dw>.06||r1.x0<-r1.dw*.06};
     {const r0=rect();const tope=r0.dh*.30;const ty0=ty;while(choca()&&ty<ty0+tope){ty+=8}}
@@ -233,7 +234,6 @@ document.fonts.ready.then(()=>document.querySelectorAll('.pie .col span').forEac
 // el título nunca se corta: si no cabe a lo ancho, se achica
 document.fonts.ready.then(()=>{const an=document.getElementById('antes');const aw=document.querySelector('.show').clientWidth-72;let ls=.3;while(an.scrollWidth>aw&&ls>.04){ls-=.02;an.style.letterSpacing=ls+'em'}
   const fila=document.querySelector('.show .fila');const h=document.getElementById('titulo');const m=document.getElementById('mas');const w=document.querySelector('.show').clientWidth-72;let fs=fsBase;while(h.scrollWidth>w&&fs>90){fs-=4;h.style.fontSize=fs+'px'}
-  if(document.body.classList.contains('lay')){const tope=story?320:250;while(h.scrollWidth<w*.62&&fs<tope){fs+=4;h.style.fontSize=fs+'px'}}
   if(false){fila.classList.add('col');const w2=document.querySelector('.show').clientWidth-72;fs=fsBase;h.style.fontSize=fs+'px';while(h.scrollWidth>w2&&fs>90){fs-=4;h.style.fontSize=fs+'px'}}});
 // solo con ícono: si sobra alto entre la fila de horas y el lugar (por ejemplo, la Tarde de juegos), lo toma el recuadro;
 // con foto el recuadro mide siempre lo mismo (446 px en la publicación y 760 px en la historia), en los 3 locales,
