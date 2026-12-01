@@ -14,7 +14,9 @@ Pedido de Cote por Code 0 (1 dic): «Este proceso lo haremos todos los meses». 
 - **Fotos de bandas sin recorte** (por ejemplo Rock a la carta): las manda Cote.
 - **Regla**: las fotos de Rodrigo y la de Gonzalo NO van sueltas al repositorio. Viven en `fotos-trabajo/`, que está ignorada por git, y solo entran dentro de los flyers terminados.
 
-## 2. Piezas del mes (todas en publicación 1080×1350 e historia 1080×1920)
+## 2. Piezas del mes (todas en publicación e historia, AL DOBLE: 2160×2700 y 2160×3840)
+
+**Regla nueva (Cote, 1 dic: «Todos se vean en alta definición, desde hoy empezamos con una nueva imagen y sistema»)**: desde diciembre las piezas se entregan al doble de resolución, 2160 de ancho (publicación 2160×2700, historia 2160×3840), JPG calidad 92. El diseño se arma igual que siempre en 1080 y se saca la imagen con `deviceScaleFactor: 2` (`DSF=2` en los render). Las fotos de los artistas tienen que venir grandes: si una foto queda agrandada más de 1,5 veces, se pide una mejor a Rodrigo o a Cote (no se agranda con filtros). Las miniaturas de la página siguen chicas.
 
 1. **Un flyer por show**. Si un show se repite (como Piano Man), va UN solo flyer con todas sus fechas: «Viernes 04 · 11 · 18 · Diciembre».
 2. **Un flyer general de juegos por local**, con todas sus fechas:
@@ -63,11 +65,11 @@ Pedido de Cote por Code 0 (1 dic): «Este proceso lo haremos todos los meses». 
   - `cx` y `dx` corren a la persona (dx = px a la izquierda); `pz` y `pzH` agrandan.
   - `fit=1` deja la imagen entera dentro del ancho (grupos y Piano Man).
   - `fade` y `fadeH` mueven el fundido; `fechaPagina` pone varias fechas en la página.
-  - Armar: `sed "s/await p.waitForTimeout(400);/&  await p.evaluate(()=>window.__guard\&\&window.__guard()); await p.waitForTimeout(150);/" fotos-trabajo/render-f.js > render-f.js` y luego `J=<jobs>.json O=<carpeta> node render-f.js`. Después se pasa a JPG calidad 92 en `salida/`.
+  - Armar al doble: `render-hd.js` (`J=<trabajos>.json O=<carpeta> DSF=2 node render-hd.js`; cada trabajo puede llevar su plantilla en `tpl` y sus formatos en `fmt`). Antes: `sed "s/await p.waitForTimeout(400);/&  await p.evaluate(()=>window.__guard\&\&window.__guard()); await p.waitForTimeout(150);/" fotos-trabajo/render-f.js > render-f.js` y luego `J=<jobs>.json O=<carpeta> node render-f.js`. Después se pasa a JPG calidad 92 en `salida/`.
 - **Flyers de juegos**:
-  - Noche de juegos: `cd noche-de-juegos && COLOR=1 FCEL=1 DIAS='03 · 10 · 17' node render.js k03:post k03:historia`; para Tobalaba se agrega `LOC=tobalaba` con sus días.
-  - Tarde de juegos: `cd tarde-de-juegos/cuatro-domingos/fuente && COLOR=1 FCEL=1 DIAS='06 · 13 · 20 · 27' node render.js bingo:post bingo:historia`.
-- **Carteleras**: `cd cartelera-fotos && node render-mosaico.js kennedy:post kennedy:historia frida:post frida:historia tobalaba:post tobalaba:historia`. Los datos de cada local están en `mosaico.html` (LOC).
+  - Noche de juegos: `cd noche-de-juegos && DSF=2 COLOR=1 FCEL=1 DIAS='03 · 10 · 17' node render.js k03:post k03:historia`; para Tobalaba se agrega `LOC=tobalaba` con sus días.
+  - Tarde de juegos: `cd tarde-de-juegos/cuatro-domingos/fuente && DSF=2 COLOR=1 FCEL=1 DIAS='06 · 13 · 20 · 27' node render.js bingo:post bingo:historia`.
+- **Carteleras**: `cd cartelera-fotos && DSF=2 node render-mosaico.js kennedy:post kennedy:historia frida:post frida:historia tobalaba:post tobalaba:historia`. Los datos de cada local están en `mosaico.html` (LOC).
 - **Página para la media manager**: `python3 pagina.py` arma `public/flyers/AAAA-MM/`.
   - Contiene `index.html`, los JPG, las miniaturas en `mini/` y un ZIP por local.
   - Arriba de cada local va su cartelera. «Descargar todo» trae solo las publicaciones, con la cartelera primero.
