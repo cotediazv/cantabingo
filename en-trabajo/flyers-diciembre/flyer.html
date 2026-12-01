@@ -146,6 +146,7 @@ canvas{position:absolute;inset:0}
 .halo .foto .fx::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:radial-gradient(ellipse 30% 24% at var(--hx,62%) var(--hy,34%),rgba(120,200,255,.5) 0,rgba(120,200,255,.25) 50%,transparent 80%)} /* luz celeste detrás de Yuri (Cote, 1 dic) */
 /* foco seguidor celeste por detrás de Yuri (Cote, 1 dic: «poner una luz celeste que la apunte suavemente por atras, tipo seguidor»): un haz que baja desde arriba y atrás hasta la cabeza y un contraluz que marca el borde del pelo */
 .seg .foto .fx::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:conic-gradient(from 204deg at 100% -14%,transparent 0deg,rgba(120,200,255,.10) 5deg,rgba(130,205,255,.40) 14deg,rgba(170,225,255,.60) 22deg,rgba(130,205,255,.40) 30deg,rgba(120,200,255,.10) 39deg,transparent 44deg);-webkit-mask:linear-gradient(180deg,transparent 0,#000 12%,#000 50%,transparent 80%);mask:linear-gradient(180deg,transparent 0,#000 12%,#000 50%,transparent 80%)} /* haz de luz celeste desde atrás y arriba (Cote, 1 dic: «Quitar ese brillo celeste, pido un haz de luz de ese color llegandole desde atras») */
+.seg.fino .foto .fx::after{background:conic-gradient(from 214deg at 100% -14%,transparent 0deg,rgba(150,215,255,.0) 2deg,rgba(150,215,255,.30) 6deg,rgba(185,230,255,.50) 9deg,rgba(150,215,255,.30) 12deg,transparent 16deg)} /* opción: haz delgado (Cote, 1 dic) */
 /* sin contraluz en el pelo */
 .fadez.op2 .foto.recorte img{-webkit-mask:linear-gradient(180deg,#000 var(--fz),transparent calc(var(--fz) + 22%));mask:linear-gradient(180deg,#000 var(--fz),transparent calc(var(--fz) + 22%))}
 </style></head><body>
@@ -236,7 +237,7 @@ if(L.solo)document.getElementById('pie').innerHTML=`<div class="col"><div class=
 document.getElementById('redes').style.display='none';
 const LAY=OP==='2'&&Q.get('lay');
 if(LAY){document.body.classList.add('lay','lay'+LAY);if(Q.get('fade')){const fz=+((story&&Q.get('fadeH'))||Q.get('fade'));document.documentElement.style.setProperty('--fz',fz+'%');document.body.classList.add('fadez')}
-if(Q.get('seg')){document.body.classList.add('seg');const hp=Q.get('seg').split(',');set('--hx',hp[0]+'%');set('--hy',hp[1]+'%');set('--sx',(+hp[0]+4)+'%')}if(Q.get('halo')){document.body.classList.add('halo');const hp=Q.get('halo').split(',');if(hp.length===2){set('--hx',hp[0]+'%');set('--hy',hp[1]+'%')}}setTimeout(()=>set('--ih',story?'150%':'138%'),0);
+if(Q.get('seg')){document.body.classList.add('seg');if(Q.get('fino'))document.body.classList.add('fino');const hp=Q.get('seg').split(',');set('--hx',hp[0]+'%');set('--hy',hp[1]+'%');set('--sx',(+hp[0]+4)+'%')}if(Q.get('halo')){document.body.classList.add('halo');const hp=Q.get('halo').split(',');if(hp.length===2){set('--hx',hp[0]+'%');set('--hy',hp[1]+'%')}}setTimeout(()=>set('--ih',story?'150%':'138%'),0);
   document.getElementById('pie').innerHTML='<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div></div>';
   if(L.logoArriba&&Q.get('egizq')){ // Tobalaba: el logo de Espacio Gastronómico pasa arriba a la izquierda, como los otros locales; arriba a la derecha, la etiqueta del local
     const eg=document.querySelector('.tit .eg');if(eg)eg.outerHTML='<span class="tag" id="local">'+(L.tag||L.n)+'</span>';
