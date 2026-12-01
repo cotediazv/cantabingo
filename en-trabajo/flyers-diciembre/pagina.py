@@ -23,6 +23,7 @@ for l, slug, nom, col in LOC:
         fecha = re.sub(r'</?b>', '', q['fecha']).replace(' · ', ' de ').lower()
         fecha = fecha[0].upper() + fecha[1:]
         fecha = re.sub(r' 0(\d) ', r' \1 ', fecha)
+        if q.get('fechaPagina'): fecha = q['fechaPagina']  # un solo flyer para varias fechas (Piano Man, pedido de Cote)
         imgs = []
         for fmt, etiqueta, medida, ancho in (('post', 'Publicación', '1080 × 1350', 360), ('historia', 'Historia', '1080 × 1920', 300)):
             archivo = f'{n}_{fmt}.jpg'

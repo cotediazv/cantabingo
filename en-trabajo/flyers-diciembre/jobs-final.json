@@ -20,7 +20,7 @@
   "name": "2026-12-04_mercado-kennedy_piano-man",
   "q": {
    "l": "kennedy",
-   "fecha": "Viernes <b>04</b> · Diciembre",
+   "fecha": "Viernes <b>04 · 11 · 18</b> · Diciembre",
    "tipo": "",
    "lugar": "4.º piso · <span>Parque Arauco</span> · Edificio Oriente",
    "ajuste": "recorte",
@@ -30,7 +30,8 @@
    "dest": "Piano",
    "foto": "fotos-trabajo/K02-Piano-Man-1-post.png",
    "mas": "",
-   "fotoH": "fotos-trabajo/K02-Piano-Man-1-historia.png"
+   "fotoH": "fotos-trabajo/K02-Piano-Man-1-historia.png",
+   "fechaPagina": "Viernes 4, 11 y 18 de diciembre"
   }
  },
  {
@@ -68,23 +69,6 @@
   }
  },
  {
-  "name": "2026-12-11_mercado-kennedy_piano-man",
-  "q": {
-   "l": "kennedy",
-   "fecha": "Viernes <b>11</b> · Diciembre",
-   "tipo": "",
-   "lugar": "4.º piso · <span>Parque Arauco</span> · Edificio Oriente",
-   "ajuste": "recorte",
-   "antes": "Karaoke Night Show",
-   "titulo": "Piano Man",
-   "horas": "19:00=Música;20:30=Previa;21:00=Piano;22:00=Karaoke",
-   "dest": "Piano",
-   "foto": "fotos-trabajo/K02-Piano-Man-1-post.png",
-   "mas": "",
-   "fotoH": "fotos-trabajo/K02-Piano-Man-1-historia.png"
-  }
- },
- {
   "name": "2026-12-12_mercado-kennedy_doble-de-jesse-y-joy",
   "q": {
    "l": "kennedy",
@@ -116,23 +100,6 @@
    "dest": "Tributo",
    "foto": "fotos-trabajo/K06-Bee-Gees-1-post.png",
    "fotoH": "fotos-trabajo/K06-Bee-Gees-1-historia.png"
-  }
- },
- {
-  "name": "2026-12-18_mercado-kennedy_piano-man",
-  "q": {
-   "l": "kennedy",
-   "fecha": "Viernes <b>18</b> · Diciembre",
-   "tipo": "",
-   "lugar": "4.º piso · <span>Parque Arauco</span> · Edificio Oriente",
-   "ajuste": "recorte",
-   "antes": "Karaoke Night Show",
-   "titulo": "Piano Man",
-   "horas": "19:00=Música;20:30=Previa;21:00=Piano;22:00=Karaoke",
-   "dest": "Piano",
-   "foto": "fotos-trabajo/K02-Piano-Man-1-post.png",
-   "mas": "",
-   "fotoH": "fotos-trabajo/K02-Piano-Man-1-historia.png"
   }
  },
  {
