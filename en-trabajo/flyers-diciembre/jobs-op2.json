@@ -216,7 +216,8 @@
    "lay": "2",
    "cx": ".5",
    "fade": "52",
-   "fadeH": "60"
+   "fadeH": "60",
+   "antesw": "1"
   }
  },
  {
@@ -235,7 +236,8 @@
    "foto": "fotos-trabajo/tob-rodrigo/divas-2.png",
    "op": "2",
    "lay": "2",
-   "cx": ".5"
+   "cx": ".5",
+   "antesw": "1"
   }
  },
  {
