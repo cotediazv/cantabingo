@@ -8,7 +8,7 @@
    con sus manchas de luz moviéndose despacio. Se graba cuadro a cuadro: window.ir(t) deja la animación en el segundo t. */
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:1080px;height:1920px;overflow:hidden;background:#030306}
-.base{position:absolute;left:0;top:0;width:1080px;height:1920px;background:linear-gradient(180deg,#07070e 0,#050509 45%,#030306 100%)}
+.base{position:absolute;left:0;top:0;width:1080px;height:1920px;background:linear-gradient(180deg,#1a1630 0,#13102a 45%,#0e0c1f 100%)}
 .m{position:absolute;left:-300px;top:-300px;width:1680px;height:2520px;will-change:transform}
 .recorte{position:absolute;background-image:url(aprobada.jpg);background-size:1080px 1920px;background-repeat:no-repeat}
 .suave{-webkit-mask:linear-gradient(90deg,transparent 0,#000 12%,#000 88%,transparent 100%),linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%);-webkit-mask-composite:source-in;
@@ -35,8 +35,8 @@ html,body{width:1080px;height:1920px;overflow:hidden;background:#030306}
 <script>
 const H=1920;
 // Manchas de luz: las mismas de la cartelera (colores, lugar y tamaño), cada una en su capa para moverlas por separado
-const MAN=[['rgba(224,51,143,.55)','rgba(224,51,143,.08)',6,20,.36],['rgba(128,64,232,.58)','rgba(128,64,232,.09)',97,34,.38],['rgba(71,184,230,.50)','rgba(71,184,230,.07)',4,66,.34],
-  ['rgba(244,191,90,.42)','rgba(244,191,90,.06)',96,78,.34],['rgba(229,65,58,.48)','rgba(229,65,58,.06)',50,104,.32],['rgba(71,184,230,.30)',null,74,2,.30],['rgba(244,191,90,.22)',null,26,2,.28]];
+const MAN=[['rgba(224,51,143,0.83)','rgba(224,51,143,0.12)',6,20,0.403],['rgba(128,64,232,0.87)','rgba(128,64,232,0.14)',97,34,0.426],['rgba(71,184,230,0.75)','rgba(71,184,230,0.11)',4,66,0.381],
+  ['rgba(244,191,90,0.63)','rgba(244,191,90,0.09)',96,78,0.381],['rgba(229,65,58,0.72)','rgba(229,65,58,0.09)',50,104,0.358],['rgba(71,184,230,0.45)',null,74,2,0.336],['rgba(244,191,90,0.33)',null,26,2,0.314]];
 document.getElementById('manchas').innerHTML=MAN.map(([c1,c2,x,y,r],i)=>`<div class="m" id="m${i}" style="background:radial-gradient(circle ${H*r}px at ${300+x*10.8}px ${300+y*19.2}px,${c1} 0,${c2?c2+' 40%,':''}transparent ${c2?64:70}%)"></div>`).join('');
 // Recortes de la cartelera aprobada: logo, tarjetas (en el orden de las fechas) y pie
 const CAB=[250,120,580,250], PIE=[40,1585,1000,205];
@@ -58,7 +58,7 @@ window.ir=(t)=>{
   const c=ease((t-.6)/1.4);cab.style.opacity=c*(1-fin);cab.style.transform=`translateY(${(1-c)*-60}px) scale(${.94+.06*c})`;
   // tarjetas: una a una, suben y se encienden; después, un barrido de luz cada tanto y un acercamiento muy lento de la foto
   tjs.forEach((el,i)=>{const t0=2.4+i*.85,k=ease((t-t0)/.9);const flash=Math.max(0,1-Math.abs((t-t0-.45)/.45));
-    el.style.opacity=k*(1-fin);el.style.transform=`translateY(${(1-k)*70}px)`;el.style.filter=`brightness(${1+.55*flash})`;
+    el.style.opacity=k*(1-fin);el.style.transform=`translateY(${(1-k)*70}px)`;el.style.filter=`brightness(${1.12+.55*flash}) contrast(1.04) saturate(1.08)`;
     const z=1+.035*io((t-t0)/(D-t0-3));el.querySelector('.ph').style.transform=`scale(${z})`;
     const sw=((t-14-i*1.1)%9+9)%9; const L=el.querySelector('.luz'); // barrido de luz: cada 9 s, por tarjeta, en cascada
     if(t>13&&t<D-3&&sw<1.2){L.style.opacity=1;L.style.left=(-60+sw/1.2*180)+'%'}else{L.style.opacity=0}});

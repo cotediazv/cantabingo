@@ -22,3 +22,12 @@ Orden de Cote por Code 0 (1 dic): «Una vez aprobados empezar a pasar la cartele
 - `muestra-cartelera-e-historias.mp4`: 81,5 s en bucle, 720×1280, 30 cps, sin audio, H.264 Main 3.1, CRF 27, tope 0,9 Mbps (~0,46 Mbps, 4,7 MB).
 - Orden: la cartelera animada (36 s) y después las historias de los flyers de Mercado Kennedy de main, una por una, 5,5 s cada una con un acercamiento muy lento (3,5 %) y fundido de 0,5 s: Noche de juegos (jue 3 · 10 · 17), George Michael, Piano Man, INXS, Miguel Bosé, Jesse y Joy, Bee Gees, Chayanne y Luis Miguel. Al final funde al primer cuadro de la cartelera, así el bucle no salta.
 - Se arma con ffmpeg (zoompan por historia y una cadena de xfade); ver el commit.
+
+## Versión más clara (Cote: «La siento un poco oscura»; «El resto aprobado»)
+
+- `muestra-cartelera-e-historias-clara.mp4`: igual en orden, tiempos y transiciones (81,5 s, 4,8 MB, ~0,47 Mbps), pero más clara.
+  - En la cartelera animada, el fondo es menos negro (la esquina de abajo pasa de 3 a 20 de luz, en una escala de 0 a 255), las manchas de luz son un 50 % más intensas y un 12 % más grandes, y las tarjetas van un 12 % más claras.
+  - En las historias, una curva que levanta las sombras y los medios sin tocar los blancos (los píxeles quemados quedan iguales: 0,86 % contra 0,80 % del original; con un brillo parejo habrían subido a 4,5 %) y un poco más de color.
+- `muestra-clara-antes-y-despues.jpg`: arriba la anterior y abajo la nueva, en los mismos segundos.
+- `animacion/anim.html` quedó con los valores nuevos.
+- Falta el render final con George Michael corregido (Code 2) antes de publicarla como semilla `c20261201b`.
