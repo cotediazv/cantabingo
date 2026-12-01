@@ -402,7 +402,9 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
     return h + '</div>';
   }
   // El bingo y los juegos son internos: no llevan monto ni persona (Cote, 23 nov)
-  function interno(sh) { return sh.tipo === 'bingo' || /bingo|juego/i.test(sh.nombre || ''); }
+  function interno(sh) { return sh.tipo === 'bingo' || (/bingo|juego/i.test(sh.nombre || '') && !/\+/.test(sh.nombre || '')); }
+  // «Noche de juegos + Doble de George Michael» → en Shows queda solo «Doble de George Michael» (Cote, 1 dic)
+  function sinJuegos(t) { return String(t || '').replace(/^.*?(bingo|juegos?)[^+]*\+\s*/i, ''); }
   // A nombre de quién se paga el show (va entre paréntesis en la GLOSA, para la contadora) y su monto
   function camposPago(f, l, sh) {
     var per = sh.persona || (l === 'TOB' ? sh.artista || '' : ''); // en Tobalaba, la persona del paréntesis del especial
@@ -412,6 +414,8 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
   function datalistPersonas() {
     var xs = [];
     S.data.fechas.forEach(function (x) { LOCS.forEach(function (l) { var p = (x.locales[l].show || {}).persona; if (p && xs.indexOf(p) < 0) xs.push(p); }); });
+    // Todos los nombres ya usados en cualquier mes (Cote, 1 dic: «una base de datos» de a quién se paga)
+    (S.data.pagadores || []).forEach(function (p) { if (xs.indexOf(p) < 0) xs.push(p); });
     return '<datalist id="u-persona">' + xs.sort().map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>';
   }
   // ---------- Shows: monto tras monto ----------
@@ -423,7 +427,7 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
       LOCS.forEach(function (l) {
         var c = x.locales[l]; var sh = c.show; if (!c.abierto || !sh || !sh.tipo || interno(sh)) return; n++;
         var nombre = sh.tipo === 'piano' ? 'Piano Man' : sh.tipo === 'bingo' ? (l === 'FRIDA' ? 'Tarde de juegos' : 'Noche de juegos') : (sh.tipo === 'standup' ? 'Stand Up: ' : sh.tipo === 'doble' ? 'Doble de ' : sh.tipo === 'tributo' ? 'Tributo a ' : '') + (sh.nombre || '') + (sh.artista ? ' (' + sh.artista + ')' : '');
-        h += '<div class="loc" style="--c:var(--' + l + ');background:var(--panel);border-radius:10px;margin:8px 0"><h4><span>' + DIAS[x.wd].slice(0, 3) + ' ' + p[2] + ' · ' + NL[l] + '</span></h4><div>' + esc(nombre) + '</div>' + camposPago(x.fecha, l, sh) + '</div>';
+        h += '<div class="loc" style="--c:var(--' + l + ');background:var(--panel);border-radius:10px;margin:8px 0"><h4><span>' + DIAS[x.wd].slice(0, 3) + ' ' + p[2] + ' · ' + NL[l] + '</span></h4><div>' + esc(sinJuegos(nombre)) + '</div>' + camposPago(x.fecha, l, sh) + '</div>';
       });
     });
     return datalistPersonas() + h + (n ? '' : '<p class="vacio">Este mes todavía no tiene shows.</p>');
