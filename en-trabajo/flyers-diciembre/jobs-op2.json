@@ -14,7 +14,8 @@
    "dest": "Doble",
    "foto": "fotos-trabajo/K01-George-Michael-1-post.png",
    "fotoH": "fotos-trabajo/K01-George-Michael-1-historia.png",
-   "op": "2"
+   "op": "2",
+   "lay": "2"
   }
  },
  {
@@ -32,7 +33,8 @@
    "foto": "fotos-trabajo/K02-Piano-Man-1-post.png",
    "mas": "",
    "fotoH": "fotos-trabajo/K02-Piano-Man-1-historia.png",
-   "op": "2"
+   "op": "2",
+   "lay": "2"
   }
  },
  {
@@ -50,7 +52,8 @@
    "dest": "Tributo",
    "foto": "fotos-trabajo/K03-INXS-1-post.png",
    "fotoH": "fotos-trabajo/K03-INXS-1-historia.png",
-   "op": "2"
+   "op": "2",
+   "lay": "2"
   }
  },
  {
@@ -68,7 +71,9 @@
    "dest": "Doble",
    "foto": "fotos-trabajo/K04-Miguel-Bose-1-post.png",
    "fotoH": "fotos-trabajo/K04-Miguel-Bose-1-historia.png",
-   "op": "2"
+   "op": "2",
+   "lay": "2",
+   "il": "34"
   }
  },
  {
@@ -86,7 +91,8 @@
    "foto": "fotos-trabajo/K02-Piano-Man-1-post.png",
    "mas": "",
    "fotoH": "fotos-trabajo/K02-Piano-Man-1-historia.png",
-   "op": "2"
+   "op": "2",
+   "lay": "2"
   }
  },
  {
@@ -104,7 +110,8 @@
    "dest": "Doble",
    "foto": "fotos-trabajo/K05-Jesse-y-Joy-1-post.png",
    "fotoH": "fotos-trabajo/K05-Jesse-y-Joy-1-historia.png",
-   "op": "2"
+   "op": "2",
+   "lay": "2"
   }
  },
  {
@@ -122,7 +129,8 @@
    "dest": "Tributo",
    "foto": "fotos-trabajo/K06-Bee-Gees-1-post.png",
    "fotoH": "fotos-trabajo/K06-Bee-Gees-1-historia.png",
-   "op": "2"
+   "op": "2",
+   "lay": "2"
   }
  },
  {
@@ -140,7 +148,8 @@
    "foto": "fotos-trabajo/K02-Piano-Man-1-post.png",
    "mas": "",
    "fotoH": "fotos-trabajo/K02-Piano-Man-1-historia.png",
-   "op": "2"
+   "op": "2",
+   "lay": "2"
   }
  },
  {
@@ -158,7 +167,8 @@
    "dest": "Doble",
    "foto": "fotos-trabajo/K07-Chayanne-1-post.png",
    "fotoH": "fotos-trabajo/K07-Chayanne-1-historia.png",
-   "op": "2"
+   "op": "2",
+   "lay": "2"
   }
  },
  {
@@ -176,7 +186,8 @@
    "dest": "Doble",
    "foto": "fotos-trabajo/K08-Luis-Miguel-1-post.png",
    "fotoH": "fotos-trabajo/K08-Luis-Miguel-1-historia.png",
-   "op": "2"
+   "op": "2",
+   "lay": "2"
   }
  },
  {
@@ -193,7 +204,8 @@
    "horas": "18:30=Música;19:00=Previa;19:30=Noche de|juegos;20:15=Show;21:15=Karaoke",
    "dest": "Show",
    "foto": "fotos-trabajo/tob/2026-12-04_rock-90s_flyer-rodrigo-1-circulo.png",
-   "op": "2"
+   "op": "2",
+   "lay": "2"
   }
  },
  {
@@ -210,7 +222,8 @@
    "horas": "18:30=Música;19:00=Previa;19:30=Noche de|juegos;20:15=Show;21:15=Karaoke",
    "dest": "Show",
    "foto": "fotos-trabajo/tob/2026-12-11_divas-latinas_flyer-rodrigo-circulo.png",
-   "op": "2"
+   "op": "2",
+   "lay": "2"
   }
  },
  {
@@ -227,7 +240,8 @@
    "horas": "18:30=Música;19:00=Previa;19:30=Noche de|juegos;20:15=Show;21:15=Karaoke",
    "dest": "Show",
    "foto": "fotos-trabajo/tob/rock-a-la-carta-oct-circulo.png",
-   "op": "2"
+   "op": "2",
+   "lay": "2"
   }
  },
  {
@@ -245,7 +259,8 @@
    "foto": "fotos-trabajo/F01-Karol-G-2-post.png",
    "mas": "",
    "fotoH": "fotos-trabajo/F01-Karol-G-2-historia.png",
-   "op": "2"
+   "op": "2",
+   "lay": "2"
   }
  },
  {
@@ -263,7 +278,8 @@
    "foto": "fotos-trabajo/F02-Chayanne-1-post.png",
    "mas": "",
    "fotoH": "fotos-trabajo/F02-Chayanne-1-historia.png",
-   "op": "2"
+   "op": "2",
+   "lay": "2"
   }
  },
  {
@@ -281,7 +297,8 @@
    "foto": "fotos-trabajo/F03-Jesse-y-Joy-1-post.png",
    "mas": "",
    "fotoH": "fotos-trabajo/F03-Jesse-y-Joy-1-historia.png",
-   "op": "2"
+   "op": "2",
+   "lay": "2"
   }
  },
  {
@@ -299,7 +316,8 @@
    "foto": "fotos-trabajo/F04-Romeo-Santos-1-post.png",
    "mas": "",
    "fotoH": "fotos-trabajo/F04-Romeo-Santos-1-historia.png",
-   "op": "2"
+   "op": "2",
+   "lay": "2"
   }
  },
  {
@@ -317,7 +335,8 @@
    "foto": "fotos-trabajo/F05-Juan-Luis-Guerra-1-post.png",
    "mas": "",
    "fotoH": "fotos-trabajo/F05-Juan-Luis-Guerra-1-historia.png",
-   "op": "2"
+   "op": "2",
+   "lay": "2"
   }
  },
  {
@@ -335,7 +354,8 @@
    "foto": "fotos-trabajo/F06-Luis-Miguel-1-post.png",
    "mas": "",
    "fotoH": "fotos-trabajo/F06-Luis-Miguel-1-historia.png",
-   "op": "2"
+   "op": "2",
+   "lay": "2"
   }
  },
  {
@@ -353,7 +373,8 @@
    "foto": "fotos-trabajo/F07-Yuri-1-post.png",
    "mas": "",
    "fotoH": "fotos-trabajo/F07-Yuri-1-historia.png",
-   "op": "2"
+   "op": "2",
+   "lay": "2"
   }
  }
 ]
