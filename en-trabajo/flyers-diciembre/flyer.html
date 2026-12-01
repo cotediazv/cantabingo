@@ -253,6 +253,11 @@ if(Q.get('antesw')){document.fonts.ready.then(()=>setTimeout(()=>{const an=docum
 document.fonts.ready.then(()=>{const t2=document.querySelector('.tit h2'),ln=document.querySelector('.tit i');let f2=58;while(ln&&ln.getBoundingClientRect().width<60&&f2>36){f2-=1;t2.style.fontSize=f2+'px'}});
 document.fonts.ready.then(()=>{const an=document.getElementById('antes');const aw=document.querySelector('.show').clientWidth-72;let ls=.3;while(an.scrollWidth>aw&&ls>.04){ls-=.02;an.style.letterSpacing=ls+'em'}
   const fila=document.querySelector('.show .fila');const h=document.getElementById('titulo');const m=document.getElementById('mas');const w=document.querySelector('.show').clientWidth-72;let fs=fsBase;while(h.scrollWidth>w&&fs>90){fs-=4;h.style.fontSize=fs+'px'}
+  if(Q.get('full')){ // título de margen a margen, como la fila de horas (Cote, 1 dic: «Los titulos que ocupen margen a marge ejemplo jesse y joy»; no para nombres cortos)
+    const ho=document.getElementById('horas').getBoundingClientRect();const rg=document.createRange();const tw=()=>{rg.selectNodeContents(h);return rg.getBoundingClientRect()};
+    const target=ho.right-tw().left;fs=parseFloat(getComputedStyle(h).fontSize);
+    for(let i=0;i<400&&tw().width<target-1;i++){fs+=1;h.style.fontSize=fs+'px'}
+    for(let i=0;i<400&&tw().width>target;i++){fs-=.5;h.style.fontSize=fs+'px'}}
   if(false){fila.classList.add('col');const w2=document.querySelector('.show').clientWidth-72;fs=fsBase;h.style.fontSize=fs+'px';while(h.scrollWidth>w2&&fs>90){fs-=4;h.style.fontSize=fs+'px'}}});
 // solo con ícono: si sobra alto entre la fila de horas y el lugar (por ejemplo, la Tarde de juegos), lo toma el recuadro;
 // con foto el recuadro mide siempre lo mismo (446 px en la publicación y 760 px en la historia), en los 3 locales,
