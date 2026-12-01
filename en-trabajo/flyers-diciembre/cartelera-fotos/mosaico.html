@@ -29,7 +29,7 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:#0b0a12;color:
 .tj::after{content:"";position:absolute;left:0;right:0;bottom:0;height:64%;background:linear-gradient(180deg,transparent 0,rgba(11,10,18,.55) 40%,rgba(11,10,18,.94) 100%)}
 .tj .tx{position:absolute;left:20px;right:16px;bottom:15px;z-index:2}
 .tj .d{font:800 var(--fd)/1 var(--disp);letter-spacing:.03em;text-transform:uppercase;color:var(--foco);white-space:nowrap}
-.tj .a{margin-top:7px;font:700 14px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--ac);white-space:nowrap}
+.tj .a{margin-top:7px;font:700 var(--fa,14px)/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--ac);white-space:nowrap}
 .tj .n{margin-top:5px;font:900 var(--fn)/.92 var(--disp);text-transform:uppercase;white-space:nowrap}
 .pie{position:absolute;left:40px;right:40px;bottom:var(--bot);text-align:center}
 .hor{display:flex;flex-direction:column;gap:9px;align-items:center}
@@ -64,13 +64,13 @@ const LOC={
      ['Vie 18','Doble de','Juan Luis Guerra',G+'F05-Juan-Luis-Guerra-1-historia.png',.55],['Sáb 19','Doble de','Luis Miguel',G+'F06-Luis-Miguel-1-historia.png',.50],['Dom 20','','Tarde de juegos','gonzalo.png',.44],
      ['Sáb 26','Doble de','Yuri',G+'F07-Yuri-1-historia.png',.30],['Dom 27','','Tarde de juegos','gonzalo.png',.44]],
   rows:[[[0,1,2],[3,4,5],[6,7,8],[9,10]],[[0,1,2],[3,4,5],[6,7,8],[9,10]]]},
- tobalaba:{ac:'#ff8f80',logo:'<div class="eg" style="zoom:ZZ"><span class="e1">Espacio</span><span class="e2">Gastronómico</span><span class="e3">de Mallplaza Tobalaba</span></div>',lw:[1,1.25],
+ tobalaba:{ac:'#ffb3a8',cx:story?.74:.70,logo:'<div class="eg" style="zoom:ZZ"><span class="e1">Espacio</span><span class="e2">Gastronómico</span><span class="e3">de Mallplaza Tobalaba</span></div>',lw:[1,1.25],
   lugar:'Espacio Gastronómico · <span>Mallplaza Tobalaba</span>',
   hor:[['Viernes','18:30 Música · 19:00 Previa · 19:30 Noche de juegos · 20:15 Show · 21:15 Karaoke']],
   F:[['Vie 4','Viernes entretenidos · Noche de juegos','Especial Rock 90\'s',G+'tob-rodrigo/rock90-1.png',.5],['Vie 11','Viernes entretenidos · Noche de juegos','Especial Divas Latinas',G+'tob-rodrigo/divas-2.png',.5],
      ['Vie 18','Viernes entretenidos · Noche de juegos','Rock a la carta','tob/rock-a-la-carta-banda.jpg',.5,'foto']],
   rows:[[[0],[1],[2]],[[0],[1],[2]]]}};
-const L=LOC[l];set('--ac',L.ac);
+const L=LOC[l];set('--ac',L.ac);if(l==='tobalaba'){set('--fa','17px');document.head.insertAdjacentHTML('beforeend','<style>.tj::before{content:"";position:absolute;left:0;top:0;bottom:0;width:62%;z-index:1;background:linear-gradient(90deg,rgba(11,10,18,.92) 0,rgba(11,10,18,.75) 55%,transparent 100%)}</style>')}
 const lw=L.lw[story?1:0];
 document.getElementById('cab').innerHTML=L.logo.replace('WW',lw).replace('ZZ',lw)+'<small>Cartelera · Diciembre</small>';
 document.getElementById('hor').innerHTML=L.hor.map(h=>`<div><b>${h[0]}</b>${h[1].replace(/(\d\d:\d\d)/g,'<i>$1</i>')}</div>`).join('');
@@ -95,8 +95,8 @@ const fit=(x,w,min)=>{let f=parseFloat(getComputedStyle(x).fontSize);while(x.scr
     const fe=document.createElement('div');fe.className='fila';m.appendChild(fe);
     r.forEach((idx,j)=>{const f=L.F[idx],im=I[idx];const w=Math.round(nat[j]*k);const t=document.createElement('div');t.className='tj';t.style.width=w+'px';t.style.height=h+'px';
       t.style.setProperty('--fx',(f[4]*100)+'%');t.style.setProperty('--lc',LUZ[(ci++)%LUZ.length]);
-      let img='';if(im){const ar=im.naturalWidth/im.naturalHeight;const cap=(l==='kennedy'&&!story)?99:1.25;let ih=h,iw=ih*ar;if(f[5]==='foto'){ih=h*1.38;iw=ih*ar}else if(iw<w){ih=Math.min(w/ar,h*cap);iw=ih*ar}let x=w/2-f[4]*iw;x=f[5]==='foto'?w*.62-iw/2:iw>=w?Math.min(0,Math.max(w-iw,x)):Math.min(w-iw,Math.max(0,x));
-        img=`<img src="${im.src}" style="width:${iw}px;height:${ih}px;left:${x}px;top:${f[5]==='foto'?-(ih-h)*.08:12}px${f[5]==='foto'?';-webkit-mask:radial-gradient(ellipse 52% 60% at 50% 46%,#000 60%,transparent 100%);mask:radial-gradient(ellipse 52% 60% at 50% 46%,#000 60%,transparent 100%)':''}">`}
+      let img='';if(im){const ar=im.naturalWidth/im.naturalHeight;const cap=(l==='kennedy'&&!story)?99:1.25;let ih=h,iw=ih*ar;if(f[5]==='foto'){ih=h*1.75;iw=ih*ar}else if(iw<w){ih=Math.min(w/ar,h*cap);iw=ih*ar}let x=w*(L.cx||.5)-f[4]*iw;x=f[5]==='foto'?w*(L.cx||.62)-iw/2:iw>=w?Math.min(0,Math.max(w-iw,x)):Math.min(w-iw,Math.max(0,x));
+        img=`<img src="${im.src}" style="width:${iw}px;height:${ih}px;left:${x}px;top:${f[5]==='foto'?-(ih-h)*.02:12}px${f[5]==='foto'?';-webkit-mask:radial-gradient(ellipse 52% 56% at 50% 46%,#000 62%,transparent 100%);mask:radial-gradient(ellipse 52% 56% at 50% 46%,#000 62%,transparent 100%);filter:brightness(1.35) contrast(1.05) saturate(1.1)':''}">`}
       t.innerHTML=`${img}<div class="tx"${f[6]==='der'?' style="text-align:right"':''}><div class="d">${f[0]}</div>${f[1]?`<div class="a">${f[1]}</div>`:''}<div class="n">${f[2]}</div></div>`;fe.appendChild(t)})});
   document.querySelectorAll('.tj .n').forEach(n=>fit(n,n.parentElement.clientWidth,20));
   document.querySelectorAll('.tj .a').forEach(n=>fit(n,n.parentElement.clientWidth,9));
