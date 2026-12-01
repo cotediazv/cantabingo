@@ -394,11 +394,12 @@
    "titulo": "Yuri",
    "horas": "19:00=Música;19:30=Previa|en vivo;20:00=Karaoke;21:00=Dobles;22:00=Karaoke|y fiesta",
    "dest": "Dobles",
-   "foto": "fotos-trabajo/F07-Yuri-2-post.png",
+   "foto": "fotos-trabajo/F07-Yuri-2c-post.png",
    "mas": "",
    "op": "2",
    "lay": "2",
-   "seg": "64,36"
+   "seg": "64,36",
+   "dx": "-60"
   }
  }
 ]

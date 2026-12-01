@@ -194,7 +194,8 @@ if(K==='k03'){ // Bingo: bolitas y el cartón en el celular a la izquierda; Gonz
   ry.setProperty('--ry',Y(330)+'px');
   bola(story?40:50,story?260:150,story?300:250,'47','G',-8); bola(story?330:300,story?250:145,story?110:90,'9','B',-14); bola(story?280:250,story?520:330,story?150:120,'22','I',10);
   cel('cel-bingo.jpg',story?420:380,story?260:150,story?270:220,story?520:315,'rotate(-4deg)',6);
-  if(Q.get('dias')){GZM='linear-gradient(180deg,#000 78%,transparent 99%)';gonz(story?585:(LOC==='tobalaba'?640:690),story?320:(LOC==='tobalaba'?175:100),story?470:330,4)} // flyer general: Gonzalo con más cuerpo, hasta la cintura (Cote, 1 dic: «no tiene sentido que este cortado»)
+  if(Q.get('dias')&&LOC==='kennedy'){GZM='linear-gradient(180deg,#000 80%,transparent 100%)';gonz(story?540:615,story?400:125,story?560:440,4)} // Kennedy: más grande y apoyado hasta las fichas (Cote, 1 dic: «parece un fantasma volando»)
+  else if(Q.get('dias')){GZM='linear-gradient(180deg,#000 78%,transparent 99%)';gonz(story?585:640,story?320:175,story?470:330,4)} // flyer general: Gonzalo con más cuerpo, hasta la cintura (Cote, 1 dic: «no tiene sentido que este cortado»)
   else gonz(story?660:650,story?330:160,story?420:380,4);
   if(Q.get('dias')){ // los otros 4 juegos en pantallas chicas, con la marca del local y sin QR (Cote, 1 dic: «En los flyers de juegos poner los 5 juegos»)
     const M=[['rosko','#47b8e6'],['festival','#e0338f'],['objeto','#3fcf8e'],['desafio','#9b6bff']];
