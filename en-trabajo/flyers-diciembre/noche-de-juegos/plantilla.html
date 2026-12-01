@@ -165,8 +165,9 @@ const tel=(src,x,y,w,tf,z,cls)=>add(`<div class="tel ${cls||''}" style="left:${x
 const gOf=src=>/bingo/.test(src)?GC.bingo:/rosko/.test(src)?GC.rosko:/festival/.test(src)?GC.festival:/objeto/.test(src)?GC.objeto:GC.desafio;
 const crop=(src,sx,sy,sw,sh,x,y,w,tf,z,extra)=>{const k=w/sw;add(`<div class="crop" style="--g:${gOf(src)};left:${x}px;top:${y}px;width:${w}px;height:${sh*k}px;transform:${tf||'none'};z-index:${z||3};${extra||''}"><img src="${CAP+src}" style="width:${1920*k}px;left:${-sx*k}px;top:${-sy*k}px"></div>`)};
 // Gonzalo, el animador (Cote, 1 dic: «Meter la foto de gonzalo en todas»). La foto vive en fotos-trabajo/ (no va al repositorio).
+let GZM='linear-gradient(180deg,#000 68%,transparent 92%)';
 const gonz=(x,y,w,z,flip)=>{const h=w*941/663;add(`<div class="glow" style="left:${x-w*.25}px;top:${y+h*.05}px;width:${w*1.5}px;height:${h*.8}px;background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,${C.c} 60%,transparent),transparent 65%);filter:none;z-index:${z-1}"></div>`);
-  add(`<img class="gonz" src="../fotos-trabajo/gonzalo.png" alt="" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;z-index:${z};transform:${flip?'scaleX(-1)':'none'};filter:drop-shadow(0 20px 40px rgba(0,0,0,.55));-webkit-mask:linear-gradient(180deg,#000 68%,transparent 92%);mask:linear-gradient(180deg,#000 68%,transparent 92%)">`)};
+  add(`<img class="gonz" src="../fotos-trabajo/gonzalo.png" alt="" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;z-index:${z};transform:${flip?'scaleX(-1)':'none'};filter:drop-shadow(0 20px 40px rgba(0,0,0,.55));-webkit-mask:${GZM};mask:${GZM}">`)};
 const GC={bingo:'#f4bf5a',rosko:'#47b8e6',festival:'#e0338f',objeto:'#3fcf8e',desafio:'#9b6bff'};const COLOR=Q.get('color')==='1';
 const cel=(src,x,y,w,h,tf,z)=>add(`<div class="cel" style="--w:${w}px;left:${x}px;top:${y}px;width:${w}px;height:${h}px;transform:${tf||'none'};z-index:${z||6}"><div class="scr"><img src="${CAP+src}"></div></div>`);
 const NOMBRES=[['bingo','Bingo','ficha-bingo.jpg'],['rosko','El Rosko','ficha-rosko.jpg'],['festival','El Festival','ficha-festival.jpg'],['objeto','El objeto más extraño','ficha-objeto.jpg'],['desafio','¿Quién quiere ser ganador?','ficha-desafio.jpg']];
@@ -188,7 +189,8 @@ if(K==='k03'){ // Bingo: bolitas y el cartón en el celular a la izquierda; Gonz
   ry.setProperty('--ry',Y(330)+'px');
   bola(story?40:50,story?260:150,story?300:250,'47','G',-8); bola(story?330:300,story?250:145,story?110:90,'9','B',-14); bola(story?280:250,story?520:330,story?150:120,'22','I',10);
   cel('cel-bingo.jpg',story?420:380,story?260:150,story?270:220,story?520:315,'rotate(-4deg)',6);
-  gonz(story?660:650,story?330:160,story?420:380,4);
+  if(Q.get('dias')){GZM='linear-gradient(180deg,#000 78%,transparent 99%)';gonz(story?585:(LOC==='tobalaba'?640:690),story?320:(LOC==='tobalaba'?175:100),story?470:330,4)} // flyer general: Gonzalo con más cuerpo, hasta la cintura (Cote, 1 dic: «no tiene sentido que este cortado»)
+  else gonz(story?660:650,story?330:160,story?420:380,4);
   confeti(story?40:30,40,Y(140),1040,Y(520));
 }
 if(K==='k10'){ // ¿Quién quiere ser ganador?: Gonzalo a la izquierda; la pregunta en pantalla y en el celular a la derecha; título abajo a la derecha

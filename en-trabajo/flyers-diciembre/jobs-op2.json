@@ -237,8 +237,9 @@
    "foto": "fotos-trabajo/tob-rodrigo/divas-2.png",
    "op": "2",
    "lay": "2",
-   "cx": ".5",
-   "antesw": "1"
+   "cx": ".46",
+   "antesw": "1",
+   "pzH": ".9"
   }
  },
  {
@@ -390,11 +391,11 @@
    "titulo": "Yuri",
    "horas": "19:00=Música;19:30=Previa|en vivo;20:00=Karaoke;21:00=Dobles;22:00=Karaoke|y fiesta",
    "dest": "Dobles",
-   "foto": "fotos-trabajo/F07-Yuri-1-post.png",
+   "foto": "fotos-trabajo/F07-Yuri-2-post.png",
    "mas": "",
-   "fotoH": "fotos-trabajo/F07-Yuri-1-historia.png",
    "op": "2",
-   "lay": "2"
+   "lay": "2",
+   "seg": "64,36"
   }
  }
 ]

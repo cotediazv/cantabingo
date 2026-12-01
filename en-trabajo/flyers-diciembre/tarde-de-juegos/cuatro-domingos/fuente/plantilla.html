@@ -150,6 +150,12 @@ if(P==='bingo'){ // dom 6 · Bingo: el cartón en el celular grande a la izquier
   bola(story?420:390,story?250:150,story?210:170,'47','G',-8); bola(story?460:430,story?520:360,story?120:96,'22','I',10); bola(story?640:590,story?250:150,story?100:80,'9','B',-14);
   gonz(story?640:650,story?320:190,story?420:370,4);
   confeti(story?50:36,300,Y(140),1040,Y(520));
+  if(Q.get('dias')){ // flyer general: las pantallas chicas de los otros juegos en el espacio vacío (Cote, 1 dic: «Falta agregarle la imagen pequeña de los otros juegos»)
+    const M=[['rosko','#47b8e6'],['festival','#e0338f'],['objeto','#3fcf8e'],['desafio','#9b6bff']];
+    const mini=(k,c,x,y,w,h,r,z)=>add(`<div class="mini" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;transform:rotate(${r}deg);z-index:${z};border:3px solid ${c};background:#0c0b12;box-shadow:0 12px 30px rgba(0,0,0,.55),0 0 22px color-mix(in srgb,${c} 45%,transparent);overflow:hidden"><img src="/fotos-trabajo/jg/${k}.jpg" alt="" style="width:100%;height:100%;object-fit:cover;object-position:0 0;display:block"></div>`);
+    if(story) M.forEach((m,i)=>mini(m[0],m[1],40+i*90,868,200,125,[-8,-3,2,7][i],6+i));
+    else M.forEach((m,i)=>mini(m[0],m[1],44+i*82,606,196,122,[-8,-3,2,7][i],6+i));
+  }
 }
 if(P==='rosko'){ // dom 13 · El Rosko: la rueda entera a la izquierda, el celular contestando la Trivia al centro, Gonzalo a la derecha; título abajo al centro
   document.querySelector('.rayos').style.setProperty('--ry',Y(330)+'px');
