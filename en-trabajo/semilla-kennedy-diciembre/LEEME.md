@@ -7,3 +7,12 @@ Orden de Cote por Code 0 (1 dic): «Una vez aprobados empezar a pasar la cartele
 - Se borró la semilla anterior (`vertical-kennedy-c20261129.mp4`): una sola semilla por pantalla.
 - `captura-inicio-y-zoom.jpg`: el primer cuadro y el del segundo 12 (zoom máximo).
 - Para rehacerlo con el JPG final: `ffmpeg -loop 1 -framerate 30 -i cart.jpg -vf "scale=2160:3840:flags=lanczos,zoompan=z='1+0.04*(1-cos(2*PI*on/720))/2':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=720x1280:fps=30,format=yuv420p" -frames:v 720 -an -c:v libx264 -profile:v main -level 3.1 -preset slow -crf 27 -maxrate 900k -bufsize 1800k -movflags +faststart vertical-kennedy-c<fecha>.mp4`
+
+## Versión ANIMADA (Cote: «Ojala algo animado»), muestra para revisar
+
+- `muestra-animada-kennedy.mp4`: 36 s en bucle, 720×1280, 30 cps, sin audio, H.264 Main 3.1, CRF 27, tope 0,9 Mbps (sale a ~0,3 Mbps, 1,3 MB).
+- Qué pasa: las manchas de luz de colores del fondo se mueven despacio todo el tiempo (vuelven a su lugar al final del bucle); a los 0,6 s baja el logo de MERCADO KENNEDY con «Cartelera · Diciembre»; desde los 2,4 s las 8 tarjetas aparecen una a una (suben y se encienden con un destello); a los 10,4 s entra el pie (horarios, lugar, KRB Stage); de 12 a 33 s queda la cartelera completa, con un acercamiento muy lento de cada foto y un barrido de luz por las tarjetas cada tanto; de 33,4 a 35 s todo se apaga y el bucle vuelve a empezar.
+- Las tarjetas son recortes exactos de la cartelera aprobada (2026-12_mercado-kennedy_cartelera_historia.jpg de d06953c); el logo, los horarios y el pie se dibujan con la misma letra y medidas de la cartelera (mosaico.html de Code 2). Con todo a la vista se ve igual a la aprobada.
+- `muestra-animada-cuadros.jpg`: cuadros en 0, 1,5, 3, 5, 8, 11,5, 20, 33, 35 y 35,9 s.
+- `animacion/anim.html` + `animacion/grabar.js`: se graba cuadro a cuadro con Playwright y se arma con ffmpeg (necesitan junto a anim.html: aprobada.jpg, logo-kennedy.png y krb-stage.svg).
+- Si Cote la aprueba, reemplaza a `semillas/vertical-kennedy-c20261201.mp4` (la del zoom).

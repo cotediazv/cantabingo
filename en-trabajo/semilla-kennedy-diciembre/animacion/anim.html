@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Cartelera vertical ANIMADA de Mercado Kennedy (Cote, 1 dic: «Una vez aprobados empezar a pasar la cartelera vertical por las
+   pantallas de kennedy» y «Ojala algo animado»). Todo sale de la cartelera aprobada (historia 1080×1920): las tarjetas son recortes
+   exactos de esa imagen, el logo y el pie también (con el borde difuminado); el fondo es el mismo de la cartelera (mosaico de Code 2),
+   con sus manchas de luz moviéndose despacio. Se graba cuadro a cuadro: window.ir(t) deja la animación en el segundo t. */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#030306}
+.base{position:absolute;left:0;top:0;width:1080px;height:1920px;background:linear-gradient(180deg,#07070e 0,#050509 45%,#030306 100%)}
+.m{position:absolute;left:-300px;top:-300px;width:1680px;height:2520px;will-change:transform}
+.recorte{position:absolute;background-image:url(aprobada.jpg);background-size:1080px 1920px;background-repeat:no-repeat}
+.suave{-webkit-mask:linear-gradient(90deg,transparent 0,#000 12%,#000 88%,transparent 100%),linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%);-webkit-mask-composite:source-in;
+  mask:linear-gradient(90deg,transparent 0,#000 12%,#000 88%,transparent 100%),linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%);mask-composite:intersect}
+.tj{overflow:hidden}
+.tj .ph{position:absolute;left:0;top:0;width:100%;height:100%;background-image:url(aprobada.jpg);background-size:1080px 1920px;background-repeat:no-repeat;transform-origin:50% 40%}
+.tj .luz{position:absolute;left:-60%;top:0;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.22),transparent);opacity:0}
+
+:root{--texto:#f3eee6;--tenue:#b3adbf;--foco:#f4bf5a;--ac:#47b8e6;--disp:"Big Shoulders Display",Impact,sans-serif;--mono:"JetBrains Mono",monospace;--txt:Manrope,sans-serif}
+.cab{position:absolute;left:0;right:0;top:150px;text-align:center}
+.cab img{display:block;margin:0 auto;height:auto;width:520px}
+.cab small{display:block;margin-top:14px;font:700 21px/1 var(--mono);letter-spacing:.34em;text-transform:uppercase;color:var(--foco)}
+.pie{position:absolute;left:40px;right:40px;bottom:150px;text-align:center;color:var(--texto)}
+.hor{display:flex;flex-direction:column;gap:9px;align-items:center}
+.hor div{font:600 21px/1.15 var(--txt);color:var(--tenue);white-space:nowrap}
+.hor div b{font:800 25px/1 var(--disp);letter-spacing:.06em;text-transform:uppercase;color:var(--texto);margin-right:14px}
+.hor div i{font-style:normal;font-weight:800;color:var(--foco)}
+.lugar{margin-top:20px;font:500 19px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase}.lugar span{color:var(--ac)}
+.krb{display:block;margin:16px auto 0;width:78px}
+</style></head><body>
+<div class="base"></div>
+<div id="manchas"></div>
+<div id="capas"></div>
+<script>
+const H=1920;
+// Manchas de luz: las mismas de la cartelera (colores, lugar y tamaño), cada una en su capa para moverlas por separado
+const MAN=[['rgba(224,51,143,.55)','rgba(224,51,143,.08)',6,20,.36],['rgba(128,64,232,.58)','rgba(128,64,232,.09)',97,34,.38],['rgba(71,184,230,.50)','rgba(71,184,230,.07)',4,66,.34],
+  ['rgba(244,191,90,.42)','rgba(244,191,90,.06)',96,78,.34],['rgba(229,65,58,.48)','rgba(229,65,58,.06)',50,104,.32],['rgba(71,184,230,.30)',null,74,2,.30],['rgba(244,191,90,.22)',null,26,2,.28]];
+document.getElementById('manchas').innerHTML=MAN.map(([c1,c2,x,y,r],i)=>`<div class="m" id="m${i}" style="background:radial-gradient(circle ${H*r}px at ${300+x*10.8}px ${300+y*19.2}px,${c1} 0,${c2?c2+' 40%,':''}transparent ${c2?64:70}%)"></div>`).join('');
+// Recortes de la cartelera aprobada: logo, tarjetas (en el orden de las fechas) y pie
+const CAB=[250,120,580,250], PIE=[40,1585,1000,205];
+const TJ=[[48,388,468,283],[528,388,504,283],[48,683,471,283],[531,683,501,283],[48,978,427,283],[487,978,545,283],[48,1273,494,283],[554,1273,478,283]];
+const box=(cls,[x,y,w,h],inner='')=>`<div class="${cls}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;background-position:${-x}px ${-y}px">${inner}</div>`;
+document.getElementById('capas').innerHTML='<div class="cab"><img src="logo-kennedy.png" alt=""><small>Cartelera · Diciembre</small></div>'+TJ.map((r)=>`<div class="recorte tj" style="left:${r[0]}px;top:${r[1]}px;width:${r[2]}px;height:${r[3]}px;background:none"><div class="ph" style="background-position:${-r[0]}px ${-r[1]}px"></div><div class="luz"></div></div>`).join('')+'<div class="pie"><div class="hor"><div><b>Jueves</b>19:00 Música · 20:00 Previa · 20:15 Noche de juegos · 21:00 Show · 22:00 Karaoke</div><div><b>Viernes y sábado</b>19:00 Música · 20:30 Previa · 21:00 Show · 22:00 Karaoke</div></div><div class="lugar">4.º piso · <span>Parque Arauco</span> · Edificio Oriente</div><img class="krb" src="krb-stage.svg" alt=""></div>';
+document.querySelectorAll('.hor div').forEach(d=>{d.innerHTML=d.innerHTML.replace(/(\d\d:\d\d)/g,'<i>$1</i>')});
+const cab=document.querySelector('.cab'),pie=document.querySelector('.pie'),tjs=[...document.querySelectorAll('.tj')];
+// Línea de tiempo (segundos). D = duración del bucle
+const D=36;
+const ease=(x)=>x<0?0:x>1?1:1-Math.pow(1-x,3);
+const io=(x)=>x<0?0:x>1?1:x*x*(3-2*x);
+window.ir=(t)=>{
+  // manchas: cada una da una vuelta suave y vuelve al punto de partida al final del bucle
+  MAN.forEach((_,i)=>{const a=2*Math.PI*(t/D)+i*1.3, rx=[40,46,38,44,50,30,30][i], ry=[60,50,70,56,30,24,24][i];
+    const s=1+.08*Math.sin(2*Math.PI*(t/D)*2+i);document.getElementById('m'+i).style.transform=`translate(${(Math.sin(a)-Math.sin(i*1.3))*rx}px,${(Math.cos(a)-Math.cos(i*1.3))*ry}px) scale(${s})`;});
+  const fin=io((t-(D-2.6))/1.6); // al final todo se apaga para volver a empezar
+  // logo: baja y aparece
+  const c=ease((t-.6)/1.4);cab.style.opacity=c*(1-fin);cab.style.transform=`translateY(${(1-c)*-60}px) scale(${.94+.06*c})`;
+  // tarjetas: una a una, suben y se encienden; después, un barrido de luz cada tanto y un acercamiento muy lento de la foto
+  tjs.forEach((el,i)=>{const t0=2.4+i*.85,k=ease((t-t0)/.9);const flash=Math.max(0,1-Math.abs((t-t0-.45)/.45));
+    el.style.opacity=k*(1-fin);el.style.transform=`translateY(${(1-k)*70}px)`;el.style.filter=`brightness(${1+.55*flash})`;
+    const z=1+.035*io((t-t0)/(D-t0-3));el.querySelector('.ph').style.transform=`scale(${z})`;
+    const sw=((t-14-i*1.1)%9+9)%9; const L=el.querySelector('.luz'); // barrido de luz: cada 9 s, por tarjeta, en cascada
+    if(t>13&&t<D-3&&sw<1.2){L.style.opacity=1;L.style.left=(-60+sw/1.2*180)+'%'}else{L.style.opacity=0}});
+  // pie: horarios, lugar y KRB Stage
+  const p=ease((t-10.4)/1.2);pie.style.opacity=p*(1-fin);pie.style.transform=`translateY(${(1-p)*40}px)`;
+};
+document.fonts.ready.then(()=>{document.querySelectorAll('.hor div').forEach(d=>{let f=parseFloat(getComputedStyle(d).fontSize);while(d.scrollWidth>1000&&f>12){f-=1;d.style.fontSize=f+'px'}});window.ir(0);setTimeout(()=>document.body.dataset.listo=1,300)});
+</script></body></html>
