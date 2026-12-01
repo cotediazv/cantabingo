@@ -35,7 +35,8 @@ for l, slug, nom, col in LOC:
 <ul class="horas">{horas}</ul></header>
 <div class="imgs">{''.join(imgs)}</div></article>''')
     # todos los flyers del local en un ZIP (pedido de Cote, 30 nov: «descargar todos sus flyers con un solo botón»)
-    archivos = sorted(f for f in os.listdir(DEST) if f.endswith('.jpg') and f'_{slug}_' in f)
+    # solo las publicaciones (Cote, 1 dic: «al descargar, necesita solo los de publicacion»); las historias van una por una
+    archivos = sorted(f for f in os.listdir(DEST) if f.endswith('_post.jpg') and f'_{slug}_' in f)
     zipn = f'flyers-diciembre-{slug}.zip'
     with zipfile.ZipFile(os.path.join(DEST, zipn), 'w', zipfile.ZIP_STORED) as z:
         for f in archivos: z.write(os.path.join(DEST, f), f)
@@ -43,7 +44,7 @@ for l, slug, nom, col in LOC:
     todo = (f'''<div class="todo" data-n="{len(archivos)}" data-local="{e(nom)}" data-archivos="{e(json.dumps(archivos))}">'''
             f'''<a class="bajar-todo" href="{zipn}" download="{zipn}">Descargar todo {e(nom)}</a><div class="partes"></div>'''
             f'''<p class="info">{len(archivos)} imágenes · {peso} MB</p>'''
-            f'''<p class="ayuda">En el iPhone: toca el botón y elige «Guardar {len(archivos)} imágenes». En computador se descarga un archivo ZIP.</p></div>''')
+            f'''<p class="ayuda">En el iPhone: toca el botón y elige «Guardar {len(archivos)} imágenes». En computador se descarga un archivo ZIP. Son solo las publicaciones; cada historia tiene su propio «Descargar».</p></div>''')
     sec.append(f'''<section id="{slug}" style="--c:{col}"><h2>{nom}<small>{e(LUGAR[l])} · {len(tarjetas)} flyers</small></h2>{todo}{''.join(tarjetas)}</section>''')
 pagina = f'''<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -116,15 +117,16 @@ figcaption small{{display:block;font-weight:400;font-size:12px;color:var(--tenue
     function compartir(lista, el, despues) {{
       navigator.share({{ files: lista }}).then(function () {{ el.textContent = despues; }}).catch(function (err) {{
         if (err && err.name === 'AbortError') return;                       // la persona cerró la hoja: no pasa nada
-        if (lista.length === n) dividir();                                   // demasiadas de una vez: en dos partes
+        if (lista.length === n) dividir();                                   // demasiadas de una vez: en dos mitades
       }});
     }}
     function dividir() {{
       if (partes.childNodes.length) return;
-      [['Publicaciones', '_post.jpg'], ['Historias', '_historia.jpg']].forEach(function (par) {{
-        var sub = archivos.filter(function (f) {{ return f.name.slice(-par[1].length) === par[1]; }});
+      var m = Math.ceil(archivos.length / 2);
+      [['Parte 1', archivos.slice(0, m)], ['Parte 2', archivos.slice(m)]].forEach(function (par) {{
+        var sub = par[1];
         var a = document.createElement('a'); a.href = '#'; a.textContent = 'Guardar ' + par[0].toLowerCase() + ' (' + sub.length + ')';
-        a.addEventListener('click', function (ev) {{ ev.preventDefault(); compartir(sub, a, par[0] + ' guardadas ✓'); }});
+        a.addEventListener('click', function (ev) {{ ev.preventDefault(); compartir(sub, a, par[0] + ' guardada ✓'); }});
         partes.appendChild(a);
       }});
       boton.textContent = 'Guárdalas en dos partes:';
