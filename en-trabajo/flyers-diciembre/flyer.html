@@ -133,6 +133,8 @@ canvas{position:absolute;inset:0}
 
 /* === Pedido de Cote (1 dic) sobre la opción 2: logo del local arriba a la izquierda, abajo solo KRB Stage más chico, sin bordes, amplia (?lay=1|2) === */
 .lay .pie{margin-top:18px}
+.lay .show .antes{display:inline-block;align-self:flex-start;background:rgba(12,11,18,.72);padding:6px 14px 5px 0;box-shadow:-60px 0 0 rgba(12,11,18,.72)}
+.lay .horas,.lay .lugar,.lay .pie{position:relative;z-index:6}
 .lay .pie .col span{display:none}
 .lay .logoloc{position:absolute;left:60px;z-index:6;filter:drop-shadow(0 8px 20px rgba(0,0,0,.55))}
 .lay .foto.recorte img{object-position:100% 100%}
@@ -192,12 +194,15 @@ const guard=()=>{im.style.transform='';crece();if(!im.naturalWidth||!document.qu
     const rect=()=>{const b=im.getBoundingClientRect();const k=Math.min(b.width/im.naturalWidth,b.height/im.naturalHeight);const dw=im.naturalWidth*k*sc,dh=im.naturalHeight*k*sc;const x0=b.left+(b.width-im.naturalWidth*k)/2+(im.naturalWidth*k-dw)/2+tx,y0=b.bottom-dh+ty;return{x0,y0,dw,dh}};
     // foto angosta: crece hasta ocupar ~62 % del ancho, sin pasar la fecha
     {const r0=rect();const tb=document.querySelector('.tit').getBoundingClientRect().bottom+18;if(PZ){sc=PZ;const r1=rect();ty=tb+(story?30:0)-r1.y0}else if(r0.dw<W*.62){const t0=r0.y0;sc=Math.min(W*.62/r0.dw,1.35);const r1=rect();ty=t0-r1.y0}}  // crece hacia abajo, detrás del nombre (la parte de abajo ya se funde)
-    // centrar la cabeza/torso en el espacio libre (a la derecha del logo si lo hay)
-    {const r0=rect();const L=lg?lg.getBoundingClientRect():null;tx=W/2-(r0.x0+cxn*r0.dw);}
+    {const tt=document.getElementById('titulo'),sh=document.querySelector('.show');const corto=!PZ&&tt.scrollWidth<sh.clientWidth*.72;
+      if(corto){const r0=rect();const top=r0.y0;const hoy=document.getElementById('horas').getBoundingClientRect().top-10;const dhv=(hoy-top)/.88;const k=Math.min(1.45,dhv/r0.dh*sc,W*.95/r0.dw*sc);if(k>sc){sc=k;const r1=rect();ty+=top-r1.y0}}}
+    // un poco cargada a la derecha (Cote: «que vayan un poco al lado… pero no pasarse»): centro del cuerpo en ~60 % (a la derecha del logo si lo hay)
+    {const r0=rect();tx=W*.6-(r0.x0+cxn*r0.dw);}
     const choca=()=>{if(!lg)return false;const L=lg.getBoundingClientRect(),r1=rect();for(let y=L.top-14;y<L.bottom+14;y+=4)for(let x=L.left-14;x<L.right+14;x+=4){if(op((x-r1.x0)/r1.dw,(y-r1.y0)/r1.dh))return true}return false};
     const sale=()=>{const r1=rect();return Math.max(0,r1.x0+r1.dw-W)/r1.dw>.06||r1.x0<-r1.dw*.06};
     {const r0=rect();const tope=r0.dh*.30;const ty0=ty;while(choca()&&ty<ty0+tope){ty+=8}}
     for(let i=0;i<60&&choca();i++){tx+=10;if(sale()){tx-=10;sc*=.96;const r2=rect();tx=Math.min(tx,W-r2.dw*.94-r2.x0+tx)}}
+    if(choca()&&sc>1){sc=1;ty=0;const r0=rect();tx=W*.6-(r0.x0+cxn*r0.dw);const ty0=ty,tope=r0.dh*.30;while(choca()&&ty<ty0+tope){ty+=8}for(let i=0;i<60&&choca();i++){tx+=10;if(sale()){tx-=10;sc*=.96}}}
     // si sobra a la derecha, no se queda pegado al borde: se ajusta para no salir más del 6 %
     {const r3=rect();if(r3.x0+r3.dw>W*1.06)tx-=r3.x0+r3.dw-W*1.06;if(!PZ&&r3.x0<0&&r3.x0+r3.dw<W)tx-=r3.x0}
     const r4=rect(),fb=document.querySelector('.foto').getBoundingClientRect();set('--fxx',((r4.x0+cxn*r4.dw-fb.left)/fb.width*100).toFixed(1)+'%');
