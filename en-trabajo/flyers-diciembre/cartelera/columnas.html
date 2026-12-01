@@ -23,7 +23,7 @@ canvas{position:absolute;left:0;top:0}
 .zona{flex:1;min-height:0;margin-top:var(--g1);display:grid;gap:var(--gx)}
 /* columnas (A) */
 .col{display:flex;flex-direction:column;gap:var(--gy);min-width:0}
-.cab{flex:none;height:var(--cabh);border-bottom:3px solid var(--c);padding-bottom:10px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
+.cab{flex:none;height:var(--cabh);border-bottom:3px solid var(--c);padding-bottom:10px;display:flex;flex-direction:column;justify-content:flex-start;gap:6px}
 .cab h4{font-family:var(--disp);font-weight:900;font-size:var(--fcab);text-transform:uppercase;line-height:.9}
 .cab p{font-family:var(--mono);font-weight:700;font-size:var(--fsub);letter-spacing:.06em;text-transform:uppercase;color:var(--tenue);white-space:nowrap;line-height:1.15}
 .cab p b{color:var(--foco);font-weight:700}
@@ -106,13 +106,13 @@ set('--g1',story?'40px':'26px');set('--g2',story?'30px':'22px');set('--g3',story
 if(L.eg){document.getElementById('local').outerHTML='<div class="eg"><span class="e1">Espacio</span><span class="e2">Gastronómico</span><span class="e3">de Mallplaza Tobalaba</span></div>';set('--eg1',story?'56px':'46px');set('--eg2',story?'36px':'30px');set('--eg3',story?'19px':'16px')}
 else document.getElementById('local').textContent=L.n;
 const e=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
-const tarjeta=(x,conMas)=>`<div class="tj${x.dia==='Dom'?' dom':''}">${V==='A'?'<div class="arr">':''}<div class="num"><small>${x.dia}</small>${x.num}</div><div class="circ${x.tipo==='icono'?' icono':''}"><img src="${x.img}" alt=""></div>${V==='A'?'</div>':''}
+const tarjeta=(x,conMas)=>`<div class="tj${x.dia==='Dom'?' dom':''}">${V==='A'?'<div class="arr">':''}<div class="num">${V==='A'?'':`<small>${x.dia}</small>`}${x.num}</div><div class="circ${x.tipo==='icono'?' icono':''}"><img src="${x.img}" alt=""></div>${V==='A'?'</div>':''}
   <div class="txt">${x.antes?`<div class="et">${e(x.antes)}</div>`:''}<div class="nom">${e(x.titulo)}</div>${conMas&&x.mas?`<span class="chip">${e(x.mas)}</span>`:''}</div></div>`;
 const zona=document.getElementById('zona');
 let horas=true;
 if(V==='A'){
   let cols;
-  if(l==='tobalaba') cols=F.map(x=>({t:'Viernes '+x.num,sub:[],items:[x],mas:true}));
+  if(l==='tobalaba') cols=F.map(x=>({t:'Viernes',sub:[],items:[x],mas:true}));
   else { cols=L.cols.map(c=>({t:c[1],sub:c[2],items:F.filter(x=>x.dia===c[0]),mas:false})); horas=false; }
   zona.style.gridTemplateColumns=`repeat(${cols.length},1fr)`;
   // en el encabezado ya va lo fijo de cada día: la tarjeta no lo repite (Frida y Kennedy)
@@ -139,7 +139,7 @@ document.fonts.ready.then(()=>{
     set('--cw',cw+'px');set('--fn',Math.round(big?120:Math.min(78,th*.36))+'px');set('--fdia',(big?22:16)+'px');
     set('--fcab',(story?60:50)+'px');set('--fsub',(story?20:17)+'px');
     set('--fs',(big?(story?72:60):(story?48:42))+'px');set('--fa',(big?17:15)+'px');set('--fm',(big?40:26)+'px');
-    if(big){document.querySelectorAll('.vA .tj .arr').forEach(a=>{a.style.flexDirection='column';a.style.alignItems='center';a.style.gap='22px'})}
+    if(big){document.querySelectorAll('.vA .tj .arr').forEach(a=>{a.style.flexDirection='column';a.style.alignItems='center';a.style.gap='18px'});document.querySelectorAll('.vA .tj .txt').forEach(t=>{t.style.marginTop='22px'});const cwMax=document.querySelector('.vA .tj').clientWidth-60;if(cw>cwMax)set('--cw',cwMax+'px')}
   } else {
     const n=F.length, filas=Math.ceil(n/2), gy=story?16:12; set('--gx',(story?18:16)+'px');document.querySelector('.zona').style.rowGap=gy+'px';
     const th=Math.floor((zh-gy*(filas-1))/filas); set('--th',th+'px');
@@ -151,6 +151,7 @@ document.fonts.ready.then(()=>{
     let fs=parseFloat(getComputedStyle(nm).fontSize);
     const cabe=()=>nm.scrollWidth<=tx.clientWidth&&t.scrollHeight<=t.clientHeight+2&&[...nm.textContent.split(' ')].every(w=>{const s=document.createElement('span');s.textContent=w;s.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;font:inherit';nm.appendChild(s);const ok=s.getBoundingClientRect().width<=tx.clientWidth;s.remove();return ok});
     while(!cabe()&&fs>16){fs-=1;nm.style.fontSize=fs+'px'}
+    const ch=t.querySelector('.chip');if(ch){let f=parseFloat(getComputedStyle(ch).fontSize);while(ch.getBoundingClientRect().right>tx.getBoundingClientRect().right-2&&f>12){f-=1;ch.style.fontSize=f+'px'}}
     if(et){let ls=.14;while(et.scrollWidth>tx.clientWidth&&ls>0){ls-=.02;et.style.letterSpacing=ls+'em'}}});
     document.body.dataset.listo=1});
 });

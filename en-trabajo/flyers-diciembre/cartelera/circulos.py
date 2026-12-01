@@ -50,15 +50,23 @@ def rect(src, box, c, out, circ=False):
         k = (2 * AIRE * N) / math.hypot(w, h); im = im.resize((int(w * k), int(h * k)), Image.LANCZOS)
     bg = fondo(c); bg.alpha_composite(im, ((N - im.width) // 2, (N - im.height) // 2)); redondo(bg).save(out)
 J = json.load(open(os.path.join(R, 'jobs-final.json')))
+# en la cartelera, la opción de Rodrigo más compacta de esos shows (llena mejor el círculo sin cortarla; pedido de Code 0, 1 dic)
+ALT = {'george-michael': 'fotos-trabajo/K01-George-Michael-2-post.png', 'miguel-bose': 'fotos-trabajo/K04-Miguel-Bose-2-post.png', 'yuri': 'fotos-trabajo/F07-Yuri-2-post.png'}
+# Tobalaba: el círculo de los flyers de Rodrigo, completo y con su aro (fotos-trabajo/tob/, no va al repositorio)
+TOB = {'rock-90': 'fotos-trabajo/tob/2026-12-04_rock-90s_flyer-rodrigo-1-circulo.png', 'divas': 'fotos-trabajo/tob/2026-12-11_divas-latinas_flyer-rodrigo-circulo.png', 'rock-a-la-carta': 'fotos-trabajo/tob/rock-a-la-carta-oct-circulo.png'}
 for j in J:
     q = j['q']; n = j['name']; c = COL[q['l']]
-    if q.get('ajuste') == 'recorte': persona(os.path.join(R, q['foto']), c, os.path.join(A, 'circ', n + '.png'))
+    alt = next((v for k, v in ALT.items() if k in n), None)
+    tob = next((v for k, v in TOB.items() if k in n), None)
+    if tob:
+        Image.open(os.path.join(R, tob)).resize((N, N), Image.LANCZOS).save(os.path.join(A, 'circ', n + '.png'))
+    elif q.get('ajuste') == 'recorte': persona(os.path.join(R, alt or q['foto']), c, os.path.join(A, 'circ', n + '.png'))
     elif 'tarde-de-juegos' in n:
         d = n[8:10]; o = os.path.join(A, 'circ', n + '.png'); f = lambda x: os.path.join(TJ, x)
         if d == '06': rect(f('tablero-bingo.jpg'), (540 - 370, 912 - 370, 540 + 370, 912 + 370), c, o, True)
         if d == '13': rect(f('rosko-tablero.jpg'), (980 - 680, 1340 - 680, 980 + 680, 1340 + 680), c, o, True)
-        if d == '20': rect(f('festival-tablero-voto.jpg'), (112, 380, 2280, 2000), c, o)
-        if d == '27': rect(f('desafio-tablero-desafio.jpg'), (80, 460, 2460, 2120), c, o)
+        if d == '20': rect(f('festival-tablero-voto.jpg'), (470, 830, 1930, 1550), c, o)   # «3 FERNANDA · LA BAMBA»
+        if d == '27': rect(f('desafio-tablero-desafio.jpg'), (2550, 560, 3750, 1470), c, o)  # la escalera de premios
     else:
         im = Image.open(os.path.join(R, q['foto'].replace('.svg', '.png'))) if False else None
 print('ok')

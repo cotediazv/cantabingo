@@ -199,8 +199,8 @@ const DATOS={
    "antes": "Viernes entretenidos · Noche de juegos",
    "titulo": "Especial Rock 90's",
    "mas": "+ Karaoke",
-   "img": "../iconos/banda-tobalaba.svg",
-   "tipo": "icono"
+   "img": "circ/2026-12-04_tobalaba_especial-rock-90-s.png",
+   "tipo": "circ"
   },
   {
    "dia": "Vie",
@@ -208,8 +208,8 @@ const DATOS={
    "antes": "Viernes entretenidos · Noche de juegos",
    "titulo": "Especial Divas Latinas",
    "mas": "+ Karaoke",
-   "img": "../iconos/micro-tobalaba.svg",
-   "tipo": "icono"
+   "img": "circ/2026-12-11_tobalaba_especial-divas-latinas.png",
+   "tipo": "circ"
   },
   {
    "dia": "Vie",
@@ -217,8 +217,8 @@ const DATOS={
    "antes": "Viernes entretenidos · Noche de juegos",
    "titulo": "Rock a la carta",
    "mas": "+ Karaoke",
-   "img": "../iconos/banda-tobalaba.svg",
-   "tipo": "icono"
+   "img": "circ/2026-12-18_tobalaba_rock-a-la-carta.png",
+   "tipo": "circ"
   }
  ]
 };
