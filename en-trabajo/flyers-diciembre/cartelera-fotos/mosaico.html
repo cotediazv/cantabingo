@@ -70,7 +70,22 @@ const LOC={
   F:[['Vie 4','Viernes entretenidos · Noche de juegos','Especial Rock 90\'s',G+'tob-rodrigo/rock90-1.png',.5],['Vie 11','Viernes entretenidos · Noche de juegos','Especial Divas Latinas',G+'tob-rodrigo/divas-2.png',.5],
      ['Vie 18','Viernes entretenidos · Noche de juegos','Rock a la carta','tob/rock-a-la-carta-banda.jpg',.5,'foto']],
   rows:[[[0],[1],[2]],[[0],[1],[2]]]}};
-const L=LOC[l];set('--ac',L.ac);if(l==='tobalaba'){set('--fa','17px');document.head.insertAdjacentHTML('beforeend','<style>.tj::before{content:"";position:absolute;left:0;top:0;bottom:0;width:62%;z-index:1;background:linear-gradient(90deg,rgba(11,10,18,.92) 0,rgba(11,10,18,.75) 55%,transparent 100%)}</style>')}
+const L=LOC[l];set('--ac',L.ac);if(l==='frida')document.head.insertAdjacentHTML('beforeend',`<style>
+/* Frida más clara (Cote, 1 dic: «La cartelera de frida encuentro que esta muy oscura»): fondo magenta/morado, luces más visibles y fotos más luminosas */
+.fondo{background:
+  radial-gradient(circle calc(var(--H)*.40) at 6% 20%,rgba(240,70,160,.70) 0,rgba(224,51,143,.22) 45%,transparent 72%),
+  radial-gradient(circle calc(var(--H)*.42) at 97% 34%,rgba(150,80,245,.72) 0,rgba(128,64,232,.24) 45%,transparent 72%),
+  radial-gradient(circle calc(var(--H)*.36) at 4% 66%,rgba(71,184,230,.55) 0,rgba(71,184,230,.16) 45%,transparent 72%),
+  radial-gradient(circle calc(var(--H)*.36) at 96% 78%,rgba(244,191,90,.50) 0,rgba(244,191,90,.14) 45%,transparent 72%),
+  radial-gradient(circle calc(var(--H)*.34) at 50% 104%,rgba(229,65,58,.55) 0,rgba(229,65,58,.14) 45%,transparent 72%),
+  radial-gradient(circle calc(var(--H)*.32) at 74% 2%,rgba(224,51,143,.45) 0,transparent 70%),
+  radial-gradient(circle calc(var(--H)*.30) at 26% 2%,rgba(244,191,90,.30) 0,transparent 70%),
+  linear-gradient(180deg,#3a1342 0,#2a0f35 45%,#1c0a24 100%) !important}
+html,body{background:#1c0a24 !important}
+.tj{background:radial-gradient(ellipse 85% 75% at var(--fx) 14%,color-mix(in srgb,var(--lc) 70%,transparent) 0,color-mix(in srgb,var(--lc) 24%,transparent) 50%,transparent 78%),linear-gradient(180deg,rgba(40,16,52,.30),rgba(20,8,26,.62)) !important}
+.tj img{filter:brightness(1.16) contrast(1.04) saturate(1.06)}
+.tj::after{background:linear-gradient(180deg,transparent 0,rgba(20,8,26,.45) 45%,rgba(20,8,26,.90) 100%) !important}
+</style>`);if(l==='tobalaba'){set('--fa','17px');document.head.insertAdjacentHTML('beforeend','<style>.tj::before{content:"";position:absolute;left:0;top:0;bottom:0;width:62%;z-index:1;background:linear-gradient(90deg,rgba(11,10,18,.92) 0,rgba(11,10,18,.75) 55%,transparent 100%)}</style>')}
 const lw=L.lw[story?1:0];
 document.getElementById('cab').innerHTML=L.logo.replace('WW',lw).replace('ZZ',lw)+'<small>Cartelera · Diciembre</small>';
 document.getElementById('hor').innerHTML=L.hor.map(h=>`<div><b>${h[0]}</b>${h[1].replace(/(\d\d:\d\d)/g,'<i>$1</i>')}</div>`).join('');
