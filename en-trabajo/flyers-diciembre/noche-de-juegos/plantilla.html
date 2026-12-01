@@ -112,6 +112,9 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:var(--noche);c
 .color .crop{box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 3px color-mix(in srgb,var(--g) 80%,transparent),0 0 70px color-mix(in srgb,var(--g) 55%,transparent)}
 .color .crop[style*="background:none"]{box-shadow:none}
 .color img.gonz{filter:drop-shadow(0 0 2px rgba(255,255,255,.7)) drop-shadow(0 0 16px var(--gz)) drop-shadow(0 20px 40px rgba(0,0,0,.5)) !important}
+
+/* fichas con la pantalla del celular de cada juego (Cote, 1 dic: «la del celular… mostrar que la gente juega todo con su cel»), ?fcel=1 */
+.fcel .ficha img{aspect-ratio:auto;height:var(--fch,150px);width:auto;max-width:72%;margin:10px auto 0;object-fit:cover;object-position:50% 0;border:5px solid #26232e;border-bottom:0;border-radius:16px 16px 0 0;box-shadow:0 0 0 1px rgba(255,255,255,.12);-webkit-mask:linear-gradient(180deg,#000 75%,transparent);mask:linear-gradient(180deg,#000 75%,transparent)}
 </style></head><body>
 <div class="lienzo" id="L">
   <div class="fondo"></div><div class="rayos"></div>
@@ -160,6 +163,7 @@ const GC={bingo:'#f4bf5a',rosko:'#47b8e6',festival:'#e0338f',objeto:'#3fcf8e',de
 const NOMBRES=[['bingo','Bingo','ficha-bingo.jpg'],['rosko','El Rosko','ficha-rosko.jpg'],['festival','El Festival','ficha-festival.jpg'],['objeto','El objeto más extraño','ficha-objeto.jpg'],['desafio','¿Quién quiere ser ganador?','ficha-desafio.jpg']];
 const PRO={k03:'bingo',k10:'desafio',k17:'rosko',t04:'festival',t11:'objeto',t18:'bingo'}[K];
 J5.innerHTML=NOMBRES.map(n=>`<div class="ficha${n[0]===PRO?' pro':''}" style="--g:${GC[n[0]]}"><img src="${CAP+n[2]}" alt=""><b>${n[1]}</b></div>`).join('');
+if(new URLSearchParams(location.search).get('fcel')==='1'){document.body.classList.add('fcel');document.querySelectorAll('#j5 .ficha img').forEach(im=>{im.src=im.getAttribute('src').replace(/ficha-(\w+)\.jpg$/,'ficha-cel-$1.jpg')});document.documentElement.style.setProperty('--fch',(document.documentElement.style.getPropertyValue('--H')==='1920px'?190:150)+'px')}
 R.setProperty('--fj',story?'30px':'27px');R.setProperty('--fh2',story?'72px':'62px');
 R.setProperty('--f1',story?'150px':'112px');R.setProperty('--f2',story?'236px':'180px');
 const oy=story?150:0, sy=story?1.5:1, Y=(y)=>oy+(y-140)*sy+140;
@@ -192,20 +196,20 @@ if(K==='k17'){ // El Rosko: la rueda de letras de colores, grande y entera a la 
 if(K==='t04'){ // El Festival: la pantalla real arriba, ancha e inclinada; Gonzalo a la derecha; título abajo a la izquierda
   ry.setProperty('--ry',Y(330)+'px');
   add(`<div style="position:absolute;left:0;top:${Y(140)}px;width:1080px;height:${560*sy}px;background:conic-gradient(from 180deg at 25% 0,transparent 160deg,rgba(244,191,90,.2) 172deg,transparent 184deg),conic-gradient(from 180deg at 75% 0,transparent 176deg,color-mix(in srgb,${C.c} 30%,transparent) 188deg,transparent 200deg);z-index:2"></div>`);
-  crop('festival-tablero-voto.jpg',40,170,1120,820,story?40:50,Y(160),story?640:560,'perspective(1600px) rotateY(12deg) rotateZ(-2deg)',3);
+  crop('festival-tablero-voto.jpg',40,170,1120,820,story?40:50,Y(story?160:140),story?640:510,'perspective(1600px) rotateY(12deg) rotateZ(-2deg)',3);
   gonz(story?620:650,Y(story?250:200),story?430:380,5);
   confeti(story?30:22,40,Y(140),1040,Y(520));
 }
 if(K==='t11'){ // El objeto más extraño: la tarjeta de Diego con su nota, grande arriba a la derecha; Gonzalo a la izquierda; título abajo a la derecha
   ry.setProperty('--ry',Y(330)+'px');
-  crop('objeto-tablero.jpg',200,360,800,490,story?430:470,Y(story?180:150),story?600:530,'perspective(1600px) rotateY(-12deg) rotateZ(2deg)',3);
+  crop('objeto-tablero.jpg',200,360,800,490,story?430:520,Y(story?180:178),story?600:410,'perspective(1600px) rotateY(-12deg) rotateZ(2deg)',3);
   gonz(story?20:30,Y(story?250:200),story?440:390,5);
   confeti(story?30:22,40,Y(140),1040,Y(520));
 }
 if(K==='t18'){ // Bingo: el cartón en el celular grande al centro-izquierda con la bolita 47; Gonzalo a la derecha; título abajo al centro
   ry.setProperty('--ry',Y(330)+'px');
-  tel('cel-bingo.jpg',story?250:250,Y(story?560:400),story?260:190,'perspective(1400px) rotateY(14deg) rotateZ(-6deg)',3,'medio');
-  bola(story?40:40,Y(story?620:420),story?200:150,'47','G',-10);
+  tel('cel-bingo.jpg',story?250:260,Y(story?560:380),story?260:165,'perspective(1400px) rotateY(14deg) rotateZ(-6deg)',3,'medio');
+  bola(story?40:60,Y(story?620:400),story?200:130,'47','G',-10);
   gonz(story?600:640,Y(story?330:250),story?440:390,5);
   confeti(story?40:30,40,Y(140),1040,Y(520));
 }
