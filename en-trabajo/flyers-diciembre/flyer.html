@@ -138,7 +138,7 @@ canvas{position:absolute;inset:0}
 .lay .foto.recorte img{object-position:100% 100%}
 .lay1 .foto.recorte img{left:24%;width:76%}
 .lay2 .foto{margin-right:-60px}
-.lay2 .foto.recorte img{left:var(--il,22%);width:calc(100% - var(--il,22%))}
+.lay2 .foto.recorte img{left:var(--il,22%);width:var(--iw,calc(100% - var(--il,22%)))}
 .lay2 .foto .fx{right:-20%}
 </style></head><body>
 <div class="fondo"></div><canvas id="red"></canvas>
@@ -195,7 +195,7 @@ document.getElementById('lugar').innerHTML=Q.get('lugar')||'';
 if(L.solo)document.getElementById('pie').innerHTML=`<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div><span>${L.ig}</span></div>`;else document.getElementById('pie').innerHTML=`<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div><span>${L.ig}</span></div><i></i><div class="col"><div class="logo">${L.logo?`<img class="loc" src="${L.logo}" alt="">`:`<b class="nom">${L.nom||L.n}</b>`}</div>${L.igLoc?`<span>${L.igLoc}</span>`:''}</div>`;
 document.getElementById('redes').style.display='none';
 const LAY=OP==='2'&&Q.get('lay');
-if(LAY){document.body.classList.add('lay','lay'+LAY);if(Q.get('il'))set('--il',Q.get('il')+'%');
+if(LAY){document.body.classList.add('lay','lay'+LAY);{const il=(story&&Q.get('ilH'))||Q.get('il'),iw=(story&&Q.get('iwH'))||Q.get('iw'),ih=(story&&Q.get('ihH'))||Q.get('ih');if(il)set('--il',il+'%');if(iw)set('--iw',iw+'%');if(ih)setTimeout(()=>set('--ih',ih+'%'),0);}
   document.getElementById('pie').innerHTML='<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div></div>';
   if(L.logo){const w=Q.get('l')==='frida'?(story?270:220):(story?340:280);document.body.insertAdjacentHTML('beforeend',`<img class="logoloc" src="${L.logo}" alt="" style="width:${w}px">`);
     document.fonts.ready.then(()=>{document.querySelector('.logoloc').style.top=(document.querySelector('.tit').getBoundingClientRect().bottom+(story?44:30))+'px'})}}

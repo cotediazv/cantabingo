@@ -15,7 +15,10 @@
    "foto": "fotos-trabajo/K01-George-Michael-1-post.png",
    "fotoH": "fotos-trabajo/K01-George-Michael-1-historia.png",
    "op": "2",
-   "lay": "2"
+   "lay": "2",
+   "ilH": "16",
+   "iwH": "104",
+   "ihH": "150"
   }
  },
  {
@@ -34,7 +37,12 @@
    "mas": "",
    "fotoH": "fotos-trabajo/K02-Piano-Man-1-historia.png",
    "op": "2",
-   "lay": "2"
+   "lay": "2",
+   "il": "0",
+   "iw": "108",
+   "ilH": "-4",
+   "iwH": "118",
+   "ihH": "150"
   }
  },
  {
@@ -73,7 +81,10 @@
    "fotoH": "fotos-trabajo/K04-Miguel-Bose-1-historia.png",
    "op": "2",
    "lay": "2",
-   "il": "34"
+   "il": "34",
+   "ilH": "26",
+   "iwH": "96",
+   "ihH": "150"
   }
  },
  {
@@ -92,7 +103,12 @@
    "mas": "",
    "fotoH": "fotos-trabajo/K02-Piano-Man-1-historia.png",
    "op": "2",
-   "lay": "2"
+   "lay": "2",
+   "il": "0",
+   "iw": "108",
+   "ilH": "-4",
+   "iwH": "118",
+   "ihH": "150"
   }
  },
  {
@@ -149,7 +165,12 @@
    "mas": "",
    "fotoH": "fotos-trabajo/K02-Piano-Man-1-historia.png",
    "op": "2",
-   "lay": "2"
+   "lay": "2",
+   "il": "0",
+   "iw": "108",
+   "ilH": "-4",
+   "iwH": "118",
+   "ihH": "150"
   }
  },
  {
