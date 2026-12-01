@@ -1,0 +1,68 @@
+[
+ {
+  "name": "2026-12-03_mercado-kennedy_noche-de-juegos",
+  "q": {
+   "l": "kennedy",
+   "fecha": "Jueves <b>03</b> · Diciembre",
+   "antes": "",
+   "titulo": "Noche de juegos",
+   "mas": "",
+   "horas": "19:00=Música;20:00=Previa;20:15=Noche de|juegos;21:00=Doble;22:00=Karaoke"
+  }
+ },
+ {
+  "name": "2026-12-10_mercado-kennedy_noche-de-juegos",
+  "q": {
+   "l": "kennedy",
+   "fecha": "Jueves <b>10</b> · Diciembre",
+   "antes": "",
+   "titulo": "Noche de juegos",
+   "mas": "",
+   "horas": "19:00=Música;20:00=Previa;20:15=Noche de|juegos;21:00=Doble;22:00=Karaoke"
+  }
+ },
+ {
+  "name": "2026-12-17_mercado-kennedy_noche-de-juegos",
+  "q": {
+   "l": "kennedy",
+   "fecha": "Jueves <b>17</b> · Diciembre",
+   "antes": "",
+   "titulo": "Noche de juegos",
+   "mas": "",
+   "horas": "19:00=Música;20:00=Previa;20:15=Noche de|juegos;21:00=Tributo;22:00=Karaoke"
+  }
+ },
+ {
+  "name": "2026-12-04_tobalaba_noche-de-juegos",
+  "q": {
+   "l": "tobalaba",
+   "fecha": "Viernes <b>04</b> · Diciembre",
+   "antes": "",
+   "titulo": "Noche de juegos",
+   "mas": "",
+   "horas": "18:30=Música;19:00=Previa;19:30=Noche de|juegos;20:15=Show;21:15=Karaoke"
+  }
+ },
+ {
+  "name": "2026-12-11_tobalaba_noche-de-juegos",
+  "q": {
+   "l": "tobalaba",
+   "fecha": "Viernes <b>11</b> · Diciembre",
+   "antes": "",
+   "titulo": "Noche de juegos",
+   "mas": "",
+   "horas": "18:30=Música;19:00=Previa;19:30=Noche de|juegos;20:15=Show;21:15=Karaoke"
+  }
+ },
+ {
+  "name": "2026-12-18_tobalaba_noche-de-juegos",
+  "q": {
+   "l": "tobalaba",
+   "fecha": "Viernes <b>18</b> · Diciembre",
+   "antes": "",
+   "titulo": "Noche de juegos",
+   "mas": "",
+   "horas": "18:30=Música;19:00=Previa;19:30=Noche de|juegos;20:15=Show;21:15=Karaoke"
+  }
+ }
+]

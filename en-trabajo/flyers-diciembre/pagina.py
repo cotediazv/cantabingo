@@ -8,6 +8,8 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 DEST = os.path.join(AQUI, '..', '..', 'public', 'flyers', '2026-12')
 os.makedirs(os.path.join(DEST, 'mini'), exist_ok=True)
 J = json.load(open(os.path.join(AQUI, 'jobs-final.json')))
+# flyers que no salen de flyer.html pero van en la página (Noche de juegos, 1 dic)
+J += json.load(open(os.path.join(AQUI, 'jobs-pagina-extra.json')))
 LOC = [('kennedy', 'mercado-kennedy', 'Mercado Kennedy', '#47b8e6'), ('frida', 'frida-kahlo', 'Frida Kahlo', '#e0338f'), ('tobalaba', 'tobalaba', 'Tobalaba', '#e5413a')]
 LUGAR = {'kennedy': '4.º piso · Parque Arauco · Edificio Oriente', 'frida': 'Qinto · Cenco Costanera', 'tobalaba': 'Espacio Gastronómico · Mallplaza Tobalaba'}
 e = html.escape
@@ -16,7 +18,7 @@ sec = []
 for l, slug, nom, col in LOC:
     tarjetas = []
     # la «Tarde de juegos» entra con su diseño nuevo (tarde-de-juegos/cuatro-domingos/, aprobado por Code 0 el 1 dic)
-    for j in sorted([j for j in J if j['q']['l'] == l], key=lambda j: j['name']):
+    for j in sorted([j for j in J if j['q']['l'] == l], key=lambda j: (j['name'][:10], 'noche-de-juegos' in j['name'], j['name'])):
         q = j['q']; n = j['name']
         fecha = re.sub(r'</?b>', '', q['fecha']).replace(' · ', ' de ').lower()
         fecha = fecha[0].upper() + fecha[1:]
