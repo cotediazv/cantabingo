@@ -16,3 +16,9 @@ Orden de Cote por Code 0 (1 dic): «Una vez aprobados empezar a pasar la cartele
 - `muestra-animada-cuadros.jpg`: cuadros en 0, 1,5, 3, 5, 8, 11,5, 20, 33, 35 y 35,9 s.
 - `animacion/anim.html` + `animacion/grabar.js`: se graba cuadro a cuadro con Playwright y se arma con ffmpeg (necesitan junto a anim.html: aprobada.jpg, logo-kennedy.png y krb-stage.svg).
 - Si Cote la aprueba, reemplaza a `semillas/vertical-kennedy-c20261201.mp4` (la del zoom).
+
+## Cartelera animada + historias (Cote: «Luego que vayan pasando los flyers de historias uno por uno despues de la transmision»), muestra
+
+- `muestra-cartelera-e-historias.mp4`: 81,5 s en bucle, 720×1280, 30 cps, sin audio, H.264 Main 3.1, CRF 27, tope 0,9 Mbps (~0,46 Mbps, 4,7 MB).
+- Orden: la cartelera animada (36 s) y después las historias de los flyers de Mercado Kennedy de main, una por una, 5,5 s cada una con un acercamiento muy lento (3,5 %) y fundido de 0,5 s: Noche de juegos (jue 3 · 10 · 17), George Michael, Piano Man, INXS, Miguel Bosé, Jesse y Joy, Bee Gees, Chayanne y Luis Miguel. Al final funde al primer cuadro de la cartelera, así el bucle no salta.
+- Se arma con ffmpeg (zoompan por historia y una cadena de xfade); ver el commit.
