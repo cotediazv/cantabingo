@@ -31,3 +31,8 @@ Orden de Cote por Code 0 (1 dic): «Una vez aprobados empezar a pasar la cartele
 - `muestra-clara-antes-y-despues.jpg`: arriba la anterior y abajo la nueva, en los mismos segundos.
 - `animacion/anim.html` quedó con los valores nuevos.
 - Falta el render final con George Michael corregido (Code 2) antes de publicarla como semilla `c20261201b`.
+
+## Render final, listo para publicar cuando Cote apruebe
+
+- `final-c20261201b.mp4`: igual a la muestra clara (mismos ajustes de luz, orden, tiempos y transiciones) pero con las imágenes de Code 2 en 98109bf: la cartelera de Kennedy y la historia de George Michael, con el recorte corregido. Son 81,5 s, 720×1280, 30 cps, sin audio, H.264 Main 3.1, CRF 27, tope 0,9 Mbps (~0,47 Mbps), 4.789.382 bytes.
+- Al publicar: `semillas/vertical-kennedy-c20261201b.mp4` = este archivo, borrar `semillas/vertical-kennedy-c20261201.mp4` (una sola semilla) y subir junto con 98109bf de Code 2.
