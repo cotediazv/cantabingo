@@ -130,6 +130,16 @@ canvas{position:absolute;inset:0}
 .op3 .show .antes{color:var(--foco)}
 .op3 .show .mas{background:linear-gradient(90deg,var(--foco),#ffd98a);color:var(--tinta);padding:8px 24px 6px 18px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);font-size:42px}
 .op3 .conf{position:absolute;z-index:3;pointer-events:none}
+
+/* === Pedido de Cote (1 dic) sobre la opción 2: logo del local arriba a la izquierda, abajo solo KRB Stage más chico, sin bordes, amplia (?lay=1|2) === */
+.lay .pie{margin-top:18px}
+.lay .pie .col span{display:none}
+.lay .logoloc{position:absolute;left:60px;z-index:6;filter:drop-shadow(0 8px 20px rgba(0,0,0,.55))}
+.lay .foto.recorte img{object-position:100% 100%}
+.lay1 .foto.recorte img{left:24%;width:76%}
+.lay2 .foto{margin-right:-60px}
+.lay2 .foto.recorte img{left:22%;width:78%}
+.lay2 .foto .fx{right:-20%}
 </style></head><body>
 <div class="fondo"></div><canvas id="red"></canvas>
 <div class="caja">
@@ -184,7 +194,12 @@ if(horas.some(([t,k])=>k.includes('|'))){set('--lblh','2.6em');document.getEleme
 document.getElementById('lugar').innerHTML=Q.get('lugar')||'';
 if(L.solo)document.getElementById('pie').innerHTML=`<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div><span>${L.ig}</span></div>`;else document.getElementById('pie').innerHTML=`<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div><span>${L.ig}</span></div><i></i><div class="col"><div class="logo">${L.logo?`<img class="loc" src="${L.logo}" alt="">`:`<b class="nom">${L.nom||L.n}</b>`}</div>${L.igLoc?`<span>${L.igLoc}</span>`:''}</div>`;
 document.getElementById('redes').style.display='none';
-set('--lw1',story?'150px':'136px');set('--lw2',(Q.get('l')==='frida'?.74:1)*(story?270:246)+'px');set('--lh',story?'96px':'86px'); // Frida: logo más chico (Cote, 30 nov: «un poco más pequeño»), no más alto que KRB Stage + @krbstage4
+const LAY=OP==='2'&&Q.get('lay');
+if(LAY){document.body.classList.add('lay','lay'+LAY);
+  document.getElementById('pie').innerHTML='<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div></div>';
+  if(L.logo){const w=Q.get('l')==='frida'?(story?270:220):(story?340:280);document.body.insertAdjacentHTML('beforeend',`<img class="logoloc" src="${L.logo}" alt="" style="width:${w}px">`);
+    document.fonts.ready.then(()=>{document.querySelector('.logoloc').style.top=(document.querySelector('.tit').getBoundingClientRect().bottom+(story?44:30))+'px'})}}
+set('--lw1',LAY?(story?'120px':'104px'):(story?'150px':'136px'));set('--lw2',(Q.get('l')==='frida'?.74:1)*(story?270:246)+'px');set('--lh',story?'96px':'86px'); // Frida: logo más chico (Cote, 30 nov: «un poco más pequeño»), no más alto que KRB Stage + @krbstage4
 // cada Instagram mide lo mismo que el ancho de su logo
 document.fonts.ready.then(()=>document.querySelectorAll('.pie .col span').forEach(sp=>{const w=sp.parentElement.querySelector('img').getBoundingClientRect().width;let f=40;sp.style.fontSize=f+'px';f=f*w/sp.getBoundingClientRect().width;sp.style.fontSize=f+'px'}));
 // el título nunca se corta: si no cabe a lo ancho, se achica
