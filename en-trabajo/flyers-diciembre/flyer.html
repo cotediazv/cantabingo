@@ -137,9 +137,9 @@ canvas{position:absolute;inset:0}
 .lay .logoloc{position:absolute;left:60px;z-index:6;filter:drop-shadow(0 8px 20px rgba(0,0,0,.55))}
 .lay .foto.recorte img{object-position:100% 100%}
 .lay1 .foto.recorte img{left:24%;width:76%}
-.lay2 .foto{margin-right:-60px}
-.lay2 .foto.recorte img{left:var(--il,22%);width:var(--iw,calc(100% - var(--il,22%)))}
-.lay2 .foto .fx{right:-20%}
+.lay2 .foto{margin-left:-60px;margin-right:-60px}
+.lay2 .foto.recorte img{left:0;width:100%;object-position:50% 100%;transform-origin:50% 100%}
+.lay2 .foto .fx{left:0;right:0;background:radial-gradient(ellipse 34% 40% at var(--fxx,50%) 52%,color-mix(in srgb,var(--c) 55%,transparent) 0,color-mix(in srgb,var(--c) 18%,transparent) 55%,transparent 75%)}
 </style></head><body>
 <div class="fondo"></div><canvas id="red"></canvas>
 <div class="caja">
@@ -179,7 +179,30 @@ if(OP){document.body.classList.add('op','op'+OP);const fo=document.querySelector
     for(let i=0;i<0;i++){const w=6+r2()*8,h=12+r2()*12;const y=0;caja.insertAdjacentHTML('beforeend',`<i class="conf" style="left:${r2()*100}%;top:${y*100}%;width:${w}px;height:${h}px;background:${C[i%4]};transform:rotate(${r2()*360}deg);opacity:${.55+r2()*.4}"></i>`)}}
 }
 if(OP==='2'){const im=document.getElementById('foto');if(story){set('--ih','140%');set('--ii','104%')}const crece=()=>{const fo=document.querySelector('.foto'),ho=document.getElementById('horas'),lu=document.getElementById('lugar');fo.style.height='';const g=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--g4'))||20;const sobra=lu.getBoundingClientRect().top+g-ho.getBoundingClientRect().bottom-g*2;if(sobra>4)fo.style.height=(fo.getBoundingClientRect().height+sobra)+'px'};
-const guard=()=>{crece();if(!im.naturalWidth||!document.querySelector('.foto.recorte,.foto.circulo'))return;im.style.height='';const tb=document.querySelector('.tit').getBoundingClientRect().bottom+18;const b=im.getBoundingClientRect();const k=Math.min(b.width/im.naturalWidth,b.height/im.naturalHeight);const dh=im.naturalHeight*k;const top=b.bottom-dh;if(top<tb){im.style.height=(b.bottom-tb)+'px'}};im.addEventListener('load',guard);document.fonts.ready.then(()=>setTimeout(guard,50));window.__guard=guard;}
+const guard=()=>{im.style.transform='';crece();if(!im.naturalWidth||!document.querySelector('.foto.recorte,.foto.circulo'))return;im.style.height='';const tb=document.querySelector('.tit').getBoundingClientRect().bottom+18;const b=im.getBoundingClientRect();const k=Math.min(b.width/im.naturalWidth,b.height/im.naturalHeight);const dh=im.naturalHeight*k;const top=b.bottom-dh;if(top<tb){im.style.height=(b.bottom-tb)+'px'}};im.addEventListener('load',guard);document.fonts.ready.then(()=>setTimeout(guard,50));window.__guard=()=>{guard();placeLay()};
+  const placeLay=()=>{if(!document.body.classList.contains('lay2')||!document.querySelector('.foto.recorte')||!im.naturalWidth)return;
+    im.style.transform='';const lg=document.querySelector('.logoloc');
+    const cv=document.createElement('canvas');const S=Math.min(1,240/im.naturalWidth);cv.width=Math.round(im.naturalWidth*S);cv.height=Math.round(im.naturalHeight*S);const cx=cv.getContext('2d');cx.drawImage(im,0,0,cv.width,cv.height);
+    let A;try{A=cx.getImageData(0,0,cv.width,cv.height).data}catch(e){return}
+    const op=(u,v)=>{const x=Math.floor(u*cv.width),y=Math.floor(v*cv.height);if(x<0||y<0||x>=cv.width||y>=cv.height)return false;return A[(y*cv.width+x)*4+3]>40};
+    let col=0,cnt=0;for(let y=0;y<cv.height*.6;y+=2)for(let x=0;x<cv.width;x++)if(A[(y*cv.width+x)*4+3]>40){col+=x;cnt++}
+    const PZ=+((story&&Q.get('pzH'))||Q.get('pz')||0),PCX=+(Q.get('pcx')||0);
+    const cxn=PCX||(cnt?col/cnt/cv.width:.5); // centro de la parte de arriba (cabeza y torso); pcx lo fija a mano (Piano Man: la persona, no el piano)
+    const W=1080;let sc=1,tx=0,ty=0;
+    const rect=()=>{const b=im.getBoundingClientRect();const k=Math.min(b.width/im.naturalWidth,b.height/im.naturalHeight);const dw=im.naturalWidth*k*sc,dh=im.naturalHeight*k*sc;const x0=b.left+(b.width-im.naturalWidth*k)/2+(im.naturalWidth*k-dw)/2+tx,y0=b.bottom-dh+ty;return{x0,y0,dw,dh}};
+    // foto angosta: crece hasta ocupar ~62 % del ancho, sin pasar la fecha
+    {const r0=rect();const tb=document.querySelector('.tit').getBoundingClientRect().bottom+18;if(PZ){sc=PZ;const r1=rect();ty=tb+(story?30:0)-r1.y0}else if(r0.dw<W*.62){const t0=r0.y0;sc=Math.min(W*.62/r0.dw,1.35);const r1=rect();ty=t0-r1.y0}}  // crece hacia abajo, detrás del nombre (la parte de abajo ya se funde)
+    // centrar la cabeza/torso en el espacio libre (a la derecha del logo si lo hay)
+    {const r0=rect();const L=lg?lg.getBoundingClientRect():null;tx=W/2-(r0.x0+cxn*r0.dw);}
+    const choca=()=>{if(!lg)return false;const L=lg.getBoundingClientRect(),r1=rect();for(let y=L.top-14;y<L.bottom+14;y+=4)for(let x=L.left-14;x<L.right+14;x+=4){if(op((x-r1.x0)/r1.dw,(y-r1.y0)/r1.dh))return true}return false};
+    const sale=()=>{const r1=rect();return Math.max(0,r1.x0+r1.dw-W)/r1.dw>.06||r1.x0<-r1.dw*.06};
+    {const r0=rect();const tope=r0.dh*.30;const ty0=ty;while(choca()&&ty<ty0+tope){ty+=8}}
+    for(let i=0;i<60&&choca();i++){tx+=10;if(sale()){tx-=10;sc*=.96;const r2=rect();tx=Math.min(tx,W-r2.dw*.94-r2.x0+tx)}}
+    // si sobra a la derecha, no se queda pegado al borde: se ajusta para no salir más del 6 %
+    {const r3=rect();if(r3.x0+r3.dw>W*1.06)tx-=r3.x0+r3.dw-W*1.06;if(!PZ&&r3.x0<0&&r3.x0+r3.dw<W)tx-=r3.x0}
+    const r4=rect(),fb=document.querySelector('.foto').getBoundingClientRect();set('--fxx',((r4.x0+cxn*r4.dw-fb.left)/fb.width*100).toFixed(1)+'%');
+    im.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`};
+}
 if(OP==='2'&&Q.get('ajuste')==='recorte'){for(const k of ['foto','fotoH']){const v=Q.get(k);if(v)Q.set(k,v.replace('fotos-trabajo/','fotos-trabajo/bbox/'))}}
 if(Q.get('ajuste')==='circulo')document.querySelector('.foto').classList.add('circulo');
 document.getElementById('foto').src=(story&&Q.get('fotoH'))||Q.get('foto')||'';if(Q.get('ajuste')==='icono')document.querySelector('.foto').classList.add('icono');else if(Q.get('ajuste')==='recorte')document.querySelector('.foto').classList.add('recorte');else document.getElementById('foto').classList.add('ext');
@@ -195,7 +218,7 @@ document.getElementById('lugar').innerHTML=Q.get('lugar')||'';
 if(L.solo)document.getElementById('pie').innerHTML=`<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div><span>${L.ig}</span></div>`;else document.getElementById('pie').innerHTML=`<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div><span>${L.ig}</span></div><i></i><div class="col"><div class="logo">${L.logo?`<img class="loc" src="${L.logo}" alt="">`:`<b class="nom">${L.nom||L.n}</b>`}</div>${L.igLoc?`<span>${L.igLoc}</span>`:''}</div>`;
 document.getElementById('redes').style.display='none';
 const LAY=OP==='2'&&Q.get('lay');
-if(LAY){document.body.classList.add('lay','lay'+LAY);{const il=(story&&Q.get('ilH'))||Q.get('il'),iw=(story&&Q.get('iwH'))||Q.get('iw'),ih=(story&&Q.get('ihH'))||Q.get('ih');if(il)set('--il',il+'%');if(iw)set('--iw',iw+'%');if(ih)setTimeout(()=>set('--ih',ih+'%'),0);}
+if(LAY){document.body.classList.add('lay','lay'+LAY);setTimeout(()=>set('--ih',story?'150%':'138%'),0);
   document.getElementById('pie').innerHTML='<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div></div>';
   if(L.logo){const w=Q.get('l')==='frida'?(story?270:220):(story?340:280);document.body.insertAdjacentHTML('beforeend',`<img class="logoloc" src="${L.logo}" alt="" style="width:${w}px">`);
     document.fonts.ready.then(()=>{document.querySelector('.logoloc').style.top=(document.querySelector('.tit').getBoundingClientRect().bottom+(story?44:30))+'px'})}}
@@ -205,6 +228,7 @@ document.fonts.ready.then(()=>document.querySelectorAll('.pie .col span').forEac
 // el título nunca se corta: si no cabe a lo ancho, se achica
 document.fonts.ready.then(()=>{const an=document.getElementById('antes');const aw=document.querySelector('.show').clientWidth-72;let ls=.3;while(an.scrollWidth>aw&&ls>.04){ls-=.02;an.style.letterSpacing=ls+'em'}
   const fila=document.querySelector('.show .fila');const h=document.getElementById('titulo');const m=document.getElementById('mas');const w=document.querySelector('.show').clientWidth-72;let fs=fsBase;while(h.scrollWidth>w&&fs>90){fs-=4;h.style.fontSize=fs+'px'}
+  if(document.body.classList.contains('lay')){const tope=story?320:250;while(h.scrollWidth<w*.62&&fs<tope){fs+=4;h.style.fontSize=fs+'px'}}
   if(false){fila.classList.add('col');const w2=document.querySelector('.show').clientWidth-72;fs=fsBase;h.style.fontSize=fs+'px';while(h.scrollWidth>w2&&fs>90){fs-=4;h.style.fontSize=fs+'px'}}});
 // solo con ícono: si sobra alto entre la fila de horas y el lugar (por ejemplo, la Tarde de juegos), lo toma el recuadro;
 // con foto el recuadro mide siempre lo mismo (446 px en la publicación y 760 px en la historia), en los 3 locales,
