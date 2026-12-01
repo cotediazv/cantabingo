@@ -143,6 +143,7 @@ canvas{position:absolute;inset:0}
 .lay2 .foto{margin-left:-60px;margin-right:-60px}
 .lay2 .foto.recorte img{left:0;width:100%;object-position:50% 100%;transform-origin:50% 100%}
 .lay2 .foto .fx{left:0;right:0;background:radial-gradient(ellipse 34% 40% at var(--fxx,50%) 52%,color-mix(in srgb,var(--c) 55%,transparent) 0,color-mix(in srgb,var(--c) 18%,transparent) 55%,transparent 75%)}
+.halo .foto .fx::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:radial-gradient(ellipse 30% 24% at var(--hx,62%) var(--hy,34%),rgba(120,200,255,.5) 0,rgba(120,200,255,.25) 50%,transparent 80%)} /* luz celeste detrás de Yuri (Cote, 1 dic) */
 </style></head><body>
 <div class="fondo"></div><canvas id="red"></canvas>
 <div class="caja">
@@ -226,7 +227,7 @@ document.getElementById('lugar').innerHTML=Q.get('lugar')||'';
 if(L.solo)document.getElementById('pie').innerHTML=`<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div><span>${L.ig}</span></div>`;else document.getElementById('pie').innerHTML=`<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div><span>${L.ig}</span></div><i></i><div class="col"><div class="logo">${L.logo?`<img class="loc" src="${L.logo}" alt="">`:`<b class="nom">${L.nom||L.n}</b>`}</div>${L.igLoc?`<span>${L.igLoc}</span>`:''}</div>`;
 document.getElementById('redes').style.display='none';
 const LAY=OP==='2'&&Q.get('lay');
-if(LAY){document.body.classList.add('lay','lay'+LAY);setTimeout(()=>set('--ih',story?'150%':'138%'),0);
+if(LAY){document.body.classList.add('lay','lay'+LAY);if(Q.get('halo')){document.body.classList.add('halo');const hp=Q.get('halo').split(',');if(hp.length===2){set('--hx',hp[0]+'%');set('--hy',hp[1]+'%')}}setTimeout(()=>set('--ih',story?'150%':'138%'),0);
   document.getElementById('pie').innerHTML='<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div></div>';
   if(L.logoArriba){ // Tobalaba: el logo de Espacio Gastronómico pasa arriba a la izquierda, como los otros locales; arriba a la derecha, la etiqueta del local
     const eg=document.querySelector('.tit .eg');if(eg)eg.outerHTML='<span class="tag" id="local">'+(L.tag||L.n)+'</span>';
