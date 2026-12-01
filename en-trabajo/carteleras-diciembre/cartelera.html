@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Cartelera de diciembre por local para Instagram (1080x1350 y 1080x1920), con la imagen nueva de las pantallas de la Sala
+   (html.t2: fondo noche, foco dorado, color del local, Big Shoulders / Manrope / JetBrains Mono, cortes en diagonal, franjas).
+   Pedido de Cote por Code 0 (1 dic). ?l=kennedy|frida|tobalaba&f=post|historia */
+:root{--noche:#0c0b12;--tarima:#15131e;--tarima2:#1c1828;--linea:#2a2636;--texto:#f3eee6;--tenue:#a59fb0;--foco:#f4bf5a;--tinta:#1a1407;--c:#47b8e6;--onc:#06131a;
+  --disp:"Big Shoulders Display",Impact,sans-serif;--mono:"JetBrains Mono",monospace;--txt:Manrope,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:var(--H);overflow:hidden;background:var(--noche);color:var(--texto);font-family:var(--txt)}
+.fondo{position:absolute;top:-10%;left:-10%;right:-10%;bottom:-10%;background:radial-gradient(circle at 50% 8%,color-mix(in srgb,var(--c) 42%,transparent) 0,transparent 38%),radial-gradient(circle at 80% 92%,rgba(244,191,90,.20) 0,transparent 36%),linear-gradient(170deg,#15131e,#0c0b12 55%,#07060c)}
+.caja{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;padding:var(--pad) 56px var(--padb)}
+/* arriba: el logo del local grande, al centro */
+.logo{display:flex;justify-content:center;align-items:center;height:var(--lh)}
+.logo img{display:block;max-height:100%;max-width:var(--lw)}
+.eg{text-align:center;font-family:Arial,"Liberation Sans",Helvetica,sans-serif;font-weight:700;line-height:.95}
+.eg .e1{display:block;color:#fff;font-size:var(--eg1)}.eg .e2{display:block;color:#f8b133;font-size:var(--eg2);margin-top:4px}
+.eg .e3{display:inline-block;margin-top:10px;background:#e4003a;color:#fff;font-size:var(--eg3);padding:4px 20px 6px;border-radius:999px}
+/* franja de título, como las de las pantallas */
+.tit{display:flex;align-items:center;gap:22px;margin-top:var(--g1)}
+.tit i{flex:1;height:3px;background:linear-gradient(90deg,transparent,var(--foco))}
+.tit i+h1+i{background:linear-gradient(90deg,var(--foco),transparent)}
+.tit h1{font-family:var(--disp);font-weight:800;font-size:var(--tf);text-transform:uppercase;letter-spacing:.02em;line-height:1;white-space:nowrap}
+.tit h1 b{color:var(--foco)}
+.lugar{margin-top:10px;text-align:center;font-family:var(--mono);font-size:var(--lf);letter-spacing:.14em;text-transform:uppercase}
+.lugar span{color:var(--c)}
+/* la lista de fechas: recuadros «tarima» con la línea de color y la esquina cortada */
+.lista{margin-top:var(--g2);display:flex;flex-direction:column;gap:var(--gap);flex:1;justify-content:center}
+.dia{position:relative;display:flex;align-items:center;background:var(--tarima);border-left:6px solid var(--c);height:var(--rh);clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%)}
+.dia.juegos{border-left-color:var(--foco)}
+.fecha{flex:none;width:var(--fw);height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;background:var(--tarima2)}
+.fecha small{font-family:var(--mono);font-weight:700;font-size:var(--df);letter-spacing:.18em;text-transform:uppercase;color:var(--tenue);line-height:1}
+.fecha b{font-family:var(--disp);font-weight:800;font-size:var(--nf);line-height:.9;color:var(--foco);margin-top:4px}
+.que{flex:1;min-width:0;padding:0 22px;display:flex;flex-direction:column;justify-content:center}
+.que small{font-family:var(--mono);font-weight:700;font-size:var(--af);letter-spacing:.2em;text-transform:uppercase;color:var(--c);line-height:1.1;white-space:nowrap}
+.que strong{display:block;font-family:var(--disp);font-weight:900;font-size:var(--sf);text-transform:uppercase;line-height:.95;white-space:nowrap;margin-top:4px}
+.que em{font-style:normal;color:var(--foco);font-family:var(--disp);font-weight:800;font-size:calc(var(--sf) * .62);letter-spacing:.04em;margin-left:14px;text-transform:uppercase;vertical-align:.08em}
+.hora{flex:none;width:var(--hw);height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;border-left:2px solid var(--linea)}
+.hora small{font-family:var(--mono);font-size:var(--hl);letter-spacing:.14em;text-transform:uppercase;color:var(--tenue);line-height:1;white-space:nowrap}
+.hora b{font-family:var(--disp);font-weight:800;font-size:var(--hf);line-height:1;color:var(--texto);margin-top:4px}
+/* horario de cada noche, como la franja del GC */
+.horas{margin-top:var(--g3);display:flex;flex-direction:column;gap:8px}
+.horas div{display:flex;align-items:center;background:var(--tarima);border-top:3px solid var(--linea);padding:12px 20px;clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}
+.horas small{flex:none;width:var(--qw);font-family:var(--mono);font-weight:700;font-size:var(--qf);letter-spacing:.14em;text-transform:uppercase;color:var(--foco)}
+.horas span{white-space:nowrap;font-family:var(--mono);font-size:var(--qf);letter-spacing:.04em;color:var(--texto)}
+.horas span i{font-style:normal;color:var(--tenue)}
+/* en la historia: el día arriba y las horas abajo, a todo el ancho */
+.alta .horas div{flex-direction:column;align-items:flex-start;gap:6px}
+.alta .horas small{width:auto}
+/* abajo: KRB Stage chico */
+.pie{margin-top:var(--g4);display:flex;justify-content:center}
+.pie img{display:block;width:var(--kw)}
+</style></head><body>
+<div class="fondo"></div>
+<div class="caja">
+  <div class="logo" id="logo"></div>
+  <div class="tit"><i></i><h1>Cartelera <b>diciembre</b></h1><i></i></div>
+  <div class="lugar" id="lugar"></div>
+  <div class="lista" id="lista"></div>
+  <div class="horas" id="horas"></div>
+  <div class="pie"><img src="../../public/krb-stage.svg" alt=""></div>
+</div>
+<script>
+// Datos: los mismos de los flyers de diciembre aprobados (en-trabajo/flyers-diciembre/cartelera/datos.js y jobs-op2.json)
+const L={
+ kennedy:{c:'#47b8e6',onc:'#06131a',logo:'../../public/logo-kennedy.png',lugar:'4.º piso · <span>Parque Arauco</span> · Edificio Oriente',
+  dias:[['Jue','03','Doble de','George Michael','+ Noche de juegos'],['Vie','04','Karaoke Night Show','Piano Man',''],['Sáb','05','Tributo a','INXS','+ Karaoke'],
+   ['Jue','10','Doble de','Miguel Bosé','+ Noche de juegos'],['Vie','11','Karaoke Night Show','Piano Man',''],['Sáb','12','Doble de','Jesse y Joy','+ Karaoke'],
+   ['Jue','17','Tributo a','Bee Gees','+ Noche de juegos'],['Vie','18','Karaoke Night Show','Piano Man',''],['Sáb','19','Doble de','Chayanne','+ Karaoke'],
+   ['Sáb','26','Doble de','Luis Miguel','+ Karaoke']],
+  hora:{Jue:['Show','21:00'],Vie:['Piano','21:00'],'Sáb':['Show','21:00']},
+  horas:[['Jueves','19:00 <i>Música</i> · 20:00 <i>Previa</i> · 20:15 <i>Noche de juegos</i> · 21:00 <i>Show</i> · 22:00 <i>Karaoke</i>'],
+   ['Vie y sáb','19:00 <i>Música</i> · 20:30 <i>Previa</i> · 21:00 <i>Show</i> · 22:00 <i>Karaoke</i>']]},
+ frida:{c:'#e0338f',onc:'#fff',logo:'../../public/logo-frida.png',lugar:'Qinto · <span>Cenco Costanera</span>',
+  dias:[['Vie','04','Doble de','Karol G',''],['Sáb','05','Doble de','Chayanne',''],['Dom','06','','Tarde de juegos',''],
+   ['Vie','11','Doble de','Jesse y Joy',''],['Sáb','12','Doble de','Romeo Santos',''],['Dom','13','','Tarde de juegos',''],
+   ['Vie','18','Doble de','Juan Luis Guerra',''],['Sáb','19','Doble de','Luis Miguel',''],['Dom','20','','Tarde de juegos',''],
+   ['Sáb','26','Doble de','Yuri',''],['Dom','27','','Tarde de juegos','']],
+  hora:{Vie:['Dobles','21:00'],'Sáb':['Dobles','21:00'],Dom:['Juegos','14:00']},
+  horas:[['Vie y sáb','19:00 <i>Música</i> · 19:30 <i>Previa en vivo</i> · 20:00 <i>Karaoke</i> · 21:00 <i>Dobles</i> · 22:00 <i>Karaoke y fiesta</i>'],
+   ['Domingo','13:30 <i>Música</i> · 14:00 <i>Tarde de juegos</i>']]},
+ tobalaba:{c:'#e5413a',onc:'#fff',eg:true,lugar:'Espacio Gastronómico · <span>Mallplaza Tobalaba</span>',
+  dias:[['Vie','04','Viernes entretenidos · Noche de juegos','Especial Rock 90\'s','+ Karaoke'],['Vie','11','Viernes entretenidos · Noche de juegos','Especial Divas Latinas','+ Karaoke'],
+   ['Vie','18','Viernes entretenidos · Noche de juegos','Rock a la carta','+ Karaoke']],
+  hora:{Vie:['Show','20:15']},
+  horas:[['Viernes','18:30 <i>Música</i> · 19:00 <i>Previa</i> · 19:30 <i>Noche de juegos</i> · 20:15 <i>Show</i> · 21:15 <i>Karaoke</i>']]}
+};
+const Q=new URLSearchParams(location.search);const k=Q.get('l')||'kennedy';const D=L[k];const story=Q.get('f')==='historia';const H=story?1920:1350;
+const set=(a,b)=>document.documentElement.style.setProperty(a,b);
+set('--H',H+'px');if(story)document.body.classList.add('alta');set('--c',D.c);set('--onc',D.onc);
+const n=D.dias.length;const pocos=n<=4;
+// medidas: publicación e historia; con pocas fechas (Tobalaba) los recuadros van más altos
+const M=story?{pad:150,padb:120,lh:pocos?260:200,lw:760,g1:40,tf:76,lf:26,g2:36,gap:pocos?22:10,rh:pocos?300:Math.min(110,Math.floor(900/n)),fw:pocos?190:150,df:pocos?30:24,nf:pocos?110:72,af:pocos?24:22,sf:pocos?84:58,hw:pocos?200:170,hl:20,hf:pocos?72:54,g3:30,qw:200,qf:pocos?24:21,g4:36,kw:150}
+  :{pad:56,padb:44,lh:pocos?220:150,lw:640,g1:26,tf:64,lf:22,g2:22,gap:pocos?18:8,rh:pocos?190:Math.min(76,Math.floor(660/n)),fw:pocos?160:120,df:pocos?26:19,nf:pocos?84:52,af:pocos?20:17,sf:pocos?64:44,hw:pocos?170:140,hl:17,hf:pocos?58:42,g3:20,qw:170,qf:pocos?21:18,g4:22,kw:120};
+for(const [a,b] of Object.entries(M))set('--'+a,b+'px');
+set('--eg1',(story?120:104)+'px');set('--eg2',(story?76:64)+'px');set('--eg3',(story?38:32)+'px');
+document.getElementById('logo').innerHTML=D.eg?'<div class="eg"><span class="e1">Espacio</span><span class="e2">Gastronómico</span><span class="e3">de Mallplaza Tobalaba</span></div>':`<img src="${D.logo}" alt="">`;
+document.getElementById('lugar').innerHTML=D.lugar;
+document.getElementById('lista').innerHTML=D.dias.map(([d,num,antes,tit,mas])=>{const h=D.hora[d];const juegos=/juegos/i.test(tit);
+  return `<div class="dia${juegos?' juegos':''}"><div class="fecha"><small>${d}</small><b>${num}</b></div><div class="que">${antes?`<small>${antes}</small>`:''}<strong>${tit}${mas?`<em>${mas}</em>`:''}</strong></div><div class="hora"><small>${h[0]}</small><b>${h[1]}</b></div></div>`}).join('');
+document.getElementById('horas').innerHTML=D.horas.map(([a,b])=>`<div><small>${a}</small><span>${b}</span></div>`).join('');
+// nada se corta: si un texto no cabe a lo ancho, se achica
+document.fonts.ready.then(()=>{
+  document.querySelectorAll('.que').forEach(q=>{const w=q.clientWidth-44;for(const el of q.querySelectorAll('strong,small')){let fs=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>w&&fs>12){fs-=1;el.style.fontSize=fs+'px'}}});
+  // las filas de horas van todas del mismo tamaño: el de la que menos cabe
+  let hmin=99;document.querySelectorAll('.horas div').forEach(r=>{const s=r.querySelector('span');const w=r.clientWidth-(story?0:r.querySelector('small').offsetWidth)-40;let fs=parseFloat(getComputedStyle(s).fontSize);while(s.scrollWidth>w&&fs>12){fs-=.5;s.style.fontSize=fs+'px'}hmin=Math.min(hmin,fs)});
+  document.querySelectorAll('.horas span').forEach(s=>s.style.fontSize=hmin+'px');
+  const t=document.querySelector('.tit h1');
+  const c=document.querySelector('.caja');const sobra=c.scrollHeight-c.clientHeight;document.body.dataset.sobra=sobra;document.body.dataset.listo=1});
+</script></body></html>
