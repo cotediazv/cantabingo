@@ -62,7 +62,7 @@ const S=[
  ['Semana 4',[['Sáb 26','Doble de','Luis Miguel','+ Karaoke','lm']]]];
 const Q=new URLSearchParams(location.search);const story=Q.get('f')==='historia';const H=story?1920:1350;
 const set=(a,b)=>document.documentElement.style.setProperty(a,b);set('--H',H+'px');
-const M=story?{pad:150,padb:110,lh:150,g0:14,mf:24,g1:24,gs:14,sh:330,sh1:270,tb:6,ff:34,af:15,nf:44,rf:14,g2:22,hf:19,pf:20,g3:24,kw:120}
+const M=story?{pad:150,padb:110,lh:150,g0:14,mf:24,g1:24,gs:14,sh:318,sh1:262,tb:6,ff:34,af:15,nf:44,rf:14,g2:22,hf:17,pf:19,g3:24,kw:120}
   :{pad:44,padb:34,lh:118,g0:10,mf:20,g1:12,gs:8,sh:232,sh1:190,tb:4,ff:26,af:12,nf:34,rf:12,g2:12,hf:17,pf:17,g3:14,kw:96};
 for(const [a,b] of Object.entries(M))set('--'+a,b+'px');
 document.getElementById('sem').innerHTML=S.map(([rot,dias])=>`<div class="sem${dias.length===1?' sola':''}">${dias.map(([f,a,n,m,k])=>{const p=A[k];
