@@ -186,13 +186,13 @@
    "fecha": "Viernes <b>04</b> · Diciembre",
    "tipo": "",
    "lugar": "Espacio Gastronómico · <span>Mallplaza Tobalaba</span>",
-   "ajuste": "icono",
+   "ajuste": "circulo",
    "antes": "Viernes entretenidos · Noche de juegos",
    "titulo": "Especial Rock 90's",
    "mas": "+ Karaoke",
    "horas": "18:30=Música;19:00=Previa;19:30=Noche de|juegos;20:15=Show;21:15=Karaoke",
    "dest": "Show",
-   "foto": "iconos/banda-tobalaba.svg",
+   "foto": "fotos-trabajo/tob/2026-12-04_rock-90s_flyer-rodrigo-1-circulo.png",
    "op": "2"
   }
  },
@@ -203,13 +203,13 @@
    "fecha": "Viernes <b>11</b> · Diciembre",
    "tipo": "",
    "lugar": "Espacio Gastronómico · <span>Mallplaza Tobalaba</span>",
-   "ajuste": "icono",
+   "ajuste": "circulo",
    "antes": "Viernes entretenidos · Noche de juegos",
    "titulo": "Especial Divas Latinas",
    "mas": "+ Karaoke",
    "horas": "18:30=Música;19:00=Previa;19:30=Noche de|juegos;20:15=Show;21:15=Karaoke",
    "dest": "Show",
-   "foto": "iconos/micro-tobalaba.svg",
+   "foto": "fotos-trabajo/tob/2026-12-11_divas-latinas_flyer-rodrigo-circulo.png",
    "op": "2"
   }
  },
@@ -220,13 +220,13 @@
    "fecha": "Viernes <b>18</b> · Diciembre",
    "tipo": "",
    "lugar": "Espacio Gastronómico · <span>Mallplaza Tobalaba</span>",
-   "ajuste": "icono",
+   "ajuste": "circulo",
    "antes": "Viernes entretenidos · Noche de juegos",
    "titulo": "Rock a la carta",
    "mas": "+ Karaoke",
    "horas": "18:30=Música;19:00=Previa;19:30=Noche de|juegos;20:15=Show;21:15=Karaoke",
    "dest": "Show",
-   "foto": "iconos/banda-tobalaba.svg",
+   "foto": "fotos-trabajo/tob/rock-a-la-carta-oct-circulo.png",
    "op": "2"
   }
  },
