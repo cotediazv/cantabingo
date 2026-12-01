@@ -100,6 +100,18 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:var(--noche);c
 .eg .e1{display:block;color:#fff;font-size:var(--eg1)}.eg .e2{display:block;color:#f8b133;font-size:var(--eg2);margin-top:2px}
 .eg .e3{display:inline-block;margin-top:6px;background:#e4003a;color:#fff;font-size:var(--eg3);padding:3px 14px 4px;border-radius:999px}
 .pie .col span{white-space:nowrap}
+
+/* === Más color (Cote, 1 dic: «Mejorar noche de juegos mas colorido… como el que hacemos en vivo con las luces»), ?color=1 === */
+.color .fondo{background:radial-gradient(ellipse 70% 40% at 50% 18%,color-mix(in srgb,var(--c) 85%,transparent) 0,transparent 72%),radial-gradient(ellipse 50% 40% at 10% 42%,rgba(155,107,255,.7) 0,transparent 70%),radial-gradient(ellipse 50% 40% at 92% 48%,rgba(224,51,143,.65) 0,transparent 70%),radial-gradient(ellipse 60% 25% at 50% 60%,rgba(244,191,90,.4) 0,transparent 70%),linear-gradient(180deg,color-mix(in srgb,var(--c) 45%,#24123a) 0,#24123a 48%,#0c0b12 74%,#07060c)}
+.color .haces{position:absolute;left:0;top:0;width:1080px;height:var(--H);z-index:1;pointer-events:none;mix-blend-mode:screen;-webkit-mask:linear-gradient(180deg,#000 0,#000 55%,transparent 80%);mask:linear-gradient(180deg,#000 0,#000 55%,transparent 80%)}
+.color .titulo{text-shadow:0 0 30px rgba(244,191,90,.35),0 8px 40px rgba(0,0,0,.65)}
+.color .titulo .t2{text-shadow:0 0 40px rgba(244,191,90,.55),0 8px 40px rgba(0,0,0,.65)}
+.color .ficha b{border-top:8px solid var(--g)}
+.color .ficha{background:linear-gradient(180deg,color-mix(in srgb,var(--g) 45%,#15131e),color-mix(in srgb,var(--g) 18%,#15131e));box-shadow:0 14px 30px rgba(0,0,0,.6),inset 0 0 0 2px color-mix(in srgb,var(--g) 55%,transparent)}
+.color .ficha.pro{background:var(--foco);box-shadow:0 0 0 4px var(--g),0 0 40px var(--g)}
+.color .crop{box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 3px color-mix(in srgb,var(--g) 80%,transparent),0 0 70px color-mix(in srgb,var(--g) 55%,transparent)}
+.color .crop[style*="background:none"]{box-shadow:none}
+.color img.gonz{filter:drop-shadow(0 0 2px rgba(255,255,255,.7)) drop-shadow(0 0 16px var(--gz)) drop-shadow(0 20px 40px rgba(0,0,0,.5)) !important}
 </style></head><body>
 <div class="lienzo" id="L">
   <div class="fondo"></div><div class="rayos"></div>
@@ -136,21 +148,26 @@ if(LOC==='kennedy'){document.getElementById('tag').textContent='Mercado Kennedy'
 const arte=document.getElementById('arte'),tit=document.getElementById('titulo'),J5=document.getElementById('j5');
 let sd={k03:3,k10:5,k17:9,t04:13,t11:17,t18:21}[K];const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
 const add=(h)=>arte.insertAdjacentHTML('beforeend',h);
-const confeti=(n,x0,y0,x1,y1)=>{const col=[C.c,'#f4bf5a','#ffffff','#ffd98a'];for(let i=0;i<n;i++){const x=x0+rnd()*(x1-x0),y=y0+rnd()*(y1-y0),w=8+rnd()*10,h=18+rnd()*16;add(`<i class="conf" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${col[i%4]};transform:rotate(${rnd()*360}deg);opacity:${.65+rnd()*.35}"></i>`)}};
+const confeti=(n,x0,y0,x1,y1)=>{const col=Q.get('color')==='1'?['#f4bf5a','#47b8e6','#e0338f','#3fcf8e','#9b6bff','#ffffff']:[C.c,'#f4bf5a','#ffffff','#ffd98a'];for(let i=0;i<n;i++){const x=x0+rnd()*(x1-x0),y=y0+rnd()*(y1-y0),w=8+rnd()*10,h=18+rnd()*16;add(`<i class="conf" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${col[i%col.length]};transform:rotate(${rnd()*360}deg);opacity:${.65+rnd()*.35}"></i>`)}};
 const bola=(x,y,s,n,l,rot)=>add(`<div class="bola" style="--s:${s}px;left:${x}px;top:${y}px;width:${s}px;height:${s}px;font-size:${s*.48}px;transform:rotate(${rot||0}deg)"><small>${l}</small>${n}</div>`);
 const tel=(src,x,y,w,tf,z,cls)=>add(`<div class="tel ${cls||''}" style="left:${x}px;top:${y}px;width:${w}px;height:${w*2.164}px;transform:${tf||'none'};z-index:${z||4}"><div class="pant"><img src="${CAP+src}"></div></div>`);
-const crop=(src,sx,sy,sw,sh,x,y,w,tf,z,extra)=>{const k=w/sw;add(`<div class="crop" style="left:${x}px;top:${y}px;width:${w}px;height:${sh*k}px;transform:${tf||'none'};z-index:${z||3};${extra||''}"><img src="${CAP+src}" style="width:${1920*k}px;left:${-sx*k}px;top:${-sy*k}px"></div>`)};
+const gOf=src=>/bingo/.test(src)?GC.bingo:/rosko/.test(src)?GC.rosko:/festival/.test(src)?GC.festival:/objeto/.test(src)?GC.objeto:GC.desafio;
+const crop=(src,sx,sy,sw,sh,x,y,w,tf,z,extra)=>{const k=w/sw;add(`<div class="crop" style="--g:${gOf(src)};left:${x}px;top:${y}px;width:${w}px;height:${sh*k}px;transform:${tf||'none'};z-index:${z||3};${extra||''}"><img src="${CAP+src}" style="width:${1920*k}px;left:${-sx*k}px;top:${-sy*k}px"></div>`)};
 // Gonzalo, el animador (Cote, 1 dic: «Meter la foto de gonzalo en todas»). La foto vive en fotos-trabajo/ (no va al repositorio).
 const gonz=(x,y,w,z,flip)=>{const h=w*941/663;add(`<div class="glow" style="left:${x-w*.25}px;top:${y+h*.05}px;width:${w*1.5}px;height:${h*.8}px;background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,${C.c} 60%,transparent),transparent 65%);filter:none;z-index:${z-1}"></div>`);
   add(`<img class="gonz" src="../fotos-trabajo/gonzalo.png" alt="" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;z-index:${z};transform:${flip?'scaleX(-1)':'none'};filter:drop-shadow(0 20px 40px rgba(0,0,0,.55));-webkit-mask:linear-gradient(180deg,#000 68%,transparent 92%);mask:linear-gradient(180deg,#000 68%,transparent 92%)">`)};
+const GC={bingo:'#f4bf5a',rosko:'#47b8e6',festival:'#e0338f',objeto:'#3fcf8e',desafio:'#9b6bff'};const COLOR=Q.get('color')==='1';
 const NOMBRES=[['bingo','Bingo','ficha-bingo.jpg'],['rosko','El Rosko','ficha-rosko.jpg'],['festival','El Festival','ficha-festival.jpg'],['objeto','El objeto más extraño','ficha-objeto.jpg'],['desafio','¿Quién quiere ser ganador?','ficha-desafio.jpg']];
 const PRO={k03:'bingo',k10:'desafio',k17:'rosko',t04:'festival',t11:'objeto',t18:'bingo'}[K];
-J5.innerHTML=NOMBRES.map(n=>`<div class="ficha${n[0]===PRO?' pro':''}"><img src="${CAP+n[2]}" alt=""><b>${n[1]}</b></div>`).join('');
+J5.innerHTML=NOMBRES.map(n=>`<div class="ficha${n[0]===PRO?' pro':''}" style="--g:${GC[n[0]]}"><img src="${CAP+n[2]}" alt=""><b>${n[1]}</b></div>`).join('');
 R.setProperty('--fj',story?'30px':'27px');R.setProperty('--fh2',story?'72px':'62px');
 R.setProperty('--f1',story?'150px':'112px');R.setProperty('--f2',story?'236px':'180px');
 const oy=story?150:0, sy=story?1.5:1, Y=(y)=>oy+(y-140)*sy+140;
 // cada flyer con su composición: lugar del título (t), forma de la fila de fichas (f)
 const L={k03:{t:'arriba-izq',f:'fila'},k10:{t:'der',f:'escalera'},k17:{t:'arriba-der',f:'arco'},t04:{t:'izq',f:'fila'},t11:{t:'arriba',f:'arco'},t18:{t:'cen',f:'escalera2'}}[K];
+if(COLOR){document.body.classList.add('color');document.documentElement.style.setProperty('--gz',GC[PRO]);
+  const B=[['#e0338f',8,190],['#47b8e6',24,170],['#f4bf5a',50,182],['#9b6bff',74,192],['#3fcf8e',92,172]];
+  document.getElementById('L').insertAdjacentHTML('afterbegin','<div class="haces" style="background:'+B.map(([c,x,a])=>`conic-gradient(from ${a-8}deg at ${x}% -4%,transparent 0deg,${c}b0 4deg,${c}55 9deg,transparent 16deg)`).join(',')+',radial-gradient(ellipse 40% 12% at 30% 64%,#e0338f40,transparent 70%),radial-gradient(ellipse 40% 12% at 72% 66%,#47b8e640,transparent 70%)"></div>');}
 if(/der/.test(L.t))tit.classList.add('der');else if(/izq/.test(L.t))tit.classList.add('izq');else tit.classList.add('cen');
 const ry=document.querySelector('.rayos').style;
 if(K==='k03'){ // Bingo: título arriba a la izquierda; la bolita gigante a la derecha; el tablero de números inclinado abajo; Gonzalo a la izquierda
@@ -206,7 +223,7 @@ document.fonts.ready.then(()=>{
   if(L.f==='escalera2') fs.forEach((c,i)=>{c.style.transform=`translateY(${-i*9}px)`});
   // confeti lejos del título
   { const b=tit.getBoundingClientRect(); document.querySelectorAll('.conf').forEach(c=>{const r=c.getBoundingClientRect(); if(r.right>b.left-50&&r.left<b.right+50&&r.bottom>b.top-60&&r.top<b.bottom+30) c.remove();}); }
-  const tt=tit.getBoundingClientRect(); add(`<div class="sombra" style="top:${tt.top-60}px;height:${tt.height+120}px;background:radial-gradient(ellipse 70% 60% at ${/der/.test(L.t)?'75%':/izq/.test(L.t)?'25%':'50%'} 50%,rgba(12,11,18,.85),transparent 78%)"></div>`);
+  const tt=tit.getBoundingClientRect(); add(`<div class="sombra" style="top:${tt.top-60}px;height:${tt.height+120}px;background:radial-gradient(ellipse 70% 60% at ${/der/.test(L.t)?'75%':/izq/.test(L.t)?'25%':'50%'} 50%,rgba(12,11,18,${COLOR?.55:.85}),transparent 78%)"></div>`);
   const jt=J5.getBoundingClientRect().top; add(`<div class="sombra" style="top:${jt-50}px;height:${H-jt+50}px;background:linear-gradient(180deg,rgba(12,11,18,0),rgba(12,11,18,.9) 50px,#0c0b12 140px)"></div>`);
   document.body.dataset.listo=1});
 </script></body></html>
