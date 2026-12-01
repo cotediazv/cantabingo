@@ -210,6 +210,10 @@ const guard=()=>{im.style.transform='';crece();if(!im.naturalWidth||!document.qu
     {const r0=rect();const tope=r0.dh*.25,ty0=ty;while(choca()&&ty<ty0+tope){ty+=6}}
     for(let i=0;i<90&&choca();i++){const r1=rect();const cx=r1.x0+cxn*r1.dw;sc*=.97;const r2=rect();tx+=cx-(r2.x0+cxn*r2.dw);lim()}
     window.__choca=()=>{const t=im.style.transform;im.style.transform='';const c=choca();im.style.transform=t;return c};
+    if(Q.get('fit')){ // la imagen entera dentro del ancho, cargada a la izquierda (Piano Man: «su piano completo mas a la izquierda»)
+      sc=1;ty=0;tx=0;let r0=rect();const k=Math.min(+(Q.get('fitk')||1.4),(W-80)/r0.dw);sc=k;r0=rect();tx=40-r0.x0;
+      const tb=document.querySelector('.tit').getBoundingClientRect().bottom+(story?40:20);r0=rect();if(r0.y0<tb){ty=tb-r0.y0}
+      const t0=ty;while(choca()&&ty<t0+200)ty+=6}
     const r4=rect(),fb=document.querySelector('.foto').getBoundingClientRect();set('--fxx',((r4.x0+cxn*r4.dw-fb.left)/fb.width*100).toFixed(1)+'%');
     im.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`};
 }
