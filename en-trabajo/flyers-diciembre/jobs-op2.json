@@ -213,7 +213,10 @@
    "dest": "Show",
    "foto": "fotos-trabajo/tob-rodrigo/rock90-1.png",
    "op": "2",
-   "lay": "2"
+   "lay": "2",
+   "cx": ".5",
+   "fade": "52",
+   "fadeH": "60"
   }
  },
  {
@@ -231,7 +234,8 @@
    "dest": "Show",
    "foto": "fotos-trabajo/tob-rodrigo/divas-2.png",
    "op": "2",
-   "lay": "2"
+   "lay": "2",
+   "cx": ".5"
   }
  },
  {

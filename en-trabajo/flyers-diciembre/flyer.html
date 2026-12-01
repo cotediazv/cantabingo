@@ -144,6 +144,7 @@ canvas{position:absolute;inset:0}
 .lay2 .foto.recorte img{left:0;width:100%;object-position:50% 100%;transform-origin:50% 100%}
 .lay2 .foto .fx{left:0;right:0;background:radial-gradient(ellipse 34% 40% at var(--fxx,50%) 52%,color-mix(in srgb,var(--c) 55%,transparent) 0,color-mix(in srgb,var(--c) 18%,transparent) 55%,transparent 75%)}
 .halo .foto .fx::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:radial-gradient(ellipse 30% 24% at var(--hx,62%) var(--hy,34%),rgba(120,200,255,.5) 0,rgba(120,200,255,.25) 50%,transparent 80%)} /* luz celeste detrás de Yuri (Cote, 1 dic) */
+.fadez.op2 .foto.recorte img{-webkit-mask:linear-gradient(180deg,#000 var(--fz),transparent calc(var(--fz) + 22%));mask:linear-gradient(180deg,#000 var(--fz),transparent calc(var(--fz) + 22%))}
 </style></head><body>
 <div class="fondo"></div><canvas id="red"></canvas>
 <div class="caja">
@@ -199,7 +200,7 @@ const guard=()=>{im.style.transform='';crece();if(!im.naturalWidth||!document.qu
     {const tt=document.getElementById('titulo'),sh=document.querySelector('.show');const corto=!PZ&&!Q.get('nogrow')&&tt.scrollWidth<sh.clientWidth*.72;
       if(corto){const r0=rect();const top=r0.y0;const hoy=document.getElementById('horas').getBoundingClientRect().top-10;const dhv=(hoy-top)/.88;const k=Math.min(1.45,dhv/r0.dh*sc,W*.95/r0.dw*sc);if(k>sc){sc=k;const r1=rect();ty+=top-r1.y0}}}
     // un poco cargada a la derecha (Cote: «que vayan un poco al lado… pero no pasarse»): centro del cuerpo en ~60 % (a la derecha del logo si lo hay)
-    {const r0=rect();tx=W*.6-(r0.x0+cxn*r0.dw);}
+    {const r0=rect();tx=W*(+(Q.get('cx')||.6))-(r0.x0+cxn*r0.dw);}  // Tobalaba: al centro (Cote: «Las imagenes de rodrigo de tobalaba deben ir al centro»)
     if(Q.get('dy'))ty+=+Q.get('dy');  // ajuste a mano (Yuri: bajar para dejar libre el logo)
     const choca=()=>{if(!lg)return false;const L=lg.getBoundingClientRect(),r1=rect();for(let y=L.top-34;y<L.bottom+34;y+=3)for(let x=L.left-34;x<L.right+34;x+=3){if(op((x-r1.x0)/r1.dw,(y-r1.y0)/r1.dh))return true}return false};
     const sale=()=>{const r1=rect();return Math.max(0,r1.x0+r1.dw-W)/r1.dw>.06||r1.x0<-r1.dw*.06};
@@ -227,9 +228,10 @@ document.getElementById('lugar').innerHTML=Q.get('lugar')||'';
 if(L.solo)document.getElementById('pie').innerHTML=`<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div><span>${L.ig}</span></div>`;else document.getElementById('pie').innerHTML=`<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div><span>${L.ig}</span></div><i></i><div class="col"><div class="logo">${L.logo?`<img class="loc" src="${L.logo}" alt="">`:`<b class="nom">${L.nom||L.n}</b>`}</div>${L.igLoc?`<span>${L.igLoc}</span>`:''}</div>`;
 document.getElementById('redes').style.display='none';
 const LAY=OP==='2'&&Q.get('lay');
-if(LAY){document.body.classList.add('lay','lay'+LAY);if(Q.get('halo')){document.body.classList.add('halo');const hp=Q.get('halo').split(',');if(hp.length===2){set('--hx',hp[0]+'%');set('--hy',hp[1]+'%')}}setTimeout(()=>set('--ih',story?'150%':'138%'),0);
+if(LAY){document.body.classList.add('lay','lay'+LAY);if(Q.get('fade')){const fz=+((story&&Q.get('fadeH'))||Q.get('fade'));document.documentElement.style.setProperty('--fz',fz+'%');document.body.classList.add('fadez')}
+if(Q.get('halo')){document.body.classList.add('halo');const hp=Q.get('halo').split(',');if(hp.length===2){set('--hx',hp[0]+'%');set('--hy',hp[1]+'%')}}setTimeout(()=>set('--ih',story?'150%':'138%'),0);
   document.getElementById('pie').innerHTML='<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div></div>';
-  if(L.logoArriba){ // Tobalaba: el logo de Espacio Gastronómico pasa arriba a la izquierda, como los otros locales; arriba a la derecha, la etiqueta del local
+  if(L.logoArriba&&Q.get('egizq')){ // Tobalaba: el logo de Espacio Gastronómico pasa arriba a la izquierda, como los otros locales; arriba a la derecha, la etiqueta del local
     const eg=document.querySelector('.tit .eg');if(eg)eg.outerHTML='<span class="tag" id="local">'+(L.tag||L.n)+'</span>';
     document.body.insertAdjacentHTML('beforeend',`<div class="logoloc eg" style="text-align:left"><span class="e1">Espacio</span><span class="e2">Gastronómico</span><span class="e3">de Mallplaza Tobalaba</span></div>`);
     document.fonts.ready.then(()=>{document.querySelector('.logoloc').style.top=(document.querySelector('.tit').getBoundingClientRect().bottom+(story?44:30))+'px'})}
