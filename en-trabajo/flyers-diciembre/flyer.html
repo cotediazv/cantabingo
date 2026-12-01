@@ -228,6 +228,10 @@ document.getElementById('redes').style.display='none';
 const LAY=OP==='2'&&Q.get('lay');
 if(LAY){document.body.classList.add('lay','lay'+LAY);setTimeout(()=>set('--ih',story?'150%':'138%'),0);
   document.getElementById('pie').innerHTML='<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div></div>';
+  if(L.logoArriba){ // Tobalaba: el logo de Espacio Gastronómico pasa arriba a la izquierda, como los otros locales; arriba a la derecha, la etiqueta del local
+    const eg=document.querySelector('.tit .eg');if(eg)eg.outerHTML='<span class="tag" id="local">'+(L.tag||L.n)+'</span>';
+    document.body.insertAdjacentHTML('beforeend',`<div class="logoloc eg" style="text-align:left"><span class="e1">Espacio</span><span class="e2">Gastronómico</span><span class="e3">de Mallplaza Tobalaba</span></div>`);
+    document.fonts.ready.then(()=>{document.querySelector('.logoloc').style.top=(document.querySelector('.tit').getBoundingClientRect().bottom+(story?44:30))+'px'})}
   if(L.logo){const w=Q.get('l')==='frida'?(story?270:220):(story?340:280);document.body.insertAdjacentHTML('beforeend',`<img class="logoloc" src="${L.logo}" alt="" style="width:${w}px">`);
     document.fonts.ready.then(()=>{document.querySelector('.logoloc').style.top=(document.querySelector('.tit').getBoundingClientRect().bottom+(story?44:30))+'px'})}}
 set('--lw1',LAY?(story?'120px':'104px'):(story?'150px':'136px'));set('--lw2',(Q.get('l')==='frida'?.74:1)*(story?270:246)+'px');set('--lh',story?'96px':'86px'); // Frida: logo más chico (Cote, 30 nov: «un poco más pequeño»), no más alto que KRB Stage + @krbstage4
