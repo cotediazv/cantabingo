@@ -227,7 +227,7 @@ if(K==='t18'){ // Bingo: Gonzalo a la izquierda, el cartón en el celular derech
   gonz(story?20:20,story?300:170,story?430:380,4);
   cel('cel-bingo.jpg',story?450:440,story?260:140,story?290:230,story?560:300,'none',6);
   bola(story?770:720,story?380:230,story?230:190,'47','G',-10);
-  confeti(story?40:30,40,Y(140),1040,Y(520));
+  confeti(story?30:22,560,Y(140),1040,Y(520));  // papelitos solo a la derecha, nunca sobre Gonzalo
 }
 document.fonts.ready.then(()=>{
   const ab=document.querySelector('.abajo').getBoundingClientRect().top;
