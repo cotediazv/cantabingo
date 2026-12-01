@@ -45,3 +45,10 @@ Solo lo que se ve en ellos.
 
 ## Historias (1080 × 1920)
 Tienen el mismo orden y los mismos elementos, con la persona más grande aprovechando el alto, sobre el nombre.
+
+## Reglas nuevas del título (Cote, 1 dic)
+- «Los titulos que ocupen margen a marge ejemplo jesse y joy»: el nombre grande va de margen a margen, de 60 a 1020 px, igual que la fila de horas.
+- «Como regla no aplicar para nombres cortos en el futuro»: los nombres cortos (INXS, YURI) quedan como están, con la persona grande usando el espacio al lado del nombre. «A excepcion de inxs que esta perfecto».
+
+## Aprobado (1 dic)
+- Tobalaba · Especial Rock 90's (viernes 4): los tres completos, centrados y grandes, con el fundido corto y el título de margen a margen. Cote: «Asi me gusta» (commit 02b5d36, igual en cbad761).

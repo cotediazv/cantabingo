@@ -116,7 +116,8 @@
    "foto": "fotos-trabajo/K05-Jesse-y-Joy-1-post.png",
    "fotoH": "fotos-trabajo/K05-Jesse-y-Joy-1-historia.png",
    "op": "2",
-   "lay": "2"
+   "lay": "2",
+   "cx": ".5"
   }
  },
  {
@@ -215,9 +216,12 @@
    "op": "2",
    "lay": "2",
    "cx": ".5",
-   "fade": "52",
-   "fadeH": "60",
-   "antesw": "1"
+   "fade": "64",
+   "fadeH": "66",
+   "antesw": "1",
+   "fit": "1",
+   "fitk": "3",
+   "full": "1"
   }
  },
  {
@@ -236,8 +240,9 @@
    "foto": "fotos-trabajo/tob-rodrigo/divas-2.png",
    "op": "2",
    "lay": "2",
-   "cx": ".5",
-   "antesw": "1"
+   "cx": ".46",
+   "antesw": "1",
+   "pzH": ".9"
   }
  },
  {
@@ -312,7 +317,12 @@
    "mas": "",
    "fotoH": "fotos-trabajo/F03-Jesse-y-Joy-1-historia.png",
    "op": "2",
-   "lay": "2"
+   "lay": "2",
+   "pz": "1.3",
+   "pzH": "1.0",
+   "cx": ".5",
+   "fade": "52",
+   "fadeH": "54"
   }
  },
  {
@@ -384,11 +394,12 @@
    "titulo": "Yuri",
    "horas": "19:00=Música;19:30=Previa|en vivo;20:00=Karaoke;21:00=Dobles;22:00=Karaoke|y fiesta",
    "dest": "Dobles",
-   "foto": "fotos-trabajo/F07-Yuri-1-post.png",
+   "foto": "fotos-trabajo/F07-Yuri-2c-post.png",
    "mas": "",
-   "fotoH": "fotos-trabajo/F07-Yuri-1-historia.png",
    "op": "2",
-   "lay": "2"
+   "lay": "2",
+   "dx": "-60",
+   "seg": "64,36"
   }
  }
 ]

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Cartelera de diciembre con las fotos de los artistas (Code 2, 1 dic). Pedido de Cote por Code 0: «No me gustan, se ven muy artificiales,
+   quiero que se vean imagenes en las carteleras, aplica canbios, dame opciones» y «Mercado kennedy grande arriba al centro luego todo lo otro».
+   ?o=1 mosaico (una tarjeta por fecha con la foto) · ?o=2 afiche de festival (todos juntos arriba y la lista abajo). Fotos: recortes de Rodrigo
+   de los flyers aprobados (fotos-trabajo/bbox, que no van al repositorio). */
+:root{--noche:#0c0b12;--texto:#f3eee6;--tenue:#a59fb0;--foco:#f4bf5a;--c:#47b8e6;
+  --disp:"Big Shoulders Display",Impact,sans-serif;--mono:"JetBrains Mono",monospace;--txt:Manrope,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1350px;overflow:hidden;background:var(--noche);color:var(--texto);font-family:var(--txt)}
+.fondo{position:absolute;left:0;top:0;right:0;bottom:0;background:radial-gradient(ellipse 70% 38% at 50% 0%,rgba(71,184,230,.30) 0,transparent 72%),radial-gradient(ellipse 60% 30% at 50% 104%,rgba(244,191,90,.16) 0,transparent 70%),linear-gradient(180deg,#121a2a 0,#0d1220 40%,#0a0b12 100%)}
+.cab{position:absolute;left:0;right:0;top:40px;text-align:center}
+.cab img{display:block;margin:0 auto;width:380px;height:auto}
+.cab small{display:block;margin-top:14px;font:700 21px/1 var(--mono);letter-spacing:.34em;text-transform:uppercase;color:var(--foco)}
+.pie{position:absolute;left:48px;right:48px;bottom:34px;text-align:center}
+.hor{display:flex;flex-direction:column;gap:9px;align-items:center}
+.hor div{font:600 21px/1.15 var(--txt);color:var(--tenue);white-space:nowrap}
+.hor div b{font:800 25px/1 var(--disp);letter-spacing:.06em;text-transform:uppercase;color:var(--texto);margin-right:14px}
+.hor div i{font-style:normal;font-weight:800;color:var(--foco)}
+.lugar{margin-top:20px;font:500 19px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase}.lugar span{color:var(--c)}
+.krb{display:block;margin:16px auto 0;width:78px}
+/* ---------- opción 1: mosaico ---------- */
+.mos{position:absolute;left:48px;right:48px;top:222px}
+.fila{display:flex;gap:12px;margin-bottom:12px}
+.tj{position:relative;overflow:hidden;flex:none;background:radial-gradient(ellipse 75% 60% at var(--fx) 18%,rgba(71,184,230,.42) 0,rgba(71,184,230,.10) 55%,transparent 80%),linear-gradient(180deg,#17243a,#0e1424 70%,#0b0d16)}
+.tj img{position:absolute;display:block}
+.tj::after{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(180deg,transparent 0,rgba(10,11,18,.55) 40%,rgba(10,11,18,.94) 100%)}
+.tj .tx{position:absolute;left:20px;right:16px;bottom:16px;z-index:2}
+.tj .d{font:800 30px/1 var(--disp);letter-spacing:.03em;text-transform:uppercase;color:var(--foco)}
+.tj .a{margin-top:8px;font:700 14px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--c)}
+.tj .n{margin-top:5px;font:900 46px/.92 var(--disp);text-transform:uppercase;white-space:nowrap}
+/* ---------- opción 2: afiche de festival ---------- */
+.col{position:absolute;left:0;right:0;top:206px;height:560px;overflow:hidden;-webkit-mask:linear-gradient(180deg,#000 78%,transparent 100%);mask:linear-gradient(180deg,#000 78%,transparent 100%)}
+.col .luz{position:absolute;left:0;top:0;right:0;bottom:0;background:radial-gradient(ellipse 34% 58% at 24% 30%,rgba(71,184,230,.38) 0,transparent 72%),radial-gradient(ellipse 34% 58% at 76% 30%,rgba(244,191,90,.22) 0,transparent 72%),radial-gradient(ellipse 50% 50% at 50% 46%,rgba(255,255,255,.07) 0,transparent 70%)}
+.col img{position:absolute;display:block;-webkit-mask:linear-gradient(180deg,#000 62%,transparent 97%);mask:linear-gradient(180deg,#000 62%,transparent 97%)}
+.col .luz{-webkit-mask:linear-gradient(180deg,transparent 0,#000 38%);mask:linear-gradient(180deg,transparent 0,#000 38%)}
+.col::after{content:"";position:absolute;left:0;right:0;bottom:0;height:190px;background:linear-gradient(180deg,transparent,rgba(10,11,18,.75) 55%,#0a0b12);z-index:30}
+.lst{position:absolute;left:70px;right:50px;top:732px;z-index:40;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(4,auto);column-gap:40px;row-gap:20px}
+.it{min-width:0}
+.it .d{font:800 28px/1 var(--disp);letter-spacing:.03em;text-transform:uppercase;color:var(--foco);white-space:nowrap}.it .d span{margin-left:12px;font:700 14px/1 var(--mono);letter-spacing:.22em;color:var(--c);vertical-align:3px}
+.it .t{min-width:0}
+.it .a{font:700 13px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--c)}
+.it .n{margin-top:5px;font:900 44px/.95 var(--disp);text-transform:uppercase;white-space:nowrap}
+</style></head><body>
+<div class="fondo"></div>
+<div class="cab"><img src="../logo-kennedy.png" alt="Mercado Kennedy"><small>Cartelera · Diciembre</small></div>
+<div id="cuerpo"></div>
+<div class="pie">
+  <div class="hor"><div><b>Jueves</b><i>19:00</i> Música · <i>20:00</i> Previa · <i>20:15</i> Noche de juegos · <i>21:00</i> Show · <i>22:00</i> Karaoke</div>
+  <div><b>Viernes y sábado</b><i>19:00</i> Música · <i>20:30</i> Previa · <i>21:00</i> Show · <i>22:00</i> Karaoke</div></div>
+  <div class="lugar">4.º piso · <span>Parque Arauco</span> · Edificio Oriente</div>
+  <img class="krb" src="../krb-stage.svg" alt="KRB Stage">
+</div>
+<script>
+const Q=new URLSearchParams(location.search),O=Q.get('o')||'1',B='../fotos-trabajo/bbox/';
+// fecha, tipo, nombre, foto, centro de la cara (fracción del ancho), fecha corta para la lista
+const F=[['Jue 3','Doble de','George Michael','K01-George-Michael-1-historia.png',.40],
+  ['Vie 4 · 11 · 18','','Piano Man','K02-Piano-Man-1-historia.png',.62],
+  ['Sáb 5','Tributo a','INXS','K03-INXS-1-historia.png',.60],
+  ['Jue 10','Doble de','Miguel Bosé','K04-Miguel-Bose-1-historia.png',.50],
+  ['Sáb 12','Doble de','Jesse y Joy','K05-Jesse-y-Joy-1-historia.png',.52],
+  ['Jue 17','Tributo a','Bee Gees','K06-Bee-Gees-1-historia.png',.50],
+  ['Sáb 19','Doble de','Chayanne','K07-Chayanne-1-historia.png',.48],
+  ['Sáb 26','Doble de','Luis Miguel','K08-Luis-Miguel-1-historia.png',.50]];
+const cuerpo=document.getElementById('cuerpo');const imgs=[];
+const load=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=B+s});
+const fit=(x,w,min)=>{let f=parseFloat(getComputedStyle(x).fontSize);while(x.scrollWidth>w&&f>min){f-=1;x.style.fontSize=f+'px'}};
+(async()=>{
+const I=await Promise.all(F.map(f=>load(f[3])));
+if(O==='1'){
+  // tres filas: 2 + 3 + 3, cada tarjeta del ancho que pide su foto
+  const W=984,G=12,rows=[[0,1],[2,3,4],[5,6,7]],H=[280,300,299];
+  cuerpo.innerHTML='<div class="mos" id="mos"></div>';const m=document.getElementById('mos');
+  rows.forEach((r,ri)=>{const h=H[ri];const nat=r.map(k=>I[k].naturalWidth/I[k].naturalHeight*h);const tot=nat.reduce((a,b)=>a+b,0);const k=(W-G*(r.length-1))/tot;
+    const fe=document.createElement('div');fe.className='fila';m.appendChild(fe);
+    r.forEach((idx,j)=>{const f=F[idx],im=I[idx];const w=Math.round(nat[j]*k);const t=document.createElement('div');t.className='tj';t.style.width=w+'px';t.style.height=h+'px';t.style.setProperty('--fx',(f[4]*100)+'%');
+      // la foto cubre la tarjeta: alto al menos el de la tarjeta, ancho al menos el de la tarjeta; cara centrada, arriba con aire
+      const ar=im.naturalWidth/im.naturalHeight;let ih=h*1.0,iw=ih*ar;if(iw<w){iw=w;ih=iw/ar}
+      let x=w/2-f[4]*iw;x=Math.min(0,Math.max(w-iw,x));
+      t.innerHTML=`<img src="${im.src}" style="width:${iw}px;height:${ih}px;left:${x}px;top:12px"><div class="tx"><div class="d">${f[0]}</div>${f[1]?`<div class="a">${f[1]}</div>`:'<div class="a">Karaoke Night Show</div>'}<div class="n">${f[2]}</div></div>`;
+      fe.appendChild(t)})});
+  await document.fonts.ready;document.querySelectorAll('.tj .n').forEach(n=>fit(n,n.parentElement.clientWidth,22));
+}else{
+  // collage: fila de atrás (más chica) y fila de adelante (más grande), las caras nunca tapadas
+  cuerpo.innerHTML='<div class="col" id="col"><div class="luz"></div></div><div class="lst" id="lst"></div>';const c=document.getElementById('col');
+  // [índice, alto, izquierda, arriba, z]
+  const P=JSON.parse(Q.get('p')||'null')||[[1,260,-20,40,2],[5,300,330,10,1],[0,280,640,40,2],[3,300,815,30,1],[2,420,230,130,5],[4,340,-30,200,6],[6,380,480,190,7],[7,380,770,200,6]];
+  P.forEach(([i,h,l,t,z])=>{const im=I[i];const e=document.createElement('img');e.src=im.src;e.style.cssText=`height:${h}px;left:${l}px;top:${t}px;z-index:${z}`;c.appendChild(e)});
+  const L=document.getElementById('lst');L.innerHTML=F.map(f=>`<div class="it"><div class="d">${f[0]}<span>${f[1]||'Karaoke Night Show'}</span></div><div class="n">${f[2]}</div></div>`).join('');
+  await document.fonts.ready;document.querySelectorAll('.it .n').forEach(n=>fit(n,n.parentElement.clientWidth,20));
+}
+setTimeout(()=>document.body.dataset.listo=1,250)})();
+</script></body></html>

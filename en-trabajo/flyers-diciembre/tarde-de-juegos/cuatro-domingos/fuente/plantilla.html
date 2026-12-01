@@ -119,8 +119,13 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:var(--noche);c
 <script>
 const Q=new URLSearchParams(location.search);const P=Q.get('p')||'bingo';const story=Q.get('f')==='historia';const H=story?1920:1350;
 const R=document.documentElement.style;R.setProperty('--H',H+'px');R.setProperty('--top',story?'150px':'60px');R.setProperty('--bot',story?'150px':'44px');
-document.getElementById('dia').textContent=({bingo:'06',rosko:'13',festival:'20',desafio:'27'})[P];
+document.getElementById('dia').textContent=Q.get('dias')||({bingo:'06',rosko:'13',festival:'20',desafio:'27'})[P]; // dias=«06 · 13 · 20 · 27»: un flyer para todos los domingos
 const arte=document.getElementById('arte'),tit=document.getElementById('titulo'),J5=document.getElementById('j5');
+// flyer general: el título en una línea de margen a margen, de 60 a 1020 px (Cote, 1 dic: «Los nombres todavia no estan de margen a margen»)
+const fit1=()=>{if(!Q.get('dias')||tit.dataset.una)return;tit.dataset.una=1;const t1=tit.querySelector('.t1'),t2=tit.querySelector('.t2');
+  [t1,t2].forEach(x=>{x.style.display='inline';x.style.marginTop='0'});t2.style.marginLeft='.18em';tit.style.whiteSpace='nowrap';tit.style.textAlign='left';
+  const rg=document.createRange();const w=()=>{rg.selectNodeContents(tit);return rg.getBoundingClientRect().width};let f=100;t1.style.fontSize=t2.style.fontSize=f+'px';
+  for(let i=0;i<500&&w()<959;i++){f+=1;t1.style.fontSize=t2.style.fontSize=f+'px'}for(let i=0;i<200&&w()>960;i++){f-=.25;t1.style.fontSize=t2.style.fontSize=f+'px'}};
 let sd=11;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
 const add=(h)=>arte.insertAdjacentHTML('beforeend',h);
 const confeti=(n,x0,y0,x1,y1)=>{const col=Q.get('color')==='1'?['#f4bf5a','#47b8e6','#e0338f','#3fcf8e','#9b6bff','#ffffff']:['#e0338f','#f4bf5a','#ffffff','#ff7ab8'];for(let i=0;i<n;i++){const x=x0+rnd()*(x1-x0),y=y0+rnd()*(y1-y0),w=8+rnd()*10,h=18+rnd()*16;add(`<i class="conf" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${col[i%col.length]};transform:rotate(${rnd()*360}deg);opacity:${.65+rnd()*.35}"></i>`)}};
@@ -150,6 +155,12 @@ if(P==='bingo'){ // dom 6 · Bingo: el cartón en el celular grande a la izquier
   bola(story?420:390,story?250:150,story?210:170,'47','G',-8); bola(story?460:430,story?520:360,story?120:96,'22','I',10); bola(story?640:590,story?250:150,story?100:80,'9','B',-14);
   gonz(story?640:650,story?320:190,story?420:370,4);
   confeti(story?50:36,300,Y(140),1040,Y(520));
+  if(Q.get('dias')){ // flyer general: las pantallas chicas de los otros juegos en el espacio vacío (Cote, 1 dic: «Falta agregarle la imagen pequeña de los otros juegos»)
+    const M=[['rosko','#47b8e6'],['festival','#e0338f'],['objeto','#3fcf8e'],['desafio','#9b6bff']];
+    const mini=(k,c,x,y,w,h,r,z)=>add(`<div class="mini" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;transform:rotate(${r}deg);z-index:${z};border:3px solid ${c};background:#0c0b12;box-shadow:0 12px 30px rgba(0,0,0,.55),0 0 22px color-mix(in srgb,${c} 45%,transparent);overflow:hidden"><img src="/fotos-trabajo/jg/${k}.jpg" alt="" style="width:100%;height:100%;object-fit:cover;object-position:0 0;display:block"></div>`);
+    if(story) M.forEach((m,i)=>mini(m[0],m[1],40+(i%2)*212,884+Math.floor(i/2)*120,200,110,i%2?3:-3,3));
+    else M.forEach((m,i)=>mini(m[0],m[1],318+i*92,474,180,112,[-8,-3,2,7][i],3));
+  }
 }
 if(P==='rosko'){ // dom 13 · El Rosko: la rueda entera a la izquierda, el celular contestando la Trivia al centro, Gonzalo a la derecha; título abajo al centro
   document.querySelector('.rayos').style.setProperty('--ry',Y(330)+'px');
@@ -177,9 +188,9 @@ if(P==='desafio'){ // dom 27 · ¿Quién quiere ser ganador?: la pregunta en pan
 document.fonts.ready.then(()=>{
   const ab=document.querySelector('.abajo').getBoundingClientRect().top;
   if(L.t==='arriba'){
-    tit.style.top=(story?260:140)+'px'; J5.style.left='60px';J5.style.right='60px'; J5.style.top=(ab-22-J5.offsetHeight)+'px';
+    tit.style.top=(story?260:140)+'px'; fit1();J5.style.left='60px';J5.style.right='60px'; J5.style.top=(ab-22-J5.offsetHeight)+'px';
   } else {
-    J5.style.left='60px';J5.style.right='60px'; J5.style.top=(ab-22-(L.f==='arco'?16:0)-J5.offsetHeight)+'px';
+    fit1();J5.style.left='60px';J5.style.right='60px'; J5.style.top=(ab-22-(L.f==='arco'?16:0)-J5.offsetHeight)+'px';
     const jt=J5.getBoundingClientRect().top-(L.f==='escalera'?36:L.f==='arco'?0:0); tit.style.top=(jt-18-tit.offsetHeight)+'px';
   }
   const fs=[...J5.children];
@@ -190,5 +201,6 @@ document.fonts.ready.then(()=>{
   // sombra para que el título se lea encima del arte
   const tt=tit.getBoundingClientRect(); add(`<div class="sombra" style="top:${tt.top-60}px;height:${tt.height+120}px;background:radial-gradient(ellipse 70% 60% at ${L.t==='der'?'75%':L.t==='izq'?'25%':'50%'} 50%,rgba(12,11,18,${P==='rosko'?.97:(Q.get('color')==='1'?.55:.85)}),${P==='rosko'?'rgba(12,11,18,.6) 55%,':''}transparent 78%)"></div>`);
   const jt=J5.getBoundingClientRect().top; add(`<div class="sombra" style="top:${jt-50}px;height:${H-jt+50}px;background:linear-gradient(180deg,rgba(12,11,18,0),rgba(12,11,18,.9) 50px,#0c0b12 140px)"></div>`);
+  { const h2=document.querySelector('.tit h2'),ln=document.querySelector('.tit i');let f=parseFloat(getComputedStyle(h2).fontSize);while(ln&&ln.getBoundingClientRect().width<60&&f>30){f-=1;h2.style.fontSize=f+'px'} } // fecha larga (todas las fechas en un flyer): se achica la letra
   document.body.dataset.listo=1});
 </script></body></html>

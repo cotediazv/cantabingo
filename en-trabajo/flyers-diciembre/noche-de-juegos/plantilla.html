@@ -139,14 +139,14 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:var(--noche);c
 <script>
 // ?k=k03|k10|k17|t04|t11|t18&f=post|historia
 const Q=new URLSearchParams(location.search);const K=Q.get('k')||'k03';const story=Q.get('f')==='historia';const H=story?1920:1350;
-const LOC=K[0]==='k'?'kennedy':'tobalaba';const CAP='capturas-'+LOC+'/';
+/* loc=tobalaba con k=k03: el diseño aprobado de Kennedy adaptado a Tobalaba (orden de Cote, 1 dic) */const LOC=Q.get('loc')||(K[0]==='k'?'kennedy':'tobalaba');const CAP='capturas-'+LOC+'/';
 const R=document.documentElement.style;R.setProperty('--H',H+'px');R.setProperty('--top',story?'150px':'60px');R.setProperty('--bot',story?'150px':'44px');
 const C={kennedy:{c:'#47b8e6',onc:'#06131a',dia:'Jueves'},tobalaba:{c:'#e5413a',onc:'#fff',dia:'Viernes'}}[LOC];
 R.setProperty('--c',C.c);R.setProperty('--onc',C.onc);
 const DIA={k03:'03',k10:'10',k17:'17',t04:'04',t11:'11',t18:'18'}[K];
-document.getElementById('fecha').innerHTML=`${C.dia} <b>${DIA}</b> · Diciembre`;
+document.getElementById('fecha').innerHTML=`${C.dia} <b>${Q.get('dias')||DIA}</b> · Diciembre`; // dias=«03 · 10 · 17»: un flyer para todas las fechas
 // horas del día, como en el flyer del show de esa fecha; «Noche de juegos» en dorado
-const SHOW21={k03:'Doble',k10:'Doble',k17:'Tributo'}[K];
+const SHOW21=Q.get('dias')?'Show':{k03:'Doble',k10:'Doble',k17:'Tributo'}[K]; // con todas las fechas: «Show» (el 17 es tributo)
 const HORAS=LOC==='kennedy'?[['Música','19:00'],['Previa','20:00'],['Noche de<br>juegos','20:15',1],[SHOW21,'21:00'],['Karaoke','22:00']]:[['Música','18:30'],['Previa','19:00'],['Noche de<br>juegos','19:30',1],['Show','20:15'],['Karaoke','21:15']];
 document.getElementById('horas').innerHTML=HORAS.map(h=>`<div class="${h[2]?'sh':''}"><small>${h[0]}</small><strong>${h[1]}</strong></div>`).join('');
 if(LOC==='kennedy'){document.getElementById('tag').textContent='Mercado Kennedy';
@@ -157,6 +157,11 @@ if(LOC==='kennedy'){document.getElementById('tag').textContent='Mercado Kennedy'
   document.getElementById('lugar').innerHTML='Espacio Gastronómico · <span>Mallplaza Tobalaba</span>';
   document.getElementById('pie').innerHTML='<div class="col"><img class="krb" src="../krb-stage.svg" alt=""><span>@krbstage3</span></div>';}
 const arte=document.getElementById('arte'),tit=document.getElementById('titulo'),J5=document.getElementById('j5');
+// flyer general: el título en una línea de margen a margen, de 60 a 1020 px (Cote, 1 dic: «Los nombres todavia no estan de margen a margen»)
+const fit1=()=>{if(!Q.get('dias')||tit.dataset.una)return;tit.dataset.una=1;const t1=tit.querySelector('.t1'),t2=tit.querySelector('.t2');
+  [t1,t2].forEach(x=>{x.style.display='inline';x.style.marginTop='0'});t2.style.marginLeft='.18em';tit.style.whiteSpace='nowrap';tit.style.textAlign='left';
+  const rg=document.createRange();const w=()=>{rg.selectNodeContents(tit);return rg.getBoundingClientRect().width};let f=100;t1.style.fontSize=t2.style.fontSize=f+'px';
+  for(let i=0;i<500&&w()<959;i++){f+=1;t1.style.fontSize=t2.style.fontSize=f+'px'}for(let i=0;i<200&&w()>960;i++){f-=.25;t1.style.fontSize=t2.style.fontSize=f+'px'}};
 let sd={k03:3,k10:5,k17:9,t04:13,t11:17,t18:21}[K];const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
 const add=(h)=>arte.insertAdjacentHTML('beforeend',h);
 const confeti=(n,x0,y0,x1,y1)=>{const col=Q.get('color')==='1'?['#f4bf5a','#47b8e6','#e0338f','#3fcf8e','#9b6bff','#ffffff']:[C.c,'#f4bf5a','#ffffff','#ffd98a'];for(let i=0;i<n;i++){const x=x0+rnd()*(x1-x0),y=y0+rnd()*(y1-y0),w=8+rnd()*10,h=18+rnd()*16;add(`<i class="conf" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${col[i%col.length]};transform:rotate(${rnd()*360}deg);opacity:${.65+rnd()*.35}"></i>`)}};
@@ -165,8 +170,9 @@ const tel=(src,x,y,w,tf,z,cls)=>add(`<div class="tel ${cls||''}" style="left:${x
 const gOf=src=>/bingo/.test(src)?GC.bingo:/rosko/.test(src)?GC.rosko:/festival/.test(src)?GC.festival:/objeto/.test(src)?GC.objeto:GC.desafio;
 const crop=(src,sx,sy,sw,sh,x,y,w,tf,z,extra)=>{const k=w/sw;add(`<div class="crop" style="--g:${gOf(src)};left:${x}px;top:${y}px;width:${w}px;height:${sh*k}px;transform:${tf||'none'};z-index:${z||3};${extra||''}"><img src="${CAP+src}" style="width:${1920*k}px;left:${-sx*k}px;top:${-sy*k}px"></div>`)};
 // Gonzalo, el animador (Cote, 1 dic: «Meter la foto de gonzalo en todas»). La foto vive en fotos-trabajo/ (no va al repositorio).
+let GZM='linear-gradient(180deg,#000 68%,transparent 92%)';
 const gonz=(x,y,w,z,flip)=>{const h=w*941/663;add(`<div class="glow" style="left:${x-w*.25}px;top:${y+h*.05}px;width:${w*1.5}px;height:${h*.8}px;background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,${C.c} 60%,transparent),transparent 65%);filter:none;z-index:${z-1}"></div>`);
-  add(`<img class="gonz" src="../fotos-trabajo/gonzalo.png" alt="" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;z-index:${z};transform:${flip?'scaleX(-1)':'none'};filter:drop-shadow(0 20px 40px rgba(0,0,0,.55));-webkit-mask:linear-gradient(180deg,#000 68%,transparent 92%);mask:linear-gradient(180deg,#000 68%,transparent 92%)">`)};
+  add(`<img class="gonz" src="../fotos-trabajo/gonzalo.png" alt="" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;z-index:${z};transform:${flip?'scaleX(-1)':'none'};filter:drop-shadow(0 20px 40px rgba(0,0,0,.55));-webkit-mask:${GZM};mask:${GZM}">`)};
 const GC={bingo:'#f4bf5a',rosko:'#47b8e6',festival:'#e0338f',objeto:'#3fcf8e',desafio:'#9b6bff'};const COLOR=Q.get('color')==='1';
 const cel=(src,x,y,w,h,tf,z)=>add(`<div class="cel" style="--w:${w}px;left:${x}px;top:${y}px;width:${w}px;height:${h}px;transform:${tf||'none'};z-index:${z||6}"><div class="scr"><img src="${CAP+src}"></div></div>`);
 const NOMBRES=[['bingo','Bingo','ficha-bingo.jpg'],['rosko','El Rosko','ficha-rosko.jpg'],['festival','El Festival','ficha-festival.jpg'],['objeto','El objeto más extraño','ficha-objeto.jpg'],['desafio','¿Quién quiere ser ganador?','ficha-desafio.jpg']];
@@ -188,7 +194,15 @@ if(K==='k03'){ // Bingo: bolitas y el cartón en el celular a la izquierda; Gonz
   ry.setProperty('--ry',Y(330)+'px');
   bola(story?40:50,story?260:150,story?300:250,'47','G',-8); bola(story?330:300,story?250:145,story?110:90,'9','B',-14); bola(story?280:250,story?520:330,story?150:120,'22','I',10);
   cel('cel-bingo.jpg',story?420:380,story?260:150,story?270:220,story?520:315,'rotate(-4deg)',6);
-  gonz(story?660:650,story?330:160,story?420:380,4);
+  if(Q.get('dias')&&LOC==='kennedy'){GZM='linear-gradient(180deg,#000 80%,transparent 100%)';gonz(story?540:615,story?400:125,story?560:440,4)} // Kennedy: más grande y apoyado hasta las fichas (Cote, 1 dic: «parece un fantasma volando»)
+  else if(Q.get('dias')){GZM='linear-gradient(180deg,#000 78%,transparent 99%)';gonz(story?585:640,story?320:175,story?470:330,4)} // flyer general: Gonzalo con más cuerpo, hasta la cintura (Cote, 1 dic: «no tiene sentido que este cortado»)
+  else gonz(story?660:650,story?330:160,story?420:380,4);
+  if(Q.get('dias')){ // los otros 4 juegos en pantallas chicas, con la marca del local y sin QR (Cote, 1 dic: «En los flyers de juegos poner los 5 juegos»)
+    const M=[['rosko','#47b8e6'],['festival','#e0338f'],['objeto','#3fcf8e'],['desafio','#9b6bff']];
+    const mini=(k,c,x,y,w,h,r,z)=>add(`<div class="mini" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;transform:rotate(${r}deg);z-index:${z};border:3px solid ${c};background:#0c0b12;box-shadow:0 12px 30px rgba(0,0,0,.55),0 0 22px color-mix(in srgb,${c} 45%,transparent);overflow:hidden"><img src="../fotos-trabajo/jg-${LOC}/${k}.jpg" alt="" style="width:100%;height:100%;object-fit:cover;object-position:0 0;display:block"></div>`);
+    if(story) M.forEach((m,i)=>mini(m[0],m[1],40+(i%2)*204,712+Math.floor(i/2)*134,192,120,i%2?3:-3,3));
+    else M.forEach((m,i)=>mini(m[0],m[1],40+i*135,462,190,118,[-8,-3,2,7][i],3));
+  }
   confeti(story?40:30,40,Y(140),1040,Y(520));
 }
 if(K==='k10'){ // ¿Quién quiere ser ganador?: Gonzalo a la izquierda; la pregunta en pantalla y en el celular a la derecha; título abajo a la derecha
@@ -231,7 +245,7 @@ if(K==='t18'){ // Bingo: Gonzalo a la izquierda, el cartón en el celular derech
 }
 document.fonts.ready.then(()=>{
   const ab=document.querySelector('.abajo').getBoundingClientRect().top;
-  J5.style.left='60px';J5.style.right='60px'; J5.style.top=(ab-22-(L.f==='arco'?16:0)-J5.offsetHeight)+'px';
+  fit1();J5.style.left='60px';J5.style.right='60px'; J5.style.top=(ab-22-(L.f==='arco'?16:0)-J5.offsetHeight)+'px';
   if(/arriba/.test(L.t)) tit.style.top=(document.querySelector('.tit').getBoundingClientRect().bottom+(story?40:18))+'px';
   else { const jt=J5.getBoundingClientRect().top-(/escalera/.test(L.f)?36:0); tit.style.top=(jt-18-tit.offsetHeight)+'px'; }
   const fs=[...J5.children];
@@ -242,5 +256,6 @@ document.fonts.ready.then(()=>{
   { const b=tit.getBoundingClientRect(); document.querySelectorAll('.conf').forEach(c=>{const r=c.getBoundingClientRect(); if(r.right>b.left-50&&r.left<b.right+50&&r.bottom>b.top-60&&r.top<b.bottom+30) c.remove();}); }
   const tt=tit.getBoundingClientRect(); add(`<div class="sombra" style="top:${tt.top-60}px;height:${tt.height+120}px;background:radial-gradient(ellipse 70% 60% at ${/der/.test(L.t)?'75%':/izq/.test(L.t)?'25%':'50%'} 50%,rgba(12,11,18,${COLOR?.55:.85}),transparent 78%)"></div>`);
   const jt=J5.getBoundingClientRect().top; add(`<div class="sombra" style="top:${jt-50}px;height:${H-jt+50}px;background:linear-gradient(180deg,rgba(12,11,18,0),rgba(12,11,18,.9) 50px,#0c0b12 140px)"></div>`);
+  { const h2=document.querySelector('.tit h2'),ln=document.querySelector('.tit i');let f=parseFloat(getComputedStyle(h2).fontSize);while(ln&&ln.getBoundingClientRect().width<60&&f>30){f-=1;h2.style.fontSize=f+'px'} } // fecha larga (todas las fechas en un flyer): se achica la letra
   document.body.dataset.listo=1});
 </script></body></html>

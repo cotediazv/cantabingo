@@ -17,6 +17,19 @@ def kb(p): return f'{os.path.getsize(p) / 1024 / 1024:.1f} MB' if os.path.getsiz
 sec = []
 for l, slug, nom, col in LOC:
     tarjetas = []
+    # la cartelera del mes, arriba de todo (orden de Code 0, 1 dic: «mete las 3 carteleras en la página… arriba de cada local»)
+    LOCF = {'kennedy': 'kennedy', 'frida': 'frida', 'tobalaba': 'tobalaba'}
+    imgs = []
+    for fmt, etiqueta, medida, ancho in (('post', 'Publicación', '1080 × 1350', 360), ('historia', 'Historia', '1080 × 1920', 300)):
+        archivo = f'2026-12_{slug}_cartelera_{fmt}.jpg'
+        shutil.copy(os.path.join(AQUI, 'cartelera-fotos', f'cartelera-{LOCF[l]}-{fmt}.jpg'), os.path.join(DEST, archivo))
+        im = Image.open(os.path.join(DEST, archivo)); im.thumbnail((ancho, 10000))
+        im.save(os.path.join(DEST, 'mini', archivo), quality=78, optimize=True, progressive=True)
+        imgs.append(f'''<figure class="f-{fmt}"><a class="ver" href="{archivo}"><img src="mini/{archivo}" alt="{e(etiqueta)}: Cartelera de diciembre, {e(nom)}" loading="lazy" width="{im.width}" height="{im.height}"></a>
+<figcaption><span>{etiqueta}<small>{medida} · {kb(os.path.join(DEST, archivo))}</small></span><a class="bajar" href="{archivo}" download="{archivo}">Descargar</a></figcaption></figure>''')
+    cartelera = f'''<article class="show cartelera">
+<header><p class="fecha">Todo diciembre</p><h3>Cartelera de diciembre</h3></header>
+<div class="imgs">{''.join(imgs)}</div></article>'''
     # la «Tarde de juegos» entra con su diseño nuevo (tarde-de-juegos/cuatro-domingos/, aprobado por Code 0 el 1 dic)
     for j in sorted([j for j in J if j['q']['l'] == l], key=lambda j: (j['name'][:10], 'noche-de-juegos' in j['name'], j['name'])):
         q = j['q']; n = j['name']
@@ -39,7 +52,8 @@ for l, slug, nom, col in LOC:
 <div class="imgs">{''.join(imgs)}</div></article>''')
     # todos los flyers del local en un ZIP (pedido de Cote, 30 nov: «descargar todos sus flyers con un solo botón»)
     # solo las publicaciones (Cote, 1 dic: «al descargar, necesita solo los de publicacion»); las historias van una por una
-    archivos = sorted(f for f in os.listdir(DEST) if f.endswith('_post.jpg') and f'_{slug}_' in f)
+    archivos = sorted(f for f in os.listdir(DEST) if f.endswith('_post.jpg') and f'_{slug}_' in f and '_cartelera_' not in f)
+    archivos = [f'2026-12_{slug}_cartelera_post.jpg'] + archivos  # la cartelera primero
     zipn = f'flyers-diciembre-{slug}.zip'
     with zipfile.ZipFile(os.path.join(DEST, zipn), 'w', zipfile.ZIP_STORED) as z:
         for f in archivos: z.write(os.path.join(DEST, f), f)
@@ -48,7 +62,7 @@ for l, slug, nom, col in LOC:
             f'''<a class="bajar-todo" href="{zipn}" download="{zipn}">Descargar todo {e(nom)}</a><div class="partes"></div>'''
             f'''<p class="info">{len(archivos)} imágenes · {peso} MB</p>'''
             f'''<p class="ayuda">En el iPhone: toca el botón y elige «Guardar {len(archivos)} imágenes». En computador se descarga un archivo ZIP. Son solo las publicaciones; cada historia tiene su propio «Descargar».</p></div>''')
-    sec.append(f'''<section id="{slug}" style="--c:{col}"><h2>{nom}<small>{e(LUGAR[l])} · {len(tarjetas)} flyers</small></h2>{todo}{''.join(tarjetas)}</section>''')
+    sec.append(f'''<section id="{slug}" style="--c:{col}"><h2>{nom}<small>{e(LUGAR[l])} · cartelera y {len(tarjetas)} flyers</small></h2>{todo}{cartelera}{''.join(tarjetas)}</section>''')
 pagina = f'''<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
@@ -70,6 +84,7 @@ section{{margin-top:34px;scroll-margin-top:72px}}
 h2{{font-family:var(--disp);font-weight:900;text-transform:uppercase;font-size:34px;line-height:1;margin:0 0 14px;padding-bottom:10px;border-bottom:3px solid var(--c)}}
 h2 small{{display:block;font-family:var(--mono);font-weight:500;font-size:13px;letter-spacing:.1em;color:var(--tenue);margin-top:8px}}
 .show{{background:var(--tarima);border-top:4px solid var(--c);margin-top:16px;padding:18px}}
+.cartelera{{border-top-color:#f4bf5a}}
 .fecha{{margin:0;font-family:var(--mono);font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--foco)}}
 .antes{{margin:10px 0 0;font-family:var(--mono);font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--tenue)}}
 h3{{margin:2px 0 0;font-family:var(--disp);font-weight:900;text-transform:uppercase;font-size:40px;line-height:.95}}

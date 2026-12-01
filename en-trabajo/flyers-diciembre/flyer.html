@@ -144,6 +144,10 @@ canvas{position:absolute;inset:0}
 .lay2 .foto.recorte img{left:0;width:100%;object-position:50% 100%;transform-origin:50% 100%}
 .lay2 .foto .fx{left:0;right:0;background:radial-gradient(ellipse 34% 40% at var(--fxx,50%) 52%,color-mix(in srgb,var(--c) 55%,transparent) 0,color-mix(in srgb,var(--c) 18%,transparent) 55%,transparent 75%)}
 .halo .foto .fx::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:radial-gradient(ellipse 30% 24% at var(--hx,62%) var(--hy,34%),rgba(120,200,255,.5) 0,rgba(120,200,255,.25) 50%,transparent 80%)} /* luz celeste detrás de Yuri (Cote, 1 dic) */
+/* foco seguidor celeste por detrás de Yuri (Cote, 1 dic: «poner una luz celeste que la apunte suavemente por atras, tipo seguidor»): un haz que baja desde arriba y atrás hasta la cabeza y un contraluz que marca el borde del pelo */
+.seg .foto .fx::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:conic-gradient(from 204deg at 100% -14%,transparent 0deg,rgba(120,200,255,.10) 5deg,rgba(130,205,255,.40) 14deg,rgba(170,225,255,.60) 22deg,rgba(130,205,255,.40) 30deg,rgba(120,200,255,.10) 39deg,transparent 44deg);-webkit-mask:linear-gradient(180deg,transparent 0,#000 12%,#000 50%,transparent 80%);mask:linear-gradient(180deg,transparent 0,#000 12%,#000 50%,transparent 80%)} /* haz de luz celeste desde atrás y arriba (Cote, 1 dic: «Quitar ese brillo celeste, pido un haz de luz de ese color llegandole desde atras») */
+.seg.fino .foto .fx::after{background:conic-gradient(from 214deg at 100% -14%,transparent 0deg,rgba(150,215,255,.0) 2deg,rgba(150,215,255,.30) 6deg,rgba(185,230,255,.50) 9deg,rgba(150,215,255,.30) 12deg,transparent 16deg)} /* opción: haz delgado (Cote, 1 dic) */
+/* sin contraluz en el pelo */
 .fadez.op2 .foto.recorte img{-webkit-mask:linear-gradient(180deg,#000 var(--fz),transparent calc(var(--fz) + 22%));mask:linear-gradient(180deg,#000 var(--fz),transparent calc(var(--fz) + 22%))}
 </style></head><body>
 <div class="fondo"></div><canvas id="red"></canvas>
@@ -233,7 +237,7 @@ if(L.solo)document.getElementById('pie').innerHTML=`<div class="col"><div class=
 document.getElementById('redes').style.display='none';
 const LAY=OP==='2'&&Q.get('lay');
 if(LAY){document.body.classList.add('lay','lay'+LAY);if(Q.get('fade')){const fz=+((story&&Q.get('fadeH'))||Q.get('fade'));document.documentElement.style.setProperty('--fz',fz+'%');document.body.classList.add('fadez')}
-if(Q.get('halo')){document.body.classList.add('halo');const hp=Q.get('halo').split(',');if(hp.length===2){set('--hx',hp[0]+'%');set('--hy',hp[1]+'%')}}setTimeout(()=>set('--ih',story?'150%':'138%'),0);
+if(Q.get('seg')){document.body.classList.add('seg');if(Q.get('fino'))document.body.classList.add('fino');const hp=Q.get('seg').split(',');set('--hx',hp[0]+'%');set('--hy',hp[1]+'%');set('--sx',(+hp[0]+4)+'%')}if(Q.get('halo')){document.body.classList.add('halo');const hp=Q.get('halo').split(',');if(hp.length===2){set('--hx',hp[0]+'%');set('--hy',hp[1]+'%')}}setTimeout(()=>set('--ih',story?'150%':'138%'),0);
   document.getElementById('pie').innerHTML='<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div></div>';
   if(L.logoArriba&&Q.get('egizq')){ // Tobalaba: el logo de Espacio Gastronómico pasa arriba a la izquierda, como los otros locales; arriba a la derecha, la etiqueta del local
     const eg=document.querySelector('.tit .eg');if(eg)eg.outerHTML='<span class="tag" id="local">'+(L.tag||L.n)+'</span>';
@@ -250,6 +254,11 @@ if(Q.get('antesw')){document.fonts.ready.then(()=>setTimeout(()=>{const an=docum
 document.fonts.ready.then(()=>{const t2=document.querySelector('.tit h2'),ln=document.querySelector('.tit i');let f2=58;while(ln&&ln.getBoundingClientRect().width<60&&f2>36){f2-=1;t2.style.fontSize=f2+'px'}});
 document.fonts.ready.then(()=>{const an=document.getElementById('antes');const aw=document.querySelector('.show').clientWidth-72;let ls=.3;while(an.scrollWidth>aw&&ls>.04){ls-=.02;an.style.letterSpacing=ls+'em'}
   const fila=document.querySelector('.show .fila');const h=document.getElementById('titulo');const m=document.getElementById('mas');const w=document.querySelector('.show').clientWidth-72;let fs=fsBase;while(h.scrollWidth>w&&fs>90){fs-=4;h.style.fontSize=fs+'px'}
+  if(Q.get('full')){ // título de margen a margen, como la fila de horas (Cote, 1 dic: «Los titulos que ocupen margen a marge ejemplo jesse y joy»; no para nombres cortos)
+    const ho=document.getElementById('horas').getBoundingClientRect();const rg=document.createRange();const tw=()=>{rg.selectNodeContents(h);return rg.getBoundingClientRect()};
+    const target=ho.right-tw().left;fs=parseFloat(getComputedStyle(h).fontSize);
+    for(let i=0;i<400&&tw().width<target-1;i++){fs+=1;h.style.fontSize=fs+'px'}
+    for(let i=0;i<400&&tw().width>target;i++){fs-=.5;h.style.fontSize=fs+'px'}}
   if(false){fila.classList.add('col');const w2=document.querySelector('.show').clientWidth-72;fs=fsBase;h.style.fontSize=fs+'px';while(h.scrollWidth>w2&&fs>90){fs-=4;h.style.fontSize=fs+'px'}}});
 // solo con ícono: si sobra alto entre la fila de horas y el lugar (por ejemplo, la Tarde de juegos), lo toma el recuadro;
 // con foto el recuadro mide siempre lo mismo (446 px en la publicación y 760 px en la historia), en los 3 locales,
@@ -263,4 +272,6 @@ const cv=document.getElementById('red'),x=cv.getContext('2d');cv.width=1080;cv.h
 const col=[L.c,'#f4bf5a','#ffffff'];const pts=[];for(let i=0;i<40;i++){const lado=r()<.5;pts.push({x:lado?r()*60:1020+r()*60,y:r()*H,c:col[Math.floor(r()*3)]})}
 x.lineWidth=1.2;for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const p=pts[i],q=pts[j],d=Math.hypot(p.x-q.x,p.y-q.y);if(d>170)continue;x.globalAlpha=(1-d/170)*.35;x.strokeStyle='#fff';x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.stroke()}
 for(const p of pts){x.globalAlpha=.85;x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,3,0,7);x.fill()}
-</script></body></html>
+</script>
+<script>/* dx: corre a la persona (y su luz) a la izquierda (Cote, 1 dic: «Todos los artistas un poco mas a la izquierda… los que no estan centrados») */(function(){var d=new URLSearchParams(location.search).get('dx');if(!d)return;var t=d+'px 0';var im=document.getElementById('foto');if(im)im.style.translate=t;var fx=document.querySelector('.foto .fx');if(fx)fx.style.translate=t})();</script>
+</body></html>
