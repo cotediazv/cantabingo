@@ -31,7 +31,7 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:var(--noche);c
 .dia.juegos{border-left-color:var(--foco)}
 .fecha{flex:none;width:var(--fw);height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;background:var(--tarima2)}
 .fecha small{font-family:var(--mono);font-weight:700;font-size:var(--df);letter-spacing:.18em;text-transform:uppercase;color:var(--tenue);line-height:1}
-.fecha b{font-family:var(--disp);font-weight:800;font-size:var(--nf);line-height:.9;color:var(--foco);margin-top:4px}
+.fecha b{font-family:var(--disp);font-weight:800;font-size:var(--nf);line-height:.9;color:var(--foco);margin-top:3px}
 .que{flex:1;min-width:0;padding:0 22px;display:flex;flex-direction:column;justify-content:center}
 .que small{font-family:var(--mono);font-weight:700;font-size:var(--af);letter-spacing:.2em;text-transform:uppercase;color:var(--c);line-height:1.1;white-space:nowrap}
 .que strong{display:block;font-family:var(--disp);font-weight:900;font-size:var(--sf);text-transform:uppercase;line-height:.95;white-space:nowrap;margin-top:4px}
@@ -97,7 +97,7 @@ const n=D.dias.length;const pocos=n<=4;
 const M=story?{pad:150,padb:120,lh:pocos?260:200,lw:760,g1:40,tf:76,lf:26,g2:36,gap:pocos?22:10,rh:pocos?300:Math.min(110,Math.floor(900/n)),fw:pocos?190:150,df:pocos?30:24,nf:pocos?110:72,af:pocos?24:22,sf:pocos?84:58,hw:pocos?200:170,hl:20,hf:pocos?72:54,g3:30,qw:200,qf:pocos?24:21,g4:36,kw:150}
   :{pad:56,padb:44,lh:pocos?220:150,lw:640,g1:26,tf:64,lf:22,g2:22,gap:pocos?18:8,rh:pocos?190:Math.min(76,Math.floor(660/n)),fw:pocos?160:120,df:pocos?26:19,nf:pocos?84:52,af:pocos?20:17,sf:pocos?64:44,hw:pocos?170:140,hl:17,hf:pocos?58:42,g3:20,qw:170,qf:pocos?21:18,g4:22,kw:120};
 // con muchas fechas (Frida, 11) las letras de cada recuadro siguen al alto del recuadro, para que el día y el número quepan
-if(!pocos){const r=M.rh;M.nf=Math.min(M.nf,Math.round(r*.68));M.df=Math.min(M.df,Math.round(r*.25));M.sf=Math.min(M.sf,Math.round(r*.62));M.af=Math.min(M.af,Math.round(r*.24));M.hf=Math.min(M.hf,Math.round(r*.6))}
+if(!pocos){const r=M.rh;M.nf=Math.min(M.nf,Math.round(r*.56));M.df=Math.min(M.df,Math.round(r*.21));M.sf=Math.min(M.sf,Math.round(r*.62));M.af=Math.min(M.af,Math.round(r*.24));M.hf=Math.min(M.hf,Math.round(r*.6))}
 for(const [a,b] of Object.entries(M))set('--'+a,b+'px');
 if(pocos)document.body.classList.add('pocos');
 set('--eg1',(story?120:104)+'px');set('--eg2',(story?76:64)+'px');set('--eg3',(story?38:32)+'px');
