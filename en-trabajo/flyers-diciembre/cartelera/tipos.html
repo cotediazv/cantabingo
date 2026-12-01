@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* 3 tipos de cartelera para Mercado Kennedy (Code 2, 1 dic; pedido de Cote por Code 0: «Mercado kennedy grande arriba al centro luego todo lo otro»).
+   ?t=1 afiche · 2 calendario · 3 por semana. Estilo de los flyers aprobados: fondo limpio con foco, personas grandes sin recuadro. */
+:root{--noche:#0c0b12;--texto:#f3eee6;--tenue:#a59fb0;--foco:#f4bf5a;--tinta:#1a1407;--c:#47b8e6;--linea:#2a2636;
+  --disp:"Big Shoulders Display",Impact,sans-serif;--mono:"JetBrains Mono",monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1350px;overflow:hidden;color:var(--texto);font-family:Manrope,sans-serif;background:var(--noche)}
+.fondo{position:absolute;left:0;top:0;right:0;bottom:0;background:radial-gradient(ellipse 80% 40% at 50% 30%,color-mix(in srgb,var(--c) 38%,transparent) 0,transparent 70%),linear-gradient(180deg,#0f0e16,#0a0910)}
+.caja{position:absolute;left:0;top:0;right:0;bottom:0;padding:54px 60px 40px;display:flex;flex-direction:column}
+.cab{text-align:center}
+.cab img{width:var(--lw,560px);filter:drop-shadow(0 10px 30px rgba(0,0,0,.6))}
+.cab h2{margin-top:16px;display:flex;align-items:center;gap:22px;font-family:var(--disp);font-weight:800;font-size:54px;text-transform:uppercase;line-height:1;white-space:nowrap}
+.cab h2 i{flex:1;height:3px;background:linear-gradient(90deg,transparent,var(--foco))}.cab h2 i:last-child{background:linear-gradient(90deg,var(--foco),transparent)}
+.cab h2 b{color:var(--foco)}
+.zona{flex:1;min-height:0;position:relative;margin-top:22px}
+.horas{display:flex;background:rgba(255,255,255,.04);border-top:3px solid var(--linea)}
+.horas div{flex:1;padding:12px 20px 10px;border-left:2px solid var(--linea)}.horas div:first-child{border-left:0}
+.horas small{display:block;font-family:var(--mono);font-size:16px;letter-spacing:.12em;text-transform:uppercase;color:var(--tenue)}
+.horas strong{display:block;font-family:var(--disp);font-weight:800;font-size:44px;line-height:1}
+.horas .sh{background:color-mix(in srgb,var(--foco) 14%,transparent);box-shadow:inset 0 4px 0 var(--foco)}.horas .sh strong{color:var(--foco)}
+.lugar{margin-top:16px;font-family:var(--mono);font-size:22px;letter-spacing:.12em;text-transform:uppercase;text-align:center}.lugar span{color:var(--c)}
+.pie{margin-top:16px;text-align:center}.pie img{width:104px}
+.cut{display:block;object-fit:contain;object-position:50% 100%}
+.fade{-webkit-mask:linear-gradient(180deg,#000 70%,transparent 98%);mask:linear-gradient(180deg,#000 70%,transparent 98%)}
+.et{font-family:var(--mono);font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--c)}
+.nom{font-family:var(--disp);font-weight:900;text-transform:uppercase;line-height:.92}
+.mas{font-family:var(--disp);font-weight:800;text-transform:uppercase;color:var(--foco);letter-spacing:.03em}
+.f{font-family:var(--disp);font-weight:900;color:var(--foco);line-height:.9}
+.f small{font-family:var(--mono);font-weight:700;font-size:15px;letter-spacing:.14em;color:var(--tenue);margin-right:8px}
+/* 1 · afiche */
+.t1 .collage{position:absolute;left:-60px;right:-60px;top:0;height:300px}
+.t1 .collage img{position:absolute;bottom:0}
+.t1 .lista{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:14px 40px}
+.t1 .it{display:flex;align-items:baseline;gap:16px;border-top:2px solid var(--linea);padding-top:10px}
+.t1 .it .f{font-size:46px;flex:none;min-width:96px;white-space:nowrap}
+.t1 .it .nom{font-size:34px}.t1 .it .mas{font-size:20px;margin-top:2px}
+/* 2 · calendario */
+.t2 .gr{position:absolute;left:0;right:0;top:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:40px repeat(4,1fr);gap:10px}
+.t2 .dh{font-family:var(--mono);font-weight:700;font-size:20px;letter-spacing:.2em;text-align:center;color:var(--tenue);align-self:end}
+.t2 .cel{position:relative;overflow:hidden;background:radial-gradient(ellipse 70% 80% at 50% 100%,color-mix(in srgb,var(--c) 45%,transparent),rgba(255,255,255,.03) 75%);border-top:3px solid var(--c)}
+.t2 .cel.vacia{background:rgba(255,255,255,.02);border-top-color:var(--linea)}
+.t2 .cel img{position:absolute;left:0;right:0;bottom:0;height:96%;width:100%}
+.t2 .cel .f{position:absolute;left:12px;top:8px;font-size:58px;z-index:2;text-shadow:0 4px 14px rgba(0,0,0,.8)}
+.t2 .cel .tx{position:absolute;left:0;right:0;bottom:0;padding:30px 12px 10px;z-index:2;background:linear-gradient(180deg,transparent,rgba(10,9,16,.92) 55%)}
+.t2 .cel .nom{font-size:28px}.t2 .cel .et{font-size:12px}.t2 .cel .mas{font-size:15px}
+/* 3 · por semana */
+.t3 .sem{position:absolute;left:0;right:0;display:flex;gap:14px;align-items:stretch}
+.t3 .sl{flex:none;width:56px;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--mono);font-weight:700;font-size:15px;letter-spacing:.2em;color:var(--tenue);border-right:2px solid var(--linea)}
+.t3 .sh3{flex:1;min-width:0;display:flex;align-items:flex-end;gap:10px;position:relative}
+.t3 .sh3 img{width:46%;height:100%;flex:none}
+.t3 .sh3 .tx{flex:1;min-width:0;padding-bottom:8px}
+.t3 .sh3 .f{font-size:40px}.t3 .sh3 .nom{font-size:30px;margin-top:2px}.t3 .sh3 .mas{font-size:15px}
+</style></head><body>
+<div class="fondo"></div>
+<div class="caja">
+  <div class="cab"><img src="../logo-kennedy.png" alt=""><h2><i></i>Cartelera <b>Diciembre</b><i></i></h2></div>
+  <div class="zona" id="z"></div>
+  <div class="horas" style="margin-top:22px"><div><small>Noche de juegos · jueves</small><strong>20:15</strong></div><div class="sh"><small>Shows</small><strong>21:00</strong></div></div>
+  <div class="lugar">4.º piso · <span>Parque Arauco</span> · Edificio Oriente</div>
+  <div class="pie"><img src="../krb-stage.svg" alt=""></div>
+</div>
+<script>
+const T=new URLSearchParams(location.search).get('t')||'1';document.body.classList.add('t'+T);if(T==='1')document.documentElement.style.setProperty('--lw','470px');
+const B='../fotos-trabajo/bbox/';
+const S=[
+ {d:'Jue',n:'03',a:'Doble de',t:'George Michael',m:'+ Noche de juegos',i:'K01-George-Michael-1-post.png'},
+ {d:'Vie',n:'04',a:'Karaoke Night Show',t:'Piano Man',m:'',i:'K02-Piano-Man-1-post.png'},
+ {d:'Sáb',n:'05',a:'Tributo a',t:'INXS',m:'+ Karaoke',i:'K03-INXS-1-post.png'},
+ {d:'Jue',n:'10',a:'Doble de',t:'Miguel Bosé',m:'+ Noche de juegos',i:'K04-Miguel-Bose-1-post.png'},
+ {d:'Vie',n:'11',a:'Karaoke Night Show',t:'Piano Man',m:'',i:'K02-Piano-Man-1-post.png'},
+ {d:'Sáb',n:'12',a:'Doble de',t:'Jesse y Joy',m:'+ Karaoke',i:'K05-Jesse-y-Joy-1-post.png'},
+ {d:'Jue',n:'17',a:'Tributo a',t:'Bee Gees',m:'+ Noche de juegos',i:'K06-Bee-Gees-1-post.png'},
+ {d:'Vie',n:'18',a:'Karaoke Night Show',t:'Piano Man',m:'',i:'K02-Piano-Man-1-post.png'},
+ {d:'Sáb',n:'19',a:'Doble de',t:'Chayanne',m:'+ Karaoke',i:'K07-Chayanne-1-post.png'},
+ {d:'Sáb',n:'26',a:'Doble de',t:'Luis Miguel',m:'+ Karaoke',i:'K08-Luis-Miguel-1-post.png'}];
+const z=document.getElementById('z');const e=s=>s.replace(/&/g,'&amp;');
+if(T==='1'){ // afiche: collage de los shows (Piano Man una sola vez) y la lista en 2 columnas
+  const U=[S[0],S[1],S[2],S[3],S[5],S[6],S[8],S[9]];
+  const X=[-20,105,240,355,490,620,755,875],H=[260,240,300,250,280,290,260,300],W=[260,300,200,280,270,300,230,270];
+  z.innerHTML='<div class="collage">'+U.map((x,k)=>`<img class="cut fade" src="${B+x.i}" style="left:${X[k]+60}px;height:${H[k]}px;width:${W[k]}px;z-index:${k%2?2:3}">`).join('')+'</div>'+
+   '<div class="lista">'+[S[0],S[1],S[2],S[3],S[5],S[6],S[8],S[9]].map(x=>`<div class="it"><div class="f">${x.t==='Piano Man'?'<small>Vie</small>4 · 11 · 18':`<small>${x.d}</small>${x.n}`}</div><div><div class="et">${e(x.a)}</div><div class="nom">${e(x.t)}</div>${x.m?`<div class="mas">${e(x.m)}</div>`:''}</div></div>`).join('')+'</div>';
+}
+if(T==='2'){ // calendario: semanas con columnas JUE · VIE · SÁB
+  const dias=[['03','04','05'],['10','11','12'],['17','18','19'],['24','25','26']];
+  let h='<div class="gr"><div class="dh">JUEVES</div><div class="dh">VIERNES</div><div class="dh">SÁBADO</div>';
+  dias.flat().forEach(n=>{const x=S.find(s=>s.n===n);h+=x?`<div class="cel"><img class="cut" src="${B+x.i}"><div class="f">${n}</div><div class="tx"><div class="et">${e(x.a)}</div><div class="nom">${e(x.t)}</div>${x.m?`<div class="mas">${e(x.m)}</div>`:''}</div></div>`:'<div class="cel vacia"></div>'});
+  z.innerHTML=h+'</div>';
+}
+if(T==='3'){ // por semana: 4 bloques con sus shows lado a lado
+  const sem=[[0,1,2],[3,4,5],[6,7,8],[9]];
+  z.innerHTML=sem.map((g,k)=>`<div class="sem" style="top:calc(${k} * 25% + 4px);height:calc(25% - 12px)"><div class="sl">SEMANA ${k+1}</div>${g.map(i=>{const x=S[i];return `<div class="sh3"><img class="cut" src="${B+x.i}"><div class="tx"><div class="f"><small>${x.d}</small>${x.n}</div><div class="et">${e(x.a)}</div><div class="nom">${e(x.t)}</div>${x.m?`<div class="mas">${e(x.m)}</div>`:''}</div></div>`}).join('')}${g.length<3?'<div class="sh3"></div>'.repeat(3-g.length):''}</div>`).join('');
+}
+document.fonts.ready.then(()=>{document.querySelectorAll('.nom').forEach(n=>{let f=parseFloat(getComputedStyle(n).fontSize);const p=n.parentElement;while(n.scrollWidth>p.clientWidth+1&&f>14){f-=1;n.style.fontSize=f+'px'}});setTimeout(()=>document.body.dataset.listo=1,300)});
+</script></body></html>
