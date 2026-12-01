@@ -139,14 +139,14 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:var(--noche);c
 <script>
 // ?k=k03|k10|k17|t04|t11|t18&f=post|historia
 const Q=new URLSearchParams(location.search);const K=Q.get('k')||'k03';const story=Q.get('f')==='historia';const H=story?1920:1350;
-const LOC=K[0]==='k'?'kennedy':'tobalaba';const CAP='capturas-'+LOC+'/';
+/* loc=tobalaba con k=k03: el diseño aprobado de Kennedy adaptado a Tobalaba (orden de Cote, 1 dic) */const LOC=Q.get('loc')||(K[0]==='k'?'kennedy':'tobalaba');const CAP='capturas-'+LOC+'/';
 const R=document.documentElement.style;R.setProperty('--H',H+'px');R.setProperty('--top',story?'150px':'60px');R.setProperty('--bot',story?'150px':'44px');
 const C={kennedy:{c:'#47b8e6',onc:'#06131a',dia:'Jueves'},tobalaba:{c:'#e5413a',onc:'#fff',dia:'Viernes'}}[LOC];
 R.setProperty('--c',C.c);R.setProperty('--onc',C.onc);
 const DIA={k03:'03',k10:'10',k17:'17',t04:'04',t11:'11',t18:'18'}[K];
-document.getElementById('fecha').innerHTML=`${C.dia} <b>${DIA}</b> · Diciembre`;
+document.getElementById('fecha').innerHTML=`${C.dia} <b>${Q.get('dias')||DIA}</b> · Diciembre`; // dias=«03 · 10 · 17»: un flyer para todas las fechas
 // horas del día, como en el flyer del show de esa fecha; «Noche de juegos» en dorado
-const SHOW21={k03:'Doble',k10:'Doble',k17:'Tributo'}[K];
+const SHOW21=Q.get('dias')?'Show':{k03:'Doble',k10:'Doble',k17:'Tributo'}[K]; // con todas las fechas: «Show» (el 17 es tributo)
 const HORAS=LOC==='kennedy'?[['Música','19:00'],['Previa','20:00'],['Noche de<br>juegos','20:15',1],[SHOW21,'21:00'],['Karaoke','22:00']]:[['Música','18:30'],['Previa','19:00'],['Noche de<br>juegos','19:30',1],['Show','20:15'],['Karaoke','21:15']];
 document.getElementById('horas').innerHTML=HORAS.map(h=>`<div class="${h[2]?'sh':''}"><small>${h[0]}</small><strong>${h[1]}</strong></div>`).join('');
 if(LOC==='kennedy'){document.getElementById('tag').textContent='Mercado Kennedy';
@@ -242,5 +242,6 @@ document.fonts.ready.then(()=>{
   { const b=tit.getBoundingClientRect(); document.querySelectorAll('.conf').forEach(c=>{const r=c.getBoundingClientRect(); if(r.right>b.left-50&&r.left<b.right+50&&r.bottom>b.top-60&&r.top<b.bottom+30) c.remove();}); }
   const tt=tit.getBoundingClientRect(); add(`<div class="sombra" style="top:${tt.top-60}px;height:${tt.height+120}px;background:radial-gradient(ellipse 70% 60% at ${/der/.test(L.t)?'75%':/izq/.test(L.t)?'25%':'50%'} 50%,rgba(12,11,18,${COLOR?.55:.85}),transparent 78%)"></div>`);
   const jt=J5.getBoundingClientRect().top; add(`<div class="sombra" style="top:${jt-50}px;height:${H-jt+50}px;background:linear-gradient(180deg,rgba(12,11,18,0),rgba(12,11,18,.9) 50px,#0c0b12 140px)"></div>`);
+  { const h2=document.querySelector('.tit h2'),ln=document.querySelector('.tit i');let f=parseFloat(getComputedStyle(h2).fontSize);while(ln&&ln.getBoundingClientRect().width<60&&f>30){f-=1;h2.style.fontSize=f+'px'} } // fecha larga (todas las fechas en un flyer): se achica la letra
   document.body.dataset.listo=1});
 </script></body></html>

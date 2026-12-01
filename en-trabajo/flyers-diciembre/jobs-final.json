@@ -223,7 +223,7 @@
   "name": "2026-12-06_frida-kahlo_tarde-de-juegos",
   "q": {
    "l": "frida",
-   "fecha": "Domingo <b>06</b> · Diciembre",
+   "fecha": "Domingo <b>06 · 13 · 20 · 27</b> · Diciembre",
    "tipo": "",
    "lugar": "Qinto · <span>Cenco Costanera</span>",
    "ajuste": "icono",
@@ -232,7 +232,8 @@
    "horas": "13:30=Música;14:00=Tarde de|juegos",
    "dest": "Tarde de|juegos",
    "foto": "iconos/juegos-frida.svg",
-   "mas": ""
+   "mas": "",
+   "fechaPagina": "Domingo 6, 13, 20 y 27 de diciembre"
   }
  },
  {
@@ -270,22 +271,6 @@
   }
  },
  {
-  "name": "2026-12-13_frida-kahlo_tarde-de-juegos",
-  "q": {
-   "l": "frida",
-   "fecha": "Domingo <b>13</b> · Diciembre",
-   "tipo": "",
-   "lugar": "Qinto · <span>Cenco Costanera</span>",
-   "ajuste": "icono",
-   "antes": "",
-   "titulo": "Tarde de juegos",
-   "horas": "13:30=Música;14:00=Tarde de|juegos",
-   "dest": "Tarde de|juegos",
-   "foto": "iconos/juegos-frida.svg",
-   "mas": ""
-  }
- },
- {
   "name": "2026-12-18_frida-kahlo_doble-de-juan-luis-guerra",
   "q": {
    "l": "frida",
@@ -320,22 +305,6 @@
   }
  },
  {
-  "name": "2026-12-20_frida-kahlo_tarde-de-juegos",
-  "q": {
-   "l": "frida",
-   "fecha": "Domingo <b>20</b> · Diciembre",
-   "tipo": "",
-   "lugar": "Qinto · <span>Cenco Costanera</span>",
-   "ajuste": "icono",
-   "antes": "",
-   "titulo": "Tarde de juegos",
-   "horas": "13:30=Música;14:00=Tarde de|juegos",
-   "dest": "Tarde de|juegos",
-   "foto": "iconos/juegos-frida.svg",
-   "mas": ""
-  }
- },
- {
   "name": "2026-12-26_frida-kahlo_doble-de-yuri",
   "q": {
    "l": "frida",
@@ -350,22 +319,6 @@
    "foto": "fotos-trabajo/F07-Yuri-1-post.png",
    "mas": "",
    "fotoH": "fotos-trabajo/F07-Yuri-1-historia.png"
-  }
- },
- {
-  "name": "2026-12-27_frida-kahlo_tarde-de-juegos",
-  "q": {
-   "l": "frida",
-   "fecha": "Domingo <b>27</b> · Diciembre",
-   "tipo": "",
-   "lugar": "Qinto · <span>Cenco Costanera</span>",
-   "ajuste": "icono",
-   "antes": "",
-   "titulo": "Tarde de juegos",
-   "horas": "13:30=Música;14:00=Tarde de|juegos",
-   "dest": "Tarde de|juegos",
-   "foto": "iconos/juegos-frida.svg",
-   "mas": ""
   }
  }
 ]
