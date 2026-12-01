@@ -254,7 +254,9 @@
    "fotoH": "fotos-trabajo/F03-Jesse-y-Joy-1-historia.png",
    "pz": "1.5",
    "pzH": "1.1",
-   "cx": ".5"
+   "cx": ".5",
+   "fade": "40",
+   "fadeH": "45"
   }
  },
  {
