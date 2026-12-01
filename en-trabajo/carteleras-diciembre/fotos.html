@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Cartelera de diciembre, OPCIÓN 3: por semana con fotos grandes (pedido de Cote por Code 0, 1 dic: «quiero que se vean
+   imagenes en las carteleras… dame opciones»). Cada semana una franja con los artistas lado a lado, fundidos, sin cajas;
+   abajo de cada foto la fecha en dorado, «Doble de / Tributo a» y el nombre. Fotos: recortes de Rodrigo (no van al repositorio,
+   se bajan del Drive a fotos-trabajo/). ?l=kennedy&f=post|historia */
+:root{--noche:#0c0b12;--texto:#f3eee6;--tenue:#a59fb0;--foco:#f4bf5a;--c:#47b8e6;
+  --disp:"Big Shoulders Display",Impact,sans-serif;--mono:"JetBrains Mono",monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:var(--H);overflow:hidden;background:var(--noche);color:var(--texto);font-family:Manrope,sans-serif}
+.fondo{position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse 70% 30% at 50% 0,color-mix(in srgb,var(--c) 40%,transparent),transparent 70%),radial-gradient(ellipse 80% 40% at 50% 100%,rgba(244,191,90,.16),transparent 70%),linear-gradient(180deg,#121019,#0a0910 60%,#07060c)}
+.caja{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;padding:var(--pad) 40px var(--padb)}
+.logo{display:flex;justify-content:center}.logo img{height:var(--lh);display:block}
+.mes{margin-top:var(--g0);text-align:center;font-family:var(--mono);font-weight:700;font-size:var(--mf);letter-spacing:.5em;color:var(--foco);text-transform:uppercase;padding-left:.5em}
+.semanas{flex:1;display:flex;flex-direction:column;justify-content:center;gap:var(--gs);margin-top:var(--g1)}
+.sem{position:relative;display:flex;height:var(--sh);overflow:hidden}
+.sem.sola{height:var(--sh1)}
+/* cada artista: la foto con un foco de luz detrás, fundida hacia los bordes y hacia abajo */
+.art{position:relative;flex:1;overflow:hidden}
+.art .luz{position:absolute;left:0;right:0;top:0;bottom:0;background:radial-gradient(ellipse 46% 62% at 50% 42%,color-mix(in srgb,var(--c) 34%,transparent),transparent 72%)}
+.ph{position:absolute;left:0;right:0;top:0;bottom:0;
+  -webkit-mask:linear-gradient(180deg,#000 40%,transparent 86%),linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%);-webkit-mask-composite:source-in;
+  mask:linear-gradient(180deg,#000 40%,transparent 86%),linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%);mask-composite:intersect}
+.art img{position:absolute;left:50%;top:var(--y,0px);width:var(--w,110%);transform:translateX(calc(-50% + var(--x,0px)))}
+.art{overflow:visible}.sem .art+.art{margin-left:-28px}
+.art .txt{position:absolute;left:0;right:0;bottom:var(--tb);text-align:center;padding:0 8px;text-shadow:0 2px 14px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.8)}
+.art .f{font-family:var(--disp);font-weight:800;font-size:var(--ff);color:var(--foco);letter-spacing:.04em;line-height:1;text-transform:uppercase}
+.art .a{font-family:var(--mono);font-weight:700;font-size:var(--af);letter-spacing:.18em;color:#bfe6f7;text-transform:uppercase;margin-top:4px;white-space:nowrap}
+.art .n{font-family:var(--disp);font-weight:900;font-size:var(--nf);line-height:.95;text-transform:uppercase;white-space:nowrap;margin-top:2px}
+.art .m{font-family:var(--disp);font-weight:800;font-size:calc(var(--af) * 1.25);color:var(--foco);letter-spacing:.05em;text-transform:uppercase;margin-top:3px;white-space:nowrap}
+.sem .rot{position:absolute;left:0;top:6px;z-index:3;font-family:var(--mono);font-size:var(--rf);letter-spacing:.24em;color:var(--tenue);text-transform:uppercase}
+.sola .art{flex:none;width:46%;margin:0 auto}
+/* abajo: horario, lugar y KRB Stage chico, sin cajas */
+.horas{margin-top:var(--g2);text-align:center;font-family:var(--mono);font-size:var(--hf);line-height:1.7;letter-spacing:.03em}
+.horas b{color:var(--foco);font-weight:700;letter-spacing:.14em;margin-right:12px}
+.horas i{font-style:normal;color:var(--tenue)}
+.lugar{margin-top:8px;text-align:center;font-family:var(--mono);font-size:var(--pf);letter-spacing:.14em;text-transform:uppercase}
+.lugar span{color:var(--c)}
+.pie{margin-top:var(--g3);display:flex;justify-content:center}.pie img{width:var(--kw);display:block}
+</style></head><body>
+<div class="fondo"></div>
+<div class="caja">
+  <div class="logo"><img src="../../public/logo-kennedy.png" alt=""></div>
+  <div class="mes">Cartelera diciembre</div>
+  <div class="semanas" id="sem"></div>
+  <div class="horas"><div><b>JUEVES</b>19:00 <i>Música</i> · 20:00 <i>Previa</i> · 20:15 <i>Noche de juegos</i> · 21:00 <i>Show</i> · 22:00 <i>Karaoke</i></div>
+    <div><b>VIE Y SÁB</b>19:00 <i>Música</i> · 20:30 <i>Previa</i> · 21:00 <i>Show</i> · 22:00 <i>Karaoke</i></div></div>
+  <div class="lugar">4.º piso · <span>Parque Arauco</span> · Edificio Oriente</div>
+  <div class="pie"><img src="../../public/krb-stage.svg" alt=""></div>
+</div>
+<script>
+// Datos de los flyers aprobados; w/y/x encuadran cada recorte (ancho respecto de su columna, bajada y corrimiento)
+const F='fotos-trabajo/';
+const A={gm:{img:'georgemichael',w:'118%',y:'2%'},pm:{img:'pianoman',w:'122%',y:'4%'},inxs:{img:'inxs',w:'112%',y:'1%'},bose:{img:'bose',w:'170%',y:'0%',x:'-6%'},
+  jyj:{img:'jesseyjoy',w:'112%',y:'2%'},bg:{img:'beegees',w:'112%',y:'4%'},chy:{img:'chayanne',w:'135%',y:'0%'},lm:{img:'luismiguel',w:'64%',y:'3%'}};
+const S=[
+ ['Semana 1',[['Jue 03','Doble de','George Michael','+ Noche de juegos','gm'],['Vie 04','Karaoke Night Show','Piano Man','','pm'],['Sáb 05','Tributo a','INXS','+ Karaoke','inxs']]],
+ ['Semana 2',[['Jue 10','Doble de','Miguel Bosé','+ Noche de juegos','bose'],['Vie 11','Karaoke Night Show','Piano Man','','pm'],['Sáb 12','Doble de','Jesse y Joy','+ Karaoke','jyj']]],
+ ['Semana 3',[['Jue 17','Tributo a','Bee Gees','+ Noche de juegos','bg'],['Vie 18','Karaoke Night Show','Piano Man','','pm'],['Sáb 19','Doble de','Chayanne','+ Karaoke','chy']]],
+ ['Semana 4',[['Sáb 26','Doble de','Luis Miguel','+ Karaoke','lm']]]];
+const Q=new URLSearchParams(location.search);const story=Q.get('f')==='historia';const H=story?1920:1350;
+const set=(a,b)=>document.documentElement.style.setProperty(a,b);set('--H',H+'px');
+const M=story?{pad:150,padb:110,lh:150,g0:14,mf:24,g1:24,gs:14,sh:330,sh1:270,tb:6,ff:34,af:15,nf:44,rf:14,g2:22,hf:19,pf:20,g3:24,kw:120}
+  :{pad:44,padb:34,lh:118,g0:10,mf:20,g1:12,gs:8,sh:232,sh1:190,tb:4,ff:26,af:12,nf:34,rf:12,g2:12,hf:17,pf:17,g3:14,kw:96};
+for(const [a,b] of Object.entries(M))set('--'+a,b+'px');
+document.getElementById('sem').innerHTML=S.map(([rot,dias])=>`<div class="sem${dias.length===1?' sola':''}">${dias.map(([f,a,n,m,k])=>{const p=A[k];
+  return `<div class="art"><div class="luz"></div><div class="ph"><img src="${F+p.img}.png" style="--w:${p.w};--y:${p.y};--x:${p.x||'0px'}" alt=""></div><div class="txt"><div class="f">${f}</div><div class="a">${a}</div><div class="n">${n}</div>${m?`<div class="m">${m}</div>`:''}</div></div>`}).join('')}</div>`).join('');
+// la bajada en % del alto de la columna (el top en % de CSS se mide contra el alto)
+document.querySelectorAll('.art img').forEach(im=>{const y=im.style.getPropertyValue('--y');if(y.endsWith('%'))im.style.setProperty('--y',(parseFloat(y)/100*im.closest('.art').clientHeight)+'px');const x=im.style.getPropertyValue('--x');if(x.endsWith('%'))im.style.setProperty('--x',(parseFloat(x)/100*im.closest('.art').clientWidth)+'px')});
+// nada se corta: el nombre y la línea de arriba se achican si no caben en su columna
+document.fonts.ready.then(()=>Promise.all(Array.from(document.images).map(i=>i.complete?1:new Promise(r=>i.onload=i.onerror=r)))).then(()=>{
+  document.querySelectorAll('.art').forEach(a=>{const w=a.clientWidth-16;a.querySelectorAll('.a,.n,.m').forEach(el=>{let fs=parseFloat(getComputedStyle(el).fontSize);el.style.display='inline-block';while(el.offsetWidth>w&&fs>9){fs-=.5;el.style.fontSize=fs+'px'}el.style.display='block'})});
+  const c=document.querySelector('.caja');document.body.dataset.sobra=c.scrollHeight-c.clientHeight;document.body.dataset.listo=1});
+</script></body></html>

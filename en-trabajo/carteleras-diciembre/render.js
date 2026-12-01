@@ -12,10 +12,10 @@ const OUT = path.join(__dirname, 'salida'); fs.mkdirSync(OUT, { recursive: true 
   for (const l of process.argv.slice(2)) {
     for (const f of ['post', 'historia']) {
       const p = await b.newPage({ viewport: { width: 1080, height: f === 'historia' ? 1920 : 1350 }, deviceScaleFactor: 1 });
-      await p.goto(`http://localhost:${port}/en-trabajo/carteleras-diciembre/cartelera.html?l=${l}&f=${f}`);
+      await p.goto(`http://localhost:${port}/en-trabajo/carteleras-diciembre/${process.env.T || 'cartelera.html'}?l=${l}&f=${f}`);
       await p.waitForSelector('body[data-listo]'); await p.waitForTimeout(300);
       const sobra = await p.evaluate(() => document.body.dataset.sobra);
-      const out = path.join(OUT, `cartelera-diciembre-${l}_${f}.png`);
+      const out = path.join(OUT, `${process.env.P || 'cartelera-diciembre'}-${l}_${f}.png`);
       await p.screenshot({ path: out });
       console.log(out, 'sobra/falta', sobra);
       await p.close();
