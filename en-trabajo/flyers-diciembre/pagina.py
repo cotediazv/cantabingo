@@ -63,9 +63,10 @@ for l, slug, nom, col in LOC:
             f'''<p class="info">{len(archivos)} imágenes · {peso} MB</p>'''
             f'''<p class="ayuda">En el iPhone: toca el botón y elige «Guardar {len(archivos)} imágenes». En computador se descarga un archivo ZIP. Son solo las publicaciones; cada historia tiene su propio «Descargar».</p></div>''')
     sec.append(f'''<section id="{slug}" style="--c:{col}"><h2>{nom}<small>{e(LUGAR[l])} · cartelera y {len(tarjetas)} flyers</small></h2>{todo}{cartelera}{''.join(tarjetas)}</section>''')
+# debajo de cada botón, quién los descarga (Cote, 1 dic: «Abajo le pones de los de publicacion LIZA y a los de historia Carla»)
 # todas las publicaciones y todas las historias de los 3 locales de una vez (Cote, 1 dic: «Poner un boton para descargar
 # todos los flyers de publicacion de los 3 locales de una y otro para historias de una»); mismo funcionamiento que «Descargar todo»
-def caja_todos(fmt, rotulo, zipn):
+def caja_todos(fmt, rotulo, zipn, quien):
     archivos = []
     for _, slug, _, _ in LOC:
         archivos += [f'2026-12_{slug}_cartelera_{fmt}.jpg'] + sorted(f for f in os.listdir(DEST) if f.endswith(f'_{fmt}.jpg') and f'_{slug}_' in f and '_cartelera_' not in f)
@@ -73,10 +74,10 @@ def caja_todos(fmt, rotulo, zipn):
         for f in archivos: z.write(os.path.join(DEST, f), f)
     peso = f"{os.path.getsize(os.path.join(DEST, zipn)) / 1024 / 1024:.1f}".replace('.', ',')
     return (f'''<div class="todo" style="--c:#f4bf5a" data-n="{len(archivos)}" data-archivos="{e(json.dumps(archivos))}">'''
-            f'''<a class="bajar-todo" href="{zipn}" download="{zipn}">{rotulo}</a><div class="partes"></div>'''
+            f'''<a class="bajar-todo" href="{zipn}" download="{zipn}">{rotulo}</a><div class="partes"></div><p class="quien">{quien}</p>'''
             f'''<p class="info">{len(archivos)} imágenes · {peso} MB</p></div>''')
-todos = (caja_todos('post', 'Descargar todas las publicaciones (3 locales)', 'flyers-diciembre-publicaciones.zip')
-         + caja_todos('historia', 'Descargar todas las historias (3 locales)', 'flyers-diciembre-historias.zip')
+todos = (caja_todos('post', 'Descargar todas las publicaciones (3 locales)', 'flyers-diciembre-publicaciones.zip', 'LIZA')
+         + caja_todos('historia', 'Descargar todas las historias (3 locales)', 'flyers-diciembre-historias.zip', 'Carla')
          + '<p class="ayuda-todos">En el iPhone: toca el botón y elige «Guardar N imágenes». En computador se descarga un archivo ZIP.</p>')
 pagina = f'''<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -125,7 +126,7 @@ figcaption small{{display:block;font-weight:400;font-size:12px;color:var(--tenue
 .bajar-todo.listo{{background:#4fd08b}}
 .partes{{display:flex;gap:8px}}
 .partes a{{flex:1;margin-top:8px;text-align:center;text-decoration:none;background:#4fd08b;color:var(--tinta);font-weight:800;font-size:15px;padding:12px 8px}}
-.todos{{margin:22px 0 6px;display:flex;flex-direction:column;gap:14px}}.todos .bajar-todo{{font-size:21px}}.ayuda-todos{{margin:0;font-size:13px;color:var(--tenue)}}
+.todos{{margin:22px 0 6px;display:flex;flex-direction:column;gap:14px}}.todos .bajar-todo{{font-size:21px}}.todo .quien{{margin:8px 0 0;font-family:var(--disp);font-weight:900;font-size:24px;letter-spacing:.03em;color:var(--texto)}}.ayuda-todos{{margin:0;font-size:13px;color:var(--tenue)}}
 .pie{{margin-top:40px;color:var(--tenue);font-size:13px;text-align:center}}
 @media (min-width:900px){{.show{{display:flex;gap:28px;align-items:flex-start}}.show header{{flex:1;min-width:0}}.imgs{{flex:none;width:600px;margin-top:0}}}}
 @media (max-width:520px){{h1{{font-size:34px}}h3{{font-size:32px}}.show{{padding:14px}}.imgs{{gap:10px}}nav a{{font-size:11px;letter-spacing:.06em}}.bajar-todo{{display:block;text-align:center;font-size:21px}}.bajar{{width:100%;text-align:center}}}}
