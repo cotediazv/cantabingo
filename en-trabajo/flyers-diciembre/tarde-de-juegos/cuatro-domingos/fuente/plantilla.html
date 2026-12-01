@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Manrope:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Tarde de juegos de Frida, propuestas A/B/C (Code 2, 30 nov). Lo que identifica a la serie: franja de fecha, etiqueta del local,
+   fila de horas, lugar y pie de logos. El resto es libre, con capturas reales de la Sala (QR pixelado). */
+:root{--noche:#0c0b12;--tarima:#15131e;--linea:#2a2636;--texto:#f3eee6;--tenue:#a59fb0;--foco:#f4bf5a;--tinta:#1a1407;--c:#e0338f;
+  --disp:"Big Shoulders Display",Impact,sans-serif;--mono:"JetBrains Mono",monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:var(--H);overflow:hidden;background:var(--noche);color:var(--texto);font-family:Manrope,sans-serif}
+.lienzo{position:absolute;left:0;top:0;width:1080px;height:var(--H);overflow:hidden}
+.fondo{position:absolute;left:-10%;top:-10%;right:-10%;bottom:-10%;background:
+  radial-gradient(circle at 50% 34%,rgba(224,51,143,.55) 0,rgba(224,51,143,.18) 30%,transparent 55%),
+  radial-gradient(circle at 85% 88%,rgba(244,191,90,.22) 0,transparent 40%),
+  linear-gradient(170deg,#1d0f1c,#0c0b12 55%,#07060c)}
+.rayos{position:absolute;left:50%;top:var(--ry);width:2400px;height:2400px;margin:-1200px 0 0 -1200px;
+  background:repeating-conic-gradient(from 0deg,rgba(244,191,90,.10) 0 4deg,transparent 4deg 12deg);
+  -webkit-mask:radial-gradient(circle,#000 0,rgba(0,0,0,.5) 25%,transparent 45%);mask:radial-gradient(circle,#000 0,rgba(0,0,0,.5) 25%,transparent 45%)}
+/* franja de fecha (igual a la serie) */
+.tit{position:absolute;left:60px;right:60px;top:var(--top);display:flex;align-items:center;gap:22px;z-index:5}
+.tit h2{font-family:var(--disp);font-weight:800;font-size:58px;text-transform:uppercase;line-height:1;white-space:nowrap}
+.tit h2 b{color:var(--foco)}
+.tit i{flex:1;height:3px;background:linear-gradient(90deg,var(--foco),rgba(244,191,90,.1))}
+.tag{background:var(--c);color:#fff;font-family:var(--mono);font-weight:700;font-size:22px;letter-spacing:.2em;text-transform:uppercase;padding:9px 26px 8px 18px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);white-space:nowrap}
+/* título grande */
+.titulo{position:absolute;left:60px;right:60px;z-index:6;font-family:var(--disp);font-weight:900;text-transform:uppercase;line-height:.8;text-shadow:0 8px 40px rgba(0,0,0,.65)}
+.titulo .t1{display:block;font-size:var(--f1);color:var(--texto)}
+/* los 5 juegos siempre (Cote): nombres exactos, el protagonista en dorado */
+.juegos5{position:absolute;left:60px;right:60px;z-index:7;font-family:var(--disp);font-weight:800;text-transform:uppercase;font-size:var(--fj);line-height:1.18;letter-spacing:.02em;text-shadow:0 4px 18px rgba(0,0,0,.8)}
+.juegos5 span{white-space:nowrap}
+.juegos5 b{font-weight:800;color:var(--foco)}
+.juegos5 i{display:inline-block;width:12px;height:12px;margin:0 16px 4px;background:var(--c);transform:rotate(45deg);vertical-align:middle}
+/* pieza fija: los 5 juegos en fichas con su pantalla real, cortes en diagonal; la del protagonista en dorado */
+.fichas{position:absolute;z-index:7;display:flex;gap:12px}
+.ficha{position:relative;flex:1;min-width:0;background:#15131e;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));box-shadow:0 14px 30px rgba(0,0,0,.6)}
+.ficha img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.ficha b{display:flex;align-items:center;justify-content:center;text-align:center;height:var(--fh2);padding:4px 8px 6px;font-family:var(--disp);font-weight:800;font-size:var(--fj);line-height:.95;text-transform:uppercase;color:var(--texto);border-top:4px solid var(--c)}
+.ficha.pro{background:var(--foco)}.ficha.pro b{color:var(--tinta);border-top-color:var(--foco)}
+.fichas.col{flex-direction:column}.fichas.col .ficha{display:flex;align-items:stretch}.fichas.col .ficha img{width:44%;flex:none}.fichas.col .ficha b{flex:1;height:auto;border-top:0;border-left:4px solid var(--c);justify-content:flex-start;text-align:left}
+.fichas.col .ficha.pro b{border-left-color:var(--foco)}
+.titulo.der{text-align:right}.titulo.cen{text-align:center}
+.titulo .t2{display:block;font-size:var(--f2);color:var(--foco);margin-top:6px}
+/* abajo: horas, lugar y pie (igual a la serie) */
+.abajo{position:absolute;left:60px;right:60px;bottom:var(--bot);z-index:6}
+.horas{display:flex;background:var(--tarima);border-top:3px solid var(--linea);clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%)}
+.horas div{flex:1;padding:16px 22px 14px;border-left:2px solid var(--linea)}
+.horas div:first-child{border-left:0}
+.horas small{display:block;font-family:var(--mono);font-weight:500;font-size:18px;letter-spacing:.14em;text-transform:uppercase;color:var(--tenue)}
+.horas strong{display:block;font-family:var(--disp);font-weight:800;font-size:58px;line-height:1}
+.horas .sh{background:color-mix(in srgb,var(--foco) 14%,var(--tarima))}
+.horas .sh strong{color:var(--foco)}
+.lugar{margin-top:26px;font-family:var(--mono);font-size:24px;letter-spacing:.12em;text-transform:uppercase;text-align:center}
+.lugar span{color:var(--c)}
+.pie{margin-top:26px;display:flex;justify-content:center;align-items:center;gap:34px}
+.pie .col{display:flex;flex-direction:column;align-items:center;gap:10px}
+.pie .krb{width:136px}.pie .loc{width:182px}
+.pie span{font-family:var(--mono);font-size:22px}
+.pie i{width:2px;height:90px;background:rgba(243,238,230,.4)}
+/* teléfono */
+.tel{position:absolute;border-radius:54px;background:linear-gradient(145deg,#2c2a33,#0a090d 60%);padding:14px;
+  box-shadow:0 40px 90px rgba(0,0,0,.7),0 0 0 2px #3a3742,0 0 90px rgba(224,51,143,.45);z-index:4}
+.tel .pant{position:relative;width:100%;height:100%;border-radius:42px;overflow:hidden;background:#0c0b12}
+.tel .pant img{display:block;width:100%}
+.tel .pant::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(120deg,rgba(255,255,255,.16),transparent 38%)}
+.tel::before{content:"";position:absolute;left:50%;top:26px;width:30%;height:26px;margin-left:-15%;border-radius:20px;background:#050407;z-index:2}
+/* pantalla grande (tablero) */
+.tv{position:absolute;background:#050407;padding:10px;box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 120px rgba(224,51,143,.35);z-index:3}
+.tv img{display:block;width:100%}
+/* piezas que salen */
+.bola{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#f3eee6 45%,#c9bfb5);
+  box-shadow:0 0 0 calc(var(--s)*.07) #e0338f,0 18px 40px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;
+  font-family:var(--disp);font-weight:900;color:#1a1407;z-index:5}
+.bola small{position:absolute;top:13%;font-size:.32em;color:#555}
+.letra{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-weight:800;
+  color:#fff;border:3px solid #e0338f;background:#1f1726;box-shadow:0 10px 24px rgba(0,0,0,.5);z-index:5}
+.letra.ok{background:#22b35e;border-color:#7be3a5}.letra.no{background:#d93a3a;border-color:#ff8a8a}.letra.ya{background:#fff;color:#1a1407;border-color:var(--foco);box-shadow:0 0 0 6px rgba(244,191,90,.45),0 10px 24px rgba(0,0,0,.5)}
+.conf{position:absolute;z-index:2}
+.card{position:absolute;box-shadow:0 30px 70px rgba(0,0,0,.7);z-index:6}
+.card img{display:block;width:100%}
+.glow{position:absolute;border-radius:50%;filter:blur(40px);z-index:2}
+
+.crop{position:absolute;overflow:hidden;background:#050407;box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 0 2px rgba(255,255,255,.06);z-index:3}
+.crop img{position:absolute;display:block;max-width:none}
+.tel.medio .pant{-webkit-mask:linear-gradient(180deg,#000 55%,transparent 92%);mask:linear-gradient(180deg,#000 55%,transparent 92%)}
+.tel.medio{background:none;box-shadow:none}.tel.medio::after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;border-radius:54px;border:14px solid #1d1b22;border-bottom:0;-webkit-mask:linear-gradient(180deg,#000 55%,transparent 92%);mask:linear-gradient(180deg,#000 55%,transparent 92%);pointer-events:none}
+.sombra{position:absolute;left:0;right:0;z-index:5;pointer-events:none}
+</style></head><body>
+<div class="lienzo" id="L">
+  <div class="fondo"></div><div class="rayos"></div>
+  <div class="tit"><h2>Domingo <b id="dia">06</b> · Diciembre</h2><i></i><span class="tag">Frida Kahlo</span></div>
+  <div id="arte"></div>
+  <div class="fichas" id="j5"></div>
+  <div class="titulo" id="titulo"><span class="t1">Tarde de</span><span class="t2">juegos</span></div>
+  <div class="abajo">
+    <div class="horas"><div><small>Música</small><strong>13:30</strong></div><div class="sh"><small>Tarde de juegos</small><strong>14:00</strong></div></div>
+    <div class="lugar">Qinto · <span>Cenco Costanera</span></div>
+    <div class="pie"><div class="col"><img class="krb" src="krb-stage.svg" alt=""><span>@krbstage4</span></div><i></i><div class="col"><img class="loc" src="logo-frida.png" alt=""></div></div>
+  </div>
+</div>
+<script>
+const Q=new URLSearchParams(location.search);const P=Q.get('p')||'bingo';const story=Q.get('f')==='historia';const H=story?1920:1350;
+const R=document.documentElement.style;R.setProperty('--H',H+'px');R.setProperty('--top',story?'150px':'60px');R.setProperty('--bot',story?'150px':'44px');
+document.getElementById('dia').textContent=({bingo:'06',rosko:'13',festival:'20',desafio:'27'})[P];
+const arte=document.getElementById('arte'),tit=document.getElementById('titulo'),J5=document.getElementById('j5');
+let sd=11;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+const add=(h)=>arte.insertAdjacentHTML('beforeend',h);
+const confeti=(n,x0,y0,x1,y1)=>{const col=['#e0338f','#f4bf5a','#ffffff','#ff7ab8'];for(let i=0;i<n;i++){const x=x0+rnd()*(x1-x0),y=y0+rnd()*(y1-y0),w=8+rnd()*10,h=18+rnd()*16;add(`<i class="conf" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${col[i%4]};transform:rotate(${rnd()*360}deg);opacity:${.65+rnd()*.35}"></i>`)}};
+const bola=(x,y,s,n,l,rot)=>add(`<div class="bola" style="--s:${s}px;left:${x}px;top:${y}px;width:${s}px;height:${s}px;font-size:${s*.48}px;transform:rotate(${rot||0}deg)"><small>${l}</small>${n}</div>`);
+const tel=(src,x,y,w,tf,z,cls)=>add(`<div class="tel ${cls||''}" style="left:${x}px;top:${y}px;width:${w}px;height:${w*2.164}px;transform:${tf||'none'};z-index:${z||4}"><div class="pant"><img src="${src}"></div></div>`);
+// recorte de una captura de 1920x1080 (coordenadas en la pantalla original)
+const crop=(src,sx,sy,sw,sh,x,y,w,tf,z,extra)=>{const k=w/sw;add(`<div class="crop" style="left:${x}px;top:${y}px;width:${w}px;height:${sh*k}px;transform:${tf||'none'};z-index:${z||3};${extra||''}"><img src="${src}" style="width:${1920*k}px;left:${-sx*k}px;top:${-sy*k}px"></div>`)};
+// Gonzalo, el animador (Cote, 1 dic: «Meter la foto de gonzalo en todas» los flyers de juegos). La foto vive en fotos-trabajo/ (no va al repositorio).
+const gonz=(x,y,w,z)=>{const h=w*941/663;add(`<div class="glow" style="left:${x-w*.25}px;top:${y+h*.05}px;width:${w*1.5}px;height:${h*.8}px;background:radial-gradient(ellipse at 50% 40%,rgba(224,51,143,.55),transparent 65%);filter:none;z-index:${z-1}"></div>`);
+  add(`<img class="gonz" src="fotos-trabajo/gonzalo.png" alt="" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;z-index:${z};filter:drop-shadow(0 20px 40px rgba(0,0,0,.55));-webkit-mask:linear-gradient(180deg,#000 68%,transparent 92%);mask:linear-gradient(180deg,#000 68%,transparent 92%)">`)};
+const NOMBRES=[['bingo','Bingo','ficha-bingo.jpg'],['rosko','El Rosko','ficha-rosko.jpg'],['festival','El Festival','ficha-festival.jpg'],['objeto','El objeto más extraño','ficha-objeto.jpg'],['desafio','¿Quién quiere ser ganador?','ficha-desafio.jpg']];
+J5.innerHTML=NOMBRES.map(n=>`<div class="ficha${n[0]===P?' pro':''}"><img src="${n[2]}" alt=""><b>${n[1]}</b></div>`).join('');
+R.setProperty('--fj',story?'30px':'27px');R.setProperty('--fh2',story?'72px':'62px');
+R.setProperty('--f1',story?'150px':'118px');R.setProperty('--f2',story?'236px':'186px');
+const oy=story?150:0, sy=story?1.5:1, Y=(y)=>oy+(y-140)*sy+140;
+const L={bingo:{t:'der',f:'fila'},rosko:{t:'cen',f:'arco'},festival:{t:'arriba',f:'fila'},desafio:{t:'izq',f:'escalera'}}[P];
+if(L.t==='der')tit.classList.add('der'); if(L.t==='cen'||L.t==='arriba')tit.classList.add('cen');
+if(P==='bingo'){
+  // dom 6 · Bingo: el teléfono enorme con el cartón real a la izquierda, las bolitas saltando; título abajo a la derecha
+  document.querySelector('.rayos').style.setProperty('--ry',Y(330)+'px');
+  add(`<div class="glow" style="left:0;top:${Y(180)}px;width:560px;height:${560*sy}px;background:rgba(224,51,143,.55)"></div>`);
+  tel('cel-bingo.jpg',60,Y(150),(story?380:310),'perspective(1400px) rotateY(16deg) rotateZ(-8deg)');
+  bola(story?420:400,Y(160),(story?210:170),'47','G',-8); bola(story?470:450,Y(400),(story?120:96),'22','I',10); bola(story?640:600,Y(150),(story?100:80),'9','B',-14); if(!story)bola(375,Y(500),72,'5','B',8);
+  gonz(story?640:650,Y(story?175:190),story?420:370,4);
+  confeti(story?60:44,300,Y(140),1040,Y(560));
+}
+if(P==='rosko'){
+  // dom 13 · El Rosko: la rueda real enorme y centrada, saliéndose por los bordes; el título montado encima, abajo
+  document.querySelector('.rayos').style.setProperty('--ry',Y(470)+'px');
+  const w=story?1300:1000, k=w/700; crop('rosko-tablero.jpg',115,310,700,470,(1080-w)/2,(story?820:590)-380*k,w,'rotate(-4deg)',2,'background:none;box-shadow:none;-webkit-mask:linear-gradient(90deg,transparent,#000 9%),linear-gradient(0deg,transparent,#000 6%);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 9%),linear-gradient(0deg,transparent,#000 6%);mask-composite:intersect');
+  { const cx=(1080-w)/2+372*k, cy=(story?820:590)-380*k+350*k, r=215*k; add(`<div style="position:absolute;left:${cx-r}px;top:${cy-r}px;width:${2*r}px;height:${2*r}px;border-radius:50%;background:radial-gradient(circle,rgb(66,21,52) 0,rgb(62,20,49) 58%,rgba(60,20,48,0) 76%);z-index:3"></div>`); }
+  gonz(story?330:355,story?330:225,story?420:370,4);
+  add(`<div class="card" style="left:${story?700:780}px;top:${Y(170)}px;width:${story?320:260}px;transform:perspective(1200px) rotateY(-14deg) rotateZ(5deg);z-index:6"><img src="trivia-card.jpg"></div>`);
+  confeti(story?40:28,40,Y(140),1040,Y(600));
+}
+if(P==='festival'){
+  // dom 20 · El Festival: título arriba; abajo la pantalla real del Festival con haces de luz y los teléfonos votando
+  add(`<div style="position:absolute;left:0;top:${Y(330)}px;width:1080px;height:${560*sy}px;background:conic-gradient(from 180deg at 22% 0,transparent 158deg,rgba(244,191,90,.22) 170deg,transparent 182deg),conic-gradient(from 180deg at 78% 0,transparent 178deg,rgba(224,51,143,.3) 190deg,transparent 202deg);z-index:2"></div>`);
+  crop('festival-tablero-voto.jpg',40,170,1120,820,story?40:50,Y(400),story?640:600,'perspective(1600px) rotateY(10deg)',3);
+  gonz(story?640:650,Y(story?400:405),story?420:390,5);
+  confeti(story?36:26,40,Y(330),1040,Y(560));
+}
+if(P==='desafio'){
+  // dom 27 · ¿Quién quiere ser ganador?: en diagonal, la escalera de premios a la derecha y la pregunta con sus 4 alternativas a la izquierda; título abajo a la izquierda
+  document.querySelector('.rayos').style.setProperty('--ry',Y(420)+'px');
+  crop('desafio-tablero-desafio.jpg',1262,272,610,484,story?620:650,Y(145),story?400:360,'perspective(1400px) rotateY(-16deg) rotateZ(-5deg)',3);
+  crop('desafio-tablero-desafio.jpg',14,150,1236,800,40,Y(150),story?580:520,'perspective(1400px) rotateY(12deg) rotateZ(3deg)',4);
+  gonz(story?660:680,Y(story?400:395),story?380:340,5);
+  confeti(story?60:44,40,Y(140),1040,Y(600));
+}
+document.fonts.ready.then(()=>{
+  const ab=document.querySelector('.abajo').getBoundingClientRect().top;
+  if(L.t==='arriba'){
+    tit.style.top=(story?260:140)+'px'; J5.style.left='60px';J5.style.right='60px'; J5.style.top=(ab-22-J5.offsetHeight)+'px';
+  } else {
+    J5.style.left='60px';J5.style.right='60px'; J5.style.top=(ab-22-(L.f==='arco'?16:0)-J5.offsetHeight)+'px';
+    const jt=J5.getBoundingClientRect().top-(L.f==='escalera'?36:L.f==='arco'?0:0); tit.style.top=(jt-18-tit.offsetHeight)+'px';
+  }
+  const fs=[...J5.children];
+  if(L.f==='arco') fs.forEach((c,i)=>{const d=i-2;c.style.transform=`translateY(${d*d*3}px) rotate(${d*1.5}deg)`});
+  if(L.f==='escalera') fs.forEach((c,i)=>{c.style.transform=`translateY(${(i-4)*9}px)`});
+  // confeti lejos del título (un papelito sobre una letra parece una tilde)
+  { const b=tit.getBoundingClientRect(); document.querySelectorAll('.conf').forEach(c=>{const r=c.getBoundingClientRect(); if(r.right>b.left-50&&r.left<b.right+50&&r.bottom>b.top-60&&r.top<b.bottom+30) c.remove();}); }
+  // sombra para que el título se lea encima del arte
+  const tt=tit.getBoundingClientRect(); add(`<div class="sombra" style="top:${tt.top-60}px;height:${tt.height+120}px;background:radial-gradient(ellipse 70% 60% at ${L.t==='der'?'75%':L.t==='izq'?'25%':'50%'} 50%,rgba(12,11,18,${P==='rosko'?.97:.85}),${P==='rosko'?'rgba(12,11,18,.6) 55%,':''}transparent 78%)"></div>`);
+  const jt=J5.getBoundingClientRect().top; add(`<div class="sombra" style="top:${jt-50}px;height:${H-jt+50}px;background:linear-gradient(180deg,rgba(12,11,18,0),rgba(12,11,18,.9) 50px,#0c0b12 140px)"></div>`);
+  document.body.dataset.listo=1});
+</script></body></html>

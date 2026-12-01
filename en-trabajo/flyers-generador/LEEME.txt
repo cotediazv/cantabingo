@@ -1,0 +1,22 @@
+Generador de flyers por volumen (Code 2, orden de Code 0, 28 nov). No publica nada.
+Cruza la cartelera del mes (cantabingo.onrender.com/api/prog/cartelera?m=AAAA-MM) con las fotos del diseñador.
+
+Formato de las fotos (decision final de Cote, 28 nov, 14:10):
+  En el mismo Drive, mes a mes: carpeta del mes -> una carpeta por local (Kennedy, Frida, Tobalaba) -> "NN Nombre.jpg".
+  Ejemplos: "01 George Michael.jpg", "05 Bee Gees.jpg", "02 Piano Man.jpg". NN = orden dentro del mes en ese local
+  (sirve para contar y pagar). Solo el nombre del show, sin "doble de" ni "tributo a" (el tipo sale de la cartelera).
+  El generador busca el nombre en la cartelera del local: tolera mayusculas, tildes, guiones y errores chicos
+  (Chayane = Chayanne) y acepta que venga "doble de..." escrito. Lo que va entre parentesis en la cartelera no cuenta.
+  No adivina: si un nombre calza con mas de una fecha del local (por ejemplo Piano Man, todos los viernes) o hay
+  dos fotos del mismo nombre, lo avisa en el informe y esas fechas quedan sin foto hasta que alguien confirme.
+  El texto para Rodrigo lo escribe Cote.
+
+Uso:
+  node generar.js --mes 2026-12 --dir <carpeta con Kennedy/ Frida/ Tobalaba/>
+  node generar.js --mes 2026-12 --drive <id carpeta del Drive> --bajar <carpeta de trabajo>
+  --solo-revisar  solo lista las fechas sin foto
+  --cartelera <archivo.json>  usa una cartelera guardada (para probar)
+Sale jobs-<mes>.json (un flyer por fecha y local, con su foto) e informe-<mes>.txt: fechas sin foto, dudas,
+fotos que no calzan con ningun show, nombres fuera del formato y total de fotos por local.
+Los domingos «Tarde de juegos» de Frida no piden foto de artista.
+Las fotos nunca van al repositorio (es publico). La plantilla de los flyers se aprueba con Cote el lunes.

@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Flyer tipo, versión 2: igual a las pantallas de la Sala (diseño nuevo, html.t2): fondo con focos, recuadros
+   «tarima» con la línea de color arriba y la esquina cortada, franja de título con línea, etiquetas en mono
+   y la franja de logos abajo. */
+:root{--noche:#0c0b12;--tarima:#15131e;--tarima2:#1c1828;--linea:#2a2636;--texto:#f3eee6;--tenue:#a59fb0;--foco:#f4bf5a;--tinta:#1a1407;--c:#47b8e6;--onc:#06131a;
+  --disp:"Big Shoulders Display",Impact,sans-serif;--mono:"JetBrains Mono",monospace;--corte:34px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:var(--H);overflow:hidden;color:var(--texto);font-family:Manrope,sans-serif;background:var(--noche)}
+.fondo{position:absolute;inset:-10%;background:radial-gradient(circle at 26% 20%,color-mix(in srgb,var(--c) 46%,transparent) 0,transparent 42%),radial-gradient(circle at 78% 84%,rgba(244,191,90,.24) 0,transparent 40%),linear-gradient(160deg,#15131e,#0c0b12 55%,#07060c)}
+canvas{position:absolute;inset:0}
+.caja{position:absolute;inset:0;display:flex;flex-direction:column;padding:var(--pad) 60px calc(var(--pad) * .55)}
+/* franja de título, como «EL BINGO DE…» de las pantallas */
+.tit{display:flex;align-items:center;gap:22px}
+.tit h2{font-family:var(--disp);font-weight:800;font-size:58px;text-transform:uppercase;letter-spacing:.01em;line-height:1;white-space:nowrap}
+.tit h2 b{color:var(--foco)}
+.tit i{flex:1;height:3px;background:linear-gradient(90deg,var(--foco),color-mix(in srgb,var(--foco) 10%,transparent))}
+.tag{display:inline-block;background:var(--c);color:var(--onc);font-family:var(--mono);font-weight:700;font-size:22px;letter-spacing:.2em;text-transform:uppercase;padding:9px 26px 8px 18px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);white-space:nowrap}
+.tag.oro{background:var(--foco);color:var(--tinta)}
+/* recuadro «tarima» con la foto */
+.panel{position:relative;background:var(--tarima);border-top:6px solid var(--c);clip-path:polygon(0 0,100% 0,100% calc(100% - var(--corte)),calc(100% - var(--corte)) 100%,0 100%)}
+.foto{margin-top:var(--g1);height:var(--fh);overflow:hidden;flex:none}
+.foto img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.alta .foto{clip-path:polygon(15% 0,85% 0,100% 18%,100% 82%,85% 100%,15% 100%,0 82%,0 18%)}
+.alta .foto .tag{display:none}
+.alta .foto img{object-position:50% 0}
+.foto .tag{position:absolute;left:0;top:0}
+.foto::after{content:"";position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(180deg,transparent,rgba(12,11,18,.7))}
+/* nombre del show */
+.show{margin-top:var(--g2);padding:30px 40px 30px;border-top-color:var(--foco)}
+.show .antes{font-family:var(--mono);font-weight:500;font-size:28px;letter-spacing:.3em;white-space:nowrap;text-transform:uppercase;color:var(--tenue)}
+.show h1{margin-top:26px;font-family:var(--disp);font-weight:900;text-transform:uppercase;line-height:.84;font-size:var(--fs);white-space:nowrap;color:var(--texto)}
+.show .fila{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
+.show .mas{font-family:var(--disp);font-weight:800;font-size:56px;text-transform:uppercase;letter-spacing:.06em;color:var(--foco);line-height:1}
+/* horario, como la franja del GC */
+.horas{margin-top:var(--g3);display:flex;background:var(--tarima);border-top:3px solid var(--linea);clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%)}
+.horas div{flex:1;padding:16px 18px 14px;border-left:2px solid var(--linea)}
+.horas div:first-child{border-left:0}
+.horas small{display:block;min-height:var(--lblh,0);font-family:var(--mono);font-weight:500;font-size:17px;letter-spacing:.14em;text-transform:uppercase;color:var(--tenue);line-height:1.3}
+.horas strong{display:block;font-family:var(--disp);font-weight:800;font-size:54px;line-height:1}
+.horas div.sh{background:color-mix(in srgb,var(--foco) 14%,var(--tarima))}
+.horas div.sh strong{color:var(--foco)}
+.lugar{margin-top:auto;padding-top:var(--g4);font-family:var(--mono);font-size:24px;letter-spacing:.12em;text-transform:uppercase;color:var(--texto);text-align:center}
+.lugar span{color:var(--c)}
+/* franja de logos, como abajo en los tableros */
+.pie{margin-top:40px;display:flex;align-items:stretch;justify-content:center;gap:34px}
+.pie .col{display:flex;flex-direction:column;align-items:center;gap:12px}
+.pie .col:only-child,.pie .col + i + .col{justify-content:center}
+.pie .logo{height:var(--lh);display:flex;align-items:center;justify-content:center}
+.pie .col span{display:block;font-family:var(--mono);letter-spacing:.02em;color:var(--texto);white-space:nowrap;line-height:1}
+.pie img{display:block;height:auto}.pie .krb{width:var(--lw1)}.pie .loc{width:var(--lw2)}
+.pie i{width:2px;align-self:center;height:96px;background:rgba(243,238,230,.4)}
+.pie b{font-family:var(--disp);font-weight:800;font-size:46px;text-transform:uppercase}
+.pie b.nom{font-size:44px;line-height:.92;text-align:center}
+.redes{margin-top:14px;text-align:center;font-family:var(--mono);font-size:22px;letter-spacing:.1em;color:var(--tenue)}
+.redes b{color:var(--texto);font-weight:500}
+.alta .show .fila{flex-direction:column;align-items:flex-start;margin-top:4px;gap:16px}
+/* publicación (1080x1350): la foto entera como en la historia, y el nombre con «+ Karaoke» en la misma fila */
+.baja .foto{clip-path:polygon(14% 0,86% 0,100% 22%,100% 78%,86% 100%,14% 100%,0 78%,0 22%)}
+.baja .foto img{object-position:50% 0}
+.baja .foto .tag{display:none}
+.baja .show{padding:22px 36px 24px}
+.baja .show .fila{margin-top:0;flex-direction:column;align-items:flex-start;gap:10px}
+.baja .show .fila.col{flex-direction:column;align-items:flex-start;gap:10px}
+.baja .show h1{margin-top:26px}
+.baja .show .mas{font-size:50px;padding-bottom:10px;white-space:nowrap;flex:none}
+.baja .redes{margin-top:8px}
+.foto.recorte{background:radial-gradient(ellipse 70% 80% at 50% 100%,color-mix(in srgb,var(--c) 55%,transparent),transparent 75%),linear-gradient(180deg,#1c1828,#15131e)}
+.foto.recorte img{object-fit:contain;object-position:50% 100%}
+/* logo de Espacio Gastronómico (Tobalaba), arriba a la derecha en lugar de la etiqueta del local */
+.eg{flex:none;text-align:center;font-family:Arial,"Liberation Sans",Helvetica,sans-serif;font-weight:700;line-height:.95}
+.eg .e1{display:block;color:#fff;font-size:var(--eg1)}
+.eg .e2{display:block;color:#f8b133;font-size:var(--eg2);margin-top:2px}
+.eg .e3{display:inline-block;margin-top:6px;background:#e4003a;color:#fff;font-size:var(--eg3);padding:3px 14px 4px;border-radius:999px}
+.foto img.ext{object-fit:cover;object-position:50% 50%}
+.horas.largo small{letter-spacing:.03em;font-size:16px}
+/* diciembre, sin fotos todavía: el lugar de la foto lleva el ícono del tipo de show sobre un foco del color del local */
+.foto.icono{background:radial-gradient(ellipse 55% 75% at 50% 62%,color-mix(in srgb,var(--c) 42%,transparent),transparent 72%),radial-gradient(ellipse 80% 30% at 50% 100%,rgba(244,191,90,.16),transparent 70%),linear-gradient(180deg,#1c1828,#15131e)}
+.foto.icono img{object-fit:contain;object-position:50% 55%;padding:5% 0 3%}
+.alta .foto.icono img{padding:16% 0 14%}
+.foto.icono::after{display:none}
+
+/* ===== HERMOSEO: 3 opciones para elegir (pedido de Cote por Code 0, 1 dic). Se activan con ?op=1|2|3; sin op, el flyer queda igual. ===== */
+/* --- común a las 3: casilla del show con borde dorado y foto encima de su fondo --- */
+.op .horas div.sh{box-shadow:inset 0 4px 0 var(--foco)}
+.op .foto img{position:relative;z-index:2}
+.op .foto .fx{position:absolute;left:0;top:0;right:0;bottom:0;z-index:1;pointer-events:none}
+.op .foto::after{z-index:3}
+.op .chip{display:inline-block}
+/* === Opción 1 · Luz de escenario === */
+.op1 .fondo{background:radial-gradient(ellipse 70% 45% at 18% 8%,color-mix(in srgb,var(--c) 60%,transparent) 0,transparent 70%),radial-gradient(circle at 82% 88%,rgba(244,191,90,.22) 0,transparent 40%),radial-gradient(ellipse 120% 90% at 50% 50%,transparent 55%,rgba(0,0,0,.65) 100%),linear-gradient(170deg,#16141f,#0c0b12 55%,#07060c)}
+.op1 .foto.recorte{background:linear-gradient(180deg,#121019,#0d0c13)}
+.op1 .foto .fx{background:
+  radial-gradient(ellipse 34% 30% at 50% 46%,color-mix(in srgb,var(--c) 70%,#fff 10%) 0,transparent 100%),
+  radial-gradient(ellipse 60% 70% at 50% 62%,color-mix(in srgb,var(--c) 55%,transparent) 0,transparent 72%),
+  conic-gradient(from 160deg at 30% -8%,transparent 0deg,rgba(255,255,255,.10) 6deg,transparent 14deg),
+  conic-gradient(from 186deg at 70% -8%,transparent 0deg,rgba(255,255,255,.10) 8deg,transparent 16deg),
+  repeating-conic-gradient(from 0deg at 50% 62%,color-mix(in srgb,var(--c) 22%,transparent) 0 3deg,transparent 3deg 11deg)}
+.op1 .foto.recorte img{filter:drop-shadow(0 0 2px color-mix(in srgb,var(--c) 90%,#fff)) drop-shadow(0 0 18px color-mix(in srgb,var(--c) 70%,transparent))}
+.op1 .foto::after{height:34%;background:linear-gradient(180deg,transparent,rgba(13,12,19,.55) 45%,#0d0c13)}
+.op1 .show .antes{display:inline-block;background:var(--c);color:var(--onc);font-weight:700;padding:9px 30px 8px 18px;letter-spacing:.24em;clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%);align-self:flex-start}
+.op1 .show h1{text-shadow:0 6px 24px rgba(0,0,0,.55),0 0 2px rgba(0,0,0,.4)}
+.op1 .show .mas{background:var(--foco);color:var(--tinta);padding:8px 26px 6px 18px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);font-size:42px;letter-spacing:.05em}
+.op1 .chispa{position:absolute;z-index:3;border-radius:50%;background:radial-gradient(circle,#fff6d8 0,#f4bf5a 40%,transparent 70%)}
+/* === Opción 2 · Protagonista grande === */
+.op2 .fondo{background:radial-gradient(ellipse 80% 55% at 50% 30%,color-mix(in srgb,var(--c) 38%,transparent) 0,transparent 70%),linear-gradient(180deg,#0f0e16,#0a0910)}
+.op2 canvas{display:none}
+.op2 .foto{background:none !important;clip-path:none !important;overflow:visible;border-top:0;z-index:4}
+.op2 .foto::after{display:none}
+.op2 .foto .fx{left:-12%;right:-12%;top:-10%;bottom:-40%;background:radial-gradient(ellipse 42% 42% at 50% 48%,color-mix(in srgb,var(--c) 50%,transparent) 0,color-mix(in srgb,var(--c) 18%,transparent) 55%,transparent 72%)}
+.op2 .foto.circulo img{position:absolute;left:0;right:0;margin:auto;width:auto;max-width:100%;height:var(--ic,108%);bottom:-4%;padding:0;object-fit:contain;filter:drop-shadow(0 24px 50px rgba(0,0,0,.6))}
+.op2 .foto.icono img{position:absolute;left:0;right:0;margin:auto;width:auto;max-width:100%;height:var(--ii,118%);bottom:-8%;padding:0;object-fit:contain;filter:drop-shadow(0 20px 40px rgba(0,0,0,.5))}
+.op2 .foto.recorte img{position:absolute;left:0;width:100%;height:var(--ih,132%);bottom:-22%;object-fit:contain;object-position:50% 100%;
+  -webkit-mask:linear-gradient(180deg,#000 70%,transparent 94%);mask:linear-gradient(180deg,#000 70%,transparent 94%)}
+.op2 .show h1{font-size:calc(var(--fs) * 1.08)}
+.op2 .show{background:none;border-top:0;clip-path:none;padding-left:0;padding-right:0;z-index:5}
+.op2 .show .antes{color:var(--c);font-weight:700;letter-spacing:.34em}
+.op2 .show h1{text-shadow:0 8px 30px rgba(0,0,0,.8)}
+.op2 .show .mas{color:var(--foco)}
+.op2 .lugar{padding-top:var(--g4)}
+/* === Opción 3 · Fiesta === */
+.op3 .fondo{background:radial-gradient(circle at 20% 12%,color-mix(in srgb,var(--c) 70%,transparent) 0,transparent 42%),radial-gradient(circle at 85% 30%,rgba(224,51,143,.0) 0,transparent 40%),radial-gradient(circle at 80% 90%,rgba(244,191,90,.42) 0,transparent 45%),linear-gradient(160deg,color-mix(in srgb,var(--c) 30%,#14101e),#100c1a 50%,#1a1206)}
+.op3 .foto.recorte{background:radial-gradient(ellipse 60% 75% at 50% 70%,color-mix(in srgb,var(--c) 75%,#fff 5%) 0,transparent 70%),linear-gradient(180deg,color-mix(in srgb,var(--c) 30%,#1c1828),#1a1420)}
+.op3 .foto .fx{background:repeating-conic-gradient(from 0deg at 50% 70%,rgba(244,191,90,.18) 0 4deg,transparent 4deg 12deg)}
+.op3 .foto{box-shadow:0 0 0 3px var(--foco),0 0 40px rgba(244,191,90,.35)}
+.op3 .foto,.op3 .show{border-top-color:var(--foco)}
+.op3 .show{background:linear-gradient(135deg,#1c1726,#15131e 60%,color-mix(in srgb,var(--c) 18%,#15131e))}
+.op3 .show .antes{color:var(--foco)}
+.op3 .show .mas{background:linear-gradient(90deg,var(--foco),#ffd98a);color:var(--tinta);padding:8px 24px 6px 18px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);font-size:42px}
+.op3 .conf{position:absolute;z-index:3;pointer-events:none}
+
+/* === Pedido de Cote (1 dic) sobre la opción 2: logo del local arriba a la izquierda, abajo solo KRB Stage más chico, sin bordes, amplia (?lay=1|2) === */
+.lay .pie{margin-top:18px}
+.lay .show .antes{text-shadow:0 0 12px rgba(12,11,18,1),0 0 24px rgba(12,11,18,.9),0 2px 4px rgba(0,0,0,.9)}
+.lay .show::before{content:"";position:absolute;left:-60px;right:-60px;top:-50px;bottom:-30px;z-index:-1;background:radial-gradient(ellipse 75% 70% at 22% 55%,rgba(12,11,18,.72),rgba(12,11,18,.35) 55%,transparent 80%);pointer-events:none}
+.lay .horas,.lay .lugar,.lay .pie{position:relative;z-index:6}
+.lay .pie .col span{display:none}
+.lay .logoloc{position:absolute;left:60px;z-index:6;filter:drop-shadow(0 8px 20px rgba(0,0,0,.55))}
+.lay .foto.recorte img{object-position:100% 100%}
+.lay1 .foto.recorte img{left:24%;width:76%}
+.lay2 .foto{margin-left:-60px;margin-right:-60px}
+.lay2 .foto.recorte img{left:0;width:100%;object-position:50% 100%;transform-origin:50% 100%}
+.lay2 .foto .fx{left:0;right:0;background:radial-gradient(ellipse 34% 40% at var(--fxx,50%) 52%,color-mix(in srgb,var(--c) 55%,transparent) 0,color-mix(in srgb,var(--c) 18%,transparent) 55%,transparent 75%)}
+</style></head><body>
+<div class="fondo"></div><canvas id="red"></canvas>
+<div class="caja">
+  <div class="tit"><h2 id="fecha"></h2><i></i><span class="tag" id="local"></span></div>
+  <div class="panel foto"><img id="foto" alt=""><span class="tag oro" id="tipo"></span></div>
+  <div class="panel show">
+    <div class="antes" id="antes"></div>
+    <div class="fila"><h1 id="titulo"></h1><span class="mas" id="mas"></span></div>
+  </div>
+  <div class="horas" id="horas"></div>
+  <div class="lugar" id="lugar"></div>
+  <div class="pie" id="pie"></div>
+  <div class="redes" id="redes"></div>
+</div>
+<script>
+const Q=new URLSearchParams(location.search);
+const LOC={kennedy:{c:'#47b8e6',onc:'#06131a',n:'Mercado Kennedy',logo:'logo-kennedy.png',h:'48px',ig:'@krbstage',igLoc:'@mercadokennedy_'},
+  frida:{c:'#e0338f',onc:'#fff',n:'Frida Kahlo',logo:'logo-frida.png',h:'72px',ig:'@krbstage4'},
+  tobalaba:{c:'#e5413a',onc:'#fff',n:'Tobalaba',tag:'Mallplaza Tobalaba',logoArriba:true,solo:true,ig:'@krbstage3'}};
+const L=LOC[Q.get('l')||'kennedy'];
+const story=Q.get('f')==='historia';const H=story?1920:1350;
+const set=(k,v)=>document.documentElement.style.setProperty(k,v);
+set('--H',H+'px');document.body.classList.add(story?'alta':'baja');set('--c',L.c);set('--onc',L.onc);set('--logoh',L.h);
+set('--pad',story?'150px':'60px');set('--g1',story?'44px':'30px');set('--g2',story?'34px':'22px');set('--g3',story?'34px':'22px');set('--g4',story?'40px':'20px');
+set('--fh',story?'760px':'446px');
+document.getElementById('fecha').innerHTML=Q.get('fecha')||'';
+if(L.logoArriba){const t=document.getElementById('local');t.outerHTML='<div class="eg"><span class="e1">Espacio</span><span class="e2">Gastronómico</span><span class="e3">de Mallplaza Tobalaba</span></div>';set('--eg1',story?'64px':'54px');set('--eg2',story?'40px':'34px');set('--eg3',story?'21px':'18px')}else document.getElementById('local').textContent=L.tag||L.n;
+document.getElementById('tipo').textContent=Q.get('tipo')||'';
+
+// ===== HERMOSEO (opciones) =====
+const OP=Q.get('op');
+if(OP){document.body.classList.add('op','op'+OP);const fo=document.querySelector('.foto');fo.insertAdjacentHTML('afterbegin','<div class="fx"></div>');
+  let sd2=5;const r2=()=>{sd2=(sd2*16807)%2147483647;return sd2/2147483647};
+  if(OP==='1'){for(let i=0;i<10;i++){const z=6+r2()*10;fo.insertAdjacentHTML('beforeend',`<i class="chispa" style="left:${8+r2()*84}%;top:${6+r2()*70}%;width:${z}px;height:${z}px;opacity:${.5+r2()*.5}"></i>`)}}
+  if(OP==='3'){const C=['#f4bf5a','#ffffff',L.c,'#ffd98a'];const caja=document.querySelector('.caja');
+    for(let i=0;i<34;i++){const w=6+r2()*8,h=12+r2()*12;fo.insertAdjacentHTML('beforeend',`<i class="conf" style="left:${2+r2()*96}%;top:${4+r2()*70}%;width:${w}px;height:${h}px;background:${C[i%4]};transform:rotate(${r2()*360}deg);opacity:${.55+r2()*.4}"></i>`)}
+    for(let i=0;i<0;i++){const w=6+r2()*8,h=12+r2()*12;const y=0;caja.insertAdjacentHTML('beforeend',`<i class="conf" style="left:${r2()*100}%;top:${y*100}%;width:${w}px;height:${h}px;background:${C[i%4]};transform:rotate(${r2()*360}deg);opacity:${.55+r2()*.4}"></i>`)}}
+}
+if(OP==='2'){const im=document.getElementById('foto');if(story){set('--ih','140%');set('--ii','104%')}const crece=()=>{const fo=document.querySelector('.foto'),ho=document.getElementById('horas'),lu=document.getElementById('lugar');fo.style.height='';const g=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--g4'))||20;const sobra=lu.getBoundingClientRect().top+g-ho.getBoundingClientRect().bottom-g*2;if(sobra>4)fo.style.height=(fo.getBoundingClientRect().height+sobra)+'px'};
+const guard=()=>{im.style.transform='';crece();if(!im.naturalWidth||!document.querySelector('.foto.recorte,.foto.circulo'))return;im.style.height='';const tb=document.querySelector('.tit').getBoundingClientRect().bottom+18;const b=im.getBoundingClientRect();const k=Math.min(b.width/im.naturalWidth,b.height/im.naturalHeight);const dh=im.naturalHeight*k;const top=b.bottom-dh;if(top<tb){im.style.height=(b.bottom-tb)+'px'}};im.addEventListener('load',guard);document.fonts.ready.then(()=>setTimeout(guard,50));window.__guard=()=>{guard();placeLay()};
+  const placeLay=()=>{if(!document.body.classList.contains('lay2')||!document.querySelector('.foto.recorte')||!im.naturalWidth)return;
+    im.style.transform='';const lg=document.querySelector('.logoloc');
+    const cv=document.createElement('canvas');const S=Math.min(1,240/im.naturalWidth);cv.width=Math.round(im.naturalWidth*S);cv.height=Math.round(im.naturalHeight*S);const cx=cv.getContext('2d');cx.drawImage(im,0,0,cv.width,cv.height);
+    let A;try{A=cx.getImageData(0,0,cv.width,cv.height).data}catch(e){return}
+    const op=(u,v)=>{const x=Math.floor(u*cv.width),y=Math.floor(v*cv.height);if(x<0||y<0||x>=cv.width||y>=cv.height)return false;return A[(y*cv.width+x)*4+3]>12};
+    let col=0,cnt=0;for(let y=0;y<cv.height*.6;y+=2)for(let x=0;x<cv.width;x++)if(A[(y*cv.width+x)*4+3]>40){col+=x;cnt++}
+    const PZ=+((story&&Q.get('pzH'))||Q.get('pz')||0),PCX=+(Q.get('pcx')||0);
+    const cxn=PCX||(cnt?col/cnt/cv.width:.5); // centro de la parte de arriba (cabeza y torso); pcx lo fija a mano (Piano Man: la persona, no el piano)
+    const W=1080;let sc=1,tx=0,ty=0;
+    const rect=()=>{const b=im.getBoundingClientRect();const k=Math.min(b.width/im.naturalWidth,b.height/im.naturalHeight);const dw=im.naturalWidth*k*sc,dh=im.naturalHeight*k*sc;const x0=b.left+(b.width-im.naturalWidth*k)/2+(im.naturalWidth*k-dw)/2+tx,y0=b.bottom-dh+ty;return{x0,y0,dw,dh}};
+    // foto angosta: crece hasta ocupar ~62 % del ancho, sin pasar la fecha
+    {const r0=rect();const tb=document.querySelector('.tit').getBoundingClientRect().bottom+18;if(PZ){sc=PZ;const r1=rect();ty=tb+(story?30:0)-r1.y0}else if(r0.dw<W*.62){const t0=r0.y0;sc=Math.min(W*.62/r0.dw,1.35);const r1=rect();ty=t0-r1.y0}}  // crece hacia abajo, detrás del nombre (la parte de abajo ya se funde)
+    {const tt=document.getElementById('titulo'),sh=document.querySelector('.show');const corto=!PZ&&!Q.get('nogrow')&&tt.scrollWidth<sh.clientWidth*.72;
+      if(corto){const r0=rect();const top=r0.y0;const hoy=document.getElementById('horas').getBoundingClientRect().top-10;const dhv=(hoy-top)/.88;const k=Math.min(1.45,dhv/r0.dh*sc,W*.95/r0.dw*sc);if(k>sc){sc=k;const r1=rect();ty+=top-r1.y0}}}
+    // un poco cargada a la derecha (Cote: «que vayan un poco al lado… pero no pasarse»): centro del cuerpo en ~60 % (a la derecha del logo si lo hay)
+    {const r0=rect();tx=W*.6-(r0.x0+cxn*r0.dw);}
+    if(Q.get('dy'))ty+=+Q.get('dy');  // ajuste a mano (Yuri: bajar para dejar libre el logo)
+    const choca=()=>{if(!lg)return false;const L=lg.getBoundingClientRect(),r1=rect();for(let y=L.top-34;y<L.bottom+34;y+=3)for(let x=L.left-34;x<L.right+34;x+=3){if(op((x-r1.x0)/r1.dw,(y-r1.y0)/r1.dh))return true}return false};
+    const sale=()=>{const r1=rect();return Math.max(0,r1.x0+r1.dw-W)/r1.dw>.06||r1.x0<-r1.dw*.06};
+    // si toca el logo (con aire): primero baja; si no alcanza, se achica de a poco sin perder su lugar (~60 %)
+    const lim=()=>{const r3=rect();if(r3.x0+r3.dw>W*1.06)tx-=r3.x0+r3.dw-W*1.06;if(!PZ&&r3.x0<0&&r3.x0+r3.dw<W)tx-=r3.x0};  // nunca sale más de un 6 % por la derecha
+    lim();
+    {const r0=rect();const tope=r0.dh*.25,ty0=ty;while(choca()&&ty<ty0+tope){ty+=6}}
+    for(let i=0;i<90&&choca();i++){const r1=rect();const cx=r1.x0+cxn*r1.dw;sc*=.97;const r2=rect();tx+=cx-(r2.x0+cxn*r2.dw);lim()}
+    window.__choca=()=>{const t=im.style.transform;im.style.transform='';const c=choca();im.style.transform=t;return c};
+    const r4=rect(),fb=document.querySelector('.foto').getBoundingClientRect();set('--fxx',((r4.x0+cxn*r4.dw-fb.left)/fb.width*100).toFixed(1)+'%');
+    im.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`};
+}
+if(OP==='2'&&Q.get('ajuste')==='recorte'){for(const k of ['foto','fotoH']){const v=Q.get(k);if(v)Q.set(k,v.replace('fotos-trabajo/','fotos-trabajo/bbox/'))}}
+if(Q.get('ajuste')==='circulo')document.querySelector('.foto').classList.add('circulo');
+document.getElementById('foto').src=(story&&Q.get('fotoH'))||Q.get('foto')||'';if(Q.get('ajuste')==='icono')document.querySelector('.foto').classList.add('icono');else if(Q.get('ajuste')==='recorte')document.querySelector('.foto').classList.add('recorte');else document.getElementById('foto').classList.add('ext');
+document.getElementById('antes').textContent=Q.get('antes')||'';
+document.getElementById('titulo').textContent=Q.get('titulo')||'';
+const mas=Q.get('mas');document.getElementById('mas').textContent=mas||'';if(!mas)document.getElementById('mas').style.display='none';
+if(!Q.get('antes'))document.getElementById('antes').style.display='none';
+const fsBase=story?236:176;set('--fs',fsBase+'px');
+const horas=(Q.get('horas')||'').split(';').filter(Boolean).map(x=>x.split('='));
+document.getElementById('horas').innerHTML=horas.map(([t,k])=>`<div class="${(Q.get('dest')?k===Q.get('dest'):/^show/i.test(k))?'sh':''}"><small>${k.replace('|','<br>')}</small><strong>${t}</strong></div>`).join('');
+if(horas.some(([t,k])=>k.includes('|'))){set('--lblh','2.6em');document.getElementById('horas').classList.add('largo')}
+document.getElementById('lugar').innerHTML=Q.get('lugar')||'';
+if(L.solo)document.getElementById('pie').innerHTML=`<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div><span>${L.ig}</span></div>`;else document.getElementById('pie').innerHTML=`<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div><span>${L.ig}</span></div><i></i><div class="col"><div class="logo">${L.logo?`<img class="loc" src="${L.logo}" alt="">`:`<b class="nom">${L.nom||L.n}</b>`}</div>${L.igLoc?`<span>${L.igLoc}</span>`:''}</div>`;
+document.getElementById('redes').style.display='none';
+const LAY=OP==='2'&&Q.get('lay');
+if(LAY){document.body.classList.add('lay','lay'+LAY);setTimeout(()=>set('--ih',story?'150%':'138%'),0);
+  document.getElementById('pie').innerHTML='<div class="col"><div class="logo"><img class="krb" src="krb-stage.svg" alt=""></div></div>';
+  if(L.logo){const w=Q.get('l')==='frida'?(story?270:220):(story?340:280);document.body.insertAdjacentHTML('beforeend',`<img class="logoloc" src="${L.logo}" alt="" style="width:${w}px">`);
+    document.fonts.ready.then(()=>{document.querySelector('.logoloc').style.top=(document.querySelector('.tit').getBoundingClientRect().bottom+(story?44:30))+'px'})}}
+set('--lw1',LAY?(story?'120px':'104px'):(story?'150px':'136px'));set('--lw2',(Q.get('l')==='frida'?.74:1)*(story?270:246)+'px');set('--lh',story?'96px':'86px'); // Frida: logo más chico (Cote, 30 nov: «un poco más pequeño»), no más alto que KRB Stage + @krbstage4
+// cada Instagram mide lo mismo que el ancho de su logo
+document.fonts.ready.then(()=>document.querySelectorAll('.pie .col span').forEach(sp=>{const w=sp.parentElement.querySelector('img').getBoundingClientRect().width;let f=40;sp.style.fontSize=f+'px';f=f*w/sp.getBoundingClientRect().width;sp.style.fontSize=f+'px'}));
+// el título nunca se corta: si no cabe a lo ancho, se achica
+document.fonts.ready.then(()=>{const t2=document.querySelector('.tit h2'),ln=document.querySelector('.tit i');let f2=58;while(ln&&ln.getBoundingClientRect().width<60&&f2>36){f2-=1;t2.style.fontSize=f2+'px'}});
+document.fonts.ready.then(()=>{const an=document.getElementById('antes');const aw=document.querySelector('.show').clientWidth-72;let ls=.3;while(an.scrollWidth>aw&&ls>.04){ls-=.02;an.style.letterSpacing=ls+'em'}
+  const fila=document.querySelector('.show .fila');const h=document.getElementById('titulo');const m=document.getElementById('mas');const w=document.querySelector('.show').clientWidth-72;let fs=fsBase;while(h.scrollWidth>w&&fs>90){fs-=4;h.style.fontSize=fs+'px'}
+  if(false){fila.classList.add('col');const w2=document.querySelector('.show').clientWidth-72;fs=fsBase;h.style.fontSize=fs+'px';while(h.scrollWidth>w2&&fs>90){fs-=4;h.style.fontSize=fs+'px'}}});
+// solo con ícono: si sobra alto entre la fila de horas y el lugar (por ejemplo, la Tarde de juegos), lo toma el recuadro;
+// con foto el recuadro mide siempre lo mismo (446 px en la publicación y 760 px en la historia), en los 3 locales,
+// así el espacio queda parejo y no hay un vacío grande arriba del pie (pedido de Code 0, 30 nov)
+document.fonts.ready.then(()=>{const ho=document.getElementById('horas'),lu=document.getElementById('lugar'),fo=document.querySelector('.foto');
+  const gap=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--g4'))||20;
+  const sobra=lu.getBoundingClientRect().top-ho.getBoundingClientRect().bottom-gap*2;
+  if(sobra>12&&fo.classList.contains('icono'))fo.style.height=(fo.getBoundingClientRect().height+sobra)+'px';document.body.dataset.listo=1});
+// neuronas, como en el fondo de las pantallas (solo en los bordes, nunca sobre los textos)
+const cv=document.getElementById('red'),x=cv.getContext('2d');cv.width=1080;cv.height=H;let sd=7;const r=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+const col=[L.c,'#f4bf5a','#ffffff'];const pts=[];for(let i=0;i<40;i++){const lado=r()<.5;pts.push({x:lado?r()*60:1020+r()*60,y:r()*H,c:col[Math.floor(r()*3)]})}
+x.lineWidth=1.2;for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const p=pts[i],q=pts[j],d=Math.hypot(p.x-q.x,p.y-q.y);if(d>170)continue;x.globalAlpha=(1-d/170)*.35;x.strokeStyle='#fff';x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.stroke()}
+for(const p of pts){x.globalAlpha=.85;x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,3,0,7);x.fill()}
+</script></body></html>

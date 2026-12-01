@@ -1,0 +1,138 @@
+[
+ {
+  "name": "2026-12-03_mercado-kennedy_doble-de-george-michael",
+  "q": {
+   "l": "kennedy",
+   "fecha": "Jueves <b>03</b> · Diciembre",
+   "tipo": "",
+   "lugar": "4.º piso · <span>Parque Arauco</span> · Edificio Oriente",
+   "ajuste": "recorte",
+   "antes": "Doble de",
+   "titulo": "George Michael",
+   "mas": "+ Noche de juegos",
+   "horas": "19:00=Música;20:00=Previa;20:15=Noche de|juegos;21:00=Doble;22:00=Karaoke",
+   "dest": "Doble",
+   "foto": "fotos-trabajo/k01-george-1-post.png",
+   "fotoH": "fotos-trabajo/k01-george-1-historia.png"
+  }
+ },
+ {
+  "name": "2026-12-03_mercado-kennedy_doble-de-george-michael_opcion2",
+  "q": {
+   "l": "kennedy",
+   "fecha": "Jueves <b>03</b> · Diciembre",
+   "tipo": "",
+   "lugar": "4.º piso · <span>Parque Arauco</span> · Edificio Oriente",
+   "ajuste": "recorte",
+   "antes": "Doble de",
+   "titulo": "George Michael",
+   "mas": "+ Noche de juegos",
+   "horas": "19:00=Música;20:00=Previa;20:15=Noche de|juegos;21:00=Doble;22:00=Karaoke",
+   "dest": "Doble",
+   "foto": "fotos-trabajo/k01-george-2-post.png",
+   "fotoH": "fotos-trabajo/k01-george-2-historia.png"
+  }
+ },
+ {
+  "name": "2026-12-04_mercado-kennedy_piano-man",
+  "q": {
+   "l": "kennedy",
+   "fecha": "Viernes <b>04</b> · Diciembre",
+   "tipo": "",
+   "lugar": "4.º piso · <span>Parque Arauco</span> · Edificio Oriente",
+   "ajuste": "recorte",
+   "antes": "Karaoke Night Show",
+   "titulo": "Piano Man",
+   "horas": "19:00=Música;20:30=Previa;21:00=Piano;22:00=Karaoke",
+   "dest": "Piano",
+   "foto": "fotos-trabajo/k02-piano-1-post.png",
+   "mas": "",
+   "fotoH": "fotos-trabajo/k02-piano-1-historia.png"
+  }
+ },
+ {
+  "name": "2026-12-05_mercado-kennedy_tributo-a-inxs",
+  "q": {
+   "l": "kennedy",
+   "fecha": "Sábado <b>05</b> · Diciembre",
+   "tipo": "",
+   "lugar": "4.º piso · <span>Parque Arauco</span> · Edificio Oriente",
+   "ajuste": "recorte",
+   "antes": "Tributo a",
+   "titulo": "INXS",
+   "mas": "+ Karaoke",
+   "horas": "19:00=Música;20:30=Previa;21:00=Tributo;22:00=Karaoke",
+   "dest": "Tributo",
+   "foto": "fotos-trabajo/k03-inxs-1-post.png",
+   "fotoH": "fotos-trabajo/k03-inxs-1-historia.png"
+  }
+ },
+ {
+  "name": "2026-12-05_mercado-kennedy_tributo-a-inxs_opcion2",
+  "q": {
+   "l": "kennedy",
+   "fecha": "Sábado <b>05</b> · Diciembre",
+   "tipo": "",
+   "lugar": "4.º piso · <span>Parque Arauco</span> · Edificio Oriente",
+   "ajuste": "recorte",
+   "antes": "Tributo a",
+   "titulo": "INXS",
+   "mas": "+ Karaoke",
+   "horas": "19:00=Música;20:30=Previa;21:00=Tributo;22:00=Karaoke",
+   "dest": "Tributo",
+   "foto": "fotos-trabajo/k03-inxs-2-post.png",
+   "fotoH": "fotos-trabajo/k03-inxs-2-historia.png"
+  }
+ },
+ {
+  "name": "2026-12-05_mercado-kennedy_tributo-a-inxs_opcion3",
+  "q": {
+   "l": "kennedy",
+   "fecha": "Sábado <b>05</b> · Diciembre",
+   "tipo": "",
+   "lugar": "4.º piso · <span>Parque Arauco</span> · Edificio Oriente",
+   "ajuste": "recorte",
+   "antes": "Tributo a",
+   "titulo": "INXS",
+   "mas": "+ Karaoke",
+   "horas": "19:00=Música;20:30=Previa;21:00=Tributo;22:00=Karaoke",
+   "dest": "Tributo",
+   "foto": "fotos-trabajo/k03-inxs-3-post.png",
+   "fotoH": "fotos-trabajo/k03-inxs-3-historia.png"
+  }
+ },
+ {
+  "name": "2026-12-04_frida-kahlo_doble-de-karol-g",
+  "q": {
+   "l": "frida",
+   "fecha": "Viernes <b>04</b> · Diciembre",
+   "tipo": "",
+   "lugar": "Qinto · <span>Cenco Costanera</span>",
+   "ajuste": "recorte",
+   "antes": "Doble de",
+   "titulo": "Karol G",
+   "horas": "19:00=Música;19:30=Previa|en vivo;20:00=Karaoke;21:00=Dobles;22:00=Karaoke|y fiesta",
+   "dest": "Dobles",
+   "foto": "fotos-trabajo/f01-karol-2-post.png",
+   "mas": "",
+   "fotoH": "fotos-trabajo/f01-karol-2-historia.png"
+  }
+ },
+ {
+  "name": "2026-12-04_frida-kahlo_doble-de-karol-g_opcion2",
+  "q": {
+   "l": "frida",
+   "fecha": "Viernes <b>04</b> · Diciembre",
+   "tipo": "",
+   "lugar": "Qinto · <span>Cenco Costanera</span>",
+   "ajuste": "recorte",
+   "antes": "Doble de",
+   "titulo": "Karol G",
+   "horas": "19:00=Música;19:30=Previa|en vivo;20:00=Karaoke;21:00=Dobles;22:00=Karaoke|y fiesta",
+   "dest": "Dobles",
+   "foto": "fotos-trabajo/f01-karol-1-post.png",
+   "mas": "",
+   "fotoH": "fotos-trabajo/f01-karol-1-historia.png"
+  }
+ }
+]

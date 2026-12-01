@@ -1,0 +1,386 @@
+[
+ {
+  "name": "2026-12-03_mercado-kennedy_doble-de-george-michael",
+  "q": {
+   "l": "kennedy",
+   "fecha": "Jueves <b>03</b> · Diciembre",
+   "tipo": "",
+   "lugar": "4.º piso · <span>Parque Arauco</span> · Edificio Oriente",
+   "ajuste": "icono",
+   "antes": "Doble de",
+   "titulo": "George Michael",
+   "mas": "+ Noche de juegos",
+   "horas": "19:00=Música;20:00=Previa;20:15=Noche de|juegos;21:00=Doble;22:00=Karaoke",
+   "dest": "Doble",
+   "foto": "iconos/micro-kennedy.svg"
+  }
+ },
+ {
+  "name": "2026-12-04_mercado-kennedy_piano-man",
+  "q": {
+   "l": "kennedy",
+   "fecha": "Viernes <b>04</b> · Diciembre",
+   "tipo": "",
+   "lugar": "4.º piso · <span>Parque Arauco</span> · Edificio Oriente",
+   "ajuste": "icono",
+   "antes": "Karaoke Night Show",
+   "titulo": "Piano Man",
+   "horas": "19:00=Música;20:30=Previa;21:00=Piano;22:00=Karaoke",
+   "dest": "Piano",
+   "foto": "iconos/piano-kennedy.svg",
+   "mas": ""
+  }
+ },
+ {
+  "name": "2026-12-05_mercado-kennedy_tributo-a-inxs",
+  "q": {
+   "l": "kennedy",
+   "fecha": "Sábado <b>05</b> · Diciembre",
+   "tipo": "",
+   "lugar": "4.º piso · <span>Parque Arauco</span> · Edificio Oriente",
+   "ajuste": "icono",
+   "antes": "Tributo a",
+   "titulo": "INXS",
+   "mas": "+ Karaoke",
+   "horas": "19:00=Música;20:30=Previa;21:00=Tributo;22:00=Karaoke",
+   "dest": "Tributo",
+   "foto": "iconos/banda-kennedy.svg"
+  }
+ },
+ {
+  "name": "2026-12-10_mercado-kennedy_doble-de-miguel-bose",
+  "q": {
+   "l": "kennedy",
+   "fecha": "Jueves <b>10</b> · Diciembre",
+   "tipo": "",
+   "lugar": "4.º piso · <span>Parque Arauco</span> · Edificio Oriente",
+   "ajuste": "icono",
+   "antes": "Doble de",
+   "titulo": "Miguel Bosé",
+   "mas": "+ Noche de juegos",
+   "horas": "19:00=Música;20:00=Previa;20:15=Noche de|juegos;21:00=Doble;22:00=Karaoke",
+   "dest": "Doble",
+   "foto": "iconos/micro-kennedy.svg"
+  }
+ },
+ {
+  "name": "2026-12-11_mercado-kennedy_piano-man",
+  "q": {
+   "l": "kennedy",
+   "fecha": "Viernes <b>11</b> · Diciembre",
+   "tipo": "",
+   "lugar": "4.º piso · <span>Parque Arauco</span> · Edificio Oriente",
+   "ajuste": "icono",
+   "antes": "Karaoke Night Show",
+   "titulo": "Piano Man",
+   "horas": "19:00=Música;20:30=Previa;21:00=Piano;22:00=Karaoke",
+   "dest": "Piano",
+   "foto": "iconos/piano-kennedy.svg",
+   "mas": ""
+  }
+ },
+ {
+  "name": "2026-12-12_mercado-kennedy_doble-de-jesse-y-joy",
+  "q": {
+   "l": "kennedy",
+   "fecha": "Sábado <b>12</b> · Diciembre",
+   "tipo": "",
+   "lugar": "4.º piso · <span>Parque Arauco</span> · Edificio Oriente",
+   "ajuste": "icono",
+   "antes": "Doble de",
+   "titulo": "Jesse y Joy",
+   "mas": "+ Karaoke",
+   "horas": "19:00=Música;20:30=Previa;21:00=Doble;22:00=Karaoke",
+   "dest": "Doble",
+   "foto": "iconos/micro-kennedy.svg"
+  }
+ },
+ {
+  "name": "2026-12-17_mercado-kennedy_tributo-a-bee-gees",
+  "q": {
+   "l": "kennedy",
+   "fecha": "Jueves <b>17</b> · Diciembre",
+   "tipo": "",
+   "lugar": "4.º piso · <span>Parque Arauco</span> · Edificio Oriente",
+   "ajuste": "icono",
+   "antes": "Tributo a",
+   "titulo": "Bee Gees",
+   "mas": "+ Noche de juegos",
+   "horas": "19:00=Música;20:00=Previa;20:15=Noche de|juegos;21:00=Tributo;22:00=Karaoke",
+   "dest": "Tributo",
+   "foto": "iconos/banda-kennedy.svg"
+  }
+ },
+ {
+  "name": "2026-12-18_mercado-kennedy_piano-man",
+  "q": {
+   "l": "kennedy",
+   "fecha": "Viernes <b>18</b> · Diciembre",
+   "tipo": "",
+   "lugar": "4.º piso · <span>Parque Arauco</span> · Edificio Oriente",
+   "ajuste": "icono",
+   "antes": "Karaoke Night Show",
+   "titulo": "Piano Man",
+   "horas": "19:00=Música;20:30=Previa;21:00=Piano;22:00=Karaoke",
+   "dest": "Piano",
+   "foto": "iconos/piano-kennedy.svg",
+   "mas": ""
+  }
+ },
+ {
+  "name": "2026-12-19_mercado-kennedy_doble-de-chayanne",
+  "q": {
+   "l": "kennedy",
+   "fecha": "Sábado <b>19</b> · Diciembre",
+   "tipo": "",
+   "lugar": "4.º piso · <span>Parque Arauco</span> · Edificio Oriente",
+   "ajuste": "icono",
+   "antes": "Doble de",
+   "titulo": "Chayanne",
+   "mas": "+ Karaoke",
+   "horas": "19:00=Música;20:30=Previa;21:00=Doble;22:00=Karaoke",
+   "dest": "Doble",
+   "foto": "iconos/micro-kennedy.svg"
+  }
+ },
+ {
+  "name": "2026-12-26_mercado-kennedy_doble-de-luis-miguel",
+  "q": {
+   "l": "kennedy",
+   "fecha": "Sábado <b>26</b> · Diciembre",
+   "tipo": "",
+   "lugar": "4.º piso · <span>Parque Arauco</span> · Edificio Oriente",
+   "ajuste": "icono",
+   "antes": "Doble de",
+   "titulo": "Luis Miguel",
+   "mas": "+ Karaoke",
+   "horas": "19:00=Música;20:30=Previa;21:00=Doble;22:00=Karaoke",
+   "dest": "Doble",
+   "foto": "iconos/micro-kennedy.svg"
+  }
+ },
+ {
+  "name": "2026-12-04_tobalaba_especial-rock-90-s",
+  "q": {
+   "l": "tobalaba",
+   "fecha": "Viernes <b>04</b> · Diciembre",
+   "tipo": "",
+   "lugar": "Espacio Gastronómico · <span>Mallplaza Tobalaba</span>",
+   "ajuste": "icono",
+   "antes": "Viernes entretenidos · Noche de juegos",
+   "titulo": "Especial Rock 90's",
+   "mas": "+ Karaoke",
+   "horas": "18:30=Música;19:00=Previa;19:30=Noche de|juegos;20:15=Show;21:15=Karaoke",
+   "dest": "Show",
+   "foto": "iconos/banda-tobalaba.svg"
+  }
+ },
+ {
+  "name": "2026-12-11_tobalaba_especial-divas-latinas",
+  "q": {
+   "l": "tobalaba",
+   "fecha": "Viernes <b>11</b> · Diciembre",
+   "tipo": "",
+   "lugar": "Espacio Gastronómico · <span>Mallplaza Tobalaba</span>",
+   "ajuste": "icono",
+   "antes": "Viernes entretenidos · Noche de juegos",
+   "titulo": "Especial Divas Latinas",
+   "mas": "+ Karaoke",
+   "horas": "18:30=Música;19:00=Previa;19:30=Noche de|juegos;20:15=Show;21:15=Karaoke",
+   "dest": "Show",
+   "foto": "iconos/micro-tobalaba.svg"
+  }
+ },
+ {
+  "name": "2026-12-18_tobalaba_rock-a-la-carta",
+  "q": {
+   "l": "tobalaba",
+   "fecha": "Viernes <b>18</b> · Diciembre",
+   "tipo": "",
+   "lugar": "Espacio Gastronómico · <span>Mallplaza Tobalaba</span>",
+   "ajuste": "icono",
+   "antes": "Viernes entretenidos · Noche de juegos",
+   "titulo": "Rock a la carta",
+   "mas": "+ Karaoke",
+   "horas": "18:30=Música;19:00=Previa;19:30=Noche de|juegos;20:15=Show;21:15=Karaoke",
+   "dest": "Show",
+   "foto": "iconos/banda-tobalaba.svg"
+  }
+ },
+ {
+  "name": "2026-12-04_frida-kahlo_doble-de-karol-g",
+  "q": {
+   "l": "frida",
+   "fecha": "Viernes <b>04</b> · Diciembre",
+   "tipo": "",
+   "lugar": "Qinto · <span>Cenco Costanera</span>",
+   "ajuste": "icono",
+   "antes": "Doble de",
+   "titulo": "Karol G",
+   "horas": "19:00=Música;19:30=Previa|en vivo;20:00=Karaoke;21:00=Dobles;22:00=Karaoke|y fiesta",
+   "dest": "Dobles",
+   "foto": "iconos/micro-frida.svg",
+   "mas": ""
+  }
+ },
+ {
+  "name": "2026-12-05_frida-kahlo_doble-de-chayanne",
+  "q": {
+   "l": "frida",
+   "fecha": "Sábado <b>05</b> · Diciembre",
+   "tipo": "",
+   "lugar": "Qinto · <span>Cenco Costanera</span>",
+   "ajuste": "icono",
+   "antes": "Doble de",
+   "titulo": "Chayanne",
+   "horas": "19:00=Música;19:30=Previa|en vivo;20:00=Karaoke;21:00=Dobles;22:00=Karaoke|y fiesta",
+   "dest": "Dobles",
+   "foto": "iconos/micro-frida.svg",
+   "mas": ""
+  }
+ },
+ {
+  "name": "2026-12-06_frida-kahlo_tarde-de-juegos",
+  "q": {
+   "l": "frida",
+   "fecha": "Domingo <b>06</b> · Diciembre",
+   "tipo": "",
+   "lugar": "Qinto · <span>Cenco Costanera</span>",
+   "ajuste": "icono",
+   "antes": "",
+   "titulo": "Tarde de juegos",
+   "horas": "13:30=Música;14:00=Tarde de|juegos",
+   "dest": "Tarde de|juegos",
+   "foto": "iconos/juegos-frida.svg",
+   "mas": ""
+  }
+ },
+ {
+  "name": "2026-12-11_frida-kahlo_doble-de-jesse-y-joy",
+  "q": {
+   "l": "frida",
+   "fecha": "Viernes <b>11</b> · Diciembre",
+   "tipo": "",
+   "lugar": "Qinto · <span>Cenco Costanera</span>",
+   "ajuste": "icono",
+   "antes": "Doble de",
+   "titulo": "Jesse y Joy",
+   "horas": "19:00=Música;19:30=Previa|en vivo;20:00=Karaoke;21:00=Dobles;22:00=Karaoke|y fiesta",
+   "dest": "Dobles",
+   "foto": "iconos/micro-frida.svg",
+   "mas": ""
+  }
+ },
+ {
+  "name": "2026-12-12_frida-kahlo_doble-de-romeo-santos",
+  "q": {
+   "l": "frida",
+   "fecha": "Sábado <b>12</b> · Diciembre",
+   "tipo": "",
+   "lugar": "Qinto · <span>Cenco Costanera</span>",
+   "ajuste": "icono",
+   "antes": "Doble de",
+   "titulo": "Romeo Santos",
+   "horas": "19:00=Música;19:30=Previa|en vivo;20:00=Karaoke;21:00=Dobles;22:00=Karaoke|y fiesta",
+   "dest": "Dobles",
+   "foto": "iconos/micro-frida.svg",
+   "mas": ""
+  }
+ },
+ {
+  "name": "2026-12-13_frida-kahlo_tarde-de-juegos",
+  "q": {
+   "l": "frida",
+   "fecha": "Domingo <b>13</b> · Diciembre",
+   "tipo": "",
+   "lugar": "Qinto · <span>Cenco Costanera</span>",
+   "ajuste": "icono",
+   "antes": "",
+   "titulo": "Tarde de juegos",
+   "horas": "13:30=Música;14:00=Tarde de|juegos",
+   "dest": "Tarde de|juegos",
+   "foto": "iconos/juegos-frida.svg",
+   "mas": ""
+  }
+ },
+ {
+  "name": "2026-12-18_frida-kahlo_doble-de-juan-luis-guerra",
+  "q": {
+   "l": "frida",
+   "fecha": "Viernes <b>18</b> · Diciembre",
+   "tipo": "",
+   "lugar": "Qinto · <span>Cenco Costanera</span>",
+   "ajuste": "icono",
+   "antes": "Doble de",
+   "titulo": "Juan Luis Guerra",
+   "horas": "19:00=Música;19:30=Previa|en vivo;20:00=Karaoke;21:00=Dobles;22:00=Karaoke|y fiesta",
+   "dest": "Dobles",
+   "foto": "iconos/micro-frida.svg",
+   "mas": ""
+  }
+ },
+ {
+  "name": "2026-12-19_frida-kahlo_doble-de-luis-miguel",
+  "q": {
+   "l": "frida",
+   "fecha": "Sábado <b>19</b> · Diciembre",
+   "tipo": "",
+   "lugar": "Qinto · <span>Cenco Costanera</span>",
+   "ajuste": "icono",
+   "antes": "Doble de",
+   "titulo": "Luis Miguel",
+   "horas": "19:00=Música;19:30=Previa|en vivo;20:00=Karaoke;21:00=Dobles;22:00=Karaoke|y fiesta",
+   "dest": "Dobles",
+   "foto": "iconos/micro-frida.svg",
+   "mas": ""
+  }
+ },
+ {
+  "name": "2026-12-20_frida-kahlo_tarde-de-juegos",
+  "q": {
+   "l": "frida",
+   "fecha": "Domingo <b>20</b> · Diciembre",
+   "tipo": "",
+   "lugar": "Qinto · <span>Cenco Costanera</span>",
+   "ajuste": "icono",
+   "antes": "",
+   "titulo": "Tarde de juegos",
+   "horas": "13:30=Música;14:00=Tarde de|juegos",
+   "dest": "Tarde de|juegos",
+   "foto": "iconos/juegos-frida.svg",
+   "mas": ""
+  }
+ },
+ {
+  "name": "2026-12-26_frida-kahlo_doble-de-yuri",
+  "q": {
+   "l": "frida",
+   "fecha": "Sábado <b>26</b> · Diciembre",
+   "tipo": "",
+   "lugar": "Qinto · <span>Cenco Costanera</span>",
+   "ajuste": "icono",
+   "antes": "Doble de",
+   "titulo": "Yuri",
+   "horas": "19:00=Música;19:30=Previa|en vivo;20:00=Karaoke;21:00=Dobles;22:00=Karaoke|y fiesta",
+   "dest": "Dobles",
+   "foto": "iconos/micro-frida.svg",
+   "mas": ""
+  }
+ },
+ {
+  "name": "2026-12-27_frida-kahlo_tarde-de-juegos",
+  "q": {
+   "l": "frida",
+   "fecha": "Domingo <b>27</b> · Diciembre",
+   "tipo": "",
+   "lugar": "Qinto · <span>Cenco Costanera</span>",
+   "ajuste": "icono",
+   "antes": "",
+   "titulo": "Tarde de juegos",
+   "horas": "13:30=Música;14:00=Tarde de|juegos",
+   "dest": "Tarde de|juegos",
+   "foto": "iconos/juegos-frida.svg",
+   "mas": ""
+  }
+ }
+]
