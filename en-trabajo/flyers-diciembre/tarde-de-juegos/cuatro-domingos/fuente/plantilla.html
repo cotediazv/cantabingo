@@ -160,6 +160,8 @@ document.fonts.ready.then(()=>{
   const fs=[...J5.children];
   if(L.f==='arco') fs.forEach((c,i)=>{const d=i-2;c.style.transform=`translateY(${d*d*3}px) rotate(${d*1.5}deg)`});
   if(L.f==='escalera') fs.forEach((c,i)=>{c.style.transform=`translateY(${(i-4)*9}px)`});
+  // confeti lejos del título (un papelito sobre una letra parece una tilde)
+  { const b=tit.getBoundingClientRect(); document.querySelectorAll('.conf').forEach(c=>{const r=c.getBoundingClientRect(); if(r.right>b.left-50&&r.left<b.right+50&&r.bottom>b.top-60&&r.top<b.bottom+30) c.remove();}); }
   // sombra para que el título se lea encima del arte
   const tt=tit.getBoundingClientRect(); add(`<div class="sombra" style="top:${tt.top-60}px;height:${tt.height+120}px;background:radial-gradient(ellipse 70% 60% at ${L.t==='der'?'75%':L.t==='izq'?'25%':'50%'} 50%,rgba(12,11,18,${P==='rosko'?.97:.85}),${P==='rosko'?'rgba(12,11,18,.6) 55%,':''}transparent 78%)"></div>`);
   const jt=J5.getBoundingClientRect().top; add(`<div class="sombra" style="top:${jt-50}px;height:${H-jt+50}px;background:linear-gradient(180deg,rgba(12,11,18,0),rgba(12,11,18,.9) 50px,#0c0b12 140px)"></div>`);

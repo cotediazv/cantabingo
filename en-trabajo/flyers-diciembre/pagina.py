@@ -15,8 +15,8 @@ def kb(p): return f'{os.path.getsize(p) / 1024 / 1024:.1f} MB' if os.path.getsiz
 sec = []
 for l, slug, nom, col in LOC:
     tarjetas = []
-    # la «Tarde de juegos» no está aprobada (Cote, 30 nov): no va en la página hasta tener su diseño nuevo
-    for j in sorted([j for j in J if j['q']['l'] == l and 'tarde-de-juegos' not in j['name']], key=lambda j: j['name']):
+    # la «Tarde de juegos» entra con su diseño nuevo (tarde-de-juegos/cuatro-domingos/, aprobado por Code 0 el 1 dic)
+    for j in sorted([j for j in J if j['q']['l'] == l], key=lambda j: j['name']):
         q = j['q']; n = j['name']
         fecha = re.sub(r'</?b>', '', q['fecha']).replace(' · ', ' de ').lower()
         fecha = fecha[0].upper() + fecha[1:]
