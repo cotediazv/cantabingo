@@ -145,6 +145,291 @@
           "bpm": 106
         }
       ]
+    },
+    {
+      "fecha": "2026-12-04",
+      "local": "kennedy",
+      "artista": "Piano Man (Billy Joel)",
+      "inicio": "21:15",
+      "fin": "22:15",
+      "frente": "blanco_calido",
+      "partes": [
+        {
+          "desde": 0,
+          "hasta": 12,
+          "tipo": "suave",
+          "nombre": "Baladas",
+          "canciones": [
+            "Piano Man",
+            "Just the Way You Are",
+            "She's Always a Woman",
+            "Honesty",
+            "New York State of Mind"
+          ]
+        },
+        {
+          "desde": 12,
+          "hasta": 60,
+          "tipo": "movido",
+          "nombre": "Movidas",
+          "canciones": [
+            "Movin' Out",
+            "My Life",
+            "Tell Her About It",
+            "Uptown Girl",
+            "It's Still Rock and Roll to Me",
+            "You May Be Right",
+            "Only the Good Die Young",
+            "We Didn't Start the Fire"
+          ]
+        }
+      ],
+      "paletas": {
+        "suave": [
+          "ambar",
+          "rosa",
+          "rojo"
+        ],
+        "movido": [
+          "ambar",
+          "rosa",
+          "azul",
+          "rojo"
+        ],
+        "fuerte": [
+          "rojo",
+          "ambar",
+          "rosa",
+          "azul"
+        ]
+      },
+      "previa": [
+        "ambar",
+        "rosa"
+      ],
+      "playlist": [
+        {
+          "id": "gxEPV4kolz0",
+          "titulo": "Piano Man",
+          "tipo": "suave",
+          "bpm": 89
+        },
+        {
+          "id": "GkuJJsApACc",
+          "titulo": "Just the Way You Are",
+          "tipo": "suave",
+          "bpm": 70
+        },
+        {
+          "id": "W2GryZ4ipKY",
+          "titulo": "She's Always a Woman",
+          "tipo": "suave",
+          "bpm": 64
+        },
+        {
+          "id": "SuFScoO4tb0",
+          "titulo": "Honesty",
+          "tipo": "suave",
+          "bpm": 66
+        },
+        {
+          "id": "iM4LzEcaTK0",
+          "titulo": "New York State of Mind",
+          "tipo": "suave",
+          "bpm": 66
+        },
+        {
+          "id": "cJtL8vWNZ4o",
+          "titulo": "Movin' Out",
+          "tipo": "movido",
+          "bpm": 116
+        },
+        {
+          "id": "h3JFEfdK_Ls",
+          "titulo": "My Life",
+          "tipo": "movido",
+          "bpm": 127
+        },
+        {
+          "id": "p0pM5dm--yQ",
+          "titulo": "Tell Her About It",
+          "tipo": "movido",
+          "bpm": 142
+        },
+        {
+          "id": "hCuMWrfXG4E",
+          "titulo": "Uptown Girl",
+          "tipo": "movido",
+          "bpm": 129
+        },
+        {
+          "id": "5eAQa4MOGkE",
+          "titulo": "It's Still Rock and Roll to Me",
+          "tipo": "fuerte",
+          "bpm": 140
+        },
+        {
+          "id": "Jo9t5XK0FhA",
+          "titulo": "You May Be Right",
+          "tipo": "fuerte",
+          "bpm": 136
+        },
+        {
+          "id": "46n1WSuaxOs",
+          "titulo": "Only the Good Die Young",
+          "tipo": "fuerte",
+          "bpm": 155
+        },
+        {
+          "id": "eFTLKWw542g",
+          "titulo": "We Didn't Start the Fire",
+          "tipo": "fuerte",
+          "bpm": 148
+        }
+      ]
+    },
+    {
+      "fecha": "2026-12-05",
+      "local": "kennedy",
+      "artista": "Tributo a INXS",
+      "inicio": "21:00",
+      "fin": "22:00",
+      "frente": "blanco_calido",
+      "partes": [
+        {
+          "desde": 0,
+          "hasta": 8,
+          "tipo": "suave",
+          "nombre": "Baladas",
+          "canciones": [
+            "Never Tear Us Apart",
+            "By My Side",
+            "Beautiful Girl"
+          ]
+        },
+        {
+          "desde": 8,
+          "hasta": 60,
+          "tipo": "movido",
+          "nombre": "Movidas",
+          "canciones": [
+            "Mystify",
+            "Need You Tonight",
+            "Disappear",
+            "Original Sin",
+            "Elegantly Wasted",
+            "New Sensation",
+            "What You Need",
+            "Suicide Blonde",
+            "Devil Inside",
+            "Don't Change"
+          ]
+        }
+      ],
+      "paletas": {
+        "suave": [
+          "azul",
+          "morado",
+          "cian"
+        ],
+        "movido": [
+          "rojo",
+          "azul",
+          "morado",
+          "cian"
+        ],
+        "fuerte": [
+          "rojo",
+          "azul",
+          "cian",
+          "amarillo",
+          "morado"
+        ]
+      },
+      "previa": [
+        "azul",
+        "morado"
+      ],
+      "playlist": [
+        {
+          "id": "AIBv2GEnXlc",
+          "titulo": "Never Tear Us Apart",
+          "tipo": "suave",
+          "bpm": 64
+        },
+        {
+          "id": "VHlVdayWfOw",
+          "titulo": "By My Side",
+          "tipo": "suave",
+          "bpm": 70
+        },
+        {
+          "id": "TLmQ2vxMbn0",
+          "titulo": "Beautiful Girl",
+          "tipo": "suave",
+          "bpm": 80
+        },
+        {
+          "id": "26ELh7P2ZtA",
+          "titulo": "Mystify",
+          "tipo": "movido",
+          "bpm": 112
+        },
+        {
+          "id": "F93ywiGMDnQ",
+          "titulo": "Need You Tonight",
+          "tipo": "movido",
+          "bpm": 109
+        },
+        {
+          "id": "Xvo-bfaVsg0",
+          "titulo": "Disappear",
+          "tipo": "movido",
+          "bpm": 110
+        },
+        {
+          "id": "PTULqzrhBWA",
+          "titulo": "Original Sin",
+          "tipo": "movido",
+          "bpm": 122
+        },
+        {
+          "id": "aYTSkPi6v8w",
+          "titulo": "Elegantly Wasted",
+          "tipo": "fuerte",
+          "bpm": 132
+        },
+        {
+          "id": "azfG5H-pCVg",
+          "titulo": "New Sensation",
+          "tipo": "fuerte",
+          "bpm": 117
+        },
+        {
+          "id": "FoEPrbdfmT4",
+          "titulo": "What You Need",
+          "tipo": "fuerte",
+          "bpm": 118
+        },
+        {
+          "id": "Ma4TOv2f_WY",
+          "titulo": "Suicide Blonde",
+          "tipo": "fuerte",
+          "bpm": 120
+        },
+        {
+          "id": "hv_zJrO_ptk",
+          "titulo": "Devil Inside",
+          "tipo": "fuerte",
+          "bpm": 118
+        },
+        {
+          "id": "sLm3Khusq_8",
+          "titulo": "Don't Change",
+          "tipo": "fuerte",
+          "bpm": 140
+        }
+      ]
     }
   ]
 }

@@ -3869,7 +3869,7 @@ function djMomento(nombre){
 /* ---------- Show del día: motor, plan, escucha y botón ---------- */
 const hoyChile = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date()); } catch(e){ return new Date().toISOString().slice(0, 10); } };
 async function showCargarPlan(){
-  try { const r = await fetch((DEMO ? '' : '/') + 'show-del-dia.json', { cache: 'no-store' }); const d = await r.json(), ns = d.noches || [], hoy = hoyChile();
+  try { const r = await fetch((DEMO ? '' : '/') + 'show-del-dia.json', { cache: 'no-store' }); const d = await r.json(), ns = d.noches || [], hoy = (DEMO && /^\d{4}-\d\d-\d\d$/.test(PARAMS.get('fecha') || '') && PARAMS.get('fecha')) || hoyChile();   /* demo: ?fecha=AAAA-MM-DD para ver el plan de otra noche */
     SHOWD.plan = ns.find(x => x.fecha === hoy && (x.local || 'kennedy') === 'kennedy') || ns.slice().sort((a, b) => a.fecha < b.fecha ? 1 : -1)[0] || null; } catch(e){ SHOWD.plan = null; }
   showPintar();
 }
@@ -3997,6 +3997,7 @@ function playSinVideo(porque){
   PLAY.sinVideo = true; PLAY.k = 0; try { PLAY.yt && PLAY.yt.destroy(); } catch(e){} PLAY.yt = null;
   $('djYT').outerHTML = '<a id="djYT" class="djplaysv" target="_blank" rel="noopener">♪</a>'; playLink();
   toast(porque + ': la lista corre sin video (60 s por canción) y las luces la siguen'); playPintar();
+  if (PLAY.porArrancar) playReloj(true);                              // ya le habían dado play: parte al tiro
 }
 function playLink(){ const a = $('djYT'), c = PLAY.lista[PLAY.k]; if (a && a.tagName === 'A' && c){ a.href = 'https://www.youtube.com/watch?v=' + c.id; a.title = 'Abrir en YouTube: ' + c.titulo; } }
 function iniciarPlay(){
@@ -4005,10 +4006,14 @@ function iniciarPlay(){
   $('djPlay').hidden = false; playPintar();
   $('djPlayAnt').onclick = () => playIr(PLAY.k - 1, PLAY.estado === 1);
   $('djPlaySig').onclick = () => playIr(PLAY.k + 1, PLAY.estado === 1);
-  $('djPlayPP').onclick = () => { if (PLAY.sinVideo) return playReloj(PLAY.estado !== 1); if (!PLAY.yt || !PLAY.listo) return toast('Cargando el reproductor…'); PLAY.estado === 1 ? PLAY.yt.pauseVideo() : PLAY.yt.playVideo(); };
+  $('djPlayPP').onclick = () => { if (PLAY.sinVideo) return playReloj(PLAY.estado !== 1);
+    if (!PLAY.yt || !PLAY.listo){ PLAY.porArrancar = true; return toast('Cargando el reproductor: parte en cuanto esté listo'); }
+    if (PLAY.estado === 1){ PLAY.porArrancar = false; return PLAY.yt.pauseVideo(); }
+    PLAY.porArrancar = true; PLAY.yt.playVideo(); clearTimeout(PLAY.vigia);                     // si el video no arranca en 8 s, la lista corre sin video
+    PLAY.vigia = setTimeout(() => { if (PLAY.estado !== 1 && !PLAY.sinVideo){ playSinVideo('El video no arranca'); playReloj(true); } }, 8000); };
   window.onYouTubeIframeAPIReady = () => {
     PLAY.yt = new YT.Player('djYT', { width: 96, height: 54, videoId: PLAY.lista[0].id, playerVars: { playsinline: 1, controls: 0, rel: 0, modestbranding: 1, origin: location.origin },
-      events: { onReady: () => { PLAY.listo = true; playPintar(); }, onStateChange: e => playCambio(e.data),
+      events: { onReady: () => { PLAY.listo = true; playPintar(); if (PLAY.porArrancar) $('djPlayPP').onclick(); }, onStateChange: e => playCambio(e.data),
         onError: ev => { (window.__err = window.__err || []).push(PLAY.lista[PLAY.k].titulo + ':' + ev.data);
           if (++PLAY.malos >= PLAY.lista.length){ playSinVideo('YouTube no deja reproducir los videos aquí'); return; }   // ninguno se deja: sin video, con reloj
           toast('Este video no se deja reproducir aquí: sigue el próximo'); playIr(PLAY.k + 1, PLAY.estado === 1 || PLAY.malos > 0); } } });
