@@ -536,7 +536,8 @@ views.control = async () => {
     if (!$('#ag-now')) return;
     $('#ag-notice').checked = a.notice;
     $('#ag-now').innerHTML = `<b>${esc(a.name)}</b> · ${a.blocks.length ? a.blocks.map((b) => `<span class="ag-b ${a.current && a.current.time === b.time ? 'on' : ''}">${b.time} ${esc(b.label)}</span>`).join(' ') : '<span class="muted">hoy no hay bloques programados</span>'}
-      <br>${a.next ? `Sigue: <b>${a.next.time} · ${esc(a.next.label)}</b>` : '<span class="muted">No hay nada más que anunciar hoy.</span>'}`;
+      <br>${a.next ? `Sigue: <b>${a.next.time} · ${esc(a.next.label)}</b>` : '<span class="muted">No hay nada más que anunciar hoy.</span>'}
+      <br><span class="muted small">${a.source === 'glosa' ? 'Hoy se lee de la cartelera de la GLOSA (la misma de la sala light). El texto de abajo queda solo de respaldo.' : 'Hoy se usa el texto de abajo (la GLOSA no trae nada para hoy o no se pudo leer).'}</span>`;
     if (!$('#ag-form').dataset.ready) {
       $('#ag-form').dataset.ready = '1';
       $('#ag-form').innerHTML = `<label class="f">Mes de la cartelera <span class="hint">año-mes, ej. 2026-11</span><input type="text" name="month" value="${esc(a.month)}" pattern="\\d{4}-\\d{2}"></label>
