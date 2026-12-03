@@ -329,6 +329,21 @@
     body.dj .djesc.muchas .djb{flex-direction:row;font-size:15px;gap:8px;border-radius:14px}
     body.dj .djesc.muchas .djb i{font-size:22px}
   }
+  /* 16 escenas por grupo, de a 4 (3 dic): flechas y puntitos para pasar de página dentro del grupo */
+  .djb.hojafuera{display:none !important}
+  .djhojas{display:none}
+  .djgr .djgh{display:inline-flex;align-items:center;gap:4px;margin-left:8px;vertical-align:middle}
+  .djgr .djgh button{border:0;background:#1a1d24;color:#fff;border-radius:6px;font-size:12px;font-weight:800;line-height:1;padding:3px 9px;cursor:pointer}
+  .djgr .djgh b{font-size:10px;letter-spacing:.05em;color:#c9ccd6;min-width:26px;text-align:center}
+  .ipadDJ .djgr{display:flex;align-items:center}
+  @media (max-width:699px){
+    body.dj:not(.dj-cabezas) .djhojas{display:flex;align-items:center;justify-content:center;gap:10px;flex:0 0 auto}
+    .djhojas > button{border:0;background:#1a1d24;color:#fff;border-radius:10px;font-size:20px;font-weight:800;width:56px;height:34px;cursor:pointer}
+    .djhojas span{display:flex;gap:8px}
+    .djhojas span i{width:10px;height:10px;border-radius:50%;background:#3a3f4b;cursor:pointer}
+    .djhojas span i.act{background:#fff}
+    body.dj .djesc .djgr .djgh{display:none}
+  }
 </style>
 </head>
 <body>
@@ -340,6 +355,7 @@
     <div class="djbase" id="djBase" title="Colores base: pared de ese color, blanco de frente"></div></div>
   <div class="djgrupos" id="djGrupos"></div>
   <div class="djesc" id="djEsc"></div>
+  <div class="djhojas" id="djHojas"><button id="djHAnt" aria-label="Página anterior">‹</button><span id="djHPuntos"></span><button id="djHSig" aria-label="Página siguiente">›</button></div>
   <div id="djCab">
     <div class="djsel" id="djSel"><button data-c="0">Cabeza 1</button><button data-c="1">Cabeza 2</button><button data-c="2">Cabeza 3</button><button data-c="todas" class="act">Las 3</button></div>
     <div class="djancho">Ancho <button data-an="8">Angosto</button><button data-an="50" class="act">Medio</button><button data-an="92">Ancho</button><input type="range" id="djAncho" min="0" max="100" value="50"></div>
@@ -3085,6 +3101,120 @@ const DJ_ESCENAS = [
         : pasoColor({ ...djDistintos(), frontales: elegir(VIVOS) })), 0.25),
       capa('mov', N(16).map(k => pasoPos({ ...(k % 4 === 0 ? posCabJuntas('pista') : posCab('salon')), ...grupos(djMini(), posMini()) })), 0.5, 0.1)] }
 ];
+/* ---------- 16 escenas por grupo (Cote, 3 dic: «Donde hoy hay 4 opciones para luces de stand By que hayan 16, lo mismo
+   para los otros momentos»). Las de hoy quedan primero, igual; las nuevas siguen el carácter de su grupo con otros colores
+   y movimientos. Se ven de a 4, como hoy, con flechas y puntitos para pasar de página dentro del grupo. ---------- */
+const gradDe = cs => 'linear-gradient(135deg,' + cs.map(c => COLOR_CSS[c] || '#888').join(',') + ')';
+const gradCara = c => `radial-gradient(circle at 50% 30%,#ffd9a0,${COLOR_CSS[c] || '#888'} 60%,#111)`;
+// Animado: constelación con otra paleta (la de hoy queda igual: azul, morado, cian)
+function animConstelacionDe(pal){
+  const c3 = djCab(2);
+  const col = N(8).map(k => pasoColor({ ...blancoFrente(), ...grupos(djAbajo(), k % 2 ? pal[1] : pal[0]), ...grupos(djArriba(), pal[0]),
+    ...grupos(djMini(), k % 3 ? 'blanco' : pal[2]), ...grupos(c3, 'blanco') }, { perimetrales: 30, fondo: 22, mini: k % 2 ? 100 : 45, mini_columnas: k % 2 ? 45 : 100, [c3[0]]: 50 }));
+  const mini = N(10).map(() => { const p = azar(30, 225), t = azar(0, 30); return pasoPos({ mini: { pan: p, tilt: t }, mini_columnas: { pan: azar(30, 225), tilt: azar(0, 30) } }); });
+  return [capa('col', col, 2, 1), capa('mov', [pasoPos(djPosEsc())], 16), capa('techo3', caminoTecho(c3, 16), 2, 1), capa('mini', mini, 4, 1)];
+}
+// Fiesta: las cuatro de hoy, con su paleta
+const fiestaDe = (pal, r) => [capa('col', N(16).map(() => { const c = elegir(pal); return pasoColor({ ...grupos(djCabezas(), c), ...grupos(djMini(), c), ...grupos(djPared(), c), frontales: null }); }), r || 1),
+  capa('mov', N(12).map(() => pasoPos({ ...posCab('salon'), ...grupos(djMini(), posMini()) })), 2, 0.55)];
+const discoDe = pal => [capa('col', N(8).map(k => pasoColor({ ...grupos(djCabezas(), 'blanco'), ...grupos(djMini(), k % 2 ? 'blanco' : pal[0]),
+    ...grupos(djPared(), pal[k % pal.length]), frontales: null }, { perimetrales: 70, fondo: 70 })), 1),
+  capa('mov', N(16).map(() => pasoPos({ ...posCab('salon'), ...grupos(djMini(), posMini()) })), 1, 0.25)];
+const pistaDe = (a, b) => [capa('col', N(8).map(k => { const c = k % 2 ? a : b; return pasoColor({ ...grupos(djCabezas(), c), ...grupos(djMini(), c), ...grupos(djPared(), k % 2 ? b : a), frontales: null }); }), 1),
+  capa('mov', N(8).map(() => pasoPos({ ...posCabJuntas('pista'), ...grupos(djMini(), posMini()) })), 2, 0.5)];
+const destelloDe = pal => [capa('col', N(8).map(k => { const c = elegir(pal); return pasoColor(k % 2 ? { ...grupos(djCabezas(), null), ...grupos(djMini(), null), ...grupos(djPared(), null), frontales: null }
+    : { ...grupos(djCabezas(), c), ...grupos(djMini(), 'blanco'), ...grupos(djPared(), c), frontales: null }); }), 0.5),
+  capa('mov', N(8).map(() => pasoPos({ ...posCab('salon'), ...grupos(djMini(), posMini()) })), 2, 0)];
+// Locura: las cuatro de hoy, con su paleta
+const distintosDe = pal => { const c = [...pal].sort(() => Math.random() - 0.5), o = {}; [...djCabezas(), ...djMini(), ...djPared()].forEach((id, j) => o[id] = c[j % c.length]); return o; };
+const explosionDe = (pal, r) => [capa('col', N(16).map(k => k % 4 === 3 ? pasoColor({ ...todos('blanco'), frontales: 'blanco' }) : pasoColor({ ...distintosDe(pal), frontales: elegir(pal) })), r || 0.5),
+  capa('mov', N(16).map(() => pasoPos({ ...posCab('salon'), ...grupos(djMini(), posMini()) })), 1, 0.15)];
+function tormentaDe(base){ const oscuro = () => pasoColor({ ...grupos(djCabezas(), base), ...grupos(djMini(), base), ...grupos(djPared(), base), frontales: null },
+    { seguidor1: 25, seguidor2: 25, seguidor3: 25, perimetrales: 30, fondo: 30, mini: 20, mini_columnas: 20 });
+  const rayo = () => { const o = {}; djLibres().forEach(id => o[id] = Math.random() < 0.55 ? 'blanco' : null); o.frontales = Math.random() < 0.5 ? 'blanco' : null; return pasoColor(o); };
+  const pasos = []; N(4).forEach(() => { pasos.push(oscuro(), oscuro(), rayo(), oscuro(), rayo(), rayo(), oscuro(), oscuro()); });
+  return [capa('col', pasos, 0.25), capa('mov', N(12).map(() => pasoPos({ ...posCab('salon'), ...grupos(djMini(), posMini()) })), 1, 0.3)]; }
+function caleidoDe(c){ const ids = djLibres(), n = c.length;
+  const col = N(16).map(k => { const o = {}; ids.forEach((id, j) => o[id] = c[(k + j * 3) % n]); return pasoColor(o); });
+  const mov = N(16).map(() => { const p = azar(10, 245), t = azar(0, 90); return pasoPos({ ...posCab('salon'), mini: { pan: p, tilt: t }, mini_columnas: { pan: 255 - p, tilt: t } }); });
+  return [capa('col', col, 0.25, 0.3), capa('mov', mov, 0.5, 0.4)]; }
+const climaxDe = pal => [capa('col', N(16).map(k => k % 2 ? pasoColor({ ...todos('blanco'), frontales: 'blanco' }) : pasoColor({ ...distintosDe(pal), frontales: elegir(pal) })), 0.25),
+  capa('mov', N(16).map(k => pasoPos({ ...(k % 4 === 0 ? posCabJuntas('pista') : posCab('salon')), ...grupos(djMini(), posMini()) })), 0.5, 0.1)];
+// Show: el Arcoíris y el Arriba/abajo con otra paleta (siempre blanco cálido de frente)
+const arcoirisDe = c => [capa('col', c.map((x, k) => pasoColor({ ...blancoFrente(), ...grupos(djMini(), c[(k + 4) % c.length]), ...grupos(djArriba(), x), ...grupos(djAbajo(), c[(k + 2) % c.length]) })), 1, 0.6),
+  movFrente(), capa('mini', N(8).map(() => pasoPos(grupos(djMini(), posMini()))), 2, 0.7)];
+const arribaAbajoDe = pares => [capa('col', N(8).map(k => { const [x, y] = pares[Math.floor(k / 2) % pares.length]; return pasoColor({ ...blancoFrente(), ...grupos(djMini(), k % 2 ? x : y),
+    ...grupos(djArriba(), k % 2 ? x : y), ...grupos(djAbajo(), k % 2 ? y : x) }); }), 1),
+  movFrente(), capa('mini', N(8).map(() => pasoPos(grupos(djMini(), posMini()))), 1, 0.5)];
+const previaDe = cs => () => [capa('col', N(8).map(k => djPrevia(cs, k)), 16, 1), capa('mov', [pasoPos(djPosEsc())], 16), capa('mini', N(6).map(() => pasoPos(djMiniSuave())), 8, 1)];
+const DJ_NUEVAS = [
+  // ---------- STANDBY: suave, color muy bajo, sin blanco y sin frontales; las mini protagonistas ----------
+  ...[['Medianoche', '🌃', ['azul', 'morado'], 'circulo'], ['Brasas', '🪵', ['rojo', 'ambar', 'morado'], 'ondas'], ['Aurora', '🌌', ['cian', 'lima', 'morado'], 'ola'],
+    ['Coral', '🪸', ['rosa', 'ambar', 'rojo'], 'barrido'], ['Océano', '🐋', ['azul', 'cian'], 'ondas'], ['Violeta', '🔮', ['morado', 'rosa'], 'ola'],
+    ['Bosque', '🌿', ['verde', 'cian', 'azul'], 'circulo'], ['Vela', '🕯️', ['ambar', 'rojo'], 'ola'], ['Hielo', '🧊', ['cian', 'azul', 'morado'], 'barrido'],
+    ['Flor', '🌸', ['rosa', 'morado', 'azul'], 'circulo'], ['Volcán', '🌋', ['rojo', 'morado'], 'barrido'], ['Luna', '🌕', ['azul', 'ambar'], 'ondas']]
+    .map(([n, i, t, m]) => ({ grupo: 'Standby', n, i, g: gradDe(t), tema: t, capas: () => capasStandby(t, m) })),
+  // ---------- PREVIA: blanco cálido de frente siempre, fondo contenido ----------
+  ...[['Bossa', '🌴', ['ambar', 'lima', 'ambar', 'cian']], ['Bolero', '🌹', ['rojo', 'rosa', 'rojo', 'morado']], ['Lounge', '🛋️', ['morado', 'azul', 'morado', 'rosa']],
+    ['Champagne', '🥂', ['ambar', 'amarillo', 'rosa', 'ambar']], ['Terciopelo', '🎀', ['morado', 'rojo', 'morado', 'rosa']], ['Mar', '🐚', ['cian', 'azul', 'lima', 'azul']],
+    ['Café', '☕', ['ambar', 'rojo', 'ambar', 'amarillo']], ['Bohemia', '🎨', ['rosa', 'cian', 'ambar', 'morado']], ['Neón suave', '💜', ['rosa', 'morado', 'cian', 'morado']],
+    ['Esmeralda', '💚', ['verde', 'cian', 'azul', 'verde']], ['Tango', '💃', ['rojo', 'ambar', 'rojo', 'rosa']], ['Cobre', '🪙', ['ambar', 'rojo', 'amarillo', 'ambar']]]
+    .map(([n, i, cs]) => ({ grupo: 'Previa', n, i, g: gradCara(cs[0]), capas: previaDe(cs) })),
+  // ---------- SHOW: blanco cálido a la cara siempre, fondo libre ----------
+  { grupo: 'Show', n: 'Rock morado', i: '🟣', g: gradDe(['morado', 'blanco_calido', 'cian']), capas: () => capasRock('morado', ['cian', 'ambar', 'blanco'], 40, 8) },
+  { grupo: 'Show', n: 'Rock cian', i: '🔷', g: gradDe(['cian', 'blanco_calido', 'rosa']), capas: () => capasRock('cian', ['rosa', 'morado', 'blanco'], 40, 8) },
+  { grupo: 'Show', n: 'Rock ámbar', i: '🟠', g: gradDe(['ambar', 'blanco_calido', 'azul']), capas: () => capasRock('ambar', ['rojo', 'azul', 'blanco'], 40, 8) },
+  { grupo: 'Show', n: 'Rock rosa', i: '🌺', g: gradDe(['rosa', 'blanco_calido', 'morado']), capas: () => capasRock('rosa', ['morado', 'cian', 'blanco'], 40, 8) },
+  { grupo: 'Show', n: 'Potente', i: '💪', g: 'repeating-linear-gradient(90deg,#fff 0 8px,#9b3cff 8px 16px)', capas: () => capasRock('rojo', ['blanco', 'amarillo', 'morado'], 16, 12) },
+  { grupo: 'Show', n: 'Balada', i: '🎙️', g: gradDe(['ambar', 'blanco_calido', 'rosa']), capas: () => capasRock('ambar', ['rosa', 'morado'], 48, 0) },
+  { grupo: 'Show', n: 'Llamas', i: '🧨', g: gradDe(['rojo', 'ambar', 'amarillo']), capas: () => arcoirisDe(['rojo', 'ambar', 'amarillo', 'ambar', 'rojo', 'rosa', 'rojo', 'ambar']) },
+  { grupo: 'Show', n: 'Mar profundo', i: '🌊', g: gradDe(['azul', 'cian', 'morado']), capas: () => arcoirisDe(['azul', 'cian', 'morado', 'azul', 'cian', 'lima', 'azul', 'morado']) },
+  { grupo: 'Show', n: 'Contraste', i: '🎭', g: 'linear-gradient(180deg,#2b55ff 50%,#ff8a00 50%)', capas: () => arribaAbajoDe([['azul', 'ambar'], ['rojo', 'cian'], ['morado', 'amarillo'], ['rosa', 'lima']]) },
+  // ---------- ANIMADO: animadas de luces y fondos, siempre con el blanco en la cara ----------
+  { grupo: 'Animado', n: 'Techo cálido', i: '🌇', g: gradDe(['blanco_calido', 'ambar', 'rojo']), capas: () => animCaraTecho(['ambar', 'rojo', 'rosa', 'amarillo']) },
+  { grupo: 'Animado', n: 'Techo frío', i: '❄️', g: gradDe(['blanco_calido', 'azul', 'cian']), capas: () => animCaraTecho(['azul', 'cian', 'morado', 'azul']) },
+  { grupo: 'Animado', n: 'Techo rosa', i: '🌷', g: gradDe(['blanco_calido', 'rosa', 'morado']), capas: () => animCaraTecho(['rosa', 'morado', 'rosa', 'cian']) },
+  { grupo: 'Animado', n: 'Techo verde', i: '🍃', g: gradDe(['blanco_calido', 'lima', 'cian']), capas: () => animCaraTecho(['lima', 'cian', 'verde', 'azul']) },
+  { grupo: 'Animado', n: 'Ola de fuego', i: '🔥', g: 'linear-gradient(180deg,#ff2a2a,#ff8a00 50%,#ffbe00)', capas: () => animOla(['rojo', 'ambar', 'amarillo']) },
+  { grupo: 'Animado', n: 'Ola violeta', i: '🪻', g: 'linear-gradient(180deg,#9b3cff,#ff3fa0 50%,#2b55ff)', capas: () => animOla(['morado', 'rosa', 'azul']) },
+  { grupo: 'Animado', n: 'Ola tropical', i: '🍹', g: 'linear-gradient(180deg,#ff8a00,#ff3fa0 50%,#22e5ff)', capas: () => animOla(['ambar', 'rosa', 'cian']) },
+  { grupo: 'Animado', n: 'Ola verde', i: '🌱', g: 'linear-gradient(180deg,#a6ff00,#22e5ff 50%,#2b55ff)', capas: () => animOla(['lima', 'cian', 'azul']) },
+  { grupo: 'Animado', n: 'Estrellas', i: '⭐', g: 'radial-gradient(circle at 30% 30%,#fff 0 2px,transparent 3px),linear-gradient(135deg,#3a1a00,#ff8a00)', capas: () => animConstelacionDe(['ambar', 'rojo', 'ambar']) },
+  { grupo: 'Animado', n: 'Vía láctea', i: '🌠', g: 'radial-gradient(circle at 70% 40%,#fff 0 2px,transparent 3px),linear-gradient(135deg,#3a0a3a,#ff3fa0)', capas: () => animConstelacionDe(['morado', 'rosa', 'azul']) },
+  { grupo: 'Animado', n: 'Galaxia', i: '🪐', g: 'radial-gradient(circle at 40% 60%,#fff 0 2px,transparent 3px),linear-gradient(135deg,#0a1033,#22e5ff)', capas: () => animConstelacionDe(['cian', 'azul', 'morado']) },
+  { grupo: 'Animado', n: 'Arcoíris lento', i: '🌈', g: 'linear-gradient(180deg,#ff2a2a,#ffbe00,#22dd55,#22e5ff,#9b3cff)', capas: () => animOla(['rojo', 'ambar', 'amarillo', 'lima', 'cian', 'azul', 'morado', 'rosa']) },
+  // ---------- FIESTA: libre, todo sincronizado ----------
+  { grupo: 'Fiesta', n: 'Tropical', i: '🍍', g: gradDe(['ambar', 'rosa', 'lima', 'cian']), capas: () => fiestaDe(['ambar', 'rosa', 'lima', 'cian']) },
+  { grupo: 'Fiesta', n: 'Latina', i: '🪇', g: gradDe(['rojo', 'ambar', 'amarillo', 'rosa']), capas: () => fiestaDe(['rojo', 'ambar', 'amarillo', 'rosa']) },
+  { grupo: 'Fiesta', n: 'Electro', i: '🎧', g: gradDe(['cian', 'morado', 'azul', 'rosa']), capas: () => fiestaDe(['cian', 'morado', 'azul', 'rosa']) },
+  { grupo: 'Fiesta', n: 'Carnaval', i: '🎊', g: gradDe(['rojo', 'amarillo', 'lima', 'cian', 'rosa']), capas: () => fiestaDe(VIVOS, 0.5) },
+  { grupo: 'Fiesta', n: 'Disco dorado', i: '🏆', g: 'radial-gradient(circle at 40% 35%,#fff 0 4px,transparent 5px),linear-gradient(135deg,#ff8a00,#ffbe00)', capas: () => discoDe(['ambar', 'amarillo', 'rojo', 'ambar']) },
+  { grupo: 'Fiesta', n: 'Disco rosa', i: '💗', g: 'radial-gradient(circle at 40% 35%,#fff 0 4px,transparent 5px),linear-gradient(135deg,#ff3fa0,#9b3cff)', capas: () => discoDe(['rosa', 'morado', 'rosa', 'cian']) },
+  { grupo: 'Fiesta', n: 'Disco azul', i: '💙', g: 'radial-gradient(circle at 40% 35%,#fff 0 4px,transparent 5px),linear-gradient(135deg,#2b55ff,#22e5ff)', capas: () => discoDe(['azul', 'cian', 'azul', 'morado']) },
+  { grupo: 'Fiesta', n: 'Pista cálida', i: '🕺', g: 'radial-gradient(circle,#ff8a00,#ff2a2a)', capas: () => pistaDe('ambar', 'rojo') },
+  { grupo: 'Fiesta', n: 'Pista neón', i: '🟢', g: 'radial-gradient(circle,#a6ff00,#9b3cff)', capas: () => pistaDe('morado', 'lima') },
+  { grupo: 'Fiesta', n: 'Pista mar', i: '🐬', g: 'radial-gradient(circle,#22e5ff,#2b55ff)', capas: () => pistaDe('azul', 'cian') },
+  { grupo: 'Fiesta', n: 'Destello dorado', i: '🌟', g: 'linear-gradient(135deg,#fff,#ffbe00,#ff8a00)', capas: () => destelloDe(['ambar', 'amarillo']) },
+  { grupo: 'Fiesta', n: 'Destello frío', i: '💎', g: 'linear-gradient(135deg,#fff,#22e5ff,#9b3cff)', capas: () => destelloDe(['cian', 'azul', 'morado']) },
+  // ---------- LOCURA: el grupo más loco ----------
+  { grupo: 'Locura', n: 'Explosión roja', i: '🧨', g: 'conic-gradient(#ff2a2a,#ff8a00,#ffbe00,#ff3fa0,#ff2a2a)', capas: () => explosionDe(['rojo', 'ambar', 'amarillo', 'rosa']) },
+  { grupo: 'Locura', n: 'Explosión azul', i: '💠', g: 'conic-gradient(#2b55ff,#22e5ff,#9b3cff,#a6ff00,#2b55ff)', capas: () => explosionDe(['azul', 'cian', 'morado', 'lima']) },
+  { grupo: 'Locura', n: 'Final', i: '🎯', g: 'conic-gradient(#ff2a2a,#ffbe00,#22dd55,#22e5ff,#9b3cff,#ff2a2a)', capas: () => explosionDe(VIVOS, 0.25) },
+  { grupo: 'Locura', n: 'Tormenta roja', i: '🌪️', g: 'linear-gradient(160deg,#330a0a 40%,#fff 45%,#330a0a 50%,#ff2a2a)', capas: () => tormentaDe('rojo') },
+  { grupo: 'Locura', n: 'Tormenta violeta', i: '⛈️', g: 'linear-gradient(160deg,#1a0a33 40%,#fff 45%,#1a0a33 50%,#9b3cff)', capas: () => tormentaDe('morado') },
+  { grupo: 'Locura', n: 'Tormenta cian', i: '🌀', g: 'linear-gradient(160deg,#0a2a33 40%,#fff 45%,#0a2a33 50%,#22e5ff)', capas: () => tormentaDe('cian') },
+  { grupo: 'Locura', n: 'Caleido cálido', i: '🎇', g: 'conic-gradient(from 45deg,#ff2a2a,#ffbe00,#ff3fa0,#ff8a00,#ff2a2a)', capas: () => caleidoDe(['rojo', 'ambar', 'amarillo', 'rosa']) },
+  { grupo: 'Locura', n: 'Caleido frío', i: '🧿', g: 'conic-gradient(from 45deg,#2b55ff,#22e5ff,#9b3cff,#a6ff00,#2b55ff)', capas: () => caleidoDe(['azul', 'cian', 'morado', 'lima']) },
+  { grupo: 'Locura', n: 'Caleido rosa', i: '🦄', g: 'conic-gradient(from 45deg,#ff3fa0,#9b3cff,#22e5ff,#ff3fa0)', capas: () => caleidoDe(['rosa', 'morado', 'cian', 'rosa']) },
+  { grupo: 'Locura', n: 'Clímax rojo', i: '🏁', g: 'repeating-linear-gradient(45deg,#fff 0 10px,#ff2a2a 10px 20px,#ff8a00 20px 30px)', capas: () => climaxDe(['rojo', 'ambar', 'rosa']) },
+  { grupo: 'Locura', n: 'Clímax azul', i: '🛸', g: 'repeating-linear-gradient(45deg,#fff 0 10px,#2b55ff 10px 20px,#22e5ff 20px 30px)', capas: () => climaxDe(['azul', 'cian', 'morado']) },
+  { grupo: 'Locura', n: 'Estrobo total', i: '📸', g: 'repeating-linear-gradient(90deg,#fff 0 6px,#000 6px 12px)',
+    capas: () => [capa('col', N(8).map(k => pasoColor(k % 2 ? { ...todos(null), frontales: null } : { ...todos('blanco'), frontales: 'blanco' })), 0.125),
+      capa('mov', N(16).map(() => pasoPos({ ...posCab('salon'), ...grupos(djMini(), posMini()) })), 1, 0.15)] }
+];
+{ const orden = [...new Set(DJ_ESCENAS.map(e => e.grupo))], todas = DJ_ESCENAS.concat(DJ_NUEVAS).map((e, k) => ({ e, k }));
+  todas.sort((a, b) => orden.indexOf(a.e.grupo) - orden.indexOf(b.e.grupo) || a.k - b.k);   // las de hoy primero en cada grupo
+  DJ_ESCENAS.length = 0; todas.forEach(x => DJ_ESCENAS.push(x.e)); }
 /* Grupo Animado (Cote, 27 nov: «opciones animadas distintas de luces y de fondos, manteniendo el blanco en la cara»;
    «la cabeza 2 puede quedar en la cara y la cabeza 1 apuntando al techo, con colores distintos, jugando»;
    karaoke: «un boton de creatividad, con cosas distintas, colores, fundidos»). Siempre: frontales en blanco calido. */
@@ -3141,6 +3271,11 @@ const ENERGIA = {
   Animado: { suave: ['Constelación', 'Cara y techo'], medio: ['Cara y techo', 'Ola', 'Creatividad'], fuerte: ['Ola', 'Creatividad'] },
   Fiesta:  { suave: ['Pista', 'Fiesta'], medio: ['Fiesta', 'Disco', 'Pista'], fuerte: ['Destello', 'Disco'] }
 };
+{ const add = (g, k, ns) => { ENERGIA[g][k] = ENERGIA[g][k].concat(ns); };   // 16 por grupo (3 dic): el Automático recorre también las nuevas
+  const P = DJ_NUEVAS.filter(e => e.grupo === 'Previa').map(e => e.n); ['suave', 'medio', 'fuerte'].forEach(k => add('Previa', k, P));
+  add('Show', 'suave', ['Rock morado', 'Rock cian', 'Balada', 'Mar profundo']); add('Show', 'medio', ['Rock morado', 'Rock ámbar', 'Rock rosa', 'Llamas', 'Contraste', 'Mar profundo']); add('Show', 'fuerte', ['Potente', 'Rock ámbar', 'Llamas', 'Contraste']);
+  add('Animado', 'suave', ['Estrellas', 'Vía láctea', 'Galaxia', 'Techo frío', 'Techo rosa']); add('Animado', 'medio', ['Techo cálido', 'Techo frío', 'Techo rosa', 'Techo verde', 'Ola tropical', 'Ola violeta', 'Arcoíris lento']); add('Animado', 'fuerte', ['Ola de fuego', 'Ola verde', 'Ola tropical', 'Arcoíris lento']);
+  add('Fiesta', 'suave', ['Pista cálida', 'Pista mar', 'Tropical', 'Latina']); add('Fiesta', 'medio', ['Tropical', 'Latina', 'Electro', 'Disco dorado', 'Disco rosa', 'Disco azul', 'Pista neón']); add('Fiesta', 'fuerte', ['Carnaval', 'Destello dorado', 'Destello frío', 'Electro']); }
 const djGrupoActual = () => (DJ_ESCENAS[djEstado.escena] || {}).grupo || '';
 const djGrupo = () => { const g = djGrupoActual();
   if (!g || g === 'Standby') return [];                               // sin escena: nada; en Standby el Automatico es un fundido continuo
@@ -3157,6 +3292,7 @@ const djGrupo = () => { const g = djGrupoActual();
    Cabezas grandes y frontales apagados; mini cabezas lentas. Parte del color de la escena de Standby elegida. */
 const STANDBY_TONOS = ['azul', 'morado', 'rosa', 'ambar', 'cian', 'lima'];
 const STANDBY_INICIO = { Azul: 'azul', Atardecer: 'ambar', Lavanda: 'morado', Agua: 'cian' };
+DJ_NUEVAS.filter(e => e.grupo === 'Standby').forEach(e => { STANDBY_INICIO[e.n] = e.tema.find(c => STANDBY_TONOS.includes(c)) || 'azul'; });
 function capasStandbyAuto(e){
   const k0 = Math.max(0, STANDBY_TONOS.indexOf(STANDBY_INICIO[e.n] || 'azul')), n = STANDBY_TONOS.length;
   const tono = k => STANDBY_TONOS[(k0 + k + n) % n];
@@ -3223,12 +3359,26 @@ window.addEventListener('message', async ev => {
   setTimeout(miniAvisar, 300);
 });
 let djGrupoVisto = '';
+const HOJA = {}, HOJA_N = 4;
+const hojasDe = g => Math.max(1, Math.ceil(DJ_ESCENAS.filter(e => e.grupo === g).length / HOJA_N));
+const hojaCtl = g => hojasDe(g) > 1 ? `<span class="djgh" data-g="${g}"><button data-d="-1">‹</button><b>1/${hojasDe(g)}</b><button data-d="1">›</button></span>` : '';
+function hojaMover(g, d){ if (!g) return; const n = hojasDe(g); HOJA[g] = ((HOJA[g] || 0) + d + n) % n; hojaPintar(); }
+function hojaEnlazar(cont){ cont.querySelectorAll('.djgh button').forEach(b => b.onclick = ev => { ev.stopPropagation(); hojaMover(b.parentNode.dataset.g, +b.dataset.d); }); }
+function hojaPintar(){
+  document.querySelectorAll('.djb[data-k]').forEach(b => b.classList.toggle('hojafuera', Math.floor(+b.dataset.k / HOJA_N) !== (HOJA[b.dataset.grupo] || 0)));
+  document.querySelectorAll('.djgh').forEach(x => { x.querySelector('b').textContent = ((HOJA[x.dataset.g] || 0) + 1) + '/' + hojasDe(x.dataset.g); });
+  const g = djGrupoVisto, n = hojasDe(g), h = HOJA[g] || 0, act = (DJ_ESCENAS[djEstado.escena] || {}).grupo === g ? Math.floor(DJ_ESCENAS.slice(0, djEstado.escena).filter(e => e.grupo === g).length / HOJA_N) : -1;
+  $('djHPuntos').innerHTML = N(n).map(k => `<i data-h="${k}" class="${k === h ? 'act' : ''}" title="Página ${k + 1}${k === act ? ' · escena puesta' : ''}"></i>`).join('');
+  $('djHPuntos').querySelectorAll('i').forEach(x => x.onclick = () => { HOJA[g] = +x.dataset.h; hojaPintar(); });
+  $('djHojas').style.visibility = n > 1 ? '' : 'hidden';
+}
 function djVerGrupo(g){
   djGrupoVisto = g;
   document.querySelectorAll('#djEsc [data-grupo]').forEach(x => x.classList.toggle('fuera', x.dataset.grupo !== g));
   document.querySelectorAll('#djGrupos button').forEach(x => x.classList.toggle('act', x.dataset.g === g));
   // grupo con mas de 4 escenas (Show, 7): en el celular van en filas mas bajas, con el icono al lado del nombre
-  $('djEsc').classList.toggle('muchas', document.querySelectorAll('#djEsc .djb[data-grupo="' + g + '"]').length > 4);
+  $('djEsc').classList.toggle('muchas', false);   // de a 4 por página: siempre los 4 botones grandes
+  hojaPintar();
 }
 // Color base (Cote, 27 nov): la pared del color elegido, blanco de frente (cabezas 1 y 2 al escenario y frontales) y las mini
 // del mismo color moviendose. Deja la escena del DJ y su Automatico. Es el mismo armado que los momentos de los juegos.
@@ -3241,6 +3391,8 @@ async function djBase(c){
   toast('Base ' + c);
 }
 function djPintar(){
+  if (djEstado.escena !== djPintar.ult){ djPintar.ult = djEstado.escena; const e = DJ_ESCENAS[djEstado.escena];
+    if (e){ HOJA[e.grupo] = Math.floor(DJ_ESCENAS.slice(0, djEstado.escena).filter(x => x.grupo === e.grupo).length / HOJA_N); if ($('djHPuntos')) hojaPintar(); } }
   if (MINI) setTimeout(miniAvisar, 0);
   document.querySelectorAll('#djEsc .djb').forEach((b, i) => b.classList.toggle('act', i === djEstado.escena));
   if (djEstado.escena >= 0) djBaseColor = '';
@@ -3654,13 +3806,17 @@ function iniciarDJ(){
   $('djFrente').onclick = () => { document.body.classList.contains('dj-cabezas') ? vistaSalonArriba() : djToma(); V.sucio = true; };
   const cont = $('djEsc'); cont.innerHTML = '';
   DJ_ESCENAS.forEach((e, i) => {
-    if (!i || DJ_ESCENAS[i - 1].grupo !== e.grupo){ const t = document.createElement('div'); t.className = 'djgr'; t.textContent = e.grupo; t.dataset.grupo = e.grupo; cont.appendChild(t); }
-    const b = document.createElement('button'); b.className = 'djb'; b.style.setProperty('--g', e.g); b.dataset.grupo = e.grupo;
+    if (!i || DJ_ESCENAS[i - 1].grupo !== e.grupo){ const t = document.createElement('div'); t.className = 'djgr'; t.innerHTML = e.grupo + hojaCtl(e.grupo); t.dataset.grupo = e.grupo; cont.appendChild(t); }
+    const b = document.createElement('button'); b.className = 'djb'; b.style.setProperty('--g', e.g); b.dataset.grupo = e.grupo; b.dataset.k = DJ_ESCENAS.slice(0, i).filter(x => x.grupo === e.grupo).length;
     b.innerHTML = `<i>${e.i}</i><span>${e.n}</span>`; b.onclick = () => djAplicar(i); cont.appendChild(b); });
   // celular: un grupo a la vez, con pestanas
   const gs = [...new Set(DJ_ESCENAS.map(e => e.grupo))];
   $('djGrupos').innerHTML = gs.map(g => `<button data-g="${g}">${g}</button>`).join('');
   $('djGrupos').querySelectorAll('button').forEach(b => b.onclick = () => djVerGrupo(b.dataset.g));
+  hojaEnlazar(cont);
+  $('djHAnt').onclick = () => hojaMover(djGrupoVisto, -1); $('djHSig').onclick = () => hojaMover(djGrupoVisto, 1);
+  { let x0 = null; cont.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });   // también se pasa de página deslizando el dedo
+    cont.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 60) hojaMover(djGrupoVisto, dx < 0 ? 1 : -1); }); }
   djVerGrupo(gs[0]);
   // colores base al costado de la vista previa
   const bases = ['azul', 'rojo', 'lima', 'amarillo', 'morado', 'cian'].filter(c => conf.colores[c]);
@@ -3696,10 +3852,11 @@ function iniciarEstacion(){
 function iniciarEscenasDJ(){
   const cont = $('ipadDJ'); if (!cont) return; cont.innerHTML = '';
   DJ_ESCENAS.forEach((e, i) => {
-    if (!i || DJ_ESCENAS[i - 1].grupo !== e.grupo){ const t = document.createElement('div'); t.className = 'djgr'; t.textContent = e.grupo; cont.appendChild(t); }
-    const b = document.createElement('button'); b.className = 'djb' + (e.n.length > 11 ? ' largo' : ''); b.style.setProperty('--g', e.g);
+    if (!i || DJ_ESCENAS[i - 1].grupo !== e.grupo){ const t = document.createElement('div'); t.className = 'djgr'; t.innerHTML = e.grupo + hojaCtl(e.grupo); cont.appendChild(t); }
+    const b = document.createElement('button'); b.className = 'djb' + (e.n.length > 11 ? ' largo' : ''); b.style.setProperty('--g', e.g); b.dataset.grupo = e.grupo; b.dataset.k = DJ_ESCENAS.slice(0, i).filter(x => x.grupo === e.grupo).length;
     b.innerHTML = `<i>${e.i}</i><span>${e.n}</span>`; b.onclick = () => { djAplicar(i); toast(e.grupo + ' · ' + e.n); }; cont.appendChild(b);
   });
+  hojaPintar(); hojaEnlazar(cont);
   $('ipadDJAuto').onclick = () => $('djAuto').onclick();
   $('ipadDJMusica').onclick = () => $('djMusica').onclick();
   djPintar(); djServidor(); setInterval(() => djServidor(), 4000);      // mismo estado que el panel del DJ (y ayuda con el Automatico)
