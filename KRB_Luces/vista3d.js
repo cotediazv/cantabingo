@@ -337,7 +337,7 @@ function construir(){
       const tipo = def.columna != null || g.id === 'mini' || g.igual_que === 'mini' ? 'cabeza' : g.id;
       const spot = new THREE.SpotLight(0xffffff, 0, 0, 0.3, 0.5, 2);
       spot.position.copy(v3(pos)); scene.add(spot); scene.add(spot.target);
-      if (tipo === 'cabeza' && def.columna != null || g.id === 'frontales'){
+      if (!LIVIANA && (tipo === 'cabeza' && def.columna != null || g.id === 'frontales')){
         spot.castShadow = true; spot.shadow.mapSize.set(512, 512); spot.shadow.bias = -0.0006; spot.shadow.camera.near = 0.3; spot.shadow.camera.far = 80;
       }
       const haz = new THREE.Mesh(geoHaz, materialHaz()); haz.frustumCulled = false; scene.add(haz);
@@ -454,13 +454,15 @@ function actualizarFocos(){
   });
 }
 
+// iPhone y iPad (y equipos con poca memoria): vista liviana, sin sombras ni suavizado y con resolución 1 (Safari cerraba la página)
+const LIVIANA = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || (navigator.deviceMemory && navigator.deviceMemory <= 4) || /[?&]liviana=1/.test(location.search);
 /* ---------- API para la pagina ---------- */
 function render(){
   const cv = document.getElementById('cv3dgl');
   if (!conf || !cv) return;
   if (!construido) construir();
   const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  const dpr = LIVIANA ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
   if (renderer.getPixelRatio() !== dpr) renderer.setPixelRatio(dpr);
   const s = renderer.getSize(new THREE.Vector2());
   if (s.x !== W || s.y !== H) renderer.setSize(W, H, false);
@@ -570,16 +572,25 @@ function homografia(w, h, [[x0, y0], [x1, y1], [x2, y2], [x3, y3]]){
   return 'matrix3d(' + [a / w, d / w, 0, g / w, b / h, e / h, 0, k / h, 0, 0, 1, 0, x0, y0, 0, 1].join(',') + ')';
 }
 
+// Si la página se cayó al abrir la vista 3D (Safari la recarga sola), la vez siguiente se abre sin 3D y con un aviso
+const INTENTO = 'krb3d_intento', sinVista = () => { try { const v = document.getElementById('vista'), a = document.createElement('div');
+  a.textContent = 'La vista 3D no se pudo abrir en este equipo. Los botones funcionan igual.';
+  a.style.cssText = 'position:absolute;left:8px;right:56px;top:8px;z-index:5;background:#000c;color:#fff;font:600 12px system-ui;padding:6px 8px;border-radius:8px;text-align:center';
+  if (v){ if (getComputedStyle(v).position === 'static') v.style.position = 'relative'; v.appendChild(a); } } catch (e) {} };
+let falloAntes = false; try { falloAntes = sessionStorage.getItem(INTENTO) === '1'; } catch (e) {}
 try {
+  if (falloAntes) throw new Error('la vista 3D hizo caer la página la vez anterior');
+  try { sessionStorage.setItem(INTENTO, '1'); setTimeout(() => { try { sessionStorage.removeItem(INTENTO); } catch (e) {} }, 8000); } catch (e) {}
   const cv = document.getElementById('cv3dgl');
-  renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: VIVO.activo, powerPreference: 'high-performance' });
+  cv.addEventListener('webglcontextlost', ev => { ev.preventDefault(); try { window.Vista3D.ok = false; document.getElementById('vista').classList.remove('gl'); } catch (e) {} sinVista(); });
+  renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !LIVIANA, alpha: true, preserveDrawingBuffer: VIVO.activo, powerPreference: LIVIANA ? 'default' : 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = !LIVIANA; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.1, 400);
   window.Vista3D = { ok: true, render, focos };                    // focos: para revisar desde la consola
   document.getElementById('vista').classList.add('gl');
   try { V.sucio = true; } catch (e) {}
 } catch (e) {
-  console.warn('Vista 3D realista no disponible, se usa la vista simple:', e);
+  console.warn('Vista 3D realista no disponible, se usa la vista simple:', e); sinVista();
 }

@@ -344,6 +344,18 @@
     .djhojas span i.act{background:#fff}
     body.dj .djesc .djgr .djgh{display:none}
   }
+  /* Show del día (3 dic) */
+  .djshow{display:flex;gap:6px;align-items:stretch;flex:0 0 auto;flex-wrap:wrap}
+  .djshow > button{border:1px solid #3a2f12;background:linear-gradient(90deg,#2a1d05,#1a1d24);color:#ffe2b0;border-radius:12px;padding:7px 12px;font-size:14px;font-weight:800;cursor:pointer;display:flex;gap:8px;align-items:center}
+  .djshow > button small{font-size:11.5px;font-weight:700;color:#d9c49a}
+  .djshow > button.act{background:linear-gradient(90deg,#f4bf5a,#ff8a00);color:#1a1000;border-color:#f4bf5a}
+  .djshow > button.act small{color:#3a2600}
+  .djshowinfo{display:flex;gap:6px;align-items:center;flex:1 1 auto;min-width:0;font-size:12px;color:#c9ccd6;font-weight:700}
+  .djshowinfo span{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .djshowinfo button{border:0;background:#1a1d24;color:#fff;border-radius:9px;padding:6px 8px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+  .djshowinfo button.act{background:#f4bf5a;color:#1a1000}
+  body.dj-cabezas .djshow{display:none}
+  @media (max-width:699px){ .djshow > button{flex:1 1 100%;justify-content:center} .djshowinfo{flex:1 1 100%;flex-wrap:wrap} .djshowinfo span{flex:1 1 100%} .djshowinfo button{flex:1 1 0} }
 </style>
 </head>
 <body>
@@ -353,6 +365,8 @@
     <div class="pill" id="djPill"><span class="dot" id="djDot"></span><span id="djPillTxt">…</span></div></div>
   <div class="djvista" id="djVista"><div id="djToque"><div id="djPunto"></div><span id="djToqueAyuda">Pasa el dedo por el salón</span></div><button id="djFrente">⟲ De frente</button>
     <div class="djbase" id="djBase" title="Colores base: pared de ese color, blanco de frente"></div></div>
+  <div class="djshow" id="djShow"><button id="djShowBtn">🎤 Show del día<small id="djShowArt">…</small></button>
+    <div class="djshowinfo" id="djShowInfo"><span id="djShowEst">Apagado</span><button id="djShowOir" hidden>🎙️ Escuchar</button><button id="djShowGC" hidden>📺 Simular GC SHOW</button></div></div>
   <div class="djgrupos" id="djGrupos"></div>
   <div class="djesc" id="djEsc"></div>
   <div class="djhojas" id="djHojas"><button id="djHAnt" aria-label="Página anterior">‹</button><span id="djHPuntos"></span><button id="djHSig" aria-label="Página siguiente">›</button></div>
@@ -3216,6 +3230,47 @@ const DJ_NUEVAS = [
 { const orden = [...new Set(DJ_ESCENAS.map(e => e.grupo))], todas = DJ_ESCENAS.concat(DJ_NUEVAS).map((e, k) => ({ e, k }));
   todas.sort((a, b) => orden.indexOf(a.e.grupo) - orden.indexOf(b.e.grupo) || a.k - b.k);   // las de hoy primero en cada grupo
   DJ_ESCENAS.length = 0; todas.forEach(x => DJ_ESCENAS.push(x.e)); }
+/* ---------- «🎤 Show del día» (Cote, 3 dic): un plan por noche según el artista (show-del-dia.json). Parte solo cuando en la
+   sala light de Kennedy se pone el GC SHOW, o con su botón; tocar otro grupo lo apaga (manda el DJ).
+   - El artista siempre claro, de frente: frontales en blanco cálido parejo, sin colores, sin estrobo, sin parpadeos.
+   - Luces de atrás (fondo, perimetrales, mini y cabezas 1 y 2) en escenas disco que cambian con la música.
+   - La cabeza 3 queda pintando el techo del escenario. Si el DJ toma una cabeza en «Cabezas», el show no se la pelea.
+   - Curva por tiempo (primero suave, después movido) más la fuerza de la música: las partes fuertes suben antes.
+   - Para la música: fondo bajo de Previa y el frente baja; si el artista habla, vuelve el frente; vuelve la música, vuelve el show.
+   Las escenas del show son internas (no son botones ni las usa el Automático). ---------- */
+const SHOWD = { plan: null, activo: false, t0: 0, modo: '', variante: 0, ultCambio: 0, ultVariante: 0, aplicando: false,
+  oido: { on: false, estado: '', nivel: 0, ref: 0.02, rel: 0 }, gc: '', gcSim: false, silencioDesde: 0 };
+const showPal = t => ((SHOWD.plan || {}).paletas || {})[t] || { suave: ['morado', 'rosa', 'azul'], movido: ['rosa', 'cian', 'morado', 'ambar'], fuerte: ['rosa', 'cian', 'amarillo', 'morado', 'rojo', 'azul'] }[t];
+const showRot = (pal) => { const k = SHOWD.variante % pal.length; return pal.slice(k).concat(pal.slice(0, k)); };
+const showFrente = () => (SHOWD.plan && SHOWD.plan.frente) || 'blanco_calido';
+const showInt = (o, v) => { const x = {}; Object.keys(o).forEach(id => x[id] = v); return x; };
+function showTecho(color, seg){                                         // cabeza 3: vueltas por el techo del escenario
+  const c3 = djCab(2); if (!c3.length) return [];
+  const rec = recorridoEscenario(c3[0], 2, 20);
+  return [{ ...capa('sd-techo', rec.map(p => pasoPos({ [c3[0]]: p })), 0, 1), seg: seg || 2.5 }];
+}
+function showCapas(modo){
+  const F = showFrente(), c3 = djCab(2), c12 = djCab12();
+  if (modo === 'pausa' || modo === 'habla'){                            // para la música: fondo bajo de Previa; el frente baja (o vuelve si habla)
+    const pv = (SHOWD.plan && SHOWD.plan.previa) || ['ambar', 'rosa'];
+    const col = N(4).map(k => pasoColor({ frontales: F, ...grupos(djAbajo(), pv[k % pv.length]), ...grupos(djArriba(), pv[(k + 1) % pv.length]),
+      ...grupos(c12, null), ...grupos(c3, null), ...grupos(djMini(), null) }, { frontales: modo === 'habla' ? 100 : 22, perimetrales: 25, fondo: 25 }));
+    return [{ ...capa('sd-col', col, 0, 1), seg: 4 }];
+  }
+  const pal = showRot(showPal(modo)), n = pal.length;
+  const intens = { frontales: 100, perimetrales: modo === 'suave' ? 50 : 85, fondo: modo === 'suave' ? 50 : 85, mini: modo === 'suave' ? 70 : 100, mini_columnas: modo === 'suave' ? 70 : 100,
+    ...showInt(grupos(c12, 1), modo === 'suave' ? 55 : 90), ...showInt(grupos(c3, 1), 80) };
+  const paso = k => pasoColor({ frontales: F, ...grupos(djAbajo(), pal[k % n]), ...grupos(djArriba(), pal[(k + (modo === 'fuerte' ? 2 : 1)) % n]),
+    ...grupos(djMini(), pal[(k + 2) % n]), ...grupos(c12, modo === 'suave' ? F : pal[(k + 1) % n]), ...grupos(c3, pal[(k + 3) % n]) }, intens);   /* en suave, las cabezas 1 y 2 alumbran al artista en blanco cálido (nunca de color) */
+  if (modo === 'suave') return [capa('sd-col', N(8).map(paso), 4, 1), capa('sd-mov', [pasoPos(djPosEsc())], 16), ...showTecho(pal[0], 3.5),
+    capa('sd-mini', N(6).map(() => pasoPos(djMiniSuave())), 8, 1)];
+  if (modo === 'movido') return [capa('sd-col', N(16).map(paso), 1, 0.5), capa('sd-mov', N(8).map(() => pasoPos(posCab('salon'))), 2, 0.6), ...showTecho(pal[0], 2),
+    capa('sd-mini', N(8).map(() => pasoPos(grupos(djMini(), posMini()))), 1, 0.4)];
+  return [capa('sd-col', N(16).map(paso), 0.5, 0.2), capa('sd-mov', N(16).map(() => pasoPos(posCab('salon'))), 1, 0.3), ...showTecho(pal[0], 1.5),
+    capa('sd-mini', N(12).map(() => pasoPos(grupos(djMini(), posMini()))), 0.5, 0.2)];
+}
+const SHOW_MODOS = { suave: 'suave', movido: 'movido', fuerte: 'fuerte', pausa: 'pausa', habla: 'habla' };
+Object.keys(SHOW_MODOS).forEach(m => DJ_ESCENAS.push({ grupo: 'Show del día', n: 'Show · ' + m, i: '🎤', g: '#000', oculta: true, capas: () => showCapas(m) }));
 /* Grupo Animado (Cote, 27 nov: «opciones animadas distintas de luces y de fondos, manteniendo el blanco en la cara»;
    «la cabeza 2 puede quedar en la cara y la cabeza 1 apuntando al techo, con colores distintos, jugando»;
    karaoke: «un boton de creatividad, con cosas distintas, colores, fundidos»). Siempre: frontales en blanco calido. */
@@ -3310,7 +3365,7 @@ async function djAplicar(i, auto){
   djEstado.escena = i; master = (DEMO || CONTROL) && DJ ? +$('djInt').value : 100; djPintar();   // la intensidad la baja el Dell (fader)
   if (!DJ){ escenaActiva = -1; efectoPared = null; progActivo = null; pintarEscenas(); pintarEfectos(); pintarProgramas(); }
   // vista previa (Cote, 25 nov): en Previa y Show hay alguien en el escenario; en Standby, Fiesta y Locura no
-  V.escenarioVacio = !['Previa', 'Show', 'Animado'].includes(e.grupo); V.sucio = true;
+  V.escenarioVacio = !['Previa', 'Show', 'Animado', 'Show del día'].includes(e.grupo); V.sucio = true;
   // en Standby la toma mira un poco mas arriba, para ver como las luces pintan el techo
   djEstado.tomaTecho = e.grupo === 'Standby';
   if (DJ && !document.body.classList.contains('dj-cabezas')) djToma();
@@ -3419,9 +3474,9 @@ async function djServidor(params){
   if (djEstado.auto && djGrupo().length){ q.set('turno', djGrupo().join(',')); q.set('grupo', djGrupoActual()); if (djEstado.clase) q.set('clase', djEstado.clase); }
   if (ritmo.mic) q.set('estacion', '1');
   let r; try { r = await api('/api/dj?' + q); } catch(e){ return; }
-  djEstado.auto = !!r.auto || !!r.musica; djEstado.musica = false; djEstado.clase = r.clase || '';
+  djEstado.auto = !!r.auto || !!r.musica; djEstado.musica = false; djEstado.clase = r.clase || ''; djEstado.hayRitmo = !!r.ritmo; djEstado.hayEstacion = !!r.estacion;
   if (r.aplicar && r.escena >= 0){ djEstado.bpm = r.bpm || djEstado.bpm; djAplicar(r.escena, true); }
-  else if (r.escena !== djEstado.escena){ djEstado.escena = r.escena; }
+  else if (r.escena !== djEstado.escena){ if (typeof SHOWD !== 'undefined' && SHOWD.activo && !SHOWD.aplicando && Date.now() - SHOWD.ultCambio > 6000 && !(DJ_ESCENAS[r.escena] || {}).oculta) showDetener(); djEstado.escena = r.escena; }
 
   // ritmo que llega al Dell (de este aparato o de la estacion)
   const lat = $('djLatido');
@@ -3802,6 +3857,113 @@ function djMomento(nombre){
     djSeg.activo = false; djSeg.porMomento = false; V.marca = null; djPagina(false);
   }
 }
+/* ---------- Show del día: motor, plan, escucha y botón ---------- */
+const hoyChile = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date()); } catch(e){ return new Date().toISOString().slice(0, 10); } };
+async function showCargarPlan(){
+  try { const r = await fetch((DEMO ? '' : '/') + 'show-del-dia.json', { cache: 'no-store' }); const d = await r.json(), ns = d.noches || [], hoy = hoyChile();
+    SHOWD.plan = ns.find(x => x.fecha === hoy && (x.local || 'kennedy') === 'kennedy') || ns.slice().sort((a, b) => a.fecha < b.fecha ? 1 : -1)[0] || null; } catch(e){ SHOWD.plan = null; }
+  showPintar();
+}
+function showParte(){ const m = (Date.now() - SHOWD.t0) / 60000, ps = (SHOWD.plan && SHOWD.plan.partes) || [{ desde: 0, hasta: 10, tipo: 'suave', nombre: 'Suave' }, { desde: 10, hasta: 999, tipo: 'movido', nombre: 'Movido' }];
+  return { m, p: ps.find(x => m >= x.desde && m < x.hasta) || ps[ps.length - 1] }; }
+function showIdx(modo){ return DJ_ESCENAS.findIndex(e => e.oculta && e.n === 'Show · ' + modo); }
+async function showAplicar(modo, forzar){
+  if (!SHOWD.activo || (!forzar && modo === SHOWD.modo)) return;
+  SHOWD.modo = modo; SHOWD.ultCambio = Date.now(); SHOWD.aplicando = true;
+  try { djEstado.auto = false; djEstado.musica = false; await djAplicar(showIdx(modo)); } finally { SHOWD.aplicando = false; }
+  showPintar();
+}
+// qué está pasando con el sonido: lo que escucha este aparato (demo, botón Escuchar) o, en el Dell, la estación de ritmo
+function showEstado(){
+  if (SHOWD.oido.on) return SHOWD.oido.estado || 'musica';
+  if (!DEMO && djEstado.hayEstacion){ if (djEstado.hayRitmo){ SHOWD.silencioDesde = 0; return 'musica'; }
+    if (!SHOWD.silencioDesde) SHOWD.silencioDesde = Date.now(); return Date.now() - SHOWD.silencioDesde > 4000 ? 'silencio' : 'musica'; }
+  return 'musica';
+}
+function showFuerza(){                                                     // 0 a 1: qué tan fuerte viene la música
+  if (SHOWD.oido.on) return SHOWD.oido.rel;
+  return ({ suave: 0.3, medio: 0.6, fuerte: 0.9 })[djEstado.clase] || 0;
+}
+function showPaso(){
+  if (!SHOWD.activo) return;
+  const est = showEstado(), { m, p } = showParte(), ahora = Date.now();
+  if (est === 'silencio'){
+    if (SHOWD.modo !== 'pausa' && SHOWD.modo !== 'habla') showAplicar('pausa');
+    else if (!SHOWD.oido.on && SHOWD.modo === 'pausa' && ahora - SHOWD.ultCambio > 8000) showAplicar('habla');   // estación: no oye la voz, el frente vuelve solo a los 8 s
+    else if (SHOWD.oido.on && SHOWD.modo === 'habla' && ahora - SHOWD.ultCambio > 3000) showAplicar('pausa');
+    return showPintar(); }
+  if (est === 'voz'){ if (SHOWD.modo === 'pausa' || SHOWD.modo === 'habla' || ahora - SHOWD.ultCambio > 1500) showAplicar('habla'); return showPintar(); }
+  // con música: la curva del plan (suave, después movido) y la fuerza de la música (las partes fuertes suben antes)
+  const f = showFuerza(), tipo = p ? p.tipo : 'movido';
+  const curva = tipo === 'suave' ? 0.25 : Math.min(0.9, 0.55 + Math.max(0, m - (p ? p.desde : 0)) / 40 * 0.35);
+  const E = tipo === 'suave' ? (f >= 0.82 ? 0.6 : curva) : Math.max(curva, 0.5 * curva + 0.5 * f);
+  let modo = E < 0.45 ? 'suave' : E < 0.75 ? 'movido' : 'fuerte';
+  const vuelve = SHOWD.modo === 'pausa' || SHOWD.modo === 'habla' || !SHOWD.modo;
+  if (modo !== SHOWD.modo && (vuelve || ahora - SHOWD.ultCambio > 8000)) showAplicar(modo);
+  else if (modo === SHOWD.modo && modo !== 'suave' && ahora - SHOWD.ultCambio > 40000){ SHOWD.variante++; showAplicar(modo, true); }   // cada 40 s, otra combinación disco
+  showPintar();
+}
+function showIniciar(porque){ if (SHOWD.activo) return; SHOWD.activo = true; SHOWD.t0 = Date.now(); SHOWD.modo = ''; SHOWD.variante = 0; SHOWD.silencioDesde = 0;
+  toast('🎤 Show del día' + (porque ? ' · ' + porque : '')); showPaso(); }
+const showAfuera = () => !SHOWD.activo && !!(DJ_ESCENAS[djEstado.escena] || {}).oculta;   // el show corre en otro aparato
+function showDetener(){ if (!SHOWD.activo) return; SHOWD.activo = false; SHOWD.modo = ''; showPintar(); }
+function showPintar(){
+  const pl = SHOWD.plan, btn = $('djShowBtn'); if (!btn) return;
+  $('djShowArt').textContent = pl ? pl.artista + (pl.inicio ? ' · ' + pl.inicio : '') : 'sin plan para hoy';
+  btn.classList.toggle('act', SHOWD.activo || showAfuera());
+  const est = { pausa: 'Paró la música: fondo bajo, frente bajo', habla: SHOWD.oido.on ? 'Habla: vuelve el frente' : 'Sin música: vuelve el frente', suave: 'Suave', movido: 'Movido · disco', fuerte: 'Fuerte · disco' }[SHOWD.modo];
+  const { m, p } = SHOWD.activo ? showParte() : { m: 0, p: null };
+  $('djShowEst').textContent = SHOWD.activo ? (p ? p.nombre + ' · min ' + Math.floor(m) + ' · ' : '') + (est || '…') + (SHOWD.oido.on ? ' · oído: ' + ({ musica: 'música', silencio: 'silencio', voz: 'voz' }[SHOWD.oido.estado] || '…') : '')
+    : showAfuera() ? 'Corriendo en otro aparato (la estación de ritmo)' : (SHOWD.gc === 'show' || SHOWD.gcSim ? 'GC SHOW puesto' : 'Parte solo con el GC SHOW de la sala light, o tocando aquí');
+  $('djShowGC').classList.toggle('act', SHOWD.gcSim); $('djShowOir').classList.toggle('act', SHOWD.oido.on);
+}
+// GC SHOW de la sala light de Kennedy: al ponerse, parte el show (solo al cambiar; si el DJ lo apaga, no se vuelve a prender solo)
+async function showMirarGC(){
+  let st = '';
+  try { const r = await fetch(DEMO ? '/api/light?local=kennedy' : '/api/gcshow', { cache: 'no-store', credentials: 'same-origin' }); const d = await r.json(); st = d && d.stage || ''; } catch(e){}   // en el Dell lo pregunta el propio Dell a la Sala
+  const ef = SHOWD.gcSim ? 'show' : st, antes = SHOWD.gcEf; SHOWD.gc = st; SHOWD.gcEf = ef;
+  const atiende = DEMO || ESTACION;                                   // un solo aparato parte el show solo (si no, se pelearían las luces)
+  if (atiende && ef === 'show' && antes !== 'show' && !showAfuera()) showIniciar('GC SHOW');
+  showPintar();
+}
+// Escucha propia (demo): música, silencio o voz. Música: pareja y con graves. Voz: entrecortada y casi sin graves. Silencio: casi nada.
+async function showOir(){
+  if (SHOWD.oido.on){ try { SHOWD.oido.stop(); } catch(e){} SHOWD.oido.on = false; SHOWD.oido.estado = ''; showPintar(); return; }
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+  catch(e){ toast('No se pudo abrir el micrófono'); return; }
+  const ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.resume) ctx.resume();
+  const an = ctx.createAnalyser(); an.fftSize = 2048; ctx.createMediaStreamSource(stream).connect(an);
+  const td = new Float32Array(an.fftSize), fd = new Float32Array(an.frequencyBinCount), hz = ctx.sampleRate / an.fftSize;
+  const hist = [], O = SHOWD.oido; let cand = '', candDesde = 0;
+  const banda = (a, b) => { let e = 0; for (let k = Math.max(1, Math.floor(a / hz)); k <= Math.min(fd.length - 1, Math.ceil(b / hz)); k++) e += Math.pow(10, fd[k] / 10); return e; };
+  const tick = setInterval(() => {
+    an.getFloatTimeDomainData(td); an.getFloatFrequencyData(fd);
+    let e = 0; for (let i = 0; i < td.length; i++) e += td[i] * td[i]; const rms = Math.sqrt(e / td.length);
+    const graves = banda(40, 160), total = banda(40, 6000) || 1e-12;
+    hist.push({ rms, g: graves / total }); if (hist.length > 15) hist.shift();             // 1,5 s
+    O.ref = Math.max(rms, O.ref * 0.9995, 0.01);                                              // lo más fuerte reciente (baja de a poco)
+    const prom = hist.reduce((a, x) => a + x.rms, 0) / hist.length, sd = Math.sqrt(hist.reduce((a, x) => a + (x.rms - prom) ** 2, 0) / hist.length);
+    const cv = prom ? sd / prom : 0, g = hist.reduce((a, x) => a + x.g, 0) / hist.length;
+    O.nivel = prom; O.rel = O.rel * 0.95 + 0.05 * Math.min(1, prom / O.ref / 0.8);
+    const c = prom < Math.max(0.004, O.ref * 0.1) ? 'silencio' : (cv > 0.55 && g < 0.15) ? 'voz' : 'musica';
+    if (c !== cand){ cand = c; candDesde = Date.now(); }
+    const espera = c === 'silencio' ? 1500 : c === 'voz' ? 800 : 2000;
+    if (c !== O.estado && Date.now() - candDesde >= espera && (c !== 'voz' || O.estado !== 'musica')){ O.estado = c; showPaso(); }
+  }, 100);
+  O.on = true; O.estado = ''; O.stop = () => { clearInterval(tick); stream.getTracks().forEach(t => t.stop()); ctx.close(); };
+  toast('Escuchando: pon música al lado, párala y habla'); showPintar();
+}
+function iniciarShowDia(){
+  if (MINI){ $('djShow').style.display = 'none'; return; }             // el mini panel de la sala light no maneja el show
+  $('djShowBtn').onclick = () => SHOWD.activo ? showDetener() : showAfuera() ? toast('El Show del día ya está corriendo en otro aparato. Para cambiar, toca otra escena.') : showIniciar();
+  $('djShowOir').onclick = showOir;
+  $('djShowGC').onclick = () => { SHOWD.gcSim = !SHOWD.gcSim; showMirarGC(); };
+  if (DEMO){ $('djShowOir').hidden = false; $('djShowGC').hidden = false; }
+  // tocar otra escena (cualquier grupo), o Apagar, apaga el show: manda el DJ
+  const ap = djAplicar; djAplicar = async (i, ...r) => { if (!SHOWD.aplicando && SHOWD.activo && !(DJ_ESCENAS[i] || {}).oculta) showDetener(); const x = ap(i, ...r); showPintar(); return x; };
+  const apagar = $('djApagar').onclick; $('djApagar').onclick = (...a) => { showDetener(); return apagar && apagar(...a); };
+  showCargarPlan(); showMirarGC(); setInterval(showMirarGC, 10000); setInterval(showPaso, 1000);
+}
 function iniciarDJ(){
   // la vista 3D (lo que de verdad sale por el cable) arriba, con la toma fija del escenario de frente
   // (en la estacion de ritmo no: corre en el computador de OBS y no debe quitarle fuerza a la transmision)
@@ -3811,12 +3973,12 @@ function iniciarDJ(){
   tomaFija(); V.sucio = true;
   $('djFrente').onclick = () => { document.body.classList.contains('dj-cabezas') ? vistaSalonArriba() : djToma(); V.sucio = true; };
   const cont = $('djEsc'); cont.innerHTML = '';
-  DJ_ESCENAS.forEach((e, i) => {
+  DJ_ESCENAS.forEach((e, i) => { if (e.oculta) return;
     if (!i || DJ_ESCENAS[i - 1].grupo !== e.grupo){ const t = document.createElement('div'); t.className = 'djgr'; t.innerHTML = e.grupo + hojaCtl(e.grupo); t.dataset.grupo = e.grupo; cont.appendChild(t); }
     const b = document.createElement('button'); b.className = 'djb'; b.style.setProperty('--g', e.g); b.dataset.grupo = e.grupo; b.dataset.k = DJ_ESCENAS.slice(0, i).filter(x => x.grupo === e.grupo).length;
     b.innerHTML = `<i>${e.i}</i><span>${e.n}</span>`; b.onclick = () => djAplicar(i); cont.appendChild(b); });
   // celular: un grupo a la vez, con pestanas
-  const gs = [...new Set(DJ_ESCENAS.map(e => e.grupo))];
+  const gs = [...new Set(DJ_ESCENAS.filter(e => !e.oculta).map(e => e.grupo))];
   $('djGrupos').innerHTML = gs.map(g => `<button data-g="${g}">${g}</button>`).join('');
   $('djGrupos').querySelectorAll('button').forEach(b => b.onclick = () => djVerGrupo(b.dataset.g));
   hojaEnlazar(cont);
@@ -3824,6 +3986,7 @@ function iniciarDJ(){
   { let x0 = null; cont.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });   // también se pasa de página deslizando el dedo
     cont.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 60) hojaMover(djGrupoVisto, dx < 0 ? 1 : -1); }); }
   djVerGrupo(gs[0]);
+  try { iniciarShowDia(); } catch(e){ console.warn('Show del día', e); }
   // colores base al costado de la vista previa
   const bases = ['azul', 'rojo', 'lima', 'amarillo', 'morado', 'cian'].filter(c => conf.colores[c]);
   $('djBase').innerHTML = bases.map(c => `<button data-c="${c}" style="background:${COLOR_CSS[c]}" title="Base ${c}"></button>`).join('');
@@ -3857,7 +4020,7 @@ function iniciarEstacion(){
 /* Escenas del DJ en el panel principal (iPad / computador) */
 function iniciarEscenasDJ(){
   const cont = $('ipadDJ'); if (!cont) return; cont.innerHTML = '';
-  DJ_ESCENAS.forEach((e, i) => {
+  DJ_ESCENAS.forEach((e, i) => { if (e.oculta) return;
     if (!i || DJ_ESCENAS[i - 1].grupo !== e.grupo){ const t = document.createElement('div'); t.className = 'djgr'; t.innerHTML = e.grupo + hojaCtl(e.grupo); cont.appendChild(t); }
     const b = document.createElement('button'); b.className = 'djb' + (e.n.length > 11 ? ' largo' : ''); b.style.setProperty('--g', e.g); b.dataset.grupo = e.grupo; b.dataset.k = DJ_ESCENAS.slice(0, i).filter(x => x.grupo === e.grupo).length;
     b.innerHTML = `<i>${e.i}</i><span>${e.n}</span>`; b.onclick = () => { djAplicar(i); toast(e.grupo + ' · ' + e.n); }; cont.appendChild(b);
