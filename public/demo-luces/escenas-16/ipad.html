@@ -356,6 +356,18 @@
   .djshowinfo button.act{background:#f4bf5a;color:#1a1000}
   body.dj-cabezas .djshow{display:none}
   @media (max-width:699px){ .djshow > button{flex:1 1 100%;justify-content:center} .djshowinfo{flex:1 1 100%;flex-wrap:wrap} .djshowinfo span{flex:1 1 100%} .djshowinfo button{flex:1 1 0} }
+  /* Demo: reproductor con la lista del artista (3 dic) */
+  .djplay{display:flex;align-items:center;gap:8px;flex:0 0 auto;background:#14161c;border:1px solid #2a2e38;border-radius:12px;padding:6px 8px;min-width:0}
+  .djplay[hidden]{display:none}
+  .djplayv{flex:0 0 auto;width:96px;height:54px;border-radius:8px;overflow:hidden;background:#000}
+  .djplayv iframe{width:96px;height:54px;display:block;border:0}
+  .djplaysv{display:flex;width:96px;height:54px;align-items:center;justify-content:center;color:#f4bf5a;font-size:26px;text-decoration:none;background:linear-gradient(135deg,#2a1d05,#000)}
+  .djplayt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+  .djplayt b{font-size:13px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .djplayt small{font-size:11px;color:#c9ccd6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .djplay button{flex:0 0 auto;border:0;background:#1f232c;color:#fff;border-radius:9px;width:38px;height:38px;font-size:16px;cursor:pointer}
+  #djPlayPP{background:#f4bf5a;color:#1a1000}
+  body.dj-cabezas .djplay{display:none}
 </style>
 </head>
 <body>
@@ -375,6 +387,9 @@
     <div class="djancho">Ancho <button data-an="8">Angosto</button><button data-an="50" class="act">Medio</button><button data-an="92">Ancho</button><input type="range" id="djAncho" min="0" max="100" value="50"></div>
     <div class="djacc"><button class="djc" id="djSegOn">💡 Encender cabezas</button><button class="djc" id="djSoltar">↩ Soltar · vuelven a la escena</button></div>
   </div>
+  <div class="djplay" id="djPlay" hidden><div class="djplayv"><div id="djYT"></div></div>
+    <div class="djplayt"><b id="djPlayTit">Lista del show</b><small id="djPlayInfo">Dale play: las luces siguen la canción</small></div>
+    <button id="djPlayAnt" aria-label="Anterior">⏮</button><button id="djPlayPP" aria-label="Reproducir">▶</button><button id="djPlaySig" aria-label="Siguiente">⏭</button></div>
   <div class="djctl">
     <button class="djc" id="djAuto">🔀 Automático<small>dentro del grupo</small></button>
     <button class="djc" id="djMusica" hidden>🎵 Auto música<small>según la música</small></button>
@@ -3869,6 +3884,9 @@ async function showAplicar(modo, forzar){
 }
 // qué está pasando con el sonido: lo que escucha este aparato (demo, botón Escuchar) o, en el Dell, la estación de ritmo
 function showEstado(){
+  if (PLAY.usado){ const suena = PLAY.estado === 1;                     // demo con el reproductor: suena o no suena
+    if (suena) return 'musica';
+    return SHOWD.oido.on && SHOWD.oido.estado === 'voz' ? 'voz' : 'silencio'; }
   if (SHOWD.oido.on) return SHOWD.oido.estado || 'musica';
   if (!DEMO && djEstado.hayEstacion){ if (djEstado.hayRitmo){ SHOWD.silencioDesde = 0; return 'musica'; }
     if (!SHOWD.silencioDesde) SHOWD.silencioDesde = Date.now(); return Date.now() - SHOWD.silencioDesde > 4000 ? 'silencio' : 'musica'; }
@@ -3888,6 +3906,7 @@ function showPaso(){
   const curva = tipo === 'suave' ? 0.25 : Math.min(0.9, 0.55 + Math.max(0, m - (p ? p.desde : 0)) / 40 * 0.35);
   const E = tipo === 'suave' ? (f >= 0.82 ? 0.6 : curva) : Math.max(curva, 0.5 * curva + 0.5 * f);
   let modo = E < 0.45 ? 'suave' : E < 0.75 ? 'movido' : 'fuerte';
+  if (PLAY.usado && PLAY.cancion) modo = PLAY.cancion.tipo || modo;   // con el reproductor manda el tipo de la canción
   const vuelve = SHOWD.modo === 'pausa' || SHOWD.modo === 'habla' || !SHOWD.modo;
   if (modo !== SHOWD.modo && (vuelve || ahora - SHOWD.ultCambio > 8000)) showAplicar(modo);
   else if (modo === SHOWD.modo && modo !== 'suave' && ahora - SHOWD.ultCambio > 40000){ SHOWD.variante++; showAplicar(modo, true); }   // cada 40 s, otra combinación disco
@@ -3902,7 +3921,8 @@ function showPintar(){
   btn.classList.toggle('act', SHOWD.activo);
   const est = { pausa: 'Paró la música: fondo bajo, frente bajo', habla: 'Habla: vuelve el frente', suave: 'Suave', movido: 'Movido · disco', fuerte: 'Fuerte · disco' }[SHOWD.modo];
   const { m, p } = SHOWD.activo ? showParte() : { m: 0, p: null };
-  $('djShowEst').textContent = SHOWD.activo ? (p ? p.nombre + ' · min ' + Math.floor(m) + ' · ' : '') + (est || '…') + (SHOWD.oido.on ? ' · oído: ' + ({ musica: 'música', silencio: 'silencio', voz: 'voz' }[SHOWD.oido.estado] || '…') : '')
+  $('djShowEst').textContent = SHOWD.activo && PLAY.usado ? (PLAY.cancion ? '♪ ' + PLAY.cancion.titulo + ' · ' + PLAY.cancion.tipo + ' · ' + PLAY.cancion.bpm + ' BPM · ' : '') + (est || '…')
+    : SHOWD.activo ? (p ? p.nombre + ' · min ' + Math.floor(m) + ' · ' : '') + (est || '…') + (SHOWD.oido.on ? ' · oído: ' + ({ musica: 'música', silencio: 'silencio', voz: 'voz' }[SHOWD.oido.estado] || '…') : '')
     : (SHOWD.gc === 'show' || SHOWD.gcSim ? 'GC SHOW puesto' : 'Parte solo con el GC SHOW de la sala light, o tocando aquí');
   $('djShowGC').classList.toggle('act', SHOWD.gcSim); $('djShowOir').classList.toggle('act', SHOWD.oido.on);
 }
@@ -3942,6 +3962,59 @@ async function showOir(){
   O.on = true; O.estado = ''; O.stop = () => { clearInterval(tick); stream.getTracks().forEach(t => t.stop()); ctx.close(); };
   toast('Escuchando: pon música al lado, párala y habla'); showPintar();
 }
+/* ---------- Demo: reproductor de YouTube con la lista del artista (Cote, 3 dic: «pongamos un playlist del artista y veamos
+   cómo reaccionan las luces»). El sonido de YouTube no se puede analizar (es de otro sitio): las luces siguen lo que dice la
+   lista de cada canción (tipo y BPM), en fase desde que parte; en pausa o entre canciones, «paró la música». ---------- */
+const PLAY = { lista: [], k: 0, yt: null, estado: -1, usado: false, cancion: null, listo: false, malos: 0, sinVideo: false, reloj: null };
+function playPintar(){
+  const c = PLAY.lista[PLAY.k]; $('djPlayTit').textContent = c ? (PLAY.k + 1) + '. ' + c.titulo : 'Sin lista para hoy';
+  $('djPlayInfo').textContent = c ? c.tipo + ' · ' + c.bpm + ' BPM' + (PLAY.estado === 1 ? ' · sonando' : PLAY.estado === 2 ? ' · en pausa' : '') : '';
+  $('djPlayPP').textContent = PLAY.estado === 1 ? '⏸' : '▶'; playLink();
+  if (PLAY.sinVideo && c) $('djPlayInfo').textContent = c.tipo + ' · ' + c.bpm + ' BPM · sin video' + (PLAY.estado === 1 ? ' · sonando' : '');
+}
+function playTempo(){ const c = PLAY.lista[PLAY.k]; if (!c) return;      // las luces al BPM de la canción, en fase desde que partió
+  fijarTempo(60 / c.bpm); if (typeof SIMDJ !== 'undefined'){ SIMDJ.P = 60 / c.bpm; SIMDJ.ult = 0; } ritmo.on = true; ritmo.prox = performance.now() / 1000; enviarPulso(); }
+function playReloj(sonar){                                              // sin video: 60 s de cada canción y 4 s de silencio entre canciones
+  clearTimeout(PLAY.reloj); if (!sonar){ playCambio(2); return; }
+  playCambio(1); PLAY.reloj = setTimeout(() => { playCambio(0, true); PLAY.reloj = setTimeout(() => { PLAY.k = (PLAY.k + 1) % PLAY.lista.length; playReloj(true); }, 4000); }, 60000);
+}
+function playIr(k, sonar){
+  if (!PLAY.lista.length) return; PLAY.k = (k + PLAY.lista.length) % PLAY.lista.length;
+  if (PLAY.sinVideo){ playPintar(); if (sonar) playReloj(true); return; }
+  if (PLAY.yt && PLAY.listo) sonar ? PLAY.yt.loadVideoById(PLAY.lista[PLAY.k].id) : PLAY.yt.cueVideoById(PLAY.lista[PLAY.k].id);
+  playPintar();
+}
+function playCambio(st, sinSeguir){
+  PLAY.estado = st; const c = PLAY.lista[PLAY.k]; if (st === 1) PLAY.malos = 0;
+  if (st === 1){ PLAY.usado = true; PLAY.cancion = c;
+    if (!SHOWD.activo) showIniciar('Reproductor'); playTempo(); SHOWD.ultCambio = 0;
+    if (SHOWD.modo === (c && c.tipo)) showAplicar(SHOWD.modo, true); else showPaso(); }   // misma parte: se vuelve a poner para tomar el BPM nuevo
+  else { if (st === 2 || st === 0) ritmo.on = false; if (SHOWD.activo) showPaso(); }
+  if (st === 0 && !sinSeguir) playIr(PLAY.k + 1, true);              // terminó: la siguiente (entre medio, «paró la música»)
+  playPintar();
+}
+function playSinVideo(porque){
+  PLAY.sinVideo = true; PLAY.k = 0; try { PLAY.yt && PLAY.yt.destroy(); } catch(e){} PLAY.yt = null;
+  $('djYT').outerHTML = '<a id="djYT" class="djplaysv" target="_blank" rel="noopener">♪</a>'; playLink();
+  toast(porque + ': la lista corre sin video (60 s por canción) y las luces la siguen'); playPintar();
+}
+function playLink(){ const a = $('djYT'), c = PLAY.lista[PLAY.k]; if (a && a.tagName === 'A' && c){ a.href = 'https://www.youtube.com/watch?v=' + c.id; a.title = 'Abrir en YouTube: ' + c.titulo; } }
+function iniciarPlay(){
+  if (!DEMO || MINI) return;
+  PLAY.lista = ((SHOWD.plan || {}).playlist || []).filter(c => c && c.id); if (!PLAY.lista.length) return;
+  $('djPlay').hidden = false; playPintar();
+  $('djPlayAnt').onclick = () => playIr(PLAY.k - 1, PLAY.estado === 1);
+  $('djPlaySig').onclick = () => playIr(PLAY.k + 1, PLAY.estado === 1);
+  $('djPlayPP').onclick = () => { if (PLAY.sinVideo) return playReloj(PLAY.estado !== 1); if (!PLAY.yt || !PLAY.listo) return toast('Cargando el reproductor…'); PLAY.estado === 1 ? PLAY.yt.pauseVideo() : PLAY.yt.playVideo(); };
+  window.onYouTubeIframeAPIReady = () => {
+    PLAY.yt = new YT.Player('djYT', { width: 96, height: 54, videoId: PLAY.lista[0].id, playerVars: { playsinline: 1, controls: 0, rel: 0, modestbranding: 1, origin: location.origin },
+      events: { onReady: () => { PLAY.listo = true; playPintar(); }, onStateChange: e => playCambio(e.data),
+        onError: ev => { (window.__err = window.__err || []).push(PLAY.lista[PLAY.k].titulo + ':' + ev.data);
+          if (++PLAY.malos >= PLAY.lista.length){ playSinVideo('YouTube no deja reproducir los videos aquí'); return; }   // ninguno se deja: sin video, con reloj
+          toast('Este video no se deja reproducir aquí: sigue el próximo'); playIr(PLAY.k + 1, PLAY.estado === 1 || PLAY.malos > 0); } } });
+  };
+  const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(sc);
+}
 function iniciarShowDia(){
   $('djShowBtn').onclick = () => SHOWD.activo ? showDetener() : showIniciar();
   $('djShowOir').onclick = showOir;
@@ -3950,7 +4023,7 @@ function iniciarShowDia(){
   // tocar otra escena (cualquier grupo), o Apagar, apaga el show: manda el DJ
   const ap = djAplicar; djAplicar = async (i, ...r) => { if (!SHOWD.aplicando && SHOWD.activo && !(DJ_ESCENAS[i] || {}).oculta) showDetener(); return ap(i, ...r); };
   const apagar = $('djApagar').onclick; $('djApagar').onclick = (...a) => { showDetener(); return apagar && apagar(...a); };
-  showCargarPlan(); showMirarGC(); setInterval(showMirarGC, 10000); setInterval(showPaso, 1000);
+  showCargarPlan().then(iniciarPlay); showMirarGC(); setInterval(showMirarGC, 10000); setInterval(showPaso, 1000);
 }
 function iniciarDJ(){
   // la vista 3D (lo que de verdad sale por el cable) arriba, con la toma fija del escenario de frente

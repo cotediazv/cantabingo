@@ -1,5 +1,5 @@
 {
-  "_ayuda": "Plan del «Show del día» del panel del DJ. Una entrada por noche: fecha (AAAA-MM-DD), local, artista, hora de inicio y fin, y sus partes en minutos desde que parte el show. tipo: suave (baladas) o movido (canciones movidas). frente: color de los frontales (siempre parejo, sin parpadeo). paletas: colores de las luces de atrás para cada tipo. previa: colores del fondo bajo cuando para la música.",
+  "_ayuda": "Plan del «Show del día» del panel del DJ. Una entrada por noche: fecha (AAAA-MM-DD), local, artista, hora de inicio y fin, y sus partes en minutos desde que parte el show. tipo: suave (baladas) o movido (canciones movidas). frente: color de los frontales (siempre parejo, sin parpadeo). paletas: colores de las luces de atrás para cada tipo. previa: colores del fondo bajo cuando para la música. playlist (solo la demo): videos oficiales de YouTube en el orden del show, con el tipo (suave, movido o fuerte) y el BPM aproximado de cada canción; las luces de la demo siguen al reproductor.",
   "noches": [
     {
       "fecha": "2026-12-03",
@@ -9,15 +9,142 @@
       "fin": "22:00",
       "frente": "blanco_calido",
       "partes": [
-        { "desde": 0, "hasta": 10, "tipo": "suave", "nombre": "Baladas", "canciones": ["Careless Whisper", "Father Figure", "Kissing a Fool", "One More Try", "Jesus to a Child"] },
-        { "desde": 10, "hasta": 60, "tipo": "movido", "nombre": "Movidas", "canciones": ["Faith", "Last Christmas", "Wake Me Up Before You Go-Go", "Freedom! '90", "Fastlove", "Too Funky", "I'm Your Man", "Club Tropicana", "Outside"] }
+        {
+          "desde": 0,
+          "hasta": 10,
+          "tipo": "suave",
+          "nombre": "Baladas",
+          "canciones": [
+            "Careless Whisper",
+            "Father Figure",
+            "Kissing a Fool",
+            "One More Try",
+            "Jesus to a Child"
+          ]
+        },
+        {
+          "desde": 10,
+          "hasta": 60,
+          "tipo": "movido",
+          "nombre": "Movidas",
+          "canciones": [
+            "Faith",
+            "Last Christmas",
+            "Wake Me Up Before You Go-Go",
+            "Freedom! '90",
+            "Fastlove",
+            "Too Funky",
+            "I'm Your Man",
+            "Club Tropicana",
+            "Outside"
+          ]
+        }
       ],
       "paletas": {
-        "suave": ["morado", "rosa", "azul"],
-        "movido": ["rosa", "cian", "morado", "ambar"],
-        "fuerte": ["rosa", "cian", "amarillo", "morado", "rojo", "azul"]
+        "suave": [
+          "morado",
+          "rosa",
+          "azul"
+        ],
+        "movido": [
+          "rosa",
+          "cian",
+          "morado",
+          "ambar"
+        ],
+        "fuerte": [
+          "rosa",
+          "cian",
+          "amarillo",
+          "morado",
+          "rojo",
+          "azul"
+        ]
       },
-      "previa": ["ambar", "rosa"]
+      "previa": [
+        "ambar",
+        "rosa"
+      ],
+      "playlist": [
+        {
+          "id": "izGwDsrQ1eQ",
+          "titulo": "Careless Whisper",
+          "tipo": "suave",
+          "bpm": 77
+        },
+        {
+          "id": "m_9hfHvQSNo",
+          "titulo": "Father Figure",
+          "tipo": "suave",
+          "bpm": 98
+        },
+        {
+          "id": "omsBhh8vA7c",
+          "titulo": "Kissing a Fool",
+          "tipo": "suave",
+          "bpm": 72
+        },
+        {
+          "id": "bG5N3GC-m20",
+          "titulo": "One More Try",
+          "tipo": "suave",
+          "bpm": 62
+        },
+        {
+          "id": "6Cs3Pvmmv0E",
+          "titulo": "Faith",
+          "tipo": "movido",
+          "bpm": 96
+        },
+        {
+          "id": "E8gmARGvPlI",
+          "titulo": "Last Christmas",
+          "tipo": "movido",
+          "bpm": 107
+        },
+        {
+          "id": "pIgZ7gMze7A",
+          "titulo": "Wake Me Up Before You Go-Go",
+          "tipo": "fuerte",
+          "bpm": 162
+        },
+        {
+          "id": "diYAc7gB-0A",
+          "titulo": "Freedom! '90",
+          "tipo": "fuerte",
+          "bpm": 92
+        },
+        {
+          "id": "SHAQlFq6TFg",
+          "titulo": "Fastlove",
+          "tipo": "movido",
+          "bpm": 104
+        },
+        {
+          "id": "JQ2DVwSVIIo",
+          "titulo": "Too Funky",
+          "tipo": "fuerte",
+          "bpm": 102
+        },
+        {
+          "id": "6W0d9xMhZbo",
+          "titulo": "I'm Your Man",
+          "tipo": "fuerte",
+          "bpm": 133
+        },
+        {
+          "id": "WYX0sjP6Za8",
+          "titulo": "Club Tropicana",
+          "tipo": "movido",
+          "bpm": 118
+        },
+        {
+          "id": "gwZAYdHcDtU",
+          "titulo": "Outside",
+          "tipo": "fuerte",
+          "bpm": 106
+        }
+      ]
     }
   ]
 }
