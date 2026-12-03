@@ -1025,6 +1025,7 @@ namespace KRB {
     }
 
     /* Acciones sobre las luces: las usa la red (/api/...) y tambien los momentos guardados */
+    static readonly object EL = new object();
     static bool Accion(string ruta, string query) {
       if (ruta == "/api/set" || ruta == "/api/apagar" || ruta == "/api/efecto") UltimaActividad = DateTime.UtcNow;
       if (ruta == "/api/set") {
@@ -1036,6 +1037,17 @@ namespace KRB {
             string[] kv = par.Split(':');
             int ch, v;
             if (kv.Length == 2 && int.TryParse(kv[0], out ch) && int.TryParse(kv[1], out v)) Dmx.Set(ch, v, f);
+          }
+        }
+        return true;
+      }
+      // Paso 2 del retraso (29 nov): una escena entera en una sola orden (el primer paso y sus efectos), aplicada de una vez
+      if (ruta == "/api/escena") {
+        UltimaActividad = DateTime.UtcNow;
+        lock (EL) {
+          foreach (string linea in (Arg(query, "a") ?? "").Split('\n')) {
+            string l = linea.Trim(); if (l.Length == 0 || l.StartsWith("/api/escena")) continue;
+            int q = l.IndexOf('?'); try { Accion(q >= 0 ? l.Substring(0, q) : l, q >= 0 ? l.Substring(q + 1) : ""); } catch {}
           }
         }
         return true;

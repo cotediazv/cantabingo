@@ -2618,6 +2618,7 @@ async function simApi(path, params){
   }
   if (ruta === '/api/lista-momentos') return Object.keys(SIM.momentos);
   if (ruta === '/api/momento'){ if (!simMomento(conEscalon(q.get('nombre') || '', q.get('escalon')) || '')) throw new Error(404); return simEstado(); }
+  if (ruta === '/api/escena'){ (q.get('a') || '').split('\n').forEach(l => { const i = l.indexOf('?'); if (l) simAccion(i >= 0 ? l.slice(0, i) : l, new URLSearchParams(i >= 0 ? l.slice(i + 1) : '')); }); return simEstado(); }
   simAccion(ruta, q);
   return simEstado();
 }
@@ -3187,17 +3188,22 @@ async function djAplicar(i, auto){
   // se apagaban. Ahora: 1) de una vez, el primer paso de la escena nueva (y apagado lo que no usa); 2) los efectos nuevos
   // reemplazan a los viejos del mismo nombre; 3) recien al final se quitan los efectos viejos que sobran.
   const nuevos = capas.map(c => c.id);
-  let viejos = []; try { const st = await api('/api/estado'); viejos = (st.efectos || []).filter(id => !nuevos.includes(id)); } catch(e){ viejos = null; }
+  // Paso 1 del retraso (29 nov): se usan los efectos que el panel ya conoce (los relee cada 3 s) en vez de preguntarlos al Dell: un viaje menos
+  const viejos = (efectosActivos || []).filter(id => !nuevos.includes(id));
   // lo que no tocan las capas queda apagado (y los canales fijos de cada equipo en su valor)
   const base = {}; conf.grupos.forEach(g => Object.assign(base, valoresGrupo(g, {color: null, intensidad: 0})));
   capas.forEach(c => Object.keys(c.pasos[0] || {}).forEach(k => delete base[k]));
   djSeguidas().forEach(id => Object.assign(base, valoresGrupo(grupo(id))));   // las cabezas que sigue el DJ quedan como estan
   const inicio = { ...base }; capas.forEach(c => Object.assign(inicio, c.pasos[0] || {}));
+  // Paso 2 del retraso (29 nov): todo en una sola orden al Dell (/api/escena); si el Dell es antiguo y no la conoce, como antes
+  const lineas = ['/api/set?d=' + serial(inicio) + '&f=0'];
+  capas.forEach(c => lineas.push('/api/efecto?' + new URLSearchParams({id: c.id, tipo: 'sec', pasos: pasosTxt(c.pasos), t: (c.seg != null ? c.seg : c.ritmo * seg).toFixed(3), fx: c.fx, ritmo: c.ritmo})));
+  viejos.forEach(id => lineas.push('/api/efecto?' + new URLSearchParams({id, off: '1'})));
+  try { pintarEstado(await postApi('/api/escena', {a: lineas.join('\n')})); return; } catch(e){}
   await enviar(inicio, 0);
   const arrancar = () => Promise.all(capas.map(c => { const p = {tipo: 'sec', pasos: pasosTxt(c.pasos), t: (c.seg != null ? c.seg : c.ritmo * seg).toFixed(3), fx: c.fx, ritmo: c.ritmo};
     return p.pasos.length > 1500 ? efectoPost(c.id, p) : efecto(c.id, p); }));        // las largas (Standby de 9 min) van por POST
-  if (viejos === null){ await efecto('todos', {todos: 'off'}); await arrancar(); }      // no se supo que habia: como antes
-  else { await arrancar(); viejos.forEach(id => efecto(id, {off: '1'})); }
+  await arrancar(); viejos.forEach(id => efecto(id, {off: '1'}));
 }
 /* Ordenes del mini panel (pagina del karaoke de la sala light de Kennedy) */
 const MINI_ORIGEN = o => /^https:\/\/([a-z0-9-]+\.)*(onrender\.com|krbstage\.cl)$/.test(o) || /^http:\/\/localhost(:\d+)?$/.test(o);
