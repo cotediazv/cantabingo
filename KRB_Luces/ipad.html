@@ -3931,6 +3931,7 @@ $('emCerrar').onclick = () => $('editMom').classList.remove('on');
   if (DEMO) iniciarDemo();
   if (DJ) iniciarDJ(); else if (!CONTROL && !TV) iniciarEscenasDJ();
   V.yaw = giroSalon() * 0.6; V.dist = 11; V.pitch = 0.2;   // vista inicial: desde el salon, en diagonal
+  if (DJ){ tomaFija(); V.sucio = true; }   // panel del DJ: la vista parte siempre de frente (Cote, 3 dic: «la vista se queda por defecto en frontal»)
   sondear(); setInterval(sondear, 3000); sondearVista(); V.sucio = true;
 })();
 </script>
