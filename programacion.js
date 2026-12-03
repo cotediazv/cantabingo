@@ -173,6 +173,8 @@ module.exports = function programacion({ app, dir }) {
         if (p && !/\d/.test(p)) { if (XKEYS.includes(`${r}x`) && !c[`${r}x`]) o[`${r}x`] = p; else if (r === 'dj' && !c.extra) o.extra = p; }
       }
       v = clean(v, 40);
+      // Una nota pegada como persona («‼️ Jue 24 y Vier 25 Cerrado») no se guarda (Cote, 1 dic); se limpia también al arrancar
+      if (/cerrad|^[^\p{L}]/iu.test(v)) v = '';
       if (v) o[r] = v;
     }
     for (const k of XKEYS) { const v = clean(c[k], 40).replace(/\s*\(.*$/, '').replace(/\s*[x×*]?\s*\d+(?:[.,]\d+)?\s*$/i, ''); if (v && o[k.slice(0, -1)]) o[k] = v; }
@@ -250,7 +252,8 @@ module.exports = function programacion({ app, dir }) {
     // Tobalaba: «Noche de juegos +» delante del show del viernes (Cote, 28 nov; antes «BINGO +»); sin «+ Karaoke» (24 nov)
     return local === 'TOB' ? `Noche de juegos + ${t}` : t;
   }
-  const interno = (s) => Boolean(s) && (s.tipo === 'bingo' || /bingo|juego/i.test(`${s.nombre || ''}`));
+  // «Noche de juegos + Doble de …» no es interno: se paga lo que va después del «+» (Cote, 1 dic)
+  const interno = (s) => Boolean(s) && (s.tipo === 'bingo' || (/bingo|juego/i.test(`${s.nombre || ''}`) && !/\+/.test(`${s.nombre || ''}`)));
   const showVacio = (s) => !s || (!['piano', 'bingo'].includes(s.tipo) && !clean(s.nombre));
 
   // ---------- Los 3 archivos y el bloque de TURNOS ----------
@@ -308,6 +311,8 @@ module.exports = function programacion({ app, dir }) {
       if (SIN_PAGO.includes(cod)) continue; // Cote no se anota (no tiene tarifa)
       const fijo = c.montos && c.montos[r] != null ? c.montos[r] : null;
       const extra = EXTRAS.includes(r);
+      // Fer entre paréntesis, en cualquier puesto, es parte de su contrato: no se paga aparte (Cote, 1 dic)
+      if (extra && cod === 'FER') continue;
       // El turno extra no usa tarifa: siempre el monto que escribe Cote
       const monto = fijo != null ? fijo : extra ? null : tarifa(cod, ROL_TARIFA[r], l, wd);
       // Quien está en entretención y en cámara (Andrés en Tobalaba, que anima y graba) se paga una vez, salvo que su
@@ -385,9 +390,8 @@ module.exports = function programacion({ app, dir }) {
         if (c.show.banda && c.show.tipo === 'tributo') f.push('BANDA'); // solo «Banda tributo» lleva batería (Cote, 23 nov)
         filas.push(f);
         if (interno(c.show)) continue; // el bingo y los juegos son internos: no se le paga a nadie de afuera (Cote, 23 nov)
-        if (c.show.monto == null) faltan.push(`${etiquetaTurno(fecha)} ${ETQ[l]}: falta el monto del show`);
-        // Bloque del día en la pestaña del mes (el mismo orden de jueves a domingo que usa llenarMes)
-        else shows.push({ dia: parse(fecha).d, local: l, monto: c.show.monto });
+        // Sin aviso por el monto que falta: Cote los pone directo en la GLOSA (1 dic)
+        if (c.show.monto != null) shows.push({ dia: parse(fecha).d, local: l, monto: c.show.monto });
       }
     }
     const turnos = filas.map((f) => f.join('-')).join('\n');
@@ -438,7 +442,10 @@ module.exports = function programacion({ app, dir }) {
       const x = s.match(/^([^:]+):\s*(.+)$/);
       const local = x ? LOC_ETQ(x[1]) : unLocal(fecha);
       if (!local) continue;
-      cada(fecha, local, (x ? x[2] : s).trim(), x ? x[1] : '');
+      const t = (x ? x[2] : s).trim();
+      // Notas como «‼️ Jue 24 y Vier 25 Cerrado» no son personas (Cote, 1 dic)
+      if (/cerrad|^[^\p{L}]/iu.test(t)) continue;
+      cada(fecha, local, t, x ? x[1] : '');
     }
   }
   function leerShowCartelera(t, local) {
@@ -589,6 +596,7 @@ module.exports = function programacion({ app, dir }) {
     for (const d of Object.values(P.dias)) for (const c of Object.values(d)) if (c.show && c.show.nombre) ((usados[c.show.tipo] ||= new Set())).add(c.show.nombre);
     return {
       mes: `${y}-${pad(m)}`, nombre: `${titulo(MESES[m - 1])} ${y}`, fechas, personas: P.personas, tarifas: P.tarifas, horarios: P.horarios,
+      pagadores: [...new Set(Object.values(P.dias).flatMap((d) => Object.values(d)).flatMap((c) => (c.show ? [c.show.persona, c.show.artista] : [])).map((v) => clean(v, 60)).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
       tipos: TIPOS, usados: Object.fromEntries(Object.entries(usados).map(([k, v]) => [k, [...v].sort()])), locales: NOMBRE_LOCAL,
       glosa: { url: P.glosa.url || '', ultimo: P.glosa.ultimo || null },
       ajustes: P.ajustes[`${y}-${pad(m)}`] || {}, plantilla: P.plantilla, asist: P.asist[`${y}-${pad(m)}`] || {}, pasos: PASOS,
@@ -902,6 +910,35 @@ module.exports = function programacion({ app, dir }) {
   });
   app.get('/api/prog/archivos', auth, (req, res) => { const { y, m } = mesDe(req.query.m); res.json(archivos(y, m)); });
   app.post('/api/prog/importar', auth, (req, res) => res.json({ ok: true, ...importar(req.body || {}) }));
+  // Antes de cargar (pedido de Cote por Code 0, 1 dic: «que él solo me dijera cuáles son las diferencias con las anteriores»):
+  // se carga en una copia, se comparan los días del mes local por local y se vuelve atrás. No cambia nada.
+  const CAMPO_TXT = { show: 'show', dj: 'DJ', extra: 'capacitación o técnico', cantante: 'animador cantante', cantantex: 'turno extra del cantante', animador: 'animador', animadorx: 'turno extra del animador', showPor: 'hace el show', camH: 'cámara en vivo', camHx: 'turno extra en vivo', camV: 'cámara vertical', camVx: 'turno extra vertical', camNota: 'horario de cámaras', editor: 'editor', editorx: 'turno extra del editor', abierto: 'abre' };
+  const fotoCeldas = (y, m) => {
+    const o = {};
+    for (const { fecha } of fechasMes(y, m)) for (const l of LOCALES) {
+      const c = celda(fecha, l); const ab = abierto(fecha, l);
+      const v = { abierto: ab ? 'sí' : 'no', show: ab && !showVacio(c.show) ? showCartelera(c.show, l) : '' };
+      for (const k of [...ROLES, 'showPor', 'camNota']) v[k] = ab ? (c[k] || '') : '';
+      o[`${fecha}|${l}`] = v;
+    }
+    return o;
+  };
+  app.post('/api/prog/importar/previa', auth, (req, res) => {
+    const b = req.body || {}; const { y, m } = mesDe(b.mes);
+    const copia = JSON.stringify({ dias: P.dias, horarios: P.horarios, tarifas: P.tarifas, personas: P.personas });
+    const antes = fotoCeldas(y, m); const horAntes = JSON.stringify(P.horarios);
+    let despues; let horDespues; let r;
+    try { r = importar(b); despues = fotoCeldas(y, m); horDespues = JSON.stringify(P.horarios); }
+    finally { const c = JSON.parse(copia); P.dias = c.dias; P.horarios = c.horarios; P.tarifas = c.tarifas; P.personas = c.personas; }
+    const lista = [];
+    for (const k of Object.keys(antes)) {
+      const [fecha, l] = k.split('|'); const a0 = antes[k]; const a1 = despues[k];
+      const partes = Object.keys(CAMPO_TXT).filter((c) => (a0[c] || '') !== (a1[c] || '')).map((c) => `${CAMPO_TXT[c]}: ${a0[c] || '—'} → ${a1[c] || '—'}`);
+      if (partes.length) lista.push({ fecha, local: l, dia: diaTxt(fecha), etq: NOMBRE_LOCAL[l], texto: partes.join(' · ') });
+    }
+    const horarios = horAntes !== horDespues ? LOCALES.filter((l) => (JSON.parse(horAntes)[l] || '') !== (JSON.parse(horDespues)[l] || '')).map((l) => NOMBRE_LOCAL[l]) : [];
+    res.json({ lista, horarios, tarifas: r ? r.tarifas : 0 });
+  });
 
   // ---------- GLOSA (con un script que Cote pega en la planilla) ----------
   app.get('/api/prog/glosa/script', auth, (_req, res) => res.type('text/plain').send(scriptGlosa(P.glosa.clave)));
