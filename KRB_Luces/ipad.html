@@ -3677,7 +3677,7 @@ function djPagina(cab){
   $('djFrente').textContent = cab ? '⟲ Salón' : '⟲ De frente';
   V.sucio = true;
 }
-function djToma(){ if (djEstado.tomaTecho) plano([0, 1.4, 11], [0, 4.2, -1]); else tomaFija(); V.sucio = true; }
+function djToma(){ tomaFija(); V.sucio = true; }   // siempre de frente (Cote, 3 dic: «la vista se queda por defecto en frontal»); antes Standby miraba al techo
 // Salon completo visto desde arriba, EN HORIZONTAL con el escenario a la izquierda, llenando todo el recuadro
 // (Cote, 26 nov: «que el salon ocupe el rectangulo completo, para poder seguir como corresponde»): la imagen se estira
 // al tamano del recuadro (V.aspecto) y el dedo usa la misma cuenta, asi el punto calza donde se toca.
@@ -3931,7 +3931,13 @@ $('emCerrar').onclick = () => $('editMom').classList.remove('on');
   if (DEMO) iniciarDemo();
   if (DJ) iniciarDJ(); else if (!CONTROL && !TV) iniciarEscenasDJ();
   V.yaw = giroSalon() * 0.6; V.dist = 11; V.pitch = 0.2;   // vista inicial: desde el salon, en diagonal
-  if (DJ){ tomaFija(); V.sucio = true; }   // panel del DJ: la vista parte siempre de frente (Cote, 3 dic: «la vista se queda por defecto en frontal»)
+  if (DJ){ tomaFija(); V.sucio = true;   // panel del DJ: la vista parte siempre de frente (Cote, 3 dic: «la vista se queda por defecto en frontal»)
+    // y vuelve sola a la de frente si algo la mueve (una escena, un momento o alguien a mano: a los 4 s sin tocarla)
+    let tocada = 0; ['pointerdown', 'pointermove', 'wheel', 'touchmove'].forEach(ev => $('vista').addEventListener(ev, () => { tocada = performance.now(); }, { passive: true }));
+    const F = (() => { const y = V.yaw, pi = V.pitch, d = V.dist, o = [...V.objetivo]; return { y, pi, d, o }; })();
+    setInterval(() => { if (document.hidden || document.body.classList.contains('dj-cabezas') || performance.now() - tocada < 4000) return;
+      const fuera = Math.abs(V.yaw - F.y) > 0.01 || Math.abs(V.pitch - F.pi) > 0.01 || Math.abs(V.dist - F.d) > 0.05 || V.objetivo.some((v, k) => Math.abs(v - F.o[k]) > 0.05);
+      if (fuera){ tomaFija(); V.aspecto = null; V.sucio = true; } }, 1000); }
   sondear(); setInterval(sondear, 3000); sondearVista(); V.sucio = true;
 })();
 </script>
