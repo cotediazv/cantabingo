@@ -740,6 +740,27 @@ namespace KRB {
     public static string Clave = "";               // vacia = sin clave
     public static bool PedirEnWifiLocal = false;    // false = en el WiFi del local no se pide clave
     public static string Sala = "kennedy";          // los momentos que traen &sala= solo se aceptan si es esta sala (Mercado Kennedy)
+    // Show del dia (3 dic): el panel pregunta aqui que GC tiene puesta la sala light de Kennedy (la Sala no deja leerlo desde otra pagina)
+    public static string SalaUrl = "https://cantabingo.onrender.com";
+    static string gcStage = ""; static DateTime gcT = DateTime.MinValue; static bool gcPidiendo = false; static readonly object GCL = new object();
+    static string GcShow() {
+      bool pedir = false;
+      lock (GCL) { if ((DateTime.UtcNow - gcT).TotalSeconds > 8 && !gcPidiendo) { gcPidiendo = true; pedir = true; } }
+      if (pedir) new Thread(() => {
+        string st = null;
+        try {
+          ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;   // TLS 1.2
+          HttpWebRequest r = (HttpWebRequest)WebRequest.Create(SalaUrl.TrimEnd('/') + "/api/light?local=" + Sala);
+          r.Timeout = 5000; r.ReadWriteTimeout = 5000;
+          using (WebResponse w = r.GetResponse()) using (StreamReader rd = new StreamReader(w.GetResponseStream(), Encoding.UTF8)) {
+            var m = System.Text.RegularExpressions.Regex.Match(rd.ReadToEnd(), "\"stage\"\\s*:\\s*\"([a-z]*)\"");
+            st = m.Success ? m.Groups[1].Value : "";
+          }
+        } catch {}
+        lock (GCL) { if (st != null) gcStage = st; gcT = DateTime.UtcNow; gcPidiendo = false; }
+      }) { IsBackground = true }.Start();
+      lock (GCL) { return gcStage; }
+    }
     // Actualizacion automatica (Cote, 25 nov): version instalada, pedido de buscar ya, y ultima vez que alguien uso las luces
     public static string Version = "";
     public static bool PedirActualizar = false;
@@ -897,6 +918,9 @@ namespace KRB {
       // Vista 3D realista (three.js). Solo estos archivos, nada mas de la carpeta.
       if (ruta == "/vista3d.js") { Archivo(s, Path.Combine(Root, "vista3d.js"), "text/javascript; charset=utf-8"); return; }
       if (ruta == "/lib/three.module.min.js") { Archivo(s, Path.Combine(Root, "lib", "three.module.min.js"), "text/javascript; charset=utf-8"); return; }
+      // Show del dia: el plan de cada noche y el GC de la sala light de Kennedy
+      if (ruta == "/show-del-dia.json") { Archivo(s, Path.Combine(Root, "show-del-dia.json"), "application/json; charset=utf-8"); return; }
+      if (ruta == "/api/gcshow") { Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes("{\"stage\":\"" + GcShow() + "\"}")); return; }
 
       // Golpe de la musica (panel del DJ): respuesta minima, llega varias veces por segundo
       if (ruta == "/api/pulso") { Dmx.Pulsar(); lock (DJL) { djEstacion = DateTime.UtcNow; } Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes("{\"ok\":true}")); return; }
@@ -1025,6 +1049,7 @@ namespace KRB {
     }
 
     /* Acciones sobre las luces: las usa la red (/api/...) y tambien los momentos guardados */
+    static readonly object EL = new object();
     static bool Accion(string ruta, string query) {
       if (ruta == "/api/set" || ruta == "/api/apagar" || ruta == "/api/efecto") UltimaActividad = DateTime.UtcNow;
       if (ruta == "/api/set") {
@@ -1036,6 +1061,17 @@ namespace KRB {
             string[] kv = par.Split(':');
             int ch, v;
             if (kv.Length == 2 && int.TryParse(kv[0], out ch) && int.TryParse(kv[1], out v)) Dmx.Set(ch, v, f);
+          }
+        }
+        return true;
+      }
+      // Paso 2 del retraso (29 nov): una escena entera en una sola orden (el primer paso y sus efectos), aplicada de una vez
+      if (ruta == "/api/escena") {
+        UltimaActividad = DateTime.UtcNow;
+        lock (EL) {
+          foreach (string linea in (Arg(query, "a") ?? "").Split('\n')) {
+            string l = linea.Trim(); if (l.Length == 0 || l.StartsWith("/api/escena")) continue;
+            int q = l.IndexOf('?'); try { Accion(q >= 0 ? l.Substring(0, q) : l, q >= 0 ? l.Substring(q + 1) : ""); } catch {}
           }
         }
         return true;
@@ -1324,6 +1360,8 @@ $estadoCable = if ([KRB.Dmx]::Conectado) { "cable conectado (" + [KRB.Dmx]::Puer
 [KRB.Bitacora]::Anotar("Se abrio la suite de luces (" + $estadoCable + ")")
 # Standby automatico de las 19:00 (jue a sab): solo si luces.json lo pide (Cote, 28 nov: desactivado hasta la proxima semana)
 [KRB.Obs]::StandbyAuto = ($cfg.standby_automatico -eq $true)
+# Show del dia: de donde se lee el GC SHOW de la sala light (la misma Sala de siempre)
+[KRB.Web]::SalaUrl = if ($cfg.sala_url) { [string]$cfg.sala_url } else { "https://cantabingo.onrender.com" }
 [KRB.Obs]::Iniciar($root)
 [KRB.Web]::CargarMaster()
 [KRB.Web]::CargarSesiones()

@@ -1,0 +1,23 @@
+{
+  "_ayuda": "Plan del «Show del día» del panel del DJ. Una entrada por noche: fecha (AAAA-MM-DD), local, artista, hora de inicio y fin, y sus partes en minutos desde que parte el show. tipo: suave (baladas) o movido (canciones movidas). frente: color de los frontales (siempre parejo, sin parpadeo). paletas: colores de las luces de atrás para cada tipo. previa: colores del fondo bajo cuando para la música.",
+  "noches": [
+    {
+      "fecha": "2026-12-03",
+      "local": "kennedy",
+      "artista": "Doble de George Michael",
+      "inicio": "21:00",
+      "fin": "22:00",
+      "frente": "blanco_calido",
+      "partes": [
+        { "desde": 0, "hasta": 10, "tipo": "suave", "nombre": "Baladas", "canciones": ["Careless Whisper", "Father Figure", "Kissing a Fool", "One More Try", "Jesus to a Child"] },
+        { "desde": 10, "hasta": 60, "tipo": "movido", "nombre": "Movidas", "canciones": ["Faith", "Last Christmas", "Wake Me Up Before You Go-Go", "Freedom! '90", "Fastlove", "Too Funky", "I'm Your Man", "Club Tropicana", "Outside"] }
+      ],
+      "paletas": {
+        "suave": ["morado", "rosa", "azul"],
+        "movido": ["rosa", "cian", "morado", "ambar"],
+        "fuerte": ["rosa", "cian", "amarillo", "morado", "rojo", "azul"]
+      },
+      "previa": ["ambar", "rosa"]
+    }
+  ]
+}

@@ -83,15 +83,26 @@ For Each p In wmi.ExecQuery("SELECT CommandLine FROM Win32_Process WHERE Name='w
   End If
 Next
 If n > 1 Then WScript.Quit
+' Si Windows no responde la consulta (WMI, 28 nov 19:45) el vigilante NO se cae: lo intenta de nuevo en la vuelta siguiente.
+' Cada vuelta deja la hora en latido.txt, para que el programa de luces sepa que sigue vivo.
+On Error Resume Next
 Do
   If fso.FileExists("$dir\detenida.txt") Then WScript.Quit
-  vivo = False
-  For Each p In wmi.ExecQuery("SELECT CommandLine FROM Win32_Process WHERE Name='$(Split-Path $nav -Leaf)'")
+  Set f = fso.CreateTextFile("$dir\latido.txt", True) : f.Write Now : f.Close
+  vivo = False : fallo = False
+  Err.Clear
+  Set lista = wmi.ExecQuery("SELECT CommandLine FROM Win32_Process WHERE Name='$(Split-Path $nav -Leaf)'")
+  For Each p In lista
+    If Err.Number <> 0 Then Exit For
     If Not IsNull(p.CommandLine) Then
       If InStr(LCase(p.CommandLine), "krb_estacion") > 0 Then vivo = True
     End If
   Next
-  If Not vivo Then sh.Run """$nav"" $($comun.Replace('"', '""')) --window-position=-32000,-32000", 0, False
+  If Err.Number <> 0 Then
+    fallo = True : Err.Clear
+    Set wmi = GetObject("winmgmts:\\.\root\cimv2")
+  End If
+  If Not vivo And Not fallo Then sh.Run """$nav"" $($comun.Replace('"', '""')) --window-position=-32000,-32000", 0, False
   WScript.Sleep 30000
 Loop
 "@
