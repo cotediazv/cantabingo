@@ -17,10 +17,10 @@
   }
  },
  {
-  "name": "2026-12-04_mercado-kennedy_piano-man",
+  "name": "2026-12-11_mercado-kennedy_piano-man",
   "q": {
    "l": "kennedy",
-   "fecha": "Viernes <b>04 · 11 · 18</b> · Diciembre",
+   "fecha": "Viernes <b>11 · 18</b> · Diciembre",
    "tipo": "",
    "lugar": "4.º piso · <span>Parque Arauco</span> · Edificio Oriente",
    "ajuste": "recorte",
@@ -31,8 +31,11 @@
    "foto": "fotos-trabajo/K02-Piano-Man-1-post.png",
    "mas": "",
    "fotoH": "fotos-trabajo/K02-Piano-Man-1-historia.png",
-   "fechaPagina": "Viernes 4, 11 y 18 de diciembre",
-   "fit": "1"
+   "fechaPagina": "Viernes 11 y 18 de diciembre",
+   "fit": "1",
+   "op": "2",
+   "lay": "2",
+   "full": "1"
   }
  },
  {
@@ -326,6 +329,26 @@
    "mas": "",
    "dx": "-60",
    "seg": "64,36"
+  }
+ },
+ {
+  "name": "2026-12-04_mercado-kennedy_especial-divas",
+  "q": {
+   "l": "kennedy",
+   "fecha": "Viernes <b>04</b> · Diciembre",
+   "tipo": "",
+   "lugar": "4.º piso · <span>Parque Arauco</span> · Edificio Oriente",
+   "ajuste": "recorte",
+   "antes": "",
+   "titulo": "Especial Divas",
+   "mas": "Por Loretto Canales",
+   "horas": "19:00=Música;20:30=Previa;21:00=Show;22:00=Karaoke",
+   "dest": "Show",
+   "foto": "fotos-trabajo/K-Loreto-Canales.png",
+   "fotoH": "fotos-trabajo/K-Loreto-Canales.png",
+   "op": "2",
+   "lay": "2",
+   "full": "1"
   }
  }
 ]
