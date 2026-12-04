@@ -1945,14 +1945,26 @@ function lucesMini() {
   // 3 Show suave, 4 Show, 5 Show alto, 6 Show fuerte, 7 Fiesta. Stand By, Previa, Show y Fiesta dejan el fader en 1, 2, 3 y 7.
   // Solo «Cabezas al escenario». Estrobo con su propio botón (se prende y se apaga con el mismo; bloqueado en la Previa).
   // Lo que el Dell todavía no entiende va bloqueado con «pronto» (Code 0); se habilita solo cuando el panel de Code 4 avisa v: 2.
-  const LM_ESC = [['Stand By', '#6d7bd8', 1, '🌙 '], ['Previa', '#f4bf5a', 2, '🎹 '], ['Balada', '#7a5cff'], ['Ámbar cálido', '#ffb347'], ['Azul profundo', '#2f6bff'],
+  let LM_ESC = [['Stand By', '#6d7bd8', 1, '🌙 '], ['Previa', '#f4bf5a', 2, '🎹 '], ['Balada', '#7a5cff'], ['Ámbar cálido', '#ffb347'], ['Azul profundo', '#2f6bff'],
     ['Morado', '#9b59ff'], ['Rosa', '#ff6fb5'], ['Cian', '#3fd0e8'], ['Karaoke', '#47b8e6'], ['Foco al artista', '#ffffff'], ['Aplausos', '#f4bf5a'],
     ['Pop colores', '#e0338f'], ['Rojo intenso', '#e5413a'], ['Show', '#47b8e6', 3, '🎤 '], ['Karaoke fiesta', '#e0338f'], ['Barrido cabezas', '#47b8e6'],
     ['Rock', '#e5413a'], ['Cumpleaños', '#ff7ac8'], ['Apagón + foco', '#888'], ['Fiesta', '#e0338f', 7, '🎉 ']];
   const LM_GRUPO = { 1: 'Standby', 2: 'Previa', 3: 'Show', 7: 'Fiesta' }; // lo que entiende el panel de las luces de hoy
   const LM_NIV = ['Oscuro', 'Standby', 'Previa', 'Show suave', 'Show', 'Show alto', 'Show fuerte', 'Fiesta'];
   bar.insertAdjacentHTML('afterbegin', '<button type="button" class="lm-tab"></button>');
-  bar.querySelector('.lm-tit').insertAdjacentHTML('afterend', `<div class="lm-x"><div class="lm-sc">${LM_ESC.map(([n, c, , ic]) => `<button type="button" data-esc="${esc(n)}" style="--c:${c}">${ic || ''}${esc(n)}</button>`).join('')}<button type="button" class="lm-cab" data-cab="escenario"><small>CABEZAS</small>🎯 Al escenario</button></div>
+  // Las escenas y sus familias las manda el Dell (escenas: [{n, grupo}] en el estado v: 2; Cote, 4 dic: «las escenas tienen que
+  // tener una lógica entre sí»): un título por familia y sus escenas debajo, en el orden que vienen. La lista de aquí es la inicial.
+  const LM_FAM = ['#47b8e6', '#f4bf5a', '#c45cff', '#ffffff', '#e5413a', '#e0338f'];
+  let lmFams = [];
+  const escHtml = () => {
+    let fam = null; let k = -1;
+    return LM_ESC.map(([n, c, , ic, f]) => {
+      let h = '';
+      if (f && f !== fam) { fam = f; k++; h = `<p class="lm-fam" style="--c:${LM_FAM[k % LM_FAM.length]}">${esc(f)}</p>`; }
+      return `${h}<button type="button" data-esc="${esc(n)}" style="--c:${f ? LM_FAM[k % LM_FAM.length] : c}">${ic || ''}${esc(n)}</button>`;
+    }).join('') + '<button type="button" class="lm-cab" data-cab="escenario"><small>CABEZAS</small>🎯 Al escenario</button>';
+  };
+  bar.querySelector('.lm-tit').insertAdjacentHTML('afterend', `<div class="lm-x"><div class="lm-sc">${escHtml()}</div>
     <div class="lm-fd"><small>ACTITUD</small><b class="lm-nv"></b><div class="lm-tr">${LM_NIV.map((t, n) => `<button type="button" data-n="${n}">${n} ${t}</button>`).join('')}</div></div></div>`);
   bar.querySelector('.lm-off').insertAdjacentHTML('beforebegin', '<button type="button" class="lm-est">⚡ Estrobo</button>');
   document.body.appendChild(bar); document.body.classList.add('lm-on');
@@ -2015,17 +2027,27 @@ function lucesMini() {
     bar.querySelectorAll('[data-g]').forEach((x) => x.classList.toggle('on', x.dataset.g === LM_GRUPO[n]));
     if (v2) { mandar({ escena: e[0] }); mandar({ actitud: n }); } else mandar({ grupo: LM_GRUPO[n] });
   };
-  bar.querySelectorAll('[data-esc]').forEach((x) => { x.onclick = () => {
-    if (x.disabled) return;
-    const e = LM_ESC.find((y) => y[0] === x.dataset.esc);
-    if (e[2]) { base(e[2]); return; }
-    escAhora = e[0]; pintar(); mandar({ escena: e[0] });
-  }; });
+  const enlazar = () => {
+    bar.querySelectorAll('[data-esc]').forEach((x) => { x.onclick = () => {
+      if (x.disabled) return;
+      const e = LM_ESC.find((y) => y[0] === x.dataset.esc);
+      if (e[2]) { base(e[2]); return; }
+      escAhora = e[0]; pintar(); mandar({ escena: e[0] });
+    }; });
+    bar.querySelector('[data-cab]').onclick = () => { if (v2) mandar({ cabezas: 'escenario' }); };
+  };
+  enlazar();
   bar.querySelectorAll('.lm-tr [data-n]').forEach((x) => { x.onclick = () => { if (!v2) return; actitud = +x.dataset.n; pintar(); mandar({ actitud }); }; });
-  bar.querySelector('[data-cab]').onclick = () => { if (v2) mandar({ cabezas: 'escenario' }); };
   bar.querySelector('.lm-est').onclick = () => { if (!v2 || actitud === 2) return; estOn = !estOn; pintar(); mandar({ estrobo: estOn }); };
   lmEstado = (st) => { // lo que avisa el panel de Code 4
-    if (st.v >= 2) { v2 = true; if (st.actitud != null) actitud = +st.actitud; if (st.estrobo != null) estOn = !!st.estrobo; if (st.escena) escAhora = st.escena; }
+    if (st.v >= 2) {
+      v2 = true; if (st.actitud != null) actitud = +st.actitud; if (st.estrobo != null) estOn = !!st.estrobo; if (st.escena) escAhora = st.escena;
+      if (Array.isArray(st.escenas) && st.escenas.length) {
+        const l = st.escenas.filter((e) => e && e.n).map((e) => { const b = LM_ESC.find((y) => y[0] === e.n); return [String(e.n), b ? b[1] : '#888', b ? b[2] : undefined, b ? b[3] : '', String(e.grupo || '')]; });
+        const firma = JSON.stringify(l);
+        if (firma !== JSON.stringify(lmFams)) { lmFams = l; LM_ESC = LM_ESC.filter((y) => y[2] && !l.some((z) => z[0] === y[0])).map((y) => y.slice(0, 4).concat('Bases')).concat(l); const sc = bar.querySelector('.lm-sc'); sc.innerHTML = escHtml(); sc.classList.toggle('lm-fams', l.some((e) => e[4])); enlazar(); }
+      }
+    }
     else { const n = Object.keys(LM_GRUPO).find((k) => LM_GRUPO[k] === st.grupo); if (n) { actitud = +n; escAhora = LM_ESC.find((y) => y[2] === +n)[0]; } }
     pintar();
   };
