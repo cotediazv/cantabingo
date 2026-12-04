@@ -4182,3 +4182,5 @@ body.lm-on #toast { bottom: calc(var(--lm-h, 110px) + 12px); z-index: 41; }
 .lm-tr button { flex: 1; min-height: 0; padding: 0 6px; border-radius: 6px; background: #232232; border: 1px solid rgba(255, 255, 255, .12); color: #bdb8d0; font-size: .66rem; font-weight: 800; text-align: left; }
 .lm-tr button.f { background: linear-gradient(90deg, #f4bf5a, #ffd98a); border-color: #f4bf5a; color: #14131c; }
 .lm-tr button.on { outline: 2px solid #fff; outline-offset: -2px; }
+.lm-sc .lm-cab { --c: #f4bf5a; background: #1d1c2a; }
+.lm-fd small { text-align: center; }

@@ -1940,21 +1940,20 @@ function lucesMini() {
     <div class="lm-i"><span>💡</span><input type="range" min="0" max="100" value="100" aria-label="Intensidad de las luces"><b>100%</b><button type="button" class="lm-off" title="Apagar todas las luces">⏻ Apagar</button></div>
     <p class="lm-msg" hidden></p>`;
   // Control desplegable (pedidos de Cote, 4 dic: «una pestaña la cual él pueda expandirla… hasta los botones del GC y tapar la
-  // parte del karaoke»; solo celular; las escenas de menos a más; fader vertical de intensidad al costado). Calza con la
-  // suite de Code 4 (orden de Code 0, rama code4/reglas-cote): sus escenas, sus 7 niveles (Muy baja … Locura, nunca cambian
-  // solos) y el estrobo que se prende y se apaga con el mismo botón. Lo que el Dell todavía no entiende va bloqueado con
-  // «pronto» (Code 0: no mostrar botones muertos); se habilita solo cuando el panel de Code 4 avisa `v: 2`.
-  const LM_ORDEN = ['Standby', 'Previa', 'Animado', 'Show', 'Fiesta', 'Locura'];
-  const LM_COL = { Standby: '#6d7bd8', Previa: '#f4bf5a', Animado: '#3fd0e8', Show: '#e5413a', Fiesta: '#e0338f', Locura: '#ff3fa0' };
-  const LM_BASE = { Standby: 'Azul', Previa: 'Piano bar', Show: 'Rock azul', Fiesta: 'Fiesta' }; // la primera escena de cada grupo: la que pone {grupo}
-  let lmEsc = [['Standby', 'Azul'], ['Standby', 'Atardecer'], ['Standby', 'Lavanda'], ['Standby', 'Agua'], ['Previa', 'Piano bar'], ['Previa', 'Jazz azul'],
-    ['Previa', 'Vino'], ['Previa', 'Dorado'], ['Animado', 'Cara y techo'], ['Animado', 'Ola'], ['Animado', 'Constelación'], ['Animado', 'Creatividad'],
-    ['Show', 'Rock azul'], ['Show', 'Rock rojo'], ['Show', 'Golpes'], ['Show', 'Arcoíris'], ['Show', 'Colores'], ['Show', 'Estrobo'], ['Show', 'Arriba/abajo'],
-    ['Fiesta', 'Fiesta'], ['Fiesta', 'Disco'], ['Fiesta', 'Pista']];
-  const LM_NIV = ['Muy baja', 'Baja', 'Media', 'Media alta', 'Alta', 'Súper alta', 'Locura'];
+  // parte del karaoke»; solo celular). Modelo de Cote (confirmado por Code 0 a Code 4): las escenas son PALETAS de colores,
+  // ordenadas de menos a más, y el fader vertical es la ACTITUD de la luz (no el brillo): 0 Oscuro, 1 Standby, 2 Previa,
+  // 3 Show suave, 4 Show, 5 Show alto, 6 Show fuerte, 7 Fiesta. Stand By, Previa, Show y Fiesta dejan el fader en 1, 2, 3 y 7.
+  // Solo «Cabezas al escenario». Estrobo con su propio botón (se prende y se apaga con el mismo; bloqueado en la Previa).
+  // Lo que el Dell todavía no entiende va bloqueado con «pronto» (Code 0); se habilita solo cuando el panel de Code 4 avisa v: 2.
+  const LM_ESC = [['Stand By', '#6d7bd8', 1, '🌙 '], ['Previa', '#f4bf5a', 2, '🎹 '], ['Balada', '#7a5cff'], ['Ámbar cálido', '#ffb347'], ['Azul profundo', '#2f6bff'],
+    ['Morado', '#9b59ff'], ['Rosa', '#ff6fb5'], ['Cian', '#3fd0e8'], ['Karaoke', '#47b8e6'], ['Foco al artista', '#ffffff'], ['Aplausos', '#f4bf5a'],
+    ['Pop colores', '#e0338f'], ['Rojo intenso', '#e5413a'], ['Show', '#47b8e6', 3, '🎤 '], ['Karaoke fiesta', '#e0338f'], ['Barrido cabezas', '#47b8e6'],
+    ['Rock', '#e5413a'], ['Cumpleaños', '#ff7ac8'], ['Apagón + foco', '#888'], ['Fiesta', '#e0338f', 7, '🎉 ']];
+  const LM_GRUPO = { 1: 'Standby', 2: 'Previa', 3: 'Show', 7: 'Fiesta' }; // lo que entiende el panel de las luces de hoy
+  const LM_NIV = ['Oscuro', 'Standby', 'Previa', 'Show suave', 'Show', 'Show alto', 'Show fuerte', 'Fiesta'];
   bar.insertAdjacentHTML('afterbegin', '<button type="button" class="lm-tab"></button>');
-  bar.querySelector('.lm-tit').insertAdjacentHTML('afterend', `<div class="lm-x"><div class="lm-sc"></div>
-    <div class="lm-fd"><small>INTENSIDAD</small><b class="lm-nv"></b><div class="lm-tr">${LM_NIV.map((t, n) => `<button type="button" data-n="${n}">${t}</button>`).join('')}</div></div></div>`);
+  bar.querySelector('.lm-tit').insertAdjacentHTML('afterend', `<div class="lm-x"><div class="lm-sc">${LM_ESC.map(([n, c, , ic]) => `<button type="button" data-esc="${esc(n)}" style="--c:${c}">${ic || ''}${esc(n)}</button>`).join('')}<button type="button" class="lm-cab" data-cab="escenario"><small>CABEZAS</small>🎯 Al escenario</button></div>
+    <div class="lm-fd"><small>ACTITUD</small><b class="lm-nv"></b><div class="lm-tr">${LM_NIV.map((t, n) => `<button type="button" data-n="${n}">${n} ${t}</button>`).join('')}</div></div></div>`);
   bar.querySelector('.lm-off').insertAdjacentHTML('beforebegin', '<button type="button" class="lm-est">⚡ Estrobo</button>');
   document.body.appendChild(bar); document.body.classList.add('lm-on');
   // El espacio al final de la página mide lo mismo que la barra (con o sin su línea de aviso), para que no tape lo último
@@ -1995,47 +1994,44 @@ function lucesMini() {
   const abrir = (on) => { bar.classList.toggle('lm-open', on); tab.textContent = on ? '▼ VOLVER AL KARAOKE' : '▲ MÁS LUCES'; store.set('lmOpen', on ? '1' : ''); lmAlto(); };
   tab.onclick = () => abrir(!bar.classList.contains('lm-open'));
   window.addEventListener('resize', lmAlto);
-  let v2 = false; let nivel = -1; let estOn = false; let grupoAhora = ''; let escAhora = '';
+  let v2 = false; let actitud = -1; let estOn = false; let escAhora = '';
   const pintar = () => {
     bar.classList.toggle('lm-v1', !v2);
     bar.querySelectorAll('[data-esc]').forEach((x) => {
-      const base = LM_BASE[x.dataset.grupo] === x.dataset.esc; const ok = v2 || base;
-      x.disabled = !ok; x.classList.toggle('pronto', !ok);
-      x.classList.toggle('on', v2 ? x.dataset.esc === escAhora : base && x.dataset.grupo === grupoAhora);
+      const e = LM_ESC.find((y) => y[0] === x.dataset.esc); const ok = v2 || !!(e && e[2]);
+      x.disabled = !ok; x.classList.toggle('pronto', !ok); x.classList.toggle('on', x.dataset.esc === escAhora);
     });
-    bar.querySelectorAll('.lm-tr [data-n]').forEach((x) => { x.disabled = !v2; x.classList.toggle('f', v2 && +x.dataset.n <= nivel); x.classList.toggle('on', v2 && +x.dataset.n === nivel); });
-    bar.querySelector('.lm-nv').textContent = v2 ? (LM_NIV[nivel] || '—') : 'pronto';
-    const est = bar.querySelector('.lm-est'); const enPrevia = grupoAhora === 'Previa';
+    const cab = bar.querySelector('[data-cab]'); cab.disabled = !v2; cab.classList.toggle('pronto', !v2);
+    bar.querySelectorAll('.lm-tr [data-n]').forEach((x) => { x.disabled = !v2; x.classList.toggle('pronto', !v2); x.classList.toggle('f', +x.dataset.n > 0 && +x.dataset.n <= actitud); x.classList.toggle('on', +x.dataset.n === actitud); });
+    bar.querySelector('.lm-nv').textContent = actitud >= 0 ? `${actitud} ${LM_NIV[actitud]}` : '—';
+    const est = bar.querySelector('.lm-est'); const enPrevia = actitud === 2;
     est.disabled = !v2 || enPrevia; est.classList.toggle('pronto', !v2); est.classList.toggle('on', v2 && estOn);
     est.textContent = !v2 ? '⚡ Estrobo · pronto' : enPrevia ? '⚡ Estrobo (no en la Previa)' : estOn ? '⚡ Estrobo encendido · tocar para apagar' : '⚡ Estrobo';
   };
-  const armar = () => {
-    const orden = (g) => { const k = LM_ORDEN.indexOf(g); return k < 0 ? 99 : k; };
-    const lista = lmEsc.map((e, k) => [e[0], e[1], k]).sort((x, y) => orden(x[0]) - orden(y[0]) || x[2] - y[2]);
-    bar.querySelector('.lm-sc').innerHTML = lista.map(([g, n]) => `<button type="button" data-esc="${esc(n)}" data-grupo="${esc(g)}" style="--c:${LM_COL[g] || '#888'}"><small>${esc(g === 'Standby' ? 'Stand By' : g)}</small>${esc(n)}</button>`).join('');
-    bar.querySelectorAll('[data-esc]').forEach((x) => { x.onclick = () => {
-      if (x.disabled) return;
-      escAhora = x.dataset.esc; grupoAhora = x.dataset.grupo; pintar();
-      mandar(v2 ? { escena: x.dataset.esc } : { grupo: x.dataset.grupo });
-    }; });
-    pintar();
+  // Las 4 bases (en la grilla y en el control recogido) dejan el fader en 1, 2, 3 y 7. Con el Dell de hoy mandan su grupo;
+  // con el Dell nuevo, la paleta y la actitud
+  const base = (n) => {
+    const e = LM_ESC.find((y) => y[2] === n); escAhora = e[0]; actitud = n; pintar();
+    bar.querySelectorAll('[data-g]').forEach((x) => x.classList.toggle('on', x.dataset.g === LM_GRUPO[n]));
+    if (v2) { mandar({ escena: e[0] }); mandar({ actitud: n }); } else mandar({ grupo: LM_GRUPO[n] });
   };
-  bar.querySelectorAll('.lm-tr [data-n]').forEach((x) => { x.onclick = () => { if (!v2) return; nivel = +x.dataset.n; pintar(); mandar({ nivel }); }; });
-  bar.querySelector('.lm-est').onclick = () => { if (!v2 || grupoAhora === 'Previa') return; estOn = !estOn; pintar(); mandar({ estrobo: 'cambiar' }); };
+  bar.querySelectorAll('[data-esc]').forEach((x) => { x.onclick = () => {
+    if (x.disabled) return;
+    const e = LM_ESC.find((y) => y[0] === x.dataset.esc);
+    if (e[2]) { base(e[2]); return; }
+    escAhora = e[0]; pintar(); mandar({ escena: e[0] });
+  }; });
+  bar.querySelectorAll('.lm-tr [data-n]').forEach((x) => { x.onclick = () => { if (!v2) return; actitud = +x.dataset.n; pintar(); mandar({ actitud }); }; });
+  bar.querySelector('[data-cab]').onclick = () => { if (v2) mandar({ cabezas: 'escenario' }); };
+  bar.querySelector('.lm-est').onclick = () => { if (!v2 || actitud === 2) return; estOn = !estOn; pintar(); mandar({ estrobo: estOn }); };
   lmEstado = (st) => { // lo que avisa el panel de Code 4
-    grupoAhora = st.grupo || ''; escAhora = st.escena || '';
-    if (st.v >= 2) {
-      const nuevo = !v2; v2 = true;
-      if (st.nivel != null) nivel = +st.nivel;
-      if (st.estrobo != null) estOn = !!st.estrobo;
-      if (Array.isArray(st.escenas) && st.escenas.length) { const l = st.escenas.map((e) => [String(e.grupo || ''), String(e.n || '')]).filter((e) => e[1]); if (JSON.stringify(l) !== JSON.stringify(lmEsc)) { lmEsc = l; armar(); return; } }
-      if (nuevo) { armar(); return; }
-    }
+    if (st.v >= 2) { v2 = true; if (st.actitud != null) actitud = +st.actitud; if (st.estrobo != null) estOn = !!st.estrobo; if (st.escena) escAhora = st.escena; }
+    else { const n = Object.keys(LM_GRUPO).find((k) => LM_GRUPO[k] === st.grupo); if (n) { actitud = +n; escAhora = LM_ESC.find((y) => y[2] === +n)[0]; } }
     pintar();
   };
-  armar();
+  pintar();
   abrir(store.get('lmOpen') === '1');
-  bar.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => { bar.querySelectorAll('[data-g]').forEach((x) => x.classList.toggle('on', x === b)); mandar({ grupo: b.dataset.g }); }; });
+  bar.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => base(+Object.keys(LM_GRUPO).find((k) => LM_GRUPO[k] === b.dataset.g)); });
   let t = null;
   bar.querySelector('.lm-i input').oninput = (e) => { bar.querySelector('.lm-i b').textContent = `${e.target.value}%`; clearTimeout(t); t = setTimeout(() => mandar({ int: +e.target.value }), 120); };
   bar.querySelector('.lm-off').onclick = () => { bar.querySelectorAll('[data-g]').forEach((x) => x.classList.remove('on')); mandar({ apagar: 1 }); };
