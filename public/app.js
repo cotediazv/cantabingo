@@ -1965,7 +1965,7 @@ function lucesMini() {
     }).join('') + '<button type="button" class="lm-cab" data-cab="escenario"><small>CABEZAS</small>🎯 Al escenario</button>';
   };
   bar.querySelector('.lm-tit').insertAdjacentHTML('afterend', `<div class="lm-x"><div class="lm-sc">${escHtml()}</div>
-    <div class="lm-fd"><small>ACTITUD</small><b class="lm-nv"></b><div class="lm-tr">${LM_NIV.map((t, n) => `<button type="button" data-n="${n}">${n} ${t}</button>`).join('')}</div></div></div>`);
+    <div class="lm-fd"><small>ACTITUD</small><b class="lm-nv"></b><div class="lm-tr">${LM_NIV.map((t, n) => `<button type="button" data-n="${n}">${n} ${t}</button>`).join('')}</div><button type="button" class="lm-auto">Auto</button></div></div>`);
   bar.querySelector('.lm-off').insertAdjacentHTML('beforebegin', '<button type="button" class="lm-est">⚡ Estrobo</button>');
   document.body.appendChild(bar); document.body.classList.add('lm-on');
   // El espacio al final de la página mide lo mismo que la barra (con o sin su línea de aviso), para que no tape lo último
@@ -2006,7 +2006,9 @@ function lucesMini() {
   const abrir = (on) => { bar.classList.toggle('lm-open', on); tab.textContent = on ? '▼ VOLVER AL KARAOKE' : '▲ MÁS LUCES'; store.set('lmOpen', on ? '1' : ''); lmAlto(); };
   tab.onclick = () => abrir(!bar.classList.contains('lm-open'));
   window.addEventListener('resize', lmAlto);
-  let v2 = false; let actitud = -1; let estOn = false; let escAhora = '';
+  // Auto de la actitud (Cote, 4 dic 01:31: «La intensidad automática yo dije que sí la hicieran»; aprobado por Code 0): apagado
+  // al empezar; el Dell la mueve solo entre 3 y 6; si el DJ toca el fader, se apaga
+  let v2 = false; let actitud = -1; let estOn = false; let escAhora = ''; let nivAuto = false;
   const pintar = () => {
     bar.classList.toggle('lm-v1', !v2);
     bar.querySelectorAll('[data-esc]').forEach((x) => {
@@ -2018,6 +2020,8 @@ function lucesMini() {
     bar.querySelector('.lm-nv').textContent = actitud >= 0 ? `${actitud} ${LM_NIV[actitud]}` : '—';
     const est = bar.querySelector('.lm-est'); const enPrevia = actitud === 2;
     est.disabled = !v2 || enPrevia; est.classList.toggle('pronto', !v2); est.classList.toggle('on', v2 && estOn);
+    const au = bar.querySelector('.lm-auto'); au.disabled = !v2; au.classList.toggle('pronto', !v2); au.classList.toggle('on', v2 && nivAuto);
+    au.textContent = !v2 ? 'Auto · pronto' : nivAuto ? 'Auto ✓' : 'Auto';
     est.textContent = !v2 ? '⚡ Estrobo · pronto' : enPrevia ? '⚡ Estrobo (no en la Previa)' : estOn ? '⚡ Estrobo encendido · tocar para apagar' : '⚡ Estrobo';
   };
   // Las 4 bases (en la grilla y en el control recogido) dejan el fader en 1, 2, 3 y 7. Con el Dell de hoy mandan su grupo;
@@ -2037,11 +2041,12 @@ function lucesMini() {
     bar.querySelector('[data-cab]').onclick = () => { if (v2) mandar({ cabezas: 'escenario' }); };
   };
   enlazar();
-  bar.querySelectorAll('.lm-tr [data-n]').forEach((x) => { x.onclick = () => { if (!v2) return; actitud = +x.dataset.n; pintar(); mandar({ actitud }); }; });
+  bar.querySelectorAll('.lm-tr [data-n]').forEach((x) => { x.onclick = () => { if (!v2) return; actitud = +x.dataset.n; if (nivAuto) { nivAuto = false; mandar({ nivAuto: false }); } pintar(); mandar({ actitud }); }; });
+  bar.querySelector('.lm-auto').onclick = () => { if (!v2) return; nivAuto = !nivAuto; pintar(); mandar({ nivAuto }); };
   bar.querySelector('.lm-est').onclick = () => { if (!v2 || actitud === 2) return; estOn = !estOn; pintar(); mandar({ estrobo: estOn }); };
   lmEstado = (st) => { // lo que avisa el panel de Code 4
     if (st.v >= 2) {
-      v2 = true; if (st.actitud != null) actitud = +st.actitud; if (st.estrobo != null) estOn = !!st.estrobo; if (st.escena) escAhora = st.escena;
+      v2 = true; if (st.actitud != null) actitud = +st.actitud; if (st.estrobo != null) estOn = !!st.estrobo; if (st.escena) escAhora = st.escena; if (st.nivAuto != null) nivAuto = !!st.nivAuto;
       if (Array.isArray(st.escenas) && st.escenas.length) {
         const l = st.escenas.filter((e) => e && e.n).map((e) => { const b = LM_ESC.find((y) => y[0] === e.n); return [String(e.n), b ? b[1] : '#888', b ? b[2] : undefined, b ? b[3] : '', String(e.grupo || '')]; });
         const firma = JSON.stringify(l);
