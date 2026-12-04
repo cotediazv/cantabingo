@@ -1069,7 +1069,7 @@
   function sShow() {
     get('/api/light/cartelera?local=' + VENUE, function (c) {
       if (cur !== 'sala') return;
-      view.innerHTML = '<div class="abs g-title g-tagw s-tag"><span>' + se('⭐ El show de esta noche') + '</span></div><div class="abs s-hero" style="top:30rem"><b class="big' + tv('', ' fit') + '" style="display:block">' + (c && c.show ? showHtml(c.show) : 'KRB Stage') + '</b></div>' + qrFoot();
+      view.innerHTML = '<div class="abs g-title g-tagw s-tag"><span>' + se('⭐ El show de esta noche') + '</span></div><div class="abs s-hero" style="top:30rem"><b class="big' + tv('', ' fit') + '" style="display:block">' + (c && (c.showSolo || c.show) ? showHtml(c.showSolo || c.show) : 'KRB Stage') + '</b></div>' + qrFoot();
       fitAll();
     });
   }

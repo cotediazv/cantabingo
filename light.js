@@ -57,9 +57,14 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
 
   // ---------- GLOSA ----------
   const glosa = {}; // local -> { data, at, error }
-  async function readGlosa(venue) {
+  const leyendo = {}; // local -> lectura en curso (nunca dos a la vez por local)
+  function readGlosa(venue) {
     const c = glosa[venue];
-    if (c && Date.now() - c.at < GLOSA_MS) return c;
+    if (c && Date.now() - c.at < GLOSA_MS) return Promise.resolve(c);
+    if (!leyendo[venue]) leyendo[venue] = leerGlosa(venue, c).finally(() => { leyendo[venue] = null; });
+    return leyendo[venue];
+  }
+  async function leerGlosa(venue, c) {
     try {
       // GLOSA_TEST_URL solo se usa en pruebas locales (sin acceso a Google)
       const r = await fetch(`${process.env.GLOSA_TEST_URL || GLOSA[venue]}?modo=json`, { redirect: 'follow', signal: AbortSignal.timeout(15000) });
@@ -144,6 +149,22 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     }
     return list.map((x) => ({ ...x, label: conJuegos(venue, dow, x.label) })); // «Noche/Tarde de juegos» (Cote, 28 nov)
   };
+  // El show sin «Noche/Tarde de juegos» ni «Karaoke» (ej. «NOCHE DE JUEGOS + DOBLE DE GEORGE MICHAEL» → «DOBLE DE GEORGE
+  // MICHAEL»): es lo que se anuncia como show en los juegos (orden de Code 0, pedido de Cote, 3 dic)
+  const soloShow = (show) => clean(String(show || '').split(/\s*\+\s*/).filter((p) => !/^(NOCHE|TARDE) DE JUEGOS$|^KARAOKE$/.test(up(p))).join(' + '), 160);
+  // Hoy en la cartelera de la GLOSA, al instante (sin esperar a Google): los bloques y el show de la noche en curso con lo
+  // último leído; si está viejo, se relee por detrás. null si todavía no se ha podido leer nunca. Lo usa el «A continuación»
+  // de los juegos y la vista «Show» (agenda.js), para que digan lo mismo que la sala light (Cote, 3 dic: «es necesario que
+  // todos los juegos siempre vayan leyendo lo que viene en la cartelera, en el show»)
+  const hoyOf = (venue) => {
+    const c = glosa[venue];
+    if (!c || Date.now() - c.at >= GLOSA_MS) readGlosa(venue).catch(() => {});
+    const data = c && c.data;
+    if (!data) return null;
+    const today = night(0);
+    const show = showOf(data, today, venue);
+    return { blocks: hoursOf(data, today.dow, null, venue), show, showSolo: soloShow(show) };
+  };
   // Lo que ven pantallas y celulares: show de hoy, lo que viene esta noche y la semana
   async function cartelera(venue) {
     const g = await readGlosa(venue);
@@ -169,7 +190,8 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     const tm = tabFor(data, today.m);
     const month = tm ? (tm.cartelera || []).map((r) => ({ day: clean(r.dia, 20), date: Number((String(r.dia).match(/(\d+)\s*$/) || [])[1]) || 0, show: showName(r.show) })).map((r) => ({ ...r, show: conJuegos(venue, new Date(Date.UTC(today.y, today.m - 1, r.date || 1)).getUTCDay(), conTipo(venue, { y: today.y, m: today.m, d: r.date }, r.show)) }))
       .filter((r) => r.date >= today.d && r.show).sort((a, b) => a.date - b.date) : [];
-    return { venue, name: VENUES[venue], show: showOf(data, today, venue), blocks, current, next, week, month, at: g.at, error: g.error, horasRespaldo: sinHorarios(data, null) };
+    const showHoy = showOf(data, today, venue);
+    return { venue, name: VENUES[venue], show: showHoy, showSolo: soloShow(showHoy), blocks, current, next, week, month, at: g.at, error: g.error, horasRespaldo: sinHorarios(data, null) };
   }
 
   // ---------- Estado ----------
@@ -268,6 +290,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
   return {
     pubOf: pub, // para la consola general
     carteleraOf: cartelera,
+    hoyOf, // bloques y show de hoy desde la GLOSA, para el «A continuación» de los juegos (agenda.js)
     findPlayer: (sid, token) => { const l = byId(sid); return l ? l.players[token] || null : null; },
     venueOf: (sid) => { const l = byId(sid); return l ? l.venue : ''; },
     // Mientras el karaoke o el QR con la lista están en pantalla, se lee la lista cada 3 s; si no, cada ~15 s
