@@ -154,6 +154,12 @@ async function estado(){ const e = await get('/api/estado'), d = await get('/api
   revisa('Cab', 'el celular cambia el nivel: la cabeza 1 sigue igual', valCh(s.canales, CAB) === cab0, `${cab0} → ${valCh(s.canales, CAB)}`);
   await kar.evaluate(() => document.getElementById('f').contentWindow.postMessage({ krbLuces: { grupo: 'Show' } }, '*')); await sleep(2000); s = await estado();
   revisa('Cab', 'el control del karaoke toca Show: la cabeza 1 sigue igual', valCh(s.canales, CAB) === cab0, `${cab0} → ${valCh(s.canales, CAB)}`);
+  await dj.evaluate(c => api('/api/set?d=' + c.map(x => x + ':7').join(',') + '&f=0'), CAB); await sleep(800); s = await estado();
+  revisa('Cab', 'una orden suelta /api/set de otro equipo (el celular) no mueve la cabeza tomada', valCh(s.canales, CAB) === cab0, `${cab0} → ${valCh(s.canales, CAB)}`);
+  await get('/api/set?d=' + CAB.map(x => x + ':9').join(',') + '&f=0'); await sleep(800); s = await estado();
+  revisa('Cab', 'una orden /api/set sin marca (aparato viejo) tampoco la mueve', valCh(s.canales, CAB) === cab0, `${cab0} → ${valCh(s.canales, CAB)}`);
+  await ipad.evaluate(c => api('/api/set?d=' + c[0] + ':50&f=0'), CAB); await sleep(800); s = await estado();
+  revisa('Cab', 'el iPad que la tomó sí la puede mover', +s.canales.split(',')[CAB[0] - 1] === 50, `canal ${CAB[0]} = ${s.canales.split(',')[CAB[0] - 1]}`);
   await aviso('rosko_pregunta', '&id=9020'); await sleep(1500); const ej = await get('/api/estado');
   revisa('Cab', 'llega un momento del juego: el juego toma las cabezas (nadie las tiene tomadas)', ej.tomadas === 0 && ej.momento === 'rosko_pregunta', `tomadas ${ej.tomadas}`);
   const djSuelta = await ipad.evaluate(() => !djSeg.activo);

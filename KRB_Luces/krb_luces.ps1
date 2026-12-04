@@ -950,7 +950,7 @@ namespace KRB {
       // cambiar… el unico que te puede quitar la cabeza movil es… los juegos»): el panel avisa los canales de las cabezas que esta
       // moviendo; ninguna escena, Automatico, nivel ni Standby de ningun equipo los toca. Solo un juego (o soltarlas) las libera.
       if (ruta == "/api/tomar") { int[] chs = Enteros(Arg(query, "ch")); int antes;
-        lock (DJL) { antes = tomadas.Count; tomadas = new HashSet<int>(chs); }
+        lock (DJL) { antes = tomadas.Count; tomadas = new HashSet<int>(chs); tomadasQuien = chs.Length > 0 ? (Arg(query, "quien") ?? "") : ""; }
         if ((chs.Length > 0) != (antes > 0)) Bitacora.Anotar(chs.Length > 0 ? "Cabezas tomadas por el operador (ninguna escena las cambia)" : "Cabezas soltadas: vuelven a la escena");
         GuardarTomadas();
         Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes("{\"ok\":true,\"tomadas\":" + chs.Length + "}")); return; }
@@ -1092,11 +1092,15 @@ namespace KRB {
         // d=canal:valor,canal:valor   f=segundos de fundido
         double f = Num(Arg(query, "f"), 0);
         string d = Arg(query, "d");
+        // cabezas tomadas (Code 2, T3e): una orden suelta /api/set de otro aparato o pestana tampoco las mueve; solo quien las tomo
+        // (su marca «quien») o el propio programa (quien=dell). Los juegos las sueltan antes de tocarlas.
+        HashSet<int> tom = Tomadas(); string qn = Arg(query, "quien") ?? "", duenio; lock (DJL) { duenio = tomadasQuien; }
+        if (tom.Count > 0 && (qn == "dell" || qn == duenio)) tom.Clear();
         if (d != null) {
           foreach (string par in d.Split(',')) {
             string[] kv = par.Split(':');
             int ch, v;
-            if (kv.Length == 2 && int.TryParse(kv[0], out ch) && int.TryParse(kv[1], out v)) Dmx.Set(ch, v, f);
+            if (kv.Length == 2 && int.TryParse(kv[0], out ch) && int.TryParse(kv[1], out v) && !tom.Contains(ch)) Dmx.Set(ch, v, f);
           }
         }
         return true;
@@ -1120,7 +1124,13 @@ namespace KRB {
         else RecordarDj(Arg(query, "a"), false);
         return true;
       }
-      if (ruta == "/api/apagar") { Bitacora.Anotar("APAGAR TODO"); Dmx.QuitarEfectos(); Dmx.Todo(0, Num(Arg(query, "f"), 0)); RecordarDj(null, true); return true; }
+      if (ruta == "/api/apagar") { Bitacora.Anotar("APAGAR TODO"); Dmx.QuitarEfectos();
+        // ¿Apagar suelta las cabezas tomadas? (pregunta P11 a Cote; por ahora si). Con false, Apagar deja las tomadas como estan.
+        HashSet<int> tom = Tomadas(); int[] obj = Dmx.Objetivo();
+        Dmx.Todo(0, Num(Arg(query, "f"), 0));
+        if (tom.Count > 0) { if (ApagarSueltaCabezas) { lock (DJL) { tomadas = new HashSet<int>(); tomadasQuien = ""; } GuardarTomadas(); Bitacora.Anotar("Apagar: las cabezas tomadas se sueltan"); }
+          else foreach (int c in tom) if (c >= 1 && c <= obj.Length) Dmx.Set(c, obj[c - 1], 0); }
+        RecordarDj(null, true); return true; }
       if (ruta == "/api/efecto") {
         // id=nombre  off=1 | todos=off
         // tipo=seno&ch=113,115&centro=128,100&amp=60,30&periodo=8
@@ -1273,7 +1283,8 @@ namespace KRB {
         Bitacora.Anotar("Al abrir el programa: vuelve lo ultimo que se apreto (escena " + e + (p[3] != "" ? ", " + p[3] : "") + (djUltAuto ? ", con Automatico" : "") + ")");
       } catch {}
     }
-    static HashSet<int> tomadas = new HashSet<int>(); static string cabEscenario = "";
+    const bool ApagarSueltaCabezas = true;                                   // P11 a Cote: cambiar a false si Apagar no debe soltarlas
+    static HashSet<int> tomadas = new HashSet<int>(); static string cabEscenario = "", tomadasQuien = "";
     static HashSet<int> Tomadas() { lock (DJL) { return new HashSet<int>(tomadas); } }
     static void SoltarPorJuego() { bool habia; lock (DJL) { habia = tomadas.Count > 0; tomadas = new HashSet<int>(); } if (habia) { Bitacora.Anotar("El juego toma las cabezas (el operador las tenia tomadas)"); GuardarTomadas(); } }
     // Saca de una linea (/api/set?d=... o /api/efecto?...pasos=...) los canales indicados
@@ -1296,13 +1307,14 @@ namespace KRB {
     static void GuardarTomadas() {
       try { HashSet<int> t = Tomadas(); int[] o = Dmx.Objetivo(); List<string> kv = new List<string>();
         foreach (int c in t) if (c >= 1 && c <= o.Length) kv.Add(c + ":" + o[c - 1]);
-        File.WriteAllText(Path.Combine(Root, "cabezas-tomadas.txt"), Bitacora.Noche(DateTime.Now) + "\n" + string.Join(",", kv.ToArray())); } catch {}
+        string qn; lock (DJL) { qn = tomadasQuien; }
+        File.WriteAllText(Path.Combine(Root, "cabezas-tomadas.txt"), Bitacora.Noche(DateTime.Now) + "\n" + string.Join(",", kv.ToArray()) + "\n" + qn); } catch {}
     }
     static void ReponerTomadas() {
       try { string f = Path.Combine(Root, "cabezas-tomadas.txt"); if (File.Exists(f)) { string[] p = File.ReadAllText(f).Split('\n');
           if (p.Length > 1 && p[0] == Bitacora.Noche(DateTime.Now) && p[1].Trim() != "") { HashSet<int> t = new HashSet<int>();
             foreach (string par in p[1].Split(',')) { int c; if (int.TryParse(par.Split(':')[0], out c)) t.Add(c); }
-            lock (DJL) { tomadas = t; } lock (EL) { try { Accion("/api/set", "d=" + p[1].Trim() + "&f=0"); } catch {} }
+            lock (DJL) { tomadas = t; tomadasQuien = p.Length > 2 ? p[2].Trim() : ""; } lock (EL) { try { Accion("/api/set", "d=" + p[1].Trim() + "&f=0&quien=dell"); } catch {} }
             Bitacora.Anotar("Al abrir el programa: las cabezas siguen tomadas por el operador"); } }
         string g = Path.Combine(Root, "cabezas-escenario.txt"); if (File.Exists(g)) lock (DJL) { cabEscenario = File.ReadAllText(g).Trim(); }
       } catch {}
@@ -1344,7 +1356,7 @@ namespace KRB {
           if (posCab.Count > 0) l = SinCanales(l, posCab);
           int q = l.IndexOf('?'); try { Accion(q >= 0 ? l.Substring(0, q) : l, q >= 0 ? l.Substring(q + 1) : ""); } catch {}
         }
-        if (ce != "") try { Accion("/api/set", "d=" + ce + "&f=1"); } catch {}
+        if (ce != "") try { Accion("/api/set", "d=" + ce + "&f=1&quien=dell"); } catch {}
       }
       Bitacora.Anotar("Juego terminado: vuelve lo ultimo que se apreto (escena " + djEscena + (djGrupo != "" ? ", " + djGrupo : "") + (djAuto ? ", con Automatico" : "") + ")");
     }

@@ -43,11 +43,14 @@ OK    [Cab] el iPad toma la cabeza 1 y la mueve (rojo, a un punto) — canales 1
 OK    [Cab] otro equipo (el celular) toca Fiesta: la cabeza 1 no se mueve ni cambia de color — 30,40,255,0,255,0,0,0,0,0,0 → 30,40,255,0,255,0,0,0,0,0,0
 OK    [Cab] el celular cambia el nivel: la cabeza 1 sigue igual — 30,40,255,0,255,0,0,0,0,0,0 → 30,40,255,0,255,0,0,0,0,0,0
 OK    [Cab] el control del karaoke toca Show: la cabeza 1 sigue igual — 30,40,255,0,255,0,0,0,0,0,0 → 30,40,255,0,255,0,0,0,0,0,0
+OK    [Cab] una orden suelta /api/set de otro equipo (el celular) no mueve la cabeza tomada — 30,40,255,0,255,0,0,0,0,0,0 → 30,40,255,0,255,0,0,0,0,0,0
+OK    [Cab] una orden /api/set sin marca (aparato viejo) tampoco la mueve — 30,40,255,0,255,0,0,0,0,0,0 → 30,40,255,0,255,0,0,0,0,0,0
+OK    [Cab] el iPad que la tomó sí la puede mover — canal 1 = 50
 OK    [Cab] llega un momento del juego: el juego toma las cabezas (nadie las tiene tomadas) — tomadas 0
 OK    [Cab] el iPad que las tenía ve que el juego las tomó
 OK    [Cab] al terminar el juego las cabezas quedan apuntando al escenario
-OK    [Auto] el botón «Auto» de intensidad parte apagado — int 204
-OK    [Auto] un toque lo enciende y todos los equipos lo ven encendido — int 304, iPad true
+OK    [Auto] el botón «Auto» de intensidad parte apagado — int 202
+OK    [Auto] un toque lo enciende y todos los equipos lo ven encendido — int 302, iPad true
 OK    [Auto] tocar un nivel apaga el Auto — int 201
 OK    [Auto] una escena del Auto (auto=1) con un juego en curso no cambia nada
 OK    [—] sin errores en el panel DJ
@@ -58,4 +61,4 @@ OK    [E] el programa del Dell se reinicia: vuelve solo lo último que se apret�
 OK    [Cab] tras el reinicio la cabeza tomada sigue tomada y en su lugar — tomadas 11, 30,40,255,0,255,0,0,0,0,0,0 → 30,40,255,0,255,0,0,0,0,0,0
 OK    [R2] noche en que el DJ no ha apretado nada: al terminar el juego quedan las luces del juego (no se apaga ni inventa)
 
-59 de 59 revisiones OK
+62 de 62 revisiones OK

@@ -713,7 +713,10 @@ try { const m = location.hash.match(/(?:^#|&)tk=([0-9a-f]+)/i);
     if (SESION && typeof u === 'string' && u.startsWith('/')){ o = {...o, headers: {...(o.headers || {}), 'X-KRB': SESION}}; }
     return f0(u, o);
   }; }
+// marca de esta pestaña: las cabezas que toma solo las mueve ella (el Dell filtra los /api/set de los demás; Code 2, T3e)
+const QUIEN = (() => { try { let q = sessionStorage.getItem('krbQuien'); if (!q){ q = Math.random().toString(36).slice(2, 10); sessionStorage.setItem('krbQuien', q); } return q; } catch(e){ return Math.random().toString(36).slice(2, 10); } })();
 async function api(path){
+  if (/^\/api\/(set|tomar)\?/.test(path)) path += '&quien=' + QUIEN;
   if (CONTROL) return canalApi(path);
   if (DEMO) return simApi(path);
   const r = await fetch(path, {cache:'no-store', credentials:'same-origin'});
