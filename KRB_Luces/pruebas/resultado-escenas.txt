@@ -27,7 +27,7 @@ OK    [R8] nivel Súper alta: ninguna escena hace estrobo ni destellos sola
 OK    [R12] nivel Locura: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)
 OK    [R12] nivel Locura: lo que va al ritmo cambia como mínimo cada 1 golpes
 OK    [R8] nivel Locura: ninguna escena hace estrobo ni destellos sola
-OK    [R7] el nivel cambia la escena: atrás más tenue en los niveles bajos y el frente igual en todos — Muy baja atrás 57817 frente 140091 · Baja atrás 82954 frente 140556 · Media atrás 107986 frente 140269 · Media alta atrás 132270 frente 140319 · Alta atrás 165015 frente 140435 · Súper alta atrás 165948 frente 140470 · Locura atrás 166078 frente 140368
+OK    [R7] el nivel cambia la escena: atrás más tenue en los niveles bajos y el frente igual en todos — Muy baja atrás 56431 frente 144395 · Baja atrás 81232 frente 144204 · Media atrás 105453 frente 144286 · Media alta atrás 128679 frente 144516 · Alta atrás 162160 frente 144402 · Súper alta atrás 161391 frente 144311 · Locura atrás 162353 frente 144472
 OK    [R7] la intensidad no cambia sola: el volumen de la música no cambia las escenas que elige el Automático
 OK    [R10] Show y Animado: el frente fijo y claro (frontales y cabezas 1 y 2 en una sola luz quieta, sin destellos)
 OK    [R10] Show y Animado: la cabeza 3 no se va al público (queda quieta mirando la tarima)
@@ -35,10 +35,11 @@ OK    [R10] Show: la pared nunca se apaga (en los 7 niveles): donde parpadeaba, 
 OK    [R6] Show, Animado, Fiesta y Locura: ningún cambio seco, todo con fundido (en los 7 niveles)
 OK    [R8] ninguna escena se llama «Estrobo» (la estroboscópica es solo su botón)
 OK    [R10] el Brillo general no baja el frente (frontales y cabezas 1 y 2)
-OK    [R10] Fiesta y Locura: las cabezas grandes se mueven sobre el escenario, nunca al público
+OK    [P8] Fiesta y Locura (pista de baile): las cabezas grandes recorren la pista, nunca el resto del salón ni el techo
+OK    [P8] Fiesta y Locura: el frente va con los colores de la escena (cambia, sin blanco y sin verde)
 OK    [R1] el Show del día está apagado y sus escenas no existen
 OK    [R5] ninguna de las 96 escenas del DJ pide verde o lima ni manda luz verde a las luces
 OK    [R5] ninguno de los 78 momentos de los juegos manda verde
 OK    [—] sin errores en el panel
 
-42 de 42 revisiones OK
+43 de 43 revisiones OK

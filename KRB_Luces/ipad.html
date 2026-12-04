@@ -2898,8 +2898,10 @@ const djSeguidas = () => djSeg.activo ? (djSeg.sel === 'todas' ? segIds() : [seg
 const djCabezas = () => segIds().filter(id => !djSeguidas().includes(id));      // las que siguen la escena
 const djMini = () => conEspejos(['mini']);
 // Un paso de color: { grupo: color } (o null = apagado), con intensidad opcional por grupo
+let djColRec = null;                                   // colores que usa la escena mientras se arma (para el frente de la Fiesta)
 function pasoColor(colores, intens){
   const s = {};
+  if (djColRec) Object.values(colores).forEach(c => { if (c && typeof c === 'string' && c !== 'blanco' && c !== 'blanco_calido') djColRec.add(c); });
   Object.entries(colores).forEach(([id, c]) => { const g = grupo(id); if (!g) return;
     const ii = intens && (intens[id] != null ? intens[id] : g.igual_que != null ? intens[g.igual_que] : null);   // la bateria, como los perimetrales
     const v = valoresGrupo(g, {color: c || 'blanco', intensidad: c ? (ii || 100) : 0});
@@ -3490,17 +3492,26 @@ function djNormas(e, capas){
       if (Object.keys(q).some(k => p3.has(k))) Object.assign(q, fijo3); return q; }) })).filter(c => c.pasos.some(p => Object.keys(p).length));
     out.push({ ...capa('frente', [frente], 0, 0), seg: 60 });
   }
+  // Fiesta y Locura = pista de baile (Cote, P8, 4 dic 09:5x: «las cabezas se mueven por la pista, porque se transforma en pista
+  // de baile» y el frente «con colores»): las cabezas recorren la pista (nunca el resto del salón ni el techo) y los frontales
+  // toman los colores de la misma escena, de a uno, con fundido y nunca más rápido que el nivel.
   if (e.grupo === 'Fiesta' || e.grupo === 'Locura'){
     const cabs = djCabezas(), pk = {}; cabs.forEach(id => posDe(id).forEach(k => pk[k] = id));
     out = out.map(c => ({ ...c, pasos: c.pasos.map(p => { const ids = new Set(Object.keys(p).filter(k => pk[k]).map(k => pk[k]));
-      if (!ids.size) return p; const pt = PUNTOS.escenario(), o = {}; ids.forEach(id => o[id] = apuntarCabeza(id, pt)); return { ...p, ...pasoPos(o) }; }) }));
+      if (!ids.size) return p; const pt = PUNTOS.pista(), o = {}; ids.forEach(id => o[id] = apuntarCabeza(id, pt)); return { ...p, ...pasoPos(o) }; }) }));
+    const fk = new Set(Object.keys(pasoColor({ frontales: 'blanco' })));
+    out = out.map(c => ({ ...c, pasos: c.pasos.map(p => { const q = {}; Object.keys(p).forEach(k => { if (!fk.has(k)) q[k] = p[k]; }); return q; }) })).filter(c => c.pasos.some(p => Object.keys(p).length));
+    const cols = [...(e._cols || [])].filter(c => c !== 'verde' && c !== 'lima'); if (!cols.length) cols.push('ambar', 'rosa', 'morado', 'azul');
+    if (cols.length === 1) cols.push(({ rojo: 'ambar', ambar: 'rojo', amarillo: 'ambar', rosa: 'morado', morado: 'azul', azul: 'morado', cian: 'azul' })[cols[0]] || 'morado');   // una escena de un solo color: su vecino
+    out.push({ ...capa('frente', cols.map(c => pasoColor({ frontales: c })), Math.max(8, NIV_GOLPES[nv] * 4), 0.6) });
   }
   return out;
 }
 // Arma las capas de una escena tal como salen al Dell: con el nivel de intensidad elegido y las normas de Cote
 function djCapas(e){
   djNivK = {}; conf.grupos.forEach(g => djNivK[g.id] = NIV_BRILLO[djEstado.nivel]); ['frontales', ...djCab12()].forEach(id => djNivK[id] = 1);
-  try { let capas = djEstado.auto && e.grupo === 'Standby' ? capasStandbyAuto(e) : e.capas();
+  try { djColRec = new Set(); let capas;
+    try { capas = djEstado.auto && e.grupo === 'Standby' ? capasStandbyAuto(e) : e.capas(); } finally { e._cols = djColRec; djColRec = null; }
     if (e.grupo === 'Previa') try { capas = previaBonita(capas, e); } catch(er){ console.warn('Previa', er); }
     try { capas = djNormas(e, capas); } catch(er){ console.warn('Normas', er); }
     return capas;
