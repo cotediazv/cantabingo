@@ -17,7 +17,7 @@ let n = 0, f = 0; const R = (q, c, d) => { n++; if (!c) f++; console.log((c ? 'O
   const mini = async o => { await kar.evaluate(o => document.getElementById('f').contentWindow.postMessage({ krbLuces: o }, '*'), o); await sleep(2500); };
   const dd = () => get('/api/dj'), es = () => get('/api/estado');
   const gi = (p, fam, nom) => p.evaluate(([a, c]) => DJ_ESCENAS.findIndex(e => e.grupo === a && e.n === c), [fam, nom]);
-  const golpes = (k, ms) => est.evaluate(async ([k, ms]) => { for (let i = 0; i < k; i++){ ritmo.mic = ritmo.mic || { stop(){} }; energia.silencio = false; autoNivGolpe(); if (ms) await new Promise(r => setTimeout(r, ms)); } }, [k, ms || 0]);
+  const golpes = (k, ms) => est.evaluate(async ([k, ms]) => { for (let i = 0; i < k; i++){ ritmo.mic = ritmo.mic || { stop(){}, vivo(){ return true; } }; energia.silencio = false; autoNivGolpe(); if (ms) await new Promise(r => setTimeout(r, ms)); } }, [k, ms || 0]);
   const iVela = await gi(dj, 'Cálidos', 'Vela');
   await dj.evaluate(i => djAplicar(i), iVela); await sleep(1500);
   await dj.evaluate(() => djNivel(4)); await sleep(5000);
@@ -52,7 +52,7 @@ let n = 0, f = 0; const R = (q, c, d) => { n++; if (!c) f++; console.log((c ? 'O
     for (let t = 0; t < 4; t++){
       await dj.evaluate(i => { djAplicar(i); }, iVela); await sleep(800); await dj.evaluate(() => { if (djEstado.nivel !== 4) djNivel(4); if (!djEstado.nivAuto) djNivAuto(); }); await sleep(5000);
       await est.evaluate(() => { autoNiv.meta = 4; autoNiv.coroPend = true; autoNiv.silencio = true; autoNiv.coroUlt = -999; }); await golpes(16);
-      const g = est.evaluate(() => (async () => { for (let i = 0; i < 8; i++){ await new Promise(r => setTimeout(r, 500)); ritmo.mic = ritmo.mic || { stop(){} }; autoNivGolpe(); } })());
+      const g = est.evaluate(() => (async () => { for (let i = 0; i < 8; i++){ await new Promise(r => setTimeout(r, 500)); ritmo.mic = ritmo.mic || { stop(){}, vivo(){ return true; } }; autoNivGolpe(); } })());
       await sleep(600 + t * 700); await dj.evaluate(accion); await g; await sleep(1500);
       const r = await revisar(); if (!r.ok){ malas++; det.push(r.d); } }
     R(que, malas === 0, malas ? `${malas} de 4 veces: ${det[0]}` : '4 de 4'); };
@@ -66,7 +66,7 @@ let n = 0, f = 0; const R = (q, c, d) => { n++; if (!c) f++; console.log((c ? 'O
     for (let t = 0; t < 4; t++){
       await dj.evaluate(() => { djNivel(4); djNivAuto(); }); await sleep(5000);
       await est.evaluate(() => { autoNiv.meta = 6; autoNiv.coroPend = false; autoNiv.silencio = true; }); await golpes(15);
-      const g = est.evaluate(() => (async () => { for (let i = 0; i < 4; i++){ await new Promise(r => setTimeout(r, 500)); autoNiv.meta = 6; ritmo.mic = ritmo.mic || { stop(){} }; autoNivGolpe(); } })());
+      const g = est.evaluate(() => (async () => { for (let i = 0; i < 4; i++){ await new Promise(r => setTimeout(r, 500)); autoNiv.meta = 6; ritmo.mic = ritmo.mic || { stop(){}, vivo(){ return true; } }; autoNivGolpe(); } })());
       await sleep(200 + t * 250); await dj.evaluate(() => djNivel(3)); await g; await sleep(2000);
       const y = await dd(); if (y.int !== 203){ malas++; det = `Dell int ${y.int} (esperado 203: nivel 3 y Auto apagado)`; } }
     R('[Auto] el DJ baja el fader a 3 (apaga el Auto) justo antes del borde de 4 compases: queda 3 y Auto apagado', malas === 0, malas ? `${malas} de 4 veces: ${det}` : '4 de 4'); }
