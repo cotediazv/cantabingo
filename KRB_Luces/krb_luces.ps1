@@ -46,6 +46,7 @@ if ($Config -eq "") { $Config = Join-Path $root "luces.json" }
 $cfg = Get-Content $Config -Raw -Encoding UTF8 | ConvertFrom-Json
 
 $cs = @'
+#pragma warning disable
 using System;
 using System.IO;
 using System.IO.Ports;
