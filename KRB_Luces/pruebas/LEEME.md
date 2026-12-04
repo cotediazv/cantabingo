@@ -20,3 +20,5 @@ Corre el programa real del Dell (el código C# de `krb_luces.ps1`, en simulació
     node prueba-dell.js ..
 
 Necesita mono (`mcs`) y Playwright con Chromium.
+
+- `a664.js` (de Code 2): 32 casos con los paneles reales contra el Dell simulado (Auto 3–6, Coro, Apagar, control del karaoke, desplegable y las 3 carreras). Uso: `node a664.js <carpeta con dellsim.exe> <copia de KRB_Luces sin ultimo-boton.txt ni cabezas-tomadas.txt>`.

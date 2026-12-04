@@ -1110,8 +1110,18 @@ namespace KRB {
         UltimaActividad = DateTime.UtcNow;
         // auto=1: la escena la puso el Automatico o el Auto de intensidad, no un dedo: nunca pisa un juego y no cuenta como boton
         bool porAuto = Arg(query, "auto") == "1";
+        Rechazo = null;
         if (EsShowDia()) { Bitacora.Anotar("Escena del Show del dia (panel viejo): se ignora"); return true; }
         if (porAuto) { bool jm; lock (DJL) { jm = juegoManda; } if (jm) { Bitacora.Anotar("Automatico: no cambia nada mientras hay un juego"); return true; } }
+        // Carreras (Code 2, 4 dic): un aparato puede mandar algo con lo que leyo del Dell segundos antes. El Dell revisa con lo suyo:
+        // una orden automatica (auto=1) o un boton de base (solonivel=1) trae la escena; si aqui ya hay otra o se apago, se ignora.
+        // nivauto=1 (paso del Auto de intensidad o del Coro): ademas se ignora si el Auto esta apagado (solo su boton lo prende).
+        bool soloNivel = Arg(query, "solonivel") == "1", nivAuto = Arg(query, "nivauto") == "1"; string escArg = Arg(query, "escena");
+        if ((porAuto || soloNivel) && escArg != null) {
+          int ei; int.TryParse(escArg, out ei); int cur, ni; lock (DJL) { cur = djEscena; ni = djInt; }
+          if (cur < 0 || ei != cur) { Bitacora.Anotar("Escena " + ei + " ignorada: en el Dell ya esta " + (cur < 0 ? "apagado" : "la escena " + cur)); Rechazo = "escena"; return true; }
+          if (nivAuto && ni < 300) { Bitacora.Anotar("Paso del Auto ignorado: el Auto esta apagado"); Rechazo = "auto"; return true; }
+        }
         lock (EL) {
           HashSet<int> tom = Tomadas();
           foreach (string linea in (Arg(query, "a") ?? "").Split('\n')) {
@@ -1408,7 +1418,10 @@ namespace KRB {
         // «Auto musica» ya no existe: un aparato viejo que mande musica=1 ya NO prende el Automatico (Cote: la musica no manda nada)
         if (Arg(query, "musica") == "1") Bitacora.Anotar("DJ: un aparato pidio Auto musica (ya no existe; no se cambia nada)");
         djMusica = false;
-        if ((v = Arg(query, "int")) != null) int.TryParse(v, out djInt);
+        if ((v = Arg(query, "int")) != null) { int ni; int.TryParse(v, out ni);
+          // un paso del Auto (porAuto=1) no cambia nada si el Auto esta apagado en el Dell, ni puede apagarlo (Code 2, 4 dic)
+          if (Arg(query, "porAuto") == "1" && (djInt < 300 || ni < 300)) Bitacora.Anotar("Paso del Auto ignorado: el Auto esta apagado (nivel " + djInt + ")");
+          else djInt = ni; }
         if (Arg(query, "estacion") == "1") djEstacion = DateTime.UtcNow;
         // Automatico: el primer aparato que pregunta cuando ya pasaron 3 minutos recibe la escena nueva y la aplica
         string lista = Arg(query, "turno");
@@ -1466,9 +1479,11 @@ namespace KRB {
     }
     static string Esc(string t) { return (t ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", " ").Replace("\n", " "); }
 
+    [ThreadStatic] static string Rechazo;                                 // la orden que se acaba de ignorar (va en la respuesta)
     static void Estado(NetworkStream s) {
       StringBuilder b = new StringBuilder();
-      b.Append("{\"tipo\":\"").Append(Esc(Dmx.Tipo)).Append("\"");
+      if (Rechazo != null) { b.Append("{\"rechazo\":\"").Append(Rechazo).Append("\","); Rechazo = null; } else b.Append("{");
+      b.Append("\"tipo\":\"").Append(Esc(Dmx.Tipo)).Append("\"");
       b.Append(",\"puerto\":\"").Append(Esc(Dmx.PuertoUsado)).Append("\"");
       b.Append(",\"conectado\":").Append(Dmx.Conectado ? "true" : "false");
       b.Append(",\"error\":\"").Append(Esc(Dmx.Error)).Append("\"");

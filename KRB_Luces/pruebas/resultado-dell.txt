@@ -15,7 +15,7 @@ OK    [R2] al terminar el juego (3 s después del premio en la prueba; 60 s en e
 OK    [R2] y se queda (8 s)
 OK    [R1] el DJ aprieta «Automático»: queda encendido
 OK    [R2] la tómbola del juego gana y apaga el Automático mientras dura el juego
-OK    [R2] al terminar vuelve la escena con su Automático encendido — escena Previa · Terciopelo auto=true
+OK    [R2] al terminar vuelve la escena con su Automático encendido — escena Previa · Tango auto=true
 OK    [R2] el DJ apagó; llega el bingo: el juego prende sus luces
 OK    [R2] al terminar el juego vuelve lo último apretado: todo apagado — efectos «»
 OK    [R7] el DJ elige «Mínimo» en el celular: el iPad muestra el mismo nivel (el nivel es de todos los equipos) — iPad Mínimo, Dell 200
@@ -56,6 +56,11 @@ OK    [Auto] el botón «Auto» de intensidad parte apagado — int 203
 OK    [Auto] un toque lo enciende y todos los equipos lo ven encendido — int 303, iPad true
 OK    [Auto] tocar un nivel apaga el Auto — int 201
 OK    [Auto] una escena del Auto (auto=1) con un juego en curso no cambia nada
+OK    [Code 2] 1) el DJ apaga durante el Coro: el fin del Coro (auto=1) llega después y el Dell lo ignora; todo sigue apagado — rechazo escena, canal 0
+OK    [Code 2] 2) el fader baja a 3 justo antes del borde de 4 compases: el paso del Auto que llega después no cambia el nivel ni prende el Auto — int 203, rechazo auto
+OK    [Code 2] 3) un botón de base con la gama vieja leída antes: el Dell lo ignora y queda la gama que se tocó (Vela) — rechazo escena
+OK    [Code 2] 3) el celular toca Vela y enseguida el karaoke toca Show: queda Vela en el nivel 3 (no la gama que el karaoke tenía leída) — escena Cálidos · Vela, int 203
+OK    [Code 2] 2) con los paneles: el DJ baja el fader a 3 y un paso del Auto de la estación que venía atrasado no sube el nivel — int 203
 OK    [—] sin errores en el panel DJ
 OK    [—] sin errores en el panel iPad
 OK    [—] sin errores en el panel estación
@@ -64,4 +69,4 @@ OK    [E] el programa del Dell se reinicia: vuelve solo lo último que se apret�
 OK    [Cab] tras el reinicio la cabeza tomada sigue tomada y en su lugar — tomadas 11, 30,40,255,0,255,0,0,0,0,0,0 → 30,40,255,0,255,0,0,0,0,0,0
 OK    [R2] noche en que el DJ no ha apretado nada: al terminar el juego quedan las luces del juego (no se apaga ni inventa)
 
-65 de 65 revisiones OK
+70 de 70 revisiones OK

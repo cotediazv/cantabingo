@@ -195,6 +195,33 @@ async function estado(){ const e = await get('/api/estado'), d = await get('/api
   revisa('Auto', 'una escena del Auto (auto=1) con un juego en curso no cambia nada', s.momento === 'rosko_pregunta' && s.canales === jj.canales && s.efectos === jj.efectos);
   await aviso('juego_fin', '&juego=rosko&id=9031'); await sleep(1500);
   await dj.locator('#djNiv [data-auto]').click(); await sleep(1500);
+  // ---------- Carreras (Code 2, 4 dic): el Dell revisa con lo suyo, no con lo que un aparato leyó antes ----------
+  const ch500 = async () => +(await get('/api/estado')).canales[499];
+  const escR = q => get('/api/escena?a=' + encodeURIComponent('/api/set?d=500:77&f=0') + q);
+  await get('/api/set?d=500:0&f=0');
+  await get('/api/dj?escena=' + idx('Fríos · Hielo') + '&int=304&nombre=' + encodeURIComponent('Show · Hielo'));
+  await get('/api/dj?auto=0&escena=-1'); await get('/api/apagar?f=0'); await sleep(300);
+  let rz = await escR('&auto=1&nivauto=1&escena=' + idx('Fríos · Hielo')); await sleep(300);
+  revisa('Code 2', '1) el DJ apaga durante el Coro: el fin del Coro (auto=1) llega después y el Dell lo ignora; todo sigue apagado', rz.rechazo === 'escena' && await ch500() === 0, `rechazo ${rz.rechazo}, canal ${await ch500()}`);
+  await get('/api/dj?escena=' + idx('Fríos · Hielo') + '&int=305&nombre=' + encodeURIComponent('Show · Hielo'));
+  await get('/api/dj?int=203');                                         // el DJ baja el fader a 3: Auto apagado
+  await get('/api/dj?int=306&porAuto=1'); let d2 = await get('/api/dj');
+  rz = await escR('&auto=1&nivauto=1&escena=' + idx('Fríos · Hielo')); await sleep(300);
+  revisa('Code 2', '2) el fader baja a 3 justo antes del borde de 4 compases: el paso del Auto que llega después no cambia el nivel ni prende el Auto', d2.int === 203 && rz.rechazo === 'auto' && await ch500() === 0, `int ${d2.int}, rechazo ${rz.rechazo}`);
+  await get('/api/dj?escena=' + idx('Cálidos · Vela') + '&int=202&nombre=' + encodeURIComponent('Previa · Vela'));   // el celular toca Vela
+  rz = await escR('&solonivel=1&escena=' + idx('Fríos · Hielo')); await sleep(300);
+  revisa('Code 2', '3) un botón de base con la gama vieja leída antes: el Dell lo ignora y queda la gama que se tocó (Vela)', rz.rechazo === 'escena' && (await get('/api/dj')).escena === idx('Cálidos · Vela') && await ch500() === 0, `rechazo ${rz.rechazo}`);
+  // 3) con los paneles: el control del karaoke cree que está Hielo; el celular toca Vela; el karaoke toca Show → Vela en el 3
+  await kar.frames().find(f => f.url().includes('mini=1')).evaluate(() => { djEstado.escena = DJ_ESCENAS.findIndex(e => e.n === 'Hielo'); });
+  await tocarBoton(dj, 'Cálidos', 'Vela');
+  await kar.evaluate(() => document.getElementById('f').contentWindow.postMessage({ krbLuces: { grupo: 'Show' } }, '*')); await sleep(2500); d2 = await get('/api/dj');
+  revisa('Code 2', '3) el celular toca Vela y enseguida el karaoke toca Show: queda Vela en el nivel 3 (no la gama que el karaoke tenía leída)', d2.escena === idx('Cálidos · Vela') && d2.int === 203, `escena ${DJ_ESC[d2.escena]}, int ${d2.int}`);
+  // 2) con los paneles: Auto encendido en 5; el DJ baja a 3; un paso del Auto que ya estaba armado no lo pisa
+  await get('/api/dj?int=305'); await sleep(3500);
+  await dj.locator('#djNiv [data-n="3"]').click().catch(() => dj.evaluate(() => djNivel(3)));
+  await est.evaluate(async () => { djEstado.nivAuto = true; djEstado.nivel = 5; djEstado.escena = DJ_ESCENAS.findIndex(e => e.n === 'Vela'); await autoNivPaso(6, 9999); }); await sleep(800); d2 = await get('/api/dj');
+  revisa('Code 2', '2) con los paneles: el DJ baja el fader a 3 y un paso del Auto de la estación que venía atrasado no sube el nivel', d2.int === 203, `int ${d2.int}`);
+  await get('/api/set?d=500:0&f=0');
   // lo último apretado queda para un reinicio del programa
   await tocar(dj, 'Previa', 'Champagne'); const antesReinicio = await estado();
   const CAB2 = await tomarCab(ipad); await sleep(11500); const cabR = valCh((await estado()).canales, CAB2);

@@ -6,7 +6,7 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
 (async () => {
   const b = await chromium.launch(), p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(process.argv[2] + '?demo=1&dj'); await p.waitForTimeout(4000);
-  const R = await p.evaluate(() => {
+  const R = await p.evaluate(async () => {
     // colores pedidos por nombre (se anotan al armar cada escena)
     let pedidos = null; const vg = valoresGrupo;
     window.valoresGrupo = function(g, z){ if (pedidos && z && z.color && z.intensidad !== 0) pedidos.add(z.color); return vg.apply(this, arguments); };
@@ -118,10 +118,10 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
     G.frente = Object.fromEntries(Object.entries(G.frente).map(([k, v]) => [k, [...v]]));
     // Auto de intensidad: solo entre 3 y 6, nunca entra a 0-1-2 ni pasa a 7 solo
     const am = ritmo.mic; ritmo.mic = { vivo: () => true }; djEstado.juego = false; djEstado.escena = DJ_ESCENAS.findIndex(e => e.gama);
-    const prueba = (desde, meta) => { djEstado.nivel = desde; djEstado.nivAuto = true; autoNiv.meta = meta; autoNiv.golpes = 0; autoNiv.ultGolpe = -99;
+    const prueba = async (desde, meta) => { djEstado.nivel = desde; djEstado.nivAuto = true; autoNiv.meta = meta; autoNiv.golpes = 0; autoNiv.ultGolpe = -99;
       const ap = window.djAplicar; window.djAplicar = () => {}; const sv = window.djServidor; window.djServidor = () => {};
-      try { for (let k = 0; k < 16 * 12; k++) autoNivGolpe(); } finally { window.djAplicar = ap; window.djServidor = sv; } return djEstado.nivel; };
-    G.auto = { de2: prueba(2, 6), de3: prueba(3, 9), de6: prueba(6, 0), de7: prueba(7, 0) }; ritmo.mic = am; djEstado.nivAuto = false;
+      try { for (let k = 0; k < 16 * 12; k++){ autoNivGolpe(); await new Promise(r => setTimeout(r, 0)); } } finally { window.djAplicar = ap; window.djServidor = sv; } return djEstado.nivel; };
+    G.auto = { de2: await prueba(2, 6), de3: await prueba(3, 9), de6: await prueba(6, 0), de7: await prueba(7, 0) }; ritmo.mic = am; djEstado.nivAuto = false;
     // Escenas firma (P5)
     const F = {}; const fe = n => DJ_ESCENAS.find(e => e.gama && e.n === n);
     F.botones = DJ_ESCENAS.filter(e => e.firma && !e.oculta).map(e => e.n);
@@ -141,13 +141,13 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
       paredQ.forEach(q => { const r = +(pp[q.r] || 0), g = +(pp[q.g] || 0), b = +(pp[q.b] || 0); if (g > 30 && g > 0.55 * r && g > b) C.verde.push(e.n + ' ' + r + '/' + g + '/' + b); });
       const k = new Set(Object.keys(pp)); capas.filter(c => c !== co).forEach(c => c.pasos.forEach(q => Object.keys(q).forEach(x => { if (k.has(x)) C.cruce.push(e.n + ' ' + c.id); }))); }); }
     djEstado.coro = null;
-    const ap2 = window.djAplicar, sv2 = window.djServidor; const llam = []; window.djAplicar = (i, au) => llam.push(au); window.djServidor = () => {};
+    const ap2 = window.djAplicar, sv2 = window.djServidor; const llam = []; window.djAplicar = async (i, au) => { llam.push(au); return ''; }; window.djServidor = () => {};
     const am2 = ritmo.mic; ritmo.mic = { vivo: () => true };
-    const corre = (nivAuto, juego, nivel, n) => { djEstado.escena = DJ_ESCENAS.findIndex(e => e.gama); djEstado.nivAuto = nivAuto; djEstado.juego = juego; djEstado.nivel = nivel; djEstado.coro = null;
-      autoNiv.silencio = true; autoNiv.meta = nivel; llam.length = 0; const vio = []; for (let k = 0; k < n; k++){ if (k === 20) autoNiv.coroPend = true; autoNivGolpe(); vio.push(djEstado.coro ? 1 : 0); } return vio; };
-    try { const v = corre(true, false, 4, 80); C.inicio = v.indexOf(1) + 1; C.dura = v.filter(x => x).length; C.llamadas = llam.slice(); C.auto = llam.every(x => x === true);
-      C.sinAuto = corre(false, false, 4, 80).some(x => x); C.conJuego = corre(true, true, 4, 80).some(x => x); C.previa = corre(true, false, 2, 80).some(x => x);
-      const v6 = corre(true, false, 6, 80); C.dura6 = v6.filter(x => x).length; }
+    const corre = async (nivAuto, juego, nivel, n) => { djEstado.escena = DJ_ESCENAS.findIndex(e => e.gama); djEstado.nivAuto = nivAuto; djEstado.juego = juego; djEstado.nivel = nivel; djEstado.coro = null;
+      autoNiv.silencio = true; autoNiv.meta = nivel; llam.length = 0; const vio = []; for (let k = 0; k < n; k++){ if (k === 20) autoNiv.coroPend = true; autoNivGolpe(); await new Promise(r => setTimeout(r, 0)); vio.push(djEstado.coro ? 1 : 0); } return vio; };
+    try { const v = await corre(true, false, 4, 80); C.inicio = v.indexOf(1) + 1; C.dura = v.filter(x => x).length; C.llamadas = llam.slice(); C.auto = llam.every(x => x === 'nivauto');
+      C.sinAuto = (await corre(false, false, 4, 80)).some(x => x); C.conJuego = (await corre(true, true, 4, 80)).some(x => x); C.previa = (await corre(true, false, 2, 80)).some(x => x);
+      const v6 = await corre(true, false, 6, 80); C.dura6 = v6.filter(x => x).length; }
     finally { window.djAplicar = ap2; window.djServidor = sv2; ritmo.mic = am2; djEstado.nivAuto = false; djEstado.juego = false; djEstado.coro = null; }
     G.coro = C;
     // Revisión de Code 3 (4 dic): cabezas en su lugar en cada nivel, zona de la gama cada ~30 s en el Show, Coro solo 3 a 6

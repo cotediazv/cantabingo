@@ -3647,7 +3647,11 @@ async function djAplicar(i, auto){
   capas.forEach(c => lineas.push('/api/efecto?' + new URLSearchParams({id: c.id, tipo: 'sec', pasos: pasosTxt(c.pasos), t: (c.seg != null ? c.seg : c.ritmo * seg).toFixed(3), fx: c.fx, ritmo: c.ritmo})));
   viejos.forEach(id => lineas.push('/api/efecto?' + new URLSearchParams({id, off: '1'})));
   // auto=1: la puso el Automático o el Auto de intensidad (no un dedo): el Dell no la aplica si hay un juego en curso
-  try { pintarEstado(await postApi('/api/escena', auto ? {a: lineas.join('\n'), auto: '1'} : {a: lineas.join('\n')})); return; } catch(e){}
+  // Carreras (Code 2, 4 dic): el Dell revisa con lo que tiene él, no con lo que este aparato leyó segundos antes. Toda orden
+  // automática lleva la escena: si en el Dell ya hay otra (o se apagó), la ignora. 'nivauto' (paso del Auto o del Coro): además
+  // la ignora si el Auto está apagado. 'nivel' (botón de base del karaoke): solo cambia el nivel de la escena que tiene el Dell.
+  const prm = { a: lineas.join('\n') }; if (auto){ prm.escena = String(i); if (auto !== 'nivel') prm.auto = '1'; if (auto === 'nivauto') prm.nivauto = '1'; if (auto === 'nivel') prm.solonivel = '1'; }
+  try { const r = await postApi('/api/escena', prm); pintarEstado(r); return r && r.rechazo ? r.rechazo : ''; } catch(e){}
   await enviar(inicio, 0);
   const arrancar = () => Promise.all(capas.map(c => { const p = {tipo: 'sec', pasos: pasosTxt(c.pasos), t: (c.seg != null ? c.seg : c.ritmo * seg).toFixed(3), fx: c.fx, ritmo: c.ritmo};
     return p.pasos.length > 1500 ? efectoPost(c.id, p) : efecto(c.id, p); }));        // las largas (Standby de 9 min) van por POST
@@ -3670,9 +3674,16 @@ window.addEventListener('message', async ev => {
   const d = ev.data && ev.data.krbLuces; if (!d || !conf) return;
   const BASES = { Standby: 1, 'Stand By': 1, Previa: 2, Show: 3, Animado: 4, Fiesta: 7, Locura: 7 };
   if (d.grupo && BASES[d.grupo] != null){                                 // los 4 botones de base: el fader en 1, 2, 3 o 7 con la gama puesta (o la de base)
-    const k = BASES[d.grupo], ea = DJ_ESCENAS[djEstado.escena];
+    // Code 2 (4 dic, carrera): manda SOLO el nivel y se queda con la gama que tiene el Dell en ese momento (no la que este
+    // aparato leyó antes): pregunta, fija el nivel y aplica esa gama con «solonivel»; si en medio otro equipo puso otra, la toma.
+    const k = BASES[d.grupo];
+    await djServidor();
     djEstado.nivel = k; djEstado.nivAuto = false; djEstado.coro = null; djNivPintar();
-    await djAplicar(ea && ea.gama ? djEstado.escena : gamaIdx(GAMA_BASE[k])); djPintar();
+    await djServidor({ int: nivInt() });
+    const ea = DJ_ESCENAS[djEstado.escena];
+    if (ea && ea.gama){ if (await djAplicar(djEstado.escena, 'nivel')){ await djServidor(); const eb = DJ_ESCENAS[djEstado.escena]; if (eb && eb.gama) await djAplicar(djEstado.escena, 'nivel'); } }
+    else await djAplicar(gamaIdx(GAMA_BASE[k]));
+    djPintar();
   } else if (d.actitud != null){                                          // el fader de actitud 0–7 (apaga el Auto, como tocarlo)
     djNivel(Math.max(0, Math.min(NIVELES.length - 1, Math.round(+d.actitud))));
   } else if (d.grupo){                                                    // el grupo: su primera escena
@@ -3757,7 +3768,7 @@ async function djServidor(params){
   // el Dell solo acepta cambiar dentro del grupo que eligio el DJ (por eso va el nombre del grupo)
   if (djEstado.auto && djGrupo().length){ q.set('turno', djGrupo().join(',')); q.set('grupo', djModo(DJ_ESCENAS[djEstado.escena])); }   // sin «clase»: la fuerza de la música ya no cambia nada (Cote, 4 dic)
   if (ritmo.mic) q.set('estacion', '1');
-  let r; try { r = await api('/api/dj?' + q); } catch(e){ return; }
+  let r; try { r = await api('/api/dj?' + q); } catch(e){ return null; }
   djEstado.auto = !!r.auto || !!r.musica; djEstado.musica = false; djEstado.clase = r.clase || '';
   { const ni = r.int >= NIV_BASE ? (r.int - NIV_BASE) % NIV_AUTO : -1, na = r.int >= NIV_BASE + NIV_AUTO;
     if (ni >= 0 && ni < NIVELES.length && (ni !== djEstado.nivel || na !== !!djEstado.nivAuto)){ djEstado.nivel = ni; djEstado.nivAuto = na; djNivPintar(); } }
@@ -3777,6 +3788,7 @@ async function djServidor(params){
   // en el celular del DJ, si ya hay una estacion escuchando, no hace falta elegir la entrada de audio
   document.querySelector('.djent').style.display = r.estacion && !ritmo.mic ? 'none' : '';
   djPintar();
+  return r;
 }
 /* Botones de intensidad (7 niveles) y estroboscópica (Cote, 4 dic). El nivel es de todos los aparatos (viaja al Dell junto
    con la escena) y vuelve a armar la escena puesta. La estroboscópica es independiente de las escenas: se prende y se apaga
@@ -3811,6 +3823,7 @@ function djNivel(k){
 function djNivAuto(){
   djEstado.nivAuto = !djEstado.nivAuto; djNivPintar(); djServidor({ int: nivInt() });
   autoNiv.ultGolpe = autoNiv.golpes;
+  if (djEstado.nivAuto && (djEstado.nivel < 3 || djEstado.nivel > 6)){ toast('Intensidad automática encendida: trabaja solo entre Show suave y Show fuerte (sube el fader entre 3 y 6)'); return; }
   toast(djEstado.nivAuto ? (djEstado.hayEstacion || ritmo.mic ? 'Intensidad automática: sigue la fuerza de cada canción' : 'Intensidad automática encendida: empieza cuando la estación escuche la música') : 'Intensidad automática apagada');
 }
 /* Energía y compases en vivo (Cote, opción A, 4 dic). La estación es el oído: cuenta los tiempos desde que parte cada canción
@@ -3840,23 +3853,35 @@ function coroOk(){ const e = DJ_ESCENAS[djEstado.escena];
 function autoNivGolpe(){
   if (autoNiv.silencio){ autoNiv.silencio = false; autoNiv.golpes = 0; autoNiv.ultGolpe = 0; autoNiv.coroUlt = -999; }   // parte la canción: tiempo 1
   autoNiv.golpes++; const g = autoNiv.golpes;
-  if (djEstado.coro && (g >= djEstado.coro.fin || !coroOk())){                 // termina el coro: vuelve la escena
-    const seguir = coroOk() || (!djEstado.juego && DJ_ESCENAS[djEstado.escena]); djEstado.coro = null;
-    if (seguir && !djEstado.juego) djAplicar(djEstado.escena, true); }
+  if (autoNiv.ocupado) return;                                                 // un paso anterior todavía está preguntando al Dell
+  if (djEstado.coro && (g >= djEstado.coro.fin || !coroOk())){ autoNivPaso('fin', g); return; }   // termina el coro: vuelve la escena
   if (g % 16) return;                                                          // solo al cerrar 4 compases
   if (!coroOk()){ autoNiv.coroPend = false; return; }
-  if (autoNiv.coroPend && !djEstado.coro && g - autoNiv.coroUlt >= 64){
-    autoNiv.coroPend = false; autoNiv.coroUlt = g; djEstado.coro = { fin: g + (djEstado.nivel >= 5 ? 16 : 8) };
-    djAplicar(djEstado.escena, true); return; }
+  if (autoNiv.coroPend && !djEstado.coro && g - autoNiv.coroUlt >= 64){ autoNiv.coroPend = false; autoNivPaso('coro', g); return; }
   autoNiv.coroPend = false;
   if (djEstado.coro || autoNiv.meta < 0) return;
   const desde = g - autoNiv.ultGolpe, meta = Math.max(3, Math.min(6, autoNiv.meta)); let k = djEstado.nivel;
   if (meta > k && desde >= 16) k++;                                            // sube al cerrar 4 compases
   else if (meta < k && desde >= 32 && g % 32 === 0) k--;                       // baja al cerrar 8 compases
-  if (k === djEstado.nivel) return;
-  autoNiv.ultGolpe = g; djEstado.nivel = k; djNivPintar();
-  djAplicar(djEstado.escena, true);                                            // misma escena con el nivel nuevo (auto=1: no pisa un juego)
-  djServidor({ int: nivInt() });
+  if (k !== djEstado.nivel) autoNivPaso(k, g);
+}
+// Un paso del Auto o del Coro (Code 2, 4 dic: carreras). Antes de mandar nada pregunta al Dell (otro aparato pudo apagar, tocar
+// otra gama, mover el fader o apagar el Auto hace un instante) y vuelve a revisar; lo que manda lleva la escena y «nivauto»,
+// y el Dell lo ignora si ya no corresponde.
+async function autoNivPaso(que, g){
+  autoNiv.ocupado = true;
+  try {
+    const esc0 = djEstado.escena, niv0 = djEstado.nivel;
+    await djServidor();
+    const cambio = djEstado.escena !== esc0 || djEstado.nivel !== niv0;
+    if (que === 'fin'){ djEstado.coro = null; if (!cambio && coroOk()) await djAplicar(djEstado.escena, 'nivauto'); return; }
+    if (cambio || !coroOk()) return;
+    if (que === 'coro'){ autoNiv.coroUlt = g; djEstado.coro = { fin: g + (djEstado.nivel >= 5 ? 16 : 8) };
+      if (await djAplicar(djEstado.escena, 'nivauto')) djEstado.coro = null; return; }
+    const k = que; autoNiv.ultGolpe = g; djEstado.nivel = k; djNivPintar();
+    if (await djAplicar(djEstado.escena, 'nivauto')){ djEstado.nivel = niv0; djNivPintar(); await djServidor(); return; }   // el Dell no lo aceptó
+    await djServidor({ int: nivInt(), porAuto: '1' });
+  } finally { autoNiv.ocupado = false; }
 }
 // Coro: las luces chicas abiertas al techo en blanco y la pared en el tono de la gama más lejano (color opuesto); el resto sigue
 function coroCapas(e, capas){
