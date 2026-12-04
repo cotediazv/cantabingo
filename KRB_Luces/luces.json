@@ -118,9 +118,9 @@
     },
     {
       "id": "fondo", "nombre": "Fondo (2) · pintan la pared", "escaner": 10, "direccion": 145, "tipo": "par",
-      "_canales": "Es otro modelo que los perimetrales: confirmar sus canales por separado.",
-      "canales": { "dimmer": 1, "r": 2, "g": 3, "b": 4, "w": 5 },
-      "fijos": {}
+      "_canales": "Canales: 1 master, 2 rojo, 3 verde, 4 azul. El 5 queda siempre en 0 (Cote, 4 dic 12:49: en la Previa salia estroboscopica atras; con las gamas el 5 recibia valores intermedios y en estos focos, como en los perimetrales, el 5 es la estroboscopica).",
+      "canales": { "dimmer": 1, "r": 2, "g": 3, "b": 4 },
+      "fijos": { "5": 0 }
     }
   ],
 
