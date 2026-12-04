@@ -380,6 +380,7 @@
     <button class="djc" id="djMusica" hidden>🎵 Auto música<small>según la música</small></button>
     <button class="djc" id="djMic">🎤 Ritmo<small>escuchar música</small></button>
     <button class="djc" id="djTap">👆 Tap<small>marcar el ritmo</small></button>
+    <button class="djc" id="djEstrobo">⚡ Estroboscópica<small>solo mientras esté encendida</small></button>
     <button class="djc off" id="djApagar">⏻ Apagar<small>todo</small></button>
   </div>
   <div class="djint">Intensidad <input type="range" id="djInt" min="0" max="100" value="100"><span id="djIntTxt">100%</span></div>
@@ -3064,7 +3065,7 @@ const DJ_ESCENAS = [
   { grupo: 'Show', n: 'Colores', i: '🎤', g: 'linear-gradient(135deg,#ff2a2a,#ffd9a0 50%,#2b55ff)',
     capas: () => [capa('col', N(12).map(() => pasoColor({ ...blancoFrente(), ...grupos(djMini(), elegir(VIVOS)), ...grupos(djArriba(), elegir(VIVOS)), ...grupos(djAbajo(), elegir(VIVOS)) })), 1),
       movFrente(), capa('mini', N(12).map(() => pasoPos(grupos(djMini(), posMini()))), 1, 0.3)] },
-  { grupo: 'Show', n: 'Estrobo', i: '⚡', g: 'repeating-linear-gradient(90deg,#fff 0 8px,#222 8px 16px)',
+  { grupo: 'Show', n: 'Estrobo', i: '⚡', oculta: true, sinDomar: true, g: 'repeating-linear-gradient(90deg,#fff 0 8px,#222 8px 16px)',
     capas: () => { const c = elegir(VIVOS);
       return [capa('col', N(8).map(k => pasoColor({ ...blancoFrente(), ...grupos(djMini(), k % 2 ? 'blanco' : c), ...grupos(djArriba(), k % 2 ? null : 'blanco'), ...grupos(djAbajo(), k % 2 ? c : null) })), 0.25),
         movFrente(), capa('mini', N(12).map(() => pasoPos(grupos(djMini(), posMini()))), 0.5, 0.2)]; } },
@@ -3223,7 +3224,7 @@ const DJ_NUEVAS = [
   { grupo: 'Locura', n: 'Caleido rosa', i: '🦄', g: 'conic-gradient(from 45deg,#ff3fa0,#9b3cff,#22e5ff,#ff3fa0)', capas: () => caleidoDe(['rosa', 'morado', 'cian', 'rosa']) },
   { grupo: 'Locura', n: 'Clímax rojo', i: '🏁', g: 'repeating-linear-gradient(45deg,#fff 0 10px,#ff2a2a 10px 20px,#ff8a00 20px 30px)', capas: () => climaxDe(['rojo', 'ambar', 'rosa']) },
   { grupo: 'Locura', n: 'Clímax azul', i: '🛸', g: 'repeating-linear-gradient(45deg,#fff 0 10px,#2b55ff 10px 20px,#22e5ff 20px 30px)', capas: () => climaxDe(['azul', 'cian', 'morado']) },
-  { grupo: 'Locura', n: 'Estrobo total', i: '📸', g: 'repeating-linear-gradient(90deg,#fff 0 6px,#000 6px 12px)',
+  { grupo: 'Locura', n: 'Estrobo total', i: '📸', oculta: true, g: 'repeating-linear-gradient(90deg,#fff 0 6px,#000 6px 12px)',
     capas: () => [capa('col', N(8).map(k => pasoColor(k % 2 ? { ...todos(null), frontales: null } : { ...todos('blanco'), frontales: 'blanco' })), 0.125),
       capa('mov', N(16).map(() => pasoPos({ ...posCab('salon'), ...grupos(djMini(), posMini()) })), 1, 0.15)] }
 ];
@@ -3338,7 +3339,7 @@ const ENERGIA = {
 const djGrupoActual = () => (DJ_ESCENAS[djEstado.escena] || {}).grupo || '';
 const djGrupo = () => { const g = djGrupoActual();
   if (!g || g === 'Standby') return [];                               // sin escena: nada; en Standby el Automatico es un fundido continuo
-  const todas = DJ_ESCENAS.map((e, i) => e.grupo === g ? i : -1).filter(i => i >= 0);
+  const todas = DJ_ESCENAS.map((e, i) => e.grupo === g && !e.oculta ? i : -1).filter(i => i >= 0);
   const fuerza = djEstado.clase && ENERGIA[g] && ENERGIA[g][djEstado.clase];
   const porMusica = fuerza ? todas.filter(i => fuerza.includes(DJ_ESCENAS[i].n)) : [];
   if (porMusica.length) return porMusica;
@@ -3363,6 +3364,43 @@ function capasStandbyAuto(e){
   return capasStandby(tonos, ({ Azul: 'ola', Atardecer: 'barrido', Lavanda: 'circulo', Agua: 'ondas' })[e.n] || 'ola');
 }
 
+/* Luces que se ven bien (Cote, 3 dic: «si alguien pone previa, las luces vayan cambiando gradualmente y haya un movimiento
+   en el escenario. Si luego hay un show, que vaya con la música y moviéndose las luces. Pero que se vean bien… Si quiero
+   estroboscópica, aprieto el botón estroboscópica»). Se aplica a toda escena del DJ menos Standby (ya es suave):
+   - sin destellos: ningún paso dura menos de lo indicado y todo cambia con fundido (Previa: 4 s o más, fundido completo;
+     el resto: al menos un golpe de la música, con fundido);
+   - las cabezas grandes NUNCA van al público: se quitan sus posiciones de la escena y se mueven sobre el escenario
+     (cabezas 1 y 2 a la cara de quien canta con un movimiento chico; la 3 recorre la tarima);
+   - en Previa y Show el frente queda siempre claro: frontales y cabezas 1 y 2 en blanco cálido parejo.
+   La estroboscópica es solo su botón (escena «Estrobo», sinDomar). */
+const DOMAR = { Previa: { t: 4, fx: 1, mov: 6 }, Show: { t: 0.5, fx: 0.8, mov: 2 }, Animado: { t: 0.5, fx: 0.8, mov: 2 },
+  Fiesta: { t: 0.5, fx: 0.8, mov: 2 }, Locura: { t: 0.5, fx: 0.8, mov: 2 } };
+function domar(e, capas){
+  const r = DOMAR[e.grupo]; if (!r || e.sinDomar) return capas;
+  const golpe = 60 / (djEstado.bpm || 120), cabs = djCabezas(), c12 = djCab12(), c3 = cabs.filter(id => !c12.includes(id));
+  const frente = e.grupo === 'Previa' || e.grupo === 'Show';
+  const posK = {}, colK = {};                                       // canales de posicion y de color/intensidad de cada cabeza
+  cabs.forEach(id => { const g = grupo(id); if (!g) return; const ch = g.canales || {}, b = g.direccion - 1;
+    posK[id] = [ch.pan, ch.tilt, ch.zoom].filter(Boolean).map(x => String(b + x));
+    colK[id] = Object.keys(valoresGrupo(g, { color: 'blanco', intensidad: 100 })).filter(k => !posK[id].includes(k)); });
+  const fr = grupo('frontales'), frK = fr ? Object.keys(valoresGrupo(fr, { color: 'blanco', intensidad: 100 })) : [];
+  const quitar = new Set([].concat(...cabs.map(id => posK[id] || []), ...(frente ? [frK, ...c12.map(id => colK[id] || [])] : [])));
+  const out = capas.map(c => {
+    const pasos = c.pasos.map(p => { const q = {}; Object.keys(p).forEach(k => { if (!quitar.has(k)) q[k] = p[k]; }); return q; });
+    const d = { ...c, pasos, fx: Math.max(c.fx || 0, r.fx) };
+    if (c.seg != null) d.seg = Math.max(c.seg, r.t);
+    else d.ritmo = Math.max(c.ritmo || 0, Math.ceil(r.t / golpe));
+    return d; }).filter(c => c.pasos.some(p => Object.keys(p).length));
+  // movimiento sobre el escenario: 1 y 2 a la cara (chico), la 3 recorre la tarima de lado a lado
+  const n = 8, cam = N(n).map(k => { const a = k / n * 2 * Math.PI, o = {};
+    const esc = djPosEsc(Math.round(3 * Math.sin(a)), Math.round(2 * Math.sin(2 * a))); Object.assign(o, esc);
+    c3.forEach(id => o[id] = apuntarCabeza(id, [(ESC_X - 1) * Math.sin(a), 1.2, -1.8 + 0.5 * Math.cos(a)]));
+    let paso = pasoPos(o);
+    if (frente) paso = { ...paso, ...pasoColor({ frontales: 'blanco_calido', ...grupos(c12, 'blanco_calido') }) };
+    return paso; });
+  out.push({ ...capa('escenario', cam, r.mov, 1), ...(e.grupo === 'Previa' ? { seg: 6, ritmo: 0 } : {}) });
+  return out;
+}
 async function djAplicar(i, auto){
   const e = DJ_ESCENAS[i]; if (!e || !conf) return;
   djEstado.escena = i; master = (DEMO || CONTROL) && DJ ? +$('djInt').value : 100; djPintar();   // la intensidad la baja el Dell (fader)
@@ -3376,6 +3414,7 @@ async function djAplicar(i, auto){
   // Standby a la mitad de la intensidad (Cote, 26 nov: «por lo menos al 50 % de la intensidad que estan actualmente»)
   const mg = master; if (e.grupo === 'Standby') master = mg * 0.5;
   let capas; try { capas = djEstado.auto && e.grupo === 'Standby' ? capasStandbyAuto(e) : e.capas(); } finally { master = mg; }
+  try { capas = domar(e, capas); } catch(er){ console.warn('domar', er); }
   const seg = 60 / djEstado.bpm;
   // Cambio de escena SIN parpadeo (Cote, 28 nov: «al cambiar de stand-by a previa… todas las luces parpadean tres veces»).
   // Antes: se apagaban todos los efectos, despues el fondo y despues, uno por uno, los efectos nuevos: entre medio las luces
@@ -3462,6 +3501,7 @@ function djPintar(){
   const ge = (DJ_ESCENAS[djEstado.escena] || {}).grupo;
   document.querySelectorAll('#djGrupos button').forEach(b => b.classList.toggle('on', b.dataset.g === ge));
   document.querySelectorAll('#ipadDJ .djb').forEach((b, i) => b.classList.toggle('act', i === djEstado.escena));
+  $('djEstrobo').classList.toggle('act', djEstado.escena === ESTROBO_IDX && ESTROBO_IDX >= 0);
   $('djAuto').classList.toggle('act', djEstado.auto); $('ipadDJAuto').classList.toggle('act', djEstado.auto);
   $('djMusica').classList.toggle('act', !!djEstado.musica); $('ipadDJMusica').classList.toggle('act', !!djEstado.musica);
   $('djMusica').querySelector('small').textContent = djEstado.musica ? ({ suave: 'música suave', medio: 'música media', fuerte: 'música fuerte' })[djEstado.clase] || 'esperando música' : 'según la música';
@@ -3492,6 +3532,13 @@ async function djServidor(params){
   document.querySelector('.djent').style.display = r.estacion && !ritmo.mic ? 'none' : '';
   djPintar();
 }
+// Estroboscópica (Cote, 3 dic): solo con su botón. Al apagarla vuelve la escena que estaba.
+var ESTROBO_IDX = DJ_ESCENAS.findIndex(e => e.sinDomar && e.n === 'Estrobo');
+var estroboAntes = -1;
+$('djEstrobo').onclick = async () => {
+  if (djEstado.escena === ESTROBO_IDX){ const v = estroboAntes; estroboAntes = -1; if (v >= 0) await djAplicar(v); else $('djApagar').onclick(); }
+  else { estroboAntes = djEstado.escena; await djAplicar(ESTROBO_IDX); }
+  djPintar(); };
 $('djAuto').onclick = () => { djEstado.auto = !djEstado.auto; if (djEstado.auto) djEstado.musica = false; djPintar(); djServidor({ auto: djEstado.auto ? '1' : '0' });
   // en Standby, prender o apagar el Automatico cambia al fundido continuo (o vuelve a la escena fija) en el acto
   const e = DJ_ESCENAS[djEstado.escena]; if (e && e.grupo === 'Standby') djAplicar(djEstado.escena, true); };
