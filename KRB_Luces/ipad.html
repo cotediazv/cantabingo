@@ -3410,13 +3410,11 @@ function miniAvisar(){
 window.addEventListener('message', async ev => {
   if (!MINI || ev.source !== window.parent || !MINI_ORIGEN(ev.origin)) return;
   const d = ev.data && ev.data.krbLuces; if (!d || !conf) return;
-  if (d.grupo){                                                           // el grupo, con su Automatico
+  if (d.grupo){                                                           // el grupo: su primera escena
     const i = DJ_ESCENAS.findIndex(e => e.grupo === d.grupo); if (i < 0) return;
-    // Primero se prende el Automatico en el Dell (sin pedir turno) y DESPUES se aplica la escena: asi el Dell no elige al
-    // tiro otra escena del grupo (registro del 28 nov, 17:04: cada boton del mini panel aplicaba dos escenas seguidas y las
-    // luces saltaban). El Automatico cambia recien a los 3 minutos o cuando cambia la fuerza de la musica.
-    try { await api('/api/dj?auto=1'); } catch(e){}
-    djEstado.auto = true; djEstado.musica = false; await djAplicar(i); djPintar();
+    // Cote, 3 dic: «si hay 3 equipos conectados, manda el último que apretó el botón». El botón de grupo solo aplica la
+    // escena: ya NO enciende el Automático (eso lo hace solo quien aprieta «Automático»).
+    await djAplicar(i); djPintar();
   } else if (d.int != null){                                              // intensidad general (la aplica el Dell)
     const v = Math.max(0, Math.min(100, Math.round(+d.int))); $('master').value = v; $('masterTxt').textContent = v + '%'; $('master').oninput();
   } else if (d.apagar) $('djApagar').onclick();
