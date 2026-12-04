@@ -28,7 +28,9 @@ async function estado(){ const e = await get('/api/estado'), d = await get('/api
   const tocar = async (p, grupo, nombre) => { const g = p.locator(`#djGrupos button[data-g="${grupo}"]`); if (await g.isVisible()) { await g.click(); await sleep(300); }
     const btn = () => p.locator('#djEsc .djb:not(.hojafuera)', { hasText: nombre }).filter({ visible: true });
     if (!(await btn().count())){ await p.screenshot({ path: path.join(__dirname, 'falla-tocar.png') }); console.log('NO VISIBLE', nombre, await p.evaluate(() => document.body.className + ' ' + [...document.querySelectorAll('#djEsc .djb')].filter(b => b.offsetParent).map(b => b.textContent.trim()).join('|'))); }
-    for (let k = 0; k < 6 && !(await btn().count()); k++){ await p.click('#djHSig', { timeout: 3000 }); await sleep(200); }
+    if (!(await btn().count())) await p.evaluate(([g, n]) => { const lista = DJ_ESCENAS.filter(e => e.grupo === g && !e.oculta); const k = lista.findIndex(e => e.n === n);
+      if (k >= 0){ djGrupoVisto = g; HOJA[g] = Math.floor(k / HOJA_N); hojaPintar(); } }, [grupo, nombre]);
+    for (let k = 0; k < 6 && !(await btn().count()) && await p.locator('#djHSig').isVisible(); k++){ await p.click('#djHSig', { timeout: 3000 }); await sleep(200); }
     await btn().first().click(); await sleep(1500); };
   const momento = async m => { await get('/api/momento?nombre=' + m); await sleep(800); };
   const estable = async (seg, que, regla) => { const a = await estado(); let ok = true, cambio = '';
@@ -138,8 +140,47 @@ async function estado(){ const e = await get('/api/estado'), d = await get('/api
   revisa('R9', 'con un juego en curso el silencio no toca las luces del juego', jB.momento === 'rosko_pregunta' && luzDe(jB.salida, CH.f) >= luzDe(jA.salida, CH.f) * 0.95, `frente ${luzDe(jA.salida, CH.f)}→${luzDe(jB.salida, CH.f)}`);
   await aviso('juego_fin', '&juego=rosko&id=9011'); clearInterval(vivo); await sleep(13000); s = await estado();
   revisa('R9', 'si la estación deja de responder, no queda nada bajado (el frente vuelve)', luzDe(s.salida, CH.f) >= f0 * 0.95, `frente ${luzDe(s.salida, CH.f)}`);
+  // ---------- Cabezas tomadas (Cote, 01:22 y 01:27) ----------
+  const tomarCab = p => p.evaluate(async () => { const id = segIds()[0], g = grupo(id);
+    await api('/api/set?d=' + serial(valoresGrupo(g, { color: 'rojo', intensidad: 100, pan: 30, tilt: 40, zoom: 0 })) + '&f=0');
+    djSeg.activo = true; djSeg.sel = '0'; await djTomarDell(); return canalesDe([id]); });
+  const valCh = (canales, chs) => { const v = canales.split(',').map(Number); return chs.map(c => v[c - 1]).join(','); };
+  await tocar(dj, 'Show', 'Rock azul');
+  const CAB = await tomarCab(ipad); await sleep(1000); const cab0 = valCh((await estado()).canales, CAB);
+  revisa('Cab', 'el iPad toma la cabeza 1 y la mueve (rojo, a un punto)', (await get('/api/estado')).tomadas > 0, `canales ${CAB.join(',')} = ${cab0}`);
+  await tocar(dj, 'Fiesta', 'Disco'); s = await estado();
+  revisa('Cab', 'otro equipo (el celular) toca Fiesta: la cabeza 1 no se mueve ni cambia de color', valCh(s.canales, CAB) === cab0, `${cab0} → ${valCh(s.canales, CAB)}`);
+  await nivelBtn(dj, 'Alta'); s = await estado();
+  revisa('Cab', 'el celular cambia el nivel: la cabeza 1 sigue igual', valCh(s.canales, CAB) === cab0, `${cab0} → ${valCh(s.canales, CAB)}`);
+  await kar.evaluate(() => document.getElementById('f').contentWindow.postMessage({ krbLuces: { grupo: 'Show' } }, '*')); await sleep(2000); s = await estado();
+  revisa('Cab', 'el control del karaoke toca Show: la cabeza 1 sigue igual', valCh(s.canales, CAB) === cab0, `${cab0} → ${valCh(s.canales, CAB)}`);
+  await aviso('rosko_pregunta', '&id=9020'); await sleep(1500); const ej = await get('/api/estado');
+  revisa('Cab', 'llega un momento del juego: el juego toma las cabezas (nadie las tiene tomadas)', ej.tomadas === 0 && ej.momento === 'rosko_pregunta', `tomadas ${ej.tomadas}`);
+  const djSuelta = await ipad.evaluate(() => !djSeg.activo);
+  revisa('Cab', 'el iPad que las tenía ve que el juego las tomó', djSuelta);
+  await aviso('juego_fin', '&juego=rosko&id=9021'); await sleep(2500); s = await estado();
+  const esc = await dj.evaluate(() => { const r = {}; segIds().slice(0, 2).forEach(id => { const z = {}; fijarPosicion(z, 'escenario', id); Object.assign(r, z); }); return r; });
+  const malas = Object.keys(esc).filter(c => Math.abs(+s.canales.split(',')[+c - 1] - esc[c]) > 2);
+  revisa('Cab', 'al terminar el juego las cabezas quedan apuntando al escenario', Object.keys(esc).length > 0 && !malas.length, malas.length ? 'canales distintos ' + malas.join(',') : '');
+  // ---------- Intensidad automática (Cote, 01:31) ----------
+  let d = await get('/api/dj');
+  revisa('Auto', 'el botón «Auto» de intensidad parte apagado', d.int < 300, `int ${d.int}`);
+  await tocar(dj, 'Show', 'Rock azul'); await dj.locator('#djNiv [data-auto]').click(); await sleep(3500); d = await get('/api/dj');
+  const autoIpad = await ipad.evaluate(() => djEstado.nivAuto);
+  revisa('Auto', 'un toque lo enciende y todos los equipos lo ven encendido', d.int >= 300 && autoIpad, `int ${d.int}, iPad ${autoIpad}`);
+  await nivelBtn(ipad, 'Baja'); await sleep(3500); d = await get('/api/dj');
+  revisa('Auto', 'tocar un nivel apaga el Auto', d.int === 201 && !(await dj.evaluate(() => djEstado.nivAuto)), `int ${d.int}`);
+  await dj.locator('#djNiv [data-auto]').click(); await sleep(1500);
+  // la estación decide un nivel nuevo con un juego en curso: no pisa el juego
+  await aviso('rosko_pregunta', '&id=9030'); await sleep(1000); const jj = await estado();
+  const rr = await est.evaluate(async () => { const r = await postApi('/api/escena', { a: '/api/set?d=1:255&f=0', auto: '1' }).catch(e => String(e)); return r; }).catch(() => null);
+  await sleep(1000); s = await estado();
+  revisa('Auto', 'una escena del Auto (auto=1) con un juego en curso no cambia nada', s.momento === 'rosko_pregunta' && s.canales === jj.canales && s.efectos === jj.efectos);
+  await aviso('juego_fin', '&juego=rosko&id=9031'); await sleep(1500);
+  await dj.locator('#djNiv [data-auto]').click(); await sleep(1500);
   // lo último apretado queda para un reinicio del programa
   await tocar(dj, 'Previa', 'Champagne'); const antesReinicio = await estado();
+  const CAB2 = await tomarCab(ipad); await sleep(11500); const cabR = valCh((await estado()).canales, CAB2);
   // errores en los paneles
   for (const [nom, p] of [['DJ', dj], ['iPad', ipad], ['estación', est], ['karaoke', kar]]) revisa('—', `sin errores en el panel ${nom}`, !p.errs.length, p.errs.join(' | '));
   await b.close(); padre.close(); dell.kill();
@@ -147,6 +188,8 @@ async function estado(){ const e = await get('/api/estado'), d = await get('/api
   const dellR = spawn('mono', [path.join(__dirname, 'dellsim.exe'), tmp, String(P), String(VUELTA)], { stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise(r => dellR.stdout.on('data', d => { if (String(d).includes('listo')) r(); })); await sleep(2500); s = await estado();
   revisa('E', 'el programa del Dell se reinicia: vuelve solo lo último que se apretó («Previa · Champagne», con sus efectos)', s.escena === idx('Previa · Champagne') && s.efectos === antesReinicio.efectos, `escena ${DJ_ESC[s.escena]}, efectos ${s.efectos}`);
+  const er = await get('/api/estado');
+  revisa('Cab', 'tras el reinicio la cabeza tomada sigue tomada y en su lugar', er.tomadas > 0 && valCh(er.canales.join(','), CAB2) === cabR, `tomadas ${er.tomadas}, ${cabR} → ${valCh(er.canales.join(','), CAB2)}`);
   dellR.kill(); await sleep(1500);
   // Noche sin botones del DJ: el juego no «vuelve» a nada
   const tmp2 = fs.mkdtempSync('/tmp/krbdell-'); execSync(`cp -r ${DIR}/. ${tmp2}/`);

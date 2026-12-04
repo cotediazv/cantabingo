@@ -946,6 +946,18 @@ namespace KRB {
       if (ruta == "/api/energia") { string c = Arg(query, "c") ?? "";
         if (c == "suave" || c == "medio" || c == "fuerte" || c == "silencio") lock (DJL) { djClase = c; djClaseT = DateTime.UtcNow; }
         Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes("{\"ok\":true}")); return; }
+      // Cabezas TOMADAS (Cote, 01:22: «cuando uno estuviera manipulandola, por mas que los programas cambiaran, estas no deberian
+      // cambiar… el unico que te puede quitar la cabeza movil es… los juegos»): el panel avisa los canales de las cabezas que esta
+      // moviendo; ninguna escena, Automatico, nivel ni Standby de ningun equipo los toca. Solo un juego (o soltarlas) las libera.
+      if (ruta == "/api/tomar") { int[] chs = Enteros(Arg(query, "ch")); int antes;
+        lock (DJL) { antes = tomadas.Count; tomadas = new HashSet<int>(chs); }
+        if ((chs.Length > 0) != (antes > 0)) Bitacora.Anotar(chs.Length > 0 ? "Cabezas tomadas por el operador (ninguna escena las cambia)" : "Cabezas soltadas: vuelven a la escena");
+        GuardarTomadas();
+        Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes("{\"ok\":true,\"tomadas\":" + chs.Length + "}")); return; }
+      // Posicion de las cabezas en el escenario (la calcula el panel con la calibracion): al terminar un juego quedan ahi (Cote, 01:27)
+      if (ruta == "/api/cabezas-escenario") { string d = Arg(query, "d") ?? ""; lock (DJL) { cabEscenario = d; }
+        try { File.WriteAllText(Path.Combine(Root, "cabezas-escenario.txt"), d); } catch {}
+        Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes("{\"ok\":true}")); return; }
       // Canales del frente (frontales y cabezas 1 y 2) y de atras, para el silencio entre canciones: los avisa el panel al abrir
       if (ruta == "/api/silencio-canales") { Dmx.FrenteCh = Enteros(Arg(query, "f")); Dmx.AtrasCh = Enteros(Arg(query, "a"));
         try { File.WriteAllText(Path.Combine(Root, "silencio-canales.txt"), (Arg(query, "f") ?? "") + "|" + (Arg(query, "a") ?? "")); } catch {}
@@ -1092,13 +1104,20 @@ namespace KRB {
       // Paso 2 del retraso (29 nov): una escena entera en una sola orden (el primer paso y sus efectos), aplicada de una vez
       if (ruta == "/api/escena") {
         UltimaActividad = DateTime.UtcNow;
+        // auto=1: la escena la puso el Automatico o el Auto de intensidad, no un dedo: nunca pisa un juego y no cuenta como boton
+        bool porAuto = Arg(query, "auto") == "1";
+        if (EsShowDia()) { Bitacora.Anotar("Escena del Show del dia (panel viejo): se ignora"); return true; }
+        if (porAuto) { bool jm; lock (DJL) { jm = juegoManda; } if (jm) { Bitacora.Anotar("Automatico: no cambia nada mientras hay un juego"); return true; } }
         lock (EL) {
+          HashSet<int> tom = Tomadas();
           foreach (string linea in (Arg(query, "a") ?? "").Split('\n')) {
             string l = linea.Trim(); if (l.Length == 0 || l.StartsWith("/api/escena")) continue;
+            if (tom.Count > 0) l = SinCanales(l, tom);                         // las cabezas que alguien esta moviendo no se tocan
             int q = l.IndexOf('?'); try { Accion(q >= 0 ? l.Substring(0, q) : l, q >= 0 ? l.Substring(q + 1) : ""); } catch {}
           }
         }
-        RecordarDj(Arg(query, "a"), false);
+        if (porAuto) { lock (DJL) { djUltLineas = Arg(query, "a"); djUltApagar = false; djUltLuzT = DateTime.UtcNow; } GuardarUltimo(); }
+        else RecordarDj(Arg(query, "a"), false);
         return true;
       }
       if (ruta == "/api/apagar") { Bitacora.Anotar("APAGAR TODO"); Dmx.QuitarEfectos(); Dmx.Todo(0, Num(Arg(query, "f"), 0)); RecordarDj(null, true); return true; }
@@ -1172,6 +1191,8 @@ namespace KRB {
       bool esJuego = nombre != "standby_inicio";                           // el Standby de las 19:00 no es un juego
       int genV = 0;
       lock (DJL) { if (esJuego) { if (!juegoManda) Bitacora.Anotar("Juego: el juego toma las luces (lo ultimo del DJ queda guardado para despues)"); juegoManda = true; genV = ++genVuelta; } }
+      if (esJuego) SoltarPorJuego();                                      // solo los juegos le quitan las cabezas al operador
+      HashSet<int> tomM = esJuego ? new HashSet<int>() : Tomadas();
       if (esJuego && Array.IndexOf(FIN_JUEGO, nombre) >= 0) {
         Thread tv = new Thread(() => { Thread.Sleep(VueltaDjSeg * 1000); VolverDj(genV); }); tv.IsBackground = true; tv.Start();
       }
@@ -1193,8 +1214,9 @@ namespace KRB {
           if (l.StartsWith("espera:")) { Thread.Sleep((int)(Num(l.Substring(7), 0) * 1000)); continue; }
           if (l == "@previo") { if (gen == genMomento && MomentoEstable != "") EjecutarMomento(MomentoEstable); return; }
           if (l.StartsWith("@")) { if (gen == genMomento) EjecutarMomento(l.Substring(1).Trim()); return; }   // pasar a otro momento
-          int q = l.IndexOf('?');
-          try { Accion(q >= 0 ? l.Substring(0, q) : l, q >= 0 ? l.Substring(q + 1) : ""); } catch {}
+          string lx = tomM.Count > 0 ? SinCanales(l, tomM) : l;
+          int q = lx.IndexOf('?');
+          try { Accion(q >= 0 ? lx.Substring(0, q) : lx, q >= 0 ? lx.Substring(q + 1) : ""); } catch {}
         }
       });
       t.IsBackground = true; t.Start();
@@ -1236,6 +1258,7 @@ namespace KRB {
         File.WriteAllText(Path.Combine(Root, "ultimo-boton.txt"), Bitacora.Noche(DateTime.Now) + "\n" + (ap ? "1" : "0") + "\n" + e + "\n" + g + "\n" + (au ? "1" : "0") + "\n" + l.Replace("\r", "")); } catch {}
     }
     public static void ReponerUltimo() {
+      ReponerTomadas();
       try { string f = Path.Combine(Root, "ultimo-boton.txt"); if (!File.Exists(f)) return;
         string[] p = File.ReadAllText(f).Split(new char[] { '\n' }, 6);
         if (p.Length < 6 || p[0] != Bitacora.Noche(DateTime.Now)) return;          // solo si es de esta misma noche
@@ -1244,13 +1267,51 @@ namespace KRB {
           djEscena = e; djGrupo = p[3]; djAuto = djUltAuto; djUltLuzT = DateTime.UtcNow; djUltT = DateTime.UtcNow; djCambio = DateTime.UtcNow; }
         if (ap) { Bitacora.Anotar("Al abrir el programa: lo ultimo que se apreto fue Apagar (queda apagado)"); return; }
         if (djUltLineas == null) return;
-        lock (EL) { foreach (string linea in djUltLineas.Split('\n')) { string l = linea.Trim(); if (l.Length == 0 || l.StartsWith("/api/escena")) continue;
+        HashSet<int> tomR = Tomadas();
+        lock (EL) { foreach (string linea in djUltLineas.Split('\n')) { string l = linea.Trim(); if (l.Length == 0 || l.StartsWith("/api/escena")) continue; if (tomR.Count > 0) l = SinCanales(l, tomR);
           int q = l.IndexOf('?'); try { Accion(q >= 0 ? l.Substring(0, q) : l, q >= 0 ? l.Substring(q + 1) : ""); } catch {} } }
         Bitacora.Anotar("Al abrir el programa: vuelve lo ultimo que se apreto (escena " + e + (p[3] != "" ? ", " + p[3] : "") + (djUltAuto ? ", con Automatico" : "") + ")");
       } catch {}
     }
+    static HashSet<int> tomadas = new HashSet<int>(); static string cabEscenario = "";
+    static HashSet<int> Tomadas() { lock (DJL) { return new HashSet<int>(tomadas); } }
+    static void SoltarPorJuego() { bool habia; lock (DJL) { habia = tomadas.Count > 0; tomadas = new HashSet<int>(); } if (habia) { Bitacora.Anotar("El juego toma las cabezas (el operador las tenia tomadas)"); GuardarTomadas(); } }
+    // Saca de una linea (/api/set?d=... o /api/efecto?...pasos=...) los canales indicados
+    static string SinCanales(string l, HashSet<int> chs) {
+      int q = l.IndexOf('?'); if (q < 0 || chs.Count == 0) return l;
+      string ruta = l.Substring(0, q); if (ruta != "/api/set" && ruta != "/api/efecto") return l;
+      string[] partes = l.Substring(q + 1).Split('&');
+      for (int i = 0; i < partes.Length; i++) {
+        int e = partes[i].IndexOf('='); if (e < 0) continue; string k = partes[i].Substring(0, e);
+        if (k != "d" && k != "pasos") continue;
+        string v = Uri.UnescapeDataString(partes[i].Substring(e + 1).Replace('+', ' '));
+        List<string> pasos = new List<string>();
+        foreach (string paso in v.Split('|')) { List<string> kv = new List<string>();
+          foreach (string par in paso.Split(',')) { int c; int dp = par.IndexOf(':'); if (dp > 0 && int.TryParse(par.Substring(0, dp), out c) && chs.Contains(c)) continue; if (par.Length > 0) kv.Add(par); }
+          pasos.Add(string.Join(",", kv.ToArray())); }
+        partes[i] = k + "=" + Uri.EscapeDataString(string.Join("|", pasos.ToArray()));
+      }
+      return ruta + "?" + string.Join("&", partes);
+    }
+    static void GuardarTomadas() {
+      try { HashSet<int> t = Tomadas(); int[] o = Dmx.Objetivo(); List<string> kv = new List<string>();
+        foreach (int c in t) if (c >= 1 && c <= o.Length) kv.Add(c + ":" + o[c - 1]);
+        File.WriteAllText(Path.Combine(Root, "cabezas-tomadas.txt"), Bitacora.Noche(DateTime.Now) + "\n" + string.Join(",", kv.ToArray())); } catch {}
+    }
+    static void ReponerTomadas() {
+      try { string f = Path.Combine(Root, "cabezas-tomadas.txt"); if (File.Exists(f)) { string[] p = File.ReadAllText(f).Split('\n');
+          if (p.Length > 1 && p[0] == Bitacora.Noche(DateTime.Now) && p[1].Trim() != "") { HashSet<int> t = new HashSet<int>();
+            foreach (string par in p[1].Split(',')) { int c; if (int.TryParse(par.Split(':')[0], out c)) t.Add(c); }
+            lock (DJL) { tomadas = t; } lock (EL) { try { Accion("/api/set", "d=" + p[1].Trim() + "&f=0"); } catch {} }
+            Bitacora.Anotar("Al abrir el programa: las cabezas siguen tomadas por el operador"); } }
+        string g = Path.Combine(Root, "cabezas-escenario.txt"); if (File.Exists(g)) lock (DJL) { cabEscenario = File.ReadAllText(g).Trim(); }
+      } catch {}
+    }
     // Silencio entre canciones (regla 9): solo con la estacion viva, una escena del DJ con artista (Previa, Show, Animado) y sin juego
+    static DateTime tomGuardadas = DateTime.MinValue;
     public static void RevisarSilencio() {
+      // de paso (cada segundo): la posicion de las cabezas tomadas queda guardada cada 10 s, por si el programa se reinicia
+      if ((DateTime.UtcNow - tomGuardadas).TotalSeconds > 10) { tomGuardadas = DateTime.UtcNow; bool hay; lock (DJL) { hay = tomadas.Count > 0; } if (hay) GuardarTomadas(); }
       bool sil; lock (DJL) {
         sil = djClase == "silencio" && (DateTime.UtcNow - djClaseT).TotalSeconds < 12 && (DateTime.UtcNow - djEstacion).TotalSeconds < 10 &&
           !juegoManda && MomentoActual == "" && djEscena >= 0 && (djGrupo == "Previa" || djGrupo == "Show" || djGrupo == "Animado"); }
@@ -1272,12 +1333,18 @@ namespace KRB {
       Interlocked.Increment(ref genMomento);                                // corta lo que quede corriendo del momento
       MomentoActual = "";
       if (apagar) { Dmx.QuitarEfectos(); Dmx.Todo(0, 1); Bitacora.Anotar("Juego terminado: vuelve lo ultimo que se apreto (luces apagadas)"); return; }
+      // Al volver, las cabezas quedan EN EL ESCENARIO (Cote, 01:27: «termina el juego… quedan en el escenario nomas»): de la escena
+      // del DJ no se repite la posicion de las cabezas; van a la posicion del escenario que registro el panel.
+      string ce; lock (DJL) { ce = cabEscenario; }
+      HashSet<int> posCab = new HashSet<int>(); foreach (string par in ce.Split(',')) { int c; if (int.TryParse(par.Split(':')[0], out c)) posCab.Add(c); }
       lock (EL) {
         Dmx.QuitarEfectos();                                                // fuera los movimientos del momento (mover:...) antes de la escena
         foreach (string linea in lineas.Split('\n')) {
           string l = linea.Trim(); if (l.Length == 0 || l.StartsWith("/api/escena")) continue;
+          if (posCab.Count > 0) l = SinCanales(l, posCab);
           int q = l.IndexOf('?'); try { Accion(q >= 0 ? l.Substring(0, q) : l, q >= 0 ? l.Substring(q + 1) : ""); } catch {}
         }
+        if (ce != "") try { Accion("/api/set", "d=" + ce + "&f=1"); } catch {}
       }
       Bitacora.Anotar("Juego terminado: vuelve lo ultimo que se apreto (escena " + djEscena + (djGrupo != "" ? ", " + djGrupo : "") + (djAuto ? ", con Automatico" : "") + ")");
     }
@@ -1301,8 +1368,18 @@ namespace KRB {
     static string djClase = "", djClaseUsada = "", djGrupo = ""; static DateTime djClaseT = DateTime.MinValue;
     static DateTime djCambio = DateTime.MinValue, djEstacion = DateTime.MinValue;
     static Random djAzar = new Random();
+    // Rosko del 3 dic (Cote: «no se respeto la luz base entre preguntas, era un desmadre»): un panel viejo abierto ponia el
+    // «Show del dia» cada minuto encima del juego. El Show del dia ya no existe (regla 1): si un panel viejo lo manda, se
+    // ignora, y tambien la escena que ese panel manda justo despues (llega en los 3 s siguientes).
+    static DateTime showDiaT = DateTime.MinValue;
+    public static bool EsShowDia() { lock (DJL) { return (DateTime.UtcNow - showDiaT).TotalSeconds < 3; } }
     static void Dj(NetworkStream s, string query) {
       bool aplicar = false;
+      if ((Arg(query, "nombre") ?? "").StartsWith("Show del d")) {
+        lock (DJL) { showDiaT = DateTime.UtcNow; }
+        Bitacora.Anotar("DJ: un panel viejo pidio el Show del dia (ya no existe): se ignora");
+        query = "";
+      }
       lock (DJL) {
         string v;
         if ((v = Arg(query, "escena")) != null) { int.TryParse(v, out djEscena); djCambio = DateTime.UtcNow;
@@ -1329,7 +1406,7 @@ namespace KRB {
         // solo dentro del grupo que eligio el DJ: si el aparato no dice el grupo (version vieja) o dice otro, no se cambia nada
         string grupoPedido = Arg(query, "grupo");
         bool mismoGrupo = grupoPedido != null && djGrupo != "" && grupoPedido == djGrupo;
-        if (lista != null && djAuto && mismoGrupo && ((DateTime.UtcNow - djCambio).TotalSeconds >= 180 || cambioClase)) {
+        if (lista != null && djAuto && mismoGrupo && !juegoManda && ((DateTime.UtcNow - djCambio).TotalSeconds >= 180 || cambioClase)) {
           if (clase != null && clase != "" && clase != djClaseUsada) { Bitacora.Anotar("DJ: la musica esta " + clase + " (" + djGrupo + ")"); djClaseUsada = clase; }
           List<int> op = new List<int>();
           foreach (string x in lista.Split(',')) { int k; if (int.TryParse(x, out k) && k != djEscena) op.Add(k); }
@@ -1348,7 +1425,7 @@ namespace KRB {
       string j = "{\"escena\":" + djEscena + ",\"auto\":" + (djAuto ? "true" : "false") + ",\"musica\":" + (djMusica ? "true" : "false") + ",\"clase\":\"" + cl + "\",\"int\":" + djInt +
         ",\"aplicar\":" + (aplicar ? "true" : "false") + ",\"estacion\":" + ((DateTime.UtcNow - djEstacion).TotalSeconds < 10 ? "true" : "false") +
         ",\"ritmo\":" + (Dmx.ConRitmo ? "true" : "false") + ",\"bpm\":" + Math.Round(Dmx.Bpm).ToString(System.Globalization.CultureInfo.InvariantCulture) +
-        ",\"pulsos\":" + Dmx.Pulsos + "}";
+        ",\"pulsos\":" + Dmx.Pulsos + ",\"juego\":" + (juegoManda ? "true" : "false") + "}";
       Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes(j));
     }
     // Cuantas marcas de calibracion hay en un datos.json (las marcas se llaman abajo, ei, ed, fi y fd)
@@ -1390,6 +1467,7 @@ namespace KRB {
       b.Append(",\"ritmo\":").Append(Dmx.ConRitmo ? "true" : "false").Append(",\"bpm\":").Append(Math.Round(Dmx.Bpm).ToString(System.Globalization.CultureInfo.InvariantCulture));
       b.Append(",\"tramas\":").Append(Dmx.Tramas).Append(",\"errores\":").Append(Dmx.Errores);
       b.Append(",\"momento\":\"").Append(Esc(MomentoActual)).Append("\",\"momentoN\":").Append(MomentoN);
+      b.Append(",\"tomadas\":").Append(Tomadas().Count).Append(",\"silencio\":").Append(Dmx.Silencio ? "true" : "false");
       b.Append(",\"efectos\":[");
       string[] ef = Dmx.Efectos();
       for (int i = 0; i < ef.Length; i++) { if (i > 0) b.Append(','); b.Append('"').Append(Esc(ef[i])).Append('"'); }

@@ -315,10 +315,11 @@
   .djint{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
   /* Intensidad en 7 niveles + estroboscópica aparte (Cote, 4 dic) */
   .djniv{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0}
-  @media (min-width:700px){ .djniv{grid-template-columns:repeat(8,1fr)} }
+  @media (min-width:700px){ .djniv{grid-template-columns:repeat(9,1fr)} }
   .djniv button{border:1px solid var(--line);background:var(--card);color:var(--txt);border-radius:10px;padding:7px 2px;font-size:12px;font-weight:800;cursor:pointer}
   .djniv button.act{background:#f4bf5a;border-color:#f4bf5a;color:#1a1000}
   .djniv button.est.act{background:#fff;border-color:#fff;color:#000}
+  .djniv button.auto.act{background:#47b8e6;border-color:#47b8e6;color:#00131c}
   .djniv button:disabled{opacity:.35;cursor:not-allowed}
   body.dj-cabezas .djniv{display:none}
   #djMusica[hidden], #ipadDJMusica[hidden]{display:none !important}   /* la música no elige nada (Cote, 4 dic: «La intensidad ustedes no la mandan») */
@@ -1540,8 +1541,12 @@ function silencioCanales(){ try {
     return ch.dimmer && !g.dimmer_pleno ? [b + ch.dimmer] : ['r', 'g', 'b', 'w'].filter(c => ch[c]).map(c => b + ch[c]); });
   const f = de(['frontales', ...segIds().slice(0, 2)]), a = de([...idsPared(), ...conEspejos(['mini'])]).filter(c => !f.includes(c));
   api('/api/silencio-canales?f=' + f.join(',') + '&a=' + a.join(',')).catch(() => {});
+  // dónde quedan las cabezas al terminar un juego: en el escenario (1 y 2 a la cara de quien canta, la 3 al centro de la tarima)
+  const cabs = segIds(), o = {}; cabs.forEach((id, j) => { const z = {}; if (j < 2) fijarPosicion(z, 'escenario', id); else Object.assign(z, apuntarCabeza(id, [0, 1.2, -2.2])); o[id] = z; });
+  const pos = pasoPos(o); if (Object.keys(pos).length) api('/api/cabezas-escenario?d=' + serial(pos)).catch(() => {});
 } catch(e){} }
-const canalesIntensidad = () => conf.grupos.flatMap(g => { const ch = g.canales || {}, b = g.direccion - 1;
+// el Brillo general no baja el frente (frontales y cabezas 1 y 2): el frente queda fijo y claro (Code 0, 4 dic)
+const canalesIntensidad = () => conf.grupos.filter(g => g.id !== 'frontales' && g.igual_que !== 'frontales' && !segIds().slice(0, 2).includes(g.id)).flatMap(g => { const ch = g.canales || {}, b = g.direccion - 1;
   return ch.dimmer && !g.dimmer_pleno ? [b + ch.dimmer] : ['r', 'g', 'b', 'w'].filter(c => ch[c]).map(c => b + ch[c]); });
 let masterMovido = 0;
 $('master').oninput = () => {
@@ -2549,6 +2554,9 @@ function pintarJuegos(nombre){
 function momentoRecibido(e){
   // el juego terminó y el Dell volvió a lo último apretado (sin momento): Cabezas se cierra y las cabezas vuelven a la escena
   if (DJ && typeof djSeg !== 'undefined' && djSeg.porMomento && momentoVisto !== null && e.momento !== 'bingo_al_publico') djMomento(e.momento || '');
+  // llegó un momento de un juego: el juego toma las cabezas (el Dell ya las soltó); el operador las vuelve a tomar con el dedo
+  if (DJ && typeof djSeg !== 'undefined' && djSeg.activo && !djSeg.porMomento && momentoVisto !== null && e.momentoN !== momentoVisto && e.momento && e.momento !== 'standby_inicio' && e.momento !== 'bingo_al_publico'){
+    djSeg.activo = false; V.marca = null; $('djPunto').style.display = 'none'; V.sucio = true; toast('El juego tomó las cabezas'); }
   if (e.momentoN == null || e.momentoN === momentoVisto) return;
   const primero = momentoVisto === null; momentoVisto = e.momentoN;
   pintarJuegos(e.momento);
@@ -2868,6 +2876,8 @@ const NIV_TIEMPO = [3, 2, 1.5, 1.2, 1, 1, 0.8];        // las que van por tiempo
 const NIV_BRILLO = [0.35, 0.5, 0.65, 0.8, 1, 1, 1];    // color de atrás (el frente siempre igual)
 const NIV_CLASE = ['suave', 'suave', 'medio', 'medio', 'fuerte', 'fuerte', 'fuerte'];   // qué escenas recorre el Automático
 const NIV_BASE = 200;                                  // el nivel viaja al Dell en «int» (200 + nivel); el Dell solo lo guarda y lo reparte
+const NIV_AUTO = 100;                                  // + 100 si el botón «Auto» de intensidad está encendido (Cote, 4 dic 01:31)
+const nivInt = () => NIV_BASE + djEstado.nivel + (djEstado.nivAuto ? NIV_AUTO : 0);
 let djNivK = null;                                     // brillo por equipo mientras se arma la escena (lo usa valoresGrupo)
 const azar = (a, b) => a + Math.random() * (b - a);
 const elegir = arr => arr[Math.floor(Math.random() * arr.length)];
@@ -3100,7 +3110,7 @@ const DJ_ESCENAS = [
   { grupo: 'Show', n: 'Colores', i: '🎤', g: 'linear-gradient(135deg,#ff2a2a,#ffd9a0 50%,#2b55ff)',
     capas: () => [capa('col', N(12).map(() => pasoColor({ ...blancoFrente(), ...grupos(djMini(), elegir(VIVOS)), ...grupos(djArriba(), elegir(VIVOS)), ...grupos(djAbajo(), elegir(VIVOS)) })), 1),
       movFrente(), capa('mini', N(12).map(() => pasoPos(grupos(djMini(), posMini()))), 1, 0.3)] },
-  { grupo: 'Show', n: 'Estrobo', i: '⚡', g: 'repeating-linear-gradient(90deg,#fff 0 8px,#222 8px 16px)',
+  { grupo: 'Show', n: 'Pulso blanco', i: '⚡', g: 'repeating-linear-gradient(90deg,#fff 0 8px,#222 8px 16px)',
     capas: () => { const c = elegir(VIVOS);
       return [capa('col', N(8).map(k => pasoColor({ ...blancoFrente(), ...grupos(djMini(), k % 2 ? 'blanco' : c), ...grupos(djArriba(), k % 2 ? null : 'blanco'), ...grupos(djAbajo(), k % 2 ? c : null) })), 0.25),
         movFrente(), capa('mini', N(12).map(() => pasoPos(grupos(djMini(), posMini()))), 0.5, 0.2)]; } },
@@ -3259,7 +3269,7 @@ const DJ_NUEVAS = [
   { grupo: 'Locura', n: 'Caleido rosa', i: '🦄', g: 'conic-gradient(from 45deg,#ff3fa0,#9b3cff,#22e5ff,#ff3fa0)', capas: () => caleidoDe(['rosa', 'morado', 'cian', 'rosa']) },
   { grupo: 'Locura', n: 'Clímax rojo', i: '🏁', g: 'repeating-linear-gradient(45deg,#fff 0 10px,#ff2a2a 10px 20px,#ff8a00 20px 30px)', capas: () => climaxDe(['rojo', 'ambar', 'rosa']) },
   { grupo: 'Locura', n: 'Clímax azul', i: '🛸', g: 'repeating-linear-gradient(45deg,#fff 0 10px,#2b55ff 10px 20px,#22e5ff 20px 30px)', capas: () => climaxDe(['azul', 'cian', 'morado']) },
-  { grupo: 'Locura', n: 'Estrobo total', i: '📸', g: 'repeating-linear-gradient(90deg,#fff 0 6px,#000 6px 12px)',
+  { grupo: 'Locura', n: 'Pulso total', i: '📸', g: 'repeating-linear-gradient(90deg,#fff 0 6px,#000 6px 12px)',
     capas: () => [capa('col', N(8).map(k => pasoColor(k % 2 ? { ...todos(null), frontales: null } : { ...todos('blanco'), frontales: 'blanco' })), 0.125),
       capa('mov', N(16).map(() => pasoPos({ ...posCab('salon'), ...grupos(djMini(), posMini()) })), 1, 0.15)] }
 ];
@@ -3441,7 +3451,9 @@ function previaBonita(capas, e){
      por tiempo, como mínimo un golpe y más lentas en los niveles bajos. Así ninguna escena hace estrobo sola (el estrobo es su botón).
    - Show y Animado (hay un artista): el frente siempre claro y FIJO (frontales y cabezas 1 y 2 en blanco cálido, sin
      destellos), y la cabeza 3 nunca se va al público: mira la tarima.
-   - Fiesta: las cabezas grandes se mueven sobre el escenario, no al público. */
+   - Fiesta y Locura: las cabezas grandes se mueven sobre el escenario, no al público.
+   - Sin parpadeos (Code 3 / Code 0): todo cambio de color va con fundido (al menos la mitad del paso) y en el Show la pared
+     nunca se apaga: donde la escena la apagaba, queda tenue (35 %) con su color anterior. */
 function djNormas(e, capas){
   const golpe = 60 / (djEstado.bpm || 120), nv = djEstado.nivel;
   const posDe = id => { const g = grupo(id); if (!g) return []; const ch = g.canales || {}, b = g.direccion - 1; return [ch.pan, ch.tilt, ch.zoom].filter(Boolean).map(x => String(b + x)); };
@@ -3451,6 +3463,20 @@ function djNormas(e, capas){
     const t = c.seg != null ? c.seg : 0;
     return { ...c, seg: Math.max(golpe, t * NIV_TIEMPO[nv]) };
   });
+  if (['Show', 'Animado', 'Fiesta', 'Locura'].includes(e.grupo)) out = out.map(c => c.pasos.length > 1 ? { ...c, fx: Math.max(c.fx || 0, 0.5) } : c);
+  if (e.grupo === 'Show'){
+    const pared = conf.grupos.filter(g => djPared().includes(g.id) || djPared().includes(g.igual_que)).map(g => { const ch = g.canales || {}, b = g.direccion - 1;
+      return { id: g.id, col: ['r', 'g', 'b', 'w'].filter(x => ch[x]).map(x => String(b + ch[x])), dim: ch.dimmer && !g.dimmer_pleno ? String(b + ch.dimmer) : null }; });
+    out = out.map(c => { if (c.pasos.length < 2) return c; const ult = {};
+      const pasos = c.pasos.concat(c.pasos).map(p => { const q = { ...p };
+        pared.forEach(g => { const ks = g.col.concat(g.dim ? [g.dim] : []); if (!ks.some(x => p[x] != null)) return;
+          const luz = g.dim ? (p[g.dim] != null ? +p[g.dim] : 255) * Math.max(...g.col.map(x => +p[x] || 0)) : Math.max(...g.col.map(x => +p[x] || 0));
+          if (luz > 0){ ult[g.id] = ks.map(x => +p[x] || 0); return; }
+          if (!ult[g.id]) return;
+          ks.forEach((x, j) => q[x] = g.dim && x !== g.dim ? ult[g.id][j] : Math.round(ult[g.id][j] * 0.35)); });   // queda tenue con su color anterior
+        return q; }).slice(c.pasos.length);                    // dos vueltas: la primera solo aprende el color anterior
+      return { ...c, pasos }; });
+  }
   if (['Show', 'Animado'].includes(e.grupo)){
     const c12 = djCab12(), c3 = djCabezas().filter(id => !c12.includes(id));
     const frente = pasoColor({ frontales: 'blanco_calido', ...grupos(c12, 'blanco_calido') });
@@ -3461,7 +3487,7 @@ function djNormas(e, capas){
       if (Object.keys(q).some(k => p3.has(k))) Object.assign(q, fijo3); return q; }) })).filter(c => c.pasos.some(p => Object.keys(p).length));
     out.push({ ...capa('frente', [frente], 0, 0), seg: 60 });
   }
-  if (e.grupo === 'Fiesta'){
+  if (e.grupo === 'Fiesta' || e.grupo === 'Locura'){
     const cabs = djCabezas(), pk = {}; cabs.forEach(id => posDe(id).forEach(k => pk[k] = id));
     out = out.map(c => ({ ...c, pasos: c.pasos.map(p => { const ids = new Set(Object.keys(p).filter(k => pk[k]).map(k => pk[k]));
       if (!ids.size) return p; const pt = PUNTOS.escenario(), o = {}; ids.forEach(id => o[id] = apuntarCabeza(id, pt)); return { ...p, ...pasoPos(o) }; }) }));
@@ -3486,7 +3512,8 @@ async function djAplicar(i, auto){
   // en Standby la toma mira un poco mas arriba, para ver como las luces pintan el techo
   djEstado.tomaTecho = e.grupo === 'Standby';
   if (DJ && !document.body.classList.contains('dj-cabezas')) djToma();
-  if (!auto) djServidor({ escena: i, int: NIV_BASE + djEstado.nivel, nombre: e.grupo + ' · ' + e.n });   // los demas aparatos ven la misma escena y el mismo nivel
+  // tocar una escena = último botón: queda fija y el Automático se apaga (Code 0, 4 dic); el Automático solo con su botón
+  if (!auto){ djEstado.auto = false; djServidor({ escena: i, int: nivInt(), nombre: e.grupo + ' · ' + e.n, auto: '0' }); }   // los demas aparatos ven la misma escena y el mismo nivel
   // Standby a la mitad de la intensidad (Cote, 26 nov: «por lo menos al 50 % de la intensidad que estan actualmente»)
   const mg = master; if (e.grupo === 'Standby') master = mg * 0.5;
   let capas; try { capas = djCapas(e); } finally { master = mg; }
@@ -3510,7 +3537,8 @@ async function djAplicar(i, auto){
   const lineas = ['/api/set?d=' + serial(inicio) + '&f=0'];
   capas.forEach(c => lineas.push('/api/efecto?' + new URLSearchParams({id: c.id, tipo: 'sec', pasos: pasosTxt(c.pasos), t: (c.seg != null ? c.seg : c.ritmo * seg).toFixed(3), fx: c.fx, ritmo: c.ritmo})));
   viejos.forEach(id => lineas.push('/api/efecto?' + new URLSearchParams({id, off: '1'})));
-  try { pintarEstado(await postApi('/api/escena', {a: lineas.join('\n')})); return; } catch(e){}
+  // auto=1: la puso el Automático o el Auto de intensidad (no un dedo): el Dell no la aplica si hay un juego en curso
+  try { pintarEstado(await postApi('/api/escena', auto ? {a: lineas.join('\n'), auto: '1'} : {a: lineas.join('\n')})); return; } catch(e){}
   await enviar(inicio, 0);
   const arrancar = () => Promise.all(capas.map(c => { const p = {tipo: 'sec', pasos: pasosTxt(c.pasos), t: (c.seg != null ? c.seg : c.ritmo * seg).toFixed(3), fx: c.fx, ritmo: c.ritmo};
     return p.pasos.length > 1500 ? efectoPost(c.id, p) : efecto(c.id, p); }));        // las largas (Standby de 9 min) van por POST
@@ -3521,8 +3549,12 @@ const MINI_ORIGEN = o => /^https:\/\/([a-z0-9-]+\.)*(onrender\.com|krbstage\.cl)
 function miniAvisar(){
   if (!MINI || window.parent === window) return;
   const e = DJ_ESCENAS[djEstado.escena];
+  // v: 2 (Code 1, 4 dic, pedido de Cote «funcionando al 100 %»): el control desplegable del celular del DJ (Sala) habilita las
+  // escenas, los niveles, el Auto de intensidad y el estrobo solo cuando este panel avisa v: 2; la lista de escenas sale de aqui
   try { window.parent.postMessage({ krbLucesEstado: { grupo: e ? e.grupo : '', escena: e ? e.n : '', auto: !!djEstado.auto,
-    master: +$('master').value } }, '*'); } catch(err){}
+    master: +$('master').value, v: 2, nivel: djEstado.nivel, niveles: NIVELES, nivAuto: !!djEstado.nivAuto,
+    estrobo: (efectosActivos || []).includes('dj-estrobo'), juego: !!djEstado.juego,
+    escenas: DJ_ESCENAS.filter(x => !x.oculta).map(x => ({ n: x.n, grupo: x.grupo })) } }, '*'); } catch(err){}
 }
 window.addEventListener('message', async ev => {
   if (!MINI || ev.source !== window.parent || !MINI_ORIGEN(ev.origin)) return;
@@ -3534,6 +3566,21 @@ window.addEventListener('message', async ev => {
     await djAplicar(i); djPintar();
   } else if (d.int != null){                                              // intensidad general (la aplica el Dell)
     const v = Math.max(0, Math.min(100, Math.round(+d.int))); $('master').value = v; $('masterTxt').textContent = v + '%'; $('master').oninput();
+  } else if (d.escena){                                                   // una escena por su nombre (control desplegable)
+    const i = DJ_ESCENAS.findIndex(e => e.n === d.escena && (!d.grupoDe || e.grupo === d.grupoDe)); if (i < 0) return;
+    await djAplicar(i); djPintar();
+  } else if (d.nivel != null){                                            // uno de los niveles (apaga el Auto, como el botón)
+    djNivel(Math.max(0, Math.min(NIVELES.length - 1, Math.round(+d.nivel))));
+  } else if (d.nivAuto != null){                                          // Auto de intensidad: true/false
+    if (!!d.nivAuto !== !!djEstado.nivAuto) djNivAuto();
+  } else if (d.estrobo != null){                                          // true/false lo deja así; cualquier otro valor lo invierte
+    const on = (efectosActivos || []).includes('dj-estrobo');
+    if (typeof d.estrobo !== 'boolean' || d.estrobo !== on) await djEstrobo();
+  } else if (d.cabezas === 'escenario'){                                  // suelta las cabezas tomadas y las deja en el escenario
+    djSeg.activo = false; await djTomarDell();
+    const z = {}; segIds().forEach((id, k) => { if (k < 2) fijarPosicion(z, 'escenario', id); else Object.assign(z, apuntarCabeza(id, [0, 1.2, -2.2])); });
+    try { await api('/api/set?d=' + serial(z) + '&f=1'); } catch(er){}
+    if (djEstado.escena >= 0) djAplicar(djEstado.escena, true); djPintar();
   } else if (d.apagar) $('djApagar').onclick();
   setTimeout(miniAvisar, 300);
 });
@@ -3596,7 +3643,9 @@ async function djServidor(params){
   if (ritmo.mic) q.set('estacion', '1');
   let r; try { r = await api('/api/dj?' + q); } catch(e){ return; }
   djEstado.auto = !!r.auto || !!r.musica; djEstado.musica = false; djEstado.clase = r.clase || '';
-  if (r.int >= NIV_BASE && r.int < NIV_BASE + NIVELES.length && r.int - NIV_BASE !== djEstado.nivel){ djEstado.nivel = r.int - NIV_BASE; djNivPintar(); } djEstado.hayRitmo = !!r.ritmo; djEstado.hayEstacion = !!r.estacion;
+  { const ni = r.int >= NIV_BASE ? (r.int - NIV_BASE) % NIV_AUTO : -1, na = r.int >= NIV_BASE + NIV_AUTO;
+    if (ni >= 0 && ni < NIVELES.length && (ni !== djEstado.nivel || na !== !!djEstado.nivAuto)){ djEstado.nivel = ni; djEstado.nivAuto = na; djNivPintar(); } }
+  djEstado.juego = !!r.juego; djEstado.hayRitmo = !!r.ritmo; djEstado.hayEstacion = !!r.estacion;
   if (r.aplicar && r.escena >= 0){ djEstado.bpm = r.bpm || djEstado.bpm; djAplicar(r.escena, true); }
   else if (r.escena !== djEstado.escena){ if (typeof SHOWD !== 'undefined' && SHOWD.activo && !SHOWD.aplicando && Date.now() - SHOWD.ultCambio > 6000 && !(DJ_ESCENAS[r.escena] || {}).oculta) showDetener(); djEstado.escena = r.escena; }
 
@@ -3620,17 +3669,56 @@ function djNivPintar(){
   const g = (DJ_ESCENAS[djEstado.escena] || {}).grupo, est = (efectosActivos || []).includes('dj-estrobo');
   ['djNiv', 'ipadDJNiv'].forEach(id => { const c = $(id); if (!c) return;
     if (!c.dataset.ok){ c.dataset.ok = '1';
-      c.innerHTML = NIVELES.map((n, k) => `<button data-n="${k}">${n}</button>`).join('') + '<button class="est" data-est="1">⚡ Estrobo</button>';
+      c.innerHTML = NIVELES.map((n, k) => `<button data-n="${k}">${n}</button>`).join('') + '<button class="auto" data-auto="1" title="Intensidad automática: sigue la fuerza de cada canción (sube de a un nivel cada 16 tiempos, baja más lento). Tocar un nivel la apaga">Auto</button><button class="est" data-est="1">⚡ Estrobo</button>';
       c.querySelectorAll('button[data-n]').forEach(b => b.onclick = () => djNivel(+b.dataset.n));
+      c.querySelector('[data-auto]').onclick = () => djNivAuto();
       c.querySelector('[data-est]').onclick = () => djEstrobo(); }
     c.querySelectorAll('button[data-n]').forEach(b => b.classList.toggle('act', +b.dataset.n === djEstado.nivel));
+    c.querySelector('[data-auto]').classList.toggle('act', !!djEstado.nivAuto);
     const be = c.querySelector('[data-est]'); be.classList.toggle('act', est); be.disabled = g === 'Previa';
     be.title = g === 'Previa' ? 'En la Previa nunca hay estroboscópica' : 'Estroboscópica: se prende y se apaga solo con este botón'; });
 }
 function djNivel(k){
-  djEstado.nivel = k; djNivPintar();
-  if (djEstado.escena >= 0) djAplicar(djEstado.escena); else djServidor({ int: NIV_BASE + k });
-  toast('Intensidad: ' + NIVELES[k]);
+  const eraAuto = !!djEstado.nivAuto;
+  djEstado.nivel = k; djEstado.nivAuto = false; djNivPintar();                   // tocar un nivel apaga el Auto
+  if (djEstado.escena >= 0) djAplicar(djEstado.escena); else djServidor({ int: nivInt() });
+  toast('Intensidad: ' + NIVELES[k] + (eraAuto ? ' (Auto apagado)' : ''));
+}
+/* Intensidad automática (Cote, 4 dic 01:31: «La intensidad automática yo dije que sí la hicieran»). Un toque la prende o la
+   apaga; parte apagada. La calcula la estación de ritmo (el computador que escucha la mezcla) con la fuerza RELATIVA de la
+   misma canción, nunca con el volumen: cada 3 s mide el bajo y cuántos golpes hubo, y lo compara con el último minuto
+   (entre el 10 % y el 95 % de lo que sonó). Sube como mucho un nivel cada 16 tiempos y baja de a uno cada 32, siempre al
+   cerrar un bloque de 16 tiempos. No cambia nada en silencio ni con un juego en curso. Tocar un nivel la apaga. */
+function djNivAuto(){
+  djEstado.nivAuto = !djEstado.nivAuto; djNivPintar(); djServidor({ int: nivInt() });
+  autoNiv.ultGolpe = autoNiv.golpes;
+  toast(djEstado.nivAuto ? (djEstado.hayEstacion || ritmo.mic ? 'Intensidad automática: sigue la fuerza de cada canción' : 'Intensidad automática encendida: empieza cuando la estación escuche la música') : 'Intensidad automática apagada');
+}
+const autoNiv = { e: 0, n: 0, on: 0, t: 0, w: [], golpes: 0, ultGolpe: 0, meta: -1 };
+function autoNivMedir(nv){
+  autoNiv.e += nv; autoNiv.n++;
+  const ahora = Date.now(); if (ahora - autoNiv.t < 3000) return; autoNiv.t = ahora;
+  const v = { e: autoNiv.n ? autoNiv.e / autoNiv.n : 0, d: autoNiv.on }; autoNiv.e = 0; autoNiv.n = 0; autoNiv.on = 0;
+  if (energia.silencio){ autoNiv.meta = -1; return; }                          // el silencio entre canciones no cuenta
+  autoNiv.w.push(v); if (autoNiv.w.length > 20) autoNiv.w.shift();            // el último minuto
+  if (autoNiv.w.length < 8){ autoNiv.meta = -1; return; }
+  const pc = (arr, p) => { const a = arr.slice().sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.round(p * (a.length - 1)))]; };
+  const rel = k => { const a = autoNiv.w.map(x => x[k]), lo = pc(a, 0.1), hi = pc(a, 0.95);
+    const u = autoNiv.w.slice(-2).reduce((s, x) => s + x[k], 0) / 2;
+    return hi - lo < 1e-6 ? 0.5 : Math.max(0, Math.min(1, (u - lo) / (hi - lo))); };
+  autoNiv.meta = Math.round((0.65 * rel('e') + 0.35 * rel('d')) * (NIVELES.length - 1));
+}
+function autoNivGolpe(){
+  autoNiv.golpes++;
+  if (autoNiv.golpes % 16) return;                                             // solo al cerrar un bloque de 16 tiempos
+  if (!ritmo.mic || !djEstado.nivAuto || djEstado.juego || djEstado.escena < 0 || autoNiv.meta < 0) return;
+  const desde = autoNiv.golpes - autoNiv.ultGolpe; let k = djEstado.nivel;
+  if (autoNiv.meta > k && desde >= 16) k++;
+  else if (autoNiv.meta < k && desde >= 32) k--;
+  if (k === djEstado.nivel) return;
+  autoNiv.ultGolpe = autoNiv.golpes; djEstado.nivel = k; djNivPintar();
+  djAplicar(djEstado.escena, true);                                            // misma escena con el nivel nuevo (auto=1: no pisa un juego)
+  djServidor({ int: nivInt() });
 }
 async function djEstrobo(){
   const e = DJ_ESCENAS[djEstado.escena]; if (e && e.grupo === 'Previa'){ toast('En la Previa nunca hay estroboscópica'); return; }
@@ -3653,7 +3741,7 @@ $('djAuto').onclick = () => { djEstado.auto = !djEstado.auto; if (djEstado.auto)
 const GRUPO_CLASE = { suave: 'Previa', medio: 'Animado', fuerte: 'Show' };
 $('djMusica').onclick = () => { djEstado.musica = !djEstado.musica; if (djEstado.musica) djEstado.auto = false; djPintar();
   djServidor({ musica: djEstado.musica ? '1' : '0' }); toast(djEstado.musica ? 'Auto música: las luces siguen a la música' : 'Auto música apagado'); };
-$('djApagar').onclick = async () => { djEstado.auto = false; djEstado.musica = false; djEstado.escena = -1; djPintar(); djServidor({ auto: '0', musica: '0', escena: '-1' });
+$('djApagar').onclick = async () => { djEstado.auto = false; djEstado.musica = false; djEstado.escena = -1; if (djSeg.activo){ djSeg.activo = false; djTomarDell(); } djPintar(); djServidor({ auto: '0', musica: '0', escena: '-1' });
   try { pintarEstado(await api('/api/apagar?f=1')); } catch(e){ sinConexion(); } };
 // Fader del DJ (Cote, 28 nov: «el fader no sirve mucho»): antes volvia a armar la escena al soltarlo, y si otro aparato
 // cambiaba de escena volvia al 100 %. Ahora es la intensidad general del Dell: baja todo al instante y se mantiene.
@@ -3725,6 +3813,7 @@ class KrbRitmo extends AudioWorkletProcessor {
     if (++this.cuenta % 4 === 0) this.port.postMessage({ nivel: eB });
     const gB = this.detectar(0, eB, t, 1.45), gC = this.detectar(1, eC, t, 1.6);
     if (!gB && !gC) return;
+    this.port.postMessage({ onset: 1 });
     const o = this.onsets; o.push({ t, b: gB }); while (o.length && t - o[0].t > 8) o.shift();
     this.ultOnset = t;
     const hist = new Array(80).fill(0);
@@ -3811,9 +3900,10 @@ async function escucharMusica(){
   mez.connect(nodo);
   const mudo = ctx.createGain(); mudo.gain.value = 0; nodo.connect(mudo); mudo.connect(ctx.destination);   // para que el proceso corra
   nodo.port.onmessage = e => { const d = e.data;
-    if (d.golpe) enviarPulso();
+    if (d.golpe){ enviarPulso(); autoNivGolpe(); }
+    if (d.onset) autoNiv.on++;
     if (d.bpm){ fijarTempo(60 / d.bpm); $('djAviso').textContent = 'Escuchando la música · ' + d.bpm + ' BPM'; }
-    if (d.nivel != null){ $('djNivel').style.width = Math.min(100, Math.round(d.nivel * 400)) + '%'; medirEnergia(d.nivel); }
+    if (d.nivel != null){ $('djNivel').style.width = Math.min(100, Math.round(d.nivel * 400)) + '%'; medirEnergia(d.nivel); autoNivMedir(d.nivel); }
     if (d.silencio){ $('djAviso').textContent = 'Sin música: las luces siguen solas'; energia.silencio = true; energia.t = 0; }      // se avisa al tiro
     if (d.activo){ if (energia.silencio) energia.t = 0; energia.silencio = false; }
   };
@@ -3949,11 +4039,16 @@ function pisoBajo(x, y){
 function djEncender(ids){
   ids.forEach(id => { const z = zona(id); z.color = (conf.seguir && conf.seguir.color) || 'blanco_calido'; z.intensidad = 100; z.zoom = djSeg.ancho; });
 }
+/* Cabezas TOMADAS (Cote, 01:22): mientras el operador mueve una cabeza, ninguna escena, Automático ni nivel de NINGÚN equipo la
+   cambia; solo los juegos. El Dell guarda qué canales están tomados (es compartido entre todos los equipos). */
+const canalesDe = ids => conf.grupos.filter(g => ids.includes(g.id)).flatMap(g => Object.keys(valoresGrupo(g, { color: 'blanco', intensidad: 100, pan: 0, tilt: 0, zoom: 0 })).map(Number));
+const djTomarDell = () => DEMO ? Promise.resolve() : api('/api/tomar?ch=' + (djSeg.activo ? canalesDe(djSeguidas()).join(',') : '')).catch(() => {});
 function djTomar(){
   // al empezar a seguir, esas cabezas salen de la escena (si no, la escena las seguiria moviendo)
   if (djSeg.activo) return;
   djSeg.activo = true;
   djEncender(djSeguidas());
+  djTomarDell();
   if (djEstado.escena >= 0) djAplicar(djEstado.escena, true); else enviarGrupos(djSeguidas(), 0);
 }
 function djApuntar(u, v){
@@ -3984,7 +4079,7 @@ document.querySelectorAll('#djSel button').forEach(b => b.onclick = () => {
   djSeg.sel = b.dataset.c; document.querySelectorAll('#djSel button').forEach(x => x.classList.toggle('act', x === b));
   // si ya se estaba siguiendo, las que quedan fuera vuelven a la escena y las nuevas se suman
   if (djSeg.activo){ djEncender(djSeguidas().filter(id => !antes.includes(id)));
-    if (djEstado.escena >= 0) djAplicar(djEstado.escena, true); if (djSeg.punto) djApuntar(djSeg.punto.u, djSeg.punto.v); }
+    djTomarDell().then(() => { if (djEstado.escena >= 0) djAplicar(djEstado.escena, true); if (djSeg.punto) djApuntar(djSeg.punto.u, djSeg.punto.v); }); }
 });
 function djFijarAncho(v){
   djSeg.ancho = v; $('djAncho').value = v;
@@ -3998,8 +4093,9 @@ $('djSegOn').onclick = () => { djTomar(); djEncender(djSeguidas()); if (djSeg.pu
 $('djSoltar').onclick = () => {
   if (!djSeg.activo) return;
   djSeg.activo = false; V.marca = null; $('djPunto').style.display = 'none'; V.sucio = true;
-  if (djEstado.escena >= 0) djAplicar(djEstado.escena, true);
-  else { segIds().forEach(id => zona(id).intensidad = 0); enviarGrupos(segIds(), 1); }
+  djTomarDell().then(() => {
+    if (djEstado.escena >= 0) djAplicar(djEstado.escena, true);
+    else { segIds().forEach(id => zona(id).intensidad = 0); enviarGrupos(segIds(), 1); } });
   toast('Las cabezas volvieron a la escena');
 };
 // Momentos de la Sala en el panel del DJ: con «Al publico» (el animador baja al salon en el bingo) se abre Cabezas y

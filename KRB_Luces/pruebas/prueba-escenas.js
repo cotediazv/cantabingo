@@ -57,8 +57,19 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
     const rango = {}; djCabezas().forEach(id => { const g = grupo(id), ch = g.canales, bb = g.direccion - 1; const r = { pan: [255, 0], tilt: [255, 0], kp: String(bb + ch.pan), kt: String(bb + ch.tilt) };
       for (let j = 0; j < 400; j++){ const z = apuntarCabeza(id, PUNTOS.escenario()); r.pan = [Math.min(r.pan[0], z.pan), Math.max(r.pan[1], z.pan)]; r.tilt = [Math.min(r.tilt[0], z.tilt), Math.max(r.tilt[1], z.tilt)]; }
       rango[id] = r; });
-    const fiestaFuera = []; DJ_ESCENAS.filter(e => e.grupo === 'Fiesta').forEach(e => djCapas(e).forEach(c => c.pasos.forEach(pp => Object.values(rango).forEach(r => {
+    const fiestaFuera = []; DJ_ESCENAS.filter(e => e.grupo === 'Fiesta' || e.grupo === 'Locura').forEach(e => djCapas(e).forEach(c => c.pasos.forEach(pp => Object.values(rango).forEach(r => {
       if (pp[r.kp] != null && (pp[r.kp] < r.pan[0] - 4 || pp[r.kp] > r.pan[1] + 4 || pp[r.kt] < r.tilt[0] - 4 || pp[r.kt] > r.tilt[1] + 4)) fiestaFuera.push(e.n + ' ' + c.id + ' pan ' + pp[r.kp] + ' tilt ' + pp[r.kt]); }))));
+    // Show: la pared nunca se apaga (en ningún paso ni nivel); sin parpadeos: todo cambio con fundido
+    const paredG = conf.grupos.filter(g => djPared().includes(g.id) || djPared().includes(g.igual_que)).map(g => { const ch = g.canales || {}, b = g.direccion - 1;
+      return { col: ['r', 'g', 'b', 'w'].filter(x => ch[x]).map(x => String(b + ch[x])), dim: ch.dimmer && !g.dimmer_pleno ? String(b + ch.dimmer) : null }; });
+    const paredApagada = [], sinFundido = [];
+    NIVELES.forEach((nom, k) => { djEstado.nivel = k; DJ_ESCENAS.forEach(e => { const capas = djCapas(e);
+      if (e.grupo === 'Show') capas.forEach(c => c.pasos.forEach((pp, j) => paredG.forEach(g => { if (!g.col.some(x => pp[x] != null)) return;
+        const luz = (g.dim ? (pp[g.dim] != null ? +pp[g.dim] : 255) : 255) * Math.max(...g.col.map(x => +pp[x] || 0)); if (luz <= 0) paredApagada.push(nom + ' · ' + e.n + ' ' + c.id + ' paso ' + (j + 1)); })));
+      if (['Show', 'Animado', 'Fiesta', 'Locura'].includes(e.grupo)) capas.filter(c => c.pasos.length > 1 && (c.fx || 0) < 0.5).forEach(c => sinFundido.push(nom + ' · ' + e.grupo + ' · ' + e.n + ' ' + c.id)); }); });
+    djEstado.nivel = 2;
+    const nombresEstrobo = DJ_ESCENAS.filter(e => /estrob/i.test(e.n)).map(e => e.grupo + ' · ' + e.n);
+    const brilloFrente = canalesIntensidad().filter(c => [...frenteK].map(Number).includes(c));
     const momentos = todosMomentos().map(m => { pedidos = new Set(); const L = compilarMomento(m); const cols = [...pedidos]; pedidos = null;
       const pasos = []; L.forEach(l => { const q = l.indexOf('?'); if (q < 0) return; const u = new URLSearchParams(l.slice(q + 1));
         if (l.startsWith('/api/set')) { const o = {}; (u.get('d') || '').split(',').forEach(x => { const [a, v] = x.split(':'); o[+a] = +v; }); pasos.push(o); }
@@ -74,7 +85,7 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
     DJ_ESCENAS.filter(e => e.grupo === 'Previa').forEach(e => { const esc = djCapas(e).find(c => c.id === 'dj-escenario');
       esc.pasos.forEach(pp => djCab12().forEach(id => { const g = grupo(id), bb = g.direccion - 1, pan = pp[bb + g.canales.pan], tilt = pp[bb + g.canales.tilt];
         if (Math.abs(pan - Math.round(cara[id].pan)) > 4 || Math.abs(tilt - Math.round(cara[id].tilt)) > 3) lejos.push(e.n + ' ' + id + ' pan ' + pan + ' tilt ' + tilt); })); });
-    return { filas, momentos, auto, lejos, niveles, previa, showF: show, fiestaFuera, porMusica, show: typeof SHOW_DEL_DIA_ON !== 'undefined' ? SHOW_DEL_DIA_ON : null, ocultasShow: DJ_ESCENAS.filter(e => e.grupo === 'Show del día').length };
+    return { filas, momentos, auto, lejos, niveles, paredApagada, sinFundido, nombresEstrobo, brilloFrente, previa, showF: show, fiestaFuera, porMusica, show: typeof SHOW_DEL_DIA_ON !== 'undefined' ? SHOW_DEL_DIA_ON : null, ocultasShow: DJ_ESCENAS.filter(e => e.grupo === 'Show del día').length };
   });
   let n = 0, f = 0; const out = []; const rev = (r, q, c, d) => { n++; if (!c) f++; const l = `${c ? 'OK   ' : 'FALLA'} [${r}] ${q}${d ? ' — ' + d : ''}`; out.push(l); console.log(l); };
   const prev = R.filas.filter(x => x.grupo === 'Previa');
@@ -94,7 +105,11 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
   rev('R7', 'la intensidad no cambia sola: el volumen de la música no cambia las escenas que elige el Automático', new Set(R.porMusica).size === 1);
   rev('R10', 'Show y Animado: el frente fijo y claro (frontales y cabezas 1 y 2 en una sola luz quieta, sin destellos)', R.showF.every(x => x.frenteFijo), R.showF.filter(x => !x.frenteFijo).map(x => x.n).join(', '));
   rev('R10', 'Show y Animado: la cabeza 3 no se va al público (queda quieta mirando la tarima)', R.showF.every(x => x.cab3), R.showF.filter(x => !x.cab3).map(x => x.n).join(', '));
-  rev('R10', 'Fiesta: las cabezas grandes se mueven sobre el escenario, nunca al público', !R.fiestaFuera.length, R.fiestaFuera.slice(0, 4).join('; '));
+  rev('R10', 'Show: la pared nunca se apaga (en los 7 niveles): donde parpadeaba, queda tenue con su color', !R.paredApagada.length, R.paredApagada.slice(0, 4).join('; '));
+  rev('R6', 'Show, Animado, Fiesta y Locura: ningún cambio seco, todo con fundido (en los 7 niveles)', !R.sinFundido.length, R.sinFundido.slice(0, 4).join('; '));
+  rev('R8', 'ninguna escena se llama «Estrobo» (la estroboscópica es solo su botón)', !R.nombresEstrobo.length, R.nombresEstrobo.join(', '));
+  rev('R10', 'el Brillo general no baja el frente (frontales y cabezas 1 y 2)', !R.brilloFrente.length, R.brilloFrente.join(','));
+  rev('R10', 'Fiesta y Locura: las cabezas grandes se mueven sobre el escenario, nunca al público', !R.fiestaFuera.length, R.fiestaFuera.slice(0, 4).join('; '));
   rev('R1', 'el Show del día está apagado y sus escenas no existen', R.show === false && R.ocultasShow === 0);
   const conVerde = R.filas.filter(x => x.verde.length || x.colores.some(c => c === 'verde' || c === 'lima'));
   rev('R5', `ninguna de las ${R.filas.length} escenas del DJ pide verde o lima ni manda luz verde a las luces`, !conVerde.length, conVerde.map(x => x.grupo + ' · ' + x.n + ': ' + x.verde.slice(0, 2).join(', ') + ' ' + x.colores.filter(c => c === 'verde' || c === 'lima')).join('; '));
