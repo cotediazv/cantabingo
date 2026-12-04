@@ -159,20 +159,6 @@ if (-not $SinInicio) {
   Write-Host "  Arranque automatico: listo (se abre sola y oculta al prender Windows; DETENER.bat la para)." -ForegroundColor Green
 }
 
-# Estacion de ritmo de vuelta, sin pasos a mano (Cote, 4 dic: «No puedo estar yo metiendo botones a cada rato… todo automatico»).
-# El 3 dic se cerro a mano (detenida.txt) porque mandaba el Show del dia; ese show ya no existe y la estacion solo escucha el
-# ritmo. Una sola vez: se borra la marca de detenida y se vuelve a abrir escondida (el vigilante no abre una segunda copia).
-try {
-  $est = Join-Path $env:LOCALAPPDATA "KRB_Estacion"
-  $marca = Join-Path $est "reactivada-4dic.txt"
-  if ((Test-Path (Join-Path $est "estacion.vbs")) -and -not (Test-Path $marca)) {
-    Remove-Item (Join-Path $est "detenida.txt") -ErrorAction SilentlyContinue
-    Start-Process -FilePath "wscript.exe" -ArgumentList ('"' + (Join-Path $est "estacion.vbs") + '"') -WorkingDirectory $est
-    [IO.File]::WriteAllText($marca, (Get-Date -Format "yyyy-MM-dd HH:mm"))
-    Write-Host "  Estacion de ritmo: abierta de nuevo (sin el Show del dia)." -ForegroundColor Green
-  }
-} catch {}
-
 Write-Host "  Instalacion lista." -ForegroundColor Green
 Write-Host ""
 if (-not $NoArrancar) {
