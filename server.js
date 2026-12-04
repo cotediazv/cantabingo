@@ -340,7 +340,7 @@ app.use((req, res, next) => {
   return next();
 });
 // Programación KRB (Code 3): plataforma aparte para la cartelera y los turnos (va antes de las páginas de la sala)
-const prog = require('./programacion.js')({ app, dir: path.dirname(DATA_FILE) });
+const prog = require('./programacion.js')({ app, dir: path.dirname(DATA_FILE), glosaShows: (v, y, m) => (lightApi && lightApi.showsMes ? lightApi.showsMes(v, y, m) : null) });
 // Sin caché: así cada celular recibe siempre la última versión publicada
 app.use(express.static(path.join(__dirname, 'public'), { setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache') }));
 // Enlace corto de la pantalla vertical de Kennedy (pedido de Cote: fácil de escribir con el control del decodificador;

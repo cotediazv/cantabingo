@@ -137,3 +137,52 @@ test('órdenes de Cote del 1 dic: Fer entre paréntesis no se paga, sin aviso de
   const m2 = await (await j('GET', '/api/prog/mes?m=2026-12', null, tok)).json();
   assert.ok(!(m2.fechas.find((x) => x.fecha === '2026-12-27').locales.FRIDA.dj || '').includes('Cerrado'));
 });
+
+// Orden de Cote (4 dic, por Code 0): «esa parte donde están los shows escritos a mano no debería ir más y debería ser
+// automático». La GLOSA manda en los shows: la plataforma los lee de ahí y nunca los envía (ni sus montos).
+test('shows desde la GLOSA: se leen solos y no se envían', async () => {
+  const http = require('http');
+  let glosaVersion = 12; let recibido = null;
+  const mock = http.createServer((req, res) => {
+    res.setHeader('content-type', 'application/json');
+    if (req.url.startsWith('/glosa')) return res.end(JSON.stringify({ pestana: 'DICIEMBRE26 MASTER TOTAL', cartelera: [{ dia: 'VIERNES 4', show: 'ESPECIAL DIVAS "LORETTO CANALES" (LORETO CANALES)' }, { dia: 'SABADO 5', show: 'BON JOVI (X)' }], horarios: [] }));
+    if (req.method === 'POST') { let b = ''; req.on('data', (c) => { b += c; }); req.on('end', () => { recibido = JSON.parse(b); res.end(JSON.stringify({ ok: true, version: glosaVersion })); }); return; }
+    res.end(JSON.stringify({ ok: true, version: glosaVersion, filas: [] }));
+  });
+  await new Promise((r) => mock.listen(0, r));
+  const base = `http://localhost:${mock.address().port}`;
+  const srv = await startServer({ env: { GLOSA_TEST_URL: `${base}/glosa`, PROG_GLOSA_TEST_URL: `${base}/script` } });
+  srvs.push(srv);
+  try {
+    const j = (m, p, b, t) => fetch(srv.url + p, { method: m, headers: { 'Content-Type': 'application/json', 'x-prog': t || '' }, body: b ? JSON.stringify(b) : undefined });
+    const tok = (await (await j('POST', '/api/prog/login', ADMIN)).json()).token;
+    await j('POST', '/api/prog/glosa', { url: '' }, tok);
+    await j('POST', '/api/prog/celda', { fecha: '2026-12-04', local: 'MK', celda: { show: { tipo: 'piano', persona: 'X', monto: 100 } } }, tok);
+    await j('POST', '/api/prog/celda', { fecha: '2026-12-05', local: 'MK', celda: { show: { tipo: 'tributo', nombre: 'Bon Jovi', banda: true } } }, tok);
+    const s = await (await j('POST', '/api/prog/glosa/shows', { mes: '2026-12' }, tok)).json();
+    assert.ok(s.cambiados >= 1); // el simulador entrega la misma GLOSA a los tres locales
+    const d = await (await j('GET', '/api/prog/mes?m=2026-12', null, tok)).json();
+    const cel = (f) => d.fechas.find((x) => x.fecha === f).locales.MK.show;
+    assert.equal(cel('2026-12-04').nombre, 'ESPECIAL DIVAS');
+    assert.equal(cel('2026-12-04').artista, 'LORETTO CANALES');
+    // el mismo show que en la GLOSA se queda como está (sabe que es banda tributo)
+    assert.equal(cel('2026-12-05').tipo, 'tributo'); assert.equal(cel('2026-12-05').banda, true);
+    // la cartelera de la Sala lo sigue diciendo con su tipo
+    const c = await (await j('GET', '/api/light/cartelera?local=kennedy')).json();
+    assert.ok(JSON.stringify(c).includes('BANDA TRIBUTO A BON JOVI') || !JSON.stringify(c).includes('BON JOVI'));
+    // envío completo con un script anterior a la versión 13: no se envía (borraría los shows)
+    await j('POST', '/api/prog/glosa/enviar', { mes: '2026-12' }, tok);
+    let e; for (let i = 0; i < 50; i++) { e = await (await j('GET', '/api/prog/glosa/estado', null, tok)).json(); if (e.estado !== 'enviando') break; await new Promise((r) => setTimeout(r, 100)); }
+    assert.equal(e.estado, 'error'); assert.match(e.error, /versión anterior/); assert.equal(recibido, null);
+    // con la versión 13: va sin nombres de shows ni montos
+    glosaVersion = 13;
+    await j('POST', '/api/prog/glosa/enviar', { mes: '2026-12' }, tok);
+    for (let i = 0; i < 50; i++) { e = await (await j('GET', '/api/prog/glosa/estado', null, tok)).json(); if (e.estado !== 'enviando') break; await new Promise((r) => setTimeout(r, 100)); }
+    assert.equal(e.estado, 'listo', JSON.stringify(e));
+    assert.deepEqual(recibido.shows, []);
+    const sh = recibido.filas.filter((f) => f[2] === 'SHOW');
+    assert.ok(sh.length >= 2); assert.ok(sh.every((f) => f[3] === ''));
+    assert.ok(sh.some((f) => f[0] === '5' && f[4] === 'BANDA'));
+    assert.doesNotMatch(JSON.stringify(recibido), /DIVAS|Bon Jovi|PIANO/i);
+  } finally { mock.close(); }
+});

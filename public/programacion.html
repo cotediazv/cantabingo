@@ -137,7 +137,7 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
   }
 
   function marco(contenido) {
-    var tabs = [['mes', 'Programación'], ['prellenar', 'Prellenar'], ['shows', 'Shows'], ['personas', 'Personas'], ['revisar', 'Revisar'], ['archivos', 'Archivos'], ['equipo', 'Equipo'], ['glosa', 'GLOSA']];
+    var tabs = [['mes', 'Programación'], ['prellenar', 'Prellenar'], ['personas', 'Personas'], ['revisar', 'Revisar'], ['archivos', 'Archivos'], ['equipo', 'Equipo'], ['glosa', 'GLOSA']];
     return '<div class="top"><div class="wrap"><h1>Programación</h1><div class="mes"><button class="btn chico" data-mes="-1">◀</button><b>' + esc(S.data.nombre) + '</b><button class="btn chico" data-mes="1">▶</button></div></div></div>' +
       '<div class="wrap" id="cont">' + contenido + '</div>' +
       '<nav class="tabs">' + tabs.map(function (t) { return '<button data-vista="' + t[0] + '" class="' + (S.vista === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</nav>';
@@ -146,14 +146,17 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
     if (!TOKEN) return login();
     if (!S.mes) { try { S.mes = localStorage.getItem('progMes') || ''; } catch (e) {} S.mes = S.mes || mesActual(); }
     api('GET', '/api/prog/mes?m=' + S.mes).then(function (d) { S.data = d; pintar(); }).catch(function (e) { if (TOKEN) aviso(e.message); });
+    // Los shows salen de la GLOSA (Cote, 4 dic): al abrir un mes se leen una vez y, si alguno cambió, se vuelve a pintar
+    S.sync = S.sync || {};
+    if (!S.sync[S.mes]) { S.sync[S.mes] = 1; var mes = S.mes; api('POST', '/api/prog/glosa/shows', { mes: mes }).then(function (j) { if (j.cambiados && S.mes === mes) cargar(); }).catch(function () {}); }
   }
   function pintar() {
     var y = window.scrollY;
-    var html = S.vista === 'archivos' ? '<div id="arch"><p class="vacio">Armando los archivos…</p></div>' + vistaImportar() : S.vista === 'shows' ? vistaShows() : S.vista === 'prellenar' ? vistaPrellenar() : S.vista === 'personas' ? vistaPersonas() : S.vista === 'equipo' ? vistaEquipo() : S.vista === 'glosa' ? vistaGlosa() : S.vista === 'revisar' ? '<div id="rev"><p class="vacio">Revisando el mes…</p></div>' : vistaMes();
+    var html = S.vista === 'archivos' ? '<div id="arch"><p class="vacio">Armando los archivos…</p></div>' + vistaImportar() : S.vista === 'prellenar' ? vistaPrellenar() : S.vista === 'personas' ? vistaPersonas() : S.vista === 'equipo' ? vistaEquipo() : S.vista === 'glosa' ? vistaGlosa() : S.vista === 'revisar' ? '<div id="rev"><p class="vacio">Revisando el mes…</p></div>' : vistaMes();
     $app.innerHTML = marco(html);
     $app.querySelectorAll('[data-vista]').forEach(function (b) { b.onclick = function () { S.vista = b.dataset.vista; try { localStorage.setItem('progVista', S.vista); } catch (e) {} window.scrollTo(0, 0); pintar(); }; });
     $app.querySelectorAll('[data-mes]').forEach(function (b) { b.onclick = function () { moverMes(Number(b.dataset.mes)); }; });
-    if (S.vista === 'mes' || S.vista === 'shows') enlazarMes();
+    if (S.vista === 'mes') enlazarMes();
     if (S.vista === 'prellenar') enlazarPrellenar();
     if (S.vista === 'personas') enlazarPersonas();
     if (S.vista === 'archivos') { cargarArchivos(); enlazarImportar(); }
@@ -397,41 +400,10 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
       if (sh.tipo === 'tributo') h += '<label class="chip' + (sh.banda ? ' on' : '') + '" style="cursor:pointer"><input type="checkbox" hidden data-f="' + f + '" data-l="' + l + '" data-sk="banda"' + (sh.banda ? ' checked' : '') + '>Con banda (batería)</label>';
       h += '</div>';
     }
-    if (sh.tipo && !interno(sh)) h += camposPago(f, l, sh);
 
     return h + '</div>';
   }
-  // El bingo y los juegos son internos: no llevan monto ni persona (Cote, 23 nov)
-  function interno(sh) { return sh.tipo === 'bingo' || (/bingo|juego/i.test(sh.nombre || '') && !/\+/.test(sh.nombre || '')); }
-  // «Noche de juegos + Doble de George Michael» → en Shows queda solo «Doble de George Michael» (Cote, 1 dic)
-  function sinJuegos(t) { return String(t || '').replace(/^.*?(bingo|juegos?)[^+]*\+\s*/i, ''); }
-  // A nombre de quién se paga el show (va entre paréntesis en la GLOSA, para la contadora) y su monto
-  function camposPago(f, l, sh) {
-    var per = sh.persona || (l === 'TOB' ? sh.artista || '' : ''); // en Tobalaba, la persona del paréntesis del especial
-    return '<div class="fila" style="margin-top:6px"><div class="campo"><small>A nombre de (para la contadora)</small><input type="text" list="u-persona" value="' + esc(per) + '" data-f="' + f + '" data-l="' + l + '" data-sk="persona"></div>' +
-      '<div class="campo" style="flex:0 1 140px"><small>Monto del show</small><input type="number" inputmode="numeric" min="0" step="1000" value="' + (sh.monto != null ? sh.monto : '') + '" data-f="' + f + '" data-l="' + l + '" data-sk="monto"' + (sh.monto == null ? ' style="border-color:var(--mal)"' : '') + '></div></div>';
-  }
-  function datalistPersonas() {
-    var xs = [];
-    S.data.fechas.forEach(function (x) { LOCS.forEach(function (l) { var p = (x.locales[l].show || {}).persona; if (p && xs.indexOf(p) < 0) xs.push(p); }); });
-    // Todos los nombres ya usados en cualquier mes (Cote, 1 dic: «una base de datos» de a quién se paga)
-    (S.data.pagadores || []).forEach(function (p) { if (xs.indexOf(p) < 0) xs.push(p); });
-    return '<datalist id="u-persona">' + xs.sort().map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>';
-  }
-  // ---------- Shows: monto tras monto ----------
-  function vistaShows() {
-    var h = '<div class="panel"><h2>Shows de ' + esc(S.data.nombre) + '</h2><p>A nombre de quién se paga cada show y su monto. Se guarda al pasar al siguiente. En la GLOSA el nombre va entre paréntesis junto al show y el monto en la columna siguiente.</p></div>';
-    var n = 0;
-    S.data.fechas.forEach(function (x) {
-      var p = x.fecha.split('-').map(Number);
-      LOCS.forEach(function (l) {
-        var c = x.locales[l]; var sh = c.show; if (!c.abierto || !sh || !sh.tipo || interno(sh)) return; n++;
-        var nombre = sh.tipo === 'piano' ? 'Piano Man' : sh.tipo === 'bingo' ? (l === 'FRIDA' ? 'Tarde de juegos' : 'Noche de juegos') : (sh.tipo === 'standup' ? 'Stand Up: ' : sh.tipo === 'doble' ? 'Doble de ' : sh.tipo === 'tributo' ? 'Tributo a ' : '') + (sh.nombre || '') + (sh.artista ? ' (' + sh.artista + ')' : '');
-        h += '<div class="loc" style="--c:var(--' + l + ');background:var(--panel);border-radius:10px;margin:8px 0"><h4><span>' + DIAS[x.wd].slice(0, 3) + ' ' + p[2] + ' · ' + NL[l] + '</span></h4><div>' + esc(sinJuegos(nombre)) + '</div>' + camposPago(x.fecha, l, sh) + '</div>';
-      });
-    });
-    return datalistPersonas() + h + (n ? '' : '<p class="vacio">Este mes todavía no tiene shows.</p>');
-  }
+  // La sección «Shows» (a nombre de quién y monto, a mano) se quitó (Cote, 4 dic): la GLOSA manda en los shows
   function bloqueLocal(x, l) {
     var c = x.locales[l]; var f = x.fecha;
     var h = '<div class="loc' + (c.abierto ? '' : ' cerrado') + '" style="--c:var(--' + l + ')"><h4><span>' + NL[l] + '</span>' +
@@ -459,7 +431,7 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
         LOCS.filter(function (l) { return x.locales[l].abierto || x.locales[l].abreDefault || hayDatos(x.locales[l]); }).map(function (l) { return bloqueLocal(x, l); }).join('') +
         (LOCS.some(function (l) { return !(x.locales[l].abierto || x.locales[l].abreDefault || hayDatos(x.locales[l])); }) ? '<div class="loc" style="--c:var(--linea)"><button class="btn chico" data-otro="' + x.fecha + '">＋ Abrir otro local este día</button></div>' : '') + '</div></section>';
     });
-    return dls + datalistPersonas() + '<datalist id="u-artista">' + [].concat.apply([], d.fechas.map(function (x) { return LOCS.map(function (l) { return (x.locales[l].show || {}).artista || ''; }); })).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' + h;
+    return dls + '<datalist id="u-artista">' + [].concat.apply([], d.fechas.map(function (x) { return LOCS.map(function (l) { return (x.locales[l].show || {}).artista || ''; }); })).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' + h;
   }
   function hayDatos(c) { return ['show', 'dj', 'cantante', 'animador', 'camH', 'camV', 'editor'].some(function (k) { return c[k]; }); }
   function buscar(f) { for (var i = 0; i < S.data.fechas.length; i++) if (S.data.fechas[i].fecha === f) return S.data.fechas[i]; return null; }
@@ -637,7 +609,7 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
     var g = S.data.glosa; var u = g.ultimo;
     var h = '<div id="gextras"></div><div class="panel"><h2>Enviar ' + esc(S.data.nombre) + ' a la GLOSA</h2>';
     if (!g.url) h += '<p>Primero conecta la GLOSA (abajo).</p>';
-    else h += '<p>Escribe la hoja TURNOS con lo de este mes y llena la pestaña del mes: semanas de jueves a domingo, presupuesto neto solo los días con actividad (los demás en cero), montos de los shows y el mes en B8. Si falta la pestaña del mes, se crea duplicando la del mes anterior.</p><div class="panel" style="background:var(--panel2);margin:8px 0"><h2 style="font-size:17px">Enviar solo los cambios</h2><p>Si ya enviaste el mes y después cambiaste algo aquí, manda solo eso: la GLOSA cambia únicamente esas celdas y respeta lo que arreglaste a mano.</p><div class="fila"><button class="btn foco" id="gcamb">Ver los cambios desde el último envío</button></div><div id="gcambres"></div></div><div class="fila"><button class="btn" id="genv">Enviar y llenar el mes (completo)</button><button class="btn" id="gcmp">Comparar con la GLOSA</button><button class="btn" id="gtraer">Traer los shows de la GLOSA</button></div>';
+    else h += '<p>Escribe la hoja TURNOS con lo de este mes y llena la pestaña del mes: semanas de jueves a domingo, presupuesto neto solo los días con actividad (los demás en cero) y el mes en B8. Los shows y sus montos no se envían: los pones tú en la GLOSA y la plataforma los lee de ahí sola. Si falta la pestaña del mes, se crea duplicando la del mes anterior.</p><div class="panel" style="background:var(--panel2);margin:8px 0"><h2 style="font-size:17px">Enviar solo los cambios</h2><p>Si ya enviaste el mes y después cambiaste algo aquí, manda solo eso: la GLOSA cambia únicamente esas celdas y respeta lo que arreglaste a mano.</p><div class="fila"><button class="btn foco" id="gcamb">Ver los cambios desde el último envío</button></div><div id="gcambres"></div></div><div class="fila"><button class="btn" id="genv">Enviar y llenar el mes (completo)</button><button class="btn" id="gcmp">Comparar con la GLOSA</button></div>';
     h += '<p id="gest">' + (u ? estadoTxt(u) : '') + '</p><div id="gres"></div></div>';
     h += '<div class="panel"><h2>Conectar la GLOSA</h2><ol class="pasos">' +
       '<li>Abre la planilla <b>GLOSA KRB STAGE OFICIAL 2026</b> con la cuenta dueña (la de Kennedy).</li>' +
@@ -690,7 +662,6 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
         $('gres').innerHTML = h;
       }).catch(function (e) { $('gres').innerHTML = '<p class="faltan">' + esc(e.message) + '</p>'; });
     };
-    if ($('gtraer')) $('gtraer').onclick = function () { api('POST', '/api/prog/glosa/traer').then(function (j) { aviso(j.shows + ' shows traídos (' + j.mes + ')'); cargar(); }).catch(function (e) { aviso(e.message); }); };
     if (S.data.glosa.ultimo && S.data.glosa.ultimo.estado === 'enviando') seguir();
   }
 

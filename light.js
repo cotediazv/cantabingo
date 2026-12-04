@@ -290,6 +290,16 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
   return {
     pubOf: pub, // para la consola general
     carteleraOf: cartelera,
+    // Show de cada día de un mes tal como lo dice la GLOSA (lo último leído; lo usa Programación, Cote 4 dic): { día: texto }
+    async showsMes(venue, y, m) {
+      if (!GLOSA[venue]) return null;
+      const c = await readGlosa(venue);
+      const t = c && c.data ? tabFor(c.data, m) : null;
+      if (!t) return null;
+      const o = {};
+      for (const r of t.cartelera || []) { const d = Number((String(r.dia).match(/(\d+)\s*$/) || [])[1]); if (d && clean(r.show, 160)) o[d] = clean(r.show, 160); }
+      return o;
+    },
     hoyOf, // bloques y show de hoy desde la GLOSA, para el «A continuación» de los juegos (agenda.js)
     findPlayer: (sid, token) => { const l = byId(sid); return l ? l.players[token] || null : null; },
     venueOf: (sid) => { const l = byId(sid); return l ? l.venue : ''; },
