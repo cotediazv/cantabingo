@@ -54,7 +54,7 @@
   "fondo_enlazado": {
     "_ayuda": "Botones grandes que pintan la pared: cambian juntos los perimetrales y los focos de fondo. Tambien se usan en Parpadeo pared y Alternar colores.",
     "grupos": ["perimetrales", "fondo", "bateria"],
-    "colores": ["azul", "rojo", "verde", "amarillo"]
+    "colores": ["azul", "rojo", "morado", "amarillo"]
   },
 
   "seguir": {
@@ -152,15 +152,15 @@
       }
     },
     {
-      "nombre": "Show · Verde", "muestra": "#22dd55", "detalle": "Frente blanco cálido, pared verde",
+      "nombre": "Show · Morado", "muestra": "#9b3cff", "detalle": "Frente blanco cálido, pared morada",
       "efectos": ["mover:mini"],
       "grupos": {
         "frontales":    { "color": "blanco_calido", "intensidad": 100 },
         "seguidor1":    { "color": "blanco_calido", "intensidad": 100, "posicion": "escenario" },
         "seguidor2":    { "color": "blanco_calido", "intensidad": 100, "posicion": "escenario" },
         "mini":         { "color": "rojo", "intensidad": 100, "posicion": "escenario" },
-        "perimetrales": { "color": "verde", "intensidad": 100 },
-        "fondo":        { "color": "verde", "intensidad": 100 }
+        "perimetrales": { "color": "morado", "intensidad": 100 },
+        "fondo":        { "color": "morado", "intensidad": 100 }
       }
     },
     {

@@ -1074,9 +1074,10 @@ namespace KRB {
             int q = l.IndexOf('?'); try { Accion(q >= 0 ? l.Substring(0, q) : l, q >= 0 ? l.Substring(q + 1) : ""); } catch {}
           }
         }
+        RecordarDj(Arg(query, "a"), false);
         return true;
       }
-      if (ruta == "/api/apagar") { Bitacora.Anotar("APAGAR TODO"); Dmx.QuitarEfectos(); Dmx.Todo(0, Num(Arg(query, "f"), 0)); return true; }
+      if (ruta == "/api/apagar") { Bitacora.Anotar("APAGAR TODO"); Dmx.QuitarEfectos(); Dmx.Todo(0, Num(Arg(query, "f"), 0)); RecordarDj(null, true); return true; }
       if (ruta == "/api/efecto") {
         // id=nombre  off=1 | todos=off
         // tipo=seno&ch=113,115&centro=128,100&amp=60,30&periodo=8
@@ -1142,6 +1143,14 @@ namespace KRB {
       List<string> acc;
       lock (ML) { if (!momentos.TryGetValue(nombre, out acc)) return false; }
       if (acc.Count == 0) return true;                                     // momento sin acciones (p. ej. bingo_numero): no cambia nada
+      // Regla 2 de Cote (4 dic): «siempre tiene la preferencia el juego». El momento gana sobre lo que este puesto; lo ultimo que
+      // apreto el DJ queda guardado (djUlt*) y vuelve solo cuando termina el juego (premio_entrega + VueltaDjSeg sin otro momento).
+      bool esJuego = nombre != "standby_inicio";                           // el Standby de las 19:00 no es un juego
+      int genV = 0;
+      lock (DJL) { if (esJuego) { if (!juegoManda) Bitacora.Anotar("Juego: el juego toma las luces (lo ultimo del DJ queda guardado para despues)"); juegoManda = true; genV = ++genVuelta; } }
+      if (esJuego && Array.IndexOf(FIN_JUEGO, nombre) >= 0) {
+        Thread tv = new Thread(() => { Thread.Sleep(VueltaDjSeg * 1000); VolverDj(genV); }); tv.IsBackground = true; tv.Start();
+      }
       // Mandan los juegos (Cote, 26 nov): si el DJ apago, cambio o bajo las luces, el momento nuevo del juego deja atras lo del DJ:
       // se apaga su Automatico (si no, a los 3 minutos volveria su escena), su escena queda sin marcar y la intensidad general vuelve al 100 %
       lock (DJL) { if (djAuto || djMusica) Bitacora.Anotar("DJ: Automatico / Auto musica apagado (llego un momento de los juegos)"); djAuto = false; djMusica = false; djEscena = -1; djGrupo = ""; }
@@ -1166,6 +1175,40 @@ namespace KRB {
       });
       t.IsBackground = true; t.Start();
       return true;
+    }
+
+    // ---- Lo ultimo que se apreto (Cote, 4 dic: reglas 1 y 2) ----
+    static string djUltLineas = null, djUltGrupo = ""; static bool djUltApagar = false, djUltAuto = false, djUltMusica = false;
+    static int djUltEscena = -1; static DateTime djUltT = DateTime.MinValue, djUltLuzT = DateTime.MinValue;
+    static bool juegoManda = false; static int genVuelta = 0;
+    public static int VueltaDjSeg = 60;                                    // cuanto se queda la luz del premio antes de volver a lo del DJ
+    static readonly string[] FIN_JUEGO = { "premio_entrega" };          // la Sala lo manda 9 s despues de cada ganador
+    static void RecordarDj(string lineas, bool apagar) {
+      lock (DJL) {
+        djUltLineas = apagar ? null : lineas; djUltApagar = apagar; djUltLuzT = DateTime.UtcNow;
+        if (juegoManda) { juegoManda = false; Bitacora.Anotar("DJ: se apreto un boton de las luces en medio del juego: desde ahora manda ese boton"); }
+      }
+    }
+    static void VolverDj(int genV) {
+      string lineas; bool apagar;
+      lock (DJL) {
+        if (genV != genVuelta || !juegoManda) return;                      // llego otro momento o el DJ ya apreto algo
+        juegoManda = false;
+        if ((DateTime.UtcNow - djUltLuzT).TotalHours > 10 || (djUltLineas == null && !djUltApagar)) { Bitacora.Anotar("Juego terminado: el DJ no ha apretado nada esta noche, las luces quedan como en el juego"); return; }
+        lineas = djUltLineas; apagar = djUltApagar;
+        djEscena = djUltEscena; djGrupo = djUltGrupo; djAuto = djUltAuto; djMusica = djUltMusica; djCambio = DateTime.UtcNow;
+      }
+      Interlocked.Increment(ref genMomento);                                // corta lo que quede corriendo del momento
+      MomentoActual = "";
+      if (apagar) { Dmx.QuitarEfectos(); Dmx.Todo(0, 1); Bitacora.Anotar("Juego terminado: vuelve lo ultimo que se apreto (luces apagadas)"); return; }
+      lock (EL) {
+        Dmx.QuitarEfectos();                                                // fuera los movimientos del momento (mover:...) antes de la escena
+        foreach (string linea in lineas.Split('\n')) {
+          string l = linea.Trim(); if (l.Length == 0 || l.StartsWith("/api/escena")) continue;
+          int q = l.IndexOf('?'); try { Accion(q >= 0 ? l.Substring(0, q) : l, q >= 0 ? l.Substring(q + 1) : ""); } catch {}
+        }
+      }
+      Bitacora.Anotar("Juego terminado: vuelve lo ultimo que se apreto (escena " + djEscena + (djGrupo != "" ? ", " + djGrupo : "") + (djAuto ? ", con Automatico" : "") + ")");
     }
 
     static int[] Enteros(string t) {
@@ -1218,6 +1261,12 @@ namespace KRB {
           List<int> op = new List<int>();
           foreach (string x in lista.Split(',')) { int k; if (int.TryParse(x, out k) && k != djEscena) op.Add(k); }
           if (op.Count > 0) { djEscena = op[djAzar.Next(op.Count)]; djCambio = DateTime.UtcNow; aplicar = true; Bitacora.Anotar("DJ: el Automatico cambio a la escena " + djEscena + " (" + djGrupo + ")"); }
+        }
+        // Regla 1 de Cote (4 dic): «siempre manda el ultimo que aprieta el boton». Se recuerda lo ultimo que se apreto (escena,
+        // Automatico) para devolverlo cuando termine el juego; si el DJ aprieta algo en medio de un juego, desde ahi manda el.
+        if (aplicar || Arg(query, "escena") != null || Arg(query, "auto") != null || Arg(query, "musica") != null) {
+          djUltEscena = djEscena; djUltGrupo = djGrupo; djUltAuto = djAuto; djUltMusica = djMusica; djUltT = DateTime.UtcNow;
+          if (!aplicar && juegoManda) { juegoManda = false; Bitacora.Anotar("DJ: se apreto un boton de las luces en medio del juego: desde ahora manda ese boton"); }
         }
       }
       string cl; lock (DJL) { cl = (DateTime.UtcNow - djClaseT).TotalSeconds < 30 ? djClase : ""; }
