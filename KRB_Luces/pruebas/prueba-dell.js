@@ -9,7 +9,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const get = u => new Promise((ok, no) => http.get(BASE + u, r => { let b = ''; r.on('data', d => b += d); r.on('end', () => { try { ok(JSON.parse(b)); } catch(e){ ok(b); } }); }).on('error', no));
 let fallas = 0, n = 0; const filas = [];
 function revisa(regla, que, cond, detalle){ n++; if (!cond) fallas++; filas.push(`${cond ? 'OK   ' : 'FALLA'} [${regla}] ${que}${detalle ? ' — ' + detalle : ''}`); console.log(filas[filas.length - 1]); }
-async function estado(){ const e = await get('/api/estado'), d = await get('/api/dj'); return { efectos: [...e.efectos].sort().join(','), momento: e.momento, escena: d.escena, auto: d.auto, canales: e.canales.join(',') }; }
+async function estado(){ const e = await get('/api/estado'), d = await get('/api/dj'); return { efectos: [...e.efectos].sort().join(','), momento: e.momento, escena: d.escena, auto: d.auto, canales: e.canales.join(','), salida: (e.salida || []).join(',') }; }
 (async () => {
   // Dell simulado: carpeta temporal con los archivos del programa
   const tmp = fs.mkdtempSync('/tmp/krbdell-'); execSync(`cp -r ${DIR}/. ${tmp}/`);
@@ -95,9 +95,59 @@ async function estado(){ const e = await get('/api/estado'), d = await get('/api
   await dj.locator('#djNiv [data-est]').click(); await sleep(1500); s = await estado();
   revisa('R8', 'el mismo botón apaga la estroboscópica', !s.efectos.includes('dj-estrobo'), s.efectos);
   await nivelBtn(dj, 'Media');
+  // ---------- PASO 2 ----------
+  const aviso = async (nombre, extra) => { const r = await get('/api/momento?nombre=' + nombre + '&sala=kennedy' + (extra || '')); await sleep(1000); return r; };
+  // juego_fin y sala_cerrada (Code 1): vuelve al tiro lo último apretado
+  await tocar(ipad, 'Previa', 'Lounge'); const trasLounge = await estado();
+  await aviso('rosko_pregunta', '&id=9001'); s = await estado();
+  revisa('R2', 'llega rosko_pregunta: gana el juego', s.momento === 'rosko_pregunta' && s.escena === -1);
+  await aviso('juego_fin', '&juego=rosko&id=9002'); s = await estado();
+  revisa('R2', 'juego_fin (sin esperar el premio): vuelve al tiro lo último apretado, «Previa · Lounge»', s.escena === idx('Previa · Lounge') && s.efectos === trasLounge.efectos && s.momento === '', `escena ${DJ_ESC[s.escena]} momento «${s.momento}»`);
+  await aviso('rosko_pregunta', '&id=9001&desde=sonido'); s = await estado();
+  revisa('R2', 'un aviso repetido (mismo id, el que llega desde el tablero) se descarta: no vuelve a tomar las luces', s.escena === idx('Previa · Lounge') && s.momento === '', `momento «${s.momento}»`);
+  await aviso('bingo_numero', '&id=9003'); await aviso('bingo_ganador_aparece', '&id=9004'); s = await estado();
+  await aviso('sala_cerrada', '&id=9005'); s = await estado();
+  revisa('R2', 'sala_cerrada: vuelve lo último apretado', s.escena === idx('Previa · Lounge') && s.momento === '', `escena ${DJ_ESC[s.escena]} momento «${s.momento}»`);
+  await estable(6, 'y se queda (6 s)', 'R2');
+  await aviso('sala_abierta', '&id=9006');
+  await estable(6, 'sala_abierta (llega en plena Previa) no cambia nada', 'R3');
+  // un botón corta lo que quede encadenado del juego (desafio_inicio: cortina de 15 s y después pasa solo a otra luz)
+  await aviso('desafio_inicio', '&id=9007'); await sleep(2000);
+  await tocar(dj, 'Previa', 'Mar'); const trasMar = await estado();
+  await sleep(16000); s = await estado();
+  revisa('R1', 'en la cortina de ¿Quién quiere ser ganador? (encadenada 15 s) el DJ toca «Previa · Mar»: lo encadenado del juego NO vuelve a pisarlo', s.escena === idx('Previa · Mar') && s.efectos === trasMar.efectos && s.momento === '', `escena ${DJ_ESC[s.escena]} momento «${s.momento}»`);
+  // tocar una escena apaga el Automático; musica=1 (aparatos viejos) ya no lo prende
+  await dj.click('#djAuto'); await sleep(1500); await tocar(ipad, 'Show', 'Rock rojo'); s = await estado();
+  revisa('R1', 'con el Automático encendido, tocar una escena la deja fija y apaga el Automático', s.escena === idx('Show · Rock rojo') && s.auto === false, `auto=${s.auto}`);
+  await get('/api/dj?musica=1'); await sleep(500); s = await estado();
+  revisa('R1', 'un aparato viejo que pide «Auto música» (musica=1) ya no prende el Automático', s.auto === false);
+  // silencio entre canciones (regla 9): lo decide el Dell con la estación viva
+  const CH = await dj.evaluate(() => { const de = ids => conf.grupos.filter(g => ids.includes(g.id)).flatMap(g => { const ch = g.canales || {}, b = g.direccion - 1;
+    return ch.dimmer && !g.dimmer_pleno ? [b + ch.dimmer] : ['r', 'g', 'b', 'w'].filter(c => ch[c]).map(c => b + ch[c]); }); return { f: de(['frontales']), a: de(idsPared()) }; });
+  const luzDe = (canales, lista) => { const v = canales.split(',').map(Number); return lista.reduce((x, c) => x + (v[c - 1] || 0), 0); };
+  const vivo = setInterval(() => get('/api/dj?estacion=1').catch(() => {}), 2000);
+  await tocar(dj, 'Show', 'Balada'); await sleep(2500); const conMusica = await estado();
+  await get('/api/energia?c=silencio'); await sleep(4000); const enSilencio = await estado();
+  const f0 = luzDe(conMusica.salida, CH.f), f1 = luzDe(enSilencio.salida, CH.f), a0 = luzDe(conMusica.salida, CH.a), a1 = luzDe(enSilencio.salida, CH.a);
+  revisa('R9', 'silencio entre canciones: el frente blanco baja (más tenue, sin apagarse) y la pared de atrás queda un poco más prendida', f1 < f0 * 0.6 && f1 > 0 && a1 >= a0, `frente ${f0}→${f1}, atrás ${a0}→${a1}`);
+  revisa('R9', 'en el silencio la escena sigue siendo la misma (el silencio no cambia la escena)', enSilencio.escena === conMusica.escena && enSilencio.efectos === conMusica.efectos);
+  await get('/api/energia?c=medio'); await sleep(4000); s = await estado();
+  revisa('R9', 'vuelve la música: el frente vuelve a como estaba', luzDe(s.salida, CH.f) >= f0 * 0.95, `frente ${luzDe(s.salida, CH.f)}`);
+  await aviso('rosko_pregunta', '&id=9010'); await sleep(3000); const jA = await estado();
+  await get('/api/energia?c=silencio'); await sleep(4000); const jB = await estado();
+  revisa('R9', 'con un juego en curso el silencio no toca las luces del juego', jB.momento === 'rosko_pregunta' && luzDe(jB.salida, CH.f) >= luzDe(jA.salida, CH.f) * 0.95, `frente ${luzDe(jA.salida, CH.f)}→${luzDe(jB.salida, CH.f)}`);
+  await aviso('juego_fin', '&juego=rosko&id=9011'); clearInterval(vivo); await sleep(13000); s = await estado();
+  revisa('R9', 'si la estación deja de responder, no queda nada bajado (el frente vuelve)', luzDe(s.salida, CH.f) >= f0 * 0.95, `frente ${luzDe(s.salida, CH.f)}`);
+  // lo último apretado queda para un reinicio del programa
+  await tocar(dj, 'Previa', 'Champagne'); const antesReinicio = await estado();
   // errores en los paneles
   for (const [nom, p] of [['DJ', dj], ['iPad', ipad], ['estación', est], ['karaoke', kar]]) revisa('—', `sin errores en el panel ${nom}`, !p.errs.length, p.errs.join(' | '));
   await b.close(); padre.close(); dell.kill();
+  await sleep(1500);
+  const dellR = spawn('mono', [path.join(__dirname, 'dellsim.exe'), tmp, String(P), String(VUELTA)], { stdio: ['ignore', 'pipe', 'inherit'] });
+  await new Promise(r => dellR.stdout.on('data', d => { if (String(d).includes('listo')) r(); })); await sleep(2500); s = await estado();
+  revisa('E', 'el programa del Dell se reinicia: vuelve solo lo último que se apretó («Previa · Champagne», con sus efectos)', s.escena === idx('Previa · Champagne') && s.efectos === antesReinicio.efectos, `escena ${DJ_ESC[s.escena]}, efectos ${s.efectos}`);
+  dellR.kill(); await sleep(1500);
   // Noche sin botones del DJ: el juego no «vuelve» a nada
   const tmp2 = fs.mkdtempSync('/tmp/krbdell-'); execSync(`cp -r ${DIR}/. ${tmp2}/`);
   const dell2 = spawn('mono', [path.join(__dirname, 'dellsim.exe'), tmp2, String(P), String(VUELTA)], { stdio: ['ignore', 'pipe', 'inherit'] });

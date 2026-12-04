@@ -1534,6 +1534,13 @@ $('max16').onclick = () => poner16(255);
 // Intensidad general (Cote, 26 nov: «no funciona»): la aplica el Dell a la salida, asi baja TODO (escenas, momentos de
 // los juegos, efectos y escenas del DJ). Los canales que se bajan son los de intensidad: el dimmer o, si no tiene, los colores.
 const MASTER_DELL = !DEMO && !CONTROL;
+// Silencio entre canciones (regla 9): el Dell baja el frente (frontales y cabezas 1 y 2) y sube un poco lo de atras (pared y mini)
+function silencioCanales(){ try {
+  const de = ids => conf.grupos.filter(g => ids.includes(g.id) || (g.igual_que && ids.includes(g.igual_que))).flatMap(g => { const ch = g.canales || {}, b = g.direccion - 1;
+    return ch.dimmer && !g.dimmer_pleno ? [b + ch.dimmer] : ['r', 'g', 'b', 'w'].filter(c => ch[c]).map(c => b + ch[c]); });
+  const f = de(['frontales', ...segIds().slice(0, 2)]), a = de([...idsPared(), ...conEspejos(['mini'])]).filter(c => !f.includes(c));
+  api('/api/silencio-canales?f=' + f.join(',') + '&a=' + a.join(',')).catch(() => {});
+} catch(e){} }
 const canalesIntensidad = () => conf.grupos.flatMap(g => { const ch = g.canales || {}, b = g.direccion - 1;
   return ch.dimmer && !g.dimmer_pleno ? [b + ch.dimmer] : ['r', 'g', 'b', 'w'].filter(c => ch[c]).map(c => b + ch[c]); });
 let masterMovido = 0;
@@ -3780,8 +3787,11 @@ function medirEnergia(nv){
   let ref = 0; for (let i = 3; i < w.length; i++) ref = Math.max(ref, (w[i] + w[i - 1] + w[i - 2] + w[i - 3]) / 4);
   ref = Math.max(ref, reciente, 0.01);
   const x = reciente / ref;
-  let clase = energia.silencio || x < 0.45 ? 'suave' : x < 0.78 ? 'medio' : 'fuerte';
+  // silencio entre canciones: sin golpes hace 6 s Y el volumen bajo el 15 % de lo que venía sonando (relativo, no absoluto)
+  const ultimo = w[w.length - 1] || 0, previo = w.length > 1 ? Math.max(...w.slice(-13, -1)) : ultimo;
+  let clase = energia.silencio && ultimo < 0.15 * Math.max(previo, 0.01) ? 'silencio' : energia.silencio || x < 0.45 ? 'suave' : x < 0.78 ? 'medio' : 'fuerte';
   if (clase === 'fuerte' && djEstado.bpm && djEstado.bpm < 90) clase = 'medio';
+  if (clase === 'silencio') energia.ventanas.pop();                        // el silencio no cuenta como «lo que venía sonando»
   fetch('/api/energia?v=' + Math.round(x * 100) + '&c=' + clase, { cache: 'no-store', credentials: 'same-origin' }).catch(() => {});
 }
 async function escucharMusica(){
@@ -3804,8 +3814,8 @@ async function escucharMusica(){
     if (d.golpe) enviarPulso();
     if (d.bpm){ fijarTempo(60 / d.bpm); $('djAviso').textContent = 'Escuchando la música · ' + d.bpm + ' BPM'; }
     if (d.nivel != null){ $('djNivel').style.width = Math.min(100, Math.round(d.nivel * 400)) + '%'; medirEnergia(d.nivel); }
-    if (d.silencio){ $('djAviso').textContent = 'Sin música: las luces siguen solas'; energia.silencio = true; }
-    if (d.activo) energia.silencio = false;
+    if (d.silencio){ $('djAviso').textContent = 'Sin música: las luces siguen solas'; energia.silencio = true; energia.t = 0; }      // se avisa al tiro
+    if (d.activo){ if (energia.silencio) energia.t = 0; energia.silencio = false; }
   };
   const lead = setInterval(() => nodo.port.postMessage({ lead: ritmo.rtt / 2 }), 2000);
   ritmo.on = false;                                                                              // el reloj lo lleva el proceso de audio
@@ -4238,7 +4248,7 @@ $('emCerrar').onclick = () => $('editMom').classList.remove('on');
 
 /* ---------- Inicio ---------- */
 (async () => {
-  try { conf = await api(DEMO ? 'luces.json' : '/luces.json'); sinVerde(conf); }
+  try { conf = await api(DEMO ? 'luces.json' : '/luces.json'); sinVerde(conf); if (!DEMO) setTimeout(silencioCanales, 1500); }
   catch(e){ if (!pidiendo) document.querySelector('main').innerHTML = '<p class="help">No se pudo leer luces.json desde el Dell. ¿Está abierto INICIAR.bat?</p>'; return; }
   try { datos = await api('/api/datos'); if (!datos.calibracion) datos.calibracion = {}; datosLeidos = true; } catch(e){}
   conf.grupos.forEach(g => zonas[g.id] = {color:null, intensidad:0});
