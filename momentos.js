@@ -13,6 +13,12 @@ let ctx = null;
 let seq = 0;
 const list = [];
 const later = new Map(); // momentos que llegan después (la entrega del premio, el resultado de la tómbola), cancelables
+// Fin del juego (orden de Cote por Code 0, 4 dic, regla 2: «el juego siempre tiene preferencia» y «manda el último que
+// aprieta el botón»): mientras un juego manda momentos, las luces son del juego; cuando la pantalla deja ese juego, la
+// Sala avisa `juego_fin` (con `juego`) para que el Dell vuelva a lo último que se apretó. `sala_cerrada`, al cerrarse
+// la sala. Esos tres (con `sala_abierta`) no son momentos de un juego.
+const NO_JUEGO = new Set(['sala_abierta', 'juego_fin', 'sala_cerrada']);
+let activo = false; // hubo momentos de un juego desde el último juego_fin
 
 const sala = () => (ctx ? Object.values(ctx.db.sessions || {})[0] : null);
 
@@ -39,15 +45,21 @@ function emit(name, extra) {
   if (!ctx) return;
   for (const t of later.values()) clearTimeout(t);
   later.clear();
+  activo = !NO_JUEGO.has(name);
   const s = sala();
   list.push({ seq: ++seq, name, at: Date.now(), venue: s ? s.theme || 'frida' : '', sim: !!(s && s.sim), ...(extra || {}) });
   while (list.length > MAX) list.shift();
   send(name, extra, seq);
   if (ctx.aviso) ctx.aviso();
 }
-// Anuncia un momento dentro de `ms` milisegundos (se cancela si antes pasa otro momento)
+// La pantalla dejó un juego: `juego_fin` solo si ese juego alcanzó a mandar algún momento (al crear la sala la pantalla
+// pasa del bingo al QR sin que nadie haya jugado: ahí no se avisa nada)
+function fin(juego) { if (activo) emit('juego_fin', { juego }); }
+// Anuncia un momento dentro de `ms` milisegundos (se cancela si antes pasa otro momento). MOMENTOS_ESPERA_MAX solo
+// para las pruebas (acorta la espera de la entrega del premio y de las tómbolas)
 function emitLater(name, ms) {
   if (!ctx) return;
+  if (process.env.MOMENTOS_ESPERA_MAX) ms = Math.min(ms, Number(process.env.MOMENTOS_ESPERA_MAX));
   const t = setTimeout(() => { later.delete(name); emit(name); }, ms);
   later.set(name, t);
 }
@@ -62,4 +74,4 @@ function init(c) {
   });
 }
 
-module.exports = { init, emit, emitLater, firma };
+module.exports = { init, emit, emitLater, fin, firma };
