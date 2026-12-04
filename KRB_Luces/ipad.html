@@ -3372,15 +3372,17 @@ function gamaCapas(G, a){
         { ...inten(pared, 12), ...i100(mini) });                        // mini cabezas del escenario y muy poquita luz de fondo
       if (a === 1) return pasoColor({ ...reparte(pared, t, 0), ...reparte(mini, t, 2), ...reparte(cabs, t, 4), frontales: t[1] },
         { ...inten(pared, 55), ...inten(mini, 60), ...inten(cabs, 45), frontales: 25 });   // Standby: sin blanco, suave
-      return pasoColor({ ...reparte(pared, t, 0), ...reparte(mini, t, 2), ...reparte(cabs, t, 4) },
-        { ...inten(pared, subePared || 80), ...inten(mini, 80), ...inten(cabs, 70) });   // Previa: el frente va aparte, blanco cálido fijo
+      return pasoColor({ ...reparte(pared, t, 0), ...reparte(mini, t, 2) },
+        { ...inten(pared, subePared || 80), ...inten(mini, 80) });   // Previa: el frente y las cabezas van aparte, en blanco
     });
     const out = [{ ...capa('col', col, 0, 0.2), seg: 30 }];
     if (a === 0) out.push({ ...capa('mov', N(6).map(() => pasoPos(djMiniSuave())), 0, 0.8), seg: 20 });
     if (a === 0) out.push({ ...capa('cabezas', [pasoPos(posCabEscena())], 0, 0), seg: 60 });   // apagadas, pero estacionadas en el escenario
     if (a === 1) out.push({ ...capa('mov', N(6).map(() => pasoPos({ ...posCab('techo'), ...djMiniSuave() })), 0, 0.8), seg: 20 });
     if (a === 2){ out.push({ ...capa('frente', [pasoColor({ frontales: 'blanco_calido' })], 0, 0), seg: 60 });
-      out.push({ ...capa('mov', N(6).map(() => pasoPos({ ...(F === 'Medianoche' ? {} : F === 'Galaxia' ? posCab('techo') : posCab('escenario')), ...djMiniSuave() })), 0, 0.8), seg: 16 }); }
+      // Cote (4 dic 12:49): de la Previa al final del Show las cabezas grandes van en BLANCO y apuntando al escenario
+      out.push({ ...capa('cabezas', [{ ...pasoColor(grupos(cabs, 'blanco_calido'), i100(cabs)), ...(F === 'Medianoche' ? {} : pasoPos(posCabEscena())) }], 0, 0), seg: 60 });
+      out.push({ ...capa('mov', N(6).map(() => pasoPos(djMiniSuave())), 0, 0.8), seg: 16 }); }
     if (F === 'Medianoche' && a >= 2) out.push(capaCantante());
     return out;
   }
@@ -3398,12 +3400,13 @@ function gamaCapas(G, a){
   const T = N(G.t.length).map(j => gamaTono(G, j)), salto = cruza ? 2 : 1;
   const pulso = N(8).map(k => { const d = k * salto;
     let mi = F === 'Brasas' ? grupos(mini, gamaTono(G, k % 2 ? 1 : 3)) : F === 'Galaxia' ? grupos(mini, gamaTono(G, 4)) : reparte(mini, T, d + 1);
-    const o = { ...mi, ...reparte(c3, T, d + 2), ...(F === 'Atardecer' ? reparte(pulsa, [T[k % T.length], T[(k + 1) % T.length]], k % 2) : reparte(pulsa, T, d + 3)) };
-    if (a === 7) Object.assign(o, reparte(c12, T, d + 4));
-    return pasoColor(o, { ...inten(mini, F === 'Galaxia' ? 50 : 100), ...i100(c3), ...inten(pulsa, luzPared), ...(a === 7 ? i100(c12) : {}) }); });
+    const o = { ...mi, ...(F === 'Atardecer' ? reparte(pulsa, [T[k % T.length], T[(k + 1) % T.length]], k % 2) : reparte(pulsa, T, d + 3)) };
+    if (a === 7) Object.assign(o, reparte(c12, T, d + 4), reparte(c3, T, d + 2));   // en el Show (3 a 6) las cabezas van en blanco, aparte
+    return pasoColor(o, { ...inten(mini, F === 'Galaxia' ? 50 : 100), ...(a === 7 ? i100(c3) : {}), ...inten(pulsa, luzPared), ...(a === 7 ? i100(c12) : {}) }); });
   out.push(capa('pulso', pulso, RF, 0.6));
   if (F === 'Medianoche' && a < 7) out.push(capaCantante());
   else if (a < 7) out.push({ ...capa('cabezas', [pasoPos(posCabEscena())], 0, 0), seg: 60 });   // cabezas 1 y 2 a la cara, la 3 a la tarima
+  if (a < 7) out.push({ ...capa('blanco', [pasoColor(grupos(cabs, 'blanco_calido'), i100(cabs))], 0, 0), seg: 60 });   // Cote, 4 dic 12:49: cabezas en blanco
   const movR = [0, 16, 8, 4, 2][Math.min(4, a - 2)] || 4;
   if (a === 3) out.push({ ...capa('mov', [pasoPos(djMiniSuave())], 0, 0), seg: 60 });
   else if (a < 7) out.push(capa('mov', N(8).map(() => pasoPos(a >= 6 ? grupos(mini, posMini()) : djMiniSuave())), movR, 0.6));
