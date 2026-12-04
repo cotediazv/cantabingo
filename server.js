@@ -284,6 +284,7 @@ function draw(s, value) {
   return true;
 }
 function closeSession(s) {
+  require('./momentos.js').emit('sala_cerrada'); // luces: antes de borrar la sala (después ya no se sabe de qué local era)
   stopAuto(s);
   s.closed = true;
   broadcast(s, true);
@@ -883,8 +884,12 @@ let desafioIntroAt = 0;
 const setStage = (show) => {
   if (roscoLock(show)) { if (db.stage !== 'rueda') { db.stage = 'rueda'; save(); for (const s of Object.values(db.sessions)) broadcast(s); aviso(); } return false; }
   const changed = db.stage !== show;
-  const famBefore = familyOf(db.stage);
+  const famBefore = familyOf(db.stage); const stBefore = db.stage;
   db.stage = show;
+  // Luces (antes del aviso del juego nuevo): la pantalla dejó un juego (pasó a otro juego, o del juego o del sorteo o la
+  // votación del juego al karaoke, al show, al QR, a Instagram o a nada): `juego_fin` para que el Dell vuelva a lo último
+  // que se apretó (orden de Cote por Code 0, 4 dic, regla 2). Solo si el juego alcanzó a mandar algún momento.
+  if (changed && ((famBefore && familyOf(show) !== famBefore) || ['karaoke', 'show', 'none', 'insta', 'qr'].includes(show))) require('./momentos.js').fin(juegoDe(famBefore || stBefore));
   if (changed && familyOf(show) && familyOf(show) !== famBefore) { cortinaJuego(); setTimeout(() => emisorCheck(), 0); if (familyOf(show) === 'desafio') { desafioIntroAt = Date.now(); require('./momentos.js').emit('desafio_inicio'); } } // desafio_inicio: 15 s de fiesta de luces con la música del comienzo (pedido de Cote por Code 4, 26 nov) // se cargó otro juego: la cortina (y en Kennedy, el emisor de la pantalla vertical)
   if (changed) { perOff(); if (db.carton) db.carton.on = false; db.salaAt = Date.now(); } // un juego tomó la pantalla: el GC PER y el cartón salen
   save();
@@ -916,6 +921,7 @@ const familyOf = (st) => {
   if (st === 'sorteo') { const r = db.raffle || {}; return r.mode === 'tie' ? ((r.tie || {}).game === 'rosco' ? 'rosco' : 'bingo') : r.game === 'desafio' ? 'desafio' : 'rosco'; }
   return ['voto', 'desafio', 'enpie'].includes(st) ? (st === 'voto' ? `voto:${(db.vote || {}).mode || ''}` : st) : null;
 };
+const juegoDe = (fam) => (fam === 'voto:karaoke' ? 'festival' : String(fam).startsWith('voto') ? 'objeto' : fam === 'rosco' ? 'rosko' : fam); // nombre del juego para el Dell (como en los momentos: «rosko_…»)
 const cortinaJuego = () => { const s = Object.values(db.sessions)[0]; if (s) capaFire(s.theme || 'frida', 'cortina'); };
 // Emisor de la pantalla vertical de Mercado Kennedy (pedido de Cote, 25 nov: «que el emisor parta solo cuando empieza
 // un juego en Kennedy, sin Trigger Run ni horario»): cuando hay un juego en pantalla en la sala de Kennedy y el emisor

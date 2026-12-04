@@ -1,0 +1,111 @@
+{
+  "que": "Secuencia real de una noche en Mercado Kennedy, como la recibe el Dell (GET /api/momento). ms = milisegundos desde el comienzo de la prueba (la prueba corre más rápido que una noche real; el premio llega 9 s después del ganador en el local).",
+  "avisos": [
+    {
+      "ms": 67,
+      "nombre": "sala_abierta"
+    },
+    {
+      "ms": 441,
+      "nombre": "bingo_numero"
+    },
+    {
+      "ms": 444,
+      "nombre": "bingo_numero"
+    },
+    {
+      "ms": 447,
+      "nombre": "bingo_numero"
+    },
+    {
+      "ms": 450,
+      "nombre": "bingo_numero"
+    },
+    {
+      "ms": 455,
+      "nombre": "bingo_numero"
+    },
+    {
+      "ms": 456,
+      "nombre": "bingo_ganador_aparece"
+    },
+    {
+      "ms": 563,
+      "nombre": "bingo_ganador_confirmado"
+    },
+    {
+      "ms": 716,
+      "nombre": "premio_entrega"
+    },
+    {
+      "ms": 730,
+      "nombre": "juego_fin",
+      "datos": {
+        "juego": "bingo"
+      }
+    },
+    {
+      "ms": 1065,
+      "nombre": "rosko_pantalla"
+    },
+    {
+      "ms": 1069,
+      "nombre": "rosko_pregunta"
+    },
+    {
+      "ms": 1072,
+      "nombre": "rosko_correcta"
+    },
+    {
+      "ms": 1075,
+      "nombre": "rosko_pasa"
+    },
+    {
+      "ms": 1077,
+      "nombre": "rosko_pregunta"
+    },
+    {
+      "ms": 1080,
+      "nombre": "rosko_incorrecta"
+    },
+    {
+      "ms": 1084,
+      "nombre": "rosko_pregunta"
+    },
+    {
+      "ms": 1086,
+      "nombre": "rosko_correcta"
+    },
+    {
+      "ms": 1089,
+      "nombre": "rosko_correcta"
+    },
+    {
+      "ms": 1094,
+      "nombre": "rosko_correcta"
+    },
+    {
+      "ms": 1095,
+      "nombre": "rosko_correcta"
+    },
+    {
+      "ms": 1095,
+      "nombre": "rosko_ganador"
+    },
+    {
+      "ms": 1244,
+      "nombre": "premio_entrega"
+    },
+    {
+      "ms": 1261,
+      "nombre": "juego_fin",
+      "datos": {
+        "juego": "rosko"
+      }
+    },
+    {
+      "ms": 1285,
+      "nombre": "sala_cerrada"
+    }
+  ]
+}
