@@ -10,7 +10,7 @@ OK    [P10] el Automático solo salta a la gama vecina (número de al lado), nun
 OK    [R5] ninguna gama manda luz verdosa a ninguna luz, en los 8 niveles (verde nunca sobre la mitad del rojo si domina al azul)
 OK    [P9] nivel 0: solo las mini cabezas y muy poquita luz de fondo (frente y cabezas grandes apagados, fondo bajo el 20 %)
 OK    [R10] niveles 2 a 6 (Previa y Show): el frente es una sola luz quieta, la misma en todas las gamas y niveles — {"2":["[[\"100\",60],[\"101\",255],[\"97\",255],[\"98\",255],[\"99\",140]]"],"3":["[[\"100\",60],[\"101\",255],[\"97\",255],[\"98\",255],[\"99\",140]]"],"4":["[[\"100\",60],[\"101\",255],[\"97\",255],
-OK    [R7] cada nivel de Show agrega luz atrás (3 < 4 < 5 < 6) y el 0 es el más tenue — {"0":2710,"1":11823,"2":17079,"3":15235,"4":17363,"5":19783,"6":21933,"7":21933}
+OK    [R7] cada nivel de Show agrega luz atrás (3 < 4 < 5 < 6) y el 0 es el más tenue — {"0":2710,"1":11823,"2":17079,"3":10518,"4":13716,"5":17365,"6":21391,"7":21391}
 OK    [Auto] el Auto solo se mueve entre 3 y 6: no sale de 2 ni de 7, no pasa de 6 a 7 ni baja de 3 — {"de2":2,"de3":6,"de6":3,"de7":7}
 OK    [P5] las 6 escenas firma son botones con estrella (Terciopelo, Medianoche, Atardecer, Neón Kennedy, Brasas, Galaxia) — Medianoche, Atardecer, Terciopelo, Galaxia, Neón Kennedy, Brasas
 OK    [P5] Brasas: la pared roja nunca se apaga (niveles 1 a 7)
@@ -21,6 +21,10 @@ OK    [Coro] en el coro las luces chicas van en blanco y la pared en un color de
 OK    [Coro] el coro no choca con las otras capas (ninguna otra toca esas luces mientras dura)
 OK    [Coro] el coro parte en el borde de 4 compases (tiempo 32, tras el salto del tiempo 21) y dura 8 tiempos (16 en Show alto y fuerte), y vuelve — parte 32, dura 8/16, envíos 2
 OK    [Coro] el coro va con auto=1 (un juego lo pisa) y nunca sale sin Auto, con un juego o en la Previa — {"sinAuto":false,"juego":false,"previa":false}
+OK    [Code 3] en los 8 niveles cada gama deja las 3 cabezas grandes en un lugar (no se quedan donde estaban al cambiar de nivel)
+OK    [Code 3] Show 3 a 6: las cabezas 1 y 2 a la cara de quien canta (Medianoche: cerradas sobre el cantante)
+OK    [Code 3] Show y Fiesta (3 a 7): la zona de la gama cambia cada ~30 s con fundido y el pulso va con la música
+OK    [Code 3] el Coro nunca sale con el fader en 0, 1, 2 ni 7
 OK    [R12] nivel Mínimo: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)
 OK    [R12] nivel Mínimo: lo que va al ritmo cambia como mínimo cada 16 golpes
 OK    [R8] nivel Mínimo: ninguna escena hace estrobo ni destellos sola
@@ -59,4 +63,4 @@ OK    [R5] ninguna de las 116 escenas del DJ pide verde o lima ni manda luz verd
 OK    [R5] ninguno de los 78 momentos de los juegos manda verde
 OK    [—] sin errores en el panel
 
-60 de 60 revisiones OK
+64 de 64 revisiones OK

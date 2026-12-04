@@ -3377,33 +3377,42 @@ function gamaCapas(G, a){
     });
     const out = [{ ...capa('col', col, 0, 0.2), seg: 30 }];
     if (a === 0) out.push({ ...capa('mov', N(6).map(() => pasoPos(djMiniSuave())), 0, 0.8), seg: 20 });
+    if (a === 0) out.push({ ...capa('cabezas', [pasoPos(posCabEscena())], 0, 0), seg: 60 });   // apagadas, pero estacionadas en el escenario
     if (a === 1) out.push({ ...capa('mov', N(6).map(() => pasoPos({ ...posCab('techo'), ...djMiniSuave() })), 0, 0.8), seg: 20 });
     if (a === 2){ out.push({ ...capa('frente', [pasoColor({ frontales: 'blanco_calido' })], 0, 0), seg: 60 });
       out.push({ ...capa('mov', N(6).map(() => pasoPos({ ...(F === 'Medianoche' ? {} : F === 'Galaxia' ? posCab('techo') : posCab('escenario')), ...djMiniSuave() })), 0, 0.8), seg: 16 }); }
     if (F === 'Medianoche' && a >= 2) out.push(capaCantante());
     return out;
   }
-  // Show (3 a 6) y Fiesta (7): al ritmo, en la grilla de la música. Cada nivel agrega algo: más seguido, más contraste, más movimiento.
-  const R = NIV_GOLPES[a], pasos = 16, porZona = Math.max(1, Math.round(pasos / Z.length));
-  const contraste = a >= 5;
-  const col = N(pasos).map(k => { const t = Z[Math.floor(k / porZona) % Z.length], d = k % t.length;
-    let pa = contraste ? reparte(pared, [t[d], t[(d + 2) % t.length]], k % 2) : reparte(pared, t, d);
-    let mi = reparte(mini, t, d + (contraste ? 3 : 1));
-    if (F === 'Atardecer') pa = reparte(pared, [t[d], t[(d + 1) % t.length]], k % 2);                 // dos tonos que se cruzan
-    if (F === 'Brasas'){ pa = grupos(pared, gamaTono(G, Math.floor(k / 8) % 2 ? 2 : 0)); mi = grupos(mini, gamaTono(G, k % 2 ? 1 : 3)); }   // pared roja completa, acento ámbar
-    if (F === 'Galaxia') mi = grupos(mini, gamaTono(G, 4));
-    const o = { ...pa, ...mi, ...reparte(cabs, t, d + 2) };
-    if (a === 7) o.frontales = t[(d + 1) % t.length];
-    return pasoColor(o, { ...inten(pared, 100), ...inten(mini, F === 'Galaxia' ? 50 : 100), ...i100(cabs) }); });
-  const RF = F === 'Atardecer' || F === 'Brasas' ? Math.max(R, 4) : R;                                   // por compás
-  const out = [capa('col', col, RF, 0.6)];
+  // Show (3 a 6) y Fiesta (7). Regla 6 de Cote («30 segundos en unos colores, luego cambia hacia otro… lo mismo con las bandas…
+  // el show»; Code 3, 4 dic): la ZONA de la gama (qué tonos se usan) cambia cada ~30 s con fundido, y el pulso va con la música:
+  // la pared lleva la zona por tiempo; las mini cabezas y la cabeza 3 cambian al ritmo con los tonos de la gama. Cada nivel agrega
+  // algo: más luz atrás, más seguido, contraste en la pared (desde el 5) y más movimiento.
+  const R = NIV_GOLPES[a], RF = F === 'Atardecer' || F === 'Brasas' ? Math.max(R, 4) : R;   // Atardecer y Brasas: por compás
+  const c12 = djCab12(), c3 = cabs.filter(id => !c12.includes(id)), luzPared = [0, 0, 0, 70, 80, 90, 100, 100][a];
+  const cruza = a >= 5 || F === 'Atardecer';                                  // la mitad de la pared también pulsa (contraste)
+  const fija = cruza ? pared.filter((id, j) => j % 2 === 0) : pared, pulsa = cruza ? pared.filter((id, j) => j % 2 === 1) : [];
+  const zona = Z.map((t, zk) => { const o = F === 'Brasas' ? grupos(fija, gamaTono(G, zk % 2 ? 2 : 0)) : reparte(fija, t, 0);   // Brasas: la pared roja completa
+    return pasoColor(o, inten(fija, luzPared)); });
+  const out = [{ ...capa('col', zona, 0, 0.2), seg: 30 / NIV_TIEMPO[a] }];         // ~30 s por zona (el nivel ya no lo estira)
+  const T = N(G.t.length).map(j => gamaTono(G, j)), salto = cruza ? 2 : 1;
+  const pulso = N(8).map(k => { const d = k * salto;
+    let mi = F === 'Brasas' ? grupos(mini, gamaTono(G, k % 2 ? 1 : 3)) : F === 'Galaxia' ? grupos(mini, gamaTono(G, 4)) : reparte(mini, T, d + 1);
+    const o = { ...mi, ...reparte(c3, T, d + 2), ...(F === 'Atardecer' ? reparte(pulsa, [T[k % T.length], T[(k + 1) % T.length]], k % 2) : reparte(pulsa, T, d + 3)) };
+    if (a === 7) Object.assign(o, reparte(c12, T, d + 4));
+    return pasoColor(o, { ...inten(mini, F === 'Galaxia' ? 50 : 100), ...i100(c3), ...inten(pulsa, luzPared), ...(a === 7 ? i100(c12) : {}) }); });
+  out.push(capa('pulso', pulso, RF, 0.6));
   if (F === 'Medianoche' && a < 7) out.push(capaCantante());
+  else if (a < 7) out.push({ ...capa('cabezas', [pasoPos(posCabEscena())], 0, 0), seg: 60 });   // cabezas 1 y 2 a la cara, la 3 a la tarima
   const movR = [0, 16, 8, 4, 2][Math.min(4, a - 2)] || 4;
   if (a === 3) out.push({ ...capa('mov', [pasoPos(djMiniSuave())], 0, 0), seg: 60 });
   else if (a < 7) out.push(capa('mov', N(8).map(() => pasoPos(a >= 6 ? grupos(mini, posMini()) : djMiniSuave())), movR, 0.6));
   else out.push(capa('mov', N(8).map(k => pasoPos({ ...(k % 2 ? posCabJuntas('pista') : posCab('pista')), ...grupos(mini, posMini()) })), 4, 0.5));
   return out;
 }
+// Donde quedan las cabezas grandes cuando la escena no las mueve: la 1 y la 2 a la cara de quien canta, la 3 mirando la tarima
+function posCabEscena(){ const o = {}; djCabezas().forEach(id => { const z = {}; if (djCab12().includes(id)) fijarPosicion(z, 'escenario', id); else Object.assign(z, apuntarCabeza(id, [0, 1.2, -2.2]));
+  o[id] = { pan: z.pan, tilt: z.tilt, ...(z.zoom != null ? { zoom: z.zoom } : {}) }; }); return o; }
 // Medianoche: las cabezas grandes cerradas (zoom chico) sobre el cantante, sin moverse
 function capaCantante(){ const o = {}; djCabezas().forEach(id => o[id] = { ...apuntarCabeza(id, [0, 1.5, -2.2]), zoom: 12 });
   return { ...capa('cantante', [pasoPos(o)], 0, 0), seg: 60 }; }
@@ -3599,7 +3608,7 @@ function djCapas(e){
     try { capas = djEstado.auto && e.grupo === 'Standby' ? capasStandbyAuto(e) : e.capas(); } finally { e._cols = djColRec; djColRec = null; }
     if (e.grupo === 'Previa') try { capas = previaBonita(capas, e); } catch(er){ console.warn('Previa', er); }
     try { capas = djNormas(e, capas); } catch(er){ console.warn('Normas', er); }
-    if (djEstado.coro && e.gama) try { capas = coroCapas(e, capas); } catch(er){ console.warn('Coro', er); }
+    if (djEstado.coro && e.gama && djEstado.nivel >= 3 && djEstado.nivel <= 6 && !djEstado.juego) try { capas = coroCapas(e, capas); } catch(er){ console.warn('Coro', er); }
     return capas;
   } finally { djNivK = null; }
 }
@@ -3662,7 +3671,7 @@ window.addEventListener('message', async ev => {
   const BASES = { Standby: 1, 'Stand By': 1, Previa: 2, Show: 3, Animado: 4, Fiesta: 7, Locura: 7 };
   if (d.grupo && BASES[d.grupo] != null){                                 // los 4 botones de base: el fader en 1, 2, 3 o 7 con la gama puesta (o la de base)
     const k = BASES[d.grupo], ea = DJ_ESCENAS[djEstado.escena];
-    djEstado.nivel = k; djEstado.nivAuto = false; djNivPintar();
+    djEstado.nivel = k; djEstado.nivAuto = false; djEstado.coro = null; djNivPintar();
     await djAplicar(ea && ea.gama ? djEstado.escena : gamaIdx(GAMA_BASE[k])); djPintar();
   } else if (d.actitud != null){                                          // el fader de actitud 0–7 (apaga el Auto, como tocarlo)
     djNivel(Math.max(0, Math.min(NIVELES.length - 1, Math.round(+d.actitud))));
@@ -3685,8 +3694,8 @@ window.addEventListener('message', async ev => {
     if (typeof d.estrobo !== 'boolean' || d.estrobo !== on) await djEstrobo();
   } else if (d.cabezas === 'escenario'){                                  // suelta las cabezas tomadas y las deja en el escenario
     djSeg.activo = false; await djTomarDell();
-    const z = {}; segIds().forEach((id, k) => { if (k < 2) fijarPosicion(z, 'escenario', id); else Object.assign(z, apuntarCabeza(id, [0, 1.2, -2.2])); });
-    try { await api('/api/set?d=' + serial(z) + '&f=1'); } catch(er){}
+    const o = {}; segIds().forEach((id, k) => { const z = {}; if (k < 2) fijarPosicion(z, 'escenario', id); else Object.assign(z, apuntarCabeza(id, [0, 1.2, -2.2])); o[id] = z; });
+    try { await api('/api/set?d=' + serial(pasoPos(o)) + '&f=1'); } catch(er){}
     if (djEstado.escena >= 0) djAplicar(djEstado.escena, true); djPintar();
   } else if (d.apagar) $('djApagar').onclick();
   setTimeout(miniAvisar, 300);
@@ -3788,7 +3797,7 @@ function djNivPintar(){
 const gamaIdx = n => DJ_ESCENAS.findIndex(e => e.gama && e.n === n);
 function djNivel(k){
   const eraAuto = !!djEstado.nivAuto;
-  djEstado.nivel = k; djEstado.nivAuto = false; djNivPintar();                   // tocar un nivel apaga el Auto
+  djEstado.nivel = k; djEstado.nivAuto = false; djEstado.coro = null; djNivPintar();   // tocar un nivel apaga el Auto (y corta el coro)
   const ea = DJ_ESCENAS[djEstado.escena];
   if (ea && ea.gama) djAplicar(djEstado.escena);
   else djAplicar(gamaIdx(GAMA_BASE[k]));                                       // sin gama puesta: la gama de base de ese nivel

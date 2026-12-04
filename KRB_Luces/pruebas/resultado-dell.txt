@@ -15,13 +15,13 @@ OK    [R2] al terminar el juego (3 s después del premio en la prueba; 60 s en e
 OK    [R2] y se queda (8 s)
 OK    [R1] el DJ aprieta «Automático»: queda encendido
 OK    [R2] la tómbola del juego gana y apaga el Automático mientras dura el juego
-OK    [R2] al terminar vuelve la escena con su Automático encendido — escena Previa · Cobre auto=true
+OK    [R2] al terminar vuelve la escena con su Automático encendido — escena Previa · Terciopelo auto=true
 OK    [R2] el DJ apagó; llega el bingo: el juego prende sus luces
 OK    [R2] al terminar el juego vuelve lo último apretado: todo apagado — efectos «»
 OK    [R7] el DJ elige «Mínimo» en el celular: el iPad muestra el mismo nivel (el nivel es de todos los equipos) — iPad Mínimo, Dell 200
 OK    [R7] el nivel no cambia solo (10 s, con la estación escuchando)
 OK    [R8] ninguna escena prende la estroboscópica sola
-OK    [R8] el iPad aprieta «⚡ Estrobo»: se prende la estroboscópica — dj-col,dj-estrobo,dj-mov
+OK    [R8] el iPad aprieta «⚡ Estrobo»: se prende la estroboscópica — dj-cabezas,dj-col,dj-estrobo,dj-mov
 OK    [R8] cambiar de escena NO apaga la estroboscópica (es independiente de las escenas) — dj-col,dj-estrobo,dj-frente,dj-mini
 OK    [R3] al pasar a la Previa la estroboscópica se apaga y su botón queda bloqueado — dj-col,dj-escenario,dj-mini
 OK    [R8] el mismo botón apaga la estroboscópica — dj-col,dj-frente,dj-mini

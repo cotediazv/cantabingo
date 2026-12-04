@@ -129,9 +129,9 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
     const blancoMini = pp => miniQ.every(q => { const r = +(pp[q.r] || 0), g = +(pp[q.g] || 0), b = +(pp[q.b] || 0), w = q.w ? +(pp[q.w] || 0) : 0; return w > 0 || (r > 150 && g > 150 && b > 150); });
     for (let a = 1; a < 8; a++){ djEstado.nivel = a;
       const cb = djCapas(fe('Brasas')); cb.forEach(c => c.pasos.forEach((pp, j) => paredQ.forEach(q => { if (pp[q.r] == null) return; const m = Math.max(+(pp[q.r] || 0), +(pp[q.g] || 0), +(pp[q.b] || 0), q.w ? +(pp[q.w] || 0) : 0) * (q.dim ? +(pp[q.dim] != null ? pp[q.dim] : 255) / 255 : 1); if (m <= 0) F.brasas.push(a + ' ' + c.id + ' paso ' + (j + 1)); })));
-      const cg = djCapas(fe('Galaxia')).find(c => c.id === 'dj-col'); if (!cg.pasos.some(blancoMini)) F.galaxia.push('nivel ' + a);
+      const cg = djCapas(fe('Galaxia')); if (!cg.some(c => c.pasos.some(blancoMini))) F.galaxia.push('nivel ' + a);
       if (a >= 2 && a <= 6){ const cm = djCapas(fe('Medianoche')); if (!cm.some(c => c.id === 'dj-cantante' && c.pasos.length === 1)) F.medi.push('nivel ' + a); }
-      if (a >= 3 && a <= 6) ['Atardecer', 'Brasas'].forEach(n => { const c = djCapas(fe(n)).find(c => c.id === 'dj-col'); if (c.ritmo < 4) F.ritmo.push(n + ' ' + a + ': ' + c.ritmo); }); }
+      if (a >= 3 && a <= 6) ['Atardecer', 'Brasas'].forEach(n => { const c = djCapas(fe(n)).find(c => c.id === 'dj-pulso'); if (!c || c.ritmo < 4) F.ritmo.push(n + ' ' + a + ': ' + (c && c.ritmo)); }); }
     G.firma = F;
     // Coro (Parte 4): escena y momento
     const C = { malo: [], verde: [], cruce: [] }; djEstado.coro = { fin: 9999 };
@@ -150,6 +150,18 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
       const v6 = corre(true, false, 6, 80); C.dura6 = v6.filter(x => x).length; }
     finally { window.djAplicar = ap2; window.djServidor = sv2; ritmo.mic = am2; djEstado.nivAuto = false; djEstado.juego = false; djEstado.coro = null; }
     G.coro = C;
+    // Revisión de Code 3 (4 dic): cabezas en su lugar en cada nivel, zona de la gama cada ~30 s en el Show, Coro solo 3 a 6
+    const K = { sinPos: [], cara: [], zona: [], coroFuera: [] }; const cara2 = djPosEsc();
+    const pk = {}; djCabezas().forEach(id => { const g = grupo(id), bb = g.direccion - 1; pk[id] = [String(bb + g.canales.pan), String(bb + g.canales.tilt)]; });
+    for (let a = 0; a < 8; a++){ djEstado.nivel = a; DJ_ESCENAS.forEach(e => { if (!e.gama) return; const capas = djCapas(e);
+      djCabezas().forEach(id => { if (!capas.some(c => c.pasos.some(pp => pp[pk[id][0]] != null && pp[pk[id][1]] != null))) K.sinPos.push(a + ' ' + e.n + ' ' + id); });
+      if (a >= 3 && a <= 6 && e.n !== 'Medianoche') djCab12().forEach(id => { const v = []; capas.forEach(c => c.pasos.forEach(pp => { if (pp[pk[id][0]] != null) v.push([+pp[pk[id][0]], +pp[pk[id][1]]]); }));
+        if (!v.length || v.some(([pn, tl]) => Math.abs(pn - Math.round(cara2[id].pan)) > 4 || Math.abs(tl - Math.round(cara2[id].tilt)) > 3)) K.cara.push(a + ' ' + e.n + ' ' + id); });
+      if (a >= 3){ const col = capas.find(c => c.id === 'dj-col'), pul = capas.find(c => c.id === 'dj-pulso');
+        const ok = col && col.seg >= 25 && col.seg <= 35 && !(col.ritmo > 0) && col.pasos.length >= 8 && pul && pul.ritmo >= NIV_GOLPES[a];
+        if (!ok) K.zona.push(a + ' ' + e.n + ' seg ' + (col && col.seg) + ' ritmo ' + (pul && pul.ritmo)); } }); }
+    djEstado.coro = { fin: 9999 }; [0, 1, 2, 7].forEach(a => { djEstado.nivel = a; DJ_ESCENAS.forEach(e => { if (e.gama && djCapas(e).some(c => c.id === 'dj-coro')) K.coroFuera.push(a + ' ' + e.n); }); }); djEstado.coro = null;
+    G.k3 = K;
     djEstado.nivel = nv0; djEstado.escena = es0;
     return { G, golpes: NIV_GOLPES, filas, momentos, auto, lejos, niveles, paredApagada, sinFundido, nombresEstrobo, brilloFrente, previa, showF: show, fiestaFuera, frenteSinColor, porMusica, show: typeof SHOW_DEL_DIA_ON !== 'undefined' ? SHOW_DEL_DIA_ON : null, ocultasShow: DJ_ESCENAS.filter(e => e.grupo === 'Show del día').length };
   });
@@ -181,6 +193,11 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
   rev('Coro', 'el coro no choca con las otras capas (ninguna otra toca esas luces mientras dura)', !C.cruce.length, C.cruce.slice(0, 3).join('; '));
   rev('Coro', 'el coro parte en el borde de 4 compases (tiempo 32, tras el salto del tiempo 21) y dura 8 tiempos (16 en Show alto y fuerte), y vuelve', C.inicio === 32 && C.dura === 8 && C.dura6 === 16 && C.llamadas.length === 2, `parte ${C.inicio}, dura ${C.dura}/${C.dura6}, envíos ${C.llamadas.length}`);
   rev('Coro', 'el coro va con auto=1 (un juego lo pisa) y nunca sale sin Auto, con un juego o en la Previa', C.auto && !C.sinAuto && !C.conJuego && !C.previa, JSON.stringify({ sinAuto: C.sinAuto, juego: C.conJuego, previa: C.previa }));
+  const K = G.k3;
+  rev('Code 3', 'en los 8 niveles cada gama deja las 3 cabezas grandes en un lugar (no se quedan donde estaban al cambiar de nivel)', !K.sinPos.length, K.sinPos.slice(0, 4).join('; '));
+  rev('Code 3', 'Show 3 a 6: las cabezas 1 y 2 a la cara de quien canta (Medianoche: cerradas sobre el cantante)', !K.cara.length, K.cara.slice(0, 4).join('; '));
+  rev('Code 3', 'Show y Fiesta (3 a 7): la zona de la gama cambia cada ~30 s con fundido y el pulso va con la música', !K.zona.length, K.zona.slice(0, 4).join('; '));
+  rev('Code 3', 'el Coro nunca sale con el fader en 0, 1, 2 ni 7', !K.coroFuera.length, K.coroFuera.slice(0, 4).join('; '));
   R.niveles.forEach(v => {
     rev('R12', `nivel ${v.nom}: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)`, !v.rapidas.length, v.rapidas.slice(0, 4).join('; '));
     rev('R12', `nivel ${v.nom}: lo que va al ritmo cambia como mínimo cada ${R.golpes[R.niveles.indexOf(v)]} golpes`, !v.lentasMal.length, v.lentasMal.slice(0, 4).join('; '));
