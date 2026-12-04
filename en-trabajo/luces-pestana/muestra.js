@@ -20,7 +20,7 @@ const CSS = `
 .lm-tr i::after{content:attr(data-n);position:absolute;left:6px;top:50%;transform:translateY(-50%);font:800 .62rem Manrope;color:#9a95ad}
 .lm-tr i.f::after{color:#14131c}
 `;
-const SC = [['🌙 Stand By', '#555'], ['🎹 Previa', '#f4bf5a'], ['🎤 Show', '#47b8e6'], ['🎉 Fiesta', '#e0338f'], ['Karaoke', '#47b8e6'], ['Karaoke fiesta', '#e0338f'], ['Balada', '#7a5cff'], ['Rock', '#e5413a'], ['Pop colores', '#e0338f'], ['Azul profundo', '#2f6bff'], ['Rojo intenso', '#e5413a'], ['Ámbar cálido', '#ffb347'], ['Morado', '#9b59ff'], ['Foco al artista', '#ffffff'], ['Aplausos', '#f4bf5a'], ['Barrido cabezas', '#47b8e6'], ['Apagón + foco', '#888'], ['Cumpleaños', '#ff7ac8']];
+const SC = [['🌙 Stand By', '#555'], ['🎹 Previa', '#f4bf5a'], ['🎤 Show', '#47b8e6'], ['🎉 Fiesta', '#e0338f'], ['Karaoke', '#47b8e6'], ['Karaoke fiesta', '#e0338f'], ['Balada', '#7a5cff'], ['Rock', '#e5413a'], ['Pop colores', '#e0338f'], ['Azul profundo', '#2f6bff'], ['Rojo intenso', '#e5413a'], ['Ámbar cálido', '#ffb347'], ['Morado', '#9b59ff'], ['Foco al artista', '#ffffff'], ['Aplausos', '#f4bf5a'], ['Barrido cabezas', '#47b8e6'], ['Apagón + foco', '#888'], ['Cumpleaños', '#ff7ac8'], ['Rosa', '#ff6fb5'], ['Cian', '#3fd0e8']];
 (async () => {
   const b = await chromium.launch(); const out = process.argv[2];
   const c = await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 2 }); const p = await c.newPage();
@@ -34,7 +34,7 @@ const SC = [['🌙 Stand By', '#555'], ['🎹 Previa', '#f4bf5a'], ['🎤 Show',
     const tope = document.querySelector('.kc-fijo .kc-tv').getBoundingClientRect().top;
     bar.style.setProperty('--lmtop', `${Math.round(tope) + 30}px`); bar.classList.add('lm-open');
     const x = document.createElement('div'); x.className = 'lm-x';
-    x.innerHTML = `<div class="lm-sc">${SC.map(([n, col], i) => `<button style="--c:${col}" class="${i === 2 ? 'on' : ''}">${n}</button>`).join('')}${['🎯 Escenario', '👥 Público', '🎧 DJ'].map((n) => `<button class="cab"><small>CABEZAS</small>${n}</button>`).join('')}</div>
+    x.innerHTML = `<div class="lm-sc">${SC.map(([n, col], i) => `<button style="--c:${col}" class="${i === 2 ? 'on' : ''}">${n}</button>`).join('')}${['🎯 Escenario'].map((n) => `<button class="cab"><small>CABEZAS</small>${n}</button>`).join('')}</div>
       <div class="lm-fd"><small>INTENSIDAD</small><b>5</b><div class="lm-tr">${[0, 1, 2, 3, 4, 5, 6, 7].map((n) => `<i data-n="${n}" class="${n <= 5 && n > 0 ? 'f' : ''}"></i>`).join('')}</div></div>`;
     bar.querySelector('.lm-tit').after(x);
     const est = document.createElement('button'); est.className = 'est'; est.textContent = '⚡ Estrobo (mantener)'; bar.querySelector('.lm-off').before(est);
