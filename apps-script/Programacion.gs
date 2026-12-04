@@ -8,10 +8,12 @@
 //    queda en la cuarta celda de la semana 1 y la semana 2 empieza el jueves 5 (llenarMes los ponía seguidos).
 //  - El presupuesto neto de cada día toma el monto de la fila 3 solo si ese local tiene actividad ese día;
 //    los días sin actividad quedan en cero. Los días con banda tributo (show con «BANDA») suman $35.000 de batería.
-// También escribe el mes en B8 y el monto de cada show en la columna siguiente a la del show.
+// También escribe el mes en B8.
+// Desde la versión 13 (Cote, 4 dic: «los shows… debería ser automático»): la GLOSA manda en los shows. El script ya no
+// escribe ni borra el nombre de los shows, sus montos ni su anticipo: eso lo pone Cote a mano en la pestaña.
 // llenarMes (el archivo de antes) no se usa ni se toca.
 const CLAVE_PROGRAMACION = '__CLAVE__';
-const PROG_VERSION = 12;
+const PROG_VERSION = 13;
 
 const PR_PRIMERA = 12, PR_ALTO = 39, PR_BLOQUES = 20, PR_RESUMEN = 835;
 const PR_COL = { MK: 3, KENNEDY: 3, EV: 12, EVENTOS: 12, KR: 22, KARAROCK: 22, TOB: 32, TOBALABA: 32, FRI: 42, FRIDA: 42, PAN: 52, PANORAMICO: 52 };
@@ -143,8 +145,7 @@ function llenarProg_(ss, sh, b) {
     const f = rg.getFormulas();
     rg.setValues(f.map(function (r, i) { return [r[0] || (dias[i] ? PR_NOMBRE_DIA[dias[i].wd] + ' ' + dias[i].d : '')]; }));
     if (PR_PROPIOS.indexOf(c + 1) < 0) return;
-    limpiarProg_(sh.getRange(PR_RESUMEN, c + 1, PR_BLOQUES, 2)); // show y su monto (Kennedy C y D)
-    limpiarProg_(sh.getRange(PR_RESUMEN, c + 5, PR_BLOQUES, 1)); // anticipo del show (Kennedy G)
+    // el show, su monto y su anticipo (Kennedy C, D y G) los pone Cote a mano: no se tocan (versión 13)
   });
   for (let k = 0; k < PR_BLOQUES; k++) {
     const top = PR_PRIMERA + k * PR_ALTO;
@@ -219,11 +220,7 @@ function llenarProg_(ss, sh, b) {
     if (k == null || !col) { avisos.push('Día o local no válido: ' + r[0] + '-' + r[1]); return; }
     activo[k + '|' + col] = true;
     if (esShow(r) && String(r[4] || '').trim().toUpperCase() === 'BANDA') banda[k + '|' + col] = true;
-    if (esShow(r)) {
-      const ci = PR_COLS.indexOf(col);
-      sh.getRange(PR_RESUMEN + k, PR_DIA_RESUMEN[ci] + 1).setValue(String(r[3]).trim().toUpperCase());
-      return;
-    }
+    if (esShow(r)) return; // el nombre del show lo pone Cote en la GLOSA (versión 13)
     if (b.detalle) return; // los montos van abajo, con el área de cada uno
     String(r[2]).split(',').forEach(function (item) {
       const m = item.trim().match(/^(.+?)\s+(\d+)$/);
@@ -276,33 +273,22 @@ function llenarProg_(ss, sh, b) {
     });
   }
 
-  // Montos de los shows: en la columna siguiente a la del show
-  if (!parcial) (b.shows || []).forEach(function (s) {
-    const k = bloqueDe[Number(s.dia)];
-    const ci = PR_COLS.indexOf(PR_COL[String(s.local).toUpperCase()]);
-    if (k != null && ci >= 0) sh.getRange(PR_RESUMEN + k, PR_DIA_RESUMEN[ci] + 2).setValue(Number(s.monto) || 0);
-  });
-  // Solo los cambios: el show (nombre y monto) de los días que cambiaron
-  if (parcial) (C.shows || []).forEach(function (s) {
-    const k = bloqueDe[Number(s.dia)];
-    const ci = PR_COLS.indexOf(PR_COL[String(s.local).toUpperCase()]);
-    if (k == null || ci < 0 || PR_PROPIOS.indexOf(PR_COLS[ci]) < 0) return;
-    sh.getRange(PR_RESUMEN + k, PR_DIA_RESUMEN[ci] + 1).setValue(String(s.nombre || '').toUpperCase());
-    sh.getRange(PR_RESUMEN + k, PR_DIA_RESUMEN[ci] + 2).setValue(s.monto == null ? '' : Number(s.monto) || 0);
-  });
-
   // Diseños de Rodrigo: un flyer por show; Piano Man y Los juegos (antes Bingo de Frida; desde el 28 nov «Noche de juegos» y «Tarde de juegos»), uno al mes; más la cartelera
   const FILA_DISENO = { MK: 877, TOB: 879, FRIDA: 880 }; // Panorámico (878) lo maneja Cote
+  // Se cuentan con los shows que están escritos en la pestaña (los pone Cote a mano desde la versión 13)
   const dis = {};
-  filas.forEach(function (r) {
-    if (!esShow(r)) return;
-    const loc = String(r[1]).trim().toUpperCase();
-    const show = String(r[3]).trim().toUpperCase();
-    if (!dis[loc]) dis[loc] = { n: 1, unicos: {} };
-    if (show === 'PIANO MAN' || show === 'BINGO DE FRIDA' || show === 'TARDE DE JUEGOS' || show === 'NOCHE DE JUEGOS' || show.indexOf('LOS JUEGOS DE') === 0) dis[loc].unicos[show.indexOf('PIANO') === 0 ? 'PIANO' : 'JUEGOS'] = 1;
-    else dis[loc].n++;
+  Object.keys(FILA_DISENO).forEach(function (loc) {
+    const ci = PR_COLS.indexOf(PR_COL[loc]);
+    sh.getRange(PR_RESUMEN, PR_DIA_RESUMEN[ci] + 1, PR_BLOQUES, 1).getDisplayValues().forEach(function (r) {
+      const show = String(r[0]).replace(/\([^()]*\)/g, ' ').replace(/["“”«»]/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
+      if (!show) return;
+      if (!dis[loc]) dis[loc] = { n: 0, unicos: {} };
+      if (show === 'PIANO MAN' || show === 'BINGO DE FRIDA' || show === 'TARDE DE JUEGOS' || show === 'NOCHE DE JUEGOS' || show.indexOf('LOS JUEGOS DE') === 0) dis[loc].unicos[show.indexOf('PIANO') === 0 ? 'PIANO' : 'JUEGOS'] = 1;
+      else dis[loc].n++;
+    });
+    if (dis[loc]) dis[loc].n++; // más la cartelera
   });
-  if (!parcial || (C.shows || []).length) Object.keys(FILA_DISENO).forEach(function (loc) {
+  Object.keys(FILA_DISENO).forEach(function (loc) {
     const x = dis[loc];
     sh.getRange(FILA_DISENO[loc], 77).setValue(x ? x.n + Object.keys(x.unicos).length : 0);
   });
