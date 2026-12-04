@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KRB Stage · Las 3 transmisiones</title>
+<!-- Las 3 transmisiones de Twitch juntas (pedido de Cote, 4 dic: «Hay una página con las tres transmisiones de Twitch»; «Sí, arma
+     la página con las 3 de Twitch»). Se abre con cantabingo.onrender.com/twitch. Todas parten en silencio; «Escuchar» deja
+     sonando una sola a la vez (tocar la que suena la silencia). Sin clave. -->
+<style>
+  html, body { margin: 0; background: #0c0b12; color: #f3eee6; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  body { padding: 12px max(12px, env(safe-area-inset-right)) 16px max(12px, env(safe-area-inset-left)); }
+  h1 { margin: 0 0 10px; font-size: 1.15rem; letter-spacing: .08em; text-transform: uppercase; color: #f4bf5a; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .cam { background: #16141f; border-top: 4px solid #888; min-width: 0; }
+  .cam.kennedy { border-color: #47b8e6; } .cam.frida { border-color: #e0338f; } .cam.tobalaba { border-color: #e5413a; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; }
+  .name { font-weight: 800; font-size: 1rem; text-transform: uppercase; letter-spacing: .04em; }
+  .snd { font: inherit; font-size: .9rem; font-weight: 700; padding: 8px 12px; border: 1px solid #4a4752; background: #24212e; color: #f3eee6; cursor: pointer; }
+  .snd.on { background: #f4bf5a; border-color: #f4bf5a; color: #0c0b12; }
+  .player { position: relative; width: 100%; padding-top: 56.25%; background: #000; }
+  .player iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+  .foot { margin-top: 12px; font-size: .85rem; color: #a59fb0; }
+  .foot a { color: #f4bf5a; }
+  @media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<h1>KRB Stage · Las 3 transmisiones</h1>
+<div class="grid" id="grid"></div>
+<div class="foot">Todas parten en silencio. «Escuchar» deja sonando una sola. También en <a href="https://www.krbstage.cl" target="_blank" rel="noopener">krbstage.cl</a>.</div>
+<script>
+(function () {
+  var LOCALES = [
+    { id: 'kennedy', nombre: 'Mercado Kennedy', canal: 'krbstagekennedy' },
+    { id: 'frida', nombre: 'Frida Kahlo', canal: 'krbstage' },
+    { id: 'tobalaba', nombre: 'Tobalaba', canal: 'krbstage3' }
+  ];
+  var suena = '';
+  var grid = document.getElementById('grid');
+  function src(canal, conSonido) {
+    return 'https://player.twitch.tv/?channel=' + canal + '&parent=' + encodeURIComponent(location.hostname) +
+      '&autoplay=true&muted=' + (conSonido ? 'false' : 'true');
+  }
+  function pintar() {
+    for (var i = 0; i < LOCALES.length; i++) {
+      var L = LOCALES[i], b = document.getElementById('snd-' + L.id);
+      b.className = 'snd' + (suena === L.id ? ' on' : '');
+      b.textContent = suena === L.id ? '🔊 Sonando' : '🔇 Escuchar';
+    }
+  }
+  function elegir(id) {
+    var antes = suena; suena = (suena === id) ? '' : id;
+    for (var i = 0; i < LOCALES.length; i++) {
+      var L = LOCALES[i];
+      if (L.id === antes || L.id === suena) document.getElementById('fr-' + L.id).src = src(L.canal, L.id === suena);
+    }
+    pintar();
+  }
+  for (var i = 0; i < LOCALES.length; i++) {
+    var L = LOCALES[i], cam = document.createElement('div');
+    cam.className = 'cam ' + L.id;
+    cam.innerHTML = '<div class="bar"><span class="name">' + L.nombre + '</span>' +
+      '<button class="snd" id="snd-' + L.id + '" type="button"></button></div>' +
+      '<div class="player"><iframe id="fr-' + L.id + '" allowfullscreen allow="autoplay; fullscreen" title="' + L.nombre + '"></iframe></div>';
+    grid.appendChild(cam);
+    document.getElementById('fr-' + L.id).src = src(L.canal, false);
+    (function (id) { document.getElementById('snd-' + id).onclick = function () { elegir(id); }; })(L.id);
+  }
+  pintar();
+})();
+</script>
+</body>
+</html>
