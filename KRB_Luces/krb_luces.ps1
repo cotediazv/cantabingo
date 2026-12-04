@@ -1560,7 +1560,7 @@ namespace KRB {
 }
 '@
 
-Add-Type -TypeDefinition $cs -ReferencedAssemblies System
+Add-Type -TypeDefinition $cs -ReferencedAssemblies System -IgnoreWarnings
 
 $puertoWeb = 8080
 if ($cfg.servidor -and $cfg.servidor.puerto) { $puertoWeb = [int]$cfg.servidor.puerto }
