@@ -27,7 +27,7 @@ OK    [R8] nivel Súper alta: ninguna escena hace estrobo ni destellos sola
 OK    [R12] nivel Locura: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)
 OK    [R12] nivel Locura: lo que va al ritmo cambia como mínimo cada 1 golpes
 OK    [R8] nivel Locura: ninguna escena hace estrobo ni destellos sola
-OK    [R7] el nivel cambia la escena: atrás más tenue en los niveles bajos y el frente igual en todos — Muy baja atrás 58108 frente 146091 · Baja atrás 83573 frente 146240 · Media atrás 108694 frente 146106 · Media alta atrás 133641 frente 146288 · Alta atrás 166001 frente 146082 · Súper alta atrás 166443 frente 146011 · Locura atrás 166698 frente 146506
+OK    [R7] el nivel cambia la escena: atrás más tenue en los niveles bajos y el frente igual en todos — Muy baja atrás 57817 frente 140091 · Baja atrás 82954 frente 140556 · Media atrás 107986 frente 140269 · Media alta atrás 132270 frente 140319 · Alta atrás 165015 frente 140435 · Súper alta atrás 165948 frente 140470 · Locura atrás 166078 frente 140368
 OK    [R7] la intensidad no cambia sola: el volumen de la música no cambia las escenas que elige el Automático
 OK    [R10] Show y Animado: el frente fijo y claro (frontales y cabezas 1 y 2 en una sola luz quieta, sin destellos)
 OK    [R10] Show y Animado: la cabeza 3 no se va al público (queda quieta mirando la tarima)

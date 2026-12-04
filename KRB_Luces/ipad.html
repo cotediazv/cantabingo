@@ -683,7 +683,7 @@ if (DJ) document.body.classList.add('dj');
 /* Sin verde (Cote, 4 dic: «les pedí expresamente que quitaran el verde… y el verde aparece a cada rato»): ninguna escena lo usa y,
    por si algo viejo lo pide (luces.json del Dell, escenas guardadas), el verde sale azul y la lima sale rosa. */
 function sinVerde(c){ if (!c || !c.colores) return; if (c.colores.azul) c.colores.verde = { ...c.colores.azul }; if (c.colores.rosa) c.colores.lima = { ...c.colores.rosa }; }
-const COLOR_CSS = {blanco_calido:'#ffd9a0',blanco:'#ffffff',azul:'#2b55ff',rojo:'#ff2a2a',verde:'#2b55ff',lima:'#ff3fa0',amarillo:'#ffbe00',ambar:'#ff8a00',morado:'#9b3cff',rosa:'#ff3fa0',cian:'#22e5ff'};
+const COLOR_CSS = {blanco_calido:'#ffd9a0',blanco:'#ffffff',azul:'#2b55ff',rojo:'#ff2a2a',verde:'#2b55ff',lima:'#ff3fa0',amarillo:'#ffa000',ambar:'#ff8a00',morado:'#9b3cff',rosa:'#ff3fa0',cian:'#22e5ff'};
 // Las 4 marcas de calibracion: las que uso Cote en Kennedy (25 nov), con su lugar real en el salon (sal = [u, v] en metros:
 // u = de lado, + cocinas / - columnas; v = a lo largo desde el escenario). u/v chicos = posicion en el rectangulo antiguo.
 const ESQUINAS = [
