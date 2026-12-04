@@ -3270,7 +3270,10 @@ function showCapas(modo){
     capa('sd-mini', N(12).map(() => pasoPos(grupos(djMini(), posMini()))), 0.5, 0.2)];
 }
 const SHOW_MODOS = { suave: 'suave', movido: 'movido', fuerte: 'fuerte', pausa: 'pausa', habla: 'habla' };
-Object.keys(SHOW_MODOS).forEach(m => DJ_ESCENAS.push({ grupo: 'Show del día', n: 'Show · ' + m, i: '🎤', g: '#000', oculta: true, capas: () => showCapas(m) }));
+/* Cote, 3 dic (durante el show): «olviden eso del show». El Show del día queda apagado: sin franja ni botón, no parte con el
+   GC SHOW, no manda escenas y sus escenas no existen (el Automático no puede elegirlas). Para volver a usarlo: true. */
+const SHOW_DEL_DIA_ON = false;
+if (SHOW_DEL_DIA_ON) Object.keys(SHOW_MODOS).forEach(m => DJ_ESCENAS.push({ grupo: 'Show del día', n: 'Show · ' + m, i: '🎤', g: '#000', oculta: true, capas: () => showCapas(m) }));
 /* Grupo Animado (Cote, 27 nov: «opciones animadas distintas de luces y de fondos, manteniendo el blanco en la cara»;
    «la cabeza 2 puede quedar en la cara y la cabeza 1 apuntando al techo, con colores distintos, jugando»;
    karaoke: «un boton de creatividad, con cosas distintas, colores, fundidos»). Siempre: frontales en blanco calido. */
@@ -3954,7 +3957,7 @@ async function showOir(){
   toast('Escuchando: pon música al lado, párala y habla'); showPintar();
 }
 function iniciarShowDia(){
-  if (MINI){ $('djShow').style.display = 'none'; return; }             // el mini panel de la sala light no maneja el show
+  if (MINI || !SHOW_DEL_DIA_ON){ $('djShow').style.display = 'none'; return; }             // el mini panel de la sala light no maneja el show
   $('djShowBtn').onclick = () => SHOWD.activo ? showDetener() : showAfuera() ? toast('El Show del día ya está corriendo en otro aparato. Para cambiar, toca otra escena.') : showIniciar();
   $('djShowOir').onclick = showOir;
   $('djShowGC').onclick = () => { SHOWD.gcSim = !SHOWD.gcSim; showMirarGC(); };
