@@ -1940,21 +1940,35 @@ function lucesMini() {
     <div class="lm-i"><span>💡</span><input type="range" min="0" max="100" value="100" aria-label="Intensidad de las luces"><b>100%</b><button type="button" class="lm-off" title="Apagar todas las luces">⏻ Apagar</button></div>
     <p class="lm-msg" hidden></p>`;
   // Control desplegable (pedidos de Cote, 4 dic: «una pestaña la cual él pueda expandirla… hasta los botones del GC y tapar la
-  // parte del karaoke»; solo celular; las escenas de menos a más; fader vertical de intensidad al costado). Calza con la
-  // suite de Code 4 (orden de Code 0, rama code4/reglas-cote): sus escenas, sus 7 niveles (Muy baja … Locura, nunca cambian
-  // solos) y el estrobo que se prende y se apaga con el mismo botón. Lo que el Dell todavía no entiende va bloqueado con
-  // «pronto» (Code 0: no mostrar botones muertos); se habilita solo cuando el panel de Code 4 avisa `v: 2`.
-  const LM_ORDEN = ['Standby', 'Previa', 'Animado', 'Show', 'Fiesta', 'Locura'];
-  const LM_COL = { Standby: '#6d7bd8', Previa: '#f4bf5a', Animado: '#3fd0e8', Show: '#e5413a', Fiesta: '#e0338f', Locura: '#ff3fa0' };
-  const LM_BASE = { Standby: 'Azul', Previa: 'Piano bar', Show: 'Rock azul', Fiesta: 'Fiesta' }; // la primera escena de cada grupo: la que pone {grupo}
-  let lmEsc = [['Standby', 'Azul'], ['Standby', 'Atardecer'], ['Standby', 'Lavanda'], ['Standby', 'Agua'], ['Previa', 'Piano bar'], ['Previa', 'Jazz azul'],
-    ['Previa', 'Vino'], ['Previa', 'Dorado'], ['Animado', 'Cara y techo'], ['Animado', 'Ola'], ['Animado', 'Constelación'], ['Animado', 'Creatividad'],
-    ['Show', 'Rock azul'], ['Show', 'Rock rojo'], ['Show', 'Golpes'], ['Show', 'Arcoíris'], ['Show', 'Colores'], ['Show', 'Estrobo'], ['Show', 'Arriba/abajo'],
-    ['Fiesta', 'Fiesta'], ['Fiesta', 'Disco'], ['Fiesta', 'Pista']];
-  const LM_NIV = ['Muy baja', 'Baja', 'Media', 'Media alta', 'Alta', 'Súper alta', 'Locura'];
+  // parte del karaoke»; solo celular). Modelo de Cote (confirmado por Code 0 a Code 4): las escenas son PALETAS de colores,
+  // ordenadas de menos a más, y el fader vertical es la ACTITUD de la luz (no el brillo): 0 Oscuro, 1 Standby, 2 Previa,
+  // 3 Show suave, 4 Show, 5 Show alto, 6 Show fuerte, 7 Fiesta. Stand By, Previa, Show y Fiesta dejan el fader en 1, 2, 3 y 7.
+  // Solo «Cabezas al escenario». Estrobo con su propio botón (se prende y se apaga con el mismo; bloqueado en la Previa).
+  // Lo que el Dell todavía no entiende va bloqueado con «pronto» (Code 0); se habilita solo cuando el panel de Code 4 avisa v: 2.
+  // Las 20 gamas aprobadas por Cote (4 dic, 09:53; propuesta de Code 4, KRB_Luces/paletas/gamas.json), por familia y de lo más
+  // tranquilo a lo más intenso. [nombre, color, , ícono, familia]
+  let LM_ESC = [['Medianoche', '#1d3bd1', , '', 'Fríos'], ['Hielo', '#5ab8ff', , '', 'Fríos'], ['Lavanda', '#8a6cff', , '', 'Fríos'], ['Océano', '#1f8fd6', , '', 'Fríos'],
+    ['Vela', '#ff8a1a', , '', 'Cálidos'], ['Dorado', '#f4bf5a', , '', 'Cálidos'], ['Atardecer', '#ff6a3a', , '', 'Cálidos'], ['Terciopelo', '#b8507a', , '', 'Cálidos'],
+    ['Rosa', '#ff4f9a', , '', 'Rosados'], ['Magenta', '#ff1fc8', , '', 'Rosados'], ['Galaxia', '#7a2cff', , '', 'Rosados'], ['Neón Kennedy', '#47b8e6', , '', 'Rosados'],
+    ['Azul y ámbar', '#2f6bff', , '', 'Contraste'], ['Magenta y celeste', '#e0338f', , '', 'Contraste'], ['Morado y dorado', '#9b3cff', , '', 'Contraste'], ['Rojo y azul', '#e5413a', , '', 'Contraste'],
+    ['Brasas', '#ff3a10', , '', 'Intensos'], ['Rojo intenso', '#ff0000', , '', 'Intensos'], ['Fuego', '#ff6a00', , '', 'Intensos'], ['Fiesta', '#ff2fa0', , '', 'Intensos']];
+  const LM_GRUPO = { 1: 'Standby', 2: 'Previa', 3: 'Show', 7: 'Fiesta' }; // lo que entiende el panel de las luces de hoy
+  const LM_NIV = ['Mini cabezas', 'Standby', 'Previa', 'Show suave', 'Show', 'Show alto', 'Show fuerte', 'Fiesta'];
   bar.insertAdjacentHTML('afterbegin', '<button type="button" class="lm-tab"></button>');
-  bar.querySelector('.lm-tit').insertAdjacentHTML('afterend', `<div class="lm-x"><div class="lm-sc"></div>
-    <div class="lm-fd"><small>INTENSIDAD</small><b class="lm-nv"></b><div class="lm-tr">${LM_NIV.map((t, n) => `<button type="button" data-n="${n}">${t}</button>`).join('')}</div></div></div>`);
+  // Las escenas y sus familias las manda el Dell (escenas: [{n, grupo}] en el estado v: 2; Cote, 4 dic: «las escenas tienen que
+  // tener una lógica entre sí»): un título por familia y sus escenas debajo, en el orden que vienen. La lista de aquí es la inicial.
+  const LM_FAM = ['#47b8e6', '#f4bf5a', '#ff4f9a', '#c9c3ff', '#e5413a', '#e0338f'];
+  let lmFams = [];
+  const escHtml = () => {
+    let fam = null; let k = -1;
+    return LM_ESC.map(([n, c, , ic, f]) => {
+      let h = '';
+      if (f && f !== fam) { fam = f; k++; h = `<p class="lm-fam" style="--c:${LM_FAM[k % LM_FAM.length]}">${esc(f)}</p>`; }
+      return `${h}<button type="button" data-esc="${esc(n)}" data-fam="${esc(f || '')}" style="--c:${c || LM_FAM[k % LM_FAM.length]}">${ic || ''}${esc(n)}</button>`;
+    }).join('') + '<button type="button" class="lm-cab" data-cab="escenario"><small>CABEZAS</small>🎯 Al escenario</button>';
+  };
+  bar.querySelector('.lm-tit').insertAdjacentHTML('afterend', `<div class="lm-x"><div class="lm-sc lm-fams">${escHtml()}</div>
+    <div class="lm-fd"><small>ACTITUD</small><b class="lm-nv"></b><div class="lm-tr">${LM_NIV.map((t, n) => `<button type="button" data-n="${n}">${n} ${t}</button>`).join('')}</div><button type="button" class="lm-auto">Auto</button></div></div>`);
   bar.querySelector('.lm-off').insertAdjacentHTML('beforebegin', '<button type="button" class="lm-est">⚡ Estrobo</button>');
   document.body.appendChild(bar); document.body.classList.add('lm-on');
   // El espacio al final de la página mide lo mismo que la barra (con o sin su línea de aviso), para que no tape lo último
@@ -1995,47 +2009,61 @@ function lucesMini() {
   const abrir = (on) => { bar.classList.toggle('lm-open', on); tab.textContent = on ? '▼ VOLVER AL KARAOKE' : '▲ MÁS LUCES'; store.set('lmOpen', on ? '1' : ''); lmAlto(); };
   tab.onclick = () => abrir(!bar.classList.contains('lm-open'));
   window.addEventListener('resize', lmAlto);
-  let v2 = false; let nivel = -1; let estOn = false; let grupoAhora = ''; let escAhora = '';
+  // Auto de la actitud (Cote, 4 dic 01:31: «La intensidad automática yo dije que sí la hicieran»; aprobado por Code 0): apagado
+  // al empezar; el Dell la mueve solo entre 3 y 6; si el DJ toca el fader, se apaga
+  let v2 = false; let actitud = -1; let estOn = false; let escAhora = ''; let nivAuto = false;
   const pintar = () => {
     bar.classList.toggle('lm-v1', !v2);
     bar.querySelectorAll('[data-esc]').forEach((x) => {
-      const base = LM_BASE[x.dataset.grupo] === x.dataset.esc; const ok = v2 || base;
-      x.disabled = !ok; x.classList.toggle('pronto', !ok);
-      x.classList.toggle('on', v2 ? x.dataset.esc === escAhora : base && x.dataset.grupo === grupoAhora);
+      const ok = v2;
+      x.disabled = !ok; x.classList.toggle('pronto', !ok); x.classList.toggle('on', x.dataset.esc === escAhora);
     });
-    bar.querySelectorAll('.lm-tr [data-n]').forEach((x) => { x.disabled = !v2; x.classList.toggle('f', v2 && +x.dataset.n <= nivel); x.classList.toggle('on', v2 && +x.dataset.n === nivel); });
-    bar.querySelector('.lm-nv').textContent = v2 ? (LM_NIV[nivel] || '—') : 'pronto';
-    const est = bar.querySelector('.lm-est'); const enPrevia = grupoAhora === 'Previa';
+    const cab = bar.querySelector('[data-cab]'); cab.disabled = !v2; cab.classList.toggle('pronto', !v2);
+    bar.querySelectorAll('.lm-tr [data-n]').forEach((x) => { x.disabled = !v2; x.classList.toggle('pronto', !v2); x.classList.toggle('f', +x.dataset.n > 0 && +x.dataset.n <= actitud); x.classList.toggle('on', +x.dataset.n === actitud); });
+    bar.querySelector('.lm-nv').textContent = actitud >= 0 ? `${actitud} ${LM_NIV[actitud]}` : '—';
+    const est = bar.querySelector('.lm-est'); const enPrevia = actitud === 2;
     est.disabled = !v2 || enPrevia; est.classList.toggle('pronto', !v2); est.classList.toggle('on', v2 && estOn);
+    const au = bar.querySelector('.lm-auto'); au.disabled = !v2; au.classList.toggle('pronto', !v2); au.classList.toggle('on', v2 && nivAuto);
+    au.textContent = !v2 ? 'Auto · pronto' : nivAuto ? 'Auto ✓' : 'Auto';
     est.textContent = !v2 ? '⚡ Estrobo · pronto' : enPrevia ? '⚡ Estrobo (no en la Previa)' : estOn ? '⚡ Estrobo encendido · tocar para apagar' : '⚡ Estrobo';
   };
-  const armar = () => {
-    const orden = (g) => { const k = LM_ORDEN.indexOf(g); return k < 0 ? 99 : k; };
-    const lista = lmEsc.map((e, k) => [e[0], e[1], k]).sort((x, y) => orden(x[0]) - orden(y[0]) || x[2] - y[2]);
-    bar.querySelector('.lm-sc').innerHTML = lista.map(([g, n]) => `<button type="button" data-esc="${esc(n)}" data-grupo="${esc(g)}" style="--c:${LM_COL[g] || '#888'}"><small>${esc(g === 'Standby' ? 'Stand By' : g)}</small>${esc(n)}</button>`).join('');
+  // Las 4 bases (en la grilla y en el control recogido) dejan el fader en 1, 2, 3 y 7. Con el Dell de hoy mandan su grupo;
+  // con el Dell nuevo, la paleta y la actitud
+  const base = (n) => { // los 4 botones del control recogido: con el Dell de hoy, su grupo; con el nuevo, la actitud 1, 2, 3 o 7
+    actitud = n; pintar();
+    bar.querySelectorAll('[data-g]').forEach((x) => x.classList.toggle('on', x.dataset.g === LM_GRUPO[n]));
+    if (v2) ponActitud(n); else mandar({ grupo: LM_GRUPO[n] });
+  };
+  // La actitud va como `actitud` (formato acordado) y como `nivel` (lo que lee hoy el panel de Code 4); el mismo valor dos veces no cambia nada
+  const ponActitud = (n) => { mandar({ actitud: n }); mandar({ nivel: n }); };
+
+  const enlazar = () => {
     bar.querySelectorAll('[data-esc]').forEach((x) => { x.onclick = () => {
       if (x.disabled) return;
-      escAhora = x.dataset.esc; grupoAhora = x.dataset.grupo; pintar();
-      mandar(v2 ? { escena: x.dataset.esc } : { grupo: x.dataset.grupo });
+      escAhora = x.dataset.esc; pintar();
+      mandar(x.dataset.fam ? { escena: x.dataset.esc, grupoDe: x.dataset.fam } : { escena: x.dataset.esc });
     }; });
-    pintar();
+    bar.querySelector('[data-cab]').onclick = () => { if (v2) mandar({ cabezas: 'escenario' }); };
   };
-  bar.querySelectorAll('.lm-tr [data-n]').forEach((x) => { x.onclick = () => { if (!v2) return; nivel = +x.dataset.n; pintar(); mandar({ nivel }); }; });
-  bar.querySelector('.lm-est').onclick = () => { if (!v2 || grupoAhora === 'Previa') return; estOn = !estOn; pintar(); mandar({ estrobo: 'cambiar' }); };
+  enlazar();
+  bar.querySelectorAll('.lm-tr [data-n]').forEach((x) => { x.onclick = () => { if (!v2) return; actitud = +x.dataset.n; if (nivAuto) { nivAuto = false; mandar({ nivAuto: false }); } pintar(); ponActitud(actitud); }; });
+  bar.querySelector('.lm-auto').onclick = () => { if (!v2) return; nivAuto = !nivAuto; pintar(); mandar({ nivAuto }); };
+  bar.querySelector('.lm-est').onclick = () => { if (!v2 || actitud === 2) return; estOn = !estOn; pintar(); mandar({ estrobo: estOn }); };
   lmEstado = (st) => { // lo que avisa el panel de Code 4
-    grupoAhora = st.grupo || ''; escAhora = st.escena || '';
     if (st.v >= 2) {
-      const nuevo = !v2; v2 = true;
-      if (st.nivel != null) nivel = +st.nivel;
-      if (st.estrobo != null) estOn = !!st.estrobo;
-      if (Array.isArray(st.escenas) && st.escenas.length) { const l = st.escenas.map((e) => [String(e.grupo || ''), String(e.n || '')]).filter((e) => e[1]); if (JSON.stringify(l) !== JSON.stringify(lmEsc)) { lmEsc = l; armar(); return; } }
-      if (nuevo) { armar(); return; }
+      v2 = true; if (st.actitud != null) actitud = +st.actitud; else if (st.nivel != null) actitud = +st.nivel; if (st.estrobo != null) estOn = !!st.estrobo; if (st.escena) escAhora = st.escena; if (st.nivAuto != null) nivAuto = !!st.nivAuto;
+      if (Array.isArray(st.escenas) && st.escenas.length) {
+        const l = st.escenas.filter((e) => e && e.n).map((e) => { const b = LM_ESC.find((y) => y[0] === e.n); return [String(e.n), b ? b[1] : '', undefined, '', String(e.grupo || '')]; });
+        const firma = JSON.stringify(l);
+        if (firma !== JSON.stringify(lmFams)) { lmFams = l; LM_ESC = l; const sc = bar.querySelector('.lm-sc'); sc.innerHTML = escHtml(); sc.classList.toggle('lm-fams', l.some((e) => e[4])); enlazar(); }
+      }
     }
+    else { const n = Object.keys(LM_GRUPO).find((k) => LM_GRUPO[k] === st.grupo); if (n) actitud = +n; }
     pintar();
   };
-  armar();
+  pintar();
   abrir(store.get('lmOpen') === '1');
-  bar.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => { bar.querySelectorAll('[data-g]').forEach((x) => x.classList.toggle('on', x === b)); mandar({ grupo: b.dataset.g }); }; });
+  bar.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => base(+Object.keys(LM_GRUPO).find((k) => LM_GRUPO[k] === b.dataset.g)); });
   let t = null;
   bar.querySelector('.lm-i input').oninput = (e) => { bar.querySelector('.lm-i b').textContent = `${e.target.value}%`; clearTimeout(t); t = setTimeout(() => mandar({ int: +e.target.value }), 120); };
   bar.querySelector('.lm-off').onclick = () => { bar.querySelectorAll('[data-g]').forEach((x) => x.classList.remove('on')); mandar({ apagar: 1 }); };

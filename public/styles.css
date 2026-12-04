@@ -4182,3 +4182,10 @@ body.lm-on #toast { bottom: calc(var(--lm-h, 110px) + 12px); z-index: 41; }
 .lm-tr button { flex: 1; min-height: 0; padding: 0 6px; border-radius: 6px; background: #232232; border: 1px solid rgba(255, 255, 255, .12); color: #bdb8d0; font-size: .66rem; font-weight: 800; text-align: left; }
 .lm-tr button.f { background: linear-gradient(90deg, #f4bf5a, #ffd98a); border-color: #f4bf5a; color: #14131c; }
 .lm-tr button.on { outline: 2px solid #fff; outline-offset: -2px; }
+.lm-sc .lm-cab { --c: #f4bf5a; background: #1d1c2a; }
+.lm-fd small { text-align: center; }
+.lm-sc .lm-fam { grid-column: 1 / -1; margin: 4px 0 0; padding: 2px 6px; border-left: 4px solid var(--c); font-size: .62rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--c); align-self: end; }
+.lm-sc.lm-fams { grid-auto-rows: auto; align-content: start; }
+.lm-sc.lm-fams button { min-height: 44px; }
+.lm-fd .lm-auto { flex: none; width: 100%; min-height: 34px; padding: 4px; border-radius: 8px; border: 1px solid #f4bf5a; background: #1d1c2a; color: #f4bf5a; font-size: .75rem; font-weight: 800; }
+.lm-fd .lm-auto.on { background: #f4bf5a; color: #14131c; }
