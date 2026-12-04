@@ -981,14 +981,14 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     for (const g of Object.keys(grupo)) {
       const [d, l, cod] = g.split('|');
       const areas = new Set(todasP.filter((k) => k.startsWith(`${g}|`)).map((k) => k.split('|')[3]));
-      for (const area of areas) personas.push({ dia: Number(d), local: l, codigo: cod, area, monto: ahora.personas[`${g}|${area}`] || 0 });
+      for (const area of areas) personas.push({ dia: Number(d), local: l, codigo: cod, area, monto: ahora.personas[`${g}|${area}`] || 0, antes: antes.personas[`${g}|${area}`] || 0 });
     }
     for (const k of new Set([...Object.keys(antes.ppto), ...Object.keys(ahora.ppto)])) {
       const p0 = antes.ppto[k] || { activo: false, banda: false }; const p1 = ahora.ppto[k] || { activo: false, banda: false };
       if (p0.activo === p1.activo && p0.banda === p1.banda) continue;
       const [d, l] = k.split('|');
       lista.push(`${dia(d)} · ${ETQ[l]} · presupuesto: ${!p1.activo ? 'sin actividad (queda en cero)' : p1.banda ? 'con banda tributo (+$35.000)' : 'con actividad'}`);
-      presupuesto.push({ dia: Number(d), local: l, activo: p1.activo, banda: p1.banda });
+      presupuesto.push({ dia: Number(d), local: l, activo: p1.activo, banda: p1.banda, antes: { activo: Boolean(p0.activo), banda: Boolean(p0.banda) } });
     }
     return { lista, personas, shows, presupuesto, ahora };
   }
@@ -1026,12 +1026,13 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     const datos = { clave: P.glosa.clave, pestana: a.pestana, anterior: a.anterior, b8: a.b8, filas, detalle: a.detalle, shows: [], bloques: a.bloques, mes: a.mesNum, anio: a.anio, llenar: !solo && b.llenar !== false };
     // Un script anterior no conoce «cambios» y, con llenar en falso, solo reescribe la hoja TURNOS: no pisa nada
     if (solo) datos.cambios = { personas: c.personas, shows: [], presupuesto: c.presupuesto };
-    // El envío completo con un script anterior a la versión 13 borraría los shows de la pestaña: se revisa la versión antes
-    const version = solo ? Promise.resolve() : fetch(`${GLOSA_URL()}?clave=${encodeURIComponent(P.glosa.clave)}`, { redirect: 'follow', signal: AbortSignal.timeout(60e3) })
+    // La GLOSA manda (Cote, 4 dic): solo se envía con el script versión 14, que no pisa lo escrito a mano. Uno anterior
+    // borraría los shows (envío completo) o pisaría celdas cambiadas a mano (solo los cambios): se revisa la versión antes
+    const version = fetch(`${GLOSA_URL()}?clave=${encodeURIComponent(P.glosa.clave)}`, { redirect: 'follow', signal: AbortSignal.timeout(60e3) })
       .then((r) => r.text()).then((t) => {
         let j; try { j = JSON.parse(t); } catch { throw new Error('La GLOSA no respondió como se esperaba (revisa que el script esté publicado como aplicación web)'); }
         if (j.error) throw new Error(j.error);
-        if (!(Number(j.version) >= 13)) throw new Error('No se envió nada: el script de la GLOSA es una versión anterior y el envío completo borraría los shows que pusiste a mano. Actualiza el script (pestaña GLOSA, «Copiar el script») o usa «Enviar solo los cambios».');
+        if (!(Number(j.version) >= 14)) throw new Error('No se envió nada: el script de la GLOSA es una versión anterior y podría pisar lo que escribiste a mano en la GLOSA. Actualiza el script (pestaña GLOSA, «Copiar el script», versión 14) y vuelve a intentar.');
       });
     version.then(() => fetch(GLOSA_URL(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos), redirect: 'follow', signal: AbortSignal.timeout(6 * 60e3) }))
       .then((r) => r.text()).then((t) => {

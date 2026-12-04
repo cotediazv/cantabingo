@@ -170,12 +170,12 @@ test('shows desde la GLOSA: se leen solos y no se envían', async () => {
     // la cartelera de la Sala lo sigue diciendo con su tipo
     const c = await (await j('GET', '/api/light/cartelera?local=kennedy')).json();
     assert.ok(JSON.stringify(c).includes('BANDA TRIBUTO A BON JOVI') || !JSON.stringify(c).includes('BON JOVI'));
-    // envío completo con un script anterior a la versión 13: no se envía (borraría los shows)
+    // con un script anterior a la versión 14 no se envía (podría pisar lo escrito a mano)
     await j('POST', '/api/prog/glosa/enviar', { mes: '2026-12' }, tok);
     let e; for (let i = 0; i < 50; i++) { e = await (await j('GET', '/api/prog/glosa/estado', null, tok)).json(); if (e.estado !== 'enviando') break; await new Promise((r) => setTimeout(r, 100)); }
     assert.equal(e.estado, 'error'); assert.match(e.error, /versión anterior/); assert.equal(recibido, null);
-    // con la versión 13: va sin nombres de shows ni montos
-    glosaVersion = 13;
+    // con la versión 14: va sin nombres de shows ni montos
+    glosaVersion = 14;
     await j('POST', '/api/prog/glosa/enviar', { mes: '2026-12' }, tok);
     for (let i = 0; i < 50; i++) { e = await (await j('GET', '/api/prog/glosa/estado', null, tok)).json(); if (e.estado !== 'enviando') break; await new Promise((r) => setTimeout(r, 100)); }
     assert.equal(e.estado, 'listo', JSON.stringify(e));
@@ -184,5 +184,22 @@ test('shows desde la GLOSA: se leen solos y no se envían', async () => {
     assert.ok(sh.length >= 2); assert.ok(sh.every((f) => f[3] === ''));
     assert.ok(sh.some((f) => f[0] === '5' && f[4] === 'BANDA'));
     assert.doesNotMatch(JSON.stringify(recibido), /DIVAS|Bon Jovi|PIANO/i);
+    // «solo los cambios» manda también lo que había antes, para que el script no pise lo cambiado a mano en la GLOSA
+    await j('POST', '/api/prog/tarifas', { tarifas: [{ persona: '*', rol: 'ent', local: '*', dia: '*', monto: 1000 }] }, tok);
+    const est = async () => { for (let i = 0; i < 50; i++) { e = await (await j('GET', '/api/prog/glosa/estado', null, tok)).json(); if (e.estado !== 'enviando') break; await new Promise((r) => setTimeout(r, 100)); } return e; };
+    await j('POST', '/api/prog/glosa/base', { mes: '2026-12' }, tok);
+    const c4 = d.fechas.find((x) => x.fecha === '2026-12-04').locales.MK;
+    await j('POST', '/api/prog/celda', { fecha: '2026-12-04', local: 'MK', celda: { ...c4, dj: 'Oscar' } }, tok);
+    recibido = null;
+    await j('POST', '/api/prog/glosa/enviar', { mes: '2026-12', soloCambios: true }, tok);
+    assert.equal((await est()).estado, 'listo', JSON.stringify(e));
+    assert.ok(recibido.cambios.personas.length >= 1);
+    assert.ok(recibido.cambios.personas.every((p) => 'antes' in p), JSON.stringify(recibido.cambios));
+    assert.deepEqual(recibido.cambios.shows, []);
+    // con el script anterior, tampoco «solo los cambios»
+    glosaVersion = 12; recibido = null;
+    await j('POST', '/api/prog/celda', { fecha: '2026-12-04', local: 'MK', celda: { ...c4, dj: '' } }, tok);
+    await j('POST', '/api/prog/glosa/enviar', { mes: '2026-12', soloCambios: true }, tok);
+    assert.equal((await est()).estado, 'error'); assert.equal(recibido, null);
   } finally { mock.close(); }
 });
