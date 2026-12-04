@@ -634,6 +634,7 @@ namespace KRB {
     }
 
     public static volatile float Master = 1f;                  // 0 a 1
+    public static int[] FijoCh = new int[0], FijoV = new int[0];   // canales que siempre van en su valor (la estroboscopica de los focos de pared: Cote, 4 dic 12:49)
     public static int[] MasterCh = new int[0];                 // canales de intensidad (dimmer, o los colores si no hay dimmer)
     // Silencio entre canciones (Cote, regla 9): el frente blanco baja y las de atras quedan un poco mas prendidas; vuelve con la musica.
     // Los canales los avisa el panel (/api/silencio-canales); el Dell decide cuando hay silencio (Web.RevisarSilencio).
@@ -688,6 +689,7 @@ namespace KRB {
             frame[i] = (byte)Math.Round(cur[i]);
           }
           AplicarEfectos(frame);
+          { int[] fc = FijoCh, fv = FijoV; for (int k = 0; k < fc.Length && k < fv.Length; k++) { int c = fc[k]; if (c >= 1 && c <= 512) frame[c] = (byte)Math.Max(0, Math.Min(255, fv[k])); } }
           // Intensidad general (Cote, 26 nov: «no funciona»): se aplica aca, a la salida, para que baje TODO
           // (escenas, momentos de los juegos, efectos y escenas del DJ), no solo lo que manda el iPad directo
           if (Master < 0.999) { int[] mc = MasterCh; for (int k = 0; k < mc.Length; k++) { int c = mc[k]; if (c >= 1 && c <= 512) frame[c] = (byte)Math.Round(frame[c] * Master); } }
@@ -1579,6 +1581,12 @@ if ($cfg.servidor -and $cfg.servidor.puerto) { $puertoWeb = [int]$cfg.servidor.p
 [KRB.Dmx]::Start([string]$cfg.salida.tipo, [string]$cfg.salida.puerto)
 [KRB.Web]::Root = $root
 [KRB.Web]::ConfigPath = $Config
+# Focos de pared (tipo par): sus canales fijos (la estroboscopica) quedan siempre en su valor, venga lo que venga (Cote, 4 dic 12:49)
+try {
+  $fc = New-Object System.Collections.Generic.List[int]; $fv = New-Object System.Collections.Generic.List[int]
+  foreach ($g in $cfg.grupos) { if ($g.tipo -eq "par" -and $g.fijos) { foreach ($p in $g.fijos.PSObject.Properties) { $fc.Add([int]$g.direccion - 1 + [int]$p.Name); $fv.Add([int]$p.Value) } } }
+  [KRB.Dmx]::FijoCh = $fc.ToArray(); [KRB.Dmx]::FijoV = $fv.ToArray()
+} catch {}
 if ($cfg.acceso) {
   if ($cfg.acceso.clave) { [KRB.Web]::Clave = [string]$cfg.acceso.clave }
   [KRB.Web]::PedirEnWifiLocal = [bool]$cfg.acceso.pedir_en_wifi_local
