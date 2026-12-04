@@ -4156,3 +4156,29 @@ body.lm-on #app { padding-bottom: calc(var(--lm-h, 110px) + 16px); }
 /* los avisos («Marcado: ya cantó», errores) salen sobre la barra del control básico, no escondidos detrás */
 body.lm-on #toast { bottom: calc(var(--lm-h, 110px) + 12px); z-index: 41; }
 .lz-top .lz-pad { width: 96px; flex: none; } /* equilibra «← Karaoke» para que «Luces» quede al centro */
+
+/* Control de luces desplegable del panel de la sala light de Kennedy (pedidos de Cote, 4 dic; calza con la suite de Code 4):
+   pestaña «▲ MÁS LUCES»; desplegado sube hasta debajo de los botones del GC; escenas de menos a más y fader vertical de 7
+   niveles al costado; lo que el Dell todavía no entiende va bloqueado con «pronto» */
+.lm-bar { overflow: visible; }
+.lm-tab { position: absolute; left: 50%; transform: translateX(-50%); top: -30px; height: 30px; min-height: 0; padding: 0 18px; border: 1px solid rgba(244, 191, 90, .6); border-bottom: 0; border-radius: 12px 12px 0 0; background: #1b1a26; color: #f4bf5a; font-size: .85rem; font-weight: 800; letter-spacing: .04em; white-space: nowrap; }
+.lm-x, .lm-est { display: none; }
+.lm-bar.lm-open { display: flex; flex-direction: column; background: #14131c; }
+.lm-bar.lm-open .lm-tit, .lm-bar.lm-open .lm-g, .lm-bar.lm-open .lm-i input, .lm-bar.lm-open .lm-i > span, .lm-bar.lm-open .lm-i > b { display: none; }
+.lm-bar.lm-open .lm-x { display: flex; flex: 1; min-height: 0; gap: 8px; margin: 2px 0 8px; }
+.lm-bar.lm-open .lm-est { display: block; flex: 1; padding: 8px 6px; min-height: 0; border-radius: 10px; border: 1px solid #e5413a; background: rgba(229, 65, 58, .25); color: #fff; font-size: .9rem; font-weight: 800; }
+.lm-bar.lm-open .lm-est.on { background: #e5413a; }
+.lm-bar.lm-open .lm-i .lm-off { padding: 8px 12px; font-size: .85rem; }
+.lm-sc { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(36px, 1fr); gap: 5px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.lm-sc button { min-height: 0; padding: 2px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, .14); border-left: 4px solid var(--c, #555); background: #232232; color: #fff; font-size: .74rem; font-weight: 700; line-height: 1.05; }
+.lm-sc button small { display: block; font-size: .5rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--c, #aaa); }
+.lm-sc button.on { outline: 2px solid #f4bf5a; outline-offset: -2px; background: #2e2c40; }
+.lm-bar button.pronto, .lm-bar button:disabled { opacity: .38; filter: grayscale(1); }
+.lm-sc button.pronto::after { content: 'pronto'; display: block; font-size: .5rem; font-weight: 800; letter-spacing: .06em; color: #bdb8d0; }
+.lm-fd { flex: none; width: 96px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.lm-fd small { font-size: .55rem; font-weight: 800; letter-spacing: .06em; opacity: .75; }
+.lm-fd b { font-size: .95rem; font-weight: 800; color: #f4bf5a; line-height: 1.1; text-align: center; min-height: 1.1em; }
+.lm-tr { flex: 1; width: 100%; display: flex; flex-direction: column-reverse; gap: 3px; }
+.lm-tr button { flex: 1; min-height: 0; padding: 0 6px; border-radius: 6px; background: #232232; border: 1px solid rgba(255, 255, 255, .12); color: #bdb8d0; font-size: .66rem; font-weight: 800; text-align: left; }
+.lm-tr button.f { background: linear-gradient(90deg, #f4bf5a, #ffd98a); border-color: #f4bf5a; color: #14131c; }
+.lm-tr button.on { outline: 2px solid #fff; outline-offset: -2px; }
