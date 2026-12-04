@@ -3521,8 +3521,11 @@ const MINI_ORIGEN = o => /^https:\/\/([a-z0-9-]+\.)*(onrender\.com|krbstage\.cl)
 function miniAvisar(){
   if (!MINI || window.parent === window) return;
   const e = DJ_ESCENAS[djEstado.escena];
+  // v: 2 (Code 1, 4 dic, pedido de Cote «funcionando al 100 %»): el control desplegable del celular del DJ (Sala) habilita las
+  // escenas, los 7 niveles y el estrobo solo cuando este panel avisa v: 2; la lista de escenas sale de aqui
   try { window.parent.postMessage({ krbLucesEstado: { grupo: e ? e.grupo : '', escena: e ? e.n : '', auto: !!djEstado.auto,
-    master: +$('master').value } }, '*'); } catch(err){}
+    master: +$('master').value, v: 2, nivel: djEstado.nivel, estrobo: (efectosActivos || []).includes('dj-estrobo'),
+    escenas: DJ_ESCENAS.filter(x => !x.oculta).map(x => ({ n: x.n, grupo: x.grupo })) } }, '*'); } catch(err){}
 }
 window.addEventListener('message', async ev => {
   if (!MINI || ev.source !== window.parent || !MINI_ORIGEN(ev.origin)) return;
@@ -3534,6 +3537,12 @@ window.addEventListener('message', async ev => {
     await djAplicar(i); djPintar();
   } else if (d.int != null){                                              // intensidad general (la aplica el Dell)
     const v = Math.max(0, Math.min(100, Math.round(+d.int))); $('master').value = v; $('masterTxt').textContent = v + '%'; $('master').oninput();
+  } else if (d.escena){                                                   // una escena por su nombre (control desplegable)
+    const i = DJ_ESCENAS.findIndex(e => e.n === d.escena); if (i < 0) return;
+    await djAplicar(i); djPintar();
+  } else if (d.nivel != null){                                            // uno de los 7 niveles (Muy baja … Locura)
+    djNivel(Math.max(0, Math.min(NIVELES.length - 1, Math.round(+d.nivel))));
+  } else if (d.estrobo){ await djEstrobo();                               // se prende y se apaga con el mismo botón
   } else if (d.apagar) $('djApagar').onclick();
   setTimeout(miniAvisar, 300);
 });
