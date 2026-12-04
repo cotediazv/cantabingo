@@ -46,6 +46,7 @@ if ($Config -eq "") { $Config = Join-Path $root "luces.json" }
 $cfg = Get-Content $Config -Raw -Encoding UTF8 | ConvertFrom-Json
 
 $cs = @'
+#pragma warning disable
 using System;
 using System.IO;
 using System.IO.Ports;
@@ -1293,7 +1294,7 @@ namespace KRB {
         Bitacora.Anotar("Al abrir el programa: vuelve lo ultimo que se apreto (escena " + e + (p[3] != "" ? ", " + p[3] : "") + (djUltAuto ? ", con Automatico" : "") + ")");
       } catch {}
     }
-    const bool ApagarSueltaCabezas = true;                                   // P11 a Cote: cambiar a false si Apagar no debe soltarlas
+    static readonly bool ApagarSueltaCabezas = true;                                   // P11 a Cote: cambiar a false si Apagar no debe soltarlas
     static HashSet<int> tomadas = new HashSet<int>(); static string cabEscenario = "", tomadasQuien = "";
     static HashSet<int> Tomadas() { lock (DJL) { return new HashSet<int>(tomadas); } }
     static void SoltarPorJuego() { bool habia; lock (DJL) { habia = tomadas.Count > 0; tomadas = new HashSet<int>(); } if (habia) { Bitacora.Anotar("El juego toma las cabezas (el operador las tenia tomadas)"); GuardarTomadas(); } }
