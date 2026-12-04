@@ -1944,8 +1944,8 @@ function lucesMini() {
   // suite de Code 4 (orden de Code 0, rama code4/reglas-cote): sus escenas, sus 7 niveles (Muy baja … Locura, nunca cambian
   // solos) y el estrobo que se prende y se apaga con el mismo botón. Lo que el Dell todavía no entiende va bloqueado con
   // «pronto» (Code 0: no mostrar botones muertos); se habilita solo cuando el panel de Code 4 avisa `v: 2`.
-  const LM_ORDEN = ['Standby', 'Previa', 'Animado', 'Show', 'Fiesta'];
-  const LM_COL = { Standby: '#6d7bd8', Previa: '#f4bf5a', Animado: '#3fd0e8', Show: '#e5413a', Fiesta: '#e0338f' };
+  const LM_ORDEN = ['Standby', 'Previa', 'Animado', 'Show', 'Fiesta', 'Locura'];
+  const LM_COL = { Standby: '#6d7bd8', Previa: '#f4bf5a', Animado: '#3fd0e8', Show: '#e5413a', Fiesta: '#e0338f', Locura: '#ff3fa0' };
   const LM_BASE = { Standby: 'Azul', Previa: 'Piano bar', Show: 'Rock azul', Fiesta: 'Fiesta' }; // la primera escena de cada grupo: la que pone {grupo}
   let lmEsc = [['Standby', 'Azul'], ['Standby', 'Atardecer'], ['Standby', 'Lavanda'], ['Standby', 'Agua'], ['Previa', 'Piano bar'], ['Previa', 'Jazz azul'],
     ['Previa', 'Vino'], ['Previa', 'Dorado'], ['Animado', 'Cara y techo'], ['Animado', 'Ola'], ['Animado', 'Constelación'], ['Animado', 'Creatividad'],
