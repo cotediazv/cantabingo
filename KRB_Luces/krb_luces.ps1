@@ -1293,7 +1293,7 @@ namespace KRB {
         Bitacora.Anotar("Al abrir el programa: vuelve lo ultimo que se apreto (escena " + e + (p[3] != "" ? ", " + p[3] : "") + (djUltAuto ? ", con Automatico" : "") + ")");
       } catch {}
     }
-    const bool ApagarSueltaCabezas = true;                                   // P11 a Cote: cambiar a false si Apagar no debe soltarlas
+    static readonly bool ApagarSueltaCabezas = true;                                   // P11 a Cote: cambiar a false si Apagar no debe soltarlas
     static HashSet<int> tomadas = new HashSet<int>(); static string cabEscenario = "", tomadasQuien = "";
     static HashSet<int> Tomadas() { lock (DJL) { return new HashSet<int>(tomadas); } }
     static void SoltarPorJuego() { bool habia; lock (DJL) { habia = tomadas.Count > 0; tomadas = new HashSet<int>(); } if (habia) { Bitacora.Anotar("El juego toma las cabezas (el operador las tenia tomadas)"); GuardarTomadas(); } }
@@ -1560,7 +1560,7 @@ namespace KRB {
 }
 '@
 
-Add-Type -TypeDefinition $cs -ReferencedAssemblies System
+Add-Type -TypeDefinition $cs -ReferencedAssemblies System -IgnoreWarnings
 
 $puertoWeb = 8080
 if ($cfg.servidor -and $cfg.servidor.puerto) { $puertoWeb = [int]$cfg.servidor.puerto }
