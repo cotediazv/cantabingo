@@ -5,29 +5,46 @@ OK    [R6] Previa: al menos 8 combinaciones distintas (4 minutos o más sin repe
 OK    [R3] Previa: da la vuelta sola (colores y cabezas cambian en ciclo)
 OK    [R3] Previa: las cabezas grandes solo se mueven en el escenario (ninguna otra capa las mueve)
 OK    [R3] Previa: cabezas 1 y 2 siempre a la cara de quien canta (vaivén de ±3 en pan y ±2 en tilt)
-OK    [R3] Previa: sin escenas de fiesta: el Automático de Previa solo elige escenas de Previa (en los 7 niveles) — {"Muy baja":["Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa"],"Baja":["Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa"],"Media":["Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa"],"Media alta":["Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa"],"Alta":["Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa"],"Súper alta":["Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa"],"Locura":["Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa","Previa"]}
-OK    [R12] nivel Muy baja: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)
-OK    [R12] nivel Muy baja: lo que va al ritmo cambia como mínimo cada 16 golpes
-OK    [R8] nivel Muy baja: ninguna escena hace estrobo ni destellos sola
-OK    [R12] nivel Baja: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)
-OK    [R12] nivel Baja: lo que va al ritmo cambia como mínimo cada 8 golpes
-OK    [R8] nivel Baja: ninguna escena hace estrobo ni destellos sola
-OK    [R12] nivel Media: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)
-OK    [R12] nivel Media: lo que va al ritmo cambia como mínimo cada 4 golpes
-OK    [R8] nivel Media: ninguna escena hace estrobo ni destellos sola
-OK    [R12] nivel Media alta: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)
-OK    [R12] nivel Media alta: lo que va al ritmo cambia como mínimo cada 2 golpes
-OK    [R8] nivel Media alta: ninguna escena hace estrobo ni destellos sola
-OK    [R12] nivel Alta: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)
-OK    [R12] nivel Alta: lo que va al ritmo cambia como mínimo cada 2 golpes
-OK    [R8] nivel Alta: ninguna escena hace estrobo ni destellos sola
-OK    [R12] nivel Súper alta: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)
-OK    [R12] nivel Súper alta: lo que va al ritmo cambia como mínimo cada 1 golpes
-OK    [R8] nivel Súper alta: ninguna escena hace estrobo ni destellos sola
-OK    [R12] nivel Locura: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)
-OK    [R12] nivel Locura: lo que va al ritmo cambia como mínimo cada 1 golpes
-OK    [R8] nivel Locura: ninguna escena hace estrobo ni destellos sola
-OK    [R7] el nivel cambia la escena: atrás más tenue en los niveles bajos y el frente igual en todos — Muy baja atrás 56431 frente 144395 · Baja atrás 81232 frente 144204 · Media atrás 105453 frente 144286 · Media alta atrás 128679 frente 144516 · Alta atrás 162160 frente 144402 · Súper alta atrás 161391 frente 144311 · Locura atrás 162353 frente 144472
+OK    [P10] las escenas del DJ son las 20 gamas aprobadas, en orden y en 5 familias de 4 (las de antes quedan ocultas) — Fríos/Medianoche, Fríos/Hielo, Fríos/Lavanda … Fríos,Cálidos,Rosados,Contraste,Intensos
+OK    [P10] el Automático solo salta a la gama vecina (número de al lado), nunca de Fríos a Intensos de golpe
+OK    [R5] ninguna gama manda luz verdosa a ninguna luz, en los 8 niveles (verde nunca sobre la mitad del rojo si domina al azul)
+OK    [P9] nivel 0: solo las mini cabezas y muy poquita luz de fondo (frente y cabezas grandes apagados, fondo bajo el 20 %)
+OK    [R10] niveles 2 a 6 (Previa y Show): el frente es una sola luz quieta, la misma en todas las gamas y niveles — {"2":["[[\"100\",60],[\"101\",255],[\"97\",255],[\"98\",255],[\"99\",140]]"],"3":["[[\"100\",60],[\"101\",255],[\"97\",255],[\"98\",255],[\"99\",140]]"],"4":["[[\"100\",60],[\"101\",255],[\"97\",255],
+OK    [R7] cada nivel de Show agrega luz atrás (3 < 4 < 5 < 6) y el 0 es el más tenue — {"0":2710,"1":11823,"2":17079,"3":15235,"4":17363,"5":19783,"6":21933,"7":21933}
+OK    [Auto] el Auto solo se mueve entre 3 y 6: no sale de 2 ni de 7, no pasa de 6 a 7 ni baja de 3 — {"de2":2,"de3":6,"de6":3,"de7":7}
+OK    [P5] las 6 escenas firma son botones con estrella (Terciopelo, Medianoche, Atardecer, Neón Kennedy, Brasas, Galaxia) — Medianoche, Atardecer, Terciopelo, Galaxia, Neón Kennedy, Brasas
+OK    [P5] Brasas: la pared roja nunca se apaga (niveles 1 a 7)
+OK    [P5] Galaxia: las mini cabezas hacen los puntos blancos (estrellas) en los niveles 1 a 7
+OK    [P5] Medianoche: cabezas cerradas y quietas sobre el cantante en Previa y Show (2 a 6)
+OK    [P5] Atardecer y Brasas: cambian por compás (cada 4 golpes o más) en el Show
+OK    [Coro] en el coro las luces chicas van en blanco y la pared en un color de la gama (sin verde), en todas las gamas del Show (3 a 6)
+OK    [Coro] el coro no choca con las otras capas (ninguna otra toca esas luces mientras dura)
+OK    [Coro] el coro parte en el borde de 4 compases (tiempo 32, tras el salto del tiempo 21) y dura 8 tiempos (16 en Show alto y fuerte), y vuelve — parte 32, dura 8/16, envíos 2
+OK    [Coro] el coro va con auto=1 (un juego lo pisa) y nunca sale sin Auto, con un juego o en la Previa — {"sinAuto":false,"juego":false,"previa":false}
+OK    [R12] nivel Mínimo: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)
+OK    [R12] nivel Mínimo: lo que va al ritmo cambia como mínimo cada 16 golpes
+OK    [R8] nivel Mínimo: ninguna escena hace estrobo ni destellos sola
+OK    [R12] nivel Standby: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)
+OK    [R12] nivel Standby: lo que va al ritmo cambia como mínimo cada 16 golpes
+OK    [R8] nivel Standby: ninguna escena hace estrobo ni destellos sola
+OK    [R12] nivel Previa: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)
+OK    [R12] nivel Previa: lo que va al ritmo cambia como mínimo cada 16 golpes
+OK    [R8] nivel Previa: ninguna escena hace estrobo ni destellos sola
+OK    [R12] nivel Show suave: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)
+OK    [R12] nivel Show suave: lo que va al ritmo cambia como mínimo cada 16 golpes
+OK    [R8] nivel Show suave: ninguna escena hace estrobo ni destellos sola
+OK    [R12] nivel Show: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)
+OK    [R12] nivel Show: lo que va al ritmo cambia como mínimo cada 8 golpes
+OK    [R8] nivel Show: ninguna escena hace estrobo ni destellos sola
+OK    [R12] nivel Show alto: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)
+OK    [R12] nivel Show alto: lo que va al ritmo cambia como mínimo cada 4 golpes
+OK    [R8] nivel Show alto: ninguna escena hace estrobo ni destellos sola
+OK    [R12] nivel Show fuerte: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)
+OK    [R12] nivel Show fuerte: lo que va al ritmo cambia como mínimo cada 2 golpes
+OK    [R8] nivel Show fuerte: ninguna escena hace estrobo ni destellos sola
+OK    [R12] nivel Fiesta: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)
+OK    [R12] nivel Fiesta: lo que va al ritmo cambia como mínimo cada 2 golpes
+OK    [R8] nivel Fiesta: ninguna escena hace estrobo ni destellos sola
 OK    [R7] la intensidad no cambia sola: el volumen de la música no cambia las escenas que elige el Automático
 OK    [R10] Show y Animado: el frente fijo y claro (frontales y cabezas 1 y 2 en una sola luz quieta, sin destellos)
 OK    [R10] Show y Animado: la cabeza 3 no se va al público (queda quieta mirando la tarima)
@@ -35,11 +52,11 @@ OK    [R10] Show: la pared nunca se apaga (en los 7 niveles): donde parpadeaba, 
 OK    [R6] Show, Animado, Fiesta y Locura: ningún cambio seco, todo con fundido (en los 7 niveles)
 OK    [R8] ninguna escena se llama «Estrobo» (la estroboscópica es solo su botón)
 OK    [R10] el Brillo general no baja el frente (frontales y cabezas 1 y 2)
-OK    [P8] Fiesta y Locura (pista de baile): las cabezas grandes recorren la pista, nunca el resto del salón ni el techo
-OK    [P8] Fiesta y Locura: el frente va con los colores de la escena (cambia, sin blanco y sin verde)
+OK    [P8] Fiesta y Locura, y las 20 gamas en el nivel 7 (pista de baile): las cabezas grandes recorren la pista, nunca el resto del salón ni el techo
+OK    [P8] Fiesta y Locura, y las gamas en el nivel 7: el frente va con los colores de la escena (cambia, sin blanco y sin verde)
 OK    [R1] el Show del día está apagado y sus escenas no existen
-OK    [R5] ninguna de las 96 escenas del DJ pide verde o lima ni manda luz verde a las luces
+OK    [R5] ninguna de las 116 escenas del DJ pide verde o lima ni manda luz verde a las luces
 OK    [R5] ninguno de los 78 momentos de los juegos manda verde
 OK    [—] sin errores en el panel
 
-43 de 43 revisiones OK
+60 de 60 revisiones OK

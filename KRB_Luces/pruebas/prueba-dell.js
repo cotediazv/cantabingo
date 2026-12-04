@@ -25,7 +25,10 @@ async function estado(){ const e = await get('/api/estado'), d = await get('/api
   await sleep(6000);
   const DJ_ESC = await dj.evaluate(() => DJ_ESCENAS.map(e => e.grupo + ' · ' + e.n));
   const idx = nom => DJ_ESC.indexOf(nom);
-  const tocar = async (p, grupo, nombre) => { const g = p.locator(`#djGrupos button[data-g="${grupo}"]`); if (await g.isVisible()) { await g.click(); await sleep(300); }
+  // escenas de antes (ya no tienen botón: las escenas del DJ son las gamas): se aplican como un toque, por su índice
+  const tocar = async (p, grupo, nombre) => { if (await p.evaluate(([g, n]) => { const i = DJ_ESCENAS.findIndex(e => e.grupo === g && e.n === n); if (i >= 0 && DJ_ESCENAS[i].oculta){ djAplicar(i); return true; } return false; }, [grupo, nombre])) { await sleep(1500); return; }
+    return tocarBoton(p, grupo, nombre); };
+  const tocarBoton = async (p, grupo, nombre) => { const g = p.locator(`#djGrupos button[data-g="${grupo}"]`); if (await g.isVisible()) { await g.click(); await sleep(300); }
     const btn = () => p.locator('#djEsc .djb:not(.hojafuera)', { hasText: nombre }).filter({ visible: true });
     if (!(await btn().count())){ await p.screenshot({ path: path.join(__dirname, 'falla-tocar.png') }); console.log('NO VISIBLE', nombre, await p.evaluate(() => document.body.className + ' ' + [...document.querySelectorAll('#djEsc .djb')].filter(b => b.offsetParent).map(b => b.textContent.trim()).join('|'))); }
     if (!(await btn().count())) await p.evaluate(([g, n]) => { const lista = DJ_ESCENAS.filter(e => e.grupo === g && !e.oculta); const k = lista.findIndex(e => e.n === n);
@@ -46,7 +49,7 @@ async function estado(){ const e = await get('/api/estado'), d = await get('/api
   await tocar(ipad, 'Show', 'Rock azul'); s = await estado();
   revisa('R1', 'después el iPad toca «Show · Rock azul»: manda el iPad (último botón)', s.escena === idx('Show · Rock azul'), `escena ${DJ_ESC[s.escena]}`);
   await kar.evaluate(() => document.getElementById('f').contentWindow.postMessage({ krbLuces: { grupo: 'Fiesta' } }, '*')); await sleep(2000); s = await estado();
-  revisa('R1', 'después el control básico del karaoke toca «Fiesta»: manda el karaoke', DJ_ESC[s.escena] && DJ_ESC[s.escena].startsWith('Fiesta'), `escena ${DJ_ESC[s.escena]}`);
+  revisa('R1', 'después el control básico del karaoke toca «Fiesta»: manda el karaoke', DJ_ESC[s.escena] && (DJ_ESC[s.escena].startsWith('Fiesta') || DJ_ESC[s.escena] === 'Intensos · Fiesta'), `escena ${DJ_ESC[s.escena]}`);
   revisa('R1', 'el botón del control básico NO enciende el Automático', s.auto === false, `auto=${s.auto}`);
   await estable(10, 'la escena del karaoke se queda (10 s): la estación de ritmo no manda nada', 'R1');
   // R2: el juego gana, el DJ puede tomar, y al terminar vuelve lo último apretado
@@ -81,9 +84,9 @@ async function estado(){ const e = await get('/api/estado'), d = await get('/api
   // Intensidad en 7 niveles (la elige el DJ, es de todos los equipos) y estroboscópica solo con su botón
   await tocar(dj, 'Show', 'Rock azul');
   const nivelBtn = async (p, n) => { await p.locator('#djNiv button', { hasText: new RegExp('^' + n + '$') }).click(); await sleep(1500); };
-  await nivelBtn(dj, 'Muy baja'); await sleep(3500);
+  await nivelBtn(dj, 'Mínimo'); await sleep(3500);
   const nivIpad = await ipad.evaluate(() => NIVELES[djEstado.nivel]), nivDell = (await get('/api/dj')).int;
-  revisa('R7', 'el DJ elige «Muy baja» en el celular: el iPad muestra el mismo nivel (el nivel es de todos los equipos)', nivIpad === 'Muy baja' && nivDell === 200, `iPad ${nivIpad}, Dell ${nivDell}`);
+  revisa('R7', 'el DJ elige «Mínimo» en el celular: el iPad muestra el mismo nivel (el nivel es de todos los equipos)', nivIpad === 'Mínimo' && nivDell === 200, `iPad ${nivIpad}, Dell ${nivDell}`);
   await estable(10, 'el nivel no cambia solo (10 s, con la estación escuchando)', 'R7');
   revisa('R8', 'ninguna escena prende la estroboscópica sola', !(await estado()).efectos.includes('dj-estrobo'));
   await ipad.locator('#djNiv [data-est]').click(); await sleep(1500); s = await estado();
@@ -96,7 +99,15 @@ async function estado(){ const e = await get('/api/estado'), d = await get('/api
   await tocar(dj, 'Show', 'Rock azul'); await dj.locator('#djNiv [data-est]').click(); await sleep(1500);
   await dj.locator('#djNiv [data-est]').click(); await sleep(1500); s = await estado();
   revisa('R8', 'el mismo botón apaga la estroboscópica', !s.efectos.includes('dj-estrobo'), s.efectos);
-  await nivelBtn(dj, 'Media');
+  await nivelBtn(dj, 'Previa');
+  // fader de ACTITUD con las gamas (P9 y P10)
+  await tocarBoton(dj, 'Cálidos', 'Vela'); s = await estado();
+  revisa('P10', 'el celular toca la gama «Vela»: sale esa gama en el Dell', s.escena === idx('Cálidos · Vela'), `escena ${DJ_ESC[s.escena]}`);
+  await nivelBtn(dj, 'Fiesta'); await sleep(3000); let dd = await get('/api/dj'); const fiIpad = await ipad.evaluate(() => NIVELES[djEstado.nivel]);
+  revisa('P10', 'el celular sube el fader a 7 (Fiesta): la misma gama sigue puesta y el iPad ve el 7', dd.int === 207 && dd.escena === idx('Cálidos · Vela') && fiIpad === 'Fiesta', `int ${dd.int}, iPad ${fiIpad}`);
+  await kar.evaluate(() => document.getElementById('f').contentWindow.postMessage({ krbLuces: { actitud: 3 } }, '*')); await sleep(2500); dd = await get('/api/dj');
+  revisa('P10', 'el control desplegable manda {actitud:3}: el fader queda en 3 con la misma gama', dd.int === 203 && dd.escena === idx('Cálidos · Vela'), `int ${dd.int}`);
+  await nivelBtn(dj, 'Previa');
   // ---------- PASO 2 ----------
   const aviso = async (nombre, extra) => { const r = await get('/api/momento?nombre=' + nombre + '&sala=kennedy' + (extra || '')); await sleep(1000); return r; };
   // juego_fin y sala_cerrada (Code 1): vuelve al tiro lo último apretado
@@ -150,7 +161,7 @@ async function estado(){ const e = await get('/api/estado'), d = await get('/api
   revisa('Cab', 'el iPad toma la cabeza 1 y la mueve (rojo, a un punto)', (await get('/api/estado')).tomadas > 0, `canales ${CAB.join(',')} = ${cab0}`);
   await tocar(dj, 'Fiesta', 'Disco'); s = await estado();
   revisa('Cab', 'otro equipo (el celular) toca Fiesta: la cabeza 1 no se mueve ni cambia de color', valCh(s.canales, CAB) === cab0, `${cab0} → ${valCh(s.canales, CAB)}`);
-  await nivelBtn(dj, 'Alta'); s = await estado();
+  await nivelBtn(dj, 'Show'); s = await estado();
   revisa('Cab', 'el celular cambia el nivel: la cabeza 1 sigue igual', valCh(s.canales, CAB) === cab0, `${cab0} → ${valCh(s.canales, CAB)}`);
   await kar.evaluate(() => document.getElementById('f').contentWindow.postMessage({ krbLuces: { grupo: 'Show' } }, '*')); await sleep(2000); s = await estado();
   revisa('Cab', 'el control del karaoke toca Show: la cabeza 1 sigue igual', valCh(s.canales, CAB) === cab0, `${cab0} → ${valCh(s.canales, CAB)}`);
@@ -174,7 +185,7 @@ async function estado(){ const e = await get('/api/estado'), d = await get('/api
   await tocar(dj, 'Show', 'Rock azul'); await dj.locator('#djNiv [data-auto]').click(); await sleep(3500); d = await get('/api/dj');
   const autoIpad = await ipad.evaluate(() => djEstado.nivAuto);
   revisa('Auto', 'un toque lo enciende y todos los equipos lo ven encendido', d.int >= 300 && autoIpad, `int ${d.int}, iPad ${autoIpad}`);
-  await nivelBtn(ipad, 'Baja'); await sleep(3500); d = await get('/api/dj');
+  await nivelBtn(ipad, 'Standby'); await sleep(3500); d = await get('/api/dj');
   revisa('Auto', 'tocar un nivel apaga el Auto', d.int === 201 && !(await dj.evaluate(() => djEstado.nivAuto)), `int ${d.int}`);
   await dj.locator('#djNiv [data-auto]').click(); await sleep(1500);
   // la estación decide un nivel nuevo con un juego en curso: no pisa el juego
