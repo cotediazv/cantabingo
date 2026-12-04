@@ -46,6 +46,7 @@ if ($Config -eq "") { $Config = Join-Path $root "luces.json" }
 $cfg = Get-Content $Config -Raw -Encoding UTF8 | ConvertFrom-Json
 
 $cs = @'
+#pragma warning disable
 using System;
 using System.IO;
 using System.IO.Ports;
@@ -637,6 +638,11 @@ namespace KRB {
     // Silencio entre canciones (Cote, regla 9): el frente blanco baja y las de atras quedan un poco mas prendidas; vuelve con la musica.
     // Los canales los avisa el panel (/api/silencio-canales); el Dell decide cuando hay silencio (Web.RevisarSilencio).
     public static int[] FrenteCh = new int[0], AtrasCh = new int[0];
+    // Previa sin estroboscopica (Cote, 4 dic, regla 3): se fuerza en la salida. Canal 5 de perimetrales (81) y bateria (113)
+    // es la estroboscopica; el master de las mini (65 y 161, canal 6) hace estrobo bajo 255, asi que en la Previa va en 255 si esta prendido.
+    public static int[] EstroboCh = new int[] { 85, 117 };
+    public static int[] PlenoCh = new int[] { 70, 166 };
+    public static volatile bool SinEstrobo = false;
     public static volatile bool Silencio = false;
     public static double SilFrente = 0.45, SilAtras = 1.3, SilSeg = 2.0;    // frente al 45 %, atras +30 %, en 2 s de fundido
     static double silK = 0;
@@ -692,11 +698,15 @@ namespace KRB {
             for (int k = 0; k < fc.Length; k++) { int c = fc[k]; if (c >= 1 && c <= 512) frame[c] = (byte)Math.Round(frame[c] * kf); }
             for (int k = 0; k < ac.Length; k++) { int c = ac[k]; if (c >= 1 && c <= 512) frame[c] = (byte)Math.Min(255, Math.Round(frame[c] * ka)); }
           }
+          if (SinEstrobo) {
+            int[] ec = EstroboCh; for (int k = 0; k < ec.Length; k++) { int c = ec[k]; if (c >= 1 && c <= 512) frame[c] = 0; }
+            int[] pc = PlenoCh; for (int k = 0; k < pc.Length; k++) { int c = pc[k]; if (c >= 1 && c <= 512 && frame[c] > 0) frame[c] = 255; }
+          }
           Array.Copy(frame, ultimo, 513);
           s = port;
         }
         IntPtr fh = ftdi;
-        if (now - ultimaRevision > 1) { ultimaRevision = now; RevisarEstado(); }
+        if (now - ultimaRevision > 1) { ultimaRevision = now; RevisarEstado(); try { SinEstrobo = Web.EnPrevia(); } catch { } }
         // Si se perdio el cable (o fallo muchas veces), se vuelve a buscar solo cada 3 s
         if (!Conectado && Tipo != "simulacion" && now - ultimoIntento > 3) {
           ultimoIntento = now;
@@ -1184,6 +1194,7 @@ namespace KRB {
     static readonly object ML = new object();
     static int genMomento = 0;
     public static string MomentoActual = "";
+    public static bool EnPrevia() { return !juegoManda && MomentoActual == "" && djGrupo == "Previa"; }
     public static int MomentoN = 0;
     static string MomentoEstable = "";
     public static void CargarMomentos() {
