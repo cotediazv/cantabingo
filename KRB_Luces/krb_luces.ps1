@@ -97,6 +97,9 @@ namespace KRB {
     [DllImport("winusb.dll", SetLastError = true)] static extern bool WinUsb_Initialize(IntPtr dev, ref IntPtr iface);
     [DllImport("winusb.dll")] static extern bool WinUsb_Free(IntPtr iface);
     [DllImport("winusb.dll", SetLastError = true)] static extern bool WinUsb_ControlTransfer(IntPtr iface, SETUP setup, byte[] buf, uint largo, ref uint pasados, IntPtr ov);
+    [DllImport("winusb.dll", SetLastError = true)] static extern bool WinUsb_SetPowerPolicy(IntPtr iface, uint tipo, uint largo, ref byte valor);
+    // Suspension selectiva del uDMX (Code 0, 5 dic: causa tipica del "WinUSB error 31" intermitente): se apaga para esta conexion.
+    public static string Suspension = "";
 
     // libusb-win32 (libusb0.dll): el driver que recomienda el fabricante del uDMX. Con WinUSB algunos uDMX
     // quedan con "codigo 10" en Windows; con libusb-win32 funcionan. Se instala tambien con Zadig.
@@ -173,7 +176,10 @@ namespace KRB {
       if (h == new IntPtr(-1)) return "no se pudo abrir el uDMX (error " + Marshal.GetLastWin32Error() + "; esta abierto en otro programa?)";
       IntPtr w = IntPtr.Zero;
       if (!WinUsb_Initialize(h, ref w)) { int err = Marshal.GetLastWin32Error(); CloseHandle(h); return "el uDMX no tiene el driver WinUSB (error " + err + "): instalarlo con Zadig"; }
-      archivo = h; iface = w; return null;
+      archivo = h; iface = w;
+      try { byte no = 0; Suspension = WinUsb_SetPowerPolicy(w, 0x81, 1, ref no) ? "apagada" : "no se pudo apagar (error " + Marshal.GetLastWin32Error() + ")"; }   // 0x81 = AUTO_SUSPEND
+      catch (Exception e) { Suspension = "no se pudo apagar (" + e.Message + ")"; }
+      return null;
     }
     // Se enchufo alguna vez un uDMX (aunque no tenga driver)?
     static bool VistoSinDriver() {
@@ -205,7 +211,7 @@ namespace KRB {
       for (int ini = 0; ini < n; ini += 128) {
         int c = Math.Min(128, n - ini);
         byte[] datos = new byte[c]; Array.Copy(frame, 1 + ini, datos, 0, c);
-        if (!Control(c, ini, datos)) return false;
+        if (!Control(c, ini, datos)) { previo = new byte[513]; ultimoEnvio = DateTime.MinValue; return false; }   // corte: el proximo intento manda todo de nuevo, al tiro
       }
       Array.Copy(frame, previo, 513); ultimoEnvio = DateTime.UtcNow;
       return true;
@@ -708,6 +714,19 @@ namespace KRB {
     static double ultimaRevision = 0;
     static bool conectadoAntes = false, ritmoAntes = false; static string errorAntes = "";
     static DateTime sinCableDesde = DateTime.MinValue; static bool avisado = false;
+    // Resumen de cortes por hora (Code 0, 5 dic): una linea por hora en el registro, solo si hubo algo
+    public static int CortesHora = 0; public static long FallosBase = 0; public static double CorteMax = 0;
+    static DateTime corteDesde = DateTime.MinValue; static int horaResumen = -1;
+    static void ResumenCable() {
+      DateTime ahora = DateTime.Now;
+      if (horaResumen < 0) { horaResumen = ahora.Hour; FallosBase = Errores; return; }
+      if (ahora.Hour == horaResumen) return;
+      long fallos = Errores - FallosBase;
+      if (CortesHora > 0 || fallos > 0)
+        Bitacora.Anotar("Cable en la hora de las " + horaResumen.ToString("00") + ":00: " + CortesHora + (CortesHora == 1 ? " corte" : " cortes") +
+          (CortesHora > 0 ? " (el mas largo " + CorteMax.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s)" : "") + ", " + fallos + " envios fallidos");
+      horaResumen = ahora.Hour; CortesHora = 0; CorteMax = 0; FallosBase = Errores;
+    }
     static void RevisarEstado() {
       Web.RevisarNocheMaster();
       Web.RevisarSilencio();
@@ -723,7 +742,11 @@ namespace KRB {
         if (avisado) Aviso.Mandar("Volvi\u00f3 el cable de las luces (" + DateTime.Now.ToString("HH:mm") + "). Todo funcionando.", false);
         sinCableDesde = DateTime.MinValue; avisado = false;
       }
-      if (Conectado != conectadoAntes) { Bitacora.Anotar(Conectado ? "Cable DMX conectado (" + PuertoUsado + ")" : "CABLE DMX DESCONECTADO" + (Error != "" ? ": " + Error : "")); conectadoAntes = Conectado; }
+      if (Conectado != conectadoAntes) {
+        if (!Conectado) { corteDesde = DateTime.Now; CortesHora++; }
+        else if (corteDesde != DateTime.MinValue) { CorteMax = Math.Max(CorteMax, (DateTime.Now - corteDesde).TotalSeconds); corteDesde = DateTime.MinValue; }
+        Bitacora.Anotar(Conectado ? "Cable DMX conectado (" + PuertoUsado + ")" : "CABLE DMX DESCONECTADO" + (Error != "" ? ": " + Error : "")); conectadoAntes = Conectado; }
+      ResumenCable();
       if (Error != errorAntes) { if (Error != "") Bitacora.Anotar("Problema con el cable: " + Error); errorAntes = Error; }
       bool r = ConRitmo;
       if (r != ritmoAntes) { Bitacora.Anotar(r ? "Ritmo: llega la musica (" + Math.Round(Bpm) + " BPM)" : "Ritmo: dejaron de llegar los golpes de la musica"); ritmoAntes = r; }
@@ -731,7 +754,7 @@ namespace KRB {
     static void Loop() {
       byte[] frame = new byte[513];               // frame[0] = codigo de inicio 0
       Stopwatch sw = Stopwatch.StartNew();
-      double last = 0, ultimoIntento = 0;
+      double last = 0, ultimoIntento = 0, cayo = -1;
       int fallos = 0;
       while (true) {
         double now = sw.Elapsed.TotalSeconds, dt = now - last; last = now;
@@ -767,8 +790,10 @@ namespace KRB {
         }
         IntPtr fh = ftdi;
         if (now - ultimaRevision > 1) { ultimaRevision = now; RevisarEstado(); try { SinEstrobo = Web.EnPrevia(); SinJuego = Web.SinJuego(); Modo = Web.ModoCandado(); TomadasCh = Web.TomadasAhora(); } catch { } }
-        // Si se perdio el cable (o fallo muchas veces), se vuelve a buscar solo cada 3 s
-        if (!Conectado && Tipo != "simulacion" && now - ultimoIntento > 3) {
+        // Si se perdio el cable (o fallo muchas veces), se vuelve a buscar solo: cada 0,3 s los primeros 10 s del corte
+        // (los cortes del uDMX duran 1 o 2 s y al volver se manda el cuadro completo de inmediato) y despues cada 3 s
+        if (Conectado) cayo = -1; else if (cayo < 0) cayo = now;
+        if (!Conectado && Tipo != "simulacion" && now - ultimoIntento > (now - cayo < 10 ? 0.3 : 3)) {
           ultimoIntento = now;
           try { Abrir(); if (Conectado) fallos = 0; } catch {}
         }
@@ -1640,7 +1665,43 @@ Add-Type -TypeDefinition $cs -ReferencedAssemblies System -IgnoreWarnings
 $puertoWeb = 8080
 if ($cfg.servidor -and $cfg.servidor.puerto) { $puertoWeb = [int]$cfg.servidor.puerto }
 
+# Suspension selectiva de USB (Code 0, 5 dic, regla 4 de Cote: nada puede depender de ir al local). Windows apaga los USB
+# que cree inactivos y eso da el "WinUSB error 31" intermitente del uDMX. Se apaga en el plan de energia (enchufado y bateria)
+# y, si se puede (requiere administrador), tambien "permitir que el equipo apague este dispositivo" del uDMX.
+function Apagar-SuspensionUsb {
+  $sub = "2a737441-1930-4402-8d77-b2bebba308a3"; $set = "48e6b7a6-50f5-4782-a5d4-53bb8f07e226"; $res = @()
+  try {
+    & powercfg /SETACVALUEINDEX SCHEME_CURRENT $sub $set 0 2>&1 | Out-Null; $ac = $LASTEXITCODE
+    & powercfg /SETDCVALUEINDEX SCHEME_CURRENT $sub $set 0 2>&1 | Out-Null; $dc = $LASTEXITCODE
+    & powercfg /SETACTIVE SCHEME_CURRENT 2>&1 | Out-Null; $ak = $LASTEXITCODE
+    $q = (& powercfg /QUERY SCHEME_CURRENT $sub $set 2>&1) -join "`n"
+    $vals = @([regex]::Matches($q, ":\s*0x([0-9a-fA-F]{8})") | ForEach-Object { $_.Groups[1].Value })
+    if ($vals.Count -ge 2 -and @($vals | Where-Object { $_ -ne "00000000" }).Count -eq 0) { $res += "plan de energia: apagada (enchufado y bateria)" }
+    else { $res += "plan de energia: NO quedo aplicada (codigos " + $ac + "/" + $dc + "/" + $ak + ", valores " + ($vals -join ",") + ")" }
+  } catch { $res += "plan de energia: no se pudo (" + $_.Exception.Message + ")" }
+  try {
+    $base = "HKLM:\SYSTEM\CurrentControlSet\Enum\USB\VID_16C0&PID_05DC"
+    if (Test-Path $base) {
+      $n = 0; $err = ""
+      foreach ($inst in @(Get-ChildItem $base -ErrorAction Stop)) {
+        $dp = Join-Path $inst.PSPath "Device Parameters"
+        try {
+          if (-not (Test-Path $dp)) { New-Item -Path $dp -Force -ErrorAction Stop | Out-Null }
+          foreach ($v in @("SelectiveSuspendEnabled", "DeviceSelectiveSuspended", "EnhancedPowerManagementEnabled", "AllowIdleIrpInD3")) {
+            New-ItemProperty -Path $dp -Name $v -Value 0 -PropertyType DWord -Force -ErrorAction Stop | Out-Null }
+          $n++
+        } catch { $err = $_.Exception.Message }
+      }
+      if ($n -gt 0) { $res += "dispositivo uDMX: apagado en " + $n + " entrada(s) (vale desde que se vuelva a enchufar o se reinicie Windows)" }
+      else { $res += "dispositivo uDMX: no se pudo (requiere administrador: " + $err + ")" }
+    } else { $res += "dispositivo uDMX: no aparece en el registro de Windows" }
+  } catch { $res += "dispositivo uDMX: no se pudo (" + $_.Exception.Message + ")" }
+  return ($res -join "; ")
+}
+[KRB.Bitacora]::Carpeta = $root
+try { [KRB.Bitacora]::Anotar("Suspension de USB: " + (Apagar-SuspensionUsb)) } catch {}
 [KRB.Dmx]::Start([string]$cfg.salida.tipo, [string]$cfg.salida.puerto)
+try { if ([KRB.UDmx]::Suspension -ne "") { [KRB.Bitacora]::Anotar("Suspension de USB: conexion del uDMX: " + [KRB.UDmx]::Suspension) } } catch {}
 [KRB.Web]::Root = $root
 [KRB.Web]::ConfigPath = $Config
 # Candados (Code 0 / Cote, 5 dic): el Dell fuerza las reglas en su salida. Se le pasan los grupos de luces.json tal cual,
