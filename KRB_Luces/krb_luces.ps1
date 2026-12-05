@@ -496,15 +496,22 @@ namespace KRB {
       double ahora = reloj.Elapsed.TotalSeconds;
       bool conRitmo = ahora - ultimoPulso < Math.Max(2.5, 3 * intervaloPulso);
       double fraccion = Math.Min(1, Math.Max(0, (ahora - ultimoPulso) / intervaloPulso));
-      foreach (Efecto e in efectos.Values) {
+      bool lento = SinJuego;                                  // candado: fuera de los juegos, estroboscopica solo con su boton
+      HashSet<int> tomE = TomadasCh;                          // las cabezas tomadas por el operador: ningun efecto que ya estaba corriendo las pisa (5 dic)
+      foreach (KeyValuePair<string, Efecto> kv in efectos) {
+        Efecto e = kv.Value;
         double t = ahora - e.Inicio;
         // con ritmo: cuantos golpes van desde que partio el efecto (con la fraccion hasta el proximo golpe)
         double golpes = (e.Ritmo > 0 && conRitmo) ? (Pulsos - e.PulsoBase - 1) + fraccion : -1;
+        if (lento && e.Tipo == "sec" && kv.Key != "dj-estrobo" && e.Pasos.Count > 1) {
+          double paso = golpes >= 0 ? e.Ritmo * intervaloPulso : e.T;
+          if (paso < MinPaso) { golpes = -1; e = new Efecto { Tipo = e.Tipo, Pasos = e.Pasos, T = MinPaso, Fx = e.Fx, Inicio = e.Inicio, Ritmo = 0 }; }
+        }
         if (e.Tipo == "seno") {
           for (int k = 0; k < e.Ch.Length; k++) {
             double fase = golpes >= 0 ? golpes / e.Ritmo : t / Math.Max(0.5, e.Periodo);
             double v = e.Centro[k] + e.Amp[k] * Math.Sin(2 * Math.PI * (k + 1) * fase);
-            Poner(frame, e.Ch[k], v);
+            if (!tomE.Contains(e.Ch[k])) Poner(frame, e.Ch[k], v);
           }
         } else if (e.Tipo == "sec" && e.Pasos.Count > 0) {
           int n = e.Pasos.Count;
@@ -516,7 +523,7 @@ namespace KRB {
           HashSet<int> chs = new HashSet<int>();
           foreach (Dictionary<int, int> p in e.Pasos) foreach (int c in p.Keys) chs.Add(c);
           foreach (int c in chs) {
-            if (c < 1 || c > 512) continue;
+            if (c < 1 || c > 512 || tomE.Contains(c)) continue;
             int a, b;
             if (!e.Pasos[i].TryGetValue(c, out a)) a = frame[c];
             if (!e.Pasos[j].TryGetValue(c, out b)) b = frame[c];
@@ -635,6 +642,56 @@ namespace KRB {
 
     public static volatile float Master = 1f;                  // 0 a 1
     public static int[] FijoCh = new int[0], FijoV = new int[0];   // canales que siempre van en su valor (la estroboscopica de los focos de pared: Cote, 4 dic 12:49)
+    /* CANDADOS (Code 0 / Cote, 5 dic: "que no vuelvan a repetirse"). Las reglas de Cote se fuerzan aqui, en la ultima salida del
+       Dell, mande lo que mande el panel, una gama o un aparato viejo. Los momentos de los juegos quedan exentos (SinJuego = false).
+       - Mini cabezas (dimmer_pleno): su master va en 0 o 255; entre medio hacen estrobo.
+       - Sin verde: en cada foco RGB el verde nunca pasa al mayor entre rojo y azul.
+       - Previa y Show: frontales en blanco calido pleno; cabezas en blanco calido (salvo las tomadas); la 1 y la 2 prendidas.
+       - Estroboscopica solo con su boton: ningun efecto (salvo dj-estrobo) cambia de paso en menos de MinPaso segundos.
+       Los canales salen de luces.json (CargarCandados, al arrancar). */
+    public static int[] PlenoC = new int[0], RgbC = new int[0], FrenteC = new int[0], FrenteV = new int[0], CabC = new int[0], CabV = new int[0], CaraC = new int[0];
+    public static volatile string Modo = "";                     // "Previa" o "Show" (fuera de los juegos y sin Apagar); "" = sin candado de frente
+    public static HashSet<int> TomadasCh = new HashSet<int>();
+    public static double MinPaso = 0.35;
+    public static string CargarCandados(string grupos, string seguir, string blanco) {
+      List<int> fc = new List<int>(), fv = new List<int>(), pc = new List<int>(), rc = new List<int>(), frc = new List<int>(), frv = new List<int>(), cc = new List<int>(), cv = new List<int>(), ca = new List<int>();
+      int[] bl = new int[] { 255, 140, 60, 255 };
+      try { string[] b = blanco.Split(','); if (b.Length >= 4) for (int k = 0; k < 4; k++) bl[k] = int.Parse(b[k].Trim()); } catch {}
+      List<string> seg = new List<string>(); foreach (string x in (seguir ?? "").Split(',')) if (x.Trim() != "") seg.Add(x.Trim());
+      foreach (string linea in (grupos ?? "").Split('\n')) {
+        string[] p = linea.Trim().Split('|'); if (p.Length < 6) continue;
+        string id = p[0]; int dir; if (!int.TryParse(p[2], out dir)) continue; int b0 = dir - 1;
+        Dictionary<string, int> ch = new Dictionary<string, int>();
+        foreach (string kv in p[3].Split(',')) { string[] q = kv.Split('='); int v; if (q.Length == 2 && int.TryParse(q[1], out v)) ch[q[0].Trim()] = v; }
+        foreach (string kv in p[4].Split(',')) { string[] q = kv.Split('='); int c, v; if (q.Length == 2 && int.TryParse(q[0], out c) && int.TryParse(q[1], out v)) { fc.Add(b0 + c); fv.Add(v); } }
+        if (p[5].Trim().ToLower() == "true" && ch.ContainsKey("dimmer")) pc.Add(b0 + ch["dimmer"]);
+        if (ch.ContainsKey("r") && ch.ContainsKey("g") && ch.ContainsKey("b")) { rc.Add(b0 + ch["r"]); rc.Add(b0 + ch["g"]); rc.Add(b0 + ch["b"]); }
+        string[] col = new string[] { "r", "g", "b", "w" };
+        if (id == "frontales") {
+          if (ch.ContainsKey("dimmer")) { frc.Add(b0 + ch["dimmer"]); frv.Add(255); }
+          for (int k = 0; k < 4; k++) if (ch.ContainsKey(col[k])) { frc.Add(b0 + ch[col[k]]); frv.Add(bl[k]); }
+        }
+        int si = seg.IndexOf(id);
+        if (si >= 0) {
+          for (int k = 0; k < 4; k++) if (ch.ContainsKey(col[k])) { cc.Add(b0 + ch[col[k]]); cv.Add(bl[k]); }
+          if (si < 2 && ch.ContainsKey("dimmer")) ca.Add(b0 + ch["dimmer"]);
+        }
+      }
+      lock (L) { FijoCh = fc.ToArray(); FijoV = fv.ToArray(); PlenoC = pc.ToArray(); RgbC = rc.ToArray(); FrenteC = frc.ToArray(); FrenteV = frv.ToArray(); CabC = cc.ToArray(); CabV = cv.ToArray(); CaraC = ca.ToArray(); }
+      return "fijos " + fc.Count + ", masters plenos " + pc.Count + ", focos RGB " + (rc.Count / 3) + ", frente " + frc.Count + ", cabezas " + cc.Count + ", cara " + ca.Count;
+    }
+    static void Candados(byte[] frame) {
+      int[] fc = FijoCh, fv = FijoV; for (int k = 0; k < fc.Length && k < fv.Length; k++) { int c = fc[k]; if (c >= 1 && c <= 512) frame[c] = (byte)Math.Max(0, Math.Min(255, fv[k])); }
+      if (!SinJuego) return;                                       // momento de juego: exento
+      int[] pc = PlenoC; for (int k = 0; k < pc.Length; k++) { int c = pc[k]; if (c >= 1 && c <= 512 && frame[c] > 0) frame[c] = 255; }
+      int[] rc = RgbC; for (int k = 0; k + 2 < rc.Length; k += 3) { int r = rc[k], g = rc[k + 1], b = rc[k + 2];
+        if (r < 1 || g < 1 || b < 1 || r > 512 || g > 512 || b > 512) continue; int m = Math.Max(frame[r], frame[b]); if (frame[g] > m) frame[g] = (byte)m; }
+      string modo = Modo; if (modo != "Previa" && modo != "Show") return;
+      HashSet<int> tom = TomadasCh;
+      int[] frc = FrenteC, frv = FrenteV; for (int k = 0; k < frc.Length && k < frv.Length; k++) { int c = frc[k]; if (c >= 1 && c <= 512) frame[c] = (byte)frv[k]; }
+      int[] cc = CabC, cv = CabV; for (int k = 0; k < cc.Length && k < cv.Length; k++) { int c = cc[k]; if (c >= 1 && c <= 512 && !tom.Contains(c)) frame[c] = (byte)cv[k]; }
+      int[] ca = CaraC; for (int k = 0; k < ca.Length; k++) { int c = ca[k]; if (c >= 1 && c <= 512 && !tom.Contains(c)) frame[c] = 255; }
+    }
     public static int[] MasterCh = new int[0];                 // canales de intensidad (dimmer, o los colores si no hay dimmer)
     // Silencio entre canciones (Cote, regla 9): el frente blanco baja y las de atras quedan un poco mas prendidas; vuelve con la musica.
     // Los canales los avisa el panel (/api/silencio-canales); el Dell decide cuando hay silencio (Web.RevisarSilencio).
@@ -643,7 +700,7 @@ namespace KRB {
     // es la estroboscopica; el master de las mini (65 y 161, canal 6) hace estrobo bajo 255, asi que en la Previa va en 255 si esta prendido.
     public static int[] EstroboCh = new int[] { 85, 117 };
     public static int[] PlenoCh = new int[] { 70, 166 };
-    public static volatile bool SinEstrobo = false;
+    public static volatile bool SinEstrobo = false, SinJuego = false;
     public static volatile bool Silencio = false;
     public static double SilFrente = 0.45, SilAtras = 1.3, SilSeg = 2.0;    // frente al 45 %, atras +30 %, en 2 s de fundido
     static double silK = 0;
@@ -689,7 +746,7 @@ namespace KRB {
             frame[i] = (byte)Math.Round(cur[i]);
           }
           AplicarEfectos(frame);
-          { int[] fc = FijoCh, fv = FijoV; for (int k = 0; k < fc.Length && k < fv.Length; k++) { int c = fc[k]; if (c >= 1 && c <= 512) frame[c] = (byte)Math.Max(0, Math.Min(255, fv[k])); } }
+          Candados(frame);
           // Intensidad general (Cote, 26 nov: «no funciona»): se aplica aca, a la salida, para que baje TODO
           // (escenas, momentos de los juegos, efectos y escenas del DJ), no solo lo que manda el iPad directo
           if (Master < 0.999) { int[] mc = MasterCh; for (int k = 0; k < mc.Length; k++) { int c = mc[k]; if (c >= 1 && c <= 512) frame[c] = (byte)Math.Round(frame[c] * Master); } }
@@ -708,7 +765,7 @@ namespace KRB {
           s = port;
         }
         IntPtr fh = ftdi;
-        if (now - ultimaRevision > 1) { ultimaRevision = now; RevisarEstado(); try { SinEstrobo = Web.EnPrevia(); } catch { } }
+        if (now - ultimaRevision > 1) { ultimaRevision = now; RevisarEstado(); try { SinEstrobo = Web.EnPrevia(); SinJuego = Web.SinJuego(); Modo = Web.ModoCandado(); TomadasCh = Web.TomadasAhora(); } catch { } }
         // Si se perdio el cable (o fallo muchas veces), se vuelve a buscar solo cada 3 s
         if (!Conectado && Tipo != "simulacion" && now - ultimoIntento > 3) {
           ultimoIntento = now;
@@ -1196,6 +1253,10 @@ namespace KRB {
     static readonly object ML = new object();
     static int genMomento = 0;
     public static string MomentoActual = "";
+    public static bool SinJuego() { return !juegoManda && MomentoActual == ""; }
+    // Modo para los candados del frente: solo con una escena del DJ puesta, sin Apagar y fuera de los juegos
+    public static string ModoCandado() { lock (DJL) { if (juegoManda || MomentoActual != "" || djEscena < 0 || djUltApagar) return ""; return djGrupo == "Previa" || djGrupo == "Show" ? djGrupo : ""; } }
+    public static HashSet<int> TomadasAhora() { return Tomadas(); }
     public static bool EnPrevia() { return !juegoManda && MomentoActual == "" && djGrupo == "Previa"; }
     public static int MomentoN = 0;
     static string MomentoEstable = "";
@@ -1258,7 +1319,7 @@ namespace KRB {
 
     // ---- Lo ultimo que se apreto (Cote, 4 dic: reglas 1 y 2) ----
     static string djUltLineas = null, djUltGrupo = ""; static bool djUltApagar = false, djUltAuto = false, djUltMusica = false;
-    static int djUltEscena = -1; static DateTime djUltT = DateTime.MinValue, djUltLuzT = DateTime.MinValue;
+    static int djUltEscena = -1; static DateTime djUltLuzT = DateTime.MinValue;
     static bool juegoManda = false; static int genVuelta = 0;
     public static int VueltaDjSeg = 60;                                    // cuanto se queda la luz del premio antes de volver a lo del DJ
     static readonly string[] FIN_JUEGO = { "premio_entrega" };          // la Sala lo manda 9 s despues de cada ganador
@@ -1297,7 +1358,7 @@ namespace KRB {
         if (p.Length < 6 || p[0] != Bitacora.Noche(DateTime.Now)) return;          // solo si es de esta misma noche
         bool ap = p[1] == "1"; int e; int.TryParse(p[2], out e);
         lock (DJL) { djUltApagar = ap; djUltLineas = ap || p[5].Trim() == "" ? null : p[5]; djUltEscena = e; djUltGrupo = p[3]; djUltAuto = p[4] == "1";
-          djEscena = e; djGrupo = p[3]; djAuto = djUltAuto; djUltLuzT = DateTime.UtcNow; djUltT = DateTime.UtcNow; djCambio = DateTime.UtcNow; }
+          djEscena = e; djGrupo = p[3]; djAuto = djUltAuto; djUltLuzT = DateTime.UtcNow; djCambio = DateTime.UtcNow; }
         if (ap) { Bitacora.Anotar("Al abrir el programa: lo ultimo que se apreto fue Apagar (queda apagado)"); return; }
         if (djUltLineas == null) return;
         HashSet<int> tomR = Tomadas();
@@ -1453,7 +1514,7 @@ namespace KRB {
         // Regla 1 de Cote (4 dic): «siempre manda el ultimo que aprieta el boton». Se recuerda lo ultimo que se apreto (escena,
         // Automatico) para devolverlo cuando termine el juego; si el DJ aprieta algo en medio de un juego, desde ahi manda el.
         if (aplicar || Arg(query, "escena") != null || Arg(query, "auto") != null || Arg(query, "musica") != null) {
-          djUltEscena = djEscena; djUltGrupo = djGrupo; djUltAuto = djAuto; djUltMusica = djMusica; djUltT = DateTime.UtcNow;
+          djUltEscena = djEscena; djUltGrupo = djGrupo; djUltAuto = djAuto; djUltMusica = djMusica;
           if (!aplicar && juegoManda) { juegoManda = false; Bitacora.Anotar("DJ: se apreto un boton de las luces en medio del juego: desde ahora manda ese boton"); }
           if (!aplicar) { Interlocked.Increment(ref genMomento); MomentoActual = ""; }   // una sola marca del ultimo toque: corta lo encadenado del juego
           GuardarUltimo();
@@ -1581,12 +1642,20 @@ if ($cfg.servidor -and $cfg.servidor.puerto) { $puertoWeb = [int]$cfg.servidor.p
 [KRB.Dmx]::Start([string]$cfg.salida.tipo, [string]$cfg.salida.puerto)
 [KRB.Web]::Root = $root
 [KRB.Web]::ConfigPath = $Config
-# Focos de pared (tipo par): sus canales fijos (la estroboscopica) quedan siempre en su valor, venga lo que venga (Cote, 4 dic 12:49)
+# Candados (Code 0 / Cote, 5 dic): el Dell fuerza las reglas en su salida. Se le pasan los grupos de luces.json tal cual,
+# una linea por grupo: id|tipo|direccion|canales (k=v,...)|fijos (c=v,...)|dimmer_pleno. La logica esta en Dmx.CargarCandados.
 try {
-  $fc = New-Object System.Collections.Generic.List[int]; $fv = New-Object System.Collections.Generic.List[int]
-  foreach ($g in $cfg.grupos) { if ($g.tipo -eq "par" -and $g.fijos) { foreach ($p in $g.fijos.PSObject.Properties) { $fc.Add([int]$g.direccion - 1 + [int]$p.Name); $fv.Add([int]$p.Value) } } }
-  [KRB.Dmx]::FijoCh = $fc.ToArray(); [KRB.Dmx]::FijoV = $fv.ToArray()
-} catch {}
+  $lg = New-Object System.Collections.Generic.List[string]
+  foreach ($g in $cfg.grupos) {
+    $chs = @(); if ($g.canales) { foreach ($p in $g.canales.PSObject.Properties) { $chs += ($p.Name + "=" + $p.Value) } }
+    $fjs = @(); if ($g.fijos) { foreach ($p in $g.fijos.PSObject.Properties) { $fjs += ($p.Name + "=" + $p.Value) } }
+    $lg.Add(([string]$g.id) + "|" + ([string]$g.tipo) + "|" + ([string]$g.direccion) + "|" + ($chs -join ",") + "|" + ($fjs -join ",") + "|" + ([string][bool]$g.dimmer_pleno))
+  }
+  $seg = ""; if ($cfg.seguir -and $cfg.seguir.grupos) { $seg = (@($cfg.seguir.grupos) -join ",") }
+  $bc = "255,140,60,255"; if ($cfg.colores -and $cfg.colores.blanco_calido) { $b = $cfg.colores.blanco_calido; $bc = ([string]$b.r) + "," + ([string]$b.g) + "," + ([string]$b.b) + "," + ([string]$b.w) }
+  [KRB.Bitacora]::Carpeta = $root
+  [KRB.Bitacora]::Anotar("Candados de las reglas: " + [KRB.Dmx]::CargarCandados(($lg -join "`n"), $seg, $bc))
+} catch { try { [KRB.Bitacora]::Anotar("No se pudieron cargar los candados: " + $_.Exception.Message) } catch {} }
 if ($cfg.acceso) {
   if ($cfg.acceso.clave) { [KRB.Web]::Clave = [string]$cfg.acceso.clave }
   [KRB.Web]::PedirEnWifiLocal = [bool]$cfg.acceso.pedir_en_wifi_local

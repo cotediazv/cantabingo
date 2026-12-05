@@ -7,7 +7,7 @@ const SEG = +(process.argv[3] || 12);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const get = u => new Promise((ok, no) => http.get(BASE + u, r => { let b = ''; r.on('data', d => b += d); r.on('end', () => { try { ok(JSON.parse(b)); } catch(e){ ok(b); } }); }).on('error', no));
 (async () => {
-  const tmp = fs.mkdtempSync('/tmp/krbprev-'); execSync(`cp -r ${DIR}/. ${tmp}/`);
+  const tmp = fs.mkdtempSync('/tmp/krbprev-'); execSync(`cp -r ${DIR}/. ${tmp}/`); require("./candados")(tmp);
   const dell = spawn('mono', [path.join(__dirname, 'dellsim.exe'), tmp, String(P), '600'], { stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise(r => dell.stdout.on('data', d => { if (String(d).includes('listo')) r(); }));
   const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 1024, height: 768 } })).newPage();

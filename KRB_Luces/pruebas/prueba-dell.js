@@ -12,7 +12,7 @@ function revisa(regla, que, cond, detalle){ n++; if (!cond) fallas++; filas.push
 async function estado(){ const e = await get('/api/estado'), d = await get('/api/dj'); return { efectos: [...e.efectos].sort().join(','), momento: e.momento, escena: d.escena, auto: d.auto, canales: e.canales.join(','), salida: (e.salida || []).join(',') }; }
 (async () => {
   // Dell simulado: carpeta temporal con los archivos del programa
-  const tmp = fs.mkdtempSync('/tmp/krbdell-'); execSync(`cp -r ${DIR}/. ${tmp}/`);
+  const tmp = fs.mkdtempSync('/tmp/krbdell-'); execSync(`cp -r ${DIR}/. ${tmp}/`); require("./candados")(tmp);
   const dell = spawn('mono', [path.join(__dirname, 'dellsim.exe'), tmp, String(P), String(VUELTA)], { stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise(r => dell.stdout.on('data', d => { if (String(d).includes('listo')) r(); }));
   const padre = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html' }); r.end(`<iframe id=f src="${BASE}/dj?mini=1" width=420 height=700></iframe>`); }).listen(18092);
@@ -236,7 +236,7 @@ async function estado(){ const e = await get('/api/estado'), d = await get('/api
   revisa('Cab', 'tras el reinicio la cabeza tomada sigue tomada y en su lugar', er.tomadas > 0 && valCh(er.canales.join(','), CAB2) === cabR, `tomadas ${er.tomadas}, ${cabR} → ${valCh(er.canales.join(','), CAB2)}`);
   dellR.kill(); await sleep(1500);
   // Noche sin botones del DJ: el juego no «vuelve» a nada
-  const tmp2 = fs.mkdtempSync('/tmp/krbdell-'); execSync(`cp -r ${DIR}/. ${tmp2}/`);
+  const tmp2 = fs.mkdtempSync('/tmp/krbdell-'); execSync(`cp -r ${DIR}/. ${tmp2}/`); require("./candados")(tmp2);
   const dell2 = spawn('mono', [path.join(__dirname, 'dellsim.exe'), tmp2, String(P), String(VUELTA)], { stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise(r => dell2.stdout.on('data', d => { if (String(d).includes('listo')) r(); }));
   await momento('bingo_al_publico'); await momento('premio_entrega'); await sleep((VUELTA + 2) * 1000); s = await estado();
