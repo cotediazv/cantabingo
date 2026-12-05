@@ -1,0 +1,19 @@
+OK    [Compila] se encuentra el C# del programa
+OK    [Compila] el programa compila sin NINGUNA advertencia (como Add-Type en Windows)
+OK    [Compila] también compila limpio sin el #pragma (no hay advertencias escondidas)
+OK    [Archivos] cada programa (.ps1, .bat, .vbs, ipad.html) está en la lista del instalador
+OK    [Archivos] el C# no tiene letras con tilde ni símbolos fuera de los comentarios
+OK    [Archivos] volver-atras.ps1 existe y es solo ASCII
+OK    [Archivos] el vigilante corre volver-atras.ps1 antes de abrir la suite
+OK    [Candados] el Dell carga los candados de luces.json — candados: fijos 41, masters plenos 2, focos RGB 9, frente 5, cabezas 12, cara 2
+OK    [Gamas] 20 gamas x 8 niveles: sin estrobo, sin verde, minis plenas, canales fijos, frente y cabezas en blanco al escenario (2 a 6)
+OK    [Viejas] 96 escenas de antes: sin estrobo, sin verde, minis plenas; Previa y Show con frente y cabezas en blanco
+OK    [Auto] con el Automático encendido en el Show se cumplen las reglas
+OK    [Tomadas] en el Show, la cabeza tomada sigue roja (el candado no la pasa a blanco) y las demás reglas se cumplen
+OK    [Estrobo] en Fiesta, el botón de estrobo sí hace estrobo (solo con su botón)
+OK    [Estrobo] en la Previa el botón de estrobo no hace nada
+OK    [Apagar] Apagar deja apagados el frente, las cabezas y las mini
+OK    [Juegos] un momento de juego con estrobo (tómbola) queda exento y se ve su estrobo; canales fijos en 0
+OK    [Panel] sin errores en el panel
+
+17 de 17 revisiones OK
