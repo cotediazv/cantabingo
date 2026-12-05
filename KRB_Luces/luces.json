@@ -64,22 +64,22 @@
   "grupos": [
     {
       "id": "seguidor1", "nombre": "Cabeza móvil 1 · pilar cercano", "escaner": 1, "direccion": 1, "tipo": "cabeza",
-      "_canales": "POR CONFIRMAR. Numeros relativos a la direccion (1 = primer canal). zoom = tamano del foco (si al subir el valor el foco se achica, poner zoom_invertido en true).",
+      "_canales": "En uso desde el 24 nov: 1 pan, 3 tilt, 6 dimmer, 8-11 rojo, verde, azul, blanco, 12 zoom. Los canales sin funcion confirmada (2, 4, 5, 14, 16) y los fijos (7, 13, 15) van siempre en 0 (Code 0, 5 dic: canales dudosos en 0; el Dell los fuerza en su salida). Numeros relativos a la direccion (1 = primer canal). zoom = tamano del foco (si al subir el valor el foco se achica, poner zoom_invertido en true).",
       "canales": { "pan": 1, "tilt": 3, "dimmer": 6, "r": 8, "g": 9, "b": 10, "w": 11, "zoom": 12 },
       "zoom_invertido": false,
-      "fijos": { "7": 0, "13": 0, "15": 0 }
+      "fijos": { "2": 0, "4": 0, "5": 0, "7": 0, "13": 0, "14": 0, "15": 0, "16": 0 }
     },
     {
       "id": "seguidor2", "nombre": "Cabeza móvil 2 · segunda columna", "escaner": 2, "direccion": 17, "tipo": "cabeza",
       "canales": { "pan": 1, "tilt": 3, "dimmer": 6, "r": 8, "g": 9, "b": 10, "w": 11, "zoom": 12 },
       "zoom_invertido": false,
-      "fijos": { "7": 0, "13": 0, "15": 0 }
+      "fijos": { "2": 0, "4": 0, "5": 0, "7": 0, "13": 0, "14": 0, "15": 0, "16": 0 }
     },
     {
       "id": "seguidor3", "nombre": "Cabeza móvil 3 · fondo", "escaner": 3, "direccion": 33, "tipo": "cabeza",
       "canales": { "pan": 1, "tilt": 3, "dimmer": 6, "r": 8, "g": 9, "b": 10, "w": 11, "zoom": 12 },
       "zoom_invertido": false,
-      "fijos": { "7": 0, "13": 0, "15": 0 }
+      "fijos": { "2": 0, "4": 0, "5": 0, "7": 0, "13": 0, "14": 0, "15": 0, "16": 0 }
     },
     {
       "id": "frontales", "nombre": "Frontales RGBW (2)", "escaner": 7, "direccion": 97, "tipo": "par",
@@ -93,7 +93,7 @@
       "canales": { "pan": 1, "tilt": 3, "dimmer": 6, "r": 7, "g": 8, "b": 9, "w": 10 },
       "dimmer_pleno": true,
       "mover": { "_ayuda": "Movimiento automatico: las dos iguales, girando y apuntando al techo. amp_pan/amp_tilt: amplitud (0-127). tilt_centro: inclinacion de base (0 = hacia arriba).", "amp_pan": 110, "amp_tilt": 18, "tilt_centro": 30 },
-      "fijos": { "11": 0, "13": 0, "14": 0 }
+      "fijos": { "2": 0, "4": 0, "5": 0, "11": 0, "12": 0, "13": 0, "14": 0 }
     },
     {
       "id": "mini_columnas", "nombre": "Mini cabezas (2) · arriba de las columnas azules", "escaner": 11, "direccion": 161, "tipo": "cabeza",
@@ -102,7 +102,7 @@
       "canales": { "pan": 1, "tilt": 3, "dimmer": 6, "r": 7, "g": 8, "b": 9, "w": 10 },
       "dimmer_pleno": true,
       "mover": { "amp_pan": 110, "amp_tilt": 18, "tilt_centro": 30 },
-      "fijos": { "11": 0, "13": 0, "14": 0 }
+      "fijos": { "2": 0, "4": 0, "5": 0, "11": 0, "12": 0, "13": 0, "14": 0 }
     },
     {
       "id": "perimetrales", "nombre": "Perimetrales PAR (2) · los de los extremos (1 y 4)", "escaner": 6, "direccion": 81, "tipo": "par",
