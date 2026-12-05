@@ -35,3 +35,13 @@ Corre el programa real del Dell (el código C# de `krb_luces.ps1`, en simulació
 Necesita mono (`mcs`) y Playwright con Chromium.
 
 - `a664.js` (de Code 2): 32 casos con los paneles reales contra el Dell simulado (Auto 3–6, Coro, Apagar, control del karaoke, desplegable y las 3 carreras). Uso: `node a664.js <carpeta con dellsim.exe> <copia de KRB_Luces sin ultimo-boton.txt ni cabezas-tomadas.txt>`.
+
+## Cortes del cable uDMX (`prueba-cortes.cs`)
+Sin cable, llama por reflexión a lo que corre en el Dell: tras un envío fallido el siguiente intento manda el cuadro completo de inmediato, y el resumen de cortes por hora en el registro (cortes, el más largo y envíos fallidos; una hora sin nada no deja línea).
+
+    cd KRB_Luces/pruebas
+    sed -n "/^\$cs = @'/,/^'@/p" ../krb_luces.ps1 | sed '1d;$d' > krb.cs
+    mcs -langversion:5 -warn:4 -warnaserror -target:library -out:krb.dll krb.cs
+    mcs -r:krb.dll -out:prueba-cortes.exe prueba-cortes.cs && mono prueba-cortes.exe
+
+No se puede probar aquí: el `powercfg`, el registro de Windows y la reconexión con el uDMX de verdad (se ve en el registro del Dell).
