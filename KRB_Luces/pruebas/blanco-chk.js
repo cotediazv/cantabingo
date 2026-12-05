@@ -1,7 +1,7 @@
 const { chromium } = require('playwright'); const { spawn, execSync } = require('child_process'); const http = require('http'), fs = require('fs'), path = require('path');
 const DIR = path.resolve(process.argv[2]), P = 18084, BASE = `http://127.0.0.2:${P}`; const sleep = ms => new Promise(r => setTimeout(r, ms));
 const get = u => new Promise((ok, no) => http.get(BASE + u, r => { let b = ''; r.on('data', d => b += d); r.on('end', () => ok(JSON.parse(b))); }).on('error', no));
-(async () => { const tmp = fs.mkdtempSync('/tmp/krbb-'); execSync(`cp -r ${DIR}/. ${tmp}/`);
+(async () => { const tmp = fs.mkdtempSync('/tmp/krbb-'); execSync(`cp -r ${DIR}/. ${tmp}/`); require("./candados")(tmp);
   const dell = spawn('mono', [path.join(__dirname, 'dellsim.exe'), tmp, String(P), '600'], { stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise(r => dell.stdout.on('data', d => { if (String(d).includes('listo')) r(); }));
   const b = await chromium.launch(); const p = await (await b.newContext()).newPage(); await p.goto(BASE + '/dj'); await sleep(5000);
