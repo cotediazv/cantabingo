@@ -9,6 +9,7 @@ param([string]$Config = "")
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $configDada = $Config -ne ""
+$script:inicioSuite = [DateTime]::UtcNow.Ticks                    # para confirmar una actualizacion (vuelta atras automatica)
 
 # UNA SOLA CARPETA (Kennedy, 25 nov: la calibracion quedo en una copia y despues se abrio otra que no la tenia).
 # La suite corre siempre desde C:\Users\<usuario>\KRB_Luces, que guarda la calibracion (datos.json) y la clave.
@@ -1751,6 +1752,45 @@ Write-Host ""
 $repo = "cotediazv/cantabingo"; $rama = "luces-estable"
 $pVer = Join-Path $root "version.json"
 $script:reiniciar = $false
+# VUELTA ATRAS AUTOMATICA (Code 0 / Cote, 5 dic). Antes de instalar se guarda lo que corre ahora (se sabe que funciona) en
+# respaldo-anterior y se deja actualizacion-pendiente.txt. Una suite abierta DESPUES de instalar lo confirma a los 45 s de
+# arrancar bien. Si no lo confirma, volver-atras.ps1 (lo corre el vigilante antes de abrir la suite, nunca la suite nueva)
+# devuelve los archivos del respaldo a los 2 minutos de intentos y anota la version rechazada, que no se vuelve a instalar.
+$pPend = Join-Path $root "actualizacion-pendiente.txt"; $pResp = Join-Path $root "respaldo-anterior"; $pRech = Join-Path $root "version-rechazada.txt"
+function Guardar-Respaldo($cambios, $ver, $sha) {
+  $arch = Join-Path $pResp "archivos"; $pNuevos = Join-Path $pResp "nuevos.txt"
+  if (-not (Test-Path $pPend)) {
+    # no hay otra pendiente: el respaldo es lo que corre ahora
+    Remove-Item $pResp -Recurse -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Force -Path $arch | Out-Null
+    if (Test-Path $pVer) { Copy-Item $pVer (Join-Path $pResp "version.json") -Force }
+    $ant = ""; if ($ver -and $ver.sha) { $ant = [string]$ver.sha }
+  } else {
+    # ya habia una pendiente sin confirmar: se mantiene el respaldo de la version que funcionaba
+    $ant = ""; $pp = ([IO.File]::ReadAllText($pPend)).Trim() -split '\|'; if ($pp.Length -ge 3) { $ant = $pp[2] }
+    New-Item -ItemType Directory -Force -Path $arch | Out-Null
+  }
+  $nuevos = @(); if (Test-Path $pNuevos) { $nuevos = @([IO.File]::ReadAllLines($pNuevos) | Where-Object { $_.Trim() -ne "" }) }
+  foreach ($rel in $cambios) {
+    $win = $rel -replace '/', '\'; $local = Join-Path $root $win; $dst = Join-Path $arch $win
+    if ((Test-Path $dst) -or ($nuevos -contains $win)) { continue }
+    if (Test-Path $local) { New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null; Copy-Item $local $dst -Force }
+    else { $nuevos += $win }
+  }
+  [IO.File]::WriteAllLines($pNuevos, [string[]]$nuevos)
+  [IO.File]::WriteAllText($pPend, (([DateTime]::UtcNow.Ticks).ToString() + "|" + $sha + "|" + $ant))
+}
+function Confirmar-Actualizacion {
+  try {
+    if (-not (Test-Path $pPend)) { return }
+    $pp = ([IO.File]::ReadAllText($pPend)).Trim() -split '\|'; $t = [long]$pp[0]
+    if ($script:inicioSuite -le $t) { return }                            # esta suite es de antes de instalar: no puede confirmar
+    if (([DateTime]::UtcNow.Ticks - $script:inicioSuite) / 1e7 -lt 45) { return }
+    Remove-Item $pPend -Force -ErrorAction SilentlyContinue
+    Remove-Item (Join-Path $root "actualizacion-intento.txt") -Force -ErrorAction SilentlyContinue
+    [KRB.Bitacora]::Anotar("Actualizacion confirmada: la version " + $pp[1].Substring(0, [Math]::Min(7, $pp[1].Length)) + " arranco bien")
+  } catch {}
+}
 function Leer-Version { if (Test-Path $pVer) { try { return (Get-Content $pVer -Raw -Encoding UTF8 | ConvertFrom-Json) } catch {} }; return $null }
 function Mostrar-Version { $v = Leer-Version; if ($v -and $v.sha) { [KRB.Web]::Version = $v.sha.Substring(0, 7) + " (" + $v.fecha + ")" } else { [KRB.Web]::Version = "sin actualizacion automatica todavia" } }
 function Huella-Git($f) {
@@ -1763,6 +1803,7 @@ function Revisar-Actualizacion {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     $h = @{ "User-Agent" = "krb-luces"; "Accept" = "application/vnd.github+json" }
     $sha = (Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/commits/$rama" -Headers $h -TimeoutSec 20).sha
+    if ((Test-Path $pRech) -and ([IO.File]::ReadAllText($pRech)).Trim() -eq $sha) { return }   # ya se probo y no arranco: no se vuelve a instalar
     $ver = Leer-Version
     if ($ver -and $ver.sha -eq $sha) { return }
     $arbol = Invoke-RestMethod -Uri ("https://api.github.com/repos/$repo/git/trees/" + $sha + "?recursive=1") -Headers $h -TimeoutSec 30
@@ -1780,6 +1821,7 @@ function Revisar-Actualizacion {
       Invoke-WebRequest -Uri ("https://raw.githubusercontent.com/$repo/$sha/KRB_Luces/" + $rel) -OutFile $dst -UseBasicParsing -TimeoutSec 90
     }
     if (-not (Test-Path (Join-Path $tmp "instalar.ps1"))) { Copy-Item (Join-Path $root "instalar.ps1") $tmp }
+    Guardar-Respaldo $cambios $ver $sha
     & (Join-Path $tmp "instalar.ps1") -Destino $root -NoArrancar -SinInicio -SinRecuperar | Out-Null
     $fecha = Get-Date -Format "dd-MM HH:mm"
     [IO.File]::WriteAllText($pVer, (@{ sha = $sha; fecha = $fecha } | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))
@@ -1963,10 +2005,13 @@ $proximoTunel = (Get-Date).AddMinutes(3)
 $proximaSubida = (Get-Date).AddMinutes(2)
 $script:diagNoche = ""
 Mostrar-Version
+# si el vigilante volvio atras una actualizacion que no arranco, queda en el registro de la noche
+try { $pVA = Join-Path $root "vuelta-atras.txt"; if (Test-Path $pVA) { [KRB.Bitacora]::Anotar(([IO.File]::ReadAllText($pVA)).Trim()); Remove-Item $pVA -Force } } catch {}
 $proxima = (Get-Date).AddSeconds(60)
 $avisoPausa = $false
 while ($true) {
   Start-Sleep -Seconds 1
+  Confirmar-Actualizacion
   if ((Get-Date) -ge $proximoConsumo) { Anotar-Consumo; $proximoConsumo = (Get-Date).AddMinutes(10) }
   # el diagnostico se arma solo cuando se pide con el boton (Cote, 28 nov: «entre mas procesos ocultos, peor»)
   if ([KRB.Web]::PedirDiagnostico) { [KRB.Web]::PedirDiagnostico = $false; try { Diagnostico } catch {}; $proximaSubida = Get-Date }

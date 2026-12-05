@@ -18,7 +18,10 @@ For Each p In wmi.ExecQuery("SELECT CommandLine FROM Win32_Process WHERE Name='w
 Next
 If n > 1 Then WScript.Quit
 
+' Vuelta atras automatica (Code 0 / Cote, 5 dic): antes de abrir la suite, volver-atras.ps1 revisa si la ultima
+' actualizacion no arranco en 2 minutos y, si es asi, devuelve la version anterior. Lo hace este vigilante, no la suite.
 Do
+  sh.Run "powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File """ & carpeta & "\volver-atras.ps1""", 0, True
   sh.Run "powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File """ & carpeta & "\krb_luces.ps1""", 0, True
   If fso.FileExists(alto) Then Exit Do
   WScript.Sleep 5000
