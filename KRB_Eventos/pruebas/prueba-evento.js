@@ -160,7 +160,7 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   revisa('Previa', 'en la Previa no hay estrobo: el boton no lo prende y el notebook rechaza la orden directa', !ef1.includes('dj-estrobo') && !mu.ef.includes('dj-estrobo') && !reglas(mu, { frente: true }).length, ef1.concat(mu.ef).join(','));
 
   // ---------- 5. Click (golpes simulados, programa con los tiempos achicados: 1 s del show = 0,02 s) ----------
-  await p.evaluate(() => { PISTAS.forEach(x => { x.c = x.c.map(([s, n]) => [Math.round(s * 0.02 * 10) / 10, n]); x.dur = Math.round(x.dur * 0.02 * 10) / 10; }); return enviarPrograma(); });
+  await p.evaluate(() => { PISTAS.forEach(x => { x.c = x.c.filter((c, k, l) => k === 0 || c[1] !== l[k - 1][1]).map(([s, n]) => [Math.round(s * 0.02 * 10) / 10, n]); x.dur = Math.round(x.dur * 0.02 * 10) / 10; x.cuenta = 0; }); return enviarPrograma(); });
   let golpeando = false, gT = null;
   const golpear = on => { golpeando = on; clearInterval(gT); if (on) gT = setInterval(() => get('/api/click?simular=1').catch(() => {}), 350); };
   const ck = () => get('/api/click');

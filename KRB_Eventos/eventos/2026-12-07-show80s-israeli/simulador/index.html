@@ -42,6 +42,16 @@ h2{font:800 22px/1.1 'Big Shoulders Display',Manrope,sans-serif;margin:22px 0 8p
 .eq span{color:var(--sub);margin-left:auto;font-variant-numeric:tabular-nums}
 .nota{color:var(--sub);font-size:14px;max-width:80ch}
 details summary{cursor:pointer;color:var(--sub);margin-top:16px}
+details.tp{margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 12px}
+details.tp summary{color:var(--ink);margin:0}
+.tw{overflow-x:auto;margin-top:8px}
+.tw table{border-collapse:collapse;width:100%;font-size:14px;min-width:560px}
+.tw th{text-align:left;color:var(--sub);font-weight:600;border-bottom:1px solid var(--line);padding:4px 8px}
+.tw td{border-bottom:1px solid var(--line);padding:5px 8px;vertical-align:top}
+.tw td:nth-child(-n+2){font-variant-numeric:tabular-nums;white-space:nowrap}
+.tw tr[data-p]{cursor:pointer}.tw tr[data-p]:hover td{background:#1d1a26}
+.tw tr.on td{background:#2a2412;color:var(--oro)}
+.tw .pal{color:var(--sub)}
 @media(max-width:600px){.info{grid-template-columns:1fr}.reloj,.prox{text-align:left}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -62,10 +72,13 @@ details summary{cursor:pointer;color:var(--sub);margin-top:16px}
   </div>
   <div class="pistas" id="pistas"></div>
   <div class="canciones" id="canciones"></div>
+  <h2>Partes de cada canción</h2>
+  <p class="nota">Cada pista parte con 2 compases de cuenta; «En la canción»: segundo desde que empieza esa canción; «En la pista»: desde el primer tiempo de la música de la pista (después de la cuenta). Toca una fila para escucharla desde ahí.</p>
+  <div id="partes"></div>
   <h2 id="eqT">Los equipos ahora</h2>
   <div class="eq" id="eq"></div>
   <details><summary>Cómo funciona y qué es supuesto</summary>
-    <p class="nota">Cada pista parte con el primer golpe del click y las canciones cambian en el segundo programado, igual que en el notebook. El programa es el del evento (programa.js), las escenas se arman igual que en el panel y el motor es una copia línea por línea del motor del notebook (fundidos, efectos y reglas: sin estrobo en la Previa, verde solo en las canciones marcadas). Izquierda y derecha van en espejo: cada par comparte dirección y la cabeza derecha lleva Pan inverso. Supuestos: dónde cambia cada canción en los mixes sin click (estimado por la música); los canales de cada modelo, hasta que José confirme; la posición de las cabezas (techo, escenario, público) se ajusta en el lugar; el gobo del techo es solo un dibujo. Las pistas sin audio corren con reloj. Pausa congela la imagen.</p>
+    <p class="nota">Cada pista parte con 2 compases de cuenta en el click (la cuenta no es parte de la canción: las luces parten en el golpe siguiente) y cada parte de cada canción cambia en el segundo programado, igual que en el notebook. Las partes (intro, estrofa, pre-coro, coro, puente, interludio, cortes y final) salen de un análisis automático del audio del ensayo: pulso, energía, partes que se repiten y cortes; hay que confirmarlas en el ensayo. El programa es el del evento (programa.js), las escenas se arman igual que en el panel y el motor es una copia línea por línea del motor del notebook (fundidos, efectos y reglas: sin estrobo en la Previa, verde solo en las canciones marcadas). Izquierda y derecha van en espejo: cada par comparte dirección y la cabeza derecha lleva Pan inverso. Supuestos: el nombre de cada parte; dónde cambia cada canción en el Mix 4 (estimado por la música; en los Mix 2 y 3 se midió con las grabaciones sueltas del ensayo); Sexo y Don't Stop Believin' no están en las grabaciones del ensayo: suenan solo la cuenta y el reloj, con partes estimadas por el largo del disco; el estrobo en el simulador es un parpadeo de muestra; los canales de cada modelo, hasta que José confirme; la posición de las cabezas (techo, escenario, público) se ajusta en el lugar; el gobo del techo es solo un dibujo. Las pistas sin audio corren con reloj. Pausa congela la imagen.</p>
   </details>
 </div>
 
@@ -240,62 +253,136 @@ const $ = id => (typeof document !== "undefined" ? document.getElementById(id) :
 const EVENTO = {nombre:'Show 80s Kararock', lugar:'Estadio Israelí', fecha:'Lunes 7 de diciembre de 2026'};
 /* Estilos: calma (cambia lento y suave), ola (el color corre de un lado a otro), golpe (al pulso se alternan el fondo y los costados),
    fiesta (cada equipo cambia al pulso). mov: 0 quietas, 1 suave, 2 medio, 3 amplio. nivel: intensidad del color (0-100).
-   bpm: aproximado (no va sincronizado; solo da la velocidad). */
+   bpm: el tempo medido en el audio del ensayo (lo usan las persecuciones y los acentos al pulso; cada parte vuelve a partir
+   en su golpe). palCoro: colores del coro, que contrastan con los de la estrofa (pal). */
 const PREVIA = {id:'previa', esp:true, grupo:'Previa', t:'Previa', quien:'Antes del show', nota:'Sin estrobo. Luz de sala bonita mientras entra la gente.', pal:['ambar','rosa','morado'], estilo:'calma', bpm:60, nivel:55, frente:35, mov:1};
 const PAUSA  = {id:'pausa', esp:true, grupo:'Pausa', t:'Pausa · Presentación de la banda', quien:'Entre el bloque 3 y Kiss on My List', nota:'Frente arriba para que se vea a cada músico. Cabezas al público.', pal:['ambar','calido'], estilo:'calma', bpm:60, nivel:60, frente:100, mov:1, pos:'publico'};
 const FINAL  = {id:'final', esp:true, grupo:'Final', t:'Final · Gracias', quien:'Después del súper bis', nota:'Dorado, todo arriba, saludo final.', pal:['ambar','amarillo','calido'], estilo:'calma', bpm:70, nivel:90, frente:100, mov:1, pos:'publico'};
 const BLOQUES = [
   {t:'Bloque 1 · Mix 1', c:'var(--oro)', s:[
-    {t:'Wake Me Up Before You Go-Go', quien:'Andrés', bpm:162, pal:['amarillo','rosa','cian'], estilo:'fiesta', nivel:90, frente:100, mov:2},
-    {t:'Take On Me', quien:'Guillermo y Andrés', bpm:169, pal:['cian','azul','magenta'], estilo:'ola', nivel:90, frente:100, mov:2},
-    {t:'Footloose', quien:'Andrés', bpm:174, pal:['rojo','amarillo','ambar'], estilo:'golpe', nivel:100, frente:100, mov:3},
-    {t:'Una luna de miel en la mano', quien:'Andrés', bpm:150, pal:['rosa','amarillo','cian'], estilo:'fiesta', nivel:90, frente:100, mov:2},
-    {t:'Persiana americana', quien:'Andrés', bpm:126, pal:['morado','rojo','azul'], estilo:'ola', nivel:85, frente:95, mov:2}]},
+    {t:'Wake Me Up Before You Go-Go', quien:'Andrés', bpm:166.0, pal:['amarillo','rosa','cian'], palCoro:['cian','magenta','amarillo'], estilo:'fiesta', nivel:90, frente:100, mov:2},
+    {t:'Take On Me', quien:'Guillermo y Andrés', bpm:169.4, pal:['cian','azul','magenta'], palCoro:['amarillo','rosa','blanco'], estilo:'ola', nivel:90, frente:100, mov:2},
+    {t:'Footloose', quien:'Andrés', bpm:175.9, pal:['rojo','amarillo','ambar'], palCoro:['azul','cian','blanco'], estilo:'golpe', nivel:100, frente:100, mov:3},
+    {t:'Una luna de miel en la mano', quien:'Andrés', bpm:88.3, pal:['rosa','amarillo','cian'], palCoro:['morado','azul','rosa'], estilo:'fiesta', nivel:90, frente:100, mov:2},
+    {t:'Persiana americana', quien:'Andrés', bpm:100.8, pal:['morado','rojo','azul'], palCoro:['ambar','amarillo','rosa'], estilo:'ola', nivel:85, frente:95, mov:2}]},
   {t:'Bloque 2 · Mix 3', c:'var(--cel)', s:[
-    {t:'Need You Tonight', quien:'Guillermo', nota:'Guillermo se baja: las cabezas van solas al público. Al volver al escenario, toca «Escenario».', bpm:109, pal:['rojo','morado'], estilo:'golpe', nivel:80, frente:85, mov:1, pos:'publico'},
-    {t:'I Want to Break Free', quien:'Andrés', bpm:109, pal:['rosa','azul','blanco'], estilo:'ola', nivel:85, frente:100, mov:2},
-    {t:'Billie Jean', quien:'Loreto', bpm:117, pal:['blanco','morado','cian'], estilo:'golpe', nivel:90, frente:95, mov:1},
-    {t:'Girls Just Want to Have Fun', quien:'Loreto', bpm:120, pal:['rosa','magenta','amarillo','cian'], estilo:'fiesta', nivel:95, frente:100, mov:2},
-    {t:'Kiss', quien:'Cote', bpm:111, pal:['magenta','morado','rojo'], estilo:'golpe', nivel:90, frente:100, mov:2},
-    {t:"Livin' on a Prayer", quien:'Andrés y Loreto', bpm:123, pal:['azul','rojo','blanco'], estilo:'ola', nivel:100, frente:100, mov:3}]},
+    {t:'Need You Tonight', quien:'Guillermo', nota:'Guillermo se baja: las cabezas van solas al público. Al volver al escenario, toca «Escenario».', bpm:108.7, pal:['rojo','morado'], palCoro:['ambar','amarillo'], estilo:'golpe', nivel:80, frente:85, mov:1, pos:'publico'},
+    {t:'I Want to Break Free', quien:'Andrés', bpm:108.7, pal:['rosa','azul','blanco'], palCoro:['magenta','amarillo','cian'], estilo:'ola', nivel:85, frente:100, mov:2},
+    {t:'Billie Jean', quien:'Loreto', bpm:117.7, pal:['blanco','morado','cian'], palCoro:['amarillo','magenta','azul'], estilo:'golpe', nivel:90, frente:95, mov:1},
+    {t:'Girls Just Want to Have Fun', quien:'Loreto', bpm:120.4, pal:['rosa','magenta','amarillo','cian'], palCoro:['cian','amarillo','rosa','blanco'], estilo:'fiesta', nivel:95, frente:100, mov:2},
+    {t:'Kiss', quien:'Cote', bpm:124.0, pal:['magenta','morado','rojo'], palCoro:['blanco','cian','magenta'], estilo:'golpe', nivel:90, frente:100, mov:2},
+    {t:"Livin' on a Prayer", quien:'Andrés y Loreto', bpm:122.8, pal:['azul','rojo','blanco'], palCoro:['amarillo','rojo','blanco'], estilo:'ola', nivel:100, frente:100, mov:3}]},
   {t:'Bloque 3 · Mix 2 + pausa', c:'var(--rojo)', s:[
-    {t:'Nada personal', quien:'Andrés', bpm:118, pal:['azul','morado','cian'], estilo:'ola', nivel:80, frente:95, mov:2},
-    {t:'Prófugos', quien:'Andrés', bpm:130, pal:['rojo','ambar','morado'], estilo:'golpe', nivel:95, frente:100, mov:3},
-    {t:'Es por amor', quien:'Andrés', bpm:100, pal:['rosa','morado','ambar'], estilo:'calma', nivel:70, frente:90, mov:1},
-    {t:'Nos siguen pegando abajo', quien:'Andrés', bpm:140, pal:['rojo','blanco','azul'], estilo:'fiesta', nivel:100, frente:100, mov:3},
+    {t:'Nada personal', quien:'Andrés', bpm:124.4, pal:['azul','morado','cian'], palCoro:['magenta','rosa','blanco'], estilo:'ola', nivel:80, frente:95, mov:2},
+    {t:'Prófugos', quien:'Andrés', bpm:127.3, pal:['rojo','ambar','morado'], palCoro:['azul','blanco','cian'], estilo:'golpe', nivel:95, frente:100, mov:3},
+    {t:'Es por amor', quien:'Andrés', bpm:66.5, pal:['rosa','morado','ambar'], palCoro:['ambar','amarillo','rosa'], estilo:'calma', nivel:70, frente:90, mov:1},
+    {t:'Nos siguen pegando abajo', quien:'Andrés', bpm:150.3, pal:['rojo','blanco','azul'], palCoro:['amarillo','rojo','blanco'], estilo:'fiesta', nivel:100, frente:100, mov:3},
     PAUSA,
-    {t:'Kiss on My List', quien:'Andrés y Loreto', bpm:128, pal:['rosa','cian','amarillo'], estilo:'ola', nivel:90, frente:100, mov:2}]},
+    {t:'Kiss on My List', quien:'Andrés y Loreto', bpm:121.9, pal:['rosa','cian','amarillo'], palCoro:['magenta','amarillo','azul'], estilo:'ola', nivel:90, frente:100, mov:2}]},
   {t:'El quiebre · Enanitos Verdes', c:'var(--mag)', s:[
-    {t:'Lamento boliviano', quien:'Guillermo', bpm:92, pal:['ambar','rojo','morado'], estilo:'calma', nivel:80, frente:95, mov:1},
-    {t:'Te vi en un tren', quien:'Guillermo', bpm:140, pal:['cian','morado','amarillo'], estilo:'ola', nivel:90, frente:100, mov:2},
-    {t:'El extraño de pelo largo', quien:'Guillermo', bpm:126, pal:['rojo','amarillo','azul'], estilo:'fiesta', nivel:95, frente:100, mov:3},
-    {t:'La muralla verde', quien:'Guillermo', nota:'Guillermo se baja: las cabezas van solas al público. Va en verde (Cote: «Usa todos los colores»).', bpm:150, pal:['verde','verdeagua','verde'], verde:true, estilo:'golpe', nivel:95, frente:100, mov:2, pos:'publico'},
-    {t:'Sexo', quien:'Primera despedida', bpm:132, pal:['rojo','magenta','morado'], estilo:'fiesta', nivel:100, frente:100, mov:3}]},
+    {t:'Lamento boliviano', quien:'Guillermo', bpm:123.5, pal:['ambar','rojo','morado'], palCoro:['cian','azul','blanco'], estilo:'calma', nivel:80, frente:95, mov:1},
+    {t:'Te vi en un tren', quien:'Guillermo', bpm:136.9, pal:['cian','morado','amarillo'], palCoro:['rojo','amarillo','rosa'], estilo:'ola', nivel:90, frente:100, mov:2},
+    {t:'El extraño de pelo largo', quien:'Guillermo', bpm:137.9, pal:['rojo','amarillo','azul'], palCoro:['magenta','cian','blanco'], estilo:'fiesta', nivel:95, frente:100, mov:3},
+    {t:'La muralla verde', quien:'Guillermo', nota:'Guillermo se baja: las cabezas van solas al público. Va en verde (Cote: «Usa todos los colores»).', bpm:133.4, pal:['verde','verdeagua','verde'], palCoro:['verde','blanco','amarillo'], verde:true, estilo:'golpe', nivel:95, frente:100, mov:2, pos:'publico'},
+    {t:'Sexo', quien:'Primera despedida', bpm:132, pal:['rojo','magenta','morado'], palCoro:['blanco','rojo','amarillo'], estilo:'fiesta', nivel:100, frente:100, mov:3}]},
   {t:'Bis y súper bis', c:'var(--oro)', s:[
-    {t:"Just Can't Get Enough", quien:'Guillermo · Dave Gahan', bpm:128, pal:['cian','magenta','blanco'], estilo:'golpe', nivel:100, frente:100, mov:3},
-    {t:"Don't Stop Believin'", quien:'Todos · súper bis', bpm:119, pal:['ambar','azul','rosa','amarillo'], estilo:'ola', nivel:100, frente:100, mov:3},
+    {t:"Just Can't Get Enough", quien:'Guillermo · Dave Gahan', bpm:126, pal:['cian','magenta','blanco'], palCoro:['amarillo','rosa','azul'], estilo:'golpe', nivel:100, frente:100, mov:3},
+    {t:"Don't Stop Believin'", quien:'Todos · súper bis', bpm:119, pal:['ambar','azul','rosa','amarillo'], palCoro:['blanco','amarillo','cian','ambar'], estilo:'ola', nivel:100, frente:100, mov:3},
     FINAL]}
 ];
 // orden de «Siguiente»: Previa, las 23 canciones (con la pausa) y el final
 
-/* Pistas que traen el click, en el orden del show. c: [segundo desde el primer golpe del click, cancion]. dur: largo de la pista.
-   Mix 1: sacado del click del mp3 (canal L) y de la musica. Mix 2, 3 y 4: SUPUESTO, estimado por tempo y tono del mp3 (no traen
-   click), contando desde el comienzo del archivo: confirmar en el ensayo. Las canciones sueltas parten con su primer golpe.
-   Un tercer valor en un cambio ({parte, estilo, nivel, ...}) cambia la escena de la cancion en esa parte (estrofa, coro, final).
-   audio y off: solo para el simulador (archivo en audio/ del evento, que NO va al repositorio, y segundo del archivo donde
-   suena el primer golpe del click; el MIX 1 trae el click en el canal izquierdo y la musica en el derecho). */
+/* Partes de las canciones (Cote, 6 dic: «que las canciones las fueras desmembrando en partes... que las estrofas tengan una
+   iluminacion, el coro tenga otra, en los interludios haya estroboscopicas, pasen mas cosas»). Cada parte toma la cancion
+   (sus colores pal, palCoro y su bpm) y cambia lo que dice aca. estilo: calma, ola, golpe, fiesta, pulso (acento en el primer
+   tiempo: todo arriba en el 1) y persecucion (la luz corre al pulso de izquierda a derecha). estrobo: valor del canal de estrobo
+   de los grupos de "estrobo" de luces.json (solo los laterales: el frente sigue en blanco). corte: todo a negro salvo el frente
+   bajo; golpe: todo blanco de una vez al volver del corte. fade: segundos del cambio (0,1 = en seco, justo en el golpe).
+   desc: lo que hace la luz, para la lista del simulador. */
+const otro = (p, k) => p.slice(k).concat(p.slice(0, k));
+const PARTES = {
+  intro:      m => ({estilo:'calma', nivel:60, frente:70, mov:1, pos:'techo', fade:2, desc:'Intro: entra suave, colores de la cancion lentos, cabezas arriba al techo'}),
+  estrofa:    m => ({estilo:'pulso', nivel:75, frente:100, mov:1, pos:'escenario', fade:0.8, desc:'Estrofa: colores de la cancion, acento en el primer tiempo de cada compas, cabezas quietas en el escenario'}),
+  precoro:    m => ({estilo:'persecucion', pal:otro(m.pal, 1), nivel:90, frente:100, mov:2, pos:'escenario', fade:0.3, desc:'Pre-coro: persecucion al pulso de izquierda a derecha, va subiendo'}),
+  coro:       m => ({estilo:'fiesta', pal:m.palCoro || otro(m.pal, 1), nivel:100, frente:100, mov:3, pos:'publico', fade:0.1, desc:'Coro: todo arriba con los colores del coro (contrastan con la estrofa), cambia al pulso, cabezas barriendo al publico'}),
+  puente:     m => ({estilo:'calma', pal:otro(m.palCoro || m.pal, 1), nivel:55, frente:80, mov:1, pos:'techo', fade:1.5, desc:'Puente: baja, colores lentos, cabezas al techo'}),
+  interludio: m => ({estilo:'golpe', pal:m.palCoro || m.pal, nivel:100, frente:100, mov:3, pos:'techo', estrobo:200, fade:0.1, desc:'Interludio: estrobo en los laterales, fondo y costados alternando al pulso, cabezas moviendose en el techo'}),
+  final:      m => ({estilo:'pulso', pal:m.palCoro || m.pal, nivel:100, frente:100, mov:2, pos:'publico', fade:0.2, desc:'Final: todo arriba con acento en el 1, cabezas al publico'}),
+  corte:      m => ({corte:true, desc:'Corte: negro de golpe (el frente queda bajo)'}),
+  golpe:      m => ({golpe:true, desc:'Golpe: todo en blanco de una vez al volver'})
+};
+
+/* Pistas que traen el click, en el orden del show. c: [segundo desde el primer tiempo de la musica, cancion, parte].
+   cuenta: compases de click (a 4 tiempos, al bpm de la pista) ANTES de la musica (Cote, 6 dic: «2 compases de cuenta para empezar
+   cada secuencia»). La cuenta no es parte de la cancion: las luces parten en el golpe siguiente a la cuenta.
+   Partes: analisis automatico del audio del ensayo (pulso, energia, partes que se repiten y cortes); los nombres (estrofa, coro,
+   interludio...) son la mejor estimacion y hay que confirmarlos en el ensayo. Donde empieza cada cancion en los Mix 2 y 3: medido
+   comparando con las grabaciones sueltas del ensayo. Mix 1: con el click del mp3. Mix 4: estimado por el audio (SUPUESTO).
+   Sexo y Don't Stop Believin': no estan en las grabaciones del ensayo; van con el largo del disco y partes SUPUESTAS.
+   audio y off: solo para el simulador (archivo en audio/ del evento, que NO va al repositorio; off = segundo del archivo donde
+   suena el primer tiempo de la musica). */
 const PISTAS = [
-  {id:'mix1', t:'Mix 1', dur:772, audio:'mix1.mp3', off:0.56, c:[[0,1],[120.6,2],[227.8,3],[368.1,4],[487.9,5]]},
-  {id:'mix3', t:'Mix 3', dur:969, audio:'mix3.mp3', c:[[0,6],[108,7],[218,8],[452,9],[643,10],[733,11]]},
-  {id:'mix2', t:'Mix 2', dur:565, audio:'mix2.mp3', c:[[0,12],[119,13],[283,14],[438,15]]},
-  {id:'koml', t:'Kiss on My List', dur:243, audio:'koml.mp3', c:[[0,16]]},
-  {id:'mix4', t:'Mix 4 · Enanitos', dur:317, audio:'mix4.mp3', c:[[0,17],[89,18],[178,19],[225,20]]},
-  // Sexo y Don't Stop Believin': se tocan a la velocidad de la grabacion original (Cote). Largo del disco: Sexo 4:54 (La voz de
-  // los '80, 1984); Don't Stop Believin' 4:11 a 119 BPM (Escape, 1981; el coro "Don't stop believin'" entra recien a los 3:20).
-  // Cambios internos (tercer valor: lo que cambia en esa parte): SUPUESTO, estimados por el largo y el tempo del disco, sin el audio.
-  {id:'sexo', t:'Sexo', dur:294, c:[[0,21,{parte:'Intro', estilo:'golpe', nivel:85, mov:2}], [16,21,{parte:'Estrofas y coros'}], [262,21,{parte:'Final arriba', estilo:'golpe', nivel:100, frente:100}]]},
-  {id:'jcge', t:"Just Can't Get Enough", dur:405, audio:'jcge.mp3', c:[[0,22]]},           // 405 s: el mp3 de la pista de Guille (SUPUESTO: el video dura lo mismo)
-  {id:'dsb', t:"Don't Stop Believin'", dur:251, c:[[0,23,{parte:'Intro de piano', estilo:'calma', nivel:60, frente:70, mov:1}], [16,23,{parte:'Estrofas'}], [200,23,{parte:'Coro final', estilo:'fiesta', nivel:100, mov:3}], [238,23,{parte:'Cierre', estilo:'calma', nivel:100, frente:100, mov:1}]]}
+  {id:'mix1', t:'Mix 1', bpm:166.0, cuenta:2, dur:771.8, audio:'mix1.mp3', off:0.559, c:[
+    [0,1,{p:'estrofa', parte:'Estrofa 1'}], [16.67,1,{p:'precoro', parte:'Pre-coro 1'}], [28.47,1,{p:'coro', parte:'Coro 1'}], [37.31,1,{p:'estrofa', parte:'Estrofa 2'}],
+    [62.41,1,{p:'interludio', parte:'Interludio'}], [75.67,1,{p:'precoro', parte:'Pre-coro 2'}], [87.49,1,{p:'coro', parte:'Coro 2'}], [99.29,1,{p:'estrofa', parte:'Estrofa 3'}],
+    [119.6,2,{p:'intro', parte:'Intro'}], [128.19,2,{p:'coro', parte:'Coro'}], [173.35,2,{p:'estrofa', parte:'Estrofa'}], [228.39,3,{p:'coro', parte:'Coro'}],
+    [280.07,3,{p:'corte', parte:'Corte'}], [280.77,3,{p:'golpe', parte:'Golpe'}], [281.11,3,{p:'coro', parte:'Coro'}], [336.59,3,{p:'corte', parte:'Corte'}],
+    [337.31,3,{p:'golpe', parte:'Golpe'}], [337.65,3,{p:'coro', parte:'Coro'}], [359.32,3,{p:'final', parte:'Final'}], [370.15,4,{p:'estrofa', parte:'Estrofa 1'}],
+    [391.8,4,{p:'coro', parte:'Coro 1'}], [418.89,4,{p:'estrofa', parte:'Estrofa 2'}], [456.78,4,{p:'coro', parte:'Coro 2'}], [489.17,5,{p:'intro', parte:'Intro'}],
+    [499.24,5,{p:'interludio', parte:'Interludio 1'}], [517.63,5,{p:'corte', parte:'Corte'}], [518.81,5,{p:'golpe', parte:'Golpe'}], [519.41,5,{p:'interludio', parte:'Interludio 1'}],
+    [520.59,5,{p:'estrofa', parte:'Estrofa 1'}], [534.23,5,{p:'corte', parte:'Corte'}], [535.41,5,{p:'golpe', parte:'Golpe'}], [536.01,5,{p:'estrofa', parte:'Estrofa 1'}],
+    [537.19,5,{p:'puente', parte:'Puente 1'}], [576.33,5,{p:'corte', parte:'Corte'}], [578.11,5,{p:'golpe', parte:'Golpe'}], [578.71,5,{p:'puente', parte:'Puente 1'}],
+    [579.88,5,{p:'estrofa', parte:'Estrofa 2'}], [591.15,5,{p:'corte', parte:'Corte'}], [592.34,5,{p:'golpe', parte:'Golpe'}], [592.94,5,{p:'estrofa', parte:'Estrofa 2'}],
+    [594.11,5,{p:'puente', parte:'Puente 2'}], [608.35,5,{p:'precoro', parte:'Pre-coro 1'}], [623.76,5,{p:'coro', parte:'Coro 1'}], [633.25,5,{p:'interludio', parte:'Interludio 2'}],
+    [671.2,5,{p:'estrofa', parte:'Estrofa 3'}], [685.43,5,{p:'precoro', parte:'Pre-coro 2'}], [699.66,5,{p:'coro', parte:'Coro 2'}], [709.15,5,{p:'precoro', parte:'Pre-coro 3'}],
+    [718.63,5,{p:'coro', parte:'Coro 3'}], [728.12,5,{p:'precoro', parte:'Pre-coro 4'}], [738.79,5,{p:'coro', parte:'Coro 4'}], [748.28,5,{p:'final', parte:'Final'}]]},
+  {id:'mix3', t:'Mix 3', bpm:108.7, cuenta:2, dur:967.5, audio:'mix3.mp3', off:1.25, c:[
+    [0,6,{p:'intro', parte:'Intro'}], [11.06,6,{p:'estrofa', parte:'Estrofa 1'}], [28.7,6,{p:'interludio', parte:'Interludio'}], [41.99,6,{p:'estrofa', parte:'Estrofa 2'}],
+    [61.86,6,{p:'precoro', parte:'Pre-coro'}], [79.51,6,{p:'coro', parte:'Coro'}], [110.43,7,{p:'estrofa', parte:'Estrofa'}], [132.49,7,{p:'puente', parte:'Puente'}],
+    [150.18,7,{p:'precoro', parte:'Pre-coro'}], [165.6,7,{p:'coro', parte:'Coro'}], [192.12,7,{p:'final', parte:'Final'}], [217.5,8,{p:'intro', parte:'Intro'}],
+    [240.16,8,{p:'estrofa', parte:'Estrofa 1'}], [289.13,8,{p:'precoro', parte:'Pre-coro 1'}], [303.39,8,{p:'coro', parte:'Coro 1'}], [321.76,8,{p:'estrofa', parte:'Estrofa 2'}],
+    [370.68,8,{p:'precoro', parte:'Pre-coro 2'}], [382.94,8,{p:'coro', parte:'Coro 2'}], [415.57,8,{p:'estrofa', parte:'Estrofa 3'}], [449.15,9,{p:'estrofa', parte:'Estrofa 1'}],
+    [481.03,9,{p:'coro', parte:'Coro 1'}], [489.02,9,{p:'estrofa', parte:'Estrofa 2'}], [496.98,9,{p:'precoro', parte:'Pre-coro 1'}], [506.97,9,{p:'coro', parte:'Coro 2'}],
+    [514.93,9,{p:'estrofa', parte:'Estrofa 3'}], [536.85,9,{p:'precoro', parte:'Pre-coro 2'}], [552.83,9,{p:'coro', parte:'Coro 3'}], [592.67,9,{p:'estrofa', parte:'Estrofa 4'}],
+    [600.66,9,{p:'final', parte:'Final'}], [621.45,10,{p:'intro', parte:'Intro'}], [648.69,10,{p:'estrofa', parte:'Estrofa 1'}], [656.42,10,{p:'precoro', parte:'Pre-coro 1'}],
+    [668.03,10,{p:'coro', parte:'Coro 1'}], [675.78,10,{p:'estrofa', parte:'Estrofa 2'}], [676.74,10,{p:'corte', parte:'Corte'}], [677.69,10,{p:'golpe', parte:'Golpe'}],
+    [678.17,10,{p:'estrofa', parte:'Estrofa 2'}], [685.47,10,{p:'puente', parte:'Puente'}], [700.96,10,{p:'precoro', parte:'Pre-coro 2'}], [712.54,10,{p:'coro', parte:'Coro 2'}],
+    [735.78,11,{p:'intro', parte:'Intro'}], [759.3,11,{p:'estrofa', parte:'Estrofa 1'}], [767.15,11,{p:'interludio', parte:'Interludio 1'}], [775,11,{p:'estrofa', parte:'Estrofa 2'}],
+    [782.89,11,{p:'interludio', parte:'Interludio 2'}], [790.72,11,{p:'estrofa', parte:'Estrofa 3'}], [849.05,11,{p:'interludio', parte:'Interludio 3'}], [856.8,11,{p:'precoro', parte:'Pre-coro'}],
+    [868.55,11,{p:'coro', parte:'Coro 1'}], [887.94,11,{p:'interludio', parte:'Interludio 4'}], [905.7,11,{p:'coro', parte:'Coro 2'}], [946.99,11,{p:'interludio', parte:'Interludio 5'}],
+    [956.97,11,{p:'final', parte:'Final'}]]},
+  {id:'mix2', t:'Mix 2', bpm:124.4, cuenta:2, dur:563.8, audio:'mix2.mp3', off:1.25, c:[
+    [0,12,{p:'estrofa', parte:'Estrofa'}], [57.94,12,{p:'interludio', parte:'Interludio'}], [81.09,12,{p:'precoro', parte:'Pre-coro'}], [90.72,12,{p:'coro', parte:'Coro'}],
+    [123.56,12,{p:'final', parte:'Final'}], [141.63,13,{p:'intro', parte:'Intro'}], [175.56,13,{p:'interludio', parte:'Interludio 1'}], [183.12,13,{p:'estrofa', parte:'Estrofa 1'}],
+    [194.43,13,{p:'coro', parte:'Coro 1'}], [201.96,13,{p:'interludio', parte:'Interludio 2'}], [217.05,13,{p:'estrofa', parte:'Estrofa 2'}], [224.6,13,{p:'interludio', parte:'Interludio 3'}],
+    [232.14,13,{p:'precoro', parte:'Pre-coro'}], [239.69,13,{p:'coro', parte:'Coro 2'}], [247.21,13,{p:'final', parte:'Final'}], [271.6,14,{p:'coro', parte:'Coro 1'}],
+    [353.08,14,{p:'interludio', parte:'Interludio'}], [367.64,14,{p:'precoro', parte:'Pre-coro'}], [382.13,14,{p:'coro', parte:'Coro 2'}], [437.45,15,{p:'estrofa', parte:'Estrofa 1'}],
+    [466.2,15,{p:'coro', parte:'Coro 1'}], [475.76,15,{p:'estrofa', parte:'Estrofa 2'}], [486.98,15,{p:'coro', parte:'Coro 2'}], [512.47,15,{p:'estrofa', parte:'Estrofa 3'}],
+    [523.67,15,{p:'puente', parte:'Puente'}], [541.22,15,{p:'coro', parte:'Coro 3'}], [550.83,15,{p:'estrofa', parte:'Estrofa 4'}]]},
+  {id:'koml', t:'Kiss on My List', bpm:121.9, cuenta:2, dur:242.4, audio:'koml.mp3', off:1.16, c:[
+    [0,16,{p:'intro', parte:'Intro'}], [17.74,16,{p:'estrofa', parte:'Estrofa 1'}], [45.33,16,{p:'interludio', parte:'Interludio 1'}], [68.96,16,{p:'coro', parte:'Coro 1'}],
+    [102.47,16,{p:'estrofa', parte:'Estrofa 2'}], [128.04,16,{p:'coro', parte:'Coro 2'}], [175.24,16,{p:'estrofa', parte:'Estrofa 3'}], [187.01,16,{p:'interludio', parte:'Interludio 2'}],
+    [198.83,16,{p:'precoro', parte:'Pre-coro'}], [210.65,16,{p:'coro', parte:'Coro 3'}]]},
+  {id:'mix4', t:'Mix 4 · Enanitos', bpm:123.5, cuenta:2, dur:315.1, audio:'mix4.mp3', off:1.51, c:[
+    [0,17,{p:'estrofa', parte:'Estrofa 1'}], [36.94,17,{p:'coro', parte:'Coro 1'}], [48.58,17,{p:'puente', parte:'Puente'}], [56.35,17,{p:'estrofa', parte:'Estrofa 2'}],
+    [64.13,17,{p:'coro', parte:'Coro 2'}], [71.91,17,{p:'estrofa', parte:'Estrofa 3'}], [83.54,17,{p:'coro', parte:'Coro 3'}], [91.07,18,{p:'intro', parte:'Intro'}],
+    [101.56,18,{p:'estrofa', parte:'Estrofa 1'}], [119.07,18,{p:'coro', parte:'Coro'}], [143.64,18,{p:'estrofa', parte:'Estrofa 2'}], [154.16,18,{p:'final', parte:'Final'}],
+    [167.23,19,{p:'coro', parte:'Coro'}], [200.18,19,{p:'final', parte:'Final'}], [220.19,20,{p:'coro', parte:'Coro 1'}], [244.76,20,{p:'precoro', parte:'Pre-coro'}],
+    [251.98,20,{p:'coro', parte:'Coro 2'}], [308.17,20,{p:'final', parte:'Final'}]]},
+  {id:'sexo', t:'Sexo', sinGrabacion:true, bpm:132, cuenta:2, dur:294, audio:'sexo.mp3', off:0, c:[
+    [0,21,{p:'intro', parte:'Intro'}], [16,21,{p:'estrofa', parte:'Estrofa 1'}], [46,21,{p:'coro', parte:'Coro 1'}], [76,21,{p:'estrofa', parte:'Estrofa 2'}],
+    [106,21,{p:'coro', parte:'Coro 2'}], [136,21,{p:'interludio', parte:'Interludio'}], [166,21,{p:'estrofa', parte:'Estrofa 3'}], [196,21,{p:'coro', parte:'Coro 3'}],
+    [262,21,{p:'final', parte:'Final arriba'}]]},
+  {id:'jcge', t:'Just Can\'t Get Enough', bpm:126.0, cuenta:2, dur:220.1, audio:'jcge.mp3', off:1.56, c:[
+    [0,22,{p:'estrofa', parte:'Estrofa 1'}], [9.52,22,{p:'puente', parte:'Puente'}], [24.77,22,{p:'estrofa', parte:'Estrofa 2'}], [40,22,{p:'interludio', parte:'Interludio 1'}],
+    [47.62,22,{p:'estrofa', parte:'Estrofa 3'}], [62.85,22,{p:'interludio', parte:'Interludio 2'}], [85.72,22,{p:'estrofa', parte:'Estrofa 4'}], [100.96,22,{p:'interludio', parte:'Interludio 3'}],
+    [108.57,22,{p:'estrofa', parte:'Estrofa 5'}], [154.27,22,{p:'interludio', parte:'Interludio 4'}], [161.89,22,{p:'estrofa', parte:'Estrofa 6'}], [177.14,22,{p:'precoro', parte:'Pre-coro'}],
+    [184.76,22,{p:'coro', parte:'Coro 1'}], [192.37,22,{p:'estrofa', parte:'Estrofa 7'}], [199.99,22,{p:'coro', parte:'Coro 2'}], [207.61,22,{p:'final', parte:'Final'}]]},
+  {id:'dsb', t:"Don't Stop Believin'", sinGrabacion:true, bpm:119, cuenta:2, dur:251, audio:'dsb.mp3', off:0, c:[
+    [0,23,{p:'intro', parte:'Intro de piano'}], [16,23,{p:'estrofa', parte:'Estrofa 1'}], [49,23,{p:'interludio', parte:'Interludio 1'}], [65,23,{p:'estrofa', parte:'Estrofa 2'}],
+    [81,23,{p:'precoro', parte:'Pre-coro 1 · Strangers waiting'}], [113,23,{p:'interludio', parte:'Interludio 2'}], [129,23,{p:'estrofa', parte:'Estrofa 3'}],
+    [161,23,{p:'precoro', parte:'Pre-coro 2'}], [177,23,{p:'interludio', parte:'Solo de guitarra'}], [200,23,{p:'coro', parte:'Coro · Don\'t stop believin\''}],
+    [238,23,{p:'final', parte:'Cierre'}]]}
 ];
 
 const PASO_MIN = 0.6;                       // ningun cambio de color mas rapido: asi nada parece estrobo (el notebook ademas frena bajo 0,35 s)
@@ -339,21 +426,37 @@ const pos = (id, modo) => { const p = (posAj && posAj[id] && posAj[id][modo]) ||
    perimetrales, para que el fondo se vea parejo (Cote, 6 dic). */
 function lineasDe(m){
   const L = ['/api/efecto?todos=off'];
-  const base = {}, nivel = m.nivel, beat = 60 / (m.bpm || 120);
+  const base = {}, nivel = m.nivel, beat = 60 / (m.bpm || 120), fade = m.fade != null ? m.fade : 1.2;
   const P = m.pal.length ? m.pal : ['ambar'], cP = k => P[((k % P.length) + P.length) % P.length];
   const frente = lista('frente_blanco'), pared = lista('pared'), lat = lista('laterales');
   const per = lista('perimetrales'), medio = per.length > 2 ? [per[1]] : [], lados = per.length > 2 ? [per[0], per[2]] : per;
+  const izq = per.length > 2 ? [per[0]] : [], der = per.length > 2 ? [per[2]] : [];
   const cabezas = lista('cabezas_piso').concat(lista('cabezas_techo'));
   const pinta = (o, ids, color, nv) => ids.forEach(id => Object.assign(o, colorVals(id, color, nv)));
   // un paso de color: fondo (pared + centro), costados y laterales de bateria
   const paso = (o, cFondo, cLados, cLat, nvFondo, nvLados, nvLat) => { pinta(o, pared.concat(medio), cFondo, nvFondo); pinta(o, lados, cLados, nvLados); pinta(o, lat, cLat, nvLat); return o; };
+  // estrobo programado (interludios): solo en los grupos de "estrobo" de luces.json; en el resto de las partes queda en 0
+  const est = {}; lista('estrobo').forEach(id => { const c = ch(id, 'strobe'); if (c) est[c] = m.estrobo ? Math.min(255, m.estrobo) : 0; });
+  const ponEst = () => { if (Object.keys(est).length) L.push('/api/set?d=' + serial(est) + '&f=0'); };
+  // corte: todo a negro de golpe, salvo el frente, que queda bajo en blanco calido (se ve la silueta de los cantantes)
+  if (m.corte){
+    const o = {}; pinta(o, pared.concat(per, lat), cP(0), 0); cabezas.forEach(id => Object.assign(o, colorVals(id, cP(0), 0))); pinta(o, frente, 'calido', 25);
+    L.push('/api/set?d=' + serial(o) + '&f=0'); ponEst(); return L;
+  }
+  // golpe: al volver de un corte, todo en blanco de una vez (el frente en blanco calido, arriba); las cabezas quedan donde estan
+  if (m.golpe){
+    const o = {}; pinta(o, pared.concat(per, lat), 'blanco', 100); cabezas.forEach(id => Object.assign(o, colorVals(id, 'blanco', 100))); pinta(o, frente, 'calido', 100);
+    L.push('/api/set?d=' + serial(o) + '&f=0'); ponEst(); return L;
+  }
   // frente: blanco calido sobre los cantantes, parejo y sin parpadeos
   pinta(base, frente, 'calido', m.frente);
   paso(base, cP(0), cP(1), cP(2), nivel, nivel, nivel);
   const modo = m.pos || posModo;
   cabezas.forEach((id, i) => { const p = pos(id, modo); Object.assign(base, colorVals(id, cP(i + 1), Math.max(nivel, 70)));
-    base[ch(id, 'pan')] = p.pan; base[ch(id, 'tilt')] = p.tilt; if (ch(id, 'zoom')) base[ch(id, 'zoom')] = 90; });
-  L.push('/api/set?d=' + serial(base) + '&f=1.2');
+    base[ch(id, 'pan')] = p.pan; base[ch(id, 'tilt')] = p.tilt; if (ch(id, 'zoom')) base[ch(id, 'zoom')] = m.zoom != null ? m.zoom : 90; });
+  L.push('/api/set?d=' + serial(base) + '&f=' + fade); ponEst();
+  // pulso (o dos pulsos si la cancion es muy rapida): el notebook frena los pasos de menos de 0,35 s
+  const tp = beat < 0.4 ? 2 * beat : beat, porCompas = beat < 0.4 ? 2 : 4;
   const pasos = []; let t, fx;
   if (m.estilo === 'calma'){                       // todo cambia lento y junto: el fondo parejo con un color, los costados con el siguiente
     for (let k = 0; k < P.length; k++) pasos.push(paso({}, cP(k), cP(k + 1), cP(k + 2), nivel, nivel, nivel));
@@ -365,41 +468,60 @@ function lineasDe(m){
     for (let k = 0; k < P.length * 2; k++){ const c = cP(Math.floor(k / 2)), on = k % 2 === 0;
       pasos.push(paso({}, c, c, c, on ? nivel : 25, on ? 15 : nivel, on ? 15 : nivel)); }
     t = Math.max(PASO_MIN, beat); fx = 0.15;
+  } else if (m.estilo === 'pulso'){                // acento en el primer tiempo: todo arriba en el 1, el resto del compas mas bajo; un color por compas
+    for (let k = 0; k < P.length * porCompas; k++){ const c = cP(Math.floor(k / porCompas)), uno = k % porCompas === 0;
+      pasos.push(paso({}, c, c, c, uno ? 100 : Math.round(nivel * 0.7), uno ? 100 : Math.round(nivel * 0.45), uno ? 100 : Math.round(nivel * 0.45))); }
+    t = tp; fx = 0.25;
+  } else if (m.estilo === 'persecucion'){          // la luz corre al pulso: izquierda, centro (con la pared), derecha, centro
+    const sec = [izq, pared.concat(medio), der, pared.concat(medio)];
+    for (let k = 0; k < P.length * 4; k++){ const c = cP(Math.floor(k / 4)), o = {};
+      paso(o, c, c, c, 15, 15, 15); pinta(o, sec[k % 4], c, nivel); if (k % 4 === 0) pinta(o, lat, c, nivel); pasos.push(o); }
+    t = tp; fx = 0.2;
   } else {                                         // fiesta: cada pulso cambia el color de cada parte
     for (let k = 0; k < 8; k++) pasos.push(paso({}, cP(k * 2), cP(k * 2 + 1), cP(k * 2 + 2), nivel, nivel, nivel));
     t = Math.max(PASO_MIN, beat); fx = 0.1;
   }
-  if (pasos.length > 1) L.push('/api/efecto?id=show-color&tipo=sec&pasos=' + pasos.map(serial).join('|') + '&t=' + t.toFixed(2) + '&fx=' + fx);
-  // color de las cabezas: cambia cada 4 pulsos (o lento en calma)
+  if (pasos.length > 1) L.push('/api/efecto?id=show-color&tipo=sec&pasos=' + pasos.map(serial).join('|') + '&t=' + t.toFixed(3) + '&fx=' + fx);
+  // color de las cabezas: cambia cada compas (o lento en calma)
   if (cabezas.length && P.length > 1){
     const pc = [];
     for (let k = 0; k < P.length; k++){ const o = {}; cabezas.forEach((id, i) => Object.assign(o, colorVals(id, cP(i + k + 1), Math.max(nivel, 70)))); pc.push(o); }
-    L.push('/api/efecto?id=show-cabcolor&tipo=sec&pasos=' + pc.map(serial).join('|') + '&t=' + Math.max(m.estilo === 'calma' ? 8 : 2, 4 * beat).toFixed(2) + '&fx=0.5');
+    L.push('/api/efecto?id=show-cabcolor&tipo=sec&pasos=' + pc.map(serial).join('|') + '&t=' + (m.estilo === 'calma' ? Math.max(8, 4 * beat) : 4 * beat).toFixed(3) + '&fx=0.5');
   }
   // movimiento de las cabezas alrededor de su posicion (techo, escenario o publico). Un efecto por grupo de cabezas: el motor
   // multiplica la velocidad por la posicion del canal en la lista (pan x1, tilt x2 = un ocho suave). Con Pan inverso en la
-  // cabeza derecha, el ocho de las dos queda en espejo.
+  // cabeza derecha, el ocho de las dos queda en espejo. Con mov 3 (coros e interludios) el ocho dura 2 compases.
   if (cabezas.length && m.mov > 0){
-    const amp = [0, 10, 22, 38][m.mov], per2 = [0, 16, 9, 6][m.mov];
+    const amp = [0, 10, 22, 38][m.mov], per2 = [0, 16, 9, Math.max(3, 8 * beat)][m.mov];
     cabezas.forEach((id, i) => { const p = pos(id, modo);
       const am = [Math.min(amp * 1.6, p.pan, 255 - p.pan), Math.min(amp * 0.6, p.tilt, 255 - p.tilt)].map(v => Math.round(v));
-      L.push('/api/efecto?id=show-cab-' + id + '&tipo=seno&ch=' + ch(id, 'pan') + ',' + ch(id, 'tilt') + '&centro=' + p.pan + ',' + p.tilt + '&amp=' + am.join(',') + '&periodo=' + (per2 * (1 + 0.12 * i)).toFixed(1)); });
+      L.push('/api/efecto?id=show-cab-' + id + '&tipo=seno&ch=' + ch(id, 'pan') + ',' + ch(id, 'tilt') + '&centro=' + p.pan + ',' + p.tilt + '&amp=' + am.join(',') + '&periodo=' + (m.mov === 3 ? per2 : per2 * (1 + 0.12 * i)).toFixed(2)); });
   }
   return L;
 }
 
-// una parte de la cancion (estrofa, coro, final) cambia solo lo que dice; el resto es la cancion
-const conParte = (m, parte) => parte ? Object.assign({}, m, parte) : m;
+/* Una parte de la cancion (intro, estrofa, coro, interludio, corte...) usa lo que diga PARTES del programa del evento (si lo
+   tiene) y lo que traiga la parte misma; la cancion pone lo demas. Si la cancion tiene pos (las cabezas al publico porque el
+   cantante se baja), esa posicion manda en todas sus partes. */
+const conParte = (m, parte) => {
+  if (!parte) return m;
+  const tipo = parte.p && typeof PARTES !== 'undefined' && PARTES[parte.p] ? PARTES[parte.p](m) : {};
+  const r = Object.assign({}, m, tipo, parte); if (m.pos) r.pos = m.pos; return r;
+};
+// cambios de una pista en segundos desde el primer golpe del click. Con cuenta (compases de click antes de la musica, a 4
+// tiempos), la musica parte despues de la cuenta: el primer cambio va en el golpe siguiente a la cuenta (g) y los demas, corridos.
+const cuentaDe = p => p.cuenta ? p.cuenta * 4 * 60 / p.bpm : 0;
+const cuesDe = p => { const d = cuentaDe(p); return p.c.map(([seg, n, parte], k) => ({ seg: Math.round((d + seg) * 1000) / 1000, golpe: d && k === 0 && seg === 0 ? p.cuenta * 4 + 1 : 0, n, parte })); };
 
 
 function programaTxt(){
   const L = [];
-  PISTAS.forEach(p => { L.push('MIX|' + p.id + '|' + p.t + '|' + p.dur);
-    p.c.forEach(([seg, n, parte]) => { const i = porN(n), m = ORDEN[i], mp = conParte(m, parte);
-      L.push('CUE|s|' + seg + '|' + i + '|' + m.grupo + ' \u00b7 ' + m.t + (parte && parte.parte ? ' \u00b7 ' + parte.parte : '')); lineasDe(mp).forEach(l => L.push(l)); }); });
+  PISTAS.forEach(p => { L.push('MIX|' + p.id + '|' + p.t + '|' + Math.round((cuentaDe(p) + p.dur) * 10) / 10);
+    cuesDe(p).forEach(({seg, golpe, n, parte}) => { const i = porN(n), m = ORDEN[i], mp = conParte(m, parte);
+      L.push('CUE|' + (golpe ? 'g|' + golpe : 's|' + seg) + '|' + i + '|' + m.grupo + ' \u00b7 ' + m.t + (parte && parte.parte ? ' \u00b7 ' + parte.parte : '')); lineasDe(mp).forEach(l => L.push(l)); }); });
   return L.join('\n');
 }
-return { EVENTO, ORDEN, PISTAS, COL, lineasDe, conParte, programaTxt, porN, nCan, ponerConf(c){ conf = c; G = {}; c.grupos.forEach(g => G[g.id] = g); } };
+return { EVENTO, ORDEN, PISTAS, COL, lineasDe, conParte, cuesDe, cuentaDe, programaTxt, porN, PARTES: typeof PARTES !== "undefined" ? PARTES : {}, nCan, ponerConf(c){ conf = c; G = {}; c.grupos.forEach(g => G[g.id] = g); } };
 })();
 
 </script>
@@ -410,8 +532,11 @@ SHOW.ponerConf(CONF);
 const G = {}; CONF.grupos.forEach(g => G[g.id] = g);
 const ch = (id, k) => G[id] && G[id].canales[k] ? G[id].direccion - 1 + G[id].canales[k] : 0;
 // audio de cada pista: off = segundo del archivo donde suena el primer golpe del click
-const ORDEN = SHOW.ORDEN, PISTAS = SHOW.PISTAS, AUDIO = {};
-PISTAS.forEach(p => AUDIO[p.id] = p.audio ? { f:'audio/' + p.audio, off:p.off || 0 } : null);
+// el audio del simulador trae la cuenta de 2 compases pegada adelante: el primer golpe de la cuenta suena en el segundo 0,05
+// del archivo (lo mismo que ve el notebook: cuenta desde el primer golpe del click)
+const ORDEN = SHOW.ORDEN, PISTAS = SHOW.PISTAS, AUDIO = {}, CC = {};
+PISTAS.forEach(p => { AUDIO[p.id] = p.audio ? { f:'audio/' + p.audio, off:0.05 } : null; CC[p.id] = SHOW.cuesDe(p).map(c => [c.seg, c.n, c.parte]); });
+const cuenta = p => SHOW.cuentaDe(p);
 { const E = SHOW.EVENTO, n = CONF.grupos.reduce((a, g) => a + (g.equipos || 1), 0);
   document.getElementById('tit').textContent = 'Luces de Eventos · ' + E.nombre; document.title = E.nombre + ' · Luces de Eventos';
   document.getElementById('sub').textContent = [E.lugar, E.fecha].filter(Boolean).join(' · ') + ' · ' + n + ' equipos en ' + CONF.grupos.length + ' grupos, como salen del notebook con cada pista.';
@@ -420,21 +545,21 @@ const m = new KRBMotor(CONF);
 let pendiente = null, pista = null, audio = null, tocando = false, s = 0, sUlt = 0, cueAct = -2, relojSinAudio = 0, tSin = 0, idxAct = -1;
 const $ = id => document.getElementById(id);
 const mmss = x => { x = Math.max(0, Math.round(x)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
-const durDe = p => (audio && isFinite(audio.duration) ? audio.duration - AUDIO[p.id].off : (p.dur || 240));
+const durDe = p => (audio && isFinite(audio.duration) ? audio.duration - AUDIO[p.id].off : cuenta(p) + (p.dur || 240));
 
 let parteAct = null;
 function ponerEscena(i, t, parte){                // lo que hace el notebook al llegar un cambio del click (PonerDesdeClick)
   const o = ORDEN[i]; if (!o) return;
   m.paso(t); m.dj(i, o.grupo + ' · ' + o.t, true); m.escena(SHOW.lineasDe(SHOW.conParte(o, parte)).join('\n')); idxAct = i; parteAct = parte || null; pintarTexto();
 }
-function cueEn(p, x){ let k = -1; p.c.forEach(([seg], j) => { if (x >= seg) k = j; }); return k; }
+function cueEn(p, x){ let k = -1; CC[p.id].forEach(([seg], j) => { if (x >= seg) k = j; }); return k; }
 // salto (barra o pista nueva): se rearma como si el show viniera de la cancion anterior
 function rearmar(){
   const p = pista; const k = cueEn(p, s);
   if (k < 0){ cueAct = -1; m.paso(Math.max(s, m.tiempo())); return; }
-  const [seg, n, parte] = p.c[k], i = SHOW.porN(n);
+  const c = CC[p.id], [seg, n, parte] = c[k], i = SHOW.porN(n);
   m.reiniciar(seg - 4);
-  if (k > 0) ponerEscena(SHOW.porN(p.c[k - 1][1]), seg - 4, p.c[k - 1][2]); else if (i > 0) ponerEscena(i - 1, seg - 4);
+  if (k > 0) ponerEscena(SHOW.porN(c[k - 1][1]), seg - 4, c[k - 1][2]); else if (i > 0) ponerEscena(i - 1, seg - 4);
   ponerEscena(i, seg, parte); m.paso(s); cueAct = k;
 }
 function elegir(id, sinTocar){
@@ -442,7 +567,7 @@ function elegir(id, sinTocar){
   pendiente = null; pista = PISTAS.find(p => p.id === id); s = 0; sUlt = 0; cueAct = -2;
   const a = AUDIO[id];
   if (a){ audio = new Audio(a.f); audio.preload = 'auto'; audio.addEventListener('ended', () => { tocando = false; $('play').textContent = '▶ Play'; }); audio.addEventListener('loadedmetadata', pintarTexto); s = -a.off; }
-  m.reiniciar(s - 4); const i0 = SHOW.porN(pista.c[0][1]); if (i0 > 0) ponerEscena(i0 - 1, s - 4); m.paso(s);
+  m.reiniciar(s - 4); const i0 = SHOW.porN(CC[pista.id][0][1]); if (i0 > 0) ponerEscena(i0 - 1, s - 4); m.paso(s);
   document.querySelectorAll('#pistas button').forEach(b => b.classList.toggle('on', b.dataset.p === id));
   pintarTexto(); if (!sinTocar) tocar();
 }
@@ -465,12 +590,12 @@ $('previa').onclick = () => { if (audio) audio.pause(); tocando = false; $('play
   document.querySelectorAll('#pistas button').forEach(b => b.classList.remove('on')); m.reiniciar(0); ponerEscena(0, 0); };
 $('barra').oninput = () => { if (!pista) return; const d = durDe(pista), x = $('barra').value / 1000 * d;
   irA(x); };
-$('pistas').innerHTML = PISTAS.map(p => `<button data-p="${p.id}">${p.t}<small>${p.c.length} ${p.c.length > 1 ? 'canciones' : 'canción'}${AUDIO[p.id] ? '' : ' · sin audio'}</small></button>`).join('');
+$('pistas').innerHTML = PISTAS.map(p => `<button data-p="${p.id}">${p.t}<small>${new Set(p.c.map(c => c[1])).size > 1 ? new Set(p.c.map(c => c[1])).size + ' canciones' : 'canción'} · ${p.c.length} cambios${p.sinGrabacion ? ' · sin grabación' : ''}</small></button>`).join('');
 document.querySelectorAll('#pistas button').forEach(b => b.onclick = () => elegir(b.dataset.p));
 // saltar directo a una cancion: elige su pista y adelanta al segundo donde parte
 $('canciones').innerHTML = ORDEN.filter(o => o.n).map(o => `<button data-n="${o.n}" title="${o.t}">${o.n}</button>`).join('');
 document.querySelectorAll('#canciones button').forEach(b => b.onclick = () => { const n = +b.dataset.n, p = PISTAS.find(q => q.c.some(c => c[1] === n)); if (!p) return;
-  elegir(p.id, true); irA(p.c.find(c => c[1] === n)[0] + 0.05); tocar(); });
+  elegir(p.id, true); irA(CC[p.id].find(c => c[1] === n)[0] + 0.05); tocar(); });
 
 function pintarTexto(){
   const o = ORDEN[idxAct];
@@ -481,9 +606,11 @@ function pintarTexto(){
 }
 function pintarReloj(){
   if (!pista){ $('reloj').textContent = 'Previa'; $('prox').textContent = 'Elige una pista y dale Play'; return; }
-  const d = durDe(pista); $('reloj').textContent = mmss(s) + ' / ' + mmss(d);
-  const k = cueEn(pista, s), sig = pista.c[k + 1];
-  $('prox').textContent = s < 0 ? 'Esperando el primer golpe del click' : sig ? 'Próxima canción en ' + mmss(sig[0] - s) : pista.t;
+  const d = durDe(pista), cu = cuenta(pista); $('reloj').textContent = (s < cu ? '-' + mmss(cu - s) : mmss(s - cu)) + ' / ' + mmss(d - cu);
+  const k = cueEn(pista, s), c = CC[pista.id], sig = c[k + 1];
+  if (s < 0) $('prox').textContent = 'Esperando el primer golpe del click';
+  else if (s < cu){ const g = Math.floor(s / (60 / pista.bpm)); $('prox').textContent = 'Cuenta: compás ' + (Math.floor(g / 4) + 1) + ' de ' + pista.cuenta + ' · tiempo ' + (g % 4 + 1) + ' (las luces parten después de la cuenta)'; }
+  else $('prox').textContent = sig ? 'Viene: ' + (sig[2] && sig[2].parte ? sig[2].parte : '') + (sig[1] !== c[k][1] ? ' · ' + ORDEN[SHOW.porN(sig[1])].t : '') + ' en ' + mmss(sig[0] - s) : pista.t;
   if (document.activeElement !== $('barra')) $('barra').value = Math.round(Math.max(0, s) / d * 1000);
 }
 
@@ -495,7 +622,9 @@ const cv = $('cv'), cx = cv.getContext('2d'), W = 1280, H = 720, EJE = 632, HOR 
 const capa = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
 const cSalon = capa(), cLuz = capa(), lx = cLuz.getContext('2d');
 const F = m.frame, v = (id, k) => { const c = ch(id, k); return c ? F[c] : 0; };
-function luzPar(id){ const d = v(id, 'dimmer') / 255, w = v(id, 'w'), a = v(id, 'ambar');
+// estrobo del equipo (canal strobe): en el simulador, parpadeo mas rapido cuanto mas alto el valor (el modelo real: SUPUESTO)
+const destello = id => { const e = v(id, 'strobe'); if (!e) return 1; const hz = 3 + e / 255 * 12; return (performance.now() / 1000 * hz) % 1 < 0.3 ? 1 : 0; };
+function luzPar(id){ const d = v(id, 'dimmer') / 255 * destello(id), w = v(id, 'w'), a = v(id, 'ambar');
   return [Math.min(255, (v(id, 'r') + w + a) * d), Math.min(255, (v(id, 'g') + w * 0.95 + a * 0.55) * d), Math.min(255, (v(id, 'b') + w * 0.85 + v(id, 'uv') * 0.6) * d)]; }
 function luzCab(id){ const d = v(id, 'dimmer') / 255, w = v(id, 'w');
   return [Math.min(255, (v(id, 'r') + w) * d), Math.min(255, (v(id, 'g') + w * 0.95) * d), Math.min(255, (v(id, 'b') + w * 0.9) * d)]; }
@@ -516,8 +645,8 @@ const ATRIL_D = 403;                                           // pie del atril 
 const lamparas = lado => { const x0 = lado < 0 ? ATRIL_D : espejo(ATRIL_D), dentro = lado < 0 ? 1 : -1;
   return { frente:[x0 + dentro * 10, x0 + dentro * 30], pared:[x0 - dentro * 30, x0 - dentro * 10] }; };
 // la banda (vista desde el publico): el baterista bien atras, justo delante de los perimetrales; adelante el guitarrista a la
-// izquierda, los 3 cantantes al centro y el bajista en la punta derecha (5 personas adelante)
-const GUITARRA = 482, BAJO = 782, CANTANTES = [567, 632, 697], PIE_C = 413, KIT_Y = 374;
+// izquierda, los cantantes al centro y el bajista en la punta derecha
+const GUITARRA = 482, BAJO = 782, CANTANTES = [585, 680], PIE_C = 413, KIT_Y = 374;
 // el frente va cruzado: el atril izquierdo da al bajista y a los cantantes; el derecho, al guitarrista y a los cantantes
 const BLANCOS = [[-1, BAJO], [-1, EJE - 40], [1, GUITARRA], [1, EJE + 40]];   // en cada atril: el de adentro a los cantantes, el otro cruzado
 function persona(c, x, pie, alto, col){
@@ -662,6 +791,18 @@ function pintarEquipos(){
     const vis = c.map(x => Math.round(x / k * 255)); return `<div><i style="background:${fuerza(c) > 0.02 ? rgba(vis, 1) : '#000'}"></i><b>${g.nombre}</b><span>${g.direccion} · ${g.equipos || 1}× · ${Math.round(v(g.id, 'dimmer') / 2.55)}%</span></div>`; }).join('');
   $('eq').innerHTML = html;
 }
+// ---------- lista de partes de cada cancion (para que Cote revise) ----------
+const tablaPartes = () => PISTAS.map(p => { const cu = cuenta(p);
+  const ini = {}; CC[p.id].forEach(([seg, n]) => { if (!(n in ini)) ini[n] = seg; });
+  const filas = CC[p.id].map(([seg, n, parte], j) => { const o = ORDEN[SHOW.porN(n)], q = SHOW.conParte(o, parte), d = parte && parte.p && SHOW.PARTES[parte.p] ? SHOW.PARTES[parte.p](o).desc : '';
+    const pal = q.corte || q.golpe ? '' : (q.pal || []).join(', ');
+    return `<tr data-p="${p.id}" data-s="${seg}"><td>${mmss(seg - ini[n])}</td><td>${mmss(seg - cu)}</td><td>${o.n}. ${o.t}</td><td><b>${parte && parte.parte ? parte.parte : ''}</b></td><td>${d}${pal ? ' <span class="pal">(' + pal + ')</span>' : ''}</td></tr>`; }).join('');
+  return `<details class="tp"><summary><b>${p.t}</b> · cuenta de ${p.cuenta} compases a ${p.bpm} bpm (${cu.toFixed(1)} s) · ${CC[p.id].length} cambios${p.sinGrabacion ? ' · sin grabación del ensayo' : ''}</summary><div class="tw"><table><thead><tr><th>En la canción</th><th>En la pista</th><th>Canción</th><th>Parte</th><th>Qué hace la luz</th></tr></thead><tbody>${filas}</tbody></table></div></details>`; }).join('');
+$('partes').innerHTML = tablaPartes();
+document.querySelectorAll('#partes tr[data-p]').forEach(r => r.onclick = () => { const id = r.dataset.p, x = +r.dataset.s; if (!pista || pista.id !== id) elegir(id, true); irA(x + 0.05); if (!tocando) tocar(); });
+let filaAct = null;
+function pintarPartes(){ const k = pista ? cueEn(pista, s) : -1; const f = k >= 0 ? document.querySelector(`#partes tr[data-p="${pista.id}"][data-s="${CC[pista.id][k][0]}"]`) : null;
+  if (f === filaAct) return; if (filaAct) filaAct.classList.remove('on'); filaAct = f; if (f) f.classList.add('on'); }
 // ---------- bucle ----------
 let tEq = 0;
 function cuadro(now){
@@ -671,7 +812,8 @@ function cuadro(now){
   }
   if (pista){
     if (s < sUlt - 0.5 || s > sUlt + 2) rearmar();
-    else { const k = cueEn(pista, s); if (k !== cueAct && k >= 0){ for (let j = Math.max(cueAct + 1, 0); j <= k; j++) ponerEscena(SHOW.porN(pista.c[j][1]), pista.c[j][0], pista.c[j][2]); cueAct = k; } }
+    else { const k = cueEn(pista, s); if (k !== cueAct && k >= 0){ for (let j = Math.max(cueAct + 1, 0); j <= k; j++){ const c = CC[pista.id][j]; ponerEscena(SHOW.porN(c[1]), c[0], c[2]); } cueAct = k; } }
+    pintarPartes();
     m.paso(Math.max(s, m.tiempo())); sUlt = s;
   } else m.paso(m.tiempo() + 1 / 60);
   dibujar(); pintarReloj();

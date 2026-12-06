@@ -73,3 +73,16 @@ SUPUESTOS (hay que confirmarlos; estan anotados en luces.json y en programa.js)
    todavia no se conoce: el gobo del techo queda como lo tenga el equipo.
 3. Las posiciones de las cabezas se ajustan en el lugar.
 4. En el dibujo del salon aparecen 4 perimetrales; Cote indico 5 (PER1 a PER5). Se dejaron 5.
+
+CUENTA DE 2 COMPASES Y CANCIONES POR PARTES (6 dic, propuesta nueva)
+- Cada pista parte con 2 compases de cuenta en el click (8 golpes al tempo de la pista). La cuenta no es parte
+  de la cancion: el notebook espera la cuenta y las luces parten en el golpe 9 (el primer tiempo de la musica).
+  Si el click de la pista NO trae la cuenta, hay que quitar "cuenta:2" de esa pista en programa.js.
+- Cada cancion va por partes: intro, estrofas, pre-coros, coros, puentes, interludios, cortes y final.
+  Estrofa: colores de la cancion con acento en el primer tiempo. Pre-coro: persecucion al pulso.
+  Coro: colores del coro (contrastan), todo arriba, cabezas barriendo al publico. Interludio: estrobo en los
+  laterales (81) y cabezas moviendose. Corte: negro de golpe (el frente queda bajo). Golpe: todo blanco al volver.
+- Las partes salen de un analisis automatico del audio del ensayo (pulso, energia, partes que se repiten y
+  cortes): los nombres son la mejor estimacion; se confirman en el ensayo. La lista de cada cancion, con el
+  segundo en que parte cada parte, esta en el simulador ("Partes de cada cancion").
+- Sexo y Don't Stop Believin' no estan en las grabaciones del ensayo: van con el largo del disco y partes SUPUESTAS.

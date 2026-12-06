@@ -42,6 +42,16 @@ h2{font:800 22px/1.1 'Big Shoulders Display',Manrope,sans-serif;margin:22px 0 8p
 .eq span{color:var(--sub);margin-left:auto;font-variant-numeric:tabular-nums}
 .nota{color:var(--sub);font-size:14px;max-width:80ch}
 details summary{cursor:pointer;color:var(--sub);margin-top:16px}
+details.tp{margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 12px}
+details.tp summary{color:var(--ink);margin:0}
+.tw{overflow-x:auto;margin-top:8px}
+.tw table{border-collapse:collapse;width:100%;font-size:14px;min-width:560px}
+.tw th{text-align:left;color:var(--sub);font-weight:600;border-bottom:1px solid var(--line);padding:4px 8px}
+.tw td{border-bottom:1px solid var(--line);padding:5px 8px;vertical-align:top}
+.tw td:nth-child(-n+2){font-variant-numeric:tabular-nums;white-space:nowrap}
+.tw tr[data-p]{cursor:pointer}.tw tr[data-p]:hover td{background:#1d1a26}
+.tw tr.on td{background:#2a2412;color:var(--oro)}
+.tw .pal{color:var(--sub)}
 @media(max-width:600px){.info{grid-template-columns:1fr}.reloj,.prox{text-align:left}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -62,10 +72,13 @@ details summary{cursor:pointer;color:var(--sub);margin-top:16px}
   </div>
   <div class="pistas" id="pistas"></div>
   <div class="canciones" id="canciones"></div>
+  <h2>Partes de cada canción</h2>
+  <p class="nota">Cada pista parte con 2 compases de cuenta; «En la canción»: segundo desde que empieza esa canción; «En la pista»: desde el primer tiempo de la música de la pista (después de la cuenta). Toca una fila para escucharla desde ahí.</p>
+  <div id="partes"></div>
   <h2 id="eqT">Los equipos ahora</h2>
   <div class="eq" id="eq"></div>
   <details><summary>Cómo funciona y qué es supuesto</summary>
-    <p class="nota">Cada pista parte con el primer golpe del click y las canciones cambian en el segundo programado, igual que en el notebook. El programa es el del evento (programa.js), las escenas se arman igual que en el panel y el motor es una copia línea por línea del motor del notebook (fundidos, efectos y reglas: sin estrobo en la Previa, verde solo en las canciones marcadas). Izquierda y derecha van en espejo: cada par comparte dirección y la cabeza derecha lleva Pan inverso. Supuestos: dónde cambia cada canción en los mixes sin click (estimado por la música); los canales de cada modelo, hasta que José confirme; la posición de las cabezas (techo, escenario, público) se ajusta en el lugar; el gobo del techo es solo un dibujo. Las pistas sin audio corren con reloj. Pausa congela la imagen.</p>
+    <p class="nota">Cada pista parte con 2 compases de cuenta en el click (la cuenta no es parte de la canción: las luces parten en el golpe siguiente) y cada parte de cada canción cambia en el segundo programado, igual que en el notebook. Las partes (intro, estrofa, pre-coro, coro, puente, interludio, cortes y final) salen de un análisis automático del audio del ensayo: pulso, energía, partes que se repiten y cortes; hay que confirmarlas en el ensayo. El programa es el del evento (programa.js), las escenas se arman igual que en el panel y el motor es una copia línea por línea del motor del notebook (fundidos, efectos y reglas: sin estrobo en la Previa, verde solo en las canciones marcadas). Izquierda y derecha van en espejo: cada par comparte dirección y la cabeza derecha lleva Pan inverso. Supuestos: el nombre de cada parte; dónde cambia cada canción en el Mix 4 (estimado por la música; en los Mix 2 y 3 se midió con las grabaciones sueltas del ensayo); Sexo y Don't Stop Believin' no están en las grabaciones del ensayo: suenan solo la cuenta y el reloj, con partes estimadas por el largo del disco; el estrobo en el simulador es un parpadeo de muestra; los canales de cada modelo, hasta que José confirme; la posición de las cabezas (techo, escenario, público) se ajusta en el lugar; el gobo del techo es solo un dibujo. Las pistas sin audio corren con reloj. Pausa congela la imagen.</p>
   </details>
 </div>
 
@@ -82,8 +95,11 @@ SHOW.ponerConf(CONF);
 const G = {}; CONF.grupos.forEach(g => G[g.id] = g);
 const ch = (id, k) => G[id] && G[id].canales[k] ? G[id].direccion - 1 + G[id].canales[k] : 0;
 // audio de cada pista: off = segundo del archivo donde suena el primer golpe del click
-const ORDEN = SHOW.ORDEN, PISTAS = SHOW.PISTAS, AUDIO = {};
-PISTAS.forEach(p => AUDIO[p.id] = p.audio ? { f:'audio/' + p.audio, off:p.off || 0 } : null);
+// el audio del simulador trae la cuenta de 2 compases pegada adelante: el primer golpe de la cuenta suena en el segundo 0,05
+// del archivo (lo mismo que ve el notebook: cuenta desde el primer golpe del click)
+const ORDEN = SHOW.ORDEN, PISTAS = SHOW.PISTAS, AUDIO = {}, CC = {};
+PISTAS.forEach(p => { AUDIO[p.id] = p.audio ? { f:'audio/' + p.audio, off:0.05 } : null; CC[p.id] = SHOW.cuesDe(p).map(c => [c.seg, c.n, c.parte]); });
+const cuenta = p => SHOW.cuentaDe(p);
 { const E = SHOW.EVENTO, n = CONF.grupos.reduce((a, g) => a + (g.equipos || 1), 0);
   document.getElementById('tit').textContent = 'Luces de Eventos · ' + E.nombre; document.title = E.nombre + ' · Luces de Eventos';
   document.getElementById('sub').textContent = [E.lugar, E.fecha].filter(Boolean).join(' · ') + ' · ' + n + ' equipos en ' + CONF.grupos.length + ' grupos, como salen del notebook con cada pista.';
@@ -92,21 +108,21 @@ const m = new KRBMotor(CONF);
 let pendiente = null, pista = null, audio = null, tocando = false, s = 0, sUlt = 0, cueAct = -2, relojSinAudio = 0, tSin = 0, idxAct = -1;
 const $ = id => document.getElementById(id);
 const mmss = x => { x = Math.max(0, Math.round(x)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
-const durDe = p => (audio && isFinite(audio.duration) ? audio.duration - AUDIO[p.id].off : (p.dur || 240));
+const durDe = p => (audio && isFinite(audio.duration) ? audio.duration - AUDIO[p.id].off : cuenta(p) + (p.dur || 240));
 
 let parteAct = null;
 function ponerEscena(i, t, parte){                // lo que hace el notebook al llegar un cambio del click (PonerDesdeClick)
   const o = ORDEN[i]; if (!o) return;
   m.paso(t); m.dj(i, o.grupo + ' · ' + o.t, true); m.escena(SHOW.lineasDe(SHOW.conParte(o, parte)).join('\n')); idxAct = i; parteAct = parte || null; pintarTexto();
 }
-function cueEn(p, x){ let k = -1; p.c.forEach(([seg], j) => { if (x >= seg) k = j; }); return k; }
+function cueEn(p, x){ let k = -1; CC[p.id].forEach(([seg], j) => { if (x >= seg) k = j; }); return k; }
 // salto (barra o pista nueva): se rearma como si el show viniera de la cancion anterior
 function rearmar(){
   const p = pista; const k = cueEn(p, s);
   if (k < 0){ cueAct = -1; m.paso(Math.max(s, m.tiempo())); return; }
-  const [seg, n, parte] = p.c[k], i = SHOW.porN(n);
+  const c = CC[p.id], [seg, n, parte] = c[k], i = SHOW.porN(n);
   m.reiniciar(seg - 4);
-  if (k > 0) ponerEscena(SHOW.porN(p.c[k - 1][1]), seg - 4, p.c[k - 1][2]); else if (i > 0) ponerEscena(i - 1, seg - 4);
+  if (k > 0) ponerEscena(SHOW.porN(c[k - 1][1]), seg - 4, c[k - 1][2]); else if (i > 0) ponerEscena(i - 1, seg - 4);
   ponerEscena(i, seg, parte); m.paso(s); cueAct = k;
 }
 function elegir(id, sinTocar){
@@ -114,7 +130,7 @@ function elegir(id, sinTocar){
   pendiente = null; pista = PISTAS.find(p => p.id === id); s = 0; sUlt = 0; cueAct = -2;
   const a = AUDIO[id];
   if (a){ audio = new Audio(a.f); audio.preload = 'auto'; audio.addEventListener('ended', () => { tocando = false; $('play').textContent = '▶ Play'; }); audio.addEventListener('loadedmetadata', pintarTexto); s = -a.off; }
-  m.reiniciar(s - 4); const i0 = SHOW.porN(pista.c[0][1]); if (i0 > 0) ponerEscena(i0 - 1, s - 4); m.paso(s);
+  m.reiniciar(s - 4); const i0 = SHOW.porN(CC[pista.id][0][1]); if (i0 > 0) ponerEscena(i0 - 1, s - 4); m.paso(s);
   document.querySelectorAll('#pistas button').forEach(b => b.classList.toggle('on', b.dataset.p === id));
   pintarTexto(); if (!sinTocar) tocar();
 }
@@ -137,12 +153,12 @@ $('previa').onclick = () => { if (audio) audio.pause(); tocando = false; $('play
   document.querySelectorAll('#pistas button').forEach(b => b.classList.remove('on')); m.reiniciar(0); ponerEscena(0, 0); };
 $('barra').oninput = () => { if (!pista) return; const d = durDe(pista), x = $('barra').value / 1000 * d;
   irA(x); };
-$('pistas').innerHTML = PISTAS.map(p => `<button data-p="${p.id}">${p.t}<small>${p.c.length} ${p.c.length > 1 ? 'canciones' : 'canción'}${AUDIO[p.id] ? '' : ' · sin audio'}</small></button>`).join('');
+$('pistas').innerHTML = PISTAS.map(p => `<button data-p="${p.id}">${p.t}<small>${new Set(p.c.map(c => c[1])).size > 1 ? new Set(p.c.map(c => c[1])).size + ' canciones' : 'canción'} · ${p.c.length} cambios${p.sinGrabacion ? ' · sin grabación' : ''}</small></button>`).join('');
 document.querySelectorAll('#pistas button').forEach(b => b.onclick = () => elegir(b.dataset.p));
 // saltar directo a una cancion: elige su pista y adelanta al segundo donde parte
 $('canciones').innerHTML = ORDEN.filter(o => o.n).map(o => `<button data-n="${o.n}" title="${o.t}">${o.n}</button>`).join('');
 document.querySelectorAll('#canciones button').forEach(b => b.onclick = () => { const n = +b.dataset.n, p = PISTAS.find(q => q.c.some(c => c[1] === n)); if (!p) return;
-  elegir(p.id, true); irA(p.c.find(c => c[1] === n)[0] + 0.05); tocar(); });
+  elegir(p.id, true); irA(CC[p.id].find(c => c[1] === n)[0] + 0.05); tocar(); });
 
 function pintarTexto(){
   const o = ORDEN[idxAct];
@@ -153,9 +169,11 @@ function pintarTexto(){
 }
 function pintarReloj(){
   if (!pista){ $('reloj').textContent = 'Previa'; $('prox').textContent = 'Elige una pista y dale Play'; return; }
-  const d = durDe(pista); $('reloj').textContent = mmss(s) + ' / ' + mmss(d);
-  const k = cueEn(pista, s), sig = pista.c[k + 1];
-  $('prox').textContent = s < 0 ? 'Esperando el primer golpe del click' : sig ? 'Próxima canción en ' + mmss(sig[0] - s) : pista.t;
+  const d = durDe(pista), cu = cuenta(pista); $('reloj').textContent = (s < cu ? '-' + mmss(cu - s) : mmss(s - cu)) + ' / ' + mmss(d - cu);
+  const k = cueEn(pista, s), c = CC[pista.id], sig = c[k + 1];
+  if (s < 0) $('prox').textContent = 'Esperando el primer golpe del click';
+  else if (s < cu){ const g = Math.floor(s / (60 / pista.bpm)); $('prox').textContent = 'Cuenta: compás ' + (Math.floor(g / 4) + 1) + ' de ' + pista.cuenta + ' · tiempo ' + (g % 4 + 1) + ' (las luces parten después de la cuenta)'; }
+  else $('prox').textContent = sig ? 'Viene: ' + (sig[2] && sig[2].parte ? sig[2].parte : '') + (sig[1] !== c[k][1] ? ' · ' + ORDEN[SHOW.porN(sig[1])].t : '') + ' en ' + mmss(sig[0] - s) : pista.t;
   if (document.activeElement !== $('barra')) $('barra').value = Math.round(Math.max(0, s) / d * 1000);
 }
 
@@ -167,7 +185,9 @@ const cv = $('cv'), cx = cv.getContext('2d'), W = 1280, H = 720, EJE = 632, HOR 
 const capa = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
 const cSalon = capa(), cLuz = capa(), lx = cLuz.getContext('2d');
 const F = m.frame, v = (id, k) => { const c = ch(id, k); return c ? F[c] : 0; };
-function luzPar(id){ const d = v(id, 'dimmer') / 255, w = v(id, 'w'), a = v(id, 'ambar');
+// estrobo del equipo (canal strobe): en el simulador, parpadeo mas rapido cuanto mas alto el valor (el modelo real: SUPUESTO)
+const destello = id => { const e = v(id, 'strobe'); if (!e) return 1; const hz = 3 + e / 255 * 12; return (performance.now() / 1000 * hz) % 1 < 0.3 ? 1 : 0; };
+function luzPar(id){ const d = v(id, 'dimmer') / 255 * destello(id), w = v(id, 'w'), a = v(id, 'ambar');
   return [Math.min(255, (v(id, 'r') + w + a) * d), Math.min(255, (v(id, 'g') + w * 0.95 + a * 0.55) * d), Math.min(255, (v(id, 'b') + w * 0.85 + v(id, 'uv') * 0.6) * d)]; }
 function luzCab(id){ const d = v(id, 'dimmer') / 255, w = v(id, 'w');
   return [Math.min(255, (v(id, 'r') + w) * d), Math.min(255, (v(id, 'g') + w * 0.95) * d), Math.min(255, (v(id, 'b') + w * 0.9) * d)]; }
@@ -188,8 +208,8 @@ const ATRIL_D = 403;                                           // pie del atril 
 const lamparas = lado => { const x0 = lado < 0 ? ATRIL_D : espejo(ATRIL_D), dentro = lado < 0 ? 1 : -1;
   return { frente:[x0 + dentro * 10, x0 + dentro * 30], pared:[x0 - dentro * 30, x0 - dentro * 10] }; };
 // la banda (vista desde el publico): el baterista bien atras, justo delante de los perimetrales; adelante el guitarrista a la
-// izquierda, los 3 cantantes al centro y el bajista en la punta derecha (5 personas adelante)
-const GUITARRA = 482, BAJO = 782, CANTANTES = [567, 632, 697], PIE_C = 413, KIT_Y = 374;
+// izquierda, los cantantes al centro y el bajista en la punta derecha
+const GUITARRA = 482, BAJO = 782, CANTANTES = [585, 680], PIE_C = 413, KIT_Y = 374;
 // el frente va cruzado: el atril izquierdo da al bajista y a los cantantes; el derecho, al guitarrista y a los cantantes
 const BLANCOS = [[-1, BAJO], [-1, EJE - 40], [1, GUITARRA], [1, EJE + 40]];   // en cada atril: el de adentro a los cantantes, el otro cruzado
 function persona(c, x, pie, alto, col){
@@ -334,6 +354,18 @@ function pintarEquipos(){
     const vis = c.map(x => Math.round(x / k * 255)); return `<div><i style="background:${fuerza(c) > 0.02 ? rgba(vis, 1) : '#000'}"></i><b>${g.nombre}</b><span>${g.direccion} · ${g.equipos || 1}× · ${Math.round(v(g.id, 'dimmer') / 2.55)}%</span></div>`; }).join('');
   $('eq').innerHTML = html;
 }
+// ---------- lista de partes de cada cancion (para que Cote revise) ----------
+const tablaPartes = () => PISTAS.map(p => { const cu = cuenta(p);
+  const ini = {}; CC[p.id].forEach(([seg, n]) => { if (!(n in ini)) ini[n] = seg; });
+  const filas = CC[p.id].map(([seg, n, parte], j) => { const o = ORDEN[SHOW.porN(n)], q = SHOW.conParte(o, parte), d = parte && parte.p && SHOW.PARTES[parte.p] ? SHOW.PARTES[parte.p](o).desc : '';
+    const pal = q.corte || q.golpe ? '' : (q.pal || []).join(', ');
+    return `<tr data-p="${p.id}" data-s="${seg}"><td>${mmss(seg - ini[n])}</td><td>${mmss(seg - cu)}</td><td>${o.n}. ${o.t}</td><td><b>${parte && parte.parte ? parte.parte : ''}</b></td><td>${d}${pal ? ' <span class="pal">(' + pal + ')</span>' : ''}</td></tr>`; }).join('');
+  return `<details class="tp"><summary><b>${p.t}</b> · cuenta de ${p.cuenta} compases a ${p.bpm} bpm (${cu.toFixed(1)} s) · ${CC[p.id].length} cambios${p.sinGrabacion ? ' · sin grabación del ensayo' : ''}</summary><div class="tw"><table><thead><tr><th>En la canción</th><th>En la pista</th><th>Canción</th><th>Parte</th><th>Qué hace la luz</th></tr></thead><tbody>${filas}</tbody></table></div></details>`; }).join('');
+$('partes').innerHTML = tablaPartes();
+document.querySelectorAll('#partes tr[data-p]').forEach(r => r.onclick = () => { const id = r.dataset.p, x = +r.dataset.s; if (!pista || pista.id !== id) elegir(id, true); irA(x + 0.05); if (!tocando) tocar(); });
+let filaAct = null;
+function pintarPartes(){ const k = pista ? cueEn(pista, s) : -1; const f = k >= 0 ? document.querySelector(`#partes tr[data-p="${pista.id}"][data-s="${CC[pista.id][k][0]}"]`) : null;
+  if (f === filaAct) return; if (filaAct) filaAct.classList.remove('on'); filaAct = f; if (f) f.classList.add('on'); }
 // ---------- bucle ----------
 let tEq = 0;
 function cuadro(now){
@@ -343,7 +375,8 @@ function cuadro(now){
   }
   if (pista){
     if (s < sUlt - 0.5 || s > sUlt + 2) rearmar();
-    else { const k = cueEn(pista, s); if (k !== cueAct && k >= 0){ for (let j = Math.max(cueAct + 1, 0); j <= k; j++) ponerEscena(SHOW.porN(pista.c[j][1]), pista.c[j][0], pista.c[j][2]); cueAct = k; } }
+    else { const k = cueEn(pista, s); if (k !== cueAct && k >= 0){ for (let j = Math.max(cueAct + 1, 0); j <= k; j++){ const c = CC[pista.id][j]; ponerEscena(SHOW.porN(c[1]), c[0], c[2]); } cueAct = k; } }
+    pintarPartes();
     m.paso(Math.max(s, m.tiempo())); sUlt = s;
   } else m.paso(m.tiempo() + 1 / 60);
   dibujar(); pintarReloj();

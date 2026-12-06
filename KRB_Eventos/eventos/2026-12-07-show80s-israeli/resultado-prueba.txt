@@ -34,7 +34,7 @@ OK    [Click] un corte de unos segundos en medio del Mix 3 no salta a otra pista
 OK    [Click] Pausa del click: las luces no cambian solas; al volver a seguir, saltan a la cancion que va — 9 9 10
 OK    [Click] una tecla a mano funciona aunque el click este corriendo — 10 10
 OK    [Click] tocar otra pista mientras corre la corrige al instante — mix2
-OK    [Click] con Blackout puesto, el click cambia de cancion pero no vuelve a prender las luces — 12 13
+OK    [Click] con Blackout puesto, el click cambia de cancion pero no vuelve a prender las luces — 11 12
 OK    [Blackout] Blackout deja todo en 0 y al tocarlo otra vez vuelve — todo0=true vuelve=true
 OK    [Blackout] despues de un Blackout, tocar la cancion siguiente vuelve a prender
 OK    [Apagar] Apagar deja todos los canales de luz en 0

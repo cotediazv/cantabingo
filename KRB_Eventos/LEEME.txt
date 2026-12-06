@@ -63,7 +63,9 @@ EL DIA DEL EVENTO: CARGAR EL EVENTO
 
 LAS LUCES SIGUEN EL CLICK DE LAS PISTAS
 El click llega por el auxiliar. Cuando parte una pista, el notebook cuenta el tiempo desde el
-primer golpe y cambia solo a la cancion que corresponde. El panel queda siempre a mano para
+primer golpe y cambia solo a la cancion (y a cada parte de la cancion) que corresponde. Si la pista
+trae cuenta (cuenta:2 en programa.js = 2 compases de click antes de la musica), las luces parten
+en el primer golpe despues de la cuenta. El panel queda siempre a mano para
 corregir: tocar una cancion, Siguiente, Blackout, Estrobo o Cabezas funciona en cualquier momento.
 Arriba del recuadro del click hay un aviso: verde "Click llegando" o rojo "No llega el click".
 

@@ -49,6 +49,8 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   // y las partes de una cancion (estrofa, coro, final) que trae el programa: una de cada pista que las tenga
   const pruebas = momentos.map(i => [i, null]);
   S.PISTAS.forEach(p => { const x = p.c.find(c => c[2]); if (x) pruebas.push([S.porN(x[1]), p.c[p.c.length - 1][2] || x[2]]); });
+  // y un ejemplo de cada tipo de parte (intro, estrofa, pre-coro, coro, puente, interludio con estrobo, corte, golpe, final)
+  const tipos = new Set(); S.PISTAS.forEach(p => p.c.forEach(c => { if (c[2] && c[2].p && !tipos.has(c[2].p)){ tipos.add(c[2].p); pruebas.push([S.porN(c[1]), c[2]]); } }));
   const resumen = [];
   for (const [i, parte] of pruebas){
     const o = S.ORDEN[i], nom = o.grupo + ' · ' + o.t, lineas = S.lineasDe(S.conParte(o, parte)).join('\n');
@@ -62,7 +64,9 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
     const js = new Motor(conf); js.reiniciar(-1); js.accion('/api/apagar', 'f=0'); const antes = Array.from(js.paso(0)).slice(1); js.dj(i, nom, false); js.escena(lineas);
     const DESDE = -200, cuadros = []; for (let t = DESDE; t <= 4300; t++) cuadros.push(t < 0 ? antes : Array.from(js.paso(t / 1000)).slice(1));
     let peor = 0, peorDet = '', suma = 0, malas = 0;
-    muestras.forEach(([tm, sal]) => {
+    // el instante mismo del cambio (los primeros 40 ms) no se compara: depende de la demora de la red local, y con fundidos cortos
+    // (0,1 a 0,2 s, los golpes de las partes) unos milisegundos ya son varios puntos de diferencia
+    muestras.filter(([tm]) => tm >= 40).forEach(([tm, sal]) => {
       let mejor = 1e9, det = '';
       for (let k = Math.max(0, Math.round(tm - 100 - DESDE)); k <= Math.min(cuadros.length - 1, Math.round(tm + 100 - DESDE)); k++){
         const c = cuadros[k]; let d = 0, dc = 0; for (let x = 0; x < 512; x++){ const y = Math.abs(c[x] - sal[x]); if (y > d){ d = y; dc = x + 1; } }

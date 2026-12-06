@@ -7,60 +7,134 @@
 const EVENTO = {nombre:'Show 80s Kararock', lugar:'Estadio Israelí', fecha:'Lunes 7 de diciembre de 2026'};
 /* Estilos: calma (cambia lento y suave), ola (el color corre de un lado a otro), golpe (al pulso se alternan el fondo y los costados),
    fiesta (cada equipo cambia al pulso). mov: 0 quietas, 1 suave, 2 medio, 3 amplio. nivel: intensidad del color (0-100).
-   bpm: aproximado (no va sincronizado; solo da la velocidad). */
+   bpm: el tempo medido en el audio del ensayo (lo usan las persecuciones y los acentos al pulso; cada parte vuelve a partir
+   en su golpe). palCoro: colores del coro, que contrastan con los de la estrofa (pal). */
 const PREVIA = {id:'previa', esp:true, grupo:'Previa', t:'Previa', quien:'Antes del show', nota:'Sin estrobo. Luz de sala bonita mientras entra la gente.', pal:['ambar','rosa','morado'], estilo:'calma', bpm:60, nivel:55, frente:35, mov:1};
 const PAUSA  = {id:'pausa', esp:true, grupo:'Pausa', t:'Pausa · Presentación de la banda', quien:'Entre el bloque 3 y Kiss on My List', nota:'Frente arriba para que se vea a cada músico. Cabezas al público.', pal:['ambar','calido'], estilo:'calma', bpm:60, nivel:60, frente:100, mov:1, pos:'publico'};
 const FINAL  = {id:'final', esp:true, grupo:'Final', t:'Final · Gracias', quien:'Después del súper bis', nota:'Dorado, todo arriba, saludo final.', pal:['ambar','amarillo','calido'], estilo:'calma', bpm:70, nivel:90, frente:100, mov:1, pos:'publico'};
 const BLOQUES = [
   {t:'Bloque 1 · Mix 1', c:'var(--oro)', s:[
-    {t:'Wake Me Up Before You Go-Go', quien:'Andrés', bpm:162, pal:['amarillo','rosa','cian'], estilo:'fiesta', nivel:90, frente:100, mov:2},
-    {t:'Take On Me', quien:'Guillermo y Andrés', bpm:169, pal:['cian','azul','magenta'], estilo:'ola', nivel:90, frente:100, mov:2},
-    {t:'Footloose', quien:'Andrés', bpm:174, pal:['rojo','amarillo','ambar'], estilo:'golpe', nivel:100, frente:100, mov:3},
-    {t:'Una luna de miel en la mano', quien:'Andrés', bpm:150, pal:['rosa','amarillo','cian'], estilo:'fiesta', nivel:90, frente:100, mov:2},
-    {t:'Persiana americana', quien:'Andrés', bpm:126, pal:['morado','rojo','azul'], estilo:'ola', nivel:85, frente:95, mov:2}]},
+    {t:'Wake Me Up Before You Go-Go', quien:'Andrés', bpm:166.0, pal:['amarillo','rosa','cian'], palCoro:['cian','magenta','amarillo'], estilo:'fiesta', nivel:90, frente:100, mov:2},
+    {t:'Take On Me', quien:'Guillermo y Andrés', bpm:169.4, pal:['cian','azul','magenta'], palCoro:['amarillo','rosa','blanco'], estilo:'ola', nivel:90, frente:100, mov:2},
+    {t:'Footloose', quien:'Andrés', bpm:175.9, pal:['rojo','amarillo','ambar'], palCoro:['azul','cian','blanco'], estilo:'golpe', nivel:100, frente:100, mov:3},
+    {t:'Una luna de miel en la mano', quien:'Andrés', bpm:88.3, pal:['rosa','amarillo','cian'], palCoro:['morado','azul','rosa'], estilo:'fiesta', nivel:90, frente:100, mov:2},
+    {t:'Persiana americana', quien:'Andrés', bpm:100.8, pal:['morado','rojo','azul'], palCoro:['ambar','amarillo','rosa'], estilo:'ola', nivel:85, frente:95, mov:2}]},
   {t:'Bloque 2 · Mix 3', c:'var(--cel)', s:[
-    {t:'Need You Tonight', quien:'Guillermo', nota:'Guillermo se baja: las cabezas van solas al público. Al volver al escenario, toca «Escenario».', bpm:109, pal:['rojo','morado'], estilo:'golpe', nivel:80, frente:85, mov:1, pos:'publico'},
-    {t:'I Want to Break Free', quien:'Andrés', bpm:109, pal:['rosa','azul','blanco'], estilo:'ola', nivel:85, frente:100, mov:2},
-    {t:'Billie Jean', quien:'Loreto', bpm:117, pal:['blanco','morado','cian'], estilo:'golpe', nivel:90, frente:95, mov:1},
-    {t:'Girls Just Want to Have Fun', quien:'Loreto', bpm:120, pal:['rosa','magenta','amarillo','cian'], estilo:'fiesta', nivel:95, frente:100, mov:2},
-    {t:'Kiss', quien:'Cote', bpm:111, pal:['magenta','morado','rojo'], estilo:'golpe', nivel:90, frente:100, mov:2},
-    {t:"Livin' on a Prayer", quien:'Andrés y Loreto', bpm:123, pal:['azul','rojo','blanco'], estilo:'ola', nivel:100, frente:100, mov:3}]},
+    {t:'Need You Tonight', quien:'Guillermo', nota:'Guillermo se baja: las cabezas van solas al público. Al volver al escenario, toca «Escenario».', bpm:108.7, pal:['rojo','morado'], palCoro:['ambar','amarillo'], estilo:'golpe', nivel:80, frente:85, mov:1, pos:'publico'},
+    {t:'I Want to Break Free', quien:'Andrés', bpm:108.7, pal:['rosa','azul','blanco'], palCoro:['magenta','amarillo','cian'], estilo:'ola', nivel:85, frente:100, mov:2},
+    {t:'Billie Jean', quien:'Loreto', bpm:117.7, pal:['blanco','morado','cian'], palCoro:['amarillo','magenta','azul'], estilo:'golpe', nivel:90, frente:95, mov:1},
+    {t:'Girls Just Want to Have Fun', quien:'Loreto', bpm:120.4, pal:['rosa','magenta','amarillo','cian'], palCoro:['cian','amarillo','rosa','blanco'], estilo:'fiesta', nivel:95, frente:100, mov:2},
+    {t:'Kiss', quien:'Cote', bpm:124.0, pal:['magenta','morado','rojo'], palCoro:['blanco','cian','magenta'], estilo:'golpe', nivel:90, frente:100, mov:2},
+    {t:"Livin' on a Prayer", quien:'Andrés y Loreto', bpm:122.8, pal:['azul','rojo','blanco'], palCoro:['amarillo','rojo','blanco'], estilo:'ola', nivel:100, frente:100, mov:3}]},
   {t:'Bloque 3 · Mix 2 + pausa', c:'var(--rojo)', s:[
-    {t:'Nada personal', quien:'Andrés', bpm:118, pal:['azul','morado','cian'], estilo:'ola', nivel:80, frente:95, mov:2},
-    {t:'Prófugos', quien:'Andrés', bpm:130, pal:['rojo','ambar','morado'], estilo:'golpe', nivel:95, frente:100, mov:3},
-    {t:'Es por amor', quien:'Andrés', bpm:100, pal:['rosa','morado','ambar'], estilo:'calma', nivel:70, frente:90, mov:1},
-    {t:'Nos siguen pegando abajo', quien:'Andrés', bpm:140, pal:['rojo','blanco','azul'], estilo:'fiesta', nivel:100, frente:100, mov:3},
+    {t:'Nada personal', quien:'Andrés', bpm:124.4, pal:['azul','morado','cian'], palCoro:['magenta','rosa','blanco'], estilo:'ola', nivel:80, frente:95, mov:2},
+    {t:'Prófugos', quien:'Andrés', bpm:127.3, pal:['rojo','ambar','morado'], palCoro:['azul','blanco','cian'], estilo:'golpe', nivel:95, frente:100, mov:3},
+    {t:'Es por amor', quien:'Andrés', bpm:66.5, pal:['rosa','morado','ambar'], palCoro:['ambar','amarillo','rosa'], estilo:'calma', nivel:70, frente:90, mov:1},
+    {t:'Nos siguen pegando abajo', quien:'Andrés', bpm:150.3, pal:['rojo','blanco','azul'], palCoro:['amarillo','rojo','blanco'], estilo:'fiesta', nivel:100, frente:100, mov:3},
     PAUSA,
-    {t:'Kiss on My List', quien:'Andrés y Loreto', bpm:128, pal:['rosa','cian','amarillo'], estilo:'ola', nivel:90, frente:100, mov:2}]},
+    {t:'Kiss on My List', quien:'Andrés y Loreto', bpm:121.9, pal:['rosa','cian','amarillo'], palCoro:['magenta','amarillo','azul'], estilo:'ola', nivel:90, frente:100, mov:2}]},
   {t:'El quiebre · Enanitos Verdes', c:'var(--mag)', s:[
-    {t:'Lamento boliviano', quien:'Guillermo', bpm:92, pal:['ambar','rojo','morado'], estilo:'calma', nivel:80, frente:95, mov:1},
-    {t:'Te vi en un tren', quien:'Guillermo', bpm:140, pal:['cian','morado','amarillo'], estilo:'ola', nivel:90, frente:100, mov:2},
-    {t:'El extraño de pelo largo', quien:'Guillermo', bpm:126, pal:['rojo','amarillo','azul'], estilo:'fiesta', nivel:95, frente:100, mov:3},
-    {t:'La muralla verde', quien:'Guillermo', nota:'Guillermo se baja: las cabezas van solas al público. Va en verde (Cote: «Usa todos los colores»).', bpm:150, pal:['verde','verdeagua','verde'], verde:true, estilo:'golpe', nivel:95, frente:100, mov:2, pos:'publico'},
-    {t:'Sexo', quien:'Primera despedida', bpm:132, pal:['rojo','magenta','morado'], estilo:'fiesta', nivel:100, frente:100, mov:3}]},
+    {t:'Lamento boliviano', quien:'Guillermo', bpm:123.5, pal:['ambar','rojo','morado'], palCoro:['cian','azul','blanco'], estilo:'calma', nivel:80, frente:95, mov:1},
+    {t:'Te vi en un tren', quien:'Guillermo', bpm:136.9, pal:['cian','morado','amarillo'], palCoro:['rojo','amarillo','rosa'], estilo:'ola', nivel:90, frente:100, mov:2},
+    {t:'El extraño de pelo largo', quien:'Guillermo', bpm:137.9, pal:['rojo','amarillo','azul'], palCoro:['magenta','cian','blanco'], estilo:'fiesta', nivel:95, frente:100, mov:3},
+    {t:'La muralla verde', quien:'Guillermo', nota:'Guillermo se baja: las cabezas van solas al público. Va en verde (Cote: «Usa todos los colores»).', bpm:133.4, pal:['verde','verdeagua','verde'], palCoro:['verde','blanco','amarillo'], verde:true, estilo:'golpe', nivel:95, frente:100, mov:2, pos:'publico'},
+    {t:'Sexo', quien:'Primera despedida', bpm:132, pal:['rojo','magenta','morado'], palCoro:['blanco','rojo','amarillo'], estilo:'fiesta', nivel:100, frente:100, mov:3}]},
   {t:'Bis y súper bis', c:'var(--oro)', s:[
-    {t:"Just Can't Get Enough", quien:'Guillermo · Dave Gahan', bpm:128, pal:['cian','magenta','blanco'], estilo:'golpe', nivel:100, frente:100, mov:3},
-    {t:"Don't Stop Believin'", quien:'Todos · súper bis', bpm:119, pal:['ambar','azul','rosa','amarillo'], estilo:'ola', nivel:100, frente:100, mov:3},
+    {t:"Just Can't Get Enough", quien:'Guillermo · Dave Gahan', bpm:126, pal:['cian','magenta','blanco'], palCoro:['amarillo','rosa','azul'], estilo:'golpe', nivel:100, frente:100, mov:3},
+    {t:"Don't Stop Believin'", quien:'Todos · súper bis', bpm:119, pal:['ambar','azul','rosa','amarillo'], palCoro:['blanco','amarillo','cian','ambar'], estilo:'ola', nivel:100, frente:100, mov:3},
     FINAL]}
 ];
 // orden de «Siguiente»: Previa, las 23 canciones (con la pausa) y el final
 
-/* Pistas que traen el click, en el orden del show. c: [segundo desde el primer golpe del click, cancion]. dur: largo de la pista.
-   Mix 1: sacado del click del mp3 (canal L) y de la musica. Mix 2, 3 y 4: SUPUESTO, estimado por tempo y tono del mp3 (no traen
-   click), contando desde el comienzo del archivo: confirmar en el ensayo. Las canciones sueltas parten con su primer golpe.
-   Un tercer valor en un cambio ({parte, estilo, nivel, ...}) cambia la escena de la cancion en esa parte (estrofa, coro, final).
-   audio y off: solo para el simulador (archivo en audio/ del evento, que NO va al repositorio, y segundo del archivo donde
-   suena el primer golpe del click; el MIX 1 trae el click en el canal izquierdo y la musica en el derecho). */
+/* Partes de las canciones (Cote, 6 dic: «que las canciones las fueras desmembrando en partes... que las estrofas tengan una
+   iluminacion, el coro tenga otra, en los interludios haya estroboscopicas, pasen mas cosas»). Cada parte toma la cancion
+   (sus colores pal, palCoro y su bpm) y cambia lo que dice aca. estilo: calma, ola, golpe, fiesta, pulso (acento en el primer
+   tiempo: todo arriba en el 1) y persecucion (la luz corre al pulso de izquierda a derecha). estrobo: valor del canal de estrobo
+   de los grupos de "estrobo" de luces.json (solo los laterales: el frente sigue en blanco). corte: todo a negro salvo el frente
+   bajo; golpe: todo blanco de una vez al volver del corte. fade: segundos del cambio (0,1 = en seco, justo en el golpe).
+   desc: lo que hace la luz, para la lista del simulador. */
+const otro = (p, k) => p.slice(k).concat(p.slice(0, k));
+const PARTES = {
+  intro:      m => ({estilo:'calma', nivel:60, frente:70, mov:1, pos:'techo', fade:2, desc:'Intro: entra suave, colores de la cancion lentos, cabezas arriba al techo'}),
+  estrofa:    m => ({estilo:'pulso', nivel:75, frente:100, mov:1, pos:'escenario', fade:0.8, desc:'Estrofa: colores de la cancion, acento en el primer tiempo de cada compas, cabezas quietas en el escenario'}),
+  precoro:    m => ({estilo:'persecucion', pal:otro(m.pal, 1), nivel:90, frente:100, mov:2, pos:'escenario', fade:0.3, desc:'Pre-coro: persecucion al pulso de izquierda a derecha, va subiendo'}),
+  coro:       m => ({estilo:'fiesta', pal:m.palCoro || otro(m.pal, 1), nivel:100, frente:100, mov:3, pos:'publico', fade:0.1, desc:'Coro: todo arriba con los colores del coro (contrastan con la estrofa), cambia al pulso, cabezas barriendo al publico'}),
+  puente:     m => ({estilo:'calma', pal:otro(m.palCoro || m.pal, 1), nivel:55, frente:80, mov:1, pos:'techo', fade:1.5, desc:'Puente: baja, colores lentos, cabezas al techo'}),
+  interludio: m => ({estilo:'golpe', pal:m.palCoro || m.pal, nivel:100, frente:100, mov:3, pos:'techo', estrobo:200, fade:0.1, desc:'Interludio: estrobo en los laterales, fondo y costados alternando al pulso, cabezas moviendose en el techo'}),
+  final:      m => ({estilo:'pulso', pal:m.palCoro || m.pal, nivel:100, frente:100, mov:2, pos:'publico', fade:0.2, desc:'Final: todo arriba con acento en el 1, cabezas al publico'}),
+  corte:      m => ({corte:true, desc:'Corte: negro de golpe (el frente queda bajo)'}),
+  golpe:      m => ({golpe:true, desc:'Golpe: todo en blanco de una vez al volver'})
+};
+
+/* Pistas que traen el click, en el orden del show. c: [segundo desde el primer tiempo de la musica, cancion, parte].
+   cuenta: compases de click (a 4 tiempos, al bpm de la pista) ANTES de la musica (Cote, 6 dic: «2 compases de cuenta para empezar
+   cada secuencia»). La cuenta no es parte de la cancion: las luces parten en el golpe siguiente a la cuenta.
+   Partes: analisis automatico del audio del ensayo (pulso, energia, partes que se repiten y cortes); los nombres (estrofa, coro,
+   interludio...) son la mejor estimacion y hay que confirmarlos en el ensayo. Donde empieza cada cancion en los Mix 2 y 3: medido
+   comparando con las grabaciones sueltas del ensayo. Mix 1: con el click del mp3. Mix 4: estimado por el audio (SUPUESTO).
+   Sexo y Don't Stop Believin': no estan en las grabaciones del ensayo; van con el largo del disco y partes SUPUESTAS.
+   audio y off: solo para el simulador (archivo en audio/ del evento, que NO va al repositorio; off = segundo del archivo donde
+   suena el primer tiempo de la musica). */
 const PISTAS = [
-  {id:'mix1', t:'Mix 1', dur:772, audio:'mix1.mp3', off:0.56, c:[[0,1],[120.6,2],[227.8,3],[368.1,4],[487.9,5]]},
-  {id:'mix3', t:'Mix 3', dur:969, audio:'mix3.mp3', c:[[0,6],[108,7],[218,8],[452,9],[643,10],[733,11]]},
-  {id:'mix2', t:'Mix 2', dur:565, audio:'mix2.mp3', c:[[0,12],[119,13],[283,14],[438,15]]},
-  {id:'koml', t:'Kiss on My List', dur:243, audio:'koml.mp3', c:[[0,16]]},
-  {id:'mix4', t:'Mix 4 · Enanitos', dur:317, audio:'mix4.mp3', c:[[0,17],[89,18],[178,19],[225,20]]},
-  // Sexo y Don't Stop Believin': se tocan a la velocidad de la grabacion original (Cote). Largo del disco: Sexo 4:54 (La voz de
-  // los '80, 1984); Don't Stop Believin' 4:11 a 119 BPM (Escape, 1981; el coro "Don't stop believin'" entra recien a los 3:20).
-  // Cambios internos (tercer valor: lo que cambia en esa parte): SUPUESTO, estimados por el largo y el tempo del disco, sin el audio.
-  {id:'sexo', t:'Sexo', dur:294, c:[[0,21,{parte:'Intro', estilo:'golpe', nivel:85, mov:2}], [16,21,{parte:'Estrofas y coros'}], [262,21,{parte:'Final arriba', estilo:'golpe', nivel:100, frente:100}]]},
-  {id:'jcge', t:"Just Can't Get Enough", dur:405, audio:'jcge.mp3', c:[[0,22]]},           // 405 s: el mp3 de la pista de Guille (SUPUESTO: el video dura lo mismo)
-  {id:'dsb', t:"Don't Stop Believin'", dur:251, c:[[0,23,{parte:'Intro de piano', estilo:'calma', nivel:60, frente:70, mov:1}], [16,23,{parte:'Estrofas'}], [200,23,{parte:'Coro final', estilo:'fiesta', nivel:100, mov:3}], [238,23,{parte:'Cierre', estilo:'calma', nivel:100, frente:100, mov:1}]]}
+  {id:'mix1', t:'Mix 1', bpm:166.0, cuenta:2, dur:771.8, audio:'mix1.mp3', off:0.559, c:[
+    [0,1,{p:'estrofa', parte:'Estrofa 1'}], [16.67,1,{p:'precoro', parte:'Pre-coro 1'}], [28.47,1,{p:'coro', parte:'Coro 1'}], [37.31,1,{p:'estrofa', parte:'Estrofa 2'}],
+    [62.41,1,{p:'interludio', parte:'Interludio'}], [75.67,1,{p:'precoro', parte:'Pre-coro 2'}], [87.49,1,{p:'coro', parte:'Coro 2'}], [99.29,1,{p:'estrofa', parte:'Estrofa 3'}],
+    [119.6,2,{p:'intro', parte:'Intro'}], [128.19,2,{p:'coro', parte:'Coro'}], [173.35,2,{p:'estrofa', parte:'Estrofa'}], [228.39,3,{p:'coro', parte:'Coro'}],
+    [280.07,3,{p:'corte', parte:'Corte'}], [280.77,3,{p:'golpe', parte:'Golpe'}], [281.11,3,{p:'coro', parte:'Coro'}], [336.59,3,{p:'corte', parte:'Corte'}],
+    [337.31,3,{p:'golpe', parte:'Golpe'}], [337.65,3,{p:'coro', parte:'Coro'}], [359.32,3,{p:'final', parte:'Final'}], [370.15,4,{p:'estrofa', parte:'Estrofa 1'}],
+    [391.8,4,{p:'coro', parte:'Coro 1'}], [418.89,4,{p:'estrofa', parte:'Estrofa 2'}], [456.78,4,{p:'coro', parte:'Coro 2'}], [489.17,5,{p:'intro', parte:'Intro'}],
+    [499.24,5,{p:'interludio', parte:'Interludio 1'}], [517.63,5,{p:'corte', parte:'Corte'}], [518.81,5,{p:'golpe', parte:'Golpe'}], [519.41,5,{p:'interludio', parte:'Interludio 1'}],
+    [520.59,5,{p:'estrofa', parte:'Estrofa 1'}], [534.23,5,{p:'corte', parte:'Corte'}], [535.41,5,{p:'golpe', parte:'Golpe'}], [536.01,5,{p:'estrofa', parte:'Estrofa 1'}],
+    [537.19,5,{p:'puente', parte:'Puente 1'}], [576.33,5,{p:'corte', parte:'Corte'}], [578.11,5,{p:'golpe', parte:'Golpe'}], [578.71,5,{p:'puente', parte:'Puente 1'}],
+    [579.88,5,{p:'estrofa', parte:'Estrofa 2'}], [591.15,5,{p:'corte', parte:'Corte'}], [592.34,5,{p:'golpe', parte:'Golpe'}], [592.94,5,{p:'estrofa', parte:'Estrofa 2'}],
+    [594.11,5,{p:'puente', parte:'Puente 2'}], [608.35,5,{p:'precoro', parte:'Pre-coro 1'}], [623.76,5,{p:'coro', parte:'Coro 1'}], [633.25,5,{p:'interludio', parte:'Interludio 2'}],
+    [671.2,5,{p:'estrofa', parte:'Estrofa 3'}], [685.43,5,{p:'precoro', parte:'Pre-coro 2'}], [699.66,5,{p:'coro', parte:'Coro 2'}], [709.15,5,{p:'precoro', parte:'Pre-coro 3'}],
+    [718.63,5,{p:'coro', parte:'Coro 3'}], [728.12,5,{p:'precoro', parte:'Pre-coro 4'}], [738.79,5,{p:'coro', parte:'Coro 4'}], [748.28,5,{p:'final', parte:'Final'}]]},
+  {id:'mix3', t:'Mix 3', bpm:108.7, cuenta:2, dur:967.5, audio:'mix3.mp3', off:1.25, c:[
+    [0,6,{p:'intro', parte:'Intro'}], [11.06,6,{p:'estrofa', parte:'Estrofa 1'}], [28.7,6,{p:'interludio', parte:'Interludio'}], [41.99,6,{p:'estrofa', parte:'Estrofa 2'}],
+    [61.86,6,{p:'precoro', parte:'Pre-coro'}], [79.51,6,{p:'coro', parte:'Coro'}], [110.43,7,{p:'estrofa', parte:'Estrofa'}], [132.49,7,{p:'puente', parte:'Puente'}],
+    [150.18,7,{p:'precoro', parte:'Pre-coro'}], [165.6,7,{p:'coro', parte:'Coro'}], [192.12,7,{p:'final', parte:'Final'}], [217.5,8,{p:'intro', parte:'Intro'}],
+    [240.16,8,{p:'estrofa', parte:'Estrofa 1'}], [289.13,8,{p:'precoro', parte:'Pre-coro 1'}], [303.39,8,{p:'coro', parte:'Coro 1'}], [321.76,8,{p:'estrofa', parte:'Estrofa 2'}],
+    [370.68,8,{p:'precoro', parte:'Pre-coro 2'}], [382.94,8,{p:'coro', parte:'Coro 2'}], [415.57,8,{p:'estrofa', parte:'Estrofa 3'}], [449.15,9,{p:'estrofa', parte:'Estrofa 1'}],
+    [481.03,9,{p:'coro', parte:'Coro 1'}], [489.02,9,{p:'estrofa', parte:'Estrofa 2'}], [496.98,9,{p:'precoro', parte:'Pre-coro 1'}], [506.97,9,{p:'coro', parte:'Coro 2'}],
+    [514.93,9,{p:'estrofa', parte:'Estrofa 3'}], [536.85,9,{p:'precoro', parte:'Pre-coro 2'}], [552.83,9,{p:'coro', parte:'Coro 3'}], [592.67,9,{p:'estrofa', parte:'Estrofa 4'}],
+    [600.66,9,{p:'final', parte:'Final'}], [621.45,10,{p:'intro', parte:'Intro'}], [648.69,10,{p:'estrofa', parte:'Estrofa 1'}], [656.42,10,{p:'precoro', parte:'Pre-coro 1'}],
+    [668.03,10,{p:'coro', parte:'Coro 1'}], [675.78,10,{p:'estrofa', parte:'Estrofa 2'}], [676.74,10,{p:'corte', parte:'Corte'}], [677.69,10,{p:'golpe', parte:'Golpe'}],
+    [678.17,10,{p:'estrofa', parte:'Estrofa 2'}], [685.47,10,{p:'puente', parte:'Puente'}], [700.96,10,{p:'precoro', parte:'Pre-coro 2'}], [712.54,10,{p:'coro', parte:'Coro 2'}],
+    [735.78,11,{p:'intro', parte:'Intro'}], [759.3,11,{p:'estrofa', parte:'Estrofa 1'}], [767.15,11,{p:'interludio', parte:'Interludio 1'}], [775,11,{p:'estrofa', parte:'Estrofa 2'}],
+    [782.89,11,{p:'interludio', parte:'Interludio 2'}], [790.72,11,{p:'estrofa', parte:'Estrofa 3'}], [849.05,11,{p:'interludio', parte:'Interludio 3'}], [856.8,11,{p:'precoro', parte:'Pre-coro'}],
+    [868.55,11,{p:'coro', parte:'Coro 1'}], [887.94,11,{p:'interludio', parte:'Interludio 4'}], [905.7,11,{p:'coro', parte:'Coro 2'}], [946.99,11,{p:'interludio', parte:'Interludio 5'}],
+    [956.97,11,{p:'final', parte:'Final'}]]},
+  {id:'mix2', t:'Mix 2', bpm:124.4, cuenta:2, dur:563.8, audio:'mix2.mp3', off:1.25, c:[
+    [0,12,{p:'estrofa', parte:'Estrofa'}], [57.94,12,{p:'interludio', parte:'Interludio'}], [81.09,12,{p:'precoro', parte:'Pre-coro'}], [90.72,12,{p:'coro', parte:'Coro'}],
+    [123.56,12,{p:'final', parte:'Final'}], [141.63,13,{p:'intro', parte:'Intro'}], [175.56,13,{p:'interludio', parte:'Interludio 1'}], [183.12,13,{p:'estrofa', parte:'Estrofa 1'}],
+    [194.43,13,{p:'coro', parte:'Coro 1'}], [201.96,13,{p:'interludio', parte:'Interludio 2'}], [217.05,13,{p:'estrofa', parte:'Estrofa 2'}], [224.6,13,{p:'interludio', parte:'Interludio 3'}],
+    [232.14,13,{p:'precoro', parte:'Pre-coro'}], [239.69,13,{p:'coro', parte:'Coro 2'}], [247.21,13,{p:'final', parte:'Final'}], [271.6,14,{p:'coro', parte:'Coro 1'}],
+    [353.08,14,{p:'interludio', parte:'Interludio'}], [367.64,14,{p:'precoro', parte:'Pre-coro'}], [382.13,14,{p:'coro', parte:'Coro 2'}], [437.45,15,{p:'estrofa', parte:'Estrofa 1'}],
+    [466.2,15,{p:'coro', parte:'Coro 1'}], [475.76,15,{p:'estrofa', parte:'Estrofa 2'}], [486.98,15,{p:'coro', parte:'Coro 2'}], [512.47,15,{p:'estrofa', parte:'Estrofa 3'}],
+    [523.67,15,{p:'puente', parte:'Puente'}], [541.22,15,{p:'coro', parte:'Coro 3'}], [550.83,15,{p:'estrofa', parte:'Estrofa 4'}]]},
+  {id:'koml', t:'Kiss on My List', bpm:121.9, cuenta:2, dur:242.4, audio:'koml.mp3', off:1.16, c:[
+    [0,16,{p:'intro', parte:'Intro'}], [17.74,16,{p:'estrofa', parte:'Estrofa 1'}], [45.33,16,{p:'interludio', parte:'Interludio 1'}], [68.96,16,{p:'coro', parte:'Coro 1'}],
+    [102.47,16,{p:'estrofa', parte:'Estrofa 2'}], [128.04,16,{p:'coro', parte:'Coro 2'}], [175.24,16,{p:'estrofa', parte:'Estrofa 3'}], [187.01,16,{p:'interludio', parte:'Interludio 2'}],
+    [198.83,16,{p:'precoro', parte:'Pre-coro'}], [210.65,16,{p:'coro', parte:'Coro 3'}]]},
+  {id:'mix4', t:'Mix 4 · Enanitos', bpm:123.5, cuenta:2, dur:315.1, audio:'mix4.mp3', off:1.51, c:[
+    [0,17,{p:'estrofa', parte:'Estrofa 1'}], [36.94,17,{p:'coro', parte:'Coro 1'}], [48.58,17,{p:'puente', parte:'Puente'}], [56.35,17,{p:'estrofa', parte:'Estrofa 2'}],
+    [64.13,17,{p:'coro', parte:'Coro 2'}], [71.91,17,{p:'estrofa', parte:'Estrofa 3'}], [83.54,17,{p:'coro', parte:'Coro 3'}], [91.07,18,{p:'intro', parte:'Intro'}],
+    [101.56,18,{p:'estrofa', parte:'Estrofa 1'}], [119.07,18,{p:'coro', parte:'Coro'}], [143.64,18,{p:'estrofa', parte:'Estrofa 2'}], [154.16,18,{p:'final', parte:'Final'}],
+    [167.23,19,{p:'coro', parte:'Coro'}], [200.18,19,{p:'final', parte:'Final'}], [220.19,20,{p:'coro', parte:'Coro 1'}], [244.76,20,{p:'precoro', parte:'Pre-coro'}],
+    [251.98,20,{p:'coro', parte:'Coro 2'}], [308.17,20,{p:'final', parte:'Final'}]]},
+  {id:'sexo', t:'Sexo', sinGrabacion:true, bpm:132, cuenta:2, dur:294, audio:'sexo.mp3', off:0, c:[
+    [0,21,{p:'intro', parte:'Intro'}], [16,21,{p:'estrofa', parte:'Estrofa 1'}], [46,21,{p:'coro', parte:'Coro 1'}], [76,21,{p:'estrofa', parte:'Estrofa 2'}],
+    [106,21,{p:'coro', parte:'Coro 2'}], [136,21,{p:'interludio', parte:'Interludio'}], [166,21,{p:'estrofa', parte:'Estrofa 3'}], [196,21,{p:'coro', parte:'Coro 3'}],
+    [262,21,{p:'final', parte:'Final arriba'}]]},
+  {id:'jcge', t:'Just Can\'t Get Enough', bpm:126.0, cuenta:2, dur:220.1, audio:'jcge.mp3', off:1.56, c:[
+    [0,22,{p:'estrofa', parte:'Estrofa 1'}], [9.52,22,{p:'puente', parte:'Puente'}], [24.77,22,{p:'estrofa', parte:'Estrofa 2'}], [40,22,{p:'interludio', parte:'Interludio 1'}],
+    [47.62,22,{p:'estrofa', parte:'Estrofa 3'}], [62.85,22,{p:'interludio', parte:'Interludio 2'}], [85.72,22,{p:'estrofa', parte:'Estrofa 4'}], [100.96,22,{p:'interludio', parte:'Interludio 3'}],
+    [108.57,22,{p:'estrofa', parte:'Estrofa 5'}], [154.27,22,{p:'interludio', parte:'Interludio 4'}], [161.89,22,{p:'estrofa', parte:'Estrofa 6'}], [177.14,22,{p:'precoro', parte:'Pre-coro'}],
+    [184.76,22,{p:'coro', parte:'Coro 1'}], [192.37,22,{p:'estrofa', parte:'Estrofa 7'}], [199.99,22,{p:'coro', parte:'Coro 2'}], [207.61,22,{p:'final', parte:'Final'}]]},
+  {id:'dsb', t:"Don't Stop Believin'", sinGrabacion:true, bpm:119, cuenta:2, dur:251, audio:'dsb.mp3', off:0, c:[
+    [0,23,{p:'intro', parte:'Intro de piano'}], [16,23,{p:'estrofa', parte:'Estrofa 1'}], [49,23,{p:'interludio', parte:'Interludio 1'}], [65,23,{p:'estrofa', parte:'Estrofa 2'}],
+    [81,23,{p:'precoro', parte:'Pre-coro 1 · Strangers waiting'}], [113,23,{p:'interludio', parte:'Interludio 2'}], [129,23,{p:'estrofa', parte:'Estrofa 3'}],
+    [161,23,{p:'precoro', parte:'Pre-coro 2'}], [177,23,{p:'interludio', parte:'Solo de guitarra'}], [200,23,{p:'coro', parte:'Coro · Don\'t stop believin\''}],
+    [238,23,{p:'final', parte:'Cierre'}]]}
 ];
