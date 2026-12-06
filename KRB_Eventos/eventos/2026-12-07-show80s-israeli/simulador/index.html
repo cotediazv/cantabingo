@@ -74,6 +74,15 @@ details.tp summary{color:var(--ink);margin:0}
 .mk-row button{min-height:36px;padding:0 10px;font-size:14px}
 .mk-det{grid-template-columns:minmax(0,1fr) auto}
 .dud{color:#e9a23b}.conf{color:#7fd29a}
+.fig{width:min(100%,calc((100svh - 250px)*16/9));margin-inline:auto}
+.mkbar{position:sticky;bottom:0;z-index:5;display:grid;grid-template-columns:minmax(0,1.2fr) auto auto minmax(0,1.6fr) auto;gap:8px;align-items:center;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);width:min(100%,calc((100svh - 250px)*16/9));margin-inline:auto}
+.mkbar select{font:700 15px Manrope,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:52px;padding:0 8px;min-width:0}
+.mkbar .mk-cambio{min-height:64px;font-size:clamp(28px,4vw,40px)}
+.mkb-play{background:var(--oro);color:#1a1300;border-color:var(--oro);min-height:52px;min-width:56px;font-size:20px}
+.mkb-reloj{font:700 22px/1 'Big Shoulders Display',Manrope,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mkb-desh{min-height:52px}
+.mkb-estado{grid-column:1/-1;font-size:13px;min-height:0;padding:0;margin:0}
+@media(max-width:700px){.mkbar{grid-template-columns:minmax(0,1fr) auto auto auto}.mkbar .mk-cambio{grid-column:1/-1;grid-row:2;min-height:60px}.mkb-desh{padding:0 10px;font-size:14px}}
 @media(max-width:700px){.mk-top,.mk-cols{grid-template-columns:1fr}}
 @media(max-width:600px){.info{grid-template-columns:1fr}.reloj,.prox{text-align:left}}
 </style>
@@ -84,6 +93,14 @@ details.tp summary{color:var(--ink);margin:0}
   <h1 id="tit">Luces de Eventos</h1>
   <p class="sub" id="sub"></p>
   <div class="fig" style="margin-top:14px"><canvas id="cv" width="1280" height="720" aria-label="Escenario con las luces"></canvas></div>
+  <div class="mkbar" id="mkBar" aria-label="Marcar partes">
+    <select id="mkPista" aria-label="Pista"></select>
+    <button id="mkPlay" class="mkb-play">▶</button>
+    <span class="mkb-reloj" id="mkReloj">0:00</span>
+    <button id="mkCambio" class="mk-cambio">CAMBIO</button>
+    <button id="mkDeshacer" class="mkb-desh">Deshacer última</button>
+    <div id="mkEstado" class="mk-estado mkb-estado" role="status">Elige una pista y dale Play</div>
+  </div>
   <div class="info">
     <div><div class="can" id="can">Previa</div><div class="esc" id="esc">—</div></div>
     <div><div class="reloj" id="reloj">0:00 / 0:00</div><div class="prox" id="prox"></div></div>
@@ -98,13 +115,8 @@ details.tp summary{color:var(--ink);margin:0}
   <div class="canciones" id="canciones"></div>
   <section class="mk" id="mk" aria-labelledby="mkT">
     <h2 id="mkT">Marcar partes</h2>
-    <p class="nota">Elige una pista arriba, dale Play y toca <b>CAMBIO</b> (o la barra espaciadora) cada vez que empieza una parte nueva. Cada marca se cuadra al tiempo 1 del compás más cercano. En cada marca elige qué parte es. Las marcas se guardan solas en esta página y Code 0 las lee directo; mandan sobre el análisis.</p>
-    <div class="mk-top">
-      <button id="mkCambio" class="mk-cambio">CAMBIO</button>
-      <div class="mk-side"><div id="mkEstado" class="mk-estado" role="status">Elige una pista y dale Play</div>
-        <div class="mk-fila"><button id="mkDeshacer">Deshacer última</button><button id="mkBorrar">Borrar pista</button></div>
-        <div id="mkGuardado" class="mk-guardado"></div></div>
-    </div>
+    <p class="nota">El botón <b>CAMBIO</b> está justo debajo del salón: elige la pista, dale ▶ y toca <b>CAMBIO</b> (o la barra espaciadora) cada vez que empieza una parte nueva. Cada marca se cuadra al tiempo 1 del compás más cercano. En cada marca elige qué parte es. Las marcas se guardan solas en esta página y Code 0 las lee directo; mandan sobre el análisis.</p>
+    <div class="mk-fila"><button id="mkBorrar">Borrar pista</button><div id="mkGuardado" class="mk-guardado"></div></div>
     <div class="mk-cols">
       <div><h3>Tus marcas <span id="mkN"></span></h3><div id="mkLista" class="mk-lista"></div></div>
       <div><h3>Partes detectadas (voz, repetición y tema original)</h3><div id="mkDet" class="mk-lista"></div></div>
@@ -1001,6 +1013,12 @@ function pintarMarcas(){
     return `<div class="mk-row mk-det"><span class="t">${escH(n + ' · ' + (par && par.parte ? par.parte : ''))}<br><small>${par && par.cp ? 'compás ' + par.cp + (par.tp > 1 ? ' tiempo ' + par.tp : '') + ' · ' : ''}${mmss(x)} · ${x <= 0.001 ? 'parte con el click' : `<span class="${ok ? 'conf' : 'dud'}">${ok ? 'CONFIRMADO' : 'DUDOSO'}</span>`}${par && par.fu ? ' · según: ' + escH(par.fu) : ''}</small></span><button data-ir="${x}" title="Escuchar desde 2 compases antes">▶</button></div>`; }).join('');
   $('mkDet').querySelectorAll('[data-ir]').forEach(el => el.onclick = () => escuchar(+el.dataset.ir));
 }
+
+/* barra de marcar bajo el salon: pista, play y reloj espejados con los de arriba */
+$('mkPista').innerHTML = '<option value="">Elige la pista…</option>' + PISTAS.map(p => `<option value="${p.id}">${escH(p.t)}</option>`).join('');
+$('mkPista').onchange = e => { if (e.target.value) elegir(e.target.value, true); pintarMarcas(); e.target.blur(); };
+$('mkPlay').onclick = () => { if (!pista){ const v = $('mkPista').value; if (!v){ $('mkEstado').textContent = 'Primero elige una pista'; return; } elegir(v, true); } tocar(); };
+setInterval(() => { $('mkReloj').textContent = $('reloj').textContent.split(' / ')[0]; $('mkPlay').textContent = tocando ? '❚❚' : '▶'; if (pista && $('mkPista').value !== pista.id) $('mkPista').value = pista.id; if (!pista && $('mkPista').value) $('mkPista').value = ''; }, 200);
 $('mkCambio').onclick = marcar;
 $('mkDeshacer').onclick = () => { if (!pista) return; const L = MK[pista.id] || []; if (!L.length) return;
   const pila = mkPila[pista.id] || []; let k = -1;                  // la ultima que se toco (si no hay registro, la ultima de la pista)
