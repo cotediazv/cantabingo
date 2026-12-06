@@ -1,0 +1,148 @@
+// PRUEBA DE KRB SHOW (Code 4, 6 dic). Obligatoria antes de entregar el ZIP.
+// 1) Compila el motor de krb_show.ps1 igual que Windows (Add-Type): mcs -warnaserror, con y sin #pragma.
+// 2) Revisa que no quede nada de red hacia afuera (tunel, actualizacion, Sala, avisos, OBS) y que lo agregado sea ASCII.
+// 3) Levanta el notebook simulado y el panel real (show.html); pone la Previa, las 23 canciones, la pausa y el final, y
+//    muestrea la salida DMX cada 40 ms: sin estrobo, sin verde, canales fijos, frente parejo y prendido.
+// 4) Botones: Estrobo (solo mientras se mantiene y nunca en la Previa), Blackout, Apagar, Cabezas techo/escenario/publico.
+// Uso: node pruebas/prueba-show.js [carpeta KRB_Show]
+const { chromium } = require('playwright');
+const { spawn, execSync } = require('child_process');
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
+const DIR = path.resolve(process.argv[2] || path.join(__dirname, '..')), P = 18190, BASE = `http://127.0.0.2:${P}`;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const get = u => new Promise((ok, no) => http.get(BASE + u, r => { let b = ''; r.on('data', d => b += d); r.on('end', () => { try { ok(JSON.parse(b)); } catch(e){ ok(b); } }); }).on('error', no));
+let fallas = 0, n = 0; const filas = [];
+function revisa(regla, que, cond, detalle){ n++; if (!cond) fallas++; filas.push(`${cond ? 'OK   ' : 'FALLA'} [${regla}] ${que}${detalle ? ' — ' + detalle : ''}`); console.log(filas[filas.length - 1]); }
+let dell = null, nav = null;
+function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.log(filas.slice(-1)[0]);
+  try { fs.writeFileSync(path.join(__dirname, 'resultado-show.txt'), filas.join('\n') + '\n'); } catch(e){}
+  try { if (dell) dell.kill(); } catch(e){} try { if (nav) nav.close(); } catch(e){}
+  setTimeout(() => process.exit(fallas ? 1 : 0), 300); }
+
+(async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'krbshow-'));
+  // ---------- 1. Compilacion ----------
+  const ps = fs.readFileSync(path.join(DIR, 'krb_show.ps1'), 'utf8');
+  const m = ps.match(/^\$cs = @'\r?\n([\s\S]*?)\r?\n'@/m);
+  revisa('Compila', 'se encuentra el C# del motor', !!m); if (!m) return fin();
+  fs.writeFileSync(path.join(tmp, 'k.cs'), m[1]);
+  const compila = (f, out) => { try { execSync(`mcs -langversion:5 -warn:4 -warnaserror -target:library -out:${out} ${f}`, { stdio: 'pipe' }); return ''; } catch(e){ return String(e.stdout || '') + String(e.stderr || ''); } };
+  let err = compila(`${tmp}/k.cs`, `${tmp}/krb.dll`);
+  revisa('Compila', 'el motor compila sin NINGUNA advertencia (-warnaserror)', !err, err.split('\n').filter(l => /error|warning/i.test(l)).slice(0, 3).join(' | '));
+  fs.writeFileSync(path.join(tmp, 'k2.cs'), m[1].split('\n').filter(l => !/^#pragma warning disable/.test(l)).join('\n'));
+  err = compila(`${tmp}/k2.cs`, `${tmp}/krb2.dll`);
+  revisa('Compila', 'tambien compila limpio sin el #pragma', !err, err.split('\n').filter(l => /error|warning/i.test(l)).slice(0, 3).join(' | '));
+  try { execSync(`mcs -r:${tmp}/krb.dll -out:${tmp}/showsim.exe ${path.join(__dirname, 'showsim.cs')}`, { stdio: 'pipe' }); } catch(e){ revisa('Compila', 'notebook simulado', false, String(e.stdout)); return fin(); }
+  if (fallas) return fin();
+
+  // ---------- 2. Sin red hacia afuera, ASCII ----------
+  const fuera = ps.replace(m[0], '');                                          // la parte PowerShell
+  const red = ['cantabingo', 'github', 'cloudflared', 'tunel.yml', 'Revisar-Actualizacion', 'Subir-Registro', 'Revisar-Tunel', 'Obs]::Iniciar', 'instalar.ps1 -', 'ntfy'];
+  const hay = red.filter(w => fuera.split('\n').some(l => !/^\s*#/.test(l) && l.includes(w)));
+  revisa('Sin red', 'krb_show.ps1 no abre tunel, no se actualiza, no sube registros, no usa la Sala, OBS ni avisos', !hay.length, hay.join(', '));
+  revisa('Sin red', 'la Sala queda vacia (el motor no pregunta nada a internet)', /\[KRB\.Web\]::SalaUrl = ""/.test(fuera) && /if \(SalaUrl == ""\) return "";/.test(m[1]));
+  const html = fs.readFileSync(path.join(DIR, 'show.html'), 'utf8');
+  revisa('Sin red', 'show.html no carga nada de internet', !/(src|href)=["']https?:/i.test(html) && !/fetch\(['"]https?:/.test(html));
+  const noAscii = fuera.split('\n').map((l, i) => [i, l]).filter(([i, l]) => /[^\x00-\x7F]/.test(l));
+  revisa('ASCII', 'la parte PowerShell es solo ASCII (Windows la lee como ANSI)', !noAscii.length, noAscii.slice(0, 3).map(x => x[1].slice(0, 60)).join(' | '));
+  for (const f of ['INICIAR.bat', 'DETENER.bat']) { const p = path.join(DIR, f);
+    revisa('Archivos', f + ' existe, es ASCII y apunta a krb_show.ps1 o a su proceso', fs.existsSync(p) && !/[^\x00-\x7F]/.test(fs.readFileSync(p, 'latin1')) && /krb_show\.ps1/.test(fs.readFileSync(p, 'latin1'))); }
+
+  // ---------- 3. Reglas en la salida ----------
+  const dd = path.join(tmp, 'nb'); fs.mkdirSync(dd); execSync(`cp -r ${DIR}/. ${dd}/`); require('./candados')(dd);
+  const conf = JSON.parse(fs.readFileSync(path.join(DIR, 'luces.json'), 'utf8').replace(/^﻿/, ''));
+  const G = {}; conf.grupos.forEach(g => G[g.id] = g); const ch = (id, k) => G[id].direccion - 1 + G[id].canales[k];
+  const EC = conf.grupos.filter(g => g.canales.strobe).map(g => ch(g.id, 'strobe')), PL = conf.grupos.filter(g => g.dimmer_pleno).map(g => ch(g.id, 'dimmer'));
+  fs.writeFileSync(path.join(dd, 'estrobo.txt'), EC.join(',') + '|' + PL.join(','));
+  const FIJOS = [].concat(...conf.grupos.map(g => Object.entries(g.fijos || {}).map(([c, v]) => [g.direccion - 1 + +c, v])));
+  const RGB = conf.grupos.filter(g => g.canales.r && g.canales.g && g.canales.b).map(g => [g.id, ch(g.id, 'r'), ch(g.id, 'g'), ch(g.id, 'b')]);
+  const FB = conf.frente_blanco.map(id => ch(id, 'dimmer')), DIMS = conf.grupos.map(g => ch(g.id, 'dimmer'));
+  const CABS = conf.cabezas_piso.concat(conf.cabezas_techo);
+  const nombreCh = {}; conf.grupos.forEach(g => Object.entries(g.canales).forEach(([k, c]) => nombreCh[g.direccion - 1 + c] = g.id + '.' + k));
+  // direcciones sin pisarse
+  const usados = {}; let pisa = [];
+  conf.grupos.forEach(g => { for (let c = g.direccion; c < g.direccion + (g.tipo === 'par' && !g.canales.ambar ? 8 : 16); c++){ if (usados[c]) pisa.push(g.id + '/' + usados[c]); usados[c] = g.id; } });
+  revisa('Equipos', `17 equipos con direcciones que no se pisan (hasta el canal ${Math.max(...Object.keys(usados).map(Number))})`, conf.grupos.length === 17 && !pisa.length, pisa.slice(0, 3).join(', '));
+
+  dell = spawn('mono', [path.join(tmp, 'showsim.exe'), dd, String(P)], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let cand = ''; dell.stderr.on('data', d => cand += d);
+  await new Promise(r => dell.stdout.on('data', d => { if (String(d).includes('listo')) r(); }));
+  revisa('Candados', 'el notebook carga los candados de luces.json', /fijos \d+/.test(cand), cand.trim());
+  nav = await chromium.launch(); const p = await (await nav.newContext({ viewport: { width: 1024, height: 768 } })).newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(BASE + '/'); await sleep(2500);
+
+  const muestrear = async ms => { const s = []; const t0 = Date.now(); let ef = [];
+    while (Date.now() - t0 < ms){ const e = await get('/api/estado'); s.push([Date.now() - t0, e.salida.map(Number)]); ef = e.efectos; await sleep(40); }
+    return { s, ef }; };
+  const v = (fr, c) => fr[c - 1];
+  function reglas({ s, ef }, o){
+    const mal = [];
+    if (!ef.includes('dj-estrobo')){
+      for (let c = 1; c <= 512; c++){ const xs = s.map(q => q[1][c - 1]); if (xs.every(x => x === xs[0])) continue;
+        for (let i = 0; i < s.length; i++){ let j = i, cambios = 0, dir = 0, last = xs[i];
+          while (j + 1 < s.length && s[j + 1][0] - s[i][0] <= 1000){ j++; const d = xs[j] - last; if (Math.abs(d) > 40){ const nd = Math.sign(d); if (nd !== dir){ cambios++; dir = nd; } last = xs[j]; } }
+          if (cambios >= 3){ mal.push(`estrobo en ${nombreCh[c] || c}`); break; } } }
+    }
+    FIJOS.forEach(([c, val]) => { if (s.some(q => v(q[1], c) !== val)) mal.push(`canal fijo ${nombreCh[c] || c} distinto de ${val}`); });
+    RGB.forEach(([id, r, g, bb]) => { const x = s.find(q => v(q[1], g) > Math.max(v(q[1], r), v(q[1], bb))); if (x) mal.push(`verde en ${id} (${v(x[1], r)},${v(x[1], g)},${v(x[1], bb)})`); });
+    if (o.frente) FB.forEach(c => { const xs = s.map(q => v(q[1], c)); if (xs.some(x => x === 0)) mal.push(`${nombreCh[c]} apagado`); if (new Set(xs).size > 1) mal.push(`${nombreCh[c]} no esta parejo`); });
+    return [...new Set(mal)];
+  }
+
+  const N = await p.evaluate(() => ORDEN.length);
+  revisa('Panel', 'el panel tiene Previa + 23 canciones + pausa + final', N === 26, String(N));
+  let mal = [], frenteOk = true;
+  for (let i = 0; i < N; i++){
+    if (i === 0) await p.click('#prev'); else await p.click('#sig');
+    await sleep(1700);
+    const r = reglas(await muestrear(2400), { frente: true });
+    const nom = await p.evaluate(i => ORDEN[i].t, i);
+    const idx = await p.evaluate(() => idx);
+    if (idx !== i) mal.push(`Siguiente no llevo a ${nom}`);
+    if (r.length) mal.push(`${nom}: ${r.slice(0, 3).join('; ')}`);
+  }
+  revisa('Show', `los ${N} momentos con «Siguiente»: sin estrobo, sin verde, canales fijos, frente blanco parejo y prendido`, !mal.length, mal.slice(0, 4).join(' || '));
+  // las cabezas se mueven en las canciones con movimiento (no quedan pegadas)
+  await p.evaluate(() => poner(ORDEN.findIndex(m => m.t === 'Footloose'))); await sleep(1500);
+  let mu = await muestrear(3000);
+  const pan1 = ch(CABS[0], 'pan'); revisa('Cabezas', 'en una cancion movida las cabezas se mueven suave', new Set(mu.s.map(q => v(q[1], pan1))).size > 3);
+
+  // Cabezas techo / escenario: cambia hacia donde apuntan
+  const tilt = ch(CABS[2], 'tilt'), prom = s => s.reduce((a, q) => a + v(q[1], tilt), 0) / s.length;
+  await p.evaluate(() => poner(ORDEN.findIndex(m => m.t === 'Es por amor'))); await sleep(300);
+  await p.click('[data-pos="techo"]'); await sleep(2500); const tT = prom((await muestrear(1500)).s);
+  await p.click('[data-pos="escenario"]'); await sleep(2500); const tE = prom((await muestrear(1500)).s);
+  const pt = conf.posiciones[CABS[2]];
+  revisa('Cabezas', 'Techo y Escenario cambian hacia donde apuntan las cabezas', Math.abs(tT - pt.techo.tilt) < 15 && Math.abs(tE - pt.escenario.tilt) < 15, `tilt ${tT.toFixed(0)} y ${tE.toFixed(0)}`);
+
+  // Estrobo: en una cancion, solo mientras se mantiene apretado
+  const bx = await p.locator('#est').boundingBox();
+  await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.down(); await sleep(500);
+  mu = await muestrear(800); const conEst = mu.ef.includes('dj-estrobo');
+  const parpadea = new Set(mu.s.map(q => v(q[1], FB[0]))).size > 1;
+  await p.mouse.up(); await sleep(600); mu = await muestrear(600);
+  revisa('Estrobo', 'en una cancion el estrobo parpadea mientras se mantiene y se va al soltar', conEst && parpadea && !mu.ef.includes('dj-estrobo'), `con=${conEst} parpadea=${parpadea} despues=${mu.ef.join(',')}`);
+  revisa('Estrobo', 'el canal de estrobo propio de los focos queda siempre en 0', mu.s.every(q => EC.every(c => v(q[1], c) === 0)));
+  // Previa: ni el boton ni una orden directa lo prenden
+  await p.click('#prev'); await sleep(1500);
+  await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.down(); await sleep(400);
+  const ef1 = (await get('/api/estado')).efectos; await p.mouse.up();
+  await get('/api/efecto?id=dj-estrobo&tipo=sec&pasos=' + DIMS.map(c => c + ':255').join(',') + '|' + DIMS.map(c => c + ':0').join(',') + '&t=0.06&fx=0'); await sleep(300);
+  mu = await muestrear(1500);
+  revisa('Previa', 'en la Previa no hay estrobo: el boton no lo prende y el notebook rechaza la orden directa', !ef1.includes('dj-estrobo') && !mu.ef.includes('dj-estrobo') && !reglas(mu, { frente: true }).length, ef1.concat(mu.ef).join(','));
+
+  // Blackout y vuelta
+  await p.click('#sig'); await sleep(1500); await p.click('#bo'); await sleep(600);
+  mu = await muestrear(800); const todo0 = mu.s.every(q => DIMS.every(c => v(q[1], c) === 0));
+  await p.click('#bo'); await sleep(1500); mu = await muestrear(600); const vuelve = FB.every(c => v(mu.s[mu.s.length - 1][1], c) > 0);
+  revisa('Blackout', 'Blackout deja todo en 0 y al tocarlo otra vez vuelve', todo0 && vuelve, `todo0=${todo0} vuelve=${vuelve}`);
+  await p.click('#bo'); await sleep(400); await p.click('#sig'); await sleep(1700); mu = await muestrear(600);
+  revisa('Blackout', 'despues de un Blackout, tocar la cancion siguiente vuelve a prender', FB.every(c => v(mu.s[mu.s.length - 1][1], c) > 0));
+  // Apagar
+  p.once('dialog', d => d.accept()); await p.click('#apa'); await sleep(1800); mu = await muestrear(600);
+  revisa('Apagar', 'Apagar deja todos los canales de luz en 0', mu.s[mu.s.length - 1][1].every((x, i) => x === 0 || FIJOS.some(([c, val]) => c === i + 1 && val === x)));
+  revisa('Panel', 'el panel no tuvo errores', !errs.length, errs.slice(0, 2).join(' | '));
+  await p.screenshot({ path: path.join(__dirname, 'panel.png'), fullPage: false });
+  fin();
+})().catch(e => { revisa('Prueba', 'la prueba termino', false, e.stack); fin(); });

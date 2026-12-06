@@ -1,0 +1,520 @@
+{
+  "_ayuda": "KRB SHOW (Estadio Israeli, Show 80s Kararock, lunes 7 dic). Configuracion de las 17 luces. Lo marcado SUPUESTO hay que confirmarlo en el lugar.",
+  "_supuestos": [
+    "SUPUESTO 1: focos LED en modo 16 canales: 1 dimmer, 2 rojo, 3 verde, 4 azul, 5 blanco, 6 ambar, 7 UV, 8 estrobo; 9 a 16 en 0. Si el modelo es distinto, cambiar 'canales' de led1..led8.",
+    "SUPUESTO 2: direcciones DMX: focos LED 1, 17, 33, 49 (atril izquierdo) y 65, 81, 97, 113 (atril derecho); perimetrales 129, 137, 145, 153, 161; cabezas 169, 185, 201, 217. Cada equipo tiene que tener esa direccion en su pantallita.",
+    "SUPUESTO 3: perimetrales iguales a las de Kennedy (1 dimmer, 2 rojo, 3 verde, 4 azul, 5 estrobo en 0).",
+    "SUPUESTO 4: cabezas iguales a las de Kennedy, modo 16 canales (1 pan, 3 tilt, 6 dimmer, 8 rojo, 9 verde, 10 azul, 11 blanco, 12 zoom).",
+    "SUPUESTO 5: en cada atril, los 2 focos de adentro (led2, led3, led6, led7) iluminan al artista en blanco calido; los 2 de afuera pintan el escenario de color. Se cambia en frente_blanco.",
+    "SUPUESTO 6: posiciones de las cabezas (techo, escenario, publico) son aproximadas: se ajustan en el panel con 'Ajustar cabezas' y se anotan aca.",
+    "SUPUESTO 7: sin verde (regla de Cote) tambien en este show; 'La muralla verde' va en turquesa y celeste salvo que Cote diga otra cosa."
+  ],
+  "salida": {
+    "_ayuda": "tipo: opendmx (busca solo el cable: uDMX, FTDI o un puerto COM USB), udmx, enttec (DMX USB Pro) o simulacion (sin cable). puerto: auto o el COM que muestre Windows.",
+    "tipo": "opendmx",
+    "puerto": "auto"
+  },
+  "servidor": {
+    "puerto": 8090
+  },
+  "acceso": {
+    "_ayuda": "clave vacia = sin clave dentro del WiFi. La clave NO se escribe en el repositorio: si se quiere, se pone a mano en el notebook.",
+    "clave": "",
+    "pedir_en_wifi_local": false
+  },
+  "colores": {
+    "blanco_calido": {
+      "r": 255,
+      "g": 140,
+      "b": 60,
+      "w": 255
+    }
+  },
+  "frente_blanco": [
+    "led2",
+    "led3",
+    "led6",
+    "led7"
+  ],
+  "frente_color": [
+    "led1",
+    "led4",
+    "led5",
+    "led8"
+  ],
+  "perimetrales": [
+    "peri1",
+    "peri2",
+    "peri3",
+    "peri4",
+    "peri5"
+  ],
+  "cabezas_piso": [
+    "cab_piso1",
+    "cab_piso2"
+  ],
+  "cabezas_techo": [
+    "cab_techo1",
+    "cab_techo2"
+  ],
+  "posiciones": {
+    "_ayuda": "pan y tilt de 0 a 255 de cada cabeza. SUPUESTO: ajustar en el lugar.",
+    "cab_piso1": {
+      "techo": {
+        "pan": 110,
+        "tilt": 40
+      },
+      "escenario": {
+        "pan": 150,
+        "tilt": 120
+      },
+      "publico": {
+        "pan": 128,
+        "tilt": 95
+      }
+    },
+    "cab_piso2": {
+      "techo": {
+        "pan": 146,
+        "tilt": 40
+      },
+      "escenario": {
+        "pan": 106,
+        "tilt": 120
+      },
+      "publico": {
+        "pan": 128,
+        "tilt": 95
+      }
+    },
+    "cab_techo1": {
+      "techo": {
+        "pan": 100,
+        "tilt": 30
+      },
+      "escenario": {
+        "pan": 160,
+        "tilt": 110
+      },
+      "publico": {
+        "pan": 128,
+        "tilt": 85
+      }
+    },
+    "cab_techo2": {
+      "techo": {
+        "pan": 156,
+        "tilt": 30
+      },
+      "escenario": {
+        "pan": 96,
+        "tilt": 110
+      },
+      "publico": {
+        "pan": 128,
+        "tilt": 85
+      }
+    }
+  },
+  "seguir": {
+    "_ayuda": "En el show no hay seguidor calibrado.",
+    "grupos": []
+  },
+  "grupos": [
+    {
+      "id": "led1",
+      "nombre": "Foco LED 1 (atril izquierdo)",
+      "tipo": "par",
+      "direccion": 1,
+      "canales": {
+        "dimmer": 1,
+        "r": 2,
+        "g": 3,
+        "b": 4,
+        "w": 5,
+        "ambar": 6,
+        "uv": 7,
+        "strobe": 8
+      },
+      "fijos": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0,
+        "12": 0,
+        "13": 0,
+        "14": 0,
+        "15": 0,
+        "16": 0
+      }
+    },
+    {
+      "id": "led2",
+      "nombre": "Foco LED 2 (atril izquierdo)",
+      "tipo": "par",
+      "direccion": 17,
+      "canales": {
+        "dimmer": 1,
+        "r": 2,
+        "g": 3,
+        "b": 4,
+        "w": 5,
+        "ambar": 6,
+        "uv": 7,
+        "strobe": 8
+      },
+      "fijos": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0,
+        "12": 0,
+        "13": 0,
+        "14": 0,
+        "15": 0,
+        "16": 0
+      }
+    },
+    {
+      "id": "led3",
+      "nombre": "Foco LED 3 (atril izquierdo)",
+      "tipo": "par",
+      "direccion": 33,
+      "canales": {
+        "dimmer": 1,
+        "r": 2,
+        "g": 3,
+        "b": 4,
+        "w": 5,
+        "ambar": 6,
+        "uv": 7,
+        "strobe": 8
+      },
+      "fijos": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0,
+        "12": 0,
+        "13": 0,
+        "14": 0,
+        "15": 0,
+        "16": 0
+      }
+    },
+    {
+      "id": "led4",
+      "nombre": "Foco LED 4 (atril izquierdo)",
+      "tipo": "par",
+      "direccion": 49,
+      "canales": {
+        "dimmer": 1,
+        "r": 2,
+        "g": 3,
+        "b": 4,
+        "w": 5,
+        "ambar": 6,
+        "uv": 7,
+        "strobe": 8
+      },
+      "fijos": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0,
+        "12": 0,
+        "13": 0,
+        "14": 0,
+        "15": 0,
+        "16": 0
+      }
+    },
+    {
+      "id": "led5",
+      "nombre": "Foco LED 5 (atril derecho)",
+      "tipo": "par",
+      "direccion": 65,
+      "canales": {
+        "dimmer": 1,
+        "r": 2,
+        "g": 3,
+        "b": 4,
+        "w": 5,
+        "ambar": 6,
+        "uv": 7,
+        "strobe": 8
+      },
+      "fijos": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0,
+        "12": 0,
+        "13": 0,
+        "14": 0,
+        "15": 0,
+        "16": 0
+      }
+    },
+    {
+      "id": "led6",
+      "nombre": "Foco LED 6 (atril derecho)",
+      "tipo": "par",
+      "direccion": 81,
+      "canales": {
+        "dimmer": 1,
+        "r": 2,
+        "g": 3,
+        "b": 4,
+        "w": 5,
+        "ambar": 6,
+        "uv": 7,
+        "strobe": 8
+      },
+      "fijos": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0,
+        "12": 0,
+        "13": 0,
+        "14": 0,
+        "15": 0,
+        "16": 0
+      }
+    },
+    {
+      "id": "led7",
+      "nombre": "Foco LED 7 (atril derecho)",
+      "tipo": "par",
+      "direccion": 97,
+      "canales": {
+        "dimmer": 1,
+        "r": 2,
+        "g": 3,
+        "b": 4,
+        "w": 5,
+        "ambar": 6,
+        "uv": 7,
+        "strobe": 8
+      },
+      "fijos": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0,
+        "12": 0,
+        "13": 0,
+        "14": 0,
+        "15": 0,
+        "16": 0
+      }
+    },
+    {
+      "id": "led8",
+      "nombre": "Foco LED 8 (atril derecho)",
+      "tipo": "par",
+      "direccion": 113,
+      "canales": {
+        "dimmer": 1,
+        "r": 2,
+        "g": 3,
+        "b": 4,
+        "w": 5,
+        "ambar": 6,
+        "uv": 7,
+        "strobe": 8
+      },
+      "fijos": {
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0,
+        "12": 0,
+        "13": 0,
+        "14": 0,
+        "15": 0,
+        "16": 0
+      }
+    },
+    {
+      "id": "peri1",
+      "nombre": "Perimetral 1 (piso, fondo)",
+      "tipo": "par",
+      "direccion": 129,
+      "canales": {
+        "dimmer": 1,
+        "r": 2,
+        "g": 3,
+        "b": 4
+      },
+      "fijos": {
+        "5": 0
+      }
+    },
+    {
+      "id": "peri2",
+      "nombre": "Perimetral 2 (piso, fondo)",
+      "tipo": "par",
+      "direccion": 137,
+      "canales": {
+        "dimmer": 1,
+        "r": 2,
+        "g": 3,
+        "b": 4
+      },
+      "fijos": {
+        "5": 0
+      }
+    },
+    {
+      "id": "peri3",
+      "nombre": "Perimetral 3 (piso, fondo)",
+      "tipo": "par",
+      "direccion": 145,
+      "canales": {
+        "dimmer": 1,
+        "r": 2,
+        "g": 3,
+        "b": 4
+      },
+      "fijos": {
+        "5": 0
+      }
+    },
+    {
+      "id": "peri4",
+      "nombre": "Perimetral 4 (piso, fondo)",
+      "tipo": "par",
+      "direccion": 153,
+      "canales": {
+        "dimmer": 1,
+        "r": 2,
+        "g": 3,
+        "b": 4
+      },
+      "fijos": {
+        "5": 0
+      }
+    },
+    {
+      "id": "peri5",
+      "nombre": "Perimetral 5 (piso, fondo)",
+      "tipo": "par",
+      "direccion": 161,
+      "canales": {
+        "dimmer": 1,
+        "r": 2,
+        "g": 3,
+        "b": 4
+      },
+      "fijos": {
+        "5": 0
+      }
+    },
+    {
+      "id": "cab_piso1",
+      "nombre": "Cabeza piso izquierda (entre perimetral 2 y 3)",
+      "tipo": "cabeza",
+      "direccion": 169,
+      "canales": {
+        "pan": 1,
+        "tilt": 3,
+        "dimmer": 6,
+        "r": 8,
+        "g": 9,
+        "b": 10,
+        "w": 11,
+        "zoom": 12
+      },
+      "fijos": {
+        "2": 0,
+        "4": 0,
+        "5": 0,
+        "7": 0,
+        "13": 0,
+        "14": 0,
+        "15": 0,
+        "16": 0
+      }
+    },
+    {
+      "id": "cab_piso2",
+      "nombre": "Cabeza piso derecha (entre perimetral 3 y 4)",
+      "tipo": "cabeza",
+      "direccion": 185,
+      "canales": {
+        "pan": 1,
+        "tilt": 3,
+        "dimmer": 6,
+        "r": 8,
+        "g": 9,
+        "b": 10,
+        "w": 11,
+        "zoom": 12
+      },
+      "fijos": {
+        "2": 0,
+        "4": 0,
+        "5": 0,
+        "7": 0,
+        "13": 0,
+        "14": 0,
+        "15": 0,
+        "16": 0
+      }
+    },
+    {
+      "id": "cab_techo1",
+      "nombre": "Cabeza atril trasero izquierdo (techo)",
+      "tipo": "cabeza",
+      "direccion": 201,
+      "canales": {
+        "pan": 1,
+        "tilt": 3,
+        "dimmer": 6,
+        "r": 8,
+        "g": 9,
+        "b": 10,
+        "w": 11,
+        "zoom": 12
+      },
+      "fijos": {
+        "2": 0,
+        "4": 0,
+        "5": 0,
+        "7": 0,
+        "13": 0,
+        "14": 0,
+        "15": 0,
+        "16": 0
+      }
+    },
+    {
+      "id": "cab_techo2",
+      "nombre": "Cabeza atril trasero derecho (techo)",
+      "tipo": "cabeza",
+      "direccion": 217,
+      "canales": {
+        "pan": 1,
+        "tilt": 3,
+        "dimmer": 6,
+        "r": 8,
+        "g": 9,
+        "b": 10,
+        "w": 11,
+        "zoom": 12
+      },
+      "fijos": {
+        "2": 0,
+        "4": 0,
+        "5": 0,
+        "7": 0,
+        "13": 0,
+        "14": 0,
+        "15": 0,
+        "16": 0
+      }
+    }
+  ]
+}

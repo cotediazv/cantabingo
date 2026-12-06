@@ -1,0 +1,24 @@
+OK    [Compila] se encuentra el C# del motor
+OK    [Compila] el motor compila sin NINGUNA advertencia (-warnaserror)
+OK    [Compila] tambien compila limpio sin el #pragma
+OK    [Sin red] krb_show.ps1 no abre tunel, no se actualiza, no sube registros, no usa la Sala, OBS ni avisos
+OK    [Sin red] la Sala queda vacia (el motor no pregunta nada a internet)
+OK    [Sin red] show.html no carga nada de internet
+OK    [ASCII] la parte PowerShell es solo ASCII (Windows la lee como ANSI)
+OK    [Archivos] INICIAR.bat existe, es ASCII y apunta a krb_show.ps1 o a su proceso
+OK    [Archivos] DETENER.bat existe, es ASCII y apunta a krb_show.ps1 o a su proceso
+OK    [Equipos] 17 equipos con direcciones que no se pisan (hasta el canal 232)
+OK    [Candados] el notebook carga los candados de luces.json — candados: fijos 109, masters plenos 0, focos RGB 17, frente 0, cabezas 0, cara 0
+OK    [Panel] el panel tiene Previa + 23 canciones + pausa + final — 26
+OK    [Show] los 26 momentos con «Siguiente»: sin estrobo, sin verde, canales fijos, frente blanco parejo y prendido
+OK    [Cabezas] en una cancion movida las cabezas se mueven suave
+OK    [Cabezas] Techo y Escenario cambian hacia donde apuntan las cabezas — tilt 35 y 115
+OK    [Estrobo] en una cancion el estrobo parpadea mientras se mantiene y se va al soltar — con=true parpadea=true despues=show-color,show-cabcolor,show-cab-cab_piso1,show-cab-cab_piso2,show-cab-cab_techo1,show-cab-cab_techo2
+OK    [Estrobo] el canal de estrobo propio de los focos queda siempre en 0
+OK    [Previa] en la Previa no hay estrobo: el boton no lo prende y el notebook rechaza la orden directa — show-color,show-cabcolor,show-cab-cab_piso1,show-cab-cab_piso2,show-cab-cab_techo1,show-cab-cab_techo2,show-color,show-cabcolor,show-cab-cab_piso1,show-cab-cab_piso2,show-cab-cab_techo1,show-cab-cab_techo2
+OK    [Blackout] Blackout deja todo en 0 y al tocarlo otra vez vuelve — todo0=true vuelve=true
+OK    [Blackout] despues de un Blackout, tocar la cancion siguiente vuelve a prender
+OK    [Apagar] Apagar deja todos los canales de luz en 0
+OK    [Panel] el panel no tuvo errores
+
+22 de 22 revisiones OK

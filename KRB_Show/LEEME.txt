@@ -1,0 +1,74 @@
+KRB SHOW - LUCES DEL SHOW 80s KARAROCK (Estadio Israeli, lunes 7 de diciembre)
+==========================================================================
+
+Es un programa aparte, solo para este show. No toca nada de Kennedy: no se conecta a internet,
+no se actualiza solo y no usa el Dell.
+
+QUE SE NECESITA
+- El notebook del show (Windows).
+- El cable USB a DMX enchufado al notebook y la linea DMX pasando por las 17 luces.
+- Un celular o iPad conectado al MISMO WiFi que el notebook (puede ser el WiFi del celular
+  compartiendo internet). Tambien se puede manejar desde el mismo notebook.
+
+ANTES DEL DIA (una sola vez)
+1. Copiar la carpeta KRB_Show al notebook (por ejemplo, al Escritorio) y descomprimirla.
+2. Si el cable es un uDMX como el de Kennedy, el notebook necesita su driver (Zadig, WinUSB),
+   igual que se hizo en el Dell. Si es un cable FTDI o DMX USB Pro, no hace falta.
+3. Poner en cada luz su direccion DMX (en la pantallita de cada equipo):
+     Focos LED, atril izquierdo ....... 1, 17, 33, 49   (modo 16 canales)
+     Focos LED, atril derecho ......... 65, 81, 97, 113 (modo 16 canales)
+     Perimetrales (piso, al fondo) .... 129, 137, 145, 153, 161
+     Cabezas en el piso (bateria) ..... 169 (izquierda), 185 (derecha)
+     Cabezas en los atriles de atras .. 201 (izquierda), 217 (derecha)
+
+EL DIA DEL SHOW
+1. Enchufar el cable USB a DMX al notebook.
+2. Doble clic en INICIAR.bat. Se abre una ventana negra: NO CERRARLA (se puede minimizar).
+   La primera vez Windows puede preguntar por el firewall: tocar "Permitir acceso".
+3. En la ventana aparece la direccion para el celular, por ejemplo http://192.168.1.20:8090
+   Escribirla en el navegador del celular. En el mismo notebook se abre sola.
+4. Arriba debe decir "Cable DMX conectado". Si dice "SIN CABLE", desenchufar y volver a
+   enchufar el cable USB.
+
+ANTES DE QUE ENTRE LA GENTE: AJUSTAR LAS CABEZAS (5 minutos)
+- Al final del panel, abrir "Ajustar cabezas".
+- Elegir "Techo", mover cada cabeza hasta donde pinte bien el techo. Luego "Escenario"
+  (hacia la banda) y "Publico" (hacia la gente).
+- Tocar "Guardar en este aparato". Queda guardado en ese celular.
+
+DURANTE EL SHOW
+- PREVIA: luz de sala mientras entra la gente (sin estrobo).
+- SIGUIENTE (boton verde grande): pasa a la cancion que sigue. Abajo dice cual viene.
+  El orden es: Previa, las 23 canciones (con la pausa de presentacion de la banda despues de
+  la 15) y el final. Tambien se puede tocar directo la tecla de cualquier cancion.
+- ANTERIOR: vuelve a la cancion de antes.
+- CABEZAS: Techo, Escenario o Publico. En "Need You Tonight" y "La muralla verde" (Guillermo
+  se baja) las cabezas van solas al publico; cuando vuelva al escenario, tocar "Escenario".
+- ESTROBO: solo mientras se mantiene apretado. En la Previa no funciona (regla de Cote).
+- BLACKOUT: apaga todo de golpe (por ejemplo, el final de una cancion). Tocarlo otra vez o
+  tocar la siguiente cancion vuelve a prender.
+- APAGAR: apaga todo (pide confirmar). Para el cierre de la noche.
+- INTENSIDAD: baja o sube todas las luces juntas.
+
+AL TERMINAR
+- Doble clic en DETENER.bat (o cerrar la ventana negra).
+
+SI ALGO FALLA
+- El panel dice "Sin conexion con el notebook": revisar que el celular este en el mismo WiFi
+  y que la ventana negra siga abierta. Si se cerro, doble clic en INICIAR.bat otra vez.
+- Si el programa se cae, la ventana lo vuelve a abrir solo en 3 segundos y las luces vuelven
+  a lo ultimo que se apreto.
+- Lo que va pasando queda en registro.txt y en la carpeta registro-noches (para revisar despues).
+
+REGLAS DE COTE QUE SIGUEN EN ESTE SHOW
+- Previa sin estrobo. Sin verde (La muralla verde va en turquesa). Estrobo solo con su boton.
+- El frente (los 2 focos de adentro de cada atril) siempre en blanco calido parejo sobre el
+  artista; los 2 de afuera de cada atril, las perimetrales y las cabezas, con los colores.
+
+SUPUESTOS (hay que confirmarlos; estan anotados en luces.json)
+1. Focos LED en 16 canales: 1 dimmer, 2 rojo, 3 verde, 4 azul, 5 blanco, 6 ambar, 7 UV,
+   8 estrobo. Si el modelo es otro, hay que cambiar luces.json.
+2. Las direcciones DMX de arriba.
+3. Perimetrales y cabezas iguales a las de Kennedy.
+4. Los 2 focos de adentro de cada atril alumbran al artista.
+5. Las posiciones de las cabezas se ajustan en el lugar.
