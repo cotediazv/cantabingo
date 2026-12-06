@@ -1,17 +1,17 @@
 {
- "_ayuda": "LUCES DE EVENTOS KRB · Show 80s Kararock, Estadio Israeli, lunes 7 dic 2026. 8 grupos, 19 equipos. Los equipos de un mismo grupo comparten direccion (bloques de 16 canales). Lo marcado SUPUESTO hay que confirmarlo con los modelos de Jose.",
+ "_ayuda": "LUCES DE EVENTOS KRB · Show 80s Kararock, Estadio Israeli, lunes 7 dic 2026. 8 grupos, 19 equipos. Los equipos de un mismo grupo comparten direccion (bloques de 16 canales). Cada grupo dice su modelo, la fuente de su tabla y que hace cada canal ('tabla'); lo marcado SUPUESTO lo confirma Jose con 'Probar canal por canal'.",
  "evento": {
   "nombre": "Show 80s Kararock",
   "lugar": "Estadio Israeli",
   "fecha": "2026-12-07"
  },
  "_supuestos": [
-  "SUPUESTO 1: focos PAR LED (frente, pared, perimetrales y laterales) en modo 16 canales: 1 dimmer, 2 rojo, 3 verde, 4 azul, 5 blanco, 6 ambar, 7 UV, 8 estrobo; 9 a 16 en 0. Si el modelo es distinto, cambiar 'canales' y 'fijos' del grupo.",
-  "Direcciones (Code 0 / Cote, 6 dic): frente 1, pared 17, perimetrales centro 33, perimetral izquierdo 49, perimetral derecho 65, laterales bateria 81, cabezas atriles 97, cabezas piso 113. Cada equipo del grupo con la misma direccion.",
-  "SUPUESTO 2: cabezas moviles en modo 16 canales: 1 pan, 2 pan fino, 3 tilt, 4 tilt fino, 5 velocidad, 6 dimmer, 7 estrobo, 8 rojo, 9 verde, 10 azul, 11 blanco, 12 zoom; el resto en 0.",
+  "MODELOS (Code 0 / Jose, 6 dic): frente y pared = Big Dipper LP02 (8); laterales de bateria = Big Dipper LO07 (2); perimetrales = LED Nebula 6 (5); cabezas = Beam 230 (4). Cada grupo trae su modelo, su fuente y su tabla de canales ('tabla'). Antes del show, Jose confirma cada grupo con 'Probar canal por canal' del panel (2 minutos).",
+  "Direcciones (Code 0 / Cote, 6 dic): frente 1, pared 17, perimetrales centro 33, perimetral izquierdo 49, perimetral derecho 65, laterales bateria 81, cabezas atriles 97, cabezas piso 113. Cada equipo del grupo con la misma direccion y en el modo de canales indicado en 'modelo'.",
+  "SUPUESTO: LO07 sin manual publicado (se uso el LPC007, 7 canales). LP02: el 0 del estrobo como 'sin estrobo'. Beam 230: la tabla de 16 canales mas comun de los 7R 230 (Lite-Tek); hay fabricantes con otro orden.",
+  "Beam 230: color por rueda (el programa elige el color de la rueda mas parecido); la lampara se enciende sola al partir (canal 16 en 178) y el programa nunca la apaga: solo el boton Lampara del panel. No hay zoom; el estrobo es el obturador (255 = abierto).",
   "Espejo: la cabeza derecha de cada par lleva Pan inverso (Pan Reverse) en su menu. Asi, con la misma direccion, se mueven en espejo. Las posiciones de abajo son las de la cabeza izquierda.",
-  "Estrobo: solo en los laterales de bateria (canal 8 de su bloque). En el resto de los grupos el canal de estrobo queda fijo en 0.",
-  "SUPUESTO 3: posiciones de las cabezas (techo, escenario, publico): ajustar en el lugar con 'Ajustar cabezas' del panel."
+  "SUPUESTO: posiciones de las cabezas (techo, escenario, publico): ajustar en el lugar con 'Ajustar cabezas' del panel."
  ],
  "salida": {
   "_ayuda": "tipo: opendmx (busca solo el cable: uDMX, FTDI o un puerto COM USB), udmx, enttec (DMX USB Pro) o simulacion (sin cable). puerto: auto o el COM que muestre Windows.",
@@ -68,7 +68,7 @@
   "cab_piso",
   "frente"
  ],
- "_estrobo_ayuda": "estrobo: grupos del boton ESTROBO (mantener). estrobo_partes: grupos que hacen estrobo SOLO en las partes instrumentales del programa (intro, interludios, solos), con su canal strobe; en la Previa el notebook lo deja siempre en 0. El frente hace estrobo con su canal SOLO en el estrobo full (riff de teclado de Take On Me, pedido de Cote); en el resto su canal queda en 0. Cabezas: canal 7 = estrobo (SUPUESTO: mas alto, mas rapido; confirmar con el manual de Jose).",
+ "_estrobo_ayuda": "estrobo: grupos del boton ESTROBO (mantener). estrobo_partes: grupos que hacen estrobo SOLO en las partes instrumentales del programa (intro, interludios, solos), con su canal strobe; en la Previa el notebook lo deja siempre en su valor 'off' (estrobo_valores.off: 0 en los PAR, 255 = obturador abierto en las Beam). El frente hace estrobo con su canal SOLO en el estrobo full (riff de teclado de Take On Me, pedido de Cote). estrobo_valores: off (sin estrobo), min y max (lento y rapido) del canal de cada modelo.",
  "cabezas_piso": [
   "cab_piso"
  ],
@@ -76,7 +76,7 @@
   "cab_atriles"
  ],
  "posiciones": {
-  "_ayuda": "pan y tilt (0 a 255) de la cabeza IZQUIERDA de cada par; la derecha va en espejo (Pan inverso). Cabezas atriles: en 'escenario' y 'techo' manchan el techo con el gobo (escenario: sobre el frente de la tarima; techo: hacia el publico). SUPUESTO: ajustar en el lugar.",
+  "_ayuda": "pan y tilt (0 a 255) de la cabeza IZQUIERDA de cada par; la derecha va en espejo (Pan inverso). Cabezas atriles: en 'escenario' y 'techo' manchan el techo con el gobo (escenario: sobre el frente de la tarima; techo: hacia el publico). SUPUESTO: ajustar en el lugar. Cabezas atriles en 'publico': por ENCIMA de la gente (Cote, 6 dic: «no tienen que apuntar directo a la gente»).",
   "cab_atriles": {
    "techo": {
     "pan": 150,
@@ -88,7 +88,7 @@
    },
    "publico": {
     "pan": 150,
-    "tilt": 95
+    "tilt": 55
    }
   },
   "cab_piso": {
@@ -118,17 +118,19 @@
    "direccion": 1,
    "equipos": 4,
    "ubicacion": "Atriles delanteros, en las puntas delanteras del escenario: los 2 focos de cada atril mas cercanos al centro. Cruzados: 2 a los cantantes del centro (el de mas adentro de cada atril), 1 al bajo (desde el atril izquierdo) y 1 a la guitarra (desde el derecho). Blanco frontal.",
+   "modelo": "Big Dipper LP02 (LP002), PAR LED RGB, modo 7 canales",
+   "fuente": "Manual Big Dipper LP002 (manualslib 1407634, leido por el buscador) y la ficha del LP001 de la misma familia en Open Fixture Library. CH4 (color fijo) no se lee claro en el manual: va en 0.",
    "canales": {
     "dimmer": 1,
-    "r": 2,
-    "g": 3,
-    "b": 4,
-    "w": 5,
-    "ambar": 6,
-    "uv": 7,
-    "strobe": 8
+    "strobe": 2,
+    "r": 5,
+    "g": 6,
+    "b": 7
    },
    "fijos": {
+    "3": 0,
+    "4": 0,
+    "8": 0,
     "9": 0,
     "10": 0,
     "11": 0,
@@ -137,7 +139,21 @@
     "14": 0,
     "15": 0,
     "16": 0
-   }
+   },
+   "estrobo_valores": {
+    "off": 0,
+    "min": 11,
+    "max": 255
+   },
+   "tabla": [
+    "dimmer general",
+    "estrobo (0 = sin estrobo; 11-255 lento a rapido) SUPUESTO el 0",
+    "modo (0-10 = control por canales; en 0)",
+    "color fijo (en 0)",
+    "rojo",
+    "verde",
+    "azul"
+   ]
   },
   {
    "id": "pared",
@@ -146,16 +162,18 @@
    "direccion": 17,
    "equipos": 4,
    "ubicacion": "Atriles delanteros: los 2 focos de cada atril mas alejados del centro. Apuntan a la pared del fondo para pintarla pareja.",
+   "modelo": "Big Dipper LP02 (LP002), PAR LED RGB, modo 7 canales",
+   "fuente": "Manual Big Dipper LP002 (manualslib 1407634, leido por el buscador) y la ficha del LP001 de la misma familia en Open Fixture Library. CH4 (color fijo) no se lee claro en el manual: va en 0.",
    "canales": {
     "dimmer": 1,
-    "r": 2,
-    "g": 3,
-    "b": 4,
-    "w": 5,
-    "ambar": 6,
-    "uv": 7
+    "strobe": 2,
+    "r": 5,
+    "g": 6,
+    "b": 7
    },
    "fijos": {
+    "3": 0,
+    "4": 0,
     "8": 0,
     "9": 0,
     "10": 0,
@@ -165,7 +183,21 @@
     "14": 0,
     "15": 0,
     "16": 0
-   }
+   },
+   "estrobo_valores": {
+    "off": 0,
+    "min": 11,
+    "max": 255
+   },
+   "tabla": [
+    "dimmer general",
+    "estrobo (0 = sin estrobo; 11-255 lento a rapido) SUPUESTO el 0",
+    "modo (0-10 = control por canales; en 0)",
+    "color fijo (en 0)",
+    "rojo",
+    "verde",
+    "azul"
+   ]
   },
   {
    "id": "per_centro",
@@ -174,98 +206,16 @@
    "direccion": 33,
    "equipos": 3,
    "ubicacion": "Piso del escenario, atras: PER2, PER3 y PER4 (los 3 del centro).",
+   "modelo": "LED Nebula 6 (TECshow / Ampro), 6x12W RGBWA+UV, modo 10 canales",
+   "fuente": "Open Fixture Library, fixtures/tecshow/nebula-6.json (manual Ampro 'Nebula 6 B'). Modo 10 canales.",
    "canales": {
-    "dimmer": 1,
-    "r": 2,
-    "g": 3,
-    "b": 4,
-    "w": 5,
-    "ambar": 6,
-    "uv": 7
-   },
-   "fijos": {
-    "8": 0,
-    "9": 0,
-    "10": 0,
-    "11": 0,
-    "12": 0,
-    "13": 0,
-    "14": 0,
-    "15": 0,
-    "16": 0
-   }
-  },
-  {
-   "id": "per_izq",
-   "nombre": "Perimetral izquierdo",
-   "tipo": "par",
-   "direccion": 49,
-   "equipos": 1,
-   "ubicacion": "Piso del escenario, atras: PER1 (costado izquierdo).",
-   "canales": {
-    "dimmer": 1,
-    "r": 2,
-    "g": 3,
-    "b": 4,
-    "w": 5,
-    "ambar": 6,
-    "uv": 7
-   },
-   "fijos": {
-    "8": 0,
-    "9": 0,
-    "10": 0,
-    "11": 0,
-    "12": 0,
-    "13": 0,
-    "14": 0,
-    "15": 0,
-    "16": 0
-   }
-  },
-  {
-   "id": "per_der",
-   "nombre": "Perimetral derecho",
-   "tipo": "par",
-   "direccion": 65,
-   "equipos": 1,
-   "ubicacion": "Piso del escenario, atras: PER5 (costado derecho).",
-   "canales": {
-    "dimmer": 1,
-    "r": 2,
-    "g": 3,
-    "b": 4,
-    "w": 5,
-    "ambar": 6,
-    "uv": 7
-   },
-   "fijos": {
-    "8": 0,
-    "9": 0,
-    "10": 0,
-    "11": 0,
-    "12": 0,
-    "13": 0,
-    "14": 0,
-    "15": 0,
-    "16": 0
-   }
-  },
-  {
-   "id": "laterales",
-   "nombre": "Laterales bateria",
-   "tipo": "par",
-   "direccion": 81,
-   "equipos": 2,
-   "ubicacion": "Atriles laterales, uno a cada lado junto a la cabeza movil, paralelos a la pared del fondo, apuntando al baterista. Aqui va el estrobo.",
-   "canales": {
-    "dimmer": 1,
-    "r": 2,
-    "g": 3,
-    "b": 4,
-    "w": 5,
-    "ambar": 6,
-    "uv": 7,
+    "r": 1,
+    "g": 2,
+    "b": 3,
+    "w": 4,
+    "ambar": 5,
+    "uv": 6,
+    "dimmer": 7,
     "strobe": 8
    },
    "fijos": {
@@ -277,7 +227,162 @@
     "14": 0,
     "15": 0,
     "16": 0
-   }
+   },
+   "estrobo_valores": {
+    "off": 0,
+    "min": 8,
+    "max": 99
+   },
+   "tabla": [
+    "rojo",
+    "verde",
+    "azul",
+    "blanco",
+    "ambar",
+    "UV",
+    "dimmer general",
+    "estrobo (0-7 sin estrobo; 8-99 lento a rapido)",
+    "color automatico (en 0)",
+    "macros (en 0)"
+   ]
+  },
+  {
+   "id": "per_izq",
+   "nombre": "Perimetral izquierdo",
+   "tipo": "par",
+   "direccion": 49,
+   "equipos": 1,
+   "ubicacion": "Piso del escenario, atras: PER1 (costado izquierdo). PER1 y PER5 estan en el mismo numero (Cote, 6 dic): el programa les da siempre lo mismo.",
+   "modelo": "LED Nebula 6 (TECshow / Ampro), 6x12W RGBWA+UV, modo 10 canales",
+   "fuente": "Open Fixture Library, fixtures/tecshow/nebula-6.json (manual Ampro 'Nebula 6 B'). Modo 10 canales.",
+   "canales": {
+    "r": 1,
+    "g": 2,
+    "b": 3,
+    "w": 4,
+    "ambar": 5,
+    "uv": 6,
+    "dimmer": 7,
+    "strobe": 8
+   },
+   "fijos": {
+    "9": 0,
+    "10": 0,
+    "11": 0,
+    "12": 0,
+    "13": 0,
+    "14": 0,
+    "15": 0,
+    "16": 0
+   },
+   "estrobo_valores": {
+    "off": 0,
+    "min": 8,
+    "max": 99
+   },
+   "tabla": [
+    "rojo",
+    "verde",
+    "azul",
+    "blanco",
+    "ambar",
+    "UV",
+    "dimmer general",
+    "estrobo (0-7 sin estrobo; 8-99 lento a rapido)",
+    "color automatico (en 0)",
+    "macros (en 0)"
+   ]
+  },
+  {
+   "id": "per_der",
+   "nombre": "Perimetral derecho",
+   "tipo": "par",
+   "direccion": 65,
+   "equipos": 1,
+   "ubicacion": "Piso del escenario, atras: PER5 (costado derecho). PER1 y PER5 estan en el mismo numero (Cote, 6 dic): el programa les da siempre lo mismo.",
+   "modelo": "LED Nebula 6 (TECshow / Ampro), 6x12W RGBWA+UV, modo 10 canales",
+   "fuente": "Open Fixture Library, fixtures/tecshow/nebula-6.json (manual Ampro 'Nebula 6 B'). Modo 10 canales.",
+   "canales": {
+    "r": 1,
+    "g": 2,
+    "b": 3,
+    "w": 4,
+    "ambar": 5,
+    "uv": 6,
+    "dimmer": 7,
+    "strobe": 8
+   },
+   "fijos": {
+    "9": 0,
+    "10": 0,
+    "11": 0,
+    "12": 0,
+    "13": 0,
+    "14": 0,
+    "15": 0,
+    "16": 0
+   },
+   "estrobo_valores": {
+    "off": 0,
+    "min": 8,
+    "max": 99
+   },
+   "tabla": [
+    "rojo",
+    "verde",
+    "azul",
+    "blanco",
+    "ambar",
+    "UV",
+    "dimmer general",
+    "estrobo (0-7 sin estrobo; 8-99 lento a rapido)",
+    "color automatico (en 0)",
+    "macros (en 0)"
+   ]
+  },
+  {
+   "id": "laterales",
+   "nombre": "Laterales bateria",
+   "tipo": "par",
+   "direccion": 81,
+   "equipos": 2,
+   "ubicacion": "Atriles laterales, uno a cada lado junto a la cabeza movil, paralelos a la pared del fondo, apuntando al baterista. Aqui va el estrobo.",
+   "modelo": "Big Dipper LO07 (no se encontro manual: se usa el del LPC007, PAR LED RGB 54x3W, modo 7 canales) SUPUESTO",
+   "fuente": "Manual Big Dipper LPC007 / LPC007-H / LPC008, modo de 7 canales (manuals.plus, leido por el buscador). No hay manual publicado del LO07: confirmar con Probar canal por canal.",
+   "canales": {
+    "dimmer": 1,
+    "r": 2,
+    "g": 3,
+    "b": 4,
+    "strobe": 5
+   },
+   "fijos": {
+    "6": 0,
+    "7": 0,
+    "8": 0,
+    "9": 0,
+    "10": 0,
+    "11": 0,
+    "12": 0,
+    "13": 0,
+    "14": 0,
+    "15": 0,
+    "16": 0
+   },
+   "estrobo_valores": {
+    "off": 0,
+    "min": 11,
+    "max": 255
+   },
+   "tabla": [
+    "dimmer general",
+    "rojo",
+    "verde",
+    "azul",
+    "estrobo (0 = sin estrobo) SUPUESTO",
+    "modo (0 = control por canales) SUPUESTO",
+    "velocidad del modo (en 0)"
+   ]
   },
   {
    "id": "cab_atriles",
@@ -287,25 +392,210 @@
    "equipos": 2,
    "ubicacion": "Atriles laterales, una a cada lado del escenario. Apuntan hacia el publico y manchan el techo blanco con gobos. Las 2 con la misma direccion; la derecha con Pan inverso.",
    "espejo": true,
+   "modelo": "Beam 230 (7R 230W, lampara de descarga), modo 16 canales SUPUESTO: tabla mas comun de los 7R 230",
+   "fuente": "Open Fixture Library, fixtures/lite-tek/beam-230.json (manual lite-tek.com.mx/manuales/BEAM-230.pdf). La misma tabla de 16 canales sale en los manuales genericos de 7R 230. Confirmar con Probar canal por canal.",
    "canales": {
-    "pan": 1,
-    "tilt": 3,
-    "dimmer": 6,
-    "strobe": 7,
-    "r": 8,
-    "g": 9,
-    "b": 10,
-    "w": 11,
-    "zoom": 12
+    "rueda": 1,
+    "strobe": 2,
+    "dimmer": 3,
+    "gobo": 4,
+    "prisma": 5,
+    "prisma_giro": 6,
+    "pan": 10,
+    "tilt": 12
    },
    "fijos": {
-    "2": 0,
-    "4": 0,
-    "5": 0,
+    "7": 0,
+    "8": 0,
+    "9": 128,
+    "11": 0,
     "13": 0,
     "14": 0,
-    "15": 0,
-    "16": 0
+    "15": 0
+   },
+   "estrobo_valores": {
+    "off": 255,
+    "min": 4,
+    "max": 103,
+    "cerrado": 3
+   },
+   "lampara": {
+    "canal": 16,
+    "on": 178,
+    "off": 63
+   },
+   "rueda_colores": [
+    [
+     2,
+     255,
+     255,
+     255,
+     "abierto (blanco)"
+    ],
+    [
+     10,
+     229,
+     0,
+     21,
+     "rojo"
+    ],
+    [
+     19,
+     255,
+     163,
+     0,
+     "naranjo"
+    ],
+    [
+     27,
+     131,
+     209,
+     255,
+     "aguamarina"
+    ],
+    [
+     36,
+     0,
+     153,
+     63,
+     "verde"
+    ],
+    [
+     44,
+     0,
+     255,
+     1,
+     "verde claro"
+    ],
+    [
+     53,
+     135,
+     141,
+     221,
+     "lavanda"
+    ],
+    [
+     61,
+     254,
+     192,
+     203,
+     "rosado"
+    ],
+    [
+     70,
+     255,
+     240,
+     1,
+     "amarillo"
+    ],
+    [
+     79,
+     229,
+     0,
+     129,
+     "magenta"
+    ],
+    [
+     87,
+     0,
+     220,
+     229,
+     "cian"
+    ],
+    [
+     96,
+     255,
+     148,
+     22,
+     "CTO 260"
+    ],
+    [
+     104,
+     254,
+     169,
+     78,
+     "CTO 190 (calido)"
+    ],
+    [
+     113,
+     229,
+     234,
+     255,
+     "CTB 8000"
+    ],
+    [
+     121,
+     12,
+     19,
+     151,
+     "azul"
+    ]
+   ],
+   "rueda_verde": {
+    "desde": 30,
+    "hasta": 51,
+    "cambio": 87
+   },
+   "tabla": [
+    "rueda de color (2 abierto, 10 rojo, 19 naranjo, 27 aguamarina, 36 verde, 44 verde claro, 53 lavanda, 61 rosado, 70 amarillo, 79 magenta, 87 cian, 96 CTO 260, 104 CTO 190, 113 CTB, 121 azul; 128-255 gira)",
+    "obturador / estrobo (0-3 cerrado; 4-103 estrobo; 255 abierto)",
+    "dimmer",
+    "gobos (0 abierto; 4, 8, 12... gobos; 72+ giran)",
+    "prisma (0-127 sin; 128-255 con prisma)",
+    "giro del prisma (193-255 gira a la derecha)",
+    "macros de color y prisma (en 0)",
+    "frost (en 0)",
+    "foco (en 128) SUPUESTO",
+    "pan",
+    "pan fino (en 0)",
+    "tilt",
+    "tilt fino (en 0)",
+    "macros (en 0)",
+    "reset (en 0; 63 = reset: nunca)",
+    "lampara (178 = encender, 63 = apagar; el programa la deja siempre en 178)"
+   ],
+   "figuras": {
+    "_ayuda": "Figuras de las Beam 230 (canal gobo, prisma y giro del prisma). Gobos: 0 abierto; gobo N = 4*(N-1)+1 (gobo 3 = 9, gobo 5 = 17); 118-159 la rueda de gobos gira; 160-255 un gobo tiembla. Prisma 128-255 con prisma; giro 128-190 a la izquierda, 193-255 a la derecha. SUPUESTO (tabla Lite-Tek): Jose puede cambiar los numeros.",
+    "haz": {
+     "gobo": 0,
+     "prisma": 0,
+     "giro": 0
+    },
+    "abanico": {
+     "gobo": 0,
+     "prisma": 200,
+     "giro": 220
+    },
+    "abanico_vuelta": {
+     "gobo": 0,
+     "prisma": 200,
+     "giro": 150
+    },
+    "gobo": {
+     "gobo": 9,
+     "prisma": 0,
+     "giro": 0
+    },
+    "estrella": {
+     "gobo": 25,
+     "prisma": 0,
+     "giro": 0
+    },
+    "tiembla": {
+     "gobo": 176,
+     "prisma": 0,
+     "giro": 0
+    },
+    "gira": {
+     "gobo": 125,
+     "prisma": 0,
+     "giro": 0
+    },
+    "caleidoscopio": {
+     "gobo": 17,
+     "prisma": 200,
+     "giro": 210
+    }
    }
   },
   {
@@ -316,25 +606,210 @@
    "equipos": 2,
    "ubicacion": "Sobre el escenario, atras, entre los perimetrales: PER1 · CABEZA · PER2 · PER3 · PER4 · CABEZA · PER5. Las 2 con la misma direccion; la derecha con Pan inverso.",
    "espejo": true,
+   "modelo": "Beam 230 (7R 230W, lampara de descarga), modo 16 canales SUPUESTO: tabla mas comun de los 7R 230",
+   "fuente": "Open Fixture Library, fixtures/lite-tek/beam-230.json (manual lite-tek.com.mx/manuales/BEAM-230.pdf). La misma tabla de 16 canales sale en los manuales genericos de 7R 230. Confirmar con Probar canal por canal.",
    "canales": {
-    "pan": 1,
-    "tilt": 3,
-    "dimmer": 6,
-    "strobe": 7,
-    "r": 8,
-    "g": 9,
-    "b": 10,
-    "w": 11,
-    "zoom": 12
+    "rueda": 1,
+    "strobe": 2,
+    "dimmer": 3,
+    "gobo": 4,
+    "prisma": 5,
+    "prisma_giro": 6,
+    "pan": 10,
+    "tilt": 12
    },
    "fijos": {
-    "2": 0,
-    "4": 0,
-    "5": 0,
+    "7": 0,
+    "8": 0,
+    "9": 128,
+    "11": 0,
     "13": 0,
     "14": 0,
-    "15": 0,
-    "16": 0
+    "15": 0
+   },
+   "estrobo_valores": {
+    "off": 255,
+    "min": 4,
+    "max": 103,
+    "cerrado": 3
+   },
+   "lampara": {
+    "canal": 16,
+    "on": 178,
+    "off": 63
+   },
+   "rueda_colores": [
+    [
+     2,
+     255,
+     255,
+     255,
+     "abierto (blanco)"
+    ],
+    [
+     10,
+     229,
+     0,
+     21,
+     "rojo"
+    ],
+    [
+     19,
+     255,
+     163,
+     0,
+     "naranjo"
+    ],
+    [
+     27,
+     131,
+     209,
+     255,
+     "aguamarina"
+    ],
+    [
+     36,
+     0,
+     153,
+     63,
+     "verde"
+    ],
+    [
+     44,
+     0,
+     255,
+     1,
+     "verde claro"
+    ],
+    [
+     53,
+     135,
+     141,
+     221,
+     "lavanda"
+    ],
+    [
+     61,
+     254,
+     192,
+     203,
+     "rosado"
+    ],
+    [
+     70,
+     255,
+     240,
+     1,
+     "amarillo"
+    ],
+    [
+     79,
+     229,
+     0,
+     129,
+     "magenta"
+    ],
+    [
+     87,
+     0,
+     220,
+     229,
+     "cian"
+    ],
+    [
+     96,
+     255,
+     148,
+     22,
+     "CTO 260"
+    ],
+    [
+     104,
+     254,
+     169,
+     78,
+     "CTO 190 (calido)"
+    ],
+    [
+     113,
+     229,
+     234,
+     255,
+     "CTB 8000"
+    ],
+    [
+     121,
+     12,
+     19,
+     151,
+     "azul"
+    ]
+   ],
+   "rueda_verde": {
+    "desde": 30,
+    "hasta": 51,
+    "cambio": 87
+   },
+   "tabla": [
+    "rueda de color (2 abierto, 10 rojo, 19 naranjo, 27 aguamarina, 36 verde, 44 verde claro, 53 lavanda, 61 rosado, 70 amarillo, 79 magenta, 87 cian, 96 CTO 260, 104 CTO 190, 113 CTB, 121 azul; 128-255 gira)",
+    "obturador / estrobo (0-3 cerrado; 4-103 estrobo; 255 abierto)",
+    "dimmer",
+    "gobos (0 abierto; 4, 8, 12... gobos; 72+ giran)",
+    "prisma (0-127 sin; 128-255 con prisma)",
+    "giro del prisma (193-255 gira a la derecha)",
+    "macros de color y prisma (en 0)",
+    "frost (en 0)",
+    "foco (en 128) SUPUESTO",
+    "pan",
+    "pan fino (en 0)",
+    "tilt",
+    "tilt fino (en 0)",
+    "macros (en 0)",
+    "reset (en 0; 63 = reset: nunca)",
+    "lampara (178 = encender, 63 = apagar; el programa la deja siempre en 178)"
+   ],
+   "figuras": {
+    "_ayuda": "Figuras de las Beam 230 (canal gobo, prisma y giro del prisma). Gobos: 0 abierto; gobo N = 4*(N-1)+1 (gobo 3 = 9, gobo 5 = 17); 118-159 la rueda de gobos gira; 160-255 un gobo tiembla. Prisma 128-255 con prisma; giro 128-190 a la izquierda, 193-255 a la derecha. SUPUESTO (tabla Lite-Tek): Jose puede cambiar los numeros.",
+    "haz": {
+     "gobo": 0,
+     "prisma": 0,
+     "giro": 0
+    },
+    "abanico": {
+     "gobo": 0,
+     "prisma": 200,
+     "giro": 220
+    },
+    "abanico_vuelta": {
+     "gobo": 0,
+     "prisma": 200,
+     "giro": 150
+    },
+    "gobo": {
+     "gobo": 9,
+     "prisma": 0,
+     "giro": 0
+    },
+    "estrella": {
+     "gobo": 25,
+     "prisma": 0,
+     "giro": 0
+    },
+    "tiembla": {
+     "gobo": 176,
+     "prisma": 0,
+     "giro": 0
+    },
+    "gira": {
+     "gobo": 125,
+     "prisma": 0,
+     "giro": 0
+    },
+    "caleidoscopio": {
+     "gobo": 17,
+     "prisma": 200,
+     "giro": 210
+    }
    }
   }
  ],
@@ -343,5 +818,11 @@
   "direccion": 129,
   "canal": 1,
   "valor": 255
- }
+ },
+ "estrobo_full": [
+  "laterales",
+  "per_centro",
+  "frente"
+ ],
+ "_estrobo_full_ayuda": "estrobo_full: grupos con estrobo en el riff de teclado de Take On Me (Cote, 6 dic: la bateria, es decir los laterales y los 3 perimetrales de atras, y el frente; las cabezas siguen moviendose con color)."
 }

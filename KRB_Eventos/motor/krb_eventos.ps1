@@ -525,7 +525,7 @@ namespace KRB {
             int a, b;
             if (!e.Pasos[i].TryGetValue(c, out a)) a = frame[c];
             if (!e.Pasos[j].TryGetValue(c, out b)) b = frame[c];
-            Poner(frame, c, a + (b - a) * w);
+            Poner(frame, c, Salto[c] ? a : a + (b - a) * w);
           }
         }
       }
@@ -618,7 +618,7 @@ namespace KRB {
       if (v < 0) v = 0; if (v > 255) v = 255;
       lock (L) {
         tgt[ch] = v;
-        if (fade <= 0) { cur[ch] = v; rate[ch] = 0; }
+        if (fade <= 0 || Salto[ch]) { cur[ch] = v; rate[ch] = 0; }
         else rate[ch] = Math.Abs(v - cur[ch]) / fade;
       }
     }
@@ -651,9 +651,20 @@ namespace KRB {
     public static volatile string Modo = "";                     // "Previa" o "Show" (fuera de los juegos y sin Apagar); "" = sin candado de frente
     public static HashSet<int> TomadasCh = new HashSet<int>();
     public static double MinPaso = 0.35;
+    /* Modelos de los equipos (Code 0 / Jose, 6 dic). Del 7.o campo de cada grupo (lo arma krb_eventos.ps1 desde luces.json):
+       off=v (valor sin estrobo de su canal strobe: 255 = obturador abierto en las Beam), salto=c,c (rueda de color, gobo, prisma:
+       cambian de golpe, nunca con fundido, para no pasar por otros colores), lamp=c:on:off (lampara de descarga: siempre en "on";
+       solo el boton Lampara la apaga) y verde=c:desde:hasta:cambio (rueda de color: el verde cuenta para la regla sin verde). */
+    public static bool[] Salto = new bool[513];
+    public static byte[] OffDe = new byte[513];
+    public static int[] LampC = new int[0], LampOn = new int[0], LampOff = new int[0];
+    public static int[] RuedaV = new int[0];
+    public static volatile bool LamparaApagada = false, Prueba = false;
+    public static DateTime PruebaHasta = DateTime.MinValue;
     public static bool SinVerde = true;                           // KRB Show (Cote, 6 dic: "Usa todos los colores"): con "reglas": {"sin_verde": false} el verde se permite en las canciones del grupo "Verde"
     public static string CargarCandados(string grupos, string seguir, string blanco) {
       List<int> fc = new List<int>(), fv = new List<int>(), pc = new List<int>(), rc = new List<int>(), frc = new List<int>(), frv = new List<int>(), cc = new List<int>(), cv = new List<int>(), ca = new List<int>();
+      List<int> lc = new List<int>(), lon = new List<int>(), loff = new List<int>(), rv = new List<int>(); bool[] sa = new bool[513]; byte[] of = new byte[513];
       int[] bl = new int[] { 255, 140, 60, 255 };
       try { string[] b = blanco.Split(','); if (b.Length >= 4) for (int k = 0; k < 4; k++) bl[k] = int.Parse(b[k].Trim()); } catch {}
       List<string> seg = new List<string>(); foreach (string x in (seguir ?? "").Split(',')) if (x.Trim() != "") seg.Add(x.Trim());
@@ -664,6 +675,13 @@ namespace KRB {
         foreach (string kv in p[3].Split(',')) { string[] q = kv.Split('='); int v; if (q.Length == 2 && int.TryParse(q[1], out v)) ch[q[0].Trim()] = v; }
         foreach (string kv in p[4].Split(',')) { string[] q = kv.Split('='); int c, v; if (q.Length == 2 && int.TryParse(q[0], out c) && int.TryParse(q[1], out v)) { fc.Add(b0 + c); fv.Add(v); } }
         if (p[5].Trim().ToLower() == "true" && ch.ContainsKey("dimmer")) pc.Add(b0 + ch["dimmer"]);
+        if (p.Length > 6) foreach (string kv in p[6].Split(';')) { string[] q = kv.Split('='); if (q.Length != 2) continue; string[] n = q[1].Split(new char[] { ',', ':' }); int[] x = new int[n.Length]; bool ok = n.Length > 0;
+          for (int k = 0; k < n.Length; k++) if (!int.TryParse(n[k].Trim(), out x[k])) ok = false; if (!ok) continue;
+          string key = q[0].Trim();
+          if (key == "off" && ch.ContainsKey("strobe") && b0 + ch["strobe"] <= 512) of[b0 + ch["strobe"]] = (byte)Math.Max(0, Math.Min(255, x[0]));
+          else if (key == "salto") { foreach (int c in x) if (b0 + c >= 1 && b0 + c <= 512) sa[b0 + c] = true; }
+          else if (key == "lamp" && x.Length == 3) { lc.Add(b0 + x[0]); lon.Add(x[1]); loff.Add(x[2]); }
+          else if (key == "verde" && x.Length == 4) { rv.Add(b0 + x[0]); rv.Add(x[1]); rv.Add(x[2]); rv.Add(x[3]); } }
         if (ch.ContainsKey("r") && ch.ContainsKey("g") && ch.ContainsKey("b")) { rc.Add(b0 + ch["r"]); rc.Add(b0 + ch["g"]); rc.Add(b0 + ch["b"]); }
         string[] col = new string[] { "r", "g", "b", "w" };
         if (id == "frontales") {
@@ -676,15 +694,23 @@ namespace KRB {
           if (si < 2 && ch.ContainsKey("dimmer")) ca.Add(b0 + ch["dimmer"]);
         }
       }
-      lock (L) { FijoCh = fc.ToArray(); FijoV = fv.ToArray(); PlenoC = pc.ToArray(); RgbC = rc.ToArray(); FrenteC = frc.ToArray(); FrenteV = frv.ToArray(); CabC = cc.ToArray(); CabV = cv.ToArray(); CaraC = ca.ToArray(); }
-      return "fijos " + fc.Count + ", masters plenos " + pc.Count + ", focos RGB " + (rc.Count / 3) + ", frente " + frc.Count + ", cabezas " + cc.Count + ", cara " + ca.Count;
+      lock (L) { FijoCh = fc.ToArray(); FijoV = fv.ToArray(); PlenoC = pc.ToArray(); RgbC = rc.ToArray(); FrenteC = frc.ToArray(); FrenteV = frv.ToArray(); CabC = cc.ToArray(); CabV = cv.ToArray(); CaraC = ca.ToArray();
+        Salto = sa; OffDe = of; LampC = lc.ToArray(); LampOn = lon.ToArray(); LampOff = loff.ToArray(); RuedaV = rv.ToArray(); }
+      return (lc.Count > 0 ? "lamparas " + lc.Count + ", " : "") + "fijos " + fc.Count + ", masters plenos " + pc.Count + ", focos RGB " + (rc.Count / 3) + ", frente " + frc.Count + ", cabezas " + cc.Count + ", cara " + ca.Count;
     }
     static void Candados(byte[] frame) {
+      // lampara de las Beam: siempre en "on" (tambien con Apagar, Blackout y la prueba de canales); solo el boton Lampara la apaga
+      int[] lc = LampC, lon = LampOn, loff = LampOff; bool la = LamparaApagada;
+      for (int k = 0; k < lc.Length && k < lon.Length && k < loff.Length; k++) { int c = lc[k]; if (c >= 1 && c <= 512) frame[c] = (byte)Math.Max(0, Math.Min(255, la ? loff[k] : lon[k])); }
+      // Probar canal por canal (Jose, antes del show): sin fijos ni candados, para ver que hace cada canal; se apaga sola a los 15 min
+      if (Prueba) { if (DateTime.UtcNow < PruebaHasta) return; Prueba = false; }
       int[] fc = FijoCh, fv = FijoV; for (int k = 0; k < fc.Length && k < fv.Length; k++) { int c = fc[k]; if (c >= 1 && c <= 512) frame[c] = (byte)Math.Max(0, Math.Min(255, fv[k])); }
       if (!SinJuego) return;                                       // momento de juego: exento
       int[] pc = PlenoC; for (int k = 0; k < pc.Length; k++) { int c = pc[k]; if (c >= 1 && c <= 512 && frame[c] > 0) frame[c] = 255; }
       int[] rc = SinVerde || !Web.GrupoVerde() ? RgbC : new int[0]; for (int k = 0; k + 2 < rc.Length; k += 3) { int r = rc[k], g = rc[k + 1], b = rc[k + 2];
         if (r < 1 || g < 1 || b < 1 || r > 512 || g > 512 || b > 512) continue; int m = Math.Max(frame[r], frame[b]); if (frame[g] > m) frame[g] = (byte)m; }
+      int[] rv = SinVerde || !Web.GrupoVerde() ? RuedaV : new int[0];
+      for (int k = 0; k + 3 < rv.Length; k += 4) { int c = rv[k]; if (c >= 1 && c <= 512 && frame[c] >= rv[k + 1] && frame[c] <= rv[k + 2]) frame[c] = (byte)rv[k + 3]; }
       string modo = Modo; if (modo != "Previa" && modo != "Show") return;
       HashSet<int> tom = TomadasCh;
       int[] frc = FrenteC, frv = FrenteV; for (int k = 0; k < frc.Length && k < frv.Length; k++) { int c = frc[k]; if (c >= 1 && c <= 512) frame[c] = (byte)frv[k]; }
@@ -773,8 +799,8 @@ namespace KRB {
             for (int k = 0; k < fc.Length; k++) { int c = fc[k]; if (c >= 1 && c <= 512) frame[c] = (byte)Math.Round(frame[c] * kf); }
             for (int k = 0; k < ac.Length; k++) { int c = ac[k]; if (c >= 1 && c <= 512) frame[c] = (byte)Math.Min(255, Math.Round(frame[c] * ka)); }
           }
-          if (SinEstrobo) {
-            int[] ec = EstroboCh; for (int k = 0; k < ec.Length; k++) { int c = ec[k]; if (c >= 1 && c <= 512) frame[c] = 0; }
+          if (SinEstrobo && !Prueba) {
+            int[] ec = EstroboCh; byte[] od = OffDe; for (int k = 0; k < ec.Length; k++) { int c = ec[k]; if (c >= 1 && c <= 512) frame[c] = od[c]; }
             int[] pc = PlenoCh; for (int k = 0; k < pc.Length; k++) { int c = pc[k]; if (c >= 1 && c <= 512 && frame[c] > 0) frame[c] = 255; }
           }
           Array.Copy(frame, ultimo, 513);
@@ -1389,6 +1415,10 @@ namespace KRB {
         return; }
       if (ruta == "/api/aviso-prueba") { Aviso.Mandar("Aviso de prueba de las luces KRB. Si te lleg\u00f3, qued\u00f3 listo.", false);
         Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes("{\"ok\":" + (Aviso.Tema != "" ? "true" : "false") + "}")); return; }
+      // Lampara de las Beam (Code 0, 6 dic): encendida desde el inicio; el programa nunca la apaga, solo este boton (?on=0 / ?on=1)
+      if (ruta == "/api/lampara") { string on = Arg(query, "on"); if (on == "0" || on == "1") { Dmx.LamparaApagada = on == "0"; Bitacora.Anotar(on == "0" ? "Lamparas de las cabezas: APAGAR" : "Lamparas de las cabezas: encender"); } Estado(s); return; }
+      // Probar canal por canal (Jose): ?on=1 quita fijos y candados por 15 min para ver que hace cada canal; ?on=0 los devuelve
+      if (ruta == "/api/prueba") { bool on = Arg(query, "on") == "1"; Dmx.PruebaHasta = DateTime.UtcNow.AddMinutes(15); Dmx.Prueba = on; Bitacora.Anotar(on ? "Probar canal por canal: inicio" : "Probar canal por canal: fin"); Estado(s); return; }
       if (ruta == "/api/estado") { Estado(s); return; }
       // KRB SHOW: el click (estado, armar la pista que sigue, pausa, canal, entrada de audio) y el programa de las pistas
       if (ruta == "/api/click") {
@@ -1827,6 +1857,7 @@ namespace KRB {
       b.Append(",\"version\":\"").Append(Esc(Version)).Append("\"");
       b.Append(",\"aviso\":\"").Append(Esc(Aviso.Tema)).Append("\"");
       b.Append(",\"master\":").Append(Math.Round(Dmx.Master * 100));
+      b.Append(",\"lampara\":").Append(Dmx.LamparaApagada ? "false" : "true").Append(",\"lamparas\":").Append(Dmx.LampC.Length).Append(",\"prueba\":").Append(Dmx.Prueba ? "true" : "false");
       b.Append(",\"djEscena\":").Append(djEscena).Append(",\"clickN\":").Append(ClickN);
       b.Append(",\"ritmo\":").Append(Dmx.ConRitmo ? "true" : "false").Append(",\"bpm\":").Append(Math.Round(Dmx.Bpm).ToString(System.Globalization.CultureInfo.InvariantCulture));
       b.Append(",\"tramas\":").Append(Dmx.Tramas).Append(",\"errores\":").Append(Dmx.Errores);
@@ -1949,7 +1980,14 @@ try {
   foreach ($g in $cfg.grupos) {
     $chs = @(); if ($g.canales) { foreach ($p in $g.canales.PSObject.Properties) { $chs += ($p.Name + "=" + $p.Value) } }
     $fjs = @(); if ($g.fijos) { foreach ($p in $g.fijos.PSObject.Properties) { $fjs += ($p.Name + "=" + $p.Value) } }
-    $lg.Add(([string]$g.id) + "|" + ([string]$g.tipo) + "|" + ([string]$g.direccion) + "|" + ($chs -join ",") + "|" + ($fjs -join ",") + "|" + ([string][bool]$g.dimmer_pleno))
+    # 7.o campo: modelo del equipo (off del estrobo, canales de salto, lampara, verde de la rueda); lo lee Dmx.CargarCandados
+    $ex = @()
+    if ($g.estrobo_valores -and ($g.estrobo_valores.off -ne $null)) { $ex += ("off=" + [string]$g.estrobo_valores.off) }
+    $sl = @(); if ($g.canales) { foreach ($k in @("rueda", "gobo", "prisma", "prisma_giro")) { if ($g.canales.$k) { $sl += [string]$g.canales.$k } } }
+    if ($sl.Count -gt 0) { $ex += ("salto=" + ($sl -join ",")) }
+    if ($g.lampara -and $g.lampara.canal) { $ex += ("lamp=" + [string]$g.lampara.canal + ":" + [string]$g.lampara.on + ":" + [string]$g.lampara.off) }
+    if ($g.rueda_verde -and $g.canales -and $g.canales.rueda) { $ex += ("verde=" + [string]$g.canales.rueda + ":" + [string]$g.rueda_verde.desde + ":" + [string]$g.rueda_verde.hasta + ":" + [string]$g.rueda_verde.cambio) }
+    $lg.Add(([string]$g.id) + "|" + ([string]$g.tipo) + "|" + ([string]$g.direccion) + "|" + ($chs -join ",") + "|" + ($fjs -join ",") + "|" + ([string][bool]$g.dimmer_pleno) + "|" + ($ex -join ";"))
   }
   $seg = ""; if ($cfg.seguir -and $cfg.seguir.grupos) { $seg = (@($cfg.seguir.grupos) -join ",") }
   $bc = "255,140,60,255"; if ($cfg.colores -and $cfg.colores.blanco_calido) { $b = $cfg.colores.blanco_calido; $bc = ([string]$b.r) + "," + ([string]$b.g) + "," + ([string]$b.b) + "," + ([string]$b.w) }

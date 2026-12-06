@@ -239,10 +239,16 @@ const capa = () => { const c = document.createElement('canvas'); c.width = W; c.
 const cSalon = capa(), cLuz = capa(), lx = cLuz.getContext('2d');
 const F = m.frame, v = (id, k) => { const c = ch(id, k); return c ? F[c] : 0; };
 // estrobo del equipo (canal strobe): en el simulador, parpadeo mas rapido cuanto mas alto el valor (el modelo real: SUPUESTO)
-const destello = id => { const e = v(id, 'strobe'); if (!e) return 1; const hz = 3 + e / 255 * 12; return (performance.now() / 1000 * hz) % 1 < 0.3 ? 1 : 0; };
+// cada modelo con su canal (estrobo_valores de luces.json: off, min, max y cerrado del obturador de las Beam)
+const destello = id => { const e = v(id, 'strobe'), q = (G[id] && G[id].estrobo_valores) || {off:0, min:1, max:255}; if (!ch(id, 'strobe') || e === q.off) return 1;
+  if (q.cerrado != null && e <= q.cerrado) return 0; if (e < q.min || e > q.max) return 1;
+  const hz = 3 + (e - q.min) / Math.max(1, q.max - q.min) * 9; return (performance.now() / 1000 * hz) % 1 < 0.3 ? 1 : 0; };
+// Beam 230: el color sale de la rueda (rueda_colores de luces.json: el que corresponde al valor del canal)
+const ruedaRGB = id => { const g = G[id], x = v(id, 'rueda'); let r = g.rueda_colores[0]; g.rueda_colores.forEach(c => { if (x >= c[0] - 4) r = c; }); return [r[1], r[2], r[3]]; };
 function luzPar(id){ const d = v(id, 'dimmer') / 255 * destello(id), w = v(id, 'w'), a = v(id, 'ambar');
   return [Math.min(255, (v(id, 'r') + w + a) * d), Math.min(255, (v(id, 'g') + w * 0.95 + a * 0.55) * d), Math.min(255, (v(id, 'b') + w * 0.85 + v(id, 'uv') * 0.6) * d)]; }
 function luzCab(id){ const d = v(id, 'dimmer') / 255 * destello(id), w = v(id, 'w');
+  if (ch(id, 'rueda') && G[id].rueda_colores){ const c = ruedaRGB(id); return c.map(x => x * d); }
   return [Math.min(255, (v(id, 'r') + w) * d), Math.min(255, (v(id, 'g') + w * 0.95) * d), Math.min(255, (v(id, 'b') + w * 0.9) * d)]; }
 const luz = id => G[id] && G[id].tipo === 'cabeza' ? luzCab(id) : luzPar(id);
 const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
@@ -324,7 +330,7 @@ salon();
 // publico, la misma que usa el panel), corrido segun cuanto se aleja el pan y el tilt de esa posicion guardada (asi se ve el ocho
 // suave del motor). Al cambiar de posicion el punto pasa de a poco (como el fundido de 1,2 s del motor).
 const REF = {
-  cab_techo: { techo:[360, 22], escenario:[515, 60], publico:[360, 920] },
+  cab_techo: { techo:[360, 22], escenario:[515, 60], publico:[150, 70] },          // al salon, por encima de la gente (Cote, 6 dic)
   cab_piso:  { techo:[768, 22], escenario:[600, 420], publico:[520, 920] } };
 const PX_PAN = 3.2, PX_TILT = 2.2, ANCLA = {};
 // la posicion la pone la parte de la cancion (coro e instrumentales al publico, estrofa al escenario...), igual que el panel
@@ -400,7 +406,7 @@ function dibujar(){
     BLANCOS.forEach(([l, x]) => mancha(null, x, 352, 95, 95, c, 0.85 * a)); mancha(FRENTE_T, EJE, 432, 260, 40, c, 0.3 * a); mancha(PISO, EJE, 470, 300, 50, c, 0.25 * a); });
   // cabezas: donde cae el haz (techo, tarima, piso o el publico)
   const cabs = ids('cabezas_piso').concat(ids('cabezas_techo'));
-  cabs.forEach(id => { const c = luzCab(id), a = fuerza(c), [tx, ty] = destino(id), z = v(id, 'zoom'), techo = CONF.cabezas_techo.includes(id);
+  cabs.forEach(id => { const c = luzCab(id), a = fuerza(c), [tx, ty] = destino(id), z = ch(id, 'zoom') ? v(id, 'zoom') : 235, techo = CONF.cabezas_techo.includes(id);
     [tx, espejo(tx)].forEach(x => {
       if (ty < 100){ if (techo) gobo(x, ty, c, a); else mancha(TECHO, x, ty, 48, 14, c, 0.9 * a); }
       else if (ty < 384 && x > 236 && x < 1028) mancha(PARED, x, ty, 40, 40, c, 0.8 * a);
@@ -418,9 +424,11 @@ function dibujar(){
   ids('pared').forEach(id => { const c = luz(id), a = fuerza(c); [-1, 1].forEach(l => lamparas(l).pared.forEach(x => { haz(x, BARRA_Y + 8, x + (EJE - x) * 0.25, 300, 6, 60, c, 0.22 * a); brillo(x, BARRA_Y + 8, 13, c, a); })); });
   ids('frente_blanco').forEach(id => { const c = luz(id), a = fuerza(c); [-1, 1].forEach(l => { const L = lamparas(l).frente, des = BLANCOS.filter(b => b[0] === l);
     L.forEach((x, j) => { haz(x, BARRA_Y + 8, des[j][1], 350, 6, 48, c, 0.2 * a); brillo(x, BARRA_Y + 8, 13, c, a); }); }); });
-  cabs.forEach(id => { const c = luzCab(id), a = fuerza(c), [tx, ty] = destino(id), z = v(id, 'zoom'), techo = CONF.cabezas_techo.includes(id);
+  cabs.forEach(id => { const c = luzCab(id), a = fuerza(c), [tx, ty] = destino(id), z = ch(id, 'zoom') ? v(id, 'zoom') : 235, techo = CONF.cabezas_techo.includes(id);
     const [hx, hy] = techo ? ATRIL_T : [CAB_PISO[0], CAB_PISO[1] - 10];
-    [[hx, tx], [espejo(hx), espejo(tx)]].forEach(([x0, x1]) => { haz(x0, hy, x1, ty, 5, 16 + (255 - z) * 0.18, c, 1.1 * a);
+    const pr = ch(id, 'prisma') && v(id, 'prisma') >= 128, gr = pr ? performance.now() / 1000 * 1.5 : 0;
+    [[hx, tx], [espejo(hx), espejo(tx)]].forEach(([x0, x1]) => { if (pr) [-1, 1].forEach(sg => haz(x0, hy, x1 + Math.cos(gr + sg * 2.1) * 90, ty + Math.sin(gr + sg * 2.1) * 40, 4, 12, c, 0.6 * a));
+      haz(x0, hy, x1, ty, 5, 16 + (255 - z) * 0.18, c, 1.1 * a);
       brillo(x0, hy, ty > 700 ? 34 + 50 * a : 16, c, a); }); });
   cx.globalCompositeOperation = 'source-over';
 }

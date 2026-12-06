@@ -91,6 +91,17 @@ textarea{width:100%;height:110px;background:#000;color:#cfc;border:1px solid var
 <p id="cDet" style="color:var(--sub);font-size:13px"></p>
 </details>
 
+<details id="equipos"><summary>Lámparas y probar canal por canal (antes del show)</summary>
+<div id="lampBox" hidden><p style="color:var(--sub);font-size:13px">Las cabezas Beam tienen lámpara de descarga: se enciende sola al partir el notebook y el programa nunca la apaga. Apagarla solo al final de la noche (después hay que esperar unos 5 minutos a que se enfríe para volver a encenderla).</p>
+<div class="fila"><button id="lamp">LÁMPARA: encendida</button></div></div>
+<p style="color:var(--sub);font-size:13px">Para confirmar los canales de cada modelo en el lugar (2 minutos por grupo): elige el grupo y toca «Siguiente canal». Cada canal sube solo y abajo dice qué debería pasar. Si no pasa eso, anota el número de canal. Mientras pruebas, el programa queda detenido; «Terminar la prueba» lo devuelve.</p>
+<div class="fila"><label>Grupo <select id="prG"></select></label></div>
+<div class="fila"><button id="prAnt">◀ Canal anterior</button><button id="prSig">Siguiente canal ▶</button></div>
+<div id="prTxt" style="font-size:18px;font-weight:700;margin:8px 0"></div>
+<div class="aj" id="prL"></div>
+<div class="fila"><button id="prFin">Terminar la prueba</button></div>
+</details>
+
 <details id="ajustes"><summary>Ajustar cabezas (antes del show)</summary>
 <p style="color:var(--sub);font-size:13px">Elige la posición, mueve cada cabeza hasta donde corresponde y toca «Guardar en este aparato». Abajo queda el texto para anotarlo en luces.json.</p>
 <div class="cab" id="ajPos"><span>Posición:</span><button data-aj="techo">Techo</button><button data-aj="escenario">Escenario</button><button data-aj="publico">Público</button></div>
@@ -139,10 +150,27 @@ async function post(ruta, params){ const r = await fetch(ruta, {method:'POST', b
 /* ---------- canales ---------- */
 const ch = (id, k) => { const g = G[id]; return g && g.canales[k] ? g.direccion - 1 + g.canales[k] : 0; };
 const lista = k => (conf[k] || []).filter(id => G[id]);
+/* Modelos de Jose (6 dic). Equipos solo RGB (LP02, LO07): el blanco y el ambar se arman con rojo, verde y azul, sin perder el tono.
+   Beam 230: color por rueda (el color de la rueda mas parecido, de "rueda_colores" de luces.json), sin RGB ni zoom. */
+function mezclaRGB(c){ const r = c[0] + c[3] + c[4], g = c[1] + c[3] * 0.9 + c[4] * 0.45, b = c[2] + c[3] * 0.75, k = Math.max(r, g, b);
+  return k > 255 ? [r, g, b].map(x => x * 255 / k) : [r, g, b]; }
+function ruedaDe(g, c){
+  const t = mezclaRGB(c), k = Math.max(...t) || 1, n = t.map(x => x / k); let mejor = g.rueda_colores[0], d0 = 1e9;
+  g.rueda_colores.forEach(rc => { const m = Math.max(rc[1], rc[2], rc[3]) || 1, d = [1, 2, 3].reduce((s, j) => s + Math.pow(rc[j] / m - n[j - 1], 2), 0); if (d < d0){ d0 = d; mejor = rc; } });
+  return mejor[0]; }
+// estrobo de cada modelo: v 0 = sin estrobo (su valor "off": 0 en los PAR, 255 = obturador abierto en las Beam); 1 a 255 = lento a rapido
+function stv(id, v){ const g = G[id], e = (g && g.estrobo_valores) || {off:0, min:1, max:255};
+  return v <= 0 ? e.off : Math.round(e.min + (Math.min(255, v) - 1) * (e.max - e.min) / 254); }
+// figura de una Beam (gobo, prisma y giro; "figuras" de luces.json). Sin esos canales no hace nada.
+function figura(o, id, nombre){ const g = G[id], f = g && g.figuras && (g.figuras[nombre] || g.figuras.haz); if (!f) return o;
+  const c = ch(id, 'gobo'), p = ch(id, 'prisma'), q = ch(id, 'prisma_giro'); if (c) o[c] = f.gobo || 0; if (p) o[p] = f.prisma || 0; if (q) o[q] = f.giro || 0; return o; }
 function colorVals(id, nombre, nivel){            // valores de un equipo para un color (con su dimmer)
   const c = COL[nombre] || COL.blanco, o = {}, g = G[id]; if (!g) return o;
   const put = (k, v) => { const c2 = ch(id, k); if (c2) o[c2] = Math.round(v); };
-  put('dimmer', 255 * nivel / 100); put('r', c[0]); put('g', c[1]); put('b', c[2]); put('w', c[3]); put('ambar', c[4]); put('uv', 0);
+  put('dimmer', 255 * nivel / 100);
+  if (g.canales.rueda && g.rueda_colores) put('rueda', ruedaDe(g, c));
+  else if (!g.canales.w){ const m = mezclaRGB(c); put('r', m[0]); put('g', m[1]); put('b', m[2]); }
+  else { put('r', c[0]); put('g', c[1]); put('b', c[2]); put('w', c[3]); put('ambar', c[4]); put('uv', 0); }
   if (!g.canales.dimmer){ ['r','g','b','w'].forEach(k => { const c2 = ch(id, k); if (c2) o[c2] = Math.round(o[c2] * nivel / 100); }); }
   return o;
 }
@@ -161,7 +189,6 @@ function lineasDe(m){
   const P = m.pal.length ? m.pal : ['ambar'], cP = k => P[((k % P.length) + P.length) % P.length];
   const frente = lista('frente_blanco'), pared = lista('pared'), lat = lista('laterales');
   const per = lista('perimetrales'), medio = per.length > 2 ? [per[1]] : [], lados = per.length > 2 ? [per[0], per[2]] : per;
-  const izq = per.length > 2 ? [per[0]] : [], der = per.length > 2 ? [per[2]] : [];
   const pinta = (o, ids, color, nv) => ids.forEach(id => Object.assign(o, colorVals(id, color, nv)));
   // un paso de color: fondo (pared + centro), costados y laterales de bateria
   const paso = (o, cFondo, cLados, cLat, nvFondo, nvLados, nvLat) => { pinta(o, pared.concat(medio), cFondo, nvFondo); pinta(o, lados, cLados, nvLados); pinta(o, lat, cLat, nvLat); return o; };
@@ -169,24 +196,40 @@ function lineasDe(m){
   // "estrobo_partes" de luces.json (Show 80s: laterales de la bateria y las cabezas). Los focos van fijos en m.estrobo; las cabezas
   // alternan estrobo y movimiento (juego de abajo). En el resto de las partes, y siempre en la Previa, el canal queda en 0.
   const cabezas = lista('cabezas_piso').concat(lista('cabezas_techo'));
-  const est = {}; (conf.estrobo_partes ? lista('estrobo_partes') : lista('estrobo')).forEach(id => { const c = ch(id, 'strobe');
-    if (c) est[c] = m.full ? 255 : m.estrobo && !cabezas.includes(id) && !frente.includes(id) ? Math.min(255, m.estrobo) : 0; });
+  // riff con estrobo full (Cote, 6 dic, 2.a vuelta: «demasiada estroboscopica»): solo la bateria (laterales y los 3 de atras) y el
+  // frente, a velocidad media; la pared y los costados siguen con color al pulso y las cabezas se mueven con color
+  const ESTF = 150, conEst = conf.estrobo_partes ? lista('estrobo_partes') : lista('estrobo'), conFull = conf.estrobo_full ? lista('estrobo_full') : conEst;
+  const est = {}; Object.keys(G).forEach(id => { const c = ch(id, 'strobe'); if (!c) return;
+    est[c] = stv(id, m.full ? (conFull.includes(id) ? ESTF : 0) : conEst.includes(id) && m.estrobo && !cabezas.includes(id) && !frente.includes(id) ? Math.min(255, m.estrobo) : 0); });
   const ZOOM_CERRADO = 230;                         // zoom cerrado = haz fino, se ve como rayo en el humo (SUPUESTO: mas alto, mas cerrado)
   const ponEst = () => { if (Object.keys(est).length) L.push('/api/set?d=' + serial(est) + '&f=0'); };
   // corte: todo a negro de golpe, salvo el frente, que queda bajo en blanco calido (se ve la silueta de los cantantes), y las
   // cabezas: haces quietos, blancos y finos sobre el publico (con el humo se ven en el aire; Code 0, 6 dic)
   const quietas = o => cabezas.forEach(id => { const p = pos(id, 'publico'); Object.assign(o, colorVals(id, 'blanco', 100));
-    o[ch(id, 'pan')] = p.pan; o[ch(id, 'tilt')] = p.tilt; if (ch(id, 'zoom')) o[ch(id, 'zoom')] = ZOOM_CERRADO; });
+    o[ch(id, 'pan')] = p.pan; o[ch(id, 'tilt')] = p.tilt; if (ch(id, 'zoom')) o[ch(id, 'zoom')] = ZOOM_CERRADO; prisma(o, id, false); });
+  // Beam 230: prisma (abanico de haces en el humo) y gobo (figura en el techo, solo las de los atriles); sin estos canales no hace nada
+  function prisma(o, id, on){ figura(o, id, on ? 'abanico' : 'haz'); }
   // estrobo full (Cote, 6 dic: «En Take On Me, al inicio del teclado, tiene que ser con estroboscopica full»): todos los grupos
   // con estrobo (bateria, cabezas y frente) en blanco a fondo y a maxima velocidad; las cabezas quietas al publico con rayos finos;
   // pared y perimetrales apagados para que el estrobo resalte
   if (m.full){
-    const o = {}; pinta(o, pared.concat(per), cP(0), 0); pinta(o, lat.concat(frente), 'blanco', 100); quietas(o);
-    L.push('/api/set?d=' + serial(o) + '&f=0'); ponEst(); return L;
+    const fl = conFull.filter(id => !cabezas.includes(id)), resto = pared.concat(per).filter(id => !fl.includes(id));
+    const o = {}; pinta(o, fl, 'blanco', 100); pinta(o, resto, cP(0), 100);
+    cabezas.forEach((id, i) => { const p = pos(id, 'publico'); Object.assign(o, colorVals(id, cP(i + 1), 100)); o[ch(id, 'pan')] = p.pan; o[ch(id, 'tilt')] = p.tilt; prisma(o, id, true); });
+    L.push('/api/set?d=' + serial(o) + '&f=0'); ponEst();
+    const pf = []; for (let k = 0; k < P.length * 2; k++){ const x = {}; pinta(x, resto.filter(id => pared.includes(id)), cP(k), 100); pinta(x, resto.filter(id => !pared.includes(id)), cP(k + 1), 100); pf.push(x); }
+    if (pf.length > 1) L.push('/api/efecto?id=show-color&tipo=sec&pasos=' + pf.map(serial).join('|') + '&t=' + Math.max(PASO_MIN, beat).toFixed(3) + '&fx=0.15');
+    movCabezas(L, cabezas, 'publico', 4, beat);
+    if (cabezas.length && P.length > 1){ const pc = []; for (let k = 0; k < P.length; k++){ const x = {}; cabezas.forEach((id, i) => Object.assign(x, colorVals(id, cP(i + k + 1), 100))); pc.push(x); }
+      L.push('/api/efecto?id=show-cabcolor&tipo=sec&pasos=' + pc.map(serial).join('|') + '&t=' + (4 * beat).toFixed(3) + '&fx=0'); }
+    return L;
   }
-  if (m.corte){
-    const o = {}; pinta(o, pared.concat(per, lat), cP(0), 0); quietas(o); pinta(o, frente, 'calido', 25);
-    L.push('/api/set?d=' + serial(o) + '&f=0'); ponEst(); return L;
+  if (m.corte){                                     // marcado (Cote, 6 dic): un golpe blanco de un tiempo en todo el fondo y despues negro seco
+    const o = {}; pinta(o, pared.concat(per, lat), cP(0), 0); quietas(o); pinta(o, frente, 'calido', 15);
+    L.push('/api/set?d=' + serial(o) + '&f=0'); ponEst();
+    const fl = {}, ng = {}; pinta(fl, pared.concat(per, lat), 'blanco', 100); pinta(ng, pared.concat(per, lat), cP(0), 0);
+    L.push('/api/efecto?id=show-corte&tipo=sec&pasos=' + [fl].concat(Array(15).fill(ng)).map(serial).join('|') + '&t=' + Math.max(PASO_MIN, beat).toFixed(3) + '&fx=0');
+    return L;
   }
   // golpe: al volver de un corte, todo en blanco de una vez (el frente en blanco calido, arriba); los haces siguen quietos
   if (m.golpe){
@@ -197,15 +240,32 @@ function lineasDe(m){
   pinta(base, frente, 'calido', m.frente);
   paso(base, cP(0), cP(1), cP(2), nivel, nivel, nivel);
   const modo = m.pos || posModo;
+  const FIGS = { techo:['gobo', 'tiembla', 'caleidoscopio', 'gira', 'estrella'], escenario:['tiembla', 'gira', 'abanico', 'caleidoscopio'], publico:['haz', 'abanico', 'abanico_vuelta'] };
+  const figs = (f => f.slice((m.n || 0) % f.length).concat(f.slice(0, (m.n || 0) % f.length)))(m.fig || FIGS[modo] || ['haz']);
   cabezas.forEach((id, i) => { const p = pos(id, modo); Object.assign(base, colorVals(id, cP(i + 1), Math.max(nivel, 70)));
-    base[ch(id, 'pan')] = p.pan; base[ch(id, 'tilt')] = p.tilt; if (ch(id, 'zoom')) base[ch(id, 'zoom')] = m.zoom != null ? m.zoom : 90; });
+    base[ch(id, 'pan')] = p.pan; base[ch(id, 'tilt')] = p.tilt; if (ch(id, 'zoom')) base[ch(id, 'zoom')] = m.zoom != null ? m.zoom : 90;
+    figura(base, id, figs[0]); });
+  // figuras de las Beam (Cote, 6 dic: «que todo el tiempo vaya viendo algo distinto»): cambian cada 2 compases, cada parte con las
+  // suyas y cada cancion parte en otra
+  if (figs.length > 1 && cabezas.some(id => ch(id, 'gobo') || ch(id, 'prisma'))){ const fp = figs.map(f => { const o = {}; cabezas.forEach(id => figura(o, id, f)); return o; });
+    L.push('/api/efecto?id=show-cabfig&tipo=sec&pasos=' + fp.map(serial).join('|') + '&t=' + Math.max(3, 8 * beat).toFixed(3) + '&fx=0'); }
   L.push('/api/set?d=' + serial(base) + '&f=' + fade); ponEst();
   // pulso (o dos pulsos si la cancion es muy rapida): el notebook frena los pasos de menos de 0,35 s
   const tp = beat < 0.4 ? 2 * beat : beat, porCompas = beat < 0.4 ? 2 : 4;
   const pasos = []; let t, fx;
-  if (m.estilo === 'calma'){                       // todo cambia lento y junto: el fondo parejo con un color, los costados con el siguiente
-    for (let k = 0; k < P.length; k++) pasos.push(paso({}, cP(k), cP(k + 1), cP(k + 2), nivel, nivel, nivel));
-    t = Math.max(6, 8 * beat); fx = 1;
+  if (m.estilo === 'ritmo'){                       // estrofas (Cote, 6 dic: «mantener el ritmo con la pared»): la pared cambia de color cada
+    // 2 tiempos con acento en el primero; perimetrales y bateria cambian lento (aparte, mas abajo)
+    for (let k = 0; k < P.length * 2; k++){ const o = {}; pinta(o, pared, cP(Math.floor(k / 2)), k % 2 === 0 ? 100 : Math.round(nivel * 0.8)); pasos.push(o); }
+    t = Math.max(PASO_MIN, beat); fx = 0.2;
+    const lento = []; for (let k = 0; k < P.length; k++){ const o = {}; pinta(o, medio, cP(k + 1), nivel); pinta(o, lados, cP(k + 2), nivel); pinta(o, lat, cP(k + 2), nivel); lento.push(o); }
+    if (lento.length > 1) L.push('/api/efecto?id=show-color2&tipo=sec&pasos=' + lento.map(serial).join('|') + '&t=' + Math.max(6, 8 * beat).toFixed(3) + '&fx=1');
+  } else if (m.estilo === 'calma'){                // suave pero al ritmo (Cote, 6 dic: «siempre se mantiene en la ritmica»): la pared marca cada
+    // tiempo (arriba en el 1) y cambia de color cada compas; perimetrales y bateria cambian lento
+    for (let k = 0; k < P.length * porCompas; k++){ const o = {}; pinta(o, pared, cP(Math.floor(k / porCompas)), k % porCompas === 0 ? 100 : Math.round(nivel * 0.75)); pasos.push(o); }
+    t = tp; fx = 0.3;
+    const lento = []; for (let k = 0; k < P.length; k++) lento.push(paso({}, cP(k), cP(k + 1), cP(k + 2), nivel, nivel, nivel));
+    lento.forEach(o => pared.forEach(id => Object.keys(colorVals(id, 'blanco', 0)).forEach(c => delete o[c])));
+    if (lento.length > 1) L.push('/api/efecto?id=show-color2&tipo=sec&pasos=' + lento.map(serial).join('|') + '&t=' + Math.max(6, 8 * beat).toFixed(3) + '&fx=1');
   } else if (m.estilo === 'ola'){                  // el color nuevo parte en el centro (pared y centro) y despues llega a los costados
     for (let k = 0; k < P.length; k++){ pasos.push(paso({}, cP(k), cP(k - 1), cP(k - 1), nivel, nivel, nivel)); pasos.push(paso({}, cP(k), cP(k), cP(k), nivel, nivel, nivel)); }
     t = Math.max(PASO_MIN, 2 * beat); fx = 0.6;
@@ -217,8 +277,8 @@ function lineasDe(m){
     for (let k = 0; k < P.length * porCompas; k++){ const c = cP(Math.floor(k / porCompas)), uno = k % porCompas === 0;
       pasos.push(paso({}, c, c, c, uno ? 100 : Math.round(nivel * 0.7), uno ? 100 : Math.round(nivel * 0.45), uno ? 100 : Math.round(nivel * 0.45))); }
     t = tp; fx = 0.25;
-  } else if (m.estilo === 'persecucion'){          // la luz corre al pulso: izquierda, centro (con la pared), derecha, centro
-    const sec = [izq, pared.concat(medio), der, pared.concat(medio)];
+  } else if (m.estilo === 'persecucion'){          // la luz corre al pulso: costados (PER1 y PER5 juntos: Cote, 6 dic), centro con la pared
+    const sec = [lados, pared.concat(medio), lados, pared.concat(medio)];
     for (let k = 0; k < P.length * 4; k++){ const c = cP(Math.floor(k / 4)), o = {};
       paso(o, c, c, c, 15, 15, 15); pinta(o, sec[k % 4], c, nivel); if (k % 4 === 0) pinta(o, lat, c, nivel); pasos.push(o); }
     t = tp; fx = 0.2;
@@ -227,7 +287,7 @@ function lineasDe(m){
     t = Math.max(PASO_MIN, beat); fx = 0.1;
   }
   if (pasos.length > 1) L.push('/api/efecto?id=show-color&tipo=sec&pasos=' + pasos.map(serial).join('|') + '&t=' + t.toFixed(3) + '&fx=' + fx);
-  if (m.instr){ juegoInstrumental(m, L, {P, cP, beat, tp, porCompas, frente, cabezas, pinta}); return L; }
+  if (m.instr){ juegoInstrumental(m, L, {P, cP, beat, tp, porCompas, frente, cabezas, pinta, prisma}); return L; }
   // color de las cabezas: cambia cada compas (o lento en calma)
   if (cabezas.length && P.length > 1){
     const pc = [];
@@ -238,13 +298,17 @@ function lineasDe(m){
   // multiplica la velocidad por la posicion del canal en la lista (pan x1, tilt x2 = un ocho suave). Con Pan inverso en la
   // cabeza derecha, el ocho de las dos queda en espejo. mov 3: el ocho dura 2 compases; mov 4 (coros y finales, Cote 6 dic: «las cabezas
   // estan demasiado flojas»): barrido grande (60) y rapido, un ocho por compas (minimo 2 s).
-  if (cabezas.length && m.mov > 0){
-    const amp = [0, 10, 22, 38, 60][m.mov], per2 = [0, 16, 9, Math.max(3, 8 * beat), Math.max(2, 4 * beat)][m.mov];
-    cabezas.forEach((id, i) => { const p = pos(id, modo);
-      const am = [Math.min(amp * 1.6, p.pan, 255 - p.pan), Math.min(amp * 0.6, p.tilt, 255 - p.tilt)].map(v => Math.round(v));
-      L.push('/api/efecto?id=show-cab-' + id + '&tipo=seno&ch=' + ch(id, 'pan') + ',' + ch(id, 'tilt') + '&centro=' + p.pan + ',' + p.tilt + '&amp=' + am.join(',') + '&periodo=' + (m.mov >= 3 ? per2 : per2 * (1 + 0.12 * i)).toFixed(2)); });
-  }
+  movCabezas(L, cabezas, modo, m.mov, beat, m.movPiso);
   return L;
+}
+// las cabezas de piso (escenario) pueden ir mas rapido que las de los atriles (movPiso; Cote, 6 dic). Las de los atriles, al publico,
+// apuntan por encima de la gente y su barrido no baja (Cote: «no tienen que apuntar directo a la gente»).
+function movCabezas(L, cabezas, modo, mov, beat, movPiso){
+  const techo = lista('cabezas_techo');
+  cabezas.forEach((id, i) => { const mv = techo.includes(id) ? mov : (movPiso || mov); if (!(mv > 0)) return; const p = pos(id, modo);
+    const amp = [0, 14, 22, 38, 60][mv], per2 = [0, Math.max(4, 16 * beat), Math.max(3, 8 * beat), Math.max(3, 8 * beat), Math.max(2, 4 * beat)][mv];
+    const am = [Math.min(amp * 1.6, p.pan, 255 - p.pan), Math.min(amp * 0.6, p.tilt, 255 - p.tilt, techo.includes(id) ? 10 : 255)].map(v => Math.round(v));
+    L.push('/api/efecto?id=show-cab-' + id + '&tipo=seno&ch=' + ch(id, 'pan') + ',' + ch(id, 'tilt') + '&centro=' + p.pan + ',' + p.tilt + '&amp=' + am.join(',') + '&periodo=' + per2.toFixed(2)); });
 }
 
 /* Partes instrumentales (intro, interludios, solos; Code 0, 6 dic: «jugar harto»). Cada cancion tiene su juego (m.juego para las
@@ -256,7 +320,7 @@ function lineasDe(m){
    - Frente: golpes (arriba en el 1 y bajo el resto del compas), color (un compas con el color de la cancion y uno blanco) o
      estrobo (prende y apaga al pulso, nunca mas rapido que 0,35 s). Los 2 atriles comparten direccion: van juntos (sin persecucion
      entre ellos). Donde se canta (estrofas, coros) el frente vuelve al blanco calido parejo. */
-function juegoInstrumental(m, L, {P, cP, beat, tp, porCompas, frente, cabezas, pinta}){
+function juegoInstrumental(m, L, {P, cP, beat, tp, porCompas, frente, cabezas, pinta, prisma}){
   const sec = (id, pasos, t, fx) => { if (pasos.length > 1) L.push('/api/efecto?id=' + id + '&tipo=sec&pasos=' + pasos.map(serial).join('|') + '&t=' + t.toFixed(3) + '&fx=' + fx); };
   if (frente.length){
     const fp = [], jf = m.juegoFrente || 'golpes', o = (c, nv) => { const x = {}; pinta(x, frente, c, nv); return x; };
@@ -272,7 +336,7 @@ function juegoInstrumental(m, L, {P, cP, beat, tp, porCompas, frente, cabezas, p
       if (j === 'cruce'){ A = [p.pan + (arriba ? -d : d), p.tilt]; B = [p.pan + (arriba ? d : -d), p.tilt]; }
       else if (j === 'rayos'){ A = [p.pan, p.tilt]; B = [p.pan + (arriba ? 12 : -12), (p.tilt + pt.tilt) / 2]; }
       else { A = [p.pan - d, p.tilt]; B = [p.pan + d, p.tilt]; }
-      const pon = (o, [pan, tilt], color, st) => { Object.assign(o, colorVals(id, color, 100)); o[ch(id, 'pan')] = cl(pan); o[ch(id, 'tilt')] = cl(tilt); if (ch(id, 'strobe')) o[ch(id, 'strobe')] = st; };
+      const pon = (o, [pan, tilt], color, st) => { Object.assign(o, colorVals(id, color, 100)); o[ch(id, 'pan')] = cl(pan); o[ch(id, 'tilt')] = cl(tilt); if (ch(id, 'strobe')) o[ch(id, 'strobe')] = stv(id, st); prisma(o, id, st === 0); };
       pon(cp[0], A, 'blanco', sv); pon(cp[1], B, cP(i + 1), 0); pon(cp[2], B, 'blanco', sv); pon(cp[3], A, cP(i + 2), 0); });
     sec('show-cabjuego', cp, (m.lento ? 4 : 2) * beat, 0.35);
   }
@@ -284,7 +348,10 @@ function juegoInstrumental(m, L, {P, cP, beat, tp, porCompas, frente, cabezas, p
 const conParte = (m, parte) => {
   if (!parte) return m;
   const tipo = parte.p && typeof PARTES !== 'undefined' && PARTES[parte.p] ? PARTES[parte.p](m, parte) : {};
-  const r = Object.assign({}, m, tipo, parte); if (m.pos && !tipo.posFija) r.pos = m.pos; return r;
+  const r = Object.assign({}, m, tipo, parte); if (m.pos && !tipo.posFija) r.pos = m.pos;
+  // cada parte con su color (Cote, 6 dic): la 2.a y la 3.a vez de una parte corren la paleta (Estrofa 2 no se ve igual que la 1)
+  const nv = parseInt(((parte.parte || '').match(/(\d+)/) || [])[1] || '1', 10); if (nv > 1 && r.pal && r.pal.length > 1){ const k = (nv - 1) % r.pal.length; r.pal = r.pal.slice(k).concat(r.pal.slice(0, k)); }
+  return r;
 };
 // cambios de una pista en segundos desde el primer golpe del click. Con cuenta (compases de click antes de la musica, a 4
 // tiempos), la musica parte despues de la cuenta: el primer cambio va en el golpe siguiente a la cuenta (g) y los demas, corridos.
@@ -374,6 +441,41 @@ $('humo').onclick = async () => { const c = humoCh(); if (!c) return; humoOn = !
   catch(e){ humoOn = !humoOn; $('humo').classList.toggle('on', humoOn); toast('No responde el notebook'); } };
 document.addEventListener('keydown', ev => { if (ev.code === 'Space' || ev.code === 'ArrowRight'){ ev.preventDefault(); $('sig').click(); } if (ev.code === 'ArrowLeft') $('ant').click(); });
 
+/* ---------- lamparas y prueba canal por canal (Code 0 / Jose, 6 dic) ---------- */
+let lampOn = true;
+$('lamp').onclick = async () => {
+  if (lampOn && !confirm('¿Apagar las lámparas de las cabezas? Solo al final de la noche: para volver a encenderlas hay que esperar unos 5 minutos.')) return;
+  try { const e = await get('/api/lampara?on=' + (lampOn ? '0' : '1')); pintarLamp(e); toast(e.lampara ? 'Lámparas encendiéndose (tardan 1 o 2 minutos)' : 'Lámparas apagadas'); } catch(e){ toast('No responde el notebook'); } };
+function pintarLamp(e){ if (!e || typeof e.lampara !== 'boolean') return; lampOn = e.lampara; $('lampBox').hidden = !e.lamparas;
+  $('lamp').textContent = lampOn ? 'LÁMPARA: encendida (tocar para apagar)' : 'LÁMPARA: APAGADA (tocar para encender)'; $('lamp').style.background = lampOn ? '#2f8f4e' : 'var(--rojo)'; }
+let prId = null, prK = 0, prV = {};
+const prNom = (g, n) => { const k = Object.keys(g.canales).find(x => g.canales[x] === n); return (g.tabla && g.tabla[n - 1]) || (k ? k : g.lampara && g.lampara.canal === n ? 'lampara' : 'sin uso'); };
+const ESPERA = { dimmer:'sube la intensidad (con el color prendido)', r:'se prende ROJO', g:'se prende VERDE', b:'se prende AZUL', w:'se prende BLANCO', ambar:'se prende ÁMBAR', uv:'se prende UV (violeta)',
+  strobe:'parpadea (estrobo) o se apaga', rueda:'cambia el color de la rueda', gobo:'aparece una figura (gobo)', prisma:'el haz se abre en varios (prisma)', prisma_giro:'el prisma gira', pan:'gira de lado (pan)', tilt:'sube o baja (tilt)' };
+function prBase(g){ const o = {}; for (let n = 1; n <= 16; n++) o[n] = 0;
+  const c = g.canales; if (c.dimmer) o[c.dimmer] = 255; if (c.strobe) o[c.strobe] = (g.estrobo_valores || {}).off || 0; if (c.pan) o[c.pan] = 128; if (c.tilt) o[c.tilt] = 128;
+  if (c.w) o[c.w] = 0; if (!c.r && c.rueda) o[c.rueda] = 0; if (g.lampara) o[g.lampara.canal] = g.lampara.on;
+  Object.entries(g.fijos || {}).forEach(([n, v]) => { o[n] = v; }); return o; }
+async function prMandar(){ const g = G[prId]; if (!g) return; const d = []; for (let n = 1; n <= 16; n++) d.push((g.direccion - 1 + n) + ':' + prV[n]);
+  try { await get('/api/set?d=' + d.join(',') + '&f=0'); } catch(e){ toast('No responde el notebook'); } }
+function prPintar(){ const g = G[prId]; if (!g) return; const L = $('prL'); L.innerHTML = '';
+  const k = Object.keys(g.canales).find(x => g.canales[x] === prK);
+  $('prTxt').textContent = prK ? 'Canal ' + prK + ' (DMX ' + (g.direccion - 1 + prK) + ') en ' + prV[prK] + ': ' + prNom(g, prK) + (k && ESPERA[k] ? ' → debería: ' + ESPERA[k] : '') : 'Base: dimmer arriba y obturador abierto. Toca «Siguiente canal».';
+  for (let n = 1; n <= 16; n++){ const l = document.createElement('label');
+    l.innerHTML = '<span>' + n + ' · ' + esc(prNom(g, n)) + '</span><input type="range" min="0" max="255" value="' + prV[n] + '"><b>' + prV[n] + '</b>';
+    const r = l.querySelector('input'); r.oninput = () => { prV[n] = +r.value; l.querySelector('b').textContent = r.value; prMandar(); }; L.appendChild(l); } }
+async function prEmpezar(){ prId = $('prG').value; prK = 0; prV = prBase(G[prId]);
+  try { await get('/api/prueba?on=1'); await get('/api/efecto?todos=off'); } catch(e){ toast('No responde el notebook'); }
+  prMandar(); prPintar(); }
+function prPaso(dk){ const g = G[prId]; if (!g){ prEmpezar(); return; } const b = prBase(g); prK = Math.max(1, Math.min(16, prK + dk));
+  prV = b; const k = Object.keys(g.canales).find(x => g.canales[x] === prK);
+  prV[prK] = k === 'strobe' ? Math.round(((g.estrobo_valores || {}).min || 1) + (((g.estrobo_valores || {}).max || 255) - ((g.estrobo_valores || {}).min || 1)) / 2) : k === 'rueda' ? 10 : k === 'gobo' ? 9 : k === 'pan' || k === 'tilt' ? 200 : g.lampara && g.lampara.canal === prK ? g.lampara.on : 255;
+  if (g.canales.r && ['dimmer','strobe'].includes(k)){ prV[g.canales.r] = 255; if (g.canales.g) prV[g.canales.g] = 255; if (g.canales.b) prV[g.canales.b] = 255; }
+  prMandar(); prPintar(); }
+$('prG').onchange = prEmpezar; $('prSig').onclick = () => prId ? prPaso(1) : prEmpezar(); $('prAnt').onclick = () => prPaso(-1);
+$('prFin').onclick = async () => { prId = null; $('prTxt').textContent = ''; $('prL').innerHTML = ''; try { await get('/api/prueba?on=0'); } catch(e){} if (idx >= 0) poner(idx); toast('Prueba terminada: vuelve el programa'); };
+$('equipos').addEventListener('toggle', () => { if (!$('equipos').open && prId) $('prFin').click(); });
+
 /* ---------- ajustar cabezas ---------- */
 let ajModo = 'techo';
 function armarAjuste(){
@@ -384,7 +486,7 @@ function armarAjuste(){
       const r = l.querySelector('input'); r.oninput = () => { l.querySelector('b').textContent = r.value;
         posAj = posAj || {}; posAj[id] = posAj[id] || {}; posAj[id][ajModo] = Object.assign({}, pos(id, ajModo), {[k]: +r.value});
         get('/api/efecto?id=show-cab-' + id + '&off=1').catch(() => {});
-        const o = {}; o[ch(id, k)] = +r.value; o[ch(id, 'dimmer')] = 255; o[ch(id, 'w')] = 255; get('/api/set?d=' + serial(o) + '&f=0.2').catch(() => {}); textoAj(); };
+        const o = {}; o[ch(id, k)] = +r.value; Object.assign(o, colorVals(id, 'blanco', 100)); const cs = ch(id, 'strobe'); if (cs) o[cs] = stv(id, 0); get('/api/set?d=' + serial(o) + '&f=0.2').catch(() => {}); textoAj(); };
       L.appendChild(l); }); });
   document.querySelectorAll('[data-aj]').forEach(b => b.classList.toggle('on', b.dataset.aj === ajModo));
   textoAj();
@@ -444,6 +546,7 @@ async function estado(){
     c.className = e.conectado ? 'ok' : (e.tipo === 'simulacion' ? '' : 'mal');
     c.textContent = e.conectado ? 'Cable DMX conectado' : (e.tipo === 'simulacion' ? 'Modo simulación (sin cable)' : 'SIN CABLE DMX');
     if (e.master === 0 && !blackout){ blackout = true; pintar(); }
+    pintarLamp(e);
     if (typeof e.clickN === 'number' && e.clickN !== ultClickN){ if (ultClickN >= 0 && e.djEscena >= 0 && e.djEscena < ORDEN.length){ idx = e.djEscena; apagado = false; try { localStorage.setItem(LS + 'idx', String(idx)); } catch(_){} pintar(); } ultClickN = e.clickN; }
     if (typeof e.master === 'number' && !blackout && e.master > 0 && e.master !== intensidad && !$('intR').matches(':active')){ intensidad = e.master; $('intR').value = intensidad; $('intV').textContent = intensidad + ' %'; }
   } catch(e){ $('cable').className = 'mal'; $('cable').textContent = 'Sin conexión con el notebook'; }
@@ -456,6 +559,7 @@ async function estado(){
   const dims = []; conf.grupos.forEach(g => { const d = ch(g.id, 'dimmer'); if (d) dims.push(d); });
   get('/api/master?ch=' + dims.join(',')).catch(() => {});          // Blackout e intensidad bajan todos los dimmer
   $('evNom').textContent = EVENTO.nombre + (EVENTO.lugar ? ' · ' + EVENTO.lugar : ''); document.title = EVENTO.nombre + ' · Luces de Eventos KRB';
+  conf.grupos.forEach(g => { const o = document.createElement('option'); o.value = g.id; o.textContent = g.nombre + ' (' + g.direccion + ')' + (g.modelo ? ' · ' + g.modelo.split(',')[0] : ''); $('prG').appendChild(o); });
   armarLista(); armarAjuste(); armarPistas(); if (idx >= ORDEN.length) idx = -1; pintar();
   await enviarPrograma(); listarEntradas();
   estado(); setInterval(estado, 1000); clickPoll(); setInterval(clickPoll, 1000);

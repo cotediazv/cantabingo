@@ -26,12 +26,19 @@
     M.SinVerde = !(conf.reglas && conf.reglas.sin_verde === false);
     // ---- CargarCandados (las lineas las arma krb_eventos.ps1 desde luces.json; aqui igual) ----
     var fc = [], fv = [], pc = [], rc = [], frc = [], frv = [], cc = [], cv = [], ca = [];
+    // modelos de los equipos (7.o campo en el motor real): off del estrobo, canales de salto, lampara y verde de la rueda
+    var Salto = new Uint8Array(513), OffDe = new Uint8Array(513), lc = [], lon = [], loff = [], rv = [];
+    M.LamparaApagada = false;
     var bl = [255, 140, 60, 255]; if (conf.colores && conf.colores.blanco_calido) { var b = conf.colores.blanco_calido; bl = [b.r, b.g, b.b, b.w]; }
     var seg = (conf.seguir && conf.seguir.grupos) || [];
     conf.grupos.forEach(function (g) {
       var b0 = g.direccion - 1, ch = g.canales || {};
       Object.keys(g.fijos || {}).forEach(function (c) { fc.push(b0 + parseInt(c, 10)); fv.push(g.fijos[c]); });
       if (g.dimmer_pleno && ch.dimmer) pc.push(b0 + ch.dimmer);
+      if (g.estrobo_valores && g.estrobo_valores.off != null && ch.strobe) OffDe[b0 + ch.strobe] = Math.max(0, Math.min(255, g.estrobo_valores.off));
+      ['rueda', 'gobo', 'prisma', 'prisma_giro'].forEach(function (k) { if (ch[k]) Salto[b0 + ch[k]] = 1; });
+      if (g.lampara && g.lampara.canal) { lc.push(b0 + g.lampara.canal); lon.push(g.lampara.on); loff.push(g.lampara.off); }
+      if (g.rueda_verde && ch.rueda) rv.push(b0 + ch.rueda, g.rueda_verde.desde, g.rueda_verde.hasta, g.rueda_verde.cambio);
       if (ch.r && ch.g && ch.b) { rc.push(b0 + ch.r, b0 + ch.g, b0 + ch.b); }
       var col = ['r', 'g', 'b', 'w'];
       if (g.id === 'frontales') { if (ch.dimmer) { frc.push(b0 + ch.dimmer); frv.push(255); } for (var k = 0; k < 4; k++) if (ch[col[k]]) { frc.push(b0 + ch[col[k]]); frv.push(bl[k]); } }
@@ -44,7 +51,7 @@
 
     M.Set = function (ch, v, fade) {
       if (ch < 1 || ch > 512) return; if (v < 0) v = 0; if (v > 255) v = 255;
-      tgt[ch] = v; if (fade <= 0) { cur[ch] = v; rate[ch] = 0; } else rate[ch] = Math.abs(v - cur[ch]) / fade;
+      tgt[ch] = v; if (fade <= 0 || Salto[ch]) { cur[ch] = v; rate[ch] = 0; } else rate[ch] = Math.abs(v - cur[ch]) / fade;
     };
     M.Todo = function (v, fade) { for (var i = 1; i <= 512; i++) M.Set(i, v, fade); };
     function poner(frame, c, v) { if (c < 1 || c > 512) return; if (v < 0) v = 0; if (v > 255) v = 255; frame[c] = redondear(v); }
@@ -73,15 +80,17 @@
           chs.forEach(function (c) {
             if (c < 1 || c > 512) return;
             var a = e.Pasos[i].has(c) ? e.Pasos[i].get(c) : frame[c], bb = e.Pasos[j].has(c) ? e.Pasos[j].get(c) : frame[c];
-            poner(frame, c, a + (bb - a) * w);
+            poner(frame, c, Salto[c] ? a : a + (bb - a) * w);
           });
         }
       });
     }
     function candados(frame) {
-      var k; for (k = 0; k < fc.length; k++) { var c = fc[k]; if (c >= 1 && c <= 512) frame[c] = Math.max(0, Math.min(255, fv[k])); }
+      var k; for (k = 0; k < lc.length; k++) frame[lc[k]] = Math.max(0, Math.min(255, M.LamparaApagada ? loff[k] : lon[k]));
+      for (k = 0; k < fc.length; k++) { var c = fc[k]; if (c >= 1 && c <= 512) frame[c] = Math.max(0, Math.min(255, fv[k])); }
       for (k = 0; k < pc.length; k++) { if (frame[pc[k]] > 0) frame[pc[k]] = 255; }
       if (M.SinVerde || !grupoVerde()) for (k = 0; k + 2 < rc.length; k += 3) { var r = rc[k], g = rc[k + 1], bb = rc[k + 2]; var m = Math.max(frame[r], frame[bb]); if (frame[g] > m) frame[g] = m; }
+      if (M.SinVerde || !grupoVerde()) for (k = 0; k + 3 < rv.length; k += 4) { var cr = rv[k]; if (frame[cr] >= rv[k + 1] && frame[cr] <= rv[k + 2]) frame[cr] = rv[k + 3]; }
       var modo = modoCandado(); if (modo !== 'Previa' && modo !== 'Show') return;
       for (k = 0; k < frc.length; k++) frame[frc[k]] = frv[k];
       for (k = 0; k < cc.length; k++) frame[cc[k]] = cv[k];
@@ -98,7 +107,7 @@
       aplicarEfectos(frame);
       candados(frame);
       if (M.Master < 0.999) for (var k = 0; k < M.MasterCh.length; k++) { var c = M.MasterCh[k]; if (c >= 1 && c <= 512) frame[c] = redondear(frame[c] * M.Master); }
-      if (enPrevia()) { EstroboCh.forEach(function (c) { frame[c] = 0; }); PlenoCh.forEach(function (c) { if (frame[c] > 0) frame[c] = 255; }); }
+      if (enPrevia()) { EstroboCh.forEach(function (c) { frame[c] = OffDe[c]; }); PlenoCh.forEach(function (c) { if (frame[c] > 0) frame[c] = 255; }); }
     }
     // Avanza el reloj virtual hasta t, en vueltas de "cada" segundos como el Loop (20 ms y lo que tarda la vuelta)
     M.paso = function (t, cada) {

@@ -66,6 +66,9 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   const G = {}; conf.grupos.forEach(g => G[g.id] = g); const ch = (id, k) => G[id].direccion - 1 + G[id].canales[k];
   const EC = conf.grupos.filter(g => g.canales.strobe).map(g => ch(g.id, 'strobe')), PL = conf.grupos.filter(g => g.dimmer_pleno).map(g => ch(g.id, 'dimmer'));
   fs.writeFileSync(path.join(dd, 'estrobo.txt'), EC.join(',') + '|' + PL.join(','));
+  // valor "sin estrobo" de cada canal strobe (modelos de Jose: 0 en los PAR, 255 = obturador abierto en las Beam)
+  const OFF = {}; conf.grupos.forEach(g => { if (g.canales.strobe) OFF[ch(g.id, 'strobe')] = (g.estrobo_valores || {}).off || 0; });
+  const LAMP = conf.grupos.filter(g => g.lampara).map(g => [g.direccion - 1 + g.lampara.canal, g.lampara.on, g.lampara.off]);
   const FIJOS = [].concat(...conf.grupos.map(g => Object.entries(g.fijos || {}).map(([c, v]) => [g.direccion - 1 + +c, v])));
   const RGB = conf.grupos.filter(g => g.canales.r && g.canales.g && g.canales.b).map(g => [g.id, ch(g.id, 'r'), ch(g.id, 'g'), ch(g.id, 'b')]);
   const FB = conf.frente_blanco.map(id => ch(id, 'dimmer')), DIMS = conf.grupos.map(g => ch(g.id, 'dimmer'));
@@ -83,7 +86,8 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   }
   const conStrobe = conf.grupos.filter(g => g.canales.strobe).map(g => g.id);
   const ESTG = (conf.estrobo || []).concat(conf.estrobo_partes || []);
-  revisa('Equipos', 'el estrobo propio solo existe en los grupos marcados en "estrobo" o "estrobo_partes" (en el resto, su canal queda fijo en 0)', conStrobe.every(id => ESTG.includes(id)) && conf.grupos.filter(g => g.tipo === 'par' && !g.canales.strobe).every(g => (g.fijos || {})['8'] === 0), conStrobe.join(','));
+  revisa('Equipos', 'cada grupo con canal de estrobo dice su modelo, la fuente de su tabla, su tabla de canales y su valor sin estrobo', conf.grupos.every(g => g.modelo && g.fuente && Array.isArray(g.tabla) && (!g.canales.strobe || (g.estrobo_valores && g.estrobo_valores.off != null))), conStrobe.join(','));
+  revisa('Equipos', 'Beam 230: color por rueda, sin RGB ni zoom, lampara con su canal y figuras (gobo y prisma)', CABS.every(id => G[id].canales.rueda && !G[id].canales.r && !G[id].canales.zoom && G[id].lampara && G[id].figuras && G[id].canales.gobo && G[id].canales.prisma));
   revisa('Equipos', 'las cabezas van en espejo (la derecha de cada par con Pan inverso) y tienen sus 3 posiciones', CABS.every(id => G[id].espejo === true && ['techo', 'escenario', 'publico'].every(k => conf.posiciones[id] && conf.posiciones[id][k])));
 
   dell = spawn('mono', [path.join(tmp, 'showsim.exe'), dd, String(P), path.join(BASEDIR, 'panel')], { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -116,16 +120,22 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   const N = await p.evaluate(() => ORDEN.length), NC = await p.evaluate(() => nCan), NOMEV = await p.evaluate(() => document.getElementById('evNom').textContent);
   const ORDEN_N = await p.evaluate(() => ORDEN.map(m => m.n || 0));
   revisa('Panel', `el panel carga el programa del evento: ${NOMEV} · ${N} momentos (Previa, ${NC} canciones y los especiales)`, N > 1 && N === 1 + NC + (await p.evaluate(() => ORDEN.filter(m => m.esp).length)) - 1 && NOMEV.length > 3, String(N));
-  let mal = [], frenteOk = true; var verdeVisto = false;
+  let mal = [], frenteOk = true; const perDistinto = new Set(), atrilesBajo = new Set(), ruedaRara = new Set(); var verdeVisto = false;
   for (let i = 0; i < N; i++){
     if (i === 0) await p.click('#prev'); else await p.click('#sig');
     await sleep(1700);
     const nom = await p.evaluate(i => ORDEN[i].t, i), verdeOk = await p.evaluate(i => !!ORDEN[i].verde, i);
-    const r = reglas(await muestrear(2400), { frente: true, verdeOk });
+    const mm = await muestrear(2400), r = reglas(mm, { frente: true, verdeOk });
+    if (G.per_izq && G.per_der) mm.s.forEach(q => { for (let k = 1; k <= 16; k++) if (v(q[1], G.per_izq.direccion - 1 + k) !== v(q[1], G.per_der.direccion - 1 + k)) perDistinto.add(nom); });
+    conf.cabezas_techo.forEach(id => mm.s.forEach(q => { if (v(q[1], ch(id, 'tilt')) > Math.max(...['techo', 'escenario', 'publico'].map(k => conf.posiciones[id][k].tilt)) + 12) atrilesBajo.add(nom + ' ' + v(q[1], ch(id, 'tilt'))); }));
+    CABS.forEach(id => mm.s.forEach(q => { const x = v(q[1], ch(id, 'rueda')); if (!G[id].rueda_colores.some(rc => rc[0] === x)) ruedaRara.add(nom + ' ' + x); }));
     const idx = await p.evaluate(() => idx);
     if (idx !== i) mal.push(`Siguiente no llevo a ${nom}`);
     if (r.length) mal.push(`${nom}: ${r.slice(0, 3).join('; ')}`);
   }
+  revisa('Equipos', 'PER1 y PER5 (mismo numero, Cote 6 dic) reciben siempre exactamente lo mismo', !perDistinto.size, [...perDistinto].slice(0, 3).join(', '));
+  revisa('Cabezas', 'las cabezas de los atriles nunca bajan a apuntar directo a la gente (Cote, 6 dic)', !atrilesBajo.size, [...atrilesBajo].slice(0, 3).join(', '));
+  revisa('Cabezas', 'la rueda de color de las Beam salta de un color a otro sin pasar por medios colores', !ruedaRara.size, [...ruedaRara].slice(0, 3).join(', '));
   revisa('Show', `los ${N} momentos con «Siguiente»: sin estrobo, verde solo en las canciones marcadas, canales fijos, frente blanco parejo y prendido`, !mal.length, mal.slice(0, 4).join(' || '));
   if (await p.evaluate(() => ORDEN.some(m => m.verde))) revisa('Show', 'las canciones marcadas verde:true se ven en verde (Cote: «Usa todos los colores»)', verdeVisto, '');
   // las cabezas se mueven en las canciones con movimiento (no quedan pegadas)
@@ -154,7 +164,7 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   await p.mouse.up(); await sleep(600); mu = await muestrear(600);
   revisa('Estrobo', 'en una cancion el estrobo parpadea mientras se mantiene y se va al soltar', conEst && parpadea && !mu.ef.includes('dj-estrobo'), `con=${conEst} parpadea=${parpadea} despues=${mu.ef.join(',')}`);
   revisa('Estrobo', `el estrobo va solo en ${(conf.estrobo || []).join(', ')}: el frente sigue en blanco y el resto no parpadea`, frenteQuieto && soloSuyos, `frente=${frenteQuieto} resto=${soloSuyos}`);
-  revisa('Estrobo', 'el canal de estrobo propio de los focos queda siempre en 0', mu.s.every(q => EC.every(c => v(q[1], c) === 0)));
+  revisa('Estrobo', 'el canal de estrobo propio de los focos queda en su valor sin estrobo (0 en los PAR, obturador abierto en las Beam)', mu.s.every(q => EC.every(c => v(q[1], c) === OFF[c])));
   // Partes (Code 0, 6 dic): en las instrumentales hay estrobo en la bateria y en las cabezas (al publico) y el frente juega;
   // donde se canta, el frente vuelve al blanco parejo y ningun canal de estrobo se prende
   if (await p.evaluate(() => typeof PARTES !== 'undefined' && !!PARTES.interludio)){
@@ -162,22 +172,32 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
       return post('/api/escena', {a: lineasDe(x).join('\n')}).then(() => ({juego: x.juego, frente: x.juegoFrente})); }, [tipo, e]);
     const ECAB = CABS.map(id => ch(id, 'strobe')).filter(Boolean), ELAT = (conf.estrobo || []).map(id => ch(id, 'strobe'));
     const j = await ponParte('interludio', -0.3); await sleep(1500); mu = await muestrear(3000);
-    const cabEst = ECAB.length && ECAB.every(c => mu.s.some(q => v(q[1], c) > 0) && mu.s.some(q => v(q[1], c) === 0));
+    const cabEst = ECAB.length && ECAB.every(c => mu.s.some(q => v(q[1], c) !== OFF[c]) && mu.s.some(q => v(q[1], c) === OFF[c]));
     const latEst = ELAT.every(c => mu.s.every(q => v(q[1], c) > 0));
     const alPublico = CABS.every(id => mu.s.some(q => Math.abs(v(q[1], ch(id, 'tilt')) - conf.posiciones[id].publico.tilt) < 25));
     const r1 = reglas(mu, { frente: false }).filter(x => !/^estrobo en/.test(x));
     revisa('Partes', `interludio: estrobo en la bateria y en las cabezas (alternando con movimiento, al publico; juego ${j.juego}, frente ${j.frente})`, cabEst && latEst && alPublico && !r1.length, `cabezas=${cabEst} laterales=${latEst} publico=${alPublico} ${r1.join(';')}`);
     await ponParte('estrofa'); await sleep(1500); mu = await muestrear(2000);
-    const r2 = reglas(mu, { frente: true }), est0 = mu.s.every(q => EC.every(c => v(q[1], c) === 0));
+    const r2 = reglas(mu, { frente: true }), est0 = mu.s.every(q => EC.every(c => v(q[1], c) === OFF[c]));
+    // estrofa al ritmo (Cote, 6 dic): la pared cambia sola y las cabezas del escenario se mueven mas que las de los atriles
+    const PD = ch(conf.pared[0], 'dimmer'), paredRitmo = new Set(mu.s.map(q => v(q[1], PD))).size > 1 || new Set(mu.s.map(q => v(q[1], ch(conf.pared[0], 'r')))).size > 1;
+    const rango = id => { const xs = mu.s.map(q => v(q[1], ch(id, 'pan'))); return Math.max(...xs) - Math.min(...xs); };
+    const pisoMas = conf.cabezas_piso.every(a => conf.cabezas_techo.every(b => rango(a) > rango(b)));
+    revisa('Partes', 'estrofa al ritmo: la pared cambia de color o marca el pulso y las cabezas del escenario se mueven mas que las de los atriles', paredRitmo && pisoMas, `pared=${paredRitmo} piso=${conf.cabezas_piso.map(rango)} atriles=${conf.cabezas_techo.map(rango)}`);
     const alTecho = CABS.every(id => { const xs = mu.s.map(q => v(q[1], ch(id, 'tilt'))), pr = xs.reduce((a, b) => a + b, 0) / xs.length; return Math.abs(pr - conf.posiciones[id].techo.tilt) < 15; });
     revisa('Partes', 'estrofa (se canta): frente blanco parejo y prendido, sin estrobo, cabezas al techo (Cote: nunca al publico)', !r2.length && est0 && alTecho, r2.join('; ') + ' estrobo0=' + est0 + ' techo=' + alTecho);
     if (await p.evaluate(() => !!PARTES.riff)){
-      await ponParte('riff'); await sleep(600); mu = await muestrear(600);
-      const EP = (conf.estrobo_partes || []).map(id => ch(id, 'strobe')).filter(Boolean);
-      revisa('Partes', 'riff de teclado (Take On Me): estrobo full en bateria, cabezas y frente', mu.s.every(q => EP.every(c => v(q[1], c) === 255)), EP.join(','));
+      await ponParte('riff'); await sleep(600); mu = await muestrear(2500);
+      const EF = (conf.estrobo_full || []).map(id => ch(id, 'strobe')).filter(Boolean), ECB = CABS.map(id => ch(id, 'strobe'));
+      const efOk = mu.s.every(q => EF.every(c => v(q[1], c) !== OFF[c])), cabSin = mu.s.every(q => ECB.every(c => v(q[1], c) === OFF[c]));
+      const cabMueve = CABS.every(id => new Set(mu.s.map(q => v(q[1], ch(id, 'pan')))).size > 3), paredOn = mu.s.every(q => v(q[1], ch(conf.pared[0], 'dimmer')) > 0);
+      revisa('Partes', 'riff de teclado (Take On Me, Cote 6 dic): estrobo solo en la bateria y el frente; pared con color; cabezas sin estrobo y moviendose', efOk && cabSin && cabMueve && paredOn, `estrobo=${efOk} cabezasSin=${cabSin} mueven=${cabMueve} pared=${paredOn}`);
     }
-    await ponParte('corte'); await sleep(600); mu = await muestrear(600);
-    const zc = CABS.every(id => !G[id].canales.zoom || v(mu.s[0][1], ch(id, 'zoom')) > 200), cabOn = CABS.every(id => v(mu.s[0][1], ch(id, 'dimmer')) > 200);
+    await ponParte('corte'); mu = await muestrear(1500);
+    const PDc = ch(conf.pared[0], 'dimmer'), golpeC = mu.s.some(q => v(q[1], PDc) === 255) && v(mu.s[mu.s.length - 1][1], PDc) === 0;
+    revisa('Partes', 'corte marcado (Cote, 6 dic): un golpe blanco de un tiempo y despues negro', golpeC, mu.s.map(q => v(q[1], PDc)).filter((x, i, a) => i === 0 || x !== a[i - 1]).join(' '));
+    mu = await muestrear(600);
+    const zc = CABS.every(id => (!G[id].canales.zoom || v(mu.s[0][1], ch(id, 'zoom')) > 200) && (!G[id].canales.prisma || v(mu.s[0][1], ch(id, 'prisma')) < 128)), cabOn = CABS.every(id => v(mu.s[0][1], ch(id, 'dimmer')) > 200);
     const quieto = CABS.every(id => new Set(mu.s.map(q => v(q[1], ch(id, 'pan')))).size === 1);
     revisa('Partes', 'corte: negro con haces blancos finos y quietos de las cabezas (para el humo)', zc && cabOn && quieto, `zoom=${zc} prendidas=${cabOn} quietas=${quieto}`);
   }
@@ -196,7 +216,7 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   mu = await muestrear(1500);
   revisa('Previa', 'en la Previa no hay estrobo: el boton no lo prende y el notebook rechaza la orden directa', !ef1.includes('dj-estrobo') && !mu.ef.includes('dj-estrobo') && !reglas(mu, { frente: true }).length, ef1.concat(mu.ef).join(','));
   await get('/api/set?d=' + EC.map(c => c + ':200').join(',') + '&f=0'); await sleep(400); mu = await muestrear(600);
-  revisa('Previa', 'en la Previa el canal de estrobo de focos y cabezas queda en 0 aunque se lo pidan', mu.s.every(q => EC.every(c => v(q[1], c) === 0)), EC.join(','));
+  revisa('Previa', 'en la Previa el canal de estrobo de focos y cabezas queda sin estrobo aunque se lo pidan', mu.s.every(q => EC.every(c => v(q[1], c) === OFF[c])), EC.join(','));
 
   // ---------- 5. Click (golpes simulados, programa con los tiempos achicados: 1 s del show = 0,02 s) ----------
   await p.evaluate(() => { PISTAS.forEach(x => { x.c = x.c.filter((c, k, l) => k === 0 || c[1] !== l[k - 1][1]).map(([s, n]) => [Math.round(s * 0.02 * 10) / 10, n]); x.dur = Math.round(x.dur * 0.02 * 10) / 10; x.cuenta = 0; }); return enviarPrograma(); });
@@ -247,7 +267,19 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   revisa('Blackout', 'despues de un Blackout, tocar la cancion siguiente vuelve a prender', FB.every(c => v(mu.s[mu.s.length - 1][1], c) > 0));
   // Apagar
   p.once('dialog', d => d.accept()); await p.click('#apa'); await sleep(1800); mu = await muestrear(600);
-  revisa('Apagar', 'Apagar deja todos los canales de luz en 0', mu.s[mu.s.length - 1][1].every((x, i) => x === 0 || FIJOS.some(([c, val]) => c === i + 1 && val === x)));
+  revisa('Apagar', 'Apagar deja todos los canales de luz en 0 (salvo los fijos y la lampara de las Beam, que no se apaga)', mu.s[mu.s.length - 1][1].every((x, i) => x === 0 || FIJOS.some(([c, val]) => c === i + 1 && val === x) || LAMP.some(([c, on]) => c === i + 1 && on === x)));
+  if (LAMP.length){
+    const lv = () => get('/api/estado').then(e => LAMP.map(([c]) => +e.salida[c - 1]));
+    const l0 = await lv(); await p.click('summary >> text=Lámparas'); p.once('dialog', d => d.accept()); await p.click('#lamp'); await sleep(500); const l1 = await lv();
+    await p.click('#lamp'); await sleep(500); const l2 = await lv();
+    revisa('Lampara', 'la lampara de las Beam queda encendida desde el inicio (tambien con Apagar) y solo el boton Lampara la apaga y la vuelve a encender', l0.every((x, k) => x === LAMP[k][1]) && l1.every((x, k) => x === LAMP[k][2]) && l2.every((x, k) => x === LAMP[k][1]), `${l0} / ${l1} / ${l2}`);
+    // probar canal por canal: el canal sube, los fijos se pueden tocar y al terminar vuelve el programa
+    const g0 = CABS[0], d0 = G[g0].direccion - 1; await p.selectOption('#prG', g0); await sleep(500);
+    await p.click('#prSig'); await sleep(400); let e = await get('/api/estado'); const c1 = +e.salida[d0];
+    for (let k = 0; k < 8; k++) await p.click('#prSig'); await sleep(500); e = await get('/api/estado'); const c9 = +e.salida[d0 + 8], txt = await p.textContent('#prTxt');
+    await p.click('#prFin'); await sleep(800); e = await get('/api/estado');
+    revisa('Prueba', 'Probar canal por canal: cada canal sube con su explicacion (tambien los fijos), y al terminar vuelve el programa', c1 === 10 && c9 === 255 && /Canal 9/.test(txt) && e.prueba === false && e.lampara === true, `canal1=${c1} canal9=${c9} ${txt}`);
+  }
   revisa('Panel', 'el panel no tuvo errores', !errs.length, errs.slice(0, 2).join(' | '));
   fin();
 })().catch(e => { revisa('Prueba', 'la prueba termino', false, e.stack); fin(); });

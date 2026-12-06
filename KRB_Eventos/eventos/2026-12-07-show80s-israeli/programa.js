@@ -69,14 +69,14 @@ const instr = (m, x, lento) => { const j = JUEGO[(m.n || 0) % 3], jf = JUEGO_F[M
     desc:' estrobo en la bateria y en las cabezas (' + (v >= 210 ? 'rapido' : v >= 170 ? 'medio' : 'lento') + '), cabezas al publico con rayos finos: ' + NOM_J[j] + ', alternando estrobo y movimiento al pulso; frente: ' + NOM_J[jf] }; };
 const PARTES = {
   intro:      (m, x) => { const r = instr(m, x, true); return Object.assign(r, {estilo:'pulso', nivel:80, frente:90, fade:0, desc:'Intro (instrumental):' + r.desc}); },
-  estrofa:    m => ({estilo:'calma', nivel:60, frente:100, mov:1, pos:'techo', posFija:true, fade:0, desc:'Estrofa (baja): frente blanco, colores quietos de la cancion, cabezas al techo con figuras y movimiento lento y suave (nunca al publico)'}),
+  estrofa:    m => ({estilo:'ritmo', nivel:70, frente:100, mov:1, movPiso:3, pos:'techo', posFija:true, fade:0, desc:'Estrofa: frente blanco, la pared cambia de color al ritmo (cada 2 tiempos, acento en el 1), perimetrales y bateria lentos; cabezas al techo con figuras que cambian (gobos, prisma); las del escenario se mueven mas rapido'}),
   precoro:    m => ({estilo:'persecucion', pal:otro(m.pal, 1), nivel:90, frente:100, mov:2, pos:'escenario', fade:0, desc:'Pre-coro (sube): frente blanco, persecucion al pulso de izquierda a derecha, cabezas al escenario moviendose mas'}),
   coro:       m => ({estilo:'fiesta', pal:m.palCoro || otro(m.pal, 1), nivel:100, frente:100, mov:4, pos:'publico', zoom:200, fade:0, desc:'Coro (alto): frente blanco, todo arriba con los colores del coro cambiando al pulso, cabezas al publico con barridos grandes y rapidos en espejo (haces finos)'}),
-  puente:     m => ({estilo:'calma', pal:otro(m.palCoro || m.pal, 1), nivel:55, frente:80, mov:1, pos:'techo', fade:0, desc:'Puente: frente blanco, baja, colores lentos, cabezas al techo'}),
+  puente:     m => ({estilo:'calma', pal:otro(m.palCoro || m.pal, 1), nivel:60, frente:80, mov:1, movPiso:3, pos:'techo', fade:0, desc:'Puente: frente blanco, baja pero al ritmo: la pared marca cada tiempo y cambia de color cada compas; cabezas al techo con figuras, las del escenario mas rapido'}),
   interludio: (m, x) => { const r = instr(m, x, false); return Object.assign(r, {estilo:'golpe', pal:m.palCoro || m.pal, nivel:100, frente:100, fade:0, desc:'Interludio (instrumental): fondo y costados alternando al pulso,' + r.desc}); },
   final:      m => ({estilo:'pulso', pal:m.palCoro || m.pal, nivel:100, frente:100, mov:4, pos:'publico', fade:0, desc:'Final (alto): frente blanco, todo arriba con acento en el 1, cabezas al publico con barridos grandes y rapidos'}),
-  riff:       m => ({full:true, instr:true, pos:'publico', desc:'Riff de teclado (instrumental): ESTROBO FULL en la bateria, las cabezas y el frente, en blanco y a maxima velocidad; cabezas quietas al publico con rayos finos; lo demas apagado (pedido de Cote)'}),
-  corte:      m => ({corte:true, desc:'Corte: negro de golpe (el frente queda bajo) y haces blancos finos quietos sobre el publico'}),
+  riff:       m => ({full:true, instr:true, pos:'publico', desc:'Riff de teclado (instrumental): estrobo en la bateria (laterales y los 3 perimetrales de atras) y el frente, a velocidad media; pared y costados con color al pulso; cabezas moviendose con color y prisma por encima del publico (Cote, 6 dic)'}),
+  corte:      m => ({corte:true, desc:'Corte: golpe blanco de un tiempo en todo el fondo y despues negro seco (el frente casi apagado) con haces blancos quietos sobre el publico'}),
   golpe:      m => ({golpe:true, desc:'Golpe: todo en blanco de una vez, con los haces quietos'})
 };
 
