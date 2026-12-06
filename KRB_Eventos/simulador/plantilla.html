@@ -1,0 +1,347 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luces de Eventos</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work: herramienta para revisar las luces antes del show
+   IDEA el salon del evento visto desde el fondo (como el render), con los equipos como salen por DMX
+   PICTURE el escenario dibujado en vivo (lienzo 16:9) a todo el ancho, arriba
+   COLOUR noche #0b0a10, tinta #ece8f2, foco dorado #f4bf5a, rojo de grabacion #e5413a
+   TYPE Big Shoulders Display (titulos) + Manrope (textos)
+   LAYOUT laptop: titulo chico, escenario a todo el ancho, debajo transporte y pistas; telefono: lo mismo apilado */
+:root{color-scheme:dark;--bg:#0b0a10;--panel:#16141d;--line:#2a2733;--ink:#ece8f2;--sub:#a59fb2;--oro:#f4bf5a;--rojo:#e5413a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:18px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1{font:800 clamp(30px,4vw,44px)/1.05 'Big Shoulders Display',Manrope,sans-serif;letter-spacing:-.01em;margin:0 0 4px}
+.sub{color:var(--sub);margin:0;font-size:15px}
+.fig{position:relative;width:100%;aspect-ratio:16/9;background:#050408;border:1px solid var(--line);overflow:hidden}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.info{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px 24px;margin-top:12px;align-items:end}
+.can{font:800 clamp(26px,3.4vw,40px)/1.05 'Big Shoulders Display',Manrope,sans-serif}
+.esc{color:var(--sub);font-size:15px}
+.reloj{font:700 clamp(26px,3vw,36px)/1 'Big Shoulders Display',Manrope,sans-serif;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.prox{color:var(--sub);font-size:14px;text-align:right}
+.trans{display:flex;gap:12px;align-items:center;margin-top:14px;flex-wrap:wrap}
+button{font:700 16px Manrope,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{border-color:var(--sub)}button:focus-visible{outline:2px solid var(--oro);outline-offset:2px}
+#play{background:var(--oro);color:#1a1300;border-color:var(--oro);min-width:120px}
+#barra{flex:1;min-width:200px;accent-color:var(--oro);height:44px}
+.pistas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:14px}
+.pistas button{text-align:left;padding:8px 12px;line-height:1.25}
+.pistas button small{display:block;color:var(--sub);font-weight:500;font-size:13px}
+.pistas button.on{border-color:var(--oro);box-shadow:inset 0 0 0 1px var(--oro)}
+.canciones{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.canciones button{min-height:36px;font-size:14px;padding:0 10px;font-weight:600}
+.canciones button.on{background:var(--oro);color:#1a1300;border-color:var(--oro)}
+h2{font:800 22px/1.1 'Big Shoulders Display',Manrope,sans-serif;margin:22px 0 8px}
+.eq{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px}
+.eq b{font-weight:600}
+.eq div{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:13px}
+.eq i{width:18px;height:18px;border-radius:50%;flex:none;border:1px solid #000}
+.eq span{color:var(--sub);margin-left:auto;font-variant-numeric:tabular-nums}
+.nota{color:var(--sub);font-size:14px;max-width:80ch}
+details summary{cursor:pointer;color:var(--sub);margin-top:16px}
+@media(max-width:600px){.info{grid-template-columns:1fr}.reloj,.prox{text-align:left}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@500;600;700&display=swap" rel="stylesheet">
+
+<div class="band">
+  <h1 id="tit">Luces de Eventos</h1>
+  <p class="sub" id="sub"></p>
+  <div class="fig" style="margin-top:14px"><canvas id="cv" width="1280" height="720" aria-label="Escenario con las luces"></canvas></div>
+  <div class="info">
+    <div><div class="can" id="can">Previa</div><div class="esc" id="esc">—</div></div>
+    <div><div class="reloj" id="reloj">0:00 / 0:00</div><div class="prox" id="prox"></div></div>
+  </div>
+  <div class="trans">
+    <button id="play">▶ Play</button>
+    <input id="barra" type="range" min="0" max="1000" value="0" step="1" aria-label="Adelantar o retroceder">
+    <button id="previa">Previa</button>
+  </div>
+  <div class="pistas" id="pistas"></div>
+  <div class="canciones" id="canciones"></div>
+  <h2 id="eqT">Los equipos ahora</h2>
+  <div class="eq" id="eq"></div>
+  <details><summary>Cómo funciona y qué es supuesto</summary>
+    <p class="nota">Cada pista parte con el primer golpe del click y las canciones cambian en el segundo programado, igual que en el notebook. El programa es el del evento (programa.js), las escenas se arman igual que en el panel y el motor es una copia línea por línea del motor del notebook (fundidos, efectos y reglas: sin estrobo en la Previa, verde solo en las canciones marcadas). Izquierda y derecha van en espejo: cada par comparte dirección y la cabeza derecha lleva Pan inverso. Supuestos: dónde cambia cada canción en los mixes sin click (estimado por la música); los canales de cada modelo, hasta que José confirme; la posición de las cabezas (techo, escenario, público) se ajusta en el lugar; el gobo del techo es solo un dibujo. Las pistas sin audio corren con reloj. Pausa congela la imagen.</p>
+  </details>
+</div>
+
+<script>
+/*MOTOR*/
+</script>
+<script>
+/*PROGRAMA*/
+</script>
+<script>
+{
+const CONF = /*CONF*/;
+SHOW.ponerConf(CONF);
+const G = {}; CONF.grupos.forEach(g => G[g.id] = g);
+const ch = (id, k) => G[id] && G[id].canales[k] ? G[id].direccion - 1 + G[id].canales[k] : 0;
+// audio de cada pista: off = segundo del archivo donde suena el primer golpe del click
+const ORDEN = SHOW.ORDEN, PISTAS = SHOW.PISTAS, AUDIO = {};
+PISTAS.forEach(p => AUDIO[p.id] = p.audio ? { f:'audio/' + p.audio, off:p.off || 0 } : null);
+{ const E = SHOW.EVENTO, n = CONF.grupos.reduce((a, g) => a + (g.equipos || 1), 0);
+  document.getElementById('tit').textContent = 'Luces de Eventos · ' + E.nombre; document.title = E.nombre + ' · Luces de Eventos';
+  document.getElementById('sub').textContent = [E.lugar, E.fecha].filter(Boolean).join(' · ') + ' · ' + n + ' equipos en ' + CONF.grupos.length + ' grupos, como salen del notebook con cada pista.';
+  document.getElementById('eqT').textContent = 'Los ' + CONF.grupos.length + ' grupos ahora'; }
+const m = new KRBMotor(CONF);
+let pendiente = null, pista = null, audio = null, tocando = false, s = 0, sUlt = 0, cueAct = -2, relojSinAudio = 0, tSin = 0, idxAct = -1;
+const $ = id => document.getElementById(id);
+const mmss = x => { x = Math.max(0, Math.round(x)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
+const durDe = p => (audio && isFinite(audio.duration) ? audio.duration - AUDIO[p.id].off : (p.dur || 240));
+
+function ponerEscena(i, t){                       // lo que hace el notebook al llegar un cambio del click (PonerDesdeClick)
+  const o = ORDEN[i]; if (!o) return;
+  m.paso(t); m.dj(i, o.grupo + ' · ' + o.t, true); m.escena(SHOW.lineasDe(o).join('\n')); idxAct = i; pintarTexto();
+}
+function cueEn(p, x){ let k = -1; p.c.forEach(([seg], j) => { if (x >= seg) k = j; }); return k; }
+// salto (barra o pista nueva): se rearma como si el show viniera de la cancion anterior
+function rearmar(){
+  const p = pista; const k = cueEn(p, s);
+  if (k < 0){ cueAct = -1; m.paso(Math.max(s, m.tiempo())); return; }
+  const [seg, n] = p.c[k], i = SHOW.porN(n);
+  m.reiniciar(seg - 4); if (i > 0) ponerEscena(i - 1, seg - 4); ponerEscena(i, seg); m.paso(s); cueAct = k;
+}
+function elegir(id, sinTocar){
+  if (audio){ audio.pause(); audio = null; } tocando = false; $('play').textContent = '▶ Play';
+  pendiente = null; pista = PISTAS.find(p => p.id === id); s = 0; sUlt = 0; cueAct = -2;
+  const a = AUDIO[id];
+  if (a){ audio = new Audio(a.f); audio.preload = 'auto'; audio.addEventListener('ended', () => { tocando = false; $('play').textContent = '▶ Play'; }); audio.addEventListener('loadedmetadata', pintarTexto); s = -a.off; }
+  m.reiniciar(s - 4); const i0 = SHOW.porN(pista.c[0][1]); if (i0 > 0) ponerEscena(i0 - 1, s - 4); m.paso(s);
+  document.querySelectorAll('#pistas button').forEach(b => b.classList.toggle('on', b.dataset.p === id));
+  pintarTexto(); if (!sinTocar) tocar();
+}
+// adelantar a x segundos de la pista (el audio solo deja moverse cuando ya sabe su largo)
+function irA(x){
+  s = x; tSin = performance.now() / 1000 - s; rearmar(); sUlt = s;
+  if (!audio) return;
+  const t = x + AUDIO[pista.id].off;
+  if (audio.readyState >= 1) audio.currentTime = t;
+  else { pendiente = t; audio.addEventListener('loadedmetadata', () => { if (pendiente != null){ audio.currentTime = pendiente; pendiente = null; } }, { once: true }); }
+}
+function tocar(){
+  if (!pista) elegir(PISTAS[0].id, true);
+  tocando = !tocando; $('play').textContent = tocando ? '❚❚ Pausa' : '▶ Play';
+  if (audio){ if (tocando) audio.play().catch(() => { tocando = false; $('play').textContent = '▶ Play'; }); else audio.pause(); }
+  else tSin = performance.now() / 1000 - s;
+}
+$('play').onclick = tocar;
+$('previa').onclick = () => { if (audio) audio.pause(); tocando = false; $('play').textContent = '▶ Play'; pista = null;
+  document.querySelectorAll('#pistas button').forEach(b => b.classList.remove('on')); m.reiniciar(0); ponerEscena(0, 0); };
+$('barra').oninput = () => { if (!pista) return; const d = durDe(pista), x = $('barra').value / 1000 * d;
+  irA(x); };
+$('pistas').innerHTML = PISTAS.map(p => `<button data-p="${p.id}">${p.t}<small>${p.c.length} ${p.c.length > 1 ? 'canciones' : 'canción'}${AUDIO[p.id] ? '' : ' · sin audio'}</small></button>`).join('');
+document.querySelectorAll('#pistas button').forEach(b => b.onclick = () => elegir(b.dataset.p));
+// saltar directo a una cancion: elige su pista y adelanta al segundo donde parte
+$('canciones').innerHTML = ORDEN.filter(o => o.n).map(o => `<button data-n="${o.n}" title="${o.t}">${o.n}</button>`).join('');
+document.querySelectorAll('#canciones button').forEach(b => b.onclick = () => { const n = +b.dataset.n, p = PISTAS.find(q => q.c.some(c => c[1] === n)); if (!p) return;
+  elegir(p.id, true); irA(p.c.find(c => c[1] === n)[0] + 0.05); tocar(); });
+
+function pintarTexto(){
+  const o = ORDEN[idxAct];
+  $('can').textContent = o ? (o.n ? o.n + ' · ' : '') + o.t : '—';
+  $('esc').textContent = o ? [o.quien, o.grupo, o.estilo, (o.pal || []).join(', '), o.pos ? 'cabezas al ' + o.pos : ''].filter(Boolean).join(' · ') : '';
+  document.querySelectorAll('#canciones button').forEach(b => b.classList.toggle('on', o && +b.dataset.n === o.n));
+}
+function pintarReloj(){
+  if (!pista){ $('reloj').textContent = 'Previa'; $('prox').textContent = 'Elige una pista y dale Play'; return; }
+  const d = durDe(pista); $('reloj').textContent = mmss(s) + ' / ' + mmss(d);
+  const k = cueEn(pista, s), sig = pista.c[k + 1];
+  $('prox').textContent = s < 0 ? 'Esperando el primer golpe del click' : sig ? 'Próxima canción en ' + mmss(sig[0] - s) : pista.t;
+  if (document.activeElement !== $('barra')) $('barra').value = Math.round(Math.max(0, s) / d * 1000);
+}
+
+// ---------- dibujo: el salon del Estadio Israeli visto desde el fondo, como el render de Cote ----------
+// Tres capas: la del salon con sus materiales (se dibuja una vez), la de luz (cada cuadro: lo que alumbra cada equipo sobre la
+// pared, el techo, la tarima, la bateria y el piso) y encima los haces en el humo y el brillo de cada foco.
+// Izquierda y derecha en espejo sobre el centro del escenario (EJE): la cabeza derecha de cada par tiene Pan inverso.
+const cv = $('cv'), cx = cv.getContext('2d'), W = 1280, H = 720, EJE = 632, HOR = 250;
+const capa = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+const cSalon = capa(), cLuz = capa(), lx = cLuz.getContext('2d');
+const F = m.frame, v = (id, k) => { const c = ch(id, k); return c ? F[c] : 0; };
+function luzPar(id){ const d = v(id, 'dimmer') / 255, w = v(id, 'w'), a = v(id, 'ambar');
+  return [Math.min(255, (v(id, 'r') + w + a) * d), Math.min(255, (v(id, 'g') + w * 0.95 + a * 0.55) * d), Math.min(255, (v(id, 'b') + w * 0.85 + v(id, 'uv') * 0.6) * d)]; }
+function luzCab(id){ const d = v(id, 'dimmer') / 255, w = v(id, 'w');
+  return [Math.min(255, (v(id, 'r') + w) * d), Math.min(255, (v(id, 'g') + w * 0.95) * d), Math.min(255, (v(id, 'b') + w * 0.9) * d)]; }
+const luz = id => G[id] && G[id].tipo === 'cabeza' ? luzCab(id) : luzPar(id);
+const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+const fuerza = c => Math.max(c[0], c[1], c[2]) / 255;
+const espejo = x => 2 * EJE - x;
+// superficies del salon
+const PARED = [[236, 100], [1028, 100], [1028, 384], [236, 384]], TECHO = [[0, 0], [W, 0], [1028, 100], [236, 100]];
+const CORTINA = [[0, 0], [236, 100], [236, 384], [0, 720]], PANELES = [[1028, 100], [W, 0], [W, 720], [1028, 384]];
+const PISO = [[236, 384], [1028, 384], [W, 720], [0, 720]];
+const TARIMA = [[493, 362], [771, 362], [838, 416], [426, 416]], FRENTE_T = [[426, 416], [838, 416], [838, 448], [426, 448]];
+function poli(c, P){ c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); }
+// lugares de los equipos (los de la derecha, en espejo)
+const PER_X = { per_izq:[518], per_centro:[595, 632, 669], per_der:[746] }, PER_Y = 368;
+const CAB_PISO = [557, 368], ATRIL_T = [464, 230], LAT_Y = 250, BARRA_Y = 192;
+const ATRIL_D = 403;                                           // pie del atril delantero izquierdo (en la punta delantera del escenario)
+const lamparas = lado => { const x0 = lado < 0 ? ATRIL_D : espejo(ATRIL_D), dentro = lado < 0 ? 1 : -1;
+  return { frente:[x0 + dentro * 10, x0 + dentro * 30], pared:[x0 - dentro * 30, x0 - dentro * 10] }; };
+// la banda: el baterista atras, junto a los perimetrales; los cantantes adelante
+const CANTANTES = [500, 572, 692, 764], PIE_C = 410;
+function persona(c, x, pie, alto, col){
+  const k = alto / 130; c.fillStyle = col;
+  c.beginPath(); c.arc(x, pie - 120 * k, 10 * k, 0, 7); c.fill();
+  c.beginPath(); c.moveTo(x - 17 * k, pie - 106 * k); c.lineTo(x + 17 * k, pie - 106 * k); c.lineTo(x + 13 * k, pie - 58 * k); c.lineTo(x + 11 * k, pie); c.lineTo(x + 3 * k, pie);
+  c.lineTo(x, pie - 50 * k); c.lineTo(x - 3 * k, pie); c.lineTo(x - 11 * k, pie); c.lineTo(x - 13 * k, pie - 58 * k); c.fill();
+}
+function salon(){
+  const c = cSalon.getContext('2d');
+  // techo blanco con focos empotrados en 2 filas
+  c.fillStyle = '#e8e6e1'; poli(c, TECHO); c.fill();
+  c.fillStyle = '#c9c6c0'; [[30, 1], [72, 0.62]].forEach(([y, k]) => { for (let i = -4; i <= 4; i++){ const x = 640 + i * 150 * k; c.beginPath(); c.ellipse(x, y, 9 * k + 3, 3 * k + 1, 0, 0, 7); c.fill(); } });
+  // pared del fondo: negra con listones verticales de madera y puerta doble al centro
+  c.fillStyle = '#16130f'; poli(c, PARED); c.fill();
+  for (let x = 240; x < 1028; x += 9){ c.fillStyle = (x / 9) % 2 < 1 ? '#4a3726' : '#3b2b1e'; c.fillRect(x, 100, 3, 284); }
+  c.fillStyle = '#0c0b0a'; c.fillRect(EJE - 46, 196, 92, 188); c.fillStyle = '#2a241d'; c.fillRect(EJE - 1, 198, 2, 186);
+  c.strokeStyle = '#3a3128'; c.lineWidth = 3; c.strokeRect(EJE - 46, 196, 92, 188);
+  // pared izquierda: cortina negra; derecha: paneles blancos
+  c.fillStyle = '#110f13'; poli(c, CORTINA); c.fill();
+  for (let i = 0; i < 14; i++){ const t = i / 14; c.strokeStyle = i % 2 ? '#1c1920' : '#0a090c'; c.lineWidth = 6; c.beginPath(); c.moveTo(236 * t, 100 * t); c.lineTo(236 * t, 720 - 336 * t); c.stroke(); }
+  c.fillStyle = '#d8d8d4'; poli(c, PANELES); c.fill(); c.strokeStyle = '#b9b9b4'; c.lineWidth = 2;
+  for (let i = 1; i < 6; i++){ const t = i / 6, x = 1028 + 252 * t; c.beginPath(); c.moveTo(x, 100 - 100 * t); c.lineTo(x, 384 + 336 * t); c.stroke(); }
+  // piso de ceramica beige con franjas grises
+  c.fillStyle = '#c9b796'; poli(c, PISO); c.fill();
+  c.strokeStyle = '#8f8b85'; c.lineWidth = 2;
+  for (let i = -8; i <= 8; i++){ c.beginPath(); c.moveTo(632 + i * 49.5, 384); c.lineTo(632 + i * 190, 720); c.stroke(); }
+  [400, 422, 452, 494, 556, 646].forEach((y, i) => { c.fillStyle = i % 2 ? 'rgba(130,126,120,.55)' : 'rgba(150,146,140,.35)'; const t = (y - 384) / 336; c.fillRect(236 * (1 - t), y, 792 + 488 * t, 4 + 6 * t); });
+  // tarima negra de 2 modulos
+  c.fillStyle = '#18171b'; poli(c, TARIMA); c.fill(); c.fillStyle = '#0d0c0f'; poli(c, FRENTE_T); c.fill();
+  c.strokeStyle = '#26242a'; c.lineWidth = 2; c.beginPath(); c.moveTo(EJE, 362); c.lineTo(EJE, 448); c.stroke();
+  // atriles laterales (atras, en las esquinas traseras de la tarima): cabeza arriba y el PAR de la bateria debajo
+  c.strokeStyle = '#2b2a30'; c.lineWidth = 4;
+  [-1, 1].forEach(l => { const x = l < 0 ? ATRIL_T[0] : espejo(ATRIL_T[0]);
+    c.beginPath(); c.moveTo(x, ATRIL_T[1] + 12); c.lineTo(x, 392); c.moveTo(x, 380); c.lineTo(x - 16, 396); c.moveTo(x, 380); c.lineTo(x + 16, 396); c.stroke(); });
+  // la bateria al centro, atras; el baterista detras
+  persona(c, EJE, 392, 96, '#8a7a72');
+  c.fillStyle = '#b8a35a'; [[-40, 340], [40, 336], [-18, 346]].forEach(([dx, y]) => { c.beginPath(); c.ellipse(EJE + dx, y, 16, 3, dx < 0 ? 0.12 : -0.12, 0, 7); c.fill(); });
+  c.fillStyle = '#7d2a30'; c.beginPath(); c.arc(EJE, 384, 15, 0, 7); c.fill(); c.fillStyle = '#d9d2c4'; c.beginPath(); c.arc(EJE, 384, 10, 0, 7); c.fill();
+  c.fillStyle = '#7d2a30'; [[-20, 364, 8], [20, 364, 8], [36, 382, 10], [-34, 380, 9]].forEach(([dx, y, r]) => { c.beginPath(); c.ellipse(EJE + dx, y, r, r * 0.8, 0, 0, 7); c.fill(); });
+  // equipos del piso del escenario (perimetrales y cabezas)
+  c.fillStyle = '#232227';
+  Object.values(PER_X).flat().forEach(x => c.fillRect(x - 8, PER_Y - 6, 16, 9));
+  [CAB_PISO[0], espejo(CAB_PISO[0])].forEach(x => { c.fillRect(x - 9, CAB_PISO[1] - 2, 18, 6); c.fillRect(x - 7, CAB_PISO[1] - 16, 14, 14); });
+  // los cantantes adelante
+  CANTANTES.forEach((x, i) => persona(c, x, PIE_C + (i % 2) * 3, 104 + (i % 2) * 4, '#8f7f77'));
+  // atriles delanteros altos, en las puntas delanteras del escenario, con su barra de 4 focos
+  c.strokeStyle = '#2f2e34'; c.lineWidth = 5;
+  [-1, 1].forEach(l => { const x = l < 0 ? ATRIL_D : espejo(ATRIL_D);
+    c.beginPath(); c.moveTo(x, BARRA_Y); c.lineTo(x, 450); c.moveTo(x, 432); c.lineTo(x - 24, 460); c.moveTo(x, 432); c.lineTo(x + 24, 460); c.stroke();
+    c.lineWidth = 4; c.beginPath(); c.moveTo(x - 38, BARRA_Y); c.lineTo(x + 38, BARRA_Y); c.stroke(); c.lineWidth = 5; });
+  c.fillStyle = '#1e1d22';
+  [-1, 1].forEach(l => { const L = lamparas(l); L.frente.concat(L.pared).forEach(x => c.fillRect(x - 8, BARRA_Y + 2, 16, 12)); });
+  [-1, 1].forEach(l => { const x = l < 0 ? ATRIL_T[0] : espejo(ATRIL_T[0]); c.fillRect(x - 9, ATRIL_T[1] - 8, 18, 18); c.fillRect(x - 8 + l * -6, LAT_Y - 4, 14, 10); });
+}
+salon();
+// adonde apunta una cabeza (la izquierda de su par): el punto del salon de la posicion que pide la cancion (techo, escenario o
+// publico, la misma que usa el panel), corrido segun cuanto se aleja el pan y el tilt de esa posicion guardada (asi se ve el ocho
+// suave del motor). Al cambiar de posicion el punto pasa de a poco (como el fundido de 1,2 s del motor).
+const REF = {
+  cab_techo: { techo:[360, 22], escenario:[515, 60], publico:[360, 920] },
+  cab_piso:  { techo:[768, 22], escenario:[600, 420], publico:[520, 920] } };
+const PX_PAN = 3.2, PX_TILT = 2.2, ANCLA = {};
+const modoDe = () => { const o = ORDEN[idxAct]; return (o && o.pos) || 'escenario'; };
+function anclar(){ const k = modoDe(); (CONF.cabezas_piso || []).concat(CONF.cabezas_techo || []).forEach(id => {
+  const ref = REF[CONF.cabezas_techo.includes(id) ? 'cab_techo' : 'cab_piso'], P = (CONF.posiciones[id] || {})[k] || {pan:128, tilt:100}, a = ANCLA[id];
+  const meta = [ref[k][0], ref[k][1], P.pan, P.tilt];
+  if (!a) ANCLA[id] = meta.slice(); else for (let j = 0; j < 4; j++) a[j] += (meta[j] - a[j]) * 0.06; }); }
+function destino(id){
+  const a = ANCLA[id] || [640, 360, 128, 100];
+  return [a[0] + (v(id, 'pan') - a[2]) * PX_PAN, a[1] + (v(id, 'tilt') - a[3]) * PX_TILT];
+}
+// en la capa de luz: una mancha de luz (eliptica) recortada a una superficie
+function mancha(sup, x, y, rx, ry, c, a){
+  if (a <= 0.01) return; lx.save(); if (sup) { poli(lx, sup); lx.clip(); }
+  lx.translate(x, y); lx.scale(1, ry / rx); const g = lx.createRadialGradient(0, 0, 0, 0, 0, rx);
+  g.addColorStop(0, rgba(c, a)); g.addColorStop(0.55, rgba(c, a * 0.55)); g.addColorStop(1, rgba(c, 0)); lx.fillStyle = g; lx.beginPath(); lx.arc(0, 0, rx, 0, 7); lx.fill(); lx.restore();
+}
+// gobo de 8 circulos sobre el techo
+function gobo(x, y, c, a){
+  if (a <= 0.01) return; lx.save(); poli(lx, TECHO); lx.clip();
+  const k = 0.7 + Math.max(0, 100 - y) / 100 * 0.7;                // mas cerca de la camara (arriba), mas grande
+  for (let i = 0; i < 8; i++){ const t = i / 8 * Math.PI * 2, gx = x + Math.cos(t) * 46 * k, gy = y + Math.sin(t) * 15 * k;
+    const g = lx.createRadialGradient(gx, gy, 0, gx, gy, 14 * k); g.addColorStop(0, rgba(c, a)); g.addColorStop(0.75, rgba(c, a * 0.95)); g.addColorStop(1, rgba(c, 0));
+    lx.fillStyle = g; lx.beginPath(); lx.ellipse(gx, gy, 14 * k, 6.5 * k, 0, 0, 7); lx.fill(); }
+  lx.restore(); mancha(TECHO, x, y, 90 * k, 30 * k, c, a * 0.25);
+}
+function haz(x0, y0, x1, y1, ancho0, ancho1, c, alfa){
+  if (alfa <= 0.01) return;
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+  const g = cx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, rgba(c, 0.5 * alfa)); g.addColorStop(0.6, rgba(c, 0.16 * alfa)); g.addColorStop(1, rgba(c, 0.02 * alfa));
+  cx.fillStyle = g; cx.beginPath();
+  cx.moveTo(x0 + nx * ancho0, y0 + ny * ancho0); cx.lineTo(x1 + nx * ancho1, y1 + ny * ancho1); cx.lineTo(x1 - nx * ancho1, y1 - ny * ancho1); cx.lineTo(x0 - nx * ancho0, y0 - ny * ancho0); cx.fill();
+}
+function brillo(x, y, r, c, a){ if (a <= 0.01) return; const g = cx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba([255, 255, 255], 0.9 * a)); g.addColorStop(0.25, rgba(c, 0.8 * a)); g.addColorStop(1, rgba(c, 0));
+  cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); }
+const ids = k => (CONF[k] || []).filter(id => G[id]);
+function dibujar(){
+  anclar();
+  // ---- capa de luz ----
+  lx.globalCompositeOperation = 'source-over'; lx.fillStyle = 'rgb(34,32,42)'; lx.fillRect(0, 0, W, H);
+  lx.globalCompositeOperation = 'lighter';
+  const sup = [PARED, TARIMA, FRENTE_T, PISO];
+  // pared (atriles delanteros, focos de afuera): pinta la pared del fondo pareja
+  ids('pared').forEach(id => { const c = luz(id), a = fuerza(c); [-1, 1].forEach(l => { mancha(PARED, EJE + l * 170, 245, 360, 200, c, 0.75 * a); mancha(CORTINA, 236, 300, 60, 160, c, 0.08 * a); }); });
+  // perimetrales: lavan la pared hacia arriba desde el piso del escenario
+  ids('perimetrales').forEach(id => { const c = luz(id), a = fuerza(c);
+    (PER_X[id] || []).forEach(x => { mancha(PARED, x, 262, 62, 180, c, 0.95 * a); mancha(TARIMA, x, PER_Y + 6, 46, 14, c, 0.6 * a); }); });
+  // laterales de bateria: desde cada atril lateral hacia el baterista
+  ids('laterales').forEach(id => { const c = luz(id), a = fuerza(c); mancha(null, EJE, 362, 92, 58, c, 1.0 * a); mancha(TARIMA, EJE, 384, 120, 22, c, 0.5 * a); });
+  // frente: blanco a los cantantes, adelante
+  ids('frente_blanco').forEach(id => { const c = luz(id), a = fuerza(c);
+    [-1, 1].forEach(l => mancha(null, EJE - l * 70, 360, 230, 120, c, 0.85 * a)); mancha(FRENTE_T, EJE, 432, 260, 40, c, 0.35 * a); mancha(PISO, EJE, 470, 300, 50, c, 0.28 * a); });
+  // cabezas: donde cae el haz (techo, tarima, piso o el publico)
+  const cabs = ids('cabezas_piso').concat(ids('cabezas_techo'));
+  cabs.forEach(id => { const c = luzCab(id), a = fuerza(c), [tx, ty] = destino(id), z = v(id, 'zoom'), techo = CONF.cabezas_techo.includes(id);
+    [tx, espejo(tx)].forEach(x => {
+      if (ty < 100){ if (techo) gobo(x, ty, c, a); else mancha(TECHO, x, ty, 48, 14, c, 0.9 * a); }
+      else if (ty < 384 && x > 236 && x < 1028) mancha(PARED, x, ty, 40, 40, c, 0.8 * a);
+      else if (ty < 720) mancha(null, x, Math.min(ty, 440), 70 + (255 - z) * 0.1, 30, c, 0.7 * a);
+      else mancha(PISO, x + (x - EJE) * 0.3, 640, 160, 60, c, 0.35 * a); }); });
+  // ---- el salon alumbrado ----
+  cx.globalCompositeOperation = 'source-over'; cx.drawImage(cSalon, 0, 0);
+  cx.globalCompositeOperation = 'multiply'; cx.drawImage(cLuz, 0, 0);
+  // ---- haces en el humo y brillo de los focos ----
+  cx.globalCompositeOperation = 'lighter';
+  ids('perimetrales').forEach(id => { const c = luz(id), a = fuerza(c); (PER_X[id] || []).forEach(x => { haz(x, PER_Y - 4, x, 110, 7, 46, c, 0.55 * a); brillo(x, PER_Y - 2, 14, c, a); }); });
+  ids('laterales').forEach(id => { const c = luz(id), a = fuerza(c); [-1, 1].forEach(l => { const x = l < 0 ? ATRIL_T[0] : espejo(ATRIL_T[0]);
+    haz(x - l * 8, LAT_Y, EJE, 366, 6, 40, c, 0.55 * a); brillo(x - l * 8, LAT_Y, 13, c, a); }); });
+  ids('pared').forEach(id => { const c = luz(id), a = fuerza(c); [-1, 1].forEach(l => lamparas(l).pared.forEach(x => { haz(x, BARRA_Y + 8, x + (EJE - x) * 0.25, 300, 6, 60, c, 0.22 * a); brillo(x, BARRA_Y + 8, 13, c, a); })); });
+  ids('frente_blanco').forEach(id => { const c = luz(id), a = fuerza(c); [-1, 1].forEach(l => lamparas(l).frente.forEach(x => { haz(x, BARRA_Y + 8, EJE - l * 60, 360, 6, 54, c, 0.18 * a); brillo(x, BARRA_Y + 8, 13, c, a); })); });
+  cabs.forEach(id => { const c = luzCab(id), a = fuerza(c), [tx, ty] = destino(id), z = v(id, 'zoom'), techo = CONF.cabezas_techo.includes(id);
+    const [hx, hy] = techo ? ATRIL_T : [CAB_PISO[0], CAB_PISO[1] - 10];
+    [[hx, tx], [espejo(hx), espejo(tx)]].forEach(([x0, x1]) => { haz(x0, hy, x1, ty, 5, 16 + (255 - z) * 0.18, c, 1.1 * a);
+      brillo(x0, hy, ty > 700 ? 34 + 50 * a : 16, c, a); }); });
+  cx.globalCompositeOperation = 'source-over';
+}
+function pintarEquipos(){
+  const html = CONF.grupos.map(g => { const c = luz(g.id), k = Math.max(...c) || 1;
+    const vis = c.map(x => Math.round(x / k * 255)); return `<div><i style="background:${fuerza(c) > 0.02 ? rgba(vis, 1) : '#000'}"></i><b>${g.nombre}</b><span>${g.direccion} · ${g.equipos || 1}× · ${Math.round(v(g.id, 'dimmer') / 2.55)}%</span></div>`; }).join('');
+  $('eq').innerHTML = html;
+}
+// ---------- bucle ----------
+let tEq = 0;
+function cuadro(now){
+  if (pista && tocando){
+    if (audio){ if (pendiente == null && !audio.seeking) s = audio.currentTime - AUDIO[pista.id].off; } else s = now / 1000 - tSin;
+    if (!audio && s >= durDe(pista)){ s = durDe(pista); tocando = false; $('play').textContent = '▶ Play'; }
+  }
+  if (pista){
+    if (s < sUlt - 0.5 || s > sUlt + 2) rearmar();
+    else { const k = cueEn(pista, s); if (k !== cueAct && k >= 0){ for (let j = Math.max(cueAct + 1, 0); j <= k; j++) ponerEscena(SHOW.porN(pista.c[j][1]), pista.c[j][0]); cueAct = k; } }
+    m.paso(Math.max(s, m.tiempo())); sUlt = s;
+  } else m.paso(m.tiempo() + 1 / 60);
+  dibujar(); pintarReloj();
+  if (now - tEq > 250){ tEq = now; pintarEquipos(); }
+  requestAnimationFrame(cuadro);
+}
+ponerEscena(0, 0); m.paso(3);
+requestAnimationFrame(cuadro);
+}
+</script>

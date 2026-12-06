@@ -1,0 +1,214 @@
+// PRUEBA DE LUCES DE EVENTOS KRB (Code 4). Obligatoria antes de entregar el ZIP de un evento.
+// 1) Compila el motor (motor/krb_eventos.ps1) igual que Windows (Add-Type): mcs -warnaserror, con y sin #pragma.
+// 2) Revisa que no quede nada de red hacia afuera (tunel, actualizacion, Sala, avisos, OBS) y que la parte PowerShell sea ASCII.
+// 3) Revisa los equipos del evento (direcciones, bloques sin pisarse, estrobo solo donde se marca, espejo de las cabezas).
+// 4) Levanta el notebook simulado con el panel real (panel/panel.html) y el programa del evento; pone todos los momentos con
+//    «Siguiente» y muestrea la salida DMX cada 40 ms: sin estrobo, verde solo donde se marca, canales fijos, frente parejo y prendido.
+// 5) Botones: Estrobo (solo mientras se mantiene, solo en sus grupos y nunca en la Previa), Blackout, Apagar, Cabezas; y el click.
+// Uso: node pruebas/prueba-evento.js [carpeta del evento]   (sin carpeta: el evento mas reciente de eventos/)
+const { chromium } = require('playwright');
+const { spawn, execSync } = require('child_process');
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
+const BASEDIR = path.join(__dirname, '..'), A = require('../simulador/armar.js'), DIR = A.carpeta(process.argv[2]), P = 18190, BASE = `http://127.0.0.2:${P}`;
+const EVENTO = path.basename(DIR);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const get = u => new Promise((ok, no) => http.get(BASE + u, r => { let b = ''; r.on('data', d => b += d); r.on('end', () => { try { ok(JSON.parse(b)); } catch(e){ ok(b); } }); }).on('error', no));
+let fallas = 0, n = 0; const filas = [];
+function revisa(regla, que, cond, detalle){ n++; if (!cond) fallas++; filas.push(`${cond ? 'OK   ' : 'FALLA'} [${regla}] ${que}${detalle ? ' — ' + detalle : ''}`); console.log(filas[filas.length - 1]); }
+let dell = null, nav = null;
+function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.log(filas.slice(-1)[0]);
+  try { fs.writeFileSync(path.join(DIR, 'resultado-prueba.txt'), filas.join('\n') + '\n'); } catch(e){}
+  try { if (dell) dell.kill(); } catch(e){} try { if (nav) nav.close(); } catch(e){}
+  setTimeout(() => process.exit(fallas ? 1 : 0), 300); }
+
+(async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'krbeventos-'));
+  // ---------- 1. Compilacion ----------
+  const ps = fs.readFileSync(path.join(BASEDIR, 'motor', 'krb_eventos.ps1'), 'utf8');
+  const m = ps.match(/^\$cs = @'\r?\n([\s\S]*?)\r?\n'@/m);
+  revisa('Compila', 'se encuentra el C# del motor', !!m); if (!m) return fin();
+  fs.writeFileSync(path.join(tmp, 'k.cs'), m[1]);
+  const compila = (f, out) => { try { execSync(`mcs -langversion:5 -warn:4 -warnaserror -target:library -out:${out} ${f}`, { stdio: 'pipe' }); return ''; } catch(e){ return String(e.stdout || '') + String(e.stderr || ''); } };
+  let err = compila(`${tmp}/k.cs`, `${tmp}/krb.dll`);
+  revisa('Compila', 'el motor compila sin NINGUNA advertencia (-warnaserror)', !err, err.split('\n').filter(l => /error|warning/i.test(l)).slice(0, 3).join(' | '));
+  fs.writeFileSync(path.join(tmp, 'k2.cs'), m[1].split('\n').filter(l => !/^#pragma warning disable/.test(l)).join('\n'));
+  err = compila(`${tmp}/k2.cs`, `${tmp}/krb2.dll`);
+  revisa('Compila', 'tambien compila limpio sin el #pragma', !err, err.split('\n').filter(l => /error|warning/i.test(l)).slice(0, 3).join(' | '));
+  try { execSync(`mcs -r:${tmp}/krb.dll -out:${tmp}/showsim.exe ${path.join(__dirname, 'showsim.cs')}`, { stdio: 'pipe' }); } catch(e){ revisa('Compila', 'notebook simulado', false, String(e.stdout)); return fin(); }
+  // detector de golpes con un click sintetico (con ruido y graves en el mismo canal)
+  try { execSync(`mcs -r:${tmp}/krb.dll -out:${tmp}/detector.exe ${path.join(__dirname, 'detector.cs')}`, { stdio: 'pipe' });
+    const out = execSync(`cd ${tmp} && mono detector.exe`).toString().trim().split('\n').map(l => l.split(' ').map(Number));
+    revisa('Click', 'el detector cuenta los golpes del click (fuerte, medio y bajo, con musica y ruido en el canal)', out.length === 3 && out.every(([nv, e, d]) => Math.abs(e - d) <= 1), out.map(([nv, e, d]) => `nivel ${nv}: ${d} de ${e}`).join(', '));
+    revisa('Click', '15 s de solo musica en el canal antes del click: ningun golpe falso y la pista no parte', out.length === 3 && out.every(x => x[3] === 0) && out[0][4] === 0, out.map(x => x[3] + '/' + x[4]).join(' '));
+  } catch(e){ revisa('Click', 'prueba del detector', false, String(e.stdout || e.message)); }
+  if (fallas) return fin();
+
+  // ---------- 2. Sin red hacia afuera, ASCII ----------
+  const fuera = ps.replace(m[0], '');                                          // la parte PowerShell
+  const red = ['cantabingo', 'github', 'cloudflared', 'tunel.yml', 'Revisar-Actualizacion', 'Subir-Registro', 'Revisar-Tunel', 'Obs]::Iniciar', 'instalar.ps1 -', 'ntfy'];
+  const hay = red.filter(w => fuera.split('\n').some(l => !/^\s*#/.test(l) && l.includes(w)));
+  revisa('Sin red', 'krb_eventos.ps1 no abre tunel, no se actualiza, no sube registros, no usa la Sala, OBS ni avisos', !hay.length, hay.join(', '));
+  revisa('Sin red', 'la Sala queda vacia (el motor no pregunta nada a internet)', /\[KRB\.Web\]::SalaUrl = ""/.test(fuera) && /if \(SalaUrl == ""\) return "";/.test(m[1]));
+  const html = fs.readFileSync(path.join(BASEDIR, 'panel', 'panel.html'), 'utf8'), prog = fs.readFileSync(path.join(DIR, 'programa.js'), 'utf8');
+  revisa('Sin red', 'el panel y el programa del evento no cargan nada de internet', !/(src|href)=["']https?:/i.test(html) && !/fetch\(['"]https?:/.test(html) && !/https?:\/\//.test(prog));
+  revisa('Sin red', 'nada de Kennedy ni de los locales en la parte PowerShell, el panel ni el evento', !/kennedy|cantabingo|mercado|frida|tobalaba/i.test(ps.replace(m[0], '').split('\n').filter(l => !/^\s*#/.test(l)).join('\n') + html + prog));
+  const noAscii = fuera.split('\n').map((l, i) => [i, l]).filter(([i, l]) => /[^\x00-\x7F]/.test(l));
+  revisa('ASCII', 'la parte PowerShell es solo ASCII (Windows la lee como ANSI)', !noAscii.length, noAscii.slice(0, 3).map(x => x[1].slice(0, 60)).join(' | '));
+  for (const f of ['INICIAR.bat', 'DETENER.bat']) { const p = path.join(BASEDIR, f);
+    revisa('Archivos', f + ' existe, es ASCII y apunta a krb_eventos.ps1 o a su proceso', fs.existsSync(p) && !/[^\x00-\x7F]/.test(fs.readFileSync(p, 'latin1')) && /krb_eventos\.ps1/.test(fs.readFileSync(p, 'latin1'))); }
+  const ini = fs.readFileSync(path.join(BASEDIR, 'INICIAR.bat'), 'latin1');
+  revisa('Archivos', 'INICIAR.bat lista los eventos, deja elegir o abrir el ultimo usado y le pasa la carpeta al motor', /for \/d %%D in \("%~dp0eventos\\\*"\)/.test(ini) && /ultimo-evento\.txt/.test(ini) && /-Evento "%~dp0eventos\\!EVENTO!"/.test(ini));
+
+  // ---------- 3. Reglas en la salida ----------
+  const dd = path.join(tmp, 'nb'); fs.mkdirSync(dd); execSync(`cp -r ${DIR}/. ${dd}/`); require('./candados')(dd);
+  for (const f of ['ultimo-boton.txt', 'programa.txt', 'intensidad.txt']) try { fs.unlinkSync(path.join(dd, f)); } catch(e){}
+  const conf = JSON.parse(fs.readFileSync(path.join(DIR, 'luces.json'), 'utf8').replace(/^﻿/, ''));
+  const G = {}; conf.grupos.forEach(g => G[g.id] = g); const ch = (id, k) => G[id].direccion - 1 + G[id].canales[k];
+  const EC = conf.grupos.filter(g => g.canales.strobe).map(g => ch(g.id, 'strobe')), PL = conf.grupos.filter(g => g.dimmer_pleno).map(g => ch(g.id, 'dimmer'));
+  fs.writeFileSync(path.join(dd, 'estrobo.txt'), EC.join(',') + '|' + PL.join(','));
+  const FIJOS = [].concat(...conf.grupos.map(g => Object.entries(g.fijos || {}).map(([c, v]) => [g.direccion - 1 + +c, v])));
+  const RGB = conf.grupos.filter(g => g.canales.r && g.canales.g && g.canales.b).map(g => [g.id, ch(g.id, 'r'), ch(g.id, 'g'), ch(g.id, 'b')]);
+  const FB = conf.frente_blanco.map(id => ch(id, 'dimmer')), DIMS = conf.grupos.map(g => ch(g.id, 'dimmer'));
+  const ESTD = (conf.estrobo || []).map(id => ch(id, 'dimmer'));
+  const CABS = conf.cabezas_piso.concat(conf.cabezas_techo);
+  const nombreCh = {}; conf.grupos.forEach(g => Object.entries(g.canales).forEach(([k, c]) => nombreCh[g.direccion - 1 + c] = g.id + '.' + k));
+  // direcciones sin pisarse
+  const usados = {}; let pisa = [];
+  conf.grupos.forEach(g => { for (let c = g.direccion; c < g.direccion + 16; c++){ if (usados[c]) pisa.push(g.id + '/' + usados[c]); usados[c] = g.id; } });
+  const nEq = conf.grupos.reduce((a, g) => a + (g.equipos || 1), 0);
+  revisa('Equipos', `${conf.grupos.length} grupos (${nEq} equipos) en bloques de 16 canales que no se pisan (hasta el canal ${Math.max(...Object.keys(usados).map(Number))})`, !pisa.length && conf.grupos.every(g => Object.values(g.canales).every(c => c >= 1 && c <= 16)), pisa.slice(0, 3).join(', '));
+  if (EVENTO === '2026-12-07-show80s-israeli'){
+    const esperado = { frente:1, pared:17, per_centro:33, per_izq:49, per_der:65, laterales:81, cab_atriles:97, cab_piso:113 };
+    revisa('Equipos', 'Show 80s: las 8 direcciones de Code 0 y Cote (frente 1, pared 17, perimetrales 33/49/65, laterales 81, cabezas 97 y 113)', Object.keys(esperado).every(id => G[id] && G[id].direccion === esperado[id]) && conf.grupos.length === 8, conf.grupos.map(g => g.id + ' ' + g.direccion).join(', '));
+  }
+  const conStrobe = conf.grupos.filter(g => g.canales.strobe).map(g => g.id);
+  revisa('Equipos', 'el estrobo propio solo existe en los grupos marcados en "estrobo" (en el resto, su canal queda fijo en 0)', conStrobe.every(id => (conf.estrobo || []).includes(id)) && conf.grupos.filter(g => g.tipo === 'par' && !g.canales.strobe).every(g => (g.fijos || {})['8'] === 0), conStrobe.join(','));
+  revisa('Equipos', 'las cabezas van en espejo (la derecha de cada par con Pan inverso) y tienen sus 3 posiciones', CABS.every(id => G[id].espejo === true && ['techo', 'escenario', 'publico'].every(k => conf.posiciones[id] && conf.posiciones[id][k])));
+
+  dell = spawn('mono', [path.join(tmp, 'showsim.exe'), dd, String(P), path.join(BASEDIR, 'panel')], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let cand = ''; dell.stderr.on('data', d => cand += d);
+  await new Promise(r => dell.stdout.on('data', d => { if (String(d).includes('listo')) r(); }));
+  revisa('Candados', 'el notebook carga los candados de luces.json', /fijos \d+/.test(cand), cand.trim());
+  nav = await chromium.launch(); const p = await (await nav.newContext({ viewport: { width: 1024, height: 768 } })).newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(BASE + '/'); await sleep(2500);
+
+  const muestrear = async ms => { const s = []; const t0 = Date.now(); let ef = [];
+    while (Date.now() - t0 < ms){ const e = await get('/api/estado'); s.push([Date.now() - t0, e.salida.map(Number)]); ef = e.efectos; await sleep(40); }
+    return { s, ef }; };
+  const v = (fr, c) => fr[c - 1];
+  function reglas({ s, ef }, o){
+    const mal = [];
+    if (!ef.includes('dj-estrobo')){
+      for (let c = 1; c <= 512; c++){ const xs = s.map(q => q[1][c - 1]); if (xs.every(x => x === xs[0])) continue;
+        for (let i = 0; i < s.length; i++){ let j = i, cambios = 0, dir = 0, last = xs[i];
+          while (j + 1 < s.length && s[j + 1][0] - s[i][0] <= 1000){ j++; const d = xs[j] - last; if (Math.abs(d) > 40){ const nd = Math.sign(d); if (nd !== dir){ cambios++; dir = nd; } last = xs[j]; } }
+          if (cambios >= 3){ mal.push(`estrobo en ${nombreCh[c] || c}`); break; } } }
+    }
+    FIJOS.forEach(([c, val]) => { if (s.some(q => v(q[1], c) !== val)) mal.push(`canal fijo ${nombreCh[c] || c} distinto de ${val}`); });
+    if (!o.verdeOk) RGB.forEach(([id, r, g, bb]) => { const x = s.find(q => v(q[1], g) > Math.max(v(q[1], r), v(q[1], bb))); if (x) mal.push(`verde en ${id} (${v(x[1], r)},${v(x[1], g)},${v(x[1], bb)})`); });
+    if (o.verdeOk) verdeVisto = verdeVisto || RGB.some(([id, r, g, bb]) => s.some(q => v(q[1], g) > Math.max(v(q[1], r), v(q[1], bb))));
+    if (o.frente) FB.forEach(c => { const xs = s.map(q => v(q[1], c)); if (xs.some(x => x === 0)) mal.push(`${nombreCh[c]} apagado`); if (new Set(xs).size > 1) mal.push(`${nombreCh[c]} no esta parejo`); });
+    return [...new Set(mal)];
+  }
+
+  const N = await p.evaluate(() => ORDEN.length), NC = await p.evaluate(() => nCan), NOMEV = await p.evaluate(() => document.getElementById('evNom').textContent);
+  const ORDEN_N = await p.evaluate(() => ORDEN.map(m => m.n || 0));
+  revisa('Panel', `el panel carga el programa del evento: ${NOMEV} · ${N} momentos (Previa, ${NC} canciones y los especiales)`, N > 1 && N === 1 + NC + (await p.evaluate(() => ORDEN.filter(m => m.esp).length)) - 1 && NOMEV.length > 3, String(N));
+  let mal = [], frenteOk = true; var verdeVisto = false;
+  for (let i = 0; i < N; i++){
+    if (i === 0) await p.click('#prev'); else await p.click('#sig');
+    await sleep(1700);
+    const nom = await p.evaluate(i => ORDEN[i].t, i), verdeOk = await p.evaluate(i => !!ORDEN[i].verde, i);
+    const r = reglas(await muestrear(2400), { frente: true, verdeOk });
+    const idx = await p.evaluate(() => idx);
+    if (idx !== i) mal.push(`Siguiente no llevo a ${nom}`);
+    if (r.length) mal.push(`${nom}: ${r.slice(0, 3).join('; ')}`);
+  }
+  revisa('Show', `los ${N} momentos con «Siguiente»: sin estrobo, verde solo en las canciones marcadas, canales fijos, frente blanco parejo y prendido`, !mal.length, mal.slice(0, 4).join(' || '));
+  if (await p.evaluate(() => ORDEN.some(m => m.verde))) revisa('Show', 'las canciones marcadas verde:true se ven en verde (Cote: «Usa todos los colores»)', verdeVisto, '');
+  // las cabezas se mueven en las canciones con movimiento (no quedan pegadas)
+  await p.evaluate(() => poner(ORDEN.findIndex(m => m.mov >= 2))); await sleep(1500);
+  let mu = await muestrear(3000);
+  const pan1 = ch(CABS[0], 'pan'); revisa('Cabezas', 'en una cancion movida las cabezas se mueven suave', new Set(mu.s.map(q => v(q[1], pan1))).size > 3);
+
+  // Cabezas techo / escenario: cambia hacia donde apuntan
+  const CT = CABS[CABS.length - 1], tilt = ch(CT, 'tilt'), prom = s => s.reduce((a, q) => a + v(q[1], tilt), 0) / s.length;
+  await p.evaluate(() => poner(ORDEN.findIndex(m => m.n && m.mov === 1 && !m.pos))); await sleep(300);
+  await p.click('[data-pos="techo"]'); await sleep(2500); const tT = prom((await muestrear(1500)).s);
+  await p.click('[data-pos="escenario"]'); await sleep(2500); const tE = prom((await muestrear(1500)).s);
+  const pt = conf.posiciones[CT];
+  revisa('Cabezas', 'Techo y Escenario cambian hacia donde apuntan las cabezas', Math.abs(tT - pt.techo.tilt) < 15 && Math.abs(tE - pt.escenario.tilt) < 15, `tilt ${tT.toFixed(0)} y ${tE.toFixed(0)}`);
+
+  // Estrobo: en una cancion, solo mientras se mantiene apretado
+  const bx = await p.locator('#est').boundingBox();
+  await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.down(); await sleep(500);
+  mu = await muestrear(800); const conEst = mu.ef.includes('dj-estrobo');
+  const parpadea = ESTD.length && ESTD.every(c => new Set(mu.s.map(q => v(q[1], c))).size > 1);
+  const frenteQuieto = FB.every(c => new Set(mu.s.map(q => v(q[1], c))).size === 1 && mu.s[0][1][c - 1] > 0);
+  const otros = DIMS.filter(c => !ESTD.includes(c) && !FB.includes(c)), soloSuyos = otros.every(c => { const xs = mu.s.map(q => v(q[1], c)); let ch2 = 0; for (let i = 1; i < xs.length; i++) if (Math.abs(xs[i] - xs[i - 1]) > 80) ch2++; return ch2 < 3; });
+  await p.mouse.up(); await sleep(600); mu = await muestrear(600);
+  revisa('Estrobo', 'en una cancion el estrobo parpadea mientras se mantiene y se va al soltar', conEst && parpadea && !mu.ef.includes('dj-estrobo'), `con=${conEst} parpadea=${parpadea} despues=${mu.ef.join(',')}`);
+  revisa('Estrobo', `el estrobo va solo en ${(conf.estrobo || []).join(', ')}: el frente sigue en blanco y el resto no parpadea`, frenteQuieto && soloSuyos, `frente=${frenteQuieto} resto=${soloSuyos}`);
+  revisa('Estrobo', 'el canal de estrobo propio de los focos queda siempre en 0', mu.s.every(q => EC.every(c => v(q[1], c) === 0)));
+  // Previa: ni el boton ni una orden directa lo prenden
+  await p.click('#prev'); await sleep(1500);
+  await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.down(); await sleep(400);
+  const ef1 = (await get('/api/estado')).efectos; await p.mouse.up();
+  await get('/api/efecto?id=dj-estrobo&tipo=sec&pasos=' + DIMS.map(c => c + ':255').join(',') + '|' + DIMS.map(c => c + ':0').join(',') + '&t=0.06&fx=0'); await sleep(300);
+  mu = await muestrear(1500);
+  revisa('Previa', 'en la Previa no hay estrobo: el boton no lo prende y el notebook rechaza la orden directa', !ef1.includes('dj-estrobo') && !mu.ef.includes('dj-estrobo') && !reglas(mu, { frente: true }).length, ef1.concat(mu.ef).join(','));
+
+  // ---------- 5. Click (golpes simulados, programa con los tiempos achicados: 1 s del show = 0,02 s) ----------
+  await p.evaluate(() => { PISTAS.forEach(x => { x.c = x.c.map(([s, n]) => [Math.round(s * 0.02 * 10) / 10, n]); x.dur = Math.round(x.dur * 0.02 * 10) / 10; }); return enviarPrograma(); });
+  let golpeando = false, gT = null;
+  const golpear = on => { golpeando = on; clearInterval(gT); if (on) gT = setInterval(() => get('/api/click?simular=1').catch(() => {}), 350); };
+  const ck = () => get('/api/click');
+  await get('/api/click?seguir=1'); await get('/api/click?armar=mix1'); await sleep(4000);         // por si quedaba algo corriendo
+  const NP = await p.evaluate(() => PISTAS.length);
+  let c0 = await ck(); revisa('Click', `el notebook tiene las ${NP} pistas y la proxima es el Mix 1`, c0.programas === NP && c0.armado === 'mix1' && !c0.corriendo, JSON.stringify(c0));
+  golpear(true); const vistos = new Set(); let malC = [];
+  for (let k = 0; k < 28; k++){ await sleep(400); const i = await p.evaluate(() => idx); vistos.add(i);
+    if (k % 7 === 6){ const r = reglas(await muestrear(300), { frente: true }); if (r.length) malC.push(r.slice(0, 2).join('; ')); } }
+  const nums = [...vistos].map(i => ORDEN_N[i]).filter(Boolean);
+  revisa('Click', 'con el click, el Mix 1 pasa solo por sus 5 canciones y el panel las muestra', [1, 2, 3, 4, 5].every(n => nums.includes(n)), 'vistas: ' + nums.join(','));
+  revisa('Click', 'mientras sigue el click se cumplen las reglas (sin estrobo, sin verde, frente parejo)', !malC.length, malC.slice(0, 2).join(' || '));
+  golpear(false); await sleep(800); const antesCorte = (await get('/api/estado')).salida.map(Number); await sleep(3500);
+  let c1 = await ck(); const trasCorte = (await get('/api/estado')).salida.map(Number);
+  revisa('Click', 'si el click se corta, la pista se da por terminada y las luces quedan como estaban', !c1.corriendo && FB.every(c => trasCorte[c - 1] > 0) && FB.every(c => trasCorte[c - 1] === antesCorte[c - 1]), `corriendo=${c1.corriendo}`);
+  revisa('Click', 'despues del Mix 1 la proxima pista es el Mix 3 (orden del show)', c1.armado === 'mix3', c1.armado);
+  // corte corto en medio de una pista: vuelve y sigue la misma
+  golpear(true); await sleep(3000); golpear(false); await sleep(4500); golpear(true); await sleep(2000);
+  let c2 = await ck(); revisa('Click', 'un corte de unos segundos en medio del Mix 3 no salta a otra pista: sigue el Mix 3', c2.corriendo && c2.mix === 'mix3', `${c2.mix} ${c2.seg}s`);
+  // pausa: no cambia las luces; al volver, salta a la cancion que corresponde
+  await get('/api/click?seguir=0'); const escP = (await get('/api/estado')).djEscena; await sleep(3500);
+  const escP2 = (await get('/api/estado')).djEscena;
+  await get('/api/click?seguir=1'); await sleep(800); const escP3 = (await get('/api/estado')).djEscena;
+  revisa('Click', 'Pausa del click: las luces no cambian solas; al volver a seguir, saltan a la cancion que va', escP === escP2 && escP3 !== escP2, `${escP} ${escP2} ${escP3}`);
+  // tecla a mano en medio del click: manda la tecla hasta la proxima cancion del programa
+  await p.evaluate(() => poner(ORDEN.findIndex(m => m.t === 'Kiss'))); await sleep(600);
+  const escM = (await get('/api/estado')).djEscena, kissI = await p.evaluate(() => ORDEN.findIndex(m => m.t === 'Kiss'));
+  revisa('Click', 'una tecla a mano funciona aunque el click este corriendo', escM === kissI, `${escM} ${kissI}`);
+  // corregir la pista: armar otra mientras corre
+  await get('/api/click?armar=mix2'); await sleep(800); let c3 = await ck();
+  revisa('Click', 'tocar otra pista mientras corre la corrige al instante', c3.mix === 'mix2' && c3.corriendo, c3.mix);
+  // Blackout se respeta aunque el click cambie de cancion
+  await p.click('#bo'); await sleep(500); const nAntes = (await get('/api/estado')).clickN; await get('/api/click?armar=mix1'); await sleep(1500); mu = await muestrear(500);
+  const nDesp = (await get('/api/estado')).clickN;
+  revisa('Click', 'con Blackout puesto, el click cambia de cancion pero no vuelve a prender las luces', nDesp > nAntes && mu.s.every(q => DIMS.every(c => v(q[1], c) === 0)), `${nAntes} ${nDesp}`);
+  await p.click('#bo'); golpear(false); await sleep(3500);
+  await p.screenshot({ path: path.join(DIR, 'panel.png'), fullPage: false });
+
+  // Blackout y vuelta
+  await p.click('#sig'); await sleep(1500); await p.click('#bo'); await sleep(600);
+  mu = await muestrear(800); const todo0 = mu.s.every(q => DIMS.every(c => v(q[1], c) === 0));
+  await p.click('#bo'); await sleep(1500); mu = await muestrear(600); const vuelve = FB.every(c => v(mu.s[mu.s.length - 1][1], c) > 0);
+  revisa('Blackout', 'Blackout deja todo en 0 y al tocarlo otra vez vuelve', todo0 && vuelve, `todo0=${todo0} vuelve=${vuelve}`);
+  await p.click('#bo'); await sleep(400); await p.click('#sig'); await sleep(1700); mu = await muestrear(600);
+  revisa('Blackout', 'despues de un Blackout, tocar la cancion siguiente vuelve a prender', FB.every(c => v(mu.s[mu.s.length - 1][1], c) > 0));
+  // Apagar
+  p.once('dialog', d => d.accept()); await p.click('#apa'); await sleep(1800); mu = await muestrear(600);
+  revisa('Apagar', 'Apagar deja todos los canales de luz en 0', mu.s[mu.s.length - 1][1].every((x, i) => x === 0 || FIJOS.some(([c, val]) => c === i + 1 && val === x)));
+  revisa('Panel', 'el panel no tuvo errores', !errs.length, errs.slice(0, 2).join(' | '));
+  fin();
+})().catch(e => { revisa('Prueba', 'la prueba termino', false, e.stack); fin(); });

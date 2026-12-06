@@ -1,0 +1,67 @@
+SHOW 80s KARAROCK - Estadio Israeli - lunes 7 de diciembre de 2026
+====================================================================
+Evento de Luces de Eventos KRB. Como abrirlo: ver ..\..\LEEME.txt (INICIAR.bat y elegir este evento).
+
+PRIMERO: LO QUE COTE TIENE QUE PEDIRLE A JOSE  <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+  [ ] Fotos o marca y modelo de cada luz (PAR LED de los atriles, perimetrales, PAR laterales
+      y cabezas moviles).
+  [ ] Cuantos canales usa cada luz (el "modo", por ejemplo 16 canales).
+  [ ] Que cable USB a DMX se usa (uDMX, FTDI o DMX USB Pro).
+  [ ] Un cable auxiliar desde el computador de las pistas al notebook, con el click
+      (canal izquierdo, L).
+  Con esos datos, Code 4 ajusta luces.json y vuelve a probar todo.
+
+LOS 8 GRUPOS (los equipos de un mismo grupo llevan LA MISMA direccion DMX)
+  Grupo                    Direccion  Equipos  Donde va
+  1 FRENTE                       1      4      Atriles delanteros, en las puntas delanteras del
+                                               escenario: en cada atril los 2 focos mas cercanos
+                                               al centro. Apuntan a los cantantes, adelante.
+  2 PARED                       17      4      Atriles delanteros: en cada atril los 2 focos mas
+                                               alejados del centro. Apuntan a la pared del fondo.
+  3 PERIMETRALES CENTRO         33      3      Piso del escenario, atras: PER2, PER3 y PER4.
+  4 PERIMETRAL IZQUIERDO        49      1      Piso del escenario, atras: PER1.
+  5 PERIMETRAL DERECHO          65      1      Piso del escenario, atras: PER5.
+  6 LATERALES BATERIA           81      2      Uno en cada atril lateral, junto a la cabeza,
+                                               paralelo a la pared del fondo, apuntando al
+                                               baterista. Aqui va el estrobo.
+  7 CABEZAS ATRILES             97      2      Arriba de los atriles laterales, una a cada lado.
+                                               Hacia el publico, con gobos en el techo blanco.
+  8 CABEZAS PISO               113      2      Sobre el escenario, atras, entre los perimetrales.
+  En el piso del escenario, de izquierda a derecha:
+     PER1 (49) . CABEZA (113) . PER2 (33) . PER3 (33) . PER4 (33) . CABEZA (113) . PER5 (65)
+  La bateria va atras, cerca de los perimetrales; los cantantes adelante.
+  Plano de instalacion: https://claude.ai/artifact/ANtVcor1gXL5MsgZUDfd3d
+
+PASO PARA JOSE: PAN INVERSO EN LA CABEZA DERECHA DE CADA PAR  <<<<<<<<<<<<<<<<<<<<<<
+  Las 2 cabezas de los atriles (97) y las 2 del piso (113) reciben la misma orden. Para que se
+  muevan en espejo (izquierda y derecha como reflejo), en la cabeza DERECHA de cada par:
+  1. En la pantallita del equipo, entrar al menu (boton MENU o MODE).
+  2. Buscar "Pan Reverse" / "Pan Inverse" / "P.rE" / "Pan Inv" (segun la marca).
+  3. Ponerlo en ON (o YES). Dejar "Tilt Reverse" en OFF.
+  4. Salir del menu. La cabeza izquierda NO se toca.
+  Para comprobarlo: en el panel, "Ajustar cabezas", mover el pan: las dos cabezas tienen que
+  irse hacia lados contrarios (una a la izquierda y la otra a la derecha).
+  Si el modelo no tiene esa opcion, avisar a Code 4 (se puede separar en dos direcciones).
+
+EL PROGRAMA
+- Previa, 23 canciones en 5 bloques (con la pausa de presentacion de la banda despues de la 15)
+  y el final. Esta en programa.js.
+- Pistas con click, en este orden: Mix 1, Mix 3, Mix 2, Kiss on My List, Mix 4 (Enanitos),
+  Sexo, Just Can't Get Enough y Don't Stop Believin'.
+- La muralla verde va en verde (Cote: "Usa todos los colores"); en el resto se frena el verde.
+- La pared va casi siempre del mismo color que el centro de los perimetrales, para que el
+  fondo se vea parejo (Cote). Izquierda y derecha siempre en espejo.
+- En "Need You Tonight" y "La muralla verde" (Guillermo se baja) las cabezas van solas al
+  publico; cuando vuelva al escenario, tocar "Escenario".
+
+SUPUESTOS (hay que confirmarlos; estan anotados en luces.json y en programa.js)
+0. Donde parte cada cancion dentro de los mixes: el Mix 1 sale exacto de su click; en el
+   Mix 2, 3 y 4 esta estimado por el tempo y el tono de la musica. Confirmarlo con las pistas
+   con click o en el ensayo; si una cancion cambia antes o despues, se corrige en programa.js
+   (PISTAS) o se toca la tecla a mano.
+1. PAR LED (frente, pared, perimetrales y laterales) en 16 canales: 1 dimmer, 2 rojo, 3 verde,
+   4 azul, 5 blanco, 6 ambar, 7 UV, 8 estrobo. Si el modelo es otro, cambiar luces.json.
+2. Cabezas en 16 canales (pan 1, tilt 3, dimmer 6, color 8 a 11, zoom 12). El canal del gobo
+   todavia no se conoce: el gobo del techo queda como lo tenga el equipo.
+3. Las posiciones de las cabezas se ajustan en el lugar.
+4. En el dibujo del salon aparecen 4 perimetrales; Cote indico 5 (PER1 a PER5). Se dejaron 5.

@@ -1,0 +1,20 @@
+# Audio de los eventos: NO va al repositorio (es publico). Se publica solo junto a la pagina del simulador.
+audio/
+*.mp3
+*.wav
+# Lo que el notebook escribe al usarse
+ultimo-evento.txt
+detenida.txt
+eventos/*/registro.txt
+eventos/*/registro-noches/
+eventos/*/respaldos/
+eventos/*/ultimo-boton.txt
+eventos/*/programa.txt
+eventos/*/intensidad.txt
+eventos/*/sesiones.txt
+eventos/*/datos.json
+eventos/*/diagnostico.txt
+eventos/*/candados.txt
+eventos/*/cabezas-*.txt
+eventos/*/silencio-canales.txt
+eventos/*/momentos.txt

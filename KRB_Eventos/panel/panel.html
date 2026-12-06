@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Luces de Eventos KRB</title>
+<style>
+:root{--bg:#0c0b12;--panel:#17151f;--line:#2b2838;--txt:#f3f0f8;--sub:#a8a2b8;--oro:#f4bf5a;--rojo:#e5413a;--cel:#47b8e6;--mag:#e0338f}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-user-select:none;user-select:none}
+body{padding:10px 12px 120px}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:18px;margin:0;letter-spacing:.04em}
+h1 b{color:var(--oro)}
+#cable{font-size:13px;padding:3px 8px;border-radius:4px;background:#333}
+#cable.ok{background:#1d4a2c}#cable.mal{background:#6b1f1b}
+#ahora{margin:10px 0;padding:12px 14px;background:var(--panel);border-left:6px solid var(--oro);border-radius:6px}
+#ahora .num{color:var(--oro);font-weight:800;font-size:15px}
+#ahora .tit{font-size:26px;font-weight:800;line-height:1.1;margin:2px 0}
+#ahora .quien{color:var(--sub);font-size:15px}
+#ahora .nota{color:var(--cel);font-size:15px;margin-top:4px}
+#sig{display:block;width:100%;padding:18px;font-size:24px;font-weight:800;background:#2f8f4e;border-radius:8px;margin-bottom:6px}
+#sig small{display:block;font-size:14px;font-weight:500;opacity:.85}
+.fila{display:flex;gap:6px;margin:6px 0}
+.fila button{flex:1;padding:12px 6px;border-radius:6px;background:#2a2735;font-weight:700}
+#ant{max-width:110px}
+.bloque{margin:14px 0 4px;font-weight:800;font-size:14px;letter-spacing:.05em;text-transform:uppercase}
+.teclas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.tecla{padding:10px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--line);text-align:left;min-height:58px}
+.tecla .n{color:var(--sub);font-size:12px;font-weight:700}
+.tecla .t{display:block;font-weight:700;font-size:15px}
+.tecla.esp{border-style:dashed}
+.tecla.on{background:#3a2f12;border-color:var(--oro)}
+.tecla.on .n{color:var(--oro)}
+#barra{position:fixed;left:0;right:0;bottom:0;background:#08070d;border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#barra button{padding:12px 4px;border-radius:6px;font-weight:800;font-size:15px;background:#2a2735}
+#bo{background:#3b3b3b}#bo.on{background:#fff;color:#000}
+#apa{background:#6b1f1b}
+#est{background:#4b3a8a}#est.on{background:#fff;color:#000}#est.no{opacity:.4}
+.cab{display:flex;gap:6px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.cab span{color:var(--sub);font-size:14px;font-weight:700}
+.cab button{padding:10px 12px;border-radius:6px;background:#2a2735;font-weight:700}
+.cab button.on{background:var(--cel);color:#000}
+#int{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--sub);font-size:14px}
+#int input{flex:1}
+#bann{display:none;margin:8px 0;padding:10px;border-radius:6px;background:#fff;color:#000;font-weight:800;text-align:center}
+#toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#000;border:1px solid var(--oro);padding:10px 14px;border-radius:6px;display:none;z-index:9;max-width:90%}
+details{margin-top:18px;background:var(--panel);border-radius:6px;padding:8px 10px}
+summary{font-weight:700;cursor:pointer}
+.aj{display:grid;grid-template-columns:1fr;gap:6px;margin-top:8px}
+.aj label{display:grid;grid-template-columns:150px 1fr 40px;align-items:center;gap:6px;font-size:13px}
+#clk{margin:8px 0;padding:10px 12px;background:var(--panel);border-radius:6px;border-left:6px solid #555}
+#clk.vivo{border-left-color:#2f8f4e}#clk.pausa{border-left-color:var(--rojo)}
+#clk .l1{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:700}
+#cLlega{padding:2px 8px;border-radius:4px;background:#5a1d1d;color:#fff}#cLlega.si{background:#2f8f4e}
+#clk .l2{color:var(--sub);font-size:14px;margin-top:4px}
+#vu{flex:1;min-width:80px;height:10px;background:#000;border-radius:5px;overflow:hidden}#vu i{display:block;height:100%;width:0;background:#2f8f4e}
+.pistas{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pistas button{padding:8px 10px;border-radius:6px;background:#2a2735;font-size:14px;font-weight:700}
+.pistas button.sigue{outline:2px dashed var(--oro)}.pistas button.corre{background:#2f8f4e}
+#cPausa{background:#6b4a12}#cPausa.on{background:var(--rojo)}
+select{font:inherit;background:#000;color:var(--txt);border:1px solid var(--line);padding:6px;border-radius:4px}
+textarea{width:100%;height:110px;background:#000;color:#cfc;border:1px solid var(--line);font:12px monospace}
+</style>
+</head>
+<body>
+<header><h1>LUCES DE EVENTOS <b>KRB</b> · <span id="evNom"></span></h1><span id="cable">Conectando…</span></header>
+
+<div id="bann">BLACKOUT: todo apagado. Toca BLACKOUT otra vez o una canción para volver.</div>
+<div id="ahora"><div class="num" id="aNum">Nada puesto</div><div class="tit" id="aTit">Toca «Siguiente» para partir con la Previa</div><div class="quien" id="aQuien"></div><div class="nota" id="aNota"></div></div>
+<button id="sig">SIGUIENTE ▶<small id="sigTxt"></small></button>
+<div class="fila"><button id="ant">◀ Anterior</button><button id="repe">↻ Repetir la actual</button></div>
+
+<div id="clk"><div class="l1"><span id="cLlega">○ No llega el click</span><span id="cEst">Click: conectando…</span><div id="vu"><i></i></div><span id="cBpm"></span></div>
+<div class="l2" id="cInfo"></div>
+<div class="pistas" id="cPistas"></div>
+<div class="fila"><button id="cPausa">⏸ Pausa del click (manejo a mano)</button></div></div>
+
+<div class="cab"><span>Cabezas:</span><button data-pos="techo">Techo</button><button data-pos="escenario">Escenario</button><button data-pos="publico">Público</button></div>
+<div id="int">Intensidad <input id="intR" type="range" min="10" max="100" step="5" value="100"><b id="intV">100 %</b></div>
+
+<div id="lista"></div>
+
+<details><summary>Entrada del click (antes del show)</summary>
+<p style="color:var(--sub);font-size:13px">El click llega por un cable auxiliar a la entrada de audio del notebook. Con la pista sonando, la barra verde tiene que moverse y los golpes tienen que subir. Si no, elige otra entrada o canal.</p>
+<div class="fila"><label>Entrada <select id="cDisp"><option value="-1">La de Windows por defecto</option></select></label>
+<label>Canal <select id="cCanal"><option value="izquierdo">Izquierdo (L)</option><option value="derecho">Derecho (R)</option><option value="ambos">Los dos</option></select></label></div>
+<p id="cDet" style="color:var(--sub);font-size:13px"></p>
+</details>
+
+<details id="ajustes"><summary>Ajustar cabezas (antes del show)</summary>
+<p style="color:var(--sub);font-size:13px">Elige la posición, mueve cada cabeza hasta donde corresponde y toca «Guardar en este aparato». Abajo queda el texto para anotarlo en luces.json.</p>
+<div class="cab" id="ajPos"><span>Posición:</span><button data-aj="techo">Techo</button><button data-aj="escenario">Escenario</button><button data-aj="publico">Público</button></div>
+<div class="aj" id="ajL"></div>
+<div class="fila"><button id="ajG">Guardar en este aparato</button><button id="ajB">Volver a lo de luces.json</button></div>
+<textarea id="ajT" readonly></textarea>
+</details>
+
+<div id="barra">
+  <button id="bo">BLACKOUT</button>
+  <button id="est">ESTROBO<br><small>mantener</small></button>
+  <button id="prev">PREVIA</button>
+  <button id="apa">APAGAR</button>
+</div>
+<div id="toast"></div>
+
+<script src="/programa.js"></script>
+<script>
+'use strict';
+/* LUCES DE EVENTOS KRB (Code 4). Panel generico: el programa (EVENTO, PREVIA, BLOQUES, PISTAS) llega de /programa.js, que es el
+   del evento elegido en INICIAR.bat, y los equipos de /luces.json del mismo evento. Habla solo con este notebook (motor/krb_eventos.ps1).
+   Reglas: Previa sin estrobo y estrobo solo con su boton, solo en los grupos de "estrobo" de luces.json (el notebook tambien lo fuerza).
+   Verde: permitido solo en las canciones con verde:true si luces.json dice "sin_verde": false; en el resto el notebook frena el verde. */
+const $ = id => document.getElementById(id);
+const PASO_MIN = 0.6;                       // ningun cambio de color mas rapido: asi nada parece estrobo (el notebook ademas frena bajo 0,35 s)
+
+/* Colores: r, g, b, blanco, ambar. */
+const COL = {
+  rojo:[255,0,0,0,0], ambar:[255,60,0,0,200], amarillo:[255,150,0,0,120], rosa:[255,0,110,0,0], magenta:[255,0,255,0,0],
+  morado:[110,0,255,0,0], azul:[0,0,255,0,0], cian:[0,150,255,0,0], turquesa:[0,190,255,0,0], verde:[0,255,0,0,0], verdeagua:[0,255,90,0,0], blanco:[0,0,0,255,0], calido:[255,120,40,200,120]
+};
+const ORDEN = [PREVIA]; let nCan = 0;
+BLOQUES.forEach(b => b.s.forEach(x => { if (!x.esp){ x.n = ++nCan; x.grupo = x.verde ? 'Verde' : 'Concierto'; x.id = 'c' + x.n; } ORDEN.push(x); }));
+const porN = n => ORDEN.findIndex(m => m.n === n);
+
+let conf = null, G = {}, idx = -1, posModo = 'escenario', blackout = false, apagado = false, intensidad = 100;
+let posAj = null;                                         // posiciones ajustadas en este aparato
+const LS = 'krbeventos-' + (EVENTO.fecha || '') + '-' + (EVENTO.nombre || '') + '-';      // lo guardado en el aparato es de cada evento
+try { idx = parseInt(localStorage.getItem(LS + 'idx') || '-1', 10); posModo = localStorage.getItem(LS + 'pos') || 'escenario'; posAj = JSON.parse(localStorage.getItem(LS + 'posaj') || 'null'); } catch(e){}
+
+function toast(t){ const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.k); toast.k = setTimeout(() => e.style.display = 'none', 2600); }
+async function get(ruta){ const r = await fetch(ruta, {cache:'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
+async function post(ruta, params){ const r = await fetch(ruta, {method:'POST', body:new URLSearchParams(params), cache:'no-store'}); if (!r.ok) throw new Error(r.status); return r.json(); }
+
+/* ---------- canales ---------- */
+const ch = (id, k) => { const g = G[id]; return g && g.canales[k] ? g.direccion - 1 + g.canales[k] : 0; };
+const lista = k => (conf[k] || []).filter(id => G[id]);
+function colorVals(id, nombre, nivel){            // valores de un equipo para un color (con su dimmer)
+  const c = COL[nombre] || COL.blanco, o = {}, g = G[id]; if (!g) return o;
+  const put = (k, v) => { const c2 = ch(id, k); if (c2) o[c2] = Math.round(v); };
+  put('dimmer', 255 * nivel / 100); put('r', c[0]); put('g', c[1]); put('b', c[2]); put('w', c[3]); put('ambar', c[4]); put('uv', 0);
+  if (!g.canales.dimmer){ ['r','g','b','w'].forEach(k => { const c2 = ch(id, k); if (c2) o[c2] = Math.round(o[c2] * nivel / 100); }); }
+  return o;
+}
+const serial = o => Object.entries(o).map(([c, v]) => c + ':' + v).join(',');
+const pos = (id, modo) => { const p = (posAj && posAj[id] && posAj[id][modo]) || (conf.posiciones[id] || {})[modo] || {pan:128, tilt:100}; return p; };
+
+/* ---------- arma la escena de un momento (lineas para /api/escena) ----------
+   Grupos del evento (luces.json): frente_blanco (blanco a los cantantes), pared (pinta la pared del fondo), perimetrales
+   (izquierdo, centro, derecho: piso del escenario, atras), laterales (a la bateria), cabezas_techo (atriles) y cabezas_piso.
+   Izquierda y derecha van en espejo: cada par comparte direccion, asi que los colores son simetricos (los costados juntos y el
+   centro aparte) y las cabezas derechas llevan Pan inverso en el equipo. La pared va casi siempre del color del centro de los
+   perimetrales, para que el fondo se vea parejo (Cote, 6 dic). */
+function lineasDe(m){
+  const L = ['/api/efecto?todos=off'];
+  const base = {}, nivel = m.nivel, beat = 60 / (m.bpm || 120);
+  const P = m.pal.length ? m.pal : ['ambar'], cP = k => P[((k % P.length) + P.length) % P.length];
+  const frente = lista('frente_blanco'), pared = lista('pared'), lat = lista('laterales');
+  const per = lista('perimetrales'), medio = per.length > 2 ? [per[1]] : [], lados = per.length > 2 ? [per[0], per[2]] : per;
+  const cabezas = lista('cabezas_piso').concat(lista('cabezas_techo'));
+  const pinta = (o, ids, color, nv) => ids.forEach(id => Object.assign(o, colorVals(id, color, nv)));
+  // un paso de color: fondo (pared + centro), costados y laterales de bateria
+  const paso = (o, cFondo, cLados, cLat, nvFondo, nvLados, nvLat) => { pinta(o, pared.concat(medio), cFondo, nvFondo); pinta(o, lados, cLados, nvLados); pinta(o, lat, cLat, nvLat); return o; };
+  // frente: blanco calido sobre los cantantes, parejo y sin parpadeos
+  pinta(base, frente, 'calido', m.frente);
+  paso(base, cP(0), cP(1), cP(2), nivel, nivel, nivel);
+  const modo = m.pos || posModo;
+  cabezas.forEach((id, i) => { const p = pos(id, modo); Object.assign(base, colorVals(id, cP(i + 1), Math.max(nivel, 70)));
+    base[ch(id, 'pan')] = p.pan; base[ch(id, 'tilt')] = p.tilt; if (ch(id, 'zoom')) base[ch(id, 'zoom')] = 90; });
+  L.push('/api/set?d=' + serial(base) + '&f=1.2');
+  const pasos = []; let t, fx;
+  if (m.estilo === 'calma'){                       // todo cambia lento y junto: el fondo parejo con un color, los costados con el siguiente
+    for (let k = 0; k < P.length; k++) pasos.push(paso({}, cP(k), cP(k + 1), cP(k + 2), nivel, nivel, nivel));
+    t = Math.max(6, 8 * beat); fx = 1;
+  } else if (m.estilo === 'ola'){                  // el color nuevo parte en el centro (pared y centro) y despues llega a los costados
+    for (let k = 0; k < P.length; k++){ pasos.push(paso({}, cP(k), cP(k - 1), cP(k - 1), nivel, nivel, nivel)); pasos.push(paso({}, cP(k), cP(k), cP(k), nivel, nivel, nivel)); }
+    t = Math.max(PASO_MIN, 2 * beat); fx = 0.6;
+  } else if (m.estilo === 'golpe'){                // al pulso se alternan el fondo y los costados (con los laterales de la bateria)
+    for (let k = 0; k < P.length * 2; k++){ const c = cP(Math.floor(k / 2)), on = k % 2 === 0;
+      pasos.push(paso({}, c, c, c, on ? nivel : 25, on ? 15 : nivel, on ? 15 : nivel)); }
+    t = Math.max(PASO_MIN, beat); fx = 0.15;
+  } else {                                         // fiesta: cada pulso cambia el color de cada parte
+    for (let k = 0; k < 8; k++) pasos.push(paso({}, cP(k * 2), cP(k * 2 + 1), cP(k * 2 + 2), nivel, nivel, nivel));
+    t = Math.max(PASO_MIN, beat); fx = 0.1;
+  }
+  if (pasos.length > 1) L.push('/api/efecto?id=show-color&tipo=sec&pasos=' + pasos.map(serial).join('|') + '&t=' + t.toFixed(2) + '&fx=' + fx);
+  // color de las cabezas: cambia cada 4 pulsos (o lento en calma)
+  if (cabezas.length && P.length > 1){
+    const pc = [];
+    for (let k = 0; k < P.length; k++){ const o = {}; cabezas.forEach((id, i) => Object.assign(o, colorVals(id, cP(i + k + 1), Math.max(nivel, 70)))); pc.push(o); }
+    L.push('/api/efecto?id=show-cabcolor&tipo=sec&pasos=' + pc.map(serial).join('|') + '&t=' + Math.max(m.estilo === 'calma' ? 8 : 2, 4 * beat).toFixed(2) + '&fx=0.5');
+  }
+  // movimiento de las cabezas alrededor de su posicion (techo, escenario o publico). Un efecto por grupo de cabezas: el motor
+  // multiplica la velocidad por la posicion del canal en la lista (pan x1, tilt x2 = un ocho suave). Con Pan inverso en la
+  // cabeza derecha, el ocho de las dos queda en espejo.
+  if (cabezas.length && m.mov > 0){
+    const amp = [0, 10, 22, 38][m.mov], per2 = [0, 16, 9, 6][m.mov];
+    cabezas.forEach((id, i) => { const p = pos(id, modo);
+      const am = [Math.min(amp * 1.6, p.pan, 255 - p.pan), Math.min(amp * 0.6, p.tilt, 255 - p.tilt)].map(v => Math.round(v));
+      L.push('/api/efecto?id=show-cab-' + id + '&tipo=seno&ch=' + ch(id, 'pan') + ',' + ch(id, 'tilt') + '&centro=' + p.pan + ',' + p.tilt + '&amp=' + am.join(',') + '&periodo=' + (per2 * (1 + 0.12 * i)).toFixed(1)); });
+  }
+  return L;
+}
+
+/* ---------- poner un momento ---------- */
+async function poner(i){
+  if (i < 0 || i >= ORDEN.length) return;
+  const m = ORDEN[i]; idx = i; try { localStorage.setItem(LS + 'idx', String(i)); } catch(e){}
+  blackout = false; apagado = false; pintar();
+  try {
+    await get('/api/dj?escena=' + i + '&nombre=' + encodeURIComponent(m.grupo + ' · ' + m.t));   // Previa -> sin estrobo
+    await post('/api/escena', {a: lineasDe(m).join('\n')});
+    if (intensidad < 100) await get('/api/master?v=' + intensidad);
+  } catch(e){ toast('No responde el notebook de las luces'); }
+}
+
+function pintar(){
+  const m = ORDEN[idx];
+  if (m){ $('aNum').textContent = m.esp ? m.t.split(' · ')[0] : 'Canción ' + m.n + ' de ' + nCan;
+    $('aTit').textContent = m.esp ? m.t : m.t; $('aQuien').textContent = m.quien || ''; $('aNota').textContent = m.nota || ''; }
+  const nx = ORDEN[idx + 1];
+  $('sigTxt').textContent = nx ? 'Viene: ' + (nx.esp ? nx.t : nx.n + '. ' + nx.t) : 'Terminó el show';
+  document.querySelectorAll('.tecla').forEach(b => b.classList.toggle('on', +b.dataset.i === idx));
+  const efe = (m && m.pos) || posModo;
+  document.querySelectorAll('[data-pos]').forEach(b => b.classList.toggle('on', b.dataset.pos === efe));
+  $('bo').classList.toggle('on', blackout); $('bann').style.display = blackout || apagado ? 'block' : 'none';
+  $('bann').textContent = apagado ? 'APAGADO: todas las luces apagadas. Toca una canción o «Siguiente» para volver.' : 'BLACKOUT: todo apagado. Toca BLACKOUT otra vez o una canción para volver.';
+  $('est').classList.toggle('no', !!m && m.grupo === 'Previa');
+}
+
+function armarLista(){
+  const L = $('lista'); L.innerHTML = '';
+  const tecla = (m) => { const b = document.createElement('button'); const i = ORDEN.indexOf(m);
+    b.className = 'tecla' + (m.esp ? ' esp' : ''); b.dataset.i = i;
+    b.innerHTML = '<span class="n">' + (m.esp ? '★' : m.n) + (m.quien ? ' · ' + esc(m.quien) : '') + '</span><span class="t">' + esc(m.t) + '</span>';
+    b.onclick = () => poner(i); return b; };
+  const h0 = document.createElement('div'); h0.className = 'bloque'; h0.textContent = 'Antes del show'; L.appendChild(h0);
+  const g0 = document.createElement('div'); g0.className = 'teclas'; g0.appendChild(tecla(PREVIA)); L.appendChild(g0);
+  BLOQUES.forEach(bl => { const h = document.createElement('div'); h.className = 'bloque'; h.style.color = bl.c; h.textContent = bl.t; L.appendChild(h);
+    const g = document.createElement('div'); g.className = 'teclas'; bl.s.forEach(m => g.appendChild(tecla(m))); L.appendChild(g); });
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- botones ---------- */
+$('sig').onclick = () => { if (idx + 1 < ORDEN.length) poner(idx + 1); else toast('Ya es el final del show'); };
+$('ant').onclick = () => { if (idx > 0) poner(idx - 1); };
+$('repe').onclick = () => { if (idx >= 0) poner(idx); };
+$('prev').onclick = () => poner(0);
+$('apa').onclick = async () => { if (!confirm('¿Apagar todas las luces?')) return;
+  try { await get('/api/apagar?f=1'); apagado = true; blackout = false; pintar(); } catch(e){ toast('No responde el notebook'); } };
+$('bo').onclick = async () => {
+  blackout = !blackout; pintar();
+  try { await get('/api/master?v=' + (blackout ? 0 : intensidad)); } catch(e){ toast('No responde el notebook'); }
+};
+$('intR').oninput = () => { intensidad = +$('intR').value; $('intV').textContent = intensidad + ' %'; clearTimeout($('intR').k);
+  $('intR').k = setTimeout(() => { if (!blackout) get('/api/master?v=' + intensidad).catch(() => {}); }, 120); };
+document.querySelectorAll('[data-pos]').forEach(b => b.onclick = () => {
+  posModo = b.dataset.pos; try { localStorage.setItem(LS + 'pos', posModo); } catch(e){}
+  const m = ORDEN[idx];
+  if (m && m.pos && m.pos !== posModo){ m.pos = null; }        // el operador manda sobre lo sugerido por la cancion
+  pintar(); if (idx >= 0) poner(idx); enviarPrograma();
+});
+// Estrobo: solo mientras se mantiene apretado, nunca en la Previa, y solo en los grupos de "estrobo" de luces.json
+// (Show 80s: los laterales de la bateria; el frente sigue en blanco)
+function estroboPasos(){
+  const a = {}, b = {};
+  const ids = lista('estrobo'); (ids.length ? ids : Object.keys(G)).forEach(id => { const d = ch(id, 'dimmer'); if (d){ a[d] = 255; b[d] = 0; }
+    ['r','g','b'].forEach(k => { const c = ch(id, k); if (c) a[c] = 255; }); const w = ch(id, 'w'); if (w) a[w] = 255; });
+  return serial(a) + '|' + serial(b);
+}
+let estOn = false;
+const estOff = () => { if (!estOn) return; estOn = false; $('est').classList.remove('on'); get('/api/efecto?id=dj-estrobo&off=1').catch(() => {}); };
+$('est').addEventListener('pointerdown', ev => { ev.preventDefault();
+  const m = ORDEN[idx]; if (m && m.grupo === 'Previa'){ toast('En la Previa no hay estrobo (regla de Cote)'); return; }
+  estOn = true; $('est').classList.add('on');
+  get('/api/efecto?id=dj-estrobo&tipo=sec&pasos=' + estroboPasos() + '&t=0.06&fx=0').catch(() => toast('No responde el notebook')); });
+['pointerup','pointerleave','pointercancel'].forEach(e => $('est').addEventListener(e, estOff));
+window.addEventListener('blur', estOff);
+document.addEventListener('keydown', ev => { if (ev.code === 'Space' || ev.code === 'ArrowRight'){ ev.preventDefault(); $('sig').click(); } if (ev.code === 'ArrowLeft') $('ant').click(); });
+
+/* ---------- ajustar cabezas ---------- */
+let ajModo = 'techo';
+function armarAjuste(){
+  const L = $('ajL'); L.innerHTML = '';
+  lista('cabezas_piso').concat(lista('cabezas_techo')).forEach(id => { const p = pos(id, ajModo);
+    ['pan','tilt'].forEach(k => { const l = document.createElement('label');
+      l.innerHTML = '<span>' + esc(G[id].nombre.split(' (')[0]) + ' · ' + k + '</span><input type="range" min="0" max="255" value="' + p[k] + '"><b>' + p[k] + '</b>';
+      const r = l.querySelector('input'); r.oninput = () => { l.querySelector('b').textContent = r.value;
+        posAj = posAj || {}; posAj[id] = posAj[id] || {}; posAj[id][ajModo] = Object.assign({}, pos(id, ajModo), {[k]: +r.value});
+        get('/api/efecto?id=show-cab-' + id + '&off=1').catch(() => {});
+        const o = {}; o[ch(id, k)] = +r.value; o[ch(id, 'dimmer')] = 255; o[ch(id, 'w')] = 255; get('/api/set?d=' + serial(o) + '&f=0.2').catch(() => {}); textoAj(); };
+      L.appendChild(l); }); });
+  document.querySelectorAll('[data-aj]').forEach(b => b.classList.toggle('on', b.dataset.aj === ajModo));
+  textoAj();
+}
+function textoAj(){ const o = {}; lista('cabezas_piso').concat(lista('cabezas_techo')).forEach(id => { o[id] = {techo:pos(id,'techo'), escenario:pos(id,'escenario'), publico:pos(id,'publico')}; });
+  $('ajT').value = '"posiciones": ' + JSON.stringify(o, null, 1); }
+document.querySelectorAll('[data-aj]').forEach(b => b.onclick = () => { ajModo = b.dataset.aj; armarAjuste(); });
+$('ajG').onclick = () => { try { localStorage.setItem(LS + 'posaj', JSON.stringify(posAj)); toast('Guardado en este aparato'); enviarPrograma(); } catch(e){ toast('No se pudo guardar'); } };
+$('ajB').onclick = () => { posAj = null; try { localStorage.removeItem(LS + 'posaj'); } catch(e){} armarAjuste(); toast('Vuelven las posiciones de luces.json'); };
+
+/* ---------- click: programa de las pistas y estado ---------- */
+function programaTxt(){
+  const L = [];
+  PISTAS.forEach(p => { L.push('MIX|' + p.id + '|' + p.t + '|' + p.dur);
+    p.c.forEach(([seg, n]) => { const i = porN(n), m = ORDEN[i]; L.push('CUE|s|' + seg + '|' + i + '|' + m.grupo + ' \u00b7 ' + m.t); lineasDe(m).forEach(l => L.push(l)); }); });
+  return L.join('\n');
+}
+let progOk = false;
+async function enviarPrograma(){ try { const r = await post('/api/programa', {p: programaTxt()}); progOk = r.pistas === PISTAS.length; } catch(e){ progOk = false; } }
+const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+let clickPausa = false, clkDet = -1, clkUlt = 0;
+function armarPistas(){
+  const c = $('cPistas'); c.innerHTML = '';
+  PISTAS.forEach(p => { const b = document.createElement('button'); b.textContent = p.t; b.dataset.p = p.id;
+    b.onclick = () => get('/api/click?armar=' + p.id).then(pintarClick).catch(() => {}); c.appendChild(b); });
+}
+function pintarClick(c){
+  const box = $('clk'); box.className = c.corriendo ? (c.siguiendo ? 'vivo' : 'pausa') : '';
+  const pista = PISTAS.find(p => p.id === c.mix), sig = PISTAS.find(p => p.id === c.armado);
+  const estTxt = /winmm|sin entrada de audio/.test(c.estado) ? 'no se encontró la entrada de audio del notebook' : c.estado;
+  $('cEst').textContent = c.estado !== 'escuchando' ? 'Click: ' + estTxt : c.corriendo ? (c.siguiendo ? '● Siguiendo el click' : '⏸ Click en pausa: las luces van a mano') : 'Click: esperando que parta la pista';
+  const ahora = Date.now(); if (c.detectados !== clkDet){ if (clkDet >= 0 && c.detectados > clkDet) clkUlt = ahora; clkDet = c.detectados; }
+  const llega = c.estado === 'escuchando' && ahora - clkUlt < 2500;
+  $('cLlega').className = llega ? 'si' : ''; $('cLlega').textContent = llega ? '● Click llegando' : '○ No llega el click';
+  $('vu').firstChild.style.width = Math.min(100, c.nivel) + '%';
+  $('cBpm').textContent = c.corriendo && c.bpm ? c.bpm + ' BPM' : '';
+  $('cInfo').textContent = c.corriendo ? (pista ? pista.t : '') + ' · ' + mmss(c.seg) + (c.cue ? ' · ' + c.cue.split(' \u00b7 ').pop() : '') + (c.proximaEn >= 0 ? ' · próxima canción en ' + mmss(c.proximaEn) : '')
+    : 'La próxima pista es: ' + (sig ? sig.t : '—') + '. Si es otra, tócala abajo.';
+  document.querySelectorAll('#cPistas button').forEach(b => { b.classList.toggle('corre', c.corriendo && b.dataset.p === c.mix); b.classList.toggle('sigue', !c.corriendo && b.dataset.p === c.armado); });
+  clickPausa = !c.siguiendo; $('cPausa').classList.toggle('on', clickPausa); $('cPausa').textContent = clickPausa ? '▶ Volver a seguir el click' : '⏸ Pausa del click (manejo a mano)';
+  $('cDet').textContent = 'Golpes detectados: ' + c.detectados + ' · nivel ' + c.nivel + ' (con la pista sonando, ideal entre 30 y 90)';
+  if (c.programas !== PISTAS.length && !enviarPrograma.k){ enviarPrograma.k = 1; enviarPrograma().finally(() => enviarPrograma.k = 0); }
+  if ($('cCanal') !== document.activeElement) $('cCanal').value = c.canal;
+  if ($('cDisp') !== document.activeElement) $('cDisp').value = String(c.dispositivo);
+}
+async function clickPoll(){ try { pintarClick(await get('/api/click')); } catch(e){ $('cEst').textContent = 'Click: sin conexión con el notebook'; $('cLlega').className = ''; $('cLlega').textContent = '○ No llega el click'; } }
+$('cPausa').onclick = () => get('/api/click?seguir=' + (clickPausa ? '1' : '0')).then(pintarClick).catch(() => {});
+$('cCanal').onchange = () => get('/api/click?canal=' + $('cCanal').value).catch(() => {});
+$('cDisp').onchange = () => get('/api/click?dispositivo=' + $('cDisp').value).catch(() => {});
+async function listarEntradas(){ try { const r = await get('/api/click?lista=1'); (r.lista || '').split(' | ').forEach(x => { const m = x.match(/^(\d+): (.*)$/); if (m){ const o = document.createElement('option'); o.value = m[1]; o.textContent = m[2]; $('cDisp').appendChild(o); } }); } catch(e){} }
+let ultClickN = -1;
+
+/* ---------- estado del cable ---------- */
+async function estado(){
+  try { const e = await get('/api/estado'); const c = $('cable');
+    c.className = e.conectado ? 'ok' : (e.tipo === 'simulacion' ? '' : 'mal');
+    c.textContent = e.conectado ? 'Cable DMX conectado' : (e.tipo === 'simulacion' ? 'Modo simulación (sin cable)' : 'SIN CABLE DMX');
+    if (e.master === 0 && !blackout){ blackout = true; pintar(); }
+    if (typeof e.clickN === 'number' && e.clickN !== ultClickN){ if (ultClickN >= 0 && e.djEscena >= 0 && e.djEscena < ORDEN.length){ idx = e.djEscena; apagado = false; try { localStorage.setItem(LS + 'idx', String(idx)); } catch(_){} pintar(); } ultClickN = e.clickN; }
+    if (typeof e.master === 'number' && !blackout && e.master > 0 && e.master !== intensidad && !$('intR').matches(':active')){ intensidad = e.master; $('intR').value = intensidad; $('intV').textContent = intensidad + ' %'; }
+  } catch(e){ $('cable').className = 'mal'; $('cable').textContent = 'Sin conexión con el notebook'; }
+}
+
+(async function(){
+  try { conf = await get('/luces.json'); } catch(e){ toast('No se pudo leer luces.json'); return; }
+  conf.grupos.forEach(g => G[g.id] = g);
+  const dims = []; conf.grupos.forEach(g => { const d = ch(g.id, 'dimmer'); if (d) dims.push(d); });
+  get('/api/master?ch=' + dims.join(',')).catch(() => {});          // Blackout e intensidad bajan todos los dimmer
+  $('evNom').textContent = EVENTO.nombre + (EVENTO.lugar ? ' · ' + EVENTO.lugar : ''); document.title = EVENTO.nombre + ' · Luces de Eventos KRB';
+  armarLista(); armarAjuste(); armarPistas(); if (idx >= ORDEN.length) idx = -1; pintar();
+  await enviarPrograma(); listarEntradas();
+  estado(); setInterval(estado, 1000); clickPoll(); setInterval(clickPoll, 1000);
+})();
+</script>
+</body>
+</html>

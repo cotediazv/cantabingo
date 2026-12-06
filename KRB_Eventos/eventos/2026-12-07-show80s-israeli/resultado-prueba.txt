@@ -1,0 +1,43 @@
+OK    [Compila] se encuentra el C# del motor
+OK    [Compila] el motor compila sin NINGUNA advertencia (-warnaserror)
+OK    [Compila] tambien compila limpio sin el #pragma
+OK    [Click] el detector cuenta los golpes del click (fuerte, medio y bajo, con musica y ruido en el canal) — nivel 0.8: 84 de 84, nivel 0.2: 84 de 84, nivel 0.08: 84 de 84
+OK    [Click] 15 s de solo musica en el canal antes del click: ningun golpe falso y la pista no parte — 0/0 0/1 0/1
+OK    [Sin red] krb_eventos.ps1 no abre tunel, no se actualiza, no sube registros, no usa la Sala, OBS ni avisos
+OK    [Sin red] la Sala queda vacia (el motor no pregunta nada a internet)
+OK    [Sin red] el panel y el programa del evento no cargan nada de internet
+OK    [Sin red] nada de Kennedy ni de los locales en la parte PowerShell, el panel ni el evento
+OK    [ASCII] la parte PowerShell es solo ASCII (Windows la lee como ANSI)
+OK    [Archivos] INICIAR.bat existe, es ASCII y apunta a krb_eventos.ps1 o a su proceso
+OK    [Archivos] DETENER.bat existe, es ASCII y apunta a krb_eventos.ps1 o a su proceso
+OK    [Archivos] INICIAR.bat lista los eventos, deja elegir o abrir el ultimo usado y le pasa la carpeta al motor
+OK    [Equipos] 8 grupos (19 equipos) en bloques de 16 canales que no se pisan (hasta el canal 128)
+OK    [Equipos] Show 80s: las 8 direcciones de Code 0 y Cote (frente 1, pared 17, perimetrales 33/49/65, laterales 81, cabezas 97 y 113) — frente 1, pared 17, per_centro 33, per_izq 49, per_der 65, laterales 81, cab_atriles 97, cab_piso 113
+OK    [Equipos] el estrobo propio solo existe en los grupos marcados en "estrobo" (en el resto, su canal queda fijo en 0) — laterales
+OK    [Equipos] las cabezas van en espejo (la derecha de cada par con Pan inverso) y tienen sus 3 posiciones
+OK    [Candados] el notebook carga los candados de luces.json — candados: fijos 69, masters plenos 0, focos RGB 8, frente 0, cabezas 0, cara 0
+OK    [Panel] el panel carga el programa del evento: Show 80s Kararock · Estadio Israelí · 26 momentos (Previa, 23 canciones y los especiales) — 26
+OK    [Show] los 26 momentos con «Siguiente»: sin estrobo, verde solo en las canciones marcadas, canales fijos, frente blanco parejo y prendido
+OK    [Show] las canciones marcadas verde:true se ven en verde (Cote: «Usa todos los colores»)
+OK    [Cabezas] en una cancion movida las cabezas se mueven suave
+OK    [Cabezas] Techo y Escenario cambian hacia donde apuntan las cabezas — tilt 34 y 64
+OK    [Estrobo] en una cancion el estrobo parpadea mientras se mantiene y se va al soltar — con=true parpadea=true despues=show-color,show-cabcolor,show-cab-cab_piso,show-cab-cab_atriles
+OK    [Estrobo] el estrobo va solo en laterales: el frente sigue en blanco y el resto no parpadea — frente=true resto=true
+OK    [Estrobo] el canal de estrobo propio de los focos queda siempre en 0
+OK    [Previa] en la Previa no hay estrobo: el boton no lo prende y el notebook rechaza la orden directa — show-color,show-cabcolor,show-cab-cab_piso,show-cab-cab_atriles,show-color,show-cabcolor,show-cab-cab_piso,show-cab-cab_atriles
+OK    [Click] el notebook tiene las 8 pistas y la proxima es el Mix 1 — {"estado":"sin entrada de audio: winmm.dll assembly:<unknown assembly> type:<unknown type> member:(null)","canal":"izquierdo","dispositivo":-1,"nivel":0,"corriendo":false,"siguiendo":true,"golpes":0,"detectados":0,"bpm":0,"seg":0,"mix":"","mixNombre":"","armado":"mix1","cue":"","proximaEn":-1,"programas":8}
+OK    [Click] con el click, el Mix 1 pasa solo por sus 5 canciones y el panel las muestra — vistas: 1,2,3,4,5
+OK    [Click] mientras sigue el click se cumplen las reglas (sin estrobo, sin verde, frente parejo)
+OK    [Click] si el click se corta, la pista se da por terminada y las luces quedan como estaban — corriendo=false
+OK    [Click] despues del Mix 1 la proxima pista es el Mix 3 (orden del show) — mix3
+OK    [Click] un corte de unos segundos en medio del Mix 3 no salta a otra pista: sigue el Mix 3 — mix3 9.1s
+OK    [Click] Pausa del click: las luces no cambian solas; al volver a seguir, saltan a la cancion que va — 9 9 10
+OK    [Click] una tecla a mano funciona aunque el click este corriendo — 10 10
+OK    [Click] tocar otra pista mientras corre la corrige al instante — mix2
+OK    [Click] con Blackout puesto, el click cambia de cancion pero no vuelve a prender las luces — 12 13
+OK    [Blackout] Blackout deja todo en 0 y al tocarlo otra vez vuelve — todo0=true vuelve=true
+OK    [Blackout] despues de un Blackout, tocar la cancion siguiente vuelve a prender
+OK    [Apagar] Apagar deja todos los canales de luz en 0
+OK    [Panel] el panel no tuvo errores
+
+41 de 41 revisiones OK

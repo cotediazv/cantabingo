@@ -1,0 +1,123 @@
+LUCES DE EVENTOS KRB
+====================
+
+Programa de luces para shows y eventos FUERA de los locales. Es un producto aparte: no se
+conecta a internet, no se actualiza solo, no usa el Dell, la Sala ni nada de los locales.
+
+COMO ESTA ARMADO
+  KRB_Eventos\
+    INICIAR.bat ........ abre las luces: pregunta que evento (o abre el ultimo usado)
+    DETENER.bat ........ apaga el programa
+    motor\ ............. el motor DMX (igual para todos los eventos)
+    panel\ ............. el panel del celular (igual para todos los eventos)
+    eventos\ ........... una carpeta por evento, con:
+        luces.json ..... los equipos del evento (grupos, direcciones, canales, posiciones)
+        programa.js .... el programa: canciones, colores de cada una y pistas con click
+        LEEME.txt ...... lo propio de ese evento (equipos, direcciones, que pedirle a Jose)
+    simulador\ ......... arma la pagina "Luces de Eventos" para ver el show antes, con musica
+    pruebas\ ........... la prueba obligatoria antes de entregar un evento
+
+  Un evento nuevo = copiar la carpeta de un evento parecido dentro de eventos\, ponerle
+  fecha y nombre (por ejemplo 2027-01-15-matrimonio-perez) y cambiar luces.json y programa.js.
+
+EL EVENTO DEL LUNES 7 DE DICIEMBRE
+  eventos\2026-12-07-show80s-israeli  (Show 80s Kararock, Estadio Israeli)
+  Lo propio de ese show (los 8 grupos, sus direcciones y lo que hay que pedirle a Jose)
+  esta en eventos\2026-12-07-show80s-israeli\LEEME.txt.
+
+QUE SE NECESITA
+- Un notebook con Windows.
+- El cable USB a DMX y la linea DMX pasando por todas las luces.
+- Si el show trae click: un cable auxiliar desde el computador de las pistas al notebook.
+- Un celular o iPad en el MISMO WiFi que el notebook (o manejarlo desde el mismo notebook).
+
+EN EL NOTEBOOK, ANTES DEL DIA (una sola vez, en este orden)
+1. COPIAR: bajar el ZIP, descomprimirlo y dejar la carpeta KRB_Eventos en el Escritorio.
+2. DRIVER DEL CABLE (solo si el cable es un uDMX; si es FTDI o DMX USB Pro, saltar este paso):
+   a. Enchufar el cable USB a DMX.
+   b. Bajar Zadig desde zadig.akeo.ie y abrirlo.
+   c. Menu Options > List All Devices.
+   d. En la lista elegir "uDMX".
+   e. A la derecha elegir "WinUSB" y tocar "Install Driver" (o "Replace Driver").
+   f. Esperar el aviso de que termino. Listo, no hay que repetirlo.
+3. ENTRADA DE AUDIO PARA EL CLICK (si el show trae click):
+   a. Enchufar el auxiliar del click a la entrada de microfono o linea del notebook
+      (si el notebook no tiene entrada, usar una tarjeta de sonido USB chica).
+   b. Windows: Configuracion > Sistema > Sonido > Entrada: elegir esa entrada y dejar
+      el volumen cerca de 70.
+   c. Si Windows pregunta, dar permiso de microfono a las aplicaciones de escritorio
+      (Configuracion > Privacidad > Microfono).
+
+EL DIA DEL EVENTO: CARGAR EL EVENTO
+1. Enchufar el cable USB a DMX al notebook.
+2. Doble clic en INICIAR.bat. Se abre una ventana negra con la lista de eventos:
+     1. 2026-12-07-show80s-israeli   <-- el ultimo usado
+   Escribir el numero del evento y Enter, o solo Enter para abrir el ultimo usado.
+   (Si hay un solo evento, Enter basta.) El notebook se acuerda del ultimo elegido.
+3. La ventana negra queda abierta: NO CERRARLA (se puede minimizar).
+   La primera vez Windows puede preguntar por el firewall: tocar "Permitir acceso".
+4. En la ventana aparece la direccion para el celular, por ejemplo http://192.168.1.20:8090
+   Escribirla en el navegador del celular. En el mismo notebook se abre sola.
+5. Arriba del panel debe decir el nombre del evento y "Cable DMX conectado". Si dice
+   "SIN CABLE", desenchufar y volver a enchufar el cable USB.
+
+LAS LUCES SIGUEN EL CLICK DE LAS PISTAS
+El click llega por el auxiliar. Cuando parte una pista, el notebook cuenta el tiempo desde el
+primer golpe y cambia solo a la cancion que corresponde. El panel queda siempre a mano para
+corregir: tocar una cancion, Siguiente, Blackout, Estrobo o Cabezas funciona en cualquier momento.
+Arriba del recuadro del click hay un aviso: verde "Click llegando" o rojo "No llega el click".
+
+ANTES DE QUE ENTRE LA GENTE: PROBAR EL CLICK (5 minutos)
+- Al final del panel, abrir "Entrada del click". Hacer sonar una pista: arriba debe decir
+  "Click llegando" (en verde), la barra verde se mueve y los golpes detectados suben. El nivel
+  ideal es entre 30 y 90 (subir o bajar el volumen del auxiliar). Si no se mueve, elegir otra
+  entrada o el canal derecho.
+- En el recuadro del click debe aparecer "Siguiendo el click", la pista, el tiempo y la cancion.
+  Al parar la pista, a los 3 segundos dice que espera la proxima.
+
+ANTES DE QUE ENTRE LA GENTE: AJUSTAR LAS CABEZAS (5 minutos)
+- Al final del panel, abrir "Ajustar cabezas".
+- Elegir "Techo", mover cada cabeza hasta donde corresponde. Luego "Escenario" y "Publico".
+- Las cabezas van de a pares con la misma direccion: se ajusta la de la IZQUIERDA y la de la
+  derecha la sigue en espejo (por eso Jose le activa "Pan inverso", ver el LEEME del evento).
+- Tocar "Guardar en este aparato". Queda guardado en ese celular, solo para ese evento.
+
+DURANTE EL EVENTO
+- PREVIA: luz de sala mientras entra la gente (sin estrobo).
+- SIGUIENTE (boton verde grande): pasa a la cancion que sigue. Abajo dice cual viene.
+  Tambien se puede tocar directo la tecla de cualquier cancion. ANTERIOR vuelve a la de antes.
+- CLICK: el recuadro del click dice cual es la proxima pista. Si van a tocar otra, tocarla en
+  el recuadro antes (o mientras suena: se corrige al instante).
+- Si el click se corta, las luces quedan como estan. Si vuelve en menos de 20 segundos, sigue
+  la misma pista; si no, parte la siguiente.
+- PAUSA DEL CLICK: las luces dejan de cambiar solas y todo va a mano. Al volver a seguir,
+  saltan a la cancion que va sonando.
+- CABEZAS: Techo, Escenario o Publico (algunas canciones las mandan solas al publico; cuando
+  corresponda, tocar "Escenario").
+- ESTROBO: solo mientras se mantiene apretado y solo en los grupos de "estrobo" de luces.json
+  (en el Show 80s, los laterales de la bateria: el frente sigue en blanco). En la Previa no funciona.
+- BLACKOUT: apaga todo de golpe. Tocarlo otra vez o tocar la siguiente cancion vuelve a prender.
+- APAGAR: apaga todo (pide confirmar). Para el cierre.
+- INTENSIDAD: baja o sube todas las luces juntas.
+
+AL TERMINAR
+- Doble clic en DETENER.bat (o cerrar la ventana negra).
+
+SI ALGO FALLA
+- El panel dice "Sin conexion con el notebook": revisar que el celular este en el mismo WiFi
+  y que la ventana negra siga abierta. Si se cerro, doble clic en INICIAR.bat otra vez.
+- Si el programa se cae, la ventana lo vuelve a abrir solo en 3 segundos (con el mismo evento)
+  y las luces vuelven a lo ultimo que se apreto.
+- Lo que va pasando queda en registro.txt y en registro-noches, dentro de la carpeta del evento.
+
+REGLAS QUE CUMPLE EL NOTEBOOK (en cualquier evento)
+- Previa sin estrobo. Estrobo solo con su boton y solo en sus grupos.
+- Verde: solo en las canciones marcadas verde:true del programa (si luces.json dice
+  "sin_verde": false). En las demas el notebook frena el verde (sin tintes verdosos sin querer).
+- Canales fijos de luces.json (por ejemplo el estrobo propio de los focos) siempre en su valor.
+- El frente siempre en blanco calido parejo sobre los artistas.
+
+ANTES DE ENTREGAR UN EVENTO (Code 4)
+- node simulador/armar.js eventos/<carpeta>          (arma la pagina del simulador)
+- node simulador/prueba-simulador.js eventos/<carpeta>  (simulador = motor real, canal por canal)
+- node pruebas/prueba-evento.js eventos/<carpeta>       (motor, panel, reglas, botones y click)

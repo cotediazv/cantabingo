@@ -1,0 +1,16 @@
+SIMULADOR DE LUCES DE EVENTOS (Code 4; pedido de Cote: "darle play a los mixes y ver in situ como se comportan las luces")
+
+- node simulador/armar.js eventos/<carpeta>   arma <carpeta>/simulador/index.html con:
+    el programa del evento (programa.js), sus equipos (luces.json), la forma de armar las escenas copiada tal cual del
+    panel (panel/panel.html) y el motor motor.js (copia linea por linea del motor de motor/krb_eventos.ps1).
+  Despues de cambiar el programa, luces.json, el panel o el motor, volver a armar y correr la prueba.
+- plantilla.html: la pagina. El dibujo es el salon del Estadio Israeli visto desde el fondo (como el render de Cote):
+  piso de ceramica beige, cortina negra a la izquierda, pared del fondo negra con listones de madera y puerta doble,
+  paneles blancos a la derecha y techo blanco. Cada equipo alumbra lo suyo (pared, techo, tarima, bateria, piso) con haces
+  en el humo y el gobo de las cabezas de los atriles en el techo. Izquierda y derecha en espejo (Pan inverso).
+  Para otro salon habria que cambiar el dibujo (lugares de los equipos y superficies).
+- prueba-simulador.js eventos/<carpeta>: compara canal por canal el simulador contra el motor real (C# en simulacion) en la
+  Previa, los especiales, las canciones con verde y una o dos canciones de cada pista. Resultado en
+  <carpeta>/resultado-simulador.txt.
+- audio/: los mp3 de las pistas en mono 64 kbps, junto a index.html. NO van en el repositorio (es publico): se publican
+  junto a la pagina en claude.ai ("Luces de Eventos"). Cada pista dice su archivo y su desfase en programa.js (audio, off).

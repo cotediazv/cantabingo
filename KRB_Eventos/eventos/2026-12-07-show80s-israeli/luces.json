@@ -1,0 +1,334 @@
+{
+ "_ayuda": "LUCES DE EVENTOS KRB · Show 80s Kararock, Estadio Israeli, lunes 7 dic 2026. 8 grupos, 21 equipos. Los equipos de un mismo grupo comparten direccion (bloques de 16 canales). Lo marcado SUPUESTO hay que confirmarlo con los modelos de Jose.",
+ "evento": {
+  "nombre": "Show 80s Kararock",
+  "lugar": "Estadio Israeli",
+  "fecha": "2026-12-07"
+ },
+ "_supuestos": [
+  "SUPUESTO 1: focos PAR LED (frente, pared, perimetrales y laterales) en modo 16 canales: 1 dimmer, 2 rojo, 3 verde, 4 azul, 5 blanco, 6 ambar, 7 UV, 8 estrobo; 9 a 16 en 0. Si el modelo es distinto, cambiar 'canales' y 'fijos' del grupo.",
+  "Direcciones (Code 0 / Cote, 6 dic): frente 1, pared 17, perimetrales centro 33, perimetral izquierdo 49, perimetral derecho 65, laterales bateria 81, cabezas atriles 97, cabezas piso 113. Cada equipo del grupo con la misma direccion.",
+  "SUPUESTO 2: cabezas moviles en modo 16 canales: 1 pan, 2 pan fino, 3 tilt, 4 tilt fino, 5 velocidad, 6 dimmer, 7 estrobo, 8 rojo, 9 verde, 10 azul, 11 blanco, 12 zoom; el resto en 0.",
+  "Espejo: la cabeza derecha de cada par lleva Pan inverso (Pan Reverse) en su menu. Asi, con la misma direccion, se mueven en espejo. Las posiciones de abajo son las de la cabeza izquierda.",
+  "Estrobo: solo en los laterales de bateria (canal 8 de su bloque). En el resto de los grupos el canal de estrobo queda fijo en 0.",
+  "SUPUESTO 3: posiciones de las cabezas (techo, escenario, publico): ajustar en el lugar con 'Ajustar cabezas' del panel."
+ ],
+ "salida": {
+  "_ayuda": "tipo: opendmx (busca solo el cable: uDMX, FTDI o un puerto COM USB), udmx, enttec (DMX USB Pro) o simulacion (sin cable). puerto: auto o el COM que muestre Windows.",
+  "tipo": "opendmx",
+  "puerto": "auto"
+ },
+ "servidor": {
+  "puerto": 8090
+ },
+ "acceso": {
+  "_ayuda": "clave vacia = sin clave dentro del WiFi. La clave NO se escribe en el repositorio: si se quiere, se pone a mano en el notebook.",
+  "clave": "",
+  "pedir_en_wifi_local": false
+ },
+ "reglas": {
+  "_ayuda": "sin_verde: false = el verde se permite solo en las canciones marcadas verde:true del programa (grupo Verde). true = nunca verde.",
+  "sin_verde": false
+ },
+ "click": {
+  "_ayuda": "Entrada de audio donde llega el click (auxiliar desde el computador de las pistas). dispositivo: -1 = la entrada por defecto de Windows (o el numero que aparece en el panel). canal: izquierdo (el click va en L), derecho o ambos. silencio_seg: segundos sin click para dar la pista por terminada.",
+  "dispositivo": -1,
+  "canal": "izquierdo",
+  "silencio_seg": 3,
+  "umbral_min": 0.04
+ },
+ "colores": {
+  "blanco_calido": {
+   "r": 255,
+   "g": 140,
+   "b": 60,
+   "w": 255
+  }
+ },
+ "frente_blanco": [
+  "frente"
+ ],
+ "pared": [
+  "pared"
+ ],
+ "perimetrales": [
+  "per_izq",
+  "per_centro",
+  "per_der"
+ ],
+ "laterales": [
+  "laterales"
+ ],
+ "estrobo": [
+  "laterales"
+ ],
+ "cabezas_piso": [
+  "cab_piso"
+ ],
+ "cabezas_techo": [
+  "cab_atriles"
+ ],
+ "posiciones": {
+  "_ayuda": "pan y tilt (0 a 255) de la cabeza IZQUIERDA de cada par; la derecha va en espejo (Pan inverso). Cabezas atriles: en 'escenario' y 'techo' manchan el techo con el gobo (escenario: sobre el frente de la tarima; techo: hacia el publico). SUPUESTO: ajustar en el lugar.",
+  "cab_atriles": {
+   "techo": {
+    "pan": 150,
+    "tilt": 30
+   },
+   "escenario": {
+    "pan": 115,
+    "tilt": 60
+   },
+   "publico": {
+    "pan": 150,
+    "tilt": 95
+   }
+  },
+  "cab_piso": {
+   "techo": {
+    "pan": 140,
+    "tilt": 40
+   },
+   "escenario": {
+    "pan": 150,
+    "tilt": 120
+   },
+   "publico": {
+    "pan": 128,
+    "tilt": 95
+   }
+  }
+ },
+ "seguir": {
+  "_ayuda": "Sin seguidor calibrado.",
+  "grupos": []
+ },
+ "grupos": [
+  {
+   "id": "frente",
+   "nombre": "Frente",
+   "tipo": "par",
+   "direccion": 1,
+   "equipos": 4,
+   "ubicacion": "Atriles delanteros, en las puntas delanteras del escenario: los 2 focos de cada atril mas cercanos al centro. Apuntan a los cantantes, adelante. Blanco frontal.",
+   "canales": {
+    "dimmer": 1,
+    "r": 2,
+    "g": 3,
+    "b": 4,
+    "w": 5,
+    "ambar": 6,
+    "uv": 7
+   },
+   "fijos": {
+    "8": 0,
+    "9": 0,
+    "10": 0,
+    "11": 0,
+    "12": 0,
+    "13": 0,
+    "14": 0,
+    "15": 0,
+    "16": 0
+   }
+  },
+  {
+   "id": "pared",
+   "nombre": "Pared",
+   "tipo": "par",
+   "direccion": 17,
+   "equipos": 4,
+   "ubicacion": "Atriles delanteros: los 2 focos de cada atril mas alejados del centro. Apuntan a la pared del fondo para pintarla pareja.",
+   "canales": {
+    "dimmer": 1,
+    "r": 2,
+    "g": 3,
+    "b": 4,
+    "w": 5,
+    "ambar": 6,
+    "uv": 7
+   },
+   "fijos": {
+    "8": 0,
+    "9": 0,
+    "10": 0,
+    "11": 0,
+    "12": 0,
+    "13": 0,
+    "14": 0,
+    "15": 0,
+    "16": 0
+   }
+  },
+  {
+   "id": "per_centro",
+   "nombre": "Perimetrales centro",
+   "tipo": "par",
+   "direccion": 33,
+   "equipos": 3,
+   "ubicacion": "Piso del escenario, atras: PER2, PER3 y PER4 (los 3 del centro).",
+   "canales": {
+    "dimmer": 1,
+    "r": 2,
+    "g": 3,
+    "b": 4,
+    "w": 5,
+    "ambar": 6,
+    "uv": 7
+   },
+   "fijos": {
+    "8": 0,
+    "9": 0,
+    "10": 0,
+    "11": 0,
+    "12": 0,
+    "13": 0,
+    "14": 0,
+    "15": 0,
+    "16": 0
+   }
+  },
+  {
+   "id": "per_izq",
+   "nombre": "Perimetral izquierdo",
+   "tipo": "par",
+   "direccion": 49,
+   "equipos": 1,
+   "ubicacion": "Piso del escenario, atras: PER1 (costado izquierdo).",
+   "canales": {
+    "dimmer": 1,
+    "r": 2,
+    "g": 3,
+    "b": 4,
+    "w": 5,
+    "ambar": 6,
+    "uv": 7
+   },
+   "fijos": {
+    "8": 0,
+    "9": 0,
+    "10": 0,
+    "11": 0,
+    "12": 0,
+    "13": 0,
+    "14": 0,
+    "15": 0,
+    "16": 0
+   }
+  },
+  {
+   "id": "per_der",
+   "nombre": "Perimetral derecho",
+   "tipo": "par",
+   "direccion": 65,
+   "equipos": 1,
+   "ubicacion": "Piso del escenario, atras: PER5 (costado derecho).",
+   "canales": {
+    "dimmer": 1,
+    "r": 2,
+    "g": 3,
+    "b": 4,
+    "w": 5,
+    "ambar": 6,
+    "uv": 7
+   },
+   "fijos": {
+    "8": 0,
+    "9": 0,
+    "10": 0,
+    "11": 0,
+    "12": 0,
+    "13": 0,
+    "14": 0,
+    "15": 0,
+    "16": 0
+   }
+  },
+  {
+   "id": "laterales",
+   "nombre": "Laterales bateria",
+   "tipo": "par",
+   "direccion": 81,
+   "equipos": 2,
+   "ubicacion": "Atriles laterales, uno a cada lado junto a la cabeza movil, paralelos a la pared del fondo, apuntando al baterista. Aqui va el estrobo.",
+   "canales": {
+    "dimmer": 1,
+    "r": 2,
+    "g": 3,
+    "b": 4,
+    "w": 5,
+    "ambar": 6,
+    "uv": 7,
+    "strobe": 8
+   },
+   "fijos": {
+    "9": 0,
+    "10": 0,
+    "11": 0,
+    "12": 0,
+    "13": 0,
+    "14": 0,
+    "15": 0,
+    "16": 0
+   }
+  },
+  {
+   "id": "cab_atriles",
+   "nombre": "Cabezas atriles",
+   "tipo": "cabeza",
+   "direccion": 97,
+   "equipos": 2,
+   "ubicacion": "Atriles laterales, una a cada lado del escenario. Apuntan hacia el publico y manchan el techo blanco con gobos. Las 2 con la misma direccion; la derecha con Pan inverso.",
+   "espejo": true,
+   "canales": {
+    "pan": 1,
+    "tilt": 3,
+    "dimmer": 6,
+    "r": 8,
+    "g": 9,
+    "b": 10,
+    "w": 11,
+    "zoom": 12
+   },
+   "fijos": {
+    "2": 0,
+    "4": 0,
+    "5": 0,
+    "7": 0,
+    "13": 0,
+    "14": 0,
+    "15": 0,
+    "16": 0
+   }
+  },
+  {
+   "id": "cab_piso",
+   "nombre": "Cabezas piso",
+   "tipo": "cabeza",
+   "direccion": 113,
+   "equipos": 2,
+   "ubicacion": "Sobre el escenario, atras, entre los perimetrales: PER1 · CABEZA · PER2 · PER3 · PER4 · CABEZA · PER5. Las 2 con la misma direccion; la derecha con Pan inverso.",
+   "espejo": true,
+   "canales": {
+    "pan": 1,
+    "tilt": 3,
+    "dimmer": 6,
+    "r": 8,
+    "g": 9,
+    "b": 10,
+    "w": 11,
+    "zoom": 12
+   },
+   "fijos": {
+    "2": 0,
+    "4": 0,
+    "5": 0,
+    "7": 0,
+    "13": 0,
+    "14": 0,
+    "15": 0,
+    "16": 0
+   }
+  }
+ ]
+}
