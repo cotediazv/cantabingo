@@ -839,6 +839,225 @@ namespace KRB {
   }
 
   // ---------- Servidor web minimo (sin permisos de administrador) ----------
+  /* ---------- KRB SHOW: luces que avanzan con el click (Cote, 6 dic: «Vamos a poner el que detecte el clic y con eso se gatille») ----------
+     El click de las pistas llega por un auxiliar a la entrada de audio del notebook (canal izquierdo = click). Se escucha con
+     winmm (viene en Windows), se detecta cada golpe y, desde el primer golpe de cada pista, se cuentan los segundos: cada cancion
+     del mix tiene su segundo de partida (programa.txt, lo manda el panel). Si el click se corta, las luces quedan como estan.
+     Si vuelve antes de 20 s y la pista no habia terminado (faltaban mas de 15 s; si no se sabe el largo, si duro menos de 150 s),
+     sigue la misma (fue un corte del cable); si no, parte la pista siguiente. */
+  public class ClickCue { public double Seg = 0; public int Golpe = -1; public int Escena; public string Nombre = "", Lineas = ""; }
+  public class ClickMix { public string Id = "", Nombre = ""; public double Dur = 0; public List<ClickCue> Cues = new List<ClickCue>(); }
+  public static class Click {
+    [StructLayout(LayoutKind.Sequential, Pack = 2)]
+    struct WAVEFORMATEX { public ushort wFormatTag, nChannels; public uint nSamplesPerSec, nAvgBytesPerSec; public ushort nBlockAlign, wBitsPerSample, cbSize; }
+    [StructLayout(LayoutKind.Sequential)]
+    struct WAVEHDR { public IntPtr lpData; public uint dwBufferLength, dwBytesRecorded; public IntPtr dwUser; public uint dwFlags, dwLoops; public IntPtr lpNext, reserved; }
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct WAVEINCAPS { public ushort wMid, wPid; public uint vDriverVersion; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string szPname; public uint dwFormats; public ushort wChannels, wReserved1; }
+    [DllImport("winmm.dll")] static extern int waveInGetNumDevs();
+    [DllImport("winmm.dll", CharSet = CharSet.Unicode, EntryPoint = "waveInGetDevCapsW")] static extern int waveInGetDevCaps(IntPtr id, ref WAVEINCAPS c, int size);
+    [DllImport("winmm.dll")] static extern int waveInOpen(out IntPtr h, int dev, ref WAVEFORMATEX f, IntPtr cb, IntPtr inst, int flags);
+    [DllImport("winmm.dll")] static extern int waveInPrepareHeader(IntPtr h, IntPtr hdr, int size);
+    [DllImport("winmm.dll")] static extern int waveInUnprepareHeader(IntPtr h, IntPtr hdr, int size);
+    [DllImport("winmm.dll")] static extern int waveInAddBuffer(IntPtr h, IntPtr hdr, int size);
+    [DllImport("winmm.dll")] static extern int waveInStart(IntPtr h);
+    [DllImport("winmm.dll")] static extern int waveInReset(IntPtr h);
+    [DllImport("winmm.dll")] static extern int waveInClose(IntPtr h);
+
+    public static int Dispositivo = -1;             // -1 = la entrada de audio de Windows por defecto
+    public static string Canal = "izquierdo";       // izquierdo, derecho o ambos
+    public static double SilencioSeg = 3, UmbralMin = 0.04, Refractario = 0.08, VueltaSeg = 20;
+    public static volatile bool Siguiendo = true;   // false = Pausa: no cambia las luces (sigue contando)
+    public static string Estado = "sin iniciar", NombreEntrada = "";
+    public static readonly Stopwatch Reloj = Stopwatch.StartNew();
+    static readonly object CL = new object();
+    static List<ClickMix> mixes = new List<ClickMix>();
+    static int armado = 0, actual = -1, proxCue = 0, golpes = 0;
+    static bool corriendo = false;
+    static double t0 = 0, ultGolpe = -100, finRun = -100, tFinRun = 0;
+    static double[] interv = new double[8]; static int nInt = 0;
+    // detector
+    static double pico = 0, piso = 0; static bool armadoDet = true; public static double Nivel = 0;
+
+    public static string Dispositivos() {
+      StringBuilder b = new StringBuilder();
+      try { int n = waveInGetNumDevs();
+        for (int i = 0; i < n; i++) { WAVEINCAPS c = new WAVEINCAPS(); if (waveInGetDevCaps(new IntPtr(i), ref c, Marshal.SizeOf(typeof(WAVEINCAPS))) == 0) b.Append(i).Append(": ").Append(c.szPname).Append("\n"); }
+      } catch (Exception e) { b.Append("sin entradas de audio (" + e.GetType().Name + ")"); }
+      return b.ToString().Trim();
+    }
+
+    public static void Iniciar() { new Thread(Captura) { IsBackground = true }.Start(); new Thread(Vigilar) { IsBackground = true }.Start(); }
+
+    static void Captura() {
+      const int RATE = 44100, CH = 2, N = 4, FR = 1024;       // 4 buffers de 23 ms
+      while (true) {
+        IntPtr h = IntPtr.Zero; IntPtr[] hdr = new IntPtr[N]; IntPtr[] dat = new IntPtr[N];
+        int hs = Marshal.SizeOf(typeof(WAVEHDR)); int flagsOff = (int)Marshal.OffsetOf(typeof(WAVEHDR), "dwFlags"), recOff = (int)Marshal.OffsetOf(typeof(WAVEHDR), "dwBytesRecorded");
+        try {
+          WAVEFORMATEX f = new WAVEFORMATEX(); f.wFormatTag = 1; f.nChannels = CH; f.nSamplesPerSec = RATE; f.wBitsPerSample = 16; f.nBlockAlign = 4; f.nAvgBytesPerSec = RATE * 4; f.cbSize = 0;
+          int r = waveInOpen(out h, Dispositivo, ref f, IntPtr.Zero, IntPtr.Zero, 0);
+          if (r != 0) { Estado = "no se pudo abrir la entrada de audio (codigo " + r + ")"; Thread.Sleep(5000); continue; }
+          for (int i = 0; i < N; i++) {
+            dat[i] = Marshal.AllocHGlobal(FR * CH * 2); hdr[i] = Marshal.AllocHGlobal(hs);
+            WAVEHDR w = new WAVEHDR(); w.lpData = dat[i]; w.dwBufferLength = (uint)(FR * CH * 2); Marshal.StructureToPtr(w, hdr[i], false);
+            waveInPrepareHeader(h, hdr[i], hs); waveInAddBuffer(h, hdr[i], hs);
+          }
+          waveInStart(h);
+          Estado = "escuchando"; Bitacora.Anotar("Click: escuchando la entrada de audio " + (Dispositivo < 0 ? "por defecto" : Dispositivo.ToString()) + " (canal " + Canal + ")");
+          short[] buf = new short[FR * CH]; int k = 0; DateTime ultimoDato = DateTime.UtcNow; int dispo = Dispositivo;
+          double base0 = Reloj.Elapsed.TotalSeconds; long cuadros = 0;      // hora de cada golpe = cuenta de muestras (sin vaivenes del procesador)
+          while (dispo == Dispositivo) {
+            uint fl = (uint)Marshal.ReadInt32(hdr[k], flagsOff);
+            if ((fl & 1) != 0) {                                // WHDR_DONE
+              int bytes = Marshal.ReadInt32(hdr[k], recOff);
+              int n = Math.Min(bytes / 2, buf.Length); Marshal.Copy(dat[k], buf, 0, n);
+              cuadros += n / CH; double tA = base0 + cuadros / (double)RATE, tR = Reloj.Elapsed.TotalSeconds;
+              if (tA < tR - 0.5 || tA > tR + 0.1) { base0 += tR - tA; tA = tR; }   // si se perdieron muestras, se vuelve a la hora del programa
+              Procesar(buf, n / CH, CH, RATE, tA);
+              Marshal.WriteInt32(hdr[k], flagsOff, (int)(fl & ~1u));
+              waveInAddBuffer(h, hdr[k], hs); k = (k + 1) % N; ultimoDato = DateTime.UtcNow;
+            } else {
+              Thread.Sleep(5);
+              if ((DateTime.UtcNow - ultimoDato).TotalSeconds > 5) { Estado = "la entrada de audio dejo de responder: se vuelve a abrir"; break; }
+            }
+          }
+        } catch (Exception e) { Estado = "sin entrada de audio: " + e.Message; }
+        try { if (h != IntPtr.Zero) { waveInReset(h); for (int i = 0; i < N; i++) if (hdr[i] != IntPtr.Zero) waveInUnprepareHeader(h, hdr[i], hs); waveInClose(h); } } catch {}
+        for (int i = 0; i < N; i++) { if (hdr[i] != IntPtr.Zero) Marshal.FreeHGlobal(hdr[i]); if (dat[i] != IntPtr.Zero) Marshal.FreeHGlobal(dat[i]); }
+        Thread.Sleep(2000);
+      }
+    }
+
+    // Detector de golpes (se prueba aparte con el click del MIX 1): sube rapido sobre su piso y sobre la mitad del pico reciente.
+    public static void Procesar(short[] m, int frames, int canales, int rate, double tFin) {
+      double caePico = Math.Pow(0.5, 1.0 / (rate * 4.0)), cePiso = 1.0 / (rate * 0.5);
+      for (int i = 0; i < frames; i++) {
+        double l = Math.Abs(m[i * canales] / 32768.0), r = canales > 1 ? Math.Abs(m[i * canales + 1] / 32768.0) : l;
+        double x = Canal == "derecho" ? r : Canal == "ambos" ? Math.Max(l, r) : l;
+        pico = Math.Max(x, pico * caePico);
+        piso += (x - piso) * cePiso;
+        if (x > Nivel) Nivel = x; else Nivel *= 0.99995;
+        double umbral = Math.Max(UmbralMin, Math.Max(pico * 0.45, piso * 4));
+        if (armadoDet && x > umbral) {
+          double t = tFin - (frames - i) / (double)rate;
+          if (t - ultGolpeDet > Refractario) { ultGolpeDet = t; Golpe(t); }
+          armadoDet = false;
+        } else if (!armadoDet && x < umbral * 0.4) armadoDet = true;
+      }
+    }
+    static double ultGolpeDet = -100;
+    public static int Detectados = 0;
+
+    // Para partir (o volver) se piden 4 golpes seguidos a tempo parejo (entre 40 y 400 golpes por minuto): asi un ruido o un
+    // golpe suelto antes de la pista no la hace partir. La cuenta parte desde el primero de esos 4.
+    static List<double> candidatos = new List<double>();
+    public static void Golpe(double t) {
+      ClickCue fuego = null; string nomMix = null;
+      lock (CL) {
+        Detectados++;
+        if (!corriendo) {
+          if (candidatos.Count > 0 && t - candidatos[candidatos.Count - 1] > 1.6) candidatos.Clear();
+          candidatos.Add(t); if (candidatos.Count > 4) candidatos.RemoveAt(0);
+          if (candidatos.Count < 4) return;
+          double a1 = candidatos[1] - candidatos[0], a2 = candidatos[2] - candidatos[1], a3 = candidatos[3] - candidatos[2];
+          double mn = Math.Min(a1, Math.Min(a2, a3)), mx = Math.Max(a1, Math.Max(a2, a3));
+          if (mn < 0.15 || mx > 1.5 || mx > mn * 1.18) return;
+          double tp = candidatos[0], t3 = candidatos[2]; candidatos.Clear();
+          ultGolpe = t3;
+          bool sigue = actual >= 0 && actual < mixes.Count && t - finRun < VueltaSeg && (mixes[actual].Dur <= 0 ? tFinRun < 150 : tFinRun < mixes[actual].Dur - 15);
+          if (sigue) Bitacora.Anotar("Click: volvio despues de " + (t - finRun).ToString("0.0") + " s; sigue " + mixes[actual].Nombre);
+          else {
+            if (mixes.Count == 0) { ultGolpe = t; return; }
+            actual = Math.Max(0, Math.Min(armado, mixes.Count - 1)); t0 = tp; proxCue = 0; golpes = 3; nInt = 0;
+            armado = actual + 1 < mixes.Count ? actual + 1 : actual;
+            nomMix = mixes[actual].Nombre;
+          }
+          corriendo = true;
+        }
+        if (golpes > 0) { interv[nInt % interv.Length] = t - ultGolpe; nInt++; }
+        golpes++; ultGolpe = t;
+        fuego = SiguienteCue(t);
+      }
+      if (nomMix != null) Bitacora.Anotar("Click: parte " + nomMix);
+      if (fuego != null) Disparar(fuego);
+    }
+    // la ultima cue que ya debio partir (si hay varias atrasadas, solo la ultima)
+    static ClickCue SiguienteCue(double t) {
+      if (actual < 0 || actual >= mixes.Count || !Siguiendo) return null;
+      List<ClickCue> cs = mixes[actual].Cues; ClickCue f = null; double ts = t - t0;
+      while (proxCue < cs.Count && (cs[proxCue].Golpe >= 0 ? golpes >= cs[proxCue].Golpe : ts >= cs[proxCue].Seg)) { f = cs[proxCue]; proxCue++; }
+      return f;
+    }
+    static void Disparar(ClickCue c) {
+      Bitacora.Anotar("Click: " + c.Nombre);
+      try { Web.PonerDesdeClick(c.Escena, c.Nombre, c.Lineas); } catch (Exception e) { Bitacora.Anotar("Click: no se pudo poner " + c.Nombre + " (" + e.Message + ")"); }
+    }
+    static void Vigilar() {
+      while (true) {
+        Thread.Sleep(50); ClickCue f = null; double t = Reloj.Elapsed.TotalSeconds; bool termino = false; string nom = "";
+        lock (CL) {
+          if (corriendo && t - ultGolpe > SilencioSeg) { corriendo = false; finRun = ultGolpe; tFinRun = ultGolpe - t0; termino = true; nom = actual >= 0 && actual < mixes.Count ? mixes[actual].Nombre : ""; }
+          else if (corriendo) f = SiguienteCue(t);
+        }
+        if (termino) Bitacora.Anotar("Click: se detuvo (" + nom + ", a los " + tFinRun.ToString("0") + " s). Las luces quedan como estan.");
+        if (f != null) Disparar(f);
+      }
+    }
+
+    public static void Armar(string id) {
+      ClickCue f = null;
+      lock (CL) { int i = mixes.FindIndex(x => x.Id == id); if (i < 0) return;
+        if (corriendo) { actual = i; proxCue = 0; armado = i + 1 < mixes.Count ? i + 1 : i; f = SiguienteCue(Reloj.Elapsed.TotalSeconds); }
+        else armado = i; }
+      Bitacora.Anotar("Click: " + (f != null || corriendo ? "ahora corre " : "la proxima pista sera ") + id);
+      if (f != null) Disparar(f);
+    }
+    public static void Seguir(bool si) {
+      ClickCue f = null;
+      lock (CL) { Siguiendo = si; if (si && corriendo && actual >= 0 && actual < mixes.Count) { proxCue = 0; f = SiguienteCue(Reloj.Elapsed.TotalSeconds); } }
+      Bitacora.Anotar(si ? "Click: las luces vuelven a seguir el click" : "Click: en pausa (las luces no siguen el click)");
+      if (f != null) Disparar(f);
+    }
+    public static int CargarPrograma(string p, bool guardar) {
+      List<ClickMix> l = new List<ClickMix>(); ClickMix m = null; ClickCue c = null; StringBuilder lin = new StringBuilder();
+      foreach (string x0 in (p ?? "").Replace("\r", "").Split('\n')) {
+        string x = x0.Trim(); if (x.Length == 0) continue;
+        if (x.StartsWith("MIX|")) { if (c != null) { c.Lineas = lin.ToString(); lin.Length = 0; c = null; }
+          string[] q = x.Split('|'); m = new ClickMix(); m.Id = q.Length > 1 ? q[1] : ""; m.Nombre = q.Length > 2 ? q[2] : m.Id;
+          double d; if (q.Length > 3 && double.TryParse(q[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d)) m.Dur = d; l.Add(m); continue; }
+        if (x.StartsWith("CUE|") && m != null) { if (c != null) { c.Lineas = lin.ToString(); lin.Length = 0; }
+          string[] q = x.Split(new char[] { '|' }, 5); c = new ClickCue(); double v; int e;
+          if (q.Length > 2 && double.TryParse(q[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v)) { if (q[1] == "g") c.Golpe = (int)v; else c.Seg = v; }
+          if (q.Length > 3 && int.TryParse(q[3], out e)) c.Escena = e; c.Nombre = q.Length > 4 ? q[4] : ""; m.Cues.Add(c); continue; }
+        if (c != null && x.StartsWith("/api/")) lin.Append(x).Append('\n');
+      }
+      if (c != null) c.Lineas = lin.ToString();
+      lock (CL) { mixes = l; if (armado >= l.Count) armado = 0; if (actual >= l.Count) { actual = -1; corriendo = false; } }
+      if (guardar) try { File.WriteAllText(Path.Combine(Web.Root, "programa.txt"), p); } catch {}
+      return l.Count;
+    }
+    public static string Json() {
+      lock (CL) {
+        double t = Reloj.Elapsed.TotalSeconds, ts = corriendo ? t - t0 : (actual >= 0 ? tFinRun : 0);
+        double bpm = 0; int n = Math.Min(nInt, interv.Length); if (n >= 3) { double[] a = new double[n]; Array.Copy(interv, a, n); Array.Sort(a); if (a[n / 2] > 0) bpm = 60 / a[n / 2]; }
+        ClickMix ma = actual >= 0 && actual < mixes.Count ? mixes[actual] : null;
+        string cueAct = ma != null && proxCue > 0 && proxCue <= ma.Cues.Count ? ma.Cues[proxCue - 1].Nombre : "";
+        double prox = ma != null && proxCue < ma.Cues.Count && ma.Cues[proxCue].Golpe < 0 ? ma.Cues[proxCue].Seg - ts : -1;
+        StringBuilder b = new StringBuilder("{");
+        b.Append("\"estado\":\"").Append(Esc(Estado)).Append("\",\"canal\":\"").Append(Canal).Append("\",\"dispositivo\":").Append(Dispositivo);
+        b.Append(",\"nivel\":").Append(Math.Round(Nivel * 100)).Append(",\"corriendo\":").Append(corriendo ? "true" : "false").Append(",\"siguiendo\":").Append(Siguiendo ? "true" : "false");
+        b.Append(",\"golpes\":").Append(golpes).Append(",\"detectados\":").Append(Detectados).Append(",\"bpm\":").Append(Math.Round(bpm).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        b.Append(",\"seg\":").Append(Math.Round(ts, 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        b.Append(",\"mix\":\"").Append(ma != null ? Esc(ma.Id) : "").Append("\",\"mixNombre\":\"").Append(ma != null ? Esc(ma.Nombre) : "").Append("\"");
+        b.Append(",\"armado\":\"").Append(armado < mixes.Count ? Esc(mixes[armado].Id) : "").Append("\",\"cue\":\"").Append(Esc(cueAct)).Append("\"");
+        b.Append(",\"proximaEn\":").Append(Math.Round(prox).ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(",\"programas\":").Append(mixes.Count).Append("}");
+        return b.ToString();
+      }
+    }
+    static string Esc(string t) { return (t ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", " ").Replace("\n", " "); }
+  }
+
   public static class Web {
     public static string Root;
     public static volatile bool PedirDiagnostico = false;
@@ -1172,6 +1391,18 @@ namespace KRB {
       if (ruta == "/api/aviso-prueba") { Aviso.Mandar("Aviso de prueba de las luces KRB. Si te lleg\u00f3, qued\u00f3 listo.", false);
         Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes("{\"ok\":" + (Aviso.Tema != "" ? "true" : "false") + "}")); return; }
       if (ruta == "/api/estado") { Estado(s); return; }
+      // KRB SHOW: el click (estado, armar la pista que sigue, pausa, canal, entrada de audio) y el programa de las pistas
+      if (ruta == "/api/click") {
+        string v;
+        if ((v = Arg(query, "armar")) != null) Click.Armar(v);
+        if ((v = Arg(query, "seguir")) != null) Click.Seguir(v == "1");
+        if ((v = Arg(query, "canal")) != null && (v == "izquierdo" || v == "derecho" || v == "ambos")) { Click.Canal = v; Bitacora.Anotar("Click: canal " + v); }
+        if ((v = Arg(query, "dispositivo")) != null) { int d; if (int.TryParse(v, out d)) Click.Dispositivo = d; }
+        if (Arg(query, "simular") == "1") Click.Golpe(Click.Reloj.Elapsed.TotalSeconds);           // para la prueba automatica
+        if (Arg(query, "lista") == "1") { Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes("{\"lista\":\"" + Esc(Click.Dispositivos()).Replace("\n", " | ") + "\"}")); return; }
+        Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes(Click.Json())); return; }
+      if (ruta == "/api/programa") { int n = Click.CargarPrograma(Arg(query, "p"), true); Bitacora.Anotar("Programa del click: " + n + " pistas");
+        Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes("{\"ok\":true,\"pistas\":" + n + "}")); return; }
       Enviar(s, "404 Not Found", "text/plain", Encoding.UTF8.GetBytes("No encontrado"));
     }
 
@@ -1281,6 +1512,13 @@ namespace KRB {
     // Modo para los candados del frente: solo con una escena del DJ puesta, sin Apagar y fuera de los juegos
     public static string ModoCandado() { lock (DJL) { if (juegoManda || MomentoActual != "" || djEscena < 0 || djUltApagar) return ""; return djGrupo == "Previa" || djGrupo == "Show" ? djGrupo : ""; } }
     public static HashSet<int> TomadasAhora() { return Tomadas(); }
+    // KRB SHOW: el click pone la escena de la cancion igual que un dedo en su tecla (pero no toca la intensidad: un Blackout manual se respeta)
+    public static void PonerDesdeClick(int escena, string nombre, string lineas) {
+      lock (DJL) { djEscena = escena; djCambio = DateTime.UtcNow; int ix = nombre.IndexOf(" \u00b7 "); djGrupo = ix > 0 ? nombre.Substring(0, ix) : nombre;
+        djAuto = false; djUltEscena = djEscena; djUltGrupo = djGrupo; djUltAuto = false; ClickEscena = escena; ClickN++; }
+      Accion("/api/escena", "a=" + Uri.EscapeDataString(lineas ?? ""));
+    }
+    public static int ClickEscena = -1, ClickN = 0;
     public static bool EnPrevia() { return !juegoManda && MomentoActual == "" && djGrupo == "Previa"; }
     public static int MomentoN = 0;
     static string MomentoEstable = "";
@@ -1589,6 +1827,7 @@ namespace KRB {
       b.Append(",\"version\":\"").Append(Esc(Version)).Append("\"");
       b.Append(",\"aviso\":\"").Append(Esc(Aviso.Tema)).Append("\"");
       b.Append(",\"master\":").Append(Math.Round(Dmx.Master * 100));
+      b.Append(",\"djEscena\":").Append(djEscena).Append(",\"clickN\":").Append(ClickN);
       b.Append(",\"ritmo\":").Append(Dmx.ConRitmo ? "true" : "false").Append(",\"bpm\":").Append(Math.Round(Dmx.Bpm).ToString(System.Globalization.CultureInfo.InvariantCulture));
       b.Append(",\"tramas\":").Append(Dmx.Tramas).Append(",\"errores\":").Append(Dmx.Errores);
       b.Append(",\"momento\":\"").Append(Esc(MomentoActual)).Append("\",\"momentoN\":").Append(MomentoN);
@@ -1749,6 +1988,19 @@ $estadoCable = if ([KRB.Dmx]::Conectado) { "cable conectado (" + [KRB.Dmx]::Puer
 [KRB.Web]::CargarSesiones()
 [KRB.Web]::CargarMomentos()
 [KRB.Web]::Start($puertoWeb)
+# KRB SHOW: el click. Entrada de audio y canal en luces.json (click). El programa de las pistas lo manda el panel y queda en programa.txt
+try {
+  if ($cfg.click) {
+    if ($cfg.click.dispositivo -ne $null) { [KRB.Click]::Dispositivo = [int]$cfg.click.dispositivo }
+    if ($cfg.click.canal) { [KRB.Click]::Canal = [string]$cfg.click.canal }
+    if ($cfg.click.silencio_seg) { [KRB.Click]::SilencioSeg = [double]$cfg.click.silencio_seg }
+    if ($cfg.click.umbral_min) { [KRB.Click]::UmbralMin = [double]$cfg.click.umbral_min }
+  }
+  $pProg = Join-Path $root "programa.txt"
+  if (Test-Path $pProg) { [void][KRB.Click]::CargarPrograma([IO.File]::ReadAllText($pProg), $false) }
+  [KRB.Bitacora]::Anotar("Entradas de audio: " + ([KRB.Click]::Dispositivos() -replace "`n", " | "))
+  [KRB.Click]::Iniciar()
+} catch { try { [KRB.Bitacora]::Anotar("Click: no se pudo iniciar (" + $_.Exception.Message + ")") } catch {} }
 
 Write-Host ""
 Write-Host "=============================================" -ForegroundColor Yellow

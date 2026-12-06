@@ -12,5 +12,6 @@ class T { static void Main(string[] a){
   foreach (string x in File.ReadAllText(Path.Combine(dir, "estrobo.txt")).Split('|')[0].Split(',')) { int c; if (int.TryParse(x, out c)) ec.Add(c); }
   foreach (string x in File.ReadAllText(Path.Combine(dir, "estrobo.txt")).Split('|')[1].Split(',')) { int c; if (int.TryParse(x, out c)) pl.Add(c); }
   KRB.Dmx.EstroboCh = ec.ToArray(); KRB.Dmx.PlenoCh = pl.ToArray();
+  KRB.Click.Iniciar();                 // en Linux no hay entrada de audio (winmm): queda reintentando; los golpes se simulan
   KRB.Web.Start(int.Parse(a[1]));
   Console.WriteLine("listo"); Thread.Sleep(Timeout.Infinite); } }

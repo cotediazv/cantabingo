@@ -22,6 +22,13 @@
     "clave": "",
     "pedir_en_wifi_local": false
   },
+  "click": {
+    "_ayuda": "Entrada de audio donde llega el click (auxiliar desde el computador de las pistas). dispositivo: -1 = la entrada por defecto de Windows (o el numero que aparece en el panel). canal: izquierdo (el click va en L), derecho o ambos. silencio_seg: segundos sin click para dar la pista por terminada.",
+    "dispositivo": -1,
+    "canal": "izquierdo",
+    "silencio_seg": 3,
+    "umbral_min": 0.04
+  },
   "colores": {
     "blanco_calido": {
       "r": 255,

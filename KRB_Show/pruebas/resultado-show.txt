@@ -1,6 +1,8 @@
 OK    [Compila] se encuentra el C# del motor
 OK    [Compila] el motor compila sin NINGUNA advertencia (-warnaserror)
 OK    [Compila] tambien compila limpio sin el #pragma
+OK    [Click] el detector cuenta los golpes del click (fuerte, medio y bajo, con musica y ruido en el canal) — nivel 0.8: 84 de 84, nivel 0.2: 84 de 84, nivel 0.08: 84 de 84
+OK    [Click] 15 s de solo musica en el canal antes del click: ningun golpe falso y la pista no parte — 0/0 0/1 0/1
 OK    [Sin red] krb_show.ps1 no abre tunel, no se actualiza, no sube registros, no usa la Sala, OBS ni avisos
 OK    [Sin red] la Sala queda vacia (el motor no pregunta nada a internet)
 OK    [Sin red] show.html no carga nada de internet
@@ -16,9 +18,19 @@ OK    [Cabezas] Techo y Escenario cambian hacia donde apuntan las cabezas — ti
 OK    [Estrobo] en una cancion el estrobo parpadea mientras se mantiene y se va al soltar — con=true parpadea=true despues=show-color,show-cabcolor,show-cab-cab_piso1,show-cab-cab_piso2,show-cab-cab_techo1,show-cab-cab_techo2
 OK    [Estrobo] el canal de estrobo propio de los focos queda siempre en 0
 OK    [Previa] en la Previa no hay estrobo: el boton no lo prende y el notebook rechaza la orden directa — show-color,show-cabcolor,show-cab-cab_piso1,show-cab-cab_piso2,show-cab-cab_techo1,show-cab-cab_techo2,show-color,show-cabcolor,show-cab-cab_piso1,show-cab-cab_piso2,show-cab-cab_techo1,show-cab-cab_techo2
+OK    [Click] el notebook tiene las 8 pistas y la proxima es el Mix 1 — {"estado":"sin entrada de audio: winmm.dll assembly:<unknown assembly> type:<unknown type> member:(null)","canal":"izquierdo","dispositivo":-1,"nivel":0,"corriendo":false,"siguiendo":true,"golpes":0,"detectados":0,"bpm":0,"seg":0,"mix":"","mixNombre":"","armado":"mix1","cue":"","proximaEn":-1,"programas":8}
+OK    [Click] con el click, el Mix 1 pasa solo por sus 5 canciones y el panel las muestra — vistas: 1,2,3,4,5
+OK    [Click] mientras sigue el click se cumplen las reglas (sin estrobo, sin verde, frente parejo)
+OK    [Click] si el click se corta, la pista se da por terminada y las luces quedan como estaban — corriendo=false
+OK    [Click] despues del Mix 1 la proxima pista es el Mix 3 (orden del show) — mix3
+OK    [Click] un corte de unos segundos en medio del Mix 3 no salta a otra pista: sigue el Mix 3 — mix3 9.2s
+OK    [Click] Pausa del click: las luces no cambian solas; al volver a seguir, saltan a la cancion que va — 9 9 10
+OK    [Click] una tecla a mano funciona aunque el click este corriendo — 10 10
+OK    [Click] tocar otra pista mientras corre la corrige al instante — mix2
+OK    [Click] con Blackout puesto, el click cambia de cancion pero no vuelve a prender las luces — 12 13
 OK    [Blackout] Blackout deja todo en 0 y al tocarlo otra vez vuelve — todo0=true vuelve=true
 OK    [Blackout] despues de un Blackout, tocar la cancion siguiente vuelve a prender
 OK    [Apagar] Apagar deja todos los canales de luz en 0
 OK    [Panel] el panel no tuvo errores
 
-22 de 22 revisiones OK
+34 de 34 revisiones OK

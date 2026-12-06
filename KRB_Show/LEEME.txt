@@ -4,9 +4,17 @@ KRB SHOW - LUCES DEL SHOW 80s KARAROCK (Estadio Israeli, lunes 7 de diciembre)
 Es un programa aparte, solo para este show. No toca nada de Kennedy: no se conecta a internet,
 no se actualiza solo y no usa el Dell.
 
+LAS LUCES SIGUEN EL CLICK DE LAS PISTAS (decision de Cote)
+Las pistas traen el click en el canal izquierdo (L). Ese click llega por un cable auxiliar a
+la entrada de audio del notebook. Cuando parte una pista, el notebook cuenta el tiempo desde el
+primer golpe y cambia solo a la cancion que corresponde. El panel queda siempre a mano para
+corregir: tocar una cancion, Siguiente, Blackout, Estrobo o Cabezas funciona en cualquier momento.
+
 QUE SE NECESITA
 - El notebook del show (Windows).
 - El cable USB a DMX enchufado al notebook y la linea DMX pasando por las 17 luces.
+- Un cable auxiliar desde el computador de las pistas (Virtual DJ) a la entrada de audio
+  (microfono o linea) del notebook, llevando el click (canal L).
 - Un celular o iPad conectado al MISMO WiFi que el notebook (puede ser el WiFi del celular
   compartiendo internet). Tambien se puede manejar desde el mismo notebook.
 
@@ -30,6 +38,14 @@ EL DIA DEL SHOW
 4. Arriba debe decir "Cable DMX conectado". Si dice "SIN CABLE", desenchufar y volver a
    enchufar el cable USB.
 
+ANTES DE QUE ENTRE LA GENTE: PROBAR EL CLICK (5 minutos)
+- Enchufar el auxiliar con el click a la entrada de audio del notebook.
+- Al final del panel, abrir "Entrada del click". Hacer sonar una pista: la barra verde se
+  mueve y los golpes detectados suben. El nivel ideal es entre 30 y 90 (subir o bajar el
+  volumen del auxiliar). Si no se mueve, elegir otra entrada o el canal derecho.
+- Arriba, en el recuadro del click, debe aparecer "Siguiendo el click", la pista, el tiempo y
+  la cancion. Al parar la pista, a los 3 segundos dice que espera la proxima.
+
 ANTES DE QUE ENTRE LA GENTE: AJUSTAR LAS CABEZAS (5 minutos)
 - Al final del panel, abrir "Ajustar cabezas".
 - Elegir "Techo", mover cada cabeza hasta donde pinte bien el techo. Luego "Escenario"
@@ -38,6 +54,15 @@ ANTES DE QUE ENTRE LA GENTE: AJUSTAR LAS CABEZAS (5 minutos)
 
 DURANTE EL SHOW
 - PREVIA: luz de sala mientras entra la gente (sin estrobo).
+- CLICK: las pistas van en este orden: Mix 1, Mix 3, Mix 2, Kiss on My List, Mix 4 (Enanitos),
+  Sexo, Just Can't Get Enough y Don't Stop Believin'. El recuadro del click dice cual es la
+  proxima. Si van a tocar otra, tocarla en el recuadro antes (o mientras suena: se corrige
+  al instante).
+- Si el click se corta, las luces quedan como estan. Si vuelve en menos de 20 segundos, sigue
+  la misma pista; si no, parte la siguiente.
+- PAUSA DEL CLICK: las luces dejan de cambiar solas y todo va a mano. Al volver a seguir,
+  saltan a la cancion que va sonando.
+- En la pausa de presentacion de la banda no hay click: tocar la tecla "Pausa".
 - SIGUIENTE (boton verde grande): pasa a la cancion que sigue. Abajo dice cual viene.
   El orden es: Previa, las 23 canciones (con la pausa de presentacion de la banda despues de
   la 15) y el final. Tambien se puede tocar directo la tecla de cualquier cancion.
@@ -65,7 +90,11 @@ REGLAS DE COTE QUE SIGUEN EN ESTE SHOW
 - El frente (los 2 focos de adentro de cada atril) siempre en blanco calido parejo sobre el
   artista; los 2 de afuera de cada atril, las perimetrales y las cabezas, con los colores.
 
-SUPUESTOS (hay que confirmarlos; estan anotados en luces.json)
+SUPUESTOS (hay que confirmarlos; estan anotados en luces.json y en show.html)
+0. Donde parte cada cancion dentro de los mixes: el Mix 1 sale exacto de su click; en el
+   Mix 2, 3 y 4 (los mp3 no traen click) esta estimado por el tempo y el tono de la musica,
+   contando desde el comienzo del archivo. Confirmarlo en el ensayo; si una cancion cambia
+   antes o despues, se corrige en show.html (PISTAS) o se toca la tecla a mano.
 1. Focos LED en 16 canales: 1 dimmer, 2 rojo, 3 verde, 4 azul, 5 blanco, 6 ambar, 7 UV,
    8 estrobo. Si el modelo es otro, hay que cambiar luces.json.
 2. Las direcciones DMX de arriba.

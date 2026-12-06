@@ -33,6 +33,12 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   err = compila(`${tmp}/k2.cs`, `${tmp}/krb2.dll`);
   revisa('Compila', 'tambien compila limpio sin el #pragma', !err, err.split('\n').filter(l => /error|warning/i.test(l)).slice(0, 3).join(' | '));
   try { execSync(`mcs -r:${tmp}/krb.dll -out:${tmp}/showsim.exe ${path.join(__dirname, 'showsim.cs')}`, { stdio: 'pipe' }); } catch(e){ revisa('Compila', 'notebook simulado', false, String(e.stdout)); return fin(); }
+  // detector de golpes con un click sintetico (con ruido y graves en el mismo canal)
+  try { execSync(`mcs -r:${tmp}/krb.dll -out:${tmp}/detector.exe ${path.join(__dirname, 'detector.cs')}`, { stdio: 'pipe' });
+    const out = execSync(`cd ${tmp} && mono detector.exe`).toString().trim().split('\n').map(l => l.split(' ').map(Number));
+    revisa('Click', 'el detector cuenta los golpes del click (fuerte, medio y bajo, con musica y ruido en el canal)', out.length === 3 && out.every(([nv, e, d]) => Math.abs(e - d) <= 1), out.map(([nv, e, d]) => `nivel ${nv}: ${d} de ${e}`).join(', '));
+    revisa('Click', '15 s de solo musica en el canal antes del click: ningun golpe falso y la pista no parte', out.length === 3 && out.every(x => x[3] === 0) && out[0][4] === 0, out.map(x => x[3] + '/' + x[4]).join(' '));
+  } catch(e){ revisa('Click', 'prueba del detector', false, String(e.stdout || e.message)); }
   if (fallas) return fin();
 
   // ---------- 2. Sin red hacia afuera, ASCII ----------
@@ -91,6 +97,7 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   }
 
   const N = await p.evaluate(() => ORDEN.length);
+  const ORDEN_N = await p.evaluate(() => ORDEN.map(m => m.n || 0));
   revisa('Panel', 'el panel tiene Previa + 23 canciones + pausa + final', N === 26, String(N));
   let mal = [], frenteOk = true;
   for (let i = 0; i < N; i++){
@@ -132,6 +139,45 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   mu = await muestrear(1500);
   revisa('Previa', 'en la Previa no hay estrobo: el boton no lo prende y el notebook rechaza la orden directa', !ef1.includes('dj-estrobo') && !mu.ef.includes('dj-estrobo') && !reglas(mu, { frente: true }).length, ef1.concat(mu.ef).join(','));
 
+  // ---------- 5. Click (golpes simulados, programa con los tiempos achicados: 1 s del show = 0,02 s) ----------
+  await p.evaluate(() => { PISTAS.forEach(x => { x.c = x.c.map(([s, n]) => [Math.round(s * 0.02 * 10) / 10, n]); x.dur = Math.round(x.dur * 0.02 * 10) / 10; }); return enviarPrograma(); });
+  let golpeando = false, gT = null;
+  const golpear = on => { golpeando = on; clearInterval(gT); if (on) gT = setInterval(() => get('/api/click?simular=1').catch(() => {}), 350); };
+  const ck = () => get('/api/click');
+  await get('/api/click?seguir=1'); await get('/api/click?armar=mix1'); await sleep(4000);         // por si quedaba algo corriendo
+  let c0 = await ck(); revisa('Click', 'el notebook tiene las 8 pistas y la proxima es el Mix 1', c0.programas === 8 && c0.armado === 'mix1' && !c0.corriendo, JSON.stringify(c0));
+  golpear(true); const vistos = new Set(); let malC = [];
+  for (let k = 0; k < 28; k++){ await sleep(400); const i = await p.evaluate(() => idx); vistos.add(i);
+    if (k % 7 === 6){ const r = reglas(await muestrear(300), { frente: true }); if (r.length) malC.push(r.slice(0, 2).join('; ')); } }
+  const nums = [...vistos].map(i => ORDEN_N[i]).filter(Boolean);
+  revisa('Click', 'con el click, el Mix 1 pasa solo por sus 5 canciones y el panel las muestra', [1, 2, 3, 4, 5].every(n => nums.includes(n)), 'vistas: ' + nums.join(','));
+  revisa('Click', 'mientras sigue el click se cumplen las reglas (sin estrobo, sin verde, frente parejo)', !malC.length, malC.slice(0, 2).join(' || '));
+  golpear(false); await sleep(800); const antesCorte = (await get('/api/estado')).salida.map(Number); await sleep(3500);
+  let c1 = await ck(); const trasCorte = (await get('/api/estado')).salida.map(Number);
+  revisa('Click', 'si el click se corta, la pista se da por terminada y las luces quedan como estaban', !c1.corriendo && FB.every(c => trasCorte[c - 1] > 0) && FB.every(c => trasCorte[c - 1] === antesCorte[c - 1]), `corriendo=${c1.corriendo}`);
+  revisa('Click', 'despues del Mix 1 la proxima pista es el Mix 3 (orden del show)', c1.armado === 'mix3', c1.armado);
+  // corte corto en medio de una pista: vuelve y sigue la misma
+  golpear(true); await sleep(3000); golpear(false); await sleep(4500); golpear(true); await sleep(2000);
+  let c2 = await ck(); revisa('Click', 'un corte de unos segundos en medio del Mix 3 no salta a otra pista: sigue el Mix 3', c2.corriendo && c2.mix === 'mix3', `${c2.mix} ${c2.seg}s`);
+  // pausa: no cambia las luces; al volver, salta a la cancion que corresponde
+  await get('/api/click?seguir=0'); const escP = (await get('/api/estado')).djEscena; await sleep(3500);
+  const escP2 = (await get('/api/estado')).djEscena;
+  await get('/api/click?seguir=1'); await sleep(800); const escP3 = (await get('/api/estado')).djEscena;
+  revisa('Click', 'Pausa del click: las luces no cambian solas; al volver a seguir, saltan a la cancion que va', escP === escP2 && escP3 !== escP2, `${escP} ${escP2} ${escP3}`);
+  // tecla a mano en medio del click: manda la tecla hasta la proxima cancion del programa
+  await p.evaluate(() => poner(ORDEN.findIndex(m => m.t === 'Kiss'))); await sleep(600);
+  const escM = (await get('/api/estado')).djEscena, kissI = await p.evaluate(() => ORDEN.findIndex(m => m.t === 'Kiss'));
+  revisa('Click', 'una tecla a mano funciona aunque el click este corriendo', escM === kissI, `${escM} ${kissI}`);
+  // corregir la pista: armar otra mientras corre
+  await get('/api/click?armar=mix2'); await sleep(800); let c3 = await ck();
+  revisa('Click', 'tocar otra pista mientras corre la corrige al instante', c3.mix === 'mix2' && c3.corriendo, c3.mix);
+  // Blackout se respeta aunque el click cambie de cancion
+  await p.click('#bo'); await sleep(500); const nAntes = (await get('/api/estado')).clickN; await get('/api/click?armar=mix1'); await sleep(1500); mu = await muestrear(500);
+  const nDesp = (await get('/api/estado')).clickN;
+  revisa('Click', 'con Blackout puesto, el click cambia de cancion pero no vuelve a prender las luces', nDesp > nAntes && mu.s.every(q => DIMS.every(c => v(q[1], c) === 0)), `${nAntes} ${nDesp}`);
+  await p.click('#bo'); golpear(false); await sleep(3500);
+  await p.screenshot({ path: path.join(__dirname, 'panel.png'), fullPage: false });
+
   // Blackout y vuelta
   await p.click('#sig'); await sleep(1500); await p.click('#bo'); await sleep(600);
   mu = await muestrear(800); const todo0 = mu.s.every(q => DIMS.every(c => v(q[1], c) === 0));
@@ -143,6 +189,5 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   p.once('dialog', d => d.accept()); await p.click('#apa'); await sleep(1800); mu = await muestrear(600);
   revisa('Apagar', 'Apagar deja todos los canales de luz en 0', mu.s[mu.s.length - 1][1].every((x, i) => x === 0 || FIJOS.some(([c, val]) => c === i + 1 && val === x)));
   revisa('Panel', 'el panel no tuvo errores', !errs.length, errs.slice(0, 2).join(' | '));
-  await p.screenshot({ path: path.join(__dirname, 'panel.png'), fullPage: false });
   fin();
 })().catch(e => { revisa('Prueba', 'la prueba termino', false, e.stack); fin(); });

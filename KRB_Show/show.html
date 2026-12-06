@@ -51,6 +51,16 @@ details{margin-top:18px;background:var(--panel);border-radius:6px;padding:8px 10
 summary{font-weight:700;cursor:pointer}
 .aj{display:grid;grid-template-columns:1fr;gap:6px;margin-top:8px}
 .aj label{display:grid;grid-template-columns:150px 1fr 40px;align-items:center;gap:6px;font-size:13px}
+#clk{margin:8px 0;padding:10px 12px;background:var(--panel);border-radius:6px;border-left:6px solid #555}
+#clk.vivo{border-left-color:#2f8f4e}#clk.pausa{border-left-color:var(--rojo)}
+#clk .l1{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:700}
+#clk .l2{color:var(--sub);font-size:14px;margin-top:4px}
+#vu{flex:1;min-width:80px;height:10px;background:#000;border-radius:5px;overflow:hidden}#vu i{display:block;height:100%;width:0;background:#2f8f4e}
+.pistas{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pistas button{padding:8px 10px;border-radius:6px;background:#2a2735;font-size:14px;font-weight:700}
+.pistas button.sigue{outline:2px dashed var(--oro)}.pistas button.corre{background:#2f8f4e}
+#cPausa{background:#6b4a12}#cPausa.on{background:var(--rojo)}
+select{font:inherit;background:#000;color:var(--txt);border:1px solid var(--line);padding:6px;border-radius:4px}
 textarea{width:100%;height:110px;background:#000;color:#cfc;border:1px solid var(--line);font:12px monospace}
 </style>
 </head>
@@ -62,10 +72,22 @@ textarea{width:100%;height:110px;background:#000;color:#cfc;border:1px solid var
 <button id="sig">SIGUIENTE ▶<small id="sigTxt"></small></button>
 <div class="fila"><button id="ant">◀ Anterior</button><button id="repe">↻ Repetir la actual</button></div>
 
+<div id="clk"><div class="l1"><span id="cEst">Click: conectando…</span><div id="vu"><i></i></div><span id="cBpm"></span></div>
+<div class="l2" id="cInfo"></div>
+<div class="pistas" id="cPistas"></div>
+<div class="fila"><button id="cPausa">⏸ Pausa del click (manejo a mano)</button></div></div>
+
 <div class="cab"><span>Cabezas:</span><button data-pos="techo">Techo</button><button data-pos="escenario">Escenario</button><button data-pos="publico">Público</button></div>
 <div id="int">Intensidad <input id="intR" type="range" min="10" max="100" step="5" value="100"><b id="intV">100 %</b></div>
 
 <div id="lista"></div>
+
+<details><summary>Entrada del click (antes del show)</summary>
+<p style="color:var(--sub);font-size:13px">El click llega por un cable auxiliar a la entrada de audio del notebook. Con la pista sonando, la barra verde tiene que moverse y los golpes tienen que subir. Si no, elige otra entrada o canal.</p>
+<div class="fila"><label>Entrada <select id="cDisp"><option value="-1">La de Windows por defecto</option></select></label>
+<label>Canal <select id="cCanal"><option value="izquierdo">Izquierdo (L)</option><option value="derecho">Derecho (R)</option><option value="ambos">Los dos</option></select></label></div>
+<p id="cDet" style="color:var(--sub);font-size:13px"></p>
+</details>
 
 <details id="ajustes"><summary>Ajustar cabezas (antes del show)</summary>
 <p style="color:var(--sub);font-size:13px">Elige la posición, mueve cada cabeza hasta donde corresponde y toca «Guardar en este aparato». Abajo queda el texto para anotarlo en luces.json.</p>
@@ -136,6 +158,20 @@ const BLOQUES = [
 // orden de «Siguiente»: Previa, las 23 canciones (con la pausa) y el final
 const ORDEN = [PREVIA]; let nCan = 0;
 BLOQUES.forEach(b => b.s.forEach(x => { if (!x.esp){ x.n = ++nCan; x.grupo = 'Concierto'; x.id = 'c' + x.n; } ORDEN.push(x); }));
+/* Pistas que traen el click, en el orden del show. c: [segundo desde el primer golpe del click, cancion]. dur: largo de la pista.
+   Mix 1: sacado del click del mp3 (canal L) y de la musica. Mix 2, 3 y 4: SUPUESTO, estimado por tempo y tono del mp3 (no traen
+   click), contando desde el comienzo del archivo: confirmar en el ensayo. Las canciones sueltas parten con su primer golpe. */
+const PISTAS = [
+  {id:'mix1', t:'Mix 1', dur:772, c:[[0,1],[120.6,2],[227.8,3],[368.1,4],[487.9,5]]},
+  {id:'mix3', t:'Mix 3', dur:969, c:[[0,6],[108,7],[218,8],[452,9],[643,10],[733,11]]},
+  {id:'mix2', t:'Mix 2', dur:565, c:[[0,12],[119,13],[283,14],[438,15]]},
+  {id:'koml', t:'Kiss on My List', dur:0, c:[[0,16]]},
+  {id:'mix4', t:'Mix 4 · Enanitos', dur:317, c:[[0,17],[89,18],[178,19],[225,20]]},
+  {id:'sexo', t:'Sexo', dur:0, c:[[0,21]]},
+  {id:'jcge', t:"Just Can't Get Enough", dur:405, c:[[0,22]]},           // 405 s: el mp3 de la pista de Guille (SUPUESTO: el video dura lo mismo)
+  {id:'dsb', t:"Don't Stop Believin'", dur:0, c:[[0,23]]}
+];
+const porN = n => ORDEN.findIndex(m => m.n === n);
 
 let conf = null, G = {}, idx = -1, posModo = 'escenario', blackout = false, apagado = false, intensidad = 100;
 let posAj = null;                                         // posiciones ajustadas en este aparato
@@ -267,7 +303,7 @@ document.querySelectorAll('[data-pos]').forEach(b => b.onclick = () => {
   posModo = b.dataset.pos; try { localStorage.setItem('krbshow-pos', posModo); } catch(e){}
   const m = ORDEN[idx];
   if (m && m.pos && m.pos !== posModo){ m.pos = null; }        // el operador manda sobre lo sugerido por la cancion
-  pintar(); if (idx >= 0) poner(idx);
+  pintar(); if (idx >= 0) poner(idx); enviarPrograma();
 });
 // Estrobo: solo mientras se mantiene apretado (y nunca en la Previa)
 function estroboPasos(){
@@ -304,8 +340,47 @@ function armarAjuste(){
 function textoAj(){ const o = {}; lista('cabezas_piso').concat(lista('cabezas_techo')).forEach(id => { o[id] = {techo:pos(id,'techo'), escenario:pos(id,'escenario'), publico:pos(id,'publico')}; });
   $('ajT').value = '"posiciones": ' + JSON.stringify(o, null, 1); }
 document.querySelectorAll('[data-aj]').forEach(b => b.onclick = () => { ajModo = b.dataset.aj; armarAjuste(); });
-$('ajG').onclick = () => { try { localStorage.setItem('krbshow-posaj', JSON.stringify(posAj)); toast('Guardado en este aparato'); } catch(e){ toast('No se pudo guardar'); } };
+$('ajG').onclick = () => { try { localStorage.setItem('krbshow-posaj', JSON.stringify(posAj)); toast('Guardado en este aparato'); enviarPrograma(); } catch(e){ toast('No se pudo guardar'); } };
 $('ajB').onclick = () => { posAj = null; try { localStorage.removeItem('krbshow-posaj'); } catch(e){} armarAjuste(); toast('Vuelven las posiciones de luces.json'); };
+
+/* ---------- click: programa de las pistas y estado ---------- */
+function programaTxt(){
+  const L = [];
+  PISTAS.forEach(p => { L.push('MIX|' + p.id + '|' + p.t + '|' + p.dur);
+    p.c.forEach(([seg, n]) => { const i = porN(n), m = ORDEN[i]; L.push('CUE|s|' + seg + '|' + i + '|' + m.grupo + ' \u00b7 ' + m.t); lineasDe(m).forEach(l => L.push(l)); }); });
+  return L.join('\n');
+}
+let progOk = false;
+async function enviarPrograma(){ try { const r = await post('/api/programa', {p: programaTxt()}); progOk = r.pistas === PISTAS.length; } catch(e){ progOk = false; } }
+const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+let clickPausa = false;
+function armarPistas(){
+  const c = $('cPistas'); c.innerHTML = '';
+  PISTAS.forEach(p => { const b = document.createElement('button'); b.textContent = p.t; b.dataset.p = p.id;
+    b.onclick = () => get('/api/click?armar=' + p.id).then(pintarClick).catch(() => {}); c.appendChild(b); });
+}
+function pintarClick(c){
+  const box = $('clk'); box.className = c.corriendo ? (c.siguiendo ? 'vivo' : 'pausa') : '';
+  const pista = PISTAS.find(p => p.id === c.mix), sig = PISTAS.find(p => p.id === c.armado);
+  const estTxt = /winmm|sin entrada de audio/.test(c.estado) ? 'no se encontró la entrada de audio del notebook' : c.estado;
+  $('cEst').textContent = c.estado !== 'escuchando' ? 'Click: ' + estTxt : c.corriendo ? (c.siguiendo ? '● Siguiendo el click' : '⏸ Click en pausa: las luces van a mano') : 'Click: esperando que parta la pista';
+  $('vu').firstChild.style.width = Math.min(100, c.nivel) + '%';
+  $('cBpm').textContent = c.corriendo && c.bpm ? c.bpm + ' BPM' : '';
+  $('cInfo').textContent = c.corriendo ? (pista ? pista.t : '') + ' · ' + mmss(c.seg) + (c.cue ? ' · ' + c.cue.split(' \u00b7 ').pop() : '') + (c.proximaEn >= 0 ? ' · próxima canción en ' + mmss(c.proximaEn) : '')
+    : 'La próxima pista es: ' + (sig ? sig.t : '—') + '. Si es otra, tócala abajo.';
+  document.querySelectorAll('#cPistas button').forEach(b => { b.classList.toggle('corre', c.corriendo && b.dataset.p === c.mix); b.classList.toggle('sigue', !c.corriendo && b.dataset.p === c.armado); });
+  clickPausa = !c.siguiendo; $('cPausa').classList.toggle('on', clickPausa); $('cPausa').textContent = clickPausa ? '▶ Volver a seguir el click' : '⏸ Pausa del click (manejo a mano)';
+  $('cDet').textContent = 'Golpes detectados: ' + c.detectados + ' · nivel ' + c.nivel + ' (con la pista sonando, ideal entre 30 y 90)';
+  if (c.programas !== PISTAS.length && !enviarPrograma.k){ enviarPrograma.k = 1; enviarPrograma().finally(() => enviarPrograma.k = 0); }
+  if ($('cCanal') !== document.activeElement) $('cCanal').value = c.canal;
+  if ($('cDisp') !== document.activeElement) $('cDisp').value = String(c.dispositivo);
+}
+async function clickPoll(){ try { pintarClick(await get('/api/click')); } catch(e){ $('cEst').textContent = 'Click: sin conexión con el notebook'; } }
+$('cPausa').onclick = () => get('/api/click?seguir=' + (clickPausa ? '1' : '0')).then(pintarClick).catch(() => {});
+$('cCanal').onchange = () => get('/api/click?canal=' + $('cCanal').value).catch(() => {});
+$('cDisp').onchange = () => get('/api/click?dispositivo=' + $('cDisp').value).catch(() => {});
+async function listarEntradas(){ try { const r = await get('/api/click?lista=1'); (r.lista || '').split(' | ').forEach(x => { const m = x.match(/^(\d+): (.*)$/); if (m){ const o = document.createElement('option'); o.value = m[1]; o.textContent = m[2]; $('cDisp').appendChild(o); } }); } catch(e){} }
+let ultClickN = -1;
 
 /* ---------- estado del cable ---------- */
 async function estado(){
@@ -313,6 +388,7 @@ async function estado(){
     c.className = e.conectado ? 'ok' : (e.tipo === 'simulacion' ? '' : 'mal');
     c.textContent = e.conectado ? 'Cable DMX conectado' : (e.tipo === 'simulacion' ? 'Modo simulación (sin cable)' : 'SIN CABLE DMX');
     if (e.master === 0 && !blackout){ blackout = true; pintar(); }
+    if (typeof e.clickN === 'number' && e.clickN !== ultClickN){ if (ultClickN >= 0 && e.djEscena >= 0 && e.djEscena < ORDEN.length){ idx = e.djEscena; apagado = false; try { localStorage.setItem('krbshow-idx', String(idx)); } catch(_){} pintar(); } ultClickN = e.clickN; }
     if (typeof e.master === 'number' && !blackout && e.master > 0 && e.master !== intensidad && !$('intR').matches(':active')){ intensidad = e.master; $('intR').value = intensidad; $('intV').textContent = intensidad + ' %'; }
   } catch(e){ $('cable').className = 'mal'; $('cable').textContent = 'Sin conexión con el notebook'; }
 }
@@ -322,8 +398,9 @@ async function estado(){
   conf.grupos.forEach(g => G[g.id] = g);
   const dims = []; conf.grupos.forEach(g => { const d = ch(g.id, 'dimmer'); if (d) dims.push(d); });
   get('/api/master?ch=' + dims.join(',')).catch(() => {});          // Blackout e intensidad bajan todos los dimmer
-  armarLista(); armarAjuste(); if (idx >= ORDEN.length) idx = -1; pintar();
-  estado(); setInterval(estado, 3000);
+  armarLista(); armarAjuste(); armarPistas(); if (idx >= ORDEN.length) idx = -1; pintar();
+  await enviarPrograma(); listarEntradas();
+  estado(); setInterval(estado, 1000); clickPoll(); setInterval(clickPoll, 1000);
 })();
 </script>
 </body>
