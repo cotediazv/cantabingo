@@ -12,7 +12,8 @@ OK    [Archivos] DETENER.bat existe, es ASCII y apunta a krb_show.ps1 o a su pro
 OK    [Equipos] 17 equipos con direcciones que no se pisan (hasta el canal 232)
 OK    [Candados] el notebook carga los candados de luces.json — candados: fijos 109, masters plenos 0, focos RGB 17, frente 0, cabezas 0, cara 0
 OK    [Panel] el panel tiene Previa + 23 canciones + pausa + final — 26
-OK    [Show] los 26 momentos con «Siguiente»: sin estrobo, sin verde, canales fijos, frente blanco parejo y prendido
+OK    [Show] los 26 momentos con «Siguiente»: sin estrobo, verde solo en La muralla verde, canales fijos, frente blanco parejo y prendido
+OK    [Show] La muralla verde se ve en verde (Cote: «Usa todos los colores»)
 OK    [Cabezas] en una cancion movida las cabezas se mueven suave
 OK    [Cabezas] Techo y Escenario cambian hacia donde apuntan las cabezas — tilt 35 y 115
 OK    [Estrobo] en una cancion el estrobo parpadea mientras se mantiene y se va al soltar — con=true parpadea=true despues=show-color,show-cabcolor,show-cab-cab_piso1,show-cab-cab_piso2,show-cab-cab_techo1,show-cab-cab_techo2
@@ -33,4 +34,4 @@ OK    [Blackout] despues de un Blackout, tocar la cancion siguiente vuelve a pre
 OK    [Apagar] Apagar deja todos los canales de luz en 0
 OK    [Panel] el panel no tuvo errores
 
-34 de 34 revisiones OK
+35 de 35 revisiones OK

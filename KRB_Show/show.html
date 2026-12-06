@@ -109,14 +109,15 @@ textarea{width:100%;height:110px;background:#000;color:#cfc;border:1px solid var
 <script>
 'use strict';
 /* KRB SHOW (Code 4, 6 dic). Panel del show del Estadio Israeli. Habla solo con este notebook (krb_show.ps1).
-   Reglas de Cote que siguen: Previa sin estrobo, sin verde, estrobo solo con su boton (el notebook tambien lo fuerza). */
+   Reglas de Cote que siguen: Previa sin estrobo y estrobo solo con su boton (el notebook tambien lo fuerza).
+   Verde: Cote (6 dic) "Usa todos los colores": permitido en las canciones con verde:true (La muralla verde); en el resto el notebook sigue frenando el verde. */
 const $ = id => document.getElementById(id);
 const PASO_MIN = 0.6;                       // ningun cambio de color mas rapido: asi nada parece estrobo (el notebook ademas frena bajo 0,35 s)
 
-/* Colores: r, g, b, blanco, ambar (sin verde). */
+/* Colores: r, g, b, blanco, ambar. */
 const COL = {
   rojo:[255,0,0,0,0], ambar:[255,60,0,0,200], amarillo:[255,150,0,0,120], rosa:[255,0,110,0,0], magenta:[255,0,255,0,0],
-  morado:[110,0,255,0,0], azul:[0,0,255,0,0], cian:[0,150,255,0,0], turquesa:[0,190,255,0,0], blanco:[0,0,0,255,0], calido:[255,120,40,200,120]
+  morado:[110,0,255,0,0], azul:[0,0,255,0,0], cian:[0,150,255,0,0], turquesa:[0,190,255,0,0], verde:[0,255,0,0,0], verdeagua:[0,255,90,0,0], blanco:[0,0,0,255,0], calido:[255,120,40,200,120]
 };
 /* Estilos: calma (cambia lento y suave), ola (el color corre de un lado a otro), golpe (perimetrales alternan al pulso),
    fiesta (cada equipo cambia al pulso). mov: 0 quietas, 1 suave, 2 medio, 3 amplio. nivel: intensidad del color (0-100).
@@ -149,7 +150,7 @@ const BLOQUES = [
     {t:'Lamento boliviano', quien:'Guillermo', bpm:92, pal:['ambar','rojo','morado'], estilo:'calma', nivel:80, frente:95, mov:1},
     {t:'Te vi en un tren', quien:'Guillermo', bpm:140, pal:['cian','morado','amarillo'], estilo:'ola', nivel:90, frente:100, mov:2},
     {t:'El extraño de pelo largo', quien:'Guillermo', bpm:126, pal:['rojo','amarillo','azul'], estilo:'fiesta', nivel:95, frente:100, mov:3},
-    {t:'La muralla verde', quien:'Guillermo', nota:'Guillermo se baja: las cabezas van solas al público. Va en turquesa (sin verde, regla de Cote).', bpm:150, pal:['turquesa','cian','azul'], estilo:'golpe', nivel:95, frente:100, mov:2, pos:'publico'},
+    {t:'La muralla verde', quien:'Guillermo', nota:'Guillermo se baja: las cabezas van solas al público. Va en verde (Cote: «Usa todos los colores»).', bpm:150, pal:['verde','verdeagua','verde'], verde:true, estilo:'golpe', nivel:95, frente:100, mov:2, pos:'publico'},
     {t:'Sexo', quien:'Primera despedida', bpm:132, pal:['rojo','magenta','morado'], estilo:'fiesta', nivel:100, frente:100, mov:3}]},
   {t:'Bis y súper bis', c:'var(--oro)', s:[
     {t:"Just Can't Get Enough", quien:'Guillermo · Dave Gahan', bpm:128, pal:['cian','magenta','blanco'], estilo:'golpe', nivel:100, frente:100, mov:3},
@@ -158,7 +159,7 @@ const BLOQUES = [
 ];
 // orden de «Siguiente»: Previa, las 23 canciones (con la pausa) y el final
 const ORDEN = [PREVIA]; let nCan = 0;
-BLOQUES.forEach(b => b.s.forEach(x => { if (!x.esp){ x.n = ++nCan; x.grupo = 'Concierto'; x.id = 'c' + x.n; } ORDEN.push(x); }));
+BLOQUES.forEach(b => b.s.forEach(x => { if (!x.esp){ x.n = ++nCan; x.grupo = x.verde ? 'Verde' : 'Concierto'; x.id = 'c' + x.n; } ORDEN.push(x); }));
 /* Pistas que traen el click, en el orden del show. c: [segundo desde el primer golpe del click, cancion]. dur: largo de la pista.
    Mix 1: sacado del click del mp3 (canal L) y de la musica. Mix 2, 3 y 4: SUPUESTO, estimado por tempo y tono del mp3 (no traen
    click), contando desde el comienzo del archivo: confirmar en el ensayo. Las canciones sueltas parten con su primer golpe. */
@@ -166,7 +167,7 @@ const PISTAS = [
   {id:'mix1', t:'Mix 1', dur:772, c:[[0,1],[120.6,2],[227.8,3],[368.1,4],[487.9,5]]},
   {id:'mix3', t:'Mix 3', dur:969, c:[[0,6],[108,7],[218,8],[452,9],[643,10],[733,11]]},
   {id:'mix2', t:'Mix 2', dur:565, c:[[0,12],[119,13],[283,14],[438,15]]},
-  {id:'koml', t:'Kiss on My List', dur:0, c:[[0,16]]},
+  {id:'koml', t:'Kiss on My List', dur:243, c:[[0,16]]},
   {id:'mix4', t:'Mix 4 · Enanitos', dur:317, c:[[0,17],[89,18],[178,19],[225,20]]},
   {id:'sexo', t:'Sexo', dur:0, c:[[0,21]]},
   {id:'jcge', t:"Just Can't Get Enough", dur:405, c:[[0,22]]},           // 405 s: el mp3 de la pista de Guille (SUPUESTO: el video dura lo mismo)

@@ -655,6 +655,7 @@ namespace KRB {
     public static volatile string Modo = "";                     // "Previa" o "Show" (fuera de los juegos y sin Apagar); "" = sin candado de frente
     public static HashSet<int> TomadasCh = new HashSet<int>();
     public static double MinPaso = 0.35;
+    public static bool SinVerde = true;                           // KRB Show (Cote, 6 dic: "Usa todos los colores"): con "reglas": {"sin_verde": false} el verde se permite en las canciones del grupo "Verde"
     public static string CargarCandados(string grupos, string seguir, string blanco) {
       List<int> fc = new List<int>(), fv = new List<int>(), pc = new List<int>(), rc = new List<int>(), frc = new List<int>(), frv = new List<int>(), cc = new List<int>(), cv = new List<int>(), ca = new List<int>();
       int[] bl = new int[] { 255, 140, 60, 255 };
@@ -686,7 +687,7 @@ namespace KRB {
       int[] fc = FijoCh, fv = FijoV; for (int k = 0; k < fc.Length && k < fv.Length; k++) { int c = fc[k]; if (c >= 1 && c <= 512) frame[c] = (byte)Math.Max(0, Math.Min(255, fv[k])); }
       if (!SinJuego) return;                                       // momento de juego: exento
       int[] pc = PlenoC; for (int k = 0; k < pc.Length; k++) { int c = pc[k]; if (c >= 1 && c <= 512 && frame[c] > 0) frame[c] = 255; }
-      int[] rc = RgbC; for (int k = 0; k + 2 < rc.Length; k += 3) { int r = rc[k], g = rc[k + 1], b = rc[k + 2];
+      int[] rc = SinVerde || !Web.GrupoVerde() ? RgbC : new int[0]; for (int k = 0; k + 2 < rc.Length; k += 3) { int r = rc[k], g = rc[k + 1], b = rc[k + 2];
         if (r < 1 || g < 1 || b < 1 || r > 512 || g > 512 || b > 512) continue; int m = Math.Max(frame[r], frame[b]); if (frame[g] > m) frame[g] = (byte)m; }
       string modo = Modo; if (modo != "Previa" && modo != "Show") return;
       HashSet<int> tom = TomadasCh;
@@ -1519,6 +1520,7 @@ namespace KRB {
       Accion("/api/escena", "a=" + Uri.EscapeDataString(lineas ?? ""));
     }
     public static int ClickEscena = -1, ClickN = 0;
+    public static bool GrupoVerde() { return !juegoManda && MomentoActual == "" && djGrupo == "Verde"; }
     public static bool EnPrevia() { return !juegoManda && MomentoActual == "" && djGrupo == "Previa"; }
     public static int MomentoN = 0;
     static string MomentoEstable = "";
@@ -1955,6 +1957,8 @@ try {
   [KRB.Bitacora]::Carpeta = $root
   [KRB.Bitacora]::Anotar("Candados de las reglas: " + [KRB.Dmx]::CargarCandados(($lg -join "`n"), $seg, $bc))
 } catch { try { [KRB.Bitacora]::Anotar("No se pudieron cargar los candados: " + $_.Exception.Message) } catch {} }
+# KRB SHOW: Cote (6 dic, PREGUNTA 2): "Usa todos los colores". Con "reglas": {"sin_verde": false} en luces.json el verde queda permitido.
+try { if ($cfg.reglas -and ($cfg.reglas.sin_verde -eq $false)) { [KRB.Dmx]::SinVerde = $false; [KRB.Bitacora]::Anotar("Verde permitido en las canciones marcadas (La muralla verde)") } } catch {}
 # KRB SHOW: en el motor los canales de estrobo (85, 117) y los masters plenos (70, 166) son los de Kennedy. Aca salen de
 # luces.json: el canal "strobe" de cada grupo y el dimmer de los grupos con dimmer_pleno.
 $ec = @(); $pc = @()

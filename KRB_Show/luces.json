@@ -7,7 +7,7 @@
     "SUPUESTO 4: cabezas iguales a las de Kennedy, modo 16 canales (1 pan, 3 tilt, 6 dimmer, 8 rojo, 9 verde, 10 azul, 11 blanco, 12 zoom).",
     "SUPUESTO 5: en cada atril, los 2 focos de adentro (led2, led3, led6, led7) iluminan al artista en blanco calido; los 2 de afuera pintan el escenario de color. Se cambia en frente_blanco.",
     "SUPUESTO 6: posiciones de las cabezas (techo, escenario, publico) son aproximadas: se ajustan en el panel con 'Ajustar cabezas' y se anotan aca.",
-    "SUPUESTO 7: sin verde (regla de Cote) tambien en este show; 'La muralla verde' va en turquesa y celeste salvo que Cote diga otra cosa."
+    "7: Cote (6 dic): Usa todos los colores. Con reglas.sin_verde = false el verde se permite en las canciones marcadas (La muralla verde va en verde); en el resto se sigue frenando."
   ],
   "salida": {
     "_ayuda": "tipo: opendmx (busca solo el cable: uDMX, FTDI o un puerto COM USB), udmx, enttec (DMX USB Pro) o simulacion (sin cable). puerto: auto o el COM que muestre Windows.",
@@ -21,6 +21,9 @@
     "_ayuda": "clave vacia = sin clave dentro del WiFi. La clave NO se escribe en el repositorio: si se quiere, se pone a mano en el notebook.",
     "clave": "",
     "pedir_en_wifi_local": false
+  },
+  "reglas": {
+    "sin_verde": false
   },
   "click": {
     "_ayuda": "Entrada de audio donde llega el click (auxiliar desde el computador de las pistas). dispositivo: -1 = la entrada por defecto de Windows (o el numero que aparece en el panel). canal: izquierdo (el click va en L), derecho o ambos. silencio_seg: segundos sin click para dar la pista por terminada.",

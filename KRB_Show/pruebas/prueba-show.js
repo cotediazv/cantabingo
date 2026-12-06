@@ -91,7 +91,8 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
           if (cambios >= 3){ mal.push(`estrobo en ${nombreCh[c] || c}`); break; } } }
     }
     FIJOS.forEach(([c, val]) => { if (s.some(q => v(q[1], c) !== val)) mal.push(`canal fijo ${nombreCh[c] || c} distinto de ${val}`); });
-    RGB.forEach(([id, r, g, bb]) => { const x = s.find(q => v(q[1], g) > Math.max(v(q[1], r), v(q[1], bb))); if (x) mal.push(`verde en ${id} (${v(x[1], r)},${v(x[1], g)},${v(x[1], bb)})`); });
+    if (!o.verdeOk) RGB.forEach(([id, r, g, bb]) => { const x = s.find(q => v(q[1], g) > Math.max(v(q[1], r), v(q[1], bb))); if (x) mal.push(`verde en ${id} (${v(x[1], r)},${v(x[1], g)},${v(x[1], bb)})`); });
+    if (o.verdeOk) verdeVisto = verdeVisto || RGB.some(([id, r, g, bb]) => s.some(q => v(q[1], g) > Math.max(v(q[1], r), v(q[1], bb))));
     if (o.frente) FB.forEach(c => { const xs = s.map(q => v(q[1], c)); if (xs.some(x => x === 0)) mal.push(`${nombreCh[c]} apagado`); if (new Set(xs).size > 1) mal.push(`${nombreCh[c]} no esta parejo`); });
     return [...new Set(mal)];
   }
@@ -99,17 +100,18 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   const N = await p.evaluate(() => ORDEN.length);
   const ORDEN_N = await p.evaluate(() => ORDEN.map(m => m.n || 0));
   revisa('Panel', 'el panel tiene Previa + 23 canciones + pausa + final', N === 26, String(N));
-  let mal = [], frenteOk = true;
+  let mal = [], frenteOk = true; var verdeVisto = false;
   for (let i = 0; i < N; i++){
     if (i === 0) await p.click('#prev'); else await p.click('#sig');
     await sleep(1700);
-    const r = reglas(await muestrear(2400), { frente: true });
     const nom = await p.evaluate(i => ORDEN[i].t, i);
+    const r = reglas(await muestrear(2400), { frente: true, verdeOk: nom === 'La muralla verde' });
     const idx = await p.evaluate(() => idx);
     if (idx !== i) mal.push(`Siguiente no llevo a ${nom}`);
     if (r.length) mal.push(`${nom}: ${r.slice(0, 3).join('; ')}`);
   }
-  revisa('Show', `los ${N} momentos con «Siguiente»: sin estrobo, sin verde, canales fijos, frente blanco parejo y prendido`, !mal.length, mal.slice(0, 4).join(' || '));
+  revisa('Show', `los ${N} momentos con «Siguiente»: sin estrobo, verde solo en La muralla verde, canales fijos, frente blanco parejo y prendido`, !mal.length, mal.slice(0, 4).join(' || '));
+  revisa('Show', 'La muralla verde se ve en verde (Cote: «Usa todos los colores»)', verdeVisto, '');
   // las cabezas se mueven en las canciones con movimiento (no quedan pegadas)
   await p.evaluate(() => poner(ORDEN.findIndex(m => m.t === 'Footloose'))); await sleep(1500);
   let mu = await muestrear(3000);

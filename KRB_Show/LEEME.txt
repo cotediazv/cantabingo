@@ -109,7 +109,9 @@ SI ALGO FALLA
 - Lo que va pasando queda en registro.txt y en la carpeta registro-noches (para revisar despues).
 
 REGLAS DE COTE QUE SIGUEN EN ESTE SHOW
-- Previa sin estrobo. Sin verde (La muralla verde va en turquesa). Estrobo solo con su boton.
+- Previa sin estrobo. Estrobo solo con su boton.
+- Verde: Cote dijo "Usa todos los colores": La muralla verde va en verde. En las demas
+  canciones el notebook sigue frenando el verde (asi no salen tintes verdosos sin querer).
 - El frente (los 2 focos de adentro de cada atril) siempre en blanco calido parejo sobre el
   artista; los 2 de afuera de cada atril, las perimetrales y las cabezas, con los colores.
 
