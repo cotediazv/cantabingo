@@ -204,6 +204,9 @@ function lineasDe(m){
   return L;
 }
 
+// una parte de la cancion (estrofa, coro, final) cambia solo lo que dice; el resto es la cancion
+const conParte = (m, parte) => parte ? Object.assign({}, m, parte) : m;
+
 /* ---------- poner un momento ---------- */
 async function poner(i){
   if (i < 0 || i >= ORDEN.length) return;
@@ -305,7 +308,8 @@ $('ajB').onclick = () => { posAj = null; try { localStorage.removeItem(LS + 'pos
 function programaTxt(){
   const L = [];
   PISTAS.forEach(p => { L.push('MIX|' + p.id + '|' + p.t + '|' + p.dur);
-    p.c.forEach(([seg, n]) => { const i = porN(n), m = ORDEN[i]; L.push('CUE|s|' + seg + '|' + i + '|' + m.grupo + ' \u00b7 ' + m.t); lineasDe(m).forEach(l => L.push(l)); }); });
+    p.c.forEach(([seg, n, parte]) => { const i = porN(n), m = ORDEN[i], mp = conParte(m, parte);
+      L.push('CUE|s|' + seg + '|' + i + '|' + m.grupo + ' \u00b7 ' + m.t + (parte && parte.parte ? ' \u00b7 ' + parte.parte : '')); lineasDe(mp).forEach(l => L.push(l)); }); });
   return L.join('\n');
 }
 let progOk = false;

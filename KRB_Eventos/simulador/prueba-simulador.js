@@ -46,9 +46,12 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   const momentos = [0];
   S.PISTAS.forEach(p => { momentos.push(S.porN(p.c[0][1])); if (p.c.length > 2) momentos.push(S.porN(p.c[Math.floor(p.c.length / 2)][1])); });
   S.ORDEN.forEach((o, i) => { if ((o.grupo === 'Verde' || (o.esp && i > 0)) && !momentos.includes(i)) momentos.push(i); });   // las canciones con verde permitido y los momentos especiales (pausa, final)
+  // y las partes de una cancion (estrofa, coro, final) que trae el programa: una de cada pista que las tenga
+  const pruebas = momentos.map(i => [i, null]);
+  S.PISTAS.forEach(p => { const x = p.c.find(c => c[2]); if (x) pruebas.push([S.porN(x[1]), p.c[p.c.length - 1][2] || x[2]]); });
   const resumen = [];
-  for (const i of momentos){
-    const o = S.ORDEN[i], nom = o.grupo + ' · ' + o.t, lineas = S.lineasDe(o).join('\n');
+  for (const [i, parte] of pruebas){
+    const o = S.ORDEN[i], nom = o.grupo + ' · ' + o.t, lineas = S.lineasDe(S.conParte(o, parte)).join('\n');
     await pedir('/api/apagar?f=0'); await sleep(500);
     await pedir('/api/dj?escena=' + i + '&nombre=' + encodeURIComponent(nom));
     const tA = Date.now(); await pedir('/api/escena', 'a=' + encodeURIComponent(lineas)); const t0 = (tA + Date.now()) / 2;
@@ -66,7 +69,7 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
         if (d < mejor){ mejor = d; det = `${nombre[dc] || dc}: motor ${sal[dc - 1]}, simulador ${c[dc - 1]} (t=${(tm / 1000).toFixed(2)} s)`; } }
       if (mejor > peor){ peor = mejor; peorDet = det; } suma += mejor; if (mejor > 2) malas++; });
     resumen.push({ t: (o.n ? o.n + ' ' : '') + o.t, peor, prom: suma / muestras.length, malas, total: muestras.length, peorDet });
-    revisa(`${(o.n ? o.n + ' · ' : '') + o.t}: los 512 canales iguales al motor real (${muestras.length} muestras en 4 s)`, peor <= 2, peor > 2 ? `diferencia maxima ${peor} en ${peorDet}; ${malas} muestras con mas de 2` : 'diferencia maxima ' + peor);
+    revisa(`${(o.n ? o.n + ' · ' : '') + o.t + (parte && parte.parte ? ' · ' + parte.parte : '')}: los 512 canales iguales al motor real (${muestras.length} muestras en 4 s)`, peor <= 2, peor > 2 ? `diferencia maxima ${peor} en ${peorDet}; ${malas} muestras con mas de 2` : 'diferencia maxima ' + peor);
   }
   fin();
 })().catch(e => { revisa('la prueba corrio', false, e.message); fin(); });

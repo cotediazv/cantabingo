@@ -48,6 +48,7 @@ const BLOQUES = [
 /* Pistas que traen el click, en el orden del show. c: [segundo desde el primer golpe del click, cancion]. dur: largo de la pista.
    Mix 1: sacado del click del mp3 (canal L) y de la musica. Mix 2, 3 y 4: SUPUESTO, estimado por tempo y tono del mp3 (no traen
    click), contando desde el comienzo del archivo: confirmar en el ensayo. Las canciones sueltas parten con su primer golpe.
+   Un tercer valor en un cambio ({parte, estilo, nivel, ...}) cambia la escena de la cancion en esa parte (estrofa, coro, final).
    audio y off: solo para el simulador (archivo en audio/ del evento, que NO va al repositorio, y segundo del archivo donde
    suena el primer golpe del click; el MIX 1 trae el click en el canal izquierdo y la musica en el derecho). */
 const PISTAS = [
@@ -56,7 +57,10 @@ const PISTAS = [
   {id:'mix2', t:'Mix 2', dur:565, audio:'mix2.mp3', c:[[0,12],[119,13],[283,14],[438,15]]},
   {id:'koml', t:'Kiss on My List', dur:243, audio:'koml.mp3', c:[[0,16]]},
   {id:'mix4', t:'Mix 4 · Enanitos', dur:317, audio:'mix4.mp3', c:[[0,17],[89,18],[178,19],[225,20]]},
-  {id:'sexo', t:'Sexo', dur:0, c:[[0,21]]},
+  // Sexo y Don't Stop Believin': se tocan a la velocidad de la grabacion original (Cote). Largo del disco: Sexo 4:54 (La voz de
+  // los '80, 1984); Don't Stop Believin' 4:11 a 119 BPM (Escape, 1981; el coro "Don't stop believin'" entra recien a los 3:20).
+  // Cambios internos (tercer valor: lo que cambia en esa parte): SUPUESTO, estimados por el largo y el tempo del disco, sin el audio.
+  {id:'sexo', t:'Sexo', dur:294, c:[[0,21,{parte:'Intro', estilo:'golpe', nivel:85, mov:2}], [16,21,{parte:'Estrofas y coros'}], [262,21,{parte:'Final arriba', estilo:'golpe', nivel:100, frente:100}]]},
   {id:'jcge', t:"Just Can't Get Enough", dur:405, audio:'jcge.mp3', c:[[0,22]]},           // 405 s: el mp3 de la pista de Guille (SUPUESTO: el video dura lo mismo)
-  {id:'dsb', t:"Don't Stop Believin'", dur:0, c:[[0,23]]}
+  {id:'dsb', t:"Don't Stop Believin'", dur:251, c:[[0,23,{parte:'Intro de piano', estilo:'calma', nivel:60, frente:70, mov:1}], [16,23,{parte:'Estrofas'}], [200,23,{parte:'Coro final', estilo:'fiesta', nivel:100, mov:3}], [238,23,{parte:'Cierre', estilo:'calma', nivel:100, frente:100, mov:1}]]}
 ];

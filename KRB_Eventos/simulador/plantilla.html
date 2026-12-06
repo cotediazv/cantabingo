@@ -94,17 +94,20 @@ const $ = id => document.getElementById(id);
 const mmss = x => { x = Math.max(0, Math.round(x)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
 const durDe = p => (audio && isFinite(audio.duration) ? audio.duration - AUDIO[p.id].off : (p.dur || 240));
 
-function ponerEscena(i, t){                       // lo que hace el notebook al llegar un cambio del click (PonerDesdeClick)
+let parteAct = null;
+function ponerEscena(i, t, parte){                // lo que hace el notebook al llegar un cambio del click (PonerDesdeClick)
   const o = ORDEN[i]; if (!o) return;
-  m.paso(t); m.dj(i, o.grupo + ' · ' + o.t, true); m.escena(SHOW.lineasDe(o).join('\n')); idxAct = i; pintarTexto();
+  m.paso(t); m.dj(i, o.grupo + ' · ' + o.t, true); m.escena(SHOW.lineasDe(SHOW.conParte(o, parte)).join('\n')); idxAct = i; parteAct = parte || null; pintarTexto();
 }
 function cueEn(p, x){ let k = -1; p.c.forEach(([seg], j) => { if (x >= seg) k = j; }); return k; }
 // salto (barra o pista nueva): se rearma como si el show viniera de la cancion anterior
 function rearmar(){
   const p = pista; const k = cueEn(p, s);
   if (k < 0){ cueAct = -1; m.paso(Math.max(s, m.tiempo())); return; }
-  const [seg, n] = p.c[k], i = SHOW.porN(n);
-  m.reiniciar(seg - 4); if (i > 0) ponerEscena(i - 1, seg - 4); ponerEscena(i, seg); m.paso(s); cueAct = k;
+  const [seg, n, parte] = p.c[k], i = SHOW.porN(n);
+  m.reiniciar(seg - 4);
+  if (k > 0) ponerEscena(SHOW.porN(p.c[k - 1][1]), seg - 4, p.c[k - 1][2]); else if (i > 0) ponerEscena(i - 1, seg - 4);
+  ponerEscena(i, seg, parte); m.paso(s); cueAct = k;
 }
 function elegir(id, sinTocar){
   if (audio){ audio.pause(); audio = null; } tocando = false; $('play').textContent = '▶ Play';
@@ -143,8 +146,9 @@ document.querySelectorAll('#canciones button').forEach(b => b.onclick = () => { 
 
 function pintarTexto(){
   const o = ORDEN[idxAct];
-  $('can').textContent = o ? (o.n ? o.n + ' · ' : '') + o.t : '—';
-  $('esc').textContent = o ? [o.quien, o.grupo, o.estilo, (o.pal || []).join(', '), o.pos ? 'cabezas al ' + o.pos : ''].filter(Boolean).join(' · ') : '';
+  const op = o ? SHOW.conParte(o, parteAct) : null;
+  $('can').textContent = o ? (o.n ? o.n + ' · ' : '') + o.t + (parteAct && parteAct.parte ? ' · ' + parteAct.parte : '') : '—';
+  $('esc').textContent = op ? [op.quien, op.grupo, op.estilo, (op.pal || []).join(', '), op.pos ? 'cabezas al ' + op.pos : ''].filter(Boolean).join(' · ') : '';
   document.querySelectorAll('#canciones button').forEach(b => b.classList.toggle('on', o && +b.dataset.n === o.n));
 }
 function pintarReloj(){
@@ -178,13 +182,16 @@ const PISO = [[236, 384], [1028, 384], [W, 720], [0, 720]];
 const TARIMA = [[493, 362], [771, 362], [838, 416], [426, 416]], FRENTE_T = [[426, 416], [838, 416], [838, 448], [426, 448]];
 function poli(c, P){ c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); }
 // lugares de los equipos (los de la derecha, en espejo)
-const PER_X = { per_izq:[518], per_centro:[595, 632, 669], per_der:[746] }, PER_Y = 368;
-const CAB_PISO = [557, 368], ATRIL_T = [464, 230], LAT_Y = 250, BARRA_Y = 192;
+const PER_X = { per_izq:[518], per_centro:[595, 632, 669], per_der:[746] }, PER_Y = 366;
+const CAB_PISO = [557, 366], ATRIL_T = [474, 226], LAT_Y = 246, BARRA_Y = 192, PIE_T = 386;   // atriles laterales pegados a la pared del fondo
 const ATRIL_D = 403;                                           // pie del atril delantero izquierdo (en la punta delantera del escenario)
 const lamparas = lado => { const x0 = lado < 0 ? ATRIL_D : espejo(ATRIL_D), dentro = lado < 0 ? 1 : -1;
   return { frente:[x0 + dentro * 10, x0 + dentro * 30], pared:[x0 - dentro * 30, x0 - dentro * 10] }; };
-// la banda: el baterista atras, junto a los perimetrales; los cantantes adelante
-const CANTANTES = [500, 572, 692, 764], PIE_C = 410;
+// la banda (vista desde el publico): el baterista bien atras, justo delante de los perimetrales; adelante el guitarrista a la
+// izquierda, los cantantes al centro y el bajista en la punta derecha
+const GUITARRA = 486, BAJO = 784, CANTANTES = [585, 680], PIE_C = 410, KIT_Y = 378;
+// el frente va cruzado: el atril izquierdo da al bajista y a los cantantes; el derecho, al guitarrista y a los cantantes
+const BLANCOS = [[-1, BAJO], [-1, EJE - 30], [1, GUITARRA], [1, EJE + 30]];
 function persona(c, x, pie, alto, col){
   const k = alto / 130; c.fillStyle = col;
   c.beginPath(); c.arc(x, pie - 120 * k, 10 * k, 0, 7); c.fill();
@@ -217,18 +224,19 @@ function salon(){
   // atriles laterales (atras, en las esquinas traseras de la tarima): cabeza arriba y el PAR de la bateria debajo
   c.strokeStyle = '#2b2a30'; c.lineWidth = 4;
   [-1, 1].forEach(l => { const x = l < 0 ? ATRIL_T[0] : espejo(ATRIL_T[0]);
-    c.beginPath(); c.moveTo(x, ATRIL_T[1] + 12); c.lineTo(x, 392); c.moveTo(x, 380); c.lineTo(x - 16, 396); c.moveTo(x, 380); c.lineTo(x + 16, 396); c.stroke(); });
+    c.beginPath(); c.moveTo(x, ATRIL_T[1] + 12); c.lineTo(x, PIE_T); c.moveTo(x, PIE_T - 10); c.lineTo(x - 12, PIE_T + 2); c.moveTo(x, PIE_T - 10); c.lineTo(x + 12, PIE_T + 2); c.stroke(); });
   // la bateria al centro, atras; el baterista detras
-  persona(c, EJE, 392, 96, '#8a7a72');
-  c.fillStyle = '#b8a35a'; [[-40, 340], [40, 336], [-18, 346]].forEach(([dx, y]) => { c.beginPath(); c.ellipse(EJE + dx, y, 16, 3, dx < 0 ? 0.12 : -0.12, 0, 7); c.fill(); });
-  c.fillStyle = '#7d2a30'; c.beginPath(); c.arc(EJE, 384, 15, 0, 7); c.fill(); c.fillStyle = '#d9d2c4'; c.beginPath(); c.arc(EJE, 384, 10, 0, 7); c.fill();
-  c.fillStyle = '#7d2a30'; [[-20, 364, 8], [20, 364, 8], [36, 382, 10], [-34, 380, 9]].forEach(([dx, y, r]) => { c.beginPath(); c.ellipse(EJE + dx, y, r, r * 0.8, 0, 0, 7); c.fill(); });
+  persona(c, EJE, KIT_Y - 6, 86, '#8a7a72');
+  c.fillStyle = '#b8a35a'; [[-38, KIT_Y - 42], [38, KIT_Y - 45], [-16, KIT_Y - 36]].forEach(([dx, y]) => { c.beginPath(); c.ellipse(EJE + dx, y, 15, 3, dx < 0 ? 0.12 : -0.12, 0, 7); c.fill(); });
+  c.fillStyle = '#7d2a30'; c.beginPath(); c.arc(EJE, KIT_Y, 13, 0, 7); c.fill(); c.fillStyle = '#d9d2c4'; c.beginPath(); c.arc(EJE, KIT_Y, 9, 0, 7); c.fill();
+  c.fillStyle = '#7d2a30'; [[-18, KIT_Y - 18, 7], [18, KIT_Y - 18, 7], [32, KIT_Y - 2, 9], [-31, KIT_Y - 3, 8]].forEach(([dx, y, r]) => { c.beginPath(); c.ellipse(EJE + dx, y, r, r * 0.8, 0, 0, 7); c.fill(); });
   // equipos del piso del escenario (perimetrales y cabezas)
   c.fillStyle = '#232227';
   Object.values(PER_X).flat().forEach(x => c.fillRect(x - 8, PER_Y - 6, 16, 9));
   [CAB_PISO[0], espejo(CAB_PISO[0])].forEach(x => { c.fillRect(x - 9, CAB_PISO[1] - 2, 18, 6); c.fillRect(x - 7, CAB_PISO[1] - 16, 14, 14); });
-  // los cantantes adelante
-  CANTANTES.forEach((x, i) => persona(c, x, PIE_C + (i % 2) * 3, 104 + (i % 2) * 4, '#8f7f77'));
+  // adelante: guitarrista (izquierda), cantantes (centro) y bajista (punta derecha), con sus instrumentos
+  [GUITARRA].concat(CANTANTES, [BAJO]).forEach((x, i) => persona(c, x, PIE_C + (i % 2) * 3, 104 + (i % 2) * 4, '#8f7f77'));
+  c.strokeStyle = '#5b4632'; c.lineWidth = 6; [[GUITARRA, 1], [BAJO, -1]].forEach(([x, l]) => { c.beginPath(); c.moveTo(x - 16 * l, PIE_C - 46); c.lineTo(x + 22 * l, PIE_C - 72); c.stroke(); });
   // atriles delanteros altos, en las puntas delanteras del escenario, con su barra de 4 focos
   c.strokeStyle = '#2f2e34'; c.lineWidth = 5;
   [-1, 1].forEach(l => { const x = l < 0 ? ATRIL_D : espejo(ATRIL_D);
@@ -292,10 +300,10 @@ function dibujar(){
   ids('perimetrales').forEach(id => { const c = luz(id), a = fuerza(c);
     (PER_X[id] || []).forEach(x => { mancha(PARED, x, 262, 62, 180, c, 0.95 * a); mancha(TARIMA, x, PER_Y + 6, 46, 14, c, 0.6 * a); }); });
   // laterales de bateria: desde cada atril lateral hacia el baterista
-  ids('laterales').forEach(id => { const c = luz(id), a = fuerza(c); mancha(null, EJE, 362, 92, 58, c, 1.0 * a); mancha(TARIMA, EJE, 384, 120, 22, c, 0.5 * a); });
+  ids('laterales').forEach(id => { const c = luz(id), a = fuerza(c); mancha(null, EJE, KIT_Y - 22, 88, 50, c, 1.0 * a); mancha(TARIMA, EJE, KIT_Y + 2, 110, 16, c, 0.5 * a); });
   // frente: blanco a los cantantes, adelante
   ids('frente_blanco').forEach(id => { const c = luz(id), a = fuerza(c);
-    [-1, 1].forEach(l => mancha(null, EJE - l * 70, 360, 230, 120, c, 0.85 * a)); mancha(FRENTE_T, EJE, 432, 260, 40, c, 0.35 * a); mancha(PISO, EJE, 470, 300, 50, c, 0.28 * a); });
+    BLANCOS.forEach(([l, x]) => mancha(null, x, 352, 95, 95, c, 0.85 * a)); mancha(FRENTE_T, EJE, 432, 260, 40, c, 0.3 * a); mancha(PISO, EJE, 470, 300, 50, c, 0.25 * a); });
   // cabezas: donde cae el haz (techo, tarima, piso o el publico)
   const cabs = ids('cabezas_piso').concat(ids('cabezas_techo'));
   cabs.forEach(id => { const c = luzCab(id), a = fuerza(c), [tx, ty] = destino(id), z = v(id, 'zoom'), techo = CONF.cabezas_techo.includes(id);
@@ -311,9 +319,10 @@ function dibujar(){
   cx.globalCompositeOperation = 'lighter';
   ids('perimetrales').forEach(id => { const c = luz(id), a = fuerza(c); (PER_X[id] || []).forEach(x => { haz(x, PER_Y - 4, x, 110, 7, 46, c, 0.55 * a); brillo(x, PER_Y - 2, 14, c, a); }); });
   ids('laterales').forEach(id => { const c = luz(id), a = fuerza(c); [-1, 1].forEach(l => { const x = l < 0 ? ATRIL_T[0] : espejo(ATRIL_T[0]);
-    haz(x - l * 8, LAT_Y, EJE, 366, 6, 40, c, 0.55 * a); brillo(x - l * 8, LAT_Y, 13, c, a); }); });
+    haz(x - l * 8, LAT_Y, EJE, KIT_Y - 18, 6, 36, c, 0.55 * a); brillo(x - l * 8, LAT_Y, 13, c, a); }); });
   ids('pared').forEach(id => { const c = luz(id), a = fuerza(c); [-1, 1].forEach(l => lamparas(l).pared.forEach(x => { haz(x, BARRA_Y + 8, x + (EJE - x) * 0.25, 300, 6, 60, c, 0.22 * a); brillo(x, BARRA_Y + 8, 13, c, a); })); });
-  ids('frente_blanco').forEach(id => { const c = luz(id), a = fuerza(c); [-1, 1].forEach(l => lamparas(l).frente.forEach(x => { haz(x, BARRA_Y + 8, EJE - l * 60, 360, 6, 54, c, 0.18 * a); brillo(x, BARRA_Y + 8, 13, c, a); })); });
+  ids('frente_blanco').forEach(id => { const c = luz(id), a = fuerza(c); [-1, 1].forEach(l => { const L = lamparas(l).frente, des = BLANCOS.filter(b => b[0] === l);
+    L.forEach((x, j) => { haz(x, BARRA_Y + 8, des[j][1], 350, 6, 48, c, 0.2 * a); brillo(x, BARRA_Y + 8, 13, c, a); }); }); });
   cabs.forEach(id => { const c = luzCab(id), a = fuerza(c), [tx, ty] = destino(id), z = v(id, 'zoom'), techo = CONF.cabezas_techo.includes(id);
     const [hx, hy] = techo ? ATRIL_T : [CAB_PISO[0], CAB_PISO[1] - 10];
     [[hx, tx], [espejo(hx), espejo(tx)]].forEach(([x0, x1]) => { haz(x0, hy, x1, ty, 5, 16 + (255 - z) * 0.18, c, 1.1 * a);
@@ -334,7 +343,7 @@ function cuadro(now){
   }
   if (pista){
     if (s < sUlt - 0.5 || s > sUlt + 2) rearmar();
-    else { const k = cueEn(pista, s); if (k !== cueAct && k >= 0){ for (let j = Math.max(cueAct + 1, 0); j <= k; j++) ponerEscena(SHOW.porN(pista.c[j][1]), pista.c[j][0]); cueAct = k; } }
+    else { const k = cueEn(pista, s); if (k !== cueAct && k >= 0){ for (let j = Math.max(cueAct + 1, 0); j <= k; j++) ponerEscena(SHOW.porN(pista.c[j][1]), pista.c[j][0], pista.c[j][2]); cueAct = k; } }
     m.paso(Math.max(s, m.tiempo())); sUlt = s;
   } else m.paso(m.tiempo() + 1 / 60);
   dibujar(); pintarReloj();
