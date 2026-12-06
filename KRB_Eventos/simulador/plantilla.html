@@ -75,14 +75,15 @@ details.tp summary{color:var(--ink);margin:0}
 .mk-det{grid-template-columns:minmax(0,1fr) auto}
 .dud{color:#e9a23b}.conf{color:#7fd29a}
 .fig{width:min(100%,calc((100svh - 250px)*16/9));margin-inline:auto}
-.mkbar{position:sticky;bottom:0;z-index:5;display:grid;grid-template-columns:minmax(0,1.2fr) auto auto minmax(0,1.6fr) auto;gap:8px;align-items:center;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);width:min(100%,calc((100svh - 250px)*16/9));margin-inline:auto}
+.mkbar{position:sticky;bottom:0;z-index:5;display:grid;grid-template-columns:minmax(0,1.2fr) auto auto minmax(0,1.6fr) auto auto;gap:8px;align-items:center;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);width:min(100%,calc((100svh - 250px)*16/9));margin-inline:auto}
 .mkbar select{font:700 15px Manrope,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:52px;padding:0 8px;min-width:0}
 .mkbar .mk-cambio{min-height:64px;font-size:clamp(28px,4vw,40px)}
 .mkb-play{background:var(--oro);color:#1a1300;border-color:var(--oro);min-height:52px;min-width:56px;font-size:20px}
 .mkb-reloj{font:700 22px/1 'Big Shoulders Display',Manrope,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mkb-desh{min-height:52px}
+.mkb-texto{grid-column:1/-1;width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px;box-sizing:border-box}
 .mkb-estado{grid-column:1/-1;font-size:13px;min-height:0;padding:0;margin:0}
-@media(max-width:700px){.mkbar{grid-template-columns:minmax(0,1fr) auto auto auto}.mkbar .mk-cambio{grid-column:1/-1;grid-row:2;min-height:60px}.mkb-desh{padding:0 10px;font-size:14px}}
+@media(max-width:700px){.mkbar{grid-template-columns:minmax(0,1fr) auto auto auto}.mkbar .mk-cambio{grid-column:1/-1;grid-row:2;min-height:60px}.mkb-desh{padding:0 10px;font-size:14px}#mkCopiar{grid-column:1/-1}}
 @media(max-width:700px){.mk-top,.mk-cols{grid-template-columns:1fr}}
 @media(max-width:600px){.info{grid-template-columns:1fr}.reloj,.prox{text-align:left}}
 </style>
@@ -99,7 +100,9 @@ details.tp summary{color:var(--ink);margin:0}
     <span class="mkb-reloj" id="mkReloj">0:00</span>
     <button id="mkCambio" class="mk-cambio">CAMBIO</button>
     <button id="mkDeshacer" class="mkb-desh">Deshacer última</button>
+    <button id="mkCopiar" class="mkb-desh">Copiar mis marcas</button>
     <div id="mkEstado" class="mk-estado mkb-estado" role="status">Elige una pista y dale Play</div>
+    <textarea id="mkTexto" class="mkb-texto" readonly hidden aria-label="Tus marcas como texto"></textarea>
   </div>
   <div class="info">
     <div><div class="can" id="can">Previa</div><div class="esc" id="esc">—</div></div>
@@ -513,6 +516,17 @@ $('mkPista').innerHTML = '<option value="">Elige la pista…</option>' + PISTAS.
 $('mkPista').onchange = e => { if (e.target.value) elegir(e.target.value, true); pintarMarcas(); e.target.blur(); };
 $('mkPlay').onclick = () => { if (!pista){ const v = $('mkPista').value; if (!v){ $('mkEstado').textContent = 'Primero elige una pista'; return; } elegir(v, true); } tocar(); };
 setInterval(() => { $('mkReloj').textContent = $('reloj').textContent.split(' / ')[0]; $('mkPlay').textContent = tocando ? '❚❚' : '▶'; if (pista && $('mkPista').value !== pista.id) $('mkPista').value = pista.id; if (!pista && $('mkPista').value) $('mkPista').value = ''; }, 200);
+
+/* respaldo: copiar todas las marcas como texto corto (pista, segundo, parte, cancion y compas) */
+function textoMarcas(){ const L = ['MARCAS KRB (pista segundo parte cancion compas)'];
+  PISTAS.forEach(p => (MK[p.id] || []).forEach(q => L.push(p.id + ' ' + (+q.segundo).toFixed(3) + ' ' + q.parte + ' c' + q.cancion + ' k' + q.compas)));
+  return L.length > 1 ? L.join('\n') : ''; }
+$('mkCopiar').onclick = async () => { const tx = textoMarcas(), ta = $('mkTexto');
+  if (!tx){ $('mkEstado').textContent = 'Todavía no hay marcas para copiar'; return; }
+  const n = tx.split('\n').length - 1; let ok = false;
+  try { await navigator.clipboard.writeText(tx); ok = true; } catch(e){}
+  if (ok){ ta.hidden = true; $('mkEstado').textContent = 'Copiadas ' + n + ' marcas: pégalas en el chat'; }
+  else { ta.value = tx; ta.hidden = false; ta.focus(); ta.select(); $('mkEstado').textContent = 'No se pudo copiar solo: el texto quedó seleccionado abajo, cópialo a mano (' + n + ' marcas)'; } };
 $('mkCambio').onclick = marcar;
 $('mkDeshacer').onclick = () => { if (!pista) return; const L = MK[pista.id] || []; if (!L.length) return;
   const pila = mkPila[pista.id] || []; let k = -1;                  // la ultima que se toco (si no hay registro, la ultima de la pista)
