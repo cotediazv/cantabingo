@@ -183,15 +183,15 @@ const TARIMA = [[493, 362], [771, 362], [838, 416], [426, 416]], FRENTE_T = [[42
 function poli(c, P){ c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); }
 // lugares de los equipos (los de la derecha, en espejo)
 const PER_X = { per_izq:[518], per_centro:[595, 632, 669], per_der:[746] }, PER_Y = 366;
-const CAB_PISO = [557, 366], ATRIL_T = [474, 226], LAT_Y = 246, BARRA_Y = 192, PIE_T = 386;   // atriles laterales pegados a la pared del fondo
+const CAB_PISO = [557, 366], ATRIL_T = [330, 226], LAT_Y = 246, BARRA_Y = 192, PIE_T = 386;   // atriles laterales pegados a la pared del fondo, a los costados del escenario (fuera de la tarima)
 const ATRIL_D = 403;                                           // pie del atril delantero izquierdo (en la punta delantera del escenario)
 const lamparas = lado => { const x0 = lado < 0 ? ATRIL_D : espejo(ATRIL_D), dentro = lado < 0 ? 1 : -1;
   return { frente:[x0 + dentro * 10, x0 + dentro * 30], pared:[x0 - dentro * 30, x0 - dentro * 10] }; };
 // la banda (vista desde el publico): el baterista bien atras, justo delante de los perimetrales; adelante el guitarrista a la
-// izquierda, los cantantes al centro y el bajista en la punta derecha
-const GUITARRA = 486, BAJO = 784, CANTANTES = [585, 680], PIE_C = 410, KIT_Y = 378;
+// izquierda, los 3 cantantes al centro y el bajista en la punta derecha (5 personas adelante)
+const GUITARRA = 482, BAJO = 782, CANTANTES = [567, 632, 697], PIE_C = 413, KIT_Y = 374;
 // el frente va cruzado: el atril izquierdo da al bajista y a los cantantes; el derecho, al guitarrista y a los cantantes
-const BLANCOS = [[-1, BAJO], [-1, EJE - 30], [1, GUITARRA], [1, EJE + 30]];
+const BLANCOS = [[-1, BAJO], [-1, EJE - 40], [1, GUITARRA], [1, EJE + 40]];   // en cada atril: el de adentro a los cantantes, el otro cruzado
 function persona(c, x, pie, alto, col){
   const k = alto / 130; c.fillStyle = col;
   c.beginPath(); c.arc(x, pie - 120 * k, 10 * k, 0, 7); c.fill();
@@ -226,7 +226,7 @@ function salon(){
   [-1, 1].forEach(l => { const x = l < 0 ? ATRIL_T[0] : espejo(ATRIL_T[0]);
     c.beginPath(); c.moveTo(x, ATRIL_T[1] + 12); c.lineTo(x, PIE_T); c.moveTo(x, PIE_T - 10); c.lineTo(x - 12, PIE_T + 2); c.moveTo(x, PIE_T - 10); c.lineTo(x + 12, PIE_T + 2); c.stroke(); });
   // la bateria al centro, atras; el baterista detras
-  persona(c, EJE, KIT_Y - 6, 86, '#8a7a72');
+  persona(c, EJE, KIT_Y - 6, 74, '#7a6c66');
   c.fillStyle = '#b8a35a'; [[-38, KIT_Y - 42], [38, KIT_Y - 45], [-16, KIT_Y - 36]].forEach(([dx, y]) => { c.beginPath(); c.ellipse(EJE + dx, y, 15, 3, dx < 0 ? 0.12 : -0.12, 0, 7); c.fill(); });
   c.fillStyle = '#7d2a30'; c.beginPath(); c.arc(EJE, KIT_Y, 13, 0, 7); c.fill(); c.fillStyle = '#d9d2c4'; c.beginPath(); c.arc(EJE, KIT_Y, 9, 0, 7); c.fill();
   c.fillStyle = '#7d2a30'; [[-18, KIT_Y - 18, 7], [18, KIT_Y - 18, 7], [32, KIT_Y - 2, 9], [-31, KIT_Y - 3, 8]].forEach(([dx, y, r]) => { c.beginPath(); c.ellipse(EJE + dx, y, r, r * 0.8, 0, 0, 7); c.fill(); });
@@ -235,7 +235,7 @@ function salon(){
   Object.values(PER_X).flat().forEach(x => c.fillRect(x - 8, PER_Y - 6, 16, 9));
   [CAB_PISO[0], espejo(CAB_PISO[0])].forEach(x => { c.fillRect(x - 9, CAB_PISO[1] - 2, 18, 6); c.fillRect(x - 7, CAB_PISO[1] - 16, 14, 14); });
   // adelante: guitarrista (izquierda), cantantes (centro) y bajista (punta derecha), con sus instrumentos
-  [GUITARRA].concat(CANTANTES, [BAJO]).forEach((x, i) => persona(c, x, PIE_C + (i % 2) * 3, 104 + (i % 2) * 4, '#8f7f77'));
+  [GUITARRA].concat(CANTANTES, [BAJO]).forEach((x, i) => persona(c, x, PIE_C + (i % 2) * 2, 112 + (i % 2) * 4, '#8f7f77'));
   c.strokeStyle = '#5b4632'; c.lineWidth = 6; [[GUITARRA, 1], [BAJO, -1]].forEach(([x, l]) => { c.beginPath(); c.moveTo(x - 16 * l, PIE_C - 46); c.lineTo(x + 22 * l, PIE_C - 72); c.stroke(); });
   // atriles delanteros altos, en las puntas delanteras del escenario, con su barra de 4 focos
   c.strokeStyle = '#2f2e34'; c.lineWidth = 5;

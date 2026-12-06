@@ -1,5 +1,5 @@
 {
- "_ayuda": "LUCES DE EVENTOS KRB · Show 80s Kararock, Estadio Israeli, lunes 7 dic 2026. 8 grupos, 21 equipos. Los equipos de un mismo grupo comparten direccion (bloques de 16 canales). Lo marcado SUPUESTO hay que confirmarlo con los modelos de Jose.",
+ "_ayuda": "LUCES DE EVENTOS KRB · Show 80s Kararock, Estadio Israeli, lunes 7 dic 2026. 8 grupos, 19 equipos. Los equipos de un mismo grupo comparten direccion (bloques de 16 canales). Lo marcado SUPUESTO hay que confirmarlo con los modelos de Jose.",
  "evento": {
   "nombre": "Show 80s Kararock",
   "lugar": "Estadio Israeli",
@@ -110,7 +110,7 @@
    "tipo": "par",
    "direccion": 1,
    "equipos": 4,
-   "ubicacion": "Atriles delanteros, en las puntas delanteras del escenario: los 2 focos de cada atril mas cercanos al centro. Apuntan a los cantantes, adelante. Blanco frontal.",
+   "ubicacion": "Atriles delanteros, en las puntas delanteras del escenario: los 2 focos de cada atril mas cercanos al centro. Cruzados: 2 a los cantantes del centro (el de mas adentro de cada atril), 1 al bajo (desde el atril izquierdo) y 1 a la guitarra (desde el derecho). Blanco frontal.",
    "canales": {
     "dimmer": 1,
     "r": 2,
