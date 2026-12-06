@@ -64,11 +64,12 @@
  ],
  "estrobo_partes": [
   "laterales",
+  "per_centro",
   "cab_atriles",
   "cab_piso",
   "frente"
  ],
- "_estrobo_ayuda": "estrobo: grupos del boton ESTROBO (mantener). estrobo_partes: grupos que hacen estrobo SOLO en las partes instrumentales del programa (intro, interludios, solos), con su canal strobe; en la Previa el notebook lo deja siempre en su valor 'off' (estrobo_valores.off: 0 en los PAR, 255 = obturador abierto en las Beam). El frente hace estrobo con su canal SOLO en el estrobo full (riff de teclado de Take On Me, pedido de Cote). estrobo_valores: off (sin estrobo), min y max (lento y rapido) del canal de cada modelo.",
+ "_estrobo_ayuda": "estrobo: grupos del boton ESTROBO (mantener). estrobo_partes: grupos que hacen estrobo SOLO en las partes instrumentales del programa (intro, interludios, solos), con su canal strobe; en la Previa el notebook lo deja siempre en su valor 'off' (estrobo_valores.off: 0 en los PAR, 255 = obturador abierto en las Beam). El frente hace estrobo con su canal SOLO en el estrobo full (riff de teclado de Take On Me, pedido de Cote). estrobo_valores: off (sin estrobo), min y max (lento y rapido) del canal de cada modelo. Los 3 perimetrales de atras (per_centro) tambien hacen estrobo en las partes instrumentales de guitarra (Cote, 6 dic).",
  "cabezas_piso": [
   "cab_piso"
  ],
@@ -76,7 +77,7 @@
   "cab_atriles"
  ],
  "posiciones": {
-  "_ayuda": "pan y tilt (0 a 255) de la cabeza IZQUIERDA de cada par; la derecha va en espejo (Pan inverso). Cabezas atriles: en 'escenario' y 'techo' manchan el techo con el gobo (escenario: sobre el frente de la tarima; techo: hacia el publico). SUPUESTO: ajustar en el lugar. Cabezas atriles en 'publico': por ENCIMA de la gente (Cote, 6 dic: «no tienen que apuntar directo a la gente»).",
+  "_ayuda": "pan y tilt (0 a 255) de la cabeza IZQUIERDA de cada par; la derecha va en espejo (Pan inverso). Cabezas atriles: en 'escenario' y 'techo' manchan el techo con el gobo (escenario: sobre el frente de la tarima; techo: hacia el publico). SUPUESTO: ajustar en el lugar. Cabezas atriles en 'publico': por ENCIMA de la gente (Cote, 6 dic: «no tienen que apuntar directo a la gente»). Cabezas piso en 'publico': tambien por encima de la gente (Cote, 6 dic: «apuntan demasiado al publico»).",
   "cab_atriles": {
    "techo": {
     "pan": 150,
@@ -102,7 +103,7 @@
    },
    "publico": {
     "pan": 128,
-    "tilt": 95
+    "tilt": 68
    }
   }
  },

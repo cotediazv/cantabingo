@@ -193,6 +193,10 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
       const cabMueve = CABS.every(id => new Set(mu.s.map(q => v(q[1], ch(id, 'pan')))).size > 3), paredOn = mu.s.every(q => v(q[1], ch(conf.pared[0], 'dimmer')) > 0);
       revisa('Partes', 'riff de teclado (Take On Me, Cote 6 dic): estrobo solo en la bateria y el frente; pared con color; cabezas sin estrobo y moviendose', efOk && cabSin && cabMueve && paredOn, `estrobo=${efOk} cabezasSin=${cabSin} mueven=${cabMueve} pared=${paredOn}`);
     }
+    await ponParte('coro'); await sleep(1200); mu = await muestrear(2500);
+    const pisoAlto = conf.cabezas_piso.every(id => mu.s.every(q => v(q[1], ch(id, 'tilt')) <= conf.posiciones[id].publico.tilt + 12));
+    const pisoMueve = conf.cabezas_piso.every(id => { const xs = mu.s.map(q => v(q[1], ch(id, 'pan'))); return Math.max(...xs) - Math.min(...xs) > 40; });
+    revisa('Cabezas', 'coro: las cabezas del escenario barren harto de lado y van por encima de la gente (Cote, 6 dic)', pisoAlto && pisoMueve, `alto=${pisoAlto} mueve=${pisoMueve}`);
     await ponParte('corte'); mu = await muestrear(1500);
     const PDc = ch(conf.pared[0], 'dimmer'), golpeC = mu.s.some(q => v(q[1], PDc) === 255) && v(mu.s[mu.s.length - 1][1], PDc) === 0;
     revisa('Partes', 'corte marcado (Cote, 6 dic): un golpe blanco de un tiempo y despues negro', golpeC, mu.s.map(q => v(q[1], PDc)).filter((x, i, a) => i === 0 || x !== a[i - 1]).join(' '));

@@ -164,6 +164,7 @@ const mmss = x => { x = Math.max(0, Math.round(x)); return Math.floor(x / 60) + 
 const durDe = p => (audio && isFinite(audio.duration) ? audio.duration - AUDIO[p.id].off : cuenta(p) + (p.dur || 240));
 
 let parteAct = null;
+function estadoAct(){ return { o: ORDEN[idxAct], pa: parteAct, s, pt: pista && pista.t }; }
 function ponerEscena(i, t, parte){                // lo que hace el notebook al llegar un cambio del click (PonerDesdeClick)
   const o = ORDEN[i]; if (!o) return;
   m.paso(t); m.dj(i, o.grupo + ' · ' + o.t, true); m.escena(SHOW.lineasDe(SHOW.conParte(o, parte)).join('\n')); idxAct = i; parteAct = parte || null; pintarTexto();
@@ -331,7 +332,7 @@ salon();
 // suave del motor). Al cambiar de posicion el punto pasa de a poco (como el fundido de 1,2 s del motor).
 const REF = {
   cab_techo: { techo:[360, 22], escenario:[515, 60], publico:[150, 70] },          // al salon, por encima de la gente (Cote, 6 dic)
-  cab_piso:  { techo:[768, 22], escenario:[600, 420], publico:[520, 920] } };
+  cab_piso:  { techo:[768, 22], escenario:[600, 420], publico:[470, 110] } };     // por encima de la gente (Cote, 6 dic)
 const PX_PAN = 3.2, PX_TILT = 2.2, ANCLA = {};
 // la posicion la pone la parte de la cancion (coro e instrumentales al publico, estrofa al escenario...), igual que el panel
 const modoDe = () => { const o = ORDEN[idxAct], op = o ? SHOW.conParte(o, parteAct) : null; return (op && op.pos) || 'escenario'; };

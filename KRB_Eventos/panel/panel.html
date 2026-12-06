@@ -200,7 +200,8 @@ function lineasDe(m){
   // frente, a velocidad media; la pared y los costados siguen con color al pulso y las cabezas se mueven con color
   const ESTF = 150, conEst = conf.estrobo_partes ? lista('estrobo_partes') : lista('estrobo'), conFull = conf.estrobo_full ? lista('estrobo_full') : conEst;
   const est = {}; Object.keys(G).forEach(id => { const c = ch(id, 'strobe'); if (!c) return;
-    est[c] = stv(id, m.full ? (conFull.includes(id) ? ESTF : 0) : conEst.includes(id) && m.estrobo && !cabezas.includes(id) && !frente.includes(id) ? Math.min(255, m.estrobo) : 0); });
+    const piro = m.piro && m.mov >= 2 && !m.instr && conFull.includes(id) && !frente.includes(id) && !cabezas.includes(id) ? 110 : 0;   // mas pirotecnia (Persiana americana, Cote 6 dic)
+    est[c] = stv(id, m.full ? (conFull.includes(id) ? ESTF : 0) : conEst.includes(id) && m.estrobo && !cabezas.includes(id) && !frente.includes(id) ? Math.min(255, m.estrobo) : piro); });
   const ZOOM_CERRADO = 230;                         // zoom cerrado = haz fino, se ve como rayo en el humo (SUPUESTO: mas alto, mas cerrado)
   const ponEst = () => { if (Object.keys(est).length) L.push('/api/set?d=' + serial(est) + '&f=0'); };
   // corte: todo a negro de golpe, salvo el frente, que queda bajo en blanco calido (se ve la silueta de los cantantes), y las
@@ -248,7 +249,7 @@ function lineasDe(m){
   // figuras de las Beam (Cote, 6 dic: «que todo el tiempo vaya viendo algo distinto»): cambian cada 2 compases, cada parte con las
   // suyas y cada cancion parte en otra
   if (figs.length > 1 && cabezas.some(id => ch(id, 'gobo') || ch(id, 'prisma'))){ const fp = figs.map(f => { const o = {}; cabezas.forEach(id => figura(o, id, f)); return o; });
-    L.push('/api/efecto?id=show-cabfig&tipo=sec&pasos=' + fp.map(serial).join('|') + '&t=' + Math.max(3, 8 * beat).toFixed(3) + '&fx=0'); }
+    L.push('/api/efecto?id=show-cabfig&tipo=sec&pasos=' + fp.map(serial).join('|') + '&t=' + Math.max(m.piro ? 1.5 : 3, (m.piro ? 4 : 8) * beat).toFixed(3) + '&fx=0'); }
   L.push('/api/set?d=' + serial(base) + '&f=' + fade); ponEst();
   // pulso (o dos pulsos si la cancion es muy rapida): el notebook frena los pasos de menos de 0,35 s
   const tp = beat < 0.4 ? 2 * beat : beat, porCompas = beat < 0.4 ? 2 : 4;
@@ -287,7 +288,7 @@ function lineasDe(m){
     t = Math.max(PASO_MIN, beat); fx = 0.1;
   }
   if (pasos.length > 1) L.push('/api/efecto?id=show-color&tipo=sec&pasos=' + pasos.map(serial).join('|') + '&t=' + t.toFixed(3) + '&fx=' + fx);
-  if (m.instr){ juegoInstrumental(m, L, {P, cP, beat, tp, porCompas, frente, cabezas, pinta, prisma}); return L; }
+  if (m.instr){ juegoInstrumental(m, L, {P, cP, beat, tp, porCompas, frente, cabezas, pinta, prisma}); if (m.redoble && cabezas.length) redobleCabezas(L, cabezas, m.pos || posModo, beat); return L; }
   // color de las cabezas: cambia cada compas (o lento en calma)
   if (cabezas.length && P.length > 1){
     const pc = [];
@@ -298,8 +299,15 @@ function lineasDe(m){
   // multiplica la velocidad por la posicion del canal en la lista (pan x1, tilt x2 = un ocho suave). Con Pan inverso en la
   // cabeza derecha, el ocho de las dos queda en espejo. mov 3: el ocho dura 2 compases; mov 4 (coros y finales, Cote 6 dic: «las cabezas
   // estan demasiado flojas»): barrido grande (60) y rapido, un ocho por compas (minimo 2 s).
-  movCabezas(L, cabezas, modo, m.mov, beat, m.movPiso);
+  if (m.redoble && cabezas.length){ redobleCabezas(L, cabezas, modo, beat); return L; }
+  movCabezas(L, cabezas, modo, m.mov, beat, m.piro ? 4 : m.movPiso);
   return L;
+}
+// redoble: un golpe de posicion en cada tiempo (sin fundido), en espejo y siempre hacia arriba (nunca a la gente); dura un compas
+function redobleCabezas(L, cabezas, modo, beat){
+  const cl = x => Math.max(0, Math.min(255, Math.round(x))), D = [[-34, 0], [34, -14], [-18, -24], [18, -6]];
+  const pasos = D.map(([dp, dt], k) => { const o = {}; cabezas.forEach((id, i) => { const p = pos(id, modo); o[ch(id, 'pan')] = cl(p.pan + (i % 2 ? -dp : dp)); o[ch(id, 'tilt')] = cl(p.tilt + dt); }); return o; });
+  L.push('/api/efecto?id=show-cabredoble&tipo=sec&pasos=' + pasos.map(serial).join('|') + '&t=' + Math.max(PASO_MIN, beat).toFixed(3) + '&fx=0');
 }
 // las cabezas de piso (escenario) pueden ir mas rapido que las de los atriles (movPiso; Cote, 6 dic). Las de los atriles, al publico,
 // apuntan por encima de la gente y su barrido no baja (Cote: «no tienen que apuntar directo a la gente»).
@@ -307,7 +315,7 @@ function movCabezas(L, cabezas, modo, mov, beat, movPiso){
   const techo = lista('cabezas_techo');
   cabezas.forEach((id, i) => { const mv = techo.includes(id) ? mov : (movPiso || mov); if (!(mv > 0)) return; const p = pos(id, modo);
     const amp = [0, 14, 22, 38, 60][mv], per2 = [0, Math.max(4, 16 * beat), Math.max(3, 8 * beat), Math.max(3, 8 * beat), Math.max(2, 4 * beat)][mv];
-    const am = [Math.min(amp * 1.6, p.pan, 255 - p.pan), Math.min(amp * 0.6, p.tilt, 255 - p.tilt, techo.includes(id) ? 10 : 255)].map(v => Math.round(v));
+    const am = [Math.min(amp * (techo.includes(id) ? 1.6 : 2.2), p.pan, 255 - p.pan), Math.min(amp * 0.6, p.tilt, 255 - p.tilt, techo.includes(id) || modo === 'publico' ? 10 : 255)].map(v => Math.round(v));
     L.push('/api/efecto?id=show-cab-' + id + '&tipo=seno&ch=' + ch(id, 'pan') + ',' + ch(id, 'tilt') + '&centro=' + p.pan + ',' + p.tilt + '&amp=' + am.join(',') + '&periodo=' + per2.toFixed(2)); });
 }
 
@@ -356,7 +364,18 @@ const conParte = (m, parte) => {
 // cambios de una pista en segundos desde el primer golpe del click. Con cuenta (compases de click antes de la musica, a 4
 // tiempos), la musica parte despues de la cuenta: el primer cambio va en el golpe siguiente a la cuenta (g) y los demas, corridos.
 const cuentaDe = p => p.cuenta ? p.cuenta * 4 * 60 / p.bpm : 0;
-const cuesDe = p => { const d = cuentaDe(p); return p.c.map(([seg, n, parte], k) => ({ seg: Math.round((d + seg) * 1000) / 1000, golpe: d && k === 0 && seg === 0 ? p.cuenta * 4 + 1 : 0, n, parte })); };
+// redoble (Cote, 6 dic: «para los cortes de bateria las cabezas pueden apuntar ritmicamente antes de los cambios»): el compas antes de
+// cada cambio de parte dentro de una cancion es la misma parte con redoble:true (las cabezas golpean a otra posicion en cada tiempo).
+// El compas sale de la grilla de pulsos (GRILLA); sin grilla o con partes de menos de 3 compases, no hay redoble.
+const conRedoble = p => { const r = [], G = typeof GRILLA !== 'undefined' ? (GRILLA[p.id] || []) : [];
+  p.c.forEach((c, k) => { const sig = p.c[k + 1];
+    r.push(c);
+    if (!sig || sig[1] !== c[1] || !sig[2] || !sig[2].cp || (c[2] && (c[2].p === 'corte' || c[2].redoble)) || ['corte', 'golpe'].includes(sig[2].p)) return;
+    const g = G.find(x => x.n === sig[1]); if (!g) return; const i = g.f + 4 * (sig[2].cp - 2); if (i < 0 || i >= g.b.length) return;
+    const t = Math.round((g.b[i] - 0.05) * 1000) / 1000; if (t - c[0] < 3 * 4 * (g.b[1] - g.b[0]) || t >= sig[0]) return;
+    r.push([t, c[1], Object.assign({}, c[2] || {}, { redoble: true, parte: ((c[2] && c[2].parte) || 'Parte') + ' · redoble' })]); });
+  return r; };
+const cuesDe = p => { const d = cuentaDe(p); return conRedoble(p).map(([seg, n, parte], k) => ({ seg: Math.round((d + seg) * 1000) / 1000, golpe: d && k === 0 && seg === 0 ? p.cuenta * 4 + 1 : 0, n, parte })); };
 
 /* ---------- poner un momento ---------- */
 async function poner(i){
