@@ -1,0 +1,257 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador Show 80s</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work: herramienta para revisar las luces antes del show
+   IDEA el escenario del Estadio Israeli de noche, visto desde el publico, con los 17 equipos como salen por DMX
+   PICTURE el escenario dibujado en vivo (lienzo 16:9) a todo el ancho, arriba
+   COLOUR noche #0b0a10, tinta #ece8f2, foco dorado #f4bf5a, rojo de grabacion #e5413a
+   TYPE Big Shoulders Display (titulos) + Manrope (textos)
+   LAYOUT laptop: titulo chico, escenario a todo el ancho, debajo transporte y pistas; telefono: lo mismo apilado */
+:root{color-scheme:dark;--bg:#0b0a10;--panel:#16141d;--line:#2a2733;--ink:#ece8f2;--sub:#a59fb2;--oro:#f4bf5a;--rojo:#e5413a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:18px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1{font:800 clamp(30px,4vw,44px)/1.05 'Big Shoulders Display',Manrope,sans-serif;letter-spacing:-.01em;margin:0 0 4px}
+.sub{color:var(--sub);margin:0;font-size:15px}
+.fig{position:relative;width:100%;aspect-ratio:16/9;background:#050408;border:1px solid var(--line);overflow:hidden}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.info{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px 24px;margin-top:12px;align-items:end}
+.can{font:800 clamp(26px,3.4vw,40px)/1.05 'Big Shoulders Display',Manrope,sans-serif}
+.esc{color:var(--sub);font-size:15px}
+.reloj{font:700 clamp(26px,3vw,36px)/1 'Big Shoulders Display',Manrope,sans-serif;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.prox{color:var(--sub);font-size:14px;text-align:right}
+.trans{display:flex;gap:12px;align-items:center;margin-top:14px;flex-wrap:wrap}
+button{font:700 16px Manrope,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{border-color:var(--sub)}button:focus-visible{outline:2px solid var(--oro);outline-offset:2px}
+#play{background:var(--oro);color:#1a1300;border-color:var(--oro);min-width:120px}
+#barra{flex:1;min-width:200px;accent-color:var(--oro);height:44px}
+.pistas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:14px}
+.pistas button{text-align:left;padding:8px 12px;line-height:1.25}
+.pistas button small{display:block;color:var(--sub);font-weight:500;font-size:13px}
+.pistas button.on{border-color:var(--oro);box-shadow:inset 0 0 0 1px var(--oro)}
+.canciones{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.canciones button{min-height:36px;font-size:14px;padding:0 10px;font-weight:600}
+.canciones button.on{background:var(--oro);color:#1a1300;border-color:var(--oro)}
+h2{font:800 22px/1.1 'Big Shoulders Display',Manrope,sans-serif;margin:22px 0 8px}
+.eq{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.eq div{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:13px}
+.eq i{width:18px;height:18px;border-radius:50%;flex:none;border:1px solid #000}
+.eq span{color:var(--sub);margin-left:auto;font-variant-numeric:tabular-nums}
+.nota{color:var(--sub);font-size:14px;max-width:80ch}
+details summary{cursor:pointer;color:var(--sub);margin-top:16px}
+@media(max-width:600px){.info{grid-template-columns:1fr}.reloj,.prox{text-align:left}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@500;600;700&display=swap" rel="stylesheet">
+
+<div class="band">
+  <h1>Simulador · Show 80s Kararock</h1>
+  <p class="sub">Estadio Israelí · las 17 luces como salen del notebook con cada mix, con el mismo programa y el mismo motor del show.</p>
+  <div class="fig" style="margin-top:14px"><canvas id="cv" width="1280" height="720" aria-label="Escenario con las luces"></canvas></div>
+  <div class="info">
+    <div><div class="can" id="can">Previa</div><div class="esc" id="esc">—</div></div>
+    <div><div class="reloj" id="reloj">0:00 / 0:00</div><div class="prox" id="prox"></div></div>
+  </div>
+  <div class="trans">
+    <button id="play">▶ Play</button>
+    <input id="barra" type="range" min="0" max="1000" value="0" step="1" aria-label="Adelantar o retroceder">
+    <button id="previa">Previa</button>
+  </div>
+  <div class="pistas" id="pistas"></div>
+  <div class="canciones" id="canciones"></div>
+  <h2>Los 17 equipos ahora</h2>
+  <div class="eq" id="eq"></div>
+  <details><summary>Cómo funciona y qué es supuesto</summary>
+    <p class="nota">Cada pista parte con el primer golpe del click y las canciones cambian en el segundo programado, igual que en el notebook. El programa de luces es el mismo de show.html y el motor es una copia línea por línea del de krb_show.ps1 (fundidos, efectos y reglas: sin estrobo en la Previa, verde solo en La muralla verde). Supuestos: dónde cambia cada canción en los Mix 2, 3 y 4 (no traen click: estimado por la música); los modelos y direcciones de los equipos (los de Kennedy, hasta que José confirme); la posición de las cabezas (techo, escenario, público) se ajusta en el lugar. Sexo y Don't Stop Believin' no tienen audio aquí: corren con reloj. Pausa congela la imagen.</p>
+  </details>
+</div>
+
+<script>
+/*MOTOR*/
+</script>
+<script>
+/*PROGRAMA*/
+</script>
+<script>
+{
+const CONF = /*CONF*/;
+SHOW.ponerConf(CONF);
+const G = {}; CONF.grupos.forEach(g => G[g.id] = g);
+const ch = (id, k) => G[id] && G[id].canales[k] ? G[id].direccion - 1 + G[id].canales[k] : 0;
+// audio de cada pista: off = segundo del archivo donde suena el primer golpe del click
+const AUDIO = { mix1:{f:'audio/mix1.mp3', off:0.56}, mix3:{f:'audio/mix3.mp3', off:0}, mix2:{f:'audio/mix2.mp3', off:0}, koml:{f:'audio/koml.mp3', off:0},
+  mix4:{f:'audio/mix4.mp3', off:0}, jcge:{f:'audio/jcge.mp3', off:0}, sexo:null, dsb:null };
+const ORDEN = SHOW.ORDEN, PISTAS = SHOW.PISTAS;
+const m = new KRBMotor(CONF);
+let pendiente = null, pista = null, audio = null, tocando = false, s = 0, sUlt = 0, cueAct = -2, relojSinAudio = 0, tSin = 0, idxAct = -1;
+const $ = id => document.getElementById(id);
+const mmss = x => { x = Math.max(0, Math.round(x)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
+const durDe = p => (audio && isFinite(audio.duration) ? audio.duration - AUDIO[p.id].off : (p.dur || 240));
+
+function ponerEscena(i, t){                       // lo que hace el notebook al llegar un cambio del click (PonerDesdeClick)
+  const o = ORDEN[i]; if (!o) return;
+  m.paso(t); m.dj(i, o.grupo + ' · ' + o.t, true); m.escena(SHOW.lineasDe(o).join('\n')); idxAct = i; pintarTexto();
+}
+function cueEn(p, x){ let k = -1; p.c.forEach(([seg], j) => { if (x >= seg) k = j; }); return k; }
+// salto (barra o pista nueva): se rearma como si el show viniera de la cancion anterior
+function rearmar(){
+  const p = pista; const k = cueEn(p, s);
+  if (k < 0){ cueAct = -1; m.paso(Math.max(s, m.tiempo())); return; }
+  const [seg, n] = p.c[k], i = SHOW.porN(n);
+  m.reiniciar(seg - 4); if (i > 0) ponerEscena(i - 1, seg - 4); ponerEscena(i, seg); m.paso(s); cueAct = k;
+}
+function elegir(id, sinTocar){
+  if (audio){ audio.pause(); audio = null; } tocando = false; $('play').textContent = '▶ Play';
+  pendiente = null; pista = PISTAS.find(p => p.id === id); s = 0; sUlt = 0; cueAct = -2;
+  const a = AUDIO[id];
+  if (a){ audio = new Audio(a.f); audio.preload = 'auto'; audio.addEventListener('ended', () => { tocando = false; $('play').textContent = '▶ Play'; }); audio.addEventListener('loadedmetadata', pintarTexto); s = -a.off; }
+  m.reiniciar(s - 4); const i0 = SHOW.porN(pista.c[0][1]); if (i0 > 0) ponerEscena(i0 - 1, s - 4); m.paso(s);
+  document.querySelectorAll('#pistas button').forEach(b => b.classList.toggle('on', b.dataset.p === id));
+  pintarTexto(); if (!sinTocar) tocar();
+}
+// adelantar a x segundos de la pista (el audio solo deja moverse cuando ya sabe su largo)
+function irA(x){
+  s = x; tSin = performance.now() / 1000 - s; rearmar(); sUlt = s;
+  if (!audio) return;
+  const t = x + AUDIO[pista.id].off;
+  if (audio.readyState >= 1) audio.currentTime = t;
+  else { pendiente = t; audio.addEventListener('loadedmetadata', () => { if (pendiente != null){ audio.currentTime = pendiente; pendiente = null; } }, { once: true }); }
+}
+function tocar(){
+  if (!pista) elegir(PISTAS[0].id, true);
+  tocando = !tocando; $('play').textContent = tocando ? '❚❚ Pausa' : '▶ Play';
+  if (audio){ if (tocando) audio.play().catch(() => { tocando = false; $('play').textContent = '▶ Play'; }); else audio.pause(); }
+  else tSin = performance.now() / 1000 - s;
+}
+$('play').onclick = tocar;
+$('previa').onclick = () => { if (audio) audio.pause(); tocando = false; $('play').textContent = '▶ Play'; pista = null;
+  document.querySelectorAll('#pistas button').forEach(b => b.classList.remove('on')); m.reiniciar(0); ponerEscena(0, 0); };
+$('barra').oninput = () => { if (!pista) return; const d = durDe(pista), x = $('barra').value / 1000 * d;
+  irA(x); };
+$('pistas').innerHTML = PISTAS.map(p => `<button data-p="${p.id}">${p.t}<small>${p.c.length} ${p.c.length > 1 ? 'canciones' : 'canción'}${AUDIO[p.id] ? '' : ' · sin audio'}</small></button>`).join('');
+document.querySelectorAll('#pistas button').forEach(b => b.onclick = () => elegir(b.dataset.p));
+// saltar directo a una cancion: elige su pista y adelanta al segundo donde parte
+$('canciones').innerHTML = ORDEN.filter(o => o.n).map(o => `<button data-n="${o.n}" title="${o.t}">${o.n}</button>`).join('');
+document.querySelectorAll('#canciones button').forEach(b => b.onclick = () => { const n = +b.dataset.n, p = PISTAS.find(q => q.c.some(c => c[1] === n)); if (!p) return;
+  elegir(p.id, true); irA(p.c.find(c => c[1] === n)[0] + 0.05); tocar(); });
+
+function pintarTexto(){
+  const o = ORDEN[idxAct];
+  $('can').textContent = o ? (o.n ? o.n + ' · ' : '') + o.t : '—';
+  $('esc').textContent = o ? [o.quien, o.grupo, o.estilo, (o.pal || []).join(', '), o.pos ? 'cabezas al ' + o.pos : ''].filter(Boolean).join(' · ') : '';
+  document.querySelectorAll('#canciones button').forEach(b => b.classList.toggle('on', o && +b.dataset.n === o.n));
+}
+function pintarReloj(){
+  if (!pista){ $('reloj').textContent = 'Previa'; $('prox').textContent = 'Elige una pista y dale Play'; return; }
+  const d = durDe(pista); $('reloj').textContent = mmss(s) + ' / ' + mmss(d);
+  const k = cueEn(pista, s), sig = pista.c[k + 1];
+  $('prox').textContent = s < 0 ? 'Esperando el primer golpe del click' : sig ? 'Próxima canción en ' + mmss(sig[0] - s) : pista.t;
+  if (document.activeElement !== $('barra')) $('barra').value = Math.round(Math.max(0, s) / d * 1000);
+}
+
+// ---------- dibujo ----------
+const cv = $('cv'), cx = cv.getContext('2d'), W = 1280, H = 720;
+const F = m.frame, v = (id, k) => { const c = ch(id, k); return c ? F[c] : 0; };
+function luzPar(id){ const d = v(id, 'dimmer') / 255, w = v(id, 'w'), a = v(id, 'ambar');
+  return [Math.min(255, (v(id, 'r') + w + a) * d), Math.min(255, (v(id, 'g') + w * 0.95 + a * 0.55) * d), Math.min(255, (v(id, 'b') + w * 0.85 + v(id, 'uv') * 0.6) * d)]; }
+function luzCab(id){ const d = v(id, 'dimmer') / 255, w = v(id, 'w');
+  return [Math.min(255, (v(id, 'r') + w) * d), Math.min(255, (v(id, 'g') + w * 0.95) * d), Math.min(255, (v(id, 'b') + w * 0.9) * d)]; }
+const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+const fuerza = c => Math.max(c[0], c[1], c[2]) / 255;
+// lugar de cada equipo (frente del publico mirando al escenario)
+const PERI_X = [300, 470, 640, 810, 980], PISO_Y = 468;
+const POS = { peri1:[300, PISO_Y], peri2:[470, PISO_Y], peri3:[640, PISO_Y], peri4:[810, PISO_Y], peri5:[980, PISO_Y],
+  cab_piso1:[548, PISO_Y - 6], cab_piso2:[732, PISO_Y - 6], cab_techo1:[150, 236], cab_techo2:[1130, 236] };
+['led1', 'led2', 'led3', 'led4'].forEach((id, i) => POS[id] = [104 + i * 34, 548]);
+['led5', 'led6', 'led7', 'led8'].forEach((id, i) => POS[id] = [1074 + i * 34, 548]);
+// adonde apunta una cabeza: mezcla de sus 3 posiciones guardadas (techo, escenario, publico) segun cuan cerca esta su pan/tilt
+function destino(id){
+  const [x, y] = POS[id], P = CONF.posiciones[id] || {}, techo = id.indexOf('techo') > 0;
+  const ref = { techo:[x + (x < 640 ? -40 : 40), -60], escenario:[640 + (x - 640) * 0.25, techo ? 520 : 560], publico:[x + (640 - x) * 0.15, 800] };
+  const pan = v(id, 'pan'), tilt = v(id, 'tilt'); let sx = 0, sy = 0, sw = 0;
+  Object.keys(ref).forEach(k => { const p = P[k] || {pan:128, tilt:100}; const d = Math.hypot(pan - p.pan, (tilt - p.tilt) * 1.4) + 4, w = 1 / (d * d);
+    sx += ref[k][0] * w; sy += ref[k][1] * w; sw += w; });
+  return [sx / sw, sy / sw];
+}
+function haz(x0, y0, x1, y1, ancho0, ancho1, c, alfa){
+  if (alfa <= 0.01) return;
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+  const g = cx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, rgba(c, 0.55 * alfa)); g.addColorStop(0.5, rgba(c, 0.22 * alfa)); g.addColorStop(1, rgba(c, 0));
+  cx.fillStyle = g; cx.beginPath();
+  cx.moveTo(x0 + nx * ancho0, y0 + ny * ancho0); cx.lineTo(x1 + nx * ancho1, y1 + ny * ancho1); cx.lineTo(x1 - nx * ancho1, y1 - ny * ancho1); cx.lineTo(x0 - nx * ancho0, y0 - ny * ancho0); cx.fill();
+}
+function brillo(x, y, r, c, a){ if (a <= 0.01) return; const g = cx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba([255, 255, 255], 0.9 * a)); g.addColorStop(0.25, rgba(c, 0.8 * a)); g.addColorStop(1, rgba(c, 0));
+  cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); }
+const BANDA = [[330, 474, 1.0], [470, 470, 0.95], [640, 520, 1.12], [810, 470, 0.95], [950, 474, 1.0]];
+function persona(x, y, k, c){
+  cx.fillStyle = c; cx.beginPath(); cx.arc(x, y - 92 * k, 13 * k, 0, 7); cx.fill();
+  cx.beginPath(); cx.moveTo(x - 20 * k, y - 76 * k); cx.lineTo(x + 20 * k, y - 76 * k); cx.lineTo(x + 15 * k, y - 34 * k); cx.lineTo(x + 12 * k, y); cx.lineTo(x - 12 * k, y); cx.lineTo(x - 15 * k, y - 34 * k); cx.fill();
+}
+function dibujar(){
+  cx.globalCompositeOperation = 'source-over';
+  cx.fillStyle = '#07060b'; cx.fillRect(0, 0, W, H);
+  // pared del fondo y piso del escenario
+  cx.fillStyle = '#141219'; cx.fillRect(60, 30, 1160, PISO_Y - 26);
+  cx.strokeStyle = '#1d1a24'; cx.lineWidth = 2; for (let x = 100; x < 1220; x += 56){ cx.beginPath(); cx.moveTo(x, 34); cx.lineTo(x, PISO_Y); cx.stroke(); }
+  cx.fillStyle = '#1c1922'; cx.beginPath(); cx.moveTo(60, PISO_Y); cx.lineTo(1220, PISO_Y); cx.lineTo(1280, 600); cx.lineTo(0, 600); cx.fill();
+  cx.fillStyle = '#0e0d12'; cx.fillRect(0, 600, W, 14);
+  // tarima y bateria
+  cx.fillStyle = '#211e28'; cx.fillRect(580, 438, 120, 30);
+  cx.fillStyle = '#2b2733'; cx.beginPath(); cx.arc(640, 430, 22, 0, 7); cx.fill(); cx.fillRect(606, 404, 14, 6); cx.fillRect(662, 404, 14, 6);
+  // atriles: traseros (cabezas al techo) y delanteros (4 LED cada uno)
+  cx.fillStyle = '#26232e'; cx.fillRect(146, 244, 8, PISO_Y - 244); cx.fillRect(1126, 244, 8, PISO_Y - 244);
+  cx.fillRect(150, 556, 8, 52); cx.fillRect(1120, 556, 8, 52); cx.fillRect(92, 552, 126, 6); cx.fillRect(1062, 552, 126, 6);
+  cx.globalCompositeOperation = 'lighter';
+  // perimetrales: lavan la pared hacia arriba
+  CONF.perimetrales.forEach(id => { const c = luzPar(id), a = fuerza(c), [x, y] = POS[id];
+    haz(x, y, x, 40, 10, 120, c, a); const g = cx.createRadialGradient(x, y - 120, 0, x, y - 120, 190); g.addColorStop(0, rgba(c, 0.28 * a)); g.addColorStop(1, rgba(c, 0));
+    cx.fillStyle = g; cx.fillRect(x - 200, y - 330, 400, 340); brillo(x, y, 26, c, a); });
+  // cabezas moviles
+  CONF.cabezas_piso.concat(CONF.cabezas_techo).forEach(id => { const c = luzCab(id), a = fuerza(c), [x, y] = POS[id], [tx, ty] = destino(id), z = v(id, 'zoom');
+    haz(x, y, tx, ty, 6, 30 + (255 - z) * 0.35, c, a * 1.15);
+    if (ty > 600){ brillo(x, y, 70 * a + 20, c, a); } else brillo(x, y, 22, c, a);
+    if (ty > 380 && ty < 640) { const g = cx.createRadialGradient(tx, Math.min(ty, 590), 0, tx, Math.min(ty, 590), 90); g.addColorStop(0, rgba(c, 0.35 * a)); g.addColorStop(1, rgba(c, 0)); cx.fillStyle = g; cx.fillRect(tx - 100, Math.min(ty, 590) - 100, 200, 200); } });
+  // focos LED de los atriles delanteros: alumbran a la banda
+  const frente = [0, 0, 0];
+  CONF.frente_blanco.concat(CONF.frente_color).forEach(id => { const c = luzPar(id), a = fuerza(c), [x, y] = POS[id];
+    const izq = x < 640, blanco = CONF.frente_blanco.includes(id), tx = blanco ? 640 + (izq ? -60 : 60) : (izq ? 420 : 860), ty = 470;
+    haz(x, y, tx, ty, 7, 70, c, a * 0.8); brillo(x, y, 20, c, a);
+    const g = cx.createRadialGradient(tx, 515, 0, tx, 515, 150); g.addColorStop(0, rgba(c, 0.18 * a)); g.addColorStop(1, rgba(c, 0)); cx.fillStyle = g; cx.fillRect(tx - 160, 365, 320, 300);
+    frente[0] += c[0] * 0.18; frente[1] += c[1] * 0.18; frente[2] += c[2] * 0.18; });
+  cx.globalCompositeOperation = 'source-over';
+  // la banda, a contraluz y tenida por el frente
+  const pc = [Math.min(150, 14 + frente[0] * 0.35), Math.min(150, 12 + frente[1] * 0.35), Math.min(150, 16 + frente[2] * 0.35)];
+  BANDA.forEach(([x, y, k]) => persona(x, y, k, rgba(pc, 1)));
+  // cuerpos de los equipos
+  cx.fillStyle = '#3a3644';
+  Object.keys(POS).forEach(id => { const [x, y] = POS[id]; if (id.indexOf('cab') === 0) { cx.fillRect(x - 10, y - 4, 20, 14); } else cx.fillRect(x - 9, y, 18, 8); });
+  // publico
+  cx.fillStyle = '#030305'; for (let i = 0; i < 26; i++){ const x = 20 + i * 50 + (i % 2) * 12, y = 690 + (i % 3) * 8; cx.beginPath(); cx.arc(x, y - 30, 16, 0, 7); cx.fill(); cx.fillRect(x - 24, y - 16, 48, 60); }
+}
+function pintarEquipos(){
+  const html = CONF.grupos.map(g => { const c = g.tipo === 'cabeza' ? luzCab(g.id) : luzPar(g.id), k = Math.max(...c) || 1;
+    const vis = c.map(x => Math.round(x / k * 255)); return `<div><i style="background:${fuerza(c) > 0.02 ? rgba(vis, 1) : '#000'}"></i>${g.id}<span>${Math.round(v(g.id, 'dimmer') / 2.55)}%</span></div>`; }).join('');
+  $('eq').innerHTML = html;
+}
+// ---------- bucle ----------
+let tEq = 0;
+function cuadro(now){
+  if (pista && tocando){
+    if (audio){ if (pendiente == null && !audio.seeking) s = audio.currentTime - AUDIO[pista.id].off; } else s = now / 1000 - tSin;
+    if (!audio && s >= durDe(pista)){ s = durDe(pista); tocando = false; $('play').textContent = '▶ Play'; }
+  }
+  if (pista){
+    if (s < sUlt - 0.5 || s > sUlt + 2) rearmar();
+    else { const k = cueEn(pista, s); if (k !== cueAct && k >= 0){ for (let j = Math.max(cueAct + 1, 0); j <= k; j++) ponerEscena(SHOW.porN(pista.c[j][1]), pista.c[j][0]); cueAct = k; } }
+    m.paso(Math.max(s, m.tiempo())); sUlt = s;
+  } else m.paso(m.tiempo() + 1 / 60);
+  dibujar(); pintarReloj();
+  if (now - tEq > 250){ tEq = now; pintarEquipos(); }
+  requestAnimationFrame(cuadro);
+}
+ponerEscena(0, 0); m.paso(3);
+requestAnimationFrame(cuadro);
+}
+</script>
