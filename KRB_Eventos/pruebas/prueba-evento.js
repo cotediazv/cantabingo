@@ -147,7 +147,10 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   mu = await muestrear(800); const conEst = mu.ef.includes('dj-estrobo');
   const parpadea = ESTD.length && ESTD.every(c => new Set(mu.s.map(q => v(q[1], c))).size > 1);
   const frenteQuieto = FB.every(c => new Set(mu.s.map(q => v(q[1], c))).size === 1 && mu.s[0][1][c - 1] > 0);
-  const otros = DIMS.filter(c => !ESTD.includes(c) && !FB.includes(c)), soloSuyos = otros.every(c => { const xs = mu.s.map(q => v(q[1], c)); let ch2 = 0; for (let i = 1; i < xs.length; i++) if (Math.abs(xs[i] - xs[i - 1]) > 80) ch2++; return ch2 < 3; });
+  // el resto no parpadea: se cuentan los cambios de direccion (sube / baja) de mas de 40, no cada muestra que cambia; asi el
+  // fundido de 0,09 s de un cambio de color del programa (que cae entre 2 o 3 muestras) cuenta una vez y no parece estrobo
+  const otros = DIMS.filter(c => !ESTD.includes(c) && !FB.includes(c)), soloSuyos = otros.every(c => { const xs = mu.s.map(q => v(q[1], c));
+    let ch2 = 0, dir = 0, last = xs[0]; for (let i = 1; i < xs.length; i++){ const d = xs[i] - last; if (Math.abs(d) > 40){ const nd = Math.sign(d); if (nd !== dir){ ch2++; dir = nd; } last = xs[i]; } } return ch2 < 3; });
   await p.mouse.up(); await sleep(600); mu = await muestrear(600);
   revisa('Estrobo', 'en una cancion el estrobo parpadea mientras se mantiene y se va al soltar', conEst && parpadea && !mu.ef.includes('dj-estrobo'), `con=${conEst} parpadea=${parpadea} despues=${mu.ef.join(',')}`);
   revisa('Estrobo', `el estrobo va solo en ${(conf.estrobo || []).join(', ')}: el frente sigue en blanco y el resto no parpadea`, frenteQuieto && soloSuyos, `frente=${frenteQuieto} resto=${soloSuyos}`);
