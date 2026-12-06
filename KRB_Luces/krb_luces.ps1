@@ -201,7 +201,9 @@ namespace KRB {
     // Ritmo de envio (Code 0, 6 dic): el uDMX es USB de baja velocidad y fallaban unos 3 envios por segundo. Se manda como mucho
     // Cuadros veces por segundo (30; antes cada vuelta, unas 50) y, si un envio falla, se espera Respiro ms antes de reintentar.
     // Se puede cambiar sin tocar el codigo con "udmx_cuadros" y "udmx_respiro_ms" en la seccion salida de luces.json.
-    public static int Cuadros = 30, Respiro = 60, Paquete = 128;
+    // Primera hora con 30 cuadros y 60 ms (6 dic, 06:00): 77 % de paquetes fallidos y 18 cortes, contra ~700 fallos y 0 cortes antes.
+    // Se vuelve al ritmo de antes (0 = sin tope ni respiro); los contadores de paquetes quedan para comparar.
+    public static int Cuadros = 0, Respiro = 0, Paquete = 128;
     static DateTime ultimoIntento = DateTime.MinValue, noAntes = DateTime.MinValue;
     public static int SeguidosMal = 0;                                // fallos seguidos (un envio bueno lo vuelve a 0); con 8 se da el cable por perdido
     public static long EnviosOk = 0, EnviosMal = 0;                 // paquetes (control transfers) bien y mal, para el resumen por hora
@@ -818,8 +820,8 @@ namespace KRB {
             Tramas++; fallos = 0;
           } catch (Exception e) {
             Error = e.Message; Errores++;
-            // con el respiro tras cada fallo, 8 fallos seguidos son medio segundo sin llegar (antes: 20 vueltas de 20 ms)
-            if (UDmx.SeguidosMal >= 8) { Conectado = false; }
+            // como antes de PR #16: mas de 20 vueltas seguidas con fallo (6 dic: con 8 fallos se daba el cable por perdido 18 veces por hora)
+            if (++fallos > 20) { Conectado = false; }
           }
           Thread.Sleep(20);
         }

@@ -10,6 +10,7 @@ class P {
     string dir = Path.Combine(Path.GetTempPath(), "krbcortes" + DateTime.Now.Ticks); Directory.CreateDirectory(dir);
     KRB.Bitacora.Carpeta = dir;
     MethodInfo rev = D.GetMethod("RevisarEstado", F);
+    int cu0 = KRB.UDmx.Cuadros, re0 = KRB.UDmx.Respiro; KRB.UDmx.Cuadros = 30; KRB.UDmx.Respiro = 60;   // el tope y el respiro se pueden poner en luces.json; por defecto van apagados
     // ---- 1. Al fallar un envio, el siguiente manda todo de nuevo de inmediato (no espera el refresco de 1 s) ----
     byte[] fr = new byte[513]; for (int i = 1; i <= 40; i++) fr[i] = (byte)(i * 5);
     U.GetField("previo", F).SetValue(null, (byte[])fr.Clone()); U.GetField("maxUsado", F).SetValue(null, 40);
@@ -38,6 +39,8 @@ class P {
     bool vuelve = KRB.UDmx.Enviar(g);
     Revisa("al volver el cable, manda el cuadro completo y los fallos seguidos vuelven a 0", vuelve && llamadas >= 1 && KRB.UDmx.SeguidosMal == 0, "paquetes " + llamadas + ", seguidos " + KRB.UDmx.SeguidosMal);
     KRB.UDmx.Prueba = null;
+    KRB.UDmx.Cuadros = cu0; KRB.UDmx.Respiro = re0;
+    Revisa("por defecto, sin tope de cuadros ni respiro (como antes del 6 dic)", cu0 == 0 && re0 == 0, cu0 + " cuadros, " + re0 + " ms");
     // ---- 2. Resumen de cortes por hora ----
     KRB.Dmx.Tipo = "udmx"; KRB.Dmx.Conectado = true; rev.Invoke(null, null);   // primera vez: fija la hora y "conectado"
     int h = DateTime.Now.Hour;
