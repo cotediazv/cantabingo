@@ -107,7 +107,7 @@ details.tp summary{color:var(--ink);margin:0}
     </div>
     <div class="mk-cols">
       <div><h3>Tus marcas <span id="mkN"></span></h3><div id="mkLista" class="mk-lista"></div></div>
-      <div><h3>Detectadas por el análisis</h3><div id="mkDet" class="mk-lista"></div></div>
+      <div><h3>Partes detectadas (voz, repetición y tema original)</h3><div id="mkDet" class="mk-lista"></div></div>
     </div>
   </section>
   <h2>Partes de cada canción</h2>
@@ -492,7 +492,7 @@ function pintarMarcas(){
   $('mkLista').querySelectorAll('[data-del]').forEach(el => el.onclick = () => { L.splice(+el.dataset.del, 1); pintarMarcas(); guardar(p.id); });
   const cu = cuenta(p);
   $('mkDet').innerHTML = CC[p.id].map(([seg, n, par]) => { const x = seg - cu, ok = par && par.ok;
-    return `<div class="mk-row mk-det"><span class="t">${escH(n + ' · ' + (par && par.parte ? par.parte : ''))}<br><small>${par && par.cp ? 'compás ' + par.cp + (par.tp > 1 ? ' tiempo ' + par.tp : '') + ' · ' : ''}${mmss(x)} · ${x <= 0.001 ? 'parte con el click' : `<span class="${ok ? 'conf' : 'dud'}">${ok ? 'CONFIRMADO' : 'DUDOSO'}</span>`}</small></span><button data-ir="${x}" title="Escuchar desde 2 compases antes">▶</button></div>`; }).join('');
+    return `<div class="mk-row mk-det"><span class="t">${escH(n + ' · ' + (par && par.parte ? par.parte : ''))}<br><small>${par && par.cp ? 'compás ' + par.cp + (par.tp > 1 ? ' tiempo ' + par.tp : '') + ' · ' : ''}${mmss(x)} · ${x <= 0.001 ? 'parte con el click' : `<span class="${ok ? 'conf' : 'dud'}">${ok ? 'CONFIRMADO' : 'DUDOSO'}</span>`}${par && par.fu ? ' · según: ' + escH(par.fu) : ''}</small></span><button data-ir="${x}" title="Escuchar desde 2 compases antes">▶</button></div>`; }).join('');
   $('mkDet').querySelectorAll('[data-ir]').forEach(el => el.onclick = () => escuchar(+el.dataset.ir));
 }
 $('mkCambio').onclick = marcar;

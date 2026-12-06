@@ -1,192 +1,221 @@
-ESTUDIO DE PARTES · Show 80s (Code 4, 6 dic). Grilla de pulsos medida en el audio del ensayo; cada cambio cuadrado al tiempo 1 del compas y adelantado 50 ms.
-CONFIRMADO = cae en el tiempo 1 (a menos de 1/4 de pulso) y la parte anterior dura un numero par de compases. DUDOSO = no cumple. El NOMBRE de la parte (estrofa, coro...) es estimado: lo confirman las marcas de Cote.
+ESTUDIO DE PARTES v9 · Show 80s (Code 4, 6 dic). QUE PARTE ES CADA UNA.
+Como se hizo (sin bajar audio con derechos): 1) la VOZ se separo del audio del ensayo con un separador de voz (spleeter, modelo de 2 pistas, en este computador);
+   donde entra la voz parte una parte cantada, donde no hay voz es intro, instrumental, solo o riff. 2) REPETICION: se compara la melodia de la voz compas a compas;
+   las partes que se repiten igual mas adelante (la misma distancia en compases) son la misma parte (estrofa 1 = estrofa 2, coro 1 = coro 2).
+   3) ORIGINAL: el orden de las partes de cada tema original, de lo que se de cada cancion (la busqueda en la web dio solo datos generales: Wikipedia,
+   Hooktheory, MusicRadar; no hay tablas de compases publicadas). 4) Lo que no se pudo decidir con 1 a 3 queda como estaba (energia) o DUDOSO.
+'dura' = compases que dura esa parte. Cada cambio esta en el tiempo 1 de su compas y adelantado 50 ms. 'segun' = que lo confirma: voz, repeticion, original, energia. 'antes' = donde estaba en la v8.
+Las marcas de Cote en el simulador mandan sobre todo esto.
+Total: 161 cambios, 145 con respaldo (voz, repeticion u original) y 16 DUDOSOS.
 
 == PISTA mix1
-  1 Wake Me Up Before You Go-Go · Intro: parte con el click (golpe 9)
-   Coro 1                         compás 10                         CONFIRMADO  (adelanto 54 ms)
-   Pre-coro 1                     compás 18            dura 8 comp. CONFIRMADO  (adelanto 63 ms)
-   Coro 2                         compás 25            dura 7 comp. DUDOSO  (adelanto 55 ms)
-   Pre-coro 2                     compás 42            dura 17 comp. DUDOSO  (adelanto 51 ms)
-   Coro 3                         compás 48            dura 6 comp. CONFIRMADO  (adelanto 57 ms)
-   Final                          compás 81            dura 33 comp. DUDOSO  (adelanto 25 ms)
- -- 2 Take On Me
-   Intro (bateria)                compás 1                          CONFIRMADO  (adelanto 50 ms)
-   Riff de teclado · estrobo full compás 3 tiempo 2                 DUDOSO  (adelanto 47 ms)
-   Estrofa 1                      compás 16            dura 15 comp. DUDOSO  (adelanto 51 ms)
-   Pre-coro 1                     compás 35            dura 19 comp. DUDOSO  (adelanto 57 ms)
-   Coro 1                         compás 41            dura 6 comp. CONFIRMADO  (adelanto 64 ms)
-   Pre-coro 2                     compás 57            dura 16 comp. CONFIRMADO  (adelanto 61 ms)
-   Coro 2                         compás 63            dura 6 comp. CONFIRMADO  (adelanto 69 ms)
- -- 3 Footloose
-   Estrofa 1                      compás 1                          CONFIRMADO  (adelanto 61 ms)
-   Coro 1                         compás 32            dura 31 comp. DUDOSO  (adelanto 55 ms)
-   Estrofa 2                      compás 55            dura 23 comp. DUDOSO  (adelanto 68 ms)
-   Pre-coro                       compás 63            dura 8 comp. CONFIRMADO  (adelanto 66 ms)
-   Coro 2                         compás 71            dura 8 comp. CONFIRMADO  (adelanto 69 ms)
-   Interludio                     compás 89            dura 18 comp. CONFIRMADO  (adelanto 56 ms)
-   Final                          compás 96            dura 7 comp. DUDOSO  (adelanto 64 ms)
- -- 4 Una luna de miel en la mano
-   Estrofa 1                      compás 1                          CONFIRMADO  (adelanto 68 ms)
-   Pre-coro 1                     compás 27            dura 26 comp. CONFIRMADO  (adelanto 66 ms)
-   Coro 1                         compás 33            dura 6 comp. CONFIRMADO  (adelanto 58 ms)
-   Estrofa 2                      compás 41            dura 8 comp. CONFIRMADO  (adelanto 57 ms)
-   Interludio                     compás 65            dura 24 comp. CONFIRMADO  (adelanto 61 ms)
-   Pre-coro 2                     compás 73            dura 8 comp. CONFIRMADO  (adelanto 49 ms)
-   Coro 2                         compás 81            dura 8 comp. CONFIRMADO  (adelanto 52 ms)
- -- 5 Persiana americana
-   Estrofa 1                      compás 1                          CONFIRMADO  (adelanto 52 ms)
-   Pre-coro 1                     compás 13            dura 12 comp. CONFIRMADO  (adelanto 65 ms)
-   Coro 1                         compás 21            dura 8 comp. CONFIRMADO  (adelanto 67 ms)
-   Pre-coro 2                     compás 27            dura 6 comp. CONFIRMADO  (adelanto 64 ms)
-   Coro 2                         compás 32            dura 5 comp. DUDOSO  (adelanto 68 ms)
-   Pre-coro 3                     compás 37            dura 5 comp. DUDOSO  (adelanto 63 ms)
-   Coro 3                         compás 45            dura 8 comp. CONFIRMADO  (adelanto 62 ms)
-   Pre-coro 4                     compás 51            dura 6 comp. CONFIRMADO  (adelanto 62 ms)
-   Coro 4                         compás 56            dura 5 comp. DUDOSO  (adelanto 55 ms)
-   Estrofa 2                      compás 61            dura 5 comp. DUDOSO  (adelanto 52 ms)
-   Pre-coro 5                     compás 69            dura 8 comp. CONFIRMADO  (adelanto 67 ms)
-   Coro 5                         compás 76            dura 7 comp. DUDOSO  (adelanto 68 ms)
-   Interludio 1                   compás 83            dura 7 comp. DUDOSO  (adelanto 65 ms)
-   Estrofa 3                      compás 101           dura 18 comp. CONFIRMADO  (adelanto 61 ms)
-   Interludio 2                   compás 105           dura 4 comp. CONFIRMADO  (adelanto 52 ms)
-   Final                          compás 110           dura 5 comp. DUDOSO  (adelanto 56 ms)
+-- 1 Wake Me Up Before You Go-Go (Wham!)
+   Original: intro (jitterbug), estrofa, pre-coro, coro, estrofa 2, pre-coro, coro, puente (jitterbug), coros al final.
+   Intro (jitterbug)              inicio de la cancion     dura 8 comp.   segun: voz                          
+   Estrofa 1                      compas 9                 dura 8 comp.   segun: voz + repeticion             (antes: Coro 1 en el compas 10)
+   Pre-coro 1                     compas 17                dura 8 comp.   segun: repeticion + original        (antes: Pre-coro 1 en el compas 18)
+   Coro 1                         compas 25                dura 14 comp.  segun: repeticion + original        (antes: Coro 2 en el compas 25)
+   Puente (jitterbug)             compas 39                dura 10 comp.  segun: voz + repeticion             (antes: Pre-coro 2 en el compas 42)
+   Estrofa 2                      compas 49                dura 8 comp.   segun: repeticion                   (antes: Coro 3 en el compas 48)
+   Pre-coro 2                     compas 57                dura 8 comp.   segun: repeticion                   
+   Coro 2                         compas 65                dura 14 comp.  segun: repeticion                   
+   Final                          compas 79                dura 5 comp.   segun: repeticion + DUDOSO          (antes: Final en el compas 81)
+-- 2 Take On Me (a-ha)
+   Original: intro de bateria y riff de teclado, estrofa, pre-coro (sube), coro con notas largas, riff, estrofa 2, pre-coro, coro, instrumental con riff, coro y final. Wikipedia: forma estrofa-coro con puente antes del final.
+   Intro (bateria)                inicio de la cancion     dura 2 comp.   segun: original                     
+   Riff de teclado · estrobo full compas 3                 dura 13 comp.  segun: original                     
+   Estrofa 1                      compas 16                dura 8 comp.   segun: voz + repeticion             
+   Pre-coro 1                     compas 24                dura 8 comp.   segun: repeticion + original        
+   Coro 1                         compas 32                dura 12 comp.  segun: repeticion + original        (antes: Pre-coro 1 en el compas 35)
+   Estrofa 2                      compas 44                dura 8 comp.   segun: voz + repeticion             (antes: Coro 1 en el compas 41)
+   Pre-coro 2                     compas 52                dura 8 comp.   segun: repeticion                   
+   Coro 2                         compas 60                dura 10 comp.  segun: repeticion                   (antes: Pre-coro 2 en el compas 57)
+-- 3 Footloose (Kenny Loggins)
+   Original: intro de guitarra, estrofa, pre-coro (sube con bajo en escalera y PARA en seco), coro largo, estrofa 2, pre-coro, coro, solo, coro final. MusicRadar describe el parón antes del coro.
+   Intro                          inicio de la cancion     dura 14 comp.  segun: voz                          
+   Estrofa 1                      compas 15                dura 16 comp.  segun: voz                          
+   Pre-coro 1                     compas 31                dura 6 comp.   segun: voz + DUDOSO                 (antes: Coro 1 en el compas 32)
+   Coro 1                         compas 37                dura 18 comp.  segun: voz + repeticion + original  
+   Interludio                     compas 55                dura 5 comp.   segun: voz                          (antes: Estrofa 2 en el compas 55)
+   Estrofa 2                      compas 60                dura 12 comp.  segun: voz                          (antes: Pre-coro en el compas 63)
+   Pre-coro 2                     compas 72                dura 6 comp.   segun: repeticion                   (antes: Coro 2 en el compas 71)
+   Coro 2                         compas 78                dura 18 comp.  segun: repeticion                   
+   Final                          compas 96                dura 7 comp.   segun: repeticion + voz             
+-- 4 Una luna de miel en la mano (Virus)
+   Original: intro, estrofas, coro, instrumentales. No tengo el detalle de compases de este tema: nombres por la voz y la energia.
+   Intro                          inicio de la cancion     dura 15 comp.  segun: voz                          
+   Estrofa 1                      compas 16                dura 16 comp.  segun: voz                          
+   Coro 1                         compas 32                dura 7 comp.   segun: energia + DUDOSO             (antes: Coro 1 en el compas 33)
+   Interludio 1                   compas 39                dura 9 comp.   segun: voz                          (antes: Estrofa 2 en el compas 41)
+   Estrofa 2                      compas 48                dura 8 comp.   segun: voz                          
+   Interludio 2                   compas 56                dura 8 comp.   segun: voz                          
+   Coro 2                         compas 64                dura 16 comp.  segun: voz + DUDOSO                 (antes: Interludio en el compas 65)
+   Coro 3                         compas 80                dura 7 comp.   segun: voz + DUDOSO                 (antes: Coro 2 en el compas 81)
+-- 5 Persiana americana (Soda Stereo)
+   Original: intro con riff, estrofas, coro, solo de guitarra largo a la mitad, coro y final instrumental.
+   Intro                          inicio de la cancion     dura 11 comp.  segun: voz                          
+   Estrofa 1                      compas 12                dura 9 comp.   segun: voz                          (antes: Pre-coro 1 en el compas 13)
+   Coro 1                         compas 21                dura 12 comp.  segun: energia + repeticion         
+   Estrofa 2                      compas 33                dura 12 comp.  segun: energia + DUDOSO             (antes: Coro 2 en el compas 32)
+   Coro 2                         compas 45                dura 16 comp.  segun: energia                      (antes: Coro 3 en el compas 45)
+   Interludio (solo)              compas 61                dura 14 comp.  segun: voz                          (antes: Estrofa 2 en el compas 61)
+   Coro 3                         compas 75                dura 14 comp.  segun: voz + repeticion             (antes: Coro 5 en el compas 76)
+   Estrofa 3                      compas 89                dura 12 comp.  segun: repeticion                   
+   Coro 4                         compas 101               dura 8 comp.   segun: repeticion + energia         (antes: Estrofa 3 en el compas 101)
+   Final                          compas 109               dura 11 comp.  segun: voz                          (antes: Final en el compas 110)
 == PISTA mix3
-  6 Need You Tonight · Intro: parte con el click (golpe 9)
-   Estrofa 1                      compás 6                          CONFIRMADO  (adelanto 53 ms)
-   Interludio                     compás 14            dura 8 comp. CONFIRMADO  (adelanto 58 ms)
-   Estrofa 2                      compás 20            dura 6 comp. CONFIRMADO  (adelanto 66 ms)
-   Pre-coro                       compás 29            dura 9 comp. DUDOSO  (adelanto 60 ms)
-   Coro                           compás 37            dura 8 comp. CONFIRMADO  (adelanto 51 ms)
- -- 7 I Want to Break Free
-   Estrofa                        compás 1                          CONFIRMADO  (adelanto 51 ms)
-   Puente                         compás 11            dura 10 comp. CONFIRMADO  (adelanto 52 ms)
-   Pre-coro                       compás 19            dura 8 comp. CONFIRMADO  (adelanto 72 ms)
-   Coro                           compás 26            dura 7 comp. DUDOSO  (adelanto 62 ms)
-   Final                          compás 38            dura 12 comp. CONFIRMADO  (adelanto 65 ms)
- -- 8 Billie Jean
-   Intro                          fuera de grilla                   DUDOSO  (adelanto 50 ms)
-   Estrofa 1                      compás 10                         CONFIRMADO  (adelanto 47 ms)
-   Pre-coro 1                     compás 34            dura 24 comp. CONFIRMADO  (adelanto 58 ms)
-   Coro 1                         compás 41            dura 7 comp. DUDOSO  (adelanto 61 ms)
-   Estrofa 2                      compás 50            dura 9 comp. DUDOSO  (adelanto 64 ms)
-   Pre-coro 2                     compás 74            dura 24 comp. CONFIRMADO  (adelanto 48 ms)
-   Coro 2                         compás 80            dura 6 comp. CONFIRMADO  (adelanto 59 ms)
-   Estrofa 3                      compás 96            dura 16 comp. CONFIRMADO  (adelanto 65 ms)
- -- 9 Girls Just Want to Have Fun
-   Estrofa 1                      compás 1                          CONFIRMADO  (adelanto 50 ms)
-   Coro 1                         compás 17            dura 16 comp. CONFIRMADO  (adelanto 49 ms)
-   Estrofa 2                      compás 21            dura 4 comp. CONFIRMADO  (adelanto 51 ms)
-   Pre-coro 1                     compás 25            dura 4 comp. CONFIRMADO  (adelanto 46 ms)
-   Coro 2                         compás 30            dura 5 comp. DUDOSO  (adelanto 75 ms)
-   Estrofa 3                      compás 34            dura 4 comp. CONFIRMADO  (adelanto 59 ms)
-   Pre-coro 2                     compás 45            dura 11 comp. DUDOSO  (adelanto 48 ms)
-   Coro 3                         compás 53            dura 8 comp. CONFIRMADO  (adelanto 76 ms)
-   Estrofa 4                      compás 73            dura 20 comp. CONFIRMADO  (adelanto 47 ms)
-   Final                          compás 77            dura 4 comp. CONFIRMADO  (adelanto 61 ms)
- -- 10 Kiss
-   Intro                          fuera de grilla                   DUDOSO  (adelanto 50 ms)
-   Estrofa 1                      compás 13                         CONFIRMADO  (adelanto 53 ms)
-   Pre-coro 1                     compás 17            dura 4 comp. CONFIRMADO  (adelanto 51 ms)
-   Coro 1                         compás 23            dura 6 comp. CONFIRMADO  (adelanto 51 ms)
-   Estrofa 2                      compás 27            dura 4 comp. CONFIRMADO  (adelanto 57 ms)
-   Corte                          compás 27 tiempo 3                CONFIRMADO  (adelanto 53 ms)
-   Golpe                          compás 28            dura 1 comp. DUDOSO  (adelanto 51 ms)
-   Estrofa 2                      compás 28 tiempo 2                DUDOSO  (adelanto 20 ms)
-   Puente                         compás 32            dura 4 comp. CONFIRMADO  (adelanto 53 ms)
-   Pre-coro 2                     compás 40            dura 8 comp. CONFIRMADO  (adelanto 66 ms)
-   Coro 2                         compás 46            dura 6 comp. CONFIRMADO  (adelanto 60 ms)
- -- 11 Livin' on a Prayer
-   Intro                          compás 1                          CONFIRMADO  (adelanto 49 ms)
-   Estrofa 1                      compás 13            dura 12 comp. CONFIRMADO  (adelanto 59 ms)
-   Interludio 1                   compás 17            dura 4 comp. CONFIRMADO  (adelanto 49 ms)
-   Estrofa 2                      compás 21            dura 4 comp. CONFIRMADO  (adelanto 51 ms)
-   Interludio 2                   compás 25            dura 4 comp. CONFIRMADO  (adelanto 46 ms)
-   Estrofa 3                      compás 29            dura 4 comp. CONFIRMADO  (adelanto 62 ms)
-   Interludio 3                   compás 59            dura 30 comp. CONFIRMADO  (adelanto 52 ms)
-   Pre-coro                       compás 63            dura 4 comp. CONFIRMADO  (adelanto 47 ms)
-   Coro 1                         compás 69            dura 6 comp. CONFIRMADO  (adelanto 59 ms)
-   Interludio 4                   compás 79            dura 10 comp. CONFIRMADO  (adelanto 60 ms)
-   Coro 2                         compás 88            dura 9 comp. DUDOSO  (adelanto 46 ms)
-   Interludio 5                   compás 109           dura 21 comp. DUDOSO  (adelanto 62 ms)
-   Final                          compás 114           dura 5 comp. DUDOSO  (adelanto 46 ms)
+-- 6 Need You Tonight (INXS)
+   Original: intro de guitarra, estrofas habladas y cortas, puente, coro. La voz es esporadica: la voz sola no alcanza para separar estrofa y pre-coro.
+   Intro                          inicio de la cancion     dura 8 comp.   segun: voz                          
+   Estrofa 1                      compas 9                 dura 8 comp.   segun: voz                          (antes: Estrofa 1 en el compas 6)
+   Estrofa 2                      compas 17                dura 12 comp.  segun: voz + DUDOSO                 (antes: Interludio en el compas 14)
+   Pre-coro                       compas 29                dura 8 comp.   segun: energia                      
+   Coro                           compas 37                dura 12 comp.  segun: energia + voz                
+-- 7 I Want to Break Free (Queen)
+   Original: parte con 'I want to break free' (la voz entra de inmediato), estrofa, puente, solo de sintetizador, final instrumental.
+   Estrofa 1                      inicio de la cancion     dura 10 comp.  segun: voz                          
+   Estrofa 2                      compas 11                dura 8 comp.   segun: energia + DUDOSO             (antes: Puente en el compas 11)
+   Pre-coro                       compas 19                dura 7 comp.   segun: energia                      
+   Coro                           compas 26                dura 12 comp.  segun: voz + energia                
+   Final                          compas 38                dura 8 comp.   segun: voz                          
+-- 8 Billie Jean (Michael Jackson)
+   Original: intro de bateria y bajo, estrofa (dos mitades iguales), pre-coro, coro, estrofa 2, pre-coro, coro, coros al final.
+   Intro                          inicio de la cancion     dura 9 comp.   segun: voz                          
+   Estrofa 1                      compas 10                dura 24 comp.  segun: voz + repeticion             
+   Pre-coro 1                     compas 34                dura 8 comp.   segun: energia + repeticion         
+   Coro 1                         compas 42                dura 8 comp.   segun: repeticion + original        (antes: Coro 1 en el compas 41)
+   Estrofa 2                      compas 50                dura 24 comp.  segun: repeticion                   
+   Pre-coro 2                     compas 74                dura 8 comp.   segun: repeticion + energia         
+   Coro 2                         compas 82                dura 14 comp.  segun: repeticion                   (antes: Coro 2 en el compas 80)
+   Final                          compas 96                dura 7 comp.   segun: energia                      (antes: Estrofa 3 en el compas 96)
+-- 9 Girls Just Want to Have Fun (Cyndi Lauper)
+   Original: intro de teclado, estrofa, pre-coro corto, coro, estrofa 2, pre-coro, coro, puente, instrumental, coros al final.
+   Intro                          inicio de la cancion     dura 9 comp.   segun: voz                          
+   Estrofa 1                      compas 10                dura 13 comp.  segun: voz + repeticion             
+   Estrofa 2                      compas 23                dura 8 comp.   segun: voz + repeticion             (antes: Estrofa 2 en el compas 21)
+   Pre-coro 1                     compas 31                dura 4 comp.   segun: original + DUDOSO            (antes: Coro 2 en el compas 30)
+   Coro 1                         compas 35                dura 10 comp.  segun: original + DUDOSO            (antes: Estrofa 3 en el compas 34)
+   Interludio                     compas 45                dura 8 comp.   segun: voz                          (antes: Pre-coro 2 en el compas 45)
+   Estrofa 3                      compas 53                dura 8 comp.   segun: voz + repeticion             (antes: Coro 3 en el compas 53)
+   Pre-coro 2                     compas 61                dura 4 comp.   segun: repeticion                   
+   Coro 2                         compas 65                dura 10 comp.  segun: repeticion                   
+   Final                          compas 75                dura 11 comp.  segun: repeticion                   (antes: Estrofa 4 en el compas 73)
+-- 10 Kiss (Prince)
+   Original: blues de 12 compases: estrofa de 12, coro de 12 que termina en un parón ('kiss'), guitarra, estrofa 2, coro.
+   Intro                          inicio de la cancion     dura 2 comp.   segun: voz                          
+   Estrofa 1                      compas 3                 dura 12 comp.  segun: voz                          
+   Coro 1                         compas 15                dura 13 comp.  segun: repeticion + original        (antes: Estrofa 1 en el compas 13)
+   Corte                          compas 27 tiempo 3                      segun: energia (corte medido)       (antes: Estrofa 2 en el compas 27)
+   Golpe                          compas 28                dura 3 comp.   segun: energia (corte medido)       
+   Guitarra (tras el corte)       compas 28 tiempo 2                      segun: voz                          (antes: Golpe en el compas 28)
+   Estrofa 2                      compas 31                dura 12 comp.  segun: voz + original               (antes: Puente en el compas 32)
+   Coro 2                         compas 43                dura 13 comp.  segun: repeticion + original        (antes: Pre-coro 2 en el compas 40)
+-- 11 Livin' on a Prayer (Bon Jovi)
+   Original: intro con talkbox, estrofa 1 (bajo y voz, suave), pre-coro, coro, estrofa 2, pre-coro, coro, solo, puente que sube, coro con cambio de tono, final.
+   Intro (talkbox)                inicio de la cancion     dura 12 comp.  segun: voz                          
+   Estrofa 1                      compas 13                dura 12 comp.  segun: voz                          
+   Pre-coro 1                     compas 25                dura 4 comp.   segun: voz + repeticion             (antes: Interludio 2 en el compas 25)
+   Coro 1                         compas 29                dura 8 comp.   segun: voz + repeticion             (antes: Estrofa 3 en el compas 29)
+   Estrofa 2                      compas 37                dura 22 comp.  segun: voz                          
+   Pre-coro 2                     compas 59                dura 4 comp.   segun: repeticion                   (antes: Interludio 3 en el compas 59)
+   Coro 2                         compas 63                dura 14 comp.  segun: repeticion                   (antes: Pre-coro en el compas 63)
+   Solo                           compas 77                dura 11 comp.  segun: voz                          (antes: Interludio 4 en el compas 79)
+   Puente (sube)                  compas 88                dura 9 comp.   segun: voz + original               (antes: Coro 2 en el compas 88)
+   Coro 3 (cambio de tono)        compas 97                dura 12 comp.  segun: voz + original               
+   Final                          compas 109               dura 9 comp.   segun: voz                          (antes: Interludio 5 en el compas 109)
 == PISTA mix2
-  12 Nada personal · Estrofa: parte con el click (golpe 9)
-   Interludio                     compás 31                         CONFIRMADO  (adelanto 52 ms)
-   Pre-coro                       compás 43            dura 12 comp. CONFIRMADO  (adelanto 64 ms)
-   Coro                           compás 48            dura 5 comp. DUDOSO  (adelanto 46 ms)
-   Final                          compás 65            dura 17 comp. DUDOSO  (adelanto 53 ms)
- -- 13 Prófugos
-   Intro                          compás 1                          CONFIRMADO  (adelanto 49 ms)
-   Interludio 1                   compás 19            dura 18 comp. CONFIRMADO  (adelanto 55 ms)
-   Estrofa 1                      compás 23            dura 4 comp. CONFIRMADO  (adelanto 68 ms)
-   Coro 1                         compás 29            dura 6 comp. CONFIRMADO  (adelanto 59 ms)
-   Interludio 2                   compás 33            dura 4 comp. CONFIRMADO  (adelanto 54 ms)
-   Estrofa 2                      compás 41            dura 8 comp. CONFIRMADO  (adelanto 62 ms)
-   Interludio 3                   compás 45            dura 4 comp. CONFIRMADO  (adelanto 54 ms)
-   Pre-coro                       compás 49            dura 4 comp. CONFIRMADO  (adelanto 59 ms)
-   Coro 2                         compás 53            dura 4 comp. CONFIRMADO  (adelanto 63 ms)
-   Final                          compás 57            dura 4 comp. CONFIRMADO  (adelanto 48 ms)
- -- 14 Es por amor
-   Coro 1                         fuera de grilla                   DUDOSO  (adelanto 50 ms)
-   Interludio                     compás 19                         CONFIRMADO  (adelanto 51 ms)
-   Pre-coro                       compás 23            dura 4 comp. CONFIRMADO  (adelanto 52 ms)
-   Coro 2                         compás 27            dura 4 comp. CONFIRMADO  (adelanto 65 ms)
- -- 15 Nos siguen pegando abajo
-   Estrofa 1                      compás 1                          CONFIRMADO  (adelanto 61 ms)
-   Coro 1                         compás 19            dura 18 comp. CONFIRMADO  (adelanto 65 ms)
-   Estrofa 2                      compás 25            dura 6 comp. CONFIRMADO  (adelanto 58 ms)
-   Coro 2                         compás 32            dura 7 comp. DUDOSO  (adelanto 63 ms)
-   Estrofa 3                      compás 48            dura 16 comp. CONFIRMADO  (adelanto 46 ms)
-   Puente                         compás 55            dura 7 comp. DUDOSO  (adelanto 54 ms)
-   Coro 3                         compás 66            dura 11 comp. DUDOSO  (adelanto 50 ms)
-   Estrofa 4                      compás 72            dura 6 comp. CONFIRMADO  (adelanto 70 ms)
+-- 12 Nada personal (Soda Stereo)
+   Original: intro larga, estrofa, coro, estrofa, coro, final.
+   Intro                          inicio de la cancion     dura 11 comp.  segun: voz                          
+   Estrofa 1                      compas 12                dura 17 comp.  segun: voz                          
+   Coro 1                         compas 29                dura 12 comp.  segun: repeticion                   (antes: Interludio en el compas 31)
+   Estrofa 2                      compas 41                dura 12 comp.  segun: repeticion                   (antes: Pre-coro en el compas 43)
+   Coro 2                         compas 53                dura 12 comp.  segun: repeticion                   
+   Final                          compas 65                dura 7 comp.   segun: energia                      
+-- 13 Prófugos (Soda Stereo)
+   Original: intro, estrofa, coro, instrumental, estrofa, pre-coro, coro, final.
+   Intro                          inicio de la cancion     dura 16 comp.  segun: voz                          
+   Estrofa 1                      compas 17                dura 12 comp.  segun: voz                          (antes: Interludio 1 en el compas 19)
+   Coro 1                         compas 29                dura 4 comp.   segun: energia                      
+   Interludio                     compas 33                dura 8 comp.   segun: voz                          (antes: Interludio 2 en el compas 33)
+   Estrofa 2                      compas 41                dura 8 comp.   segun: voz                          
+   Pre-coro                       compas 49                dura 4 comp.   segun: energia                      
+   Coro 2                         compas 53                dura 4 comp.   segun: energia                      
+   Final                          compas 57                dura 12 comp.  segun: energia                      
+-- 14 Es por amor
+   Balada lenta (66 pulsos por minuto): intro libre sin pulso, estrofa, coro, instrumental, coro.
+   Intro (libre)                  inicio de la cancion     dura 9 comp.   segun: voz                          
+   Estrofa 1                      entra la voz (antes de la grilla)                segun: voz                          
+   Coro 1                         compas 10                dura 11 comp.  segun: voz + DUDOSO                 
+   Interludio                     compas 21                dura 4 comp.   segun: voz                          (antes: Interludio en el compas 19)
+   Coro 2                         compas 25                dura 9 comp.   segun: voz                          (antes: Pre-coro en el compas 23)
+-- 15 Nos siguen pegando abajo (Charly García)
+   Original: intro, estrofa, coro, instrumental, estrofa, coro, puente, coro.
+   Intro                          inicio de la cancion     dura 7 comp.   segun: voz                          
+   Estrofa 1                      compas 8                 dura 11 comp.  segun: voz + repeticion             
+   Coro 1                         compas 19                dura 5 comp.   segun: energia + repeticion         
+   Interludio 1                   compas 24                dura 7 comp.   segun: voz                          (antes: Estrofa 2 en el compas 25)
+   Estrofa 2                      compas 31                dura 11 comp.  segun: voz + repeticion             (antes: Coro 2 en el compas 32)
+   Coro 2                         compas 42                dura 5 comp.   segun: repeticion                   
+   Interludio 2                   compas 47                dura 11 comp.  segun: voz                          (antes: Estrofa 3 en el compas 48)
+   Puente                         compas 58                dura 7 comp.   segun: voz                          (antes: Puente en el compas 55)
+   Coro 3                         compas 65                dura 14 comp.  segun: voz                          (antes: Coro 3 en el compas 66)
 == PISTA koml
-  16 Kiss on My List · Intro: parte con el click (golpe 9)
-   Estrofa 1                      compás 10                         CONFIRMADO  (adelanto 61 ms)
-   Interludio 1                   compás 24            dura 14 comp. CONFIRMADO  (adelanto 42 ms)
-   Coro 1                         compás 36            dura 12 comp. CONFIRMADO  (adelanto 46 ms)
-   Estrofa 2                      compás 53            dura 17 comp. DUDOSO  (adelanto 61 ms)
-   Coro 2                         compás 66            dura 13 comp. DUDOSO  (adelanto 66 ms)
-   Estrofa 3                      compás 90            dura 24 comp. CONFIRMADO  (adelanto 60 ms)
-   Interludio 2                   compás 96            dura 6 comp. CONFIRMADO  (adelanto 45 ms)
-   Pre-coro                       compás 102           dura 6 comp. CONFIRMADO  (adelanto 35 ms)
-   Coro 3                         compás 108           dura 6 comp. CONFIRMADO  (adelanto 59 ms)
+-- 16 Kiss on My List (Hall & Oates)
+   Original: intro, estrofa, pre-coro, coro, estrofa 2, pre-coro, coro, solo de teclado, coro final.
+   Intro                          inicio de la cancion     dura 9 comp.   segun: voz                          
+   Estrofa 1                      compas 10                dura 19 comp.  segun: voz                          
+   Pre-coro 1                     compas 29                dura 4 comp.   segun: voz + repeticion             
+   Coro 1                         compas 33                dura 16 comp.  segun: voz + repeticion             (antes: Coro 1 en el compas 36)
+   Estrofa 2                      compas 49                dura 20 comp.  segun: energia                      (antes: Estrofa 2 en el compas 53)
+   Pre-coro 2                     compas 69                dura 4 comp.   segun: repeticion                   (antes: Coro 2 en el compas 66)
+   Coro 2                         compas 73                dura 16 comp.  segun: repeticion                   
+   Interludio (solo)              compas 89                dura 19 comp.  segun: voz                          (antes: Estrofa 3 en el compas 90)
+   Coro 3                         compas 108               dura 15 comp.  segun: voz                          
 == PISTA mix4
-  17 Lamento boliviano · Estrofa 1: parte con el click (golpe 9)
-   Coro 1                         compás 21                         CONFIRMADO  (adelanto 59 ms)
-   Puente                         compás 27            dura 6 comp. CONFIRMADO  (adelanto 55 ms)
-   Estrofa 2                      compás 31            dura 4 comp. CONFIRMADO  (adelanto 57 ms)
-   Coro 2                         compás 35            dura 4 comp. CONFIRMADO  (adelanto 59 ms)
-   Estrofa 3                      compás 39            dura 4 comp. CONFIRMADO  (adelanto 60 ms)
-   Coro 3                         compás 45            dura 6 comp. CONFIRMADO  (adelanto 45 ms)
- -- 18 Te vi en un tren
-   Intro                          compás 1                          CONFIRMADO  (adelanto 74 ms)
-   Estrofa 1                      compás 7             dura 6 comp. CONFIRMADO  (adelanto 69 ms)
-   Coro                           compás 17            dura 10 comp. CONFIRMADO  (adelanto 59 ms)
-   Estrofa 2                      compás 31            dura 14 comp. CONFIRMADO  (adelanto 63 ms)
-   Final                          compás 37            dura 6 comp. CONFIRMADO  (adelanto 64 ms)
- -- 19 El extraño de pelo largo
-   Coro                           compás 1                          CONFIRMADO  (adelanto 52 ms)
-   Final                          compás 20            dura 19 comp. DUDOSO  (adelanto 53 ms)
- -- 20 La muralla verde
-   Coro 1                         compás 1                          CONFIRMADO  (adelanto 61 ms)
-   Pre-coro                       compás 15            dura 14 comp. CONFIRMADO  (adelanto 41 ms)
-   Coro 2                         compás 19            dura 4 comp. CONFIRMADO  (adelanto 51 ms)
-   Final                          compás 50            dura 31 comp. DUDOSO  (adelanto 72 ms)
+-- 17 Lamento boliviano (Enanitos Verdes)
+   Original: intro de guitarra, estrofa, coro ('y yo estoy aqui...'), puente, estrofa, coro. La voz no para en todo el tramo: los cambios internos siguen el analisis de energia.
+   Intro                          inicio de la cancion     dura 6 comp.   segun: voz                          
+   Estrofa 1                      compas 7                 dura 14 comp.  segun: voz                          
+   Coro 1                         compas 21                dura 6 comp.   segun: energia                      
+   Puente                         compas 27                dura 4 comp.   segun: energia                      
+   Estrofa 2                      compas 31                dura 4 comp.   segun: energia                      
+   Coro 2                         compas 35                dura 4 comp.   segun: energia                      
+   Estrofa 3                      compas 39                dura 6 comp.   segun: energia                      
+   Coro 3                         compas 45                dura 2 comp.   segun: energia                      
+-- 18 Te vi en un tren (Enanitos Verdes)
+   Original: intro, estrofa, coro, solo de guitarra, final.
+   Intro                          inicio de la cancion     dura 5 comp.   segun: voz                          
+   Estrofa 1                      compas 6                 dura 11 comp.  segun: voz                          (antes: Estrofa 1 en el compas 7)
+   Coro                           compas 17                dura 15 comp.  segun: energia                      
+   Interludio (solo)              compas 32                dura 5 comp.   segun: voz                          (antes: Estrofa 2 en el compas 31)
+   Final                          compas 37                dura 6 comp.   segun: energia                      
+-- 19 El extraño de pelo largo (Enanitos Verdes)
+   En el ensayo es solo el coro y el cierre.
+   Coro                           inicio de la cancion     dura 19 comp.  segun: voz                          
+   Final                          compas 20                dura 10 comp.  segun: energia + DUDOSO             
+-- 20 La muralla verde (Enanitos Verdes)
+   Original: coro, pre-coro, coro, solo de guitarra, final.
+   Coro 1                         inicio de la cancion     dura 14 comp.  segun: voz                          
+   Pre-coro                       compas 15                dura 4 comp.   segun: energia                      
+   Coro 2                         compas 19                dura 18 comp.  segun: energia                      
+   Interludio (solo)              compas 37                dura 13 comp.  segun: voz                          
+   Final                          compas 50                dura 3 comp.   segun: energia                      
 == PISTA jcge
-  22 Just Can't Get Enough · Estrofa 1: parte con el click (golpe 9)
-   Puente                         compás 6                          CONFIRMADO  (adelanto 54 ms)
-   Estrofa 2                      compás 14            dura 8 comp. CONFIRMADO  (adelanto 60 ms)
-   Interludio 1                   compás 22            dura 8 comp. CONFIRMADO  (adelanto 58 ms)
-   Estrofa 3                      compás 26            dura 4 comp. CONFIRMADO  (adelanto 62 ms)
-   Interludio 2                   compás 34            dura 8 comp. CONFIRMADO  (adelanto 59 ms)
-   Estrofa 4                      compás 46            dura 12 comp. CONFIRMADO  (adelanto 58 ms)
-   Interludio 3                   compás 54            dura 8 comp. CONFIRMADO  (adelanto 54 ms)
-   Estrofa 5                      compás 58            dura 4 comp. CONFIRMADO  (adelanto 48 ms)
-   Interludio 4                   compás 82            dura 24 comp. CONFIRMADO  (adelanto 51 ms)
-   Estrofa 6                      compás 86            dura 4 comp. CONFIRMADO  (adelanto 55 ms)
-   Pre-coro                       compás 94            dura 8 comp. CONFIRMADO  (adelanto 61 ms)
-   Coro 1                         compás 98            dura 4 comp. CONFIRMADO  (adelanto 53 ms)
-   Estrofa 7                      compás 102           dura 4 comp. CONFIRMADO  (adelanto 47 ms)
-   Coro 2                         compás 106           dura 4 comp. CONFIRMADO  (adelanto 62 ms)
-   Final                          compás 110           dura 4 comp. CONFIRMADO  (adelanto 66 ms)
+-- 22 Just Can't Get Enough (Depeche Mode)
+   Original: intro con el riff de sintetizador, estrofa, coro corto, riff, estrofa, coro, riff, estrofa, coro, riff, coros al final (el coro corto se repite cada 4 compases).
+   Intro (riff)                   inicio de la cancion     dura 12 comp.  segun: voz                          
+   Estrofa 1                      compas 13                dura 8 comp.   segun: voz + repeticion             (antes: Estrofa 2 en el compas 14)
+   Coro 1                         compas 21                dura 4 comp.   segun: original + DUDOSO            (antes: Interludio 1 en el compas 22)
+   Interludio 1 (riff)            compas 25                dura 8 comp.   segun: voz                          (antes: Estrofa 3 en el compas 26)
+   Estrofa 2                      compas 33                dura 8 comp.   segun: voz + repeticion             (antes: Interludio 2 en el compas 34)
+   Coro 2                         compas 41                dura 4 comp.   segun: original + DUDOSO            
+   Interludio 2 (riff)            compas 45                dura 8 comp.   segun: voz                          (antes: Estrofa 4 en el compas 46)
+   Estrofa 3                      compas 53                dura 8 comp.   segun: voz + DUDOSO                 (antes: Interludio 3 en el compas 54)
+   Coro 3                         compas 61                dura 12 comp.  segun: DUDOSO                       (antes: Estrofa 5 en el compas 58)
+   Estrofa 4                      compas 73                dura 8 comp.   segun: repeticion                   
+   Coro 4                         compas 81                dura 4 comp.   segun: repeticion                   (antes: Interludio 4 en el compas 82)
+   Interludio 3 (riff)            compas 85                dura 12 comp.  segun: voz                          (antes: Estrofa 6 en el compas 86)
+   Coro final                     compas 97                dura 16 comp.  segun: voz + repeticion             (antes: Coro 1 en el compas 98)
+
+Sexo y Don't Stop Believin': sin grabacion del ensayo, siguen con el bpm del disco (SUPUESTOS).
