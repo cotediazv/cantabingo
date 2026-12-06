@@ -1,41 +1,41 @@
 OK    simulador/index.html del evento esta armado con el programa, luces.json, panel y motor.js de ahora
-OK    Previa: los 512 canales iguales al motor real (126 muestras en 4 s) — diferencia maxima 1
-OK    1 · Wake Me Up Before You Go-Go: los 512 canales iguales al motor real (127 muestras en 4 s) — diferencia maxima 2
-OK    4 · Una luna de miel en la mano: los 512 canales iguales al motor real (127 muestras en 4 s) — diferencia maxima 2
-OK    6 · Need You Tonight: los 512 canales iguales al motor real (127 muestras en 4 s) — diferencia maxima 1
-OK    9 · Girls Just Want to Have Fun: los 512 canales iguales al motor real (127 muestras en 4 s) — diferencia maxima 2
-OK    12 · Nada personal: los 512 canales iguales al motor real (126 muestras en 4 s) — diferencia maxima 1
-OK    13 · Prófugos: los 512 canales iguales al motor real (126 muestras en 4 s) — diferencia maxima 1
-OK    16 · Kiss on My List: los 512 canales iguales al motor real (126 muestras en 4 s) — diferencia maxima 1
-OK    16 · Kiss on My List: los 512 canales iguales al motor real (127 muestras en 4 s) — diferencia maxima 1
-OK    17 · Lamento boliviano: los 512 canales iguales al motor real (127 muestras en 4 s) — diferencia maxima 1
-OK    18 · Te vi en un tren: los 512 canales iguales al motor real (126 muestras en 4 s) — diferencia maxima 1
-OK    21 · Sexo: los 512 canales iguales al motor real (126 muestras en 4 s) — diferencia maxima 2
+OK    Previa: los 512 canales iguales al motor real (127 muestras en 4 s) — diferencia maxima 1
+OK    1 · Wake Me Up Before You Go-Go: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 2
+OK    4 · Una luna de miel en la mano: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 2
+OK    6 · Need You Tonight: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 1
+OK    9 · Girls Just Want to Have Fun: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 2
+OK    12 · Nada personal: los 512 canales iguales al motor real (129 muestras en 4 s) — diferencia maxima 1
+OK    13 · Prófugos: los 512 canales iguales al motor real (129 muestras en 4 s) — diferencia maxima 1
+OK    16 · Kiss on My List: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 1
+OK    16 · Kiss on My List: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 1
+OK    17 · Lamento boliviano: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 1
+OK    18 · Te vi en un tren: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 1
+OK    21 · Sexo: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 2
 OK    21 · Sexo: los 512 canales iguales al motor real (127 muestras en 4 s) — diferencia maxima 2
-OK    22 · Just Can't Get Enough: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 2
-OK    22 · Just Can't Get Enough: los 512 canales iguales al motor real (126 muestras en 4 s) — diferencia maxima 1
-OK    23 · Don't Stop Believin': los 512 canales iguales al motor real (126 muestras en 4 s) — diferencia maxima 1
-OK    23 · Don't Stop Believin': los 512 canales iguales al motor real (127 muestras en 4 s) — diferencia maxima 1
-OK    Pausa · Presentación de la banda: los 512 canales iguales al motor real (127 muestras en 4 s) — diferencia maxima 1
-OK    20 · La muralla verde: los 512 canales iguales al motor real (127 muestras en 4 s) — diferencia maxima 1
-OK    Final · Gracias: los 512 canales iguales al motor real (127 muestras en 4 s) — diferencia maxima 1
-OK    1 · Wake Me Up Before You Go-Go · Final: los 512 canales iguales al motor real (126 muestras en 4 s) — diferencia maxima 1
-OK    6 · Need You Tonight · Final: los 512 canales iguales al motor real (126 muestras en 4 s) — diferencia maxima 1
-OK    12 · Nada personal · Estrofa 4: los 512 canales iguales al motor real (127 muestras en 4 s) — diferencia maxima 1
-OK    16 · Kiss on My List · Coro 3: los 512 canales iguales al motor real (127 muestras en 4 s) — diferencia maxima 2
-OK    17 · Lamento boliviano · Final: los 512 canales iguales al motor real (127 muestras en 4 s) — diferencia maxima 1
+OK    22 · Just Can't Get Enough: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 1
+OK    22 · Just Can't Get Enough: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 1
+OK    23 · Don't Stop Believin': los 512 canales iguales al motor real (129 muestras en 4 s) — diferencia maxima 1
+OK    23 · Don't Stop Believin': los 512 canales iguales al motor real (129 muestras en 4 s) — diferencia maxima 1
+OK    Pausa · Presentación de la banda: los 512 canales iguales al motor real (129 muestras en 4 s) — diferencia maxima 1
+OK    20 · La muralla verde: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 1
+OK    Final · Gracias: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 1
+OK    1 · Wake Me Up Before You Go-Go · Final: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 1
+OK    6 · Need You Tonight · Final: los 512 canales iguales al motor real (129 muestras en 4 s) — diferencia maxima 1
+OK    12 · Nada personal · Estrofa 4: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 0
+OK    16 · Kiss on My List · Coro 3: los 512 canales iguales al motor real (129 muestras en 4 s) — diferencia maxima 2
+OK    17 · Lamento boliviano · Final: los 512 canales iguales al motor real (129 muestras en 4 s) — diferencia maxima 1
 OK    21 · Sexo · Final arriba: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 1
-OK    22 · Just Can't Get Enough · Final: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 1
-OK    23 · Don't Stop Believin' · Cierre: los 512 canales iguales al motor real (127 muestras en 4 s) — diferencia maxima 1
-OK    1 · Wake Me Up Before You Go-Go · Intro: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 1
-OK    1 · Wake Me Up Before You Go-Go · Coro 1: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 2
+OK    22 · Just Can't Get Enough · Final: los 512 canales iguales al motor real (130 muestras en 4 s) — diferencia maxima 1
+OK    23 · Don't Stop Believin' · Cierre: los 512 canales iguales al motor real (129 muestras en 4 s) — diferencia maxima 1
+OK    1 · Wake Me Up Before You Go-Go · Intro: los 512 canales iguales al motor real (130 muestras en 4 s) — diferencia maxima 1
+OK    1 · Wake Me Up Before You Go-Go · Coro 1: los 512 canales iguales al motor real (129 muestras en 4 s) — diferencia maxima 2
 OK    1 · Wake Me Up Before You Go-Go · Pre-coro 1: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 1
-OK    1 · Wake Me Up Before You Go-Go · Final: los 512 canales iguales al motor real (127 muestras en 4 s) — diferencia maxima 1
-OK    2 · Take On Me · Riff de teclado · estrobo full: los 512 canales iguales al motor real (127 muestras en 4 s) — diferencia maxima 0
-OK    2 · Take On Me · Estrofa 1: los 512 canales iguales al motor real (126 muestras en 4 s) — diferencia maxima 1
-OK    3 · Footloose · Interludio: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 1
-OK    7 · I Want to Break Free · Puente: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 1
-OK    10 · Kiss · Corte: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 0
-OK    10 · Kiss · Golpe: los 512 canales iguales al motor real (127 muestras en 4 s) — diferencia maxima 0
+OK    1 · Wake Me Up Before You Go-Go · Final: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 1
+OK    2 · Take On Me · Riff de teclado · estrobo full: los 512 canales iguales al motor real (129 muestras en 4 s) — diferencia maxima 0
+OK    2 · Take On Me · Estrofa 1: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 0
+OK    3 · Footloose · Interludio: los 512 canales iguales al motor real (129 muestras en 4 s) — diferencia maxima 2
+OK    7 · I Want to Break Free · Puente: los 512 canales iguales al motor real (129 muestras en 4 s) — diferencia maxima 0
+OK    10 · Kiss · Corte: los 512 canales iguales al motor real (129 muestras en 4 s) — diferencia maxima 0
+OK    10 · Kiss · Golpe: los 512 canales iguales al motor real (128 muestras en 4 s) — diferencia maxima 0
 
 39 de 39 revisiones OK

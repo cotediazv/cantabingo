@@ -236,12 +236,13 @@ function lineasDe(m){
   }
   // movimiento de las cabezas alrededor de su posicion (techo, escenario o publico). Un efecto por grupo de cabezas: el motor
   // multiplica la velocidad por la posicion del canal en la lista (pan x1, tilt x2 = un ocho suave). Con Pan inverso en la
-  // cabeza derecha, el ocho de las dos queda en espejo. Con mov 3 (coros e interludios) el ocho dura 2 compases.
+  // cabeza derecha, el ocho de las dos queda en espejo. mov 3: el ocho dura 2 compases; mov 4 (coros y finales, Cote 6 dic: «las cabezas
+  // estan demasiado flojas»): barrido grande (60) y rapido, un ocho por compas (minimo 2 s).
   if (cabezas.length && m.mov > 0){
-    const amp = [0, 10, 22, 38][m.mov], per2 = [0, 16, 9, Math.max(3, 8 * beat)][m.mov];
+    const amp = [0, 10, 22, 38, 60][m.mov], per2 = [0, 16, 9, Math.max(3, 8 * beat), Math.max(2, 4 * beat)][m.mov];
     cabezas.forEach((id, i) => { const p = pos(id, modo);
       const am = [Math.min(amp * 1.6, p.pan, 255 - p.pan), Math.min(amp * 0.6, p.tilt, 255 - p.tilt)].map(v => Math.round(v));
-      L.push('/api/efecto?id=show-cab-' + id + '&tipo=seno&ch=' + ch(id, 'pan') + ',' + ch(id, 'tilt') + '&centro=' + p.pan + ',' + p.tilt + '&amp=' + am.join(',') + '&periodo=' + (m.mov === 3 ? per2 : per2 * (1 + 0.12 * i)).toFixed(2)); });
+      L.push('/api/efecto?id=show-cab-' + id + '&tipo=seno&ch=' + ch(id, 'pan') + ',' + ch(id, 'tilt') + '&centro=' + p.pan + ',' + p.tilt + '&amp=' + am.join(',') + '&periodo=' + (m.mov >= 3 ? per2 : per2 * (1 + 0.12 * i)).toFixed(2)); });
   }
   return L;
 }
