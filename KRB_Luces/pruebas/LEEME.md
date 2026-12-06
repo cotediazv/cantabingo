@@ -37,7 +37,7 @@ Necesita mono (`mcs`) y Playwright con Chromium.
 - `a664.js` (de Code 2): 32 casos con los paneles reales contra el Dell simulado (Auto 3–6, Coro, Apagar, control del karaoke, desplegable y las 3 carreras). Uso: `node a664.js <carpeta con dellsim.exe> <copia de KRB_Luces sin ultimo-boton.txt ni cabezas-tomadas.txt>`.
 
 ## Cortes del cable uDMX (`prueba-cortes.cs`)
-Sin cable, llama por reflexión a lo que corre en el Dell: tras un envío fallido el siguiente intento manda el cuadro completo de inmediato, y el resumen de cortes por hora en el registro (cortes, el más largo y envíos fallidos; una hora sin nada no deja línea).
+Sin cable, llama por reflexión a lo que corre en el Dell: tras un envío fallido el siguiente intento manda el cuadro completo (después de un respiro de 60 ms), el tope de 30 cuadros por segundo al uDMX, los fallos seguidos (con 8 se da el cable por perdido), y el resumen de cortes por hora en el registro (cortes, el más largo, envíos fallidos y el porcentaje de paquetes fallidos; una hora sin nada no deja línea).
 
     cd KRB_Luces/pruebas
     sed -n "/^\$cs = @'/,/^'@/p" ../krb_luces.ps1 | sed '1d;$d' > krb.cs
