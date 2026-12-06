@@ -68,7 +68,7 @@ const instr = (m, x, lento) => { const j = JUEGO[(m.n || 0) % 3], jf = JUEGO_F[M
     desc:' estrobo en la bateria y en las cabezas (' + (v >= 210 ? 'rapido' : v >= 170 ? 'medio' : 'lento') + '), cabezas al publico con rayos finos: ' + NOM_J[j] + ', alternando estrobo y movimiento al pulso; frente: ' + NOM_J[jf] }; };
 const PARTES = {
   intro:      (m, x) => { const r = instr(m, x, true); return Object.assign(r, {estilo:'pulso', nivel:80, frente:90, fade:0.3, desc:'Intro (instrumental):' + r.desc}); },
-  estrofa:    m => ({estilo:'pulso', nivel:75, frente:100, mov:1, pos:'escenario', fade:0.8, desc:'Estrofa: frente blanco, colores de la cancion con acento en el primer tiempo, cabezas quietas en el escenario'}),
+  estrofa:    m => ({estilo:'pulso', nivel:75, frente:100, mov:1, pos:'techo', posFija:true, fade:0.8, desc:'Estrofa: frente blanco, colores de la cancion con acento en el primer tiempo, cabezas al techo (figuras en el techo, movimiento suave; nunca al publico)'}),
   precoro:    m => ({estilo:'persecucion', pal:otro(m.pal, 1), nivel:90, frente:100, mov:2, pos:'escenario', fade:0.3, desc:'Pre-coro: frente blanco, persecucion al pulso de izquierda a derecha, va subiendo'}),
   coro:       m => ({estilo:'fiesta', pal:m.palCoro || otro(m.pal, 1), nivel:100, frente:100, mov:3, pos:'publico', zoom:200, fade:0.1, desc:'Coro: frente blanco, todo arriba con los colores del coro, abanico de haces finos barriendo al publico en espejo'}),
   puente:     m => ({estilo:'calma', pal:otro(m.palCoro || m.pal, 1), nivel:55, frente:80, mov:1, pos:'techo', fade:1.5, desc:'Puente: frente blanco, baja, colores lentos, cabezas al techo'}),

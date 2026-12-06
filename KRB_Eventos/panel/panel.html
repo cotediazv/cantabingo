@@ -272,11 +272,11 @@ function juegoInstrumental(m, L, {P, cP, beat, tp, porCompas, frente, cabezas, p
 
 /* Una parte de la cancion (intro, estrofa, coro, interludio, corte...) usa lo que diga PARTES del programa del evento (si lo
    tiene) y lo que traiga la parte misma; la cancion pone lo demas. Si la cancion tiene pos (las cabezas al publico porque el
-   cantante se baja), esa posicion manda en todas sus partes. */
+   cantante se baja), esa posicion manda en sus partes, salvo las de posFija (estrofas: siempre al techo, Cote 6 dic). */
 const conParte = (m, parte) => {
   if (!parte) return m;
   const tipo = parte.p && typeof PARTES !== 'undefined' && PARTES[parte.p] ? PARTES[parte.p](m, parte) : {};
-  const r = Object.assign({}, m, tipo, parte); if (m.pos) r.pos = m.pos; return r;
+  const r = Object.assign({}, m, tipo, parte); if (m.pos && !tipo.posFija) r.pos = m.pos; return r;
 };
 // cambios de una pista en segundos desde el primer golpe del click. Con cuenta (compases de click antes de la musica, a 4
 // tiempos), la musica parte despues de la cuenta: el primer cambio va en el golpe siguiente a la cuenta (g) y los demas, corridos.

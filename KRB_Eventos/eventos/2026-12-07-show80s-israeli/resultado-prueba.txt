@@ -25,7 +25,7 @@ OK    [Estrobo] en una cancion el estrobo parpadea mientras se mantiene y se va 
 OK    [Estrobo] el estrobo va solo en laterales: el frente sigue en blanco y el resto no parpadea — frente=true resto=true
 OK    [Estrobo] el canal de estrobo propio de los focos queda siempre en 0
 OK    [Partes] interludio: estrobo en la bateria y en las cabezas (alternando con movimiento, al publico; juego cruce, frente golpes) — cabezas=true laterales=true publico=true 
-OK    [Partes] estrofa (se canta): frente blanco parejo y prendido, sin estrobo en ningun equipo —  estrobo0=true
+OK    [Partes] estrofa (se canta): frente blanco parejo y prendido, sin estrobo, cabezas al techo (Cote: nunca al publico) —  estrobo0=true techo=true
 OK    [Partes] corte: negro con haces blancos finos y quietos de las cabezas (para el humo) — zoom=true prendidas=true quietas=true
 OK    [Humo] boton Humo: prende y apaga el canal 129 de la maquina — visible=true 255 0
 OK    [Previa] en la Previa no hay estrobo: el boton no lo prende y el notebook rechaza la orden directa — show-color,show-cabcolor,show-cab-cab_piso,show-cab-cab_atriles,show-color,show-cabcolor,show-cab-cab_piso,show-cab-cab_atriles
