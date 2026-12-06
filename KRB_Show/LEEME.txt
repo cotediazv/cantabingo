@@ -4,30 +4,50 @@ KRB SHOW - LUCES DEL SHOW 80s KARAROCK (Estadio Israeli, lunes 7 de diciembre)
 Es un programa aparte, solo para este show. No toca nada de Kennedy: no se conecta a internet,
 no se actualiza solo y no usa el Dell.
 
-LAS LUCES SIGUEN EL CLICK DE LAS PISTAS (decision de Cote)
-Las pistas traen el click en el canal izquierdo (L). Ese click llega por un cable auxiliar a
-la entrada de audio del notebook. Cuando parte una pista, el notebook cuenta el tiempo desde el
-primer golpe y cambia solo a la cancion que corresponde. El panel queda siempre a mano para
-corregir: tocar una cancion, Siguiente, Blackout, Estrobo o Cabezas funciona en cualquier momento.
+PRIMERO: LO QUE COTE TIENE QUE PEDIRLE A JOSE  <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+  [ ] La marca y el modelo de cada luz (focos LED, perimetrales y cabezas).
+  [ ] Cuantos canales usa cada luz (el "modo", por ejemplo 16 canales).
+  [ ] La direccion DMX de cada luz, o que las ponga como dice el paso 4 de abajo.
+  [ ] Que cable USB a DMX se usa (uDMX, FTDI o DMX USB Pro).
+  [ ] Un cable auxiliar desde el computador de las pistas (Virtual DJ) al notebook,
+      con el click (canal izquierdo, L).
+  Con esos datos, Code 4 ajusta luces.json y vuelve a probar todo.
 
 QUE SE NECESITA
 - El notebook del show (Windows).
-- El cable USB a DMX enchufado al notebook y la linea DMX pasando por las 17 luces.
-- Un cable auxiliar desde el computador de las pistas (Virtual DJ) a la entrada de audio
-  (microfono o linea) del notebook, llevando el click (canal L).
-- Un celular o iPad conectado al MISMO WiFi que el notebook (puede ser el WiFi del celular
-  compartiendo internet). Tambien se puede manejar desde el mismo notebook.
+- El cable USB a DMX y la linea DMX pasando por las 17 luces.
+- El cable auxiliar con el click.
+- Un celular o iPad en el MISMO WiFi que el notebook (o manejarlo desde el mismo notebook).
 
-ANTES DEL DIA (una sola vez)
-1. Copiar la carpeta KRB_Show al notebook (por ejemplo, al Escritorio) y descomprimirla.
-2. Si el cable es un uDMX como el de Kennedy, el notebook necesita su driver (Zadig, WinUSB),
-   igual que se hizo en el Dell. Si es un cable FTDI o DMX USB Pro, no hace falta.
-3. Poner en cada luz su direccion DMX (en la pantallita de cada equipo):
+EN EL NOTEBOOK, ANTES DEL DIA (una sola vez, en este orden)
+1. COPIAR: bajar el ZIP, descomprimirlo y dejar la carpeta KRB_Show en el Escritorio.
+2. DRIVER DEL CABLE (solo si el cable es un uDMX, como el de Kennedy; si es FTDI o
+   DMX USB Pro, saltar este paso):
+   a. Enchufar el cable USB a DMX.
+   b. Bajar Zadig desde zadig.akeo.ie y abrirlo.
+   c. Menu Options > List All Devices.
+   d. En la lista elegir "uDMX".
+   e. A la derecha elegir "WinUSB" y tocar "Install Driver" (o "Replace Driver").
+   f. Esperar el aviso de que termino. Listo, no hay que repetirlo.
+3. ENTRADA DE AUDIO PARA EL CLICK:
+   a. Enchufar el auxiliar del click a la entrada de microfono o linea del notebook
+      (si el notebook no tiene entrada, usar una tarjeta de sonido USB chica).
+   b. Windows: Configuracion > Sistema > Sonido > Entrada: elegir esa entrada y dejar
+      el volumen cerca de 70.
+   c. Si Windows pregunta, dar permiso de microfono a las aplicaciones de escritorio
+      (Configuracion > Privacidad > Microfono).
+4. DIRECCIONES DMX: poner en cada luz su direccion (en la pantallita de cada equipo):
      Focos LED, atril izquierdo ....... 1, 17, 33, 49   (modo 16 canales)
      Focos LED, atril derecho ......... 65, 81, 97, 113 (modo 16 canales)
      Perimetrales (piso, al fondo) .... 129, 137, 145, 153, 161
      Cabezas en el piso (bateria) ..... 169 (izquierda), 185 (derecha)
      Cabezas en los atriles de atras .. 201 (izquierda), 217 (derecha)
+
+LAS LUCES SIGUEN EL CLICK DE LAS PISTAS (decision de Cote)
+El click llega por el auxiliar. Cuando parte una pista, el notebook cuenta el tiempo desde el
+primer golpe y cambia solo a la cancion que corresponde. El panel queda siempre a mano para
+corregir: tocar una cancion, Siguiente, Blackout, Estrobo o Cabezas funciona en cualquier momento.
+Arriba del recuadro del click hay un aviso: verde "Click llegando" o rojo "No llega el click".
 
 EL DIA DEL SHOW
 1. Enchufar el cable USB a DMX al notebook.
@@ -40,7 +60,8 @@ EL DIA DEL SHOW
 
 ANTES DE QUE ENTRE LA GENTE: PROBAR EL CLICK (5 minutos)
 - Enchufar el auxiliar con el click a la entrada de audio del notebook.
-- Al final del panel, abrir "Entrada del click". Hacer sonar una pista: la barra verde se
+- Al final del panel, abrir "Entrada del click". Hacer sonar una pista: arriba debe decir
+  "Click llegando" (en verde), la barra verde se
   mueve y los golpes detectados suben. El nivel ideal es entre 30 y 90 (subir o bajar el
   volumen del auxiliar). Si no se mueve, elegir otra entrada o el canal derecho.
 - Arriba, en el recuadro del click, debe aparecer "Siguiendo el click", la pista, el tiempo y
@@ -58,6 +79,8 @@ DURANTE EL SHOW
   Sexo, Just Can't Get Enough y Don't Stop Believin'. El recuadro del click dice cual es la
   proxima. Si van a tocar otra, tocarla en el recuadro antes (o mientras suena: se corrige
   al instante).
+- Los cambios de cancion del Mix 2, 3 y 4 son estimados: si en el ensayo un cambio cae tarde
+  o temprano, se corrige tocando la cancion a mano y se anota para ajustarlo.
 - Si el click se corta, las luces quedan como estan. Si vuelve en menos de 20 segundos, sigue
   la misma pista; si no, parte la siguiente.
 - PAUSA DEL CLICK: las luces dejan de cambiar solas y todo va a mano. Al volver a seguir,

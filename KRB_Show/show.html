@@ -54,6 +54,7 @@ summary{font-weight:700;cursor:pointer}
 #clk{margin:8px 0;padding:10px 12px;background:var(--panel);border-radius:6px;border-left:6px solid #555}
 #clk.vivo{border-left-color:#2f8f4e}#clk.pausa{border-left-color:var(--rojo)}
 #clk .l1{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:700}
+#cLlega{padding:2px 8px;border-radius:4px;background:#5a1d1d;color:#fff}#cLlega.si{background:#2f8f4e}
 #clk .l2{color:var(--sub);font-size:14px;margin-top:4px}
 #vu{flex:1;min-width:80px;height:10px;background:#000;border-radius:5px;overflow:hidden}#vu i{display:block;height:100%;width:0;background:#2f8f4e}
 .pistas{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
@@ -72,7 +73,7 @@ textarea{width:100%;height:110px;background:#000;color:#cfc;border:1px solid var
 <button id="sig">SIGUIENTE ▶<small id="sigTxt"></small></button>
 <div class="fila"><button id="ant">◀ Anterior</button><button id="repe">↻ Repetir la actual</button></div>
 
-<div id="clk"><div class="l1"><span id="cEst">Click: conectando…</span><div id="vu"><i></i></div><span id="cBpm"></span></div>
+<div id="clk"><div class="l1"><span id="cLlega">○ No llega el click</span><span id="cEst">Click: conectando…</span><div id="vu"><i></i></div><span id="cBpm"></span></div>
 <div class="l2" id="cInfo"></div>
 <div class="pistas" id="cPistas"></div>
 <div class="fila"><button id="cPausa">⏸ Pausa del click (manejo a mano)</button></div></div>
@@ -353,7 +354,7 @@ function programaTxt(){
 let progOk = false;
 async function enviarPrograma(){ try { const r = await post('/api/programa', {p: programaTxt()}); progOk = r.pistas === PISTAS.length; } catch(e){ progOk = false; } }
 const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-let clickPausa = false;
+let clickPausa = false, clkDet = -1, clkUlt = 0;
 function armarPistas(){
   const c = $('cPistas'); c.innerHTML = '';
   PISTAS.forEach(p => { const b = document.createElement('button'); b.textContent = p.t; b.dataset.p = p.id;
@@ -364,6 +365,9 @@ function pintarClick(c){
   const pista = PISTAS.find(p => p.id === c.mix), sig = PISTAS.find(p => p.id === c.armado);
   const estTxt = /winmm|sin entrada de audio/.test(c.estado) ? 'no se encontró la entrada de audio del notebook' : c.estado;
   $('cEst').textContent = c.estado !== 'escuchando' ? 'Click: ' + estTxt : c.corriendo ? (c.siguiendo ? '● Siguiendo el click' : '⏸ Click en pausa: las luces van a mano') : 'Click: esperando que parta la pista';
+  const ahora = Date.now(); if (c.detectados !== clkDet){ if (clkDet >= 0 && c.detectados > clkDet) clkUlt = ahora; clkDet = c.detectados; }
+  const llega = c.estado === 'escuchando' && ahora - clkUlt < 2500;
+  $('cLlega').className = llega ? 'si' : ''; $('cLlega').textContent = llega ? '● Click llegando' : '○ No llega el click';
   $('vu').firstChild.style.width = Math.min(100, c.nivel) + '%';
   $('cBpm').textContent = c.corriendo && c.bpm ? c.bpm + ' BPM' : '';
   $('cInfo').textContent = c.corriendo ? (pista ? pista.t : '') + ' · ' + mmss(c.seg) + (c.cue ? ' · ' + c.cue.split(' \u00b7 ').pop() : '') + (c.proximaEn >= 0 ? ' · próxima canción en ' + mmss(c.proximaEn) : '')
@@ -375,7 +379,7 @@ function pintarClick(c){
   if ($('cCanal') !== document.activeElement) $('cCanal').value = c.canal;
   if ($('cDisp') !== document.activeElement) $('cDisp').value = String(c.dispositivo);
 }
-async function clickPoll(){ try { pintarClick(await get('/api/click')); } catch(e){ $('cEst').textContent = 'Click: sin conexión con el notebook'; } }
+async function clickPoll(){ try { pintarClick(await get('/api/click')); } catch(e){ $('cEst').textContent = 'Click: sin conexión con el notebook'; $('cLlega').className = ''; $('cLlega').textContent = '○ No llega el click'; } }
 $('cPausa').onclick = () => get('/api/click?seguir=' + (clickPausa ? '1' : '0')).then(pintarClick).catch(() => {});
 $('cCanal').onchange = () => get('/api/click?canal=' + $('cCanal').value).catch(() => {});
 $('cDisp').onchange = () => get('/api/click?dispositivo=' + $('cDisp').value).catch(() => {});
