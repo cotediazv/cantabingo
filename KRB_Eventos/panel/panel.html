@@ -170,13 +170,20 @@ function lineasDe(m){
   // alternan estrobo y movimiento (juego de abajo). En el resto de las partes, y siempre en la Previa, el canal queda en 0.
   const cabezas = lista('cabezas_piso').concat(lista('cabezas_techo'));
   const est = {}; (conf.estrobo_partes ? lista('estrobo_partes') : lista('estrobo')).forEach(id => { const c = ch(id, 'strobe');
-    if (c) est[c] = m.estrobo && !cabezas.includes(id) ? Math.min(255, m.estrobo) : 0; });
+    if (c) est[c] = m.full ? 255 : m.estrobo && !cabezas.includes(id) && !frente.includes(id) ? Math.min(255, m.estrobo) : 0; });
   const ZOOM_CERRADO = 230;                         // zoom cerrado = haz fino, se ve como rayo en el humo (SUPUESTO: mas alto, mas cerrado)
   const ponEst = () => { if (Object.keys(est).length) L.push('/api/set?d=' + serial(est) + '&f=0'); };
   // corte: todo a negro de golpe, salvo el frente, que queda bajo en blanco calido (se ve la silueta de los cantantes), y las
   // cabezas: haces quietos, blancos y finos sobre el publico (con el humo se ven en el aire; Code 0, 6 dic)
   const quietas = o => cabezas.forEach(id => { const p = pos(id, 'publico'); Object.assign(o, colorVals(id, 'blanco', 100));
     o[ch(id, 'pan')] = p.pan; o[ch(id, 'tilt')] = p.tilt; if (ch(id, 'zoom')) o[ch(id, 'zoom')] = ZOOM_CERRADO; });
+  // estrobo full (Cote, 6 dic: «En Take On Me, al inicio del teclado, tiene que ser con estroboscopica full»): todos los grupos
+  // con estrobo (bateria, cabezas y frente) en blanco a fondo y a maxima velocidad; las cabezas quietas al publico con rayos finos;
+  // pared y perimetrales apagados para que el estrobo resalte
+  if (m.full){
+    const o = {}; pinta(o, pared.concat(per), cP(0), 0); pinta(o, lat.concat(frente), 'blanco', 100); quietas(o);
+    L.push('/api/set?d=' + serial(o) + '&f=0'); ponEst(); return L;
+  }
   if (m.corte){
     const o = {}; pinta(o, pared.concat(per, lat), cP(0), 0); quietas(o); pinta(o, frente, 'calido', 25);
     L.push('/api/set?d=' + serial(o) + '&f=0'); ponEst(); return L;

@@ -168,6 +168,11 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
     const r2 = reglas(mu, { frente: true }), est0 = mu.s.every(q => EC.every(c => v(q[1], c) === 0));
     const alTecho = CABS.every(id => { const xs = mu.s.map(q => v(q[1], ch(id, 'tilt'))), pr = xs.reduce((a, b) => a + b, 0) / xs.length; return Math.abs(pr - conf.posiciones[id].techo.tilt) < 15; });
     revisa('Partes', 'estrofa (se canta): frente blanco parejo y prendido, sin estrobo, cabezas al techo (Cote: nunca al publico)', !r2.length && est0 && alTecho, r2.join('; ') + ' estrobo0=' + est0 + ' techo=' + alTecho);
+    if (await p.evaluate(() => !!PARTES.riff)){
+      await ponParte('riff'); await sleep(600); mu = await muestrear(600);
+      const EP = (conf.estrobo_partes || []).map(id => ch(id, 'strobe')).filter(Boolean);
+      revisa('Partes', 'riff de teclado (Take On Me): estrobo full en bateria, cabezas y frente', mu.s.every(q => EP.every(c => v(q[1], c) === 255)), EP.join(','));
+    }
     await ponParte('corte'); await sleep(600); mu = await muestrear(600);
     const zc = CABS.every(id => !G[id].canales.zoom || v(mu.s[0][1], ch(id, 'zoom')) > 200), cabOn = CABS.every(id => v(mu.s[0][1], ch(id, 'dimmer')) > 200);
     const quieto = CABS.every(id => new Set(mu.s.map(q => v(q[1], ch(id, 'pan')))).size === 1);

@@ -65,9 +65,10 @@
  "estrobo_partes": [
   "laterales",
   "cab_atriles",
-  "cab_piso"
+  "cab_piso",
+  "frente"
  ],
- "_estrobo_ayuda": "estrobo: grupos del boton ESTROBO (mantener). estrobo_partes: grupos que hacen estrobo SOLO en las partes instrumentales del programa (intro, interludios, solos), con su canal strobe; en la Previa el notebook lo deja siempre en 0. Cabezas: canal 7 = estrobo (SUPUESTO: mas alto, mas rapido; confirmar con el manual de Jose).",
+ "_estrobo_ayuda": "estrobo: grupos del boton ESTROBO (mantener). estrobo_partes: grupos que hacen estrobo SOLO en las partes instrumentales del programa (intro, interludios, solos), con su canal strobe; en la Previa el notebook lo deja siempre en 0. El frente hace estrobo con su canal SOLO en el estrobo full (riff de teclado de Take On Me, pedido de Cote); en el resto su canal queda en 0. Cabezas: canal 7 = estrobo (SUPUESTO: mas alto, mas rapido; confirmar con el manual de Jose).",
  "cabezas_piso": [
   "cab_piso"
  ],
@@ -124,10 +125,10 @@
     "b": 4,
     "w": 5,
     "ambar": 6,
-    "uv": 7
+    "uv": 7,
+    "strobe": 8
    },
    "fijos": {
-    "8": 0,
     "9": 0,
     "10": 0,
     "11": 0,

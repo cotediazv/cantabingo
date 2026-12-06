@@ -13,9 +13,9 @@ OK    [Archivos] DETENER.bat existe, es ASCII y apunta a krb_eventos.ps1 o a su 
 OK    [Archivos] INICIAR.bat lista los eventos, deja elegir o abrir el ultimo usado y le pasa la carpeta al motor
 OK    [Equipos] 8 grupos (19 equipos) en bloques de 16 canales que no se pisan (hasta el canal 128)
 OK    [Equipos] Show 80s: las 8 direcciones de Code 0 y Cote (frente 1, pared 17, perimetrales 33/49/65, laterales 81, cabezas 97 y 113) — frente 1, pared 17, per_centro 33, per_izq 49, per_der 65, laterales 81, cab_atriles 97, cab_piso 113
-OK    [Equipos] el estrobo propio solo existe en los grupos marcados en "estrobo" o "estrobo_partes" (en el resto, su canal queda fijo en 0) — laterales,cab_atriles,cab_piso
+OK    [Equipos] el estrobo propio solo existe en los grupos marcados en "estrobo" o "estrobo_partes" (en el resto, su canal queda fijo en 0) — frente,laterales,cab_atriles,cab_piso
 OK    [Equipos] las cabezas van en espejo (la derecha de cada par con Pan inverso) y tienen sus 3 posiciones
-OK    [Candados] el notebook carga los candados de luces.json — candados: fijos 67, masters plenos 0, focos RGB 8, frente 0, cabezas 0, cara 0
+OK    [Candados] el notebook carga los candados de luces.json — candados: fijos 66, masters plenos 0, focos RGB 8, frente 0, cabezas 0, cara 0
 OK    [Panel] el panel carga el programa del evento: Show 80s Kararock · Estadio Israelí · 26 momentos (Previa, 23 canciones y los especiales) — 26
 OK    [Show] los 26 momentos con «Siguiente»: sin estrobo, verde solo en las canciones marcadas, canales fijos, frente blanco parejo y prendido
 OK    [Show] las canciones marcadas verde:true se ven en verde (Cote: «Usa todos los colores»)
@@ -26,10 +26,11 @@ OK    [Estrobo] el estrobo va solo en laterales: el frente sigue en blanco y el 
 OK    [Estrobo] el canal de estrobo propio de los focos queda siempre en 0
 OK    [Partes] interludio: estrobo en la bateria y en las cabezas (alternando con movimiento, al publico; juego cruce, frente golpes) — cabezas=true laterales=true publico=true 
 OK    [Partes] estrofa (se canta): frente blanco parejo y prendido, sin estrobo, cabezas al techo (Cote: nunca al publico) —  estrobo0=true techo=true
+OK    [Partes] riff de teclado (Take On Me): estrobo full en bateria, cabezas y frente — 88,103,119,8
 OK    [Partes] corte: negro con haces blancos finos y quietos de las cabezas (para el humo) — zoom=true prendidas=true quietas=true
 OK    [Humo] boton Humo: prende y apaga el canal 129 de la maquina — visible=true 255 0
 OK    [Previa] en la Previa no hay estrobo: el boton no lo prende y el notebook rechaza la orden directa — show-color,show-cabcolor,show-cab-cab_piso,show-cab-cab_atriles,show-color,show-cabcolor,show-cab-cab_piso,show-cab-cab_atriles
-OK    [Previa] en la Previa el canal de estrobo de focos y cabezas queda en 0 aunque se lo pidan — 88,103,119
+OK    [Previa] en la Previa el canal de estrobo de focos y cabezas queda en 0 aunque se lo pidan — 8,88,103,119
 OK    [Click] el notebook tiene las 8 pistas y la proxima es el Mix 1 — {"estado":"sin entrada de audio: winmm.dll assembly:<unknown assembly> type:<unknown type> member:(null)","canal":"izquierdo","dispositivo":-1,"nivel":0,"corriendo":false,"siguiendo":true,"golpes":0,"detectados":0,"bpm":0,"seg":0,"mix":"","mixNombre":"","armado":"mix1","cue":"","proximaEn":-1,"programas":8}
 OK    [Click] con el click, el Mix 1 pasa solo por sus 5 canciones y el panel las muestra — vistas: 1,2,3,4,5
 OK    [Click] mientras sigue el click se cumplen las reglas (sin estrobo, sin verde, frente parejo)
@@ -45,4 +46,4 @@ OK    [Blackout] despues de un Blackout, tocar la cancion siguiente vuelve a pre
 OK    [Apagar] Apagar deja todos los canales de luz en 0
 OK    [Panel] el panel no tuvo errores
 
-46 de 46 revisiones OK
+47 de 47 revisiones OK

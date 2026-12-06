@@ -12,6 +12,8 @@ PRIMERO: LO QUE COTE TIENE QUE PEDIRLE A JOSE  <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
   [ ] Cabezas moviles: confirmar que el canal 7 es el estrobo (y que mas alto = mas rapido) y
       que el zoom cerrado es el valor alto del canal 12. En las partes instrumentales las
       cabezas hacen estrobo y rayos finos.
+  [ ] Focos PAR del frente: confirmar que el canal 8 es el estrobo. Se usa solo en el riff de
+      teclado de Take On Me (estrobo full, pedido de Cote); en el resto queda en 0.
   [ ] Maquina de humo: si es DMX, en que direccion queda y que canal la prende (en luces.json
       va la direccion 129, canal 1). Si no es DMX, se maneja a mano y el boton Humo se quita
       poniendo "direccion": 0.

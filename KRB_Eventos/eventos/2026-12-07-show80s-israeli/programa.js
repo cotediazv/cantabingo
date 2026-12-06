@@ -74,6 +74,7 @@ const PARTES = {
   puente:     m => ({estilo:'calma', pal:otro(m.palCoro || m.pal, 1), nivel:55, frente:80, mov:1, pos:'techo', fade:1.5, desc:'Puente: frente blanco, baja, colores lentos, cabezas al techo'}),
   interludio: (m, x) => { const r = instr(m, x, false); return Object.assign(r, {estilo:'golpe', pal:m.palCoro || m.pal, nivel:100, frente:100, fade:0.1, desc:'Interludio (instrumental): fondo y costados alternando al pulso,' + r.desc}); },
   final:      m => ({estilo:'pulso', pal:m.palCoro || m.pal, nivel:100, frente:100, mov:2, pos:'publico', fade:0.2, desc:'Final: frente blanco, todo arriba con acento en el 1, cabezas al publico'}),
+  riff:       m => ({full:true, instr:true, pos:'publico', desc:'Riff de teclado (instrumental): ESTROBO FULL en la bateria, las cabezas y el frente, en blanco y a maxima velocidad; cabezas quietas al publico con rayos finos; lo demas apagado (pedido de Cote)'}),
   corte:      m => ({corte:true, desc:'Corte: negro de golpe (el frente queda bajo) y haces blancos finos quietos sobre el publico'}),
   golpe:      m => ({golpe:true, desc:'Golpe: todo en blanco de una vez, con los haces quietos'})
 };
@@ -90,16 +91,16 @@ const PARTES = {
 const PISTAS = [
   {id:'mix1', t:'Mix 1', bpm:162.7, cuenta:2, dur:774.4, audio:'mix1.mp3', off:0.163, c:[
     [0,1,{p:'intro', parte:'Intro', e:-5.7}], [13.77,1,{p:'coro', parte:'Coro 1'}], [25.61,1,{p:'precoro', parte:'Pre-coro 1'}], [35.9,1,{p:'coro', parte:'Coro 2'}],
-    [61.02,1,{p:'precoro', parte:'Pre-coro 2'}], [69.85,1,{p:'coro', parte:'Coro 3'}], [118.51,1,{p:'final', parte:'Final'}], [125.68,2,{p:'coro', parte:'Coro 1'}],
-    [173.66,2,{p:'precoro', parte:'Pre-coro 1'}], [182.13,2,{p:'coro', parte:'Coro 2'}], [204.72,2,{p:'precoro', parte:'Pre-coro 2'}], [213.18,2,{p:'coro', parte:'Coro 3'}],
-    [225.88,3,{p:'estrofa', parte:'Estrofa 1'}], [268.61,3,{p:'coro', parte:'Coro 1'}], [300.33,3,{p:'estrofa', parte:'Estrofa 2'}], [311.38,3,{p:'precoro', parte:'Pre-coro'}],
-    [322.39,3,{p:'coro', parte:'Coro 2'}], [347.21,3,{p:'interludio', parte:'Interludio', e:0.4}], [356.82,3,{p:'final', parte:'Final'}], [367.64,4,{p:'estrofa', parte:'Estrofa 1'}],
-    [402.84,4,{p:'precoro', parte:'Pre-coro 1'}], [410.97,4,{p:'coro', parte:'Coro 1'}], [421.79,4,{p:'estrofa', parte:'Estrofa 2'}], [454.29,4,{p:'interludio', parte:'Interludio', e:-0.4}],
-    [465.04,4,{p:'precoro', parte:'Pre-coro 2'}], [475.91,4,{p:'coro', parte:'Coro 2'}], [487.65,5,{p:'estrofa', parte:'Estrofa 1'}], [516.63,5,{p:'precoro', parte:'Pre-coro 1'}],
-    [535.58,5,{p:'coro', parte:'Coro 1'}], [549.81,5,{p:'precoro', parte:'Pre-coro 2'}], [561.68,5,{p:'coro', parte:'Coro 2'}], [573.54,5,{p:'precoro', parte:'Pre-coro 3'}],
-    [592.51,5,{p:'coro', parte:'Coro 3'}], [606.72,5,{p:'precoro', parte:'Pre-coro 4'}], [618.59,5,{p:'coro', parte:'Coro 4'}], [630.43,5,{p:'estrofa', parte:'Estrofa 2'}],
-    [649.45,5,{p:'precoro', parte:'Pre-coro 5'}], [666.03,5,{p:'coro', parte:'Coro 5'}], [682.63,5,{p:'interludio', parte:'Interludio 1', e:-0.7}], [725.35,5,{p:'estrofa', parte:'Estrofa 3'}],
-    [734.85,5,{p:'interludio', parte:'Interludio 2', e:-0.5}], [746.65,5,{p:'final', parte:'Final'}]]},
+    [61.02,1,{p:'precoro', parte:'Pre-coro 2'}], [69.85,1,{p:'coro', parte:'Coro 3'}], [118.51,1,{p:'final', parte:'Final'}], [125.68,2,{p:'intro', parte:'Intro (bateria)', e:-2.2}],
+    [128.74,2,{p:'riff', parte:'Riff de teclado · estrobo full'}], [146.44,2,{p:'estrofa', parte:'Estrofa 1'}], [173.66,2,{p:'precoro', parte:'Pre-coro 1'}], [182.13,2,{p:'coro', parte:'Coro 1'}],
+    [204.72,2,{p:'precoro', parte:'Pre-coro 2'}], [213.18,2,{p:'coro', parte:'Coro 2'}], [225.88,3,{p:'estrofa', parte:'Estrofa 1'}], [268.61,3,{p:'coro', parte:'Coro 1'}],
+    [300.33,3,{p:'estrofa', parte:'Estrofa 2'}], [311.38,3,{p:'precoro', parte:'Pre-coro'}], [322.39,3,{p:'coro', parte:'Coro 2'}], [347.21,3,{p:'interludio', parte:'Interludio', e:0.4}],
+    [356.82,3,{p:'final', parte:'Final'}], [367.64,4,{p:'estrofa', parte:'Estrofa 1'}], [402.84,4,{p:'precoro', parte:'Pre-coro 1'}], [410.97,4,{p:'coro', parte:'Coro 1'}],
+    [421.79,4,{p:'estrofa', parte:'Estrofa 2'}], [454.29,4,{p:'interludio', parte:'Interludio', e:-0.4}], [465.04,4,{p:'precoro', parte:'Pre-coro 2'}], [475.91,4,{p:'coro', parte:'Coro 2'}],
+    [487.65,5,{p:'estrofa', parte:'Estrofa 1'}], [516.63,5,{p:'precoro', parte:'Pre-coro 1'}], [535.58,5,{p:'coro', parte:'Coro 1'}], [549.81,5,{p:'precoro', parte:'Pre-coro 2'}],
+    [561.68,5,{p:'coro', parte:'Coro 2'}], [573.54,5,{p:'precoro', parte:'Pre-coro 3'}], [592.51,5,{p:'coro', parte:'Coro 3'}], [606.72,5,{p:'precoro', parte:'Pre-coro 4'}],
+    [618.59,5,{p:'coro', parte:'Coro 4'}], [630.43,5,{p:'estrofa', parte:'Estrofa 2'}], [649.45,5,{p:'precoro', parte:'Pre-coro 5'}], [666.03,5,{p:'coro', parte:'Coro 5'}],
+    [682.63,5,{p:'interludio', parte:'Interludio 1', e:-0.7}], [725.35,5,{p:'estrofa', parte:'Estrofa 3'}], [734.85,5,{p:'interludio', parte:'Interludio 2', e:-0.5}], [746.65,5,{p:'final', parte:'Final'}]]},
   {id:'mix3', t:'Mix 3', bpm:108.7, cuenta:2, dur:967.5, audio:'mix3.mp3', off:1.25, c:[
     [0,6,{p:'intro', parte:'Intro', e:-7.5}], [11.06,6,{p:'estrofa', parte:'Estrofa 1'}], [28.7,6,{p:'interludio', parte:'Interludio', e:-1.6}], [41.99,6,{p:'estrofa', parte:'Estrofa 2'}],
     [61.86,6,{p:'precoro', parte:'Pre-coro'}], [79.51,6,{p:'coro', parte:'Coro'}], [110.43,7,{p:'estrofa', parte:'Estrofa'}], [132.49,7,{p:'puente', parte:'Puente'}],
