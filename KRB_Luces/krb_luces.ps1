@@ -190,7 +190,7 @@ namespace KRB {
       try { if (archivo != IntPtr.Zero) CloseHandle(archivo); } catch {}
       try { if (lusb != IntPtr.Zero) usb_close(lusb); } catch {}
       iface = IntPtr.Zero; archivo = IntPtr.Zero; lusb = IntPtr.Zero;
-      previo = new byte[513]; maxUsado = 0; ultimoEnvio = DateTime.MinValue;   // al volver a abrir, se manda todo de nuevo
+      previo = new byte[513]; maxUsado = 0; ultimoEnvio = DateTime.MinValue; ultimoIntento = DateTime.MinValue; noAntes = DateTime.MinValue; SeguidosMal = 0;   // al volver a abrir, se manda todo de nuevo
     }
     // Envio al uDMX (Kennedy, 24 nov): el uDMX es USB de baja velocidad y no le gustan los paquetes grandes.
     // Se mandan solo los canales en uso (hasta el ultimo distinto de 0), en paquetes de 128, y solo cuando algo
@@ -198,6 +198,14 @@ namespace KRB {
     static byte[] previo = new byte[513];
     static int maxUsado = 0;
     static DateTime ultimoEnvio = DateTime.MinValue;
+    // Ritmo de envio (Code 0, 6 dic): el uDMX es USB de baja velocidad y fallaban unos 3 envios por segundo. Se manda como mucho
+    // Cuadros veces por segundo (30; antes cada vuelta, unas 50) y, si un envio falla, se espera Respiro ms antes de reintentar.
+    // Se puede cambiar sin tocar el codigo con "udmx_cuadros" y "udmx_respiro_ms" en la seccion salida de luces.json.
+    public static int Cuadros = 30, Respiro = 60, Paquete = 128;
+    static DateTime ultimoIntento = DateTime.MinValue, noAntes = DateTime.MinValue;
+    public static int SeguidosMal = 0;                                // fallos seguidos (un envio bueno lo vuelve a 0); con 8 se da el cable por perdido
+    public static long EnviosOk = 0, EnviosMal = 0;                 // paquetes (control transfers) bien y mal, para el resumen por hora
+    public static Func<int, int, byte[], bool> Prueba = null;         // solo para las pruebas (sin cable); en el Dell es null
     public static string UltimoError = "";
     [DllImport("libusb0.dll", CallingConvention = CallingConvention.Cdecl)] static extern IntPtr usb_strerror();
     public static bool Enviar(byte[] frame) {
@@ -207,17 +215,23 @@ namespace KRB {
       bool cambio = false;
       for (int i = 1; i <= hasta; i++) if (frame[i] != previo[i]) { cambio = true; break; }
       if (!cambio && (DateTime.UtcNow - ultimoEnvio).TotalMilliseconds < 1000) return true;
-      int n = Math.Max(hasta, 1);
-      for (int ini = 0; ini < n; ini += 128) {
-        int c = Math.Min(128, n - ini);
+      DateTime ya = DateTime.UtcNow;
+      if (ya < noAntes) return true;                                                       // respiro despues de un fallo
+      if (Cuadros > 0 && (ya - ultimoIntento).TotalMilliseconds < 1000.0 / Cuadros) return true;   // tope de cuadros por segundo (el cuadro sigue pendiente)
+      ultimoIntento = ya;
+      int n = Math.Max(hasta, 1), paq = Math.Max(8, Math.Min(512, Paquete));
+      for (int ini = 0; ini < n; ini += paq) {
+        int c = Math.Min(paq, n - ini);
         byte[] datos = new byte[c]; Array.Copy(frame, 1 + ini, datos, 0, c);
-        if (!Control(c, ini, datos)) { previo = new byte[513]; ultimoEnvio = DateTime.MinValue; return false; }   // corte: el proximo intento manda todo de nuevo, al tiro
+        if (!Control(c, ini, datos)) { EnviosMal++; SeguidosMal++; previo = new byte[513]; ultimoEnvio = DateTime.MinValue; noAntes = DateTime.UtcNow.AddMilliseconds(Respiro); return false; }
+        EnviosOk++;   // corte: el proximo intento manda todo de nuevo, al tiro
       }
-      Array.Copy(frame, previo, 513); ultimoEnvio = DateTime.UtcNow;
+      Array.Copy(frame, previo, 513); ultimoEnvio = DateTime.UtcNow; SeguidosMal = 0;
       return true;
     }
     // Comando 2 del uDMX (SetChannelRange): Value = cantidad de canales, Index = primer canal (desde 0), datos = valores
     static bool Control(int cant, int inicio, byte[] datos) {
+      if (Prueba != null) { bool ok = Prueba(cant, inicio, datos); if (!ok) UltimoError = "prueba"; return ok; }
       if (lusb != IntPtr.Zero) {
         int r = usb_control_msg(lusb, 0x40, 2, cant, inicio, datos, cant, 500);
         if (r < 0) { try { UltimoError = "libusb " + r + ": " + Marshal.PtrToStringAnsi(usb_strerror()); } catch { UltimoError = "libusb " + r; } return false; }
@@ -715,17 +729,18 @@ namespace KRB {
     static bool conectadoAntes = false, ritmoAntes = false; static string errorAntes = "";
     static DateTime sinCableDesde = DateTime.MinValue; static bool avisado = false;
     // Resumen de cortes por hora (Code 0, 5 dic): una linea por hora en el registro, solo si hubo algo
-    public static int CortesHora = 0; public static long FallosBase = 0; public static double CorteMax = 0;
+    public static int CortesHora = 0; public static long FallosBase = 0, OkBase = 0, MalBase = 0; public static double CorteMax = 0;
     static DateTime corteDesde = DateTime.MinValue; static int horaResumen = -1;
     static void ResumenCable() {
       DateTime ahora = DateTime.Now;
-      if (horaResumen < 0) { horaResumen = ahora.Hour; FallosBase = Errores; return; }
+      if (horaResumen < 0) { horaResumen = ahora.Hour; FallosBase = Errores; OkBase = UDmx.EnviosOk; MalBase = UDmx.EnviosMal; return; }
       if (ahora.Hour == horaResumen) return;
-      long fallos = Errores - FallosBase;
+      long fallos = Errores - FallosBase, ok = UDmx.EnviosOk - OkBase, mal = UDmx.EnviosMal - MalBase;
+      string tasa = ok + mal > 0 ? " de " + (ok + mal) + " paquetes (" + (100.0 * mal / (ok + mal)).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " %)" : "";
       if (CortesHora > 0 || fallos > 0)
         Bitacora.Anotar("Cable en la hora de las " + horaResumen.ToString("00") + ":00: " + CortesHora + (CortesHora == 1 ? " corte" : " cortes") +
-          (CortesHora > 0 ? " (el mas largo " + CorteMax.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s)" : "") + ", " + fallos + " envios fallidos");
-      horaResumen = ahora.Hour; CortesHora = 0; CorteMax = 0; FallosBase = Errores;
+          (CortesHora > 0 ? " (el mas largo " + CorteMax.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s)" : "") + ", " + fallos + " envios fallidos" + tasa);
+      horaResumen = ahora.Hour; CortesHora = 0; CorteMax = 0; FallosBase = Errores; OkBase = UDmx.EnviosOk; MalBase = UDmx.EnviosMal;
     }
     static void RevisarEstado() {
       Web.RevisarNocheMaster();
@@ -803,7 +818,8 @@ namespace KRB {
             Tramas++; fallos = 0;
           } catch (Exception e) {
             Error = e.Message; Errores++;
-            if (++fallos > 20) { Conectado = false; }
+            // con el respiro tras cada fallo, 8 fallos seguidos son medio segundo sin llegar (antes: 20 vueltas de 20 ms)
+            if (UDmx.SeguidosMal >= 8) { Conectado = false; }
           }
           Thread.Sleep(20);
         }
@@ -1700,6 +1716,8 @@ function Apagar-SuspensionUsb {
 }
 [KRB.Bitacora]::Carpeta = $root
 try { [KRB.Bitacora]::Anotar("Suspension de USB: " + (Apagar-SuspensionUsb)) } catch {}
+try { if ($cfg.salida.udmx_cuadros) { [KRB.UDmx]::Cuadros = [int]$cfg.salida.udmx_cuadros }; if ($cfg.salida.udmx_respiro_ms) { [KRB.UDmx]::Respiro = [int]$cfg.salida.udmx_respiro_ms } } catch {}
+[KRB.Bitacora]::Anotar("uDMX: hasta " + [KRB.UDmx]::Cuadros + " cuadros por segundo, respiro de " + [KRB.UDmx]::Respiro + " ms tras un fallo")
 [KRB.Dmx]::Start([string]$cfg.salida.tipo, [string]$cfg.salida.puerto)
 try { if ([KRB.UDmx]::Suspension -ne "") { [KRB.Bitacora]::Anotar("Suspension de USB: conexion del uDMX: " + [KRB.UDmx]::Suspension) } } catch {}
 [KRB.Web]::Root = $root
