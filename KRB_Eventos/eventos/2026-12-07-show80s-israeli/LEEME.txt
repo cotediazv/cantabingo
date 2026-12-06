@@ -9,6 +9,12 @@ PRIMERO: LO QUE COTE TIENE QUE PEDIRLE A JOSE  <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
   [ ] Que cable USB a DMX se usa (uDMX, FTDI o DMX USB Pro).
   [ ] Un cable auxiliar desde el computador de las pistas al notebook, con el click
       (canal izquierdo, L).
+  [ ] Cabezas moviles: confirmar que el canal 7 es el estrobo (y que mas alto = mas rapido) y
+      que el zoom cerrado es el valor alto del canal 12. En las partes instrumentales las
+      cabezas hacen estrobo y rayos finos.
+  [ ] Maquina de humo: si es DMX, en que direccion queda y que canal la prende (en luces.json
+      va la direccion 129, canal 1). Si no es DMX, se maneja a mano y el boton Humo se quita
+      poniendo "direccion": 0.
   Con esos datos, Code 4 ajusta luces.json y vuelve a probar todo.
 
 LOS 8 GRUPOS (los equipos de un mismo grupo llevan LA MISMA direccion DMX)
@@ -27,14 +33,17 @@ LOS 8 GRUPOS (los equipos de un mismo grupo llevan LA MISMA direccion DMX)
   6 LATERALES BATERIA           81      2      Uno en cada atril lateral (pegados a la pared del
                                                fondo, a cada costado del escenario), junto a la cabeza,
                                                paralelo a la pared del fondo, apuntando al
-                                               baterista. Aqui va el estrobo.
+                                               baterista. Aqui va el estrobo (boton y partes
+                                               instrumentales).
   7 CABEZAS ATRILES             97      2      Arriba de los atriles laterales, una a cada lado.
                                                Hacia el publico, con gobos en el techo blanco.
+                                               Estrobo solo en las partes instrumentales.
   8 CABEZAS PISO               113      2      Sobre el escenario, atras, entre los perimetrales.
   En el piso del escenario, de izquierda a derecha:
      PER1 (49) . CABEZA (113) . PER2 (33) . PER3 (33) . PER4 (33) . CABEZA (113) . PER5 (65)
   La bateria va bien atras, justo delante de los perimetrales; los cantantes adelante, el
   guitarrista a la izquierda y el bajista en la punta derecha (vistos desde el publico).
+  Opcional: MAQUINA DE HUMO (si es DMX)  direccion 129, boton Humo en el panel.
   Plano de instalacion: https://claude.ai/artifact/ANtVcor1gXL5MsgZUDfd3d
 
 PASO PARA JOSE: PAN INVERSO EN LA CABEZA DERECHA DE CADA PAR  <<<<<<<<<<<<<<<<<<<<<<

@@ -100,6 +100,8 @@ DURANTE EL EVENTO
   (en el Show 80s, los laterales de la bateria: el frente sigue en blanco). En la Previa no funciona.
 - BLACKOUT: apaga todo de golpe. Tocarlo otra vez o tocar la siguiente cancion vuelve a prender.
 - APAGAR: apaga todo (pide confirmar). Para el cierre.
+- HUMO: aparece si luces.json trae "humo" con la direccion de la maquina (si es DMX). Prende y apaga; queda como
+  se dejo aunque cambien las canciones.
 - INTENSIDAD: baja o sube todas las luces juntas.
 
 AL TERMINAR
@@ -117,7 +119,11 @@ REGLAS QUE CUMPLE EL NOTEBOOK (en cualquier evento)
 - Verde: solo en las canciones marcadas verde:true del programa (si luces.json dice
   "sin_verde": false). En las demas el notebook frena el verde (sin tintes verdosos sin querer).
 - Canales fijos de luces.json (por ejemplo el estrobo propio de los focos) siempre en su valor.
-- El frente siempre en blanco calido parejo sobre los artistas.
+- El frente en blanco calido parejo sobre los artistas donde se canta (estrofas, coros) y en la Previa.
+- Partes instrumentales (intro, interludios, solos): estrobo programado solo en los grupos de "estrobo_partes" de
+  luces.json (Show 80s: laterales de la bateria y cabezas, que van al publico con rayos finos) y el frente hace su
+  propio juego (golpes, color o estrobo al pulso). Cada cancion tiene su juego. En la Previa el estrobo queda en 0.
+- Cortes: negro con los haces de las cabezas quietos, blancos y finos (con humo se ven en el aire).
 
 ANTES DE ENTREGAR UN EVENTO (Code 4)
 - node simulador/armar.js eventos/<carpeta>          (arma la pagina del simulador)
