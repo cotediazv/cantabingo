@@ -62,6 +62,12 @@
  "estrobo": [
   "laterales"
  ],
+ "estrobo_partes": [
+  "laterales",
+  "cab_atriles",
+  "cab_piso"
+ ],
+ "_estrobo_ayuda": "estrobo: grupos del boton ESTROBO (mantener). estrobo_partes: grupos que hacen estrobo SOLO en las partes instrumentales del programa (intro, interludios, solos), con su canal strobe; en la Previa el notebook lo deja siempre en 0. Cabezas: canal 7 = estrobo (SUPUESTO: mas alto, mas rapido; confirmar con el manual de Jose).",
  "cabezas_piso": [
   "cab_piso"
  ],
@@ -284,6 +290,7 @@
     "pan": 1,
     "tilt": 3,
     "dimmer": 6,
+    "strobe": 7,
     "r": 8,
     "g": 9,
     "b": 10,
@@ -294,7 +301,6 @@
     "2": 0,
     "4": 0,
     "5": 0,
-    "7": 0,
     "13": 0,
     "14": 0,
     "15": 0,
@@ -313,6 +319,7 @@
     "pan": 1,
     "tilt": 3,
     "dimmer": 6,
+    "strobe": 7,
     "r": 8,
     "g": 9,
     "b": 10,
@@ -323,12 +330,17 @@
     "2": 0,
     "4": 0,
     "5": 0,
-    "7": 0,
     "13": 0,
     "14": 0,
     "15": 0,
     "16": 0
    }
   }
- ]
+ ],
+ "humo": {
+  "_ayuda": "Maquina de humo de Jose. Si es DMX: direccion y canal de salida (SUPUESTO: canal 1, 255 = humo a full). Con direccion 0 el boton Humo no aparece en el panel.",
+  "direccion": 129,
+  "canal": 1,
+  "valor": 255
+ }
 }

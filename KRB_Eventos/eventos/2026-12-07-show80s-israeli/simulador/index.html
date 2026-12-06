@@ -52,6 +52,8 @@ details.tp summary{color:var(--ink);margin:0}
 .tw tr[data-p]{cursor:pointer}.tw tr[data-p]:hover td{background:#1d1a26}
 .tw tr.on td{background:#2a2412;color:var(--oro)}
 .tw .pal{color:var(--sub)}
+.humo{display:flex;gap:8px;align-items:center;min-height:44px;color:var(--sub);font-size:15px;cursor:pointer}
+.humo input{width:20px;height:20px;accent-color:var(--oro)}
 @media(max-width:600px){.info{grid-template-columns:1fr}.reloj,.prox{text-align:left}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -69,11 +71,12 @@ details.tp summary{color:var(--ink);margin:0}
     <button id="play">▶ Play</button>
     <input id="barra" type="range" min="0" max="1000" value="0" step="1" aria-label="Adelantar o retroceder">
     <button id="previa">Previa</button>
+    <label class="humo"><input type="checkbox" id="humo" checked> Humo en el salón</label>
   </div>
   <div class="pistas" id="pistas"></div>
   <div class="canciones" id="canciones"></div>
   <h2>Partes de cada canción</h2>
-  <p class="nota">Cada pista parte con 2 compases de cuenta; «En la canción»: segundo desde que empieza esa canción; «En la pista»: desde el primer tiempo de la música de la pista (después de la cuenta). Toca una fila para escucharla desde ahí.</p>
+  <p class="nota">Las partes instrumentales (intro, interludios, solos) llevan estrobo en la batería y en las cabezas, que van al público con rayos finos y un juego distinto en cada canción; ahí el frente también juega. Donde se canta, el frente vuelve al blanco. Cada pista parte con 2 compases de cuenta; «En la canción»: segundo desde que empieza esa canción; «En la pista»: desde el primer tiempo de la música de la pista (después de la cuenta). Toca una fila para escucharla desde ahí.</p>
   <div id="partes"></div>
   <h2 id="eqT">Los equipos ahora</h2>
   <div class="eq" id="eq"></div>
@@ -260,11 +263,11 @@ const PAUSA  = {id:'pausa', esp:true, grupo:'Pausa', t:'Pausa · Presentación d
 const FINAL  = {id:'final', esp:true, grupo:'Final', t:'Final · Gracias', quien:'Después del súper bis', nota:'Dorado, todo arriba, saludo final.', pal:['ambar','amarillo','calido'], estilo:'calma', bpm:70, nivel:90, frente:100, mov:1, pos:'publico'};
 const BLOQUES = [
   {t:'Bloque 1 · Mix 1', c:'var(--oro)', s:[
-    {t:'Wake Me Up Before You Go-Go', quien:'Andrés', bpm:166.0, pal:['amarillo','rosa','cian'], palCoro:['cian','magenta','amarillo'], estilo:'fiesta', nivel:90, frente:100, mov:2},
-    {t:'Take On Me', quien:'Guillermo y Andrés', bpm:169.4, pal:['cian','azul','magenta'], palCoro:['amarillo','rosa','blanco'], estilo:'ola', nivel:90, frente:100, mov:2},
-    {t:'Footloose', quien:'Andrés', bpm:175.9, pal:['rojo','amarillo','ambar'], palCoro:['azul','cian','blanco'], estilo:'golpe', nivel:100, frente:100, mov:3},
-    {t:'Una luna de miel en la mano', quien:'Andrés', bpm:88.3, pal:['rosa','amarillo','cian'], palCoro:['morado','azul','rosa'], estilo:'fiesta', nivel:90, frente:100, mov:2},
-    {t:'Persiana americana', quien:'Andrés', bpm:100.8, pal:['morado','rojo','azul'], palCoro:['ambar','amarillo','rosa'], estilo:'ola', nivel:85, frente:95, mov:2}]},
+    {t:'Wake Me Up Before You Go-Go', quien:'Andrés', bpm:162.7, pal:['amarillo','rosa','cian'], palCoro:['cian','magenta','amarillo'], estilo:'fiesta', nivel:90, frente:100, mov:2},
+    {t:'Take On Me', quien:'Guillermo y Andrés', bpm:170.0, pal:['cian','azul','magenta'], palCoro:['amarillo','rosa','blanco'], estilo:'ola', nivel:90, frente:100, mov:2},
+    {t:'Footloose', quien:'Andrés', bpm:174.1, pal:['rojo','amarillo','ambar'], palCoro:['azul','cian','blanco'], estilo:'golpe', nivel:100, frente:100, mov:3},
+    {t:'Una luna de miel en la mano', quien:'Andrés', bpm:177.3, pal:['rosa','amarillo','cian'], palCoro:['morado','azul','rosa'], estilo:'fiesta', nivel:90, frente:100, mov:2},
+    {t:'Persiana americana', quien:'Andrés', bpm:101.2, pal:['morado','rojo','azul'], palCoro:['ambar','amarillo','rosa'], estilo:'ola', nivel:85, frente:95, mov:2}]},
   {t:'Bloque 2 · Mix 3', c:'var(--cel)', s:[
     {t:'Need You Tonight', quien:'Guillermo', nota:'Guillermo se baja: las cabezas van solas al público. Al volver al escenario, toca «Escenario».', bpm:108.7, pal:['rojo','morado'], palCoro:['ambar','amarillo'], estilo:'golpe', nivel:80, frente:85, mov:1, pos:'publico'},
     {t:'I Want to Break Free', quien:'Andrés', bpm:108.7, pal:['rosa','azul','blanco'], palCoro:['magenta','amarillo','cian'], estilo:'ola', nivel:85, frente:100, mov:2},
@@ -296,20 +299,32 @@ const BLOQUES = [
    iluminacion, el coro tenga otra, en los interludios haya estroboscopicas, pasen mas cosas»). Cada parte toma la cancion
    (sus colores pal, palCoro y su bpm) y cambia lo que dice aca. estilo: calma, ola, golpe, fiesta, pulso (acento en el primer
    tiempo: todo arriba en el 1) y persecucion (la luz corre al pulso de izquierda a derecha). estrobo: valor del canal de estrobo
-   de los grupos de "estrobo" de luces.json (solo los laterales: el frente sigue en blanco). corte: todo a negro salvo el frente
+   de los grupos de "estrobo_partes" de luces.json (solo en las partes instrumentales). corte: todo a negro salvo el frente
    bajo; golpe: todo blanco de una vez al volver del corte. fade: segundos del cambio (0,1 = en seco, justo en el golpe).
    desc: lo que hace la luz, para la lista del simulador. */
 const otro = (p, k) => p.slice(k).concat(p.slice(0, k));
+/* Partes instrumentales (intro, interludios, solos; Code 0, 6 dic): estrobo en la bateria (laterales) y en las cabezas, que van
+   al publico con zoom cerrado (rayos finos en el humo) alternando estrobo y movimiento al pulso; el frente deja el blanco fijo y
+   hace su propio juego. Cada cancion tiene su juego (para que ninguna se vea igual): cabezas abanico / cruce / rayos segun el
+   numero de la cancion, y frente golpes / color / estrobo. e: energia de la parte medida en el audio (0 = la mas fuerte de la
+   cancion); con mas energia, estrobo mas rapido. Donde se canta (estrofa, pre-coro, coro, puente, final) el frente queda en
+   blanco calido parejo y no hay estrobo. Puente y final: SUPUESTO con voz (confirmar en el ensayo). */
+const JUEGO = ['abanico', 'cruce', 'rayos'], JUEGO_F = ['golpes', 'color', 'estrobo'];
+const NOM_J = { abanico:'abanico en espejo', cruce:'cruce de haces (piso contra atriles)', rayos:'rayos que suben y bajan', golpes:'golpes en el 1', color:'color de la cancion', estrobo:'estrobo al pulso' };
+const velEst = e => e == null ? 190 : e >= -0.5 ? 240 : e >= -1.5 ? 210 : e >= -3 ? 170 : 130;
+const instr = (m, x, lento) => { const j = JUEGO[(m.n || 0) % 3], jf = JUEGO_F[Math.floor((m.n || 0) / 3) % 3], v = velEst(x && x.e) - (lento ? 40 : 0);
+  return { instr:true, juego:j, juegoFrente:jf, estrobo:v, estroboCab:v, lento:!!lento, pos:'publico', zoom:230, mov:0,
+    desc:' estrobo en la bateria y en las cabezas (' + (v >= 210 ? 'rapido' : v >= 170 ? 'medio' : 'lento') + '), cabezas al publico con rayos finos: ' + NOM_J[j] + ', alternando estrobo y movimiento al pulso; frente: ' + NOM_J[jf] }; };
 const PARTES = {
-  intro:      m => ({estilo:'calma', nivel:60, frente:70, mov:1, pos:'techo', fade:2, desc:'Intro: entra suave, colores de la cancion lentos, cabezas arriba al techo'}),
-  estrofa:    m => ({estilo:'pulso', nivel:75, frente:100, mov:1, pos:'escenario', fade:0.8, desc:'Estrofa: colores de la cancion, acento en el primer tiempo de cada compas, cabezas quietas en el escenario'}),
-  precoro:    m => ({estilo:'persecucion', pal:otro(m.pal, 1), nivel:90, frente:100, mov:2, pos:'escenario', fade:0.3, desc:'Pre-coro: persecucion al pulso de izquierda a derecha, va subiendo'}),
-  coro:       m => ({estilo:'fiesta', pal:m.palCoro || otro(m.pal, 1), nivel:100, frente:100, mov:3, pos:'publico', fade:0.1, desc:'Coro: todo arriba con los colores del coro (contrastan con la estrofa), cambia al pulso, cabezas barriendo al publico'}),
-  puente:     m => ({estilo:'calma', pal:otro(m.palCoro || m.pal, 1), nivel:55, frente:80, mov:1, pos:'techo', fade:1.5, desc:'Puente: baja, colores lentos, cabezas al techo'}),
-  interludio: m => ({estilo:'golpe', pal:m.palCoro || m.pal, nivel:100, frente:100, mov:3, pos:'techo', estrobo:200, fade:0.1, desc:'Interludio: estrobo en los laterales, fondo y costados alternando al pulso, cabezas moviendose en el techo'}),
-  final:      m => ({estilo:'pulso', pal:m.palCoro || m.pal, nivel:100, frente:100, mov:2, pos:'publico', fade:0.2, desc:'Final: todo arriba con acento en el 1, cabezas al publico'}),
-  corte:      m => ({corte:true, desc:'Corte: negro de golpe (el frente queda bajo)'}),
-  golpe:      m => ({golpe:true, desc:'Golpe: todo en blanco de una vez al volver'})
+  intro:      (m, x) => { const r = instr(m, x, true); return Object.assign(r, {estilo:'pulso', nivel:80, frente:90, fade:0.3, desc:'Intro (instrumental):' + r.desc}); },
+  estrofa:    m => ({estilo:'pulso', nivel:75, frente:100, mov:1, pos:'escenario', fade:0.8, desc:'Estrofa: frente blanco, colores de la cancion con acento en el primer tiempo, cabezas quietas en el escenario'}),
+  precoro:    m => ({estilo:'persecucion', pal:otro(m.pal, 1), nivel:90, frente:100, mov:2, pos:'escenario', fade:0.3, desc:'Pre-coro: frente blanco, persecucion al pulso de izquierda a derecha, va subiendo'}),
+  coro:       m => ({estilo:'fiesta', pal:m.palCoro || otro(m.pal, 1), nivel:100, frente:100, mov:3, pos:'publico', zoom:200, fade:0.1, desc:'Coro: frente blanco, todo arriba con los colores del coro, abanico de haces finos barriendo al publico en espejo'}),
+  puente:     m => ({estilo:'calma', pal:otro(m.palCoro || m.pal, 1), nivel:55, frente:80, mov:1, pos:'techo', fade:1.5, desc:'Puente: frente blanco, baja, colores lentos, cabezas al techo'}),
+  interludio: (m, x) => { const r = instr(m, x, false); return Object.assign(r, {estilo:'golpe', pal:m.palCoro || m.pal, nivel:100, frente:100, fade:0.1, desc:'Interludio (instrumental): fondo y costados alternando al pulso,' + r.desc}); },
+  final:      m => ({estilo:'pulso', pal:m.palCoro || m.pal, nivel:100, frente:100, mov:2, pos:'publico', fade:0.2, desc:'Final: frente blanco, todo arriba con acento en el 1, cabezas al publico'}),
+  corte:      m => ({corte:true, desc:'Corte: negro de golpe (el frente queda bajo) y haces blancos finos quietos sobre el publico'}),
+  golpe:      m => ({golpe:true, desc:'Golpe: todo en blanco de una vez, con los haces quietos'})
 };
 
 /* Pistas que traen el click, en el orden del show. c: [segundo desde el primer tiempo de la musica, cancion, parte].
@@ -317,68 +332,66 @@ const PARTES = {
    cada secuencia»). La cuenta no es parte de la cancion: las luces parten en el golpe siguiente a la cuenta.
    Partes: analisis automatico del audio del ensayo (pulso, energia, partes que se repiten y cortes); los nombres (estrofa, coro,
    interludio...) son la mejor estimacion y hay que confirmarlos en el ensayo. Donde empieza cada cancion en los Mix 2 y 3: medido
-   comparando con las grabaciones sueltas del ensayo. Mix 1: con el click del mp3. Mix 4: estimado por el audio (SUPUESTO).
+   comparando con las grabaciones sueltas del ensayo. Mix 1: el audio del ensayo (MIX 1 ENSAYO, 6 dic). Mix 4: estimado por el audio (SUPUESTO).
    Sexo y Don't Stop Believin': no estan en las grabaciones del ensayo; van con el largo del disco y partes SUPUESTAS.
    audio y off: solo para el simulador (archivo en audio/ del evento, que NO va al repositorio; off = segundo del archivo donde
    suena el primer tiempo de la musica). */
 const PISTAS = [
-  {id:'mix1', t:'Mix 1', bpm:166.0, cuenta:2, dur:771.8, audio:'mix1.mp3', off:0.559, c:[
-    [0,1,{p:'estrofa', parte:'Estrofa 1'}], [16.67,1,{p:'precoro', parte:'Pre-coro 1'}], [28.47,1,{p:'coro', parte:'Coro 1'}], [37.31,1,{p:'estrofa', parte:'Estrofa 2'}],
-    [62.41,1,{p:'interludio', parte:'Interludio'}], [75.67,1,{p:'precoro', parte:'Pre-coro 2'}], [87.49,1,{p:'coro', parte:'Coro 2'}], [99.29,1,{p:'estrofa', parte:'Estrofa 3'}],
-    [119.6,2,{p:'intro', parte:'Intro'}], [128.19,2,{p:'coro', parte:'Coro'}], [173.35,2,{p:'estrofa', parte:'Estrofa'}], [228.39,3,{p:'coro', parte:'Coro'}],
-    [280.07,3,{p:'corte', parte:'Corte'}], [280.77,3,{p:'golpe', parte:'Golpe'}], [281.11,3,{p:'coro', parte:'Coro'}], [336.59,3,{p:'corte', parte:'Corte'}],
-    [337.31,3,{p:'golpe', parte:'Golpe'}], [337.65,3,{p:'coro', parte:'Coro'}], [359.32,3,{p:'final', parte:'Final'}], [370.15,4,{p:'estrofa', parte:'Estrofa 1'}],
-    [391.8,4,{p:'coro', parte:'Coro 1'}], [418.89,4,{p:'estrofa', parte:'Estrofa 2'}], [456.78,4,{p:'coro', parte:'Coro 2'}], [489.17,5,{p:'intro', parte:'Intro'}],
-    [499.24,5,{p:'interludio', parte:'Interludio 1'}], [517.63,5,{p:'corte', parte:'Corte'}], [518.81,5,{p:'golpe', parte:'Golpe'}], [519.41,5,{p:'interludio', parte:'Interludio 1'}],
-    [520.59,5,{p:'estrofa', parte:'Estrofa 1'}], [534.23,5,{p:'corte', parte:'Corte'}], [535.41,5,{p:'golpe', parte:'Golpe'}], [536.01,5,{p:'estrofa', parte:'Estrofa 1'}],
-    [537.19,5,{p:'puente', parte:'Puente 1'}], [576.33,5,{p:'corte', parte:'Corte'}], [578.11,5,{p:'golpe', parte:'Golpe'}], [578.71,5,{p:'puente', parte:'Puente 1'}],
-    [579.88,5,{p:'estrofa', parte:'Estrofa 2'}], [591.15,5,{p:'corte', parte:'Corte'}], [592.34,5,{p:'golpe', parte:'Golpe'}], [592.94,5,{p:'estrofa', parte:'Estrofa 2'}],
-    [594.11,5,{p:'puente', parte:'Puente 2'}], [608.35,5,{p:'precoro', parte:'Pre-coro 1'}], [623.76,5,{p:'coro', parte:'Coro 1'}], [633.25,5,{p:'interludio', parte:'Interludio 2'}],
-    [671.2,5,{p:'estrofa', parte:'Estrofa 3'}], [685.43,5,{p:'precoro', parte:'Pre-coro 2'}], [699.66,5,{p:'coro', parte:'Coro 2'}], [709.15,5,{p:'precoro', parte:'Pre-coro 3'}],
-    [718.63,5,{p:'coro', parte:'Coro 3'}], [728.12,5,{p:'precoro', parte:'Pre-coro 4'}], [738.79,5,{p:'coro', parte:'Coro 4'}], [748.28,5,{p:'final', parte:'Final'}]]},
+  {id:'mix1', t:'Mix 1', bpm:162.7, cuenta:2, dur:774.4, audio:'mix1.mp3', off:0.163, c:[
+    [0,1,{p:'intro', parte:'Intro', e:-5.7}], [13.77,1,{p:'coro', parte:'Coro 1'}], [25.61,1,{p:'precoro', parte:'Pre-coro 1'}], [35.9,1,{p:'coro', parte:'Coro 2'}],
+    [61.02,1,{p:'precoro', parte:'Pre-coro 2'}], [69.85,1,{p:'coro', parte:'Coro 3'}], [118.51,1,{p:'final', parte:'Final'}], [125.68,2,{p:'coro', parte:'Coro 1'}],
+    [173.66,2,{p:'precoro', parte:'Pre-coro 1'}], [182.13,2,{p:'coro', parte:'Coro 2'}], [204.72,2,{p:'precoro', parte:'Pre-coro 2'}], [213.18,2,{p:'coro', parte:'Coro 3'}],
+    [225.88,3,{p:'estrofa', parte:'Estrofa 1'}], [268.61,3,{p:'coro', parte:'Coro 1'}], [300.33,3,{p:'estrofa', parte:'Estrofa 2'}], [311.38,3,{p:'precoro', parte:'Pre-coro'}],
+    [322.39,3,{p:'coro', parte:'Coro 2'}], [347.21,3,{p:'interludio', parte:'Interludio', e:0.4}], [356.82,3,{p:'final', parte:'Final'}], [367.64,4,{p:'estrofa', parte:'Estrofa 1'}],
+    [402.84,4,{p:'precoro', parte:'Pre-coro 1'}], [410.97,4,{p:'coro', parte:'Coro 1'}], [421.79,4,{p:'estrofa', parte:'Estrofa 2'}], [454.29,4,{p:'interludio', parte:'Interludio', e:-0.4}],
+    [465.04,4,{p:'precoro', parte:'Pre-coro 2'}], [475.91,4,{p:'coro', parte:'Coro 2'}], [487.65,5,{p:'estrofa', parte:'Estrofa 1'}], [516.63,5,{p:'precoro', parte:'Pre-coro 1'}],
+    [535.58,5,{p:'coro', parte:'Coro 1'}], [549.81,5,{p:'precoro', parte:'Pre-coro 2'}], [561.68,5,{p:'coro', parte:'Coro 2'}], [573.54,5,{p:'precoro', parte:'Pre-coro 3'}],
+    [592.51,5,{p:'coro', parte:'Coro 3'}], [606.72,5,{p:'precoro', parte:'Pre-coro 4'}], [618.59,5,{p:'coro', parte:'Coro 4'}], [630.43,5,{p:'estrofa', parte:'Estrofa 2'}],
+    [649.45,5,{p:'precoro', parte:'Pre-coro 5'}], [666.03,5,{p:'coro', parte:'Coro 5'}], [682.63,5,{p:'interludio', parte:'Interludio 1', e:-0.7}], [725.35,5,{p:'estrofa', parte:'Estrofa 3'}],
+    [734.85,5,{p:'interludio', parte:'Interludio 2', e:-0.5}], [746.65,5,{p:'final', parte:'Final'}]]},
   {id:'mix3', t:'Mix 3', bpm:108.7, cuenta:2, dur:967.5, audio:'mix3.mp3', off:1.25, c:[
-    [0,6,{p:'intro', parte:'Intro'}], [11.06,6,{p:'estrofa', parte:'Estrofa 1'}], [28.7,6,{p:'interludio', parte:'Interludio'}], [41.99,6,{p:'estrofa', parte:'Estrofa 2'}],
+    [0,6,{p:'intro', parte:'Intro', e:-7.5}], [11.06,6,{p:'estrofa', parte:'Estrofa 1'}], [28.7,6,{p:'interludio', parte:'Interludio', e:-1.6}], [41.99,6,{p:'estrofa', parte:'Estrofa 2'}],
     [61.86,6,{p:'precoro', parte:'Pre-coro'}], [79.51,6,{p:'coro', parte:'Coro'}], [110.43,7,{p:'estrofa', parte:'Estrofa'}], [132.49,7,{p:'puente', parte:'Puente'}],
-    [150.18,7,{p:'precoro', parte:'Pre-coro'}], [165.6,7,{p:'coro', parte:'Coro'}], [192.12,7,{p:'final', parte:'Final'}], [217.5,8,{p:'intro', parte:'Intro'}],
+    [150.18,7,{p:'precoro', parte:'Pre-coro'}], [165.6,7,{p:'coro', parte:'Coro'}], [192.12,7,{p:'final', parte:'Final'}], [217.5,8,{p:'intro', parte:'Intro', e:-5.5}],
     [240.16,8,{p:'estrofa', parte:'Estrofa 1'}], [289.13,8,{p:'precoro', parte:'Pre-coro 1'}], [303.39,8,{p:'coro', parte:'Coro 1'}], [321.76,8,{p:'estrofa', parte:'Estrofa 2'}],
     [370.68,8,{p:'precoro', parte:'Pre-coro 2'}], [382.94,8,{p:'coro', parte:'Coro 2'}], [415.57,8,{p:'estrofa', parte:'Estrofa 3'}], [449.15,9,{p:'estrofa', parte:'Estrofa 1'}],
     [481.03,9,{p:'coro', parte:'Coro 1'}], [489.02,9,{p:'estrofa', parte:'Estrofa 2'}], [496.98,9,{p:'precoro', parte:'Pre-coro 1'}], [506.97,9,{p:'coro', parte:'Coro 2'}],
     [514.93,9,{p:'estrofa', parte:'Estrofa 3'}], [536.85,9,{p:'precoro', parte:'Pre-coro 2'}], [552.83,9,{p:'coro', parte:'Coro 3'}], [592.67,9,{p:'estrofa', parte:'Estrofa 4'}],
-    [600.66,9,{p:'final', parte:'Final'}], [621.45,10,{p:'intro', parte:'Intro'}], [648.69,10,{p:'estrofa', parte:'Estrofa 1'}], [656.42,10,{p:'precoro', parte:'Pre-coro 1'}],
+    [600.66,9,{p:'final', parte:'Final'}], [621.45,10,{p:'intro', parte:'Intro', e:-2.1}], [648.69,10,{p:'estrofa', parte:'Estrofa 1'}], [656.42,10,{p:'precoro', parte:'Pre-coro 1'}],
     [668.03,10,{p:'coro', parte:'Coro 1'}], [675.78,10,{p:'estrofa', parte:'Estrofa 2'}], [676.74,10,{p:'corte', parte:'Corte'}], [677.69,10,{p:'golpe', parte:'Golpe'}],
     [678.17,10,{p:'estrofa', parte:'Estrofa 2'}], [685.47,10,{p:'puente', parte:'Puente'}], [700.96,10,{p:'precoro', parte:'Pre-coro 2'}], [712.54,10,{p:'coro', parte:'Coro 2'}],
-    [735.78,11,{p:'intro', parte:'Intro'}], [759.3,11,{p:'estrofa', parte:'Estrofa 1'}], [767.15,11,{p:'interludio', parte:'Interludio 1'}], [775,11,{p:'estrofa', parte:'Estrofa 2'}],
-    [782.89,11,{p:'interludio', parte:'Interludio 2'}], [790.72,11,{p:'estrofa', parte:'Estrofa 3'}], [849.05,11,{p:'interludio', parte:'Interludio 3'}], [856.8,11,{p:'precoro', parte:'Pre-coro'}],
-    [868.55,11,{p:'coro', parte:'Coro 1'}], [887.94,11,{p:'interludio', parte:'Interludio 4'}], [905.7,11,{p:'coro', parte:'Coro 2'}], [946.99,11,{p:'interludio', parte:'Interludio 5'}],
+    [735.78,11,{p:'intro', parte:'Intro', e:-1.6}], [759.3,11,{p:'estrofa', parte:'Estrofa 1'}], [767.15,11,{p:'interludio', parte:'Interludio 1', e:-1.2}], [775,11,{p:'estrofa', parte:'Estrofa 2'}],
+    [782.89,11,{p:'interludio', parte:'Interludio 2', e:-1.1}], [790.72,11,{p:'estrofa', parte:'Estrofa 3'}], [849.05,11,{p:'interludio', parte:'Interludio 3', e:-1.2}], [856.8,11,{p:'precoro', parte:'Pre-coro'}],
+    [868.55,11,{p:'coro', parte:'Coro 1'}], [887.94,11,{p:'interludio', parte:'Interludio 4', e:-0.4}], [905.7,11,{p:'coro', parte:'Coro 2'}], [946.99,11,{p:'interludio', parte:'Interludio 5', e:0.4}],
     [956.97,11,{p:'final', parte:'Final'}]]},
   {id:'mix2', t:'Mix 2', bpm:124.4, cuenta:2, dur:563.8, audio:'mix2.mp3', off:1.25, c:[
-    [0,12,{p:'estrofa', parte:'Estrofa'}], [57.94,12,{p:'interludio', parte:'Interludio'}], [81.09,12,{p:'precoro', parte:'Pre-coro'}], [90.72,12,{p:'coro', parte:'Coro'}],
-    [123.56,12,{p:'final', parte:'Final'}], [141.63,13,{p:'intro', parte:'Intro'}], [175.56,13,{p:'interludio', parte:'Interludio 1'}], [183.12,13,{p:'estrofa', parte:'Estrofa 1'}],
-    [194.43,13,{p:'coro', parte:'Coro 1'}], [201.96,13,{p:'interludio', parte:'Interludio 2'}], [217.05,13,{p:'estrofa', parte:'Estrofa 2'}], [224.6,13,{p:'interludio', parte:'Interludio 3'}],
+    [0,12,{p:'estrofa', parte:'Estrofa'}], [57.94,12,{p:'interludio', parte:'Interludio', e:-0.5}], [81.09,12,{p:'precoro', parte:'Pre-coro'}], [90.72,12,{p:'coro', parte:'Coro'}],
+    [123.56,12,{p:'final', parte:'Final'}], [141.63,13,{p:'intro', parte:'Intro', e:-1.4}], [175.56,13,{p:'interludio', parte:'Interludio 1', e:-0.7}], [183.12,13,{p:'estrofa', parte:'Estrofa 1'}],
+    [194.43,13,{p:'coro', parte:'Coro 1'}], [201.96,13,{p:'interludio', parte:'Interludio 2', e:0.1}], [217.05,13,{p:'estrofa', parte:'Estrofa 2'}], [224.6,13,{p:'interludio', parte:'Interludio 3', e:-0.8}],
     [232.14,13,{p:'precoro', parte:'Pre-coro'}], [239.69,13,{p:'coro', parte:'Coro 2'}], [247.21,13,{p:'final', parte:'Final'}], [271.6,14,{p:'coro', parte:'Coro 1'}],
-    [353.08,14,{p:'interludio', parte:'Interludio'}], [367.64,14,{p:'precoro', parte:'Pre-coro'}], [382.13,14,{p:'coro', parte:'Coro 2'}], [437.45,15,{p:'estrofa', parte:'Estrofa 1'}],
+    [353.08,14,{p:'interludio', parte:'Interludio', e:0.2}], [367.64,14,{p:'precoro', parte:'Pre-coro'}], [382.13,14,{p:'coro', parte:'Coro 2'}], [437.45,15,{p:'estrofa', parte:'Estrofa 1'}],
     [466.2,15,{p:'coro', parte:'Coro 1'}], [475.76,15,{p:'estrofa', parte:'Estrofa 2'}], [486.98,15,{p:'coro', parte:'Coro 2'}], [512.47,15,{p:'estrofa', parte:'Estrofa 3'}],
     [523.67,15,{p:'puente', parte:'Puente'}], [541.22,15,{p:'coro', parte:'Coro 3'}], [550.83,15,{p:'estrofa', parte:'Estrofa 4'}]]},
   {id:'koml', t:'Kiss on My List', bpm:121.9, cuenta:2, dur:242.4, audio:'koml.mp3', off:1.16, c:[
-    [0,16,{p:'intro', parte:'Intro'}], [17.74,16,{p:'estrofa', parte:'Estrofa 1'}], [45.33,16,{p:'interludio', parte:'Interludio 1'}], [68.96,16,{p:'coro', parte:'Coro 1'}],
-    [102.47,16,{p:'estrofa', parte:'Estrofa 2'}], [128.04,16,{p:'coro', parte:'Coro 2'}], [175.24,16,{p:'estrofa', parte:'Estrofa 3'}], [187.01,16,{p:'interludio', parte:'Interludio 2'}],
+    [0,16,{p:'intro', parte:'Intro', e:-6.7}], [17.74,16,{p:'estrofa', parte:'Estrofa 1'}], [45.33,16,{p:'interludio', parte:'Interludio 1', e:-1}], [68.96,16,{p:'coro', parte:'Coro 1'}],
+    [102.47,16,{p:'estrofa', parte:'Estrofa 2'}], [128.04,16,{p:'coro', parte:'Coro 2'}], [175.24,16,{p:'estrofa', parte:'Estrofa 3'}], [187.01,16,{p:'interludio', parte:'Interludio 2', e:-1}],
     [198.83,16,{p:'precoro', parte:'Pre-coro'}], [210.65,16,{p:'coro', parte:'Coro 3'}]]},
   {id:'mix4', t:'Mix 4 · Enanitos', bpm:123.5, cuenta:2, dur:315.1, audio:'mix4.mp3', off:1.51, c:[
     [0,17,{p:'estrofa', parte:'Estrofa 1'}], [36.94,17,{p:'coro', parte:'Coro 1'}], [48.58,17,{p:'puente', parte:'Puente'}], [56.35,17,{p:'estrofa', parte:'Estrofa 2'}],
-    [64.13,17,{p:'coro', parte:'Coro 2'}], [71.91,17,{p:'estrofa', parte:'Estrofa 3'}], [83.54,17,{p:'coro', parte:'Coro 3'}], [91.07,18,{p:'intro', parte:'Intro'}],
+    [64.13,17,{p:'coro', parte:'Coro 2'}], [71.91,17,{p:'estrofa', parte:'Estrofa 3'}], [83.54,17,{p:'coro', parte:'Coro 3'}], [91.07,18,{p:'intro', parte:'Intro', e:-2.3}],
     [101.56,18,{p:'estrofa', parte:'Estrofa 1'}], [119.07,18,{p:'coro', parte:'Coro'}], [143.64,18,{p:'estrofa', parte:'Estrofa 2'}], [154.16,18,{p:'final', parte:'Final'}],
     [167.23,19,{p:'coro', parte:'Coro'}], [200.18,19,{p:'final', parte:'Final'}], [220.19,20,{p:'coro', parte:'Coro 1'}], [244.76,20,{p:'precoro', parte:'Pre-coro'}],
     [251.98,20,{p:'coro', parte:'Coro 2'}], [308.17,20,{p:'final', parte:'Final'}]]},
-  {id:'sexo', t:'Sexo', sinGrabacion:true, bpm:132, cuenta:2, dur:294, audio:'sexo.mp3', off:0, c:[
+  {id:'sexo', t:'Sexo', bpm:132, cuenta:2, dur:294, audio:'sexo.mp3', off:0, c:[
     [0,21,{p:'intro', parte:'Intro'}], [16,21,{p:'estrofa', parte:'Estrofa 1'}], [46,21,{p:'coro', parte:'Coro 1'}], [76,21,{p:'estrofa', parte:'Estrofa 2'}],
     [106,21,{p:'coro', parte:'Coro 2'}], [136,21,{p:'interludio', parte:'Interludio'}], [166,21,{p:'estrofa', parte:'Estrofa 3'}], [196,21,{p:'coro', parte:'Coro 3'}],
     [262,21,{p:'final', parte:'Final arriba'}]]},
   {id:'jcge', t:'Just Can\'t Get Enough', bpm:126.0, cuenta:2, dur:220.1, audio:'jcge.mp3', off:1.56, c:[
-    [0,22,{p:'estrofa', parte:'Estrofa 1'}], [9.52,22,{p:'puente', parte:'Puente'}], [24.77,22,{p:'estrofa', parte:'Estrofa 2'}], [40,22,{p:'interludio', parte:'Interludio 1'}],
-    [47.62,22,{p:'estrofa', parte:'Estrofa 3'}], [62.85,22,{p:'interludio', parte:'Interludio 2'}], [85.72,22,{p:'estrofa', parte:'Estrofa 4'}], [100.96,22,{p:'interludio', parte:'Interludio 3'}],
-    [108.57,22,{p:'estrofa', parte:'Estrofa 5'}], [154.27,22,{p:'interludio', parte:'Interludio 4'}], [161.89,22,{p:'estrofa', parte:'Estrofa 6'}], [177.14,22,{p:'precoro', parte:'Pre-coro'}],
+    [0,22,{p:'estrofa', parte:'Estrofa 1'}], [9.52,22,{p:'puente', parte:'Puente'}], [24.77,22,{p:'estrofa', parte:'Estrofa 2'}], [40,22,{p:'interludio', parte:'Interludio 1', e:-0.3}],
+    [47.62,22,{p:'estrofa', parte:'Estrofa 3'}], [62.85,22,{p:'interludio', parte:'Interludio 2', e:-0.7}], [85.72,22,{p:'estrofa', parte:'Estrofa 4'}], [100.96,22,{p:'interludio', parte:'Interludio 3', e:-0.5}],
+    [108.57,22,{p:'estrofa', parte:'Estrofa 5'}], [154.27,22,{p:'interludio', parte:'Interludio 4', e:-0.2}], [161.89,22,{p:'estrofa', parte:'Estrofa 6'}], [177.14,22,{p:'precoro', parte:'Pre-coro'}],
     [184.76,22,{p:'coro', parte:'Coro 1'}], [192.37,22,{p:'estrofa', parte:'Estrofa 7'}], [199.99,22,{p:'coro', parte:'Coro 2'}], [207.61,22,{p:'final', parte:'Final'}]]},
-  {id:'dsb', t:"Don't Stop Believin'", sinGrabacion:true, bpm:119, cuenta:2, dur:251, audio:'dsb.mp3', off:0, c:[
+  {id:'dsb', t:"Don't Stop Believin'", bpm:119, cuenta:2, dur:251, audio:'dsb.mp3', off:0, c:[
     [0,23,{p:'intro', parte:'Intro de piano'}], [16,23,{p:'estrofa', parte:'Estrofa 1'}], [49,23,{p:'interludio', parte:'Interludio 1'}], [65,23,{p:'estrofa', parte:'Estrofa 2'}],
     [81,23,{p:'precoro', parte:'Pre-coro 1 · Strangers waiting'}], [113,23,{p:'interludio', parte:'Interludio 2'}], [129,23,{p:'estrofa', parte:'Estrofa 3'}],
     [161,23,{p:'precoro', parte:'Pre-coro 2'}], [177,23,{p:'interludio', parte:'Solo de guitarra'}], [200,23,{p:'coro', parte:'Coro · Don\'t stop believin\''}],
@@ -431,24 +444,31 @@ function lineasDe(m){
   const frente = lista('frente_blanco'), pared = lista('pared'), lat = lista('laterales');
   const per = lista('perimetrales'), medio = per.length > 2 ? [per[1]] : [], lados = per.length > 2 ? [per[0], per[2]] : per;
   const izq = per.length > 2 ? [per[0]] : [], der = per.length > 2 ? [per[2]] : [];
-  const cabezas = lista('cabezas_piso').concat(lista('cabezas_techo'));
   const pinta = (o, ids, color, nv) => ids.forEach(id => Object.assign(o, colorVals(id, color, nv)));
   // un paso de color: fondo (pared + centro), costados y laterales de bateria
   const paso = (o, cFondo, cLados, cLat, nvFondo, nvLados, nvLat) => { pinta(o, pared.concat(medio), cFondo, nvFondo); pinta(o, lados, cLados, nvLados); pinta(o, lat, cLat, nvLat); return o; };
-  // estrobo programado (interludios): solo en los grupos de "estrobo" de luces.json; en el resto de las partes queda en 0
-  const est = {}; lista('estrobo').forEach(id => { const c = ch(id, 'strobe'); if (c) est[c] = m.estrobo ? Math.min(255, m.estrobo) : 0; });
+  // estrobo programado: solo en las partes instrumentales (intro, interludios, solos; Code 0, 6 dic) y solo en los grupos de
+  // "estrobo_partes" de luces.json (Show 80s: laterales de la bateria y las cabezas). Los focos van fijos en m.estrobo; las cabezas
+  // alternan estrobo y movimiento (juego de abajo). En el resto de las partes, y siempre en la Previa, el canal queda en 0.
+  const cabezas = lista('cabezas_piso').concat(lista('cabezas_techo'));
+  const est = {}; (conf.estrobo_partes ? lista('estrobo_partes') : lista('estrobo')).forEach(id => { const c = ch(id, 'strobe');
+    if (c) est[c] = m.estrobo && !cabezas.includes(id) ? Math.min(255, m.estrobo) : 0; });
+  const ZOOM_CERRADO = 230;                         // zoom cerrado = haz fino, se ve como rayo en el humo (SUPUESTO: mas alto, mas cerrado)
   const ponEst = () => { if (Object.keys(est).length) L.push('/api/set?d=' + serial(est) + '&f=0'); };
-  // corte: todo a negro de golpe, salvo el frente, que queda bajo en blanco calido (se ve la silueta de los cantantes)
+  // corte: todo a negro de golpe, salvo el frente, que queda bajo en blanco calido (se ve la silueta de los cantantes), y las
+  // cabezas: haces quietos, blancos y finos sobre el publico (con el humo se ven en el aire; Code 0, 6 dic)
+  const quietas = o => cabezas.forEach(id => { const p = pos(id, 'publico'); Object.assign(o, colorVals(id, 'blanco', 100));
+    o[ch(id, 'pan')] = p.pan; o[ch(id, 'tilt')] = p.tilt; if (ch(id, 'zoom')) o[ch(id, 'zoom')] = ZOOM_CERRADO; });
   if (m.corte){
-    const o = {}; pinta(o, pared.concat(per, lat), cP(0), 0); cabezas.forEach(id => Object.assign(o, colorVals(id, cP(0), 0))); pinta(o, frente, 'calido', 25);
+    const o = {}; pinta(o, pared.concat(per, lat), cP(0), 0); quietas(o); pinta(o, frente, 'calido', 25);
     L.push('/api/set?d=' + serial(o) + '&f=0'); ponEst(); return L;
   }
-  // golpe: al volver de un corte, todo en blanco de una vez (el frente en blanco calido, arriba); las cabezas quedan donde estan
+  // golpe: al volver de un corte, todo en blanco de una vez (el frente en blanco calido, arriba); los haces siguen quietos
   if (m.golpe){
-    const o = {}; pinta(o, pared.concat(per, lat), 'blanco', 100); cabezas.forEach(id => Object.assign(o, colorVals(id, 'blanco', 100))); pinta(o, frente, 'calido', 100);
+    const o = {}; pinta(o, pared.concat(per, lat), 'blanco', 100); quietas(o); pinta(o, frente, 'calido', 100);
     L.push('/api/set?d=' + serial(o) + '&f=0'); ponEst(); return L;
   }
-  // frente: blanco calido sobre los cantantes, parejo y sin parpadeos
+  // frente: blanco calido sobre los cantantes, parejo y sin parpadeos. En las partes instrumentales hace su propio juego (abajo).
   pinta(base, frente, 'calido', m.frente);
   paso(base, cP(0), cP(1), cP(2), nivel, nivel, nivel);
   const modo = m.pos || posModo;
@@ -482,6 +502,7 @@ function lineasDe(m){
     t = Math.max(PASO_MIN, beat); fx = 0.1;
   }
   if (pasos.length > 1) L.push('/api/efecto?id=show-color&tipo=sec&pasos=' + pasos.map(serial).join('|') + '&t=' + t.toFixed(3) + '&fx=' + fx);
+  if (m.instr){ juegoInstrumental(m, L, {P, cP, beat, tp, porCompas, frente, cabezas, pinta}); return L; }
   // color de las cabezas: cambia cada compas (o lento en calma)
   if (cabezas.length && P.length > 1){
     const pc = [];
@@ -500,12 +521,43 @@ function lineasDe(m){
   return L;
 }
 
+/* Partes instrumentales (intro, interludios, solos; Code 0, 6 dic: «jugar harto»). Cada cancion tiene su juego (m.juego para las
+   cabezas, m.juegoFrente para el frente) para que ninguna se vea igual:
+   - Cabezas, al publico y con zoom cerrado (rayos finos en el humo), alternando al pulso estrobo y movimiento: en un paso hacen
+     estrobo en blanco, en el siguiente se mueven con color. abanico: los pares se abren y se cierran en espejo (Pan inverso);
+     cruce: las de piso van al reves de las de los atriles y los haces se cruzan; rayos: suben y bajan sobre el publico.
+     La rapidez del estrobo sigue la energia de la parte (m.estroboCab).
+   - Frente: golpes (arriba en el 1 y bajo el resto del compas), color (un compas con el color de la cancion y uno blanco) o
+     estrobo (prende y apaga al pulso, nunca mas rapido que 0,35 s). Los 2 atriles comparten direccion: van juntos (sin persecucion
+     entre ellos). Donde se canta (estrofas, coros) el frente vuelve al blanco calido parejo. */
+function juegoInstrumental(m, L, {P, cP, beat, tp, porCompas, frente, cabezas, pinta}){
+  const sec = (id, pasos, t, fx) => { if (pasos.length > 1) L.push('/api/efecto?id=' + id + '&tipo=sec&pasos=' + pasos.map(serial).join('|') + '&t=' + t.toFixed(3) + '&fx=' + fx); };
+  if (frente.length){
+    const fp = [], jf = m.juegoFrente || 'golpes', o = (c, nv) => { const x = {}; pinta(x, frente, c, nv); return x; };
+    if (jf === 'estrobo'){ fp.push(o('calido', 100), o('calido', 0)); sec('show-frente', fp, Math.max(0.36, tp / 2 >= 0.36 ? tp / 2 : tp), 0); }
+    else if (jf === 'color'){ for (let k = 0; k < P.length; k++){ fp.push(o(cP(k + 1), 100)); fp.push(o('calido', 100)); } sec('show-frente', fp, porCompas * tp, 0.2); }
+    else { for (let k = 0; k < porCompas; k++) fp.push(o('calido', k === 0 ? 100 : 30)); sec('show-frente', fp, tp, 0.3); }
+  }
+  if (cabezas.length){
+    const j = m.juego || 'abanico', sv = Math.min(255, m.estroboCab || 200), d = 40, cl = x => Math.max(0, Math.min(255, Math.round(x)));
+    const techo = lista('cabezas_techo'), cp = [{}, {}, {}, {}];
+    cabezas.forEach((id, i) => { const p = pos(id, 'publico'), pt = pos(id, 'techo'), arriba = techo.includes(id);
+      let A, B;
+      if (j === 'cruce'){ A = [p.pan + (arriba ? -d : d), p.tilt]; B = [p.pan + (arriba ? d : -d), p.tilt]; }
+      else if (j === 'rayos'){ A = [p.pan, p.tilt]; B = [p.pan + (arriba ? 12 : -12), (p.tilt + pt.tilt) / 2]; }
+      else { A = [p.pan - d, p.tilt]; B = [p.pan + d, p.tilt]; }
+      const pon = (o, [pan, tilt], color, st) => { Object.assign(o, colorVals(id, color, 100)); o[ch(id, 'pan')] = cl(pan); o[ch(id, 'tilt')] = cl(tilt); if (ch(id, 'strobe')) o[ch(id, 'strobe')] = st; };
+      pon(cp[0], A, 'blanco', sv); pon(cp[1], B, cP(i + 1), 0); pon(cp[2], B, 'blanco', sv); pon(cp[3], A, cP(i + 2), 0); });
+    sec('show-cabjuego', cp, (m.lento ? 4 : 2) * beat, 0.35);
+  }
+}
+
 /* Una parte de la cancion (intro, estrofa, coro, interludio, corte...) usa lo que diga PARTES del programa del evento (si lo
    tiene) y lo que traiga la parte misma; la cancion pone lo demas. Si la cancion tiene pos (las cabezas al publico porque el
    cantante se baja), esa posicion manda en todas sus partes. */
 const conParte = (m, parte) => {
   if (!parte) return m;
-  const tipo = parte.p && typeof PARTES !== 'undefined' && PARTES[parte.p] ? PARTES[parte.p](m) : {};
+  const tipo = parte.p && typeof PARTES !== 'undefined' && PARTES[parte.p] ? PARTES[parte.p](m, parte) : {};
   const r = Object.assign({}, m, tipo, parte); if (m.pos) r.pos = m.pos; return r;
 };
 // cambios de una pista en segundos desde el primer golpe del click. Con cuenta (compases de click antes de la musica, a 4
@@ -527,7 +579,7 @@ return { EVENTO, ORDEN, PISTAS, COL, lineasDe, conParte, cuesDe, cuentaDe, progr
 </script>
 <script>
 {
-const CONF = {"_ayuda":"LUCES DE EVENTOS KRB · Show 80s Kararock, Estadio Israeli, lunes 7 dic 2026. 8 grupos, 19 equipos. Los equipos de un mismo grupo comparten direccion (bloques de 16 canales). Lo marcado SUPUESTO hay que confirmarlo con los modelos de Jose.","evento":{"nombre":"Show 80s Kararock","lugar":"Estadio Israeli","fecha":"2026-12-07"},"_supuestos":["SUPUESTO 1: focos PAR LED (frente, pared, perimetrales y laterales) en modo 16 canales: 1 dimmer, 2 rojo, 3 verde, 4 azul, 5 blanco, 6 ambar, 7 UV, 8 estrobo; 9 a 16 en 0. Si el modelo es distinto, cambiar 'canales' y 'fijos' del grupo.","Direcciones (Code 0 / Cote, 6 dic): frente 1, pared 17, perimetrales centro 33, perimetral izquierdo 49, perimetral derecho 65, laterales bateria 81, cabezas atriles 97, cabezas piso 113. Cada equipo del grupo con la misma direccion.","SUPUESTO 2: cabezas moviles en modo 16 canales: 1 pan, 2 pan fino, 3 tilt, 4 tilt fino, 5 velocidad, 6 dimmer, 7 estrobo, 8 rojo, 9 verde, 10 azul, 11 blanco, 12 zoom; el resto en 0.","Espejo: la cabeza derecha de cada par lleva Pan inverso (Pan Reverse) en su menu. Asi, con la misma direccion, se mueven en espejo. Las posiciones de abajo son las de la cabeza izquierda.","Estrobo: solo en los laterales de bateria (canal 8 de su bloque). En el resto de los grupos el canal de estrobo queda fijo en 0.","SUPUESTO 3: posiciones de las cabezas (techo, escenario, publico): ajustar en el lugar con 'Ajustar cabezas' del panel."],"salida":{"_ayuda":"tipo: opendmx (busca solo el cable: uDMX, FTDI o un puerto COM USB), udmx, enttec (DMX USB Pro) o simulacion (sin cable). puerto: auto o el COM que muestre Windows.","tipo":"opendmx","puerto":"auto"},"servidor":{"puerto":8090},"acceso":{"_ayuda":"clave vacia = sin clave dentro del WiFi. La clave NO se escribe en el repositorio: si se quiere, se pone a mano en el notebook.","clave":"","pedir_en_wifi_local":false},"reglas":{"_ayuda":"sin_verde: false = el verde se permite solo en las canciones marcadas verde:true del programa (grupo Verde). true = nunca verde.","sin_verde":false},"click":{"_ayuda":"Entrada de audio donde llega el click (auxiliar desde el computador de las pistas). dispositivo: -1 = la entrada por defecto de Windows (o el numero que aparece en el panel). canal: izquierdo (el click va en L), derecho o ambos. silencio_seg: segundos sin click para dar la pista por terminada.","dispositivo":-1,"canal":"izquierdo","silencio_seg":3,"umbral_min":0.04},"colores":{"blanco_calido":{"r":255,"g":140,"b":60,"w":255}},"frente_blanco":["frente"],"pared":["pared"],"perimetrales":["per_izq","per_centro","per_der"],"laterales":["laterales"],"estrobo":["laterales"],"cabezas_piso":["cab_piso"],"cabezas_techo":["cab_atriles"],"posiciones":{"_ayuda":"pan y tilt (0 a 255) de la cabeza IZQUIERDA de cada par; la derecha va en espejo (Pan inverso). Cabezas atriles: en 'escenario' y 'techo' manchan el techo con el gobo (escenario: sobre el frente de la tarima; techo: hacia el publico). SUPUESTO: ajustar en el lugar.","cab_atriles":{"techo":{"pan":150,"tilt":30},"escenario":{"pan":115,"tilt":60},"publico":{"pan":150,"tilt":95}},"cab_piso":{"techo":{"pan":140,"tilt":40},"escenario":{"pan":150,"tilt":120},"publico":{"pan":128,"tilt":95}}},"seguir":{"_ayuda":"Sin seguidor calibrado.","grupos":[]},"grupos":[{"id":"frente","nombre":"Frente","tipo":"par","direccion":1,"equipos":4,"ubicacion":"Atriles delanteros, en las puntas delanteras del escenario: los 2 focos de cada atril mas cercanos al centro. Cruzados: 2 a los cantantes del centro (el de mas adentro de cada atril), 1 al bajo (desde el atril izquierdo) y 1 a la guitarra (desde el derecho). Blanco frontal.","canales":{"dimmer":1,"r":2,"g":3,"b":4,"w":5,"ambar":6,"uv":7},"fijos":{"8":0,"9":0,"10":0,"11":0,"12":0,"13":0,"14":0,"15":0,"16":0}},{"id":"pared","nombre":"Pared","tipo":"par","direccion":17,"equipos":4,"ubicacion":"Atriles delanteros: los 2 focos de cada atril mas alejados del centro. Apuntan a la pared del fondo para pintarla pareja.","canales":{"dimmer":1,"r":2,"g":3,"b":4,"w":5,"ambar":6,"uv":7},"fijos":{"8":0,"9":0,"10":0,"11":0,"12":0,"13":0,"14":0,"15":0,"16":0}},{"id":"per_centro","nombre":"Perimetrales centro","tipo":"par","direccion":33,"equipos":3,"ubicacion":"Piso del escenario, atras: PER2, PER3 y PER4 (los 3 del centro).","canales":{"dimmer":1,"r":2,"g":3,"b":4,"w":5,"ambar":6,"uv":7},"fijos":{"8":0,"9":0,"10":0,"11":0,"12":0,"13":0,"14":0,"15":0,"16":0}},{"id":"per_izq","nombre":"Perimetral izquierdo","tipo":"par","direccion":49,"equipos":1,"ubicacion":"Piso del escenario, atras: PER1 (costado izquierdo).","canales":{"dimmer":1,"r":2,"g":3,"b":4,"w":5,"ambar":6,"uv":7},"fijos":{"8":0,"9":0,"10":0,"11":0,"12":0,"13":0,"14":0,"15":0,"16":0}},{"id":"per_der","nombre":"Perimetral derecho","tipo":"par","direccion":65,"equipos":1,"ubicacion":"Piso del escenario, atras: PER5 (costado derecho).","canales":{"dimmer":1,"r":2,"g":3,"b":4,"w":5,"ambar":6,"uv":7},"fijos":{"8":0,"9":0,"10":0,"11":0,"12":0,"13":0,"14":0,"15":0,"16":0}},{"id":"laterales","nombre":"Laterales bateria","tipo":"par","direccion":81,"equipos":2,"ubicacion":"Atriles laterales, uno a cada lado junto a la cabeza movil, paralelos a la pared del fondo, apuntando al baterista. Aqui va el estrobo.","canales":{"dimmer":1,"r":2,"g":3,"b":4,"w":5,"ambar":6,"uv":7,"strobe":8},"fijos":{"9":0,"10":0,"11":0,"12":0,"13":0,"14":0,"15":0,"16":0}},{"id":"cab_atriles","nombre":"Cabezas atriles","tipo":"cabeza","direccion":97,"equipos":2,"ubicacion":"Atriles laterales, una a cada lado del escenario. Apuntan hacia el publico y manchan el techo blanco con gobos. Las 2 con la misma direccion; la derecha con Pan inverso.","espejo":true,"canales":{"pan":1,"tilt":3,"dimmer":6,"r":8,"g":9,"b":10,"w":11,"zoom":12},"fijos":{"2":0,"4":0,"5":0,"7":0,"13":0,"14":0,"15":0,"16":0}},{"id":"cab_piso","nombre":"Cabezas piso","tipo":"cabeza","direccion":113,"equipos":2,"ubicacion":"Sobre el escenario, atras, entre los perimetrales: PER1 · CABEZA · PER2 · PER3 · PER4 · CABEZA · PER5. Las 2 con la misma direccion; la derecha con Pan inverso.","espejo":true,"canales":{"pan":1,"tilt":3,"dimmer":6,"r":8,"g":9,"b":10,"w":11,"zoom":12},"fijos":{"2":0,"4":0,"5":0,"7":0,"13":0,"14":0,"15":0,"16":0}}]};
+const CONF = {"_ayuda":"LUCES DE EVENTOS KRB · Show 80s Kararock, Estadio Israeli, lunes 7 dic 2026. 8 grupos, 19 equipos. Los equipos de un mismo grupo comparten direccion (bloques de 16 canales). Lo marcado SUPUESTO hay que confirmarlo con los modelos de Jose.","evento":{"nombre":"Show 80s Kararock","lugar":"Estadio Israeli","fecha":"2026-12-07"},"_supuestos":["SUPUESTO 1: focos PAR LED (frente, pared, perimetrales y laterales) en modo 16 canales: 1 dimmer, 2 rojo, 3 verde, 4 azul, 5 blanco, 6 ambar, 7 UV, 8 estrobo; 9 a 16 en 0. Si el modelo es distinto, cambiar 'canales' y 'fijos' del grupo.","Direcciones (Code 0 / Cote, 6 dic): frente 1, pared 17, perimetrales centro 33, perimetral izquierdo 49, perimetral derecho 65, laterales bateria 81, cabezas atriles 97, cabezas piso 113. Cada equipo del grupo con la misma direccion.","SUPUESTO 2: cabezas moviles en modo 16 canales: 1 pan, 2 pan fino, 3 tilt, 4 tilt fino, 5 velocidad, 6 dimmer, 7 estrobo, 8 rojo, 9 verde, 10 azul, 11 blanco, 12 zoom; el resto en 0.","Espejo: la cabeza derecha de cada par lleva Pan inverso (Pan Reverse) en su menu. Asi, con la misma direccion, se mueven en espejo. Las posiciones de abajo son las de la cabeza izquierda.","Estrobo: solo en los laterales de bateria (canal 8 de su bloque). En el resto de los grupos el canal de estrobo queda fijo en 0.","SUPUESTO 3: posiciones de las cabezas (techo, escenario, publico): ajustar en el lugar con 'Ajustar cabezas' del panel."],"salida":{"_ayuda":"tipo: opendmx (busca solo el cable: uDMX, FTDI o un puerto COM USB), udmx, enttec (DMX USB Pro) o simulacion (sin cable). puerto: auto o el COM que muestre Windows.","tipo":"opendmx","puerto":"auto"},"servidor":{"puerto":8090},"acceso":{"_ayuda":"clave vacia = sin clave dentro del WiFi. La clave NO se escribe en el repositorio: si se quiere, se pone a mano en el notebook.","clave":"","pedir_en_wifi_local":false},"reglas":{"_ayuda":"sin_verde: false = el verde se permite solo en las canciones marcadas verde:true del programa (grupo Verde). true = nunca verde.","sin_verde":false},"click":{"_ayuda":"Entrada de audio donde llega el click (auxiliar desde el computador de las pistas). dispositivo: -1 = la entrada por defecto de Windows (o el numero que aparece en el panel). canal: izquierdo (el click va en L), derecho o ambos. silencio_seg: segundos sin click para dar la pista por terminada.","dispositivo":-1,"canal":"izquierdo","silencio_seg":3,"umbral_min":0.04},"colores":{"blanco_calido":{"r":255,"g":140,"b":60,"w":255}},"frente_blanco":["frente"],"pared":["pared"],"perimetrales":["per_izq","per_centro","per_der"],"laterales":["laterales"],"estrobo":["laterales"],"estrobo_partes":["laterales","cab_atriles","cab_piso"],"_estrobo_ayuda":"estrobo: grupos del boton ESTROBO (mantener). estrobo_partes: grupos que hacen estrobo SOLO en las partes instrumentales del programa (intro, interludios, solos), con su canal strobe; en la Previa el notebook lo deja siempre en 0. Cabezas: canal 7 = estrobo (SUPUESTO: mas alto, mas rapido; confirmar con el manual de Jose).","cabezas_piso":["cab_piso"],"cabezas_techo":["cab_atriles"],"posiciones":{"_ayuda":"pan y tilt (0 a 255) de la cabeza IZQUIERDA de cada par; la derecha va en espejo (Pan inverso). Cabezas atriles: en 'escenario' y 'techo' manchan el techo con el gobo (escenario: sobre el frente de la tarima; techo: hacia el publico). SUPUESTO: ajustar en el lugar.","cab_atriles":{"techo":{"pan":150,"tilt":30},"escenario":{"pan":115,"tilt":60},"publico":{"pan":150,"tilt":95}},"cab_piso":{"techo":{"pan":140,"tilt":40},"escenario":{"pan":150,"tilt":120},"publico":{"pan":128,"tilt":95}}},"seguir":{"_ayuda":"Sin seguidor calibrado.","grupos":[]},"grupos":[{"id":"frente","nombre":"Frente","tipo":"par","direccion":1,"equipos":4,"ubicacion":"Atriles delanteros, en las puntas delanteras del escenario: los 2 focos de cada atril mas cercanos al centro. Cruzados: 2 a los cantantes del centro (el de mas adentro de cada atril), 1 al bajo (desde el atril izquierdo) y 1 a la guitarra (desde el derecho). Blanco frontal.","canales":{"dimmer":1,"r":2,"g":3,"b":4,"w":5,"ambar":6,"uv":7},"fijos":{"8":0,"9":0,"10":0,"11":0,"12":0,"13":0,"14":0,"15":0,"16":0}},{"id":"pared","nombre":"Pared","tipo":"par","direccion":17,"equipos":4,"ubicacion":"Atriles delanteros: los 2 focos de cada atril mas alejados del centro. Apuntan a la pared del fondo para pintarla pareja.","canales":{"dimmer":1,"r":2,"g":3,"b":4,"w":5,"ambar":6,"uv":7},"fijos":{"8":0,"9":0,"10":0,"11":0,"12":0,"13":0,"14":0,"15":0,"16":0}},{"id":"per_centro","nombre":"Perimetrales centro","tipo":"par","direccion":33,"equipos":3,"ubicacion":"Piso del escenario, atras: PER2, PER3 y PER4 (los 3 del centro).","canales":{"dimmer":1,"r":2,"g":3,"b":4,"w":5,"ambar":6,"uv":7},"fijos":{"8":0,"9":0,"10":0,"11":0,"12":0,"13":0,"14":0,"15":0,"16":0}},{"id":"per_izq","nombre":"Perimetral izquierdo","tipo":"par","direccion":49,"equipos":1,"ubicacion":"Piso del escenario, atras: PER1 (costado izquierdo).","canales":{"dimmer":1,"r":2,"g":3,"b":4,"w":5,"ambar":6,"uv":7},"fijos":{"8":0,"9":0,"10":0,"11":0,"12":0,"13":0,"14":0,"15":0,"16":0}},{"id":"per_der","nombre":"Perimetral derecho","tipo":"par","direccion":65,"equipos":1,"ubicacion":"Piso del escenario, atras: PER5 (costado derecho).","canales":{"dimmer":1,"r":2,"g":3,"b":4,"w":5,"ambar":6,"uv":7},"fijos":{"8":0,"9":0,"10":0,"11":0,"12":0,"13":0,"14":0,"15":0,"16":0}},{"id":"laterales","nombre":"Laterales bateria","tipo":"par","direccion":81,"equipos":2,"ubicacion":"Atriles laterales, uno a cada lado junto a la cabeza movil, paralelos a la pared del fondo, apuntando al baterista. Aqui va el estrobo.","canales":{"dimmer":1,"r":2,"g":3,"b":4,"w":5,"ambar":6,"uv":7,"strobe":8},"fijos":{"9":0,"10":0,"11":0,"12":0,"13":0,"14":0,"15":0,"16":0}},{"id":"cab_atriles","nombre":"Cabezas atriles","tipo":"cabeza","direccion":97,"equipos":2,"ubicacion":"Atriles laterales, una a cada lado del escenario. Apuntan hacia el publico y manchan el techo blanco con gobos. Las 2 con la misma direccion; la derecha con Pan inverso.","espejo":true,"canales":{"pan":1,"tilt":3,"dimmer":6,"strobe":7,"r":8,"g":9,"b":10,"w":11,"zoom":12},"fijos":{"2":0,"4":0,"5":0,"13":0,"14":0,"15":0,"16":0}},{"id":"cab_piso","nombre":"Cabezas piso","tipo":"cabeza","direccion":113,"equipos":2,"ubicacion":"Sobre el escenario, atras, entre los perimetrales: PER1 · CABEZA · PER2 · PER3 · PER4 · CABEZA · PER5. Las 2 con la misma direccion; la derecha con Pan inverso.","espejo":true,"canales":{"pan":1,"tilt":3,"dimmer":6,"strobe":7,"r":8,"g":9,"b":10,"w":11,"zoom":12},"fijos":{"2":0,"4":0,"5":0,"13":0,"14":0,"15":0,"16":0}}],"humo":{"_ayuda":"Maquina de humo de Jose. Si es DMX: direccion y canal de salida (SUPUESTO: canal 1, 255 = humo a full). Con direccion 0 el boton Humo no aparece en el panel.","direccion":129,"canal":1,"valor":255}};
 SHOW.ponerConf(CONF);
 const G = {}; CONF.grupos.forEach(g => G[g.id] = g);
 const ch = (id, k) => G[id] && G[id].canales[k] ? G[id].direccion - 1 + G[id].canales[k] : 0;
@@ -626,7 +678,7 @@ const F = m.frame, v = (id, k) => { const c = ch(id, k); return c ? F[c] : 0; };
 const destello = id => { const e = v(id, 'strobe'); if (!e) return 1; const hz = 3 + e / 255 * 12; return (performance.now() / 1000 * hz) % 1 < 0.3 ? 1 : 0; };
 function luzPar(id){ const d = v(id, 'dimmer') / 255 * destello(id), w = v(id, 'w'), a = v(id, 'ambar');
   return [Math.min(255, (v(id, 'r') + w + a) * d), Math.min(255, (v(id, 'g') + w * 0.95 + a * 0.55) * d), Math.min(255, (v(id, 'b') + w * 0.85 + v(id, 'uv') * 0.6) * d)]; }
-function luzCab(id){ const d = v(id, 'dimmer') / 255, w = v(id, 'w');
+function luzCab(id){ const d = v(id, 'dimmer') / 255 * destello(id), w = v(id, 'w');
   return [Math.min(255, (v(id, 'r') + w) * d), Math.min(255, (v(id, 'g') + w * 0.95) * d), Math.min(255, (v(id, 'b') + w * 0.9) * d)]; }
 const luz = id => G[id] && G[id].tipo === 'cabeza' ? luzCab(id) : luzPar(id);
 const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
@@ -711,7 +763,8 @@ const REF = {
   cab_techo: { techo:[360, 22], escenario:[515, 60], publico:[360, 920] },
   cab_piso:  { techo:[768, 22], escenario:[600, 420], publico:[520, 920] } };
 const PX_PAN = 3.2, PX_TILT = 2.2, ANCLA = {};
-const modoDe = () => { const o = ORDEN[idxAct]; return (o && o.pos) || 'escenario'; };
+// la posicion la pone la parte de la cancion (coro e instrumentales al publico, estrofa al escenario...), igual que el panel
+const modoDe = () => { const o = ORDEN[idxAct], op = o ? SHOW.conParte(o, parteAct) : null; return (op && op.pos) || 'escenario'; };
 function anclar(){ const k = modoDe(); (CONF.cabezas_piso || []).concat(CONF.cabezas_techo || []).forEach(id => {
   const ref = REF[CONF.cabezas_techo.includes(id) ? 'cab_techo' : 'cab_piso'], P = (CONF.posiciones[id] || {})[k] || {pan:128, tilt:100}, a = ANCLA[id];
   const meta = [ref[k][0], ref[k][1], P.pan, P.tilt];
@@ -735,7 +788,27 @@ function gobo(x, y, c, a){
     lx.fillStyle = g; lx.beginPath(); lx.ellipse(gx, gy, 14 * k, 6.5 * k, 0, 0, 7); lx.fill(); }
   lx.restore(); mancha(TECHO, x, y, 90 * k, 30 * k, c, a * 0.25);
 }
+// Humo (Code 0, 6 dic: Jose lleva una maquina): con humo los haces se ven en el aire, mas marcados, y el humo mismo se
+// alumbra con el color de las luces que lo cruzan. Sin humo (casilla apagada) solo se ven las manchas donde pega la luz.
+const humoOn = () => $('humo').checked;
+const NUBE = (() => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  let sem = 7; const rnd = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 70; i++){ const x = rnd() * W, y = 40 + rnd() * (H - 40), r = 60 + rnd() * 200, gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, 'rgba(255,255,255,' + (0.05 + rnd() * 0.07) + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  return c; })();
+const cTinte = capa(), tx2 = cTinte.getContext('2d');
+function humo(colores){                              // la nube del humo, alumbrada con el color promedio de lo que esta prendido
+  if (!humoOn()) return; let r = 0, g = 0, b = 0; colores.forEach(c => { r += c[0]; g += c[1]; b += c[2]; });
+  const n = Math.max(1, colores.length), k = Math.min(1, (r + g + b) / 255 / 3 / n * 2.5); if (k < 0.02) return;
+  const t = performance.now() / 1000;
+  tx2.globalCompositeOperation = 'source-over'; tx2.clearRect(0, 0, W, H);
+  tx2.drawImage(NUBE, Math.sin(t * 0.05) * 60 - 60, Math.cos(t * 0.04) * 20);
+  tx2.globalCompositeOperation = 'source-in'; const mx = Math.max(r, g, b, 1);
+  tx2.fillStyle = rgba([r / mx * 255, g / mx * 255, b / mx * 255], 1); tx2.fillRect(0, 0, W, H);
+  cx.globalAlpha = 0.35 + 0.65 * k; cx.drawImage(cTinte, 0, 0); cx.globalAlpha = 1;
+}
 function haz(x0, y0, x1, y1, ancho0, ancho1, c, alfa){
+  if (humoOn()) alfa *= 1.9;
   if (alfa <= 0.01) return;
   const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
   const g = cx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, rgba(c, 0.5 * alfa)); g.addColorStop(0.6, rgba(c, 0.16 * alfa)); g.addColorStop(1, rgba(c, 0.02 * alfa));
@@ -774,6 +847,7 @@ function dibujar(){
   cx.globalCompositeOperation = 'multiply'; cx.drawImage(cLuz, 0, 0);
   // ---- haces en el humo y brillo de los focos ----
   cx.globalCompositeOperation = 'lighter';
+  humo(CONF.grupos.map(g => luz(g.id)));
   ids('perimetrales').forEach(id => { const c = luz(id), a = fuerza(c); (PER_X[id] || []).forEach(x => { haz(x, PER_Y - 4, x, 110, 7, 46, c, 0.55 * a); brillo(x, PER_Y - 2, 14, c, a); }); });
   ids('laterales').forEach(id => { const c = luz(id), a = fuerza(c); [-1, 1].forEach(l => { const x = l < 0 ? ATRIL_T[0] : espejo(ATRIL_T[0]);
     haz(x - l * 8, LAT_Y, EJE, KIT_Y - 18, 6, 36, c, 0.55 * a); brillo(x - l * 8, LAT_Y, 13, c, a); }); });

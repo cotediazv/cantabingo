@@ -52,6 +52,8 @@ details.tp summary{color:var(--ink);margin:0}
 .tw tr[data-p]{cursor:pointer}.tw tr[data-p]:hover td{background:#1d1a26}
 .tw tr.on td{background:#2a2412;color:var(--oro)}
 .tw .pal{color:var(--sub)}
+.humo{display:flex;gap:8px;align-items:center;min-height:44px;color:var(--sub);font-size:15px;cursor:pointer}
+.humo input{width:20px;height:20px;accent-color:var(--oro)}
 @media(max-width:600px){.info{grid-template-columns:1fr}.reloj,.prox{text-align:left}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -69,11 +71,12 @@ details.tp summary{color:var(--ink);margin:0}
     <button id="play">▶ Play</button>
     <input id="barra" type="range" min="0" max="1000" value="0" step="1" aria-label="Adelantar o retroceder">
     <button id="previa">Previa</button>
+    <label class="humo"><input type="checkbox" id="humo" checked> Humo en el salón</label>
   </div>
   <div class="pistas" id="pistas"></div>
   <div class="canciones" id="canciones"></div>
   <h2>Partes de cada canción</h2>
-  <p class="nota">Cada pista parte con 2 compases de cuenta; «En la canción»: segundo desde que empieza esa canción; «En la pista»: desde el primer tiempo de la música de la pista (después de la cuenta). Toca una fila para escucharla desde ahí.</p>
+  <p class="nota">Las partes instrumentales (intro, interludios, solos) llevan estrobo en la batería y en las cabezas, que van al público con rayos finos y un juego distinto en cada canción; ahí el frente también juega. Donde se canta, el frente vuelve al blanco. Cada pista parte con 2 compases de cuenta; «En la canción»: segundo desde que empieza esa canción; «En la pista»: desde el primer tiempo de la música de la pista (después de la cuenta). Toca una fila para escucharla desde ahí.</p>
   <div id="partes"></div>
   <h2 id="eqT">Los equipos ahora</h2>
   <div class="eq" id="eq"></div>
@@ -189,7 +192,7 @@ const F = m.frame, v = (id, k) => { const c = ch(id, k); return c ? F[c] : 0; };
 const destello = id => { const e = v(id, 'strobe'); if (!e) return 1; const hz = 3 + e / 255 * 12; return (performance.now() / 1000 * hz) % 1 < 0.3 ? 1 : 0; };
 function luzPar(id){ const d = v(id, 'dimmer') / 255 * destello(id), w = v(id, 'w'), a = v(id, 'ambar');
   return [Math.min(255, (v(id, 'r') + w + a) * d), Math.min(255, (v(id, 'g') + w * 0.95 + a * 0.55) * d), Math.min(255, (v(id, 'b') + w * 0.85 + v(id, 'uv') * 0.6) * d)]; }
-function luzCab(id){ const d = v(id, 'dimmer') / 255, w = v(id, 'w');
+function luzCab(id){ const d = v(id, 'dimmer') / 255 * destello(id), w = v(id, 'w');
   return [Math.min(255, (v(id, 'r') + w) * d), Math.min(255, (v(id, 'g') + w * 0.95) * d), Math.min(255, (v(id, 'b') + w * 0.9) * d)]; }
 const luz = id => G[id] && G[id].tipo === 'cabeza' ? luzCab(id) : luzPar(id);
 const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
@@ -274,7 +277,8 @@ const REF = {
   cab_techo: { techo:[360, 22], escenario:[515, 60], publico:[360, 920] },
   cab_piso:  { techo:[768, 22], escenario:[600, 420], publico:[520, 920] } };
 const PX_PAN = 3.2, PX_TILT = 2.2, ANCLA = {};
-const modoDe = () => { const o = ORDEN[idxAct]; return (o && o.pos) || 'escenario'; };
+// la posicion la pone la parte de la cancion (coro e instrumentales al publico, estrofa al escenario...), igual que el panel
+const modoDe = () => { const o = ORDEN[idxAct], op = o ? SHOW.conParte(o, parteAct) : null; return (op && op.pos) || 'escenario'; };
 function anclar(){ const k = modoDe(); (CONF.cabezas_piso || []).concat(CONF.cabezas_techo || []).forEach(id => {
   const ref = REF[CONF.cabezas_techo.includes(id) ? 'cab_techo' : 'cab_piso'], P = (CONF.posiciones[id] || {})[k] || {pan:128, tilt:100}, a = ANCLA[id];
   const meta = [ref[k][0], ref[k][1], P.pan, P.tilt];
@@ -298,7 +302,27 @@ function gobo(x, y, c, a){
     lx.fillStyle = g; lx.beginPath(); lx.ellipse(gx, gy, 14 * k, 6.5 * k, 0, 0, 7); lx.fill(); }
   lx.restore(); mancha(TECHO, x, y, 90 * k, 30 * k, c, a * 0.25);
 }
+// Humo (Code 0, 6 dic: Jose lleva una maquina): con humo los haces se ven en el aire, mas marcados, y el humo mismo se
+// alumbra con el color de las luces que lo cruzan. Sin humo (casilla apagada) solo se ven las manchas donde pega la luz.
+const humoOn = () => $('humo').checked;
+const NUBE = (() => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  let sem = 7; const rnd = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 70; i++){ const x = rnd() * W, y = 40 + rnd() * (H - 40), r = 60 + rnd() * 200, gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, 'rgba(255,255,255,' + (0.05 + rnd() * 0.07) + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  return c; })();
+const cTinte = capa(), tx2 = cTinte.getContext('2d');
+function humo(colores){                              // la nube del humo, alumbrada con el color promedio de lo que esta prendido
+  if (!humoOn()) return; let r = 0, g = 0, b = 0; colores.forEach(c => { r += c[0]; g += c[1]; b += c[2]; });
+  const n = Math.max(1, colores.length), k = Math.min(1, (r + g + b) / 255 / 3 / n * 2.5); if (k < 0.02) return;
+  const t = performance.now() / 1000;
+  tx2.globalCompositeOperation = 'source-over'; tx2.clearRect(0, 0, W, H);
+  tx2.drawImage(NUBE, Math.sin(t * 0.05) * 60 - 60, Math.cos(t * 0.04) * 20);
+  tx2.globalCompositeOperation = 'source-in'; const mx = Math.max(r, g, b, 1);
+  tx2.fillStyle = rgba([r / mx * 255, g / mx * 255, b / mx * 255], 1); tx2.fillRect(0, 0, W, H);
+  cx.globalAlpha = 0.35 + 0.65 * k; cx.drawImage(cTinte, 0, 0); cx.globalAlpha = 1;
+}
 function haz(x0, y0, x1, y1, ancho0, ancho1, c, alfa){
+  if (humoOn()) alfa *= 1.9;
   if (alfa <= 0.01) return;
   const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
   const g = cx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, rgba(c, 0.5 * alfa)); g.addColorStop(0.6, rgba(c, 0.16 * alfa)); g.addColorStop(1, rgba(c, 0.02 * alfa));
@@ -337,6 +361,7 @@ function dibujar(){
   cx.globalCompositeOperation = 'multiply'; cx.drawImage(cLuz, 0, 0);
   // ---- haces en el humo y brillo de los focos ----
   cx.globalCompositeOperation = 'lighter';
+  humo(CONF.grupos.map(g => luz(g.id)));
   ids('perimetrales').forEach(id => { const c = luz(id), a = fuerza(c); (PER_X[id] || []).forEach(x => { haz(x, PER_Y - 4, x, 110, 7, 46, c, 0.55 * a); brillo(x, PER_Y - 2, 14, c, a); }); });
   ids('laterales').forEach(id => { const c = luz(id), a = fuerza(c); [-1, 1].forEach(l => { const x = l < 0 ? ATRIL_T[0] : espejo(ATRIL_T[0]);
     haz(x - l * 8, LAT_Y, EJE, KIT_Y - 18, 6, 36, c, 0.55 * a); brillo(x - l * 8, LAT_Y, 13, c, a); }); });

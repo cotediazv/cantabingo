@@ -82,7 +82,8 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
     revisa('Equipos', 'Show 80s: las 8 direcciones de Code 0 y Cote (frente 1, pared 17, perimetrales 33/49/65, laterales 81, cabezas 97 y 113)', Object.keys(esperado).every(id => G[id] && G[id].direccion === esperado[id]) && conf.grupos.length === 8, conf.grupos.map(g => g.id + ' ' + g.direccion).join(', '));
   }
   const conStrobe = conf.grupos.filter(g => g.canales.strobe).map(g => g.id);
-  revisa('Equipos', 'el estrobo propio solo existe en los grupos marcados en "estrobo" (en el resto, su canal queda fijo en 0)', conStrobe.every(id => (conf.estrobo || []).includes(id)) && conf.grupos.filter(g => g.tipo === 'par' && !g.canales.strobe).every(g => (g.fijos || {})['8'] === 0), conStrobe.join(','));
+  const ESTG = (conf.estrobo || []).concat(conf.estrobo_partes || []);
+  revisa('Equipos', 'el estrobo propio solo existe en los grupos marcados en "estrobo" o "estrobo_partes" (en el resto, su canal queda fijo en 0)', conStrobe.every(id => ESTG.includes(id)) && conf.grupos.filter(g => g.tipo === 'par' && !g.canales.strobe).every(g => (g.fijos || {})['8'] === 0), conStrobe.join(','));
   revisa('Equipos', 'las cabezas van en espejo (la derecha de cada par con Pan inverso) y tienen sus 3 posiciones', CABS.every(id => G[id].espejo === true && ['techo', 'escenario', 'publico'].every(k => conf.posiciones[id] && conf.posiciones[id][k])));
 
   dell = spawn('mono', [path.join(tmp, 'showsim.exe'), dd, String(P), path.join(BASEDIR, 'panel')], { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -151,6 +152,33 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   revisa('Estrobo', 'en una cancion el estrobo parpadea mientras se mantiene y se va al soltar', conEst && parpadea && !mu.ef.includes('dj-estrobo'), `con=${conEst} parpadea=${parpadea} despues=${mu.ef.join(',')}`);
   revisa('Estrobo', `el estrobo va solo en ${(conf.estrobo || []).join(', ')}: el frente sigue en blanco y el resto no parpadea`, frenteQuieto && soloSuyos, `frente=${frenteQuieto} resto=${soloSuyos}`);
   revisa('Estrobo', 'el canal de estrobo propio de los focos queda siempre en 0', mu.s.every(q => EC.every(c => v(q[1], c) === 0)));
+  // Partes (Code 0, 6 dic): en las instrumentales hay estrobo en la bateria y en las cabezas (al publico) y el frente juega;
+  // donde se canta, el frente vuelve al blanco parejo y ningun canal de estrobo se prende
+  if (await p.evaluate(() => typeof PARTES !== 'undefined' && !!PARTES.interludio)){
+    const ponParte = (tipo, e) => p.evaluate(([tipo, e]) => { const i = ORDEN.findIndex(m => m.n && !m.verde && !m.pos), x = conParte(ORDEN[i], {p:tipo, parte:tipo, e});
+      return post('/api/escena', {a: lineasDe(x).join('\n')}).then(() => ({juego: x.juego, frente: x.juegoFrente})); }, [tipo, e]);
+    const ECAB = CABS.map(id => ch(id, 'strobe')).filter(Boolean), ELAT = (conf.estrobo || []).map(id => ch(id, 'strobe'));
+    const j = await ponParte('interludio', -0.3); await sleep(1500); mu = await muestrear(3000);
+    const cabEst = ECAB.length && ECAB.every(c => mu.s.some(q => v(q[1], c) > 0) && mu.s.some(q => v(q[1], c) === 0));
+    const latEst = ELAT.every(c => mu.s.every(q => v(q[1], c) > 0));
+    const alPublico = CABS.every(id => mu.s.some(q => Math.abs(v(q[1], ch(id, 'tilt')) - conf.posiciones[id].publico.tilt) < 25));
+    const r1 = reglas(mu, { frente: false }).filter(x => !/^estrobo en/.test(x));
+    revisa('Partes', `interludio: estrobo en la bateria y en las cabezas (alternando con movimiento, al publico; juego ${j.juego}, frente ${j.frente})`, cabEst && latEst && alPublico && !r1.length, `cabezas=${cabEst} laterales=${latEst} publico=${alPublico} ${r1.join(';')}`);
+    await ponParte('estrofa'); await sleep(1500); mu = await muestrear(2000);
+    const r2 = reglas(mu, { frente: true }), est0 = mu.s.every(q => EC.every(c => v(q[1], c) === 0));
+    revisa('Partes', 'estrofa (se canta): frente blanco parejo y prendido, sin estrobo en ningun equipo', !r2.length && est0, r2.join('; ') + ' estrobo0=' + est0);
+    await ponParte('corte'); await sleep(600); mu = await muestrear(600);
+    const zc = CABS.every(id => !G[id].canales.zoom || v(mu.s[0][1], ch(id, 'zoom')) > 200), cabOn = CABS.every(id => v(mu.s[0][1], ch(id, 'dimmer')) > 200);
+    const quieto = CABS.every(id => new Set(mu.s.map(q => v(q[1], ch(id, 'pan')))).size === 1);
+    revisa('Partes', 'corte: negro con haces blancos finos y quietos de las cabezas (para el humo)', zc && cabOn && quieto, `zoom=${zc} prendidas=${cabOn} quietas=${quieto}`);
+  }
+  // Humo: el boton aparece si luces.json trae la maquina y prende y apaga su canal
+  if (conf.humo && conf.humo.direccion > 0){
+    const hc = conf.humo.direccion - 1 + (conf.humo.canal || 1), vis = await p.isVisible('#humo');
+    await p.click('#humo'); await sleep(400); const h1 = (await get('/api/estado')).salida.map(Number)[hc - 1];
+    await p.click('#humo'); await sleep(400); const h2 = (await get('/api/estado')).salida.map(Number)[hc - 1];
+    revisa('Humo', `boton Humo: prende y apaga el canal ${hc} de la maquina`, vis && h1 === (conf.humo.valor || 255) && h2 === 0, `visible=${vis} ${h1} ${h2}`);
+  }
   // Previa: ni el boton ni una orden directa lo prenden
   await p.click('#prev'); await sleep(1500);
   await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.down(); await sleep(400);
@@ -158,6 +186,8 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   await get('/api/efecto?id=dj-estrobo&tipo=sec&pasos=' + DIMS.map(c => c + ':255').join(',') + '|' + DIMS.map(c => c + ':0').join(',') + '&t=0.06&fx=0'); await sleep(300);
   mu = await muestrear(1500);
   revisa('Previa', 'en la Previa no hay estrobo: el boton no lo prende y el notebook rechaza la orden directa', !ef1.includes('dj-estrobo') && !mu.ef.includes('dj-estrobo') && !reglas(mu, { frente: true }).length, ef1.concat(mu.ef).join(','));
+  await get('/api/set?d=' + EC.map(c => c + ':200').join(',') + '&f=0'); await sleep(400); mu = await muestrear(600);
+  revisa('Previa', 'en la Previa el canal de estrobo de focos y cabezas queda en 0 aunque se lo pidan', mu.s.every(q => EC.every(c => v(q[1], c) === 0)), EC.join(','));
 
   // ---------- 5. Click (golpes simulados, programa con los tiempos achicados: 1 s del show = 0,02 s) ----------
   await p.evaluate(() => { PISTAS.forEach(x => { x.c = x.c.filter((c, k, l) => k === 0 || c[1] !== l[k - 1][1]).map(([s, n]) => [Math.round(s * 0.02 * 10) / 10, n]); x.dur = Math.round(x.dur * 0.02 * 10) / 10; x.cuenta = 0; }); return enviarPrograma(); });

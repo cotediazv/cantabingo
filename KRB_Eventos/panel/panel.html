@@ -39,6 +39,7 @@ h1 b{color:var(--oro)}
 #bo{background:#3b3b3b}#bo.on{background:#fff;color:#000}
 #apa{background:#6b1f1b}
 #est{background:#4b3a8a}#est.on{background:#fff;color:#000}#est.no{opacity:.4}
+#barra.h5{grid-template-columns:repeat(5,1fr)}#humo{background:#3a4a52}#humo.on{background:#cfe6ef;color:#000}
 .cab{display:flex;gap:6px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .cab span{color:var(--sub);font-size:14px;font-weight:700}
 .cab button{padding:10px 12px;border-radius:6px;background:#2a2735;font-weight:700}
@@ -103,6 +104,7 @@ textarea{width:100%;height:110px;background:#000;color:#cfc;border:1px solid var
   <button id="est">ESTROBO<br><small>mantener</small></button>
   <button id="prev">PREVIA</button>
   <button id="apa">APAGAR</button>
+  <button id="humo" hidden>HUMO<br><small>prender / apagar</small></button>
 </div>
 <div id="toast"></div>
 
@@ -160,24 +162,31 @@ function lineasDe(m){
   const frente = lista('frente_blanco'), pared = lista('pared'), lat = lista('laterales');
   const per = lista('perimetrales'), medio = per.length > 2 ? [per[1]] : [], lados = per.length > 2 ? [per[0], per[2]] : per;
   const izq = per.length > 2 ? [per[0]] : [], der = per.length > 2 ? [per[2]] : [];
-  const cabezas = lista('cabezas_piso').concat(lista('cabezas_techo'));
   const pinta = (o, ids, color, nv) => ids.forEach(id => Object.assign(o, colorVals(id, color, nv)));
   // un paso de color: fondo (pared + centro), costados y laterales de bateria
   const paso = (o, cFondo, cLados, cLat, nvFondo, nvLados, nvLat) => { pinta(o, pared.concat(medio), cFondo, nvFondo); pinta(o, lados, cLados, nvLados); pinta(o, lat, cLat, nvLat); return o; };
-  // estrobo programado (interludios): solo en los grupos de "estrobo" de luces.json; en el resto de las partes queda en 0
-  const est = {}; lista('estrobo').forEach(id => { const c = ch(id, 'strobe'); if (c) est[c] = m.estrobo ? Math.min(255, m.estrobo) : 0; });
+  // estrobo programado: solo en las partes instrumentales (intro, interludios, solos; Code 0, 6 dic) y solo en los grupos de
+  // "estrobo_partes" de luces.json (Show 80s: laterales de la bateria y las cabezas). Los focos van fijos en m.estrobo; las cabezas
+  // alternan estrobo y movimiento (juego de abajo). En el resto de las partes, y siempre en la Previa, el canal queda en 0.
+  const cabezas = lista('cabezas_piso').concat(lista('cabezas_techo'));
+  const est = {}; (conf.estrobo_partes ? lista('estrobo_partes') : lista('estrobo')).forEach(id => { const c = ch(id, 'strobe');
+    if (c) est[c] = m.estrobo && !cabezas.includes(id) ? Math.min(255, m.estrobo) : 0; });
+  const ZOOM_CERRADO = 230;                         // zoom cerrado = haz fino, se ve como rayo en el humo (SUPUESTO: mas alto, mas cerrado)
   const ponEst = () => { if (Object.keys(est).length) L.push('/api/set?d=' + serial(est) + '&f=0'); };
-  // corte: todo a negro de golpe, salvo el frente, que queda bajo en blanco calido (se ve la silueta de los cantantes)
+  // corte: todo a negro de golpe, salvo el frente, que queda bajo en blanco calido (se ve la silueta de los cantantes), y las
+  // cabezas: haces quietos, blancos y finos sobre el publico (con el humo se ven en el aire; Code 0, 6 dic)
+  const quietas = o => cabezas.forEach(id => { const p = pos(id, 'publico'); Object.assign(o, colorVals(id, 'blanco', 100));
+    o[ch(id, 'pan')] = p.pan; o[ch(id, 'tilt')] = p.tilt; if (ch(id, 'zoom')) o[ch(id, 'zoom')] = ZOOM_CERRADO; });
   if (m.corte){
-    const o = {}; pinta(o, pared.concat(per, lat), cP(0), 0); cabezas.forEach(id => Object.assign(o, colorVals(id, cP(0), 0))); pinta(o, frente, 'calido', 25);
+    const o = {}; pinta(o, pared.concat(per, lat), cP(0), 0); quietas(o); pinta(o, frente, 'calido', 25);
     L.push('/api/set?d=' + serial(o) + '&f=0'); ponEst(); return L;
   }
-  // golpe: al volver de un corte, todo en blanco de una vez (el frente en blanco calido, arriba); las cabezas quedan donde estan
+  // golpe: al volver de un corte, todo en blanco de una vez (el frente en blanco calido, arriba); los haces siguen quietos
   if (m.golpe){
-    const o = {}; pinta(o, pared.concat(per, lat), 'blanco', 100); cabezas.forEach(id => Object.assign(o, colorVals(id, 'blanco', 100))); pinta(o, frente, 'calido', 100);
+    const o = {}; pinta(o, pared.concat(per, lat), 'blanco', 100); quietas(o); pinta(o, frente, 'calido', 100);
     L.push('/api/set?d=' + serial(o) + '&f=0'); ponEst(); return L;
   }
-  // frente: blanco calido sobre los cantantes, parejo y sin parpadeos
+  // frente: blanco calido sobre los cantantes, parejo y sin parpadeos. En las partes instrumentales hace su propio juego (abajo).
   pinta(base, frente, 'calido', m.frente);
   paso(base, cP(0), cP(1), cP(2), nivel, nivel, nivel);
   const modo = m.pos || posModo;
@@ -211,6 +220,7 @@ function lineasDe(m){
     t = Math.max(PASO_MIN, beat); fx = 0.1;
   }
   if (pasos.length > 1) L.push('/api/efecto?id=show-color&tipo=sec&pasos=' + pasos.map(serial).join('|') + '&t=' + t.toFixed(3) + '&fx=' + fx);
+  if (m.instr){ juegoInstrumental(m, L, {P, cP, beat, tp, porCompas, frente, cabezas, pinta}); return L; }
   // color de las cabezas: cambia cada compas (o lento en calma)
   if (cabezas.length && P.length > 1){
     const pc = [];
@@ -229,12 +239,43 @@ function lineasDe(m){
   return L;
 }
 
+/* Partes instrumentales (intro, interludios, solos; Code 0, 6 dic: «jugar harto»). Cada cancion tiene su juego (m.juego para las
+   cabezas, m.juegoFrente para el frente) para que ninguna se vea igual:
+   - Cabezas, al publico y con zoom cerrado (rayos finos en el humo), alternando al pulso estrobo y movimiento: en un paso hacen
+     estrobo en blanco, en el siguiente se mueven con color. abanico: los pares se abren y se cierran en espejo (Pan inverso);
+     cruce: las de piso van al reves de las de los atriles y los haces se cruzan; rayos: suben y bajan sobre el publico.
+     La rapidez del estrobo sigue la energia de la parte (m.estroboCab).
+   - Frente: golpes (arriba en el 1 y bajo el resto del compas), color (un compas con el color de la cancion y uno blanco) o
+     estrobo (prende y apaga al pulso, nunca mas rapido que 0,35 s). Los 2 atriles comparten direccion: van juntos (sin persecucion
+     entre ellos). Donde se canta (estrofas, coros) el frente vuelve al blanco calido parejo. */
+function juegoInstrumental(m, L, {P, cP, beat, tp, porCompas, frente, cabezas, pinta}){
+  const sec = (id, pasos, t, fx) => { if (pasos.length > 1) L.push('/api/efecto?id=' + id + '&tipo=sec&pasos=' + pasos.map(serial).join('|') + '&t=' + t.toFixed(3) + '&fx=' + fx); };
+  if (frente.length){
+    const fp = [], jf = m.juegoFrente || 'golpes', o = (c, nv) => { const x = {}; pinta(x, frente, c, nv); return x; };
+    if (jf === 'estrobo'){ fp.push(o('calido', 100), o('calido', 0)); sec('show-frente', fp, Math.max(0.36, tp / 2 >= 0.36 ? tp / 2 : tp), 0); }
+    else if (jf === 'color'){ for (let k = 0; k < P.length; k++){ fp.push(o(cP(k + 1), 100)); fp.push(o('calido', 100)); } sec('show-frente', fp, porCompas * tp, 0.2); }
+    else { for (let k = 0; k < porCompas; k++) fp.push(o('calido', k === 0 ? 100 : 30)); sec('show-frente', fp, tp, 0.3); }
+  }
+  if (cabezas.length){
+    const j = m.juego || 'abanico', sv = Math.min(255, m.estroboCab || 200), d = 40, cl = x => Math.max(0, Math.min(255, Math.round(x)));
+    const techo = lista('cabezas_techo'), cp = [{}, {}, {}, {}];
+    cabezas.forEach((id, i) => { const p = pos(id, 'publico'), pt = pos(id, 'techo'), arriba = techo.includes(id);
+      let A, B;
+      if (j === 'cruce'){ A = [p.pan + (arriba ? -d : d), p.tilt]; B = [p.pan + (arriba ? d : -d), p.tilt]; }
+      else if (j === 'rayos'){ A = [p.pan, p.tilt]; B = [p.pan + (arriba ? 12 : -12), (p.tilt + pt.tilt) / 2]; }
+      else { A = [p.pan - d, p.tilt]; B = [p.pan + d, p.tilt]; }
+      const pon = (o, [pan, tilt], color, st) => { Object.assign(o, colorVals(id, color, 100)); o[ch(id, 'pan')] = cl(pan); o[ch(id, 'tilt')] = cl(tilt); if (ch(id, 'strobe')) o[ch(id, 'strobe')] = st; };
+      pon(cp[0], A, 'blanco', sv); pon(cp[1], B, cP(i + 1), 0); pon(cp[2], B, 'blanco', sv); pon(cp[3], A, cP(i + 2), 0); });
+    sec('show-cabjuego', cp, (m.lento ? 4 : 2) * beat, 0.35);
+  }
+}
+
 /* Una parte de la cancion (intro, estrofa, coro, interludio, corte...) usa lo que diga PARTES del programa del evento (si lo
    tiene) y lo que traiga la parte misma; la cancion pone lo demas. Si la cancion tiene pos (las cabezas al publico porque el
    cantante se baja), esa posicion manda en todas sus partes. */
 const conParte = (m, parte) => {
   if (!parte) return m;
-  const tipo = parte.p && typeof PARTES !== 'undefined' && PARTES[parte.p] ? PARTES[parte.p](m) : {};
+  const tipo = parte.p && typeof PARTES !== 'undefined' && PARTES[parte.p] ? PARTES[parte.p](m, parte) : {};
   const r = Object.assign({}, m, tipo, parte); if (m.pos) r.pos = m.pos; return r;
 };
 // cambios de una pista en segundos desde el primer golpe del click. Con cuenta (compases de click antes de la musica, a 4
@@ -316,6 +357,13 @@ $('est').addEventListener('pointerdown', ev => { ev.preventDefault();
   get('/api/efecto?id=dj-estrobo&tipo=sec&pasos=' + estroboPasos() + '&t=0.06&fx=0').catch(() => toast('No responde el notebook')); });
 ['pointerup','pointerleave','pointercancel'].forEach(e => $('est').addEventListener(e, estOff));
 window.addEventListener('blur', estOff);
+// Humo (Code 0, 6 dic): si la maquina de Jose es DMX, luces.json trae "humo" con su direccion; el boton la prende y la apaga.
+// Ninguna escena toca ese canal, asi que queda como se dejo hasta volver a tocarlo.
+let humoOn = false;
+const humoCh = () => conf && conf.humo && +conf.humo.direccion > 0 ? +conf.humo.direccion - 1 + (+conf.humo.canal || 1) : 0;
+$('humo').onclick = async () => { const c = humoCh(); if (!c) return; humoOn = !humoOn; $('humo').classList.toggle('on', humoOn);
+  try { await get('/api/set?d=' + c + ':' + (humoOn ? Math.min(255, +conf.humo.valor || 255) : 0) + '&f=0'); toast(humoOn ? 'Humo prendido' : 'Humo apagado'); }
+  catch(e){ humoOn = !humoOn; $('humo').classList.toggle('on', humoOn); toast('No responde el notebook'); } };
 document.addEventListener('keydown', ev => { if (ev.code === 'Space' || ev.code === 'ArrowRight'){ ev.preventDefault(); $('sig').click(); } if (ev.code === 'ArrowLeft') $('ant').click(); });
 
 /* ---------- ajustar cabezas ---------- */
@@ -396,6 +444,7 @@ async function estado(){
 (async function(){
   try { conf = await get('/luces.json'); } catch(e){ toast('No se pudo leer luces.json'); return; }
   conf.grupos.forEach(g => G[g.id] = g);
+  if (humoCh()){ $('humo').hidden = false; $('barra').classList.add('h5'); }
   const dims = []; conf.grupos.forEach(g => { const d = ch(g.id, 'dimmer'); if (d) dims.push(d); });
   get('/api/master?ch=' + dims.join(',')).catch(() => {});          // Blackout e intensidad bajan todos los dimmer
   $('evNom').textContent = EVENTO.nombre + (EVENTO.lugar ? ' · ' + EVENTO.lugar : ''); document.title = EVENTO.nombre + ' · Luces de Eventos KRB';
