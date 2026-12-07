@@ -34,12 +34,12 @@ h1 b{color:var(--oro)}
 .tecla.esp{border-style:dashed}
 .tecla.on{background:#3a2f12;border-color:var(--oro)}
 .tecla.on .n{color:var(--oro)}
-#barra{position:fixed;left:0;right:0;bottom:0;background:#08070d;border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#barra{position:fixed;left:0;right:0;bottom:0;background:#08070d;border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 #barra button{padding:12px 4px;border-radius:6px;font-weight:800;font-size:15px;background:#2a2735}
 #bo{background:#3b3b3b}#bo.on{background:#fff;color:#000}
 #apa{background:#6b1f1b}
 #est{background:#4b3a8a}#est.on{background:#fff;color:#000}#est.no{opacity:.4}
-#barra.h5{grid-template-columns:repeat(5,1fr)}#humo{background:#3a4a52}#humo.on{background:#cfe6ef;color:#000}
+#barra.h5{grid-template-columns:repeat(6,1fr)}#cbl{background:#4a4a2a}#cbl.on{background:#fff;color:#000}#humo{background:#3a4a52}#humo.on{background:#cfe6ef;color:#000}
 .cab{display:flex;gap:6px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .cab span{color:var(--sub);font-size:14px;font-weight:700}
 .cab button{padding:10px 12px;border-radius:6px;background:#2a2735;font-weight:700}
@@ -125,6 +125,7 @@ textarea{width:100%;height:110px;background:#000;color:#cfc;border:1px solid var
   <button id="est">ESTROBO<br><small>mantener</small></button>
   <button id="prev">PREVIA</button>
   <button id="apa">APAGAR</button>
+  <button id="cbl">CABEZAS<br><small>en blanco</small></button>
   <button id="humo" hidden>HUMO<br><small>prender / apagar</small></button>
 </div>
 <div id="toast"></div>
@@ -198,7 +199,15 @@ const pos = (id, modo) => { const p = (posAj && posAj[id] && posAj[id][modo]) ||
 // comparte direccion con Pan inverso (espejo), la cabeza derecha de cada par apunta al punto en espejo (la punta derecha).
 // luz base (Cote, 7 dic): con espera, los efectos parten despues del fundido (asi el paso a la base es suave, no seco)
 const conEspera = (m, L) => m.espera ? L.map(l => /^\/api\/efecto\?id=/.test(l) ? l + '&espera=' + m.espera : l) : L;
-function lineasDe(m){ return conEspera(m, lineasDe0(m)); }
+// Cabezas en blanco (Code 0, 7 dic): red de seguridad por si la rueda de colores de las Beam da un color raro. Mientras esta puesto,
+// el canal de colores (rueda) de las cabezas queda en blanco (abierto) en todo lo que manda el panel; nada mas cambia.
+let cabBlanco = false;
+function blancoCab(L){ if (!cabBlanco) return L; const fija = {};
+  Object.keys(G).forEach(id => { const g = G[id], c = ch(id, 'rueda'); if (c && g.rueda_colores) fija[c] = ruedaDe(g, COL.blanco); });
+  if (!Object.keys(fija).length) return L;
+  const cambia = s => s.split(',').map(p => { const k = p.split(':'); return k.length === 2 && fija[+k[0]] != null ? k[0] + ':' + fija[+k[0]] : p; }).join(',');
+  return L.map(l => l.replace(/([?&](?:d|pasos)=)([^&]*)/g, (x, a, v) => a + v.split('|').map(cambia).join('|'))).concat(['/api/set?d=' + serial(fija) + '&f=0']); }
+function lineasDe(m){ return blancoCab(conEspera(m, lineasDe0(m))); }
 function lineasDe0(m){
   if (!m.guit) return lineasBase(m);
   const L = lineasBase(Object.assign({}, m, { guit: false, sinCab: true })), o = {};
@@ -531,6 +540,11 @@ window.addEventListener('blur', estOff);
 // Ninguna escena toca ese canal, asi que queda como se dejo hasta volver a tocarlo.
 let humoOn = false;
 const humoCh = () => conf && conf.humo && +conf.humo.direccion > 0 ? +conf.humo.direccion - 1 + (+conf.humo.canal || 1) : 0;
+try { cabBlanco = localStorage.getItem(LS + 'cabbl') === '1'; } catch(e){}
+$('cbl').classList.toggle('on', cabBlanco);
+$('cbl').onclick = async () => { cabBlanco = !cabBlanco; $('cbl').classList.toggle('on', cabBlanco); try { localStorage.setItem(LS + 'cabbl', cabBlanco ? '1' : '0'); } catch(e){}
+  toast(cabBlanco ? 'Cabezas en blanco: el canal de colores queda en blanco' : 'Cabezas con sus colores otra vez');
+  await enviarPrograma(); await vivoEscena(); };
 $('humo').onclick = async () => { const c = humoCh(); if (!c) return; humoOn = !humoOn; $('humo').classList.toggle('on', humoOn);
   try { await get('/api/set?d=' + c + ':' + (humoOn ? Math.min(255, +conf.humo.valor || 255) : 0) + '&f=0'); toast(humoOn ? 'Humo prendido' : 'Humo apagado'); }
   catch(e){ humoOn = !humoOn; $('humo').classList.toggle('on', humoOn); toast('No responde el notebook'); } };

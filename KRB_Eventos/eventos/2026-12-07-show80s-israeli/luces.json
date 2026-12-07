@@ -424,7 +424,7 @@
     "16": 0
    },
    "estrobo_valores": {
-    "off": 255,
+    "off": 0,
     "min": 16,
     "max": 103,
     "cerrado": 0
@@ -548,7 +548,7 @@
     "tilt fino (en 0)",
     "velocidad del movimiento (en 0)",
     "master (intensidad)",
-    "estrobo (0 cerrado; 16-103 estrobo; 255 abierto)",
+    "estrobo (0 sin estrobo: con el fader 7 abajo y el 6 arriba la cabeza alumbra, prueba de Cote en la consola; 255 = estrobo rapido, se vio en el show; 16-103 estrobo de las partes instrumentales)",
     "colores (2 abierto; los demas segun la rueda: SUPUESTO)",
     "gobos (0 abierto; 4, 8, 12... gobos)",
     "prisma (0 sin; 200 con prisma)",
@@ -634,7 +634,7 @@
     "16": 0
    },
    "estrobo_valores": {
-    "off": 255,
+    "off": 0,
     "min": 16,
     "max": 103,
     "cerrado": 0
@@ -758,7 +758,7 @@
     "tilt fino (en 0)",
     "velocidad del movimiento (en 0)",
     "master (intensidad)",
-    "estrobo (0 cerrado; 16-103 estrobo; 255 abierto)",
+    "estrobo (0 sin estrobo: con el fader 7 abajo y el 6 arriba la cabeza alumbra, prueba de Cote en la consola; 255 = estrobo rapido, se vio en el show; 16-103 estrobo de las partes instrumentales)",
     "colores (2 abierto; los demas segun la rueda: SUPUESTO)",
     "gobos (0 abierto; 4, 8, 12... gobos)",
     "prisma (0 sin; 200 con prisma)",

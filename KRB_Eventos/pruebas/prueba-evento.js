@@ -301,6 +301,35 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
     await p.click('#humo'); await sleep(400); const h2 = (await get('/api/estado')).salida.map(Number)[hc - 1];
     revisa('Humo', `boton Humo: prende y apaga el canal ${hc} de la maquina`, vis && h1 === (conf.humo.valor || 255) && h2 === 0, `visible=${vis} ${h1} ${h2}`);
   }
+  // Cabezas en blanco (Code 0, 7 dic): red de seguridad; mientras esta puesto, el canal de colores (rueda) de las cabezas queda en
+  // blanco en todo lo que manda el panel (escenas, programa del click y a mano) y nada mas cambia; se apaga con otro toque y queda guardado
+  { const RU = await p.evaluate(() => { const o = {}; Object.keys(G).forEach(id => { const c = ch(id, 'rueda'); if (c && G[id].rueda_colores) o[c] = ruedaDe(G[id], COL.blanco); }); return o; });
+    const RC = Object.keys(RU).map(Number);
+    if (RC.length){
+      const solo = await p.evaluate(() => { const lin = L => L.join('\n'), ms = []; ORDEN.forEach(m => { ms.push(m); Object.keys(PARTES).forEach(k => ms.push(conParte(m, { p: k, parte: k }))); });
+        const ru = new Set(Object.keys(G).map(id => ch(id, 'rueda')).filter(Boolean).map(String)); let malas = 0, total = 0, colores = 0;
+        ms.forEach(m => { cabBlanco = false; const A = lineasDe(m); cabBlanco = true; const B = lineasDe(m); cabBlanco = false; total++;
+          const norm = (L, quita) => lin(L.map(l => l.replace(/([?&](?:d|pasos)=)([^&]*)/g, (x, a, v) => a + v.split('|').map(s => s.split(',').map(par => { const k = par.split(':'); return k.length === 2 && ru.has(k[0]) ? k[0] + ':R' : par; }).join(',')).join('|'))));
+          if (B.length !== A.length + 1 || norm(B.slice(0, -1)) !== norm(A) || !/^\/api\/set\?d=/.test(B[B.length - 1])) malas++;
+          if (A.some(l => /[?&](?:d|pasos)=/.test(l) && [...ru].some(c => new RegExp('(^|[=,|])' + c + ':(?!' + 2 + '\\b)').test(l.split('?')[1] || '')))) colores++; });
+        cabBlanco = true; const prog = programaTxt(); cabBlanco = false;
+        return { malas, total, colores, prog }; });
+      const progMal = solo.prog.split('\n').filter(l => /[?&](?:d|pasos)=/.test(l)).some(l => RC.some(c => { const m = (l.split('?')[1] || '').match(new RegExp('(?:^|[=,|])' + c + ':(\\d+)', 'g')); return m && m.some(x => +x.split(':')[1] !== RU[c]); }));
+      revisa('Cabezas en blanco', 'el botón deja solo el canal de colores de las cabezas en blanco en todas las escenas y partes, sin cambiar nada más, y también en el programa que se manda al notebook', !solo.malas && !progMal, `${solo.malas} de ${solo.total} distintas; programa con color=${progMal}`);
+      const iCol = await p.evaluate(() => ORDEN.findIndex(m => !m.esp && lineasDe(m).some(l => Object.keys(G).some(id => { const c = ch(id, 'rueda'); return c && new RegExp('(?:[=,|])' + c + ':(\\d+)').test(l) && +l.match(new RegExp('(?:[=,|])' + c + ':(\\d+)'))[1] !== ruedaDe(G[id], COL.blanco); }))));
+      await p.click(`.tecla[data-i="${iCol}"]`); await sleep(1800); let mb = await muestrear(2500);
+      const conColor = mb.s.some(q => RC.some(c => v(q[1], c) !== RU[c]));
+      await p.click('#cbl'); await sleep(1200); mb = await muestrear(3000);
+      const blanco = mb.s.every(q => RC.every(c => v(q[1], c) === RU[c])), on1 = await p.$eval('#cbl', b => b.classList.contains('on'));
+      await p.click('#sig'); await sleep(1500); const mb2 = await muestrear(2000); const blanco2 = mb2.s.every(q => RC.every(c => v(q[1], c) === RU[c]));
+      await p.reload(); await sleep(2500); const guardado = await p.$eval('#cbl', b => b.classList.contains('on'));
+      await p.click(`.tecla[data-i="${iCol}"]`); await sleep(1800); const mb3 = await muestrear(2000); const blanco3 = mb3.s.every(q => RC.every(c => v(q[1], c) === RU[c]));
+      await p.click('#cbl'); await sleep(1800); const mb4 = await muestrear(3000); const vuelve = mb4.s.some(q => RC.some(c => v(q[1], c) !== RU[c])), off = !(await p.$eval('#cbl', b => b.classList.contains('on')));
+      revisa('Cabezas en blanco', 'en vivo: con el botón las cabezas quedan en blanco al instante y al cambiar de canción; queda guardado si se recarga el panel; otro toque devuelve los colores', conColor && on1 && blanco && blanco2 && guardado && blanco3 && off && vuelve, `momento ${iCol} color=${conColor} blanco=${blanco}/${blanco2}/${blanco3} guardado=${guardado} vuelve=${vuelve}`);
+      const rr = reglas(mb, { frente: true, verdeOk: false });
+      revisa('Cabezas en blanco', 'con el botón puesto siguen las reglas (sin estrobo, sin verde, canales fijos, frente parejo y prendido)', !rr.length, rr.slice(0, 3).join('; '));
+    }
+  }
   // Previa: ni el boton ni una orden directa lo prenden
   await p.click('#prev'); await sleep(1500);
   await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.down(); await sleep(400);
