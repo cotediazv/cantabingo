@@ -24,12 +24,16 @@ OK    [Cabezas] la rueda de color de las Beam salta de un color a otro sin pasar
 OK    [Show] los 26 momentos con «Siguiente»: sin estrobo, verde solo en las canciones marcadas, canales fijos, frente blanco parejo y prendido
 OK    [Show] las canciones marcadas verde:true se ven en verde (Cote: «Usa todos los colores»)
 OK    [Cabezas] en una cancion movida las cabezas se mueven suave
+OK    [A mano] «Cabezas al guitarrista»: las 4 cabezas quietas en su posición «guitarrista» y el resto sigue con la canción (frente blanco, sin estrobo) —  · efectos show-color
+OK    [A mano] al tocarlo otra vez, las cabezas vuelven a moverse con la canción
+OK    [A mano] «Redoble»: persecución que sube y las cabezas golpean un compás, y después vuelve la canción — show-redoble,show-cabredoble → show-cabfig,show-color,show-cabcolor,show-cab-cab_piso,show-cab-cab_atriles
+OK    [A mano] «Intro suave»: la luz baja del comienzo suave, sin estrobo y sin verde —  · frente 89
 OK    [Cabezas] Techo y Escenario cambian hacia donde apuntan las cabezas — tilt 24 y 54
 OK    [Estrobo] en una cancion el estrobo parpadea mientras se mantiene y se va al soltar — con=true parpadea=true despues=show-cabfig,show-color,show-cabcolor,show-cab-cab_piso,show-cab-cab_atriles
 OK    [Estrobo] el estrobo va solo en laterales: el frente sigue en blanco y el resto no parpadea — frente=true resto=true
 OK    [Estrobo] el canal de estrobo propio de los focos queda en su valor sin estrobo (0 en los PAR, obturador abierto en las Beam)
 OK    [Partes] interludio: estrobo en la bateria y en las cabezas (alternando con movimiento, al publico; juego cruce, frente golpes) — cabezas=true laterales=true publico=true 
-OK    [Partes] estrofa al ritmo: la pared cambia de color o marca el pulso y las cabezas del escenario se mueven mas que las de los atriles — pared=true piso=155 atriles=34
+OK    [Partes] estrofa al ritmo: la pared cambia de color o marca el pulso y las cabezas del escenario se mueven mas que las de los atriles — pared=true piso=154 atriles=34
 OK    [Partes] estrofa (se canta): frente blanco parejo y prendido, sin estrobo, cabezas al techo (Cote: nunca al publico) —  estrobo0=true techo=true
 OK    [Partes] riff de teclado (Take On Me, Cote 6 dic): estrobo solo en la bateria y el frente; pared con color; cabezas sin estrobo y moviendose — estrobo=true cabezasSin=true mueven=true pared=true
 OK    [Cabezas] coro: las cabezas del escenario barren harto de lado y van por encima de la gente (Cote, 6 dic) — alto=true mueve=true
@@ -55,4 +59,4 @@ OK    [Lampara] la lampara de las Beam queda encendida desde el inicio (tambien 
 OK    [Prueba] Probar canal por canal: cada canal sube con su explicacion (tambien los fijos), y al terminar vuelve el programa — canal1=10 canal9=255 Canal 9 (DMX 121) en 255: foco (en 128) SUPUESTO
 OK    [Panel] el panel no tuvo errores
 
-56 de 56 revisiones OK
+60 de 60 revisiones OK

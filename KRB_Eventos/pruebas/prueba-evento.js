@@ -143,6 +143,21 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   let mu = await muestrear(3000);
   const pan1 = ch(CABS[0], 'pan'); revisa('Cabezas', 'en una cancion movida las cabezas se mueven suave', new Set(mu.s.map(q => v(q[1], pan1))).size > 3);
 
+  // a mano (Code 0, 7 dic): Cabezas al guitarrista, Redoble e Intro suave sobre la cancion puesta
+  await p.click('#vGui'); await sleep(1500); mu = await muestrear(1500);
+  const enGuit = CABS.every(id => mu.s.every(q => v(q[1], ch(id, 'pan')) === conf.posiciones[id].guitarrista.pan && v(q[1], ch(id, 'tilt')) === conf.posiciones[id].guitarrista.tilt));
+  const rG = reglas(mu, { frente: true, verdeOk: true });
+  revisa('A mano', '«Cabezas al guitarrista»: las 4 cabezas quietas en su posición «guitarrista» y el resto sigue con la canción (frente blanco, sin estrobo)', enGuit && !rG.length && mu.ef.some(e => /^show-color/.test(e)), rG.join('; ') + ' · efectos ' + mu.ef.join(','));
+  await p.click('#vGui'); await sleep(2000); mu = await muestrear(1500);
+  revisa('A mano', 'al tocarlo otra vez, las cabezas vuelven a moverse con la canción', !CABS.every(id => mu.s.every(q => v(q[1], ch(id, 'pan')) === conf.posiciones[id].guitarrista.pan)) && !(await p.evaluate(() => vGui)));
+  await p.click('#vRed'); await sleep(250); const er = (await get('/api/estado')).efectos;
+  const bpmR = await p.evaluate(() => ORDEN[idx].bpm || 120); await sleep(Math.round(5.6 * 60000 / bpmR)); const er2 = (await get('/api/estado')).efectos;
+  revisa('A mano', '«Redoble»: persecución que sube y las cabezas golpean un compás, y después vuelve la canción', er.includes('show-redoble') && er.includes('show-cabredoble') && !er2.includes('show-redoble'), er.join(',') + ' → ' + er2.join(','));
+  await p.click('#vSua'); await sleep(2500); mu = await muestrear(1500); const rS = reglas(mu, { verdeOk: false });
+  const fb = conf.frente_blanco.map(id => ch(id, 'dimmer')).filter(Boolean)[0];
+  revisa('A mano', '«Intro suave»: la luz baja del comienzo suave, sin estrobo y sin verde', !rS.length && (!fb || mu.s.every(q => v(q[1], fb) < 120)), rS.join('; ') + (fb ? ' · frente ' + v(mu.s[0][1], fb) : ''));
+  await p.click('#vSua'); await sleep(300);
+
   // Cabezas techo / escenario: cambia hacia donde apuntan
   const CT = CABS[CABS.length - 1], tilt = ch(CT, 'tilt'), prom = s => s.reduce((a, q) => a + v(q[1], tilt), 0) / s.length;
   await p.evaluate(() => poner(ORDEN.findIndex(m => m.n && m.mov === 1 && !m.pos))); await sleep(300);

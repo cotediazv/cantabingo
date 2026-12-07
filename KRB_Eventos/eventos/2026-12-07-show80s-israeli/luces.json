@@ -77,7 +77,7 @@
   "cab_atriles"
  ],
  "posiciones": {
-  "_ayuda": "pan y tilt (0 a 255) de la cabeza IZQUIERDA de cada par; la derecha va en espejo (Pan inverso). Cabezas atriles: en 'escenario' y 'techo' manchan el techo con el gobo (escenario: sobre el frente de la tarima; techo: hacia el publico). SUPUESTO: ajustar en el lugar. Cabezas atriles en 'publico': por ENCIMA de la gente (Cote, 6 dic: «no tienen que apuntar directo a la gente»). Cabezas piso en 'publico': tambien por encima de la gente (Cote, 6 dic: «apuntan demasiado al publico»).",
+  "_ayuda": "pan y tilt (0 a 255) de la cabeza IZQUIERDA de cada par; la derecha va en espejo (Pan inverso). Cabezas atriles: en 'escenario' y 'techo' manchan el techo con el gobo (escenario: sobre el frente de la tarima; techo: hacia el publico). SUPUESTO: ajustar en el lugar. Cabezas atriles en 'publico': por ENCIMA de la gente (Cote, 6 dic: «no tienen que apuntar directo a la gente»). Cabezas piso en 'publico': tambien por encima de la gente (Cote, 6 dic: «apuntan demasiado al publico»). 'guitarrista' (Code 0, 7 dic): las cabezas al guitarrista, punta izquierda del escenario vista desde el publico; SUPUESTO, afinar en Ajustar cabezas (la derecha de cada par va al punto en espejo).",
   "cab_atriles": {
    "techo": {
     "pan": 150,
@@ -90,6 +90,10 @@
    "publico": {
     "pan": 150,
     "tilt": 55
+   },
+   "guitarrista": {
+    "pan": 100,
+    "tilt": 70
    }
   },
   "cab_piso": {
@@ -104,6 +108,10 @@
    "publico": {
     "pan": 128,
     "tilt": 68
+   },
+   "guitarrista": {
+    "pan": 175,
+    "tilt": 125
    }
   }
  },

@@ -80,6 +80,7 @@ textarea{width:100%;height:110px;background:#000;color:#cfc;border:1px solid var
 <div class="fila"><button id="cPausa">⏸ Pausa del click (manejo a mano)</button></div></div>
 
 <div class="cab"><span>Cabezas:</span><button data-pos="techo">Techo</button><button data-pos="escenario">Escenario</button><button data-pos="publico">Público</button></div>
+<div class="cab" id="vivo"><span>A mano:</span><button id="vRed" title="Un compás de redoble y remata en golpe">Redoble</button><button id="vSua" title="Prende y apaga">Intro suave</button><button id="vGui" title="Prende y apaga">Cabezas al guitarrista</button></div>
 <div id="int">Intensidad <input id="intR" type="range" min="10" max="100" step="5" value="100"><b id="intV">100 %</b></div>
 
 <div id="lista"></div>
@@ -104,7 +105,7 @@ textarea{width:100%;height:110px;background:#000;color:#cfc;border:1px solid var
 
 <details id="ajustes"><summary>Ajustar cabezas (antes del show)</summary>
 <p style="color:var(--sub);font-size:13px">Elige la posición, mueve cada cabeza hasta donde corresponde y toca «Guardar en este aparato». Abajo queda el texto para anotarlo en luces.json.</p>
-<div class="cab" id="ajPos"><span>Posición:</span><button data-aj="techo">Techo</button><button data-aj="escenario">Escenario</button><button data-aj="publico">Público</button></div>
+<div class="cab" id="ajPos"><span>Posición:</span><button data-aj="techo">Techo</button><button data-aj="escenario">Escenario</button><button data-aj="publico">Público</button><button data-aj="guitarrista">Guitarrista</button></div>
 <div class="aj" id="ajL"></div>
 <div class="fila"><button id="ajG">Guardar en este aparato</button><button id="ajB">Volver a lo de luces.json</button></div>
 <textarea id="ajT" readonly></textarea>
@@ -175,7 +176,7 @@ function colorVals(id, nombre, nivel){            // valores de un equipo para u
   return o;
 }
 const serial = o => Object.entries(o).map(([c, v]) => c + ':' + v).join(',');
-const pos = (id, modo) => { const p = (posAj && posAj[id] && posAj[id][modo]) || (conf.posiciones[id] || {})[modo] || {pan:128, tilt:100}; return p; };
+const pos = (id, modo) => { const p = (posAj && posAj[id] && posAj[id][modo]) || (conf.posiciones[id] || {})[modo] || (modo === 'guitarrista' && pos(id, 'escenario')) || {pan:128, tilt:100}; return p; };
 
 /* ---------- arma la escena de un momento (lineas para /api/escena) ----------
    Grupos del evento (luces.json): frente_blanco (blanco a los cantantes), pared (pinta la pared del fondo), perimetrales
@@ -183,7 +184,17 @@ const pos = (id, modo) => { const p = (posAj && posAj[id] && posAj[id][modo]) ||
    Izquierda y derecha van en espejo: cada par comparte direccion, asi que los colores son simetricos (los costados juntos y el
    centro aparte) y las cabezas derechas llevan Pan inverso en el equipo. La pared va casi siempre del color del centro de los
    perimetrales, para que el fondo se vea parejo (Cote, 6 dic). */
+// cabezas al guitarrista (Code 0 / Cote, 7 dic): la parte que estaba sigue igual y las cabezas apuntan quietas al guitarrista (punta
+// izquierda del escenario vista desde el publico; posicion «guitarrista» de Ajustar cabezas), con haz cerrado y en blanco. Como cada par
+// comparte direccion con Pan inverso (espejo), la cabeza derecha de cada par apunta al punto en espejo (la punta derecha).
 function lineasDe(m){
+  if (!m.guit) return lineasBase(m);
+  const L = lineasBase(Object.assign({}, m, { guit: false, sinCab: true })), o = {};
+  lista('cabezas_piso').concat(lista('cabezas_techo')).forEach(id => { const p = pos(id, 'guitarrista'); Object.assign(o, colorVals(id, 'blanco', 100));
+    o[ch(id, 'pan')] = p.pan; o[ch(id, 'tilt')] = p.tilt; if (ch(id, 'zoom')) o[ch(id, 'zoom')] = 230; if (ch(id, 'strobe')) o[ch(id, 'strobe')] = stv(id, 0); figura(o, id, 'haz'); });
+  L.push('/api/set?d=' + serial(o) + '&f=0.3'); return L;
+}
+function lineasBase(m){
   const L = ['/api/efecto?todos=off'];
   const base = {}, nivel = m.nivel, beat = 60 / (m.bpm || 120), fade = m.fade != null ? m.fade : 1.2;
   const P = m.pal.length ? m.pal : ['ambar'], cP = k => P[((k % P.length) + P.length) % P.length];
@@ -195,7 +206,7 @@ function lineasDe(m){
   // estrobo programado: solo en las partes instrumentales (intro, interludios, solos; Code 0, 6 dic) y solo en los grupos de
   // "estrobo_partes" de luces.json (Show 80s: laterales de la bateria y las cabezas). Los focos van fijos en m.estrobo; las cabezas
   // alternan estrobo y movimiento (juego de abajo). En el resto de las partes, y siempre en la Previa, el canal queda en 0.
-  const cabezas = lista('cabezas_piso').concat(lista('cabezas_techo'));
+  const cabezas = m.sinCab ? [] : lista('cabezas_piso').concat(lista('cabezas_techo'));
   // riff con estrobo full (Cote, 6 dic, 2.a vuelta: «demasiada estroboscopica»): solo la bateria (laterales y los 3 de atras) y el
   // frente, a velocidad media; la pared y los costados siguen con color al pulso y las cabezas se mueven con color
   const ESTF = 150, conEst = conf.estrobo_partes ? lista('estrobo_partes') : lista('estrobo'), conFull = conf.estrobo_full ? lista('estrobo_full') : conEst;
@@ -236,6 +247,19 @@ function lineasDe(m){
   if (m.golpe){
     const o = {}; pinta(o, pared.concat(per, lat), 'blanco', 100); quietas(o); pinta(o, frente, 'calido', 100);
     L.push('/api/set?d=' + serial(o) + '&f=0'); ponEst(); return L;
+  }
+  // redoble (Code 0 / Cote, 7 dic): persecucion rapida al pulso en perimetrales y laterales de la bateria, subiendo de intensidad en el
+  // compas (40, 60, 80 y 100 %); el frente sigue en blanco y las cabezas golpean a otra posicion en cada tiempo (hacia arriba). Dura
+  // hasta la marca siguiente o un compas; despues viene un golpe blanco (lo pone la botonera o el boton del panel)
+  if (m.redobleLuz){
+    const o = {}, md = m.pos || posModo; pinta(o, frente, 'calido', m.frente != null ? m.frente : 100); pinta(o, pared, cP(0), 25); pinta(o, per.concat(lat), cP(0), 10);
+    cabezas.forEach((id, i) => { const p = pos(id, md); Object.assign(o, colorVals(id, cP(i + 1), 100)); o[ch(id, 'pan')] = p.pan; o[ch(id, 'tilt')] = p.tilt; if (ch(id, 'zoom')) o[ch(id, 'zoom')] = ZOOM_CERRADO; prisma(o, id, false); });
+    L.push('/api/set?d=' + serial(o) + '&f=0'); ponEst();
+    const tr = beat >= 0.7 ? beat / 2 : beat < 0.4 ? 2 * beat : beat, n = Math.max(4, Math.round(4 * beat / tr)), sec = [lados, medio.length ? medio : lados, lat.length ? lat : lados, per.concat(lat)], rp = [];
+    for (let k = 0; k < n; k++){ const x = {}, nv = Math.round(40 + 60 * k / (n - 1)); pinta(x, per.concat(lat), cP(k), 10); pinta(x, pared, cP(0), Math.round(nv / 2)); pinta(x, sec[k % 4], cP(k), nv); rp.push(x); }
+    L.push('/api/efecto?id=show-redoble&tipo=sec&pasos=' + rp.map(serial).join('|') + '&t=' + tr.toFixed(3) + '&fx=0');
+    if (cabezas.length) redobleCabezas(L, cabezas, md, beat);
+    return L;
   }
   // frente: blanco calido sobre los cantantes, parejo y sin parpadeos. En las partes instrumentales hace su propio juego (abajo).
   pinta(base, frente, 'calido', m.frente);
@@ -370,7 +394,7 @@ const cuentaDe = p => p.cuenta ? p.cuenta * 4 * 60 / p.bpm : 0;
 const conRedoble = p => { const r = [], G = typeof GRILLA !== 'undefined' ? (GRILLA[p.id] || []) : [];
   p.c.forEach((c, k) => { const sig = p.c[k + 1];
     r.push(c);
-    if (!sig || sig[1] !== c[1] || !sig[2] || !sig[2].cp || (c[2] && (c[2].p === 'corte' || c[2].p === 'suave' || c[2].redoble)) || ['corte', 'golpe'].includes(sig[2].p)) return;
+    if (!sig || sig[1] !== c[1] || !sig[2] || !sig[2].cp || (c[2] && (c[2].p === 'corte' || c[2].p === 'suave' || c[2].redoble)) || ['corte', 'golpe', 'redoble'].includes(sig[2].p) || sig[2].guit) return;
     const g = G.find(x => x.n === sig[1]); if (!g) return; const i = g.f + 4 * (sig[2].cp - 2); if (i < 0 || i >= g.b.length) return;
     const t = Math.round((g.b[i] - 0.05) * 1000) / 1000; if (t - c[0] < 3 * 4 * (g.b[1] - g.b[0]) || t >= sig[0]) return;
     r.push([t, c[1], Object.assign({}, c[2] || {}, { redoble: true, parte: ((c[2] && c[2].parte) || 'Parte') + ' · redoble' })]); });
@@ -386,6 +410,7 @@ const cuesDe = p => { const d = cuentaDe(p), r = conRedoble(p);
 async function poner(i){
   if (i < 0 || i >= ORDEN.length) return;
   const m = ORDEN[i]; idx = i; try { localStorage.setItem(LS + 'idx', String(i)); } catch(e){}
+  if (typeof vivoNada === 'function') vivoNada();
   blackout = false; apagado = false; pintar();
   try {
     await get('/api/dj?escena=' + i + '&nombre=' + encodeURIComponent(m.grupo + ' · ' + m.t));   // Previa -> sin estrobo
@@ -440,6 +465,30 @@ document.querySelectorAll('[data-pos]').forEach(b => b.onclick = () => {
   if (m && m.pos && m.pos !== posModo){ m.pos = null; }        // el operador manda sobre lo sugerido por la cancion
   pintar(); if (idx >= 0) poner(idx); enviarPrograma();
 });
+// A mano (Code 0, 7 dic): Redoble, Intro suave y Cabezas al guitarrista, los mismos de la botonera. Con el click siguiendo, la parte
+// que suena sale del programa (la pista y el segundo del click); si no, la cancion puesta. Redoble: un compas de redoble, un golpe
+// blanco de un tiempo y vuelve la parte que suena. Intro suave y Cabezas al guitarrista quedan puestos hasta volver a tocarlos (o
+// tocar una cancion); si el click cambia de parte mientras tanto, se vuelven a poner sobre la parte nueva.
+let vSua = false, vGui = false, vCue = null, vT = [];
+function parteAhora(){
+  const c = ultClk, p = c && c.corriendo && c.siguiendo ? PISTAS.find(x => x.id === c.mix) : null;
+  if (p){ const cs = cuesDe(p); let k = 0; cs.forEach((q, i) => { if (q.seg <= c.seg + 0.05) k = i; }); const q = cs[k]; return { m: ORDEN[porN(q.n)], parte: q.parte, bpm: c.bpm || p.bpm }; }
+  const m = ORDEN[idx]; return m ? { m, parte: null, bpm: m.bpm || 120 } : null;
+}
+async function vivoEscena(extra){ const a = parteAhora(); if (!a) return;
+  let mp = conParte(a.m, a.parte); if (vSua) mp = conParte(a.m, { p: 'suave', parte: 'Intro suave (a mano)' });
+  if (extra) mp = conParte(a.m, Object.assign({}, a.parte || {}, extra)); if (vGui && !(extra && extra.p === 'golpe')) mp = Object.assign({}, mp, { guit: true });
+  try { await post('/api/escena', { a: lineasDe(mp).join('\n') }); } catch(e){ toast('No responde el notebook de las luces'); } }
+function pintarVivo(){ $('vSua').classList.toggle('on', vSua); $('vGui').classList.toggle('on', vGui); }
+const vivoNada = () => { vT.forEach(clearTimeout); vT = []; vSua = vGui = false; pintarVivo(); };
+$('vRed').onclick = () => { const a = parteAhora(); if (!a){ toast('Primero pon una canción'); return; } const b = 60 / (a.bpm || 120);
+  vT.forEach(clearTimeout); vT = []; $('vRed').classList.add('on'); vivoEscena({ p: 'redoble', parte: 'Redoble (a mano)' });
+  vT.push(setTimeout(() => vivoEscena({ p: 'golpe', parte: 'Golpe (a mano)' }), 4 * b * 1000));
+  vT.push(setTimeout(() => { $('vRed').classList.remove('on'); vivoEscena(); }, 5 * b * 1000)); };
+$('vSua').onclick = () => { if (!parteAhora()){ toast('Primero pon una canción'); return; } vSua = !vSua; pintarVivo(); vivoEscena(); };
+$('vGui').onclick = () => { if (!parteAhora()){ toast('Primero pon una canción'); return; } vGui = !vGui; pintarVivo(); vivoEscena(); };
+setInterval(async () => { if (!vSua && !vGui) return; try { const c = await get('/api/click'); ultClk = c; const k = c.corriendo && c.siguiendo ? c.mix + '|' + c.cue : null;
+  if (k && vCue && k !== vCue) vivoEscena(); vCue = k; } catch(e){} }, 250);
 // Estrobo: solo mientras se mantiene apretado, nunca en la Previa, y solo en los grupos de "estrobo" de luces.json
 // (Show 80s: los laterales de la bateria; el frente sigue en blanco)
 function estroboPasos(){
@@ -515,7 +564,7 @@ function armarAjuste(){
   document.querySelectorAll('[data-aj]').forEach(b => b.classList.toggle('on', b.dataset.aj === ajModo));
   textoAj();
 }
-function textoAj(){ const o = {}; lista('cabezas_piso').concat(lista('cabezas_techo')).forEach(id => { o[id] = {techo:pos(id,'techo'), escenario:pos(id,'escenario'), publico:pos(id,'publico')}; });
+function textoAj(){ const o = {}; lista('cabezas_piso').concat(lista('cabezas_techo')).forEach(id => { o[id] = {techo:pos(id,'techo'), escenario:pos(id,'escenario'), publico:pos(id,'publico'), guitarrista:pos(id,'guitarrista')}; });
   $('ajT').value = '"posiciones": ' + JSON.stringify(o, null, 1); }
 document.querySelectorAll('[data-aj]').forEach(b => b.onclick = () => { ajModo = b.dataset.aj; armarAjuste(); });
 $('ajG').onclick = () => { try { localStorage.setItem(LS + 'posaj', JSON.stringify(posAj)); toast('Guardado en este aparato'); enviarPrograma(); } catch(e){ toast('No se pudo guardar'); } };
@@ -538,7 +587,9 @@ function armarPistas(){
   PISTAS.forEach(p => { const b = document.createElement('button'); b.textContent = p.t; b.dataset.p = p.id;
     b.onclick = () => get('/api/click?armar=' + p.id).then(pintarClick).catch(() => {}); c.appendChild(b); });
 }
+let ultClk = null;
 function pintarClick(c){
+  ultClk = c;
   const box = $('clk'); box.className = c.corriendo ? (c.siguiendo ? 'vivo' : 'pausa') : '';
   const pista = PISTAS.find(p => p.id === c.mix), sig = PISTAS.find(p => p.id === c.armado);
   const estTxt = /winmm|sin entrada de audio/.test(c.estado) ? 'no se encontró la entrada de audio del notebook' : c.estado;

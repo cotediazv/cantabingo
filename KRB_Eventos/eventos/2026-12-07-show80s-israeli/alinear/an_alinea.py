@@ -103,7 +103,7 @@ for n in songs:
 mapa=lambda n,x:rect[n][0]+rect[n][1]*x
 
 # ---------- grilla del click por cancion y marcas ----------
-CT=['corte','golpe']
+CT=['corte','golpe','redoble']
 def tramo(n):                                   # golpes del click que caen en la cancion (ya corrida)
     g=[x for x in GR[pid] if x['n']==n][0]; a=mapa(n,g['b'][0]); b=mapa(n,g['b'][-1]); T=np.median(np.diff(B))
     return [i for i,t in enumerate(B) if a-2*T<=t<=b+2*T]

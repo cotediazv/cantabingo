@@ -80,7 +80,10 @@ const PARTES = {
   golpe:      m => ({golpe:true, desc:'Golpe: todo en blanco de una vez, con los haces quietos'}),
   // comienzo suave (Cote, 7 dic: «cada vez que antes de partir la cancion tiene que estar la luz bajita, en previa»): durante la cuenta
   // y entre canciones, hasta la primera marca de la cancion
-  suave:      m => ({estilo:'calma', pal:['ambar','rosa','morado'], nivel:45, frente:35, mov:1, pos:'techo', posFija:true, fig:['gobo'], estrobo:0, piro:false, full:false, instr:false, golpe:false, corte:false, redoble:false, zoom:undefined, fade:1.5, desc:'Comienzo suave: luz bajita como la Previa, sin estrobo y con las cabezas suaves al techo, hasta que parte la cancion'})
+  suave:      m => ({estilo:'calma', pal:['ambar','rosa','morado'], nivel:45, frente:35, mov:1, pos:'techo', posFija:true, fig:['gobo'], estrobo:0, piro:false, full:false, instr:false, golpe:false, corte:false, redoble:false, zoom:undefined, fade:1.5, desc:'Comienzo suave: luz bajita como la Previa, sin estrobo y con las cabezas suaves al techo, hasta que parte la cancion'}),
+  // redoble (Code 0 / Cote, 7 dic: boton «Redoble» de la botonera): persecucion rapida al pulso en perimetrales y laterales que va
+  // subiendo de intensidad; frente blanco; cabezas con un golpe por tiempo hacia arriba; remata en golpe al entrar la parte siguiente
+  redoble:    m => ({redobleLuz:true, redoble:true, estrobo:0, full:false, instr:false, golpe:false, corte:false, piro:false, frente:100, fade:0, desc:'Redoble: persecucion rapida al pulso en los perimetrales y los laterales de la bateria, subiendo de intensidad; frente blanco; cabezas con un golpe por tiempo hacia arriba; remata con un golpe blanco al entrar la parte siguiente'})
 };
 
 /* Pistas que traen el click, en el orden del show. c: [segundo desde el primer tiempo de la musica, cancion, parte].

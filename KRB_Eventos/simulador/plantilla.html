@@ -83,11 +83,11 @@ details.tp summary{color:var(--ink);margin:0}
 .mkb-reloj{font:700 24px/1 'Big Shoulders Display',Manrope,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mkb-ahora{flex:1 1 160px;min-width:0;display:flex;flex-direction:column;line-height:1.15}
 .mkb-ahora b{font:800 18px 'Big Shoulders Display',Manrope,sans-serif;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mkb-ahora span{color:var(--oro);font-weight:700;font-size:15px}
+.mkb-ahora span{color:var(--oro);font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mkb-save{font:800 20px/1 'Big Shoulders Display',Manrope,sans-serif;letter-spacing:.03em;padding:12px 14px;border-radius:6px;border:2px solid var(--line);white-space:nowrap}
 .mkb-save.ok{border-color:#4cc38a;color:#4cc38a}.mkb-save.mal{border-color:var(--rojo);color:#fff;background:var(--rojo)}.mkb-save.va{border-color:var(--oro);color:var(--oro)}
-.mkb-partes{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:6px}
-.mkb-parte{min-height:66px;hyphens:manual;overflow-wrap:anywhere;text-align:center;padding:4px 2px;border-radius:8px;border:2px solid transparent;font:800 clamp(15px,1.6vw,21px)/1.05 'Big Shoulders Display',Manrope,sans-serif;letter-spacing:.02em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.mkb-partes{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:5px}
+.mkb-parte{min-height:66px;hyphens:manual;overflow-wrap:anywhere;text-align:center;padding:4px 2px;border-radius:8px;border:2px solid transparent;font:800 clamp(13px,1.35vw,20px)/1.05 'Big Shoulders Display',Manrope,sans-serif;letter-spacing:.02em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .mkb-parte small{font:700 12px Manrope,sans-serif;opacity:.8}
 .mkb-parte.flash,.mkb-parte:active{outline:4px solid #fff;outline-offset:-4px;filter:brightness(1.3)}
 .mkb-parte:disabled{opacity:.4;cursor:not-allowed}
@@ -103,7 +103,7 @@ details.tp summary{color:var(--ink);margin:0}
 .mkb-selbar span{flex:1 1 220px;font-weight:700}
 .mkb-selbar button{min-height:48px}
 .mkb-selbar[hidden]{display:none}
-@media(max-width:900px){.mkb-partes{grid-template-columns:repeat(6,minmax(0,1fr))}.mkbar{position:static}}
+@media(max-width:900px){.mkb-partes{grid-template-columns:repeat(7,minmax(0,1fr))}.mkbar{position:static}}
 @media(max-width:700px){.mk-top,.mk-cols{grid-template-columns:1fr}}
 @media(max-width:600px){.info{grid-template-columns:1fr}.reloj,.prox{text-align:left}}
 </style>
@@ -195,7 +195,7 @@ const mmss = x => { x = Math.max(0, Math.round(x)); return Math.floor(x / 60) + 
 const durDe = p => (audio && isFinite(audio.duration) ? audio.duration - AUDIO[p.id].off : cuenta(p) + (p.dur || 240));
 
 let parteAct = null;
-function estadoAct(){ return { o: ORDEN[idxAct], pa: parteAct, s, pt: pista && pista.t, tocando, cuenta: pista ? cuenta(pista) : 0, cc: pista ? CC[pista.id] : null }; }
+function estadoAct(){ return { o: ORDEN[idxAct], pa: parteAct, s, pt: pista && pista.t, tocando, cuenta: pista ? cuenta(pista) : 0, cc: pista ? CC[pista.id] : null, modo: modoDe(), lineas: ORDEN[idxAct] ? SHOW.lineasDe(SHOW.conParte(ORDEN[idxAct], parteAct)) : [] }; }
 function ponerEscena(i, t, parte){                // lo que hace el notebook al llegar un cambio del click (PonerDesdeClick)
   const o = ORDEN[i]; if (!o) return;
   m.paso(t); m.dj(i, o.grupo + ' · ' + o.t, true); m.escena(SHOW.lineasDe(SHOW.conParte(o, parte)).join('\n')); idxAct = i; parteAct = parte || null; pintarTexto();
@@ -362,11 +362,11 @@ salon();
 // publico, la misma que usa el panel), corrido segun cuanto se aleja el pan y el tilt de esa posicion guardada (asi se ve el ocho
 // suave del motor). Al cambiar de posicion el punto pasa de a poco (como el fundido de 1,2 s del motor).
 const REF = {
-  cab_techo: { techo:[360, 22], escenario:[515, 60], publico:[150, 70] },          // al salon, por encima de la gente (Cote, 6 dic)
-  cab_piso:  { techo:[768, 22], escenario:[600, 420], publico:[470, 110] } };     // por encima de la gente (Cote, 6 dic)
+  cab_techo: { techo:[360, 22], escenario:[515, 60], publico:[150, 70], guitarrista:[452, 388] },          // al salon, por encima de la gente (Cote, 6 dic)
+  cab_piso:  { techo:[768, 22], escenario:[600, 420], publico:[470, 110], guitarrista:[452, 388] } };     // por encima de la gente (Cote, 6 dic)
 const PX_PAN = 3.2, PX_TILT = 2.2, ANCLA = {};
 // la posicion la pone la parte de la cancion (coro e instrumentales al publico, estrofa al escenario...), igual que el panel
-const modoDe = () => { const o = ORDEN[idxAct], op = o ? SHOW.conParte(o, parteAct) : null; return (op && op.pos) || 'escenario'; };
+const modoDe = () => { const o = ORDEN[idxAct], op = o ? SHOW.conParte(o, parteAct) : null; return op && op.guit ? 'guitarrista' : (op && op.pos) || 'escenario'; };
 function anclar(){ const k = modoDe(); (CONF.cabezas_piso || []).concat(CONF.cabezas_techo || []).forEach(id => {
   const ref = REF[CONF.cabezas_techo.includes(id) ? 'cab_techo' : 'cab_piso'], P = (CONF.posiciones[id] || {})[k] || {pan:128, tilt:100}, a = ANCLA[id];
   const meta = [ref[k][0], ref[k][1], P.pan, P.tilt];
@@ -504,12 +504,13 @@ function cuadro(now){
 // esa pista (desde su primera marca) y el salon se ilumina al tiro con ellas. Se guardan en la base de la pagina: coleccion "marcas",
 // un documento por pista: {pista, titulo, marcas:[{cancion, compas, tiempo, segundo, parte}], actualizado}. segundo: desde el primer
 // tiempo de la musica de la pista (sin la cuenta), como el programa. parte: intro, estrofa, precoro, coro, puente, instrumental, solo,
-// riff, corte, golpe, final.
+// riff, corte, golpe, final, redoble, suave (intro suave), guitarrista (cabezas al guitarrista).
 const PB = [['intro','Intro','1','#5b8def','#fff'],['estrofa','Estrofa','2','#4cc38a','#08140d'],['precoro','Pre-coro','3','#e0b341','#1a1300'],['coro','Coro','4','#e0338f','#fff'],
   ['puente','Puente','5','#8f6be8','#fff'],['instrumental','Instrumental','6','#e5413a','#fff'],['solo','Solo','7','#f08a24','#1a0d00'],['riff','Riff','8','#47b8e6','#04121a'],
-  ['corte','Corte','9','#f2f2f2','#111'],['golpe','Golpe','0','#f4bf5a','#1a1300'],['final','Final','F','#9aa0a6','#111']];
+  ['corte','Corte','9','#f2f2f2','#111'],['golpe','Golpe','0','#f4bf5a','#1a1300'],['final','Final','F','#9aa0a6','#111'],
+  ['redoble','Redoble','R','#c2410c','#fff'],['suave','Intro suave','S','#6d5f8f','#fff'],['guitarrista','Cabezas al guitarrista','G','#0f766e','#fff']];   // 3 nuevos (Code 0, 7 dic)
 const PBk = k => PB.find(b => b[0] === (k === 'interludio' ? 'instrumental' : k)) || PB[1];
-const AL_TIEMPO = ['corte', 'golpe'], ADEL = 0.05;   // la parte entra 0,05 s antes del golpe, como en el programa
+const AL_TIEMPO = ['corte', 'golpe', 'redoble'], ADEL = 0.05;   // la parte entra 0,05 s antes del golpe, como en el programa
 const MK = {}, mkPila = {}; let mkDb = null, mkPend = {}, mkT = {}, mkSel = null;
 const escH = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 try { const g = JSON.parse(localStorage.getItem('krb-marcas') || '{}'); Object.assign(MK, g); } catch(e){}
@@ -523,16 +524,28 @@ function cuadrar(p, x, alTiempo){
     best = { d: 0, seg: sg, cancion: cancionEn(p, x), compas: Math.floor(sg / (4 * T) + 1e-6) + 1, tiempo: alTiempo ? k % 4 + 1 : 1, beat: T, sinGrilla: true }; }
   return best;
 }
-// la pista con las marcas de Cote en lugar de sus partes (desde la primera marca); el Golpe dura un tiempo y vuelve a la parte de antes
+// la pista con las marcas de Cote en lugar de sus partes (desde la primera marca); el Golpe dura un tiempo y vuelve a la parte de antes.
+// Redoble (Code 0, 7 dic): dura hasta la marca siguiente o un compas y remata con un golpe de un tiempo; despues entra la parte
+// siguiente (o vuelve la de antes). Intro suave: la luz del comienzo suave. Cabezas al guitarrista: la parte de antes sigue y las
+// cabezas van al guitarrista hasta la marca siguiente.
 function pistaConMarcas(p){
   const L = (MK[p.id] || []).slice().sort((a, b) => a.segundo - b.segundo); if (!L.length) return p;
-  const c = p.c.filter(x => x[0] < L[0].segundo - ADEL - 0.1), cnt = {}; let antes = c.length ? c[c.length - 1] : null;
+  const c = p.c.filter(x => x[0] < L[0].segundo - ADEL - 0.1), cnt = {}; let antes = c.length ? c[c.length - 1] : null, corre = 0;
+  const r3 = x => Math.round(x * 1000) / 1000;
   L.forEach((q, k) => { const b = PBk(q.parte), key = b[0], ck = q.cancion + '|' + key; cnt[ck] = (cnt[ck] || 0) + 1;
-    const fila = [Math.round((q.segundo - ADEL) * 1000) / 1000, q.cancion, { p: key === 'instrumental' || key === 'solo' ? 'interludio' : key, parte: b[1] + (cnt[ck] > 1 ? ' ' + cnt[ck] : ''), cp: q.compas, tp: q.tiempo || 1, ok: 1, fu: 'marca de Cote' }];
-    c.push(fila);
-    if (key === 'golpe'){ const sig = L[k + 1], fin = Math.round((q.segundo - ADEL + cuadrar(p, q.segundo, true).beat) * 1000) / 1000;
+    const t = r3(q.segundo - ADEL), sig = L[k + 1], bt = cuadrar(p, q.segundo, true).beat;
+    const tt = Math.max(t, corre); corre = 0;
+    let par = { p: key === 'instrumental' || key === 'solo' ? 'interludio' : key, parte: b[1] + (cnt[ck] > 1 ? ' ' + cnt[ck] : ''), cp: q.compas, tp: q.tiempo || 1, ok: 1, fu: 'marca de Cote' };
+    if (key === 'guitarrista') par = Object.assign({}, antes ? antes[2] : { p: 'estrofa' }, { guit: true, redoble: false, parte: ((antes && antes[2].parte) || 'Parte') + ' · cabezas al guitarrista', cp: q.compas, tp: q.tiempo || 1, fu: 'marca de Cote' });
+    if (tt > t) par = Object.assign({}, par, { cp: 0 });                // corrida un tiempo por el golpe del redoble
+    const fila = [tt, q.cancion, par]; c.push(fila);
+    if (key === 'golpe'){ const fin = r3(t + bt);
       if (antes && (!sig || sig.segundo > fin + 0.05)) c.push([fin, q.cancion, Object.assign({}, antes[2], { cp: 0, redoble: false })]); }
-    else antes = fila; });
+    else if (key === 'redoble'){ const fin = r3(Math.min(sig ? sig.segundo - ADEL : Infinity, t + 4 * bt)), vuelta = r3(fin + bt);
+      c.push([fin, q.cancion, { p: 'golpe', parte: 'Golpe (remate del redoble)', fu: 'marca de Cote' }]);
+      if (sig && sig.segundo - ADEL <= fin + 0.05) corre = vuelta;             // la parte siguiente entra despues del golpe
+      else if (antes) c.push([vuelta, q.cancion, Object.assign({}, antes[2], { cp: 0, redoble: false })]); }
+    else if (key !== 'guitarrista') antes = fila; });
   return Object.assign({}, p, { c });
 }
 // firma de las marcas (la misma de an_firma.py): si las marcas guardadas son las que ya se cargaron al programa, se ve el programa
@@ -599,7 +612,7 @@ function pintarMarcas(){
     return `<div class="mk-row mk-det"><span class="t">${escH(n + ' · ' + (par && par.parte ? par.parte : ''))}<br><small>${par && par.cp ? 'compás ' + par.cp + (par.tp > 1 ? ' tiempo ' + par.tp : '') + ' · ' : ''}${mmss(seg)} · ${seg <= 0.001 ? 'parte con el click' : `<span class="${ok ? 'conf' : 'dud'}">${ok ? 'CONFIRMADO' : 'DUDOSO'}</span>`}${par && par.fu ? ' · según: ' + escH(par.fu) : ''}</small></span><button data-ir="${seg}" title="Escuchar desde 2 compases antes">▶</button></div>`; }).join('');
   $('mkDet').querySelectorAll('[data-ir]').forEach(el => el.onclick = () => escuchar(+el.dataset.ir));
 }
-$('mkPartes').innerHTML = PB.map(([k, t, tecla, bg, fg]) => `<button class="mkb-parte" data-k="${k}" style="background:${bg};color:${fg}" title="${t} (tecla ${tecla})">${t === 'Instrumental' ? 'Instru&shy;mental' : t}<small>${tecla}</small></button>`).join('');
+$('mkPartes').innerHTML = PB.map(([k, t, tecla, bg, fg]) => `<button class="mkb-parte" data-k="${k}" style="background:${bg};color:${fg}" title="${t} (tecla ${tecla})">${t === 'Instrumental' ? 'Instru&shy;mental' : t === 'Cabezas al guitarrista' ? 'Guita&shy;rrista' : t === 'Intro suave' ? 'Intro suave' : t}<small>${tecla}</small></button>`).join('');
 document.querySelectorAll('.mkb-parte').forEach(b => b.onclick = () => { parteBoton(b.dataset.k); b.blur(); });
 $('mkPista').innerHTML = '<option value="">Elige la pista…</option>' + PISTAS.map(p => `<option value="${p.id}">${escH(p.t)}</option>`).join('');
 $('mkPista').onchange = e => { if (e.target.value) elegir(e.target.value, true); mkSel = null; pintarMarcas(); e.target.blur(); };
