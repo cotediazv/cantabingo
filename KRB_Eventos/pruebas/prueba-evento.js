@@ -126,6 +126,19 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
     return [...new Set(mal)];
   }
 
+  // ---------- luz base sin cancion (Code 0 / Cote, 7 dic) ----------
+  const BASEL = await p.evaluate(() => typeof BASE !== 'undefined' && BASE ? lineasDe(BASE) : null), objB = {};
+  if (BASEL){
+    BASEL.filter(l => /^\/api\/set\?/.test(l)).forEach(l => (l.match(/d=([^&]*)/)[1]).split(',').forEach(par => { const [c, x] = par.split(':').map(Number); objB[c] = x; }));
+    await sleep(2500); const cA = await get('/api/click'), muA = await muestrear(1200), rA = reglas(muA, { frente: true, verdeOk: false }), ultA = muA.s[muA.s.length - 1][1];
+    const cabA = CABS.map(id => ch(id, 'dimmer'));
+    revisa('Base', 'al abrir el programa, sin pista sonando, entra sola la luz base: frente blanco parejo y prendido, cabezas suaves, sin estrobo ni verde',
+      cA.conBase && cA.base && !rA.length && FB.concat(cabA).every(c => v(ultA, c) === objB[c] && objB[c] > 0) && EC.every(c => v(ultA, c) === OFF[c]) && cabA.every(c => objB[c] < 160),
+      JSON.stringify({ base: cA.base, conBase: cA.conBase, frente: FB.map(c => v(ultA, c)), cabezas: cabA.map(c => v(ultA, c)) }) + ' ' + rA.join('; '));
+    revisa('Base', 'la luz base: fondo con colores, sin pulso (cambia muy lento), frente blanco calido al 100 %, cabezas al techo, fundido de 2,5 s y efectos despues del fundido',
+      BASEL.some(l => /&f=2\.5$/.test(l)) && BASEL[0] === '/api/efecto?todos=off&congelar=1' && BASEL.filter(l => /^\/api\/efecto\?id=/.test(l)).every(l => /&espera=2\.5$/.test(l)) && BASEL.some(l => /id=show-color&.*&t=12\.000&fx=1/.test(l)) && !BASEL.some(l => /show-cabcolor|show-cabfig/.test(l)), BASEL.map(l => l.slice(0, 40)).join(' | '));
+  } else revisa('Base', 'el programa del evento trae la luz base (BASE)', false);
+
   const N = await p.evaluate(() => ORDEN.length), NC = await p.evaluate(() => nCan), NOMEV = await p.evaluate(() => document.getElementById('evNom').textContent);
   const ORDEN_N = await p.evaluate(() => ORDEN.map(m => m.n || 0));
   revisa('Panel', `el panel carga el programa del evento: ${NOMEV} · ${N} momentos (Previa, ${NC} canciones y los especiales)`, N > 1 && N === 1 + NC + (await p.evaluate(() => ORDEN.filter(m => m.esp).length)) - 1 && NOMEV.length > 3, String(N));
@@ -260,13 +273,28 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   const nums = [...vistos].map(i => ORDEN_N[i]).filter(Boolean);
   revisa('Click', 'con el click, el Mix 1 pasa solo por sus 5 canciones y el panel las muestra', [1, 2, 3, 4, 5].every(n => nums.includes(n)), 'vistas: ' + nums.join(','));
   revisa('Click', 'mientras sigue el click se cumplen las reglas (sin estrobo, sin verde, frente parejo)', !malC.length, malC.slice(0, 2).join(' || '));
-  golpear(false); await sleep(800); const antesCorte = (await get('/api/estado')).salida.map(Number); await sleep(3500);
-  let c1 = await ck(); const trasCorte = (await get('/api/estado')).salida.map(Number);
-  revisa('Click', 'si el click se corta, la pista se da por terminada y las luces quedan como estaban', !c1.corriendo && FB.every(c => trasCorte[c - 1] > 0) && FB.every(c => trasCorte[c - 1] === antesCorte[c - 1]), `corriendo=${c1.corriendo}`);
+  golpear(false); const tC = Date.now(); await sleep(800); const antesCorte = (await get('/api/estado')).salida.map(Number), muB = [];
+  while (Date.now() - tC < 7600){ const e = await get('/api/estado'); muB.push([Date.now() - tC, e.salida.map(Number), e.efectos]); await sleep(50); }
+  let c1 = await ck(); const trasCorte = muB[muB.length - 1][1], txtB = await p.textContent('#cInfo');
+  const quietoB = muB.filter(([t]) => t < 2600).every(([, sb]) => FB.every(c => sb[c - 1] === antesCorte[c - 1]));
+  revisa('Click', 'si el click se corta, la pista se da por terminada y antes de 3 s sin click las luces siguen como estaban', !c1.corriendo && quietoB, `corriendo=${c1.corriendo} quieto=${quietoB}`);
+  const cdB = ch(CABS[0], 'dimmer'), xsB = muB.map(([, sb]) => sb[cdB - 1]), x0B = xsB[0], x1B = xsB[xsB.length - 1];
+  const mediosB = new Set(xsB.filter(x => x > Math.min(x0B, x1B) + 8 && x < Math.max(x0B, x1B) - 8)).size;
+  revisa('Base', 'al terminar la pista (3 s sin click) entra sola la luz base: frente blanco parejo, sin estrobo, cabezas suaves, y el panel lo dice',
+    !c1.corriendo && c1.base && FB.concat([cdB]).every(c => trasCorte[c - 1] === objB[c]) && EC.every(c => trasCorte[c - 1] === OFF[c]) && muB[muB.length - 1][2].includes('show-color') && /luz base/.test(txtB),
+    `base=${c1.base} frente=${FB.map(c => trasCorte[c - 1])} cabeza=${trasCorte[cdB - 1]}/${objB[cdB]} efectos=${muB[muB.length - 1][2].join(',')} panel=«${txtB}»`);
+  revisa('Base', 'el paso a la base es con fundido suave (unos 2,5 s), no seco', Math.abs(x0B - x1B) >= 40 && mediosB >= 4, `cabeza ${x0B} -> ${x1B}, ${mediosB} valores intermedios`);
+  // en la luz base el Estrobo a mano funciona (no es la Previa) y al soltarlo sigue la base
+  await p.locator('#est').scrollIntoViewIfNeeded(); const bxB = await p.locator('#est').boundingBox();
+  await p.mouse.move(bxB.x + bxB.width / 2, bxB.y + bxB.height / 2); await p.mouse.down(); await sleep(500); const efE = (await get('/api/estado')).efectos;
+  await p.mouse.up(); await sleep(600); const efE2 = (await get('/api/estado')).efectos, cE = await ck();
+  revisa('Base', 'en la luz base el Estrobo a mano funciona mientras se mantiene y al soltarlo sigue la base', efE.includes('dj-estrobo') && !efE2.includes('dj-estrobo') && cE.base && efE2.includes('show-color'), `con=${efE.join(',')} despues=${efE2.join(',')} base=${cE.base}`);
   revisa('Click', 'despues del Mix 1 la proxima pista es el Mix 3 (orden del show)', c1.armado === 'mix3', c1.armado);
   // corte corto en medio de una pista: vuelve y sigue la misma
   golpear(true); await sleep(3000); golpear(false); await sleep(4500); golpear(true); await sleep(2000);
   let c2 = await ck(); revisa('Click', 'un corte de unos segundos en medio del Mix 3 no salta a otra pista: sigue el Mix 3', c2.corriendo && c2.mix === 'mix3', `${c2.mix} ${c2.seg}s`);
+  const e2 = await get('/api/estado');
+  revisa('Base', 'en ese corte entra la luz base y, al volver el click, vuelve la parte que iba', c2.baseN > cE.baseN && !c2.base && e2.djEscena >= 0, `baseN ${cE.baseN} -> ${c2.baseN}, base=${c2.base}, escena=${e2.djEscena}`);
   // pausa: no cambia las luces; al volver, salta a la cancion que corresponde
   await get('/api/click?seguir=0'); const escP = (await get('/api/estado')).djEscena; await sleep(3500);
   const escP2 = (await get('/api/estado')).djEscena;
@@ -284,6 +312,10 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   const nDesp = (await get('/api/estado')).clickN;
   revisa('Click', 'con Blackout puesto, el click cambia de cancion pero no vuelve a prender las luces', nDesp > nAntes && mu.s.every(q => DIMS.every(c => v(q[1], c) === 0)), `${nAntes} ${nDesp}`);
   await p.click('#bo'); golpear(false); await sleep(3500);
+  // una tecla le gana a la base; con la Pausa del click no vuelve sola, y al volver a seguir el click (sin pista) vuelve la base
+  await sleep(1500); const nB = (await ck()).baseN; await get('/api/click?seguir=0'); await p.evaluate(() => poner(ORDEN.findIndex(m => m.t === 'Kiss'))); await sleep(800);
+  const cT = await ck(), eT = await get('/api/estado'); await get('/api/click?seguir=1'); await sleep(900); const cS = await ck();
+  revisa('Base', 'una tecla a mano le gana a la luz base; al volver de la Pausa del click sin pista sonando, vuelve la base', !cT.base && eT.djEscena >= 0 && cS.base && cS.baseN > nB, `tecla: base=${cT.base} escena=${eT.djEscena}; vuelta: base=${cS.base} ${nB}->${cS.baseN}`);
   await p.screenshot({ path: path.join(DIR, 'panel.png'), fullPage: false });
 
   // Blackout y vuelta

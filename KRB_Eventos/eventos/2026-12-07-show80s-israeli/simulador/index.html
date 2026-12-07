@@ -188,7 +188,7 @@ details.tp summary{color:var(--ink);margin:0}
   function Motor(conf) {
     var M = this;
     var cur = new Float64Array(513), tgt = new Float64Array(513), rate = new Float64Array(513);
-    var efectos = new Map(), ahora = 0;
+    var efectos = new Map(), ahora = 0, conEfectos = new Uint8Array(513);
     M.frame = new Uint8Array(513);
     M.Master = 1; M.MasterCh = []; M.MinPaso = 0.35;
     M.djEscena = -1; M.djGrupo = ''; M.djUltApagar = false;
@@ -232,6 +232,7 @@ details.tp summary{color:var(--ink);margin:0}
       var lento = true;                                      // SinJuego: en el show no hay juegos
       efectos.forEach(function (e0, id) {
         var e = e0, t = ahora - e.Inicio, golpes = -1;       // sin golpes de la musica
+        if (t < 0) return;                                   // todavia esperando (luz base: parte despues del fundido)
         if (lento && e.Tipo === 'sec' && id !== 'dj-estrobo' && e.Pasos.length > 1) {
           var paso = e.T; if (paso < M.MinPaso) e = { Tipo: e.Tipo, Pasos: e.Pasos, T: M.MinPaso, Fx: e.Fx, Inicio: e.Inicio };
         }
@@ -274,6 +275,7 @@ details.tp summary{color:var(--ink);margin:0}
         frame[i] = redondear(cur[i]);
       }
       aplicarEfectos(frame);
+      conEfectos.set(frame);
       candados(frame);
       if (M.Master < 0.999) for (var k = 0; k < M.MasterCh.length; k++) { var c = M.MasterCh[k]; if (c >= 1 && c <= 512) frame[c] = redondear(frame[c] * M.Master); }
       if (enPrevia()) { EstroboCh.forEach(function (c) { frame[c] = OffDe[c]; }); PlenoCh.forEach(function (c) { if (frame[c] > 0) frame[c] = 255; }); }
@@ -288,8 +290,16 @@ details.tp summary{color:var(--ink);margin:0}
       return M.frame;
     };
     M.tiempo = function () { return ahora; };
-    M.reiniciar = function (t) { cur.fill(0); tgt.fill(0); rate.fill(0); efectos.clear(); M.frame.fill(0); ahora = t || 0; M.Master = 1; M.djEscena = -1; M.djGrupo = ''; M.djUltApagar = false; };
+    M.reiniciar = function (t) { cur.fill(0); tgt.fill(0); rate.fill(0); efectos.clear(); M.frame.fill(0); conEfectos.fill(0); ahora = t || 0; M.Master = 1; M.djEscena = -1; M.djGrupo = ''; M.djUltApagar = false; };
 
+    // Luz base: los canales de los efectos quedan en su valor de salida y se quitan todos los efectos menos el indicado (Dmx.Congelar)
+    function fijar(c) { if (c < 1 || c > 512) return; cur[c] = conEfectos[c]; tgt[c] = cur[c]; rate[c] = 0; }
+    function congelar(menos) {
+      var fuera = [];
+      efectos.forEach(function (e, id) { if (id === menos) return; fuera.push(id);
+        if (e.Tipo === 'seno' && e.Ch) e.Ch.forEach(fijar); else if (e.Pasos) e.Pasos.forEach(function (p) { p.forEach(function (v, c) { fijar(c); }); }); });
+      fuera.forEach(function (id) { efectos.delete(id); });
+    }
     // ---- rutas de KRB.Web que tocan la salida ----
     M.accion = function (ruta, query) {
       var a = args(query);
@@ -298,7 +308,7 @@ details.tp summary{color:var(--ink);margin:0}
       if (ruta === '/api/efecto') {
         var id = a.id != null ? a.id : 'efecto';
         if (id === 'dj-estrobo' && a.off !== '1' && a.todos !== 'off' && enPrevia()) return true;     // Previa sin estrobo
-        if (a.todos === 'off') efectos.clear();
+        if (a.todos === 'off') { if (a.congelar === '1') congelar('dj-estrobo'); else efectos.clear(); }
         else if (a.off === '1') efectos.delete(id);
         else {
           var e = { Tipo: a.tipo || '' };
@@ -308,7 +318,8 @@ details.tp summary{color:var(--ink);margin:0}
             (a.pasos || '').split('|').forEach(function (paso) { var d2 = new Map(); paso.split(',').forEach(function (par) { var kv = par.split(':'); if (kv.length === 2) { var c = parseInt(kv[0], 10), v = parseInt(kv[1], 10); if (!isNaN(c) && !isNaN(v)) d2.set(c, v); } }); e.Pasos.push(d2); });
             e.T = num(a.t, 0.5); e.Fx = Math.max(0, Math.min(1, num(a.fx, 0)));
           }
-          e.Inicio = ahora; efectos.set(id, e);                 // como Dictionary de C#: reemplazar deja la clave en su lugar
+          e.Espera = Math.max(0, num(a.espera, 0));
+          e.Inicio = ahora + e.Espera; efectos.set(id, e);      // como Dictionary de C#: reemplazar deja la clave en su lugar
         }
         return true;
       }
@@ -351,6 +362,13 @@ const EVENTO = {nombre:'Show 80s Kararock', lugar:'Estadio Israelí', fecha:'Lun
 const PREVIA = {id:'previa', esp:true, grupo:'Previa', t:'Previa', quien:'Antes del show', nota:'Sin estrobo. Luz de sala bonita mientras entra la gente.', pal:['ambar','rosa','morado'], estilo:'calma', bpm:60, nivel:55, frente:35, mov:1};
 const PAUSA  = {id:'pausa', esp:true, grupo:'Pausa', t:'Pausa · Presentación de la banda', quien:'Entre el bloque 3 y Kiss on My List', nota:'Frente arriba para que se vea a cada músico. Cabezas al público.', pal:['ambar','calido'], estilo:'calma', bpm:60, nivel:60, frente:100, mov:1, pos:'publico'};
 const FINAL  = {id:'final', esp:true, grupo:'Final', t:'Final · Gracias', quien:'Después del súper bis', nota:'Dorado, todo arriba, saludo final.', pal:['ambar','amarillo','calido'], estilo:'calma', bpm:70, nivel:90, frente:100, mov:1, pos:'publico'};
+/* Luz base (Code 0 / Cote, 7 dic: «Cuando no haya canción tiene que haber un programa con luz tipo previa como base, luces suaves de
+   fondo y blanco de frente»): el notebook la pone solo al abrir el programa, al terminar cada pista (3 s sin click) y al volver de la
+   pausa del click; también suena así la música que una pista trae antes de su click (los 12 s del Mix 4). Fondo con los colores de la
+   Previa, bajito y cambiando muy lento (sin pulso); cabezas suaves y casi quietas al techo; frente en blanco parejo; sin estrobo.
+   Entra con un fundido de 2,5 s (fade) y sus efectos parten al terminar el fundido (espera). No es una tecla del panel ni va en
+   «Siguiente»: lo puesto a mano (teclas, Blackout, Estrobo, A mano) le gana mientras esté puesto. */
+const BASE   = {id:'base', esp:true, grupo:'Base', t:'Sin canción', quien:'Entre pistas', nota:'Luz base: fondo suave y frente blanco.', pal:['ambar','rosa','morado'], estilo:'base', bpm:60, nivel:40, nivelCab:45, frente:100, mov:1, pos:'techo', fig:['gobo'], fade:2.5, espera:2.5};
 const BLOQUES = [
   {t:'Bloque 1 · Mix 1', c:'var(--oro)', s:[
     {t:'Wake Me Up Before You Go-Go', quien:'Andrés', bpm:162.7, pal:['amarillo','rosa','cian'], palCoro:['cian','magenta','amarillo'], estilo:'fiesta', nivel:90, frente:100, mov:2},
@@ -666,7 +684,10 @@ const pos = (id, modo) => { const p = (posAj && posAj[id] && posAj[id][modo]) ||
 // cabezas al guitarrista (Code 0 / Cote, 7 dic): la parte que estaba sigue igual y las cabezas apuntan quietas al guitarrista (punta
 // izquierda del escenario vista desde el publico; posicion «guitarrista» de Ajustar cabezas), con haz cerrado y en blanco. Como cada par
 // comparte direccion con Pan inverso (espejo), la cabeza derecha de cada par apunta al punto en espejo (la punta derecha).
-function lineasDe(m){
+// luz base (Cote, 7 dic): con espera, los efectos parten despues del fundido (asi el paso a la base es suave, no seco)
+const conEspera = (m, L) => m.espera ? L.map(l => /^\/api\/efecto\?id=/.test(l) ? l + '&espera=' + m.espera : l) : L;
+function lineasDe(m){ return conEspera(m, lineasDe0(m)); }
+function lineasDe0(m){
   if (!m.guit) return lineasBase(m);
   const L = lineasBase(Object.assign({}, m, { guit: false, sinCab: true })), o = {};
   lista('cabezas_piso').concat(lista('cabezas_techo')).forEach(id => { const p = pos(id, 'guitarrista'); Object.assign(o, colorVals(id, 'blanco', 100));
@@ -674,7 +695,7 @@ function lineasDe(m){
   L.push('/api/set?d=' + serial(o) + '&f=0.3'); return L;
 }
 function lineasBase(m){
-  const L = ['/api/efecto?todos=off'];
+  const L = ['/api/efecto?todos=off' + (m.espera ? '&congelar=1' : '')];
   const base = {}, nivel = m.nivel, beat = 60 / (m.bpm || 120), fade = m.fade != null ? m.fade : 1.2;
   const P = m.pal.length ? m.pal : ['ambar'], cP = k => P[((k % P.length) + P.length) % P.length];
   const frente = lista('frente_blanco'), pared = lista('pared'), lat = lista('laterales');
@@ -746,7 +767,8 @@ function lineasBase(m){
   const modo = m.pos || posModo;
   const FIGS = { techo:['gobo', 'tiembla', 'caleidoscopio', 'gira', 'estrella'], escenario:['tiembla', 'gira', 'abanico', 'caleidoscopio'], publico:['haz', 'abanico', 'abanico_vuelta'] };
   const figs = (f => f.slice((m.n || 0) % f.length).concat(f.slice(0, (m.n || 0) % f.length)))(m.fig || FIGS[modo] || ['haz']);
-  cabezas.forEach((id, i) => { const p = pos(id, modo); Object.assign(base, colorVals(id, cP(i + 1), Math.max(nivel, 70)));
+  const nvCab = m.nivelCab != null ? m.nivelCab : Math.max(nivel, 70);
+  cabezas.forEach((id, i) => { const p = pos(id, modo); Object.assign(base, colorVals(id, cP(i + 1), nvCab));
     base[ch(id, 'pan')] = p.pan; base[ch(id, 'tilt')] = p.tilt; if (ch(id, 'zoom')) base[ch(id, 'zoom')] = m.zoom != null ? m.zoom : 90;
     figura(base, id, figs[0]); });
   // figuras de las Beam (Cote, 6 dic: «que todo el tiempo vaya viendo algo distinto»): cambian cada 2 compases, cada parte con las
@@ -757,7 +779,11 @@ function lineasBase(m){
   // pulso (o dos pulsos si la cancion es muy rapida): el notebook frena los pasos de menos de 0,35 s
   const tp = beat < 0.4 ? 2 * beat : beat, porCompas = beat < 0.4 ? 2 : 4;
   const pasos = []; let t, fx;
-  if (m.estilo === 'ritmo'){                       // estrofas (Cote, 6 dic: «mantener el ritmo con la pared»): la pared cambia de color cada
+  if (m.estilo === 'base'){                        // luz base sin cancion (Cote, 7 dic: «luces suaves de fondo y blanco de frente»): sin pulso;
+    // el fondo pasa de un color al otro muy lento (fundido continuo de 12 s por color) y las cabezas quedan de un color
+    for (let k = 0; k < P.length; k++) pasos.push(paso({}, cP(k), cP(k + 1), cP(k + 2), nivel, nivel, nivel));
+    t = 12; fx = 1;
+  } else if (m.estilo === 'ritmo'){                       // estrofas (Cote, 6 dic: «mantener el ritmo con la pared»): la pared cambia de color cada
     // 2 tiempos con acento en el primero; perimetrales y bateria cambian lento (aparte, mas abajo)
     for (let k = 0; k < P.length * 2; k++){ const o = {}; pinta(o, pared, cP(Math.floor(k / 2)), k % 2 === 0 ? 100 : Math.round(nivel * 0.8)); pasos.push(o); }
     t = Math.max(PASO_MIN, beat); fx = 0.2;
@@ -793,7 +819,7 @@ function lineasBase(m){
   if (pasos.length > 1) L.push('/api/efecto?id=show-color&tipo=sec&pasos=' + pasos.map(serial).join('|') + '&t=' + t.toFixed(3) + '&fx=' + fx);
   if (m.instr){ juegoInstrumental(m, L, {P, cP, beat, tp, porCompas, frente, cabezas, pinta, prisma}); if (m.redoble && cabezas.length) redobleCabezas(L, cabezas, m.pos || posModo, beat); return L; }
   // color de las cabezas: cambia cada compas (o lento en calma)
-  if (cabezas.length && P.length > 1){
+  if (cabezas.length && P.length > 1 && m.estilo !== 'base'){
     const pc = [];
     for (let k = 0; k < P.length; k++){ const o = {}; cabezas.forEach((id, i) => Object.assign(o, colorVals(id, cP(i + k + 1), Math.max(nivel, 70)))); pc.push(o); }
     L.push('/api/efecto?id=show-cabcolor&tipo=sec&pasos=' + pc.map(serial).join('|') + '&t=' + (m.estilo === 'calma' ? Math.max(8, 4 * beat) : 4 * beat).toFixed(3) + '&fx=0.5');
@@ -890,12 +916,14 @@ const cuesDe = p => { const d = cuentaDe(p), r = conRedoble(p);
 
 function programaTxt(){
   const L = [];
+  // luz base sin cancion (Code 0 / Cote, 7 dic): el notebook la pone al abrir, al terminar cada pista y al volver de la pausa
+  if (typeof BASE !== 'undefined' && BASE){ L.push('BASE|' + BASE.grupo + ' \u00b7 ' + BASE.t); lineasDe(BASE).forEach(l => L.push(l)); }
   PISTAS.forEach(p => { L.push('MIX|' + p.id + '|' + p.t + '|' + Math.round((cuentaDe(p) + p.dur) * 10) / 10);
     cuesDe(p).forEach(({seg, golpe, n, parte}) => { const i = porN(n), m = ORDEN[i], mp = conParte(m, parte);
       L.push('CUE|' + (golpe ? 'g|' + golpe : 's|' + seg) + '|' + i + '|' + m.grupo + ' \u00b7 ' + m.t + (parte && parte.parte ? ' \u00b7 ' + parte.parte : '')); lineasDe(mp).forEach(l => L.push(l)); }); });
   return L.join('\n');
 }
-return { EVENTO, ORDEN, PISTAS, COL, lineasDe, conParte, cuesDe, cuentaDe, programaTxt, porN, PARTES: typeof PARTES !== "undefined" ? PARTES : {}, GRILLA: typeof GRILLA !== "undefined" ? GRILLA : {}, MARCAS_CARGADAS: typeof MARCAS_CARGADAS !== "undefined" ? MARCAS_CARGADAS : {}, nCan, ponerConf(c){ conf = c; G = {}; c.grupos.forEach(g => G[g.id] = g); } };
+return { EVENTO, ORDEN, PISTAS, BASE: typeof BASE !== "undefined" ? BASE : null, COL, lineasDe, conParte, cuesDe, cuentaDe, programaTxt, porN, PARTES: typeof PARTES !== "undefined" ? PARTES : {}, GRILLA: typeof GRILLA !== "undefined" ? GRILLA : {}, MARCAS_CARGADAS: typeof MARCAS_CARGADAS !== "undefined" ? MARCAS_CARGADAS : {}, nCan, ponerConf(c){ conf = c; G = {}; c.grupos.forEach(g => G[g.id] = g); } };
 })();
 
 </script>
@@ -917,6 +945,8 @@ const cuenta = p => SHOW.cuentaDe(p);
   document.getElementById('eqT').textContent = 'Los ' + CONF.grupos.length + ' grupos ahora'; }
 const m = new KRBMotor(CONF);
 let pendiente = null, pista = null, audio = null, tocando = false, s = 0, sUlt = 0, cueAct = -2, relojSinAudio = 0, tSin = 0, idxAct = -1;
+// luz base entre pistas (Code 0 / Cote, 7 dic): como el notebook, a los 3 s de terminar el click de la pista (finT) entra la base
+let finT = 0, enBase = false; const SIL = 3;
 const $ = id => document.getElementById(id);
 const mmss = x => { x = Math.max(0, Math.round(x)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
 const durDe = p => (audio && isFinite(audio.duration) ? audio.duration - AUDIO[p.id].off : cuenta(p) + (p.dur || 240));
@@ -925,13 +955,19 @@ let parteAct = null;
 function estadoAct(){ return { o: ORDEN[idxAct], pa: parteAct, s, pt: pista && pista.t, tocando, cuenta: pista ? cuenta(pista) : 0, cc: pista ? CC[pista.id] : null, modo: modoDe(), lineas: ORDEN[idxAct] ? SHOW.lineasDe(SHOW.conParte(ORDEN[idxAct], parteAct)) : [] }; }
 function ponerEscena(i, t, parte){                // lo que hace el notebook al llegar un cambio del click (PonerDesdeClick)
   const o = ORDEN[i]; if (!o) return;
-  m.paso(t); m.dj(i, o.grupo + ' · ' + o.t, true); m.escena(SHOW.lineasDe(SHOW.conParte(o, parte)).join('\n')); idxAct = i; parteAct = parte || null; pintarTexto();
+  m.paso(t); m.dj(i, o.grupo + ' · ' + o.t, true); m.escena(SHOW.lineasDe(SHOW.conParte(o, parte)).join('\n')); idxAct = i; parteAct = parte || null; enBase = false; pintarTexto();
+}
+// la luz base (Click.PonerBase del notebook): escena -1, grupo Base; sin base en el programa, queda lo que estaba
+function ponerBase(t){
+  if (!SHOW.BASE) return false;
+  m.paso(t); m.dj(-1, SHOW.BASE.grupo + ' · ' + SHOW.BASE.t, true); m.escena(SHOW.lineasDe(SHOW.BASE).join('\n')); idxAct = -1; parteAct = null; enBase = true; pintarTexto();
+  return true;
 }
 function cueEn(p, x){ let k = -1; CC[p.id].forEach(([seg], j) => { if (x >= seg) k = j; }); return k; }
 // salto (barra o pista nueva): se rearma como si el show viniera de la cancion anterior
 function rearmar(){
   const p = pista; const k = cueEn(p, s);
-  if (k < 0){ cueAct = -1; m.paso(Math.max(s, m.tiempo())); return; }
+  if (k < 0){ cueAct = -1; if (SHOW.BASE){ m.reiniciar(s - 4); ponerBase(s - 4); } m.paso(Math.max(s, m.tiempo())); return; }
   const c = CC[p.id], [seg, n, parte] = c[k], i = SHOW.porN(n);
   m.reiniciar(seg - 4);
   if (k > 0) ponerEscena(SHOW.porN(c[k - 1][1]), seg - 4, c[k - 1][2]); else if (i > 0) ponerEscena(i - 1, seg - 4);
@@ -941,14 +977,14 @@ function elegir(id, sinTocar){
   if (audio){ audio.pause(); audio = null; } tocando = false; $('play').textContent = '▶ Play';
   pendiente = null; pista = PISTAS.find(p => p.id === id); s = 0; sUlt = 0; cueAct = -2;
   const a = AUDIO[id];
-  if (a){ audio = new Audio(a.f); audio.preload = 'auto'; audio.addEventListener('ended', () => { tocando = false; $('play').textContent = '▶ Play'; }); audio.addEventListener('loadedmetadata', pintarTexto); s = -a.off; }
-  m.reiniciar(s - 4); const i0 = SHOW.porN(CC[pista.id][0][1]); if (i0 > 0) ponerEscena(i0 - 1, s - 4); m.paso(s);
+  if (a){ audio = new Audio(a.f); audio.preload = 'auto'; audio.addEventListener('ended', () => { tocando = false; $('play').textContent = '▶ Play'; if (!finT) finT = performance.now(); }); audio.addEventListener('loadedmetadata', pintarTexto); s = -a.off; }
+  finT = 0; m.reiniciar(s - 4); const i0 = SHOW.porN(CC[pista.id][0][1]); if (!ponerBase(s - 4) && i0 > 0) ponerEscena(i0 - 1, s - 4); m.paso(s);
   document.querySelectorAll('#pistas button').forEach(b => b.classList.toggle('on', b.dataset.p === id));
   pintarTexto(); if (!sinTocar) tocar();
 }
 // adelantar a x segundos de la pista (el audio solo deja moverse cuando ya sabe su largo)
 function irA(x){
-  s = x; tSin = performance.now() / 1000 - s; rearmar(); sUlt = s;
+  finT = 0; s = x; tSin = performance.now() / 1000 - s; rearmar(); sUlt = s;
   if (!audio) return;
   const t = x + AUDIO[pista.id].off;
   if (audio.readyState >= 1) audio.currentTime = t;
@@ -956,12 +992,14 @@ function irA(x){
 }
 function tocar(){
   if (!pista) elegir(PISTAS[0].id, true);
+  if (finT){ finT = 0; if (audio) audio.currentTime = 0; s = audio ? -AUDIO[pista.id].off : 0; sUlt = s; tSin = performance.now() / 1000 - s; cueAct = -1;   // otra vez desde el comienzo
+    m.reiniciar(s - 4); ponerBase(s - 4); m.paso(s); }                                                                                  // (la base hasta el click)
   tocando = !tocando; $('play').textContent = tocando ? '❚❚ Pausa' : '▶ Play';
   if (audio){ if (tocando) audio.play().catch(() => { tocando = false; $('play').textContent = '▶ Play'; }); else audio.pause(); }
   else tSin = performance.now() / 1000 - s;
 }
 $('play').onclick = tocar;
-$('previa').onclick = () => { if (audio) audio.pause(); tocando = false; $('play').textContent = '▶ Play'; pista = null;
+$('previa').onclick = () => { if (audio) audio.pause(); tocando = false; $('play').textContent = '▶ Play'; pista = null; finT = 0;
   document.querySelectorAll('#pistas button').forEach(b => b.classList.remove('on')); m.reiniciar(0); ponerEscena(0, 0); };
 $('barra').oninput = () => { if (!pista) return; const d = durDe(pista), x = $('barra').value / 1000 * d;
   irA(x); };
@@ -980,6 +1018,8 @@ function pintarTexto(){
   document.querySelectorAll('#canciones button').forEach(b => b.classList.toggle('on', o && +b.dataset.n === o.n));
 }
 function pintarReloj(){
+  if (enBase && (!pista || finT)){ $('reloj').textContent = 'Sin canción'; $('prox').textContent = 'Luz base: fondo suave y frente blanco (entra sola sin pista sonando). Elige la pista y dale Play'; return; }
+  if (pista && finT){ $('reloj').textContent = 'Terminó la pista'; $('prox').textContent = 'En ' + Math.max(1, Math.ceil(SIL - (performance.now() - finT) / 1000)) + ' s sin click entra la luz base'; return; }
   if (!pista){ $('reloj').textContent = 'Previa'; $('prox').textContent = 'Elige una pista y dale Play'; return; }
   const d = durDe(pista), cu = cuenta(pista); $('reloj').textContent = (s < cu ? '-' + mmss(cu - s) : mmss(s - cu)) + ' / ' + mmss(d - cu);
   const k = cueEn(pista, s), c = CC[pista.id], sig = c[k + 1];
@@ -1213,9 +1253,10 @@ let tEq = 0;
 function cuadro(now){
   if (pista && tocando){
     if (audio){ if (pendiente == null && !audio.seeking) s = audio.currentTime - AUDIO[pista.id].off; } else s = now / 1000 - tSin;
-    if (!audio && s >= durDe(pista)){ s = durDe(pista); tocando = false; $('play').textContent = '▶ Play'; }
+    if (!audio && s >= durDe(pista)){ s = durDe(pista); tocando = false; $('play').textContent = '▶ Play'; if (!finT) finT = now; }
   }
-  if (pista){
+  if (finT && !enBase && now - finT >= SIL * 1000) ponerBase(m.tiempo());
+  if (pista && !finT){
     if (s < sUlt - 0.5 || s > sUlt + 2) rearmar();
     else { const k = cueEn(pista, s); if (k !== cueAct && k >= 0){ for (let j = Math.max(cueAct + 1, 0); j <= k; j++){ const c = CC[pista.id][j]; ponerEscena(SHOW.porN(c[1]), c[0], c[2]); } cueAct = k; } }
     pintarPartes();
@@ -1397,7 +1438,7 @@ pintarMarcas(); setSave('', 'Sin cambios', 'Las marcas se guardan solas.');
   db.collection('marcas').onSnapshot(snap => { (snap.docs || []).forEach(d => { const v = d.data(); if (v && Array.isArray(v.marcas) && !mkPend[d.id]){ MK[d.id] = v.marcas.map(x => Object.assign({}, x)); aplicar(d.id); } }); pintarMarcas(); },
     e => { setSave('mal', 'NO se leyó la base', 'No se pudieron leer las marcas guardadas (' + (e && e.code || 'error') + ').'); });
 } catch(e){} })();
-ponerEscena(0, 0); m.paso(3);
+if (!ponerBase(0)) ponerEscena(0, 0); m.paso(3);         // al abrir: la luz base (como el notebook al abrir el programa)
 requestAnimationFrame(cuadro);
 }
 </script>

@@ -12,6 +12,13 @@ const EVENTO = {nombre:'Show 80s Kararock', lugar:'Estadio Israelí', fecha:'Lun
 const PREVIA = {id:'previa', esp:true, grupo:'Previa', t:'Previa', quien:'Antes del show', nota:'Sin estrobo. Luz de sala bonita mientras entra la gente.', pal:['ambar','rosa','morado'], estilo:'calma', bpm:60, nivel:55, frente:35, mov:1};
 const PAUSA  = {id:'pausa', esp:true, grupo:'Pausa', t:'Pausa · Presentación de la banda', quien:'Entre el bloque 3 y Kiss on My List', nota:'Frente arriba para que se vea a cada músico. Cabezas al público.', pal:['ambar','calido'], estilo:'calma', bpm:60, nivel:60, frente:100, mov:1, pos:'publico'};
 const FINAL  = {id:'final', esp:true, grupo:'Final', t:'Final · Gracias', quien:'Después del súper bis', nota:'Dorado, todo arriba, saludo final.', pal:['ambar','amarillo','calido'], estilo:'calma', bpm:70, nivel:90, frente:100, mov:1, pos:'publico'};
+/* Luz base (Code 0 / Cote, 7 dic: «Cuando no haya canción tiene que haber un programa con luz tipo previa como base, luces suaves de
+   fondo y blanco de frente»): el notebook la pone solo al abrir el programa, al terminar cada pista (3 s sin click) y al volver de la
+   pausa del click; también suena así la música que una pista trae antes de su click (los 12 s del Mix 4). Fondo con los colores de la
+   Previa, bajito y cambiando muy lento (sin pulso); cabezas suaves y casi quietas al techo; frente en blanco parejo; sin estrobo.
+   Entra con un fundido de 2,5 s (fade) y sus efectos parten al terminar el fundido (espera). No es una tecla del panel ni va en
+   «Siguiente»: lo puesto a mano (teclas, Blackout, Estrobo, A mano) le gana mientras esté puesto. */
+const BASE   = {id:'base', esp:true, grupo:'Base', t:'Sin canción', quien:'Entre pistas', nota:'Luz base: fondo suave y frente blanco.', pal:['ambar','rosa','morado'], estilo:'base', bpm:60, nivel:40, nivelCab:45, frente:100, mov:1, pos:'techo', fig:['gobo'], fade:2.5, espera:2.5};
 const BLOQUES = [
   {t:'Bloque 1 · Mix 1', c:'var(--oro)', s:[
     {t:'Wake Me Up Before You Go-Go', quien:'Andrés', bpm:162.7, pal:['amarillo','rosa','cian'], palCoro:['cian','magenta','amarillo'], estilo:'fiesta', nivel:90, frente:100, mov:2},

@@ -187,7 +187,10 @@ const pos = (id, modo) => { const p = (posAj && posAj[id] && posAj[id][modo]) ||
 // cabezas al guitarrista (Code 0 / Cote, 7 dic): la parte que estaba sigue igual y las cabezas apuntan quietas al guitarrista (punta
 // izquierda del escenario vista desde el publico; posicion «guitarrista» de Ajustar cabezas), con haz cerrado y en blanco. Como cada par
 // comparte direccion con Pan inverso (espejo), la cabeza derecha de cada par apunta al punto en espejo (la punta derecha).
-function lineasDe(m){
+// luz base (Cote, 7 dic): con espera, los efectos parten despues del fundido (asi el paso a la base es suave, no seco)
+const conEspera = (m, L) => m.espera ? L.map(l => /^\/api\/efecto\?id=/.test(l) ? l + '&espera=' + m.espera : l) : L;
+function lineasDe(m){ return conEspera(m, lineasDe0(m)); }
+function lineasDe0(m){
   if (!m.guit) return lineasBase(m);
   const L = lineasBase(Object.assign({}, m, { guit: false, sinCab: true })), o = {};
   lista('cabezas_piso').concat(lista('cabezas_techo')).forEach(id => { const p = pos(id, 'guitarrista'); Object.assign(o, colorVals(id, 'blanco', 100));
@@ -195,7 +198,7 @@ function lineasDe(m){
   L.push('/api/set?d=' + serial(o) + '&f=0.3'); return L;
 }
 function lineasBase(m){
-  const L = ['/api/efecto?todos=off'];
+  const L = ['/api/efecto?todos=off' + (m.espera ? '&congelar=1' : '')];
   const base = {}, nivel = m.nivel, beat = 60 / (m.bpm || 120), fade = m.fade != null ? m.fade : 1.2;
   const P = m.pal.length ? m.pal : ['ambar'], cP = k => P[((k % P.length) + P.length) % P.length];
   const frente = lista('frente_blanco'), pared = lista('pared'), lat = lista('laterales');
@@ -267,7 +270,8 @@ function lineasBase(m){
   const modo = m.pos || posModo;
   const FIGS = { techo:['gobo', 'tiembla', 'caleidoscopio', 'gira', 'estrella'], escenario:['tiembla', 'gira', 'abanico', 'caleidoscopio'], publico:['haz', 'abanico', 'abanico_vuelta'] };
   const figs = (f => f.slice((m.n || 0) % f.length).concat(f.slice(0, (m.n || 0) % f.length)))(m.fig || FIGS[modo] || ['haz']);
-  cabezas.forEach((id, i) => { const p = pos(id, modo); Object.assign(base, colorVals(id, cP(i + 1), Math.max(nivel, 70)));
+  const nvCab = m.nivelCab != null ? m.nivelCab : Math.max(nivel, 70);
+  cabezas.forEach((id, i) => { const p = pos(id, modo); Object.assign(base, colorVals(id, cP(i + 1), nvCab));
     base[ch(id, 'pan')] = p.pan; base[ch(id, 'tilt')] = p.tilt; if (ch(id, 'zoom')) base[ch(id, 'zoom')] = m.zoom != null ? m.zoom : 90;
     figura(base, id, figs[0]); });
   // figuras de las Beam (Cote, 6 dic: «que todo el tiempo vaya viendo algo distinto»): cambian cada 2 compases, cada parte con las
@@ -278,7 +282,11 @@ function lineasBase(m){
   // pulso (o dos pulsos si la cancion es muy rapida): el notebook frena los pasos de menos de 0,35 s
   const tp = beat < 0.4 ? 2 * beat : beat, porCompas = beat < 0.4 ? 2 : 4;
   const pasos = []; let t, fx;
-  if (m.estilo === 'ritmo'){                       // estrofas (Cote, 6 dic: «mantener el ritmo con la pared»): la pared cambia de color cada
+  if (m.estilo === 'base'){                        // luz base sin cancion (Cote, 7 dic: «luces suaves de fondo y blanco de frente»): sin pulso;
+    // el fondo pasa de un color al otro muy lento (fundido continuo de 12 s por color) y las cabezas quedan de un color
+    for (let k = 0; k < P.length; k++) pasos.push(paso({}, cP(k), cP(k + 1), cP(k + 2), nivel, nivel, nivel));
+    t = 12; fx = 1;
+  } else if (m.estilo === 'ritmo'){                       // estrofas (Cote, 6 dic: «mantener el ritmo con la pared»): la pared cambia de color cada
     // 2 tiempos con acento en el primero; perimetrales y bateria cambian lento (aparte, mas abajo)
     for (let k = 0; k < P.length * 2; k++){ const o = {}; pinta(o, pared, cP(Math.floor(k / 2)), k % 2 === 0 ? 100 : Math.round(nivel * 0.8)); pasos.push(o); }
     t = Math.max(PASO_MIN, beat); fx = 0.2;
@@ -314,7 +322,7 @@ function lineasBase(m){
   if (pasos.length > 1) L.push('/api/efecto?id=show-color&tipo=sec&pasos=' + pasos.map(serial).join('|') + '&t=' + t.toFixed(3) + '&fx=' + fx);
   if (m.instr){ juegoInstrumental(m, L, {P, cP, beat, tp, porCompas, frente, cabezas, pinta, prisma}); if (m.redoble && cabezas.length) redobleCabezas(L, cabezas, m.pos || posModo, beat); return L; }
   // color de las cabezas: cambia cada compas (o lento en calma)
-  if (cabezas.length && P.length > 1){
+  if (cabezas.length && P.length > 1 && m.estilo !== 'base'){
     const pc = [];
     for (let k = 0; k < P.length; k++){ const o = {}; cabezas.forEach((id, i) => Object.assign(o, colorVals(id, cP(i + k + 1), Math.max(nivel, 70)))); pc.push(o); }
     L.push('/api/efecto?id=show-cabcolor&tipo=sec&pasos=' + pc.map(serial).join('|') + '&t=' + (m.estilo === 'calma' ? Math.max(8, 4 * beat) : 4 * beat).toFixed(3) + '&fx=0.5');
@@ -432,7 +440,7 @@ function pintar(){
   document.querySelectorAll('[data-pos]').forEach(b => b.classList.toggle('on', b.dataset.pos === efe));
   $('bo').classList.toggle('on', blackout); $('bann').style.display = blackout || apagado ? 'block' : 'none';
   $('bann').textContent = apagado ? 'APAGADO: todas las luces apagadas. Toca una canción o «Siguiente» para volver.' : 'BLACKOUT: todo apagado. Toca BLACKOUT otra vez o una canción para volver.';
-  $('est').classList.toggle('no', !!m && m.grupo === 'Previa');
+  $('est').classList.toggle('no', !!m && m.grupo === 'Previa' && !(ultClk && ultClk.base));
 }
 
 function armarLista(){
@@ -471,10 +479,11 @@ document.querySelectorAll('[data-pos]').forEach(b => b.onclick = () => {
 // que suena sale del programa (la pista y el segundo del click); si no, la cancion puesta. Redoble: un compas de redoble, un golpe
 // blanco de un tiempo y vuelve la parte que suena. Intro suave y Cabezas al guitarrista quedan puestos hasta volver a tocarlos (o
 // tocar una cancion); si el click cambia de parte mientras tanto, se vuelven a poner sobre la parte nueva.
-let vSua = false, vGui = false, vCue = null, vT = [];
+let vSua = false, vGui = false, vCue = null, vT = [], vBaseN = -1;
 function parteAhora(){
   const c = ultClk, p = c && c.corriendo && c.siguiendo ? PISTAS.find(x => x.id === c.mix) : null;
   if (p){ const cs = cuesDe(p); let k = 0; cs.forEach((q, i) => { if (q.seg <= c.seg + 0.05) k = i; }); const q = cs[k]; return { m: ORDEN[porN(q.n)], parte: q.parte, bpm: c.bpm || p.bpm }; }
+  if (c && c.base && typeof BASE !== 'undefined' && BASE) return { m: BASE, parte: null, bpm: BASE.bpm || 60 };     // sin pista: la luz base
   const m = ORDEN[idx]; return m ? { m, parte: null, bpm: m.bpm || 120 } : null;
 }
 async function vivoEscena(extra){ const a = parteAhora(); if (!a) return;
@@ -482,7 +491,7 @@ async function vivoEscena(extra){ const a = parteAhora(); if (!a) return;
   if (extra) mp = conParte(a.m, Object.assign({}, a.parte || {}, extra)); if (vGui && !(extra && extra.p === 'golpe')) mp = Object.assign({}, mp, { guit: true });
   try { await post('/api/escena', { a: lineasDe(mp).join('\n') }); } catch(e){ toast('No responde el notebook de las luces'); } }
 function pintarVivo(){ $('vSua').classList.toggle('on', vSua); $('vGui').classList.toggle('on', vGui); }
-const vivoNada = () => { vT.forEach(clearTimeout); vT = []; vSua = vGui = false; pintarVivo(); };
+const vivoNada = () => { vT.forEach(clearTimeout); vT = []; vSua = vGui = false; vBaseN = -1; pintarVivo(); };
 $('vRed').onclick = () => { const a = parteAhora(); if (!a){ toast('Primero pon una canción'); return; } const b = 60 / (a.bpm || 120);
   vT.forEach(clearTimeout); vT = []; $('vRed').classList.add('on'); vivoEscena({ p: 'redoble', parte: 'Redoble (a mano)' });
   vT.push(setTimeout(() => vivoEscena({ p: 'golpe', parte: 'Golpe (a mano)' }), 4 * b * 1000));
@@ -490,7 +499,9 @@ $('vRed').onclick = () => { const a = parteAhora(); if (!a){ toast('Primero pon 
 $('vSua').onclick = () => { if (!parteAhora()){ toast('Primero pon una canción'); return; } vSua = !vSua; pintarVivo(); vivoEscena(); };
 $('vGui').onclick = () => { if (!parteAhora()){ toast('Primero pon una canción'); return; } vGui = !vGui; pintarVivo(); vivoEscena(); };
 setInterval(async () => { if (!vSua && !vGui) return; try { const c = await get('/api/click'); ultClk = c; const k = c.corriendo && c.siguiendo ? c.mix + '|' + c.cue : null;
-  if (k && vCue && k !== vCue) vivoEscena(); vCue = k; } catch(e){} }, 250);
+  if (k && vCue && k !== vCue) vivoEscena(); vCue = k;
+  if (c.base && vBaseN >= 0 && c.baseN !== vBaseN) vivoEscena(); vBaseN = c.baseN;     // entro la luz base: lo puesto a mano sigue ganando
+  } catch(e){} }, 250);
 // Estrobo: solo mientras se mantiene apretado, nunca en la Previa, y solo en los grupos de "estrobo" de luces.json
 // (Show 80s: los laterales de la bateria; el frente sigue en blanco)
 function estroboPasos(){
@@ -502,7 +513,7 @@ function estroboPasos(){
 let estOn = false;
 const estOff = () => { if (!estOn) return; estOn = false; $('est').classList.remove('on'); get('/api/efecto?id=dj-estrobo&off=1').catch(() => {}); };
 $('est').addEventListener('pointerdown', ev => { ev.preventDefault();
-  const m = ORDEN[idx]; if (m && m.grupo === 'Previa'){ toast('En la Previa no hay estrobo (regla de Cote)'); return; }
+  const m = ORDEN[idx]; if (m && m.grupo === 'Previa' && !(ultClk && ultClk.base)){ toast('En la Previa no hay estrobo (regla de Cote)'); return; }
   estOn = true; $('est').classList.add('on');
   get('/api/efecto?id=dj-estrobo&tipo=sec&pasos=' + estroboPasos() + '&t=0.06&fx=0').catch(() => toast('No responde el notebook')); });
 ['pointerup','pointerleave','pointercancel'].forEach(e => $('est').addEventListener(e, estOff));
@@ -575,6 +586,8 @@ $('ajB').onclick = () => { posAj = null; try { localStorage.removeItem(LS + 'pos
 /* ---------- click: programa de las pistas y estado ---------- */
 function programaTxt(){
   const L = [];
+  // luz base sin cancion (Code 0 / Cote, 7 dic): el notebook la pone al abrir, al terminar cada pista y al volver de la pausa
+  if (typeof BASE !== 'undefined' && BASE){ L.push('BASE|' + BASE.grupo + ' \u00b7 ' + BASE.t); lineasDe(BASE).forEach(l => L.push(l)); }
   PISTAS.forEach(p => { L.push('MIX|' + p.id + '|' + p.t + '|' + Math.round((cuentaDe(p) + p.dur) * 10) / 10);
     cuesDe(p).forEach(({seg, golpe, n, parte}) => { const i = porN(n), m = ORDEN[i], mp = conParte(m, parte);
       L.push('CUE|' + (golpe ? 'g|' + golpe : 's|' + seg) + '|' + i + '|' + m.grupo + ' \u00b7 ' + m.t + (parte && parte.parte ? ' \u00b7 ' + parte.parte : '')); lineasDe(mp).forEach(l => L.push(l)); }); });
@@ -602,7 +615,8 @@ function pintarClick(c){
   $('vu').firstChild.style.width = Math.min(100, c.nivel) + '%';
   $('cBpm').textContent = c.corriendo && c.bpm ? c.bpm + ' BPM' : '';
   $('cInfo').textContent = c.corriendo ? (pista ? pista.t : '') + ' · ' + mmss(c.seg) + (c.cue ? ' · ' + c.cue.split(' \u00b7 ').pop() : '') + (c.proximaEn >= 0 ? ' · próxima canción en ' + mmss(c.proximaEn) : '')
-    : 'La próxima pista es: ' + (sig ? sig.t : '—') + '. Si es otra, tócala abajo.';
+    : (c.base ? 'Sin pista: luz base (fondo suave y frente blanco). ' : '') + 'La próxima pista es: ' + (sig ? sig.t : '—') + '. Si es otra, tócala abajo.';
+  $('est').classList.toggle('no', !!ORDEN[idx] && ORDEN[idx].grupo === 'Previa' && !c.base);
   document.querySelectorAll('#cPistas button').forEach(b => { b.classList.toggle('corre', c.corriendo && b.dataset.p === c.mix); b.classList.toggle('sigue', !c.corriendo && b.dataset.p === c.armado); });
   clickPausa = !c.siguiendo; $('cPausa').classList.toggle('on', clickPausa); $('cPausa').textContent = clickPausa ? '▶ Volver a seguir el click' : '⏸ Pausa del click (manejo a mano)';
   $('cDet').textContent = 'Golpes detectados: ' + c.detectados + ' · nivel ' + c.nivel + ' (con la pista sonando, ideal entre 30 y 90)';

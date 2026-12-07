@@ -1,12 +1,12 @@
 OK    14 botones de parte, cada uno con su color y su tecla (1 Intro … 0 Golpe, F Final, R Redoble, S Intro suave, G Cabezas a los músicos) — Intro1 | Estrofa2 | Pre-coro3 | Coro4 | Puente5 | Instru­mental6 | Solo7 | Riff8 | Corte9 | Golpe0 | FinalF | RedobleR | Intro suaveS | Mú­sicosG
 OK    los botones de parte miden al menos 60 px de alto — 72,72,72,72,72,72,72,72,72,72,72,72,72,72
 OK    la botonera va justo debajo del salón y se ve entera en la pantalla — 664, 665, 888
-OK    barra espaciadora: Play — s=0.48
+OK    barra espaciadora: Play — s=0.51
 OK    tecla 4: marca Coro cuadrada al tiempo 1 del compás más cercano de la grilla — {"cancion":1,"compas":21,"tiempo":1,"segundo":29.48,"parte":"coro"}
 OK    las marcas reemplazan las partes de la pista desde la primera marca — Coro
 OK    el salón se ilumina al tiro con la parte marcada (Coro) — parte ahora: Coro · 1. Wake Me Up Before You Go-Go
 OK    tecla 9: Corte cuadrado al tiempo más cercano (no al compás) — {"cancion":1,"compas":28,"tiempo":3,"segundo":40.54,"parte":"corte"}
-OK    tecla 0: Golpe de un tiempo y después vuelve la parte de antes — [[53.47,"Golpe","golpe",false],[53.84,"Corte","corte",false]]
+OK    tecla 0: Golpe de un tiempo y después vuelve la parte de antes — [[53.11,"Golpe","golpe",false],[53.48,"Corte","corte",false]]
 OK    tecla F: Final; dos partes en el mismo compás: queda la última (Estrofa) — ["coro","corte","golpe","estrofa"]
 OK    sin marca elegida no se ve la barra de la marca elegida
 OK    tocar una marca la elige (barra de la marca elegida a la vista)
@@ -16,13 +16,13 @@ OK    −1 compás la devuelve
 OK    tecla Z deshace el último cambio — {"cancion":1,"compas":22,"tiempo":1,"segundo":30.94,"parte":"puente"}
 OK    Retroceso también deshace (vuelve a Coro) — {"cancion":1,"compas":21,"tiempo":1,"segundo":29.48,"parte":"coro"}
 OK    Borrar quita la marca elegida — ["coro","golpe","estrofa"]
-OK    flecha izquierda: 5 s atrás — 4.89
-OK    flecha derecha: 5 s adelante — 5.12
+OK    flecha izquierda: 5 s atrás — 4.88
+OK    flecha derecha: 5 s adelante — 5.10
 OK    «2 compases atrás» — 2.59 s, compás 1.46 s
 OK    se ve la canción que suena y la parte actual — 1. Wake Me Up Before You Go-Go · Estrofa
 OK    barra espaciadora: Pausa
 OK    el estado de guardado se ve grande (sin la base de la página: «NO se guardó») — NO se guardó en la página · mkb-save mal · 20
-OK    Copiar mis marcas da el texto de respaldo — MARCAS KRB (pista segundo parte cancion compas) / mix1 29.480 coro c1 k21 / mix1 50.480 golpe c1 k35 t2 / mix1 60.460 estrofa c1 k42
+OK    Copiar mis marcas da el texto de respaldo — MARCAS KRB (pista segundo parte cancion compas) / mix1 29.480 coro c1 k21 / mix1 50.120 golpe c1 k35 / mix1 60.460 estrofa c1 k42
 OK    al recargar, las marcas siguen y mandan en la pista — 3 marcas en la lista
 OK    tecla R: Redoble cuadrado al tiempo; dura hasta 1 compás y remata con un golpe de un tiempo — [[103.29,"Redoble","redoble",false],[104.77,"Golpe (remate del redoble)","golpe",false],[105.14,"Estrofa","estrofa",false]]
 OK    tecla S: Intro suave cuadrada al compás (la luz del comienzo suave) — {"cancion":1,"compas":76,"tiempo":1,"segundo":110.62,"parte":"suave"}

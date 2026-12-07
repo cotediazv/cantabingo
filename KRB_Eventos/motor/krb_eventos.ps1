@@ -450,6 +450,7 @@ namespace KRB {
     public double Inicio;
     public double Ritmo;                      // > 0: avanza con los golpes de la musica (golpes por paso o por vuelta)
     public long PulsoBase;
+    public double Espera;                     // > 0: parte despues de tantos segundos (luz base: despues del fundido)
   }
 
   // ---------- Salida DMX: un universo de 512 canales, con fundidos ----------
@@ -471,7 +472,7 @@ namespace KRB {
     static Stopwatch reloj = Stopwatch.StartNew();
 
     public static void PonerEfecto(string id, Efecto e) {
-      lock (L) { e.Inicio = reloj.Elapsed.TotalSeconds; e.PulsoBase = Pulsos; efectos[id] = e; }
+      lock (L) { e.Inicio = reloj.Elapsed.TotalSeconds + e.Espera; e.PulsoBase = Pulsos; efectos[id] = e; }
     }
     // Golpes de la musica (panel del DJ, 25 nov): el panel escucha el bombo y la caja y manda cada golpe.
     // Los efectos con Ritmo avanzan con los golpes; si dejan de llegar, siguen solos con su tiempo.
@@ -488,6 +489,21 @@ namespace KRB {
     public static bool ConRitmo { get { return reloj.Elapsed.TotalSeconds - ultimoPulso < Math.Max(2.5, 3 * intervaloPulso); } }
     public static void QuitarEfecto(string id) { lock (L) { efectos.Remove(id); } }
     public static void QuitarEfectos() { lock (L) { efectos.Clear(); } }
+    // Luz base (Cote, 7 dic: el paso a la base con un fundido suave, no seco): los canales que movian los efectos quedan en el
+    // valor que tenian en la salida, para que el fundido parta desde ahi. Se quitan todos los efectos menos el indicado (el estrobo a mano).
+    static byte[] conEfectos = new byte[513];
+    public static void Congelar(string menos) {
+      lock (L) {
+        List<string> fuera = new List<string>();
+        foreach (KeyValuePair<string, Efecto> kv in efectos) {
+          if (kv.Key == menos) continue; fuera.Add(kv.Key); Efecto e = kv.Value;
+          if (e.Tipo == "seno" && e.Ch != null) { foreach (int c in e.Ch) Fijar(c); }
+          else if (e.Pasos != null) { foreach (Dictionary<int, int> p in e.Pasos) foreach (int c in p.Keys) Fijar(c); }
+        }
+        foreach (string id in fuera) efectos.Remove(id);
+      }
+    }
+    static void Fijar(int c) { if (c < 1 || c > 512) return; cur[c] = conEfectos[c]; tgt[c] = cur[c]; rate[c] = 0; }
     public static string[] Efectos() { lock (L) { return new List<string>(efectos.Keys).ToArray(); } }
 
     static void AplicarEfectos(byte[] frame) {
@@ -499,6 +515,7 @@ namespace KRB {
       foreach (KeyValuePair<string, Efecto> kv in efectos) {
         Efecto e = kv.Value;
         double t = ahora - e.Inicio;
+        if (t < 0) continue;                                   // todavia esperando (luz base: parte despues del fundido)
         // con ritmo: cuantos golpes van desde que partio el efecto (con la fraccion hasta el proximo golpe)
         double golpes = (e.Ritmo > 0 && conRitmo) ? (Pulsos - e.PulsoBase - 1) + fraccion : -1;
         if (lento && e.Tipo == "sec" && kv.Key != "dj-estrobo" && e.Pasos.Count > 1) {
@@ -788,6 +805,7 @@ namespace KRB {
             frame[i] = (byte)Math.Round(cur[i]);
           }
           AplicarEfectos(frame);
+          Array.Copy(frame, conEfectos, 513);
           Candados(frame);
           // Intensidad general (Cote, 26 nov: «no funciona»): se aplica aca, a la salida, para que baje TODO
           // (escenas, momentos de los juegos, efectos y escenas del DJ), no solo lo que manda el iPad directo
@@ -896,6 +914,8 @@ namespace KRB {
     static readonly object CL = new object();
     static List<ClickMix> mixes = new List<ClickMix>();
     static int armado = 0, actual = -1, proxCue = 0, golpes = 0;
+    // luz base (bloque BASE| del programa): sin pista sonando. BaseActiva: la puso el click y nadie la cambio (tecla, cambio del click, Apagar)
+    public static string BaseNombre = "", BaseLineas = ""; public static volatile bool BaseActiva = false; public static int BaseN = 0; static bool basePuesta = false;
     static bool corriendo = false;
     static double t0 = 0, ultGolpe = -100, finRun = -100, tFinRun = 0;
     static double[] interv = new double[8]; static int nInt = 0;
@@ -976,7 +996,7 @@ namespace KRB {
     // golpe suelto antes de la pista no la hace partir. La cuenta parte desde el primero de esos 4.
     static List<double> candidatos = new List<double>();
     public static void Golpe(double t) {
-      ClickCue fuego = null; string nomMix = null;
+      ClickCue fuego = null, reFuego = null; string nomMix = null;
       lock (CL) {
         Detectados++;
         if (!corriendo) {
@@ -990,6 +1010,8 @@ namespace KRB {
           ultGolpe = t3;
           bool sigue = actual >= 0 && actual < mixes.Count && t - finRun < VueltaSeg && (mixes[actual].Dur <= 0 ? tFinRun < 150 : tFinRun < mixes[actual].Dur - 15);
           if (sigue) Bitacora.Anotar("Click: volvio despues de " + (t - finRun).ToString("0.0") + " s; sigue " + mixes[actual].Nombre);
+          // si mientras tanto entro la luz base, vuelve la parte que iba
+          if (sigue && BaseActiva && Siguiendo && proxCue > 0 && proxCue <= mixes[actual].Cues.Count) reFuego = mixes[actual].Cues[proxCue - 1];
           else {
             if (mixes.Count == 0) { ultGolpe = t; return; }
             actual = Math.Max(0, Math.Min(armado, mixes.Count - 1)); t0 = tp; proxCue = 0; golpes = 3; nInt = 0;
@@ -1000,7 +1022,7 @@ namespace KRB {
         }
         if (golpes > 0) { interv[nInt % interv.Length] = t - ultGolpe; nInt++; }
         golpes++; ultGolpe = t;
-        fuego = SiguienteCue(t);
+        fuego = SiguienteCue(t); if (fuego == null) fuego = reFuego;
       }
       if (nomMix != null) Bitacora.Anotar("Click: parte " + nomMix);
       if (fuego != null) Disparar(fuego);
@@ -1023,7 +1045,7 @@ namespace KRB {
           if (corriendo && t - ultGolpe > SilencioSeg) { corriendo = false; finRun = ultGolpe; tFinRun = ultGolpe - t0; termino = true; nom = actual >= 0 && actual < mixes.Count ? mixes[actual].Nombre : ""; }
           else if (corriendo) f = SiguienteCue(t);
         }
-        if (termino) Bitacora.Anotar("Click: se detuvo (" + nom + ", a los " + tFinRun.ToString("0") + " s). Las luces quedan como estan.");
+        if (termino) { Bitacora.Anotar("Click: se detuvo (" + nom + ", a los " + tFinRun.ToString("0") + " s)."); if (!PonerBase("termino la pista")) Bitacora.Anotar("Click: las luces quedan como estan."); }
         if (f != null) Disparar(f);
       }
     }
@@ -1037,16 +1059,29 @@ namespace KRB {
       if (f != null) Disparar(f);
     }
     public static void Seguir(bool si) {
-      ClickCue f = null;
-      lock (CL) { Siguiendo = si; if (si && corriendo && actual >= 0 && actual < mixes.Count) { proxCue = 0; f = SiguienteCue(Reloj.Elapsed.TotalSeconds); } }
+      ClickCue f = null; bool vuelveBase;
+      lock (CL) { vuelveBase = si && !Siguiendo && !corriendo; Siguiendo = si; if (si && corriendo && actual >= 0 && actual < mixes.Count) { proxCue = 0; f = SiguienteCue(Reloj.Elapsed.TotalSeconds); } }
       Bitacora.Anotar(si ? "Click: las luces vuelven a seguir el click" : "Click: en pausa (las luces no siguen el click)");
       if (f != null) Disparar(f);
+      if (vuelveBase) PonerBase("vuelve a seguir el click sin pista sonando");
+    }
+    // Pone la luz base si hay (bloque BASE| del programa), si no hay pista sonando y si las luces siguen el click (en Pausa manda el operador)
+    public static bool PonerBase(string porque) {
+      string l, n; lock (CL) { l = BaseLineas; n = BaseNombre; if (l == "" || !Siguiendo || corriendo) return false; }
+      bool ok = false;
+      try { ok = Web.PonerBase(n, l); } catch (Exception e) { Bitacora.Anotar("Luz base: no se pudo poner (" + e.Message + ")"); return false; }
+      if (!ok) { Bitacora.Anotar("Luz base: no se pone (lo ultimo fue Apagar)"); return false; }
+      BaseActiva = true; BaseN++; Bitacora.Anotar("Luz base (" + porque + "): fondo suave y frente blanco");
+      return true;
     }
     public static int CargarPrograma(string p, bool guardar) {
       List<ClickMix> l = new List<ClickMix>(); ClickMix m = null; ClickCue c = null; StringBuilder lin = new StringBuilder();
+      string bNom = ""; StringBuilder bLin = new StringBuilder(); bool enBase = false;
       foreach (string x0 in (p ?? "").Replace("\r", "").Split('\n')) {
         string x = x0.Trim(); if (x.Length == 0) continue;
-        if (x.StartsWith("MIX|")) { if (c != null) { c.Lineas = lin.ToString(); lin.Length = 0; c = null; }
+        if (x.StartsWith("BASE|")) { if (c != null) { c.Lineas = lin.ToString(); lin.Length = 0; c = null; } m = null; enBase = true; bNom = x.Substring(5); bLin.Length = 0; continue; }
+        if (enBase && x.StartsWith("/api/")) { bLin.Append(x).Append('\n'); continue; }
+        if (x.StartsWith("MIX|")) { enBase = false; if (c != null) { c.Lineas = lin.ToString(); lin.Length = 0; c = null; }
           string[] q = x.Split('|'); m = new ClickMix(); m.Id = q.Length > 1 ? q[1] : ""; m.Nombre = q.Length > 2 ? q[2] : m.Id;
           double d; if (q.Length > 3 && double.TryParse(q[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d)) m.Dur = d; l.Add(m); continue; }
         if (x.StartsWith("CUE|") && m != null) { if (c != null) { c.Lineas = lin.ToString(); lin.Length = 0; }
@@ -1056,8 +1091,11 @@ namespace KRB {
         if (c != null && x.StartsWith("/api/")) lin.Append(x).Append('\n');
       }
       if (c != null) c.Lineas = lin.ToString();
-      lock (CL) { mixes = l; if (armado >= l.Count) armado = 0; if (actual >= l.Count) { actual = -1; corriendo = false; } }
+      bool primera = false;
+      lock (CL) { mixes = l; if (armado >= l.Count) armado = 0; if (actual >= l.Count) { actual = -1; corriendo = false; }
+        BaseNombre = bNom; BaseLineas = bLin.ToString(); if (BaseLineas != "" && !basePuesta) { basePuesta = true; primera = true; } }
       if (guardar) try { File.WriteAllText(Path.Combine(Web.Root, "programa.txt"), p); } catch {}
+      if (primera) PonerBase("al abrir el programa");
       return l.Count;
     }
     public static string Json() {
@@ -1074,7 +1112,8 @@ namespace KRB {
         b.Append(",\"seg\":").Append(Math.Round(ts, 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
         b.Append(",\"mix\":\"").Append(ma != null ? Esc(ma.Id) : "").Append("\",\"mixNombre\":\"").Append(ma != null ? Esc(ma.Nombre) : "").Append("\"");
         b.Append(",\"armado\":\"").Append(armado < mixes.Count ? Esc(mixes[armado].Id) : "").Append("\",\"cue\":\"").Append(Esc(cueAct)).Append("\"");
-        b.Append(",\"proximaEn\":").Append(Math.Round(prox).ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(",\"programas\":").Append(mixes.Count).Append("}");
+        b.Append(",\"proximaEn\":").Append(Math.Round(prox).ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(",\"programas\":").Append(mixes.Count);
+        b.Append(",\"conBase\":").Append(BaseLineas != "" ? "true" : "false").Append(",\"base\":").Append(BaseActiva && !corriendo ? "true" : "false").Append(",\"baseN\":").Append(BaseN).Append("}");
         return b.ToString();
       }
     }
@@ -1276,7 +1315,7 @@ namespace KRB {
       // Golpe de la musica (panel del DJ): respuesta minima, llega varias veces por segundo
       if (ruta == "/api/pulso") { Dmx.Pulsar(); lock (DJL) { djEstacion = DateTime.UtcNow; } Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes("{\"ok\":true}")); return; }
       // Estado del panel del DJ, el mismo para todos los aparatos (celular del DJ, estacion que escucha la musica)
-      if (ruta == "/api/dj") { Dj(s, query); return; }
+      if (ruta == "/api/dj") { if (Arg(query, "escena") != null) Click.BaseActiva = false; Dj(s, query); return; }
       // Fuerza de la musica (la mide la estacion de ritmo cada 5 s): suave, medio o fuerte, para Auto musica
       if (ruta == "/api/energia") { string c = Arg(query, "c") ?? "";
         if (c == "suave" || c == "medio" || c == "fuerte" || c == "silencio") lock (DJL) { djClase = c; djClaseT = DateTime.UtcNow; }
@@ -1485,7 +1524,7 @@ namespace KRB {
         else RecordarDj(Arg(query, "a"), false);
         return true;
       }
-      if (ruta == "/api/apagar") { Bitacora.Anotar("APAGAR TODO"); Dmx.QuitarEfectos();
+      if (ruta == "/api/apagar") { Bitacora.Anotar("APAGAR TODO"); Dmx.QuitarEfectos(); Click.BaseActiva = false;
         // ¿Apagar suelta las cabezas tomadas? (pregunta P11 a Cote; por ahora si). Con false, Apagar deja las tomadas como estan.
         HashSet<int> tom = Tomadas(); int[] obj = Dmx.Objetivo();
         Dmx.Todo(0, Num(Arg(query, "f"), 0));
@@ -1499,7 +1538,7 @@ namespace KRB {
         string id = Arg(query, "id") ?? "efecto";
         // KRB SHOW: Previa sin estrobo (regla de Cote): en la Previa el Dell no acepta prender la estroboscopica
         if (id == "dj-estrobo" && Arg(query, "off") != "1" && Arg(query, "todos") != "off" && EnPrevia()) { Bitacora.Anotar("Estrobo rechazado: estamos en la Previa"); return true; }
-        if (Arg(query, "todos") == "off") Dmx.QuitarEfectos();
+        if (Arg(query, "todos") == "off") { if (Arg(query, "congelar") == "1") Dmx.Congelar("dj-estrobo"); else Dmx.QuitarEfectos(); }
         else if (Arg(query, "off") == "1") Dmx.QuitarEfecto(id);
         else {
           Efecto e = new Efecto();
@@ -1524,6 +1563,7 @@ namespace KRB {
             e.Fx = Math.Max(0, Math.Min(1, Num(Arg(query, "fx"), 0)));
           }
           e.Ritmo = Math.Max(0, Num(Arg(query, "ritmo"), 0));
+          e.Espera = Math.Max(0, Num(Arg(query, "espera"), 0));
           Dmx.PonerEfecto(id, e);
         }
         return true;
@@ -1545,7 +1585,17 @@ namespace KRB {
     public static void PonerDesdeClick(int escena, string nombre, string lineas) {
       lock (DJL) { djEscena = escena; djCambio = DateTime.UtcNow; int ix = nombre.IndexOf(" \u00b7 "); djGrupo = ix > 0 ? nombre.Substring(0, ix) : nombre;
         djAuto = false; djUltEscena = djEscena; djUltGrupo = djGrupo; djUltAuto = false; ClickEscena = escena; ClickN++; }
+      Click.BaseActiva = false;
       Accion("/api/escena", "a=" + Uri.EscapeDataString(lineas ?? ""));
+    }
+    // Luz base (Cote, 7 dic: «Cuando no haya cancion tiene que haber un programa con luz tipo previa como base, luces suaves de fondo y
+    // blanco de frente»): la pone el click al abrir el programa, al terminar cada pista y al volver de la pausa. No es una cancion del
+    // programa (escena -1, grupo Base): no tiene el candado de la Previa, asi que el Estrobo a mano funciona. Despues de Apagar no se pone.
+    public static bool PonerBase(string nombre, string lineas) {
+      lock (DJL) { if (djUltApagar) return false; djEscena = -1; djCambio = DateTime.UtcNow; int ix = nombre.IndexOf(" \u00b7 "); djGrupo = ix > 0 ? nombre.Substring(0, ix) : nombre;
+        djAuto = false; djUltEscena = -1; djUltGrupo = djGrupo; djUltAuto = false; }
+      Accion("/api/escena", "a=" + Uri.EscapeDataString(lineas ?? ""));
+      return true;
     }
     public static int ClickEscena = -1, ClickN = 0;
     public static bool GrupoVerde() { return !juegoManda && MomentoActual == "" && djGrupo == "Verde"; }

@@ -51,9 +51,10 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   S.PISTAS.forEach(p => { const x = p.c.find(c => c[2]); if (x) pruebas.push([S.porN(x[1]), p.c[p.c.length - 1][2] || x[2]]); });
   // y un ejemplo de cada tipo de parte (intro, estrofa, pre-coro, coro, puente, interludio con estrobo, corte, golpe, final)
   const tipos = new Set(); S.PISTAS.forEach(p => p.c.forEach(c => { if (c[2] && c[2].p && !tipos.has(c[2].p)){ tipos.add(c[2].p); pruebas.push([S.porN(c[1]), c[2]]); } }));
+  if (S.BASE) pruebas.push(['base', null]);          // la luz base sin cancion (escena -1; fundido de 2,5 s y efectos despues del fundido)
   const resumen = [];
-  for (const [i, parte] of pruebas){
-    const o = S.ORDEN[i], nom = o.grupo + ' · ' + o.t, lineas = S.lineasDe(S.conParte(o, parte)).join('\n');
+  for (const [i0, parte] of pruebas){
+    const esB = i0 === 'base', i = esB ? -1 : i0, o = esB ? Object.assign({}, S.BASE, { t: 'Luz base (sin canción)' }) : S.ORDEN[i], nom = o.grupo + ' · ' + o.t, lineas = S.lineasDe(esB ? o : S.conParte(o, parte)).join('\n');
     await pedir('/api/apagar?f=0'); await sleep(500);
     await pedir('/api/dj?escena=' + i + '&nombre=' + encodeURIComponent(nom));
     const tA = Date.now(); await pedir('/api/escena', 'a=' + encodeURIComponent(lineas)); const t0 = (tA + Date.now()) / 2;

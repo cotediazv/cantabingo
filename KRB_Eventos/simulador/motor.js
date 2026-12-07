@@ -19,7 +19,7 @@
   function Motor(conf) {
     var M = this;
     var cur = new Float64Array(513), tgt = new Float64Array(513), rate = new Float64Array(513);
-    var efectos = new Map(), ahora = 0;
+    var efectos = new Map(), ahora = 0, conEfectos = new Uint8Array(513);
     M.frame = new Uint8Array(513);
     M.Master = 1; M.MasterCh = []; M.MinPaso = 0.35;
     M.djEscena = -1; M.djGrupo = ''; M.djUltApagar = false;
@@ -63,6 +63,7 @@
       var lento = true;                                      // SinJuego: en el show no hay juegos
       efectos.forEach(function (e0, id) {
         var e = e0, t = ahora - e.Inicio, golpes = -1;       // sin golpes de la musica
+        if (t < 0) return;                                   // todavia esperando (luz base: parte despues del fundido)
         if (lento && e.Tipo === 'sec' && id !== 'dj-estrobo' && e.Pasos.length > 1) {
           var paso = e.T; if (paso < M.MinPaso) e = { Tipo: e.Tipo, Pasos: e.Pasos, T: M.MinPaso, Fx: e.Fx, Inicio: e.Inicio };
         }
@@ -105,6 +106,7 @@
         frame[i] = redondear(cur[i]);
       }
       aplicarEfectos(frame);
+      conEfectos.set(frame);
       candados(frame);
       if (M.Master < 0.999) for (var k = 0; k < M.MasterCh.length; k++) { var c = M.MasterCh[k]; if (c >= 1 && c <= 512) frame[c] = redondear(frame[c] * M.Master); }
       if (enPrevia()) { EstroboCh.forEach(function (c) { frame[c] = OffDe[c]; }); PlenoCh.forEach(function (c) { if (frame[c] > 0) frame[c] = 255; }); }
@@ -119,8 +121,16 @@
       return M.frame;
     };
     M.tiempo = function () { return ahora; };
-    M.reiniciar = function (t) { cur.fill(0); tgt.fill(0); rate.fill(0); efectos.clear(); M.frame.fill(0); ahora = t || 0; M.Master = 1; M.djEscena = -1; M.djGrupo = ''; M.djUltApagar = false; };
+    M.reiniciar = function (t) { cur.fill(0); tgt.fill(0); rate.fill(0); efectos.clear(); M.frame.fill(0); conEfectos.fill(0); ahora = t || 0; M.Master = 1; M.djEscena = -1; M.djGrupo = ''; M.djUltApagar = false; };
 
+    // Luz base: los canales de los efectos quedan en su valor de salida y se quitan todos los efectos menos el indicado (Dmx.Congelar)
+    function fijar(c) { if (c < 1 || c > 512) return; cur[c] = conEfectos[c]; tgt[c] = cur[c]; rate[c] = 0; }
+    function congelar(menos) {
+      var fuera = [];
+      efectos.forEach(function (e, id) { if (id === menos) return; fuera.push(id);
+        if (e.Tipo === 'seno' && e.Ch) e.Ch.forEach(fijar); else if (e.Pasos) e.Pasos.forEach(function (p) { p.forEach(function (v, c) { fijar(c); }); }); });
+      fuera.forEach(function (id) { efectos.delete(id); });
+    }
     // ---- rutas de KRB.Web que tocan la salida ----
     M.accion = function (ruta, query) {
       var a = args(query);
@@ -129,7 +139,7 @@
       if (ruta === '/api/efecto') {
         var id = a.id != null ? a.id : 'efecto';
         if (id === 'dj-estrobo' && a.off !== '1' && a.todos !== 'off' && enPrevia()) return true;     // Previa sin estrobo
-        if (a.todos === 'off') efectos.clear();
+        if (a.todos === 'off') { if (a.congelar === '1') congelar('dj-estrobo'); else efectos.clear(); }
         else if (a.off === '1') efectos.delete(id);
         else {
           var e = { Tipo: a.tipo || '' };
@@ -139,7 +149,8 @@
             (a.pasos || '').split('|').forEach(function (paso) { var d2 = new Map(); paso.split(',').forEach(function (par) { var kv = par.split(':'); if (kv.length === 2) { var c = parseInt(kv[0], 10), v = parseInt(kv[1], 10); if (!isNaN(c) && !isNaN(v)) d2.set(c, v); } }); e.Pasos.push(d2); });
             e.T = num(a.t, 0.5); e.Fx = Math.max(0, Math.min(1, num(a.fx, 0)));
           }
-          e.Inicio = ahora; efectos.set(id, e);                 // como Dictionary de C#: reemplazar deja la clave en su lugar
+          e.Espera = Math.max(0, num(a.espera, 0));
+          e.Inicio = ahora + e.Espera; efectos.set(id, e);      // como Dictionary de C#: reemplazar deja la clave en su lugar
         }
         return true;
       }

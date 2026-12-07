@@ -190,6 +190,8 @@ const cuenta = p => SHOW.cuentaDe(p);
   document.getElementById('eqT').textContent = 'Los ' + CONF.grupos.length + ' grupos ahora'; }
 const m = new KRBMotor(CONF);
 let pendiente = null, pista = null, audio = null, tocando = false, s = 0, sUlt = 0, cueAct = -2, relojSinAudio = 0, tSin = 0, idxAct = -1;
+// luz base entre pistas (Code 0 / Cote, 7 dic): como el notebook, a los 3 s de terminar el click de la pista (finT) entra la base
+let finT = 0, enBase = false; const SIL = 3;
 const $ = id => document.getElementById(id);
 const mmss = x => { x = Math.max(0, Math.round(x)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
 const durDe = p => (audio && isFinite(audio.duration) ? audio.duration - AUDIO[p.id].off : cuenta(p) + (p.dur || 240));
@@ -198,13 +200,19 @@ let parteAct = null;
 function estadoAct(){ return { o: ORDEN[idxAct], pa: parteAct, s, pt: pista && pista.t, tocando, cuenta: pista ? cuenta(pista) : 0, cc: pista ? CC[pista.id] : null, modo: modoDe(), lineas: ORDEN[idxAct] ? SHOW.lineasDe(SHOW.conParte(ORDEN[idxAct], parteAct)) : [] }; }
 function ponerEscena(i, t, parte){                // lo que hace el notebook al llegar un cambio del click (PonerDesdeClick)
   const o = ORDEN[i]; if (!o) return;
-  m.paso(t); m.dj(i, o.grupo + ' · ' + o.t, true); m.escena(SHOW.lineasDe(SHOW.conParte(o, parte)).join('\n')); idxAct = i; parteAct = parte || null; pintarTexto();
+  m.paso(t); m.dj(i, o.grupo + ' · ' + o.t, true); m.escena(SHOW.lineasDe(SHOW.conParte(o, parte)).join('\n')); idxAct = i; parteAct = parte || null; enBase = false; pintarTexto();
+}
+// la luz base (Click.PonerBase del notebook): escena -1, grupo Base; sin base en el programa, queda lo que estaba
+function ponerBase(t){
+  if (!SHOW.BASE) return false;
+  m.paso(t); m.dj(-1, SHOW.BASE.grupo + ' · ' + SHOW.BASE.t, true); m.escena(SHOW.lineasDe(SHOW.BASE).join('\n')); idxAct = -1; parteAct = null; enBase = true; pintarTexto();
+  return true;
 }
 function cueEn(p, x){ let k = -1; CC[p.id].forEach(([seg], j) => { if (x >= seg) k = j; }); return k; }
 // salto (barra o pista nueva): se rearma como si el show viniera de la cancion anterior
 function rearmar(){
   const p = pista; const k = cueEn(p, s);
-  if (k < 0){ cueAct = -1; m.paso(Math.max(s, m.tiempo())); return; }
+  if (k < 0){ cueAct = -1; if (SHOW.BASE){ m.reiniciar(s - 4); ponerBase(s - 4); } m.paso(Math.max(s, m.tiempo())); return; }
   const c = CC[p.id], [seg, n, parte] = c[k], i = SHOW.porN(n);
   m.reiniciar(seg - 4);
   if (k > 0) ponerEscena(SHOW.porN(c[k - 1][1]), seg - 4, c[k - 1][2]); else if (i > 0) ponerEscena(i - 1, seg - 4);
@@ -214,14 +222,14 @@ function elegir(id, sinTocar){
   if (audio){ audio.pause(); audio = null; } tocando = false; $('play').textContent = '▶ Play';
   pendiente = null; pista = PISTAS.find(p => p.id === id); s = 0; sUlt = 0; cueAct = -2;
   const a = AUDIO[id];
-  if (a){ audio = new Audio(a.f); audio.preload = 'auto'; audio.addEventListener('ended', () => { tocando = false; $('play').textContent = '▶ Play'; }); audio.addEventListener('loadedmetadata', pintarTexto); s = -a.off; }
-  m.reiniciar(s - 4); const i0 = SHOW.porN(CC[pista.id][0][1]); if (i0 > 0) ponerEscena(i0 - 1, s - 4); m.paso(s);
+  if (a){ audio = new Audio(a.f); audio.preload = 'auto'; audio.addEventListener('ended', () => { tocando = false; $('play').textContent = '▶ Play'; if (!finT) finT = performance.now(); }); audio.addEventListener('loadedmetadata', pintarTexto); s = -a.off; }
+  finT = 0; m.reiniciar(s - 4); const i0 = SHOW.porN(CC[pista.id][0][1]); if (!ponerBase(s - 4) && i0 > 0) ponerEscena(i0 - 1, s - 4); m.paso(s);
   document.querySelectorAll('#pistas button').forEach(b => b.classList.toggle('on', b.dataset.p === id));
   pintarTexto(); if (!sinTocar) tocar();
 }
 // adelantar a x segundos de la pista (el audio solo deja moverse cuando ya sabe su largo)
 function irA(x){
-  s = x; tSin = performance.now() / 1000 - s; rearmar(); sUlt = s;
+  finT = 0; s = x; tSin = performance.now() / 1000 - s; rearmar(); sUlt = s;
   if (!audio) return;
   const t = x + AUDIO[pista.id].off;
   if (audio.readyState >= 1) audio.currentTime = t;
@@ -229,12 +237,14 @@ function irA(x){
 }
 function tocar(){
   if (!pista) elegir(PISTAS[0].id, true);
+  if (finT){ finT = 0; if (audio) audio.currentTime = 0; s = audio ? -AUDIO[pista.id].off : 0; sUlt = s; tSin = performance.now() / 1000 - s; cueAct = -1;   // otra vez desde el comienzo
+    m.reiniciar(s - 4); ponerBase(s - 4); m.paso(s); }                                                                                  // (la base hasta el click)
   tocando = !tocando; $('play').textContent = tocando ? '❚❚ Pausa' : '▶ Play';
   if (audio){ if (tocando) audio.play().catch(() => { tocando = false; $('play').textContent = '▶ Play'; }); else audio.pause(); }
   else tSin = performance.now() / 1000 - s;
 }
 $('play').onclick = tocar;
-$('previa').onclick = () => { if (audio) audio.pause(); tocando = false; $('play').textContent = '▶ Play'; pista = null;
+$('previa').onclick = () => { if (audio) audio.pause(); tocando = false; $('play').textContent = '▶ Play'; pista = null; finT = 0;
   document.querySelectorAll('#pistas button').forEach(b => b.classList.remove('on')); m.reiniciar(0); ponerEscena(0, 0); };
 $('barra').oninput = () => { if (!pista) return; const d = durDe(pista), x = $('barra').value / 1000 * d;
   irA(x); };
@@ -253,6 +263,8 @@ function pintarTexto(){
   document.querySelectorAll('#canciones button').forEach(b => b.classList.toggle('on', o && +b.dataset.n === o.n));
 }
 function pintarReloj(){
+  if (enBase && (!pista || finT)){ $('reloj').textContent = 'Sin canción'; $('prox').textContent = 'Luz base: fondo suave y frente blanco (entra sola sin pista sonando). Elige la pista y dale Play'; return; }
+  if (pista && finT){ $('reloj').textContent = 'Terminó la pista'; $('prox').textContent = 'En ' + Math.max(1, Math.ceil(SIL - (performance.now() - finT) / 1000)) + ' s sin click entra la luz base'; return; }
   if (!pista){ $('reloj').textContent = 'Previa'; $('prox').textContent = 'Elige una pista y dale Play'; return; }
   const d = durDe(pista), cu = cuenta(pista); $('reloj').textContent = (s < cu ? '-' + mmss(cu - s) : mmss(s - cu)) + ' / ' + mmss(d - cu);
   const k = cueEn(pista, s), c = CC[pista.id], sig = c[k + 1];
@@ -486,9 +498,10 @@ let tEq = 0;
 function cuadro(now){
   if (pista && tocando){
     if (audio){ if (pendiente == null && !audio.seeking) s = audio.currentTime - AUDIO[pista.id].off; } else s = now / 1000 - tSin;
-    if (!audio && s >= durDe(pista)){ s = durDe(pista); tocando = false; $('play').textContent = '▶ Play'; }
+    if (!audio && s >= durDe(pista)){ s = durDe(pista); tocando = false; $('play').textContent = '▶ Play'; if (!finT) finT = now; }
   }
-  if (pista){
+  if (finT && !enBase && now - finT >= SIL * 1000) ponerBase(m.tiempo());
+  if (pista && !finT){
     if (s < sUlt - 0.5 || s > sUlt + 2) rearmar();
     else { const k = cueEn(pista, s); if (k !== cueAct && k >= 0){ for (let j = Math.max(cueAct + 1, 0); j <= k; j++){ const c = CC[pista.id][j]; ponerEscena(SHOW.porN(c[1]), c[0], c[2]); } cueAct = k; } }
     pintarPartes();
@@ -670,7 +683,7 @@ pintarMarcas(); setSave('', 'Sin cambios', 'Las marcas se guardan solas.');
   db.collection('marcas').onSnapshot(snap => { (snap.docs || []).forEach(d => { const v = d.data(); if (v && Array.isArray(v.marcas) && !mkPend[d.id]){ MK[d.id] = v.marcas.map(x => Object.assign({}, x)); aplicar(d.id); } }); pintarMarcas(); },
     e => { setSave('mal', 'NO se leyó la base', 'No se pudieron leer las marcas guardadas (' + (e && e.code || 'error') + ').'); });
 } catch(e){} })();
-ponerEscena(0, 0); m.paso(3);
+if (!ponerBase(0)) ponerEscena(0, 0); m.paso(3);         // al abrir: la luz base (como el notebook al abrir el programa)
 requestAnimationFrame(cuadro);
 }
 </script>
