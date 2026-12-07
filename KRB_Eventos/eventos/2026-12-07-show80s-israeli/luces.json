@@ -401,37 +401,33 @@
    "equipos": 2,
    "ubicacion": "Atriles laterales, una a cada lado del escenario. Apuntan hacia el publico y manchan el techo blanco con gobos. Las 2 con la misma direccion; la derecha con Pan inverso.",
    "espejo": true,
-   "modelo": "Beam 230 (7R 230W, lampara de descarga), modo 16 canales SUPUESTO: tabla mas comun de los 7R 230",
-   "fuente": "Open Fixture Library, fixtures/lite-tek/beam-230.json (manual lite-tek.com.mx/manuales/BEAM-230.pdf). La misma tabla de 16 canales sale en los manuales genericos de 7R 230. Confirmar con Probar canal por canal.",
+   "modelo": "Beam 230 (7R 230W, lampara de descarga). Canales confirmados por Cote en el lugar con la consola (7 dic): 1 pan, 3 tilt, 6 master, 7 estrobo, 8 colores, 9 gobo, 10 prisma y 12 automatico (siempre en 0). Los demas en 0, como en la consola.",
+   "fuente": "Prueba de Cote en el lugar (7 dic; consola: escaner 7 = direccion 97, escaner 8 = 113). Los valores de estrobo, colores y gobos son los de la tabla comun de las 7R: SUPUESTO, ver con Probar canal por canal. La lampara se enciende sola (el programa no la toca).",
    "canales": {
-    "rueda": 1,
-    "strobe": 2,
-    "dimmer": 3,
-    "gobo": 4,
-    "prisma": 5,
-    "prisma_giro": 6,
-    "pan": 10,
-    "tilt": 12
+    "pan": 1,
+    "tilt": 3,
+    "dimmer": 6,
+    "strobe": 7,
+    "rueda": 8,
+    "gobo": 9,
+    "prisma": 10
    },
    "fijos": {
-    "7": 0,
-    "8": 0,
-    "9": 128,
+    "2": 0,
+    "4": 0,
+    "5": 0,
     "11": 0,
+    "12": 0,
     "13": 0,
     "14": 0,
-    "15": 0
+    "15": 0,
+    "16": 0
    },
    "estrobo_valores": {
     "off": 255,
-    "min": 4,
+    "min": 16,
     "max": 103,
-    "cerrado": 3
-   },
-   "lampara": {
-    "canal": 16,
-    "on": 178,
-    "off": 63
+    "cerrado": 0
    },
    "rueda_colores": [
     [
@@ -546,25 +542,25 @@
     "cambio": 87
    },
    "tabla": [
-    "rueda de color (2 abierto, 10 rojo, 19 naranjo, 27 aguamarina, 36 verde, 44 verde claro, 53 lavanda, 61 rosado, 70 amarillo, 79 magenta, 87 cian, 96 CTO 260, 104 CTO 190, 113 CTB, 121 azul; 128-255 gira)",
-    "obturador / estrobo (0-3 cerrado; 4-103 estrobo; 255 abierto)",
-    "dimmer",
-    "gobos (0 abierto; 4, 8, 12... gobos; 72+ giran)",
-    "prisma (0-127 sin; 128-255 con prisma)",
-    "giro del prisma (193-255 gira a la derecha)",
-    "macros de color y prisma (en 0)",
-    "frost (en 0)",
-    "foco (en 128) SUPUESTO",
-    "pan",
+    "pan (gira a la derecha y a la izquierda)",
     "pan fino (en 0)",
-    "tilt",
+    "tilt (sube y baja)",
     "tilt fino (en 0)",
-    "macros (en 0)",
-    "reset (en 0; 63 = reset: nunca)",
-    "lampara (178 = encender, 63 = apagar; el programa la deja siempre en 178)"
+    "velocidad del movimiento (en 0)",
+    "master (intensidad)",
+    "estrobo (0 cerrado; 16-103 estrobo; 255 abierto)",
+    "colores (2 abierto; los demas segun la rueda: SUPUESTO)",
+    "gobos (0 abierto; 4, 8, 12... gobos)",
+    "prisma (0 sin; 200 con prisma)",
+    "en 0 (en la consola: luces en el borde)",
+    "automatico (en 0: nunca)",
+    "en 0",
+    "en 0",
+    "en 0",
+    "en 0"
    ],
    "figuras": {
-    "_ayuda": "Figuras de las Beam 230 (canal gobo, prisma y giro del prisma). Gobos: 0 abierto; gobo N = 4*(N-1)+1 (gobo 3 = 9, gobo 5 = 17); 118-159 la rueda de gobos gira; 160-255 un gobo tiembla. Prisma 128-255 con prisma; giro 128-190 a la izquierda, 193-255 a la derecha. SUPUESTO (tabla Lite-Tek): Jose puede cambiar los numeros.",
+    "_ayuda": "Figuras de las Beam 230 (canal 9 gobo y canal 10 prisma; esta cabeza no tiene giro del prisma aparte). Gobos: 0 abierto; 4, 8, 12... un gobo; los valores altos hacen girar o temblar la rueda. Prisma: 0 sin, 200 con prisma. SUPUESTO (tabla comun de las 7R): Jose puede cambiar los numeros.",
     "haz": {
      "gobo": 0,
      "prisma": 0,
@@ -615,37 +611,33 @@
    "equipos": 2,
    "ubicacion": "Sobre el escenario, atras, entre los perimetrales: PER1 · CABEZA · PER2 · PER3 · PER4 · CABEZA · PER5. Las 2 con la misma direccion; la derecha con Pan inverso.",
    "espejo": true,
-   "modelo": "Beam 230 (7R 230W, lampara de descarga), modo 16 canales SUPUESTO: tabla mas comun de los 7R 230",
-   "fuente": "Open Fixture Library, fixtures/lite-tek/beam-230.json (manual lite-tek.com.mx/manuales/BEAM-230.pdf). La misma tabla de 16 canales sale en los manuales genericos de 7R 230. Confirmar con Probar canal por canal.",
+   "modelo": "Beam 230 (7R 230W, lampara de descarga). Canales confirmados por Cote en el lugar con la consola (7 dic): 1 pan, 3 tilt, 6 master, 7 estrobo, 8 colores, 9 gobo, 10 prisma y 12 automatico (siempre en 0). Los demas en 0, como en la consola.",
+   "fuente": "Prueba de Cote en el lugar (7 dic; consola: escaner 7 = direccion 97, escaner 8 = 113). Los valores de estrobo, colores y gobos son los de la tabla comun de las 7R: SUPUESTO, ver con Probar canal por canal. La lampara se enciende sola (el programa no la toca).",
    "canales": {
-    "rueda": 1,
-    "strobe": 2,
-    "dimmer": 3,
-    "gobo": 4,
-    "prisma": 5,
-    "prisma_giro": 6,
-    "pan": 10,
-    "tilt": 12
+    "pan": 1,
+    "tilt": 3,
+    "dimmer": 6,
+    "strobe": 7,
+    "rueda": 8,
+    "gobo": 9,
+    "prisma": 10
    },
    "fijos": {
-    "7": 0,
-    "8": 0,
-    "9": 128,
+    "2": 0,
+    "4": 0,
+    "5": 0,
     "11": 0,
+    "12": 0,
     "13": 0,
     "14": 0,
-    "15": 0
+    "15": 0,
+    "16": 0
    },
    "estrobo_valores": {
     "off": 255,
-    "min": 4,
+    "min": 16,
     "max": 103,
-    "cerrado": 3
-   },
-   "lampara": {
-    "canal": 16,
-    "on": 178,
-    "off": 63
+    "cerrado": 0
    },
    "rueda_colores": [
     [
@@ -760,25 +752,25 @@
     "cambio": 87
    },
    "tabla": [
-    "rueda de color (2 abierto, 10 rojo, 19 naranjo, 27 aguamarina, 36 verde, 44 verde claro, 53 lavanda, 61 rosado, 70 amarillo, 79 magenta, 87 cian, 96 CTO 260, 104 CTO 190, 113 CTB, 121 azul; 128-255 gira)",
-    "obturador / estrobo (0-3 cerrado; 4-103 estrobo; 255 abierto)",
-    "dimmer",
-    "gobos (0 abierto; 4, 8, 12... gobos; 72+ giran)",
-    "prisma (0-127 sin; 128-255 con prisma)",
-    "giro del prisma (193-255 gira a la derecha)",
-    "macros de color y prisma (en 0)",
-    "frost (en 0)",
-    "foco (en 128) SUPUESTO",
-    "pan",
+    "pan (gira a la derecha y a la izquierda)",
     "pan fino (en 0)",
-    "tilt",
+    "tilt (sube y baja)",
     "tilt fino (en 0)",
-    "macros (en 0)",
-    "reset (en 0; 63 = reset: nunca)",
-    "lampara (178 = encender, 63 = apagar; el programa la deja siempre en 178)"
+    "velocidad del movimiento (en 0)",
+    "master (intensidad)",
+    "estrobo (0 cerrado; 16-103 estrobo; 255 abierto)",
+    "colores (2 abierto; los demas segun la rueda: SUPUESTO)",
+    "gobos (0 abierto; 4, 8, 12... gobos)",
+    "prisma (0 sin; 200 con prisma)",
+    "en 0 (en la consola: luces en el borde)",
+    "automatico (en 0: nunca)",
+    "en 0",
+    "en 0",
+    "en 0",
+    "en 0"
    ],
    "figuras": {
-    "_ayuda": "Figuras de las Beam 230 (canal gobo, prisma y giro del prisma). Gobos: 0 abierto; gobo N = 4*(N-1)+1 (gobo 3 = 9, gobo 5 = 17); 118-159 la rueda de gobos gira; 160-255 un gobo tiembla. Prisma 128-255 con prisma; giro 128-190 a la izquierda, 193-255 a la derecha. SUPUESTO (tabla Lite-Tek): Jose puede cambiar los numeros.",
+    "_ayuda": "Figuras de las Beam 230 (canal 9 gobo y canal 10 prisma; esta cabeza no tiene giro del prisma aparte). Gobos: 0 abierto; 4, 8, 12... un gobo; los valores altos hacen girar o temblar la rueda. Prisma: 0 sin, 200 con prisma. SUPUESTO (tabla comun de las 7R): Jose puede cambiar los numeros.",
     "haz": {
      "gobo": 0,
      "prisma": 0,
