@@ -65,7 +65,7 @@ if SX:
     Dg=SX['golpes']; t0s=SX['t0']; lst=[]
     for cp,pp,nom in PL:
         g=9+4*(cp-1); seg=0 if cp==1 else round(Dg[g-1]-t0s-0.05,3)
-        par={'p':pp,'parte':nom,'cp':cp,'tp':1,'ok':0,'fu':'SUPUESTO: parte estimada sobre el click (la pista no trae musica)'}
+        par={'p':pp,'parte':nom,'cp':cp,'tp':1,'ok':0,'fu':'SUPUESTO: parte estimada por compas (falta que Cote la marque)'}
         if cp>1: par['g']=g
         lst.append([seg,21,par])
     SEXO="  {id:'sexo', t:'Sexo', bpm:%s, cuenta:2, dur:%s, audio:'sexo.mp3', off:%s, c:%s, final:true}"%(SX['bpm_cuenta'],SX['dur'],t0s,cues(lst))
@@ -123,8 +123,9 @@ const PARTES = {
    Partes: analisis automatico del audio del ensayo (pulso, energia, partes que se repiten y cortes); los nombres (estrofa, coro,
    interludio...) son la mejor estimacion y hay que confirmarlos en el ensayo. Donde empieza cada cancion en los Mix 2 y 3: medido
    comparando con las grabaciones sueltas del ensayo. Mix 1: el audio del ensayo (MIX 1 ENSAYO, 6 dic). Mix 4: estimado por el audio (SUPUESTO).
-   Sexo: pista final de Cote (video Kararock Stars) que trae solo el click, sin musica: largo y golpes del click (acelera de 142 a
-   152 BPM en los primeros 64 golpes) y partes SUPUESTAS por compas. Don't Stop Believin': no esta en el ensayo; largo del disco y
+   Sexo: pista del show de Cote (SEXO - PISTA CLICK OK, solo click; acelera de 142 a
+   152 BPM en los primeros 64 golpes): largo y golpes del click; en el simulador suena SEXO PARA LUCES (alineada al click). Partes
+   SUPUESTAS por compas hasta que Cote las marque. Don't Stop Believin': no esta en el ensayo; largo del disco y
    partes SUPUESTAS.
    audio y off: solo para el simulador (archivo en audio/ del evento, que NO va al repositorio; off = segundo del archivo donde
    suena el primer tiempo de la musica). */
