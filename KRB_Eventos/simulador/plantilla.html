@@ -535,8 +535,13 @@ function pistaConMarcas(p){
     else antes = fila; });
   return Object.assign({}, p, { c });
 }
+// firma de las marcas (la misma de an_firma.py): si las marcas guardadas son las que ya se cargaron al programa, se ve el programa
+// tal cual (con el comienzo suave y los arreglos); si Cote cambio algo despues, sus marcas nuevas mandan en esa pista
+function firmaDe(M){ const t = M.slice().sort((a, b) => a.segundo - b.segundo).map(m => (+m.segundo).toFixed(3) + ':' + PBk(m.parte)[0]).join(',');
+  let h = 5381; for (const ch of new TextEncoder().encode(t)) h = ((h * 33) ^ ch) >>> 0; return M.length + ':' + h.toString(16).padStart(8, '0'); }
+const enPrograma = id => { const L = MK[id] || [], f = (SHOW.MARCAS_CARGADAS || {})[id]; return !!(L.length && f && firmaDe(L) === f); };
 function aplicar(id){ const p = PISTAS.find(q => q.id === id); if (!p) return;
-  CC[id] = SHOW.cuesDe(pistaConMarcas(p)).map(c => [c.seg, c.n, c.parte]);
+  CC[id] = SHOW.cuesDe(enPrograma(id) ? p : pistaConMarcas(p)).map(c => [c.seg, c.n, c.parte]);
   if (pista && pista.id === id){ rearmar(); sUlt = s; } }
 function setSave(clase, txt, det){ const e = $('mkSave'); e.className = 'mkb-save ' + clase; e.textContent = txt; $('mkGuardado').textContent = det || txt; }
 function guardar(id){

@@ -1,7 +1,7 @@
 OK    11 botones de parte, cada uno con su color y su tecla (1 Intro … 0 Golpe, F Final) — Intro1 | Estrofa2 | Pre-coro3 | Coro4 | Puente5 | Instru­mental6 | Solo7 | Riff8 | Corte9 | Golpe0 | FinalF
 OK    los botones de parte miden al menos 60 px de alto — 75,75,75,75,75,75,75,75,75,75,75
 OK    la botonera va justo debajo del salón y se ve entera en la pantalla — 664, 665, 892
-OK    barra espaciadora: Play — s=0.48
+OK    barra espaciadora: Play — s=0.47
 OK    tecla 4: marca Coro cuadrada al tiempo 1 del compás más cercano de la grilla — {"cancion":1,"compas":21,"tiempo":1,"segundo":29.99,"parte":"coro"}
 OK    las marcas reemplazan las partes de la pista desde la primera marca — Coro
 OK    el salón se ilumina al tiro con la parte marcada (Coro) — parte ahora: Coro · 1. Wake Me Up Before You Go-Go
@@ -16,9 +16,9 @@ OK    −1 compás la devuelve
 OK    tecla Z deshace el último cambio — {"cancion":1,"compas":22,"tiempo":1,"segundo":31.46,"parte":"puente"}
 OK    Retroceso también deshace (vuelve a Coro) — {"cancion":1,"compas":21,"tiempo":1,"segundo":29.99,"parte":"coro"}
 OK    Borrar quita la marca elegida — ["coro","golpe","estrofa"]
-OK    flecha izquierda: 5 s atrás — 4.90
-OK    flecha derecha: 5 s adelante — 5.10
-OK    «2 compases atrás» — 2.70 s, compás 1.49 s
+OK    flecha izquierda: 5 s atrás — 4.89
+OK    flecha derecha: 5 s adelante — 5.11
+OK    «2 compases atrás» — 2.66 s, compás 1.49 s
 OK    se ve la canción que suena y la parte actual — 1. Wake Me Up Before You Go-Go · Estrofa
 OK    barra espaciadora: Pausa
 OK    el estado de guardado se ve grande (sin la base de la página: «NO se guardó») — NO se guardó en la página · mkb-save mal · 20

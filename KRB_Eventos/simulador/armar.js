@@ -22,7 +22,7 @@ function programa(ev){
   const prog = fs.readFileSync(path.join(carpeta(ev), 'programa.js'), 'utf8').replace(/^﻿/, '');
   return 'const SHOW = (function(){\n"use strict";\nconst $ = id => (typeof document !== "undefined" ? document.getElementById(id) : null);\n' +
     prog + '\n' + html.slice(ini, fin) + '\n' + html.slice(pi, pf + 2) + '\n' +
-    'return { EVENTO, ORDEN, PISTAS, COL, lineasDe, conParte, cuesDe, cuentaDe, programaTxt, porN, PARTES: typeof PARTES !== "undefined" ? PARTES : {}, GRILLA: typeof GRILLA !== "undefined" ? GRILLA : {}, nCan, ponerConf(c){ conf = c; G = {}; c.grupos.forEach(g => G[g.id] = g); } };\n})();\n';
+    'return { EVENTO, ORDEN, PISTAS, COL, lineasDe, conParte, cuesDe, cuentaDe, programaTxt, porN, PARTES: typeof PARTES !== "undefined" ? PARTES : {}, GRILLA: typeof GRILLA !== "undefined" ? GRILLA : {}, MARCAS_CARGADAS: typeof MARCAS_CARGADAS !== "undefined" ? MARCAS_CARGADAS : {}, nCan, ponerConf(c){ conf = c; G = {}; c.grupos.forEach(g => G[g.id] = g); } };\n})();\n';
 }
 function conf(ev){ return fs.readFileSync(path.join(carpeta(ev), 'luces.json'), 'utf8').replace(/^﻿/, ''); }
 function armar(ev){
