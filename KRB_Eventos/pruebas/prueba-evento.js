@@ -144,7 +144,11 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   const conStrobe = conf.grupos.filter(g => g.canales.strobe).map(g => g.id);
   const ESTG = (conf.estrobo || []).concat(conf.estrobo_partes || []);
   revisa('Equipos', 'cada grupo con canal de estrobo dice su modelo, la fuente de su tabla, su tabla de canales y su valor sin estrobo', conf.grupos.every(g => g.modelo && g.fuente && Array.isArray(g.tabla) && (!g.canales.strobe || (g.estrobo_valores && g.estrobo_valores.off != null))), conStrobe.join(','));
-  revisa('Equipos', 'Beam 230: color por rueda, sin RGB ni zoom, lampara con su canal y figuras (gobo y prisma)', CABS.every(id => G[id].canales.rueda && !G[id].canales.r && !G[id].canales.zoom && G[id].lampara && G[id].figuras && G[id].canales.gobo && G[id].canales.prisma));
+  revisa('Equipos', 'Beam 230: color por rueda, sin RGB ni zoom, figuras (gobo y prisma), y la lampara con su canal si la tabla la trae', CABS.every(id => G[id].canales.rueda && !G[id].canales.r && !G[id].canales.zoom && (!G[id].lampara || G[id].lampara.canal) && G[id].figuras && G[id].canales.gobo && G[id].canales.prisma));
+  // tabla de las cabezas confirmada por Cote en el lugar con la consola (7 dic): 1 pan, 3 tilt, 6 master, 7 estrobo, 8 colores, 9 gobo,
+  // 10 prisma; el 12 (automatico) y todos los demas siempre en 0
+  revisa('Equipos', 'cabezas con la tabla de la consola (1 pan, 3 tilt, 6 master, 7 estrobo, 8 colores, 9 gobo, 10 prisma) y el automatico (12) fijo en 0', CABS.every(id => { const c = G[id].canales, fj = G[id].fijos || {};
+    return c.pan === 1 && c.tilt === 3 && c.dimmer === 6 && c.strobe === 7 && c.rueda === 8 && c.gobo === 9 && c.prisma === 10 && fj['12'] === 0 && !c.prisma_giro; }));
   revisa('Equipos', 'las cabezas van en espejo (la derecha de cada par con Pan inverso) y tienen sus 3 posiciones', CABS.every(id => G[id].espejo === true && ['techo', 'escenario', 'publico'].every(k => conf.posiciones[id] && conf.posiciones[id][k])));
 
   dell = spawn('mono', [path.join(tmp, 'showsim.exe'), dd, String(P), path.join(BASEDIR, 'panel')], { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -394,12 +398,18 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
     const l0 = await lv(); await p.click('summary >> text=Lámparas'); p.once('dialog', d => d.accept()); await p.click('#lamp'); await sleep(500); const l1 = await lv();
     await p.click('#lamp'); await sleep(500); const l2 = await lv();
     revisa('Lampara', 'la lampara de las Beam queda encendida desde el inicio (tambien con Apagar) y solo el boton Lampara la apaga y la vuelve a encender', l0.every((x, k) => x === LAMP[k][1]) && l1.every((x, k) => x === LAMP[k][2]) && l2.every((x, k) => x === LAMP[k][1]), `${l0} / ${l1} / ${l2}`);
+  }
+  {
     // probar canal por canal: el canal sube, los fijos se pueden tocar y al terminar vuelve el programa
+    if (!(await p.$eval('#equipos', d => d.open))){ await p.click('summary >> text=Lámparas'); await sleep(300); }   // sin lampara no se abrio arriba
     const g0 = CABS[0], d0 = G[g0].direccion - 1; await p.selectOption('#prG', g0); await sleep(500);
     await p.click('#prSig'); await sleep(400); let e = await get('/api/estado'); const c1 = +e.salida[d0];
     for (let k = 0; k < 8; k++) await p.click('#prSig'); await sleep(500); e = await get('/api/estado'); const c9 = +e.salida[d0 + 8], txt = await p.textContent('#prTxt');
     await p.click('#prFin'); await sleep(800); e = await get('/api/estado');
-    revisa('Prueba', 'Probar canal por canal: cada canal sube con su explicacion (tambien los fijos), y al terminar vuelve el programa', c1 === 10 && c9 === 255 && /Canal 9/.test(txt) && e.prueba === false && e.lampara === true, `canal1=${c1} canal9=${c9} ${txt}`);
+    // el valor que pone el panel en cada canal (igual que prPaso): rueda 10, gobo 9, pan y tilt 200, estrobo a media velocidad, lampara su on, el resto 255
+    const gq = G[g0], ev = (gq.estrobo_valores || {}), esp = n => { const k = Object.keys(gq.canales).find(x => gq.canales[x] === n);
+      return k === 'strobe' ? Math.round((ev.min || 1) + ((ev.max || 255) - (ev.min || 1)) / 2) : k === 'rueda' ? 10 : k === 'gobo' ? 9 : k === 'pan' || k === 'tilt' ? 200 : gq.lampara && gq.lampara.canal === n ? gq.lampara.on : 255; };
+    revisa('Prueba', 'Probar canal por canal: cada canal sube con su explicacion (tambien los fijos), y al terminar vuelve el programa', c1 === esp(1) && c9 === esp(9) && /Canal 9/.test(txt) && e.prueba === false && e.lampara === true, `canal1=${c1} canal9=${c9} ${txt}`);
   }
   revisa('Panel', 'el panel no tuvo errores', !errs.length, errs.slice(0, 2).join(' | '));
   fin();

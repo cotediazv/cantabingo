@@ -25,9 +25,10 @@ OK    [Archivos] INICIAR.bat lista los eventos, deja elegir o abrir el ultimo us
 OK    [Equipos] 8 grupos (19 equipos) en bloques de 16 canales que no se pisan (hasta el canal 128)
 OK    [Equipos] Show 80s: las 8 direcciones de Code 0 y Cote (frente 1, pared 17, perimetrales 33/49/65, laterales 81, cabezas 97 y 113) — frente 1, pared 17, per_centro 33, per_izq 49, per_der 65, laterales 81, cab_atriles 97, cab_piso 113
 OK    [Equipos] cada grupo con canal de estrobo dice su modelo, la fuente de su tabla, su tabla de canales y su valor sin estrobo — frente,pared,per_centro,per_izq,per_der,laterales,cab_atriles,cab_piso
-OK    [Equipos] Beam 230: color por rueda, sin RGB ni zoom, lampara con su canal y figuras (gobo y prisma)
+OK    [Equipos] Beam 230: color por rueda, sin RGB ni zoom, figuras (gobo y prisma), y la lampara con su canal si la tabla la trae
+OK    [Equipos] cabezas con la tabla de la consola (1 pan, 3 tilt, 6 master, 7 estrobo, 8 colores, 9 gobo, 10 prisma) y el automatico (12) fijo en 0
 OK    [Equipos] las cabezas van en espejo (la derecha de cada par con Pan inverso) y tienen sus 3 posiciones
-OK    [Candados] el notebook carga los candados de luces.json — candados: lamparas 2, fijos 71, masters plenos 0, focos RGB 6, frente 0, cabezas 0, cara 0
+OK    [Candados] el notebook carga los candados de luces.json — candados: fijos 75, masters plenos 0, focos RGB 6, frente 0, cabezas 0, cara 0
 OK    [Base] al abrir el programa, sin pista sonando, entra sola la luz base: frente blanco parejo y prendido, cabezas suaves, sin estrobo ni verde — {"base":true,"conBase":true,"frente":[255],"cabezas":[115,115]} 
 OK    [Base] la luz base: fondo con colores, sin pulso (cambia muy lento), frente blanco calido al 100 %, cabezas al techo, fundido de 2,5 s y efectos despues del fundido — /api/efecto?todos=off&congelar=1 | /api/set?d=1:255,5:255,6:157,7:84,17:102 | /api/set?d=2:0,18:0,40:0,56:0,72:0,85:0, | /api/efecto?id=show-color&tipo=sec&pasos | /api/efecto?id=show-cab-cab_piso&tipo=se | /api/efecto?id=show-cab-cab_atriles&tipo
 OK    [Panel] el panel carga el programa del evento: Show 80s Kararock · Estadio Israelí · 26 momentos (Previa, 23 canciones y los especiales) — 26
@@ -46,7 +47,7 @@ OK    [Estrobo] en una cancion el estrobo parpadea mientras se mantiene y se va 
 OK    [Estrobo] el estrobo va solo en laterales: el frente sigue en blanco y el resto no parpadea — frente=true resto=true
 OK    [Estrobo] el canal de estrobo propio de los focos queda en su valor sin estrobo (0 en los PAR, obturador abierto en las Beam)
 OK    [Partes] interludio: estrobo en la bateria y en las cabezas (alternando con movimiento, al publico; juego cruce, frente golpes) — cabezas=true laterales=true publico=true 
-OK    [Partes] estrofa al ritmo: la pared cambia de color o marca el pulso y las cabezas del escenario se mueven mas que las de los atriles — pared=true piso=153 atriles=33
+OK    [Partes] estrofa al ritmo: la pared cambia de color o marca el pulso y las cabezas del escenario se mueven mas que las de los atriles — pared=true piso=156 atriles=34
 OK    [Partes] estrofa (se canta): frente blanco parejo y prendido, sin estrobo, cabezas al techo (Cote: nunca al publico) —  estrobo0=true techo=true
 OK    [Partes] riff de teclado (Take On Me, Cote 6 dic): estrobo solo en la bateria y el frente; pared con color; cabezas sin estrobo y moviendose — estrobo=true cabezasSin=true mueven=true pared=true
 OK    [Cabezas] coro: las cabezas del escenario barren harto de lado y van por encima de la gente (Cote, 6 dic) — alto=true mueve=true
@@ -54,7 +55,7 @@ OK    [Partes] corte marcado (Cote, 6 dic): un golpe blanco de un tiempo y despu
 OK    [Partes] corte: negro con haces blancos finos y quietos de las cabezas (para el humo) — zoom=true prendidas=true quietas=true
 OK    [Humo] boton Humo: prende y apaga el canal 129 de la maquina — visible=true 255 0
 OK    [Previa] en la Previa no hay estrobo: el boton no lo prende y el notebook rechaza la orden directa — show-cabfig,show-color2,show-color,show-cabcolor,show-cab-cab_piso,show-cab-cab_atriles,show-cabfig,show-color2,show-color,show-cabcolor,show-cab-cab_piso,show-cab-cab_atriles
-OK    [Previa] en la Previa el canal de estrobo de focos y cabezas queda sin estrobo aunque se lo pidan — 2,18,40,56,72,85,98,114
+OK    [Previa] en la Previa el canal de estrobo de focos y cabezas queda sin estrobo aunque se lo pidan — 2,18,40,56,72,85,103,119
 OK    [Click] cada pista definitiva lleva al notebook la grilla de su click (GRID|) y sus cambios por golpe caen dentro de ella — mix1:2132:2128 mix3:1866:1865 mix2:1452:1437 koml:489:488 mix4:678:673 sexo:625:625 jcge:439:437 dsb:466:433 GRID:8:0
 OK    [Click] el notebook tiene las 8 pistas y la proxima es el Mix 1 — {"estado":"sin entrada de audio: winmm.dll assembly:<unknown assembly> type:<unknown type> member:(null)","canal":"izquierdo","dispositivo":-1,"nivel":0,"corriendo":false,"siguiendo":true,"golpes":0,"detectados":0,"bpm":0,"seg":0,"mix":"","mixNombre":"","armado":"mix1","cue":"","proximaEn":-1,"programas":8,"conBase":true,"base":false,"baseN":1,"grilla":false,"aviso":""}
 OK    [Click] el panel muestra grande la pista que viene (la que espera el notebook) — «PISTA QUE VIENE: Mix 1El notebook espera esta pista. Si viene otra, se engancha sola a la que suene.» 24px
@@ -66,7 +67,7 @@ OK    [Base] al terminar la pista (3 s sin click) entra sola la luz base: frente
 OK    [Base] el paso a la base es con fundido suave (unos 2,5 s), no seco — cabeza 255 -> 115, 43 valores intermedios
 OK    [Base] en la luz base el Estrobo a mano funciona mientras se mantiene y al soltarlo sigue la base — con=dj-estrobo,show-cab-cab_atriles,show-cab-cab_piso,show-color despues=show-cab-cab_atriles,show-cab-cab_piso,show-color base=true
 OK    [Click] despues del Mix 1 la proxima pista es el Mix 3 (orden del show) — mix3
-OK    [Click] un corte de unos segundos en medio del Mix 3 no salta a otra pista: sigue el Mix 3 — mix3 9.1s
+OK    [Click] un corte de unos segundos en medio del Mix 3 no salta a otra pista: sigue el Mix 3 — mix3 9.2s
 OK    [Base] en ese corte entra la luz base y, al volver el click, vuelve la parte que iba — baseN 2 -> 3, base=false, escena=9
 OK    [Click] Pausa del click: las luces no cambian solas; al volver a seguir, saltan a la cancion que va — 9 9 10
 OK    [Click] una tecla a mano funciona aunque el click este corriendo — 10 10
@@ -76,8 +77,7 @@ OK    [Base] una tecla a mano le gana a la luz base; al volver de la Pausa del c
 OK    [Blackout] Blackout deja todo en 0 y al tocarlo otra vez vuelve — todo0=true vuelve=true
 OK    [Blackout] despues de un Blackout, tocar la cancion siguiente vuelve a prender
 OK    [Apagar] Apagar deja todos los canales de luz en 0 (salvo los fijos y la lampara de las Beam, que no se apaga)
-OK    [Lampara] la lampara de las Beam queda encendida desde el inicio (tambien con Apagar) y solo el boton Lampara la apaga y la vuelve a encender — 178,178 / 63,63 / 178,178
-OK    [Prueba] Probar canal por canal: cada canal sube con su explicacion (tambien los fijos), y al terminar vuelve el programa — canal1=10 canal9=255 Canal 9 (DMX 121) en 255: foco (en 128) SUPUESTO
+OK    [Prueba] Probar canal por canal: cada canal sube con su explicacion (tambien los fijos), y al terminar vuelve el programa — canal1=200 canal9=9 Canal 9 (DMX 121) en 9: gobos (0 abierto; 4, 8, 12... gobos) → debería: aparece una figura (gobo)
 OK    [Panel] el panel no tuvo errores
 
 81 de 81 revisiones OK
