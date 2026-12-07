@@ -1,0 +1,3 @@
+PISTA koml · archivo koml_master.wav · click en el canal L (golpes parejos: desviacion 0.025) · 489 golpes · la musica parte en el golpe 9 (5.866 s del archivo) · bpm de la cuenta 121.83
+cancion 16: desfase al comenzar -3.900 s (-7.96 tiempos), al terminar -3.715 s · seguridad 0.63 (MUY SEGURO) · 47 marcas
+cancion 16: 3 de 5 ventanas no calzan con las demas (se descartan)

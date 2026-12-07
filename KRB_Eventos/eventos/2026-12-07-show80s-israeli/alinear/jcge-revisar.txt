@@ -1,0 +1,16 @@
+JUST CAN'T GET ENOUGH - PISTA OK (pista final, 7 dic): NO SE CALZO, HAY QUE REVISAR LA PISTA
+==========================================================================================
+Click real (canal L): 439 golpes parejos a 127,66 BPM, del 0:07,19 al 3:32,95 del archivo.
+Musica (canal R): parte en el 0:01,7 del archivo, unos 5,5 s antes del primer golpe del click.
+
+En el canal del click hay un sonido como de voz (tono de voz y eses; no es la musica de la pista) encima del click:
+  archivo 0:05,8-0:08,9   simulador -0:01,4-0:01,7  (tapa los primeros golpes de la cuenta)
+  archivo 1:44,9-1:47,3   simulador 1:37,7-1:40,1
+  archivo 2:12,7-2:16,4   simulador 2:05,5-2:09,2
+  archivo 3:28,3-3:32,0   simulador 3:21,1-3:24,8
+(simulador: 0 = primer golpe real del click)
+
+Lo que haria el detector del programa (el mismo del Dell): cuenta 497 golpes en lugar de 439.
+  Parte en el 0:09,1 (4 golpes tarde): todo iria 1,9 s atrasado.
+  Despues del 1:45 va 8 golpes adelantado, despues del 2:15 va 20 y al final 35.
+No se cambio el programa de esta cancion: sigue la version del ensayo hasta que se resuelva.
