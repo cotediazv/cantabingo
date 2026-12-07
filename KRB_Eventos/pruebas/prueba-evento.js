@@ -64,6 +64,36 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
     revisa('Click', 'corte de 7 s del click sin luz base: la pista se da por terminada y al volver el click sigue la misma (enganchada a su grilla), no salta a la siguiente',
       c[1] === '0' && f[1] === 'a' && +f[2] >= 27 && +f[2] <= 30 && f[3] === '1', out.map(l => l.join(' ')).join(', '));
   } catch(e){ revisa('Click', 'prueba del corte sin luz base', false, String(e.stdout || e.message)); }
+  // pista equivocada y reinicio (Code 0, 7 dic): click sintetico en la hora de cada golpe de las grillas reales del programa, con voz
+  // encima de las cuentas (nivel 0,10). Si suena otra pista que la esperada, el motor se engancha a la que calza; si la banda reinicia
+  // la pista o pasa a otra, se re-engancha desde la cuenta nueva sin quedar corrido; si el click solo se corto, sigue donde iba
+  try { const vm = require('vm'), cx = {}; vm.runInNewContext(fs.readFileSync(path.join(DIR, 'programa.js'), 'utf8') + ';this.G=typeof GRILLA_CLICK!=="undefined"?GRILLA_CLICK:{};this.P=PISTAS.map(x=>x.id);', cx);
+    const ids = cx.P.filter(i => cx.G[i]);
+    if (ids.length >= 2) {
+      fs.writeFileSync(path.join(tmp, 'grillas.txt'), ids.map(i => i + ' ' + cx.G[i].join(',')).join('\n') + '\n');
+      execSync(`mcs -r:${tmp}/krb.dll -out:${tmp}/pistas.exe ${path.join(__dirname, 'pistas.cs')}`, { stdio: 'pipe' });
+      const { exec } = require('child_process'), has = i => ids.includes(i) ? i : null;
+      const corre = c => new Promise(r => exec(`cd ${tmp} && VOZ=0.10 mono pistas.exe grillas.txt ${c} 1024`, (e, so) => { const l = String(so || '').trim().split('\n').map(x => x.split(' '));
+        const f = l.find(x => x[0] === 'FIN') || [], s = l.find(x => x[0] === 'ESP') || []; r({ c, f, s, ok: f[1] === s[1] && f[2] === s[2] && f[3] === '1' }); }));
+      // pares de tempo parecido en la cuenta (Mix 2, Mix 4, Kiss On My List, Just Can't Get Enough) y pares distintos
+      const par = (p, q) => has(p) && has(q) ? [p, q] : [ids[0], ids[1]];
+      const eq = [par('mix2', 'mix4'), par('mix4', 'jcge'), par('jcge', 'koml'), par('koml', 'mix2'), par('mix1', 'dsb'), par('sexo', 'mix3')].map(([p, q]) => `equivocada ${p} ${q}`);
+      const r1 = await Promise.all(eq.map(corre));
+      revisa('Click', 'pista equivocada: si suena otra pista que la esperada (también de tempo parecido), el motor se engancha a la que suena, en su golpe exacto, y lo avisa', r1.every(x => x.ok && /^otra/.test(x.f[4] || '')),
+        r1.map(x => `${x.c.split(' ').slice(1).join(' se espera ')}: ${x.f[1]} ${x.f[2]}/${x.s[2]} ${x.f[4]}`).join(', '));
+      const p0 = has('mix3') || ids[0], p1 = has('jcge') || ids[1], p2 = has('koml') || ids[0];
+      const r2 = await Promise.all([`reinicio ${p0} 0`, `reinicio ${p1} 3`, `reinicio ${p2} 3`].map(corre));
+      revisa('Click', 'la banda reinicia la pista a la mitad (sin pausa o con 3 s de pausa): se re-engancha desde la cuenta nueva sin quedar corrido', r2.every(x => x.ok && /^reinicio/.test(x.f[4] || '')),
+        r2.map(x => `${x.c}: ${x.f[1]} ${x.f[2]}/${x.s[2]} ${x.f[4]}`).join(', '));
+      const q1 = has('dsb') || ids[1], q2 = has('sexo') || ids[1];
+      const r3 = await Promise.all([`otra ${p1} ${q1}`, `otra ${has('mix4') || ids[0]} ${q2}`, `corte ${has('mix2') || ids[0]}`].map(corre));
+      revisa('Click', 'se para la pista y parte otra (fuera de orden): se engancha a la nueva desde su cuenta; si solo se cortó el cable del click, sigue la misma donde iba', r3.every(x => x.ok && /^(otra|corte)/.test(x.f[4] || '')),
+        r3.map(x => `${x.c}: ${x.f[1]} ${x.f[2]}/${x.s[2]} ${x.f[4]}`).join(', '));
+      const r4 = await Promise.all([`coincide ${has('mix1') || ids[0]}`, `tecla ${has('mix2') || ids[0]}`, `tecla ${p1}`].map(corre));
+      revisa('Click', 'reinicio con la cuenta nueva justo sobre los golpes de antes: donde el tempo cambia se re-engancha solo; donde es parejo, el operador toca la pista en el panel y queda en su golpe exacto', r4.every(x => x.ok),
+        r4.map(x => `${x.c}: ${x.f[1]} ${x.f[2]}/${x.s[2]} ${x.f[4]}`).join(', '));
+    }
+  } catch(e){ revisa('Click', 'prueba de pista equivocada y reinicio', false, String(e.stdout || e.message)); }
   // el programa de las pistas finales trae cambios por golpe, en orden
   { const txt = fs.readFileSync(path.join(DIR, 'programa.js'), 'utf8'), nf = (txt.match(/final:true/g) || []).length;
     const gs = (txt.match(/, g:\d+/g) || []).length;
@@ -292,6 +322,12 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   await get('/api/click?seguir=1'); await get('/api/click?armar=mix1'); await sleep(4000);         // por si quedaba algo corriendo
   const NP = await p.evaluate(() => PISTAS.length);
   let c0 = await ck(); revisa('Click', `el notebook tiene las ${NP} pistas y la proxima es el Mix 1`, c0.programas === NP && c0.armado === 'mix1' && !c0.corriendo, JSON.stringify(c0));
+  // el panel dice grande qué pista espera y, si suena otra o empezó de nuevo, lo avisa en rojo
+  { await sleep(1200); const px = await p.evaluate(() => { const e = document.getElementById('cProx'); return { t: e.textContent, fs: parseFloat(getComputedStyle(e).fontSize), t1: PISTAS[0].t }; });
+    revisa('Click', 'el panel muestra grande la pista que viene (la que espera el notebook)', px.t.includes('PISTA QUE VIENE') && px.t.includes(px.t1) && px.fs >= 22, `«${px.t}» ${px.fs}px`);
+    const av = await p.evaluate(() => { const a = PISTAS[1], b = PISTAS[2]; pintarProx({ corriendo: true, grilla: true, golpes: 12, aviso: 'otra|' + a.id + '|' + b.id }, a, null);
+      const e = document.getElementById('cAviso'); return { t: e.textContent, rojo: getComputedStyle(e).backgroundColor, vis: e.offsetHeight > 0, s: document.getElementById('cProx').textContent }; });
+    revisa('Click', 'si suena otra pista que la esperada, el panel lo avisa en rojo y muestra cuál suena', /Esperaba/.test(av.t) && av.vis && /SUENA/.test(av.s) && (m => m && +m[1] >= 150 && +m[2] < 110 && +m[3] < 110)(av.rojo.match(/(\d+), *(\d+), *(\d+)/)), `«${av.t}» ${av.rojo} «${av.s}»`); }
   golpear(true); const vistos = new Set(); let malC = [];
   for (let k = 0; k < 28; k++){ await sleep(400); const i = await p.evaluate(() => idx); vistos.add(i);
     if (k % 7 === 6){ const r = reglas(await muestrear(300), { frente: true }); if (r.length) malC.push(r.slice(0, 2).join('; ')); } }

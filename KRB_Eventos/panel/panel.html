@@ -62,6 +62,12 @@ summary{font-weight:700;cursor:pointer}
 .pistas button{padding:8px 10px;border-radius:6px;background:#2a2735;font-size:14px;font-weight:700}
 .pistas button.sigue{outline:2px dashed var(--oro)}.pistas button.corre{background:#2f8f4e}
 #cPausa{background:#6b4a12}#cPausa.on{background:var(--rojo)}
+/* pista que espera o que suena, grande (Code 0, 7 dic: «que se vea grande cual espera»), y el aviso en rojo si suena otra o empezo de nuevo */
+#cProx{margin-top:8px;font-size:24px;font-weight:800;line-height:1.2}#cProx small{display:block;font-size:13px;font-weight:600;color:var(--sub)}
+#cProx b{color:var(--oro)}#clk.vivo #cProx b{color:#7ee09b}
+#cAviso{display:none;margin-top:8px;padding:10px 12px;border-radius:6px;background:var(--rojo);color:#fff;font-weight:800;font-size:17px;line-height:1.3}
+#cAviso.si{display:block}#cAviso.info{background:#6b4a12}
+#cAyuda{color:var(--sub);font-size:13px;margin-top:6px}
 select{font:inherit;background:#000;color:var(--txt);border:1px solid var(--line);padding:6px;border-radius:4px}
 textarea{width:100%;height:110px;background:#000;color:#cfc;border:1px solid var(--line);font:12px monospace}
 </style>
@@ -75,8 +81,11 @@ textarea{width:100%;height:110px;background:#000;color:#cfc;border:1px solid var
 <div class="fila"><button id="ant">◀ Anterior</button><button id="repe">↻ Repetir la actual</button></div>
 
 <div id="clk"><div class="l1"><span id="cLlega">○ No llega el click</span><span id="cEst">Click: conectando…</span><div id="vu"><i></i></div><span id="cBpm"></span></div>
+<div id="cProx"></div>
+<div id="cAviso"></div>
 <div class="l2" id="cInfo"></div>
 <div class="pistas" id="cPistas"></div>
+<div id="cAyuda"></div>
 <div class="fila"><button id="cPausa">⏸ Pausa del click (manejo a mano)</button></div></div>
 
 <div class="cab"><span>Cabezas:</span><button data-pos="techo">Techo</button><button data-pos="escenario">Escenario</button><button data-pos="publico">Público</button></div>
@@ -618,7 +627,8 @@ function pintarClick(c){
   $('vu').firstChild.style.width = Math.min(100, c.nivel) + '%';
   $('cBpm').textContent = c.corriendo && c.bpm ? c.bpm + ' BPM' : '';
   $('cInfo').textContent = c.corriendo ? (pista ? pista.t : '') + ' · ' + mmss(c.seg) + (c.cue ? ' · ' + c.cue.split(' \u00b7 ').pop() : '') + (c.proximaEn >= 0 ? ' · próxima canción en ' + mmss(c.proximaEn) : '')
-    : (c.base ? 'Sin pista: luz base (fondo suave y frente blanco). ' : '') + 'La próxima pista es: ' + (sig ? sig.t : '—') + '. Si es otra, tócala abajo.';
+    : (c.base ? 'Sin pista: luz base (fondo suave y frente blanco).' : '');
+  pintarProx(c, pista, sig);
   $('est').classList.toggle('no', !!ORDEN[idx] && ORDEN[idx].grupo === 'Previa' && !c.base);
   document.querySelectorAll('#cPistas button').forEach(b => { b.classList.toggle('corre', c.corriendo && b.dataset.p === c.mix); b.classList.toggle('sigue', !c.corriendo && b.dataset.p === c.armado); });
   clickPausa = !c.siguiendo; $('cPausa').classList.toggle('on', clickPausa); $('cPausa').textContent = clickPausa ? '▶ Volver a seguir el click' : '⏸ Pausa del click (manejo a mano)';
@@ -626,6 +636,23 @@ function pintarClick(c){
   if (c.programas !== PISTAS.length && !enviarPrograma.k){ enviarPrograma.k = 1; enviarPrograma().finally(() => enviarPrograma.k = 0); }
   if ($('cCanal') !== document.activeElement) $('cCanal').value = c.canal;
   if ($('cDisp') !== document.activeElement) $('cDisp').value = String(c.dispositivo);
+}
+// la pista que espera (sin pista sonando) o la que suena, grande; el aviso del notebook si suena otra, empezo de nuevo o no calza
+function pintarProx(c, pista, sig){
+  const nom = id => { const p = PISTAS.find(x => x.id === id); return '«' + (p ? p.t : id) + '»'; };
+  const px = $('cProx'); px.innerHTML = '';
+  const b = document.createElement('b'); b.textContent = c.corriendo ? (pista ? pista.t : '—') : (sig ? sig.t : '—');
+  px.append(c.corriendo ? 'SUENA: ' : 'PISTA QUE VIENE: ', b);
+  if (c.corriendo && c.grilla) px.append(' · golpe ' + c.golpes);
+  const sm = document.createElement('small'); sm.textContent = c.corriendo ? (c.grilla ? 'Enganchada al click (golpe a golpe).' : 'Contando cada golpe del click.') : 'El notebook espera esta pista. Si viene otra, se engancha sola a la que suene.'; px.appendChild(sm);
+  const [tipo, m, antes] = (c.aviso || '').split('|'), av = $('cAviso');
+  const txt = tipo === 'otra' ? '⚠ Esperaba ' + nom(antes) + ' y suena ' + nom(m) + ': las luces se engancharon a ' + nom(m) + '. Si no es, toca la pista que suena.'
+    : tipo === 'reinicio' ? '⚠ ' + nom(m) + ' empezó de nuevo: las luces volvieron a su comienzo.'
+    : tipo === 'nocalza' ? '⚠ La cuenta no calza con ninguna pista: las luces van con ' + nom(m) + ' contando golpes. Si es otra, tócala.'
+    : tipo === 'perdida' ? '⚠ El click dejó de calzar con ' + nom(m) + '. Si empezó de nuevo o es otra, toca la pista que suena.'
+    : tipo === 'corte' ? 'Se cortó el click y volvió: ' + nom(m) + ' sigue donde iba. Si empezó de nuevo, toca ' + nom(m) + '.' : '';
+  av.textContent = txt; av.className = txt ? (tipo === 'corte' ? 'si info' : 'si') : '';
+  $('cAyuda').textContent = c.corriendo ? '¿Suena otra pista o empezó de nuevo? Tócala: las luces se enganchan desde su última cuenta.' : 'Si la que viene es otra, tócala.';
 }
 async function clickPoll(){ try { pintarClick(await get('/api/click')); } catch(e){ $('cEst').textContent = 'Click: sin conexión con el notebook'; $('cLlega').className = ''; $('cLlega').textContent = '○ No llega el click'; } }
 $('cPausa').onclick = () => get('/api/click?seguir=' + (clickPausa ? '1' : '0')).then(pintarClick).catch(() => {});
