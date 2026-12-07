@@ -218,4 +218,4 @@ Total: 161 cambios, 145 con respaldo (voz, repeticion u original) y 16 DUDOSOS.
    Interludio 3 (riff)            compas 85                dura 12 comp.  segun: voz                          (antes: Estrofa 6 en el compas 86)
    Coro final                     compas 97                dura 16 comp.  segun: voz + repeticion             (antes: Coro 1 en el compas 98)
 
-Sexo y Don't Stop Believin': sin grabacion del ensayo, siguen con el bpm del disco (SUPUESTOS).
+Sexo: pista con solo click, partes SUPUESTAS por compas. Don't Stop Believin': pista definitiva (7 dic), partes SUPUESTAS estimadas con el audio y cuadradas al click (falta que Cote las marque en el simulador).

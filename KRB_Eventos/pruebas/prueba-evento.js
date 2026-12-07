@@ -46,6 +46,24 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
     const out = execSync(`cd ${tmp} && mono golpecue.exe`).toString().trim();
     revisa('Click', 'un cambio con numero de golpe (CUE|g|N) se pone justo en ese golpe del click', out === 'A 9\nB 13', out.replace(/\n/g, ', '));
   } catch(e){ revisa('Click', 'prueba de cambios por numero de golpe', false, String(e.stdout || e.message)); }
+  // click con voz encima (pistas definitivas, 7 dic): con la grilla de la pista (GRID|) el motor cuenta los golpes exactos y pone cada
+  // cambio en su golpe; sin grilla, la misma voz le hace contar golpes de mas (asi se ve que la prueba tiene voz de verdad)
+  try { execSync(`mcs -r:${tmp}/krb.dll -out:${tmp}/vozgrilla.exe ${path.join(__dirname, 'vozgrilla.cs')}`, { stdio: 'pipe' });
+    const corre = arg => execSync(`cd ${tmp} && mono vozgrilla.exe ${arg}`).toString().trim().split('\n').map(l => l.split(' '));
+    for (const fr of [1024, 256]){
+      const con = corre('con ' + fr), sin = corre('sin ' + fr), gol = o => o.find(l => l[0] === 'GOLPES') || [], cues = con.filter(l => l[0] === 'CUE');
+      revisa('Click', `click con voz encima (búferes de ${fr}): con la grilla cuenta los golpes exactos (también 2 que no suenan) y cada cambio cae en su golpe (menos de 30 ms)`,
+        gol(con)[1] === gol(con)[2] && (con.find(l => l[0] === 'GRILLA') || [])[1] === '1' && cues.length === 3 && cues.every(l => Math.abs(+l[3]) < 30),
+        `golpes ${gol(con)[1]} de ${gol(con)[2]}; cambios ${cues.map(l => l[1] + ' golpe ' + l[2] + ': ' + l[3] + ' ms').join(', ')}`);
+      revisa('Click', `click con voz encima (búferes de ${fr}): sin grilla, el detector solo se equivoca (la prueba tiene voz de verdad)`, Math.abs(+gol(sin)[1] - +gol(sin)[2]) >= 5, `sin grilla: ${gol(sin)[1]} de ${gol(sin)[2]}`);
+    }
+  } catch(e){ revisa('Click', 'prueba del click con voz', false, String(e.stdout || e.message)); }
+  // corte del click sin luz base (despues de Apagar): al volver sigue la misma pista en su golpe, no salta a la siguiente
+  try { execSync(`mcs -r:${tmp}/krb.dll -out:${tmp}/vuelve.exe ${path.join(__dirname, 'vuelve.cs')}`, { stdio: 'pipe' });
+    const out = execSync(`cd ${tmp} && mono vuelve.exe`).toString().trim().split('\n').map(l => l.split(' ')), f = out.find(l => l[0] === 'FIN') || [], c = out.find(l => l[0] === 'CORTE') || [];
+    revisa('Click', 'corte de 7 s del click sin luz base: la pista se da por terminada y al volver el click sigue la misma (enganchada a su grilla), no salta a la siguiente',
+      c[1] === '0' && f[1] === 'a' && +f[2] >= 27 && +f[2] <= 30 && f[3] === '1', out.map(l => l.join(' ')).join(', '));
+  } catch(e){ revisa('Click', 'prueba del corte sin luz base', false, String(e.stdout || e.message)); }
   // el programa de las pistas finales trae cambios por golpe, en orden
   { const txt = fs.readFileSync(path.join(DIR, 'programa.js'), 'utf8'), nf = (txt.match(/final:true/g) || []).length;
     const gs = (txt.match(/, g:\d+/g) || []).length;
@@ -260,7 +278,14 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   revisa('Previa', 'en la Previa el canal de estrobo de focos y cabezas queda sin estrobo aunque se lo pidan', mu.s.every(q => EC.every(c => v(q[1], c) === OFF[c])), EC.join(','));
 
   // ---------- 5. Click (golpes simulados, programa con los tiempos achicados: 1 s del show = 0,02 s) ----------
-  await p.evaluate(() => { PISTAS.forEach(x => { x.c = x.c.filter((c, k, l) => k === 0 || c[1] !== l[k - 1][1]).map(([s, n]) => [Math.round(s * 0.02 * 10) / 10, n]); x.dur = Math.round(x.dur * 0.02 * 10) / 10; x.cuenta = 0; }); return enviarPrograma(); });
+  // el programa que el panel manda al notebook lleva la grilla del click de cada pista definitiva, y sus cambios por golpe caen dentro
+  const gc = await p.evaluate(() => PISTAS.filter(x => x.final).map(x => [x.id, typeof GRILLA_CLICK !== 'undefined' && GRILLA_CLICK[x.id] ? GRILLA_CLICK[x.id].length : 0,
+    Math.max(0, ...cuesDe(x).map(c => c.golpe || 0))]).concat([['GRID', (programaTxt().match(/^GRID\|/gm) || []).length, 0]]));
+  const gcF = gc.filter(r => r[0] !== 'GRID'), gcT = gc.find(r => r[0] === 'GRID');
+  revisa('Click', 'cada pista definitiva lleva al notebook la grilla de su click (GRID|) y sus cambios por golpe caen dentro de ella',
+    gcF.length >= 8 && gcF.every(([, n, mx]) => n > 8 && mx <= n) && gcT[1] === gcF.length, gc.map(r => r.join(':')).join(' '));
+  // (los golpes simulados van cada 350 ms: sin las grillas reales de las pistas, que son para el click de verdad)
+  await p.evaluate(() => { if (typeof GRILLA_CLICK !== 'undefined') Object.keys(GRILLA_CLICK).forEach(k => delete GRILLA_CLICK[k]); PISTAS.forEach(x => { x.c = x.c.filter((c, k, l) => k === 0 || c[1] !== l[k - 1][1]).map(([s, n]) => [Math.round(s * 0.02 * 10) / 10, n]); x.dur = Math.round(x.dur * 0.02 * 10) / 10; x.cuenta = 0; }); return enviarPrograma(); });
   let golpeando = false, gT = null;
   const golpear = on => { golpeando = on; clearInterval(gT); if (on) gT = setInterval(() => get('/api/click?simular=1').catch(() => {}), 350); };
   const ck = () => get('/api/click');

@@ -589,6 +589,9 @@ function programaTxt(){
   // luz base sin cancion (Code 0 / Cote, 7 dic): el notebook la pone al abrir, al terminar cada pista y al volver de la pausa
   if (typeof BASE !== 'undefined' && BASE){ L.push('BASE|' + BASE.grupo + ' \u00b7 ' + BASE.t); lineasDe(BASE).forEach(l => L.push(l)); }
   PISTAS.forEach(p => { L.push('MIX|' + p.id + '|' + p.t + '|' + Math.round((cuentaDe(p) + p.dur) * 10) / 10);
+    // grilla del click (pistas definitivas, 7 dic): la hora de cada golpe (ms desde el primero de la cuenta), para que la voz no
+    // cambie la cuenta de golpes (el motor sigue su reloj y solo acepta golpes a +-30 ms de su hora)
+    if (typeof GRILLA_CLICK !== 'undefined' && GRILLA_CLICK[p.id]) L.push('GRID|' + GRILLA_CLICK[p.id].join(','));
     cuesDe(p).forEach(({seg, golpe, n, parte}) => { const i = porN(n), m = ORDEN[i], mp = conParte(m, parte);
       L.push('CUE|' + (golpe ? 'g|' + golpe : 's|' + seg) + '|' + i + '|' + m.grupo + ' \u00b7 ' + m.t + (parte && parte.parte ? ' \u00b7 ' + parte.parte : '')); lineasDe(mp).forEach(l => L.push(l)); }); });
   return L.join('\n');

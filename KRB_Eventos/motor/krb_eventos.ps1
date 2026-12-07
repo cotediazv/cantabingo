@@ -887,7 +887,7 @@ namespace KRB {
      Si vuelve antes de 20 s y la pista no habia terminado (faltaban mas de 15 s; si no se sabe el largo, si duro menos de 150 s),
      sigue la misma (fue un corte del cable); si no, parte la pista siguiente. */
   public class ClickCue { public double Seg = 0; public int Golpe = -1; public int Escena; public string Nombre = "", Lineas = ""; }
-  public class ClickMix { public string Id = "", Nombre = ""; public double Dur = 0; public List<ClickCue> Cues = new List<ClickCue>(); }
+  public class ClickMix { public string Id = "", Nombre = ""; public double Dur = 0; public List<ClickCue> Cues = new List<ClickCue>(); public double[] Grilla; }
   public static class Click {
     [StructLayout(LayoutKind.Sequential, Pack = 2)]
     struct WAVEFORMATEX { public ushort wFormatTag, nChannels; public uint nSamplesPerSec, nAvgBytesPerSec; public ushort nBlockAlign, wBitsPerSample, cbSize; }
@@ -973,10 +973,22 @@ namespace KRB {
     }
 
     // Detector de golpes (se prueba aparte con el click del MIX 1): sube rapido sobre su piso y sobre la mitad del pico reciente.
+    // Filtro del canal del click (7 dic, pistas definitivas: el canal del click trae tambien la voz de guia de los musicos). El click
+    // de las pistas es un tono corto de unos 1.200-1.250 Hz: un pasa-banda ahi deja el click casi entero y le quita a la voz casi todo
+    // lo que tiene (su tono va de 100 a 400 Hz y sus "eses" sobre 4 kHz). Filtro = false lo apaga.
+    public static bool Filtro = true; public static double FiltroHz = 1230, FiltroQ = 2;
+    static double fb0, fb2, fa1, fa2; static int fRate = 0; static double fHz = 0, fQ = 0; static double[] fz = new double[4];
+    static double Bq(double x, int k) { double y = fb0 * x + fz[k]; fz[k] = -fa1 * y + fz[k + 1]; fz[k + 1] = fb2 * x - fa2 * y; return y; }
     public static void Procesar(short[] m, int frames, int canales, int rate, double tFin) {
       double caePico = Math.Pow(0.5, 1.0 / (rate * 4.0)), cePiso = 1.0 / (rate * 0.5);
+      if (Filtro && (rate != fRate || FiltroHz != fHz || FiltroQ != fQ)) {
+        double w = 2 * Math.PI * FiltroHz / rate, al = Math.Sin(w) / (2 * FiltroQ), a0 = 1 + al;
+        fb0 = al / a0; fb2 = -al / a0; fa1 = -2 * Math.Cos(w) / a0; fa2 = (1 - al) / a0; fRate = rate; fHz = FiltroHz; fQ = FiltroQ; Array.Clear(fz, 0, 4);
+      }
       for (int i = 0; i < frames; i++) {
-        double l = Math.Abs(m[i * canales] / 32768.0), r = canales > 1 ? Math.Abs(m[i * canales + 1] / 32768.0) : l;
+        double lv = m[i * canales] / 32768.0, rv = canales > 1 ? m[i * canales + 1] / 32768.0 : lv;
+        if (Filtro) { lv = Bq(lv, 0); rv = Bq(rv, 2); }
+        double l = Math.Abs(lv), r = Math.Abs(rv);
         double x = Canal == "derecho" ? r : Canal == "ambos" ? Math.Max(l, r) : l;
         pico = Math.Max(x, pico * caePico);
         piso += (x - piso) * cePiso;
@@ -988,43 +1000,110 @@ namespace KRB {
           armadoDet = false;
         } else if (!armadoDet && x < umbral * 0.4) armadoDet = true;
       }
+      // con grilla: los golpes que ya pasaron sin oirse (voz encima, silencio corto) cuentan igual, con el reloj del motor
+      ClickCue f = null;
+      lock (CL) { if (corriendo && grilla != null) { int k0 = grK; AvanzarGrilla(tFin); if (grK != k0) f = SiguienteCue(tFin); } }
+      if (f != null) Disparar(f);
     }
     static double ultGolpeDet = -100;
     public static int Detectados = 0;
 
-    // Para partir (o volver) se piden 4 golpes seguidos a tempo parejo (entre 40 y 400 golpes por minuto): asi un ruido o un
-    // golpe suelto antes de la pista no la hace partir. La cuenta parte desde el primero de esos 4.
+    // Para partir (o volver) se piden 4 golpes a tempo parejo (entre 40 y 400 golpes por minuto): asi un ruido o un golpe suelto
+    // antes de la pista no la hace partir. La cuenta parte desde el primero de esos 4. Con la voz de guia en el canal del click
+    // (pistas definitivas, 7 dic) puede haber golpes falsos entre medio: se buscan los 4 entre los candidatos de los ultimos 4 s
+    // (si no son seguidos, el tempo tiene que ser mas parejo: 6 %).
     static List<double> candidatos = new List<double>();
+    // Enganche a la grilla (Code 0 / Cote, 7 dic): la pista trae en el programa la hora de cada golpe de su click (GRID|, medida en la
+    // pista sin voz). Si la cuenta calza con la grilla de la pista que va, el motor sigue su propio reloj: cuenta cada golpe a su hora
+    // y con los golpes que oye a +-30 ms de su hora corrige la deriva de a poco; cualquier otro sonido (la voz) se ignora. Si un golpe
+    // no se oye (voz encima, silencio corto), cuenta igual. Al volver de un corte se engancha si el golpe cae a +-60 ms de un esperado.
+    public const double Ventana = 0.06, Acepta = 0.03, Adelanto = 0.015, SilencioGrilla = 6;
+    static double[] grilla = null; static int grK = 0, grOido = -9; static double grT0 = 0;
+    static void AvanzarGrilla(double hasta) {
+      while (grilla != null && grK < grilla.Length && grT0 + grilla[grK] <= hasta) { grK++; golpes = grK; }
+    }
+    static bool Parejos(double a, double b, double c, double d, double tol) {
+      double a1 = b - a, a2 = c - b, a3 = d - c, mn = Math.Min(a1, Math.Min(a2, a3)), mx = Math.Max(a1, Math.Max(a2, a3));
+      return mn >= 0.15 && mx <= 1.5 && mx <= mn * tol;
+    }
+    // Los 4 golpes de la partida, terminando en el ultimo candidato. 2: calzan con los 4 primeros de la grilla de la pista armada
+    // (+-30 ms; entre medio puede haber golpes falsos, p. ej. la voz; gana el que parte mas temprano). 1: los ultimos 4 seguidos a
+    // tempo parejo (como antes; si la pista armada tiene grilla y es su mismo tempo, se espera unos golpes a que calce). 0: nada.
+    static int esperaGrilla = 0;
+    static bool Parejos8() {
+      int n = candidatos.Count; if (n < 8) return false; double mn = 9, mx = 0;
+      for (int i = n - 7; i < n; i++) { double x = candidatos[i] - candidatos[i - 1]; mn = Math.Min(mn, x); mx = Math.Max(mx, x); }
+      return mn >= 0.15 && mx <= 1.5 && mx <= mn * 1.18;
+    }
+    static int Cuatro(double[] g, out double a, out double b, out double c) {
+      a = b = c = 0; int n = candidatos.Count; if (n < 4) return 0; double d = candidatos[n - 1];
+      if (g != null && g.Length > 4) {
+        double g1 = g[1] - g[0], g2 = g[2] - g[0], g3 = g[3] - g[0];
+        for (int i = 0; i < n - 3; i++) { if (Math.Abs(d - candidatos[i] - g3) >= 0.03) continue;
+          for (int j = i + 1; j < n - 2; j++) { if (Math.Abs(candidatos[j] - candidatos[i] - g1) >= 0.03) continue;
+            for (int k = j + 1; k < n - 1; k++) if (Math.Abs(candidatos[k] - candidatos[i] - g2) < 0.03) { a = candidatos[i]; b = candidatos[j]; c = candidatos[k]; return 2; } } }
+      }
+      if (!Parejos(candidatos[n - 4], candidatos[n - 3], candidatos[n - 2], d, 1.18)) return 0;
+      if (g != null && g.Length > 4) {
+        if (Math.Abs((d - candidatos[n - 4]) / (g[3] - g[0]) - 1) < 0.08) { if (++esperaGrilla <= 6) return 0; }
+        // otro tempo que el de la grilla (silabas de la voz antes de la cuenta): para partir sin grilla se piden 8 golpes parejos seguidos
+        else if (!Parejos8()) return 0;
+      }
+      a = candidatos[n - 4]; b = candidatos[n - 3]; c = candidatos[n - 2]; return 1;
+    }
     public static void Golpe(double t) {
-      ClickCue fuego = null, reFuego = null; string nomMix = null;
+      ClickCue fuego = null, reFuego = null; string nomMix = null, nota = null;
       lock (CL) {
         Detectados++;
+        if (corriendo && grilla != null) {
+          // enganchado: el golpe esperado mas cercano (el que ya conto el reloj o el que viene); si no esta a +-30 ms, se ignora
+          int jb = -1; double mejor = 1e9;
+          for (int q = Math.Max(0, grK - 1); q < Math.Min(grilla.Length, grK + 2); q++) { double e = Math.Abs(t - grT0 - grilla[q]); if (e < mejor) { mejor = e; jb = q; } }
+          if (jb < 0 || mejor > Acepta) return;
+          double err = t - grT0 - grilla[jb]; grT0 += Math.Max(-0.01, Math.Min(0.01, err * 0.5));
+          if (jb == grOido + 1) { interv[nInt % interv.Length] = t - ultGolpe; nInt++; }
+          grOido = jb; ultGolpe = t;
+          // un sonido que llega mas de 15 ms antes de la hora (la voz justo antes del golpe) no adelanta la cuenta: ese golpe lo cuenta el reloj
+          if (jb + 1 > grK && err >= -Adelanto) { grK = jb + 1; golpes = grK; fuego = SiguienteCue(t); }
+        } else {
         if (!corriendo) {
-          if (candidatos.Count > 0 && t - candidatos[candidatos.Count - 1] > 1.6) candidatos.Clear();
-          candidatos.Add(t); if (candidatos.Count > 4) candidatos.RemoveAt(0);
-          if (candidatos.Count < 4) return;
-          double a1 = candidatos[1] - candidatos[0], a2 = candidatos[2] - candidatos[1], a3 = candidatos[3] - candidatos[2];
-          double mn = Math.Min(a1, Math.Min(a2, a3)), mx = Math.Max(a1, Math.Max(a2, a3));
-          if (mn < 0.15 || mx > 1.5 || mx > mn * 1.18) return;
-          double tp = candidatos[0], t3 = candidatos[2]; candidatos.Clear();
-          ultGolpe = t3;
+          candidatos.Add(t); candidatos.RemoveAll(x => t - x > 4.0);
           bool sigue = actual >= 0 && actual < mixes.Count && t - finRun < VueltaSeg && (mixes[actual].Dur <= 0 ? tFinRun < 150 : tFinRun < mixes[actual].Dur - 15);
+          double[] ga = !sigue && mixes.Count > 0 ? mixes[Math.Max(0, Math.Min(armado, mixes.Count - 1))].Grilla : null;
+          double tp, tb, tc; int como = Cuatro(ga, out tp, out tb, out tc); if (como == 0) return;
+          candidatos.Clear(); esperaGrilla = 0;
+          ultGolpe = tc;
           if (sigue) Bitacora.Anotar("Click: volvio despues de " + (t - finRun).ToString("0.0") + " s; sigue " + mixes[actual].Nombre);
+          if (sigue && grilla != null) {
+            // con grilla: si el golpe cae en un golpe esperado de la misma pista (fue un corte del cable), sigue desde ahi
+            int k = 0; while (k < grilla.Length - 1 && grT0 + grilla[k] < t - Ventana) k++;
+            if (Math.Abs(t - grT0 - grilla[k]) <= Ventana) { grT0 = t - grilla[k]; grK = k + 1; golpes = grK; grOido = k; ultGolpe = t; corriendo = true; nota = "Click: sigue enganchado a la grilla en el golpe " + grK; }
+            else { grilla = null; nota = "Click: al volver no calza con la grilla: cuenta cada golpe"; }
+          }
           // si mientras tanto entro la luz base, vuelve la parte que iba
           if (sigue && BaseActiva && Siguiendo && proxCue > 0 && proxCue <= mixes[actual].Cues.Count) reFuego = mixes[actual].Cues[proxCue - 1];
-          else {
+          else if (!sigue) {
             if (mixes.Count == 0) { ultGolpe = t; return; }
             actual = Math.Max(0, Math.Min(armado, mixes.Count - 1)); t0 = tp; proxCue = 0; golpes = 3; nInt = 0;
             armado = actual + 1 < mixes.Count ? actual + 1 : actual;
             nomMix = mixes[actual].Nombre;
+            grilla = null;
+            if (como == 2) { grilla = ga; grT0 = tp - ga[0]; nota = "Click: enganchado a la grilla de " + nomMix + " (" + ga.Length + " golpes)"; }
+            else if (ga != null) nota = "Click: la cuenta no calza con la grilla de " + nomMix + ": cuenta cada golpe";
           }
+          if (grilla != null && corriendo) { fuego = SiguienteCue(t); if (fuego == null) fuego = reFuego; }
+          if (grilla != null && !corriendo) { grK = 4; golpes = 4; grOido = 3; ultGolpe = t; corriendo = true; fuego = SiguienteCue(t); if (fuego == null) fuego = reFuego; }
           corriendo = true;
         }
-        if (golpes > 0) { interv[nInt % interv.Length] = t - ultGolpe; nInt++; }
-        golpes++; ultGolpe = t;
-        fuego = SiguienteCue(t); if (fuego == null) fuego = reFuego;
+        if (grilla == null) {
+          if (golpes > 0) { interv[nInt % interv.Length] = t - ultGolpe; nInt++; }
+          golpes++; ultGolpe = t;
+          fuego = SiguienteCue(t); if (fuego == null) fuego = reFuego;
+        }
+        }
       }
       if (nomMix != null) Bitacora.Anotar("Click: parte " + nomMix);
+      if (nota != null) Bitacora.Anotar(nota);
       if (fuego != null) Disparar(fuego);
     }
     // la ultima cue que ya debio partir (si hay varias atrasadas, solo la ultima)
@@ -1042,7 +1121,7 @@ namespace KRB {
       while (true) {
         Thread.Sleep(50); ClickCue f = null; double t = Reloj.Elapsed.TotalSeconds; bool termino = false; string nom = "";
         lock (CL) {
-          if (corriendo && t - ultGolpe > SilencioSeg) { corriendo = false; finRun = ultGolpe; tFinRun = ultGolpe - t0; termino = true; nom = actual >= 0 && actual < mixes.Count ? mixes[actual].Nombre : ""; }
+          if (corriendo && t - ultGolpe > (grilla != null && grK < grilla.Length ? SilencioGrilla : SilencioSeg)) { corriendo = false; finRun = ultGolpe; tFinRun = ultGolpe - t0; termino = true; nom = actual >= 0 && actual < mixes.Count ? mixes[actual].Nombre : ""; }
           else if (corriendo) f = SiguienteCue(t);
         }
         if (termino) { Bitacora.Anotar("Click: se detuvo (" + nom + ", a los " + tFinRun.ToString("0") + " s)."); if (!PonerBase("termino la pista")) Bitacora.Anotar("Click: las luces quedan como estan."); }
@@ -1053,7 +1132,9 @@ namespace KRB {
     public static void Armar(string id) {
       ClickCue f = null;
       lock (CL) { int i = mixes.FindIndex(x => x.Id == id); if (i < 0) return;
-        if (corriendo) { actual = i; proxCue = 0; armado = i + 1 < mixes.Count ? i + 1 : i; f = SiguienteCue(Reloj.Elapsed.TotalSeconds); }
+        if (corriendo) { actual = i; proxCue = 0; armado = i + 1 < mixes.Count ? i + 1 : i;
+          if (grilla != null) { grilla = mixes[i].Grilla; grK = 0; if (grilla != null) AvanzarGrilla(Reloj.Elapsed.TotalSeconds); }
+          f = SiguienteCue(Reloj.Elapsed.TotalSeconds); }
         else armado = i; }
       Bitacora.Anotar("Click: " + (f != null || corriendo ? "ahora corre " : "la proxima pista sera ") + id);
       if (f != null) Disparar(f);
@@ -1084,6 +1165,10 @@ namespace KRB {
         if (x.StartsWith("MIX|")) { enBase = false; if (c != null) { c.Lineas = lin.ToString(); lin.Length = 0; c = null; }
           string[] q = x.Split('|'); m = new ClickMix(); m.Id = q.Length > 1 ? q[1] : ""; m.Nombre = q.Length > 2 ? q[2] : m.Id;
           double d; if (q.Length > 3 && double.TryParse(q[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d)) m.Dur = d; l.Add(m); continue; }
+        if (x.StartsWith("GRID|") && m != null) {   // hora de cada golpe del click (ms desde el primero), medida en la pista sin voz
+          string[] q = x.Substring(5).Split(','); List<double> g = new List<double>(); int v;
+          foreach (string z in q) if (int.TryParse(z, out v)) g.Add(v / 1000.0);
+          m.Grilla = g.Count > 4 ? g.ToArray() : null; continue; }
         if (x.StartsWith("CUE|") && m != null) { if (c != null) { c.Lineas = lin.ToString(); lin.Length = 0; }
           string[] q = x.Split(new char[] { '|' }, 5); c = new ClickCue(); double v; int e;
           if (q.Length > 2 && double.TryParse(q[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v)) { if (q[1] == "g") c.Golpe = (int)v; else c.Seg = v; }
@@ -1093,6 +1178,7 @@ namespace KRB {
       if (c != null) c.Lineas = lin.ToString();
       bool primera = false;
       lock (CL) { mixes = l; if (armado >= l.Count) armado = 0; if (actual >= l.Count) { actual = -1; corriendo = false; }
+        if (grilla != null) grilla = actual >= 0 && actual < l.Count ? l[actual].Grilla : null;
         BaseNombre = bNom; BaseLineas = bLin.ToString(); if (BaseLineas != "" && !basePuesta) { basePuesta = true; primera = true; } }
       if (guardar) try { File.WriteAllText(Path.Combine(Web.Root, "programa.txt"), p); } catch {}
       if (primera) PonerBase("al abrir el programa");
@@ -1113,7 +1199,8 @@ namespace KRB {
         b.Append(",\"mix\":\"").Append(ma != null ? Esc(ma.Id) : "").Append("\",\"mixNombre\":\"").Append(ma != null ? Esc(ma.Nombre) : "").Append("\"");
         b.Append(",\"armado\":\"").Append(armado < mixes.Count ? Esc(mixes[armado].Id) : "").Append("\",\"cue\":\"").Append(Esc(cueAct)).Append("\"");
         b.Append(",\"proximaEn\":").Append(Math.Round(prox).ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(",\"programas\":").Append(mixes.Count);
-        b.Append(",\"conBase\":").Append(BaseLineas != "" ? "true" : "false").Append(",\"base\":").Append(BaseActiva && !corriendo ? "true" : "false").Append(",\"baseN\":").Append(BaseN).Append("}");
+        b.Append(",\"conBase\":").Append(BaseLineas != "" ? "true" : "false").Append(",\"base\":").Append(BaseActiva && !corriendo ? "true" : "false").Append(",\"baseN\":").Append(BaseN);
+        b.Append(",\"grilla\":").Append(corriendo && grilla != null ? "true" : "false").Append("}");
         return b.ToString();
       }
     }
