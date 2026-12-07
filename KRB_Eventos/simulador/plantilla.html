@@ -514,6 +514,10 @@ const AL_TIEMPO = ['corte', 'golpe', 'redoble'], ADEL = 0.05;   // la parte entr
 const MK = {}, mkPila = {}; let mkDb = null, mkPend = {}, mkT = {}, mkSel = null;
 const escH = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 try { const g = JSON.parse(localStorage.getItem('krb-marcas') || '{}'); Object.assign(MK, g); } catch(e){}
+// pistas finales con click (7 dic): las marcas guardadas en este aparato sobre el audio del ensayo ya no calzan; quedan las del
+// programa (ya corridas a la pista final) hasta que lleguen las guardadas
+let mkMarco = {}; try { mkMarco = JSON.parse(localStorage.getItem('krb-marcas-marco') || '{}'); } catch(e){}
+SHOW.PISTAS.forEach(p => { if (p.final && MK[p.id] && mkMarco[p.id] !== 'final' && !MK[p.id].some(m => m.golpe)) delete MK[p.id]; });
 function cancionEn(p, x){ let n = p.c[0][1]; p.c.forEach(([seg, nn]) => { if (x >= seg - 0.1) n = nn; }); return n; }
 // al compas (tiempo 1) o, con alTiempo, al tiempo mas cercano
 function cuadrar(p, x, alTiempo){
@@ -559,11 +563,12 @@ function aplicar(id){ const p = PISTAS.find(q => q.id === id); if (!p) return;
 function setSave(clase, txt, det){ const e = $('mkSave'); e.className = 'mkb-save ' + clase; e.textContent = txt; $('mkGuardado').textContent = det || txt; }
 function guardar(id){
   aplicar(id);
-  let local = true; try { localStorage.setItem('krb-marcas', JSON.stringify(MK)); } catch(e){ local = false; }
+  let local = true; try { localStorage.setItem('krb-marcas', JSON.stringify(MK));
+    const pf = PISTAS.find(x => x.id === id); if (pf && pf.final){ mkMarco[id] = 'final'; localStorage.setItem('krb-marcas-marco', JSON.stringify(mkMarco)); } } catch(e){ local = false; }
   if (!mkDb){ setSave('mal', 'NO se guardó en la página', local ? 'Guardado solo en este aparato: la base de la página no está disponible aquí. Usa «Copiar mis marcas».' : 'No se pudo guardar. Usa «Copiar mis marcas».'); return; }
   mkPend[id] = true; setSave('va', 'Guardando…'); clearTimeout(mkT[id]);
   mkT[id] = setTimeout(async () => { const p = PISTAS.find(q => q.id === id);
-    try { await mkDb.doc('marcas/' + id).set({ pista: id, titulo: p ? p.t : id, marcas: (MK[id] || []).map(x => Object.assign({}, x)), actualizado: new Date().toISOString() });
+    try { await mkDb.doc('marcas/' + id).set(Object.assign({ pista: id, titulo: p ? p.t : id, marcas: (MK[id] || []).map(x => Object.assign({}, x)), actualizado: new Date().toISOString() }, p && p.final ? { marco: 'final' } : {}));   // marco final: marcas sobre el audio de la pista final con click (7 dic)
       mkPend[id] = false; setSave('ok', 'Guardado ✓', 'Guardado ✓ (' + (MK[id] || []).length + ' marcas de ' + (p ? p.t : id) + ')'); }
     catch(e){ mkPend[id] = false; setSave('mal', 'NO se guardó', 'No se pudo guardar (' + (e && e.code || 'error') + '). Queda en este aparato: usa «Copiar mis marcas».'); } }, 500);
 }
@@ -612,7 +617,7 @@ function pintarMarcas(){
     return `<div class="mk-row mk-det"><span class="t">${escH(n + ' · ' + (par && par.parte ? par.parte : ''))}<br><small>${par && par.cp ? 'compás ' + par.cp + (par.tp > 1 ? ' tiempo ' + par.tp : '') + ' · ' : ''}${mmss(seg)} · ${seg <= 0.001 ? 'parte con el click' : `<span class="${ok ? 'conf' : 'dud'}">${ok ? 'CONFIRMADO' : 'DUDOSO'}</span>`}${par && par.fu ? ' · según: ' + escH(par.fu) : ''}</small></span><button data-ir="${seg}" title="Escuchar desde 2 compases antes">▶</button></div>`; }).join('');
   $('mkDet').querySelectorAll('[data-ir]').forEach(el => el.onclick = () => escuchar(+el.dataset.ir));
 }
-$('mkPartes').innerHTML = PB.map(([k, t, tecla, bg, fg]) => `<button class="mkb-parte" data-k="${k}" style="background:${bg};color:${fg}" title="${t} (tecla ${tecla})">${t === 'Instrumental' ? 'Instru&shy;mental' : t === 'Cabezas a los músicos' ? 'Músicos' : t === 'Intro suave' ? 'Intro suave' : t}<small>${tecla}</small></button>`).join('');
+$('mkPartes').innerHTML = PB.map(([k, t, tecla, bg, fg]) => `<button class="mkb-parte" data-k="${k}" style="background:${bg};color:${fg}" title="${t} (tecla ${tecla})">${t === 'Instrumental' ? 'Instru&shy;mental' : t === 'Cabezas a los músicos' ? 'Mú&shy;sicos' : t === 'Intro suave' ? 'Intro suave' : t}<small>${tecla}</small></button>`).join('');
 document.querySelectorAll('.mkb-parte').forEach(b => b.onclick = () => { parteBoton(b.dataset.k); b.blur(); });
 $('mkPista').innerHTML = '<option value="">Elige la pista…</option>' + PISTAS.map(p => `<option value="${p.id}">${escH(p.t)}</option>`).join('');
 $('mkPista').onchange = e => { if (e.target.value) elegir(e.target.value, true); mkSel = null; pintarMarcas(); e.target.blur(); };

@@ -71,7 +71,7 @@ function revisa(que, cond, det){ n++; if (!cond) fallas++; filas.push(`${cond ? 
   revisa('el estado de guardado se ve grande (sin la base de la página: «NO se guardó»)', /NO se/.test(sv[0]) && /mal/.test(sv[1]) && sv[2] >= 18, sv.join(' · '));
   await p.evaluate(() => { navigator.clipboard.writeText = t => { window.__copia = t; return Promise.resolve(); }; }); await p.click('#mkCopiar'); await p.waitForTimeout(150);
   const cp = await p.evaluate(() => window.__copia || '');
-  revisa('Copiar mis marcas da el texto de respaldo', /^MARCAS KRB/.test(cp) && cp.split('\n').length === 4 && /mix1 \d+\.\d{3} golpe c\d+ k\d+ t\d/.test(cp), cp.replace(/\n/g, ' / '));
+  revisa('Copiar mis marcas da el texto de respaldo', /^MARCAS KRB/.test(cp) && cp.split('\n').length === 4 && /mix1 \d+\.\d{3} golpe c\d+ k\d+( t\d)?/.test(cp), cp.replace(/\n/g, ' / '));
   // las marcas quedan al recargar (este aparato) y siguen mandando en la pista
   await p.reload(); await p.waitForTimeout(800); await p.selectOption('#mkPista', 'mix1'); await p.waitForTimeout(200); e = await E();
   revisa('al recargar, las marcas siguen y mandan en la pista', e.mk.length === 3 && e.cc.some(c => /^Coro/.test(c[1] || '') && Math.abs(c[0] - (cu + m4.segundo - 0.05)) < 0.002), (await p.$$('.mkb-m')).length + ' marcas en la lista');
@@ -103,6 +103,11 @@ function revisa(que, cond, det){ n++; if (!cond) fallas++; filas.push(`${cond ? 
   await p.screenshot({ path: path.join(tmp, 'celular.png'), fullPage: false });
   await p.setViewportSize({ width: 1440, height: 900 }); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(200);
   await p.screenshot({ path: path.join(EV, 'botonera.png') });
+  // pistas finales (7 dic): marcas viejas de este aparato (audio del ensayo) en una pista final no se usan; las nuevas si quedan
+  await p.evaluate(() => { localStorage.setItem('krb-marcas', JSON.stringify({ mix1: [{ cancion: 1, compas: 3, tiempo: 1, segundo: 4.5, parte: 'coro' }] })); localStorage.removeItem('krb-marcas-marco'); });
+  await p.reload(); await p.waitForTimeout(800); await p.selectOption('#mkPista', 'mix1'); await p.waitForTimeout(200);
+  const viejas = await p.evaluate(() => [document.querySelectorAll('.mkb-m').length, !!SHOW.PISTAS.find(x => x.id === 'mix1').final]);
+  revisa('marcas viejas del ensayo guardadas en el aparato no se aplican a la pista final', viejas[0] === 0 || !viejas[1], viejas[0] + ' marcas en la lista' + (viejas[1] ? '' : ' (mix1 no es pista final)'));
   revisa('sin errores en la página', !errs.length, errs.slice(0, 3).join(' | '));
   filas.push('', `${n - fallas} de ${n} revisiones OK`); console.log(filas.slice(-1)[0]); console.log('capturas: ' + tmp);
   try { fs.writeFileSync(path.join(EV, 'resultado-botonera.txt'), filas.join('\n') + '\n'); } catch (e) {}

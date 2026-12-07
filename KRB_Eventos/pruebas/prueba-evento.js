@@ -41,6 +41,15 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
     revisa('Click', 'el detector cuenta los golpes del click (fuerte, medio y bajo, con musica y ruido en el canal)', out.length === 3 && out.every(([nv, e, d]) => Math.abs(e - d) <= 1), out.map(([nv, e, d]) => `nivel ${nv}: ${d} de ${e}`).join(', '));
     revisa('Click', '15 s de solo musica en el canal antes del click: ningun golpe falso y la pista no parte', out.length === 3 && out.every(x => x[3] === 0) && out[0][4] === 0, out.map(x => x[3] + '/' + x[4]).join(' '));
   } catch(e){ revisa('Click', 'prueba del detector', false, String(e.stdout || e.message)); }
+  // cambios por numero de golpe (pistas finales con click, 7 dic): CUE|g|N se pone justo en el golpe N
+  try { execSync(`mcs -r:${tmp}/krb.dll -out:${tmp}/golpecue.exe ${path.join(__dirname, 'golpecue.cs')}`, { stdio: 'pipe' });
+    const out = execSync(`cd ${tmp} && mono golpecue.exe`).toString().trim();
+    revisa('Click', 'un cambio con numero de golpe (CUE|g|N) se pone justo en ese golpe del click', out === 'A 9\nB 13', out.replace(/\n/g, ', '));
+  } catch(e){ revisa('Click', 'prueba de cambios por numero de golpe', false, String(e.stdout || e.message)); }
+  // el programa de las pistas finales trae cambios por golpe, en orden
+  { const txt = fs.readFileSync(path.join(DIR, 'programa.js'), 'utf8'), nf = (txt.match(/final:true/g) || []).length;
+    const gs = (txt.match(/, g:\d+/g) || []).length;
+    revisa('Click', 'las pistas finales con click traen cambios por numero de golpe', !nf || gs > 0, nf + ' pistas finales, ' + gs + ' cambios por golpe'); }
   if (fallas) return fin();
 
   // ---------- 2. Sin red hacia afuera, ASCII ----------

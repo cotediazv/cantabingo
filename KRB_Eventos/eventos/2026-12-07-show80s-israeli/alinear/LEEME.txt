@@ -22,3 +22,23 @@ Salida: an/nuevo/<pista>.json, an/nuevo/<pista>.txt (informe) y an/nuevo/<pista>
 
 Prueba: prueba_alinea_gen.py arma una pista final falsa con el ensayo corrido a proposito y
 prueba_alinea_ver.py compara. Resultado en resultado-prueba-alinear.txt.
+
+PISTAS REALES (7 dic: MIX 1 y MIX 2 finales)
+--------------------------------------------
+Pasos que se usaron (con los masters de Cote; los audios no van al repositorio):
+  python3 an_alinea.py mix1 mix1_master.wav marcas.json --rasgo=croma --salto=1.5
+  python3 an_golpes_motor.py mix1 mix1_master.wav
+  python3 an_marcas.py marcas_final.json gen_v9.json ; python3 an_prog.py ; (an_txt2.py, an_firma.py como siempre)
+- Camino de desfases (Viterbi, ventanas de 8 s cada 2 s): mantener el desfase es gratis y saltar cuesta (--salto).
+  --rasgo=croma compara armonia y timbre (croma+mfcc) en vez de solo golpes: con la pista final los golpes solos se
+  confundian entre coros parecidos. --salto_max=N pone tope a los saltos (no se uso al final).
+- Saltos grandes (mas de 3 s) del camino = partes repetidas o recortadas en la pista nueva:
+  repetida: el hueco es la misma musica de antes del salto -> se copian ahi esas marcas (y la parte que estaba sonando);
+  recortada: se quitan las marcas del tramo que ya no esta y sigue la parte que sonaba en ese punto.
+  El informe lo dice como PARTE REPETIDA / PARTE RECORTADA / FINAL MAS LARGO: revisar en el simulador.
+- an_golpes_motor.py corre el MISMO detector del motor (KRB.Click.Procesar, golpes/det.cs compilado con mono contra el C#
+  de motor/krb_eventos.ps1) sobre el click de la pista final: el numero de golpe (g) de cada cambio es el que va a contar
+  el motor. Si el detector ve golpes dudosos (muy juntos o un hueco), desde ahi los cambios van por segundo.
+- El programa: bpm de la pista = el de la cuenta; dur = largo de la pista final; final:true; cada cambio con su g.
+  El panel manda CUE|g|N para los que tienen g (el motor ya lo sabia hacer) y CUE|s|seg para los demas.
+- Audio del simulador: solo el canal de la musica, desde 0,05 s antes del primer golpe de la cuenta (mp3 64k mono).

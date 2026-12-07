@@ -397,14 +397,16 @@ const conRedoble = p => { const r = [], G = typeof GRILLA !== 'undefined' ? (GRI
     if (!sig || sig[1] !== c[1] || !sig[2] || !sig[2].cp || (c[2] && (c[2].p === 'corte' || c[2].p === 'suave' || c[2].redoble)) || ['corte', 'golpe', 'redoble'].includes(sig[2].p) || sig[2].guit) return;
     const g = G.find(x => x.n === sig[1]); if (!g) return; const i = g.f + 4 * (sig[2].cp - 2); if (i < 0 || i >= g.b.length) return;
     const t = Math.round((g.b[i] - 0.05) * 1000) / 1000; if (t - c[0] < 3 * 4 * (g.b[1] - g.b[0]) || t >= sig[0]) return;
-    r.push([t, c[1], Object.assign({}, c[2] || {}, { redoble: true, parte: ((c[2] && c[2].parte) || 'Parte') + ' · redoble' })]); });
+    r.push([t, c[1], Object.assign({}, c[2] || {}, { redoble: true, g: 0, parte: ((c[2] && c[2].parte) || 'Parte') + ' · redoble' })]); });
   return r; };
 // comienzo suave (Cote, 7 dic): durante la cuenta la luz va bajita (parte «suave», como la Previa) desde el primer golpe del click;
 // la musica parte en el golpe siguiente a la cuenta (la cue en el segundo 0 de la musica va por golpe)
 const SUAVE = { p: 'suave', parte: 'Comienzo suave' };
 const cuesDe = p => { const d = cuentaDe(p), r = conRedoble(p);
   if (d && r.length && !(r[0][2] && r[0][2].p === 'suave' && r[0][0] <= 0)) r.unshift([-d, r[0][1], Object.assign({}, SUAVE, { parte: 'Comienzo suave · cuenta' })]);
-  return r.map(([seg, n, parte]) => ({ seg: Math.max(0, Math.round((d + seg) * 1000) / 1000), golpe: d && seg === 0 ? p.cuenta * 4 + 1 : 0, n, parte })); };
+  // pistas finales con click (7 dic): cada cambio que cae en un golpe trae su numero de golpe (g, contado como lo cuenta el motor
+  // desde el primer golpe de la cuenta) y el motor lo pone en ese golpe; los demas van por segundo
+  return r.map(([seg, n, parte]) => ({ seg: Math.max(0, Math.round((d + seg) * 1000) / 1000), golpe: parte && parte.g ? parte.g : (d && seg === 0 ? p.cuenta * 4 + 1 : 0), n, parte })); };
 
 /* ---------- poner un momento ---------- */
 async function poner(i){
