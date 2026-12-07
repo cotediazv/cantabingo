@@ -13,7 +13,7 @@ OK    [Click] pista equivocada: si suena otra pista que la esperada (también de
 OK    [Click] la banda reinicia la pista a la mitad (sin pausa o con 3 s de pausa): se re-engancha desde la cuenta nueva sin quedar corrido — reinicio mix3 0: mix3 46/46 reinicio, reinicio jcge 3: jcge 54/54 reinicio, reinicio koml 3: koml 51/51 reinicio
 OK    [Click] se para la pista y parte otra (fuera de orden): se engancha a la nueva desde su cuenta; si solo se cortó el cable del click, sigue la misma donde iba — otra jcge dsb: dsb 50/50 otra, otra mix4 sexo: sexo 61/61 otra, corte mix2: mix2 135/135 corte
 OK    [Click] reinicio con la cuenta nueva justo sobre los golpes de antes: donde el tempo cambia se re-engancha solo; donde es parejo, el operador toca la pista en el panel y queda en su golpe exacto — coincide mix1: mix1 68/68 reinicio, tecla mix2: mix2 52/52 -, tecla jcge: jcge 54/54 -
-OK    [Click] las pistas finales con click traen cambios por numero de golpe — 8 pistas finales, 587 cambios por golpe
+OK    [Click] las pistas finales con click traen cambios por numero de golpe — 8 pistas finales, 630 cambios por golpe
 OK    [Sin red] krb_eventos.ps1 no abre tunel, no se actualiza, no sube registros, no usa la Sala, OBS ni avisos
 OK    [Sin red] la Sala queda vacia (el motor no pregunta nada a internet)
 OK    [Sin red] el panel y el programa del evento no cargan nada de internet
@@ -46,7 +46,7 @@ OK    [Estrobo] en una cancion el estrobo parpadea mientras se mantiene y se va 
 OK    [Estrobo] el estrobo va solo en laterales: el frente sigue en blanco y el resto no parpadea — frente=true resto=true
 OK    [Estrobo] el canal de estrobo propio de los focos queda en su valor sin estrobo (0 en los PAR, obturador abierto en las Beam)
 OK    [Partes] interludio: estrobo en la bateria y en las cabezas (alternando con movimiento, al publico; juego cruce, frente golpes) — cabezas=true laterales=true publico=true 
-OK    [Partes] estrofa al ritmo: la pared cambia de color o marca el pulso y las cabezas del escenario se mueven mas que las de los atriles — pared=true piso=154 atriles=33
+OK    [Partes] estrofa al ritmo: la pared cambia de color o marca el pulso y las cabezas del escenario se mueven mas que las de los atriles — pared=true piso=153 atriles=33
 OK    [Partes] estrofa (se canta): frente blanco parejo y prendido, sin estrobo, cabezas al techo (Cote: nunca al publico) —  estrobo0=true techo=true
 OK    [Partes] riff de teclado (Take On Me, Cote 6 dic): estrobo solo en la bateria y el frente; pared con color; cabezas sin estrobo y moviendose — estrobo=true cabezasSin=true mueven=true pared=true
 OK    [Cabezas] coro: las cabezas del escenario barren harto de lado y van por encima de la gente (Cote, 6 dic) — alto=true mueve=true
@@ -55,7 +55,7 @@ OK    [Partes] corte: negro con haces blancos finos y quietos de las cabezas (pa
 OK    [Humo] boton Humo: prende y apaga el canal 129 de la maquina — visible=true 255 0
 OK    [Previa] en la Previa no hay estrobo: el boton no lo prende y el notebook rechaza la orden directa — show-cabfig,show-color2,show-color,show-cabcolor,show-cab-cab_piso,show-cab-cab_atriles,show-cabfig,show-color2,show-color,show-cabcolor,show-cab-cab_piso,show-cab-cab_atriles
 OK    [Previa] en la Previa el canal de estrobo de focos y cabezas queda sin estrobo aunque se lo pidan — 2,18,40,56,72,85,98,114
-OK    [Click] cada pista definitiva lleva al notebook la grilla de su click (GRID|) y sus cambios por golpe caen dentro de ella — mix1:2132:2128 mix3:1866:1865 mix2:1452:1437 koml:489:488 mix4:678:673 sexo:625:545 jcge:439:437 dsb:466:449 GRID:8:0
+OK    [Click] cada pista definitiva lleva al notebook la grilla de su click (GRID|) y sus cambios por golpe caen dentro de ella — mix1:2132:2128 mix3:1866:1865 mix2:1452:1437 koml:489:488 mix4:678:673 sexo:625:625 jcge:439:437 dsb:466:433 GRID:8:0
 OK    [Click] el notebook tiene las 8 pistas y la proxima es el Mix 1 — {"estado":"sin entrada de audio: winmm.dll assembly:<unknown assembly> type:<unknown type> member:(null)","canal":"izquierdo","dispositivo":-1,"nivel":0,"corriendo":false,"siguiendo":true,"golpes":0,"detectados":0,"bpm":0,"seg":0,"mix":"","mixNombre":"","armado":"mix1","cue":"","proximaEn":-1,"programas":8,"conBase":true,"base":false,"baseN":1,"grilla":false,"aviso":""}
 OK    [Click] el panel muestra grande la pista que viene (la que espera el notebook) — «PISTA QUE VIENE: Mix 1El notebook espera esta pista. Si viene otra, se engancha sola a la que suene.» 24px
 OK    [Click] si suena otra pista que la esperada, el panel lo avisa en rojo y muestra cuál suena — «⚠ Esperaba «Mix 2» y suena «Mix 3»: las luces se engancharon a «Mix 3». Si no es, toca la pista que suena.» rgb(229, 65, 58) «SUENA: Mix 3 · golpe 12Enganchada al click (golpe a golpe).»
@@ -66,7 +66,7 @@ OK    [Base] al terminar la pista (3 s sin click) entra sola la luz base: frente
 OK    [Base] el paso a la base es con fundido suave (unos 2,5 s), no seco — cabeza 255 -> 115, 43 valores intermedios
 OK    [Base] en la luz base el Estrobo a mano funciona mientras se mantiene y al soltarlo sigue la base — con=dj-estrobo,show-cab-cab_atriles,show-cab-cab_piso,show-color despues=show-cab-cab_atriles,show-cab-cab_piso,show-color base=true
 OK    [Click] despues del Mix 1 la proxima pista es el Mix 3 (orden del show) — mix3
-OK    [Click] un corte de unos segundos en medio del Mix 3 no salta a otra pista: sigue el Mix 3 — mix3 9.2s
+OK    [Click] un corte de unos segundos en medio del Mix 3 no salta a otra pista: sigue el Mix 3 — mix3 9.1s
 OK    [Base] en ese corte entra la luz base y, al volver el click, vuelve la parte que iba — baseN 2 -> 3, base=false, escena=9
 OK    [Click] Pausa del click: las luces no cambian solas; al volver a seguir, saltan a la cancion que va — 9 9 10
 OK    [Click] una tecla a mano funciona aunque el click este corriendo — 10 10
