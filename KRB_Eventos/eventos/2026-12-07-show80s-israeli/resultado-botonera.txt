@@ -1,4 +1,4 @@
-OK    14 botones de parte, cada uno con su color y su tecla (1 Intro … 0 Golpe, F Final, R Redoble, S Intro suave, G Cabezas al guitarrista) — Intro1 | Estrofa2 | Pre-coro3 | Coro4 | Puente5 | Instru­mental6 | Solo7 | Riff8 | Corte9 | Golpe0 | FinalF | RedobleR | Intro suaveS | Guita­rristaG
+OK    14 botones de parte, cada uno con su color y su tecla (1 Intro … 0 Golpe, F Final, R Redoble, S Intro suave, G Cabezas a los músicos) — Intro1 | Estrofa2 | Pre-coro3 | Coro4 | Puente5 | Instru­mental6 | Solo7 | Riff8 | Corte9 | Golpe0 | FinalF | RedobleR | Intro suaveS | MúsicosG
 OK    los botones de parte miden al menos 60 px de alto — 72,72,72,72,72,72,72,72,72,72,72,72,72,72
 OK    la botonera va justo debajo del salón y se ve entera en la pantalla — 664, 665, 888
 OK    barra espaciadora: Play — s=0.49
@@ -16,9 +16,9 @@ OK    −1 compás la devuelve
 OK    tecla Z deshace el último cambio — {"cancion":1,"compas":22,"tiempo":1,"segundo":31.46,"parte":"puente"}
 OK    Retroceso también deshace (vuelve a Coro) — {"cancion":1,"compas":21,"tiempo":1,"segundo":29.99,"parte":"coro"}
 OK    Borrar quita la marca elegida — ["coro","golpe","estrofa"]
-OK    flecha izquierda: 5 s atrás — 4.91
+OK    flecha izquierda: 5 s atrás — 4.89
 OK    flecha derecha: 5 s adelante — 5.11
-OK    «2 compases atrás» — 2.71 s, compás 1.49 s
+OK    «2 compases atrás» — 2.70 s, compás 1.49 s
 OK    se ve la canción que suena y la parte actual — 1. Wake Me Up Before You Go-Go · Estrofa
 OK    barra espaciadora: Pausa
 OK    el estado de guardado se ve grande (sin la base de la página: «NO se guardó») — NO se guardó en la página · mkb-save mal · 20
@@ -26,10 +26,10 @@ OK    Copiar mis marcas da el texto de respaldo — MARCAS KRB (pista segundo pa
 OK    al recargar, las marcas siguen y mandan en la pista — 3 marcas en la lista
 OK    tecla R: Redoble cuadrado al tiempo; dura hasta 1 compás y remata con un golpe de un tiempo — [[102.23,"Redoble","redoble",false],[103.74,"Golpe (remate del redoble)","golpe",false],[104.118,"Estrofa","estrofa",false]]
 OK    tecla S: Intro suave cuadrada al compás (la luz del comienzo suave) — {"cancion":1,"compas":75,"tiempo":1,"segundo":109.67,"parte":"suave"}
-OK    tecla G: Cabezas al guitarrista cuadrada al compás; la parte de antes sigue (Intro suave) con las cabezas al guitarrista — [122.89,"Intro suave · cabezas al guitarrista","suave",true]
-OK    en el salón las cabezas van al guitarrista (escena con su posición «guitarrista») — {"parte":"Intro suave · cabezas al guitarrista","modo":"guitarrista","pt":[["cab_piso",true,true],["cab_atriles",true,true]]}
+OK    tecla G: Cabezas a los músicos cuadrada al compás; la parte de antes sigue (Intro suave) con las cabezas a los músicos — [122.89,"Intro suave · cabezas a los músicos","suave",true]
+OK    en el salón las cabezas van a los músicos (escena con su posición «guitarrista»: izquierdas al guitarrista, derechas al bajista en espejo) — {"parte":"Intro suave · cabezas a los músicos","modo":"guitarrista","pt":[["cab_piso",true,true],["cab_atriles",true,true]]}
 OK    la luz del Redoble: persecución que sube en perimetrales y laterales y las cabezas con un golpe por tiempo, sin estrobo — {"red":true,"cab":true,"est":2}
-OK    el panel del show tiene los 3 a mano (Redoble, Intro suave, Cabezas al guitarrista) y «Guitarrista» en Ajustar cabezas
+OK    el panel del show tiene los 3 a mano (Redoble, Intro suave, Cabezas a los músicos) y «Músicos» en Ajustar cabezas
 OK    en el celular cabe sin moverse de lado y los botones son de buen tamaño para el dedo (≥ 44 px) — ancho 390, menor botón 47
 OK    sin errores en la página
 

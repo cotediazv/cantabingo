@@ -103,8 +103,8 @@ CUENTA DE 2 COMPASES Y CANCIONES POR PARTES (6 dic, propuesta nueva)
   al pulso en perimetrales y laterales que sube de intensidad; cabezas con un golpe por tiempo; remata con un golpe blanco de un tiempo
   y después entra la parte siguiente (o vuelve la de antes).
 - Intro suave (tecla S): se cuadra al compás. La luz del comienzo suave (bajita, sin estrobo, cabezas al techo) dentro de una canción.
-- Cabezas al guitarrista (tecla G): se cuadra al compás. La parte que estaba sigue y las cabezas van quietas al guitarrista (punta
+- Cabezas a los músicos (tecla G; antes «Cabezas al guitarrista», Cote eligió dejar el espejo: las izquierdas al guitarrista y las derechas al bajista): se cuadra al compás. La parte que estaba sigue y las cabezas van quietas al guitarrista (punta
   izquierda vista desde el público), con haz cerrado y en blanco, hasta la marca siguiente. Posición «guitarrista» en Ajustar cabezas
   (en luces.json es un SUPUESTO: afinarla en el lugar). Cada par comparte dirección con Pan inverso: la cabeza derecha de cada par
   apunta al punto en espejo (punta derecha).
-- En el panel del show, fila «A mano»: Redoble (un compás y golpe), Intro suave y Cabezas al guitarrista (prenden y apagan).
+- En el panel del show, fila «A mano»: Redoble (un compás y golpe), Intro suave y Cabezas a los músicos (prenden y apagan).

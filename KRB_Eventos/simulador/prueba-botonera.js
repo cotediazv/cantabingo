@@ -14,7 +14,7 @@ function revisa(que, cond, det){ n++; if (!cond) fallas++; filas.push(`${cond ? 
   const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('file://' + tmp + '/index.html'); await p.waitForTimeout(800);
   const B = await p.$$eval('.mkb-parte', bs => bs.map(x => [x.dataset.k, x.textContent, getComputedStyle(x).backgroundColor, x.getBoundingClientRect().height]));
-  revisa('14 botones de parte, cada uno con su color y su tecla (1 Intro … 0 Golpe, F Final, R Redoble, S Intro suave, G Cabezas al guitarrista)', B.length === 14 && new Set(B.map(x => x[2])).size === 14 && B[0][1].includes('1') && B[9][1].includes('0') && B[10][1].includes('F') && B[11][0] === 'redoble' && B[11][1].includes('R') && B[12][0] === 'suave' && B[12][1].includes('S') && B[13][0] === 'guitarrista' && B[13][1].includes('G'), B.map(x => x[1]).join(' | '));
+  revisa('14 botones de parte, cada uno con su color y su tecla (1 Intro … 0 Golpe, F Final, R Redoble, S Intro suave, G Cabezas a los músicos)', B.length === 14 && new Set(B.map(x => x[2])).size === 14 && B[0][1].includes('1') && B[9][1].includes('0') && B[10][1].includes('F') && B[11][0] === 'redoble' && B[11][1].includes('R') && B[12][0] === 'suave' && B[12][1].includes('S') && B[13][0] === 'guitarrista' && B[13][1].includes('G'), B.map(x => x[1]).join(' | '));
   revisa('los botones de parte miden al menos 60 px de alto', B.every(x => x[3] >= 60), B.map(x => Math.round(x[3])).join(','));
   const pos = await p.evaluate(() => { const c = document.getElementById('cv').getBoundingClientRect(), m = document.getElementById('mkBar').getBoundingClientRect(); return [c.bottom, m.top, m.bottom]; });
   revisa('la botonera va justo debajo del salón y se ve entera en la pantalla', pos[1] >= pos[0] - 2 && pos[1] - pos[0] < 40 && pos[2] <= 900, pos.map(Math.round).join(', '));
@@ -85,17 +85,17 @@ function revisa(que, cond, det){ n++; if (!cond) fallas++; filas.push(`${cond ? 
   revisa('tecla S: Intro suave cuadrada al compás (la luz del comienzo suave)', ms && bajadas.some(v => Math.abs(v - ms.segundo) < 0.001) && e.cc.some(c => c[2] === 'suave' && /Intro suave/.test(c[1])), JSON.stringify(ms));
   await p.evaluate(x => irA(x), cu + bq(120) - 0.15); await p.waitForTimeout(150); await p.keyboard.press('g'); await p.waitForTimeout(250); e = await E();
   const mg = e.mk.find(q => q.parte === 'guitarrista'), cg = e.cc.find(c => c[3]);
-  revisa('tecla G: Cabezas al guitarrista cuadrada al compás; la parte de antes sigue (Intro suave) con las cabezas al guitarrista', mg && bajadas.some(v => Math.abs(v - mg.segundo) < 0.001) && cg && cg[2] === 'suave' && /cabezas al guitarrista/.test(cg[1]), JSON.stringify(cg));
+  revisa('tecla G: Cabezas a los músicos cuadrada al compás; la parte de antes sigue (Intro suave) con las cabezas a los músicos', mg && bajadas.some(v => Math.abs(v - mg.segundo) < 0.001) && cg && cg[2] === 'suave' && /cabezas a los músicos/.test(cg[1]), JSON.stringify(cg));
   await p.evaluate(x => irA(x), cu + mg.segundo + 1.5); await p.waitForTimeout(900);
   const LJ = JSON.parse(fs.readFileSync(path.join(EV, 'luces.json'), 'utf8')), gid = id => LJ.grupos.find(x => x.id === id);
   const vg0 = await p.evaluate(() => { const I = estadoAct(); return { parte: I.pa && I.pa.parte, modo: I.modo, txt: I.lineas.join('\n') }; });
   const vg = { parte: vg0.parte, modo: vg0.modo, pt: LJ.cabezas_piso.concat(LJ.cabezas_techo).map(id => { const g = gid(id); return [id, vg0.txt.includes((g.direccion - 1 + g.canales.pan) + ':' + LJ.posiciones[id].guitarrista.pan)]; }) };
   vg.pt.forEach(x => x[2] = x[1]);
-  revisa('en el salón las cabezas van al guitarrista (escena con su posición «guitarrista»)', /guitarrista/.test(vg.parte || '') && vg.modo === 'guitarrista' && vg.pt.every(x => x[2]), JSON.stringify(vg));
+  revisa('en el salón las cabezas van a los músicos (escena con su posición «guitarrista»: izquierdas al guitarrista, derechas al bajista en espejo)', /músicos/.test(vg.parte || '') && vg.modo === 'guitarrista' && vg.pt.every(x => x[2]), JSON.stringify(vg));
   const red = await p.evaluate(() => { const m = SHOW.conParte(SHOW.ORDEN[1], { p: 'redoble', parte: 'Redoble' }), L = SHOW.lineasDe(m); return { red: L.some(l => /show-redoble/.test(l)), cab: L.some(l => /show-cabredoble/.test(l)), est: L.filter(l => /api\/set/.test(l)).length }; });
   revisa('la luz del Redoble: persecución que sube en perimetrales y laterales y las cabezas con un golpe por tiempo, sin estrobo', red.red && red.cab, JSON.stringify(red));
   const pan = fs.readFileSync(path.join(__dirname, '..', 'panel', 'panel.html'), 'utf8');
-  revisa('el panel del show tiene los 3 a mano (Redoble, Intro suave, Cabezas al guitarrista) y «Guitarrista» en Ajustar cabezas', /id="vRed"/.test(pan) && /id="vSua"/.test(pan) && /id="vGui"/.test(pan) && /data-aj="guitarrista"/.test(pan));
+  revisa('el panel del show tiene los 3 a mano (Redoble, Intro suave, Cabezas a los músicos) y «Músicos» en Ajustar cabezas', /id="vRed"/.test(pan) && /id="vSua"/.test(pan) && /id="vGui"[^>]*>Cabezas a los músicos/.test(pan) && /data-aj="guitarrista"/.test(pan));
   // celular de pie
   await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300);
   const cel = await p.evaluate(() => ({ ancho: document.documentElement.scrollWidth, botones: [...document.querySelectorAll('.mkb-parte,.mkb-ctl button,.mkb-m')].map(x => x.getBoundingClientRect()).filter(r => r.width).map(r => Math.min(r.width, r.height)) }));

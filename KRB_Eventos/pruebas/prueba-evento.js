@@ -147,7 +147,7 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   await p.click('#vGui'); await sleep(1500); mu = await muestrear(1500);
   const enGuit = CABS.every(id => mu.s.every(q => v(q[1], ch(id, 'pan')) === conf.posiciones[id].guitarrista.pan && v(q[1], ch(id, 'tilt')) === conf.posiciones[id].guitarrista.tilt));
   const rG = reglas(mu, { frente: true, verdeOk: true });
-  revisa('A mano', '«Cabezas al guitarrista»: las 4 cabezas quietas en su posición «guitarrista» y el resto sigue con la canción (frente blanco, sin estrobo)', enGuit && !rG.length && mu.ef.some(e => /^show-color/.test(e)), rG.join('; ') + ' · efectos ' + mu.ef.join(','));
+  revisa('A mano', '«Cabezas a los músicos»: las 4 cabezas quietas en su posición «guitarrista» y el resto sigue con la canción (frente blanco, sin estrobo)', enGuit && !rG.length && mu.ef.some(e => /^show-color/.test(e)), rG.join('; ') + ' · efectos ' + mu.ef.join(','));
   await p.click('#vGui'); await sleep(2000); mu = await muestrear(1500);
   revisa('A mano', 'al tocarlo otra vez, las cabezas vuelven a moverse con la canción', !CABS.every(id => mu.s.every(q => v(q[1], ch(id, 'pan')) === conf.posiciones[id].guitarrista.pan)) && !(await p.evaluate(() => vGui)));
   await p.click('#vRed'); await sleep(250); const er = (await get('/api/estado')).efectos;

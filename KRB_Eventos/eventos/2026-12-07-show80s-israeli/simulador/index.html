@@ -1223,11 +1223,11 @@ function cuadro(now){
 // esa pista (desde su primera marca) y el salon se ilumina al tiro con ellas. Se guardan en la base de la pagina: coleccion "marcas",
 // un documento por pista: {pista, titulo, marcas:[{cancion, compas, tiempo, segundo, parte}], actualizado}. segundo: desde el primer
 // tiempo de la musica de la pista (sin la cuenta), como el programa. parte: intro, estrofa, precoro, coro, puente, instrumental, solo,
-// riff, corte, golpe, final, redoble, suave (intro suave), guitarrista (cabezas al guitarrista).
+// riff, corte, golpe, final, redoble, suave (intro suave), guitarrista (cabezas a los músicos: Cote, 7 dic).
 const PB = [['intro','Intro','1','#5b8def','#fff'],['estrofa','Estrofa','2','#4cc38a','#08140d'],['precoro','Pre-coro','3','#e0b341','#1a1300'],['coro','Coro','4','#e0338f','#fff'],
   ['puente','Puente','5','#8f6be8','#fff'],['instrumental','Instrumental','6','#e5413a','#fff'],['solo','Solo','7','#f08a24','#1a0d00'],['riff','Riff','8','#47b8e6','#04121a'],
   ['corte','Corte','9','#f2f2f2','#111'],['golpe','Golpe','0','#f4bf5a','#1a1300'],['final','Final','F','#9aa0a6','#111'],
-  ['redoble','Redoble','R','#c2410c','#fff'],['suave','Intro suave','S','#6d5f8f','#fff'],['guitarrista','Cabezas al guitarrista','G','#0f766e','#fff']];   // 3 nuevos (Code 0, 7 dic)
+  ['redoble','Redoble','R','#c2410c','#fff'],['suave','Intro suave','S','#6d5f8f','#fff'],['guitarrista','Cabezas a los músicos','G','#0f766e','#fff']];   // 3 nuevos (Code 0, 7 dic)
 const PBk = k => PB.find(b => b[0] === (k === 'interludio' ? 'instrumental' : k)) || PB[1];
 const AL_TIEMPO = ['corte', 'golpe', 'redoble'], ADEL = 0.05;   // la parte entra 0,05 s antes del golpe, como en el programa
 const MK = {}, mkPila = {}; let mkDb = null, mkPend = {}, mkT = {}, mkSel = null;
@@ -1255,7 +1255,7 @@ function pistaConMarcas(p){
     const t = r3(q.segundo - ADEL), sig = L[k + 1], bt = cuadrar(p, q.segundo, true).beat;
     const tt = Math.max(t, corre); corre = 0;
     let par = { p: key === 'instrumental' || key === 'solo' ? 'interludio' : key, parte: b[1] + (cnt[ck] > 1 ? ' ' + cnt[ck] : ''), cp: q.compas, tp: q.tiempo || 1, ok: 1, fu: 'marca de Cote' };
-    if (key === 'guitarrista') par = Object.assign({}, antes ? antes[2] : { p: 'estrofa' }, { guit: true, redoble: false, parte: ((antes && antes[2].parte) || 'Parte') + ' · cabezas al guitarrista', cp: q.compas, tp: q.tiempo || 1, fu: 'marca de Cote' });
+    if (key === 'guitarrista') par = Object.assign({}, antes ? antes[2] : { p: 'estrofa' }, { guit: true, redoble: false, parte: ((antes && antes[2].parte) || 'Parte') + ' · cabezas a los músicos', cp: q.compas, tp: q.tiempo || 1, fu: 'marca de Cote' });
     if (tt > t) par = Object.assign({}, par, { cp: 0 });                // corrida un tiempo por el golpe del redoble
     const fila = [tt, q.cancion, par]; c.push(fila);
     if (key === 'golpe'){ const fin = r3(t + bt);
@@ -1331,7 +1331,7 @@ function pintarMarcas(){
     return `<div class="mk-row mk-det"><span class="t">${escH(n + ' · ' + (par && par.parte ? par.parte : ''))}<br><small>${par && par.cp ? 'compás ' + par.cp + (par.tp > 1 ? ' tiempo ' + par.tp : '') + ' · ' : ''}${mmss(seg)} · ${seg <= 0.001 ? 'parte con el click' : `<span class="${ok ? 'conf' : 'dud'}">${ok ? 'CONFIRMADO' : 'DUDOSO'}</span>`}${par && par.fu ? ' · según: ' + escH(par.fu) : ''}</small></span><button data-ir="${seg}" title="Escuchar desde 2 compases antes">▶</button></div>`; }).join('');
   $('mkDet').querySelectorAll('[data-ir]').forEach(el => el.onclick = () => escuchar(+el.dataset.ir));
 }
-$('mkPartes').innerHTML = PB.map(([k, t, tecla, bg, fg]) => `<button class="mkb-parte" data-k="${k}" style="background:${bg};color:${fg}" title="${t} (tecla ${tecla})">${t === 'Instrumental' ? 'Instru&shy;mental' : t === 'Cabezas al guitarrista' ? 'Guita&shy;rrista' : t === 'Intro suave' ? 'Intro suave' : t}<small>${tecla}</small></button>`).join('');
+$('mkPartes').innerHTML = PB.map(([k, t, tecla, bg, fg]) => `<button class="mkb-parte" data-k="${k}" style="background:${bg};color:${fg}" title="${t} (tecla ${tecla})">${t === 'Instrumental' ? 'Instru&shy;mental' : t === 'Cabezas a los músicos' ? 'Músicos' : t === 'Intro suave' ? 'Intro suave' : t}<small>${tecla}</small></button>`).join('');
 document.querySelectorAll('.mkb-parte').forEach(b => b.onclick = () => { parteBoton(b.dataset.k); b.blur(); });
 $('mkPista').innerHTML = '<option value="">Elige la pista…</option>' + PISTAS.map(p => `<option value="${p.id}">${escH(p.t)}</option>`).join('');
 $('mkPista').onchange = e => { if (e.target.value) elegir(e.target.value, true); mkSel = null; pintarMarcas(); e.target.blur(); };

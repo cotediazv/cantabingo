@@ -24,7 +24,7 @@ OK    [Cabezas] la rueda de color de las Beam salta de un color a otro sin pasar
 OK    [Show] los 26 momentos con «Siguiente»: sin estrobo, verde solo en las canciones marcadas, canales fijos, frente blanco parejo y prendido
 OK    [Show] las canciones marcadas verde:true se ven en verde (Cote: «Usa todos los colores»)
 OK    [Cabezas] en una cancion movida las cabezas se mueven suave
-OK    [A mano] «Cabezas al guitarrista»: las 4 cabezas quietas en su posición «guitarrista» y el resto sigue con la canción (frente blanco, sin estrobo) —  · efectos show-color
+OK    [A mano] «Cabezas a los músicos»: las 4 cabezas quietas en su posición «guitarrista» y el resto sigue con la canción (frente blanco, sin estrobo) —  · efectos show-color
 OK    [A mano] al tocarlo otra vez, las cabezas vuelven a moverse con la canción
 OK    [A mano] «Redoble»: persecución que sube y las cabezas golpean un compás, y después vuelve la canción — show-redoble,show-cabredoble → show-cabfig,show-color,show-cabcolor,show-cab-cab_piso,show-cab-cab_atriles
 OK    [A mano] «Intro suave»: la luz baja del comienzo suave, sin estrobo y sin verde —  · frente 89
