@@ -1,0 +1,24 @@
+ALINEAR LAS PISTAS FINALES (CON CLICK) Y NO PERDER LAS MARCAS DE COTE
+=====================================================================
+Para que sirve: cuando lleguen las pistas finales con click (click en un canal, musica en el otro), las canciones
+quedan corridas respecto del ensayo (unos ms, 1 o 2 tiempos, otro hueco entre canciones, a veces otro tempo).
+El script mide eso cancion por cancion y corre las marcas de Cote al click real.
+
+Uso (desde la carpeta de trabajo donde estan an/ con el audio del ensayo; el audio NO va en este repositorio):
+  python3 an_alinea.py <pista> <pista_final.wav> [marcas.json] [--click=L|R]
+    pista: mix1, mix3, mix2, koml, mix4, jcge
+
+Que hace:
+  1) Click: busca el canal con golpes parejos (o el que se diga con --click). La cuenta son 2 compases:
+     la musica parte en el golpe 9. El bpm sale de la cuenta.
+  2) Cancion por cancion: tempo con el click, comienzo con la envolvente de golpes (de cerca hacia lejos)
+     y 5 ventanas por la cancion para confirmar (se descartan las que no calzan).
+  3) Marcas: se corren con su cancion y se cuadran al tiempo 1 del compas mas cercano del click
+     (corte y golpe al tiempo mas cercano). Cada marca guarda su numero de golpe contado desde la cuenta.
+  4) Informe: desfase, cambio de tempo, seguridad y marcas para revisar a mano
+     (las que se movieron mas de un tiempo al cuadrar, y las que quedan fuera del click).
+
+Salida: an/nuevo/<pista>.json, an/nuevo/<pista>.txt (informe) y an/nuevo/<pista>.f32 (canal de musica).
+
+Prueba: prueba_alinea_gen.py arma una pista final falsa con el ensayo corrido a proposito y
+prueba_alinea_ver.py compara. Resultado en resultado-prueba-alinear.txt.
