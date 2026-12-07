@@ -67,7 +67,8 @@ for pid in PIDS:
     hay_voz = float((Fv > 0.5).mean())
     Nn = np.clip(z(nt), 0, None) + np.clip(z(ne), 0, None) + 0.5 * np.clip(z(nc), 0, None)   # sin la voz
     N = Nn + (np.clip(z(nv), 0, None) if hay_voz > 0.08 else 0)   # sin voz principal en la pista, la voz separada no cuenta
-    pk = [i for i in range(W, nb - W) if N[i] == N[max(0, i - 4):i + 5].max() and N[i] > 0]
+    # la cuenta (sin musica) no cuenta: los picos empiezan 2 compases despues de que parte la musica
+    pk = [i for i in range(4 * p['cuenta'] + W, nb - W) if N[i] == N[max(0, i - 4):i + 5].max() and N[i] > 0]
     CLARO, GRANDE = 1.8, 3.5
     # cambios de luz: golpe de cada cambio del programa
     g0 = 4 * p['cuenta']; luz = []
@@ -125,4 +126,15 @@ cab = ['CHEQUEO DEL PROGRAMA CONTRA EL AUDIO (Code 4, 7 dic; alinear/chequeo_aud
        'se cuenta desde el primer golpe del click (como el motor).', '',
        'RESUMEN: pista · cambios de luz revisados · (a) · (b) · (c)']
 for pid, n_, a_, b_, c_, cote in resumen: cab.append('  %-5s %3d cambios · (a) %d · (b) %d · (c) %d%s' % (pid, n_, a_, b_, c_, '' if cote else '  (programa de Code 4)'))
-open(os.path.join(EV, 'chequeo-audio.txt'), 'w', encoding='utf8').write('\n'.join(cab + [''] + out) + '\n')
+NOTAS = ['', 'NOTAS DE CODE 4 (revisado a mano, 7 dic)',
+  '- Sexo: lo que queda en (b) es dentro de una parte: la voz entra en el 18 (la estrofa parte con la banda en el 17), el bajo baja un',
+  '  poco en el 80 dentro del solo y los acordes cambian cada 2 compases dentro de los coros 3 y final. No son cambios de parte.',
+  '- DSB: la pista no trae la voz principal (la banda canta en vivo). El interludio del 25 va donde vuelve igual la figura del piano',
+  '  de la intro (25-29 = 1-5); la estrofa 3 en el 61 va por el tema original (en la pista no cambia nada: la voz va en vivo); el',
+  '  pre-coro 2 en el 77 repite el pre-coro 1 (77-92 = 41-56), aunque su cambio de energía es suave.',
+  '- Pistas de Cote: (a) en Mix 1 y Mix 2 es esperable (no traen la voz principal y la banda pone lo que falta). En (c), un «solo»',
+  '  o «riff» con voz puede ser un sintetizador o una guitarra con talkbox que la separación confunde con voz (Just Can\'t Get',
+  '  Enough, Livin\' on a Prayer). Lo que más llama la atención: Mix 4, Te vi en un tren: la música sube 7 dB en el 1:23.7 y la luz',
+  '  sigue en «Comienzo suave» hasta su primera marca («Pre-coro 1», 1:29.8); Lamento boliviano: «Coro 1» y «Coro 2» casi sin voz; Mix 3, Livin\' on a Prayer, 14:21.9: cambio muy',
+  '  grande dentro de «Pre-coro 7»; Just Can\'t Get Enough, 2:09 a 2:17: tres cambios grandes dentro de «Puente 3».']
+open(os.path.join(EV, 'chequeo-audio.txt'), 'w', encoding='utf8').write('\n'.join(cab + [''] + out + NOTAS) + '\n')

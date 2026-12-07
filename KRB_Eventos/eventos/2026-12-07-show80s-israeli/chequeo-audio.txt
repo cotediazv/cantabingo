@@ -7,7 +7,7 @@ se cuenta desde el primer golpe del click (como el motor).
 RESUMEN: pista · cambios de luz revisados · (a) · (b) · (c)
   mix1  136 cambios · (a) 24 · (b) 0 · (c) 0
   mix3  189 cambios · (a) 18 · (b) 7 · (c) 6
-  mix2   71 cambios · (a) 19 · (b) 2 · (c) 0
+  mix2   71 cambios · (a) 19 · (b) 1 · (c) 0
   koml   44 cambios · (a) 2 · (b) 2 · (c) 0
   mix4   46 cambios · (a) 5 · (b) 8 · (c) 2
   sexo   14 cambios · (a) 0 · (b) 7 · (c) 0  (programa de Code 4)
@@ -79,8 +79,8 @@ RESUMEN: pista · cambios de luz revisados · (a) · (b) · (c)
       - canción 11 Livin' on a Prayer, 14:25.9, golpe 1717: «Instrumental 4»: parte sin canto con voz principal (voz en el 77% de la parte)
 == mix2 (Mix 2) · marcas de Cote: solo se informa · golpe 1 en 0.068 s del audio · 71 cambios de luz revisados (32 a menos de 2 compases de otro: no se miden en (a)) · OJO: en esta pista casi no hay voz principal (la banda canta en vivo): (c) no se puede revisar con este audio
   (a) cambios de luz sin cambio musical claro a menos de 1 compás: 19
-      - canción 12 Nada personal, 0:22.2, golpe 55: «Pre-coro 1» compás 5 (novedad 1.3; el cambio claro más cercano está a 46 tiempos)
-      - canción 12 Nada personal, 0:37.7, golpe 87: «Estrofa» compás 13 (novedad 1.3; el cambio claro más cercano está a 78 tiempos)
+      - canción 12 Nada personal, 0:22.2, golpe 55: «Pre-coro 1» compás 5 (novedad 1.3; el cambio claro más cercano está a 241 tiempos)
+      - canción 12 Nada personal, 0:37.7, golpe 87: «Estrofa» compás 13 (novedad 1.3; el cambio claro más cercano está a 209 tiempos)
       - canción 12 Nada personal, 1:39.4, golpe 215: «Pre-coro 3» compás 45 (novedad 0.9; el cambio claro más cercano está a 81 tiempos)
       - canción 12 Nada personal, 1:54.9, golpe 247: «Pre-coro 4» compás 53 (novedad 0.5; el cambio claro más cercano está a 49 tiempos)
       - canción 12 Nada personal, 2:10.3, golpe 279: «Solo» compás 61 (novedad 1.5; el cambio claro más cercano está a 17 tiempos)
@@ -98,8 +98,7 @@ RESUMEN: pista · cambios de luz revisados · (a) · (b) · (c)
       - canción 15 Nos siguen pegando abajo, 9:32.4, golpe 1249: «Estrofa» compás 30 (novedad 1.0; el cambio claro más cercano está a 36 tiempos)
       - canción 15 Nos siguen pegando abajo, 10:03.9, golpe 1329: «Instrumental 3» compás 50 (novedad 0.0; el cambio claro más cercano está a 12 tiempos)
       - canción 15 Nos siguen pegando abajo, 10:27.5, golpe 1389: «Coro 2» compás 65 (novedad 1.6; el cambio claro más cercano está a 28 tiempos)
-  (b) cambios musicales grandes sin cambio de luz a menos de 1 compás: 2
-      - canción 12 Nada personal, 0:00.0, golpe 9, dentro de «»: cambia energía, sale la voz, energía +135 dB (novedad 29.8)
+  (b) cambios musicales grandes sin cambio de luz a menos de 1 compás: 1
       - canción 13 Prófugos, 3:14.0, golpe 413, dentro de «Estrofa 1»: cambia armonía (novedad 3.6)
   (c) partes con el nombre cambiado (coro sin voz, o instrumental con voz): 0
 == koml (Kiss on My List) · marcas de Cote: solo se informa · golpe 1 en 0.072 s del audio · 44 cambios de luz revisados (29 a menos de 2 compases de otro: no se miden en (a))
@@ -163,3 +162,15 @@ RESUMEN: pista · cambios de luz revisados · (a) · (b) · (c)
       - canción 23 Don't Stop Believin', 2:33.6, golpe 306: «Pre-coro 2 · Strangers waiting» (novedad 1.5; el cambio claro más cercano está a 39 tiempos)
   (b) cambios musicales grandes sin cambio de luz a menos de 1 compás: 0
   (c) partes con el nombre cambiado (coro sin voz, o instrumental con voz): 0
+
+NOTAS DE CODE 4 (revisado a mano, 7 dic)
+- Sexo: lo que queda en (b) es dentro de una parte: la voz entra en el 18 (la estrofa parte con la banda en el 17), el bajo baja un
+  poco en el 80 dentro del solo y los acordes cambian cada 2 compases dentro de los coros 3 y final. No son cambios de parte.
+- DSB: la pista no trae la voz principal (la banda canta en vivo). El interludio del 25 va donde vuelve igual la figura del piano
+  de la intro (25-29 = 1-5); la estrofa 3 en el 61 va por el tema original (en la pista no cambia nada: la voz va en vivo); el
+  pre-coro 2 en el 77 repite el pre-coro 1 (77-92 = 41-56), aunque su cambio de energía es suave.
+- Pistas de Cote: (a) en Mix 1 y Mix 2 es esperable (no traen la voz principal y la banda pone lo que falta). En (c), un «solo»
+  o «riff» con voz puede ser un sintetizador o una guitarra con talkbox que la separación confunde con voz (Just Can't Get
+  Enough, Livin' on a Prayer). Lo que más llama la atención: Mix 4, Te vi en un tren: la música sube 7 dB en el 1:23.7 y la luz
+  sigue en «Comienzo suave» hasta su primera marca («Pre-coro 1», 1:29.8); Lamento boliviano: «Coro 1» y «Coro 2» casi sin voz; Mix 3, Livin' on a Prayer, 14:21.9: cambio muy
+  grande dentro de «Pre-coro 7»; Just Can't Get Enough, 2:09 a 2:17: tres cambios grandes dentro de «Puente 3».
