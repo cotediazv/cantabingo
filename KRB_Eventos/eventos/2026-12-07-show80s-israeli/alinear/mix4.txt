@@ -1,0 +1,9 @@
+PISTA mix4 · archivo mix4_master.wav · click en el canal L (golpes parejos: desviacion 0.048) · 678 golpes · la musica parte en el golpe 9 (15.831 s del archivo) · bpm de la cuenta 123.50
+cancion 17: desfase al comenzar -11.702 s (-23.88 tiempos), al terminar -11.780 s · seguridad 0.58 (MUY SEGURO) · 11 marcas · REVISAR: puente (antes 2.23 s): FUERA DEL CLICK, queda en -9.46 s sin cuadrar
+cancion 18: desfase al comenzar -11.726 s (-26.65 tiempos), al terminar -11.795 s · seguridad 0.72 (MUY SEGURO) · 12 marcas
+cancion 19: desfase al comenzar -11.795 s (-27.43 tiempos), al terminar -11.648 s · seguridad 0.61 (MUY SEGURO) · 15 marcas
+cancion 20: desfase al comenzar -11.685 s (-25.97 tiempos), al terminar -11.795 s · seguridad 0.68 (MUY SEGURO) · 20 marcas
+cancion 17: 1 de 2 ventanas no calzan con las demas (se descartan)
+cancion 18: 2 de 4 ventanas no calzan con las demas (se descartan)
+cancion 19: 1 de 2 ventanas no calzan con las demas (se descartan)
+cancion 20: 1 de 3 ventanas no calzan con las demas (se descartan)

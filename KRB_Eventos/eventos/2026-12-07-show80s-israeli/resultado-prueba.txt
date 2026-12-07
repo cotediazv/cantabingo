@@ -4,7 +4,7 @@ OK    [Compila] tambien compila limpio sin el #pragma
 OK    [Click] el detector cuenta los golpes del click (fuerte, medio y bajo, con musica y ruido en el canal) — nivel 0.8: 84 de 84, nivel 0.2: 84 de 84, nivel 0.08: 84 de 84
 OK    [Click] 15 s de solo musica en el canal antes del click: ningun golpe falso y la pista no parte — 0/0 0/1 0/1
 OK    [Click] un cambio con numero de golpe (CUE|g|N) se pone justo en ese golpe del click — A 9, B 13
-OK    [Click] las pistas finales con click traen cambios por numero de golpe — 4 pistas finales, 263 cambios por golpe
+OK    [Click] las pistas finales con click traen cambios por numero de golpe — 5 pistas finales, 325 cambios por golpe
 OK    [Sin red] krb_eventos.ps1 no abre tunel, no se actualiza, no sube registros, no usa la Sala, OBS ni avisos
 OK    [Sin red] la Sala queda vacia (el motor no pregunta nada a internet)
 OK    [Sin red] el panel y el programa del evento no cargan nada de internet
@@ -35,7 +35,7 @@ OK    [Estrobo] en una cancion el estrobo parpadea mientras se mantiene y se va 
 OK    [Estrobo] el estrobo va solo en laterales: el frente sigue en blanco y el resto no parpadea — frente=true resto=true
 OK    [Estrobo] el canal de estrobo propio de los focos queda en su valor sin estrobo (0 en los PAR, obturador abierto en las Beam)
 OK    [Partes] interludio: estrobo en la bateria y en las cabezas (alternando con movimiento, al publico; juego cruce, frente golpes) — cabezas=true laterales=true publico=true 
-OK    [Partes] estrofa al ritmo: la pared cambia de color o marca el pulso y las cabezas del escenario se mueven mas que las de los atriles — pared=true piso=154 atriles=34
+OK    [Partes] estrofa al ritmo: la pared cambia de color o marca el pulso y las cabezas del escenario se mueven mas que las de los atriles — pared=true piso=157 atriles=34
 OK    [Partes] estrofa (se canta): frente blanco parejo y prendido, sin estrobo, cabezas al techo (Cote: nunca al publico) —  estrobo0=true techo=true
 OK    [Partes] riff de teclado (Take On Me, Cote 6 dic): estrobo solo en la bateria y el frente; pared con color; cabezas sin estrobo y moviendose — estrobo=true cabezasSin=true mueven=true pared=true
 OK    [Cabezas] coro: las cabezas del escenario barren harto de lado y van por encima de la gente (Cote, 6 dic) — alto=true mueve=true

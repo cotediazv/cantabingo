@@ -256,6 +256,12 @@ for n in songs:
         cand=list(range(len(idx)))     # al golpe mas cercano: el click puede ir a la mitad o al doble del tempo del ensayo (7 dic)
         if not cand: continue
         j=min(cand,key=lambda j:abs(ts[j]-x)); dist=ts[j]-x
+        # (7 dic, MIX 4) si la marca cae casi entre dos golpes, gana el que deja la marca en el mismo tiempo del compas que en el
+        # ensayo (la grilla del ensayo era estimada y puede correr la marca medio pulso)
+        tq=m.get('tiempo')
+        if tq and (j-f)%4+1!=tq:
+            for k_ in (j-1,j+1):
+                if 0<=k_<len(ts) and (k_-f)%4+1==tq and abs(ts[k_]-x)<0.6*T: j=k_; dist=ts[j]-x; break
         if abs(dist)>2.5*T:
             nuevas.append({'cancion':n,'segundo':round(float(x),3),'parte':m['parte'],'_x':float(m['segundo'])})
             if x>fin_son-0.25: continue      # cae despues del fin de la musica: va en FINAL MAS CORTO
