@@ -42,6 +42,7 @@ clk=np.array(ref)
 # del pulso) es falso: queda el mas fuerte; un hueco de 2, 3 o 4 pulsos justos es un golpe que no se detecto: se completa. Los
 # huecos que no son pulsos justos (pausas o cambio de tempo) quedan como estan.
 amp=lambda t:float(np.max(np.abs(y2[cc][max(0,int(t*SR)-60):int(t*SR)+60])) if int(t*SR)<len(y2[cc]) else 0)
+AMED=float(np.median([amp(t) for t in clk]))
 L_=[clk[0]]; quitados=0; puestos=0
 raw=list(clk)
 for ii,t in enumerate(clk[1:],1):
@@ -57,6 +58,16 @@ for ii,t in enumerate(clk[1:],1):
     if 2<=k<=4 and abs(d/k-T)<0.07*T and not cambio_tempo:
         for q in range(1,k): L_.append(L_[-1]+d/k if q==1 else L_[-1]+d/k)
         puestos+=k-1
+    elif 5<=k<=16 and abs(d/k-T)<0.07*T and not cambio_tempo:
+        # hueco largo (7 dic, mix 2 corregido: 10 golpes mas suaves que el detector no vio): se completa solo si en el canal
+        # del click hay un golpe en cada pulso que falta (se toma el pico real); si falta alguno, es una pausa y queda como esta
+        pk=[]
+        for q in range(1,k):
+            c0=L_[-1]+d*q/k; i0=int((c0-0.04)*SR); w=np.abs(y2[cc][max(0,i0):i0+int(0.08*SR)])
+            if len(w) and w.max()>=0.3*AMED: pk.append((max(0,i0)+int(np.argmax(w)))/SR)
+            else: pk=None; break
+        if pk:
+            L_.extend(pk); puestos+=len(pk)
     L_.append(t)
 clk=np.array(L_)
 limpieza=' · click: %d golpes falsos quitados y %d golpes que faltaban completados'%(quitados,puestos) if quitados or puestos else ''

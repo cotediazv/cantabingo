@@ -1,0 +1,7 @@
+PISTA mix2 · archivo mix2_master.wav · click en el canal L (golpes parejos: desviacion 0.322) · 1452 golpes · la musica parte en el golpe 9 (6.007 s del archivo) · bpm de la cuenta 125.00 · click: 3 golpes falsos quitados y 31 golpes que faltaban completados
+cancion 12: desfase al comenzar +16.391 s (+34.15 tiempos), al terminar +16.533 s · seguridad 0.83 (MUY SEGURO) · 13 marcas
+cancion 13: desfase al comenzar +16.533 s (+35.18 tiempos), al terminar +88.198 s · seguridad 0.74 (MUY SEGURO) · 20 marcas · CAMBIOS: cerca del 269 s del ensayo la pista nueva tiene +71.6 s · REVISAR: PARTE REPETIDA: la pista nueva tiene 71.6 s más desde el 281 s de la pista nueva (281-353 s): es la misma música del 193 al 265 s del ensayo, así que se copiaron ahí sus 9 marcas (revisar en el simulador)
+cancion 14: desfase al comenzar +88.329 s (+98.14 tiempos), al terminar +89.466 s · seguridad 0.44 (seguro) · 18 marcas · REVISAR: instrumental (antes 420.58 s, quedó en 510.15 s): la música calza poco ahí (0.23), escuchar; coro (antes 422.51 s, quedó en 511.97 s): la música calza poco ahí (0.26), escuchar
+cancion 15: desfase al comenzar +89.165 s (+222.91 tiempos), al terminar +87.586 s · seguridad 0.53 (MUY SEGURO) · 25 marcas
+cancion 14: 1 de 2 ventanas no calzan con las demas (se descartan)
+cancion 15: 2 de 3 ventanas no calzan con las demas (se descartan)
