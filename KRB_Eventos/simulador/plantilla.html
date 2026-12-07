@@ -15,7 +15,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-
 .band{padding-block:18px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
 h1{font:800 clamp(30px,4vw,44px)/1.05 'Big Shoulders Display',Manrope,sans-serif;letter-spacing:-.01em;margin:0 0 4px}
 .sub{color:var(--sub);margin:0;font-size:15px}
-.fig{position:relative;width:100%;aspect-ratio:16/9;background:#050408;border:1px solid var(--line);overflow:hidden}
+.fig{position:relative;width:min(100%,max(560px,calc((100svh - 340px)*16/9)));margin-inline:auto;aspect-ratio:16/9;background:#050408;border:1px solid var(--line);overflow:hidden}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%}
 .info{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px 24px;margin-top:12px;align-items:end}
 .can{font:800 clamp(26px,3.4vw,40px)/1.05 'Big Shoulders Display',Manrope,sans-serif}
@@ -64,7 +64,7 @@ details.tp summary{color:var(--ink);margin:0}
 .mk-estado{font-size:15px;color:var(--ink)}
 .mk-guardado{font-size:13px;color:var(--sub)}
 .mk-fila{display:flex;gap:8px;flex-wrap:wrap}
-.mk-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.mk-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .mk-lista{display:flex;flex-direction:column;gap:4px;max-height:420px;overflow-y:auto}
 .mk-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:14px}
 .mk-row.on{border-color:var(--oro)}
@@ -74,16 +74,36 @@ details.tp summary{color:var(--ink);margin:0}
 .mk-row button{min-height:36px;padding:0 10px;font-size:14px}
 .mk-det{grid-template-columns:minmax(0,1fr) auto}
 .dud{color:#e9a23b}.conf{color:#7fd29a}
-.fig{width:min(100%,calc((100svh - 250px)*16/9));margin-inline:auto}
-.mkbar{position:sticky;bottom:0;z-index:5;display:grid;grid-template-columns:minmax(0,1.2fr) auto auto minmax(0,1.6fr) auto auto;gap:8px;align-items:center;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);width:min(100%,calc((100svh - 250px)*16/9));margin-inline:auto}
-.mkbar select{font:700 15px Manrope,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:52px;padding:0 8px;min-width:0}
-.mkbar .mk-cambio{min-height:64px;font-size:clamp(28px,4vw,40px)}
-.mkb-play{background:var(--oro);color:#1a1300;border-color:var(--oro);min-height:52px;min-width:56px;font-size:20px}
-.mkb-reloj{font:700 22px/1 'Big Shoulders Display',Manrope,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-.mkb-desh{min-height:52px}
-.mkb-texto{grid-column:1/-1;width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px;box-sizing:border-box}
-.mkb-estado{grid-column:1/-1;font-size:13px;min-height:0;padding:0;margin:0}
-@media(max-width:700px){.mkbar{grid-template-columns:minmax(0,1fr) auto auto auto}.mkbar .mk-cambio{grid-column:1/-1;grid-row:2;min-height:60px}.mkb-desh{padding:0 10px;font-size:14px}#mkCopiar{grid-column:1/-1}}
+.fig{width:min(100%,max(560px,calc((100svh - 340px)*16/9)));margin-inline:auto}
+.mkbar{position:sticky;bottom:0;z-index:5;display:flex;flex-direction:column;gap:6px;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line);width:min(100%,max(760px,calc((100svh - 340px)*16/9)));margin-inline:auto}
+.mkb-ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mkb-ctl select{font:700 15px Manrope,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:48px;padding:0 8px;max-width:180px}
+.mkb-ctl button{min-height:48px;padding:0 12px;font-size:15px}
+.mkb-play{background:var(--oro);color:#1a1300;border-color:var(--oro);min-width:56px;font-size:20px}
+.mkb-reloj{font:700 24px/1 'Big Shoulders Display',Manrope,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mkb-ahora{flex:1 1 160px;min-width:0;display:flex;flex-direction:column;line-height:1.15}
+.mkb-ahora b{font:800 18px 'Big Shoulders Display',Manrope,sans-serif;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mkb-ahora span{color:var(--oro);font-weight:700;font-size:15px}
+.mkb-save{font:800 20px/1 'Big Shoulders Display',Manrope,sans-serif;letter-spacing:.03em;padding:12px 14px;border-radius:6px;border:2px solid var(--line);white-space:nowrap}
+.mkb-save.ok{border-color:#4cc38a;color:#4cc38a}.mkb-save.mal{border-color:var(--rojo);color:#fff;background:var(--rojo)}.mkb-save.va{border-color:var(--oro);color:var(--oro)}
+.mkb-partes{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:6px}
+.mkb-parte{min-height:66px;hyphens:manual;overflow-wrap:anywhere;text-align:center;padding:4px 2px;border-radius:8px;border:2px solid transparent;font:800 clamp(15px,1.6vw,21px)/1.05 'Big Shoulders Display',Manrope,sans-serif;letter-spacing:.02em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.mkb-parte small{font:700 12px Manrope,sans-serif;opacity:.8}
+.mkb-parte.flash,.mkb-parte:active{outline:4px solid #fff;outline-offset:-4px;filter:brightness(1.3)}
+.mkb-parte:disabled{opacity:.4;cursor:not-allowed}
+.mkb-texto{width:100%;min-height:110px;font:13px/1.4 ui-monospace,monospace;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px;box-sizing:border-box}
+.mkb-estado{font-size:14px;min-height:1.4em;padding:0;margin:0}
+.mkb-listabox{width:min(100%,max(760px,calc((100svh - 340px)*16/9)));margin:6px auto 0}
+.mkb-listabox h3{margin:6px 0;font-size:15px}
+.mkb-lista{display:flex;flex-wrap:wrap;gap:6px;max-height:190px;overflow-y:auto}
+.mkb-m{min-height:52px;padding:4px 10px;border-radius:6px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;font:700 14px/1.15 Manrope,sans-serif;border:2px solid transparent;color:#111}
+.mkb-m small{font-weight:600;font-size:12px;opacity:.85}
+.mkb-m.sel{outline:4px solid #fff;outline-offset:2px}.mkb-m.ahora{box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--oro)}
+.mkb-selbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--panel);border:2px solid var(--oro);border-radius:8px;padding:6px 8px;margin-bottom:6px}
+.mkb-selbar span{flex:1 1 220px;font-weight:700}
+.mkb-selbar button{min-height:48px}
+.mkb-selbar[hidden]{display:none}
+@media(max-width:900px){.mkb-partes{grid-template-columns:repeat(6,minmax(0,1fr))}.mkbar{position:static}}
 @media(max-width:700px){.mk-top,.mk-cols{grid-template-columns:1fr}}
 @media(max-width:600px){.info{grid-template-columns:1fr}.reloj,.prox{text-align:left}}
 </style>
@@ -94,15 +114,27 @@ details.tp summary{color:var(--ink);margin:0}
   <h1 id="tit">Luces de Eventos</h1>
   <p class="sub" id="sub"></p>
   <div class="fig" style="margin-top:14px"><canvas id="cv" width="1280" height="720" aria-label="Escenario con las luces"></canvas></div>
-  <div class="mkbar" id="mkBar" aria-label="Marcar partes">
-    <select id="mkPista" aria-label="Pista"></select>
-    <button id="mkPlay" class="mkb-play">▶</button>
-    <span class="mkb-reloj" id="mkReloj">0:00</span>
-    <button id="mkCambio" class="mk-cambio">CAMBIO</button>
-    <button id="mkDeshacer" class="mkb-desh">Deshacer última</button>
-    <button id="mkCopiar" class="mkb-desh">Copiar mis marcas</button>
-    <div id="mkEstado" class="mk-estado mkb-estado" role="status">Elige una pista y dale Play</div>
+  <div class="mkbar" id="mkBar" aria-label="Botonera para marcar las partes">
+    <div class="mkb-ctl">
+      <select id="mkPista" aria-label="Pista"></select>
+      <button id="mkPlay" class="mkb-play" title="Play / Pausa (barra espaciadora)">▶</button>
+      <button id="mkAtr5" title="5 segundos atrás (flecha izquierda)">⟲ 5 s</button>
+      <button id="mkAde5" title="5 segundos adelante (flecha derecha)">5 s ⟳</button>
+      <button id="mkAtr2" title="2 compases atrás">2 compases atrás</button>
+      <span class="mkb-reloj" id="mkReloj">0:00</span>
+      <div class="mkb-ahora"><b id="mkCan">—</b><span id="mkParte"></span></div>
+      <button id="mkDeshacer" title="Deshacer (Z o Retroceso)">Deshacer</button>
+      <button id="mkCopiar">Copiar mis marcas</button>
+      <div id="mkSave" class="mkb-save" role="status">—</div>
+    </div>
+    <div class="mkb-partes" id="mkPartes"></div>
+    <div id="mkEstado" class="mk-estado mkb-estado" role="status">Elige una pista, dale Play y toca la parte que empieza (teclas 1 a 9, 0 y F)</div>
     <textarea id="mkTexto" class="mkb-texto" readonly hidden aria-label="Tus marcas como texto"></textarea>
+  </div>
+  <div class="mkb-listabox">
+    <div class="mkb-selbar" id="mkSel" hidden><span id="mkSelTxt"></span><button id="mkSelMenos">−1 compás</button><button id="mkSelMas">+1 compás</button><button id="mkSelOir">▶ Escuchar</button><button id="mkSelDel">Borrar</button><button id="mkSelSoltar">Soltar (Esc)</button></div>
+    <h3>Tus marcas de esta pista <span id="mkN"></span></h3>
+    <div id="mkLista" class="mkb-lista"></div>
   </div>
   <div class="info">
     <div><div class="can" id="can">Previa</div><div class="esc" id="esc">—</div></div>
@@ -118,10 +150,9 @@ details.tp summary{color:var(--ink);margin:0}
   <div class="canciones" id="canciones"></div>
   <section class="mk" id="mk" aria-labelledby="mkT">
     <h2 id="mkT">Marcar partes</h2>
-    <p class="nota">El botón <b>CAMBIO</b> está justo debajo del salón: elige la pista, dale ▶ y toca <b>CAMBIO</b> (o la barra espaciadora) cada vez que empieza una parte nueva. Cada marca se cuadra al tiempo 1 del compás más cercano. En cada marca elige qué parte es. Las marcas se guardan solas en esta página y Code 0 las lee directo; mandan sobre el análisis.</p>
+    <p class="nota">La botonera está justo debajo del salón: elige la pista, dale ▶ (barra espaciadora) y toca la parte que empieza (o su tecla: 1 Intro, 2 Estrofa, 3 Pre-coro, 4 Coro, 5 Puente, 6 Instrumental, 7 Solo, 8 Riff, 9 Corte, 0 Golpe, F Final). Cada parte se cuadra al tiempo 1 del compás más cercano; Corte y Golpe, al tiempo más cercano. Tus marcas reemplazan por completo las partes de esa pista y el salón se ilumina al tiro con ellas. Toca una marca de la lista para elegirla: con los botones de parte le cambias el nombre, y puedes moverla un compás o borrarla. Se guardan solas en esta página (y Code 0 las lee); de respaldo, «Copiar mis marcas».</p>
     <div class="mk-fila"><button id="mkBorrar">Borrar pista</button><div id="mkGuardado" class="mk-guardado"></div></div>
     <div class="mk-cols">
-      <div><h3>Tus marcas <span id="mkN"></span></h3><div id="mkLista" class="mk-lista"></div></div>
       <div><h3>Partes detectadas (voz, repetición y tema original)</h3><div id="mkDet" class="mk-lista"></div></div>
     </div>
   </section>
@@ -164,7 +195,7 @@ const mmss = x => { x = Math.max(0, Math.round(x)); return Math.floor(x / 60) + 
 const durDe = p => (audio && isFinite(audio.duration) ? audio.duration - AUDIO[p.id].off : cuenta(p) + (p.dur || 240));
 
 let parteAct = null;
-function estadoAct(){ return { o: ORDEN[idxAct], pa: parteAct, s, pt: pista && pista.t }; }
+function estadoAct(){ return { o: ORDEN[idxAct], pa: parteAct, s, pt: pista && pista.t, tocando, cuenta: pista ? cuenta(pista) : 0, cc: pista ? CC[pista.id] : null }; }
 function ponerEscena(i, t, parte){                // lo que hace el notebook al llegar un cambio del click (PonerDesdeClick)
   const o = ORDEN[i]; if (!o) return;
   m.paso(t); m.dj(i, o.grupo + ' · ' + o.t, true); m.escena(SHOW.lineasDe(SHOW.conParte(o, parte)).join('\n')); idxAct = i; parteAct = parte || null; pintarTexto();
@@ -467,68 +498,119 @@ function cuadro(now){
   if (now - tEq > 250){ tEq = now; pintarEquipos(); }
   requestAnimationFrame(cuadro);
 }
-// ---------- Marcar partes (Code 0 y Cote, 6 dic) ----------
-// Cada toque se cuadra al tiempo 1 del compas mas cercano de la grilla de pulsos del audio (GRILLA del programa). Las marcas se
-// guardan en la base de la pagina: coleccion "marcas", un documento por pista: {pista, titulo, marcas:[{cancion, compas, tiempo,
-// segundo, parte}], actualizado}. segundo: desde el primer tiempo de la musica de la pista (sin la cuenta), como el programa.
-const NOMBRES = [['intro','Intro'],['estrofa','Estrofa'],['precoro','Pre-coro'],['coro','Coro'],['riff','Riff'],['interludio','Interludio'],['puente','Puente'],['solo','Solo'],['corte','Corte'],['final','Final']];
-const MK = {}, mkPila = {}; let mkDb = null, mkPend = {}, mkT = {};
+// ---------- Botonera de partes (Cote y Code 0, 6 dic: «una botonera completa para poder hacer el trabajo de una vez bien») ----------
+// Un boton por parte, con su color y su tecla. Al tocarlo, esa parte empieza ahi: se cuadra al tiempo 1 del compas mas cercano de la
+// grilla de pulsos del audio (GRILLA del programa); Corte y Golpe, al tiempo mas cercano. Las marcas de Cote REEMPLAZAN las partes de
+// esa pista (desde su primera marca) y el salon se ilumina al tiro con ellas. Se guardan en la base de la pagina: coleccion "marcas",
+// un documento por pista: {pista, titulo, marcas:[{cancion, compas, tiempo, segundo, parte}], actualizado}. segundo: desde el primer
+// tiempo de la musica de la pista (sin la cuenta), como el programa. parte: intro, estrofa, precoro, coro, puente, instrumental, solo,
+// riff, corte, golpe, final.
+const PB = [['intro','Intro','1','#5b8def','#fff'],['estrofa','Estrofa','2','#4cc38a','#08140d'],['precoro','Pre-coro','3','#e0b341','#1a1300'],['coro','Coro','4','#e0338f','#fff'],
+  ['puente','Puente','5','#8f6be8','#fff'],['instrumental','Instrumental','6','#e5413a','#fff'],['solo','Solo','7','#f08a24','#1a0d00'],['riff','Riff','8','#47b8e6','#04121a'],
+  ['corte','Corte','9','#f2f2f2','#111'],['golpe','Golpe','0','#f4bf5a','#1a1300'],['final','Final','F','#9aa0a6','#111']];
+const PBk = k => PB.find(b => b[0] === (k === 'interludio' ? 'instrumental' : k)) || PB[1];
+const AL_TIEMPO = ['corte', 'golpe'], ADEL = 0.05;   // la parte entra 0,05 s antes del golpe, como en el programa
+const MK = {}, mkPila = {}; let mkDb = null, mkPend = {}, mkT = {}, mkSel = null;
 const escH = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 try { const g = JSON.parse(localStorage.getItem('krb-marcas') || '{}'); Object.assign(MK, g); } catch(e){}
 function cancionEn(p, x){ let n = p.c[0][1]; p.c.forEach(([seg, nn]) => { if (x >= seg - 0.1) n = nn; }); return n; }
-function cuadrar(p, x){
+// al compas (tiempo 1) o, con alTiempo, al tiempo mas cercano
+function cuadrar(p, x, alTiempo){
   const gs = SHOW.GRILLA[p.id]; let best = null;
-  if (gs && gs.length) gs.forEach(g => { for (let i = g.f; i < g.b.length; i += 4){ const d = Math.abs(g.b[i] - x); if (!best || d < best.d) best = { d, seg: g.b[i], cancion: g.n, compas: (i - g.f) / 4 + 1, beat: (g.b[Math.min(i + 4, g.b.length - 1)] - g.b[i]) / 4 || 0.5 }; } });
-  if (!best || best.d > 3){ const T = 60 / p.bpm, k = Math.max(0, Math.round(x / (4 * T))); best = { d: 0, seg: Math.round(k * 4 * T * 1000) / 1000, cancion: cancionEn(p, x), compas: k + 1, beat: T, sinGrilla: true }; }
+  if (gs && gs.length) gs.forEach(g => { for (let i = g.f; i < g.b.length; i += alTiempo ? 1 : 4){ const d = Math.abs(g.b[i] - x);
+    if (!best || d < best.d) best = { d, seg: g.b[i], cancion: g.n, compas: Math.floor((i - g.f) / 4) + 1, tiempo: (i - g.f) % 4 + 1, beat: (g.b[Math.min(i + 4, g.b.length - 1)] - g.b[Math.max(0, Math.min(i, g.b.length - 5))]) / 4 || 0.5 }; } });
+  if (!best || best.d > 3){ const T = 60 / p.bpm, u = alTiempo ? T : 4 * T, k = Math.max(0, Math.round(x / u)), sg = Math.round(k * u * 1000) / 1000;
+    best = { d: 0, seg: sg, cancion: cancionEn(p, x), compas: Math.floor(sg / (4 * T) + 1e-6) + 1, tiempo: alTiempo ? k % 4 + 1 : 1, beat: T, sinGrilla: true }; }
   return best;
 }
-function parteSugerida(p, x){ let t = 'estrofa'; p.c.forEach(([seg, n, par]) => { if (x >= seg - 0.6 && par && par.p) t = par.p; }); return NOMBRES.some(q => q[0] === t) ? t : 'estrofa'; }
+// la pista con las marcas de Cote en lugar de sus partes (desde la primera marca); el Golpe dura un tiempo y vuelve a la parte de antes
+function pistaConMarcas(p){
+  const L = (MK[p.id] || []).slice().sort((a, b) => a.segundo - b.segundo); if (!L.length) return p;
+  const c = p.c.filter(x => x[0] < L[0].segundo - ADEL - 0.1), cnt = {}; let antes = c.length ? c[c.length - 1] : null;
+  L.forEach((q, k) => { const b = PBk(q.parte), key = b[0], ck = q.cancion + '|' + key; cnt[ck] = (cnt[ck] || 0) + 1;
+    const fila = [Math.round((q.segundo - ADEL) * 1000) / 1000, q.cancion, { p: key === 'instrumental' || key === 'solo' ? 'interludio' : key, parte: b[1] + (cnt[ck] > 1 ? ' ' + cnt[ck] : ''), cp: q.compas, tp: q.tiempo || 1, ok: 1, fu: 'marca de Cote' }];
+    c.push(fila);
+    if (key === 'golpe'){ const sig = L[k + 1], fin = Math.round((q.segundo - ADEL + cuadrar(p, q.segundo, true).beat) * 1000) / 1000;
+      if (antes && (!sig || sig.segundo > fin + 0.05)) c.push([fin, q.cancion, Object.assign({}, antes[2], { cp: 0, redoble: false })]); }
+    else antes = fila; });
+  return Object.assign({}, p, { c });
+}
+function aplicar(id){ const p = PISTAS.find(q => q.id === id); if (!p) return;
+  CC[id] = SHOW.cuesDe(pistaConMarcas(p)).map(c => [c.seg, c.n, c.parte]);
+  if (pista && pista.id === id){ rearmar(); sUlt = s; } }
+function setSave(clase, txt, det){ const e = $('mkSave'); e.className = 'mkb-save ' + clase; e.textContent = txt; $('mkGuardado').textContent = det || txt; }
 function guardar(id){
-  try { localStorage.setItem('krb-marcas', JSON.stringify(MK)); } catch(e){}
-  if (!mkDb){ $('mkGuardado').textContent = 'Guardado solo en este aparato (la base de la página no está disponible aquí).'; return; }
-  mkPend[id] = true; $('mkGuardado').textContent = 'Guardando…'; clearTimeout(mkT[id]);
+  aplicar(id);
+  let local = true; try { localStorage.setItem('krb-marcas', JSON.stringify(MK)); } catch(e){ local = false; }
+  if (!mkDb){ setSave('mal', 'NO se guardó en la página', local ? 'Guardado solo en este aparato: la base de la página no está disponible aquí. Usa «Copiar mis marcas».' : 'No se pudo guardar. Usa «Copiar mis marcas».'); return; }
+  mkPend[id] = true; setSave('va', 'Guardando…'); clearTimeout(mkT[id]);
   mkT[id] = setTimeout(async () => { const p = PISTAS.find(q => q.id === id);
     try { await mkDb.doc('marcas/' + id).set({ pista: id, titulo: p ? p.t : id, marcas: (MK[id] || []).map(x => Object.assign({}, x)), actualizado: new Date().toISOString() });
-      mkPend[id] = false; $('mkGuardado').textContent = 'Guardado ✓ (' + (MK[id] || []).length + ' marcas de ' + (p ? p.t : id) + ')'; }
-    catch(e){ mkPend[id] = false; $('mkGuardado').textContent = 'No se pudo guardar (' + (e && e.code || 'error') + '). Queda en este aparato.'; } }, 600);
+      mkPend[id] = false; setSave('ok', 'Guardado ✓', 'Guardado ✓ (' + (MK[id] || []).length + ' marcas de ' + (p ? p.t : id) + ')'); }
+    catch(e){ mkPend[id] = false; setSave('mal', 'NO se guardó', 'No se pudo guardar (' + (e && e.code || 'error') + '). Queda en este aparato: usa «Copiar mis marcas».'); } }, 500);
 }
-function marcar(){
+const foto = id => JSON.stringify(MK[id] || []);
+function cambio(id, fn){ (mkPila[id] = mkPila[id] || []).push(foto(id)); if (mkPila[id].length > 200) mkPila[id].shift(); fn(MK[id] = MK[id] || []); MK[id].sort((a, b) => a.segundo - b.segundo); pintarMarcas(); guardar(id); }
+function flash(key){ const b = document.querySelector('.mkb-parte[data-k="' + key + '"]'); if (b){ b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 140); } }
+// tocar una parte: con una marca elegida le cambia el nombre; si no, esa parte empieza aqui
+function parteBoton(key){
   if (!pista){ $('mkEstado').textContent = 'Primero elige una pista'; return; }
+  const b = PBk(key); flash(b[0]);
+  if (mkSel != null){ const sg = mkSel; cambio(pista.id, L => { const q = L.find(x => Math.abs(x.segundo - sg) < 0.002); if (!q) return;
+      if (AL_TIEMPO.includes(b[0]) !== AL_TIEMPO.includes(PBk(q.parte)[0]) && !AL_TIEMPO.includes(b[0])){ const c = cuadrar(pista, q.segundo, false); Object.assign(q, { segundo: c.seg, compas: c.compas, tiempo: 1, cancion: c.cancion }); }
+      q.parte = b[0]; mkSel = q.segundo; });
+    $('mkEstado').textContent = 'Marca cambiada a ' + b[1]; pintarMarcas(); return; }
   const x = s - cuenta(pista); if (x < -0.3){ $('mkEstado').textContent = 'Todavía va la cuenta'; return; }
-  const c = cuadrar(pista, Math.max(0, x)), L = MK[pista.id] = MK[pista.id] || [];
-  if (L.some(q => Math.abs(q.segundo - c.seg) < 0.05)){ $('mkEstado').textContent = 'Ese compás ya está marcado'; return; }
-  L.push({ cancion: c.cancion, compas: c.compas, tiempo: 1, segundo: c.seg, parte: parteSugerida(pista, c.seg) }); L.sort((a, b) => a.segundo - b.segundo);
-  (mkPila[pista.id] = mkPila[pista.id] || []).push(c.seg);
-  $('mkCambio').classList.add('flash'); setTimeout(() => $('mkCambio').classList.remove('flash'), 120);
-  $('mkEstado').textContent = 'Marca: canción ' + c.cancion + ' · compás ' + c.compas + ' · tiempo 1' + (c.sinGrilla ? ' (sin grilla: por el bpm)' : '');
-  pintarMarcas(); guardar(pista.id);
+  const c = cuadrar(pista, Math.max(0, x), AL_TIEMPO.includes(b[0]));
+  cambio(pista.id, L => { const q = L.find(z => Math.abs(z.segundo - c.seg) < 0.05);
+    if (q) q.parte = b[0]; else L.push({ cancion: c.cancion, compas: c.compas, tiempo: c.tiempo, segundo: c.seg, parte: b[0] }); });
+  $('mkEstado').textContent = b[1] + ': canción ' + c.cancion + ' · compás ' + c.compas + ' · tiempo ' + c.tiempo + (c.sinGrilla ? ' (sin grilla: por el bpm)' : '');
 }
 function escuchar(seg){ if (!pista) return; const c = cuadrar(pista, seg); irA(Math.max(0, cuenta(pista) + seg - 8 * c.beat)); if (!tocando) tocar(); }
+// mover la marca elegida un compas (4 tiempos de la grilla)
+function moverSel(d){ if (!pista || mkSel == null) return; const sg = mkSel;
+  cambio(pista.id, L => { const q = L.find(x => Math.abs(x.segundo - sg) < 0.002); if (!q) return; const orig = Object.assign({}, q);
+    const gs = SHOW.GRILLA[pista.id] || []; let hecho = false;
+    gs.forEach(g => { if (hecho) return; const i = g.b.findIndex(v => Math.abs(v - q.segundo) < 0.02); if (i < 0) return; const j = i + 4 * d; if (j < g.f || j >= g.b.length) return;
+      Object.assign(q, { segundo: g.b[j], compas: Math.floor((j - g.f) / 4) + 1, tiempo: (j - g.f) % 4 + 1, cancion: g.n }); hecho = true; });
+    if (!hecho){ const al = AL_TIEMPO.includes(PBk(q.parte)[0]), c0 = cuadrar(pista, q.segundo, al), c = cuadrar(pista, Math.max(0, q.segundo + d * 4 * c0.beat), al);
+      Object.assign(q, { segundo: c.seg, compas: c.compas, tiempo: c.tiempo, cancion: c.cancion }); }
+    if (L.some(z => z !== q && Math.abs(z.segundo - q.segundo) < 0.05)){ Object.assign(q, orig); $('mkEstado').textContent = 'Ahí ya hay otra marca'; }
+    mkSel = q.segundo; });
+}
 function pintarMarcas(){
-  const p = pista; $('mkCambio').disabled = !p;
-  if (!p){ $('mkLista').textContent = ''; $('mkDet').textContent = ''; $('mkN').textContent = ''; return; }
+  const p = pista; document.querySelectorAll('.mkb-parte').forEach(b => b.disabled = !p);
+  if (!p){ $('mkLista').innerHTML = '<p class="nota">Elige una pista para ver y marcar sus partes.</p>'; $('mkDet').textContent = ''; $('mkN').textContent = ''; $('mkSel').hidden = true; mkSel = null; return; }
   const L = MK[p.id] || []; $('mkN').textContent = '(' + L.length + ')';
-  $('mkLista').innerHTML = L.length ? L.map((q, k) => `<div class="mk-row" data-k="${k}"><span class="t">Canción ${q.cancion} · compás ${q.compas}<br><small>${mmss(q.segundo)} de la pista</small></span>
-    <select aria-label="Parte" data-k="${k}">${NOMBRES.map(([v, t]) => `<option value="${v}"${v === q.parte ? ' selected' : ''}>${t}</option>`).join('')}</select>
-    <button data-oir="${k}" title="Escuchar desde 2 compases antes">▶</button><button data-del="${k}" title="Borrar esta marca">✕</button></div>`).join('') : '<p class="nota">Sin marcas en esta pista.</p>';
-  $('mkLista').querySelectorAll('select').forEach(el => el.onchange = () => { L[+el.dataset.k].parte = el.value; guardar(p.id); });
-  $('mkLista').querySelectorAll('[data-oir]').forEach(el => el.onclick = () => escuchar(L[+el.dataset.oir].segundo));
-  $('mkLista').querySelectorAll('[data-del]').forEach(el => el.onclick = () => { L.splice(+el.dataset.del, 1); pintarMarcas(); guardar(p.id); });
-  const cu = cuenta(p);
-  $('mkDet').innerHTML = CC[p.id].map(([seg, n, par]) => { const x = seg - cu, ok = par && par.ok;
-    return `<div class="mk-row mk-det"><span class="t">${escH(n + ' · ' + (par && par.parte ? par.parte : ''))}<br><small>${par && par.cp ? 'compás ' + par.cp + (par.tp > 1 ? ' tiempo ' + par.tp : '') + ' · ' : ''}${mmss(x)} · ${x <= 0.001 ? 'parte con el click' : `<span class="${ok ? 'conf' : 'dud'}">${ok ? 'CONFIRMADO' : 'DUDOSO'}</span>`}${par && par.fu ? ' · según: ' + escH(par.fu) : ''}</small></span><button data-ir="${x}" title="Escuchar desde 2 compases antes">▶</button></div>`; }).join('');
+  if (mkSel != null && !L.some(q => Math.abs(q.segundo - mkSel) < 0.002)) mkSel = null;
+  const cu = cuenta(p), kAhora = (() => { let k = -1; L.forEach((q, j) => { if (s - cu >= q.segundo - 0.02) k = j; }); return k; })();
+  $('mkLista').innerHTML = L.length ? L.map((q, k) => { const b = PBk(q.parte);
+    return `<button class="mkb-m${mkSel != null && Math.abs(q.segundo - mkSel) < 0.002 ? ' sel' : ''}${k === kAhora ? ' ahora' : ''}" data-k="${k}" style="background:${b[3]};color:${b[4]}">${escH(b[1])}<small>c${q.cancion} · compás ${q.compas}${(q.tiempo || 1) > 1 ? ' t' + q.tiempo : ''} · ${mmss(q.segundo)}</small></button>`; }).join('')
+    : '<p class="nota">Sin marcas en esta pista: el salón sigue el programa. Dale Play y toca la parte que empieza.</p>';
+  $('mkLista').querySelectorAll('.mkb-m').forEach(el => el.onclick = () => { const q = L[+el.dataset.k]; mkSel = (mkSel != null && Math.abs(q.segundo - mkSel) < 0.002) ? null : q.segundo; pintarMarcas(); });
+  const q = mkSel != null ? L.find(x => Math.abs(x.segundo - mkSel) < 0.002) : null; $('mkSel').hidden = !q;
+  if (q) $('mkSelTxt').textContent = 'Elegida: ' + PBk(q.parte)[1] + ' · canción ' + q.cancion + ' · compás ' + q.compas + ' — toca una parte para cambiarle el nombre';
+  $('mkDet').innerHTML = p.c.map(([seg, n, par]) => { const ok = par && par.ok;
+    return `<div class="mk-row mk-det"><span class="t">${escH(n + ' · ' + (par && par.parte ? par.parte : ''))}<br><small>${par && par.cp ? 'compás ' + par.cp + (par.tp > 1 ? ' tiempo ' + par.tp : '') + ' · ' : ''}${mmss(seg)} · ${seg <= 0.001 ? 'parte con el click' : `<span class="${ok ? 'conf' : 'dud'}">${ok ? 'CONFIRMADO' : 'DUDOSO'}</span>`}${par && par.fu ? ' · según: ' + escH(par.fu) : ''}</small></span><button data-ir="${seg}" title="Escuchar desde 2 compases antes">▶</button></div>`; }).join('');
   $('mkDet').querySelectorAll('[data-ir]').forEach(el => el.onclick = () => escuchar(+el.dataset.ir));
 }
-
-/* barra de marcar bajo el salon: pista, play y reloj espejados con los de arriba */
+$('mkPartes').innerHTML = PB.map(([k, t, tecla, bg, fg]) => `<button class="mkb-parte" data-k="${k}" style="background:${bg};color:${fg}" title="${t} (tecla ${tecla})">${t === 'Instrumental' ? 'Instru&shy;mental' : t}<small>${tecla}</small></button>`).join('');
+document.querySelectorAll('.mkb-parte').forEach(b => b.onclick = () => { parteBoton(b.dataset.k); b.blur(); });
 $('mkPista').innerHTML = '<option value="">Elige la pista…</option>' + PISTAS.map(p => `<option value="${p.id}">${escH(p.t)}</option>`).join('');
-$('mkPista').onchange = e => { if (e.target.value) elegir(e.target.value, true); pintarMarcas(); e.target.blur(); };
-$('mkPlay').onclick = () => { if (!pista){ const v = $('mkPista').value; if (!v){ $('mkEstado').textContent = 'Primero elige una pista'; return; } elegir(v, true); } tocar(); };
-setInterval(() => { $('mkReloj').textContent = $('reloj').textContent.split(' / ')[0]; $('mkPlay').textContent = tocando ? '❚❚' : '▶'; if (pista && $('mkPista').value !== pista.id) $('mkPista').value = pista.id; if (!pista && $('mkPista').value) $('mkPista').value = ''; }, 200);
+$('mkPista').onchange = e => { if (e.target.value) elegir(e.target.value, true); mkSel = null; pintarMarcas(); e.target.blur(); };
+const playPausa = () => { if (!pista){ const v = $('mkPista').value; if (!v){ $('mkEstado').textContent = 'Primero elige una pista'; return; } elegir(v, true); pintarMarcas(); } tocar(); };
+const saltar = d => { if (!pista) return; irA(Math.max(0, Math.min(durDe(pista), s + d))); };
+const atras2 = () => { if (!pista) return; const c = cuadrar(pista, Math.max(0, s - cuenta(pista))); saltar(-8 * c.beat); };
+$('mkPlay').onclick = playPausa; $('mkAtr5').onclick = () => saltar(-5); $('mkAde5').onclick = () => saltar(5); $('mkAtr2').onclick = atras2;
+let mkUltK = -2;
+setInterval(() => { $('mkReloj').textContent = $('reloj').textContent.split(' / ')[0]; $('mkPlay').textContent = tocando ? '❚❚' : '▶';
+  if (pista && $('mkPista').value !== pista.id) $('mkPista').value = pista.id; if (!pista && $('mkPista').value) $('mkPista').value = '';
+  const o = ORDEN[idxAct]; $('mkCan').textContent = o ? (o.n ? o.n + '. ' : '') + o.t : '—'; $('mkParte').textContent = parteAct && parteAct.parte ? parteAct.parte : '';
+  if (pista){ const L = MK[pista.id] || [], cu = cuenta(pista); let k = -1; L.forEach((q, j) => { if (s - cu >= q.segundo - 0.02) k = j; }); if (k !== mkUltK){ mkUltK = k; pintarMarcas(); } } }, 200);
 
 /* respaldo: copiar todas las marcas como texto corto (pista, segundo, parte, cancion y compas) */
 function textoMarcas(){ const L = ['MARCAS KRB (pista segundo parte cancion compas)'];
-  PISTAS.forEach(p => (MK[p.id] || []).forEach(q => L.push(p.id + ' ' + (+q.segundo).toFixed(3) + ' ' + q.parte + ' c' + q.cancion + ' k' + q.compas)));
+  PISTAS.forEach(p => (MK[p.id] || []).forEach(q => L.push(p.id + ' ' + (+q.segundo).toFixed(3) + ' ' + PBk(q.parte)[0] + ' c' + q.cancion + ' k' + q.compas + ((q.tiempo || 1) > 1 ? ' t' + q.tiempo : ''))));
   return L.length > 1 ? L.join('\n') : ''; }
 $('mkCopiar').onclick = async () => { const tx = textoMarcas(), ta = $('mkTexto');
   if (!tx){ $('mkEstado').textContent = 'Todavía no hay marcas para copiar'; return; }
@@ -536,23 +618,34 @@ $('mkCopiar').onclick = async () => { const tx = textoMarcas(), ta = $('mkTexto'
   try { await navigator.clipboard.writeText(tx); ok = true; } catch(e){}
   if (ok){ ta.hidden = true; $('mkEstado').textContent = 'Copiadas ' + n + ' marcas: pégalas en el chat'; }
   else { ta.value = tx; ta.hidden = false; ta.focus(); ta.select(); $('mkEstado').textContent = 'No se pudo copiar solo: el texto quedó seleccionado abajo, cópialo a mano (' + n + ' marcas)'; } };
-$('mkCambio').onclick = marcar;
-$('mkDeshacer').onclick = () => { if (!pista) return; const L = MK[pista.id] || []; if (!L.length) return;
-  const pila = mkPila[pista.id] || []; let k = -1;                  // la ultima que se toco (si no hay registro, la ultima de la pista)
-  while (pila.length && k < 0){ const sg = pila.pop(); k = L.findIndex(q => q.segundo === sg); }
-  L.splice(k < 0 ? L.length - 1 : k, 1); pintarMarcas(); guardar(pista.id); };
-$('mkBorrar').onclick = () => { if (!pista || !(MK[pista.id] || []).length) return; if (!confirm('¿Borrar todas las marcas de ' + pista.t + '?')) return; MK[pista.id] = []; pintarMarcas(); guardar(pista.id); };
-// barra espaciadora = CAMBIO en cualquier parte de la pagina (salvo escribiendo o eligiendo en una lista); no aprieta el boton enfocado
-document.addEventListener('keydown', ev => { if (ev.code !== 'Space' || ev.repeat) return; const t = ev.target; if (t && /INPUT|SELECT|TEXTAREA/.test(t.tagName)) return;
-  ev.preventDefault(); marcar(); });
+function deshacer(){ if (!pista) return; const pila = mkPila[pista.id] || []; if (!pila.length){ $('mkEstado').textContent = 'Nada que deshacer'; return; }
+  MK[pista.id] = JSON.parse(pila.pop()); mkSel = null; pintarMarcas(); guardar(pista.id); $('mkEstado').textContent = 'Deshecho'; }
+$('mkDeshacer').onclick = deshacer;
+$('mkSelMenos').onclick = () => moverSel(-1); $('mkSelMas').onclick = () => moverSel(1);
+$('mkSelOir').onclick = () => { if (mkSel != null) escuchar(mkSel); };
+$('mkSelDel').onclick = () => { if (!pista || mkSel == null) return; const sg = mkSel; mkSel = null; cambio(pista.id, L => { const k = L.findIndex(x => Math.abs(x.segundo - sg) < 0.002); if (k >= 0) L.splice(k, 1); }); };
+$('mkSelSoltar').onclick = () => { mkSel = null; pintarMarcas(); };
+$('mkBorrar').onclick = () => { if (!pista || !(MK[pista.id] || []).length) return; if (!confirm('¿Borrar todas las marcas de ' + pista.t + '?')) return; cambio(pista.id, L => L.splice(0)); };
+// teclado: 1-9, 0 y F partes; espacio Play/Pausa; flechas 5 s; Z o Retroceso deshacer; Esc soltar la marca elegida
+document.addEventListener('keydown', ev => { const t = ev.target; if (t && /INPUT|SELECT|TEXTAREA/.test(t.tagName) && !(t.id === 'barra' && ev.code === 'Space')) return;
+  if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  const k = ev.key.length === 1 ? ev.key.toUpperCase() : ev.key, b = PB.find(x => x[2] === k);
+  if (b){ if (!ev.repeat) parteBoton(b[0]); ev.preventDefault(); return; }
+  if (ev.code === 'Space'){ ev.preventDefault(); if (!ev.repeat) playPausa(); return; }
+  if (ev.key === 'ArrowLeft'){ ev.preventDefault(); saltar(-5); return; }
+  if (ev.key === 'ArrowRight'){ ev.preventDefault(); saltar(5); return; }
+  if (k === 'Z' || ev.key === 'Backspace'){ ev.preventDefault(); if (!ev.repeat) deshacer(); return; }
+  if (ev.key === 'Escape' && mkSel != null){ mkSel = null; pintarMarcas(); } });
 document.addEventListener('keyup', ev => { if (ev.code === 'Space' && !(ev.target && /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName))) ev.preventDefault(); });
-document.querySelectorAll('#pistas button').forEach(b => b.addEventListener('click', () => setTimeout(pintarMarcas, 0)));
-document.querySelectorAll('#canciones button').forEach(b => b.addEventListener('click', () => setTimeout(pintarMarcas, 0)));
-pintarMarcas();
-(async () => { try { const c = window.claude; if (!c || !c.use) return; const db = await c.use('db'); if (!db) { $('mkGuardado').textContent = 'Las marcas quedan en este aparato (la base de la página no está disponible aquí).'; return; }
-  mkDb = db; $('mkGuardado').textContent = 'Conectado: las marcas se guardan solas.';
-  db.collection('marcas').onSnapshot(snap => { (snap.docs || []).forEach(d => { const v = d.data(); if (v && Array.isArray(v.marcas) && !mkPend[d.id]) MK[d.id] = v.marcas.map(x => Object.assign({}, x)); }); pintarMarcas(); },
-    e => { $('mkGuardado').textContent = 'No se pudieron leer las marcas guardadas (' + (e && e.code || 'error') + ').'; });
+document.querySelectorAll('#pistas button').forEach(b => b.addEventListener('click', () => setTimeout(() => { mkSel = null; pintarMarcas(); }, 0)));
+document.querySelectorAll('#canciones button').forEach(b => b.addEventListener('click', () => setTimeout(() => { mkSel = null; pintarMarcas(); }, 0)));
+PISTAS.forEach(p => { if ((MK[p.id] || []).length) aplicar(p.id); });
+pintarMarcas(); setSave('', 'Sin cambios', 'Las marcas se guardan solas.');
+(async () => { try { const c = window.claude; if (!c || !c.use){ setSave('mal', 'NO se guarda en la página', 'Las marcas quedan solo en este aparato (la base de la página no está disponible aquí). Usa «Copiar mis marcas».'); return; }
+  const db = await c.use('db'); if (!db){ setSave('mal', 'NO se guarda en la página', 'Las marcas quedan solo en este aparato (la base de la página no está disponible aquí). Usa «Copiar mis marcas».'); return; }
+  mkDb = db; setSave('ok', 'Conectado ✓', 'Conectado: las marcas se guardan solas.');
+  db.collection('marcas').onSnapshot(snap => { (snap.docs || []).forEach(d => { const v = d.data(); if (v && Array.isArray(v.marcas) && !mkPend[d.id]){ MK[d.id] = v.marcas.map(x => Object.assign({}, x)); aplicar(d.id); } }); pintarMarcas(); },
+    e => { setSave('mal', 'NO se leyó la base', 'No se pudieron leer las marcas guardadas (' + (e && e.code || 'error') + ').'); });
 } catch(e){} })();
 ponerEscena(0, 0); m.paso(3);
 requestAnimationFrame(cuadro);

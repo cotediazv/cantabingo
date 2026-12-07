@@ -43,7 +43,7 @@ OK    [Click] con el click, el Mix 1 pasa solo por sus 5 canciones y el panel la
 OK    [Click] mientras sigue el click se cumplen las reglas (sin estrobo, sin verde, frente parejo)
 OK    [Click] si el click se corta, la pista se da por terminada y las luces quedan como estaban — corriendo=false
 OK    [Click] despues del Mix 1 la proxima pista es el Mix 3 (orden del show) — mix3
-OK    [Click] un corte de unos segundos en medio del Mix 3 no salta a otra pista: sigue el Mix 3 — mix3 9.2s
+OK    [Click] un corte de unos segundos en medio del Mix 3 no salta a otra pista: sigue el Mix 3 — mix3 9.1s
 OK    [Click] Pausa del click: las luces no cambian solas; al volver a seguir, saltan a la cancion que va — 9 9 10
 OK    [Click] una tecla a mano funciona aunque el click este corriendo — 10 10
 OK    [Click] tocar otra pista mientras corre la corrige al instante — mix2
