@@ -48,7 +48,8 @@ for d in D:
         G['cues'][pid]=[[round(c[0]+lag_en(c[0]),3),c[1],dict(c[2])] for c in G['cues'][pid]]
         G['t0'][pid]=NV['t0']; G['nuevo'][pid]={'bpm':NV['bpm'],'dur':NV['dur']}
     # mix3: la cancion parte con «final» en 0 y «corte» en 0,56: es el comienzo suave mal marcado (Code 0, 7 dic)
-    if pid=='mix3' and len(M)>1 and M[0]['parte']=='final' and float(M[0]['segundo'])<0.1 and M[1]['parte']=='corte' and float(M[1]['segundo'])<1:
+    b0=float(NV['camino'][0][1]) if NV else 0.0   # en la pista final esas dos marcas quedan corridas por el desfase del comienzo
+    if pid=='mix3' and len(M)>1 and M[0]['parte']=='final' and float(M[0]['segundo'])<b0+0.1 and M[1]['parte']=='corte' and float(M[1]['segundo'])<b0+1:
         M=M[2:]; raros.append('final en 0 y corte en 0,56 -> comienzo suave')
     # marcas en el mismo segundo: queda la ultima
     U=[]

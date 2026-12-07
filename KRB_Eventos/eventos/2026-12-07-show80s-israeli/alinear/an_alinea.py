@@ -43,6 +43,11 @@ clk=np.array(ref)
 # huecos que no son pulsos justos (pausas o cambio de tempo) quedan como estan.
 amp=lambda t:float(np.max(np.abs(y2[cc][max(0,int(t*SR)-60):int(t*SR)+60])) if int(t*SR)<len(y2[cc]) else 0)
 AMED=float(np.median([amp(t) for t in clk]))
+# (7 dic, MIX 3) un "golpe" sin pico en el canal del click es ruido de la musica que se cuela: no cuenta
+clk=np.array([t for t in clk if amp(t)>=0.3*AMED])
+def pico(c0):                  # golpe real cerca de c0 (+-40 ms) en el canal del click, o None
+    i0=int((c0-0.04)*SR); w=np.abs(y2[cc][max(0,i0):i0+int(0.08*SR)])
+    return (max(0,i0)+int(np.argmax(w)))/SR if len(w) and w.max()>=0.3*AMED else None
 L_=[clk[0]]; quitados=0; puestos=0
 raw=list(clk)
 for ii,t in enumerate(clk[1:],1):
@@ -56,15 +61,16 @@ for ii,t in enumerate(clk[1:],1):
         continue
     k=round(d/T)
     if 2<=k<=4 and abs(d/k-T)<0.07*T and not cambio_tempo:
-        for q in range(1,k): L_.append(L_[-1]+d/k if q==1 else L_[-1]+d/k)
+        a_=L_[-1]
+        for q in range(1,k): c0=a_+d*q/k; pk_=pico(c0); L_.append(pk_ if pk_ else c0)   # al pico real si lo hay
         puestos+=k-1
     elif 5<=k<=16 and abs(d/k-T)<0.07*T and not cambio_tempo:
         # hueco largo (7 dic, mix 2 corregido: 10 golpes mas suaves que el detector no vio): se completa solo si en el canal
         # del click hay un golpe en cada pulso que falta (se toma el pico real); si falta alguno, es una pausa y queda como esta
         pk=[]
         for q in range(1,k):
-            c0=L_[-1]+d*q/k; i0=int((c0-0.04)*SR); w=np.abs(y2[cc][max(0,i0):i0+int(0.08*SR)])
-            if len(w) and w.max()>=0.3*AMED: pk.append((max(0,i0)+int(np.argmax(w)))/SR)
+            pk_=pico(L_[-1]+d*q/k)
+            if pk_: pk.append(pk_)
             else: pk=None; break
         if pk:
             L_.extend(pk); puestos+=len(pk)
@@ -186,6 +192,16 @@ path=np.zeros(len(xs_v),dtype=int); path[-1]=int(np.argmax(V))
 for k in range(len(xs_v)-1,0,-1): path[k-1]=BK[k][path[k]]
 lag_v=lags[path]; cor_v=S[np.arange(len(xs_v)),path]
 if CROMA: cor_v=cor_v*2           # croma+mfcc da la mitad que los golpes: misma escala para la seguridad del informe
+# donde termina la musica de la pista nueva. Si el ensayo sigue despues de ese punto, el camino no tiene donde calzar y salta a
+# cualquier lado (7 dic, MIX 3: Livin' on a Prayer parecia recortado 65 s en el medio y era su final, mas corto): desde la ventana
+# que ya cae despues del fin de la musica, el desfase queda como estaba y las marcas que caen despues del fin se quitan.
+dur_m=len(musica)/SR-T0
+sil=np.sqrt(np.convolve(musica**2,np.ones(SR)/SR,'same')[::SR//4]); son=np.where(sil>1e-3)[0]; fin_son=(son[-1]/4-T0) if len(son) else dur_m
+fin_corto=None
+for k in range(1,len(xs_v)):
+    if xs_v[k]+VW/2+lag_v[k-1]>fin_son:
+        if np.any(np.abs(np.diff(lag_v[k-1:]))>3.0): fin_corto=float(xs_v[k]+VW/2)
+        lag_v[k:]=lag_v[k-1]; cor_v[k:]=0.0; break
 SALTA=3.0                         # salto del camino mayor que esto = parte repetida o recortada en la pista nueva
 def aprox(x):                     # desfase del camino; en un salto grande va en escalon (sin mezclar los dos desfases)
     i=int(np.searchsorted(xs_v,x,'right'))
@@ -241,7 +257,9 @@ for n in songs:
         if not cand: continue
         j=min(cand,key=lambda j:abs(ts[j]-x)); dist=ts[j]-x
         if abs(dist)>2.5*T:
-            nuevas.append({'cancion':n,'segundo':round(float(x),3),'parte':m['parte']}); dudas.setdefault(n,[]).append('%s (antes %.2f s): FUERA DEL CLICK, queda en %.2f s sin cuadrar'%(m['parte'],float(m['segundo']),x)); continue
+            nuevas.append({'cancion':n,'segundo':round(float(x),3),'parte':m['parte'],'_x':float(m['segundo'])})
+            if x>fin_son-0.25: continue      # cae despues del fin de la musica: va en FINAL MAS CORTO
+            dudas.setdefault(n,[]).append('%s (antes %.2f s): FUERA DEL CLICK, queda en %.2f s sin cuadrar'%(m['parte'],float(m['segundo']),x)); continue
         nm={'cancion':n,'compas':(j-f)//4+1,'tiempo':(j-f)%4+1,'segundo':round(float(ts[j]),3),'parte':m['parte'],'golpe':int(idx[j])+1,'_x':float(m['segundo'])}
         nuevas.append(nm)
         sg=seguro_de.get(round(float(m['segundo']),3),1.0)
@@ -277,9 +295,14 @@ for k in range(1,len(xs_v)):
             nuevas.append(nm)
         saltos.append('PARTE RECORTADA: la pista nueva tiene %.1f s menos cerca del %.0f s de la pista nueva: el tramo %.0f-%.0f s del ensayo no está, se quitaron sus %d marcas (%s) (revisar en el simulador)'%(-d,J+l2,J+d,J,len(fuera),', '.join('%s %.1f'%(m['parte'],m['_x']) for m in fuera)))
     dudas.setdefault(n,[]).append(saltos[-1])
+# el ensayo sigue despues de que termina la musica de la pista nueva (final mas corto): se quitan las marcas que caen despues
+tras=[m for m in nuevas if m['segundo']>fin_son-0.25]
+if tras:
+    nuevas=[m for m in nuevas if m not in tras]
+    ens_fin=fin_son-float(lag_v[-1])
+    dudas.setdefault(songs[-1],[]).append('FINAL MÁS CORTO: la música de la pista nueva termina en el %.1f s (en el ensayo seguía hasta el %.0f s, %.0f s más): se quitaron las %d marcas que caían después (%s) (revisar en el simulador)'%(fin_son,float(GR[pid][-1]['b'][-1]),float(GR[pid][-1]['b'][-1])-ens_fin,len(tras),', '.join('%s %.1f'%(m['parte'],m['_x'] if m.get('_x',-1)>=0 else m['segundo']) for m in tras)))
 # la pista nueva sigue despues de la ultima marca mapeada (final alargado)
-ult=max(aprox(float(GR[pid][-1]['b'][-1])),max([m['segundo'] for m in nuevas] or [0])); dur_m=len(musica)/SR-T0
-sil=np.sqrt(np.convolve(musica**2,np.ones(SR)/SR,'same')[::SR//4]); son=np.where(sil>1e-3)[0]; fin_son=(son[-1]/4-T0) if len(son) else dur_m
+ult=max(aprox(float(GR[pid][-1]['b'][-1])),max([m['segundo'] for m in nuevas] or [0]))
 if fin_son-ult>10: dudas.setdefault(songs[-1],[]).append('FINAL MÁS LARGO: la música de la pista nueva sigue %.0f s más después de lo que había en el ensayo (del %.0f al %.0f s): ahí sigue la última parte marcada; marcar en el simulador si cambia'%(fin_son-ult,ult,fin_son))
 for m in nuevas: m.pop('_x',None)
 nuevas.sort(key=lambda m:m['segundo'])

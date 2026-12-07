@@ -1,0 +1,10 @@
+PISTA mix3 · archivo mix3_master.wav · click en el canal L (golpes parejos: desviacion 0.120) · 1866 golpes · la musica parte en el golpe 9 (6.409 s del archivo) · bpm de la cuenta 108.62 · click: 0 golpes falsos quitados y 23 golpes que faltaban completados
+cancion  6: desfase al comenzar +1.115 s (+2.03 tiempos), al terminar +1.115 s · seguridad 0.96 (MUY SEGURO) · 25 marcas
+cancion  7: desfase al comenzar +1.093 s (+1.99 tiempos), al terminar +1.091 s · seguridad 0.91 (MUY SEGURO) · 13 marcas
+cancion  8: desfase al comenzar +0.796 s (+1.56 tiempos), al terminar -5.034 s · seguridad 0.66 (MUY SEGURO) · 54 marcas
+cancion  9: desfase al comenzar -5.479 s (-10.96 tiempos), al terminar -5.479 s · seguridad 0.78 (MUY SEGURO) · 32 marcas
+cancion 10: desfase al comenzar -5.479 s (-11.42 tiempos), al terminar -5.386 s · seguridad 0.54 (MUY SEGURO) · 18 marcas
+cancion 11: desfase al comenzar -5.386 s (-10.99 tiempos), al terminar -5.015 s · seguridad 0.79 (MUY SEGURO) · 38 marcas · REVISAR: corte (antes 952.35 s): FUERA DEL CLICK, queda en 947.34 s sin cuadrar; FINAL MÁS CORTO: la música de la pista nueva termina en el 948.3 s (en el ensayo seguía hasta el 965 s, 12 s más): se quitaron las 3 marcas que caían después (final 954.9, instrumental 959.0, golpe 965.5) (revisar en el simulador)
+cancion 7: 1 de 5 ventanas no calzan con las demas (se descartan)
+cancion 8: 3 de 5 ventanas no calzan con las demas (se descartan)
+cancion 10: 1 de 5 ventanas no calzan con las demas (se descartan)
