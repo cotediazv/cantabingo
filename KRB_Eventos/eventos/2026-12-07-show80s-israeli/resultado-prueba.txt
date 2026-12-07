@@ -4,7 +4,7 @@ OK    [Compila] tambien compila limpio sin el #pragma
 OK    [Click] el detector cuenta los golpes del click (fuerte, medio y bajo, con musica y ruido en el canal) — nivel 0.8: 84 de 84, nivel 0.2: 84 de 84, nivel 0.08: 84 de 84
 OK    [Click] 15 s de solo musica en el canal antes del click: ningun golpe falso y la pista no parte — 0/0 0/1 0/1
 OK    [Click] un cambio con numero de golpe (CUE|g|N) se pone justo en ese golpe del click — A 9, B 13
-OK    [Click] las pistas finales con click traen cambios por numero de golpe — 3 pistas finales, 255 cambios por golpe
+OK    [Click] las pistas finales con click traen cambios por numero de golpe — 4 pistas finales, 263 cambios por golpe
 OK    [Sin red] krb_eventos.ps1 no abre tunel, no se actualiza, no sube registros, no usa la Sala, OBS ni avisos
 OK    [Sin red] la Sala queda vacia (el motor no pregunta nada a internet)
 OK    [Sin red] el panel y el programa del evento no cargan nada de internet
@@ -49,7 +49,7 @@ OK    [Click] con el click, el Mix 1 pasa solo por sus 5 canciones y el panel la
 OK    [Click] mientras sigue el click se cumplen las reglas (sin estrobo, sin verde, frente parejo)
 OK    [Click] si el click se corta, la pista se da por terminada y las luces quedan como estaban — corriendo=false
 OK    [Click] despues del Mix 1 la proxima pista es el Mix 3 (orden del show) — mix3
-OK    [Click] un corte de unos segundos en medio del Mix 3 no salta a otra pista: sigue el Mix 3 — mix3 9.2s
+OK    [Click] un corte de unos segundos en medio del Mix 3 no salta a otra pista: sigue el Mix 3 — mix3 9.1s
 OK    [Click] Pausa del click: las luces no cambian solas; al volver a seguir, saltan a la cancion que va — 9 9 10
 OK    [Click] una tecla a mano funciona aunque el click este corriendo — 10 10
 OK    [Click] tocar otra pista mientras corre la corrige al instante — mix2

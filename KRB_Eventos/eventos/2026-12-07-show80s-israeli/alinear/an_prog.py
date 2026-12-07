@@ -18,6 +18,10 @@ for p,N in NV.items():
         while nb>ob*1.4: nb/=2
         while nb<ob/1.4: nb*=2
         G['bpm'][str(g['n'])]=nb
+# Sexo (Code 0, 7 dic): pista final de Cote (video «SEXO - VIDEO KARAROCK STARS») que trae solo el click, sin musica. El click
+# acelera por pasos: golpes 1-32 (cuenta y 6 compases) a 142, 33-64 a 150 y desde el 65 a 152 BPM. La cancion va a 152.
+SX=json.load(open('an/nuevo/sexo_click.json')) if os.path.exists('an/nuevo/sexo_click.json') else None
+if SX: G['bpm']['21']=152.0
 n=0
 def rep(m):
     global n
@@ -53,6 +57,18 @@ SEXO="""  {id:'sexo', t:'Sexo', bpm:132, cuenta:2, dur:294, audio:'sexo.mp3', of
     [0,21,{p:'intro', parte:'Intro'}], [16,21,{p:'estrofa', parte:'Estrofa 1'}], [46,21,{p:'coro', parte:'Coro 1'}], [76,21,{p:'estrofa', parte:'Estrofa 2'}],
     [106,21,{p:'coro', parte:'Coro 2'}], [136,21,{p:'interludio', parte:'Interludio'}], [166,21,{p:'estrofa', parte:'Estrofa 3'}], [196,21,{p:'coro', parte:'Coro 3'}],
     [262,21,{p:'final', parte:'Final arriba'}]]}"""
+if SX:
+    # partes SUPUESTAS por compas (no hay musica para revisar): la intro dura lo que acelera el click (compases 1-14) y el resto
+    # reparte las partes del disco en bloques de 8 compases; cada cambio va por numero de golpe (cuenta de 2 compases = golpes 1-8)
+    PL=[(1,'intro','Intro'),(15,'estrofa','Estrofa 1'),(31,'coro','Coro 1'),(47,'estrofa','Estrofa 2'),(63,'coro','Coro 2'),
+        (79,'interludio','Interludio'),(87,'estrofa','Estrofa 3'),(103,'coro','Coro 3'),(135,'final','Final arriba')]
+    Dg=SX['golpes']; t0s=SX['t0']; lst=[]
+    for cp,pp,nom in PL:
+        g=9+4*(cp-1); seg=0 if cp==1 else round(Dg[g-1]-t0s-0.05,3)
+        par={'p':pp,'parte':nom,'cp':cp,'tp':1,'ok':0,'fu':'SUPUESTO: parte estimada sobre el click (la pista no trae musica)'}
+        if cp>1: par['g']=g
+        lst.append([seg,21,par])
+    SEXO="  {id:'sexo', t:'Sexo', bpm:%s, cuenta:2, dur:%s, audio:'sexo.mp3', off:%s, c:%s, final:true}"%(SX['bpm_cuenta'],SX['dur'],t0s,cues(lst))
 DSB="""  {id:'dsb', t:"Don't Stop Believin'", bpm:119, cuenta:2, dur:251, audio:'dsb.mp3', off:0, c:[
     [0,23,{p:'intro', parte:'Intro de piano'}], [16,23,{p:'estrofa', parte:'Estrofa 1'}], [49,23,{p:'interludio', parte:'Interludio 1'}], [65,23,{p:'estrofa', parte:'Estrofa 2'}],
     [81,23,{p:'precoro', parte:'Pre-coro 1 · Strangers waiting'}], [113,23,{p:'interludio', parte:'Interludio 2'}], [129,23,{p:'estrofa', parte:'Estrofa 3'}],
@@ -107,17 +123,20 @@ const PARTES = {
    Partes: analisis automatico del audio del ensayo (pulso, energia, partes que se repiten y cortes); los nombres (estrofa, coro,
    interludio...) son la mejor estimacion y hay que confirmarlos en el ensayo. Donde empieza cada cancion en los Mix 2 y 3: medido
    comparando con las grabaciones sueltas del ensayo. Mix 1: el audio del ensayo (MIX 1 ENSAYO, 6 dic). Mix 4: estimado por el audio (SUPUESTO).
-   Sexo y Don't Stop Believin': no estan en las grabaciones del ensayo; van con el largo del disco y partes SUPUESTAS.
+   Sexo: pista final de Cote (video Kararock Stars) que trae solo el click, sin musica: largo y golpes del click (acelera de 142 a
+   152 BPM en los primeros 64 golpes) y partes SUPUESTAS por compas. Don't Stop Believin': no esta en el ensayo; largo del disco y
+   partes SUPUESTAS.
    audio y off: solo para el simulador (archivo en audio/ del evento, que NO va al repositorio; off = segundo del archivo donde
    suena el primer tiempo de la musica). */
 const PISTAS = [
 '''
 GR=json.load(open('an/grid.json'))
 for p,N in NV.items(): GR[p]=[{'n':g['n'],'fase':g['f'],'beats':g['b']} for g in N['grilla']]
+if SX: GR['sexo']=[{'n':21,'fase':0,'beats':[round(x-SX['t0'],3) for x in SX['golpes'][8:]]}]
 grilla="""
 /* Grilla de pulsos de cada cancion (audio del ensayo), en segundos desde el primer tiempo de la musica de la pista: n, f (cual
    pulso de la lista es el tiempo 1 del primer compas: 0 a 3) y b (los pulsos). La usa el simulador para cuadrar las marcas de
-   Cote al tiempo 1 del compas mas cercano y para decir compas y tiempo de cada cambio. Sexo y Don't Stop: sin grabacion. */
+   Cote al tiempo 1 del compas mas cercano y para decir compas y tiempo de cada cambio. Sexo: del click (sin musica). Don't Stop: sin grabacion. */
 const GRILLA = {
 """+',\n'.join("  %s:[%s]"%(k,','.join("{n:%d,f:%d,b:[%s]}"%(s['n'],s['fase'],','.join('%g'%round(x,2) for x in s['beats'])) for s in v)) for k,v in GR.items())+'\n};\n'
 nuevo+=',\n'.join([pista('mix1'),pista('mix3'),pista('mix2'),pista('koml'),pista('mix4'),SEXO,pista('jcge'),DSB])+'\n];'
