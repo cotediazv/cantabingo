@@ -1,0 +1,32 @@
+REGLAS DE COTE PARA LAS LUCES (desde el 8 de diciembre de 2026)
+================================================================
+
+Valen para todo lo que hagamos en luces: eventos, locales, cambios y entregas.
+Se leen antes de empezar cualquier trabajo y se cumplen antes de entregar.
+Origen: balance del Show 80s (Estadio Israeli, 7 dic 2026), que Cote le dio a Code 0 y
+Code 0 le paso a Code 4 el 8 dic.
+
+1) PROHIBIDO SUPONER.
+   Palabras de Cote: «te metes a la red y investigas… buscas varias fuentes… una vez que
+   contrarrestas la información de los sitios oficiales… vas llenando los huecos con
+   información real. Si tú supones, a mí me llenas de errores que tarde o temprano juegan
+   malas pasadas.»
+   - Cada dato tecnico (tabla DMX de cada modelo, modos, valores de estrobo, de rueda de
+     colores, de lampara) sale de fuentes oficiales: el manual del fabricante y el sitio
+     oficial, contrastadas con al menos 2 fuentes.
+   - Si no se encuentra, se le pregunta a Cote ANTES de programar.
+   - Nunca mas un «SUPUESTO» en lo que se entrega.
+
+2) Lo que no se conoce va en 0, nunca en 255.
+
+3) Revision independiente: otro agente revisa la tabla de equipos y canales contra el
+   manual, sin ver nuestro trabajo, antes de entregar.
+
+4) Control manual de TODO: cada grupo de equipos (no solo las cabezas) con su control a
+   mano en el panel, mas un boton de panico que siempre funcione («sin estrobo / luz base»
+   y blackout), pase lo que pase con el programa.
+
+5) La forma de operar se parece a la de Kennedy, que el equipo ya conoce. Nada de
+   interfaces nuevas a ultima hora.
+
+6) Prueba con los equipos reales el dia antes, canal por canal, con tiempo.
