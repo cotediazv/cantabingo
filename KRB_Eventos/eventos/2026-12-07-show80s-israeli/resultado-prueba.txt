@@ -51,9 +51,12 @@ OK    [Partes] estrofa al ritmo: la pared cambia de color o marca el pulso y las
 OK    [Partes] estrofa (se canta): frente blanco parejo y prendido, sin estrobo, cabezas al techo (Cote: nunca al publico) —  estrobo0=true techo=true
 OK    [Partes] riff de teclado (Take On Me, Cote 6 dic): estrobo solo en la bateria y el frente; pared con color; cabezas sin estrobo y moviendose — estrobo=true cabezasSin=true mueven=true pared=true
 OK    [Cabezas] coro: las cabezas del escenario barren harto de lado y van por encima de la gente (Cote, 6 dic) — alto=true mueve=true
-OK    [Partes] corte marcado (Cote, 6 dic): un golpe blanco de un tiempo y despues negro — 255 0
+OK    [Partes] corte marcado (Cote, 6 dic): un golpe blanco de un tiempo y despues negro — 0 255 0
 OK    [Partes] corte: negro con haces blancos finos y quietos de las cabezas (para el humo) — zoom=true prendidas=true quietas=true
 OK    [Humo] boton Humo: prende y apaga el canal 129 de la maquina — visible=true 255 0
+OK    [Cabezas en blanco] el botón deja solo el canal de colores de las cabezas en blanco en todas las escenas y partes, sin cambiar nada más, y también en el programa que se manda al notebook — 0 de 338 distintas; programa con color=false
+OK    [Cabezas en blanco] en vivo: con el botón las cabezas quedan en blanco al instante y al cambiar de canción; queda guardado si se recarga el panel; otro toque devuelve los colores — momento 1 color=true blanco=true/true/true guardado=true vuelve=true
+OK    [Cabezas en blanco] con el botón puesto siguen las reglas (sin estrobo, sin verde, canales fijos, frente parejo y prendido)
 OK    [Previa] en la Previa no hay estrobo: el boton no lo prende y el notebook rechaza la orden directa — show-cabfig,show-color2,show-color,show-cabcolor,show-cab-cab_piso,show-cab-cab_atriles,show-cabfig,show-color2,show-color,show-cabcolor,show-cab-cab_piso,show-cab-cab_atriles
 OK    [Previa] en la Previa el canal de estrobo de focos y cabezas queda sin estrobo aunque se lo pidan — 2,18,40,56,72,85,103,119
 OK    [Click] cada pista definitiva lleva al notebook la grilla de su click (GRID|) y sus cambios por golpe caen dentro de ella — mix1:2132:2128 mix3:1866:1865 mix2:1452:1437 koml:489:488 mix4:678:673 sexo:625:625 jcge:439:437 dsb:466:433 GRID:8:0
@@ -80,4 +83,4 @@ OK    [Apagar] Apagar deja todos los canales de luz en 0 (salvo los fijos y la l
 OK    [Prueba] Probar canal por canal: cada canal sube con su explicacion (tambien los fijos), y al terminar vuelve el programa — canal1=200 canal9=9 Canal 9 (DMX 121) en 9: gobos (0 abierto; 4, 8, 12... gobos) → debería: aparece una figura (gobo)
 OK    [Panel] el panel no tuvo errores
 
-81 de 81 revisiones OK
+84 de 84 revisiones OK
