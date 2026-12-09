@@ -119,7 +119,10 @@ if ($localDado -or -not $esKennedy) { [IO.File]::WriteAllText($pLocal, $Local, $
 # Archivos del programa: siempre se actualizan
 # (momentos.txt = las luces de cada momento de los juegos, para que el GC Master funcione aunque nadie haya abierto el iPad;
 #  el iPad lo vuelve a generar desde luces.json cada vez que se abre)
-$programa = @("INICIAR.bat", "INICIAR_OCULTO.vbs", "DETENER.bat", "krb_luces.ps1", "volver-atras.ps1", "ipad.html", "vista3d.js", "instalar.ps1", "INSTALAR.bat", "internet.ps1", "CONFIGURAR_INTERNET.bat", "ESTACION_RITMO.bat", "estacion.ps1", "LEEME.txt", "momentos.txt", "show-del-dia.json", "lib\three.module.min.js", "lib\three-LICENSE.txt", "INSTALAR_FRIDA.bat", "luces-frida.json", "momentos-frida.txt", "GUIA_FRIDA.txt")
+$programa = @("INICIAR.bat", "INICIAR_OCULTO.vbs", "DETENER.bat", "krb_luces.ps1", "volver-atras.ps1", "ipad.html", "vista3d.js", "instalar.ps1", "INSTALAR.bat", "internet.ps1", "CONFIGURAR_INTERNET.bat", "ESTACION_RITMO.bat", "estacion.ps1", "LEEME.txt", "momentos.txt", "show-del-dia.json", "lib\three.module.min.js", "lib\three-LICENSE.txt")
+# los archivos propios de otro local (Frida) solo se copian en ese local; en Kennedy no se copia nada de ellos
+$porLocal = @("INSTALAR_FRIDA.bat", "luces-frida.json", "momentos-frida.txt", "GUIA_FRIDA.txt")
+if (-not $esKennedy) { $programa += @($porLocal | Where-Object { $_ -match ("(?i)[_-]" + $Local + "\.") }) }
 New-Item -ItemType Directory -Force -Path (Join-Path $Destino "lib") | Out-Null
 foreach ($f in $programa) {
   if (-not $esKennedy -and $f -eq "momentos.txt") { continue }      # en otro local, momentos.txt sale de momentos-<local>.txt (abajo)

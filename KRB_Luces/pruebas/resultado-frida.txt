@@ -10,26 +10,34 @@ OK    [Panel] Seguir: solo «A mano» (sin el mapa ni la calibración por esquin
 OK    [Posición fija] un iPad olvidado en «Seguir» no deja las cabezas sin corregir; tocar sus controles sí (y al salir de la pestaña se acaba) — quieto=false tocado=true fuera=false
 OK    [Panel] Zonas: cada grupo (8) tiene su botón «Dejar a mano» — {"zonas":8,"mano":8}
 OK    [Panel] panel del DJ: abre sin errores, con PÁNICO y sin la página «Cabezas» (es del salón de Kennedy) — {"pan":true,"cab":false}
+OK    [Panel] la gama «Neón» lleva el nombre del local (la lista que recibe la Sala dice «Neón Frida», no «Neón Kennedy») — Neón suave,Neón Frida
 OK    [Momentos] el panel arma los momentos de los juegos de Frida (78) solo con canales de Frida
 OK    [Canales] 20 escenas x 3 niveles: nunca sale nada en canales que no son de Frida
 OK    [Fijos] los canales fijos de las tablas de Kennedy se mantienen
 OK    [Regla 2] sin posición guardada, las 4 cabezas grandes quedan apagadas en todas las escenas
 OK    [Canales] 78 momentos de juegos: nunca sale nada en canales que no son de Frida
 OK    [Regla 2] sin posición guardada, las cabezas grandes quedan apagadas también en los juegos
+OK    [Regla 2] una cabeza tomada por el operador (o por un momento) pero sin posición guardada sigue apagada — pedido 255, sale 0
+OK    [Panel] en Frida el momento «Al público» del bingo no abre «Cabezas» ni enciende cabezas para seguir (no hay mapa del salón) — {"activo":false,"cab":false}
 OK    [Posición fija] con posiciones guardadas, las cabezas grandes solo apuntan a sus posiciones (escenas y juegos) y sí se prenden —  (prendidas 1120)
 OK    [Posición fija] mientras alguien apunta (Seguir · A mano o Probar canales) la cabeza va donde la mandan; al terminar vuelve a su posición de escenario — libre=true vuelve=true
+OK    [Posición fija] al apuntar una cabeza, solo esa queda libre: las demás siguen en sus posiciones guardadas — apuntada=true otra=true
+OK    [Posición fija] dos iPads apuntando a la vez no se pisan: al terminar uno, la cabeza del otro sigue libre — las dos libres=true, suelta solo la primera=true
 OK    [A mano] un grupo a mano (pared en azul) no lo cambian las escenas, el Fiesta, la intensidad general ni un juego
 OK    [A mano] a mano tampoco sale verde (regla de Kennedy) — verde 0
 OK    [A mano] el estado avisa qué grupos están a mano (para el panel) — ["fondo"]
 OK    [A mano] APAGAR TODO suelta los grupos a mano y apaga todo — []
+OK    [A mano] un grupo a mano queda quieto: aunque la escena mueva las mini, su pan y tilt no cambian — antes se movian=true, a mano pan 231 tilt 16
 OK    [A mano] desde Zonas: «Dejar a mano» deja la pared a mano (marcada en el panel) — ["fondo"] Pared · 2 LED de las puntas del truss
 OK    [A mano] desde Zonas: «Soltar todos» los devuelve al programa — []
 OK    [Pánico] PÁNICO (luz base) con Fiesta, estrobo y un grupo a mano: solo el frente en blanco cálido pleno, todo lo demás apagado, las cabezas quietas
 OK    [Pánico] el panel muestra la franja roja de pánico con «Negro total» y «Volver al programa» — 🛟 PÁNICO · solo el frente en blanco cálido, sin estrobo. Nada más se mueve.
 OK    [Pánico] con el pánico puesto, otra escena y un juego con estrobo no cambian nada
 OK    [Pánico] NEGRO TOTAL: todo apagado (los canales fijos siguen en su valor y las cabezas no se mueven)
+OK    [Pánico] una orden de pánico mal escrita no lo quita (solo «Volver al programa»)
 OK    [Pánico] si el programa se reinicia, el pánico sigue puesto (misma noche) y queda en el registro — negro
+OK    [Pánico] al reiniciar con el pánico puesto, las cabezas no se mueven (quedan donde estaban al apretarlo)
 OK    [Pánico] «Volver al programa»: las escenas vuelven a mandar
 OK    [Panel] sin errores en los paneles durante toda la prueba
 
-33 de 33 revisiones OK
+41 de 41 revisiones OK

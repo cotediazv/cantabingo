@@ -4330,7 +4330,7 @@ $('djSoltar').onclick = () => {
 // Momentos de la Sala en el panel del DJ: con «Al publico» (el animador baja al salon en el bingo) se abre Cabezas y
 // las 3 cabezas quedan para seguirlo con el dedo; el fondo ya lo puso el Dell (como Standby) y no se toca.
 function djMomento(nombre){
-  if (nombre === 'bingo_al_publico'){
+  if (nombre === 'bingo_al_publico' && !NOGEO){                        // Frida (sin mapa del salon): no se abre Cabezas ni se encienden para seguir
     djSeg.sel = 'todas'; document.querySelectorAll('#djSel button').forEach(x => x.classList.toggle('act', x.dataset.c === 'todas'));
     segIds().forEach(id => { const z = zona(id); z.color = 'blanco_calido'; z.intensidad = 100; z.zoom = djSeg.ancho; });
     djSeg.activo = true; djSeg.porMomento = true; djEstado.escena = -1; djPintar(); djPagina(true);
@@ -4599,13 +4599,21 @@ function enviarPosFijas(soloSiHay){
 }
 // Mientras alguien apunta cabezas (Seguir · A mano) o prueba canales, el computador no las corrige (aviso cada 20 s; 90 s sin aviso = se acaba).
 // Cuenta solo si alguien toco esos controles en los ultimos 90 s: un iPad olvidado en la pestana no deja las cabezas sin corregir toda la noche
-{ let on0 = false, t0 = 0, toque = 0;
+// Solo las cabezas que se estan apuntando (las elegidas en Seguir, o las que caen en los 16 canales de Probar): las otras siguen corregidas.
+{ let t0 = 0, toque = 0, ids0 = [];
   ['seguir', 'probar'].forEach(id => { const el = document.getElementById(id); if (el) ['pointerdown', 'input', 'keydown'].forEach(ev => el.addEventListener(ev, () => { toque = Date.now(); }, true)); });
+  const idsApuntando = tab => { const fijas = conf.grupos.filter(g => g.posicion_fija);
+    if (tab === 'seguir') return segActivos().filter(id => fijas.some(g => g.id === id));
+    const a = +$('addr').value || 1;
+    return fijas.filter(g => { const cs = Object.values(g.canales || {}).map(Number); return g.direccion <= a + 15 && g.direccion - 1 + Math.max(1, ...cs) >= a; }).map(g => g.id); };
   setInterval(() => { if (!conf || DEMO || CONTROL || !conf.grupos.some(g => g.posicion_fija)) return;
     const tab = (document.querySelector('.tab.act') || {}).id;
-    const on = !document.hidden && Date.now() - toque < 90000 && (tab === 'probar' || (tab === 'seguir' && modoSeguir === 'mano'));
-    if (on && (!on0 || Date.now() - t0 > 20000)){ on0 = true; t0 = Date.now(); api('/api/apuntar?on=1').catch(() => {}); }
-    else if (!on && on0){ on0 = false; api('/api/apuntar?on=0').catch(() => {}); } }, 2000); }
+    const activo = !document.hidden && Date.now() - toque < 90000 && (tab === 'probar' || (tab === 'seguir' && modoSeguir === 'mano'));
+    // se avisa por cabeza: las que dejaron de apuntarse se sueltan; las otras siguen (otro iPad puede estar apuntando las suyas)
+    const ids = activo ? idsApuntando(tab) : [], quitar = ids0.filter(x => !ids.includes(x));
+    if (quitar.length) api('/api/apuntar?on=0&ids=' + encodeURIComponent(quitar.join(','))).catch(() => {});
+    if (ids.length && (ids.some(x => !ids0.includes(x)) || Date.now() - t0 > 20000)){ t0 = Date.now(); api('/api/apuntar?on=1&ids=' + encodeURIComponent(ids.join(','))).catch(() => {}); }
+    ids0 = ids; }, 2000); }
 let manoSet = new Set(), panicoModo = '';
 function manoPoner(id){ const g = grupo(id); if (!g) return;
   return api('/api/mano?grupo=' + encodeURIComponent(id) + '&d=' + serial(valoresGrupo(g))).then(r => { pintarEstado(r); toast('A mano: ' + (g.corto || g.nombre.split(' ·')[0])); }).catch(() => sinConexion()); }

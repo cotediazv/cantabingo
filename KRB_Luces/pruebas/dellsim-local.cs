@@ -9,9 +9,11 @@ class T { static void Main(string[] a){
   if (File.Exists(pl)) foreach (string x in File.ReadAllText(pl).Split('\n')) { int i = x.IndexOf('='); if (i < 0) continue; string k = x.Substring(0, i), v = x.Substring(i + 1).Trim();
     if (k == "local") loc = v; else if (k == "horario") hor = v; else if (k == "estrobo") est = v; }
   KRB.Web.Local = loc; Console.Error.WriteLine("horario: " + KRB.Aviso.CargarHorario(hor));
-  KRB.Dmx.Start("simulacion", "auto"); KRB.Web.CargarMomentos(); KRB.Web.CargarSilencioCanales(); KRB.Web.ReponerUltimo(); KRB.Web.VueltaDjSeg = int.Parse(a[2]);
+  // mismo orden que krb_luces.ps1: candados, panico y grupos a mano, y recien ahi lo ultimo que se apreto (sin destello)
+  KRB.Dmx.Start("simulacion", "auto"); KRB.Web.CargarMomentos(); KRB.Web.CargarSilencioCanales(); KRB.Web.VueltaDjSeg = int.Parse(a[2]);
   string pc = Path.Combine(dir, "candados.txt");
-  if (File.Exists(pc)) { string[] l = File.ReadAllText(pc).Split('\n'); if (l.Length > 2) Console.Error.WriteLine("candados: " + KRB.Dmx.CargarCandados(string.Join("\n", l, 2, l.Length - 2), l[0], l[1], est == "NO" ? null : est)); }
+  if (File.Exists(pc)) { string[] l = File.ReadAllText(pc).Split('\n'); if (l.Length > 2) Console.Error.WriteLine("candados: " + (est == "NO" ? KRB.Dmx.CargarCandados(string.Join("\n", l, 2, l.Length - 2), l[0], l[1]) : KRB.Dmx.CargarCandados(string.Join("\n", l, 2, l.Length - 2), l[0], l[1], est))); }
   KRB.Web.ReponerPanicoMano();
+  KRB.Web.ReponerUltimo();
   KRB.Web.Start(int.Parse(a[1]));
   Console.WriteLine("listo"); Thread.Sleep(Timeout.Infinite); } }

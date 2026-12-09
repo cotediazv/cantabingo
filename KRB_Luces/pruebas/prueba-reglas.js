@@ -41,7 +41,8 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
 
   // ---------- 2. Archivos ----------
   const inst = fs.readFileSync(path.join(DIR, 'instalar.ps1'), 'utf8');
-  const lista = ((inst.match(/^\$programa = @\(([^)]*)\)/m) || [])[1] || '').split(',').map(x => x.trim().replace(/^"|"$/g, ''));
+  // la lista general y la de los archivos propios de otro local ($porLocal: solo se copian en ese local)
+  const lista = [/^\$programa = @\(([^)]*)\)/m, /^\$porLocal = @\(([^)]*)\)/m].flatMap(re => ((inst.match(re) || [])[1] || '').split(',').map(x => x.trim().replace(/^"|"$/g, '')));
   const raiz = fs.readdirSync(DIR).filter(f => /\.(ps1|bat|vbs)$/i.test(f) || f === 'ipad.html');
   const faltan = raiz.filter(f => !lista.includes(f));
   revisa('Archivos', 'cada programa (.ps1, .bat, .vbs, ipad.html) está en la lista del instalador', !faltan.length, faltan.join(', '));

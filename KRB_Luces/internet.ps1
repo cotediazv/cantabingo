@@ -102,7 +102,10 @@ Write-Host "  Direccion acordada: $porDefecto  (presiona Enter para usarla)"
 do {
   $host_ = (Read-Host "  Direccion").Trim().ToLower()
   if ($host_ -eq "") { $host_ = $porDefecto }
-} while ($host_ -notmatch '^[a-z0-9-]+(\.[a-z0-9-]+)+$')
+  # nunca la direccion de las luces de OTRO local (se la quitaria: el tunel la reescribe)
+  $ajena = ($host_ -match '^luces(-[a-z0-9-]+)?\.krbstage\.cl$') -and ($host_ -ne $porDefecto)
+  if ($ajena) { Write-Host ("  Esa es la direccion de las luces de otro local. Usa " + $porDefecto) -ForegroundColor Red }
+} while ($ajena -or ($host_ -notmatch '^[a-z0-9-]+(\.[a-z0-9-]+)+$'))
 
 # ---------- 5. Crear el tunel ----------
 Paso 5 "Crear el tunel"

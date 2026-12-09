@@ -23,7 +23,12 @@ ANTES DE NADA (reglas de Cote del 8 dic)
     los dos usan el mismo cable USB-DMX y no pueden abrirlo a la vez.
 
 2. INSTALAR (una vez, en el notebook)
-  1. Bajar la carpeta KRB_Luces (la de la rama que diga Code 4).
+  1. En el notebook, con internet, abrir en el navegador:
+       https://github.com/cotediazv/cantabingo/archive/refs/heads/luces-frida.zip
+     Se baja un .zip: clic derecho > Extraer todo. Entrar a la carpeta
+     cantabingo-luces-frida > KRB_Luces.
+     (La rama luces-frida es solo para Frida: el notebook se actualiza solo desde ahi y el
+     Dell de Kennedy sigue con la suya. Si la rama no existe todavia, avisar a Code 4.)
   2. Doble clic en INSTALAR_FRIDA.bat  (NO en INSTALAR.bat: ese es el del Dell de Kennedy).
      - Copia el programa a C:\Users\<usuario>\KRB_Luces y deja escrito que este computador es
        de Frida (archivo local.txt, solo en el notebook).
@@ -39,8 +44,8 @@ ANTES DE NADA (reglas de Cote del 8 dic)
    direccion y su modo DMX sean estos (mismo modo que su par de Kennedy).
 
    Equipo                                         Direccion  En el panel
-   4 LED del centro de la cara del truss                1    Frente (frontales)
-   2 LED de las puntas de la cara del truss            17    Pared (fondo)
+   4 LED del centro del truss (al escenario)           1    Frente (frontales)
+   2 LED de las puntas del truss (a la pared)          17    Pared (fondo)
    4 mini cabezas arriba del truss (mirando al techo)  33    Mini cabezas del truss
    2 mini cabezas del escenario (una a cada lado)      49    Mini cabezas del escenario
    1 cabeza grande al medio del escenario              97    Cabeza del escenario
@@ -80,8 +85,10 @@ ANTES DE NADA (reglas de Cote del 8 dic)
    Desde ahi, el programa solo deja ir a cada cabeza grande a sus posiciones guardadas (o a
    mitad de camino entre ellas). Si una escena la quiere mandar a otro lado, vuelve a su
    posicion de escenario. Mientras alguien esta tocando los controles de "Seguir" o de "Probar
-   canales" (hasta 90 s despues del ultimo toque), el programa no las corrige, para poder
-   apuntar. Un iPad que queda abierto en esas pestanas sin que nadie lo toque no las suelta.
+   canales" (hasta 90 s despues del ultimo toque), el programa no corrige la cabeza que se
+   esta apuntando (solo esa; las demas siguen en sus posiciones). Un iPad que queda abierto
+   en esas pestanas sin que nadie lo toque no las suelta. Una cabeza sin posicion guardada
+   queda apagada siempre, aunque la tome un juego o el operador.
 
 6. PANICO Y CONTROL A MANO (regla 4 de Cote)
    - Boton amarillo "PANICO" (abajo en el iPad, siempre a la vista, y en el panel del DJ):
