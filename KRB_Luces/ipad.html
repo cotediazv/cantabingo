@@ -366,6 +366,29 @@
   .djshowinfo button.act{background:#f4bf5a;color:#1a1000}
   body.dj-cabezas .djshow{display:none}
   @media (max-width:699px){ .djshow > button{flex:1 1 100%;justify-content:center} .djshowinfo{flex:1 1 100%;flex-wrap:wrap} .djshowinfo span{flex:1 1 100%} .djshowinfo button{flex:1 1 0} }
+  /* Frida (9 dic, reglas de Cote, regla 4): boton de panico y grupos a mano. Solo aparecen si luces.json trae "control_manual": true */
+  .panico{border:0;background:#ffb020;color:#1a1000;font-size:17px;font-weight:800;border-radius:14px;padding:18px 16px;cursor:pointer;white-space:nowrap}
+  @media (max-width:640px){ .panico{flex:1;padding:12px;font-size:15px} }
+  body.en-seguir .panico{padding:12px 14px;font-size:15px}
+  #djPanico[hidden], #panicoBtn[hidden]{display:none !important}
+  #djPanico{grid-column:1/-1;background:#ffb020;color:#1a1000;border-color:#ffb020}
+  #djPanico small{color:#3a2600}
+  #panicoBanda{display:none;position:fixed;left:0;right:0;top:0;z-index:60;background:#b00020;color:#fff;padding:10px 12px calc(10px) 12px;font-weight:800;font-size:16px;gap:8px;align-items:center;flex-wrap:wrap;box-shadow:0 4px 18px #000a}
+  #panicoBanda.on{display:flex}
+  #panicoBanda span{flex:1 1 220px}
+  #panicoBanda button{border:0;border-radius:10px;padding:12px 14px;font-weight:800;font-size:15px;cursor:pointer;background:#fff;color:#000}
+  #panicoBanda #panicoNegro{background:#000;color:#fff;border:2px solid #fff}
+  .zone.mano{outline:3px solid #ffb020;outline-offset:-3px}
+  .zone .manoBtn.act{background:#ffb020;color:#1a1000;border-color:#ffb020}
+  .manoAyuda{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+  .manoAyuda .help{flex:1 1 260px;margin:0}
+  #avisoPos{color:#ffb020;font-weight:700}
+  /* Frida: sin la geometria del salon de Kennedy (luces.json > "vista3d": false): sin vista 3D, sin mapa ni calibracion por esquinas */
+  body.nogeo #vista, body.nogeo #djPagCab, body.nogeo #djFrente, body.nogeo #modoSeguir, body.nogeo #panelMapa, body.nogeo .soloGeo{display:none !important}
+  /* sin la vista 3D (Frida): del recuadro del salon queda solo la fila de colores base */
+  body.nogeo .djvista{flex:0 0 auto;min-height:0;background:transparent;overflow:visible}
+  body.nogeo .djbase{position:static;flex-direction:row;justify-content:center;flex-wrap:wrap;padding:4px 0}
+  body.nogeo .djbase button{width:40px;height:40px}
 </style>
 </head>
 <body>
@@ -391,6 +414,7 @@
     <button class="djc" id="djMic">🎤 Ritmo<small>escuchar música</small></button>
     <button class="djc" id="djTap">👆 Tap<small>marcar el ritmo</small></button>
     <button class="djc off" id="djApagar">⏻ Apagar<small>todo</small></button>
+    <button class="djc" id="djPanico" hidden>🛟 PÁNICO<small>solo el frente en blanco, sin estrobo</small></button>
   </div>
   <div class="djniv" id="djNiv"></div>
   <div class="djint">Brillo <input type="range" id="djInt" min="0" max="100" value="100"><span id="djIntTxt">100%</span></div>
@@ -465,7 +489,7 @@
 
   <!-- ===== JUEGOS: momentos que cambian las luces solas a medida que avanza el juego ===== -->
   <section class="tab" id="juegos">
-    <p class="help"><b>Solo para la Sala de juegos de Mercado Kennedy.</b> Cada botón es un momento del juego. Más adelante el GC Master los dispara solo (Code 1); mientras tanto se pueden tocar aquí.
+    <p class="help"><b id="juegosSala">Solo para la Sala de juegos de Mercado Kennedy.</b> Cada botón es un momento del juego. Más adelante el GC Master los dispara solo (Code 1); mientras tanto se pueden tocar aquí.
       <br>Momento actual: <b id="momActual">—</b></p>
     <div class="fxrow"><button class="big" id="detenerTodo" style="border-color:#ff5a5a">⏹ Detener todo<small>Para los efectos (mini cabezas, estrobos, colores) y apaga las luces</small></button></div>
     <div class="fxrow"><button class="big" id="editarJuegos">✏️ Editar las escenas de los juegos<small>Paso a paso de cada juego: toca un paso y cambia foco por foco (color, intensidad, hacia dónde apunta). Se guarda en el Dell.</small></button></div>
@@ -499,14 +523,14 @@
         <button class="chip" data-paso="-1,0">◀</button><button class="chip" data-paso="1,0">▶</button>
         <button class="chip" data-paso="0,-1">▲</button><button class="chip" data-paso="0,1">▼</button>
       </div>
-      <h2 class="sec">Calibrar el mapa (una sola vez)</h2>
-      <p class="help">Para cada esquina del salón: elige <b>Cabeza 1</b>, apúntala al suelo en esa esquina y toca la esquina. Luego haz lo mismo con <b>Cabeza 2</b> y <b>Cabeza 3</b>. Las 4 esquinas son las de la zona de mesas, marcadas con números en el mapa (escenario a la izquierda, cocinas arriba, columnas y pasillo abajo).</p>
-      <div class="calib" id="calib"></div>
-      <div class="row"><button class="chip" id="borrarCal">Borrar calibración</button>
+      <h2 class="sec soloGeo">Calibrar el mapa (una sola vez)</h2>
+      <p class="help soloGeo">Para cada esquina del salón: elige <b>Cabeza 1</b>, apúntala al suelo en esa esquina y toca la esquina. Luego haz lo mismo con <b>Cabeza 2</b> y <b>Cabeza 3</b>. Las 4 esquinas son las de la zona de mesas, marcadas con números en el mapa (escenario a la izquierda, cocinas arriba, columnas y pasillo abajo).</p>
+      <div class="calib soloGeo" id="calib"></div>
+      <div class="row soloGeo"><button class="chip" id="borrarCal">Borrar calibración</button>
         <span class="help" style="margin:0">Úsalo si se calibró sin las luces reales (por ejemplo, en el Dell de prueba).</span></div>
     </div>
 
-    <div class="row" style="margin-top:8px">
+    <div class="row soloGeo" style="margin-top:8px">
       <button class="chip" id="animBtn">🚶 Animador virtual (práctica)</button>
       <span class="help" style="margin:0">Camina por el salón para practicar el seguimiento con las cabezas.</span>
     </div>
@@ -537,6 +561,7 @@
       <button class="chip" id="borrarPos">Borrar posiciones guardadas</button>
     </div>
     <p class="help" id="posGuardadas"></p>
+    <p class="help" id="avisoPos"></p>
   </section>
 
   <!-- ===== ZONAS ===== -->
@@ -562,8 +587,10 @@
     <label>Fundido</label>
     <div id="fadeBtns"><button data-f="0" class="act">0 s</button><button data-f="1">1 s</button><button data-f="3">3 s</button></div>
   </div>
+  <button class="panico" id="panicoBtn" hidden title="Pánico: solo el frente en blanco cálido, sin estrobo. Gana sobre todo.">🛟 PÁNICO</button>
   <button class="blackout" id="blackout">APAGAR TODO</button>
 </footer>
+<div id="panicoBanda" role="alert"><span id="panicoTxt"></span><button id="panicoNegro"></button><button id="panicoVolver">↩ Volver al programa</button></div>
 <div class="toast" id="toast"></div>
 <button id="avisoVersion" hidden onclick="location.reload()">Hay una versión nueva de las luces · Recargar</button>
 <!-- Ayuda e instrucciones cortas para los DJs y operadores (Cote, 25 nov) -->
@@ -699,6 +726,9 @@ const CAL = { v0:1.5, v1:25.5, u0:5, u1:-5.2 };      // zona de mesas donde se c
 const VEL = { parpadeo:[0.4, 0.2, 0.1], alternar:[4, 2, 1], mover:[12, 8, 4] };
 
 let conf = null, datos = {calibracion:{}}, master = 100, fade = 0, zonas = {}, escenaActiva = -1;
+// Por local (Frida, 9 dic): NOGEO = sin la geometria del salon de Kennedy (luces.json > "vista3d": false);
+// MANUAL = boton de panico y grupos a mano (luces.json > "control_manual": true). En Kennedy los dos quedan en false: nada cambia.
+let NOGEO = false, MANUAL = false;
 let canales = new Array(512).fill(0), efectosActivos = [], efectoPared = null, velEf = 1;
 
 /* ---------- Comunicacion con el Dell ---------- */
@@ -757,6 +787,7 @@ const limitar = (() => { const t = {}; return (clave, fn) => {
 const grupo = id => conf.grupos.find(g => g.id === id);
 const zona = id => zonas[id] || (zonas[id] = {color:null, intensidad:0});
 function valoresGrupo(g, zOverride){
+  if (!g) return {};                                      // un grupo que este local no tiene (Frida: sin perimetrales ni bateria)
   const z = zOverride || zonas[g.id], ch = g.canales || {}, base = g.direccion - 1, out = {};
   const on = z && z.color && z.intensidad > 0;
   const col = on ? (conf.colores[z.color] || {}) : {};
@@ -805,7 +836,7 @@ function fijarPosicion(z, nombre, id){
   const g = id && datos && datos.posiciones && datos.posiciones[id] && datos.posiciones[id][nombre];
   if (g){ z.posicion = nombre; z.pan = g.pan; z.tilt = g.tilt; if (g.zoom != null) z.zoom = g.zoom; return; }
   // Cabezas del salon (miran a las cocinas): "escenario" y "publico" se calculan por geometria hacia esos lugares
-  if (id && (POS3D[id] || {}).columna != null && (nombre === 'escenario' || nombre === 'publico')){
+  if (!NOGEO && id && (POS3D[id] || {}).columna != null && (nombre === 'escenario' || nombre === 'publico')){
     // Escenario (Cote, rev 209): bien dirigidas y sin iluminar al publico. Apuntan al pecho de la persona (no al piso,
     // asi el borde de abajo del haz no cae en las mesas de adelante) y el foco se cierra segun la distancia,
     // para que la mancha de luz sea de unos 2,6 m (la persona y el atril).
@@ -1107,7 +1138,10 @@ const segIds = () => {
   const g = (conf.seguir && conf.seguir.grupos) || [];
   return (g.length >= 3 ? g : ['seguidor1', 'seguidor2', 'seguidor3']).filter(id => conf.grupos.some(x => x.id === id)).slice(0, 3);
 };
-const segActivos = () => seleccion === 'both' ? segIds() : [segIds()[+seleccion]];
+// Cabezas con posicion fija que no son la 1, 2 ni 3 (Frida: la cabeza del escenario): se eligen aparte en Seguir
+const segExtra = () => conf.grupos.filter(g => g.posicion_fija && !segIds().includes(g.id)).map(g => g.id);
+const segActivos = () => seleccion === 'both' ? segIds() : /^x\d+$/.test(seleccion) ? [segExtra()[+seleccion.slice(1)]].filter(Boolean) : [segIds()[+seleccion]];
+const nomCab = id => { const i = segIds().indexOf(id); if (i >= 0) return 'Cabeza ' + (i + 1); const g = grupo(id); return g ? (g.corto || g.nombre.split(' ·')[0]) : id; };
 function guardarPrefs(){ localStorage.setItem('krb_seguir', JSON.stringify(prefs)); }
 document.querySelectorAll('#cabezas button').forEach(b => b.onclick = () => { seleccion = b.dataset.s; pintarSeguir(); });
 document.querySelectorAll('#modoSeguir button').forEach(b => b.onclick = () => { modoSeguir = b.dataset.m; pintarSeguir(); });
@@ -1387,22 +1421,22 @@ async function guardarPosicion(nombre){
   ids.forEach(id => { const z = zona(id); if (z.pan == null) return;
     datos.posiciones[id] = datos.posiciones[id] || {};
     datos.posiciones[id][nombre] = {pan: Math.round(z.pan), tilt: Math.round(z.tilt), zoom: z.zoom != null ? z.zoom : null};
-    hechas.push(segIds().indexOf(id) + 1); });
+    hechas.push(segIds().includes(id) ? segIds().indexOf(id) + 1 : nomCab(id)); });
   if (!hechas.length) return toast('Primero apunta la cabeza (mapa o «A mano»)');
-  try { await guardarDatos(); await publicarMomentos(); toast('Guardado «' + nombre + '» de la cabeza ' + hechas.join(', ')); }
+  try { await guardarDatos(); await publicarMomentos(); enviarPosFijas(); toast('Guardado «' + nombre + '» de la cabeza ' + hechas.join(', ')); }
   catch(e){ toast('No se pudo guardar en el Dell'); }
   pintarPosiciones();
 }
 function pintarPosiciones(){
   const p = datos.posiciones || {}, el = $('posGuardadas'); if (!el) return;
-  const txt = segIds().map((id, i) => { const q = p[id] || {}; return 'Cabeza ' + (i + 1) + ': ' + (q.escenario ? 'escenario ✓' : 'escenario —') + ' · ' + (q.publico ? 'público ✓' : 'público —'); });
+  const txt = segIds().concat(segExtra()).map(id => { const q = p[id] || {}; return nomCab(id) + ': ' + (q.escenario ? 'escenario ✓' : 'escenario —') + ' · ' + (q.publico ? 'público ✓' : 'público —'); });
   el.textContent = 'Posiciones guardadas · ' + txt.join(' | ');
 }
 $('guardarEsc').onclick = () => guardarPosicion('escenario');
 $('guardarPub').onclick = () => guardarPosicion('publico');
 $('borrarPos').onclick = async () => {
   if (!confirm('¿Borrar las posiciones guardadas de las cabezas?')) return;
-  datos.posiciones = {}; try { await guardarDatos(); await publicarMomentos(); } catch(e){} pintarPosiciones();
+  datos.posiciones = {}; try { await guardarDatos(); await publicarMomentos(); enviarPosFijas(); } catch(e){} pintarPosiciones();
 };
 
 function pintarSeguir(){
@@ -1428,6 +1462,8 @@ function pintarSeguir(){
     pt.style.opacity = segActivos().includes(id) ? 1 : .35;
     txt.push(`Cabeza ${i + 1}: pan ${Math.round(pan)} · tilt ${Math.round(tilt)} · ${z.intensidad > 0 ? 'encendida' : 'apagada'}`);
   });
+  segExtra().forEach(id => { if (!segActivos().includes(id)) return; const z = zona(id);
+    txt.push(nomCab(id) + `: pan ${Math.round(z.pan != null ? z.pan : 128)} · tilt ${Math.round(z.tilt != null ? z.tilt : 128)} · ${z.intensidad > 0 ? 'encendida' : 'apagada'}`); });
   $('readout').textContent = txt.join('   |   ');
   document.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('act', +b.dataset.v === prefs.vel));
   $('invX').classList.toggle('act', prefs.invX); $('invY').classList.toggle('act', prefs.invY);
@@ -1467,32 +1503,38 @@ function pintarSeguir(){
 /* ---------- Zonas ---------- */
 function pintarZonas(){
   const list = $('zoneList'); list.innerHTML = '';
+  if (MANUAL){ const a = document.createElement('div'); a.className = 'manoAyuda';
+    a.innerHTML = '<p class="help">✋ <b>A mano:</b> el grupo queda exactamente como lo dejes aquí. Ninguna escena, juego, efecto ni la intensidad general lo cambia, hasta que lo sueltes o se toque APAGAR TODO. El pánico gana igual.</p>' +
+      (manoSet.size ? '<button class="chip" id="manoSoltarTodos">↩ Soltar todos (vuelven al programa)</button>' : '');
+    list.appendChild(a); const b = a.querySelector('#manoSoltarTodos'); if (b) b.onclick = () => manoSoltar('todos'); }
   conf.grupos.forEach(g => {
     const z = zona(g.id);
-    const d = document.createElement('div'); d.className = 'zone';
+    const d = document.createElement('div'); d.className = 'zone' + (MANUAL && manoSet.has(g.id) ? ' mano' : '');
     const sw = Object.keys(conf.colores).map(c =>
       `<button class="sw${z.color === c && z.intensidad > 0 ? ' act' : ''}" data-c="${c}" title="${c}" style="background:${COLOR_CSS[c] || '#888'}"></button>`).join('');
     const pos = g.tipo === 'cabeza' ? `<div class="row">${Object.keys(conf.posiciones).filter(p => !p.startsWith('_')).map(p =>
       `<button class="chip${z.posicion === p ? ' act' : ''}" data-p="${p}">${p[0].toUpperCase() + p.slice(1)}</button>`).join('')}</div>` : '';
     d.innerHTML = `<div class="top"><div><h3>${g.nombre}</h3><div class="meta">Escáner ${g.escaner} · DMX ${g.direccion}</div></div><div class="val">${z.intensidad}%</div></div>
       <input type="range" min="0" max="100" value="${z.intensidad}">
-      <div class="swatches"><button class="sw off${!z.color || z.intensidad === 0 ? ' act' : ''}" data-c="">Off</button>${sw}</div>${pos}`;
+      <div class="swatches"><button class="sw off${!z.color || z.intensidad === 0 ? ' act' : ''}" data-c="">Off</button>${sw}</div>${pos}` +
+      (MANUAL ? `<div class="row"><button class="chip manoBtn${manoSet.has(g.id) ? ' act' : ''}">${manoSet.has(g.id) ? '✋ A mano · tocar para soltar' : '✋ Dejar a mano'}</button></div>` : '');
     const rng = d.querySelector('input'), val = d.querySelector('.val');
     rng.oninput = () => {
       z.intensidad = +rng.value; if (!z.color && z.intensidad > 0) z.color = 'blanco_calido';
       val.textContent = z.intensidad + '%'; escenaActiva = -1;
-      limitar(g.id, () => enviarGrupos([g.id], 0));
+      limitar(g.id, () => enviarGrupos([g.id], 0)); manoCambio(g.id);
     };
     rng.onchange = () => { pintarTodo(); if (efectoPared && idsPared().includes(g.id)) efectoParedOn(efectoPared); };
     d.querySelectorAll('.sw').forEach(b => b.onclick = () => {
       if (b.dataset.c){ z.color = b.dataset.c; if (z.intensidad === 0) z.intensidad = 100; } else z.intensidad = 0;
-      escenaActiva = -1; pintarTodo(); enviarGrupos([g.id], fade);
+      escenaActiva = -1; pintarTodo(); enviarGrupos([g.id], fade); manoCambio(g.id);
       if (efectoPared && idsPared().includes(g.id)) efectoParedOn(efectoPared);
     });
     d.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
-      fijarPosicion(z, b.dataset.p, g.id); escenaActiva = -1; pintarTodo(); enviarGrupos([g.id], fade);
+      fijarPosicion(z, b.dataset.p, g.id); escenaActiva = -1; pintarTodo(); enviarGrupos([g.id], fade); manoCambio(g.id);
       if (efectosActivos.includes('mover:' + g.id)) moverGrupo(g.id, true);
     });
+    const mb = d.querySelector('.manoBtn'); if (mb) mb.onclick = async () => { await manoAlDia(); return manoSet.has(g.id) ? manoSoltar(g.id) : manoPoner(g.id); };
     list.appendChild(d);
   });
 }
@@ -1656,6 +1698,7 @@ function pintarEstado(e){
   // «¿Quien quiere ser ganador?» en la vista 3D: el concursante y el animador sentados en sus lugares
   if (e.momento != null){ const d = /^desafio_/.test(e.momento) || (V.desafio && /^(premio_entrega|tombola_|trivia_|rosko_ranking|celebracion)/.test(e.momento));
     if (d !== !!V.desafio){ V.desafio = d; V.sucio = true; } }
+  if (MANUAL) estadoManual(e);
   momentoRecibido(e);
 }
 function sinConexion(){ $('dot').className = 'dot'; $('pillTxt').textContent = CONTROL ? 'Sin demo: abre la pantalla 1 del demo' : 'Sin conexión con el Dell'; }
@@ -2142,7 +2185,7 @@ function dibujar3D(){
   });
   const vp = JSON.parse(localStorage.getItem('krb_vista') || (EN_EL_DELL ? '{"oculta":true,"grande":false}' : '{"oculta":false,"grande":false}'));
   const aplicar = () => {
-    $('vista').classList.toggle('oculta', vp.oculta);
+    $('vista').classList.toggle('oculta', vp.oculta || NOGEO);
     $('vista').style.setProperty('--vh', vp.grande ? 'min(60vh,560px)' : (window.innerWidth < 640 ? '200px' : '300px'));
     $('vOcultar').textContent = vp.oculta ? 'Mostrar vista 3D' : 'Ocultar';
     $('vTam').style.display = $('vReset').style.display = $('vSalon').style.display = vp.oculta ? 'none' : '';
@@ -2896,7 +2939,10 @@ const PUNTOS = {
   techo:  () => deSalon(azar(-4, 4.5), azar(2, 22), 6.5),
   escenario: () => [azar(-3, 3), 1.2, azar(-3.2, -0.8)]
 };
-function apuntarCabeza(id, punto){ const zz = {}; if (!apuntarModelo(id, punto, zz)) apuntarGeo(id, punto, zz); return zz; }
+function apuntarCabeza(id, punto){ const zz = {};
+  // sin la geometria de Kennedy (Frida): no se calcula hacia donde apuntar; se usa la posicion de escenario guardada en el local (o nada)
+  if (NOGEO){ const q = datos && datos.posiciones && datos.posiciones[id] && datos.posiciones[id].escenario; if (q){ zz.pan = q.pan; zz.tilt = q.tilt; if (q.zoom != null) zz.zoom = q.zoom; } return zz; }
+  if (!apuntarModelo(id, punto, zz)) apuntarGeo(id, punto, zz); return zz; }
 const djSeg = { activo: false, sel: 'todas', ancho: 50, punto: null };
 const djSeguidas = () => djSeg.activo ? (djSeg.sel === 'todas' ? segIds() : [segIds()[+djSeg.sel]].filter(Boolean)) : [];
 const djCabezas = () => segIds().filter(id => !djSeguidas().includes(id));      // las que siguen la escena
@@ -2905,6 +2951,9 @@ const djMini = () => conEspejos(['mini']);
 let djColRec = null;                                   // colores que usa la escena mientras se arma (para el frente de la Fiesta)
 function pasoColor(colores, intens){
   const s = {};
+  // lo que va igual que los frontales (Frida: la cabeza del escenario, al cantante) lleva el color de los frontales
+  if (colores && Object.prototype.hasOwnProperty.call(colores, 'frontales') && conf.grupos.some(g => g.igual_que === 'frontales')){
+    colores = {...colores}; conf.grupos.forEach(g => { if (g.igual_que === 'frontales') colores[g.id] = colores.frontales; }); }
   if (djColRec) Object.values(colores).forEach(c => { if (c && typeof c === 'string' && c !== 'blanco' && c !== 'blanco_calido') djColRec.add(c); });
   Object.entries(colores).forEach(([id, c]) => { const g = grupo(id); if (!g) return;
     const ii = intens && (intens[id] != null ? intens[id] : g.igual_que != null ? intens[g.igual_que] : null);   // la bateria, como los perimetrales
@@ -2917,7 +2966,7 @@ function pasoColor(colores, intens){
 // Un paso de posicion: { grupo: {pan, tilt} }
 function pasoPos(pos){
   const s = {};
-  Object.entries(pos).forEach(([id, p]) => { const g = grupo(id); if (!g || !p) return; const ch = g.canales || {}, base = g.direccion - 1;
+  Object.entries(pos).forEach(([id, p]) => { const g = grupo(id); if (!g || !p || p.pan == null || p.tilt == null) return; const ch = g.canales || {}, base = g.direccion - 1;
     if (ch.pan) s[base + ch.pan] = Math.round(Math.max(0, Math.min(255, p.pan)));
     if (ch.tilt) s[base + ch.tilt] = Math.round(Math.max(0, Math.min(255, p.tilt)));
     if (ch.zoom && p.zoom != null){ const zv = Math.round(p.zoom * 2.55); s[base + ch.zoom] = g.zoom_invertido ? 255 - zv : zv; } });
@@ -4402,7 +4451,7 @@ function iniciarDJ(){
   // (en la estacion de ritmo no: corre en el computador de OBS y no debe quitarle fuerza a la transmision)
   if (ESTACION || MINI || EN_EL_DELL){ $('djVista').style.display = 'none'; $('vista').classList.add('oculta'); }
   else { $('djVista').insertBefore($('vista'), $('djFrente'));
-    $('vista').classList.remove('oculta'); $('vista').style.setProperty('--vh', '100%'); }
+    $('vista').classList.toggle('oculta', NOGEO); $('vista').style.setProperty('--vh', '100%'); }
   tomaFija(); V.sucio = true;
   $('djFrente').onclick = () => { document.body.classList.contains('dj-cabezas') ? vistaSalonArriba() : djToma(); V.sucio = true; };
   const cont = $('djEsc'); cont.innerHTML = '';
@@ -4522,13 +4571,69 @@ $('emGuardar').onclick = () => guardarEdicion(false);
 $('emOriginal').onclick = () => guardarEdicion(true);
 $('emCerrar').onclick = () => $('editMom').classList.remove('on');
 
+/* ---------- Por local, panico y grupos a mano (Frida, 9 dic; reglas de Cote del 8 dic, regla 4) ---------- */
+function prepararLocal(){
+  NOGEO = conf.vista3d === false; MANUAL = conf.control_manual === true;
+  const nom = conf.local_nombre || '';
+  if (conf.local && conf.local !== 'kennedy' && nom){
+    document.querySelector('header h1').textContent = 'Luces KRB · ' + nom; document.title = 'Luces KRB · ' + nom;
+    $('juegosSala').textContent = 'Momentos de la Sala de juegos de ' + nom + '.';
+    // la gama «Neón Kennedy» lleva el nombre del local (Code 1, 9 dic: «para Frida decide tú el nombre»)
+    const neo = 'Neón ' + nom.split(' ')[0]; DJ_ESCENAS.forEach(e => { if (e.n === 'Neón Kennedy') e.n = neo; });
+  }
+  if (NOGEO){ document.body.classList.add('nogeo'); $('vista').classList.add('oculta'); modoSeguir = 'mano'; }
+  if (MANUAL){ $('panicoBtn').hidden = false; $('djPanico').hidden = false; }
+  segExtra().forEach((id, i) => { const b = document.createElement('button'); b.dataset.s = 'x' + i; b.textContent = nomCab(id);
+    b.onclick = () => { seleccion = b.dataset.s; pintarSeguir(); }; $('cabezas').appendChild(b); });
+}
+// Posiciones guardadas de las cabezas con posicion fija: el computador de las luces solo las deja ir ahi (o apagadas).
+// La de «escenario» va primero (es a donde vuelve); sin la de escenario, esa cabeza queda apagada.
+function enviarPosFijas(soloSiHay){
+  if (DEMO || CONTROL || !conf) return;
+  const fijas = conf.grupos.filter(g => g.posicion_fija); if (!fijas.length) return;
+  const p = datos.posiciones || {}, d = [];
+  fijas.forEach(g => { const q = p[g.id] || {}; if (!q.escenario || q.escenario.pan == null) return;
+    ['escenario', ...Object.keys(q).filter(k => k !== 'escenario')].forEach(k => { const x = q[k]; if (x && x.pan != null && x.tilt != null) d.push(g.id + ':' + Math.round(x.pan) + ':' + Math.round(x.tilt)); }); });
+  if (soloSiHay && !d.length) return;                    // al abrir el panel: no borra lo que ya sabe el computador
+  return api('/api/posiciones?d=' + encodeURIComponent(d.join('|'))).catch(() => {});
+}
+// Mientras alguien apunta cabezas (Seguir · A mano) o prueba canales, el computador no las corrige (aviso cada 20 s; 90 s sin aviso = se acaba).
+// Cuenta solo si alguien toco esos controles en los ultimos 90 s: un iPad olvidado en la pestana no deja las cabezas sin corregir toda la noche
+{ let on0 = false, t0 = 0, toque = 0;
+  ['seguir', 'probar'].forEach(id => { const el = document.getElementById(id); if (el) ['pointerdown', 'input', 'keydown'].forEach(ev => el.addEventListener(ev, () => { toque = Date.now(); }, true)); });
+  setInterval(() => { if (!conf || DEMO || CONTROL || !conf.grupos.some(g => g.posicion_fija)) return;
+    const tab = (document.querySelector('.tab.act') || {}).id;
+    const on = !document.hidden && Date.now() - toque < 90000 && (tab === 'probar' || (tab === 'seguir' && modoSeguir === 'mano'));
+    if (on && (!on0 || Date.now() - t0 > 20000)){ on0 = true; t0 = Date.now(); api('/api/apuntar?on=1').catch(() => {}); }
+    else if (!on && on0){ on0 = false; api('/api/apuntar?on=0').catch(() => {}); } }, 2000); }
+let manoSet = new Set(), panicoModo = '';
+function manoPoner(id){ const g = grupo(id); if (!g) return;
+  return api('/api/mano?grupo=' + encodeURIComponent(id) + '&d=' + serial(valoresGrupo(g))).then(r => { pintarEstado(r); toast('A mano: ' + (g.corto || g.nombre.split(' ·')[0])); }).catch(() => sinConexion()); }
+function manoSoltar(id){ return api('/api/mano?soltar=' + encodeURIComponent(id)).then(r => { pintarEstado(r); toast(id === 'todos' ? 'Todos los grupos vuelven al programa' : 'Vuelve al programa'); }).catch(() => sinConexion()); }
+// antes de decidir se pregunta al computador: otro aparato (el panel del DJ, otro iPad) pudo soltar los grupos o apagar recien
+async function manoAlDia(){ try { estadoManual(await api('/api/estado')); } catch(e){} }
+function manoCambio(id){ if (MANUAL) limitar('mano' + id, async () => { await manoAlDia(); if (manoSet.has(id)) return manoPoner(id); }); }
+async function panico(m){ try { pintarEstado(await api('/api/panico?modo=' + m)); } catch(e){ sinConexion(); toast('No se pudo hablar con el computador de las luces'); } }
+function estadoManual(e){
+  if (Array.isArray(e.mano)){ const n = new Set(e.mano), cambio = n.size !== manoSet.size || [...n].some(x => !manoSet.has(x)); manoSet = n; if (cambio) pintarZonas(); }
+  if (e.panico != null && e.panico !== panicoModo){ panicoModo = e.panico; const b = $('panicoBanda');
+    b.classList.toggle('on', !!panicoModo);
+    $('panicoTxt').textContent = panicoModo === 'negro' ? '⚫ PÁNICO · NEGRO TOTAL: todo apagado. Nada más se mueve.' : '🛟 PÁNICO · solo el frente en blanco cálido, sin estrobo. Nada más se mueve.';
+    $('panicoNegro').textContent = panicoModo === 'negro' ? '💡 Luz base' : '⚫ Negro total'; }
+  if (Array.isArray(e.sinPosicion)) $('avisoPos').textContent = e.sinPosicion.length ? '⚠ Sin posición de escenario guardada (quedan apagadas hasta guardarla): ' + e.sinPosicion.map(nomCab).join(', ') : '';
+}
+$('panicoBtn').onclick = () => panico('base');
+$('djPanico').onclick = () => panico('base');
+$('panicoNegro').onclick = () => panico(panicoModo === 'negro' ? 'base' : 'negro');
+$('panicoVolver').onclick = () => { if (confirm('¿Volver al programa? Las luces vuelven a lo que mandan las escenas y los juegos.')) panico('no'); };
+
 /* ---------- Inicio ---------- */
 (async () => {
-  try { conf = await api(DEMO ? 'luces.json' : '/luces.json'); sinVerde(conf); if (!DEMO) setTimeout(silencioCanales, 1500); }
+  try { conf = await api(DEMO ? 'luces.json' : '/luces.json'); sinVerde(conf); prepararLocal(); if (!DEMO) setTimeout(silencioCanales, 1500); }
   catch(e){ if (!pidiendo) document.querySelector('main').innerHTML = '<p class="help">No se pudo leer luces.json desde el Dell. ¿Está abierto INICIAR.bat?</p>'; return; }
   try { datos = await api('/api/datos'); if (!datos.calibracion) datos.calibracion = {}; datosLeidos = true; } catch(e){}
   conf.grupos.forEach(g => zonas[g.id] = {color:null, intensidad:0});
-  pintarDirecciones(); dibujarPlano(); pintarTodo(); pintarProgramas(); pintarVistas(); pintarJuegos(); pintarPosiciones();
+  pintarDirecciones(); dibujarPlano(); pintarTodo(); pintarProgramas(); pintarVistas(); pintarJuegos(); pintarPosiciones(); if (datosLeidos) enviarPosFijas(true);
   await publicarMomentos();
   if (DEMO) iniciarDemo();
   if (DJ) iniciarDJ(); else if (!CONTROL && !TV) iniciarEscenasDJ();

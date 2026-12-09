@@ -1,0 +1,35 @@
+OK    [Horario] sin horario en luces.json queda el de Kennedy (jueves 20:00 sí, domingo 14:00 no) — k el de siempre (jueves a sabado de 18:30 a 00:30)|True,False
+OK    [Horario] Frida: jueves no; viernes 18:29 no y 18:30 sí; sábado 00:15 sí (noche del viernes); domingo 00:40 no; domingo 14:00 sí; 17:00 no; lunes no — f viernes 18:30 a 00:30, sabado 18:30 a 00:30, domingo 13:00 a 17:00|False,False,True,True,False,True,False,False
+OK    [Candados] el computador carga los candados de Frida (frente con la cabeza del escenario, 4 cabezas con posición fija, sin estrobo extra en la Previa) — candados: fijos 47, masters plenos 2, focos RGB 8, frente 10, cabezas 12, cara 2, luz base del panico 5, cabezas con posicion fija 4, estrobo de la Previa
+OK    [Horario] el simulador carga el horario de Frida desde luces.json — horario: viernes 18:30 a 00:30, sabado 18:30 a 00:30, domingo 13:00 a 17:00
+OK    [Panel] el panel del iPad abre sin errores
+OK    [Panel] dice Frida Kahlo arriba y en Juegos — Luces KRB · Frida Kahlo / Momentos de la Sala de juegos de Frida Kahlo.
+OK    [Panel] sin la vista 3D del salón de Kennedy
+OK    [Panel] el botón PÁNICO y APAGAR TODO están a la vista
+OK    [Panel] Seguir: solo «A mano» (sin el mapa ni la calibración por esquinas de Kennedy) y con la cabeza del escenario para elegir — {"mapa":false,"mano":true,"modo":false,"calib":false,"cabezas":["Cabeza 1","Cabeza 2","Cabeza 3","Las 3 juntas","Cabeza del escenario"]}
+OK    [Posición fija] un iPad olvidado en «Seguir» no deja las cabezas sin corregir; tocar sus controles sí (y al salir de la pestaña se acaba) — quieto=false tocado=true fuera=false
+OK    [Panel] Zonas: cada grupo (8) tiene su botón «Dejar a mano» — {"zonas":8,"mano":8}
+OK    [Panel] panel del DJ: abre sin errores, con PÁNICO y sin la página «Cabezas» (es del salón de Kennedy) — {"pan":true,"cab":false}
+OK    [Momentos] el panel arma los momentos de los juegos de Frida (78) solo con canales de Frida
+OK    [Canales] 20 escenas x 3 niveles: nunca sale nada en canales que no son de Frida
+OK    [Fijos] los canales fijos de las tablas de Kennedy se mantienen
+OK    [Regla 2] sin posición guardada, las 4 cabezas grandes quedan apagadas en todas las escenas
+OK    [Canales] 78 momentos de juegos: nunca sale nada en canales que no son de Frida
+OK    [Regla 2] sin posición guardada, las cabezas grandes quedan apagadas también en los juegos
+OK    [Posición fija] con posiciones guardadas, las cabezas grandes solo apuntan a sus posiciones (escenas y juegos) y sí se prenden —  (prendidas 1120)
+OK    [Posición fija] mientras alguien apunta (Seguir · A mano o Probar canales) la cabeza va donde la mandan; al terminar vuelve a su posición de escenario — libre=true vuelve=true
+OK    [A mano] un grupo a mano (pared en azul) no lo cambian las escenas, el Fiesta, la intensidad general ni un juego
+OK    [A mano] a mano tampoco sale verde (regla de Kennedy) — verde 0
+OK    [A mano] el estado avisa qué grupos están a mano (para el panel) — ["fondo"]
+OK    [A mano] APAGAR TODO suelta los grupos a mano y apaga todo — []
+OK    [A mano] desde Zonas: «Dejar a mano» deja la pared a mano (marcada en el panel) — ["fondo"] Pared · 2 LED de las puntas del truss
+OK    [A mano] desde Zonas: «Soltar todos» los devuelve al programa — []
+OK    [Pánico] PÁNICO (luz base) con Fiesta, estrobo y un grupo a mano: solo el frente en blanco cálido pleno, todo lo demás apagado, las cabezas quietas
+OK    [Pánico] el panel muestra la franja roja de pánico con «Negro total» y «Volver al programa» — 🛟 PÁNICO · solo el frente en blanco cálido, sin estrobo. Nada más se mueve.
+OK    [Pánico] con el pánico puesto, otra escena y un juego con estrobo no cambian nada
+OK    [Pánico] NEGRO TOTAL: todo apagado (los canales fijos siguen en su valor y las cabezas no se mueven)
+OK    [Pánico] si el programa se reinicia, el pánico sigue puesto (misma noche) y queda en el registro — negro
+OK    [Pánico] «Volver al programa»: las escenas vuelven a mandar
+OK    [Panel] sin errores en los paneles durante toda la prueba
+
+33 de 33 revisiones OK

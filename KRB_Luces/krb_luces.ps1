@@ -284,10 +284,28 @@ namespace KRB {
     public static string Tema = "";
     public static int[] Dias = new int[] { 4, 5, 6 };          // dia en que empieza la noche: 4 jueves, 5 viernes, 6 sabado
     public static int Desde = 18 * 60 + 30, Hasta = 24 * 60 + 30; // minutos desde la medianoche del dia de la noche
+    // Horario por local (Frida, 9 dic): luces.json > horario = [{dia, desde, hasta}]. Sin horario en luces.json = el de Kennedy de siempre.
+    public static List<int[]> Ventanas = null;                   // {dia, desde, hasta} en minutos desde la medianoche del dia de la noche
+    public static string CargarHorario(string txt) {
+      List<int[]> v = new List<int[]>();
+      foreach (string w in (txt ?? "").Split(';')) {
+        string[] p = w.Split(','); int dia, de, ha;
+        if (p.Length == 3 && int.TryParse(p[0], out dia) && int.TryParse(p[1], out de) && int.TryParse(p[2], out ha) && dia >= 0 && dia <= 6 && ha > de) v.Add(new int[] { dia, de, ha });
+      }
+      if (v.Count == 0) return "el de siempre (jueves a sabado de 18:30 a 00:30)";
+      Ventanas = v;
+      string[] nom = new string[] { "domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado" };
+      List<string> r = new List<string>();
+      foreach (int[] x in v) r.Add(nom[x[0]] + " " + (x[1] / 60 % 24).ToString("00") + ":" + (x[1] % 60).ToString("00") + " a " + (x[2] / 60 % 24).ToString("00") + ":" + (x[2] % 60).ToString("00"));
+      return string.Join(", ", r.ToArray());
+    }
     public static bool EnHorario(DateTime t) {
       DateTime d = t.AddHours(-6).Date;                        // lo de despues de medianoche es de la noche anterior
       double m = (t - d).TotalMinutes;
-      return Array.IndexOf(Dias, (int)d.DayOfWeek) >= 0 && m >= Desde && m < Hasta;
+      List<int[]> v = Ventanas;
+      if (v == null) return Array.IndexOf(Dias, (int)d.DayOfWeek) >= 0 && m >= Desde && m < Hasta;
+      foreach (int[] w in v) if (w[0] == (int)d.DayOfWeek && m >= w[1] && m < w[2]) return true;
+      return false;
     }
     // Horario de actividades con margen (media hora antes, una hora despues): ahi el Dell no busca actualizaciones ni se reinicia
     public static bool EnActividad(DateTime t) { return EnHorario(t.AddMinutes(30)) || EnHorario(t.AddMinutes(-60)); }
@@ -676,8 +694,11 @@ namespace KRB {
     public static volatile string Modo = "";                     // "Previa" o "Show" (fuera de los juegos y sin Apagar); "" = sin candado de frente
     public static HashSet<int> TomadasCh = new HashSet<int>();
     public static double MinPaso = 0.35;
-    public static string CargarCandados(string grupos, string seguir, string blanco) {
+    public static string CargarCandados(string grupos, string seguir, string blanco) { return CargarCandados(grupos, seguir, blanco, null); }
+    // estroboPrevia: canales que la Previa pone en 0 (luces.json > estrobo_previa); null = los de Kennedy de siempre (85 y 117)
+    public static string CargarCandados(string grupos, string seguir, string blanco, string estroboPrevia) {
       List<int> fc = new List<int>(), fv = new List<int>(), pc = new List<int>(), rc = new List<int>(), frc = new List<int>(), frv = new List<int>(), cc = new List<int>(), cv = new List<int>(), ca = new List<int>();
+      List<int> pbc = new List<int>(), pbv = new List<int>(); HashSet<int> pqg = new HashSet<int>(); List<Fija> fjs = new List<Fija>();
       int[] bl = new int[] { 255, 140, 60, 255 };
       try { string[] b = blanco.Split(','); if (b.Length >= 4) for (int k = 0; k < 4; k++) bl[k] = int.Parse(b[k].Trim()); } catch {}
       List<string> seg = new List<string>(); foreach (string x in (seguir ?? "").Split(',')) if (x.Trim() != "") seg.Add(x.Trim());
@@ -690,18 +711,113 @@ namespace KRB {
         if (p[5].Trim().ToLower() == "true" && ch.ContainsKey("dimmer")) pc.Add(b0 + ch["dimmer"]);
         if (ch.ContainsKey("r") && ch.ContainsKey("g") && ch.ContainsKey("b")) { rc.Add(b0 + ch["r"]); rc.Add(b0 + ch["g"]); rc.Add(b0 + ch["b"]); }
         string[] col = new string[] { "r", "g", "b", "w" };
-        if (id == "frontales") {
+        bool posFija = p.Length > 6 && p[6].Trim().ToLower() == "true";            // cabeza que solo va a sus posiciones guardadas (Frida, 9 dic)
+        string igual = p.Length > 7 ? p[7].Trim() : "";
+        // el frente: los frontales y lo que va igual que ellos (en Frida, la cabeza del escenario, que alumbra al cantante)
+        if (id == "frontales" || igual == "frontales") {
           if (ch.ContainsKey("dimmer")) { frc.Add(b0 + ch["dimmer"]); frv.Add(255); }
           for (int k = 0; k < 4; k++) if (ch.ContainsKey(col[k])) { frc.Add(b0 + ch[col[k]]); frv.Add(bl[k]); }
         }
+        // panico «luz base»: solo los frontales, en blanco calido pleno (no se mueve nada ni prende nada mas)
+        if (id == "frontales") {
+          if (ch.ContainsKey("dimmer")) { pbc.Add(b0 + ch["dimmer"]); pbv.Add(255); }
+          for (int k = 0; k < 4; k++) if (ch.ContainsKey(col[k])) { pbc.Add(b0 + ch[col[k]]); pbv.Add(bl[k]); }
+        }
+        // en el panico las cabezas no se mueven: su pan, tilt y zoom quedan donde estaban (a oscuras)
+        if (p[1].Trim() == "cabeza") foreach (string rol in new string[] { "pan", "tilt", "zoom" }) if (ch.ContainsKey(rol)) pqg.Add(b0 + ch[rol]);
+        if (posFija && ch.ContainsKey("pan") && ch.ContainsKey("tilt") && ch.ContainsKey("dimmer"))
+          fjs.Add(new Fija { Id = id, Pan = b0 + ch["pan"], Tilt = b0 + ch["tilt"], Dim = b0 + ch["dimmer"] });
         int si = seg.IndexOf(id);
         if (si >= 0) {
           for (int k = 0; k < 4; k++) if (ch.ContainsKey(col[k])) { cc.Add(b0 + ch[col[k]]); cv.Add(bl[k]); }
           if (si < 2 && ch.ContainsKey("dimmer")) ca.Add(b0 + ch["dimmer"]);
         }
       }
-      lock (L) { FijoCh = fc.ToArray(); FijoV = fv.ToArray(); PlenoC = pc.ToArray(); RgbC = rc.ToArray(); FrenteC = frc.ToArray(); FrenteV = frv.ToArray(); CabC = cc.ToArray(); CabV = cv.ToArray(); CaraC = ca.ToArray(); }
-      return "fijos " + fc.Count + ", masters plenos " + pc.Count + ", focos RGB " + (rc.Count / 3) + ", frente " + frc.Count + ", cabezas " + cc.Count + ", cara " + ca.Count;
+      int[] ep = null;
+      if (estroboPrevia != null) { List<int> e = new List<int>(); foreach (string x in estroboPrevia.Split(',')) { int c; if (int.TryParse(x.Trim(), out c) && c >= 1 && c <= 512) e.Add(c); } ep = e.ToArray(); }
+      lock (L) { FijoCh = fc.ToArray(); FijoV = fv.ToArray(); PlenoC = pc.ToArray(); RgbC = rc.ToArray(); FrenteC = frc.ToArray(); FrenteV = frv.ToArray(); CabC = cc.ToArray(); CabV = cv.ToArray(); CaraC = ca.ToArray();
+        PanBaseC = pbc.ToArray(); PanBaseV = pbv.ToArray(); PanQuedan = pqg; Fijas = fjs.ToArray();
+        if (pc.Count > 0) PlenoCh = pc.ToArray();                               // master de las mini en la Previa: los de luces.json (en Kennedy, 70 y 166)
+        if (ep != null) EstroboCh = ep; }
+      return "fijos " + fc.Count + ", masters plenos " + pc.Count + ", focos RGB " + (rc.Count / 3) + ", frente " + frc.Count + ", cabezas " + cc.Count + ", cara " + ca.Count +
+        ", luz base del panico " + pbc.Count + ", cabezas con posicion fija " + fjs.Count + ", estrobo de la Previa " + string.Join("/", Array.ConvertAll(EstroboCh, x => x.ToString()));
+    }
+
+    /* ---------- PANICO, GRUPOS A MANO y CABEZAS CON POSICION FIJA (reglas de Cote, 8 dic: regla 4) ----------
+       Se aplican al final de todo, en la ultima salida del Dell, mande lo que mande el panel, un juego, el Automatico,
+       otro aparato o un momento de la Sala:
+       - Grupo a mano: el operador lo dejo a mano en Zonas; queda con su valor exacto hasta que lo suelte o se apriete
+         Apagar todo. Ninguna escena, efecto, juego ni la intensidad general lo cambia.
+       - Cabeza con posicion fija (luces.json > posicion_fija, Frida): solo va a sus posiciones guardadas en el local
+         (o la mueve alguien a mano). Si el programa la manda a otro lado, vuelve a su posicion de escenario; si no tiene
+         ninguna posicion guardada, queda apagada (no alumbra hacia un lugar desconocido: regla 2).
+       - Panico: gana sobre todo. «Luz base» = solo los frontales en blanco calido pleno; «negro» = todo apagado.
+         Las cabezas quedan quietas (no se mueven a oscuras). Queda puesto hasta que alguien toque «Volver al programa». */
+    public class Fija { public string Id; public int Pan, Tilt, Dim; }
+    public static int[] PanBaseC = new int[0], PanBaseV = new int[0];
+    public static HashSet<int> PanQuedan = new HashSet<int>();
+    public static Fija[] Fijas = new Fija[0];
+    public static volatile int Panico = 0;                              // 0 = no, 1 = luz base (sin estrobo), 2 = negro total
+    static Dictionary<string, Dictionary<int, int>> mano = new Dictionary<string, Dictionary<int, int>>();
+    static Dictionary<string, List<int[]>> posFijas = new Dictionary<string, List<int[]>>();
+    static long apuntandoHasta = 0;                                     // alguien esta apuntando o probando canales: las cabezas no se corrigen
+    public static void PonerMano(string id, Dictionary<int, int> v) { lock (L) { mano[id] = v; } }
+    public static bool QuitarMano(string id) { lock (L) { return mano.Remove(id); } }
+    public static int QuitarManos() { lock (L) { int n = mano.Count; mano.Clear(); return n; } }
+    public static string[] Manos() { lock (L) { return new List<string>(mano.Keys).ToArray(); } }
+    public static string ManoTexto() {
+      lock (L) { List<string> r = new List<string>();
+        foreach (KeyValuePair<string, Dictionary<int, int>> g in mano) { List<string> kv = new List<string>(); foreach (KeyValuePair<int, int> x in g.Value) kv.Add(x.Key + ":" + x.Value); r.Add(g.Key + "|" + string.Join(",", kv.ToArray())); }
+        return string.Join("\n", r.ToArray()); }
+    }
+    public static void PonerPosiciones(Dictionary<string, List<int[]>> p) { lock (L) { posFijas = p; } }
+    public static int CuantasPosiciones(string id) { lock (L) { List<int[]> l; return posFijas.TryGetValue(id, out l) ? l.Count : 0; } }
+    public static void Apuntar(bool on) { Interlocked.Exchange(ref apuntandoHasta, on ? DateTime.UtcNow.AddSeconds(90).Ticks : 0); }
+    public static bool Apuntando { get { return DateTime.UtcNow.Ticks < Interlocked.Read(ref apuntandoHasta); } }
+    static void AplicarMano(byte[] frame) {
+      if (mano.Count == 0) return;
+      HashSet<int> tocados = new HashSet<int>();
+      foreach (Dictionary<int, int> g in mano.Values) foreach (KeyValuePair<int, int> x in g) { if (x.Key < 1 || x.Key > 512) continue; frame[x.Key] = (byte)Math.Max(0, Math.Min(255, x.Value)); tocados.Add(x.Key); }
+      int[] fc = FijoCh, fv = FijoV; for (int k = 0; k < fc.Length && k < fv.Length; k++) { int c = fc[k]; if (tocados.Contains(c)) frame[c] = (byte)Math.Max(0, Math.Min(255, fv[k])); }
+      int[] pc = PlenoC; for (int k = 0; k < pc.Length; k++) { int c = pc[k]; if (tocados.Contains(c) && frame[c] > 0) frame[c] = 255; }   // mini: 0 o 255 (entre medio hace estrobo)
+      if (!SinJuego) return;                                              // sin verde, igual que en los candados (los juegos quedan exentos)
+      int[] rc = RgbC; for (int k = 0; k + 2 < rc.Length; k += 3) { int r = rc[k], g = rc[k + 1], b = rc[k + 2];
+        if (r < 1 || g < 1 || b < 1 || r > 512 || g > 512 || b > 512 || !(tocados.Contains(r) || tocados.Contains(g) || tocados.Contains(b))) continue;
+        int m = Math.Max(frame[r], frame[b]); if (frame[g] > m) frame[g] = (byte)m; }
+    }
+    static void PosicionFija(byte[] frame) {
+      Fija[] fs = Fijas; if (fs.Length == 0 || Apuntando) return;
+      HashSet<int> tom = TomadasCh;
+      foreach (Fija f in fs) {
+        if (f.Pan < 1 || f.Pan > 512 || f.Tilt < 1 || f.Tilt > 512 || f.Dim < 1 || f.Dim > 512) continue;
+        if (tom.Contains(f.Pan) || tom.Contains(f.Tilt)) continue;                // la esta moviendo alguien
+        List<int[]> l; if (!posFijas.TryGetValue(f.Id, out l) || l.Count == 0) { frame[f.Dim] = 0; continue; }
+        if (EnRuta(l, frame[f.Pan], frame[f.Tilt])) continue;                     // en una posicion guardada o en el fundido de una a otra
+        frame[f.Pan] = (byte)l[0][0]; frame[f.Tilt] = (byte)l[0][1];             // a otro lado no: a su posicion de escenario
+      }
+    }
+    // Esta en una de sus posiciones guardadas (con 4 pasos de margen) o en la linea recta entre dos de ellas (un fundido)
+    static bool EnRuta(List<int[]> l, int pv, int tv) {
+      const double tol = 4.0;
+      for (int i = 0; i < l.Count; i++) {
+        double ax = l[i][0], ay = l[i][1];
+        if (Math.Abs(ax - pv) <= tol && Math.Abs(ay - tv) <= tol) return true;
+        for (int j = i + 1; j < l.Count; j++) {
+          double dx = l[j][0] - ax, dy = l[j][1] - ay, l2 = dx * dx + dy * dy;
+          double t = l2 > 0 ? ((pv - ax) * dx + (tv - ay) * dy) / l2 : 0; if (t < 0) t = 0; if (t > 1) t = 1;
+          double cx = ax + t * dx - pv, cy = ay + t * dy - tv; if (cx * cx + cy * cy <= tol * tol) return true;
+        }
+      }
+      return false;
+    }
+    static byte[] panFoto = new byte[513];                              // pan, tilt y zoom al momento de apretar el panico
+    public static void PonerPanico(int m) { lock (L) { if (Panico == 0 && m != 0) Array.Copy(ultimo, panFoto, 513); Panico = m; } }
+    static void AplicarPanico(byte[] frame) {
+      int pm = Panico; if (pm == 0) return;
+      HashSet<int> q = PanQuedan;
+      for (int c = 1; c <= 512; c++) frame[c] = q.Contains(c) ? panFoto[c] : (byte)0;
+      int[] fc = FijoCh, fv = FijoV; for (int k = 0; k < fc.Length && k < fv.Length; k++) { int c = fc[k]; if (c >= 1 && c <= 512) frame[c] = (byte)Math.Max(0, Math.Min(255, fv[k])); }
+      if (pm == 1) { int[] bc = PanBaseC, bv = PanBaseV; for (int k = 0; k < bc.Length && k < bv.Length; k++) { int c = bc[k]; if (c >= 1 && c <= 512) frame[c] = (byte)bv[k]; } }
     }
     static void Candados(byte[] frame) {
       int[] fc = FijoCh, fv = FijoV; for (int k = 0; k < fc.Length && k < fv.Length; k++) { int c = fc[k]; if (c >= 1 && c <= 512) frame[c] = (byte)Math.Max(0, Math.Min(255, fv[k])); }
@@ -802,6 +918,9 @@ namespace KRB {
             int[] ec = EstroboCh; for (int k = 0; k < ec.Length; k++) { int c = ec[k]; if (c >= 1 && c <= 512) frame[c] = 0; }
             int[] pc = PlenoCh; for (int k = 0; k < pc.Length; k++) { int c = pc[k]; if (c >= 1 && c <= 512 && frame[c] > 0) frame[c] = 255; }
           }
+          AplicarMano(frame);                   // grupos a mano (regla 4): su valor exacto, gane lo que gane antes
+          PosicionFija(frame);                  // cabezas con posicion fija (Frida): solo a sus posiciones guardadas, o apagadas
+          AplicarPanico(frame);                 // el panico gana sobre todo
           Array.Copy(frame, ultimo, 513);
           s = port;
         }
@@ -869,6 +988,7 @@ namespace KRB {
     public static string Clave = "";               // vacia = sin clave
     public static bool PedirEnWifiLocal = false;    // false = en el WiFi del local no se pide clave
     public static string Sala = "kennedy";          // los momentos que traen &sala= solo se aceptan si es esta sala (Mercado Kennedy)
+    public static string Local = "kennedy";         // el local de este computador (luces.json > local; sin local = Kennedy)
     // Show del dia (3 dic): el panel pregunta aqui que GC tiene puesta la sala light de Kennedy (la Sala no deja leerlo desde otra pagina)
     public static string SalaUrl = "https://cantabingo.onrender.com";
     static string gcStage = ""; static DateTime gcT = DateTime.MinValue; static bool gcPidiendo = false; static readonly object GCL = new object();
@@ -1193,6 +1313,26 @@ namespace KRB {
         return; }
       if (ruta == "/api/aviso-prueba") { Aviso.Mandar("Aviso de prueba de las luces KRB. Si te lleg\u00f3, qued\u00f3 listo.", false);
         Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes("{\"ok\":" + (Aviso.Tema != "" ? "true" : "false") + "}")); return; }
+      // PANICO (regla 4 de Cote, 8 dic): modo=base (solo los frontales en blanco calido, sin estrobo), negro (todo apagado)
+      // o no (vuelve el programa). Gana sobre todo hasta que alguien toque «Volver al programa».
+      if (ruta == "/api/panico") { UltimaActividad = DateTime.UtcNow; string m = Arg(query, "modo") ?? ""; int v = m == "base" ? 1 : m == "negro" ? 2 : 0;
+        if (v != Dmx.Panico) { Dmx.PonerPanico(v); GuardarPanico(); Bitacora.Anotar(v == 1 ? "PANICO: luz base (solo el frente en blanco calido, sin estrobo)" : v == 2 ? "PANICO: negro total" : "Panico quitado: vuelve el programa"); }
+        Estado(s); return; }
+      // GRUPO A MANO (regla 4): grupo=<id>&d=canal:valor,...  (queda asi hasta soltarlo)  |  soltar=<id> o soltar=todos
+      if (ruta == "/api/mano") { UltimaActividad = DateTime.UtcNow; string sol = Arg(query, "soltar"), gid = Arg(query, "grupo"), d = Arg(query, "d");
+        if (sol == "todos") { if (Dmx.QuitarManos() > 0) Bitacora.Anotar("Grupos a mano: se soltaron todos (vuelven al programa)"); }
+        else if (sol != null) { if (Dmx.QuitarMano(sol)) Bitacora.Anotar("Grupo a mano soltado: " + sol + " (vuelve al programa)"); }
+        else if (gid != null && d != null) { Dictionary<int, int> v = new Dictionary<int, int>();
+          foreach (string par in d.Split(',')) { string[] kv = par.Split(':'); int ch, x; if (kv.Length == 2 && int.TryParse(kv[0], out ch) && int.TryParse(kv[1], out x) && ch >= 1 && ch <= 512) v[ch] = Math.Max(0, Math.Min(255, x)); }
+          bool nuevo = Array.IndexOf(Dmx.Manos(), gid) < 0; Dmx.PonerMano(gid, v); if (nuevo) Bitacora.Anotar("Grupo a mano: " + gid + " (ninguna escena ni juego lo cambia hasta soltarlo)"); }
+        GuardarMano(); Estado(s); return; }
+      // Posiciones guardadas de las cabezas con posicion fija (las manda el panel al guardar): d=id:pan:tilt|id:pan:tilt...
+      // La primera de cada cabeza es la de escenario.
+      if (ruta == "/api/posiciones") { Dictionary<string, List<int[]>> pf = LeerPosiciones(Arg(query, "d") ?? ""); Dmx.PonerPosiciones(pf);
+        try { File.WriteAllText(Path.Combine(Root, "posiciones-fijas.txt"), Arg(query, "d") ?? ""); } catch {}
+        Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes("{\"ok\":true,\"cabezas\":" + pf.Count + "}")); return; }
+      // Alguien esta apuntando cabezas o probando canales (lo avisa el panel cada 20 s): mientras, no se corrigen (90 s sin aviso = se acaba)
+      if (ruta == "/api/apuntar") { Dmx.Apuntar(Arg(query, "on") == "1"); Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes("{\"ok\":true}")); return; }
       if (ruta == "/api/estado") { Estado(s); return; }
       Enviar(s, "404 Not Found", "text/plain", Encoding.UTF8.GetBytes("No encontrado"));
     }
@@ -1248,6 +1388,7 @@ namespace KRB {
         return true;
       }
       if (ruta == "/api/apagar") { Bitacora.Anotar("APAGAR TODO"); Dmx.QuitarEfectos();
+        if (Dmx.QuitarManos() > 0) { GuardarMano(); Bitacora.Anotar("Apagar: los grupos a mano se sueltan"); }   // «que se apague todo» (P11)
         // ¿Apagar suelta las cabezas tomadas? (pregunta P11 a Cote; por ahora si). Con false, Apagar deja las tomadas como estan.
         HashSet<int> tom = Tomadas(); int[] obj = Dmx.Objetivo();
         Dmx.Todo(0, Num(Arg(query, "f"), 0));
@@ -1438,6 +1579,29 @@ namespace KRB {
         string qn; lock (DJL) { qn = tomadasQuien; }
         File.WriteAllText(Path.Combine(Root, "cabezas-tomadas.txt"), Bitacora.Noche(DateTime.Now) + "\n" + string.Join(",", kv.ToArray()) + "\n" + qn); } catch {}
     }
+    // Panico y grupos a mano: quedan guardados por si el programa se reinicia (solo valen la misma noche)
+    static void GuardarPanico() { try { File.WriteAllText(Path.Combine(Root, "panico.txt"), Bitacora.Noche(DateTime.Now) + "\n" + Dmx.Panico); } catch {} }
+    static void GuardarMano() { try { File.WriteAllText(Path.Combine(Root, "mano.txt"), Bitacora.Noche(DateTime.Now) + "\n" + Dmx.ManoTexto()); } catch {} }
+    static Dictionary<string, List<int[]>> LeerPosiciones(string d) {
+      Dictionary<string, List<int[]>> r = new Dictionary<string, List<int[]>>();
+      foreach (string x in d.Split('|')) { string[] p = x.Split(':'); int pa, ti;
+        if (p.Length == 3 && p[0].Trim() != "" && int.TryParse(p[1], out pa) && int.TryParse(p[2], out ti) && pa >= 0 && pa <= 255 && ti >= 0 && ti <= 255) {
+          List<int[]> l; if (!r.TryGetValue(p[0].Trim(), out l)) { l = new List<int[]>(); r[p[0].Trim()] = l; } l.Add(new int[] { pa, ti }); } }
+      return r;
+    }
+    public static void ReponerPanicoMano() {
+      try { string f = Path.Combine(Root, "posiciones-fijas.txt"); if (File.Exists(f)) { Dictionary<string, List<int[]>> pf = LeerPosiciones(File.ReadAllText(f).Trim()); Dmx.PonerPosiciones(pf);
+          if (Dmx.Fijas.Length > 0) Bitacora.Anotar("Cabezas con posicion fija: " + pf.Count + " de " + Dmx.Fijas.Length + " con su posicion guardada (las demas quedan apagadas)"); }
+        else if (Dmx.Fijas.Length > 0) Bitacora.Anotar("Cabezas con posicion fija: ninguna tiene posicion guardada todavia; quedan apagadas hasta apuntarlas y guardarlas (Seguir > A mano)"); } catch {}
+      try { string f = Path.Combine(Root, "panico.txt"); if (File.Exists(f)) { string[] p = File.ReadAllText(f).Split('\n'); int m;
+          if (p.Length > 1 && p[0].Trim() == Bitacora.Noche(DateTime.Now) && int.TryParse(p[1].Trim(), out m) && m > 0 && m <= 2) { Dmx.PonerPanico(m); Bitacora.Anotar("Al abrir el programa: sigue el PANICO (" + (m == 1 ? "luz base" : "negro") + ") hasta que se toque Volver al programa"); } } } catch {}
+      try { string f = Path.Combine(Root, "mano.txt"); if (File.Exists(f)) { string[] p = File.ReadAllText(f).Split('\n');
+          if (p.Length > 1 && p[0].Trim() == Bitacora.Noche(DateTime.Now)) { int n = 0;
+            for (int i = 1; i < p.Length; i++) { string[] g = p[i].Trim().Split('|'); if (g.Length != 2 || g[0] == "") continue; Dictionary<int, int> v = new Dictionary<int, int>();
+              foreach (string par in g[1].Split(',')) { string[] kv = par.Split(':'); int ch, x; if (kv.Length == 2 && int.TryParse(kv[0], out ch) && int.TryParse(kv[1], out x) && ch >= 1 && ch <= 512) v[ch] = x; }
+              Dmx.PonerMano(g[0], v); n++; }
+            if (n > 0) Bitacora.Anotar("Al abrir el programa: siguen " + n + " grupo(s) a mano"); } } } catch {}
+    }
     static void ReponerTomadas() {
       try { string f = Path.Combine(Root, "cabezas-tomadas.txt"); if (File.Exists(f)) { string[] p = File.ReadAllText(f).Split('\n');
           if (p.Length > 1 && p[0] == Bitacora.Noche(DateTime.Now) && p[1].Trim() != "") { HashSet<int> t = new HashSet<int>();
@@ -1613,6 +1777,11 @@ namespace KRB {
       b.Append(",\"tramas\":").Append(Dmx.Tramas).Append(",\"errores\":").Append(Dmx.Errores);
       b.Append(",\"momento\":\"").Append(Esc(MomentoActual)).Append("\",\"momentoN\":").Append(MomentoN);
       b.Append(",\"tomadas\":").Append(Tomadas().Count).Append(",\"silencio\":").Append(Dmx.Silencio ? "true" : "false");
+      b.Append(",\"local\":\"").Append(Esc(Local)).Append("\",\"panico\":\"").Append(Dmx.Panico == 1 ? "base" : Dmx.Panico == 2 ? "negro" : "").Append("\",\"mano\":[");
+      string[] mn = Dmx.Manos(); for (int i = 0; i < mn.Length; i++) { if (i > 0) b.Append(','); b.Append('"').Append(Esc(mn[i])).Append('"'); }
+      b.Append("],\"apuntando\":").Append(Dmx.Apuntando ? "true" : "false").Append(",\"sinPosicion\":[");
+      { bool pri = true; foreach (Dmx.Fija f in Dmx.Fijas) if (Dmx.CuantasPosiciones(f.Id) == 0) { if (!pri) b.Append(','); pri = false; b.Append('"').Append(Esc(f.Id)).Append('"'); } }
+      b.Append("]");
       b.Append(",\"efectos\":[");
       string[] ef = Dmx.Efectos();
       for (int i = 0; i < ef.Length; i++) { if (i > 0) b.Append(','); b.Append('"').Append(Esc(ef[i])).Append('"'); }
@@ -1731,12 +1900,14 @@ try {
   foreach ($g in $cfg.grupos) {
     $chs = @(); if ($g.canales) { foreach ($p in $g.canales.PSObject.Properties) { $chs += ($p.Name + "=" + $p.Value) } }
     $fjs = @(); if ($g.fijos) { foreach ($p in $g.fijos.PSObject.Properties) { $fjs += ($p.Name + "=" + $p.Value) } }
-    $lg.Add(([string]$g.id) + "|" + ([string]$g.tipo) + "|" + ([string]$g.direccion) + "|" + ($chs -join ",") + "|" + ($fjs -join ",") + "|" + ([string][bool]$g.dimmer_pleno))
+    $lg.Add(([string]$g.id) + "|" + ([string]$g.tipo) + "|" + ([string]$g.direccion) + "|" + ($chs -join ",") + "|" + ($fjs -join ",") + "|" + ([string][bool]$g.dimmer_pleno) + "|" + ([string][bool]$g.posicion_fija) + "|" + ([string]$g.igual_que))
   }
   $seg = ""; if ($cfg.seguir -and $cfg.seguir.grupos) { $seg = (@($cfg.seguir.grupos) -join ",") }
   $bc = "255,140,60,255"; if ($cfg.colores -and $cfg.colores.blanco_calido) { $b = $cfg.colores.blanco_calido; $bc = ([string]$b.r) + "," + ([string]$b.g) + "," + ([string]$b.b) + "," + ([string]$b.w) }
   [KRB.Bitacora]::Carpeta = $root
-  [KRB.Bitacora]::Anotar("Candados de las reglas: " + [KRB.Dmx]::CargarCandados(($lg -join "`n"), $seg, $bc))
+  # estrobo_previa (Frida, 9 dic): sin la clave en luces.json quedan los canales de Kennedy de siempre
+  $ep = $null; if ($cfg.PSObject.Properties.Name -contains "estrobo_previa") { $ep = (@($cfg.estrobo_previa) | ForEach-Object { [string]$_ }) -join "," }
+  [KRB.Bitacora]::Anotar("Candados de las reglas: " + [KRB.Dmx]::CargarCandados(($lg -join "`n"), $seg, $bc, $ep))
 } catch { try { [KRB.Bitacora]::Anotar("No se pudieron cargar los candados: " + $_.Exception.Message) } catch {} }
 if ($cfg.acceso) {
   if ($cfg.acceso.clave) { [KRB.Web]::Clave = [string]$cfg.acceso.clave }
@@ -1744,6 +1915,15 @@ if ($cfg.acceso) {
 }
 if ($cfg.momentos -and $cfg.momentos.sala) { [KRB.Web]::Sala = [string]$cfg.momentos.sala
 }
+# Local de este computador (Frida, 9 dic): luces.json > local; sin local = Kennedy. Y su horario de actividades.
+if ($cfg.local) { [KRB.Web]::Local = ([string]$cfg.local).ToLower() }
+try {
+  $hs = @(); foreach ($h in @($cfg.horario)) { if ($h -and $h.desde -and $h.hasta) {
+    $de = ([string]$h.desde).Split(':'); $ha = ([string]$h.hasta).Split(':')
+    $hs += ([string][int]$h.dia) + "," + ([int]$de[0] * 60 + [int]$de[1]) + "," + ([int]$ha[0] * 60 + [int]$ha[1]) } }
+  [KRB.Bitacora]::Carpeta = $root
+  [KRB.Bitacora]::Anotar("Local: " + [KRB.Web]::Local + " - horario de actividades: " + [KRB.Aviso]::CargarHorario(($hs -join ";")))
+} catch { try { [KRB.Bitacora]::Anotar("No se pudo leer el horario de luces.json: " + $_.Exception.Message) } catch {} }
 [KRB.Bitacora]::Carpeta = $root
 # Aviso al celular: el tema de ntfy se crea una vez al azar y queda en aviso-celular.txt (no esta en el repositorio)
 try {
@@ -1763,6 +1943,7 @@ $estadoCable = if ([KRB.Dmx]::Conectado) { "cable conectado (" + [KRB.Dmx]::Puer
 [KRB.Web]::SalaUrl = if ($cfg.sala_url) { [string]$cfg.sala_url } else { "https://cantabingo.onrender.com" }
 [KRB.Web]::CargarSilencioCanales()
 [KRB.Web]::ReponerUltimo()          # lo ultimo que se apreto esta noche, si el programa se reinicio
+[KRB.Web]::ReponerPanicoMano()      # panico, grupos a mano y posiciones de las cabezas con posicion fija
 [KRB.Obs]::Iniciar($root)
 [KRB.Web]::CargarMaster()
 [KRB.Web]::CargarSesiones()
@@ -1909,7 +2090,7 @@ function Revisar-Actualizacion {
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
     Mostrar-Version
     [KRB.Bitacora]::Anotar("Actualizada a la version " + $sha.Substring(0, 7) + ": " + ($(if ($cambios.Count) { $cambios -join ", " } else { "sin cambios en los archivos" })))
-    if ($cambios -contains "momentos.txt") { [KRB.Web]::CargarMomentos() }
+    [KRB.Web]::CargarMomentos()         # el instalador deja en momentos.txt los del local (Kennedy o Frida)
     if ($cambios -contains "krb_luces.ps1") { $script:reiniciar = $true }
   } catch { [KRB.Bitacora]::Anotar("No se pudo buscar actualizacion: " + $_.Exception.Message) }
 }
@@ -1977,7 +2158,7 @@ function Diagnostico {
       if ($cl -like "*INICIAR_OCULTO.vbs*") { $que = "vigilante de las luces (vuelve a abrir el programa si se cierra)" }
       elseif ($cl -like "*estacion.vbs*") { $que = "vigilante de la estacion de ritmo" }
       elseif ($cl -like "*krb_luces.ps1*") { $que = "programa de luces (salida DMX, servidor del panel, OBS, avisos)" }
-      elseif ($w.Name -eq "cloudflared.exe") { $que = "tunel de internet (luces.krbstage.cl)" }
+      elseif ($w.Name -eq "cloudflared.exe") { $que = "tunel de internet (" + $(if ($script:tunelHost) { $script:tunelHost } else { "sin direccion" }) + ")" }
       if ($que) { $pr = Get-Process -Id $w.ProcessId -ErrorAction SilentlyContinue
         $seg = "?"; try { $seg = [Math]::Round($pr.TotalProcessorTime.TotalSeconds) } catch {}
         & $L ("  - " + $que + ": " + $(if ($pr) { [Math]::Round($pr.WorkingSet64/1MB) } else { "?" }) + " MB, " + $seg + " s de procesador desde que partio") } }
@@ -2045,7 +2226,7 @@ function Subir-Registro {
   try {
     $hoy = [KRB.Bitacora]::Noche((Get-Date)); $ayer = [KRB.Bitacora]::Noche((Get-Date).AddDays(-1))
     $diag = ""; $pd = Join-Path $root "diagnostico.txt"; if (Test-Path $pd) { $diag = [IO.File]::ReadAllText($pd) }
-    $cuerpo = @{ version = [KRB.Web]::Version; diagnostico = $diag; noches = @(@{ noche = $hoy; texto = [KRB.Bitacora]::Leer($hoy) }, @{ noche = $ayer; texto = [KRB.Bitacora]::Leer($ayer) }) } | ConvertTo-Json -Depth 4 -Compress
+    $cuerpo = @{ local = [KRB.Web]::Local; version = [KRB.Web]::Version; diagnostico = $diag; noches = @(@{ noche = $hoy; texto = [KRB.Bitacora]::Leer($hoy) }, @{ noche = $ayer; texto = [KRB.Bitacora]::Leer($ayer) }) } | ConvertTo-Json -Depth 4 -Compress
     $huella = [Convert]::ToBase64String([Security.Cryptography.SHA1]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($cuerpo)))
     if ($huella -eq $script:ultimaSubida) { return }
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -2075,7 +2256,7 @@ function Revisar-Tunel {
       Start-Sleep -Seconds 2
       Start-Process -FilePath $script:tunelCf -ArgumentList @("tunnel", "--config", "`"$($script:tunelYml)`"", "run") -WindowStyle Hidden
       [KRB.Bitacora]::Anotar("Tunel de internet: no respondia; se volvio a abrir")
-      [KRB.Aviso]::Mandar("El tunel de luces.krbstage.cl no respondia. El Dell lo volvio a abrir (" + (Get-Date -Format "HH:mm") + ").", $true)
+      [KRB.Aviso]::Mandar("El tunel de " + $script:tunelHost + " no respondia. El computador de las luces lo volvio a abrir (" + (Get-Date -Format "HH:mm") + ").", $true)
       $script:tunelFallos = 0
     }
   } catch {}

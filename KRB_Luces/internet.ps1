@@ -23,11 +23,14 @@ function Pausa($t) { [void](Read-Host ("  " + $t + " (Enter para seguir)")) }
 
 Write-Host ""
 Write-Host "  LUCES KRB - acceso desde internet (Cloudflare)" -ForegroundColor Yellow
-Write-Host "  Esto se hace una sola vez, en el Dell."
+Write-Host "  Esto se hace una sola vez, en este computador (el Dell de Kennedy o el notebook de Frida)."
 
 # ---------- 1. Clave obligatoria ----------
 Paso 1 "Clave de la suite"
 $cfg = Get-Content $cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json
+# Cada local tiene su propio tunel (Frida, 9 dic): Kennedy sigue con "krb-luces"; Frida usa "krb-luces-frida"
+$localCfg = if ($cfg.local) { ([string]$cfg.local).Trim().ToLower() } else { "kennedy" }
+if ($localCfg -ne "kennedy") { $nombreTunel = "krb-luces-" + $localCfg }
 if ($cfg.acceso -and $cfg.acceso.clave) {
   Write-Host "  Ya hay una clave configurada en luces.json. Bien." -ForegroundColor Green
 } else {
@@ -83,7 +86,7 @@ Write-Host "  cloudflared: $cf" -ForegroundColor Green
 Paso 3 "Iniciar sesion en Cloudflare"
 $cert = Join-Path $env:USERPROFILE ".cloudflared\cert.pem"
 if (Test-Path $cert) {
-  Write-Host "  Ya habia una sesion de Cloudflare en este Dell." -ForegroundColor Green
+  Write-Host "  Ya habia una sesion de Cloudflare en este computador." -ForegroundColor Green
 } else {
   Write-Host "  Se va a abrir el navegador: entra con la cuenta de Cloudflare de KRB"
   Write-Host "  y elige el dominio de la pagina web. Luego vuelve a esta ventana."
@@ -94,7 +97,7 @@ if (Test-Path $cert) {
 
 # ---------- 4. Direccion ----------
 Paso 4 "Direccion para entrar desde internet"
-$porDefecto = "luces.krbstage.cl"
+$porDefecto = if ($localCfg -eq "kennedy") { "luces.krbstage.cl" } else { "luces-" + $localCfg + ".krbstage.cl" }
 Write-Host "  Direccion acordada: $porDefecto  (presiona Enter para usarla)"
 do {
   $host_ = (Read-Host "  Direccion").Trim().ToLower()
@@ -132,7 +135,7 @@ ingress:
 
 Write-Host ""
 Write-Host "  LISTO." -ForegroundColor Green
-Write-Host "  Desde ahora, al abrir INICIAR.bat (o al prender el Dell) el tunel se levanta solo."
+Write-Host "  Desde ahora, al abrir INICIAR.bat (o al prender el computador) el tunel se levanta solo."
 Write-Host "  Desde cualquier lugar: https://$host_   (pide la clave una vez por aparato)"
 Write-Host "  Se reinicia la suite para levantar el tunel..."
 Start-Process -FilePath (Join-Path $dir "INICIAR.bat") -WorkingDirectory $dir -WindowStyle Minimized

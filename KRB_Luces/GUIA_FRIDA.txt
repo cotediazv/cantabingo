@@ -1,0 +1,100 @@
+LUCES KRB EN FRIDA KAHLO - guia de instalacion y prueba
+========================================================
+(Code 4, 9 dic 2026. Es el mismo programa de Kennedy, con la configuracion de Frida.)
+
+ANTES DE NADA (reglas de Cote del 8 dic)
+  - La prueba canal por canal en Frida es OBLIGATORIA antes de usar las luces con publico
+    (regla 6). Si algo no calza con lo que dice esta guia, se para y se avisa: no se sigue.
+  - Lo que no se conoce va en 0 (regla 2): mientras una cabeza grande no tenga su posicion
+    guardada en Frida, el programa la deja APAGADA.
+
+1. QUE SE NECESITA
+  - El notebook (el mismo del Show 80s) y el mismo cable USB-DMX.
+  - Un solo universo DMX para todo. Hoy en Frida hay dos controladores (las cabezas por el
+    transmisor inalambrico y lo demas por cable). El notebook reemplaza a los dos, de una de
+    estas dos formas:
+      a) Splitter DMX 1 a 2: la salida del cable USB-DMX entra al splitter; una salida va al
+         transmisor inalambrico de las cabezas y la otra al cable de los focos.
+      b) THRU del transmisor: el cable USB-DMX entra al transmisor y del THRU (o "DMX OUT")
+         del transmisor sale el cable a los focos.
+    Cualquiera de las dos sirve. Las direcciones no se repiten, asi que todo convive.
+  - Desconectar los dos controladores de hoy (no pueden mandar al mismo tiempo que el notebook).
+  - Si en el notebook esta abierto el programa del Show 80s (KRB_Eventos), cerrarlo antes:
+    los dos usan el mismo cable USB-DMX y no pueden abrirlo a la vez.
+
+2. INSTALAR (una vez, en el notebook)
+  1. Bajar la carpeta KRB_Luces (la de la rama que diga Code 4).
+  2. Doble clic en INSTALAR_FRIDA.bat  (NO en INSTALAR.bat: ese es el del Dell de Kennedy).
+     - Copia el programa a C:\Users\<usuario>\KRB_Luces y deja escrito que este computador es
+       de Frida (archivo local.txt, solo en el notebook).
+     - Pone la configuracion de Frida (luces-frida.json queda como luces.json) y los momentos
+       de los juegos de Frida.
+     - Lo deja corriendo y hace que parta solo al prender Windows (DETENER.bat lo para).
+  3. Desde ahi, las actualizaciones automaticas siguen usando la configuracion de Frida.
+  4. La clave de acceso se escribe SOLO en el notebook (luces.json > acceso > clave) y en
+     Render. Nunca en el repositorio.
+
+3. LO QUE HAY EN FRIDA (segun Cote) Y COMO QUEDO EN EL PROGRAMA
+   Direccion = (escaner - 1) x 16 + 1. Revisar en la pantallita de CADA equipo que su
+   direccion y su modo DMX sean estos (mismo modo que su par de Kennedy).
+
+   Equipo                                         Direccion  En el panel
+   4 LED del centro de la cara del truss                1    Frente (frontales)
+   2 LED de las puntas de la cara del truss            17    Pared (fondo)
+   4 mini cabezas arriba del truss (mirando al techo)  33    Mini cabezas del truss
+   2 mini cabezas del escenario (una a cada lado)      49    Mini cabezas del escenario
+   1 cabeza grande al medio del escenario              97    Cabeza del escenario
+   cabeza grande colgada del truss, izquierda         113    Cabeza 1
+   cabeza grande colgada del truss, centro            129    Cabeza 3
+   cabeza grande colgada del truss, derecha           145    Cabeza 2
+
+   - Cabeza 1 (izquierda) y Cabeza 2 (derecha) alumbran la cara de quien canta en la Previa
+     y el Show, como en Kennedy; la Cabeza 3 (centro) va al centro del escenario.
+   - La cabeza del escenario va con el frente: blanco calido sobre el cantante.
+   - Los canales 65 a 96 y 161 a 512 nunca se usan.
+
+4. PRUEBA CANAL POR CANAL (obligatoria, sin publico)
+   Panel > "Probar canales". Todo parte en 0. Subir UN canal a la vez, a un valor bajo
+   (30 a 50), con alguien mirando a la altura de los ojos de las mesas.
+   a) Frente (1) y Pared (17): 1 intensidad, 2 rojo, 3 verde, 4 azul.
+      - Canal 5 del Frente (5): debe ser BLANCO (asi es en Kennedy).
+      - Canal 5 de la Pared (21): hoy esta fijo en 0 hasta ver que hace. Si es blanco, se
+        avisa a Code 4 para habilitarlo; si hace estrobo, queda en 0.
+   b) Mini cabezas (33 y 49): 1 giro (pan), 3 inclinacion (tilt), 6 luz: en 255 luz fija y
+      abajo de 255 hace estrobo (por eso el programa lo deja siempre en 0 o 255), 7 rojo,
+      8 verde, 9 azul, 10 blanco. Ver que tilt 0 apunta hacia arriba y que, moviendo el tilt
+      entre 12 y 48, el haz NUNCA baja a las mesas. Las 4 del truss se mueven iguales.
+   c) Cabezas grandes (97, 113, 129, 145): 1 pan, 3 tilt, 6 intensidad, 8 rojo, 9 verde,
+      10 azul, 11 blanco, 12 zoom. El 7 va en 0 (con el 7 en 0 hay luz, como en Kennedy).
+      Si una cabeza no da luz, revisar primero el canal 7; no subir otros canales a ciegas.
+   d) Si algo no hace lo que dice aqui: se para y se avisa. No se usa con publico.
+
+5. APUNTAR Y GUARDAR LAS CABEZAS GRANDES (despues de la prueba)
+   Panel > "Seguir" (en Frida es solo "A mano"; no hay mapa del salon).
+   1. Elegir la cabeza (Cabeza 1, 2, 3 o "Cabeza del escenario").
+   2. "Encender" y arrastrar el dedo en el cuadro hasta que apunte al escenario.
+   3. "Guardar como escenario". Despues, si se quiere, apuntar al publico (sin encandilar)
+      y "Guardar como publico".
+   4. Hacerlo con las 4. Mientras una no tenga guardada su posicion de ESCENARIO, queda apagada
+      (el panel lo avisa en amarillo).
+   Desde ahi, el programa solo deja ir a cada cabeza grande a sus posiciones guardadas (o a
+   mitad de camino entre ellas). Si una escena la quiere mandar a otro lado, vuelve a su
+   posicion de escenario. Mientras alguien esta tocando los controles de "Seguir" o de "Probar
+   canales" (hasta 90 s despues del ultimo toque), el programa no las corrige, para poder
+   apuntar. Un iPad que queda abierto en esas pestanas sin que nadie lo toque no las suelta.
+
+6. PANICO Y CONTROL A MANO (regla 4 de Cote)
+   - Boton amarillo "PANICO" (abajo en el iPad, siempre a la vista, y en el panel del DJ):
+     deja SOLO el frente en blanco calido, sin estrobo; todo lo demas se apaga y las cabezas
+     se quedan quietas. Gana sobre todo: escenas, juegos, efectos, grupos a mano.
+     En la franja roja de arriba: "Negro total" (todo apagado) y "Volver al programa".
+     Si el programa se reinicia, el panico sigue puesto esa noche.
+   - Zonas > "Dejar a mano" en cada grupo: el grupo queda exactamente como se deje ahi
+     (color, intensidad, posicion). Ninguna escena, juego, efecto ni la intensidad general lo
+     cambia, hasta tocar "A mano - tocar para soltar", "Soltar todos" o APAGAR TODO.
+   - APAGAR TODO apaga todo y suelta los grupos a mano.
+
+7. ACCESO DESDE INTERNET (opcional, lo hace Cote con la cuenta de Cloudflare)
+   CONFIGURAR_INTERNET.bat en el notebook. En Frida el tunel se llama "krb-luces-frida" y la
+   direccion que propone es luces-frida.krbstage.cl (se puede cambiar al hacerlo). El de
+   Kennedy (luces.krbstage.cl) no se toca.

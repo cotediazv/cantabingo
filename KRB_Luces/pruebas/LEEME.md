@@ -15,6 +15,14 @@ Deja `resultado-reglas.txt`. Además se corren `prueba-dell.js` y `blanco-chk.js
 
 **Lo que no se puede probar aquí**: los guiones de PowerShell y VBS (`volver-atras.ps1`, la actualización y el vigilante) no corren en este entorno; se revisan leyendo y la prueba real es en el Dell.
 
+## Frida Kahlo (`prueba-frida.js`, Code 0, 9 dic)
+El mismo programa con `luces-frida.json` (como lo deja `INSTALAR_FRIDA.bat`). Obligatoria antes de publicar cualquier cambio que toque Frida:
+
+    node pruebas/prueba-frida.js                         # unos 5 min; GENERAR=1 rehace momentos-frida.txt; CAPTURAS=<carpeta> copia las capturas
+    CONF=luces-frida.json node pruebas/prueba-reglas.js  # las reglas de Kennedy con la configuración de Frida
+
+Revisa: el horario por local (y que Kennedy siga con el suyo); el panel de Frida sin la geometría de Kennedy, con PÁNICO y «Dejar a mano»; que nunca salga nada en canales que no son de Frida; que las cabezas grandes queden apagadas sin posición guardada y que con posición solo vayan a sus posiciones (o al fundido entre ellas); que un iPad olvidado en «Seguir» no las suelte; los grupos a mano (escenas, intensidad general, juegos, sin verde fuera de los juegos, APAGAR TODO, botones de Zonas aunque otro aparato haya apagado recién); y el PÁNICO (luz base y negro total, gana sobre todo y sigue tras reiniciar). Deja `resultado-frida.txt` (y `resultado-reglas-frida.txt` la segunda).
+
 ## Escenas (`prueba-escenas.js`)
 Arma todas las escenas del DJ en los 7 niveles y todos los momentos de los juegos, tal como salen al Dell, y revisa las reglas 3, 5, 6, 7, 8, 10 y 12.
 

@@ -5,17 +5,19 @@
 //    las escenas de antes, Automático, Apagar, cabezas tomadas, el botón de estrobo y un momento de juego, y muestrea la salida
 //    DMX cada 40 ms. Falla si se rompe una regla de Cote.
 // Uso: node pruebas/prueba-reglas.js [carpeta KRB_Luces]     (RAPIDO=1 recorre menos escenas)
+//      CONF=luces-frida.json node pruebas/prueba-reglas.js   (las mismas reglas con la configuracion de otro local; deja resultado-reglas-frida.txt)
 const { chromium } = require('playwright');
 const { spawn, execSync } = require('child_process');
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const DIR = path.resolve(process.argv[2] || path.join(__dirname, '..')), P = 18090, BASE = `http://127.0.0.2:${P}`;
 const RAPIDO = process.env.RAPIDO === '1';
+const CONF = process.env.CONF || 'luces.json', OTRO = CONF !== 'luces.json';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const get = u => new Promise((ok, no) => http.get(BASE + u, r => { let b = ''; r.on('data', d => b += d); r.on('end', () => { try { ok(JSON.parse(b)); } catch(e){ ok(b); } }); }).on('error', no));
 let fallas = 0, n = 0; const filas = [];
 function revisa(regla, que, cond, detalle){ n++; if (!cond) fallas++; filas.push(`${cond ? 'OK   ' : 'FALLA'} [${regla}] ${que}${detalle ? ' — ' + detalle : ''}`); console.log(filas[filas.length - 1]); }
 function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.log(filas.slice(-1)[0]);
-  try { fs.writeFileSync(path.join(__dirname, 'resultado-reglas.txt'), filas.join('\n') + '\n'); } catch(e){}
+  try { fs.writeFileSync(path.join(__dirname, OTRO ? 'resultado-reglas-' + CONF.replace(/^luces-|\.json$/g, '') + '.txt' : 'resultado-reglas.txt'), filas.join('\n') + '\n'); } catch(e){}
   process.exit(fallas ? 1 : 0); }
 
 (async () => {
@@ -34,7 +36,7 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   try { execSync(`mcs -langversion:5 -warn:4 -warnaserror -target:library -out:${tmp}/krb2.dll ${tmp}/krb2.cs`, { stdio: 'pipe' }); }
   catch(e){ err = String(e.stdout || '') + String(e.stderr || ''); }
   revisa('Compila', 'también compila limpio sin el #pragma (no hay advertencias escondidas)', !err, err.split('\n').filter(l => /error|warning/i.test(l)).slice(0, 3).join(' | '));
-  try { execSync(`mcs -r:${tmp}/krb.dll -out:${tmp}/dellsim.exe ${path.join(__dirname, 'dellsim.cs')}`, { stdio: 'pipe' }); } catch(e){ revisa('Compila', 'Dell simulado', false, String(e.stdout)); return fin(); }
+  try { execSync(`mcs -r:${tmp}/krb.dll -out:${tmp}/dellsim.exe ${path.join(__dirname, OTRO ? 'dellsim-local.cs' : 'dellsim.cs')}`, { stdio: 'pipe' }); } catch(e){ revisa('Compila', 'Dell simulado', false, String(e.stdout)); return fin(); }
   if (fallas) return fin();
 
   // ---------- 2. Archivos ----------
@@ -55,8 +57,11 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   revisa('Archivos', 'el vigilante corre volver-atras.ps1 antes de abrir la suite', /volver-atras\.ps1[\s\S]*krb_luces\.ps1/.test(fs.readFileSync(path.join(DIR, 'INICIAR_OCULTO.vbs'), 'latin1')));
 
   // ---------- 3. Reglas en la salida del Dell ----------
-  const dd = path.join(tmp, 'dell'); fs.mkdirSync(dd); execSync(`cp -r ${DIR}/. ${dd}/`); require('./candados')(dd);
-  const conf = JSON.parse(fs.readFileSync(path.join(DIR, 'luces.json'), 'utf8').replace(/^﻿/, ''));
+  const dd = path.join(tmp, 'dell'); fs.mkdirSync(dd); execSync(`cp -r ${DIR}/. ${dd}/`);
+  if (OTRO){ fs.copyFileSync(path.join(dd, CONF), path.join(dd, 'luces.json'));          // como lo deja instalar.ps1 -Local
+    const mo = path.join(dd, 'momentos-' + CONF.replace(/^luces-|\.json$/g, '') + '.txt'); if (fs.existsSync(mo)) fs.copyFileSync(mo, path.join(dd, 'momentos.txt')); }
+  require('./candados')(dd);
+  const conf = JSON.parse(fs.readFileSync(path.join(dd, 'luces.json'), 'utf8').replace(/^﻿/, ''));
   const G = id => conf.grupos.find(g => g.id === id), ch = (g, k) => g.direccion - 1 + g.canales[k];
   const bl = conf.colores.blanco_calido, seg = conf.seguir.grupos.map(G);
   const FIJOS = [].concat(...conf.grupos.map(g => Object.entries(g.fijos || {}).map(([c, v]) => [g.direccion - 1 + +c, v])));
@@ -72,9 +77,13 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   let cand = ''; dell.stderr.on('data', d => cand += d);
   await new Promise(r => dell.stdout.on('data', d => { if (String(d).includes('listo')) r(); }));
   revisa('Candados', 'el Dell carga los candados de luces.json', /fijos \d+/.test(cand), cand.trim());
+
   const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 1024, height: 768 } })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(BASE + '/dj'); await sleep(5000);
+  // cabezas con posicion fija (Frida): se simula que ya se apuntaron y guardaron en el local (escenario), para revisar las mismas reglas
+  const FIJAS = conf.grupos.filter(g => g.posicion_fija);
+  if (FIJAS.length) await get('/api/posiciones?d=' + encodeURIComponent(FIJAS.map(g => g.id + ':128:60').join('|')));
 
   const muestrear = async ms => { const s = []; const t0 = Date.now(); let ef = [];
     while (Date.now() - t0 < ms){ const e = await get('/api/estado'); s.push([Date.now() - t0, e.salida.map(Number)]); ef = e.efectos; await sleep(40); }

@@ -5,7 +5,7 @@ OK    [Archivos] cada programa (.ps1, .bat, .vbs, ipad.html) está en la lista d
 OK    [Archivos] el C# no tiene letras con tilde ni símbolos fuera de los comentarios
 OK    [Archivos] volver-atras.ps1 existe y es solo ASCII
 OK    [Archivos] el vigilante corre volver-atras.ps1 antes de abrir la suite
-OK    [Candados] el Dell carga los candados de luces.json — candados: fijos 41, masters plenos 2, focos RGB 9, frente 5, cabezas 12, cara 2
+OK    [Candados] el Dell carga los candados de luces.json — candados: fijos 41, masters plenos 2, focos RGB 9, frente 5, cabezas 12, cara 2, luz base del panico 5, cabezas con posicion fija 0, estrobo de la Previa 85/117
 OK    [Gamas] 20 gamas x 8 niveles: sin estrobo, sin verde, minis plenas, canales fijos, frente y cabezas en blanco al escenario (2 a 6)
 OK    [Viejas] 96 escenas de antes: sin estrobo, sin verde, minis plenas; Previa y Show con frente y cabezas en blanco
 OK    [Auto] con el Automático encendido en el Show se cumplen las reglas

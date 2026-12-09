@@ -11,11 +11,29 @@ param(
   [switch]$SinInicio,
   [switch]$NoArrancar,
   [switch]$SoloRecuperar,
-  [switch]$SinRecuperar
+  [switch]$SinRecuperar,
+  [string]$Local = ""
 )
 $ErrorActionPreference = "Stop"
 $origen = Split-Path -Parent $MyInvocation.MyCommand.Path
 $utf8 = New-Object Text.UTF8Encoding $false
+
+# ---------- Local de este computador (Frida, 9 dic) ----------
+# Kennedy (el Dell) no cambia: sin local.txt es Kennedy. En otro local (por ahora Frida) se instala una vez con
+# INSTALAR_FRIDA.bat (-Local frida): queda escrito en local.txt (solo en el computador, nunca en el repositorio) y
+# las actualizaciones automaticas siguen usando la configuracion y los momentos de ese local.
+$pLocal = Join-Path $Destino "local.txt"
+$localDado = [bool]$Local
+if (-not $Local -and (Test-Path $pLocal)) { $Local = ([IO.File]::ReadAllText($pLocal)).Trim() }
+if (-not $Local -and (Test-Path (Join-Path $Destino "luces.json"))) { try { $Local = [string](([IO.File]::ReadAllText((Join-Path $Destino "luces.json")) | ConvertFrom-Json).local) } catch {} }
+$Local = ([string]$Local).Trim().ToLower(); if (-not $Local) { $Local = "kennedy" }
+if ($Local -notmatch '^[a-z0-9-]{1,20}$') { Write-Host ("  Local no valido: " + $Local) -ForegroundColor Red; exit 1 }
+$esKennedy = ($Local -eq "kennedy")
+function LocalDe($dir) {
+  $f = Join-Path $dir "local.txt"; if (Test-Path $f) { try { $t = ([IO.File]::ReadAllText($f)).Trim().ToLower(); if ($t) { return $t } } catch {} }
+  $f = Join-Path $dir "luces.json"; if (Test-Path $f) { try { $t = [string](([IO.File]::ReadAllText($f) | ConvertFrom-Json).local); if ($t) { return $t.Trim().ToLower() } } catch {} }
+  return "kennedy"
+}
 
 # ---------- Recuperar lo que quedo en otras copias de la suite (Kennedy, 25 nov) ----------
 # Busca todas las carpetas del usuario que tengan la suite (krb_luces.ps1) y trae a la carpeta oficial
@@ -32,6 +50,8 @@ function Recuperar {
       ForEach-Object { $_.DirectoryName } | Where-Object { $_.TrimEnd('\') -ne $Destino.TrimEnd('\') })
   }
   $copias = $copias | Select-Object -Unique
+  # solo copias del mismo local (en Frida no se trae la calibracion, la clave ni el tunel de Kennedy, ni al reves)
+  $copias = @($copias | Where-Object { (LocalDe $_) -eq $Local })
   if (-not $copias) { return }
 
   # 1) Calibracion: la que tenga mas marcas (y la mas nueva si empatan)
@@ -86,24 +106,38 @@ if ($SoloRecuperar) { Recuperar; return }
 Write-Host ""
 Write-Host "  LUCES KRB - instalacion" -ForegroundColor Yellow
 Write-Host "  Carpeta: $Destino"
+Write-Host ("  Local: " + $Local)
 Write-Host ""
 
 New-Item -ItemType Directory -Force -Path $Destino | Out-Null
+if (-not $esKennedy) {
+  $cfgLocal = Join-Path $origen ("luces-" + $Local + ".json")
+  if (-not (Test-Path $cfgLocal) -and -not (Test-Path (Join-Path $Destino ("luces-" + $Local + ".json")))) { Write-Host ("  No esta la configuracion de " + $Local + " (luces-" + $Local + ".json). No se instalo nada.") -ForegroundColor Red; exit 1 }
+}
+if ($localDado -or -not $esKennedy) { [IO.File]::WriteAllText($pLocal, $Local, $utf8) }
 
 # Archivos del programa: siempre se actualizan
 # (momentos.txt = las luces de cada momento de los juegos, para que el GC Master funcione aunque nadie haya abierto el iPad;
 #  el iPad lo vuelve a generar desde luces.json cada vez que se abre)
-$programa = @("INICIAR.bat", "INICIAR_OCULTO.vbs", "DETENER.bat", "krb_luces.ps1", "volver-atras.ps1", "ipad.html", "vista3d.js", "instalar.ps1", "INSTALAR.bat", "internet.ps1", "CONFIGURAR_INTERNET.bat", "ESTACION_RITMO.bat", "estacion.ps1", "LEEME.txt", "momentos.txt", "show-del-dia.json", "lib\three.module.min.js", "lib\three-LICENSE.txt")
+$programa = @("INICIAR.bat", "INICIAR_OCULTO.vbs", "DETENER.bat", "krb_luces.ps1", "volver-atras.ps1", "ipad.html", "vista3d.js", "instalar.ps1", "INSTALAR.bat", "internet.ps1", "CONFIGURAR_INTERNET.bat", "ESTACION_RITMO.bat", "estacion.ps1", "LEEME.txt", "momentos.txt", "show-del-dia.json", "lib\three.module.min.js", "lib\three-LICENSE.txt", "INSTALAR_FRIDA.bat", "luces-frida.json", "momentos-frida.txt", "GUIA_FRIDA.txt")
 New-Item -ItemType Directory -Force -Path (Join-Path $Destino "lib") | Out-Null
 foreach ($f in $programa) {
+  if (-not $esKennedy -and $f -eq "momentos.txt") { continue }      # en otro local, momentos.txt sale de momentos-<local>.txt (abajo)
   $src = Join-Path $origen $f
   if ((Test-Path $src) -and ((Resolve-Path $src).Path -ne (Join-Path $Destino $f))) { Copy-Item $src (Join-Path $Destino $f) -Force }
+}
+if (-not $esKennedy) {
+  $mo = Join-Path $origen ("momentos-" + $Local + ".txt")
+  if (-not (Test-Path $mo)) { $mo = Join-Path $Destino ("momentos-" + $Local + ".txt") }
+  if (Test-Path $mo) { Copy-Item $mo (Join-Path $Destino "momentos.txt") -Force }
 }
 
 # Configuracion: se usa la version nueva (direcciones y canales probados en Kennedy), pero se conserva lo
 # propio de este Dell: la clave de acceso y la salida (tipo de cable / puerto). El archivo anterior queda como respaldo.
 $cfgDestino = Join-Path $Destino "luces.json"
 $cfgOrigen = Join-Path $origen "luces.json"
+# en otro local la configuracion nueva es luces-<local>.json (nunca la de Kennedy)
+if (-not $esKennedy) { $cfgOrigen = Join-Path $origen ("luces-" + $Local + ".json") }
 if ((Test-Path $cfgOrigen) -and (Resolve-Path $cfgOrigen).Path -ne $cfgDestino) {
   if (Test-Path $cfgDestino) {
     $viejoTxt = [IO.File]::ReadAllText($cfgDestino)

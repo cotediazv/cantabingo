@@ -1,0 +1,201 @@
+{
+  "_ayuda": "Archivo de configuracion de las luces de KRB en FRIDA KAHLO. Lo instala INSTALAR_FRIDA.bat (queda como luces.json en la carpeta KRB_Luces del notebook). Se puede editar con el Bloc de notas; despues de guardar, cerrar y volver a abrir INICIAR.bat.",
+  "_origen": "Inventario y direcciones: Cote, 8 dic 2026 (por Code 0). Tablas de canales y fijos: copiadas tal cual de luces.json de Kennedy (luces-estable), porque Cote confirmo el 9 dic que en Frida estan los mismos modelos y se usan igual en el DMX. Antes de usarlas, la prueba canal por canal en Frida es obligatoria (REGLAS, regla 6): si algo no calza, se para y se corrige.",
+
+  "local": "frida",
+  "local_nombre": "Frida Kahlo",
+
+  "salida": {
+    "_ayuda": "tipo: opendmx (busca solo el cable: uDMX, FTDI o un puerto COM USB), udmx, enttec (DMX USB Pro) o simulacion (sin cable). puerto: auto, ftdi, udmx o el COM que muestre Windows, por ejemplo COM3. Un solo universo (canales 1 a 512): en Frida va a un splitter DMX 1 a 2 (una salida al transmisor inalambrico de las cabezas y otra al cable de los focos) o al THRU del transmisor (ver GUIA_FRIDA.txt).",
+    "tipo": "opendmx",
+    "puerto": "auto"
+  },
+
+  "standby_automatico": false,
+  "servidor": { "puerto": 8080 },
+
+  "acceso": {
+    "_ayuda": "clave: la clave para entrar desde el celular o el iPad (vacia = sin clave). Se escribe SOLO en el notebook, nunca en el repositorio. pedir_en_wifi_local: false = dentro del WiFi del local no se pide; true = se pide siempre.",
+    "clave": "",
+    "pedir_en_wifi_local": false
+  },
+
+  "momentos": {
+    "_ayuda": "Iluminacion SOLO para la Sala de juegos de Frida Kahlo: los avisos de momento que traen &sala=... se aceptan solo si contienen esta palabra.",
+    "sala": "frida"
+  },
+
+  "_horario": "Horario de actividades de Frida (hora de Chile, como en la Sala): viernes y sabado de 18:30 a 00:30 y domingo de 13:00 a 17:00. En ese horario (con media hora antes y una hora despues) el notebook no se actualiza ni se reinicia, y si se desconecta el cable avisa al celular. dia: 0 domingo ... 5 viernes, 6 sabado (el dia en que empieza la noche).",
+  "horario": [
+    { "dia": 5, "desde": "18:30", "hasta": "24:30" },
+    { "dia": 6, "desde": "18:30", "hasta": "24:30" },
+    { "dia": 0, "desde": "13:00", "hasta": "17:00" }
+  ],
+
+  "_show_del_dia": "El Show del dia y el GC SHOW son de Kennedy: en Frida no se usan (Code 0, 8 dic: solo si Cote lo pide).",
+  "show_del_dia": false,
+
+  "_estrobo_previa": "Canales que la Previa fuerza en 0 ademas de los fijos. En Kennedy son los canales 5 de los perimetrales (81) y de la bateria (113); en Frida no hay ninguno aparte de los fijos.",
+  "estrobo_previa": [],
+
+  "_vista3d": "false = el panel no usa la vista 3D, el mapa del salon ni la calibracion por esquinas: son del salon de Kennedy. En Frida las cabezas se apuntan a mano y se guardan.",
+  "vista3d": false,
+
+  "_control_manual": "true = el panel muestra el boton PANICO (abajo, siempre a la vista, y en el panel del DJ) y en Zonas el boton «Dejar a mano» de cada grupo (reglas de Cote del 8 dic, regla 4). El computador de las luces los aplica al final de todo, mande lo que mande el programa.",
+  "control_manual": true,
+
+  "colores": {
+    "blanco_calido": { "r": 255, "g": 140, "b": 60,  "w": 255 },
+    "blanco":        { "r": 255, "g": 255, "b": 255, "w": 255 },
+    "azul":          { "r": 0,   "g": 0,   "b": 255, "w": 0 },
+    "rojo":          { "r": 255, "g": 0,   "b": 0,   "w": 0 },
+    "amarillo":      { "r": 255, "g": 135, "b": 0,   "w": 0 },
+    "ambar":         { "r": 255, "g": 110, "b": 0,   "w": 0 },
+    "morado":        { "r": 160, "g": 0,   "b": 255, "w": 0 },
+    "rosa":          { "r": 255, "g": 30,  "b": 140, "w": 0 },
+    "cian":          { "r": 0,   "g": 170, "b": 255, "w": 0 }
+  },
+
+  "posiciones": {
+    "_ayuda": "En Frida las posiciones NO se conocen todavia: no hay numeros. Cada cabeza grande se apunta a mano en Frida (Seguir > A mano) y se guarda con «Guardar como escenario» y «Guardar como publico». Mientras una cabeza grande no tenga su posicion guardada, el programa la deja APAGADA (no alumbra hacia un lugar desconocido). Las 3 del truss van colgadas, cabeza abajo, con la pantalla de los numeros mirando al escenario.",
+    "escenario": {},
+    "publico": {}
+  },
+
+  "fondo_enlazado": {
+    "_ayuda": "Botones grandes que pintan la pared: en Frida la pared la pintan los 2 LED de las puntas del truss (direccion 17).",
+    "grupos": ["fondo"],
+    "colores": ["azul", "rojo", "morado", "amarillo"]
+  },
+
+  "seguir": {
+    "_ayuda": "Cabezas 1, 2 y 3 = las 3 cabezas colgadas del truss: 1 izquierda, 2 derecha, 3 centro (vistas desde el publico). Como en Kennedy, la 1 y la 2 alumbran la cara de quien canta en la Previa y el Show (asi quedan parejas, una de cada lado) y la 3 el centro del escenario. En Frida se apuntan a mano (no hay mapa del salon todavia).",
+    "grupos": ["seguidor1", "seguidor2", "seguidor3"],
+    "color": "blanco_calido"
+  },
+
+  "grupos": [
+    {
+      "id": "frontales", "nombre": "Frente · 4 LED del centro del truss", "escaner": 1, "direccion": 1, "tipo": "par",
+      "_ayuda": "Equivale a los frontales de Kennedy (97): blanco de frente donde se canta. Cote: los 4 del centro del truss apuntan al centro del escenario. Mismo modelo que el frontal de Kennedy: tabla y fijos copiados tal cual (1 dimmer, 2 rojo, 3 verde, 4 azul, 5 blanco).",
+      "canales": { "dimmer": 1, "r": 2, "g": 3, "b": 4, "w": 5 },
+      "fijos": {}
+    },
+    {
+      "id": "fondo", "nombre": "Pared · 2 LED de las puntas del truss", "escaner": 2, "direccion": 17, "tipo": "par",
+      "_ayuda": "Equivale al fondo de Kennedy: le da color a la pared. Cote: los 2 de las puntas del truss apuntan a la pared, mismo modelo que el frontal de Kennedy (97). Revision independiente (9 dic): hasta la prueba en Frida el canal 5 va fijo en 0 (en el frontal de Kennedy es el blanco; en el fondo de Kennedy es estrobo): asi no hay estrobo posible y la pared no pierde nada (sus colores no llevan blanco). Si la prueba confirma que el 5 es blanco, se cambia a w 5.",
+      "canales": { "dimmer": 1, "r": 2, "g": 3, "b": 4 },
+      "fijos": { "5": 0 }
+    },
+    {
+      "id": "mini", "nombre": "Mini cabezas (2) · escenario, una a cada lado", "escaner": 4, "direccion": 49, "tipo": "cabeza",
+      "_canales": "Mismo modelo que las mini cabezas de Kennedy: tabla, fijos y movimiento copiados tal cual (1 pan, 3 tilt, 6 master con estrobo: 255 = prendida fija, 7 rojo, 8 verde, 9 azul, 10 blanco). dimmer_pleno: el 6 va siempre en 255 o 0.",
+      "canales": { "pan": 1, "tilt": 3, "dimmer": 6, "r": 7, "g": 8, "b": 9, "w": 10 },
+      "dimmer_pleno": true,
+      "mover": { "_ayuda": "Movimiento automatico: girando y apuntando al techo, como en Kennedy. amp_pan/amp_tilt: amplitud (0-127). tilt_centro: inclinacion de base (0 = hacia arriba).", "amp_pan": 110, "amp_tilt": 18, "tilt_centro": 30 },
+      "fijos": { "2": 0, "4": 0, "5": 0, "11": 0, "12": 0, "13": 0, "14": 0 }
+    },
+    {
+      "id": "mini_columnas", "nombre": "Mini cabezas (4) · arriba del truss, mirando al techo", "escaner": 3, "direccion": 33, "tipo": "cabeza",
+      "igual_que": "mini",
+      "_ayuda": "Equivale a las mini cabezas de las columnas de Kennedy: hacen lo mismo que las mini del escenario. Cote: 4 mini cabezas paradas sobre el truss, mirando al techo. Mismo modelo y tabla que las mini de Kennedy.",
+      "canales": { "pan": 1, "tilt": 3, "dimmer": 6, "r": 7, "g": 8, "b": 9, "w": 10 },
+      "dimmer_pleno": true,
+      "mover": { "amp_pan": 110, "amp_tilt": 18, "tilt_centro": 30 },
+      "fijos": { "2": 0, "4": 0, "5": 0, "11": 0, "12": 0, "13": 0, "14": 0 }
+    },
+    {
+      "id": "cabeza_escenario", "nombre": "Cabeza móvil · centro del escenario (al cantante)", "escaner": 7, "direccion": 97, "tipo": "cabeza",
+      "corto": "Cabeza del escenario",
+      "igual_que": "frontales",
+      "posicion_fija": true,
+      "_ayuda": "Cote: 1 cabeza grande al medio del escenario. Va con el frente (igual que los frontales: blanco calido sobre el cantante) y apunta solo a su posicion guardada en Frida; sin posicion guardada queda apagada. Mismo modelo que las cabezas de Kennedy: tabla y fijos copiados tal cual.",
+      "_canales": "1 pan, 3 tilt, 6 dimmer, 8-11 rojo, verde, azul, blanco, 12 zoom. Los canales sin funcion confirmada (2, 4, 5, 14, 16) y los fijos (7, 13, 15) van siempre en 0 (como en Kennedy).",
+      "canales": { "pan": 1, "tilt": 3, "dimmer": 6, "r": 8, "g": 9, "b": 10, "w": 11, "zoom": 12 },
+      "zoom_invertido": false,
+      "fijos": { "2": 0, "4": 0, "5": 0, "7": 0, "13": 0, "14": 0, "15": 0, "16": 0 }
+    },
+    {
+      "id": "seguidor1", "nombre": "Cabeza móvil 1 · truss, izquierda", "escaner": 8, "direccion": 113, "tipo": "cabeza",
+      "posicion_fija": true,
+      "_ayuda": "Colgada del truss, cabeza abajo, con la pantalla mirando al escenario. Izquierda vista desde el publico. Apunta solo a sus posiciones guardadas en Frida (o la mueve el operador a mano); sin posicion guardada queda apagada. Tabla y fijos de las cabezas de Kennedy, tal cual.",
+      "canales": { "pan": 1, "tilt": 3, "dimmer": 6, "r": 8, "g": 9, "b": 10, "w": 11, "zoom": 12 },
+      "zoom_invertido": false,
+      "fijos": { "2": 0, "4": 0, "5": 0, "7": 0, "13": 0, "14": 0, "15": 0, "16": 0 }
+    },
+    {
+      "id": "seguidor2", "nombre": "Cabeza móvil 2 · truss, derecha", "escaner": 10, "direccion": 145, "tipo": "cabeza",
+      "posicion_fija": true,
+      "_ayuda": "Colgada del truss, cabeza abajo, con la pantalla mirando al escenario. Derecha vista desde el publico (pareja de la 1 para la cara de quien canta). Tabla y fijos de las cabezas de Kennedy, tal cual.",
+      "canales": { "pan": 1, "tilt": 3, "dimmer": 6, "r": 8, "g": 9, "b": 10, "w": 11, "zoom": 12 },
+      "zoom_invertido": false,
+      "fijos": { "2": 0, "4": 0, "5": 0, "7": 0, "13": 0, "14": 0, "15": 0, "16": 0 }
+    },
+    {
+      "id": "seguidor3", "nombre": "Cabeza móvil 3 · truss, centro", "escaner": 9, "direccion": 129, "tipo": "cabeza",
+      "posicion_fija": true,
+      "_ayuda": "Colgada del truss, cabeza abajo, con la pantalla mirando al escenario. Al centro del truss (como la 3 de Kennedy: el centro del escenario). Tabla y fijos de las cabezas de Kennedy, tal cual.",
+      "canales": { "pan": 1, "tilt": 3, "dimmer": 6, "r": 8, "g": 9, "b": 10, "w": 11, "zoom": 12 },
+      "zoom_invertido": false,
+      "fijos": { "2": 0, "4": 0, "5": 0, "7": 0, "13": 0, "14": 0, "15": 0, "16": 0 }
+    }
+  ],
+
+  "escenas": [
+    {
+      "nombre": "Show · Azul", "muestra": "#2b55ff", "detalle": "Frente blanco cálido, pared azul",
+      "efectos": ["mover:mini"],
+      "grupos": {
+        "frontales":    { "color": "blanco_calido", "intensidad": 100 },
+        "seguidor1":    { "color": "blanco_calido", "intensidad": 100, "posicion": "escenario" },
+        "seguidor2":    { "color": "blanco_calido", "intensidad": 100, "posicion": "escenario" },
+        "mini":         { "color": "rojo", "intensidad": 100, "posicion": "escenario" },
+        "fondo":        { "color": "azul", "intensidad": 100 }
+      }
+    },
+    {
+      "nombre": "Show · Rojo", "muestra": "#ff2a2a", "detalle": "Frente blanco cálido, pared roja",
+      "efectos": ["mover:mini"],
+      "grupos": {
+        "frontales":    { "color": "blanco_calido", "intensidad": 100 },
+        "seguidor1":    { "color": "blanco_calido", "intensidad": 100, "posicion": "escenario" },
+        "seguidor2":    { "color": "blanco_calido", "intensidad": 100, "posicion": "escenario" },
+        "mini":         { "color": "rojo", "intensidad": 100, "posicion": "escenario" },
+        "fondo":        { "color": "rojo", "intensidad": 100 }
+      }
+    },
+    {
+      "nombre": "Show · Morado", "muestra": "#9b3cff", "detalle": "Frente blanco cálido, pared morada",
+      "efectos": ["mover:mini"],
+      "grupos": {
+        "frontales":    { "color": "blanco_calido", "intensidad": 100 },
+        "seguidor1":    { "color": "blanco_calido", "intensidad": 100, "posicion": "escenario" },
+        "seguidor2":    { "color": "blanco_calido", "intensidad": 100, "posicion": "escenario" },
+        "mini":         { "color": "rojo", "intensidad": 100, "posicion": "escenario" },
+        "fondo":        { "color": "morado", "intensidad": 100 }
+      }
+    },
+    {
+      "nombre": "Show · Amarillo", "muestra": "#ffbe00", "detalle": "Frente blanco cálido, pared amarilla",
+      "efectos": ["mover:mini"],
+      "grupos": {
+        "frontales":    { "color": "blanco_calido", "intensidad": 100 },
+        "seguidor1":    { "color": "blanco_calido", "intensidad": 100, "posicion": "escenario" },
+        "seguidor2":    { "color": "blanco_calido", "intensidad": 100, "posicion": "escenario" },
+        "mini":         { "color": "rojo", "intensidad": 100, "posicion": "escenario" },
+        "fondo":        { "color": "amarillo", "intensidad": 100 }
+      }
+    },
+    {
+      "nombre": "Bingo", "muestra": "#ffb35c", "detalle": "Cabezas 1 y 2 al público; abre Seguir", "abrir": "seguir",
+      "efectos": ["mover:mini"],
+      "grupos": {
+        "seguidor1":    { "color": "blanco_calido", "intensidad": 100, "posicion": "publico" },
+        "seguidor2":    { "color": "blanco_calido", "intensidad": 100, "posicion": "publico" },
+        "frontales":    { "color": "blanco_calido", "intensidad": 40 },
+        "mini":         { "color": "rojo", "intensidad": 100, "posicion": "escenario" },
+        "fondo":        { "color": "azul", "intensidad": 50 }
+      }
+    }
+  ]
+}
