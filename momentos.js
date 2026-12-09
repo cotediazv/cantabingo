@@ -27,7 +27,7 @@ function send(name, extra, id) {
   if (!s || s.sim) return;
   // Las luces del local de la sala abierta (Kennedy o Frida; orden de Cote por Code 0, 9 dic), cada una con su dirección y su
   // clave de Render. Un local sin luces puestas no recibe nada.
-  const local = s.theme || 'frida';
+  const local = s.theme; // una sala muy antigua sin local no manda nada
   const c = lucesCfg.cfg(local);
   if (!c) return;
   const more = Object.entries(extra || {}).map(([k, v]) => `&${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('');

@@ -958,6 +958,7 @@ app.get('/api/luces/dj', async (req, res) => {
   if (!validToken(req.get('x-admin')) && staffVenue(req.get('x-staff')) !== local) return fail(res, 401, `Entra con la clave del equipo de ${SALA_LOCAL[local]}`);
   const c = lucesCfg.cfg(local); const base = c ? c.url : ''; const key = c ? c.key : '';
   const vars = local === 'kennedy' ? 'LUCES_URL y LUCES_CLAVE' : `LUCES_URL_${local.toUpperCase()} y LUCES_CLAVE_${local.toUpperCase()}`;
+  if (lucesCfg.repetida(local)) return fail(res, 503, `LUCES_CLAVE_${local.toUpperCase()} es igual a LUCES_CLAVE de Kennedy: cada local necesita su propia clave`);
   if (!base || !key) return fail(res, 503, `Faltan ${vars} en Render`);
   // la sesión de Kennedy sigue en db.lucesTk (como antes); la de los demás locales, en db.lucesTks[local]
   const tkDe = () => (local === 'kennedy' ? db.lucesTk : (db.lucesTks || {})[local]);

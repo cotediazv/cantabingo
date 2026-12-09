@@ -12,11 +12,15 @@ function cfg(local) {
   if (!LOCALES.includes(local)) return null;
   const suf = local === 'kennedy' ? '' : `_${local.toUpperCase()}`;
   const url = String(process.env[`LUCES_URL${suf}`] || '').replace(/\/$/, '');
-  const key = String(process.env[`LUCES_CLAVE${suf}`] || '');
+  const key = clave(local);
   return url && key ? { url, key } : null;
 }
 // Solo la clave (el latido y el registro del Dell llegan con la clave aunque falte la dirección)
-const clave = (local) => (LOCALES.includes(local) ? String(process.env[local === 'kennedy' ? 'LUCES_CLAVE' : `LUCES_CLAVE_${local.toUpperCase()}`] || '') : '');
+const claveEnv = (local) => String(process.env[local === 'kennedy' ? 'LUCES_CLAVE' : `LUCES_CLAVE_${local.toUpperCase()}`] || '');
+// Cada local con su propia clave: si la de otro local es igual a la de Kennedy, ese local queda sin luces (si no, su latido y
+// su registro caerían en los de Kennedy). Lo dice el aviso del panel y el registro de Render.
+const repetida = (local) => local !== 'kennedy' && !!claveEnv(local) && claveEnv(local) === claveEnv('kennedy');
+const clave = (local) => (LOCALES.includes(local) && !repetida(local) ? claveEnv(local) : '');
 const igual = (a, b) => !!a && !!b && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 // Qué local es el dueño de la clave que llega en «Authorization: Bearer …» (o '' si no es de ninguno). Si el Dell dice su
 // local (campo «local» del cuerpo), la clave tiene que ser la de ese local; si no lo dice, vale el local de la clave.
@@ -31,4 +35,6 @@ const pedido = (req) => { const v = String((req.query || {}).local || 'kennedy')
 // Locales con las luces puestas en Render (sin direcciones ni claves)
 const activos = () => LOCALES.filter((v) => cfg(v));
 
-module.exports = { LOCALES, NOMBRE, cfg, clave, deClave, pedido, activos };
+for (const v of LOCALES) if (repetida(v)) console.log(`Luces: LUCES_CLAVE_${v.toUpperCase()} es igual a LUCES_CLAVE; ${NOMBRE[v]} queda sin luces hasta que tenga su propia clave`);
+
+module.exports = { LOCALES, NOMBRE, cfg, clave, deClave, pedido, activos, repetida };

@@ -173,3 +173,19 @@ test('luces Frida: semáforo y avisos por ntfy en el horario de Frida', async ()
     assert.ok(avisos.some((a) => a.url === '/tema-frida-1' && /Frida volvió a responder/.test(a.body)));
   } finally { await s3.stop(); ntfy.close(); }
 });
+
+// Revisión independiente (9 dic): si Frida quedara con la misma clave que Kennedy, su latido caería en el semáforo de Kennedy.
+// Con la clave repetida, Frida queda sin luces (aviso claro) y Kennedy sigue igual.
+test('luces Frida: con la misma clave que Kennedy, Frida queda sin luces y Kennedy no se mezcla', async () => {
+  const s4 = await startServer({ env: { LUCES_URL: `http://localhost:${dk.srv.address().port}`, LUCES_CLAVE: K, LUCES_URL_FRIDA: `http://localhost:${df.srv.address().port}`, LUCES_CLAVE_FRIDA: K } });
+  try {
+    assert.deepEqual((await s4.call('GET', '/api/luces/locales')).body.locales, ['kennedy']);
+    const r = await s4.call('GET', '/api/luces/dj?local=frida', undefined, { admin: true });
+    assert.equal(r.status, 503); assert.match(JSON.stringify(r.body), /propia clave/);
+    const latido = (b) => fetch(`${s4.url}/api/luces/latido`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${K}` }, body: JSON.stringify(b) });
+    assert.equal((await latido({ local: 'frida', tunel: true })).status, 401);
+    assert.equal((await latido({ tunel: true, version: 'k9' })).status, 200);
+    assert.equal((await s4.admin.get('/api/luces/salud')).latido.version, 'k9');
+    assert.equal((await s4.admin.get('/api/luces/salud?local=frida')).recibido, 0);
+  } finally { await s4.stop(); }
+});

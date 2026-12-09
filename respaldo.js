@@ -39,7 +39,7 @@ module.exports = function respaldo({ app, db, save, requireAdmin, dataFile, relo
     const archivos = {};
     for (const [name, file] of files()) {
       if (paraDrive && name === 'programacion.json') continue;
-      if (name === 'data.json') { archivos[name] = JSON.stringify(db, (k, v) => (k === 'lucesTk' ? undefined : v)); continue; } // sin la sesión de las luces (se vuelve a pedir sola) // lo de la memoria: es lo más reciente (el disco se escribe con 1 s de atraso)
+      if (name === 'data.json') { archivos[name] = JSON.stringify(db, (k, v) => (k === 'lucesTk' || k === 'lucesTks' ? undefined : v)); continue; } // sin las sesiones de las luces de cada local (se vuelven a pedir solas) // lo de la memoria: es lo más reciente (el disco se escribe con 1 s de atraso)
       try { archivos[name] = await fs.promises.readFile(file, 'utf8'); } catch (e) { /* ese archivo todavía no existe */ }
     }
     return gzip(Buffer.from(JSON.stringify({ sala: 'cantabingo', fecha: when.toISOString(), archivos })));

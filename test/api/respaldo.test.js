@@ -58,7 +58,7 @@ test('respaldo: automático a las 05:00 (hora de Chile) y copia al Drive solo si
   await new Promise((r) => mock.listen(0, r)); mocks.push(mock);
   const prog = path.join(fs.mkdtempSync(path.join(require('os').tmpdir(), 'krb-prog-')), 'programacion.json');
   fs.writeFileSync(prog, JSON.stringify({ dias: {}, personas: [] }));
-  const srv = await startServer({ data: { sessions: {}, projects: {}, lucesTk: 'sesion-de-prueba' }, env: { PROG_FILE: prog, KRB_FECHA: '2026-11-30T05:10:00-03:00', RESPALDO_AUTO: '1', RESPALDO_PRIMERO_MS: '500', RESPALDO_URL: `http://localhost:${mock.address().port}/exec`, RESPALDO_CLAVE: 'clave-de-prueba' } });
+  const srv = await startServer({ data: { sessions: {}, projects: {}, lucesTk: 'sesion-de-prueba', lucesTks: { frida: 'sesion-frida' } }, env: { PROG_FILE: prog, KRB_FECHA: '2026-11-30T05:10:00-03:00', RESPALDO_AUTO: '1', RESPALDO_PRIMERO_MS: '500', RESPALDO_URL: `http://localhost:${mock.address().port}/exec`, RESPALDO_CLAVE: 'clave-de-prueba' } });
   srvs.push(srv);
   await sleep(2500);
   const st = await srv.admin.get('/api/respaldo');
@@ -74,4 +74,5 @@ test('respaldo: automático a las 05:00 (hora de Chile) y copia al Drive solo si
   const enDisco = abrir(fs.readFileSync(path.join(path.dirname(srv.dataFile), 'respaldos', 'respaldo-2026-11-30.json.gz'))).archivos;
   assert.ok(enDisco['programacion.json']); // en el disco sí (Code 3 de acuerdo) // Programación no va a Drive (trae la clave del script de la GLOSA)
   assert.equal(JSON.parse(enDrive['data.json']).lucesTk, undefined);
+  assert.equal(JSON.parse(enDrive['data.json']).lucesTks, undefined); // tampoco la sesión de las luces de Frida
 });
