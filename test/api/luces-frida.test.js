@@ -118,7 +118,9 @@ test('luces Frida: el registro del Dell va aparte por local', async () => {
   assert.equal((await sube('otra', { noches: [] })).status, 401);
   assert.equal((await sube(F, { local: 'kennedy', noches: [] })).status, 401); // la clave de Frida no sirve para Kennedy
   assert.equal((await sube(F, { version: 'f-1', noches: [{ noche: '2026-12-13', texto: 'noche de Frida' }] })).status, 200);
-  assert.equal((await sube(K, { version: 'k-1', noches: [{ noche: '2026-12-11', texto: 'noche de Kennedy' }] })).status, 200);
+  assert.equal((await sube(K, { version: 'k-0', noches: [] })).status, 200); // el Dell de Kennedy de hoy no manda «local»
+  assert.equal((await sube(K, { local: 'kennedy', version: 'k-1', noches: [{ noche: '2026-12-11', texto: 'noche de Kennedy' }] })).status, 200); // la versión nueva de Code 4 sí
+  assert.equal((await sube(K, { local: 'frida', noches: [] })).status, 401);
   const f = await srv.admin.get('/api/luces/registro?local=frida');
   assert.equal(f.version, 'f-1'); assert.equal(f.texto, 'noche de Frida'); assert.equal(f.local, 'frida');
   const k = await srv.admin.get('/api/luces/registro');
