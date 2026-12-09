@@ -2,6 +2,7 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const lucesCfg = require('./luces-cfg.js'); // luces por local: direcciones y claves solo en Render
 const QRCode = require('qrcode');
 const PATTERNS = require('./public/patterns.js');
 
@@ -422,10 +423,11 @@ const requireAdmin = (req, res, next) => (validToken(req.get('x-admin')) ? next(
 require('./clientes.js')({ app, db, requireAdmin, dir: path.dirname(DATA_FILE), port: PORT });
 // Respaldo diario de los datos (Code 0, 28 nov): en el disco (14 días) y, si se configura, en el Drive de Cote
 require('./respaldo.js')({ app, db, save, requireAdmin, dataFile: DATA_FILE, reloj: () => ahora() });
-// Semáforo del Dell de las luces de Kennedy (orden 13 de Code 0, 28 nov; contrato de Code 4): /api/luces/latido y /api/luces/salud
-// Lo ven el moderador y el equipo de Mercado Kennedy (va en el panel de la sala light de Kennedy: Cote, 28 nov, por Code 0)
-const requireKennedy = (req, res, next) => ((validToken(req.get('x-admin')) || staffVenue(req.get('x-staff')) === 'kennedy') ? next() : fail(res, 401, 'Solo el moderador o el equipo de Mercado Kennedy'));
-require('./dell.js')({ app, db, save, puedeVer: requireKennedy, fail, reloj: () => ahora() });
+// Semáforo del Dell de las luces (orden 13 de Code 0, 28 nov; contrato de Code 4): /api/luces/latido y /api/luces/salud
+// El semáforo del Dell de cada local con luces (Kennedy y, desde el 9 dic, Frida): ?local= (sin él, Kennedy); lo ven el
+// moderador y el equipo de ese local
+const requireLucesLocal = (req, res, next) => { const v = lucesCfg.pedido(req); if (!v) return fail(res, 404, 'Ese local no tiene luces'); return (validToken(req.get('x-admin')) || staffVenue(req.get('x-staff')) === v) ? next() : fail(res, 401, `Solo el moderador o el equipo de ${SALA_LOCAL[v]}`); };
+require('./dell.js')({ app, db, save, puedeVer: requireLucesLocal, fail, reloj: () => ahora() });
 const attempts = {}; // ip -> { n, until }: frena los intentos de adivinar la contraseña
 
 // ---------- Acceso del equipo de cada local (sala light) ----------
@@ -947,41 +949,52 @@ app.post('/api/emisor/latido', (req, res) => {
 // «que se pueda cambiar la pestaña… y que se transforme en la página que ve el DJ para mover las luces… todo en un solo
 // lugar»). La sesión de las luces la saca este servidor con LUCES_URL y LUCES_CLAVE (solo en Render) y se guarda en los
 // datos (nunca en el repositorio); se entrega solo al moderador y al equipo de Kennedy. ?nuevo=1 pide una sesión nueva.
+// Desde el 9 dic, también Frida (orden de Cote por Code 0): ?local=frida, con su propia dirección, clave y sesión
+// (LUCES_URL_FRIDA y LUCES_CLAVE_FRIDA; `luces-cfg.js`). Sin ?local=, Kennedy, como siempre.
+app.get('/api/luces/locales', (_req, res) => res.json({ locales: lucesCfg.activos() })); // qué locales tienen luces (sin direcciones)
 app.get('/api/luces/dj', async (req, res) => {
-  if (!validToken(req.get('x-admin')) && staffVenue(req.get('x-staff')) !== 'kennedy') return fail(res, 401, 'Entra con la clave del equipo de Mercado Kennedy');
-  const base = String(process.env.LUCES_URL || '').replace(/\/$/, ''); const key = process.env.LUCES_CLAVE;
-  if (!base || !key) return fail(res, 503, 'Faltan LUCES_URL y LUCES_CLAVE en Render');
+  const local = lucesCfg.pedido(req);
+  if (!local) return fail(res, 404, 'Ese local no tiene luces');
+  if (!validToken(req.get('x-admin')) && staffVenue(req.get('x-staff')) !== local) return fail(res, 401, `Entra con la clave del equipo de ${SALA_LOCAL[local]}`);
+  const c = lucesCfg.cfg(local); const base = c ? c.url : ''; const key = c ? c.key : '';
+  const vars = local === 'kennedy' ? 'LUCES_URL y LUCES_CLAVE' : `LUCES_URL_${local.toUpperCase()} y LUCES_CLAVE_${local.toUpperCase()}`;
+  if (!base || !key) return fail(res, 503, `Faltan ${vars} en Render`);
+  // la sesión de Kennedy sigue en db.lucesTk (como antes); la de los demás locales, en db.lucesTks[local]
+  const tkDe = () => (local === 'kennedy' ? db.lucesTk : (db.lucesTks || {})[local]);
+  const tkPon = (t) => { if (local === 'kennedy') db.lucesTk = t; else (db.lucesTks ||= {})[local] = t; };
   // Si la sesión no llega, el panel del DJ se abre igual y pide la clave dentro del recuadro (Code 4: «si no la trae, pide la
   // clave dentro del mismo recuadro y también la recuerda»); el aviso dice el motivo exacto (Cote, 26 nov: «desde el panel
   // del DJ en GC Kennedy Light las luces no funcionan… en luces.krbstage.cl sí funcionan perfecto»)
-  if (!db.lucesTk || req.query.nuevo) {
+  if (!tkDe() || req.query.nuevo) {
     let why = '';
     try {
       const r = await fetch(`${base}/api/login`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: key, signal: AbortSignal.timeout(8000) });
       const txt = await r.text().catch(() => '');
       let j = {}; try { j = JSON.parse(txt); } catch (e) { j = {}; }
       const cf = /cloudflare|cf-ray|challenge/i.test(txt) || !!r.headers.get('cf-mitigated');
-      if (r.ok && j.tk) { db.lucesTk = String(j.tk); save(); }
-      else if (cf && !r.ok) why = `Cloudflare no deja pasar al servidor de la Sala hasta las luces (respuesta ${r.status}): revisar en Cloudflare la protección de bots de luces.krbstage.cl`;
-      else if (r.status === 401 || r.status === 403) why = `la clave LUCES_CLAVE de Render no es la clave de las luces (respuesta ${r.status})`;
+      if (r.ok && j.tk) { tkPon(String(j.tk)); save(); }
+      else if (cf && !r.ok) why = `Cloudflare no deja pasar al servidor de la Sala hasta las luces (respuesta ${r.status}): revisar en Cloudflare la protección de bots de ${new URL(base).host}`;
+      else if (r.status === 401 || r.status === 403) why = `la clave ${vars.split(' y ')[1]} de Render no es la clave de las luces (respuesta ${r.status})`;
       else if (r.ok || r.status === 404) why = `el computador de las luces tiene una versión anterior que no entrega la sesión (respuesta ${r.status}): actualizarlo con el ZIP nuevo de Code 4 (INSTALAR.bat)`;
       else why = `las luces respondieron con un error (${r.status})`;
-      if (why) console.log('Luces DJ:', why, txt.slice(0, 120).replace(/\s+/g, ' '));
+      if (why) console.log(`Luces DJ (${local}):`, why, txt.slice(0, 120).replace(/\s+/g, ' '));
     } catch (e) { why = 'el servidor de la Sala no pudo hablar con las luces (¿el computador de las luces o su túnel están apagados?)'; }
     if (why) return res.json({ url: `${base}/dj`, aviso: `Pon la clave de las luces aquí abajo, una vez. No entró solo porque ${why}.` });
   }
-  res.json({ url: `${base}/dj#tk=${encodeURIComponent(db.lucesTk)}` });
+  res.json({ url: `${base}/dj#tk=${encodeURIComponent(tkDe())}` });
 });
 // Registro de las luces del Dell, en línea (pedido de Cote, 28 nov: «no voy a ir a buscar el registro al Dell semana a
 // semana; búsquense una forma en la cual puedan verlo online»). El Dell lo sube solo cada 10 minutos (solo si cambió) con la
 // clave de las luces (la misma LUCES_CLAVE de Render, que nunca está en el repositorio): las últimas noches y el diagnóstico.
 // Lo leen el moderador (#/lucesreg) y Code 4 con un enlace de lectura (?k=…; solo lee, no toca nada; se cambia con ?nueva=1).
+// Por local (9 dic): el local lo dice la clave que llega (la de Kennedy o la de Frida); Kennedy sigue en db.lucesReg y los
+// demás en db.lucesRegs[local]. Si el Dell manda además «local», tiene que calzar con su clave.
+const lucesRegDe = (local, crear) => (local === 'kennedy' ? (crear ? (db.lucesReg ||= { noches: {} }) : db.lucesReg) : (crear ? ((db.lucesRegs ||= {})[local] ||= { noches: {} }) : (db.lucesRegs || {})[local]));
 app.post('/api/luces/registro', (req, res) => {
-  const key = process.env.LUCES_CLAVE || '';
-  const got = String(req.get('authorization') || '').replace(/^Bearer\s+/i, '');
-  if (!key || !got || got.length !== key.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(key))) return fail(res, 401, 'Clave de las luces incorrecta');
+  const local = lucesCfg.deClave(req);
+  if (!local) return fail(res, 401, 'Clave de las luces incorrecta');
   const b = req.body || {};
-  const r = db.lucesReg ||= { noches: {} };
+  const r = lucesRegDe(local, true);
   const corta = (t, n) => String(t || '').slice(-n);
   for (const n of Array.isArray(b.noches) ? b.noches.slice(0, 3) : []) {
     if (n && /^\d{4}-\d{2}-\d{2}$/.test(String(n.noche || ''))) r.noches[n.noche] = { texto: corta(n.texto, 300000), at: Date.now() };
@@ -994,20 +1007,26 @@ app.post('/api/luces/registro', (req, res) => {
   res.json({ ok: true });
 });
 app.get('/api/luces/registro', (req, res) => {
-  db.lucesLectura ||= crypto.randomBytes(12).toString('hex');
+  const local = lucesCfg.pedido(req);
+  if (!local) return fail(res, 404, 'Ese local no tiene luces');
+  // enlace de lectura propio de cada local (el de Kennedy sigue en db.lucesLectura)
+  const lect = () => (local === 'kennedy' ? db.lucesLectura : (db.lucesLecturas || {})[local]);
+  const nuevaLect = () => { const t = crypto.randomBytes(12).toString('hex'); if (local === 'kennedy') db.lucesLectura = t; else (db.lucesLecturas ||= {})[local] = t; };
+  if (!lect()) nuevaLect();
   const admin = validToken(req.get('x-admin'));
   const k = String(req.query.k || '');
-  const okK = k.length === db.lucesLectura.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(db.lucesLectura));
+  const okK = k.length === lect().length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(lect()));
   if (!admin && !okK) return fail(res, 401, 'Sin permiso');
-  if (admin && req.query.nueva) { db.lucesLectura = crypto.randomBytes(12).toString('hex'); save(); }
-  const r = db.lucesReg || { noches: {} };
+  if (admin && req.query.nueva) { nuevaLect(); save(); }
+  const r = lucesRegDe(local) || { noches: {} };
   const noches = Object.keys(r.noches).sort().reverse();
   const noche = noches.includes(String(req.query.noche)) ? String(req.query.noche) : noches[0] || '';
   const out = { at: r.at || 0, version: r.version || '', noches, noche, texto: noche ? r.noches[noche].texto : '', diag: (r.diag || {}).texto || '', diagAt: (r.diag || {}).at || 0 };
-  if (admin) out.enlace = `${/^localhost|^127\./.test(req.get('host') || '') ? 'http' : 'https'}://${req.get('host')}/api/luces/registro?k=${db.lucesLectura}&formato=texto`;
+  out.local = local;
+  if (admin) out.enlace = `${/^localhost|^127\./.test(req.get('host') || '') ? 'http' : 'https'}://${req.get('host')}/api/luces/registro?k=${lect()}&formato=texto${local === 'kennedy' ? '' : `&local=${local}`}`;
   if (req.query.formato === 'texto') {
     res.type('text/plain; charset=utf-8');
-    return res.send(`REGISTRO DE LAS LUCES (Dell de Kennedy) · subido ${out.at ? new Date(out.at).toLocaleString('es-CL', { timeZone: 'America/Santiago' }) : 'nunca'} · versión ${out.version}\nNoches guardadas: ${noches.join(', ')}\n\n=== NOCHE ${noche} ===\n${out.texto}\n\n=== DIAGNÓSTICO (${out.diagAt ? new Date(out.diagAt).toLocaleString('es-CL', { timeZone: 'America/Santiago' }) : 'sin diagnóstico'}) ===\n${out.diag}\n`);
+    return res.send(`REGISTRO DE LAS LUCES (Dell de ${lucesCfg.NOMBRE[local]}) · subido ${out.at ? new Date(out.at).toLocaleString('es-CL', { timeZone: 'America/Santiago' }) : 'nunca'} · versión ${out.version}\nNoches guardadas: ${noches.join(', ')}\n\n=== NOCHE ${noche} ===\n${out.texto}\n\n=== DIAGNÓSTICO (${out.diagAt ? new Date(out.diagAt).toLocaleString('es-CL', { timeZone: 'America/Santiago' }) : 'sin diagnóstico'}) ===\n${out.diag}\n`);
   }
   if (!admin) { delete out.enlace; }
   res.json(out);

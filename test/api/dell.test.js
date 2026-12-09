@@ -32,7 +32,8 @@ test('Dell: latido con la clave, colores y avisos por ntfy en horario', async ()
   const sk = (await srv.ok('POST', '/api/staff/login', { local: 'kennedy', clave: 'equipo-k' })).token;
   const sf = (await srv.ok('POST', '/api/staff/login', { local: 'frida', clave: 'equipo-f' })).token;
   assert.equal((await srv.call('GET', '/api/luces/salud', undefined, { staff: sk })).status, 200);
-  assert.equal((await srv.call('GET', '/api/luces/salud?local=frida', undefined, { staff: sf })).status, 401);
+  assert.equal((await srv.call('GET', '/api/luces/salud', undefined, { staff: sf })).status, 401); // el equipo de Frida no ve el Dell de Kennedy
+  assert.equal((await srv.call('GET', '/api/luces/salud?local=frida', undefined, { staff: sk })).status, 401); // ni el de Kennedy el de Frida
   let s = await srv.admin.get('/api/luces/salud');
   assert.equal(s.recibido, 0); assert.equal(s.luces.latido, 'gris');
   // todo bien: verde

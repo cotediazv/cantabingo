@@ -125,7 +125,7 @@
     if (!r) return '<p class="muted small">No se pudo leer el estado del Dell.</p>';
     const head = r.recibido ? `Último latido hace ${r.segundos} s` : 'Todavía no llega ningún latido del Dell (falta instalar la versión con latido)';
     const rows = (r.orden || []).map((k) => `<div class="dell-row dell-${r.luces[k]}"><i aria-hidden="true"></i><b>${esc(r.nombres[k])}</b><span>${esc(COLOR[r.luces[k]] || '')}</span>${compact ? '' : `<small>${esc(r.textos[k] || '')}</small>`}</div>`).join('');
-    return `<p class="small dell-head"><b>${esc(head)}</b>${r.horario ? ' · horario de Kennedy' : ''}${r.avisos ? ' · avisos al celular activos' : ''}</p><div class="dell-rows${compact ? ' dell-compact' : ''}">${rows}</div>`;
+    return `<p class="small dell-head"><b>${esc(head)}</b>${r.horario ? ` · horario de ${esc(r.nombre || 'Kennedy')}` : ''}${r.avisos ? ' · avisos al celular activos' : ''}</p><div class="dell-rows${compact ? ' dell-compact' : ''}">${rows}</div>`;
   };
   // En la pestaña «Luces» del DJ, una sola línea (Cote, 29 nov: «menos leseras innecesarias»): nada mientras no llegue ningún
   // latido; «Dell: todo bien» en verde o «Dell: revisar …» con lo que esté en amarillo o rojo. Se despliega al tocarla

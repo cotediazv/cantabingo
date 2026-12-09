@@ -480,6 +480,7 @@ views.control = async () => {
     <a class="btn lp-open" href="#/light">💡 Sala light · karaoke, show y cartelera en otro local</a>
     <a class="btn lp-open" href="#/consola">🖥️ Consola general · los 3 locales en una pantalla</a>
     <a class="btn lp-open" href="#/lucesreg">📋 Registro de las luces del Dell (Kennedy)</a>
+    <a class="btn lp-open" href="#/lucesreg/frida">📋 Registro de las luces del Dell (Frida)</a>
     <a class="btn lp-open" href="#/master">🎛️ GC Master · centro de control de transmisión</a>
     <a class="btn lp-open" href="/sala">📱 Sala de juegos en el teléfono · para guardar en el inicio</a>
     </div>
@@ -1753,7 +1754,7 @@ views.tablero = async () => {
     if (mute || window.__mon || !sfx.ready() || !m.url || !m.firma || sentMom[m.id]) return;
     sentMom[m.id] = 1;
     const more = Object.keys(m.extra || {}).map((k) => `&${encodeURIComponent(k)}=${encodeURIComponent(m.extra[k])}`).join('');
-    fetch(`${m.url}/api/momento?nombre=${encodeURIComponent(m.nombre)}&sala=kennedy${more}&id=${m.id}&t=${Date.now()}&desde=sonido&firma=${m.firma}`, { mode: 'no-cors', cache: 'no-store' }).catch(() => {});
+    fetch(`${m.url}/api/momento?nombre=${encodeURIComponent(m.nombre)}&sala=${encodeURIComponent(m.sala || 'kennedy')}${more}&id=${m.id}&t=${Date.now()}&desde=sonido&firma=${m.firma}`, { mode: 'no-cors', cache: 'no-store' }).catch(() => {});
   };
   window.addEventListener('krb-momento', onMomento);
   setTimeout(paintSound, 300);
@@ -1896,7 +1897,8 @@ function wireSongSearch(form) {
 // lugar». Arriba del panel, dos pestañas: «🎤 Karaoke» y «💡 Luces». Luces muestra a pantalla completa el panel del DJ de
 // Code 4 (luces.krbstage.cl/dj, con la sesión que entrega el servidor); el karaoke no se pierde: el recuadro de las luces
 // queda cargado y solo se oculta al volver.
-function lucesTab() {
+function lucesTab(local) {
+  const lq = local && local !== 'kennedy' ? `local=${local}` : ''; // Kennedy, como siempre (sin ?local=)
   const bar = document.createElement('div'); bar.className = 'lz-tabs';
   bar.innerHTML = '<button type="button" class="on" data-lz="kar">🎤 Karaoke</button><button type="button" data-lz="luces">💡 Luces</button>';
   app.prepend(bar);
@@ -1906,7 +1908,8 @@ function lucesTab() {
   const load = async (nuevo) => {
     const msg = box.querySelector('#lz-msg');
     try {
-      const r = await api('GET', `/api/luces/dj${nuevo ? '?nuevo=1' : ''}`);
+      const q = [lq, nuevo ? 'nuevo=1' : ''].filter(Boolean).join('&');
+      const r = await api('GET', `/api/luces/dj${q ? `?${q}` : ''}`);
       const old = box.querySelector('iframe'); if (old) old.remove();
       const f = document.createElement('iframe'); f.src = r.url; f.allow = 'fullscreen'; f.title = 'Panel del DJ · luces';
       box.querySelector('.lz-frame').appendChild(f);
@@ -1934,7 +1937,7 @@ function lucesTab() {
 // Mini panel de luces (pedido de Cote, 27 nov: «abajo, 4 botones fijos a la pantalla, con Stand By, Previa, Show y Fiesta,
 // todos automáticos… abajo el fader de intensidad y al lado derecho un botón pequeño apagar todo»). Manda las órdenes al
 // panel de las luces de Code 4, cargado oculto (?mini=1: sin la vista 3D), que es el que sabe armar las escenas.
-function lucesMini() {
+function lucesMini(local) {
   const bar = document.createElement('div'); bar.className = 'lm-bar';
   bar.innerHTML = `<p class="lm-tit">CONTROL DE LUCES BÁSICO</p><div class="lm-g">${[['Standby', '🌙'], ['Previa', '🎹'], ['Show', '🎤'], ['Fiesta', '🎉']].map(([g, i]) => `<button type="button" data-g="${g}">${i} ${g === 'Standby' ? 'Stand By' : g}</button>`).join('')}</div>
     <div class="lm-i"><span>💡</span><input type="range" min="0" max="100" value="100" aria-label="Intensidad de las luces"><b>100%</b><button type="button" class="lm-off" title="Apagar todas las luces">⏻ Apagar</button></div>
@@ -1989,7 +1992,7 @@ function lucesMini() {
   const mandar = (o) => { if (!frame || !origen) { msg('Conectando con las luces…'); return; } frame.contentWindow.postMessage({ krbLuces: o }, origen); };
   (async () => {
     try {
-      const r = await api('GET', '/api/luces/dj');
+      const r = await api('GET', `/api/luces/dj${local && local !== 'kennedy' ? `?local=${local}` : ''}`);
       const u = new URL(r.url); u.searchParams.set('mini', '1'); origen = u.origin;
       frame = document.createElement('iframe'); frame.className = 'lm-frame'; frame.title = 'Luces (mini panel)'; frame.src = u.toString();
       bar.appendChild(frame);
@@ -2087,11 +2090,13 @@ function ajustarKl(caja) {
 }
 // Registro de las luces del Dell en línea (pedido de Cote, 28 nov): lo sube el Dell solo; aquí se lee, y el enlace de
 // lectura es para Code 4 (se pega una vez en el Registro)
-views.lucesreg = async () => {
+views.lucesreg = async (local) => {
   if (!(await isAdmin())) return viewLogin();
-  app.innerHTML = '<p class="back"><a href="#/control">← Centro de control</a></p><h1>Registro de las luces del Dell</h1><div class="panel" id="lr"><p class="muted">Cargando…</p></div>';
+  const lc = local === 'frida' ? 'frida' : 'kennedy'; // un registro por local (9 dic: también Frida)
+  app.innerHTML = `<p class="back"><a href="#/control">← Centro de control</a></p><h1>Registro de las luces del Dell (${lc === 'frida' ? 'Frida' : 'Kennedy'})</h1><div class="panel" id="lr"><p class="muted">Cargando…</p></div>`;
   const pinta = async (noche) => {
-    let r; try { r = await api('GET', `/api/luces/registro${noche ? `?noche=${encodeURIComponent(noche)}` : ''}`); } catch (err) { $('#lr').innerHTML = `<p>${esc(err.message)}</p>`; return; }
+    const q = [lc === 'kennedy' ? '' : `local=${lc}`, noche ? `noche=${encodeURIComponent(noche)}` : ''].filter(Boolean).join('&');
+    let r; try { r = await api('GET', `/api/luces/registro${q ? `?${q}` : ''}`); } catch (err) { $('#lr').innerHTML = `<p>${esc(err.message)}</p>`; return; }
     const cuando = (t) => (t ? new Date(t).toLocaleString('es-CL', { timeZone: 'America/Santiago' }) : 'nunca');
     $('#lr').innerHTML = `<p class="small">Subido por el Dell: <b>${esc(cuando(r.at))}</b> · versión ${esc(r.version || '—')}. El Dell lo sube solo cada 10 minutos.</p>
       <p class="small"><b>Enlace para Code 4</b> (solo lectura; pegarlo una vez en el Registro): <input readonly style="width:100%" value="${esc(r.enlace || '')}"></p>
@@ -2115,6 +2120,8 @@ views.karaokectl = async (local) => {
   const staff = !admin && light && store.get('staffToken') && (await api('GET', '/api/staff/me').catch(() => ({}))).venue === light;
   if (!admin && !staff) { if (light) { location.hash = `#/equipo/${light}`; return undefined; } return viewLogin(); }
   const lq = light ? `?local=${light}` : '';
+  // Luces del local (Kennedy siempre, como antes; Frida desde el 9 dic, solo si en Render están LUCES_URL_FRIDA y LUCES_CLAVE_FRIDA)
+  const conLuces = light === 'kennedy' || (light === 'frida' && ((await api('GET', '/api/luces/locales').catch(() => ({}))).locales || []).includes('frida'));
   // Sala light (pedido de Cote, 27 nov): los botones del GC quedan fijos arriba y, debajo, una pestaña desplegable para ver la
   // transmisión en vivo del local (se cierra y se esconde; cerrada no gasta: cada minuto visto de la señal propia se paga)
   app.innerHTML = `${light ? `<div class="kc-fijo"><div class="panel" id="kc-lt"></div><div class="kc-tv"><button type="button" id="kc-tv-btn">📺 Ver la transmisión en vivo <span>▾</span></button><small id="kc-tv-que"></small><div class="kc-tv-box" id="kc-tv-box" hidden></div></div></div>` : ''}<div class="panel${light ? ' kc-lpanel' : ''}"><div class="row between"><div><h1 id="kc-title" style="margin:0">Karaoke</h1><span class="muted" id="kc-sub"></span></div></div>
@@ -2123,20 +2130,20 @@ views.karaokectl = async (local) => {
       <p class="muted small kc-horario" style="margin:14px 0 0">Los pedidos desde el celular se abren y se cierran solos según el horario del local (Mercado Kennedy: jue a sáb 21:45–00:30 · Frida: vie y sáb 18:30–00:00 · Tobalaba: vie 21:00–22:10).</p>
       <p class="muted small" id="kc-note" style="margin-top:10px"></p>
     </div>
-    ${light ? `<div class="panel" id="kc-lb"></div>${light === 'kennedy' ? '<div id="kc-dell" hidden></div>' : ''}${staff ? '' : '<p class="back"><a href="#/light">← Salas light</a></p>'}` : activitiesNav('karaoke')}`;
+    ${light ? `<div class="panel" id="kc-lb"></div>${conLuces ? '<div id="kc-dell" hidden></div>' : ''}${staff ? '' : '<p class="back"><a href="#/light">← Salas light</a></p>'}` : activitiesNav('karaoke')}`;
   const stopBar = light && views.lightBar ? views.lightBar($('#kc-lt'), $('#kc-lb'), light, staff) : null;
-  if (light === 'kennedy') lucesTab(); // pestaña «Luces»: el panel del DJ de las luces, en el mismo lugar
-  const stopMini = light === 'kennedy' ? lucesMini() : null; // mini panel de luces fijo abajo
+  if (conLuces) lucesTab(light); // pestaña «Luces»: el panel del DJ de las luces, en el mismo lugar
+  const stopMini = conLuces ? lucesMini(light) : null; // mini panel de luces fijo abajo
   // Semáforo del Dell de las luces (orden 13 de Code 0, Cote, 28 nov: «eso debería ir en el GC Lite, porque eso muestra el
   // estado de los computadores siempre. Y también podría ser en la sala de luces»): en el panel y, compacto, en «Luces»
   const dellPaint = async () => {
     if (!window.dellHtml || !$('#kc-dell')) return;
-    const r = await api('GET', '/api/luces/salud').catch(() => null);
+    const r = await api('GET', `/api/luces/salud${light === 'kennedy' ? '' : `?local=${light}`}`).catch(() => null);
     // una sola línea (Cote, 29 nov: «menos leseras»): nada sin latido; se despliega al tocarla o sola si algo está en rojo
     const a = document.querySelector('#kc-dell'); if (a) { a._r = r; a.innerHTML = window.dellLinea(r, a.dataset.open, true); a.hidden = !a.innerHTML; }
     const b = document.querySelector('.lz-dell'); if (b) { b._r = r; b.innerHTML = window.dellLinea(r, b.dataset.open); } // en «Luces», una sola línea
   };
-  const dellT = light === 'kennedy' ? setInterval(dellPaint, 10000) : 0;
+  const dellT = conLuces ? setInterval(dellPaint, 10000) : 0;
   if ($('#kc-dell')) $('#kc-dell').onclick = (e) => { const x = $('#kc-dell'); if (!e.target.closest('[data-dell-open]')) return; x.dataset.open = x.dataset.open === '1' ? '0' : '1'; x.innerHTML = window.dellLinea(x._r, x.dataset.open, true); };
   if (dellT) dellPaint();
   let stopTv = null;
