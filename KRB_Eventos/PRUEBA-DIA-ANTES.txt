@@ -20,10 +20,17 @@ Nada se programa con un canal que no se haya visto funcionar en el equipo real.
      anotar con que valor obedece a los colores. Canal 2 en 0: sin estrobo.
    Big Dipper LO07 (laterales bateria): no hay manual. Probar los 7 canales y
      anotar que hace cada uno.
-   Beam 230 (cabezas): 1 pan, 3 tilt, 6 master, 7 estrobo (0 = sin estrobo),
+   Beam 230 (cabezas; la etiqueta solo dice «Beam», sin marca: Cote, 11 dic): 1 pan, 3 tilt, 6 master, 7 estrobo (0 = sin estrobo),
      8 colores, 9 gobo, 10 prisma, 12 automatico (en 0). Recorrer el canal 8 de
      10 en 10 (0, 10, 20... 255) y anotar el color de cada valor; lo mismo con
      9 (gobos) y 10 (prisma).
 
 3) ANOTAR todo en la tabla del evento (luces.json) con la fecha y quien lo vio,
    y que otro agente lo revise antes de programar.
+
+ESTADO AL 11 DIC (fichas revisadas con Cote):
+   - Pendiente: colores, gobos y prisma de las Beam (prueba de arriba).
+   - Pendiente: modo de los Nebula 6 («Como nueve canales. Lo pusimos de 16 canales»:
+     9 canales en un espacio de 16 de la consola, por confirmar con foto del menu).
+   - Pendiente: si los LP02 conectados (frente y pared) se veian apagados con el canal 3 en 0.
+   - Bateria: llevar el modelo correcto y usar SU tabla (el 7 dic fueron 2 LP02).

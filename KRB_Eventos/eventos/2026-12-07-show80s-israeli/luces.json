@@ -636,7 +636,8 @@
         "rueda de colores (canal 8): anotar en la consola que color sale en 0, 10, 20... hasta 255",
         "gobos (canal 9) y prisma (canal 10): lo mismo",
         "estrobo (canal 7): confirmar valores lento y rapido"
-      ]
+      ],
+      "respuesta_cote": "Cote, 11 dic 01:17 (por voz, a Duet), a «¿sabes de que marca son?»: «Dice BIM.» (la etiqueta solo dice Beam, sin marca). Colores, gobos y prisma: se confirman en la prueba del dia antes."
     },
     {
       "id": "cab_piso",
@@ -852,7 +853,8 @@
         "rueda de colores (canal 8): anotar en la consola que color sale en 0, 10, 20... hasta 255",
         "gobos (canal 9) y prisma (canal 10): lo mismo",
         "estrobo (canal 7): confirmar valores lento y rapido"
-      ]
+      ],
+      "respuesta_cote": "Cote, 11 dic 01:17 (por voz, a Duet), a «¿sabes de que marca son?»: «Dice BIM.» (la etiqueta solo dice Beam, sin marca). Colores, gobos y prisma: se confirman en la prueba del dia antes."
     }
   ],
   "humo": {
