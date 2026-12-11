@@ -199,6 +199,23 @@
   setInterval(reloj, 15000);
   setInterval(cargar, 20000);
   setTimeout(function () { location.reload(); }, 6 * 3600 * 1000);
+  // Versión nueva publicada: la tele se recarga sola (Cote, 11 dic: «sin que él tenga que hacer nada»). Cada minuto mira
+  // la marca de la página en el servidor; si cambió (y el servidor responde bien), recarga.
+  var marca = null;
+  function revisarVersion() {
+    var x = new XMLHttpRequest();
+    x.open('HEAD', '/tv?v=' + Date.now(), true);
+    x.onload = function () {
+      if (x.status !== 200) return;
+      var m = x.getResponseHeader('ETag') || x.getResponseHeader('Last-Modified');
+      if (!m) return;
+      if (marca === null) marca = m;
+      else if (m !== marca) location.reload();
+    };
+    x.send();
+  }
+  revisarVersion();
+  setInterval(revisarVersion, 60000);
 })();
 </script>
 </body>
