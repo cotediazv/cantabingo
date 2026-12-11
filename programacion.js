@@ -862,7 +862,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     const out = [];
     for (const { fecha } of fechasMes(y, m)) for (const l of LOCALES) {
       if (!abierto(fecha, l)) continue;
-      for (const p of pagos(fecha, l)) if (p.extra && p.falta) out.push({ fecha, local: l, rol: p.rol, nombre: p.nombre, dia: diaTxt(fecha), etq: NOMBRE_LOCAL[l], puesto: ROL_TXT[p.rol].replace(/ \(extra\)/, '') });
+      for (const p of pagos(fecha, l)) if (p.extra && p.falta) out.push({ fecha, local: l, rol: p.rol, nombre: p.nombre, codigo: p.codigo, area: AREA[p.rol], dia: diaTxt(fecha), etq: NOMBRE_LOCAL[l], puesto: ROL_TXT[p.rol].replace(/ \(extra\)/, '') });
     }
     return out;
   }
@@ -1074,15 +1074,26 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
   });
   // Envía un mes a la GLOSA (completo o solo los cambios). Lo usan el botón de la pestaña GLOSA y el atajo de las notas.
   // Devuelve { code, body }: con code 200, body es el envío en curso; si no, el motivo.
-  function lanzarEnvio(y, m, solo, llenarOpt, origen) {
+  // Aviso de los turnos extra que no se enviaron por no tener monto (Cote, 11 dic: «aviso nombrando persona, día y local»)
+  const avisoExtras = (xs) => (xs.length ? `No envié ${xs.map((e) => `el turno extra de ${e.nombre}, ${e.dia} en ${e.etq}`).join('; ')}: falta el monto entre paréntesis.` : '');
+  function lanzarEnvio(y, m, solo, llenarOpt, origen, saltarExtras) {
     if (!GLOSA_URL()) return { code: 400, body: { error: 'Primero conecta la GLOSA' } };
     if (envio && envio.estado === 'enviando') return { code: 200, body: envio };
-    // Ningún turno extra sale a la GLOSA sin su monto (Cote, 28 nov): se detiene y se pregunta
+    // Ningún turno extra sale a la GLOSA sin su monto (Cote, 28 nov): se detiene y se pregunta. El atajo (Cote, 11 dic:
+    // «necesito que esto sea automático») envía igual lo demás y deja fuera solo esos turnos extra, con aviso
     const sinMonto = extrasSinMonto(y, m);
-    if (sinMonto.length) return { code: 409, body: { error: `Falta el monto de ${sinMonto.length} ${sinMonto.length === 1 ? 'turno extra' : 'turnos extra'} entre paréntesis`, faltanExtras: sinMonto } };
+    const saltar = Boolean(saltarExtras && solo && sinMonto.length);
+    if (sinMonto.length && !saltar) return { code: 409, body: { error: `Falta el monto de ${sinMonto.length} ${sinMonto.length === 1 ? 'turno extra' : 'turnos extra'} entre paréntesis`, faltanExtras: sinMonto } };
     const c = solo ? cambiosMes(y, m) : null;
     if (solo && c.sinFoto) return { code: 400, body: { error: 'Todavía no hay un envío completo de este mes con la plataforma: primero usa «Enviar y llenar el mes».' } };
-    if (solo && !c.lista.length) return { code: 400, body: { error: 'No hay cambios desde el último envío.', sinCambios: true } };
+    if (saltar) {
+      const fuera = new Set(sinMonto.map((e) => `${parse(e.fecha).d}|${e.local}|${e.codigo}|${e.area}`));
+      c.personas = c.personas.filter((x) => !fuera.has(`${x.dia}|${x.local}|${x.codigo}|${x.area}`));
+      c.lista = c.lista.slice(0, c.personas.length + c.shows.length + c.presupuesto.length);
+      if (!c.personas.length && !c.shows.length && !c.presupuesto.length) c.lista = [];
+    }
+    const xAviso = saltar ? avisoExtras(sinMonto) : '';
+    if (solo && !c.lista.length) return { code: 400, body: { error: 'No hay cambios desde el último envío.', sinCambios: true, avisoExtras: xAviso } };
     const foto = solo ? c.ahora : fotoMes(y, m);
     const a = foto.a;
     const prueba = enPrueba();
@@ -1112,7 +1123,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
         if (solo && viejo) throw new Error('El script de la GLOSA es una versión anterior y no sabe aplicar solo los cambios: no se cambió nada. Actualiza el script (pestaña GLOSA, «Actualizar el script») y vuelve a intentar.');
         guardarFoto(a.mes, foto);
         if (P.atajo && P.atajo.forzar) delete P.atajo.forzar[a.mes];
-        envio = { estado: 'listo', mes: a.mes, a: Date.now(), solo, prueba, cambios: solo ? c.lista.length : 0, creada: Boolean(j.creada), aviso: [j.aviso || '', viejo ? 'El script de la GLOSA es una versión anterior: le faltan los últimos cambios (por ejemplo, enviar solo los cambios). Actualiza el script (pestaña GLOSA, «Actualizar el script»).' : ''].filter(Boolean).join(' ') };
+        envio = { estado: 'listo', mes: a.mes, a: Date.now(), solo, prueba, cambios: solo ? c.lista.length : 0, creada: Boolean(j.creada), aviso: [j.aviso || '', xAviso, viejo ? 'El script de la GLOSA es una versión anterior: le faltan los últimos cambios (por ejemplo, enviar solo los cambios). Actualiza el script (pestaña GLOSA, «Actualizar el script»).' : ''].filter(Boolean).join(' ') };
       })
       .catch((e) => { envio = { estado: 'error', mes: a.mes, a: Date.now(), solo, prueba, error: clean(e && e.message, 300) || 'No se pudo enviar' }; })
       .finally(() => { P.glosa.ultimo = envio; save(); });
@@ -1177,7 +1188,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     }
     return out;
   };
-  const FRENO = 2;
+  const FRENO = 5; // Cote, 11 dic: «Subirlo a 5» (antes 2)
   P.atajo.pendientes ||= {};
   // Solo lo que Cote cambió desde la nota anterior (Cote, 11 dic: «Debería ser la revisión con el último archivo del
   // registro, no con todos»): se guarda cada nota tal como llegó (una por mes y tipo) y la siguiente se compara con esa;
@@ -1310,10 +1321,10 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     atajoCola = atajoCola.then(async () => {
       for (const x of lista) {
         await esperarEnvio();
-        const r = lanzarEnvio(x.y, x.m, true, undefined, 'Atajo del iPhone');
+        const r = lanzarEnvio(x.y, x.m, true, undefined, 'Atajo del iPhone', true);
         if (r.code === 200) await esperarEnvio();
         const fin = r.code === 200 ? envio : { estado: 'error', error: r.body.error };
-        const txt = fin.estado === 'listo' ? `${x.nombre}: enviado a la GLOSA.${fin.aviso ? ` ${fin.aviso}` : ''}` : r.body.sinCambios ? `${x.nombre}: la GLOSA ya estaba al día.` : `${x.nombre}: no se pudo enviar a la GLOSA: ${fin.error || 'sin respuesta'}`;
+        const txt = fin.estado === 'listo' ? `${x.nombre}: enviado a la GLOSA.${fin.aviso ? ` ${fin.aviso}` : ''}` : r.body.sinCambios ? `${x.nombre}: la GLOSA ya estaba al día.${r.body.avisoExtras ? ` ${r.body.avisoExtras}` : ''}` : `${x.nombre}: no se pudo enviar a la GLOSA: ${fin.error || 'sin respuesta'}`;
         P.atajo.enCola = P.atajo.enCola.filter((q) => !(q.y === x.y && q.m === x.m));
         P.atajo.ultimo = { a: Date.now(), resumen: `${(P.atajo.ultimo && P.atajo.ultimo.resumen) || ''} ${txt}`.trim() }; save();
       }
@@ -1357,7 +1368,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     const { y, m } = mesDe((req.body || {}).mes); const mes = `${y}-${pad(m)}`;
     if (envio && envio.estado === 'enviando') return fail(res, 409, 'Hay un envío a la GLOSA en curso: espera un momento y vuelve a tocar el botón');
     const c = cambiosMes(y, m);
-    const r = c.sinFoto ? lanzarEnvio(y, m, false, undefined, 'Atajo del iPhone') : lanzarEnvio(y, m, true, undefined, 'Atajo del iPhone');
+    const r = c.sinFoto ? lanzarEnvio(y, m, false, undefined, 'Atajo del iPhone') : lanzarEnvio(y, m, true, undefined, 'Atajo del iPhone', true);
     if (r.code === 200 || r.body.sinCambios) { delete P.atajo.pendientes[mes]; save(); }
     res.status(r.code).json(r.body);
   });

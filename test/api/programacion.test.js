@@ -264,6 +264,17 @@ test('atajo de las notas: carga lo que cambió y lo envía a la GLOSA', async ()
     // después del envío ya no queda nada forzado
     for (let i = 0; i < 50; i++) { const e = await (await j('GET', '/api/prog/glosa/estado', null, tok)).json(); if (e.estado !== 'enviando') break; await new Promise((res) => setTimeout(res, 100)); }
     assert.equal((await (await j('GET', `/api/prog/glosa/cambios?m=${mes}`, null, tok)).json()).lista.length, 0);
+    // Turno extra sin monto (Cote, 11 dic: «que esto sea automático»): el atajo envía igual lo demás y avisa cuál falta
+    const fecha2 = `${mes}-${String(viernes + 7).padStart(2, '0')}`;
+    await j('POST', '/api/prog/celda', { fecha: fecha2, local: 'MK', celda: { abierto: true, camH: 'Caro (Guille)' } }, tok);
+    recibidos.length = 0;
+    assert.match(await (await fetch(srv.url + `/api/prog/notas?k=${k}`, { method: 'POST', body: conDanna.replace('Danna', 'Nico') })).text(), /los envío a la GLOSA/);
+    let ok6 = false; for (let i = 0; i < 50 && !ok6; i++) { ok6 = recibidos.some((x) => x.cambios); if (!ok6) await new Promise((res) => setTimeout(res, 100)); }
+    assert.ok(ok6, 'se envió aunque falte el monto del turno extra');
+    const p6 = recibidos.find((x) => x.cambios).cambios.personas;
+    assert.ok(p6.some((p) => p.codigo === 'NICO' && p.monto > 0) && !p6.some((p) => p.codigo === 'GUILLE'), JSON.stringify(p6));
+    let ult = ''; for (let i = 0; i < 50 && !/No envié/.test(ult); i++) { ult = (await (await j('GET', '/api/prog/atajo', null, tok)).json()).ultimo.resumen; if (!/No envié/.test(ult)) await new Promise((res) => setTimeout(res, 100)); }
+    assert.match(ult, /No envié el turno extra de Guille, Vie \d+ en [^:]+: falta el monto entre paréntesis/);
   } finally { mock.close(); }
 });
 
@@ -288,19 +299,21 @@ test('atajo: freno con más de 2 cambios, día cerrado y GLOSA de prueba', async
     const fecha = `${mes}-${String(viernes).padStart(2, '0')}`;
     await j('POST', '/api/prog/tarifas', { tarifas: [{ persona: '*', rol: 'ent', local: '*', dia: '*', monto: 1000 }] }, tok);
     await j('POST', '/api/prog/celda', { fecha, local: 'MK', celda: { abierto: true, dj: 'Oscar', cantante: 'Priss', animador: 'Gonzalo', show: { tipo: 'doble', nombre: 'Chayanne' } } }, tok);
+    const fecha2 = `${mes}-${String(viernes + 7).padStart(2, '0')}`;
+    await j('POST', '/api/prog/celda', { fecha: fecha2, local: 'MK', celda: { abierto: true, dj: 'Lore', cantante: 'Dani', animador: 'Rafa' } }, tok);
     await j('POST', '/api/prog/glosa/base', { mes }, tok);
     const k = (await (await j('GET', '/api/prog/atajo', null, tok)).json()).url.split('k=')[1];
     const a = await (await j('GET', `/api/prog/archivos?m=${mes}`, null, tok)).json();
     const nota = (t) => fetch(srv.url + `/api/prog/notas?k=${k}`, { method: 'POST', body: t }).then((r) => r.text());
     assert.match(await nota(a.entretencion), /punto de partida/);
-    // 3 personas cambian: no se envía, queda pendiente
-    const t1 = await nota(a.entretencion.replace('Oscar', 'Fer').replace('Priss', 'Kony').replace('Gonzalo', 'Nico'));
-    assert.match(t1, /más de 2/);
+    // 6 personas cambian (Cote, 11 dic: freno en 5): no se envía, queda pendiente
+    const t1 = await nota(a.entretencion.replace('Oscar', 'Fer').replace('Priss', 'Kony').replace('Gonzalo', 'Nico').replace('Lore', 'Mati').replace('Dani', 'Sofi').replace('Rafa', 'Tomi'));
+    assert.match(t1, /más de 5/);
     assert.match(t1, /sale Oscar, entra Fer/);
     await new Promise((r) => setTimeout(r, 300));
     assert.equal(recibidos.length, 0);
     let at = await (await j('GET', '/api/prog/atajo', null, tok)).json();
-    assert.equal(at.pendientes.length, 1); assert.ok(at.pendientes[0].lista.length > 2);
+    assert.equal(at.pendientes.length, 1); assert.ok(at.pendientes[0].lista.length > 5);
     // Cote lo confirma
     assert.equal((await j('POST', '/api/prog/atajo/enviar', { mes }, tok)).status, 200);
     for (let i = 0; i < 50 && !recibidos.length; i++) await new Promise((r) => setTimeout(r, 100));
