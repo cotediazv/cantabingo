@@ -1082,14 +1082,13 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     // Ningún turno extra sale a la GLOSA sin su monto (Cote, 28 nov): se detiene y se pregunta. El atajo (Cote, 11 dic:
     // «necesito que esto sea automático») envía igual lo demás y deja fuera solo esos turnos extra, con aviso
     const sinMonto = extrasSinMonto(y, m);
-    const saltar = Boolean(saltarExtras && solo && sinMonto.length);
+    const saltar = Boolean(saltarExtras && sinMonto.length);
     if (sinMonto.length && !saltar) return { code: 409, body: { error: `Falta el monto de ${sinMonto.length} ${sinMonto.length === 1 ? 'turno extra' : 'turnos extra'} entre paréntesis`, faltanExtras: sinMonto } };
     const c = solo ? cambiosMes(y, m) : null;
     if (solo && c.sinFoto) return { code: 400, body: { error: 'Todavía no hay un envío completo de este mes con la plataforma: primero usa «Enviar y llenar el mes».' } };
-    if (saltar) {
+    if (saltar && solo) {
       const fuera = new Set(sinMonto.map((e) => `${parse(e.fecha).d}|${e.local}|${e.codigo}|${e.area}`));
       c.personas = c.personas.filter((x) => !fuera.has(`${x.dia}|${x.local}|${x.codigo}|${x.area}`));
-      c.lista = c.lista.slice(0, c.personas.length + c.shows.length + c.presupuesto.length);
       if (!c.personas.length && !c.shows.length && !c.presupuesto.length) c.lista = [];
     }
     const xAviso = saltar ? avisoExtras(sinMonto) : '';
@@ -1212,6 +1211,12 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       if (P.atajo.notas[k] == null) sinRef.push(t); else { prev[t] = P.atajo.notas[k]; nuevo[t] = b[t]; hay = true; }
       P.atajo.notas[k] = b[t];
     }
+    // Mes nuevo (Cote, 11 dic: «al momento de crear una nueva se debería cargar completa… un nuevo mes»): la primera nota
+    // de un mes que todavía no está en la GLOSA se carga entera en Programación
+    if (!fotosGlosa()[b.mes] && sinRef.length) {
+      const todo = { mes: b.mes }; for (const t of sinRef) todo[t] = b[t];
+      importar(todo);
+    }
     if (!hay) { save(); return { sinRef, n: 0, det: [] }; }
     const copia = JSON.stringify({ dias: P.dias, horarios: P.horarios, tarifas: P.tarifas, personas: P.personas });
     const volver = () => { const c = JSON.parse(copia); P.dias = c.dias; P.horarios = c.horarios; P.tarifas = c.tarifas; P.personas = c.personas; };
@@ -1288,47 +1293,70 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       const nombre = `${prueba ? '(prueba) ' : ''}${titulo(MESES[m - 1])} ${y}`;
       const c = cambiosMes(y, m);
       const nGlosa = c.sinFoto ? 0 : c.lista.length;
+      // Mes nuevo: se envía completo a la GLOSA (crea la pestaña del mes), sin freno
+      if (c.sinFoto) {
+        delete P.atajo.pendientes[b.mes];
+        resumen.push(`${nombre}: mes nuevo. Lo cargué completo en Programación y lo envío completo a la GLOSA${prueba ? ' de prueba' : ''}.`);
+        aEnviar.push({ y, m, nombre, completo: true });
+        continue;
+      }
       if (sinRef.length) resumen.push(`${nombre}: guardé esta versión de ${sinRef.map((t) => TIPOS_NOTA[t]).join(', ')} como punto de partida; la próxima vez cargo solo lo que cambies.`);
       // Sin cambios en la nota: no se envía nada (lo que se haya cambiado a mano en Programación va con el botón de la GLOSA)
       if (!n) { if (!sinRef.length) resumen.push(`${nombre}: sin cambios.`); continue; }
       const cuantos = `${n} ${n === 1 ? 'cambio' : 'cambios'}${cuales}`;
-      // Freno: más de 2 cambios, un mes nuevo o cambios que ya estaban esperando la confirmación de Cote
-      if (c.sinFoto || n > FRENO || P.atajo.pendientes[b.mes]) {
+      // Freno: más de 5 cambios o cambios que ya estaban esperando la confirmación de Cote. El aviso los dice todos, sin
+      // montos (Cote, 11 dic: «los siete cambios yo quiero verlos contigo»)
+      if (n > FRENO || P.atajo.pendientes[b.mes]) {
         const ya = P.atajo.pendientes[b.mes];
-        P.atajo.pendientes[b.mes] = { a: Date.now(), nuevo: Boolean(c.sinFoto), prueba };
-        resumen.push(c.sinFoto
-          ? `${nombre}: ${cuantos}. Es un mes que todavía no está en la GLOSA: no lo envié solo. Revísalo en Programación, pestaña GLOSA, y toca «Enviar los cambios pendientes».`
-          : ya && n <= FRENO ? `${nombre}: ${cuantos}, que se suman a los que esperan tu confirmación: revísalos en Programación, pestaña GLOSA, y toca «Enviar los cambios pendientes».`
-            : `${nombre}: ${cuantos}. Como son más de ${FRENO}, no los envié: revísalos en Programación, pestaña GLOSA, y toca «Enviar los cambios pendientes».`);
+        P.atajo.pendientes[b.mes] = { a: Date.now(), nuevo: false, prueba };
+        const todos = `${n} ${n === 1 ? 'cambio' : 'cambios'}${det.length ? ` (${det.join('; ')})` : ''}`;
+        resumen.push(ya && n <= FRENO
+          ? `${nombre}: ${todos}, que se suman a los que esperan tu revisión. No envié nada: revísalos en Programación, pestaña GLOSA, y toca «Enviar los cambios pendientes».`
+          : `${nombre}: ${todos} esperando tu revisión. Como son más de ${FRENO}, no los envié: revísalos en Programación, pestaña GLOSA, y toca «Enviar los cambios pendientes».`);
         continue;
       }
       if (!nGlosa) { resumen.push(`${nombre}: ${cuantos} cargados en Programación. No cambia ningún monto, presupuesto ni show de la GLOSA, así que no envié nada (si entró alguien nuevo, revisa que tenga tarifa en Equipo).`); continue; }
       resumen.push(`${nombre}: ${cuantos}; los envío a la GLOSA${prueba ? ' de prueba' : ''}.`);
-      aEnviar.push({ y, m, nombre });
+      aEnviar.push({ y, m, nombre, n });
     }
     resumen.push(`Notas leídas: ${leidas.join('; ')}.${repetidas.length ? ` No usé ${repetidas.length === 1 ? 'esta nota repetida, más antigua' : 'estas notas repetidas, más antiguas'}: ${repetidas.join('; ')}.` : ''}`);
     P.atajo.ultimo = { a: Date.now(), resumen: resumen.join(' ') }; save();
+    // La notificación del iPhone dice cómo terminó el envío (Cote, 11 dic: «¿de qué manera me notificas?»): se espera
+    // hasta 40 s; si la GLOSA tarda más, el resultado queda en Programación, pestaña GLOSA («Última vez»)
+    const fin = enviarCola(aEnviar);
+    const txts = aEnviar.length ? await Promise.race([fin, new Promise((r) => setTimeout(() => r(null), ATAJO_ESPERA))]) : [];
+    if (txts) resumen.push(...txts);
+    else {
+      resumen.push(`El envío a la GLOSA${prueba ? ' de prueba' : ''} sigue en curso (tarda unos minutos): el resultado queda en Programación, pestaña GLOSA, en «Última vez».`);
+      for (const x of aEnviar) { const a2 = avisoExtras(extrasSinMonto(x.y, x.m)); if (a2) resumen.push(`${x.nombre}: ${a2}`); }
+    }
     res.type('text/plain').send(resumen.join('\n'));
-    enviarCola(aEnviar);
   });
+  const ATAJO_ESPERA = Number(process.env.PROG_ATAJO_ESPERA) || 40e3;
   // Los envíos van uno tras otro, en segundo plano (la GLOSA puede tardar minutos). Quedan anotados hasta terminar: si el
   // servidor se reinicia en medio (por ejemplo, al publicar), se vuelven a enviar solos al arrancar (Cote, 11 dic: el
   // cambio Danna → Kony no quedó escrito en la GLOSA de prueba porque una publicación cortó el envío)
   P.atajo.enCola ||= [];
   function enviarCola(lista) {
-    for (const x of lista) if (!P.atajo.enCola.some((q) => q.y === x.y && q.m === x.m)) P.atajo.enCola.push({ y: x.y, m: x.m, nombre: x.nombre });
+    for (const x of lista) if (!P.atajo.enCola.some((q) => q.y === x.y && q.m === x.m)) P.atajo.enCola.push({ y: x.y, m: x.m, nombre: x.nombre, completo: Boolean(x.completo), n: x.n });
     save();
-    atajoCola = atajoCola.then(async () => {
+    const txts = [];
+    const tanda = atajoCola.then(async () => {
       for (const x of lista) {
         await esperarEnvio();
-        const r = lanzarEnvio(x.y, x.m, true, undefined, 'Atajo del iPhone', true);
+        const r = lanzarEnvio(x.y, x.m, !x.completo, undefined, 'Atajo del iPhone', true);
         if (r.code === 200) await esperarEnvio();
         const fin = r.code === 200 ? envio : { estado: 'error', error: r.body.error };
-        const txt = fin.estado === 'listo' ? `${x.nombre}: enviado a la GLOSA.${fin.aviso ? ` ${fin.aviso}` : ''}` : r.body.sinCambios ? `${x.nombre}: la GLOSA ya estaba al día.${r.body.avisoExtras ? ` ${r.body.avisoExtras}` : ''}` : `${x.nombre}: no se pudo enviar a la GLOSA: ${fin.error || 'sin respuesta'}`;
+        const txt = fin.estado === 'listo'
+          ? `${x.nombre}: enviado a la GLOSA${x.completo ? ' completo' : x.n ? `: ${x.n} ${x.n === 1 ? 'cambio' : 'cambios'}` : ''}.${fin.aviso ? ` ${fin.aviso}` : ''}`
+          : r.body.sinCambios ? `${x.nombre}: la GLOSA ya estaba al día.${r.body.avisoExtras ? ` ${r.body.avisoExtras}` : ''}` : `${x.nombre}: no se pudo enviar a la GLOSA: ${fin.error || 'sin respuesta'}`;
+        txts.push(txt);
         P.atajo.enCola = P.atajo.enCola.filter((q) => !(q.y === x.y && q.m === x.m));
         P.atajo.ultimo = { a: Date.now(), resumen: `${(P.atajo.ultimo && P.atajo.ultimo.resumen) || ''} ${txt}`.trim() }; save();
       }
     }).catch(() => {});
+    atajoCola = tanda;
+    return tanda.then(() => txts);
   }
   // Una vez (11 dic): el envío de noviembre a la GLOSA de prueba que cortó la publicación de las 19:07 se reanuda solo
   if (!P.atajo.reenvio1112) {

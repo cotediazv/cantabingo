@@ -275,6 +275,21 @@ test('atajo de las notas: carga lo que cambió y lo envía a la GLOSA', async ()
     assert.ok(p6.some((p) => p.codigo === 'NICO' && p.monto > 0) && !p6.some((p) => p.codigo === 'GUILLE'), JSON.stringify(p6));
     let ult = ''; for (let i = 0; i < 50 && !/No envié/.test(ult); i++) { ult = (await (await j('GET', '/api/prog/atajo', null, tok)).json()).ultimo.resumen; if (!/No envié/.test(ult)) await new Promise((res) => setTimeout(res, 100)); }
     assert.match(ult, /No envié el turno extra de Guille, Vie \d+ en [^:]+: falta el monto entre paréntesis/);
+    // La notificación dice cómo terminó: «enviado a la GLOSA: N cambios»
+    assert.match(ult, /enviado a la GLOSA: 1 cambio\./);
+    // Mes nuevo (Cote, 11 dic): la primera nota de un mes que no está en la GLOSA se carga y se envía completa, sin freno
+    const sig = new Date(Date.UTC(y, m, 1)); const mes2 = `${sig.getUTCFullYear()}-${String(sig.getUTCMonth() + 1).padStart(2, '0')}`;
+    await j('POST', '/api/prog/celda', { fecha: `${mes2}-10`, local: 'MK', celda: { abierto: true, dj: 'Oscar' } }, tok);
+    const a2 = await (await j('GET', `/api/prog/archivos?m=${mes2}`, null, tok)).json();
+    await j('POST', '/api/prog/celda', { fecha: `${mes2}-10`, local: 'MK', celda: { abierto: false } }, tok);
+    recibidos.length = 0;
+    const t7 = await (await fetch(srv.url + `/api/prog/notas?k=${k}`, { method: 'POST', body: a2.entretencion })).text();
+    assert.match(t7, /mes nuevo\. Lo cargué completo en Programación y lo envío completo a la GLOSA/);
+    assert.match(t7, /enviado a la GLOSA completo/);
+    const full = recibidos.find((x) => x.llenar);
+    assert.ok(full && !full.cambios && full.detalle.some((p) => p.codigo === 'OSCAR'), 'se envió el mes completo');
+    const d7 = await (await j('GET', `/api/prog/mes?m=${mes2}`, null, tok)).json();
+    assert.equal(d7.fechas.find((x) => x.fecha === `${mes2}-10`).locales.MK.dj, 'Oscar');
   } finally { mock.close(); }
 });
 
