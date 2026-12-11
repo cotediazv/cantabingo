@@ -227,6 +227,12 @@ test('atajo de las notas: carga lo que cambió y lo envía a la GLOSA', async ()
     assert.equal(d.fechas.find((x) => x.fecha === fecha).locales.MK.dj, 'Fer');
     // la misma nota otra vez: sin cambios
     assert.match(await (await fetch(srv.url + `/api/prog/notas?k=${k}`, { method: 'POST', body: nota })).text(), /sin cambios/);
+    // Dos notas con el mismo título (11 dic): manda la primera (la más reciente); la más antigua no tapa el cambio
+    const t2 = await (await fetch(srv.url + `/api/prog/notas?k=${k}`, { method: 'POST', body: `${a.entretencion.replace(/Oscar/, 'Nico')}\n${a.entretencion}` })).text();
+    assert.match(t2, /sale Fer, entra Nico/);
+    assert.match(t2, /No usé esta nota repetida, más antigua/);
+    const d2 = await (await j('GET', `/api/prog/mes?m=${mes}`, null, tok)).json();
+    assert.equal(d2.fechas.find((x) => x.fecha === fecha).locales.MK.dj, 'Nico');
   } finally { mock.close(); }
 });
 

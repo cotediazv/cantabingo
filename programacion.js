@@ -1171,12 +1171,17 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     const hoy = new Date(Date.now() - 3 * 3600e3); const desde = hoy.getUTCFullYear() * 12 + hoy.getUTCMonth() + 1;
     const prueba = enPrueba();
     const meses = {};
+    const leidas = []; const repetidas = [];
     for (const n of partirNotas(texto)) {
       const y = n.y || hoy.getUTCFullYear();
       // Con la GLOSA de prueba: solo los meses marcados «al día» en la prueba (también los que ya pasaron, como noviembre)
       if (prueba ? !fotosGlosa()[`${y}-${pad(n.m)}`] : y * 12 + n.m < desde) continue; // meses que ya pasaron: no se tocan
       const b = (meses[`${y}-${pad(n.m)}`] ||= { mes: `${y}-${pad(n.m)}` });
-      b[n.tipo] = (b[n.tipo] ? `${b[n.tipo]}\n` : '') + n.lineas.join('\n');
+      // Una sola nota por mes y tipo: la primera que llega, que es la modificada más recientemente (Cote, 11 dic: una
+      // nota más antigua con el mismo título tapaba el cambio y el atajo decía «sin cambios»)
+      if (b[n.tipo]) { repetidas.push(clean(n.lineas[0], 60)); continue; }
+      b[n.tipo] = n.lineas.join('\n');
+      leidas.push(clean(n.lineas[0], 60));
     }
     const lista = Object.values(meses).sort((a, b) => a.mes.localeCompare(b.mes));
     if (!lista.length) {
@@ -1221,6 +1226,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       resumen.push(`${nombre}: ${cuantos}; los envío a la GLOSA${prueba ? ' de prueba' : ''}.`);
       aEnviar.push({ y, m, nombre });
     }
+    resumen.push(`Notas leídas: ${leidas.join('; ')}.${repetidas.length ? ` No usé ${repetidas.length === 1 ? 'esta nota repetida, más antigua' : 'estas notas repetidas, más antiguas'}: ${repetidas.join('; ')}.` : ''}`);
     P.atajo.ultimo = { a: Date.now(), resumen: resumen.join(' ') }; save();
     res.type('text/plain').send(resumen.join('\n'));
     // Los envíos van uno tras otro, en segundo plano (la GLOSA puede tardar minutos)
