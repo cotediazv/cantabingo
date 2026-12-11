@@ -137,7 +137,8 @@
   body.anim { background: #0c0b12; padding-bottom: 300px; }
   .anim .panel { background: #15131e; border-color: #2a2636; border-top: 3px solid #f4bf5a; border-radius: 14px; }
   .anim h1 { font-size: 32px; text-transform: uppercase; letter-spacing: .5px; }
-  .anim .top button, .anim .howto, .anim a.btn[href="#/control"], .anim [data-a="bigqr"], .anim .otras { display: none; }
+  .anim .top button, .anim .howto, .anim a.btn[href="#/control"], .anim .otras .sec, .anim .otras .game { display: none; }
+  .anim .otras .game.qrpant { display: inline-block; } /* el QR en pantalla vuelve al modo animador (Cote, 10 dic: «ya no está el QR en pantalla») */
   .anim .paso.fijo { top: auto; bottom: 10px; min-height: 84px; font-size: 24px; background: #22b35e; border-color: #22b35e; }
   .anim .paso.fijo[disabled] { background: #4a4752; border-color: #4a4752; opacity: 1; -webkit-filter: none; filter: none; }
   .anim .wkeys { position: fixed; left: 2%; width: 96%; bottom: 0; z-index: 50; background: #0c0b12; padding: 8px 0 10px; -webkit-box-shadow: 0 -10px 24px rgba(0,0,0,.7); box-shadow: 0 -10px 24px rgba(0,0,0,.7); overflow: hidden; }
@@ -373,7 +374,7 @@ function nav(current, inGame, lobby) {
   if (!lobby) {
     o += '<div class="otras"><div class="sec">OTRAS ACTIVIDADES</div><div class="row">' +
       btn('⭐<br>Show', 'stage', d('s', 'show'), 'game') + btn('🎤<br>Karaoke', 'goKaraoke', '', 'game' + (current === 'karaoke' ? ' cur' : '')) +
-      btn('📸<br>Instagram', 'stage', d('s', 'insta'), 'game') + btn('📱<br>QR en pantalla completa', 'stage', d('s', 'qr'), 'game') + '</div></div>';
+      btn('📸<br>Instagram', 'stage', d('s', 'insta'), 'game') + btn('📱<br>QR en pantalla completa', 'stage', d('s', 'qr'), 'game qrpant') + '</div></div>';
   }
   return o;
 }
@@ -573,7 +574,7 @@ views.juegos = function () {
           var cur = st.current; var to = '';
           if (cur) to = cur.game === 'bingo' ? '#/bingo' : cur.game === 'rosco' ? (cur.wheel ? '#/rosco' : '#/sorteoctl') : '#/' + cur.game;
           // Pedido de Cote (21 nov): al crear la sala, tres botones y nada más (Manual, Por sorteo, Por votación)
-          render(topBar(['#/', 'Inicio']) + (cur ? '<a class="btn big primary" href="' + to + '">▶ Volver al juego en curso: ' + gameIcon(cur.game) + ' ' + h(gameName(cur.game)) + '</a>' : '') + nav('', !!cur, true) + foot());
+          render(topBar(['#/', 'Inicio']) + (cur ? '<a class="btn big primary" href="' + to + '">▶ Volver al juego en curso: ' + gameIcon(cur.game) + ' ' + h(gameName(cur.game)) + '</a>' : '') + nav('', !!cur, true) + '<div class="center">' + btn('📱 QR en pantalla', 'stage', d('s', 'qr'), 'qrlobby') + '</div>' + foot()); // QR en pantalla también en el lobby (Cote, 10 dic)
         });
       });
     });

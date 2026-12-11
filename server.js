@@ -620,7 +620,7 @@ function startSession(p, b) {
   // entre (Cote, 25 nov, por el Registro: «en el GC, en los fondos y en todo le muestra el bingo de Mercado Kennedy…
   // en ese momento tiene que aparecer en la pantalla grande el QR para que la gente participe»). El bingo pasa a su GC
   // cuando se elige (cualquier acción del bingo retira el QR).
-  setStage('qr');
+  setStage('qr', { invita: true }); // en el GC, la franja de invitación (Cote, 10 dic); el cartel grande, solo a mano
   p.sessionId = s.id;
   evaluate(s);
   save();
@@ -880,11 +880,17 @@ const perOf = (venue) => {
 };
 // ¿Quién quiere ser ganador? se carga en pantalla (con la cortina): el tablero toca la música del comienzo (Cote, 26 nov)
 let desafioIntroAt = 0;
-const setStage = (show) => {
+// Inicio de la sala en el GC (Cote, 10 dic: «al momento de partir la sala de juegos, empieza con el cartón completo en la pantalla
+// y eso no debería ser así… solamente si yo pongo el GC grande»; «tiene que decir Te invitamos a jugar en la sala de juegos y abajo…
+// los cinco juegos… el QR más grande… a un costado»): el QR que pone el servidor solo (al abrir la sala, al cancelar un sorteo o
+// una votación) va con invita = true y el GC de OBS muestra la franja de invitación; el QR puesto a mano, el cartel grande.
+const setStage = (show, opts) => {
   if (roscoLock(show)) { if (db.stage !== 'rueda') { db.stage = 'rueda'; save(); for (const s of Object.values(db.sessions)) broadcast(s); aviso(); } return false; }
   const changed = db.stage !== show;
   const famBefore = familyOf(db.stage);
   db.stage = show;
+  const invita = show === 'qr' && !!(opts && opts.invita);
+  if (!!db.qrInvita !== invita) { db.qrInvita = invita; if (!changed) aviso(); }
   if (changed && familyOf(show) && familyOf(show) !== famBefore) { cortinaJuego(); setTimeout(() => emisorCheck(), 0); if (familyOf(show) === 'desafio') { desafioIntroAt = Date.now(); require('./momentos.js').emit('desafio_inicio'); } } // desafio_inicio: 15 s de fiesta de luces con la música del comienzo (pedido de Cote por Code 4, 26 nov) // se cargó otro juego: la cortina (y en Kennedy, el emisor de la pantalla vertical)
   if (changed) { perOff(); if (db.carton) db.carton.on = false; db.salaAt = Date.now(); } // un juego tomó la pantalla: el GC PER y el cartón salen
   save();
@@ -1178,7 +1184,9 @@ const salaDe = (v) => { const m = Object.values(db.sessions)[0]; return !!(m && 
 // juegos cambia lo que muestra (abrir la sala, cargar un juego, un botón de «En pantalla», el GC PER), el GC vuelve a la sala.
 // El botón «Sala de juegos» del panel light también la devuelve (stageAt = 0). Lo que el servidor pone solo (el fondo de
 // las 19:00 y la 01:00) no cuenta como toque.
-const salaManda = (v) => salaDe(v) && !((((db.lights || {})[v] || {}).stageAt || 0) > (db.salaAt || 0));
+// Con El Rosko en juego, la sala manda aunque se toque un botón del GC Light (regla del 20 nov, «El Rosko en juego tiene
+// prioridad», que no cubría estos botones; Cote, 10 dic: en Kennedy el rosco «iba, venía» en el GC durante la pregunta).
+const salaManda = (v) => salaDe(v) && ((!!roscoRef && roscoRef.inPlay()) || !((((db.lights || {})[v] || {}).stageAt || 0) > (db.salaAt || 0)));
 // Un solo QR toda la noche de juegos (respuesta de Cote, 28 nov: «El QR durante la noche de juegos se mantiene igual hasta
 // el final»): con la sala de juegos abierta, el GC KARAOKE y el QR GRANDE de la sala light muestran el QR de la sala de
 // juegos y, mientras están en pantalla, el celular de la sala de juegos puede pedir canciones (como con su propio karaoke)
@@ -1309,11 +1317,11 @@ app.post('/api/gamedraw/mode', requireAdmin, (req, res) => {
   db.gameDraw.free = how === 'manual';
   if (how !== 'sorteo') {
     db.gameDraw.ready = null; // un sorteo a medio empezar se cancela
-    if (db.stage === 'juego' && !roscoLock('qr')) setStage('qr'); // y las pantallas quedan con el QR para entrar (no vuelve un bingo viejo)
+    if (db.stage === 'juego' && !roscoLock('qr')) setStage('qr', { invita: true }); // y las pantallas quedan con el QR para entrar (no vuelve un bingo viejo)
   }
   if (how !== 'votacion') {
     if (['voting', 'result', 'intro'].includes(db.gameVote.phase)) gvCancel(); // una votación (o su presentación) a medio hacer se cancela
-    if (db.stage === 'votojuego' && !roscoLock('qr')) setStage('qr');
+    if (db.stage === 'votojuego' && !roscoLock('qr')) setStage('qr', { invita: true });
   }
   save();
   res.json(drawPub());
@@ -1561,7 +1569,7 @@ app.post('/api/gamevote/vote', (req, res) => {
 app.post('/api/gamevote/reset', requireAdmin, (_req, res) => {
   gvCancel();
   save();
-  if (db.stage === 'votojuego' && !roscoLock('qr')) setStage('qr'); // las pantallas quedan con el QR para entrar
+  if (db.stage === 'votojuego' && !roscoLock('qr')) setStage('qr', { invita: true }); // las pantallas quedan con el QR para entrar
   res.json(gvPub());
 });
 
@@ -1591,7 +1599,7 @@ app.post('/api/pub', requireAdmin, async (req, res) => {
   db.pubUrl = url; save(); aviso();
   res.json({ pub: url });
 });
-app.get('/api/stage', (_req, res) => res.json({ show: roscoLock(db.stage) ? 'rueda' : STAGES.includes(db.stage) ? db.stage : 'bingo', venue: (() => { const m = Object.values(db.sessions)[0]; return m ? m.theme || 'frida' : null; })(), per: perMain(), carton: !!(db.carton && db.carton.on), desIntro: desafioIntroAt, desIntroHace: desafioIntroAt ? Date.now() - desafioIntroAt : null }));
+app.get('/api/stage', (_req, res) => res.json({ show: roscoLock(db.stage) ? 'rueda' : STAGES.includes(db.stage) ? db.stage : 'bingo', invita: !roscoLock(db.stage) && db.stage === 'qr' && !!db.qrInvita, venue: (() => { const m = Object.values(db.sessions)[0]; return m ? m.theme || 'frida' : null; })(), per: perMain(), carton: !!(db.carton && db.carton.on), desIntro: desafioIntroAt, desIntroHace: desafioIntroAt ? Date.now() - desafioIntroAt : null }));
 // «Cartón al centro» (pregunta 20 de Cote, 24 nov: «1 lo que recomienda, 2 siempre el QR y el nombre del juego»): en una
 // pausa, el GC de OBS cambia la franja de abajo por un cartón mediano al centro con la información del juego en ese
 // momento, el QR y el nombre del juego. Se pone y se quita con el mismo botón; sale solo cuando cambia lo que está en
@@ -1602,6 +1610,9 @@ const cartonInfo = () => {
   const st = roscoLock(db.stage) ? 'rueda' : db.stage;
   const out = { on: !!db.carton.on, stage: st, venue: s ? s.theme || 'frida' : 'frida', title: s ? s.name : 'Sala de juegos', lines: [], big: '', small: '' };
   if (!s) return out;
+  // ¿Hay un juego en curso en pantalla? Lo usa el «QR GRANDE» del GC Light (Cote, 10 dic: «si pongo el GC grande y estamos
+  // en un juego, tiene que ser el GC grande para poder invitarnos al juego»)
+  out.juego = !s.sim && !!juegoEnPantalla(s);
   if (st === 'bingo') {
     const p = db.projects[s.projectId] || {};
     out.title = SALA_LOCAL[s.theme] ? `El Bingo de ${SALA_LOCAL[s.theme]}` : String(s.name || '').replace(/^Los Juegos de /, 'El Bingo de '); // «El Bingo de <local>» no cambia
