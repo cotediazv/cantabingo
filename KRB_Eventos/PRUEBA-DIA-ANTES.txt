@@ -1,0 +1,29 @@
+PRUEBA DE LOS EQUIPOS EL DIA ANTES (Code 0, 11 dic; reglas de Cote del 8 dic)
+=========================================================================
+Nada se programa con un canal que no se haya visto funcionar en el equipo real.
+
+1) FOTOS (antes de programar, de cada modelo):
+   - La etiqueta del equipo (marca, modelo, numero de serie).
+   - La pantallita con el modo DMX puesto (cuantos canales) y la direccion.
+   - Si tiene, la tabla DMX impresa en el equipo o en su manual en papel.
+
+2) PRUEBA CANAL POR CANAL (con la consola o con el panel, un equipo a la vez):
+   - Todos los canales en 0. Subir UN canal a la vez y anotar que hizo
+     («hizo lo del manual» / «hizo otra cosa» / «no hizo nada»).
+   - Lo que no se sepa queda en 0, nunca en 255.
+
+   LED Nebula 6 (perimetrales): menu en 9 canales. Probar 1 a 6 (colores),
+     7 (estrobo: en 0 no debe parpadear), 8 (color automatico: en 0 no debe
+     cambiar solo), 9 (sonido: en 0).
+   Big Dipper LP02 (frente y pared): probar 1 (brillo) con 5, 6 y 7 (rojo, verde,
+     azul) y el canal 3 en 0: ¿prende o se apaga? Si se apaga, probar 3 en 1-10 y
+     anotar con que valor obedece a los colores. Canal 2 en 0: sin estrobo.
+   Big Dipper LO07 (laterales bateria): no hay manual. Probar los 7 canales y
+     anotar que hace cada uno.
+   Beam 230 (cabezas): 1 pan, 3 tilt, 6 master, 7 estrobo (0 = sin estrobo),
+     8 colores, 9 gobo, 10 prisma, 12 automatico (en 0). Recorrer el canal 8 de
+     10 en 10 (0, 10, 20... 255) y anotar el color de cada valor; lo mismo con
+     9 (gobos) y 10 (prisma).
+
+3) ANOTAR todo en la tabla del evento (luces.json) con la fecha y quien lo vio,
+   y que otro agente lo revise antes de programar.
