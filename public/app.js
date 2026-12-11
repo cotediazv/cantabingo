@@ -730,7 +730,7 @@ views.juegos = async () => {
   store.set('lastBingo', open.projectId);
   // Pedido de Cote (21 nov): al crear la sala, tres botones y nada más (Manual, Por sorteo, Por votación)
   app.innerHTML = `<p class="back"><a href="#/">← Inicio</a></p><div id="jg-sim"></div><div id="jg-cur"></div>${activitiesNav('', { lobby: true })}
-    <p class="ep-link"><a class="btn" href="#/enpiectl">🧪 Juego en prueba: 🧍 El último en pie</a></p>`;
+    <p class="ep-link"><button type="button" data-stage-qr>📱 QR en pantalla</button> <a class="btn" href="#/enpiectl">🧪 Juego en prueba: 🧍 El último en pie</a></p>`; // el QR en pantalla también en el lobby (Cote, 10 dic: «en el panel del animador ya no está el QR en pantalla»)
   const venue = open.theme || 'frida';
   const paint = async () => {
     const st = await api('GET', `/api/sessions/${open.id}/host/state`).catch((err) => (err.status === 404 ? 'cerrada' : null));
@@ -2592,7 +2592,7 @@ views.escenaSala = async () => {
       const sr = await api('GET', '/api/stage').catch(() => null);
       // GC PER: en el GC de OBS el texto va en la franja de abajo, en lugar del GC, hasta que se toque otro botón
       const per = sr && sr.per && sr.per.on ? sr.per.text : '';
-      const show = !sr ? (current || 'none') : per ? `per:${document.body.dataset.venue || ''}:${per}` : sr.show || current || 'none';
+      const show = !sr ? (current || 'none') : per ? `per:${document.body.dataset.venue || ''}:${per}` : sr.show === 'qr' && sr.invita ? 'invita' : sr.show || current || 'none';
       if (show !== current) {
         current = show;
         if (typeof stop === 'function') stop();
@@ -2607,6 +2607,7 @@ views.escenaSala = async () => {
         else if (show === 'rueda') stop = await views.obs();
         else if (show === 'sorteo') stop = await views.sorteo();
         else if (show === 'qr') stop = await views.qrBig();
+        else if (show === 'invita') stop = await views.salaInvita(); // inicio de la sala (Cote, 10 dic)
         else if (show === 'karaoke') stop = await views.karaokeGC();
         else if (show === 'voto') stop = await views.votoGC();
         else if (show === 'enpie') stop = await views.enpieGC();

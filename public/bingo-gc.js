@@ -19,6 +19,22 @@
     return () => document.body.classList.remove('obs', 'gc-screen');
   };
 
+  // Inicio de la sala en el GC (Cote, 10 dic: «al momento de partir la sala de juegos, tiene que decir Te invitamos a jugar en
+  // la sala de juegos y abajo… los cinco juegos que tenemos. En el GC tiene que verse… el QR tiene que ser más grande en esta
+  // etapa… y que esté a un costado»). Franja abajo con el QR grande a la izquierda; el cartel grande (qrBig) queda solo a mano.
+  views.salaInvita = async () => {
+    document.body.classList.add('obs', 'gc-screen');
+    const s = ((await api('GET', '/api/current').catch(() => ({}))).sessions || [])[0];
+    const juegos = ['Bingo', 'El Rosko', 'El Festival', 'El objeto más extraño', '¿Quién quiere ser ganador?'];
+    app.innerHTML = `<div id="si" class="th-${s ? s.theme : 'frida'}"><div class="si-qr">${qr(joinUrl())}<span>Escanea el código QR<br>con tu celular</span></div>
+      <div class="si-band"><b class="si-title">Te invitamos a jugar en la Sala de juegos</b>
+        <div class="si-games">${juegos.map((j) => `<span>${esc(j)}</span>`).join('')}</div></div></div>`;
+    const fit = () => { const t = $('#si .si-title'); if (!t) return; t.style.fontSize = ''; let f = parseFloat(getComputedStyle(t).fontSize); for (let i = 0; i < 30 && t.scrollWidth > t.clientWidth + 1; i++) { f *= 0.96; t.style.fontSize = `${f.toFixed(1)}px`; } };
+    fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    addEventListener('resize', fit); window.addEventListener('tema', fit);
+    return () => { removeEventListener('resize', fit); window.removeEventListener('tema', fit); document.body.classList.remove('obs', 'gc-screen'); };
+  };
+
   views.gc = async () => {
     document.body.classList.add('obs', 'gc-screen');
     app.innerHTML = '<div id="gc"></div>';

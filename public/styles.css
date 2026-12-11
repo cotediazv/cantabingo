@@ -3773,8 +3773,8 @@ body.anim :is(input, select, textarea) { background: #0c0b12; color: var(--ink);
 /* fuera lo que no es del animador */
 body.anim :is(#ctl-carton, #ctl-reload-fixed, #ctl-home-link, .ctl-reload, .home-control),
 body.anim .act-nav > small,
-body.anim .act-nav a[href="#/showctl"], body.anim .act-nav a[href="#/karaokectl"], body.anim .act-nav a[href="#/instactl"],
-body.anim .act-nav [data-stage-qr] { display: none !important; }
+body.anim .act-nav a[href="#/showctl"], body.anim .act-nav a[href="#/karaokectl"], body.anim .act-nav a[href="#/instactl"] { display: none !important; }
+/* el QR en pantalla vuelve al modo animador (Cote, 10 dic: «en el panel del animador ya no está el QR en pantalla») */
 /* el botón del paso que sigue: verde, grande, fijo abajo */
 body.anim .paso.paso-fijo {
   top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); width: calc(100vw - 24px); max-width: 700px;
@@ -3813,7 +3813,7 @@ body.anim #rosco-ctl.rosco-done .w-flow::before { display: none; }
 .an-login form { display: grid; gap: 12px; margin-top: 16px; }
 .an-login input { font-size: 1.3rem; padding: 14px; text-align: center; }
 .an-err { color: #ff8a80; min-height: 1.4em; }
-body.anim :is(.an-hide, #bigqr) { display: none !important; }
+body.anim .an-hide { display: none !important; }
 body.anim #rosco-ctl .w-keys ~ p.muted.small { display: none !important; }
 /* modo animador: instrucciones como aviso que se cierra tocando (no quedan en el panel) */
 body.anim #app details.howto { display: none !important; }
@@ -3857,7 +3857,7 @@ details.ctl-fold[open] > summary { margin-bottom: 10px; }
    mucho espacio debajo de las bolitas. El orden de salida podría estar mucho más arriba»). Las filas que en el modo
    animador quedan vacías (el QR grande, el botón verde que va fijo abajo, el modo automático, la selección manual que
    pasó a «Opciones») no ocupan lugar. */
-body.anim .row:has(> #bigqr), body.anim .row:not(:has(> :not([hidden]))) { display: none; }
+body.anim .row:not(:has(> :not([hidden]))) { display: none; }
 body.anim .row:has(> .paso-fijo) { display: contents; }
 body.anim #host-bingo .cols > .panel:first-child { padding-bottom: 12px; }
 body.anim #host-bingo .cols { gap: 10px; }
@@ -4196,3 +4196,14 @@ body.lm-on #toast { bottom: calc(var(--lm-h, 110px) + 12px); z-index: 41; }
 .lg-juego p { margin: 0; display: block; }
 .lg-list .lg-juego p span, .lg-list .lg-juego p b { display: inline; white-space: normal; overflow: visible; }
 .lg-list .lg-juego p b { font-size: 4.6vh; }
+
+/* Inicio de la sala en el GC de OBS (Cote, 10 dic): QR grande a un costado y franja «Te invitamos a jugar en la Sala de juegos»
+   con los cinco juegos. Fondo transparente: va encima de la cámara. */
+#si { position: fixed; left: 3vh; right: 3vh; bottom: 4vh; display: flex; align-items: flex-end; gap: 2.4vh; font-family: system-ui, sans-serif; }
+#si .si-qr { flex: 0 0 auto; width: 36vh; padding: 1.6vh 1.6vh 1.2vh; background: #fff; border-radius: 1.6vh; box-shadow: 0 1vh 3vh rgba(0, 0, 0, .35); text-align: center; color: #1a1a1a; }
+#si .si-qr svg, #si .si-qr img { display: block; width: 100%; height: auto; }
+#si .si-qr span { display: block; margin-top: .8vh; font-size: 2.3vh; font-weight: 800; line-height: 1.15; }
+#si .si-band { flex: 1 1 auto; min-width: 0; padding: 2.6vh 3vh; border-radius: 1.6vh; background: rgba(20, 16, 34, .92); color: #fff; }
+#si .si-title { display: block; font-size: 6.2vh; font-weight: 900; line-height: 1.05; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+#si .si-games { display: flex; flex-wrap: wrap; gap: 1.2vh; margin-top: 1.8vh; }
+#si .si-games span { padding: .8vh 1.6vh; border-radius: 99px; background: #ffc400; color: #1a1a1a; font-size: 2.9vh; font-weight: 800; }

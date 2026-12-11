@@ -143,6 +143,9 @@ test('rosco: queda fijo en el GC entre turnos y sale con el ganador o al reinici
   const c = await srv.ok('GET', '/api/carton');
   assert.equal(c.juego, true);
   assert.equal(c.title, 'El Rosko');
+  // Un botón del GC Light tocado en plena pregunta no saca al rosko del GC (regla del 20 nov, Cote 10 dic)
+  await srv.admin.post('/api/light/stage', { local: 'kennedy', show: 'karaoke' });
+  assert.equal((await srv.ok('GET', '/api/light?local=kennedy')).sala, true);
   await act(id, 'pass');
   w = await srv.admin.get(`/api/wheels/${id}`);
   assert.equal(w.turn, 1);
@@ -159,5 +162,7 @@ test('rosco: queda fijo en el GC entre turnos y sale con el ganador o al reinici
   await act(id, 'reset');
   w = await srv.admin.get(`/api/wheels/${id}`);
   assert.equal(w.onGC, false);
+  assert.equal((await srv.ok('GET', '/api/light?local=kennedy')).sala, false); // sin rosko en juego, vuelve a mandar lo último que se tocó
+  await srv.admin.post('/api/light/stage', { local: 'kennedy', show: 'sala' });
   await srv.admin.del(`/api/wheels/${id}`);
 });
