@@ -192,8 +192,11 @@
       if (stage === 'show' || stage === 'cartelera' || stage === 'info') c = await api('GET', `/api/light/cartelera?local=${st.venue}`).catch(() => null);
       let k = null;
       if (stage === 'qr') k = await api('GET', `/api/karaoke?local=${st.venue}`).catch(() => null);
+      // QR GRANDE según la instancia (Cote, 10 dic): con la sala de juegos del local y un juego en curso, invita al juego
+      let j = null;
+      if (stage === 'qr' && st.salaHoy) { j = await api('GET', '/api/carton').catch(() => null); if (!j || !j.juego || j.venue !== st.venue) j = null; }
       if (!alive || n !== seq) return;
-      const sig = JSON.stringify([stage, st.id, st.venue, stage === 'custom' ? st.text : '', c && [c.show, c.current, c.next, c.week, c.blocks, c.month], k && k.list.map((p) => [p.name, p.song]), stage === 'info' ? Math.floor(Date.now() / 9000) : 0, t2on(), stage === 'cartelera' ? st.fondoVideo || '' : '', st.salaHoy]); // t2on: al cambiar de diseño se vuelve a dibujar
+      const sig = JSON.stringify([stage, st.id, st.venue, stage === 'custom' ? st.text : '', c && [c.show, c.current, c.next, c.week, c.blocks, c.month], k && k.list.map((p) => [p.name, p.song]), stage === 'info' ? Math.floor(Date.now() / 9000) : 0, t2on(), stage === 'cartelera' ? st.fondoVideo || '' : '', st.salaHoy, j && [j.title, j.big, j.small]]); // t2on: al cambiar de diseño se vuelve a dibujar
       if (sig === shown) return;
       const wasKaraoke = shown.startsWith('["karaoke"') && shown.endsWith(`,${!!st.salaHoy}]`); // si cambia el QR (sala de juegos), se vuelve a armar
       shown = sig;
@@ -240,6 +243,9 @@
       } else if (stage === 'cartelera') {
         box.innerHTML = `<div class="lg-card lg-week"><div class="lg-head"><small>${esc(c ? c.name : '')}</small><b>${se('📅 Cartelera de la semana')}</b></div>
           ${c && c.week.length ? weekHTML(c) : '<p class="lg-empty">Pronto la cartelera de la semana</p>'}</div>`;
+      } else if (stage === 'qr' && j) {
+        box.innerHTML = `<div class="lg-card lg-qr lg-qrjuego"><div class="lg-qrbox">${qr(joinOf(st))}<b>Escanea el código QR con tu celular</b><span>Pon tu nombre y apellido y participa</span></div>
+          <div class="lg-list"><small>${se('🎮 Estamos jugando')}</small><div class="lg-juego"><b style="--n:${String(j.title || '').length}">${esc(j.title || '')}</b>${j.big ? `<p><span>${esc(j.small || '')}</span> <b>${esc(j.big)}</b></p>` : ''}</div></div></div>`;
       } else if (stage === 'qr') {
         const list = k ? k.list.slice(0, 6) : [];
         box.innerHTML = `<div class="lg-card lg-qr"><div class="lg-qrbox">${qr(joinOf(st))}<b>Escanea el código QR con tu celular</b><span>Pide tu canción de karaoke</span></div>

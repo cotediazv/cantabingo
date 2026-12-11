@@ -1602,6 +1602,9 @@ const cartonInfo = () => {
   const st = roscoLock(db.stage) ? 'rueda' : db.stage;
   const out = { on: !!db.carton.on, stage: st, venue: s ? s.theme || 'frida' : 'frida', title: s ? s.name : 'Sala de juegos', lines: [], big: '', small: '' };
   if (!s) return out;
+  // ¿Hay un juego en curso en pantalla? Lo usa el «QR GRANDE» del GC Light (Cote, 10 dic: «si pongo el GC grande y estamos
+  // en un juego, tiene que ser el GC grande para poder invitarnos al juego»)
+  out.juego = !s.sim && !!juegoEnPantalla(s);
   if (st === 'bingo') {
     const p = db.projects[s.projectId] || {};
     out.title = SALA_LOCAL[s.theme] ? `El Bingo de ${SALA_LOCAL[s.theme]}` : String(s.name || '').replace(/^Los Juegos de /, 'El Bingo de '); // «El Bingo de <local>» no cambia

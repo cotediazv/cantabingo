@@ -4189,3 +4189,10 @@ body.lm-on #toast { bottom: calc(var(--lm-h, 110px) + 12px); z-index: 41; }
 .lm-sc.lm-fams button { min-height: 44px; }
 .lm-fd .lm-auto { flex: none; width: 100%; min-height: 34px; padding: 4px; border-radius: 8px; border: 1px solid #f4bf5a; background: #1d1c2a; color: #f4bf5a; font-size: .75rem; font-weight: 800; }
 .lm-fd .lm-auto.on { background: #f4bf5a; color: #14131c; }
+
+/* QR GRANDE del GC Light con un juego en curso (Code 0, 11 dic: «si pongo el GC grande y estamos en un juego, tiene que ser el GC grande para poder invitarnos al juego») */
+.lg-list > div.lg-juego { display: grid; align-items: start; gap: 1.6vh; padding: 2.4vh 2.6vh; border-radius: 1.6vh; background: var(--gc-pink); }
+.lg-list .lg-juego > b { font-size: clamp(3.6vh, calc(60vh / (var(--n, 12) * .55 + 1)), 7vh); line-height: 1.05; white-space: normal; overflow: visible; text-overflow: clip; }
+.lg-juego p { margin: 0; display: block; }
+.lg-list .lg-juego p span, .lg-list .lg-juego p b { display: inline; white-space: normal; overflow: visible; }
+.lg-list .lg-juego p b { font-size: 4.6vh; }
