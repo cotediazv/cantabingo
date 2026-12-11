@@ -1142,6 +1142,23 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     if ((a0[k].abierto || '') !== (a1[k].abierto || '')) return n + 1;
     return n + Object.keys(CAMPO_TXT).filter((c) => (a0[k][c] || '') !== (a1[k][c] || '')).length;
   }, 0);
+  // El cambio concreto, para la notificación del atajo (Cote, 11 dic: «Sería bueno que la notificación dijera cuál es el
+  // cambio», por ejemplo «Andrés por Juan»): día, local, puesto, quién sale y quién entra
+  const detalleCambios = (a0, a1) => {
+    const out = [];
+    for (const k of Object.keys(a0)) {
+      const [fecha, l] = k.split('|'); const x0 = a0[k]; const x1 = a1[k] || {};
+      const lugar = `${diaTxt(fecha)} ${ETQ[l]}`;
+      if ((x0.abierto || '') !== (x1.abierto || '')) { out.push(`${lugar}: ${x1.abierto === 'sí' ? 'se abre' : 'cerrado'}`); continue; }
+      for (const c of Object.keys(CAMPO_TXT)) {
+        const v0 = x0[c] || ''; const v1 = x1[c] || '';
+        if (v0 === v1) continue;
+        if (c === 'show' || c === 'camNota') out.push(`${lugar} · ${CAMPO_TXT[c]}: ${v0 || '—'} → ${v1 || '—'}`);
+        else out.push(`${lugar} · ${CAMPO_TXT[c]}: ${v0 && v1 ? `sale ${v0}, entra ${v1}` : v1 ? `entra ${v1}` : `sale ${v0}`}`);
+      }
+    }
+    return out;
+  };
   const FRENO = 2;
   P.atajo.pendientes ||= {};
   let atajoCola = Promise.resolve();
@@ -1179,13 +1196,17 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       const { y, m } = mesDe(b.mes);
       const antes = fotoCeldas(y, m); const horAntes = JSON.stringify(P.horarios);
       importar(b);
-      const n = contarCambios(antes, fotoCeldas(y, m)) + (horAntes !== JSON.stringify(P.horarios) ? 1 : 0);
+      const despues = fotoCeldas(y, m);
+      const n = contarCambios(antes, despues) + (horAntes !== JSON.stringify(P.horarios) ? 1 : 0);
+      const det = detalleCambios(antes, despues);
+      if (horAntes !== JSON.stringify(P.horarios)) det.push('horarios de la cartelera');
+      const cuales = det.length ? ` (${det.slice(0, 6).join('; ')}${det.length > 6 ? `; y ${det.length - 6} más` : ''})` : '';
       save();
       const nombre = `${prueba ? '(prueba) ' : ''}${titulo(MESES[m - 1])} ${y}`;
       const c = cambiosMes(y, m);
       const nGlosa = c.sinFoto ? 0 : c.lista.length;
       if (!n && !nGlosa) { resumen.push(`${nombre}: sin cambios.`); continue; }
-      const cuantos = `${n} ${n === 1 ? 'cambio' : 'cambios'}`;
+      const cuantos = `${n} ${n === 1 ? 'cambio' : 'cambios'}${cuales}`;
       // Freno: más de 2 cambios, un mes nuevo o cambios que ya estaban esperando la confirmación de Cote
       if (c.sinFoto || n > FRENO || P.atajo.pendientes[b.mes]) {
         const ya = P.atajo.pendientes[b.mes];
@@ -1196,7 +1217,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
             : `${nombre}: ${cuantos}. Como son más de ${FRENO}, no los envié: revísalos en Programación, pestaña GLOSA, y toca «Enviar los cambios pendientes».`);
         continue;
       }
-      if (!nGlosa) { resumen.push(`${nombre}: ${cuantos} cargados (no cambia nada en la GLOSA).`); continue; }
+      if (!nGlosa) { resumen.push(`${nombre}: ${cuantos} cargados en Programación. No cambia ningún monto, presupuesto ni show de la GLOSA, así que no envié nada (si entró alguien nuevo, revisa que tenga tarifa en Equipo).`); continue; }
       resumen.push(`${nombre}: ${cuantos}; los envío a la GLOSA${prueba ? ' de prueba' : ''}.`);
       aEnviar.push({ y, m, nombre });
     }

@@ -258,6 +258,7 @@ test('atajo: freno con más de 2 cambios, día cerrado y GLOSA de prueba', async
     // 3 personas cambian: no se envía, queda pendiente
     const t1 = await nota(a.entretencion.replace('Oscar', 'Fer').replace('Priss', 'Kony').replace('Gonzalo', 'Nico'));
     assert.match(t1, /más de 2/);
+    assert.match(t1, /sale Oscar, entra Fer/);
     await new Promise((r) => setTimeout(r, 300));
     assert.equal(recibidos.length, 0);
     let at = await (await j('GET', '/api/prog/atajo', null, tok)).json();
@@ -275,7 +276,7 @@ test('atajo: freno con más de 2 cambios, día cerrado y GLOSA de prueba', async
     const cart = c2.cartelera.replace(new RegExp(`(${dia} ${viernes}) - .*Chayanne.*`), '$1 - Cerrado');
     assert.notEqual(cart, c2.cartelera);
     recibidos.length = 0;
-    assert.match(await nota(cart), /1 cambio; los envío/); // cerrar un día cuenta como un cambio
+    assert.match(await nota(cart), /1 cambio \(Vie 4 MK: cerrado\); los envío/); // cerrar un día cuenta como un cambio
     for (let i = 0; i < 50 && !recibidos.length; i++) await new Promise((r) => setTimeout(r, 100));
     const cc = recibidos[0].cambios;
     assert.ok(cc.presupuesto.some((p) => !p.activo)); assert.deepEqual(cc.shows.map((x) => x.nombre), ['']);
@@ -295,7 +296,7 @@ test('atajo: freno con más de 2 cambios, día cerrado y GLOSA de prueba', async
     await j('POST', '/api/prog/glosa/base', { mes: '2026-11' }, tok);
     const nov = await (await j('GET', '/api/prog/archivos?m=2026-11', null, tok)).json();
     recibidos.length = 0;
-    assert.match(await nota(nov.entretencion.replace('Oscar', 'Fer')), /\(prueba\) Noviembre 2026: 1 cambio; los envío a la GLOSA de prueba/);
+    assert.match(await nota(nov.entretencion.replace('Oscar', 'Fer')), /\(prueba\) Noviembre 2026: 1 cambio \([^)]*sale Oscar, entra Fer\); los envío a la GLOSA de prueba/);
     for (let i = 0; i < 50 && !recibidos.length; i++) await new Promise((r) => setTimeout(r, 100));
     assert.equal(recibidos[0].url, '/prueba/');
     // al apagar la prueba, noviembre ya no se toca
