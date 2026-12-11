@@ -22,6 +22,8 @@
   #semdias div { font-family: 'JetBrains Mono', monospace; font-size: .95vw; color: #b9b2a5; text-transform: uppercase; padding: 0 .4vw .3vw; }
   .c-lmv { flex: .5; min-width: 0; }
   .c-jvsd { flex: 1.3; min-width: 0; }
+  /* El viernes tiene los tres locales: columna más ancha para que se vea completo (Cote, 11 dic) */
+  .c-vie { flex: 1.75; min-width: 0; }
   #semanas { flex: 1; display: flex; flex-direction: column; gap: .35vw; min-height: 0; }
   .sem { flex: 1; min-height: 0; }
   .sem.actual { flex: 1.25; }
@@ -42,7 +44,8 @@
   .loc .sh { font-weight: 800; font-size: .95em; line-height: 1.15; }
   .loc .tu { font-size: .9em; line-height: 1.2; color: #e6e0d4; }
   .loc .tu .cm { color: #a9a2b5; }
-  .loc .ln { font-family: 'JetBrains Mono', monospace; font-size: .66em; color: #8d8698; text-transform: uppercase; }
+  .loc .ln { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: .85em; color: #b9b2a5; text-transform: uppercase; margin-right: .25vw; }
+  .loc.MK .ln { color: #47b8e6; } .loc.FRIDA .ln { color: #e0338f; } .loc.TOB .ln { color: #ff6b5f; }
   .loc.cerr2 .ln { color: #ff9a3c; }
   #reloj { background: #17141f; padding: 1vw 1.2vw; position: relative; }
   #logo { position: absolute; top: 1vw; right: 1.2vw; height: 5.2vw; }
@@ -83,10 +86,12 @@
   var CORTO = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   var LOC = { MK: 'Kennedy', FRIDA: 'Frida', TOB: 'Tobalaba' };
+  // Códigos cortos con el show en la misma línea (Cote, 11 dic: «TOB JUEGOS + JESSI CORTÉS»)
+  var COD = { MK: 'MK', FRIDA: 'FR', TOB: 'TOB' };
   var COLOR = { rojo: '#e5413a', naranjo: '#ff9a3c', naranja: '#ff9a3c', verde: '#4cc38a', azul: '#47b8e6', celeste: '#47b8e6', morado: '#a77bf3', dorado: '#f4bf5a', amarillo: '#f4bf5a', rosado: '#e0338f', magenta: '#e0338f' };
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function col(i) { return i < 3 ? 'c-lmv' : 'c-jvsd'; }
+  function col(i) { return i < 3 ? 'c-lmv' : i === 4 ? 'c-vie' : 'c-jvsd'; }
   var h = ''; for (var i = 0; i < 7; i++) h += '<div class="' + col(i) + '">' + CORTO[i] + '</div>';
   $('semdias').innerHTML = h;
 
@@ -112,7 +117,7 @@
   }
   // Lo obvio no se escribe: «Karaoke Night Show» y «Karaoke» van todas las noches
   function showCorto(s) {
-    return String(s || '').replace(/karaoke\s+night\s+show\s*\+?\s*/i, '').replace(/\s*\+\s*karaoke\s*$/i, '').replace(/^\s*\+\s*|\s*\+\s*$/g, '').trim();
+    return String(s || '').replace(/(noche|tarde)\s+de\s+juegos/i, 'Juegos').replace(/karaoke\s+night\s+show\s*\+?\s*/i, '').replace(/\s*\+\s*karaoke\s*$/i, '').replace(/^\s*\+\s*|\s*\+\s*$/g, '').trim();
   }
   var hoyF = '';
   function celda(d) {
@@ -130,9 +135,9 @@
     if (todosCerrados) x += '<div class="cerr">Cerrado</div>';
     else for (i = 0; i < d.locales.length; i++) {
       l = d.locales[i];
-      if (l.cerrado) { x += '<div class="loc cerr2 ' + l.local + '"><div class="ln">' + LOC[l.local] + ' · cerrado</div></div>'; continue; }
+      if (l.cerrado) { x += '<div class="loc cerr2 ' + l.local + '"><div class="ln">' + COD[l.local] + ' · cerrado</div></div>'; continue; }
       var sh = showCorto(l.show);
-      x += '<div class="loc ' + l.local + '"><div class="sh"><span class="ln">' + LOC[l.local] + '</span>' + (sh ? ' ' + esc(sh) : '') + '</div>' + (l.turnos.length ? '<div class="tu">' + turnos(l.turnos) + '</div>' : '') + '</div>';
+      x += '<div class="loc ' + l.local + '"><div class="sh"><span class="ln">' + COD[l.local] + '</span>' + (sh ? ' ' + esc(sh) : '') + '</div>' + (l.turnos.length ? '<div class="tu">' + turnos(l.turnos) + '</div>' : '') + '</div>';
     }
     return x;
   }
@@ -167,7 +172,7 @@
     var cs = document.querySelectorAll('.dia'), i, f;
     for (i = 0; i < cs.length; i++) {
       f = 1; cs[i].style.fontSize = '';
-      while (cs[i].scrollHeight > cs[i].clientHeight + 1 && f > 0.6) { f -= 0.05; cs[i].style.fontSize = f + 'em'; }
+      while (cs[i].scrollHeight > cs[i].clientHeight + 1 && f > 0.45) { f -= 0.05; cs[i].style.fontSize = f + 'em'; }
     }
   }
   // «Hacer switch» (Cote, 11 dic): la planilla dice qué pantalla del sitio poner a pantalla completa
