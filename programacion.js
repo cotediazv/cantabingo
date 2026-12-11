@@ -1029,6 +1029,18 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       const areas = new Set(todasP.filter((k) => k.startsWith(`${g}|`)).map((k) => k.split('|')[3]));
       for (const area of areas) personas.push({ dia: Number(d), local: l, codigo: cod, area, monto: ahora.personas[`${g}|${area}`] || 0, antes: antes.personas[`${g}|${area}`] || 0 });
     }
+    // Lo que cambió en una nota del atajo se manda aunque la foto diga que ya estaba (ver soloLoCambiado)
+    const fz = (P.atajo && P.atajo.forzar && P.atajo.forzar[mes]) || { personas: [], shows: [] };
+    for (const k of fz.personas) {
+      const [d, l, cod, area] = k.split('|');
+      const g = `${d}|${l}|${cod}`;
+      if (grupo[g]) continue;
+      grupo[g] = true;
+      const v1 = ahora.personas[k] || 0;
+      lista.push(`${dia(d)} · ${ETQ[l]} · ${cod} (${AREA_TXT[area] || area}): cambió en la nota → ${v1 ? plata(v1) : 'sin turno'}`);
+      const areas = new Set([...todasP, ...fz.personas].filter((x) => x.startsWith(`${g}|`)).map((x) => x.split('|')[3]));
+      for (const a2 of areas) personas.push({ dia: Number(d), local: l, codigo: cod, area: a2, monto: ahora.personas[`${g}|${a2}`] || 0, antes: antes.personas[`${g}|${a2}`] || 0 });
+    }
     for (const k of new Set([...Object.keys(antes.ppto), ...Object.keys(ahora.ppto)])) {
       const p0 = antes.ppto[k] || { activo: false, banda: false }; const p1 = ahora.ppto[k] || { activo: false, banda: false };
       if (p0.activo === p1.activo && p0.banda === p1.banda) continue;
@@ -1036,11 +1048,11 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       lista.push(`${dia(d)} · ${ETQ[l]} · presupuesto: ${!p1.activo ? 'sin actividad (queda en cero)' : p1.banda ? 'con banda tributo (+$35.000)' : 'con actividad'}`);
       presupuesto.push({ dia: Number(d), local: l, activo: p1.activo, banda: p1.banda, antes: { activo: Boolean(p0.activo), banda: Boolean(p0.banda) } });
     }
-    for (const k of new Set([...Object.keys(antes.shows || {}), ...Object.keys(ahora.shows)])) {
+    for (const k of new Set([...Object.keys(antes.shows || {}), ...Object.keys(ahora.shows), ...fz.shows])) {
       const s0 = (antes.shows || {})[k] || ''; const s1 = ahora.shows[k] || '';
-      if (s0 === s1) continue;
+      if (s0 === s1 && !fz.shows.includes(k)) continue;
       const [d, l] = k.split('|');
-      lista.push(`${dia(d)} · ${ETQ[l]} · show: ${s0 || '—'} → ${s1 || 'sin show'}`);
+      lista.push(s0 === s1 ? `${dia(d)} · ${ETQ[l]} · show: cambió en la nota → ${s1 || 'sin show'}` : `${dia(d)} · ${ETQ[l]} · show: ${s0 || '—'} → ${s1 || 'sin show'}`);
       shows.push({ dia: Number(d), local: l, nombre: s1, antes: s0 });
     }
     return { lista, personas, shows, presupuesto, ahora };
@@ -1049,7 +1061,9 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
   // La GLOSA ya está al día (por ejemplo, Cote la arregló a mano): se toma lo de la plataforma como punto de partida, sin enviar nada
   app.post('/api/prog/glosa/base', auth, (req, res) => {
     const { y, m } = mesDe((req.body || {}).mes);
-    guardarFoto(`${y}-${pad(m)}`, fotoMes(y, m)); save();
+    guardarFoto(`${y}-${pad(m)}`, fotoMes(y, m));
+    if (P.atajo && P.atajo.forzar) delete P.atajo.forzar[`${y}-${pad(m)}`];
+    save();
     res.json({ ok: true });
   });
   app.get('/api/prog/glosa/cambios', auth, (req, res) => {
@@ -1097,6 +1111,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
         const viejo = !(Number(j.version) >= 12);
         if (solo && viejo) throw new Error('El script de la GLOSA es una versión anterior y no sabe aplicar solo los cambios: no se cambió nada. Actualiza el script (pestaña GLOSA, «Actualizar el script») y vuelve a intentar.');
         guardarFoto(a.mes, foto);
+        if (P.atajo && P.atajo.forzar) delete P.atajo.forzar[a.mes];
         envio = { estado: 'listo', mes: a.mes, a: Date.now(), solo, prueba, cambios: solo ? c.lista.length : 0, creada: Boolean(j.creada), aviso: [j.aviso || '', viejo ? 'El script de la GLOSA es una versión anterior: le faltan los últimos cambios (por ejemplo, enviar solo los cambios). Actualiza el script (pestaña GLOSA, «Actualizar el script»).' : ''].filter(Boolean).join(' ') };
       })
       .catch((e) => { envio = { estado: 'error', mes: a.mes, a: Date.now(), solo, prueba, error: clean(e && e.message, 300) || 'No se pudo enviar' }; })
@@ -1168,6 +1183,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
   // registro, no con todos»): se guarda cada nota tal como llegó (una por mes y tipo) y la siguiente se compara con esa;
   // solo se carga lo que cambió entre las dos. La primera vez se guarda como punto de partida, sin cargar nada.
   P.atajo.notas ||= {};
+  P.atajo.forzar ||= {};
   // Una vez (Cote, 11 dic: «Estos 13 pendientes no se envían»): los cambios de noviembre que cargó el atajo quedan en
   // Programación, sin aviso de pendientes, y la GLOSA de prueba los da por enviados
   if (!P.atajo.limpia1112) {
@@ -1185,25 +1201,37 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       if (P.atajo.notas[k] == null) sinRef.push(t); else { prev[t] = P.atajo.notas[k]; nuevo[t] = b[t]; hay = true; }
       P.atajo.notas[k] = b[t];
     }
-    if (!hay) { save(); return { sinRef }; }
+    if (!hay) { save(); return { sinRef, n: 0, det: [] }; }
     const copia = JSON.stringify({ dias: P.dias, horarios: P.horarios, tarifas: P.tarifas, personas: P.personas });
     const volver = () => { const c = JSON.parse(copia); P.dias = c.dias; P.horarios = c.horarios; P.tarifas = c.tarifas; P.personas = c.personas; };
-    let fa; let ha; let fb; let hb; let crudo;
-    try { importar(prev); fa = fotoCeldas(y, m); ha = JSON.parse(JSON.stringify(P.horarios)); } finally { volver(); }
-    try { importar(nuevo); fb = fotoCeldas(y, m); hb = JSON.parse(JSON.stringify(P.horarios)); crudo = JSON.parse(JSON.stringify(P.dias)); } finally { volver(); }
+    let fa; let ha; let fb; let hb; let crudo; let pa; let pb;
+    try { importar(prev); fa = fotoCeldas(y, m); ha = JSON.parse(JSON.stringify(P.horarios)); pa = fotoMes(y, m); } finally { volver(); }
+    try { importar(nuevo); fb = fotoCeldas(y, m); hb = JSON.parse(JSON.stringify(P.horarios)); crudo = JSON.parse(JSON.stringify(P.dias)); pb = fotoMes(y, m); } finally { volver(); }
+    // Lo que cambió en la nota va siempre a la GLOSA (Cote, 11 dic: Danna → Kony no se envió porque la plataforma creía
+    // que la GLOSA ya tenía a Kony): se anotan esas personas y shows, y el próximo envío los manda aunque la foto del
+    // último envío diga que ya estaban; el script escribe solo las celdas que de verdad son distintas
+    const fz = (P.atajo.forzar[b.mes] ||= { personas: [], shows: [] });
     for (const k of Object.keys(fa)) {
       const campos = Object.keys(CAMPO_TXT).filter((c) => (fa[k][c] || '') !== (fb[k][c] || ''));
       if (!campos.length) continue;
       const [f, l] = k.split('|');
+      const dl = `${parse(f).d}|${l}|`;
+      for (const pk of new Set([...Object.keys(pa.personas), ...Object.keys(pb.personas)])) if (pk.startsWith(dl) && (pa.personas[pk] || 0) !== (pb.personas[pk] || 0) && !fz.personas.includes(pk)) fz.personas.push(pk);
+      const sk = `${parse(f).d}|${l}`;
+      if ((pa.shows[sk] || '') !== (pb.shows[sk] || '') && !fz.shows.includes(sk)) fz.shows.push(sk);
       const nueva = (crudo[f] && crudo[f][l]) || {};
       let c = JSON.parse(JSON.stringify((P.dias[f] && P.dias[f][l]) || {}));
       if (campos.includes('abierto')) c = fb[k].abierto === 'sí' ? { ...JSON.parse(JSON.stringify(nueva)), abierto: true } : { abierto: false };
       else for (const x of campos) { if (nueva[x] != null && nueva[x] !== '') c[x] = JSON.parse(JSON.stringify(nueva[x])); else delete c[x]; if (x === 'dj') { if (nueva.extra) c.extra = nueva.extra; else delete c.extra; } }
       setCelda(f, l, c);
     }
-    for (const l of LOCALES) if ((ha[l] || '') !== (hb[l] || '')) { if (hb[l]) P.horarios[l] = hb[l]; else delete P.horarios[l]; }
+    let hor = false;
+    for (const l of LOCALES) if ((ha[l] || '') !== (hb[l] || '')) { hor = true; if (hb[l]) P.horarios[l] = hb[l]; else delete P.horarios[l]; }
     save();
-    return { sinRef };
+    // Lo que Cote cambió es la diferencia entre las dos notas (aunque Programación ya lo tuviera)
+    const det = detalleCambios(fa, fb);
+    if (hor) det.push('horarios de la cartelera');
+    return { sinRef, n: contarCambios(fa, fb) + (hor ? 1 : 0), det };
   }
   let atajoCola = Promise.resolve();
   app.post('/api/prog/notas', express.text({ type: () => true, limit: '2mb' }), async (req, res) => {
@@ -1243,12 +1271,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     const aEnviar = [];
     for (const b of lista) {
       const { y, m } = mesDe(b.mes);
-      const antes = fotoCeldas(y, m); const horAntes = JSON.stringify(P.horarios);
-      const { sinRef } = soloLoCambiado(b);
-      const despues = fotoCeldas(y, m);
-      const n = contarCambios(antes, despues) + (horAntes !== JSON.stringify(P.horarios) ? 1 : 0);
-      const det = detalleCambios(antes, despues);
-      if (horAntes !== JSON.stringify(P.horarios)) det.push('horarios de la cartelera');
+      const { sinRef, n, det } = soloLoCambiado(b);
       const cuales = det.length ? ` (${det.slice(0, 6).join('; ')}${det.length > 6 ? `; y ${det.length - 6} más` : ''})` : '';
       save();
       const nombre = `${prueba ? '(prueba) ' : ''}${titulo(MESES[m - 1])} ${y}`;

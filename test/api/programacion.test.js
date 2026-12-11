@@ -246,6 +246,24 @@ test('atajo de las notas: carga lo que cambió y lo envía a la GLOSA', async ()
     assert.match(await (await fetch(srv.url + `/api/prog/notas?k=${k}`, { method: 'POST', body: conCheck })).text(), /sin cambios/);
     const d4 = await (await j('GET', `/api/prog/mes?m=${mes}`, null, tok)).json();
     assert.equal(d4.fechas.find((x) => x.fecha === fecha).locales.MK.dj, 'Juan');
+    // Caso de Cote (11 dic): la nota pasa de Danna a Kony, pero Programación ya tenía a Kony y la plataforma creía que
+    // la GLOSA también; el cambio de la nota igual se envía (Kony con su monto y Danna en cero)
+    const conDanna = a.entretencion.replace(/Oscar/, 'Danna');
+    await fetch(srv.url + `/api/prog/notas?k=${k}`, { method: 'POST', body: conDanna });
+    for (let i = 0; i < 50; i++) { const e = await (await j('GET', '/api/prog/glosa/estado', null, tok)).json(); if (e.estado !== 'enviando') break; await new Promise((res) => setTimeout(res, 100)); }
+    await j('POST', '/api/prog/celda', { fecha, local: 'MK', celda: { abierto: true, dj: 'Kony' } }, tok);
+    await j('POST', '/api/prog/glosa/base', { mes }, tok);
+    recibidos.length = 0;
+    const t5 = await (await fetch(srv.url + `/api/prog/notas?k=${k}`, { method: 'POST', body: conDanna.replace('Danna', 'Kony') })).text();
+    assert.match(t5, /sale Danna, entra Kony\); los envío a la GLOSA/);
+    let ok5 = false; for (let i = 0; i < 50 && !ok5; i++) { ok5 = recibidos.some((x) => x.cambios); if (!ok5) await new Promise((res) => setTimeout(res, 100)); }
+    assert.ok(ok5, 'el cambio de la nota se envió');
+    const pp = recibidos.find((x) => x.cambios).cambios.personas;
+    assert.ok(pp.some((p) => p.codigo === 'KONY' && p.monto > 0), JSON.stringify(pp));
+    assert.ok(pp.some((p) => p.codigo === 'DANNA' && p.monto === 0), JSON.stringify(pp));
+    // después del envío ya no queda nada forzado
+    for (let i = 0; i < 50; i++) { const e = await (await j('GET', '/api/prog/glosa/estado', null, tok)).json(); if (e.estado !== 'enviando') break; await new Promise((res) => setTimeout(res, 100)); }
+    assert.equal((await (await j('GET', `/api/prog/glosa/cambios?m=${mes}`, null, tok)).json()).lista.length, 0);
   } finally { mock.close(); }
 });
 
