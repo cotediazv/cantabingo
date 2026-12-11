@@ -4189,3 +4189,9 @@ body.lm-on #toast { bottom: calc(var(--lm-h, 110px) + 12px); z-index: 41; }
 .lm-sc.lm-fams button { min-height: 44px; }
 .lm-fd .lm-auto { flex: none; width: 100%; min-height: 34px; padding: 4px; border-radius: 8px; border: 1px solid #f4bf5a; background: #1d1c2a; color: #f4bf5a; font-size: .75rem; font-weight: 800; }
 .lm-fd .lm-auto.on { background: #f4bf5a; color: #14131c; }
+
+/* Revisión de los juegos (11 dic, Paso 1 aprobado por Cote): los avisos («Primero anda al público», «Sin conexión»,
+   «Sorteando en pantalla…») van siempre encima de todo; en el modo animador, arriba de la pantalla (abajo los tapaba el
+   botón verde fijo y los botones de El Rosko) */
+#toast { z-index: 90; }
+body.anim #toast { top: calc(12px + env(safe-area-inset-top)); bottom: auto; font-size: 1.1rem; padding: 12px 20px; border-radius: 14px; }

@@ -509,7 +509,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     res.flushHeaders();
     res.write(`data: ${JSON.stringify(publicState(w))}\n\n`);
     (clients[w.id] ||= new Set()).add(res);
-    const ping = setInterval(() => res.write(': ping\n\n'), 25000);
+    const ping = setInterval(() => res.write('event: p\ndata: 1\n\n'), 25000);
     req.on('close', () => { clearInterval(ping); clients[w.id]?.delete(res); });
     return undefined;
   });

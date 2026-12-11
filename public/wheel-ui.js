@@ -65,14 +65,13 @@
     return () => clearInterval(timer);
   }
   function watch(id, onState, onGone) {
-    const es = new EventSource(`/api/wheels/${id}/events`);
-    es.onmessage = (e) => {
+    // se reconecta sola si se corta (window.liveES en app.js, 11 dic)
+    const es = window.liveES(`/api/wheels/${id}/events`, (e) => {
       const st = JSON.parse(e.data);
       if (st.closed) { es.close(); onGone(); return; }
       st.offset = st.now - Date.now(); // diferencia entre el reloj del servidor y el de este dispositivo
       onState(st);
-    };
-    es.onerror = () => { fetch('/api/wheel-current').then((r) => r.json()).then((d) => { if (!d.wheels.some((w) => w.id === id)) { es.close(); onGone(); } }).catch(() => {}); };
+    }, () => { fetch('/api/wheel-current').then((r) => r.json()).then((d) => { if (!d.wheels.some((w) => w.id === id)) { es.close(); onGone(); } }).catch(() => {}); });
     return () => es.close();
   }
   const openWheels = async () => (await api('GET', '/api/wheel-current').catch(() => ({}))).wheels || [];
@@ -154,7 +153,10 @@
     const TAGS = { g: 'Cultura general', m: 'Música', a: 'Arte', f: 'Fácil' };
     let st = null;
     let lastTurn = null; // para destacar el nombre cuando cambia el turno
-    const act = (action, extra) => api('POST', `/api/wheels/${id}/act`, { action, ...extra }).catch(fail);
+    // El panel usa la respuesta de cada botón (11 dic): aunque el aviso en vivo venga atrasado o cortado, el panel queda
+    // al tiro en el paso que corresponde. Un estado más antiguo que el que ya se mostró no se dibuja.
+    const apply = (s) => { if (!s || !s.players || (st && s.now < st.now)) return; if (s.offset == null) s.offset = s.now - Date.now(); st = s; render(); };
+    const act = (action, extra) => api('POST', `/api/wheels/${id}/act`, { action, ...extra }).then((r) => { apply(r); return r; }).catch(fail);
     // Para leer al partir (pedido de Cote)
     const HOWTO = window.ROSCO_HOWTO; // en app.js: lo usan también los celulares
     app.innerHTML = `<div id="rosco-ctl">${window.readAloud ? window.readAloud('El Rosko', HOWTO) : ''}<div class="cols">
@@ -296,7 +298,7 @@
     };
     document.addEventListener('keydown', onKey);
     const stopClocks = startClocks(() => st);
-    const off = watch(id, (s) => { st = s; render(); }, () => { location.hash = '#/ruedas'; });
+    const off = watch(id, apply, () => { location.hash = '#/ruedas'; });
     return () => { off(); stopClocks(); document.removeEventListener('keydown', onKey); };
   };
 
