@@ -146,6 +146,7 @@
   .anim .wkeys .big { float: left; width: 49%; margin: 0 0 8px; min-height: 72px; font-size: 20px; }
   .anim .wkeys .big + .big { margin-left: 2%; }
   .anim .wkeys .wshow, .anim .wkeys .primary { background: #22b35e; border-color: #22b35e; }
+  .anim .wkeys .wshow.wopt { background: #3b82f6; border-color: #3b82f6; } /* salió solo del GC: volver a ponerlo es opcional (Cote, 11 dic) */
   .anim .wkeys .row { clear: both; }
   .wkeys .wback { display: block; width: 100%; margin: 0 0 8px; font-size: 18px; background: #2a2636; border-color: #6b6580; color: #fff; }
   .anim .wkeys .wback { float: none; min-height: 48px; }
@@ -652,7 +653,7 @@ views.sorteoctl = function (arg) {
   load(); poll = setInterval(load, 4000);
 };
 
-function stepOf(w) { var c = w.players[w.turn]; return !c.active || w.winner || w.tie ? 0 : w.runningSince ? 3 : w.onScreen ? 2 : 1; }
+function stepOf(w) { var c = w.players[w.turn]; return !c.active || w.winner || w.tie ? 0 : w.runningSince ? 3 : w.onScreen || w.ready ? 2 : 1; }
 function roscoLeft(w) { var c = w.players[w.turn]; return w.runningSince ? c.remainingMs - (new Date().getTime() + offset - w.runningSince) : c.remainingMs; }
 var W = null;
 // Panel de El Rosko: se dibuja con el estado del rosko (al leerlo cada 3 s o, al instante, con la respuesta de cada acción)
@@ -679,7 +680,7 @@ function renderRosco(w) {
     if (w.tie && !w.tie.rolling) o += btn('🎲 Desempatar por sorteo', 'tieRosco', '', 'big warn');
     if (w.rankDue && !w.runningSince) o += '<div class="ann" style="padding:12px;border-radius:14px;margin:8px 0"><b style="font-size:20px">📊 Terminaron ' + (w.rankEvery || 2) + ' rondas.</b><br>Antes de la próxima pregunta, despliega el ranking de la Trivia del Rosko en pantalla.</div>' + btn('📊 Terminaron ' + (w.rankEvery || 2) + ' rondas: despliega el ranking de la Trivia (obligatorio)', 'roscoRankOn', '', 'big warn rankdue');
     // «⬅️ Un paso atrás» a la vista, sobre los botones del paso (pedido de Cote, 27 nov): vuelve 1 paso con el tiempo pausado
-    o += '<div class="wkeys">' + btn('⬅️ Un paso atrás', 'wheel', d('x', 'undo'), 'wback', !w.canUndo) + btn(w.onScreen ? '📺 Rosko en pantalla ✓' : '📺 Poner rosko en pantalla', 'roscoShow', '', 'big wshow', step !== 1 || w.rankDue);
+    o += '<div class="wkeys">' + btn('⬅️ Un paso atrás', 'wheel', d('x', 'undo'), 'wback', !w.canUndo) + btn(w.onScreen ? '📺 Rosko en pantalla ✓' : '📺 Poner rosko en pantalla', 'roscoShow', '', 'big wshow' + (step === 2 && !w.onScreen ? ' wopt' : ''), !(step === 1 || (step === 2 && !w.onScreen)) || w.rankDue);
     o += btn(w.runningSince ? '⏱ Pregunta en curso' : '▶ Iniciar pregunta', 'wheel', d('x', 'start'), 'big primary', step !== 2 || w.rankDue);
     o += '<div class="row">' + btn('✔ Correcta', 'wheel', d('x', 'hit'), 'third ok', step !== 3) + btn('✘ Incorrecta', 'wheel', d('x', 'miss'), 'third bad', step !== 3) + btn('↷ Pasa', 'wheel', d('x', 'pass'), 'third warn', step !== 3) + '</div></div>';
     o += '<div class="row">' + (w.players.length > 1 ? btn('Cambiar turno', 'wheel', d('x', 'turn')) : '') + btn('Reiniciar', 'roscoReset', '', 'bad') + (w.fromBank ? btn('↻ Preguntas nuevas', 'newQ') : '') + '</div>';

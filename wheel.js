@@ -16,7 +16,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
   const timers = {}; // id -> temporizador de fin de reloj
   const warns = {}; // id -> avisos de 30 y 10 s del reloj (luces)
   const showTimers = {}; // id -> temporizador del botón «Rosko en pantalla»
-  const SHOW_MS = 6000; // 6 s (pedido de Cote)
+  const SHOW_MS = Number(process.env.ROSKO_SHOW_MS) || 6000; // 6 s (pedido de Cote); ROSKO_SHOW_MS solo para las pruebas
   for (const w of Object.values(db.wheels)) { w.runningSince = null; w.history = []; } // tras reiniciar, el reloj queda en pausa
 
   const str = (v, max, def = '') => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : def);
@@ -65,7 +65,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     const c = w.players[w.turn];
     if (w.runningSince || !active(c)) return;
     w.runningSince = Date.now();
-    timers[w.id] = setTimeout(() => { settle(w); w.onScreen = false; passTurn(w); rankSeen(w); require('./momentos.js').emit('rosko_tiempo'); crown(w); broadcast(w); }, c.remainingMs + 30); // se acabó el reloj (luces); si con eso hay ganador, se celebra
+    timers[w.id] = setTimeout(() => { settle(w); w.onScreen = false; w.ready = false; passTurn(w); rankSeen(w); require('./momentos.js').emit('rosko_tiempo'); crown(w); broadcast(w); }, c.remainingMs + 30); // se acabó el reloj (luces); si con eso hay ganador, se celebra
     // Luces (Cote, 24 nov): con 30 s por delante el fondo pasa a rojo suave y en los últimos 10 s parpadea. Si el reloj
     // parte con menos, el aviso sale apenas después de «rosko_pregunta», para no quedar debajo de él
     const r = c.remainingMs;
@@ -234,8 +234,8 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
           : action === 'pass' ? { kind: 'pass', name: c.name, letter: w.letters[c.current], at: Date.now() } : null;
         c.status[c.current] = action;
         const more = nextLetter(c);
-        if (!more) { settle(w); w.onScreen = false; if (winnerOf(w) < 0) passTurn(w); } // terminó su rosko; si lo completó, la partida se detiene
-        else if (action !== 'hit') { settle(w); w.onScreen = false; passTurn(w); } // fallo o paso: el reloj se detiene siempre y sigue otro, si queda alguno
+        if (!more) { settle(w); w.onScreen = false; w.ready = false; if (winnerOf(w) < 0) passTurn(w); } // terminó su rosko; si lo completó, la partida se detiene
+        else if (action !== 'hit') { settle(w); w.onScreen = false; w.ready = false; passTurn(w); } // fallo o paso: el reloj se detiene siempre y sigue otro, si queda alguno
         // (pedido de Cote: con un fallo o un paso el rosko sale al instante del GC y queda solo el marcador, hasta la próxima pregunta)
         return null;
       }
@@ -257,15 +257,15 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
         return null;
       case 'start':
         if (rankDue(w)) return 'Terminaron 2 rondas: primero despliega el ranking de la Trivia en pantalla';
-        run(w); if (w.runningSince) { w.onScreen = true; w.rankShow = false; w.turnPlayed = true; } return null; // «Iniciar pregunta»: el rosko vuelve al GC
+        run(w); if (w.runningSince) { w.ready = false; w.onScreen = true; w.rankShow = false; w.turnPlayed = true; } return null; // «Iniciar pregunta»: el rosko vuelve al GC
       case 'show': { // botón «Rosko en pantalla» (sin correr el tiempo)
         if (b.on !== false && rankDue(w)) return 'Terminaron 2 rondas: primero despliega el ranking de la Trivia en pantalla';
-        w.onScreen = b.on !== false;
+        w.onScreen = b.on !== false; w.ready = false;
         // Pedido de Cote: si en 6 s no se inicia la pregunta, el rosko sale solo de pantalla y hay que volver a apretarlo
         clearTimeout(showTimers[w.id]);
         if (w.onScreen) {
           const at = w.onScreenAt = Date.now();
-          showTimers[w.id] = setTimeout(() => { if (db.wheels[w.id] && w.onScreen && !w.runningSince && w.onScreenAt === at) { w.onScreen = false; broadcast(w); require('./momentos.js').emit('rosko_pantalla_fin'); } }, SHOW_MS);
+          showTimers[w.id] = setTimeout(() => { if (db.wheels[w.id] && w.onScreen && !w.runningSince && w.onScreenAt === at) { w.onScreen = false; w.ready = true; broadcast(w); require('./momentos.js').emit('rosko_pantalla_fin'); } }, SHOW_MS);
         }
         return null;
       }
@@ -273,7 +273,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
         if (b.on !== false && late(w)) return 'Quedan menos de 60 segundos en total: el ranking de la Trivia se revela al final';
         w.rankShow = b.on !== false; if (w.rankShow) w.plays = []; return null; // botón «Desplegar ranking»: top 10 de la Trivia en pantalla y en el GC (cuenta 2 rondas de nuevo)
       case 'pause': settle(w); return null;
-      case 'turn': remember(w); settle(w); w.onScreen = false; endTurn(w); w.turn = (w.turn + 1) % w.players.length; return null;
+      case 'turn': remember(w); settle(w); w.onScreen = false; w.ready = false; endTurn(w); w.turn = (w.turn + 1) % w.players.length; return null;
       case 'select': {
         const i = clamp(b.index, 0, w.letters.length - 1, -1);
         const p = w.players[clamp(b.player, 0, w.players.length - 1, w.turn)];
@@ -289,10 +289,10 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
         if (!last) return 'No hay nada que deshacer';
         settle(w);
         Object.assign(w, JSON.parse(last));
-        w.reveal = null; w.flash = null; w.winAccepted = false; w.tieWinner = null;
+        w.reveal = null; w.flash = null; w.winAccepted = false; w.tieWinner = null; w.ready = false;
         return null;
       }
-      case 'reset': settle(w); w.onScreen = false; if (w.crowd) { w.crowd.ans = {}; w.crowd.shown = {}; w.crowd.winner = null; } w.winAccepted = false; w.tieWinner = null; w.history = []; w.turn = 0; w.plays = []; w.turnPlayed = false; w.reveal = null; w.players = freshPlayers(w); return null;
+      case 'reset': settle(w); w.onScreen = false; w.ready = false; if (w.crowd) { w.crowd.ans = {}; w.crowd.shown = {}; w.crowd.winner = null; } w.winAccepted = false; w.tieWinner = null; w.history = []; w.turn = 0; w.plays = []; w.turnPlayed = false; w.reveal = null; w.players = freshPlayers(w); return null;
       default: return 'Acción desconocida';
     }
   }
@@ -302,6 +302,8 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
   const publicState = (w) => ({
     id: w.id, name: w.name, letters: w.letters, seconds: w.seconds, turn: w.turn, runningSince: w.runningSince, now: Date.now(),
     onScreen: !!(w.onScreen || w.runningSince), // el rosko se ve en el GC (con el tiempo corriendo o con el botón «Rosko en pantalla»)
+    // El rosko salió solo del GC a los 6 s sin iniciar la pregunta: «Iniciar pregunta» sigue disponible (Cote, 11 dic, P3: «Sí, claro»)
+    ready: !!(w.ready && !w.onScreen && !w.runningSince),
     // Rosko fijo en el GC entre turnos (Cote, 10 dic: «el rosco parpadeaba… se iba, volvía»): con la partida en juego, el rosko
     // queda en el GC aunque cambie el turno; solo cambia el concursante. onScreen sigue igual para los pasos del panel.
     onGC: !!(w.onScreen || w.runningSince || enJuego(w)),

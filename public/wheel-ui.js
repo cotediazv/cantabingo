@@ -145,7 +145,7 @@
   // En qué paso de la pregunta está el panel: 0 sin juego, 1 poner rosco, 2 iniciar pregunta, 3 responder
   // Clase según el largo de la pregunta: solo la usa el diseño nuevo (tema-rosco.css), para agrandar las cortas y achicar las muy largas
   const qLen = (q) => (q.length > 230 ? 'q-xl' : q.length > 150 ? 'q-l' : q.length <= 60 ? 'q-s' : '');
-  const stepOf = (st) => { const c = st.players[st.turn]; return !c.active || st.winner || st.tie ? 0 : st.runningSince ? 3 : st.onScreen ? 2 : 1; };
+  const stepOf = (st) => { const c = st.players[st.turn]; return !c.active || st.winner || st.tie ? 0 : st.runningSince ? 3 : st.onScreen || st.ready ? 2 : 1; }; // ready: el rosko salió solo del GC a los 6 s; «Iniciar pregunta» sigue disponible (Cote, 11 dic)
   views.ruedactl = async (id) => {
     if (!(await isAdmin())) return viewLogin();
     const first = await api('GET', `/api/wheels/${id}`);
@@ -241,7 +241,8 @@
       $('#w-clock').classList.toggle('on', !!st.runningSince);
       $('#w-show').textContent = st.onScreen ? '📺 Rosko en pantalla ✓' : '📺 Poner rosko en pantalla';
       $('#w-show').classList.toggle('on', !!st.onScreen);
-      $('#w-show').disabled = step !== 1 || !!st.rankDue;
+      $('#w-show').classList.toggle('w-opt', step === 2 && !st.onScreen); // salió solo: volver a ponerlo es opcional, el paso que sigue es «Iniciar pregunta»
+      $('#w-show').disabled = !(step === 1 || (step === 2 && !st.onScreen)) || !!st.rankDue; // se puede volver a poner si salió solo
       // Ranking de la Trivia del Rosko (pedido de Cote): se despliega en la pantalla del local y a un costado del GC
       $('#w-rank').disabled = !st.rank && !!st.rankLate; // últimos 60 s: el ranking se revela al final (Cote, 24 nov)
       $('#w-rank').textContent = st.rank ? '🏅 Recoger ranking (está en pantalla)' : st.rankLate ? '🔒 Últimos 60 segundos: el ranking se revela al final' : st.rankDue ? `📊 Terminaron ${st.rankEvery || 2} rondas: despliega el ranking de la Trivia (obligatorio)` : '🏅 Desplegar ranking de la Trivia (top 10)';
@@ -273,7 +274,7 @@
       if (g) act('select', { index: Number(g.dataset.letter), player: Number(g.dataset.player) });
     };
     $('#w-clock').onclick = toggleClock;
-    $('#w-show').onclick = () => { if (stepOf(st) === 1) act('show', { on: true }); };
+    $('#w-show').onclick = () => { if (!st.onScreen && stepOf(st) <= 2 && stepOf(st) > 0) act('show', { on: true }); };
     $('#w-rank').onclick = () => act('rank', { on: !st.rank });
     // Resultados del público en un solo botón verde (pedido de Cote, 25 nov: «hoy son dos procesos, primero la lista y
     // después el ganador, y deberían ser uno»): despliega el ranking final, lo deja 8 s en pantalla y saca al ganador
