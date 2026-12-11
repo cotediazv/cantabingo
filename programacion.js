@@ -7,6 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const express = require('express');
 
 const LOCALES = ['MK', 'TOB', 'FRIDA'];
 const NOMBRE_LOCAL = { MK: 'Mercado Kennedy', TOB: 'Tobalaba', FRIDA: 'Frida Kahlo' };
@@ -1005,25 +1006,24 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     if (c.sinFoto) return res.json({ sinFoto: true });
     res.json({ lista: c.lista });
   });
-  app.post('/api/prog/glosa/enviar', auth, (req, res) => {
-    if (!GLOSA_URL()) return fail(res, 400, 'Primero conecta la GLOSA');
-    if (envio && envio.estado === 'enviando') return res.json(envio);
-    const b = req.body || {};
-    const { y, m } = mesDe(b.mes);
-    const solo = Boolean(b.soloCambios);
+  // Envía un mes a la GLOSA (completo o solo los cambios). Lo usan el botón de la pestaña GLOSA y el atajo de las notas.
+  // Devuelve { code, body }: con code 200, body es el envío en curso; si no, el motivo.
+  function lanzarEnvio(y, m, solo, llenarOpt) {
+    if (!GLOSA_URL()) return { code: 400, body: { error: 'Primero conecta la GLOSA' } };
+    if (envio && envio.estado === 'enviando') return { code: 200, body: envio };
     // Ningún turno extra sale a la GLOSA sin su monto (Cote, 28 nov): se detiene y se pregunta
     const sinMonto = extrasSinMonto(y, m);
-    if (sinMonto.length) return res.status(409).json({ error: `Falta el monto de ${sinMonto.length} ${sinMonto.length === 1 ? 'turno extra' : 'turnos extra'} entre paréntesis`, faltanExtras: sinMonto });
+    if (sinMonto.length) return { code: 409, body: { error: `Falta el monto de ${sinMonto.length} ${sinMonto.length === 1 ? 'turno extra' : 'turnos extra'} entre paréntesis`, faltanExtras: sinMonto } };
     const c = solo ? cambiosMes(y, m) : null;
-    if (solo && c.sinFoto) return fail(res, 400, 'Todavía no hay un envío completo de este mes con la plataforma: primero usa «Enviar y llenar el mes».');
-    if (solo && !c.lista.length) return fail(res, 400, 'No hay cambios desde el último envío.');
+    if (solo && c.sinFoto) return { code: 400, body: { error: 'Todavía no hay un envío completo de este mes con la plataforma: primero usa «Enviar y llenar el mes».' } };
+    if (solo && !c.lista.length) return { code: 400, body: { error: 'No hay cambios desde el último envío.', sinCambios: true } };
     const foto = solo ? c.ahora : fotoMes(y, m);
     const a = foto.a;
     envio = { estado: 'enviando', mes: a.mes, desde: Date.now(), solo, cambios: solo ? c.lista.length : 0 };
     // La GLOSA manda en los shows (Cote, 4 dic: «los shows escritos a mano no debería ir más y debería ser automático»):
     // no se envían nombres de shows ni montos. La fila SHOW queda solo para marcar el día con actividad y la batería (BANDA).
     const filas = a.filas.map((f) => (String(f[2]).toUpperCase() === 'SHOW' ? [f[0], f[1], 'SHOW', '', ...f.slice(4)] : f));
-    const datos = { clave: P.glosa.clave, pestana: a.pestana, anterior: a.anterior, b8: a.b8, filas, detalle: a.detalle, shows: [], bloques: a.bloques, mes: a.mesNum, anio: a.anio, llenar: !solo && b.llenar !== false };
+    const datos = { clave: P.glosa.clave, pestana: a.pestana, anterior: a.anterior, b8: a.b8, filas, detalle: a.detalle, shows: [], bloques: a.bloques, mes: a.mesNum, anio: a.anio, llenar: !solo && llenarOpt !== false };
     // Un script anterior no conoce «cambios» y, con llenar en falso, solo reescribe la hoja TURNOS: no pisa nada
     if (solo) datos.cambios = { personas: c.personas, shows: [], presupuesto: c.presupuesto };
     // La GLOSA manda (Cote, 4 dic): solo se envía con el script versión 14, que no pisa lo escrito a mano. Uno anterior
@@ -1045,8 +1045,90 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       })
       .catch((e) => { envio = { estado: 'error', mes: a.mes, a: Date.now(), solo, error: clean(e && e.message, 300) || 'No se pudo enviar' }; })
       .finally(() => { P.glosa.ultimo = envio; save(); });
-    res.json(envio);
+    return { code: 200, body: envio };
+  }
+  app.post('/api/prog/glosa/enviar', auth, (req, res) => {
+    const b = req.body || {};
+    const { y, m } = mesDe(b.mes);
+    const r = lanzarEnvio(y, m, Boolean(b.soloCambios), b.llenar);
+    res.status(r.code).json(r.body);
   });
+  // ---------- Atajo del iPhone (pedido de Cote, 10 dic: «si yo cambiara algo en este texto de blog de notas,
+  // automáticamente el programa actualiza el script e inmediatamente llega a la glosa y se arregla») ----------
+  // El atajo junta las notas de Cote («12 cartelera de diciembre 2026», «12 turnos entretención…», «12 turnos cámara y
+  // edición…») y las manda aquí con una clave propia del atajo (se genera sola y se ve en la pestaña GLOSA; nunca va en el
+  // repositorio). Se carga lo que cambió (meses de este en adelante), los shows siguen saliendo de la GLOSA y se envían
+  // solo los cambios, que no pisan lo escrito a mano (script v14).
+  P.atajo ||= {};
+  if (!P.atajo.clave) { P.atajo.clave = crypto.randomBytes(16).toString('hex'); save(); }
+  function partirNotas(texto) {
+    const notas = []; let cur = null;
+    for (const raw of String(texto || '').replace(/\r/g, '').split('\n')) {
+      const s = raw.trim();
+      const t = s.match(/^(\d{1,2})\s+(cartelera|turnos)\b(.*)$/i);
+      if (t && Number(t[1]) >= 1 && Number(t[1]) <= 12) {
+        const resto = plain(t[3]);
+        const tipo = /^CARTELERA$/i.test(t[2]) ? 'cartelera' : /ENTRETEN/.test(resto) ? 'entretencion' : /CAM|EDIT/.test(resto) ? 'camaras' : '';
+        const yy = (resto.match(/(\d{4}|\d{2})\s*$/) || [])[1];
+        cur = tipo ? { tipo, m: Number(t[1]), y: yy ? (yy.length === 2 ? 2000 + Number(yy) : Number(yy)) : 0, lineas: [raw] } : null;
+        if (cur) notas.push(cur);
+        continue;
+      }
+      if (/^textos\s+publicaciones/i.test(s)) { cur = null; continue; } // esa nota no es de turnos
+      if (cur) cur.lineas.push(raw);
+    }
+    return notas;
+  }
+  const esperarEnvio = async () => { for (let i = 0; i < 400 && envio && envio.estado === 'enviando'; i++) await new Promise((r) => setTimeout(r, 1000)); };
+  const diffCeldas = (a0, a1) => Object.keys(a0).filter((k) => Object.keys(CAMPO_TXT).some((c) => c !== 'show' && (a0[k][c] || '') !== (a1[k][c] || ''))).length;
+  let atajoCola = Promise.resolve();
+  app.post('/api/prog/notas', express.text({ type: () => true, limit: '2mb' }), async (req, res) => {
+    const k = String(req.query.k || req.get('x-atajo') || '');
+    const ok = k.length === P.atajo.clave.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(P.atajo.clave));
+    if (!ok) return res.status(401).type('text/plain').send('Clave del atajo incorrecta');
+    let texto = typeof req.body === 'string' ? req.body : req.body && typeof req.body.texto === 'string' ? req.body.texto : '';
+    try { const j = JSON.parse(texto); if (j && typeof j.texto === 'string') texto = j.texto; } catch { /* texto plano */ }
+    const hoy = new Date(Date.now() - 3 * 3600e3); const desde = hoy.getUTCFullYear() * 12 + hoy.getUTCMonth() + 1;
+    const meses = {};
+    for (const n of partirNotas(texto)) {
+      const y = n.y || hoy.getUTCFullYear();
+      if (y * 12 + n.m < desde) continue; // meses que ya pasaron: no se tocan
+      const b = (meses[`${y}-${pad(n.m)}`] ||= { mes: `${y}-${pad(n.m)}` });
+      b[n.tipo] = (b[n.tipo] ? `${b[n.tipo]}\n` : '') + n.lineas.join('\n');
+    }
+    const lista = Object.values(meses).sort((a, b) => a.mes.localeCompare(b.mes));
+    if (!lista.length) return res.type('text/plain').send('No encontré notas de turnos o cartelera de este mes en adelante. No cambié nada.');
+    const resumen = [];
+    const aEnviar = [];
+    for (const b of lista) {
+      const { y, m } = mesDe(b.mes);
+      const antes = fotoCeldas(y, m); const horAntes = JSON.stringify(P.horarios);
+      importar(b);
+      await desdeGlosa(y, m).catch(() => 0); // los shows los manda la GLOSA
+      const n = diffCeldas(antes, fotoCeldas(y, m)) + (horAntes !== JSON.stringify(P.horarios) ? 1 : 0);
+      save();
+      const nombre = `${titulo(MESES[m - 1])} ${y}`;
+      if (!n) { resumen.push(`${nombre}: sin cambios.`); continue; }
+      resumen.push(`${nombre}: ${n} ${n === 1 ? 'cambio cargado' : 'cambios cargados'}; los envío a la GLOSA.`);
+      aEnviar.push({ y, m, nombre });
+    }
+    P.atajo.ultimo = { a: Date.now(), resumen: resumen.join(' ') }; save();
+    res.type('text/plain').send(resumen.join('\n'));
+    // Los envíos van uno tras otro, en segundo plano (la GLOSA puede tardar minutos)
+    atajoCola = atajoCola.then(async () => {
+      for (const x of aEnviar) {
+        await esperarEnvio();
+        let r = lanzarEnvio(x.y, x.m, true);
+        // Mes sin envío anterior: si la pestaña no existe, se crea (si ya existe, el script no toca nada y lo avisa)
+        if (r.code === 400 && /envío completo/.test(r.body.error || '')) r = lanzarEnvio(x.y, x.m, false);
+        if (r.code === 200) await esperarEnvio();
+        const fin = r.code === 200 ? envio : { estado: 'error', error: r.body.error };
+        const txt = fin.estado === 'listo' ? `${x.nombre}: enviado a la GLOSA.${fin.aviso ? ` ${fin.aviso}` : ''}` : r.body.sinCambios ? `${x.nombre}: la GLOSA ya estaba al día.` : `${x.nombre}: no se pudo enviar a la GLOSA: ${fin.error || 'sin respuesta'}`;
+        P.atajo.ultimo = { a: Date.now(), resumen: `${P.atajo.ultimo.resumen} ${txt}` }; save();
+      }
+    }).catch(() => {});
+  });
+  app.get('/api/prog/atajo', auth, (req, res) => res.json({ url: `${/^(localhost|127\.)/.test(req.get('host')) ? req.protocol : 'https'}://${req.get('host')}/api/prog/notas?k=${P.atajo.clave}`, ultimo: P.atajo.ultimo || null }));
   app.get('/api/prog/glosa/estado', auth, (_req, res) => res.json(envio || P.glosa.ultimo || { estado: 'nada' }));
   // Lee la hoja TURNOS de la GLOSA y la compara con lo que hay en la plataforma
   app.get('/api/prog/glosa/leer', auth, async (req, res) => {

@@ -203,3 +203,45 @@ test('shows desde la GLOSA: se leen solos y no se envían', async () => {
     assert.equal((await est()).estado, 'error'); assert.equal(recibido, null);
   } finally { mock.close(); }
 });
+
+// Atajo del iPhone (Cote, 10 dic): las notas llegan con la clave del atajo, se carga lo que cambió y se envían solo los cambios
+test('atajo de las notas: carga lo que cambió y lo envía a la GLOSA', async () => {
+  const http = require('http');
+  const recibidos = [];
+  const mock = http.createServer((req, res) => {
+    res.setHeader('content-type', 'application/json');
+    if (req.method === 'POST') { let b = ''; req.on('data', (c) => { b += c; }); req.on('end', () => { recibidos.push(JSON.parse(b)); res.end(JSON.stringify({ ok: true, version: 14 })); }); return; }
+    res.end(JSON.stringify({ ok: true, version: 14, filas: [] }));
+  });
+  await new Promise((r) => mock.listen(0, r));
+  const srv = await startServer({ env: { PROG_GLOSA_TEST_URL: `http://localhost:${mock.address().port}/script` } });
+  srvs.push(srv);
+  try {
+    const j = (m, p, b, t) => fetch(srv.url + p, { method: m, headers: { 'Content-Type': 'application/json', 'x-prog': t || '' }, body: b ? JSON.stringify(b) : undefined });
+    const tok = (await (await j('POST', '/api/prog/login', ADMIN)).json()).token;
+    const h = new Date(Date.now() - 3 * 3600e3); const y = h.getUTCFullYear(); const m = h.getUTCMonth() + 1; const mes = `${y}-${String(m).padStart(2, '0')}`;
+    const viernes = [...Array(28)].map((_, i) => new Date(Date.UTC(y, m - 1, i + 1))).find((d) => d.getUTCDay() === 5).getUTCDate();
+    const fecha = `${mes}-${String(viernes).padStart(2, '0')}`;
+    await j('POST', '/api/prog/tarifas', { tarifas: [{ persona: '*', rol: 'dj', local: '*', dia: '*', monto: 1000 }] }, tok);
+    await j('POST', '/api/prog/celda', { fecha, local: 'MK', celda: { abierto: true, dj: 'Oscar' } }, tok);
+    await j('POST', '/api/prog/glosa/base', { mes }, tok);
+    const at = await (await j('GET', '/api/prog/atajo', null, tok)).json();
+    const k = at.url.split('k=')[1];
+    const a = await (await j('GET', `/api/prog/archivos?m=${mes}`, null, tok)).json();
+    // sin la clave, nada
+    assert.equal((await fetch(srv.url + '/api/prog/notas?k=mala', { method: 'POST', body: a.entretencion })).status, 401);
+    // Cote cambia en la nota a Oscar por Fer; la nota de otro texto no cuenta
+    const nota = a.entretencion.replace(/Oscar/, 'Fer') + '\nTextos Publicaciones\nHola Oscar';
+    const r = await fetch(srv.url + `/api/prog/notas?k=${k}`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: nota });
+    assert.equal(r.status, 200);
+    assert.match(await r.text(), /1 cambio cargado/);
+    let ok = false; for (let i = 0; i < 50 && !ok; i++) { ok = recibidos.some((x) => x.cambios); if (!ok) await new Promise((res) => setTimeout(res, 100)); }
+    assert.ok(ok, 'se envió a la GLOSA');
+    const env = recibidos.find((x) => x.cambios);
+    assert.ok(env.cambios.personas.some((p) => p.codigo === 'FER' && p.monto > 0));
+    const d = await (await j('GET', `/api/prog/mes?m=${mes}`, null, tok)).json();
+    assert.equal(d.fechas.find((x) => x.fecha === fecha).locales.MK.dj, 'Fer');
+    // la misma nota otra vez: sin cambios
+    assert.match(await (await fetch(srv.url + `/api/prog/notas?k=${k}`, { method: 'POST', body: nota })).text(), /sin cambios/);
+  } finally { mock.close(); }
+});
