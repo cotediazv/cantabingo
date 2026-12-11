@@ -214,11 +214,11 @@ function $(id) { return document.getElementById(id); }
 function h(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function many(n, one, more) { return n + ' ' + (n === 1 ? one : more); } // «1 acierto», «2 aciertos»
 var msgT = null;
-function toast(t) { var m = $('msg'); m.innerHTML = h(t); m.style.display = t ? 'block' : 'none'; clearTimeout(msgT); if (t) msgT = setTimeout(function () { m.style.display = 'none'; }, 4000); }
+function toast(t) { if (t === DUP) t = ''; var m = $('msg'); m.innerHTML = h(t); m.style.display = t ? 'block' : 'none'; clearTimeout(msgT); if (t) msgT = setTimeout(function () { m.style.display = 'none'; }, 4000); }
 // Revisión de los juegos (11 dic, Paso 1 aprobado por Cote): un paso que ya va en camino no se manda dos veces (el segundo
 // toque espera la misma respuesta), tiempo límite de 10 s («Sin conexión, intenta de nuevo») y, si el servidor dice que
 // el mismo paso se repitió desde este panel (doble toque), no se muestra ningún aviso
-var enCamino = {};
+var enCamino = {}; var DUP = 'Ese paso ya se hizo (doble toque)';
 function api(metodo, ruta, datos, listo) {
   var clave = metodo !== 'GET' ? metodo + ' ' + ruta + ' ' + (datos ? JSON.stringify(datos) : '') : '';
   if (clave && enCamino[clave]) { if (listo) enCamino[clave].push(listo); return; }
@@ -228,14 +228,14 @@ function api(metodo, ruta, datos, listo) {
   x.setRequestHeader('Content-Type', 'application/json');
   if (token) x.setRequestHeader('x-admin', token);
   x.setRequestHeader('x-panel', PANEL_ID); // el servidor no hace dos veces el mismo paso si lo mandan dos paneles a la vez
-  x.timeout = 10000;
+  x.timeout = /^\/api\/(sessions\/[^\/]+\/host\/[a-z]+|wheels\/[^\/]+\/act|desafio\/host|enpie\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/.test(ruta) ? 10000 : 30000; // 10 s solo los pasos de los juegos (el karaoke espera a la planilla)
   x.onreadystatechange = function () {
     if (x.readyState !== 4) return;
     var r = null;
     try { r = JSON.parse(x.responseText); } catch (e) { r = null; }
     if (r && r.now) offset = r.now - new Date().getTime();
-    if (x.status === 401 && ruta.indexOf('/api/login') < 0) { token = ''; go('#/login'); return; }
-    if (x.status === 409 && r && r.dup) { if (listo) listo('', null); return; } // doble toque: sin aviso
+    if (x.status === 401 && ruta.indexOf('/api/login') < 0) { if (clave) delete enCamino[clave]; token = ''; go('#/login'); return; }
+    if (x.status === 409 && r && r.dup) { if (listo) listo(DUP, null); return; } // doble toque: cuenta como error, pero sin aviso
     if (listo) listo(x.status >= 200 && x.status < 300 ? null : ((r && r.error) || 'Sin conexión, intenta de nuevo'), r);
   };
   x.ontimeout = function () { if (listo) listo('Sin conexión, intenta de nuevo', null); };

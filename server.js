@@ -339,8 +339,10 @@ app.use((req, res, next) => {
   if (lastStep && lastStep.sig === sig && lastStep.panel !== panel && now - lastStep.at < 3000) return res.status(409).json({ error: 'Ese paso ya se hizo desde el otro panel' });
   // Doble toque en el mismo panel (11 dic, revisión de los juegos: dos toques en «Correcta» marcaban dos letras; en el
   // bingo sacaban dos números): el mismo paso desde el mismo panel antes de 1,2 s no se hace, y el panel no muestra aviso
-  if (lastStep && lastStep.sig === sig && lastStep.panel === panel && now - lastStep.at < DUP_MS) return res.status(409).json({ error: 'Ese paso ya se hizo', dup: true });
-  lastStep = { sig, panel, at: now };
+  // («Un paso atrás» sí se puede repetir seguido: a veces hay dos marcas equivocadas)
+  if (lastStep && lastStep.sig === sig && lastStep.panel === panel && now - lastStep.at < DUP_MS && !/"action":"undo"/.test(sig)) return res.status(409).json({ error: 'Ese paso ya se hizo', dup: true });
+  // se anota solo si el paso se hizo: un paso que el juego rechazó (con su aviso) se puede volver a intentar al tiro
+  res.on('finish', () => { if (res.statusCode < 300) lastStep = { sig, panel, at: now }; });
   return next();
 });
 // Programación KRB (Code 3): plataforma aparte para la cartelera y los turnos (va antes de las páginas de la sala)

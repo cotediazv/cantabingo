@@ -38,14 +38,16 @@ const PANEL_ID = rnd(6);
 // (1) un paso que ya va en camino no se manda dos veces (doble toque): el segundo toque espera la misma respuesta;
 // (5) tiempo límite de 10 s: con wifi malo la consulta no queda colgada y el botón no queda gris para siempre;
 // si el servidor dice que el mismo paso se repitió desde este mismo panel (doble toque), no se muestra ningún aviso
-const API_MS = 10000;
+// 10 s solo para los pasos de los juegos; el karaoke espera a la planilla de Google (hasta 25 s) y el respaldo a Drive
+const STEP_URL = /^\/api\/(sessions\/[^/]+\/host\/[a-z]+|wheels\/[^/]+\/act|desafio\/host|enpie\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/;
+const apiMs = (url) => (STEP_URL.test(url) ? 10000 : /^\/api\/respaldo/.test(url) ? 90000 : 30000);
 const inFlight = new Map();
 async function api(method, url, body) {
   const key = method !== 'GET' ? `${method} ${url} ${body ? JSON.stringify(body) : ''}` : '';
   if (key && inFlight.has(key)) return inFlight.get(key);
   const p = (async () => {
     const ctl = typeof AbortController === 'function' ? new AbortController() : null;
-    const t = ctl ? setTimeout(() => ctl.abort(), API_MS) : null;
+    const t = ctl ? setTimeout(() => ctl.abort(), apiMs(url.split('?')[0])) : null;
     let res;
     try {
       res = await fetch(url, {
@@ -101,11 +103,11 @@ window.liveES = (url, onMsg, onErr) => {
 (() => {
   let last = null;
   document.addEventListener('click', (e) => {
-    if (!e.isTrusted || !store.get('adminToken') || document.body.classList.contains('full')) return;
+    if (!e.isTrusted || !store.get('adminToken') || document.body.classList.contains('full') || /^#\/(kids|jugar|l\/)/.test(location.hash)) return;
     const now = performance.now();
     const b = e.target.closest && e.target.closest('button, a.btn, [data-act], [data-do], [data-ep]');
     if (!b || b.matches('input, select, textarea, summary, label')) { window.__tapAt = now; return; }
-    const near = last && now - last.t < 600 && Math.abs(e.clientX - last.x) < 40 && Math.abs(e.clientY - last.y) < 40;
+    const near = e.detail !== 0 && last && now - last.t < 600 && Math.abs(e.clientX - last.x) < 40 && Math.abs(e.clientY - last.y) < 40; // con el teclado (detail 0) no hay «lugar»
     const fresh = b === window.__pasoCur && now - (window.__pasoAt || 0) < 600;
     if (near || fresh) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     last = { t: now, x: e.clientX, y: e.clientY }; window.__tapAt = now;
@@ -3169,7 +3171,7 @@ if (new URLSearchParams(location.search).has('diag')) {
   const pick0 = pick;
   pick = () => { pick0(); const k = keyOf(cur); if (k !== key) { key = k; const now = performance.now(); window.__pasoAt = now - (window.__tapAt || -1e9) > 1500 ? now : 0; } window.__pasoCur = cur; };
   // al redibujarse un panel el botón nuevo queda fijo antes de que se pinte la pantalla (sin saltos)
-  new MutationObserver(() => { if (!queued) pick(); }).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'class', 'open'] });
+  new MutationObserver(() => { if (!queued) pick(); }).observe(app, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'class', 'open', 'href', 'data-act', 'data-do', 'data-ep', 'data-id', 'data-x'] });
   window.addEventListener('resize', later);
 })();
 
