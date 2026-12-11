@@ -598,7 +598,7 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
     document.getElementById('psave').onclick = function () { api('POST', '/api/prog/personas', { personas: leerPersonas() }).then(function (j) { S.data.personas = j.personas; aviso('Equipo guardado'); cargar(); }).catch(function (e) { aviso(e.message); }); };
     document.getElementById('tadd').onclick = function () { S.data.tarifas = leerTarifas(); S.data.tarifas.push({ persona: '*', rol: 'ent', local: '*', dia: '*', monto: 0 }); pintar(); };
     document.querySelectorAll('[data-tdel]').forEach(function (b) { b.onclick = function () { S.data.tarifas = leerTarifas(); S.data.tarifas.splice(Number(b.dataset.tdel), 1); pintar(); }; });
-    document.getElementById('tsave').onclick = function () { api('POST', '/api/prog/tarifas', { tarifas: leerTarifas() }).then(function (j) { S.data.tarifas = j.tarifas; aviso('Tarifas guardadas'); cargar(); }).catch(function (e) { aviso(e.message); }); };
+    document.getElementById('tsave').onclick = function () { api('POST', '/api/prog/tarifas', { tarifas: leerTarifas() }).then(function (j) { S.data.tarifas = j.tarifas; aviso('Tarifas guardadas' + (j.glosa ? '. ' + j.glosa : '')); cargar(); }).catch(function (e) { aviso(e.message); }); };
     document.getElementById('hsave').onclick = function () { var b = {}; document.querySelectorAll('[data-h]').forEach(function (t) { b[t.dataset.h] = t.value; }); api('POST', '/api/prog/horarios', b).then(function () { aviso('Horarios guardados'); cargar(); }).catch(function (e) { aviso(e.message); }); };
   }
 

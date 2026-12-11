@@ -140,7 +140,7 @@ test('órdenes de Cote del 1 dic: Fer entre paréntesis no se paga, sin aviso de
 
 // Desde el 11 dic manda la nota (Cote: «el que manda es… la nota… Tanto show como turnos»): la plataforma ya no toma los
 // shows de la GLOSA y los envía (sin monto ni «a nombre de»), solo con el script versión 15
-test('manda la nota: los shows van a la GLOSA sin montos y solo con el script v15', async () => {
+test('manda la nota: los shows van a la GLOSA sin montos, con quien cobra, y solo con el script v15', async () => {
   const http = require('http');
   let glosaVersion = 14; let recibido = null;
   const mock = http.createServer((req, res) => {
@@ -171,17 +171,18 @@ test('manda la nota: los shows van a la GLOSA sin montos y solo con el script v1
     await j('POST', '/api/prog/glosa/enviar', { mes: '2026-12' }, tok);
     assert.equal((await est()).estado, 'listo');
     const sh = recibido.filas.filter((f) => f[2] === 'SHOW');
-    assert.ok(sh.some((f) => f[0] === '4' && f[3] === 'PIANO MAN'));
-    assert.ok(sh.some((f) => f[0] === '5' && f[3] === 'BON JOVI' && f[4] === 'BANDA'));
+    // quien cobra va entre paréntesis (Cote, 11 dic: Azúcar Producciones); el monto nunca
+    assert.ok(sh.some((f) => f[0] === '4' && f[3] === 'PIANO MAN (X)'));
+    assert.ok(sh.some((f) => f[0] === '5' && f[3] === 'BON JOVI (PRODUCTORA)' && f[4] === 'BANDA'));
     assert.deepEqual(recibido.shows, []);
-    assert.doesNotMatch(JSON.stringify(recibido.filas), /Productora|"X"|100/);
+    assert.doesNotMatch(JSON.stringify(recibido.filas), /100/);
     // cambia el show en la plataforma: «solo los cambios» lo manda con lo que había antes
     const c5 = d.fechas.find((x) => x.fecha === '2026-12-05').locales.MK;
     await j('POST', '/api/prog/celda', { fecha: '2026-12-05', local: 'MK', celda: { ...c5, show: { tipo: 'doble', nombre: 'Chayanne' } } }, tok);
     recibido = null;
     await j('POST', '/api/prog/glosa/enviar', { mes: '2026-12', soloCambios: true }, tok);
     assert.equal((await est()).estado, 'listo');
-    assert.deepEqual(recibido.cambios.shows, [{ dia: 5, local: 'MK', nombre: 'CHAYANNE', antes: 'BON JOVI' }]);
+    assert.deepEqual(recibido.cambios.shows, [{ dia: 5, local: 'MK', nombre: 'CHAYANNE', antes: 'BON JOVI (PRODUCTORA)' }]);
     assert.ok(recibido.cambios.presupuesto.some((p) => p.dia === 5 && !p.banda && p.antes.banda)); // sin batería
     assert.equal(recibido.origen, 'Programación');
   } finally { mock.close(); }
@@ -381,6 +382,47 @@ test('atajo: freno con más de 2 cambios, día cerrado y GLOSA de prueba', async
 });
 
 // Tablero del Smart TV de Cote (11 dic): 4 semanas con lo de Programación, sus días en dorado y la planilla de Duet
+// Cote, 11 dic: Nico, DJ de medio turno los jueves en Kennedy, va entre paréntesis y cobra lo mismo; el show va a la
+// GLOSA con quien cobra entre paréntesis (Azúcar Producciones)
+test('turno extra con tarifa exacta y show con quien cobra: se envían solos', async () => {
+  const http = require('http');
+  const recibidos = [];
+  const mock = http.createServer((req, res) => {
+    res.setHeader('content-type', 'application/json');
+    if (req.method === 'POST') { let b = ''; req.on('data', (c) => { b += c; }); req.on('end', () => { const x = JSON.parse(b); if (x.nota) return res.end(JSON.stringify({ ok: true, version: 16, nota: true })); recibidos.push(x); res.end(JSON.stringify({ ok: true, version: 16 })); }); return; }
+    res.end(JSON.stringify({ ok: true, version: 16, filas: [] }));
+  });
+  await new Promise((r) => mock.listen(0, r));
+  const srv = await startServer({ env: { PROG_GLOSA_TEST_URL: `http://127.0.0.1:${mock.address().port}/script` } });
+  srvs.push(srv);
+  try {
+    const j = (m, p, b, t) => fetch(srv.url + p, { method: m, headers: { 'Content-Type': 'application/json', 'x-prog': t || '' }, body: b ? JSON.stringify(b) : undefined });
+    const tok = (await (await j('POST', '/api/prog/login', ADMIN)).json()).token;
+    const h = new Date(Date.now() - 3 * 3600e3); const y = h.getUTCFullYear(); const m = h.getUTCMonth() + 1; const mes = `${y}-${String(m).padStart(2, '0')}`;
+    const jueves = [...Array(28)].map((_, i) => new Date(Date.UTC(y, m - 1, i + 1))).find((d) => d.getUTCDay() === 4).getUTCDate();
+    const fecha = `${mes}-${String(jueves).padStart(2, '0')}`;
+    const t0 = [{ persona: '*', rol: 'ent', local: '*', dia: '*', monto: 1000 }];
+    await j('POST', '/api/prog/tarifas', { tarifas: t0 }, tok);
+    await j('POST', '/api/prog/celda', { fecha, local: 'MK', celda: { abierto: true, dj: 'Fer (Nico)', animador: 'Gonzalo', show: { tipo: 'otro', nombre: 'Especial Divas', artista: 'Nurys', persona: 'Prod Uno' } } }, tok);
+    let r = await (await j('GET', `/api/prog/mes?m=${mes}`, null, tok)).json();
+    const pg = r.fechas.find((x) => x.fecha === fecha).locales.MK.pagos;
+    assert.ok(pg.some((p) => p.codigo === 'NICO' && p.extra && p.falta), JSON.stringify(pg)); // sin tarifa exacta, a mano
+    await j('POST', '/api/prog/glosa/base', { mes }, tok);
+    // la tarifa general no vale para el extra; la exacta (persona, local y día) sí, y se envía sola
+    const t1 = await (await j('POST', '/api/prog/tarifas', { tarifas: [...t0, { persona: 'Nico', rol: 'ent', local: 'MK', dia: '4', monto: 600 }] }, tok)).json();
+    assert.match(t1.glosa, /envío 1 cambio a la GLOSA/);
+    for (let i = 0; i < 50 && !recibidos.length; i++) await new Promise((r2) => setTimeout(r2, 100));
+    assert.deepEqual(recibidos[0].cambios.personas.map((p) => [p.codigo, p.monto]), [['NICO', 600]]);
+    for (let i = 0; i < 50; i++) { const e = await (await j('GET', '/api/prog/glosa/estado', null, tok)).json(); if (e.estado !== 'enviando') break; await new Promise((r2) => setTimeout(r2, 100)); }
+    // quien cobra el show cambia: va entre paréntesis después del artista
+    recibidos.length = 0;
+    await j('POST', '/api/prog/celda', { fecha, local: 'MK', celda: { abierto: true, dj: 'Fer (Nico)', animador: 'Gonzalo', show: { tipo: 'otro', nombre: 'Especial Divas', artista: 'Nurys', persona: 'Prod Dos' } } }, tok);
+    assert.equal((await j('POST', '/api/prog/glosa/enviar', { mes, soloCambios: true }, tok)).status, 200);
+    for (let i = 0; i < 50 && !recibidos.length; i++) await new Promise((r2) => setTimeout(r2, 100));
+    assert.deepEqual(recibidos[0].cambios.shows.map((x) => [x.nombre, x.antes]), [['ESPECIAL DIVAS "NURYS" (PROD DOS)', 'ESPECIAL DIVAS "NURYS" (PROD UNO)']]);
+  } finally { mock.close(); }
+});
+
 test('tablero del TV: clave propia, 4 semanas sin montos, agenda y recuadros de la planilla', async () => {
   const http = require('http');
   const pedidas = [];

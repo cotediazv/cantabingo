@@ -140,6 +140,11 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     }
     return best ? Number(best.monto) || 0 : null;
   }
+  // Solo una tarifa propia de esa persona, en ese local y ese día de la semana (para los turnos extra)
+  function tarifaExacta(codigo, rol, local, wd) {
+    const t = P.tarifas.find((x) => x.rol === rol && x.persona === codigo && x.local === local && String(x.dia) === String(wd));
+    return t ? Number(t.monto) || 0 : null;
+  }
 
   // ---------- Celdas (un local en una fecha) ----------
   // Días que no se trabaja (Cote, 23 nov): se marcan por mes en «Prellenar» (A.cerrados); si el mes aún no los tiene
@@ -316,8 +321,9 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       const extra = EXTRAS.includes(r);
       // Fer entre paréntesis, en cualquier puesto, es parte de su contrato: no se paga aparte (Cote, 1 dic)
       if (extra && cod === 'FER') continue;
-      // El turno extra no usa tarifa: siempre el monto que escribe Cote
-      const monto = fijo != null ? fijo : extra ? null : tarifa(cod, ROL_TARIFA[r], l, wd);
+      // El turno extra no usa tarifa: siempre el monto que escribe Cote, salvo una tarifa exacta de esa persona, ese local
+      // y ese día (Cote, 11 dic: Nico, DJ de medio turno los jueves en Kennedy, va entre paréntesis y cobra lo mismo siempre)
+      const monto = fijo != null ? fijo : extra ? tarifaExacta(cod, ROL_TARIFA[r], l, wd) : tarifa(cod, ROL_TARIFA[r], l, wd);
       // Quien está en entretención y en cámara (Andrés en Tobalaba, que anima y graba) se paga una vez, salvo que su
       // cámara tenga monto o tarifa propia (Guille en Tobalaba: entretención y cámara, Cote, 23 nov)
       if (!extra && r !== 'editor' && vistos.has(cod) && monto == null) continue;
@@ -773,7 +779,22 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       persona: t.persona === '*' ? '*' : plain(t.persona).slice(0, 40), rol: ['ent', 'cam', 'edi'].includes(t.rol) ? t.rol : 'ent',
       local: LOCALES.includes(t.local) ? t.local : '*', dia: ['0', '4', '5', '6'].includes(String(t.dia)) ? String(t.dia) : '*', monto: Math.max(0, Math.round(Number(t.monto) || 0)),
     })).filter((t) => t.persona);
-    save(); res.json({ ok: true, tarifas: P.tarifas });
+    save();
+    // Al guardar una tarifa, los montos que cambian se envían solos a la GLOSA (Cote, 11 dic: Nico los jueves en Kennedy),
+    // del mes en curso en adelante y solo de meses ya enviados; con más de 5 cambios se frena, como el atajo
+    const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santiago' }).slice(0, 7);
+    const meses = Object.keys(fotosGlosa()).filter((k) => /^\d{4}-\d{2}$/.test(k) && k >= hoy).sort();
+    const cola = []; const txt = [];
+    for (const k of meses) {
+      const { y, m } = mesDe(k);
+      const n = cambiosMes(y, m).lista.length;
+      if (!n) continue;
+      const nombre = `${titulo(MESES[m - 1])} ${y}`;
+      if (n > FRENO) txt.push(`${nombre}: ${n} cambios; como son más de ${FRENO}, no los envié: revísalos en la pestaña GLOSA.`);
+      else { cola.push({ y, m, nombre, n }); txt.push(`${nombre}: envío ${n} ${n === 1 ? 'cambio' : 'cambios'} a la GLOSA.`); }
+    }
+    if (cola.length && GLOSA_URL()) enviarCola(cola);
+    res.json({ ok: true, tarifas: P.tarifas, glosa: GLOSA_URL() ? txt.join(' ') : '' });
   });
   app.post('/api/prog/horarios', auth, (req, res) => {
     const b = req.body || {};
@@ -998,10 +1019,11 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       ppto[k] ||= { activo: true, banda: false };
       if (f[2] === 'SHOW' && f[4] === 'BANDA') ppto[k].banda = true;
     }
-    // Manda la nota (Cote, 11 dic): el nombre de cada show va a la GLOSA, sin el «a nombre de» (lo escribe Cote a mano)
+    // Manda la nota (Cote, 11 dic): el nombre de cada show va a la GLOSA y, entre paréntesis, a quién se le transfiere cuando
+    // no es el artista (Cote, 11 dic: «la transferencia se realiza a Azúcar Producciones… tendría que estar entre paréntesis»)
     for (const { fecha } of fechasMes(y, m)) for (const l of LOCALES) {
       const c = celda(fecha, l);
-      if (abierto(fecha, l) && !showVacio(c.show)) shows[`${parse(fecha).d}|${l}`] = showGlosa(c.show, l).toUpperCase();
+      if (abierto(fecha, l) && !showVacio(c.show)) shows[`${parse(fecha).d}|${l}`] = showGlosaPago(c.show, l).toUpperCase();
     }
     return { a, personas, shows, ppto };
   }
@@ -1097,12 +1119,12 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     const a = foto.a;
     const prueba = enPrueba();
     envio = { estado: 'enviando', mes: a.mes, desde: Date.now(), solo, cambios: solo ? c.lista.length : 0, prueba };
-    // Manda la nota (Cote, 11 dic): la fila SHOW lleva el nombre del show (sin el «a nombre de» ni el monto, que escribe
-    // Cote a mano) y marca el día con actividad y la batería (BANDA)
+    // Manda la nota (Cote, 11 dic): la fila SHOW lleva el nombre del show con quien cobra entre paréntesis (sin el monto,
+    // que escribe Cote a mano) y marca el día con actividad y la batería (BANDA)
     const filas = a.filas.map((f) => {
       if (String(f[2]).toUpperCase() !== 'SHOW') return f;
       const l = LOC_ETQ(f[1]); const sh = celda(ymd(y, m, Number(f[0])), l).show;
-      return [f[0], f[1], 'SHOW', sh ? showGlosa(sh, l).toUpperCase() : '', ...f.slice(4)];
+      return [f[0], f[1], 'SHOW', sh ? showGlosaPago(sh, l).toUpperCase() : '', ...f.slice(4)];
     });
     const datos = { clave: P.glosa.clave, pestana: a.pestana, anterior: a.anterior, b8: a.b8, filas, detalle: a.detalle, shows: [], bloques: a.bloques, mes: a.mesNum, anio: a.anio, llenar: !solo && llenarOpt !== false, origen: origen || 'Programación' };
     if (solo) datos.cambios = { personas: c.personas, shows: c.shows, presupuesto: c.presupuesto };
@@ -1464,6 +1486,39 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       } catch (e) {
         anotarNota('Resultado de la nota de diciembre', `No pude cargar la nota de diciembre: ${clean(e && e.message, 200)}`, 'Programación'); guardarNotas();
       }
+    }, 15000);
+  }
+  // Una vez (11 dic): los shows ya enviados se anotan con quien cobra entre paréntesis (así no se reenvían todos; en la
+  // GLOSA Cote ya lo escribía a mano), salvo el viernes 11 en Tobalaba, que se paga a Azúcar Producciones (Cote, 11 dic)
+  // y se envía solo a la GLOSA
+  if (!P.atajo.pago1112) {
+    P.atajo.pago1112 = true;
+    const base = (t) => String(t || '').replace(/\([^()]*\)/g, ' ').replace(/["“”«»]/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
+    const sh11 = (P.dias['2026-12-11'] || {}).TOB;
+    if (sh11 && sh11.show && /feli[sz]ola/i.test(JSON.stringify(sh11.show)) && !sh11.show.persona) sh11.show.persona = 'Azúcar Producciones';
+    for (const mapa of [P.glosa.enviado, P.glosa.prueba && P.glosa.prueba.enviado]) {
+      if (!mapa) continue;
+      for (const mes of Object.keys(mapa)) {
+        const f0 = mapa[mes]; if (!f0 || !f0.shows) continue;
+        const { y, m } = mesDe(mes);
+        for (const k of Object.keys(f0.shows)) {
+          if (mes === '2026-12' && k === '11|TOB') continue;
+          const [d, l] = k.split('|'); const c = celda(ymd(y, m, Number(d)), l);
+          if (showVacio(c.show)) continue;
+          const v = showGlosaPago(c.show, l).toUpperCase();
+          if (base(v) === base(f0.shows[k])) f0.shows[k] = v;
+        }
+      }
+    }
+    save();
+    const c12 = !enPrueba() && fotosGlosa()['2026-12'] ? cambiosMes(2026, 12) : null;
+    if (c12 && c12.shows.some((x) => `${x.dia}|${x.local}` === '11|TOB')) setTimeout(() => {
+      const n = cambiosMes(2026, 12).lista.length;
+      if (n > FRENO) return;
+      enviarCola([{ y: 2026, m: 12, nombre: 'Diciembre 2026 (show del viernes 11 en Tobalaba)', n }]).then((txts) => {
+        anotarNota('Show del viernes 11 en Tobalaba', `Envié a la GLOSA el show del viernes 11 en Tobalaba con quien cobra entre paréntesis (Azúcar Producciones).\n\nResultado: ${txts.join(' ')}`, 'Programación');
+        guardarNotas();
+      });
     }, 15000);
   }
   if (P.atajo.enCola.length) setTimeout(() => {
