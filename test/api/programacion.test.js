@@ -215,6 +215,8 @@ test('atajo de las notas: carga lo que cambió y lo envía a la GLOSA', async ()
     assert.equal((await fetch(srv.url + '/api/prog/notas?k=mala', { method: 'POST', body: a.entretencion })).status, 401);
     // Cote cambia en la nota a Oscar por Fer; la nota de otro texto no cuenta
     const nota = a.entretencion.replace(/Oscar/, 'Fer') + '\nTextos Publicaciones\nHola Oscar';
+    // la primera nota queda como punto de partida, sin cargar nada (11 dic: se compara con la nota anterior)
+    assert.match(await (await fetch(srv.url + `/api/prog/notas?k=${k}`, { method: 'POST', body: a.entretencion })).text(), /punto de partida/);
     const r = await fetch(srv.url + `/api/prog/notas?k=${k}`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: nota });
     assert.equal(r.status, 200);
     assert.match(await r.text(), /los envío a la GLOSA/);
@@ -239,6 +241,11 @@ test('atajo de las notas: carga lo que cambió y lo envía a la GLOSA', async ()
     assert.match(t3, /sale Nico, entra Lore/);
     const d3 = await (await j('GET', `/api/prog/mes?m=${mes}`, null, tok)).json();
     assert.equal(d3.fechas.find((x) => x.fecha === fecha).locales.MK.dj, 'Lore');
+    // Lo que no cambió entre la nota anterior y esta no se toca, aunque Programación diga otra cosa (11 dic)
+    await j('POST', '/api/prog/celda', { fecha, local: 'MK', celda: { abierto: true, dj: 'Juan' } }, tok);
+    assert.match(await (await fetch(srv.url + `/api/prog/notas?k=${k}`, { method: 'POST', body: conCheck })).text(), /sin cambios/);
+    const d4 = await (await j('GET', `/api/prog/mes?m=${mes}`, null, tok)).json();
+    assert.equal(d4.fechas.find((x) => x.fecha === fecha).locales.MK.dj, 'Juan');
   } finally { mock.close(); }
 });
 
@@ -267,6 +274,7 @@ test('atajo: freno con más de 2 cambios, día cerrado y GLOSA de prueba', async
     const k = (await (await j('GET', '/api/prog/atajo', null, tok)).json()).url.split('k=')[1];
     const a = await (await j('GET', `/api/prog/archivos?m=${mes}`, null, tok)).json();
     const nota = (t) => fetch(srv.url + `/api/prog/notas?k=${k}`, { method: 'POST', body: t }).then((r) => r.text());
+    assert.match(await nota(a.entretencion), /punto de partida/);
     // 3 personas cambian: no se envía, queda pendiente
     const t1 = await nota(a.entretencion.replace('Oscar', 'Fer').replace('Priss', 'Kony').replace('Gonzalo', 'Nico'));
     assert.match(t1, /más de 2/);
@@ -287,6 +295,7 @@ test('atajo: freno con más de 2 cambios, día cerrado y GLOSA de prueba', async
     const c2 = await (await j('GET', `/api/prog/archivos?m=${mes}`, null, tok)).json();
     const cart = c2.cartelera.replace(new RegExp(`(${dia} ${viernes}) - .*Chayanne.*`), '$1 - Cerrado');
     assert.notEqual(cart, c2.cartelera);
+    assert.match(await nota(c2.cartelera), /punto de partida/);
     recibidos.length = 0;
     assert.match(await nota(cart), /1 cambio \(Vie 4 MK: cerrado\); los envío/); // cerrar un día cuenta como un cambio
     for (let i = 0; i < 50 && !recibidos.length; i++) await new Promise((r) => setTimeout(r, 100));
@@ -307,6 +316,7 @@ test('atajo: freno con más de 2 cambios, día cerrado y GLOSA de prueba', async
     await j('POST', '/api/prog/celda', { fecha: '2026-11-06', local: 'TOB', celda: { abierto: true, dj: 'Oscar' } }, tok);
     await j('POST', '/api/prog/glosa/base', { mes: '2026-11' }, tok);
     const nov = await (await j('GET', '/api/prog/archivos?m=2026-11', null, tok)).json();
+    assert.match(await nota(nov.entretencion), /punto de partida/);
     recibidos.length = 0;
     assert.match(await nota(nov.entretencion.replace('Oscar', 'Fer')), /\(prueba\) Noviembre 2026: 1 cambio \([^)]*sale Oscar, entra Fer\); los envío a la GLOSA de prueba/);
     for (let i = 0; i < 50 && !recibidos.length; i++) await new Promise((r) => setTimeout(r, 100));

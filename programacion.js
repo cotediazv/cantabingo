@@ -1164,6 +1164,47 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
   };
   const FRENO = 2;
   P.atajo.pendientes ||= {};
+  // Solo lo que Cote cambió desde la nota anterior (Cote, 11 dic: «Debería ser la revisión con el último archivo del
+  // registro, no con todos»): se guarda cada nota tal como llegó (una por mes y tipo) y la siguiente se compara con esa;
+  // solo se carga lo que cambió entre las dos. La primera vez se guarda como punto de partida, sin cargar nada.
+  P.atajo.notas ||= {};
+  // Una vez (Cote, 11 dic: «Estos 13 pendientes no se envían»): los cambios de noviembre que cargó el atajo quedan en
+  // Programación, sin aviso de pendientes, y la GLOSA de prueba los da por enviados
+  if (!P.atajo.limpia1112) {
+    P.atajo.limpia1112 = true; delete P.atajo.pendientes['2026-11'];
+    if (enPrueba() && fotosGlosa()['2026-11']) guardarFoto('2026-11', fotoMes(2026, 11));
+    save();
+  }
+  const TIPOS_NOTA = { entretencion: 'turnos de entretención', camaras: 'turnos de cámaras', cartelera: 'cartelera' };
+  function soloLoCambiado(b) {
+    const { y, m } = mesDe(b.mes);
+    const prev = { mes: b.mes }; const nuevo = { mes: b.mes }; const sinRef = []; let hay = false;
+    for (const t of Object.keys(TIPOS_NOTA)) {
+      if (b[t] == null) continue;
+      const k = `${b.mes}|${t}`;
+      if (P.atajo.notas[k] == null) sinRef.push(t); else { prev[t] = P.atajo.notas[k]; nuevo[t] = b[t]; hay = true; }
+      P.atajo.notas[k] = b[t];
+    }
+    if (!hay) { save(); return { sinRef }; }
+    const copia = JSON.stringify({ dias: P.dias, horarios: P.horarios, tarifas: P.tarifas, personas: P.personas });
+    const volver = () => { const c = JSON.parse(copia); P.dias = c.dias; P.horarios = c.horarios; P.tarifas = c.tarifas; P.personas = c.personas; };
+    let fa; let ha; let fb; let hb; let crudo;
+    try { importar(prev); fa = fotoCeldas(y, m); ha = JSON.parse(JSON.stringify(P.horarios)); } finally { volver(); }
+    try { importar(nuevo); fb = fotoCeldas(y, m); hb = JSON.parse(JSON.stringify(P.horarios)); crudo = JSON.parse(JSON.stringify(P.dias)); } finally { volver(); }
+    for (const k of Object.keys(fa)) {
+      const campos = Object.keys(CAMPO_TXT).filter((c) => (fa[k][c] || '') !== (fb[k][c] || ''));
+      if (!campos.length) continue;
+      const [f, l] = k.split('|');
+      const nueva = (crudo[f] && crudo[f][l]) || {};
+      let c = JSON.parse(JSON.stringify((P.dias[f] && P.dias[f][l]) || {}));
+      if (campos.includes('abierto')) c = fb[k].abierto === 'sí' ? { ...JSON.parse(JSON.stringify(nueva)), abierto: true } : { abierto: false };
+      else for (const x of campos) { if (nueva[x] != null && nueva[x] !== '') c[x] = JSON.parse(JSON.stringify(nueva[x])); else delete c[x]; if (x === 'dj') { if (nueva.extra) c.extra = nueva.extra; else delete c.extra; } }
+      setCelda(f, l, c);
+    }
+    for (const l of LOCALES) if ((ha[l] || '') !== (hb[l] || '')) { if (hb[l]) P.horarios[l] = hb[l]; else delete P.horarios[l]; }
+    save();
+    return { sinRef };
+  }
   let atajoCola = Promise.resolve();
   app.post('/api/prog/notas', express.text({ type: () => true, limit: '2mb' }), async (req, res) => {
     const k = String(req.query.k || req.get('x-atajo') || '');
@@ -1203,7 +1244,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     for (const b of lista) {
       const { y, m } = mesDe(b.mes);
       const antes = fotoCeldas(y, m); const horAntes = JSON.stringify(P.horarios);
-      importar(b);
+      const { sinRef } = soloLoCambiado(b);
       const despues = fotoCeldas(y, m);
       const n = contarCambios(antes, despues) + (horAntes !== JSON.stringify(P.horarios) ? 1 : 0);
       const det = detalleCambios(antes, despues);
@@ -1213,7 +1254,9 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       const nombre = `${prueba ? '(prueba) ' : ''}${titulo(MESES[m - 1])} ${y}`;
       const c = cambiosMes(y, m);
       const nGlosa = c.sinFoto ? 0 : c.lista.length;
-      if (!n && !nGlosa) { resumen.push(`${nombre}: sin cambios.`); continue; }
+      if (sinRef.length) resumen.push(`${nombre}: guardé esta versión de ${sinRef.map((t) => TIPOS_NOTA[t]).join(', ')} como punto de partida; la próxima vez cargo solo lo que cambies.`);
+      // Sin cambios en la nota: no se envía nada (lo que se haya cambiado a mano en Programación va con el botón de la GLOSA)
+      if (!n) { if (!sinRef.length) resumen.push(`${nombre}: sin cambios.`); continue; }
       const cuantos = `${n} ${n === 1 ? 'cambio' : 'cambios'}${cuales}`;
       // Freno: más de 2 cambios, un mes nuevo o cambios que ya estaban esperando la confirmación de Cote
       if (c.sinFoto || n > FRENO || P.atajo.pendientes[b.mes]) {
