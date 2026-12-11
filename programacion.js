@@ -1250,12 +1250,57 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     return { sinRef, n: contarCambios(fa, fb) + (hor ? 1 : 0), det };
   }
   let atajoCola = Promise.resolve();
+  // Copia de cada nota en la hoja NOTAS de la GLOSA (Cote, 11 dic, por Duet: «que Programación guarde sola una copia del
+  // texto tal cual llegó, con fecha y hora de llegada… en una pestaña NOTAS»; necesita el script versión 16). Solo las
+  // notas de turnos y cartelera que reconoce el atajo, no las demás notas del iPhone. Si la GLOSA no responde, quedan en
+  // cola y se reintenta
+  P.atajo.notasCola ||= [];
+  const horaChile = () => new Date().toLocaleString('es-CL', { timeZone: 'America/Santiago', hour12: false });
+  let notasEnvio = Promise.resolve('');
+  function guardarNotas() {
+    notasEnvio = notasEnvio.then(async () => {
+      let r = '';
+      while (P.atajo.notasCola.length && GLOSA_URL()) {
+        try {
+          const resp = await fetch(GLOSA_URL(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clave: P.glosa.clave, nota: P.atajo.notasCola[0] }), redirect: 'follow', signal: AbortSignal.timeout(30e3) });
+          let j; try { j = JSON.parse(await resp.text()); } catch { throw new Error('la GLOSA no respondió como se esperaba'); }
+          if (!j.nota) throw new Error(/ocupada|Clave/.test(j.error || '') ? j.error : 'el script de la GLOSA es una versión anterior: falta actualizarlo a la versión 16 (pestaña GLOSA, «Copiar el script», pegarlo y crear una Nueva versión)');
+          P.atajo.notasCola.shift(); P.atajo.notaError = ''; save();
+          r = 'Guardé la nota en la hoja NOTAS de la GLOSA.';
+        } catch (e) {
+          r = `No pude guardar la nota en la hoja NOTAS de la GLOSA: ${clean(e && e.message, 250)}. Queda guardada y lo vuelvo a intentar.`;
+          P.atajo.notaError = r; save();
+          break;
+        }
+      }
+      return r;
+    }).catch(() => '');
+    return notasEnvio;
+  }
+  const anotarNota = (notas, texto, origen, cuando) => {
+    P.atajo.notasCola.push({ cuando: cuando || horaChile(), origen, notas, texto });
+    if (P.atajo.notasCola.length > 50) P.atajo.notasCola.splice(0, P.atajo.notasCola.length - 50);
+    save();
+  };
+  // Una vez (11 dic): la nota de diciembre que quedó como punto de partida también va a NOTAS, para compararla con la GLOSA
+  if (!P.atajo.notaDic1112) {
+    P.atajo.notaDic1112 = true;
+    const ks = Object.keys(P.atajo.notas).filter((k) => k.startsWith('2026-12|'));
+    if (ks.length) anotarNota(ks.map((k) => TIPOS_NOTA[k.split('|')[1]] || k).join('; '), ks.map((k) => P.atajo.notas[k]).join('\n\n'), 'Punto de partida de diciembre (guardado antes de esta hoja)');
+    save();
+  }
+  setTimeout(() => { if (P.atajo.notasCola.length) guardarNotas(); }, 8000);
+  setInterval(() => { if (P.atajo.notasCola.length) guardarNotas(); }, 10 * 60e3).unref();
   app.post('/api/prog/notas', express.text({ type: () => true, limit: '2mb' }), async (req, res) => {
     const k = String(req.query.k || req.get('x-atajo') || '');
     const ok = k.length === P.atajo.clave.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(P.atajo.clave));
     if (!ok) return res.status(401).type('text/plain').send('Clave del atajo incorrecta');
     let texto = typeof req.body === 'string' ? req.body : req.body && typeof req.body.texto === 'string' ? req.body.texto : '';
     try { const j = JSON.parse(texto); if (j && typeof j.texto === 'string') texto = j.texto; } catch { /* texto plano */ }
+    const llegadas = partirNotas(texto);
+    if (llegadas.length) anotarNota(llegadas.map((n) => clean(n.lineas[0], 60)).join('; '), llegadas.map((n) => n.lineas.join('\n')).join('\n\n'), 'Atajo del iPhone');
+    const notaG = llegadas.length ? guardarNotas() : Promise.resolve('');
+    const lineaNota = () => Promise.race([notaG, new Promise((r) => setTimeout(() => r(''), 30e3))]);
     const hoy = new Date(Date.now() - 3 * 3600e3); const desde = hoy.getUTCFullYear() * 12 + hoy.getUTCMonth() + 1;
     const prueba = enPrueba();
     const meses = {};
@@ -1280,8 +1325,9 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
         : `Llegó un texto de ${texto.length} letras sin títulos de notas reconocibles; empieza con «${clean(texto.replace(/\s+/g, ' '), 80)}».`;
       const marcados = Object.keys(fotosGlosa()).sort().join(', ') || 'ninguno';
       const msg = `${prueba ? `GLOSA de prueba: no encontré notas de un mes marcado «al día» en la prueba (marcados: ${marcados}).` : 'No encontré notas de turnos o cartelera de este mes en adelante.'} No cambié nada. ${llego}`;
-      P.atajo.ultimo = { a: Date.now(), resumen: msg }; save();
-      return res.type('text/plain').send(msg);
+      const ln = await lineaNota();
+      P.atajo.ultimo = { a: Date.now(), resumen: [msg, ln].filter(Boolean).join(' ') }; save();
+      return res.type('text/plain').send([msg, ln].filter(Boolean).join('\n'));
     }
     const resumen = [];
     const aEnviar = [];
@@ -1330,6 +1376,8 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       resumen.push(`El envío a la GLOSA${prueba ? ' de prueba' : ''} sigue en curso (tarda unos minutos): el resultado queda en Programación, pestaña GLOSA, en «Última vez».`);
       for (const x of aEnviar) { const a2 = avisoExtras(extrasSinMonto(x.y, x.m)); if (a2) resumen.push(`${x.nombre}: ${a2}`); }
     }
+    const ln = await lineaNota();
+    if (ln) { resumen.push(ln); P.atajo.ultimo = { a: Date.now(), resumen: `${(P.atajo.ultimo && P.atajo.ultimo.resumen) || ''} ${ln}`.trim() }; save(); }
     res.type('text/plain').send(resumen.join('\n'));
   });
   const ATAJO_ESPERA = Number(process.env.PROG_ATAJO_ESPERA) || 40e3;

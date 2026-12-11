@@ -27,9 +27,12 @@
 //    estaba escrita a mano y de dónde vino). Esa hoja solo crece: no se borra nada de ella.
 //  - Los totales los recalcula la GLOSA con sus fórmulas (Cote, 11 dic): el script no los escribe.
 //  - «Enviar y llenar el mes» sigue sirviendo solo para crear un mes nuevo, ahora con los shows de la nota.
+// Versión 16 (Cote, 11 dic: «que Programación guarde sola una copia del texto tal cual llegó… en una pestaña NOTAS»):
+//  - Cada nota que llega por el atajo del iPhone se agrega como una fila al final de la hoja «NOTAS» (cuándo llegó en
+//    hora de Chile, de dónde vino, qué notas eran y el texto). No toca ninguna otra hoja. La hoja solo crece.
 // llenarMes (el archivo de antes) no se usa ni se toca.
 const CLAVE_PROGRAMACION = '__CLAVE__';
-const PROG_VERSION = 15;
+const PROG_VERSION = 16;
 
 const PR_PRIMERA = 12, PR_ALTO = 39, PR_BLOQUES = 20, PR_RESUMEN = 835;
 const PR_COL = { MK: 3, KENNEDY: 3, EV: 12, EVENTOS: 12, KR: 22, KARAROCK: 22, TOB: 32, TOBALABA: 32, FRI: 42, FRIDA: 42, PAN: 52, PANORAMICO: 52 };
@@ -52,6 +55,7 @@ function doPost(e) {
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (x) { return respuestaProg_({ error: 'Datos no válidos' }); }
   if (!b || b.clave !== CLAVE_PROGRAMACION) return respuestaProg_({ error: 'Clave incorrecta' });
+  if (b.nota) return guardarNota_(b.nota);
   const lock = LockService.getDocumentLock();
   if (!lock.tryLock(30000)) return respuestaProg_({ error: 'La GLOSA está ocupada, prueba de nuevo en un minuto' });
   try {
@@ -85,6 +89,27 @@ function doPost(e) {
     let avisos = [];
     if (b.llenar || b.cambios) avisos = llenarProg_(ss, sh, b, previas);
     return respuestaProg_({ ok: true, version: PROG_VERSION, creada: creada, aviso: avisos.join('; ') });
+  } catch (x) {
+    return respuestaProg_({ error: String((x && x.message) || x) });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Hoja NOTAS (versión 16): una fila por nota que llegó; el texto largo sigue en las columnas siguientes
+function guardarNota_(n) {
+  const lock = LockService.getDocumentLock();
+  if (!lock.tryLock(30000)) return respuestaProg_({ error: 'La GLOSA está ocupada, prueba de nuevo en un minuto' });
+  try {
+    const ss = SpreadsheetApp.getActive();
+    let sh = ss.getSheetByName('NOTAS');
+    if (!sh) { sh = ss.insertSheet('NOTAS'); sh.getRange(1, 1, 1, 4).setValues([['Llegó (hora de Chile)', 'De dónde vino', 'Notas', 'Texto']]); }
+    const texto = String(n.texto || '');
+    const partes = [];
+    for (let i = 0; i < texto.length || !partes.length; i += 45000) partes.push(texto.slice(i, i + 45000));
+    const fila = [String(n.cuando || ''), String(n.origen || ''), String(n.notas || '')].concat(partes);
+    sh.getRange(sh.getLastRow() + 1, 1, 1, fila.length).setNumberFormat('@').setValues([fila]);
+    return respuestaProg_({ ok: true, version: PROG_VERSION, nota: true });
   } catch (x) {
     return respuestaProg_({ error: String((x && x.message) || x) });
   } finally {

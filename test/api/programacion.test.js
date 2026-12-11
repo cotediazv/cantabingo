@@ -190,10 +190,10 @@ test('manda la nota: los shows van a la GLOSA sin montos y solo con el script v1
 // Atajo del iPhone (Cote, 10 dic): las notas llegan con la clave del atajo, se carga lo que cambió y se envían solo los cambios
 test('atajo de las notas: carga lo que cambió y lo envía a la GLOSA', async () => {
   const http = require('http');
-  const recibidos = [];
+  const recibidos = []; const notasG = [];
   const mock = http.createServer((req, res) => {
     res.setHeader('content-type', 'application/json');
-    if (req.method === 'POST') { let b = ''; req.on('data', (c) => { b += c; }); req.on('end', () => { recibidos.push(JSON.parse(b)); res.end(JSON.stringify({ ok: true, version: 15 })); }); return; }
+    if (req.method === 'POST') { let b = ''; req.on('data', (c) => { b += c; }); req.on('end', () => { const x = JSON.parse(b); if (x.nota) { notasG.push(x.nota); return res.end(JSON.stringify({ ok: true, version: 16, nota: true })); } recibidos.push(x); res.end(JSON.stringify({ ok: true, version: 16 })); }); return; }
     res.end(JSON.stringify({ ok: true, version: 15, filas: [] }));
   });
   await new Promise((r) => mock.listen(0, r));
@@ -256,6 +256,10 @@ test('atajo de las notas: carga lo que cambió y lo envía a la GLOSA', async ()
     recibidos.length = 0;
     const t5 = await (await fetch(srv.url + `/api/prog/notas?k=${k}`, { method: 'POST', body: conDanna.replace('Danna', 'Kony') })).text();
     assert.match(t5, /sale Danna, entra Kony\); los envío a la GLOSA/);
+    // Cada nota que llega queda copiada en la hoja NOTAS de la GLOSA (Cote, 11 dic), con la hora de Chile
+    assert.match(t5, /Guardé la nota en la hoja NOTAS de la GLOSA/);
+    const ng = notasG[notasG.length - 1];
+    assert.ok(ng && /Kony/.test(ng.texto) && !/Danna/.test(ng.texto) && /\d{2}:\d{2}/.test(ng.cuando) && ng.origen === 'Atajo del iPhone', JSON.stringify(ng));
     let ok5 = false; for (let i = 0; i < 50 && !ok5; i++) { ok5 = recibidos.some((x) => x.cambios); if (!ok5) await new Promise((res) => setTimeout(res, 100)); }
     assert.ok(ok5, 'el cambio de la nota se envió');
     const pp = recibidos.find((x) => x.cambios).cambios.personas;
@@ -299,7 +303,7 @@ test('atajo: freno con más de 2 cambios, día cerrado y GLOSA de prueba', async
   const recibidos = [];
   const mock = http.createServer((req, res) => {
     res.setHeader('content-type', 'application/json');
-    if (req.method === 'POST') { let b = ''; req.on('data', (c) => { b += c; }); req.on('end', () => { recibidos.push({ url: req.url, ...JSON.parse(b) }); res.end(JSON.stringify({ ok: true, version: 15 })); }); return; }
+    if (req.method === 'POST') { let b = ''; req.on('data', (c) => { b += c; }); req.on('end', () => { const x = JSON.parse(b); if (x.nota) return res.end(JSON.stringify({ ok: true, version: 16, nota: true })); recibidos.push({ url: req.url, ...x }); res.end(JSON.stringify({ ok: true, version: 16 })); }); return; }
     res.end(JSON.stringify({ ok: true, version: 15, filas: [] }));
   });
   await new Promise((r) => mock.listen(0, r));
