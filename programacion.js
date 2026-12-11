@@ -1479,6 +1479,18 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     return { url: `/?mudo=1#/pantalla/${local === 'tobalaba' ? 'tobalaba' : `${local}-h`}`, tipo: 'h', nombre: `${NOM[local]} · pantalla horizontal` };
   }
   const ROL_TV = [['dj', 'DJ'], ['extra', 'Técnico'], ['cantante', 'Cantante'], ['cantantex', 'Cantante'], ['animador', 'Animador'], ['animadorx', 'Animador'], ['camH', 'Cámara'], ['camHx', 'Cámara'], ['camV', 'Vertical'], ['camVx', 'Vertical'], ['editor', 'Editor'], ['editorx', 'Editor']];
+  // El show en la tele, corto (Cote, 11 dic: «noche de juego, resúmelo en juegos… Doble o tributo o especial… No, hay que
+  // poner el nombre del artista nomás… Juegos con mayúsculas. El artista con mayúsculas»)
+  const sinMarcas = (t) => String(t || '').replace(/["“”«»()]/g, ' ').replace(/\s+/g, ' ').trim();
+  function showTv(s, local) {
+    let t;
+    if (s.tipo === 'bingo') t = 'JUEGOS';
+    else if (s.tipo === 'piano') t = 'PIANO MAN';
+    else if (s.tipo === 'otro' && s.artista) t = sinMarcas(s.artista);
+    else t = sinMarcas(s.nombre).replace(/^(especial|banda tributo a|tributo a|doble de|stand up:?)\s+/i, '');
+    t = t.toUpperCase();
+    return local === 'TOB' && t !== 'JUEGOS' ? `JUEGOS + ${t}` : t;
+  }
   const VOY = { 4: 'MK', 5: 'TOB', 0: 'FRIDA' }; // jueves Kennedy, viernes Tobalaba, domingo Frida (Cote, 11 dic)
   app.get('/api/prog/tv/datos', async (req, res) => {
     // Sin clave «por el momento» (Cote, 11 dic: «Tiene que ser sin clave. Por el momento»); con P.tv.conClave vuelve a pedirla
@@ -1496,7 +1508,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
         if (!abierto(f, l)) { if (ABRE[l].includes(wd)) locales.push({ local: l, cerrado: true }); continue; }
         const c = celda(f, l);
         const turnos = []; for (const [r, t] of ROL_TV) if (c[r]) turnos.push({ rol: t, nombre: c[r] });
-        locales.push({ local: l, show: showVacio(c.show) ? '' : showCartelera(c.show, l), turnos });
+        locales.push({ local: l, show: showVacio(c.show) ? '' : showTv(c.show, l), turnos });
       }
       const vl = VOY[wd]; const voy = !noVoy && vl && abierto(f, vl) ? vl : '';
       dias.push({ fecha: f, d: parse(f).d, m: parse(f).m, wd, hoy: f === fHoy, cerrado: cerrado(f), voy, agenda: ag.filter((a) => !/^NO VOY/.test(plain(a.que))), locales });

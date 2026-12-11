@@ -366,7 +366,7 @@ test('tablero del TV: clave propia, 4 semanas sin montos, agenda y recuadros de 
     assert.doesNotMatch(txt, /XYZ|777|500|monto/i);
     const jue17 = d.dias.find((x) => x.fecha === '2026-12-17');
     const mk = jue17.locales.find((l) => l.local === 'MK');
-    assert.match(mk.show, /Tributo a Bon Jovi/);
+    assert.equal(mk.show, 'BON JOVI'); // el show corto: solo el artista, en mayúsculas
     assert.deepEqual(mk.turnos[0], { rol: 'DJ', nombre: 'Oscar' });
     assert.equal(jue17.voy, ''); // «No voy» quita el dorado
     assert.equal(d.dias.find((x) => x.fecha === '2026-12-18').voy, 'TOB');
