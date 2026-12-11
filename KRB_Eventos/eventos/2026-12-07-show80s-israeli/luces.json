@@ -266,7 +266,8 @@
       "por_confirmar": [
         "que el equipo este en modo 9 canales en su menu (Chnd)",
         "no tiene canal de brillo: la intensidad se da bajando los colores"
-      ]
+      ],
+      "respuesta_cote": "Cote, 11 dic 01:14 (por voz, a Duet): «Como nueve canales. Lo pusimos de 16 canales.» Lectura de Code 0, por confirmar con Cote: el equipo en modo 9 canales, ubicado de 16 en 16 en la consola (como cada escaner). Ningun manual trae un modo de 16 canales (TECshow: 6 y 9; la ficha Ampro: 6 y 10)."
     },
     {
       "id": "per_izq",
@@ -316,7 +317,8 @@
       "por_confirmar": [
         "que el equipo este en modo 9 canales en su menu (Chnd)",
         "no tiene canal de brillo: la intensidad se da bajando los colores"
-      ]
+      ],
+      "respuesta_cote": "Cote, 11 dic 01:14 (por voz, a Duet): «Como nueve canales. Lo pusimos de 16 canales.» Lectura de Code 0, por confirmar con Cote: el equipo en modo 9 canales, ubicado de 16 en 16 en la consola (como cada escaner). Ningun manual trae un modo de 16 canales (TECshow: 6 y 9; la ficha Ampro: 6 y 10)."
     },
     {
       "id": "per_der",
@@ -366,7 +368,8 @@
       "por_confirmar": [
         "que el equipo este en modo 9 canales en su menu (Chnd)",
         "no tiene canal de brillo: la intensidad se da bajando los colores"
-      ]
+      ],
+      "respuesta_cote": "Cote, 11 dic 01:14 (por voz, a Duet): «Como nueve canales. Lo pusimos de 16 canales.» Lectura de Code 0, por confirmar con Cote: el equipo en modo 9 canales, ubicado de 16 en 16 en la consola (como cada escaner). Ningun manual trae un modo de 16 canales (TECshow: 6 y 9; la ficha Ampro: 6 y 10)."
     },
     {
       "id": "laterales",
