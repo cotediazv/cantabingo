@@ -147,8 +147,6 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
     if (!S.mes) { try { S.mes = localStorage.getItem('progMes') || ''; } catch (e) {} S.mes = S.mes || mesActual(); }
     api('GET', '/api/prog/mes?m=' + S.mes).then(function (d) { S.data = d; pintar(); }).catch(function (e) { if (TOKEN) aviso(e.message); });
     // Los shows salen de la GLOSA (Cote, 4 dic): al abrir un mes se leen una vez y, si alguno cambió, se vuelve a pintar
-    S.sync = S.sync || {};
-    if (!S.sync[S.mes]) { S.sync[S.mes] = 1; var mes = S.mes; api('POST', '/api/prog/glosa/shows', { mes: mes }).then(function (j) { if (j.cambiados && S.mes === mes) cargar(); }).catch(function () {}); }
   }
   function pintar() {
     var y = window.scrollY;
@@ -607,12 +605,14 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
   // ---------- GLOSA ----------
   function vistaGlosa() {
     var g = S.data.glosa; var u = g.ultimo;
-    var h = '<div id="gextras"></div><div class="panel"><h2>Enviar ' + esc(S.data.nombre) + ' a la GLOSA</h2>';
+    var h = '<div id="gextras"></div><div id="gprueba-on"></div><div class="panel"><h2>Enviar ' + esc(S.data.nombre) + ' a la GLOSA</h2>';
     if (!g.url) h += '<p>Primero conecta la GLOSA (abajo).</p>';
-    else h += '<p>Escribe la hoja TURNOS con lo de este mes y llena la pestaña del mes: semanas de jueves a domingo, presupuesto neto solo los días con actividad (los demás en cero) y el mes en B8. Los shows y sus montos no se envían: los pones tú en la GLOSA y la plataforma los lee de ahí sola. Si falta la pestaña del mes, se crea duplicando la del mes anterior.</p><div class="panel" style="background:var(--panel2);margin:8px 0"><h2 style="font-size:17px">Enviar solo los cambios</h2><p>Si ya enviaste el mes y después cambiaste algo aquí, manda solo eso: la GLOSA cambia únicamente esas celdas y respeta lo que arreglaste a mano.</p><div class="fila"><button class="btn foco" id="gcamb">Ver los cambios desde el último envío</button></div><div id="gcambres"></div></div><p class="vacio">La GLOSA manda: «Enviar solo los cambios» no cambia lo que escribiste a mano en la GLOSA (te avisa cuál dejó igual) y «Enviar y llenar el mes» solo sirve para crear un mes que todavía no tiene pestaña. Necesita el script versión 14.</p><div class="fila"><button class="btn" id="genv">Enviar y llenar el mes (solo mes nuevo)</button><button class="btn" id="gcmp">Comparar con la GLOSA</button></div>';
+    else h += '<p>Escribe la hoja TURNOS con lo de este mes y llena la pestaña del mes: semanas de jueves a domingo, presupuesto neto solo los días con actividad (los demás en cero) y el mes en B8. Manda la nota: los shows también se envían (solo el nombre; el monto y a nombre de quién los escribes tú en la GLOSA). Si falta la pestaña del mes, se crea duplicando la del mes anterior.</p><div class="panel" style="background:var(--panel2);margin:8px 0"><h2 style="font-size:17px">Enviar solo los cambios</h2><p>Si ya enviaste el mes y después cambiaste algo, manda solo eso: la GLOSA cambia únicamente esas celdas (aunque estuvieran escritas a mano) y anota cada una en la hoja CAMBIOS, con lo que había antes.</p><div class="fila"><button class="btn foco" id="gcamb">Ver los cambios desde el último envío</button></div><div id="gcambres"></div></div><p class="vacio">Manda la nota: «Enviar solo los cambios» reemplaza lo que cambió (te avisa si estaba escrito a mano) y no toca nada más; si cambia un show, se borra su monto para que lo escribas de nuevo. «Enviar y llenar el mes» solo sirve para crear un mes que todavía no tiene pestaña. Necesita el script versión 15.</p><div class="fila"><button class="btn" id="genv">Enviar y llenar el mes (solo mes nuevo)</button><button class="btn" id="gcmp">Comparar con la GLOSA</button></div>';
     h += '<p id="gest">' + (u ? estadoTxt(u) : '') + '</p><div id="gres"></div></div>';
     // Atajo del iPhone (Cote, 10 dic): las notas de turnos y cartelera llegan solas y se envían solo los cambios
-    h += '<div class="panel" id="gatajo"><h2>Atajo del iPhone (notas)</h2><p>El atajo manda tus notas de turnos y cartelera a esta dirección. La plataforma carga lo que cambió (de este mes en adelante), los shows siguen saliendo de la GLOSA y envía solo los cambios, sin pisar lo que escribiste a mano. Esta dirección lleva la clave del atajo: no la compartas.</p><div class="fila"><div class="campo"><small>Dirección para el atajo</small><input type="text" id="aturl" readonly value="…"></div><button class="btn foco chico" data-copiar="aturl" id="atcop">Copiar</button></div><p class="vacio" id="atult"></p></div>';
+    h += '<div class="panel" id="gatajo"><h2>Atajo del iPhone (notas)</h2><p>El atajo manda tus notas de turnos y cartelera a esta dirección. Manda la nota: la plataforma carga lo que cambió (de este mes en adelante, turnos y shows) y envía a la GLOSA solo esas celdas. Si son más de 2 cambios en un mes, o un mes nuevo, no los envía sola: aparecen aquí abajo para que los revises y los confirmes. Esta dirección lleva la clave del atajo: no la compartas.</p><div class="fila"><div class="campo"><small>Dirección para el atajo</small><input type="text" id="aturl" readonly value="…"></div><button class="btn foco chico" data-copiar="aturl" id="atcop">Copiar</button></div><div id="atpend"></div><p class="vacio" id="atult"></p></div>';
+    // GLOSA de prueba (Cote, 11 dic: «poder probar con la planilla de noviembre»): una copia de la GLOSA con su propio script
+    h += '<div class="panel" id="gprueba"><h2>GLOSA de prueba</h2><p>Para probar sin tocar la GLOSA de verdad: haz una copia de la GLOSA en Google Drive, pega el script en la copia y publícalo como aplicación web (igual que abajo), y pega aquí su URL. Con la prueba activa, todo lo que se envía (también el atajo) va a la copia, y el atajo acepta meses pasados como noviembre, solo los que marques «La GLOSA ya está al día» mientras la prueba está activa.</p><div class="fila"><div class="campo"><small>URL de la aplicación web de la copia</small><input type="text" id="gpurl" placeholder="https://script.google.com/macros/s/…/exec"></div><button class="btn chico" id="gpsave">Guardar</button></div><div class="fila"><button class="btn" id="gptog">…</button></div></div>';
     h += '<div class="panel"><h2>Conectar la GLOSA</h2><ol class="pasos">' +
       '<li>Abre la planilla <b>GLOSA KRB STAGE OFICIAL 2026</b> con la cuenta dueña (la de Kennedy).</li>' +
       '<li>Extensiones → Apps Script. A la izquierda, junto a «Archivos», toca <b>＋ → Secuencia de comandos</b> y llámalo <code>Programacion</code>.</li>' +
@@ -635,7 +635,32 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
   function enlazarGlosa() {
     var $ = function (id) { return document.getElementById(id); };
     $('gscript').onclick = function () { fetch('/api/prog/glosa/script', { headers: { 'x-prog': TOKEN } }).then(function (r) { return r.text(); }).then(function (t) { var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { navigator.clipboard.writeText(t); } catch (e) { document.execCommand('copy'); } document.execCommand('copy'); ta.remove(); aviso('Script copiado'); }); };
-    api('GET', '/api/prog/atajo').then(function (j) { if (!$('aturl')) return; $('aturl').value = j.url; if (j.ultimo) $('atult').textContent = 'Última vez: ' + new Date(j.ultimo.a).toLocaleString('es-CL') + ' · ' + j.ultimo.resumen; }).catch(function () {});
+    var atajo = function () {
+      api('GET', '/api/prog/atajo').then(function (j) {
+        if (!$('aturl')) return; $('aturl').value = j.url;
+        if (j.ultimo) $('atult').textContent = 'Última vez: ' + new Date(j.ultimo.a).toLocaleString('es-CL') + ' · ' + j.ultimo.resumen;
+        // Cambios que el freno dejó esperando (más de 2 o mes nuevo)
+        $('atpend').innerHTML = (j.pendientes || []).map(function (p) {
+          return '<div class="panel" style="background:var(--panel2);margin:8px 0"><h2 style="font-size:17px">Esperan tu confirmación: ' + esc(p.nombre) + (p.prueba ? ' (GLOSA de prueba)' : '') + '</h2>' +
+            (p.nuevo ? '<p>Es un mes que todavía no está en la GLOSA: se creará su pestaña completa.</p>' : p.lista.length ? '<ul>' + p.lista.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '<p>Ya no hay diferencias con la GLOSA.</p>') +
+            '<div class="fila"><button class="btn foco" data-atenv="' + p.mes + '">Enviar los cambios pendientes</button><button class="btn chico" data-atdes="' + p.mes + '">Quitar el aviso</button></div></div>';
+        }).join('');
+        document.querySelectorAll('[data-atenv]').forEach(function (b) { b.onclick = function () { api('POST', '/api/prog/atajo/enviar', { mes: b.dataset.atenv }).then(function (u) { $('gest').innerHTML = estadoTxt(u); setTimeout(seguir, 2000); atajo(); }).catch(function (e) { if (!faltanExtras(e)) aviso(e.message); }); }; });
+        document.querySelectorAll('[data-atdes]').forEach(function (b) { b.onclick = function () { if (!confirm('¿Quitar el aviso? Los cambios quedan cargados aquí y se enviarán en el próximo envío.')) return; api('POST', '/api/prog/atajo/descartar', { mes: b.dataset.atdes }).then(atajo).catch(function (e) { aviso(e.message); }); }; });
+        var pr = j.prueba || {};
+        $('gpurl').value = pr.url || '';
+        $('gptog').textContent = pr.activa ? 'Desactivar la prueba (volver a la GLOSA de verdad)' : 'Activar la prueba';
+        $('gptog').className = pr.activa ? 'btn foco' : 'btn';
+        $('gprueba-on').innerHTML = pr.activa ? '<div class="panel" style="border:2px solid var(--foco,#f4bf5a)"><b>GLOSA de prueba activa:</b> los envíos van a la copia, no a la GLOSA de verdad.</div>' : '';
+      }).catch(function () {});
+    };
+    atajo();
+    $('gpsave').onclick = function () { api('POST', '/api/prog/glosa/prueba', { url: $('gpurl').value }).then(function () { aviso('Guardado'); atajo(); }).catch(function (e) { aviso(e.message); }); };
+    $('gptog').onclick = function () {
+      var activar = !/Desactivar/.test($('gptog').textContent);
+      if (activar && !$('gpurl').value) { aviso('Primero pega y guarda la URL de la copia'); return; }
+      api('POST', '/api/prog/glosa/prueba', { activa: activar }).then(function (j) { aviso(j.prueba.activa ? 'Prueba activa: los envíos van a la copia' : 'Prueba apagada: los envíos van a la GLOSA de verdad'); atajo(); }).catch(function (e) { aviso(e.message); });
+    };
     $('atcop').onclick = function () { var t = $('aturl'); t.select(); var ok = false; try { navigator.clipboard.writeText(t.value); ok = true; } catch (e) { ok = document.execCommand('copy'); } aviso(ok ? 'Copiado' : 'Selecciona y copia'); };
     $('gsave').onclick = function () { api('POST', '/api/prog/glosa', { url: $('gurl').value }).then(function (j) { S.data.glosa.url = j.url; aviso('Guardado'); pintar(); }).catch(function (e) { aviso(e.message); }); };
     if ($('gcamb')) $('gcamb').onclick = function () {

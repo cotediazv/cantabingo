@@ -50,6 +50,8 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
   const FILE = process.env.PROG_FILE || path.join(dir, 'programacion.json');
   let P = {};
   try { P = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { /* primera vez */ }
+  // Foto del último envío de cada mes: la de la GLOSA de verdad o, con la «GLOSA de prueba» activa, la de la copia
+  function fotosGlosa() { if (P.glosa.prueba && P.glosa.prueba.activa && P.glosa.prueba.url) return (P.glosa.prueba.enviado ||= {}); return (P.glosa.enviado ||= {}); }
   P.ajustes ||= {}; P.dias ||= {}; P.personas ||= []; P.tarifas ||= []; P.horarios ||= {}; P.glosa ||= {}; P.asist ||= {};
   // Semana tipo (criterio de noviembre que dijo Cote, 23 nov): con qué se prellena cada día y local. Cote la confirma o
   // la cambia al empezar cada mes. Solo nombres cortos; los montos nunca van aquí.
@@ -432,10 +434,24 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     return ymd(yy, mm, d);
   }
   const unLocal = (f) => { const ls = LOCALES.filter((l) => abreDefault(f, l)); return ls.length === 1 ? ls[0] : ''; };
-  function leerTurnos(texto, y, m, cada) {
+  // Días que la nota marca «Cerrado» (Cote, 11 dic: «Si… dice cerrado, es porque no se va a abrir… hay que borrar el
+  // presupuesto de ese día, hay que borrar todas las personas»): «MK: Cerrado» bajo un día cierra ese local; una línea
+  // como «‼️ Jue 24 y Vier 25 Cerrado» cierra esos días en todos los locales
+  const RE_DIAS = /(jue|vie|vier|sab|sáb|dom)[a-zé]*\.?\s+(\d{1,2})\b/gi;
+  function cierresDe(s, fecha, y, m, cerrar) {
+    // Una línea que nombra días los cierra en todos los locales (en la nota de diciembre venía bajo «Frida:»)
+    const ds = [...s.matchAll(RE_DIAS)].map((d) => Number(d[2])).filter((d) => d >= 1 && d <= 31);
+    if (ds.length) { for (const d of ds) cerrar(ymd(y, m, d), null); return; }
+    const x = s.match(/^([^:]+):\s*(.+)$/);
+    const local = x ? LOC_ETQ(x[1]) : '';
+    // «MK: Cerrado» bajo un día; una línea sin día ni local (por ejemplo «Lunes a miércoles cerrado») no cierra nada
+    if (local && fecha && /^\W*cerrad/i.test(x[2])) cerrar(fecha, local);
+  }
+  function leerTurnos(texto, y, m, cada, cerrar) {
     let fecha = null;
     for (const raw of String(texto || '').split('\n')) {
       const s = raw.trim();
+      if (/cerrad/i.test(s) && cerrar && !RE_DIA.test(s)) { cierresDe(s, fecha, y, m, cerrar); continue; }
       if (!s || /^\d{1,2}\s+turnos/i.test(s)) continue;
       const d = s.match(RE_DIA);
       if (d) { fecha = fechaDe(d, y, m); continue; }
@@ -489,6 +505,8 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     const { y, m } = mesDe(b.mes);
     const tocadas = new Set();
     const cel = (f, l) => { P.dias[f] ||= {}; P.dias[f][l] ||= {}; tocadas.add(`${f}|${l}`); return P.dias[f][l]; };
+    const cierres = new Set();
+    const cierra = (f, l) => { if (f.slice(0, 7) !== `${y}-${pad(m)}`) return; for (const x of l ? [l] : LOCALES) cierres.add(`${f}|${x}`); };
     // Cartelera: horarios y shows
     if (b.cartelera) {
       let local = ''; let horario = null; let enShows = false;
@@ -501,6 +519,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
         if (!local) continue;
         if (/^Registros en:/i.test(s)) continue;
         const sh = s.match(/^(jue|vie|vier|sab|sáb|dom)[a-zé]*\.?\s+(\d{1,2})\s+-\s+(.+)$/i);
+        if (sh && /^\W*cerrad/i.test(sh[3].trim())) { cierra(ymd(y, m, Number(sh[2])), local); continue; }
         if (sh) {
           if (!enShows) { horario = null; enShows = true; }
           const f = ymd(y, m, Number(sh[2]));
@@ -521,7 +540,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
         c.dj = x ? x[1] : ps[0]; if (x) c.extra = x[2]; else delete c.extra;
         if (ps[1]) c.cantante = ps[1]; else delete c.cantante;
         if (ps[2]) c.animador = ps[2]; else delete c.animador;
-      });
+      }, cierra);
     }
     if (b.camaras) {
       const [cams, edis] = String(b.camaras).split(/^\s*editores[^\n]*$/im);
@@ -532,9 +551,11 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
         const ps = t.split(/\s+-\s+/).map((s) => s.trim()).filter(Boolean);
         delete c.camHx; delete c.camVx;
         if (ps.length >= 2) { c.camH = ps[0]; c.camV = ps[1]; } else { delete c.camH; c.camV = ps[0]; }
-      });
-      if (edis) leerTurnos(edis, y, m, (f, l, t) => { const c = cel(f, l); c.abierto = true; c.editor = t.trim(); });
+      }, cierra);
+      if (edis) leerTurnos(edis, y, m, (f, l, t) => { const c = cel(f, l); c.abierto = true; c.editor = t.trim(); }, cierra);
     }
+    // Cerrado gana: sin personas, sin show y sin presupuesto ese día (respuesta de Cote, 11 dic)
+    for (const k of cierres) { const [f, l] = k.split('|'); P.dias[f] ||= {}; P.dias[f][l] = { abierto: false }; tocadas.add(k); }
     for (const k of tocadas) { const [f, l] = k.split('|'); setCelda(f, l, P.dias[f][l]); }
     // Bloque de TURNOS: aprende las tarifas (persona, rol, local y día) y los códigos de la GLOSA
     let aprendidas = 0;
@@ -809,7 +830,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     const personas = Object.values(pers).map((q) => ({ nombre: q.nombre, dias: q.dias.size, turnos: q.turnos, locales: [...q.locales], roles: [...q.roles] })).sort((a, b) => b.dias - a.dias || a.nombre.localeCompare(b.nombre));
     // Qué cambió desde el último envío, en palabras (sin montos)
     const mes = `${y}-${pad(m)}`;
-    const antes = (P.glosa.enviado || {})[mes];
+    const antes = fotosGlosa()[mes];
     let cambios = null;
     if (antes) {
       const ahora = fotoMes(y, m); cambios = [];
@@ -941,7 +962,24 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     if (url && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) return fail(res, 400, 'La dirección debe ser la de la aplicación web del script (termina en /exec)');
     P.glosa.url = url; save(); res.json({ ok: true, url });
   });
-  const GLOSA_URL = () => process.env.PROG_GLOSA_TEST_URL || P.glosa.url;
+  // «GLOSA de prueba» (Cote, 11 dic: probar con la planilla de noviembre): con la prueba activa, todo lo que se envía va a
+  // la aplicación web de una COPIA de la GLOSA, con su propia foto del último envío, y el atajo acepta meses pasados (los
+  // que se marcaron «al día» en la prueba). La GLOSA de verdad no se toca mientras la prueba esté activa.
+  P.glosa.prueba ||= {};
+  const enPrueba = () => Boolean(P.glosa.prueba.activa && P.glosa.prueba.url);
+  const GLOSA_URL = () => (enPrueba() ? P.glosa.prueba.url : process.env.PROG_GLOSA_TEST_URL || P.glosa.url);
+  app.post('/api/prog/glosa/prueba', auth, (req, res) => {
+    const b = req.body || {};
+    if (b.url != null) {
+      const url = String(b.url || '').trim();
+      const ok = !url || /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url) || (process.env.PROG_GLOSA_TEST_URL && /^http:\/\/127\.0\.0\.1:\d+\//.test(url));
+      if (!ok) return fail(res, 400, 'La dirección debe ser la de la aplicación web del script de la copia (termina en /exec)');
+      if (url && url === P.glosa.url) return fail(res, 400, 'Esa es la dirección de la GLOSA de verdad: para la prueba va la de la copia');
+      P.glosa.prueba.url = url;
+    }
+    if (b.activa != null) P.glosa.prueba.activa = Boolean(b.activa) && Boolean(P.glosa.prueba.url);
+    save(); res.json({ ok: true, prueba: { url: P.glosa.prueba.url || '', activa: enPrueba() } });
+  });
   let envio = null; // envío en curso o el último
   // ---------- Enviar solo los cambios (Cote, 27 nov: «subir eso y que detecte los cambios que hubo… y simplemente aplique
   // ese cambio sobre la planilla, sin tener que cargarla entera») ----------
@@ -957,14 +995,18 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       ppto[k] ||= { activo: true, banda: false };
       if (f[2] === 'SHOW' && f[4] === 'BANDA') ppto[k].banda = true;
     }
-    // Los shows y sus montos ya no se envían: la GLOSA manda (Cote, 4 dic)
+    // Manda la nota (Cote, 11 dic): el nombre de cada show va a la GLOSA, sin el «a nombre de» (lo escribe Cote a mano)
+    for (const { fecha } of fechasMes(y, m)) for (const l of LOCALES) {
+      const c = celda(fecha, l);
+      if (abierto(fecha, l) && !showVacio(c.show)) shows[`${parse(fecha).d}|${l}`] = showGlosa(c.show, l).toUpperCase();
+    }
     return { a, personas, shows, ppto };
   }
   const AREA_TXT = { dj: 'DJ', ent: 'entretención', camH: 'cámara en vivo', camV: 'cámara vertical', edi: 'edición' };
   const plata = (n) => `$${Number(n || 0).toLocaleString('es-CL')}`;
   function cambiosMes(y, m) {
     const mes = `${y}-${pad(m)}`;
-    const antes = (P.glosa.enviado || {})[mes];
+    const antes = fotosGlosa()[mes];
     const ahora = fotoMes(y, m);
     if (!antes) return { sinFoto: true, ahora };
     const dia = (d) => { const f = ymd(y, m, Number(d)); return `${DIA_TURNO[parse(f).wd]} ${Number(d)}`; };
@@ -991,9 +1033,16 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       lista.push(`${dia(d)} · ${ETQ[l]} · presupuesto: ${!p1.activo ? 'sin actividad (queda en cero)' : p1.banda ? 'con banda tributo (+$35.000)' : 'con actividad'}`);
       presupuesto.push({ dia: Number(d), local: l, activo: p1.activo, banda: p1.banda, antes: { activo: Boolean(p0.activo), banda: Boolean(p0.banda) } });
     }
+    for (const k of new Set([...Object.keys(antes.shows || {}), ...Object.keys(ahora.shows)])) {
+      const s0 = (antes.shows || {})[k] || ''; const s1 = ahora.shows[k] || '';
+      if (s0 === s1) continue;
+      const [d, l] = k.split('|');
+      lista.push(`${dia(d)} · ${ETQ[l]} · show: ${s0 || '—'} → ${s1 || 'sin show'}`);
+      shows.push({ dia: Number(d), local: l, nombre: s1, antes: s0 });
+    }
     return { lista, personas, shows, presupuesto, ahora };
   }
-  const guardarFoto = (mes, f) => { P.glosa.enviado ||= {}; P.glosa.enviado[mes] = { personas: f.personas, shows: f.shows, ppto: f.ppto }; };
+  const guardarFoto = (mes, f) => { fotosGlosa()[mes] = { personas: f.personas, shows: f.shows, ppto: f.ppto, conShows: true }; };
   // La GLOSA ya está al día (por ejemplo, Cote la arregló a mano): se toma lo de la plataforma como punto de partida, sin enviar nada
   app.post('/api/prog/glosa/base', auth, (req, res) => {
     const { y, m } = mesDe((req.body || {}).mes);
@@ -1008,7 +1057,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
   });
   // Envía un mes a la GLOSA (completo o solo los cambios). Lo usan el botón de la pestaña GLOSA y el atajo de las notas.
   // Devuelve { code, body }: con code 200, body es el envío en curso; si no, el motivo.
-  function lanzarEnvio(y, m, solo, llenarOpt) {
+  function lanzarEnvio(y, m, solo, llenarOpt, origen) {
     if (!GLOSA_URL()) return { code: 400, body: { error: 'Primero conecta la GLOSA' } };
     if (envio && envio.estado === 'enviando') return { code: 200, body: envio };
     // Ningún turno extra sale a la GLOSA sin su monto (Cote, 28 nov): se detiene y se pregunta
@@ -1019,20 +1068,24 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     if (solo && !c.lista.length) return { code: 400, body: { error: 'No hay cambios desde el último envío.', sinCambios: true } };
     const foto = solo ? c.ahora : fotoMes(y, m);
     const a = foto.a;
-    envio = { estado: 'enviando', mes: a.mes, desde: Date.now(), solo, cambios: solo ? c.lista.length : 0 };
-    // La GLOSA manda en los shows (Cote, 4 dic: «los shows escritos a mano no debería ir más y debería ser automático»):
-    // no se envían nombres de shows ni montos. La fila SHOW queda solo para marcar el día con actividad y la batería (BANDA).
-    const filas = a.filas.map((f) => (String(f[2]).toUpperCase() === 'SHOW' ? [f[0], f[1], 'SHOW', '', ...f.slice(4)] : f));
-    const datos = { clave: P.glosa.clave, pestana: a.pestana, anterior: a.anterior, b8: a.b8, filas, detalle: a.detalle, shows: [], bloques: a.bloques, mes: a.mesNum, anio: a.anio, llenar: !solo && llenarOpt !== false };
-    // Un script anterior no conoce «cambios» y, con llenar en falso, solo reescribe la hoja TURNOS: no pisa nada
-    if (solo) datos.cambios = { personas: c.personas, shows: [], presupuesto: c.presupuesto };
-    // La GLOSA manda (Cote, 4 dic): solo se envía con el script versión 14, que no pisa lo escrito a mano. Uno anterior
-    // borraría los shows (envío completo) o pisaría celdas cambiadas a mano (solo los cambios): se revisa la versión antes
+    const prueba = enPrueba();
+    envio = { estado: 'enviando', mes: a.mes, desde: Date.now(), solo, cambios: solo ? c.lista.length : 0, prueba };
+    // Manda la nota (Cote, 11 dic): la fila SHOW lleva el nombre del show (sin el «a nombre de» ni el monto, que escribe
+    // Cote a mano) y marca el día con actividad y la batería (BANDA)
+    const filas = a.filas.map((f) => {
+      if (String(f[2]).toUpperCase() !== 'SHOW') return f;
+      const l = LOC_ETQ(f[1]); const sh = celda(ymd(y, m, Number(f[0])), l).show;
+      return [f[0], f[1], 'SHOW', sh ? showGlosa(sh, l).toUpperCase() : '', ...f.slice(4)];
+    });
+    const datos = { clave: P.glosa.clave, pestana: a.pestana, anterior: a.anterior, b8: a.b8, filas, detalle: a.detalle, shows: [], bloques: a.bloques, mes: a.mesNum, anio: a.anio, llenar: !solo && llenarOpt !== false, origen: origen || 'Programación' };
+    if (solo) datos.cambios = { personas: c.personas, shows: c.shows, presupuesto: c.presupuesto };
+    // Manda la nota (Cote, 11 dic): solo se envía con el script versión 15, que escribe solo lo que cambió y lo anota en la
+    // hoja CAMBIOS. Uno anterior no escribiría los shows o no dejaría el registro: se revisa la versión antes
     const version = fetch(`${GLOSA_URL()}?clave=${encodeURIComponent(P.glosa.clave)}`, { redirect: 'follow', signal: AbortSignal.timeout(60e3) })
       .then((r) => r.text()).then((t) => {
         let j; try { j = JSON.parse(t); } catch { throw new Error('La GLOSA no respondió como se esperaba (revisa que el script esté publicado como aplicación web)'); }
         if (j.error) throw new Error(j.error);
-        if (!(Number(j.version) >= 14)) throw new Error('No se envió nada: el script de la GLOSA es una versión anterior y podría pisar lo que escribiste a mano en la GLOSA. Actualiza el script (pestaña GLOSA, «Copiar el script», versión 14) y vuelve a intentar.');
+        if (!(Number(j.version) >= 15)) throw new Error(`No se envió nada: el script de la ${prueba ? 'copia de la GLOSA' : 'GLOSA'} es una versión anterior. Actualiza el script (pestaña GLOSA, «Copiar el script», versión 15) y vuelve a intentar.`);
       });
     version.then(() => fetch(GLOSA_URL(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos), redirect: 'follow', signal: AbortSignal.timeout(6 * 60e3) }))
       .then((r) => r.text()).then((t) => {
@@ -1041,9 +1094,9 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
         const viejo = !(Number(j.version) >= 12);
         if (solo && viejo) throw new Error('El script de la GLOSA es una versión anterior y no sabe aplicar solo los cambios: no se cambió nada. Actualiza el script (pestaña GLOSA, «Actualizar el script») y vuelve a intentar.');
         guardarFoto(a.mes, foto);
-        envio = { estado: 'listo', mes: a.mes, a: Date.now(), solo, cambios: solo ? c.lista.length : 0, creada: Boolean(j.creada), aviso: [j.aviso || '', viejo ? 'El script de la GLOSA es una versión anterior: le faltan los últimos cambios (por ejemplo, enviar solo los cambios). Actualiza el script (pestaña GLOSA, «Actualizar el script»).' : ''].filter(Boolean).join(' ') };
+        envio = { estado: 'listo', mes: a.mes, a: Date.now(), solo, prueba, cambios: solo ? c.lista.length : 0, creada: Boolean(j.creada), aviso: [j.aviso || '', viejo ? 'El script de la GLOSA es una versión anterior: le faltan los últimos cambios (por ejemplo, enviar solo los cambios). Actualiza el script (pestaña GLOSA, «Actualizar el script»).' : ''].filter(Boolean).join(' ') };
       })
-      .catch((e) => { envio = { estado: 'error', mes: a.mes, a: Date.now(), solo, error: clean(e && e.message, 300) || 'No se pudo enviar' }; })
+      .catch((e) => { envio = { estado: 'error', mes: a.mes, a: Date.now(), solo, prueba, error: clean(e && e.message, 300) || 'No se pudo enviar' }; })
       .finally(() => { P.glosa.ultimo = envio; save(); });
     return { code: 200, body: envio };
   }
@@ -1057,8 +1110,10 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
   // automáticamente el programa actualiza el script e inmediatamente llega a la glosa y se arregla») ----------
   // El atajo junta las notas de Cote («12 cartelera de diciembre 2026», «12 turnos entretención…», «12 turnos cámara y
   // edición…») y las manda aquí con una clave propia del atajo (se genera sola y se ve en la pestaña GLOSA; nunca va en el
-  // repositorio). Se carga lo que cambió (meses de este en adelante), los shows siguen saliendo de la GLOSA y se envían
-  // solo los cambios, que no pisan lo escrito a mano (script v14).
+  // repositorio). Se carga lo que cambió (meses de este en adelante) y manda la nota, en turnos y shows (Cote, 11 dic): se
+  // envían solo los cambios (script v15, que los anota en la hoja CAMBIOS). Freno (Cote, 11 dic: «si hay más de dos
+  // cambios, me tienes que avisar»): con más de 2 cambios en un mes, o un mes nuevo, no se envía solo; queda pendiente
+  // y Cote lo confirma en la pestaña GLOSA («Enviar los cambios pendientes»).
   P.atajo ||= {};
   if (!P.atajo.clave) { P.atajo.clave = crypto.randomBytes(16).toString('hex'); save(); }
   function partirNotas(texto) {
@@ -1080,7 +1135,15 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     return notas;
   }
   const esperarEnvio = async () => { for (let i = 0; i < 400 && envio && envio.estado === 'enviando'; i++) await new Promise((r) => setTimeout(r, 1000)); };
-  const diffCeldas = (a0, a1) => Object.keys(a0).filter((k) => Object.keys(CAMPO_TXT).some((c) => c !== 'show' && (a0[k][c] || '') !== (a1[k][c] || ''))).length;
+  const diffCeldas = (a0, a1) => Object.keys(a0).filter((k) => Object.keys(CAMPO_TXT).some((c) => (a0[k][c] || '') !== (a1[k][c] || ''))).length;
+  // Cuántos cambios hizo Cote en la nota, como él los cuenta (11 dic: «Andrés… lo tuve que cambiar y puse a Dana. Y en
+  // vez de Oscar en otro local, puse a Nico» son 2): uno por puesto cambiado; abrir o cerrar un día cuenta como uno
+  const contarCambios = (a0, a1) => Object.keys(a0).reduce((n, k) => {
+    if ((a0[k].abierto || '') !== (a1[k].abierto || '')) return n + 1;
+    return n + Object.keys(CAMPO_TXT).filter((c) => (a0[k][c] || '') !== (a1[k][c] || '')).length;
+  }, 0);
+  const FRENO = 2;
+  P.atajo.pendientes ||= {};
   let atajoCola = Promise.resolve();
   app.post('/api/prog/notas', express.text({ type: () => true, limit: '2mb' }), async (req, res) => {
     const k = String(req.query.k || req.get('x-atajo') || '');
@@ -1089,27 +1152,42 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     let texto = typeof req.body === 'string' ? req.body : req.body && typeof req.body.texto === 'string' ? req.body.texto : '';
     try { const j = JSON.parse(texto); if (j && typeof j.texto === 'string') texto = j.texto; } catch { /* texto plano */ }
     const hoy = new Date(Date.now() - 3 * 3600e3); const desde = hoy.getUTCFullYear() * 12 + hoy.getUTCMonth() + 1;
+    const prueba = enPrueba();
     const meses = {};
     for (const n of partirNotas(texto)) {
       const y = n.y || hoy.getUTCFullYear();
-      if (y * 12 + n.m < desde) continue; // meses que ya pasaron: no se tocan
+      // Con la GLOSA de prueba: solo los meses marcados «al día» en la prueba (también los que ya pasaron, como noviembre)
+      if (prueba ? !fotosGlosa()[`${y}-${pad(n.m)}`] : y * 12 + n.m < desde) continue; // meses que ya pasaron: no se tocan
       const b = (meses[`${y}-${pad(n.m)}`] ||= { mes: `${y}-${pad(n.m)}` });
       b[n.tipo] = (b[n.tipo] ? `${b[n.tipo]}\n` : '') + n.lineas.join('\n');
     }
     const lista = Object.values(meses).sort((a, b) => a.mes.localeCompare(b.mes));
-    if (!lista.length) return res.type('text/plain').send('No encontré notas de turnos o cartelera de este mes en adelante. No cambié nada.');
+    if (!lista.length) return res.type('text/plain').send(prueba ? 'GLOSA de prueba: no encontré notas de un mes marcado «al día» en la prueba. No cambié nada.' : 'No encontré notas de turnos o cartelera de este mes en adelante. No cambié nada.');
     const resumen = [];
     const aEnviar = [];
     for (const b of lista) {
       const { y, m } = mesDe(b.mes);
       const antes = fotoCeldas(y, m); const horAntes = JSON.stringify(P.horarios);
       importar(b);
-      await desdeGlosa(y, m).catch(() => 0); // los shows los manda la GLOSA
-      const n = diffCeldas(antes, fotoCeldas(y, m)) + (horAntes !== JSON.stringify(P.horarios) ? 1 : 0);
+      const n = contarCambios(antes, fotoCeldas(y, m)) + (horAntes !== JSON.stringify(P.horarios) ? 1 : 0);
       save();
-      const nombre = `${titulo(MESES[m - 1])} ${y}`;
-      if (!n) { resumen.push(`${nombre}: sin cambios.`); continue; }
-      resumen.push(`${nombre}: ${n} ${n === 1 ? 'cambio cargado' : 'cambios cargados'}; los envío a la GLOSA.`);
+      const nombre = `${prueba ? '(prueba) ' : ''}${titulo(MESES[m - 1])} ${y}`;
+      const c = cambiosMes(y, m);
+      const nGlosa = c.sinFoto ? 0 : c.lista.length;
+      if (!n && !nGlosa) { resumen.push(`${nombre}: sin cambios.`); continue; }
+      const cuantos = `${n} ${n === 1 ? 'cambio' : 'cambios'}`;
+      // Freno: más de 2 cambios, un mes nuevo o cambios que ya estaban esperando la confirmación de Cote
+      if (c.sinFoto || n > FRENO || P.atajo.pendientes[b.mes]) {
+        const ya = P.atajo.pendientes[b.mes];
+        P.atajo.pendientes[b.mes] = { a: Date.now(), nuevo: Boolean(c.sinFoto), prueba };
+        resumen.push(c.sinFoto
+          ? `${nombre}: ${cuantos}. Es un mes que todavía no está en la GLOSA: no lo envié solo. Revísalo en Programación, pestaña GLOSA, y toca «Enviar los cambios pendientes».`
+          : ya && n <= FRENO ? `${nombre}: ${cuantos}, que se suman a los que esperan tu confirmación: revísalos en Programación, pestaña GLOSA, y toca «Enviar los cambios pendientes».`
+            : `${nombre}: ${cuantos}. Como son más de ${FRENO}, no los envié: revísalos en Programación, pestaña GLOSA, y toca «Enviar los cambios pendientes».`);
+        continue;
+      }
+      if (!nGlosa) { resumen.push(`${nombre}: ${cuantos} cargados (no cambia nada en la GLOSA).`); continue; }
+      resumen.push(`${nombre}: ${cuantos}; los envío a la GLOSA${prueba ? ' de prueba' : ''}.`);
       aEnviar.push({ y, m, nombre });
     }
     P.atajo.ultimo = { a: Date.now(), resumen: resumen.join(' ') }; save();
@@ -1118,9 +1196,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     atajoCola = atajoCola.then(async () => {
       for (const x of aEnviar) {
         await esperarEnvio();
-        let r = lanzarEnvio(x.y, x.m, true);
-        // Mes sin envío anterior: si la pestaña no existe, se crea (si ya existe, el script no toca nada y lo avisa)
-        if (r.code === 400 && /envío completo/.test(r.body.error || '')) r = lanzarEnvio(x.y, x.m, false);
+        const r = lanzarEnvio(x.y, x.m, true, undefined, 'Atajo del iPhone');
         if (r.code === 200) await esperarEnvio();
         const fin = r.code === 200 ? envio : { estado: 'error', error: r.body.error };
         const txt = fin.estado === 'listo' ? `${x.nombre}: enviado a la GLOSA.${fin.aviso ? ` ${fin.aviso}` : ''}` : r.body.sinCambios ? `${x.nombre}: la GLOSA ya estaba al día.` : `${x.nombre}: no se pudo enviar a la GLOSA: ${fin.error || 'sin respuesta'}`;
@@ -1128,7 +1204,27 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       }
     }).catch(() => {});
   });
-  app.get('/api/prog/atajo', auth, (req, res) => res.json({ url: `${/^(localhost|127\.)/.test(req.get('host')) ? req.protocol : 'https'}://${req.get('host')}/api/prog/notas?k=${P.atajo.clave}`, ultimo: P.atajo.ultimo || null }));
+  // Cambios que el freno dejó pendientes, con la lista de lo que se enviaría (sin montos de shows)
+  const pendientes = () => Object.keys(P.atajo.pendientes).sort().map((mes) => {
+    const { y, m } = mesDe(mes); const c = cambiosMes(y, m);
+    return { mes, nombre: `${titulo(MESES[m - 1])} ${y}`, nuevo: Boolean(c.sinFoto), lista: c.sinFoto ? [] : c.lista, prueba: Boolean(P.atajo.pendientes[mes].prueba) };
+  });
+  app.get('/api/prog/atajo', auth, (req, res) => res.json({ url: `${/^(localhost|127\.)/.test(req.get('host')) ? req.protocol : 'https'}://${req.get('host')}/api/prog/notas?k=${P.atajo.clave}`, ultimo: P.atajo.ultimo || null, pendientes: pendientes(), prueba: { url: P.glosa.prueba.url || '', activa: enPrueba() }, freno: FRENO }));
+  // Cote confirma los cambios pendientes de un mes: se envían (solo los cambios; un mes nuevo, completo)
+  app.post('/api/prog/atajo/enviar', auth, (req, res) => {
+    const { y, m } = mesDe((req.body || {}).mes); const mes = `${y}-${pad(m)}`;
+    if (envio && envio.estado === 'enviando') return fail(res, 409, 'Hay un envío a la GLOSA en curso: espera un momento y vuelve a tocar el botón');
+    const c = cambiosMes(y, m);
+    const r = c.sinFoto ? lanzarEnvio(y, m, false, undefined, 'Atajo del iPhone') : lanzarEnvio(y, m, true, undefined, 'Atajo del iPhone');
+    if (r.code === 200 || r.body.sinCambios) { delete P.atajo.pendientes[mes]; save(); }
+    res.status(r.code).json(r.body);
+  });
+  // Descartar el aviso (los cambios quedan cargados en Programación y salen en el próximo envío)
+  app.post('/api/prog/atajo/descartar', auth, (req, res) => {
+    const { y, m } = mesDe((req.body || {}).mes);
+    delete P.atajo.pendientes[`${y}-${pad(m)}`]; save();
+    res.json({ ok: true, pendientes: pendientes() });
+  });
   app.get('/api/prog/glosa/estado', auth, (_req, res) => res.json(envio || P.glosa.ultimo || { estado: 'nada' }));
   // Lee la hoja TURNOS de la GLOSA y la compara con lo que hay en la plataforma
   app.get('/api/prog/glosa/leer', auth, async (req, res) => {
@@ -1206,12 +1302,20 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
   }
   const alDia = () => { const h = new Date(); const y = h.getFullYear(); const m = h.getMonth() + 1; return [[y, m], m === 12 ? [y + 1, 1] : [y, m + 1]]; };
   const sincronizar = () => alDia().reduce((p, [y, m]) => p.then(() => desdeGlosa(y, m)), Promise.resolve()).catch(() => {});
-  if (glosaShows) { setTimeout(sincronizar, 20e3).unref?.(); setInterval(sincronizar, 2 * 60e3).unref?.(); }
-  // Leer los shows de la GLOSA ahora (la página lo pide al abrir un mes; también sirve para las pruebas)
-  app.post('/api/prog/glosa/shows', auth, async (req, res) => {
-    const { y, m } = mesDe((req.body || {}).mes);
-    res.json({ ok: true, cambiados: await desdeGlosa(y, m) });
-  });
+  // Desde el 11 dic manda la nota (Cote: «el que manda es… la nota… Tanto show como turnos»): la plataforma ya no toma
+  // los shows de la GLOSA sola. desdeGlosa queda solo para leerlos a pedido (PROG_SHOWS_DESDE_GLOSA=1 vuelve a lo de antes).
+  if (glosaShows && process.env.PROG_SHOWS_DESDE_GLOSA === '1') { setTimeout(sincronizar, 20e3).unref?.(); setInterval(sincronizar, 2 * 60e3).unref?.(); }
+  // La página lo pedía al abrir un mes: ya no cambia nada (manda la nota)
+  app.post('/api/prog/glosa/shows', auth, (_req, res) => res.json({ ok: true, cambiados: 0 }));
+
+  // Fotos guardadas antes de la versión 15 no tienen los shows: se completan una vez con los shows que hay ahora en la
+  // plataforma (los venía copiando de la GLOSA), así el primer envío no los toma a todos como cambios
+  for (const fotos of [P.glosa.enviado || {}, P.glosa.prueba.enviado || {}]) for (const [mes, f] of Object.entries(fotos)) {
+    if (!f || f.conShows) continue;
+    const { y, m } = mesDe(mes);
+    try { f.shows = fotoMes(y, m).shows; f.conShows = true; } catch { /* mes sin datos */ }
+  }
+  save();
 
   // Para la cartelera de la Sala (light.js): el tipo de show de una fecha y un local (pedido de Cote, 27 nov: que diga
   // «Tributo a» o «Doble de»). Solo lectura.

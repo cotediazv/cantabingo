@@ -11,14 +11,25 @@
 // También escribe el mes en B8.
 // Desde la versión 13 (Cote, 4 dic: «los shows… debería ser automático»): la GLOSA manda en los shows. El script ya no
 // escribe ni borra el nombre de los shows, sus montos ni su anticipo: eso lo pone Cote a mano en la pestaña.
-// Versión 14 (regla de Cote, 4 dic: «La glosa es quien manda todo»):
+// Versión 14 (regla de Cote, 4 dic: «La glosa es quien manda todo»; la versión 15 la reemplaza: manda la nota):
 //  - «Enviar y llenar el mes» solo crea un mes nuevo: si la pestaña del mes ya existe, no se toca nada.
 //  - «Enviar solo los cambios» no pisa lo que Cote cambió a mano: antes de escribir una celda, mira si en la GLOSA está
 //    igual a lo que se envió la última vez; si está distinta, no la cambia y lo avisa. Igual con el presupuesto del día,
 //    media manager, el bono de Óscar y las facturas de la billetera.
+// Versión 15 (Cote, 11 dic: «el que manda es la nota… que detecte cuál es el cambio y los reemplace… sin tener que
+// actualizar toda la página»): manda el blog de notas, en turnos y en shows.
+//  - «Enviar solo los cambios» escribe solo las celdas que cambiaron en la nota (pagos de cada persona, presupuesto del
+//    día y show), aunque estuvieran escritas a mano: borra lo anterior y pone lo nuevo. Nada más se toca.
+//  - Cuando cambia el show de un día se borra su monto (y el «a nombre de», que iba entre paréntesis en el nombre): el
+//    monto del show lo escribe Cote a mano (Cote, 11 dic, respuesta 7.2).
+//  - Un día «Cerrado» en la nota borra el presupuesto, los pagos de las personas y el show de ese día.
+//  - Cada celda cambiada queda anotada en la hoja «CAMBIOS» (cuándo, mes, día, local, qué cambió, antes, ahora, si
+//    estaba escrita a mano y de dónde vino). Esa hoja solo crece: no se borra nada de ella.
+//  - Los totales los recalcula la GLOSA con sus fórmulas (Cote, 11 dic): el script no los escribe.
+//  - «Enviar y llenar el mes» sigue sirviendo solo para crear un mes nuevo, ahora con los shows de la nota.
 // llenarMes (el archivo de antes) no se usa ni se toca.
 const CLAVE_PROGRAMACION = '__CLAVE__';
-const PROG_VERSION = 14;
+const PROG_VERSION = 15;
 
 const PR_PRIMERA = 12, PR_ALTO = 39, PR_BLOQUES = 20, PR_RESUMEN = 835;
 const PR_COL = { MK: 3, KENNEDY: 3, EV: 12, EVENTOS: 12, KR: 22, KARAROCK: 22, TOB: 32, TOBALABA: 32, FRI: 42, FRIDA: 42, PAN: 52, PANORAMICO: 52 };
@@ -48,7 +59,7 @@ function doPost(e) {
     let creada = false;
     let sh = ss.getSheetByName(b.pestana);
     // La GLOSA manda (versión 14): un mes que ya existe no se vuelve a llenar entero
-    if (sh && b.llenar && !b.cambios) return respuestaProg_({ error: 'La pestaña ' + b.pestana + ' ya existe: no se cambió nada. Un mes ya creado se cambia con «Enviar solo los cambios», que respeta lo que escribiste a mano.' });
+    if (sh && b.llenar && !b.cambios) return respuestaProg_({ error: 'La pestaña ' + b.pestana + ' ya existe: no se cambió nada. Un mes ya creado se cambia con «Enviar solo los cambios» (solo las celdas que cambiaron en la nota).' });
     if (!sh && b.cambios) return respuestaProg_({ error: 'No encuentro la pestaña ' + b.pestana + ': para enviar solo los cambios, la pestaña tiene que existir. Usa «Enviar y llenar el mes».' });
     if (!sh) {
       const ant = ss.getSheetByName(b.anterior);
@@ -155,7 +166,10 @@ function llenarProg_(ss, sh, b, previas) {
     const f = rg.getFormulas();
     rg.setValues(f.map(function (r, i) { return [r[0] || (dias[i] ? PR_NOMBRE_DIA[dias[i].wd] + ' ' + dias[i].d : '')]; }));
     if (PR_PROPIOS.indexOf(c + 1) < 0) return;
-    // el show, su monto y su anticipo (Kennedy C, D y G) los pone Cote a mano: no se tocan (versión 13)
+    // Mes nuevo (versión 15): se borran el show, su monto y su anticipo que vienen del mes anterior (Kennedy C, D y G);
+    // los nombres de los shows los pone la nota más abajo y los montos los escribe Cote a mano
+    limpiarProg_(sh.getRange(PR_RESUMEN, c + 1, PR_BLOQUES, 2));
+    limpiarProg_(sh.getRange(PR_RESUMEN, c + 5, PR_BLOQUES, 1));
   });
   for (let k = 0; k < PR_BLOQUES; k++) {
     const top = PR_PRIMERA + k * PR_ALTO;
@@ -222,6 +236,13 @@ function llenarProg_(ss, sh, b, previas) {
     return filaEn_(nombres, todas, nombre, corto);
   };
   const agregados = [], faltan = [], suma = {}, activo = {}, banda = {}, sumaAntes = {}, quien = {}, aMano = [];
+  // Registro de cambios (versión 15): una fila por celda cambiada en la hoja CAMBIOS
+  const registro = [];
+  const ahoraTxt = new Date();
+  const anota = function (dia, local, que, antes, ahora, mano) {
+    registro.push([ahoraTxt, String(b.pestana || ''), dia, local, que, antes === '' || antes == null ? '—' : antes, ahora === '' || ahora == null ? '—' : ahora, mano ? 'sí' : 'no', String(b.origen || 'Programación')]);
+    if (mano) aMano.push(que + ' (día ' + dia + ', ' + local + ')');
+  };
 
   if (!parcial) filas.forEach(function (r) {
     const k = bloqueDe[Number(r[0])];
@@ -230,7 +251,12 @@ function llenarProg_(ss, sh, b, previas) {
     if (k == null || !col) { avisos.push('Día o local no válido: ' + r[0] + '-' + r[1]); return; }
     activo[k + '|' + col] = true;
     if (esShow(r) && String(r[4] || '').trim().toUpperCase() === 'BANDA') banda[k + '|' + col] = true;
-    if (esShow(r)) return; // el nombre del show lo pone Cote en la GLOSA (versión 13)
+    if (esShow(r)) {
+      // El nombre del show viene de la nota (versión 15)
+      const ci = PR_COLS.indexOf(col);
+      if (PR_PROPIOS.indexOf(col) >= 0) sh.getRange(PR_RESUMEN + k, PR_DIA_RESUMEN[ci] + 1).setValue(String(r[3] || '').trim().toUpperCase());
+      return;
+    }
     if (b.detalle) return; // los montos van abajo, con el área de cada uno
     String(r[2]).split(',').forEach(function (item) {
       const m = item.trim().match(/^(.+?)\s+(\d+)$/);
@@ -256,13 +282,16 @@ function llenarProg_(ss, sh, b, previas) {
     const key = k + '|' + col + '|' + off;
     suma[key] = (suma[key] || 0) + Number(d.monto || 0);
     sumaAntes[key] = (sumaAntes[key] || 0) + Number(d.antes || 0);
-    quien[key] = corto + ' (día ' + d.dia + ', ' + String(d.local).toUpperCase() + ')';
+    quien[key] = { dia: Number(d.dia), local: nombreCol_(col), que: 'Pago de ' + corto };
   });
   Object.keys(suma).forEach(function (key) {
     const p = key.split('|').map(Number);
     const celda = sh.getRange(PR_PRIMERA + p[0] * PR_ALTO + 3 + p[2], p[1]);
-    // La GLOSA manda: si la celda no tiene lo que se envió la última vez, Cote la cambió a mano y no se toca
-    if (parcial && (Number(celda.getValue()) || 0) !== (sumaAntes[key] || 0)) { aMano.push('pago de ' + quien[key]); return; }
+    // Manda la nota (versión 15): se escribe igual; si la celda no tenía lo que se envió la última vez, estaba escrita a
+    // mano y así queda anotado en CAMBIOS
+    const hay = Number(celda.getValue()) || 0;
+    if (parcial && hay === (suma[key] || 0)) return;
+    if (parcial) anota(quien[key].dia, quien[key].local, quien[key].que, hay || '', suma[key] || '', hay !== (sumaAntes[key] || 0));
     celda.setValue(suma[key] || '');
   });
 
@@ -293,18 +322,45 @@ function llenarProg_(ss, sh, b, previas) {
         const a = pptoCambio[k + '|' + c];
         const esperada = x && !cerrado(x.d) && a.activo ? '=' + letraProg_(c + OFF_DIA[x.wd]) + '$3' + (a.banda ? '+35000' : '') : '';
         const hay = celda.getFormula();
-        if (esperada ? hay.replace(/\s/g, '').toUpperCase() !== esperada.toUpperCase() : (hay || (Number(celda.getValue()) || 0) !== 0)) { aMano.push('presupuesto del día ' + (x ? x.d : '') + ' (' + nombreCol_(c) + ')'); return; }
+        const mano = esperada ? hay.replace(/\s/g, '').toUpperCase() !== esperada.toUpperCase() : Boolean(hay || (Number(celda.getValue()) || 0) !== 0);
+        const nueva = !x || cerrado(x.d) || !activo[k + '|' + c] ? '' : '=' + letraProg_(c + OFF_DIA[x.wd]) + '$3' + (banda[k + '|' + c] ? '+35000' : '');
+        if (hay.replace(/\s/g, '').toUpperCase() === nueva.toUpperCase() && (nueva || !(Number(celda.getValue()) || 0))) return; // ya estaba así
+        anota(x ? x.d : '', nombreCol_(c), 'Presupuesto del día', hay || celda.getValue(), nueva || 0, mano);
       }
       if (!x || cerrado(x.d) || !activo[k + '|' + c]) { celda.setValue(0); return; }
       celda.setFormula('=' + letraProg_(c + OFF_DIA[x.wd]) + '$3' + (banda[k + '|' + c] ? '+35000' : ''));
     });
   }
 
+  // Shows que cambiaron en la nota (versión 15): se escribe el show nuevo (o nada, si el día quedó sin show o cerrado) y,
+  // si el show es otro, se borra su monto: el monto y a nombre de quién se paga los escribe Cote a mano (respuesta 7.2)
+  const baseShow = function (t) { return String(t || '').replace(/\([^()]*\)/g, ' ').replace(/["“”«»]/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase(); };
+  if (parcial) (C.shows || []).forEach(function (s) {
+    const k = bloqueDe[Number(s.dia)];
+    const col = PR_COL[String(s.local).toUpperCase()];
+    const ci = PR_COLS.indexOf(col);
+    if (k == null || ci < 0 || PR_PROPIOS.indexOf(col) < 0) return;
+    const cNom = sh.getRange(PR_RESUMEN + k, PR_DIA_RESUMEN[ci] + 1);
+    const cMonto = sh.getRange(PR_RESUMEN + k, PR_DIA_RESUMEN[ci] + 2);
+    if (cNom.getFormula()) { avisos.push('El show del día ' + s.dia + ' (' + nombreCol_(col) + ') tiene una fórmula: no lo cambié'); return; }
+    const hay = String(cNom.getValue() || '').trim();
+    const nuevo = String(s.nombre || '').trim().toUpperCase();
+    if (hay.toUpperCase() === nuevo) return;
+    const mano = baseShow(hay) !== baseShow(s.antes);
+    anota(Number(s.dia), nombreCol_(col), 'Show', hay, nuevo, mano);
+    cNom.setValue(nuevo);
+    if (baseShow(hay) !== baseShow(nuevo) && !cMonto.getFormula()) {
+      const monto = cMonto.getValue();
+      if (monto !== '' && monto != null) { anota(Number(s.dia), nombreCol_(col), 'Monto del show', monto, '', false); cMonto.setValue(''); }
+    }
+  });
+
   // Diseños de Rodrigo: un flyer por show; Piano Man y Los juegos (antes Bingo de Frida; desde el 28 nov «Noche de juegos» y «Tarde de juegos»), uno al mes; más la cartelera
   const FILA_DISENO = { MK: 877, TOB: 879, FRIDA: 880 }; // Panorámico (878) lo maneja Cote
-  // Se cuentan con los shows que están escritos en la pestaña (los pone Cote a mano desde la versión 13)
+  // Se cuentan con los shows que están escritos en la pestaña
   const dis = {};
-  if (!parcial) Object.keys(FILA_DISENO).forEach(function (loc) {
+  const contar = !parcial || (C.shows || []).length > 0;
+  if (contar) Object.keys(FILA_DISENO).forEach(function (loc) {
     const ci = PR_COLS.indexOf(PR_COL[loc]);
     sh.getRange(PR_RESUMEN, PR_DIA_RESUMEN[ci] + 1, PR_BLOQUES, 1).getDisplayValues().forEach(function (r) {
       const show = String(r[0]).replace(/\([^()]*\)/g, ' ').replace(/["“”«»]/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
@@ -315,7 +371,7 @@ function llenarProg_(ss, sh, b, previas) {
     });
     if (dis[loc]) dis[loc].n++; // más la cartelera
   });
-  if (!parcial) Object.keys(FILA_DISENO).forEach(function (loc) {
+  if (contar) Object.keys(FILA_DISENO).forEach(function (loc) {
     const x = dis[loc];
     sh.getRange(FILA_DISENO[loc], 77).setValue(x ? x.n + Object.keys(x.unicos).length : 0);
   });
@@ -357,9 +413,11 @@ function llenarProg_(ss, sh, b, previas) {
   // Escribe un número derivado; en «solo los cambios», solo si la celda tiene lo que había puesto la plataforma
   const derivado = function (a1, nuevo, antes, que) {
     const c = sh.getRange(a1);
-    if (parcial && (!prevOk || (Number(c.getValue()) || 0) !== (Number(antes) || 0))) { if (Number(c.getValue()) !== Number(nuevo)) aMano.push(que); return; }
+    if (parcial && (!prevOk || (Number(c.getValue()) || 0) !== (Number(antes) || 0))) { if (Number(c.getValue()) !== Number(nuevo)) derivAMano.push(que); return; }
+    if (parcial && Number(c.getValue()) !== Number(nuevo)) anota('', '', que, c.getValue(), nuevo, false);
     c.setValue(nuevo);
   };
+  const derivAMano = [];
   const mm = mmDe(filas), mm0 = mmDe(prevFilas);
   if (!parcial || (C.personas || []).length || (C.presupuesto || []).length) Object.keys(COL_MM).forEach(function (wd) {
     derivado(sh.getRange(853, COL_MM[wd]).getA1Notation(), mm.loc[wd] || 0, mm0.loc[wd] || 0, 'media manager (locales del ' + PR_NOMBRE_DIA[wd].toLowerCase() + ')');
@@ -413,7 +471,8 @@ function llenarProg_(ss, sh, b, previas) {
     if (!neto) return;
     let i = usados.indexOf(texto);
     // La GLOSA manda: si la factura ya está y no tiene lo que había puesto la plataforma, Cote la cambió a mano
-    if (parcial && i >= 0 && f[2] != null && (Number(sh.getRange(827 + i, 72).getValue()) || 0) !== Math.round(f[2] * 1.19)) { aMano.push(texto); return; }
+    if (parcial && i >= 0 && f[2] != null && (Number(sh.getRange(827 + i, 72).getValue()) || 0) !== Math.round(f[2] * 1.19)) { derivAMano.push(texto); return; }
+    if (parcial && i >= 0 && (Number(sh.getRange(827 + i, 72).getValue()) || 0) !== Math.round(neto * 1.19)) anota('', '', texto, sh.getRange(827 + i, 72).getValue(), Math.round(neto * 1.19), false);
     if (i < 0) i = usados.indexOf('');
     if (i < 0) { avisos.push('Sin fila libre en la billetera para ' + texto); return; }
     usados[i] = texto;
@@ -421,7 +480,15 @@ function llenarProg_(ss, sh, b, previas) {
     sh.getRange(827 + i, 73).setNumberFormat('dd-mm-yyyy');
   });
 
-  if (aMano.length) avisos.unshift('No cambié lo que escribiste a mano en la GLOSA: ' + aMano.join(', '));
+  // Hoja CAMBIOS: solo se agregan filas al final
+  if (registro.length) {
+    let cam = ss.getSheetByName('CAMBIOS');
+    if (!cam) { cam = ss.insertSheet('CAMBIOS'); cam.getRange(1, 1, 1, 9).setValues([['Cuándo', 'Mes', 'Día', 'Local', 'Qué cambió', 'Antes', 'Ahora', '¿Estaba escrito a mano?', 'De dónde vino']]); }
+    cam.getRange(cam.getLastRow() + 1, 1, registro.length, 9).setValues(registro);
+    avisos.push('Cambié ' + registro.length + (registro.length === 1 ? ' celda' : ' celdas') + ' (anotadas en la hoja CAMBIOS)');
+  }
+  if (derivAMano.length) avisos.unshift('Estos totales están escritos a mano y no los cambié: ' + derivAMano.join(', '));
+  if (aMano.length) avisos.unshift('Reemplacé lo que estaba escrito a mano en: ' + aMano.join(', '));
   if (agregados.length) avisos.unshift('Puse en un espacio libre de su sección a: ' + agregados.join(', '));
   if (faltan.length) avisos.unshift('No encontré en la pestaña a: ' + faltan.join(', ') + '. Agrégalos a mano en su fila (o en la hoja EQUIPO) y vuelve a enviar; sus montos de esos días no se escribieron');
   return avisos;
