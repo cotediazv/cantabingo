@@ -1325,11 +1325,25 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     if (enPrueba() && fotosGlosa()['2026-11'] && cambiosMes(2026, 11).lista.length && !P.atajo.enCola.some((q) => q.y === 2026 && q.m === 11)) P.atajo.enCola.push({ y: 2026, m: 11, nombre: '(prueba) Noviembre 2026' });
     save();
   }
+  // Una vez (11 dic, Duet revisó la copia: sigue Danna el viernes 13 en Frida): se envía a la GLOSA de prueba el cambio
+  // Danna → Kony que no salió porque la plataforma creía que la copia ya tenía a Kony; el script escribe solo esas celdas
+  if (!P.atajo.kony1112) {
+    P.atajo.kony1112 = true;
+    if (enPrueba() && fotosGlosa()['2026-11']) {
+      const ks = Object.keys(fotoMes(2026, 11).personas).filter((k) => /^13\|FRIDA\|KONY/.test(k));
+      if (ks.length) {
+        const fz = (P.atajo.forzar['2026-11'] ||= { personas: [], shows: [] });
+        for (const k of [...ks, `13|FRIDA|DANNA|${ks[0].split('|')[3]}`]) if (!fz.personas.includes(k)) fz.personas.push(k);
+        if (!P.atajo.enCola.some((q) => q.y === 2026 && q.m === 11)) P.atajo.enCola.push({ y: 2026, m: 11, nombre: '(prueba) Noviembre 2026' });
+      }
+    }
+    save();
+  }
   if (P.atajo.enCola.length) setTimeout(() => {
     const lista = P.atajo.enCola.filter((x) => (enPrueba() ? fotosGlosa()[`${x.y}-${pad(x.m)}`] : true));
     P.atajo.enCola = [];
     if (!lista.length) { save(); return; }
-    P.atajo.ultimo = { a: Date.now(), resumen: `${(P.atajo.ultimo && P.atajo.ultimo.resumen) || ''} (El servidor se reinició en medio del envío: lo vuelvo a enviar.)`.trim() };
+    P.atajo.ultimo = { a: Date.now(), resumen: `${(P.atajo.ultimo && P.atajo.ultimo.resumen) || ''} (Al arrancar había un envío pendiente a la GLOSA: lo envío.)`.trim() };
     enviarCola(lista);
   }, 5000);
   // Cambios que el freno dejó pendientes, con la lista de lo que se enviaría (sin montos de shows)
