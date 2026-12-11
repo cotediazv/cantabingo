@@ -168,7 +168,7 @@
         "canal 2 en 0: sin estrobo (el manual dice 1-255 estrobo)",
         "no tiene LED blanco: el blanco calido se arma con rojo, verde y azul"
       ],
-      "respuesta_cote": "Cote, 11 dic 01:15 (por voz, a Duet), sobre el canal 3 en 0: «ojo que habian dos focos delante eh, que los dejamos desconectados del sistema, porque obviamente tenia que eh, asegurarme de que algo funcionara y asi fue.» Por confirmar con Cote: cuales eran esos dos y en que modo quedaron (por ejemplo, blanco fijo desde el menu). Cote, 11 dic 01:15 (por voz, a Duet): «Dejé dos focos en blanco, los de adelante.» Son los dos desconectados del sistema: no recibian DMX y estaban en blanco por su cuenta."
+      "respuesta_cote": "Cote, 11 dic 01:15 (por voz, a Duet), sobre el canal 3 en 0: «ojo que habian dos focos delante eh, que los dejamos desconectados del sistema, porque obviamente tenia que eh, asegurarme de que algo funcionara y asi fue.» Por confirmar con Cote: cuales eran esos dos y en que modo quedaron (por ejemplo, blanco fijo desde el menu). Cote, 11 dic 01:15 (por voz, a Duet): «Dejé dos focos en blanco, los de adelante.» Son los dos desconectados del sistema: no recibian DMX y estaban en blanco por su cuenta. Los dos en blanco eran los focos de modelo indeterminado que se llevaron por error (Cote, 01:16)."
     },
     {
       "id": "pared",
@@ -416,9 +416,11 @@
         "velocidad del modo (en 0)"
       ],
       "por_confirmar": [
+        "el 7 dic en este lugar hubo 2 LP02 (no LO07): para el proximo evento, confirmar que modelo va en la bateria y usar SU tabla",
         "foto de la etiqueta y del menu DMX del equipo",
         "probar canal por canal: 1 brillo, 2-4 rojo verde azul, 5 estrobo, 6 modo, 7 velocidad (supuesto)"
-      ]
+      ],
+      "respuesta_cote": "Cote, 11 dic 01:16 (por voz, a Duet): «los focos que puso para la bateria finalmente eran de otro modelo porque se equivoco al llevarlo. Entonces lo que hicimos fue sacar un par de focos de los que estaban en los atriles de adelante y los dejamos en la bateria atras y estos focos que eran indeterminados los dejamos en blanco.» => En la bateria hubo 2 LP02 (no LO07). Con la tabla supuesta del LO07, el rojo caia en el estrobo del LP02, el verde en su modo (sobre 50 = programas automaticos de color) y el azul en su color fijo."
     },
     {
       "id": "cab_atriles",
