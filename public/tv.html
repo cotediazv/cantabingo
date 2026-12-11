@@ -43,7 +43,8 @@
   .loc .tu { font-size: .76em; line-height: 1.2; color: #c9c2b5; }
   .loc .ln { font-family: 'JetBrains Mono', monospace; font-size: .66em; color: #8d8698; text-transform: uppercase; }
   .loc.cerr2 .ln { color: #ff9a3c; }
-  #reloj { background: #17141f; padding: 1vw 1.2vw; }
+  #reloj { background: #17141f; padding: 1vw 1.2vw; position: relative; }
+  #logo { position: absolute; top: 1vw; right: 1.2vw; height: 5.2vw; }
   #hora { font-family: 'Big Shoulders Display', Arial, sans-serif; font-weight: 900; font-size: 5vw; line-height: 1; color: #f4bf5a; }
   #fecha { font-size: 1.4vw; font-weight: 700; margin-top: .3vw; }
   .zona { flex: 1; background: #17141f; border-top: .3vw solid #f4bf5a; padding: .9vw 1.1vw; overflow: hidden; min-height: 0; }
@@ -65,7 +66,7 @@
     <div id="semanas"></div>
   </div>
   <div id="lado">
-    <div id="reloj"><div id="hora">--:--</div><div id="fecha"></div></div>
+    <div id="reloj"><img id="logo" src="/krb-stage.svg" alt="KRB Stage"><div id="hora">--:--</div><div id="fecha"></div></div>
     <div class="zona vacia" id="z1"></div>
     <div class="zona vacia" id="z2"></div>
     <div class="zona vacia" id="z3"></div>
