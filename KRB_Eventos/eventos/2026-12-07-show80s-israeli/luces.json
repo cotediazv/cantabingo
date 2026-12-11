@@ -168,7 +168,7 @@
         "canal 2 en 0: sin estrobo (el manual dice 1-255 estrobo)",
         "no tiene LED blanco: el blanco calido se arma con rojo, verde y azul"
       ],
-      "respuesta_cote": "Cote, 11 dic 01:15 (por voz, a Duet), sobre el canal 3 en 0: «ojo que habian dos focos delante eh, que los dejamos desconectados del sistema, porque obviamente tenia que eh, asegurarme de que algo funcionara y asi fue.» Por confirmar con Cote: cuales eran esos dos y en que modo quedaron (por ejemplo, blanco fijo desde el menu)."
+      "respuesta_cote": "Cote, 11 dic 01:15 (por voz, a Duet), sobre el canal 3 en 0: «ojo que habian dos focos delante eh, que los dejamos desconectados del sistema, porque obviamente tenia que eh, asegurarme de que algo funcionara y asi fue.» Por confirmar con Cote: cuales eran esos dos y en que modo quedaron (por ejemplo, blanco fijo desde el menu). Cote, 11 dic 01:15 (por voz, a Duet): «Dejé dos focos en blanco, los de adelante.» Son los dos desconectados del sistema: no recibian DMX y estaban en blanco por su cuenta."
     },
     {
       "id": "pared",
