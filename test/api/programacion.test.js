@@ -318,6 +318,7 @@ test('tablero del TV: clave propia, 4 semanas sin montos, agenda y recuadros de 
     res.setHeader('Content-Type', 'text/csv');
     if (hoja === 'Agenda') res.end('"Fecha","Qué","Color"\n"2026-12-15","Pistas","rojo"\n"17/12/2026","No voy",""\n"2026-12-16","Ensayo KRB",""\n');
     else if (hoja === 'Zonas') res.end('"Zona","Título","Texto"\n"1","En qué estamos","Prueba GLOSA\nTablero TV"\n"9","x","fuera"\n');
+    else if (hoja === 'Mostrar') res.end('"Mostrar"\n"Kennedy vertical"\n');
     else res.end('"Fecha","Qué","Color"\n');
   });
   await new Promise((r) => mock.listen(0, '127.0.0.1', r));
@@ -350,5 +351,7 @@ test('tablero del TV: clave propia, 4 semanas sin montos, agenda y recuadros de 
     assert.deepEqual(d.dias.find((x) => x.fecha === '2026-12-15').agenda, [{ fecha: '2026-12-15', que: 'Pistas', color: 'rojo' }]);
     assert.ok(d.dias.find((x) => x.fecha === '2026-12-24').cerrado);
     assert.deepEqual(d.zonas, [{ zona: 1, titulo: 'En qué estamos', texto: 'Prueba GLOSA\nTablero TV' }]);
+    // «hacer switch»: la pestaña Mostrar pone la pantalla de un local en la tele
+    assert.deepEqual(d.mostrar, { url: '/?mudo=1#/vertical-in/kennedy', tipo: 'v', nombre: 'Mercado Kennedy · pantalla vertical' });
   } finally { mock.close(); }
 });

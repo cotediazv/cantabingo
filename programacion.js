@@ -1370,7 +1370,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     save(); res.json({ ok: true, url: tvUrl(req), hoja: P.tv.hoja || '' });
   });
   // Planilla: se lee por nombre de pestaña (compartida como «Cualquier persona con el enlace: Lector»), cada minuto como máximo
-  const hojaCache = { a: 0, agenda: [], zonas: [], error: '' };
+  const hojaCache = { a: 0, agenda: [], zonas: [], mostrar: '', error: '' };
   const csv = (t) => {
     const filas = []; let fila = []; let v = ''; let q = false;
     for (let i = 0; i < t.length; i++) {
@@ -1400,15 +1400,31 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
   async function hojaTv() {
     const id = hojaId(P.tv.hoja);
     if (!id) return { agenda: [], zonas: [] };
-    if (Date.now() - hojaCache.a < 60e3) return hojaCache;
+    if (Date.now() - hojaCache.a < 20e3) return hojaCache;
     hojaCache.a = Date.now();
     try {
-      const ag = await leerPestana(id, 'Agenda', 'FECHA'); const zo = await leerPestana(id, 'Zonas', 'ZONA');
+      const [ag, zo, mo] = await Promise.all([leerPestana(id, 'Agenda', 'FECHA'), leerPestana(id, 'Zonas', 'ZONA'), leerPestana(id, 'Mostrar', 'MOSTRAR').catch(() => null)]);
+      // «Hacer switch» (Cote, 11 dic: «quiero ver en este momento qué está pasando en la pantalla de Kennedy, ponla»): pestaña «Mostrar», celda A2
+      hojaCache.mostrar = mo && mo[0] ? clean(mo[0][0], 40) : '';
       hojaCache.agenda = (ag || []).map((f) => ({ fecha: fechaHoja(f[0]), que: clean(f[1], 80), color: plain(f[2]).toLowerCase() })).filter((x) => x.fecha && x.que);
       hojaCache.zonas = (zo || []).map((f) => ({ zona: Number(String(f[0]).trim()), titulo: clean(f[1], 60), texto: String(f[2] || '').replace(/\r/g, '').slice(0, 1500).trim() })).filter((z) => z.zona >= 1 && z.zona <= 3);
       hojaCache.error = ag || zo ? '' : 'La planilla no tiene las pestañas «Agenda» y «Zonas»';
     } catch (e) { hojaCache.error = clean(e && e.message, 200) || 'No pude leer la planilla'; }
     return hojaCache;
+  }
+  // Qué pantalla del sitio pone la tele según lo que diga la celda: «kennedy», «frida», «tobalaba» (la pantalla horizontal
+  // del local), con «vertical» la de pie, con «gc» el GC de OBS de la sala light, «sala» el tablero de la sala de juegos;
+  // vacío o «calendario»: el tablero
+  function pantallaTv(v) {
+    const t = plain(v).toLowerCase();
+    if (!t || /calendario|tablero/.test(t)) return null;
+    const local = /kennedy|mk/.test(t) ? 'kennedy' : /frida/.test(t) ? 'frida' : /tobalaba|tob/.test(t) ? 'tobalaba' : '';
+    if (/sala|juego/.test(t) && !local) return { url: '/?mudo=1#/tablero', tipo: 'h', nombre: 'Sala de juegos' };
+    if (!local) return null;
+    const NOM = { kennedy: 'Mercado Kennedy', frida: 'Frida Kahlo', tobalaba: 'Tobalaba' };
+    if (/vertical|pie/.test(t)) return { url: `/?mudo=1#/vertical-in/${local === 'tobalaba' ? 'tobalaba-v' : local}`, tipo: 'v', nombre: `${NOM[local]} · pantalla vertical` };
+    if (/\bgc\b|obs/.test(t)) return { url: `/?mudo=1#/light-gc/${local}`, tipo: 'gc', nombre: `${NOM[local]} · GC` };
+    return { url: `/?mudo=1#/pantalla/${local === 'tobalaba' ? 'tobalaba' : `${local}-h`}`, tipo: 'h', nombre: `${NOM[local]} · pantalla horizontal` };
   }
   const ROL_TV = [['dj', 'DJ'], ['extra', 'Técnico'], ['cantante', 'Cantante'], ['cantantex', 'Cantante'], ['animador', 'Animador'], ['animadorx', 'Animador'], ['camH', 'Cámara'], ['camHx', 'Cámara'], ['camV', 'Vertical'], ['camVx', 'Vertical'], ['editor', 'Editor'], ['editorx', 'Editor']];
   const VOY = { 4: 'MK', 5: 'TOB', 0: 'FRIDA' }; // jueves Kennedy, viernes Tobalaba, domingo Frida (Cote, 11 dic)
@@ -1433,7 +1449,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       const vl = VOY[wd]; const voy = !noVoy && vl && abierto(f, vl) ? vl : '';
       dias.push({ fecha: f, d: parse(f).d, m: parse(f).m, wd, hoy: f === fHoy, cerrado: cerrado(f), voy, agenda: ag.filter((a) => !/^NO VOY/.test(plain(a.que))), locales });
     }
-    res.set('Cache-Control', 'no-store').json({ hoy: fHoy, dias, zonas: h.zonas, aviso: h.error || '' });
+    res.set('Cache-Control', 'no-store').json({ hoy: fHoy, dias, zonas: h.zonas, mostrar: pantallaTv(h.mostrar || ''), aviso: h.error || '' });
   });
 
   // Para la cartelera de la Sala (light.js): el tipo de show de una fecha y un local (pedido de Cote, 27 nov: que diga

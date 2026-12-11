@@ -49,6 +49,9 @@
   .zona .tx { font-size: 1.35vw; line-height: 1.35; white-space: pre-line; }
   .zona.vacia { opacity: .35; }
   #aviso { position: absolute; left: 1.2vw; bottom: .2vw; font-size: .8vw; color: #ff9a3c; }
+  #ver { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #000; display: none; }
+  #ver iframe { position: absolute; border: 0; }
+  #ver .vn { position: absolute; left: 1vw; bottom: .8vw; font-family: 'JetBrains Mono', monospace; font-size: .9vw; color: #f4bf5a; background: rgba(0,0,0,.6); padding: .2vw .6vw; }
   #err { position: absolute; top: 40%; left: 0; right: 0; text-align: center; font-size: 2vw; color: #ff9a3c; display: none; }
 </style>
 </head>
@@ -67,6 +70,7 @@
   </div>
 </div>
 <div id="aviso"></div>
+<div id="ver"></div>
 <div id="err"></div>
 <script>
 (function () {
@@ -133,6 +137,7 @@
       $('z' + i).className = 'zona' + (z ? '' : ' vacia');
       $('z' + i).innerHTML = z ? '<div class="tit">' + esc(z.titulo) + '</div><div class="tx">' + esc(z.texto) + '</div>' : '';
     }
+    mostrar(j.mostrar);
     $('aviso').textContent = j.aviso || '';
     $('err').style.display = 'none';
   }
@@ -143,6 +148,20 @@
       f = 1; cs[i].style.fontSize = '';
       while (cs[i].scrollHeight > cs[i].clientHeight + 1 && f > 0.6) { f -= 0.05; cs[i].style.fontSize = f + 'em'; }
     }
+  }
+  // «Hacer switch» (Cote, 11 dic): la planilla dice qué pantalla del sitio poner a pantalla completa
+  var verUrl = '';
+  function mostrar(m) {
+    var v = $('ver');
+    if (!m) { if (verUrl) { v.innerHTML = ''; v.style.display = 'none'; verUrl = ''; } return; }
+    if (m.url === verUrl) return;
+    verUrl = m.url;
+    var W = window.innerWidth, H = window.innerHeight, st;
+    if (m.tipo === 'v') { var w = Math.round(H * 9 / 16); st = 'top:0;height:' + H + 'px;width:' + w + 'px;left:' + Math.round((W - w) / 2) + 'px'; }
+    else st = 'top:0;left:0;width:' + W + 'px;height:' + H + 'px';
+    v.style.background = m.tipo === 'gc' ? '#2a2733' : '#000';
+    v.innerHTML = '<iframe src="' + esc(m.url) + '" style="' + st + '" allow="autoplay"></iframe><div class="vn">' + esc(m.nombre) + '</div>';
+    v.style.display = 'block';
   }
   function cargar() {
     var x = new XMLHttpRequest();
@@ -157,7 +176,7 @@
   }
   reloj(); cargar();
   setInterval(reloj, 15000);
-  setInterval(cargar, 60000);
+  setInterval(cargar, 20000);
   setTimeout(function () { location.reload(); }, 6 * 3600 * 1000);
 })();
 </script>
