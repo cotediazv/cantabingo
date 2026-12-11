@@ -1426,6 +1426,46 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     }
     save();
   }
+  // Una vez (11 dic, Cote por Duet: «Los eventos todavía no. El resto sí»): la nota de diciembre que quedó como punto de
+  // partida traía diferencias con la GLOSA real. Se carga en Programación y se envían esas diferencias a la GLOSA real,
+  // sin los eventos 80s (lunes 7 y sábado 19: el show de 80s y Liza). El resultado queda en la hoja NOTAS de la GLOSA
+  if (!P.atajo.dicNota1112) {
+    P.atajo.dicNota1112 = true; save();
+    const ks = Object.keys(P.atajo.notas).filter((k) => k.startsWith('2026-12|'));
+    if (!enPrueba() && ks.length && fotosGlosa()['2026-12']) setTimeout(() => {
+      try {
+        const nuevo = { mes: '2026-12' }; for (const k of ks) nuevo[k.split('|')[1]] = P.atajo.notas[k];
+        const antes = JSON.parse(JSON.stringify(P.dias));
+        const fa = fotoCeldas(2026, 12);
+        importar(nuevo);
+        const liza = (v) => /liza/i.test(JSON.stringify(v || ''));
+        const ochentas = (sh) => /80/.test(JSON.stringify((sh && sh.nombre) || sh || ''));
+        for (const { fecha } of fechasMes(2026, 12)) {
+          const d = parse(fecha).d;
+          if (d !== 7 && d !== 19) continue;
+          for (const l of LOCALES) {
+            const old = antes[fecha] && antes[fecha][l] ? JSON.parse(JSON.stringify(antes[fecha][l])) : null;
+            const cur = P.dias[fecha] && P.dias[fecha][l];
+            if (!cur) continue;
+            if (d === 7) { if (old) P.dias[fecha][l] = old; else delete P.dias[fecha][l]; continue; }
+            if (ochentas(cur.show) && !ochentas(old && old.show)) { if (old && old.show) cur.show = old.show; else delete cur.show; }
+            for (const x of Object.keys(cur)) if (x !== 'show' && liza(cur[x]) && !liza(old && old[x])) { if (old && old[x] != null) cur[x] = old[x]; else delete cur[x]; }
+          }
+        }
+        save();
+        const fb = fotoCeldas(2026, 12);
+        const det = detalleCambios(fa, fb); const n = contarCambios(fa, fb);
+        const nombre = 'Diciembre 2026 (nota guardada)';
+        if (!n) { anotarNota('Resultado de la nota de diciembre', 'La nota de diciembre no trae diferencias con lo que había en Programación: no envié nada.', 'Programación'); guardarNotas(); return; }
+        enviarCola([{ y: 2026, m: 12, nombre, n }]).then((txts) => {
+          anotarNota('Resultado de la nota de diciembre', `Cargué en Programación y envié a la GLOSA ${n} ${n === 1 ? 'cambio' : 'cambios'} de la nota de diciembre (sin los eventos 80s del lunes 7 y el sábado 19): ${det.join('; ')}.\n\nResultado: ${txts.join(' ')}`, 'Programación');
+          guardarNotas();
+        });
+      } catch (e) {
+        anotarNota('Resultado de la nota de diciembre', `No pude cargar la nota de diciembre: ${clean(e && e.message, 200)}`, 'Programación'); guardarNotas();
+      }
+    }, 15000);
+  }
   if (P.atajo.enCola.length) setTimeout(() => {
     const lista = P.atajo.enCola.filter((x) => (enPrueba() ? fotosGlosa()[`${x.y}-${pad(x.m)}`] : true));
     P.atajo.enCola = [];
