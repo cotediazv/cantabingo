@@ -40,7 +40,8 @@
   .loc { margin-top: .3vw; border-left: .35vw solid #888; padding-left: .4vw; }
   .loc.MK { border-color: #47b8e6; } .loc.FRIDA { border-color: #e0338f; } .loc.TOB { border-color: #e5413a; }
   .loc .sh { font-weight: 800; font-size: .95em; line-height: 1.15; }
-  .loc .tu { font-size: .76em; line-height: 1.2; color: #c9c2b5; }
+  .loc .tu { font-size: .9em; line-height: 1.2; color: #e6e0d4; }
+  .loc .tu .cm { color: #a9a2b5; }
   .loc .ln { font-family: 'JetBrains Mono', monospace; font-size: .66em; color: #8d8698; text-transform: uppercase; }
   .loc.cerr2 .ln { color: #ff9a3c; }
   #reloj { background: #17141f; padding: 1vw 1.2vw; position: relative; }
@@ -96,10 +97,22 @@
     $('hora').textContent = (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
     $('fecha').textContent = DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()] + ' de ' + d.getFullYear();
   }
+  // Solo lo relevante (Cote, 11 dic: «dejar solamente Piano Man… Fer Mati, abajo, Guille Meni. Y nada más»): una línea con
+  // entretención y otra con cámaras y edición, solo nombres, sin repetir
+  var CAM = { 'Cámara': 1, 'Vertical': 1, 'Editor': 1 };
   function turnos(t) {
-    var out = [], i;
-    for (i = 0; i < t.length; i++) out.push(esc(t[i].rol) + ' ' + esc(t[i].nombre));
-    return out.join(' · ');
+    var a = [], b = [], i, n, lista;
+    for (i = 0; i < t.length; i++) {
+      lista = CAM[t[i].rol] ? b : a; n = t[i].nombre;
+      if (lista.indexOf(n) < 0) lista.push(n);
+    }
+    for (i = 0; i < a.length; i++) a[i] = esc(a[i]);
+    for (i = 0; i < b.length; i++) b[i] = esc(b[i]);
+    return (a.length ? '<div>' + a.join(' - ') + '</div>' : '') + (b.length ? '<div class="cm">' + b.join(' - ') + '</div>' : '');
+  }
+  // Lo obvio no se escribe: «Karaoke Night Show» y «Karaoke» van todas las noches
+  function showCorto(s) {
+    return String(s || '').replace(/karaoke\s+night\s+show\s*\+?\s*/i, '').replace(/\s*\+\s*karaoke\s*$/i, '').replace(/^\s*\+\s*|\s*\+\s*$/g, '').trim();
   }
   var hoyF = '';
   function celda(d) {
@@ -118,7 +131,8 @@
     else for (i = 0; i < d.locales.length; i++) {
       l = d.locales[i];
       if (l.cerrado) { x += '<div class="loc cerr2 ' + l.local + '"><div class="ln">' + LOC[l.local] + ' · cerrado</div></div>'; continue; }
-      x += '<div class="loc ' + l.local + '"><div class="ln">' + LOC[l.local] + '</div>' + (l.show ? '<div class="sh">' + esc(l.show) + '</div>' : '') + (l.turnos.length ? '<div class="tu">' + turnos(l.turnos) + '</div>' : '') + '</div>';
+      var sh = showCorto(l.show);
+      x += '<div class="loc ' + l.local + '"><div class="sh"><span class="ln">' + LOC[l.local] + '</span>' + (sh ? ' ' + esc(sh) : '') + '</div>' + (l.turnos.length ? '<div class="tu">' + turnos(l.turnos) + '</div>' : '') + '</div>';
     }
     return x;
   }
