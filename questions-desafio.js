@@ -492,84 +492,84 @@ d|a|¿En qué pueblo chileno es famosa la artesanía de greda negra?|Quinchamal�
 d|a|¿En qué país nació el origami?|Japón|China|Corea|India
 f|g|¿Cómo se llama la uva seca?|Pasa|Ciruela|Dátil|Higo
 f|g|¿En qué juego de mesa se dice «jaque mate»?|Ajedrez|Damas|Dominó|Ludo
-f|g|¿De qué país es típico el sushi?|Japón|China|Corea del Sur|Tailandia
 f|m|¿Qué cantante mexicano de rancheras era conocido como «Chente»?|Vicente Fernández|Pedro Infante|Javier Solís|Jorge Negrete
 f|a|¿Qué animal es Garfield?|Un gato|Un perro|Un zorro|Un conejo
-f|m|¿Qué banda británica canta «Yellow Submarine»?|The Beatles|The Rolling Stones|Queen|The Who
 f|m|¿De qué país es PSY, el cantante de «Gangnam Style»?|Corea del Sur|Japón|China|Tailandia
 f|g|¿De qué color es el círculo de la bandera de Japón?|Rojo|Azul|Negro|Amarillo
 f|m|¿Qué cantante canta «Vivir mi vida»?|Marc Anthony|Romeo Santos|Prince Royce|Ricky Martin
-m|m|¿Qué instrumento de metal se toca con tres pistones?|Trompeta|Saxofón|Clarinete|Trombón de vara
-f|g|¿Cuántos jugadores tiene en la cancha un equipo de básquetbol?|5|6|7|4
+f|g|¿Cuántos jugadores tiene en la cancha un equipo de básquetbol (baloncesto)?|5|6|7|4
 f|m|¿Qué cantante colombiano grabó «La bicicleta» junto a Shakira?|Carlos Vives|Juanes|Maluma|J Balvin
 f|a|¿Cómo se llama el niño mago protagonista de los libros de J. K. Rowling?|Harry Potter|Merlín|Gandalf|Peter Pan
 f|a|¿Cómo se llama el hijo travieso de «Los Simpson»?|Bart|Milhouse|Nelson|Rod
-f|a|¿Qué personaje de historieta vive en el pueblo de Pelotillehue?|Condorito|Mampato|Mafalda|Papelucho
-f|g|¿Qué animador chileno condujo por décadas «Sábado Gigante»?|Don Francisco|Felipe Camiroaga|Martín Cárcamo|Rafael Araneda
-f|g|¿En qué almíbar se bañan las sopaipillas pasadas?|Chancaca|Manjar|Miel|Mermelada
-f|g|¿Qué trago chileno mezcla pisco con bebida cola?|Piscola|Terremoto|Navegado|Michelada
-f|g|¿Qué electrodoméstico mantiene fríos los alimentos?|Refrigerador|Horno|Microondas|Lavadora
+f|g|¿Qué electrodoméstico mantiene fríos los alimentos?|Refrigerador (nevera)|Horno|Microondas|Lavadora
 f|g|¿Cuántos pulmones tiene el ser humano?|2|1|3|4
-f|g|¿Qué animal construye represas en los ríos con troncos?|Castor|Nutria|Coipo|Mapache
-f|g|¿Qué empresa fabrica el iPhone?|Apple|Samsung|Huawei|Motorola
+f|g|¿Qué animal construye represas en los ríos con troncos?|Castor|Nutria|Mapache|Marmota
+f|g|¿De qué marca es el iPhone?|Apple|Samsung|Huawei|Motorola
 f|g|¿Qué aplicación de mensajería tiene un logo verde con un teléfono?|WhatsApp|Telegram|Messenger|Signal
-f|g|¿Qué cordillera recorre Chile de norte a sur, en la frontera con Argentina?|Los Andes|Los Alpes|Los Pirineos|El Himalaya
 f|g|¿Qué pueblo navegaba en barcos con cabeza de dragón?|Los vikingos|Los romanos|Los griegos|Los celtas
 f|a|¿Qué superhéroe de Marvel lleva un escudo redondo con una estrella?|Capitán América|Iron Man|Thor|Hulk
-f|g|¿Qué fruta roja tiene las semillas por fuera?|Frutilla|Cereza|Sandía|Manzana
-m|m|¿Qué cantante británico canta «Faith»?|George Michael|Elton John|Phil Collins|Sting
-m|m|¿Qué banda grabó el disco «Abbey Road»?|The Beatles|The Rolling Stones|Queen|The Who
+f|a|¿En qué serie varias familias luchan por el Trono de Hierro?|«Juego de tronos»|«Vikingos»|«The Crown»|«Outlander»
+f|a|¿En qué ciudad se entregan los premios Óscar?|Los Ángeles|Nueva York|Las Vegas|San Francisco
+f|g|¿Qué ingrediente hace subir la masa del pan y fermenta la cerveza?|Levadura|Bicarbonato|Harina|Sal
+f|g|¿Qué río atraviesa París?|Sena|Támesis|Danubio|Rin
+f|a|¿Qué director hizo las películas «Jurassic Park» y «E.T.»?|Steven Spielberg|George Lucas|James Cameron|Martin Scorsese
+f|m|¿Qué cantante dominicano canta «Burbujas de amor»?|Juan Luis Guerra|Romeo Santos|Prince Royce|Johnny Ventura
+f|g|¿En qué país está la famosa torre inclinada de Pisa?|Italia|Francia|España|Grecia
+f|m|¿Qué instrumento tocaba el español Paco de Lucía?|Guitarra|Piano|Violín|Trompeta
+m|m|¿Qué instrumento de metal se toca con tres pistones?|Trompeta|Saxofón|Clarinete|Oboe
 m|g|¿Qué metal es líquido a temperatura ambiente?|Mercurio|Plomo|Estaño|Zinc
 m|g|¿Cuántos meses del año tienen 31 días?|7|6|8|5
-m|m|¿Quién es el vocalista de Los Tres?|Álvaro Henríquez|Jorge González|Beto Cuevas|Joe Vasconcellos
-m|m|¿Qué cantante chilena canta «El hombre que yo amo»?|Myriam Hernández|Javiera Parra|Denise Rosenthal|Nicole
-m|m|¿Qué grupo chileno grabó el clásico romántico «Y volveré»?|Los Ángeles Negros|Los Iracundos|Los Galos|Los Pasteles Verdes
 m|m|¿Qué grupo español canta «Hijo de la Luna»?|Mecano|Hombres G|La Oreja de Van Gogh|Presuntos Implicados
 m|m|¿Qué cantante estadounidense de country canta «Jolene»?|Dolly Parton|Shania Twain|Taylor Swift|Reba McEntire
-m|m|¿Qué cantante dominicano canta «Burbujas de amor»?|Juan Luis Guerra|Romeo Santos|Prince Royce|Johnny Ventura
 m|m|¿Qué cantante canadiense canta «Blinding Lights»?|The Weeknd|Drake|Bruno Mars|Harry Styles
 m|m|¿Qué cantante hizo famoso el himno disco «I Will Survive»?|Gloria Gaynor|Donna Summer|Diana Ross|Tina Turner
-m|a|¿Qué director hizo las películas «Jurassic Park» y «E.T.»?|Steven Spielberg|George Lucas|James Cameron|Martin Scorsese
 m|a|¿Qué escritor creó al vampiro Drácula?|Bram Stoker|Mary Shelley|Edgar Allan Poe|Robert L. Stevenson
-m|a|¿En qué serie varias familias luchan por el Trono de Hierro?|«Juego de tronos»|«Vikingos»|«The Crown»|«Outlander»
-m|a|¿En qué ciudad se entregan los premios Óscar?|Los Ángeles|Nueva York|Las Vegas|San Francisco
-m|g|¿Qué ciudad chilena es conocida como «la ciudad de la eterna primavera»?|Arica|Iquique|La Serena|Antofagasta
-m|g|¿En qué juego de cartas se canta «envido» y «flor»?|Truco|Brisca|Carioca|Póker
 m|g|¿Qué grupo sanguíneo es conocido como «donante universal»?|O negativo|AB positivo|A negativo|B positivo
-m|g|¿Cuántas jorobas tiene un dromedario?|1|2|3|Ninguna
-m|g|¿Qué ingrediente hace subir la masa del pan y fermenta la cerveza?|Levadura|Bicarbonato|Harina|Sal
-m|g|¿Qué verdura caracteriza al sándwich chacarero?|Porotos verdes|Arvejas|Pepinillos|Pimentón
 m|g|¿Qué piloto británico igualó los siete títulos de Michael Schumacher en la Fórmula 1?|Lewis Hamilton|Jenson Button|Nigel Mansell|Damon Hill
-m|g|¿Cómo se llama el estadio de Colo-Colo?|Estadio Monumental|Estadio Santa Laura|San Carlos de Apoquindo|Estadio El Teniente
-m|g|¿Qué ciudad romana quedó sepultada por la erupción del Vesubio?|Pompeya|Venecia|Florencia|Nápoles
-m|g|¿Qué patriota chileno de la Independencia es conocido como «el guerrillero»?|Manuel Rodríguez|José Miguel Carrera|Bernardo O'Higgins|Ramón Freire
-m|g|¿Qué río atraviesa París?|Sena|Támesis|Danubio|Rin
-d|m|¿Qué banda australiana grabó «Never Tear Us Apart»?|INXS|Men at Work|AC/DC|Midnight Oil
-d|a|¿En qué ciudad nació Pablo Neruda?|Parral|Temuco|Valparaíso|Santiago
-d|m|¿En qué banda fue baterista y vocalista Phil Collins?|Genesis|Yes|The Police|Dire Straits
-d|m|¿En qué año salió el disco «Thriller» de Michael Jackson?|1982|1979|1984|1987
-d|g|¿Cuál es el elemento químico más abundante del universo?|Hidrógeno|Helio|Oxígeno|Carbono
+m|g|¿Qué ciudad romana quedó sepultada por la erupción del Vesubio?|Pompeya|Ostia|Rávena|Nápoles
+m|m|¿Quién era el vocalista de Héroes del Silencio?|Enrique Bunbury|Fito Cabrales|Manolo García|Santiago Auserón
+m|m|¿Qué cantante de tango compuso «Mi Buenos Aires querido» y «Por una cabeza»?|Carlos Gardel|Julio Sosa|Roberto Goyeneche|Edmundo Rivero
+m|a|¿Qué actor interpretó al Guasón (Joker) en «Batman: El caballero de la noche» (2008)?|Heath Ledger|Joaquin Phoenix|Jared Leto|Jack Nicholson
+m|g|¿Qué proteína le da el color rojo a la sangre?|Hemoglobina|Melanina|Queratina|Insulina
+m|g|¿Qué boxeador se llamaba Cassius Clay antes de cambiar su nombre?|Muhammad Ali|Mike Tyson|Joe Frazier|George Foreman
+m|g|¿Qué especia, la más cara del mundo, se obtiene de los estigmas de una flor?|Azafrán|Vainilla|Canela|Cardamomo
+m|g|¿En qué país está Petra, la ciudad tallada en la roca?|Jordania|Egipto|Turquía|Marruecos
+m|m|¿Qué cantante venezolano es conocido como «el Puma»?|José Luis Rodríguez|Ricardo Montaner|Franco de Vita|Oscar D'León
+m|m|¿Qué banda británica grabó «Every Breath You Take»?|The Police|Duran Duran|Dire Straits|The Cure
+m|m|¿Qué cantante grabó los éxitos «Mi tierra» y «Conga»?|Gloria Estefan|Celia Cruz|Olga Tañón|Thalía
+m|a|¿Qué dibujante argentino creó a Mafalda?|Quino|Roberto Fontanarrosa|Liniers|Caloi
+m|a|¿Qué director mexicano ganó el Óscar a mejor director por «Gravity» (2013)?|Alfonso Cuarón|Guillermo del Toro|Alejandro G. Iñárritu|Carlos Reygadas
+m|a|¿Qué actriz protagonizó «Vacaciones en Roma» (1953) junto a Gregory Peck?|Audrey Hepburn|Marilyn Monroe|Grace Kelly|Elizabeth Taylor
+m|g|¿En qué deporte se disputa la Copa Davis?|Tenis|Golf|Polo|Vela
+m|g|¿En qué unidad se mide la intensidad de la corriente eléctrica?|Amperio|Voltio|Vatio|Ohmio
+m|g|¿Qué metal se mezcla con estaño para obtener bronce?|Cobre|Hierro|Plata|Aluminio
+m|g|¿De qué país es capital Budapest?|Hungría|Rumanía|Austria|República Checa
+d|g|¿Dónde se producen los glóbulos rojos en un adulto?|En la médula ósea|En el bazo|En el hígado|En el páncreas
 d|m|¿Quién compuso el bolero «Bésame mucho»?|Consuelo Velázquez|Agustín Lara|Armando Manzanero|María Grever
-d|m|¿Quién era el vocalista de Héroes del Silencio?|Enrique Bunbury|Fito Cabrales|Manolo García|Santiago Auserón
 d|m|¿De qué país es el grupo a-ha, de «Take On Me»?|Noruega|Suecia|Dinamarca|Finlandia
-d|m|¿Qué cantante de tango compuso «Mi Buenos Aires querido» y «Por una cabeza»?|Carlos Gardel|Julio Sosa|Roberto Goyeneche|Edmundo Rivero
-d|m|¿Qué cantante chileno canta «Mágico»?|Joe Vasconcellos|Alberto Plaza|Florcita Motuda|Pedro Foncea
 d|m|¿Qué banda canta «Don't Stop Believin'»?|Journey|Toto|Foreigner|Boston
-d|m|¿Cómo se llama el largo instrumento mapuche de viento hecho de colihue?|Trutruka|Kultrún|Pifilka|Trompe
-d|a|¿Qué actor interpretó al Guasón en «Batman: El caballero de la noche» (2008)?|Heath Ledger|Joaquin Phoenix|Jared Leto|Jack Nicholson
 d|a|¿Qué pintor neerlandés pintó «La ronda de noche»?|Rembrandt|Johannes Vermeer|Frans Hals|Vincent van Gogh
-d|a|¿Qué escritor chileno escribió «Ardiente paciencia», llevada al cine como «El cartero»?|Antonio Skármeta|José Donoso|Jorge Edwards|Luis Sepúlveda
-d|g|¿Cuál es el lago más grande de Chile?|General Carrera|Llanquihue|Ranco|Villarrica
-d|g|¿Qué animal es el huillín, que vive en los ríos del sur de Chile?|Una nutria|Un coipo|Un castor|Un pudú
-d|g|¿Qué científico ruso creó la tabla periódica de los elementos?|Dmitri Mendeléyev|Antoine Lavoisier|John Dalton|Niels Bohr
-d|g|¿Qué proteína le da el color rojo a la sangre?|Hemoglobina|Melanina|Queratina|Insulina
+d|g|¿Qué científico publicó en 1869 la tabla periódica de los elementos que sirve de base hasta hoy?|Dmitri Mendeléyev|Antoine Lavoisier|John Dalton|Niels Bohr
 d|g|¿Cuál de las siete maravillas del mundo antiguo estaba en Alejandría?|El Faro|El Coloso|Los Jardines Colgantes|El Mausoleo
 d|g|¿Qué navegante portugués fue el primero en llegar por mar de Europa a la India?|Vasco da Gama|Bartolomé Díaz|Pedro Álvares Cabral|Fernando de Magallanes
-d|g|¿Qué volcán chileno hizo erupción en 2008 y obligó a evacuar el pueblo del mismo nombre?|Chaitén|Calbuco|Llaima|Osorno
-d|g|¿Qué boxeador se llamaba Cassius Clay antes de cambiar su nombre?|Muhammad Ali|Mike Tyson|Joe Frazier|George Foreman
-d|g|¿Qué especia, la más cara del mundo, se obtiene de los estigmas de una flor?|Azafrán|Vainilla|Canela|Cardamomo
-d|g|¿Qué árbol del sur de Chile puede vivir más de 3.000 años?|Alerce|Araucaria|Roble|Coigüe
-d|g|¿En qué país está Petra, la ciudad tallada en la roca?|Jordania|Egipto|Turquía|Marruecos
+d|m|¿Qué salsero compuso y cantó «Pedro Navaja»?|Rubén Blades|Héctor Lavoe|Gilberto Santa Rosa|Oscar D'León
+d|m|¿Qué compositor argentino escribió «Libertango» y «Adiós Nonino»?|Astor Piazzolla|Aníbal Troilo|Osvaldo Pugliese|Mariano Mores
+d|m|¿Qué integrante de Queen compuso «We Will Rock You»?|Brian May|Freddie Mercury|Roger Taylor|John Deacon
+d|m|¿Quién compuso y grabó por primera vez la canción «Hallelujah», en 1984?|Leonard Cohen|Jeff Buckley|Bob Dylan|Bruce Springsteen
+d|m|¿Qué compositor escribió «La cabalgata de las valquirias»?|Richard Wagner|Johann Strauss|Johannes Brahms|Georg F. Händel
+d|a|¿Quién escribió la novela «Rayuela»?|Julio Cortázar|Jorge Luis Borges|Mario Vargas Llosa|Juan Carlos Onetti
+d|a|¿Quién escribió la novela «Pedro Páramo»?|Juan Rulfo|Carlos Fuentes|Octavio Paz|Alejo Carpentier
+d|a|¿Quién pintó el tríptico «El jardín de las delicias»?|El Bosco|Pieter Brueghel el Viejo|Jan van Eyck|Alberto Durero
+d|a|¿Quién dirigió la película «El padrino» (1972)?|Francis Ford Coppola|Martin Scorsese|Brian De Palma|Sergio Leone
+d|a|¿Quién escribió la novela «Cumbres borrascosas»?|Emily Brontë|Charlotte Brontë|Jane Austen|Mary Shelley
+d|a|¿Qué pintor español pintó «La familia de Carlos IV» y las «Pinturas negras»?|Francisco de Goya|Diego Velázquez|El Greco|Bartolomé E. Murillo
+d|g|¿Cuál es el río más largo de Europa?|Volga|Danubio|Rin|Dniéper
+d|g|¿Qué tratado de 1494 repartió entre España y Portugal las tierras por descubrir?|Tratado de Tordesillas|Tratado de Versalles|Paz de Westfalia|Tratado de Utrecht
+d|g|¿Qué cordillera marca tradicionalmente el límite entre Europa y Asia?|Montes Urales|Montes Cárpatos|Alpes|Apeninos
+d|g|¿Qué imperio conquistó Constantinopla en 1453?|El Imperio otomano|El Imperio persa|El Imperio mongol|El Imperio ruso
+d|g|¿Qué astrónomo planteó en un libro de 1543 que la Tierra y los planetas giran alrededor del Sol?|Nicolás Copérnico|Galileo Galilei|Tycho Brahe|Claudio Ptolomeo
+d|g|¿Cuál es la capital de Kenia?|Nairobi|Adís Abeba|Kampala|Dar es-Salam
+d|g|¿Qué país ganó el Mundial de fútbol de 1966, jugado en su propio territorio?|Inglaterra|Alemania Federal|Portugal|Brasil
 `;
 
 const BANK = RAW.trim().split("\n").map((line) => {
