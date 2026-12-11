@@ -493,14 +493,14 @@ d|a|¿En qué país nació el origami?|Japón|China|Corea|India
 f|g|¿Cómo se llama la uva seca?|Pasa|Ciruela|Dátil|Higo
 f|g|¿En qué juego de mesa se dice «jaque mate»?|Ajedrez|Damas|Dominó|Ludo
 f|g|¿De qué país es típico el sushi?|Japón|China|Corea del Sur|Tailandia
-f|m|¿Qué cantante puertorriqueño canta «Torero»?|Chayanne|Ricky Martin|Marc Anthony|Luis Fonsi
+f|m|¿Qué cantante mexicano de rancheras era conocido como «Chente»?|Vicente Fernández|Pedro Infante|Javier Solís|Jorge Negrete
 f|a|¿Qué animal es Garfield?|Un gato|Un perro|Un zorro|Un conejo
 f|m|¿Qué banda británica canta «Yellow Submarine»?|The Beatles|The Rolling Stones|Queen|The Who
 f|m|¿De qué país es PSY, el cantante de «Gangnam Style»?|Corea del Sur|Japón|China|Tailandia
-f|m|¿Qué cantante español canta «Corazón partío»?|Alejandro Sanz|David Bisbal|Enrique Iglesias|Pablo Alborán
+f|g|¿De qué color es el círculo de la bandera de Japón?|Rojo|Azul|Negro|Amarillo
 f|m|¿Qué cantante canta «Vivir mi vida»?|Marc Anthony|Romeo Santos|Prince Royce|Ricky Martin
 m|m|¿Qué instrumento de metal se toca con tres pistones?|Trompeta|Saxofón|Clarinete|Trombón de vara
-f|m|¿Qué grupo canta «Dancing Queen»?|ABBA|Bee Gees|Boney M.|Village People
+f|g|¿Cuántos jugadores tiene en la cancha un equipo de básquetbol?|5|6|7|4
 f|m|¿Qué cantante colombiano grabó «La bicicleta» junto a Shakira?|Carlos Vives|Juanes|Maluma|J Balvin
 f|a|¿Cómo se llama el niño mago protagonista de los libros de J. K. Rowling?|Harry Potter|Merlín|Gandalf|Peter Pan
 f|a|¿Cómo se llama el hijo travieso de «Los Simpson»?|Bart|Milhouse|Nelson|Rod
@@ -508,14 +508,14 @@ f|a|¿Qué personaje de historieta vive en el pueblo de Pelotillehue?|Condorito|
 f|g|¿Qué animador chileno condujo por décadas «Sábado Gigante»?|Don Francisco|Felipe Camiroaga|Martín Cárcamo|Rafael Araneda
 f|g|¿En qué almíbar se bañan las sopaipillas pasadas?|Chancaca|Manjar|Miel|Mermelada
 f|g|¿Qué trago chileno mezcla pisco con bebida cola?|Piscola|Terremoto|Navegado|Michelada
-f|g|¿Qué futbolista argentino es conocido como «la Pulga»?|Lionel Messi|Diego Maradona|Ángel Di María|Sergio Agüero
+f|g|¿Qué electrodoméstico mantiene fríos los alimentos?|Refrigerador|Horno|Microondas|Lavadora
 f|g|¿Cuántos pulmones tiene el ser humano?|2|1|3|4
 f|g|¿Qué animal construye represas en los ríos con troncos?|Castor|Nutria|Coipo|Mapache
 f|g|¿Qué empresa fabrica el iPhone?|Apple|Samsung|Huawei|Motorola
 f|g|¿Qué aplicación de mensajería tiene un logo verde con un teléfono?|WhatsApp|Telegram|Messenger|Signal
 f|g|¿Qué cordillera recorre Chile de norte a sur, en la frontera con Argentina?|Los Andes|Los Alpes|Los Pirineos|El Himalaya
 f|g|¿Qué pueblo navegaba en barcos con cabeza de dragón?|Los vikingos|Los romanos|Los griegos|Los celtas
-f|g|¿Qué parte del ojo le da su color: café, verde o azul?|Iris|Pupila|Córnea|Retina
+f|a|¿Qué superhéroe de Marvel lleva un escudo redondo con una estrella?|Capitán América|Iron Man|Thor|Hulk
 f|g|¿Qué fruta roja tiene las semillas por fuera?|Frutilla|Cereza|Sandía|Manzana
 m|m|¿Qué cantante británico canta «Faith»?|George Michael|Elton John|Phil Collins|Sting
 m|m|¿Qué banda grabó el disco «Abbey Road»?|The Beatles|The Rolling Stones|Queen|The Who
@@ -525,7 +525,7 @@ m|m|¿Quién es el vocalista de Los Tres?|Álvaro Henríquez|Jorge González|Bet
 m|m|¿Qué cantante chilena canta «El hombre que yo amo»?|Myriam Hernández|Javiera Parra|Denise Rosenthal|Nicole
 m|m|¿Qué grupo chileno grabó el clásico romántico «Y volveré»?|Los Ángeles Negros|Los Iracundos|Los Galos|Los Pasteles Verdes
 m|m|¿Qué grupo español canta «Hijo de la Luna»?|Mecano|Hombres G|La Oreja de Van Gogh|Presuntos Implicados
-m|m|¿Qué banda canta «Livin' on a Prayer»?|Bon Jovi|Def Leppard|Aerosmith|Guns N' Roses
+m|m|¿Qué cantante estadounidense de country canta «Jolene»?|Dolly Parton|Shania Twain|Taylor Swift|Reba McEntire
 m|m|¿Qué cantante dominicano canta «Burbujas de amor»?|Juan Luis Guerra|Romeo Santos|Prince Royce|Johnny Ventura
 m|m|¿Qué cantante canadiense canta «Blinding Lights»?|The Weeknd|Drake|Bruno Mars|Harry Styles
 m|m|¿Qué cantante hizo famoso el himno disco «I Will Survive»?|Gloria Gaynor|Donna Summer|Diana Ross|Tina Turner
