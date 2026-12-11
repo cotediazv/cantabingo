@@ -1275,18 +1275,40 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     resumen.push(`Notas leídas: ${leidas.join('; ')}.${repetidas.length ? ` No usé ${repetidas.length === 1 ? 'esta nota repetida, más antigua' : 'estas notas repetidas, más antiguas'}: ${repetidas.join('; ')}.` : ''}`);
     P.atajo.ultimo = { a: Date.now(), resumen: resumen.join(' ') }; save();
     res.type('text/plain').send(resumen.join('\n'));
-    // Los envíos van uno tras otro, en segundo plano (la GLOSA puede tardar minutos)
+    enviarCola(aEnviar);
+  });
+  // Los envíos van uno tras otro, en segundo plano (la GLOSA puede tardar minutos). Quedan anotados hasta terminar: si el
+  // servidor se reinicia en medio (por ejemplo, al publicar), se vuelven a enviar solos al arrancar (Cote, 11 dic: el
+  // cambio Danna → Kony no quedó escrito en la GLOSA de prueba porque una publicación cortó el envío)
+  P.atajo.enCola ||= [];
+  function enviarCola(lista) {
+    for (const x of lista) if (!P.atajo.enCola.some((q) => q.y === x.y && q.m === x.m)) P.atajo.enCola.push({ y: x.y, m: x.m, nombre: x.nombre });
+    save();
     atajoCola = atajoCola.then(async () => {
-      for (const x of aEnviar) {
+      for (const x of lista) {
         await esperarEnvio();
         const r = lanzarEnvio(x.y, x.m, true, undefined, 'Atajo del iPhone');
         if (r.code === 200) await esperarEnvio();
         const fin = r.code === 200 ? envio : { estado: 'error', error: r.body.error };
         const txt = fin.estado === 'listo' ? `${x.nombre}: enviado a la GLOSA.${fin.aviso ? ` ${fin.aviso}` : ''}` : r.body.sinCambios ? `${x.nombre}: la GLOSA ya estaba al día.` : `${x.nombre}: no se pudo enviar a la GLOSA: ${fin.error || 'sin respuesta'}`;
-        P.atajo.ultimo = { a: Date.now(), resumen: `${P.atajo.ultimo.resumen} ${txt}` }; save();
+        P.atajo.enCola = P.atajo.enCola.filter((q) => !(q.y === x.y && q.m === x.m));
+        P.atajo.ultimo = { a: Date.now(), resumen: `${(P.atajo.ultimo && P.atajo.ultimo.resumen) || ''} ${txt}`.trim() }; save();
       }
     }).catch(() => {});
-  });
+  }
+  // Una vez (11 dic): el envío de noviembre a la GLOSA de prueba que cortó la publicación de las 19:07 se reanuda solo
+  if (!P.atajo.reenvio1112) {
+    P.atajo.reenvio1112 = true;
+    if (enPrueba() && fotosGlosa()['2026-11'] && cambiosMes(2026, 11).lista.length && !P.atajo.enCola.some((q) => q.y === 2026 && q.m === 11)) P.atajo.enCola.push({ y: 2026, m: 11, nombre: '(prueba) Noviembre 2026' });
+    save();
+  }
+  if (P.atajo.enCola.length) setTimeout(() => {
+    const lista = P.atajo.enCola.filter((x) => (enPrueba() ? fotosGlosa()[`${x.y}-${pad(x.m)}`] : true));
+    P.atajo.enCola = [];
+    if (!lista.length) { save(); return; }
+    P.atajo.ultimo = { a: Date.now(), resumen: `${(P.atajo.ultimo && P.atajo.ultimo.resumen) || ''} (El servidor se reinició en medio del envío: lo vuelvo a enviar.)`.trim() };
+    enviarCola(lista);
+  }, 5000);
   // Cambios que el freno dejó pendientes, con la lista de lo que se enviaría (sin montos de shows)
   const pendientes = () => Object.keys(P.atajo.pendientes).sort().map((mes) => {
     const { y, m } = mesDe(mes); const c = cambiosMes(y, m);
