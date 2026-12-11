@@ -31,6 +31,8 @@
   .dia.voy { background: #2a2210; }
   .num { font-family: 'Big Shoulders Display', Arial, sans-serif; font-weight: 900; font-size: 1.9em; line-height: 1; }
   .dia.hoy .num { color: #f4bf5a; }
+  .hoyt { color: #ff3b3b; margin-left: .35vw; font-size: .7em; letter-spacing: .05em; }
+  .chk { color: #3ddc6a; margin-left: .35vw; font-size: .75em; }
   .mesn { font-size: .45em; color: #b9b2a5; margin-left: .3vw; text-transform: uppercase; }
   .voyt { position: absolute; top: .35vw; right: .45vw; background: #f4bf5a; color: #1a1408; font-weight: 800; font-size: .8em; padding: .1vw .45vw; text-transform: uppercase; }
   .cerr { color: #ff9a3c; font-family: 'Big Shoulders Display', Arial, sans-serif; font-weight: 900; font-size: 1.3em; text-transform: uppercase; }
@@ -98,8 +100,11 @@
     for (i = 0; i < t.length; i++) out.push(esc(t[i].rol) + ' ' + esc(t[i].nombre));
     return out.join(' · ');
   }
+  var hoyF = '';
   function celda(d) {
-    var x = '<div class="num">' + d.d + (d.d === 1 ? '<span class="mesn">' + MESES[d.m - 1] + '</span>' : '') + '</div>';
+    // Días que pasaron: check verde; hoy: «HOY» en rojo (Cote, 11 dic), al lado del número, sin tapar nada
+    var x = '<div class="num">' + d.d + (d.d === 1 ? '<span class="mesn">' + MESES[d.m - 1] + '</span>' : '') +
+      (d.hoy ? '<span class="hoyt">HOY</span>' : d.fecha < hoyF ? '<span class="chk">&#10004;</span>' : '') + '</div>';
     if (d.voy) x += '<div class="voyt">Voy · ' + LOC[d.voy] + '</div>';
     var i, l;
     for (i = 0; i < d.agenda.length; i++) {
@@ -118,6 +123,7 @@
   }
   function pintar(j) {
     var hoy = j.hoy, h = '', s, i, d, cls;
+    hoyF = hoy;
     var m0 = j.dias[0], m1 = j.dias[27];
     $('titcal').textContent = 'Calendario · ' + m0.d + ' ' + MESES[m0.m - 1].slice(0, 3) + ' al ' + m1.d + ' ' + MESES[m1.m - 1].slice(0, 3);
     for (s = 0; s < 4; s++) {
