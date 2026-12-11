@@ -59,6 +59,42 @@
   #ver { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #000; display: none; }
   #ver iframe { position: absolute; border: 0; }
   #ver .vn { position: absolute; left: 1vw; bottom: .8vw; font-family: 'JetBrains Mono', monospace; font-size: .9vw; color: #f4bf5a; background: rgba(0,0,0,.6); padding: .2vw .6vw; }
+  /* Modo presentación (Cote, 11 dic): láminas con gráficos encima del calendario; al terminar vuelve sola al calendario */
+  #pres { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #0c0b12; display: none; z-index: 5; }
+  #pres .lam { position: absolute; top: 3vw; right: 4vw; bottom: 4.5vw; left: 4vw; opacity: 0; transition: opacity .8s; display: flex; flex-direction: column; }
+  #pres .lam.on { opacity: 1; }
+  #pres .pt { font-family: 'Big Shoulders Display', Arial, sans-serif; font-weight: 900; text-transform: uppercase; font-size: 3.6vw; color: #f4bf5a; line-height: 1; }
+  #pres .ps { font-size: 1.5vw; color: #b9b2a5; margin-top: .6vw; }
+  #pres .pc { flex: 1; min-height: 0; margin-top: 2vw; position: relative; }
+  #pres .portada { justify-content: center; text-align: center; }
+  #pres .portada .pt { font-size: 7vw; }
+  #pres .portada .ps { font-size: 2vw; }
+  #pres .big { display: inline-block; margin: 2.5vw 2.5vw 0; }
+  #pres .big b { display: block; font-family: 'Big Shoulders Display', Arial, sans-serif; font-weight: 900; font-size: 6vw; line-height: 1; }
+  #pres .big span { font-size: 1.4vw; color: #b9b2a5; text-transform: uppercase; letter-spacing: .05em; }
+  #pres .br { display: flex; align-items: center; margin-bottom: 1vw; font-size: 1.5vw; }
+  #pres .br .be { width: 22%; font-weight: 800; padding-right: 1vw; text-align: right; }
+  #pres .br .bb { flex: 1; height: 3.2vw; position: relative; }
+  #pres .br .bf { position: absolute; top: 0; left: 0; bottom: 0; width: 0; transition: width 1.2s; }
+  #pres .br .bv { width: 16%; padding-left: 1vw; font-family: 'JetBrains Mono', monospace; font-weight: 700; }
+  #pres .cols { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; }
+  #pres .col { flex: 1; height: 100%; margin: 0 .5vw; position: relative; }
+  #pres .col .cf { position: absolute; left: 10%; right: 10%; bottom: 3vw; height: 0; transition: height 1.2s; }
+  #pres .col .cv { position: absolute; left: -20%; right: -20%; text-align: center; font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 1.05vw; }
+  #pres .col .ce { position: absolute; left: -10%; right: -10%; bottom: 0; height: 2.6vw; text-align: center; font-size: 1.1vw; font-weight: 800; text-transform: uppercase; color: #b9b2a5; }
+  #pres .proy { background-image: repeating-linear-gradient(45deg, rgba(12,11,18,.55) 0, rgba(12,11,18,.55) .5vw, transparent .5vw, transparent 1vw); }
+  #pres .tor { display: flex; align-items: center; height: 100%; }
+  #pres .tor svg { height: 100%; max-width: 45%; }
+  #pres .ley { flex: 1; padding-left: 3vw; }
+  #pres .ley div { display: flex; align-items: center; font-size: 1.5vw; margin-bottom: .8vw; }
+  #pres .ley i { display: inline-block; width: 1.4vw; height: 1.4vw; margin-right: 1vw; }
+  #pres .ley .lp { font-family: 'JetBrains Mono', monospace; font-weight: 700; width: 7vw; }
+  #pres .ley .lv { font-family: 'JetBrains Mono', monospace; color: #b9b2a5; margin-left: auto; padding-left: 1vw; }
+  #pres .pl { position: absolute; right: 4vw; top: 3.4vw; font-size: 1.2vw; color: #b9b2a5; }
+  #pres .pl i { display: inline-block; width: 1.6vw; height: 1vw; margin-right: .5vw; vertical-align: middle; background-color: #f4bf5a; }
+  #pdots { position: absolute; left: 0; right: 0; bottom: 1.8vw; text-align: center; }
+  #pdots b { display: inline-block; width: .8vw; height: .8vw; margin: 0 .3vw; background: #3a3546; }
+  #pdots b.on { background: #f4bf5a; }
   #err { position: absolute; top: 40%; left: 0; right: 0; text-align: center; font-size: 2vw; color: #ff9a3c; display: none; }
 </style>
 </head>
@@ -78,6 +114,7 @@
 </div>
 <div id="aviso"></div>
 <div id="ver"></div>
+<div id="pres"></div>
 <div id="err"></div>
 <script>
 (function () {
@@ -164,6 +201,7 @@
       $('z' + i).innerHTML = z ? '<div class="tit">' + esc(z.titulo) + '</div><div class="tx">' + esc(z.texto) + '</div>' : '';
     }
     mostrar(j.mostrar);
+    presentar(j.pres);
     $('aviso').textContent = j.aviso || '';
     $('err').style.display = 'none';
   }
@@ -188,6 +226,104 @@
     v.style.background = m.tipo === 'gc' ? '#2a2733' : '#000';
     v.innerHTML = '<iframe src="' + esc(m.url) + '" style="' + st + '" allow="autoplay"></iframe><div class="vn">' + esc(m.nombre) + '</div>';
     v.style.display = 'block';
+  }
+  // ---------- Modo presentación ----------
+  var PAL = ['#f4bf5a', '#47b8e6', '#e0338f', '#e5413a', '#4cc38a', '#a77bf3', '#ff9a3c', '#8d8698', '#f3eee4'];
+  var LCOL = { kennedy: '#47b8e6', frida: '#e0338f', tobalaba: '#e5413a' };
+  function colorDe(e, i) {
+    var t = String(e || '').toLowerCase();
+    for (var k in LCOL) if (t.indexOf(k) >= 0) return LCOL[k];
+    return PAL[i % PAL.length];
+  }
+  function plata(n) {
+    if (n == null) return '';
+    var neg = n < 0, s = String(Math.abs(Math.round(n))), o = '';
+    while (s.length > 3) { o = '.' + s.slice(-3) + o; s = s.slice(0, -3); }
+    return (neg ? '-' : '') + '$' + s + o;
+  }
+  function corto(n) {
+    if (n == null) return '';
+    if (Math.abs(n) >= 1e6) return '$' + (Math.round(n / 1e5) / 10).toString().replace('.', ',') + ' M';
+    if (Math.abs(n) >= 1e3) return '$' + Math.round(n / 1e3) + ' mil';
+    return plata(n);
+  }
+  function maxDe(ds) { var m = 0; for (var i = 0; i < ds.length; i++) if (ds[i].v > m) m = ds[i].v; return m || 1; }
+  function hayProy(ds) { for (var i = 0; i < ds.length; i++) if (ds[i].p) return true; return false; }
+  function arco(cx, cy, r, a0, a1) {
+    var x0 = cx + r * Math.sin(a0), y0 = cy - r * Math.cos(a0), x1 = cx + r * Math.sin(a1), y1 = cy - r * Math.cos(a1);
+    return 'M' + x0.toFixed(2) + ' ' + y0.toFixed(2) + ' A' + r + ' ' + r + ' 0 ' + (a1 - a0 > Math.PI ? 1 : 0) + ' 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2);
+  }
+  function lamina(l) {
+    var ds = l.datos || [], x = '', i, d, m = maxDe(ds);
+    if (l.tipo === 'portada') {
+      x = '<div class="pt">' + esc(l.titulo) + '</div>' + (l.subtitulo ? '<div class="ps">' + esc(l.subtitulo) + '</div>' : '') + '<div>';
+      for (i = 0; i < ds.length && i < 4; i++) x += '<div class="big"><b>' + (ds[i].v != null ? plata(ds[i].v) : '') + '</b><span>' + esc(ds[i].e) + (ds[i].p ? ' · proyectado' : '') + '</span></div>';
+      return '<div class="lam portada">' + x + '</div></div>';
+    }
+    x = '<div class="pt">' + esc(l.titulo) + '</div>' + (l.subtitulo ? '<div class="ps">' + esc(l.subtitulo) + '</div>' : '') + (hayProy(ds) ? '<div class="pl"><i class="proy"></i>Proyectado</div>' : '') + '<div class="pc">';
+    if (l.tipo === 'columnas') {
+      x += '<div class="cols">';
+      for (i = 0; i < ds.length; i++) {
+        d = ds[i]; var hp = Math.max(0, (d.v || 0) / m);
+        x += '<div class="col"><div class="cf' + (d.p ? ' proy' : '') + '" data-h="' + hp + '" style="background-color:' + colorDe(l.titulo, 0) + '"></div><div class="cv" data-b="' + hp + '">' + corto(d.v) + '</div><div class="ce">' + esc(d.e) + '</div></div>';
+      }
+      x += '</div>';
+    } else if (l.tipo === 'torta') {
+      var tot = 0; for (i = 0; i < ds.length; i++) tot += Math.max(0, ds[i].v || 0);
+      var a = 0, svg = '<svg viewBox="0 0 200 200">', ley = '<div class="ley">';
+      for (i = 0; i < ds.length; i++) {
+        d = ds[i]; var f = tot ? Math.max(0, d.v || 0) / tot : 0, c = colorDe(d.e, i);
+        if (f >= 0.9999) svg += '<circle cx="100" cy="100" r="70" fill="none" stroke="' + c + '" stroke-width="44"/>';
+        else if (f > 0) svg += '<path d="' + arco(100, 100, 70, a, a + f * 2 * Math.PI) + '" fill="none" stroke="' + c + '" stroke-width="44"/>';
+        a += f * 2 * Math.PI;
+        ley += '<div><i class="' + (d.p ? 'proy' : '') + '" style="background-color:' + c + '"></i><span class="lp">' + Math.round(f * 100) + '%</span>' + esc(d.e) + '<span class="lv">' + plata(d.v) + '</span></div>';
+      }
+      x += '<div class="tor">' + svg + '</svg>' + ley + '<div style="margin-top:1.5vw;font-weight:800">Total ' + plata(tot) + '</div></div></div>';
+    } else {
+      for (i = 0; i < ds.length; i++) {
+        d = ds[i];
+        x += '<div class="br"><div class="be">' + esc(d.e) + '</div><div class="bb"><div class="bf' + (d.p ? ' proy' : '') + '" data-w="' + Math.max(0, (d.v || 0) / m) + '" style="background-color:' + colorDe(d.e, i) + '"></div></div><div class="bv">' + plata(d.v) + '</div></div>';
+      }
+    }
+    return '<div class="lam">' + x + '</div></div>';
+  }
+  // Las barras de una lámina larga se achican para que quepan
+  function crecer(el) {
+    var bs = el.querySelectorAll('.bf'), cs = el.querySelectorAll('.cf'), vs = el.querySelectorAll('.cv'), i;
+    var pc = el.querySelector('.pc');
+    if (pc && bs.length) { var h = pc.clientHeight / bs.length; for (i = 0; i < bs.length; i++) bs[i].parentNode.style.height = Math.min(h * 0.7, window.innerWidth * 0.045) + 'px', bs[i].parentNode.parentNode.style.marginBottom = Math.min(h * 0.3, window.innerWidth * 0.01) + 'px'; }
+    for (i = 0; i < bs.length; i++) bs[i].style.width = (Number(bs[i].getAttribute('data-w')) * 100) + '%';
+    var alto = pc ? pc.clientHeight - window.innerWidth * 0.03 - window.innerWidth * 0.018 : 0;
+    for (i = 0; i < cs.length; i++) cs[i].style.height = Math.round(Number(cs[i].getAttribute('data-h')) * alto) + 'px';
+    for (i = 0; i < vs.length; i++) vs[i].style.bottom = Math.round(Number(vs[i].getAttribute('data-b')) * alto + window.innerWidth * 0.035) + 'px';
+  }
+  var presVista = null, presActual = null, presTimer = null;
+  try { presVista = window.localStorage.getItem('tvPres'); } catch (e) {}
+  function presFin() {
+    clearTimeout(presTimer); presTimer = null;
+    if (presActual) { presVista = presActual; try { window.localStorage.setItem('tvPres', presActual); } catch (e) {} }
+    presActual = null; $('pres').style.display = 'none'; $('pres').innerHTML = '';
+  }
+  function presentar(p) {
+    if (!p) { if (presActual) presFin(); return; }
+    if (presActual === p.id || presVista === p.id || !p.laminas || !p.laminas.length) return;
+    presActual = p.id;
+    var v = $('pres'), ls = p.laminas, n = 0, i, dots = '';
+    for (i = 0; i < ls.length; i++) dots += '<b></b>';
+    v.innerHTML = '<div id="pl"></div><div id="pdots">' + dots + '</div>';
+    v.style.display = 'block';
+    function paso() {
+      if (presActual !== p.id) return;
+      if (n >= ls.length) { presFin(); return; }
+      $('pl').innerHTML = lamina(ls[n]);
+      var ds = $('pdots').getElementsByTagName('b');
+      for (i = 0; i < ds.length; i++) ds[i].className = i === n ? 'on' : '';
+      var el = $('pl').firstChild;
+      setTimeout(function () { el.className += ' on'; crecer(el); }, 60);
+      presTimer = setTimeout(paso, ls[n].segundos * 1000);
+      n++;
+    }
+    paso();
   }
   function cargar() {
     var x = new XMLHttpRequest();

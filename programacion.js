@@ -1667,7 +1667,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     save(); res.json({ ok: true, url: tvUrl(req), hoja: P.tv.hoja || '' });
   });
   // Planilla: se lee por nombre de pestaña (compartida como «Cualquier persona con el enlace: Lector»), cada minuto como máximo
-  const hojaCache = { a: 0, agenda: [], zonas: [], mostrar: '', error: '' };
+  const hojaCache = { a: 0, agenda: [], zonas: [], mostrar: '', pres: null, error: '' };
   const csv = (t) => {
     const filas = []; let fila = []; let v = ''; let q = false;
     for (let i = 0; i < t.length; i++) {
@@ -1706,8 +1706,35 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       hojaCache.agenda = (ag || []).map((f) => ({ fecha: fechaHoja(f[0]), que: clean(f[1], 80), color: plain(f[2]).toLowerCase() })).filter((x) => x.fecha && x.que);
       hojaCache.zonas = (zo || []).map((f) => ({ zona: Number(String(f[0]).trim()), titulo: clean(f[1], 60), texto: String(f[2] || '').replace(/\r/g, '').slice(0, 1500).trim() })).filter((z) => z.zona >= 1 && z.zona <= 3);
       hojaCache.error = ag || zo ? '' : 'La planilla no tiene las pestañas «Agenda» y «Zonas»';
+      // Modo presentación (Cote, 11 dic): con «presentacion» en Mostrar A2, las láminas de la pestaña «Presentacion»
+      hojaCache.pres = null;
+      if (/^presentaci/.test(plain(hojaCache.mostrar).toLowerCase())) {
+        const pr = await leerPestana(id, 'Presentacion', 'LAMINA').catch((e) => { throw new Error(`Presentación: ${e.message}`); });
+        if (!pr) hojaCache.error = 'Mostrar dice «presentacion», pero la planilla no tiene la pestaña «Presentacion» (con LAMINA en A1)';
+        else hojaCache.pres = laminas(pr);
+      }
     } catch (e) { hojaCache.error = clean(e && e.message, 200) || 'No pude leer la planilla'; }
     return hojaCache;
+  }
+  // Pestaña «Presentacion»: LAMINA | TIPO | TITULO | SUBTITULO | ETIQUETA | VALOR | MARCA | SEGUNDOS (una fila por dato)
+  const TIPOS_LAM = ['portada', 'barras', 'columnas', 'torta'];
+  function laminas(filas) {
+    const por = new Map();
+    for (const f of filas) {
+      const n = Number(String(f[0] || '').trim());
+      if (!Number.isFinite(n) || n <= 0) continue;
+      if (!por.has(n)) por.set(n, { n, tipo: '', titulo: '', subtitulo: '', segundos: 0, datos: [] });
+      const l = por.get(n);
+      const tipo = plain(f[1]).toLowerCase();
+      if (!l.tipo && TIPOS_LAM.includes(tipo)) l.tipo = tipo;
+      if (!l.titulo && clean(f[2], 80)) l.titulo = clean(f[2], 80);
+      if (!l.subtitulo && clean(f[3], 120)) l.subtitulo = clean(f[3], 120);
+      if (!l.segundos && Number(f[7]) > 0) l.segundos = Math.min(120, Math.max(4, Math.round(Number(f[7]))));
+      const e = clean(f[4], 40); const dig = String(f[5] || '').replace(/[^\d-]/g, '');
+      if (e || dig) l.datos.push({ e, v: dig ? Number(dig) : null, p: /proyect/i.test(plain(f[6])) });
+    }
+    const out = [...por.values()].sort((a, b) => a.n - b.n).slice(0, 30).map((l) => ({ ...l, tipo: l.tipo || (l.datos.length > 1 ? 'barras' : 'portada'), segundos: l.segundos || 12, datos: l.datos.slice(0, 24) }));
+    return out.length ? { id: crypto.createHash('sha1').update(JSON.stringify(out)).digest('hex').slice(0, 12), laminas: out } : null;
   }
   // Qué pantalla del sitio pone la tele según lo que diga la celda: «kennedy», «frida», «tobalaba» (la pantalla horizontal
   // del local), con «vertical» la de pie, con «gc» el GC de OBS de la sala light, «sala» el tablero de la sala de juegos;
@@ -1758,7 +1785,10 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       const vl = VOY[wd]; const voy = !noVoy && vl && abierto(f, vl) ? vl : '';
       dias.push({ fecha: f, d: parse(f).d, m: parse(f).m, wd, hoy: f === fHoy, cerrado: cerrado(f), voy, agenda: ag.filter((a) => !/^NO VOY/.test(plain(a.que))), locales });
     }
-    res.set('Cache-Control', 'no-store').json({ hoy: fHoy, dias, zonas: h.zonas, mostrar: pantallaTv(h.mostrar || ''), aviso: h.error || '' });
+    // La presentación lleva montos: solo para el link de la tele con su clave (#k=…)
+    const pres = h.pres && okTv(String(req.get('x-tv') || req.query.k || '')) ? { ...h.pres, id: `${h.pres.id}-${plain(h.mostrar).toLowerCase().replace(/\s+/g, '')}` } : null;
+    const aviso = h.pres && !pres ? 'La presentación solo se ve con el link de la tele que trae la clave (cópialo desde Programación)' : '';
+    res.set('Cache-Control', 'no-store').json({ hoy: fHoy, dias, zonas: h.zonas, mostrar: pantallaTv(h.mostrar || ''), pres, aviso: h.error || aviso });
   });
 
   // Para la cartelera de la Sala (light.js): el tipo de show de una fecha y un local (pedido de Cote, 27 nov: que diga

@@ -474,3 +474,32 @@ test('tablero del TV: clave propia, 4 semanas sin montos, agenda y recuadros de 
     assert.deepEqual(d.mostrar, { url: '/?mudo=1#/vertical-in/kennedy', tipo: 'v', nombre: 'Mercado Kennedy · pantalla vertical' });
   } finally { mock.close(); }
 });
+
+// Modo presentación de la tele (Cote, 11 dic): láminas de la pestaña «Presentacion», solo con la clave de la tele
+test('tele: modo presentación con láminas, solo con la clave', async () => {
+  const http = require('http');
+  let mostrar = 'presentacion';
+  const mock = http.createServer((req, res) => {
+    const hoja = new URL(req.url, 'http://x').searchParams.get('sheet');
+    res.setHeader('Content-Type', 'text/csv');
+    if (hoja === 'Mostrar') res.end(`"Mostrar"\n"${mostrar}"\n`);
+    else if (hoja === 'Presentacion') res.end('"LAMINA","TIPO","TITULO","SUBTITULO","ETIQUETA","VALOR","MARCA","SEGUNDOS"\n"2","barras","Por local","","Kennedy","$1.000","",""\n"2","","","","Frida","500","proyectado",""\n"1","portada","Balance","Año","Total","$1.500","","5"\n');
+    else if (hoja === 'Agenda') res.end('"Fecha","Qué","Color"\n');
+    else res.end('"Zona","Título","Texto"\n');
+  });
+  await new Promise((r) => mock.listen(0, '127.0.0.1', r));
+  const srv = await startServer({ env: { PROG_TV_HOJA_TEST: `http://127.0.0.1:${mock.address().port}` } });
+  srvs.push(srv);
+  try {
+    const j = (m, p, b, t, h) => fetch(srv.url + p, { method: m, headers: { 'Content-Type': 'application/json', 'x-prog': t || '', ...(h || {}) }, body: b ? JSON.stringify(b) : undefined });
+    const tok = (await (await j('POST', '/api/prog/login', ADMIN)).json()).token;
+    const k = (await (await j('POST', '/api/prog/tv', { hoja: 'https://docs.google.com/spreadsheets/d/1c2DrRm4XHmo_ie8O4k2RAWkXVw_vDZ8lV0s/edit' }, tok)).json()).url.split('#k=')[1];
+    const sin = await (await j('GET', '/api/prog/tv/datos')).json();
+    assert.equal(sin.pres, null); assert.match(sin.aviso, /clave/);
+    const con = await (await j('GET', '/api/prog/tv/datos', null, '', { 'x-tv': k })).json();
+    assert.equal(con.mostrar, null);
+    assert.deepEqual(con.pres.laminas.map((l) => [l.n, l.tipo, l.titulo, l.segundos]), [[1, 'portada', 'Balance', 5], [2, 'barras', 'Por local', 12]]);
+    assert.deepEqual(con.pres.laminas[1].datos, [{ e: 'Kennedy', v: 1000, p: false }, { e: 'Frida', v: 500, p: true }]);
+    assert.equal(con.aviso, '');
+  } finally { mock.close(); }
+});
