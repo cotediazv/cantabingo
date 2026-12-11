@@ -1162,7 +1162,17 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       b[n.tipo] = (b[n.tipo] ? `${b[n.tipo]}\n` : '') + n.lineas.join('\n');
     }
     const lista = Object.values(meses).sort((a, b) => a.mes.localeCompare(b.mes));
-    if (!lista.length) return res.type('text/plain').send(prueba ? 'GLOSA de prueba: no encontré notas de un mes marcado «al día» en la prueba. No cambié nada.' : 'No encontré notas de turnos o cartelera de este mes en adelante. No cambié nada.');
+    if (!lista.length) {
+      // Qué llegó (Cote, 11 dic: para saber por qué no se cargó nada): las notas reconocidas o, si no hay, el comienzo del texto
+      const vistas = partirNotas(texto);
+      const llego = vistas.length
+        ? `Llegaron ${vistas.length} ${vistas.length === 1 ? 'nota' : 'notas'}: ${vistas.map((n) => `${clean(n.lineas[0], 60)} (${n.lineas.length - 1} líneas)`).join('; ')}.`
+        : `Llegó un texto de ${texto.length} letras sin títulos de notas reconocibles; empieza con «${clean(texto.replace(/\s+/g, ' '), 80)}».`;
+      const marcados = Object.keys(fotosGlosa()).sort().join(', ') || 'ninguno';
+      const msg = `${prueba ? `GLOSA de prueba: no encontré notas de un mes marcado «al día» en la prueba (marcados: ${marcados}).` : 'No encontré notas de turnos o cartelera de este mes en adelante.'} No cambié nada. ${llego}`;
+      P.atajo.ultimo = { a: Date.now(), resumen: msg }; save();
+      return res.type('text/plain').send(msg);
+    }
     const resumen = [];
     const aEnviar = [];
     for (const b of lista) {

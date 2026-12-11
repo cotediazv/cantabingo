@@ -300,6 +300,9 @@ test('atajo: freno con más de 2 cambios, día cerrado y GLOSA de prueba', async
     assert.equal(recibidos[0].url, '/prueba/');
     // al apagar la prueba, noviembre ya no se toca
     await j('POST', '/api/prog/glosa/prueba', { activa: false }, tok);
-    assert.match(await nota(nov.entretencion.replace('Oscar', 'Nico')), /No encontré/);
+    assert.match(await nota(nov.entretencion.replace('Oscar', 'Nico')), /No encontré.*Llegaron 1 nota: 11 Turnos/);
+    assert.match(await nota('solo un texto cualquiera'), /sin títulos de notas reconocibles; empieza con «solo un texto/);
+    const at2 = await (await j('GET', '/api/prog/atajo', null, tok)).json();
+    assert.match(at2.ultimo.resumen, /sin títulos de notas reconocibles/);
   } finally { mock.close(); }
 });
