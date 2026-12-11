@@ -30,9 +30,12 @@
 // Versión 16 (Cote, 11 dic: «que Programación guarde sola una copia del texto tal cual llegó… en una pestaña NOTAS»):
 //  - Cada nota que llega por el atajo del iPhone se agrega como una fila al final de la hoja «NOTAS» (cuándo llegó en
 //    hora de Chile, de dónde vino, qué notas eran y el texto). No toca ninguna otra hoja. La hoja solo crece.
+// Versión 17 (Cote, 11 dic: «que deje fuera del bono el tema de Oscar los días domingos y que pase a ser bono los días
+//    jueves. Si es que aparece»): desde diciembre de 2026 el bono de Óscar (BU866) suma lo que trabaja los jueves; hasta
+//    noviembre, los domingos. Si la celda no tiene lo que había puesto la plataforma, no se toca y se avisa.
 // llenarMes (el archivo de antes) no se usa ni se toca.
 const CLAVE_PROGRAMACION = '__CLAVE__';
-const PROG_VERSION = 16;
+const PROG_VERSION = 17;
 
 const PR_PRIMERA = 12, PR_ALTO = 39, PR_BLOQUES = 20, PR_RESUMEN = 835;
 const PR_COL = { MK: 3, KENNEDY: 3, EV: 12, EVENTOS: 12, KR: 22, KARAROCK: 22, TOB: 32, TOBALABA: 32, FRI: 42, FRIDA: 42, PAN: 52, PANORAMICO: 52 };
@@ -419,11 +422,13 @@ function llenarProg_(ss, sh, b, previas) {
     });
     return { loc: loc, dias: dias2 };
   };
+  // Desde diciembre de 2026 el bono son los jueves de Óscar (fijo viernes, sábado y domingo); antes, los domingos
+  const diaBono = (anio > 2026 || (anio === 2026 && mes >= 12)) ? 4 : 0;
   const bonoDe = function (fs) {
     let n = 0;
     fs.forEach(function (r) {
       const d = Number(r[0]);
-      if (esShow(r) || new Date(anio, mes - 1, d).getDay() !== 0) return;
+      if (esShow(r) || new Date(anio, mes - 1, d).getDay() !== diaBono) return;
       String(r[2]).split(',').forEach(function (item) {
         const m = item.trim().match(/^OSCAR\s+(\d+)$/i);
         if (m) n += Number(m[1]);
@@ -449,7 +454,7 @@ function llenarProg_(ss, sh, b, previas) {
     derivado(sh.getRange(856, COL_MM[wd]).getA1Notation(), mm.dias[wd] || 0, mm0.dias[wd] || 0, 'media manager (días del ' + PR_NOMBRE_DIA[wd].toLowerCase() + ')');
   });
 
-  // Bono de Óscar: lo que trabaja los domingos, en BU866
+  // Bono de Óscar: lo que trabaja los jueves desde diciembre de 2026 (antes, los domingos), en BU866
   if (!parcial || (C.personas || []).some(function (p) { return /^OSCAR/i.test(String(p.codigo)); })) derivado('BU866', bonoDe(filas), bonoDe(prevFilas), 'bono de Óscar');
 
   // Billetera (bruto = neto x 1,19): Kennedy en dos (saldo del mes: viernes y sábados, con la batería que ya va en el
