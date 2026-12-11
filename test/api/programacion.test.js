@@ -327,7 +327,7 @@ test('tablero del TV: clave propia, 4 semanas sin montos, agenda y recuadros de 
     const j = (m, p, b, t, h) => fetch(srv.url + p, { method: m, headers: { 'Content-Type': 'application/json', 'x-prog': t || '', ...(h || {}) }, body: b ? JSON.stringify(b) : undefined });
     const tok = (await (await j('POST', '/api/prog/login', ADMIN)).json()).token;
     await j('POST', '/api/prog/celda', { fecha: '2026-12-17', local: 'MK', celda: { show: { tipo: 'tributo', nombre: 'Bon Jovi', persona: 'Productora XYZ', monto: 500 }, dj: 'Oscar', montos: { dj: 777 } } }, tok);
-    assert.equal((await j('GET', '/api/prog/tv/datos')).status, 401);
+    assert.equal((await j('GET', '/api/prog/tv/datos')).status, 200); // sin clave por el momento (Cote, 11 dic)
     assert.equal((await j('POST', '/api/prog/tv', { hoja: 'https://example.com/x' }, tok)).status, 400);
     const cfg = await (await j('POST', '/api/prog/tv', { hoja: 'https://docs.google.com/spreadsheets/d/1c2DrRm4XHmo_ie8O4k2RAWkXVw_vDZ8lV0s/edit' }, tok)).json();
     const k = cfg.url.split('#k=')[1];
@@ -350,8 +350,5 @@ test('tablero del TV: clave propia, 4 semanas sin montos, agenda y recuadros de 
     assert.deepEqual(d.dias.find((x) => x.fecha === '2026-12-15').agenda, [{ fecha: '2026-12-15', que: 'Pistas', color: 'rojo' }]);
     assert.ok(d.dias.find((x) => x.fecha === '2026-12-24').cerrado);
     assert.deepEqual(d.zonas, [{ zona: 1, titulo: 'En qué estamos', texto: 'Prueba GLOSA\nTablero TV' }]);
-    // cambiar la clave deja el link anterior sin acceso
-    await j('POST', '/api/prog/tv', { nuevaClave: true }, tok);
-    assert.equal((await j('GET', '/api/prog/tv/datos', null, '', { 'x-tv': k })).status, 401);
   } finally { mock.close(); }
 });

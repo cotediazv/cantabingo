@@ -1413,7 +1413,8 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
   const ROL_TV = [['dj', 'DJ'], ['extra', 'Técnico'], ['cantante', 'Cantante'], ['cantantex', 'Cantante'], ['animador', 'Animador'], ['animadorx', 'Animador'], ['camH', 'Cámara'], ['camHx', 'Cámara'], ['camV', 'Vertical'], ['camVx', 'Vertical'], ['editor', 'Editor'], ['editorx', 'Editor']];
   const VOY = { 4: 'MK', 5: 'TOB', 0: 'FRIDA' }; // jueves Kennedy, viernes Tobalaba, domingo Frida (Cote, 11 dic)
   app.get('/api/prog/tv/datos', async (req, res) => {
-    if (!okTv(String(req.get('x-tv') || req.query.k || ''))) return res.status(401).json({ error: 'Clave del tablero incorrecta' });
+    // Sin clave «por el momento» (Cote, 11 dic: «Tiene que ser sin clave. Por el momento»); con P.tv.conClave vuelve a pedirla
+    if (P.tv.conClave && !okTv(String(req.get('x-tv') || req.query.k || ''))) return res.status(401).json({ error: 'Clave del tablero incorrecta' });
     const hoy = new Date(Date.now() - 3 * 3600e3); const fHoy = ymd(hoy.getUTCFullYear(), hoy.getUTCMonth() + 1, hoy.getUTCDate());
     const lunes = addDays(fHoy, -((parse(fHoy).wd + 6) % 7));
     const h = await hojaTv();
