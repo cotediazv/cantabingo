@@ -490,6 +490,86 @@ d|a|¿En qué ciudad chilena está el Museo a Cielo Abierto, con murales en los 
 d|a|¿Qué pintor chileno pintó el cuadro «Fundación de Santiago»?|Pedro Lira|Claudio Bravo|Roberto Matta|Alfredo Valenzuela Puelma
 d|a|¿En qué pueblo chileno es famosa la artesanía de greda negra?|Quinchamalí|Pomaire|Rari|Chimbarongo
 d|a|¿En qué país nació el origami?|Japón|China|Corea|India
+f|g|¿Cómo se llama la uva seca?|Pasa|Ciruela|Dátil|Higo
+f|g|¿En qué juego de mesa se dice «jaque mate»?|Ajedrez|Damas|Dominó|Ludo
+f|g|¿De qué país es típico el sushi?|Japón|China|Corea del Sur|Tailandia
+f|m|¿Qué cantante puertorriqueño canta «Torero»?|Chayanne|Ricky Martin|Marc Anthony|Luis Fonsi
+f|a|¿Qué animal es Garfield?|Un gato|Un perro|Un zorro|Un conejo
+f|m|¿Qué banda británica canta «Yellow Submarine»?|The Beatles|The Rolling Stones|Queen|The Who
+f|m|¿De qué país es PSY, el cantante de «Gangnam Style»?|Corea del Sur|Japón|China|Tailandia
+f|m|¿Qué cantante español canta «Corazón partío»?|Alejandro Sanz|David Bisbal|Enrique Iglesias|Pablo Alborán
+f|m|¿Qué cantante canta «Vivir mi vida»?|Marc Anthony|Romeo Santos|Prince Royce|Ricky Martin
+m|m|¿Qué instrumento de metal se toca con tres pistones?|Trompeta|Saxofón|Clarinete|Trombón de vara
+f|m|¿Qué grupo canta «Dancing Queen»?|ABBA|Bee Gees|Boney M.|Village People
+f|m|¿Qué cantante colombiano grabó «La bicicleta» junto a Shakira?|Carlos Vives|Juanes|Maluma|J Balvin
+f|a|¿Cómo se llama el niño mago protagonista de los libros de J. K. Rowling?|Harry Potter|Merlín|Gandalf|Peter Pan
+f|a|¿Cómo se llama el hijo travieso de «Los Simpson»?|Bart|Milhouse|Nelson|Rod
+f|a|¿Qué personaje de historieta vive en el pueblo de Pelotillehue?|Condorito|Mampato|Mafalda|Papelucho
+f|g|¿Qué animador chileno condujo por décadas «Sábado Gigante»?|Don Francisco|Felipe Camiroaga|Martín Cárcamo|Rafael Araneda
+f|g|¿En qué almíbar se bañan las sopaipillas pasadas?|Chancaca|Manjar|Miel|Mermelada
+f|g|¿Qué trago chileno mezcla pisco con bebida cola?|Piscola|Terremoto|Navegado|Michelada
+f|g|¿Qué futbolista argentino es conocido como «la Pulga»?|Lionel Messi|Diego Maradona|Ángel Di María|Sergio Agüero
+f|g|¿Cuántos pulmones tiene el ser humano?|2|1|3|4
+f|g|¿Qué animal construye represas en los ríos con troncos?|Castor|Nutria|Coipo|Mapache
+f|g|¿Qué empresa fabrica el iPhone?|Apple|Samsung|Huawei|Motorola
+f|g|¿Qué aplicación de mensajería tiene un logo verde con un teléfono?|WhatsApp|Telegram|Messenger|Signal
+f|g|¿Qué cordillera recorre Chile de norte a sur, en la frontera con Argentina?|Los Andes|Los Alpes|Los Pirineos|El Himalaya
+f|g|¿Qué pueblo navegaba en barcos con cabeza de dragón?|Los vikingos|Los romanos|Los griegos|Los celtas
+f|g|¿Qué parte del ojo le da su color: café, verde o azul?|Iris|Pupila|Córnea|Retina
+f|g|¿Qué fruta roja tiene las semillas por fuera?|Frutilla|Cereza|Sandía|Manzana
+m|m|¿Qué cantante británico canta «Faith»?|George Michael|Elton John|Phil Collins|Sting
+m|m|¿Qué banda grabó el disco «Abbey Road»?|The Beatles|The Rolling Stones|Queen|The Who
+m|g|¿Qué metal es líquido a temperatura ambiente?|Mercurio|Plomo|Estaño|Zinc
+m|g|¿Cuántos meses del año tienen 31 días?|7|6|8|5
+m|m|¿Quién es el vocalista de Los Tres?|Álvaro Henríquez|Jorge González|Beto Cuevas|Joe Vasconcellos
+m|m|¿Qué cantante chilena canta «El hombre que yo amo»?|Myriam Hernández|Javiera Parra|Denise Rosenthal|Nicole
+m|m|¿Qué grupo chileno grabó el clásico romántico «Y volveré»?|Los Ángeles Negros|Los Iracundos|Los Galos|Los Pasteles Verdes
+m|m|¿Qué grupo español canta «Hijo de la Luna»?|Mecano|Hombres G|La Oreja de Van Gogh|Presuntos Implicados
+m|m|¿Qué banda canta «Livin' on a Prayer»?|Bon Jovi|Def Leppard|Aerosmith|Guns N' Roses
+m|m|¿Qué cantante dominicano canta «Burbujas de amor»?|Juan Luis Guerra|Romeo Santos|Prince Royce|Johnny Ventura
+m|m|¿Qué cantante canadiense canta «Blinding Lights»?|The Weeknd|Drake|Bruno Mars|Harry Styles
+m|m|¿Qué cantante hizo famoso el himno disco «I Will Survive»?|Gloria Gaynor|Donna Summer|Diana Ross|Tina Turner
+m|a|¿Qué director hizo las películas «Jurassic Park» y «E.T.»?|Steven Spielberg|George Lucas|James Cameron|Martin Scorsese
+m|a|¿Qué escritor creó al vampiro Drácula?|Bram Stoker|Mary Shelley|Edgar Allan Poe|Robert L. Stevenson
+m|a|¿En qué serie varias familias luchan por el Trono de Hierro?|«Juego de tronos»|«Vikingos»|«The Crown»|«Outlander»
+m|a|¿En qué ciudad se entregan los premios Óscar?|Los Ángeles|Nueva York|Las Vegas|San Francisco
+m|g|¿Qué ciudad chilena es conocida como «la ciudad de la eterna primavera»?|Arica|Iquique|La Serena|Antofagasta
+m|g|¿En qué juego de cartas se canta «envido» y «flor»?|Truco|Brisca|Carioca|Póker
+m|g|¿Qué grupo sanguíneo es conocido como «donante universal»?|O negativo|AB positivo|A negativo|B positivo
+m|g|¿Cuántas jorobas tiene un dromedario?|1|2|3|Ninguna
+m|g|¿Qué ingrediente hace subir la masa del pan y fermenta la cerveza?|Levadura|Bicarbonato|Harina|Sal
+m|g|¿Qué verdura caracteriza al sándwich chacarero?|Porotos verdes|Arvejas|Pepinillos|Pimentón
+m|g|¿Qué piloto británico igualó los siete títulos de Michael Schumacher en la Fórmula 1?|Lewis Hamilton|Jenson Button|Nigel Mansell|Damon Hill
+m|g|¿Cómo se llama el estadio de Colo-Colo?|Estadio Monumental|Estadio Santa Laura|San Carlos de Apoquindo|Estadio El Teniente
+m|g|¿Qué ciudad romana quedó sepultada por la erupción del Vesubio?|Pompeya|Venecia|Florencia|Nápoles
+m|g|¿Qué patriota chileno de la Independencia es conocido como «el guerrillero»?|Manuel Rodríguez|José Miguel Carrera|Bernardo O'Higgins|Ramón Freire
+m|g|¿Qué río atraviesa París?|Sena|Támesis|Danubio|Rin
+d|m|¿Qué banda australiana grabó «Never Tear Us Apart»?|INXS|Men at Work|AC/DC|Midnight Oil
+d|a|¿En qué ciudad nació Pablo Neruda?|Parral|Temuco|Valparaíso|Santiago
+d|m|¿En qué banda fue baterista y vocalista Phil Collins?|Genesis|Yes|The Police|Dire Straits
+d|m|¿En qué año salió el disco «Thriller» de Michael Jackson?|1982|1979|1984|1987
+d|g|¿Cuál es el elemento químico más abundante del universo?|Hidrógeno|Helio|Oxígeno|Carbono
+d|m|¿Quién compuso el bolero «Bésame mucho»?|Consuelo Velázquez|Agustín Lara|Armando Manzanero|María Grever
+d|m|¿Quién era el vocalista de Héroes del Silencio?|Enrique Bunbury|Fito Cabrales|Manolo García|Santiago Auserón
+d|m|¿De qué país es el grupo a-ha, de «Take On Me»?|Noruega|Suecia|Dinamarca|Finlandia
+d|m|¿Qué cantante de tango compuso «Mi Buenos Aires querido» y «Por una cabeza»?|Carlos Gardel|Julio Sosa|Roberto Goyeneche|Edmundo Rivero
+d|m|¿Qué cantante chileno canta «Mágico»?|Joe Vasconcellos|Alberto Plaza|Florcita Motuda|Pedro Foncea
+d|m|¿Qué banda canta «Don't Stop Believin'»?|Journey|Toto|Foreigner|Boston
+d|m|¿Cómo se llama el largo instrumento mapuche de viento hecho de colihue?|Trutruka|Kultrún|Pifilka|Trompe
+d|a|¿Qué actor interpretó al Guasón en «Batman: El caballero de la noche» (2008)?|Heath Ledger|Joaquin Phoenix|Jared Leto|Jack Nicholson
+d|a|¿Qué pintor neerlandés pintó «La ronda de noche»?|Rembrandt|Johannes Vermeer|Frans Hals|Vincent van Gogh
+d|a|¿Qué escritor chileno escribió «Ardiente paciencia», llevada al cine como «El cartero»?|Antonio Skármeta|José Donoso|Jorge Edwards|Luis Sepúlveda
+d|g|¿Cuál es el lago más grande de Chile?|General Carrera|Llanquihue|Ranco|Villarrica
+d|g|¿Qué animal es el huillín, que vive en los ríos del sur de Chile?|Una nutria|Un coipo|Un castor|Un pudú
+d|g|¿Qué científico ruso creó la tabla periódica de los elementos?|Dmitri Mendeléyev|Antoine Lavoisier|John Dalton|Niels Bohr
+d|g|¿Qué proteína le da el color rojo a la sangre?|Hemoglobina|Melanina|Queratina|Insulina
+d|g|¿Cuál de las siete maravillas del mundo antiguo estaba en Alejandría?|El Faro|El Coloso|Los Jardines Colgantes|El Mausoleo
+d|g|¿Qué navegante portugués fue el primero en llegar por mar de Europa a la India?|Vasco da Gama|Bartolomé Díaz|Pedro Álvares Cabral|Fernando de Magallanes
+d|g|¿Qué volcán chileno hizo erupción en 2008 y obligó a evacuar el pueblo del mismo nombre?|Chaitén|Calbuco|Llaima|Osorno
+d|g|¿Qué boxeador se llamaba Cassius Clay antes de cambiar su nombre?|Muhammad Ali|Mike Tyson|Joe Frazier|George Foreman
+d|g|¿Qué especia, la más cara del mundo, se obtiene de los estigmas de una flor?|Azafrán|Vainilla|Canela|Cardamomo
+d|g|¿Qué árbol del sur de Chile puede vivir más de 3.000 años?|Alerce|Araucaria|Roble|Coigüe
+d|g|¿En qué país está Petra, la ciudad tallada en la roca?|Jordania|Egipto|Turquía|Marruecos
 `;
 
 const BANK = RAW.trim().split("\n").map((line) => {

@@ -356,6 +356,106 @@ Z|g|f|Piedra preciosa de color azul|Zafiro
 Z|g|f|Futbolista francés recordado por su cabezazo en la final del Mundial 2006|Zidane
 Z|g|f|Título de los antiguos emperadores de Rusia|Zar
 Z|a|f|Muerto viviente de las películas de terror|Zombi
+A|m|f|Grupo sueco que cantó «Dancing Queen» y «Mamma Mia»|ABBA
+A|m|f|Cantante español de «Corazón partío»|Alejandro Sanz
+A|g|f|Dulce de dos galletas unidas con manjar|Alfajor
+A|g|f|Deporte olímpico que reúne carreras, saltos y lanzamientos|Atletismo
+B|m|f|Cantante jamaicano de reggae que cantó «No Woman, No Cry»|Bob Marley
+B|m|f|Banda estadounidense de «Livin' on a Prayer»|Bon Jovi
+B|g|m|Sándwich chileno de carne con queso derretido, con nombre de expresidente|Barros Luco
+B|g|f|Deporte de bate y pelota muy popular en Estados Unidos y el Caribe|Béisbol
+C|g|f|Animal del desierto que tiene una o dos jorobas|Camello
+C|m|f|Cantante puertorriqueño de «Torero» y «Salomé»|Chayanne
+C|g|f|Sándwich chileno de carne con porotos verdes, tomate y ají verde|Chacarero
+C|m|f|Género bailable nacido en Colombia, infaltable en las fiestas chilenas|Cumbia
+D|g|m|Capital de Irlanda|Dublín
+D|m|f|Canción de Luis Fonsi y Daddy Yankee que fue un éxito mundial en 2017|Despacito
+D|a|f|Pez cirujano azul y muy olvidadizo de la película «Buscando a Nemo»|Dory
+D|g|f|Juego de mesa de 28 fichas rectangulares marcadas con puntos|Dominó
+E|m|m|Cantante británico de «Rocket Man» y «Your Song»|Elton John
+E|m|f|Cantante español de «Bailando», hijo de Julio Iglesias|Enrique Iglesias
+E|g|f|Animal marino de cinco brazos que puede regenerar los que pierde|Estrella de mar
+E|g|f|Órgano en forma de bolsa donde se digiere la comida|Estómago
+F|m|m|Vocalista de la banda Queen|Freddie Mercury
+F|g|m|Tenista chileno apodado «el Bombardero de La Reina»|Fernando González
+F|m|m|Cantautor venezolano de «Te amo» y «No basta»|Franco de Vita
+F|g|m|Hueso del muslo, el más largo del cuerpo humano|Fémur
+G|m|f|Cantante británico de «Careless Whisper»|George Michael
+G|m|f|Banda estadounidense de «Sweet Child o' Mine»|Guns N' Roses
+G|g|f|Hembra del gallo|Gallina
+G|a|m|Pintor francés que retrató a las mujeres de Tahití|Gauguin
+H|g|m|Estado de Estados Unidos formado por islas en el océano Pacífico|Hawái
+H|g|m|Órgano que produce la bilis|Hígado
+H|m|m|Banda española de «Devuélveme a mi chica»|Hombres G
+H|g|f|Ciervo andino que aparece en el escudo de Chile|Huemul
+I|m|m|Banda australiana de «Need You Tonight»|INXS
+I|m|f|Canción de John Lennon que invita a imaginar un mundo en paz|Imagine
+I|g|f|Parte coloreada del ojo|Iris
+I|g|m|Ciudad del norte de Chile famosa por su zona franca, la Zofri|Iquique
+J|m|f|Cantante colombiano de «La camisa negra»|Juanes
+J|m|m|Cantante mexicano apodado «el Príncipe de la Canción»|José José
+J|a|f|Agente secreto británico con licencia para matar, el 007|James Bond
+J|g|f|Felino de piel con manchas, el más grande de América|Jaguar
+L|m|f|Cantante conocido como «el Sol de México»|Luis Miguel
+L|m|f|Banda chilena de «Tren al sur» y «El baile de los que sobran»|Los Prisioneros
+L|g|f|Fruta ácida que se le pone al pisco sour|Limón
+L|g|m|Metal liviano de las baterías de los celulares, abundante en el salar de Atacama|Litio
+M|m|f|Cantante estadounidense conocida como «la Reina del Pop»|Madonna
+M|m|f|Cantante chilena de «Tu falta de querer»|Mon Laferte
+M|g|f|Futbolista argentino campeón del mundo en Qatar 2022|Messi
+M|g|f|Río que atraviesa Santiago|Mapocho
+N|g|m|Gas noble que se usa en los letreros luminosos|Neón
+N|m|m|Cantante español de «Libre» y «Un beso y una flor»|Nino Bravo
+N|g|f|Órgano del olfato|Nariz
+N|g|f|Deporte olímpico en el que Michael Phelps ganó 23 medallas de oro|Natación
+Ñ|g|f|Ave de patas largas que hace su nido en los campanarios|Cigüeña
+Ñ|g|f|Lámina dura en la punta de los dedos|Uña
+Ñ|g|f|Ciudad chilena del Festival de la Canción|Viña del Mar
+Ñ|g|f|Celebración del día en que naciste|Cumpleaños
+O|g|f|Mamífero grande y peludo que pasa el invierno durmiendo en su cueva|Oso
+O|m|f|Banda británica de «Wonderwall»|Oasis
+O|g|f|Órgano de la vista|Ojo
+O|g|m|Mamífero australiano con pico de pato que pone huevos|Ornitorrinco
+P|g|f|Ave que no vuela y vive en la Antártica|Pingüino
+P|m|m|Baterista y cantante británico de «In the Air Tonight»|Phil Collins
+P|g|f|Plato chileno de choclo molido con pino, horneado en greda|Pastel de choclo
+P|a|f|Niño de pelo dorado que viene del asteroide B 612, protagonista del libro de Saint-Exupéry|Principito
+Q|g|m|Ave de colores que es el símbolo nacional de Guatemala|Quetzal
+Q|g|m|Parque de Santiago donde está el Museo Nacional de Historia Natural|Quinta Normal
+Q|g|f|Sala del hospital donde se opera a los pacientes|Quirófano
+Q|g|m|Número de jugadores por equipo en el rugby tradicional (no el rugby 7)|Quince
+R|g|f|Moneda de Brasil|Real
+R|m|f|Cantante puertorriqueño de «Livin' la Vida Loca»|Ricky Martin
+R|m|m|Cantante español de «Escándalo» y «Yo soy aquel»|Raphael
+R|g|f|Órgano que filtra la sangre y produce la orina|Riñón
+S|m|m|Cantante estadounidense apodado «La Voz», que cantó «My Way»|Sinatra
+S|m|f|Banda argentina de Gustavo Cerati, de «De música ligera»|Soda Stereo
+S|g|f|Plato japonés de arroz con pescado crudo|Sushi
+S|g|m|Instrumento que registra los temblores|Sismógrafo
+T|g|f|Fruto rojo que es la base de la salsa de la pizza|Tomate
+T|m|f|Cantante mexicana de «Amor a la mexicana»|Thalía
+T|a|f|Película de Spielberg de 1975 en que un gran depredador marino aterroriza una playa|Tiburón
+T|g|f|Trago chileno de pipeño con helado de piña|Terremoto
+U|m|m|Banda británica de reggae que cantó «Red Red Wine»|UB40
+U|m|m|Cantante estadounidense de «Yeah!»|Usher
+U|a|m|Bruja del mar en «La sirenita»|Úrsula
+U|m|f|Pequeña pieza plástica con que se tocan las cuerdas de la guitarra|Uñeta
+V|g|m|Capital de Austria|Viena
+V|m|f|Grupo estadounidense de «Y.M.C.A.»|Village People
+V|g|f|Ciudad puerto de Chile con cerros y ascensores, Patrimonio de la Humanidad|Valparaíso
+V|g|m|Cada uno de los huesos que forman la columna|Vértebra
+X|g|m|Aparato rojo que se usa para apagar incendios|Extintor
+X|g|m|Parte del cuerpo donde están el corazón y los pulmones|Tórax
+X|m|m|Cantante español de «Sin miedo a nada»|Álex Ubago
+X|g|f|Ave mitológica que renace de sus cenizas|Fénix
+Y|g|m|Bloque de hierro sobre el que el herrero golpea los metales|Yunque
+Y|m|m|Cantante mexicana de «Maldita primavera»|Yuri
+Y|g|f|Material blanco con que se inmoviliza un brazo quebrado|Yeso
+Y|g|f|Juguete que sube y baja enrollándose en un hilo|Yoyó
+Z|g|m|Ciudad más poblada de Suiza|Zúrich
+Z|m|m|Cantante chileno apodado «el Gorrión de Conchalí»|Zalo Reyes
+Z|g|f|Insecto que pica de noche y zumba en el oído|Zancudo
+Z|g|f|Hortaliza anaranjada que va en la masa de las sopaipillas|Zapallo
 `;
 
 const BANK = RAW.trim().split("\n").map((line) => {
