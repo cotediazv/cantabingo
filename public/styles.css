@@ -4217,3 +4217,7 @@ body.anim #toast { top: calc(12px + env(safe-area-inset-top)); bottom: auto; fon
    del borde del SVG sin parar y obligaba a redibujar el rosco entero en cada cuadro en el computador de OBS; la letra en juego
    ya va marcada (dorada en el diseño nuevo). Regla de las pantallas fluidas: nada que se redibuje sin motivo. */
 body.obs .wheel g.cur circle { animation: none; }
+
+/* El Rosko (Cote, 11 dic, P3): si el rosko salió solo del GC a los 6 s, «Iniciar pregunta» sigue siendo el paso (verde) y
+   «Poner rosko en pantalla» queda disponible como opcional (azul) */
+body.anim #rosco-ctl .w-flow .w-show.w-opt { background: var(--an-opt); }
