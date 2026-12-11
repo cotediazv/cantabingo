@@ -430,6 +430,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     return '';
   };
   const RE_DIA = /^\(?\s*(jue|vie|vier|sab|sáb|dom)[a-zé]*\.?\s+(\d{1,2})(?:\s+([a-zé]{3})[a-zé]*)?\s*\)?\s*$/i;
+  const RE_OTRO_DIA = /^\(?\s*(lun|mar|mi[eé])[a-zé]*\.?\s+(\d{1,2})(?:\s+([a-zé]{3})[a-zé]*)?\s*\)?\s*$/i;
   function fechaDe(match, y, m) {
     const d = Number(match[2]);
     let mm = m; let yy = y;
@@ -464,6 +465,9 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       if (!s || /^\d{1,2}\s+turnos/i.test(s)) continue;
       const d = s.match(RE_DIA);
       if (d) { fecha = fechaDe(d, y, m); continue; }
+      // Un día de lunes a miércoles (los eventos, como el lunes 7 de diciembre) no es de Programación: sus líneas no se
+      // cargan y no quedan pegadas al día anterior (Duet, 11 dic: el evento del lunes 7 cayó en el domingo 6 en Frida)
+      if (RE_OTRO_DIA.test(s)) { fecha = null; continue; }
       if (!fecha) continue;
       const x = s.match(/^([^:]+):\s*(.+)$/);
       const local = x ? LOC_ETQ(x[1]) : unLocal(fecha);

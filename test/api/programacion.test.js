@@ -112,6 +112,11 @@ test('cargar un mes ya hecho: primero muestra las diferencias y no cambia nada',
   await j('POST', '/api/prog/importar', { mes: '2026-12', cartelera: nuevo }, tok);
   const m2 = await (await j('GET', '/api/prog/mes?m=2026-12', null, tok)).json();
   assert.equal(m2.fechas.find((x) => x.fecha === '2026-12-04').locales.TOB.show.nombre, 'Especial Pop');
+  // un evento del lunes no se pega al domingo (Duet, 11 dic: el lunes 7 cayó en el domingo 6 en Frida)
+  await j('POST', '/api/prog/importar', { mes: '2026-12', entretencion: 'Dom 6\nFrida: Oscar - Priss - Gonzalo\nLun 7\nFrida: Evento - Andres - Lore' }, tok);
+  const m3 = await (await j('GET', '/api/prog/mes?m=2026-12', null, tok)).json();
+  const f6 = m3.fechas.find((x) => x.fecha === '2026-12-06').locales.FRIDA;
+  assert.deepEqual([f6.dj, f6.cantante, f6.animador], ['Oscar', 'Priss', 'Gonzalo']);
 });
 
 test('órdenes de Cote del 1 dic: Fer entre paréntesis no se paga, sin aviso de monto del show, notas no son personas, «Noche de juegos +» se paga', async () => {
