@@ -4207,3 +4207,8 @@ body.lm-on #toast { bottom: calc(var(--lm-h, 110px) + 12px); z-index: 41; }
 #si .si-title { display: block; font-size: 6.2vh; font-weight: 900; line-height: 1.05; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
 #si .si-games { display: flex; flex-wrap: wrap; gap: 1.2vh; margin-top: 1.8vh; }
 #si .si-games span { padding: .8vh 1.6vh; border-radius: 99px; background: #ffc400; color: #1a1a1a; font-size: 2.9vh; font-weight: 800; }
+
+/* El Rosko en el GC de OBS: la letra en juego no late (Cote, 10 dic: en el GC el rosco «tiritaba»). El latido animaba el grosor
+   del borde del SVG sin parar y obligaba a redibujar el rosco entero en cada cuadro en el computador de OBS; la letra en juego
+   ya va marcada (dorada en el diseño nuevo). Regla de las pantallas fluidas: nada que se redibuje sin motivo. */
+body.obs .wheel g.cur circle { animation: none; }
