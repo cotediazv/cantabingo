@@ -34,16 +34,113 @@ const rnd = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 
 
 // Marca de esta página abierta: el servidor no hace dos veces el mismo paso si lo mandan dos paneles a la vez (26 nov)
 const PANEL_ID = rnd(6);
+// Revisión de los juegos (11 dic, pedido de Cote: «se quedan pegados los botones»; Paso 1 aprobado):
+// (1) un paso que ya va en camino no se manda dos veces (doble toque): el segundo toque espera la misma respuesta;
+// (5) tiempo límite de 10 s: con wifi malo la consulta no queda colgada y el botón no queda gris para siempre;
+// si el servidor dice que el mismo paso se repitió desde este mismo panel (doble toque), no se muestra ningún aviso
+// 10 s solo para los pasos de los juegos; el karaoke espera a la planilla de Google (hasta 25 s) y el respaldo a Drive
+const STEP_URL = /^\/api\/(sessions\/[^/]+\/host\/[a-z]+|wheels\/[^/]+\/act|desafio\/host|enpie\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/;
+const apiMs = (url) => (STEP_URL.test(url) ? 10000 : /^\/api\/respaldo/.test(url) ? 90000 : 30000);
+const inFlight = new Map();
 async function api(method, url, body) {
-  const res = await fetch(url, {
-    method, headers: { 'Content-Type': 'application/json', 'x-admin': store.get('adminToken') || '', 'x-staff': store.get('staffToken') || '', 'x-panel': PANEL_ID },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const data = await res.json().catch(() => ({}));
-  if (res.status === 401 && url !== '/api/login') store.del('adminToken');
-  if (!res.ok) throw Object.assign(new Error(data.error || 'Error inesperado'), { status: res.status });
-  return data;
+  const key = method !== 'GET' ? `${method} ${url} ${body ? JSON.stringify(body) : ''}` : '';
+  if (key && inFlight.has(key)) return inFlight.get(key);
+  const p = (async () => {
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const t = ctl ? setTimeout(() => ctl.abort(), apiMs(url.split('?')[0])) : null;
+    let res;
+    try {
+      res = await fetch(url, {
+        method, headers: { 'Content-Type': 'application/json', 'x-admin': store.get('adminToken') || '', 'x-staff': store.get('staffToken') || '', 'x-panel': PANEL_ID },
+        body: body ? JSON.stringify(body) : undefined, signal: ctl ? ctl.signal : undefined,
+      });
+    } catch (e) {
+      throw Object.assign(new Error('Sin conexión, intenta de nuevo'), { status: 0, offline: true });
+    } finally { if (t) clearTimeout(t); }
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && url !== '/api/login') store.del('adminToken');
+    if (!res.ok) throw Object.assign(new Error(data.error || 'Error inesperado'), { status: res.status, silent: !!data.dup });
+    return data;
+  })();
+  if (!key) return p;
+  inFlight.set(key, p);
+  const done = () => { if (inFlight.get(key) === p) inFlight.delete(key); };
+  p.then(done, done);
+  return p;
 }
+// (3) Aviso en vivo que se repone solo (11 dic): si la conexión se corta (reinicio del servidor, wifi malo, teléfono
+// bloqueado), vuelve a conectarse sola; al volver a la pantalla después de 5 s se reconecta (el servidor manda el estado
+// completo al conectar) y, si no llega nada en 70 s (el servidor manda una señal cada 25 s), también.
+window.liveES = (url, onMsg, onErr) => {
+  let es = null; let stop = false; let seen = Date.now(); let hiddenAt = 0; let retry = null;
+  const open = () => {
+    if (stop) return;
+    clearTimeout(retry); retry = null;
+    if (es) es.close();
+    seen = Date.now();
+    es = new EventSource(url);
+    es.onmessage = (e) => { seen = Date.now(); onMsg(e); };
+    es.addEventListener('p', () => { seen = Date.now(); });
+    es.onerror = () => {
+      if (onErr) onErr();
+      if (!stop && es && es.readyState === 2 && !retry) retry = setTimeout(open, 2000 + Math.random() * 4000);
+    };
+  };
+  const vis = () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 5000) open();
+    hiddenAt = 0;
+  };
+  const dog = setInterval(() => { if (!document.hidden && Date.now() - seen > 70000) open(); }, 10000);
+  document.addEventListener('visibilitychange', vis);
+  open();
+  return { close: () => { stop = true; clearTimeout(retry); clearInterval(dog); document.removeEventListener('visibilitychange', vis); if (es) es.close(); } };
+};
+// (1) Doble toque en los paneles (11 dic): un segundo toque en el mismo lugar antes de 0,6 s no cuenta (en El Rosko dos
+// toques en «Correcta» marcaban dos letras; en El último en pie se saltaban la respuesta), y el botón verde que acaba de
+// cambiar no se puede apretar durante 0,6 s. Solo en los paneles (con sesión de moderador o de animador), no en los
+// celulares del público ni en KRB Kids.
+(() => {
+  let last = null;
+  document.addEventListener('click', (e) => {
+    if (!e.isTrusted || !store.get('adminToken') || document.body.classList.contains('full') || /^#\/(kids|jugar|l\/)/.test(location.hash)) return;
+    const now = performance.now();
+    const b = e.target.closest && e.target.closest('button, a.btn, [data-act], [data-do], [data-ep]');
+    if (!b || b.matches('input, select, textarea, summary, label')) { window.__tapAt = now; return; }
+    const near = e.detail !== 0 && last && now - last.t < 600 && Math.abs(e.clientX - last.x) < 40 && Math.abs(e.clientY - last.y) < 40; // con el teclado (detail 0) no hay «lugar»
+    const fresh = b === window.__pasoCur && now - (window.__pasoAt || 0) < 600;
+    if (near || fresh) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    last = { t: now, x: e.clientX, y: e.clientY }; window.__tapAt = now;
+  }, true);
+})();
+// (2) Redibujar sin rehacer los botones (11 dic): los paneles se redibujan enteros cuando cambia algo (por ejemplo cada
+// respuesta del público); si el botón se rehace justo cuando se toca, el toque se pierde. morph() deja en su lugar lo que
+// no cambió y solo cambia lo distinto (el número de respuestas), así el botón que se está tocando sigue siendo el mismo.
+window.morph = (box, html) => {
+  const tpl = document.createElement('template'); tpl.innerHTML = html;
+  const KEEP = ['paso-fijo'];
+  const attrs = (a, b) => {
+    for (const at of [...a.attributes]) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);
+    for (const at of [...b.attributes]) {
+      let v = at.value;
+      if (at.name === 'class') { const keep = KEEP.filter((c) => a.classList.contains(c) && !b.classList.contains(c)); if (keep.length) v = `${v} ${keep.join(' ')}`.trim(); }
+      if (a.getAttribute(at.name) !== v) a.setAttribute(at.name, v);
+    }
+    if (a.classList && KEEP.some((c) => a.classList.contains(c)) && !b.hasAttribute('class')) a.setAttribute('class', KEEP.filter((c) => a.classList.contains(c)).join(' '));
+    if ('disabled' in a && a.disabled !== b.hasAttribute('disabled')) a.disabled = b.hasAttribute('disabled');
+  };
+  const kids = (a, b) => {
+    const an = [...a.childNodes]; const bn = [...b.childNodes];
+    for (let i = 0; i < bn.length; i++) {
+      const x = an[i]; const y = bn[i];
+      if (!x) { a.appendChild(y); continue; }
+      if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName || (x.nodeType === 1 && x.id !== y.id) || /^(INPUT|TEXTAREA|SELECT|SCRIPT|CANVAS|IFRAME|VIDEO)$/.test(x.nodeName) && x.outerHTML !== y.outerHTML) { a.replaceChild(y, x); continue; }
+      if (x.nodeType === 1) { attrs(x, y); kids(x, y); } else if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue;
+    }
+    for (let i = an.length - 1; i >= bn.length; i--) a.removeChild(an[i]);
+  };
+  kids(box, tpl.content);
+};
 // Aviso inmediato del servidor (pedido de Cote, 22 nov: que el GC y los efectos respondan fluido): las pantallas siguen
 // preguntando cada pocos segundos qué mostrar, pero además escuchan /api/live y, apenas algo cambia (escenario, GC de la
 // sala light, un efecto), vuelven a preguntar en el acto. window.onAviso(fn) anota una función y devuelve cómo quitarla.
@@ -126,13 +223,14 @@ window.privLine = async () => {
 window.vid = () => { let v = store.get('vid'); if (!v) { v = rnd(8); store.set('vid', v); } return v; };
 let toastTimer;
 function toast(msg) {
+  if (!msg) return;
   const t = $('#toast');
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
 }
-const fail = (e) => toast(e.message);
+const fail = (e) => { if (!e || !e.silent) toast(e && e.message); };
 
 // ---------- Ayudas de dominio ----------
 // `g` describe el juego: { format, headers, values, items, showName }
@@ -234,9 +332,9 @@ function speak(text) {
 }
 function subscribe(sid, onState, onGone, asAdmin = false, token = '') {
   const query = asAdmin ? `?admin=${encodeURIComponent(store.get('adminToken') || '')}` : token ? `?token=${encodeURIComponent(token)}` : '';
-  const es = new EventSource(`/api/sessions/${sid}/events${query}`);
-  es.onmessage = (e) => { const st = JSON.parse(e.data); if (st.closed) { es.close(); onGone(); } else { onState(st); if (!asAdmin) window.figSplash(st); } };
-  es.onerror = () => { fetch(`/api/sessions/${sid}`).then((r) => { if (r.status === 404) { es.close(); onGone(); } }).catch(() => {}); };
+  const es = window.liveES(`/api/sessions/${sid}/events${query}`,
+    (e) => { const st = JSON.parse(e.data); if (st.closed) { es.close(); onGone(); } else { onState(st); if (!asAdmin) window.figSplash(st); } },
+    () => { fetch(`/api/sessions/${sid}`).then((r) => { if (r.status === 404) { es.close(); onGone(); } }).catch(() => {}); });
   return () => es.close();
 }
 // La figura del bingo en grande (pedido de Cote, 24 nov: «desde el momento en que se elige la figura, debería aparecer
@@ -1421,8 +1519,7 @@ views.jugar = async (sid) => {
     stopRosco();
     roscoId = st.roscoId;
     drawRosco();
-    roscoEs = new EventSource(`/api/wheels/${roscoId}/events`);
-    roscoEs.onmessage = (e) => { const d = JSON.parse(e.data); if (d.closed || !d.players) { stopRosco(); return; } rosco = { ...d, gotAt: Date.now() }; drawRosco(); crowdSoon(); }; // un rosko borrado avisa «closed»
+    roscoEs = window.liveES(`/api/wheels/${roscoId}/events`, (e) => { const d = JSON.parse(e.data); if (d.closed || !d.players) { stopRosco(); return; } rosco = { ...d, gotAt: Date.now() }; drawRosco(); crowdSoon(); }); // un rosko borrado avisa «closed»
     // Tocar una alternativa: queda marcada al instante y se envía; solo se puede responder una vez por pregunta
     $('#prosco').onclick = async (e) => {
       const b = e.target.closest('[data-crowd]');
@@ -3058,7 +3155,7 @@ if (new URLSearchParams(location.search).has('diag')) {
 // página, a todo el ancho; el resto del panel baja lo que mide el botón. El Rosko queda como está (ahí son 3 botones).
 (() => {
   let queued = false; let cur = null;
-  const pick = () => {
+  let pick = () => {
     queued = false;
     const all = [...app.querySelectorAll('.paso')].filter((b) => b.getClientRects().length);
     const pri = (b) => Number(b.dataset.paso || 5);
@@ -3069,8 +3166,15 @@ if (new URLSearchParams(location.search).has('diag')) {
     if (document.documentElement.style.getPropertyValue('--paso-h') !== h) document.documentElement.style.setProperty('--paso-h', h);
   };
   const later = () => { if (!queued) { queued = true; requestAnimationFrame(pick); } };
+  // Revisión de los juegos (11 dic): cuando el botón verde cambia (por ejemplo «Generar un número» → «Confirmar
+  // ganador»), durante 0,6 s no se puede apretar, para que un toque que iba al botón anterior no haga el paso nuevo (si el
+  // cambio lo causó un toque del mismo animador, como elegir la alternativa antes de «Respuesta definitiva», no se espera)
+  let key = ''; window.__pasoAt = 0;
+  const keyOf = (b) => (b ? [b.textContent, b.getAttribute('href'), ...Object.values(b.dataset)].join('|') : '');
+  const pick0 = pick;
+  pick = () => { pick0(); const k = keyOf(cur); if (k !== key) { key = k; const now = performance.now(); window.__pasoAt = now - (window.__tapAt || -1e9) > 1500 ? now : 0; } window.__pasoCur = cur; };
   // al redibujarse un panel el botón nuevo queda fijo antes de que se pinte la pantalla (sin saltos)
-  new MutationObserver(() => { if (!queued) pick(); }).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'class', 'open'] });
+  new MutationObserver(() => { if (!queued) pick(); }).observe(app, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'class', 'open', 'href', 'data-act', 'data-do', 'data-ep', 'data-id', 'data-x'] });
   window.addEventListener('resize', later);
 })();
 

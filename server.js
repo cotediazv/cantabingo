@@ -330,13 +330,19 @@ app.use(express.json({ limit: '1mb' }));
 // de un juego con 3 s o menos de diferencia, el segundo no se hace (el otro panel todavía no veía el paso nuevo)
 const STEP_RE = /^\/api\/(sessions\/[^/]+\/host\/[a-z]+|wheels\/[^/]+\/act|desafio\/host|enpie\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/;
 let lastStep = null;
+const DUP_MS = 1200;
 app.use((req, res, next) => {
   const panel = String(req.get('x-panel') || '');
   if (req.method !== 'POST' || !panel || !STEP_RE.test(req.path)) return next();
   const sig = req.path + JSON.stringify(req.body || {});
   const now = Date.now();
   if (lastStep && lastStep.sig === sig && lastStep.panel !== panel && now - lastStep.at < 3000) return res.status(409).json({ error: 'Ese paso ya se hizo desde el otro panel' });
-  lastStep = { sig, panel, at: now };
+  // Doble toque en el mismo panel (11 dic, revisión de los juegos: dos toques en «Correcta» marcaban dos letras; en el
+  // bingo sacaban dos números): el mismo paso desde el mismo panel antes de 1,2 s no se hace, y el panel no muestra aviso
+  // («Un paso atrás» sí se puede repetir seguido: a veces hay dos marcas equivocadas)
+  if (lastStep && lastStep.sig === sig && lastStep.panel === panel && now - lastStep.at < DUP_MS && !/"action":"undo"/.test(sig)) return res.status(409).json({ error: 'Ese paso ya se hizo', dup: true });
+  // se anota solo si el paso se hizo: un paso que el juego rechazó (con su aviso) se puede volver a intentar al tiro
+  res.on('finish', () => { if (res.statusCode < 300) lastStep = { sig, panel, at: now }; });
   return next();
 });
 // Programación KRB (Code 3): plataforma aparte para la cartelera y los turnos (va antes de las páginas de la sala)
@@ -832,7 +838,7 @@ app.get('/api/sessions/:sid/events', (req, res) => {
   (clients[s.id] ||= new Set()).add(res);
   // Si vuelve alguien cuyo cartón ya completaba la figura, gana en ese momento
   if (comesBack && evaluate(s)) broadcast(s);
-  const ping = setInterval(() => res.write(': ping\n\n'), 25000);
+  const ping = setInterval(() => res.write('event: p\ndata: 1\n\n'), 25000);
   req.on('close', () => { clearInterval(ping); clients[s.id]?.delete(res); });
 });
 
@@ -857,7 +863,7 @@ app.get('/api/live', (req, res) => {
   res.flushHeaders();
   res.write('data: hola\n\n');
   avisoClients.add(res);
-  const ping = setInterval(() => res.write(': ping\n\n'), 25000);
+  const ping = setInterval(() => res.write('event: p\ndata: 1\n\n'), 25000);
   req.on('close', () => { clearInterval(ping); avisoClients.delete(res); });
 });
 const roscoLock = (show) => show !== 'rueda' && !!roscoRef && roscoRef.inPlay();

@@ -133,6 +133,7 @@
   .create.open { background: #1f9d55; }
   .center { text-align: center; }
   #msg { position: fixed; left: 10px; right: 10px; bottom: 10px; background: #000; color: #ffc400; padding: 12px; border-radius: 12px; font-size: 16px; display: none; text-align: center; z-index: 9; }
+  .anim #msg { top: 10px; bottom: auto; z-index: 70; font-size: 20px; border: 2px solid #ffc400; } /* modo animador: arriba, encima de todo (abajo lo tapaba el botón verde; 11 dic) */
   /* ---------- Modo animador (pedido de Cote, 25 nov): la misma estética oscura de la marca y lo justo ---------- */
   body.anim { background: #0c0b12; padding-bottom: 300px; }
   .anim .panel { background: #15131e; border-color: #2a2636; border-top: 3px solid #f4bf5a; border-radius: 14px; }
@@ -214,20 +215,28 @@ function $(id) { return document.getElementById(id); }
 function h(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function many(n, one, more) { return n + ' ' + (n === 1 ? one : more); } // «1 acierto», «2 aciertos»
 var msgT = null;
-function toast(t) { var m = $('msg'); m.innerHTML = h(t); m.style.display = t ? 'block' : 'none'; clearTimeout(msgT); if (t) msgT = setTimeout(function () { m.style.display = 'none'; }, 4000); }
+function toast(t) { if (t === DUP) t = ''; var m = $('msg'); m.innerHTML = h(t); m.style.display = t ? 'block' : 'none'; clearTimeout(msgT); if (t) msgT = setTimeout(function () { m.style.display = 'none'; }, 4000); }
+// Revisión de los juegos (11 dic, Paso 1 aprobado por Cote): un paso que ya va en camino no se manda dos veces (el segundo
+// toque espera la misma respuesta), tiempo límite de 10 s («Sin conexión, intenta de nuevo») y, si el servidor dice que
+// el mismo paso se repitió desde este panel (doble toque), no se muestra ningún aviso
+var enCamino = {}; var DUP = 'Ese paso ya se hizo (doble toque)';
 function api(metodo, ruta, datos, listo) {
+  var clave = metodo !== 'GET' ? metodo + ' ' + ruta + ' ' + (datos ? JSON.stringify(datos) : '') : '';
+  if (clave && enCamino[clave]) { if (listo) enCamino[clave].push(listo); return; }
+  if (clave) { enCamino[clave] = listo ? [listo] : []; listo = function (err, r) { var fs = enCamino[clave] || []; delete enCamino[clave]; for (var i = 0; i < fs.length; i++) fs[i](err, r); }; }
   var x = new XMLHttpRequest();
   x.open(metodo, ruta, true);
   x.setRequestHeader('Content-Type', 'application/json');
   if (token) x.setRequestHeader('x-admin', token);
   x.setRequestHeader('x-panel', PANEL_ID); // el servidor no hace dos veces el mismo paso si lo mandan dos paneles a la vez
-  x.timeout = 30000;
+  x.timeout = /^\/api\/(sessions\/[^\/]+\/host\/[a-z]+|wheels\/[^\/]+\/act|desafio\/host|enpie\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/.test(ruta) ? 10000 : 30000; // 10 s solo los pasos de los juegos (el karaoke espera a la planilla)
   x.onreadystatechange = function () {
     if (x.readyState !== 4) return;
     var r = null;
     try { r = JSON.parse(x.responseText); } catch (e) { r = null; }
     if (r && r.now) offset = r.now - new Date().getTime();
-    if (x.status === 401 && ruta.indexOf('/api/login') < 0) { token = ''; go('#/login'); return; }
+    if (x.status === 401 && ruta.indexOf('/api/login') < 0) { if (clave) delete enCamino[clave]; token = ''; go('#/login'); return; }
+    if (x.status === 409 && r && r.dup) { if (listo) listo(DUP, null); return; } // doble toque: cuenta como error, pero sin aviso
     if (listo) listo(x.status >= 200 && x.status < 300 ? null : ((r && r.error) || 'Sin conexión, intenta de nuevo'), r);
   };
   x.ontimeout = function () { if (listo) listo('Sin conexión, intenta de nuevo', null); };
@@ -454,15 +463,19 @@ function anim_crowdBoth() { if (!W) return; if (!W.rank) wheelAct({ action: 'ran
 // ---------- Vistas ----------
 var views = {};
 var poll = null; var tick = null;
-function render(html) { $('app').innerHTML = html; if (ANIM) animAfter(); pasoCur = null; fijarPaso(); }
+// Si el panel no cambió, no se rehace (11 dic): rehacerlo cada 3 s hacía que en el iPad se perdieran toques
+var lastHtml = '';
+function render(html) { if (html === lastHtml && $('app').innerHTML) { fijarPaso(); return; } lastHtml = html; $('app').innerHTML = html; if (ANIM) animAfter(); pasoCur = null; fijarPaso(); }
 // El botón que sigue queda fijo arriba: el primero del panel que se puede apretar (los del menú de juegos van al final)
-var pasoCur = null;
+var pasoCur = null; var pasoKey = ''; var pasoAt = 0; var lastTap = null;
 function fijarPaso() {
   var app = $('app'); if (!app) return;
   var all = app.querySelectorAll('.paso'); var best = null; var i;
   for (i = 0; i < all.length && !best; i++) if (!all[i].disabled && all[i].offsetWidth) best = all[i];
   for (i = 0; i < all.length && !best; i++) if (all[i].offsetWidth) best = all[i];
   if (best !== pasoCur) { if (pasoCur) pasoCur.className = pasoCur.className.replace(/ ?fijo/g, ''); pasoCur = best; if (best) best.className += ' fijo'; }
+  var pk = best ? best.innerHTML + '|' + best.getAttribute('data-a') + '|' + best.getAttribute('data-x') : '';
+  if (pk !== pasoKey) { pasoKey = pk; var ya = new Date().getTime(); pasoAt = lastTap && ya - lastTap.t < 1500 ? 0 : ya; } // si lo cambió un toque del animador, no se espera
   var pad = best ? (best.offsetHeight + 14) + 'px' : '';
   if (ANIM) pad = ''; // modo animador: el botón va abajo y el espacio de abajo lo da la hoja de estilos
   if (app.style.paddingTop !== pad) app.style.paddingTop = pad;
@@ -1098,6 +1111,7 @@ function wheelAct(body) {
   var id = W.id; var seq = ++busySeq;
   S.roscoBusy = true;
   var bs = document.querySelectorAll('#app button'); for (var i = 0; i < bs.length; i++) if (bs[i].getAttribute('data-a') === 'wheel') bs[i].disabled = true; // sin doble toque
+  lastHtml = ''; // los botones quedaron en gris: el próximo dibujo los repone aunque no cambie nada
   // Si la red del local se demora, a los 5 s el panel vuelve a leer y se puede seguir (no queda bloqueado)
   var guard = setTimeout(function () { if (seq === busySeq && S.roscoBusy) { S.roscoBusy = false; refresh(); } }, 5000);
   api('POST', '/api/wheels/' + id + '/act', body, function (err, r) {
@@ -1139,6 +1153,12 @@ document.onclick = function (e) {
   var t = e.target || e.srcElement;
   while (t && t !== document && !(t.getAttribute && t.getAttribute('data-a'))) t = t.parentNode;
   if (!t || t === document || t.disabled) return;
+  // Doble toque (11 dic): un segundo toque en el mismo lugar antes de 0,6 s no cuenta, y el botón verde que acaba de
+  // cambiar (por ejemplo «Generar un número» → «Confirmar ganador») no se puede apretar durante 0,6 s
+  var ahora = new Date().getTime(); var cx = e.clientX || 0; var cy = e.clientY || 0;
+  if (lastTap && ahora - lastTap.t < 600 && Math.abs(cx - lastTap.x) < 40 && Math.abs(cy - lastTap.y) < 40) return;
+  if (t === pasoCur && ahora - pasoAt < 600) return;
+  lastTap = { t: ahora, x: cx, y: cy };
   var f = A[t.getAttribute('data-a')];
   if (ANIM) { // «¿Seguro?» solo en lo que no se puede deshacer (30.1)
     var x = t.getAttribute('data-x');

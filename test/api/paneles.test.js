@@ -29,6 +29,28 @@ test('el mismo paso desde dos paneles casi a la vez se hace una sola vez', async
   assert.equal(dup.status, 409);
   assert.match(dup.body.error, /otro panel/);
   assert.equal((await srv.ok('GET', '/api/gamevote')).intro.current, 1);
-  assert.equal((await srv.call('POST', '/api/gamevote/next', {}, a)).status, 200); // el mismo panel sí puede seguir
+  // Doble toque (11 dic): el mismo paso desde el mismo panel antes de 1,2 s no se hace y no lleva aviso
+  const twice = await srv.call('POST', '/api/gamevote/next', {}, a);
+  assert.equal(twice.status, 409);
+  assert.equal(twice.body.dup, true);
+  assert.equal((await srv.ok('GET', '/api/gamevote')).intro.current, 1);
+  await new Promise((r) => setTimeout(r, 1300));
+  assert.equal((await srv.call('POST', '/api/gamevote/next', {}, a)).status, 200); // pasado ese momento, el mismo panel sí puede seguir
   assert.equal((await srv.ok('GET', '/api/gamevote')).intro.current, 2);
+});
+
+test('El Rosko: dos toques seguidos en «Correcta» marcan una sola letra', async () => {
+  const p = { admin: true, headers: { 'x-panel': 'CCC' } };
+  const w = await srv.admin.post('/api/wheels', { players: ['ANA PRUEBA', 'BETO PRUEBA'], letters: 'ABCDE', seconds: 120 });
+  await new Promise((r) => setTimeout(r, 1300));
+  assert.equal((await srv.call('POST', `/api/wheels/${w.id}/act`, { action: 'show', on: true }, p)).status, 200);
+  const st = (await srv.call('POST', `/api/wheels/${w.id}/act`, { action: 'start' }, p)).body;
+  assert.ok(st.players, 'la respuesta trae el estado completo (el panel la usa si el aviso en vivo se corta)');
+  const one = await srv.call('POST', `/api/wheels/${w.id}/act`, { action: 'hit' }, p);
+  const two = await srv.call('POST', `/api/wheels/${w.id}/act`, { action: 'hit' }, p);
+  assert.equal(one.status, 200);
+  assert.equal(two.status, 409);
+  const now = await srv.admin.get(`/api/wheels/${w.id}`);
+  assert.equal(now.players[now.turn].status.filter((x) => x === 'hit').length, 1);
+  await srv.admin.del(`/api/wheels/${w.id}`);
 });

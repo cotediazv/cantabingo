@@ -192,7 +192,7 @@
         body = window.readAloud('El último en pie', HOWTO);
       }
       const html = `${step}${body}<p class="ep-counts">${counters(st)}</p>${st.phase !== 'lobby' && st.phase !== 'final' ? `<h2>Ranking</h2>${rank(st, 10) || '<p class="muted">Todavía no contesta nadie.</p>'}` : ''}`;
-      if (html !== shown) { shown = html; box.innerHTML = html; }
+      if (html !== shown) { shown = html; window.morph(box, html); } // sin rehacer los botones (11 dic)
       // Con el juego terminado vuelve el menú de juegos
       const nav = $('#ep-nav'); const want = st.phase === 'done' ? '1' : '';
       if (nav && nav.dataset.on !== want) { nav.dataset.on = want; nav.innerHTML = want && typeof activitiesNav === 'function' ? activitiesNav('enpie') : ''; }
