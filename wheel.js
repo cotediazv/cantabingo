@@ -297,9 +297,14 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     }
   }
 
+  const enJuego = (w) => w.players.some(active) && winnerOf(w) < 0
+    && !!(w.runningSince || w.turnPlayed || w.players.some((c) => c.status.some((x) => x !== 'pending')));
   const publicState = (w) => ({
     id: w.id, name: w.name, letters: w.letters, seconds: w.seconds, turn: w.turn, runningSince: w.runningSince, now: Date.now(),
     onScreen: !!(w.onScreen || w.runningSince), // el rosko se ve en el GC (con el tiempo corriendo o con el botón «Rosko en pantalla»)
+    // Rosko fijo en el GC entre turnos (Cote, 10 dic: «el rosco parpadeaba… se iba, volvía»): con la partida en juego, el rosko
+    // queda en el GC aunque cambie el turno; solo cambia el concursante. onScreen sigue igual para los pasos del panel.
+    onGC: !!(w.onScreen || w.runningSince || enJuego(w)),
     finished: !w.players.some(active), canUndo: w.history.length > 0,
     winner: winnerOf(w) >= 0 ? { name: w.players[winnerOf(w)].name, place: placeOf(w.players[winnerOf(w)].name), full: w.players[winnerOf(w)].status.every((x) => x === 'hit'),
       hits: count(w.players[winnerOf(w)], 'hit'), misses: count(w.players[winnerOf(w)], 'miss'), byDraw: leaders(w).length > 1 } : null,

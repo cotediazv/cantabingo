@@ -320,3 +320,9 @@ html.t2 #gcper #lg .lg-custom .lg-main .lg-line { font-size: 2.9vh; line-height:
   html.t2 #gcper #lg .lg-main b { font-size: min(3.6vh, calc((100vw - 10vh) / (var(--n, 10) * .47))); }
   html.t2 #gcper #lg .lg-custom .lg-main .lg-line { font-size: 2.1vh; }
 }
+
+/* QR GRANDE con juego en curso (Code 0, 11 dic) */
+html.t2 #lg .lg-list > div.lg-juego { display: grid; gap: 1.4vh; padding: 2.4vh 2.6vh; border-left: .5vh solid var(--t-foco); background: rgba(28, 24, 40, .92); }
+html.t2 #lg .lg-list .lg-juego > b { font: 800 clamp(5vh, calc(64vh / (var(--n, 12) * .5 + 1)), 9vh)/1 var(--t-disp); text-transform: uppercase; color: #fff; white-space: normal; }
+html.t2 #lg .lg-list .lg-juego p b { font: 800 5vh/1.1 var(--t-disp); color: var(--t-foco); }
+html.t2 #lg .lg-list .lg-juego p span { font-size: 2.6vh; }

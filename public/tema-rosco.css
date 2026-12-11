@@ -329,3 +329,6 @@ html.t2 body.full #rf .rf-card.win .rf-name { background: linear-gradient(180deg
 /* Sorteo de ¿Quién quiere ser ganador? (pedido de Cote, 25 nov): la etiqueta dice «Principal» o «Suplente», no un número */
 html.t2 #rf .rf-picked.rf-des b { width: auto; padding: 0 1.6vh; font-family: var(--t-mono); font-size: 2.2vh; letter-spacing: .14em; }
 html.t2 body.full #rf .rf-picked.rf-des b { width: auto; font-size: 3vh; }
+
+/* GC: la letra en juego sin latido (Cote, 10 dic: el rosco «tiritaba» en el GC) */
+html.t2 body.obs .wheel g.cur circle { animation: none; stroke-width: 2.2px; }

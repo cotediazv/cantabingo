@@ -613,6 +613,8 @@
       }
       wonBy = null; clearTimeout(winTimer); clearTimeout(shrinkTimer);
       if (kind === 'obs') {
+        // Rosko fijo en el GC entre turnos (Cote, 10 dic): onGC lo manda el servidor; un servidor viejo no lo trae y vale onScreen
+        const onGC = st.onGC != null ? st.onGC : st.onScreen;
         // En OBS: solo la rueda del concursante en turno, con el centro libre para su cámara,
         // y el reloj con el marcador en una esquina. Pedido de Cote: el rosko y la pregunta se ven desde «Iniciar pregunta»
         // (o con el botón «Rosko en pantalla»); con un fallo o un paso salen al instante y queda solo el marcador.
@@ -620,8 +622,8 @@
             <span class="obs-clock" data-timer="${i}">${clock(c.remainingMs)}</span>
             <span class="obs-name">${esc(c.name)}</span>${c.place ? `<span class="obs-place">${esc(c.place)}</span>` : ''}
             <span class="obs-score"><b class="ok">✔ ${c.hits}</b> <b class="ko">✘ ${c.misses}</b></span></div>`).join('')}</div>
-          ${st.onScreen ? `<div class="obs-wheel">${wheelSVG(st, st.turn, false, true)}</div>` : ''}
-          ${st.rank ? `<div class="obs-side obs-rankside ${st.onScreen ? '' : 'wide'}">${rankHTML(st, 'obs-rank')}</div>` : st.onScreen ? `<div class="obs-side">${questionCard(st)}${revealCard(st, 'obs-reveal')}</div>` : ''}
+          ${onGC ? `<div class="obs-wheel">${wheelSVG(st, st.turn, false, true)}</div>` : ''}
+          ${st.rank ? `<div class="obs-side obs-rankside ${onGC ? '' : 'wide'}">${rankHTML(st, 'obs-rank')}</div>` : onGC ? `<div class="obs-side">${questionCard(st)}${revealCard(st, 'obs-reveal')}</div>` : ''}
           ${flashCard(st)}`;
         lastQuestion = st.question;
         scheduleRevealEnd(st);
