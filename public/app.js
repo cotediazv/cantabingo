@@ -2827,7 +2827,9 @@ const neuralBg = (() => {
     kennedy: ['#35c6ff', '#1487cf', '#7fdcff', '#f3eee6', '#f4bf5a'],
   };
   // Recuadros de los GC donde va el efecto; los QR quedan siempre limpios
-  const BOXES = '.gc-top, .gc-bottom, .gc-people, .gc-draw, .gc-figure, .obs-player, .obs-question, .obs-rank, .rosco-winlow, .lg-card, .kg-tag, .kg-now, .kg-next, .sg-tag, .sg-main, .vg-tag, .vg-main, .vg-side, .vg-list, .vg-duel';
+  // El GC del rosco va sin este efecto (Cote, 10 dic: en el GC el rosco «tiritaba»; con el marcador a la izquierda y la pregunta a la
+  // derecha, el lienzo abarcaba casi toda la pantalla encima del rosco y se redibujaba 30 veces por segundo en el computador de OBS)
+  const BOXES = '.gc-top, .gc-bottom, .gc-people, .gc-draw, .gc-figure, .lg-card, .kg-tag, .kg-now, .kg-next, .sg-tag, .sg-main, .vg-tag, .vg-main, .vg-side, .vg-list, .vg-duel';
   const NO_FX = '.gc-qr, .kg-qr, .vg-qr, .lg-qrbox, .qr';
   const weak = (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
   let c = null; let x = null; let mode = ''; let W = 0; let H = 0; let k = 1; let pts = []; let pulses = []; let raf = 0; let last = 0;
