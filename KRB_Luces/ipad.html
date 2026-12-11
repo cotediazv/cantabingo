@@ -2878,7 +2878,12 @@ const djEstado = { escena: -1, auto: false, autoTimer: null, bpm: 120, nivel: 2 
    nivel decide cómo se comportan. 0 = las mini cabezas del escenario y muy poquita luz de fondo (P9). */
 const NIVELES = ['Mínimo', 'Standby', 'Previa', 'Show suave', 'Show', 'Show alto', 'Show fuerte', 'Fiesta'];
 const MODOS = ['Escenario', 'Standby', 'Previa', 'Show', 'Show', 'Show', 'Show', 'Fiesta'];
-const NIV_GOLPES = [16, 16, 16, 16, 8, 4, 2, 2];       // golpes mínimos entre cambios de las escenas que van al ritmo
+/* Code 0, 11 dic (Cote, 10 dic en Kennedy: «ahora están demasiado pasivas… en la rítmica no sé qué pasó»): al pasar al fader 0–7
+   (4 dic 13:16) el Show quedó dos pasos más lento que lo aprobado esa madrugada (16, 8, 4, 2, 2, 1, 1): el botón Show (nivel 3)
+   cambiaba cada 16 tiempos. Show suave pasa a un compás (4) y Show, Show alto, Show fuerte y Fiesta a blancas (2: «no todas las
+   negras, sino que las blancas», Cote 4 dic). Con cada golpe (1) la prueba de las reglas lo cuenta como estrobo: no se usa.
+   Antes: [16, 16, 16, 16, 8, 4, 2, 2]. */
+const NIV_GOLPES = [16, 16, 16, 4, 2, 2, 2, 2];        // golpes mínimos entre cambios de las escenas que van al ritmo
 const NIV_TIEMPO = [1, 1, 1, 1.5, 1.2, 1, 1, 0.8];     // las que van por tiempo: cuánto más lentas
 const NIV_BRILLO = [0.35, 0.5, 0.65, 0.7, 0.8, 0.9, 1, 1];    // color de atrás (el frente siempre igual)
 const NIV_CLASE = ['suave', 'suave', 'suave', 'suave', 'medio', 'medio', 'fuerte', 'fuerte'];   // qué escenas recorre el Automático
@@ -3392,7 +3397,7 @@ function gamaCapas(G, a){
   // algo: más luz atrás, más seguido, contraste en la pared (desde el 5) y más movimiento.
   const R = NIV_GOLPES[a], RF = F === 'Atardecer' || F === 'Brasas' ? Math.max(R, 4) : R;   // Atardecer y Brasas: por compás
   const c12 = djCab12(), c3 = cabs.filter(id => !c12.includes(id)), luzPared = [0, 0, 0, 70, 80, 90, 100, 100][a];
-  const cruza = a >= 5 || F === 'Atardecer';                                  // la mitad de la pared también pulsa (contraste)
+  const cruza = a >= 4 || F === 'Atardecer';                                  // la mitad de la pared también pulsa (contraste; desde el 4: Code 0, 11 dic, «los colores están todos muy similares»)
   const fija = cruza ? pared.filter((id, j) => j % 2 === 0) : pared, pulsa = cruza ? pared.filter((id, j) => j % 2 === 1) : [];
   const zona = Z.map((t, zk) => { const o = F === 'Brasas' ? grupos(fija, gamaTono(G, zk % 2 ? 2 : 0)) : reparte(fija, t, 0);   // Brasas: la pared roja completa
     return pasoColor(o, inten(fija, luzPared)); });
@@ -3407,8 +3412,8 @@ function gamaCapas(G, a){
   if (F === 'Medianoche' && a < 7) out.push(capaCantante());
   else if (a < 7) out.push({ ...capa('cabezas', [pasoPos(posCabEscena())], 0, 0), seg: 60 });   // cabezas 1 y 2 a la cara, la 3 a la tarima
   if (a < 7) out.push({ ...capa('blanco', [pasoColor(grupos(cabs, 'blanco_calido'), i100(cabs))], 0, 0), seg: 60 });   // Cote, 4 dic 12:49: cabezas en blanco
-  const movR = [0, 16, 8, 4, 2][Math.min(4, a - 2)] || 4;
-  if (a === 3) out.push({ ...capa('mov', [pasoPos(djMiniSuave())], 0, 0), seg: 60 });
+  const movR = [0, 8, 4, 2, 2][Math.min(4, a - 2)] || 4;                       // Code 0, 11 dic: las mini se mueven también en Show suave
+  if (a === 3) out.push(capa('mov', N(8).map(() => pasoPos(djMiniSuave())), movR, 0.8));
   else if (a < 7) out.push(capa('mov', N(8).map(() => pasoPos(a >= 6 ? grupos(mini, posMini()) : djMiniSuave())), movR, 0.6));
   else out.push(capa('mov', N(8).map(k => pasoPos({ ...(k % 2 ? posCabJuntas('pista') : posCab('pista')), ...grupos(mini, posMini()) })), 4, 0.5));
   return out;

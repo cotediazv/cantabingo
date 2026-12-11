@@ -528,7 +528,10 @@ namespace KRB {
         double golpes = (e.Ritmo > 0 && conRitmo) ? (Pulsos - e.PulsoBase - 1) + fraccion : -1;
         if (lento && e.Tipo == "sec" && kv.Key != "dj-estrobo" && e.Pasos.Count > 1) {
           double paso = golpes >= 0 ? e.Ritmo * intervaloPulso : e.T;
-          if (paso < MinPaso) { golpes = -1; e = new Efecto { Tipo = e.Tipo, Pasos = e.Pasos, T = MinPaso, Fx = e.Fx, Inicio = e.Inicio, Ritmo = 0 }; }
+          // Code 0, 11 dic (Cote: "en la ritmica no se que paso"): con golpes, el paso se alarga a golpes enteros (2, 3...) y sigue
+          // la musica; antes pasaba a un reloj fijo de MinPaso que se desfasaba del ritmo. Sin golpes, igual que antes.
+          if (paso < MinPaso && golpes >= 0) { double m = Math.Ceiling(MinPaso / Math.Max(0.01, paso)); e = new Efecto { Tipo = e.Tipo, Pasos = e.Pasos, T = e.T, Fx = e.Fx, Inicio = e.Inicio, Ritmo = e.Ritmo * m, PulsoBase = e.PulsoBase }; }
+          else if (paso < MinPaso) { golpes = -1; e = new Efecto { Tipo = e.Tipo, Pasos = e.Pasos, T = MinPaso, Fx = e.Fx, Inicio = e.Inicio, Ritmo = 0 }; }
         }
         if (e.Tipo == "seno") {
           for (int k = 0; k < e.Ch.Length; k++) {

@@ -10,7 +10,7 @@ OK    [P10] el Automático solo salta a la gama vecina (número de al lado), nun
 OK    [R5] ninguna gama manda luz verdosa a ninguna luz, en los 8 niveles (verde nunca sobre la mitad del rojo si domina al azul)
 OK    [P9] nivel 0: solo las mini cabezas y muy poquita luz de fondo (frente y cabezas grandes apagados, fondo bajo el 20 %)
 OK    [R10] niveles 2 a 6 (Previa y Show): el frente es una sola luz quieta, la misma en todas las gamas y niveles — {"2":["[[\"100\",60],[\"101\",255],[\"97\",255],[\"98\",255],[\"99\",140]]"],"3":["[[\"100\",60],[\"101\",255],[\"97\",255],[\"98\",255],[\"99\",140]]"],"4":["[[\"100\",60],[\"101\",255],[\"97\",255],
-OK    [R7] cada nivel de Show agrega luz atrás (3 < 4 < 5 < 6) y el 0 es el más tenue — {"0":2710,"1":11823,"2":17079,"3":10518,"4":13716,"5":17365,"6":21391,"7":21391}
+OK    [R7] cada nivel de Show agrega luz atrás (3 < 4 < 5 < 6) y el 0 es el más tenue — {"0":2577,"1":11343,"2":16388,"3":10097,"4":13160,"5":16712,"6":20588,"7":20588}
 OK    [Auto] el Auto solo se mueve entre 3 y 6: no sale de 2 ni de 7, no pasa de 6 a 7 ni baja de 3 — {"de2":2,"de3":6,"de6":3,"de7":7}
 OK    [P5] las 6 escenas firma son botones con estrella (Terciopelo, Medianoche, Atardecer, Neón Kennedy, Brasas, Galaxia) — Medianoche, Atardecer, Terciopelo, Galaxia, Neón Kennedy, Brasas
 OK    [P5] Brasas: la pared roja nunca se apaga (niveles 1 a 7)
@@ -35,13 +35,13 @@ OK    [R12] nivel Previa: ninguna escena cambia más rápido que la música (com
 OK    [R12] nivel Previa: lo que va al ritmo cambia como mínimo cada 16 golpes
 OK    [R8] nivel Previa: ninguna escena hace estrobo ni destellos sola
 OK    [R12] nivel Show suave: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)
-OK    [R12] nivel Show suave: lo que va al ritmo cambia como mínimo cada 16 golpes
+OK    [R12] nivel Show suave: lo que va al ritmo cambia como mínimo cada 4 golpes
 OK    [R8] nivel Show suave: ninguna escena hace estrobo ni destellos sola
 OK    [R12] nivel Show: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)
-OK    [R12] nivel Show: lo que va al ritmo cambia como mínimo cada 8 golpes
+OK    [R12] nivel Show: lo que va al ritmo cambia como mínimo cada 2 golpes
 OK    [R8] nivel Show: ninguna escena hace estrobo ni destellos sola
 OK    [R12] nivel Show alto: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)
-OK    [R12] nivel Show alto: lo que va al ritmo cambia como mínimo cada 4 golpes
+OK    [R12] nivel Show alto: lo que va al ritmo cambia como mínimo cada 2 golpes
 OK    [R8] nivel Show alto: ninguna escena hace estrobo ni destellos sola
 OK    [R12] nivel Show fuerte: ninguna escena cambia más rápido que la música (como mínimo un golpe por cambio)
 OK    [R12] nivel Show fuerte: lo que va al ritmo cambia como mínimo cada 2 golpes
