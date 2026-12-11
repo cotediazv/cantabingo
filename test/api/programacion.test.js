@@ -233,6 +233,12 @@ test('atajo de las notas: carga lo que cambió y lo envía a la GLOSA', async ()
     assert.match(t2, /No usé esta nota repetida, más antigua/);
     const d2 = await (await j('GET', `/api/prog/mes?m=${mes}`, null, tok)).json();
     assert.equal(d2.fechas.find((x) => x.fecha === fecha).locales.MK.dj, 'Nico');
+    // Nota con lista de checks (11 dic: «- [x] Frida: Nico - Kony»): el check no impide leer la línea
+    const conCheck = a.entretencion.replace(/Oscar/, 'Lore').split('\n').map((s, i) => (i && s.trim() ? `- [${i % 2 ? 'x' : ' '}] ${s}` : s)).join('\n');
+    const t3 = await (await fetch(srv.url + `/api/prog/notas?k=${k}`, { method: 'POST', body: conCheck })).text();
+    assert.match(t3, /sale Nico, entra Lore/);
+    const d3 = await (await j('GET', `/api/prog/mes?m=${mes}`, null, tok)).json();
+    assert.equal(d3.fechas.find((x) => x.fecha === fecha).locales.MK.dj, 'Lore');
   } finally { mock.close(); }
 });
 

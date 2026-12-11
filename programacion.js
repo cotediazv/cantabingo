@@ -447,10 +447,13 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     // «MK: Cerrado» bajo un día; una línea sin día ni local (por ejemplo «Lunes a miércoles cerrado») no cierra nada
     if (local && fecha && /^\W*cerrad/i.test(x[2])) cerrar(fecha, local);
   }
+  // Las notas con lista de checks llegan del atajo como «- [x] Frida: Nico - Kony» o «- [ ] Vier 13» (Cote, 11 dic):
+  // el check se quita antes de leer la línea
+  const sinCheck = (s) => String(s).replace(/^\s*(?:[-*•]\s*)?\[[ xX✓✔]?\]\s*/, '');
   function leerTurnos(texto, y, m, cada, cerrar) {
     let fecha = null;
     for (const raw of String(texto || '').split('\n')) {
-      const s = raw.trim();
+      const s = sinCheck(raw).trim();
       if (/cerrad/i.test(s) && cerrar && !RE_DIA.test(s)) { cierresDe(s, fecha, y, m, cerrar); continue; }
       if (!s || /^\d{1,2}\s+turnos/i.test(s)) continue;
       const d = s.match(RE_DIA);
@@ -511,8 +514,8 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     if (b.cartelera) {
       let local = ''; let horario = null; let enShows = false;
       const cerrar = () => { if (local && horario && horario.some(Boolean)) P.horarios[local] = horario.join('\n').trim(); horario = null; };
-      for (const raw of String(b.cartelera).split('\n')) {
-        const s = raw.trim();
+      for (const raw0 of String(b.cartelera).split('\n')) {
+        const raw = sinCheck(raw0); const s = raw.trim();
         if (/^\d{1,2}\s+CARTELERA/i.test(s)) continue;
         const enc = s.match(/^(MERCADO KENNEDY|KENNEDY|TOBALABA|FRIDA KAHLO|FRIDA)\s+([A-ZÉ]+)$/);
         if (enc && MESES.includes(plain(enc[2]))) { cerrar(); local = LOC_ETQ(enc[1]); horario = []; enShows = false; continue; }
@@ -543,7 +546,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       }, cierra);
     }
     if (b.camaras) {
-      const [cams, edis] = String(b.camaras).split(/^\s*editores[^\n]*$/im);
+      const [cams, edis] = String(b.camaras).split(/^\s*(?:[-*•]\s*)?(?:\[[ xX✓✔]?\]\s*)?editores[^\n]*$/im);
       leerTurnos(cams, y, m, (f, l, t) => {
         const c = cel(f, l); c.abierto = true;
         const x = t.match(/\(([^)]*\d[^)]*)\)\s*$/); // el horario lleva números; un nombre entre paréntesis es turno extra
@@ -1119,7 +1122,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
   function partirNotas(texto) {
     const notas = []; let cur = null;
     for (const raw of String(texto || '').replace(/\r/g, '').split('\n')) {
-      const s = raw.trim();
+      const s = sinCheck(raw).trim();
       const t = s.match(/^(\d{1,2})\s+(cartelera|turnos)\b(.*)$/i);
       if (t && Number(t[1]) >= 1 && Number(t[1]) <= 12) {
         const resto = plain(t[3]);
