@@ -1348,6 +1348,93 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
   }
   save();
 
+  // ---------- Tablero del Smart TV de Cote (11 dic: «quiero dejar cargado en mi Smart TV un link en el cual el fondo de
+  // pantalla sea mi calendario… las siguientes semanas… un combinado de toda la programación»): 4 semanas de lunes a
+  // domingo con lo de Programación (sin montos), los días que va Cote, la agenda y 3 recuadros de una planilla de Google
+  // («Pantalla Cote», pestañas «Agenda» y «Zonas») que Duet llena. El link lleva su propia clave (no la de Programación).
+  P.tv ||= {};
+  if (!P.tv.clave) P.tv.clave = crypto.randomBytes(12).toString('hex');
+  const okTv = (k) => typeof k === 'string' && k.length === P.tv.clave.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(P.tv.clave));
+  const hojaId = (u) => (String(u || '').match(/docs\.google\.com\/spreadsheets\/d\/([\w-]{20,})/) || [])[1] || '';
+  app.get('/tv', (_req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'public', 'tv.html')));
+  const tvUrl = (req) => `${/^(localhost|127\.)/.test(req.get('host')) ? req.protocol : 'https'}://${req.get('host')}/tv#k=${P.tv.clave}`;
+  app.get('/api/prog/tv', auth, (req, res) => res.json({ url: tvUrl(req), hoja: P.tv.hoja || '', lectura: hojaCache.error ? { error: hojaCache.error } : hojaCache.a ? { a: hojaCache.a, agenda: hojaCache.agenda.length, zonas: hojaCache.zonas.length } : null }));
+  app.post('/api/prog/tv', auth, (req, res) => {
+    const b = req.body || {};
+    if (b.hoja != null) {
+      const u = String(b.hoja || '').trim();
+      if (u && !hojaId(u)) return fail(res, 400, 'Pega el link de la planilla de Google (empieza con https://docs.google.com/spreadsheets/d/…)');
+      P.tv.hoja = u; hojaCache.a = 0; hojaCache.error = '';
+    }
+    if (b.nuevaClave) P.tv.clave = crypto.randomBytes(12).toString('hex');
+    save(); res.json({ ok: true, url: tvUrl(req), hoja: P.tv.hoja || '' });
+  });
+  // Planilla: se lee por nombre de pestaña (compartida como «Cualquier persona con el enlace: Lector»), cada minuto como máximo
+  const hojaCache = { a: 0, agenda: [], zonas: [], error: '' };
+  const csv = (t) => {
+    const filas = []; let fila = []; let v = ''; let q = false;
+    for (let i = 0; i < t.length; i++) {
+      const ch = t[i];
+      if (q) { if (ch === '"' && t[i + 1] === '"') { v += '"'; i++; } else if (ch === '"') q = false; else v += ch; continue; }
+      if (ch === '"') q = true; else if (ch === ',') { fila.push(v); v = ''; } else if (ch === '\n') { fila.push(v); filas.push(fila); fila = []; v = ''; } else if (ch !== '\r') v += ch;
+    }
+    if (v || fila.length) { fila.push(v); filas.push(fila); }
+    return filas;
+  };
+  const leerPestana = async (id, nombre, primera) => {
+    const base = process.env.PROG_TV_HOJA_TEST || 'https://docs.google.com';
+    const r = await fetch(`${base}/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(nombre)}`, { signal: AbortSignal.timeout(15e3) });
+    const t = await r.text();
+    if (!r.ok || /^\s*</.test(t)) throw new Error('No pude leer la planilla: compártela como «Cualquier persona con el enlace: Lector»');
+    const filas = csv(t);
+    // Si la pestaña no existe, Google entrega la primera: se reconoce por el título de la primera columna
+    if (!filas.length || plain(filas[0][0]) !== primera) return null;
+    return filas.slice(1).filter((f) => f.some((x) => String(x).trim()));
+  };
+  const fechaHoja = (s) => {
+    s = String(s || '').trim();
+    let x = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (x) return ymd(+x[1], +x[2], +x[3]);
+    x = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/); if (x) return ymd(x[3].length === 2 ? 2000 + +x[3] : +x[3], +x[2], +x[1]);
+    return '';
+  };
+  async function hojaTv() {
+    const id = hojaId(P.tv.hoja);
+    if (!id) return { agenda: [], zonas: [] };
+    if (Date.now() - hojaCache.a < 60e3) return hojaCache;
+    hojaCache.a = Date.now();
+    try {
+      const ag = await leerPestana(id, 'Agenda', 'FECHA'); const zo = await leerPestana(id, 'Zonas', 'ZONA');
+      hojaCache.agenda = (ag || []).map((f) => ({ fecha: fechaHoja(f[0]), que: clean(f[1], 80), color: plain(f[2]).toLowerCase() })).filter((x) => x.fecha && x.que);
+      hojaCache.zonas = (zo || []).map((f) => ({ zona: Number(String(f[0]).trim()), titulo: clean(f[1], 60), texto: String(f[2] || '').replace(/\r/g, '').slice(0, 1500).trim() })).filter((z) => z.zona >= 1 && z.zona <= 3);
+      hojaCache.error = ag || zo ? '' : 'La planilla no tiene las pestañas «Agenda» y «Zonas»';
+    } catch (e) { hojaCache.error = clean(e && e.message, 200) || 'No pude leer la planilla'; }
+    return hojaCache;
+  }
+  const ROL_TV = [['dj', 'DJ'], ['extra', 'Técnico'], ['cantante', 'Cantante'], ['cantantex', 'Cantante'], ['animador', 'Animador'], ['animadorx', 'Animador'], ['camH', 'Cámara'], ['camHx', 'Cámara'], ['camV', 'Vertical'], ['camVx', 'Vertical'], ['editor', 'Editor'], ['editorx', 'Editor']];
+  const VOY = { 4: 'MK', 5: 'TOB', 0: 'FRIDA' }; // jueves Kennedy, viernes Tobalaba, domingo Frida (Cote, 11 dic)
+  app.get('/api/prog/tv/datos', async (req, res) => {
+    if (!okTv(String(req.get('x-tv') || req.query.k || ''))) return res.status(401).json({ error: 'Clave del tablero incorrecta' });
+    const hoy = new Date(Date.now() - 3 * 3600e3); const fHoy = ymd(hoy.getUTCFullYear(), hoy.getUTCMonth() + 1, hoy.getUTCDate());
+    const lunes = addDays(fHoy, -((parse(fHoy).wd + 6) % 7));
+    const h = await hojaTv();
+    const dias = [];
+    for (let i = 0; i < 28; i++) {
+      const f = addDays(lunes, i); const wd = parse(f).wd;
+      const ag = h.agenda.filter((a) => a.fecha === f);
+      const noVoy = ag.some((a) => /^NO VOY/.test(plain(a.que)));
+      const locales = [];
+      for (const l of LOCALES) {
+        if (!abierto(f, l)) { if (ABRE[l].includes(wd)) locales.push({ local: l, cerrado: true }); continue; }
+        const c = celda(f, l);
+        const turnos = []; for (const [r, t] of ROL_TV) if (c[r]) turnos.push({ rol: t, nombre: c[r] });
+        locales.push({ local: l, show: showVacio(c.show) ? '' : showCartelera(c.show, l), turnos });
+      }
+      const vl = VOY[wd]; const voy = !noVoy && vl && abierto(f, vl) ? vl : '';
+      dias.push({ fecha: f, d: parse(f).d, m: parse(f).m, wd, hoy: f === fHoy, cerrado: cerrado(f), voy, agenda: ag.filter((a) => !/^NO VOY/.test(plain(a.que))), locales });
+    }
+    res.set('Cache-Control', 'no-store').json({ hoy: fHoy, dias, zonas: h.zonas, aviso: h.error || '' });
+  });
+
   // Para la cartelera de la Sala (light.js): el tipo de show de una fecha y un local (pedido de Cote, 27 nov: que diga
   // «Tributo a» o «Doble de»). Solo lectura.
   return {

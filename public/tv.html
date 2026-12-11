@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablero KRB</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Manrope:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+  /* Tablero del Smart TV de Cote (11 dic): calendario de 4 semanas a la izquierda y 3 recuadros a la derecha */
+  html, body { margin: 0; height: 100%; background: #0c0b12; color: #f3eee4; overflow: hidden; }
+  body { font-family: Manrope, Arial, sans-serif; font-size: 1vw; }
+  #tv { position: absolute; top: 1.2vw; right: 1.2vw; bottom: 1.2vw; left: 1.2vw; display: flex; gap: 1.2vw; }
+  #cal { flex: 2.1; display: flex; flex-direction: column; min-width: 0; }
+  #lado { flex: 1; display: flex; flex-direction: column; gap: 1vw; min-width: 0; }
+  .tit { font-family: 'Big Shoulders Display', Arial, sans-serif; font-weight: 900; text-transform: uppercase; letter-spacing: .03em; }
+  #cab { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: .6vw; }
+  #cab .tit { font-size: 2.2vw; color: #f4bf5a; white-space: nowrap; }
+  #leyenda { font-size: .85vw; color: #b9b2a5; white-space: nowrap; }
+  #leyenda b { display: inline-block; width: .8vw; height: .8vw; margin: 0 .3vw 0 1vw; vertical-align: middle; }
+  #semdias, .sem { display: flex; gap: .35vw; }
+  #semdias div { font-family: 'JetBrains Mono', monospace; font-size: .95vw; color: #b9b2a5; text-transform: uppercase; padding: 0 .4vw .3vw; }
+  .c-lmv { flex: .5; min-width: 0; }
+  .c-jvsd { flex: 1.3; min-width: 0; }
+  #semanas { flex: 1; display: flex; flex-direction: column; gap: .35vw; min-height: 0; }
+  .sem { flex: 1; min-height: 0; }
+  .sem.actual { flex: 1.25; }
+  .dia { font-size: 1vw; background: #17141f; border: .12vw solid #26222f; padding: .35vw .45vw; overflow: hidden; position: relative; }
+  .dia.pasado { opacity: .45; }
+  .dia.hoy { border-color: #f4bf5a; box-shadow: inset 0 0 0 .12vw #f4bf5a; }
+  .dia.voy { background: #2a2210; }
+  .num { font-family: 'Big Shoulders Display', Arial, sans-serif; font-weight: 900; font-size: 1.9em; line-height: 1; }
+  .dia.hoy .num { color: #f4bf5a; }
+  .mesn { font-size: .45em; color: #b9b2a5; margin-left: .3vw; text-transform: uppercase; }
+  .voyt { position: absolute; top: .35vw; right: .45vw; background: #f4bf5a; color: #1a1408; font-weight: 800; font-size: .8em; padding: .1vw .45vw; text-transform: uppercase; }
+  .cerr { color: #ff9a3c; font-family: 'Big Shoulders Display', Arial, sans-serif; font-weight: 900; font-size: 1.3em; text-transform: uppercase; }
+  .ag { display: block; margin-top: .25vw; font-weight: 800; font-size: 1em; padding: .1vw .4vw; background: #2b2738; border-left: .35vw solid #f3eee4; }
+  .loc { margin-top: .3vw; border-left: .35vw solid #888; padding-left: .4vw; }
+  .loc.MK { border-color: #47b8e6; } .loc.FRIDA { border-color: #e0338f; } .loc.TOB { border-color: #e5413a; }
+  .loc .sh { font-weight: 800; font-size: .95em; line-height: 1.15; }
+  .loc .tu { font-size: .76em; line-height: 1.2; color: #c9c2b5; }
+  .loc .ln { font-family: 'JetBrains Mono', monospace; font-size: .66em; color: #8d8698; text-transform: uppercase; }
+  .loc.cerr2 .ln { color: #ff9a3c; }
+  #reloj { background: #17141f; padding: 1vw 1.2vw; }
+  #hora { font-family: 'Big Shoulders Display', Arial, sans-serif; font-weight: 900; font-size: 5vw; line-height: 1; color: #f4bf5a; }
+  #fecha { font-size: 1.4vw; font-weight: 700; margin-top: .3vw; }
+  .zona { flex: 1; background: #17141f; border-top: .3vw solid #f4bf5a; padding: .9vw 1.1vw; overflow: hidden; min-height: 0; }
+  .zona .tit { font-size: 1.9vw; color: #f4bf5a; margin-bottom: .4vw; }
+  .zona .tx { font-size: 1.35vw; line-height: 1.35; white-space: pre-line; }
+  .zona.vacia { opacity: .35; }
+  #aviso { position: absolute; left: 1.2vw; bottom: .2vw; font-size: .8vw; color: #ff9a3c; }
+  #err { position: absolute; top: 40%; left: 0; right: 0; text-align: center; font-size: 2vw; color: #ff9a3c; display: none; }
+</style>
+</head>
+<body>
+<div id="tv">
+  <div id="cal">
+    <div id="cab"><div class="tit" id="titcal">Calendario</div><div id="leyenda"><b style="background:#47b8e6"></b>Mercado Kennedy<b style="background:#e0338f"></b>Frida Kahlo<b style="background:#e5413a"></b>Tobalaba<b style="background:#f4bf5a"></b>Voy</div></div>
+    <div id="semdias"></div>
+    <div id="semanas"></div>
+  </div>
+  <div id="lado">
+    <div id="reloj"><div id="hora">--:--</div><div id="fecha"></div></div>
+    <div class="zona vacia" id="z1"></div>
+    <div class="zona vacia" id="z2"></div>
+    <div class="zona vacia" id="z3"></div>
+  </div>
+</div>
+<div id="aviso"></div>
+<div id="err"></div>
+<script>
+(function () {
+  var K = (location.hash.match(/k=([\w-]+)/) || location.search.match(/k=([\w-]+)/) || [])[1] || '';
+  var DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  var CORTO = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+  var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  var LOC = { MK: 'Kennedy', FRIDA: 'Frida', TOB: 'Tobalaba' };
+  var COLOR = { rojo: '#e5413a', naranjo: '#ff9a3c', naranja: '#ff9a3c', verde: '#4cc38a', azul: '#47b8e6', celeste: '#47b8e6', morado: '#a77bf3', dorado: '#f4bf5a', amarillo: '#f4bf5a', rosado: '#e0338f', magenta: '#e0338f' };
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function col(i) { return i < 3 ? 'c-lmv' : 'c-jvsd'; }
+  var h = ''; for (var i = 0; i < 7; i++) h += '<div class="' + col(i) + '">' + CORTO[i] + '</div>';
+  $('semdias').innerHTML = h;
+
+  function reloj() {
+    var d = new Date();
+    try { d = new Date(d.toLocaleString('en-US', { timeZone: 'America/Santiago' })); } catch (e) {}
+    var hh = d.getHours(), mm = d.getMinutes();
+    $('hora').textContent = (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+    $('fecha').textContent = DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()] + ' de ' + d.getFullYear();
+  }
+  function turnos(t) {
+    var out = [], i;
+    for (i = 0; i < t.length; i++) out.push(esc(t[i].rol) + ' ' + esc(t[i].nombre));
+    return out.join(' · ');
+  }
+  function celda(d) {
+    var x = '<div class="num">' + d.d + (d.d === 1 ? '<span class="mesn">' + MESES[d.m - 1] + '</span>' : '') + '</div>';
+    if (d.voy) x += '<div class="voyt">Voy · ' + LOC[d.voy] + '</div>';
+    var i, l;
+    for (i = 0; i < d.agenda.length; i++) {
+      var c = COLOR[d.agenda[i].color] || '#f3eee4';
+      x += '<span class="ag" style="border-left-color:' + c + '">' + esc(d.agenda[i].que) + '</span>';
+    }
+    var todosCerrados = d.locales.length > 0;
+    for (i = 0; i < d.locales.length; i++) if (!d.locales[i].cerrado) todosCerrados = false;
+    if (todosCerrados) x += '<div class="cerr">Cerrado</div>';
+    else for (i = 0; i < d.locales.length; i++) {
+      l = d.locales[i];
+      if (l.cerrado) { x += '<div class="loc cerr2 ' + l.local + '"><div class="ln">' + LOC[l.local] + ' · cerrado</div></div>'; continue; }
+      x += '<div class="loc ' + l.local + '"><div class="ln">' + LOC[l.local] + '</div>' + (l.show ? '<div class="sh">' + esc(l.show) + '</div>' : '') + (l.turnos.length ? '<div class="tu">' + turnos(l.turnos) + '</div>' : '') + '</div>';
+    }
+    return x;
+  }
+  function pintar(j) {
+    var hoy = j.hoy, h = '', s, i, d, cls;
+    var m0 = j.dias[0], m1 = j.dias[27];
+    $('titcal').textContent = 'Calendario · ' + m0.d + ' ' + MESES[m0.m - 1].slice(0, 3) + ' al ' + m1.d + ' ' + MESES[m1.m - 1].slice(0, 3);
+    for (s = 0; s < 4; s++) {
+      h += '<div class="sem ' + (s === 0 ? 'actual' : 'otra') + '">';
+      for (i = 0; i < 7; i++) {
+        d = j.dias[s * 7 + i];
+        cls = 'dia ' + col(i) + (d.hoy ? ' hoy' : '') + (d.fecha < hoy ? ' pasado' : '') + (d.voy ? ' voy' : '');
+        h += '<div class="' + cls + '">' + celda(d) + '</div>';
+      }
+      h += '</div>';
+    }
+    $('semanas').innerHTML = h;
+    ajustar();
+    for (i = 1; i <= 3; i++) {
+      var z = null, k;
+      for (k = 0; k < j.zonas.length; k++) if (j.zonas[k].zona === i) z = j.zonas[k];
+      $('z' + i).className = 'zona' + (z ? '' : ' vacia');
+      $('z' + i).innerHTML = z ? '<div class="tit">' + esc(z.titulo) + '</div><div class="tx">' + esc(z.texto) + '</div>' : '';
+    }
+    $('aviso').textContent = j.aviso || '';
+    $('err').style.display = 'none';
+  }
+  // Todo el detalle (Cote, 11 dic): si una celda no cabe, se achica su letra en vez de cortarla
+  function ajustar() {
+    var cs = document.querySelectorAll('.dia'), i, f;
+    for (i = 0; i < cs.length; i++) {
+      f = 1; cs[i].style.fontSize = '';
+      while (cs[i].scrollHeight > cs[i].clientHeight + 1 && f > 0.6) { f -= 0.05; cs[i].style.fontSize = f + 'em'; }
+    }
+  }
+  function cargar() {
+    var x = new XMLHttpRequest();
+    x.open('GET', '/api/prog/tv/datos?t=' + Date.now());
+    x.setRequestHeader('x-tv', K);
+    x.onload = function () {
+      if (x.status === 401) { $('err').textContent = 'Este link no tiene la clave correcta. Cópialo de nuevo desde Programación.'; $('err').style.display = 'block'; return; }
+      if (x.status !== 200) return;
+      try { pintar(JSON.parse(x.responseText)); } catch (e) {}
+    };
+    x.send();
+  }
+  reloj(); cargar();
+  setInterval(reloj, 15000);
+  setInterval(cargar, 60000);
+  setTimeout(function () { location.reload(); }, 6 * 3600 * 1000);
+})();
+</script>
+</body>
+</html>

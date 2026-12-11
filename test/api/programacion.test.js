@@ -307,3 +307,51 @@ test('atajo: freno con más de 2 cambios, día cerrado y GLOSA de prueba', async
     assert.match(at2.ultimo.resumen, /sin títulos de notas reconocibles/);
   } finally { mock.close(); }
 });
+
+// Tablero del Smart TV de Cote (11 dic): 4 semanas con lo de Programación, sus días en dorado y la planilla de Duet
+test('tablero del TV: clave propia, 4 semanas sin montos, agenda y recuadros de la planilla', async () => {
+  const http = require('http');
+  const pedidas = [];
+  const mock = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://x'); pedidas.push(u.searchParams.get('sheet'));
+    const hoja = u.searchParams.get('sheet');
+    res.setHeader('Content-Type', 'text/csv');
+    if (hoja === 'Agenda') res.end('"Fecha","Qué","Color"\n"2026-12-15","Pistas","rojo"\n"17/12/2026","No voy",""\n"2026-12-16","Ensayo KRB",""\n');
+    else if (hoja === 'Zonas') res.end('"Zona","Título","Texto"\n"1","En qué estamos","Prueba GLOSA\nTablero TV"\n"9","x","fuera"\n');
+    else res.end('"Fecha","Qué","Color"\n');
+  });
+  await new Promise((r) => mock.listen(0, '127.0.0.1', r));
+  const srv = await startServer({ env: { PROG_TV_HOJA_TEST: `http://127.0.0.1:${mock.address().port}`, KRB_FECHA: '2026-12-16T15:00:00-03:00' } });
+  srvs.push(srv);
+  try {
+    const j = (m, p, b, t, h) => fetch(srv.url + p, { method: m, headers: { 'Content-Type': 'application/json', 'x-prog': t || '', ...(h || {}) }, body: b ? JSON.stringify(b) : undefined });
+    const tok = (await (await j('POST', '/api/prog/login', ADMIN)).json()).token;
+    await j('POST', '/api/prog/celda', { fecha: '2026-12-17', local: 'MK', celda: { show: { tipo: 'tributo', nombre: 'Bon Jovi', persona: 'Productora XYZ', monto: 500 }, dj: 'Oscar', montos: { dj: 777 } } }, tok);
+    assert.equal((await j('GET', '/api/prog/tv/datos')).status, 401);
+    assert.equal((await j('POST', '/api/prog/tv', { hoja: 'https://example.com/x' }, tok)).status, 400);
+    const cfg = await (await j('POST', '/api/prog/tv', { hoja: 'https://docs.google.com/spreadsheets/d/1c2DrRm4XHmo_ie8O4k2RAWkXVw_vDZ8lV0s/edit' }, tok)).json();
+    const k = cfg.url.split('#k=')[1];
+    assert.ok(k && k.length >= 20);
+    assert.equal((await fetch(srv.url + '/tv')).status, 200);
+    const r = await j('GET', '/api/prog/tv/datos', null, '', { 'x-tv': k });
+    assert.equal(r.status, 200);
+    const d = await r.json();
+    assert.equal(d.dias.length, 28);
+    assert.equal(d.dias[0].wd, 1); // empieza el lunes
+    assert.ok(d.dias.some((x) => x.hoy));
+    const txt = JSON.stringify(d);
+    assert.doesNotMatch(txt, /XYZ|777|500|monto/i);
+    const jue17 = d.dias.find((x) => x.fecha === '2026-12-17');
+    const mk = jue17.locales.find((l) => l.local === 'MK');
+    assert.match(mk.show, /Tributo a Bon Jovi/);
+    assert.deepEqual(mk.turnos[0], { rol: 'DJ', nombre: 'Oscar' });
+    assert.equal(jue17.voy, ''); // «No voy» quita el dorado
+    assert.equal(d.dias.find((x) => x.fecha === '2026-12-18').voy, 'TOB');
+    assert.deepEqual(d.dias.find((x) => x.fecha === '2026-12-15').agenda, [{ fecha: '2026-12-15', que: 'Pistas', color: 'rojo' }]);
+    assert.ok(d.dias.find((x) => x.fecha === '2026-12-24').cerrado);
+    assert.deepEqual(d.zonas, [{ zona: 1, titulo: 'En qué estamos', texto: 'Prueba GLOSA\nTablero TV' }]);
+    // cambiar la clave deja el link anterior sin acceso
+    await j('POST', '/api/prog/tv', { nuevaClave: true }, tok);
+    assert.equal((await j('GET', '/api/prog/tv/datos', null, '', { 'x-tv': k })).status, 401);
+  } finally { mock.close(); }
+});
