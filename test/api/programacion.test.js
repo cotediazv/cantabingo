@@ -504,3 +504,26 @@ test('tele: modo presentación con láminas, también en el link corto', async (
     assert.equal(con.aviso, '');
   } finally { mock.close(); }
 });
+
+test('tele: modo libre muestra lo de la planilla a pantalla completa', async () => {
+  const http = require('http');
+  let fila = '"libre","<svg viewBox=""0 0 10 10""><circle r=""4""/></svg>"';
+  const mock = http.createServer((req, res) => {
+    const hoja = new URL(req.url, 'http://x').searchParams.get('sheet');
+    res.setHeader('Content-Type', 'text/csv');
+    if (hoja === 'Mostrar') res.end(`"Mostrar","Contenido"\n${fila}\n`);
+    else if (hoja === 'Agenda') res.end('"Fecha","Qué","Color"\n');
+    else res.end('"Zona","Título","Texto"\n');
+  });
+  await new Promise((r) => mock.listen(0, '127.0.0.1', r));
+  const srv = await startServer({ env: { PROG_TV_HOJA_TEST: `http://127.0.0.1:${mock.address().port}` } });
+  srvs.push(srv);
+  try {
+    const j = (m, p, b, t) => fetch(srv.url + p, { method: m, headers: { 'Content-Type': 'application/json', 'x-prog': t || '' }, body: b ? JSON.stringify(b) : undefined });
+    const tok = (await (await j('POST', '/api/prog/login', ADMIN)).json()).token;
+    await j('POST', '/api/prog/tv', { hoja: 'https://docs.google.com/spreadsheets/d/1c2DrRm4XHmo_ie8O4k2RAWkXVw_vDZ8lV0s/edit' }, tok);
+    const d1 = await (await j('GET', '/api/prog/tv/datos')).json();
+    assert.equal(d1.libre.tipo, 'html'); assert.match(d1.libre.v, /<circle r="4"\/>/);
+    assert.equal(d1.mostrar, null);
+  } finally { mock.close(); }
+});

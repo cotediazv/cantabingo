@@ -95,6 +95,10 @@
   #pdots { position: absolute; left: 0; right: 0; bottom: 1.8vw; text-align: center; }
   #pdots b { display: inline-block; width: .8vw; height: .8vw; margin: 0 .3vw; background: #3a3546; }
   #pdots b.on { background: #f4bf5a; }
+  /* Modo libre (Cote, 12 dic): lo que Duet ponga en la planilla, a pantalla completa */
+  #libre { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #000; display: none; z-index: 6; }
+  #libre iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+  #libre img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; }
   #err { position: absolute; top: 40%; left: 0; right: 0; text-align: center; font-size: 2vw; color: #ff9a3c; display: none; }
 </style>
 </head>
@@ -115,6 +119,7 @@
 <div id="aviso"></div>
 <div id="ver"></div>
 <div id="pres"></div>
+<div id="libre"></div>
 <div id="err"></div>
 <script>
 (function () {
@@ -202,6 +207,7 @@
     }
     mostrar(j.mostrar);
     presentar(j.pres);
+    libre(j.libre);
     $('aviso').textContent = j.aviso || '';
     $('err').style.display = 'none';
   }
@@ -225,6 +231,31 @@
     else st = 'top:0;left:0;width:' + W + 'px;height:' + H + 'px';
     v.style.background = m.tipo === 'gc' ? '#2a2733' : '#000';
     v.innerHTML = '<iframe src="' + esc(m.url) + '" style="' + st + '" allow="autoplay"></iframe><div class="vn">' + esc(m.nombre) + '</div>';
+    v.style.display = 'block';
+  }
+  // ---------- Modo libre: imagen, página o HTML/SVG a pantalla completa mientras Mostrar diga «libre» ----------
+  // El HTML va en un recuadro aislado (sandbox sin el mismo origen): no puede tocar nada del sitio
+  var libreAct = '';
+  function libre(l) {
+    var v = $('libre');
+    var key = l ? l.tipo + '|' + l.v : '';
+    if (key === libreAct) return;
+    libreAct = key;
+    if (!l) { v.innerHTML = ''; v.style.display = 'none'; return; }
+    v.innerHTML = '';
+    if (l.tipo === 'img') {
+      var im = document.createElement('img'); im.src = l.v; v.appendChild(im);
+    } else {
+      var f = document.createElement('iframe');
+      f.setAttribute('sandbox', 'allow-scripts');
+      f.setAttribute('allow', 'autoplay');
+      if (l.tipo === 'url') f.src = l.v;
+      else {
+        var html = /<html|<body|<!doctype/i.test(l.v) ? l.v : '<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#0c0b12;color:#f3eee4;font-family:Arial,sans-serif}body{display:flex;align-items:center;justify-content:center}body>svg{width:100%;height:100%}</style></head><body>' + l.v + '</body></html>';
+        if ('srcdoc' in f) f.srcdoc = html; else f.src = 'data:text/html;charset=utf-8,' + encodeURIComponent(html);
+      }
+      v.appendChild(f);
+    }
     v.style.display = 'block';
   }
   // ---------- Modo presentación ----------
