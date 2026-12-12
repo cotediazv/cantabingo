@@ -1,6 +1,7 @@
 // «El Gran Premio» (antes «La carrera de caballos»; versión de prueba, 12 dic): pilotos, equipos (se pueden cambiar
 // entre carreras), la barra según el tamaño del equipo, puntos por lugar para cada persona del equipo y su piloto
-// (300/200/100 · 400/250/100 · 600/300 · 1.000), el piloto campeón y el ganador del público (con desempate).
+// (300/200/100 · 400/250/100 · 600/300 · 1.000; todos parten con 0), el podio, el piloto campeón y el ganador del público
+// (si empatan, carrera de desempate desde el celular).
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { startServer } = require('../helpers');
@@ -23,7 +24,8 @@ test('El Gran Premio: equipos, barra, puntos por lugar, piloto campeón y ganado
   assert.equal((await srv.ok('GET', '/api/stage')).show, 'carrera');
   assert.equal((await team(people[0], 0)).status, 409); // sin pilotos todavía no hay equipos
   await srv.ok('POST', '/api/carrera/vol', { sid, token: people[6].token }); // Gabi pide ser piloto
-  await host('cfg', { cfg: { metaToques: 400, apuestaSeg: 0 } });
+  await host('cfg', { cfg: { metaToques: 400, apuestaSeg: 0, desempateToques: 10 } });
+  assert.equal((await me(people[0])).pts, 0);
   st = await host('riders');
   assert.equal(st.horses.length, 5);
   assert.ok(st.horses.some((h) => h.name.startsWith('GABI')), 'quien pidió ser piloto entra primero');
@@ -34,7 +36,7 @@ test('El Gran Premio: equipos, barra, puntos por lugar, piloto campeón y ganado
   assert.equal(fans.length, 7);
   assert.equal((await team(people.find((p) => p.token === R[0].token), 1)).status, 409); // el piloto no elige equipo
   // Modelo: el equipo de cada persona en cada carrera, para calcular los puntos esperados
-  const tm = {}; const exp = Object.fromEntries(fans.map((p) => [p.token, 1000]));
+  const tm = {}; const exp = Object.fromEntries(fans.map((p) => [p.token, 0])); // Cote: «todos deberían partir con cero puntos»
   const pick = async (p, horse) => { const r = await team(p, horse); assert.equal(r.status, 200, `equipo ${horse}`); tm[p.token] = horse; };
   await pick(fans[0], 0); // ya con los pilotos elegidos se puede elegir equipo
   st = await host('open');
@@ -140,19 +142,49 @@ test('El Gran Premio: equipos, barra, puntos por lugar, piloto campeón y ganado
   assert.equal(st.champion.horse, 3);
   assert.equal(st.champion.pts, 1700);
   assert.deepEqual(Object.fromEntries(st.pilots.map((p) => [p.horse, p.pts])), { 0: 300, 1: 300, 2: 950, 3: 1700, 4: 0 });
-  // El ganador del público: más puntos; si empatan, más toques para su equipo
+  // Primero el podio (Cote: «una escalerita con el primer lugar al medio»): 1.º el campeón, 2.º el que perdió la final,
+  // 3.º el que quedó fuera en la carrera anterior; el ganador del público todavía no se conoce
+  assert.equal(st.reveal, 'podio');
+  assert.deepEqual(st.podium.map((p) => [p.pos, p.horse]), [[1, 3], [2, 2], [3, 1]]);
+  assert.equal(st.best, null);
+  const pub0 = await srv.ok('GET', '/api/carrera');
+  assert.equal(pub0.top.length, 0, 'los puntos del público, después del ganador');
+  assert.equal(pub0.best, null);
+  // El eliminado de cada carrera queda con la hora (para mostrarlo a pantalla completa)
+  assert.ok(st.last.at > 0);
+  // El ganador del público: más puntos; si empatan, carrera de desempate entre los empatados (el primero en la meta)
   const all = st.all;
   const max = Math.max(...Object.values(exp));
   const tied = all.filter((x) => x.pts === max);
   assert.ok(tied.length >= 1);
-  const mt = Math.max(...tied.map((x) => x.taps));
-  const ok = tied.filter((x) => x.taps === mt).map((x) => x.name);
-  assert.ok(ok.includes(st.best.name), `ganador del público (${st.best.name})`);
+  st = await host('publico');
+  if (tied.length > 1) {
+    assert.equal(st.reveal, 'tb');
+    assert.equal(st.tb.n, tied.length); assert.equal(st.tb.pts, max); assert.equal(st.tb.meta, 10);
+    assert.equal(st.best, null);
+    const tok = (x) => people.find((p) => p.token === x.token);
+    const outsider = all.find((x) => x.pts < max);
+    if (outsider) assert.equal((await srv.ok('POST', '/api/carrera/tap', { sid, token: outsider.token, n: 5 })).ok, false, 'solo corren los empatados');
+    assert.ok((await me(tok(tied[0]))).tb, 'su celular sabe que corre el desempate');
+    assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'publico' })).status, 409);
+    await wait(st.tb.start - st.now + 800);
+    await srv.ok('POST', '/api/carrera/tap', { sid, token: tied[1].token, n: 4 });
+    const r = await srv.ok('POST', '/api/carrera/tap', { sid, token: tied[0].token, n: 10 });
+    assert.equal(r.winner, true);
+    st = await srv.admin.get('/api/carrera/host');
+    assert.equal(st.reveal, 'publico');
+    assert.equal(st.best.name, tied[0].name);
+    assert.match(st.best.why, /ganó la carrera de desempate/);
+    assert.equal(st.tb.winner, tied[0].name);
+  } else {
+    assert.equal(st.reveal, 'publico');
+    assert.equal(st.best.name, tied[0].name);
+  }
   assert.equal(st.best.pts, max);
-  if (tied.length > 1) assert.match(st.best.why, /Empate/);
   assert.ok(st.top[0].pts === max);
   const mb = await me(people.find((p) => all.find((x) => x.name === st.best.name && x.token === p.token)));
   assert.ok(mb.best, 'su celular le dice que ganó');
+  assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'publico' })).status, 409);
   // Terminado: no se elige equipo y no se puede abrir otra carrera
   assert.equal((await team(fans[2], 3)).status, 409);
   assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'open' })).status, 409);

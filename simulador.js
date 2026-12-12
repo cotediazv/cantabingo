@@ -239,6 +239,17 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
           post('/api/carrera/tap', { sid, token: b.token, n: n[b.token], horse });
         }
       }
+      // La carrera de desempate del público (si empataron en el primer lugar): los empatados tocan hasta la meta
+      if (cr.phase === 'done' && cr.reveal === 'tb' && cr.tb && !cr.tb.winner && Date.now() >= cr.tb.start) {
+        const key = `tb:${cr.gen}`;
+        if (!crTaps.has(key)) { crTaps.clear(); crTaps.set(key, {}); }
+        const n = crTaps.get(key); const tied = new Set(cr.tb.tokens);
+        for (const b of m.bots) {
+          if (!tied.has(b.token) || !chance(0.9)) continue;
+          n[b.token] = (n[b.token] || 0) + Math.round(rnd(4, 9) * b.skill + 1);
+          post('/api/carrera/tap', { sid, token: b.token, n: n[b.token] });
+        }
+      }
     }
     // La Trivia del Ganador: responden cada pregunta antes de la respuesta definitiva (4 alternativas)
     const d = db.desafio;

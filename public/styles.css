@@ -4415,3 +4415,76 @@ body.cr-on .venue-mark.vm-obs { top: calc(var(--cr-it, 0px) + 1vh); right: calc(
   .cr-riders { gap: .5vh; } .cr-rc { row-gap: 0; padding: .45vh 2.4vw .55vh; } .cr-rc-top b { font-size: 2.2vh; } .cr-rc-top em { width: 2.6vh; height: 2.6vh; font-size: 1.7vh; } .cr-pos { font-size: 1.9vh; } .cr-rc .cr-tps b { font-size: 3.3vh; } .cr-rc-name { line-height: 1.15; }
 }
 #crg .cr-apoyo { font-size: 1.3vh; margin-top: .3vh; } #crg .cr-apoyo b { font-size: 2vh; }
+/* El Gran Premio (Cote por Duet, 12 dic): el eliminado a pantalla completa, el podio con la copa, la carrera de desempate
+   del público y la preferencia de largada */
+.cr-count em { font-style: normal; animation: crPop .9s ease-out; }
+.cr-count.on { animation: none; }
+.cr-pref { position: absolute; left: 50%; top: 12%; transform: translateX(-50%); width: min(80vw, 120vh); box-sizing: border-box; padding: 1.8vh 2.4vw; background: rgba(12, 11, 18, .95); border-top: .9vh solid var(--c); text-align: center; text-shadow: none; animation: crIn2 .4s ease-out; }
+.cr-pref small { display: block; font-family: var(--t-mono, monospace); font-size: 2.2vh; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #f4bf5a; }
+.cr-pref b { display: block; margin: .6vh 0; font-size: 7vh; line-height: 1; text-transform: uppercase; color: var(--c); overflow-wrap: anywhere; }
+.cr-pref span { display: block; font-family: var(--t-body, sans-serif); font-size: 2.8vh; font-weight: 800; color: #fff; }
+.cr-pref.gone { background: var(--c); } .cr-pref.gone b, .cr-pref.gone span, .cr-pref.gone small { color: #0c0b12; }
+#crg .cr-pref { top: 16%; width: min(60vw, 90vh); padding: 1.2vh 1.8vw; } #crg .cr-pref b { font-size: 5vh; } #crg .cr-pref span { font-size: 2.2vh; } #crg .cr-pref small { font-size: 1.7vh; }
+.cr-elim { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4vh 4vw; box-sizing: border-box; text-align: center;
+  background: #0c0b12; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--c) 45%, #0c0b12) 0%, #0c0b12 72%); animation: crElim .5s ease-out; }
+@keyframes crElim { from { opacity: 0; transform: scale(1.06); } }
+.cr-elim small { font-family: var(--t-mono, monospace); font-size: 2.6vh; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #c9c5dd; }
+.cr-elim p { margin: 1vh 0 0; font-family: var(--t-disp, sans-serif); font-size: 7vh; font-weight: 900; line-height: 1; text-transform: uppercase; color: #ff5a4f; letter-spacing: .04em; }
+.cr-elim b { display: block; margin: 1vh 0; font-family: var(--t-disp, sans-serif); font-size: 26vh; font-weight: 900; line-height: .9; color: var(--c); text-shadow: 0 1.4vh 5vh rgba(0, 0, 0, .7); }
+.cr-elim span { font-family: var(--t-disp, sans-serif); font-size: 7vh; font-weight: 900; line-height: 1; text-transform: uppercase; color: #fff; overflow-wrap: anywhere; max-width: 100%; }
+.cr-elim .cr-place { display: block; margin-top: 1vh; font-size: 3vh; color: #c9c5dd; } .cr-elim .cr-place::before { content: none; }
+#crg .cr-elim { background: rgba(12, 11, 18, .97); background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--c) 45%, #0c0b12) 0%, rgba(12, 11, 18, .97) 72%); }
+@media (orientation: portrait) { .cr-elim b { font-size: 16vh; } .cr-elim p { font-size: 5vh; } .cr-elim span { font-size: 4.6vh; } .cr-elim small { font-size: 1.7vh; } .cr-pref b { font-size: 4.2vh; } .cr-pref span { font-size: 1.8vh; } .cr-pref small { font-size: 1.4vh; } }
+/* el podio: la copa arriba y la escalerita (2.º a la izquierda, 1.º al medio y más alto, 3.º a la derecha) */
+.cr-podio { flex: none; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; animation: crIn2 .6s ease-out; }
+.cr-podio .cr-cup { width: 15vh; height: 17.5vh; filter: drop-shadow(0 1vh 3vh rgba(244, 191, 90, .45)); animation: crCup 2.4s ease-in-out infinite alternate; }
+@keyframes crCup { to { transform: translateY(-.8vh) rotate(-2deg); } }
+.cr-podio > small { margin: .6vh 0 1.4vh; font-family: var(--t-mono, monospace); font-size: 2.2vh; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #f4bf5a; }
+.cr-steps { display: flex; align-items: flex-end; justify-content: center; gap: .8vw; width: min(80vw, 130vh); }
+.cr-step { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: stretch; }
+.cr-step.p1 { flex-grow: 1.15; }
+.cr-who { padding: 1vh .8vw; text-align: center; background: rgba(12, 11, 18, .92); border-top: .7vh solid var(--c); margin-bottom: .6vh; }
+.cr-who b { display: block; font-family: var(--t-disp, sans-serif); font-size: 4.2vh; font-weight: 900; line-height: 1; color: var(--c); }
+.cr-who span { display: block; margin-top: .4vh; font-family: var(--t-disp, sans-serif); font-size: 3vh; font-weight: 900; line-height: 1.05; text-transform: uppercase; color: #fff; overflow-wrap: anywhere; }
+.cr-who .cr-place { display: block; font-size: 1.7vh; color: #c9c5dd; } .cr-who .cr-place::before { content: none; }
+.cr-who i { display: block; margin-top: .4vh; font-style: normal; font-family: var(--t-mono, monospace); font-size: 1.7vh; color: #f4bf5a; }
+.cr-step.p1 .cr-who b { font-size: 5.4vh; } .cr-step.p1 .cr-who span { font-size: 4vh; }
+.cr-blk { display: grid; place-items: center; background: linear-gradient(180deg, #3a3547, #24202f); border-top: .5vh solid #6a6480; }
+.cr-blk b { font-family: var(--t-disp, sans-serif); font-weight: 900; line-height: 1; color: #fff; font-size: 9vh; }
+.cr-step.p1 .cr-blk { height: 22vh; background: linear-gradient(180deg, #f4bf5a, #b8860b); border-top-color: #ffe08a; } .cr-step.p1 .cr-blk b { color: #0c0b12; font-size: 13vh; }
+.cr-step.p2 .cr-blk { height: 15vh; background: linear-gradient(180deg, #d9dbe3, #8d909c); border-top-color: #fff; } .cr-step.p2 .cr-blk b { color: #0c0b12; }
+.cr-step.p3 .cr-blk { height: 10vh; background: linear-gradient(180deg, #d08a4e, #8a5226); border-top-color: #f0b27a; }
+@media (orientation: portrait) { .cr-steps { width: 100%; gap: 1.5vw; } .cr-podio .cr-cup { width: 10vh; height: 11.7vh; } .cr-who b { font-size: 2.6vh; } .cr-who span { font-size: 1.9vh; } .cr-step.p1 .cr-who b { font-size: 3.2vh; } .cr-step.p1 .cr-who span { font-size: 2.3vh; } .cr-who i { font-size: 1.2vh; } .cr-step.p1 .cr-blk { height: 13vh; } .cr-step.p2 .cr-blk { height: 9vh; } .cr-step.p3 .cr-blk { height: 6vh; } .cr-blk b { font-size: 6vh; } .cr-step.p1 .cr-blk b { font-size: 8vh; } .cr-podio > small { font-size: 1.4vh; } }
+/* en el GC, el podio más chico (al centro queda la cámara) */
+.cr-podio.sm { align-self: center; padding: 1.2vh 1.6vw 0; background: rgba(12, 11, 18, .88); }
+.cr-podio.sm .cr-cup { width: 8vh; height: 9.4vh; } .cr-podio.sm > small { font-size: 1.6vh; margin: .3vh 0 .8vh; }
+.cr-podio.sm .cr-steps { width: min(56vw, 90vh); } .cr-podio.sm .cr-who { padding: .6vh .5vw; } .cr-podio.sm .cr-who b { font-size: 2.6vh; } .cr-podio.sm .cr-who span { font-size: 2vh; } .cr-podio.sm .cr-who i { font-size: 1.3vh; }
+.cr-podio.sm .cr-step.p1 .cr-who b { font-size: 3.2vh; } .cr-podio.sm .cr-step.p1 .cr-who span { font-size: 2.6vh; }
+.cr-podio.sm .cr-step.p1 .cr-blk { height: 9vh; } .cr-podio.sm .cr-step.p2 .cr-blk { height: 6vh; } .cr-podio.sm .cr-step.p3 .cr-blk { height: 4vh; } .cr-podio.sm .cr-blk b { font-size: 4.4vh; } .cr-podio.sm .cr-step.p1 .cr-blk b { font-size: 6vh; }
+/* la carrera de desempate del público: una barra por persona (los 10 que van adelante) */
+.cr-tb { flex: none; width: min(84vw, 140vh); align-self: center; padding: 2vh 2.4vw; box-sizing: border-box; background: rgba(12, 11, 18, .94); border-top: .8vh solid #f4bf5a; text-align: center; transform-origin: 50% 0; animation: crIn2 .5s ease-out; }
+.cr-tb > small { display: block; font-family: var(--t-mono, monospace); font-size: 2.2vh; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #f4bf5a; }
+.cr-tb > b { display: block; margin: .6vh 0; font-family: var(--t-disp, sans-serif); font-size: 6vh; font-weight: 900; line-height: 1; text-transform: uppercase; color: #fff; }
+.cr-tb > span { display: block; font-size: 2.4vh; font-weight: 700; color: #e7e3f4; }
+.cr-tbbars { list-style: none; margin: 1.6vh 0 0; padding: 0; display: grid; gap: .7vh; text-align: left; }
+.cr-tbbars li { position: relative; display: flex; align-items: center; gap: 1vw; min-height: 4.4vh; padding: 0 1vw; background: rgba(255, 255, 255, .07); overflow: hidden; }
+.cr-tbbars li i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, rgba(244, 191, 90, .55), rgba(244, 191, 90, .9)); transition: width .3s linear; }
+.cr-tbbars li.win i { background: linear-gradient(90deg, #2fb35a, #6be08f); }
+.cr-tbbars b, .cr-tbbars em, .cr-tbbars span { position: relative; }
+.cr-tbbars b { flex: 1; min-width: 0; font-family: var(--t-disp, sans-serif); font-size: 3vh; font-weight: 900; text-transform: uppercase; color: #fff; text-shadow: 0 .2vh .6vh rgba(0, 0, 0, .8); white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.cr-tbbars em { font-style: normal; font-size: 1.7vh; color: #fff; text-shadow: 0 .2vh .6vh rgba(0, 0, 0, .8); }
+.cr-tbbars span { font-family: var(--t-disp, sans-serif); font-size: 3vh; font-weight: 900; color: #fff; text-shadow: 0 .2vh .6vh rgba(0, 0, 0, .8); }
+.cr-tb.sm { width: min(56vw, 90vh); padding: 1.2vh 1.6vw; } .cr-tb.sm > b { font-size: 3.6vh; } .cr-tb.sm > span { font-size: 1.7vh; } .cr-tb.sm > small { font-size: 1.6vh; }
+.cr-tb.sm .cr-tbbars li { min-height: 3vh; } .cr-tb.sm .cr-tbbars b, .cr-tb.sm .cr-tbbars span { font-size: 2.1vh; }
+@media (orientation: portrait) { .cr-tb { width: 100%; padding: 1.4vh 3vw; } .cr-tb > b { font-size: 3.4vh; } .cr-tb > span { font-size: 1.5vh; } .cr-tb > small { font-size: 1.4vh; } .cr-tbbars li { min-height: 3vh; } .cr-tbbars b, .cr-tbbars span { font-size: 2vh; } .cr-tbbars em { font-size: 1.2vh; } }
+/* la carrera de desempate (Cote, 12 dic: «En pantalla se ven todos los autos en pequeño… en el desempate»): cada empatado
+   es un auto pequeño en la pista; al centro, el título y los 5 que van adelante con el número de su auto */
+.cr-tb { width: min(62vw, 104vh); }
+.cr-tb .cr-tbl { display: block; margin-top: 1.4vh; font-family: var(--t-mono, monospace); font-size: 1.8vh; letter-spacing: .14em; text-transform: uppercase; color: #f4bf5a; text-align: left; }
+.cr-tbbars { margin-top: .6vh; }
+.cr-tbbars u { position: relative; flex: none; display: grid; place-items: center; min-width: 3.4vh; height: 3.4vh; padding: 0 .4vh; box-sizing: border-box; border-radius: 50%; background: #fff; border: .45vh solid var(--c); color: #0c0b12; text-decoration: none; font-family: var(--t-body, sans-serif); font-size: 1.7vh; font-weight: 900; }
+.cr-tbbars li.win { background: rgba(47, 179, 90, .35); }
+.cr-tb.sm .cr-tbbars u { min-width: 2.4vh; height: 2.4vh; font-size: 1.2vh; border-width: .3vh; } .cr-tb.sm .cr-tbl { font-size: 1.3vh; margin-top: .6vh; }
+@media (orientation: portrait) { .cr-tb .cr-tbl { font-size: 1.2vh; } .cr-tbbars u { min-width: 2.4vh; height: 2.4vh; font-size: 1.2vh; } }
+/* el eliminado tapa todo, también los logos del local y el aviso de KRB Kids (son 7 s) */
+.cr-elim { position: fixed; z-index: 55; }
