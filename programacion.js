@@ -1793,13 +1793,15 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
   function pantallaTv(v) {
     const t = plain(v).toLowerCase();
     if (!t || /calendario|tablero|^libre/.test(t)) return null;
+    // «con audio» (Cote, 12 dic: «el tablero de la sala de juegos… con audio»): sin ?mudo=1, para que suenen los efectos
+    const q = /audio|sonido/.test(t) ? '/' : '/?mudo=1', au = q === '/' ? { audio: true } : {};
     const local = /kennedy|mk/.test(t) ? 'kennedy' : /frida/.test(t) ? 'frida' : /tobalaba|tob/.test(t) ? 'tobalaba' : '';
-    if (/sala|juego/.test(t) && !local) return { url: '/?mudo=1#/tablero', tipo: 'h', nombre: 'Sala de juegos' };
+    if (/sala|juego/.test(t) && !local) return { url: `${q}#/tablero`, tipo: 'h', nombre: 'Sala de juegos', ...au };
     if (!local) return null;
     const NOM = { kennedy: 'Mercado Kennedy', frida: 'Frida Kahlo', tobalaba: 'Tobalaba' };
     if (/vertical|pie/.test(t)) return { url: `/?mudo=1#/vertical-in/${local === 'tobalaba' ? 'tobalaba-v' : local}`, tipo: 'v', nombre: `${NOM[local]} · pantalla vertical` };
     if (/\bgc\b|obs/.test(t)) return { url: `/?mudo=1#/light-gc/${local}`, tipo: 'gc', nombre: `${NOM[local]} · GC` };
-    return { url: `/?mudo=1#/pantalla/${local === 'tobalaba' ? 'tobalaba' : `${local}-h`}`, tipo: 'h', nombre: `${NOM[local]} · pantalla horizontal` };
+    return { url: `${q}#/pantalla/${local === 'tobalaba' ? 'tobalaba' : `${local}-h`}`, tipo: 'h', nombre: `${NOM[local]} · pantalla horizontal`, ...au };
   }
   const ROL_TV = [['dj', 'DJ'], ['extra', 'Técnico'], ['cantante', 'Cantante'], ['cantantex', 'Cantante'], ['animador', 'Animador'], ['animadorx', 'Animador'], ['camH', 'Cámara'], ['camHx', 'Cámara'], ['camV', 'Vertical'], ['camVx', 'Vertical'], ['editor', 'Editor'], ['editorx', 'Editor']];
   // El show en la tele, corto (Cote, 11 dic: «noche de juego, resúmelo en juegos… Doble o tributo o especial… No, hay que
