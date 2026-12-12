@@ -130,6 +130,7 @@
   .chk { color: #22a04a; font-size: .8em; margin: 0 .35vw 0 0; float: left; }
   .mesn { color: #555; }
   .voyt { right: auto; left: .4vw; top: .4vw; background: #ffe066; color: #3a2d00; font-family: Kalam, cursive; font-weight: 700; padding: 0 .4vw; transform: rotate(-2deg); }
+  .num .voyt { position: static; float: left; font-size: .42em; line-height: 1.5; margin-top: .15em; white-space: nowrap; }
   .cerr { color: #f57c00; font-family: 'Permanent Marker', Kalam, cursive; font-weight: 400; }
   .ag { background: transparent; color: #1d3fbf; font-weight: 700; border-left-width: .3vw; }
   .loc { border-left-width: .3vw; }
@@ -220,9 +221,9 @@
   function celda(d) {
     // Días que pasaron: check verde; hoy: «HOY» en rojo (Cote, 11 dic), al lado del número, sin tapar nada
     // El número arriba a la derecha con un arco del color del día (como la pizarra de Cote)
-    var x = '<div class="num">' + (d.hoy ? '<span class="hoyt">HOY</span>' : d.fecha < hoyF ? '<span class="chk">&#10004;</span>' : '') +
+    // «Voy» va dentro de la línea del número (no encima): así no tapa la primera línea del día (Cote, 12 dic, viernes 18)
+    var x = '<div class="num">' + (d.voy ? '<span class="voyt">Voy · ' + LOC[d.voy] + '</span>' : '') + (d.hoy ? '<span class="hoyt">HOY</span>' : d.fecha < hoyF ? '<span class="chk">&#10004;</span>' : '') +
       (d.d === 1 ? '<span class="mesn">' + MESES[d.m - 1] + '</span> ' : '') + '<span class="arc" style="color:' + DCOL[(d.wd + 6) % 7] + '"></span>' + d.d + '</div>';
-    if (d.voy) x += '<div class="voyt">Voy · ' + LOC[d.voy] + '</div>';
     var i, l;
     for (i = 0; i < d.agenda.length; i++) {
       var c = COLOR[d.agenda[i].color] || '#f3eee4';
