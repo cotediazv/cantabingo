@@ -230,7 +230,7 @@ function api(metodo, ruta, datos, listo) {
   x.setRequestHeader('Content-Type', 'application/json');
   if (token) x.setRequestHeader('x-admin', token);
   x.setRequestHeader('x-panel', PANEL_ID); // el servidor no hace dos veces el mismo paso si lo mandan dos paneles a la vez
-  x.timeout = /^\/api\/(sessions\/[^\/]+\/host\/[a-z]+|wheels\/[^\/]+\/act|desafio\/host|enpie\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/.test(ruta) ? 10000 : 30000; // 10 s solo los pasos de los juegos (el karaoke espera a la planilla)
+  x.timeout = /^\/api\/(sessions\/[^\/]+\/host\/[a-z]+|wheels\/[^\/]+\/act|desafio\/host|enpie\/host|carrera\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/.test(ruta) ? 10000 : 30000; // 10 s solo los pasos de los juegos (el karaoke espera a la planilla)
   x.onreadystatechange = function () {
     if (x.readyState !== 4) return;
     var r = null;

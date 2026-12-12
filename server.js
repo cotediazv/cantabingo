@@ -202,6 +202,7 @@ const currentGame = (s) => {
   }
   if (st === 'voto') { const v = db.vote || {}; return v.winner ? null : { game: v.mode === 'karaoke' ? 'festival' : 'objeto' }; }
   if (st === 'enpie') { const e = db.enpie || {}; return e.phase && e.phase !== 'done' ? { game: 'enpie' } : null; }
+  if (st === 'carrera') { const c = db.carrera || {}; return c.phase && c.phase !== 'done' ? { game: 'carrera' } : null; }
   if (st === 'desafio') { const d = db.desafio || {}; return d.phase && d.phase !== 'setup' && d.phase !== 'end' ? { game: 'desafio' } : null; }
   if (st === 'bingo') return bingoStarted(s) && !roundOver(s) ? { game: 'bingo' } : null;
   return null;
@@ -223,11 +224,12 @@ function publicState(s, full = false) { // eslint-disable-line complexity
     voteRev: (db.vote || {}).rev || 0, // los celulares vuelven a leer la votación cuando cambia
     desafioRev: (db.desafio || {}).rev || 0, // ídem para ¿Quién quiere ser ganador? (la Trivia del público)
     desafioGen: (db.desafio || {}).gen || 0, // cada partida de ¿Quién quiere ser ganador?: sus instrucciones en el celular
+    carreraRev: ((db.carrera || {}).phase || '') + ((db.carrera || {}).race || 0) + ((db.carrera || {}).gen || 0), // «La carrera de caballos» (versión de prueba): cambia solo con cada paso del juego, no con cada apuesta
     enpieRev: (db.enpie || {}).rev || 0, // «El último en pie» (versión de prueba): los celulares vuelven a leer cuando cambia
     voteGen: (db.vote || {}).gen || 0, // cambia con cada concurso nuevo (El Festival u objeto): los celulares muestran sus instrucciones
     gameVoteRev: (db.gameVote || {}).rev || 0, // votación del juego: cambia al abrir o cerrar cada vuelta (no con cada voto)
     // El juego en pantalla ya terminó (concurso con ganador o rosco con ganador aceptado): los celulares no muestran sus instrucciones
-    stageDone: db.stage === 'enpie' ? (db.enpie || {}).phase === 'done' : db.stage === 'desafio' ? (db.desafio || {}).phase === 'end' && !!((db.desafio || {}).crowd || {}).winner : db.stage === 'voto' ? !!(db.vote || {}).winner : db.stage === 'rueda' ? !!(Object.values(db.wheels || {}).sort((a, b) => b.created - a.created)[0] || {}).winAccepted : false,
+    stageDone: db.stage === 'carrera' ? (db.carrera || {}).phase === 'done' : db.stage === 'enpie' ? (db.enpie || {}).phase === 'done' : db.stage === 'desafio' ? (db.desafio || {}).phase === 'end' && !!((db.desafio || {}).crowd || {}).winner : db.stage === 'voto' ? !!(db.vote || {}).winner : db.stage === 'rueda' ? !!(Object.values(db.wheels || {}).sort((a, b) => b.created - a.created)[0] || {}).winAccepted : false,
     winConfirmed: roundOver(s), winConfirmedAt: s.confirmedAt || 0, now: Date.now(),
     started: bingoStarted(s),
     publico: { at: PUBLICO_AT, due: needsPublico(s), done: s.publicoRound === s.round }, // «Anda al público» (luces) // el bingo de esta ronda empezó (figura elegida o ya hay números); antes, la sala espera el primer juego
@@ -328,7 +330,7 @@ app.use(express.json({ limit: '1mb' }));
 // para ir supervisando y otro para ir operando… que la otra sesión también vaya avanzando… porque ahí se producen de
 // repente conflictos»): si dos paneles distintos (cabecera x-panel, una marca por página abierta) mandan el mismo paso
 // de un juego con 3 s o menos de diferencia, el segundo no se hace (el otro panel todavía no veía el paso nuevo)
-const STEP_RE = /^\/api\/(sessions\/[^/]+\/host\/[a-z]+|wheels\/[^/]+\/act|desafio\/host|enpie\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/;
+const STEP_RE = /^\/api\/(sessions\/[^/]+\/host\/[a-z]+|wheels\/[^/]+\/act|desafio\/host|enpie\/host|carrera\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/;
 let lastStep = null;
 const DUP_MS = 1200;
 app.use((req, res, next) => {
@@ -845,7 +847,7 @@ app.get('/api/sessions/:sid/events', (req, res) => {
 // Segundo juego de la plataforma
 // Pantalla única de OBS: qué gráfica se muestra ahora. Cambia sola al activar un bingo,
 // crear un rosko o lanzar un sorteo; el moderador también puede cambiarla a mano.
-const STAGES = ['bingo', 'rueda', 'sorteo', 'qr', 'karaoke', 'show', 'voto', 'insta', 'juego', 'votojuego', 'enpie', 'desafio', 'none'];
+const STAGES = ['bingo', 'rueda', 'sorteo', 'qr', 'karaoke', 'show', 'voto', 'insta', 'juego', 'votojuego', 'enpie', 'carrera', 'desafio', 'none'];
 // Pedido de Cote: el juego que está en actividad tiene prioridad. Mientras haya un rosko en juego, la pantalla queda en
 // El Rosko aunque se apriete otra cosa (un botón del bingo, el escenario a mano o el karaoke automático); al terminar
 // el rosko (ganador, empate o se acabó), todo vuelve a funcionar como siempre. Devuelve false si no se cambió.
@@ -926,7 +928,7 @@ const familyOf = (st) => {
   if (st === 'bingo') return 'bingo';
   if (st === 'rueda') return 'rosco';
   if (st === 'sorteo') { const r = db.raffle || {}; return r.mode === 'tie' ? ((r.tie || {}).game === 'rosco' ? 'rosco' : 'bingo') : r.game === 'desafio' ? 'desafio' : 'rosco'; }
-  return ['voto', 'desafio', 'enpie'].includes(st) ? (st === 'voto' ? `voto:${(db.vote || {}).mode || ''}` : st) : null;
+  return ['voto', 'desafio', 'enpie', 'carrera'].includes(st) ? (st === 'voto' ? `voto:${(db.vote || {}).mode || ''}` : st) : null;
 };
 const cortinaJuego = () => { const s = Object.values(db.sessions)[0]; if (s) capaFire(s.theme || 'frida', 'cortina'); };
 // Emisor de la pantalla vertical de Mercado Kennedy (pedido de Cote, 25 nov: «que el emisor parta solo cuando empieza
@@ -1232,6 +1234,12 @@ require('./enpie.js')({ placeOf, roscoBusy: () => roscoLock('enpie'), app, db, s
   findPlayer: (sid, token) => ((db.sessions[sid] || {}).players || {})[token] || null,
   venue: () => (Object.values(db.sessions)[0] || {}).theme || 'frida',
   notify: () => { Object.values(db.sessions).forEach((s) => broadcast(s)); aviso(); } });
+// «La carrera de caballos», versión de prueba (pedido de Cote, 12 dic)
+const carreraApi = require('./carrera.js')({ placeOf, roscoBusy: () => roscoLock('carrera'), app, db, save, requireAdmin, fail, setStage, festejo,
+  findPlayer: (sid, token) => ((db.sessions[sid] || {}).players || {})[token] || null,
+  playersOf: () => (Object.values(db.sessions)[0] || {}).players || {},
+  venue: () => (Object.values(db.sessions)[0] || {}).theme || 'frida',
+  notify: () => { Object.values(db.sessions).forEach((s) => broadcast(s)); aviso(); } });
 capaFire = require('./capa.js')({ app, requireLocal, fail, aviso }).fire; // capa gráfica sobre la cámara (botones del GC Master)
 // Quién está leyendo cada pantalla (26 nov, para saber desde la casa qué página tiene abierta el deco aunque sea una versión
 // antigua que no avisa): navegador, página y última vez. Solo en memoria.
@@ -1267,13 +1275,13 @@ const fakeConnect = (sid, token) => {
   const r = { fake: true, playerToken: token, isAdmin: false, write() {}, end() {} };
   fakeConns.set(k, r); set.add(r);
 };
-require('./simulador.js')({ app, db, save, requireAdmin, fail, port: PORT, placesFor: (v) => karaoke.placesFor(v), fakeConnect, wheel });
+require('./simulador.js')({ app, db, save, requireAdmin, fail, port: PORT, placesFor: (v) => karaoke.placesFor(v), fakeConnect, wheel, carrera: carreraApi });
 require('./youtube.js')({ app }); // últimos videos del canal, para la página web
 require('./twitch.js')({ app }); // videos y transmisiones en vivo de Twitch, para la página web
 require('./instagram-web.js')({ app, db, save, insta }); // últimos videos de Instagram de cada local, para la página web
 
 // Consola general: en qué está cada local (sala principal o sala light), su bloque del horario y su karaoke
-const STAGE_NAMES = { bingo: 'Bingo', rueda: 'El Rosko', sorteo: 'Sorteo', qr: 'QR grande', karaoke: 'Karaoke', show: 'Show', voto: 'Votación', enpie: 'El último en pie', desafio: '¿Quién quiere ser ganador?', insta: 'Instagram', juego: 'Sorteo de juegos', votojuego: 'Votación del juego', none: 'Nada', cartelera: 'Cartelera de la semana', custom: 'GC personalizable', info: 'Información que va cambiando' };
+const STAGE_NAMES = { bingo: 'Bingo', rueda: 'El Rosko', sorteo: 'Sorteo', qr: 'QR grande', karaoke: 'Karaoke', show: 'Show', voto: 'Votación', enpie: 'El último en pie', carrera: 'La carrera de caballos', desafio: '¿Quién quiere ser ganador?', insta: 'Instagram', juego: 'Sorteo de juegos', votojuego: 'Votación del juego', none: 'Nada', cartelera: 'Cartelera de la semana', custom: 'GC personalizable', info: 'Información que va cambiando' };
 app.get('/api/consola', requireAdmin, async (_req, res) => {
   const main = Object.values(db.sessions)[0] || null;
   const out = await Promise.all(['kennedy', 'frida', 'tobalaba'].map(async (v) => {
@@ -1653,6 +1661,12 @@ const cartonInfo = () => {
     const pl = Object.values(e.players || {}); const up = pl.filter((x) => x.up).length;
     out.big = `${up} de pie`; out.small = e.n ? `Pregunta ${e.n}` : '';
     out.lines.push(`${pl.length - up} en la banca`);
+  } else if (st === 'carrera') {
+    const c = db.carrera || {};
+    out.title = 'La carrera de caballos';
+    const left = (c.riders || []).filter((r) => !r.out);
+    out.big = c.champion ? c.champion.name : c.race ? `Carrera ${c.race}` : '¡Elegimos a los jinetes!'; out.small = c.champion ? 'Campeón' : c.phase === 'bets' ? 'Apuestas abiertas' : '';
+    if (left.length) out.lines.push(`${left.length} ${left.length === 1 ? 'jinete' : 'jinetes'} en carrera: ${left.map((r) => r.name).join(' · ')}`);
   } else if (st === 'desafio') {
     const d = db.desafio || {};
     out.title = '¿Quién quiere ser ganador?';

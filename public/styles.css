@@ -4221,3 +4221,130 @@ body.obs .wheel g.cur circle { animation: none; }
 /* El Rosko (Cote, 11 dic, P3): si el rosko salió solo del GC a los 6 s, «Iniciar pregunta» sigue siendo el paso (verde) y
    «Poner rosko en pantalla» queda disponible como opcional (azul) */
 body.anim #rosco-ctl .w-flow .w-show.w-opt { background: var(--an-opt); }
+
+/* «La carrera de caballos» — versión de prueba (pedido de Cote, 12 dic). Tablero y pantalla de pie (#cr), GC de OBS
+   (#crg), celular (#pcarrera) y panel del animador (#cr-ctl). Línea de la marca: noche, foco dorado, letras de krbstage.cl. */
+#cr { position: fixed; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; padding: 3.4vh 3.4vw 10vh; /* abajo, los logos */ box-sizing: border-box; color: #fff; --crl: #e0338f; font-family: var(--t-txt, 'Manrope', sans-serif); }
+#cr.th-kennedy, #crg.th-kennedy { --crl: #47b8e6; } #cr.th-tobalaba, #crg.th-tobalaba { --crl: #e5413a; }
+.cr-shoe { width: 1em; height: 1em; vertical-align: -.12em; color: #f4bf5a; flex: none; }
+.cr-top { display: flex; align-items: flex-end; gap: 3vw; padding-bottom: 1.4vh; border-bottom: .4vh solid var(--crl); }
+.cr-top > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cr-top > div b { font-family: var(--t-disp, 'Big Shoulders Display', sans-serif); font-size: 7.4vh; line-height: .95; font-weight: 900; text-transform: uppercase; letter-spacing: .01em; }
+.cr-top > div small { font-family: var(--t-mono, monospace); font-size: 2.4vh; text-transform: uppercase; letter-spacing: .14em; color: #f4bf5a; margin-top: .6vh; }
+.cr-pot { margin: 0; display: flex; align-items: center; gap: .8vw; font-size: 2.4vh; color: #c9c5dd; text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; }
+.cr-pot .cr-shoe { font-size: 5vh; } .cr-pot b { display: block; font-family: var(--t-disp, sans-serif); font-size: 5.4vh; line-height: 1; color: #fff; letter-spacing: 0; }
+#cr.ph-lobby .cr-pot, #cr.ph-done .cr-pot { visibility: hidden; }
+.cr-clock { margin: 0; min-width: 12vh; text-align: right; font-family: var(--t-disp, sans-serif); font-size: 10vh; line-height: .9; font-weight: 900; color: #f4bf5a; }
+.cr-main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding-top: 2.4vh; }
+/* la pista: 5 carriles, el nombre a la izquierda, la meta a cuadros a la derecha */
+.cr-lanes { position: relative; flex: 1; max-height: 64vh; display: flex; flex-direction: column; --lab: 25vw; --hw: 10vw; margin-right: 12vw; } /* a la derecha, el QR para entrar */
+.cr-lane { position: relative; flex: 1; min-height: 0; display: flex; align-items: stretch; border-top: .25vh solid rgba(255, 255, 255, .1); }
+.cr-lane:last-of-type { border-bottom: .25vh solid rgba(255, 255, 255, .1); }
+.cr-lab { flex: none; width: var(--lab); box-sizing: border-box; display: flex; align-items: center; gap: 1vw; padding: 0 1vw 0 0; border-left: 1vh solid var(--c); background: linear-gradient(90deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0)); }
+.cr-lab > em { flex: none; width: 5.4vh; height: 5.4vh; margin-left: 1vw; display: grid; place-items: center; background: var(--c); color: #0c0b12; font-style: normal; font-weight: 900; font-size: 3.2vh; font-family: var(--t-disp, sans-serif); }
+.cr-lab > p { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; }
+.cr-lab > p b { font-family: var(--t-disp, sans-serif); font-size: 4vh; line-height: 1; font-weight: 900; text-transform: uppercase; white-space: nowrap; }
+.cr-lab > p span { font-size: 2.1vh; font-weight: 700; color: #e7e3f4; line-height: 1.15; overflow-wrap: anywhere; }
+.cr-lab .cr-place { font-size: 1.7vh; color: #a8a3bd; } .cr-lab .cr-place::before { content: none; }
+.cr-tag { flex: none; font-style: normal; font-family: var(--t-mono, monospace); font-size: 1.8vh; font-weight: 700; padding: .5vh .6vw; white-space: nowrap; text-transform: uppercase; letter-spacing: .04em; }
+.cr-tag.adv { background: #f4bf5a; color: #0c0b12; } .cr-tag.out { background: #3a3547; color: #c9c5dd; } .cr-tag.pool { color: #f4bf5a; display: flex; gap: .3vw; align-items: center; }
+.cr-track { position: relative; flex: 1; min-width: 0; overflow: hidden; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .035) 0 4vw, rgba(255, 255, 255, 0) 4vw 8vw); }
+.cr-run { position: absolute; left: 0; top: 6%; bottom: 6%; width: calc(100% - var(--hw)); will-change: transform; }
+.cr-horse { position: absolute; left: 0; top: 0; height: 100%; width: var(--hw); overflow: visible; }
+.cr-goal { position: absolute; top: 0; bottom: 0; right: 0; width: 1.6vh; background: repeating-conic-gradient(#fff 0 25%, #0c0b12 0 50%) 0 0 / 1.6vh 1.6vh; opacity: .85; }
+.cr-lane.out { opacity: .32; } .cr-lane.last .cr-lab { background: linear-gradient(90deg, rgba(229, 65, 58, .28), rgba(229, 65, 58, 0)); }
+.cr-lane.won .cr-lab { background: linear-gradient(90deg, rgba(244, 191, 90, .35), rgba(244, 191, 90, 0)); }
+.cr-lane.turbo .cr-horse { filter: drop-shadow(0 0 1.2vh #ffb020); }
+.cr-fire { position: absolute; left: -3vw; top: 30%; width: 4vw; height: 40%; background: linear-gradient(90deg, rgba(255, 90, 20, 0), #ff8a1e 60%, #ffd24a); clip-path: polygon(0 50%, 100% 0, 100% 100%); animation: crFire .18s steps(2) infinite alternate; }
+@keyframes crFire { to { transform: scaleX(.7); opacity: .75; } }
+/* el galope: solo con la carrera en marcha (la pantalla quieta no se redibuja) */
+.running .cr-legs line { transform-box: fill-box; transform-origin: 50% 0; animation: crLeg .32s ease-in-out infinite alternate; }
+.running .cr-legs .l2, .running .cr-legs .l3 { animation-delay: -.16s; }
+.running .cr-body, .running .cr-tail { animation: crBob .32s ease-in-out infinite alternate; }
+@keyframes crLeg { from { transform: rotate(28deg); } to { transform: rotate(-28deg); } }
+@keyframes crBob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+.cr-say { min-height: 8vh; display: flex; align-items: center; justify-content: center; padding-top: 1.6vh; font-family: var(--t-disp, sans-serif); font-size: 5.6vh; font-weight: 900; text-transform: uppercase; color: #f4bf5a; text-align: center; line-height: 1; }
+.cr-count { position: fixed; left: 0; right: 0; top: 0; bottom: 0; display: none; place-items: center; pointer-events: none; font-family: var(--t-disp, sans-serif); font-weight: 900; font-size: 42vh; line-height: 1; color: #f4bf5a; text-shadow: 0 1vh 6vh rgba(0, 0, 0, .8); }
+.cr-count.on { display: grid; animation: crPop .9s ease-out; }
+@keyframes crPop { from { transform: scale(1.5); opacity: 0; } 30% { transform: scale(1); opacity: 1; } }
+/* carteles sobre la pista: cómo se juega, apuestas, ganador de la carrera y campeón */
+.cr-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(70vw, 120vh); box-sizing: border-box; padding: 3vh 3vw; background: rgba(12, 11, 18, .94); border-top: .8vh solid var(--c, #f4bf5a); text-align: center; animation: crIn .5s ease-out; }
+@keyframes crIn { from { transform: translate(-50%, -40%); opacity: 0; } }
+.cr-card > small { display: block; font-family: var(--t-mono, monospace); font-size: 2.4vh; text-transform: uppercase; letter-spacing: .14em; color: #f4bf5a; }
+.cr-card > b { display: block; font-family: var(--t-disp, sans-serif); font-size: 11vh; line-height: .95; font-weight: 900; text-transform: uppercase; color: var(--c, #fff); margin: 1vh 0; overflow-wrap: anywhere; }
+.cr-card > span { display: block; font-size: 3.4vh; font-weight: 800; } .cr-card > p { margin: 1.2vh 0 0; font-size: 2.6vh; color: #e7e3f4; }
+.cr-card .cr-best { margin-top: 2.4vh; padding-top: 1.6vh; border-top: .2vh solid rgba(255, 255, 255, .15); } .cr-card .cr-best b { color: #f4bf5a; }
+.cr-card .cr-place { display: block; font-size: 2.4vh; color: #c9c5dd; }
+.cr-card.how { top: auto; bottom: 0; transform: translateX(-50%); width: 100%; text-align: left; border-top-color: var(--crl); animation: none; }
+.cr-card.how ul { margin: 1vh 0 0; padding-left: 2vw; columns: 2; column-gap: 3vw; } .cr-card.how li { font-size: 2.3vh; line-height: 1.3; margin-bottom: 1vh; break-inside: avoid; }
+#cr.ph-lobby .cr-main { justify-content: flex-start; } #cr.ph-lobby .cr-lanes { max-height: 34vh; }
+.cr-card.bets { top: auto; bottom: -2vh; transform: translateX(-50%); width: auto; padding: 1.6vh 3vw; animation: none; }
+.cr-card.bets > b { font-size: 6vh; color: #fff; }
+#cr.ph-race .cr-card, #cr.ph-bets .cr-card.bets { pointer-events: none; }
+/* pantalla de pie: el nombre arriba del carril y la pista a todo el ancho */
+@media (orientation: portrait) {
+  #cr { padding: 3vh 4vw 21vh; } /* abajo, el QR para entrar y los logos */
+  .cr-main { justify-content: flex-start; padding-top: 1.6vh; } /* si no cabe, que no se suba sobre el título */
+  .cr-top { gap: 0 3vw; } .cr-pot b { font-size: 4.2vh; } .cr-pot .cr-shoe { font-size: 3.6vh; } .cr-pot { font-size: 1.8vh; }
+  .cr-say { min-height: 5vh; padding-top: 1vh; }
+  .cr-lanes { margin-right: 0; }
+  .cr-top { flex-wrap: wrap; } .cr-top > div { flex-basis: 100%; align-items: center; text-align: center; } .cr-top > div b { font-size: 4.4vh; }
+  .cr-pot { flex: 1; justify-content: center; } .cr-clock { flex: 1; text-align: center; font-size: 5.4vh; }
+  .cr-lanes { --lab: 100%; --hw: 22vw; max-height: none; }
+  .cr-lane { flex-direction: column; } .cr-lab { width: 100%; padding: .6vh 1vw; } .cr-lab > em { width: 3.6vh; height: 3.6vh; font-size: 2.2vh; }
+  .cr-lab > p { flex-direction: row; align-items: baseline; gap: 2vw; } .cr-lab > p b { font-size: 3vh; } .cr-lab > p span { font-size: 1.8vh; }
+  .cr-track { min-height: 6vh; }
+  .cr-card { width: 90vw; } .cr-card > b { font-size: 7vh; } .cr-card.how ul { columns: 1; } .cr-say { font-size: 3.6vh; }
+  #cr.ph-lobby .cr-lanes { max-height: 40vh; }
+}
+/* GC de OBS: la franja de abajo con la carrera en miniatura */
+#crg { position: fixed; left: 3vw; right: 3vw; bottom: 6vh; color: #fff; --crl: #e0338f; font-family: var(--t-txt, 'Manrope', sans-serif); }
+.crg-bar { display: flex; align-items: stretch; background: rgba(12, 11, 18, .94); min-height: 16vh; }
+.crg-tag { flex: none; width: 24vw; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; padding: 1.4vh 1.6vw; background: var(--crl); color: #0c0b12; }
+.crg-tag b.crg-name { font-family: var(--t-disp, sans-serif); font-size: 5vh; line-height: .95; font-weight: 900; text-transform: uppercase; }
+.crg-tag small { font-family: var(--t-mono, monospace); font-size: 1.7vh; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
+.crg-main { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: .8vh; padding: 1.2vh 1.6vw; }
+.crg-main > b { font-family: var(--t-disp, sans-serif); font-size: 4vh; line-height: 1.05; font-weight: 900; text-transform: uppercase; } .crg-main > span { font-size: 2.3vh; color: #f4bf5a; font-weight: 700; }
+.crg-chips { display: flex; flex-wrap: wrap; gap: .6vh 1.4vw; } .crg-chips i { font-style: normal; color: #fff; padding-left: .8vw; border-left: .6vh solid var(--c); white-space: nowrap; }
+.crg-lanes { display: flex; flex-direction: column; gap: .5vh; }
+.crg-lane { display: flex; align-items: center; gap: 1vw; } .crg-lane > b { flex: none; width: 9vw; font-family: var(--t-disp, sans-serif); font-size: 2.2vh; line-height: 1; text-transform: uppercase; color: var(--c); }
+.crg-track { position: relative; flex: 1; height: 1.6vh; background: rgba(255, 255, 255, .08); border-right: .5vh solid #fff; }
+.crg-track > i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(100% - 2.6vh); will-change: transform; } .crg-track > i span { position: absolute; left: 0; top: -.5vh; width: 2.6vh; height: 2.6vh; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 .3vh #0c0b12; }
+.crg-lane.last > b { text-decoration: underline; } .crg-lane.turbo .crg-track > i span { box-shadow: 0 0 1.2vh .4vh #ffb020; }
+.crg-side { flex: none; width: 12vw; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #1c1826; }
+.crg-side small { font-family: var(--t-mono, monospace); font-size: 1.7vh; text-transform: uppercase; letter-spacing: .12em; color: #f4bf5a; } .crg-side b { font-family: var(--t-disp, sans-serif); font-size: 7vh; line-height: 1; font-weight: 900; }
+/* celular */
+.pcr-wallet { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0 12px; font-size: 1rem; } .pcr-wallet .cr-shoe { font-size: 1.6rem; } .pcr-wallet b { font-size: 1.6rem; }
+.pcr-vol { width: 100%; margin-top: 14px; } .pcr-vol.on { background: #16a34a; border-color: #16a34a; }
+.pcr-horses { display: grid; gap: 8px; margin: 10px 0; }
+.pcr-horses button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; text-align: left; border-radius: 12px; border-left: 8px solid var(--c); }
+.pcr-horses button em { flex: none; width: 30px; height: 30px; display: grid; place-items: center; background: var(--c); color: #0c0b12; font-style: normal; font-weight: 900; border-radius: 6px; }
+.pcr-horses button b { font-size: 1.15rem; } .pcr-horses button span { flex: 1; text-align: right; font-size: .85rem; opacity: .85; }
+.pcr-horses button.on { outline: 3px solid #f4bf5a; background: rgba(244, 191, 90, .18); }
+.pcr-amt { margin: 10px 0; text-align: center; } .pcr-amt p { margin: 0 0 8px; } .pcr-amt p b { font-size: 1.6rem; color: #f4bf5a; }
+.pcr-amt div { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; } .pcr-amt div button { padding: 8px 12px; }
+.pcr-amt input { width: 100%; margin-top: 10px; }
+.pcr-mybet { margin: 10px 0; padding: 10px; border-left: 6px solid var(--c); background: rgba(255, 255, 255, .07); text-align: center; } .pcr-mybet button { margin-left: 8px; padding: 4px 10px; }
+.pcr-go { text-align: center; } .pcr-go > p { margin: 4px 0 10px; font-size: 1.4rem; font-weight: 900; color: #f4bf5a; }
+.pcr-tap { width: 100%; min-height: 52vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: none; border-radius: 22px; background: var(--c); color: #0c0b12; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.pcr-tap b { font-size: 3.4rem; font-weight: 900; line-height: 1; } .pcr-tap span { font-size: 1.2rem; font-weight: 800; text-transform: uppercase; } .pcr-tap i { font-style: normal; font-size: 2rem; font-weight: 900; }
+.pcr-tap.hit { animation: crTap .12s ease-out; } @keyframes crTap { from { transform: scale(.95); } }
+.pcr-turbo { position: relative; overflow: hidden; width: 100%; margin: 12px 0; padding: 22px 14px; border: 3px solid var(--c); border-radius: 18px; background: #2a1407; color: #fff; display: flex; flex-direction: column; gap: 4px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.pcr-turbo b { font-size: 1.4rem; position: relative; } .pcr-turbo span { position: relative; } .pcr-turbo i { position: absolute; left: 0; bottom: 0; height: 8px; background: #ffb020; transition: width .2s; }
+.pcr-turbo.hit { animation: crTap .12s ease-out; }
+.pcarrera .cr-lanes { --lab: 34%; --hw: 46px; height: 230px; margin: 8px 0; }
+.pcarrera .cr-lanes { --lab: 92px; margin-right: 0; }
+.pcarrera .cr-lab { padding: 0 4px 0 0; border-left-width: 5px; } .pcarrera .cr-lab > em { display: none; } .pcarrera .cr-lab > p b { font-size: .95rem; padding-left: 6px; } .pcarrera .cr-lab > p span, .pcarrera .cr-lab .cr-tag { display: none; }
+.pcarrera .cr-goal { width: 8px; background-size: 8px 8px; }
+.cr-top10 { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; counter-reset: c; }
+.cr-top10 li { display: flex; gap: 8px; padding: 6px 10px; border-radius: 8px; background: rgba(255, 255, 255, .06); counter-increment: c; } .cr-top10 li::before { content: counter(c) '.'; font-weight: 900; color: #f4bf5a; min-width: 22px; }
+.cr-top10 li b { flex: 1; } .cr-top10 li span { font-weight: 800; }
+/* panel del animador */
+.cr-now { margin: 12px 0; padding: 14px; border-radius: 14px; border: 2px solid #ffc400; background: rgba(255, 196, 0, .08); }
+.cr-now > small { display: block; font-weight: 800; color: #ffc400; margin-bottom: 4px; } .cr-now > b { display: block; font-size: 1.4rem; line-height: 1.2; } .cr-now > span { display: block; margin-top: 4px; opacity: .85; }
+.cr-plist { display: grid; gap: 6px; margin: 10px 0; }
+.cr-plist p { display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 10px; border-radius: 10px; border-left: 8px solid var(--c); background: rgba(127, 127, 127, .1); }
+.cr-plist p em { font-style: normal; font-weight: 900; min-width: 28px; } .cr-plist p span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .cr-plist p i { font-style: normal; font-weight: 700; white-space: nowrap; }
+.cr-plist p { flex-wrap: wrap; } .cr-plist p small { flex-basis: 100%; font-weight: 700; color: #e5413a; }
+.cr-plist p.out { opacity: .4; } .cr-plist p.last { background: rgba(229, 65, 58, .16); } .cr-plist p button { padding: 6px 10px; }
+.cr-cfg { display: grid; gap: 8px; } .cr-cfg label { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .cr-cfg input { width: 90px; }

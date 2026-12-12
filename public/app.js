@@ -39,7 +39,7 @@ const PANEL_ID = rnd(6);
 // (5) tiempo límite de 10 s: con wifi malo la consulta no queda colgada y el botón no queda gris para siempre;
 // si el servidor dice que el mismo paso se repitió desde este mismo panel (doble toque), no se muestra ningún aviso
 // 10 s solo para los pasos de los juegos; el karaoke espera a la planilla de Google (hasta 25 s) y el respaldo a Drive
-const STEP_URL = /^\/api\/(sessions\/[^/]+\/host\/[a-z]+|wheels\/[^/]+\/act|desafio\/host|enpie\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/;
+const STEP_URL = /^\/api\/(sessions\/[^/]+\/host\/[a-z]+|wheels\/[^/]+\/act|desafio\/host|enpie\/host|carrera\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/;
 const apiMs = (url) => (STEP_URL.test(url) ? 10000 : /^\/api\/respaldo/.test(url) ? 90000 : 30000);
 const inFlight = new Map();
 async function api(method, url, body) {
@@ -828,7 +828,7 @@ views.juegos = async () => {
   store.set('lastBingo', open.projectId);
   // Pedido de Cote (21 nov): al crear la sala, tres botones y nada más (Manual, Por sorteo, Por votación)
   app.innerHTML = `<p class="back"><a href="#/">← Inicio</a></p><div id="jg-sim"></div><div id="jg-cur"></div>${activitiesNav('', { lobby: true })}
-    <p class="ep-link"><button type="button" data-stage-qr>📱 QR en pantalla</button> <a class="btn" href="#/enpiectl">🧪 Juego en prueba: 🧍 El último en pie</a></p>`; // el QR en pantalla también en el lobby (Cote, 10 dic: «en el panel del animador ya no está el QR en pantalla»)
+    <p class="ep-link"><button type="button" data-stage-qr>📱 QR en pantalla</button> <a class="btn" href="#/enpiectl">🧪 Juego en prueba: 🧍 El último en pie</a> <a class="btn" href="#/carreractl">🧪 Juego en prueba: 🏇 La carrera de caballos</a></p>`; // el QR en pantalla también en el lobby (Cote, 10 dic: «en el panel del animador ya no está el QR en pantalla»)
   const venue = open.theme || 'frida';
   const paint = async () => {
     const st = await api('GET', `/api/sessions/${open.id}/host/state`).catch((err) => (err.status === 404 ? 'cerrada' : null));
@@ -836,7 +836,7 @@ views.juegos = async () => {
     if (!st || !$('#jg-cur')) return;
     // Si hay un juego en curso, se vuelve a él con un botón grande y el menú queda plegado (para no sortear otro por error)
     const cur = st.current;
-    const info = cur && (cur.game === 'enpie' ? { icon: '🧍', name: 'El último en pie', href: '#/enpiectl' } : cur.game === 'desafio' ? { icon: '🏆', name: '¿Quién quiere ser ganador?', href: '#/desafioctl' } : GAME_INFO(venue)[cur.game]);
+    const info = cur && (cur.game === 'enpie' ? { icon: '🧍', name: 'El último en pie', href: '#/enpiectl' } : cur.game === 'carrera' ? { icon: '🏇', name: 'La carrera de caballos', href: '#/carreractl' } : cur.game === 'desafio' ? { icon: '🏆', name: '¿Quién quiere ser ganador?', href: '#/desafioctl' } : GAME_INFO(venue)[cur.game]);
     const href = !cur ? '' : cur.game === 'bingo' ? `#/anfitrion/${open.projectId}` : cur.wheel ? `#/ruedactl/${cur.wheel}` : info.href;
     const html = cur ? `<a class="home-create open ctl-go paso" data-paso="8" href="${href}"><span>▶</span>Volver al juego en curso: ${info.icon} ${esc(info.name)}</a>` : '';
     if ($('#jg-cur').innerHTML !== html) $('#jg-cur').innerHTML = html;
@@ -1178,6 +1178,7 @@ views.jugar = async (sid) => {
     <div class="pkar" id="pkar" hidden></div>
     <div class="pvote" id="pvote" hidden></div>
     <div class="pvote penpie" id="penpie" hidden></div>
+    <div class="pvote pcarrera" id="pcarrera" hidden></div>
     <div class="pvote pinsta" id="pinsta" hidden></div>
     <div class="pvote pgvote" id="pgvote" hidden></div>
     <div class="pvote pact" id="pact" hidden></div>
@@ -1347,6 +1348,16 @@ views.jugar = async (sid) => {
     if (!on && epTimer) { clearInterval(epTimer); epTimer = null; }
     return on;
   };
+  // «La carrera de caballos» (versión de prueba): apuestas, el botón del jinete y el turbo del público (carrera-ui.js)
+  let crTimer = null; let crRev = null;
+  const syncCarrera = () => {
+    const on = st.stage === 'carrera';
+    $('#pcarrera').hidden = !on;
+    if (on && !crTimer) { window.phoneCarrera.reset(); crRev = null; crTimer = setInterval(() => window.phoneCarrera.draw(sid, me.token), 5000); }
+    if (on && crRev !== st.carreraRev) { crRev = st.carreraRev; window.phoneCarrera.draw(sid, me.token); }
+    if (!on && crTimer) { clearInterval(crTimer); crTimer = null; window.phoneCarrera.stop(); }
+    return on;
+  };
   // ¿Quién quiere ser ganador?: se guarda el cartón; los botones A, B, C y D aparecen con la pregunta al público (desafio-ui.js)
   let desafioTimer = null;
   let desafioRev = null;
@@ -1501,14 +1512,14 @@ views.jugar = async (sid) => {
   // esperando, QR, show, karaoke, sorteo o votación del próximo juego, y cuando un juego ya terminó)
   const syncKids = () => {
     const s = st.stage || 'bingo';
-    const inGame = (s === 'bingo' && st.started && !st.winConfirmed) || s === 'sorteo' || (s === 'rueda' && !!st.roscoId && !st.stageDone) || (s === 'voto' && !st.stageDone) || (s === 'enpie' && !st.stageDone) || (s === 'desafio' && !st.stageDone);
+    const inGame = (s === 'bingo' && st.started && !st.winConfirmed) || s === 'sorteo' || (s === 'rueda' && !!st.roscoId && !st.stageDone) || (s === 'voto' && !st.stageDone) || (s === 'enpie' && !st.stageDone) || (s === 'carrera' && !st.stageDone) || (s === 'desafio' && !st.stageDone);
     const slot = $('#kids-slot');
     if (slot) slot.hidden = inGame;
   };
   const syncStage = () => {
     syncHowto();
     syncKids();
-    const kar = syncKar() | syncVote() | syncEnpie() | syncInsta() | syncGvote() | syncAct() | syncDesafio();
+    const kar = syncKar() | syncVote() | syncEnpie() | syncCarrera() | syncInsta() | syncGvote() | syncAct() | syncDesafio();
     const on = (st.stage === 'rueda' && !!st.roscoId) || kar;
     $('#bingo-top').hidden = on;
     $('#bingo-bottom').hidden = on;
@@ -1754,6 +1765,8 @@ const sfx = (() => {
     // Ganador: fanfarria ascendente con acorde final
     // Temblor (El último en pie): el piso se sacude y la gente cae
     rumble: () => { noise(0, 1.5, 0.5, 140, 0.7); noise(0.1, 1.2, 0.25, 420, 0.6); note(52, 0, 1.4, 'sawtooth', 0.3, 34); note(70, 0.2, 1.1, 'triangle', 0.25, 45); },
+    // La largada de la carrera de caballos: el «¡YA!» con un toque de corneta
+    largada: () => { [523, 659, 784, 1047].forEach((f, i) => { note(f, i * 0.09, i === 3 ? 0.7 : 0.1, 'sawtooth', 0.14); note(f, i * 0.09, i === 3 ? 0.7 : 0.1, 'square', 0.06); }); noise(0, 0.25, 0.5, 900); },
     win: () => {
       [523, 659, 784].forEach((f, i) => { note(f, i * 0.14, 0.2, 'sawtooth', 0.16); note(f, i * 0.14, 0.2, 'square', 0.08); });
       [1047, 784, 659, 523].forEach((f) => { note(f, 0.42, 1.6, 'sawtooth', 0.13); note(f * 2, 0.42, 1.2, 'sine', 0.06); });
@@ -1882,13 +1895,14 @@ views.tablero = async () => {
         else if (show === 'karaoke') stop = await views.karaokeFull();
         else if (show === 'voto') stop = await views.votoFull();
         else if (show === 'enpie') stop = await views.enpieFull();
+        else if (show === 'carrera') stop = await views.carreraFull();
         else if (show === 'desafio') stop = await views.desafioFull();
         else if (show === 'juego') stop = await views.juegoDraw('full');
         else if (show === 'votojuego') stop = await views.gameVote('full'); // el QR va dentro del cuadro
         else if (show === 'insta') stop = await views.instaFull();
         else if (show === 'show') stop = await views.showFull();
         else stop = await views.bingoFull(); // bingo, o la portada si no hay nada en juego
-        joinQr({ sorteo: 'tr', rueda: 'tr', show: 'br', enpie: 'br' }[show]);
+        joinQr({ sorteo: 'tr', rueda: 'tr', show: 'br', enpie: 'br', carrera: 'br' }[show]);
       }
       mark();
     } finally { busy = false; if (again) { again = false; apply(); } }
@@ -2708,12 +2722,13 @@ views.escenaSala = async () => {
         else if (show === 'karaoke') stop = await views.karaokeGC();
         else if (show === 'voto') stop = await views.votoGC();
         else if (show === 'enpie') stop = await views.enpieGC();
+        else if (show === 'carrera') stop = await views.carreraGC();
         else if (show === 'desafio') stop = await views.desafioGC();
         else if (show === 'juego') stop = await views.juegoDraw('gc');
         else if (show === 'votojuego') stop = await views.gameVote('gc');
         else if (show === 'insta') stop = await views.instaGC();
         else if (show === 'show') stop = await views.showGC();
-        joinQr({ sorteo: 'br', rueda: 'bl', show: 'above', votojuego: 'br', enpie: 'above', desafio: 'tl' }[show]);
+        joinQr({ sorteo: 'br', rueda: 'bl', show: 'above', votojuego: 'br', enpie: 'above', carrera: 'above', desafio: 'tl' }[show]);
         document.body.classList.add('obs');
       }
       if (sr) carton(!!sr.carton);
@@ -3106,7 +3121,7 @@ if (new URLSearchParams(location.search).has('diag')) {
 // Pedido de Cote (20 nov): botoncito «Refrescar página» en todos los paneles del moderador (en la aplicación instalada
 // no hay cómo recargar). El Centro de control ya lo trae en su encabezado.
 (() => {
-  const PANELS = /^#\/?($|juegos|simulada|figura|anfitrion|ronda|proyectos|nuevo|admin|votoctl|enpiectl|desafioctl|ruedactl|ruedas|sorteoctl|karaokectl|showctl|instactl|light$|consola|verticalctl)/;
+  const PANELS = /^#\/?($|juegos|simulada|figura|anfitrion|ronda|proyectos|nuevo|admin|votoctl|enpiectl|carreractl|desafioctl|ruedactl|ruedas|sorteoctl|karaokectl|showctl|instactl|light$|consola|verticalctl)/;
   const sync = () => {
     let b = document.getElementById('ctl-reload-fixed');
     const on = PANELS.test(location.hash || '#/') && !document.body.classList.contains('full') && !document.body.classList.contains('obs') && !!store.get('adminToken');
@@ -3127,7 +3142,7 @@ if (new URLSearchParams(location.search).has('diag')) {
 // en una pausa cambia la franja del GC de OBS por un cartón al centro con la información del juego, el QR y su nombre;
 // el mismo botón lo quita y sale solo cuando cambia lo que está en pantalla
 (() => {
-  const GAMES = /^#\/?(juegos|anfitrion|admin|votoctl|enpiectl|desafioctl|ruedactl|ruedas|sorteoctl)/;
+  const GAMES = /^#\/?(juegos|anfitrion|admin|votoctl|enpiectl|carreractl|desafioctl|ruedactl|ruedas|sorteoctl)/;
   let on = false;
   const paint = () => { const b = document.getElementById('ctl-carton'); if (b) { b.classList.toggle('on', on); b.textContent = on ? '🗂️ Cartón al centro: quitar' : '🗂️ Cartón al centro'; } };
   const sync = async () => {
@@ -3186,7 +3201,7 @@ if (new URLSearchParams(location.search).has('diag')) {
 // la anuncia al servidor y los demás paneles que estén en una vista de juego pasan solos a la misma (también el iPad viejo
 // y el panel dentro del GC Master). Al abrir un panel no se mueve a los demás: solo cuentan los cambios posteriores.
 (() => {
-  const FOLLOW = /^#\/(juegos|figura\/|anfitrion\/|ronda\/|votoctl\/|enpiectl|desafioctl|ruedactl\/|sorteoctl)/;
+  const FOLLOW = /^#\/(juegos|figura\/|anfitrion\/|ronda\/|votoctl\/|enpiectl|carreractl|desafioctl|ruedactl\/|sorteoctl)/;
   let seq = -1; let quiet = Date.now() + 3000; // los primeros segundos son el ingreso y las redirecciones de la página
   const isPanel = () => !!store.get('adminToken') && !window.__mon && !document.body.classList.contains('full') && !document.body.classList.contains('obs');
   const send = () => {

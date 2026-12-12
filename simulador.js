@@ -10,6 +10,8 @@
 //   - El Festival y El objeto más extraño: algunas se inscriben con su canción u objeto, votan del 1 al 10 y en la final.
 //   - Votación del juego: votan por un juego.
 //   - El último en pie: contestan cada pregunta.
+//   - La carrera de caballos: algunas piden ser jinete, apuestan antes de cada carrera, los jinetes virtuales tocan su
+//     botón y los que le apostaron al último le dan turbo.
 //   - ¿Quién quiere ser ganador?: contestan la Trivia del Ganador (4 alternativas, antes de la respuesta definitiva).
 // No piden canciones de karaoke (eso escribiría en la planilla real del local). No quedan en el registro de clientes ni
 // en los registros de conectados. Al cerrar la sala, desaparecen.
@@ -27,7 +29,8 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const chance = (p) => Math.random() < p;
 
-module.exports = function simulador({ app, db, save, requireAdmin, fail, port, placesFor, fakeConnect, wheel }) {
+module.exports = function simulador({ app, db, save, requireAdmin, fail, port, placesFor, fakeConnect, wheel, carrera = { lastNow: () => null } }) {
+  const crTaps = new Map(); // toques de cada persona virtual en la carrera en curso
   const base = `http://127.0.0.1:${port}`;
   const post = (path, body) => fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) }).then((r) => r.json()).catch(() => null);
   const timers = new Set();
@@ -198,6 +201,37 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
         const right = chance(p);
         const pickNo = right ? e.q.correct : pick([0, 1, 2].filter((x) => x !== e.q.correct));
         later(delay(b, 1.5, 8), () => { const now = db.enpie; if (now && now.phase === 'question' && now.n === e.n && now.gen === e.gen) post('/api/enpie/answer', { sid, token: b.token, pick: pickNo }); });
+      }
+    }
+    // La carrera de caballos
+    const cr = db.carrera;
+    if (stage === 'carrera' && cr) {
+      const riders = new Set((cr.riders || []).filter((r) => !r.out).map((r) => r.token));
+      if (cr.phase === 'lobby' && !(cr.riders || []).length) {
+        for (const b of m.bots) if (once(`crvol:${cr.gen}:${b.token}`) && chance(0.08)) later(delay(b, 1, 10), () => post('/api/carrera/vol', { sid, token: b.token }));
+      }
+      if (cr.phase === 'bets' && (!cr.betsUntil || Date.now() < cr.betsUntil - 1500)) {
+        const alive = (cr.riders || []).filter((r) => !r.out);
+        const fav = alive.slice().sort((a, x) => (x.adv || 0) - (a.adv || 0))[0];
+        const room = cr.betsUntil ? Math.max(2, (cr.betsUntil - Date.now()) / 1000 - 2) : 15;
+        for (const b of m.bots) {
+          if (riders.has(b.token) || !once(`crbet:${cr.gen}:${cr.race}:${b.token}`) || !chance(b.active * 0.85)) continue;
+          const coins = ((cr.wallets || {})[b.token] || { coins: 1000 }).coins;
+          if (coins < 1) continue;
+          const horse = fav && chance(0.35) ? fav.horse : pick(alive).horse;
+          const amt = Math.max(1, Math.round((coins * rnd(0.1, 0.6)) / 10) * 10);
+          later(Math.min(room * 1000, delay(b, 1, room)), () => post('/api/carrera/bet', { sid, token: b.token, horse, amt: Math.min(amt, coins) }));
+        }
+      }
+      if (cr.phase === 'race' && cr.run && Date.now() >= cr.run.start && Date.now() < cr.run.end) {
+        const key = `${cr.gen}:${cr.race}`;
+        if (!crTaps.has(key)) { crTaps.clear(); crTaps.set(key, {}); }
+        const n = crTaps.get(key); const last = carrera.lastNow();
+        for (const b of m.bots) {
+          if (riders.has(b.token)) { n[b.token] = (n[b.token] || 0) + Math.round(rnd(4, 8) * b.skill + 1); post('/api/carrera/tap', { sid, token: b.token, n: n[b.token] }); continue; }
+          const bet = (cr.run.bets || {})[b.token];
+          if (bet && last === bet.horse && chance(0.6)) { n[b.token] = (n[b.token] || 0) + Math.round(rnd(2, 6)); post('/api/carrera/tap', { sid, token: b.token, n: n[b.token] }); }
+        }
       }
     }
     // La Trivia del Ganador: responden cada pregunta antes de la respuesta definitiva (4 alternativas)
