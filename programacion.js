@@ -1734,7 +1734,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     const id = hojaId(P.tv.hoja);
     if (!id) return { agenda: [], zonas: [] };
     // Con una lámina fija la tele pregunta cada 5 s y la planilla se relee cada 4 s, para que el cambio de lámina se vea al tiro
-    if (Date.now() - hojaCache.a < (/^LAMINA/.test(plain(hojaCache.mostrar)) ? 4e3 : 20e3)) return hojaCache;
+    if (Date.now() - hojaCache.a < (/^(LAMINA|LIBRE)/.test(plain(hojaCache.mostrar)) ? 4e3 : 20e3)) return hojaCache;
     hojaCache.a = Date.now();
     try {
       const [ag, zo, mo] = await Promise.all([leerPestana(id, 'Agenda', 'FECHA'), leerPestana(id, 'Zonas', 'ZONA'), leerPestana(id, 'Mostrar', 'MOSTRAR').catch(() => null)]);
@@ -1780,13 +1780,23 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     const out = [...por.values()].sort((a, b) => a.n - b.n).slice(0, 30).map((l) => ({ ...l, tipo: l.tipo || (l.datos.length > 1 ? 'barras' : 'portada'), segundos: l.segundos || 12, datos: l.datos.slice(0, 24) }));
     return out.length ? { id: crypto.createHash('sha1').update(JSON.stringify(out)).digest('hex').slice(0, 12), laminas: out } : null;
   }
-  // Lo que muestra el modo libre: imagen, página o HTML/SVG (este va en un recuadro aislado del sitio, en la tele)
-  function libreTv(v) {
+  // Lo que muestra el modo libre: imagen, video, página o HTML/SVG (el HTML va en un recuadro aislado del sitio, en la tele).
+  // Cote, 12 dic: «que puedas ponerme un link de forma rápida, si quiero que me muestres un video, me lo muestra»:
+  // YouTube pasa a su reproductor, .mp4/.webm a video, Drive con «video» en Mostrar a su reproductor, y las páginas del
+  // sitio se pueden escribir cortas («#/tablero», «/emision»)
+  function libreTv(v, modo) {
     v = String(v || '').trim();
     if (!v) return null;
-    let x = v.match(/^https?:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/);
-    if (x) return { tipo: 'img', v: `https://lh3.googleusercontent.com/d/${x[1]}` };
-    if (/^https:\/\/\S+$/.test(v)) return { tipo: /\.(png|jpe?g|gif|webp|svg)(\?\S*)?$/i.test(v) || /googleusercontent\.com\//.test(v) ? 'img' : 'url', v };
+    const m = plain(modo).toLowerCase(), au = /audio|sonido/.test(m) ? { audio: true } : {};
+    if (/^[#/]/.test(v) && !/^\/\//.test(v)) v = 'https://cantabingo.onrender.com' + (v[0] === '#' ? '/' : '') + v;
+    let x = v.match(/^https?:\/\/(?:(?:www\.|m\.)?youtube\.com\/(?:watch\?(?:\S*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/);
+    if (x) return { tipo: 'url', v: `https://www.youtube.com/embed/${x[1]}?autoplay=1&mute=1&playsinline=1&rel=0&loop=1&playlist=${x[1]}`, yt: true, ...au };
+    x = v.match(/^https?:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/);
+    if (x) return /video/.test(m) || /\/preview/.test(v) ? { tipo: 'url', v: `https://drive.google.com/file/d/${x[1]}/preview`, ...au } : { tipo: 'img', v: `https://lh3.googleusercontent.com/d/${x[1]}` };
+    if (/^https:\/\/\S+$/.test(v)) {
+      if (/\.(mp4|webm|mov|m4v)(\?\S*)?$/i.test(v)) return { tipo: 'video', v, ...au };
+      return { tipo: /\.(png|jpe?g|gif|webp|svg)(\?\S*)?$/i.test(v) || /googleusercontent\.com\//.test(v) ? 'img' : 'url', v, ...au };
+    }
     return { tipo: 'html', v };
   }
   // Qué pantalla del sitio pone la tele según lo que diga la celda: «kennedy», «frida», «tobalaba» (la pantalla horizontal
@@ -1847,7 +1857,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     res.set('Cache-Control', 'no-store').json({ hoy: fHoy, dias, zonas: h.zonas, mostrar: pantallaTv(h.mostrar || ''),
       // Calendario a pantalla completa (Cote, 12 dic: «lo del lado derecho… no es necesario que se vea siempre»); con
       // «pendiente» en Mostrar A2 (p. ej. «calendario con pendientes») vuelven los recuadros de la derecha
-      lado: /PENDIENTE/.test(plain(h.mostrar)), libre: /^libre/.test(plain(h.mostrar).toLowerCase()) ? libreTv(h.libre) : null, pres, aviso: h.error || aviso });
+      lado: /PENDIENTE/.test(plain(h.mostrar)), libre: /^libre/.test(plain(h.mostrar).toLowerCase()) ? libreTv(h.libre, h.mostrar) : null, pres, aviso: h.error || aviso });
   });
 
   // Para la cartelera de la Sala (light.js): el tipo de show de una fecha y un local (pedido de Cote, 27 nov: que diga

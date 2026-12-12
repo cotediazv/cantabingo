@@ -532,5 +532,16 @@ test('tele: modo libre muestra lo de la planilla a pantalla completa', async () 
     assert.equal(d1.libre.tipo, 'html'); assert.match(d1.libre.v, /<circle r="4"\/>/);
     assert.equal(d1.mostrar, null);
     assert.equal(d1.lado, false);
+    // Cote, 12 dic: links del sitio con «#», YouTube y videos; con «libre» la hoja se relee cada 4 s
+    const ver = async (f) => { fila = f; await new Promise((r) => setTimeout(r, 4500)); return (await (await j('GET', '/api/prog/tv/datos')).json()).libre; };
+    let l = await ver('"libre con audio","https://youtu.be/dQw4w9WgXcQ"');
+    assert.equal(l.tipo, 'url'); assert.equal(l.yt, true); assert.equal(l.audio, true);
+    assert.match(l.v, /^https:\/\/www\.youtube\.com\/embed\/dQw4w9WgXcQ\?autoplay=1&mute=1/);
+    l = await ver('"libre","#/tablero"');
+    assert.deepEqual(l, { tipo: 'url', v: 'https://cantabingo.onrender.com/#/tablero' });
+    l = await ver('"libre video","https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/view"');
+    assert.equal(l.v, 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/preview');
+    l = await ver('"libre","https://ejemplo.cl/v/show.mp4"');
+    assert.equal(l.tipo, 'video');
   } finally { mock.close(); }
 });

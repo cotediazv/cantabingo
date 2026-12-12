@@ -99,6 +99,8 @@
   #libre { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #000; display: none; z-index: 6; }
   #libre iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; background: #fff; }
   #libre img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; }
+  #libre video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  #libre .vn { position: absolute; left: 1vw; bottom: .8vw; font-family: Arial, sans-serif; font-size: 1.1vw; color: #f4bf5a; background: rgba(0,0,0,.7); padding: .3vw .7vw; }
   /* Pizarra blanca (Cote, 12 dic: «que el calendario se vea como la foto de mi calendario… fondo blanco, con colores…
      como escrito a plumón»): solo el calendario y el lado derecho; presentación, modo libre y switch no cambian */
   html, body { background: #fbfbf7; color: #1d3fbf; }
@@ -319,33 +321,48 @@
     var f = $('ver').getElementsByTagName('iframe')[0], n = $('ver').querySelector('.vn');
     if (f && verUrl && verUrl.indexOf('mudo=1') < 0) { f.src = 'about:blank'; setTimeout(function () { f.src = verUrl; }, 50); }
     if (n) n.textContent = n.textContent.replace(/ · aprieta.*$/, '');
+    if (libreL && libreL.audio) libre(libreL, true);
   }
   document.addEventListener('keydown', activarAudio);
   document.addEventListener('mousedown', activarAudio);
   document.addEventListener('touchstart', activarAudio);
   // ---------- Modo libre: imagen, página o HTML/SVG a pantalla completa mientras Mostrar diga «libre» ----------
   // El HTML va en un recuadro aislado (sandbox sin el mismo origen): no puede tocar nada del sitio
-  var libreAct = '';
-  function libre(l) {
+  var libreAct = '', libreL = null;
+  function libre(l, otra) {
     var v = $('libre');
-    var key = l ? l.tipo + '|' + l.v : '';
-    if (key === libreAct) return;
-    libreAct = key;
+    var key = l ? l.tipo + '|' + l.v + '|' + (l.audio ? 1 : 0) : '';
+    if (key === libreAct && !otra) return;
+    libreAct = key; libreL = l;
     if (!l) { v.innerHTML = ''; v.style.display = 'none'; return; }
     v.innerHTML = '';
+    var suena = !!(l.audio && tocado);
     if (l.tipo === 'img') {
       var im = document.createElement('img'); im.src = l.v; v.appendChild(im);
+    } else if (l.tipo === 'video') {
+      // Videos .mp4/.webm a pantalla completa, en vuelta; sin sonido hasta la primera tecla si Mostrar dice «audio»
+      var vd = document.createElement('video');
+      vd.src = l.v; vd.autoplay = true; vd.loop = true; vd.muted = !suena; vd.setAttribute('playsinline', '');
+      if (!suena) vd.setAttribute('muted', '');
+      v.appendChild(vd);
+      try { var pr = vd.play(); if (pr && pr['catch']) pr['catch'](function () { vd.muted = true; vd.play(); }); } catch (e) {}
     } else {
       var f = document.createElement('iframe');
-      f.setAttribute('sandbox', 'allow-scripts');
-      f.setAttribute('allow', 'autoplay');
-      if (l.tipo === 'url') f.src = l.v;
-      else {
+      f.setAttribute('allow', 'autoplay; fullscreen; encrypted-media; picture-in-picture');
+      f.setAttribute('allowfullscreen', '');
+      if (l.tipo === 'url') {
+        // Una página (del sitio o de afuera) va tal cual, con su «#»: sin recuadro aislado, para que funcione igual
+        // que abierta directo (con el aislamiento el tablero de la sala no podía leer nada y quedaba en la portada)
+        f.src = l.yt && suena ? l.v.replace('mute=1', 'mute=0') : l.v;
+      } else {
+        // El HTML/SVG escrito en la planilla sí va aislado: no puede tocar nada del sitio
+        f.setAttribute('sandbox', 'allow-scripts');
         var html = /<html|<body|<!doctype/i.test(l.v) ? l.v : '<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#0c0b12;color:#f3eee4;font-family:Arial,sans-serif}body{display:flex;align-items:center;justify-content:center}body>svg{width:100%;height:100%}</style></head><body>' + l.v + '</body></html>';
         if ('srcdoc' in f) f.srcdoc = html; else f.src = 'data:text/html;charset=utf-8,' + encodeURIComponent(html);
       }
       v.appendChild(f);
     }
+    if (l.audio && !tocado) { var n = document.createElement('div'); n.className = 'vn'; n.textContent = 'Aprieta cualquier tecla del control para activar el sonido'; v.appendChild(n); }
     v.style.display = 'block';
   }
   // ---------- Modo presentación ----------
@@ -476,7 +493,7 @@
   setTimeout(ajustar, 3000);
   setInterval(reloj, 15000);
   // Con una lámina fija pregunta cada 5 s, para que el cambio de lámina llegue rápido
-  (function ciclo() { setTimeout(function () { cargar(); ciclo(); }, presActual && presFija ? 5000 : 20000); })();
+  (function ciclo() { setTimeout(function () { cargar(); ciclo(); }, (presActual && presFija) || libreAct ? 5000 : 20000); })();
   setTimeout(function () { location.reload(); }, 6 * 3600 * 1000);
   // Versión nueva publicada: la tele se recarga sola (Cote, 11 dic: «sin que él tenga que hacer nada»). Cada minuto mira
   // la marca de la página en el servidor; si cambió (y el servidor responde bien), recarga.
