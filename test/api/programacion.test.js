@@ -502,6 +502,12 @@ test('tele: modo presentación con láminas, también en el link corto', async (
     assert.deepEqual(con.pres.laminas.map((l) => [l.n, l.tipo, l.titulo, l.segundos]), [[1, 'portada', 'Balance', 5], [2, 'barras', 'Por local', 12]]);
     assert.deepEqual(con.pres.laminas[1].datos, [{ e: 'Kennedy', v: 1000, p: false }, { e: 'Frida', v: 500, p: true }]);
     assert.equal(con.aviso, '');
+    assert.equal(con.pres.fija, undefined);
+    // «lamina 2»: queda fija esa lámina (Cote por Duet, 12 dic)
+    mostrar = 'Lámina 2';
+    await new Promise((r) => setTimeout(r, 20500));
+    const fi = await (await j('GET', '/api/prog/tv/datos')).json();
+    assert.equal(fi.pres.fija, 2); assert.equal(fi.pres.laminas.length, 2);
   } finally { mock.close(); }
 });
 

@@ -328,7 +328,7 @@
     for (i = 0; i < cs.length; i++) cs[i].style.height = Math.round(Number(cs[i].getAttribute('data-h')) * alto) + 'px';
     for (i = 0; i < vs.length; i++) vs[i].style.bottom = Math.round(Number(vs[i].getAttribute('data-b')) * alto + window.innerWidth * 0.035) + 'px';
   }
-  var presVista = null, presActual = null, presTimer = null;
+  var presVista = null, presActual = null, presTimer = null, presFija = false;
   try { presVista = window.localStorage.getItem('tvPres'); } catch (e) {}
   function presFin() {
     clearTimeout(presTimer); presTimer = null;
@@ -337,12 +337,25 @@
   }
   function presentar(p) {
     if (!p) { if (presActual) presFin(); return; }
-    if (presActual === p.id || presVista === p.id || !p.laminas || !p.laminas.length) return;
-    presActual = p.id;
+    if (presActual === p.id || (!p.fija && presVista === p.id) || !p.laminas || !p.laminas.length) return;
+    if (p.fija) { clearTimeout(presTimer); presTimer = null; }
+    presActual = p.id; presFija = !!p.fija;
     var v = $('pres'), ls = p.laminas, n = 0, i, dots = '';
     for (i = 0; i < ls.length; i++) dots += '<b></b>';
     v.innerHTML = '<div id="pl"></div><div id="pdots">' + dots + '</div>';
     v.style.display = 'block';
+    if (p.fija) {
+      // Lámina fija («lamina 3» en Mostrar A2): se queda en pantalla hasta que cambie A2
+      for (i = 0; i < ls.length && ls[i].n !== p.fija; i++) {}
+      if (i >= ls.length) i = Math.min(Math.max(p.fija - 1, 0), ls.length - 1);
+      n = i;
+      $('pl').innerHTML = lamina(ls[n]);
+      var fd = $('pdots').getElementsByTagName('b');
+      for (i = 0; i < fd.length; i++) fd[i].className = i === n ? 'on' : '';
+      var fe = $('pl').firstChild;
+      setTimeout(function () { fe.className += ' on'; crecer(fe); }, 60);
+      return;
+    }
     function paso() {
       if (presActual !== p.id) return;
       if (n >= ls.length) { presFin(); return; }
@@ -369,7 +382,8 @@
   }
   reloj(); cargar();
   setInterval(reloj, 15000);
-  setInterval(cargar, 20000);
+  // Con una lámina fija pregunta cada 5 s, para que el cambio de lámina llegue rápido
+  (function ciclo() { setTimeout(function () { cargar(); ciclo(); }, presActual && presFija ? 5000 : 20000); })();
   setTimeout(function () { location.reload(); }, 6 * 3600 * 1000);
   // Versión nueva publicada: la tele se recarga sola (Cote, 11 dic: «sin que él tenga que hacer nada»). Cada minuto mira
   // la marca de la página en el servidor; si cambió (y el servidor responde bien), recarga.
