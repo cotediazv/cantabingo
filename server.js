@@ -1665,7 +1665,7 @@ const cartonInfo = () => {
     const c = db.carrera || {};
     out.title = 'El Gran Premio';
     const left = (c.riders || []).filter((r) => !r.out);
-    out.big = c.champion ? c.champion.name : c.race ? `Carrera ${c.race}` : '¡Elegimos a los pilotos!'; out.small = c.champion ? 'Campeón' : c.phase === 'bets' ? 'Eligiendo equipo' : '';
+    out.big = c.champion ? c.champion.name : c.race ? `Carrera ${c.race}` : '¡Elegimos a los pilotos!'; out.small = c.champion ? 'Campeón' : c.phase === 'bets' ? 'El público elige a qué piloto apoyar' : '';
     if (left.length) out.lines.push(`${left.length} ${left.length === 1 ? 'piloto' : 'pilotos'} en carrera: ${left.map((r) => r.name).join(' · ')}`);
   } else if (st === 'desafio') {
     const d = db.desafio || {};
