@@ -15,7 +15,7 @@
     'Subimos a <b>5 pilotos</b> al escenario, uno por equipo (<b>N°1 a N°5</b>): cada uno corre su auto <b>tocando su celular lo más rápido que pueda</b>.',
     'Todos parten con <b>1.000 puntos</b> y, antes de cada carrera, eligen <b>a qué piloto apoyan</b> (su equipo). Se puede <b>cambiar de piloto</b> antes de cada carrera.',
     '<b>La barra:</b> durante la carrera, todo el equipo toca su celular y le da <b>hasta un 25 % de potencia</b> a su piloto. Cuenta el promedio del equipo: para el máximo, tienen que tocar todos.',
-    'Gana <b>el primero que llega a la meta</b>; <b>el último queda fuera</b>, hasta la final de 2. <b>El que gana una carrera parte 2 segundos antes</b> en la siguiente. Si tu equipo va último, con sus toques puede recibir un <b>turbo</b>.',
+    'Gana <b>el primero que llega a la meta</b>; <b>el último queda fuera</b>, hasta la final de 2. <b>El que gana una carrera parte 2 segundos antes</b> en la siguiente. Con sus toques, <b>cada equipo junta un turbo</b> para su piloto.',
     'Puntos para <b>cada persona del equipo</b> y para su piloto: carrera 1, <b>300, 200 y 100</b> (1.º, 2.º y 3.º); carrera 2, <b>400, 250 y 100</b>; carrera 3, <b>600 y 300</b>; la final, <b>1.000</b> al ganador. Si tu equipo pierde, no pierdes puntos.',
     'Al final gana <b>el piloto campeón</b> y también <b>la persona del público con más puntos</b> (si empatan, la que tocó más veces para su equipo).',
   ];
@@ -440,6 +440,114 @@
   const qrBox = () => `<div class="cr-qr">${qr(joinUrl())}<b><span>Escanea el código QR</span><span>con tu celular</span></b></div>`;
   const sayOf = (st) => (st.phase === 'race' && st.run ? (st.run.say ? st.run.say.text : '') : st.phase === 'bets' ? (st.betsOpen ? '¡Elige a qué piloto apoyas desde tu celular!' : '¡Ya largan!') : '');
 
+  // ---------- Sonidos de El Gran Premio (Cote, 12 dic: «Quiero que el juego le pongas sonidos… Sonidos de auto…
+  // una canción como de juego electrónico como de los 90») ----------
+  // Todo se arma en el navegador (WebAudio), sin archivos: una canción propia en el estilo de las consolas de los 90
+  // (ondas cuadradas y triangulares, sin copiar ninguna canción), el motor de cada auto (sube con su velocidad),
+  // el silbido del turbo y el chirrido de los roces. Suena solo en el tablero con «Activar sonido» (como los demás sonidos).
+  const crSound = () => {
+    let ctx = null; let bus = null; let mus = null; let eng = null; let tick = 0; let step = 0; let nextAt = 0;
+    const cars = {}; let roceSeen = 0; let turboSeen = {}; let st = null; let musVol = 0;
+    const get = () => {
+      if (ctx) return ctx;
+      if (typeof sfx === 'undefined' || !sfx.ready()) return null;
+      ctx = sfx.unlock(); if (!ctx) return null;
+      bus = ctx.createGain(); bus.gain.value = 1.5; bus.connect(ctx.destination);
+      mus = ctx.createGain(); mus.gain.value = 0; mus.connect(bus);
+      eng = ctx.createGain(); eng.gain.value = 0; eng.connect(bus);
+      return ctx;
+    };
+    // Una nota de la canción (onda, frecuencia, inicio, duración, volumen)
+    const tone = (type, f, t, d, v) => {
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.008);
+      g.gain.setValueAtTime(v, t + d * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g).connect(mus); o.start(t); o.stop(t + d + 0.02);
+    };
+    let noiseBuf = null;
+    const noise = (t, d, v, freq, out, q) => {
+      if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const a = noiseBuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
+      const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(freq, t); f.Q.value = q || 1;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      s.connect(f).connect(g).connect(out || mus); s.start(t); s.stop(t + d + 0.02);
+      return f;
+    };
+    // La canción: 150 pulsos por minuto, en La menor, 4 acordes (Am, F, C, G) de 2 compases cada uno, en semicorcheas.
+    // Bajo en triangular que salta de octava, arpegio en cuadrada, melodía propia y batería de ruido.
+    const hz = (n) => 440 * Math.pow(2, (n - 69) / 12); // nota MIDI → Hz
+    const CH = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]; // Am, F, C, G
+    const MEL = [ // 32 semicorcheas por acorde (2 compases); 0 = silencio
+      [76, 0, 76, 79, 0, 81, 79, 76, 74, 0, 72, 0, 74, 76, 0, 0, 76, 0, 79, 0, 81, 0, 84, 83, 81, 0, 79, 0, 76, 0, 0, 0],
+      [77, 0, 77, 76, 0, 74, 72, 0, 72, 74, 76, 0, 77, 0, 81, 0, 81, 0, 79, 77, 76, 0, 74, 0, 72, 0, 74, 0, 76, 0, 0, 0],
+      [79, 0, 79, 81, 0, 79, 76, 0, 72, 0, 76, 79, 84, 0, 83, 0, 84, 0, 83, 81, 79, 0, 76, 0, 79, 0, 76, 0, 72, 0, 0, 0],
+      [79, 0, 81, 83, 0, 86, 83, 0, 79, 0, 74, 0, 79, 81, 83, 0, 86, 0, 88, 0, 86, 0, 83, 0, 81, 0, 79, 0, 83, 0, 86, 0],
+    ];
+    const SIXT = 60 / 150 / 4;
+    const schedule = () => {
+      while (nextAt < ctx.currentTime + 0.25) {
+        const t = nextAt; const ci = Math.floor(step / 32) % 4; const i = step % 32; const ch = CH[ci];
+        if (i % 2 === 0) tone('triangle', hz(ch[0] - 12 + (i % 4 === 2 ? 12 : 0)), t, SIXT * 1.8, 0.32); // bajo
+        tone('square', hz(ch[i % 3] + 12), t, SIXT * 0.9, 0.035); // arpegio
+        const m = MEL[ci][i]; if (m) tone('square', hz(m), t, SIXT * (MEL[ci][i + 1] === 0 ? 1.9 : 0.95), 0.07); // melodía
+        if (i % 8 === 0) { const o = ctx.createOscillator(); const g = ctx.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14); o.connect(g).connect(mus); o.start(t); o.stop(t + 0.16); } // bombo
+        if (i % 8 === 4) noise(t, 0.11, 0.25, 1800, mus, 0.7); // caja
+        if (i % 2 === 1) noise(t, 0.03, 0.08, 9000, mus, 1.5); // platillo cerrado
+        nextAt += SIXT; step++;
+      }
+    };
+    // Motor de un auto: dos dientes de sierra desafinados con un filtro; el tono sube con la velocidad
+    const engine = (h) => {
+      const o1 = ctx.createOscillator(); const o2 = ctx.createOscillator(); const f = ctx.createBiquadFilter(); const g = ctx.createGain();
+      o1.type = 'sawtooth'; o2.type = 'sawtooth'; f.type = 'lowpass'; f.Q.value = 4; g.gain.value = 0;
+      o1.connect(f); o2.connect(f); f.connect(g).connect(eng); o1.start(); o2.start();
+      return { o1, o2, f, g, base: 46 + h * 3 };
+    };
+    const setVol = (node, v, s) => { node.gain.cancelScheduledValues(ctx.currentTime); node.gain.setTargetAtTime(v, ctx.currentTime, s || 0.15); };
+    const loop = () => {
+      if (!st || !get()) return;
+      const now = snow();
+      const racing = st.phase === 'race' && st.run && !st.run.fin && now >= st.run.start - ((st.run.early && st.run.early.seg) || 0) * 1000;
+      const counting = st.phase === 'race' && st.run && now < st.run.start;
+      // Música: suave mientras se elige piloto y entre carreras, baja durante la carrera para que se oigan los motores
+      const mv = counting ? 0 : racing ? 0.25 : 0.55;
+      if (mv !== musVol) { musVol = mv; setVol(mus, mv, 0.4); }
+      if (mv > 0) { if (nextAt < ctx.currentTime) { nextAt = ctx.currentTime + 0.05; } schedule(); } else nextAt = 0;
+      // Motores
+      setVol(eng, racing ? 1 : 0, racing ? 0.2 : 0.6);
+      for (const h of st.horses) {
+        const c = cars[h.horse] || (cars[h.horse] = engine(h.horse));
+        const v = racing && !h.out ? Math.max(0, h.v || 0) : 0;
+        const f0 = c.base + v * 11 + (h.turbo ? 30 : 0);
+        c.o1.frequency.setTargetAtTime(f0, ctx.currentTime, 0.12); c.o2.frequency.setTargetAtTime(f0 * 1.012, ctx.currentTime, 0.12);
+        c.f.frequency.setTargetAtTime(380 + v * 110 + (h.turbo ? 600 : 0), ctx.currentTime, 0.12);
+        c.g.gain.setTargetAtTime(v > 0.2 ? 0.045 : 0, ctx.currentTime, 0.2);
+        // Turbo: un silbido que sube
+        const tk = `${st.race}:${h.turbos}`;
+        if (h.turbos && turboSeen[h.horse] !== tk) { if (turboSeen[h.horse] != null && racing) { const fl = noise(ctx.currentTime, 1.2, 0.35, 600, bus, 2); fl.frequency.exponentialRampToValueAtTime(5000, ctx.currentTime + 1.1); } turboSeen[h.horse] = tk; }
+        if (!h.turbos) turboSeen[h.horse] = `${st.race}:0`;
+      }
+      // Roce: chirrido de neumáticos y golpe metálico
+      for (const rc of (racing && st.run.roces) || []) if (rc.at > roceSeen) {
+        roceSeen = rc.at; const t = ctx.currentTime;
+        noise(t, 0.5, 0.3, 2600, bus, 6); noise(t + 0.05, 0.35, 0.2, 3400, bus, 8);
+        const o = ctx.createOscillator(); const g = ctx.createGain(); o.type = 'square'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.12);
+        g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15); o.connect(g).connect(bus); o.start(t); o.stop(t + 0.17);
+      }
+    };
+    tick = setInterval(loop, 100);
+    return {
+      set: (s) => { st = s; },
+      stop: () => {
+        clearInterval(tick);
+        if (!ctx) return;
+        setVol(mus, 0, 0.1); setVol(eng, 0, 0.1);
+        setTimeout(() => { try { for (const k in cars) { cars[k].o1.stop(); cars[k].o2.stop(); } bus.disconnect(); } catch (e) { /* ya cerrado */ } }, 500);
+      },
+    };
+  };
+
   // ---------- Tablero del local y pantalla de pie ----------
   views.carreraFull = async () => {
     app.innerHTML = '<div id="cr"><div class="cr-in"></div><div class="cr-count" data-count></div></div>';
@@ -447,8 +555,9 @@
     const box = $('#cr'); const inf = box.querySelector('.cr-in');
     const hip = hippodrome(box, 'full', (g) => { setInfield(inf, g); fitBox(inf); });
     let shell = ''; let st0 = null; let saidAt = 0; let wonKey = '';
+    const snd = crSound();
     const paint = (st) => {
-      st0 = st; hip.set(st);
+      st0 = st; hip.set(st); snd.set(st);
       box.className = `th-${st.venue} ph-${st.phase}`;
       const rk = ranks(st);
       const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
@@ -473,7 +582,7 @@
     };
     const stopCount = countdown(() => st0, box.querySelector('[data-count]'), true);
     const stop = follow(paint);
-    return () => { stop(); stopCount(); hip.stop(); document.body.classList.remove('cr-on'); };
+    return () => { stop(); stopCount(); hip.stop(); snd.stop(); document.body.classList.remove('cr-on'); };
   };
 
   // ---------- GC de OBS: la pista alrededor y el centro libre para la cámara ----------
@@ -512,7 +621,7 @@
   const CFG_LABELS = [
     ['apuestaSeg', 'Tiempo para elegir o cambiar de piloto (segundos; 0 = sin reloj)'], ['ventajaSeg', 'Ventaja del que ganó la carrera anterior (segundos antes; 0 = sin ventaja)'], ['metaToques', 'Largo de la carrera (toques del piloto; 400 ≈ un minuto)'], ['vueltas', 'Vueltas a la pista en cada carrera'], ['topeSeg', 'Tope de seguridad de cada carrera (segundos; 0 = sin tope)'],
     ['barraPct', 'La barra: potencia extra máxima (%)'], ['barraToques', 'La barra: toques por segundo por persona del equipo para el máximo'],
-    ['turboToques', 'Toques del equipo para el turbo'], ['turboCuerpos', 'Lo que avanza el turbo (largos de auto)'], ['turboSeg', 'En cuántos segundos avanza'], ['turbosPorCarrera', 'Turbos por equipo en cada carrera'], ['cuerpoToques', 'Un largo de auto (toques)'],
+    ['turboToques', 'Toques mínimos del equipo para el turbo'], ['turboPorPersona', 'Toques por persona del equipo para el turbo'], ['turboCuerpos', 'Lo que avanza el turbo (largos de auto)'], ['turboSeg', 'En cuántos segundos avanza'], ['turbosPorCarrera', 'Turbos por equipo en cada carrera'], ['cuerpoToques', 'Un largo de auto (toques)'],
   ];
   views.carreractl = async () => {
     if (!(await isAdmin())) return viewLogin();
@@ -541,7 +650,7 @@
         const pct = Math.round((st.run.lead / (st.meta || 400)) * 100);
         const nv = Math.max(1, Math.round((st.cfg && st.cfg.vueltas) || 1));
         body = `<div class="cr-now"><small>${esc(raceName(st))} · ${ms > 0 ? `largan en <span data-crleft>${Math.ceil(ms / 1000)}</span> s` : (nv > 1 ? `el primero va en la vuelta ${Math.min(nv, Math.floor(pct * nv / 100) + 1)} de ${nv} (${pct} % de la carrera)` : `el primero lleva el ${pct} % de la carrera`)}</small><b>${esc(st.run.say ? st.run.say.text : '¡Corren!')}</b></div>
-          <div class="cr-plist">${order.map((h, i) => `<p style="--c:${h.color}" class="${st.run.last === h.horse ? 'last' : ''}"><em>${i + 1}.º</em><b>${esc(h.hname)}</b><span>${esc(h.name)}</span><i>${dec(h.tps)} t/s · barra +${h.barra} %${h.turbo ? ' 🔥' : ''}</i>${st.run.last === h.horse ? `<small>Va último · toques del público para el turbo: ${h.tp} de ${st.cfg.turboToques}</small>` : ''}</p>`).join('')}</div>
+          <div class="cr-plist">${order.map((h, i) => `<p style="--c:${h.color}" class="${st.run.last === h.horse ? 'last' : ''}"><em>${i + 1}.º</em><b>${esc(h.hname)}</b><span>${esc(h.name)}</span><i>${dec(h.tps)} t/s · barra +${h.barra} %${h.turbo ? ' 🔥' : ''}</i><small>${h.turbos >= (st.cfg.turbosPorCarrera || 0) ? '🔥 Turbo usado' : `Turbo del público: ${h.tp} de ${h.need} toques`}</small></p>`).join('')}</div>
           <button type="button" data-cr="stop">⏹ Terminar la carrera ahora (con el orden de este momento)</button>`;
       } else if (st.phase === 'result' && st.last) {
         const w = st.last.order[0];
@@ -585,7 +694,7 @@
 
   // ---------- Celular ----------
   // El piloto: un botón grande «¡CORRE!» con sus toques por segundo. El público: elige su equipo (se puede cambiar entre
-  // carreras) y, durante la carrera, toca para darle barra; si va último, los mismos toques juntan para el turbo.
+  // carreras) y, durante la carrera, toca para darle barra; los mismos toques juntan para el turbo de su piloto.
   let pShown = ''; let busy = false; let taps = 0; let sent = -1; let tapRace = ''; let tapTimer = 0; let pst = null; let fan = null;
   let hits = []; let phip = null; let fastT = 0; let lastSend = 0; let roceSeen = 0;
   // mis toques por segundo: promedio de los últimos 5 s (Cote: «el promedio de los últimos cinco segundos»)
@@ -642,9 +751,9 @@
         body = `<div class="pcr-go" style="--c:${rider.color}"><p data-cd></p>${early}<button type="button" class="pcr-tap" data-tap><b>¡CORRE!</b><span>${esc(rider.hname)}</span><i><b data-mytps>0</b> toques por segundo</i></button><p class="pep-hint">Tu barra: <b data-mybarra>+${rider.barra} %</b> de potencia</p></div>`;
       } else if (st.phase === 'race') {
         track = true;
-        const isLast = cheer && st.run && st.run.last === cheer.horse && cheer.turbos < (st.cfg.turbosPorCarrera || 0);
+        const isLast = cheer && cheer.turbos < (st.cfg.turbosPorCarrera || 0); // todavía puede juntar su turbo (todos los equipos)
         body = `<p class="pvote-ask">${esc(raceName(st))}<b data-say>${esc(st.run && st.run.say ? st.run.say.text : '¡Mira la pantalla!')}</b></p><div class="pcr-track"></div>
-          ${cheer ? `<button type="button" class="pcr-cheer ${isLast ? 'pcr-turbo' : ''}" data-cheer style="--c:${cheer.color}"><b>${isLast ? `🔥 ¡${esc(cheer.hname)} va último!` : `📣 ¡Dale, ${esc(cheer.hname)}!`}</b><span>${isLast ? 'Toca rápido: con los toques de tu equipo le das turbo' : 'Toca rápido: tu barra le da potencia a tu piloto'}</span><em>Barra <b data-mybarra>+${cheer.barra} %</b></em>${isLast ? `<i style="width:${Math.min(100, (cheer.tp / st.cfg.turboToques) * 100)}%"></i>` : ''}</button>`
+          ${cheer ? `<button type="button" class="pcr-cheer ${isLast ? 'pcr-turbo' : ''}" data-cheer style="--c:${cheer.color}"><b>${isLast ? `🔥 ¡Turbo para ${esc(cheer.hname)}!` : `📣 ¡Dale, ${esc(cheer.hname)}!`}</b><span>${isLast ? 'Toca rápido: tu equipo le da potencia y junta su turbo' : 'Toca rápido: tu barra le da potencia a tu piloto'}</span><em>Barra <b data-mybarra>+${cheer.barra} %</b></em>${isLast ? `<i style="width:${Math.min(100, (cheer.tp / (cheer.need || st.cfg.turboToques)) * 100)}%"></i>` : ''}</button>`
             : `<p class="pvote-ask"><b>¿A qué piloto apoyas?</b></p><div class="pcr-horses">${st.horses.filter((h) => !h.out).map((h) => `<button type="button" data-fan="${h.horse}" style="--c:${h.color}"><b>${esc(h.hname)}</b><span>${esc(h.name)}</span></button>`).join('')}</div>`}`;
       } else if (st.phase === 'result' && st.last) {
         const w = st.last.order[0]; const out = st.last.out != null ? st.last.order.find((o) => o.horse === st.last.out) : null;

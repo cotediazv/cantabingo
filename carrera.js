@@ -15,7 +15,9 @@
 //   5) Al final: gana el piloto con más puntos (siempre es el que gana la final) y la persona del público con más puntos.
 //      Si empatan en puntos (pasa seguido: todos los del mismo equipo suman lo mismo), gana quien tocó más veces para su
 //      equipo en toda la noche, y si siguen iguales, por sorteo; la pantalla dice por qué ganó.
-//   6) Turbo del público: cuando un auto va último, los toques de su equipo también juntan para un turbo corto.
+//   6) Turbo del público: los toques de cada equipo juntan para un turbo corto de su piloto (todos los equipos, no solo el
+//      último; Cote, 12 dic: «el público le va dando potencia extra a los participantes… a todos, no solamente al último»).
+//      Lo que hay que juntar crece con el tamaño del equipo (como la barra, que cuenta el promedio): un equipo chico no queda atrás.
 //   7) Se mide en vivo cuántos toques por segundo hace cada piloto (promedio de los últimos 5 s).
 // Lo que Cote no definió queda en la configuración del panel (`cfg`), con valores por defecto (ver CFG).
 // En el código: cada auto sigue llamándose `horse` y la fase de elegir equipo, `bets`.
@@ -50,14 +52,15 @@ const CFG = {
   cuerpoToques: 10, // un largo de auto = 10 toques (medida del turbo)
   barraPct: 25, // Cote: «la barra» da hasta un 25 % de potencia extra
   barraToques: 4, // toques por segundo POR PERSONA del equipo para llegar al máximo (Cote: con 10 o con 100 personas el máximo es el mismo)
-  turboToques: 40, // toques del equipo (sumando a todos) para el turbo
+  turboToques: 40, // toques mínimos del equipo (sumando a todos) para el turbo
+  turboPorPersona: 20, // y, si el equipo es grande, estos toques por cada persona del equipo
   turboCuerpos: 1.5, // lo que avanza el auto con el turbo (largos de auto)
   turboSeg: 3, // en cuánto tiempo lo avanza
   turbosPorCarrera: 1, // turbos por auto en cada carrera
   ventajaSeg: 2, // Cote: el que ganó la carrera anterior parte antes en la siguiente («por ejemplo 2 segundos antes»)
   tabla: TABLA, // los puntos por lugar de cada carrera
 };
-const LIM = { apuestaSeg: [0, 300], topeSeg: [0, 600], metaToques: [Number(process.env.CARRERA_MIN_META) || 60, 2000] /* más corta solo en las pruebas */, barraPct: [0, 100], barraToques: [1, 20], vueltas: [1, 10], cuerpoToques: [1, 50], turboToques: [5, 1000], turboCuerpos: [0, 10], turboSeg: [1, 10], turbosPorCarrera: [0, 5], ventajaSeg: [0, 10] };
+const LIM = { apuestaSeg: [0, 300], topeSeg: [0, 600], metaToques: [Number(process.env.CARRERA_MIN_META) || 60, 2000] /* más corta solo en las pruebas */, barraPct: [0, 100], barraToques: [1, 20], vueltas: [1, 10], cuerpoToques: [1, 50], turboToques: [5, 1000], turboPorPersona: [1, 200], turboCuerpos: [0, 10], turboSeg: [1, 10], turbosPorCarrera: [0, 5], ventajaSeg: [0, 10] };
 
 module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false, app, db, save, requireAdmin, fail, setStage, festejo = () => {}, findPlayer, playersOf = () => ({}), notify = () => {}, venue = () => 'frida' }) {
   const blank = (cfg) => ({ rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, betsUntil: 0, run: null, results: [], champion: null, best: null, cfg: fixCfg({ ...CFG, ...(cfg || {}) }) });
@@ -112,6 +115,8 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
   };
   // Los que forman el equipo de un auto (los que le apostaron y los que lo eligieron para alentar)
   const teamOf = (run, horse) => Object.values(run.sup).filter((h) => h === horse).length;
+  // Toques que junta un equipo para su turbo: crece con las personas del equipo
+  const needOf = (c, run, horse) => Math.max(c.turboToques, c.turboPorPersona * teamOf(run, horse));
   // La barra: % de potencia extra según el promedio de toques POR PERSONA del equipo (Cote: «el 25 % se lo entrega al
   // 100 % de quienes conforman el equipo… si hay menos personas, es mucho más relevante el aporte de cada una»)
   const barraOf = (s, horse, now) => {
@@ -250,6 +255,7 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
       sup: run ? teamOf(run, r.horse) : teamSize(s, r.horse), // cuántos forman su equipo
       turbos: run ? (run.turbo[r.horse] || []).length : 0,
       tp: run ? run.tpool[r.horse] || 0 : 0,
+      need: run ? needOf(c, run, r.horse) : c.turboToques, // toques que tiene que juntar su equipo para el turbo
       token: host ? r.token : undefined,
     };
   };
@@ -270,7 +276,7 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     const myTeam = token ? (run && run.sup[token] != null ? run.sup[token] : s.team[token] != null ? s.team[token] : null) : null;
     return {
       test: true, rev: s.rev, gen: s.gen, venue: venue(), phase: s.phase, race: s.race, races: s.races || Math.max(1, s.riders.length - 1), now,
-      start: START, cfg: host ? c : { topeSeg: c.topeSeg, turboToques: c.turboToques, turboCuerpos: c.turboCuerpos, cuerpoToques: c.cuerpoToques, turbosPorCarrera: c.turbosPorCarrera, barraPct: c.barraPct, barraToques: c.barraToques, vueltas: c.vueltas },
+      start: START, cfg: host ? c : { topeSeg: c.topeSeg, turboToques: c.turboToques, turboPorPersona: c.turboPorPersona, turboCuerpos: c.turboCuerpos, cuerpoToques: c.cuerpoToques, turbosPorCarrera: c.turbosPorCarrera, barraPct: c.barraPct, barraToques: c.barraToques, vueltas: c.vueltas },
       row: s.riders.length ? rowOf(s, next) : [], // los puntos por lugar de la carrera que viene (o la que corre)
       horses, betsUntil: s.phase === 'bets' ? s.betsUntil : 0, betsOpen: s.phase === 'bets' && (!s.betsUntil || now < s.betsUntil),
       inTeams: Object.keys(s.team).length, people: players.length,
@@ -333,7 +339,7 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     return res.json({ ok: true, team: horse });
   });
 
-  // Toques: el piloto corre su auto; su equipo le da potencia (la barra) y, si va último, el turbo.
+  // Toques: el piloto corre su auto; su equipo le da potencia (la barra) y junta su turbo.
   // El celular manda la cuenta total de toques de esta carrera (`n`), cada cuarto de segundo, no un aviso por toque.
   app.post('/api/carrera/tap', (req, res) => {
     const b = req.body || {}; const s = g(); const token = String(b.token || ''); const now = Date.now();
@@ -370,16 +376,17 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     const delta = run.ttaps[token] - prev;
     if (delta) { (run.sw[horse] ||= []).push([now, delta]); const w = s.wallets[token]; if (w) w.taps = (w.taps || 0) + delta; }
     const out = { ok: true, horse, barra: Math.round(barraOf(s, horse, now)) };
-    // Turbo: si ese auto va último, los mismos toques juntan para el turbo
-    const lastH = lastOf(s, now); out.last = lastH;
-    if (lastH !== horse || (run.turbo[horse] || []).length >= c.turbosPorCarrera) return res.json(out);
+    // Turbo: los mismos toques juntan para el turbo de su piloto (todos los equipos)
+    out.last = lastOf(s, now);
+    const need = needOf(c, run, horse);
+    if ((run.turbo[horse] || []).length >= c.turbosPorCarrera) return res.json(out);
     run.tpool[horse] = (run.tpool[horse] || 0) + delta;
-    if (run.tpool[horse] >= c.turboToques) {
+    if (run.tpool[horse] >= need) {
       run.tpool[horse] = 0;
       (run.turbo[horse] ||= []).push(now);
       say(s, `¡Turbo para ${HORSES[horse].name}!`, now);
     }
-    return res.json({ ...out, tp: run.tpool[horse] || 0, need: c.turboToques });
+    return res.json({ ...out, tp: run.tpool[horse] || 0, need });
   });
 
   // ---------- El panel del animador ----------

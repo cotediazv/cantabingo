@@ -11,7 +11,7 @@
 //   - Votación del juego: votan por un juego.
 //   - El último en pie: contestan cada pregunta.
 //   - El Gran Premio: algunas piden ser piloto, eligen equipo (y a veces se cambian), los pilotos virtuales tocan su
-//     botón y el público toca para darle barra a su equipo (y turbo si va último).
+//     botón y el público toca para darle barra a su equipo (y su turbo).
 //   - ¿Quién quiere ser ganador?: contestan la Trivia del Ganador (4 alternativas, antes de la respuesta definitiva).
 // No piden canciones de karaoke (eso escribiría en la planilla real del local). No quedan en el registro de clientes ni
 // en los registros de conectados. Al cerrar la sala, desaparecen.
