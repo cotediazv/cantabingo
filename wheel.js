@@ -274,16 +274,9 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
         w.rankShow = b.on !== false; if (w.rankShow) w.plays = []; return null; // botón «Desplegar ranking»: top 10 de la Trivia en pantalla y en el GC (cuenta 2 rondas de nuevo)
       case 'pause': settle(w); return null;
       case 'turn': remember(w); settle(w); w.onScreen = false; w.ready = false; endTurn(w); w.turn = (w.turn + 1) % w.players.length; return null;
-      case 'select': {
-        const i = clamp(b.index, 0, w.letters.length - 1, -1);
-        const p = w.players[clamp(b.player, 0, w.players.length - 1, w.turn)];
-        if (i < 0) return 'Letra no válida';
-        remember(w);
-        if (!OPEN(p.status[i])) p.status[i] = 'pending'; // reabrir una letra para corregir
-        w.tieWinner = null; w.winAccepted = false;
-        p.current = i;
-        return null;
-      }
+      case 'select': // Cote (12 dic): un toque sin querer en la rueda del panel saltó las letras hasta la Q («no debería existir
+        // esa opción»). El panel ya no deja tocar la rueda y aquí se rechaza también para los paneles abiertos de antes.
+        return 'Elegir la letra tocando la rueda ya no existe: para corregir usa «⬅️ Un paso atrás»';
       case 'undo': {
         const last = w.history.pop();
         if (!last) return 'No hay nada que deshacer';
