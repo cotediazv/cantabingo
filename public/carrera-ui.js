@@ -15,7 +15,7 @@
     'Subimos a <b>5 pilotos</b> al escenario, uno por equipo (<b>N°1 a N°5</b>): cada uno corre su auto <b>tocando su celular lo más rápido que pueda</b>.',
     'Todos parten con <b>1.000 puntos</b> y eligen <b>uno de los 5 equipos</b>. Se puede <b>cambiar de equipo</b> antes de cada carrera.',
     '<b>La barra:</b> durante la carrera, todo el equipo toca su celular y le da <b>hasta un 25 % de potencia</b> a su piloto. Cuenta el promedio del equipo: para el máximo, tienen que tocar todos.',
-    'Gana <b>el primero que llega a la meta</b>; <b>el último queda fuera</b>, hasta la final de 2. Si tu equipo va último, con sus toques puede recibir un <b>turbo</b>.',
+    'Gana <b>el primero que llega a la meta</b>; <b>el último queda fuera</b>, hasta la final de 2. <b>El que gana una carrera parte 2 segundos antes</b> en la siguiente. Si tu equipo va último, con sus toques puede recibir un <b>turbo</b>.',
     'Puntos para <b>cada persona del equipo</b> y para su piloto: carrera 1, <b>300, 200 y 100</b> (1.º, 2.º y 3.º); carrera 2, <b>400, 250 y 100</b>; carrera 3, <b>600 y 300</b>; la final, <b>1.000</b> al ganador. Si tu equipo pierde, no pierdes puntos.',
     'Al final gana <b>el piloto campeón</b> y también <b>la persona del público con más puntos</b> (si empatan, la que tocó más veces para su equipo).',
   ];
@@ -208,7 +208,7 @@
       for (const h of st.horses) if (!h.out) out[h.horse] = Math.min(meta(), st.phase === 'race' ? h.d : h.adv * ((st.cfg && st.cfg.cuerpoToques) || 10));
       return out;
     };
-    const live = () => st && st.phase === 'race' && st.run && !st.run.fin && snow() >= st.run.start;
+    const live = () => st && st.phase === 'race' && st.run && !st.run.fin && snow() >= (st.run.early ? st.run.early.at : st.run.start); // el ganador de la anterior parte antes
     const frame = (t) => {
       raf = 0; if (!g || !st) return;
       if (lite && t - lastFrame < 32) { raf = requestAnimationFrame(frame); return; } // los monitores livianos, a 30 cuadros
@@ -241,8 +241,30 @@
         return { h, p: pointAt(laneRect(g, h.horse), f) };
       });
       const wpx = g.lw * (mode === 'phone' ? 1.05 : 0.95);
+      // Roces: los dos autos se tocan (se acercan un poco de lado) y saltan chispas entre ellos, alrededor de 1 s
+      const now = snow(); const sparks = [];
+      for (const rc of (st.phase === 'race' && st.run && st.run.roces) || []) {
+        const age = now - rc.at; if (age < 0 || age > 1100) continue;
+        const A = drawn.find((x) => x.h.horse === rc.a); const B = drawn.find((x) => x.h.horse === rc.b); if (!A || !B) continue;
+        const k = 0.2 * Math.sin((age / 1100) * Math.PI) * (1 + 0.25 * Math.sin(age / 35)); // un toque con temblor
+        const dx = B.p.x - A.p.x; const dy = B.p.y - A.p.y;
+        A.p = { ...A.p, x: A.p.x + dx * k, y: A.p.y + dy * k }; B.p = { ...B.p, x: B.p.x - dx * k, y: B.p.y - dy * k };
+        sparks.push({ x: (A.p.x + B.p.x) / 2, y: (A.p.y + B.p.y) / 2, age, seed: rc.at % 997 });
+      }
       for (const { h, p } of drawn) drawCar(fctx, p.x, p.y, p.h, carSprite(h.color, h.horse + 1, wpx, fdpr), { glow: st.phase === 'race' ? (h.barra || 0) / 25 : 0, turbo: h.turbo });
-      if (mode === 'phone') return;
+      const drawSparks = () => { for (const sp of sparks) { // chispas: rayitas amarillas y blancas que salen del punto de contacto (encima de todo)
+        const n = 9; const len = g.lw * (0.55 + 0.7 * (sp.age / 1100)); fctx.save(); fctx.lineCap = 'round'; fctx.lineWidth = Math.max(2, g.lw * 0.1);
+        for (let i = 0; i < n; i++) {
+          const a = ((sp.seed * 7 + i * 137 + Math.floor(sp.age / 90) * 53) % 360) * (Math.PI / 180); const l = len * (0.5 + ((i * 31 + sp.seed) % 10) / 20);
+          fctx.strokeStyle = i % 3 ? '#ffd84d' : '#ffffff'; fctx.globalAlpha = 1 - sp.age / 1100;
+          fctx.beginPath(); fctx.moveTo(sp.x + Math.cos(a) * l * 0.3, sp.y + Math.sin(a) * l * 0.3); fctx.lineTo(sp.x + Math.cos(a) * l, sp.y + Math.sin(a) * l); fctx.stroke();
+        }
+        fctx.restore();
+      } };
+      if (mode === 'phone') { drawSparks(); return; }
+      paintTags(drawn, leadH); drawSparks();
+    };
+    const paintTags = (drawn, leadH) => {
       const px = Math.max(10, g.lw * 0.62);
       for (const { h, p } of drawn) {
         const nx = Math.sin(p.h); const ny = -Math.cos(p.h); // hacia adentro de la pista
@@ -488,7 +510,7 @@
 
   // ---------- Panel del animador ----------
   const CFG_LABELS = [
-    ['apuestaSeg', 'Tiempo para elegir o cambiar de equipo (segundos; 0 = sin reloj)'], ['metaToques', 'Largo de la carrera (toques del piloto; 400 ≈ un minuto)'], ['vueltas', 'Vueltas a la pista en cada carrera'], ['topeSeg', 'Tope de seguridad de cada carrera (segundos; 0 = sin tope)'],
+    ['apuestaSeg', 'Tiempo para elegir o cambiar de equipo (segundos; 0 = sin reloj)'], ['ventajaSeg', 'Ventaja del que ganó la carrera anterior (segundos antes; 0 = sin ventaja)'], ['metaToques', 'Largo de la carrera (toques del piloto; 400 ≈ un minuto)'], ['vueltas', 'Vueltas a la pista en cada carrera'], ['topeSeg', 'Tope de seguridad de cada carrera (segundos; 0 = sin tope)'],
     ['barraPct', 'La barra: potencia extra máxima (%)'], ['barraToques', 'La barra: toques por segundo por persona del equipo para el máximo'],
     ['turboToques', 'Toques del equipo para el turbo'], ['turboCuerpos', 'Lo que avanza el turbo (largos de auto)'], ['turboSeg', 'En cuántos segundos avanza'], ['turbosPorCarrera', 'Turbos por equipo en cada carrera'], ['cuerpoToques', 'Un largo de auto (toques)'],
   ];
@@ -565,9 +587,11 @@
   // El piloto: un botón grande «¡CORRE!» con sus toques por segundo. El público: elige su equipo (se puede cambiar entre
   // carreras) y, durante la carrera, toca para darle barra; si va último, los mismos toques juntan para el turbo.
   let pShown = ''; let busy = false; let taps = 0; let sent = -1; let tapRace = ''; let tapTimer = 0; let pst = null; let fan = null;
-  let hits = []; let phip = null; let fastT = 0; let lastSend = 0;
+  let hits = []; let phip = null; let fastT = 0; let lastSend = 0; let roceSeen = 0;
   // mis toques por segundo: promedio de los últimos 5 s (Cote: «el promedio de los últimos cinco segundos»)
-  const myTps = () => { const now = Date.now(); hits = hits.filter((t) => now - t < 5000); const st0 = pst && pst.run ? pst.run.start - skew : 0; const span = Math.max(1, Math.min(5, (now - (st0 || now - 5000)) / 1000)); return hits.length / span; };
+  // la largada de mi auto: el que ganó la carrera anterior (y su barra) parte antes
+  const myStart = () => { if (!pst || !pst.run) return 0; const e = pst.run.early; const me = pst.me || {}; const h = me.rider && !me.rider.out ? me.rider.horse : me.team != null ? me.team : fan; return e && e.horse === h ? e.at : pst.run.start; };
+  const myTps = () => { const now = Date.now(); hits = hits.filter((t) => now - t < 5000); const st0 = pst && pst.run ? myStart() - skew : 0; const span = Math.max(1, Math.min(5, (now - (st0 || now - 5000)) / 1000)); return hits.length / span; };
   const sendTaps = (sid, token) => {
     if (taps === sent && !(fan != null && sent < 0)) return;
     sent = taps;
@@ -589,6 +613,7 @@
       sync(st); pst = st;
       const me = st.me || {};
       const rider = me.rider && !me.rider.out ? st.horses.find((h) => h.horse === me.rider.horse) : null;
+      if (rider && st.run && st.run.roces) for (const rc of st.run.roces) if ((rc.a === rider.horse || rc.b === rider.horse) && rc.at > roceSeen) { roceSeen = rc.at; if (navigator.vibrate) navigator.vibrate(160); } // roce: vibra
       const raceKey = `${st.gen}:${st.race}`;
       if (raceKey !== tapRace) { tapRace = raceKey; taps = 0; sent = -1; hits = []; fan = null; }
       const wallet = rider || (me.rider && st.phase === 'done')
@@ -613,7 +638,8 @@
           <p class="pep-hint">Durante la carrera, toca tu celular para darle barra a tu equipo: ¡hasta un 25 % más de potencia!</p>`
           : `<p class="pvote-ask">${esc(raceName(st))}<b>¡Ya largan!</b></p>${myTeam || `<p class="pvote-ask"><b>¿De qué equipo eres?</b></p>${teamPicker(st, null)}`}`;
       } else if (st.phase === 'race' && rider) {
-        body = `<div class="pcr-go" style="--c:${rider.color}"><p data-cd></p><button type="button" class="pcr-tap" data-tap><b>¡CORRE!</b><span>${esc(rider.hname)}</span><i><b data-mytps>0</b> toques por segundo</i></button><p class="pep-hint">Tu barra: <b data-mybarra>+${rider.barra} %</b> de potencia</p></div>`;
+        const early = st.run && st.run.early && st.run.early.horse === rider.horse ? `<p class="pep-hint">🏁 <b>Sales ${String(st.run.early.seg).replace('.', ',')} s antes</b> por ganar la carrera anterior</p>` : '';
+        body = `<div class="pcr-go" style="--c:${rider.color}"><p data-cd></p>${early}<button type="button" class="pcr-tap" data-tap><b>¡CORRE!</b><span>${esc(rider.hname)}</span><i><b data-mytps>0</b> toques por segundo</i></button><p class="pep-hint">Tu barra: <b data-mybarra>+${rider.barra} %</b> de potencia</p></div>`;
       } else if (st.phase === 'race') {
         track = true;
         const isLast = cheer && st.run && st.run.last === cheer.horse && cheer.turbos < (st.cfg.turbosPorCarrera || 0);
@@ -651,7 +677,7 @@
       if (st.phase === 'race') tapTimer = setInterval(() => {
         // los toques se juntan: el piloto los manda cada 0,3 s y el público cada 0,7 s (con 200 personas tocando, el servidor no se ahoga)
         if ((rider || cheer) && Date.now() - lastSend >= (rider ? 300 : 700)) { lastSend = Date.now(); sendTaps(sid, token); }
-        const cd = box.querySelector('[data-cd]'); if (cd && pst && pst.run) { const ms = pst.run.start - snow(); const t = ms > 0 ? `Largan en ${Math.ceil(ms / 1000)}` : pst.run.fin ? '¡Llegaron!' : '¡Hasta la meta!'; if (cd.textContent !== t) cd.textContent = t; }
+        const cd = box.querySelector('[data-cd]'); if (cd && pst && pst.run) { const ms = myStart() - snow(); const t = ms > 0 ? `Largas en ${Math.ceil(ms / 1000)}` : pst.run.fin ? '¡Llegaron!' : '¡Hasta la meta!'; if (cd.textContent !== t) cd.textContent = t; }
         const mt = box.querySelector('[data-mytps]'); if (mt) { const v = dec(myTps()); if (mt.textContent !== v) mt.textContent = v; }
       }, 250);
       // Los toques: al apoyar el dedo (más rápido que el clic) y sin agrandar la pantalla
@@ -659,7 +685,7 @@
         const tap = e.target.closest('[data-tap],[data-cheer]');
         if (!tap) return;
         e.preventDefault();
-        if (!pst || !pst.run || snow() < pst.run.start || pst.run.fin) return;
+        if (!pst || !pst.run || snow() < myStart() || pst.run.fin) return;
         taps++; hits.push(Date.now());
         tap.classList.remove('hit'); void tap.offsetWidth; tap.classList.add('hit');
       };

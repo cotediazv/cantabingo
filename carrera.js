@@ -54,9 +54,10 @@ const CFG = {
   turboCuerpos: 1.5, // lo que avanza el auto con el turbo (largos de auto)
   turboSeg: 3, // en cuánto tiempo lo avanza
   turbosPorCarrera: 1, // turbos por auto en cada carrera
+  ventajaSeg: 2, // Cote: el que ganó la carrera anterior parte antes en la siguiente («por ejemplo 2 segundos antes»)
   tabla: TABLA, // los puntos por lugar de cada carrera
 };
-const LIM = { apuestaSeg: [0, 300], topeSeg: [0, 600], metaToques: [Number(process.env.CARRERA_MIN_META) || 60, 2000] /* más corta solo en las pruebas */, barraPct: [0, 100], barraToques: [1, 20], vueltas: [1, 10], cuerpoToques: [1, 50], turboToques: [5, 1000], turboCuerpos: [0, 10], turboSeg: [1, 10], turbosPorCarrera: [0, 5] };
+const LIM = { apuestaSeg: [0, 300], topeSeg: [0, 600], metaToques: [Number(process.env.CARRERA_MIN_META) || 60, 2000] /* más corta solo en las pruebas */, barraPct: [0, 100], barraToques: [1, 20], vueltas: [1, 10], cuerpoToques: [1, 50], turboToques: [5, 1000], turboCuerpos: [0, 10], turboSeg: [1, 10], turbosPorCarrera: [0, 5], ventajaSeg: [0, 10] };
 
 module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false, app, db, save, requireAdmin, fail, setStage, festejo = () => {}, findPlayer, playersOf = () => ({}), notify = () => {}, venue = () => 'frida' }) {
   const blank = (cfg) => ({ rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, betsUntil: 0, run: null, results: [], champion: null, best: null, cfg: fixCfg({ ...CFG, ...(cfg || {}) }) });
@@ -73,6 +74,25 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
   const rowOf = (s, race) => { const t = parseTabla(cfgOf(s).tabla) || parseTabla(TABLA); const races = s.races || Math.max(1, s.riders.length - 1); return t[Math.max(0, Math.min(t.length - 1, t.length - races + race - 1))] || []; };
 
   // ---------- La carrera ----------
+  // La salida de cada auto: el que ganó la carrera anterior sale `ventajaSeg` antes que los demás (run.early)
+  const startOf = (run, horse) => run.start - (run.early && run.early.horse === horse ? run.early.ms : 0);
+  // Roces (Cote: «que los autos se rocen cuando van pegados»): dos autos de carriles vecinos, lado a lado (menos de
+  // ROCE_TAPS de diferencia) y corriendo. Se ve en la pista (se tocan y saltan chispas), sale en el relato una vez por
+  // pareja y carrera, y vibra el celular de los dos pilotos. No cambia la velocidad de nadie.
+  const ROCE_TAPS = 1.5; const ROCE_GAP = 7000;
+  const roces = (s, now) => {
+    const run = s.run; if (!run || run.done || now < run.start + 3000) return;
+    run.roces = (run.roces || []).filter((x) => now - x.at < 1500);
+    const by = {}; for (const r of alive(s)) by[r.horse] = { d: distOf(s, r, now), v: velOf(s, r, now) };
+    for (const [k, a] of Object.entries(by)) {
+      const h = Number(k); const b = by[h + 1];
+      if (!b || !a.v || !b.v || Math.abs(a.d - b.d) > ROCE_TAPS) continue;
+      const key = `${h}-${h + 1}`; run.roceAt ||= {}; run.roceSaid ||= {};
+      if (now - (run.roceAt[key] || 0) < ROCE_GAP) continue;
+      run.roceAt[key] = now; run.roces.push({ a: h, b: h + 1, at: now });
+      if (!run.roceSaid[key] && now - ((run.say || {}).at || 0) > 3000) { run.roceSaid[key] = true; say(s, `¡Roce entre ${HORSES[h].name} y ${HORSES[h + 1].name}!`, now); }
+    }
+  };
   // Distancia de cada caballo, en toques: ventaja + toques del jinete + turbos del público (cada turbo avanza de a poco)
   // (con la potencia de la barra ya sumada a cada toque del jinete)
   const distOf = (s, r, now) => {
@@ -101,7 +121,7 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
   };
   // La velocidad de cada auto en toques por segundo (para que las pantallas lo muevan parejo entre una lectura y otra)
   const velOf = (s, r, now) => {
-    const run = s.run; const c = cfgOf(s); if (!run || run.done || r.out || now < run.start) return 0;
+    const run = s.run; const c = cfgOf(s); if (!run || run.done || r.out || now < startOf(run, r.horse)) return 0;
     const turbo = (run.turbo[r.horse] || []).some((at) => now >= at && now - at < c.turboSeg * 1000) ? (c.turboCuerpos * c.cuerpoToques) / c.turboSeg : 0;
     return rateOf(run.rw[r.token], now) * (1 + barraOf(s, r.horse, now) / 100) + turbo;
   };
@@ -124,10 +144,6 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     const meta = cfgOf(s).metaToques;
     const laps = Math.max(1, Math.round(cfgOf(s).vueltas || 1));
     if (!run.saidFinal && st[0].d >= (laps > 1 ? (meta * (laps - 1)) / laps : meta * 0.8)) { run.saidFinal = true; say(s, laps > 1 ? `¡Última vuelta! ${HORSES[lead].name} adelante` : `¡Recta final! ${HORSES[lead].name} adelante`, now); return; }
-    for (const x of st) { // la barra al máximo
-      const h = x.r.horse; const max = cfgOf(s).barraPct;
-      if (max && !run.saidBarra[h] && barraOf(s, h, now) >= max * 0.95 && sinceSay > 3000 && now > run.start + 4000) { run.saidBarra[h] = true; say(s, `¡La barra de ${HORSES[h].name} está a todo! +${Math.round(max)} %`, now); return; }
-    }
     if (lead !== run.lead && now > run.start + 2000 && st[0].d - (st[1] ? st[1].d : 0) >= 0.5 && sinceSay > 2500) {
       const back = run.lastAt[lead] && now - run.lastAt[lead] < 9000;
       run.lead = lead; say(s, back ? `¡${HORSES[lead].name} viene desde atrás y toma la punta!` : `¡${HORSES[lead].name} toma la punta!`, now); return;
@@ -169,9 +185,7 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     say(s, `¡${HORSES[win.horse].name} gana la carrera!`, end);
     if (final) {
       s.phase = 'done';
-      // El piloto campeón: el que suma más puntos (con esta tabla, siempre el que gana la final)
-      const pil = s.riders.slice().sort((a, b) => ((b.pts || 0) - (a.pts || 0)) || (Number(b.horse === win.horse) - Number(a.horse === win.horse)));
-      const ch = pil[0];
+      const ch = win; // el piloto campeón es el que gana la final (Cote)
       s.champion = { horse: ch.horse, name: ch.name, pts: ch.pts || 0 };
       s.best = bestOf(s);
       festejo('final');
@@ -203,6 +217,7 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
       const st = g(); const now = Date.now();
       if (st.phase !== 'race' || !st.run || st.run.done) { clearInterval(runTimer); runTimer = null; return; }
       if (checkEnd(st, now)) { clearInterval(runTimer); runTimer = null; return; }
+      roces(st, now);
       relato(st, now);
     }, 250);
     if (runTimer.unref) runTimer.unref();
@@ -229,7 +244,7 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
       nb: teamSize(s, r.horse), // cuántos eligieron ese equipo
       d: Math.round(distOf(s, r, now) * 10) / 10,
       turbo: run ? (run.turbo[r.horse] || []).some((at) => now >= at && now - at < c.turboSeg * 1000) : false,
-      tps: run && !r.out ? Math.round(rateOf(run.rw[r.token], now, AVG_MS, run.start) * 10) / 10 : 0, // toques por segundo del piloto: promedio de los últimos 5 s
+      tps: run && !r.out ? Math.round(rateOf(run.rw[r.token], now, AVG_MS, startOf(run, r.horse)) * 10) / 10 : 0, // toques por segundo del piloto: promedio de los últimos 5 s
       v: run ? Math.round(velOf(s, r, now) * 100) / 100 : 0, // velocidad (toques por segundo, con la barra y el turbo)
       barra: run && !r.out ? Math.round(barraOf(s, r.horse, now)) : 0, // % de potencia extra que le da su barra
       sup: run ? teamOf(run, r.horse) : teamSize(s, r.horse), // cuántos forman su equipo
@@ -259,7 +274,7 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
       row: s.riders.length ? rowOf(s, next) : [], // los puntos por lugar de la carrera que viene (o la que corre)
       horses, betsUntil: s.phase === 'bets' ? s.betsUntil : 0, betsOpen: s.phase === 'bets' && (!s.betsUntil || now < s.betsUntil),
       inTeams: Object.keys(s.team).length, people: players.length,
-      run: run ? { start: run.start, fin: run.fin || 0, tope: c.topeSeg ? run.start + c.topeSeg * 1000 : 0, lead: Math.round(Math.min(lead, c.metaToques) * 10) / 10, last: lastOf(s, now), say: run.say || null, people: Object.keys(run.sup).length } : null,
+      run: run ? { start: run.start, fin: run.fin || 0, tope: c.topeSeg ? run.start + c.topeSeg * 1000 : 0, lead: Math.round(Math.min(lead, c.metaToques) * 10) / 10, last: lastOf(s, now), say: run.say || null, people: Object.keys(run.sup).length, early: run.early ? { horse: run.early.horse, at: startOf(run, run.early.horse), seg: run.early.ms / 1000 } : null, roces: (run.roces || []).filter((x) => now - x.at < 1500) } : null,
       meta: c.metaToques,
       last: last ? { ...last, order: last.order.map((o) => ({ ...o, hname: HORSES[o.horse].name, color: HORSES[o.horse].color, place: placeOf(o.name) })) } : null,
       champion: s.champion ? { ...s.champion, hname: HORSES[s.champion.horse].name, color: HORSES[s.champion.horse].color, place: placeOf(s.champion.name) } : null,
@@ -327,10 +342,12 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     tick(s);
     const run = s.run;
     if (s.phase !== 'race' || !run || run.done) return res.json({ ok: false, phase: s.phase });
-    if (now < run.start) return res.json({ ok: false, wait: run.start - now });
-    const cap = Math.ceil(((now - run.start) / 1000) * MAX_RATE) + 3;
-    const n = Math.max(0, Math.floor(Number(b.n) || 0));
     const rider = alive(s).find((r) => r.token === token);
+    const own = rider ? rider.horse : run.sup[token]; // el que ganó la carrera anterior (y su barra) parte antes
+    const t0 = own != null ? startOf(run, own) : run.start;
+    if (now < t0) return res.json({ ok: false, wait: t0 - now });
+    const cap = Math.ceil(((now - t0) / 1000) * MAX_RATE) + 3;
+    const n = Math.max(0, Math.floor(Number(b.n) || 0));
     if (rider) {
       const prev = run.taps[token] || 0; run.taps[token] = Math.max(prev, Math.min(n, cap));
       const delta = run.taps[token] - prev;
@@ -360,7 +377,7 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     if (run.tpool[horse] >= c.turboToques) {
       run.tpool[horse] = 0;
       (run.turbo[horse] ||= []).push(now);
-      say(s, `¡Turbo para ${HORSES[horse].name}! Su equipo lo empuja`, now);
+      say(s, `¡Turbo para ${HORSES[horse].name}!`, now);
     }
     return res.json({ ...out, tp: run.tpool[horse] || 0, need: c.turboToques });
   });
@@ -409,10 +426,14 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
       const c = cfgOf(s); s.betsUntil = c.apuestaSeg ? now + c.apuestaSeg * 1000 : 0;
     } else if (action === 'go') { // largar: se cierran los equipos, cuenta regresiva y a correr hasta la meta
       if (s.phase !== 'bets') return fail(res, 409, 'Primero abre la elección de equipos');
-      const start = now + COUNT_MS;
+      const c = cfgOf(s); const prev = s.results[s.results.length - 1];
+      const ew = prev && c.ventajaSeg > 0 && alive(s).some((r) => r.horse === prev.winner) ? prev.winner : null; // ganó la anterior: parte antes
+      const ems = ew != null ? Math.round(c.ventajaSeg * 1000) : 0;
+      const start = now + (ems ? Math.max(COUNT_MS, ems + 1000) : COUNT_MS); // la cuenta alcanza para ver salir al de la ventaja
       s.betsUntil = 0;
       const sup = {}; for (const [t, h] of Object.entries(s.team)) if (alive(s).some((r) => r.horse === h) && !isRider(s, t)) sup[t] = h; // cada persona alienta a su equipo
-      s.run = { start, fin: 0, taps: {}, dist: {}, rw: {}, ttaps: {}, sup, sw: {}, tpool: {}, turbo: {}, reach: {}, lastAt: {}, saidBarra: {}, lead: null, adv: {}, say: { at: start, text: '¡Y largaron!' }, done: false };
+      s.run = { start, fin: 0, taps: {}, dist: {}, rw: {}, ttaps: {}, sup, sw: {}, tpool: {}, turbo: {}, reach: {}, lastAt: {}, lead: null, adv: {}, roces: [], roceAt: {}, roceSaid: {}, early: ew != null ? { horse: ew, ms: ems } : null,
+        say: ew != null ? { at: start - ems, text: `¡${HORSES[ew].name} ganó la anterior y parte ${String(c.ventajaSeg).replace('.', ',')} ${c.ventajaSeg === 1 ? 'segundo' : 'segundos'} antes!` } : { at: start, text: '¡Y largaron!' }, done: false };
       s.phase = 'race';
       runLoop();
     } else if (action === 'stop') { // terminar la carrera ahora, con el orden de este momento (si alguien dejó de tocar)

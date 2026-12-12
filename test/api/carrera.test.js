@@ -48,10 +48,26 @@ test('El Gran Premio: equipos, barra, puntos por lugar, piloto campeón y ganado
   const tapsOf = {}; // toques acumulados de cada persona en la carrera
   const tap = async (tok, n, horse) => { tapsOf[tok] = (tapsOf[tok] || 0) + n; return srv.ok('POST', '/api/carrera/tap', { sid, token: tok, n: tapsOf[tok], horse }); };
   // Corre una carrera con el orden de llegada pedido (de primero a último) y la termina el animador
+  let prevWin = null;
   const race = async (order, during) => {
     st = await host('go');
     assert.equal(st.phase, 'race');
-    await wait(1300);
+    // La ventaja: el que ganó la carrera anterior parte antes (2 s); en la primera, nadie
+    if (prevWin == null) assert.equal(st.run.early, null);
+    else {
+      assert.equal(st.run.early.horse, prevWin); assert.equal(st.run.start - st.run.early.at, 2000);
+      assert.match(st.run.say.text, new RegExp(`N°${prevWin + 1} ganó la anterior y parte 2 segundos antes`));
+      await wait(st.run.early.at - st.now + 150); // ya salió el de la ventaja; los demás todavía no
+      const other = R.find((x) => x.horse !== prevWin && order.includes(x.horse));
+      const no = await srv.ok('POST', '/api/carrera/tap', { sid, token: other.token, n: 3 });
+      assert.equal(no.ok, false); assert.ok(no.wait > 0, 'los demás esperan la largada');
+      const yes = await srv.ok('POST', '/api/carrera/tap', { sid, token: R[prevWin].token, n: 2 });
+      assert.equal(yes.ok, true, 'el de la ventaja ya puede correr');
+      const s0 = await srv.ok('GET', '/api/carrera');
+      assert.ok(s0.horses[prevWin].d > 0 && s0.horses.filter((h) => h.horse !== prevWin).every((h) => h.d === 0), 'va adelante antes de que larguen los demás');
+    }
+    await wait(Math.max(0, st.run.start - st.now) + 1300);
+    prevWin = order[0];
     for (const k of Object.keys(tapsOf)) delete tapsOf[k];
     if (during) await during();
     const base = [15, 12, 9, 6, 3];
@@ -119,7 +135,7 @@ test('El Gran Premio: equipos, barra, puntos por lugar, piloto campeón y ganado
   assert.equal(st.phase, 'done');
   score([3, 2], [1000]);
   await checkAll();
-  // El piloto campeón: el que suma más puntos con la misma tabla (siempre el que gana la final)
+  // El piloto campeón: el que gana la final (los pilotos también suman puntos con la misma tabla)
   // N°4: 0 + 400 + 300 + 1.000 = 1.700; N°3: 100 + 250 + 600 + 0 = 950; N°2: 200 + 100 = 300; N°1: 300; N°5: 0
   assert.equal(st.champion.horse, 3);
   assert.equal(st.champion.pts, 1700);
@@ -163,4 +179,24 @@ test('El Gran Premio: la tabla de puntos se cambia en el panel y la carrera term
   assert.equal(st.last.winner, 2);
   assert.equal(st.last.order[0].pts, 500);
   assert.equal(st.pilots.find((p) => p.horse === 2).pts, 500);
+});
+
+test('El Gran Premio: roces entre autos vecinos que van pegados y sin el letrero de la barra', async () => {
+  const host = (action, extra = {}) => srv.admin.post('/api/carrera/host', { action, ...extra });
+  await host('new');
+  await host('cfg', { cfg: { metaToques: 400, apuestaSeg: 0 } });
+  let st = await host('riders'); const R = st.horses;
+  st = await host('open'); st = await host('go');
+  await wait(st.run.start - st.now + 3200);
+  // N°1 y N°2 (carriles vecinos) corren lado a lado; los demás no tocan
+  for (const n of [4, 8]) { await srv.ok('POST', '/api/carrera/tap', { sid, token: R[0].token, n }); await srv.ok('POST', '/api/carrera/tap', { sid, token: R[1].token, n }); await wait(150); }
+  await wait(400);
+  st = await srv.ok('GET', '/api/carrera');
+  assert.ok(st.run.roces.some((x) => x.a === 0 && x.b === 1), 'roce entre N°1 y N°2');
+  assert.ok(!st.run.roces.some((x) => x.a >= 2), 'los que no corren no se rozan');
+  assert.equal(st.run.say.text, '¡Roce entre N°1 y N°2!');
+  // la barra a todo no sale en el relato (Cote: «Sácalo»)
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../../carrera.js'), 'utf8');
+  assert.ok(!/está a todo/.test(src) && !/lo empuja/.test(src));
+  await host('stop');
 });

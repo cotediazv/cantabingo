@@ -222,16 +222,19 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
           later(Math.min(room * 1000, delay(b, 1, room)), () => post('/api/carrera/team', { sid, token: b.token, horse }));
         }
       }
-      if (cr.phase === 'race' && cr.run && !cr.run.done && Date.now() >= cr.run.start) {
+      const early = cr.run && cr.run.early; // el que ganó la carrera anterior parte antes (y su barra con él)
+      if (cr.phase === 'race' && cr.run && !cr.run.done && Date.now() >= cr.run.start - (early ? early.ms : 0)) {
+        const t0 = (h) => cr.run.start - (early && early.horse === h ? early.ms : 0);
         const key = `${cr.gen}:${cr.race}`;
         if (!crTaps.has(key)) { crTaps.clear(); crTaps.set(key, {}); }
         const n = crTaps.get(key); const last = carrera.lastNow();
         for (const b of m.bots) {
           // Los pilotos: entre 4 y 8 toques por segundo, según cada persona (la carrera dura más o menos un minuto)
+          if (riders.has(b.token) && Date.now() < t0((cr.riders.find((r) => r.token === b.token) || {}).horse)) continue;
           if (riders.has(b.token)) { n[b.token] = (n[b.token] || 0) + Math.round(rnd(4, 8) * b.skill + 1); post('/api/carrera/tap', { sid, token: b.token, n: n[b.token] }); continue; }
           // La barra: cada persona alienta a su equipo (más si va último); quien no tiene equipo, a veces elige uno
           const horse = cr.run.sup[b.token] != null ? cr.run.sup[b.token] : (chance(0.02 * b.active) && alive.length ? pick(alive).horse : null);
-          if (horse == null || !chance(last === horse ? 0.8 : 0.5)) continue;
+          if (horse == null || Date.now() < t0(horse) || !chance(last === horse ? 0.8 : 0.5)) continue;
           n[b.token] = (n[b.token] || 0) + Math.round(rnd(2, 6));
           post('/api/carrera/tap', { sid, token: b.token, n: n[b.token], horse });
         }
