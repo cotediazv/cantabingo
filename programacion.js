@@ -1844,7 +1844,10 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     // tele vuelve a pedir clave (P.tv.conClave), solo con la clave
     const pres = h.pres && (!P.tv.conClave || okTv(String(req.get('x-tv') || req.query.k || ''))) ? { ...h.pres, id: `${h.pres.id}-${plain(h.mostrar).toLowerCase().replace(/\s+/g, '')}` } : null;
     const aviso = h.pres && !pres ? 'La presentación solo se ve con el link de la tele que trae la clave (cópialo desde Programación)' : '';
-    res.set('Cache-Control', 'no-store').json({ hoy: fHoy, dias, zonas: h.zonas, mostrar: pantallaTv(h.mostrar || ''), libre: /^libre/.test(plain(h.mostrar).toLowerCase()) ? libreTv(h.libre) : null, pres, aviso: h.error || aviso });
+    res.set('Cache-Control', 'no-store').json({ hoy: fHoy, dias, zonas: h.zonas, mostrar: pantallaTv(h.mostrar || ''),
+      // Calendario a pantalla completa (Cote, 12 dic: «lo del lado derecho… no es necesario que se vea siempre»); con
+      // «pendiente» en Mostrar A2 (p. ej. «calendario con pendientes») vuelven los recuadros de la derecha
+      lado: /PENDIENTE/.test(plain(h.mostrar)), libre: /^libre/.test(plain(h.mostrar).toLowerCase()) ? libreTv(h.libre) : null, pres, aviso: h.error || aviso });
   });
 
   // Para la cartelera de la Sala (light.js): el tipo de show de una fecha y un local (pedido de Cote, 27 nov: que diga

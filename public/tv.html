@@ -153,13 +153,20 @@
   .zona .tit { font-size: 1.9em; } .zona .tx { font-size: 1.35em; }
   .zona.vacia { opacity: .3; }
   #aviso { color: #f57c00; }
+  /* Calendario a pantalla completa (Cote, 12 dic): sin los recuadros de la derecha, la hora y el logo van arriba */
+  #cab .rel { display: none; align-items: center; margin-left: 1.2vw; flex: none; }
+  #cab .rel b { font-family: 'Permanent Marker', Kalam, cursive; font-weight: 400; font-size: 2.4vw; color: #111; line-height: 1; margin-right: .9vw; }
+  #cab .rel img { height: 3vw; filter: invert(1); }
+  body.solo #lado { display: none; }
+  body.solo #cab .rel { display: flex; }
+  body.solo .c-lmv { flex: 1; } body.solo .c-jvsd { flex: 1.25; } body.solo .c-vie { flex: 1.5; }
   #err { position: absolute; top: 40%; left: 0; right: 0; text-align: center; font-size: 2vw; color: #ff9a3c; display: none; }
 </style>
 </head>
 <body>
 <div id="tv">
   <div id="cal">
-    <div id="cab"><div class="izq"><span class="mk pm">Planificación Mensual</span><span class="mk mes" id="titcal">Calendario</span><span class="anio" id="anio"></span></div><div id="leyenda"><span><b style="background:#47b8e6"></b>Mercado Kennedy</span> <span><b style="background:#e0338f"></b>Frida Kahlo</span> <span><b style="background:#e5413a"></b>Tobalaba</span> <span><b style="background:#ffe066"></b>Voy</span></div></div>
+    <div id="cab"><div class="izq"><span class="mk pm">Planificación Mensual</span><span class="mk mes" id="titcal">Calendario</span><span class="anio" id="anio"></span></div><div id="leyenda"><span><b style="background:#47b8e6"></b>Mercado Kennedy</span> <span><b style="background:#e0338f"></b>Frida Kahlo</span> <span><b style="background:#e5413a"></b>Tobalaba</span> <span><b style="background:#ffe066"></b>Voy</span></div><div class="rel"><b id="hora2">--:--</b><img src="/krb-stage.svg" alt="KRB Stage"></div></div>
     <div id="semdias"></div>
     <div id="semanas"></div>
   </div>
@@ -197,7 +204,7 @@
     var d = new Date();
     try { d = new Date(d.toLocaleString('en-US', { timeZone: 'America/Santiago' })); } catch (e) {}
     var hh = d.getHours(), mm = d.getMinutes();
-    $('hora').textContent = (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+    $('hora').textContent = $('hora2').textContent = (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
     $('fecha').textContent = DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()] + ' de ' + d.getFullYear();
   }
   // Solo lo relevante (Cote, 11 dic: «dejar solamente Piano Man… Fer Mati, abajo, Guille Meni. Y nada más»): una línea con
@@ -249,6 +256,7 @@
   }
   function pintar(j) {
     var hoy = j.hoy, h = '', s, i, d, cls;
+    document.body.className = j.lado ? '' : 'solo';
     hoyF = hoy;
     var m0 = j.dias[0], m1 = j.dias[27];
     var mh = +hoy.slice(5, 7);

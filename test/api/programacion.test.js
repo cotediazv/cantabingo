@@ -531,5 +531,6 @@ test('tele: modo libre muestra lo de la planilla a pantalla completa', async () 
     const d1 = await (await j('GET', '/api/prog/tv/datos')).json();
     assert.equal(d1.libre.tipo, 'html'); assert.match(d1.libre.v, /<circle r="4"\/>/);
     assert.equal(d1.mostrar, null);
+    assert.equal(d1.lado, false);
   } finally { mock.close(); }
 });
