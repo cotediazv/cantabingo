@@ -1743,7 +1743,9 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       // Modo libre (Cote, 12 dic: «que la pantalla quede habilitada para que me puedas mostrar cualquier cosa… Necesito que
       // sea libre»): con «libre» en A2, lo que diga la fila 2 desde B2 (un link de imagen o de página, o HTML/SVG)
       hojaCache.libre = mo && mo[0] ? mo[0].slice(1).join('').replace(/\r/g, '').trim().slice(0, 200000) : '';
-      hojaCache.agenda = (ag || []).map((f) => ({ fecha: fechaHoja(f[0]), que: clean(f[1], 80), color: plain(f[2]).toLowerCase() })).filter((x) => x.fecha && x.que);
+      // Columna D «LUGAR» (Cote, 12 dic: «Pagar Previred tiene que ser primero… Después viene Frida… cartelera de enero tiene
+      // que ir en tercer lugar»): vacía, la nota va antes de los locales; «final», después de ellos
+      hojaCache.agenda = (ag || []).map((f) => ({ fecha: fechaHoja(f[0]), que: clean(f[1], 80), color: plain(f[2]).toLowerCase(), ...(/FINAL|DESPUES|ULTIM/.test(plain(f[3])) ? { fin: true } : {}) })).filter((x) => x.fecha && x.que);
       hojaCache.zonas = (zo || []).map((f) => ({ zona: Number(String(f[0]).trim()), titulo: clean(f[1], 60), texto: String(f[2] || '').replace(/\r/g, '').slice(0, 1500).trim() })).filter((z) => z.zona >= 1 && z.zona <= 3);
       hojaCache.error = ag || zo ? '' : 'La planilla no tiene las pestañas «Agenda» y «Zonas»';
       // Modo presentación (Cote, 11 dic): con «presentacion» en Mostrar A2, las láminas de la pestaña «Presentacion»

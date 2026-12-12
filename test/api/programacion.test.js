@@ -435,7 +435,7 @@ test('tablero del TV: clave propia, 4 semanas sin montos, agenda y recuadros de 
     const u = new URL(req.url, 'http://x'); pedidas.push(u.searchParams.get('sheet'));
     const hoja = u.searchParams.get('sheet');
     res.setHeader('Content-Type', 'text/csv');
-    if (hoja === 'Agenda') res.end('"Fecha","Qué","Color"\n"2026-12-15","Pistas","rojo"\n"17/12/2026","No voy",""\n"2026-12-16","Ensayo KRB",""\n');
+    if (hoja === 'Agenda') res.end('"Fecha","Qué","Color"\n"2026-12-15","Pistas","rojo"\n"17/12/2026","No voy",""\n"2026-12-16","Ensayo KRB",""\n"2026-12-15","Cartelera de enero","","final"\n');
     else if (hoja === 'Zonas') res.end('"Zona","Título","Texto"\n"1","En qué estamos","Prueba GLOSA\nTablero TV"\n"9","x","fuera"\n');
     else if (hoja === 'Mostrar') res.end('"Mostrar"\n"Kennedy vertical"\n');
     else res.end('"Fecha","Qué","Color"\n');
@@ -467,7 +467,7 @@ test('tablero del TV: clave propia, 4 semanas sin montos, agenda y recuadros de 
     assert.deepEqual(mk.turnos[0], { rol: 'DJ', nombre: 'Oscar' });
     assert.equal(jue17.voy, ''); // «No voy» quita el dorado
     assert.equal(d.dias.find((x) => x.fecha === '2026-12-18').voy, 'TOB');
-    assert.deepEqual(d.dias.find((x) => x.fecha === '2026-12-15').agenda, [{ fecha: '2026-12-15', que: 'Pistas', color: 'rojo' }]);
+    assert.deepEqual(d.dias.find((x) => x.fecha === '2026-12-15').agenda, [{ fecha: '2026-12-15', que: 'Pistas', color: 'rojo' }, { fecha: '2026-12-15', que: 'Cartelera de enero', color: '', fin: true }]);
     assert.ok(d.dias.find((x) => x.fecha === '2026-12-24').cerrado);
     assert.deepEqual(d.zonas, [{ zona: 1, titulo: 'En qué estamos', texto: 'Prueba GLOSA\nTablero TV' }]);
     // «hacer switch»: la pestaña Mostrar pone la pantalla de un local en la tele

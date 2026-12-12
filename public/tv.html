@@ -225,10 +225,17 @@
     var x = '<div class="num">' + (d.voy ? '<span class="voyt">Voy · ' + LOC[d.voy] + '</span>' : '') + (d.hoy ? '<span class="hoyt">HOY</span>' : d.fecha < hoyF ? '<span class="chk">&#10004;</span>' : '') +
       (d.d === 1 ? '<span class="mesn">' + MESES[d.m - 1] + '</span> ' : '') + '<span class="arc" style="color:' + DCOL[(d.wd + 6) % 7] + '"></span>' + d.d + '</div>';
     var i, l;
-    for (i = 0; i < d.agenda.length; i++) {
-      var c = COLOR[d.agenda[i].color] || '#f3eee4';
-      x += '<span class="ag" style="border-left-color:' + c + '">' + esc(d.agenda[i].que) + '</span>';
+    // Notas de la Agenda: primero las que van antes de los locales; las con «final» en LUGAR, al final del día
+    function notas(fin) {
+      var o = '';
+      for (var k = 0; k < d.agenda.length; k++) {
+        if (!!d.agenda[k].fin !== fin) continue;
+        var c = COLOR[d.agenda[k].color] || '#f3eee4';
+        o += '<span class="ag" style="border-left-color:' + c + '">' + esc(d.agenda[k].que) + '</span>';
+      }
+      return o;
     }
+    x += notas(false);
     var todosCerrados = d.locales.length > 0;
     for (i = 0; i < d.locales.length; i++) if (!d.locales[i].cerrado) todosCerrados = false;
     if (todosCerrados) x += '<div class="cerr">Cerrado</div>';
@@ -238,7 +245,7 @@
       var sh = showCorto(l.show);
       x += '<div class="loc ' + l.local + '"><div class="sh"><span class="ln">' + COD[l.local] + '</span>' + (sh ? ' ' + esc(sh) : '') + '</div>' + (l.turnos.length ? '<div class="tu">' + turnos(l.turnos) + '</div>' : '') + '</div>';
     }
-    return x;
+    return x + notas(true);
   }
   function pintar(j) {
     var hoy = j.hoy, h = '', s, i, d, cls;
