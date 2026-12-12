@@ -20,27 +20,30 @@
 // Lo que Cote no definió queda en la configuración del panel (`cfg`), con valores por defecto (ver CFG).
 const crypto = require('crypto');
 
-// Los 5 caballos de la maqueta que vio Cote
+// Los 5 equipos (Cote, 12 dic: autos de Fórmula 1 en vez de caballos; «el número uno… el número cinco. Cada equipo tiene
+// su color, el rojo, el celeste, el verde, el amarillo y el morado»). En el código siguen llamándose `horse`.
 const HORSES = [
-  { name: 'Relámpago', color: '#e5413a' },
-  { name: 'Tornado', color: '#3d7be8' },
-  { name: 'Centella', color: '#2fb35a' },
-  { name: 'Trueno', color: '#f2c12e' },
-  { name: 'Cometa', color: '#9b5de5' },
+  { name: 'N°1', color: '#e5413a' },
+  { name: 'N°2', color: '#3fb8ea' },
+  { name: 'N°3', color: '#2fb35a' },
+  { name: 'N°4', color: '#f2c12e' },
+  { name: 'N°5', color: '#9b5de5' },
 ];
 const START = 1000; // herraduras por persona (Cote)
 const RIDERS = 5; // jinetes (Cote)
 const COUNT_MS = Number(process.env.CARRERA_COUNT_MS) || 4000; // cuenta regresiva 3, 2, 1, ¡YA! (más corta solo en las pruebas)
 const MAX_RATE = 14; // toques por segundo como máximo (más que eso no es un dedo)
-const WIN_MS = 2000; // ventana para medir los toques por segundo (del jinete y de la barra)
+const WIN_MS = 2000; // ventana para medir la velocidad y la barra
+const AVG_MS = 5000; // Cote: los toques por segundo de cada tarjeta son «el promedio de los últimos cinco segundos»
 // Lo no definido por Cote, configurable en el panel
 const CFG = {
   apuestaSeg: 45, // tiempo de apuestas (0 = sin reloj: cierra el animador al largar)
   topeSeg: 0, // tope de seguridad de cada carrera en segundos (0 = sin tope: gana el primero que llega a la meta)
-  metaToques: 400, // la vuelta al hipódromo en toques: tocando unas 6 veces por segundo dura alrededor de un minuto
+  metaToques: 400, // la carrera completa en toques: tocando unas 6 veces por segundo dura alrededor de un minuto
+  vueltas: 3, // vueltas a la pista en esa distancia (más vueltas = los autos se ven más rápidos)
   cuerpoToques: 10, // un cuerpo de caballo = 10 toques (la vuelta mide 40 cuerpos)
   barraPct: 25, // Cote: «la barra» da hasta un 25 % de potencia extra
-  barraToques: 30, // toques por segundo de toda la barra (sumados) para llegar al máximo
+  barraToques: 4, // toques por segundo POR PERSONA del equipo para llegar al máximo (Cote: con 10 o con 100 personas el máximo es el mismo)
   cuerposPorMil: 0.5, // Cote: «mil herraduras equivale a medio cuerpo»
   topeCuerpos: 3, // la ventaja no pasa de 3 cuerpos (con 150 personas apostando todo serían 7 cuerpos: la carrera ya estaría decidida)
   jinetePct: 10, // Cote: 10 % para el jinete ganador
@@ -50,7 +53,7 @@ const CFG = {
   turboSeg: 3, // en cuánto tiempo lo avanza
   turbosPorCarrera: 1, // turbos por caballo en cada carrera
 };
-const LIM = { apuestaSeg: [0, 300], topeSeg: [0, 600], metaToques: [Number(process.env.CARRERA_MIN_META) || 60, 2000] /* más corta solo en las pruebas */, barraPct: [0, 100], barraToques: [1, 1000], cuerpoToques: [1, 50], cuerposPorMil: [0, 5], topeCuerpos: [0, 20], jinetePct: [0, 100], devolucionPct: [0, 100], turboToques: [5, 1000], turboCuerpos: [0, 10], turboSeg: [1, 10], turbosPorCarrera: [0, 5] };
+const LIM = { apuestaSeg: [0, 300], topeSeg: [0, 600], metaToques: [Number(process.env.CARRERA_MIN_META) || 60, 2000] /* más corta solo en las pruebas */, barraPct: [0, 100], barraToques: [1, 20], vueltas: [1, 10], cuerpoToques: [1, 50], cuerposPorMil: [0, 5], topeCuerpos: [0, 20], jinetePct: [0, 100], devolucionPct: [0, 100], turboToques: [5, 1000], turboCuerpos: [0, 10], turboSeg: [1, 10], turbosPorCarrera: [0, 5] };
 
 module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false, app, db, save, requireAdmin, fail, setStage, festejo = () => {}, findPlayer, playersOf = () => ({}), notify = () => {}, venue = () => 'frida' }) {
   const blank = (cfg) => ({ rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, bets: {}, carry: 0, betsUntil: 0, run: null, results: [], champion: null, best: null, cfg: { ...CFG, ...(cfg || {}) } });
@@ -73,9 +76,28 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     return (run.adv[r.horse] || 0) + (run.dist[r.token] || 0) + turbo;
   };
   // Toques por segundo en la ventana de los últimos 2 s (lista de [hora, toques])
-  const rateOf = (list, now) => { if (!list) return 0; while (list.length && now - list[0][0] > WIN_MS) list.shift(); return list.reduce((a, x) => a + x[1], 0) / (WIN_MS / 1000); };
-  // La barra de un caballo: % de potencia extra según cuántos toques por segundo hacen todos los que lo apoyan
-  const barraOf = (s, horse, now) => { const c = cfgOf(s); const run = s.run; if (!run || !c.barraPct) return 0; return Math.min(c.barraPct, (c.barraPct * rateOf(run.sw[horse], now)) / c.barraToques); };
+  // Toques por segundo de una lista de [hora, toques] en una ventana (al partir, desde la largada)
+  const rateOf = (list, now, win = WIN_MS, start = 0) => {
+    if (!list) return 0;
+    while (list.length && now - list[0][0] > AVG_MS) list.shift();
+    const span = Math.max(1000, Math.min(win, start ? now - start : win));
+    return list.reduce((a, x) => a + (now - x[0] <= span ? x[1] : 0), 0) / (span / 1000);
+  };
+  // Los que forman el equipo de un auto (los que le apostaron y los que lo eligieron para alentar)
+  const teamOf = (run, horse) => Object.values(run.sup).filter((h) => h === horse).length;
+  // La barra: % de potencia extra según el promedio de toques POR PERSONA del equipo (Cote: «el 25 % se lo entrega al
+  // 100 % de quienes conforman el equipo… si hay menos personas, es mucho más relevante el aporte de cada una»)
+  const barraOf = (s, horse, now) => {
+    const c = cfgOf(s); const run = s.run; if (!run || !c.barraPct) return 0;
+    const n = Math.max(1, teamOf(run, horse));
+    return Math.min(c.barraPct, (c.barraPct * rateOf(run.sw[horse], now)) / (c.barraToques * n));
+  };
+  // La velocidad de cada auto en toques por segundo (para que las pantallas lo muevan parejo entre una lectura y otra)
+  const velOf = (s, r, now) => {
+    const run = s.run; const c = cfgOf(s); if (!run || run.done || r.out || now < run.start) return 0;
+    const turbo = (run.turbo[r.horse] || []).some((at) => now >= at && now - at < c.turboSeg * 1000) ? (c.turboCuerpos * c.cuerpoToques) / c.turboSeg : 0;
+    return rateOf(run.rw[r.token], now) * (1 + barraOf(s, r.horse, now) / 100) + turbo;
+  };
   const standings = (s, now) => alive(s).map((r) => ({ r, d: distOf(s, r, now) })).sort((a, b) => (b.d - a.d) || ((s.run.reach[a.r.horse] || 0) - (s.run.reach[b.r.horse] || 0)));
   // El último: solo si hay uno claramente atrás (al partir van todos juntos) y la carrera ya lleva 3 s
   const lastOf = (s, now) => {
@@ -93,7 +115,8 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     if (last != null) run.lastAt[last] = now;
     const sinceSay = now - ((run.say || {}).at || 0);
     const meta = cfgOf(s).metaToques;
-    if (!run.saidFinal && st[0].d >= meta * 0.8) { run.saidFinal = true; say(s, `¡Recta final! ${HORSES[lead].name} adelante`, now); return; }
+    const laps = Math.max(1, Math.round(cfgOf(s).vueltas || 1));
+    if (!run.saidFinal && st[0].d >= (laps > 1 ? (meta * (laps - 1)) / laps : meta * 0.8)) { run.saidFinal = true; say(s, laps > 1 ? `¡Última vuelta! ${HORSES[lead].name} adelante` : `¡Recta final! ${HORSES[lead].name} adelante`, now); return; }
     for (const x of st) { // la barra al máximo
       const h = x.r.horse; const max = cfgOf(s).barraPct;
       if (max && !run.saidBarra[h] && barraOf(s, h, now) >= max * 0.95 && sinceSay > 3000 && now > run.start + 4000) { run.saidBarra[h] = true; say(s, `¡La barra de ${HORSES[h].name} está a todo! +${Math.round(max)} %`, now); return; }
@@ -189,9 +212,10 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
       pool: pool.reduce((a, b) => a + b.amt, 0), nb: pool.length,
       d: Math.round(distOf(s, r, now) * 10) / 10,
       turbo: run ? (run.turbo[r.horse] || []).some((at) => now >= at && now - at < c.turboSeg * 1000) : false,
-      tps: run && !r.out ? Math.round(rateOf(run.rw[r.token], now) * 10) / 10 : 0, // toques por segundo del jinete, en vivo
+      tps: run && !r.out ? Math.round(rateOf(run.rw[r.token], now, AVG_MS, run.start) * 10) / 10 : 0, // toques por segundo del piloto: promedio de los últimos 5 s
+      v: run ? Math.round(velOf(s, r, now) * 100) / 100 : 0, // velocidad (toques por segundo, con la barra y el turbo)
       barra: run && !r.out ? Math.round(barraOf(s, r.horse, now)) : 0, // % de potencia extra que le da su barra
-      sup: run ? Object.values(run.sup).filter((h) => h === r.horse).length : 0, // cuántos lo apoyan tocando
+      sup: run ? teamOf(run, r.horse) : 0, // cuántos forman su equipo
       turbos: run ? (run.turbo[r.horse] || []).length : 0,
       tp: run ? run.tpool[r.horse] || 0 : 0,
       token: host ? r.token : undefined,
@@ -211,7 +235,7 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     const last = s.results[s.results.length - 1] || null;
     return {
       test: true, rev: s.rev, gen: s.gen, venue: venue(), phase: s.phase, race: s.race, races: s.races || Math.max(1, s.riders.length - 1), now,
-      start: START, cfg: host ? c : { topeSeg: c.topeSeg, cuerposPorMil: c.cuerposPorMil, jinetePct: c.jinetePct, turboToques: c.turboToques, turboCuerpos: c.turboCuerpos, cuerpoToques: c.cuerpoToques, turbosPorCarrera: c.turbosPorCarrera, barraPct: c.barraPct, barraToques: c.barraToques },
+      start: START, cfg: host ? c : { topeSeg: c.topeSeg, cuerposPorMil: c.cuerposPorMil, jinetePct: c.jinetePct, turboToques: c.turboToques, turboCuerpos: c.turboCuerpos, cuerpoToques: c.cuerpoToques, turbosPorCarrera: c.turbosPorCarrera, barraPct: c.barraPct, barraToques: c.barraToques, vueltas: c.vueltas },
       horses, pot, carry: s.carry, betsUntil: s.phase === 'bets' ? s.betsUntil : 0, betsOpen: s.phase === 'bets' && (!s.betsUntil || now < s.betsUntil),
       bettors: Object.keys(s.bets).length,
       run: run ? { start: run.start, fin: run.fin || 0, tope: c.topeSeg ? run.start + c.topeSeg * 1000 : 0, lead: Math.round(Math.min(lead, c.metaToques) * 10) / 10, last: lastOf(s, now), say: run.say || null } : null,
@@ -238,7 +262,7 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     const b = req.body || {}; const s = g(); const token = String(b.token || '');
     const pl = findPlayer(String(b.sid || ''), token);
     if (!pl) return fail(res, 403, 'Entra primero a la sala');
-    if (s.phase !== 'lobby') return fail(res, 409, 'Los jinetes ya están elegidos');
+    if (s.phase !== 'lobby') return fail(res, 409, 'Los pilotos ya están elegidos');
     if (b.on === false) delete s.vols[token]; else s.vols[token] = pl.name;
     s.rev = (s.rev || 0) + 1; save(); // el panel lo ve en su lectura; no se avisa a todos los celulares
 
@@ -251,9 +275,9 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     const pl = findPlayer(String(b.sid || ''), token);
     if (!pl) return fail(res, 403, 'Entra primero a la sala');
     if (s.phase !== 'bets' || (s.betsUntil && Date.now() >= s.betsUntil)) return fail(res, 409, 'Las apuestas están cerradas');
-    if (isRider(s, token)) return fail(res, 409, 'Eres jinete: tu celular es tu control para correr');
+    if (isRider(s, token)) return fail(res, 409, 'Eres piloto: tu celular es tu control para correr');
     const horse = Number(b.horse); const r = alive(s).find((x) => x.horse === horse);
-    if (!r) return fail(res, 400, 'Ese caballo ya no corre');
+    if (!r) return fail(res, 400, 'Ese auto ya no corre');
     const w = wallet(s, token, pl.name);
     const prev = s.bets[token]; const have = w.coins + (prev ? prev.amt : 0);
     const amt = Math.floor(Number(b.amt));
@@ -337,20 +361,20 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
       for (const [k, [lo, hi]] of Object.entries(LIM)) if (b.cfg && b.cfg[k] != null && b.cfg[k] !== '') { const v = Number(String(b.cfg[k]).replace(',', '.')); if (Number.isFinite(v)) nc[k] = Math.max(lo, Math.min(hi, v)); }
       s.cfg = nc;
     } else if (action === 'riders') { // sortear los 5 jinetes: primero entre los que pidieron ser jinete, después entre todos
-      if (s.phase !== 'lobby') return fail(res, 409, 'Los jinetes ya corrieron: empieza un juego nuevo');
+      if (s.phase !== 'lobby') return fail(res, 409, 'Los pilotos ya corrieron: empieza un juego nuevo');
       const got = drawRiders(s, []).slice(0, RIDERS);
       if (got.length < 2) return fail(res, 409, 'Se necesitan al menos 2 personas en la sala para correr');
       s.riders = got.map((p, i) => ({ ...p, horse: i, out: false, adv: 0, wins: 0 }));
     } else if (action === 'swap') { // cambiar a un jinete (no subió o no quiere) por otro sorteado
-      if (s.phase !== 'lobby') return fail(res, 409, 'Ya no se pueden cambiar los jinetes');
+      if (s.phase !== 'lobby') return fail(res, 409, 'Ya no se pueden cambiar los pilotos');
       const i = Number(b.horse); const r = s.riders.find((x) => x.horse === i);
-      if (!r) return fail(res, 400, 'Ese caballo no tiene jinete');
+      if (!r) return fail(res, 400, 'Ese auto no tiene piloto');
       const other = drawRiders(s, s.riders)[0];
       if (!other) return fail(res, 409, 'No hay más personas en la sala para sortear');
       delete s.vols[r.token]; r.token = other.token; r.name = other.name;
     } else if (action === 'open') { // abrir las apuestas de la carrera siguiente
       if (s.phase !== 'lobby' && s.phase !== 'result') return fail(res, 409, s.phase === 'done' ? 'El juego ya terminó: empieza uno nuevo' : 'Las apuestas ya están abiertas');
-      if (s.riders.length < 2) return fail(res, 409, 'Primero sortea a los jinetes');
+      if (s.riders.length < 2) return fail(res, 409, 'Primero sortea a los pilotos');
       if (s.phase === 'lobby') s.races = s.riders.length - 1;
       s.race += 1; s.phase = 'bets'; s.bets = {}; s.run = null;
       for (const w of Object.values(s.wallets)) w.won = 0;

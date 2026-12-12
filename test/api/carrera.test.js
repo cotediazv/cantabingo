@@ -1,4 +1,4 @@
-// «La carrera de caballos» (versión de prueba, 12 dic): jinetes, apuestas, toques, la barra, sin reloj (gana el primero
+// «El Gran Premio» (antes «La carrera de caballos»; versión de prueba, 12 dic): pilotos, apuestas, toques, la barra, sin reloj (gana el primero
 // que llega a la meta), reparto del pozo, ventaja y campeón.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -55,9 +55,16 @@ test('La carrera de caballos: jinetes, apuestas, carrera, pozo, ventaja y campe�
   await srv.ok('POST', '/api/carrera/tap', { sid, token: x.token, n: 18 });
   const zz = await srv.ok('POST', '/api/carrera/tap', { sid, token: z.token, n: 0, horse: r1.horse }); // elige a quién alentar
   assert.equal(zz.horse, r1.horse);
+  await srv.ok('POST', '/api/carrera/tap', { sid, token: y.token, n: 6 }); // el equipo de r1 son 2 (y apostó, z alienta): toca uno solo
   st = await srv.ok('GET', `/api/carrera?token=${z.token}`);
   const h0 = st.horses.find((h) => h.horse === r0.horse);
   assert.ok(h0.barra > 0 && h0.barra <= 25, `barra (${h0.barra})`);
+  // La barra se mide contra el tamaño del equipo: uno solo tocando rápido llena la de un equipo de 1,
+  // pero en un equipo de 2 solo aporta su parte
+  assert.equal(h0.barra, 25, `equipo de 1 a todo (${h0.barra})`);
+  const h1 = st.horses.find((h) => h.horse === r1.horse);
+  assert.ok(h1.barra > 0 && h1.barra < 25, `equipo de 2 con uno solo tocando (${h1.barra})`);
+  assert.ok(h0.v > 0, 'velocidad para mover el auto suave');
   assert.ok(h0.tps > 0, 'toques por segundo del jinete');
   assert.equal(st.me.sup, r1.horse);
   assert.equal(st.horses.find((h) => h.horse === r1.horse).sup, 2); // y apostó y z alienta
