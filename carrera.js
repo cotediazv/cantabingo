@@ -61,17 +61,23 @@ const CFG = {
   turboCuerpos: 1.5, // lo que avanza el auto con el turbo (largos de auto)
   turboSeg: 3, // en cuánto tiempo lo avanza
   turbosPorCarrera: 1, // turbos por auto en cada carrera
-  desempateToques: 60, // la carrera de desempate del público: toques para llegar a la meta (unos 6 a 10 segundos)
+  desempateToques: 150, // la carrera de desempate del público: toques para dar las 3 vueltas hasta la meta (unos 20 segundos; Cote: «por lo menos tres vueltas»)
   ventajaSeg: 2, // Cote: el que ganó la carrera anterior parte antes en la siguiente («por ejemplo 2 segundos antes»)
   tabla: TABLA, // los puntos por lugar de cada carrera
 };
 const LIM = { apuestaSeg: [0, 300], topeSeg: [0, 600], metaToques: [Number(process.env.CARRERA_MIN_META) || 60, 2000] /* más corta solo en las pruebas */, barraPct: [0, 100], barraToques: [1, 20], vueltas: [1, 10], cuerpoToques: [1, 50], turboToques: [5, 1000], turboPorPersona: [1, 200], desempateToques: [10, 500], turboCuerpos: [0, 10], turboSeg: [1, 10], turbosPorCarrera: [0, 5], ventajaSeg: [0, 10] };
 
 module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false, app, db, save, requireAdmin, fail, setStage, festejo = () => {}, findPlayer, playersOf = () => ({}), notify = () => {}, venue = () => 'frida' }) {
-  const blank = (cfg) => ({ rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, betsUntil: 0, run: null, results: [], champion: null, best: null, reveal: null, tb: null, cfg: fixCfg({ ...CFG, ...(cfg || {}) }) });
+  const blank = (cfg) => ({ tb3: true, rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, betsUntil: 0, run: null, results: [], champion: null, best: null, reveal: null, tb: null, cfg: fixCfg({ ...CFG, ...(cfg || {}) }) });
   // Juegos guardados con la versión de las apuestas: se quedan con la configuración nueva
   const fixCfg = (c) => { const o = {}; for (const k of Object.keys(CFG)) o[k] = c[k] != null ? c[k] : CFG[k]; if (!parseTabla(o.tabla)) o.tabla = TABLA; return o; };
-  const g = () => { if (!db.carrera || !db.carrera.team) db.carrera = blank(db.carrera && db.carrera.cfg); return db.carrera; };
+  const g = () => {
+    if (!db.carrera || !db.carrera.team) db.carrera = blank(db.carrera && db.carrera.cfg);
+    const s = db.carrera;
+    // Una vez: el desempate guardado con el largo de antes (60 toques, una vuelta) pasa al nuevo de 3 vueltas (Cote, 12 dic)
+    if (!s.tb3) { s.tb3 = true; if (s.cfg && s.cfg.desempateToques === 60) s.cfg.desempateToques = CFG.desempateToques; }
+    return s;
+  };
   const changed = () => { const s = g(); s.rev = (s.rev || 0) + 1; save(); notify(); };
   const cfgOf = (s) => ({ ...CFG, ...(s.cfg || {}) });
   const alive = (s) => s.riders.filter((r) => !r.out);
@@ -281,7 +287,7 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     const tb = s.tb;
     const list = tb.tokens.map((t, i) => ({ t, n: i + 1, name: (s.wallets[t] || {}).name || '', taps: tb.taps[t] || 0, at: tb.at[t] || 0 })).sort((a, b) => (b.taps - a.taps) || (a.at - b.at));
     return { start: tb.start, meta: tb.meta, n: tb.tokens.length, pts: tb.pts, live: !tb.winner && now >= tb.start, winner: tb.winner ? (s.wallets[tb.winner] || {}).name || '' : null,
-      all: tb.tokens.map((t, i) => ({ n: i + 1, taps: Math.min(tb.taps[t] || 0, tb.meta) })),
+      all: tb.tokens.map((t, i) => ({ n: i + 1, taps: Math.min(tb.taps[t] || 0, tb.meta), v: tb.winner ? 0 : Math.round(rateOf(tb.rw && tb.rw[t], now, WIN_MS, tb.start) * 100) / 100 })), // v: toques por segundo, para que la pantalla lo mueva parejo entre lecturas
       top: list.slice(0, 10).map((x) => ({ n: x.n, name: x.name, taps: Math.min(x.taps, tb.meta), place: placeOf(x.name), win: x.t === tb.winner })) };
   };
   const ranking = (s) => Object.entries(s.wallets).filter(([t, w]) => w.played && !isRider(s, t)).sort((a, b) => (b[1].pts - a[1].pts) || ((b[1].taps || 0) - (a[1].taps || 0)));
@@ -382,7 +388,7 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
       const cap = Math.ceil(((now - tb.start) / 1000) * MAX_RATE) + 3;
       const n = Math.max(0, Math.floor(Number(b.n) || 0));
       const prev = tb.taps[token] || 0; tb.taps[token] = Math.max(prev, Math.min(n, cap));
-      if (tb.taps[token] !== prev) tb.at[token] = now;
+      if (tb.taps[token] !== prev) { tb.at[token] = now; const rw = tb.rw || (tb.rw = {}); (rw[token] || (rw[token] = [])).push([now, tb.taps[token] - prev]); } // para la velocidad de cada auto (que se mueva fluido)
       if (!tb.winner && tb.taps[token] >= tb.meta) { crown(s, token, tbWhy(s)); changed(); }
       return res.json({ ok: true, tb: true, taps: tb.taps[token], meta: tb.meta, winner: !!tb.winner });
     }

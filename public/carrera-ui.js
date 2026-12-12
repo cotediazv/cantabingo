@@ -175,6 +175,8 @@
   // Los autos pequeños de la carrera de desempate del público: un color por auto (se repiten) y un carril de 9
   const TB_COLORS = ['#e5413a', '#3fb8ea', '#2fb35a', '#f2c12e', '#9b5de5', '#ff8a3d', '#e0338f', '#3fd1c5', '#c9c5dd', '#f4bf5a'];
   const tbColor = (n) => TB_COLORS[(n - 1) % TB_COLORS.length];
+  const tbLaps = (st) => Math.max(3, Math.round((st && st.cfg && st.cfg.vueltas) || 3)); // el desempate: por lo menos 3 vueltas (Cote)
+  const tbLapOf = (st, taps) => (taps >= st.tb.meta ? 0 : Math.min(tbLaps(st), Math.floor((taps / (st.tb.meta || 1)) * tbLaps(st)) + 1)); // en qué vuelta va (0 = llegó)
   const tbMode = (st) => !!(st && st.phase === 'done' && st.reveal === 'tb' && st.tb && st.tb.all);
 
   // ---------- Hora del servidor ----------
@@ -191,6 +193,7 @@
     const bg = host.querySelector('.cr-bg'); const fx = host.querySelector('.cr-fx');
     const bctx = bg.getContext('2d'); const fctx = fx.getContext('2d');
     let g = null; let st = null; let venue = ''; let raf = 0; let lastFrame = 0; let fdpr = 1; const cars = {};
+    host._crCars = cars; // para medir la fluidez en las pruebas
     const lite = document.documentElement.classList.contains('mon') || document.documentElement.classList.contains('lento');
     const size = () => {
       const r = host.getBoundingClientRect(); if (!r.width || !r.height) return;
@@ -214,7 +217,7 @@
       for (const h of st.horses) if (!h.out) out[h.horse] = Math.min(meta(), st.phase === 'race' ? h.d : h.adv * ((st.cfg && st.cfg.cuerpoToques) || 10));
       return out;
     };
-    const live = () => st && st.phase === 'race' && st.run && !st.run.fin && snow() >= (st.run.early ? st.run.early.at : st.run.start); // el ganador de la anterior parte antes
+    const live = () => (tbMode(st) ? !st.tb.winner && snow() >= st.tb.start : null) || st && st.phase === 'race' && st.run && !st.run.fin && snow() >= (st.run.early ? st.run.early.at : st.run.start); // el ganador de la anterior parte antes
     const frame = (t) => {
       raf = 0; if (!g || !st) return;
       if (lite && t - lastFrame < 32) { raf = requestAnimationFrame(frame); return; } // los monitores livianos, a 30 cuadros
@@ -271,27 +274,39 @@
       if (mode === 'phone') { drawSparks(); return; }
       paintTags(drawn, leadH); drawSparks();
     };
-    // La carrera de desempate: todos los empatados, autos pequeños repartidos en 9 carriles finos, una vuelta hasta la
-    // meta; los 5 que van adelante con su nombre
+    // La carrera de desempate: todos los empatados, autos pequeños repartidos en carriles finos, 3 vueltas hasta la meta
+    // (Cote: «por lo menos tres vueltas, igual que las otras»); el que va adelante con brillo dorado y los primeros con su
+    // nombre, sin que las etiquetas se tapen (Cote: «tiene que verse un poquito más claro todo»)
     const paintTb = (goal) => {
-      const M = meta(); const all = st.tb.all; const LN = Math.max(1, Math.min(9, all.length));
-      const wpx = g.lw * (all.length > 40 ? 0.42 : all.length > 12 ? 0.55 : 0.75);
+      const M = meta(); const V = tbLaps(st); const all = st.tb.all; const LN = Math.max(1, Math.min(9, all.length));
+      const wpx = g.lw * (mode === 'phone' ? 0.6 : all.length > 40 ? 0.5 : all.length > 12 ? 0.7 : 0.85);
       const pos = {};
       for (const x of all) {
         const c = cars[`t${x.n}`]; if (!c) continue;
         const lane = LN > 1 ? ((x.n - 1) % LN) * (4.3 / (LN - 1)) - 0.15 : 2;
-        const f = Math.min(0.999, c.p / M);
+        let f = (c.p / M) * V; f = f >= V ? 0 : f - Math.floor(f);
         pos[x.n] = pointAt(laneRect(g, lane), f);
       }
-      // primero los de atrás, encima los que van adelante
+      // primero los de atrás, encima los que van adelante; el primero, con brillo
       const order = all.filter((x) => pos[x.n]).sort((a, b) => cars[`t${a.n}`].p - cars[`t${b.n}`].p);
-      for (const x of order) { const p = pos[x.n]; drawCar(fctx, p.x, p.y, p.h, carSprite(tbColor(x.n), x.n, wpx, fdpr), { glow: 0, turbo: false }); }
+      const lead = order.length && cars[`t${order[order.length - 1].n}`].p > 0 ? order[order.length - 1].n : 0;
+      for (const x of order) { const p = pos[x.n]; drawCar(fctx, p.x, p.y, p.h, carSprite(tbColor(x.n), x.n, wpx, fdpr), { glow: x.n === lead ? 1 : 0, turbo: false }); }
       if (mode === 'phone') return;
-      const px = Math.max(9, g.lw * 0.5);
+      const px = Math.max(11, g.lw * 0.6); const boxes = [];
       for (const t of st.tb.top.slice(0, 5)) {
         const p = pos[t.n]; if (!p || !t.taps) continue;
         const nx = Math.sin(p.h); const ny = -Math.cos(p.h);
-        drawTag(fctx, p.x + nx * g.lw * 1.1, p.y + ny * g.lw * 1.1, `${t.n} · ${t.name.split(' ')[0]}`, tbColor(t.n), px, { lead: t === st.tb.top[0] });
+        let x = p.x + nx * g.lw * 1.2; let y = p.y + ny * g.lw * 1.2; const text = `${t.n} · ${t.name.split(' ')[0]}`;
+        const w = text.length * px * 0.55 + px; const hh = px * 1.4;
+        // que no quede debajo de lo que va al centro (en la pantalla de pie la pista es angosta): se corre al borde más cercano
+        const pad = g.lw * 1.9; const L = g.mx + g.T + pad; const R = g.W - L; const T = g.my + g.T + pad; const B = g.H - (g.my + g.T + pad * 0.7);
+        if (x + w / 2 > L && x - w / 2 < R && y + hh / 2 > T && y - hh / 2 < B) {
+          const mv = [[L - w / 2 - x, 0], [R + w / 2 - x, 0], [0, T - hh / 2 - y], [0, B + hh / 2 - y]].sort((m, n) => Math.abs(m[0] + m[1]) - Math.abs(n[0] + n[1]))[0];
+          x += mv[0]; y += mv[1];
+        }
+        if (boxes.some((b) => Math.abs(b.x - x) < (b.w + w) / 2 && Math.abs(b.y - y) < (b.h + hh) / 2)) continue; // no tapar otra etiqueta
+        boxes.push({ x, y, w, h: hh });
+        drawTag(fctx, x, y, text, tbColor(t.n), px, { lead: t.n === lead });
       }
     };
     const paintTags = (drawn, leadH) => {
@@ -312,6 +327,14 @@
         // Al pasar a otra carrera (o a otro juego) los autos vuelven de un salto a la partida, sin correr hacia atrás
         const cont = st && st.gen === next.gen && st.race === next.race && (next.phase === st.phase || (st.phase === 'race' && (next.phase === 'result' || next.phase === 'done')));
         if (!cont) for (const k of Object.keys(cars)) delete cars[k];
+        if (tbMode(next)) { // el desempate: igual que en la carrera, dónde va cada auto y a qué velocidad (Cote: «se ve trabado»)
+          const t = next.now || snow(); const M = next.meta || 400; const tm = next.tb.meta || 1;
+          for (const x of next.tb.all) {
+            const d = Math.min(M, (x.taps / tm) * M); const v = ((x.v || 0) / tm) * M;
+            const s = cars[`t${x.n}`] || (cars[`t${x.n}`] = { p: d, u: 0 });
+            s.sd = d; s.sv = s.sv == null ? v : s.sv + (v - s.sv) * 0.35; s.st = t;
+          }
+        }
         if (next.phase === 'race' && next.run) {
           const t = next.now || snow(); const M = next.meta || 400;
           for (const h of next.horses) {
@@ -501,8 +524,8 @@
   };
   // ---------- La carrera de desempate del público (Cote, 12 dic: «si hay un empate entre varios, se tiene que correr una
   // carrera entre las personas que quedaron finalistas»): las barras de los 10 que van adelante ----------
-  const tbRows = (st, n) => (st.tb ? st.tb.top.slice(0, n).map((x, i) => `<li class="${x.win ? 'win' : ''}"><u style="--c:${tbColor(x.n)}">${x.n}</u><b>${i + 1}.º ${esc(x.name)}</b>${x.place ? `<em>${esc(x.place)}</em>` : ''}<span>${nf(x.taps)} de ${nf(st.tb.meta)}</span></li>`).join('') : '');
-  const tbHTML = (st, sm) => `<div class="cr-tb ${sm ? 'sm' : ''}"><small>Carrera de desempate del público</small><b>Empate en ${ptsTxt(st.tb.pts)} entre ${nf(st.tb.n)} personas</b><span>Cada uno es un auto en la pista: tocan su celular y gana el primero que llega a la meta</span><small class="cr-tbl">Van adelante</small><ol class="cr-tbbars" data-tbbars></ol></div>`;
+  const tbRows = (st, n) => (st.tb ? st.tb.top.slice(0, n).map((x, i) => `<li class="${x.win ? 'win' : ''}"><u style="--c:${tbColor(x.n)}">${x.n}</u><b>${i + 1}.º ${esc(x.name)}</b>${x.place ? `<em>${esc(x.place)}</em>` : ''}<span>${tbLapOf(st, x.taps) ? `Vuelta ${tbLapOf(st, x.taps)} de ${tbLaps(st)}` : '¡Meta!'}</span></li>`).join('') : '');
+  const tbHTML = (st, sm) => `<div class="cr-tb ${sm ? 'sm' : ''}"><small>Carrera de desempate del público</small><b>Empate en ${ptsTxt(st.tb.pts)} entre ${nf(st.tb.n)} personas</b><span>Cada uno es un auto en la pista: tocan su celular y gana el primero que da ${tbLaps(st)} vueltas</span><small class="cr-tbl">Van adelante</small><ol class="cr-tbbars" data-tbbars></ol></div>`;
   // los que van adelante, con su nombre (todos los autos se ven en la pista)
   const patchTb = (box, st, n) => { const el = box.querySelector('[data-tbbars]'); if (!el) return; const h = tbRows(st, n); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h;
     el.querySelectorAll('b').forEach((b) => { // el nombre entero: si no cabe, se achica la letra (nunca se corta)

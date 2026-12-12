@@ -56,6 +56,8 @@ test('El Gran Premio: podio, empate del público y el animador corta el desempat
   await wait(st.tb.start - st.now + 400);
   await srv.ok('POST', '/api/carrera/tap', { sid, token: fans[0].token, n: 3 });
   await srv.ok('POST', '/api/carrera/tap', { sid, token: fans[1].token, n: 5 });
+  const vel = (await srv.admin.get('/api/carrera/host')).tb.all; // la velocidad de cada auto, para que se mueva fluido
+  assert.ok(vel.every((x) => typeof x.v === 'number') && vel.find((x) => x.taps === 5).v > 0, 'velocidad de los autos del desempate');
   st = await host('tbstop');
   assert.equal(st.reveal, 'publico');
   assert.equal(st.best.name, fans[1].name, 'gana quien tocó más');
