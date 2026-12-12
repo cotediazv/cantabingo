@@ -4403,3 +4403,15 @@ body.cr-on .venue-mark.vm-obs { top: calc(var(--cr-it, 0px) + 1vh); right: calc(
   #cr.ph-done .cr-ft { position: static; padding: 0 0 5.4vh; } #cr.ph-done .cr-mid { padding: 0; }
 }
 .cr-cfg label.cr-tabla { flex-direction: column; align-items: stretch; } .cr-cfg label.cr-tabla input { width: 100%; }
+
+/* El Gran Premio (Cote por Duet, 12 dic): la barra se llama «Potencia del público» y arriba dice «Lo apoyan N» */
+.cr-apoyo { margin: .5vh 0 0; font-size: 1.6vh; color: #e9e6f5; text-transform: uppercase; letter-spacing: .06em; }
+.cr-apoyo b { font-family: var(--t-disp, sans-serif); font-size: 2.6vh; line-height: 1; color: #fff; margin-left: .3vw; }
+@media (orientation: portrait) {
+  .cr-rc { grid-template-areas: 'top tps' 'name tps' 'sup bar'; }
+  .cr-rc .cr-apoyo { grid-area: sup; align-self: end; margin: 0; font-size: 1.05vh; } .cr-rc .cr-apoyo b { font-size: 1.7vh; }
+  .cr-rc .cr-barra { flex-wrap: nowrap; } .cr-rc .cr-barra small { white-space: nowrap; font-size: .95vh; letter-spacing: .05em; } .cr-rc .cr-barra b { white-space: nowrap; }
+  /* la línea de más («Lo apoyan») no debe empujar las tarjetas sobre el QR: tarjetas un poco más compactas */
+  .cr-riders { gap: .5vh; } .cr-rc { row-gap: 0; padding: .45vh 2.4vw .55vh; } .cr-rc-top b { font-size: 2.2vh; } .cr-rc-top em { width: 2.6vh; height: 2.6vh; font-size: 1.7vh; } .cr-pos { font-size: 1.9vh; } .cr-rc .cr-tps b { font-size: 3.3vh; } .cr-rc-name { line-height: 1.15; }
+}
+#crg .cr-apoyo { font-size: 1.3vh; margin-top: .3vh; } #crg .cr-apoyo b { font-size: 2vh; }

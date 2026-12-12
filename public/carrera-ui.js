@@ -14,7 +14,7 @@
   const HOWTO = [
     'Subimos a <b>5 pilotos</b> al escenario, uno por equipo (<b>N°1 a N°5</b>): cada uno corre su auto <b>tocando su celular lo más rápido que pueda</b>.',
     'Todos parten con <b>1.000 puntos</b> y, antes de cada carrera, eligen <b>a qué piloto apoyan</b> (su equipo). Se puede <b>cambiar de piloto</b> antes de cada carrera.',
-    '<b>La barra:</b> durante la carrera, todo el equipo toca su celular y le da <b>hasta un 25 % de potencia</b> a su piloto. Cuenta el promedio del equipo: para el máximo, tienen que tocar todos.',
+    '<b>Potencia del público:</b> durante la carrera, todo el equipo toca su celular y le da <b>hasta un 25 % de potencia</b> a su piloto. Cuenta el promedio del equipo: para el máximo, tienen que tocar todos.',
     'Gana <b>el primero que llega a la meta</b>; <b>el último queda fuera</b>, hasta la final de 2. <b>El que gana una carrera parte 2 segundos antes</b> en la siguiente. Con sus toques, <b>cada equipo junta un turbo</b> para su piloto.',
     'Puntos para <b>cada persona del equipo</b> y para su piloto: carrera 1, <b>300, 200 y 100</b> (1.º, 2.º y 3.º); carrera 2, <b>400, 250 y 100</b>; carrera 3, <b>600 y 300</b>; la final, <b>1.000</b> al ganador. Si tu equipo pierde, no pierdes puntos.',
     'Al final gana <b>el piloto campeón</b> y también <b>la persona del público con más puntos</b> (si empatan, la que tocó más veces para su equipo).',
@@ -357,7 +357,7 @@
     if (run && !h.out) {
       body = `<div class="cr-tps"><b data-tps="${h.horse}">${dec(h.tps)}</b><small>toques<br>por seg.</small></div>
         <span class="cr-meter"><i data-tpsbar="${h.horse}" style="width:${Math.min(100, (h.tps / TPS_MAX) * 100)}%"></i></span>
-        <div class="cr-barra"><small>Barra</small><b data-barra="${h.horse}">+${h.barra} %</b>${small ? '' : `<em data-sup="${h.horse}">lo apoyan ${h.sup}</em>`}</div>
+        <p class="cr-apoyo">Lo apoyan <b data-sup="${h.horse}">${nf(h.sup)}</b></p><div class="cr-barra"><small>Potencia del público</small><b data-barra="${h.horse}">+${h.barra} %</b></div>
         <span class="cr-meter gold"><i data-barrabar="${h.horse}" style="width:${Math.min(100, (h.barra / 25) * 100)}%"></i></span>`;
     } else if ((st.phase === 'bets' || st.phase === 'lobby') && !h.out) body = `<p class="cr-pool"><span>lo apoyan</span><b>${nf(h.nb)}</b></p>`; // Cote: «Piloto N°1 · lo apoyan 35»
     else if (rk && !h.out && (st.phase === 'result' || st.phase === 'done')) { const o = st.last && st.last.order[rk - 1]; body = `<p class="cr-pool"><b>${won ? '¡Ganó!' : `${rk}.º lugar`}</b>${o && o.pts ? `<span>+${nf(o.pts)} puntos</span>` : ''}</p>`; }
@@ -392,7 +392,7 @@
       const w = (sel, v) => { const el = box.querySelector(sel); const s = `${Math.min(100, v).toFixed(1)}%`; if (el && el.style.width !== s) el.style.width = s; };
       set(`[data-tps="${h.horse}"]`, dec(h.tps)); w(`[data-tpsbar="${h.horse}"]`, (h.tps / TPS_MAX) * 100);
       set(`[data-barra="${h.horse}"]`, `+${h.barra} %`); w(`[data-barrabar="${h.horse}"]`, (h.barra / 25) * 100);
-      set(`[data-sup="${h.horse}"]`, `lo apoyan ${h.sup}`);
+      set(`[data-sup="${h.horse}"]`, nf(h.sup));
       if (rk[h.horse]) set(`[data-pos="${h.horse}"]`, `${rk[h.horse]}.º`);
     }
     // el más rápido del momento (mejor promedio de los últimos 5 s): toda su tarjeta con el borde amarillo
@@ -620,7 +620,7 @@
   // ---------- Panel del animador ----------
   const CFG_LABELS = [
     ['apuestaSeg', 'Tiempo para elegir o cambiar de piloto (segundos; 0 = sin reloj)'], ['ventajaSeg', 'Ventaja del que ganó la carrera anterior (segundos antes; 0 = sin ventaja)'], ['metaToques', 'Largo de la carrera (toques del piloto; 400 ≈ un minuto)'], ['vueltas', 'Vueltas a la pista en cada carrera'], ['topeSeg', 'Tope de seguridad de cada carrera (segundos; 0 = sin tope)'],
-    ['barraPct', 'La barra: potencia extra máxima (%)'], ['barraToques', 'La barra: toques por segundo por persona del equipo para el máximo'],
+    ['barraPct', 'Potencia del público: máximo (%)'], ['barraToques', 'Potencia del público: toques por segundo por persona del equipo para el máximo'],
     ['turboToques', 'Toques mínimos del equipo para el turbo'], ['turboPorPersona', 'Toques por persona del equipo para el turbo'], ['turboCuerpos', 'Lo que avanza el turbo (largos de auto)'], ['turboSeg', 'En cuántos segundos avanza'], ['turbosPorCarrera', 'Turbos por equipo en cada carrera'], ['cuerpoToques', 'Un largo de auto (toques)'],
   ];
   views.carreractl = async () => {
@@ -650,7 +650,7 @@
         const pct = Math.round((st.run.lead / (st.meta || 400)) * 100);
         const nv = Math.max(1, Math.round((st.cfg && st.cfg.vueltas) || 1));
         body = `<div class="cr-now"><small>${esc(raceName(st))} · ${ms > 0 ? `largan en <span data-crleft>${Math.ceil(ms / 1000)}</span> s` : (nv > 1 ? `el primero va en la vuelta ${Math.min(nv, Math.floor(pct * nv / 100) + 1)} de ${nv} (${pct} % de la carrera)` : `el primero lleva el ${pct} % de la carrera`)}</small><b>${esc(st.run.say ? st.run.say.text : '¡Corren!')}</b></div>
-          <div class="cr-plist">${order.map((h, i) => `<p style="--c:${h.color}" class="${st.run.last === h.horse ? 'last' : ''}"><em>${i + 1}.º</em><b>${esc(h.hname)}</b><span>${esc(h.name)}</span><i>${dec(h.tps)} t/s · barra +${h.barra} %${h.turbo ? ' 🔥' : ''}</i><small>${h.turbos >= (st.cfg.turbosPorCarrera || 0) ? '🔥 Turbo usado' : `Turbo del público: ${h.tp} de ${h.need} toques`}</small></p>`).join('')}</div>
+          <div class="cr-plist">${order.map((h, i) => `<p style="--c:${h.color}" class="${st.run.last === h.horse ? 'last' : ''}"><em>${i + 1}.º</em><b>${esc(h.hname)}</b><span>${esc(h.name)}</span><i>${dec(h.tps)} t/s · potencia del público +${h.barra} %${h.turbo ? ' 🔥' : ''}</i><small>${h.turbos >= (st.cfg.turbosPorCarrera || 0) ? '🔥 Turbo usado' : `Turbo del público: ${h.tp} de ${h.need} toques`}</small></p>`).join('')}</div>
           <button type="button" data-cr="stop">⏹ Terminar la carrera ahora (con el orden de este momento)</button>`;
       } else if (st.phase === 'result' && st.last) {
         const w = st.last.order[0];
@@ -744,16 +744,16 @@
       } else if (st.phase === 'bets') {
         body = st.betsOpen ? `<p class="pvote-ask">${esc(raceName(st))}<b>${team ? '¿Sigues apoyando al mismo piloto?' : '¿A qué piloto apoyas?'}</b></p>${teamPicker(st, me.team)}
           <p class="pep-hint">Puntos de esta carrera para cada persona del equipo: <b>${esc(rowTxt(st.row))}</b>. Si tu equipo pierde, no pierdes puntos.</p>
-          <p class="pep-hint">Durante la carrera, toca tu celular para darle barra a tu equipo: ¡hasta un 25 % más de potencia!</p>`
+          <p class="pep-hint">Durante la carrera, toca tu celular para darle potencia a tu piloto: ¡hasta un 25 % más!</p>`
           : `<p class="pvote-ask">${esc(raceName(st))}<b>¡Ya largan!</b></p>${myTeam || `<p class="pvote-ask"><b>¿A qué piloto apoyas?</b></p>${teamPicker(st, null)}`}`;
       } else if (st.phase === 'race' && rider) {
         const early = st.run && st.run.early && st.run.early.horse === rider.horse ? `<p class="pep-hint">🏁 <b>Sales ${String(st.run.early.seg).replace('.', ',')} s antes</b> por ganar la carrera anterior</p>` : '';
-        body = `<div class="pcr-go" style="--c:${rider.color}"><p data-cd></p>${early}<button type="button" class="pcr-tap" data-tap><b>¡CORRE!</b><span>${esc(rider.hname)}</span><i><b data-mytps>0</b> toques por segundo</i></button><p class="pep-hint">Tu barra: <b data-mybarra>+${rider.barra} %</b> de potencia</p></div>`;
+        body = `<div class="pcr-go" style="--c:${rider.color}"><p data-cd></p>${early}<button type="button" class="pcr-tap" data-tap><b>¡CORRE!</b><span>${esc(rider.hname)}</span><i><b data-mytps>0</b> toques por segundo</i></button><p class="pep-hint">Potencia del público: <b data-mybarra>+${rider.barra} %</b></p></div>`;
       } else if (st.phase === 'race') {
         track = true;
         const isLast = cheer && cheer.turbos < (st.cfg.turbosPorCarrera || 0); // todavía puede juntar su turbo (todos los equipos)
         body = `<p class="pvote-ask">${esc(raceName(st))}<b data-say>${esc(st.run && st.run.say ? st.run.say.text : '¡Mira la pantalla!')}</b></p><div class="pcr-track"></div>
-          ${cheer ? `<button type="button" class="pcr-cheer ${isLast ? 'pcr-turbo' : ''}" data-cheer style="--c:${cheer.color}"><b>${isLast ? `🔥 ¡Turbo para ${esc(cheer.hname)}!` : `📣 ¡Dale, ${esc(cheer.hname)}!`}</b><span>${isLast ? 'Toca rápido: tu equipo le da potencia y junta su turbo' : 'Toca rápido: tu barra le da potencia a tu piloto'}</span><em>Barra <b data-mybarra>+${cheer.barra} %</b></em>${isLast ? `<i style="width:${Math.min(100, (cheer.tp / (cheer.need || st.cfg.turboToques)) * 100)}%"></i>` : ''}</button>`
+          ${cheer ? `<button type="button" class="pcr-cheer ${isLast ? 'pcr-turbo' : ''}" data-cheer style="--c:${cheer.color}"><b>${isLast ? `🔥 ¡Turbo para ${esc(cheer.hname)}!` : `📣 ¡Dale, ${esc(cheer.hname)}!`}</b><span>${isLast ? 'Toca rápido: tu equipo le da potencia y junta su turbo' : 'Toca rápido: le das potencia a tu piloto'}</span><em>Potencia del público <b data-mybarra>+${cheer.barra} %</b></em>${isLast ? `<i style="width:${Math.min(100, (cheer.tp / (cheer.need || st.cfg.turboToques)) * 100)}%"></i>` : ''}</button>`
             : `<p class="pvote-ask"><b>¿A qué piloto apoyas?</b></p><div class="pcr-horses">${st.horses.filter((h) => !h.out).map((h) => `<button type="button" data-fan="${h.horse}" style="--c:${h.color}"><b>${esc(h.hname)}</b><span>${esc(h.name)}</span></button>`).join('')}</div>`}`;
       } else if (st.phase === 'result' && st.last) {
         const w = st.last.order[0]; const out = st.last.out != null ? st.last.order.find((o) => o.horse === st.last.out) : null;
