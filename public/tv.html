@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tablero KRB</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Manrope:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Manrope:wght@500;700;800&family=JetBrains+Mono:wght@500;700&family=Kalam:wght@400;700&family=Permanent+Marker&display=swap">
 <style>
   /* Tablero del Smart TV de Cote (11 dic): calendario de 4 semanas a la izquierda y 3 recuadros a la derecha */
   html, body { margin: 0; height: 100%; background: #0c0b12; color: #f3eee4; overflow: hidden; }
@@ -99,13 +99,66 @@
   #libre { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #000; display: none; z-index: 6; }
   #libre iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; background: #fff; }
   #libre img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; }
+  /* Pizarra blanca (Cote, 12 dic: «que el calendario se vea como la foto de mi calendario… fondo blanco, con colores…
+     como escrito a plumón»): solo el calendario y el lado derecho; presentación, modo libre y switch no cambian */
+  html, body { background: #fbfbf7; color: #1d3fbf; }
+  body { font-family: Kalam, 'Comic Sans MS', cursive; }
+  .mk { font-family: 'Permanent Marker', Kalam, cursive; font-weight: 400; }
+  #cab { align-items: flex-end; margin-bottom: .5vw; }
+  #cab .pm { font-size: 1.7vw; color: #d62828; margin-right: 1.4vw; white-space: nowrap; }
+  #cab .mes { font-size: 3vw; color: #1d3fbf; line-height: 1; white-space: nowrap; }
+  #cab .anio { font-size: 1.5vw; color: #1d3fbf; margin-left: 1.2vw; white-space: nowrap; }
+  #cab .izq { display: flex; align-items: baseline; }
+  #leyenda { color: #555; font-family: Kalam, cursive; font-weight: 700; font-size: .95vw; white-space: normal; text-align: right; flex: 1; min-width: 0; margin-left: 1vw; line-height: 1.3; }
+  #leyenda span { white-space: nowrap; }
+  #cab .izq { flex: none; }
+  #leyenda b { border-radius: 50%; }
+  #semdias { gap: 0; }
+  #semdias div { font-family: 'Permanent Marker', Kalam, cursive; font-size: 1.05vw; color: #fff; text-align: center; padding: .25vw .2vw; text-transform: uppercase; letter-spacing: .04em; text-shadow: 0 0 .15vw rgba(0,0,0,.35); }
+  #semdias .d0 { background: #8e5bd0; } #semdias .d1 { background: #2e9e4f; } #semdias .d2 { background: #e03131; }
+  #semdias .d3 { background: #f2c200; } #semdias .d4 { background: #f06292; } #semdias .d5 { background: #3db7ea; } #semdias .d6 { background: #9ccc1c; }
+  #semanas { gap: 0; border-left: .12vw solid #b9bec7; border-top: .12vw solid #b9bec7; }
+  .sem { gap: 0; }
+  .dia { background: #fff; border: 0; border-right: .12vw solid #b9bec7; border-bottom: .12vw solid #b9bec7; padding: .3vw .4vw; color: #1d3fbf; }
+  .dia.pasado { opacity: .5; }
+  .dia.hoy { border-color: #b9bec7; box-shadow: inset 0 0 0 .22vw #e03131; }
+  .dia.voy { background: #fffbe0; }
+  .num { text-align: right; font-family: 'Permanent Marker', Kalam, cursive; font-weight: 400; font-size: 1.7em; color: #111; white-space: nowrap; }
+  .num .arc { display: inline-block; width: .8em; height: .8em; border: .12em solid; border-radius: 50%; border-color: transparent transparent currentColor currentColor; transform: rotate(20deg); margin-right: .15em; vertical-align: -.05em; }
+  .dia.hoy .num { color: #111; }
+  .hoyt { color: #e03131; font-size: .7em; margin: 0 .35vw 0 0; float: left; }
+  .chk { color: #22a04a; font-size: .8em; margin: 0 .35vw 0 0; float: left; }
+  .mesn { color: #555; }
+  .voyt { right: auto; left: .4vw; top: .4vw; background: #ffe066; color: #3a2d00; font-family: Kalam, cursive; font-weight: 700; padding: 0 .4vw; transform: rotate(-2deg); }
+  .cerr { color: #f57c00; font-family: 'Permanent Marker', Kalam, cursive; font-weight: 400; }
+  .ag { background: transparent; color: #1d3fbf; font-weight: 700; border-left-width: .3vw; }
+  .loc { border-left-width: .3vw; }
+  .loc.MK { border-color: #1597c9; } .loc.FRIDA { border-color: #d0287f; } .loc.TOB { border-color: #d93a30; }
+  .loc .sh { font-weight: 700; color: #1d3fbf; }
+  .loc .tu { color: #1d3fbf; }
+  .loc .tu .cm { color: #5b6fa8; }
+  .loc .ln { font-family: Kalam, cursive; font-weight: 700; }
+  .loc.MK .ln { color: #1597c9; } .loc.FRIDA .ln { color: #d0287f; } .loc.TOB .ln { color: #d93a30; }
+  .loc.cerr2 .ln { color: #f57c00; }
+  #reloj { background: #fff; border: .15vw solid #b9bec7; }
+  #logo { filter: invert(1); }
+  #hora { font-family: 'Permanent Marker', Kalam, cursive; font-weight: 400; color: #111; }
+  #fecha { color: #1d3fbf; font-weight: 700; }
+  .zona { background: #fff; border: .15vw solid #b9bec7; border-top: .45vw solid #e03131; }
+  #z2 { border-top-color: #2e9e4f; } #z3 { border-top-color: #8e5bd0; }
+  .zona .tit { font-family: 'Permanent Marker', Kalam, cursive; font-weight: 400; color: #d62828; text-transform: none; }
+  #z2 .tit { color: #2e9e4f; } #z3 .tit { color: #8e5bd0; }
+  .zona .tx { color: #1d3fbf; }
+  .zona .tit { font-size: 1.9em; } .zona .tx { font-size: 1.35em; }
+  .zona.vacia { opacity: .3; }
+  #aviso { color: #f57c00; }
   #err { position: absolute; top: 40%; left: 0; right: 0; text-align: center; font-size: 2vw; color: #ff9a3c; display: none; }
 </style>
 </head>
 <body>
 <div id="tv">
   <div id="cal">
-    <div id="cab"><div class="tit" id="titcal">Calendario</div><div id="leyenda"><b style="background:#47b8e6"></b>Mercado Kennedy<b style="background:#e0338f"></b>Frida Kahlo<b style="background:#e5413a"></b>Tobalaba<b style="background:#f4bf5a"></b>Voy</div></div>
+    <div id="cab"><div class="izq"><span class="mk pm">Planificación Mensual</span><span class="mk mes" id="titcal">Calendario</span><span class="anio" id="anio"></span></div><div id="leyenda"><span><b style="background:#47b8e6"></b>Mercado Kennedy</span> <span><b style="background:#e0338f"></b>Frida Kahlo</span> <span><b style="background:#e5413a"></b>Tobalaba</span> <span><b style="background:#ffe066"></b>Voy</span></div></div>
     <div id="semdias"></div>
     <div id="semanas"></div>
   </div>
@@ -134,7 +187,9 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function col(i) { return i < 3 ? 'c-lmv' : i === 4 ? 'c-vie' : 'c-jvsd'; }
-  var h = ''; for (var i = 0; i < 7; i++) h += '<div class="' + col(i) + '">' + CORTO[i] + '</div>';
+  // Franja de color por día, como la pizarra de Cote (lunes morado … domingo verde limón)
+  var DCOL = ['#8e5bd0', '#2e9e4f', '#e03131', '#e8b800', '#f06292', '#3db7ea', '#9ccc1c'];
+  var h = ''; for (var i = 0; i < 7; i++) h += '<div class="' + col(i) + ' d' + i + '">' + CORTO[i] + '</div>';
   $('semdias').innerHTML = h;
 
   function reloj() {
@@ -164,8 +219,9 @@
   var hoyF = '';
   function celda(d) {
     // Días que pasaron: check verde; hoy: «HOY» en rojo (Cote, 11 dic), al lado del número, sin tapar nada
-    var x = '<div class="num">' + d.d + (d.d === 1 ? '<span class="mesn">' + MESES[d.m - 1] + '</span>' : '') +
-      (d.hoy ? '<span class="hoyt">HOY</span>' : d.fecha < hoyF ? '<span class="chk">&#10004;</span>' : '') + '</div>';
+    // El número arriba a la derecha con un arco del color del día (como la pizarra de Cote)
+    var x = '<div class="num">' + (d.hoy ? '<span class="hoyt">HOY</span>' : d.fecha < hoyF ? '<span class="chk">&#10004;</span>' : '') +
+      (d.d === 1 ? '<span class="mesn">' + MESES[d.m - 1] + '</span> ' : '') + '<span class="arc" style="color:' + DCOL[(d.wd + 6) % 7] + '"></span>' + d.d + '</div>';
     if (d.voy) x += '<div class="voyt">Voy · ' + LOC[d.voy] + '</div>';
     var i, l;
     for (i = 0; i < d.agenda.length; i++) {
@@ -187,7 +243,9 @@
     var hoy = j.hoy, h = '', s, i, d, cls;
     hoyF = hoy;
     var m0 = j.dias[0], m1 = j.dias[27];
-    $('titcal').textContent = 'Calendario · ' + m0.d + ' ' + MESES[m0.m - 1].slice(0, 3) + ' al ' + m1.d + ' ' + MESES[m1.m - 1].slice(0, 3);
+    var mh = +hoy.slice(5, 7);
+    $('titcal').textContent = MESES[mh - 1].toUpperCase();
+    $('anio').textContent = 'Año: ' + hoy.slice(2, 4);
     for (s = 0; s < 4; s++) {
       h += '<div class="sem ' + (s === 0 ? 'actual' : 'otra') + '">';
       for (i = 0; i < 7; i++) {
@@ -198,13 +256,15 @@
       h += '</div>';
     }
     $('semanas').innerHTML = h;
-    ajustar();
     for (i = 1; i <= 3; i++) {
       var z = null, k;
       for (k = 0; k < j.zonas.length; k++) if (j.zonas[k].zona === i) z = j.zonas[k];
       $('z' + i).className = 'zona' + (z ? '' : ' vacia');
       $('z' + i).innerHTML = z ? '<div class="tit">' + esc(z.titulo) + '</div><div class="tx">' + esc(z.texto) + '</div>' : '';
+      // El recuadro con más líneas se lleva más alto, para que todo se lea completo
+      $('z' + i).style.flexGrow = z ? 3 + String(z.texto).split('\n').length : 2;
     }
+    ajustar();
     mostrar(j.mostrar);
     presentar(j.pres);
     libre(j.libre);
@@ -213,10 +273,10 @@
   }
   // Todo el detalle (Cote, 11 dic): si una celda no cabe, se achica su letra en vez de cortarla
   function ajustar() {
-    var cs = document.querySelectorAll('.dia'), i, f;
+    var cs = document.querySelectorAll('.dia, .zona'), i, f;
     for (i = 0; i < cs.length; i++) {
       f = 1; cs[i].style.fontSize = '';
-      while (cs[i].scrollHeight > cs[i].clientHeight + 1 && f > 0.45) { f -= 0.05; cs[i].style.fontSize = f + 'em'; }
+      while ((cs[i].scrollHeight > cs[i].clientHeight + 1 || cs[i].scrollWidth > cs[i].clientWidth + 1) && f > 0.3) { f -= 0.05; cs[i].style.fontSize = f + 'em'; }
     }
   }
   // «Hacer switch» (Cote, 11 dic): la planilla dice qué pantalla del sitio poner a pantalla completa
@@ -381,6 +441,9 @@
     x.send();
   }
   reloj(); cargar();
+  // La letra de plumón llega después: se vuelve a medir para que nada quede mordido
+  try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { ajustar(); }); } catch (e) {}
+  setTimeout(ajustar, 3000);
   setInterval(reloj, 15000);
   // Con una lámina fija pregunta cada 5 s, para que el cambio de lámina llegue rápido
   (function ciclo() { setTimeout(function () { cargar(); ciclo(); }, presActual && presFija ? 5000 : 20000); })();
