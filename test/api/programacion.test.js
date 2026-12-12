@@ -476,7 +476,7 @@ test('tablero del TV: clave propia, 4 semanas sin montos, agenda y recuadros de 
 });
 
 // Modo presentación de la tele (Cote, 11 dic): láminas de la pestaña «Presentacion», solo con la clave de la tele
-test('tele: modo presentación con láminas, solo con la clave', async () => {
+test('tele: modo presentación con láminas, también en el link corto', async () => {
   const http = require('http');
   let mostrar = 'presentacion';
   const mock = http.createServer((req, res) => {
@@ -494,8 +494,9 @@ test('tele: modo presentación con láminas, solo con la clave', async () => {
     const j = (m, p, b, t, h) => fetch(srv.url + p, { method: m, headers: { 'Content-Type': 'application/json', 'x-prog': t || '', ...(h || {}) }, body: b ? JSON.stringify(b) : undefined });
     const tok = (await (await j('POST', '/api/prog/login', ADMIN)).json()).token;
     const k = (await (await j('POST', '/api/prog/tv', { hoja: 'https://docs.google.com/spreadsheets/d/1c2DrRm4XHmo_ie8O4k2RAWkXVw_vDZ8lV0s/edit' }, tok)).json()).url.split('#k=')[1];
+    // sin clave también (Cote, 12 dic: la tele tiene el link corto)
     const sin = await (await j('GET', '/api/prog/tv/datos')).json();
-    assert.equal(sin.pres, null); assert.match(sin.aviso, /clave/);
+    assert.equal(sin.pres.laminas.length, 2); assert.equal(sin.aviso, '');
     const con = await (await j('GET', '/api/prog/tv/datos', null, '', { 'x-tv': k })).json();
     assert.equal(con.mostrar, null);
     assert.deepEqual(con.pres.laminas.map((l) => [l.n, l.tipo, l.titulo, l.segundos]), [[1, 'portada', 'Balance', 5], [2, 'barras', 'Por local', 12]]);

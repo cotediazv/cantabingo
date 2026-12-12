@@ -1821,8 +1821,9 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       const vl = VOY[wd]; const voy = !noVoy && vl && abierto(f, vl) ? vl : '';
       dias.push({ fecha: f, d: parse(f).d, m: parse(f).m, wd, hoy: f === fHoy, cerrado: cerrado(f), voy, agenda: ag.filter((a) => !/^NO VOY/.test(plain(a.que))), locales });
     }
-    // La presentación lleva montos: solo para el link de la tele con su clave (#k=…)
-    const pres = h.pres && okTv(String(req.get('x-tv') || req.query.k || '')) ? { ...h.pres, id: `${h.pres.id}-${plain(h.mostrar).toLowerCase().replace(/\s+/g, '')}` } : null;
+    // La presentación lleva montos: Cote (12 dic) la quiere también en el link corto, sin clave («me da lo mismo»); si la
+    // tele vuelve a pedir clave (P.tv.conClave), solo con la clave
+    const pres = h.pres && (!P.tv.conClave || okTv(String(req.get('x-tv') || req.query.k || ''))) ? { ...h.pres, id: `${h.pres.id}-${plain(h.mostrar).toLowerCase().replace(/\s+/g, '')}` } : null;
     const aviso = h.pres && !pres ? 'La presentación solo se ve con el link de la tele que trae la clave (cópialo desde Programación)' : '';
     res.set('Cache-Control', 'no-store').json({ hoy: fHoy, dias, zonas: h.zonas, mostrar: pantallaTv(h.mostrar || ''), pres, aviso: h.error || aviso });
   });
