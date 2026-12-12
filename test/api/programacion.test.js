@@ -533,3 +533,30 @@ test('tele: modo libre muestra lo de la planilla a pantalla completa', async () 
     assert.equal(d1.mostrar, null);
   } finally { mock.close(); }
 });
+
+// «sala audio» (Cote por Duet, 12 dic): el tablero de la sala de juegos en la tele, con los sonidos de los juegos
+test('tele: «sala audio» pone el tablero con sonido y «sala» sigue en silencio', async () => {
+  const http = require('http');
+  let mostrar = 'sala audio';
+  const mock = http.createServer((req, res) => {
+    const hoja = new URL(req.url, 'http://x').searchParams.get('sheet');
+    res.setHeader('Content-Type', 'text/csv');
+    if (hoja === 'Mostrar') res.end(`"Mostrar"\n"${mostrar}"\n`);
+    else if (hoja === 'Agenda') res.end('"Fecha","Qué","Color"\n');
+    else res.end('"Zona","Título","Texto"\n');
+  });
+  await new Promise((r) => mock.listen(0, '127.0.0.1', r));
+  const srv = await startServer({ env: { PROG_TV_HOJA_TEST: `http://127.0.0.1:${mock.address().port}` } });
+  srvs.push(srv);
+  try {
+    const j = (m, p, b, t) => fetch(srv.url + p, { method: m, headers: { 'Content-Type': 'application/json', 'x-prog': t || '' }, body: b ? JSON.stringify(b) : undefined });
+    const tok = (await (await j('POST', '/api/prog/login', ADMIN)).json()).token;
+    await j('POST', '/api/prog/tv', { hoja: 'https://docs.google.com/spreadsheets/d/1c2DrRm4XHmo_ie8O4k2RAWkXVw_vDZ8lV0s/edit' }, tok);
+    const d1 = await (await j('GET', '/api/prog/tv/datos')).json();
+    assert.deepEqual(d1.mostrar, { url: '/#/tablero', tipo: 'h', nombre: 'Sala de juegos · con sonido' });
+    mostrar = 'Sala';
+    await new Promise((r) => setTimeout(r, 20500));
+    const d2 = await (await j('GET', '/api/prog/tv/datos')).json();
+    assert.deepEqual(d2.mostrar, { url: '/?mudo=1#/tablero', tipo: 'h', nombre: 'Sala de juegos' });
+  } finally { mock.close(); }
+});

@@ -1789,11 +1789,14 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
   }
   // Qué pantalla del sitio pone la tele según lo que diga la celda: «kennedy», «frida», «tobalaba» (la pantalla horizontal
   // del local), con «vertical» la de pie, con «gc» el GC de OBS de la sala light, «sala» el tablero de la sala de juegos;
-  // vacío o «calendario»: el tablero
+  // («sala audio»: con los sonidos de los juegos); vacío o «calendario»: el tablero
   function pantallaTv(v) {
     const t = plain(v).toLowerCase();
     if (!t || /calendario|tablero|^libre/.test(t)) return null;
     const local = /kennedy|mk/.test(t) ? 'kennedy' : /frida/.test(t) ? 'frida' : /tobalaba|tob/.test(t) ? 'tobalaba' : '';
+    // «sala audio» (Cote por Duet, 12 dic: en la tele «el sonido de los juegos, no el show»): el tablero con sus sonidos;
+    // el navegador pide un toque, por eso el tablero muestra «Activar sonido» hasta que alguien lo pulsa
+    if (/sala|juego/.test(t) && /audio|sonido/.test(t)) return { url: '/#/tablero', tipo: 'h', nombre: 'Sala de juegos · con sonido' };
     if (/sala|juego/.test(t) && !local) return { url: '/?mudo=1#/tablero', tipo: 'h', nombre: 'Sala de juegos' };
     if (!local) return null;
     const NOM = { kennedy: 'Mercado Kennedy', frida: 'Frida Kahlo', tobalaba: 'Tobalaba' };
