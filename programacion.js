@@ -1733,7 +1733,8 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
   async function hojaTv() {
     const id = hojaId(P.tv.hoja);
     if (!id) return { agenda: [], zonas: [] };
-    if (Date.now() - hojaCache.a < 20e3) return hojaCache;
+    // Con una lámina fija la tele pregunta cada 5 s y la planilla se relee cada 4 s, para que el cambio de lámina se vea al tiro
+    if (Date.now() - hojaCache.a < (/^LAMINA/.test(plain(hojaCache.mostrar)) ? 4e3 : 20e3)) return hojaCache;
     hojaCache.a = Date.now();
     try {
       const [ag, zo, mo] = await Promise.all([leerPestana(id, 'Agenda', 'FECHA'), leerPestana(id, 'Zonas', 'ZONA'), leerPestana(id, 'Mostrar', 'MOSTRAR').catch(() => null)]);
@@ -1747,10 +1748,12 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       hojaCache.error = ag || zo ? '' : 'La planilla no tiene las pestañas «Agenda» y «Zonas»';
       // Modo presentación (Cote, 11 dic): con «presentacion» en Mostrar A2, las láminas de la pestaña «Presentacion»
       hojaCache.pres = null;
-      if (/^presentaci/.test(plain(hojaCache.mostrar).toLowerCase())) {
+      // «lamina 3» (Cote por Duet, 12 dic: «que avance solo cuando él diga avanza»): deja fija esa lámina hasta que cambie A2
+      const fija = plain(hojaCache.mostrar).match(/^LAMINA\s*(\d+)/);
+      if (/^presentaci/.test(plain(hojaCache.mostrar).toLowerCase()) || fija) {
         const pr = await leerPestana(id, 'Presentacion', 'LAMINA').catch((e) => { throw new Error(`Presentación: ${e.message}`); });
         if (!pr) hojaCache.error = 'Mostrar dice «presentacion», pero la planilla no tiene la pestaña «Presentacion» (con LAMINA en A1)';
-        else hojaCache.pres = laminas(pr);
+        else { hojaCache.pres = laminas(pr); if (fija) hojaCache.pres.fija = Number(fija[1]); }
       }
     } catch (e) { hojaCache.error = clean(e && e.message, 200) || 'No pude leer la planilla'; }
     return hojaCache;
@@ -1790,13 +1793,15 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
   function pantallaTv(v) {
     const t = plain(v).toLowerCase();
     if (!t || /calendario|tablero|^libre/.test(t)) return null;
+    // «con audio» (Cote, 12 dic: «el tablero de la sala de juegos… con audio»): sin ?mudo=1, para que suenen los efectos
+    const q = /audio|sonido/.test(t) ? '/' : '/?mudo=1', au = q === '/' ? { audio: true } : {};
     const local = /kennedy|mk/.test(t) ? 'kennedy' : /frida/.test(t) ? 'frida' : /tobalaba|tob/.test(t) ? 'tobalaba' : '';
-    if (/sala|juego/.test(t) && !local) return { url: '/?mudo=1#/tablero', tipo: 'h', nombre: 'Sala de juegos' };
+    if (/sala|juego/.test(t) && !local) return { url: `${q}#/tablero`, tipo: 'h', nombre: 'Sala de juegos', ...au };
     if (!local) return null;
     const NOM = { kennedy: 'Mercado Kennedy', frida: 'Frida Kahlo', tobalaba: 'Tobalaba' };
     if (/vertical|pie/.test(t)) return { url: `/?mudo=1#/vertical-in/${local === 'tobalaba' ? 'tobalaba-v' : local}`, tipo: 'v', nombre: `${NOM[local]} · pantalla vertical` };
     if (/\bgc\b|obs/.test(t)) return { url: `/?mudo=1#/light-gc/${local}`, tipo: 'gc', nombre: `${NOM[local]} · GC` };
-    return { url: `/?mudo=1#/pantalla/${local === 'tobalaba' ? 'tobalaba' : `${local}-h`}`, tipo: 'h', nombre: `${NOM[local]} · pantalla horizontal` };
+    return { url: `${q}#/pantalla/${local === 'tobalaba' ? 'tobalaba' : `${local}-h`}`, tipo: 'h', nombre: `${NOM[local]} · pantalla horizontal`, ...au };
   }
   const ROL_TV = [['dj', 'DJ'], ['extra', 'Técnico'], ['cantante', 'Cantante'], ['cantantex', 'Cantante'], ['animador', 'Animador'], ['animadorx', 'Animador'], ['camH', 'Cámara'], ['camHx', 'Cámara'], ['camV', 'Vertical'], ['camVx', 'Vertical'], ['editor', 'Editor'], ['editorx', 'Editor']];
   // El show en la tele, corto (Cote, 11 dic: «noche de juego, resúmelo en juegos… Doble o tributo o especial… No, hay que
