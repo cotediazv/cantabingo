@@ -11,7 +11,7 @@
 //   - Votación del juego: votan por un juego.
 //   - El último en pie: contestan cada pregunta.
 //   - La carrera de caballos: algunas piden ser jinete, apuestan antes de cada carrera, los jinetes virtuales tocan su
-//     botón y los que le apostaron al último le dan turbo.
+//     botón y el público toca para darle barra a su caballo (y turbo si va último).
 //   - ¿Quién quiere ser ganador?: contestan la Trivia del Ganador (4 alternativas, antes de la respuesta definitiva).
 // No piden canciones de karaoke (eso escribiría en la planilla real del local). No quedan en el registro de clientes ni
 // en los registros de conectados. Al cerrar la sala, desaparecen.
@@ -223,14 +223,22 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
           later(Math.min(room * 1000, delay(b, 1, room)), () => post('/api/carrera/bet', { sid, token: b.token, horse, amt: Math.min(amt, coins) }));
         }
       }
-      if (cr.phase === 'race' && cr.run && Date.now() >= cr.run.start && Date.now() < cr.run.end) {
+      if (cr.phase === 'race' && cr.run && !cr.run.done && Date.now() >= cr.run.start) {
         const key = `${cr.gen}:${cr.race}`;
         if (!crTaps.has(key)) { crTaps.clear(); crTaps.set(key, {}); }
         const n = crTaps.get(key); const last = carrera.lastNow();
+        const alive = (cr.riders || []).filter((r) => !r.out);
         for (const b of m.bots) {
+          // Los jinetes: entre 4 y 8 toques por segundo, según cada persona (la vuelta dura más o menos un minuto)
           if (riders.has(b.token)) { n[b.token] = (n[b.token] || 0) + Math.round(rnd(4, 8) * b.skill + 1); post('/api/carrera/tap', { sid, token: b.token, n: n[b.token] }); continue; }
+          // La barra: los que apostaron alientan a su caballo (más si va último); algunos que no apostaron eligen uno
           const bet = (cr.run.bets || {})[b.token];
-          if (bet && last === bet.horse && chance(0.6)) { n[b.token] = (n[b.token] || 0) + Math.round(rnd(2, 6)); post('/api/carrera/tap', { sid, token: b.token, n: n[b.token] }); }
+          const fan = `crfan:${key}:${b.token}`;
+          if (!bet && !n[fan]) n[fan] = chance(0.25 * b.active) && alive.length ? 1 + pick(alive).horse : -1;
+          const horse = bet ? bet.horse : n[fan] - 1;
+          if (horse < 0 || !chance(bet && last === bet.horse ? 0.8 : 0.45)) continue;
+          n[b.token] = (n[b.token] || 0) + Math.round(rnd(2, 6));
+          post('/api/carrera/tap', { sid, token: b.token, n: n[b.token], horse });
         }
       }
     }

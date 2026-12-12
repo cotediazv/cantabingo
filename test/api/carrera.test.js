@@ -1,30 +1,31 @@
-// «La carrera de caballos» (versión de prueba, 12 dic): jinetes, apuestas, toques, reparto del pozo, ventaja y campeón.
+// «La carrera de caballos» (versión de prueba, 12 dic): jinetes, apuestas, toques, la barra, sin reloj (gana el primero
+// que llega a la meta), reparto del pozo, ventaja y campeón.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { startServer } = require('../helpers');
 
 let srv;
-before(async () => { srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_SEG: '1' } }); });
+before(async () => { srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } }); });
 after(async () => { await srv.stop(); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('La carrera de caballos: jinetes, apuestas, carrera, pozo, ventaja y campeón', async () => {
   const { sid } = await srv.openRoom({ theme: 'kennedy', count: 20 });
   const people = [];
-  for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FELI', 'GABI']) people.push(await srv.join(sid, n, 'PRUEBA'));
+  for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FELI', 'GABI', 'HUGO']) people.push(await srv.join(sid, n, 'PRUEBA'));
   const host = (action, extra = {}) => srv.admin.post('/api/carrera/host', { action, ...extra });
   let st = await host('new');
   assert.equal(st.phase, 'lobby');
   assert.equal((await srv.ok('GET', '/api/stage')).show, 'carrera');
   await srv.ok('POST', '/api/carrera/vol', { sid, token: people[6].token }); // Gabi pide ser jinete
-  await host('cfg', { cfg: { carreraSeg: '1,5', apuestaSeg: 0 } });
+  await host('cfg', { cfg: { metaToques: 20, apuestaSeg: 0 } });
   st = await host('riders');
   assert.equal(st.horses.length, 5);
   assert.ok(st.horses.some((h) => h.name.startsWith('GABI')), 'quien pidió ser jinete entra primero');
   const riderTok = new Set(st.horses.map((h) => h.token));
   const fans = people.filter((p) => !riderTok.has(p.token));
-  assert.equal(fans.length, 2);
-  const [x, y] = fans;
+  assert.equal(fans.length, 3);
+  const [x, y, z] = fans; // z no apuesta: alienta a un caballo
   const r0 = st.horses[0]; const r1 = st.horses[1];
   // Antes de abrir las apuestas no se apuesta
   assert.equal((await srv.call('POST', '/api/carrera/bet', { sid, token: x.token, horse: 0, amt: 100 })).status, 409);
@@ -45,7 +46,23 @@ test('La carrera de caballos: jinetes, apuestas, carrera, pozo, ventaja y campe�
   const t0 = await srv.ok('POST', '/api/carrera/tap', { sid, token: r0.token, n: 500 });
   assert.ok(t0.taps < 30, `tope de toques (${t0.taps})`);
   await srv.ok('POST', '/api/carrera/tap', { sid, token: r1.token, n: 4 });
-  await wait(1100);
+  // Sin reloj: mientras nadie llega a la meta, la carrera sigue
+  await wait(400);
+  st = await srv.ok('GET', `/api/carrera?token=${x.token}`);
+  assert.equal(st.phase, 'race');
+  assert.equal(st.run.fin, 0);
+  // La barra: los que le apostaron tocan y le dan potencia a su jinete (hasta 25 %)
+  await srv.ok('POST', '/api/carrera/tap', { sid, token: x.token, n: 18 });
+  const zz = await srv.ok('POST', '/api/carrera/tap', { sid, token: z.token, n: 0, horse: r1.horse }); // elige a quién alentar
+  assert.equal(zz.horse, r1.horse);
+  st = await srv.ok('GET', `/api/carrera?token=${z.token}`);
+  const h0 = st.horses.find((h) => h.horse === r0.horse);
+  assert.ok(h0.barra > 0 && h0.barra <= 25, `barra (${h0.barra})`);
+  assert.ok(h0.tps > 0, 'toques por segundo del jinete');
+  assert.equal(st.me.sup, r1.horse);
+  assert.equal(st.horses.find((h) => h.horse === r1.horse).sup, 2); // y apostó y z alienta
+  // El jinete llega a la meta: termina al tiro
+  await srv.ok('POST', '/api/carrera/tap', { sid, token: r0.token, n: 40 });
   st = await srv.ok('GET', `/api/carrera?token=${x.token}`);
   assert.equal(st.phase, 'result');
   assert.equal(st.last.winner, r0.horse);
@@ -64,8 +81,12 @@ test('La carrera de caballos: jinetes, apuestas, carrera, pozo, ventaja y campe�
     assert.equal(st.race, race);
     if (race === 4) await srv.ok('POST', '/api/carrera/bet', { sid, token: y.token, horse: st.horses.find((h) => !h.out && h.horse !== r0.horse).horse, amt: 600 });
     await host('go');
-    await wait(1900);
-    st = await srv.admin.get('/api/carrera/host');
+    await wait(400);
+    const lead = st.horses.find((h) => !h.out);
+    await srv.ok('POST', '/api/carrera/tap', { sid, token: lead.token, n: 5 });
+    st = await host('stop'); // el animador la termina con el orden de ese momento
+    assert.ok(st.phase === 'result' || st.phase === 'done');
+    assert.equal(st.last.winner, lead.horse);
   }
   st = await srv.ok('GET', `/api/carrera?token=${y.token}`);
   assert.equal(st.phase, 'done');

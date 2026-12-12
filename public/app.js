@@ -1902,7 +1902,7 @@ views.tablero = async () => {
         else if (show === 'insta') stop = await views.instaFull();
         else if (show === 'show') stop = await views.showFull();
         else stop = await views.bingoFull(); // bingo, o la portada si no hay nada en juego
-        joinQr({ sorteo: 'tr', rueda: 'tr', show: 'br', enpie: 'br', carrera: 'br' }[show]);
+        joinQr({ sorteo: 'tr', rueda: 'tr', show: 'br', enpie: 'br' }[show]);
       }
       mark();
     } finally { busy = false; if (again) { again = false; apply(); } }
@@ -2728,7 +2728,7 @@ views.escenaSala = async () => {
         else if (show === 'votojuego') stop = await views.gameVote('gc');
         else if (show === 'insta') stop = await views.instaGC();
         else if (show === 'show') stop = await views.showGC();
-        joinQr({ sorteo: 'br', rueda: 'bl', show: 'above', votojuego: 'br', enpie: 'above', carrera: 'above', desafio: 'tl' }[show]);
+        joinQr({ sorteo: 'br', rueda: 'bl', show: 'above', votojuego: 'br', enpie: 'above', desafio: 'tl' }[show]);
         document.body.classList.add('obs');
       }
       if (sr) carton(!!sr.carton);
