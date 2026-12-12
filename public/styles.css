@@ -4364,3 +4364,42 @@ body.cr-on .venue-mark.vm-obs { top: calc(var(--cr-it, 0px) + 1vh); right: calc(
 .cr-plist p { flex-wrap: wrap; } .cr-plist p small { flex-basis: 100%; font-weight: 700; color: #e5413a; }
 .cr-plist p.out { opacity: .4; } .cr-plist p.last { background: rgba(229, 65, 58, .16); } .cr-plist p button { padding: 6px 10px; }
 .cr-cfg { display: grid; gap: 8px; } .cr-cfg label { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .cr-cfg input { width: 90px; }
+/* El Gran Premio con puntos (pedido de Cote, 12 dic): al terminar cada carrera, el cartel del ganador y al lado los
+   5 del público con más puntos; al final, el piloto campeón, el ganador del público (con el motivo si hubo empate),
+   los puntos de los pilotos y los 10 del público con más puntos. Los nombres van enteros (se parten en dos líneas). */
+.cr-res, .cr-final { flex: none; display: grid; gap: 1.4vh 1.6vw; align-items: stretch; transform-origin: 50% 0; } /* si no cabe, carrera-ui.js lo achica entero */
+.cr-res { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
+.cr-res .cr-card, .cr-final .cr-card { position: relative; left: auto; top: auto; transform: none; width: auto; max-width: none; z-index: 1; animation: crIn2 .5s ease-out; }
+.cr-res .cr-card { padding: 2vh 2vw; } .cr-res .cr-card > b { font-size: 7.4vh; margin: .4vh 0; } .cr-res .cr-card > span { font-size: 2.8vh; } .cr-res .cr-card > p { font-size: 2.1vh; margin-top: .7vh; }
+.cr-top { min-width: 0; padding: 1.6vh 1.4vw; background: rgba(12, 11, 18, .94); border-top: .6vh solid #f4bf5a; box-shadow: 0 1.2vh 3vh rgba(0, 0, 0, .45); }
+.cr-top > small { display: block; font-family: var(--t-mono, monospace); font-size: 1.8vh; text-transform: uppercase; letter-spacing: .12em; color: #f4bf5a; }
+.cr-top ol { list-style: none; margin: 1vh 0 0; padding: 0; display: grid; gap: .7vh; counter-reset: c; }
+.cr-top li { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: .6vw; counter-increment: c; min-width: 0; font-size: 2.2vh; line-height: 1.15; }
+.cr-top li::before { content: counter(c) '.'; flex: none; min-width: 2.8vh; font-family: var(--t-disp, sans-serif); font-weight: 900; color: #f4bf5a; }
+.cr-top li b { flex: 1 1 0; min-width: 0; font-weight: 800; text-transform: uppercase; overflow-wrap: anywhere; }
+.cr-top li span { flex: none; margin-left: auto; font-family: var(--t-disp, sans-serif); font-size: 2.8vh; font-weight: 900; font-variant-numeric: tabular-nums; color: #fff; }
+.cr-top li em { order: 3; flex-basis: 100%; padding-left: calc(2.8vh + .6vw); font-style: normal; font-size: 1.5vh; color: #a8a3bd; }
+.cr-top li:first-child b, .cr-top li:first-child span { color: #f4bf5a; }
+.cr-pil li b { color: var(--c, #fff) !important; }
+.cr-final { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto 1fr; }
+.cr-final .cr-top li { font-size: 1.9vh; } .cr-final .cr-top li span { font-size: 2.3vh; } .cr-final .cr-top ol { gap: .45vh; }
+.cr-final .cr-card { grid-column: 1; padding: 1.8vh 1.6vw; display: flex; flex-direction: column; justify-content: center; }
+.cr-final .cr-card > small { font-size: 1.8vh; } .cr-final .cr-card > b { font-size: 4.6vh; margin: .5vh 0; } .cr-final .cr-card > span { font-size: 2.4vh; }
+.cr-final .cr-card.best { --c: #f4bf5a; } .cr-final .cr-card .cr-why { margin: .8vh 0 0; font-size: 1.7vh; line-height: 1.25; color: #c9c5dd; }
+.cr-final .cr-top { grid-row: 1 / 3; } .cr-final .cr-pil { grid-column: 2; } .cr-final .cr-top:not(.cr-pil) { grid-column: 3; }
+/* al final no hay relato abajo: el QR pasa a la esquina y la tabla usa todo el alto */
+#cr.ph-done .cr-say { display: none; }
+#cr.ph-done .cr-ft { position: absolute; right: 0; bottom: 0; padding: 0; }
+#cr.ph-done .cr-mid { padding: 0 calc(15vh + 1.6vw) 7vh 0; }
+@media (orientation: portrait) {
+  .cr-res { grid-template-columns: minmax(0, 1fr); }
+  .cr-res .cr-card > b { font-size: 5.6vh; } .cr-res .cr-card > p { font-size: 1.6vh; }
+  .cr-top { padding: 1.2vh 3vw; } .cr-top > small { font-size: 1.3vh; } .cr-top li { font-size: 1.7vh; } .cr-top li span { font-size: 2vh; } .cr-top li em { font-size: 1.2vh; }
+  .cr-final { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: none; }
+  .cr-final .cr-card { grid-column: auto; padding: 1.2vh 2vw; justify-content: flex-start; } .cr-final .cr-card > b { font-size: 3vh; } .cr-final .cr-card > span { font-size: 1.7vh; } .cr-final .cr-card > small { font-size: 1.1vh; letter-spacing: .08em; } .cr-final .cr-card .cr-why { font-size: 1.25vh; }
+  .cr-final .cr-top, .cr-final .cr-pil, .cr-final .cr-top:not(.cr-pil) { grid-row: auto; grid-column: 1 / 3; }
+  .cr-final .cr-top li { font-size: 1.6vh; } .cr-final .cr-top li span { font-size: 1.9vh; }
+  .cr-final .cr-top:not(.cr-pil) li:nth-child(n+6) { display: none; } /* de pie, los 5 primeros (el tablero muestra 10) */
+  #cr.ph-done .cr-ft { position: static; padding: 0 0 5.4vh; } #cr.ph-done .cr-mid { padding: 0; }
+}
+.cr-cfg label.cr-tabla { flex-direction: column; align-items: stretch; } .cr-cfg label.cr-tabla input { width: 100%; }

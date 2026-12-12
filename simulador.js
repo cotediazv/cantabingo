@@ -10,8 +10,8 @@
 //   - El Festival y El objeto más extraño: algunas se inscriben con su canción u objeto, votan del 1 al 10 y en la final.
 //   - Votación del juego: votan por un juego.
 //   - El último en pie: contestan cada pregunta.
-//   - La carrera de caballos: algunas piden ser jinete, apuestan antes de cada carrera, los jinetes virtuales tocan su
-//     botón y el público toca para darle barra a su caballo (y turbo si va último).
+//   - El Gran Premio: algunas piden ser piloto, eligen equipo (y a veces se cambian), los pilotos virtuales tocan su
+//     botón y el público toca para darle barra a su equipo (y turbo si va último).
 //   - ¿Quién quiere ser ganador?: contestan la Trivia del Ganador (4 alternativas, antes de la respuesta definitiva).
 // No piden canciones de karaoke (eso escribiría en la planilla real del local). No quedan en el registro de clientes ni
 // en los registros de conectados. Al cerrar la sala, desaparecen.
@@ -203,40 +203,35 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
         later(delay(b, 1.5, 8), () => { const now = db.enpie; if (now && now.phase === 'question' && now.n === e.n && now.gen === e.gen) post('/api/enpie/answer', { sid, token: b.token, pick: pickNo }); });
       }
     }
-    // La carrera de caballos
+    // El Gran Premio: eligen equipo (y a veces se cambian entre carreras), los pilotos tocan y el público le da barra
     const cr = db.carrera;
-    if (stage === 'carrera' && cr) {
+    if (stage === 'carrera' && cr && cr.team) {
       const riders = new Set((cr.riders || []).filter((r) => !r.out).map((r) => r.token));
+      const alive = (cr.riders || []).filter((r) => !r.out);
       if (cr.phase === 'lobby' && !(cr.riders || []).length) {
         for (const b of m.bots) if (once(`crvol:${cr.gen}:${b.token}`) && chance(0.08)) later(delay(b, 1, 10), () => post('/api/carrera/vol', { sid, token: b.token }));
       }
-      if (cr.phase === 'bets' && (!cr.betsUntil || Date.now() < cr.betsUntil - 1500)) {
-        const alive = (cr.riders || []).filter((r) => !r.out);
-        const fav = alive.slice().sort((a, x) => (x.adv || 0) - (a.adv || 0))[0];
-        const room = cr.betsUntil ? Math.max(2, (cr.betsUntil - Date.now()) / 1000 - 2) : 15;
+      // Elegir equipo: con los pilotos ya elegidos, al abrir cada carrera; quien ya tiene equipo a veces se cambia
+      if ((cr.phase === 'lobby' && alive.length) || (cr.phase === 'bets' && (!cr.betsUntil || Date.now() < cr.betsUntil - 1500))) {
+        const room = cr.betsUntil ? Math.max(2, (cr.betsUntil - Date.now()) / 1000 - 2) : 12;
         for (const b of m.bots) {
-          if (riders.has(b.token) || !once(`crbet:${cr.gen}:${cr.race}:${b.token}`) || !chance(b.active * 0.85)) continue;
-          const coins = ((cr.wallets || {})[b.token] || { coins: 1000 }).coins;
-          if (coins < 1) continue;
-          const horse = fav && chance(0.35) ? fav.horse : pick(alive).horse;
-          const amt = Math.max(1, Math.round((coins * rnd(0.1, 0.6)) / 10) * 10);
-          later(Math.min(room * 1000, delay(b, 1, room)), () => post('/api/carrera/bet', { sid, token: b.token, horse, amt: Math.min(amt, coins) }));
+          if (riders.has(b.token) || !once(`crteam:${cr.gen}:${cr.race}:${b.token}`) || !chance(b.active * 0.9)) continue;
+          const has = cr.team[b.token];
+          if (has != null && alive.some((r) => r.horse === has) && !chance(0.15)) continue; // la mayoría sigue con su equipo
+          const horse = pick(alive).horse;
+          later(Math.min(room * 1000, delay(b, 1, room)), () => post('/api/carrera/team', { sid, token: b.token, horse }));
         }
       }
       if (cr.phase === 'race' && cr.run && !cr.run.done && Date.now() >= cr.run.start) {
         const key = `${cr.gen}:${cr.race}`;
         if (!crTaps.has(key)) { crTaps.clear(); crTaps.set(key, {}); }
         const n = crTaps.get(key); const last = carrera.lastNow();
-        const alive = (cr.riders || []).filter((r) => !r.out);
         for (const b of m.bots) {
-          // Los jinetes: entre 4 y 8 toques por segundo, según cada persona (la vuelta dura más o menos un minuto)
+          // Los pilotos: entre 4 y 8 toques por segundo, según cada persona (la carrera dura más o menos un minuto)
           if (riders.has(b.token)) { n[b.token] = (n[b.token] || 0) + Math.round(rnd(4, 8) * b.skill + 1); post('/api/carrera/tap', { sid, token: b.token, n: n[b.token] }); continue; }
-          // La barra: los que apostaron alientan a su caballo (más si va último); algunos que no apostaron eligen uno
-          const bet = (cr.run.bets || {})[b.token];
-          const fan = `crfan:${key}:${b.token}`;
-          if (!bet && !n[fan]) n[fan] = chance(0.25 * b.active) && alive.length ? 1 + pick(alive).horse : -1;
-          const horse = bet ? bet.horse : n[fan] - 1;
-          if (horse < 0 || !chance(bet && last === bet.horse ? 0.8 : 0.45)) continue;
+          // La barra: cada persona alienta a su equipo (más si va último); quien no tiene equipo, a veces elige uno
+          const horse = cr.run.sup[b.token] != null ? cr.run.sup[b.token] : (chance(0.02 * b.active) && alive.length ? pick(alive).horse : null);
+          if (horse == null || !chance(last === horse ? 0.8 : 0.5)) continue;
           n[b.token] = (n[b.token] || 0) + Math.round(rnd(2, 6));
           post('/api/carrera/tap', { sid, token: b.token, n: n[b.token], horse });
         }

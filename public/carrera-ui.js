@@ -8,22 +8,20 @@
 (() => {
   const nf = (n) => Math.round(n || 0).toLocaleString('es-CL');
   const dec = (n) => String(Math.round((n || 0) * 10) / 10).replace('.', ',');
-  const cuerpos = (n) => `${dec(n)} ${n === 1 ? 'cuerpo' : 'cuerpos'}`;
   const raceName = (st, n) => { const r = n || st.race; return r && r === st.races ? 'La final' : `Carrera ${r} de ${st.races}`; };
   const VCOLOR = { kennedy: '#47b8e6', frida: '#e0338f', tobalaba: '#e5413a' };
   const NAME = 'El Gran Premio';
   const HOWTO = [
-    'Cada persona que escanea el QR recibe <b>1.000 herraduras</b> para apostar (son fichas del juego, no plata).',
     'Subimos a <b>5 pilotos</b> al escenario, uno por equipo (<b>N°1 a N°5</b>): cada uno corre su auto <b>tocando su celular lo más rápido que pueda</b>.',
-    'Antes de cada carrera, el público <b>apuesta</b> las herraduras que quiera a un equipo.',
-    'Gana <b>el primero que llega a la meta</b>; <b>el último queda fuera</b>, hasta la final de 2.',
-    '<b>La barra:</b> todos tocan su celular para alentar a su equipo y le dan <b>hasta un 25 % de potencia</b> a su piloto. Cuenta el promedio del equipo: para el máximo, tienen que tocar todos.',
-    'Si tu equipo va último, con los toques de su barra puede recibir un <b>turbo</b>.',
-    'El pozo: <b>10 % para el piloto ganador</b>, que se le vuelve <b>ventaja</b> en la carrera siguiente (1.000 herraduras = medio cuerpo), y el <b>90 % se reparte</b> entre los que le apostaron al ganador.',
-    'Al final gana <b>el piloto campeón</b> y también <b>la persona del público con más herraduras</b>.',
+    'Todos parten con <b>1.000 puntos</b> y eligen <b>uno de los 5 equipos</b>. Se puede <b>cambiar de equipo</b> antes de cada carrera.',
+    '<b>La barra:</b> durante la carrera, todo el equipo toca su celular y le da <b>hasta un 25 % de potencia</b> a su piloto. Cuenta el promedio del equipo: para el máximo, tienen que tocar todos.',
+    'Gana <b>el primero que llega a la meta</b>; <b>el último queda fuera</b>, hasta la final de 2. Si tu equipo va último, con sus toques puede recibir un <b>turbo</b>.',
+    'Puntos para <b>cada persona del equipo</b> y para su piloto: carrera 1, <b>300, 200 y 100</b> (1.º, 2.º y 3.º); carrera 2, <b>400, 250 y 100</b>; carrera 3, <b>600 y 300</b>; la final, <b>1.000</b> al ganador. Si tu equipo pierde, no pierdes puntos.',
+    'Al final gana <b>el piloto campeón</b> y también <b>la persona del público con más puntos</b> (si empatan, la que tocó más veces para su equipo).',
   ];
-  // La herradura (la moneda del juego), dibujada
-  const SHOE = '<svg class="cr-shoe" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h3l-.6 9a4.6 4.6 0 0 0 9.2 0L16 3h3l.5 9.5a7.5 7.5 0 0 1-15 0z" fill="currentColor"/><circle cx="6.6" cy="7" r=".9" fill="#0c0b12"/><circle cx="17.4" cy="7" r=".9" fill="#0c0b12"/><circle cx="7.4" cy="13" r=".9" fill="#0c0b12"/><circle cx="16.6" cy="13" r=".9" fill="#0c0b12"/></svg>';
+  // Los puntos por lugar de una carrera, en una línea: «300 · 200 · 100»
+  const rowTxt = (row) => (row || []).map((p, i) => `${i + 1}.º ${nf(p)}`).join(' · ');
+  const ptsTxt = (n) => `${nf(n)} ${n === 1 ? 'punto' : 'puntos'}`;
 
   // ---------- Colores ----------
   const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -304,17 +302,18 @@
     const off = window.onAviso ? window.onAviso(tick) : () => {};
     return () => { alive = false; clearTimeout(t); off(); };
   };
-  const potOf = (st) => ((st.phase === 'result' || st.phase === 'done') && st.last ? st.last.pot : st.pot);
+  // Arriba a la derecha: cuántas personas juegan en equipos (en la carrera, las que alientan)
+  const peopleOf = (st) => (st.phase === 'race' && st.run ? st.run.people : st.phase === 'result' && st.last ? st.last.people : st.inTeams) || 0;
   const secsLeft = (until) => Math.max(0, Math.ceil((until - snow()) / 1000));
   const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  // El resultado de una carrera: los puntos que recibe cada equipo y quién queda fuera
   const resultLines = (st) => {
     const l = st.last; if (!l) return [];
     const out = l.out != null ? l.order.find((o) => o.horse === l.out) : null;
-    return [
-      l.final ? `Campeón del ${NAME.replace('El ', '')}` : `Se lleva ${nf(l.jinete)} herraduras del pozo: +${cuerpos(l.cuerpos)} de ventaja en la próxima carrera`,
-      out && !l.final ? `Queda fuera: ${out.hname} (${out.name})` : '',
-      l.nWin ? `${l.nWin} ${l.nWin === 1 ? 'persona le apostó y se lleva' : 'personas le apostaron y se reparten'} ${nf(l.share)} herraduras` : l.pot ? (l.final ? 'Nadie le apostó al campeón' : `Nadie le apostó: ${nf(l.carry)} herraduras pasan al pozo de la carrera siguiente`) : '',
-    ].filter(Boolean);
+    const who = (n) => (!n ? 'su piloto (nadie en su equipo)' : n === 1 ? 'su piloto y su única persona' : `su piloto y cada una de sus ${nf(n)} personas`);
+    const lines = l.order.filter((o) => o.pts > 0).map((o, i) => `${i + 1}.º ${o.hname}: +${nf(o.pts)} puntos para ${who(o.team)}`);
+    if (out && !l.final) lines.push(`Queda fuera: ${out.hname} (${out.name})`);
+    return lines;
   };
   // En qué lugar va cada caballo ahora
   const ranks = (st) => {
@@ -325,21 +324,21 @@
   };
 
   // ---------- La tarjeta de cada jinete (al centro; en el GC, bajo cada persona) ----------
-  // Con la carrera: toques por segundo en vivo y la barra; con las apuestas: lo apostado y la ventaja
+  // Con la carrera: toques por segundo en vivo y la barra; eligiendo equipo: cuántos lo eligieron
   const TPS_MAX = 10; // la barrita de los toques por segundo se llena con 10
   const cardHTML = (st, h, rk, small) => {
     const run = st.phase === 'race';
     const won = (st.phase === 'result' || st.phase === 'done') && st.last && st.last.winner === h.horse;
     const last = run && st.run && st.run.last === h.horse;
-    const tag = h.out ? '<i class="cr-tag out">Fuera</i>' : h.adv > 0 && st.phase !== 'result' && st.phase !== 'done' && !run ? `<i class="cr-tag adv">+${cuerpos(h.adv)}</i>` : '';
+    const tag = h.out ? '<i class="cr-tag out">Fuera</i>' : '';
     let body = '';
     if (run && !h.out) {
       body = `<div class="cr-tps"><b data-tps="${h.horse}">${dec(h.tps)}</b><small>toques<br>por seg.</small></div>
         <span class="cr-meter"><i data-tpsbar="${h.horse}" style="width:${Math.min(100, (h.tps / TPS_MAX) * 100)}%"></i></span>
         <div class="cr-barra"><small>Barra</small><b data-barra="${h.horse}">+${h.barra} %</b>${small ? '' : `<em data-sup="${h.horse}">${h.sup} alentando</em>`}</div>
         <span class="cr-meter gold"><i data-barrabar="${h.horse}" style="width:${Math.min(100, (h.barra / 25) * 100)}%"></i></span>`;
-    } else if (st.phase === 'bets' && !h.out) body = `<p class="cr-pool">${SHOE}<b>${nf(h.pool)}</b><span>${h.nb} ${h.nb === 1 ? 'apuesta' : 'apuestas'}</span></p>`;
-    else if (rk && !h.out && (st.phase === 'result' || st.phase === 'done')) body = `<p class="cr-pool"><b>${won ? '¡Ganó!' : `${rk}.º lugar`}</b></p>`;
+    } else if ((st.phase === 'bets' || st.phase === 'lobby') && !h.out) body = `<p class="cr-pool"><b>${nf(h.nb)}</b><span>en el equipo</span></p>`;
+    else if (rk && !h.out && (st.phase === 'result' || st.phase === 'done')) { const o = st.last && st.last.order[rk - 1]; body = `<p class="cr-pool"><b>${won ? '¡Ganó!' : `${rk}.º lugar`}</b>${o && o.pts ? `<span>+${nf(o.pts)} puntos</span>` : ''}</p>`; }
     return `<div class="cr-rc ${h.out ? 'out' : ''} ${last ? 'last' : ''} ${won ? 'won' : ''} ${h.turbo ? 'turbo' : ''}" style="--c:${h.color}" data-card="${h.horse}">
       <div class="cr-rc-top"><b>${esc(h.hname)}</b>${rk && !h.out && run ? `<i class="cr-pos" data-pos="${h.horse}">${rk}.º</i>` : ''}${tag}</div>
       <p class="cr-rc-name">${esc(h.name)}${small ? '' : window.placeTag(h.place, 'cr-place')}</p>${body}</div>`;
@@ -396,37 +395,55 @@
     }, 100);
     return () => clearInterval(t);
   };
+  // Los puntos del público: los primeros de la noche (con su lugar)
+  const topHTML = (st, n, title) => (st.top.length ? `<div class="cr-top"><small>${esc(title)}</small><ol>${st.top.slice(0, n).map((p) => `<li><b>${esc(p.name)}</b>${p.place ? `<em>${esc(p.place)}</em>` : ''}<span>${nf(p.pts)}</span></li>`).join('')}</ol></div>` : '');
+  // El cierre de la noche en la pantalla: el piloto campeón, el ganador del público (y por qué, si hubo empate),
+  // los puntos de los pilotos y los 10 primeros del público
+  // los resultados (cartel + tabla) caben siempre: si son más altos que el centro, se achican enteros
+  const fitBox = (inf) => {
+    const m = inf.querySelector('.cr-mid'); const f = m && m.querySelector('.cr-res, .cr-final'); if (!f) return;
+    f.style.transform = '';
+    const cs = getComputedStyle(m); const h = m.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const k = h > 0 ? Math.min(1, h / f.offsetHeight) : 1;
+    if (k < 0.995) f.style.transform = `scale(${k.toFixed(3)})`;
+  };
+  const finalHTML = (st) => {
+    const c = st.champion; const b = st.best;
+    return `<div class="cr-final"><div class="cr-card champ" style="--c:${c.color}"><small>Piloto campeón · ${esc(c.hname)}</small><b>${esc(c.name)}</b>${window.placeTag(c.place, 'cr-place')}<span>${nf(c.pts)} puntos</span></div>
+      ${b ? `<div class="cr-card best"><small>Ganador del público</small><b>${esc(b.name)}</b>${window.placeTag(b.place, 'cr-place')}<span>${nf(b.pts)} puntos</span>${b.why ? `<p class="cr-why">${esc(b.why)}</p>` : ''}</div>` : ''}
+      <div class="cr-top cr-pil"><small>Puntos de los pilotos</small><ol>${st.pilots.map((p) => `<li style="--c:${p.color}"><b>${esc(p.hname)} · ${esc(p.name)}</b><span>${nf(p.pts)}</span></li>`).join('')}</ol></div>
+      ${topHTML(st, 10, 'Puntos del público')}</div>`;
+  };
   // El QR para entrar a la sala, dentro de la pista
   const qrBox = () => `<div class="cr-qr">${qr(joinUrl())}<b><span>Escanea el código QR</span><span>con tu celular</span></b></div>`;
-  const sayOf = (st) => (st.phase === 'race' && st.run ? (st.run.say ? st.run.say.text : '') : st.phase === 'bets' ? (st.betsOpen ? '¡Apuesta desde tu celular!' : '¡Ya largan!') : '');
+  const sayOf = (st) => (st.phase === 'race' && st.run ? (st.run.say ? st.run.say.text : '') : st.phase === 'bets' ? (st.betsOpen ? '¡Elige tu equipo desde tu celular!' : '¡Ya largan!') : '');
 
   // ---------- Tablero del local y pantalla de pie ----------
   views.carreraFull = async () => {
     app.innerHTML = '<div id="cr"><div class="cr-in"></div><div class="cr-count" data-count></div></div>';
     document.body.classList.add('cr-on');
     const box = $('#cr'); const inf = box.querySelector('.cr-in');
-    const hip = hippodrome(box, 'full', (g) => setInfield(inf, g));
+    const hip = hippodrome(box, 'full', (g) => { setInfield(inf, g); fitBox(inf); });
     let shell = ''; let st0 = null; let saidAt = 0; let wonKey = '';
     const paint = (st) => {
       st0 = st; hip.set(st);
       box.className = `th-${st.venue} ph-${st.phase}`;
       const rk = ranks(st);
       const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
-      const head = `<div class="cr-hd"><div class="cr-ttl"><b>${NAME}</b><small>${st.race ? esc(raceName(st)) : 'Elegimos a los pilotos'}</small></div>
-        <p class="cr-pot">${SHOE}<span><b data-pot>${nf(potOf(st))}</b> en el pozo</span></p>${left != null ? `<p class="cr-clock" data-crclock>${mmss(left)}</p>` : ''}</div>`;
+      const sub = st.race ? `${raceName(st)}${(st.phase === 'bets' || st.phase === 'race') && st.row.length ? ` · ${rowTxt(st.row)} puntos` : ''}` : st.horses.length ? 'Elige tu equipo' : 'Elegimos a los pilotos';
+      const head = `<div class="cr-hd"><div class="cr-ttl"><b>${NAME}</b><small>${esc(sub)}</small></div>
+        ${st.horses.length ? `<p class="cr-pot"><span><b data-pot>${nf(peopleOf(st))}</b> ${st.phase === 'race' ? 'alentando' : 'en equipos'}</span></p>` : ''}${left != null ? `<p class="cr-clock" data-crclock>${mmss(left)}</p>` : ''}</div>`;
       let over = '';
-      if (st.phase === 'result' && st.last) { const w = st.last.order[0]; over = `<div class="cr-card win" style="--c:${w.color}"><small>${esc(raceName(st, st.last.race))} · gana</small><b>${esc(w.hname)}</b><span>${esc(w.name)}</span>${resultLines(st).map((l) => `<p>${esc(l)}</p>`).join('')}</div>`; } else if (st.phase === 'done' && st.champion) {
-        over = `<div class="cr-card champ" style="--c:${st.champion.color}"><small>Campeón del Gran Premio</small><b>${esc(st.champion.name)}</b>${window.placeTag(st.champion.place, 'cr-place')}<span>con ${esc(st.champion.hname)}</span>${st.best ? `<p class="cr-best">Más herraduras del público: <b>${esc(st.best.name)}</b> · ${nf(st.best.coins)}</p>` : ''}</div>`;
-      }
-      const cards = st.horses.length ? `<div class="cr-riders n${st.horses.length}">${st.horses.map((h) => cardHTML(st, h, rk[h.horse], false)).join('')}</div>` : '';
+      if (st.phase === 'result' && st.last) { const w = st.last.order[0]; over = `<div class="cr-res"><div class="cr-card win" style="--c:${w.color}"><small>${esc(raceName(st, st.last.race))} · gana</small><b>${esc(w.hname)}</b><span>${esc(w.name)}</span>${resultLines(st).map((l) => `<p>${esc(l)}</p>`).join('')}</div>${topHTML(st, 5, 'Puntos del público')}</div>`; } else if (st.phase === 'done' && st.champion) over = finalHTML(st);
+      const cards = st.horses.length && !over ? `<div class="cr-riders n${st.horses.length}">${st.horses.map((h) => cardHTML(st, h, rk[h.horse], false)).join('')}</div>` : '';
       const how = st.phase === 'lobby' ? `<div class="cr-how"><small>Así se juega</small><ul>${HOWTO.map((l) => `<li>${l}</li>`).join('')}</ul></div>` : '';
       const html = `${head}<div class="cr-mid">${how}${cards}${over}</div><div class="cr-ft"><p class="cr-say" data-say>${esc(sayOf(st))}</p>${qrBox()}</div>`;
-      const key = `${st.phase}:${st.race}:${left != null}:${st.horses.map((h) => `${h.name}${h.out}${h.turbo}${h.adv}${st.run && st.run.last === h.horse}${st.phase === 'bets' ? h.pool + h.nb : ''}`).join()}:${over}`;
-      if (key !== shell) { shell = key; inf.innerHTML = html; fitNames(inf); fitSay(inf.querySelector('[data-say]')); } else {
+      const key = `${st.phase}:${st.race}:${left != null}:${st.horses.map((h) => `${h.name}${h.out}${h.turbo}${st.run && st.run.last === h.horse}${st.phase === 'bets' || st.phase === 'lobby' ? h.nb : ''}`).join()}:${over}`;
+      if (key !== shell) { shell = key; inf.innerHTML = html; fitNames(inf); fitSay(inf.querySelector('[data-say]')); fitBox(inf); } else {
         patchCards(inf, st);
         const s = inf.querySelector('[data-say]'); const sv = sayOf(st); if (s && s.textContent !== sv) { s.textContent = sv; fitSay(s); }
         const c = inf.querySelector('[data-crclock]'); if (c && left != null && c.textContent !== mmss(left)) c.textContent = mmss(left);
-        const p = inf.querySelector('[data-pot]'); if (p && p.textContent !== nf(potOf(st))) p.textContent = nf(potOf(st));
+        const p = inf.querySelector('[data-pot]'); if (p && p.textContent !== nf(peopleOf(st))) p.textContent = nf(peopleOf(st));
       }
       if (st.phase === 'race' && st.run && st.run.say && st.run.say.at !== saidAt && snow() > st.run.start + 500) { saidAt = st.run.say.at; if (/Turbo|barra/.test(st.run.say.text)) sfx.play('chime'); }
       const wk = st.phase === 'result' || st.phase === 'done' ? `${st.gen}:${st.race}` : '';
@@ -449,19 +466,19 @@
       box.className = `th-${st.venue} on ph-${st.phase}`;
       const rk = ranks(st);
       let banner = '';
-      if (st.phase === 'result' && st.last) { const w = st.last.order[0]; banner = `<div class="crg-ban" style="--c:${w.color}"><small>${esc(raceName(st, st.last.race))} · gana</small><b>${esc(w.hname)} · ${esc(w.name)}</b><span>${esc(resultLines(st).slice(0, 2).join(' · '))}</span></div>`; } else if (st.phase === 'done' && st.champion) banner = `<div class="crg-ban" style="--c:${st.champion.color}"><small>Campeón del Gran Premio</small><b>${esc(st.champion.name)}${st.champion.place ? ` · ${esc(st.champion.place)}` : ''}</b><span>${st.best ? `Más herraduras del público: ${esc(st.best.name)} · ${nf(st.best.coins)}` : `con ${esc(st.champion.hname)}`}</span></div>`;
-      else if (st.phase === 'lobby' && !st.horses.length) banner = '<div class="crg-ban"><small>Prepárate</small><b>Escanea el QR: recibes 1.000 herraduras para apostar</b><span>5 pilotos · gana el primero que llega a la meta · el último queda fuera</span></div>';
+      if (st.phase === 'result' && st.last) { const w = st.last.order[0]; banner = `<div class="crg-ban" style="--c:${w.color}"><small>${esc(raceName(st, st.last.race))} · gana</small><b>${esc(w.hname)} · ${esc(w.name)}</b><span>${esc(resultLines(st).slice(0, 3).map((x) => x.replace(/ para .*/, '')).join(' · '))} puntos para cada persona del equipo</span></div>`; } else if (st.phase === 'done' && st.champion) banner = `<div class="crg-ban" style="--c:${st.champion.color}"><small>Campeón del Gran Premio · ${esc(st.champion.hname)}</small><b>${esc(st.champion.name)}${st.champion.place ? ` · ${esc(st.champion.place)}` : ''}</b><span>${st.best ? `Ganador del público: ${esc(st.best.name)} · ${nf(st.best.pts)} puntos` : `con ${esc(st.champion.hname)}`}</span></div>`;
+      else if (st.phase === 'lobby' && !st.horses.length) banner = '<div class="crg-ban"><small>Prepárate</small><b>Escanea el QR: partes con 1.000 puntos y eliges tu equipo</b><span>5 pilotos · gana el primero que llega a la meta · el último queda fuera</span></div>';
       const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
       const top = `<div class="crg-top"><div class="crg-tag"><b>${NAME}</b><small>${st.race ? esc(raceName(st)) : 'Nuevo juego'}</small></div>
-        <p class="crg-say" data-say>${esc(sayOf(st))}</p><p class="crg-pot">${SHOE}<b data-pot>${nf(potOf(st))}</b>${left != null ? ` · <span data-crclock>${mmss(left)}</span>` : ''}</p></div>`;
+        <p class="crg-say" data-say>${esc(sayOf(st))}</p>${st.horses.length ? `<p class="crg-pot"><b data-pot>${nf(peopleOf(st))}</b>${st.phase === 'race' ? ' alentando' : ' en equipos'}${left != null ? ` · <span data-crclock>${mmss(left)}</span>` : ''}</p>` : ''}</div>`;
       const cards = st.horses.length ? `<div class="cr-riders n${st.horses.length}">${st.horses.map((h) => cardHTML(st, h, rk[h.horse], true)).join('')}</div>` : '';
       const html = `${top}${qrBox()}${banner}${cards}`;
-      const key = `${st.phase}:${st.race}:${left != null}:${st.horses.map((h) => `${h.name}${h.out}${h.turbo}${h.adv}${st.run && st.run.last === h.horse}${st.phase === 'bets' ? h.pool + h.nb : ''}`).join()}:${banner}`;
+      const key = `${st.phase}:${st.race}:${left != null}:${st.horses.map((h) => `${h.name}${h.out}${h.turbo}${st.run && st.run.last === h.horse}${st.phase === 'bets' || st.phase === 'lobby' ? h.nb : ''}`).join()}:${banner}`;
       if (key !== shell) { shell = key; inf.innerHTML = html; fitNames(inf); } else {
         patchCards(inf, st);
         const s = inf.querySelector('[data-say]'); const sv = sayOf(st); if (s && s.textContent !== sv) s.textContent = sv;
         const c = inf.querySelector('[data-crclock]'); if (c && left != null && c.textContent !== mmss(left)) c.textContent = mmss(left);
-        const p = inf.querySelector('[data-pot]'); if (p && p.textContent !== nf(potOf(st))) p.textContent = nf(potOf(st));
+        const p = inf.querySelector('[data-pot]'); if (p && p.textContent !== nf(peopleOf(st))) p.textContent = nf(peopleOf(st));
       }
     };
     const stopCount = countdown(() => st0, box.querySelector('[data-count]'), false);
@@ -471,11 +488,9 @@
 
   // ---------- Panel del animador ----------
   const CFG_LABELS = [
-    ['apuestaSeg', 'Tiempo de apuestas (segundos; 0 = sin reloj)'], ['metaToques', 'Largo de la carrera (toques del piloto; 400 ≈ un minuto)'], ['topeSeg', 'Tope de seguridad de cada carrera (segundos; 0 = sin tope)'],
-    ['barraPct', 'La barra: potencia extra máxima (%)'], ['barraToques', 'La barra: toques por segundo por persona del equipo para el máximo'], ['vueltas', 'Vueltas a la pista en cada carrera'],
-    ['turboToques', 'Toques del público para el turbo'], ['turboCuerpos', 'Lo que avanza el turbo (cuerpos)'], ['turboSeg', 'En cuántos segundos avanza'], ['turbosPorCarrera', 'Turbos por equipo en cada carrera'],
-    ['cuerposPorMil', 'Ventaja: cuerpos por cada 1.000 herraduras'], ['topeCuerpos', 'Tope de la ventaja (cuerpos)'], ['jinetePct', 'Parte del pozo para el piloto ganador (%)'],
-    ['devolucionPct', 'Lo que recupera quien apostó a un perdedor (%)'], ['cuerpoToques', 'Un cuerpo de ventaja (toques)'],
+    ['apuestaSeg', 'Tiempo para elegir o cambiar de equipo (segundos; 0 = sin reloj)'], ['metaToques', 'Largo de la carrera (toques del piloto; 400 ≈ un minuto)'], ['vueltas', 'Vueltas a la pista en cada carrera'], ['topeSeg', 'Tope de seguridad de cada carrera (segundos; 0 = sin tope)'],
+    ['barraPct', 'La barra: potencia extra máxima (%)'], ['barraToques', 'La barra: toques por segundo por persona del equipo para el máximo'],
+    ['turboToques', 'Toques del equipo para el turbo'], ['turboCuerpos', 'Lo que avanza el turbo (largos de auto)'], ['turboSeg', 'En cuántos segundos avanza'], ['turbosPorCarrera', 'Turbos por equipo en cada carrera'], ['cuerpoToques', 'Un largo de auto (toques)'],
   ];
   views.carreractl = async () => {
     if (!(await isAdmin())) return viewLogin();
@@ -489,15 +504,15 @@
       const list = (extra) => `<div class="cr-plist">${st.horses.map((h) => `<p class="${h.out ? 'out' : ''}" style="--c:${h.color}"><b>${esc(h.hname)}</b><span>${esc(h.name)}${h.place ? ` · 📍 ${esc(h.place)}` : ''}</span>${extra(h)}</p>`).join('')}</div>`;
       if (st.phase === 'lobby') {
         const vols = Array.isArray(st.vols) ? st.vols : [];
-        step = st.horses.length ? '<button class="primary big paso" data-cr="open">💰 Abrir apuestas · Carrera 1</button>' : '<button class="primary big paso" data-cr="riders">🎲 Sortear a los 5 pilotos</button>';
+        step = st.horses.length ? '<button class="primary big paso" data-cr="open">👥 Elegir equipos · Carrera 1</button>' : '<button class="primary big paso" data-cr="riders">🎲 Sortear a los 5 pilotos</button>';
         body = `${window.readAloud(NAME, HOWTO)}
           <p class="muted">${vols.length ? `Quieren ser pilotos (${vols.length}): ${vols.map(esc).join(', ')}` : 'Desde el celular se puede pedir ser piloto. Si nadie lo pide, se sortea entre todos los de la sala.'}</p>
           ${st.horses.length ? `<h2>Pilotos · que suban al escenario con su celular, en este orden de izquierda a derecha</h2>${list((h) => `<button type="button" data-cr="swap" data-h="${h.horse}">↻ Cambiar</button>`)}<button type="button" data-cr="riders">🎲 Sortear de nuevo a los 5</button>` : ''}`;
       } else if (st.phase === 'bets') {
         const left = st.betsUntil ? secsLeft(st.betsUntil) : null;
-        step = `<button class="primary big paso" data-cr="go">🏁 Cerrar apuestas y largar ${st.race === st.races ? 'la final' : `la carrera ${st.race}`}</button>`;
-        body = `<div class="cr-now"><small>${esc(raceName(st))} · ${st.betsOpen ? `apuestas abiertas${left != null ? ` · <span data-crleft>${mmss(left)}</span>` : ''}` : 'apuestas cerradas: larga cuando quieras'}</small><b>${st.bettors} ${st.bettors === 1 ? 'persona apostó' : 'personas apostaron'} · pozo ${nf(st.pot)}</b>${st.carry ? `<span>Incluye ${nf(st.carry)} que vienen de la carrera anterior</span>` : ''}</div>
-          ${list((h) => (h.out ? '<i>Fuera</i>' : `<i>${h.adv > 0 ? `+${cuerpos(h.adv)} · ` : ''}${nf(h.pool)} (${h.nb})</i>`))}`;
+        step = `<button class="primary big paso" data-cr="go">🏁 Largar ${st.race === st.races ? 'la final' : `la carrera ${st.race}`}</button>`;
+        body = `<div class="cr-now"><small>${esc(raceName(st))} · ${st.betsOpen ? `eligiendo equipo${left != null ? ` · <span data-crleft>${mmss(left)}</span>` : ''}` : 'tiempo cumplido: larga cuando quieras'}</small><b>${nf(st.inTeams)} ${st.inTeams === 1 ? 'persona en equipos' : 'personas en equipos'}</b><span>Puntos de esta carrera: ${esc(rowTxt(st.row))} para cada persona del equipo y su piloto</span></div>
+          ${list((h) => (h.out ? '<i>Fuera</i>' : `<i>${nf(h.nb)} en el equipo · piloto ${nf(h.pts)} pts</i>`))}`;
       } else if (st.phase === 'race' && st.run) {
         const order = alive.slice().sort((a, b) => b.d - a.d);
         const ms = st.run.start - snow();
@@ -508,15 +523,16 @@
           <button type="button" data-cr="stop">⏹ Terminar la carrera ahora (con el orden de este momento)</button>`;
       } else if (st.phase === 'result' && st.last) {
         const w = st.last.order[0];
-        step = `<button class="primary big paso" data-cr="open">💰 Abrir apuestas · ${st.race + 1 === st.races ? 'La final' : `Carrera ${st.race + 1}`}</button>`;
+        step = `<button class="primary big paso" data-cr="open">👥 Elegir equipos · ${st.race + 1 === st.races ? 'La final' : `Carrera ${st.race + 1}`}</button>`;
         body = window.annHtml(`${raceName(st, st.last.race)} · gana`, [`${w.hname} · ${w.name}`], resultLines(st));
       } else if (st.phase === 'done') {
-        body = window.annHtml(NAME, st.champion ? [`Campeón: ${st.champion.name}`] : ['Fin del juego'], [st.champion ? `con ${st.champion.hname}${st.champion.place ? ` · 📍 ${st.champion.place}` : ''}` : '', st.best ? `Más herraduras del público: ${st.best.name} · ${nf(st.best.coins)}` : ''].filter(Boolean));
+        body = window.annHtml(NAME, st.champion ? [`Piloto campeón: ${st.champion.name}`, st.best ? `Ganador del público: ${st.best.name}` : ''].filter(Boolean) : ['Fin del juego'], [st.champion ? `${st.champion.hname} · ${nf(st.champion.pts)} puntos${st.champion.place ? ` · 📍 ${st.champion.place}` : ''}` : '', st.best ? `${st.best.name}: ${nf(st.best.pts)} puntos${st.best.place ? ` · 📍 ${st.best.place}` : ''}` : '', st.best && st.best.why ? st.best.why : ''].filter(Boolean))
+          + `<h2>Puntos de los pilotos</h2><ol class="cr-top10">${st.pilots.map((p) => `<li><b>${esc(p.hname)} · ${esc(p.name)}</b><span>${nf(p.pts)}</span></li>`).join('')}</ol>`;
       }
-      const top = st.top.length ? `<h2>Herraduras del público</h2><ol class="cr-top10">${st.top.map((p) => `<li><b>${esc(p.name)}</b><span>${nf(p.coins)}</span></li>`).join('')}</ol>` : '';
+      const top = st.top.length ? `<h2>Puntos del público</h2><ol class="cr-top10">${st.top.map((p) => `<li><b>${esc(p.name)}</b><span>${nf(p.pts)}</span></li>`).join('')}</ol>` : '';
       const html = `${step}${body}${st.phase !== 'lobby' ? top : ''}`;
       if (html !== shown) { shown = html; window.morph(box, html); }
-      const cfgHtml = `<form id="cr-cfgf" class="cr-cfg">${CFG_LABELS.map(([k, l]) => `<label>${esc(l)}<input name="${k}" inputmode="decimal" value="${dec(st.cfg[k])}"></label>`).join('')}<button type="submit">Guardar la configuración</button></form>`;
+      const cfgHtml = `<form id="cr-cfgf" class="cr-cfg"><label class="cr-tabla">Puntos por lugar de cada carrera (cada carrera separada por «/»; la última es la final)<input name="tabla" value="${esc(st.cfg.tabla || '')}"></label>${CFG_LABELS.map(([k, l]) => `<label>${esc(l)}<input name="${k}" inputmode="decimal" value="${dec(st.cfg[k])}"></label>`).join('')}<button type="submit">Guardar la configuración</button></form>`;
       if (cfgHtml !== cfgShown && !($('#cr-cfg') || {}).open) { cfgShown = cfgHtml; $('#cr-cfgbox').innerHTML = cfgHtml; }
       const nav = $('#cr-nav'); const want = st.phase === 'done' ? '1' : '';
       if (nav && nav.dataset.on !== want) { nav.dataset.on = want; nav.innerHTML = want && typeof activitiesNav === 'function' ? activitiesNav('carrera') : ''; }
@@ -546,10 +562,10 @@
   };
 
   // ---------- Celular ----------
-  // El jinete: un botón grande «¡CORRE!» con sus toques por segundo. El público: elige su caballo (si apostó, el suyo) y
-  // toca para darle barra; si va último, los mismos toques juntan para el turbo.
-  let pShown = ''; let busy = false; let amt = 0; let choice = null; let taps = 0; let sent = -1; let tapRace = ''; let tapTimer = 0; let pst = null; let fan = null;
-  let hits = []; let phip = null; let fastT = 0;
+  // El piloto: un botón grande «¡CORRE!» con sus toques por segundo. El público: elige su equipo (se puede cambiar entre
+  // carreras) y, durante la carrera, toca para darle barra; si va último, los mismos toques juntan para el turbo.
+  let pShown = ''; let busy = false; let taps = 0; let sent = -1; let tapRace = ''; let tapTimer = 0; let pst = null; let fan = null;
+  let hits = []; let phip = null; let fastT = 0; let lastSend = 0;
   // mis toques por segundo: promedio de los últimos 5 s (Cote: «el promedio de los últimos cinco segundos»)
   const myTps = () => { const now = Date.now(); hits = hits.filter((t) => now - t < 5000); const st0 = pst && pst.run ? pst.run.start - skew : 0; const span = Math.max(1, Math.min(5, (now - (st0 || now - 5000)) / 1000)); return hits.length / span; };
   const sendTaps = (sid, token) => {
@@ -561,6 +577,8 @@
       const bar = $('#pcarrera .pcr-turbo i'); if (bar && r.tp != null) bar.style.width = `${Math.min(100, (r.tp / r.need) * 100)}%`;
     }).catch(() => {});
   };
+  // Los 5 equipos para elegir (el elegido, marcado)
+  const teamPicker = (st, mine) => `<div class="pcr-horses">${st.horses.filter((h) => !h.out).map((h) => `<button type="button" data-team="${h.horse}" class="${mine === h.horse ? 'on' : ''}" style="--c:${h.color}"><b>${esc(h.hname)}</b><span>${esc(h.name)} · ${nf(h.nb)} en el equipo</span></button>`).join('')}</div>`;
   window.phoneCarrera = {
     reset() { pShown = ''; },
     stop() { clearInterval(tapTimer); tapTimer = 0; clearTimeout(fastT); fastT = 0; if (phip) { phip.stop(); phip = null; } },
@@ -573,47 +591,47 @@
       const rider = me.rider && !me.rider.out ? st.horses.find((h) => h.horse === me.rider.horse) : null;
       const raceKey = `${st.gen}:${st.race}`;
       if (raceKey !== tapRace) { tapRace = raceKey; taps = 0; sent = -1; hits = []; fan = null; }
-      const wallet = `<p class="pcr-wallet">${SHOE}<b>${nf(me.coins)}</b><span>herraduras${me.pos ? ` · puesto ${me.pos} de ${me.of}` : ''}</span></p>`;
-      const bet = me.bet; const mine = bet ? st.horses.find((h) => h.horse === bet.horse) : null;
-      if (!bet && fan == null && me.sup != null) fan = me.sup;
-      const cheer = mine || (fan != null ? st.horses.find((h) => h.horse === fan) : null);
+      const wallet = rider || (me.rider && st.phase === 'done')
+        ? `<p class="pcr-wallet"><b>${nf(me.rider.pts)}</b><span>puntos de piloto</span></p>`
+        : st.phase === 'done' && me.played && !me.best ? '' // al final lo dice «Terminaste con…» (sin repetir)
+          : `<p class="pcr-wallet"><b>${nf(me.pts)}</b><span>puntos${me.pos ? ` · puesto ${me.pos} de ${me.of}` : ''}</span></p>`;
+      const team = me.team != null ? st.horses.find((h) => h.horse === me.team) : null;
+      const cheer = team || (fan != null ? st.horses.find((h) => h.horse === fan) : null);
+      const next = st.phase === 'result' ? (st.race + 1 === st.races ? 'la final' : `la carrera ${st.race + 1}`) : '';
+      const myTeam = team ? `<p class="pcr-mybet" style="--c:${team.color}">Tu equipo: <b>${esc(team.hname)}</b> · ${esc(team.name)}</p>` : '';
       let body = ''; let track = false;
       if (st.phase === 'lobby') {
         body = me.rider ? `<div class="pvote-win">🏎️ ¡Eres piloto!<small>Corres con el ${esc(st.horses[me.rider.horse].hname)}. Sube a nuestro escenario con tu celular</small></div>`
-          : `<p class="pvote-ask">¡Prepárate!<b>Recibes 1.000 herraduras para apostar</b></p><ul class="pep-how">${HOWTO.slice(1).map((l) => `<li>${l}</li>`).join('')}</ul>${st.horses.length ? '<p class="pvote-wait">Los pilotos ya están elegidos: ¡mira la pantalla!</p>' : `<button type="button" class="primary big pcr-vol ${me.vol ? 'on' : ''}" data-vol="${me.vol ? 0 : 1}">${me.vol ? '✔ Pediste ser piloto · tocar para quitar' : '🏎️ Quiero ser piloto'}</button>`}`;
-      } else if (st.phase === 'bets' && rider) {
-        body = `<div class="pvote-win">🏎️ Eres el piloto del ${esc(rider.hname)}<small>Cuando parta la carrera, toca tu botón lo más rápido que puedas hasta llegar a la meta</small></div>${rider.adv > 0 ? `<p class="pep-hint">Partes con +${cuerpos(rider.adv)} de ventaja</p>` : ''}`;
+          : !st.horses.length ? `<p class="pvote-ask">¡Prepárate!<b>Partes con 1.000 puntos y eliges un equipo</b></p><ul class="pep-how">${HOWTO.slice(1).map((l) => `<li>${l}</li>`).join('')}</ul><button type="button" class="primary big pcr-vol ${me.vol ? 'on' : ''}" data-vol="${me.vol ? 0 : 1}">${me.vol ? '✔ Pediste ser piloto · tocar para quitar' : '🏎️ Quiero ser piloto'}</button>`
+            : `<p class="pvote-ask">Los pilotos ya están elegidos<b>${team ? '¡Ya tienes equipo!' : '¿De qué equipo eres?'}</b></p>${teamPicker(st, me.team)}<p class="pep-hint">Puedes cambiar de equipo antes de cada carrera</p>`;
+      } else if ((st.phase === 'bets' || st.phase === 'result') && rider) {
+        body = st.phase === 'result' && st.last ? `<div class="pvote-win" style="--c:${st.last.order[0].color}">🏆 Gana ${esc(st.last.order[0].hname)}<small>${esc(st.last.order[0].name)}</small></div>${(() => { const o = st.last.order.find((x) => x.horse === rider.horse); return o && o.pts ? `<div class="pep-res ok">🎉 ¡Sumaste ${nf(o.pts)} puntos de piloto!</div>` : ''; })()}<p class="pvote-wait">Prepárate para ${next}</p>`
+          : `<div class="pvote-win">🏎️ Eres el piloto del ${esc(rider.hname)}<small>Cuando parta la carrera, toca tu botón lo más rápido que puedas hasta llegar a la meta</small></div><p class="pep-hint">Puntos de esta carrera: ${esc(rowTxt(st.row))}</p>`;
       } else if (st.phase === 'bets') {
-        const opts = st.horses.filter((h) => !h.out);
-        if (choice == null || !opts.some((h) => h.horse === choice)) choice = bet ? bet.horse : null;
-        const have = me.coins + (bet ? bet.amt : 0);
-        if (!amt || amt > have) amt = Math.min(have, bet ? bet.amt : Math.min(250, have));
-        body = st.betsOpen ? `<p class="pvote-ask">${esc(raceName(st))}<b>¿A qué equipo le apuestas?</b></p>
-          <div class="pcr-horses">${opts.map((h) => `<button type="button" data-horse="${h.horse}" class="${choice === h.horse ? 'on' : ''}" style="--c:${h.color}"><b>${esc(h.hname)}</b><span>${esc(h.name)}${h.adv > 0 ? ` · +${cuerpos(h.adv)}` : ''}</span></button>`).join('')}</div>
-          <div class="pcr-amt"><p>Apuestas <b data-amt>${nf(amt)}</b> de ${nf(have)}</p><div>${[100, 250, 500].filter((x) => x < have).map((x) => `<button type="button" data-amt="${x}">${nf(x)}</button>`).join('')}<button type="button" data-amt="${have}">Todo</button></div>
-            <input type="range" min="1" max="${Math.max(1, have)}" step="1" value="${amt}" data-range></div>
-          <button type="button" class="primary big" data-bet ${choice == null || !have ? 'disabled' : ''}>${bet ? 'Cambiar mi apuesta' : 'Apostar'}</button>
-          ${bet ? `<p class="pcr-mybet" style="--c:${st.horses[bet.horse].color}">Tu apuesta: <b>${nf(bet.amt)}</b> a <b>${esc(st.horses[bet.horse].hname)}</b> <button type="button" data-unbet>Quitar</button></p>` : ''}
+        body = st.betsOpen ? `<p class="pvote-ask">${esc(raceName(st))}<b>${team ? '¿Sigues con tu equipo?' : '¿De qué equipo eres?'}</b></p>${teamPicker(st, me.team)}
+          <p class="pep-hint">Puntos de esta carrera para cada persona del equipo: <b>${esc(rowTxt(st.row))}</b>. Si tu equipo pierde, no pierdes puntos.</p>
           <p class="pep-hint">Durante la carrera, toca tu celular para darle barra a tu equipo: ¡hasta un 25 % más de potencia!</p>`
-          : `<p class="pvote-ask">${esc(raceName(st))}<b>Apuestas cerradas: ¡ya largan!</b></p>${bet ? `<p class="pcr-mybet" style="--c:${st.horses[bet.horse].color}">Tu apuesta: <b>${nf(bet.amt)}</b> a <b>${esc(st.horses[bet.horse].hname)}</b></p>` : ''}`;
+          : `<p class="pvote-ask">${esc(raceName(st))}<b>¡Ya largan!</b></p>${myTeam || `<p class="pvote-ask"><b>¿De qué equipo eres?</b></p>${teamPicker(st, null)}`}`;
       } else if (st.phase === 'race' && rider) {
         body = `<div class="pcr-go" style="--c:${rider.color}"><p data-cd></p><button type="button" class="pcr-tap" data-tap><b>¡CORRE!</b><span>${esc(rider.hname)}</span><i><b data-mytps>0</b> toques por segundo</i></button><p class="pep-hint">Tu barra: <b data-mybarra>+${rider.barra} %</b> de potencia</p></div>`;
       } else if (st.phase === 'race') {
         track = true;
         const isLast = cheer && st.run && st.run.last === cheer.horse && cheer.turbos < (st.cfg.turbosPorCarrera || 0);
         body = `<p class="pvote-ask">${esc(raceName(st))}<b data-say>${esc(st.run && st.run.say ? st.run.say.text : '¡Mira la pantalla!')}</b></p><div class="pcr-track"></div>
-          ${cheer ? `${mine ? `<p class="pcr-mybet" style="--c:${mine.color}">Le apostaste <b>${nf(bet.amt)}</b> a <b>${esc(mine.hname)}</b></p>` : ''}
-            <button type="button" class="pcr-cheer ${isLast ? 'pcr-turbo' : ''}" data-cheer style="--c:${cheer.color}"><b>${isLast ? `🔥 ¡${esc(cheer.hname)} va último!` : `📣 ¡Dale, ${esc(cheer.hname)}!`}</b><span>${isLast ? 'Toca rápido con su barra para darle turbo' : 'Toca rápido: tu barra le da potencia a su piloto'}</span><em>Barra <b data-mybarra>+${cheer.barra} %</b></em>${isLast ? `<i style="width:${Math.min(100, (cheer.tp / st.cfg.turboToques) * 100)}%"></i>` : ''}</button>`
-          : `<p class="pvote-ask"><b>¿A quién alientas?</b></p><div class="pcr-horses">${st.horses.filter((h) => !h.out).map((h) => `<button type="button" data-fan="${h.horse}" style="--c:${h.color}"><b>${esc(h.hname)}</b><span>${esc(h.name)}</span></button>`).join('')}</div>`}`;
+          ${cheer ? `<button type="button" class="pcr-cheer ${isLast ? 'pcr-turbo' : ''}" data-cheer style="--c:${cheer.color}"><b>${isLast ? `🔥 ¡${esc(cheer.hname)} va último!` : `📣 ¡Dale, ${esc(cheer.hname)}!`}</b><span>${isLast ? 'Toca rápido: con los toques de tu equipo le das turbo' : 'Toca rápido: tu barra le da potencia a tu piloto'}</span><em>Barra <b data-mybarra>+${cheer.barra} %</b></em>${isLast ? `<i style="width:${Math.min(100, (cheer.tp / st.cfg.turboToques) * 100)}%"></i>` : ''}</button>`
+            : `<p class="pvote-ask"><b>¿De qué equipo eres?</b></p><div class="pcr-horses">${st.horses.filter((h) => !h.out).map((h) => `<button type="button" data-fan="${h.horse}" style="--c:${h.color}"><b>${esc(h.hname)}</b><span>${esc(h.name)}</span></button>`).join('')}</div>`}`;
       } else if (st.phase === 'result' && st.last) {
         const w = st.last.order[0]; const out = st.last.out != null ? st.last.order.find((o) => o.horse === st.last.out) : null;
+        const mineWas = me.lastTeam != null ? st.last.order.findIndex((o) => o.horse === me.lastTeam) : -1;
         body = `<div class="pvote-win" style="--c:${w.color}">🏆 Gana ${esc(w.hname)}<small>${esc(w.name)}</small></div>
-          ${me.won ? `<div class="pep-res ok">🎉 ¡Ganaste ${nf(me.won)} herraduras!</div>` : me.played ? '<div class="pep-res no">Esta vez no ganaste: ¡apuesta en la próxima!</div>' : ''}
-          ${out ? `<p class="pep-last">Queda fuera ${esc(out.hname)} (${esc(out.name)})</p>` : ''}<p class="pvote-wait">Ya vienen las apuestas de ${st.race + 1 === st.races ? 'la final' : `la carrera ${st.race + 1}`}</p>`;
+          ${me.won ? `<div class="pep-res ok">🎉 ¡Tu equipo salió ${mineWas >= 0 ? `${mineWas + 1}.º` : 'en los puntos'}: +${nf(me.won)} puntos!</div>` : me.played ? '<div class="pep-res no">Tu equipo no sumó en esta carrera: no pierdes puntos</div>' : ''}
+          ${out ? `<p class="pep-last">Queda fuera ${esc(out.hname)} (${esc(out.name)})</p>` : ''}
+          <p class="pvote-ask">${me.team != null ? `Para ${next}` : me.lost ? `Tu equipo quedó fuera: elige otro para ${next}` : `Elige tu equipo para ${next}`}<b>${me.team != null ? 'Puedes seguir o cambiar de equipo' : '¿De qué equipo eres?'}</b></p>${teamPicker(st, me.team)}`;
       } else if (st.phase === 'done') {
-        body = `<div class="pvote-win">🏆 ${st.champion ? esc(st.champion.name) : 'Fin del juego'}<small>${st.champion ? `Campeón con ${esc(st.champion.hname)}` : ''}</small></div>
-          ${st.best ? `<p class="pep-last">Más herraduras del público: <b>${esc(st.best.name)}</b> · ${nf(st.best.coins)}</p>` : ''}${me.won ? `<div class="pep-res ok">🎉 ¡Ganaste ${nf(me.won)} herraduras en la final!</div>` : ''}
-          ${st.top.length ? `<h3 class="pep-h">Herraduras del público</h3><ol class="cr-top10">${st.top.map((p) => `<li><b>${esc(p.name)}</b><span>${nf(p.coins)}</span></li>`).join('')}</ol>` : ''}`;
+        body = `<div class="pvote-win">🏆 ${st.champion ? esc(st.champion.name) : 'Fin del juego'}<small>${st.champion ? `Piloto campeón con el ${esc(st.champion.hname)}` : ''}</small></div>
+          ${me.best ? '<div class="pep-res ok">🎉 ¡Ganaste! Eres la persona del público con más puntos</div>' : me.played ? `<div class="pep-res">Terminaste con ${nf(me.pts)} puntos · puesto ${me.pos} de ${me.of}</div>` : ''}
+          ${st.best ? `<p class="pep-last">Ganador del público: <b>${esc(st.best.name)}</b> · ${nf(st.best.pts)} puntos${st.best.why ? `<br><small>${esc(st.best.why)}</small>` : ''}</p>` : ''}
+          ${st.top.length ? `<h3 class="pep-h">Puntos del público</h3><ol class="cr-top10">${st.top.map((p) => `<li><b>${esc(p.name)}</b><span>${nf(p.pts)}</span></li>`).join('')}</ol>` : ''}`;
       }
       const html = `<div class="pvote-head"><b>🏎️ ${NAME}</b></div>${wallet}${body}`;
       const key = st.phase === 'race' ? `race:${raceKey}:${!!rider}:${(cheer || {}).horse}:${st.run && st.run.last}:${st.horses.map((h) => `${h.turbos}`).join()}` : html;
@@ -628,10 +646,11 @@
       if (phip) phip.set(st);
       clearInterval(tapTimer); tapTimer = 0; clearTimeout(fastT); fastT = 0;
       // Durante la carrera el celular lee el juego más seguido (quién va último, el turbo, el relato)
-      if (st.phase === 'race') fastT = setTimeout(() => { fastT = 0; window.phoneCarrera.draw(sid, token); }, rider ? 1500 : 700);
-      // Mientras corre: los toques se mandan juntos cada cuarto de segundo; la cuenta regresiva en el botón del jinete
+      if (st.phase === 'race') fastT = setTimeout(() => { fastT = 0; window.phoneCarrera.draw(sid, token); }, rider ? 2000 : 1500);
+      // Mientras corre: los toques se mandan juntos cada cuarto de segundo; la cuenta regresiva en el botón del piloto
       if (st.phase === 'race') tapTimer = setInterval(() => {
-        if (rider || cheer) sendTaps(sid, token);
+        // los toques se juntan: el piloto los manda cada 0,3 s y el público cada 0,7 s (con 200 personas tocando, el servidor no se ahoga)
+        if ((rider || cheer) && Date.now() - lastSend >= (rider ? 300 : 700)) { lastSend = Date.now(); sendTaps(sid, token); }
         const cd = box.querySelector('[data-cd]'); if (cd && pst && pst.run) { const ms = pst.run.start - snow(); const t = ms > 0 ? `Largan en ${Math.ceil(ms / 1000)}` : pst.run.fin ? '¡Llegaron!' : '¡Hasta la meta!'; if (cd.textContent !== t) cd.textContent = t; }
         const mt = box.querySelector('[data-mytps]'); if (mt) { const v = dec(myTps()); if (mt.textContent !== v) mt.textContent = v; }
       }, 250);
@@ -644,17 +663,13 @@
         taps++; hits.push(Date.now());
         tap.classList.remove('hit'); void tap.offsetWidth; tap.classList.add('hit');
       };
-      box.oninput = (e) => { if (e.target.matches('[data-range]')) { amt = Number(e.target.value); const b = box.querySelector('b[data-amt]'); if (b) b.textContent = nf(amt); } };
       box.onclick = async (e) => {
         const fb = e.target.closest('[data-fan]'); if (fb) { fan = Number(fb.dataset.fan); taps = 0; sent = -1; sendTaps(sid, token); pShown = ''; window.phoneCarrera.draw(sid, token); return; }
-        const h = e.target.closest('[data-horse]'); if (h) { choice = Number(h.dataset.horse); pShown = ''; window.phoneCarrera.draw(sid, token); return; }
-        const a = e.target.closest('button[data-amt]'); if (a) { amt = Number(a.dataset.amt); pShown = ''; window.phoneCarrera.draw(sid, token); return; }
-        const b = e.target.closest('[data-bet],[data-unbet],[data-vol]'); if (!b || busy) return;
+        const b = e.target.closest('[data-team],[data-vol]'); if (!b || busy) return;
         busy = true; b.disabled = true;
         try {
           if (b.dataset.vol != null) await api('POST', '/api/carrera/vol', { sid, token, on: b.dataset.vol === '1' });
-          else if (b.hasAttribute('data-unbet')) { await api('POST', '/api/carrera/unbet', { sid, token }); amt = 0; }
-          else await api('POST', '/api/carrera/bet', { sid, token, horse: choice, amt });
+          else await api('POST', '/api/carrera/team', { sid, token, horse: Number(b.dataset.team) });
         } catch (err) { fail(err); }
         busy = false; pShown = ''; window.phoneCarrera.draw(sid, token);
       };

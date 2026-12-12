@@ -1348,7 +1348,7 @@ views.jugar = async (sid) => {
     if (!on && epTimer) { clearInterval(epTimer); epTimer = null; }
     return on;
   };
-  // «La carrera de caballos» (versión de prueba): apuestas, el botón del jinete y el turbo del público (carrera-ui.js)
+  // «El Gran Premio» (versión de prueba): elegir equipo, el botón del piloto, la barra y el turbo del público (carrera-ui.js)
   let crTimer = null; let crRev = null;
   const syncCarrera = () => {
     const on = st.stage === 'carrera';

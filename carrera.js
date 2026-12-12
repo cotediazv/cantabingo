@@ -1,27 +1,27 @@
-// «La carrera de caballos» — VERSIÓN DE PRUEBA (pedido de Cote, 12 dic, por Duet: «Arma el juego»).
+// «El Gran Premio» (antes «La carrera de caballos») — VERSIÓN DE PRUEBA (pedido de Cote, 12 dic, por Duet: «Arma el juego»).
 // Lo que definió Cote:
-//   1) Cada persona que escanea el QR recibe 1.000 «herraduras» (fichas del juego, no plata).
-//   2) El animador sube a 5 jinetes al escenario; cada uno corre su caballo virtual tocando su celular lo más rápido que
-//      pueda, y en la pantalla se ve cómo avanza cada caballo.
-//   3) Carreras eliminatorias: en cada carrera sale el último (5 → 4 → 3 → final de 2). Sin reloj: gana el primero que
-//      da la vuelta al hipódromo y llega a la meta (Cote, 12 dic: «no habría que tener tiempo. Debería ser el primero que
-//      llega a la meta el que gana»; la pista mide lo que dura más o menos un minuto tocando, que le gustó).
-//   4) Antes de cada carrera, tiempo de apuestas: cada persona apuesta las herraduras que quiera a un caballo.
-//   5) El pozo de cada carrera: 10 % para el jinete ganador y el 90 % se reparte entre los que le apostaron al ganador,
-//      en proporción a lo que puso cada uno (sistema de hipódromo).
-//   6) Lo del jinete se transforma sí o sí en ventaja para la carrera siguiente: 1.000 herraduras = medio cuerpo.
-//   7) Turbo del público: cuando un caballo va último, los que le apostaron pueden salvarlo tocando su celular; si juntan
-//      los toques suficientes, el caballo recibe un turbo corto.
-//   8) Al final gana el jinete campeón y también la persona del público con más herraduras.
-//   9) «La barra» (Cote, 12 dic): todos los que apoyan a un caballo (los que le apostaron y, si no apostaron, los que lo
-//      eligen para alentar) tocan su celular desde las mesas, y eso le da potencia a su jinete: hasta un 25 % extra.
-//  10) Se mide en vivo cuántos toques por segundo hace cada jinete (Cote: «podemos ver quién está haciendo el más rápido
-//      en el momento»).
+//   1) 5 pilotos suben al escenario, uno por equipo (N°1 a N°5, cada uno con su color); cada uno corre su auto de
+//      Fórmula 1 tocando su celular lo más rápido que pueda, y en la pantalla se ve cómo avanza cada auto.
+//   2) Carreras eliminatorias: en cada carrera sale el último (5 → 4 → 3 → final de 2). Sin reloj: gana el primero que
+//      llega a la meta (Cote: «Debería ser el primero que llega a la meta el que gana»).
+//   3) El público: todos parten con 1.000 puntos y eligen uno de los 5 equipos; se puede cambiar de equipo entre carreras
+//      (Cote: «Se puede cambiar de equipo»). Durante la carrera tocan su celular y le dan potencia a su piloto: «la
+//      barra», hasta un 25 % entre todos los del equipo (con 10 o con 100 personas el máximo es el mismo: en un equipo
+//      chico, cada persona pesa más).
+//   4) Los puntos por lugar (Cote: «primer lugar, segundo y tercero en la primera… primer lugar, segundo y tercero en la
+//      segunda carrera. Primer lugar y segundo lugar en la tercera carrera. Y solo primer lugar en la última»; la tabla,
+//      propuesta por Duet, con el «Sí» de Cote): carrera 1: 300, 200, 100; carrera 2: 400, 250, 100; carrera 3: 600, 300;
+//      final: 1.000. Los recibe CADA persona del equipo y también el piloto. Si tu equipo pierde, no pierdes puntos.
+//   5) Al final: gana el piloto con más puntos (siempre es el que gana la final) y la persona del público con más puntos.
+//      Si empatan en puntos (pasa seguido: todos los del mismo equipo suman lo mismo), gana quien tocó más veces para su
+//      equipo en toda la noche, y si siguen iguales, por sorteo; la pantalla dice por qué ganó.
+//   6) Turbo del público: cuando un auto va último, los toques de su equipo también juntan para un turbo corto.
+//   7) Se mide en vivo cuántos toques por segundo hace cada piloto (promedio de los últimos 5 s).
 // Lo que Cote no definió queda en la configuración del panel (`cfg`), con valores por defecto (ver CFG).
+// En el código: cada auto sigue llamándose `horse` y la fase de elegir equipo, `bets`.
 const crypto = require('crypto');
 
-// Los 5 equipos (Cote, 12 dic: autos de Fórmula 1 en vez de caballos; «el número uno… el número cinco. Cada equipo tiene
-// su color, el rojo, el celeste, el verde, el amarillo y el morado»). En el código siguen llamándose `horse`.
+// Los 5 equipos (Cote, 12 dic: «Cada equipo tiene su color, el rojo, el celeste, el verde, el amarillo y el morado»)
 const HORSES = [
   { name: 'N°1', color: '#e5413a' },
   { name: 'N°2', color: '#3fb8ea' },
@@ -29,41 +29,48 @@ const HORSES = [
   { name: 'N°4', color: '#f2c12e' },
   { name: 'N°5', color: '#9b5de5' },
 ];
-const START = 1000; // herraduras por persona (Cote)
-const RIDERS = 5; // jinetes (Cote)
+const START = 1000; // puntos con que parte cada persona (Cote)
+const RIDERS = 5; // pilotos (Cote)
 const COUNT_MS = Number(process.env.CARRERA_COUNT_MS) || 4000; // cuenta regresiva 3, 2, 1, ¡YA! (más corta solo en las pruebas)
 const MAX_RATE = 14; // toques por segundo como máximo (más que eso no es un dedo)
 const WIN_MS = 2000; // ventana para medir la velocidad y la barra
 const AVG_MS = 5000; // Cote: los toques por segundo de cada tarjeta son «el promedio de los últimos cinco segundos»
+// La tabla de puntos por carrera (la última fila es siempre la final): puntos por lugar para cada persona del equipo
+const TABLA = '300,200,100 / 400,250,100 / 600,300 / 1000';
+const parseTabla = (txt) => {
+  const rows = String(txt || '').split('/').map((r) => r.trim().split(/[,;\s]+/).filter(Boolean).map((x) => Math.round(Number(x.replace(/\./g, '')))).filter((x) => Number.isFinite(x) && x >= 0).slice(0, RIDERS)).filter((r) => r.length);
+  return rows.length ? rows.slice(0, RIDERS) : null;
+};
 // Lo no definido por Cote, configurable en el panel
 const CFG = {
-  apuestaSeg: 45, // tiempo de apuestas (0 = sin reloj: cierra el animador al largar)
+  apuestaSeg: 30, // tiempo para elegir o cambiar de equipo antes de cada carrera (0 = sin reloj: cierra el animador al largar)
   topeSeg: 0, // tope de seguridad de cada carrera en segundos (0 = sin tope: gana el primero que llega a la meta)
   metaToques: 400, // la carrera completa en toques: tocando unas 6 veces por segundo dura alrededor de un minuto
   vueltas: 3, // vueltas a la pista en esa distancia (más vueltas = los autos se ven más rápidos)
-  cuerpoToques: 10, // un cuerpo de caballo = 10 toques (la vuelta mide 40 cuerpos)
+  cuerpoToques: 10, // un largo de auto = 10 toques (medida del turbo)
   barraPct: 25, // Cote: «la barra» da hasta un 25 % de potencia extra
   barraToques: 4, // toques por segundo POR PERSONA del equipo para llegar al máximo (Cote: con 10 o con 100 personas el máximo es el mismo)
-  cuerposPorMil: 0.5, // Cote: «mil herraduras equivale a medio cuerpo»
-  topeCuerpos: 3, // la ventaja no pasa de 3 cuerpos (con 150 personas apostando todo serían 7 cuerpos: la carrera ya estaría decidida)
-  jinetePct: 10, // Cote: 10 % para el jinete ganador
-  devolucionPct: 0, // lo que recupera quien le apostó a un caballo que no ganó
-  turboToques: 40, // toques del público (sumando a todos los que le apostaron) para el turbo
-  turboCuerpos: 1.5, // lo que avanza el caballo con el turbo
+  turboToques: 40, // toques del equipo (sumando a todos) para el turbo
+  turboCuerpos: 1.5, // lo que avanza el auto con el turbo (largos de auto)
   turboSeg: 3, // en cuánto tiempo lo avanza
-  turbosPorCarrera: 1, // turbos por caballo en cada carrera
+  turbosPorCarrera: 1, // turbos por auto en cada carrera
+  tabla: TABLA, // los puntos por lugar de cada carrera
 };
-const LIM = { apuestaSeg: [0, 300], topeSeg: [0, 600], metaToques: [Number(process.env.CARRERA_MIN_META) || 60, 2000] /* más corta solo en las pruebas */, barraPct: [0, 100], barraToques: [1, 20], vueltas: [1, 10], cuerpoToques: [1, 50], cuerposPorMil: [0, 5], topeCuerpos: [0, 20], jinetePct: [0, 100], devolucionPct: [0, 100], turboToques: [5, 1000], turboCuerpos: [0, 10], turboSeg: [1, 10], turbosPorCarrera: [0, 5] };
+const LIM = { apuestaSeg: [0, 300], topeSeg: [0, 600], metaToques: [Number(process.env.CARRERA_MIN_META) || 60, 2000] /* más corta solo en las pruebas */, barraPct: [0, 100], barraToques: [1, 20], vueltas: [1, 10], cuerpoToques: [1, 50], turboToques: [5, 1000], turboCuerpos: [0, 10], turboSeg: [1, 10], turbosPorCarrera: [0, 5] };
 
 module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false, app, db, save, requireAdmin, fail, setStage, festejo = () => {}, findPlayer, playersOf = () => ({}), notify = () => {}, venue = () => 'frida' }) {
-  const blank = (cfg) => ({ rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, bets: {}, carry: 0, betsUntil: 0, run: null, results: [], champion: null, best: null, cfg: { ...CFG, ...(cfg || {}) } });
-  const g = () => (db.carrera ||= blank());
+  const blank = (cfg) => ({ rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, betsUntil: 0, run: null, results: [], champion: null, best: null, cfg: fixCfg({ ...CFG, ...(cfg || {}) }) });
+  // Juegos guardados con la versión de las apuestas: se quedan con la configuración nueva
+  const fixCfg = (c) => { const o = {}; for (const k of Object.keys(CFG)) o[k] = c[k] != null ? c[k] : CFG[k]; if (!parseTabla(o.tabla)) o.tabla = TABLA; return o; };
+  const g = () => { if (!db.carrera || !db.carrera.team) db.carrera = blank(db.carrera && db.carrera.cfg); return db.carrera; };
   const changed = () => { const s = g(); s.rev = (s.rev || 0) + 1; save(); notify(); };
   const cfgOf = (s) => ({ ...CFG, ...(s.cfg || {}) });
   const alive = (s) => s.riders.filter((r) => !r.out);
-  const wallet = (s, token, name) => (s.wallets[token] ||= { name, coins: START, played: false, won: 0 });
+  const wallet = (s, token, name) => (s.wallets[token] ||= { name, pts: START, won: 0, taps: 0, played: false });
   const isRider = (s, token) => s.riders.some((r) => r.token === token && !r.out);
   const nf = (n) => Math.round(n).toLocaleString('es-CL');
+  // Los puntos por lugar de una carrera: la última fila de la tabla es la final (con menos pilotos, se juegan las últimas)
+  const rowOf = (s, race) => { const t = parseTabla(cfgOf(s).tabla) || parseTabla(TABLA); const races = s.races || Math.max(1, s.riders.length - 1); return t[Math.max(0, Math.min(t.length - 1, t.length - races + race - 1))] || []; };
 
   // ---------- La carrera ----------
   // Distancia de cada caballo, en toques: ventaja + toques del jinete + turbos del público (cada turbo avanza de a poco)
@@ -131,50 +138,60 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     if (second != null && run.lastAt[second] && now - run.lastAt[second] < 6000 && run.saidBack !== second && sinceSay > 3000) { run.saidBack = second; say(s, `¡${HORSES[second].name} viene desde atrás!`, now); }
   };
 
-  // Termina la carrera: orden de llegada, reparto del pozo, ventaja del ganador y el eliminado
+  // Termina la carrera: orden de llegada, puntos para cada persona del equipo y para el piloto, y el eliminado
   const finish = (s, at) => {
     const run = s.run; if (!run || run.done) return;
     const c = cfgOf(s); const end = at || Date.now();
     run.done = true; run.fin = end;
     const st = standings(s, end);
-    const order = st.map((x) => ({ horse: x.r.horse, name: x.r.name, d: Math.round(Math.min(x.d, c.metaToques) * 10) / 10 }));
+    const row = rowOf(s, s.race);
+    const members = {}; for (const h of Object.values(run.sup)) members[h] = (members[h] || 0) + 1;
+    const order = st.map((x, i) => ({ horse: x.r.horse, name: x.r.name, d: Math.round(Math.min(x.d, c.metaToques) * 10) / 10, pts: row[i] || 0, team: members[x.r.horse] || 0 }));
     const win = st[0].r; const final = st.length <= 2;
     const out = st.length > 1 ? st[st.length - 1].r : null;
-    // El pozo: lo apostado en esta carrera más lo que quedó de la anterior
-    const bets = Object.entries(s.bets);
-    const pot = s.carry + bets.reduce((a, [, b]) => a + b.amt, 0);
-    const jin = Math.floor((pot * c.jinetePct) / 100);
-    const share = pot - jin;
-    const winners = bets.filter(([, b]) => b.horse === win.horse);
-    const wsum = winners.reduce((a, [, b]) => a + b.amt, 0);
-    const paid = [];
-    if (wsum > 0) {
-      let left = share;
-      for (const [t, b] of winners) { const amt = Math.floor((share * b.amt) / wsum); left -= amt; paid.push({ t, amt }); }
-      if (paid.length) paid.sort((a, b) => b.amt - a.amt)[0].amt += left; // lo que sobra al redondear, al que más apostó
-      for (const p of paid) { const w = s.wallets[p.t]; w.coins += p.amt; w.won = p.amt; }
-      s.carry = 0;
-    } else s.carry = final ? 0 : share; // nadie le apostó al ganador: el 90 % pasa a la carrera siguiente
-    // Los que le apostaron a otro caballo: la devolución, si se configuró
-    for (const [t, b] of bets) if (b.horse !== win.horse && c.devolucionPct) { const back = Math.floor((b.amt * c.devolucionPct) / 100); s.wallets[t].coins += back; s.wallets[t].won = back; }
-    // Lo del jinete se transforma sí o sí en ventaja (Cote: «mil herraduras equivale a medio cuerpo»), con tope
-    const cuerpos = Math.min(c.topeCuerpos, (jin / 1000) * c.cuerposPorMil);
-    for (const r of s.riders) r.adv = 0; // la ventaja vale para una carrera
-    if (!final) win.adv = cuerpos * c.cuerpoToques;
+    // El piloto suma los puntos de su lugar
+    st.forEach((x, i) => { x.r.pts = (x.r.pts || 0) + (row[i] || 0); });
+    // Cada persona del equipo (los que alentaban a ese auto en esta carrera) suma los puntos del lugar de su auto
+    const place = Object.fromEntries(order.map((o, i) => [o.horse, i]));
+    for (const w of Object.values(s.wallets)) w.won = 0;
+    for (const [t, h] of Object.entries(run.sup)) {
+      const w = s.wallets[t]; if (!w) continue;
+      const pts = row[place[h]] || 0;
+      w.played = true; w.won = pts; w.pts += pts;
+      (w.hist ||= []).push([s.race, h, pts]);
+    }
     win.wins = (win.wins || 0) + 1;
-    if (out) out.out = true;
-    const top = paid.slice().sort((a, b) => b.amt - a.amt).slice(0, 5).map((p) => ({ name: s.wallets[p.t].name, amt: p.amt }));
-    s.results.push({ race: s.race, order, winner: win.horse, out: out ? out.horse : null, pot, jinete: jin, cuerpos: final ? 0 : Math.round(cuerpos * 10) / 10, nWin: winners.length, share: wsum > 0 ? share : 0, carry: s.carry, top, final });
+    if (out) {
+      out.out = true;
+      for (const [t, h] of Object.entries(s.team)) if (h === out.horse) delete s.team[t]; // su equipo quedó fuera: elegirán otro
+    }
+    s.results.push({ race: s.race, order, winner: win.horse, out: out ? out.horse : null, row, people: Object.keys(run.sup).length, final });
     say(s, `¡${HORSES[win.horse].name} gana la carrera!`, end);
-    s.bets = {};
     if (final) {
       s.phase = 'done';
-      s.champion = { horse: win.horse, name: win.name };
-      const best = Object.values(s.wallets).filter((w) => w.played).sort((a, b) => b.coins - a.coins)[0];
-      s.best = best ? { name: best.name, coins: best.coins } : null;
+      // El piloto campeón: el que suma más puntos (con esta tabla, siempre el que gana la final)
+      const pil = s.riders.slice().sort((a, b) => ((b.pts || 0) - (a.pts || 0)) || (Number(b.horse === win.horse) - Number(a.horse === win.horse)));
+      const ch = pil[0];
+      s.champion = { horse: ch.horse, name: ch.name, pts: ch.pts || 0 };
+      s.best = bestOf(s);
       festejo('final');
     } else { s.phase = 'result'; festejo(); }
     changed();
+  };
+  // La persona del público con más puntos; si empatan, la que tocó más veces para su equipo en la noche, y si no, sorteo
+  const bestOf = (s) => {
+    const list = Object.entries(s.wallets).filter(([t, w]) => w.played && !isRider(s, t));
+    if (!list.length) return null;
+    const max = Math.max(...list.map(([, w]) => w.pts));
+    const tied = list.filter(([, w]) => w.pts === max);
+    let pick = tied; let why = '';
+    if (tied.length > 1) {
+      const mt = Math.max(...tied.map(([, w]) => w.taps || 0));
+      pick = tied.filter(([, w]) => (w.taps || 0) === mt);
+      why = pick.length === 1 ? `Empate en ${nf(max)} puntos entre ${tied.length} personas: gana por tocar más veces para su equipo (${nf(mt)} toques)` : `Empate en ${nf(max)} puntos y en toques entre ${pick.length} personas: gana por sorteo`;
+    }
+    const [t, w] = pick[pick.length > 1 ? crypto.randomInt(pick.length) : 0];
+    return { token: t, name: w.name, pts: w.pts, taps: w.taps || 0, tied: tied.length, why };
   };
 
   // Mientras corre: el relato y el final a la hora exacta (sin avisar a los celulares con cada cambio de posición)
@@ -202,54 +219,65 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
   const tick = (s) => { checkEnd(s, Date.now()); };
 
   // ---------- Lo que ven las pantallas, el panel y los celulares ----------
+  const teamSize = (s, horse) => Object.values(s.team).filter((h) => h === horse).length;
   const horseOf = (s, r, now, host) => {
     const c = cfgOf(s);
-    const pool = Object.values(s.bets).filter((b) => b.horse === r.horse);
     const run = s.run && s.phase === 'race' ? s.run : null;
     return {
-      horse: r.horse, hname: HORSES[r.horse].name, color: HORSES[r.horse].color, name: r.name, place: placeOf(r.name), out: !!r.out, wins: r.wins || 0,
-      adv: Math.round(((run ? run.adv[r.horse] : r.adv) || 0) / c.cuerpoToques * 10) / 10, // ventaja en cuerpos
-      pool: pool.reduce((a, b) => a + b.amt, 0), nb: pool.length,
+      horse: r.horse, hname: HORSES[r.horse].name, color: HORSES[r.horse].color, name: r.name, place: placeOf(r.name), out: !!r.out, wins: r.wins || 0, pts: r.pts || 0,
+      adv: 0,
+      nb: teamSize(s, r.horse), // cuántos eligieron ese equipo
       d: Math.round(distOf(s, r, now) * 10) / 10,
       turbo: run ? (run.turbo[r.horse] || []).some((at) => now >= at && now - at < c.turboSeg * 1000) : false,
       tps: run && !r.out ? Math.round(rateOf(run.rw[r.token], now, AVG_MS, run.start) * 10) / 10 : 0, // toques por segundo del piloto: promedio de los últimos 5 s
       v: run ? Math.round(velOf(s, r, now) * 100) / 100 : 0, // velocidad (toques por segundo, con la barra y el turbo)
       barra: run && !r.out ? Math.round(barraOf(s, r.horse, now)) : 0, // % de potencia extra que le da su barra
-      sup: run ? teamOf(run, r.horse) : 0, // cuántos forman su equipo
+      sup: run ? teamOf(run, r.horse) : teamSize(s, r.horse), // cuántos forman su equipo
       turbos: run ? (run.turbo[r.horse] || []).length : 0,
       tp: run ? run.tpool[r.horse] || 0 : 0,
       token: host ? r.token : undefined,
     };
   };
+  const ranking = (s) => Object.entries(s.wallets).filter(([t, w]) => w.played && !isRider(s, t)).sort((a, b) => (b[1].pts - a[1].pts) || ((b[1].taps || 0) - (a[1].taps || 0)));
   const pub = (token, host) => {
     const s = g(); tick(s);
     const now = Date.now(); const c = cfgOf(s);
     const run = s.run && s.phase === 'race' ? s.run : null;
     const horses = s.riders.map((r) => horseOf(s, r, now, host));
-    const pot = s.carry + Object.values(s.bets).reduce((a, b) => a + b.amt, 0);
     const lead = horses.filter((h) => !h.out).reduce((m, h) => Math.max(m, h.d), 0);
-    const players = Object.entries(s.wallets).filter(([, w]) => w.played).sort((a, b) => b[1].coins - a[1].coins);
+    const players = ranking(s);
     const w = token ? s.wallets[token] : null;
-    const bet = token ? s.bets[token] : null;
     const rider = token ? s.riders.find((r) => r.token === token) : null;
     const last = s.results[s.results.length - 1] || null;
+    const next = s.phase === 'result' ? s.race + 1 : s.race || 1;
+    const pos = token && w && w.played ? players.findIndex(([t]) => t === token) + 1 : 0;
+    // Mi equipo: el elegido (fuera de la carrera) o el que alienta en esta carrera
+    const myTeam = token ? (run && run.sup[token] != null ? run.sup[token] : s.team[token] != null ? s.team[token] : null) : null;
     return {
       test: true, rev: s.rev, gen: s.gen, venue: venue(), phase: s.phase, race: s.race, races: s.races || Math.max(1, s.riders.length - 1), now,
-      start: START, cfg: host ? c : { topeSeg: c.topeSeg, cuerposPorMil: c.cuerposPorMil, jinetePct: c.jinetePct, turboToques: c.turboToques, turboCuerpos: c.turboCuerpos, cuerpoToques: c.cuerpoToques, turbosPorCarrera: c.turbosPorCarrera, barraPct: c.barraPct, barraToques: c.barraToques, vueltas: c.vueltas },
-      horses, pot, carry: s.carry, betsUntil: s.phase === 'bets' ? s.betsUntil : 0, betsOpen: s.phase === 'bets' && (!s.betsUntil || now < s.betsUntil),
-      bettors: Object.keys(s.bets).length,
-      run: run ? { start: run.start, fin: run.fin || 0, tope: c.topeSeg ? run.start + c.topeSeg * 1000 : 0, lead: Math.round(Math.min(lead, c.metaToques) * 10) / 10, last: lastOf(s, now), say: run.say || null } : null,
+      start: START, cfg: host ? c : { topeSeg: c.topeSeg, turboToques: c.turboToques, turboCuerpos: c.turboCuerpos, cuerpoToques: c.cuerpoToques, turbosPorCarrera: c.turbosPorCarrera, barraPct: c.barraPct, barraToques: c.barraToques, vueltas: c.vueltas },
+      row: s.riders.length ? rowOf(s, next) : [], // los puntos por lugar de la carrera que viene (o la que corre)
+      horses, betsUntil: s.phase === 'bets' ? s.betsUntil : 0, betsOpen: s.phase === 'bets' && (!s.betsUntil || now < s.betsUntil),
+      inTeams: Object.keys(s.team).length, people: players.length,
+      run: run ? { start: run.start, fin: run.fin || 0, tope: c.topeSeg ? run.start + c.topeSeg * 1000 : 0, lead: Math.round(Math.min(lead, c.metaToques) * 10) / 10, last: lastOf(s, now), say: run.say || null, people: Object.keys(run.sup).length } : null,
       meta: c.metaToques,
       last: last ? { ...last, order: last.order.map((o) => ({ ...o, hname: HORSES[o.horse].name, color: HORSES[o.horse].color, place: placeOf(o.name) })) } : null,
       champion: s.champion ? { ...s.champion, hname: HORSES[s.champion.horse].name, color: HORSES[s.champion.horse].color, place: placeOf(s.champion.name) } : null,
-      best: s.best ? { ...s.best, place: placeOf(s.best.name) } : null,
-      top: players.slice(0, 10).map(([, x]) => ({ name: x.name, coins: x.coins })),
+      best: s.best ? { name: s.best.name, pts: s.best.pts, taps: s.best.taps, tied: s.best.tied, why: s.best.why, place: placeOf(s.best.name) } : null,
+      pilots: s.riders.map((r) => ({ horse: r.horse, hname: HORSES[r.horse].name, color: HORSES[r.horse].color, name: r.name, pts: r.pts || 0, out: !!r.out })).sort((a, b) => b.pts - a.pts),
+      top: players.slice(0, 10).map(([, x]) => ({ name: x.name, pts: x.pts, place: placeOf(x.name) })),
+      all: host ? players.map(([t, x]) => ({ token: t, name: x.name, pts: x.pts, taps: x.taps || 0, team: s.team[t] != null ? s.team[t] : null })) : undefined,
+      teams: host ? (run ? run.sup : s.team) : undefined, // el equipo de cada persona (en la carrera: con el que corre)
       vols: host ? Object.values(s.vols) : Object.keys(s.vols).length,
       me: token ? {
-        coins: w ? w.coins : START, won: w ? w.won : 0, played: !!(w && w.played), bet: bet || null,
-        rider: rider ? { horse: rider.horse, out: !!rider.out, taps: run ? run.taps[rider.token] || 0 : 0 } : null,
-        sup: run && run.sup[token] != null ? run.sup[token] : null, // el caballo que alienta en esta carrera
-        vol: !!s.vols[token], pos: w && w.played ? players.findIndex(([t]) => t === token) + 1 : 0, of: players.length,
+        pts: w ? w.pts : START, won: w ? w.won : 0, played: !!(w && w.played),
+        team: myTeam, // el equipo que eligió (null: todavía no elige o su equipo quedó fuera)
+        lost: !!(w && w.hist && w.hist.length && myTeam == null && s.riders.some((r) => r.out && w.hist[w.hist.length - 1][1] === r.horse)), // su equipo quedó fuera
+        rider: rider ? { horse: rider.horse, out: !!rider.out, taps: run ? run.taps[rider.token] || 0 : 0, pts: rider.pts || 0 } : null,
+        sup: myTeam,
+        vol: !!s.vols[token], pos, of: players.length,
+        best: !!(s.best && s.best.token === token),
+        lastTeam: w && w.hist && w.hist.length && w.hist[w.hist.length - 1][0] === s.race ? w.hist[w.hist.length - 1][1] : null, // con qué equipo corrió la última carrera
       } : null,
     };
   };
@@ -257,52 +285,45 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
   app.get('/api/carrera', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(pub(String(req.query.token || ''), false)); });
   app.get('/api/carrera/host', requireAdmin, (_req, res) => res.json(pub('', true)));
 
-  // Quiero ser jinete (desde el celular, antes de sortear a los jinetes)
+  // Quiero ser piloto (desde el celular, antes de sortear a los pilotos)
   app.post('/api/carrera/vol', (req, res) => {
     const b = req.body || {}; const s = g(); const token = String(b.token || '');
     const pl = findPlayer(String(b.sid || ''), token);
     if (!pl) return fail(res, 403, 'Entra primero a la sala');
-    if (s.phase !== 'lobby') return fail(res, 409, 'Los pilotos ya están elegidos');
+    if (s.phase !== 'lobby' || s.riders.length) return fail(res, 409, 'Los pilotos ya están elegidos');
     if (b.on === false) delete s.vols[token]; else s.vols[token] = pl.name;
     s.rev = (s.rev || 0) + 1; save(); // el panel lo ve en su lectura; no se avisa a todos los celulares
-
     return res.json({ ok: true, vol: !!s.vols[token] });
   });
 
-  // Apostar: las herraduras que quiera a un caballo que sigue en carrera; mientras están abiertas se puede cambiar
-  app.post('/api/carrera/bet', (req, res) => {
+  // Elegir o cambiar de equipo: con los pilotos ya elegidos y fuera de la carrera (Cote: «Se puede cambiar de equipo»).
+  // Durante la carrera, solo quien todavía no tiene equipo puede elegir uno (y alienta desde ese momento).
+  app.post('/api/carrera/team', (req, res) => {
     const b = req.body || {}; const s = g(); const token = String(b.token || '');
     const pl = findPlayer(String(b.sid || ''), token);
     if (!pl) return fail(res, 403, 'Entra primero a la sala');
-    if (s.phase !== 'bets' || (s.betsUntil && Date.now() >= s.betsUntil)) return fail(res, 409, 'Las apuestas están cerradas');
+    tick(s);
+    if (!s.riders.length || s.phase === 'done') return fail(res, 409, s.phase === 'done' ? 'El juego ya terminó' : 'Todavía no están los pilotos');
     if (isRider(s, token)) return fail(res, 409, 'Eres piloto: tu celular es tu control para correr');
-    const horse = Number(b.horse); const r = alive(s).find((x) => x.horse === horse);
-    if (!r) return fail(res, 400, 'Ese auto ya no corre');
-    const w = wallet(s, token, pl.name);
-    const prev = s.bets[token]; const have = w.coins + (prev ? prev.amt : 0);
-    const amt = Math.floor(Number(b.amt));
-    if (!(amt >= 1)) return fail(res, 400, 'Elige cuántas herraduras apuestas');
-    if (amt > have) return fail(res, 400, `Tienes ${nf(have)} herraduras`);
-    w.coins = have - amt; w.played = true; w.won = 0;
-    s.bets[token] = { horse, amt };
-    s.rev = (s.rev || 0) + 1; save(); // sin avisar a todos los celulares con cada apuesta
-    return res.json({ ok: true, coins: w.coins, bet: s.bets[token] });
-  });
-  // Quitar la apuesta mientras están abiertas
-  app.post('/api/carrera/unbet', (req, res) => {
-    const b = req.body || {}; const s = g(); const token = String(b.token || '');
-    if (!findPlayer(String(b.sid || ''), token)) return fail(res, 403, 'Entra primero a la sala');
-    if (s.phase !== 'bets' || (s.betsUntil && Date.now() >= s.betsUntil)) return fail(res, 409, 'Las apuestas están cerradas');
-    const prev = s.bets[token]; if (prev) { s.wallets[token].coins += prev.amt; delete s.bets[token]; s.rev++; save(); }
-    return res.json({ ok: true, coins: s.wallets[token] ? s.wallets[token].coins : START });
+    const horse = Number(b.horse);
+    if (!alive(s).some((r) => r.horse === horse)) return fail(res, 400, 'Ese auto ya no corre');
+    const running = s.phase === 'race' && s.run && !s.run.done;
+    if (running && s.run.sup[token] != null && s.run.sup[token] !== horse) return fail(res, 409, 'En plena carrera no se cambia de equipo: cámbiate cuando termine');
+    // Cumplido el tiempo para elegir, quien ya tiene equipo no se cambia (el que no tiene, todavía puede elegir)
+    if (s.phase === 'bets' && s.betsUntil && Date.now() >= s.betsUntil && s.team[token] != null && s.team[token] !== horse) return fail(res, 409, 'Se acabó el tiempo para cambiar de equipo: ¡ya largan!');
+    wallet(s, token, pl.name);
+    s.team[token] = horse;
+    if (running && s.run.sup[token] == null) { s.run.sup[token] = horse; s.run.ttaps[token] = Math.max(0, Math.floor(Number(b.n) || 0)); }
+    s.rev = (s.rev || 0) + 1; save(); // sin avisar a todos los celulares con cada elección
+    return res.json({ ok: true, team: horse });
   });
 
-  // Toques: el jinete corre su caballo; el público que lo apoya le da potencia (la barra) y, si va último, el turbo.
+  // Toques: el piloto corre su auto; su equipo le da potencia (la barra) y, si va último, el turbo.
   // El celular manda la cuenta total de toques de esta carrera (`n`), cada cuarto de segundo, no un aviso por toque.
-  // Quien no apostó elige a qué caballo alienta (`horse`).
   app.post('/api/carrera/tap', (req, res) => {
     const b = req.body || {}; const s = g(); const token = String(b.token || ''); const now = Date.now();
-    if (!findPlayer(String(b.sid || ''), token)) return fail(res, 403, 'Entra primero a la sala');
+    const pl = findPlayer(String(b.sid || ''), token);
+    if (!pl) return fail(res, 403, 'Entra primero a la sala');
     tick(s);
     const run = s.run;
     if (s.phase !== 'race' || !run || run.done) return res.json({ ok: false, phase: s.phase });
@@ -320,24 +341,26 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
       }
       return res.json({ ok: true, taps: run.taps[token] });
     }
-    // La barra: alientan los que le apostaron a ese caballo y, si no apostaron, el caballo que eligen
-    const c = cfgOf(s); const bet = run.bets[token];
-    let horse = bet ? bet.horse : run.sup[token];
-    if (!bet && b.horse != null && alive(s).some((r) => r.horse === Number(b.horse))) horse = Number(b.horse);
+    // La barra: el equipo de cada persona en esta carrera (quien no tenía, puede elegir uno ahora con `horse`)
+    const c = cfgOf(s);
+    let horse = run.sup[token];
+    if (horse == null && b.horse != null && alive(s).some((r) => r.horse === Number(b.horse))) {
+      horse = Number(b.horse); run.sup[token] = horse; s.team[token] = horse; wallet(s, token, pl.name);
+      run.ttaps[token] = Math.min(n, cap); return res.json({ ok: true, horse }); // cuenta desde aquí
+    }
     if (horse == null) return res.json({ ok: false, pick: true });
-    if (run.sup[token] !== horse) { run.sup[token] = horse; run.ttaps[token] = Math.max(run.ttaps[token] || 0, Math.min(n, cap)); return res.json({ ok: true, horse }); } // cambió de caballo: cuenta desde aquí
     const prev = run.ttaps[token] || 0; run.ttaps[token] = Math.max(prev, Math.min(n, cap));
     const delta = run.ttaps[token] - prev;
-    if (delta) (run.sw[horse] ||= []).push([now, delta]);
+    if (delta) { (run.sw[horse] ||= []).push([now, delta]); const w = s.wallets[token]; if (w) w.taps = (w.taps || 0) + delta; }
     const out = { ok: true, horse, barra: Math.round(barraOf(s, horse, now)) };
-    // Turbo: si ese caballo va último, los mismos toques juntan para el turbo
+    // Turbo: si ese auto va último, los mismos toques juntan para el turbo
     const lastH = lastOf(s, now); out.last = lastH;
     if (lastH !== horse || (run.turbo[horse] || []).length >= c.turbosPorCarrera) return res.json(out);
     run.tpool[horse] = (run.tpool[horse] || 0) + delta;
     if (run.tpool[horse] >= c.turboToques) {
       run.tpool[horse] = 0;
       (run.turbo[horse] ||= []).push(now);
-      say(s, `¡Turbo para ${HORSES[horse].name}! El público lo empuja`, now);
+      say(s, `¡Turbo para ${HORSES[horse].name}! Su equipo lo empuja`, now);
     }
     return res.json({ ...out, tp: run.tpool[horse] || 0, need: c.turboToques });
   });
@@ -359,32 +382,37 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
       if (s.phase === 'race') return fail(res, 409, 'Espera que termine la carrera');
       const nc = { ...cfgOf(s) };
       for (const [k, [lo, hi]] of Object.entries(LIM)) if (b.cfg && b.cfg[k] != null && b.cfg[k] !== '') { const v = Number(String(b.cfg[k]).replace(',', '.')); if (Number.isFinite(v)) nc[k] = Math.max(lo, Math.min(hi, v)); }
-      s.cfg = nc;
-    } else if (action === 'riders') { // sortear los 5 jinetes: primero entre los que pidieron ser jinete, después entre todos
+      if (b.cfg && b.cfg.tabla != null && String(b.cfg.tabla).trim()) {
+        const t = parseTabla(b.cfg.tabla); if (!t) return fail(res, 400, 'La tabla de puntos: números separados por comas y cada carrera separada por «/»');
+        nc.tabla = t.map((r) => r.join(',')).join(' / ');
+      }
+      s.cfg = fixCfg(nc);
+    } else if (action === 'riders') { // sortear los 5 pilotos: primero entre los que pidieron ser piloto, después entre todos
       if (s.phase !== 'lobby') return fail(res, 409, 'Los pilotos ya corrieron: empieza un juego nuevo');
       const got = drawRiders(s, []).slice(0, RIDERS);
       if (got.length < 2) return fail(res, 409, 'Se necesitan al menos 2 personas en la sala para correr');
-      s.riders = got.map((p, i) => ({ ...p, horse: i, out: false, adv: 0, wins: 0 }));
-    } else if (action === 'swap') { // cambiar a un jinete (no subió o no quiere) por otro sorteado
+      s.riders = got.map((p, i) => ({ ...p, horse: i, out: false, adv: 0, wins: 0, pts: 0 }));
+      for (const r of s.riders) delete s.team[r.token]; // los pilotos no son parte del público
+    } else if (action === 'swap') { // cambiar a un piloto (no subió o no quiere) por otro sorteado
       if (s.phase !== 'lobby') return fail(res, 409, 'Ya no se pueden cambiar los pilotos');
       const i = Number(b.horse); const r = s.riders.find((x) => x.horse === i);
       if (!r) return fail(res, 400, 'Ese auto no tiene piloto');
       const other = drawRiders(s, s.riders)[0];
       if (!other) return fail(res, 409, 'No hay más personas en la sala para sortear');
-      delete s.vols[r.token]; r.token = other.token; r.name = other.name;
-    } else if (action === 'open') { // abrir las apuestas de la carrera siguiente
-      if (s.phase !== 'lobby' && s.phase !== 'result') return fail(res, 409, s.phase === 'done' ? 'El juego ya terminó: empieza uno nuevo' : 'Las apuestas ya están abiertas');
+      delete s.vols[r.token]; r.token = other.token; r.name = other.name; delete s.team[other.token];
+    } else if (action === 'open') { // abrir el tiempo para elegir o cambiar de equipo antes de la carrera siguiente
+      if (s.phase !== 'lobby' && s.phase !== 'result') return fail(res, 409, s.phase === 'done' ? 'El juego ya terminó: empieza uno nuevo' : 'Ya se está eligiendo equipo');
       if (s.riders.length < 2) return fail(res, 409, 'Primero sortea a los pilotos');
       if (s.phase === 'lobby') s.races = s.riders.length - 1;
-      s.race += 1; s.phase = 'bets'; s.bets = {}; s.run = null;
+      s.race += 1; s.phase = 'bets'; s.run = null;
       for (const w of Object.values(s.wallets)) w.won = 0;
       const c = cfgOf(s); s.betsUntil = c.apuestaSeg ? now + c.apuestaSeg * 1000 : 0;
-    } else if (action === 'go') { // largar: se cierran las apuestas, cuenta regresiva y a correr hasta la meta
-      if (s.phase !== 'bets') return fail(res, 409, 'Primero abre las apuestas');
+    } else if (action === 'go') { // largar: se cierran los equipos, cuenta regresiva y a correr hasta la meta
+      if (s.phase !== 'bets') return fail(res, 409, 'Primero abre la elección de equipos');
       const start = now + COUNT_MS;
       s.betsUntil = 0;
-      s.run = { start, fin: 0, taps: {}, dist: {}, rw: {}, ttaps: {}, sup: {}, sw: {}, tpool: {}, turbo: {}, reach: {}, lastAt: {}, saidBarra: {}, lead: null, adv: Object.fromEntries(alive(s).map((r) => [r.horse, r.adv || 0])), bets: JSON.parse(JSON.stringify(s.bets)), say: { at: start, text: '¡Y largaron!' }, done: false };
-      for (const t of Object.keys(s.bets)) s.run.sup[t] = s.bets[t].horse; // los que apostaron alientan a su caballo
+      const sup = {}; for (const [t, h] of Object.entries(s.team)) if (alive(s).some((r) => r.horse === h) && !isRider(s, t)) sup[t] = h; // cada persona alienta a su equipo
+      s.run = { start, fin: 0, taps: {}, dist: {}, rw: {}, ttaps: {}, sup, sw: {}, tpool: {}, turbo: {}, reach: {}, lastAt: {}, saidBarra: {}, lead: null, adv: {}, say: { at: start, text: '¡Y largaron!' }, done: false };
       s.phase = 'race';
       runLoop();
     } else if (action === 'stop') { // terminar la carrera ahora, con el orden de este momento (si alguien dejó de tocar)
