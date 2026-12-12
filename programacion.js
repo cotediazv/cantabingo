@@ -1492,6 +1492,42 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       }
     }, 15000);
   }
+  // Una vez (12 dic, Duet: el evento 80s del lunes 7 cayó en el domingo 6 de Frida en la carga de la tarde del 11): el
+  // domingo 6 de Frida vuelve a como estaba en el respaldo del 11 a las 05:00, antes de esa carga. Con DOM6_ENVIAR se envía
+  // solo ese día a la GLOSA; sin él, la GLOSA ya está corregida a mano y solo se anota como enviado
+  const DOM6_ENVIAR = false;
+  if (!P.atajo.dom6Frida1212) {
+    P.atajo.dom6Frida1212 = true; save();
+    if (!enPrueba() && fotosGlosa()['2026-12']) setTimeout(() => {
+      const tit = 'Domingo 6 de Frida';
+      try {
+        const zlib = require('zlib');
+        const j = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, 'respaldos', 'respaldo-2026-12-11.json.gz'))).toString('utf8'));
+        const Q = JSON.parse((j.archivos || {})['programacion.json'] || '{}');
+        const old = Q.dias && Q.dias['2026-12-06'] && Q.dias['2026-12-06'].FRIDA;
+        if (!old) throw new Error('el respaldo del 11 no tiene el domingo 6 de Frida');
+        const fa = fotoCeldas(2026, 12);
+        setCelda('2026-12-06', 'FRIDA', old);
+        save();
+        const fb = fotoCeldas(2026, 12);
+        const det = detalleCambios(fa, fb); const n = contarCambios(fa, fb);
+        if (!n) { anotarNota(tit, 'El domingo 6 de Frida ya estaba como en el respaldo: no cambié nada.', 'Programación'); guardarNotas(); return; }
+        if (DOM6_ENVIAR) {
+          enviarCola([{ y: 2026, m: 12, nombre: 'Diciembre 2026 (domingo 6 de Frida)', n }]).then((txts) => {
+            anotarNota(tit, `Dejé el domingo 6 de Frida como estaba antes de la carga del 11 (${det.join('; ')}) y lo envié a la GLOSA.\n\nResultado: ${txts.join(' ')}`, 'Programación');
+            guardarNotas();
+          });
+        } else {
+          const f0 = fotosGlosa()['2026-12']; const ahora = fotoMes(2026, 12);
+          for (const k of Object.keys(f0.personas)) if (k.startsWith('6|FRIDA|')) delete f0.personas[k];
+          for (const k of Object.keys(ahora.personas)) if (k.startsWith('6|FRIDA|')) f0.personas[k] = ahora.personas[k];
+          save();
+          anotarNota(tit, `Dejé el domingo 6 de Frida como estaba antes de la carga del 11 (${det.join('; ')}), igual que la GLOSA corregida a mano. No envié nada.`, 'Programación');
+          guardarNotas();
+        }
+      } catch (e) { anotarNota(tit, `No pude arreglar el domingo 6 de Frida: ${clean(e && e.message, 200)}`, 'Programación'); guardarNotas(); }
+    }, 15000);
+  }
   // Una vez (11 dic): los shows ya enviados se anotan con quien cobra entre paréntesis (así no se reenvían todos; en la
   // GLOSA Cote ya lo escribía a mano), salvo el viernes 11 en Tobalaba, que se paga a Azúcar Producciones (Cote, 11 dic)
   // y se envía solo a la GLOSA
