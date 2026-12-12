@@ -634,11 +634,13 @@ views.sorteoctl = function (arg) {
         var free = 0; for (var i = 0; i < p.connected.length; i++) if (picked.indexOf(p.connected[i]) < 0 && dec.indexOf(p.connected[i]) < 0) free++;
         var lastP = picked[picked.length - 1];
         var rollingR = r.mode !== 'tie' && r.roll && new Date().getTime() + offset < r.roll.at + (r.rollMs || 6000);
+        var ask = r.ask; var needAsk = !ask && !picked.length; var asking = ask && ask.open; // pregunta a todos antes de sortear (Cote, 12 dic)
         var o = topBar(['#/', 'Inicio'], 1) + '<h1>Sorteo de concursantes</h1>' +
-          (rollingR ? '<div class="panel ann"><small>📣 PARA ANUNCIAR</small><span class="ann-t">🎲 Sorteando en pantalla…</span></div>' : picked.length ? ann('🎲 Salió sorteado · ' + picked.length + '.º de 3 para El Rosko', [lastP], [cf[lastP] === 'ok' ? '✅ ¡Confirmó! Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar']) : '') +
+          (rollingR ? '<div class="panel ann"><small>📣 PARA ANUNCIAR</small><span class="ann-t">🎲 Sorteando en pantalla…</span></div>' : asking && !picked.length ? ann('¿Quién quiere subir a nuestro escenario a jugar El Rosko?', [], ['Contesten en su celular: Sí o No', '🙋 ' + ask.yes + (ask.yes === 1 ? ' quiere' : ' quieren') + ' participar']) : picked.length ? ann('🎲 Salió sorteado · ' + picked.length + '.º de 3 para El Rosko', [lastP], [cf[lastP] === 'ok' ? '✅ ¡Confirmó! Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar']) : '') +
           (!rollingR && dec.length ? '<p class="muted" style="text-align:center">🙅 Prefirieron jugar online (no entran al sorteo): ' + h(dec.join(', ')) + '</p>' : '') +
           '<div class="panel">' +
-          btn(rollingR ? '🎲 Sorteando en pantalla…' : full ? (allOk ? '✔ Cargar El Rosko con los 3' : '⏳ Esperando que confirmen en su celular') : '🎲 Sortear concursante (' + (picked.length + 1) + '.º de 3)', full ? 'loadRosco' : 'raffleDraw', '', 'big primary paso', rollingR || (full ? !allOk : !free)) +
+          (needAsk && !rollingR ? btn('📣 Preguntar quién quiere participar', 'raffleAsk', '', 'big primary paso') : '') +
+          (needAsk && !rollingR ? '' : btn(rollingR ? '🎲 Sorteando en pantalla…' : asking && !full ? '🎲 Sortear concursante (' + (picked.length + 1) + '.º de 3) · ' + (ask.yes ? 'entre ' + ask.yes + (ask.yes === 1 ? ' que quiere' : ' que quieren') : 'entre todos (nadie dijo que sí)') : full ? (allOk ? '✔ Cargar El Rosko con los 3' : '⏳ Esperando que confirmen en su celular') : '🎲 Sortear concursante (' + (picked.length + 1) + '.º de 3)', full ? 'loadRosco' : 'raffleDraw', '', 'big primary paso', rollingR || (full ? !allOk : !free))) +
           '<h2>Concursantes elegidos</h2>';
         for (var k = 0; k < picked.length; k++) o += '<div class="item"><b>' + (k + 1) + '. ' + h(picked[k]) + '</b>' + ((r.places || {})[picked[k]] ? ' <span class="muted">📍 ' + h(r.places[picked[k]]) + '</span>' : '') + ' <span class="muted">' + (cf[picked[k]] === 'ok' ? '✅ Confirmó' : '⏳ Esperando que confirme en su celular') + '</span><span class="r">' + (cf[picked[k]] === 'ok' ? '' : btn('✔ Confirmar a mano', 'confirmPick', d('n', picked[k]))) + btn('✏️ Editar', 'rename', d('n', picked[k])) + btn('Quitar', 'unpick', d('n', picked[k])) + '</span></div>';
         if (!picked.length) o += '<p class="muted">Todavía no has sorteado a nadie.</p>';
@@ -928,7 +930,8 @@ function sorteoDes() {
           else if (waiting && lastOk) o += btn('✔ Que suba al escenario: ' + h(lastP), 'desSube', d('n', lastP) + (dg.phase === 'swap' ? d('swap', '1') : ''), 'big primary paso');
           else if (waiting) o += btn('⏳ Esperando que confirme en su celular', 'none', '', 'big primary paso', true);
           else if (full) o += btn('Ya jugaron los 4 participantes', 'none', '', 'big primary', true);
-          else o += btn('🎲 Sortear ' + role, 'raffleDraw', '', 'big primary paso', !free);
+          else if (!r.ask && !picked.length) o += btn('📣 Preguntar quién quiere participar', 'raffleAsk', '', 'big primary paso'); // pregunta a todos antes de sortear (Cote, 12 dic)
+          else o += btn('🎲 Sortear ' + role + (r.ask && r.ask.open ? ' · ' + (r.ask.yes ? 'entre ' + r.ask.yes + (r.ask.yes === 1 ? ' que quiere' : ' que quieren') : 'entre todos (nadie dijo que sí)') : ''), 'raffleDraw', '', 'big primary paso', !free);
           o += '<h2>Sorteados</h2>';
           for (var k = 0; k < picked.length; k++) o += '<div class="item"><b>' + (k + 1) + '. ' + h(picked[k]) + '</b> <span class="muted">' + (cf[picked[k]] === 'ok' ? '✅ Confirmó' : '⏳ Esperando que confirme en su celular') + '</span><span class="r">' + (cf[picked[k]] === 'ok' ? '' : btn('✔ Confirmar a mano', 'confirmPick', d('n', picked[k]))) + btn('Quitar', 'unpick', d('n', picked[k])) + '</span></div>';
           if (!picked.length) o += '<p class="muted">Todavía no has sorteado a nadie.</p>';
@@ -1098,6 +1101,7 @@ A.luzText = function (el) { var t = ($('luztext').value || '').replace(/^\s+|\s+
 A.stage = function (el) { var s = el.getAttribute('data-s'); act('POST', '/api/stage', { show: s }, s === 'qr' ? 'QR en pantalla completa' : 'En pantalla'); };
 A.goKaraoke = function () { go('#/karaoke'); };
 A.raffleDraw = function () { act('POST', '/api/raffle/draw', null, 'Sorteando en pantalla…'); };
+A.raffleAsk = function () { act('POST', '/api/raffle/ask', null, 'Pregunta enviada a todos los celulares'); };
 A.confirmPick = function (el) { act('POST', '/api/raffle/confirm', { name: el.getAttribute('data-n') }, '✅ Confirmado'); };
 A.raffleReset = function () { act('POST', '/api/raffle/reset', null); };
 A.unpick = function (el) { act('POST', '/api/raffle/remove', { name: el.getAttribute('data-n') }); };

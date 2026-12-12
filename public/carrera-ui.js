@@ -438,7 +438,7 @@
   };
   // El QR para entrar a la sala, dentro de la pista
   const qrBox = () => `<div class="cr-qr">${qr(joinUrl())}<b><span>Escanea el código QR</span><span>con tu celular</span></b></div>`;
-  const sayOf = (st) => (st.phase === 'race' && st.run ? (st.run.say ? st.run.say.text : '') : st.phase === 'bets' ? (st.betsOpen ? '¡Elige a qué piloto apoyas desde tu celular!' : '¡Ya largan!') : '');
+  const sayOf = (st) => (st.phase === 'race' && st.run ? (st.run.say ? st.run.say.text : '') : st.phase === 'bets' ? (st.betsOpen ? '¡Elige a qué piloto apoyas desde tu celular!' : '¡Ya largan!') : st.phase === 'lobby' && !st.horses.length ? `¿Quieres ser piloto? Responde en tu celular · ${nf(typeof st.vols === 'number' ? st.vols : (st.vols || []).length)} ${(typeof st.vols === 'number' ? st.vols : (st.vols || []).length) === 1 ? 'quiere' : 'quieren'}` : '');
 
   // ---------- Tablero del local y pantalla de pie ----------
   views.carreraFull = async () => {
@@ -528,7 +528,8 @@
         const vols = Array.isArray(st.vols) ? st.vols : [];
         step = st.horses.length ? '<button class="primary big paso" data-cr="open">👥 Elegir equipos · Carrera 1</button>' : '<button class="primary big paso" data-cr="riders">🎲 Sortear a los 5 pilotos</button>';
         body = `${window.readAloud(NAME, HOWTO)}
-          <p class="muted">${vols.length ? `Quieren ser pilotos (${vols.length}): ${vols.map(esc).join(', ')}` : 'Desde el celular se puede pedir ser piloto. Si nadie lo pide, se sortea entre todos los de la sala.'}</p>
+          ${st.horses.length ? '' : window.annHtml('¿Quién quiere subir a nuestro escenario como piloto?', [], ['Contesten en su celular: Sí o No', `🙋 ${vols.length} ${vols.length === 1 ? 'quiere' : 'quieren'} · ${nf(st.nos || 0)} no`])}
+          <p class="muted">${vols.length ? `Quieren ser pilotos (${vols.length}): ${vols.map(esc).join(', ')}` : 'Todavía nadie dijo que sí.'} Los 5 pilotos salen de los que dijeron que sí; si faltan, se completa entre todos menos los que dijeron que no.</p>
           ${st.horses.length ? `<h2>Pilotos · que suban al escenario con su celular, en este orden de izquierda a derecha</h2>${list((h) => `<button type="button" data-cr="swap" data-h="${h.horse}">↻ Cambiar</button>`)}<button type="button" data-cr="riders">🎲 Sortear de nuevo a los 5</button>` : ''}`;
       } else if (st.phase === 'bets') {
         const left = st.betsUntil ? secsLeft(st.betsUntil) : null;
@@ -627,7 +628,7 @@
       let body = ''; let track = false;
       if (st.phase === 'lobby') {
         body = me.rider ? `<div class="pvote-win">🏎️ ¡Eres piloto!<small>Corres con el ${esc(st.horses[me.rider.horse].hname)}. Sube a nuestro escenario con tu celular</small></div>`
-          : !st.horses.length ? `<p class="pvote-ask">¡Prepárate!<b>Partes con 1.000 puntos y eliges un equipo</b></p><ul class="pep-how">${HOWTO.slice(1).map((l) => `<li>${l}</li>`).join('')}</ul><button type="button" class="primary big pcr-vol ${me.vol ? 'on' : ''}" data-vol="${me.vol ? 0 : 1}">${me.vol ? '✔ Pediste ser piloto · tocar para quitar' : '🏎️ Quiero ser piloto'}</button>`
+          : !st.horses.length ? `<p class="pvote-ask">¡Prepárate!<b>Partes con 1.000 puntos y eliges un equipo</b></p><ul class="pep-how">${HOWTO.slice(1).map((l) => `<li>${l}</li>`).join('')}</ul><p class="pvote-ask">¿Te gustaría participar en El Gran Premio como piloto en nuestro escenario?</p><div class="pact-yesno pact-want"><button type="button" class="${me.nvol ? '' : 'primary '}big ${me.vol ? 'on' : ''}" data-vol="1">${me.vol ? '✔ ' : '✅ '}Sí, quiero ser piloto</button><button type="button" class="big ${me.nvol ? 'primary on' : ''}" data-vol="0">${me.nvol ? '✔ ' : ''}No, apoyo desde mi celular</button></div>${me.vol || me.nvol ? `<p class="pep-hint">${me.vol ? '¡Listo! Entras al sorteo de los pilotos.' : 'Apoyas a un piloto desde tu celular.'} Puedes cambiar hasta el sorteo.</p>` : ''}`
             : `<p class="pvote-ask">Los pilotos ya están elegidos<b>${team ? '¡Ya elegiste piloto!' : '¿A qué piloto apoyas?'}</b></p>${teamPicker(st, me.team)}<p class="pep-hint">Puedes cambiar de piloto antes de cada carrera</p>`;
       } else if ((st.phase === 'bets' || st.phase === 'result') && rider) {
         body = st.phase === 'result' && st.last ? `<div class="pvote-win" style="--c:${st.last.order[0].color}">🏆 Gana ${esc(st.last.order[0].hname)}<small>${esc(st.last.order[0].name)}</small></div>${(() => { const o = st.last.order.find((x) => x.horse === rider.horse); return o && o.pts ? `<div class="pep-res ok">🎉 ¡Sumaste ${nf(o.pts)} puntos de piloto!</div>` : ''; })()}<p class="pvote-wait">Prepárate para ${next}</p>`

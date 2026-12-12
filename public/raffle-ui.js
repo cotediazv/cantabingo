@@ -46,11 +46,14 @@
       const rolling = r.mode !== 'tie' && r.roll && Date.now() + off < r.roll.at + (r.rollMs || 6000);
       const lastP = picked[picked.length - 1];
       const dec = r.declined || [];
-      const annKey = rolling ? 'roll' : `${picked.join('|')}#${lastP ? cf[lastP] : ''}#${dec.join('|')}`;
+      // Pedido de Cote (12 dic): antes de sortear se pregunta a todos si quieren participar; el sorteo es solo entre los del Sí
+      const ask = r.ask; const asking = !!(ask && ask.open);
+      const annKey = rolling ? 'roll' : `${picked.join('|')}#${lastP ? cf[lastP] : ''}#${dec.join('|')}#${asking ? `ask${ask.yes}` : ''}`;
       if ($('#rf-ann').dataset.k !== annKey) {
         $('#rf-ann').dataset.k = annKey;
         $('#rf-ann').innerHTML = rolling ? '<div class="panel ann"><small>📣 Para anunciar</small><span class="ann-t">🎲 Sorteando en pantalla…</span></div>'
-          : picked.length ? window.annHtml(des ? `🎲 Salió sorteado · ${G.role(picked.length - 1)} de ${G.name}` : `🎲 Salió sorteado · ${picked.length}.º de 3 para El Rosko`, [lastP], [(r.places || {})[lastP] ? `📍 ${r.places[lastP]}` : '', cf[lastP] === 'ok' ? '✅ ¡Confirmó! Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar'])
+          : asking && !picked.length ? window.annHtml(`¿Quién quiere subir a nuestro escenario a jugar ${G.name}?`, [], ['Contesten en su celular: Sí o No', `🙋 ${ask.yes} ${ask.yes === 1 ? 'quiere' : 'quieren'} participar`])
+          : picked.length ? window.annHtml(des ? `🎲 Salió sorteado · ${G.role(picked.length - 1)} de ${G.name}` : `🎲 Salió sorteado · ${picked.length}.º de 3 para El Rosko`, [lastP], [(r.places || {})[lastP] ? `📍 ${r.places[lastP]}` : '', cf[lastP] === 'ok' ? (ask ? '✅ Que se acerque a nuestro escenario' : '✅ ¡Confirmó! Que se acerque a nuestro escenario') : '⏳ Esperando que confirme en su celular si quiere jugar'])
           : '';
         if (!rolling && dec.length) $('#rf-ann').insertAdjacentHTML('beforeend', `<p class="rf-dec">🙅 Prefirieron jugar online (no entran al sorteo): ${dec.map(esc).join(', ')}</p>`);
         if (rolling) setTimeout(load, r.roll.at + (r.rollMs || 6000) - (Date.now() + off) + 300);
@@ -65,10 +68,15 @@
       // Con los 3 elegidos, El Rosko se carga cuando los 3 confirmaron (pedido de Cote, 21 nov)
       $('#rf-draw').textContent = des ? (waiting ? (lastOk ? `✔ Que suba al escenario: ${lastP}` : '⏳ Esperando que confirme en su celular') : full ? 'Ya jugaron los 4 participantes' : `🎲 Sortear ${G.role(picked.length)}`)
         : full ? (allOk ? '✔ Cargar El Rosko con los 3' : '⏳ Esperando que confirmen en su celular') : `🎲 Sortear ${G.role(picked.length)}`;
+      // Sin preguntar todavía (y sin nadie sorteado): el paso que sigue es la pregunta
+      const needAsk = !ask && !picked.length && !full;
+      if (needAsk) $('#rf-draw').textContent = '📣 Preguntar quién quiere participar';
+      else if (asking && !full && !(des && waiting)) $('#rf-draw').textContent = ask.yes ? `🎲 Sortear ${G.role(picked.length)} · entre ${ask.yes} que ${ask.yes === 1 ? 'quiere' : 'quieren'}` : `🎲 Sortear ${G.role(picked.length)} · entre todos (nadie dijo que sí)`;
+      $('#rf-draw').dataset.ask = needAsk ? '1' : '';
       $('#rf-draw').dataset.load = full ? '1' : '';
       $('#rf-draw').dataset.sube = waiting && lastOk ? lastP : '';
       $('#rf-draw').dataset.swap = waiting && lastOk && dg && dg.phase === 'swap' ? '1' : '';
-      $('#rf-draw').disabled = des ? (waiting ? !lastOk : full || p.connected.filter((n) => !picked.includes(n) && !dec.includes(n)).length === 0)
+      $('#rf-draw').disabled = needAsk ? false : des ? (waiting ? !lastOk : full || p.connected.filter((n) => !picked.includes(n) && !dec.includes(n)).length === 0)
         : full ? !allOk : p.connected.filter((n) => !picked.includes(n) && !dec.includes(n)).length === 0;
       // Mientras gira la tómbola en pantalla no se puede volver a sortear (simulación del 26 nov: el botón quedaba activo y daba error)
       if (rolling) { $('#rf-draw').disabled = true; $('#rf-draw').textContent = '🎲 Sorteando en pantalla…'; }
@@ -83,6 +91,7 @@
         location.hash = '#/desafioctl'; return;
       }
       if (d.load) { $('#rf-create').click(); return; }
+      if (d.ask) { try { await api('POST', '/api/raffle/ask'); toast('Pregunta enviada a todos los celulares'); await load(); } catch (err) { fail(err); } return; }
       try { await api('POST', '/api/raffle/draw'); toast('Sorteando en pantalla…'); await load(); } catch (err) { fail(err); }
     };
     // Corregir un nombre mal escrito o inapropiado; el cambio llega también al bingo y al rosco
@@ -149,7 +158,9 @@
       $('#rf-title').textContent = st.mode === 'tie' ? 'Desempate' : isDes ? '¿Quién quiere ser ganador? · Sorteo' : 'Sorteo de concursantes';
       if (!st.roll) {
         clearTimeout(spin); spin = null; shownRoll = 0;
-        $('#rf-stage').innerHTML = `<div class="rf-card"><span class="rf-dice">🎲</span><span class="rf-kicker">${st.pool} participantes</span><span class="rf-name small">${isDes ? (st.picked.length ? '¿Quién será el reemplazo?' : '¿Quién será el primer participante?') : '¿Quién jugará El Rosko?'}</span></div>`;
+        const ak = st.ask && st.ask.open ? st.ask : null; // la pregunta a todos los celulares (Cote, 12 dic)
+        $('#rf-stage').innerHTML = ak ? `<div class="rf-card rf-ask"><span class="rf-dice">🙋</span><span class="rf-kicker">${ak.yes} ${ak.yes === 1 ? 'quiere' : 'quieren'} participar · Responde en tu celular</span><span class="rf-name small">¿Quieres subir a nuestro escenario?</span></div>`
+          : `<div class="rf-card"><span class="rf-dice">🎲</span><span class="rf-kicker">${st.pool} participantes</span><span class="rf-name small">${isDes ? (st.picked.length ? '¿Quién será el reemplazo?' : '¿Quién será el primer participante?') : '¿Quién jugará El Rosko?'}</span></div>`;
         list(st.picked);
         return;
       }

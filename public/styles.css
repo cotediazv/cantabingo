@@ -4403,3 +4403,7 @@ body.cr-on .venue-mark.vm-obs { top: calc(var(--cr-it, 0px) + 1vh); right: calc(
   #cr.ph-done .cr-ft { position: static; padding: 0 0 5.4vh; } #cr.ph-done .cr-mid { padding: 0; }
 }
 .cr-cfg label.cr-tabla { flex-direction: column; align-items: stretch; } .cr-cfg label.cr-tabla input { width: 100%; }
+/* «¿Te gustaría participar en nuestro escenario?» antes del sorteo (Cote, 12 dic): Sí / No, la respuesta elegida marcada */
+.pact-want { display: grid; gap: 10px; margin: 8px 0 12px; }
+.pact-want button { width: 100%; margin: 0; }
+.pact-want button.on { outline: 3px solid #f4bf5a; outline-offset: 2px; }

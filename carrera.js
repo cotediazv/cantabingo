@@ -60,7 +60,7 @@ const CFG = {
 const LIM = { apuestaSeg: [0, 300], topeSeg: [0, 600], metaToques: [Number(process.env.CARRERA_MIN_META) || 60, 2000] /* más corta solo en las pruebas */, barraPct: [0, 100], barraToques: [1, 20], vueltas: [1, 10], cuerpoToques: [1, 50], turboToques: [5, 1000], turboCuerpos: [0, 10], turboSeg: [1, 10], turbosPorCarrera: [0, 5], ventajaSeg: [0, 10] };
 
 module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false, app, db, save, requireAdmin, fail, setStage, festejo = () => {}, findPlayer, playersOf = () => ({}), notify = () => {}, venue = () => 'frida' }) {
-  const blank = (cfg) => ({ rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, betsUntil: 0, run: null, results: [], champion: null, best: null, cfg: fixCfg({ ...CFG, ...(cfg || {}) }) });
+  const blank = (cfg) => ({ rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, nos: {}, wallets: {}, team: {}, betsUntil: 0, run: null, results: [], champion: null, best: null, cfg: fixCfg({ ...CFG, ...(cfg || {}) }) });
   // Juegos guardados con la versión de las apuestas: se quedan con la configuración nueva
   const fixCfg = (c) => { const o = {}; for (const k of Object.keys(CFG)) o[k] = c[k] != null ? c[k] : CFG[k]; if (!parseTabla(o.tabla)) o.tabla = TABLA; return o; };
   const g = () => { if (!db.carrera || !db.carrera.team) db.carrera = blank(db.carrera && db.carrera.cfg); return db.carrera; };
@@ -284,13 +284,14 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
       all: host ? players.map(([t, x]) => ({ token: t, name: x.name, pts: x.pts, taps: x.taps || 0, team: s.team[t] != null ? s.team[t] : null })) : undefined,
       teams: host ? (run ? run.sup : s.team) : undefined, // el equipo de cada persona (en la carrera: con el que corre)
       vols: host ? Object.values(s.vols) : Object.keys(s.vols).length,
+      nos: Object.keys(s.nos || {}).length, // los que contestaron que no quieren ser piloto
       me: token ? {
         pts: w ? w.pts : START, won: w ? w.won : 0, played: !!(w && w.played),
         team: myTeam, // el equipo que eligió (null: todavía no elige o su equipo quedó fuera)
         lost: !!(w && w.hist && w.hist.length && myTeam == null && s.riders.some((r) => r.out && w.hist[w.hist.length - 1][1] === r.horse)), // su equipo quedó fuera
         rider: rider ? { horse: rider.horse, out: !!rider.out, taps: run ? run.taps[rider.token] || 0 : 0, pts: rider.pts || 0 } : null,
         sup: myTeam,
-        vol: !!s.vols[token], pos, of: players.length,
+        vol: !!s.vols[token], nvol: !!(s.nos || {})[token], pos, of: players.length,
         best: !!(s.best && s.best.token === token),
         lastTeam: w && w.hist && w.hist.length && w.hist[w.hist.length - 1][0] === s.race ? w.hist[w.hist.length - 1][1] : null, // con qué equipo corrió la última carrera
       } : null,
@@ -306,9 +307,11 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     const pl = findPlayer(String(b.sid || ''), token);
     if (!pl) return fail(res, 403, 'Entra primero a la sala');
     if (s.phase !== 'lobby' || s.riders.length) return fail(res, 409, 'Los pilotos ya están elegidos');
-    if (b.on === false) delete s.vols[token]; else s.vols[token] = pl.name;
+    // ¿Te gustaría participar como piloto? Sí o No (Cote, 12 dic): se puede cambiar hasta el sorteo de los pilotos
+    s.nos ||= {}; delete s.vols[token]; delete s.nos[token];
+    if (b.on === false) s.nos[token] = pl.name; else s.vols[token] = pl.name;
     s.rev = (s.rev || 0) + 1; save(); // el panel lo ve en su lectura; no se avisa a todos los celulares
-    return res.json({ ok: true, vol: !!s.vols[token] });
+    return res.json({ ok: true, vol: !!s.vols[token], nvol: !!s.nos[token] });
   });
 
   // Elegir o cambiar de equipo: con los pilotos ya elegidos y fuera de la carrera (Cote: «Se puede cambiar de equipo»).
@@ -388,7 +391,7 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     const taken = new Set(keep.map((r) => r.token));
     const pool = (list) => { const a = list.filter((t) => !taken.has(t)); for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const vols = pool(Object.keys(s.vols).filter((t) => sess[t]));
-    const rest = pool(Object.keys(sess).filter((t) => !s.vols[t]));
+    const rest = pool(Object.keys(sess).filter((t) => !s.vols[t] && !(s.nos || {})[t])); // si faltan, entre todos menos los que dijeron que no
     return [...vols, ...rest].map((t) => ({ token: t, name: sess[t].name }));
   };
   app.post('/api/carrera/host', requireAdmin, (req, res) => {

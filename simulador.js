@@ -137,6 +137,12 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
       later(6800 + delay(b, 0.5, 2.5), () => post('/api/raffle/answer', { sid, token: b.token, play: chance(0.9) }));
     }
 
+    // «¿Te gustaría participar en nuestro escenario?» (Cote, 12 dic): unos pocos dicen que sí, la mayoría que no
+    if (r.ask && r.ask.open) for (const b of m.bots) {
+      if (!once(`want:${r.ask.at}:${b.token}`) || !chance(0.85)) continue;
+      later(delay(b, 1, 9), () => post('/api/raffle/want', { sid, token: b.token, yes: chance(0.15) }));
+    }
+
     // El Rosko: la Trivia del Rosko (3 alternativas)
     if (stage === 'rueda' && wheel && wheel.crowdNow) {
       const q = wheel.crowdNow();
@@ -209,7 +215,7 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
       const riders = new Set((cr.riders || []).filter((r) => !r.out).map((r) => r.token));
       const alive = (cr.riders || []).filter((r) => !r.out);
       if (cr.phase === 'lobby' && !(cr.riders || []).length) {
-        for (const b of m.bots) if (once(`crvol:${cr.gen}:${b.token}`) && chance(0.08)) later(delay(b, 1, 10), () => post('/api/carrera/vol', { sid, token: b.token }));
+        for (const b of m.bots) if (once(`crvol:${cr.gen}:${b.token}`) && chance(0.85)) later(delay(b, 1, 10), () => post('/api/carrera/vol', { sid, token: b.token, on: chance(0.12) })); // ¿quieres ser piloto? Sí o No
       }
       // Elegir equipo: con los pilotos ya elegidos, al abrir cada carrera; quien ya tiene equipo a veces se cambia
       if ((cr.phase === 'lobby' && alive.length) || (cr.phase === 'bets' && (!cr.betsUntil || Date.now() < cr.betsUntil - 1500))) {

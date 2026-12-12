@@ -77,3 +77,4 @@ html.t2 body[data-view="jugar"] .pgvote .pgv-opts button { font-family: var(--t-
 html.t2 body[data-view="jugar"] :is(.pvote-place, .pact .pact-list p) { border-radius: 0; background: rgba(255, 255, 255, .05); }
 html.t2 body[data-view="jugar"] .pact .pact-list em { color: var(--t-foco); }
 html.t2 body[data-view="jugar"] .pgvote .pgv-opts button { border-left: 8px solid var(--c); }
+html.t2 body[data-view="jugar"] .pact-want button.on { outline: 3px solid var(--t-foco, #f4bf5a); outline-offset: 2px; }

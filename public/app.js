@@ -1384,7 +1384,7 @@ views.jugar = async (sid) => {
     const k = actKey;
     let head = ''; let body = '';
     if (k === 'sorteo') {
-      const r = await api('GET', '/api/raffle').catch(() => null);
+      const r = await api('GET', `/api/raffle?sid=${encodeURIComponent(sid)}&token=${encodeURIComponent(me.token || '')}`).catch(() => null);
       if (!r || actKey !== k) return;
       const rolling = r.roll && (r.now || Date.now()) < r.roll.at + (r.rollMs || 6000) + 500; // con la hora del servidor
       // Al terminar la tómbola se vuelve a leer enseguida (con una pequeña espera distinta en cada celular), sin esperar la próxima vuelta
@@ -1408,12 +1408,17 @@ views.jugar = async (sid) => {
         const role = (i) => `${i + 1}.º`;
         const myRole = myName && des && picked.indexOf(myName) > 0 ? ' como reemplazo' : '';
         head = `🎲 Sorteo de concursantes · ${gName}`;
+        // Pedido de Cote (12 dic): antes de sortear, todos contestan si les gustaría participar en el escenario
+        const ask = r.ask; const mine = ask ? ask.mine : null;
+        const askHtml = ask && ask.open && !myName ? `<p class="pvote-ask">¿Te gustaría participar en ${gName} en nuestro escenario?</p><div class="pact-yesno pact-want"><button type="button" class="primary big ${mine === 'yes' ? 'on' : ''}" data-want="1">${mine === 'yes' ? '✔ ' : '✅ '}Sí, quiero participar</button><button type="button" class="big ${mine === 'no' ? 'on' : ''}" data-want="0">${mine === 'no' ? '✔ ' : ''}No, juego desde mi celular</button></div>`
+          + (mine ? `<p class="pvote-wait">${mine === 'yes' ? '¡Listo! Entras al sorteo.' : `Juegas ${trivia} desde tu celular.`} Puedes cambiar hasta el sorteo.</p>` : '') : '';
         // Pedido de Cote (21 nov): quien sale sorteado confirma si quiere jugar en el escenario o prefiere jugar online
-        body = (myName && myState !== 'ok' ? `<div class="pvote-win">🎉 ¡Saliste sorteado${myRole}!<small>Para jugar ${gName} en nuestro escenario</small></div>
+        body = askHtml ? askHtml + (seen.length ? `<div class="pact-list"><small>Ya salieron</small>${seen.map((n, i) => `<p><em>${role(i)}</em><span>${esc(n)}</span><i>${(r.confirm || {})[n] === 'ok' ? '✅' : '⏳'}</i></p>`).join('')}</div>` : '') + `<p class="pact-next">Después: <b>${des ? '🏆' : '🎡'} ${gName}</b> · si no subes, juegas ${trivia} desde el celular</p>` : (myName && myState !== 'ok' ? `<div class="pvote-win">🎉 ¡Saliste sorteado${myRole}!<small>Para jugar ${gName} en nuestro escenario</small></div>
             <p class="pvote-ask">¿Quieres jugar?</p><div class="pact-yesno"><button type="button" class="primary big" data-raffle="1">✅ Sí, quiero jugar</button><button type="button" class="big" data-raffle="0">🙅 No, gracias, prefiero jugar online</button></div>`
-          : myName ? `<div class="pvote-win">✅ ¡Confirmado${myRole}!<small>Acércate a nuestro escenario para jugar ${gName}</small></div>`
-            : iDeclined ? `<p class="pvote-ask">👍 Elegiste jugar online<b>Juega ${trivia} desde tu celular</b></p>`
-              : '<p class="pvote-ask">¡Prepárate!<b>Puedes salir elegido para participar en nuestro escenario</b></p>') +
+          : myName ? `<div class="pvote-win">${ask ? `🎉 ¡Saliste sorteado${myRole}!` : `✅ ¡Confirmado${myRole}!`}<small>Acércate a nuestro escenario para jugar ${gName}</small></div>`
+            : iDeclined || mine === 'no' ? `<p class="pvote-ask">👍 Elegiste jugar online<b>Juega ${trivia} desde tu celular</b></p>`
+              : mine === 'yes' ? '<p class="pvote-ask">¡Te inscribiste!<b>Puedes salir sorteado para participar en nuestro escenario</b></p>'
+                : '<p class="pvote-ask">¡Prepárate!<b>Puedes salir elegido para participar en nuestro escenario</b></p>') +
           (rolling ? '<p class="pvote-wait">🎲 Sorteando en pantalla…</p>' : '') +
           (seen.length ? `<div class="pact-list"><small>Ya salieron</small>${seen.map((n, i) => `<p><em>${role(i)}</em><span>${esc(n)}</span><i>${(r.confirm || {})[n] === 'ok' ? '✅' : '⏳'}</i></p>`).join('')}</div>` : '') +
           `<p class="pact-next">Después: <b>${des ? '🏆' : '🎡'} ${gName}</b> · y tú juegas ${trivia} desde el celular</p>`;
@@ -1450,6 +1455,12 @@ views.jugar = async (sid) => {
     const html = `<div class="pvote-head"><b>${esc(head)}</b></div>${body}`;
     if (html !== actShown) { actShown = html; box.innerHTML = html; }
     box.onclick = async (e) => {
+      const w = e.target.closest('[data-want]');
+      if (w) { // ¿Te gustaría participar? (se puede cambiar hasta el sorteo)
+        box.querySelectorAll('[data-want]').forEach((x) => { x.disabled = true; });
+        try { await api('POST', '/api/raffle/want', { sid, token: me.token, yes: w.dataset.want === '1' }); } catch (err) { fail(err); }
+        actShown = ''; drawAct(); return;
+      }
       const b = e.target.closest('[data-raffle]');
       if (!b) return;
       box.querySelectorAll('[data-raffle]').forEach((x) => { x.disabled = true; });
