@@ -39,3 +39,13 @@ test('rosko: tras salir solo del GC, «Iniciar pregunta» sigue disponible', asy
   s = await act(id, 'turn');
   assert.equal(s.ready, false);
 });
+
+// Cote (12 dic): tocar una letra de la rueda saltaba las letras («no debería existir esa opción»)
+test('rosko: elegir la letra tocando la rueda ya no existe', async () => {
+  const { id } = await srv.admin.post('/api/wheels', { players: ['ana', 'beto'], letters: 'ABCDE', seconds: 60 });
+  await act(id, 'start');
+  await assert.rejects(() => act(id, 'select', { index: 3, player: 0 }), /ya no existe/);
+  const s = await act(id, 'hit');
+  assert.deepEqual(s.players[0].status.slice(0, 2), ['hit', 'pending']);
+  assert.equal(s.players[0].current, 1); // sigue en la letra siguiente, no en la D
+});

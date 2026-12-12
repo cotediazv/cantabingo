@@ -258,7 +258,7 @@
       $('#w-back').disabled = !st.canUndo; // a la vista junto a los botones del paso (pedido de Cote, 27 nov): vuelve 1 paso con el tiempo pausado
       $('#w-undo').hidden = !!st.crowdWinner; // con el ganador (ya sin «Aceptar»), «Un paso atrás» sigue a mano por si fue un error
       $('#w-swap').hidden = st.players.length < 2;
-      $('#w-wheels').innerHTML = st.players.map((_, i) => `<div class="wheel-box ${i === st.turn ? 'on' : 'off'}">${wheelSVG(st, i, true)}</div>`).join('');
+      $('#w-wheels').innerHTML = st.players.map((_, i) => `<div class="wheel-box ${i === st.turn ? 'on' : 'off'}">${wheelSVG(st, i)}</div>`).join(''); // sin elegir letra tocando la rueda (Cote, 12 dic: «no debería existir esa opción»)
       // Pedido de Cote (20 nov): las instrucciones desaparecen al empezar; con el ganador aceptado desaparece el juego y
       // queda solo lo que viene (ganador de la Trivia, ranking y el menú); mientras se juega, el menú queda plegado
       const started = !!st.runningSince || st.players.some((p) => p.status.some((x) => x !== 'pending'));
@@ -270,8 +270,6 @@
     app.onclick = (e) => {
       const btn = e.target.closest('[data-do]');
       if (btn && !btn.disabled) return void act(btn.dataset.do);
-      const g = e.target.closest('g.pick');
-      if (g) act('select', { index: Number(g.dataset.letter), player: Number(g.dataset.player) });
     };
     $('#w-clock').onclick = toggleClock;
     $('#w-show').onclick = () => { if (!st.onScreen && stepOf(st) <= 2 && stepOf(st) > 0) act('show', { on: true }); };
