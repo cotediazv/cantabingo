@@ -64,3 +64,17 @@ test('fondo: una sala de juegos creada después de la 01:00 se ve en el GC Light
   st = await s.admin.post('/api/light/stage', { local: 'tobalaba', show: 'sala' }); // «Juego en vivo»
   assert.equal(st.sala, true); assert.equal(st.fondo, '');
 });
+
+// «SIN GC» (Cote, 13 dic: «Al GC Lite de todos los locales hay que agregarle el botón sin GC»): el GC de OBS queda vacío
+test('SIN GC: en los tres locales deja el GC vacío y, con la sala de juegos abierta, también le gana a la sala', async () => {
+  const s = await at('2026-11-25T18:00:00Z');
+  for (const v of ['kennedy', 'frida', 'tobalaba']) {
+    const st = await s.admin.post('/api/light/stage', { local: v, show: 'none' });
+    assert.equal(st.stage, 'none'); assert.equal(st.fondo, ''); assert.equal(st.sala, false);
+  }
+  const { sid } = await s.openRoom({ theme: 'kennedy' });
+  assert.equal((await s.ok('GET', '/api/light?local=kennedy')).sala, true);
+  const st = await s.admin.post('/api/light/stage', { local: 'kennedy', show: 'none' });
+  assert.equal(st.stage, 'none'); assert.equal(st.sala, false);
+  await s.admin.post(`/api/sessions/${sid}/host/close`);
+});

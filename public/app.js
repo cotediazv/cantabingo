@@ -828,7 +828,7 @@ views.juegos = async () => {
   store.set('lastBingo', open.projectId);
   // Pedido de Cote (21 nov): al crear la sala, tres botones y nada más (Manual, Por sorteo, Por votación)
   app.innerHTML = `<p class="back"><a href="#/">← Inicio</a></p><div id="jg-sim"></div><div id="jg-cur"></div>${activitiesNav('', { lobby: true })}
-    <p class="ep-link"><button type="button" data-stage-qr>📱 QR en pantalla</button> <a class="btn" href="#/enpiectl">🧪 Juego en prueba: 🧍 El último en pie</a> <a class="btn" href="#/carreractl">🧪 Juego en prueba: 🏎️ El Gran Premio</a></p>`; // el QR en pantalla también en el lobby (Cote, 10 dic: «en el panel del animador ya no está el QR en pantalla»)
+    <p class="ep-link"><button type="button" data-stage-qr>📱 QR en pantalla</button> <a class="btn" href="#/enpiectl">🧪 Juego en prueba: 🧍 El último en pie</a></p>`; // el QR en pantalla también en el lobby (Cote, 10 dic: «en el panel del animador ya no está el QR en pantalla»)
   const venue = open.theme || 'frida';
   const paint = async () => {
     const st = await api('GET', `/api/sessions/${open.id}/host/state`).catch((err) => (err.status === 404 ? 'cerrada' : null));
@@ -848,16 +848,21 @@ views.juegos = async () => {
   return () => clearInterval(t);
 };
 // Figura del bingo cuando el bingo sale en el sorteo o se elige (antes del primer número)
+let cambiarFig = ''; // proyecto cuyo panel pidió «Cambiar la figura»
 views.figura = async (pid) => {
   if (!(await isAdmin())) return viewLogin();
   const p = await api('GET', `/api/projects/${pid}`);
   if (!p.sessionId) { location.hash = '#/'; return undefined; }
   const info = await api('GET', `/api/sessions/${p.sessionId}/host`);
   if (info.roundOver) { location.replace(`#/ronda/${pid}`); return undefined; }
-  if (info.started) { location.replace(`#/anfitrion/${pid}`); return undefined; }
-  app.innerHTML = `<p class="back"><a href="#/juegos">← Juegos</a></p><h1>${esc(bingoName(p.name, p.theme))}</h1>
-    <form class="panel" id="f"><h2>¿Qué figura se juega?</h2>${patternPicker(info.patterns)}
-      <button class="primary big paso">Empezar el bingo</button></form>`;
+  // «Cambiar la figura» desde el panel del bingo (Cote, 13 dic: «Que en el bingo exista la opción, antes de empezar, a
+  // cambiar la figura»): se puede mientras no haya salido el primer número
+  const cambiar = cambiarFig === pid && !info.drawn;
+  cambiarFig = '';
+  if (info.started && !cambiar) { location.replace(`#/anfitrion/${pid}`); return undefined; }
+  app.innerHTML = `<p class="back"><a href="${cambiar ? `#/anfitrion/${pid}">← Volver al bingo` : '#/juegos">← Juegos'}</a></p><h1>${esc(bingoName(p.name, p.theme))}</h1>
+    <form class="panel" id="f"><h2>${cambiar ? 'Cambiar la figura: ¿qué figura se juega?' : '¿Qué figura se juega?'}</h2>${patternPicker(info.patterns)}
+      <button class="primary big paso">${cambiar ? '✔ Jugar con esta figura' : 'Empezar el bingo'}</button></form>`;
   $('#f').onsubmit = async (e) => {
     e.preventDefault();
     const patterns = readPatterns(e.target);
@@ -936,7 +941,8 @@ async function hostConsole(p) {
   let spoken = -1;
   app.innerHTML = `
     <div id="host-bingo"><p class="back"><a href="#/">← Inicio</a></p>
-      <div class="panel"><h1 id="title"></h1><div id="meta" class="muted"></div><div id="pats" style="margin-top:10px"></div></div>
+      <div class="panel"><h1 id="title"></h1><div id="meta" class="muted"></div><div id="pats" style="margin-top:10px"></div>
+        <div class="row" style="margin-top:10px"><button id="chfig" hidden>🔄 Cambiar la figura</button></div></div>
       ${window.readAloud('Bingo', BINGO_HOWTO)}
       <div class="cols">
         <div class="panel">
@@ -978,6 +984,7 @@ async function hostConsole(p) {
     const mins = Math.max(0, Math.round((st.expires - Date.now()) / 60000));
     $('#meta').textContent = `Ronda ${st.round} · ${st.players} participantes · ${st.players * st.cardsPerPlayer} de ${st.totalCards} cartones repartidos · quedan ${Math.floor(mins / 60)} h ${mins % 60} min`;
     $('#pats').innerHTML = patternsInline(st.patterns); // figura de la ronda, a la vista del animador
+    $('#chfig').hidden = !!(st.drawn.length || st.winConfirmed); // antes del primer número se puede cambiar la figura
     $('#draws').innerHTML = drawsHTML(st, st.drawn);
     $('#count').textContent = `Tablero · ${st.drawn.length} de ${st.values}`;
     $('#board').innerHTML = boardHTML(st, st.drawn, manual);
@@ -1057,6 +1064,7 @@ async function hostConsole(p) {
   $('#tiebreak').onclick = () => api('POST', '/api/raffle/tiebreak', { sid }).catch(fail);
   $('#auto').onclick = () => act('auto', { on: !st.auto.on, interval: Number($('#interval').value), stopOnWin: $('#stop').checked });
   $('#manual').onclick = () => { manual = !manual; render(); };
+  $('#chfig').onclick = () => { cambiarFig = p.id; location.hash = `#/figura/${p.id}`; };
   $('#bigqr').onclick = () => act('bigqr', { on: !st.bigQr });
   $('#voice').onchange = (e) => { voiceOn = e.target.checked; store.set('voice', voiceOn ? '1' : '0'); };
   $('#board').onclick = (e) => { const v = e.target.dataset.v; if (manual && v && !st.drawn.includes(Number(v))) act('draw', { value: Number(v) }); };
@@ -2398,6 +2406,7 @@ const GAME_INFO = (venue) => ({
   festival: { icon: '🎤', name: `El Festival de ${window.lugarCorto(venue)}`, href: '#/votoctl/festival' },
   objeto: { icon: '🗳️', name: 'El objeto más extraño', href: '#/votoctl/objeto' },
   desafio: { icon: '🏆', name: '¿Quién quiere ser ganador?', href: '#/desafioctl' },
+  carrera: { icon: '🏎️', name: 'El Gran Premio', href: '#/carreractl' }, // entre los juegos disponibles desde el 13 dic (Cote)
 });
 // Menú de juegos (pedido de Cote, 21 nov): tres botones grandes, «Manual», «Por sorteo» y «Por votación», y nada más;
 // al tocar uno se despliega lo de esa modalidad en su momento (Manual: los juegos para tocar; Por sorteo: cuántos juegos
@@ -2410,6 +2419,7 @@ function activitiesNav(current, opts = {}) {
     ['festival', '<a class="btn" data-game="festival" href="#/votoctl/festival"><span>🎤</span><b class="g-fest">El Festival</b></a>'],
     ['objeto', '<a class="btn" data-game="objeto" href="#/votoctl/objeto"><span>🗳️</span>El objeto más extraño</a>'],
     ['desafio', '<a class="btn" data-game="desafio" href="#/desafioctl"><span>🏆</span>¿Quién quiere ser ganador?</a>'],
+    ['carrera', '<a class="btn" data-game="carrera" href="#/carreractl"><span>🏎️</span>El Gran Premio</a>'],
   ];
   const more = [
     ['show', '<a class="btn" href="#/showctl"><span>⭐</span>Show</a>'],

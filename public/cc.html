@@ -209,7 +209,7 @@ var STAGES = [['bingo', '🎱 Bingo'], ['sorteo', '🎲 Sorteo'], ['rueda', '�
 // Botones de «En pantalla» (pedido de Cote, 28 nov): los de la sala light del local, con «Juego en vivo» primero
 var FONDO_LUZ = { kennedy: 'FONDO KENNEDY', frida: 'FONDO FRIDA', tobalaba: 'FONDO TOBALABA' };
 function luzKeys(v) {
-  return [['sala', '🎮 JUEGO EN VIVO'], ['karaoke', '🎤 GC KARAOKE'], ['qr', '📱 QR GRANDE'], ['show', '⭐ GC SHOW'], ['cartelera', '📅 GC CARTELERA'], ['info', '🔄 INFO GRAL'], FONDO_LUZ[v] ? ['fondo', '🎬 ' + FONDO_LUZ[v]] : ['none', '⛔ NADA'], ['insta', '📸 REDES SOCIALES']];
+  return [['sala', '🎮 JUEGO EN VIVO'], ['karaoke', '🎤 GC KARAOKE'], ['qr', '📱 QR GRANDE'], ['show', '⭐ GC SHOW'], ['cartelera', '📅 GC CARTELERA'], ['info', '🔄 INFO GRAL'], FONDO_LUZ[v] ? ['fondo', '🎬 ' + FONDO_LUZ[v]] : ['none', '⛔ NADA']].concat(FONDO_LUZ[v] ? [['none', '⛔ SIN GC']] : []).concat([['insta', '📸 REDES SOCIALES']]);
 }
 
 function $(id) { return document.getElementById(id); }
@@ -292,9 +292,9 @@ var S = { sala: null, draw: null, foldOpen: false, navMode: null };
 function sala() { return S.sala && S.sala.length ? S.sala[0] : null; }
 
 // ---------- Menú de juegos (igual al de abajo de cada panel) ----------
-var GAMES = [['bingo', '🎱', 'Bingo'], ['rosco', '🎡', 'El Rosko'], ['festival', '🎤', 'El Festival'], ['objeto', '🗳️', 'El objeto más extraño'], ['desafio', '🏆', '¿Quién quiere ser ganador?']];
+var GAMES = [['bingo', '🎱', 'Bingo'], ['rosco', '🎡', 'El Rosko'], ['festival', '🎤', 'El Festival'], ['objeto', '🗳️', 'El objeto más extraño'], ['desafio', '🏆', '¿Quién quiere ser ganador?'], ['carrera', '🏎️', 'El Gran Premio']];
 function festName() { var s = sala(); return 'El Festival de ' + ((s && V[s.theme]) || 'Frida'); }
-function gameName(k) { return k === 'festival' ? festName() : k === 'rosco' ? 'El Rosko' : k === 'objeto' ? 'El objeto más extraño' : k === 'desafio' ? '¿Quién quiere ser ganador?' : 'Bingo'; }
+function gameName(k) { return k === 'festival' ? festName() : k === 'rosco' ? 'El Rosko' : k === 'objeto' ? 'El objeto más extraño' : k === 'desafio' ? '¿Quién quiere ser ganador?' : k === 'carrera' ? 'El Gran Premio' : 'Bingo'; }
 function gameIcon(k) { for (var i = 0; i < GAMES.length; i++) if (GAMES[i][0] === k) return GAMES[i][1]; return ''; }
 // Pedido de Cote (21 nov): al dar a conocer un ganador, un premio o una información, el animador lo ve grande en su panel
 function ann(title, names, lines) {
@@ -314,14 +314,14 @@ function noteOf(x, d) { return Number(x).toFixed(d === 2 ? 2 : 1).replace('.', '
 // Cómo se elige el juego (pedido de Cote, 21 nov): «Manual», «Por sorteo» o «Por votación»
 function howOf(g) { return g ? (g.how || (g.free ? 'manual' : 'sorteo')) : 'sorteo'; }
 // Votación del juego: 30 s, gana el que pasa la mitad de los votos; si no, segunda vuelta entre los 2 primeros
-var GVC = { bingo: '#ff2e93', rosco: '#9b6bff', festival: '#ffc400', objeto: '#19d6b0', desafio: '#ff7a1a' };
+var GVC = { bingo: '#ff2e93', rosco: '#9b6bff', festival: '#ffc400', objeto: '#19d6b0', desafio: '#ff7a1a', carrera: '#e5413a' };
 function gvPct(n, t) { return t ? (n * 100) / t : 0; }
 function gvFmt(p) { var r = Math.round(p); return (r === 50 && p !== 50 ? p.toFixed(1).replace('.', ',') : r) + '%'; }
 function votos(n) { return n + (n === 1 ? ' voto' : ' votos'); }
 function gvHtml() {
   var g = S.gv;
   if (!g) return '<p class="gvhelp">Cargando la votación…</p>';
-  var opts = g.options && g.options.length ? g.options : ['bingo', 'rosco', 'festival', 'objeto', 'desafio'];
+  var opts = g.options && g.options.length ? g.options : ['bingo', 'rosco', 'festival', 'objeto', 'desafio', 'carrera'];
   var rows = '';
   for (var i = 0; i < opts.length; i++) {
     var k = opts[i]; var n = (g.counts || {})[k] || 0; var p = gvPct(n, g.total);
@@ -335,8 +335,8 @@ function gvHtml() {
     var k = window.GAME_INTRO && g.intro ? window.GAME_INTRO.stepOf(g.intro, new Date().getTime() + offset) : 0;
     var sl = window.GAME_INTRO ? window.GAME_INTRO.slides(V[(sala() || {}).theme] || 'Frida')[k] : null;
     var nx = window.GAME_INTRO ? window.GAME_INTRO.slides(V[(sala() || {}).theme] || 'Frida')[k + 1] : null; // paso a paso (Cote, 24 nov)
-    return '<p class="gvnow">📢 En pantalla: ' + (sl ? sl.icon + ' ' + h(sl.title) : '') + ' (' + (k + 1) + ' de 7)</p>' +
-      (k < 6 ? btn('▶ Siguiente: ' + (nx ? nx.icon + ' ' + h(nx.title) : ''), 'gvNext', '', 'big primary paso') + '<div class="center">' + btn('🗳️ Saltar a la votación', 'gvStart', '', '') + '</div>'
+    return '<p class="gvnow">📢 En pantalla: ' + (sl ? sl.icon + ' ' + h(sl.title) : '') + ' (' + (k + 1) + ' de 8)</p>' +
+      (k < 7 ? btn('▶ Siguiente: ' + (nx ? nx.icon + ' ' + h(nx.title) : ''), 'gvNext', '', 'big primary paso') + '<div class="center">' + btn('🗳️ Saltar a la votación', 'gvStart', '', '') + '</div>'
         : btn('🗳️ Iniciar votación (30 s)', 'gvStart', '', 'big primary paso')) + cancel;
   }
   if (g.phase === 'voting') return '<p class="gvnow">🗳️ ' + (g.round === 2 ? 'Segunda vuelta' : 'Votación abierta') + ' · quedan ' + clock(g.until - (new Date().getTime() + offset)) + ' · ' + votos(g.total) + '</p>' + rows + btn('🗳️ Votando…', 'none', '', 'big primary paso', true) + cancel;
@@ -533,7 +533,7 @@ views.bingo = function () {
           o += ann(wn.length > 1 ? '🏆 ¡Bingo! Ganaron' : '🏆 ¡Bingo! Ganó', wn, ['Cartón ' + wc.join(' · ') + (wn.length === 1 && wp ? ' · 📍 ' + wp : ''), 'Figura: ' + figName((st.patterns || [])[0])]) + nav('bingo', false) + foot(); render(o); return;
         }
         var mins = Math.max(0, Math.round((st.expires - new Date().getTime() - offset) / 60000));
-        o += '<div class="panel"><h1>' + h(bingoName(st.name, st.theme)) + '</h1><div class="muted">Ronda ' + st.round + ' · ' + st.players + ' participantes · ' + (st.players * st.cardsPerPlayer) + ' de ' + st.totalCards + ' cartones repartidos · quedan ' + Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min</div><p style="margin:8px 0 0">Figura: <b>' + h(figName(st.patterns[0])) + '</b></p></div>';
+        o += '<div class="panel"><h1>' + h(bingoName(st.name, st.theme)) + '</h1><div class="muted">Ronda ' + st.round + ' · ' + st.players + ' participantes · ' + (st.players * st.cardsPerPlayer) + ' de ' + st.totalCards + ' cartones repartidos · quedan ' + Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min</div><p style="margin:8px 0 0">Figura: <b>' + h(figName(st.patterns[0])) + '</b></p>' + (!st.drawn.length && !st.winConfirmed ? '<p style="margin:8px 0 0">' + btn('🔄 Cambiar la figura', 'cambiarFig') + '</p>' : '') + '</div>';
         if (!st.drawn.length) o += howto('Bingo', BINGO_HOWTO);
         var n = st.drawn.length;
         o += '<div class="panel"><div class="balls"><span class="ball"><small>' + (n ? letra(st, st.drawn[n - 1]) : '') + '</small><b>' + (n ? st.drawn[n - 1] : '—') + '</b></span><span class="ball prev"><small>' + (n > 1 ? letra(st, st.drawn[n - 2]) : '') + '</small><b>' + (n > 1 ? st.drawn[n - 2] : '—') + '</b></span><div class="muted">VALOR ACTUAL · ANTERIOR</div></div>';
@@ -603,8 +603,10 @@ views.figura = function () {
     api('GET', '/api/sessions/' + s.id + '/host/state', null, function (e2, st) {
       if (!st || location.hash !== '#/figura') return;
       if (st.winConfirmed) { go('#/ronda'); return; }
-      if (st.started) { go('#/bingo'); return; }
-      render(topBar(['#/juegos', 'Juegos']) + '<h1>' + h(bingoName(st.name, st.theme)) + '</h1><div class="panel"><h2>¿Qué figura se juega?</h2>' + figPicker(st.patterns[0]) + btn('Empezar el bingo', 'figura', '', 'big primary paso') + '</div>');
+      // «Cambiar la figura» desde el panel del bingo (Cote, 13 dic): mientras no haya salido el primer número
+      var cambiar = S.chFig && !st.drawn.length; S.chFig = false;
+      if (st.started && !cambiar) { go('#/bingo'); return; }
+      render(topBar(cambiar ? ['#/bingo', 'Volver al bingo'] : ['#/juegos', 'Juegos']) + '<h1>' + h(bingoName(st.name, st.theme)) + '</h1><div class="panel"><h2>' + (cambiar ? 'Cambiar la figura: ¿qué figura se juega?' : '¿Qué figura se juega?') + '</h2>' + figPicker(st.patterns[0]) + btn(cambiar ? '✔ Jugar con esta figura' : 'Empezar el bingo', 'figura', '', 'big primary paso') + '</div>');
     });
   });
 };
@@ -872,6 +874,12 @@ function desAct(b) {
     if (!err && r) { if (b.action === 'lock' || b.action === 'next' || b.action === 'unlock' || b.action === 'reset') desPick = null; if (b.action === 'reset') desPrizes = null; desRender(r); }
   });
 }
+// El Gran Premio (entre los juegos desde el 13 dic): su panel está en el teléfono del animador y en la plataforma;
+// aquí se dice dónde manejarlo y se puede poner en pantalla
+views.carrera = function () {
+  render(topBar(['#/juegos', 'Juegos']) + '<h1>🏎️ El Gran Premio</h1><div class="panel"><p>El Gran Premio se maneja desde el teléfono del animador (<b>cantabingo.onrender.com/animador</b>) o desde la plataforma, en el panel del juego.</p>' +
+    btn('📺 Poner El Gran Premio en pantalla', 'stage', d('s', 'carrera'), '') + '</div>' + nav('carrera', true) + foot());
+};
 views.desafio = function () {
   var load = function () {
     if (desBusy) return;
@@ -1043,6 +1051,7 @@ A.figura = function () {
   var s = sala(); if (!s) return;
   api('POST', '/api/sessions/' + s.id + '/host/patterns', { patterns: [$('fig').value] }, function (err) { if (err) { toast(err); if (/ya empez/.test(err)) go('#/bingo'); return; } api('POST', '/api/stage', { show: 'bingo' }); go('#/bingo'); });
 };
+A.cambiarFig = function () { S.chFig = true; go('#/figura'); };
 A.pickFig = function (el) {
   var f = el.getAttribute('data-f'); $('fig').value = f;
   var bs = document.querySelectorAll('.fig'); for (var i = 0; i < bs.length; i++) bs[i].className = 'fig' + (bs[i].getAttribute('data-f') === f ? ' on' : '');
@@ -1217,11 +1226,11 @@ window.onhashchange = function () { route(); setTimeout(panelSend, 60); };
 // ---------- Paneles sincronizados (pedido de Cote, 26 nov) ----------
 // Igual que en la plataforma: cuando otro panel (el celular del animador, la plataforma, el GC Master u otro iPad) pasa
 // a otra vista de juego, este iPad pasa solo a la misma, y al revés. Rutas de la plataforma ↔ rutas de este panel.
-var PFOLLOW = /^#\/(juegos|figura|bingo|ronda|festival|objeto|desafio|rosco|sorteoctl)/;
+var PFOLLOW = /^#\/(juegos|figura|bingo|ronda|festival|objeto|desafio|carrera|rosco|sorteoctl)/;
 var panelSeq = -1; var panelQuiet = new Date().getTime() + 3000;
 function ccRuta(hh) {
   var m = [[/^#\/juegos/, '#/juegos'], [/^#\/figura\//, '#/figura'], [/^#\/anfitrion\//, '#/bingo'], [/^#\/ronda\//, '#/ronda'], [/^#\/votoctl\/festival/, '#/festival'],
-    [/^#\/votoctl\/objeto/, '#/objeto'], [/^#\/desafioctl/, '#/desafio'], [/^#\/ruedactl\//, '#/rosco'], [/^#\/sorteoctl\/desafio/, '#/sorteoctl/desafio'], [/^#\/sorteoctl/, '#/sorteoctl']];
+    [/^#\/votoctl\/objeto/, '#/objeto'], [/^#\/desafioctl/, '#/desafio'], [/^#\/carreractl/, '#/carrera'], [/^#\/ruedactl\//, '#/rosco'], [/^#\/sorteoctl\/desafio/, '#/sorteoctl/desafio'], [/^#\/sorteoctl/, '#/sorteoctl']];
   for (var i = 0; i < m.length; i++) if (m[i][0].test(hh)) return m[i][1];
   return '';
 }

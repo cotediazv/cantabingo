@@ -19,7 +19,7 @@ test('la sala parte sin bingo: se elige la figura y recién ahí el bingo empez�
   assert.equal(st.current, undefined); // el juego en curso solo va al moderador
   const consola = await srv.admin.get('/api/consola');
   assert.equal(consola.locales.find((l) => l.venue === 'frida').main.stageName, 'QR grande'); // al crear la sala: portada «KRB Stage · Sala de juegos» con el QR (Cote, 25 nov)
-  await srv.admin.post(`/api/sessions/${sid}/host/patterns`, { patterns: ['carton'] });
+  await srv.admin.post(`/api/sessions/${sid}/host/patterns`, { patterns: ['lleno'] });
   st = await srv.admin.get(`/api/sessions/${sid}/host/state`);
   assert.equal(st.started, true);
   assert.equal((await srv.ok('GET', '/api/stage')).show, 'bingo'); // al elegir la figura, el QR grande da paso al bingo
@@ -79,7 +79,7 @@ test('elegir el juego: manual, sorteo y votación del público', async () => {
   assert.equal((await srv.call('POST', '/api/gamevote/vote', { sid, token: a.token, game: 'bingo' })).status, 409); // aún cerrada
   v = await srv.admin.post('/api/gamevote/start');
   assert.equal(v.phase, 'voting');
-  assert.deepEqual(v.options, ['bingo', 'rosco', 'festival', 'objeto', 'desafio']);
+  assert.deepEqual(v.options, ['bingo', 'rosco', 'festival', 'objeto', 'desafio', 'carrera']);
   assert.equal((await srv.call('POST', '/api/gamevote/vote', { sid, token: 'nadie', game: 'bingo' })).status, 403);
   assert.equal((await srv.call('POST', '/api/gamevote/vote', { sid, token: a.token, game: 'karaoke' })).status, 400);
   await srv.ok('POST', '/api/gamevote/vote', { sid, token: a.token, game: 'rosco' });
@@ -132,4 +132,24 @@ test('páginas livianas: /cc, /sala y aviso inmediato', async () => {
   await srv.admin.post('/api/stage', { show: 'show' });
   assert.equal(await next, 'cambio');
   await live.close();
+});
+
+// «Cambiar la figura» (Cote, 13 dic: «Que en el bingo exista la opción, antes de empezar, a cambiar la figura»): con la
+// figura ya elegida (bingo empezado) se puede cambiar mientras no salga el primer número; la que vale es la última
+test('bingo: la figura se cambia después de elegirla, hasta el primer número', async () => {
+  const { sid } = await srv.openRoom({ theme: 'frida', count: 5 });
+  await srv.admin.post(`/api/sessions/${sid}/host/patterns`, { patterns: ['linea'] });
+  let host = await srv.admin.get(`/api/sessions/${sid}/host`);
+  assert.equal(host.started, true); assert.deepEqual(host.patterns, ['linea']);
+  await srv.admin.post(`/api/sessions/${sid}/host/patterns`, { patterns: ['lleno'] });
+  host = await srv.admin.get(`/api/sessions/${sid}/host`);
+  assert.equal(host.started, true); assert.deepEqual(host.patterns, ['lleno']);
+  assert.deepEqual((await srv.ok('GET', `/api/sessions/${sid}/state`)).patterns, ['lleno']); // los celulares ven la nueva
+  // una figura que no existe se rechaza (antes pasaba a ser «Línea» sin avisar)
+  assert.equal((await srv.admin.call('POST', `/api/sessions/${sid}/host/patterns`, { patterns: ['no-existe'] })).status, 400);
+  assert.deepEqual((await srv.admin.get(`/api/sessions/${sid}/host`)).patterns, ['lleno']);
+  await srv.admin.post(`/api/sessions/${sid}/host/draw`, {});
+  assert.equal((await srv.admin.call('POST', `/api/sessions/${sid}/host/patterns`, { patterns: ['linea'] })).status, 400);
+  assert.deepEqual((await srv.admin.get(`/api/sessions/${sid}/host`)).patterns, ['lleno']);
+  await close(sid);
 });

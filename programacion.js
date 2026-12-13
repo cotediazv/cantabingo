@@ -46,7 +46,7 @@ const addDays = (f, n) => { const x = parse(f); const t = new Date(Date.UTC(x.y,
 const semana = (f) => { const x = parse(f); return addDays(f, -((x.wd + 6) % 7)); };
 const cerradoFijo = (f) => { const x = parse(f); return CERRADOS.includes(`${x.d}-${x.m}`); };
 
-module.exports = function programacion({ app, dir, glosaShows = null }) {
+module.exports = function programacion({ app, dir, glosaShows = null, alEnviarGlosa = () => {} }) {
   const FILE = process.env.PROG_FILE || path.join(dir, 'programacion.json');
   let P = {};
   try { P = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { /* primera vez */ }
@@ -1149,6 +1149,9 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
         guardarFoto(a.mes, foto);
         if (P.atajo && P.atajo.forzar) delete P.atajo.forzar[a.mes];
         envio = { estado: 'listo', mes: a.mes, a: Date.now(), solo, prueba, cambios: solo ? c.lista.length : 0, creada: Boolean(j.creada), aviso: [j.aviso || '', xAviso, viejo ? 'El script de la GLOSA es una versión anterior: le faltan los últimos cambios (por ejemplo, enviar solo los cambios). Actualiza el script (pestaña GLOSA, «Actualizar el script»).' : ''].filter(Boolean).join(' ') };
+        // La GLOSA de verdad cambió: la Sala la vuelve a leer al tiro para que los GC lo muestren en segundos (Cote, 13 dic:
+        // «quiero que los cambios que se hagan en la glosa lleguen al GC inmediatamente»)
+        if (!prueba) { try { alEnviarGlosa(); } catch (e) { /* las pantallas igual la releen solas */ } }
       })
       .catch((e) => { envio = { estado: 'error', mes: a.mes, a: Date.now(), solo, prueba, error: clean(e && e.message, 300) || 'No se pudo enviar' }; })
       .finally(() => { P.glosa.ultimo = envio; save(); });

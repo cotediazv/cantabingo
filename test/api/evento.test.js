@@ -22,7 +22,7 @@ test('modo evento: nombre del evento y todos los juegos', async () => {
   assert.ok(st.expires - Date.now() > 13 * 3600e3); // de 9:00 a 18:00 alcanza
   const g = await srv.ok('GET', '/api/gamedraw');
   // todos los juegos, como en los locales (orden 12 de Code 0, pedido de Cote, 28 nov: «Quisiera que estuvieran todos los juegos»)
-  assert.deepEqual(g.games, ['bingo', 'rosco', 'festival', 'objeto', 'desafio']); assert.equal(g.evento, true);
+  assert.deepEqual(g.games, ['bingo', 'rosco', 'festival', 'objeto', 'desafio', 'carrera']); assert.equal(g.evento, true);
   await srv.admin.post('/api/gamedraw/mode', { how: 'manual' });
   assert.equal(g.eventoNombre, 'Colada Continua');
   assert.equal((await srv.ok('GET', '/api/tema')).eventoNombre, 'Colada Continua');
@@ -73,16 +73,16 @@ test('modo evento: también Por sorteo y Por votación, de principio a fin', asy
   assert.equal(g.how, 'sorteo');
   assert.equal((await srv.admin.call('POST', '/api/gamedraw/free', { game: 'bingo' })).status, 409); // cada pestaña solo lo suyo
   g = await srv.admin.post('/api/gamedraw/ready');
-  assert.deepEqual(g.ready.pool, ['bingo', 'rosco', 'festival', 'objeto', 'desafio']);
+  assert.deepEqual(g.ready.pool, ['bingo', 'rosco', 'festival', 'objeto', 'desafio', 'carrera']);
   g = await srv.admin.post('/api/gamedraw');
-  assert.ok(['bingo', 'rosco', 'festival', 'objeto', 'desafio'].includes(g.last.game));
+  assert.ok(['bingo', 'rosco', 'festival', 'objeto', 'desafio', 'carrera'].includes(g.last.game));
   assert.equal((await srv.ok('GET', '/api/stage')).show, 'juego');
   // Por votación: la presentación lleva el nombre del evento y el público elige; gana El Festival con 2 de 3 votos
   await srv.admin.post('/api/gamedraw/mode', { how: 'votacion' });
   let v = await srv.admin.post('/api/gamevote/intro');
   for (let i = 0; i < 8; i++) v = await srv.admin.post('/api/gamevote/next');
   v = await srv.admin.post('/api/gamevote/start');
-  assert.deepEqual(v.options, ['bingo', 'rosco', 'festival', 'objeto', 'desafio']);
+  assert.deepEqual(v.options, ['bingo', 'rosco', 'festival', 'objeto', 'desafio', 'carrera']);
   assert.equal(v.venue, 'evento');
   const tok = [];
   for (const n of ['ANA', 'LUIS', 'ROSA']) tok.push((await srv.join(sid, n, 'PRUEBA')).token);
@@ -102,7 +102,7 @@ test('sin modo evento: la Sala de los locales queda igual', async () => {
   assert.equal(t.evento, false); assert.equal('eventoNombre' in t, false);
   await srv.openRoom({ theme: 'frida' });
   const g = await srv.ok('GET', '/api/gamedraw');
-  assert.deepEqual(g.games, ['bingo', 'rosco', 'festival', 'objeto', 'desafio']); assert.equal(g.evento, false); assert.equal('eventoNombre' in g, false);
+  assert.deepEqual(g.games, ['bingo', 'rosco', 'festival', 'objeto', 'desafio', 'carrera']); assert.equal(g.evento, false); assert.equal('eventoNombre' in g, false);
   await srv.admin.post('/api/gamedraw/mode', { how: 'manual' });
   await srv.admin.post('/api/gamedraw/free', { game: 'festival' });
   assert.equal((await srv.ok('GET', '/api/vote')).title, 'El Festival de Frida');

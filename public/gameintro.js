@@ -5,7 +5,7 @@
 // antiguos. Los dibujos son SVG; en la plataforma completa se mueven con las animaciones de styles.css (.gi …).
 (function (root) {
   var MS = 10000;
-  var C = { bingo: '#ff2e93', rosco: '#9b6bff', festival: '#ffc400', objeto: '#19d6b0', desafio: '#ff7a1a' };
+  var C = { bingo: '#ff2e93', rosco: '#9b6bff', festival: '#ffc400', objeto: '#19d6b0', desafio: '#ff7a1a', carrera: '#e5413a' };
   function slides(venueShort) {
     return [
       { key: 'reglas', icon: '🗳️', title: '¡Tú eliges el próximo juego!', lines: ['Entra a la sala escaneando el código QR', 'Cuando parta la votación, toca en tu celular el juego que quieres', 'Tienes 30 segundos y puedes cambiar tu voto', 'Gana el que tenga más de la mitad de los votos. Si ninguno completa el quórum, habrá segunda vuelta entre los dos más votados.'] },
@@ -14,6 +14,7 @@
       { key: 'festival', icon: '🎤', title: 'El Festival de ' + (venueShort || 'Frida'), lines: ['Concurso de karaoke: te inscribes desde el celular con tu canción', 'Cantas una canción corta y el público pone nota del 1 al 10', 'Gana el mejor promedio'] },
       { key: 'objeto', icon: '🗳️', title: 'El objeto más extraño', lines: ['Te inscribes desde el celular con el objeto más raro que tengas a mano', 'Lo muestras en el escenario y el público pone nota del 1 al 10', 'Los 2 mejores van a la gran final y el público elige al ganador'] },
       { key: 'desafio', icon: '🏆', title: '¿Quién quiere ser ganador?', lines: ['Sorteamos un participante entre los conectados', 'Sube 12 preguntas con 4 alternativas, en 3 etapas: un premio por etapa', 'Tú juegas la Trivia del Ganador desde el celular'] },
+      { key: 'carrera', icon: '🏎️', title: 'El Gran Premio', lines: ['Subimos 5 pilotos del público: corren 4 carreras haciendo tap en su celular', 'Tú eliges a tu piloto y, tocando tu celular, le das potencia extra', 'Si tu piloto queda en el podio, ganas puntos: gana quien junte más'] },
       { key: 'votar', icon: '🗳️', title: '¡A votar!', lines: ['La votación dura 30 segundos', 'Toca en tu celular el juego que quieres jugar'] },
     ];
   }
@@ -68,9 +69,17 @@
       var AB = ['A', 'B', 'C', 'D'];
       for (var q = 0; q < 4; q++) s += '<rect' + (q === 2 ? ' class="gi-pulse"' : '') + ' x="' + (100 + (q % 2) * 58) + '" y="' + (44 + Math.floor(q / 2) * 34) + '" width="52" height="26" rx="6" fill="' + (q === 2 ? C.desafio : '#1b1838') + '" stroke="#ffffff" stroke-width="2"/><text x="' + (126 + (q % 2) * 58) + '" y="' + (62 + Math.floor(q / 2) * 34) + '" text-anchor="middle" font-size="14" fill="#ffffff">' + AB[q] + '</text>';
       s += '<text x="155" y="30" text-anchor="middle" font-size="20" fill="#ffc400">🏆</text>';
+    } else if (key === 'carrera') {
+      // pista ovalada con 3 autos y, al lado, el dedo que hace tap
+      s += '<rect x="14" y="22" width="132" height="96" rx="48" fill="#24203a" stroke="#ffffff" stroke-width="3"/><rect x="40" y="46" width="80" height="48" rx="24" fill="#0c0b12" stroke="#ffffff" stroke-width="2"/>' +
+        '<rect x="78" y="22" width="4" height="24" fill="#ffffff"/>';
+      var cars = [[52, 30, C.carrera], [100, 30, C.rosco], [124, 104, C.festival]];
+      for (var c2 = 0; c2 < cars.length; c2++) s += '<rect' + (c2 === 0 ? ' class="gi-pulse"' : '') + ' x="' + cars[c2][0] + '" y="' + cars[c2][1] + '" width="20" height="10" rx="3" fill="' + cars[c2][2] + '" stroke="#ffffff" stroke-width="1.5"/>';
+      s += '<rect x="160" y="20" width="48" height="96" rx="10" fill="#1b1838" stroke="#ffffff" stroke-width="3"/><circle class="gi-ring" cx="184" cy="68" r="16" fill="none" stroke="#ffc400" stroke-width="3"/>' +
+        '<text x="184" y="74" text-anchor="middle" font-size="16" fill="#ffc400">TAP</text><text x="184" y="134" text-anchor="middle" font-size="11" fill="#ffffff">+ potencia</text>';
     } else {
-      var ks = ['bingo', 'rosco', 'festival', 'objeto', 'desafio']; var hs = [62, 96, 48, 30, 74];
-      for (var k = 0; k < 5; k++) s += '<rect class="gi-bar" style="animation-delay:' + (k * 0.2).toFixed(1) + 's" x="' + (28 + k * 34) + '" y="' + (120 - hs[k]) + '" width="26" height="' + hs[k] + '" rx="6" fill="' + C[ks[k]] + '"/>';
+      var ks = ['bingo', 'rosco', 'festival', 'objeto', 'desafio', 'carrera']; var hs = [62, 96, 48, 30, 74, 84];
+      for (var k = 0; k < 6; k++) s += '<rect class="gi-bar" style="animation-delay:' + (k * 0.2).toFixed(1) + 's" x="' + (26 + k * 29) + '" y="' + (120 - hs[k]) + '" width="22" height="' + hs[k] + '" rx="6" fill="' + C[ks[k]] + '"/>';
       s += '<rect x="20" y="120" width="180" height="3" fill="#ffffff" opacity=".6"/><text x="110" y="18" text-anchor="middle" font-size="15" fill="#ffc400">30 segundos</text>';
     }
     return s + '</svg>';
@@ -80,7 +89,7 @@
     if (!intro) return 0;
     if (intro.current != null) return intro.current; // paso a paso: la que eligió el animador (Cote, 24 nov)
     var n = (intro.step || 0) + Math.floor(Math.max(0, now - intro.at) / MS);
-    return Math.min(n, 6);
+    return Math.min(n, 7);
   }
-  root.GAME_INTRO = { ms: MS, count: 7, slides: slides, art: art, stepOf: stepOf };
+  root.GAME_INTRO = { ms: MS, count: 8, slides: slides, art: art, stepOf: stepOf };
 })(this);
