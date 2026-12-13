@@ -1114,7 +1114,7 @@
       const pot = st.horses.length && st.phase !== 'done' ? `<em><b data-pot>${nf(peopleOf(st))}</b> apoyando</em>` : '';
       const hd = `<div class="cgl-hd"><b>${NAME}</b><small data-fit>${sub}</small>${pot}${left != null ? `<u data-crclock>${mmss(left)}</u>` : ''}</div>`;
       if (tb) {
-        const say = st.tb.wait ? `Empate en ${ptsTxt(st.tb.pts)} entre ${nf(st.tb.n)} personas · cuando demos la largada, gana el primero que da ${tbLaps(st)} vueltas` : `Empate en ${ptsTxt(st.tb.pts)} entre ${nf(st.tb.n)} personas · gana el primero que da ${tbLaps(st)} vueltas`;
+        const say = st.tb.wait ? `Empate en ${ptsTxt(st.tb.pts)} entre ${nf(st.tb.tied || st.tb.n)} personas${st.tb.tied > st.tb.n ? ` · corren las ${nf(st.tb.n)} conectadas` : ''} · largamos en unos segundos: gana el primero que da ${tbLaps(st)} vueltas` : `Empate en ${ptsTxt(st.tb.pts)} entre ${nf(st.tb.n)} personas · gana el primero que da ${tbLaps(st)} vueltas`;
         return `${hd}<div class="cgl-riders n3" data-tbc>${tbChips(st)}</div><p class="cgl-say" data-fit>${esc(say)}</p>`;
       }
       if (st.phase === 'lobby' && !st.horses.length) return `${hd}<div class="cgl-msg"><b data-fit>Escanea el QR: te asignamos un equipo y sumas puntos</b><span data-fit>5 pilotos · gana el primero que llega a la meta · el último queda fuera</span></div>`;
