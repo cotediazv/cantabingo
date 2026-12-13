@@ -4533,3 +4533,11 @@ body.obs:not(.full) #rf .rf-picked > span:nth-child(even) { grid-column: 2; just
 .cr-rpod .cr-4th b { display: inline; margin: 0; font-size: 5vh; line-height: 1; color: var(--c); text-shadow: none; }
 .cr-rpod .cr-4th span { font-size: 4vh; }
 @media (orientation: portrait) { .cr-rpod > small { font-size: 2vh; } .cr-rpod .cr-who b { font-size: 2.8vh; } .cr-rpod .cr-step.p1 .cr-who b { font-size: 3.4vh; } .cr-rpod .cr-who span { font-size: 2vh; } .cr-rpod .cr-step.p1 .cr-who span { font-size: 2.4vh; } .cr-rpod .cr-blk b { font-size: 6vh; } .cr-rpod .cr-step.p1 .cr-blk b { font-size: 8vh; } .cr-4th em, .cr-rpod .cr-4th b { font-size: 3vh; } .cr-rpod .cr-4th span { font-size: 2.4vh; } }
+
+/* El Gran Premio: el ganador del público con su propio GC (Code 0 por Cote, 13 dic): solo él, grande y abajo, sin tapar caras */
+#crg .crg-ban.crg-best { align-self: center; margin-top: auto; max-width: 70%; padding: 1.2vh 3vw 1.4vh; border-top-color: var(--c, #f4bf5a); }
+#crg .crg-ban.crg-best b { font-size: 7.5vh; color: #fff; }
+#crg .crg-ban.crg-best span { font-size: 2.6vh; color: #f4bf5a; }
+#crg .crg-ban.crg-best p { margin: .4vh 0 0; font-size: 1.7vh; opacity: .85; }
+/* El Gran Premio: sin el fondo que se mueve mientras está en pantalla (Code 0, 13 dic: la gráfica del tablero baja de 97 % a 34 %) */
+body.full.cr-on::before { animation: none !important; }

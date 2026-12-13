@@ -3085,7 +3085,8 @@ const neuralBg = (() => {
   };
   const sync = () => {
     const cl = document.body.classList;
-    const want = MON || slow ? '' : cl.contains('full') ? 'full' : cl.contains('obs') ? 'gc' : '';
+    // sin neuronas mientras está El Gran Premio (Code 0, 13 dic: el tablero pasa de 45 a 60 cuadros por segundo)
+    const want = MON || slow || cl.contains('cr-on') ? '' : cl.contains('full') ? 'full' : cl.contains('obs') ? 'gc' : '';
     colors = PALETTES[document.body.dataset.venue] || PALETTES.frida;
     if (want === mode) return;
     stop();

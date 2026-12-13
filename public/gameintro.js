@@ -14,7 +14,7 @@
       { key: 'festival', icon: '🎤', title: 'El Festival de ' + (venueShort || 'Frida'), lines: ['Concurso de karaoke: te inscribes desde el celular con tu canción', 'Cantas una canción corta y el público pone nota del 1 al 10', 'Gana el mejor promedio'] },
       { key: 'objeto', icon: '🗳️', title: 'El objeto más extraño', lines: ['Te inscribes desde el celular con el objeto más raro que tengas a mano', 'Lo muestras en el escenario y el público pone nota del 1 al 10', 'Los 2 mejores van a la gran final y el público elige al ganador'] },
       { key: 'desafio', icon: '🏆', title: '¿Quién quiere ser ganador?', lines: ['Sorteamos un participante entre los conectados', 'Sube 12 preguntas con 4 alternativas, en 3 etapas: un premio por etapa', 'Tú juegas la Trivia del Ganador desde el celular'] },
-      { key: 'carrera', icon: '🏎️', title: 'El Gran Premio', lines: ['Subimos 5 pilotos del público: corren 4 carreras haciendo tap en su celular', 'Tú eliges a tu piloto y, tocando tu celular, le das potencia extra', 'Si tu piloto queda en el podio, ganas puntos: gana quien junte más'] },
+      { key: 'carrera', icon: '🏎️', title: 'El Gran Premio', lines: ['Subimos 5 pilotos del público: corren 3 carreras haciendo tap en su celular; la final, 3 pilotos', 'Tú eliges a tu piloto y, tocando tu celular, le das potencia extra', 'Si tu piloto queda en el podio, ganas puntos: gana quien junte más'] },
       { key: 'votar', icon: '🗳️', title: '¡A votar!', lines: ['La votación dura 30 segundos', 'Toca en tu celular el juego que quieres jugar'] },
     ];
   }

@@ -52,13 +52,13 @@ test('El Gran Premio se elige a mano, sale en el sorteo y un juego terminado que
     await old.openRoom();
     const g = await old.ok('GET', '/api/gamedraw');
     assert.ok(g.games.includes('carrera'));
-    assert.equal((await old.admin.get('/api/carrera/host')).phase, 'done');
+    assert.equal((await old.admin.get('/api/carrera/host')).phase, 'lobby', 'al abrir la sala, el juego anterior queda en blanco (Code 0, 13 dic)');
     // Manual: tocarlo deja un juego nuevo en blanco si el anterior terminó
     await old.admin.post('/api/gamedraw/mode', { how: 'manual' });
     await old.admin.post('/api/gamedraw/free', { game: 'carrera' });
     let st = await old.admin.get('/api/carrera/host');
     assert.equal(st.phase, 'lobby'); assert.equal(st.race, 0);
-    assert.equal(st.cfg.metaToques, 720);
+    assert.equal(st.cfg.metaToques, 450);
     // Uno en curso no se borra al volver a tocarlo
     const gen = st.gen;
     await old.admin.post('/api/gamedraw/free', { game: 'carrera' });

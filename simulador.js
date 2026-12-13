@@ -206,10 +206,12 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
     // El Gran Premio: eligen equipo (y a veces se cambian entre carreras), los pilotos tocan y el público le da barra
     // Toques en este segundo: cada persona tiene su ritmo (10 a 12, algunos 9 o 13) y, después de unos 12 s tocando, se
     // cansa y baja de a poco hasta 8 o 9 (Cote, 13 dic)
-    const tapsNow = (b, secs) => {
+    // Los pilotos tocan con UN dedo (Code 0 por Cote, 13 dic): de 6,5 a 8 por segundo al partir y, cansados, 5 a 6
+    const tapsNow = (b, secs, pilot) => {
       if (b.crRate == null) { b.crRate = Math.max(8.5, Math.min(13.5, rnd(10, 12) + (b.skill - 0.6) * 3)); b.crTired = rnd(8, 9.2); }
+      if (b.crRate1 == null) { b.crRate1 = Math.max(6, Math.min(8.5, rnd(6.5, 8) + (b.skill - 0.6) * 1.5)); b.crTired1 = rnd(5, 6); }
       const k = Math.max(0, Math.min(1, (secs - 12) / 18));
-      const r = b.crRate - k * Math.max(0, b.crRate - b.crTired);
+      const r = pilot ? b.crRate1 - k * Math.max(0, b.crRate1 - b.crTired1) : b.crRate - k * Math.max(0, b.crRate - b.crTired);
       return Math.max(0, Math.round(r + rnd(-1, 1)));
     };
     const cr = db.carrera;
@@ -242,7 +244,7 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
           // Los pilotos: tocan como la gente de verdad (Cote, 13 dic: entre 10 y 12 toques por segundo, algunos más y otros
           // menos, y al cansarse bajan a 8 o 9)
           if (riders.has(b.token) && Date.now() < t0((cr.riders.find((r) => r.token === b.token) || {}).horse)) continue;
-          if (riders.has(b.token)) { n[b.token] = (n[b.token] || 0) + tapsNow(b, (Date.now() - t0((cr.riders.find((r) => r.token === b.token) || {}).horse)) / 1000); post('/api/carrera/tap', { sid, token: b.token, n: n[b.token] }); continue; }
+          if (riders.has(b.token)) { n[b.token] = (n[b.token] || 0) + tapsNow(b, (Date.now() - t0((cr.riders.find((r) => r.token === b.token) || {}).horse)) / 1000, true); post('/api/carrera/tap', { sid, token: b.token, n: n[b.token] }); continue; }
           // La barra: cada persona alienta a su equipo (más si va último); quien no tiene equipo, a veces elige uno
           const horse = cr.run.sup[b.token] != null ? cr.run.sup[b.token] : (chance(0.02 * b.active) && alive.length ? pick(alive).horse : null);
           if (horse == null || Date.now() < t0(horse) || !chance(last === horse ? 0.9 : 0.75)) continue; // a ratos descansan

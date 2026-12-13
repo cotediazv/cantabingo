@@ -45,11 +45,12 @@ test('El Gran Premio: podio, empate del público y el animador corta el desempat
   await wait(Math.max(0, st.run.start - st.now) + 1200);
   for (const [i, h] of [0, 1, 2, 3].entries()) { taps[R[h]] = (taps[R[h]] || 0) + (4 - i) * 3; await srv.ok('POST', '/api/carrera/tap', { sid, token: R[h], n: taps[R[h]] }); }
   st = await host('stop'); assert.equal(st.last.out, 3);
-  st = await race([0, 1, 2]); assert.equal(st.last.out, 2);
-  st = await race([1, 0]);
-  assert.equal(st.phase, 'done');
+  // La final la corren 3 pilotos (Cote por Code 0, 13 dic: 5 → 4 → 3) y nadie se elimina: es el podio
+  assert.equal(st.races, 3);
+  st = await race([1, 0, 2]);
+  assert.equal(st.phase, 'done'); assert.equal(st.last.final, true); assert.equal(st.last.out, null);
   assert.equal(st.reveal, 'podio');
-  assert.deepEqual(st.podium.map((p) => p.horse), [1, 0, 2], '1.º el campeón, 2.º el de la final, 3.º el de la carrera anterior');
+  assert.deepEqual(st.podium.map((p) => p.horse), [1, 0, 2], 'el podio es el orden de llegada de la final');
   assert.equal(st.best, null);
   // los dos empatan: carrera de desempate
   st = await host('publico');
@@ -83,8 +84,8 @@ test('El Gran Premio: un juego guardado con las reglas del 12 dic pasa a las del
   const old = await startServer({ data: { projects: {}, sessions: {}, carrera: { tb3: true, rev: 1, gen: 1, phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, results: [], cfg: { tabla: '300,200,100 / 400,250,100 / 600,300 / 1000', ventajaSeg: 2, metaToques: 400 } } } });
   try {
     const st = await old.admin.get('/api/carrera/host');
-    assert.equal(st.cfg.tabla, '0 / 0 / 0,0,100 / 400,250');
+    assert.equal(st.cfg.tabla, '0 / 0 / 400,250,100');
     assert.equal(st.cfg.ventajaSeg, 0); assert.equal(st.cfg.largadaToques, 6);
-    assert.equal(st.cfg.metaToques, 720, 'carreras de un minuto (Cote, 13 dic)'); assert.equal(st.cfg.turbosPorCarrera, 0);
+    assert.equal(st.cfg.metaToques, 450, 'tres vueltas en un minuto con un dedo (Cote, 13 dic)'); assert.equal(st.cfg.turbosPorCarrera, 0);
   } finally { await old.stop(); }
 });

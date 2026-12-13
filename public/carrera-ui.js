@@ -15,9 +15,9 @@
   const PILOTOS = [
     'Subimos <b>5 voluntarios del público</b>. Cada uno es el piloto de un equipo: <b>rojo, celeste, verde, amarillo y morado</b>.',
     'Aprietan la pantalla <b>lo más rápido posible</b> haciendo tap durante las <b>3 vueltas</b>.',
-    'Son <b>4 carreras</b>. En cada una <b>se elimina al último</b>.',
+    'Son <b>3 carreras</b>. En las dos primeras <b>se elimina al último</b>: la final la corren <b>3 pilotos</b>.',
     'En la 1ª carrera <b>largan todos juntos</b>. Desde la 2ª, largan <b>en el orden en que llegaron</b>: mejor lugar, más adelante.',
-    'Gana quien <b>llega a la final y la gana</b>.',
+    'Gana quien <b>gana la final</b>. El podio es el orden de llegada de la final.',
   ];
   const PREMIO = 'Premio: una botella de vino o un postre.';
   const PUBLICO = [
@@ -269,17 +269,29 @@
     ctx.restore();
   };
   // El número de cada auto, siempre derecho, del lado de adentro de la pista
+  // Cada etiqueta se dibuja una vez como imagen y después solo se copia (Code 0, 13 dic: era lo más pesado de cada cuadro)
+  const tagSprites = {}; let tagN = 0;
+  const tagSprite = (text, color, px, o, dpr) => {
+    const key = `${text}|${color}|${Math.round(px * 10)}|${o.last ? 1 : 0}${o.lead ? 1 : 0}|${dpr}`;
+    if (tagSprites[key]) return tagSprites[key];
+    if (++tagN > 400) { for (const k of Object.keys(tagSprites)) delete tagSprites[k]; tagN = 1; } // no crece sin fin
+    const font = `800 ${Math.round(px)}px "Big Shoulders Display", "Arial Narrow", Impact, sans-serif`;
+    const c = document.createElement('canvas'); const x = c.getContext('2d'); x.font = font;
+    const w = x.measureText(text).width + px * 0.8; const hh = px * 1.25;
+    c.width = Math.ceil((w + 3) * dpr); c.height = Math.ceil((hh + 3) * dpr);
+    x.scale(dpr, dpr); x.font = font;
+    x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(2, 2, w, hh);
+    x.fillStyle = color; x.fillRect(0, 0, w, hh);
+    if (o.last) { x.lineWidth = Math.max(2, px * 0.14); x.strokeStyle = '#ff3b30'; x.strokeRect(0, 0, w, hh); }
+    if (o.lead) { x.fillStyle = '#f4bf5a'; x.fillRect(0, hh - px * 0.18, w, px * 0.18); }
+    x.fillStyle = rgb(color).reduce((a, v, i) => a + v * [0.299, 0.587, 0.114][i], 0) > 160 ? '#0c0b12' : '#fff';
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, w / 2, hh / 2 + px * 0.05);
+    return (tagSprites[key] = { c, w, hh });
+  };
   const drawTag = (ctx, x, y, text, color, px, o) => {
-    ctx.font = `800 ${Math.round(px)}px "Big Shoulders Display", "Arial Narrow", Impact, sans-serif`;
-    const w = ctx.measureText(text).width + px * 0.8; const hh = px * 1.25;
-    ctx.save(); ctx.translate(x - w / 2, y - hh / 2);
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(2, 2, w, hh);
-    ctx.fillStyle = color; ctx.fillRect(0, 0, w, hh);
-    if (o.last) { ctx.lineWidth = Math.max(2, px * 0.14); ctx.strokeStyle = '#ff3b30'; ctx.strokeRect(0, 0, w, hh); }
-    if (o.lead) { ctx.fillStyle = '#f4bf5a'; ctx.fillRect(0, hh - px * 0.18, w, px * 0.18); }
-    ctx.fillStyle = rgb(color).reduce((a, v, i) => a + v * [0.299, 0.587, 0.114][i], 0) > 160 ? '#0c0b12' : '#fff';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, w / 2, hh / 2 + px * 0.05);
-    ctx.restore();
+    const dpr = ctx.getTransform ? ctx.getTransform().a || 1 : 1;
+    const sp = tagSprite(text, color, px, o, dpr);
+    ctx.drawImage(sp.c, x - sp.w / 2, y - sp.hh / 2, sp.c.width / dpr, sp.c.height / dpr);
   };
 
   // Los autos pequeños de la carrera de desempate del público: un color por auto (se repiten) y un carril de 9
@@ -290,9 +302,17 @@
   const tbMode = (st) => !!(st && st.phase === 'done' && st.reveal === 'tb' && st.tb && st.tb.all);
 
   // ---------- Hora del servidor ----------
-  let skew = 0; // diferencia entre la hora del servidor y la de este equipo
+  // Reloj firme (Code 0, 13 dic: con 2 s de atraso la cuenta y la largada terminaban 2,9 s tarde): de las últimas lecturas
+  // se queda con la de menor ida y vuelta (la más fiel); la hora del servidor es la del medio del viaje
+  let skew = 0; let samples = []; // diferencia entre la hora del servidor y la de este equipo
   const snow = () => Date.now() + skew;
-  const sync = (st) => { if (st && st.now) skew = st.now - Date.now(); };
+  const sync = (st, t0, t1) => {
+    if (!st || !st.now) return;
+    if (t0 == null) { if (!samples.length) skew = st.now - Date.now(); return; } // sin la hora de la pregunta: solo al principio
+    samples.push({ off: st.now - (t0 + t1) / 2, rtt: t1 - t0, at: t1 });
+    samples = samples.filter((x) => t1 - x.at < 60000).slice(-30);
+    skew = samples.reduce((b, x) => (x.rtt < b.rtt ? x : b)).off;
+  };
 
   // ---------- La pista en una pantalla: dos lienzos (la pista fija y los autos que se mueven) ----------
   // Movimiento parejo (Cote: «que avancen fluidamente… no a caballazos»): el servidor manda dónde va cada auto y a qué
@@ -330,17 +350,20 @@
     const live = () => (tbMode(st) ? !st.tb.winner && !st.tb.wait && snow() >= st.tb.start : null) || st && st.phase === 'race' && st.run && !st.run.fin && snow() >= (st.run.early ? st.run.early.at : st.run.start); // el ganador de la anterior parte antes
     const frame = (t) => {
       raf = 0; if (!g || !st) return;
-      if (lite && t - lastFrame < 32) { raf = requestAnimationFrame(frame); return; } // los monitores livianos, a 30 cuadros
-      const dt = Math.min(0.1, Math.max(0, (t - (lastFrame || t)) / 1000)); lastFrame = t;
+      if (t - lastFrame < (lite ? 32 : 30)) { raf = requestAnimationFrame(frame); return; } // a 30 cuadros (lo que transmite OBS; Code 0, 13 dic)
+      const dt = Math.min(0.5, Math.max(0, (t - (lastFrame || t)) / 1000)); lastFrame = t; // un cuadro atrasado no frena al auto
       const goal = goals(); const now = snow(); const run = live(); const M = meta(); let moving = false;
       for (const hk of Object.keys(goal)) {
         const s = cars[hk] || (cars[hk] = { p: goal[hk], u: 0, sd: goal[hk], sv: 0, st: now });
         let est; let vel;
-        if (run && s.st) { est = Math.min(M, s.sd + s.sv * Math.min(1.5, Math.max(0, (now - s.st) / 1000))); vel = s.sv; } else { est = goal[hk]; vel = 0; }
+        // sigue a su velocidad hasta 3 s sin noticias (una respuesta atrasada no lo deja quieto)
+        if (run && s.st) { est = Math.min(M, s.sd + s.sv * Math.min(3, Math.max(0, (now - s.st) / 1000))); vel = s.sv; } else { est = goal[hk]; vel = 0; }
         const err = est - s.p;
-        if (Math.abs(err) > M * 0.15) { s.p = est; s.u = vel; moving = true; continue; } // muy lejos (se reconectó): salta
-        // la velocidad que se ve: la del servidor más una corrección suave de la diferencia; nunca hacia atrás
-        const want = Math.max(0, vel + err * (run ? 0.8 : 3));
+        if (Math.abs(err) > (M / laps()) * 0.5) { s.p = est; s.u = vel; moving = true; continue; } // más de media vuelta (se reconectó): salta
+        // la velocidad que se ve: la del servidor más una corrección suave de la diferencia; nunca hacia atrás, y corriendo,
+        // entre la mitad y 1,5 veces su velocidad real (Code 0, 13 dic: pasaban de casi quietos a 3,5 veces la velocidad)
+        let want = Math.max(0, vel + err * (run ? 0.8 : 3));
+        if (run && vel > 0) want = Math.max(vel * 0.5, Math.min(vel * 1.5, want));
         s.u += (want - s.u) * Math.min(1, dt * (run ? 2.2 : 6));
         const np = Math.min(M, s.p + Math.max(0, s.u) * dt);
         if (!run && np >= est - 0.02) { if (s.p !== est && est >= s.p) { s.p = est; moving = true; } s.u = 0; continue; }
@@ -470,7 +493,7 @@
     const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => size()) : null;
     if (ro) ro.observe(host); else addEventListener('resize', size);
-    if (document.fonts && document.fonts.load) document.fonts.load('800 20px "Big Shoulders Display"').then(() => { if (g) { drawTrack(bctx, g, venue, pista); kick(); } }).catch(() => {});
+    if (document.fonts && document.fonts.load) document.fonts.load('800 20px "Big Shoulders Display"').then(() => { for (const k of Object.keys(tagSprites)) delete tagSprites[k]; if (g) { drawTrack(bctx, g, venue, pista); kick(); } }).catch(() => {});
     return {
       set(next) {
         const pz = pistaOf(next);
@@ -517,10 +540,10 @@
     let alive = true; let t = 0; let busy = false;
     const tick = async () => {
       if (busy) return; busy = true;
-      const st = await api('GET', url).catch(() => null);
+      const t0 = Date.now(); const st = await api('GET', url).catch(() => null); const t1 = Date.now();
       busy = false;
       if (!alive) return;
-      if (st) { sync(st); paint(st); }
+      if (st) { sync(st, t0, t1); paint(st); }
       clearTimeout(t);
       t = setTimeout(tick, quick(st) ? 300 : 1500);
     };
@@ -1018,13 +1041,16 @@
       const rk = ranks(st);
       let banner = '';
       if (st.phase === 'result' && st.last) { const w = st.last.order[0]; banner = `<div class="crg-ban" style="--c:${w.color}"><small>${esc(raceName(st, st.last.race))} · gana</small><b>${esc(w.hname)} · ${esc(w.name)}</b><span>${esc(resultShort(st))}</span></div>`; } else if (st.phase === 'done' && st.champion && st.reveal !== 'publico') banner = doneHTML(st, true);
-      else if (st.phase === 'done' && st.champion) banner = `<div class="crg-ban" style="--c:${st.champion.color}"><small>Campeón del Gran Premio · ${esc(st.champion.hname)}</small><b>${esc(st.champion.name)}${st.champion.place ? ` · ${esc(st.champion.place)}` : ''}</b><span>${st.best ? `Ganador del público: ${esc(st.best.name)} · ${nf(st.best.pts)} puntos` : `con ${esc(st.champion.hname)}`}</span></div>`;
+      // El ganador del público con su propio GC (Cote, 13 dic: en Frida seguía el campeón en grande y el ganador del público en
+      // letra chica, tapando a la persona): solo él, en grande y abajo; el campeón se retira
+      else if (st.phase === 'done' && st.best) banner = `<div class="crg-ban crg-best"><small>Ganador del público · ${NAME}</small><b>${esc(st.best.name)}</b><span>${nf(st.best.pts)} puntos${st.best.place ? ` · ${esc(st.best.place)}` : ''}</span>${st.best.why ? `<p>${esc(st.best.why)}</p>` : ''}</div>`;
+      else if (st.phase === 'done' && st.champion) banner = `<div class="crg-ban crg-best" style="--c:${st.champion.color}"><small>Campeón del Gran Premio · ${esc(st.champion.hname)}</small><b>${esc(st.champion.name)}</b><span>${st.champion.place ? esc(st.champion.place) : `con ${esc(st.champion.hname)}`}</span></div>`;
       else if (st.phase === 'lobby' && !st.horses.length) banner = '<div class="crg-ban"><small>Prepárate</small><b>Escanea el QR: elige a qué piloto apoyas y suma puntos</b><span>5 pilotos · gana el primero que llega a la meta · el último queda fuera</span></div>';
       const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
       const top = `<div class="crg-top"><div class="crg-tag"><b>${NAME}</b><small>${st.race ? esc(raceName(st)) : 'Nuevo juego'}${st.phase === 'race' ? ` · <span data-lap>${esc(lapTxt(st))}</span>` : ''}</small></div>
         <p class="crg-say" data-say>${esc(sayOf(st))}</p>${st.horses.length && st.phase !== 'done' ? `<p class="crg-pot"><b data-pot>${nf(peopleOf(st))}</b> apoyando${left != null ? ` · <span data-crclock>${mmss(left)}</span>` : ''}</p>` : ''}</div>`;
       const alive = st.horses.filter((h) => !h.out); // el eliminado ya no sale
-      const cards = alive.length && !(st.phase === 'done' && st.reveal !== 'publico') ? `<div class="cr-riders n${alive.length}">${alive.map((h) => cardHTML(st, h, rk[h.horse], true)).join('')}</div>` : '';
+      const cards = alive.length && st.phase !== 'done' ? `<div class="cr-riders n${alive.length}">${alive.map((h) => cardHTML(st, h, rk[h.horse], true)).join('')}</div>` : '';
       const html = `${top}${qrBox()}${banner}${cards}`;
       const key = `${st.phase}:${st.race}:${left != null}:${st.horses.map((h) => `${h.name}${h.out}${h.turbo}${st.run && st.run.last === h.horse}${st.phase === 'bets' || st.phase === 'lobby' ? h.nb : ''}`).join()}:${banner}`;
       if (key !== shell) { shell = key; inf.innerHTML = html; patchTb(inf, st, 3); fitNames(inf); } else {
@@ -1135,6 +1161,7 @@
   // El piloto: un botón grande «¡CORRE!» con sus toques por segundo. El público: elige su equipo (se puede cambiar entre
   // carreras) y, durante la carrera, toca para darle barra; los mismos toques juntan para el turbo de su piloto.
   let pShown = ''; let busy = false; let taps = 0; let sent = -1; let tapRace = ''; let tapTimer = 0; let pst = null; let fan = null;
+  const fingers = new Map(); // los dedos apoyados en la pantalla (el piloto, un dedo a la vez)
   let hits = []; let phip = null; let fastT = 0; let lastSend = 0; let roceSeen = 0;
   let tbTaps = 0; let tbSent = -1; let tbKey = ''; // la carrera de desempate del público (solo los empatados)
   // mis toques por segundo: promedio de los últimos 5 s (Cote: «el promedio de los últimos cinco segundos»)
@@ -1256,10 +1283,16 @@
         const tap = e.target.closest('[data-tap],[data-cheer]');
         if (!tap) return;
         e.preventDefault();
+        // El piloto, un dedo a la vez (Code 0 por Cote, 13 dic: con dos dedos se llega a 13 por segundo): no cuenta el
+        // toque si otro dedo sigue apoyado (un dedo «olvidado» se descarta a los 1,5 s)
+        const now0 = Date.now(); for (const [id, at] of fingers) if (now0 - at > 1500) fingers.delete(id);
+        const other = fingers.size > 0; fingers.set(e.pointerId, now0);
+        if (tap.hasAttribute('data-tap') && other) return;
         if (!pst || !pst.run || snow() < myStart() || pst.run.fin) return;
         taps++; hits.push(Date.now());
         tap.classList.remove('hit'); void tap.offsetWidth; tap.classList.add('hit');
       };
+      box.onpointerup = box.onpointercancel = (e) => { fingers.delete(e.pointerId); };
       box.onclick = async (e) => {
         const fb = e.target.closest('[data-fan]'); if (fb) { fan = Number(fb.dataset.fan); taps = 0; sent = -1; sendTaps(sid, token); pShown = ''; window.phoneCarrera.draw(sid, token); return; }
         const b = e.target.closest('[data-team],[data-vol],[data-crok]'); if (!b || busy) return;
