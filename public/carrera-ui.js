@@ -496,6 +496,16 @@
     const k = h > 0 ? Math.min(1, h / f.offsetHeight) : 1;
     if (k < 0.995) f.style.transform = `scale(${k.toFixed(3)})`;
   };
+  // «Así se juega» (antes de la primera carrera): si no cabe sobre el QR y el relato, se achica la letra (Cote, 13 dic:
+  // «escanea el código QR con tu celular aparece sobre las instrucciones»)
+  const fitHow = (inf) => {
+    const m = inf.querySelector('.cr-mid'); const w = m && m.querySelector('.cr-how'); if (!w) return;
+    const lis = w.querySelectorAll('li, small'); lis.forEach((li) => { li.style.fontSize = ''; });
+    for (let i = 0; i < 12 && m.scrollHeight > m.clientHeight + 1; i += 1) {
+      const k = Math.max(0.8, m.clientHeight / m.scrollHeight);
+      lis.forEach((li) => { li.style.fontSize = `${Math.max(7, parseFloat(getComputedStyle(li).fontSize) * k * 0.98)}px`; });
+    }
+  };
   const finalHTML = (st) => {
     const c = st.champion; const b = st.best;
     return `<div class="cr-final"><div class="cr-card champ" style="--c:${c.color}"><small>Piloto campeón · ${esc(c.hname)}</small><b>${esc(c.name)}</b>${window.placeTag(c.place, 'cr-place')}<span>${nf(c.pts)} puntos</span></div>
@@ -681,7 +691,7 @@
       const how = st.phase === 'lobby' ? `<div class="cr-how"><small>Así se juega</small><ul>${HOWTO.map((l) => `<li>${l}</li>`).join('')}</ul></div>` : '';
       const html = `${head}<div class="cr-mid">${how}${cards}${over}</div><div class="cr-ft"><p class="cr-say" data-say>${esc(sayOf(st))}</p>${qrBox()}</div>`;
       const key = `${st.phase}:${st.race}:${left != null}:${st.horses.map((h) => `${h.name}${h.out}${h.turbo}${st.run && st.run.last === h.horse}${st.phase === 'bets' || st.phase === 'lobby' ? h.nb : ''}`).join()}:${over}`;
-      if (key !== shell) { shell = key; inf.innerHTML = html; patchTb(inf, st, 5); fitNames(inf); fitSay(inf.querySelector('[data-say]')); fitBox(inf); } else {
+      if (key !== shell) { shell = key; inf.innerHTML = html; patchTb(inf, st, 5); fitNames(inf); fitSay(inf.querySelector('[data-say]')); fitBox(inf); fitHow(inf); } else {
         patchCards(inf, st); patchTb(inf, st, 5);
         const s = inf.querySelector('[data-say]'); const sv = sayOf(st); if (s && s.textContent !== sv) { s.textContent = sv; fitSay(s); }
         const c = inf.querySelector('[data-crclock]'); if (c && left != null && c.textContent !== mmss(left)) c.textContent = mmss(left);

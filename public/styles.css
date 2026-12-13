@@ -4488,3 +4488,9 @@ body.cr-on .venue-mark.vm-obs { top: calc(var(--cr-it, 0px) + 1vh); right: calc(
 @media (orientation: portrait) { .cr-tb .cr-tbl { font-size: 1.2vh; } .cr-tbbars u { min-width: 2.4vh; height: 2.4vh; font-size: 1.2vh; } }
 /* el eliminado tapa todo, también los logos del local y el aviso de KRB Kids (son 7 s) */
 .cr-elim { position: fixed; z-index: 55; }
+/* Sorteo de concursantes en el GC de OBS: los que ya salieron van a los costados (1.º a la izquierda, 2.º a la derecha,
+   3.º a la izquierda…), bajo la altura del título, para no tapar la cara del animador arriba al centro (Cote, 13 dic:
+   «a los costados vayan apareciendo los concursantes, cosa que en el centro arriba no me tapen») */
+body.obs:not(.full) #rf .rf-picked { position: absolute; grid-area: auto; left: 5vh; right: 5vh; top: 15vh; z-index: 2; display: grid; grid-template-columns: max-content max-content; justify-content: space-between; align-items: start; gap: 1.4vh 4vh; margin: 0; pointer-events: none; }
+body.obs:not(.full) #rf .rf-picked > span { grid-column: 1; justify-self: start; max-width: calc(50vw - 9vh); }
+body.obs:not(.full) #rf .rf-picked > span:nth-child(even) { grid-column: 2; justify-self: end; }
