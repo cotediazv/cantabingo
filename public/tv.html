@@ -310,6 +310,9 @@
     tocado = true;
     var f = $('ver').getElementsByTagName('iframe')[0], n = $('ver').querySelector('.vn');
     if (f && verUrl && verUrl.indexOf('mudo=1') < 0) { f.src = 'about:blank'; setTimeout(function () { f.src = verUrl; }, 50); }
+    // en el modo libre, una página de otro sitio (Twitch) también se vuelve a cargar para que pueda sonar
+    var lf = $('libre').getElementsByTagName('iframe')[0];
+    if (lf && lf.src && /^https?:/.test(lf.src)) { var u = lf.src; lf.src = 'about:blank'; setTimeout(function () { lf.src = u; }, 50); }
     if (n) n.textContent = n.textContent.replace(/ · aprieta.*$/, '');
   }
   document.addEventListener('keydown', activarAudio);
@@ -329,8 +332,12 @@
       var im = document.createElement('img'); im.src = l.v; v.appendChild(im);
     } else {
       var f = document.createElement('iframe');
-      f.setAttribute('sandbox', 'allow-scripts');
-      f.setAttribute('allow', 'autoplay');
+      // Una página de otro sitio (p. ej. el reproductor de Twitch, Cote 12 dic: «la transmisión en vivo desde Frida»)
+      // necesita su propio origen para guardar sus datos: sin eso queda en blanco. Sigue aislada del sitio porque su
+      // origen es otro. El HTML pegado (y una página de este mismo sitio) va sin su origen, como siempre.
+      var ajena = l.tipo === 'url' && l.v.indexOf(location.origin + '/') !== 0 && l.v !== location.origin;
+      f.setAttribute('sandbox', ajena ? 'allow-scripts allow-same-origin allow-presentation' : 'allow-scripts');
+      f.setAttribute('allow', 'autoplay; fullscreen');
       if (l.tipo === 'url') f.src = l.v;
       else {
         var html = /<html|<body|<!doctype/i.test(l.v) ? l.v : '<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#0c0b12;color:#f3eee4;font-family:Arial,sans-serif}body{display:flex;align-items:center;justify-content:center}body>svg{width:100%;height:100%}</style></head><body>' + l.v + '</body></html>';
