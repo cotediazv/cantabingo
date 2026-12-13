@@ -1767,7 +1767,10 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
   const MOSTRAR_MS = Number(process.env.PROG_TV_MOSTRAR_MS) || 2e3;
   async function leerMostrarTv(id) {
     try {
-      const mo = await leerPestana(id, 'Mostrar', 'MOSTRAR').catch(() => null);
+      // Si Google no responde (o pide calma), se deja lo que había y se espera 10 s antes de volver a leer (Code 0, 13 dic:
+      // no martillar la planilla); así un corte breve no saca a la tele de lo que está mostrando
+      let mo;
+      try { mo = await leerPestana(id, 'Mostrar', 'MOSTRAR'); } catch (e) { hojaCache.am = Date.now() + 10e3 - MOSTRAR_MS; return; }
       const antes = hojaCache.mostrar;
       hojaCache.mostrar = mo && mo[0] ? clean(mo[0][0], 40) : '';
       // Modo libre (Cote, 12 dic: «que la pantalla quede habilitada para que me puedas mostrar cualquier cosa… Necesito que
