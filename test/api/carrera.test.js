@@ -81,7 +81,7 @@ test('El Gran Premio: equipos, barra, puntos por lugar, piloto campeón y ganado
   // ---- Carrera 1: llegan N°1, N°2, N°3, N°4, N°5 (sale el N°5)
   st = await race([0, 1, 2, 3, 4], async () => {
     // La barra se mide contra el tamaño del equipo: el N°3 tiene 1 persona y el N°1 tiene 2
-    await tap(fans[3].token, 18);
+    await tap(fans[3].token, 22); // 22 toques en la ventana de 2 s: 11 por segundo, sobre los 10 que llenan la barra
     await tap(fans[0].token, 6); // 6 toques en 1,3 s: unos 4,6 por segundo, la mitad de lo que necesita un equipo de 2
     const s1 = await srv.ok('GET', `/api/carrera?token=${fans[0].token}`);
     const h0 = s1.horses.find((h) => h.horse === 0); const h2 = s1.horses.find((h) => h.horse === 2);
@@ -161,6 +161,8 @@ test('El Gran Premio: equipos, barra, puntos por lugar, piloto campeón y ganado
     if (outsider) assert.equal((await srv.ok('POST', '/api/carrera/tap', { sid, token: outsider.token, n: 5 })).ok, false, 'solo corren los empatados');
     assert.ok((await me(tok(tied[0]))).tb, 'su celular sabe que corre el desempate');
     assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'publico' })).status, 409);
+    assert.equal(st.tb.wait, true, 'primero se explica el desempate');
+    st = await host('tbgo');
     await wait(st.tb.start - st.now + 800);
     await srv.ok('POST', '/api/carrera/tap', { sid, token: tied[1].token, n: 4 });
     const r = await srv.ok('POST', '/api/carrera/tap', { sid, token: tied[0].token, n: 10 });

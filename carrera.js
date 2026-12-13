@@ -44,7 +44,7 @@ const HORSES = [
 const START = 0; // puntos con que parte cada persona (Cote, 12 dic: «todos deberían partir con cero puntos»; antes 1.000)
 const RIDERS = 5; // pilotos (Cote)
 const COUNT_MS = Number(process.env.CARRERA_COUNT_MS) || 4000; // cuenta regresiva 3, 2, 1, ¡YA! (más corta solo en las pruebas)
-const MAX_RATE = 14; // toques por segundo como máximo (más que eso no es un dedo)
+const MAX_RATE = 16; // toques por segundo como máximo (Cote, 13 dic: la gente toca 10 a 12 por segundo, «algunos más»)
 const WIN_MS = 2000; // ventana para medir la velocidad y la barra
 const AVG_MS = 5000; // Cote: los toques por segundo de cada tarjeta son «el promedio de los últimos cinco segundos»
 // La tabla de puntos por carrera (la última fila es siempre la final): puntos por lugar para cada persona del equipo
@@ -62,12 +62,13 @@ const CFG = {
   vueltas: 3, // vueltas a la pista en esa distancia (más vueltas = los autos se ven más rápidos)
   cuerpoToques: 10, // un largo de auto = 10 toques (medida del turbo)
   barraPct: 25, // Cote: «la barra» da hasta un 25 % de potencia extra
-  barraToques: 4, // toques por segundo POR PERSONA del equipo para llegar al máximo (Cote: con 10 o con 100 personas el máximo es el mismo)
+  barraToques: 10, // toques por segundo POR PERSONA del equipo para llegar al máximo (Cote: con 10 o con 100 personas el máximo es el mismo;
+  //                  13 dic: la gente toca 10 a 12 por segundo y, cansada, 8 o 9: el máximo pide tocar de verdad)
   turboToques: 40, // toques mínimos del equipo (sumando a todos) para el turbo
   turboPorPersona: 20, // y, si el equipo es grande, estos toques por cada persona del equipo
   turboCuerpos: 1.5, // lo que avanza el auto con el turbo (largos de auto)
   turboSeg: 3, // en cuánto tiempo lo avanza
-  turbosPorCarrera: 1, // turbos por auto en cada carrera
+  turbosPorCarrera: 0, // sin golpe de turbo (Cote, 13 dic: «el turbo debería ser algo permanente… saca el golpe de turbo»): queda solo la potencia del público
   desempateToques: 150, // la carrera de desempate del público: toques para dar las 3 vueltas hasta la meta (unos 20 segundos; Cote: «por lo menos tres vueltas»)
   ventajaSeg: 0, // antes (12 dic) el que ganó la carrera anterior partía 2 s antes; desde el 13 dic, la largada escalonada (largadaToques)
   largadaToques: 6, // Cote, 13 dic: desde la 2.ª carrera largan en el orden en que llegaron; cada puesto mejor parte estos toques más adelante
@@ -76,7 +77,7 @@ const CFG = {
 const LIM = { apuestaSeg: [0, 300], topeSeg: [0, 600], metaToques: [Number(process.env.CARRERA_MIN_META) || 60, 2000] /* más corta solo en las pruebas */, barraPct: [0, 100], barraToques: [1, 20], vueltas: [1, 10], cuerpoToques: [1, 50], turboToques: [5, 1000], turboPorPersona: [1, 200], desempateToques: [10, 500], turboCuerpos: [0, 10], turboSeg: [1, 10], turbosPorCarrera: [0, 5], ventajaSeg: [0, 10], largadaToques: [0, 50] };
 
 module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false, app, db, save, requireAdmin, fail, setStage, festejo = () => {}, findPlayer, playersOf = () => ({}), notify = () => {}, venue = () => 'frida' }) {
-  const blank = (cfg) => ({ tb3: true, r13: true, rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, betsUntil: 0, run: null, results: [], champion: null, best: null, reveal: null, tb: null, cfg: fixCfg({ ...CFG, ...(cfg || {}) }) });
+  const blank = (cfg) => ({ tb3: true, r13: true, r13b: true, rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, betsUntil: 0, run: null, results: [], champion: null, best: null, reveal: null, tb: null, cfg: fixCfg({ ...CFG, ...(cfg || {}) }) });
   // Juegos guardados con la versión de las apuestas: se quedan con la configuración nueva
   const fixCfg = (c) => { const o = {}; for (const k of Object.keys(CFG)) o[k] = c[k] != null ? c[k] : CFG[k]; if (!parseTabla(o.tabla)) o.tabla = TABLA; return o; };
   const g = () => {
@@ -85,6 +86,8 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     // Una vez: el desempate guardado con el largo de antes (60 toques, una vuelta) pasa al nuevo de 3 vueltas (Cote, 12 dic)
     if (!s.tb3) { s.tb3 = true; if (s.cfg && s.cfg.desempateToques === 60) s.cfg.desempateToques = CFG.desempateToques; }
     // Una vez: las reglas del 13 dic (puntos del público solo por el podio final y largada escalonada en vez de los 2 s)
+    // Una vez: sin golpe de turbo y la potencia del público calibrada a 10 toques por segundo (Cote, 13 dic)
+    if (!s.r13b) { s.r13b = true; if (s.cfg) { s.cfg.turbosPorCarrera = 0; if (s.cfg.barraToques === 4) s.cfg.barraToques = CFG.barraToques; } }
     if (!s.r13) { s.r13 = true; if (s.cfg) { if (s.cfg.tabla === TABLA_12DIC) s.cfg.tabla = TABLA; if (s.cfg.ventajaSeg === 2) s.cfg.ventajaSeg = 0; if (s.cfg.largadaToques == null) s.cfg.largadaToques = CFG.largadaToques; } }
     return s;
   };
@@ -301,8 +304,8 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
   const tbPub = (s, now) => {
     const tb = s.tb;
     const list = tb.tokens.map((t, i) => ({ t, n: i + 1, name: (s.wallets[t] || {}).name || '', taps: tb.taps[t] || 0, at: tb.at[t] || 0 })).sort((a, b) => (b.taps - a.taps) || (a.at - b.at));
-    return { start: tb.start, meta: tb.meta, n: tb.tokens.length, pts: tb.pts, live: !tb.winner && now >= tb.start, winner: tb.winner ? (s.wallets[tb.winner] || {}).name || '' : null,
-      all: tb.tokens.map((t, i) => ({ n: i + 1, taps: Math.min(tb.taps[t] || 0, tb.meta), v: tb.winner ? 0 : Math.round(rateOf(tb.rw && tb.rw[t], now, WIN_MS, tb.start) * 100) / 100 })), // v: toques por segundo, para que la pantalla lo mueva parejo entre lecturas
+    return { start: tb.start, wait: !!tb.wait, meta: tb.meta, n: tb.tokens.length, pts: tb.pts, live: !tb.winner && !tb.wait && now >= tb.start, winner: tb.winner ? (s.wallets[tb.winner] || {}).name || '' : null,
+      all: tb.tokens.map((t, i) => ({ n: i + 1, f: String((s.wallets[t] || {}).name || '').trim().split(/\s+/)[0], taps: Math.min(tb.taps[t] || 0, tb.meta), v: tb.winner ? 0 : Math.round(rateOf(tb.rw && tb.rw[t], now, WIN_MS, tb.start) * 100) / 100 })), // v: toques por segundo, para que la pantalla lo mueva parejo entre lecturas
       top: list.slice(0, 10).map((x) => ({ n: x.n, name: x.name, taps: Math.min(x.taps, tb.meta), place: placeOf(x.name), win: x.t === tb.winner })) };
   };
   const ranking = (s) => Object.entries(s.wallets).filter(([t, w]) => w.played && !isRider(s, t)).sort((a, b) => (b[1].pts - a[1].pts) || ((b[1].taps || 0) - (a[1].taps || 0)));
@@ -399,6 +402,7 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     // La carrera de desempate del público: solo los empatados; el primero que llega a la meta gana
     if (s.phase === 'done' && revealOf(s) === 'tb' && s.tb) {
       const tb = s.tb; if (!tb.tokens.includes(token)) return res.json({ ok: false, tb: false });
+      if (tb.wait) return res.json({ ok: false, wait: 1000 });
       if (now < tb.start) return res.json({ ok: false, wait: tb.start - now });
       const cap = Math.ceil(((now - tb.start) / 1000) * MAX_RATE) + 3;
       const n = Math.max(0, Math.floor(Number(b.n) || 0));
@@ -519,11 +523,17 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
       if (!list.length) { s.best = null; s.reveal = 'publico'; } else {
         const max = list[0][1].pts; const tied = list.filter(([, w]) => w.pts === max).map(([t]) => t);
         if (tied.length === 1) crown(s, tied[0], '');
-        else { s.tb = { tokens: tied, pts: max, start: now + COUNT_MS, meta: cfgOf(s).desempateToques, taps: {}, at: {}, winner: null }; s.reveal = 'tb'; }
+        // Primero la explicación en pantalla; la carrera parte con «Largar el desempate» (Cote, 13 dic: «al momento de
+        // desempatar, falta un botón antes… para poder explicar»)
+        else { s.tb = { tokens: tied, pts: max, start: 0, wait: true, meta: cfgOf(s).desempateToques, taps: {}, at: {}, winner: null }; s.reveal = 'tb'; }
       }
+    } else if (action === 'tbgo') { // largar la carrera de desempate, cuando el animador terminó de explicarla
+      if (revealOf(s) !== 'tb' || !s.tb) return fail(res, 409, 'No hay un desempate');
+      if (!s.tb.wait) return fail(res, 409, 'El desempate ya largó');
+      s.tb.wait = false; s.tb.start = now + COUNT_MS;
     } else if (action === 'tbstop') { // terminar la carrera de desempate ahora: gana quien tocó más (si siguen iguales, sorteo)
       if (revealOf(s) !== 'tb' || !s.tb) return fail(res, 409, 'No hay una carrera de desempate corriendo');
-      if (now < s.tb.start) return fail(res, 409, 'Espera que larguen');
+      if (s.tb.wait || now < s.tb.start) return fail(res, 409, 'Espera que larguen');
       tbStop(s);
     } else if (action === 'stop') { // terminar la carrera ahora, con el orden de este momento (si alguien dejó de tocar)
       if (s.phase !== 'race' || !s.run || s.run.done) return fail(res, 409, 'No hay una carrera corriendo');

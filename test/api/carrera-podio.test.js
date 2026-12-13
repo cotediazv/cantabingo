@@ -52,6 +52,13 @@ test('El Gran Premio: podio, empate del público y el animador corta el desempat
   const ph = (await srv.ok('GET', `/api/carrera?token=${fans[0].token}`));
   assert.ok(ph.me.tb); assert.equal(ph.me.best, false); assert.equal(ph.top.length, 0);
   assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'tbstop' })).status, 409, 'antes de largar, no');
+  // primero la explicación: no larga hasta «Largar el desempate» (Cote, 13 dic)
+  assert.equal(st.tb.wait, true); assert.equal(st.tb.live, false);
+  await wait(400);
+  assert.equal((await srv.ok('POST', '/api/carrera/tap', { sid, token: fans[0].token, n: 3 })).ok, false, 'mientras se explica, no cuentan los toques');
+  st = await host('tbgo'); assert.equal(st.tb.wait, false);
+  assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'tbgo' })).status, 409, 'no larga dos veces');
+  assert.ok(st.tb.all.every((x) => x.f && !/\s/.test(x.f)), 'cada auto con el nombre, sin apellido');
   await wait(st.tb.start - st.now + 400);
   await srv.ok('POST', '/api/carrera/tap', { sid, token: fans[0].token, n: 3 });
   await srv.ok('POST', '/api/carrera/tap', { sid, token: fans[1].token, n: 5 });
