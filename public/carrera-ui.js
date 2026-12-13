@@ -604,7 +604,9 @@
   const podioHTML = (st, sm) => {
     const p = st.podium || []; const by = (n) => p.find((x) => x.pos === n);
     const step = (x) => (x ? `<div class="cr-step p${x.pos}" style="--c:${x.color}"><div class="cr-who"><b>${esc(x.hname)}</b><span>${esc(x.name)}</span>${sm ? '' : window.placeTag(x.place, 'cr-place')}</div><div class="cr-blk"><b>${x.pos}</b></div></div>` : '<div class="cr-step empty"></div>');
-    return `<div class="cr-podio ${sm ? 'sm' : ''}">${CUP}<small>Campeón de ${NAME}</small><div class="cr-steps">${step(by(2))}${step(by(1))}${step(by(3))}</div></div>`;
+    // si la final se ganó por muy poco, se dice (Cote, 13 dic: «que el final sea emocionante»)
+    const L = st.last; const nose = L && L.final && L.order && L.order[1] && L.order[0].d - L.order[1].d < (st.meta || 400) * 0.02;
+    return `<div class="cr-podio ${sm ? 'sm' : ''}">${CUP}<small>${nose ? '¡Por una nariz! · ' : ''}Campeón de ${NAME}</small><div class="cr-steps">${step(by(2))}${step(by(1))}${step(by(3))}</div></div>`;
   };
   // ---------- La carrera de desempate del público (Cote, 12 dic: «si hay un empate entre varios, se tiene que correr una
   // carrera entre las personas que quedaron finalistas»): las barras de los 10 que van adelante ----------
@@ -663,7 +665,9 @@
       if (ctx) return ctx;
       if (MUDO || typeof sfx === 'undefined' || !sfx.ready()) return null;
       ctx = sfx.unlock(); if (!ctx) return null;
-      bus = ctx.createGain(); bus.gain.value = 1.5; bus.connect(ctx.destination);
+      // a la salida, un limitador: aunque se junten motores, público, latido y fanfarria, nunca distorsiona
+      const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.25; lim.connect(ctx.destination);
+      bus = ctx.createGain(); bus.gain.value = 1.5; bus.connect(lim);
       mus = ctx.createGain(); mus.gain.value = 0; mus.connect(bus);
       eng = ctx.createGain(); eng.gain.value = 0; eng.connect(bus);
       // el eco de los temas que lo llevan
@@ -743,6 +747,18 @@
       const c = noise(t0, 2.6, 0.08, 900, bus, 0.8); c.f.frequency.linearRampToValueAtTime(1300, t0 + 1.2); // el griterío de fondo
     };
     const celebrate = () => { const t = ctx.currentTime + 0.05; fanfare(t); applause(t + 0.6, 5.5); shouts(t + 0.3); };
+    // El campeón del Gran Premio (Cote, 13 dic: «que el final sea emocionante»): fanfarria dos veces, la segunda más alta,
+    // fuegos artificiales, aplausos largos y dos oleadas de gritos
+    const pop = (t) => { const w = ctx.createOscillator(); const g = ctx.createGain(); w.type = 'sine'; w.frequency.setValueAtTime(600, t); w.frequency.exponentialRampToValueAtTime(2400, t + 0.5); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.025, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5); w.connect(g).connect(bus); w.start(t); w.stop(t + 0.55); const b = noise(t + 0.55, 0.9, 0.35, 900, bus, 0.5, 'lowpass'); b.f.frequency.exponentialRampToValueAtTime(200, t + 1.4); noise(t + 0.6, 0.6, 0.08, 6000, bus, 0.8, 'highpass'); };
+    const champion = () => {
+      const t = ctx.currentTime + 0.05; const B = 60 / 132;
+      kick(t, 0.9); noise(t, 1.8, 0.35, 6000, bus, 0.5, 'highpass');
+      fanfare(t + 0.2); fanfare(t + 0.2 + 6.6 * B);
+      applause(t + 0.5, 10); shouts(t + 0.2); shouts(t + 3.2);
+      for (let i = 0; i < 6; i++) pop(t + 1.2 + i * 0.9 + Math.random() * 0.4);
+    };
+    // Redoble de tambor para la cuenta de la final y el público que ruge en su última vuelta, con un latido
+    let roar = null; let beatAt = 0; let rollAt = 0; let wasCounting = false;
     let musPause = 0; // tras la fanfarria, la música espera un poco
     const loop = () => {
       if (!st || !get()) return;
@@ -755,7 +771,22 @@
       const tbRun = tbMode(st) && !st.tb.winner;
       // Ganador: fanfarria, aplausos y gritos, una vez por carrera (y por el desempate y el ganador del público)
       const wk = st.phase === 'result' && st.last ? `r${st.gen}:${st.last.race}` : st.phase !== 'done' ? '' : st.reveal === 'tb' ? (st.tb && st.tb.winner ? `t${st.gen}` : '') : `${st.reveal}${st.gen}`;
-      if (winKey === null) winKey = wk; else if (wk && wk !== winKey) { winKey = wk; celebrate(); musPause = t + 7; } else if (!wk) winKey = '';
+      if (winKey === null) winKey = wk; else if (wk && wk !== winKey) { winKey = wk; if (/^podio/.test(wk)) { champion(); musPause = t + 12; } else { celebrate(); musPause = t + 7; } } else if (!wk) winKey = '';
+      // La final: redoble durante la cuenta 3-2-1 (cada vez más rápido) y un golpe con platillo al largar
+      const isFinal = st.race && st.race === st.races && st.phase === 'race';
+      if (isFinal && counting) {
+        const left = Math.max(0, (st.run.start - now) / 1000); const gap = Math.max(0.035, 0.03 + left * 0.04);
+        if (t >= rollAt) { noise(t, 0.07, 0.05 + 0.09 * Math.max(0, 1 - left / 4), 1900, bus, 0.8); rollAt = t + gap; }
+        wasCounting = true;
+      } else if (wasCounting) { wasCounting = false; if (racing) noise(t, 1.6, 0.22, 6000, bus, 0.5, 'highpass'); }
+      // Última vuelta de la final: el público ruge cada vez más fuerte y late un corazón, más rápido cerca de la meta
+      const hot = isFinal && racing && lastLap;
+      if (hot) {
+        const k = Math.min(1, Math.max(0, (lead - (M * (nv - 1)) / nv) / (M / nv)));
+        if (!roar) { roar = noise(t, 60, 0.02, 900, bus, 0.7); roar.g.gain.cancelScheduledValues(t); roar.g.gain.setValueAtTime(0.02, t); }
+        roar.g.gain.setTargetAtTime(0.03 + 0.07 * k, t, 0.3);
+        if (t >= beatAt) { const v = 0.28 + 0.14 * k; const o = (dt0) => { const x = ctx.createOscillator(); const g = ctx.createGain(); x.frequency.setValueAtTime(70, t + dt0); x.frequency.exponentialRampToValueAtTime(38, t + dt0 + 0.12); g.gain.setValueAtTime(v, t + dt0); g.gain.exponentialRampToValueAtTime(0.0001, t + dt0 + 0.16); x.connect(g).connect(bus); x.start(t + dt0); x.stop(t + dt0 + 0.18); }; o(0); o(0.18); beatAt = t + 0.75 - 0.35 * k; }
+      } else if (roar) { roar.g.gain.cancelScheduledValues(t); roar.g.gain.setTargetAtTime(0.0001, t, 0.25); roar = null; }
       // Frenada al llegar: chirrido de todos
       const bk = st.phase === 'race' && st.run && st.run.fin ? `${st.gen}:${st.race}` : '';
       if (brakeKey === null) brakeKey = bk; else if (bk && bk !== brakeKey) { brakeKey = bk; squeal(t, 0.9, 0.12); } else if (!bk) brakeKey = '';
