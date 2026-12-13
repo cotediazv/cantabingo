@@ -328,6 +328,9 @@
     tocado = true;
     var f = $('ver').getElementsByTagName('iframe')[0], n = $('ver').querySelector('.vn');
     if (f && verUrl && verUrl.indexOf('mudo=1') < 0) { f.src = 'about:blank'; setTimeout(function () { f.src = verUrl; }, 50); }
+    // en el modo libre, una página de otro sitio (Twitch) también se vuelve a cargar para que pueda sonar
+    var lf = $('libre').getElementsByTagName('iframe')[0];
+    if (!(libreL && libreL.audio) && lf && lf.src && /^https?:/.test(lf.src)) { var u = lf.src; lf.src = 'about:blank'; setTimeout(function () { lf.src = u; }, 50); }
     if (n) n.textContent = n.textContent.replace(/ · aprieta.*$/, '');
     if (libreL && libreL.audio) libre(libreL, true);
   }
@@ -335,7 +338,7 @@
   document.addEventListener('mousedown', activarAudio);
   document.addEventListener('touchstart', activarAudio);
   // ---------- Modo libre: imagen, página o HTML/SVG a pantalla completa mientras Mostrar diga «libre» ----------
-  // El HTML va en un recuadro aislado (sandbox sin el mismo origen): no puede tocar nada del sitio
+  // Las páginas (del sitio o de otro, como el reproductor de Twitch) van tal cual; solo el HTML pegado va aislado
   var libreAct = '', libreL = null;
   function libre(l, otra) {
     var v = $('libre');

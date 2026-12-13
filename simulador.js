@@ -10,6 +10,8 @@
 //   - El Festival y El objeto más extraño: algunas se inscriben con su canción u objeto, votan del 1 al 10 y en la final.
 //   - Votación del juego: votan por un juego.
 //   - El último en pie: contestan cada pregunta.
+//   - El Gran Premio: algunas piden ser piloto, eligen equipo (y a veces se cambian), los pilotos virtuales tocan su
+//     botón y el público toca para darle barra a su equipo (y su turbo).
 //   - ¿Quién quiere ser ganador?: contestan la Trivia del Ganador (4 alternativas, antes de la respuesta definitiva).
 // No piden canciones de karaoke (eso escribiría en la planilla real del local). No quedan en el registro de clientes ni
 // en los registros de conectados. Al cerrar la sala, desaparecen.
@@ -27,7 +29,8 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const chance = (p) => Math.random() < p;
 
-module.exports = function simulador({ app, db, save, requireAdmin, fail, port, placesFor, fakeConnect, wheel }) {
+module.exports = function simulador({ app, db, save, requireAdmin, fail, port, placesFor, fakeConnect, wheel, carrera = { lastNow: () => null } }) {
+  const crTaps = new Map(); // toques de cada persona virtual en la carrera en curso
   const base = `http://127.0.0.1:${port}`;
   const post = (path, body) => fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) }).then((r) => r.json()).catch(() => null);
   const timers = new Set();
@@ -198,6 +201,54 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
         const right = chance(p);
         const pickNo = right ? e.q.correct : pick([0, 1, 2].filter((x) => x !== e.q.correct));
         later(delay(b, 1.5, 8), () => { const now = db.enpie; if (now && now.phase === 'question' && now.n === e.n && now.gen === e.gen) post('/api/enpie/answer', { sid, token: b.token, pick: pickNo }); });
+      }
+    }
+    // El Gran Premio: eligen equipo (y a veces se cambian entre carreras), los pilotos tocan y el público le da barra
+    const cr = db.carrera;
+    if (stage === 'carrera' && cr && cr.team) {
+      const riders = new Set((cr.riders || []).filter((r) => !r.out).map((r) => r.token));
+      const alive = (cr.riders || []).filter((r) => !r.out);
+      if (cr.phase === 'lobby' && !(cr.riders || []).length) {
+        for (const b of m.bots) if (once(`crvol:${cr.gen}:${b.token}`) && chance(0.08)) later(delay(b, 1, 10), () => post('/api/carrera/vol', { sid, token: b.token }));
+      }
+      // Elegir equipo: con los pilotos ya elegidos, al abrir cada carrera; quien ya tiene equipo a veces se cambia
+      if ((cr.phase === 'lobby' && alive.length) || (cr.phase === 'bets' && (!cr.betsUntil || Date.now() < cr.betsUntil - 1500))) {
+        const room = cr.betsUntil ? Math.max(2, (cr.betsUntil - Date.now()) / 1000 - 2) : 12;
+        for (const b of m.bots) {
+          if (riders.has(b.token) || !once(`crteam:${cr.gen}:${cr.race}:${b.token}`) || !chance(b.active * 0.9)) continue;
+          const has = cr.team[b.token];
+          if (has != null && alive.some((r) => r.horse === has) && !chance(0.15)) continue; // la mayoría sigue con su equipo
+          const horse = pick(alive).horse;
+          later(Math.min(room * 1000, delay(b, 1, room)), () => post('/api/carrera/team', { sid, token: b.token, horse }));
+        }
+      }
+      const early = cr.run && cr.run.early; // el que ganó la carrera anterior parte antes (y su barra con él)
+      if (cr.phase === 'race' && cr.run && !cr.run.done && Date.now() >= cr.run.start - (early ? early.ms : 0)) {
+        const t0 = (h) => cr.run.start - (early && early.horse === h ? early.ms : 0);
+        const key = `${cr.gen}:${cr.race}`;
+        if (!crTaps.has(key)) { crTaps.clear(); crTaps.set(key, {}); }
+        const n = crTaps.get(key); const last = carrera.lastNow();
+        for (const b of m.bots) {
+          // Los pilotos: entre 4 y 8 toques por segundo, según cada persona (la carrera dura más o menos un minuto)
+          if (riders.has(b.token) && Date.now() < t0((cr.riders.find((r) => r.token === b.token) || {}).horse)) continue;
+          if (riders.has(b.token)) { n[b.token] = (n[b.token] || 0) + Math.round(rnd(4, 8) * b.skill + 1); post('/api/carrera/tap', { sid, token: b.token, n: n[b.token] }); continue; }
+          // La barra: cada persona alienta a su equipo (más si va último); quien no tiene equipo, a veces elige uno
+          const horse = cr.run.sup[b.token] != null ? cr.run.sup[b.token] : (chance(0.02 * b.active) && alive.length ? pick(alive).horse : null);
+          if (horse == null || Date.now() < t0(horse) || !chance(last === horse ? 0.8 : 0.5)) continue;
+          n[b.token] = (n[b.token] || 0) + Math.round(rnd(2, 6));
+          post('/api/carrera/tap', { sid, token: b.token, n: n[b.token], horse });
+        }
+      }
+      // La carrera de desempate del público (si empataron en el primer lugar): los empatados tocan hasta la meta
+      if (cr.phase === 'done' && cr.reveal === 'tb' && cr.tb && !cr.tb.winner && Date.now() >= cr.tb.start) {
+        const key = `tb:${cr.gen}`;
+        if (!crTaps.has(key)) { crTaps.clear(); crTaps.set(key, {}); }
+        const n = crTaps.get(key); const tied = new Set(cr.tb.tokens);
+        for (const b of m.bots) {
+          if (!tied.has(b.token) || !chance(0.9)) continue;
+          n[b.token] = (n[b.token] || 0) + Math.round(rnd(4, 9) * b.skill + 1);
+          post('/api/carrera/tap', { sid, token: b.token, n: n[b.token] });
+        }
       }
     }
     // La Trivia del Ganador: responden cada pregunta antes de la respuesta definitiva (4 alternativas)
