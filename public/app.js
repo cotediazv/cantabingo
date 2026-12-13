@@ -828,7 +828,7 @@ views.juegos = async () => {
   store.set('lastBingo', open.projectId);
   // Pedido de Cote (21 nov): al crear la sala, tres botones y nada más (Manual, Por sorteo, Por votación)
   app.innerHTML = `<p class="back"><a href="#/">← Inicio</a></p><div id="jg-sim"></div><div id="jg-cur"></div>${activitiesNav('', { lobby: true })}
-    <p class="ep-link"><button type="button" data-stage-qr>📱 QR en pantalla</button> <a class="btn" href="#/enpiectl">🧪 Juego en prueba: 🧍 El último en pie</a> <a class="btn" href="#/carreractl">🧪 Juego en prueba: 🏎️ El Gran Premio</a></p>`; // el QR en pantalla también en el lobby (Cote, 10 dic: «en el panel del animador ya no está el QR en pantalla»)
+    <p class="ep-link"><button type="button" data-stage-qr>📱 QR en pantalla</button> <a class="btn" href="#/enpiectl">🧪 Juego en prueba: 🧍 El último en pie</a></p>`; // el QR en pantalla también en el lobby (Cote, 10 dic: «en el panel del animador ya no está el QR en pantalla»)
   const venue = open.theme || 'frida';
   const paint = async () => {
     const st = await api('GET', `/api/sessions/${open.id}/host/state`).catch((err) => (err.status === 404 ? 'cerrada' : null));
@@ -2406,6 +2406,7 @@ const GAME_INFO = (venue) => ({
   festival: { icon: '🎤', name: `El Festival de ${window.lugarCorto(venue)}`, href: '#/votoctl/festival' },
   objeto: { icon: '🗳️', name: 'El objeto más extraño', href: '#/votoctl/objeto' },
   desafio: { icon: '🏆', name: '¿Quién quiere ser ganador?', href: '#/desafioctl' },
+  carrera: { icon: '🏎️', name: 'El Gran Premio', href: '#/carreractl' }, // entre los juegos disponibles desde el 13 dic (Cote)
 });
 // Menú de juegos (pedido de Cote, 21 nov): tres botones grandes, «Manual», «Por sorteo» y «Por votación», y nada más;
 // al tocar uno se despliega lo de esa modalidad en su momento (Manual: los juegos para tocar; Por sorteo: cuántos juegos
@@ -2418,6 +2419,7 @@ function activitiesNav(current, opts = {}) {
     ['festival', '<a class="btn" data-game="festival" href="#/votoctl/festival"><span>🎤</span><b class="g-fest">El Festival</b></a>'],
     ['objeto', '<a class="btn" data-game="objeto" href="#/votoctl/objeto"><span>🗳️</span>El objeto más extraño</a>'],
     ['desafio', '<a class="btn" data-game="desafio" href="#/desafioctl"><span>🏆</span>¿Quién quiere ser ganador?</a>'],
+    ['carrera', '<a class="btn" data-game="carrera" href="#/carreractl"><span>🏎️</span>El Gran Premio</a>'],
   ];
   const more = [
     ['show', '<a class="btn" href="#/showctl"><span>⭐</span>Show</a>'],

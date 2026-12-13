@@ -396,8 +396,8 @@
   // Casillas de cada figura (las mismas de cc.html), para mostrar la figura en grande al elegirla (Cote, 24 nov)
   var FIGMASK = {"linea":31,"horizontal":31,"vertical":1082401,"diagonal":17043521,"dos-lineas":1023,"esquinas":17825809,"sello":99,"cruz":4357252,"marco":33080895,"cuadro":469440,"diamante":4539716,"piramide":32968704,"piramide-inv":4575,"reloj":32969183,"corazon":4685802,"estrella":18168804,"lleno":33554431,"a":18415150,"b":16301615,"c":32539711,"d":16303663,"e":32554047,"f":1096767,"g":33092671,"h":18415153,"i":32641183,"j":6594847,"k":18128177,"l":32539681,"m":18405233,"n":18667121,"o":15255086,"p":1097263,"q":23385646,"r":18136623,"s":33061951,"t":4329631,"u":33080881,"v":4539953,"w":18732593,"x":18157905,"y":4329809,"z":32575775};
   var FIG = { linea: 'Línea (cualquiera)', horizontal: 'Línea horizontal', vertical: 'Línea vertical', diagonal: 'Diagonal', 'dos-lineas': 'Dos líneas', esquinas: 'Cuatro esquinas', sello: 'Sello (2×2 en una esquina)', cruz: 'Cruz', marco: 'Marco', cuadro: 'Cuadro central', diamante: 'Diamante', piramide: 'Pirámide', 'piramide-inv': 'Pirámide invertida', reloj: 'Reloj de arena', corazon: 'Corazón', estrella: 'Estrella', lleno: 'Cartón lleno' };
-  var GAMES = { bingo: ['🎱', 'Bingo'], rosco: ['🎡', 'El Rosko'], festival: ['🎤', 'El Festival de ' + SHORT[VENUE]], objeto: ['🗳️', 'El objeto más extraño'], desafio: ['🏆', '¿Quién quiere ser ganador?'] };
-  var GVC = { bingo: '#ff2e93', rosco: '#9b6bff', festival: '#ffc400', objeto: '#19d6b0', desafio: '#ff7a1a' };
+  var GAMES = { bingo: ['🎱', 'Bingo'], rosco: ['🎡', 'El Rosko'], festival: ['🎤', 'El Festival de ' + SHORT[VENUE]], objeto: ['🗳️', 'El objeto más extraño'], desafio: ['🏆', '¿Quién quiere ser ganador?'], carrera: ['🏎️', 'El Gran Premio'] };
+  var GVC = { bingo: '#ff2e93', rosco: '#9b6bff', festival: '#ffc400', objeto: '#19d6b0', desafio: '#ff7a1a', carrera: '#e5413a' };
   var offset = 0;
   var cv = $('cv'); var view = $('view'); var vid = $('vid'); var tap = $('tap'); var perShown = ''; // texto del GC PER que está puesto
   // ---------- Diseño nuevo (pedido de Cote, 22 nov) ----------
@@ -1015,10 +1015,10 @@
       last = sig;
       var o = '';
       var n = ready ? g.list.length + 1 : g.list.length;
-      if (ready) { o += '<div class="abs g-title fit">' + tv('🎲 ', '') + 'Sorteo del ' + n + '.º juego</div><div class="abs d-pool" style="top:16rem"><ol class="rows">'; for (var i = 0; i < g.ready.pool.length; i++) o += '<li class="top fit">' + gname(g.ready.pool[i]) + '</li>'; o += '</ol></div>'; }
+      if (ready) { o += '<div class="abs g-title fit">' + tv('🎲 ', '') + 'Sorteo del ' + n + '.º juego</div><div class="abs d-pool" style="top:16rem"><ol class="rows">'; var many = g.ready.pool.length > 5; for (var i = 0; i < g.ready.pool.length; i++) o += '<li class="top fit"' + (many ? ' style="font-size:3.4rem;padding-top:.3rem;padding-bottom:.3rem"' : '') + '>' + gname(g.ready.pool[i]) + '</li>'; o += '</ol></div>'; } // con 6 juegos (El Gran Premio desde el 13 dic) la lista va más apretada para no tapar los casilleros
       else if (rolling) o += '<div class="abs g-title fit">' + tv('🎲 ', '') + 'Sorteo del ' + n + '.º juego</div><div class="abs big gold r-roll' + tv('', ' fit') + '" style="top:30rem">' + se('🎲 Sorteando…') + '</div>';
       else if (g.last) o += '<div class="abs g-title fit">' + tv('🎲 ', '') + 'El ' + n + '.º juego es</div><div class="abs d-win" style="top:22rem"><b class="big fit gold" style="display:block">' + gname(g.last.game) + '</b></div>';
-      o += '<div class="abs d-list" style="top:52rem"><ol class="rows rk">';
+      o += '<div class="abs d-list" style="top:' + (ready && g.ready.pool.length > 5 ? 60 : 52) + 'rem"><ol class="rows rk">';
       for (var k = 0; k < g.total; k++) o += '<li class="fit' + (g.list[k] ? '' : ' off') + '"><em>' + (k + 1) + '.º</em>' + (g.list[k] ? gname(g.list[k]) : tv('🔒', '—')) + '</li>';
       o += '</ol></div>';
       view.innerHTML = o;
@@ -1037,7 +1037,7 @@
       if (k === introShown) return;
       introShown = k;
       var sl = GI.slides(SHORT[VENUE])[k];
-      var o = '<div class="abs gv-head" style="top:4rem"><div class="g-sub" style="color:#ffc400;text-transform:uppercase">' + tv('📢 ', '') + 'Antes de votar · ' + (k + 1) + ' de 7</div><b class="big fit" style="display:block;font-size:' + tv('5.4', '6.6') + 'rem">' + tv(sl.icon + ' ', '') + h(sl.title) + '</b></div>' +
+      var o = '<div class="abs gv-head" style="top:4rem"><div class="g-sub" style="color:#ffc400;text-transform:uppercase">' + tv('📢 ', '') + 'Antes de votar · ' + (k + 1) + ' de 8</div><b class="big fit" style="display:block;font-size:' + tv('5.4', '6.6') + 'rem">' + tv(sl.icon + ' ', '') + h(sl.title) + '</b></div>' +
         '<div class="abs gi-art" style="top:16rem"><div style="width:36rem;margin:0 auto">' + GI.art(sl.key) + '</div></div><div class="abs" id="pvlines" style="top:41rem;bottom:32rem;text-align:left;overflow:hidden"><ul class="rows">';
       for (var i = 0; i < sl.lines.length; i++) o += '<li style="white-space:normal;font-size:3em">' + h(sl.lines[i]) + '</li>'; // en «em»: se achica junto con el recuadro si no cabe
       o += '</ul></div>' + qrFoot();
@@ -1049,7 +1049,7 @@
       if (!g) return;
       if (g.phase === 'intro') { paintIntro(); return; }
       introShown = -1;
-      var opts = g.options && g.options.length ? g.options : ['bingo', 'rosco', 'festival', 'objeto', 'desafio'];
+      var opts = g.options && g.options.length ? g.options : ['bingo', 'rosco', 'festival', 'objeto', 'desafio', 'carrera'];
       var top = se(g.phase === 'voting' ? (g.round === 2 ? '🗳️ Segunda vuelta' : '🗳️ Votación') : '🗳️ Resultado de la votación');
       var big = g.phase === 'done' && g.winner ? tv('🏆 ', '') + '¡Ganó ' + gname(g.winner) + '!' : g.phase === 'result' && g.empty ? 'Nadie votó' : g.phase === 'result' && g.runoff ? 'Nadie superó el 50%' : '¿Qué juego quieren jugar?';
       var line = g.phase === 'voting' ? 'Quedan <b class="gold">' + clock(g.until - now()) + '</b>' : g.phase === 'result' && g.runoff ? 'Segunda vuelta: ' + gname(g.runoff[0]) + ' ' + eY(gname(g.runoff[1])) + ' ' + gname(g.runoff[1]) : g.tie ? 'Empate en la segunda vuelta: se decidió por sorteo' : '';

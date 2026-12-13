@@ -1313,7 +1313,7 @@ agendaApi = require('./agenda.js')({ glosaHoy: (v) => lightApi.hoyOf(v), reloj: 
 // («que lo deje dentro de los juegos ya disponibles, porque el juego ya está terminado»)
 // Copia de eventos: todos los juegos, igual que en los locales (orden 12 de Code 0, pedido de Cote, 28 nov: «Quisiera que
 // estuvieran todos los juegos»; antes solo Bingo y ¿Quién quiere ser ganador?)
-const DRAW_GAMES = ['bingo', 'rosco', 'festival', 'objeto', 'desafio'];
+const DRAW_GAMES = ['bingo', 'rosco', 'festival', 'objeto', 'desafio', 'carrera']; // El Gran Premio desde el 13 dic (Cote: «agregar a los juegos disponibles»)
 db.gameDraw ||= { played: [], last: null };
 if (!db.gameDraw.rule2) { db.gameDraw.played = db.gameDraw.last ? [db.gameDraw.last.game] : []; db.gameDraw.rule2 = true; }
 const drawPub = () => ({ ...db.gameDraw, total: Math.max(db.gameDraw.total || 3, (db.gameDraw.list || []).length + 1), how: howOf(), free: howOf() === 'manual', undo: undefined, undoable: !!(db.gameDraw.undo || []).length, games: DRAW_GAMES, evento: EVENTO, ...(EVENTO ? { eventoNombre: eventoNombre() } : {}), venue: (Object.values(db.sessions)[0] || {}).theme || 'frida', now: Date.now() });
@@ -1357,6 +1357,7 @@ const startContest = (game) => {
 const startGame = (game) => {
   if (game === 'festival' || game === 'objeto') startContest(game);
   if (game === 'desafio') desafio.fresh();
+  if (game === 'carrera') carreraApi.fresh();
 };
 // Cada pestaña permite solo su forma de elegir
 const notFree = (res) => {
@@ -1374,7 +1375,7 @@ app.post('/api/gamedraw/free', requireAdmin, (req, res) => {
     startContest(game); // un concurso del mismo tipo sin ganador no se borra: tocarlo en el menú solo vuelve a su panel
     setStage('voto'); // las pantallas y los celulares pasan de inmediato al juego elegido
   }
-  if (game === 'desafio') startGame(game); // partida nueva si la anterior terminó; el panel lleva al sorteo del participante
+  if (game === 'desafio' || game === 'carrera') startGame(game); // partida nueva si la anterior terminó; el panel lleva al sorteo del participante
   if (game === 'bingo' && familyOf(db.stage) === 'bingo') cortinaJuego(); // la pantalla ya estaba en el bingo: igual se carga con la cortina
   db.gameDraw.seq = (db.gameDraw.seq || 0) + 1;
   save();
@@ -1458,7 +1459,7 @@ app.post('/api/gamedraw', requireAdmin, (_req, res) => {
 const GV_MS = 30000;
 // Presentación antes de votar (pedido de Cote, 21 nov): las reglas para el público y cada juego con su dibujo, una lámina
 // cada 10 s (public/gameintro.js); el animador puede adelantar («Siguiente») o iniciar la votación cuando quiera
-const INTRO_MS = 10000; const INTRO_LAST = 6; // reglas, los 5 juegos y «¡A votar!»
+const INTRO_MS = 10000; const INTRO_LAST = 7; // reglas, los 6 juegos (El Gran Premio desde el 13 dic) y «¡A votar!»
 // Paso a paso (pedido de Cote, 24 nov: «que las maneje el animador, para que sea fluido»): ya no avanzan solas
 const introStep = (g) => (g.intro ? Math.min(INTRO_LAST, g.intro.step || 0) : 0);
 function gvBlank() {

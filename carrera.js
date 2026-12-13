@@ -547,5 +547,8 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     return res.json(pub('', true));
   });
 
-  return { HORSES, CFG, lastNow: () => { const s = g(); return s.phase === 'race' ? lastOf(s, Date.now()) : null; } };
+  // Elegido en el menú de juegos (Manual, sorteo o votación; Cote, 13 dic: «agregar a los juegos disponibles el Gran
+  // Premio»): si el juego anterior ya terminó, queda uno nuevo en blanco con la misma configuración; uno en curso no se borra
+  const fresh = () => { const s = g(); if (s.phase === 'done') { db.carrera = blank(s.cfg); clearInterval(runTimer); runTimer = null; } };
+  return { HORSES, CFG, fresh, lastNow: () => { const s = g(); return s.phase === 'race' ? lastOf(s, Date.now()) : null; } };
 };
