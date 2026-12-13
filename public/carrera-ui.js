@@ -81,6 +81,20 @@
     }
   };
 
+  // El largo de una vuelta del carril y la «forma de la curva» a la fracción f: en el vértice de cada curva -1 (adentro),
+  // a la entrada y la salida +1 (afuera) y en la recta se apaga de a poco: es el lacito de la trazada (Cote, 13 dic)
+  const lapLen = (q) => { const r = q.r; return 2 * (q.x1 - q.x0 - 2 * r) + 2 * (q.y1 - q.y0 - 2 * r) + 2 * Math.PI * r; };
+  const curveShape = (q, f) => {
+    const { x0, y0, x1, y1, r } = q; const hs = x1 - x0 - 2 * r; const vs = y1 - y0 - 2 * r; const arc = (Math.PI / 2) * r;
+    const total = lapLen(q); const d = (((f % 1) + 1) % 1) * total; if (arc <= 0) return 0;
+    const centers = [hs / 2 + arc / 2, hs / 2 + arc + vs + arc / 2, hs / 2 + 2 * arc + vs + hs + arc / 2, hs / 2 + 3 * arc + 2 * vs + hs + arc / 2];
+    let best = Infinity; for (const c of centers) { const x = Math.min(Math.abs(d - c), total - Math.abs(d - c)); if (x < best) best = x; }
+    const x = best / (arc / 2);
+    if (x <= 1) return -Math.cos(Math.PI * x);
+    if (x < 2.2) return 0.5 * (1 + Math.cos((Math.PI * (x - 1)) / 1.2));
+    return 0;
+  };
+
   // ---------- La pista dibujada (fija: solo al abrir y al cambiar el tamaño) ----------
   // Asfalto, pianos rojos y blancos en las curvas, los carriles y la meta a cuadros. Plana (Cote: sin perspectiva).
   const drawTrack = (ctx, g, venue) => {
@@ -247,20 +261,57 @@
         if (np !== s.p) moving = true;
         s.p = np;
       }
-      paint(goal);
+      if (paint(goal, dt, run)) moving = true;
       if (moving || run || (st.phase === 'race' && !st.run.fin)) raf = requestAnimationFrame(frame);
     };
-    const paint = (goal) => {
+    const paint = (goal, dt, run) => {
+      dt = dt || 0;
       fctx.clearRect(0, 0, g.W, g.H);
-      if (tbMode(st)) { paintTb(goal); return; }
+      if (tbMode(st)) { paintTb(goal); return false; }
       const list = st.horses.filter((h) => goal[h.horse] != null);
       const leadH = st.phase === 'race' && list.length ? list.slice().sort((a, b) => b.d - a.d)[0].horse : null;
       const M = meta(); const V = laps();
-      const drawn = list.map((h) => {
-        const s = cars[h.horse]; let f = (s.p / M) * V; f = f >= V ? 0 : f - Math.floor(f);
-        return { h, p: pointAt(laneRect(g, h.horse), f) };
-      });
       const wpx = g.lw * (mode === 'phone' ? 1.05 : 0.95);
+      const racing = !!run && st.phase === 'race'; // solo mientras corren (no en la cuenta regresiva)
+      let settling = false;
+      // La trazada (Cote, 13 dic: «que se crucen… que se peguen atrás y pasen por la derecha… el lacito en las curvas…
+      // ponerle un poco de color»). Solo se ve: quién va adelante lo sigue diciendo el servidor. Cada auto tiene un carril
+      // que se mueve de a poco: con espacio se cierra hacia adentro; si alcanza al de adelante en su carril, sale por la
+      // derecha (hacia afuera; si no hay espacio, por la izquierda), lo pasa y vuelve a cerrarse delante de él; y solo, sin
+      // nadie cerca, hace el lacito en cada curva (abierto a la entrada, adentro en el vértice, abierto a la salida).
+      // Fuera de la carrera vuelven de a poco a su carril de siempre.
+      const mid = laneRect(g, 2); const ppt = (lapLen(mid) * V) / M; const Lc = ((66 / 26) * wpx) / (ppt || 1); // largo de un auto, en toques
+      host._crLc = Lc;
+      const cs = list.map((h) => { const s = cars[h.horse]; if (s.ln == null) { s.ln = h.horse; s.cut = 0; s.yaw = 0; s.cool = 0; } return { h, s }; });
+      const busy = (a, lane, win, skip) => cs.some((o) => o !== a && o !== skip && Math.abs(o.s.p - a.s.p) < win * Lc && Math.abs(o.s.ln - lane) < 1.05);
+      for (const a of cs) {
+        const s = a.s; let tgt = s.tl != null ? s.tl : a.h.horse; s.cool = Math.max(0, (s.cool || 0) - dt);
+        if (!racing) tgt = a.h.horse;
+        else if (s.p > 0) {
+          const ahead = cs.find((o) => o !== a && o.s.p > s.p && o.s.p - s.p < 1.7 * Lc && Math.abs(o.s.ln - s.ln) < 1.05);
+          if (ahead) {
+            const b = Math.round(ahead.s.ln); const r = Math.min(4, b + 1); const l = Math.max(0, b - 1);
+            if (r > ahead.s.ln + 0.5 && !busy(a, r, 1.3, ahead)) tgt = r; else if (l < ahead.s.ln - 0.5 && !busy(a, l, 1.3, ahead)) tgt = l;
+            s.cool = 0.9;
+          } else if (!s.cool && Math.abs(s.ln - tgt) < 0.15 && Math.round(s.ln) > 0 && !busy(a, Math.round(s.ln) - 1, 1.8)) { tgt = Math.round(s.ln) - 1; s.cool = 1.2; }
+        }
+        s.tl = tgt;
+        const before = s.ln; s.ln += (tgt - s.ln) * Math.min(1, dt * (racing ? 2.6 : 3.5));
+        if (Math.abs(tgt - s.ln) > 0.01) settling = true; else s.ln = tgt;
+        a.dl = dt > 0 ? (s.ln - before) / dt : 0;
+      }
+      const drawn = cs.map((a) => {
+        const { h, s } = a; let f = (s.p / M) * V; f = f >= V ? 0 : f - Math.floor(f);
+        const alone = racing && !cs.some((o) => o !== a && Math.abs(o.s.p - s.p) < 1.5 * Lc && Math.abs(o.s.ln - s.ln) < 2.6);
+        const want = alone ? 1.1 * curveShape(mid, f) : 0; const prev = s.cut || 0;
+        s.cut = prev + (want - prev) * Math.min(1, dt * 5); if (Math.abs(s.cut) > 0.01) settling = true; else if (!racing) s.cut = 0;
+        const lane = Math.max(0, Math.min(4, s.ln + s.cut));
+        const p = pointAt(laneRect(g, lane), f);
+        // el auto se inclina hacia donde va mientras cambia de carril
+        const side = ((a.dl || 0) + (dt > 0 ? (s.cut - prev) / dt : 0)) * g.lw; const fwd = Math.max(1, (s.u || 0) * ppt);
+        const yaw = racing ? Math.max(-0.5, Math.min(0.5, Math.atan2(side, fwd))) : 0; s.yaw = (s.yaw || 0) + (yaw - (s.yaw || 0)) * Math.min(1, dt * 8);
+        return { h, p: { ...p, h: p.h + s.yaw } };
+      });
       // Roces: los dos autos se tocan (se acercan un poco de lado) y saltan chispas entre ellos, alrededor de 1 s
       const now = snow(); const sparks = [];
       for (const rc of (st.phase === 'race' && st.run && st.run.roces) || []) {
@@ -271,7 +322,7 @@
         A.p = { ...A.p, x: A.p.x + dx * k, y: A.p.y + dy * k }; B.p = { ...B.p, x: B.p.x - dx * k, y: B.p.y - dy * k };
         sparks.push({ x: (A.p.x + B.p.x) / 2, y: (A.p.y + B.p.y) / 2, age, seed: rc.at % 997 });
       }
-      for (const { h, p } of drawn) drawCar(fctx, p.x, p.y, p.h, carSprite(h.color, h.horse + 1, wpx, fdpr), { glow: st.phase === 'race' ? (h.barra || 0) / 25 : 0, turbo: h.turbo });
+      for (const { h, p } of drawn.slice().sort((a, b) => cars[a.h.horse].p - cars[b.h.horse].p)) drawCar(fctx, p.x, p.y, p.h, carSprite(h.color, h.horse + 1, wpx, fdpr), { glow: st.phase === 'race' ? (h.barra || 0) / 25 : 0, turbo: h.turbo }); // el que va adelante, encima
       const drawSparks = () => { for (const sp of sparks) { // chispas: rayitas amarillas y blancas que salen del punto de contacto (encima de todo)
         const n = 9; const len = g.lw * (0.55 + 0.7 * (sp.age / 1100)); fctx.save(); fctx.lineCap = 'round'; fctx.lineWidth = Math.max(2, g.lw * 0.1);
         for (let i = 0; i < n; i++) {
@@ -281,8 +332,9 @@
         }
         fctx.restore();
       } };
-      if (mode === 'phone') { drawSparks(); return; }
+      if (mode === 'phone') { drawSparks(); return settling; }
       paintTags(drawn, leadH); drawSparks();
+      return settling;
     };
     // La carrera de desempate: todos los empatados, autos pequeños repartidos en carriles finos, 3 vueltas hasta la meta
     // (Cote: «por lo menos tres vueltas, igual que las otras»); el que va adelante con brillo dorado y los primeros con su
