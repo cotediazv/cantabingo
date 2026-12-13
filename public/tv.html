@@ -543,14 +543,16 @@
     }
     paso();
   }
+  var verTv = '';
   function cargar() {
     var x = new XMLHttpRequest();
-    x.open('GET', '/api/prog/tv/datos?t=' + Date.now());
+    // Con la versión que ya tiene: si nada cambió, la respuesta es chiquita y no se vuelve a dibujar (Cote, 13 dic: «mucho más en tiempo real»)
+    x.open('GET', '/api/prog/tv/datos?t=' + Date.now() + (verTv ? '&v=' + verTv : ''));
     x.setRequestHeader('x-tv', K);
     x.onload = function () {
       if (x.status === 401) { $('err').textContent = 'Este link no tiene la clave correcta. Cópialo de nuevo desde Programación.'; $('err').style.display = 'block'; return; }
       if (x.status !== 200) return;
-      try { pintar(JSON.parse(x.responseText)); } catch (e) {}
+      try { var j = JSON.parse(x.responseText); if (j.igual) return; verTv = j.v || ''; pintar(j); } catch (e) {}
     };
     x.send();
   }
@@ -560,7 +562,8 @@
   setTimeout(ajustar, 3000);
   setInterval(reloj, 15000);
   // Con una lámina fija pregunta cada 5 s, para que el cambio de lámina llegue rápido
-  (function ciclo() { setTimeout(function () { cargar(); ciclo(); }, (presActual && presFija) || libreAct ? 5000 : 20000); })();
+  // Cada 2 s: la respuesta trae todo solo cuando algo cambió en la planilla o en Programación
+  (function ciclo() { setTimeout(function () { cargar(); ciclo(); }, 2000); })();
   setTimeout(function () { location.reload(); }, 6 * 3600 * 1000);
   // Versión nueva publicada: la tele se recarga sola (Cote, 11 dic: «sin que él tenga que hacer nada»). Cada minuto mira
   // la marca de la página en el servidor; si cambió (y el servidor responde bien), recarga.
