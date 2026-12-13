@@ -1069,7 +1069,7 @@
 
   // ---------- Panel del animador ----------
   const CFG_LABELS = [
-    ['apuestaSeg', 'Tiempo para elegir o cambiar de piloto (segundos; 0 = sin reloj)'], ['largadaToques', 'Largada desde la 2.ª carrera: ventaja por cada puesto mejor en la anterior (toques; 0 = todos juntos)'], ['ventajaSeg', 'Además, el que ganó la anterior parte antes (segundos; 0 = no)'], ['metaToques', 'Largo de la carrera (toques del piloto; 720 ≈ un minuto tocando 10 a 12 veces por segundo)'], ['vueltas', 'Vueltas a la pista en cada carrera'], ['topeSeg', 'Tope de seguridad de cada carrera (segundos; 0 = sin tope)'],
+    ['apuestaSeg', 'Tiempo para elegir o cambiar de piloto (segundos; 0 = sin reloj)'], ['largadaToques', 'Largada desde la 2.ª carrera: ventaja por cada puesto mejor en la anterior (toques; 0 = todos juntos)'], ['ventajaSeg', 'Además, el que ganó la anterior parte antes (segundos; 0 = no)'], ['metaToques', 'Largo de la carrera (toques del piloto; 550 ≈ un minuto con el tope de 9 por segundo)'], ['topePiloto', 'Tope de toques por segundo del piloto (0 = sin tope propio)'], ['vueltas', 'Vueltas a la pista en cada carrera'], ['topeSeg', 'Tope de seguridad de cada carrera (segundos; 0 = sin tope)'],
     ['barraPct', 'Potencia del público: máximo (%)'], ['barraToques', 'Potencia del público: toques por segundo por persona del equipo para el máximo'],
     // sin el golpe de turbo (Cote, 13 dic): ya no se ajusta desde el panel
   ];
@@ -1161,6 +1161,7 @@
   // El piloto: un botón grande «¡CORRE!» con sus toques por segundo. El público: elige su equipo (se puede cambiar entre
   // carreras) y, durante la carrera, toca para darle barra; los mismos toques juntan para el turbo de su piloto.
   let pShown = ''; let busy = false; let taps = 0; let sent = -1; let tapRace = ''; let tapTimer = 0; let pst = null; let fan = null;
+  let lastPilot = 0; // la hora del último toque del piloto que contó
   const fingers = new Map(); // los dedos apoyados en la pantalla (el piloto, un dedo a la vez)
   let hits = []; let phip = null; let fastT = 0; let lastSend = 0; let roceSeen = 0;
   let tbTaps = 0; let tbSent = -1; let tbKey = ''; // la carrera de desempate del público (solo los empatados)
@@ -1288,6 +1289,9 @@
         const now0 = Date.now(); for (const [id, at] of fingers) if (now0 - at > 1500) fingers.delete(id);
         const other = fingers.size > 0; fingers.set(e.pointerId, now0);
         if (tap.hasAttribute('data-tap') && other) return;
+        // y con su tope de toques por segundo (Code 0, 13 dic: con dos pulgares alternados igual se llegaba a 12-16): no cuenta un toque muy pegado al anterior
+        const tp = pst && pst.cfg && pst.cfg.topePiloto;
+        if (tap.hasAttribute('data-tap') && tp > 0) { if (now0 - lastPilot < 1000 / tp - 3) return; lastPilot = now0; }
         if (!pst || !pst.run || snow() < myStart() || pst.run.fin) return;
         taps++; hits.push(Date.now());
         tap.classList.remove('hit'); void tap.offsetWidth; tap.classList.add('hit');

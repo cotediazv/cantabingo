@@ -62,7 +62,8 @@ const parseTabla = (txt) => {
 const CFG = {
   apuestaSeg: 30, // tiempo para elegir o cambiar de equipo antes de cada carrera (0 = sin reloj: cierra el animador al largar)
   topeSeg: 0, // tope de seguridad de cada carrera en segundos (0 = sin tope: gana el primero que llega a la meta)
-  metaToques: 450, // las 3 vueltas en toques (Cote, 13 dic: «Son tres vueltas que aproximadamente tienen que durar un minuto»): con UN dedo (unos 6,5 toques por segundo) y la potencia del público (+15 % en promedio), 6,5 × 1,15 × 60 ≈ 450
+  metaToques: 550, // las 3 vueltas en toques (Cote, 13 dic: «Son tres vueltas que aproximadamente tienen que durar un minuto»): con el tope del piloto (9 toques por segundo) y la potencia del público (+15 % en promedio), 9 × 1,15 × 55 ≈ 550
+  topePiloto: 9, // tope de toques por segundo del piloto (Code 0, 13 dic: con dos pulgares alternados se llega a 12-16 y la carrera dura 30 s; 0 = sin tope propio, queda el general de 16)
   vueltas: 3, // vueltas a la pista en esa distancia (más vueltas = los autos se ven más rápidos)
   cuerpoToques: 10, // un largo de auto = 10 toques (medida del turbo)
   barraPct: 25, // Cote: «la barra» da hasta un 25 % de potencia extra
@@ -78,10 +79,10 @@ const CFG = {
   largadaToques: 6, // Cote, 13 dic: desde la 2.ª carrera largan en el orden en que llegaron; cada puesto mejor parte estos toques más adelante
   tabla: TABLA, // los puntos por lugar de cada carrera
 };
-const LIM = { apuestaSeg: [0, 300], topeSeg: [0, 600], metaToques: [Number(process.env.CARRERA_MIN_META) || 60, 2000] /* más corta solo en las pruebas */, barraPct: [0, 100], barraToques: [1, 20], vueltas: [1, 10], cuerpoToques: [1, 50], turboToques: [5, 1000], turboPorPersona: [1, 200], desempateToques: [10, 500], turboCuerpos: [0, 10], turboSeg: [1, 10], turbosPorCarrera: [0, 5], ventajaSeg: [0, 10], largadaToques: [0, 50] };
+const LIM = { apuestaSeg: [0, 300], topeSeg: [0, 600], metaToques: [Number(process.env.CARRERA_MIN_META) || 60, 2000] /* más corta solo en las pruebas */, topePiloto: [0, 30], barraPct: [0, 100], barraToques: [1, 20], vueltas: [1, 10], cuerpoToques: [1, 50], turboToques: [5, 1000], turboPorPersona: [1, 200], desempateToques: [10, 500], turboCuerpos: [0, 10], turboSeg: [1, 10], turbosPorCarrera: [0, 5], ventajaSeg: [0, 10], largadaToques: [0, 50] };
 
 module.exports = function carrera({ sidOf = () => '', placeOf = () => '', roscoBusy = () => false, app, db, save, requireAdmin, fail, setStage, festejo = () => {}, findPlayer, playersOf = () => ({}), notify = () => {}, venue = () => 'frida' }) {
-  const blank = (cfg) => ({ sid: sidOf(), tb3: true, r13: true, r13b: true, r13c: true, r13d: true, rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, betsUntil: 0, run: null, results: [], champion: null, best: null, reveal: null, tb: null, cfg: fixCfg({ ...CFG, ...(cfg || {}) }) });
+  const blank = (cfg) => ({ sid: sidOf(), tb3: true, r13: true, r13b: true, r13c: true, r13d: true, r13e: true, rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, betsUntil: 0, run: null, results: [], champion: null, best: null, reveal: null, tb: null, cfg: fixCfg({ ...CFG, ...(cfg || {}) }) });
   // Juegos guardados con la versión de las apuestas: se quedan con la configuración nueva
   const fixCfg = (c) => { const o = {}; for (const k of Object.keys(CFG)) o[k] = c[k] != null ? c[k] : CFG[k]; if (!parseTabla(o.tabla)) o.tabla = TABLA; return o; };
   const g = () => {
@@ -97,6 +98,7 @@ module.exports = function carrera({ sidOf = () => '', placeOf = () => '', roscoB
     // Una vez: carreras de un minuto a la velocidad real (Cote, 13 dic: «ideal que durara un minuto»)
     if (!s.r13c) { s.r13c = true; if (s.cfg && s.cfg.metaToques === 400) s.cfg.metaToques = CFG.metaToques; }
     // Una vez: la final de 3 pilotos (podio 400 · 250 · 100 en la final) y la carrera calibrada a un dedo (Cote por Code 0, 13 dic)
+    if (!s.r13e) { s.r13e = true; if (s.cfg && s.cfg.metaToques === 450) s.cfg.metaToques = CFG.metaToques; } // con el tope del piloto (9 por segundo) la meta pasa a 550
     if (!s.r13d) { s.r13d = true; if (s.cfg) { if (s.cfg.tabla === TABLA_13DIC) s.cfg.tabla = TABLA; if (s.cfg.metaToques === 720 || s.cfg.metaToques === 400) s.cfg.metaToques = CFG.metaToques; } }
     // Una vez: sin golpe de turbo y la potencia del público calibrada a 10 toques por segundo (Cote, 13 dic)
     if (!s.r13b) { s.r13b = true; if (s.cfg) { s.cfg.turbosPorCarrera = 0; if (s.cfg.barraToques === 4) s.cfg.barraToques = CFG.barraToques; } }
@@ -348,7 +350,7 @@ module.exports = function carrera({ sidOf = () => '', placeOf = () => '', roscoB
     const myTeam = token ? (run && run.sup[token] != null ? run.sup[token] : s.team[token] != null ? s.team[token] : null) : null;
     return {
       test: true, rev: s.rev, gen: s.gen, venue: venue(), phase: s.phase, race: s.race, races: s.races || racesOf(s.riders.length), now,
-      start: START, cfg: host ? c : { topeSeg: c.topeSeg, turboToques: c.turboToques, turboPorPersona: c.turboPorPersona, turboCuerpos: c.turboCuerpos, cuerpoToques: c.cuerpoToques, turbosPorCarrera: c.turbosPorCarrera, ventajaSeg: c.ventajaSeg, barraPct: c.barraPct, barraToques: c.barraToques, vueltas: c.vueltas },
+      start: START, cfg: host ? c : { topeSeg: c.topeSeg, topePiloto: c.topePiloto, turboToques: c.turboToques, turboPorPersona: c.turboPorPersona, turboCuerpos: c.turboCuerpos, cuerpoToques: c.cuerpoToques, turbosPorCarrera: c.turbosPorCarrera, ventajaSeg: c.ventajaSeg, barraPct: c.barraPct, barraToques: c.barraToques, vueltas: c.vueltas },
       row: s.riders.length ? rowOf(s, next) : [], // los puntos por lugar de la carrera que viene (o la que corre)
       horses, betsUntil: s.phase === 'bets' ? s.betsUntil : 0, betsOpen: s.phase === 'bets' && (!s.betsUntil || now < s.betsUntil),
       inTeams: Object.keys(s.team).length, people: players.length,
@@ -465,7 +467,9 @@ module.exports = function carrera({ sidOf = () => '', placeOf = () => '', roscoB
     const cap = Math.ceil(((now - t0) / 1000) * MAX_RATE) + 3;
     const n = Math.max(0, Math.floor(Number(b.n) || 0));
     if (rider) {
-      const prev = run.taps[token] || 0; run.taps[token] = Math.max(prev, Math.min(n, cap));
+      const tp = cfgOf(s).topePiloto; // el piloto, con su propio tope desde su largada (Code 0, 13 dic)
+      const capP = tp > 0 ? Math.ceil(((now - t0) / 1000) * Math.min(tp, MAX_RATE)) + 3 : cap;
+      const prev = run.taps[token] || 0; run.taps[token] = Math.max(prev, Math.min(n, capP));
       const delta = run.taps[token] - prev;
       // los toques que hizo de verdad, para su tarjeta (el auto avanza con el tope de 16 por segundo)
       const rr = run.rr || (run.rr = {}); const raw = run.raw || (run.raw = {}); const rd = Math.min(n, (raw[token] || 0) + 200) - (raw[token] || 0);
