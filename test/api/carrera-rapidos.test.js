@@ -39,3 +39,29 @@ test('El Gran Premio: la tarjeta del piloto muestra sus toques reales; el auto, 
     await host('stop');
   } finally { await srv.stop(); }
 });
+
+test('El Gran Premio: el piloto tiene su tope de toques por segundo (9; 0 = el general de 16)', async () => {
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
+  try {
+    const { sid } = await srv.openRoom({ theme: 'kennedy', count: 10 });
+    for (const n of ['ANA', 'BETO', 'CATA']) await srv.join(sid, n, 'PRUEBA');
+    const host = (action, extra = {}) => srv.admin.post('/api/carrera/host', { action, ...extra });
+    const run = async (tope) => {
+      await host('new'); let st = await host('cfg', { cfg: { metaToques: 2000, apuestaSeg: 0, topePiloto: tope } });
+      assert.equal(st.cfg.topePiloto, tope);
+      st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
+      st = await host('open'); st = await host('go');
+      await wait(Math.max(0, st.run.start - st.now) + 2000);
+      const tok = st.horses[0].token;
+      const pub = await srv.ok('GET', `/api/carrera?sid=${sid}&token=${tok}`);
+      assert.equal(pub.cfg.topePiloto, tope, 'el celular conoce el tope');
+      const r = await srv.ok('POST', '/api/carrera/tap', { sid, token: tok, n: 60 });
+      await host('stop');
+      return r.taps;
+    };
+    const con9 = await run(9);
+    assert.ok(con9 <= 2.2 * 9 + 3 && con9 >= 18, `con tope 9, unos 2 s × 9 (${con9})`);
+    const sin = await run(0);
+    assert.ok(sin > con9 + 5, `sin tope propio queda el general de 16 (${sin})`);
+  } finally { await srv.stop(); }
+});

@@ -193,7 +193,7 @@ test('El Gran Premio: equipos, barra, puntos por lugar, piloto campeón y ganado
 test('El Gran Premio: la tabla de puntos se cambia en el panel y la carrera termina sola en la meta', async () => {
   const host = (action, extra = {}) => srv.admin.post('/api/carrera/host', { action, ...extra });
   await host('new');
-  let st = await host('cfg', { cfg: { metaToques: 20, apuestaSeg: 0, tabla: '500, 300, 100 / 700,400,200 / 2.000' } });
+  let st = await host('cfg', { cfg: { metaToques: 20, apuestaSeg: 0, topePiloto: 0, tabla: '500, 300, 100 / 700,400,200 / 2.000' } });
   assert.equal(st.cfg.tabla, '500,300,100 / 700,400,200 / 2000');
   assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'cfg', cfg: { tabla: 'hola' } })).status, 400);
   st = await okAll(host);
