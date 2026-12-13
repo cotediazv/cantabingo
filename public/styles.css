@@ -4494,3 +4494,18 @@ body.cr-on .venue-mark.vm-obs { top: calc(var(--cr-it, 0px) + 1vh); right: calc(
 body.obs:not(.full) #rf .rf-picked { position: absolute; grid-area: auto; left: 5vh; right: 5vh; top: 15vh; z-index: 2; display: grid; grid-template-columns: max-content max-content; justify-content: space-between; align-items: start; gap: 1.4vh 4vh; margin: 0; pointer-events: none; }
 body.obs:not(.full) #rf .rf-picked > span { grid-column: 1; justify-self: start; max-width: calc(50vw - 9vh); }
 body.obs:not(.full) #rf .rf-picked > span:nth-child(even) { grid-column: 2; justify-self: end; }
+/* El Gran Premio: la lámina «Así se juega» (Cote, 13 dic, por Duet: el texto que aprobó en su tele). Arriba a la izquierda
+   el nombre y «Así se juega», arriba a la derecha el QR (sin «Escanea…»: «ya jugó un bingo, ya jugó rosco»); dos columnas,
+   «Los pilotos» (con el premio) y «El público» */
+.cr-hd .cr-qr { align-self: center; margin-left: auto; padding: .8vh; } .cr-hd .cr-qr .qr { width: 12vh; height: 12vh; }
+.cr-how.cr-lam { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3vw; padding: 2vh 2vw; }
+.cr-lam small { display: block; font-family: var(--t-disp, sans-serif); font-size: 3.2vh; font-weight: 900; letter-spacing: .06em; color: #f4bf5a; text-transform: uppercase; }
+.cr-lam ol { margin: 1.2vh 0 0; padding-left: 2.6vh; } .cr-lam li { font-size: 2.4vh; line-height: 1.3; margin-bottom: 1vh; padding-left: .4vh; }
+.cr-lam li::marker { font-family: var(--t-disp, sans-serif); font-weight: 900; color: #f4bf5a; }
+.cr-premio { margin: 1.6vh 0 0; padding: 1vh 1.4vh; font-size: 2.4vh; font-weight: 800; color: #0c0b12; background: #f4bf5a; display: inline-block; }
+.cr-tag.lar { background: #e7e3f4; color: #0c0b12; }
+@media (orientation: portrait) {
+  .cr-how.cr-lam { grid-template-columns: minmax(0, 1fr); gap: 1.6vh; padding: 1.4vh 3vw; }
+  .cr-lam small { font-size: 2vh; } .cr-lam li { font-size: 1.55vh; margin-bottom: .6vh; } .cr-premio { font-size: 1.55vh; margin-top: .8vh; }
+  .cr-hd .cr-qr { margin-left: 0; } .cr-hd .cr-qr .qr { width: 9vh; height: 9vh; }
+}

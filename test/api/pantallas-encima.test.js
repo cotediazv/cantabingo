@@ -1,5 +1,6 @@
 // Nada encima de otra cosa en pantalla (pedidos de Cote, 13 dic):
-// 1) El Gran Premio, antes de la primera carrera: «Escanea el código QR con tu celular» no tapa «Así se juega».
+// 1) El Gran Premio, antes de la primera carrera: el QR no tapa «Así se juega» (desde la lámina del 13 dic, el QR va arriba
+//    a la derecha y sin texto).
 // 2) Sorteo de concursantes de El Rosko en el GC de OBS: los que ya salieron van a los costados, no arriba al centro
 //    («en el centro arriba no me tapen, porque normalmente es la cara del animador»).
 // Mira las pantallas en un navegador de verdad; si no hay navegador (p. ej. en GitHub), la prueba se salta.
@@ -34,8 +35,12 @@ test('El Gran Premio: el QR no tapa «Así se juega»', async (t) => {
   for (const [w, h] of [[1920, 1080], [1280, 720], [1080, 1920]]) {
     const pg = await browser.newPage({ viewport: { width: w, height: h } });
     await pg.goto(`${s.url}/?mudo=1#/tablero`); await pg.waitForSelector('#cr .cr-how li'); await sleep(800);
-    const [how] = await caja(pg, '#cr .cr-how'); const [qr] = await caja(pg, '#cr .cr-qr');
-    assert.ok(how.b <= qr.t + 1, `${w}x${h}: las instrucciones terminan en ${how.b} y el QR empieza en ${qr.t}`);
+    const [how] = await caja(pg, '#cr .cr-how'); const qrs = await caja(pg, '#cr .cr-qr'); const [mid] = await caja(pg, '#cr .cr-mid');
+    // la lámina del 13 dic: el QR arriba a la derecha (uno solo, sin «Escanea…»), sin tocar la lámina, y la lámina cabe
+    assert.equal(qrs.length, 1); const qr = qrs[0];
+    assert.ok(qr.b <= how.t + 1 || qr.r <= how.l + 1, `${w}x${h}: el QR (${JSON.stringify(qr)}) toca la lámina (${JSON.stringify(how)})`);
+    assert.ok(how.b <= mid.b + 1, `${w}x${h}: la lámina se sale (${how.b} > ${mid.b})`);
+    assert.equal(await pg.evaluate(() => /Escanea/.test(document.querySelector('#cr').textContent)), false, 'sin «Escanea el código QR»');
     await pg.close();
   }
 });
