@@ -554,5 +554,13 @@ test('tele: modo libre muestra lo de la planilla a pantalla completa', async () 
     assert.equal(l.v, 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/preview');
     l = await ver('"libre","https://ejemplo.cl/v/show.mp4"');
     assert.equal(l.tipo, 'video');
+    // Más en tiempo real (Cote, 13 dic): con la misma versión la respuesta es chiquita; un cambio en Mostrar se ve en ~2 s
+    const r1 = await (await j('GET', '/api/prog/tv/datos')).json();
+    assert.ok(r1.v && r1.dias);
+    assert.deepEqual(await (await j('GET', `/api/prog/tv/datos?v=${r1.v}`)).json(), { v: r1.v, igual: true });
+    fila = '"calendario con pendientes",""';
+    await new Promise((r) => setTimeout(r, 2200));
+    const r2 = await (await j('GET', `/api/prog/tv/datos?v=${r1.v}`)).json();
+    assert.notEqual(r2.v, r1.v); assert.equal(r2.lado, true); assert.equal(r2.libre, null);
   } finally { mock.close(); }
 });
