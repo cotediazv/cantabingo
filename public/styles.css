@@ -4520,3 +4520,16 @@ body.obs:not(.full) #rf .rf-picked > span:nth-child(even) { grid-column: 2; just
 #an-howto .cr-howp b { display: inline; font-family: inherit; font-size: inherit; line-height: inherit; text-transform: none; margin: 0; font-weight: 800; }
 #an-howto .cr-howp li.h { margin-top: 10px; }
 #an-howto .an-card:has(.cr-howp) { max-height: 100%; overflow-y: auto; padding-top: 16px; }
+
+/* El Gran Premio: el podio de cada carrera antes del eliminado (Cote por Duet, 13 dic): 1.º al medio, 2.º y 3.º a los lados y abajo el 4.º */
+.cr-rpod { background: #0c0b12; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--c) 30%, #0c0b12) 0%, #0c0b12 72%); }
+.cr-rpod > small { margin-bottom: 2vh; font-size: 3.4vh; color: #f4bf5a; }
+.cr-rpod .cr-podio { animation: none; }
+.cr-rpod .cr-who b { display: block; margin: 0; font-size: 5vh; text-shadow: none; } .cr-rpod .cr-step.p1 .cr-who b { font-size: 6.4vh; }
+.cr-rpod .cr-who span { font-size: 3.4vh; } .cr-rpod .cr-step.p1 .cr-who span { font-size: 4.2vh; }
+.cr-rpod .cr-blk b { margin: 0; color: #fff; text-shadow: none; font-size: 9vh; } .cr-rpod .cr-step.p1 .cr-blk b, .cr-rpod .cr-step.p2 .cr-blk b { color: #0c0b12; } .cr-rpod .cr-step.p1 .cr-blk b { font-size: 13vh; }
+.cr-4th { display: flex; align-items: baseline; justify-content: center; gap: 1.4vw; margin-top: 2.4vh; padding: 1.2vh 2.4vw; background: rgba(12, 11, 18, .92); border-left: .7vh solid var(--c); }
+.cr-4th em { font-style: normal; font-family: var(--t-disp, sans-serif); font-size: 5vh; font-weight: 900; color: #c9c5dd; }
+.cr-rpod .cr-4th b { display: inline; margin: 0; font-size: 5vh; line-height: 1; color: var(--c); text-shadow: none; }
+.cr-rpod .cr-4th span { font-size: 4vh; }
+@media (orientation: portrait) { .cr-rpod > small { font-size: 2vh; } .cr-rpod .cr-who b { font-size: 2.8vh; } .cr-rpod .cr-step.p1 .cr-who b { font-size: 3.4vh; } .cr-rpod .cr-who span { font-size: 2vh; } .cr-rpod .cr-step.p1 .cr-who span { font-size: 2.4vh; } .cr-rpod .cr-blk b { font-size: 6vh; } .cr-rpod .cr-step.p1 .cr-blk b { font-size: 8vh; } .cr-4th em, .cr-rpod .cr-4th b { font-size: 3vh; } .cr-rpod .cr-4th span { font-size: 2.4vh; } }

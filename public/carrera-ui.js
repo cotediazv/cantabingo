@@ -679,10 +679,20 @@
   const qrBox = () => `<div class="cr-qr">${qr(joinUrl())}</div>`; // sin «Escanea el código QR» (Cote, 13 dic: «ya jugó un bingo, ya jugó rosco… No es necesario decirle que escanee»)
   // ---------- Al terminar cada carrera: el eliminado a pantalla completa (Cote, 12 dic: «al terminar cada carrera tiene
   // que mostrar cuál es el piloto en pantalla completa que va a ser eliminado»); después desaparece de la pista y las tarjetas ----------
-  const ELIM_MS = 7000;
+  // Antes del eliminado, el podio de la carrera (Cote por Duet, 13 dic: «Al momento de terminar la carrera, tenemos que
+  // mostrar el podio en primer, segundo, tercer… y abajo el cuarto. Y luego de eso mostrar quién quedó eliminado»)
+  const RPOD_MS = 7000; const ELIM_MS = 7000;
+  const ageOf = (st) => { const l = st.last; if (st.phase !== 'result' || !l || l.final || !l.at) return null; return snow() - l.at; };
+  const rpodOf = (st) => { const a = ageOf(st); return a != null && a >= 0 && a < RPOD_MS ? st.last : null; };
   const elimOf = (st) => {
-    const l = st.last; if (st.phase !== 'result' || !l || l.out == null || l.final || !l.at || snow() - l.at > ELIM_MS) return null;
+    const l = st.last; const a = ageOf(st); if (a == null || l.out == null || a < RPOD_MS || a > RPOD_MS + ELIM_MS) return null;
     return l.order.find((o) => o.horse === l.out) || null;
+  };
+  const rpodHTML = (st, l) => {
+    const o = l.order; const w = o[0] || {};
+    const step = (x, n) => (x ? `<div class="cr-step p${n}" style="--c:${x.color}"><div class="cr-who"><b>${esc(x.hname)}</b><span>${esc(x.name)}</span>${window.placeTag(x.place, 'cr-place')}</div><div class="cr-blk"><b>${n}</b></div></div>` : '<div class="cr-step empty"></div>');
+    const f = o[3]; const fourth = f ? `<div class="cr-4th" style="--c:${f.color}"><em>4.º</em><b>${esc(f.hname)}</b><span>${esc(f.name)}</span></div>` : '';
+    return `<div class="cr-elim cr-rpod" style="--c:${w.color || '#f4bf5a'}"><small>${esc(raceName(st, l.race))} · Podio</small><div class="cr-podio"><div class="cr-steps">${step(o[1], 2)}${step(o[0], 1)}${step(o[2], 3)}</div></div>${fourth}</div>`;
   };
   const elimHTML = (st, o) => `<div class="cr-elim" style="--c:${o.color}"><small>${esc(raceName(st, st.last.race))} · llegó último</small><p>Queda eliminado</p><b>${esc(o.hname)}</b><span>${esc(o.name)}</span>${window.placeTag(o.place, 'cr-place')}</div>`;
   // ---------- El podio con la copa (Cote, 12 dic: «una escalerita con el primer lugar al medio, segundo lugar y tercer lugar») ----------
@@ -940,14 +950,15 @@
     };
   };
 
-  // El eliminado a pantalla completa (tablero, pantalla de pie y GC), con el sonido de error en el tablero
+  // El podio de la carrera y después el eliminado, a pantalla completa (tablero, pantalla de pie y GC); el sonido de error con el eliminado
   const elimShow = (box, st, sound) => {
     const el = box.querySelector('[data-elim]'); if (!el) return;
-    const o = elimOf(st); const k = o ? `${st.gen}:${st.last.race}` : '';
+    const p = rpodOf(st); const o = p ? null : elimOf(st);
+    const k = p ? `p${st.gen}:${p.race}` : o ? `e${st.gen}:${st.last.race}` : '';
     if (el.dataset.k === k) return;
     const fresh = k && el.dataset.k != null; el.dataset.k = k;
-    el.innerHTML = o ? elimHTML(st, o) : '';
-    if (fresh && sound && typeof sfx !== 'undefined') sfx.play('miss');
+    el.innerHTML = p ? rpodHTML(st, p) : o ? elimHTML(st, o) : '';
+    if (fresh && o && sound && typeof sfx !== 'undefined') sfx.play('miss');
   };
   // Mientras está el eliminado en pantalla, se revisa cada medio segundo para sacarlo justo a tiempo
   const elimTimer = (box, getSt) => { const t = setInterval(() => { const st = getSt(); if (st) elimShow(box, st, false); }, 500); return () => clearInterval(t); };
