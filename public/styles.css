@@ -4613,3 +4613,6 @@ body.crg-lite .venue-mark.vm-obs { top: 10vh; right: 10vh; }
 .pcr-myteam small { display: block; font-size: .9rem; opacity: .85; }
 .pcr-myteam b { display: block; font-size: 1.9rem; line-height: 1.1; text-transform: uppercase; letter-spacing: .02em; }
 .pcr-myteam span { display: block; margin-top: 4px; font-size: .95rem; }
+/* El Gran Premio: cuadros por segundo del GC de OBS en el panel (Code 0, 13 dic); bajo 20, en rojo */
+.cr-fps { margin: .6rem 0 0; font-size: .9rem; opacity: .85; }
+.cr-fps.bajo { color: #e5413a; opacity: 1; font-weight: 700; }
