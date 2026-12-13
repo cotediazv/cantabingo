@@ -62,8 +62,8 @@ const parseTabla = (txt) => {
 const CFG = {
   apuestaSeg: 30, // tiempo para elegir o cambiar de equipo antes de cada carrera (0 = sin reloj: cierra el animador al largar)
   topeSeg: 0, // tope de seguridad de cada carrera en segundos (0 = sin tope: gana el primero que llega a la meta)
-  metaToques: 550, // las 3 vueltas en toques (Cote, 13 dic: «Son tres vueltas que aproximadamente tienen que durar un minuto»): con el tope del piloto (9 toques por segundo) y la potencia del público (+15 % en promedio), 9 × 1,15 × 55 ≈ 550
-  topePiloto: 9, // tope de toques por segundo del piloto (Code 0, 13 dic: con dos pulgares alternados se llega a 12-16 y la carrera dura 30 s; 0 = sin tope propio, queda el general de 16)
+  metaToques: 760, // las 3 vueltas en toques (Cote, 13 dic: «Son tres vueltas que aproximadamente tienen que durar un minuto»): con el tope del piloto (12 toques por segundo) y la potencia del público (+15 % en promedio), 12 × 1,15 × 55 ≈ 760
+  topePiloto: 12, // tope de toques por segundo del piloto (Cote, 13 dic, tras la revisión de Code 0: «12», en el teléfono y en el servidor; con dos pulgares alternados se llegaba a 16 y la carrera duraba 30 s; 0 = sin tope propio, queda el general de 16)
   vueltas: 3, // vueltas a la pista en esa distancia (más vueltas = los autos se ven más rápidos)
   cuerpoToques: 10, // un largo de auto = 10 toques (medida del turbo)
   barraPct: 25, // Cote: «la barra» da hasta un 25 % de potencia extra
@@ -98,8 +98,8 @@ module.exports = function carrera({ sidOf = () => '', placeOf = () => '', roscoB
     // Una vez: carreras de un minuto a la velocidad real (Cote, 13 dic: «ideal que durara un minuto»)
     if (!s.r13c) { s.r13c = true; if (s.cfg && s.cfg.metaToques === 400) s.cfg.metaToques = CFG.metaToques; }
     // Una vez: la final de 3 pilotos (podio 400 · 250 · 100 en la final) y la carrera calibrada a un dedo (Cote por Code 0, 13 dic)
-    if (!s.r13e) { s.r13e = true; if (s.cfg && s.cfg.metaToques === 450) s.cfg.metaToques = CFG.metaToques; } // con el tope del piloto (9 por segundo) la meta pasa a 550
-    if (!s.r13d) { s.r13d = true; if (s.cfg) { if (s.cfg.tabla === TABLA_13DIC) s.cfg.tabla = TABLA; if (s.cfg.metaToques === 720 || s.cfg.metaToques === 400) s.cfg.metaToques = CFG.metaToques; } }
+    if (!s.r13d) { s.r13d = true; if (s.cfg) { if (s.cfg.tabla === TABLA_13DIC) s.cfg.tabla = TABLA; if (s.cfg.metaToques === 720 || s.cfg.metaToques === 400) s.cfg.metaToques = 450; } }
+    if (!s.r13e) { s.r13e = true; if (s.cfg && (s.cfg.metaToques === 450 || s.cfg.metaToques === 720)) s.cfg.metaToques = CFG.metaToques; } // con el tope del piloto (12 por segundo) la meta pasa a 760
     // Una vez: sin golpe de turbo y la potencia del público calibrada a 10 toques por segundo (Cote, 13 dic)
     if (!s.r13b) { s.r13b = true; if (s.cfg) { s.cfg.turbosPorCarrera = 0; if (s.cfg.barraToques === 4) s.cfg.barraToques = CFG.barraToques; } }
     if (!s.r13) { s.r13 = true; if (s.cfg) { if (s.cfg.tabla === TABLA_12DIC) s.cfg.tabla = TABLA; if (s.cfg.ventajaSeg === 2) s.cfg.ventajaSeg = 0; if (s.cfg.largadaToques == null) s.cfg.largadaToques = CFG.largadaToques; } }

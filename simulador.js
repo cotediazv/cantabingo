@@ -209,7 +209,7 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
     // Los pilotos tocan con UN dedo (Code 0 por Cote, 13 dic): de 6,5 a 8 por segundo al partir y, cansados, 5 a 6
     const tapsNow = (b, secs, pilot) => {
       if (b.crRate == null) { b.crRate = Math.max(8.5, Math.min(13.5, rnd(10, 12) + (b.skill - 0.6) * 3)); b.crTired = rnd(8, 9.2); }
-      if (b.crRate1 == null) { b.crRate1 = Math.max(6, Math.min(8.5, rnd(6.5, 8) + (b.skill - 0.6) * 1.5)); b.crTired1 = rnd(5, 6); }
+      if (b.crRate1 == null) { b.crRate1 = Math.max(9.5, Math.min(13, rnd(10, 12) + (b.skill - 0.6) * 2)); b.crTired1 = rnd(8, 9); } // los pilotos tocan 10 a 12 por segundo (con el tope de 12; Cote, 13 dic)
       const k = Math.max(0, Math.min(1, (secs - 12) / 18));
       const r = pilot ? b.crRate1 - k * Math.max(0, b.crRate1 - b.crTired1) : b.crRate - k * Math.max(0, b.crRate - b.crTired);
       return Math.max(0, Math.round(r + rnd(-1, 1)));

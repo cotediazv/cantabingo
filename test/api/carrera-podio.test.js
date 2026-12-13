@@ -86,6 +86,6 @@ test('El Gran Premio: un juego guardado con las reglas del 12 dic pasa a las del
     const st = await old.admin.get('/api/carrera/host');
     assert.equal(st.cfg.tabla, '0 / 0 / 400,250,100');
     assert.equal(st.cfg.ventajaSeg, 0); assert.equal(st.cfg.largadaToques, 6);
-    assert.equal(st.cfg.metaToques, 550, 'tres vueltas en un minuto con el tope del piloto (Code 0, 13 dic)'); assert.equal(st.cfg.turbosPorCarrera, 0);
+    assert.equal(st.cfg.metaToques, 760, 'tres vueltas en un minuto con el tope del piloto de 12 (Cote, 13 dic)'); assert.equal(st.cfg.turbosPorCarrera, 0);
   } finally { await old.stop(); }
 });
