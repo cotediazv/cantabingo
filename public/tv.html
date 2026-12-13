@@ -352,6 +352,7 @@
     var key = l ? l.tipo + '|' + l.v + '|' + (l.audio ? 1 : 0) : '';
     if (key === libreAct && !otra) return;
     libreAct = key; libreL = l;
+    if (!otra && l && l.tipo === 'url' && twCanal(l.v) && !twFuente[twCanal(l.v)]) setTimeout(twRevisar, 0);
     if (!l) { v.innerHTML = ''; v.style.display = 'none'; return; }
     v.innerHTML = '';
     var suena = !!(l.audio && tocado);
@@ -377,6 +378,8 @@
         var ajena = l.v.indexOf(location.origin + '/') !== 0 && l.v !== location.origin;
         if (ajena) { f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation'); f.setAttribute('tabindex', '-1'); }
         f.src = l.yt && suena ? l.v.replace('mute=1', 'mute=0') : l.v;
+        var tc = twCanal(l.v);
+        if (tc) f.src = twSrc(tc, suena);
       } else {
         // El HTML/SVG escrito en la planilla sí va aislado: no puede tocar nada del sitio
         f.setAttribute('sandbox', 'allow-scripts');
@@ -388,6 +391,47 @@
     if (l.audio && !tocado) { var n = document.createElement('div'); n.className = 'vn'; n.textContent = 'Aprieta cualquier tecla del control para activar el sonido'; v.appendChild(n); }
     v.style.display = 'block';
   }
+  // ---------- Twitch en el modo libre (Cote, 13 dic: «aunque se haya acabado la transmisión… dejar la última
+  // transmisión… en pantalla completa»): si el canal está en vivo, la señal en vivo; si no, su último video. Parte solo
+  // (sin sonido hasta la primera tecla si Mostrar dice «audio») y cambia solo cuando la transmisión empieza o termina
+  var twFuente = {}, twVuelta = null;
+  function twCanal(u) {
+    var m = /player\.twitch\.tv\/\S*[?&]channel=(\w+)/i.exec(u) || /^https?:\/\/(?:www\.|m\.)?twitch\.tv\/(\w+)\/?(?:[?#]|$)/i.exec(u);
+    return m && !/^(videos|directory|p|settings)$/i.test(m[1]) ? m[1].toLowerCase() : '';
+  }
+  function twSrc(c, suena) {
+    var f = twFuente[c], q = '&parent=' + location.hostname + '&autoplay=true&muted=' + (suena ? 'false' : 'true');
+    return f && f.video ? 'https://player.twitch.tv/?video=v' + f.video + q : 'https://player.twitch.tv/?channel=' + c + q;
+  }
+  function twSegs(d) { var m = /(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?/.exec(d || ''); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0; }
+  function twRevisar() {
+    var c = libreL && libreL.tipo === 'url' ? twCanal(libreL.v) : '';
+    if (!c) return;
+    var x = new XMLHttpRequest();
+    x.open('GET', '/api/web/twitch', true);
+    x.onload = function () {
+      var j; try { j = JSON.parse(x.responseText); } catch (e) { return; }
+      var ch = null, i;
+      for (i = 0; i < (j.canales || []).length; i++) if (j.canales[i].canal === c) ch = j.canales[i];
+      if (!ch) return;
+      var nueva = ch.vivo || !(ch.videos && ch.videos.length) ? { vivo: 1 } : { video: ch.videos[0].id, dur: twSegs(ch.videos[0].duration) };
+      var antes = twFuente[c] || {};
+      twFuente[c] = nueva;
+      if (antes.vivo !== nueva.vivo || antes.video !== nueva.video) {
+        libre(libreL, true);
+        // el último video, en vuelta: al terminar parte de nuevo
+        twBucle(c);
+      }
+    };
+    x.send();
+  }
+  function twBucle(c) {
+    if (twVuelta) clearTimeout(twVuelta);
+    var f = twFuente[c];
+    if (!f || !f.video || f.dur <= 30) return;
+    twVuelta = setTimeout(function () { if (libreL && twCanal(libreL.v) === c && twFuente[c] === f) { libre(libreL, true); twBucle(c); } }, (f.dur + 10) * 1000);
+  }
+  setInterval(twRevisar, 30000);
   // ---------- Modo presentación ----------
   var PAL = ['#f4bf5a', '#47b8e6', '#e0338f', '#e5413a', '#4cc38a', '#a77bf3', '#ff9a3c', '#8d8698', '#f3eee4'];
   var LCOL = { kennedy: '#47b8e6', frida: '#e0338f', tobalaba: '#e5413a' };
