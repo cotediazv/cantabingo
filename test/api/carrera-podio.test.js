@@ -80,5 +80,6 @@ test('El Gran Premio: un juego guardado con las reglas del 12 dic pasa a las del
     const st = await old.admin.get('/api/carrera/host');
     assert.equal(st.cfg.tabla, '0 / 0 / 0,0,100 / 400,250');
     assert.equal(st.cfg.ventajaSeg, 0); assert.equal(st.cfg.largadaToques, 6);
+    assert.equal(st.cfg.metaToques, 720, 'carreras de un minuto (Cote, 13 dic)'); assert.equal(st.cfg.turbosPorCarrera, 0);
   } finally { await old.stop(); }
 });
