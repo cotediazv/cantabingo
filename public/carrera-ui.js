@@ -1059,10 +1059,11 @@
       const list = (extra) => `<div class="cr-plist">${st.horses.map((h) => `<p class="${h.out ? 'out' : ''}" style="--c:${h.color}"><b>${esc(h.hname)}</b><span>${esc(h.name)}${h.place ? ` · 📍 ${esc(h.place)}` : ''}</span>${extra(h)}</p>`).join('')}</div>`;
       if (st.phase === 'lobby') {
         const vols = Array.isArray(st.vols) ? st.vols : [];
-        step = st.horses.length ? '<button class="primary big paso" data-cr="open">👥 Elegir equipos · Carrera 1</button>' : '<button class="primary big paso" data-cr="riders">🎲 Sortear a los 5 pilotos</button>';
+        const wait = st.horses.filter((h) => !h.ok).length;
+        step = st.horses.length ? (wait ? `<button class="primary big paso" disabled>⏳ Esperando que confirmen ${wait === 1 ? '1 piloto' : `${wait} pilotos`}</button>` : '<button class="primary big paso" data-cr="open">👥 Elegir equipos · Carrera 1</button>') : '<button class="primary big paso" data-cr="riders">🎲 Sortear a los 5 pilotos</button>';
         body = `${howtoPanel()}
           <p class="muted">${vols.length ? `Quieren ser pilotos (${vols.length}): ${vols.map(esc).join(', ')}` : 'Desde el celular se puede pedir ser piloto. Si nadie lo pide, se sortea entre todos los de la sala.'}</p>
-          ${st.horses.length ? `<h2>Pilotos · que suban al escenario con su celular, en este orden de izquierda a derecha</h2>${list((h) => `<button type="button" data-cr="swap" data-h="${h.horse}">↻ Cambiar</button>`)}<button type="button" data-cr="riders">🎲 Sortear de nuevo a los 5</button>` : ''}`;
+          ${st.horses.length ? `<h2>Pilotos · que suban al escenario con su celular, en este orden de izquierda a derecha</h2>${list((h) => `<i>${h.ok ? '✅ Confirmó' : '⏳ Esperando que confirme'}</i>${h.ok ? '' : `<button type="button" data-cr="confirm" data-h="${h.horse}">✔ Confirmar a mano</button>`}<button type="button" data-cr="swap" data-h="${h.horse}">↻ Cambiar</button>`)}<button type="button" data-cr="riders">🎲 Sortear de nuevo a los 5</button>` : ''}`;
       } else if (st.phase === 'bets') {
         const left = st.betsUntil ? secsLeft(st.betsUntil) : null;
         step = `<button class="primary big paso" data-cr="go">🏁 Largar ${st.race === st.races ? 'la final' : `la carrera ${st.race}`}</button>`;
@@ -1174,7 +1175,8 @@
       const myTeam = team ? `<p class="pcr-mybet" style="--c:${team.color}">Apoyas a: <b>${esc(team.hname)}</b> · ${esc(team.name)}</p>` : '';
       let body = ''; let track = false;
       if (st.phase === 'lobby') {
-        body = me.rider ? `<div class="pvote-win">🏎️ ¡Eres piloto!<small>Corres con el ${esc(st.horses[me.rider.horse].hname)}. Sube a nuestro escenario con tu celular</small></div>`
+        body = me.rider && !me.rider.ok ? `<div class="pvote-win">🏎️ ¡Saliste sorteado para ser piloto!<small>Correrías con el ${esc(st.horses[me.rider.horse].hname)}. ¿Quieres subir a nuestro escenario con tu celular?</small></div><button type="button" class="primary big" data-crok="1">✅ Sí, quiero</button><button type="button" class="big" data-crok="0">🙅 No, gracias</button>`
+          : me.rider ? `<div class="pvote-win">🏎️ ¡Eres piloto!<small>Corres con el ${esc(st.horses[me.rider.horse].hname)}. Sube a nuestro escenario con tu celular</small></div>`
           : !st.horses.length ? `<p class="pvote-ask">¡Prepárate!<b>Elige a qué piloto apoyas y suma puntos con él</b></p><ul class="pep-how">${PUBLICO.map((l) => `<li>${l}</li>`).join('')}</ul><button type="button" class="primary big pcr-vol ${me.vol ? 'on' : ''}" data-vol="${me.vol ? 0 : 1}">${me.vol ? '✔ Pediste ser piloto · tocar para quitar' : '🏎️ Quiero ser piloto'}</button>`
             : `<p class="pvote-ask">Los pilotos ya están elegidos<b>Ya suben al escenario</b></p><p class="pep-hint">Cuando el animador abra la carrera, eliges a qué equipo apoyar. Antes de cada carrera puedes elegir de nuevo.</p>`; // nadie apoya antes de que se abra la carrera (Cote, 13 dic)
       } else if ((st.phase === 'bets' || st.phase === 'result') && rider) {
@@ -1260,10 +1262,11 @@
       };
       box.onclick = async (e) => {
         const fb = e.target.closest('[data-fan]'); if (fb) { fan = Number(fb.dataset.fan); taps = 0; sent = -1; sendTaps(sid, token); pShown = ''; window.phoneCarrera.draw(sid, token); return; }
-        const b = e.target.closest('[data-team],[data-vol]'); if (!b || busy) return;
+        const b = e.target.closest('[data-team],[data-vol],[data-crok]'); if (!b || busy) return;
         busy = true; b.disabled = true;
         try {
-          if (b.dataset.vol != null) await api('POST', '/api/carrera/vol', { sid, token, on: b.dataset.vol === '1' });
+          if (b.dataset.crok != null) await api('POST', '/api/carrera/ok', { sid, token, yes: b.dataset.crok === '1' });
+          else if (b.dataset.vol != null) await api('POST', '/api/carrera/vol', { sid, token, on: b.dataset.vol === '1' });
           else await api('POST', '/api/carrera/team', { sid, token, horse: Number(b.dataset.team) });
         } catch (err) { fail(err); }
         busy = false; pShown = ''; window.phoneCarrera.draw(sid, token);

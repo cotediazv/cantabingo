@@ -279,7 +279,7 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     const c = cfgOf(s);
     const run = s.run && s.phase === 'race' ? s.run : null;
     return {
-      horse: r.horse, hname: HORSES[r.horse].name, color: HORSES[r.horse].color, name: r.name, place: placeOf(r.name), out: !!r.out, wins: r.wins || 0, pts: r.pts || 0,
+      horse: r.horse, hname: HORSES[r.horse].name, color: HORSES[r.horse].color, name: r.name, place: placeOf(r.name), out: !!r.out, ok: r.ok !== false, wins: r.wins || 0, pts: r.pts || 0,
       adv: run ? run.adv[r.horse] || 0 : r.adv || 0, // ventaja de la largada (toques)
       lar: r.lar || 0, // puesto en la largada (desde la 2.ª carrera; 0 = todos juntos)
       nb: teamSize(s, r.horse), // cuántos eligieron ese equipo
@@ -350,7 +350,7 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
         pts: w ? w.pts : START, won: w ? w.won : 0, played: !!(w && w.played),
         team: myTeam, // el equipo que eligió (null: todavía no elige o su equipo quedó fuera)
         lost: !!(w && w.hist && w.hist.length && myTeam == null && s.riders.some((r) => r.out && w.hist[w.hist.length - 1][1] === r.horse)), // su equipo quedó fuera
-        rider: rider ? { horse: rider.horse, out: !!rider.out, taps: run ? run.taps[rider.token] || 0 : 0, pts: rider.pts || 0 } : null,
+        rider: rider ? { horse: rider.horse, out: !!rider.out, ok: rider.ok !== false, taps: run ? run.taps[rider.token] || 0 : 0, pts: rider.pts || 0 } : null,
         sup: myTeam,
         vol: !!s.vols[token], pos: s.phase === 'done' && revealOf(s) !== 'publico' ? 0 : pos, of: players.length, // el puesto, después del ganador del público
         best: !!(s.best && s.best.token === token && revealOf(s) === 'publico'),
@@ -372,6 +372,24 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     if (b.on === false) delete s.vols[token]; else s.vols[token] = pl.name;
     s.rev = (s.rev || 0) + 1; save(); // el panel lo ve en su lectura; no se avisa a todos los celulares
     return res.json({ ok: true, vol: !!s.vols[token] });
+  });
+
+  // El piloto sorteado confirma desde su celular (Cote por Duet, 13 dic: «Sí, quiero», como en El Rosko). Si dice que no,
+  // sale de los pilotos, no vuelve a salir en este juego y se sortea otro en su lugar.
+  app.post('/api/carrera/ok', (req, res) => {
+    const b = req.body || {}; const s = g(); const token = String(b.token || '');
+    const pl = findPlayer(String(b.sid || ''), token);
+    if (!pl) return fail(res, 403, 'Entra primero a la sala');
+    const r = s.riders.find((x) => x.token === token && !x.out);
+    if (!r) return fail(res, 409, 'No eres piloto');
+    if (s.phase !== 'lobby') return res.json({ ok: true });
+    if (b.yes === false) {
+      (s.nope ||= {})[token] = 1; delete s.vols[token];
+      const other = drawRiders(s, s.riders)[0];
+      if (other) { r.token = other.token; r.name = other.name; r.ok = false; delete s.team[other.token]; } else { r.ok = false; }
+    } else r.ok = true;
+    s.rev = (s.rev || 0) + 1; save(); changed();
+    return res.json({ ok: true });
   });
 
   // Elegir o cambiar de equipo: con los pilotos ya elegidos y fuera de la carrera (Cote: «Se puede cambiar de equipo»).
@@ -465,7 +483,7 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
   // ---------- El panel del animador ----------
   const drawRiders = (s, keep) => {
     const sess = playersOf();
-    const taken = new Set(keep.map((r) => r.token));
+    const taken = new Set(keep.map((r) => r.token).concat(Object.keys(s.nope || {}))); // quien dijo «No, gracias» no vuelve a salir
     const pool = (list) => { const a = list.filter((t) => !taken.has(t)); for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const vols = pool(Object.keys(s.vols).filter((t) => sess[t]));
     const rest = pool(Object.keys(sess).filter((t) => !s.vols[t]));
@@ -488,7 +506,8 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
       if (s.phase !== 'lobby') return fail(res, 409, 'Los pilotos ya corrieron: empieza un juego nuevo');
       const got = drawRiders(s, []).slice(0, RIDERS);
       if (got.length < 2) return fail(res, 409, 'Se necesitan al menos 2 personas en la sala para correr');
-      s.riders = got.map((p, i) => ({ ...p, horse: i, out: false, adv: 0, wins: 0, pts: 0 }));
+      s.nope = {};
+      s.riders = got.map((p, i) => ({ ...p, horse: i, out: false, adv: 0, wins: 0, pts: 0, ok: false })); // cada piloto confirma en su celular (Cote, 13 dic)
       for (const r of s.riders) delete s.team[r.token]; // los pilotos no son parte del público
     } else if (action === 'swap') { // cambiar a un piloto (no subió o no quiere) por otro sorteado
       if (s.phase !== 'lobby') return fail(res, 409, 'Ya no se pueden cambiar los pilotos');
@@ -496,10 +515,15 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
       if (!r) return fail(res, 400, 'Ese auto no tiene piloto');
       const other = drawRiders(s, s.riders)[0];
       if (!other) return fail(res, 409, 'No hay más personas en la sala para sortear');
-      delete s.vols[r.token]; r.token = other.token; r.name = other.name; delete s.team[other.token];
+      delete s.vols[r.token]; r.token = other.token; r.name = other.name; r.ok = false; delete s.team[other.token];
+    } else if (action === 'confirm') { // confirmar a mano a un piloto que ya está en el escenario y no contestó
+      if (s.phase !== 'lobby') return fail(res, 409, 'Los pilotos ya corrieron');
+      const r = s.riders.find((x) => x.horse === Number(b.horse)); if (!r) return fail(res, 400, 'Ese auto no tiene piloto');
+      r.ok = true;
     } else if (action === 'open') { // abrir el tiempo para elegir o cambiar de equipo antes de la carrera siguiente
       if (s.phase !== 'lobby' && s.phase !== 'result') return fail(res, 409, s.phase === 'done' ? 'El juego ya terminó: empieza uno nuevo' : 'Ya se está eligiendo equipo');
       if (s.riders.length < 2) return fail(res, 409, 'Primero sortea a los pilotos');
+      if (s.phase === 'lobby' && s.riders.some((r) => r.ok === false)) return fail(res, 409, 'Falta que confirmen todos los pilotos');
       if (s.phase === 'lobby') s.races = s.riders.length - 1;
       s.race += 1; s.phase = 'bets'; s.run = null;
       // La largada (Cote, 13 dic): en la 1.ª carrera, todos juntos; desde la 2.ª, en el orden en que llegaron a la anterior

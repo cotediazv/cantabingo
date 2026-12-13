@@ -12,6 +12,7 @@ after(async () => { await srv.stop(); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let sid = '';
 
+const okAll = async (host) => { let st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse }); return st; }; // los pilotos confirman (Cote, 13 dic)
 test('El Gran Premio: equipos, barra, puntos por lugar, piloto campeón y ganador del público', async () => {
   ({ sid } = await srv.openRoom({ theme: 'kennedy', count: 20 }));
   const people = [];
@@ -41,6 +42,15 @@ test('El Gran Premio: equipos, barra, puntos por lugar, piloto campeón y ganado
   const tm = {}; const exp = Object.fromEntries(fans.map((p) => [p.token, 0])); // Cote: «todos deberían partir con cero puntos»
   const pick = async (p, horse) => { const r = await team(p, horse); assert.equal(r.status, 200, `equipo ${horse}`); tm[p.token] = horse; };
   assert.equal((await team(fans[0], 0)).status, 409, 'nadie apoya antes de que el animador abra la carrera (Cote, 13 dic)');
+  // Los pilotos confirman en su celular («Sí, quiero»; Cote, 13 dic); sin todos confirmados no se abre la carrera
+  assert.ok(st.horses.every((h) => h.ok === false));
+  assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'open' })).status, 409);
+  assert.equal((await srv.ok('GET', `/api/carrera?token=${R[0].token}`)).me.rider.ok, false);
+  assert.equal((await srv.call('POST', '/api/carrera/ok', { sid, token: fans[0].token, yes: true })).status, 409, 'solo los pilotos confirman');
+  await srv.ok('POST', '/api/carrera/ok', { sid, token: R[0].token, yes: true });
+  assert.equal((await srv.ok('GET', `/api/carrera?token=${R[0].token}`)).me.rider.ok, true);
+  for (const r of R.slice(1)) st = await host('confirm', { horse: r.horse }); // o a mano desde el panel
+  assert.ok(st.horses.every((h) => h.ok));
   st = await host('open');
   await pick(fans[0], 0);
   assert.equal(st.phase, 'bets');
@@ -193,7 +203,7 @@ test('El Gran Premio: la tabla de puntos se cambia en el panel y la carrera term
   let st = await host('cfg', { cfg: { metaToques: 20, apuestaSeg: 0, tabla: '500, 300, 100 / 700,400,200 / 900,500 / 2.000' } });
   assert.equal(st.cfg.tabla, '500,300,100 / 700,400,200 / 900,500 / 2000');
   assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'cfg', cfg: { tabla: 'hola' } })).status, 400);
-  st = await host('riders');
+  st = await okAll(host);
   const fan = (await srv.ok('GET', '/api/carrera')).horses.length && st.horses;
   assert.ok(fan);
   st = await host('open');
@@ -214,7 +224,7 @@ test('El Gran Premio: roces entre autos vecinos que van pegados y sin el letrero
   const host = (action, extra = {}) => srv.admin.post('/api/carrera/host', { action, ...extra });
   await host('new');
   await host('cfg', { cfg: { metaToques: 400, apuestaSeg: 0 } });
-  let st = await host('riders'); const R = st.horses;
+  let st = await okAll(host); const R = st.horses;
   st = await host('open'); st = await host('go');
   await wait(st.run.start - st.now + 3200);
   // N°1 y N°2 (carriles vecinos) corren lado a lado; los demás no tocan
@@ -228,4 +238,18 @@ test('El Gran Premio: roces entre autos vecinos que van pegados y sin el letrero
   const src = require('fs').readFileSync(require('path').join(__dirname, '../../carrera.js'), 'utf8');
   assert.ok(!/está a todo/.test(src) && !/lo empuja/.test(src));
   await host('stop');
+});
+
+test('El Gran Premio: el piloto sorteado que dice «No, gracias» sale y se sortea otro (y no vuelve a salir)', async () => {
+  const host = (action, extra = {}) => srv.admin.post('/api/carrera/host', { action, ...extra });
+  await host('new');
+  let st = await host('riders');
+  const no = st.horses[2].token;
+  await srv.ok('POST', '/api/carrera/ok', { sid, token: no, yes: false });
+  st = await host('cfg', { cfg: {} }); // el estado del panel
+  assert.notEqual(st.horses[2].token, no, 'otro piloto en su lugar');
+  assert.equal(st.horses[2].ok, false, 'el nuevo también tiene que confirmar');
+  assert.ok(!st.horses.some((h) => h.token === no));
+  for (let i = 0; i < 6; i++) { st = await host('swap', { horse: 2 }); assert.notEqual(st.horses[2].token, no, 'quien dijo que no, no vuelve a salir'); }
+  await host('new');
 });

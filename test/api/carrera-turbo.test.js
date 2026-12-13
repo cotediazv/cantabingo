@@ -9,6 +9,7 @@ before(async () => { srv = await startServer({ env: { CARRERA_COUNT_MS: '150', C
 after(async () => { await srv.stop(); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const okAll = async (host) => { let st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse }); return st; }; // los pilotos confirman (Cote, 13 dic)
 test('El Gran Premio: todos los equipos juntan su turbo, según su tamaño', async () => {
   const { sid } = await srv.openRoom({ theme: 'kennedy', count: 20 });
   const people = [];
@@ -16,7 +17,7 @@ test('El Gran Premio: todos los equipos juntan su turbo, según su tamaño', asy
   const host = (action, extra = {}) => srv.admin.post('/api/carrera/host', { action, ...extra });
   await host('new');
   await host('cfg', { cfg: { metaToques: 400, apuestaSeg: 0, turboToques: 40, turboPorPersona: 20, turbosPorCarrera: 1 } });
-  let st = await host('riders');
+  let st = await okAll(host);
   const R = st.horses.map((h) => h.token);
   const fans = people.filter((p) => !R.includes(p.token));
   assert.equal(fans.length, 4);

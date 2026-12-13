@@ -219,6 +219,8 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
       if (cr.phase === 'lobby' && !(cr.riders || []).length) {
         for (const b of m.bots) if (once(`crvol:${cr.gen}:${b.token}`) && chance(0.08)) later(delay(b, 1, 10), () => post('/api/carrera/vol', { sid, token: b.token }));
       }
+      // Los pilotos sorteados confirman en su celular («Sí, quiero»), casi siempre que sí
+      if (cr.phase === 'lobby') for (const r of cr.riders || []) if (r.ok === false) { const bt = m.bots.find((x) => x.token === r.token); if (bt && once(`crok:${cr.gen}:${r.token}`)) later(delay(bt, 1, 4), () => post('/api/carrera/ok', { sid, token: r.token, yes: !chance(0.05) })); }
       // Elegir equipo: con los pilotos ya elegidos, al abrir cada carrera; quien ya tiene equipo a veces se cambia
       if (cr.phase === 'bets' && (!cr.betsUntil || Date.now() < cr.betsUntil - 1500)) { // solo cuando el animador abre cada carrera (Cote, 13 dic)
         const room = cr.betsUntil ? Math.max(2, (cr.betsUntil - Date.now()) / 1000 - 2) : 12;
