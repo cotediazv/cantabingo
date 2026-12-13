@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>GC en video · KRB Stage</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Manrope:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<!-- GC en video para los editores (pedido de Cote por Duet, 13 dic): una pestaña para Meni y otra para Vero; por cada show de la
+     cartelera, el GC del local (logos y color) que se despliega, queda unos 4,5 s y se va, para ponerlo encima del video de resumen. -->
+<style>
+:root{--noche:#0c0b12;--tarima:#15131e;--tarima2:#1c1828;--linea:#2a2636;--texto:#f3eee6;--tenue:#a59fb0;--foco:#f4bf5a;--tinta:#1a1407;
+  --disp:"Big Shoulders Display",Impact,"Arial Narrow",sans-serif;--txt:Manrope,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--noche);color:var(--texto);font-family:var(--txt);line-height:1.4;padding:28px 16px 64px}
+main{max-width:1080px;margin:0 auto}
+h1{font-family:var(--disp);font-weight:900;text-transform:uppercase;font-size:44px;line-height:1;margin:0}
+h1 b{color:var(--foco)}
+.intro{color:var(--tenue);margin:10px 0 0;font-size:15px;max-width:760px}
+nav{position:sticky;top:0;z-index:2;display:flex;gap:8px;margin:20px -16px 0;padding:10px 16px;background:rgba(12,11,18,.94)}
+nav button{flex:1;font:700 15px var(--mono);letter-spacing:.12em;text-transform:uppercase;padding:14px 6px;border:0;cursor:pointer;color:var(--texto);background:var(--tarima2);border-bottom:3px solid transparent}
+nav button[aria-selected="true"]{color:var(--tinta);background:var(--foco)}
+nav button:focus-visible,.acc button:focus-visible,summary:focus-visible{outline:3px solid var(--foco);outline-offset:2px}
+.quien{margin:22px 0 0;color:var(--tenue);font-size:14px}
+.dia{background:var(--tarima);border-top:4px solid var(--c);margin-top:16px;padding:16px 18px}
+.fecha{margin:0;font-family:var(--mono);font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--foco)}
+.local{display:inline-block;margin-left:8px;padding:2px 8px;font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:var(--tinta);background:var(--c)}
+.parte{display:flex;gap:16px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.parte h3{flex:1 1 260px;margin:0;font-family:var(--disp);font-weight:900;text-transform:uppercase;font-size:32px;line-height:1}
+.parte h3 small{display:block;font-family:var(--txt);font-weight:700;text-transform:none;font-size:15px;color:var(--tenue);margin-top:4px}
+.acc{display:flex;gap:8px;flex-wrap:wrap}
+.acc button{font:800 14px var(--txt);padding:10px 14px;border:0;cursor:pointer;color:var(--tinta);background:var(--foco)}
+.acc button.sec{color:var(--texto);background:var(--tarima2);border:1px solid var(--linea)}
+.acc button[disabled]{opacity:.55;cursor:wait}
+details{margin-top:28px}
+summary{cursor:pointer;font-family:var(--mono);font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--tenue)}
+.vacio{margin-top:22px;color:var(--tenue)}
+#ver{position:fixed;left:0;top:0;right:0;bottom:0;z-index:5;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.82);padding:16px}
+#ver.on{display:flex}
+#ver .caja{position:relative;height:min(86vh,1100px);aspect-ratio:9/16;max-width:100%;
+  background:repeating-conic-gradient(#3a3646 0 25%,#2a2734 0 50%) 0 0/32px 32px}
+#ver canvas{width:100%;height:100%;display:block}
+#ver button{position:absolute;top:8px;right:8px;font:800 14px var(--txt);padding:8px 12px;border:0;background:var(--foco);color:var(--tinta);cursor:pointer}
+#estado{position:fixed;left:16px;right:16px;bottom:16px;z-index:6;max-width:520px;margin:0 auto;padding:12px 16px;background:var(--foco);color:var(--tinta);font-weight:800;display:none}
+#estado.on{display:block}
+@media (max-width:600px){h1{font-size:34px}.parte h3{font-size:26px}}
+</style></head>
+<body><main>
+<h1>GC en video · <b>KRB Stage</b></h1>
+<p class="intro">Para los videos de resumen. Cada show de la cartelera tiene su GC con el logo y el color del local: entra, se queda unos 4,5 segundos y se va. El video es vertical (1080×1920), con el GC ya ubicado abajo a la izquierda: se pone encima del clip, al principio y al final. <b>Transparente (WebM)</b> trae el fondo transparente; <b>Fondo verde (MP4)</b> es para los programas que no leen transparencia (se quita el verde con croma).</p>
+<nav role="tablist"><button type="button" role="tab" data-q="meni">Meni</button><button type="button" role="tab" data-q="vero">Vero</button></nav>
+<p class="quien" id="quien"></p>
+<div id="lista"><p class="vacio">Cargando la cartelera…</p></div>
+</main>
+<div id="ver" role="dialog" aria-label="Vista previa"><div class="caja"><canvas width="1080" height="1920"></canvas><button type="button" id="cerrar">✕ Cerrar</button></div></div>
+<p id="estado" role="status"></p>
+<script>
+(function () {
+  var COLOR = { kennedy: '#47b8e6', frida: '#e0338f', tobalaba: '#e5413a' };
+  var LOGO = { kennedy: '/logo-kennedy.png', frida: '/logo-frida-h.png' }; // Tobalaba todavía no tiene logo: va su nombre
+  var QUIEN = { meni: 'Los jueves, sábados y domingos, y los viernes de Mercado Kennedy.', vero: 'Los viernes de Frida Kahlo y Tobalaba.' };
+  var W = 1080, H = 1920, DUR = 5.6, IN = 0.9, OUT = 4.9; // segundos: entra hasta 0,9; se va desde 4,9
+  var data = null, quien = 'meni';
+  var imgs = {};
+  function img(src) { if (!imgs[src]) { imgs[src] = new Promise(function (ok) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = src; }); } return imgs[src]; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function slug(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  function titulo(s) { return String(s).toLowerCase().replace(/(^|\s)(\S)/g, function (m, a, b) { return a + b.toUpperCase(); }); }
+  var ease = function (x) { x = Math.max(0, Math.min(1, x)); return 1 - Math.pow(1 - x, 3); };
+  var easeIn = function (x) { x = Math.max(0, Math.min(1, x)); return x * x * x; };
+
+  // Parte el título en líneas que quepan (como mucho 3), achicando la letra si hace falta
+  function lineas(x, txt, max, size) {
+    for (var s = size; s >= 56; s -= 4) {
+      x.font = '900 ' + s + 'px "Big Shoulders Display"';
+      var words = txt.split(/\s+/), out = [], cur = '';
+      for (var i = 0; i < words.length; i++) { var t = cur ? cur + ' ' + words[i] : words[i]; if (x.measureText(t).width > max && cur) { out.push(cur); cur = words[i]; } else cur = t; }
+      out.push(cur);
+      var ok = out.length <= 3 && out.every(function (l) { return x.measureText(l).width <= max; });
+      if (ok) return { size: s, lines: out };
+    }
+    return { size: 56, lines: out };
+  }
+
+  // Dibuja el GC en el segundo t (fondo transparente o verde)
+  function dibujar(x, g, t, verde) {
+    x.clearRect(0, 0, W, H);
+    if (verde) { x.fillStyle = '#00b140'; x.fillRect(0, 0, W, H); }
+    var c = COLOR[g.venue] || '#f4bf5a';
+    var L = 64, maxW = 880, CUT = 34;
+    var tt = lineas(x, g.title.toUpperCase(), maxW - 80, 112);
+    var lh = Math.round(tt.size * 0.95);
+    var hLogos = 96, hFecha = 66, hTit = 40 + tt.lines.length * lh + (g.by ? 62 : 0) + 34;
+    var bottom = 1600, top = bottom - (hLogos + hFecha + hTit);
+    // Ancho según el texto más largo
+    x.font = '900 ' + tt.size + 'px "Big Shoulders Display"';
+    var wt = 0; tt.lines.forEach(function (l) { wt = Math.max(wt, x.measureText(l).width); });
+    x.font = '800 44px Manrope'; if (g.by) wt = Math.max(wt, x.measureText('por ' + titulo(g.by)).width);
+    x.font = '700 34px "JetBrains Mono"'; wt = Math.max(wt, x.measureText(g.fecha.toUpperCase()).width + 20);
+    var cw = Math.min(maxW, Math.max(560, wt + 90));
+    // Entrada y salida: cada franja se abre de izquierda a derecha y al irse se cierra hacia la izquierda
+    function abre(d) { var a = ease((t - d) / 0.55); var b = 1 - easeIn((t - OUT - (0.2 - d)) / 0.5); return Math.max(0, Math.min(a, b)); }
+    function franja(y, h, w, fill, d) {
+      var k = abre(d); if (k <= 0) return 0;
+      var ww = (w + CUT) * k;
+      x.save(); x.beginPath(); x.moveTo(L, y); x.lineTo(L + ww, y); x.lineTo(L + ww - CUT, y + h); x.lineTo(L, y + h); x.closePath();
+      x.fillStyle = fill; x.fill(); x.clip(); return k;
+    }
+    // 1) Logos
+    var y = top;
+    var k1 = franja(y, hLogos, Math.min(cw, 620), 'rgba(12,11,18,.94)', 0.12);
+    if (k1) {
+      x.globalAlpha = ease((t - 0.35) / 0.4) * (1 - easeIn((t - OUT) / 0.35));
+      if (g.krb) x.drawImage(g.krb, L + 30, y + 16, 64 * 386 / 240, 64);
+      var lx = L + 30 + 64 * 386 / 240 + 28;
+      x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(lx, y + 18, 3, 60); lx += 28;
+      if (g.logo) { var lh2 = g.venue === 'kennedy' ? 58 : 50; x.drawImage(g.logo, lx, y + (hLogos - lh2) / 2, lh2 * g.logo.width / g.logo.height, lh2); }
+      else { x.fillStyle = '#fff'; x.font = '900 60px "Big Shoulders Display"'; x.textBaseline = 'middle'; x.fillText(g.local.toUpperCase(), lx, y + hLogos / 2 + 2); }
+      x.restore(); x.globalAlpha = 1;
+    }
+    // 2) Fecha, en el color del local
+    y += hLogos;
+    if (franja(y, hFecha, cw, c, 0)) {
+      x.globalAlpha = ease((t - 0.3) / 0.4) * (1 - easeIn((t - OUT) / 0.35));
+      x.fillStyle = '#0c0b12'; x.font = '700 34px "JetBrains Mono"'; x.textBaseline = 'middle';
+      x.fillText(g.fecha.toUpperCase(), L + 30, y + hFecha / 2 + 2);
+      x.restore(); x.globalAlpha = 1;
+    }
+    // 3) El show
+    y += hFecha;
+    if (franja(y, hTit, cw, 'rgba(12,11,18,.94)', 0.08)) {
+      var a = ease((t - 0.42) / 0.45) * (1 - easeIn((t - OUT) / 0.35)); var dy = (1 - ease((t - 0.42) / 0.45)) * 24;
+      x.globalAlpha = a; x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
+      x.font = '900 ' + tt.size + 'px "Big Shoulders Display"';
+      tt.lines.forEach(function (l, i) { x.fillText(l, L + 30, y + 30 + (i + 1) * lh - lh * 0.12 + dy); });
+      if (g.by) { x.font = '800 44px Manrope'; x.fillStyle = c; x.fillText('por ' + titulo(g.by), L + 30, y + 30 + tt.lines.length * lh + 52 + dy); }
+      x.restore(); x.globalAlpha = 1;
+    }
+  }
+
+  function prep(item, parte) {
+    return Promise.all([img('/krb-stage.svg'), LOGO[item.venue] ? img(LOGO[item.venue]) : Promise.resolve(null),
+      document.fonts.load('900 100px "Big Shoulders Display"'), document.fonts.load('800 44px Manrope'), document.fonts.load('700 34px "JetBrains Mono"')])
+      .then(function (r) { return { venue: item.venue, local: item.local, fecha: item.fecha, title: parte.title, by: parte.by, krb: r[0], logo: r[1] }; });
+  }
+
+  // Vista previa en bucle
+  var loop = 0;
+  function ver(g) {
+    var cv = document.querySelector('#ver canvas'), x = cv.getContext('2d'), t0 = performance.now();
+    document.getElementById('ver').classList.add('on'); cancelAnimationFrame(loop);
+    (function f() { var t = ((performance.now() - t0) / 1000) % (DUR + 0.8); dibujar(x, g, t, false); loop = requestAnimationFrame(f); })();
+  }
+  document.getElementById('cerrar').onclick = function () { cancelAnimationFrame(loop); document.getElementById('ver').classList.remove('on'); };
+
+  function estado(t) { var e = document.getElementById('estado'); e.textContent = t || ''; e.className = t ? 'on' : ''; }
+
+  // Graba el video en el navegador, en tiempo real (unos 6 s)
+  function grabar(g, verde, nombre) {
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var x = cv.getContext('2d');
+    var tipos = verde ? ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.42E01F', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'] : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    var tipo = tipos.filter(function (m) { return window.MediaRecorder && MediaRecorder.isTypeSupported(m); })[0];
+    if (!tipo || !cv.captureStream) { alert('Este navegador no puede armar el video. Ábrelo en Chrome en un computador.'); return Promise.resolve(); }
+    if (!verde && tipo.indexOf('webm') < 0) { alert('Este navegador no puede armar el video transparente. Ábrelo en Chrome en un computador.'); return Promise.resolve(); }
+    dibujar(x, g, 0, verde);
+    var st = cv.captureStream(30), rec = new MediaRecorder(st, { mimeType: tipo, videoBitsPerSecond: 12000000 }), partes = [];
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) partes.push(e.data); };
+    return new Promise(function (ok) {
+      rec.onstop = function () {
+        var ext = tipo.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+        var b = new Blob(partes, { type: tipo.split(';')[0] }), a = document.createElement('a');
+        a.href = URL.createObjectURL(b); a.download = nombre + '.' + ext; document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); ok();
+      };
+      rec.start(); var t0 = performance.now();
+      (function f() {
+        var t = (performance.now() - t0) / 1000;
+        dibujar(x, g, Math.min(t, DUR), verde);
+        if (t < DUR + 0.15) requestAnimationFrame(f); else rec.stop();
+      })();
+    });
+  }
+
+  function pintar() {
+    document.querySelectorAll('nav button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.q === quien ? 'true' : 'false'); });
+    document.getElementById('quien').textContent = QUIEN[quien];
+    var box = document.getElementById('lista');
+    if (!data) return;
+    var mios = data.list.filter(function (x) { return x.editor === quien; });
+    var pas = mios.filter(function (x) { return !x.futuro; }), fut = mios.filter(function (x) { return x.futuro; }).reverse();
+    function dia(x, i) {
+      return '<article class="dia" style="--c:' + COLOR[x.venue] + '"><p class="fecha">' + esc(x.fecha) + '<span class="local">' + esc(x.local) + '</span></p>'
+        + x.partes.map(function (p, j) { var id = data.list.indexOf(x) + ':' + j; return '<div class="parte"><h3>' + esc(p.title) + (p.by ? '<small>por ' + esc(titulo(p.by)) + '</small>' : '') + '</h3><div class="acc">'
+          + '<button type="button" class="sec" data-ver="' + id + '">▶ Ver</button><button type="button" data-baja="' + id + '">⬇ Transparente (WebM)</button><button type="button" class="sec" data-verde="' + id + '">⬇ Fondo verde (MP4)</button></div></div>'; }).join('') + '</article>';
+    }
+    box.innerHTML = (pas.length ? pas.map(dia).join('') : '<p class="vacio">Todavía no hay shows en la cartelera para esta pestaña.</p>')
+      + (fut.length ? '<details><summary>Próximos días (' + fut.length + ')</summary>' + fut.map(dia).join('') + '</details>' : '');
+  }
+
+  document.querySelector('nav').onclick = function (e) { var b = e.target.closest('[data-q]'); if (!b) return; quien = b.dataset.q; history.replaceState(null, '', '#' + quien); pintar(); };
+  document.getElementById('lista').onclick = function (e) {
+    var b = e.target.closest('[data-ver],[data-baja],[data-verde]'); if (!b) return;
+    var id = (b.dataset.ver || b.dataset.baja || b.dataset.verde).split(':'), item = data.list[+id[0]], parte = item.partes[+id[1]];
+    var nombre = 'gc_' + String(item.key).replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3') + '_' + slug(item.local) + '_' + slug(parte.title);
+    if (b.dataset.ver) { prep(item, parte).then(ver); return; }
+    var verde = !!b.dataset.verde;
+    document.querySelectorAll('.acc button').forEach(function (x) { x.disabled = true; });
+    estado('Armando el video… (unos 6 segundos, no cambies de pestaña)');
+    prep(item, parte).then(function (g) { return grabar(g, verde, nombre + (verde ? '_verde' : '')); })
+      .then(function () { estado('Listo: el video quedó en tus descargas'); setTimeout(function () { estado(''); }, 3500); })
+      .catch(function () { estado('No se pudo armar el video'); })
+      .then(function () { document.querySelectorAll('.acc button').forEach(function (x) { x.disabled = false; }); });
+  };
+
+  quien = location.hash === '#vero' ? 'vero' : 'meni';
+  pintar();
+  fetch('/api/gc-editores').then(function (r) { return r.json(); }).then(function (d) { data = d; pintar(); })
+    .catch(function () { document.getElementById('lista').innerHTML = '<p class="vacio">No se pudo leer la cartelera. Recarga la página.</p>'; });
+})();
+</script>
+</body></html>

@@ -1230,6 +1230,7 @@ const fondoAuto = () => {
 };
 let agendaApi = null; // horas de respaldo de la sala light (la cartelera pegada), orden 9 de Code 0, 28 nov
 lightApi = require('./light.js')({ horasRespaldo: (v, dow) => (agendaApi ? agendaApi.horasDe(v, dow) : []), app, db, save, requireAdmin, requireLocal, fail, karaoke, insta, aviso, salaDe, salaManda, fondoDe, fondoVid, alCambiar: () => { for (const s of Object.values(db.sessions)) broadcast(s); }, reloj: () => ahora(), progShow: (v, n) => prog.showDe(n.y, n.m, n.d, { kennedy: 'MK', frida: 'FRIDA', tobalaba: 'TOB' }[v]) });
+require('./gc-editores.js')({ app, showsDias: (v) => lightApi.showsDias(v), hoy: () => ahora() }); // GC en video para los editores (Cote, 13 dic)
 setTimeout(fondoAuto, 2000); setInterval(fondoAuto, 20e3);
 // «El último en pie», versión de prueba (pedido de Cote, 23 nov)
 require('./enpie.js')({ placeOf, roscoBusy: () => roscoLock('enpie'), app, db, save, requireAdmin, fail, setStage, festejo,

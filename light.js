@@ -313,6 +313,25 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
       for (const r of t.cartelera || []) { const d = Number((String(r.dia).match(/(\d+)\s*$/) || [])[1]); if (d && clean(r.show, 160)) o[d] = clean(r.show, 160); }
       return o;
     },
+    // Shows de cada mes que trae la GLOSA, ya escritos como en las pantallas («Doble de…», «Noche de juegos», sin lo que va
+    // entre paréntesis): los usa la página de los GC en video de los editores (gc-editores.js, pedido de Cote, 13 dic)
+    async showsDias(venue) {
+      if (!GLOSA[venue]) return [];
+      const c = await readGlosa(venue);
+      const data = c && c.data; if (!data) return [];
+      const y0 = night(0).y; const out = [];
+      for (const t of tabsOf(data)) {
+        const m = t ? monthOf(t) : 0; if (!m) continue;
+        const y = m < night(0).m - 6 ? y0 + 1 : y0; // diciembre → enero del año siguiente
+        for (const r of t.cartelera || []) {
+          const d = Number((String(r.dia).match(/(\d+)\s*$/) || [])[1]); if (!d) continue;
+          const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+          const show = showOf(data, { y, m, d, dow }, venue);
+          if (show && !out.some((x) => x.y === y && x.m === m && x.d === d)) out.push({ y, m, d, dow, show });
+        }
+      }
+      return out;
+    },
     hoyOf, // bloques y show de hoy desde la GLOSA, para el «A continuación» de los juegos (agenda.js)
     findPlayer: (sid, token) => { const l = byId(sid); return l ? l.players[token] || null : null; },
     venueOf: (sid) => { const l = byId(sid); return l ? l.venue : ''; },
