@@ -15,7 +15,9 @@ const STAGES = ['info', 'karaoke', 'show', 'cartelera', 'qr', 'custom', 'none', 
 const TZ = 'America/Santiago';
 const NIGHT_STARTS = 6; // la noche cambia a las 6 AM, igual que el karaoke
 const DAYS = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO'];
-const GLOSA_MS = 10 * 60e3; // la GLOSA se relee cada 10 minutos
+// La GLOSA se relee cada 2 minutos (antes 10; Cote, 13 dic: «quiero que los cambios que se hagan en la glosa lleguen al GC
+// inmediatamente»). Lo que manda Programación (el atajo del iPhone) se relee al tiro: ver releer()
+const GLOSA_MS = 2 * 60e3;
 
 module.exports = function light({ horasRespaldo = () => [], app, db, save, requireAdmin, requireLocal = requireAdmin, fail, karaoke, insta, aviso = () => {}, salaDe = () => false, salaManda = salaDe, fondoDe = () => '', fondoVid = () => '', alCambiar = () => {}, reloj = () => new Date(), progShow = () => null }) {
   // Una sala light por local (Kennedy, Frida y Tobalaba pueden estar abiertas a la vez)
@@ -61,7 +63,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
   function readGlosa(venue) {
     const c = glosa[venue];
     if (c && Date.now() - c.at < GLOSA_MS) return Promise.resolve(c);
-    if (!leyendo[venue]) leyendo[venue] = leerGlosa(venue, c).finally(() => { leyendo[venue] = null; });
+    if (!leyendo[venue]) { const q = leerGlosa(venue, c).finally(() => { if (leyendo[venue] === q) leyendo[venue] = null; }); leyendo[venue] = q; }
     return leyendo[venue];
   }
   async function leerGlosa(venue, c) {
@@ -287,7 +289,18 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
 
   // Para el karaoke: quién es el participante y de qué local es la sala; qué locales consultar en Google
   const last = {};
+  // Releer la GLOSA de todos los locales ahora, sin esperar los 2 minutos (después de que Programación escribe en ella), y
+  // avisar a las pantallas para que pidan la cartelera nueva. Si ya hay una lectura en curso, se lee otra al terminar.
+  function releer() {
+    return Promise.all(Object.keys(GLOSA).map((v) => {
+      const antes = leyendo[v] || Promise.resolve();
+      const q = antes.catch(() => {}).then(() => leerGlosa(v, glosa[v])).finally(() => { if (leyendo[v] === q) leyendo[v] = null; });
+      leyendo[v] = q;
+      return q;
+    })).then(() => { aviso(); });
+  }
   return {
+    releer,
     pubOf: pub, // para la consola general
     carteleraOf: cartelera,
     // Show de cada día de un mes tal como lo dice la GLOSA (lo último leído; lo usa Programación, Cote 4 dic): { día: texto }
