@@ -4509,3 +4509,14 @@ body.obs:not(.full) #rf .rf-picked > span:nth-child(even) { grid-column: 2; just
   .cr-lam small { font-size: 2vh; } .cr-lam li { font-size: 1.55vh; margin-bottom: .6vh; } .cr-premio { font-size: 1.55vh; margin-top: .8vh; }
   .cr-hd .cr-qr { margin-left: 0; } .cr-hd .cr-qr .qr { width: 9vh; height: 9vh; }
 }
+
+/* El Gran Premio: instrucciones del panel y del teléfono del animador iguales a la lámina (13 dic) */
+.cr-howp { list-style: none; padding-left: 0 !important; }
+.cr-howp li.h { font-weight: 900; text-transform: uppercase; letter-spacing: .06em; color: #f4bf5a; margin-top: 6px; }
+.cr-howp li.pr { font-weight: 800; color: #f4bf5a; }
+.cr-howp li i { font-style: normal; font-weight: 900; color: #f4bf5a; margin-right: 4px; }
+#an-howto .cr-howp { font-size: 1.02rem; line-height: 1.3; }
+#an-howto .cr-howp li { margin: 4px 0; }
+#an-howto .cr-howp b { display: inline; font-family: inherit; font-size: inherit; line-height: inherit; text-transform: none; margin: 0; font-weight: 800; }
+#an-howto .cr-howp li.h { margin-top: 10px; }
+#an-howto .an-card:has(.cr-howp) { max-height: 100%; overflow-y: auto; padding-top: 16px; }
