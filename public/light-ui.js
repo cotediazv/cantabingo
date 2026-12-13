@@ -496,7 +496,9 @@
     paint();
     const tSlide = setInterval(() => { idx++; paint(); }, SLIDE_MS);
     const tCart = setInterval(loadCart, 60000);
+    // con el aviso del servidor (la GLOSA recién releída) la cartelera se pide al tiro (Cote, 13 dic)
+    const offAv = window.onAviso ? window.onAviso(loadCart) : () => {};
     const tKar = setInterval(loadKar, 5000);
-    return () => { alive = false; clearInterval(tSlide); clearInterval(tCart); clearInterval(tKar); clearInterval(tFly); window.removeEventListener('resize', fitTop); document.body.classList.remove('full'); };
+    return () => { alive = false; offAv(); clearInterval(tSlide); clearInterval(tCart); clearInterval(tKar); clearInterval(tFly); window.removeEventListener('resize', fitTop); document.body.classList.remove('full'); };
   };
 })();

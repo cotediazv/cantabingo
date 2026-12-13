@@ -502,6 +502,7 @@
 
   // ---------- Temporizadores de cada vista ----------
   var viewTimers = []; var stageTimers = [];
+  var cartNow = null; // la vista de información pide la cartelera también con el aviso del servidor (Cote, 13 dic)
   function every(list, ms, f) { list.push(setInterval(f, ms)); }
   function clearList(list) { while (list.length) clearInterval(list.pop()); }
 
@@ -602,7 +603,7 @@
   function go(want) {
     cur = want; viewSeq++;
     emiShow(); // la transmisión, si ya está conectada, se pone encima al instante al pasar a los juegos
-    clearList(viewTimers); clearList(stageTimers);
+    clearList(viewTimers); clearList(stageTimers); cartNow = null;
     tap.className = 'hide';
     if (want !== 'video') { try { if (vid.webkitDisplayingFullscreen && vid.webkitExitFullscreen) vid.webkitExitFullscreen(); } catch (e) { /* nada */ } } // empieza un juego: sale de la pantalla completa del video
     if (!fsBtn.className && !fsCan()) fsBtn.className = 'hide';
@@ -723,7 +724,7 @@
     function loadCart() { get('/api/light/cartelera?local=' + VENUE, function (c) { if (c) { cart = c; paint(); } }); }
     function loadKar() { get('/api/karaoke?local=' + VENUE, function (k) { if (k) kar = k; }); }
     function loadFly() { get('/api/web/flyers?local=' + VENUE, function (r) { if (r && r.flyers) flyers = r.flyers; }); }
-    loadCart(); loadKar(); loadFly(); paint();
+    loadCart(); loadKar(); loadFly(); paint(); cartNow = loadCart;
     every(viewTimers, 10 * 60000, loadFly);
     every(viewTimers, Q.vtest ? 1500 : 9000, function () { idx++; paint(); });
     every(viewTimers, 60000, loadCart);
@@ -1242,7 +1243,7 @@
   setInterval(tick, 3000);
   // Aviso inmediato del servidor cuando cambia lo que está en pantalla (26 nov: antes esperaba hasta 3 s)
   try {
-    if (window.EventSource) { var esT = null; var es = new EventSource('/api/live'); es.onmessage = function () { clearTimeout(esT); esT = setTimeout(tick, 60); }; }
+    if (window.EventSource) { var esT = null; var es = new EventSource('/api/live'); es.onmessage = function () { clearTimeout(esT); esT = setTimeout(function () { tick(); if (cartNow) cartNow(); }, 60); }; }
   } catch (e) { /* sigue con la lectura de cada 3 s */ }
   // Versión nueva publicada (pedido de Cote, 21 nov: que la pantalla se actualice sin tener que apretar nada): cada minuto
   // se mira la marca de esta página en el servidor; si cambió, la pantalla se recarga sola. No lo hace en pantalla completa

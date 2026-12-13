@@ -4,7 +4,8 @@
 let agendaState = null;
 const loadAgenda = async () => { agendaState = await api('GET', '/api/agenda').catch(() => agendaState); return agendaState; };
 // Solo las pantallas (OBS y tablero) consultan la programación; los celulares del público no la necesitan
-if (/^#\/(escena|gc|obs|tablero)/.test(location.hash)) { loadAgenda(); setInterval(loadAgenda, 30000); }
+// y, con el aviso del servidor (por ejemplo, la GLOSA recién releída), al tiro (Cote, 13 dic: cambios de la GLOSA al GC «inmediatamente»)
+if (/^#\/(escena|gc|obs|tablero)/.test(location.hash)) { loadAgenda(); setInterval(loadAgenda, 30000); if (window.onAviso) window.onAviso(loadAgenda); }
 // Pastilla «A continuación · 21:00 · Stand up: …»; vacía si no hay nada que anunciar o está apagada
 // eslint-disable-next-line no-unused-vars
 const nextUpHTML = (cls = '') => {
