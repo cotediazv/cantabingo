@@ -141,6 +141,7 @@
   .loc .tu { color: #1d3fbf; }
   .loc .tu .cm { color: #5b6fa8; }
   .loc .tu { font-size: .62em; line-height: 1.25; white-space: nowrap; overflow: hidden; }
+  .loc .sh { white-space: nowrap; overflow: hidden; }
   .loc .ln { font-family: Kalam, cursive; font-weight: 700; }
   .loc.MK .ln { color: #1597c9; } .loc.FRIDA .ln { color: #d0287f; } .loc.TOB .ln { color: #d93a30; }
   .loc.cerr2 .ln { color: #f57c00; }
@@ -294,9 +295,10 @@
   // Todo el detalle (Cote, 11 dic): si una celda no cabe, se achica su letra en vez de cortarla
   function ajustar() {
     // Primero la línea de nombres de cada local: se achica sola hasta caber en una línea
-    var ts = document.querySelectorAll('.loc .tu'), i, f;
+    // El show también en una sola línea (Cote, 13 dic: «que quepa en una línea… hay que ahorrar espacio»)
+    var ts = document.querySelectorAll('.loc .tu, .loc .sh'), i, f;
     for (i = 0; i < ts.length; i++) {
-      f = 0.62; ts[i].style.fontSize = '';
+      f = ts[i].className === 'sh' ? 0.95 : 0.62; ts[i].style.fontSize = '';
       while (ts[i].scrollWidth > ts[i].clientWidth + 1 && f > 0.3) { f -= 0.04; ts[i].style.fontSize = f + 'em'; }
     }
     var cs = document.querySelectorAll('.dia, .zona');

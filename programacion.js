@@ -1824,7 +1824,8 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     if (s.tipo === 'bingo') t = 'JUEGOS';
     else if (s.tipo === 'piano') t = 'PIANO MAN';
     else if (s.tipo === 'otro' && s.artista) t = sinMarcas(s.artista);
-    else t = sinMarcas(s.nombre).replace(/^(especial|banda tributo a|tributo a|doble de|stand up:?)\s+/i, '');
+    // Sin «Tributo a», «Doble de»… también después de «Juegos +» (Cote, 13 dic: «sigue diciendo tributo a o doble de»)
+    else t = sinMarcas(s.nombre).replace(/(^|\+\s*)(especial|banda tributo a|tributo a|doble de|stand up:?)\s+/gi, '$1');
     t = t.toUpperCase();
     return local === 'TOB' && t !== 'JUEGOS' ? `JUEGOS + ${t}` : t;
   }
