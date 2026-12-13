@@ -1215,6 +1215,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
   };
   const FRENO = 5; // Cote, 11 dic: «Subirlo a 5» (antes 2)
   P.atajo.pendientes ||= {};
+  P.atajo.creados ||= {}; // meses que creó el atajo (su primera nota los mandó completos a la GLOSA)
   // Solo lo que Cote cambió desde la nota anterior (Cote, 11 dic: «Debería ser la revisión con el último archivo del
   // registro, no con todos»): se guarda cada nota tal como llegó (una por mes y tipo) y la siguiente se compara con esa;
   // solo se carga lo que cambió entre las dos. La primera vez se guarda como punto de partida, sin cargar nada.
@@ -1239,10 +1240,14 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     }
     // Mes nuevo (Cote, 11 dic: «al momento de crear una nueva se debería cargar completa… un nuevo mes»): la primera nota
     // de un mes que todavía no está en la GLOSA se carga entera en Programación
-    if (!fotosGlosa()[b.mes] && sinRef.length) {
+    // Un mes que creó el propio atajo (Cote, 13 dic: llegó la cartelera de enero, que creó el mes, y después los turnos
+    // quedaron solo como «punto de partida»; «debería ser automático»): la primera nota de cada tipo también se carga entera
+    const creado = Boolean(fotosGlosa()[b.mes]) && Boolean(P.atajo.creados[b.mes]) && sinRef.length > 0;
+    if ((!fotosGlosa()[b.mes] || creado) && sinRef.length) {
       const todo = { mes: b.mes }; for (const t of sinRef) todo[t] = b[t];
       importar(todo);
     }
+    if (creado && !hay) { save(); return { sinRef, n: 0, det: [], creado }; }
     if (!hay) { save(); return { sinRef, n: 0, det: [] }; }
     const copia = JSON.stringify({ dias: P.dias, horarios: P.horarios, tarifas: P.tarifas, personas: P.personas });
     const volver = () => { const c = JSON.parse(copia); P.dias = c.dias; P.horarios = c.horarios; P.tarifas = c.tarifas; P.personas = c.personas; };
@@ -1359,7 +1364,7 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     const aEnviar = [];
     for (const b of lista) {
       const { y, m } = mesDe(b.mes);
-      const { sinRef, n, det } = soloLoCambiado(b);
+      const { sinRef, n, det, creado } = soloLoCambiado(b);
       const cuales = det.length ? ` (${det.slice(0, 6).join('; ')}${det.length > 6 ? `; y ${det.length - 6} más` : ''})` : '';
       save();
       const nombre = `${prueba ? '(prueba) ' : ''}${titulo(MESES[m - 1])} ${y}`;
@@ -1368,11 +1373,18 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
       // Mes nuevo: se envía completo a la GLOSA (crea la pestaña del mes), sin freno
       if (c.sinFoto) {
         delete P.atajo.pendientes[b.mes];
+        P.atajo.creados[b.mes] = true;
         resumen.push(`${nombre}: mes nuevo. Lo cargué completo en Programación y lo envío completo a la GLOSA${prueba ? ' de prueba' : ''}.`);
         aEnviar.push({ y, m, nombre, completo: true });
         continue;
       }
-      if (sinRef.length) resumen.push(`${nombre}: guardé esta versión de ${sinRef.map((t) => TIPOS_NOTA[t]).join(', ')} como punto de partida; la próxima vez cargo solo lo que cambies.`);
+      // Primera nota de un tipo en un mes que creó el atajo: se carga entera y se envía sin freno, como un mes nuevo
+      if (creado && n <= FRENO) {
+        resumen.push(`${nombre}: primera nota de ${sinRef.map((t) => TIPOS_NOTA[t]).join(', ')} de este mes. La cargué completa en Programación${nGlosa ? ` y la envío a la GLOSA${prueba ? ' de prueba' : ''}` : ''}.`);
+        if (nGlosa) aEnviar.push({ y, m, nombre, n: nGlosa });
+        continue;
+      }
+      if (sinRef.length && !creado) resumen.push(`${nombre}: guardé esta versión de ${sinRef.map((t) => TIPOS_NOTA[t]).join(', ')} como punto de partida; la próxima vez cargo solo lo que cambies.`);
       // Sin cambios en la nota: no se envía nada (lo que se haya cambiado a mano en Programación va con el botón de la GLOSA)
       if (!n) { if (!sinRef.length) resumen.push(`${nombre}: sin cambios.`); continue; }
       const cuantos = `${n} ${n === 1 ? 'cambio' : 'cambios'}${cuales}`;
@@ -1568,6 +1580,26 @@ module.exports = function programacion({ app, dir, glosaShows = null }) {
     P.atajo.ultimo = { a: Date.now(), resumen: `${(P.atajo.ultimo && P.atajo.ultimo.resumen) || ''} (Al arrancar había un envío pendiente a la GLOSA: lo envío.)`.trim() };
     enviarCola(lista);
   }, 5000);
+  // Una vez (Cote, 13 dic: «debería ser automático»): los turnos de enero 2027 llegaron después de la cartelera, que creó
+  // el mes, y quedaron solo como punto de partida. Se cargan enteros en Programación y se envía a la GLOSA lo que falta
+  if (!P.atajo.fixEnero27) {
+    P.atajo.fixEnero27 = true;
+    const todo = { mes: '2027-01' };
+    for (const t of ['entretencion', 'camaras']) if (P.atajo.notas[`2027-01|${t}`] != null) todo[t] = P.atajo.notas[`2027-01|${t}`];
+    if (fotosGlosa()['2027-01']) P.atajo.creados['2027-01'] = true;
+    if (fotosGlosa()['2027-01'] && (todo.entretencion || todo.camaras)) {
+      importar(todo); save();
+      setTimeout(() => {
+        const n = cambiosMes(2027, 1).lista.length;
+        const cuales = ['entretencion', 'camaras'].filter((t) => todo[t]).map((t) => TIPOS_NOTA[t]).join(' y ');
+        if (!n) { anotarNota('Turnos de enero 2027', `Cargué en Programación los ${cuales} de enero 2027; no había nada nuevo que enviar a la GLOSA.`, 'Programación'); guardarNotas(); return; }
+        enviarCola([{ y: 2027, m: 1, nombre: 'Enero 2027 (turnos)', n }]).then((txts) => {
+          anotarNota('Turnos de enero 2027', `Cargué en Programación los ${cuales} de enero 2027 y los envié a la GLOSA.\n\nResultado: ${txts.join(' ')}`, 'Programación');
+          guardarNotas();
+        });
+      }, 20000);
+    } else save();
+  }
   // Cambios que el freno dejó pendientes, con la lista de lo que se enviaría (sin montos de shows)
   const pendientes = () => Object.keys(P.atajo.pendientes).sort().map((mes) => {
     const { y, m } = mesDe(mes); const c = cambiosMes(y, m);
