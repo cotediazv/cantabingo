@@ -533,7 +533,7 @@ views.bingo = function () {
           o += ann(wn.length > 1 ? '🏆 ¡Bingo! Ganaron' : '🏆 ¡Bingo! Ganó', wn, ['Cartón ' + wc.join(' · ') + (wn.length === 1 && wp ? ' · 📍 ' + wp : ''), 'Figura: ' + figName((st.patterns || [])[0])]) + nav('bingo', false) + foot(); render(o); return;
         }
         var mins = Math.max(0, Math.round((st.expires - new Date().getTime() - offset) / 60000));
-        o += '<div class="panel"><h1>' + h(bingoName(st.name, st.theme)) + '</h1><div class="muted">Ronda ' + st.round + ' · ' + st.players + ' participantes · ' + (st.players * st.cardsPerPlayer) + ' de ' + st.totalCards + ' cartones repartidos · quedan ' + Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min</div><p style="margin:8px 0 0">Figura: <b>' + h(figName(st.patterns[0])) + '</b></p></div>';
+        o += '<div class="panel"><h1>' + h(bingoName(st.name, st.theme)) + '</h1><div class="muted">Ronda ' + st.round + ' · ' + st.players + ' participantes · ' + (st.players * st.cardsPerPlayer) + ' de ' + st.totalCards + ' cartones repartidos · quedan ' + Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min</div><p style="margin:8px 0 0">Figura: <b>' + h(figName(st.patterns[0])) + '</b></p>' + (!st.drawn.length && !st.winConfirmed ? '<p style="margin:8px 0 0">' + btn('🔄 Cambiar la figura', 'cambiarFig') + '</p>' : '') + '</div>';
         if (!st.drawn.length) o += howto('Bingo', BINGO_HOWTO);
         var n = st.drawn.length;
         o += '<div class="panel"><div class="balls"><span class="ball"><small>' + (n ? letra(st, st.drawn[n - 1]) : '') + '</small><b>' + (n ? st.drawn[n - 1] : '—') + '</b></span><span class="ball prev"><small>' + (n > 1 ? letra(st, st.drawn[n - 2]) : '') + '</small><b>' + (n > 1 ? st.drawn[n - 2] : '—') + '</b></span><div class="muted">VALOR ACTUAL · ANTERIOR</div></div>';
@@ -603,8 +603,10 @@ views.figura = function () {
     api('GET', '/api/sessions/' + s.id + '/host/state', null, function (e2, st) {
       if (!st || location.hash !== '#/figura') return;
       if (st.winConfirmed) { go('#/ronda'); return; }
-      if (st.started) { go('#/bingo'); return; }
-      render(topBar(['#/juegos', 'Juegos']) + '<h1>' + h(bingoName(st.name, st.theme)) + '</h1><div class="panel"><h2>¿Qué figura se juega?</h2>' + figPicker(st.patterns[0]) + btn('Empezar el bingo', 'figura', '', 'big primary paso') + '</div>');
+      // «Cambiar la figura» desde el panel del bingo (Cote, 13 dic): mientras no haya salido el primer número
+      var cambiar = S.chFig && !st.drawn.length; S.chFig = false;
+      if (st.started && !cambiar) { go('#/bingo'); return; }
+      render(topBar(cambiar ? ['#/bingo', 'Volver al bingo'] : ['#/juegos', 'Juegos']) + '<h1>' + h(bingoName(st.name, st.theme)) + '</h1><div class="panel"><h2>' + (cambiar ? 'Cambiar la figura: ¿qué figura se juega?' : '¿Qué figura se juega?') + '</h2>' + figPicker(st.patterns[0]) + btn(cambiar ? '✔ Jugar con esta figura' : 'Empezar el bingo', 'figura', '', 'big primary paso') + '</div>');
     });
   });
 };
@@ -1043,6 +1045,7 @@ A.figura = function () {
   var s = sala(); if (!s) return;
   api('POST', '/api/sessions/' + s.id + '/host/patterns', { patterns: [$('fig').value] }, function (err) { if (err) { toast(err); if (/ya empez/.test(err)) go('#/bingo'); return; } api('POST', '/api/stage', { show: 'bingo' }); go('#/bingo'); });
 };
+A.cambiarFig = function () { S.chFig = true; go('#/figura'); };
 A.pickFig = function (el) {
   var f = el.getAttribute('data-f'); $('fig').value = f;
   var bs = document.querySelectorAll('.fig'); for (var i = 0; i < bs.length; i++) bs[i].className = 'fig' + (bs[i].getAttribute('data-f') === f ? ' on' : '');

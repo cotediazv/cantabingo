@@ -693,6 +693,8 @@ app.post('/api/sessions/:sid/host/:action', (req, res) => {
     // el bingo sale en el sorteo o se elige, primero se elige la figura)
     case 'patterns':
       if (s.drawn.length || roundOver(s)) return fail(res, 400, 'El bingo ya empezó: la figura se cambia en la ronda siguiente');
+      // una figura que no existe no pasa a ser «Línea» sin avisar (13 dic: «salta un bingo de línea si la figura era otra»)
+      if (!(Array.isArray(b.patterns) && b.patterns.some((x) => PATTERNS.byId[x]))) return fail(res, 400, 'Esa figura no existe: elige otra');
       s.patterns = cleanPatterns(b.patterns);
       s.figRound = s.round; // figura elegida: el bingo de esta ronda empezó
       s.figAt = Date.now(); // las pantallas y los celulares muestran la figura en grande unos segundos (Cote, 24 nov)
