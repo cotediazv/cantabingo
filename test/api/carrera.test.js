@@ -31,7 +31,7 @@ test('El Gran Premio: equipos, barra, puntos por lugar, piloto campeón y ganado
   st = await host('riders');
   assert.equal(st.horses.length, 5);
   assert.ok(st.horses.some((h) => h.name.startsWith('GABI')), 'quien pidió ser piloto entra primero');
-  assert.deepEqual(st.horses.map((h) => h.hname), ['N°1', 'N°2', 'N°3', 'N°4', 'N°5']);
+  assert.deepEqual(st.horses.map((h) => h.hname), ['Equipo Rojo', 'Equipo Celeste', 'Equipo Verde', 'Equipo Amarillo', 'Equipo Morado']);
   const R = st.horses.map((h) => ({ horse: h.horse, token: h.token }));
   const riderTok = new Set(R.map((r) => r.token));
   const fans = people.filter((p) => !riderTok.has(p.token));
@@ -40,8 +40,9 @@ test('El Gran Premio: equipos, barra, puntos por lugar, piloto campeón y ganado
   // Modelo: el equipo de cada persona en cada carrera, para calcular los puntos esperados
   const tm = {}; const exp = Object.fromEntries(fans.map((p) => [p.token, 0])); // Cote: «todos deberían partir con cero puntos»
   const pick = async (p, horse) => { const r = await team(p, horse); assert.equal(r.status, 200, `equipo ${horse}`); tm[p.token] = horse; };
-  await pick(fans[0], 0); // ya con los pilotos elegidos se puede elegir equipo
+  assert.equal((await team(fans[0], 0)).status, 409, 'nadie apoya antes de que el animador abra la carrera (Cote, 13 dic)');
   st = await host('open');
+  await pick(fans[0], 0);
   assert.equal(st.phase, 'bets');
   assert.equal(st.races, 4);
   assert.deepEqual(st.row, [0]); // la 1.ª carrera no da puntos (Cote, 13 dic)
@@ -222,7 +223,7 @@ test('El Gran Premio: roces entre autos vecinos que van pegados y sin el letrero
   st = await srv.ok('GET', '/api/carrera');
   assert.ok(st.run.roces.some((x) => x.a === 0 && x.b === 1), 'roce entre N°1 y N°2');
   assert.ok(!st.run.roces.some((x) => x.a >= 2), 'los que no corren no se rozan');
-  assert.equal(st.run.say.text, '¡Roce entre N°1 y N°2!');
+  assert.equal(st.run.say.text, '¡Roce entre Equipo Rojo y Equipo Celeste!');
   // la barra a todo no sale en el relato (Cote: «Sácalo»)
   const src = require('fs').readFileSync(require('path').join(__dirname, '../../carrera.js'), 'utf8');
   assert.ok(!/está a todo/.test(src) && !/lo empuja/.test(src));

@@ -38,7 +38,7 @@ test('El Gran Premio: todos los equipos juntan su turbo, según su tamaño', asy
   r = await srv.ok('POST', '/api/carrera/tap', { sid, token: fans[2].token, n: 12 });
   st = await srv.ok('GET', '/api/carrera');
   assert.equal(st.horses.find((h) => h.horse === 0).turbos, 1, 'el que va primero también recibe su turbo');
-  assert.match(st.run.say.text, /Turbo para N°1/);
+  assert.match(st.run.say.text, /Turbo para Equipo Rojo/);
   // Un solo turbo por equipo y carrera
   await srv.ok('POST', '/api/carrera/tap', { sid, token: fans[0].token, n: 120 });
   assert.equal((await srv.ok('GET', '/api/carrera')).horses.find((h) => h.horse === 0).turbos, 1);

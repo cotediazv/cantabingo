@@ -21,11 +21,15 @@ test('El Gran Premio: podio, empate del público y el animador corta el desempat
   const fans = people.filter((p) => !R.includes(p.token));
   assert.equal(fans.length, 2);
   for (const p of fans) assert.equal((await srv.ok('GET', `/api/carrera?token=${p.token}`)).me.pts, 0, 'parte con 0 puntos');
-  // los dos del público apoyan siempre al N°1: terminan empatados
-  for (const p of fans) await srv.ok('POST', '/api/carrera/team', { sid, token: p.token, horse: 0 });
+  // Antes de abrir la carrera nadie apoya (Cote, 13 dic)
+  assert.equal((await srv.call('POST', '/api/carrera/team', { sid, token: fans[0].token, horse: 0 })).status, 409);
   let taps = {}; // los toques de cada carrera (el celular manda la cuenta de esa carrera)
+  let first = true;
   const race = async (order) => {
-    taps = {}; st = await host('open'); st = await host('go');
+    taps = {}; st = await host('open');
+    // los dos del público apoyan siempre al Equipo Rojo: terminan empatados
+    if (first) { first = false; for (const p of fans) await srv.ok('POST', '/api/carrera/team', { sid, token: p.token, horse: 0 }); }
+    st = await host('go');
     await wait(Math.max(0, st.run.start - st.now) + 1200);
     for (const [i, h] of order.entries()) { taps[R[h]] = (taps[R[h]] || 0) + (order.length - i) * 3; await srv.ok('POST', '/api/carrera/tap', { sid, token: R[h], n: taps[R[h]] }); }
     return host('stop');

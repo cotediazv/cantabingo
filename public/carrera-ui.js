@@ -13,7 +13,7 @@
   const NAME = 'El Gran Premio';
   // La lámina «Así se juega» (texto exacto que Cote aprobó en su tele, 13 dic, por Duet)
   const PILOTOS = [
-    'Subimos <b>5 voluntarios del público</b>. Cada uno es un piloto: <b>N°1 al N°5</b>.',
+    'Subimos <b>5 voluntarios del público</b>. Cada uno es el piloto de un equipo: <b>rojo, celeste, verde, amarillo y morado</b>.',
     'Aprietan la pantalla <b>lo más rápido posible</b> haciendo tap durante las <b>3 vueltas</b>.',
     'Son <b>4 carreras</b>. En cada una <b>se elimina al último</b>.',
     'En la 1ª carrera <b>largan todos juntos</b>. Desde la 2ª, largan <b>en el orden en que llegaron</b>: mejor lugar, más adelante.',
@@ -251,10 +251,12 @@
     // cabina y casco
     x.fillStyle = '#0c0b12'; x.beginPath(); x.ellipse(-1, 0, 7, 4.2, 0, 0, Math.PI * 2); x.fill();
     x.fillStyle = '#f4f1ea'; x.beginPath(); x.arc(-2, 0, 3, 0, Math.PI * 2); x.fill(); x.fillStyle = color; x.fillRect(-0.5, -1.2, 2.4, 2.4);
-    // el número, en un círculo blanco sobre el motor
-    x.fillStyle = '#fff'; x.beginPath(); x.arc(-13, 0, 5.4, 0, Math.PI * 2); x.fill();
-    x.fillStyle = '#0c0b12'; x.font = '900 8.5px Manrope, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillText(String(n), -13, 0.6);
+    // el número, en un círculo blanco sobre el motor (solo en el desempate; los equipos van por color, sin número: Cote, 13 dic)
+    if (n) {
+      x.fillStyle = '#fff'; x.beginPath(); x.arc(-13, 0, 5.4, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#0c0b12'; x.font = '900 8.5px Manrope, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText(String(n), -13, 0.6);
+    }
     carSprites[key] = { c, L, Wd };
     return carSprites[key];
   };
@@ -407,7 +409,7 @@
         A.p = { ...A.p, x: A.p.x + dx * k, y: A.p.y + dy * k }; B.p = { ...B.p, x: B.p.x - dx * k, y: B.p.y - dy * k };
         sparks.push({ x: (A.p.x + B.p.x) / 2, y: (A.p.y + B.p.y) / 2, age, seed: rc.at % 997 });
       }
-      for (const { h, p } of drawn.slice().sort((a, b) => cars[a.h.horse].p - cars[b.h.horse].p)) drawCar(fctx, p.x, p.y, p.h, carSprite(h.color, h.horse + 1, wpx, fdpr), { glow: st.phase === 'race' ? (h.barra || 0) / 25 : 0, turbo: h.turbo }); // el que va adelante, encima
+      for (const { h, p } of drawn.slice().sort((a, b) => cars[a.h.horse].p - cars[b.h.horse].p)) drawCar(fctx, p.x, p.y, p.h, carSprite(h.color, 0, wpx, fdpr), { glow: st.phase === 'race' ? (h.barra || 0) / 25 : 0, turbo: h.turbo }); // el que va adelante, encima
       const drawSparks = () => { for (const sp of sparks) { // chispas: rayitas amarillas y blancas que salen del punto de contacto (encima de todo)
         const n = 9; const len = g.lw * (0.55 + 0.7 * (sp.age / 1100)); fctx.save(); fctx.lineCap = 'round'; fctx.lineWidth = Math.max(2, g.lw * 0.1);
         for (let i = 0; i < n; i++) {
@@ -462,7 +464,7 @@
       for (const { h, p } of drawn) {
         const nx = Math.sin(p.h); const ny = -Math.cos(p.h); // hacia adentro de la pista
         const off = g.lw * 1.15;
-        drawTag(fctx, p.x + nx * off, p.y + ny * off, `${h.hname} · ${String(h.name || '').trim().split(/\s+/)[0]}`, h.color, px, { last: st.run && st.run.last === h.horse, lead: leadH === h.horse });
+        drawTag(fctx, p.x + nx * off, p.y + ny * off, `${String(h.hname).replace(/^Equipo /, '')} · ${String(h.name || '').trim().split(/\s+/)[0]}`, h.color, px, { last: st.run && st.run.last === h.horse, lead: leadH === h.horse });
       }
     };
     const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
@@ -574,7 +576,7 @@
         <span class="cr-meter"><i data-tpsbar="${h.horse}" style="width:${Math.min(100, (h.tps / TPS_MAX) * 100)}%"></i></span>
         <p class="cr-apoyo">Lo apoyan <b data-sup="${h.horse}">${nf(h.sup)}</b></p><div class="cr-barra"><small>Potencia del público</small><b data-barra="${h.horse}">+${h.barra} %</b></div>
         <span class="cr-meter gold"><i data-barrabar="${h.horse}" style="width:${Math.min(100, (h.barra / 25) * 100)}%"></i></span>`;
-    } else if ((st.phase === 'bets' || st.phase === 'lobby') && !h.out) body = `<p class="cr-pool"><span>lo apoyan</span><b>${nf(h.nb)}</b></p>`; // Cote: «Piloto N°1 · lo apoyan 35»
+    } else if (st.phase === 'bets' && !h.out) body = `<p class="cr-pool"><span>lo apoyan</span><b>${nf(h.nb)}</b></p>`; // Cote: «Piloto N°1 · lo apoyan 35»
     else if (rk && !h.out && (st.phase === 'result' || st.phase === 'done')) { const o = st.last && st.last.order[rk - 1]; body = `<p class="cr-pool"><b>${won ? '¡Ganó!' : `${rk}.º lugar`}</b>${o && o.pts ? `<span>+${nf(o.pts)} puntos</span>` : ''}</p>`; }
     return `<div class="cr-rc ${h.out ? 'out' : ''} ${last ? 'last' : ''} ${won ? 'won' : ''} ${h.turbo ? 'turbo' : ''}" style="--c:${h.color}" data-card="${h.horse}">
       <div class="cr-rc-top"><b>${esc(h.hname)}</b>${rk && !h.out && run ? `<i class="cr-pos" data-pos="${h.horse}">${rk}.º</i>` : ''}${tag}</div>
@@ -1163,7 +1165,7 @@
       if (st.phase === 'lobby') {
         body = me.rider ? `<div class="pvote-win">🏎️ ¡Eres piloto!<small>Corres con el ${esc(st.horses[me.rider.horse].hname)}. Sube a nuestro escenario con tu celular</small></div>`
           : !st.horses.length ? `<p class="pvote-ask">¡Prepárate!<b>Elige a qué piloto apoyas y suma puntos con él</b></p><ul class="pep-how">${PUBLICO.map((l) => `<li>${l}</li>`).join('')}</ul><button type="button" class="primary big pcr-vol ${me.vol ? 'on' : ''}" data-vol="${me.vol ? 0 : 1}">${me.vol ? '✔ Pediste ser piloto · tocar para quitar' : '🏎️ Quiero ser piloto'}</button>`
-            : `<p class="pvote-ask">Los pilotos ya están elegidos<b>${team ? '¡Ya elegiste piloto!' : '¿A qué piloto apoyas?'}</b></p>${teamPicker(st, me.team)}<p class="pep-hint">Puedes cambiar de piloto antes de cada carrera</p>`;
+            : `<p class="pvote-ask">Los pilotos ya están elegidos<b>Ya suben al escenario</b></p><p class="pep-hint">Cuando el animador abra la carrera, eliges a qué equipo apoyar. Antes de cada carrera puedes elegir de nuevo.</p>`; // nadie apoya antes de que se abra la carrera (Cote, 13 dic)
       } else if ((st.phase === 'bets' || st.phase === 'result') && rider) {
         body = st.phase === 'result' && st.last ? `<div class="pvote-win" style="--c:${st.last.order[0].color}">🏆 Gana ${esc(st.last.order[0].hname)}<small>${esc(st.last.order[0].name)}</small></div>${(() => { const o = st.last.order.find((x) => x.horse === rider.horse); return o && st.last.out !== rider.horse ? `<div class="pep-res ok">🎉 ¡Pasaste a ${next}!</div>` : ''; })()}<p class="pvote-wait">Prepárate para ${next}</p>`
           : `<div class="pvote-win">🏎️ Eres el piloto del ${esc(rider.hname)}<small>Cuando parta la carrera, toca tu botón lo más rápido que puedas hasta llegar a la meta</small></div>${rider.lar ? `<p class="pep-hint">🏁 <b>Largas ${rider.lar}.º</b>, en el orden en que llegaron a la carrera anterior</p>` : ''}`;

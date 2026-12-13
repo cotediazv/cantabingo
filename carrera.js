@@ -35,11 +35,13 @@ const crypto = require('crypto');
 
 // Los 5 equipos (Cote, 12 dic: «Cada equipo tiene su color, el rojo, el celeste, el verde, el amarillo y el morado»)
 const HORSES = [
-  { name: 'N°1', color: '#e5413a' },
-  { name: 'N°2', color: '#3fb8ea' },
-  { name: 'N°3', color: '#2fb35a' },
-  { name: 'N°4', color: '#f2c12e' },
-  { name: 'N°5', color: '#9b5de5' },
+  // Cada equipo se llama por su color, sin número (Cote por Duet, 13 dic: «que los corredores no tengan un número sino
+  // que tengan un color… el equipo verde, el equipo rojo, el equipo morado, el equipo celeste, el equipo amarillo»)
+  { name: 'Equipo Rojo', color: '#e5413a' },
+  { name: 'Equipo Celeste', color: '#3fb8ea' },
+  { name: 'Equipo Verde', color: '#2fb35a' },
+  { name: 'Equipo Amarillo', color: '#f2c12e' },
+  { name: 'Equipo Morado', color: '#9b5de5' },
 ];
 const START = 0; // puntos con que parte cada persona (Cote, 12 dic: «todos deberían partir con cero puntos»; antes 1.000)
 const RIDERS = 5; // pilotos (Cote)
@@ -381,6 +383,10 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     tick(s);
     if (!s.riders.length || s.phase === 'done') return fail(res, 409, s.phase === 'done' ? 'El juego ya terminó' : 'Todavía no están los pilotos');
     if (isRider(s, token)) return fail(res, 409, 'Eres piloto: tu celular es tu control para correr');
+    // Se apoya solo desde que el animador abre cada carrera (Cote por Duet, 13 dic: «al momento de cargar el juego
+    // empiezan a haber apoyadores cuando todavía no ha abierto»; «antes de cada carrera, el público elige a qué equipo
+    // quiere apoyar»); en plena carrera, quien todavía no tiene equipo puede sumarse
+    if (s.phase !== 'bets' && !(s.phase === 'race' && s.run && !s.run.done && s.run.sup[token] == null)) return fail(res, 409, 'Todavía no se abre la elección de equipo: espera que el animador abra la carrera');
     const horse = Number(b.horse);
     if (!alive(s).some((r) => r.horse === horse)) return fail(res, 400, 'Ese auto ya no corre');
     const running = s.phase === 'race' && s.run && !s.run.done;

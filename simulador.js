@@ -220,7 +220,7 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
         for (const b of m.bots) if (once(`crvol:${cr.gen}:${b.token}`) && chance(0.08)) later(delay(b, 1, 10), () => post('/api/carrera/vol', { sid, token: b.token }));
       }
       // Elegir equipo: con los pilotos ya elegidos, al abrir cada carrera; quien ya tiene equipo a veces se cambia
-      if ((cr.phase === 'lobby' && alive.length) || (cr.phase === 'bets' && (!cr.betsUntil || Date.now() < cr.betsUntil - 1500))) {
+      if (cr.phase === 'bets' && (!cr.betsUntil || Date.now() < cr.betsUntil - 1500)) { // solo cuando el animador abre cada carrera (Cote, 13 dic)
         const room = cr.betsUntil ? Math.max(2, (cr.betsUntil - Date.now()) / 1000 - 2) : 12;
         for (const b of m.bots) {
           if (riders.has(b.token) || !once(`crteam:${cr.gen}:${cr.race}:${b.token}`) || !chance(b.active * 0.9)) continue;
