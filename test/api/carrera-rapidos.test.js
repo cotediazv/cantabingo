@@ -40,7 +40,7 @@ test('El Gran Premio: la tarjeta del piloto muestra sus toques reales; el auto, 
   } finally { await srv.stop(); }
 });
 
-test('El Gran Premio: el piloto tiene su tope de toques por segundo (9; 0 = el general de 16)', async () => {
+test('El Gran Premio: el piloto tiene su tope de toques por segundo (12; 0 = el general de 16)', async () => {
   const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
   try {
     const { sid } = await srv.openRoom({ theme: 'kennedy', count: 10 });
@@ -59,9 +59,9 @@ test('El Gran Premio: el piloto tiene su tope de toques por segundo (9; 0 = el g
       await host('stop');
       return r.taps;
     };
-    const con9 = await run(9);
-    assert.ok(con9 <= 2.2 * 9 + 3 && con9 >= 18, `con tope 9, unos 2 s × 9 (${con9})`);
+    const con12 = await run(12);
+    assert.ok(con12 <= 2.2 * 12 + 3 && con12 >= 24, `con tope 12, unos 2 s × 12 (${con12})`);
     const sin = await run(0);
-    assert.ok(sin > con9 + 5, `sin tope propio queda el general de 16 (${sin})`);
+    assert.ok(sin > con12 + 5, `sin tope propio queda el general de 16 (${sin})`);
   } finally { await srv.stop(); }
 });
