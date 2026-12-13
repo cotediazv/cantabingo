@@ -334,6 +334,13 @@
     if (n) n.textContent = n.textContent.replace(/ · aprieta.*$/, '');
     if (libreL && libreL.audio) libre(libreL, true);
   }
+  // Las teclas del control siempre a la tele: si el foco se va al recuadro de otro sitio, vuelve a /tv
+  window.addEventListener('blur', function () {
+    setTimeout(function () {
+      var a = document.activeElement;
+      if (a && a.tagName === 'IFRAME' && a.getAttribute('sandbox') && a.getAttribute('sandbox').indexOf('allow-same-origin') >= 0) { try { a.blur(); window.focus(); } catch (e) {} }
+    }, 0);
+  });
   document.addEventListener('keydown', activarAudio);
   document.addEventListener('mousedown', activarAudio);
   document.addEventListener('touchstart', activarAudio);
@@ -364,6 +371,11 @@
       if (l.tipo === 'url') {
         // Una página (del sitio o de afuera) va tal cual, con su «#»: sin recuadro aislado, para que funcione igual
         // que abierta directo (con el aislamiento el tablero de la sala no podía leer nada y quedaba en la portada)
+        // Pero una página de OTRO sitio (reproductor de Twitch, YouTube) no puede sacar a la tele de /tv (Cote, 13 dic:
+        // al apretar una tecla para dar play «me sacó de la página»): recuadro con su propio origen (así reproduce),
+        // sin permiso para cambiar la página de arriba ni abrir ventanas, y sin recibir las teclas del control
+        var ajena = l.v.indexOf(location.origin + '/') !== 0 && l.v !== location.origin;
+        if (ajena) { f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation'); f.setAttribute('tabindex', '-1'); }
         f.src = l.yt && suena ? l.v.replace('mute=1', 'mute=0') : l.v;
       } else {
         // El HTML/SVG escrito en la planilla sí va aislado: no puede tocar nada del sitio
