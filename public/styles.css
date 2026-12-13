@@ -4541,3 +4541,69 @@ body.obs:not(.full) #rf .rf-picked > span:nth-child(even) { grid-column: 2; just
 #crg .crg-ban.crg-best p { margin: .4vh 0 0; font-size: 1.7vh; opacity: .85; }
 /* El Gran Premio: sin el fondo que se mueve mientras está en pantalla (Code 0, 13 dic: la gráfica del tablero baja de 97 % a 34 %) */
 body.full.cr-on::before { animation: none !important; }
+/* El Gran Premio: GC de OBS liviano (Cote, 13 dic, al ver el video de Frida: la pista alrededor de toda la imagen y las
+   tarjetas grandes tapaban a los pilotos y pesaban para OBS). Una franja baja y delgada (el QR, la mini pista y una tarjeta
+   chica por piloto) y, para los carteles, una tarjeta baja encima de la misma franja (nunca al centro). Sin sombras ni
+   desenfoques; las entradas solo con transform y opacity. */
+body.crg-lite .venue-mark.vm-obs { top: 10vh; right: 10vh; }
+#crg.crg-lite .cgl-bar { position: absolute; left: 5vh; right: 5vh; bottom: 5vh; height: 16vh; box-sizing: border-box; display: flex; align-items: stretch; gap: 1vh; padding: .9vh; background: rgba(12, 11, 18, .9); border-top: .45vh solid var(--crl); }
+#crg.crg-lite .cgl-qr { flex: none; box-sizing: border-box; width: 14.2vh; height: 14.2vh; align-self: center; padding: .6vh; background: #fff; }
+#crg.crg-lite .cgl-qr .qr { display: block; width: 100%; height: 100%; border: 0; padding: 0; border-radius: 0; }
+#crg.crg-lite .cgl-trk { position: relative; flex: none; width: 40vh; height: 100%; }
+#crg.crg-lite .cgl-in { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: .5vh; }
+#crg.crg-lite.card-on .cgl-trk, #crg.crg-lite.card-on .cgl-in { visibility: hidden; }
+.cgl-hd { display: flex; align-items: baseline; gap: 1.4vh; min-width: 0; white-space: nowrap; }
+.cgl-hd > b { flex: none; font-family: var(--t-disp, 'Big Shoulders Display', sans-serif); font-size: 3vh; line-height: 1; font-weight: 900; text-transform: uppercase; color: #fff; }
+.cgl-hd > small { flex: 1; min-width: 0; overflow: hidden; font-family: var(--t-mono, monospace); font-size: 1.55vh; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: #f4bf5a; }
+.cgl-hd > em { flex: none; font-style: normal; font-family: var(--t-mono, monospace); font-size: 1.45vh; text-transform: uppercase; letter-spacing: .08em; color: #c9c5dd; } .cgl-hd > em b { font-family: var(--t-disp, sans-serif); font-size: 2.4vh; color: #fff; letter-spacing: 0; }
+.cgl-hd > u { flex: none; text-decoration: none; font-family: var(--t-disp, sans-serif); font-size: 2.6vh; font-weight: 900; line-height: 1; color: #f4bf5a; }
+.cgl-riders { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .8vh; }
+.cgl-riders.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .cgl-riders.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cgl-riders.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cgl-riders.n1 { grid-template-columns: minmax(0, 1fr); }
+.cgl-r { min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; column-gap: .8vh; padding: .5vh .8vh .5vh 0; background: rgba(255, 255, 255, .07); }
+.cgl-r > i { grid-row: 1 / 3; align-self: stretch; display: flex; align-items: center; justify-content: center; min-width: 5vh; padding: 0 .5vh; margin: -.5vh 0; box-sizing: border-box; background: var(--c); color: #0c0b12; font-style: normal; font-family: var(--t-disp, sans-serif); font-size: 3vh; font-weight: 900; line-height: 1; }
+.cgl-r > b { min-width: 0; overflow: hidden; white-space: nowrap; font-family: var(--t-disp, sans-serif); font-size: 2.9vh; line-height: 1.05; font-weight: 900; text-transform: uppercase; color: #fff; }
+.cgl-r > small { min-width: 0; overflow: hidden; white-space: nowrap; font-family: var(--t-mono, monospace); font-size: 1.3vh; text-transform: uppercase; letter-spacing: .06em; color: #c9c5dd; } .cgl-r > small b { color: #fff; }
+.cgl-r.lead { background: rgba(244, 191, 90, .2); } .cgl-r.lead > b { color: #f4bf5a; }
+.cgl-say { margin: 0; min-height: 2.6vh; overflow: hidden; white-space: nowrap; font-family: var(--t-disp, sans-serif); font-size: 2.6vh; line-height: 1; font-weight: 900; text-transform: uppercase; color: #f4bf5a; }
+.cgl-say.win { color: #fff; }
+.cgl-msg { display: flex; flex-direction: column; gap: .6vh; min-width: 0; padding-bottom: .4vh; }
+.cgl-msg b, .cgl-msg span { min-width: 0; overflow: hidden; white-space: nowrap; }
+.cgl-msg b { font-family: var(--t-disp, sans-serif); font-size: 3.6vh; line-height: 1; font-weight: 900; text-transform: uppercase; color: #fff; } .cgl-msg span { font-size: 1.9vh; font-weight: 700; color: #c9c5dd; }
+/* la tarjeta baja: a la derecha del QR, pegada abajo y con a lo más 25 % del alto */
+#crg.crg-lite .cgl-card { position: absolute; left: 16.1vh; right: 0; bottom: 0; z-index: 4; pointer-events: none; }
+.cgl-c { box-sizing: border-box; max-height: 25vh; overflow: hidden; padding: 1.2vh 2vh 1.3vh; background: #0c0b12; border-top: .6vh solid var(--c, #f4bf5a); animation: cglIn .4s ease-out; }
+@keyframes cglIn { from { transform: translateY(3vh); opacity: 0; } }
+.cgl-c small { display: block; min-width: 0; overflow: hidden; white-space: nowrap; font-family: var(--t-mono, monospace); font-size: 1.6vh; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #f4bf5a; }
+.cgl-steps { display: flex; align-items: flex-end; gap: 1vh; margin-top: .7vh; }
+.cgl-st { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; } .cgl-st.p1 { flex-grow: 1.2; } .cgl-st.p4 { flex-grow: .8; }
+.cgl-who { min-width: 0; padding: .5vh .9vh; background: rgba(255, 255, 255, .07); border-top: .45vh solid var(--c); }
+.cgl-who small { font-size: 1.3vh; color: var(--c); letter-spacing: .06em; }
+.cgl-who b { display: block; min-width: 0; overflow: hidden; white-space: nowrap; font-family: var(--t-disp, sans-serif); font-size: 2.8vh; line-height: 1.05; font-weight: 900; text-transform: uppercase; color: #fff; }
+.cgl-st.p1 .cgl-who b { font-size: 3.4vh; }
+.cgl-st > i { display: flex; align-items: center; justify-content: center; font-style: normal; font-family: var(--t-disp, sans-serif); font-weight: 900; line-height: 1; color: #0c0b12; background: #8d909c; height: 3vh; font-size: 2.4vh; }
+.cgl-st.p1 > i { height: 5vh; font-size: 3.8vh; background: #f4bf5a; } .cgl-st.p2 > i { height: 4vh; font-size: 3vh; background: #d9dbe3; } .cgl-st.p3 > i { height: 3vh; background: #d08a4e; }
+.cgl-st.p4 .cgl-who { border-top-style: dashed; } .cgl-st.p4 .cgl-who small { color: #c9c5dd; }
+.cgl-st.empty { visibility: hidden; }
+/* el eliminado: a la izquierda «Queda eliminado», a la derecha el equipo y el piloto */
+.cgl-elim { display: flex; align-items: center; gap: 3vh; border-top-color: #ff5a4f; }
+.cgl-lbl { flex: none; } .cgl-lbl small { color: #c9c5dd; }
+.cgl-lbl p { margin: .5vh 0 0; font-family: var(--t-disp, sans-serif); font-size: 5vh; line-height: 1; font-weight: 900; text-transform: uppercase; color: #ff5a4f; }
+.cgl-big { flex: 1; min-width: 0; border-left: .6vh solid var(--c); padding-left: 2vh; }
+.cgl-big small { color: var(--c); font-size: 2vh; }
+.cgl-big b { display: block; min-width: 0; overflow: hidden; white-space: nowrap; font-family: var(--t-disp, sans-serif); font-size: 6.4vh; line-height: 1; font-weight: 900; text-transform: uppercase; color: #fff; }
+.cgl-big span { display: block; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 1.8vh; font-weight: 700; color: #c9c5dd; }
+/* el podio final: la copa a la izquierda */
+.cgl-podio { display: flex; align-items: flex-end; gap: 2vh; }
+.cgl-podio .cr-cup { flex: none; width: 10vh; height: 11.7vh; }
+.cgl-pd { flex: 1; min-width: 0; }
+/* el ganador del público (y el campeón cuando no hay ganador del público) */
+.cgl-c.crg-best { text-align: center; padding: 1.2vh 3vh 1.4vh; }
+.cgl-c.crg-best b { display: block; min-width: 0; overflow: hidden; white-space: nowrap; margin: .3vh 0; font-family: var(--t-disp, sans-serif); font-size: 7.5vh; line-height: 1; font-weight: 900; text-transform: uppercase; color: #fff; }
+.cgl-c.crg-best span { display: block; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 2.4vh; font-weight: 800; color: #f4bf5a; }
+.cgl-c.crg-best p { margin: .4vh 0 0; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 1.7vh; color: #e7e3f4; }
+/* la cuenta 3-2-1: encima de la franja, a la derecha del QR (no al centro) */
+#crg.crg-lite .cr-count { top: auto; left: 16.1vh; right: 0; bottom: 0; height: 16vh; z-index: 6; font-size: 12vh; text-shadow: none; background: #0c0b12; border-top: .45vh solid #f4bf5a; }
+#crg.crg-lite .cr-count.on { display: flex; align-items: center; justify-content: center; gap: 4vh; animation: none; }
+#crg.crg-lite .cr-count em { font-style: normal; flex: none; }
+#crg.crg-lite .cr-pref { position: static; left: auto; top: auto; transform: none; flex: 0 1 auto; width: auto; max-width: 60%; padding: .8vh 1.6vh; text-align: left; }
+#crg.crg-lite .cr-pref b { font-size: 3.4vh; margin: .3vh 0; } #crg.crg-lite .cr-pref span { font-size: 1.7vh; } #crg.crg-lite .cr-pref small { font-size: 1.4vh; }

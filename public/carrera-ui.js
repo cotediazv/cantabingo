@@ -51,11 +51,11 @@
   const rgba = (hex, a) => { const c = rgb(hex); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
 
   // ---------- El hipódromo: medidas y recorrido ----------
-  // La pista ocupa los bordes; `mode`: 'full' (tablero, horizontal o de pie), 'gc' (OBS) o 'phone'
+  // La pista ocupa los bordes; `mode`: 'full' (tablero, horizontal o de pie), 'gc' (OBS), 'phone' o 'mini' (la mini pista del GC liviano)
   const geoFor = (W, H, mode) => {
     const portrait = H > W;
     let mx; let my; let T;
-    if (mode === 'phone') { mx = 3; my = 3; T = Math.min(W, H) * 0.2; } else if (mode === 'gc') { mx = W * 0.012; my = H * 0.022; T = H * 0.12; } else if (portrait) { mx = W * 0.03; my = H * 0.012; T = W * 0.12; } else { mx = W * 0.014; my = H * 0.028; T = H * 0.13; }
+    if (mode === 'phone') { mx = 3; my = 3; T = Math.min(W, H) * 0.2; } else if (mode === 'mini') { mx = 2; my = 2; T = H * 0.36; } else if (mode === 'gc') { mx = W * 0.012; my = H * 0.022; T = H * 0.12; } else if (portrait) { mx = W * 0.03; my = H * 0.012; T = W * 0.12; } else { mx = W * 0.014; my = H * 0.028; T = H * 0.13; }
     const R = Math.min(T * 1.7, (Math.min(W, H) - 2 * Math.max(mx, my)) / 2);
     return { W, H, mx, my, T, R, lw: T / 5, mode, portrait };
   };
@@ -327,7 +327,7 @@
     const lite = document.documentElement.classList.contains('mon') || document.documentElement.classList.contains('lento');
     const size = () => {
       const r = host.getBoundingClientRect(); if (!r.width || !r.height) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, mode === 'gc' ? 1 : 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, mode === 'gc' || mode === 'mini' ? 1 : 2);
       fdpr = Math.min(dpr, mode === 'phone' ? 2 : 1.5); // los autos, con un poco menos de detalle: se mueven
       bg.width = Math.round(r.width * dpr); bg.height = Math.round(r.height * dpr);
       fx.width = Math.round(r.width * fdpr); fx.height = Math.round(r.height * fdpr);
@@ -380,7 +380,7 @@
       const list = st.horses.filter((h) => goal[h.horse] != null);
       const leadH = st.phase === 'race' && list.length ? list.slice().sort((a, b) => b.d - a.d)[0].horse : null;
       const M = meta(); const V = laps();
-      const wpx = g.lw * (mode === 'phone' ? 1.05 : 0.95);
+      const wpx = g.lw * (mode === 'phone' || mode === 'mini' ? 1.05 : 0.95);
       const racing = !!run && st.phase === 'race'; // solo mientras corren (no en la cuenta regresiva)
       let settling = false;
       // La trazada (Cote, 13 dic: «que se crucen… que se peguen atrás y pasen por la derecha… el lacito en las curvas…
@@ -442,7 +442,7 @@
         }
         fctx.restore();
       } };
-      if (mode === 'phone') { drawSparks(); return settling; }
+      if (mode === 'phone' || mode === 'mini') { drawSparks(); return settling; } // en la mini pista, sin etiquetas: los nombres van en la franja
       paintTags(drawn, leadH); drawSparks();
       return settling;
     };
@@ -463,7 +463,7 @@
       const order = all.filter((x) => pos[x.n]).sort((a, b) => cars[`t${a.n}`].p - cars[`t${b.n}`].p);
       const lead = order.length && cars[`t${order[order.length - 1].n}`].p > 0 ? order[order.length - 1].n : 0;
       for (const x of order) { const p = pos[x.n]; drawCar(fctx, p.x, p.y, p.h, carSprite(tbColor(x.n), x.n, wpx, fdpr), { glow: x.n === lead ? 1 : 0, turbo: false }); }
-      if (mode === 'phone') return;
+      if (mode === 'phone' || mode === 'mini') return;
       const px = Math.max(11, g.lw * 0.6); const boxes = [];
       // todos los autos con el nombre de la persona (solo el nombre, sin apellido: Cote, 13 dic); primero los de adelante
       for (const t of order.slice().reverse().map((x) => ({ n: x.n, name: x.f || '' }))) {
@@ -1028,43 +1028,103 @@
     return () => { stop(); stopCount(); stopElim(); hip.stop(); snd.stop(); document.body.classList.remove('cr-on'); };
   };
 
-  // ---------- GC de OBS: la pista alrededor y el centro libre para la cámara ----------
+  // ---------- GC de OBS liviano (Cote, 13 dic, al ver el video de Frida: la pista alrededor de toda la imagen y las
+  // tarjetas grandes tapaban el cuerpo, las manos y las caras de los pilotos, y pesaba para el computador de OBS) ----------
+  // Todo va en una franja baja y delgada: el QR a la izquierda, una mini pista con los autos (se dibuja una vez en un
+  // lienzo chico; los autos se mueven igual que en el tablero) y, por piloto, su color, su nombre de pila y su lugar.
+  // Los carteles (cuenta 3-2-1, podio de cada carrera, eliminado, podio final con la copa, ganador del público) van en una
+  // tarjeta baja sobre la misma franja. El centro y la parte de arriba quedan libres para la cámara. Sin sombras ni
+  // desenfoques: solo transform y opacity.
+  const firstName = (n) => String(n || '').trim().split(/\s+/)[0] || '';
+  // una línea: si no cabe, se achica la letra (los nombres nunca se cortan)
+  const fitLine = (el) => {
+    el.style.fontSize = '';
+    if (el.clientWidth < 10 || el.scrollWidth <= el.clientWidth + 1) return;
+    const fs = parseFloat(getComputedStyle(el).fontSize);
+    el.style.fontSize = `${Math.max(7, Math.floor(fs * (el.clientWidth / el.scrollWidth)))}px`;
+  };
+  const fitAll = (root) => { if (root) root.querySelectorAll('[data-fit]').forEach(fitLine); };
   views.carreraGC = async () => {
-    document.body.classList.add('obs', 'gc-screen', 'cr-on');
-    app.innerHTML = '<div id="crg"><div class="cr-in"></div><div class="cr-count" data-count></div><div data-elim></div></div>';
-    const box = $('#crg'); const inf = box.querySelector('.cr-in');
-    const hip = hippodrome(box, 'gc', (g) => setInfield(inf, g));
-    let shell = ''; let st0 = null;
-    const paint = (st) => {
-      st0 = st; hip.set(st); elimShow(box, st, false);
-      box.className = `th-${st.venue} on ph-${st.phase}`;
-      const rk = ranks(st);
-      let banner = '';
-      if (st.phase === 'result' && st.last) { const w = st.last.order[0]; banner = `<div class="crg-ban" style="--c:${w.color}"><small>${esc(raceName(st, st.last.race))} · gana</small><b>${esc(w.hname)} · ${esc(w.name)}</b><span>${esc(resultShort(st))}</span></div>`; } else if (st.phase === 'done' && st.champion && st.reveal !== 'publico') banner = doneHTML(st, true);
-      // El ganador del público con su propio GC (Cote, 13 dic: en Frida seguía el campeón en grande y el ganador del público en
-      // letra chica, tapando a la persona): solo él, en grande y abajo; el campeón se retira
-      else if (st.phase === 'done' && st.best) banner = `<div class="crg-ban crg-best"><small>Ganador del público · ${NAME}</small><b>${esc(st.best.name)}</b><span>${nf(st.best.pts)} puntos${st.best.place ? ` · ${esc(st.best.place)}` : ''}</span>${st.best.why ? `<p>${esc(st.best.why)}</p>` : ''}</div>`;
-      else if (st.phase === 'done' && st.champion) banner = `<div class="crg-ban crg-best" style="--c:${st.champion.color}"><small>Campeón del Gran Premio · ${esc(st.champion.hname)}</small><b>${esc(st.champion.name)}</b><span>${st.champion.place ? esc(st.champion.place) : `con ${esc(st.champion.hname)}`}</span></div>`;
-      else if (st.phase === 'lobby' && !st.horses.length) banner = '<div class="crg-ban"><small>Prepárate</small><b>Escanea el QR: elige a qué piloto apoyas y suma puntos</b><span>5 pilotos · gana el primero que llega a la meta · el último queda fuera</span></div>';
-      const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
-      const top = `<div class="crg-top"><div class="crg-tag"><b>${NAME}</b><small>${st.race ? esc(raceName(st)) : 'Nuevo juego'}${st.phase === 'race' ? ` · <span data-lap>${esc(lapTxt(st))}</span>` : ''}</small></div>
-        <p class="crg-say" data-say>${esc(sayOf(st))}</p>${st.horses.length && st.phase !== 'done' ? `<p class="crg-pot"><b data-pot>${nf(peopleOf(st))}</b> apoyando${left != null ? ` · <span data-crclock>${mmss(left)}</span>` : ''}</p>` : ''}</div>`;
-      const alive = st.horses.filter((h) => !h.out); // el eliminado ya no sale
-      const cards = alive.length && st.phase !== 'done' ? `<div class="cr-riders n${alive.length}">${alive.map((h) => cardHTML(st, h, rk[h.horse], true)).join('')}</div>` : '';
-      const html = `${top}${qrBox()}${banner}${cards}`;
-      const key = `${st.phase}:${st.race}:${left != null}:${st.horses.map((h) => `${h.name}${h.out}${h.turbo}${st.run && st.run.last === h.horse}${st.phase === 'bets' || st.phase === 'lobby' ? h.nb : ''}`).join()}:${banner}`;
-      if (key !== shell) { shell = key; inf.innerHTML = html; patchTb(inf, st, 3); fitNames(inf); } else {
-        patchCards(inf, st); patchTb(inf, st, 3);
-        const s = inf.querySelector('[data-say]'); const sv = sayOf(st); if (s && s.textContent !== sv) s.textContent = sv;
-        const c = inf.querySelector('[data-crclock]'); if (c && left != null && c.textContent !== mmss(left)) c.textContent = mmss(left);
-        const p = inf.querySelector('[data-pot]'); if (p && p.textContent !== nf(peopleOf(st))) p.textContent = nf(peopleOf(st));
-        const lp = inf.querySelector('[data-lap]'); if (lp && lp.textContent !== lapTxt(st)) lp.textContent = lapTxt(st);
-      }
+    document.body.classList.add('obs', 'gc-screen', 'cr-on', 'crg-lite');
+    app.innerHTML = `<div id="crg" class="crg-lite"><div class="cgl-bar"><div class="cgl-qr">${qr(joinUrl())}</div><div class="cgl-trk"></div><div class="cgl-in"></div><div class="cgl-card" data-cgl></div><div class="cr-count" data-count></div></div></div>`;
+    const box = $('#crg'); const inf = box.querySelector('.cgl-in'); const card = box.querySelector('[data-cgl]');
+    const hip = hippodrome(box.querySelector('.cgl-trk'), 'mini');
+    let shell = ''; let cardKey = ''; let st0 = null;
+    // la tarjeta de cada piloto: su color, su nombre de pila y su lugar (eligiendo equipo: cuántos lo apoyan)
+    const chip = (st, h, rk) => {
+      const sub = st.phase === 'bets' ? `lo apoyan <b data-nb="${h.horse}">${nf(h.nb)}</b>${h.lar ? ` · larga ${h.lar}.º` : ''}` : '';
+      return `<div class="cgl-r" style="--c:${h.color}" data-cgr="${h.horse}"><i data-cgpos="${h.horse}">${rk ? `${rk}.º` : ''}</i><b data-fit>${esc(firstName(h.name))}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
     };
+    const tbChips = (st) => (st.tb.top || []).slice(0, 3).map((x, i) => `<div class="cgl-r ${x.win ? 'lead' : ''}" style="--c:${tbColor(x.n)}"><i>${st.tb.wait ? x.n : `${i + 1}.º`}</i><b data-fit>${esc(x.name)}</b><small>${st.tb.wait ? 'En la partida' : tbLapOf(st, x.taps) ? `Vuelta ${tbLapOf(st, x.taps)} de ${tbLaps(st)}` : '¡Meta!'}</small></div>`).join('');
+    // lo que va en la franja
+    const stripHTML = (st) => {
+      const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
+      const tb = st.phase === 'done' && st.reveal === 'tb' && st.tb;
+      const sub = tb ? 'Gran Premio Final · desempate del público' : `${st.race ? esc(raceName(st)) : 'Nuevo juego'}${st.phase === 'race' ? ` · <span data-lap>${esc(lapTxt(st))}</span>` : ''}`;
+      const pot = st.horses.length && st.phase !== 'done' ? `<em><b data-pot>${nf(peopleOf(st))}</b> apoyando</em>` : '';
+      const hd = `<div class="cgl-hd"><b>${NAME}</b><small data-fit>${sub}</small>${pot}${left != null ? `<u data-crclock>${mmss(left)}</u>` : ''}</div>`;
+      if (tb) {
+        const say = st.tb.wait ? `Empate en ${ptsTxt(st.tb.pts)} entre ${nf(st.tb.n)} personas · cuando demos la largada, gana el primero que da ${tbLaps(st)} vueltas` : `Empate en ${ptsTxt(st.tb.pts)} entre ${nf(st.tb.n)} personas · gana el primero que da ${tbLaps(st)} vueltas`;
+        return `${hd}<div class="cgl-riders n3" data-tbc>${tbChips(st)}</div><p class="cgl-say" data-fit>${esc(say)}</p>`;
+      }
+      if (st.phase === 'lobby' && !st.horses.length) return `${hd}<div class="cgl-msg"><b data-fit>Escanea el QR: elige a qué piloto apoyas y suma puntos</b><span data-fit>5 pilotos · gana el primero que llega a la meta · el último queda fuera</span></div>`;
+      const rk = ranks(st);
+      const alive = st.horses.filter((h) => !h.out); // el eliminado ya no sale
+      const chips = `<div class="cgl-riders n${alive.length}">${alive.map((h) => chip(st, h, rk[h.horse])).join('')}</div>`;
+      if (st.phase === 'result' && st.last) {
+        const w = st.last.order[0];
+        return `${hd}${chips}<p class="cgl-say win" data-fit>Gana ${esc(w.hname)} · ${esc(w.name)}${resultShort(st) ? ` · ${esc(resultShort(st))}` : ''}</p>`;
+      }
+      return `${hd}${chips}<p class="cgl-say" data-say data-fit>${esc(sayOf(st))}</p>`;
+    };
+    // la tarjeta baja (encima de la franja): podio de la carrera, eliminado, podio final, ganador del público
+    const cardHTMLOf = (st) => {
+      const rp = rpodOf(st); const el = rp ? null : elimOf(st);
+      const who = (x, n) => (x ? `<div class="cgl-st p${n}" style="--c:${x.color}"><div class="cgl-who"><small data-fit>${esc(x.hname)}</small><b data-fit>${esc(x.name)}</b></div><i>${n}</i></div>` : '<div class="cgl-st empty"></div>');
+      if (rp) {
+        const o = rp.order; const f = o[3];
+        return `<div class="cgl-c cgl-rpod" style="--c:${(o[0] || {}).color || '#f4bf5a'}"><small>${esc(raceName(st, rp.race))} · Podio</small><div class="cgl-steps">${who(o[1], 2)}${who(o[0], 1)}${who(o[2], 3)}${f ? `<div class="cgl-st p4" style="--c:${f.color}"><div class="cgl-who"><small data-fit>4.º · ${esc(f.hname)}</small><b data-fit>${esc(f.name)}</b></div></div>` : ''}</div></div>`;
+      }
+      if (el) return `<div class="cgl-c cgl-elim" style="--c:${el.color}"><div class="cgl-lbl"><small>${esc(raceName(st, st.last.race))} · llegó último</small><p>Queda eliminado</p></div><div class="cgl-big"><small data-fit>${esc(el.hname)}</small><b data-fit>${esc(el.name)}</b>${el.place ? `<span data-fit>${esc(el.place)}</span>` : ''}</div></div>`;
+      if (st.phase !== 'done' || (st.reveal === 'tb' && st.tb)) return '';
+      if (st.reveal === 'podio' && (st.podium || []).length) {
+        const by = (n) => (st.podium || []).find((x) => x.pos === n);
+        const L = st.last; const nose = L && L.final && L.order && L.order[1] && L.order[0].d - L.order[1].d < (st.meta || 400) * 0.02;
+        return `<div class="cgl-c cgl-podio">${CUP}<div class="cgl-pd"><small>${nose ? '¡Por una nariz! · ' : ''}Campeón de ${NAME}</small><div class="cgl-steps">${who(by(2), 2)}${who(by(1), 1)}${who(by(3), 3)}</div></div></div>`;
+      }
+      // el ganador del público con su propio GC (Cote, 13 dic): solo él; el campeón se retira
+      if (st.best) return `<div class="cgl-c crg-best"><small>Ganador del público · ${NAME}</small><b data-fit>${esc(st.best.name)}</b><span data-fit>${nf(st.best.pts)} puntos${st.best.place ? ` · ${esc(st.best.place)}` : ''}</span>${st.best.why ? `<p data-fit>${esc(st.best.why)}</p>` : ''}</div>`;
+      if (st.champion) return `<div class="cgl-c crg-best" style="--c:${st.champion.color}"><small>Campeón del Gran Premio · ${esc(st.champion.hname)}</small><b data-fit>${esc(st.champion.name)}</b><span data-fit>${st.champion.place ? esc(st.champion.place) : `con ${esc(st.champion.hname)}`}</span></div>`;
+      return '';
+    };
+    const paintCard = (st) => {
+      const h = cardHTMLOf(st); if (h === cardKey) return;
+      cardKey = h; card.innerHTML = h; box.classList.toggle('card-on', !!h); fitAll(card);
+    };
+    const paint = (st) => {
+      st0 = st; hip.set(st);
+      box.className = `crg-lite th-${st.venue} ph-${st.phase}${cardKey ? ' card-on' : ''}`;
+      const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
+      const tb = st.phase === 'done' && st.reveal === 'tb' && st.tb;
+      const key = `${st.phase}:${st.reveal}:${st.race}:${left != null}:${tb ? `${st.tb.wait}:${st.tb.n}` : ''}:${st.horses.map((h) => `${h.name}${h.out}${st.phase === 'bets' ? `${h.nb}${h.lar}` : ''}`).join()}:${st.phase === 'result' && st.last ? `${st.last.race}${resultShort(st)}` : ''}`;
+      if (key !== shell) { shell = key; inf.innerHTML = stripHTML(st); fitAll(inf); } else {
+        const set = (sel, v) => { const e = inf.querySelector(sel); if (e && e.textContent !== v) { e.textContent = v; if (e.hasAttribute('data-fit')) fitLine(e); } };
+        const rk = ranks(st);
+        for (const h of st.horses) set(`[data-cgpos="${h.horse}"]`, rk[h.horse] ? `${rk[h.horse]}.º` : '');
+        if (st.phase === 'race') { const lead = st.horses.filter((h) => !h.out).sort((a, b) => b.d - a.d)[0]; for (const e of inf.querySelectorAll('[data-cgr]')) e.classList.toggle('lead', !!lead && Number(e.dataset.cgr) === lead.horse); }
+        set('[data-say]', sayOf(st)); set('[data-pot]', nf(peopleOf(st))); set('[data-lap]', lapTxt(st));
+        if (left != null) set('[data-crclock]', mmss(left));
+        if (tb) { const e = inf.querySelector('[data-tbc]'); const hh = tbChips(st); if (e && e.dataset.h !== hh) { e.dataset.h = hh; e.innerHTML = hh; fitAll(e); } }
+      }
+      paintCard(st);
+    };
+    // el podio de la carrera y el eliminado salen solos a su hora: se revisa cada medio segundo
+    const cardT = setInterval(() => { if (st0) paintCard(st0); }, 500);
     const stopCount = countdown(() => st0, box.querySelector('[data-count]'), false);
-    const stopElim = elimTimer(box, () => st0);
     const stop = follow(paint);
-    return () => { stop(); stopCount(); stopElim(); hip.stop(); document.body.classList.remove('obs', 'gc-screen', 'cr-on'); };
+    // con las letras ya cargadas, se vuelve a medir que los nombres quepan
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitAll(inf); fitAll(card); }).catch(() => {});
+    return () => { stop(); stopCount(); clearInterval(cardT); hip.stop(); document.body.classList.remove('obs', 'gc-screen', 'cr-on', 'crg-lite'); };
   };
 
   // ---------- Panel del animador ----------
