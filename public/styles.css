@@ -4607,3 +4607,9 @@ body.crg-lite .venue-mark.vm-obs { top: 10vh; right: 10vh; }
 #crg.crg-lite .cr-count em { font-style: normal; flex: none; }
 #crg.crg-lite .cr-pref { position: static; left: auto; top: auto; transform: none; flex: 0 1 auto; width: auto; max-width: 60%; padding: .8vh 1.6vh; text-align: left; }
 #crg.crg-lite .cr-pref b { font-size: 3.4vh; margin: .3vh 0; } #crg.crg-lite .cr-pref span { font-size: 1.7vh; } #crg.crg-lite .cr-pref small { font-size: 1.4vh; }
+
+/* El Gran Premio: «Eres del Equipo Rojo» en el celular (Cote, 13 dic: la Sala reparte los equipos, ya no se eligen) */
+.pcr-myteam { margin: 12px 0; padding: 14px 12px; border: 3px solid var(--c); border-left-width: 12px; background: rgba(255, 255, 255, .07); background: color-mix(in srgb, var(--c) 22%, transparent); text-align: center; border-radius: 10px; }
+.pcr-myteam small { display: block; font-size: .9rem; opacity: .85; }
+.pcr-myteam b { display: block; font-size: 1.9rem; line-height: 1.1; text-transform: uppercase; letter-spacing: .02em; }
+.pcr-myteam span { display: block; margin-top: 4px; font-size: .95rem; }
