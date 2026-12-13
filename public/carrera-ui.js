@@ -455,14 +455,25 @@
   const peopleOf = (st) => (st.phase === 'race' && st.run ? st.run.people : st.phase === 'result' && st.last ? st.last.people : st.inTeams) || 0;
   const secsLeft = (until) => Math.max(0, Math.ceil((until - snow()) / 1000));
   const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  // El resultado de una carrera: los puntos que recibe cada equipo y quién queda fuera
+  // El resultado de una carrera: quién queda fuera y los puntos que suma el PÚBLICO de cada piloto (Cote, 13 dic: «el
+  // piloto no gana puntos»; el texto antiguo decía «3.º N°2: +100 puntos…» y «Queda fuera: N°2», y se leía como si el
+  // piloto sumara y como si fueran dos personas distintas)
+  const ptsOf = (st) => { const l = st.last; return !l ? [] : l.order.map((o, i) => ({ o, pos: i + 1 })).filter((x) => x.o.pts > 0); };
   const resultLines = (st) => {
     const l = st.last; if (!l) return [];
     const out = l.out != null ? l.order.find((o) => o.horse === l.out) : null;
     const who = (n) => (!n ? 'nadie (no tenía público)' : n === 1 ? 'la persona que lo apoyó' : `cada una de las ${nf(n)} personas que lo apoyaron`);
-    const lines = l.order.map((o, i) => (o.pts > 0 ? `${i + 1}.º ${o.hname}: +${nf(o.pts)} puntos para ${who(o.team)}` : '')).filter(Boolean); // con su lugar real (en la semifinal solo el 3.º suma)
-    if (out && !l.final) lines.push(`Queda fuera: ${out.hname} (${out.name})`);
+    const lines = [];
+    if (out && !l.final) lines.push(`Queda fuera: ${out.hname} (${out.name})${ptsOf(st).some((x) => x.o === out) ? `: termina ${l.order.indexOf(out) + 1}.º del Gran Premio` : ''}`);
+    ptsOf(st).forEach((x) => lines.push(`${x.o === out && !l.final ? 'Su público' : `Público del ${x.o.hname} (${x.pos}.º)`}: +${nf(x.o.pts)} puntos para ${who(x.o.team)}`));
+    if (lines.length > (out && !l.final ? 1 : 0)) lines.push('El piloto no suma puntos');
     return lines;
+  };
+  // Para el GC: la línea corta de los puntos del público (o quién queda fuera)
+  const resultShort = (st) => {
+    const p = ptsOf(st);
+    if (p.length) return `Público del ${p.map((x) => `${x.o.hname}: +${nf(x.o.pts)}`).join(' · ')} puntos por persona`;
+    return resultLines(st).find((x) => x.startsWith('Queda fuera')) || '';
   };
   // En qué lugar va cada caballo ahora
   const ranks = (st) => {
@@ -907,7 +918,7 @@
       box.className = `th-${st.venue} on ph-${st.phase}`;
       const rk = ranks(st);
       let banner = '';
-      if (st.phase === 'result' && st.last) { const w = st.last.order[0]; banner = `<div class="crg-ban" style="--c:${w.color}"><small>${esc(raceName(st, st.last.race))} · gana</small><b>${esc(w.hname)} · ${esc(w.name)}</b><span>${esc((() => { const rl = resultLines(st); const pts = rl.filter((x) => /^\d/.test(x)).slice(0, 3).map((x) => x.replace(/ para .*/, '')); return pts.length ? `${pts.join(' · ')} puntos para cada persona del equipo` : rl.find((x) => x.startsWith('Queda fuera')) || ''; })())}</span></div>`; } else if (st.phase === 'done' && st.champion && st.reveal !== 'publico') banner = doneHTML(st, true);
+      if (st.phase === 'result' && st.last) { const w = st.last.order[0]; banner = `<div class="crg-ban" style="--c:${w.color}"><small>${esc(raceName(st, st.last.race))} · gana</small><b>${esc(w.hname)} · ${esc(w.name)}</b><span>${esc(resultShort(st))}</span></div>`; } else if (st.phase === 'done' && st.champion && st.reveal !== 'publico') banner = doneHTML(st, true);
       else if (st.phase === 'done' && st.champion) banner = `<div class="crg-ban" style="--c:${st.champion.color}"><small>Campeón del Gran Premio · ${esc(st.champion.hname)}</small><b>${esc(st.champion.name)}${st.champion.place ? ` · ${esc(st.champion.place)}` : ''}</b><span>${st.best ? `Ganador del público: ${esc(st.best.name)} · ${nf(st.best.pts)} puntos` : `con ${esc(st.champion.hname)}`}</span></div>`;
       else if (st.phase === 'lobby' && !st.horses.length) banner = '<div class="crg-ban"><small>Prepárate</small><b>Escanea el QR: elige a qué piloto apoyas y suma puntos</b><span>5 pilotos · gana el primero que llega a la meta · el último queda fuera</span></div>';
       const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
