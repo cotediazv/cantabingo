@@ -2095,9 +2095,9 @@ elegirLocal('kennedy');
       setTimeout(fuera,6000);addEventListener('resize',function r(){if(innerHeight>alto0+30){fuera();removeEventListener('resize',r)}});
     }
     ORDEN.forEach(L=>{const p=packs[L.local];if(p)visor.querySelector(`.visor-slide[data-local="${L.local}"]`).appendChild(p);cartelera(L.local)});
-    // la cartelera se vuelve a leer cada 10 minutos y la cabecera se revisa cada minuto (cambio de día, de las 6 de la mañana),
-    // así una fuente de OBS que queda abierta días sigue al día
-    if(!relojVisor){let n=0;relojVisor=setInterval(()=>{if(!visor)return;if(++n%10===0)ORDEN.forEach(L=>cartelera(L.local));cabecera()},60e3)}
+    // la cartelera se vuelve a leer y la cabecera se revisa cada minuto (cambio de día, de las 6 de la mañana, y cambios de la
+    // GLOSA, que la Sala relee al tiro cuando escribe el atajo; Cote, 13 dic), así una fuente de OBS abierta días sigue al día
+    if(!relojVisor)relojVisor=setInterval(()=>{if(!visor)return;ORDEN.forEach(L=>cartelera(L.local));cabecera()},60e3)
     const pista=visor.querySelector('.visor-pista');
     let t=null;pista.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>{const W=Math.max(1,pista.clientWidth),k=Math.round(pista.scrollLeft/W);
       let n=k-1;if(k<=0){n=ORDEN.length-1;pista.scrollLeft=(n+1)*W}else if(k>ORDEN.length){n=0;pista.scrollLeft=W}
