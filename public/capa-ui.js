@@ -221,6 +221,8 @@
   setInterval(listen, 2000); setTimeout(listen, 0);
   // A los 8 s de abierto el GC se deja listo el 3D (piezas bajadas y dibujo preparado), para que el primer texto salga
   // de inmediato y no se quede pegado mientras el computador lo prepara
-  setTimeout(() => { if (where() && !MON) ready3d().then((g) => { if (g && g.api.warm) g.api.warm(); }).catch(() => {}); }, 8000);
+  // (no mientras está El Gran Premio, que se moverían a tirones: congela el dibujo unos 235 ms; se prepara cuando termina)
+  const warmUp = () => { if (!where() || MON) return; if (document.body.classList.contains('cr-on')) { setTimeout(warmUp, 10000); return; } ready3d().then((g) => { if (g && g.api.warm) g.api.warm(); }).catch(() => {}); };
+  setTimeout(warmUp, 8000);
   window.addEventListener('hashchange', () => setTimeout(tick, 300));
 })();

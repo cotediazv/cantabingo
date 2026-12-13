@@ -26,7 +26,7 @@ test('El Gran Premio: equipos, barra, puntos por lugar, piloto campeón y ganado
   assert.equal((await team(people[0], 0)).status, 409); // sin pilotos todavía no hay equipos
   await srv.ok('POST', '/api/carrera/vol', { sid, token: people[6].token }); // Gabi pide ser piloto
   let cf = await host('cfg', { cfg: { metaToques: 400, apuestaSeg: 0, desempateToques: 10 } });
-  assert.equal(cf.cfg.largadaToques, 6); assert.equal(cf.cfg.ventajaSeg, 0); assert.equal(cf.cfg.tabla, '0 / 0 / 0,0,100 / 400,250');
+  assert.equal(cf.cfg.largadaToques, 6); assert.equal(cf.cfg.ventajaSeg, 0); assert.equal(cf.cfg.tabla, '0 / 0 / 400,250,100');
   cf = await host('cfg', { cfg: { largadaToques: 1 } }); // 1 toque por puesto: no da vuelta el orden de esta prueba
   assert.equal((await me(people[0])).pts, 0);
   st = await host('riders');
@@ -54,7 +54,7 @@ test('El Gran Premio: equipos, barra, puntos por lugar, piloto campeón y ganado
   st = await host('open');
   await pick(fans[0], 0);
   assert.equal(st.phase, 'bets');
-  assert.equal(st.races, 4);
+  assert.equal(st.races, 3); // 5 → 4 → 3: la final la corren 3 pilotos (Cote por Code 0, 13 dic)
   assert.deepEqual(st.row, [0]); // la 1.ª carrera no da puntos (Cote, 13 dic)
   assert.ok(st.horses.every((h) => h.lar === 0 && h.adv === 0), 'en la 1.ª largan todos juntos');
   await pick(fans[1], 0); await pick(fans[2], 1); await pick(fans[3], 2); await pick(fans[4], 4);
@@ -127,30 +127,23 @@ test('El Gran Premio: equipos, barra, puntos por lugar, piloto campeón y ganado
   await checkAll();
   delete tm[fans[1].token]; // el N°1 quedó fuera
 
-  // ---- Carrera 3: llegan N°3, N°4, N°2 (sale el N°2)
+  // ---- La final, de 3 pilotos: llegan N°3, N°4, N°2 (nadie se elimina: es el podio)
   st = await host('open');
-  assert.deepEqual(st.row, [0, 0, 100]); // el 3.º del podio: el que queda fuera antes de la final
+  assert.equal(st.race, 3);
+  assert.deepEqual(st.row, [400, 250, 100]); // el podio de la final (Cote, 13 dic)
   st = await race([2, 3, 1]);
-  assert.deepEqual(st.last.order.map((o) => o.pts), [0, 0, 100]);
-  score([2, 3, 1], [0, 0, 100]);
-  await checkAll();
-  for (const [t, h] of Object.entries(tm)) if (h === 1) delete tm[t];
-
-  // ---- La final: llega primero el N°4
-  st = await host('open');
-  assert.equal(st.race, 4);
-  assert.deepEqual(st.row, [400, 250]);
-  st = await race([3, 2]);
   assert.equal(st.phase, 'done');
-  score([3, 2], [400, 250]);
+  assert.deepEqual(st.last.order.map((o) => o.pts), [400, 250, 100]);
+  assert.equal(st.last.out, null);
+  score([2, 3, 1], [400, 250, 100]);
   await checkAll();
   // El piloto campeón: el que gana la final. Los pilotos no suman puntos (Cote, 13 dic: «simplemente van pasando etapas»)
-  assert.equal(st.champion.horse, 3);
+  assert.equal(st.champion.horse, 2);
   assert.ok(st.pilots.every((p) => p.pts === 0));
-  // Primero el podio (Cote: «una escalerita con el primer lugar al medio»): 1.º el campeón, 2.º el que perdió la final,
-  // 3.º el que quedó fuera en la carrera anterior; el ganador del público todavía no se conoce
+  // Primero el podio (Cote: «una escalerita con el primer lugar al medio»): el orden de llegada de la final
+  // (Cote por Code 0, 13 dic); el ganador del público todavía no se conoce
   assert.equal(st.reveal, 'podio');
-  assert.deepEqual(st.podium.map((p) => [p.pos, p.horse]), [[1, 3], [2, 2], [3, 1]]);
+  assert.deepEqual(st.podium.map((p) => [p.pos, p.horse]), [[1, 2], [2, 3], [3, 1]]);
   assert.equal(st.best, null);
   const pub0 = await srv.ok('GET', '/api/carrera');
   assert.equal(pub0.top.length, 0, 'los puntos del público, después del ganador');
@@ -200,8 +193,8 @@ test('El Gran Premio: equipos, barra, puntos por lugar, piloto campeón y ganado
 test('El Gran Premio: la tabla de puntos se cambia en el panel y la carrera termina sola en la meta', async () => {
   const host = (action, extra = {}) => srv.admin.post('/api/carrera/host', { action, ...extra });
   await host('new');
-  let st = await host('cfg', { cfg: { metaToques: 20, apuestaSeg: 0, tabla: '500, 300, 100 / 700,400,200 / 900,500 / 2.000' } });
-  assert.equal(st.cfg.tabla, '500,300,100 / 700,400,200 / 900,500 / 2000');
+  let st = await host('cfg', { cfg: { metaToques: 20, apuestaSeg: 0, tabla: '500, 300, 100 / 700,400,200 / 2.000' } });
+  assert.equal(st.cfg.tabla, '500,300,100 / 700,400,200 / 2000');
   assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'cfg', cfg: { tabla: 'hola' } })).status, 400);
   st = await okAll(host);
   const fan = (await srv.ok('GET', '/api/carrera')).horses.length && st.horses;

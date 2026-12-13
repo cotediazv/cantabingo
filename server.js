@@ -307,6 +307,7 @@ function resetEvent() {
   wheel.clear();
   vote.clear();
   desafio.clear(); // ¿Quién quiere ser ganador? y su Trivia
+  if (db.carrera) db.carrera = { cfg: db.carrera.cfg }; // El Gran Premio en blanco (Cote, 13 dic: en Frida salió el juego de la sala simulada)
   db.stage = 'bingo';
   if (db.gcper) db.gcper.on = false;
 }
@@ -1237,7 +1238,7 @@ require('./enpie.js')({ placeOf, roscoBusy: () => roscoLock('enpie'), app, db, s
   venue: () => (Object.values(db.sessions)[0] || {}).theme || 'frida',
   notify: () => { Object.values(db.sessions).forEach((s) => broadcast(s)); aviso(); } });
 // «La carrera de caballos», versión de prueba (pedido de Cote, 12 dic)
-const carreraApi = require('./carrera.js')({ placeOf, roscoBusy: () => roscoLock('carrera'), app, db, save, requireAdmin, fail, setStage, festejo,
+const carreraApi = require('./carrera.js')({ sidOf: () => Object.keys(db.sessions)[0] || '', placeOf, roscoBusy: () => roscoLock('carrera'), app, db, save, requireAdmin, fail, setStage, festejo,
   findPlayer: (sid, token) => ((db.sessions[sid] || {}).players || {})[token] || null,
   playersOf: () => (Object.values(db.sessions)[0] || {}).players || {},
   venue: () => (Object.values(db.sessions)[0] || {}).theme || 'frida',
