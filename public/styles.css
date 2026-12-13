@@ -4541,3 +4541,6 @@ body.obs:not(.full) #rf .rf-picked > span:nth-child(even) { grid-column: 2; just
 #crg .crg-ban.crg-best p { margin: .4vh 0 0; font-size: 1.7vh; opacity: .85; }
 /* El Gran Premio: sin el fondo que se mueve mientras está en pantalla (Code 0, 13 dic: la gráfica del tablero baja de 97 % a 34 %) */
 body.full.cr-on::before { animation: none !important; }
+/* El Gran Premio: cuadros por segundo del GC de OBS en el panel (Code 0, 13 dic); bajo 20, en rojo */
+.cr-fps { margin: .6rem 0 0; font-size: .9rem; opacity: .85; }
+.cr-fps.bajo { color: #e5413a; opacity: 1; font-weight: 700; }

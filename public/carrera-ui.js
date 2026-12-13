@@ -308,8 +308,9 @@
   const snow = () => Date.now() + skew;
   const sync = (st, t0, t1) => {
     if (!st || !st.now) return;
-    if (t0 == null) { if (!samples.length) skew = st.now - Date.now(); return; } // sin la hora de la pregunta: solo al principio
-    samples.push({ off: st.now - (t0 + t1) / 2, rtt: t1 - t0, at: t1 });
+    const sv = st.srv || st.now; // la hora del servidor al responder (`now` es la de las posiciones, que se arman cada 250 ms)
+    if (t0 == null) { if (!samples.length) skew = sv - Date.now(); return; } // sin la hora de la pregunta: solo al principio
+    samples.push({ off: sv - (t0 + t1) / 2, rtt: t1 - t0, at: t1 });
     samples = samples.filter((x) => t1 - x.at < 60000).slice(-30);
     skew = samples.reduce((b, x) => (x.rtt < b.rtt ? x : b)).off;
   };
@@ -536,20 +537,69 @@
   };
 
   // ---------- Lee el juego: rápido mientras corre una carrera, tranquilo el resto del tiempo ----------
+  // Mientras corren, las pantallas reciben dónde va cada auto por el aviso inmediato (evento «carrera», 4 por segundo;
+  // Code 0, 13 dic) y leen el estado completo cada 2,5 s, o al tiro si cambió el juego (`rev`), la carrera o el relato.
+  // Si el empuje no llega (sin conexión en vivo, un monitor sin quien le pase el aviso), leen como antes, cada 0,3 s.
+  const PUSH_OK = 1500;
+  const merge = (st, p) => {
+    if (p.k === 't') {
+      if (!tbMode(st) || !st.tb.all || st.tb.all.length !== p.t.length) return null;
+      const taps = (n) => (p.t[n - 1] ? p.t[n - 1][0] : 0);
+      const top = st.tb.top.map((x) => ({ ...x, taps: taps(x.n) })).sort((a, b) => b.taps - a.taps);
+      return { ...st, now: p.now, tb: { ...st.tb, live: true, all: st.tb.all.map((x, i) => (p.t[i] ? { ...x, taps: p.t[i][0], v: p.t[i][1] } : x)), top } };
+    }
+    if (st.phase !== 'race' || !st.run) return null;
+    const by = {}; for (const x of p.h) by[x[0]] = x;
+    const horses = st.horses.map((h) => { const x = by[h.horse]; return x ? { ...h, d: x[1], v: x[2], tps: x[3], barra: x[4] } : h; });
+    const lead = p.h.reduce((m, x) => Math.max(m, x[1]), 0);
+    return { ...st, now: p.now, horses, run: { ...st.run, lead: Math.round(Math.min(lead, st.meta || lead) * 10) / 10, last: p.last } };
+  };
   const follow = (paint, url = '/api/carrera') => {
-    let alive = true; let t = 0; let busy = false;
+    let alive = true; let t = 0; let busy = false; let cur = null; let pushAt = 0; let pushNow = 0; let askAt = 0;
     const tick = async () => {
-      if (busy) return; busy = true;
+      if (busy) return; busy = true; askAt = Date.now();
       const t0 = Date.now(); const st = await api('GET', url).catch(() => null); const t1 = Date.now();
       busy = false;
       if (!alive) return;
-      if (st) { sync(st, t0, t1); paint(st); }
+      if (st) { sync(st, t0, t1); cur = st; paint(st); }
       clearTimeout(t);
-      t = setTimeout(tick, quick(st) ? 300 : 1500);
+      t = setTimeout(tick, quick(st) ? (Date.now() - pushAt < PUSH_OK ? 2500 : 300) : 1500);
     };
+    const onPush = (e) => {
+      const p = e.detail; if (!alive || !p || !p.now || p.now <= pushNow) return; // el mismo aviso puede llegar dos veces (propio y del marco de afuera)
+      pushNow = p.now; pushAt = Date.now();
+      if (!cur || cur.gen !== p.gen) { if (!busy && Date.now() - askAt > 700) tick(); return; }
+      const sa = cur.run && cur.run.say ? cur.run.say.at : 0;
+      const stale = cur.rev !== p.rev || (p.k === 'r' && (cur.phase !== 'race' || cur.race !== p.race || sa !== p.sa));
+      if (stale && !busy && Date.now() - askAt > 700) tick();
+      if (p.now < cur.now) return; // la lectura completa ya trae algo más nuevo
+      const m = merge(cur, p); if (m) { cur = m; paint(m); }
+    };
+    window.addEventListener('krb-carrera', onPush);
+    const stopFps = document.body.classList.contains('obs') && !window.__mon ? fpsMeter(() => cur) : () => {};
     tick();
     const off = window.onAviso ? window.onAviso(tick) : () => {};
-    return () => { alive = false; clearTimeout(t); off(); };
+    const stop = () => { alive = false; clearTimeout(t); off(); window.removeEventListener('krb-carrera', onPush); stopFps(); };
+    stop.seen = (st) => { if (st) cur = st; }; // lo que la página pintó por su cuenta (la respuesta de una acción del panel)
+    return stop;
+  };
+  // Cuadros por segundo del GC de OBS (Code 0, 13 dic: en Frida dibujaba unos 2 por segundo): cada 10 s cuenta durante
+  // 3 s cuántos cuadros da de verdad la página y se lo avisa a la Sala (el panel lo muestra). No desde los monitores.
+  const fpsMeter = (getSt) => {
+    let on = true; let raf = 0; let n = 0; let t0 = 0;
+    const page = (location.hash.replace(/^#\/?/, '').split('?')[0] || 'escena').slice(0, 40);
+    const count = () => { n++; raf = requestAnimationFrame(count); };
+    const sample = () => {
+      if (!on || document.hidden) return;
+      n = 0; t0 = performance.now(); raf = requestAnimationFrame(count);
+      setTimeout(() => {
+        cancelAnimationFrame(raf); raf = 0; if (!on) return;
+        const fps = (n * 1000) / Math.max(1, performance.now() - t0); const st = getSt();
+        api('POST', '/api/carrera/fps', { p: page, fps: Math.round(fps * 10) / 10, run: !!(st && (st.phase === 'race' || tbMode(st))) }).catch(() => {});
+      }, 3000);
+    };
+    const t = setInterval(sample, 10000); setTimeout(sample, 2000);
+    return () => { on = false; clearInterval(t); cancelAnimationFrame(raf); };
   };
   // Arriba a la derecha: cuántas personas juegan en equipos (en la carrera, las que alientan)
   const peopleOf = (st) => (st.phase === 'race' && st.run ? st.run.people : st.phase === 'result' && st.last ? st.last.people : st.inTeams) || 0;
@@ -1125,7 +1175,9 @@
         body = window.annHtml(NAME, st.champion ? [`Piloto campeón: ${st.champion.name}`, st.best ? `Ganador del público: ${st.best.name}` : ''].filter(Boolean) : ['Fin del juego'], [st.champion ? `${st.champion.hname}${st.champion.place ? ` · 📍 ${st.champion.place}` : ''}` : '', st.best ? `${st.best.name}: ${nf(st.best.pts)} puntos${st.best.place ? ` · 📍 ${st.best.place}` : ''}` : '', st.best && st.best.why ? st.best.why : ''].filter(Boolean));
       }
       const top = st.top.length ? `<h2>Puntos del público</h2><ol class="cr-top10">${st.top.map((p) => `<li><b>${esc(p.name)}</b><span>${nf(p.pts)}</span></li>`).join('')}</ol>` : '';
-      const html = `${step}${body}${st.phase !== 'lobby' && !(st.phase === 'done' && st.reveal !== 'publico') ? top : ''}`; // los puntos del público, después de su ganador
+      // Cuántos cuadros por segundo dibuja de verdad cada GC de OBS con El Gran Premio (Code 0, 13 dic); bajo 20, en rojo
+      const fps = (st.gcFps || []).map((x) => `<p class="cr-fps${x.fps < 20 ? ' bajo' : ''}">GC de OBS${st.gcFps.length > 1 ? ` (${esc(x.p)})` : ''}: <b>${dec(x.fps)}</b> cuadros por segundo${x.fps < 20 ? ' · se ve a tirones: revisar el computador de OBS' : ''}</p>`).join('');
+      const html = `${step}${body}${st.phase !== 'lobby' && !(st.phase === 'done' && st.reveal !== 'publico') ? top : ''}${fps}`; // los puntos del público, después de su ganador
       if (html !== shown) { shown = html; window.morph(box, html); }
       const cfgHtml = `<form id="cr-cfgf" class="cr-cfg"><label class="cr-tabla">Puntos por lugar de cada carrera (cada carrera separada por «/»; la última es la final)<input name="tabla" value="${esc(st.cfg.tabla || '')}"></label>${CFG_LABELS.map(([k, l]) => `<label>${esc(l)}<input name="${k}" inputmode="decimal" value="${dec(st.cfg[k])}"></label>`).join('')}<button type="submit">Guardar la configuración</button></form>`;
       if (cfgHtml !== cfgShown && !($('#cr-cfg') || {}).open) { cfgShown = cfgHtml; $('#cr-cfgbox').innerHTML = cfgHtml; }
@@ -1135,10 +1187,10 @@
     const stop = follow(paint, '/api/carrera/host');
     const first = await api('GET', '/api/carrera/host').catch(() => null);
     // Al entrar: si no hay un juego a medias, parte uno nuevo y la pantalla pasa al juego
-    if (first && ((first.phase === 'done' && first.reveal === 'publico') || (first.phase === 'lobby' && !first.horses.length))) { const st = await api('POST', '/api/carrera/host', { action: 'new' }).catch(fail); if (st) { sync(st); paint(st); } }
+    if (first && ((first.phase === 'done' && first.reveal === 'publico') || (first.phase === 'lobby' && !first.horses.length))) { const st = await api('POST', '/api/carrera/host', { action: 'new' }).catch(fail); if (st) { sync(st); stop.seen(st); paint(st); } }
     const act = async (body, b) => {
       if (b) b.disabled = true;
-      try { const st = await api('POST', '/api/carrera/host', body); sync(st); shown = ''; paint(st); } catch (err) { fail(err); if (b) b.disabled = false; }
+      try { const st = await api('POST', '/api/carrera/host', body); sync(st); stop.seen(st); shown = ''; paint(st); } catch (err) { fail(err); if (b) b.disabled = false; }
     };
     document.body.addEventListener('click', views.carreractl.onClick = (e) => {
       const b = e.target.closest('[data-cr]');
@@ -1164,6 +1216,7 @@
   let lastPilot = 0; // la hora del último toque del piloto que contó
   const fingers = new Map(); // los dedos apoyados en la pantalla (el piloto, un dedo a la vez)
   let hits = []; let phip = null; let fastT = 0; let lastSend = 0; let roceSeen = 0;
+  let lastDraw = 0; // la hora de la última lectura del celular
   let tbTaps = 0; let tbSent = -1; let tbKey = ''; // la carrera de desempate del público (solo los empatados)
   // mis toques por segundo: promedio de los últimos 5 s (Cote: «el promedio de los últimos cinco segundos»)
   // la largada de mi auto: el que ganó la carrera anterior (y su barra) parte antes
@@ -1182,9 +1235,11 @@
   const teamPicker = (st, mine) => `<div class="pcr-horses">${st.horses.filter((h) => !h.out).map((h) => `<button type="button" data-team="${h.horse}" class="${mine === h.horse ? 'on' : ''}" style="--c:${h.color}"><b>${esc(h.hname)}</b><span>${esc(h.name)} · lo apoyan ${nf(h.nb)}</span></button>`).join('')}</div>`;
   window.phoneCarrera = {
     reset() { pShown = ''; },
+    // la lectura de respaldo de cada 5 s (views.jugar): no si recién leyó (Code 0, 13 dic: el público lee cada 3 s)
+    poll(sid, token) { if (Date.now() - lastDraw < 2500) return; window.phoneCarrera.draw(sid, token); },
     stop() { clearInterval(tapTimer); tapTimer = 0; clearTimeout(fastT); fastT = 0; if (phip) { phip.stop(); phip = null; } },
     async draw(sid, token) {
-      const box = $('#pcarrera');
+      const box = $('#pcarrera'); lastDraw = Date.now();
       const st = await api('GET', `/api/carrera?token=${encodeURIComponent(token)}`).catch(() => null);
       if (!st || !box || box.hidden) return;
       sync(st); pst = st;
@@ -1258,12 +1313,14 @@
       }
       if (phip) phip.set(st);
       clearInterval(tapTimer); tapTimer = 0; clearTimeout(fastT); fastT = 0;
-      // Durante la carrera el celular lee el juego más seguido (quién va último, el turbo, el relato)
-      if (st.phase === 'race') fastT = setTimeout(() => { fastT = 0; window.phoneCarrera.draw(sid, token); }, rider ? 2000 : 1500);
+      // Durante la carrera el celular lee el juego más seguido (quién va último, el turbo, el relato): el piloto cada 2 s y
+      // el público cada 3 s (Code 0, 13 dic: con 150 personas el servidor quedaba al límite; antes 1,5 s); los cambios del
+      // juego le llegan además por el aviso de la sala
+      if (st.phase === 'race') fastT = setTimeout(() => { fastT = 0; window.phoneCarrera.draw(sid, token); }, rider ? 2000 : 3000);
       const tbOn = st.phase === 'done' && st.reveal === 'tb' && st.tb;
       if (tbOn) {
         if (tbKey !== `${st.gen}`) { tbKey = `${st.gen}`; tbTaps = me.tb ? me.tb.taps : 0; tbSent = tbTaps; }
-        fastT = setTimeout(() => { fastT = 0; window.phoneCarrera.draw(sid, token); }, 1500);
+        fastT = setTimeout(() => { fastT = 0; window.phoneCarrera.draw(sid, token); }, me.tb ? 1500 : 3000); // los empatados corren: leen más seguido
         if (me.tb) tapTimer = setInterval(() => { // los toques del desempate, juntos cada 0,3 s; la cuenta regresiva arriba del botón
           if (tbTaps !== tbSent && Date.now() - lastSend >= 300) { lastSend = Date.now(); tbSent = tbTaps; api('POST', '/api/carrera/tap', { sid, token, n: tbTaps }).then((r) => { if (r && r.winner) window.phoneCarrera.draw(sid, token); }).catch(() => {}); }
           const cd = box.querySelector('[data-cd]'); if (cd && pst && pst.tb) { const ms = pst.tb.start - snow(); const t = ms > 0 ? `Largan en ${Math.ceil(ms / 1000)}` : '¡Hasta la meta!'; if (cd.textContent !== t) cd.textContent = t; }
@@ -1272,8 +1329,9 @@
       }
       // Mientras corre: los toques se mandan juntos cada cuarto de segundo; la cuenta regresiva en el botón del piloto
       if (st.phase === 'race') tapTimer = setInterval(() => {
-        // los toques se juntan: el piloto los manda cada 0,3 s y el público cada 0,7 s (con 200 personas tocando, el servidor no se ahoga)
-        if ((rider || cheer) && Date.now() - lastSend >= (rider ? 300 : 700)) { lastSend = Date.now(); sendTaps(sid, token); }
+        // los toques se juntan: el piloto los manda cada 0,3 s y el público cada 1,75 s (Code 0, 13 dic; antes 0,7 s: con 150
+        // personas el servidor quedaba al límite; el servidor saca el ritmo de cada persona entre un envío y otro)
+        if ((rider || cheer) && Date.now() - lastSend >= (rider ? 300 : 1750)) { lastSend = Date.now(); sendTaps(sid, token); }
         const cd = box.querySelector('[data-cd]'); if (cd && pst && pst.run) { const ms = myStart() - snow(); const t = ms > 0 ? `Largas en ${Math.ceil(ms / 1000)}` : pst.run.fin ? '¡Llegaron!' : '¡Hasta la meta!'; if (cd.textContent !== t) cd.textContent = t; }
         const mt = box.querySelector('[data-mytps]'); if (mt) { const v = dec(myTps()); if (mt.textContent !== v) mt.textContent = v; }
       }, 250);

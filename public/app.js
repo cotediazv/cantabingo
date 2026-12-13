@@ -151,12 +151,21 @@ window.onAviso = (() => {
   const relay = () => { for (const f of document.querySelectorAll('iframe')) { try { f.contentWindow.postMessage('krb-aviso', location.origin); } catch (e) { /* marco de otro sitio */ } } };
   const fire = () => { clearTimeout(t); t = setTimeout(() => { fns.forEach((f) => { try { f(); } catch (e) { /* cada pantalla se cuida sola */ } }); relay(); }, 20); };
   if (window.__mon) window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'krb-aviso') fire(); });
+  // El Gran Premio (Code 0, 13 dic): dónde va cada auto, 4 veces por segundo mientras corren (evento «carrera»); se pasa a
+  // la pantalla como «krb-carrera» y a los monitores que tenga dentro (ellos no abren conexión propia)
+  const carrera = (d) => {
+    try { window.dispatchEvent(new CustomEvent('krb-carrera', { detail: d })); } catch (err) { /* navegador antiguo */ }
+    const fr = document.querySelectorAll('iframe');
+    for (let i = 0; i < fr.length; i++) { try { fr[i].contentWindow.postMessage({ krbCarrera: d }, location.origin); } catch (err) { /* marco de otro sitio */ } }
+  };
+  window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.krbCarrera && e.source !== window) carrera(e.data.krbCarrera); });
   const sync = () => {
     if (fns.size && !es && window.EventSource && !window.__mon) {
       try {
         es = new EventSource('/api/live'); es.onmessage = fire;
         // momentos de las luces (solo llegan con la sala de Kennedy): los usa el tablero que toca los sonidos
         es.addEventListener('momento', (e) => { try { window.dispatchEvent(new CustomEvent('krb-momento', { detail: JSON.parse(e.data) })); } catch (err) { /* aviso dañado */ } });
+        es.addEventListener('carrera', (e) => { let d = null; try { d = JSON.parse(e.data); } catch (err) { return; } carrera(d); });
       } catch (e) { es = null; }
     }
     else if (!fns.size && es) { es.close(); es = null; }
@@ -1361,7 +1370,7 @@ views.jugar = async (sid) => {
   const syncCarrera = () => {
     const on = st.stage === 'carrera';
     $('#pcarrera').hidden = !on;
-    if (on && !crTimer) { window.phoneCarrera.reset(); crRev = null; crTimer = setInterval(() => window.phoneCarrera.draw(sid, me.token), 5000); }
+    if (on && !crTimer) { window.phoneCarrera.reset(); crRev = null; crTimer = setInterval(() => window.phoneCarrera.poll(sid, me.token), 5000); }
     if (on && crRev !== st.carreraRev) { crRev = st.carreraRev; window.phoneCarrera.draw(sid, me.token); }
     if (!on && crTimer) { clearInterval(crTimer); crTimer = null; window.phoneCarrera.stop(); }
     return on;
