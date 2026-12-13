@@ -314,7 +314,8 @@
       const drawn = cs.map((a) => {
         const { h, s } = a; let f = (s.p / M) * V; f = f >= V ? 0 : f - Math.floor(f);
         const alone = racing && !cs.some((o) => o !== a && Math.abs(o.s.p - s.p) < 1.5 * Lc && Math.abs(o.s.ln - s.ln) < 2.6);
-        const want = alone ? 1.1 * curveShape(mid, f) : 0; const prev = s.cut || 0;
+        const cf = curveShape(mid, f); s.cf = racing ? cf : 0; // para los sonidos: el chirrido en las curvas
+        const want = alone ? 1.1 * cf : 0; const prev = s.cut || 0;
         s.cut = prev + (want - prev) * Math.min(1, dt * 5); if (Math.abs(s.cut) > 0.01) settling = true; else if (!racing) s.cut = 0;
         const lane = Math.max(0, Math.min(4, s.ln + s.cut));
         const p = pointAt(laneRect(g, lane), f);
@@ -621,61 +622,85 @@
   const quick = (st) => st && (st.phase === 'race' || st.reveal === 'tb');
   const sayOf = (st) => (st.phase === 'race' && st.run ? (st.run.say ? st.run.say.text : '') : st.phase === 'bets' ? (st.betsOpen ? '¡Elige a qué piloto apoyas desde tu celular!' : '¡Ya largan!') : '');
 
-  // ---------- Sonidos de El Gran Premio (Cote, 12 dic: «Quiero que el juego le pongas sonidos… Sonidos de auto…
-  // una canción como de juego electrónico como de los 90») ----------
-  // Todo se arma en el navegador (WebAudio), sin archivos: una canción propia en el estilo de las consolas de los 90
-  // (ondas cuadradas y triangulares, sin copiar ninguna canción), el motor de cada auto (sube con su velocidad),
-  // el silbido del turbo y el chirrido de los roces. Suena solo en el tablero con «Activar sonido» (como los demás sonidos).
-  const crSound = () => {
-    let ctx = null; let bus = null; let mus = null; let eng = null; let tick = 0; let step = 0; let nextAt = 0;
-    const cars = {}; let roceSeen = 0; let turboSeen = {}; let st = null; let musVol = 0;
+  // ---------- Sonidos de El Gran Premio ----------
+  // Todo se arma en el navegador (WebAudio), sin archivos. Suena solo en el tablero con «Activar sonido» (nunca con ?mudo=1
+  // ni en la pantalla de pie). La música son los temas originales que eligió Cote (por Duet, 13 dic, de 8 que escuchó):
+  // carrera 1 «Kart feliz», carrera 2 «Pista neón», carrera 3 «Ruta synthwave», la final «Recta final» y, en TODAS, la
+  // última vuelta con «Última vuelta». Más los autos (Cote: «sonidos de autos, de carrera, corriendo, frenando, las
+  // curvas»): el motor de cada uno (sube con su velocidad y baja al frenar antes de cada curva), el chirrido en las curvas,
+  // el paso de un auto que adelanta, el silbido del turbo, los roces y la frenada al llegar; y con cada ganador fanfarria,
+  // aplausos y gritos (Cote: «cuando haya un ganador… un fanfare, aplauso, gritos»).
+  const GP_TEMAS = { // nota en notación inglesa, «.» = silencio; r = los 4 compases del bajo; k/s/h = bombo, caja y platillo
+    kart: { bpm: 150, w: 'square', v: 0.08, m: 'C5 . E5 . G5 . E5 . A5 . G5 . E5 . C5 . D5 . F5 . A5 . F5 . G5 . . . G4 . B4 . C5 . E5 . G5 . C6 . B5 . G5 . A5 . F5 . G5 . E5 . D5 . . . C5 . . . . . . .', r: ['C3', 'D3', 'A2', 'G2'], bm: 'bounce', k: 'x...x...x...x...', s: '....x.......x...', h: '..x...x...x...x.' },
+    neon: { bpm: 140, w: 'triangle', v: 0.16, e: 1, m: 'A4 . C5 E5 A5 . G5 E5 F5 . E5 C5 D5 . B4 . A4 . C5 E5 A5 . B5 C6 B5 . G5 E5 G5 . . . F5 . A5 C6 F6 . E6 C6 D6 . B5 G5 E5 . G5 . A5 . . . E5 . . . A4 . . . . . . .', r: ['A2', 'A2', 'F2', 'E2'], bm: 'oct', k: 'x.......x.x.....', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+    recta: { bpm: 174, w: 'square', v: 0.05, e: 1, m: 'A4 C5 E5 A5 E5 C5 A4 C5 E5 A5 C6 A5 E5 C5 A4 E5 F4 A4 C5 F5 C5 A4 F4 A4 C5 F5 A5 F5 C5 A4 F4 C5 G4 B4 D5 G5 D5 B4 G4 B4 D5 G5 B5 G5 D5 B4 G4 D5 E4 G#4 B4 E5 B4 G#4 E4 G#4 B4 E5 G#5 E5 B4 G#4 E4 B4', r: ['A1', 'F1', 'G1', 'E1'], bm: 'sub', k: 'x.........x.....', s: '....x.......x...', h: 'xxxxxxxxxxxxxxxx' },
+    synth: { bpm: 128, w: 'sawtooth', v: 0.05, e: 1, m: 'D5 . . . F5 . A5 . . . G5 . F5 . E5 . D5 . . . . . A4 . C5 . D5 . . . . . F5 . . . A5 . C6 . . . A5 . G5 . F5 . E5 . . . . . C5 . E5 . G5 . . . . .', r: ['D2', 'A#1', 'F2', 'C2'], bm: 'oct', k: 'x...x...x...x...', s: '....x.......x...', h: '..x...x...x...x.' },
+    ultima: { bpm: 182, w: 'square', v: 0.07, m: 'E5 F5 E5 D#5 E5 . B4 . E5 F5 E5 D#5 E5 . G5 . F5 F#5 F5 E5 F5 . C5 . F5 F#5 F5 E5 F5 . A5 . G5 G#5 G5 F#5 G5 . D5 . G5 G#5 G5 F#5 G5 . B5 . B5 . A5 . G5 . F#5 . E5 . . . B4 . . .', r: ['E2', 'F2', 'G2', 'B1'], bm: 'pulse', k: 'x...x...x...x...', s: '....x.......x.xx', h: 'xxxxxxxxxxxxxxxx' },
+  };
+  const GP_ORDEN = ['kart', 'neon', 'synth']; // carreras 1, 2 y 3; la final siempre «recta»
+  const midiOf = (x) => { const m = /^([A-G])(#|b)?(-?\d)$/.exec(x); return m ? 12 * (+m[3] + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) : null; };
+  const gpBar = (r, md) => {
+    const a = new Array(16).fill(null); const R = midiOf(r);
+    if (md === 'bounce') [0, 4, 8, 12].forEach((i) => { a[i] = R; a[i + 2] = R + 7; });
+    else if (md === 'oct') for (let i = 0; i < 16; i += 2) a[i] = i % 4 ? R + 12 : R;
+    else if (md === 'sub') { a[0] = R; a[10] = R; } else if (md === 'pulse') a.fill(R);
+    return a;
+  };
+  for (const k of Object.keys(GP_TEMAS)) { const t = GP_TEMAS[k]; t.M = t.m.split(' ').map((x) => (x === '.' ? null : midiOf(x))); t.B = [].concat(...t.r.map((r) => gpBar(r, t.bm))); }
+  const temaOf = (st, lastLap) => {
+    if (!st) return null;
+    if (st.phase === 'done' && st.reveal === 'tb' && st.tb && !st.tb.winner) return 'ultima'; // la carrera de desempate
+    if (lastLap) return 'ultima';
+    const r = st.race || 1;
+    return r === st.races ? 'recta' : GP_ORDEN[Math.min(GP_ORDEN.length - 1, r - 1)];
+  };
+  const crSound = (getCars) => {
+    const MUDO = new URLSearchParams(location.search).has('mudo');
+    let ctx = null; let bus = null; let mus = null; let eng = null; let dl = null; let tick = 0; let step = 0; let nextAt = 0;
+    const cars = {}; let roceSeen = 0; const turboSeen = {}; let st = null; let musVol = 0; let tema = ''; let winKey = null; let lastOrder = ''; let brakeKey = null;
+    const crv = {}; // por auto: en qué curva va (para chirriar y frenar una vez por curva)
     const get = () => {
       if (ctx) return ctx;
-      if (typeof sfx === 'undefined' || !sfx.ready()) return null;
+      if (MUDO || typeof sfx === 'undefined' || !sfx.ready()) return null;
       ctx = sfx.unlock(); if (!ctx) return null;
       bus = ctx.createGain(); bus.gain.value = 1.5; bus.connect(ctx.destination);
       mus = ctx.createGain(); mus.gain.value = 0; mus.connect(bus);
       eng = ctx.createGain(); eng.gain.value = 0; eng.connect(bus);
+      // el eco de los temas que lo llevan
+      dl = ctx.createDelay(); dl.delayTime.value = 0.27; const fb = ctx.createGain(); fb.gain.value = 0.3; const dw = ctx.createGain(); dw.gain.value = 0.35;
+      dl.connect(fb); fb.connect(dl); dl.connect(dw); dw.connect(mus);
       return ctx;
     };
-    // Una nota de la canción (onda, frecuencia, inicio, duración, volumen)
-    const tone = (type, f, t, d, v) => {
+    const hz = (n) => 440 * Math.pow(2, (n - 69) / 12); // nota MIDI → Hz
+    // Una nota (onda, nota MIDI, inicio, duración, volumen, con eco)
+    const note = (type, n, t, d, v, echo, out) => {
       const o = ctx.createOscillator(); const g = ctx.createGain();
-      o.type = type; o.frequency.setValueAtTime(f, t);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.008);
-      g.gain.setValueAtTime(v, t + d * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-      o.connect(g).connect(mus); o.start(t); o.stop(t + d + 0.02);
+      o.type = type; o.frequency.setValueAtTime(hz(n), t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0005, t + d);
+      o.connect(g); g.connect(out || mus); if (echo) g.connect(dl); o.start(t); o.stop(t + d + 0.03);
     };
     let noiseBuf = null;
-    const noise = (t, d, v, freq, out, q) => {
+    const noise = (t, d, v, freq, out, q, type) => {
       if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const a = noiseBuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
       const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
-      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(freq, t); f.Q.value = q || 1;
+      const f = ctx.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.setValueAtTime(freq, t); f.Q.value = q || 1;
       const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
       s.connect(f).connect(g).connect(out || mus); s.start(t); s.stop(t + d + 0.02);
-      return f;
+      return { f, g };
     };
-    // La canción: 150 pulsos por minuto, en La menor, 4 acordes (Am, F, C, G) de 2 compases cada uno, en semicorcheas.
-    // Bajo en triangular que salta de octava, arpegio en cuadrada, melodía propia y batería de ruido.
-    const hz = (n) => 440 * Math.pow(2, (n - 69) / 12); // nota MIDI → Hz
-    const CH = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]; // Am, F, C, G
-    const MEL = [ // 32 semicorcheas por acorde (2 compases); 0 = silencio
-      [76, 0, 76, 79, 0, 81, 79, 76, 74, 0, 72, 0, 74, 76, 0, 0, 76, 0, 79, 0, 81, 0, 84, 83, 81, 0, 79, 0, 76, 0, 0, 0],
-      [77, 0, 77, 76, 0, 74, 72, 0, 72, 74, 76, 0, 77, 0, 81, 0, 81, 0, 79, 77, 76, 0, 74, 0, 72, 0, 74, 0, 76, 0, 0, 0],
-      [79, 0, 79, 81, 0, 79, 76, 0, 72, 0, 76, 79, 84, 0, 83, 0, 84, 0, 83, 81, 79, 0, 76, 0, 79, 0, 76, 0, 72, 0, 0, 0],
-      [79, 0, 81, 83, 0, 86, 83, 0, 79, 0, 74, 0, 79, 81, 83, 0, 86, 0, 88, 0, 86, 0, 83, 0, 81, 0, 79, 0, 83, 0, 86, 0],
-    ];
-    const SIXT = 60 / 150 / 4;
+    const kick = (t, v) => { const o = ctx.createOscillator(); const g = ctx.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2); o.connect(g).connect(mus); o.start(t); o.stop(t + 0.22); };
+    // El tema que suena, en semicorcheas (como lo escuchó Cote, un poco más bajo para que se oigan los autos)
+    const K = 0.8;
     const schedule = () => {
-      while (nextAt < ctx.currentTime + 0.25) {
-        const t = nextAt; const ci = Math.floor(step / 32) % 4; const i = step % 32; const ch = CH[ci];
-        if (i % 2 === 0) tone('triangle', hz(ch[0] - 12 + (i % 4 === 2 ? 12 : 0)), t, SIXT * 1.8, 0.32); // bajo
-        tone('square', hz(ch[i % 3] + 12), t, SIXT * 0.9, 0.035); // arpegio
-        const m = MEL[ci][i]; if (m) tone('square', hz(m), t, SIXT * (MEL[ci][i + 1] === 0 ? 1.9 : 0.95), 0.07); // melodía
-        if (i % 8 === 0) { const o = ctx.createOscillator(); const g = ctx.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14); o.connect(g).connect(mus); o.start(t); o.stop(t + 0.16); } // bombo
-        if (i % 8 === 4) noise(t, 0.11, 0.25, 1800, mus, 0.7); // caja
-        if (i % 2 === 1) noise(t, 0.03, 0.08, 9000, mus, 1.5); // platillo cerrado
-        nextAt += SIXT; step++;
+      const T = GP_TEMAS[tema]; if (!T) return; const dt = 60 / T.bpm / 4;
+      while (nextAt < ctx.currentTime + 0.15) {
+        const t = nextAt; const i = step % 16; const m = T.M[step % T.M.length]; const b = T.B[step % T.B.length];
+        if (m != null) note(T.w, m, t, dt * 1.8, T.v * K, T.e);
+        if (b != null) note(T.bm === 'sub' ? 'sine' : 'triangle', b, t, T.bm === 'sub' ? dt * 9 : dt * 1.4, (T.bm === 'sub' ? 0.35 : 0.22) * K);
+        if (T.k[i] === 'x') kick(t, 0.9 * K);
+        if (T.s[i] === 'x') noise(t, 0.15, 0.5 * K, 1800, mus, 1);
+        if (T.h[i] === 'x') noise(t, 0.035, 0.12 * K, 7000, mus, 0.7, 'highpass');
+        nextAt += dt; step++;
       }
     };
     // Motor de un auto: dos dientes de sierra desafinados con un filtro; el tono sube con la velocidad
@@ -683,35 +708,90 @@
       const o1 = ctx.createOscillator(); const o2 = ctx.createOscillator(); const f = ctx.createBiquadFilter(); const g = ctx.createGain();
       o1.type = 'sawtooth'; o2.type = 'sawtooth'; f.type = 'lowpass'; f.Q.value = 4; g.gain.value = 0;
       o1.connect(f); o2.connect(f); f.connect(g).connect(eng); o1.start(); o2.start();
-      return { o1, o2, f, g, base: 46 + h * 3 };
+      return { o1, o2, f, g, base: 46 + h * 3, brakeUntil: 0 };
     };
     const setVol = (node, v, s) => { node.gain.cancelScheduledValues(ctx.currentTime); node.gain.setTargetAtTime(v, ctx.currentTime, s || 0.15); };
+    // Chirrido de neumáticos (curva o frenada)
+    const squeal = (t, d, v) => { const a = noise(t, d, v, 2700, bus, 9); a.f.frequency.linearRampToValueAtTime(2300, t + d); noise(t + 0.03, d * 0.8, v * 0.6, 3500, bus, 11); };
+    // Un auto que pasa a otro: un soplido que sube y baja
+    const whoosh = (t) => { const a = noise(t, 0.7, 0.22, 500, bus, 1.4); a.f.frequency.exponentialRampToValueAtTime(2200, t + 0.3); a.f.frequency.exponentialRampToValueAtTime(400, t + 0.7); };
+    // Fanfarria de bronces (dientes de sierra con filtro), aplausos (muchos golpecitos de ruido) y gritos del público
+    const fanfare = (t0) => {
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(bus);
+      const brass = (n, t, d, v) => { for (const det of [0, 7]) { const o = ctx.createOscillator(); const g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(hz(n), t); o.detune.value = det; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.04); g.gain.setValueAtTime(v, t + d * 0.75); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(lp); o.start(t); o.stop(t + d + 0.03); } };
+      const B = 60 / 132; // pulso
+      [[67, 0, 0.5], [67, 0.5, 0.25], [67, 0.75, 0.25], [72, 1, 1.4]].forEach(([n, at, du]) => { brass(n, t0 + at * B, du * B, 0.07); brass(n - 5, t0 + at * B, du * B, 0.05); brass(n - 8, t0 + at * B, du * B, 0.04); });
+      [[76, 2.6, 0.5], [74, 3.1, 0.5], [76, 3.6, 0.5], [79, 4.1, 2.4]].forEach(([n, at, du]) => { brass(n, t0 + at * B, du * B, 0.07); brass(n - 4, t0 + at * B, du * B, 0.05); brass(n - 7, t0 + at * B, du * B, 0.045); brass(n - 19, t0 + at * B, du * B, 0.05); });
+      kick(t0 + 4.1 * B, 0.6); noise(t0 + 4.1 * B, 1.6, 0.3, 6000, bus, 0.5, 'highpass'); // platillo final
+    };
+    const applause = (t0, dur) => {
+      const n = Math.round(dur * 70);
+      for (let i = 0; i < n; i++) { const t = t0 + Math.random() * dur; const fade = 1 - Math.max(0, (t - t0) / dur - 0.6) / 0.4; noise(t, 0.035 + Math.random() * 0.03, (0.05 + Math.random() * 0.07) * Math.max(0.1, fade), 1400 + Math.random() * 2600, bus, 1.2); }
+      // un colchón de ruido debajo, como mucha gente aplaudiendo a la vez
+      const a = noise(t0, dur, 0.06, 2000, bus, 0.6); a.g.gain.setValueAtTime(0.06, t0 + dur * 0.6);
+    };
+    const shouts = (t0) => {
+      for (let i = 0; i < 7; i++) { // «¡uuuh!» y «¡eeeh!»: voces que suben con vibrato
+        const t = t0 + 0.1 + Math.random() * 1.6; const d = 0.7 + Math.random() * 0.8; const f0 = 220 + Math.random() * 260;
+        const o = ctx.createOscillator(); const vib = ctx.createOscillator(); const vg = ctx.createGain(); const bp = ctx.createBiquadFilter(); const g = ctx.createGain();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * 1.5, t + d * 0.5); o.frequency.linearRampToValueAtTime(f0 * 1.25, t + d);
+        vib.frequency.value = 6 + Math.random() * 2; vg.gain.value = f0 * 0.04; vib.connect(vg).connect(o.frequency);
+        bp.type = 'bandpass'; bp.frequency.value = Math.random() < 0.5 ? 700 : 1100; bp.Q.value = 3;
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(bp).connect(g).connect(bus); o.start(t); vib.start(t); o.stop(t + d + 0.05); vib.stop(t + d + 0.05);
+      }
+      const c = noise(t0, 2.6, 0.08, 900, bus, 0.8); c.f.frequency.linearRampToValueAtTime(1300, t0 + 1.2); // el griterío de fondo
+    };
+    const celebrate = () => { const t = ctx.currentTime + 0.05; fanfare(t); applause(t + 0.6, 5.5); shouts(t + 0.3); };
+    let musPause = 0; // tras la fanfarria, la música espera un poco
     const loop = () => {
       if (!st || !get()) return;
-      const now = snow();
+      const now = snow(); const t = ctx.currentTime;
       const racing = st.phase === 'race' && st.run && !st.run.fin && now >= st.run.start - ((st.run.early && st.run.early.seg) || 0) * 1000;
       const counting = st.phase === 'race' && st.run && now < st.run.start;
-      // Música: suave mientras se elige piloto y entre carreras, baja durante la carrera para que se oigan los motores
-      const mv = counting ? 0 : racing ? 0.25 : 0.55;
+      const nv = Math.max(1, Math.round((st.cfg && st.cfg.vueltas) || 1)); const M = st.meta || 400;
+      const lead = Math.max(0, ...st.horses.filter((h) => !h.out).map((h) => h.d || 0));
+      const lastLap = racing && nv > 1 && lead >= (M * (nv - 1)) / nv;
+      const tbRun = tbMode(st) && !st.tb.winner;
+      // Ganador: fanfarria, aplausos y gritos, una vez por carrera (y por el desempate y el ganador del público)
+      const wk = st.phase === 'result' && st.last ? `r${st.gen}:${st.last.race}` : st.phase !== 'done' ? '' : st.reveal === 'tb' ? (st.tb && st.tb.winner ? `t${st.gen}` : '') : `${st.reveal}${st.gen}`;
+      if (winKey === null) winKey = wk; else if (wk && wk !== winKey) { winKey = wk; celebrate(); musPause = t + 7; } else if (!wk) winKey = '';
+      // Frenada al llegar: chirrido de todos
+      const bk = st.phase === 'race' && st.run && st.run.fin ? `${st.gen}:${st.race}` : '';
+      if (brakeKey === null) brakeKey = bk; else if (bk && bk !== brakeKey) { brakeKey = bk; squeal(t, 0.9, 0.12); } else if (!bk) brakeKey = '';
+      // Música: el tema de la carrera; en la última vuelta, «Última vuelta»; se calla en la cuenta 3-2-1 y tras la fanfarria
+      const want = temaOf(st, lastLap);
+      if (want !== tema) { tema = want; step = 0; nextAt = 0; }
+      const mv = counting || t < musPause ? 0 : racing || tbRun ? 0.3 : 0.6;
       if (mv !== musVol) { musVol = mv; setVol(mus, mv, 0.4); }
-      if (mv > 0) { if (nextAt < ctx.currentTime) { nextAt = ctx.currentTime + 0.05; } schedule(); } else nextAt = 0;
-      // Motores
+      if (mv > 0) { if (nextAt < t) nextAt = t + 0.05; schedule(); } else nextAt = 0;
+      // Motores, curvas y frenadas
       setVol(eng, racing ? 1 : 0, racing ? 0.2 : 0.6);
+      const vis = (getCars && getCars()) || {};
       for (const h of st.horses) {
         const c = cars[h.horse] || (cars[h.horse] = engine(h.horse));
         const v = racing && !h.out ? Math.max(0, h.v || 0) : 0;
-        const f0 = c.base + v * 11 + (h.turbo ? 30 : 0);
-        c.o1.frequency.setTargetAtTime(f0, ctx.currentTime, 0.12); c.o2.frequency.setTargetAtTime(f0 * 1.012, ctx.currentTime, 0.12);
-        c.f.frequency.setTargetAtTime(380 + v * 110 + (h.turbo ? 600 : 0), ctx.currentTime, 0.12);
-        c.g.gain.setTargetAtTime(v > 0.2 ? 0.045 : 0, ctx.currentTime, 0.2);
+        const vc = vis[h.horse]; const cf = vc && racing ? vc.cf || 0 : 0;
+        // antes de la curva frena (el motor baja) y en el vértice chirrían las ruedas, una vez por curva
+        const k = crv[h.horse] || (crv[h.horse] = { in: false });
+        if (racing && v > 1 && cf > 0.6 && !k.in) { k.in = true; c.brakeUntil = t + 0.45; if (Math.random() < 0.6) squeal(t + 0.25, 0.4, 0.05); }
+        if (cf < 0.2 && cf > -0.2 && k.in) k.in = false;
+        const brake = t < c.brakeUntil ? 0.72 : 1;
+        const f0 = (c.base + v * 11 + (h.turbo ? 30 : 0)) * brake;
+        c.o1.frequency.setTargetAtTime(f0, t, brake < 1 ? 0.06 : 0.12); c.o2.frequency.setTargetAtTime(f0 * 1.012, t, 0.12);
+        c.f.frequency.setTargetAtTime((380 + v * 110 + (h.turbo ? 600 : 0)) * brake, t, 0.12);
+        c.g.gain.setTargetAtTime(v > 0.2 ? 0.045 : 0, t, 0.2);
         // Turbo: un silbido que sube
         const tk = `${st.race}:${h.turbos}`;
-        if (h.turbos && turboSeen[h.horse] !== tk) { if (turboSeen[h.horse] != null && racing) { const fl = noise(ctx.currentTime, 1.2, 0.35, 600, bus, 2); fl.frequency.exponentialRampToValueAtTime(5000, ctx.currentTime + 1.1); } turboSeen[h.horse] = tk; }
+        if (h.turbos && turboSeen[h.horse] !== tk) { if (turboSeen[h.horse] != null && racing) { const fl = noise(t, 1.2, 0.35, 600, bus, 2); fl.f.frequency.exponentialRampToValueAtTime(5000, t + 1.1); } turboSeen[h.horse] = tk; }
         if (!h.turbos) turboSeen[h.horse] = `${st.race}:0`;
       }
+      // Adelantamiento: cuando cambia el orden, el soplido de un auto que pasa
+      const ord = racing ? st.horses.filter((h) => !h.out).slice().sort((a, b) => (b.d || 0) - (a.d || 0)).map((h) => h.horse).join() : '';
+      if (ord && lastOrder && ord !== lastOrder) whoosh(t); lastOrder = ord;
       // Roce: chirrido de neumáticos y golpe metálico
       for (const rc of (racing && st.run.roces) || []) if (rc.at > roceSeen) {
-        roceSeen = rc.at; const t = ctx.currentTime;
+        roceSeen = rc.at;
         noise(t, 0.5, 0.3, 2600, bus, 6); noise(t + 0.05, 0.35, 0.2, 3400, bus, 8);
         const o = ctx.createOscillator(); const g = ctx.createGain(); o.type = 'square'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.12);
         g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15); o.connect(g).connect(bus); o.start(t); o.stop(t + 0.17);
@@ -720,6 +800,7 @@
     tick = setInterval(loop, 100);
     return {
       set: (s) => { st = s; },
+      tema: () => tema, // para las pruebas
       stop: () => {
         clearInterval(tick);
         if (!ctx) return;
@@ -747,8 +828,8 @@
     document.body.classList.add('cr-on');
     const box = $('#cr'); const inf = box.querySelector('.cr-in');
     const hip = hippodrome(box, 'full', (g) => { setInfield(inf, g); fitBox(inf); });
-    let shell = ''; let st0 = null; let saidAt = 0; let wonKey = ''; let elimKey = '';
-    const snd = crSound();
+    let shell = ''; let st0 = null; let saidAt = 0; let elimKey = '';
+    const snd = crSound(() => box._crCars); box._crSnd = snd;
     const paint = (st) => {
       st0 = st; hip.set(st); snd.set(st);
       box.className = `th-${st.venue} ph-${st.phase}`;
@@ -775,7 +856,6 @@
       }
       if (st.phase === 'race' && st.run && st.run.say && st.run.say.at !== saidAt && snow() > st.run.start + 500) { saidAt = st.run.say.at; if (/Turbo|barra/.test(st.run.say.text)) sfx.play('chime'); }
       const wk = st.phase === 'result' || st.phase === 'done' ? `${st.gen}:${st.race}:${st.reveal === 'publico'}` : '';
-      if (wk && wk !== wonKey) { if (wonKey !== '') sfx.play('win'); wonKey = wk; } else if (!wk && wonKey === '') wonKey = '-';
       elimShow(box, st, true);
     };
     const stopCount = countdown(() => st0, box.querySelector('[data-count]'), true);
