@@ -1732,13 +1732,13 @@ module.exports = function programacion({ app, dir, glosaShows = null, alEnviarGl
     if (b.hoja != null) {
       const u = String(b.hoja || '').trim();
       if (u && !hojaId(u)) return fail(res, 400, 'Pega el link de la planilla de Google (empieza con https://docs.google.com/spreadsheets/d/…)');
-      P.tv.hoja = u; hojaCache.a = 0; hojaCache.error = '';
+      P.tv.hoja = u; hojaCache.a = 0; hojaCache.am = 0; hojaCache.error = '';
     }
     if (b.nuevaClave) P.tv.clave = crypto.randomBytes(12).toString('hex');
     save(); res.json({ ok: true, url: tvUrl(req), hoja: P.tv.hoja || '' });
   });
   // Planilla: se lee por nombre de pestaña (compartida como «Cualquier persona con el enlace: Lector»), cada minuto como máximo
-  const hojaCache = { a: 0, agenda: [], zonas: [], mostrar: '', libre: '', pres: null, error: '' };
+  const hojaCache = { a: 0, am: 0, ap: 0, agenda: [], zonas: [], mostrar: '', libre: '', pres: null, error: '', errorR: '', errorM: '' };
   const csv = (t) => {
     const filas = []; let fila = []; let v = ''; let q = false;
     for (let i = 0; i < t.length; i++) {
@@ -1765,34 +1765,52 @@ module.exports = function programacion({ app, dir, glosaShows = null, alEnviarGl
     x = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/); if (x) return ymd(x[3].length === 2 ? 2000 + +x[3] : +x[3], +x[2], +x[1]);
     return '';
   };
-  async function hojaTv() {
-    const id = hojaId(P.tv.hoja);
-    if (!id) return { agenda: [], zonas: [] };
-    // Con una lámina fija la tele pregunta cada 5 s y la planilla se relee cada 4 s, para que el cambio de lámina se vea al tiro
-    if (Date.now() - hojaCache.a < (/^(LAMINA|LIBRE)/.test(plain(hojaCache.mostrar)) ? 4e3 : 20e3)) return hojaCache;
-    hojaCache.a = Date.now();
+  // Más en tiempo real (Cote, 13 dic: «Tiene que ser mucho más en tiempo real»): la pestaña Mostrar se relee cada 2 s
+  // mientras alguna tele pregunta; Agenda y Zonas, cada 20 s; la presentación, al cambiar A2 y después cada 4 s
+  const MOSTRAR_MS = Number(process.env.PROG_TV_MOSTRAR_MS) || 2e3;
+  async function leerMostrarTv(id) {
     try {
-      const [ag, zo, mo] = await Promise.all([leerPestana(id, 'Agenda', 'FECHA'), leerPestana(id, 'Zonas', 'ZONA'), leerPestana(id, 'Mostrar', 'MOSTRAR').catch(() => null)]);
-      // «Hacer switch» (Cote, 11 dic: «quiero ver en este momento qué está pasando en la pantalla de Kennedy, ponla»): pestaña «Mostrar», celda A2
+      // Si Google no responde (o pide calma), se deja lo que había y se espera 10 s antes de volver a leer (Code 0, 13 dic:
+      // no martillar la planilla); así un corte breve no saca a la tele de lo que está mostrando
+      let mo;
+      try { mo = await leerPestana(id, 'Mostrar', 'MOSTRAR'); } catch (e) { hojaCache.am = Date.now() + 10e3 - MOSTRAR_MS; return; }
+      const antes = hojaCache.mostrar;
       hojaCache.mostrar = mo && mo[0] ? clean(mo[0][0], 40) : '';
       // Modo libre (Cote, 12 dic: «que la pantalla quede habilitada para que me puedas mostrar cualquier cosa… Necesito que
       // sea libre»): con «libre» en A2, lo que diga la fila 2 desde B2 (un link de imagen o de página, o HTML/SVG)
       hojaCache.libre = mo && mo[0] ? mo[0].slice(1).join('').replace(/\r/g, '').trim().slice(0, 200000) : '';
+      // Modo presentación (Cote, 11 dic): con «presentacion» en Mostrar A2, las láminas de la pestaña «Presentacion»
+      // «lamina 3» (Cote por Duet, 12 dic: «que avance solo cuando él diga avanza»): deja fija esa lámina hasta que cambie A2
+      const fija = plain(hojaCache.mostrar).match(/^LAMINA\s*(\d+)/);
+      if (/^presentaci/.test(plain(hojaCache.mostrar).toLowerCase()) || fija) {
+        if (antes !== hojaCache.mostrar || !hojaCache.pres || Date.now() - hojaCache.ap >= 4e3) {
+          hojaCache.ap = Date.now();
+          const pr = await leerPestana(id, 'Presentacion', 'LAMINA').catch((e) => { throw new Error(`Presentación: ${e.message}`); });
+          hojaCache.pres = pr ? laminas(pr) : null;
+          hojaCache.errorM = pr ? '' : 'Mostrar dice «presentacion», pero la planilla no tiene la pestaña «Presentacion» (con LAMINA en A1)';
+        } else hojaCache.errorM = '';
+        if (hojaCache.pres) { if (fija) hojaCache.pres.fija = Number(fija[1]); else delete hojaCache.pres.fija; }
+      } else { hojaCache.pres = null; hojaCache.errorM = ''; }
+    } catch (e) { hojaCache.errorM = clean(e && e.message, 200) || 'No pude leer la planilla'; }
+  }
+  async function leerRestoTv(id) {
+    try {
+      const [ag, zo] = await Promise.all([leerPestana(id, 'Agenda', 'FECHA'), leerPestana(id, 'Zonas', 'ZONA')]);
       // Columna D «LUGAR» (Cote, 12 dic: «Pagar Previred tiene que ser primero… Después viene Frida… cartelera de enero tiene
       // que ir en tercer lugar»): vacía, la nota va antes de los locales; «final», después de ellos
       hojaCache.agenda = (ag || []).map((f) => ({ fecha: fechaHoja(f[0]), que: clean(f[1], 80), color: plain(f[2]).toLowerCase(), ...(/FINAL|DESPUES|ULTIM/.test(plain(f[3])) ? { fin: true } : {}) })).filter((x) => x.fecha && x.que);
       hojaCache.zonas = (zo || []).map((f) => ({ zona: Number(String(f[0]).trim()), titulo: clean(f[1], 60), texto: String(f[2] || '').replace(/\r/g, '').slice(0, 1500).trim() })).filter((z) => z.zona >= 1 && z.zona <= 3);
-      hojaCache.error = ag || zo ? '' : 'La planilla no tiene las pestañas «Agenda» y «Zonas»';
-      // Modo presentación (Cote, 11 dic): con «presentacion» en Mostrar A2, las láminas de la pestaña «Presentacion»
-      hojaCache.pres = null;
-      // «lamina 3» (Cote por Duet, 12 dic: «que avance solo cuando él diga avanza»): deja fija esa lámina hasta que cambie A2
-      const fija = plain(hojaCache.mostrar).match(/^LAMINA\s*(\d+)/);
-      if (/^presentaci/.test(plain(hojaCache.mostrar).toLowerCase()) || fija) {
-        const pr = await leerPestana(id, 'Presentacion', 'LAMINA').catch((e) => { throw new Error(`Presentación: ${e.message}`); });
-        if (!pr) hojaCache.error = 'Mostrar dice «presentacion», pero la planilla no tiene la pestaña «Presentacion» (con LAMINA en A1)';
-        else { hojaCache.pres = laminas(pr); if (fija) hojaCache.pres.fija = Number(fija[1]); }
-      }
-    } catch (e) { hojaCache.error = clean(e && e.message, 200) || 'No pude leer la planilla'; }
+      hojaCache.errorR = ag || zo ? '' : 'La planilla no tiene las pestañas «Agenda» y «Zonas»';
+    } catch (e) { hojaCache.errorR = clean(e && e.message, 200) || 'No pude leer la planilla'; }
+  }
+  async function hojaTv() {
+    const id = hojaId(P.tv.hoja);
+    if (!id) return { agenda: [], zonas: [] };
+    const ahora = Date.now(); const tareas = [];
+    if (ahora - hojaCache.am >= MOSTRAR_MS) { hojaCache.am = ahora; tareas.push(leerMostrarTv(id)); }
+    if (ahora - hojaCache.a >= 20e3) { hojaCache.a = ahora; tareas.push(leerRestoTv(id)); }
+    if (tareas.length) await Promise.all(tareas);
+    hojaCache.error = hojaCache.errorR || hojaCache.errorM || '';
     return hojaCache;
   }
   // Pestaña «Presentacion»: LAMINA | TIPO | TITULO | SUBTITULO | ETIQUETA | VALOR | MARCA | SEGUNDOS (una fila por dato)
@@ -1859,7 +1877,8 @@ module.exports = function programacion({ app, dir, glosaShows = null, alEnviarGl
     if (s.tipo === 'bingo') t = 'JUEGOS';
     else if (s.tipo === 'piano') t = 'PIANO MAN';
     else if (s.tipo === 'otro' && s.artista) t = sinMarcas(s.artista);
-    else t = sinMarcas(s.nombre).replace(/^(especial|banda tributo a|tributo a|doble de|stand up:?)\s+/i, '');
+    // Sin «Tributo a», «Doble de»… también después de «Juegos +» (Cote, 13 dic: «sigue diciendo tributo a o doble de»)
+    else t = sinMarcas(s.nombre).replace(/(^|\+\s*)(especial|banda tributo a|tributo a|doble de|stand up:?)\s+/gi, '$1');
     t = t.toUpperCase();
     return local === 'TOB' && t !== 'JUEGOS' ? `JUEGOS + ${t}` : t;
   }
@@ -1889,10 +1908,16 @@ module.exports = function programacion({ app, dir, glosaShows = null, alEnviarGl
     // tele vuelve a pedir clave (P.tv.conClave), solo con la clave
     const pres = h.pres && (!P.tv.conClave || okTv(String(req.get('x-tv') || req.query.k || ''))) ? { ...h.pres, id: `${h.pres.id}-${plain(h.mostrar).toLowerCase().replace(/\s+/g, '')}` } : null;
     const aviso = h.pres && !pres ? 'La presentación solo se ve con el link de la tele que trae la clave (cópialo desde Programación)' : '';
-    res.set('Cache-Control', 'no-store').json({ hoy: fHoy, dias, zonas: h.zonas, mostrar: pantallaTv(h.mostrar || ''),
+    const out = { hoy: fHoy, dias, zonas: h.zonas, mostrar: pantallaTv(h.mostrar || ''),
       // Calendario a pantalla completa (Cote, 12 dic: «lo del lado derecho… no es necesario que se vea siempre»); con
       // «pendiente» en Mostrar A2 (p. ej. «calendario con pendientes») vuelven los recuadros de la derecha
-      lado: /PENDIENTE/.test(plain(h.mostrar)), libre: /^libre/.test(plain(h.mostrar).toLowerCase()) ? libreTv(h.libre, h.mostrar) : null, pres, aviso: h.error || aviso });
+      lado: /PENDIENTE/.test(plain(h.mostrar)), libre: /^libre/.test(plain(h.mostrar).toLowerCase()) ? libreTv(h.libre, h.mostrar) : null, pres, aviso: h.error || aviso };
+    // Versión (Cote, 13 dic: «mucho más en tiempo real»): la tele pregunta cada 2 s con la versión que tiene; si nada
+    // cambió, la respuesta es chiquita y la tele no vuelve a dibujar nada
+    const v = crypto.createHash('sha1').update(JSON.stringify(out)).digest('hex').slice(0, 16);
+    res.set('Cache-Control', 'no-store');
+    if (String(req.query.v || '') === v) return res.json({ v, igual: true });
+    res.json({ v, ...out });
   });
 
   // Para la cartelera de la Sala (light.js): el tipo de show de una fecha y un local (pedido de Cote, 27 nov: que diga
