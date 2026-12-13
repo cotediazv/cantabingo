@@ -129,6 +129,7 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
   const distOf = (s, r, now) => {
     const run = s.run; if (!run) return r.adv || 0;
     const c = cfgOf(s);
+    if (run.reach[r.horse]) return c.metaToques; // ya cruzó la meta: queda ahí (su lugar lo da la hora en que llegó)
     const t = run.fin ? Math.min(now, run.fin) : now;
     const turbo = (run.turbo[r.horse] || []).reduce((a, at) => a + c.turboCuerpos * c.cuerpoToques * Math.max(0, Math.min(1, (t - at) / (c.turboSeg * 1000))), 0);
     return (run.adv[r.horse] || 0) + (run.dist[r.token] || 0) + turbo;
@@ -154,7 +155,7 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
   };
   // La velocidad de cada auto en toques por segundo (para que las pantallas lo muevan parejo entre una lectura y otra)
   const velOf = (s, r, now) => {
-    const run = s.run; const c = cfgOf(s); if (!run || run.done || r.out || now < startOf(run, r.horse)) return 0;
+    const run = s.run; const c = cfgOf(s); if (!run || run.done || r.out || run.reach[r.horse] || now < startOf(run, r.horse)) return 0;
     const turbo = (run.turbo[r.horse] || []).some((at) => now >= at && now - at < c.turboSeg * 1000) ? (c.turboCuerpos * c.cuerpoToques) / c.turboSeg : 0;
     return rateOf(run.rw[r.token], now) * (1 + barraOf(s, r.horse, now) / 100) + turbo;
   };
@@ -263,12 +264,18 @@ module.exports = function carrera({ placeOf = () => '', roscoBusy = () => false,
     if (runTimer.unref) runTimer.unref();
   };
   setTimeout(runLoop, 1000); // si el servidor se reinició en medio de una carrera
-  // ¿Terminó? Cuando el primero llega a la meta (o, si se configuró, al llegar al tope de segundos)
+  // ¿Terminó? Cuando cruza la meta el penúltimo (Cote por Duet, 13 dic: «todos los corredores tienen que pasar la meta
+  // para poder cerrar la carrera… por lo menos hasta asegurar quién es el penúltimo»; antes terminaba con el primero):
+  // así queda claro todo el orden y quién se elimina. En la final (2 autos) basta el primero. O al tope de segundos.
   const checkEnd = (s, now) => {
     const run = s.run; if (s.phase !== 'race' || !run || run.done || now < run.start) return false;
-    const c = cfgOf(s); let hit = false;
-    for (const x of standings(s, now)) if (x.d >= c.metaToques && !run.reach[x.r.horse]) { run.reach[x.r.horse] = now; hit = true; } // quién llegó primero (desempate)
-    if (hit || (c.topeSeg && now >= run.start + c.topeSeg * 1000)) { finish(s, now); return true; }
+    const c = cfgOf(s); const st = standings(s, now);
+    for (const x of st) if (x.d >= c.metaToques && !run.reach[x.r.horse]) { // la hora en que cruzó la meta da su lugar
+      const first = !Object.keys(run.reach).length; run.reach[x.r.horse] = now;
+      if (first && st.length > 2) say(s, `¡${HORSES[x.r.horse].name} cruza la meta primero! Siguen corriendo los demás`, now);
+    }
+    const need = Math.max(1, st.length - 1);
+    if (Object.keys(run.reach).length >= need || (c.topeSeg && now >= run.start + c.topeSeg * 1000)) { finish(s, now); return true; }
     return false;
   };
   const tick = (s) => { checkEnd(s, Date.now()); };

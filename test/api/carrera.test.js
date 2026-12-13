@@ -210,13 +210,19 @@ test('El Gran Premio: la tabla de puntos se cambia en el panel y la carrera term
   assert.deepEqual(st.row, [500, 300, 100]);
   st = await host('go');
   await wait(1700);
-  // El primero que llega a la meta (20 toques) gana: no hace falta el animador
+  // El primero que llega a la meta (20 toques) gana, pero la carrera sigue hasta que cruza el penúltimo (Cote, 13 dic)
   const r = await srv.ok('POST', '/api/carrera/tap', { sid, token: st.horses[2].token, n: 21 });
   assert.equal(r.ok, true);
+  assert.equal((await srv.ok('GET', '/api/carrera')).phase, 'race', 'con solo el primero en la meta, siguen corriendo');
+  for (const i of [0, 4]) { await srv.ok('POST', '/api/carrera/tap', { sid, token: st.horses[i].token, n: 25 }); await wait(30); }
+  assert.equal((await srv.ok('GET', '/api/carrera')).phase, 'race');
+  await srv.ok('POST', '/api/carrera/tap', { sid, token: st.horses[1].token, n: 21 }); // el penúltimo cruza: termina
   st = await srv.ok('GET', '/api/carrera');
   assert.equal(st.phase, 'result');
   assert.equal(st.last.winner, 2);
   assert.equal(st.last.order[0].pts, 500);
+  assert.deepEqual(st.last.order.map((o) => o.horse), [2, 0, 4, 1, 3], 'el orden es el de llegada a la meta (aunque después tocaran más)');
+  assert.equal(st.last.out, 3);
   assert.equal(st.pilots.find((p) => p.horse === 2).pts, 0); // los pilotos no suman
 });
 
