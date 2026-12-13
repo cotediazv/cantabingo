@@ -211,7 +211,7 @@ test('atajo de las notas: carga lo que cambió y lo envía a la GLOSA', async ()
     const h = new Date(Date.now() - 3 * 3600e3); const y = h.getUTCFullYear(); const m = h.getUTCMonth() + 1; const mes = `${y}-${String(m).padStart(2, '0')}`;
     const viernes = [...Array(28)].map((_, i) => new Date(Date.UTC(y, m - 1, i + 1))).find((d) => d.getUTCDay() === 5).getUTCDate();
     const fecha = `${mes}-${String(viernes).padStart(2, '0')}`;
-    await j('POST', '/api/prog/tarifas', { tarifas: [{ persona: '*', rol: 'dj', local: '*', dia: '*', monto: 1000 }] }, tok);
+    await j('POST', '/api/prog/tarifas', { tarifas: [{ persona: '*', rol: 'dj', local: '*', dia: '*', monto: 1000 }, { persona: '*', rol: 'cam', local: '*', dia: '*', monto: 1000 }] }, tok);
     await j('POST', '/api/prog/celda', { fecha, local: 'MK', celda: { abierto: true, dj: 'Oscar' } }, tok);
     await j('POST', '/api/prog/glosa/base', { mes }, tok);
     const at = await (await j('GET', '/api/prog/atajo', null, tok)).json();
@@ -289,7 +289,7 @@ test('atajo de las notas: carga lo que cambió y lo envía a la GLOSA', async ()
     assert.match(ult, /enviado a la GLOSA: 1 cambio\./);
     // Mes nuevo (Cote, 11 dic): la primera nota de un mes que no está en la GLOSA se carga y se envía completa, sin freno
     const sig = new Date(Date.UTC(y, m, 1)); const mes2 = `${sig.getUTCFullYear()}-${String(sig.getUTCMonth() + 1).padStart(2, '0')}`;
-    await j('POST', '/api/prog/celda', { fecha: `${mes2}-10`, local: 'MK', celda: { abierto: true, dj: 'Oscar' } }, tok);
+    await j('POST', '/api/prog/celda', { fecha: `${mes2}-10`, local: 'MK', celda: { abierto: true, dj: 'Oscar', camH: 'Caro', camV: 'Liza' } }, tok);
     const a2 = await (await j('GET', `/api/prog/archivos?m=${mes2}`, null, tok)).json();
     await j('POST', '/api/prog/celda', { fecha: `${mes2}-10`, local: 'MK', celda: { abierto: false } }, tok);
     recibidos.length = 0;
@@ -300,6 +300,17 @@ test('atajo de las notas: carga lo que cambió y lo envía a la GLOSA', async ()
     assert.ok(full && !full.cambios && full.detalle.some((p) => p.codigo === 'OSCAR'), 'se envió el mes completo');
     const d7 = await (await j('GET', `/api/prog/mes?m=${mes2}`, null, tok)).json();
     assert.equal(d7.fechas.find((x) => x.fecha === `${mes2}-10`).locales.MK.dj, 'Oscar');
+    assert.ok(!d7.fechas.find((x) => x.fecha === `${mes2}-10`).locales.MK.camH, 'las cámaras aún no llegan');
+    // Después llega la primera nota de cámaras de ese mes (Cote, 13 dic: «debería ser automático»): se carga entera y se
+    // envía, no queda solo como punto de partida
+    recibidos.length = 0;
+    const t8 = await (await fetch(srv.url + `/api/prog/notas?k=${k}`, { method: 'POST', body: a2.camaras })).text();
+    assert.match(t8, /primera nota de turnos de cámaras de este mes\. La cargué completa en Programación y la envío a la GLOSA/);
+    assert.doesNotMatch(t8, /punto de partida/);
+    const d8 = await (await j('GET', `/api/prog/mes?m=${mes2}`, null, tok)).json();
+    assert.equal(d8.fechas.find((x) => x.fecha === `${mes2}-10`).locales.MK.camH, 'Caro');
+    let ok8 = false; for (let i = 0; i < 50 && !ok8; i++) { ok8 = recibidos.some((x) => x.cambios); if (!ok8) await new Promise((res) => setTimeout(res, 100)); }
+    assert.ok(ok8, 'las cámaras se enviaron a la GLOSA');
   } finally { mock.close(); }
 });
 
