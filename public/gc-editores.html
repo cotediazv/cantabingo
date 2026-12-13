@@ -44,7 +44,7 @@ summary{cursor:pointer;font-family:var(--mono);font-size:14px;letter-spacing:.12
 </style></head>
 <body><main>
 <h1>GC en video · <b>KRB Stage</b></h1>
-<p class="intro">Para los videos de resumen. Cada show de la cartelera tiene su GC con el logo y el color del local: entra, se queda unos 4,5 segundos y se va. El video es vertical (1080×1920), con el GC ya ubicado abajo a la izquierda: se pone encima del clip, al principio y al final. <b>Transparente (WebM)</b> trae el fondo transparente; <b>Fondo verde (MP4)</b> es para los programas que no leen transparencia (se quita el verde con croma).</p>
+<p class="intro">Para los videos de resumen. Cada show de la cartelera tiene su GC con el logo y el color del local: entra, se queda unos 4,5 segundos y se va. El video es vertical (1080×1920), con el GC ya ubicado a la izquierda, dentro de la zona que Instagram no tapa en reels, historias ni publicaciones: se pone encima del clip, al principio y al final. <b>Transparente (WebM)</b> trae el fondo transparente; <b>Fondo verde (MP4)</b> es para los programas que no leen transparencia (se quita el verde con croma).</p>
 <nav role="tablist"><button type="button" role="tab" data-q="meni">Meni</button><button type="button" role="tab" data-q="vero">Vero</button></nav>
 <p class="quien" id="quien"></p>
 <div id="lista"><p class="vacio">Cargando la cartelera…</p></div>
@@ -84,11 +84,11 @@ summary{cursor:pointer;font-family:var(--mono);font-size:14px;letter-spacing:.12
     x.clearRect(0, 0, W, H);
     if (verde) { x.fillStyle = '#00b140'; x.fillRect(0, 0, W, H); }
     var c = COLOR[g.venue] || '#f4bf5a';
-    var L = 64, maxW = 880, CUT = 34;
+    var L = 64, maxW = 800, CUT = 34; // dentro de la zona segura de Instagram (reel, historia y publicación 4:5)
     var tt = lineas(x, g.title.toUpperCase(), maxW - 80, 112);
     var lh = Math.round(tt.size * 0.95);
     var hLogos = 96, hFecha = 66, hTit = 40 + tt.lines.length * lh + (g.by ? 62 : 0) + 34;
-    var bottom = 1600, top = bottom - (hLogos + hFecha + hTit);
+    var bottom = 1250, top = bottom - (hLogos + hFecha + hTit);
     // Ancho según el texto más largo
     x.font = '900 ' + tt.size + 'px "Big Shoulders Display"';
     var wt = 0; tt.lines.forEach(function (l) { wt = Math.max(wt, x.measureText(l).width); });
