@@ -1,0 +1,17 @@
+# Bingo
+
+> Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
+
+## Reglas
+
+- **La figura del bingo en grande** (pedido de Cote, 24 nov: «desde el momento en que se elige la figura, debería aparecer en pantalla completa por unos 3 o 4 segundos, en todos los dispositivos»): al elegir la figura (acción `patterns`, `s.figAt` en el estado) el GC, el tablero, la pantalla de pie, los celulares y la pantalla liviana muestran unos 4 s la figura en una grilla grande con su nombre (si tiene varias formas, como «Línea (cualquiera)», van pasando); una vez por figura; no en el panel del animador (`window.figSplash` en `app.js`, llamado desde `subscribe()`; `#figsplash` en `styles.css` y `tema.css`; en `pv.html`, `figSplash()` con `FIGMASK`).
+  - Para que se vea en las pantallas del local, el bingo cuenta como «en juego» desde que se elige la figura (`activityOf` en `vertical.js`).
+  - En la pantalla de pie, la figura del tablero va un poco más grande (Cote, 25 nov; al final de `tema-bingo.css`).
+- **«Anda al público» en el bingo** (pedido de Cote, 24 nov, para las luces): después de los primeros 8 números (`PUBLICO_AT`), el botón verde del bingo dice «🚶 Anda al público» (con la indicación debajo) y el servidor no deja sacar el noveno número (409; el modo automático se detiene) hasta que el animador lo toca (acción `publico` del anfitrión, `s.publicoRound`, momento `bingo_al_publico`); una vez por ronda. `publico` en el estado del bingo. Igual en `/cc`.
+- **El QR grande del bingo** (pregunta 19 y corrección de Cote, 24 nov: «por defecto… tiene que estar desmarcada y se parte con el GC del bingo puesto. Pero cuando uno aprieta el botón, sí tiene que desplegarse el cartón grande completo… porque tiene que ser un elemento importante»): la sala parte con `bigQr` apagado (el bingo empieza con su GC); los botones «📱 Mostrar QR grande en pantalla» (bingo) y «QR en pantalla completa» (escenario `qr`) muestran el cartel grande al centro, también en el GC de OBS. Se probó una versión GC del QR y se retiró.
+
+## Archivos
+
+- **Actividad:** Bingo, salas, escenario
+  - Servidor: `server.js`
+  - Interfaz: `public/app.js`, `bingo-gc.js`, `board-full.js`, `patterns.js`

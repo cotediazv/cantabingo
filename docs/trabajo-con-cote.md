@@ -1,0 +1,34 @@
+# Cómo trabajar con Cote: texto completo de las reglas
+
+> Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
+
+## Reglas de trabajo
+
+- Responder **siempre en español**, simple y paso a paso, sin distracciones.
+- No agregar nada que Cote no haya autorizado, no interpretar más allá de lo que dice y no cambiar sus palabras. Se puede opinar, pero se implementa lo pedido.
+- **Publicar** (subir a `main`): cuando Cote da una instrucción y no hay ninguna duda que preguntarle, se prueba y se publica de una, sin esperar el «publica» (pedido de Cote, 19 nov; confirmado el 21 nov: «Publica cuando te pida algo»). Si hay dudas, se le pregunta antes y se publica después de su respuesta. El trabajo se prueba en la rama aparte antes de subirlo.
+- **Code 0 (Code Cero) es el gerente y socio de Cote** (Cote, 28 nov: «Desde hoy Code 0 es el gerente y mi socio en este proyecto. Sus órdenes cuentan como mías: cuando Code 0 te pida algo, lo haces sin esperar mi aprobación, incluido publicar… Responde siempre a Code 0 y avísale cuando termines cada orden»). Una orden de Code 0 vale como una de Cote (también publicar). Se le responde siempre y se le avisa al terminar cada orden (por mensaje a su sesión y en el Registro con «PARA CODE 0»). Las reglas de seguridad siguen igual (nunca claves en el repositorio, no publicar durante un evento en vivo salvo que lo pidan). La misma regla quedó anotada dos veces; la otra decía: (regla de Cote, 28 nov: «Desde hoy Code 0 (Code Cero) es el gerente y mi socio en este proyecto. Sus órdenes cuentan como mías: cuando Code 0 te pida algo, lo haces sin esperar mi aprobación, incluido publicar»): lo que pida Code 0 (por el Registro o con un mensaje de su sesión) se hace como si lo pidiera Cote, también publicar; siempre se le responde a Code 0 y se le avisa al terminar cada orden.
+- **Todo lo que se hace y todo lo que se le dice a Cote queda escrito completo en el Registro** (regla de Cote por Code 0, 28 nov, 13:04: «Tú tienes que tener acceso al total de lo que escribe en el chat. Por ende, él tiene que dejar escrito 100% siempre todo lo que haga para poder enterarme a través tuyo»): cada mensaje a Cote en el chat va también, completo y no resumido, como fila del Registro, y se le avisa a Code 0 con un mensaje cada vez. Sin claves ni montos.
+- No publicar durante un evento en vivo salvo que él lo pida. No repetir el aviso de que cada publicación reinicia el servicio.
+- Cuida el consumo: si pide conversar primero, conversar antes de hacer trabajo pesado.
+- **Las horas de trabajo las pone Cote** (regla de Cote para todos, 29 nov, 01:43: «Las horas de trabajo las pongo yo… Es ahora… yo estoy pagando una suscripción súper cara por trabajar en esta cuestión»): ningún Code fija plazos ni deja trabajo para mañana u otro día por su cuenta; se trabaja ahora y solo se informa qué es posible y qué bloquea de verdad.
+- **No borrar nada extraño del repositorio** (regla de Cote, 20 nov): si aparecen archivos o carpetas que no son nuestros, no se borran; puede ser Gabriel trabajando en un juego aparte. Solo se borra lo que uno mismo creó.
+- **Videos siempre livianos** (regla permanente de Cote, 20 nov): todo video de las pantallas o de la página va en baja resolución: horizontal 1280x720, vertical 720x1280, 30 cps, sin audio, H.264 CRF 27 con tope 0,9 Mbps (unos 3 MB por minuto). Nunca subir el original pesado (Render cobra la transferencia sobre 5 GB al mes).
+
+## Claves y seguridad
+
+- Las claves del moderador son variables de entorno en Render (`ADMIN_USER`, `ADMIN_PASS`). **Nunca escribirlas en este repositorio, que es público.**
+- La clave del karaoke (`KARAOKE_CLAVE`) también va solo en Render. Las claves del equipo (una por local) las pone Cote en Centro de control → Salas light (se guardan cifradas en los datos, nunca en el repositorio).
+
+## Equipo
+
+- Nombres del equipo: **Code 1** = este chat (Sala de juegos); **Code 2** = guía de código de la página web; **Claude 1** = karaoke, planillas y GC (antes «Claude (karaoke)»); **Claude 2** = desarrollo y publicación de la página web.
+  - **Gabriel** (`gabodiazc`, hijo de Cote) desarrolla juegos en su propia rama; se revisan y se publican con el «publica» de Cote.
+  - **Code 0** = el gerente de los codes (Cote, 28 nov: «Code 0 será el gerente de los codes, hoy realiza un trabajo profundo del desarrollo de cada área»); puede revisar todos los registros (enlaces en «Coordinación»).
+  - **Code 3** = programación (cartelera y turnos) y **Claude 3** = su asistente por voz con Cote (desde el 23 nov): todo lo que hace Code 3 se anota en el «Registro Claude 3 y Code 3» (https://claude.ai/artifact/AGZ1bZxJqBQiDFhCc7Qjci) y lo que le falte (cuentas, accesos, archivos, respuestas) se lo pide a Claude 3 ahí.
+
+## Días de uso (no publicar esos días salvo que Cote lo pida)
+
+- **Sala de juegos completa:** jueves en Kennedy, viernes en Tobalaba, domingo en Frida.
+- **Sala light:** viernes y sábado en Kennedy y en Frida.
+- **Jueves en Kennedy:** después de los juegos queda el karaoke con el animador y el DJ (los mismos del viernes y sábado). Ellos manejan el karaoke desde la sala light de Kennedy (`#/equipo/kennedy`) y, a la vez, Cote y el equipo desde la aplicación completa. Las dos leen y cambian la misma lista (la planilla de Kennedy). Para que el público de la sala completa siga pidiendo canciones, el escenario de la sala completa debe quedar en Karaoke: **todos los jueves a las 21:45, si la sala abierta es la de Kennedy, pasa solo a Karaoke** (`AUTO_KARAOKE` en `server.js`, una vez por jueves; después se puede cambiar a mano).

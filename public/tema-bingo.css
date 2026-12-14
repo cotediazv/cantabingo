@@ -81,7 +81,7 @@ html.t2 #gc .gc-soon { order: 2; position: static; top: auto; right: auto; botto
 html.t2 #gc .next-up { position: absolute; left: 5vh; right: auto; top: 5vh; bottom: auto; transform: none; max-width: 100vh; gap: 1.6vh; padding: 1.1vh 2.2vh 1.1vh 1.8vh; border: 0; border-left: .5vh solid var(--t-c); border-radius: 0; clip-path: none;
   background: rgba(12, 11, 18, .95); box-shadow: none; font-family: var(--t-txt); color: var(--t-texto); animation: none; }
 html.t2 #gc .next-up small { font: 700 1.7vh/1 var(--t-mono); letter-spacing: .18em; color: var(--t-foco); }
-html.t2 #gc .next-up b { font: 700 2.4vh/1 var(--t-mono); color: var(--t-c); }
+html.t2 #gc .next-up b { font: 700 2.4vh/1 var(--t-mono); color: var(--t-ct); }
 html.t2 #gc .next-up span { font: 900 min(3.2vh, calc(70vh / (var(--n, 8) * .46)))/1 var(--t-disp); overflow: visible; text-overflow: clip; }
 html.t2 .venue-mark.vm-obs-bingo { left: auto; right: 5vh; top: 5vh; bottom: auto; transform: none; }
 /* Entrada (solo la primera vez que se dibuja): la etiqueta desde la izquierda, la franja se abre, el recuadro desde la

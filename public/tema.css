@@ -9,14 +9,14 @@
    de OBS es modesto (se probó el 22 nov); solo transform y opacity en las animaciones. */
 html.t2 {
   --t-noche: #0c0b12; --t-fondo: #07060c; --t-tarima: #15131e; --t-tarima2: #1c1828; --t-linea: #2a2636; --t-texto: #f3eee6; --t-tenue: #a59fb0; --t-foco: #f4bf5a; --t-foco-tinta: #1a1407;
-  --t-c: #47b8e6; --t-onc: #06131a; /* color del local y el color del texto que va encima */
+  --t-c: #7350c8; --t-onc: #fff; --t-ct: #a58bf0; /* color del local, el color del texto que va encima y el color del local para letras sobre fondo oscuro (Kennedy morado desde el 14 dic: el morado como letra no se lee, va su variante clara) */
   --t-disp: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif; --t-txt: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif; --t-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
   --t-corte: 3.4vh; /* cuánto se inclina el corte en diagonal de las franjas */
 }
 /* El color del local: lo pone la página en el body (pantallas) y cada pantalla en su caja (.th-<local>) */
-html.t2 body[data-venue="kennedy"], html.t2 .th-kennedy { --t-c: #47b8e6; --t-onc: #06131a; }
-html.t2 body[data-venue="frida"], html.t2 .th-frida { --t-c: #e0338f; --t-onc: #fff; }
-html.t2 body[data-venue="tobalaba"], html.t2 .th-tobalaba { --t-c: #e5413a; --t-onc: #fff; }
+html.t2 body[data-venue="kennedy"], html.t2 .th-kennedy { --t-c: #7350c8; --t-onc: #fff; --t-ct: #a58bf0; }
+html.t2 body[data-venue="frida"], html.t2 .th-frida { --t-c: #e0338f; --t-onc: #fff; --t-ct: #e0338f; }
+html.t2 body[data-venue="tobalaba"], html.t2 .th-tobalaba { --t-c: #e5413a; --t-onc: #fff; --t-ct: #e5413a; }
 
 /* Fondo de las pantallas del local (tablero y de pie): noche, con el foco del color del local arriba y el dorado abajo,
    y una trama fina en diagonal. Se mueve lento (solo transform). */
