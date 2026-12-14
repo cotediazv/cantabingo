@@ -15,7 +15,7 @@ OK    [R2] al terminar el juego (3 s después del premio en la prueba; 60 s en e
 OK    [R2] y se queda (8 s)
 OK    [R1] el DJ aprieta «Automático»: queda encendido
 OK    [R2] la tómbola del juego gana y apaga el Automático mientras dura el juego
-OK    [R2] al terminar vuelve la escena con su Automático encendido — escena Previa · Terciopelo auto=true
+OK    [R2] al terminar vuelve la escena con su Automático encendido — escena Previa · Bohemia auto=true
 OK    [R2] el DJ apagó; llega el bingo: el juego prende sus luces
 OK    [R2] al terminar el juego vuelve lo último apretado: todo apagado — efectos «»
 OK    [R7] el DJ elige «Mínimo» en el celular: el iPad muestra el mismo nivel (el nivel es de todos los equipos) — iPad Mínimo, Dell 200

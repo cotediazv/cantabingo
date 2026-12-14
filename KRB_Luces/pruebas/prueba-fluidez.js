@@ -69,10 +69,28 @@ const pedir = (u, cab) => new Promise((ok, no) => http.get(BASE + u, { headers: 
       await f.evaluate(() => { window.__r = 0; }); await p.evaluate(() => { document.getElementById('box').style.display = ''; }); await sleep(1500);
       c.mini = c.completo = 0; await sleep(3000); const vuelta = { ...c };
       const gl = await f.evaluate(() => ({ ok: !!(window.Vista3D && Vista3D.ok), cuadros: window.__r }));
-      revisa('al volver a mostrarlo pregunta y se dibuja al tiro', vuelta.completo >= 12 && gl.ok && gl.cuadros >= 6, `${vuelta.completo} consultas en 3 s, ${gl.cuadros} cuadros en 4,5 s, 3D ${gl.ok}`);
+      revisa('al volver a mostrarlo pregunta y se dibuja al tiro', vuelta.completo >= 12 && gl.ok && gl.cuadros >= 1, `${vuelta.completo} consultas en 3 s, ${gl.cuadros} cuadros en 4,5 s, 3D ${gl.ok}`);
       revisa('sin errores en la página', !errs.length, errs.join(' | '));
       await ctx.close(); }
     padre.close();
+
+    // ---------- Más casos (revisión independiente, 14 dic) ----------
+    { const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const p = await ctx.newPage(); await p.goto(BASE + '/dj'); await sleep(4000);
+      await p.evaluate(() => $('djApagar').onclick()); await sleep(3000);
+      await p.evaluate(() => { window.__d = 0; const r = Vista3D.render; Vista3D.render = (...a) => { window.__d++; return r(...a); }; }); await sleep(6000);
+      const d = await p.evaluate(() => window.__d) / 6;
+      revisa('con la escena quieta (todo apagado) la vista 3D no se vuelve a dibujar', d <= 0.5, `${d.toFixed(1)} dibujos por segundo`); await ctx.close(); }
+    { const ctx = await b.newContext({ viewport: { width: 1024, height: 768 } }); const p = await ctx.newPage(); let js = 0; p.on('request', r => { if (/three\.module/.test(r.url())) js++; });
+      await p.goto(`http://localhost:${P}/`); await sleep(3000); const a = js; await p.click('#vOcultar'); await sleep(3000);
+      const gl = await p.evaluate(() => !!(window.Vista3D && Vista3D.ok));
+      revisa('panel de siempre abierto en el mismo Dell (vista oculta): three.js se carga recién al tocar «Mostrar vista 3D»', a === 0 && js === 1 && gl, `al abrir ${a}, al mostrar ${js}, 3D ${gl}`); await ctx.close(); }
+    { const ctx = await b.newContext({ viewport: { width: 1024, height: 768 } }); const p = await ctx.newPage(); let k = 0; p.on('request', r => { if (r.url().includes('/api/estado')) k++; });
+      await p.goto(BASE + '/'); await sleep(3000); await p.evaluate(() => window.scrollTo(0, 5000)); await sleep(1000); k = 0; await sleep(6000);
+      revisa('iPad abierto directo con la vista fuera de la pantalla: sigue preguntando (esas consultas traen los momentos)', k >= 30, `${k} en 6 s`); await ctx.close(); }
+    { const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); await ctx.addInitScript(() => { try { localStorage.setItem('krb_vista', '{"oculta":true,"grande":false}'); } catch(e){} });
+      const p = await ctx.newPage(); await p.goto(BASE + '/dj'); await sleep(3000); await p.setViewportSize({ width: 844, height: 390 }); await sleep(800); await p.setViewportSize({ width: 390, height: 844 }); await sleep(1500);
+      const cls = await p.evaluate(() => document.getElementById('vista').className);
+      revisa('panel del DJ: al girar, la vista no desaparece aunque el iPad haya guardado «oculta» en el mismo aparato', !/oculta/.test(cls), cls); await ctx.close(); }
 
     // ---------- Hora del Dell corregida contra la Sala ----------
     await sleep(1000);

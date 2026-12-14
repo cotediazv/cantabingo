@@ -684,6 +684,13 @@ const MINI = DJ && PARAMS.get('mini') === '1';
 // cambiar el tamano de la ventana (medido: despues de girar el celular o cambiar el tamano, el mini panel y la estacion
 // preguntaban al Dell 7 veces por segundo y dibujaban la 3D escondida).
 const SIN_VISTA = DJ && (ESTACION || MINI || EN_EL_DELL);
+// three.js se carga recien cuando la vista se muestra (el panel de siempre en el mismo Dell parte con la vista oculta)
+let cargado3D = false;
+function cargar3D(){ if (cargado3D || SIN_VISTA) return; cargado3D = true;
+  const s3d = document.createElement('script'); s3d.type = 'module'; s3d.src = 'vista3d.js'; document.body.appendChild(s3d); }
+// Panel dentro de otra pagina (pestana «Luces» de la sala light): ahi la vista deja de preguntar si no esta en la pantalla.
+// Abierto directo (celular del DJ, iPad) sigue igual: esas consultas tambien traen los momentos de los juegos.
+const EN_RECUADRO = (() => { try { return window.top !== window; } catch(e){ return true; } })();
 if (DJ) document.body.classList.add('dj');
 /* Sin verde (Cote, 4 dic: «les pedí expresamente que quitaran el verde… y el verde aparece a cada rato»): ninguna escena lo usa y,
    por si algo viejo lo pide (luces.json del Dell, escenas guardadas), el verde sale azul y la lima sale rosa. */
@@ -1624,7 +1631,9 @@ function pintarEstado(e){
   if (e && e.master != null && MASTER_DELL && (!DJ || MINI) && Date.now() - masterMovido > 2000 && +$('master').value !== e.master){
     $('master').value = e.master; $('masterTxt').textContent = e.master + '%'; if (MINI) miniAvisar(); }
   if (e.canales) canales = e.canales;
-  if (e.salida){ V.salida = e.salida; V.sucio = true; }
+  // se vuelve a dibujar solo si lo que sale por el cable cambio (Code 0, 14 dic; con la escena quieta no se dibuja)
+  if (e.salida){ const a = V.salida, igual = Array.isArray(a) && Array.isArray(e.salida) && a.length === e.salida.length && a.every((x, k) => x === e.salida[k]);
+    V.salida = e.salida; if (!igual) V.sucio = true; }
   if (e.efectos){ efectosActivos = e.efectos; pintarEfectos(); if (DJ) djNivPintar(); }
   const dot = $('dot'), t = $('pillTxt');
   if (e.tipo === 'demo'){ dot.className = 'dot warn'; t.textContent = 'Demo · no toca las luces reales'; }
@@ -1659,7 +1668,8 @@ function pintarEstado(e){
   }
   if (CONTROL){ V.animador = e.animador || null; V.rosko = !!e.rosko; V.sucio = true; marcaAnimador(e.animador); }
   // «¿Quien quiere ser ganador?» en la vista 3D: el concursante y el animador sentados en sus lugares
-  if (e.momento != null){ const d = /^desafio_/.test(e.momento) || (V.desafio && /^(premio_entrega|tombola_|trivia_|rosko_ranking|celebracion)/.test(e.momento));
+  // (!!: sin desafio daba «undefined» y la vista se volvia a dibujar en cada consulta, aunque nada cambiara; Code 0, 14 dic)
+  if (e.momento != null){ const d = !!(/^desafio_/.test(e.momento) || (V.desafio && /^(premio_entrega|tombola_|trivia_|rosko_ranking|celebracion)/.test(e.momento)));
     if (d !== !!V.desafio){ V.desafio = d; V.sucio = true; } }
   momentoRecibido(e);
 }
@@ -1672,8 +1682,10 @@ $('pill').onclick = async () => {
 // completo). El completo le pasa al mini el estado que le respondio el Dell y el mini no lo vuelve a pedir (Code 0, 14 dic).
 // Solo el estado (/api/estado, que solo se lee). /api/dj sigue igual en los dos: esas consultas mueven el Automatico.
 const CANAL_ESTADO = (() => { try { return new BroadcastChannel('krb-luces-estado'); } catch(e){ return null; } })();
-let estadoOido = 0;                                   // ultima vez que el mini recibio el estado del panel completo
-if (CANAL_ESTADO && MINI) CANAL_ESTADO.onmessage = ev => { const e = ev.data && ev.data.estado; if (e && typeof e === 'object'){ estadoOido = Date.now(); pintarEstado(e); } };
+let estadoOido = 0, panelListo = false;               // ultima vez que el mini recibio el estado; el panel ya partio (conf leido)
+if (CANAL_ESTADO && MINI) CANAL_ESTADO.onmessage = ev => { const e = ev.data && ev.data.estado;
+  if (!panelListo || !e || typeof e !== 'object') return;
+  try { pintarEstado(e); estadoOido = Date.now(); } catch(x){} };
 async function sondear(){
   if (MINI && Date.now() - estadoOido < 6000) return;  // el panel completo pregunto hace menos de 6 s
   try { const e = await api('/api/estado'); pintarEstado(e); if (CANAL_ESTADO && DJ && !MINI) try { CANAL_ESTADO.postMessage({ estado: e }); } catch(x){} }
@@ -2157,7 +2169,9 @@ function dibujar3D(){
   });
   const vp = JSON.parse(localStorage.getItem('krb_vista') || (EN_EL_DELL ? '{"oculta":true,"grande":false}' : '{"oculta":false,"grande":false}'));
   const aplicar = () => {
-    $('vista').classList.toggle('oculta', vp.oculta || SIN_VISTA);
+    // en el panel del DJ la vista siempre se ve (salvo SIN_VISTA): lo guardado por el iPad en este aparato no la esconde al girar
+    $('vista').classList.toggle('oculta', SIN_VISTA || (!DJ && vp.oculta));
+    if (!$('vista').classList.contains('oculta')) cargar3D();
     $('vista').style.setProperty('--vh', vp.grande ? 'min(60vh,560px)' : (window.innerWidth < 640 ? '200px' : '300px'));
     $('vOcultar').textContent = vp.oculta ? 'Mostrar vista 3D' : 'Ocultar';
     $('vTam').style.display = $('vReset').style.display = $('vSalon').style.display = vp.oculta ? 'none' : '';
@@ -2189,7 +2203,7 @@ function dibujar3D(){
 // (Code 0, 14 dic: con la pestana «Luces» de la sala light escondida, el panel seguia preguntando 7 veces por segundo)
 async function sondearVista(){
   if (DEMO && !CONTROL) return;                       // en el demo la vista se actualiza en cada cuadro (bucleDemo); el control pregunta al demo
-  if (!$('vista').classList.contains('oculta') && vistaEnPantalla && !document.hidden && !pidiendo){
+  if (!$('vista').classList.contains('oculta') && (vistaEnPantalla || !EN_RECUADRO || CONTROL) && !document.hidden && !pidiendo){
     try { pintarEstado(await api('/api/estado')); } catch(e){}
   }
   setTimeout(sondearVista, 150);
@@ -4432,7 +4446,7 @@ function iniciarDJ(){
   // (en la estacion de ritmo no: corre en el computador de OBS y no debe quitarle fuerza a la transmision)
   if (SIN_VISTA){ $('djVista').style.display = 'none'; $('vista').classList.add('oculta'); }
   else { $('djVista').insertBefore($('vista'), $('djFrente'));
-    $('vista').classList.remove('oculta'); $('vista').style.setProperty('--vh', '100%'); }
+    $('vista').classList.remove('oculta'); $('vista').style.setProperty('--vh', '100%'); cargar3D(); }
   tomaFija(); V.sucio = true;
   $('djFrente').onclick = () => { document.body.classList.contains('dj-cabezas') ? vistaSalonArriba() : djToma(); V.sucio = true; };
   const cont = $('djEsc'); cont.innerHTML = '';
@@ -4570,13 +4584,12 @@ $('emCerrar').onclick = () => $('editMom').classList.remove('on');
     setInterval(() => { if (document.hidden || document.body.classList.contains('dj-cabezas') || performance.now() - tocada < 4000) return;
       const fuera = Math.abs(V.yaw - F.y) > 0.01 || Math.abs(V.pitch - F.pi) > 0.01 || Math.abs(V.dist - F.d) > 0.05 || V.objetivo.some((v, k) => Math.abs(v - F.o[k]) > 0.05);
       if (fuera){ tomaFija(); V.aspecto = null; V.sucio = true; } }, 1000); }
+  panelListo = true;                                  // desde aqui el mini acepta el estado que le pasa el panel completo
   sondear(); setInterval(sondear, 3000); sondearVista(); V.sucio = true;
 })();
 </script>
 <!-- Vista 3D realista (three.js incluido en la suite, no usa internet). Si falla, sigue la vista simple.
-     El mini panel, la estacion de ritmo y el panel del DJ en el mismo Dell no muestran la vista: ahi no se carga (Code 0, 14 dic). -->
-<script>
-if (!SIN_VISTA){ const s3d = document.createElement('script'); s3d.type = 'module'; s3d.src = 'vista3d.js'; document.body.appendChild(s3d); }
-</script>
+     Se carga con cargar3D() recien cuando la vista se muestra; el mini panel, la estacion de ritmo y el panel del DJ en el mismo
+     Dell no la muestran: ahi no se carga nunca (Code 0, 14 dic). -->
 </body>
 </html>
