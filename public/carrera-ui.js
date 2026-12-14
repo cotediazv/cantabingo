@@ -335,7 +335,9 @@
       // Al doble de pixeles se ve más fino pero la pantalla pierde fluidez (medido el 14 dic: de 60 a 20 cuadros en el GC):
       // la nitidez sale de autos y letras más grandes y con borde oscuro (Cote, 14 dic: «mucho mejor definición»)
       const dpr = Math.min(window.devicePixelRatio || 1, mode === 'gc' || mode === 'mini' ? 1 : 2);
-      fdpr = Math.min(dpr, mode === 'phone' ? 2 : 1.5); // los autos, con un poco menos de detalle: se mueven
+      // Los autos, a la misma resolución que la pista: en un tablero de alta densidad (devicePixelRatio 2) a 1,5 se veían
+      // estirados y borrosos sobre la pista nítida (Cote, 14 dic: «en el tablero los autos se ven borrosos; en el GC bien»)
+      fdpr = lite ? Math.min(dpr, 1.5) : dpr; // en un equipo lento (vigilante) o en los monitores, como antes
       bg.width = Math.round(r.width * dpr); bg.height = Math.round(r.height * dpr);
       fx.width = Math.round(r.width * fdpr); fx.height = Math.round(r.height * fdpr);
       g = geoFor(r.width, r.height, mode); g.dpr = dpr;
