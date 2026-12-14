@@ -21,11 +21,14 @@ window.annHtml = (title, names, lines = []) => `<div class="panel ann"><small>�
 // sin tocar la del navegador del moderador
 const COMO = new URLSearchParams(location.search).get('como');
 // ?fondo=1: el GC con fondo oscuro (para verlo en una tele sin la cámara detrás; OBS no lo usa)
-if (new URLSearchParams(location.search).has('fondo')) document.documentElement.classList.add('con-fondo');
+// Dentro de OBS (su navegador trae `window.obsstudio`) el GC va siempre transparente, aunque la dirección diga ?fondo
+// (Cote, 14 dic: «lo puse solo y todavía se ve la simulación detrás»)
+const FONDO = window.obsstudio ? null : new URLSearchParams(location.search).get('fondo');
+if (FONDO != null) document.documentElement.classList.add('con-fondo');
 // ?fondo=demo: detrás del GC, la cámara simulada en 3D del salón (el demo de luces de Code 4, como en la pestaña Demo del
 // GC Master), a pantalla completa, para ver en una tele cómo queda el GC sobre la cámara (Cote, 14 dic). Los momentos de los
 // juegos le llegan igual que en el demo (postMessage), para que las luces y el animador virtual sigan el juego. OBS no lo usa.
-if (new URLSearchParams(location.search).get('fondo') === 'demo' && window.top === window) {
+if (FONDO === 'demo' && window.top === window) {
   (function () {
     document.documentElement.classList.add('con-demo');
     const pg = (h) => `/?mudo=1&mon=1${h}`;
