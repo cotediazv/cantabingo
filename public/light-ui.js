@@ -496,7 +496,12 @@
     };
     const loadCart = async () => { const c = await api('GET', `/api/light/cartelera?local=${v}`).catch(() => null); if (c) cart = c; };
     const loadKar = async () => { const k = await api('GET', `/api/karaoke?local=${v}`).catch(() => null); if (k) kar = k; };
-    const loadFly = async () => { const r = await api('GET', `/api/web/flyers?local=${v}`).catch(() => null); if (r && r.flyers) flyers = r.flyers; };
+    // Primero las historias de los shows de hoy y los próximos días (a pantalla completa; Cote, 14 dic); si no hay, los flyers del Instagram
+    const loadFly = async () => {
+      const h = await api('GET', `/api/historias?local=${v}`).catch(() => null);
+      if (h && h.historias && h.historias.length) { flyers = h.historias; return; }
+      const r = await api('GET', `/api/web/flyers?local=${v}`).catch(() => null); if (r && r.flyers) flyers = r.flyers;
+    };
     loadFly(); // sin esperar: si Instagram demora, la pantalla parte igual
     const tFly = setInterval(loadFly, 10 * 60000);
     await Promise.all([loadCart(), loadKar()]);

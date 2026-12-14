@@ -746,7 +746,8 @@
     }
     function loadCart() { get('/api/light/cartelera?local=' + VENUE, function (c) { if (c) { cart = c; paint(); } }); }
     function loadKar() { get('/api/karaoke?local=' + VENUE, function (k) { if (k) kar = k; }); }
-    function loadFly() { get('/api/web/flyers?local=' + VENUE, function (r) { if (r && r.flyers) flyers = r.flyers; }); }
+    // primero las historias de los shows de hoy y los próximos días (a pantalla completa; Cote, 14 dic); si no hay, los del Instagram
+    function loadFly() { get('/api/historias?local=' + VENUE, function (hh) { if (hh && hh.historias && hh.historias.length) { flyers = hh.historias; return; } get('/api/web/flyers?local=' + VENUE, function (r) { if (r && r.flyers) flyers = r.flyers; }); }); }
     loadCart(); loadKar(); loadFly(); paint(); cartNow = loadCart;
     every(viewTimers, 10 * 60000, loadFly);
     every(viewTimers, Q.vtest ? 1500 : 9000, function () { idx++; paint(); });
