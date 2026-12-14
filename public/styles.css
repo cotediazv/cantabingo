@@ -4616,3 +4616,7 @@ body.crg-lite .venue-mark.vm-obs { top: 10vh; right: 10vh; }
 /* El Gran Premio: cuadros por segundo del GC de OBS en el panel (Code 0, 13 dic); bajo 20, en rojo */
 .cr-fps { margin: .6rem 0 0; font-size: .9rem; opacity: .85; }
 .cr-fps.bajo { color: #e5413a; opacity: 1; font-weight: 700; }
+/* Cortina de KRB Stage más fluida (Cote, 14 dic: «cuando entra KRB Stage parece que anduviera más lento»): el logo ya no
+   lleva sombra difuminada (se redibujaba en cada cuadro mientras crecía) y las piezas que se mueven van en su propia capa */
+#capa .cp-cur img { filter: none; will-change: transform, opacity; }
+#capa .cp-cur i { will-change: transform; }

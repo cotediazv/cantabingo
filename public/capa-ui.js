@@ -39,7 +39,19 @@
   // Cada pieza se quita sola al terminar; si llega otra antes, se corta
   const timed = (el, ms, extra) => { const t = setTimeout(() => { if (stopNow === end) stopNow = null; end(); }, ms); const end = () => { clearTimeout(t); if (extra) extra(); el.remove(); }; stopNow = end; };
 
-  const cortina = () => timed(layer('cp-cur', '<div class="cp-strips"><i></i><i></i><i></i><i></i><i></i></div><img src="krb-stage.svg" alt="">'), DUR.cortina);
+  // Cote, 14 dic: la cortina no puede tapar la figura del bingo. Si la figura está en pantalla, se quita y vuelve completa al
+  // terminar la cortina; si llega después, espera (window.__cortinaHasta, que lee figSplash en app.js)
+  const cortina = () => {
+    window.__cortinaHasta = Date.now() + DUR.cortina;
+    const fs = document.getElementById('figsplash');
+    if (fs && window.__figLast && window.figSplash) {
+      fs.remove();
+      const st = window.__figLast;
+      setTimeout(() => window.figSplash(Object.assign({}, st, { now: 0 }), true), DUR.cortina);
+    }
+    cortinaPieza();
+  };
+  const cortinaPieza = () => timed(layer('cp-cur','<div class="cp-strips"><i></i><i></i><i></i><i></i><i></i></div><img src="krb-stage.svg" alt="">'), DUR.cortina);
 
   const celebracion = () => {
     const el = layer('cp-vid', '<video muted playsinline autoplay preload="auto" src="capa/celebracion.webm"></video>');
