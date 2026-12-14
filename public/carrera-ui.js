@@ -226,13 +226,8 @@
 
   // ---------- Un auto de Fórmula 1 visto desde arriba, mirando hacia +x ----------
   // Se dibuja una vez por color y tamaño en un lienzo aparte; en cada cuadro solo se copia girado (liviano para la tele).
-  const carSprites = {};
-  const carSprite = (color, n, wpx, dpr) => {
-    const key = `${color}|${n}|${Math.round(wpx * 10)}|${dpr}`;
-    if (carSprites[key]) return carSprites[key];
-    const k = wpx / 26; const L = 66 * k; const Wd = 30 * k; // el dibujo mide 66 x 26 (más el margen de la sombra)
-    const c = document.createElement('canvas'); c.width = Math.ceil(L * dpr); c.height = Math.ceil(Wd * dpr);
-    const x = c.getContext('2d'); x.scale(dpr * k, dpr * k); x.translate(33, 15);
+  // El dibujo del auto, centrado en (0, 0), en unidades del dibujo (66 x 26)
+  const carShape = (x, color, n) => {
     const dark = shade(color, -0.5); const light = shade(color, 0.35);
     // sombra
     x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(1.5, 2, 31, 11, 0, 0, Math.PI * 2); x.fill();
@@ -259,6 +254,15 @@
       x.fillStyle = '#0c0b12'; x.font = '900 8.5px Manrope, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
       x.fillText(String(n), -13, 0.6);
     }
+  };
+  const carSprites = {};
+  const carSprite = (color, n, wpx, dpr) => {
+    const key = `${color}|${n}|${Math.round(wpx * 10)}|${dpr}`;
+    if (carSprites[key]) return carSprites[key];
+    const k = wpx / 26; const L = 66 * k; const Wd = 30 * k; // el dibujo mide 66 x 26 (más el margen de la sombra)
+    const c = document.createElement('canvas'); c.width = Math.ceil(L * dpr); c.height = Math.ceil(Wd * dpr);
+    const x = c.getContext('2d'); x.scale(dpr * k, dpr * k); x.translate(33, 15);
+    carShape(x, color, n);
     carSprites[key] = { c, L, Wd };
     return carSprites[key];
   };
@@ -267,7 +271,9 @@
     // con la barra, un brillo dorado debajo; con el turbo, el escape encendido (sin estela)
     if (o.glow > 0.05) { ctx.beginPath(); ctx.ellipse(0, 0, sp.L * 0.55, sp.Wd * 0.62, 0, 0, Math.PI * 2); ctx.fillStyle = `rgba(255,196,64,${(0.45 * o.glow).toFixed(2)})`; ctx.fill(); }
     if (o.turbo) { ctx.beginPath(); ctx.ellipse(-sp.L * 0.5, 0, sp.L * 0.12, sp.Wd * 0.18, 0, 0, Math.PI * 2); ctx.fillStyle = '#ffb020'; ctx.fill(); }
-    ctx.drawImage(sp.c, -sp.L / 2, -sp.Wd / 2, sp.L, sp.Wd);
+    // En el GC el auto se dibuja directo, con sus bordes nítidos en cualquier ángulo (Cote, 14 dic: «los autos del GC se
+    // ven un poco borrosos»): la imagen guardada, al girarla y achicarla en cada cuadro, quedaba suave. Son pocos trazos
+    if (o.vec) { const k = sp.L / 66; ctx.scale(k, k); carShape(ctx, o.vec.color, o.vec.n); } else ctx.drawImage(sp.c, -sp.L / 2, -sp.Wd / 2, sp.L, sp.Wd);
     ctx.restore();
   };
   // El número de cada auto, siempre derecho, del lado de adentro de la pista
@@ -330,12 +336,15 @@
     let g = null; let st = null; let venue = ''; let pista = 'base'; let raf = 0; let lastFrame = 0; let fdpr = 1; const cars = {}; const tbTag = {}; // de qué lado va el nombre de cada auto en el desempate
     host._crCars = cars; // para medir la fluidez en las pruebas
     const lite = document.documentElement.classList.contains('mon') || document.documentElement.classList.contains('lento');
+    const tele = mode === 'gc' && !window.obsstudio && !lite && !!new URLSearchParams(location.search).get('fondo');
     const size = () => {
       const r = host.getBoundingClientRect(); if (!r.width || !r.height) return;
       // Al doble de pixeles se ve más fino pero la pantalla pierde fluidez (medido el 14 dic: de 60 a 20 cuadros en el GC):
       // la nitidez sale de autos y letras más grandes y con borde oscuro (Cote, 14 dic: «mucho mejor definición»)
-      const dpr = Math.min(window.devicePixelRatio || 1, mode === 'gc' || mode === 'mini' ? 1 : 2);
-      fdpr = Math.min(dpr, mode === 'phone' ? 2 : 1.5); // los autos, con un poco menos de detalle: se mueven
+      // La escena en una tele (?fondo=1, nunca en OBS; Cote, 14 dic: «los autos se ven borrosos en la tele»): con la
+      // densidad de la pantalla, pista y autos; a 1 pixel por punto la tele la estiraba al doble
+      const dpr = Math.min(window.devicePixelRatio || 1, tele ? 2 : mode === 'gc' || mode === 'mini' ? 1 : 2);
+      fdpr = tele ? dpr : Math.min(dpr, mode === 'phone' ? 2 : 1.5); // los autos, con un poco menos de detalle: se mueven
       bg.width = Math.round(r.width * dpr); bg.height = Math.round(r.height * dpr);
       fx.width = Math.round(r.width * fdpr); fx.height = Math.round(r.height * fdpr);
       g = geoFor(r.width, r.height, mode); g.dpr = dpr;
@@ -439,7 +448,7 @@
         A.p = { ...A.p, x: A.p.x + dx * k, y: A.p.y + dy * k }; B.p = { ...B.p, x: B.p.x - dx * k, y: B.p.y - dy * k };
         sparks.push({ x: (A.p.x + B.p.x) / 2, y: (A.p.y + B.p.y) / 2, age, seed: rc.at % 997 });
       }
-      for (const { h, p } of drawn.slice().sort((a, b) => cars[a.h.horse].p - cars[b.h.horse].p)) drawCar(fctx, p.x, p.y, p.h, carSprite(h.color, 0, wpx, Math.max(2, fdpr)), { glow: st.phase === 'race' ? (h.barra || 0) / 25 : 0, turbo: h.turbo }); // el que va adelante, encima
+      for (const { h, p } of drawn.slice().sort((a, b) => cars[a.h.horse].p - cars[b.h.horse].p)) drawCar(fctx, p.x, p.y, p.h, carSprite(h.color, 0, wpx, Math.max(2, fdpr)), { glow: st.phase === 'race' ? (h.barra || 0) / 25 : 0, turbo: h.turbo, vec: mode === 'gc' ? { color: h.color, n: 0 } : null }); // el que va adelante, encima
       const drawSparks = () => { for (const sp of sparks) { // chispas: rayitas amarillas y blancas que salen del punto de contacto (encima de todo)
         const n = 9; const len = g.lw * (0.55 + 0.7 * (sp.age / 1100)); fctx.save(); fctx.lineCap = 'round'; fctx.lineWidth = Math.max(2, g.lw * 0.1);
         for (let i = 0; i < n; i++) {
@@ -469,7 +478,7 @@
       // primero los de atrás, encima los que van adelante; el primero, con brillo
       const order = all.filter((x) => pos[x.n]).sort((a, b) => cars[`t${a.n}`].p - cars[`t${b.n}`].p);
       const lead = order.length && cars[`t${order[order.length - 1].n}`].p > 0 ? order[order.length - 1].n : 0;
-      for (const x of order) { const p = pos[x.n]; drawCar(fctx, p.x, p.y, p.h, carSprite(tbColor(x.n), x.n, wpx, Math.max(2, fdpr)), { glow: x.n === lead ? 1 : 0, turbo: false }); }
+      for (const x of order) { const p = pos[x.n]; drawCar(fctx, p.x, p.y, p.h, carSprite(tbColor(x.n), x.n, wpx, Math.max(2, fdpr)), { glow: x.n === lead ? 1 : 0, turbo: false, vec: mode === 'gc' ? { color: tbColor(x.n), n: x.n } : null }); }
       if (mode === 'phone' || mode === 'mini') return;
       // Los nombres siempre a la vista (Cote, 14 dic: «los letreros van y vuelven… Los nombres deberían mantenerse siempre»):
       // cada auto lleva su nombre; si su lugar choca con otro letrero, prueba al otro lado del auto o un poco más allá, y se
@@ -1072,8 +1081,13 @@
     // Redoble de tambor para la cuenta de la final y el público que ruge en su última vuelta, con un latido
     let roar = null; let beatAt = 0; let rollAt = 0; let wasCounting = false;
     let musPause = 0; // tras la fanfarria, la música espera un poco
+    let wakeAt = 0;
     const loop = () => {
       if (!st || !get()) return;
+      // Si el navegador dejó el sonido en pausa (la tele se apagó o cambió la salida de audio, otra pestaña, el sistema),
+      // se vuelve a encender solo; antes quedaba mudo hasta que alguien tocara la pantalla (Cote, 14 dic: «el sonido
+      // funciona cuando quiere»)
+      if (ctx.state !== 'running') { if (Date.now() >= wakeAt) { wakeAt = Date.now() + 1500; try { Promise.resolve(ctx.resume()).catch(() => {}); } catch (e) { /* sin audio */ } } return; }
       const now = snow(); const t = ctx.currentTime;
       const racing = st.phase === 'race' && st.run && !st.run.fin && now >= st.run.start - ((st.run.early && st.run.early.seg) || 0) * 1000;
       const counting = st.phase === 'race' && st.run && now < st.run.start;
