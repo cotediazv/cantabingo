@@ -1241,6 +1241,7 @@ function panelSend() {
 }
 function panelCheck() {
   if (!token || document.hidden) return;
+  if (!PFOLLOW.test(location.hash || '')) { panelSeq = -1; return; } // solo en una vista de juego (14 dic: menos pedidos)
   api('GET', '/api/panel/ruta', null, function (err, r) {
     if (err || !r) return;
     var fresh = panelSeq >= 0 && r.seq !== panelSeq;

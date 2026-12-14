@@ -2980,6 +2980,11 @@ const neuralBg = (() => {
   // toca el lienzo (así el navegador no trabaja de más); en los monitores del GC Master (?mon=1) el fondo animado no va;
   // y si el equipo no da abasto (menos de 22 cuadros por segundo de forma sostenida) se apaga solo y el fondo queda quieto
   const MON = document.documentElement.classList.contains('mon');
+  // Pantallas giradas (#/tablero-v y #/vertical/<pantalla> de los decodificadores, que llevan el tablero dentro de un recuadro
+  // girado, a veces dos niveles adentro): cada cuadro de las neuronas obliga a girar y recomponer la pantalla entera; ahí van a
+  // 15 cuadros por segundo (misión de fluidez, 14 dic: con el procesador frenado x4 la pantalla de pie bajaba a 21-29 cuadros
+  // por segundo en la votación, el karaoke, el GC PER y los efectos)
+  const ROT = (() => { try { for (let w = window; w !== w.parent; w = w.parent) if (w.frameElement && w.frameElement.classList.contains('rot-frame')) return true; } catch (e) { /* otro origen */ } return false; })();
   let blank = true; let slow = false; let fT = 0; let fN = 0; let fPrev = 0; let bad = 0; let retry = 5;
   const build = () => {
     W = innerWidth; H = innerHeight; cw = -1; frameTo(0, 0, W, H); // en los GC se ajusta después a la zona de los recuadros
@@ -3004,7 +3009,11 @@ const neuralBg = (() => {
   let ox = 0; let oy = 0; let cw = -1; let ch = -1;
   const frameTo = (l, t, w, h) => {
     if (l === ox && t === oy && w === cw && h === ch) return;
-    const dpr = Math.min(2, devicePixelRatio || 1);
+    // En los tableros (pantalla completa) el lienzo va a la mitad de resolución y el navegador lo estira: las neuronas son
+    // puntos y líneas suaves y en la TV se ven iguales, pero el equipo dibuja y sube la cuarta parte de los puntos en cada
+    // cuadro (Code 0, 14 dic, misión de fluidez: con el procesador frenado x4 el tablero bajaba a 22-35 cuadros por segundo
+    // y las neuronas eran casi todo el trabajo)
+    const dpr = Math.min(2, devicePixelRatio || 1) * (mode === 'full' ? 0.5 : 1);
     ox = l; oy = t; cw = w; ch = h;
     c.width = Math.max(1, Math.round(w * dpr)); c.height = Math.max(1, Math.round(h * dpr));
     if (mode === 'gc') Object.assign(c.style, { left: `${l}px`, top: `${t}px`, right: 'auto', bottom: 'auto', width: `${w}px`, height: `${h}px` });
@@ -3082,17 +3091,19 @@ const neuralBg = (() => {
     const gap = now - fPrev; fPrev = now;
     if (gap > 0 && gap < 400) { fT += gap; fN++; } else { fT = 0; fN = 0; } // un salto largo es una pausa (pantalla oculta), no lentitud
     if (fT >= 3000) { bad = fT / fN > 45 && now > 15000 ? bad + 1 : 0; fT = 0; fN = 0; if (bad >= 3) { goSlow(); return; } }
-    if (now - last < 29) return; // 30 cuadros por segundo como máximo
+    if (now - last < (ROT ? 62 : 29)) return; // 30 cuadros por segundo como máximo (15 en la pantalla de pie girada)
     last = now;
-    for (let i = 0; i < pts.length; i++) {
-      const a = pts[i];
-      a.x += a.vx; a.y += a.vy; if (a.x < 0 || a.x > W) a.vx *= -1; if (a.y < 0 || a.y > H) a.vy *= -1;
-      if (++a.age >= a.life) pts[i] = spawn(false); // se desvaneció: nace otra en otro lugar
+    for (let r = ROT ? 2 : 1; r > 0; r--) { // a 15 cuadros se avanza el doble en cada uno: se mueven a la misma velocidad
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i];
+        a.x += a.vx; a.y += a.vy; if (a.x < 0 || a.x > W) a.vx *= -1; if (a.y < 0 || a.y > H) a.vy *= -1;
+        if (++a.age >= a.life) pts[i] = spawn(false); // se desvaneció: nace otra en otro lugar
+      }
+      pulses = pulses.filter((p) => pts.includes(p.a) && pts.includes(p.b));
+      if (Math.random() < 0.05 && pulses.length < 4) newPulse();
+      for (const p of pulses) p.t += 0.03;
+      pulses = pulses.filter((p) => p.t < 1);
     }
-    pulses = pulses.filter((p) => pts.includes(p.a) && pts.includes(p.b));
-    if (Math.random() < 0.05 && pulses.length < 4) newPulse();
-    for (const p of pulses) p.t += 0.03;
-    pulses = pulses.filter((p) => p.t < 1);
     draw();
   };
   const stop = () => { cancelAnimationFrame(raf); raf = 0; if (c) c.remove(); c = null; mode = ''; };
@@ -3242,6 +3253,9 @@ if (new URLSearchParams(location.search).has('diag')) {
   };
   const check = async () => {
     if (!isPanel() || document.hidden) return;
+    // Solo pregunta en una vista de juego, que es donde puede seguir al otro panel (Code 4, 14 dic: la sala light de
+    // Kennedy quieta hacía 40 pedidos por minuto); al volver a una vista de juego, el primer pedido solo se pone al día
+    if (!FOLLOW.test(location.hash || '')) { seq = -1; return; }
     const r = await api('GET', '/api/panel/ruta').catch(() => null);
     if (!r) return;
     const fresh = seq >= 0 && r.seq !== seq;
