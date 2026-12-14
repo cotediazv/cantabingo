@@ -863,6 +863,8 @@ const avisoClients = new Set();
 const aviso = () => { for (const res of avisoClients) res.write('data: cambio\n\n'); };
 // Momento de las luces para el tablero de Kennedy (evento con nombre: las páginas que solo escuchan «cambio» no lo ven)
 const momentoLive = (m) => { const msg = `event: momento\ndata: ${JSON.stringify(m)}\n\n`; for (const res of avisoClients) res.write(msg); };
+// El Gran Premio: dónde va cada auto, 4 veces por segundo mientras corren (evento con nombre «carrera»; carrera.js)
+const carreraLive = (p) => { if (!avisoClients.size) return; const msg = `event: carrera\ndata: ${JSON.stringify(p)}\n\n`; for (const res of avisoClients) res.write(msg); };
 app.get('/api/live', (req, res) => {
   res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
   res.flushHeaders();
@@ -1238,10 +1240,12 @@ require('./enpie.js')({ placeOf, roscoBusy: () => roscoLock('enpie'), app, db, s
   venue: () => (Object.values(db.sessions)[0] || {}).theme || 'frida',
   notify: () => { Object.values(db.sessions).forEach((s) => broadcast(s)); aviso(); } });
 // «La carrera de caballos», versión de prueba (pedido de Cote, 12 dic)
-const carreraApi = require('./carrera.js')({ sidOf: () => Object.keys(db.sessions)[0] || '', placeOf, roscoBusy: () => roscoLock('carrera'), app, db, save, requireAdmin, fail, setStage, festejo,
+const carreraApi = require('./carrera.js')({ sidOf: () => Object.keys(db.sessions)[0] || '', placeOf,
+  // quiénes tienen la sala abierta en el celular ahora (como «Conectados»; las personas virtuales de la sala simulada también)
+  onlineOf: () => { const s = Object.values(db.sessions)[0]; return s ? [...(clients[s.id] || [])].map((r) => r.playerToken).filter((t) => t && s.players[t]) : []; }, roscoBusy: () => roscoLock('carrera'), app, db, save, requireAdmin, fail, setStage, festejo,
   findPlayer: (sid, token) => ((db.sessions[sid] || {}).players || {})[token] || null,
   playersOf: () => (Object.values(db.sessions)[0] || {}).players || {},
-  venue: () => (Object.values(db.sessions)[0] || {}).theme || 'frida',
+  venue: () => (Object.values(db.sessions)[0] || {}).theme || 'frida', push: carreraLive,
   notify: () => { Object.values(db.sessions).forEach((s) => broadcast(s)); aviso(); } });
 capaFire = require('./capa.js')({ app, requireLocal, fail, aviso }).fire; // capa gráfica sobre la cámara (botones del GC Master)
 // Quién está leyendo cada pantalla (26 nov, para saber desde la casa qué página tiene abierta el deco aunque sea una versión
