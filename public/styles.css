@@ -4671,3 +4671,9 @@ html.con-demo body { background: transparent !important; }
 #crg .crg-say { text-shadow: none; }
 /* el relato arriba, en una sola línea y más bajo (si no cabe, se achica la letra): no baja hacia las caras */
 #crg .crg-top { min-height: 0; align-items: center; } #crg .crg-say { font-size: 3.2vh; white-space: nowrap; overflow: hidden; }
+/* El Gran Premio, GC: el QR y el recuadro del nombre del juego del mismo alto, alineados arriba y abajo, en todos los momentos (Cote, 14 dic: «el QR… se ve más chico que el GC. Esto no está bien») */
+#crg .cr-qr { height: 12.2vh; box-sizing: border-box; }
+#crg .crg-top { align-items: flex-start; min-height: 12.2vh; }
+#crg .crg-tag { height: 12.2vh; box-sizing: border-box; justify-content: center; padding-top: 0; padding-bottom: 0; }
+#crg .crg-tag b { font-size: 5.4vh; }
+#crg .crg-tag small { font-size: 1.9vh; margin-top: .4vh; }
