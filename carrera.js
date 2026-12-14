@@ -47,8 +47,6 @@ const START = 0; // puntos con que parte cada persona (Cote, 12 dic: «todos deb
 const RIDERS = 5; // pilotos (Cote)
 const FINAL_N = 3; // la final la corren 3 pilotos (Cote por Code 0, 13 dic: «Con cinco y con un eliminado por carrera, cosa que la final la corran tres pilotos»: 5 → 4 → 3)
 const COUNT_MS = Number(process.env.CARRERA_COUNT_MS) || 4000; // cuenta regresiva 3, 2, 1, ¡YA! (más corta solo en las pruebas)
-// El Gran Premio Final del público: la explicación queda en pantalla unos segundos y después larga solo (Cote, 13 dic)
-const TB_EXPLAIN_MS = Number(process.env.CARRERA_TB_MS) || 8000;
 const SEEN_MS = 20000; // quien leyó el juego desde su celular hace menos de esto cuenta como conectado (además de la conexión en vivo)
 const MAX_RATE = 16; // toques por segundo como máximo (Cote, 13 dic: la gente toca 10 a 12 por segundo, «algunos más»)
 const WIN_MS = 2000; // ventana para medir la velocidad y la barra
@@ -333,18 +331,7 @@ module.exports = function carrera({ onlineOf = () => [], sidOf = () => '', place
   const tieTxt = (pts, n) => `Empate en ${nf(pts)} ${pts === 1 ? 'punto' : 'puntos'} entre ${n} personas`;
   // (si algunos empatados no estaban conectados, corrieron solo los conectados: Cote, 13 dic)
   const tbWhy = (s) => `${tieTxt(s.tb.pts, s.tb.tied || s.tb.tokens.length)}: ganó el Gran Premio Final${s.tb.tied > s.tb.tokens.length ? ` (corrieron las ${s.tb.tokens.length} conectadas)` : ''}`;
-  // El Gran Premio Final larga solo cuando termina la explicación (Cote, 13 dic: en Frida se esperó 1 min 20 s el botón)
-  const tbAuto = (s, now) => {
-    const tb = s.tb; if (!tb || !tb.wait || !tb.auto || now < tb.auto || revealOf(s) !== 'tb') return false;
-    tb.wait = false; tb.start = now + COUNT_MS; return true;
-  };
-  let tbTimer = null;
-  const armTb = () => {
-    clearTimeout(tbTimer); tbTimer = null;
-    const s = db.carrera; if (!s || !s.tb || !s.tb.wait || !s.tb.auto) return;
-    tbTimer = setTimeout(() => { tbTimer = null; const st = g(); if (tbAuto(st, Date.now())) changed(); }, Math.max(0, s.tb.auto - Date.now()) + 20);
-    if (tbTimer.unref) tbTimer.unref();
-  };
+  // El Gran Premio Final larga solo con el botón del animador (Cote, 14 dic: «Que parta con el botón»; un rato antes partía solo a los 8 s)
   // El animador corta el desempate (si alguien dejó de tocar): gana quien tocó más; si siguen iguales, sorteo
   const tbStop = (s) => {
     const tb = s.tb; const mt = Math.max(...tb.tokens.map((t) => tb.taps[t] || 0));
@@ -367,7 +354,7 @@ module.exports = function carrera({ onlineOf = () => [], sidOf = () => '', place
     }, 250);
     if (runTimer.unref) runTimer.unref();
   };
-  setTimeout(() => { runLoop(); armTb(); }, 1000); // si el servidor se reinició en medio de una carrera (o de la explicación del desempate)
+  setTimeout(() => { runLoop(); }, 1000); // si el servidor se reinició en medio de una carrera
   // ¿Terminó? Cuando cruza la meta el penúltimo (Cote por Duet, 13 dic: «todos los corredores tienen que pasar la meta
   // para poder cerrar la carrera… por lo menos hasta asegurar quién es el penúltimo»; antes terminaba con el primero):
   // así queda claro todo el orden y quién se elimina. En la final (2 autos) basta el primero. O al tope de segundos.
@@ -382,7 +369,7 @@ module.exports = function carrera({ onlineOf = () => [], sidOf = () => '', place
     if (Object.keys(run.reach).length >= need || (c.topeSeg && now >= run.start + c.topeSeg * 1000)) { finish(s, now); return true; }
     return false;
   };
-  const tick = (s) => { checkEnd(s, Date.now()); if (tbAuto(s, Date.now())) changed(); };
+  const tick = (s) => { checkEnd(s, Date.now()); };
 
   // ---------- Lo que ven las pantallas, el panel y los celulares ----------
   const teamSize = (s, horse) => Object.values(s.team).filter((h) => h === horse).length;
@@ -420,7 +407,7 @@ module.exports = function carrera({ onlineOf = () => [], sidOf = () => '', place
   const tbPub = (s, now) => {
     const tb = s.tb;
     const list = tb.tokens.map((t, i) => ({ t, n: i + 1, name: (s.wallets[t] || {}).name || '', taps: tb.taps[t] || 0, at: tb.at[t] || 0 })).sort((a, b) => (b.taps - a.taps) || (a.at - b.at));
-    return { start: tb.start, wait: !!tb.wait, auto: tb.wait ? tb.auto || 0 : 0, meta: tb.meta, n: tb.tokens.length, tied: tb.tied || tb.tokens.length, pts: tb.pts, live: !tb.winner && !tb.wait && now >= tb.start, winner: tb.winner ? (s.wallets[tb.winner] || {}).name || '' : null,
+    return { start: tb.start, wait: !!tb.wait, meta: tb.meta, n: tb.tokens.length, tied: tb.tied || tb.tokens.length, pts: tb.pts, live: !tb.winner && !tb.wait && now >= tb.start, winner: tb.winner ? (s.wallets[tb.winner] || {}).name || '' : null,
       all: tb.tokens.map((t, i) => ({ n: i + 1, f: String((s.wallets[t] || {}).name || '').trim().split(/\s+/)[0], taps: Math.min(tb.taps[t] || 0, tb.meta), v: tb.winner ? 0 : Math.round(rateOf(tb.rw && tb.rw[t], now, WIN_MS, tb.start) * 100) / 100 })), // v: toques por segundo, para que la pantalla lo mueva parejo entre lecturas
       top: list.slice(0, 10).map((x) => ({ n: x.n, name: x.name, taps: Math.min(x.taps, tb.meta), place: placeOf(x.name), win: x.t === tb.winner })) };
   };
@@ -741,9 +728,9 @@ module.exports = function carrera({ onlineOf = () => [], sidOf = () => '', place
           const on = onlineSet(); const live = tied.filter((t) => on.has(t));
           if (live.length === 1) crown(s, live[0], `${tieTxt(max, tied.length)}: era la única conectada`, tied.length);
           else if (!live.length) crown(s, tied[crypto.randomInt(tied.length)], `${tieTxt(max, tied.length)}: nadie estaba conectado, ganó por sorteo`, tied.length);
-          // Primero la explicación en pantalla (Cote, 13 dic: «al momento de desempatar… para poder explicar») y, a los
-          // 8 s, larga solo; «Largar el Gran Premio Final» lo parte antes
-          else { s.tb = { tokens: live, tied: tied.length, pts: max, start: 0, wait: true, auto: now + TB_EXPLAIN_MS, meta: cfgOf(s).desempateToques, taps: {}, at: {}, winner: null }; s.reveal = 'tb'; }
+          // Primero la explicación en pantalla (Cote, 13 dic: «al momento de desempatar… para poder explicar») y larga
+          // con «Largar el Gran Premio Final» del animador (Cote, 14 dic: «Que parta con el botón»)
+          else { s.tb = { tokens: live, tied: tied.length, pts: max, start: 0, wait: true, meta: cfgOf(s).desempateToques, taps: {}, at: {}, winner: null }; s.reveal = 'tb'; }
         }
       }
     } else if (action === 'tbgo') { // largar la carrera de desempate, cuando el animador terminó de explicarla
@@ -760,7 +747,6 @@ module.exports = function carrera({ onlineOf = () => [], sidOf = () => '', place
       finish(s, now);
     } else return fail(res, 400, 'Acción desconocida');
     if (db.stage !== 'carrera') setStage('carrera'); // cualquier paso del juego lo pone en pantalla
-    armTb();
     changed();
     return res.json(pub('', true));
   });

@@ -1,13 +1,13 @@
 // El Gran Premio, equipos asignados por la Sala (Cote, 13 dic: en Frida el GC mostró 8 minutos «0 apoyando» mientras el
 // público elegía equipo): en cuanto hay pilotos, cada persona conectada queda en el equipo vivo con menos gente (empate:
 // el de menor número); quien llega tarde también; la gente de un equipo eliminado se reparte al abrir la carrera
-// siguiente. Y el desempate del público: corren solo los conectados y larga solo después de la explicación.
+// siguiente. Y el desempate del público: corren solo los conectados y larga solo con el botón.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { startServer } = require('../helpers');
 
 let srv;
-before(async () => { srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10', CARRERA_TB_MS: '700' } }); });
+before(async () => { srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } }); });
 after(async () => { await srv.stop(); });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const host = (action, extra = {}) => srv.admin.post('/api/carrera/host', { action, ...extra });
@@ -107,19 +107,20 @@ const night = async () => {
 };
 const drop = async (conns, toks) => { for (const t of toks) await conns[t].close(); await wait(250); };
 
-test('El Gran Premio Final del público: corren solo los conectados y larga solo después de la explicación', async () => {
+test('El Gran Premio Final del público: corren solo los conectados y larga solo con el botón', async () => {
   const { sid, conns, tied } = await night();
   await drop(conns, tied.slice(2)); // de los empatados, solo 2 siguen conectados
   let st = await host('publico');
   assert.equal(st.reveal, 'tb');
   assert.equal(st.tb.n, 2, 'corren los 2 conectados'); assert.equal(st.tb.tied, tied.length);
   assert.equal(st.tb.wait, true, 'primero la explicación');
-  assert.ok(st.tb.auto > st.now);
   assert.equal((await srv.ok('POST', '/api/carrera/tap', { sid, token: tied[2], n: 5 })).ok, false, 'el desconectado no corre');
-  // Sin tocar «Largar»: a los pocos segundos larga solo (la cuenta 3-2-1 de siempre)
-  await wait(st.tb.auto - st.now + 200);
+  // Sin tocar «Largar» no larga (Cote, 14 dic: «Que parta con el botón»)
+  await wait(1200);
   st = await srv.admin.get('/api/carrera/host');
-  assert.equal(st.tb.wait, false, 'largó solo'); assert.ok(st.tb.start > 0);
+  assert.equal(st.tb.wait, true, 'sigue esperando el botón');
+  st = await host('tbgo');
+  assert.equal(st.tb.wait, false, 'largó con el botón'); assert.ok(st.tb.start > 0);
   assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'tbgo' })).status, 409, 'ya largó');
   await wait(Math.max(0, st.tb.start - st.now) + 800);
   const r = await srv.ok('POST', '/api/carrera/tap', { sid, token: tied[1], n: 10 });

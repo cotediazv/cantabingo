@@ -186,8 +186,7 @@ test('El Gran Premio: equipos repartidos por la Sala, barra, puntos por lugar, p
     assert.ok((await srv.ok('GET', `/api/carrera?token=${tied[0].token}`)).me.tb, 'su celular sabe que corre el desempate');
     assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'publico' })).status, 409);
     assert.equal(st.tb.wait, true, 'primero se explica el desempate');
-    assert.ok(st.tb.auto > st.now, 'y larga solo después');
-    st = await host('tbgo'); // o antes, con el botón
+    st = await host('tbgo'); // larga con el botón
     await wait(st.tb.start - st.now + 800);
     await srv.ok('POST', '/api/carrera/tap', { sid, token: tied[1].token, n: 4 });
     const r = await srv.ok('POST', '/api/carrera/tap', { sid, token: tied[0].token, n: 10 });
