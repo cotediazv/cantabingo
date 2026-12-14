@@ -173,8 +173,8 @@
     const h = (c && c.hoy) || null;
     const fecha = h ? `<b class="gv-fecha"><span>${esc(GV_DIAS[h.dow])} ${h.d}</span><span>${esc(GV_MESES[h.m - 1])}</span></b>` : '';
     const logo = GV_LOGO[venue] ? `<img class="gv-logo" src="${GV_LOGO[venue]}" alt="" onerror="this.remove()">` : '';
-    // la foto ya trae el haz de luz del local (lo pone Code 2 al recortarla del flyer)
-    const foto = c && c.foto ? `<div class="gv-foto"><img class="gv-img" src="${esc(c.foto)}" alt="" onerror="this.parentNode.remove()"></div>` : '';
+    const recorte = c && /\.(png|webp)(\?|$)/i.test(c.foto || ''); // foto recortada (con transparencia): lleva el haz de luz; una foto rectangular (jpg) no
+    const foto = c && c.foto ? `<div class="gv-foto">${recorte ? `<img class="gv-haz" src="/gc-vivo/haz-${esc(venue)}.png" alt="" onerror="this.remove()">` : ''}<img class="gv-img" src="${esc(c.foto)}" alt="" onerror="this.parentNode.remove()"></div>` : '';
     const name = p.name ? cap(p.name) : 'KRB Stage';
     return `<div class="lg-card lg-bottom lg-vivo ${cls}"><div class="lg-tag gv-tag">${logo}${fecha}</div>
       <div class="lg-main gv-main"><div class="gv-txt">${p.kind ? `<small class="gv-kind">${esc(cap(p.kind))}</small>` : ''}<b class="gv-name" style="--n:${name.length}">${esc(name)}</b>${p.by ? `<span class="gv-by">${esc(p.by)}</span>` : ''}</div>${foto}</div></div>`;
@@ -203,8 +203,8 @@
   // Pantallas horizontales de los locales con «GC SHOW» (GC en vivo, 14 dic): la misma franja, de borde a borde, abajo, sobre
   // el fondo oscuro de la marca; la foto del artista grande al centro, parada sobre la franja «como que estuviera ahí», y el
   // logo de KRB Stage arriba a la derecha (Cote, 14 dic)
-  // La foto trae el haz de luz a un costado: se centra la persona (lo opaco de la imagen), no la imagen entera
-  const lhCentra = (img) => {
+  // El haz de luz va a un costado de la persona: se centra la persona (lo opaco de la imagen), no la imagen con el haz
+  const lhCentra = (img, box) => {
     try {
       const W = 120, H = 72, cv = document.createElement('canvas');
       cv.width = W; cv.height = H;
@@ -215,7 +215,7 @@
       for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (d[(y * W + x) * 4 + 3] > 235) { tot++; sum += x; }
       if (!tot) return;
       const c = sum / tot / W;
-      img.style.transform = `translateX(${((0.5 - c) * 100).toFixed(1)}%)`;
+      (box || img).style.transform = `translateX(${((0.5 - c) * img.clientWidth / ((box || img).clientWidth || 1) * 100).toFixed(1)}%)`;
     } catch (e) { /* sin lienzo: queda la imagen centrada */ }
   };
   views['light-h'] = async (local) => {
@@ -235,9 +235,10 @@
       box.innerHTML = t2on() ? gvHTML(c, v, 'lh-vivo') : `<div class="lg-card lg-bottom"><div class="lg-tag"><small>${esc(c.name)}</small><b>${c.show ? se('⭐ Show de hoy') : 'Esta noche'}</b></div><div class="lg-main"><b style="--n:${(c.show || 'KRB Stage').length}">${esc(c.show || 'KRB Stage')}</b></div></div>`;
       const esc2 = $('#lh .lh-esc');
       if (esc2) {
-        esc2.innerHTML = t2on() && c.foto ? `<img class="lh-art" src="${esc(c.foto)}" alt="" onerror="this.remove()">` : '';
+        const recorte = /\.(png|webp)(\?|$)/i.test(c.foto || '');
+        esc2.innerHTML = t2on() && c.foto ? `<div class="lh-fig">${recorte ? `<img class="lh-haz" src="/gc-vivo/haz-${esc(v)}.png" alt="" onerror="this.remove()">` : ''}<img class="lh-art" src="${esc(c.foto)}" alt="" onerror="this.parentNode.remove()"></div>` : '';
         const art = esc2.querySelector('.lh-art');
-        if (art) art.onload = () => lhCentra(art);
+        if (art) art.onload = () => lhCentra(art, art.parentNode);
       }
       gvFit(box);
       if (document.fonts) document.fonts.ready.then(() => gvFit(box));
