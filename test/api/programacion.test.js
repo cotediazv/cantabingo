@@ -564,3 +564,42 @@ test('tele: modo libre muestra lo de la planilla a pantalla completa', async () 
     assert.notEqual(r2.v, r1.v); assert.equal(r2.lado, true); assert.equal(r2.libre, null);
   } finally { mock.close(); }
 });
+
+// Mantención del 14 dic (Code 0): con Google lento, la tele no espera más de 1,2 s y nunca hay dos lecturas de la misma
+// pestaña a la vez (medido antes: cada pedido esperaba 8 s y se juntaban 5 lecturas)
+test('tele: con Google lento no se juntan lecturas y la tele no espera', async () => {
+  const http = require('http');
+  let lento = 0; const enCurso = {}; let maxMostrar = 0; let mostrar = 'calendario';
+  const mock = http.createServer((req, res) => {
+    const hoja = new URL(req.url, 'http://x').searchParams.get('sheet');
+    enCurso[hoja] = (enCurso[hoja] || 0) + 1; if (hoja === 'Mostrar') maxMostrar = Math.max(maxMostrar, enCurso[hoja]);
+    setTimeout(() => {
+      enCurso[hoja]--;
+      res.setHeader('Content-Type', 'text/csv');
+      if (hoja === 'Mostrar') res.end(`"Mostrar","x"\n"${mostrar}",""\n`);
+      else if (hoja === 'Agenda') res.end('"Fecha","Qué","Color"\n');
+      else res.end('"Zona","Título","Texto"\n');
+    }, lento);
+  });
+  await new Promise((r) => mock.listen(0, '127.0.0.1', r));
+  const srv = await startServer({ env: { PROG_TV_HOJA_TEST: `http://127.0.0.1:${mock.address().port}` } });
+  srvs.push(srv);
+  try {
+    const j = (m, p, b, t) => fetch(srv.url + p, { method: m, headers: { 'Content-Type': 'application/json', 'x-prog': t || '' }, body: b ? JSON.stringify(b) : undefined });
+    const tok = (await (await j('POST', '/api/prog/login', ADMIN)).json()).token;
+    await j('POST', '/api/prog/tv', { hoja: 'https://docs.google.com/spreadsheets/d/1c2DrRm4XHmo_ie8O4k2RAWkXVw_vDZ8lV0s/edit' }, tok);
+    const d1 = await (await j('GET', '/api/prog/tv/datos')).json();
+    assert.equal(d1.lado, false);
+    lento = 5000; mostrar = 'calendario con pendientes';
+    await new Promise((r) => setTimeout(r, 2100));
+    const tiempos = [];
+    for (let i = 0; i < 4; i++) { const t0 = Date.now(); const d = await (await j('GET', '/api/prog/tv/datos')).json(); tiempos.push(Date.now() - t0); if (i === 0) assert.equal(d.lado, false); await new Promise((r) => setTimeout(r, 700)); }
+    assert.ok(Math.max(...tiempos) < 2500, `la tele esperó ${Math.max(...tiempos)} ms`);
+    assert.equal(maxMostrar, 1);
+    // Cuando Google contesta, lo nuevo llega en la pregunta siguiente
+    lento = 0; await new Promise((r) => setTimeout(r, 4500));
+    const d2 = await (await j('GET', '/api/prog/tv/datos')).json();
+    const d3 = d2.lado ? d2 : await (await new Promise((r) => setTimeout(r, 2200)).then(() => j('GET', '/api/prog/tv/datos'))).json();
+    assert.equal(d3.lado, true);
+  } finally { mock.close(); }
+});

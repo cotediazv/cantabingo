@@ -546,11 +546,17 @@
     paso();
   }
   var verTv = '';
+  var pidiendo = 0;
   function cargar() {
+    // Una pregunta a la vez (mantención del 14 dic): si el servidor tarda, no se juntan preguntas en la tele
+    if (pidiendo && Date.now() - pidiendo < 10000) return;
+    pidiendo = Date.now();
     var x = new XMLHttpRequest();
     // Con la versión que ya tiene: si nada cambió, la respuesta es chiquita y no se vuelve a dibujar (Cote, 13 dic: «mucho más en tiempo real»)
     x.open('GET', '/api/prog/tv/datos?t=' + Date.now() + (verTv ? '&v=' + verTv : ''));
     x.setRequestHeader('x-tv', K);
+    x.timeout = 10000;
+    x.onloadend = function () { pidiendo = 0; };
     x.onload = function () {
       if (x.status === 401) { $('err').textContent = 'Este link no tiene la clave correcta. Cópialo de nuevo desde Programación.'; $('err').style.display = 'block'; return; }
       if (x.status !== 200) return;
