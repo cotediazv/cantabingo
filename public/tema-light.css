@@ -366,7 +366,12 @@ html.t2 #lg .lg-vivo .gv-img { position: relative; display: block; height: 100%;
 #lh { position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; }
 #lh .lh-krb { position: absolute; left: 50%; top: 10.5vh; height: 13.4vh; width: auto; transform: translateX(-50%); }
 #lh #lg { position: absolute; }
-html.t2 #lh #lg .lg-vivo { zoom: 1.4; left: 0; right: 0; top: 31.6vh; bottom: auto; }
+html.t2 #lh #lg .lg-vivo { zoom: 1.4; left: 0; right: 0; top: auto; bottom: 5vh; }
+/* Cote, 14 dic: en las horizontales la foto del artista al centro del escenario, el GC abajo y KRB Stage arriba a la derecha */
+html.t2 #lh .lh-krb { left: auto; right: 4.5vh; top: 4.5vh; height: 10vh; transform: none; }
+html.t2 #lh .lh-esc { position: absolute; left: 0; right: 0; bottom: 28.6vh; height: 56vh; display: flex; justify-content: center; align-items: flex-end; pointer-events: none; }
+html.t2 #lh .lh-art { display: block; flex: none; height: 100%; width: auto; max-width: none; object-fit: contain; object-position: 50% 100%; -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10%); mask-image: linear-gradient(to bottom, transparent 0, #000 10%); animation: t2l-ver .8s ease-out .3s both; }
+html.t2 #lh #lg .lg-vivo .gv-foto { display: none; }
 html.t2 #lh #lg .lg-vivo .gv-tag { padding-left: 3.4vh; }
 html.t2 #lh #lg .lg-vivo .gv-main { clip-path: polygon(var(--t-corte) 0, 100% 0, 100% 100%, 0 100%); }
 /* «A continuación» con la miniatura del show (GC en vivo, 14 dic): círculo con borde dorado al comienzo de la pastilla,

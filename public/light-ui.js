@@ -200,12 +200,28 @@
   };
   window.gcVivo = { html: gvHTML, fit: gvFit, parts: gvParts };
 
-  // Pantallas horizontales de los locales con «GC SHOW» (GC en vivo, 14 dic): la misma franja, de borde a borde, sobre el
-  // fondo oscuro de la marca y el logo de KRB Stage arriba
+  // Pantallas horizontales de los locales con «GC SHOW» (GC en vivo, 14 dic): la misma franja, de borde a borde, abajo, sobre
+  // el fondo oscuro de la marca; la foto del artista grande al centro, parada sobre la franja «como que estuviera ahí», y el
+  // logo de KRB Stage arriba a la derecha (Cote, 14 dic)
+  // La foto trae el haz de luz a un costado: se centra la persona (lo opaco de la imagen), no la imagen entera
+  const lhCentra = (img) => {
+    try {
+      const W = 120, H = 72, cv = document.createElement('canvas');
+      cv.width = W; cv.height = H;
+      const g = cv.getContext('2d');
+      g.drawImage(img, 0, 0, W, H);
+      const d = g.getImageData(0, 0, W, H).data;
+      let tot = 0, sum = 0;
+      for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (d[(y * W + x) * 4 + 3] > 235) { tot++; sum += x; }
+      if (!tot) return;
+      const c = sum / tot / W;
+      img.style.transform = `translateX(${((0.5 - c) * 100).toFixed(1)}%)`;
+    } catch (e) { /* sin lienzo: queda la imagen centrada */ }
+  };
   views['light-h'] = async (local) => {
     const v = VENUES[local] ? local : 'kennedy';
     document.body.classList.add('full');
-    app.innerHTML = `<div id="lh" class="th-${v}"><img class="lh-krb" src="/krb-stage.svg" alt=""><div id="lg" class="th-${v}"></div></div>`;
+    app.innerHTML = `<div id="lh" class="th-${v}"><img class="lh-krb" src="/krb-stage.svg" alt=""><div class="lh-esc"></div><div id="lg" class="th-${v}"></div></div>`;
     let alive = true;
     let last = '';
     const tick = async () => {
@@ -217,6 +233,12 @@
       last = sig;
       // con el diseño anterior (interruptor del Centro de control), la tarjeta del show de siempre
       box.innerHTML = t2on() ? gvHTML(c, v, 'lh-vivo') : `<div class="lg-card lg-bottom"><div class="lg-tag"><small>${esc(c.name)}</small><b>${c.show ? se('⭐ Show de hoy') : 'Esta noche'}</b></div><div class="lg-main"><b style="--n:${(c.show || 'KRB Stage').length}">${esc(c.show || 'KRB Stage')}</b></div></div>`;
+      const esc2 = $('#lh .lh-esc');
+      if (esc2) {
+        esc2.innerHTML = t2on() && c.foto ? `<img class="lh-art" src="${esc(c.foto)}" alt="" onerror="this.remove()">` : '';
+        const art = esc2.querySelector('.lh-art');
+        if (art) art.onload = () => lhCentra(art);
+      }
       gvFit(box);
       if (document.fonts) document.fonts.ready.then(() => gvFit(box));
     };
