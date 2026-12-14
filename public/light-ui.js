@@ -185,8 +185,18 @@
     const txt = root && root.querySelector('.gv-txt');
     if (!b || !txt) return;
     b.style.fontSize = '';
+    b.style.letterSpacing = '';
+    b.style.marginRight = '';
     let px = parseFloat(getComputedStyle(b).fontSize) || 40;
     while (txt.scrollWidth > txt.clientWidth + 1 && px > 10) { px -= 1; b.style.fontSize = `${px}px`; }
+    // nombres «más estirados» (Cote, 14 dic): se abren las letras hasta ocupar casi todo el ancho del centro
+    const meta = txt.clientWidth * 0.9;
+    let ls = 0;
+    while (ls < 0.32 && b.scrollWidth < meta) {
+      ls += 0.01; b.style.letterSpacing = `${ls.toFixed(2)}em`;
+      if (b.scrollWidth > meta || txt.scrollWidth > txt.clientWidth + 1) { ls -= 0.01; b.style.letterSpacing = `${ls.toFixed(2)}em`; break; }
+    }
+    b.style.marginRight = ls ? `-${ls.toFixed(2)}em` : ''; // el espacio después de la última letra no cuenta: queda bien centrado
   };
   window.gcVivo = { html: gvHTML, fit: gvFit, parts: gvParts };
 
