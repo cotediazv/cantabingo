@@ -2,6 +2,12 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## GC de OBS: vuelve la pista alrededor (14 dic, en la rama `claude/gp-gc-pista`, sin publicar)
+
+- Cote por Duet, 14 dic: «la gracia es que alrededor de las personas está la pista»; «No tienes que taparme la cara a los participantes. Estaba súper bien que cada participante abajo tenía como su mini GC con salía su potencia. Todo eso estaba aprobado». El GC liviano del 13 dic (franja baja con mini pista, f995e18) se va: `views.carreraGC` vuelve a ser el de antes (pista alrededor, título, relato y apoyando arriba, tarjetas abajo, podio y eliminado a pantalla completa), con las tarjetas del GC más bajas, como un mini GC por piloto (equipo y lugar, nombre, toques por segundo, «Lo apoyan» y «Potencia del público» con su barra; reglas `#crg .cr-rc` al final de `styles.css`). Las reglas `.crg-lite`/`.cgl-*` quedan sin uso.
+- `?fondo=1` en la dirección (`https://cantabingo.onrender.com/?fondo=1#/escena`): fondo oscuro en lugar de transparente, para ver el GC en una tele sin cámara (`con-fondo` en `app.js`). OBS no lo usa.
+- `?fondo=demo` (`https://cantabingo.onrender.com/?fondo=demo#/escena`; Cote por Duet, 14 dic): detrás del GC, a pantalla completa, la cámara simulada en 3D del salón (el demo de luces de Code 4, `iframe.fondo-demo`, como en la pestaña Demo del GC Master), con los momentos de los juegos que le llegan cada segundo (`/api/momentos`, `postMessage`). Para ver en una tele cómo queda el GC sobre la cámara con la sala simulada; OBS no lo usa.
+
 ## Lo vigente (14 dic): equipos asignados y desempate
 
 - **«El Gran Premio» (antes «La carrera de caballos»), VERSIÓN DE PRUEBA** (**Equipos asignados por la Sala y desempate solo con los conectados (13 y 14 dic, aprobado por Cote), mandan sobre todo lo de más abajo**: en Frida el GC mostró 8 minutos «0 apoyando» mientras el público elegía equipo y el desempate esperó 1 min 20 s el botón con solo 3 de 12 empatados conectados.

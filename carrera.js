@@ -75,7 +75,7 @@ const CFG = {
   turboCuerpos: 1.5, // lo que avanza el auto con el turbo (largos de auto)
   turboSeg: 3, // en cuánto tiempo lo avanza
   turbosPorCarrera: 0, // sin golpe de turbo (Cote, 13 dic: «el turbo debería ser algo permanente… saca el golpe de turbo»): queda solo la potencia del público
-  desempateToques: 150, // la carrera de desempate del público: toques para dar las 3 vueltas hasta la meta (unos 20 segundos; Cote: «por lo menos tres vueltas»)
+  desempateToques: 480, // la carrera de desempate del público: toques para dar las 3 vueltas hasta la meta (Cote, 14 dic: «los autos van demasiado rápido»; con 150 daban cada vuelta en 3 a 5 s, contra unos 20 s de los pilotos; con 480 y el tope de 12 por segundo, unos 40 s, 13 s por vuelta; Cote, 12 dic: «por lo menos tres vueltas»)
   ventajaSeg: 0, // antes (12 dic) el que ganó la carrera anterior partía 2 s antes; desde el 13 dic, la largada escalonada (largadaToques)
   largadaToques: 6, // Cote, 13 dic: desde la 2.ª carrera largan en el orden en que llegaron; cada puesto mejor parte estos toques más adelante
   tabla: TABLA, // los puntos por lugar de cada carrera
@@ -95,6 +95,8 @@ module.exports = function carrera({ onlineOf = () => [], sidOf = () => '', place
     const s = db.carrera;
     // Una vez: el desempate guardado con el largo de antes (60 toques, una vuelta) pasa al nuevo de 3 vueltas (Cote, 12 dic)
     if (!s.tb3) { s.tb3 = true; if (s.cfg && s.cfg.desempateToques === 60) s.cfg.desempateToques = CFG.desempateToques; }
+    // Una vez: el desempate guardado con 150 toques (los autos iban demasiado rápido; Cote, 14 dic) pasa al de ahora
+    if (!s.tb14) { s.tb14 = true; if (s.cfg && s.cfg.desempateToques === 150) s.cfg.desempateToques = CFG.desempateToques; }
     // Una vez: las reglas del 13 dic (puntos del público solo por el podio final y largada escalonada en vez de los 2 s)
     // Una vez: carreras de un minuto a la velocidad real (Cote, 13 dic: «ideal que durara un minuto»)
     if (!s.r13c) { s.r13c = true; if (s.cfg && s.cfg.metaToques === 400) s.cfg.metaToques = CFG.metaToques; }
@@ -585,7 +587,8 @@ module.exports = function carrera({ onlineOf = () => [], sidOf = () => '', place
       const tb = s.tb; if (!tb.tokens.includes(token)) return res.json({ ok: false, tb: false });
       if (tb.wait) return res.json({ ok: false, wait: 1000 });
       if (now < tb.start) return res.json({ ok: false, wait: tb.start - now });
-      const cap = Math.ceil(((now - tb.start) / 1000) * MAX_RATE) + 3;
+      const tp = cfgOf(s).topePiloto; const rate = tp > 0 ? Math.min(MAX_RATE, tp) : MAX_RATE; // el mismo tope del piloto (12 por segundo): ninguno corre más rápido que los pilotos
+      const cap = Math.ceil(((now - tb.start) / 1000) * rate) + 3;
       const n = Math.max(0, Math.floor(Number(b.n) || 0));
       const prev = tb.taps[token] || 0; tb.taps[token] = Math.max(prev, Math.min(n, cap));
       if (tb.taps[token] !== prev) { tb.at[token] = now; const rw = tb.rw || (tb.rw = {}); (rw[token] || (rw[token] = [])).push([now, tb.taps[token] - prev]); } // para la velocidad de cada auto (que se mueva fluido)
