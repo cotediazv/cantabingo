@@ -27,6 +27,7 @@ Texto completo de cada regla, con sus citas: `docs/trabajo-con-cote.md`.
 - Cuida el consumo: si pide conversar primero, conversar antes de hacer trabajo pesado.
 - **Las horas de trabajo las pone Cote** (29 nov): ningún Code fija plazos ni deja trabajo para otro día por su cuenta; se trabaja ahora y solo se informa qué es posible y qué bloquea de verdad.
 - **No borrar nada extraño del repositorio** (20 nov): archivos o carpetas que no son nuestros no se borran (puede ser Gabriel). Solo se borra lo que uno mismo creó.
+- **Cada show, con todo su material, y cada cambio, en toda la cadena** (14 dic): un show nuevo o un cambio de un show (nombre, artista, fecha, foto, color) se hace en todas sus piezas a la vez: post, historia, vertical, GC de redes, GC en vivo, aviso «A continuación» y miniaturas, sin que Cote las pida una por una. Lista y responsables: `docs/material-show.md`. Si falta algo, Code 0 le avisa a Cote en el chat (no en el Centro de control).
 - **Videos siempre livianos** (20 nov): horizontal 1280x720, vertical 720x1280, 30 cps, sin audio, H.264 CRF 27 con tope 0,9 Mbps. Nunca subir el original pesado. (El video vigente de la vertical de Kennedy y su tope: `docs/pantallas-locales.md`.)
 
 ### Reglas que valen en todos los juegos y pantallas
@@ -78,6 +79,7 @@ Texto completo: `docs/reglas-generales.md` (y `docs/sala-y-paneles.md` para pane
 |---|---|
 | Reglas de trabajo con Cote (texto completo), equipo, días de uso | `docs/trabajo-con-cote.md` |
 | Reglas generales de pantallas, celulares y nombres | `docs/reglas-generales.md` |
+| Material de cada show (post, historia, vertical, GC de redes, GC en vivo, «A continuación», miniaturas) y quién lo hace | `docs/material-show.md` |
 | Arquitectura, rutas (`#/…`), enlaces cortos (`/vk`, `/cc`) | `docs/arquitectura.md` |
 | Crear la sala, salas automáticas, orden de los paneles, Centro de control, paneles sincronizados, sala simulada | `docs/sala-y-paneles.md` |
 | Elegir el juego: Manual, Por sorteo, Por votación, presentación | `docs/elegir-juego.md` |
