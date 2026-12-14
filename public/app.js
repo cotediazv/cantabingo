@@ -350,13 +350,24 @@ function subscribe(sid, onState, onGone, asAdmin = false, token = '') {
 // en pantalla completa por unos 3 o 4 segundos, en todos los dispositivos, la figura completa que se va a hacer»): GC,
 // tablero, pantalla de pie y celulares (no el panel del animador). Se muestra una sola vez por figura elegida; si la
 // figura tiene varias formas (por ejemplo «Línea (cualquiera)»), van pasando
-window.figSplash = (st) => {
-  if (!st || !st.figAt || !st.patterns || !st.patterns[0] || window.__figShown === st.figAt) return;
-  const left = 3800 - ((st.now || Date.now()) - st.figAt);
-  if (left < 600) return;
+// Cote, 14 dic: la figura dura 2 s más (5,8 s; antes 3,8) y nunca queda tapada por la cortina negra de KRB Stage que el GC
+// pone al cargar el bingo: si la cortina está pasando, la figura sale cuando termina (window.__cortinaHasta, de capa-ui.js)
+const FIG_MS = 5800;
+window.figSplash = (st, again) => {
+  if (!st || !st.figAt || !st.patterns || !st.patterns[0] || (!again && window.__figShown === st.figAt)) return;
   const P = PATTERNS.byId[st.patterns[0]];
   if (!P) return;
+  const wait = Math.max(0, (window.__cortinaHasta || 0) - Date.now());
+  if (wait > 0) {
+    window.__figShown = st.figAt;
+    if (wait > 6000) return;
+    setTimeout(() => window.figSplash(Object.assign({}, st, { now: 0, figAt: Date.now() }), true), wait);
+    return;
+  }
+  const left = again ? FIG_MS : FIG_MS - ((st.now || Date.now()) - st.figAt);
+  if (left < 600) return;
   window.__figShown = st.figAt;
+  window.__figLast = st;
   const grid = (m) => Array.from({ length: 25 }, (_, i) => `<i class="${m & (1 << i) ? 'x' : ''}"></i>`).join('');
   const el = document.createElement('div');
   el.id = 'figsplash'; el.className = `th-${st.theme || 'frida'}`;

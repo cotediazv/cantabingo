@@ -847,7 +847,7 @@
     var figShown = 0;
     function figSplash(st) {
       if (!st.figAt || st.figAt === figShown) return;
-      var left = 3800 - ((st.now || new Date().getTime()) - st.figAt);
+      var left = 5800 - ((st.now || new Date().getTime()) - st.figAt);
       if (left < 600) return;
       figShown = st.figAt;
       var pid = (st.patterns || [])[0] || ''; var m = FIGMASK[pid] || 0;
