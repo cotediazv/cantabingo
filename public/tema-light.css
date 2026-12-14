@@ -326,3 +326,19 @@ html.t2 #lg .lg-list > div.lg-juego { display: grid; gap: 1.4vh; padding: 2.4vh 
 html.t2 #lg .lg-list .lg-juego > b { font: 800 clamp(5vh, calc(64vh / (var(--n, 12) * .5 + 1)), 9vh)/1 var(--t-disp); text-transform: uppercase; color: #fff; white-space: normal; }
 html.t2 #lg .lg-list .lg-juego p b { font: 800 5vh/1.1 var(--t-disp); color: var(--t-foco); }
 html.t2 #lg .lg-list .lg-juego p span { font-size: 2.6vh; }
+/* Flyer grande (pedido de Cote, 14 dic: «poner los flyers más grandes»): mientras pasa el flyer no van el título ni los
+   puntitos y el flyer ocupa todo el ancho; el QR queda abajo más chico */
+html.t2 #lv.lv-fly { grid-template-rows: minmax(0, 1fr) auto; gap: 1.4vh; padding: 2vh 2vh 2vh; }
+html.t2 #lv.lv-fly .lv-dots { display: none; }
+html.t2 #lv.lv-fly .lv-card { grid-template-rows: minmax(0, 1fr); }
+html.t2 #lv.lv-fly .lv-flyer img { max-width: 100%; }
+html.t2 #lv.lv-fly .lv-qr { padding: 1.2vh; gap: 1.6vh; }
+html.t2 #lv.lv-fly .lv-qrbox .qr { width: 11vh; height: 11vh; }
+html.t2 #lv.lv-fly .lv-qrtext b { font-size: 2.8vh; }
+html.t2 #lv.lv-fly .lv-qrtext span { font-size: 1.7vh; }
+/* Historia (9:16): a pantalla completa, sin los logos de abajo (la historia ya los trae) y el QR chico en la esquina */
+html.t2 #lv.lv-fly-alto .lv-flyer img { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; max-width: none; max-height: none !important; object-fit: cover; border: 0; z-index: 50; }
+html.t2 #lv.lv-fly-alto .lv-qr { position: fixed; right: 1.5vh; bottom: 1vh; z-index: 51; grid-template-columns: auto; padding: .6vh; width: auto; }
+html.t2 #lv.lv-fly-alto .lv-qrtext { display: none; }
+html.t2 #lv.lv-fly-alto .lv-qrbox .qr { width: 7vh; height: 7vh; }
+body.lv-alto #venue-mark { display: none; }

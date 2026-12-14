@@ -477,8 +477,16 @@
       slide.style.zoom = 1;
       slide.innerHTML = all[at].replace(/<h2>([^<]*)<\/h2>/g, (m, t) => `<h2>${se(t)}</h2>`);
       const fly = slide.querySelector('.lv-flyer img');
+      // Flyer grande (pedido de Cote, 14 dic: «poner los flyers más grandes»): mientras pasa el flyer se quita el título de
+      // arriba y los puntitos, y el flyer ocupa todo el ancho; si es una historia (alto, 9:16), va a pantalla completa con el
+      // QR chico en la esquina (donde hay QR)
+      const lv = $('#lv');
+      lv.classList.toggle('lv-fly', !!fly);
+      lv.classList.remove('lv-fly-alto'); document.body.classList.remove('lv-alto');
       if (fly) {
-        fly.style.maxHeight = `${Math.floor(slide.clientHeight * 0.92)}px`;
+        fly.style.maxHeight = `${Math.floor(slide.clientHeight)}px`;
+        const tall = () => { if (fly.naturalWidth && fly.naturalHeight / fly.naturalWidth >= 1.5 && fly.isConnected) { lv.classList.add('lv-fly-alto'); document.body.classList.add('lv-alto'); } };
+        if (fly.complete) tall(); else fly.onload = tall;
         fly.onerror = () => { const bad = fly.getAttribute('src'); flyers = flyers.filter((f) => f.url !== bad); idx++; paint(); }; // un flyer que no carga se salta
       } else { fit(); setTimeout(fit, 400); } // otra vez cuando ya cargaron las letras
       $('.lv-dots').innerHTML = all.length > 1 ? all.map((_, i) => `<i class="${i === at ? 'on' : ''}"></i>`).join('') : '';
@@ -499,6 +507,6 @@
     // con el aviso del servidor (la GLOSA recién releída) la cartelera se pide al tiro (Cote, 13 dic)
     const offAv = window.onAviso ? window.onAviso(loadCart) : () => {};
     const tKar = setInterval(loadKar, 5000);
-    return () => { alive = false; offAv(); clearInterval(tSlide); clearInterval(tCart); clearInterval(tKar); clearInterval(tFly); window.removeEventListener('resize', fitTop); document.body.classList.remove('full'); };
+    return () => { alive = false; offAv(); clearInterval(tSlide); clearInterval(tCart); clearInterval(tKar); clearInterval(tFly); window.removeEventListener('resize', fitTop); document.body.classList.remove('full', 'lv-alto'); };
   };
 })();
