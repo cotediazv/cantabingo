@@ -4651,3 +4651,23 @@ html.con-fondo, html.con-fondo body { background: #0c0b12 !important; }
 /* ?fondo=demo: la cámara simulada en 3D detrás del GC, a pantalla completa */
 iframe.fondo-demo { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; border: 0; z-index: -1; pointer-events: none; background: #0c0b12; }
 html.con-demo body { background: transparent !important; }
+/* El Gran Premio, GC de OBS: los letreros no tapan las caras (Cote, 14 dic: «Si lo único que había que arreglar era que
+   no se quedara pegada y los letreros no taparan las caras de las personas. Pero el formato es el correcto»). El podio de
+   cada carrera, el eliminado, el podio final, los ganadores y la cuenta 3-2-1 van abajo, en el lugar de los mini GC (dentro
+   de la pista); el cartel de la carrera, justo encima de los mini GC. Y para que no se pegue: sin sombras difuminadas ni
+   barras animadas en el GC (solo cambian los números y el ancho de las barras). */
+#crg .crg-low { position: absolute; left: var(--cr-il, 12vw); right: var(--cr-ir, 12vw); bottom: var(--cr-ib, 14vh); z-index: 4; pointer-events: none; }
+#crg.card-on .cr-riders, #crg.card-on .crg-ban { visibility: hidden; }
+#crg .crg-ban { margin-top: auto; margin-bottom: 1vh; max-width: 70%; padding: .9vh 2vw 1vh; }
+#crg .crg-ban b { font-size: 3.4vh; } #crg .crg-ban span { font-size: 1.7vh; } #crg .crg-ban small { font-size: 1.4vh; }
+#crg .crg-ban.crg-best b { font-size: 5vh; }
+#crg .cr-count { top: auto; left: var(--cr-il, 12vw); right: var(--cr-ir, 12vw); bottom: var(--cr-ib, 14vh); height: 16vh; font-size: 12vh; text-shadow: none; background: #0c0b12; border-top: .45vh solid #f4bf5a; }
+#crg .cr-count.on { display: flex; align-items: center; justify-content: center; gap: 4vh; animation: none; }
+#crg .cr-count em { font-style: normal; flex: none; }
+#crg .cr-pref { position: static; left: auto; top: auto; transform: none; flex: 0 1 auto; width: auto; max-width: 60%; padding: .8vh 1.6vh; text-align: left; animation: none; }
+#crg .cr-pref b { font-size: 3.4vh; margin: .3vh 0; } #crg .cr-pref span { font-size: 1.7vh; } #crg .cr-pref small { font-size: 1.4vh; }
+#crg .cr-rc { box-shadow: none; } #crg .cr-rc.fast, #crg .cr-rc.won { box-shadow: inset 0 0 0 .45vh #f4bf5a; } #crg .cr-rc.turbo { box-shadow: inset 0 0 0 .45vh #ffb020; } #crg .cr-rc.last { box-shadow: inset 0 0 0 .35vh #ff3b30; }
+#crg .cr-meter i { transition: none; }
+#crg .crg-say { text-shadow: none; }
+/* el relato arriba, en una sola línea y más bajo (si no cabe, se achica la letra): no baja hacia las caras */
+#crg .crg-top { min-height: 0; align-items: center; } #crg .crg-say { font-size: 3.2vh; white-space: nowrap; overflow: hidden; }

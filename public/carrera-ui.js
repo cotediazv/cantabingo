@@ -754,7 +754,7 @@
   // que mostrar cuál es el piloto en pantalla completa que va a ser eliminado»); después desaparece de la pista y las tarjetas ----------
   // Antes del eliminado, el podio de la carrera (Cote por Duet, 13 dic: «Al momento de terminar la carrera, tenemos que
   // mostrar el podio en primer, segundo, tercer… y abajo el cuarto. Y luego de eso mostrar quién quedó eliminado»)
-  const RPOD_MS = 7000; const ELIM_MS = 7000;
+  const RPOD_MS = 9000; const ELIM_MS = 7000; // el podio de cada carrera, 9 s (Cote, 14 dic: «no alcanzamos a leer el primero, segundo y tercero… unos dos segundos más»; antes 7)
   const ageOf = (st) => { const l = st.last; if (st.phase !== 'result' || !l || l.final || !l.at) return null; return snow() - l.at; };
   const rpodOf = (st) => { const a = ageOf(st); return a != null && a >= 0 && a < RPOD_MS ? st.last : null; };
   const elimOf = (st) => {
@@ -1079,18 +1079,53 @@
   };
 
   // ---------- GC de OBS: la pista alrededor y el centro libre para la cámara ----------
+  const firstName = (n) => String(n || '').trim().split(/\s+/)[0] || '';
+  // una línea: si no cabe, se achica la letra (los nombres nunca se cortan)
+  const fitLine = (el) => {
+    el.style.fontSize = '';
+    if (el.clientWidth < 10 || el.scrollWidth <= el.clientWidth + 1) return;
+    const fs = parseFloat(getComputedStyle(el).fontSize);
+    el.style.fontSize = `${Math.max(7, Math.floor(fs * (el.clientWidth / el.scrollWidth)))}px`;
+  };
+  const fitAll = (root) => { if (root) root.querySelectorAll('[data-fit]').forEach(fitLine); };
   views.carreraGC = async () => {
     document.body.classList.add('obs', 'gc-screen', 'cr-on');
-    app.innerHTML = '<div id="crg"><div class="cr-in"></div><div class="cr-count" data-count></div><div data-elim></div></div>';
+    app.innerHTML = '<div id="crg"><div class="cr-in"></div><div class="crg-low" data-cgl></div><div class="cr-count" data-count></div></div>';
     const box = $('#crg'); const inf = box.querySelector('.cr-in');
     const hip = hippodrome(box, 'gc', (g) => setInfield(inf, g));
-    let shell = ''; let st0 = null;
+    let shell = ''; let st0 = null; let cardKey = ''; const card = box.querySelector('[data-cgl]');
+    // Los letreros no tapan las caras (Cote, 14 dic): el podio de cada carrera, el eliminado, el podio final y los ganadores
+    // van abajo, en el lugar de los mini GC de los pilotos (los mismos de la franja del 13 dic), nunca al centro
+    const cardHTMLOf = (st) => {
+      const rp = rpodOf(st); const el = rp ? null : elimOf(st);
+      const who = (x, n) => (x ? `<div class="cgl-st p${n}" style="--c:${x.color}"><div class="cgl-who"><small data-fit>${esc(x.hname)}</small><b data-fit>${esc(x.name)}</b></div><i>${n}</i></div>` : '<div class="cgl-st empty"></div>');
+      if (rp) {
+        const o = rp.order; const f = o[3];
+        return `<div class="cgl-c cgl-rpod" style="--c:${(o[0] || {}).color || '#f4bf5a'}"><small>${esc(raceName(st, rp.race))} · Podio</small><div class="cgl-steps">${who(o[1], 2)}${who(o[0], 1)}${who(o[2], 3)}${f ? `<div class="cgl-st p4" style="--c:${f.color}"><div class="cgl-who"><small data-fit>4.º · ${esc(f.hname)}</small><b data-fit>${esc(f.name)}</b></div></div>` : ''}</div></div>`;
+      }
+      if (el) return `<div class="cgl-c cgl-elim" style="--c:${el.color}"><div class="cgl-lbl"><small>${esc(raceName(st, st.last.race))} · llegó último</small><p>Queda eliminado</p></div><div class="cgl-big"><small data-fit>${esc(el.hname)}</small><b data-fit>${esc(el.name)}</b>${el.place ? `<span data-fit>${esc(el.place)}</span>` : ''}</div></div>`;
+      if (st.phase !== 'done' || (st.reveal === 'tb' && st.tb)) return '';
+      if (st.reveal === 'podio' && (st.podium || []).length) {
+        const by = (n) => (st.podium || []).find((x) => x.pos === n);
+        const L = st.last; const nose = L && L.final && L.order && L.order[1] && L.order[0].d - L.order[1].d < (st.meta || 400) * 0.02;
+        return `<div class="cgl-c cgl-podio">${CUP}<div class="cgl-pd"><small>${nose ? '¡Por una nariz! · ' : ''}Campeón de ${NAME}</small><div class="cgl-steps">${who(by(2), 2)}${who(by(1), 1)}${who(by(3), 3)}</div></div></div>`;
+      }
+      // el ganador del público con su propio GC (Cote, 13 dic): solo él; el campeón se retira
+      if (st.best) return `<div class="cgl-c crg-best"><small>Ganador del público · ${NAME}</small><b data-fit>${esc(st.best.name)}</b><span data-fit>${nf(st.best.pts)} puntos${st.best.place ? ` · ${esc(st.best.place)}` : ''}</span>${st.best.why ? `<p data-fit>${esc(st.best.why)}</p>` : ''}</div>`;
+      if (st.champion) return `<div class="cgl-c crg-best" style="--c:${st.champion.color}"><small>Campeón del Gran Premio · ${esc(st.champion.hname)}</small><b data-fit>${esc(st.champion.name)}</b><span data-fit>${st.champion.place ? esc(st.champion.place) : `con ${esc(st.champion.hname)}`}</span></div>`;
+      return '';
+    };
+    const paintCard = (st) => {
+      const h = cardHTMLOf(st); if (h === cardKey) return;
+      cardKey = h; card.innerHTML = h; box.classList.toggle('card-on', !!h); fitAll(card);
+    };
     const paint = (st) => {
-      st0 = st; hip.set(st); elimShow(box, st, false);
-      box.className = `th-${st.venue} on ph-${st.phase}`;
+      st0 = st; hip.set(st);
+      box.className = `th-${st.venue} on ph-${st.phase}${cardKey ? ' card-on' : ''}`;
       const rk = ranks(st);
       let banner = '';
-      if (st.phase === 'result' && st.last) { const w = st.last.order[0]; banner = `<div class="crg-ban" style="--c:${w.color}"><small>${esc(raceName(st, st.last.race))} · gana</small><b>${esc(w.hname)} · ${esc(w.name)}</b><span>${esc(resultShort(st))}</span></div>`; } else if (st.phase === 'done' && st.champion && st.reveal !== 'publico') banner = doneHTML(st, true);
+      if (st.phase === 'done' && cardHTMLOf(st)) banner = '';
+      else if (st.phase === 'result' && st.last) { const w = st.last.order[0]; banner = `<div class="crg-ban" style="--c:${w.color}"><small>${esc(raceName(st, st.last.race))} · gana</small><b>${esc(w.hname)} · ${esc(w.name)}</b><span>${esc(resultShort(st))}</span></div>`; } else if (st.phase === 'done' && st.champion && st.reveal !== 'publico') banner = doneHTML(st, true);
       // El ganador del público con su propio GC (Cote, 13 dic: en Frida seguía el campeón en grande y el ganador del público en
       // letra chica, tapando a la persona): solo él, en grande y abajo; el campeón se retira
       else if (st.phase === 'done' && st.best) banner = `<div class="crg-ban crg-best"><small>Ganador del público · ${NAME}</small><b>${esc(st.best.name)}</b><span>${nf(st.best.pts)} puntos${st.best.place ? ` · ${esc(st.best.place)}` : ''}</span>${st.best.why ? `<p>${esc(st.best.why)}</p>` : ''}</div>`;
@@ -1098,23 +1133,25 @@
       else if (st.phase === 'lobby' && !st.horses.length) banner = '<div class="crg-ban"><small>Prepárate</small><b>Escanea el QR: elige a qué piloto apoyas y suma puntos</b><span>5 pilotos · gana el primero que llega a la meta · el último queda fuera</span></div>';
       const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
       const top = `<div class="crg-top"><div class="crg-tag"><b>${NAME}</b><small>${st.race ? esc(raceName(st)) : 'Nuevo juego'}${st.phase === 'race' ? ` · <span data-lap>${esc(lapTxt(st))}</span>` : ''}</small></div>
-        <p class="crg-say" data-say>${esc(sayOf(st))}</p>${st.horses.length && st.phase !== 'done' ? `<p class="crg-pot"><b data-pot>${nf(peopleOf(st))}</b> apoyando${left != null ? ` · <span data-crclock>${mmss(left)}</span>` : ''}</p>` : ''}</div>`;
+        <p class="crg-say" data-say data-fit>${esc(sayOf(st))}</p>${st.horses.length && st.phase !== 'done' ? `<p class="crg-pot"><b data-pot>${nf(peopleOf(st))}</b> apoyando${left != null ? ` · <span data-crclock>${mmss(left)}</span>` : ''}</p>` : ''}</div>`;
       const alive = st.horses.filter((h) => !h.out); // el eliminado ya no sale
       const cards = alive.length && st.phase !== 'done' ? `<div class="cr-riders n${alive.length}">${alive.map((h) => cardHTML(st, h, rk[h.horse], true)).join('')}</div>` : '';
       const html = `${top}${qrBox()}${banner}${cards}`;
       const key = `${st.phase}:${st.race}:${left != null}:${st.horses.map((h) => `${h.name}${h.out}${h.turbo}${st.run && st.run.last === h.horse}${st.phase === 'bets' || st.phase === 'lobby' ? h.nb : ''}`).join()}:${banner}`;
-      if (key !== shell) { shell = key; inf.innerHTML = html; patchTb(inf, st, 3); fitNames(inf); } else {
+      if (key !== shell) { shell = key; inf.innerHTML = html; patchTb(inf, st, 3); fitNames(inf); fitAll(inf); } else {
         patchCards(inf, st); patchTb(inf, st, 3);
-        const s = inf.querySelector('[data-say]'); const sv = sayOf(st); if (s && s.textContent !== sv) s.textContent = sv;
+        const s = inf.querySelector('[data-say]'); const sv = sayOf(st); if (s && s.textContent !== sv) { s.textContent = sv; fitLine(s); }
         const c = inf.querySelector('[data-crclock]'); if (c && left != null && c.textContent !== mmss(left)) c.textContent = mmss(left);
         const p = inf.querySelector('[data-pot]'); if (p && p.textContent !== nf(peopleOf(st))) p.textContent = nf(peopleOf(st));
         const lp = inf.querySelector('[data-lap]'); if (lp && lp.textContent !== lapTxt(st)) lp.textContent = lapTxt(st);
       }
     };
     const stopCount = countdown(() => st0, box.querySelector('[data-count]'), false);
-    const stopElim = elimTimer(box, () => st0);
-    const stop = follow(paint);
-    return () => { stop(); stopCount(); stopElim(); hip.stop(); document.body.classList.remove('obs', 'gc-screen', 'cr-on'); };
+    // el podio de la carrera y el eliminado salen solos a su hora: se revisa cada medio segundo
+    const cardT = setInterval(() => { if (st0) { paintCard(st0); box.classList.toggle('card-on', !!cardKey); } }, 500);
+    const stop = follow((st) => { paint(st); paintCard(st); box.classList.toggle('card-on', !!cardKey); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitAll(card)).catch(() => {});
+    return () => { stop(); stopCount(); clearInterval(cardT); hip.stop(); document.body.classList.remove('obs', 'gc-screen', 'cr-on'); };
   };
 
   // ---------- Panel del animador ----------
