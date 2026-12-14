@@ -454,13 +454,22 @@ function actualizarFocos(){
   });
 }
 
+/* ---------- Monitor del GC Master (?demo=tv) en modo liviano ----------
+   Code 0 (Cote, 14 dic: «tiene que verse fluido»). Medido sin tarjeta de video: 1,3 a 1,65 nucleos y ~7 cuadros/s.
+   En el monitor: sin sombras ni antialias, a lo mas 800 px de ancho por dentro y a lo mas 15 cuadros/s (10 sin tarjeta
+   de video; el tope esta en ipad.html). Bajar mas la resolucion no sirve sin tarjeta de video (medido: el costo va por
+   cuadro, no por pixel) y deja la imagen pixelada. */
+const LIVIANA = typeof TV !== 'undefined' && TV;
+let lento = false;                                                  // sin tarjeta de video: tope de 10 cuadros/s
+
 /* ---------- API para la pagina ---------- */
 function render(){
   const cv = document.getElementById('cv3dgl');
   if (!conf || !cv) return;
   if (!construido) construir();
   const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  if (LIVIANA) dpr = Math.min(dpr, 1, 800 / W);
   if (renderer.getPixelRatio() !== dpr) renderer.setPixelRatio(dpr);
   const s = renderer.getSize(new THREE.Vector2());
   if (s.x !== W || s.y !== H){ renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); }
@@ -569,12 +578,16 @@ function homografia(w, h, [[x0, y0], [x1, y1], [x2, y2], [x3, y3]]){
 
 try {
   const cv = document.getElementById('cv3dgl');
-  renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: VIVO.activo, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !LIVIANA, alpha: true, preserveDrawingBuffer: VIVO.activo, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = !LIVIANA; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.1, 400);
-  window.Vista3D = { ok: true, render, focos };                    // focos: para revisar desde la consola
+  // Sin tarjeta de video (el navegador dibuja la 3D por software): el monitor del GC Master baja a 10 cuadros por segundo
+  // (medido: 15 cuadros/s = 1,2 nucleos; 10 = 0,94; la resolucion casi no cambia el costo)
+  try { const gl = renderer.getContext(), di = gl.getExtension('WEBGL_debug_renderer_info');
+    lento = /swiftshader|llvmpipe|software/i.test(String(gl.getParameter(di ? di.UNMASKED_RENDERER_WEBGL : gl.RENDERER))); } catch (e) {}
+  window.Vista3D = { ok: true, render, focos, lento };              // focos: para revisar desde la consola
   document.getElementById('vista').classList.add('gl');
   try { V.sucio = true; } catch (e) {}
 } catch (e) {

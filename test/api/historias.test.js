@@ -11,7 +11,7 @@ test('historias: de hoy en adelante, por local, livianas y en orden', async () =
   const srv = await startServer({ env: { KRB_FECHA: '2026-12-17T12:00:00-03:00' } });
   srvs.push(srv);
   const k = (await srv.ok('GET', '/api/historias?local=kennedy')).historias;
-  assert.deepEqual(k.map((h) => h.fecha), ['2026-12-17', '2026-12-19', '2026-12-26']); // las del 3 al 12 ya pasaron
+  assert.deepEqual(k.map((h) => h.fecha), ['2026-12-17', '2026-12-17', '2026-12-19', '2026-12-26']); // las del 3 al 12 ya pasaron; el 17 tiene Noche de juegos y Bee Gees
   assert.ok(k.some((h) => h.url === '/historias/2026-12/2026-12-17_mercado-kennedy_tributo-a-bee-gees.jpg'));
   assert.ok(k.every((h) => h.liviana));
   const img = await fetch(srv.url + k[0].url);
