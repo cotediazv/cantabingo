@@ -1018,6 +1018,11 @@ footer .envoltura{display:flex;justify-content:space-between;gap:16px;flex-wrap:
   .int-tabs::-webkit-scrollbar{display:none}
   .int-tab{flex:none}
 }
+/* (mantención de fluidez, 14 dic) equipos modestos o «ahorro de datos» (html.liviano, mismo criterio que la red de puntos):
+   sin desenfoques detrás del reproductor ni de los botones sobre los videos, y el brillo dorado del título queda quieto (repinta en cada cuadro) */
+html.liviano .pc{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(12,11,18,.93)}
+html.liviano .ig-video .ig-son,html.liviano .ig-video .ig-ver{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(12,11,18,.88)}
+html.liviano .qs-brilla{animation:none;background-position:50% 0}
 </style>
 
 </head>
@@ -2229,7 +2234,9 @@ document.querySelectorAll('.esp-montados').forEach(g=>{const PRIMEROS=['DF4JT1kg
   const partir=()=>{listo=true;decidir()};
   if(document.readyState==='complete')setTimeout(partir,300);else addEventListener('load',()=>setTimeout(partir,300));
   // se pausa cuando no se ve o cuando hay una transmisión en vivo en pantalla (para no quitarle conexión)
-  const decidir=()=>{if(quieto||!listo||MODO_OBS)return;
+  // (mantención de fluidez, 14 dic) con «ahorro de datos» o conexión 2G/3G la portada queda en su foto y no baja el video
+  const cx=navigator.connection,sinVideo=!!(cx&&(cx.saveData||/(^|-)(2g|3g)$/.test(cx.effectiveType||'')));
+  const decidir=()=>{if(quieto||!listo||MODO_OBS||sinVideo)return;
     if(window.vivoActivo){if(v.getAttribute('src')){v.pause();v.removeAttribute('src');v.load()}return} // con transmisión en vivo, la portada queda en su imagen y no baja video
     if(!v.getAttribute('src')){v.src=fuente;v.load()}
     if(portadaVisible)v.play().catch(()=>{});else v.pause()};
@@ -2250,6 +2257,7 @@ document.querySelectorAll('.esp-montados').forEach(g=>{const PRIMEROS=['DF4JT1kg
 /* ===== animaciones livianas: 30 cuadros por segundo, líneas agrupadas y, en equipos modestos o con
    «ahorro de datos», la red de puntos queda quieta (así la página no se pega en ningún computador o teléfono) ===== */
 const liviano=(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.connection&&navigator.connection.saveData);
+if(liviano)document.documentElement.classList.add('liviano');
 function cuadro(f){let t0=performance.now();const g=t=>{if(t-t0<32){requestAnimationFrame(g);return}f()};requestAnimationFrame(g)}
 function lineas(x,pts,dist,alfa){ // agrupa las líneas en 4 tonos: pocas órdenes de dibujo en vez de una por línea
   const grupos=[[],[],[],[]];for(let i=0;i<pts.length;i++){const a=pts[i];for(let j=i+1;j<pts.length;j++){const b=pts[j],dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy;if(d2<dist*dist){const k=Math.min(3,Math.floor(Math.sqrt(d2)/dist*4));grupos[k].push(a,b)}}}
