@@ -392,7 +392,7 @@
     const paint = (goal, dt, run) => {
       dt = dt || 0;
       fctx.clearRect(0, 0, g.W, g.H);
-      if (tbMode(st)) { paintTb(goal); return false; }
+      if (tbMode(st)) return paintTb(goal, dt); // true mientras los autos se acomodan
       const list = st.horses.filter((h) => goal[h.horse] != null);
       const leadH = st.phase === 'race' && list.length ? list.slice().sort((a, b) => b.d - a.d)[0].horse : null;
       const M = meta(); const V = laps();
@@ -407,13 +407,13 @@
       // Fuera de la carrera vuelven de a poco a su carril de siempre.
       const mid = laneRect(g, 2); const ppt = (lapLen(mid) * V) / M; const Lc = ((66 / 26) * wpx) / (ppt || 1); // largo de un auto, en toques
       host._crLc = Lc;
-      const cs = list.map((h) => { const s = cars[h.horse]; if (s.ln == null) { s.ln = h.horse; s.cut = 0; s.yaw = 0; s.cool = 0; } return { h, s }; });
-      const busy = (a, lane, win, skip) => cs.some((o) => o !== a && o !== skip && Math.abs(o.s.p - a.s.p) < win * Lc && Math.abs(o.s.ln - lane) < 1.05);
+      const cs = list.map((h) => { const s = cars[h.horse]; if (s.ln == null) { s.ln = h.horse; s.cut = 0; s.yaw = 0; s.cool = 0; } return { h, s, dp: s.p + (s.off || 0) }; }); // dp: donde se ve
+      const busy = (a, lane, win, skip) => cs.some((o) => o !== a && o !== skip && Math.abs(o.dp - a.dp) < win * Lc && Math.abs(o.s.ln - lane) < 1.05);
       for (const a of cs) {
         const s = a.s; let tgt = s.tl != null ? s.tl : a.h.horse; s.cool = Math.max(0, (s.cool || 0) - dt);
         if (!racing) tgt = a.h.horse;
         else if (s.p > 0) {
-          const ahead = cs.find((o) => o !== a && o.s.p > s.p && o.s.p - s.p < 1.7 * Lc && Math.abs(o.s.ln - s.ln) < 1.05);
+          const ahead = cs.find((o) => o !== a && o.dp > a.dp && o.dp - a.dp < 1.7 * Lc && Math.abs(o.s.ln - s.ln) < 1.05);
           if (ahead) {
             const b = Math.round(ahead.s.ln); const r = Math.min(4, b + 1); const l = Math.max(0, b - 1);
             if (r > ahead.s.ln + 0.5 && !busy(a, r, 1.3, ahead)) tgt = r; else if (l < ahead.s.ln - 0.5 && !busy(a, l, 1.3, ahead)) tgt = l;
@@ -425,8 +425,20 @@
         if (Math.abs(tgt - s.ln) > 0.01) settling = true; else s.ln = tgt;
         a.dl = dt > 0 ? (s.ln - before) / dt : 0;
       }
+      // Nadie pasa por encima de otro (Cote, 14 dic): si alcanza al de adelante y no tiene por dónde pasar, se queda justo
+      // detrás hasta que se abra un carril (solo se ve así; el orden lo dice el servidor)
+      const held = [];
+      for (const a of cs.slice().sort((x, y) => y.dp - x.dp || y.s.p - x.s.p)) {
+        const s = a.s; let p = s.p;
+        for (let k = 0; k < 6; k++) { const q = held.find((o) => Math.abs(o.p - p) < Lc && Math.abs(o.ln - s.ln) < 0.95); if (!q) break; p = q.p - Lc * 1.001; }
+        const want = p - s.p; if (s.off == null) s.off = want; else { s.off += (want - s.off) * Math.min(1, dt * 6); if (Math.abs(want - s.off) < 0.01) s.off = want; else settling = true; }
+        let dp = s.p + s.off; // tope: nunca se ve encima de otro, ni mientras vuelve a su lugar
+        for (let k = 0; k < 6; k++) { const q = held.find((o) => Math.abs(o.p - dp) < Lc && Math.abs(o.ln - s.ln) < 0.95); if (!q) break; dp = q.p - Lc * 1.001; }
+        if (dp < s.p + s.off) { s.off = dp - s.p; settling = true; }
+        held.push({ p: s.p + s.off, ln: s.ln });
+      }
       const drawn = cs.map((a) => {
-        const { h, s } = a; let f = (s.p / M) * V; f = f >= V ? 0 : f - Math.floor(f);
+        const { h, s } = a; let f = ((s.p + (s.off || 0)) / M) * V; f = f >= V ? 0 : f - Math.floor(f);
         const alone = racing && !cs.some((o) => o !== a && Math.abs(o.s.p - s.p) < 1.5 * Lc && Math.abs(o.s.ln - s.ln) < 2.6);
         const cf = curveShape(mid, f); s.cf = racing ? cf : 0; // para los sonidos: el chirrido en las curvas
         const want = alone ? 1.1 * cf : 0; const prev = s.cut || 0;
@@ -465,21 +477,42 @@
     // La carrera de desempate: todos los empatados, autos pequeños repartidos en carriles finos, 3 vueltas hasta la meta
     // (Cote: «por lo menos tres vueltas, igual que las otras»); el que va adelante con brillo dorado y los primeros con su
     // nombre, sin que las etiquetas se tapen (Cote: «tiene que verse un poquito más claro todo»)
-    const paintTb = (goal) => {
-      const M = meta(); const V = tbLaps(st); const all = st.tb.all; const LN = Math.max(1, Math.min(9, all.length));
+    const paintTb = (goal, dt) => {
+      const M = meta(); const V = tbLaps(st); const all = st.tb.all; dt = dt || 0;
       const wpx = g.lw * (mode === 'phone' ? 0.6 : all.length > 40 ? 0.62 : all.length > 12 ? 0.85 : 1); // más grandes (Cote, 14 dic)
-      const pos = {};
-      for (const x of all) {
-        const c = cars[`t${x.n}`]; if (!c) continue;
-        const lane = LN > 1 ? ((x.n - 1) % LN) * (4.3 / (LN - 1)) - 0.15 : 2;
-        let f = (c.p / M) * V; f = f >= V ? 0 : f - Math.floor(f);
-        pos[x.n] = pointAt(laneRect(g, lane), f);
+      // Cada auto encuentra su lugar (Cote, 14 dic: «no pueden pasar por arriba de otros»): 5 carriles; el que va adelante
+      // elige primero; si su carril está ocupado a su altura, pasa al libre más cercano, y si los 5 están ocupados, espera
+      // justo detrás (en la largada quedan en filas de a 5 detrás de la línea). Solo se ve así: el orden lo dice el servidor
+      const ppt = (lapLen(laneRect(g, 2)) * V) / M; const Lc = ((66 / 26) * wpx) / (ppt || 1) * 1.08; // largo de un auto, en toques
+      host._crLc = Lc;
+      const vis = (c) => c.p + (c.off || 0); // donde se ve (con lo que lo retienen detrás de otro)
+      const list = all.filter((x) => cars[`t${x.n}`]).map((x) => ({ x, c: cars[`t${x.n}`] })).sort((a, b) => vis(b.c) - vis(a.c) || b.c.p - a.c.p || a.x.n - b.x.n);
+      const taken = []; const pos = {}; let settling = false;
+      const busy = (lane, p) => taken.some((q) => Math.abs(q.p - p) < Lc && (Math.abs(q.lane - lane) < 0.95 || Math.abs(q.ln - lane) < 0.95));
+      for (const { x, c } of list) {
+        const fresh = c.tl == null; if (fresh) { c.tl = (x.n - 1) % 5; c.ln = c.tl; c.off = 0; }
+        let p = c.p; let lane = null;
+        for (let k = 0; k < 40 && lane == null; k++) {
+          for (const d of [0, -1, 1, -2, 2, -3, 3, -4, 4]) { const l = c.tl + d; if (l >= 0 && l <= 4 && !busy(l, p)) { lane = l; break; } }
+          if (lane == null) { let back = Infinity; for (const q of taken) if (Math.abs(q.p - p) < Lc && q.p < back) back = q.p; p = back - Lc * 1.001; } // los 5 ocupados: detrás
+        }
+        if (lane == null) lane = c.tl;
+        c.tl = lane; c.ln += (lane - c.ln) * Math.min(1, dt * 5); if (Math.abs(lane - c.ln) < 0.01) c.ln = lane;
+        if (fresh) c.off = p - c.p; else { c.off += (p - c.p - c.off) * Math.min(1, dt * 6); if (Math.abs(p - c.p - c.off) < 0.01) c.off = p - c.p; }
+        if (c.ln !== lane || c.off !== p - c.p) settling = true;
+        // tope: mientras se cambia de carril o se acerca, nunca queda encima de otro (se queda justo detrás)
+        let dp = c.p + c.off;
+        for (let k = 0; k < 40; k++) { const q = taken.find((o) => Math.abs(o.p - dp) < Lc && Math.abs(o.ln - c.ln) < 0.95); if (!q) break; dp = q.p - Lc * 1.001; }
+        if (dp < c.p + c.off) { c.off = dp - c.p; settling = true; }
+        taken.push({ p: dp, lane, ln: c.ln });
+        let f = (dp / M) * V; f = f >= V ? 0 : f - Math.floor(f);
+        pos[x.n] = pointAt(laneRect(g, c.ln), f);
       }
       // primero los de atrás, encima los que van adelante; el primero, con brillo
       const order = all.filter((x) => pos[x.n]).sort((a, b) => cars[`t${a.n}`].p - cars[`t${b.n}`].p);
       const lead = order.length && cars[`t${order[order.length - 1].n}`].p > 0 ? order[order.length - 1].n : 0;
       for (const x of order) { const p = pos[x.n]; drawCar(fctx, p.x, p.y, p.h, carSprite(tbColor(x.n), x.n, wpx, Math.max(2, fdpr)), { glow: x.n === lead ? 1 : 0, turbo: false, vec: mode === 'gc' ? { color: tbColor(x.n), n: x.n } : null }); }
-      if (mode === 'phone' || mode === 'mini') return;
+      if (mode === 'phone' || mode === 'mini') return settling;
       // Los nombres siempre a la vista (Cote, 14 dic: «los letreros van y vuelven… Los nombres deberían mantenerse siempre»):
       // cada auto lleva su nombre; si su lugar choca con otro letrero, prueba al otro lado del auto o un poco más allá, y se
       // queda donde estaba mientras siga libre (no salta de lado en cada cuadro). Nunca va al centro de la pista (la cámara)
@@ -505,6 +538,7 @@
         const r = rect(ks[pick]); placed.push(r);
         drawTag(fctx, r.x + tw / 2, r.y + th / 2, text, tbColor(x.n), px, { lead: x.n === lead });
       }
+      return settling;
     };
     // Las etiquetas (Cote, 14 dic: «los autos no se ven claros»; «No es necesario que digan morado»): solo el nombre del
     // piloto (el color ya dice el equipo), solo mientras corren (detenidos en la partida o en la meta se apilaban encima de
@@ -1081,7 +1115,7 @@
     // Redoble de tambor para la cuenta de la final y el público que ruge en su última vuelta, con un latido
     let roar = null; let beatAt = 0; let rollAt = 0; let wasCounting = false;
     let musPause = 0; // tras la fanfarria, la música espera un poco
-    let wakeAt = 0;
+    let wakeAt = 0; let tbOrd = ''; let tbWhoosh = 0;
     const loop = () => {
       if (!st || !get()) return;
       // Si el navegador dejó el sonido en pausa (la tele se apagó o cambió la salida de audio, otra pestaña, el sistema),
@@ -1124,8 +1158,22 @@
       const mv = 0; // sin música (Cote, 13 dic: «prefiero que la música se la saquen, le dejen los sonidos de auto»); los temas quedan guardados
       if (mv !== musVol) { musVol = mv; setVol(mus, mv, 0.4); }
       if (mv > 0) { if (nextAt < t) nextAt = t + 0.05; schedule(); } else nextAt = 0;
-      // Motores, curvas y frenadas
-      if (eng.lv !== racing) { eng.lv = racing; setVol(eng, racing ? 1 : 0, racing ? 0.2 : 0.6); }
+      // Motores, curvas y frenadas (también en la final del público, que antes corría en silencio: Cote, 14 dic)
+      const tbOn = tbMode(st) && !st.tb.wait && !st.tb.winner && now >= (st.tb.start || 0);
+      const engOn = racing || tbOn;
+      if (eng.lv !== engOn) { eng.lv = engOn; setVol(eng, engOn ? 1 : 0, engOn ? 0.2 : 0.6); }
+      const drive = (c, v, turbo, brake) => {
+        const f0 = (c.base + v * 11 + (turbo ? 30 : 0)) * brake;
+        const ff = (380 + v * 110 + (turbo ? 600 : 0)) * brake; const gv = v > 0.2 ? 0.045 : 0;
+        if (c.lf == null || Math.abs(f0 - c.lf) > c.lf * 0.01) { c.lf = f0; c.o1.frequency.cancelScheduledValues(t); c.o2.frequency.cancelScheduledValues(t); c.o1.frequency.setTargetAtTime(f0, t, brake < 1 ? 0.06 : 0.12); c.o2.frequency.setTargetAtTime(f0 * 1.012, t, 0.12); }
+        if (c.lff == null || Math.abs(ff - c.lff) > c.lff * 0.01) { c.lff = ff; c.f.frequency.cancelScheduledValues(t); c.f.frequency.setTargetAtTime(ff, t, 0.12); }
+        if (c.lg !== gv) { c.lg = gv; c.g.gain.cancelScheduledValues(t); c.g.gain.setTargetAtTime(gv, t, 0.2); }
+      };
+      // la final del público: suenan los motores de los 5 que van adelante y el soplido cuando uno pasa a otro
+      const tops = tbOn ? st.tb.all.slice().sort((a, b) => (b.taps || 0) - (a.taps || 0) || a.n - b.n).slice(0, 5) : [];
+      for (let i = 0; i < 5; i++) { const c = cars[`tb${i}`] || (cars[`tb${i}`] = engine(i)); drive(c, tops[i] ? Math.max(0, tops[i].v || 0) : 0, false, 1); }
+      const tord = tops.map((x) => x.n).join();
+      if (tord && tbOrd && tord !== tbOrd && t >= tbWhoosh) { whoosh(t); tbWhoosh = t + 0.8; } tbOrd = tord;
       const vis = (getCars && getCars()) || {};
       for (const h of st.horses) {
         const c = cars[h.horse] || (cars[h.horse] = engine(h.horse));
@@ -1136,12 +1184,7 @@
         if (racing && v > 1 && cf > 0.6 && !k.in) { k.in = true; c.brakeUntil = t + 0.45; if (Math.random() < 0.6) squeal(t + 0.25, 0.4, 0.05); }
         if (cf < 0.2 && cf > -0.2 && k.in) k.in = false;
         const brake = t < c.brakeUntil ? 0.72 : 1;
-        const f0 = (c.base + v * 11 + (h.turbo ? 30 : 0)) * brake;
-        // solo cuando cambia (antes se reprogramaba todo cada 0,1 s aunque el auto fuera igual)
-        const ff = (380 + v * 110 + (h.turbo ? 600 : 0)) * brake; const gv = v > 0.2 ? 0.045 : 0;
-        if (c.lf == null || Math.abs(f0 - c.lf) > c.lf * 0.01) { c.lf = f0; c.o1.frequency.cancelScheduledValues(t); c.o2.frequency.cancelScheduledValues(t); c.o1.frequency.setTargetAtTime(f0, t, brake < 1 ? 0.06 : 0.12); c.o2.frequency.setTargetAtTime(f0 * 1.012, t, 0.12); }
-        if (c.lff == null || Math.abs(ff - c.lff) > c.lff * 0.01) { c.lff = ff; c.f.frequency.cancelScheduledValues(t); c.f.frequency.setTargetAtTime(ff, t, 0.12); }
-        if (c.lg !== gv) { c.lg = gv; c.g.gain.cancelScheduledValues(t); c.g.gain.setTargetAtTime(gv, t, 0.2); }
+        drive(c, v, h.turbo, brake); // solo cambia lo que cambió (antes se reprogramaba todo cada 0,1 s aunque el auto fuera igual)
         // Turbo: un silbido que sube
         const tk = `${st.race}:${h.turbos}`;
         if (h.turbos && turboSeen[h.horse] !== tk) { if (turboSeen[h.horse] != null && racing) { const fl = noise(t, 1.2, 0.35, 600, bus, 2); fl.f.frequency.exponentialRampToValueAtTime(5000, t + 1.1); } turboSeen[h.horse] = tk; }
@@ -1162,6 +1205,7 @@
     return {
       set: (s) => { st = s; },
       tema: () => tema, // para las pruebas
+      motores: () => !!(eng && eng.lv), // para las pruebas
       stop: () => {
         clearInterval(tick);
         if (!ctx) return;
