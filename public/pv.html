@@ -715,10 +715,9 @@
       var slide = $('lvslide');
       if (!slide || mySeq !== viewSeq) return; // una respuesta atrasada de la vista anterior no pinta sobre la nueva
       var all = slides();
-      // Flyers del Instagram del local (pedido de Cote, 21 nov; solo en la pantalla vertical): al final de cada vuelta pasa
-      // un flyer distinto, dentro del mismo recuadro
-      var turn = Math.floor(idx / (all.length + 1));
-      if (flyers.length && focus !== 'qr' && !/(^| )wide( |$)/.test(cv.className)) all.push('<div class="lv-flyer"><img id="lvfly" alt="" src="' + h(flyers[turn % flyers.length].url) + '"></div>');
+      // Flyers del local (pedido de Cote, 21 nov; solo en la pantalla vertical): al final de cada vuelta pasan todos, uno
+      // tras otro (Cote, 14 dic: «debería verse un flyer tras otro»; antes pasaba uno solo por vuelta)
+      if (focus !== 'qr' && !/(^| )wide( |$)/.test(cv.className)) for (var fi = 0; fi < flyers.length; fi++) all.push('<div class="lv-flyer"><img id="lvfly" alt="" src="' + h(flyers[fi].url) + '"></div>');
       var at = idx % all.length;
       slide.style.paddingTop = '0';
       slide.innerHTML = '<div id="lvin">' + (T2 ? all[at].replace(/(<h2[^>]*>)([^<]*)(<\/h2>)/g, function (m, a, t, z) { return a + se(t) + z; }) : all[at]) + '</div>'; // diseño nuevo: títulos sin emoji

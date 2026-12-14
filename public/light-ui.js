@@ -580,9 +580,9 @@
     const paint = () => {
       if (!alive || !$('#lv') || location.hash !== mine) return;
       const all = slides();
-      // Al final de cada vuelta pasa un flyer distinto del Instagram del local (solo con la pantalla de pie)
-      const turn = Math.floor(idx / (all.length + 1));
-      if (flyers.length && focus !== 'qr' && innerHeight > innerWidth) all.push(`<div class="lv-flyer"><img alt="" src="${esc(flyers[turn % flyers.length].url)}"></div>`);
+      // Al final de cada vuelta pasan todos los flyers, uno tras otro (solo con la pantalla de pie; Cote, 14 dic: «debería
+      // verse un flyer tras otro»; antes pasaba uno solo por vuelta)
+      if (focus !== 'qr' && innerHeight > innerWidth) for (const f of flyers) all.push(`<div class="lv-flyer"><img alt="" src="${esc(f.url)}"></div>`);
       const at = idx % all.length;
       const slide = $('.lv-slide');
       slide.style.zoom = 1;
