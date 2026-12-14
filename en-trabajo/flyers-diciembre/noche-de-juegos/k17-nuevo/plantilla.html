@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Manrope:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Noche de juegos, jueves 17 de diciembre, Mercado Kennedy: opciones nuevas A y B (Code 2, 14 dic; orden de Code 0).
+   Guía de marca KRB Stage: fondo noche, foco dorado, Mercado Kennedy morado #7350c8, Big Shoulders / Manrope / JetBrains Mono,
+   todo recto con cortes en diagonal. Pantallas reales de la Sala (QR tapado). Uso: plantilla.html?o=a|b&f=post|historia */
+:root{--noche:#0c0b12;--tarima:#15131e;--tarima2:#1d1a28;--linea:#2a2636;--texto:#f3eee6;--tenue:#a59fb0;--foco:#f4bf5a;--tinta:#1a1407;
+  --c:#7350c8;--c2:#a58bf0;--disp:"Big Shoulders Display",Impact,sans-serif;--mono:"JetBrains Mono",monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:var(--H);overflow:hidden;background:var(--noche);color:var(--texto);font-family:Manrope,sans-serif}
+.l{position:absolute;left:0;top:0;width:1080px;height:var(--H);overflow:hidden}
+.abs{position:absolute}
+/* fondo: degradado de tarima a noche, foco morado y foco dorado */
+.fondo{position:absolute;left:0;top:0;right:0;bottom:0;background:
+  radial-gradient(ellipse 70% 45% at var(--fx,72%) var(--fy,34%),rgba(115,80,200,.75) 0,rgba(115,80,200,.28) 38%,transparent 70%),
+  radial-gradient(circle at 12% 96%,rgba(244,191,90,.20) 0,transparent 38%),
+  linear-gradient(172deg,#1b1530 0,#0c0b12 52%,#07060c 100%)}
+/* haces de luz desde arriba (escenario) */
+.haz{position:absolute;top:-60px;width:220px;height:calc(var(--H) * .9);transform-origin:50% 0;
+  background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(165,139,240,.10) 45%,transparent 80%);clip-path:polygon(44% 0,56% 0,100% 100%,0 100%)}
+.haz.o{background:linear-gradient(180deg,rgba(244,191,90,.30),rgba(244,191,90,.08) 45%,transparent 80%)}
+/* franja diagonal morada detrás de Gonzalo */
+.banda{position:absolute;background:linear-gradient(100deg,var(--c),#4d2f9e);opacity:.9}
+.banda.d{background:linear-gradient(100deg,rgba(244,191,90,.95),rgba(244,191,90,.55))}
+/* fecha y local (igual a la serie) */
+.tit{position:absolute;left:60px;right:60px;top:var(--top);display:flex;align-items:center;gap:22px;z-index:9}
+.tit h2{font-family:var(--disp);font-weight:800;font-size:58px;text-transform:uppercase;line-height:1;white-space:nowrap}
+.tit h2 b{color:var(--foco)}
+.tit i{flex:1;height:3px;background:linear-gradient(90deg,var(--foco),rgba(244,191,90,.1))}
+.tag{background:var(--c);color:#fff;font-family:var(--mono);font-weight:700;font-size:22px;letter-spacing:.2em;text-transform:uppercase;padding:9px 26px 8px 18px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);white-space:nowrap}
+/* título */
+.titulo{position:absolute;z-index:8;font-family:var(--disp);font-weight:900;text-transform:uppercase;line-height:.8}
+.titulo .a{display:block;color:var(--texto)}
+.titulo .b{display:block;color:var(--foco)}
+.titulo .con{display:block;margin-top:22px;font-family:var(--mono);font-weight:700;font-size:25px;letter-spacing:.18em;color:var(--foco);line-height:1.2}
+.titulo .con span{color:var(--texto)}
+.hueco{-webkit-text-stroke:3px var(--texto);color:transparent!important}
+/* Gonzalo */
+.gz{position:absolute;z-index:6;-webkit-mask:linear-gradient(180deg,#000 0,#000 var(--mk,78%),transparent 99%);mask:linear-gradient(180deg,#000 0,#000 var(--mk,78%),transparent 99%)}
+/* fichas de juegos con pantalla real */
+.grid{position:absolute;z-index:7;display:grid;gap:14px}
+.fi{position:relative;background:var(--tarima);clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%)}
+.fi img{display:block;width:100%;aspect-ratio:var(--ar,16/9);object-fit:cover}
+.fi .n{display:flex;align-items:center;gap:12px;height:var(--nh,66px);padding:0 16px;border-top:4px solid var(--c);font-family:var(--disp);font-weight:800;font-size:var(--fn,34px);line-height:.92;text-transform:uppercase}
+.fi .n em{font-style:normal;font-family:var(--mono);font-weight:700;font-size:18px;letter-spacing:.08em;color:var(--foco);flex:none}
+.fi .n.l2{font-size:calc(var(--fn) * .82);line-height:.9}
+.fi.top img{object-position:50% 0}
+.fi.nuevo .n{border-top-color:var(--foco)}
+.fi.nuevo::after{content:"NUEVO";position:absolute;top:12px;left:0;background:var(--foco);color:var(--tinta);font-family:var(--mono);font-weight:700;font-size:17px;letter-spacing:.16em;padding:6px 16px 5px 12px;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+/* pantallas inclinadas (opción B) */
+.pan{position:absolute;z-index:7;background:#050407;padding:7px;box-shadow:0 26px 60px rgba(0,0,0,.65)}
+.pan img{display:block;width:100%}
+.pan b{position:absolute;left:-8px;bottom:-24px;background:var(--c);color:#fff;font-family:var(--disp);font-weight:800;font-size:var(--fp,30px);line-height:1;text-transform:uppercase;padding:9px 26px 8px 14px;white-space:nowrap;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+.pan.dr b{left:auto;right:-8px;padding:9px 14px 8px 26px;clip-path:polygon(14px 0,100% 0,100% 100%,0 100%)}
+.pan.o b{background:var(--foco);color:var(--tinta)}
+/* lista de juegos (opción B) */
+.lista{position:absolute;z-index:8;display:flex;flex-direction:column;gap:10px}
+.lista div{display:flex;align-items:center;gap:16px;font-family:var(--disp);font-weight:800;text-transform:uppercase;font-size:var(--fl,44px);line-height:1}
+.lista div em{font-style:normal;font-family:var(--mono);font-weight:700;font-size:20px;color:var(--foco);letter-spacing:.06em;width:34px}
+/* abajo: horas, lugar y pie (igual a la serie) */
+.abajo{position:absolute;left:60px;right:60px;bottom:var(--bot);z-index:9}
+.horas{display:flex;background:var(--tarima);border-top:3px solid var(--c);clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%)}
+.horas div{flex:1;padding:16px 20px 14px;border-left:2px solid var(--linea)}
+.horas div:first-child{border-left:0}
+.horas small{display:block;font-family:var(--mono);font-weight:500;font-size:18px;letter-spacing:.12em;text-transform:uppercase;color:var(--tenue);white-space:nowrap}
+.horas strong{display:block;font-family:var(--disp);font-weight:800;font-size:58px;line-height:1}
+.horas .sh{background:var(--foco)}
+.horas .sh small{color:var(--tinta)}.horas .sh strong{color:var(--tinta)}
+.lugar{margin-top:24px;font-family:var(--mono);font-size:24px;letter-spacing:.12em;text-transform:uppercase;text-align:center}
+.lugar span{color:var(--c2)}
+.pie{margin-top:24px;display:flex;justify-content:center;align-items:center;gap:34px}
+.pie .col{display:flex;flex-direction:column;align-items:center;gap:10px}
+.pie .krb{width:136px}.pie .loc{width:210px}
+.pie span{font-family:var(--mono);font-size:22px}
+.pie i{width:2px;height:90px;background:rgba(243,238,230,.55)}
+/* publicación: pie más chico */
+.abajo.chico .lugar,.abajo.chico .pie{margin-top:18px}.abajo.chico .krb{width:108px}.abajo.chico .loc{width:168px}.abajo.chico .pie i{height:72px}.abajo.chico .pie span{font-size:19px}.abajo.chico .lugar{font-size:22px}
+/* papel picado dorado y morado (rectángulos rectos) */
+.cf{position:absolute;z-index:4}
+</style></head><body><div class="l" id="l"></div>
+<script>
+const Q=new URLSearchParams(location.search),O=Q.get('o')||'a',F=Q.get('f')||'post',H=F==='historia'?1920:1350,HI=F==='historia';
+document.documentElement.style.setProperty('--H',H+'px');
+const G='../../fotos-trabajo/gonzalo-recorte.png';
+const J=[['bingo','Bingo'],['rosko','El Rosko'],['festival','El Festival'],['objeto','El objeto más extraño'],['ganador','¿Quién quiere ser ganador?'],['granpremio','El Gran Premio']];
+const tit=(top)=>`<div class="tit" style="--top:${top}px"><h2>Jueves <b>17</b> · Diciembre</h2><i></i><span class="tag">Mercado Kennedy</span></div>`;
+const horas=`<div class="horas"><div><small>Música</small><strong>19:00</strong></div><div><small>Previa</small><strong>20:00</strong></div><div class="sh"><small>Noche de juegos</small><strong>20:20</strong></div><div><small>Tributo</small><strong>21:00</strong></div><div><small>Karaoke</small><strong>22:00</strong></div></div>`;
+const abajo=(bot)=>`<div class="abajo${HI?'':' chico'}" style="--bot:${bot}px">${horas}<div class="lugar">4.º piso · <span>Parque Arauco</span> · Edificio Oriente</div><div class="pie"><div class="col"><img class="krb" src="../../krb-stage.svg" alt=""><span>@krbstage</span></div><i></i><div class="col"><img class="loc" src="../../logo-kennedy.png" alt=""><span>@mercadokennedy_</span></div></div></div>`;
+function confeti(n,zona,seed){let s=seed,h='';const r=()=>(s=(s*9301+49297)%233280)/233280;
+  for(let i=0;i<n;i++){const w=10+r()*22,hh=5+r()*9,c=r()<.55?'#f4bf5a':(r()<.6?'#a58bf0':'#f3eee6');
+    h+=`<i class="cf" style="left:${zona[0]+r()*(zona[2]-zona[0])}px;top:${zona[1]+r()*(zona[3]-zona[1])}px;width:${w}px;height:${hh}px;background:${c};opacity:${.55+r()*.45};transform:rotate(${r()*180}deg)"></i>`}return h}
+const ficha=(k,t,i,extra)=>`<div class="fi${k==='bingo'?' top':''}" ${extra||''}><img src="img/${k}.jpg" alt=""><div class="n${t.length>18?' l2':''}"><em>0${i+1}</em><span>${t}</span></div></div>`;
+let h='<div class="fondo"></div>';
+if(O==='a'){
+  // A · «Los 6 juegos»: Gonzalo grande a la derecha sobre una franja morada en diagonal; título a la izquierda; grilla de 6 pantallas reales.
+  document.documentElement.style.setProperty('--fx','74%');document.documentElement.style.setProperty('--fy',HI?'26%':'28%');
+  const gy=HI?250:168, gh=HI?860:600;
+  h+=`<div class="banda" style="left:330px;top:${gy+gh*.30}px;width:1000px;height:${HI?220:160}px;transform:rotate(-14deg);transform-origin:0 0"></div>`;
+  h+=`<div class="banda d" style="left:330px;top:${gy+gh*.30+(HI?232:170)}px;width:1000px;height:12px;transform:rotate(-14deg);transform-origin:0 0"></div>`;
+  h+=confeti(HI?30:22,[560,gy-30,1050,gy+gh*.62],7);
+  h+=tit(HI?110:58);
+  h+=`<img class="gz" src="${G}" style="left:${HI?420:450}px;top:${gy}px;height:${gh}px;--mk:78%">`;
+  h+=`<div class="titulo" style="left:60px;top:${HI?270:168}px;font-size:${HI?190:150}px"><span class="a">Noche</span><span class="a">de</span><span class="b">juegos</span><span class="con">Con <span>Gonzalo de</span><br><span>Santa María</span></span></div>`;
+  const gt=HI?1000:662;
+  document.documentElement.style.setProperty('--nh',HI?'62px':'50px');document.documentElement.style.setProperty('--fn',HI?'27px':'24px');
+  document.documentElement.style.setProperty('--ar',HI?'16/9':'12/5');
+  h+=`<div class="grid" style="left:60px;right:60px;top:${gt}px;grid-template-columns:repeat(3,1fr)">${J.map((j,i)=>ficha(j[0],j[1],i)).join('')}</div>`;
+  h+=abajo(HI?70:26);
+}else{
+  // B · «El escenario»: Gonzalo al centro bajo los focos, título arriba centrado, las 6 pantallas en abanico a los lados con su nombre.
+  document.documentElement.style.setProperty('--fx','50%');document.documentElement.style.setProperty('--fy',HI?'40%':'44%');
+  [[-26,60,0],[-12,300,1],[12,560,1],[26,800,0]].forEach(([r,x,o])=>{h+=`<div class="haz${o?' o':''}" style="left:${x}px;transform:rotate(${r}deg)"></div>`});
+  h+=tit(HI?110:58);
+  const tt=HI?220:150;
+  h+=`<div class="titulo" style="left:0;right:0;top:${tt}px;text-align:center;font-size:${HI?210:176}px"><span class="a hueco" style="font-size:.62em;letter-spacing:.04em">Noche de</span><span class="b" style="margin-top:6px">juegos</span></div>`;
+  h+=confeti(HI?40:30,[40,tt+40,1040,tt+(HI?1150:860)],11);
+  const py=HI?660:470, pw=HI?300:250, gap=HI?250:172;
+  [0,1,2].forEach((i,n)=>{h+=`<div class="pan${i===1?' o':''}" style="left:${40+n*10}px;top:${py+n*gap}px;width:${pw}px;transform:rotate(${-5+n*2.5}deg)"><img src="img/${J[i][0]}.jpg" alt=""><b>${J[i][1]}</b></div>`});
+  [3,4,5].forEach((i,n)=>{h+=`<div class="pan dr${i===5?' o':''}" style="right:${40+n*10}px;top:${py+n*gap+(HI?30:20)}px;width:${pw}px;transform:rotate(${5-n*2.5}deg)"><img src="img/${J[i][0]}.jpg" alt=""><b>${J[i][1]}</b></div>`});
+  document.documentElement.style.setProperty('--fp',HI?'30px':'26px');
+  const gh=HI?900:640;
+  h+=`<img class="gz" src="${G}" style="left:50%;top:${HI?600:420}px;height:${gh}px;transform:translateX(-52%);--mk:74%">`;
+  h+=`<div class="titulo" style="left:0;right:0;top:${tt+(HI?360:300)}px;text-align:center"><span class="con" style="margin:0;font-size:${HI?28:24}px">Con <span>Gonzalo de Santa María</span></span></div>`;
+  h+=abajo(HI?70:30);
+}
+document.getElementById('l').innerHTML=h;
+const imgs=[...document.images];Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>document.fonts.ready).then(()=>document.body.dataset.listo=1);
+</script></body></html>
