@@ -13,7 +13,10 @@
   // En Kennedy, «NADA» pasa a ser «FONDO KENNEDY» (pedido de Cote, 27 nov): el video horizontal del local en el GC de OBS
   // Después, lo mismo en Frida y Tobalaba (pedido de Cote, 27 nov: «aplicar lo mismo… fondo Tobalaba y Frida»)
   const FONDO_NAME = { kennedy: 'FONDO KENNEDY', frida: 'FONDO FRIDA', tobalaba: 'FONDO TOBALABA' };
-  const stagesOf = (v) => (FONDO_NAME[v] ? STAGES.map((x) => (x[0] === 'none' ? ['fondo', '🎬', FONDO_NAME[v]] : x)) : STAGES);
+  // «SIN GC» (Cote, 13 dic: «Al GC Lite de todos los locales hay que agregarle el botón sin GC»): el GC de OBS queda
+  // vacío (el «Nada» de antes); va después de FONDO <LOCAL>
+  const SIN_GC = ['none', '⛔', 'SIN GC'];
+  const stagesOf = (v) => (FONDO_NAME[v] ? STAGES.map((x) => (x[0] === 'none' ? ['fondo', '🎬', FONDO_NAME[v]] : x)).concat([SIN_GC]) : STAGES);
   window.lightStagesOf = stagesOf; // los mismos botones en «En pantalla» del Centro de control (pedido de Cote, 28 nov)
   const dayName = (d) => ({ MIERCOLES: 'Miércoles', SABADO: 'Sábado' }[d] || d.charAt(0) + d.slice(1).toLowerCase());
   // Diseño nuevo (tema.js): las etiquetas de las pantallas van sin emojis; con el diseño anterior quedan como siempre
@@ -84,7 +87,6 @@
       // Titulo chico y en una linea, sin el numero de personas (pedido de Cote, 27 nov: «no es relevante»)
       // Los botones del GC lo mas arriba posible (Cote, 27 nov): sin el subtitulo «En pantalla (GC)» (los botones ya dicen GC)
       top.innerHTML = `<h1 class="lp-title">${esc(st.title)}</h1>
-        ${st.stage === 'fondo' && !st.sala ? `<p class="lp-sala">🎬 <b>${{ kennedy: 'Fondo Kennedy', frida: 'Fondo Frida', tobalaba: 'Fondo Tobalaba' }[v] || 'Fondo'} en el GC de OBS.</b> Se pone solo a las 19:00 y a la 01:00. Para pasar al GC, toca otro botón.</p>` : ''}
         ${st.horasRespaldo ? '<p class="lp-sala">🕒 <b>La GLOSA no trae horarios de este local:</b> se usan las horas del mes anterior (cartelera de noviembre). Cuando la GLOSA vuelva a traer horarios, se usan esos solos.</p>' : ''}
         ${st.salaHoy ? `<p class="lp-sala">🎮 <b>Hoy hay sala de juegos en este local.</b> ${st.sala ? 'Ahora el GC muestra la sala de juegos. Toca cualquier botón para poner ese GC.' : 'Ahora el GC muestra el botón que tocaste.'} Cuando el animador cambie de juego, el GC vuelve solo a la sala de juegos.</p>` : ''}
         <div class="lp-stages">${st.salaHoy ? `<button type="button" data-st="sala" class="${st.sala ? 'on' : ''}"><span>🎮</span>SALA DE JUEGOS</button>` : ''}${stagesOf(v).map(([k, i, t]) => `<button type="button" data-st="${k}" class="${st.stage === k && !st.sala ? 'on' : ''}"><span>${i}</span>${t}</button>`).join('')}</div>
@@ -193,8 +195,11 @@
       if (stage === 'show' || stage === 'cartelera' || stage === 'info') c = await api('GET', `/api/light/cartelera?local=${st.venue}`).catch(() => null);
       let k = null;
       if (stage === 'qr') k = await api('GET', `/api/karaoke?local=${st.venue}`).catch(() => null);
+      // QR GRANDE según la instancia (Cote, 10 dic): con la sala de juegos del local y un juego en curso, invita al juego
+      let j = null;
+      if (stage === 'qr' && st.salaHoy) { j = await api('GET', '/api/carton').catch(() => null); if (!j || !j.juego || j.venue !== st.venue) j = null; }
       if (!alive || n !== seq) return;
-      const sig = JSON.stringify([stage, st.id, st.venue, stage === 'custom' ? st.text : '', c && [c.show, c.current, c.next, c.week, c.blocks, c.month], k && k.list.map((p) => [p.name, p.song]), stage === 'info' ? Math.floor(Date.now() / 9000) : 0, t2on(), stage === 'cartelera' ? st.fondoVideo || '' : '', st.salaHoy]); // t2on: al cambiar de diseño se vuelve a dibujar
+      const sig = JSON.stringify([stage, st.id, st.venue, stage === 'custom' ? st.text : '', c && [c.show, c.current, c.next, c.week, c.blocks, c.month], k && k.list.map((p) => [p.name, p.song]), stage === 'info' ? Math.floor(Date.now() / 9000) : 0, t2on(), stage === 'cartelera' ? st.fondoVideo || '' : '', st.salaHoy, j && [j.title, j.big, j.small]]); // t2on: al cambiar de diseño se vuelve a dibujar
       if (sig === shown) return;
       const wasKaraoke = shown.startsWith('["karaoke"') && shown.endsWith(`,${!!st.salaHoy}]`); // si cambia el QR (sala de juegos), se vuelve a armar
       shown = sig;
@@ -241,6 +246,9 @@
       } else if (stage === 'cartelera') {
         box.innerHTML = `<div class="lg-card lg-week"><div class="lg-head"><small>${esc(c ? c.name : '')}</small><b>${se('📅 Cartelera de la semana')}</b></div>
           ${c && c.week.length ? weekHTML(c) : '<p class="lg-empty">Pronto la cartelera de la semana</p>'}</div>`;
+      } else if (stage === 'qr' && j) {
+        box.innerHTML = `<div class="lg-card lg-qr lg-qrjuego"><div class="lg-qrbox">${qr(joinOf(st))}<b>Escanea el código QR con tu celular</b><span>Pon tu nombre y apellido y participa</span></div>
+          <div class="lg-list"><small>${se('🎮 Estamos jugando')}</small><div class="lg-juego"><b style="--n:${String(j.title || '').length}">${esc(j.title || '')}</b>${j.big ? `<p><span>${esc(j.small || '')}</span> <b>${esc(j.big)}</b></p>` : ''}</div></div></div>`;
       } else if (stage === 'qr') {
         const list = k ? k.list.slice(0, 6) : [];
         box.innerHTML = `<div class="lg-card lg-qr"><div class="lg-qrbox">${qr(joinOf(st))}<b>Escanea el código QR con tu celular</b><span>Pide tu canción de karaoke</span></div>
@@ -469,8 +477,16 @@
       slide.style.zoom = 1;
       slide.innerHTML = all[at].replace(/<h2>([^<]*)<\/h2>/g, (m, t) => `<h2>${se(t)}</h2>`);
       const fly = slide.querySelector('.lv-flyer img');
+      // Flyer grande (pedido de Cote, 14 dic: «poner los flyers más grandes»): mientras pasa el flyer se quita el título de
+      // arriba y los puntitos, y el flyer ocupa todo el ancho; si es una historia (alto, 9:16), va a pantalla completa con el
+      // QR chico en la esquina (donde hay QR)
+      const lv = $('#lv');
+      lv.classList.toggle('lv-fly', !!fly);
+      lv.classList.remove('lv-fly-alto'); document.body.classList.remove('lv-alto');
       if (fly) {
-        fly.style.maxHeight = `${Math.floor(slide.clientHeight * 0.92)}px`;
+        fly.style.maxHeight = `${Math.floor(slide.clientHeight)}px`;
+        const tall = () => { if (fly.naturalWidth && fly.naturalHeight / fly.naturalWidth >= 1.5 && fly.isConnected) { lv.classList.add('lv-fly-alto'); document.body.classList.add('lv-alto'); } };
+        if (fly.complete) tall(); else fly.onload = tall;
         fly.onerror = () => { const bad = fly.getAttribute('src'); flyers = flyers.filter((f) => f.url !== bad); idx++; paint(); }; // un flyer que no carga se salta
       } else { fit(); setTimeout(fit, 400); } // otra vez cuando ya cargaron las letras
       $('.lv-dots').innerHTML = all.length > 1 ? all.map((_, i) => `<i class="${i === at ? 'on' : ''}"></i>`).join('') : '';
@@ -480,7 +496,12 @@
     };
     const loadCart = async () => { const c = await api('GET', `/api/light/cartelera?local=${v}`).catch(() => null); if (c) cart = c; };
     const loadKar = async () => { const k = await api('GET', `/api/karaoke?local=${v}`).catch(() => null); if (k) kar = k; };
-    const loadFly = async () => { const r = await api('GET', `/api/web/flyers?local=${v}`).catch(() => null); if (r && r.flyers) flyers = r.flyers; };
+    // Primero las historias de los shows de hoy y los próximos días (a pantalla completa; Cote, 14 dic); si no hay, los flyers del Instagram
+    const loadFly = async () => {
+      const h = await api('GET', `/api/historias?local=${v}`).catch(() => null);
+      if (h && h.historias && h.historias.length) { flyers = h.historias; return; }
+      const r = await api('GET', `/api/web/flyers?local=${v}`).catch(() => null); if (r && r.flyers) flyers = r.flyers;
+    };
     loadFly(); // sin esperar: si Instagram demora, la pantalla parte igual
     const tFly = setInterval(loadFly, 10 * 60000);
     await Promise.all([loadCart(), loadKar()]);
@@ -488,7 +509,9 @@
     paint();
     const tSlide = setInterval(() => { idx++; paint(); }, SLIDE_MS);
     const tCart = setInterval(loadCart, 60000);
+    // con el aviso del servidor (la GLOSA recién releída) la cartelera se pide al tiro (Cote, 13 dic)
+    const offAv = window.onAviso ? window.onAviso(loadCart) : () => {};
     const tKar = setInterval(loadKar, 5000);
-    return () => { alive = false; clearInterval(tSlide); clearInterval(tCart); clearInterval(tKar); clearInterval(tFly); window.removeEventListener('resize', fitTop); document.body.classList.remove('full'); };
+    return () => { alive = false; offAv(); clearInterval(tSlide); clearInterval(tCart); clearInterval(tKar); clearInterval(tFly); window.removeEventListener('resize', fitTop); document.body.classList.remove('full', 'lv-alto'); };
   };
 })();

@@ -7,6 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const express = require('express');
 
 const LOCALES = ['MK', 'TOB', 'FRIDA'];
 const NOMBRE_LOCAL = { MK: 'Mercado Kennedy', TOB: 'Tobalaba', FRIDA: 'Frida Kahlo' };
@@ -45,10 +46,12 @@ const addDays = (f, n) => { const x = parse(f); const t = new Date(Date.UTC(x.y,
 const semana = (f) => { const x = parse(f); return addDays(f, -((x.wd + 6) % 7)); };
 const cerradoFijo = (f) => { const x = parse(f); return CERRADOS.includes(`${x.d}-${x.m}`); };
 
-module.exports = function programacion({ app, dir }) {
+module.exports = function programacion({ app, dir, glosaShows = null, alEnviarGlosa = () => {} }) {
   const FILE = process.env.PROG_FILE || path.join(dir, 'programacion.json');
   let P = {};
   try { P = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { /* primera vez */ }
+  // Foto del último envío de cada mes: la de la GLOSA de verdad o, con la «GLOSA de prueba» activa, la de la copia
+  function fotosGlosa() { if (P.glosa.prueba && P.glosa.prueba.activa && P.glosa.prueba.url) return (P.glosa.prueba.enviado ||= {}); return (P.glosa.enviado ||= {}); }
   P.ajustes ||= {}; P.dias ||= {}; P.personas ||= []; P.tarifas ||= []; P.horarios ||= {}; P.glosa ||= {}; P.asist ||= {};
   // Semana tipo (criterio de noviembre que dijo Cote, 23 nov): con qué se prellena cada día y local. Cote la confirma o
   // la cambia al empezar cada mes. Solo nombres cortos; los montos nunca van aquí.
@@ -136,6 +139,11 @@ module.exports = function programacion({ app, dir }) {
       if (s >= score) { score = s; best = t; }
     }
     return best ? Number(best.monto) || 0 : null;
+  }
+  // Solo una tarifa propia de esa persona, en ese local y ese día de la semana (para los turnos extra)
+  function tarifaExacta(codigo, rol, local, wd) {
+    const t = P.tarifas.find((x) => x.rol === rol && x.persona === codigo && x.local === local && String(x.dia) === String(wd));
+    return t ? Number(t.monto) || 0 : null;
   }
 
   // ---------- Celdas (un local en una fecha) ----------
@@ -313,8 +321,9 @@ module.exports = function programacion({ app, dir }) {
       const extra = EXTRAS.includes(r);
       // Fer entre paréntesis, en cualquier puesto, es parte de su contrato: no se paga aparte (Cote, 1 dic)
       if (extra && cod === 'FER') continue;
-      // El turno extra no usa tarifa: siempre el monto que escribe Cote
-      const monto = fijo != null ? fijo : extra ? null : tarifa(cod, ROL_TARIFA[r], l, wd);
+      // El turno extra no usa tarifa: siempre el monto que escribe Cote, salvo una tarifa exacta de esa persona, ese local
+      // y ese día (Cote, 11 dic: Nico, DJ de medio turno los jueves en Kennedy, va entre paréntesis y cobra lo mismo siempre)
+      const monto = fijo != null ? fijo : extra ? tarifaExacta(cod, ROL_TARIFA[r], l, wd) : tarifa(cod, ROL_TARIFA[r], l, wd);
       // Quien está en entretención y en cámara (Andrés en Tobalaba, que anima y graba) se paga una vez, salvo que su
       // cámara tenga monto o tarifa propia (Guille en Tobalaba: entretención y cámara, Cote, 23 nov)
       if (!extra && r !== 'editor' && vistos.has(cod) && monto == null) continue;
@@ -421,6 +430,7 @@ module.exports = function programacion({ app, dir }) {
     return '';
   };
   const RE_DIA = /^\(?\s*(jue|vie|vier|sab|sáb|dom)[a-zé]*\.?\s+(\d{1,2})(?:\s+([a-zé]{3})[a-zé]*)?\s*\)?\s*$/i;
+  const RE_OTRO_DIA = /^\(?\s*(lun|mar|mi[eé])[a-zé]*\.?\s+(\d{1,2})(?:\s+([a-zé]{3})[a-zé]*)?\s*\)?\s*$/i;
   function fechaDe(match, y, m) {
     const d = Number(match[2]);
     let mm = m; let yy = y;
@@ -431,13 +441,33 @@ module.exports = function programacion({ app, dir }) {
     return ymd(yy, mm, d);
   }
   const unLocal = (f) => { const ls = LOCALES.filter((l) => abreDefault(f, l)); return ls.length === 1 ? ls[0] : ''; };
-  function leerTurnos(texto, y, m, cada) {
+  // Días que la nota marca «Cerrado» (Cote, 11 dic: «Si… dice cerrado, es porque no se va a abrir… hay que borrar el
+  // presupuesto de ese día, hay que borrar todas las personas»): «MK: Cerrado» bajo un día cierra ese local; una línea
+  // como «‼️ Jue 24 y Vier 25 Cerrado» cierra esos días en todos los locales
+  const RE_DIAS = /(jue|vie|vier|sab|sáb|dom)[a-zé]*\.?\s+(\d{1,2})\b/gi;
+  function cierresDe(s, fecha, y, m, cerrar) {
+    // Una línea que nombra días los cierra en todos los locales (en la nota de diciembre venía bajo «Frida:»)
+    const ds = [...s.matchAll(RE_DIAS)].map((d) => Number(d[2])).filter((d) => d >= 1 && d <= 31);
+    if (ds.length) { for (const d of ds) cerrar(ymd(y, m, d), null); return; }
+    const x = s.match(/^([^:]+):\s*(.+)$/);
+    const local = x ? LOC_ETQ(x[1]) : '';
+    // «MK: Cerrado» bajo un día; una línea sin día ni local (por ejemplo «Lunes a miércoles cerrado») no cierra nada
+    if (local && fecha && /^\W*cerrad/i.test(x[2])) cerrar(fecha, local);
+  }
+  // Las notas con lista de checks llegan del atajo como «- [x] Frida: Nico - Kony» o «- [ ] Vier 13» (Cote, 11 dic):
+  // el check se quita antes de leer la línea
+  const sinCheck = (s) => String(s).replace(/^\s*(?:[-*•]\s*)?\[[ xX✓✔]?\]\s*/, '');
+  function leerTurnos(texto, y, m, cada, cerrar) {
     let fecha = null;
     for (const raw of String(texto || '').split('\n')) {
-      const s = raw.trim();
+      const s = sinCheck(raw).trim();
+      if (/cerrad/i.test(s) && cerrar && !RE_DIA.test(s)) { cierresDe(s, fecha, y, m, cerrar); continue; }
       if (!s || /^\d{1,2}\s+turnos/i.test(s)) continue;
       const d = s.match(RE_DIA);
       if (d) { fecha = fechaDe(d, y, m); continue; }
+      // Un día de lunes a miércoles (los eventos, como el lunes 7 de diciembre) no es de Programación: sus líneas no se
+      // cargan y no quedan pegadas al día anterior (Duet, 11 dic: el evento del lunes 7 cayó en el domingo 6 en Frida)
+      if (RE_OTRO_DIA.test(s)) { fecha = null; continue; }
       if (!fecha) continue;
       const x = s.match(/^([^:]+):\s*(.+)$/);
       const local = x ? LOC_ETQ(x[1]) : unLocal(fecha);
@@ -488,18 +518,21 @@ module.exports = function programacion({ app, dir }) {
     const { y, m } = mesDe(b.mes);
     const tocadas = new Set();
     const cel = (f, l) => { P.dias[f] ||= {}; P.dias[f][l] ||= {}; tocadas.add(`${f}|${l}`); return P.dias[f][l]; };
+    const cierres = new Set();
+    const cierra = (f, l) => { if (f.slice(0, 7) !== `${y}-${pad(m)}`) return; for (const x of l ? [l] : LOCALES) cierres.add(`${f}|${x}`); };
     // Cartelera: horarios y shows
     if (b.cartelera) {
       let local = ''; let horario = null; let enShows = false;
       const cerrar = () => { if (local && horario && horario.some(Boolean)) P.horarios[local] = horario.join('\n').trim(); horario = null; };
-      for (const raw of String(b.cartelera).split('\n')) {
-        const s = raw.trim();
+      for (const raw0 of String(b.cartelera).split('\n')) {
+        const raw = sinCheck(raw0); const s = raw.trim();
         if (/^\d{1,2}\s+CARTELERA/i.test(s)) continue;
         const enc = s.match(/^(MERCADO KENNEDY|KENNEDY|TOBALABA|FRIDA KAHLO|FRIDA)\s+([A-ZÉ]+)$/);
         if (enc && MESES.includes(plain(enc[2]))) { cerrar(); local = LOC_ETQ(enc[1]); horario = []; enShows = false; continue; }
         if (!local) continue;
         if (/^Registros en:/i.test(s)) continue;
         const sh = s.match(/^(jue|vie|vier|sab|sáb|dom)[a-zé]*\.?\s+(\d{1,2})\s+-\s+(.+)$/i);
+        if (sh && /^\W*cerrad/i.test(sh[3].trim())) { cierra(ymd(y, m, Number(sh[2])), local); continue; }
         if (sh) {
           if (!enShows) { horario = null; enShows = true; }
           const f = ymd(y, m, Number(sh[2]));
@@ -520,10 +553,10 @@ module.exports = function programacion({ app, dir }) {
         c.dj = x ? x[1] : ps[0]; if (x) c.extra = x[2]; else delete c.extra;
         if (ps[1]) c.cantante = ps[1]; else delete c.cantante;
         if (ps[2]) c.animador = ps[2]; else delete c.animador;
-      });
+      }, cierra);
     }
     if (b.camaras) {
-      const [cams, edis] = String(b.camaras).split(/^\s*editores[^\n]*$/im);
+      const [cams, edis] = String(b.camaras).split(/^\s*(?:[-*•]\s*)?(?:\[[ xX✓✔]?\]\s*)?editores[^\n]*$/im);
       leerTurnos(cams, y, m, (f, l, t) => {
         const c = cel(f, l); c.abierto = true;
         const x = t.match(/\(([^)]*\d[^)]*)\)\s*$/); // el horario lleva números; un nombre entre paréntesis es turno extra
@@ -531,9 +564,11 @@ module.exports = function programacion({ app, dir }) {
         const ps = t.split(/\s+-\s+/).map((s) => s.trim()).filter(Boolean);
         delete c.camHx; delete c.camVx;
         if (ps.length >= 2) { c.camH = ps[0]; c.camV = ps[1]; } else { delete c.camH; c.camV = ps[0]; }
-      });
-      if (edis) leerTurnos(edis, y, m, (f, l, t) => { const c = cel(f, l); c.abierto = true; c.editor = t.trim(); });
+      }, cierra);
+      if (edis) leerTurnos(edis, y, m, (f, l, t) => { const c = cel(f, l); c.abierto = true; c.editor = t.trim(); }, cierra);
     }
+    // Cerrado gana: sin personas, sin show y sin presupuesto ese día (respuesta de Cote, 11 dic)
+    for (const k of cierres) { const [f, l] = k.split('|'); P.dias[f] ||= {}; P.dias[f][l] = { abierto: false }; tocadas.add(k); }
     for (const k of tocadas) { const [f, l] = k.split('|'); setCelda(f, l, P.dias[f][l]); }
     // Bloque de TURNOS: aprende las tarifas (persona, rol, local y día) y los códigos de la GLOSA
     let aprendidas = 0;
@@ -748,7 +783,22 @@ module.exports = function programacion({ app, dir }) {
       persona: t.persona === '*' ? '*' : plain(t.persona).slice(0, 40), rol: ['ent', 'cam', 'edi'].includes(t.rol) ? t.rol : 'ent',
       local: LOCALES.includes(t.local) ? t.local : '*', dia: ['0', '4', '5', '6'].includes(String(t.dia)) ? String(t.dia) : '*', monto: Math.max(0, Math.round(Number(t.monto) || 0)),
     })).filter((t) => t.persona);
-    save(); res.json({ ok: true, tarifas: P.tarifas });
+    save();
+    // Al guardar una tarifa, los montos que cambian se envían solos a la GLOSA (Cote, 11 dic: Nico los jueves en Kennedy),
+    // del mes en curso en adelante y solo de meses ya enviados; con más de 5 cambios se frena, como el atajo
+    const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santiago' }).slice(0, 7);
+    const meses = Object.keys(fotosGlosa()).filter((k) => /^\d{4}-\d{2}$/.test(k) && k >= hoy).sort();
+    const cola = []; const txt = [];
+    for (const k of meses) {
+      const { y, m } = mesDe(k);
+      const n = cambiosMes(y, m).lista.length;
+      if (!n) continue;
+      const nombre = `${titulo(MESES[m - 1])} ${y}`;
+      if (n > FRENO) txt.push(`${nombre}: ${n} cambios; como son más de ${FRENO}, no los envié: revísalos en la pestaña GLOSA.`);
+      else { cola.push({ y, m, nombre, n }); txt.push(`${nombre}: envío ${n} ${n === 1 ? 'cambio' : 'cambios'} a la GLOSA.`); }
+    }
+    if (cola.length && GLOSA_URL()) enviarCola(cola);
+    res.json({ ok: true, tarifas: P.tarifas, glosa: GLOSA_URL() ? txt.join(' ') : '' });
   });
   app.post('/api/prog/horarios', auth, (req, res) => {
     const b = req.body || {};
@@ -808,7 +858,7 @@ module.exports = function programacion({ app, dir }) {
     const personas = Object.values(pers).map((q) => ({ nombre: q.nombre, dias: q.dias.size, turnos: q.turnos, locales: [...q.locales], roles: [...q.roles] })).sort((a, b) => b.dias - a.dias || a.nombre.localeCompare(b.nombre));
     // Qué cambió desde el último envío, en palabras (sin montos)
     const mes = `${y}-${pad(m)}`;
-    const antes = (P.glosa.enviado || {})[mes];
+    const antes = fotosGlosa()[mes];
     let cambios = null;
     if (antes) {
       const ahora = fotoMes(y, m); cambios = [];
@@ -822,12 +872,6 @@ module.exports = function programacion({ app, dir }) {
           const cambio = (g1[k] || []).filter((cod) => (antes.personas[`${k.split('|').slice(0, 2).join('|')}|${cod}|${area}`] || 0) !== (ahora.personas[`${k.split('|').slice(0, 2).join('|')}|${cod}|${area}`] || 0));
           if (cambio.length) cambios.push({ fecha: f, local: l, dia: diaTxt(f), etq: NOMBRE_LOCAL[l], texto: `${AREA_PAL[area] || area}: cambió el monto de ${cambio.map(nombreDe).join(', ')}` });
         }
-      }
-      for (const k of new Set([...Object.keys(antes.shows), ...Object.keys(ahora.shows)])) {
-        const s0 = antes.shows[k] || {}; const s1 = ahora.shows[k] || {};
-        const [d, l] = k.split('|'); const f = ymd(y, m, Number(d));
-        if ((s0.nombre || '') !== (s1.nombre || '')) cambios.push({ fecha: f, local: l, dia: diaTxt(f), etq: NOMBRE_LOCAL[l], texto: `show: ${s0.nombre || '—'} → ${s1.nombre || 'sin show'}` });
-        else if ((s0.monto ?? null) !== (s1.monto ?? null)) cambios.push({ fecha: f, local: l, dia: diaTxt(f), etq: NOMBRE_LOCAL[l], texto: 'show: cambió el monto' });
       }
       for (const k of new Set([...Object.keys(antes.ppto), ...Object.keys(ahora.ppto)])) {
         const p0 = antes.ppto[k] || {}; const p1 = ahora.ppto[k] || {};
@@ -843,7 +887,7 @@ module.exports = function programacion({ app, dir }) {
     const out = [];
     for (const { fecha } of fechasMes(y, m)) for (const l of LOCALES) {
       if (!abierto(fecha, l)) continue;
-      for (const p of pagos(fecha, l)) if (p.extra && p.falta) out.push({ fecha, local: l, rol: p.rol, nombre: p.nombre, dia: diaTxt(fecha), etq: NOMBRE_LOCAL[l], puesto: ROL_TXT[p.rol].replace(/ \(extra\)/, '') });
+      for (const p of pagos(fecha, l)) if (p.extra && p.falta) out.push({ fecha, local: l, rol: p.rol, nombre: p.nombre, codigo: p.codigo, area: AREA[p.rol], dia: diaTxt(fecha), etq: NOMBRE_LOCAL[l], puesto: ROL_TXT[p.rol].replace(/ \(extra\)/, '') });
     }
     return out;
   }
@@ -878,7 +922,6 @@ module.exports = function programacion({ app, dir }) {
         const partes = [];
         if (soloG.length) partes.push(`solo en la GLOSA: ${soloG.map(nombreDe).join(', ')}`);
         if (soloA.length) partes.push(`solo en la plataforma: ${soloA.map(nombreDe).join(', ')}`);
-        if (plain(x.show) !== plain(z.show)) partes.push(`show en la GLOSA: ${x.show || '—'} · en la plataforma: ${z.show || '—'}`);
         if (partes.length) dif.push({ fecha: f, local: l, dia: diaTxt(f), etq: NOMBRE_LOCAL[l], texto: partes.join(' · ') });
       }
       dif.sort((p, q) => p.fecha.localeCompare(q.fecha) || LOCALES.indexOf(p.local) - LOCALES.indexOf(q.local));
@@ -947,7 +990,24 @@ module.exports = function programacion({ app, dir }) {
     if (url && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) return fail(res, 400, 'La dirección debe ser la de la aplicación web del script (termina en /exec)');
     P.glosa.url = url; save(); res.json({ ok: true, url });
   });
-  const GLOSA_URL = () => process.env.PROG_GLOSA_TEST_URL || P.glosa.url;
+  // «GLOSA de prueba» (Cote, 11 dic: probar con la planilla de noviembre): con la prueba activa, todo lo que se envía va a
+  // la aplicación web de una COPIA de la GLOSA, con su propia foto del último envío, y el atajo acepta meses pasados (los
+  // que se marcaron «al día» en la prueba). La GLOSA de verdad no se toca mientras la prueba esté activa.
+  P.glosa.prueba ||= {};
+  const enPrueba = () => Boolean(P.glosa.prueba.activa && P.glosa.prueba.url);
+  const GLOSA_URL = () => (enPrueba() ? P.glosa.prueba.url : process.env.PROG_GLOSA_TEST_URL || P.glosa.url);
+  app.post('/api/prog/glosa/prueba', auth, (req, res) => {
+    const b = req.body || {};
+    if (b.url != null) {
+      const url = String(b.url || '').trim();
+      const ok = !url || /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url) || (process.env.PROG_GLOSA_TEST_URL && /^http:\/\/127\.0\.0\.1:\d+\//.test(url));
+      if (!ok) return fail(res, 400, 'La dirección debe ser la de la aplicación web del script de la copia (termina en /exec)');
+      if (url && url === P.glosa.url) return fail(res, 400, 'Esa es la dirección de la GLOSA de verdad: para la prueba va la de la copia');
+      P.glosa.prueba.url = url;
+    }
+    if (b.activa != null) P.glosa.prueba.activa = Boolean(b.activa) && Boolean(P.glosa.prueba.url);
+    save(); res.json({ ok: true, prueba: { url: P.glosa.prueba.url || '', activa: enPrueba() } });
+  });
   let envio = null; // envío en curso o el último
   // ---------- Enviar solo los cambios (Cote, 27 nov: «subir eso y que detecte los cambios que hubo… y simplemente aplique
   // ese cambio sobre la planilla, sin tener que cargarla entera») ----------
@@ -961,16 +1021,21 @@ module.exports = function programacion({ app, dir }) {
       if (!/^\d+$/.test(f[0] || '')) continue;
       const k = `${f[0]}|${f[1]}`;
       ppto[k] ||= { activo: true, banda: false };
-      if (f[2] === 'SHOW') { shows[k] = { nombre: f[3], monto: null }; if (f[4] === 'BANDA') ppto[k].banda = true; }
+      if (f[2] === 'SHOW' && f[4] === 'BANDA') ppto[k].banda = true;
     }
-    for (const x of a.shows) { const k = `${x.dia}|${x.local}`; if (shows[k]) shows[k].monto = x.monto; }
+    // Manda la nota (Cote, 11 dic): el nombre de cada show va a la GLOSA y, entre paréntesis, a quién se le transfiere cuando
+    // no es el artista (Cote, 11 dic: «la transferencia se realiza a Azúcar Producciones… tendría que estar entre paréntesis»)
+    for (const { fecha } of fechasMes(y, m)) for (const l of LOCALES) {
+      const c = celda(fecha, l);
+      if (abierto(fecha, l) && !showVacio(c.show)) shows[`${parse(fecha).d}|${l}`] = showGlosaPago(c.show, l).toUpperCase();
+    }
     return { a, personas, shows, ppto };
   }
   const AREA_TXT = { dj: 'DJ', ent: 'entretención', camH: 'cámara en vivo', camV: 'cámara vertical', edi: 'edición' };
   const plata = (n) => `$${Number(n || 0).toLocaleString('es-CL')}`;
   function cambiosMes(y, m) {
     const mes = `${y}-${pad(m)}`;
-    const antes = (P.glosa.enviado || {})[mes];
+    const antes = fotosGlosa()[mes];
     const ahora = fotoMes(y, m);
     if (!antes) return { sinFoto: true, ahora };
     const dia = (d) => { const f = ymd(y, m, Number(d)); return `${DIA_TURNO[parse(f).wd]} ${Number(d)}`; };
@@ -988,29 +1053,43 @@ module.exports = function programacion({ app, dir }) {
     for (const g of Object.keys(grupo)) {
       const [d, l, cod] = g.split('|');
       const areas = new Set(todasP.filter((k) => k.startsWith(`${g}|`)).map((k) => k.split('|')[3]));
-      for (const area of areas) personas.push({ dia: Number(d), local: l, codigo: cod, area, monto: ahora.personas[`${g}|${area}`] || 0 });
+      for (const area of areas) personas.push({ dia: Number(d), local: l, codigo: cod, area, monto: ahora.personas[`${g}|${area}`] || 0, antes: antes.personas[`${g}|${area}`] || 0 });
     }
-    for (const k of new Set([...Object.keys(antes.shows), ...Object.keys(ahora.shows)])) {
-      const s0 = antes.shows[k] || {}; const s1 = ahora.shows[k] || {};
-      if ((s0.nombre || '') === (s1.nombre || '') && (s0.monto ?? null) === (s1.monto ?? null)) continue;
-      const [d, l] = k.split('|');
-      lista.push(`${dia(d)} · ${ETQ[l]} · show: ${s0.nombre || '—'}${s0.monto != null ? ` ${plata(s0.monto)}` : ''} → ${s1.nombre || 'sin show'}${s1.monto != null ? ` ${plata(s1.monto)}` : ''}`);
-      shows.push({ dia: Number(d), local: l, nombre: s1.nombre || '', monto: s1.monto ?? null });
+    // Lo que cambió en una nota del atajo se manda aunque la foto diga que ya estaba (ver soloLoCambiado)
+    const fz = (P.atajo && P.atajo.forzar && P.atajo.forzar[mes]) || { personas: [], shows: [] };
+    for (const k of fz.personas) {
+      const [d, l, cod, area] = k.split('|');
+      const g = `${d}|${l}|${cod}`;
+      if (grupo[g]) continue;
+      grupo[g] = true;
+      const v1 = ahora.personas[k] || 0;
+      lista.push(`${dia(d)} · ${ETQ[l]} · ${cod} (${AREA_TXT[area] || area}): cambió en la nota → ${v1 ? plata(v1) : 'sin turno'}`);
+      const areas = new Set([...todasP, ...fz.personas].filter((x) => x.startsWith(`${g}|`)).map((x) => x.split('|')[3]));
+      for (const a2 of areas) personas.push({ dia: Number(d), local: l, codigo: cod, area: a2, monto: ahora.personas[`${g}|${a2}`] || 0, antes: antes.personas[`${g}|${a2}`] || 0 });
     }
     for (const k of new Set([...Object.keys(antes.ppto), ...Object.keys(ahora.ppto)])) {
       const p0 = antes.ppto[k] || { activo: false, banda: false }; const p1 = ahora.ppto[k] || { activo: false, banda: false };
       if (p0.activo === p1.activo && p0.banda === p1.banda) continue;
       const [d, l] = k.split('|');
       lista.push(`${dia(d)} · ${ETQ[l]} · presupuesto: ${!p1.activo ? 'sin actividad (queda en cero)' : p1.banda ? 'con banda tributo (+$35.000)' : 'con actividad'}`);
-      presupuesto.push({ dia: Number(d), local: l, activo: p1.activo, banda: p1.banda });
+      presupuesto.push({ dia: Number(d), local: l, activo: p1.activo, banda: p1.banda, antes: { activo: Boolean(p0.activo), banda: Boolean(p0.banda) } });
+    }
+    for (const k of new Set([...Object.keys(antes.shows || {}), ...Object.keys(ahora.shows), ...fz.shows])) {
+      const s0 = (antes.shows || {})[k] || ''; const s1 = ahora.shows[k] || '';
+      if (s0 === s1 && !fz.shows.includes(k)) continue;
+      const [d, l] = k.split('|');
+      lista.push(s0 === s1 ? `${dia(d)} · ${ETQ[l]} · show: cambió en la nota → ${s1 || 'sin show'}` : `${dia(d)} · ${ETQ[l]} · show: ${s0 || '—'} → ${s1 || 'sin show'}`);
+      shows.push({ dia: Number(d), local: l, nombre: s1, antes: s0 });
     }
     return { lista, personas, shows, presupuesto, ahora };
   }
-  const guardarFoto = (mes, f) => { P.glosa.enviado ||= {}; P.glosa.enviado[mes] = { personas: f.personas, shows: f.shows, ppto: f.ppto }; };
+  const guardarFoto = (mes, f) => { fotosGlosa()[mes] = { personas: f.personas, shows: f.shows, ppto: f.ppto, conShows: true }; };
   // La GLOSA ya está al día (por ejemplo, Cote la arregló a mano): se toma lo de la plataforma como punto de partida, sin enviar nada
   app.post('/api/prog/glosa/base', auth, (req, res) => {
     const { y, m } = mesDe((req.body || {}).mes);
-    guardarFoto(`${y}-${pad(m)}`, fotoMes(y, m)); save();
+    guardarFoto(`${y}-${pad(m)}`, fotoMes(y, m));
+    if (P.atajo && P.atajo.forzar) delete P.atajo.forzar[`${y}-${pad(m)}`];
+    save();
     res.json({ ok: true });
   });
   app.get('/api/prog/glosa/cambios', auth, (req, res) => {
@@ -1019,36 +1098,531 @@ module.exports = function programacion({ app, dir }) {
     if (c.sinFoto) return res.json({ sinFoto: true });
     res.json({ lista: c.lista });
   });
-  app.post('/api/prog/glosa/enviar', auth, (req, res) => {
-    if (!GLOSA_URL()) return fail(res, 400, 'Primero conecta la GLOSA');
-    if (envio && envio.estado === 'enviando') return res.json(envio);
-    const b = req.body || {};
-    const { y, m } = mesDe(b.mes);
-    const solo = Boolean(b.soloCambios);
-    // Ningún turno extra sale a la GLOSA sin su monto (Cote, 28 nov): se detiene y se pregunta
+  // Envía un mes a la GLOSA (completo o solo los cambios). Lo usan el botón de la pestaña GLOSA y el atajo de las notas.
+  // Devuelve { code, body }: con code 200, body es el envío en curso; si no, el motivo.
+  // Aviso de los turnos extra que no se enviaron por no tener monto (Cote, 11 dic: «aviso nombrando persona, día y local»)
+  const avisoExtras = (xs) => (xs.length ? `No envié ${xs.map((e) => `el turno extra de ${e.nombre}, ${e.dia} en ${e.etq}`).join('; ')}: falta el monto entre paréntesis.` : '');
+  function lanzarEnvio(y, m, solo, llenarOpt, origen, saltarExtras) {
+    if (!GLOSA_URL()) return { code: 400, body: { error: 'Primero conecta la GLOSA' } };
+    if (envio && envio.estado === 'enviando') return { code: 200, body: envio };
+    // Ningún turno extra sale a la GLOSA sin su monto (Cote, 28 nov): se detiene y se pregunta. El atajo (Cote, 11 dic:
+    // «necesito que esto sea automático») envía igual lo demás y deja fuera solo esos turnos extra, con aviso
     const sinMonto = extrasSinMonto(y, m);
-    if (sinMonto.length) return res.status(409).json({ error: `Falta el monto de ${sinMonto.length} ${sinMonto.length === 1 ? 'turno extra' : 'turnos extra'} entre paréntesis`, faltanExtras: sinMonto });
+    const saltar = Boolean(saltarExtras && sinMonto.length);
+    if (sinMonto.length && !saltar) return { code: 409, body: { error: `Falta el monto de ${sinMonto.length} ${sinMonto.length === 1 ? 'turno extra' : 'turnos extra'} entre paréntesis`, faltanExtras: sinMonto } };
     const c = solo ? cambiosMes(y, m) : null;
-    if (solo && c.sinFoto) return fail(res, 400, 'Todavía no hay un envío completo de este mes con la plataforma: primero usa «Enviar y llenar el mes».');
-    if (solo && !c.lista.length) return fail(res, 400, 'No hay cambios desde el último envío.');
+    if (solo && c.sinFoto) return { code: 400, body: { error: 'Todavía no hay un envío completo de este mes con la plataforma: primero usa «Enviar y llenar el mes».' } };
+    if (saltar && solo) {
+      const fuera = new Set(sinMonto.map((e) => `${parse(e.fecha).d}|${e.local}|${e.codigo}|${e.area}`));
+      c.personas = c.personas.filter((x) => !fuera.has(`${x.dia}|${x.local}|${x.codigo}|${x.area}`));
+      if (!c.personas.length && !c.shows.length && !c.presupuesto.length) c.lista = [];
+    }
+    const xAviso = saltar ? avisoExtras(sinMonto) : '';
+    if (solo && !c.lista.length) return { code: 400, body: { error: 'No hay cambios desde el último envío.', sinCambios: true, avisoExtras: xAviso } };
     const foto = solo ? c.ahora : fotoMes(y, m);
     const a = foto.a;
-    envio = { estado: 'enviando', mes: a.mes, desde: Date.now(), solo, cambios: solo ? c.lista.length : 0 };
-    const datos = { clave: P.glosa.clave, pestana: a.pestana, anterior: a.anterior, b8: a.b8, filas: a.filas, detalle: a.detalle, shows: a.shows, bloques: a.bloques, mes: a.mesNum, anio: a.anio, llenar: !solo && b.llenar !== false };
-    // Un script anterior no conoce «cambios» y, con llenar en falso, solo reescribe la hoja TURNOS: no pisa nada
+    const prueba = enPrueba();
+    envio = { estado: 'enviando', mes: a.mes, desde: Date.now(), solo, cambios: solo ? c.lista.length : 0, prueba };
+    // Manda la nota (Cote, 11 dic): la fila SHOW lleva el nombre del show con quien cobra entre paréntesis (sin el monto,
+    // que escribe Cote a mano) y marca el día con actividad y la batería (BANDA)
+    const filas = a.filas.map((f) => {
+      if (String(f[2]).toUpperCase() !== 'SHOW') return f;
+      const l = LOC_ETQ(f[1]); const sh = celda(ymd(y, m, Number(f[0])), l).show;
+      return [f[0], f[1], 'SHOW', sh ? showGlosaPago(sh, l).toUpperCase() : '', ...f.slice(4)];
+    });
+    const datos = { clave: P.glosa.clave, pestana: a.pestana, anterior: a.anterior, b8: a.b8, filas, detalle: a.detalle, shows: [], bloques: a.bloques, mes: a.mesNum, anio: a.anio, llenar: !solo && llenarOpt !== false, origen: origen || 'Programación' };
     if (solo) datos.cambios = { personas: c.personas, shows: c.shows, presupuesto: c.presupuesto };
-    fetch(GLOSA_URL(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos), redirect: 'follow', signal: AbortSignal.timeout(6 * 60e3) })
+    // Manda la nota (Cote, 11 dic): solo se envía con el script versión 15, que escribe solo lo que cambió y lo anota en la
+    // hoja CAMBIOS. Uno anterior no escribiría los shows o no dejaría el registro: se revisa la versión antes
+    const version = fetch(`${GLOSA_URL()}?clave=${encodeURIComponent(P.glosa.clave)}`, { redirect: 'follow', signal: AbortSignal.timeout(60e3) })
+      .then((r) => r.text()).then((t) => {
+        let j; try { j = JSON.parse(t); } catch { throw new Error('La GLOSA no respondió como se esperaba (revisa que el script esté publicado como aplicación web)'); }
+        if (j.error) throw new Error(j.error);
+        if (!(Number(j.version) >= 15)) throw new Error(`No se envió nada: el script de la ${prueba ? 'copia de la GLOSA' : 'GLOSA'} es una versión anterior. Actualiza el script (pestaña GLOSA, «Copiar el script», versión 15) y vuelve a intentar.`);
+      });
+    version.then(() => fetch(GLOSA_URL(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos), redirect: 'follow', signal: AbortSignal.timeout(6 * 60e3) }))
       .then((r) => r.text()).then((t) => {
         let j; try { j = JSON.parse(t); } catch { throw new Error('La GLOSA no respondió como se esperaba (revisa que el script esté publicado como aplicación web)'); }
         if (j.error) throw new Error(j.error);
         const viejo = !(Number(j.version) >= 12);
         if (solo && viejo) throw new Error('El script de la GLOSA es una versión anterior y no sabe aplicar solo los cambios: no se cambió nada. Actualiza el script (pestaña GLOSA, «Actualizar el script») y vuelve a intentar.');
         guardarFoto(a.mes, foto);
-        envio = { estado: 'listo', mes: a.mes, a: Date.now(), solo, cambios: solo ? c.lista.length : 0, creada: Boolean(j.creada), aviso: [j.aviso || '', viejo ? 'El script de la GLOSA es una versión anterior: le faltan los últimos cambios (por ejemplo, enviar solo los cambios). Actualiza el script (pestaña GLOSA, «Actualizar el script»).' : ''].filter(Boolean).join(' ') };
+        if (P.atajo && P.atajo.forzar) delete P.atajo.forzar[a.mes];
+        envio = { estado: 'listo', mes: a.mes, a: Date.now(), solo, prueba, cambios: solo ? c.lista.length : 0, creada: Boolean(j.creada), aviso: [j.aviso || '', xAviso, viejo ? 'El script de la GLOSA es una versión anterior: le faltan los últimos cambios (por ejemplo, enviar solo los cambios). Actualiza el script (pestaña GLOSA, «Actualizar el script»).' : ''].filter(Boolean).join(' ') };
+        // La GLOSA de verdad cambió: la Sala la vuelve a leer al tiro para que los GC lo muestren en segundos (Cote, 13 dic:
+        // «quiero que los cambios que se hagan en la glosa lleguen al GC inmediatamente»)
+        if (!prueba) { try { alEnviarGlosa(); } catch (e) { /* las pantallas igual la releen solas */ } }
       })
-      .catch((e) => { envio = { estado: 'error', mes: a.mes, a: Date.now(), solo, error: clean(e && e.message, 300) || 'No se pudo enviar' }; })
+      .catch((e) => { envio = { estado: 'error', mes: a.mes, a: Date.now(), solo, prueba, error: clean(e && e.message, 300) || 'No se pudo enviar' }; })
       .finally(() => { P.glosa.ultimo = envio; save(); });
-    res.json(envio);
+    return { code: 200, body: envio };
+  }
+  app.post('/api/prog/glosa/enviar', auth, (req, res) => {
+    const b = req.body || {};
+    const { y, m } = mesDe(b.mes);
+    const r = lanzarEnvio(y, m, Boolean(b.soloCambios), b.llenar);
+    res.status(r.code).json(r.body);
+  });
+  // ---------- Atajo del iPhone (pedido de Cote, 10 dic: «si yo cambiara algo en este texto de blog de notas,
+  // automáticamente el programa actualiza el script e inmediatamente llega a la glosa y se arregla») ----------
+  // El atajo junta las notas de Cote («12 cartelera de diciembre 2026», «12 turnos entretención…», «12 turnos cámara y
+  // edición…») y las manda aquí con una clave propia del atajo (se genera sola y se ve en la pestaña GLOSA; nunca va en el
+  // repositorio). Se carga lo que cambió (meses de este en adelante) y manda la nota, en turnos y shows (Cote, 11 dic): se
+  // envían solo los cambios (script v15, que los anota en la hoja CAMBIOS). Freno (Cote, 11 dic: «si hay más de dos
+  // cambios, me tienes que avisar»): con más de 2 cambios en un mes, o un mes nuevo, no se envía solo; queda pendiente
+  // y Cote lo confirma en la pestaña GLOSA («Enviar los cambios pendientes»).
+  P.atajo ||= {};
+  if (!P.atajo.clave) { P.atajo.clave = crypto.randomBytes(16).toString('hex'); save(); }
+  function partirNotas(texto) {
+    const notas = []; let cur = null;
+    for (const raw of String(texto || '').replace(/\r/g, '').split('\n')) {
+      const s = sinCheck(raw).trim();
+      const t = s.match(/^(\d{1,2})\s+(cartelera|turnos)\b(.*)$/i);
+      if (t && Number(t[1]) >= 1 && Number(t[1]) <= 12) {
+        const resto = plain(t[3]);
+        const tipo = /^CARTELERA$/i.test(t[2]) ? 'cartelera' : /ENTRETEN/.test(resto) ? 'entretencion' : /CAM|EDIT/.test(resto) ? 'camaras' : '';
+        const yy = (resto.match(/(\d{4}|\d{2})\s*$/) || [])[1];
+        cur = tipo ? { tipo, m: Number(t[1]), y: yy ? (yy.length === 2 ? 2000 + Number(yy) : Number(yy)) : 0, lineas: [raw] } : null;
+        if (cur) notas.push(cur);
+        continue;
+      }
+      if (/^textos\s+publicaciones/i.test(s)) { cur = null; continue; } // esa nota no es de turnos
+      if (cur) cur.lineas.push(raw);
+    }
+    return notas;
+  }
+  const esperarEnvio = async () => { for (let i = 0; i < 400 && envio && envio.estado === 'enviando'; i++) await new Promise((r) => setTimeout(r, 1000)); };
+  const diffCeldas = (a0, a1) => Object.keys(a0).filter((k) => Object.keys(CAMPO_TXT).some((c) => (a0[k][c] || '') !== (a1[k][c] || ''))).length;
+  // Cuántos cambios hizo Cote en la nota, como él los cuenta (11 dic: «Andrés… lo tuve que cambiar y puse a Dana. Y en
+  // vez de Oscar en otro local, puse a Nico» son 2): uno por puesto cambiado; abrir o cerrar un día cuenta como uno
+  const contarCambios = (a0, a1) => Object.keys(a0).reduce((n, k) => {
+    if ((a0[k].abierto || '') !== (a1[k].abierto || '')) return n + 1;
+    return n + Object.keys(CAMPO_TXT).filter((c) => (a0[k][c] || '') !== (a1[k][c] || '')).length;
+  }, 0);
+  // El cambio concreto, para la notificación del atajo (Cote, 11 dic: «Sería bueno que la notificación dijera cuál es el
+  // cambio», por ejemplo «Andrés por Juan»): día, local, puesto, quién sale y quién entra
+  const detalleCambios = (a0, a1) => {
+    const out = [];
+    for (const k of Object.keys(a0)) {
+      const [fecha, l] = k.split('|'); const x0 = a0[k]; const x1 = a1[k] || {};
+      const lugar = `${diaTxt(fecha)} ${ETQ[l]}`;
+      if ((x0.abierto || '') !== (x1.abierto || '')) { out.push(`${lugar}: ${x1.abierto === 'sí' ? 'se abre' : 'cerrado'}`); continue; }
+      for (const c of Object.keys(CAMPO_TXT)) {
+        const v0 = x0[c] || ''; const v1 = x1[c] || '';
+        if (v0 === v1) continue;
+        if (c === 'show' || c === 'camNota') out.push(`${lugar} · ${CAMPO_TXT[c]}: ${v0 || '—'} → ${v1 || '—'}`);
+        else out.push(`${lugar} · ${CAMPO_TXT[c]}: ${v0 && v1 ? `sale ${v0}, entra ${v1}` : v1 ? `entra ${v1}` : `sale ${v0}`}`);
+      }
+    }
+    return out;
+  };
+  const FRENO = 5; // Cote, 11 dic: «Subirlo a 5» (antes 2)
+  P.atajo.pendientes ||= {};
+  P.atajo.creados ||= {}; // meses que creó el atajo (su primera nota los mandó completos a la GLOSA)
+  // Solo lo que Cote cambió desde la nota anterior (Cote, 11 dic: «Debería ser la revisión con el último archivo del
+  // registro, no con todos»): se guarda cada nota tal como llegó (una por mes y tipo) y la siguiente se compara con esa;
+  // solo se carga lo que cambió entre las dos. La primera vez se guarda como punto de partida, sin cargar nada.
+  P.atajo.notas ||= {};
+  P.atajo.forzar ||= {};
+  // Una vez (Cote, 11 dic: «Estos 13 pendientes no se envían»): los cambios de noviembre que cargó el atajo quedan en
+  // Programación, sin aviso de pendientes, y la GLOSA de prueba los da por enviados
+  if (!P.atajo.limpia1112) {
+    P.atajo.limpia1112 = true; delete P.atajo.pendientes['2026-11'];
+    if (enPrueba() && fotosGlosa()['2026-11']) guardarFoto('2026-11', fotoMes(2026, 11));
+    save();
+  }
+  const TIPOS_NOTA = { entretencion: 'turnos de entretención', camaras: 'turnos de cámaras', cartelera: 'cartelera' };
+  function soloLoCambiado(b) {
+    const { y, m } = mesDe(b.mes);
+    const prev = { mes: b.mes }; const nuevo = { mes: b.mes }; const sinRef = []; let hay = false;
+    for (const t of Object.keys(TIPOS_NOTA)) {
+      if (b[t] == null) continue;
+      const k = `${b.mes}|${t}`;
+      if (P.atajo.notas[k] == null) sinRef.push(t); else { prev[t] = P.atajo.notas[k]; nuevo[t] = b[t]; hay = true; }
+      P.atajo.notas[k] = b[t];
+    }
+    // Mes nuevo (Cote, 11 dic: «al momento de crear una nueva se debería cargar completa… un nuevo mes»): la primera nota
+    // de un mes que todavía no está en la GLOSA se carga entera en Programación
+    // Un mes que creó el propio atajo (Cote, 13 dic: llegó la cartelera de enero, que creó el mes, y después los turnos
+    // quedaron solo como «punto de partida»; «debería ser automático»): la primera nota de cada tipo también se carga entera
+    const creado = Boolean(fotosGlosa()[b.mes]) && Boolean(P.atajo.creados[b.mes]) && sinRef.length > 0;
+    if ((!fotosGlosa()[b.mes] || creado) && sinRef.length) {
+      const todo = { mes: b.mes }; for (const t of sinRef) todo[t] = b[t];
+      importar(todo);
+    }
+    if (creado && !hay) { save(); return { sinRef, n: 0, det: [], creado }; }
+    if (!hay) { save(); return { sinRef, n: 0, det: [] }; }
+    const copia = JSON.stringify({ dias: P.dias, horarios: P.horarios, tarifas: P.tarifas, personas: P.personas });
+    const volver = () => { const c = JSON.parse(copia); P.dias = c.dias; P.horarios = c.horarios; P.tarifas = c.tarifas; P.personas = c.personas; };
+    let fa; let ha; let fb; let hb; let crudo; let pa; let pb;
+    try { importar(prev); fa = fotoCeldas(y, m); ha = JSON.parse(JSON.stringify(P.horarios)); pa = fotoMes(y, m); } finally { volver(); }
+    try { importar(nuevo); fb = fotoCeldas(y, m); hb = JSON.parse(JSON.stringify(P.horarios)); crudo = JSON.parse(JSON.stringify(P.dias)); pb = fotoMes(y, m); } finally { volver(); }
+    // Lo que cambió en la nota va siempre a la GLOSA (Cote, 11 dic: Danna → Kony no se envió porque la plataforma creía
+    // que la GLOSA ya tenía a Kony): se anotan esas personas y shows, y el próximo envío los manda aunque la foto del
+    // último envío diga que ya estaban; el script escribe solo las celdas que de verdad son distintas
+    const fz = (P.atajo.forzar[b.mes] ||= { personas: [], shows: [] });
+    for (const k of Object.keys(fa)) {
+      const campos = Object.keys(CAMPO_TXT).filter((c) => (fa[k][c] || '') !== (fb[k][c] || ''));
+      if (!campos.length) continue;
+      const [f, l] = k.split('|');
+      const dl = `${parse(f).d}|${l}|`;
+      for (const pk of new Set([...Object.keys(pa.personas), ...Object.keys(pb.personas)])) if (pk.startsWith(dl) && (pa.personas[pk] || 0) !== (pb.personas[pk] || 0) && !fz.personas.includes(pk)) fz.personas.push(pk);
+      const sk = `${parse(f).d}|${l}`;
+      if ((pa.shows[sk] || '') !== (pb.shows[sk] || '') && !fz.shows.includes(sk)) fz.shows.push(sk);
+      const nueva = (crudo[f] && crudo[f][l]) || {};
+      let c = JSON.parse(JSON.stringify((P.dias[f] && P.dias[f][l]) || {}));
+      if (campos.includes('abierto')) c = fb[k].abierto === 'sí' ? { ...JSON.parse(JSON.stringify(nueva)), abierto: true } : { abierto: false };
+      else for (const x of campos) { if (nueva[x] != null && nueva[x] !== '') c[x] = JSON.parse(JSON.stringify(nueva[x])); else delete c[x]; if (x === 'dj') { if (nueva.extra) c.extra = nueva.extra; else delete c.extra; } }
+      setCelda(f, l, c);
+    }
+    let hor = false;
+    for (const l of LOCALES) if ((ha[l] || '') !== (hb[l] || '')) { hor = true; if (hb[l]) P.horarios[l] = hb[l]; else delete P.horarios[l]; }
+    save();
+    // Lo que Cote cambió es la diferencia entre las dos notas (aunque Programación ya lo tuviera)
+    const det = detalleCambios(fa, fb);
+    if (hor) det.push('horarios de la cartelera');
+    return { sinRef, n: contarCambios(fa, fb) + (hor ? 1 : 0), det };
+  }
+  let atajoCola = Promise.resolve();
+  // Copia de cada nota en la hoja NOTAS de la GLOSA (Cote, 11 dic, por Duet: «que Programación guarde sola una copia del
+  // texto tal cual llegó, con fecha y hora de llegada… en una pestaña NOTAS»; necesita el script versión 16). Solo las
+  // notas de turnos y cartelera que reconoce el atajo, no las demás notas del iPhone. Si la GLOSA no responde, quedan en
+  // cola y se reintenta
+  P.atajo.notasCola ||= [];
+  const horaChile = () => new Date().toLocaleString('es-CL', { timeZone: 'America/Santiago', hour12: false });
+  let notasEnvio = Promise.resolve('');
+  function guardarNotas() {
+    notasEnvio = notasEnvio.then(async () => {
+      let r = '';
+      while (P.atajo.notasCola.length && GLOSA_URL()) {
+        try {
+          const resp = await fetch(GLOSA_URL(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clave: P.glosa.clave, nota: P.atajo.notasCola[0] }), redirect: 'follow', signal: AbortSignal.timeout(30e3) });
+          let j; try { j = JSON.parse(await resp.text()); } catch { throw new Error('la GLOSA no respondió como se esperaba'); }
+          if (!j.nota) throw new Error(/ocupada|Clave/.test(j.error || '') ? j.error : 'el script de la GLOSA es una versión anterior: falta actualizarlo a la versión 16 (pestaña GLOSA, «Copiar el script», pegarlo y crear una Nueva versión)');
+          P.atajo.notasCola.shift(); P.atajo.notaError = ''; save();
+          r = 'Guardé la nota en la hoja NOTAS de la GLOSA.';
+        } catch (e) {
+          r = `No pude guardar la nota en la hoja NOTAS de la GLOSA: ${clean(e && e.message, 250)}. Queda guardada y lo vuelvo a intentar.`;
+          P.atajo.notaError = r; save();
+          break;
+        }
+      }
+      return r;
+    }).catch(() => '');
+    return notasEnvio;
+  }
+  const anotarNota = (notas, texto, origen, cuando) => {
+    P.atajo.notasCola.push({ cuando: cuando || horaChile(), origen, notas, texto });
+    if (P.atajo.notasCola.length > 50) P.atajo.notasCola.splice(0, P.atajo.notasCola.length - 50);
+    save();
+  };
+  // Una vez (11 dic): la nota de diciembre que quedó como punto de partida también va a NOTAS, para compararla con la GLOSA
+  if (!P.atajo.notaDic1112) {
+    P.atajo.notaDic1112 = true;
+    const ks = Object.keys(P.atajo.notas).filter((k) => k.startsWith('2026-12|'));
+    if (ks.length) anotarNota(ks.map((k) => TIPOS_NOTA[k.split('|')[1]] || k).join('; '), ks.map((k) => P.atajo.notas[k]).join('\n\n'), 'Punto de partida de diciembre (guardado antes de esta hoja)');
+    save();
+  }
+  setTimeout(() => { if (P.atajo.notasCola.length) guardarNotas(); }, 8000);
+  setInterval(() => { if (P.atajo.notasCola.length) guardarNotas(); }, 10 * 60e3).unref();
+  app.post('/api/prog/notas', express.text({ type: () => true, limit: '2mb' }), async (req, res) => {
+    const k = String(req.query.k || req.get('x-atajo') || '');
+    const ok = k.length === P.atajo.clave.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(P.atajo.clave));
+    if (!ok) return res.status(401).type('text/plain').send('Clave del atajo incorrecta');
+    let texto = typeof req.body === 'string' ? req.body : req.body && typeof req.body.texto === 'string' ? req.body.texto : '';
+    try { const j = JSON.parse(texto); if (j && typeof j.texto === 'string') texto = j.texto; } catch { /* texto plano */ }
+    const llegadas = partirNotas(texto);
+    if (llegadas.length) anotarNota(llegadas.map((n) => clean(n.lineas[0], 60)).join('; '), llegadas.map((n) => n.lineas.join('\n')).join('\n\n'), 'Atajo del iPhone');
+    const notaG = llegadas.length ? guardarNotas() : Promise.resolve('');
+    const lineaNota = () => Promise.race([notaG, new Promise((r) => setTimeout(() => r(''), 30e3))]);
+    const hoy = new Date(Date.now() - 3 * 3600e3); const desde = hoy.getUTCFullYear() * 12 + hoy.getUTCMonth() + 1;
+    const prueba = enPrueba();
+    const meses = {};
+    const leidas = []; const repetidas = [];
+    for (const n of partirNotas(texto)) {
+      const y = n.y || hoy.getUTCFullYear();
+      // Con la GLOSA de prueba: solo los meses marcados «al día» en la prueba (también los que ya pasaron, como noviembre)
+      if (prueba ? !fotosGlosa()[`${y}-${pad(n.m)}`] : y * 12 + n.m < desde) continue; // meses que ya pasaron: no se tocan
+      const b = (meses[`${y}-${pad(n.m)}`] ||= { mes: `${y}-${pad(n.m)}` });
+      // Una sola nota por mes y tipo: la primera que llega, que es la modificada más recientemente (Cote, 11 dic: una
+      // nota más antigua con el mismo título tapaba el cambio y el atajo decía «sin cambios»)
+      if (b[n.tipo]) { repetidas.push(clean(n.lineas[0], 60)); continue; }
+      b[n.tipo] = n.lineas.join('\n');
+      leidas.push(clean(n.lineas[0], 60));
+    }
+    const lista = Object.values(meses).sort((a, b) => a.mes.localeCompare(b.mes));
+    if (!lista.length) {
+      // Qué llegó (Cote, 11 dic: para saber por qué no se cargó nada): las notas reconocidas o, si no hay, el comienzo del texto
+      const vistas = partirNotas(texto);
+      const llego = vistas.length
+        ? `Llegaron ${vistas.length} ${vistas.length === 1 ? 'nota' : 'notas'}: ${vistas.map((n) => `${clean(n.lineas[0], 60)} (${n.lineas.length - 1} líneas)`).join('; ')}.`
+        : `Llegó un texto de ${texto.length} letras sin títulos de notas reconocibles; empieza con «${clean(texto.replace(/\s+/g, ' '), 80)}».`;
+      const marcados = Object.keys(fotosGlosa()).sort().join(', ') || 'ninguno';
+      const msg = `${prueba ? `GLOSA de prueba: no encontré notas de un mes marcado «al día» en la prueba (marcados: ${marcados}).` : 'No encontré notas de turnos o cartelera de este mes en adelante.'} No cambié nada. ${llego}`;
+      const ln = await lineaNota();
+      P.atajo.ultimo = { a: Date.now(), resumen: [msg, ln].filter(Boolean).join(' ') }; save();
+      return res.type('text/plain').send([msg, ln].filter(Boolean).join('\n'));
+    }
+    const resumen = [];
+    const aEnviar = [];
+    for (const b of lista) {
+      const { y, m } = mesDe(b.mes);
+      const { sinRef, n, det, creado } = soloLoCambiado(b);
+      const cuales = det.length ? ` (${det.slice(0, 6).join('; ')}${det.length > 6 ? `; y ${det.length - 6} más` : ''})` : '';
+      save();
+      const nombre = `${prueba ? '(prueba) ' : ''}${titulo(MESES[m - 1])} ${y}`;
+      const c = cambiosMes(y, m);
+      const nGlosa = c.sinFoto ? 0 : c.lista.length;
+      // Mes nuevo: se envía completo a la GLOSA (crea la pestaña del mes), sin freno
+      if (c.sinFoto) {
+        delete P.atajo.pendientes[b.mes];
+        P.atajo.creados[b.mes] = true;
+        resumen.push(`${nombre}: mes nuevo. Lo cargué completo en Programación y lo envío completo a la GLOSA${prueba ? ' de prueba' : ''}.`);
+        aEnviar.push({ y, m, nombre, completo: true });
+        continue;
+      }
+      // Primera nota de un tipo en un mes que creó el atajo: se carga entera y se envía sin freno, como un mes nuevo
+      if (creado && n <= FRENO) {
+        resumen.push(`${nombre}: primera nota de ${sinRef.map((t) => TIPOS_NOTA[t]).join(', ')} de este mes. La cargué completa en Programación${nGlosa ? ` y la envío a la GLOSA${prueba ? ' de prueba' : ''}` : ''}.`);
+        if (nGlosa) aEnviar.push({ y, m, nombre, n: nGlosa });
+        continue;
+      }
+      if (sinRef.length && !creado) resumen.push(`${nombre}: guardé esta versión de ${sinRef.map((t) => TIPOS_NOTA[t]).join(', ')} como punto de partida; la próxima vez cargo solo lo que cambies.`);
+      // Sin cambios en la nota: no se envía nada (lo que se haya cambiado a mano en Programación va con el botón de la GLOSA)
+      if (!n) { if (!sinRef.length) resumen.push(`${nombre}: sin cambios.`); continue; }
+      const cuantos = `${n} ${n === 1 ? 'cambio' : 'cambios'}${cuales}`;
+      // Freno: más de 5 cambios o cambios que ya estaban esperando la confirmación de Cote. El aviso los dice todos, sin
+      // montos (Cote, 11 dic: «los siete cambios yo quiero verlos contigo»)
+      if (n > FRENO || P.atajo.pendientes[b.mes]) {
+        const ya = P.atajo.pendientes[b.mes];
+        P.atajo.pendientes[b.mes] = { a: Date.now(), nuevo: false, prueba };
+        const todos = `${n} ${n === 1 ? 'cambio' : 'cambios'}${det.length ? ` (${det.join('; ')})` : ''}`;
+        resumen.push(ya && n <= FRENO
+          ? `${nombre}: ${todos}, que se suman a los que esperan tu revisión. No envié nada: revísalos en Programación, pestaña GLOSA, y toca «Enviar los cambios pendientes».`
+          : `${nombre}: ${todos} esperando tu revisión. Como son más de ${FRENO}, no los envié: revísalos en Programación, pestaña GLOSA, y toca «Enviar los cambios pendientes».`);
+        continue;
+      }
+      if (!nGlosa) { resumen.push(`${nombre}: ${cuantos} cargados en Programación. No cambia ningún monto, presupuesto ni show de la GLOSA, así que no envié nada (si entró alguien nuevo, revisa que tenga tarifa en Equipo).`); continue; }
+      resumen.push(`${nombre}: ${cuantos}; los envío a la GLOSA${prueba ? ' de prueba' : ''}.`);
+      aEnviar.push({ y, m, nombre, n });
+    }
+    resumen.push(`Notas leídas: ${leidas.join('; ')}.${repetidas.length ? ` No usé ${repetidas.length === 1 ? 'esta nota repetida, más antigua' : 'estas notas repetidas, más antiguas'}: ${repetidas.join('; ')}.` : ''}`);
+    P.atajo.ultimo = { a: Date.now(), resumen: resumen.join(' ') }; save();
+    // La notificación del iPhone dice cómo terminó el envío (Cote, 11 dic: «¿de qué manera me notificas?»): se espera
+    // hasta 40 s; si la GLOSA tarda más, el resultado queda en Programación, pestaña GLOSA («Última vez»)
+    const fin = enviarCola(aEnviar);
+    const txts = aEnviar.length ? await Promise.race([fin, new Promise((r) => setTimeout(() => r(null), ATAJO_ESPERA))]) : [];
+    if (txts) resumen.push(...txts);
+    else {
+      resumen.push(`El envío a la GLOSA${prueba ? ' de prueba' : ''} sigue en curso (tarda unos minutos): el resultado queda en Programación, pestaña GLOSA, en «Última vez».`);
+      for (const x of aEnviar) { const a2 = avisoExtras(extrasSinMonto(x.y, x.m)); if (a2) resumen.push(`${x.nombre}: ${a2}`); }
+    }
+    const ln = await lineaNota();
+    if (ln) { resumen.push(ln); P.atajo.ultimo = { a: Date.now(), resumen: `${(P.atajo.ultimo && P.atajo.ultimo.resumen) || ''} ${ln}`.trim() }; save(); }
+    res.type('text/plain').send(resumen.join('\n'));
+  });
+  const ATAJO_ESPERA = Number(process.env.PROG_ATAJO_ESPERA) || 40e3;
+  // Los envíos van uno tras otro, en segundo plano (la GLOSA puede tardar minutos). Quedan anotados hasta terminar: si el
+  // servidor se reinicia en medio (por ejemplo, al publicar), se vuelven a enviar solos al arrancar (Cote, 11 dic: el
+  // cambio Danna → Kony no quedó escrito en la GLOSA de prueba porque una publicación cortó el envío)
+  P.atajo.enCola ||= [];
+  function enviarCola(lista) {
+    for (const x of lista) if (!P.atajo.enCola.some((q) => q.y === x.y && q.m === x.m)) P.atajo.enCola.push({ y: x.y, m: x.m, nombre: x.nombre, completo: Boolean(x.completo), n: x.n });
+    save();
+    const txts = [];
+    const tanda = atajoCola.then(async () => {
+      for (const x of lista) {
+        await esperarEnvio();
+        const r = lanzarEnvio(x.y, x.m, !x.completo, undefined, 'Atajo del iPhone', true);
+        if (r.code === 200) await esperarEnvio();
+        const fin = r.code === 200 ? envio : { estado: 'error', error: r.body.error };
+        const txt = fin.estado === 'listo'
+          ? `${x.nombre}: enviado a la GLOSA${x.completo ? ' completo' : x.n ? `: ${x.n} ${x.n === 1 ? 'cambio' : 'cambios'}` : ''}.${fin.aviso ? ` ${fin.aviso}` : ''}`
+          : r.body.sinCambios ? `${x.nombre}: la GLOSA ya estaba al día.${r.body.avisoExtras ? ` ${r.body.avisoExtras}` : ''}` : `${x.nombre}: no se pudo enviar a la GLOSA: ${fin.error || 'sin respuesta'}`;
+        txts.push(txt);
+        P.atajo.enCola = P.atajo.enCola.filter((q) => !(q.y === x.y && q.m === x.m));
+        P.atajo.ultimo = { a: Date.now(), resumen: `${(P.atajo.ultimo && P.atajo.ultimo.resumen) || ''} ${txt}`.trim() }; save();
+      }
+    }).catch(() => {});
+    atajoCola = tanda;
+    return tanda.then(() => txts);
+  }
+  // Una vez (11 dic): el envío de noviembre a la GLOSA de prueba que cortó la publicación de las 19:07 se reanuda solo
+  if (!P.atajo.reenvio1112) {
+    P.atajo.reenvio1112 = true;
+    if (enPrueba() && fotosGlosa()['2026-11'] && cambiosMes(2026, 11).lista.length && !P.atajo.enCola.some((q) => q.y === 2026 && q.m === 11)) P.atajo.enCola.push({ y: 2026, m: 11, nombre: '(prueba) Noviembre 2026' });
+    save();
+  }
+  // Una vez (11 dic, Duet revisó la copia: sigue Danna el viernes 13 en Frida): se envía a la GLOSA de prueba el cambio
+  // Danna → Kony que no salió porque la plataforma creía que la copia ya tenía a Kony; el script escribe solo esas celdas
+  if (!P.atajo.kony1112) {
+    P.atajo.kony1112 = true;
+    if (enPrueba() && fotosGlosa()['2026-11']) {
+      const ks = Object.keys(fotoMes(2026, 11).personas).filter((k) => /^13\|FRIDA\|KONY/.test(k));
+      if (ks.length) {
+        const fz = (P.atajo.forzar['2026-11'] ||= { personas: [], shows: [] });
+        for (const k of [...ks, `13|FRIDA|DANNA|${ks[0].split('|')[3]}`]) if (!fz.personas.includes(k)) fz.personas.push(k);
+        if (!P.atajo.enCola.some((q) => q.y === 2026 && q.m === 11)) P.atajo.enCola.push({ y: 2026, m: 11, nombre: '(prueba) Noviembre 2026' });
+      }
+    }
+    save();
+  }
+  // Una vez (11 dic, Cote por Duet: «Los eventos todavía no. El resto sí»): la nota de diciembre que quedó como punto de
+  // partida traía diferencias con la GLOSA real. Se carga en Programación y se envían esas diferencias a la GLOSA real,
+  // sin los eventos 80s (lunes 7 y sábado 19: el show de 80s y Liza). El resultado queda en la hoja NOTAS de la GLOSA
+  if (!P.atajo.dicNota1112) {
+    P.atajo.dicNota1112 = true; save();
+    const ks = Object.keys(P.atajo.notas).filter((k) => k.startsWith('2026-12|'));
+    if (!enPrueba() && ks.length && fotosGlosa()['2026-12']) setTimeout(() => {
+      try {
+        const nuevo = { mes: '2026-12' }; for (const k of ks) nuevo[k.split('|')[1]] = P.atajo.notas[k];
+        const antes = JSON.parse(JSON.stringify(P.dias));
+        const fa = fotoCeldas(2026, 12);
+        importar(nuevo);
+        const liza = (v) => /liza/i.test(JSON.stringify(v || ''));
+        const ochentas = (sh) => /80/.test(JSON.stringify((sh && sh.nombre) || sh || ''));
+        for (const { fecha } of fechasMes(2026, 12)) {
+          const d = parse(fecha).d;
+          if (d !== 7 && d !== 19) continue;
+          for (const l of LOCALES) {
+            const old = antes[fecha] && antes[fecha][l] ? JSON.parse(JSON.stringify(antes[fecha][l])) : null;
+            const cur = P.dias[fecha] && P.dias[fecha][l];
+            if (!cur) continue;
+            if (d === 7) { if (old) P.dias[fecha][l] = old; else delete P.dias[fecha][l]; continue; }
+            if (ochentas(cur.show) && !ochentas(old && old.show)) { if (old && old.show) cur.show = old.show; else delete cur.show; }
+            for (const x of Object.keys(cur)) if (x !== 'show' && liza(cur[x]) && !liza(old && old[x])) { if (old && old[x] != null) cur[x] = old[x]; else delete cur[x]; }
+          }
+        }
+        save();
+        const fb = fotoCeldas(2026, 12);
+        const det = detalleCambios(fa, fb); const n = contarCambios(fa, fb);
+        const nombre = 'Diciembre 2026 (nota guardada)';
+        if (!n) { anotarNota('Resultado de la nota de diciembre', 'La nota de diciembre no trae diferencias con lo que había en Programación: no envié nada.', 'Programación'); guardarNotas(); return; }
+        enviarCola([{ y: 2026, m: 12, nombre, n }]).then((txts) => {
+          anotarNota('Resultado de la nota de diciembre', `Cargué en Programación y envié a la GLOSA ${n} ${n === 1 ? 'cambio' : 'cambios'} de la nota de diciembre (sin los eventos 80s del lunes 7 y el sábado 19): ${det.join('; ')}.\n\nResultado: ${txts.join(' ')}`, 'Programación');
+          guardarNotas();
+        });
+      } catch (e) {
+        anotarNota('Resultado de la nota de diciembre', `No pude cargar la nota de diciembre: ${clean(e && e.message, 200)}`, 'Programación'); guardarNotas();
+      }
+    }, 15000);
+  }
+  // Una vez (12 dic, Duet: el evento 80s del lunes 7 cayó en el domingo 6 de Frida en la carga de la tarde del 11): el
+  // domingo 6 de Frida vuelve a como estaba en el respaldo del 11 a las 05:00, antes de esa carga. Con DOM6_ENVIAR se envía
+  // solo ese día a la GLOSA; sin él, la GLOSA ya está corregida a mano y solo se anota como enviado
+  const DOM6_ENVIAR = false;
+  if (!P.atajo.dom6Frida1212) {
+    P.atajo.dom6Frida1212 = true; save();
+    if (!enPrueba() && fotosGlosa()['2026-12']) setTimeout(() => {
+      const tit = 'Domingo 6 de Frida';
+      try {
+        const zlib = require('zlib');
+        const j = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, 'respaldos', 'respaldo-2026-12-11.json.gz'))).toString('utf8'));
+        const Q = JSON.parse((j.archivos || {})['programacion.json'] || '{}');
+        const old = Q.dias && Q.dias['2026-12-06'] && Q.dias['2026-12-06'].FRIDA;
+        if (!old) throw new Error('el respaldo del 11 no tiene el domingo 6 de Frida');
+        const fa = fotoCeldas(2026, 12);
+        setCelda('2026-12-06', 'FRIDA', old);
+        save();
+        const fb = fotoCeldas(2026, 12);
+        const det = detalleCambios(fa, fb); const n = contarCambios(fa, fb);
+        if (!n) { anotarNota(tit, 'El domingo 6 de Frida ya estaba como en el respaldo: no cambié nada.', 'Programación'); guardarNotas(); return; }
+        if (DOM6_ENVIAR) {
+          enviarCola([{ y: 2026, m: 12, nombre: 'Diciembre 2026 (domingo 6 de Frida)', n }]).then((txts) => {
+            anotarNota(tit, `Dejé el domingo 6 de Frida como estaba antes de la carga del 11 (${det.join('; ')}) y lo envié a la GLOSA.\n\nResultado: ${txts.join(' ')}`, 'Programación');
+            guardarNotas();
+          });
+        } else {
+          const f0 = fotosGlosa()['2026-12']; const ahora = fotoMes(2026, 12);
+          for (const k of Object.keys(f0.personas)) if (k.startsWith('6|FRIDA|')) delete f0.personas[k];
+          for (const k of Object.keys(ahora.personas)) if (k.startsWith('6|FRIDA|')) f0.personas[k] = ahora.personas[k];
+          save();
+          anotarNota(tit, `Dejé el domingo 6 de Frida como estaba antes de la carga del 11 (${det.join('; ')}), igual que la GLOSA corregida a mano. No envié nada.`, 'Programación');
+          guardarNotas();
+        }
+      } catch (e) { anotarNota(tit, `No pude arreglar el domingo 6 de Frida: ${clean(e && e.message, 200)}`, 'Programación'); guardarNotas(); }
+    }, 15000);
+  }
+  // Una vez (11 dic): los shows ya enviados se anotan con quien cobra entre paréntesis (así no se reenvían todos; en la
+  // GLOSA Cote ya lo escribía a mano), salvo el viernes 11 en Tobalaba, que se paga a Azúcar Producciones (Cote, 11 dic)
+  // y se envía solo a la GLOSA
+  if (!P.atajo.pago1112) {
+    P.atajo.pago1112 = true;
+    const base = (t) => String(t || '').replace(/\([^()]*\)/g, ' ').replace(/["“”«»]/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
+    const sh11 = (P.dias['2026-12-11'] || {}).TOB;
+    if (sh11 && sh11.show && /feli[sz]ola/i.test(JSON.stringify(sh11.show)) && !sh11.show.persona) sh11.show.persona = 'Azúcar Producciones';
+    for (const mapa of [P.glosa.enviado, P.glosa.prueba && P.glosa.prueba.enviado]) {
+      if (!mapa) continue;
+      for (const mes of Object.keys(mapa)) {
+        const f0 = mapa[mes]; if (!f0 || !f0.shows) continue;
+        const { y, m } = mesDe(mes);
+        for (const k of Object.keys(f0.shows)) {
+          if (mes === '2026-12' && k === '11|TOB') continue;
+          const [d, l] = k.split('|'); const c = celda(ymd(y, m, Number(d)), l);
+          if (showVacio(c.show)) continue;
+          const v = showGlosaPago(c.show, l).toUpperCase();
+          if (base(v) === base(f0.shows[k])) f0.shows[k] = v;
+        }
+      }
+    }
+    save();
+    const c12 = !enPrueba() && fotosGlosa()['2026-12'] ? cambiosMes(2026, 12) : null;
+    if (c12 && c12.shows.some((x) => `${x.dia}|${x.local}` === '11|TOB')) setTimeout(() => {
+      const n = cambiosMes(2026, 12).lista.length;
+      if (n > FRENO) return;
+      enviarCola([{ y: 2026, m: 12, nombre: 'Diciembre 2026 (show del viernes 11 en Tobalaba)', n }]).then((txts) => {
+        anotarNota('Show del viernes 11 en Tobalaba', `Envié a la GLOSA el show del viernes 11 en Tobalaba con quien cobra entre paréntesis (Azúcar Producciones).\n\nResultado: ${txts.join(' ')}`, 'Programación');
+        guardarNotas();
+      });
+    }, 15000);
+  }
+  if (P.atajo.enCola.length) setTimeout(() => {
+    const lista = P.atajo.enCola.filter((x) => (enPrueba() ? fotosGlosa()[`${x.y}-${pad(x.m)}`] : true));
+    P.atajo.enCola = [];
+    if (!lista.length) { save(); return; }
+    P.atajo.ultimo = { a: Date.now(), resumen: `${(P.atajo.ultimo && P.atajo.ultimo.resumen) || ''} (Al arrancar había un envío pendiente a la GLOSA: lo envío.)`.trim() };
+    enviarCola(lista);
+  }, 5000);
+  // Una vez (Cote, 13 dic: «debería ser automático»): los turnos de enero 2027 llegaron después de la cartelera, que creó
+  // el mes, y quedaron solo como punto de partida. Se cargan enteros en Programación y se envía a la GLOSA lo que falta
+  if (!P.atajo.fixEnero27) {
+    P.atajo.fixEnero27 = true;
+    const todo = { mes: '2027-01' };
+    for (const t of ['entretencion', 'camaras']) if (P.atajo.notas[`2027-01|${t}`] != null) todo[t] = P.atajo.notas[`2027-01|${t}`];
+    if (fotosGlosa()['2027-01']) P.atajo.creados['2027-01'] = true;
+    if (fotosGlosa()['2027-01'] && (todo.entretencion || todo.camaras)) {
+      importar(todo); save();
+      setTimeout(() => {
+        const n = cambiosMes(2027, 1).lista.length;
+        const cuales = ['entretencion', 'camaras'].filter((t) => todo[t]).map((t) => TIPOS_NOTA[t]).join(' y ');
+        if (!n) { anotarNota('Turnos de enero 2027', `Cargué en Programación los ${cuales} de enero 2027; no había nada nuevo que enviar a la GLOSA.`, 'Programación'); guardarNotas(); return; }
+        enviarCola([{ y: 2027, m: 1, nombre: 'Enero 2027 (turnos)', n }]).then((txts) => {
+          anotarNota('Turnos de enero 2027', `Cargué en Programación los ${cuales} de enero 2027 y los envié a la GLOSA.\n\nResultado: ${txts.join(' ')}`, 'Programación');
+          guardarNotas();
+        });
+      }, 20000);
+    } else save();
+  }
+  // Cambios que el freno dejó pendientes, con la lista de lo que se enviaría (sin montos de shows)
+  const pendientes = () => Object.keys(P.atajo.pendientes).sort().map((mes) => {
+    const { y, m } = mesDe(mes); const c = cambiosMes(y, m);
+    return { mes, nombre: `${titulo(MESES[m - 1])} ${y}`, nuevo: Boolean(c.sinFoto), lista: c.sinFoto ? [] : c.lista, prueba: Boolean(P.atajo.pendientes[mes].prueba) };
+  });
+  app.get('/api/prog/atajo', auth, (req, res) => res.json({ url: `${/^(localhost|127\.)/.test(req.get('host')) ? req.protocol : 'https'}://${req.get('host')}/api/prog/notas?k=${P.atajo.clave}`, ultimo: P.atajo.ultimo || null, pendientes: pendientes(), prueba: { url: P.glosa.prueba.url || '', activa: enPrueba() }, freno: FRENO }));
+  // Cote confirma los cambios pendientes de un mes: se envían (solo los cambios; un mes nuevo, completo)
+  app.post('/api/prog/atajo/enviar', auth, (req, res) => {
+    const { y, m } = mesDe((req.body || {}).mes); const mes = `${y}-${pad(m)}`;
+    if (envio && envio.estado === 'enviando') return fail(res, 409, 'Hay un envío a la GLOSA en curso: espera un momento y vuelve a tocar el botón');
+    const c = cambiosMes(y, m);
+    const r = c.sinFoto ? lanzarEnvio(y, m, false, undefined, 'Atajo del iPhone') : lanzarEnvio(y, m, true, undefined, 'Atajo del iPhone', true);
+    if (r.code === 200 || r.body.sinCambios) { delete P.atajo.pendientes[mes]; save(); }
+    res.status(r.code).json(r.body);
+  });
+  // Descartar el aviso (los cambios quedan cargados en Programación y salen en el próximo envío)
+  app.post('/api/prog/atajo/descartar', auth, (req, res) => {
+    const { y, m } = mesDe((req.body || {}).mes);
+    delete P.atajo.pendientes[`${y}-${pad(m)}`]; save();
+    res.json({ ok: true, pendientes: pendientes() });
   });
   app.get('/api/prog/glosa/estado', auth, (_req, res) => res.json(envio || P.glosa.ultimo || { estado: 'nada' }));
   // Lee la hoja TURNOS de la GLOSA y la compara con lo que hay en la plataforma
@@ -1062,7 +1636,8 @@ module.exports = function programacion({ app, dir }) {
       const filas = (j.filas || []).map((f) => f.map((x) => String(x).trim()));
       const mesGlosa = Number((filas[0] || [])[1]); const anioGlosa = Number((filas[0] || [])[3]);
       const a = archivos(y, m);
-      const norm = (f) => f.slice(0, 5).map((x) => String(x || '').trim()).join('-').replace(/-+$/, '');
+      // El nombre del show no se compara: lo pone Cote en la GLOSA (Cote, 4 dic)
+      const norm = (f) => f.slice(0, 5).map((x, i) => (i === 3 && String(f[2]).toUpperCase() === 'SHOW' ? '' : String(x || '').trim())).join('-').replace(/-+$/, '');
       const enGlosa = filas.filter((f) => /^\d+$/.test(f[0] || '')).map(norm);
       const aca = a.filas.filter((f) => /^\d+$/.test(f[0] || '')).map(norm);
       res.json({
@@ -1094,9 +1669,273 @@ module.exports = function programacion({ app, dir }) {
     } catch (e) { fail(res, 502, `No se pudo leer la GLOSA: ${clean(e && e.message, 200)}`); }
   });
 
+  // Los shows salen de la GLOSA, automático (Cote, 4 dic: «esa parte donde están los shows escritos a mano no debería ir
+  // más y debería ser automático»): con lo último que leyó la Sala de la cartelera de cada local (light.js, cada 10 min),
+  // si el show de un día es otro que el de la plataforma, la plataforma toma el de la GLOSA. Si es el mismo, se queda con
+  // el suyo (sabe si es tributo o doble, para «Tributo a» / «Doble de»). Un día sin show en la GLOSA no se toca.
+  const VENUE = { MK: 'kennedy', FRIDA: 'frida', TOB: 'tobalaba' };
+  const base = (t) => plain(String(t || '').replace(/\([^()]*\)/g, ' ').replace(/["“”«»]/g, ' '))
+    .replace(/^(?:(?:EL\s+)?BINGO(?:\s+DE\s+\S+)?|(?:NOCHE|TARDE)\s+DE\s+JUEGOS|LOS\s+JUEGOS\s+DE\s+[^+]+)\s*\+\s*/, '')
+    .replace(/\s*\+\s*KARAOKE\s*$/, '').replace(/^(?:BANDA\s+)?TRIBUTO\s+A\s+|^DOBLE\s+DE\s+|^STAND\s+UP:\s*/, '')
+    .replace(/[^A-Z0-9Ñ]+/g, ' ').trim();
+  async function desdeGlosa(y, m) {
+    if (!glosaShows) return 0;
+    let n = 0;
+    for (const l of LOCALES) {
+      if (!VENUE[l]) continue;
+      let dias = null;
+      try { dias = await glosaShows(VENUE[l], y, m); } catch { dias = null; }
+      if (!dias) continue;
+      for (const [d, txt] of Object.entries(dias)) {
+        const t = clean(txt, 160); const fecha = ymd(y, m, Number(d));
+        if (!t || !Number(d) || fecha.slice(0, 7) !== `${y}-${pad(m)}`) continue;
+        const c = celda(fecha, l); const sh = c.show;
+        if (sh && [showGlosa(sh, l), showCartelera(sh, l)].some((x) => base(x) === base(t))) continue;
+        const nuevo = leerShowGlosa(t, false, l, parse(fecha).wd);
+        if (sh && JSON.stringify(limpiaShow(nuevo)) === JSON.stringify(limpiaShow({ ...sh, persona: '', monto: '' }))) continue;
+        setCelda(fecha, l, { ...c, abierto: true, show: nuevo }); n++;
+      }
+    }
+    if (n) save();
+    return n;
+  }
+  const alDia = () => { const h = new Date(); const y = h.getFullYear(); const m = h.getMonth() + 1; return [[y, m], m === 12 ? [y + 1, 1] : [y, m + 1]]; };
+  const sincronizar = () => alDia().reduce((p, [y, m]) => p.then(() => desdeGlosa(y, m)), Promise.resolve()).catch(() => {});
+  // Desde el 11 dic manda la nota (Cote: «el que manda es… la nota… Tanto show como turnos»): la plataforma ya no toma
+  // los shows de la GLOSA sola. desdeGlosa queda solo para leerlos a pedido (PROG_SHOWS_DESDE_GLOSA=1 vuelve a lo de antes).
+  if (glosaShows && process.env.PROG_SHOWS_DESDE_GLOSA === '1') { setTimeout(sincronizar, 20e3).unref?.(); setInterval(sincronizar, 2 * 60e3).unref?.(); }
+  // La página lo pedía al abrir un mes: ya no cambia nada (manda la nota)
+  app.post('/api/prog/glosa/shows', auth, (_req, res) => res.json({ ok: true, cambiados: 0 }));
+
+  // Fotos guardadas antes de la versión 15 no tienen los shows: se completan una vez con los shows que hay ahora en la
+  // plataforma (los venía copiando de la GLOSA), así el primer envío no los toma a todos como cambios
+  for (const fotos of [P.glosa.enviado || {}, P.glosa.prueba.enviado || {}]) for (const [mes, f] of Object.entries(fotos)) {
+    if (!f || f.conShows) continue;
+    const { y, m } = mesDe(mes);
+    try { f.shows = fotoMes(y, m).shows; f.conShows = true; } catch { /* mes sin datos */ }
+  }
+  save();
+
+  // ---------- Tablero del Smart TV de Cote (11 dic: «quiero dejar cargado en mi Smart TV un link en el cual el fondo de
+  // pantalla sea mi calendario… las siguientes semanas… un combinado de toda la programación»): 4 semanas de lunes a
+  // domingo con lo de Programación (sin montos), los días que va Cote, la agenda y 3 recuadros de una planilla de Google
+  // («Pantalla Cote», pestañas «Agenda» y «Zonas») que Duet llena. El link lleva su propia clave (no la de Programación).
+  P.tv ||= {};
+  if (!P.tv.clave) P.tv.clave = crypto.randomBytes(12).toString('hex');
+  const okTv = (k) => typeof k === 'string' && k.length === P.tv.clave.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(P.tv.clave));
+  const hojaId = (u) => (String(u || '').match(/docs\.google\.com\/spreadsheets\/d\/([\w-]{20,})/) || [])[1] || '';
+  app.get('/tv', (_req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'public', 'tv.html')));
+  const tvUrl = (req) => `${/^(localhost|127\.)/.test(req.get('host')) ? req.protocol : 'https'}://${req.get('host')}/tv#k=${P.tv.clave}`;
+  app.get('/api/prog/tv', auth, (req, res) => res.json({ url: tvUrl(req), hoja: P.tv.hoja || '', lectura: hojaCache.error ? { error: hojaCache.error } : hojaCache.a ? { a: hojaCache.a, agenda: hojaCache.agenda.length, zonas: hojaCache.zonas.length } : null }));
+  app.post('/api/prog/tv', auth, (req, res) => {
+    const b = req.body || {};
+    if (b.hoja != null) {
+      const u = String(b.hoja || '').trim();
+      if (u && !hojaId(u)) return fail(res, 400, 'Pega el link de la planilla de Google (empieza con https://docs.google.com/spreadsheets/d/…)');
+      P.tv.hoja = u; hojaCache.a = 0; hojaCache.am = 0; hojaCache.error = ''; hojaCache.qm = hojaCache.qr = null; hojaCache.leida = '';
+    }
+    if (b.nuevaClave) P.tv.clave = crypto.randomBytes(12).toString('hex');
+    save(); res.json({ ok: true, url: tvUrl(req), hoja: P.tv.hoja || '' });
+  });
+  // Planilla: se lee por nombre de pestaña (compartida como «Cualquier persona con el enlace: Lector»), cada minuto como máximo
+  const hojaCache = { a: 0, am: 0, ap: 0, agenda: [], zonas: [], mostrar: '', libre: '', pres: null, error: '', errorR: '', errorM: '' };
+  const csv = (t) => {
+    const filas = []; let fila = []; let v = ''; let q = false;
+    for (let i = 0; i < t.length; i++) {
+      const ch = t[i];
+      if (q) { if (ch === '"' && t[i + 1] === '"') { v += '"'; i++; } else if (ch === '"') q = false; else v += ch; continue; }
+      if (ch === '"') q = true; else if (ch === ',') { fila.push(v); v = ''; } else if (ch === '\n') { fila.push(v); filas.push(fila); fila = []; v = ''; } else if (ch !== '\r') v += ch;
+    }
+    if (v || fila.length) { fila.push(v); filas.push(fila); }
+    return filas;
+  };
+  const leerPestana = async (id, nombre, primera) => {
+    const base = process.env.PROG_TV_HOJA_TEST || 'https://docs.google.com';
+    const r = await fetch(`${base}/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(nombre)}`, { signal: AbortSignal.timeout(15e3) });
+    const t = await r.text();
+    if (!r.ok || /^\s*</.test(t)) throw new Error('No pude leer la planilla: compártela como «Cualquier persona con el enlace: Lector»');
+    const filas = csv(t);
+    // Si la pestaña no existe, Google entrega la primera: se reconoce por el título de la primera columna
+    if (!filas.length || plain(filas[0][0]) !== primera) return null;
+    return filas.slice(1).filter((f) => f.some((x) => String(x).trim()));
+  };
+  const fechaHoja = (s) => {
+    s = String(s || '').trim();
+    let x = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (x) return ymd(+x[1], +x[2], +x[3]);
+    x = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/); if (x) return ymd(x[3].length === 2 ? 2000 + +x[3] : +x[3], +x[2], +x[1]);
+    return '';
+  };
+  // Más en tiempo real (Cote, 13 dic: «Tiene que ser mucho más en tiempo real»): la pestaña Mostrar se relee cada 2 s
+  // mientras alguna tele pregunta; Agenda y Zonas, cada 20 s; la presentación, al cambiar A2 y después cada 4 s
+  const MOSTRAR_MS = Number(process.env.PROG_TV_MOSTRAR_MS) || 2e3;
+  async function leerMostrarTv(id) {
+    try {
+      // Si Google no responde (o pide calma), se deja lo que había y se espera 10 s antes de volver a leer (Code 0, 13 dic:
+      // no martillar la planilla); así un corte breve no saca a la tele de lo que está mostrando
+      let mo;
+      try { mo = await leerPestana(id, 'Mostrar', 'MOSTRAR'); } catch (e) { hojaCache.am = Date.now() + 10e3 - MOSTRAR_MS; return; }
+      const antes = hojaCache.mostrar;
+      hojaCache.mostrar = mo && mo[0] ? clean(mo[0][0], 40) : '';
+      // Modo libre (Cote, 12 dic: «que la pantalla quede habilitada para que me puedas mostrar cualquier cosa… Necesito que
+      // sea libre»): con «libre» en A2, lo que diga la fila 2 desde B2 (un link de imagen o de página, o HTML/SVG)
+      hojaCache.libre = mo && mo[0] ? mo[0].slice(1).join('').replace(/\r/g, '').trim().slice(0, 200000) : '';
+      // Modo presentación (Cote, 11 dic): con «presentacion» en Mostrar A2, las láminas de la pestaña «Presentacion»
+      // «lamina 3» (Cote por Duet, 12 dic: «que avance solo cuando él diga avanza»): deja fija esa lámina hasta que cambie A2
+      const fija = plain(hojaCache.mostrar).match(/^LAMINA\s*(\d+)/);
+      if (/^presentaci/.test(plain(hojaCache.mostrar).toLowerCase()) || fija) {
+        if (antes !== hojaCache.mostrar || !hojaCache.pres || Date.now() - hojaCache.ap >= 4e3) {
+          hojaCache.ap = Date.now();
+          const pr = await leerPestana(id, 'Presentacion', 'LAMINA').catch((e) => { throw new Error(`Presentación: ${e.message}`); });
+          hojaCache.pres = pr ? laminas(pr) : null;
+          hojaCache.errorM = pr ? '' : 'Mostrar dice «presentacion», pero la planilla no tiene la pestaña «Presentacion» (con LAMINA en A1)';
+        } else hojaCache.errorM = '';
+        if (hojaCache.pres) { if (fija) hojaCache.pres.fija = Number(fija[1]); else delete hojaCache.pres.fija; }
+      } else { hojaCache.pres = null; hojaCache.errorM = ''; }
+    } catch (e) { hojaCache.errorM = clean(e && e.message, 200) || 'No pude leer la planilla'; }
+  }
+  async function leerRestoTv(id) {
+    try {
+      const [ag, zo] = await Promise.all([leerPestana(id, 'Agenda', 'FECHA'), leerPestana(id, 'Zonas', 'ZONA')]);
+      // Columna D «LUGAR» (Cote, 12 dic: «Pagar Previred tiene que ser primero… Después viene Frida… cartelera de enero tiene
+      // que ir en tercer lugar»): vacía, la nota va antes de los locales; «final», después de ellos
+      hojaCache.agenda = (ag || []).map((f) => ({ fecha: fechaHoja(f[0]), que: clean(f[1], 80), color: plain(f[2]).toLowerCase(), ...(/FINAL|DESPUES|ULTIM/.test(plain(f[3])) ? { fin: true } : {}) })).filter((x) => x.fecha && x.que);
+      hojaCache.zonas = (zo || []).map((f) => ({ zona: Number(String(f[0]).trim()), titulo: clean(f[1], 60), texto: String(f[2] || '').replace(/\r/g, '').slice(0, 1500).trim() })).filter((z) => z.zona >= 1 && z.zona <= 3);
+      hojaCache.errorR = ag || zo ? '' : 'La planilla no tiene las pestañas «Agenda» y «Zonas»';
+    } catch (e) { hojaCache.errorR = clean(e && e.message, 200) || 'No pude leer la planilla'; }
+  }
+  // Una sola lectura de cada cosa a la vez y la tele no espera a Google más de 1,2 s (mantención del 14 dic, Code 0: «detectar
+  // cada lugar donde funciona lento»): medido con Google tardando 8 s, cada pedido de la tele esperaba 8 s y se juntaban
+  // hasta 5 lecturas de la planilla a la vez. Ahora, si Google tarda, la tele recibe lo último leído y lo nuevo llega en
+  // su pregunta siguiente (2 s después). La primera lectura sí se espera entera.
+  const ESPERA_TV = 1200;
+  async function hojaTv() {
+    const id = hojaId(P.tv.hoja);
+    if (!id) return { agenda: [], zonas: [] };
+    const ahora = Date.now(); const tareas = [];
+    const una = (k, f) => { const q = hojaCache[k] = f().finally(() => { if (hojaCache[k] === q) hojaCache[k] = null; }); return q; };
+    if (hojaCache.qm) tareas.push(hojaCache.qm);
+    else if (ahora - hojaCache.am >= MOSTRAR_MS) { hojaCache.am = ahora; tareas.push(una('qm', () => leerMostrarTv(id))); }
+    if (hojaCache.qr) tareas.push(hojaCache.qr);
+    else if (ahora - hojaCache.a >= 20e3) { hojaCache.a = ahora; tareas.push(una('qr', () => leerRestoTv(id))); }
+    if (tareas.length) {
+      const todas = Promise.all(tareas);
+      if (hojaCache.leida === id) await Promise.race([todas, new Promise((r) => { setTimeout(r, ESPERA_TV).unref?.(); })]);
+      else { await todas; hojaCache.leida = id; }
+    }
+    hojaCache.error = hojaCache.errorR || hojaCache.errorM || '';
+    return hojaCache;
+  }
+  // Pestaña «Presentacion»: LAMINA | TIPO | TITULO | SUBTITULO | ETIQUETA | VALOR | MARCA | SEGUNDOS (una fila por dato)
+  const TIPOS_LAM = ['portada', 'barras', 'columnas', 'torta'];
+  function laminas(filas) {
+    const por = new Map();
+    for (const f of filas) {
+      const n = Number(String(f[0] || '').trim());
+      if (!Number.isFinite(n) || n <= 0) continue;
+      if (!por.has(n)) por.set(n, { n, tipo: '', titulo: '', subtitulo: '', segundos: 0, datos: [] });
+      const l = por.get(n);
+      const tipo = plain(f[1]).toLowerCase();
+      if (!l.tipo && TIPOS_LAM.includes(tipo)) l.tipo = tipo;
+      if (!l.titulo && clean(f[2], 80)) l.titulo = clean(f[2], 80);
+      if (!l.subtitulo && clean(f[3], 120)) l.subtitulo = clean(f[3], 120);
+      if (!l.segundos && Number(f[7]) > 0) l.segundos = Math.min(120, Math.max(4, Math.round(Number(f[7]))));
+      const e = clean(f[4], 40); const dig = String(f[5] || '').replace(/[^\d-]/g, '');
+      if (e || dig) l.datos.push({ e, v: dig ? Number(dig) : null, p: /proyect/i.test(plain(f[6])) });
+    }
+    const out = [...por.values()].sort((a, b) => a.n - b.n).slice(0, 30).map((l) => ({ ...l, tipo: l.tipo || (l.datos.length > 1 ? 'barras' : 'portada'), segundos: l.segundos || 12, datos: l.datos.slice(0, 24) }));
+    return out.length ? { id: crypto.createHash('sha1').update(JSON.stringify(out)).digest('hex').slice(0, 12), laminas: out } : null;
+  }
+  // Lo que muestra el modo libre: imagen, video, página o HTML/SVG (el HTML va en un recuadro aislado del sitio, en la tele).
+  // Cote, 12 dic: «que puedas ponerme un link de forma rápida, si quiero que me muestres un video, me lo muestra»:
+  // YouTube pasa a su reproductor, .mp4/.webm a video, Drive con «video» en Mostrar a su reproductor, y las páginas del
+  // sitio se pueden escribir cortas («#/tablero», «/emision»)
+  function libreTv(v, modo) {
+    v = String(v || '').trim();
+    if (!v) return null;
+    const m = plain(modo).toLowerCase(), au = /audio|sonido/.test(m) ? { audio: true } : {};
+    if (/^[#/]/.test(v) && !/^\/\//.test(v)) v = 'https://cantabingo.onrender.com' + (v[0] === '#' ? '/' : '') + v;
+    let x = v.match(/^https?:\/\/(?:(?:www\.|m\.)?youtube\.com\/(?:watch\?(?:\S*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/);
+    if (x) return { tipo: 'url', v: `https://www.youtube.com/embed/${x[1]}?autoplay=1&mute=1&playsinline=1&rel=0&loop=1&playlist=${x[1]}`, yt: true, ...au };
+    x = v.match(/^https?:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/);
+    if (x) return /video/.test(m) || /\/preview/.test(v) ? { tipo: 'url', v: `https://drive.google.com/file/d/${x[1]}/preview`, ...au } : { tipo: 'img', v: `https://lh3.googleusercontent.com/d/${x[1]}` };
+    if (/^https:\/\/\S+$/.test(v)) {
+      if (/\.(mp4|webm|mov|m4v)(\?\S*)?$/i.test(v)) return { tipo: 'video', v, ...au };
+      return { tipo: /\.(png|jpe?g|gif|webp|svg)(\?\S*)?$/i.test(v) || /googleusercontent\.com\//.test(v) ? 'img' : 'url', v, ...au };
+    }
+    return { tipo: 'html', v };
+  }
+  // Qué pantalla del sitio pone la tele según lo que diga la celda: «kennedy», «frida», «tobalaba» (la pantalla horizontal
+  // del local), con «vertical» la de pie, con «gc» el GC de OBS de la sala light, «sala» el tablero de la sala de juegos;
+  // vacío o «calendario»: el tablero
+  function pantallaTv(v) {
+    const t = plain(v).toLowerCase();
+    if (!t || /calendario|tablero|^libre/.test(t)) return null;
+    // «con audio» (Cote, 12 dic: «el tablero de la sala de juegos… con audio»): sin ?mudo=1, para que suenen los efectos
+    const q = /audio|sonido/.test(t) ? '/' : '/?mudo=1', au = q === '/' ? { audio: true } : {};
+    const local = /kennedy|mk/.test(t) ? 'kennedy' : /frida/.test(t) ? 'frida' : /tobalaba|tob/.test(t) ? 'tobalaba' : '';
+    if (/sala|juego/.test(t) && !local) return { url: `${q}#/tablero`, tipo: 'h', nombre: 'Sala de juegos', ...au };
+    if (!local) return null;
+    const NOM = { kennedy: 'Mercado Kennedy', frida: 'Frida Kahlo', tobalaba: 'Tobalaba' };
+    if (/vertical|pie/.test(t)) return { url: `/?mudo=1#/vertical-in/${local === 'tobalaba' ? 'tobalaba-v' : local}`, tipo: 'v', nombre: `${NOM[local]} · pantalla vertical` };
+    if (/\bgc\b|obs/.test(t)) return { url: `/?mudo=1#/light-gc/${local}`, tipo: 'gc', nombre: `${NOM[local]} · GC` };
+    return { url: `${q}#/pantalla/${local === 'tobalaba' ? 'tobalaba' : `${local}-h`}`, tipo: 'h', nombre: `${NOM[local]} · pantalla horizontal`, ...au };
+  }
+  const ROL_TV = [['dj', 'DJ'], ['extra', 'Técnico'], ['cantante', 'Cantante'], ['cantantex', 'Cantante'], ['animador', 'Animador'], ['animadorx', 'Animador'], ['camH', 'Cámara'], ['camHx', 'Cámara'], ['camV', 'Vertical'], ['camVx', 'Vertical'], ['editor', 'Editor'], ['editorx', 'Editor']];
+  // El show en la tele, corto (Cote, 11 dic: «noche de juego, resúmelo en juegos… Doble o tributo o especial… No, hay que
+  // poner el nombre del artista nomás… Juegos con mayúsculas. El artista con mayúsculas»)
+  const sinMarcas = (t) => String(t || '').replace(/["“”«»()]/g, ' ').replace(/\s+/g, ' ').trim();
+  function showTv(s, local) {
+    let t;
+    if (s.tipo === 'bingo') t = 'JUEGOS';
+    else if (s.tipo === 'piano') t = 'PIANO MAN';
+    else if (s.tipo === 'otro' && s.artista) t = sinMarcas(s.artista);
+    // Sin «Tributo a», «Doble de»… también después de «Juegos +» (Cote, 13 dic: «sigue diciendo tributo a o doble de»)
+    else t = sinMarcas(s.nombre).replace(/(^|\+\s*)(especial|banda tributo a|tributo a|doble de|stand up:?)\s+/gi, '$1');
+    t = t.toUpperCase();
+    return local === 'TOB' && t !== 'JUEGOS' ? `JUEGOS + ${t}` : t;
+  }
+  const VOY = { 4: 'MK', 5: 'TOB', 0: 'FRIDA' }; // jueves Kennedy, viernes Tobalaba, domingo Frida (Cote, 11 dic)
+  app.get('/api/prog/tv/datos', async (req, res) => {
+    // Sin clave «por el momento» (Cote, 11 dic: «Tiene que ser sin clave. Por el momento»); con P.tv.conClave vuelve a pedirla
+    if (P.tv.conClave && !okTv(String(req.get('x-tv') || req.query.k || ''))) return res.status(401).json({ error: 'Clave del tablero incorrecta' });
+    const hoy = new Date(Date.now() - 3 * 3600e3); const fHoy = ymd(hoy.getUTCFullYear(), hoy.getUTCMonth() + 1, hoy.getUTCDate());
+    const lunes = addDays(fHoy, -((parse(fHoy).wd + 6) % 7));
+    const h = await hojaTv();
+    const dias = [];
+    for (let i = 0; i < 28; i++) {
+      const f = addDays(lunes, i); const wd = parse(f).wd;
+      const ag = h.agenda.filter((a) => a.fecha === f);
+      const noVoy = ag.some((a) => /^NO VOY/.test(plain(a.que)));
+      const locales = [];
+      for (const l of LOCALES) {
+        if (!abierto(f, l)) { if (ABRE[l].includes(wd)) locales.push({ local: l, cerrado: true }); continue; }
+        const c = celda(f, l);
+        const turnos = []; for (const [r, t] of ROL_TV) if (c[r]) turnos.push({ rol: t, nombre: c[r] });
+        locales.push({ local: l, show: showVacio(c.show) ? '' : showTv(c.show, l), turnos });
+      }
+      const vl = VOY[wd]; const voy = !noVoy && vl && abierto(f, vl) ? vl : '';
+      dias.push({ fecha: f, d: parse(f).d, m: parse(f).m, wd, hoy: f === fHoy, cerrado: cerrado(f), voy, agenda: ag.filter((a) => !/^NO VOY/.test(plain(a.que))), locales });
+    }
+    // La presentación lleva montos: Cote (12 dic) la quiere también en el link corto, sin clave («me da lo mismo»); si la
+    // tele vuelve a pedir clave (P.tv.conClave), solo con la clave
+    const pres = h.pres && (!P.tv.conClave || okTv(String(req.get('x-tv') || req.query.k || ''))) ? { ...h.pres, id: `${h.pres.id}-${plain(h.mostrar).toLowerCase().replace(/\s+/g, '')}` } : null;
+    const aviso = h.pres && !pres ? 'La presentación solo se ve con el link de la tele que trae la clave (cópialo desde Programación)' : '';
+    const out = { hoy: fHoy, dias, zonas: h.zonas, mostrar: pantallaTv(h.mostrar || ''),
+      // Calendario a pantalla completa (Cote, 12 dic: «lo del lado derecho… no es necesario que se vea siempre»); con
+      // «pendiente» en Mostrar A2 (p. ej. «calendario con pendientes») vuelven los recuadros de la derecha
+      lado: /PENDIENTE/.test(plain(h.mostrar)), libre: /^libre/.test(plain(h.mostrar).toLowerCase()) ? libreTv(h.libre, h.mostrar) : null, pres, aviso: h.error || aviso };
+    // Versión (Cote, 13 dic: «mucho más en tiempo real»): la tele pregunta cada 2 s con la versión que tiene; si nada
+    // cambió, la respuesta es chiquita y la tele no vuelve a dibujar nada
+    const v = crypto.createHash('sha1').update(JSON.stringify(out)).digest('hex').slice(0, 16);
+    res.set('Cache-Control', 'no-store');
+    if (String(req.query.v || '') === v) return res.json({ v, igual: true });
+    res.json({ v, ...out });
+  });
+
   // Para la cartelera de la Sala (light.js): el tipo de show de una fecha y un local (pedido de Cote, 27 nov: que diga
   // «Tributo a» o «Doble de»). Solo lectura.
   return {
+    desdeGlosa,
     showDe(y, m, d, local) {
       const s = celda(ymd(y, m, d), local).show;
       return s ? { tipo: s.tipo, nombre: s.nombre || '', banda: Boolean(s.banda) } : null;

@@ -34,16 +34,113 @@ const rnd = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 
 
 // Marca de esta página abierta: el servidor no hace dos veces el mismo paso si lo mandan dos paneles a la vez (26 nov)
 const PANEL_ID = rnd(6);
+// Revisión de los juegos (11 dic, pedido de Cote: «se quedan pegados los botones»; Paso 1 aprobado):
+// (1) un paso que ya va en camino no se manda dos veces (doble toque): el segundo toque espera la misma respuesta;
+// (5) tiempo límite de 10 s: con wifi malo la consulta no queda colgada y el botón no queda gris para siempre;
+// si el servidor dice que el mismo paso se repitió desde este mismo panel (doble toque), no se muestra ningún aviso
+// 10 s solo para los pasos de los juegos; el karaoke espera a la planilla de Google (hasta 25 s) y el respaldo a Drive
+const STEP_URL = /^\/api\/(sessions\/[^/]+\/host\/[a-z]+|wheels\/[^/]+\/act|desafio\/host|enpie\/host|carrera\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/;
+const apiMs = (url) => (STEP_URL.test(url) ? 10000 : /^\/api\/respaldo/.test(url) ? 90000 : 30000);
+const inFlight = new Map();
 async function api(method, url, body) {
-  const res = await fetch(url, {
-    method, headers: { 'Content-Type': 'application/json', 'x-admin': store.get('adminToken') || '', 'x-staff': store.get('staffToken') || '', 'x-panel': PANEL_ID },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const data = await res.json().catch(() => ({}));
-  if (res.status === 401 && url !== '/api/login') store.del('adminToken');
-  if (!res.ok) throw Object.assign(new Error(data.error || 'Error inesperado'), { status: res.status });
-  return data;
+  const key = method !== 'GET' ? `${method} ${url} ${body ? JSON.stringify(body) : ''}` : '';
+  if (key && inFlight.has(key)) return inFlight.get(key);
+  const p = (async () => {
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const t = ctl ? setTimeout(() => ctl.abort(), apiMs(url.split('?')[0])) : null;
+    let res;
+    try {
+      res = await fetch(url, {
+        method, headers: { 'Content-Type': 'application/json', 'x-admin': store.get('adminToken') || '', 'x-staff': store.get('staffToken') || '', 'x-panel': PANEL_ID },
+        body: body ? JSON.stringify(body) : undefined, signal: ctl ? ctl.signal : undefined,
+      });
+    } catch (e) {
+      throw Object.assign(new Error('Sin conexión, intenta de nuevo'), { status: 0, offline: true });
+    } finally { if (t) clearTimeout(t); }
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && url !== '/api/login') store.del('adminToken');
+    if (!res.ok) throw Object.assign(new Error(data.error || 'Error inesperado'), { status: res.status, silent: !!data.dup });
+    return data;
+  })();
+  if (!key) return p;
+  inFlight.set(key, p);
+  const done = () => { if (inFlight.get(key) === p) inFlight.delete(key); };
+  p.then(done, done);
+  return p;
 }
+// (3) Aviso en vivo que se repone solo (11 dic): si la conexión se corta (reinicio del servidor, wifi malo, teléfono
+// bloqueado), vuelve a conectarse sola; al volver a la pantalla después de 5 s se reconecta (el servidor manda el estado
+// completo al conectar) y, si no llega nada en 70 s (el servidor manda una señal cada 25 s), también.
+window.liveES = (url, onMsg, onErr) => {
+  let es = null; let stop = false; let seen = Date.now(); let hiddenAt = 0; let retry = null;
+  const open = () => {
+    if (stop) return;
+    clearTimeout(retry); retry = null;
+    if (es) es.close();
+    seen = Date.now();
+    es = new EventSource(url);
+    es.onmessage = (e) => { seen = Date.now(); onMsg(e); };
+    es.addEventListener('p', () => { seen = Date.now(); });
+    es.onerror = () => {
+      if (onErr) onErr();
+      if (!stop && es && es.readyState === 2 && !retry) retry = setTimeout(open, 2000 + Math.random() * 4000);
+    };
+  };
+  const vis = () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 5000) open();
+    hiddenAt = 0;
+  };
+  const dog = setInterval(() => { if (!document.hidden && Date.now() - seen > 70000) open(); }, 10000);
+  document.addEventListener('visibilitychange', vis);
+  open();
+  return { close: () => { stop = true; clearTimeout(retry); clearInterval(dog); document.removeEventListener('visibilitychange', vis); if (es) es.close(); } };
+};
+// (1) Doble toque en los paneles (11 dic): un segundo toque en el mismo lugar antes de 0,6 s no cuenta (en El Rosko dos
+// toques en «Correcta» marcaban dos letras; en El último en pie se saltaban la respuesta), y el botón verde que acaba de
+// cambiar no se puede apretar durante 0,6 s. Solo en los paneles (con sesión de moderador o de animador), no en los
+// celulares del público ni en KRB Kids.
+(() => {
+  let last = null;
+  document.addEventListener('click', (e) => {
+    if (!e.isTrusted || !store.get('adminToken') || document.body.classList.contains('full') || /^#\/(kids|jugar|l\/)/.test(location.hash)) return;
+    const now = performance.now();
+    const b = e.target.closest && e.target.closest('button, a.btn, [data-act], [data-do], [data-ep]');
+    if (!b || b.matches('input, select, textarea, summary, label')) { window.__tapAt = now; return; }
+    const near = e.detail !== 0 && last && now - last.t < 600 && Math.abs(e.clientX - last.x) < 40 && Math.abs(e.clientY - last.y) < 40; // con el teclado (detail 0) no hay «lugar»
+    const fresh = b === window.__pasoCur && now - (window.__pasoAt || 0) < 600;
+    if (near || fresh) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    last = { t: now, x: e.clientX, y: e.clientY }; window.__tapAt = now;
+  }, true);
+})();
+// (2) Redibujar sin rehacer los botones (11 dic): los paneles se redibujan enteros cuando cambia algo (por ejemplo cada
+// respuesta del público); si el botón se rehace justo cuando se toca, el toque se pierde. morph() deja en su lugar lo que
+// no cambió y solo cambia lo distinto (el número de respuestas), así el botón que se está tocando sigue siendo el mismo.
+window.morph = (box, html) => {
+  const tpl = document.createElement('template'); tpl.innerHTML = html;
+  const KEEP = ['paso-fijo'];
+  const attrs = (a, b) => {
+    for (const at of [...a.attributes]) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);
+    for (const at of [...b.attributes]) {
+      let v = at.value;
+      if (at.name === 'class') { const keep = KEEP.filter((c) => a.classList.contains(c) && !b.classList.contains(c)); if (keep.length) v = `${v} ${keep.join(' ')}`.trim(); }
+      if (a.getAttribute(at.name) !== v) a.setAttribute(at.name, v);
+    }
+    if (a.classList && KEEP.some((c) => a.classList.contains(c)) && !b.hasAttribute('class')) a.setAttribute('class', KEEP.filter((c) => a.classList.contains(c)).join(' '));
+    if ('disabled' in a && a.disabled !== b.hasAttribute('disabled')) a.disabled = b.hasAttribute('disabled');
+  };
+  const kids = (a, b) => {
+    const an = [...a.childNodes]; const bn = [...b.childNodes];
+    for (let i = 0; i < bn.length; i++) {
+      const x = an[i]; const y = bn[i];
+      if (!x) { a.appendChild(y); continue; }
+      if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName || (x.nodeType === 1 && x.id !== y.id) || /^(INPUT|TEXTAREA|SELECT|SCRIPT|CANVAS|IFRAME|VIDEO)$/.test(x.nodeName) && x.outerHTML !== y.outerHTML) { a.replaceChild(y, x); continue; }
+      if (x.nodeType === 1) { attrs(x, y); kids(x, y); } else if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue;
+    }
+    for (let i = an.length - 1; i >= bn.length; i--) a.removeChild(an[i]);
+  };
+  kids(box, tpl.content);
+};
 // Aviso inmediato del servidor (pedido de Cote, 22 nov: que el GC y los efectos respondan fluido): las pantallas siguen
 // preguntando cada pocos segundos qué mostrar, pero además escuchan /api/live y, apenas algo cambia (escenario, GC de la
 // sala light, un efecto), vuelven a preguntar en el acto. window.onAviso(fn) anota una función y devuelve cómo quitarla.
@@ -54,12 +151,21 @@ window.onAviso = (() => {
   const relay = () => { for (const f of document.querySelectorAll('iframe')) { try { f.contentWindow.postMessage('krb-aviso', location.origin); } catch (e) { /* marco de otro sitio */ } } };
   const fire = () => { clearTimeout(t); t = setTimeout(() => { fns.forEach((f) => { try { f(); } catch (e) { /* cada pantalla se cuida sola */ } }); relay(); }, 20); };
   if (window.__mon) window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'krb-aviso') fire(); });
+  // El Gran Premio (Code 0, 13 dic): dónde va cada auto, 4 veces por segundo mientras corren (evento «carrera»); se pasa a
+  // la pantalla como «krb-carrera» y a los monitores que tenga dentro (ellos no abren conexión propia)
+  const carrera = (d) => {
+    try { window.dispatchEvent(new CustomEvent('krb-carrera', { detail: d })); } catch (err) { /* navegador antiguo */ }
+    const fr = document.querySelectorAll('iframe');
+    for (let i = 0; i < fr.length; i++) { try { fr[i].contentWindow.postMessage({ krbCarrera: d }, location.origin); } catch (err) { /* marco de otro sitio */ } }
+  };
+  window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.krbCarrera && e.source !== window) carrera(e.data.krbCarrera); });
   const sync = () => {
     if (fns.size && !es && window.EventSource && !window.__mon) {
       try {
         es = new EventSource('/api/live'); es.onmessage = fire;
         // momentos de las luces (solo llegan con la sala de Kennedy): los usa el tablero que toca los sonidos
         es.addEventListener('momento', (e) => { try { window.dispatchEvent(new CustomEvent('krb-momento', { detail: JSON.parse(e.data) })); } catch (err) { /* aviso dañado */ } });
+        es.addEventListener('carrera', (e) => { let d = null; try { d = JSON.parse(e.data); } catch (err) { return; } carrera(d); });
       } catch (e) { es = null; }
     }
     else if (!fns.size && es) { es.close(); es = null; }
@@ -126,13 +232,14 @@ window.privLine = async () => {
 window.vid = () => { let v = store.get('vid'); if (!v) { v = rnd(8); store.set('vid', v); } return v; };
 let toastTimer;
 function toast(msg) {
+  if (!msg) return;
   const t = $('#toast');
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
 }
-const fail = (e) => toast(e.message);
+const fail = (e) => { if (!e || !e.silent) toast(e && e.message); };
 
 // ---------- Ayudas de dominio ----------
 // `g` describe el juego: { format, headers, values, items, showName }
@@ -234,22 +341,33 @@ function speak(text) {
 }
 function subscribe(sid, onState, onGone, asAdmin = false, token = '') {
   const query = asAdmin ? `?admin=${encodeURIComponent(store.get('adminToken') || '')}` : token ? `?token=${encodeURIComponent(token)}` : '';
-  const es = new EventSource(`/api/sessions/${sid}/events${query}`);
-  es.onmessage = (e) => { const st = JSON.parse(e.data); if (st.closed) { es.close(); onGone(); } else { onState(st); if (!asAdmin) window.figSplash(st); } };
-  es.onerror = () => { fetch(`/api/sessions/${sid}`).then((r) => { if (r.status === 404) { es.close(); onGone(); } }).catch(() => {}); };
+  const es = window.liveES(`/api/sessions/${sid}/events${query}`,
+    (e) => { const st = JSON.parse(e.data); if (st.closed) { es.close(); onGone(); } else { onState(st); if (!asAdmin) window.figSplash(st); } },
+    () => { fetch(`/api/sessions/${sid}`).then((r) => { if (r.status === 404) { es.close(); onGone(); } }).catch(() => {}); });
   return () => es.close();
 }
 // La figura del bingo en grande (pedido de Cote, 24 nov: «desde el momento en que se elige la figura, debería aparecer
 // en pantalla completa por unos 3 o 4 segundos, en todos los dispositivos, la figura completa que se va a hacer»): GC,
 // tablero, pantalla de pie y celulares (no el panel del animador). Se muestra una sola vez por figura elegida; si la
 // figura tiene varias formas (por ejemplo «Línea (cualquiera)»), van pasando
-window.figSplash = (st) => {
-  if (!st || !st.figAt || !st.patterns || !st.patterns[0] || window.__figShown === st.figAt) return;
-  const left = 3800 - ((st.now || Date.now()) - st.figAt);
-  if (left < 600) return;
+// Cote, 14 dic: la figura dura 2 s más (5,8 s; antes 3,8) y nunca queda tapada por la cortina negra de KRB Stage que el GC
+// pone al cargar el bingo: si la cortina está pasando, la figura sale cuando termina (window.__cortinaHasta, de capa-ui.js)
+const FIG_MS = 5800;
+window.figSplash = (st, again) => {
+  if (!st || !st.figAt || !st.patterns || !st.patterns[0] || (!again && window.__figShown === st.figAt)) return;
   const P = PATTERNS.byId[st.patterns[0]];
   if (!P) return;
+  const wait = Math.max(0, (window.__cortinaHasta || 0) - Date.now());
+  if (wait > 0) {
+    window.__figShown = st.figAt;
+    if (wait > 6000) return;
+    setTimeout(() => window.figSplash(Object.assign({}, st, { now: 0, figAt: Date.now() }), true), wait);
+    return;
+  }
+  const left = again ? FIG_MS : FIG_MS - ((st.now || Date.now()) - st.figAt);
+  if (left < 600) return;
   window.__figShown = st.figAt;
+  window.__figLast = st;
   const grid = (m) => Array.from({ length: 25 }, (_, i) => `<i class="${m & (1 << i) ? 'x' : ''}"></i>`).join('');
   const el = document.createElement('div');
   el.id = 'figsplash'; el.className = `th-${st.theme || 'frida'}`;
@@ -536,7 +654,8 @@ views.control = async () => {
     if (!$('#ag-now')) return;
     $('#ag-notice').checked = a.notice;
     $('#ag-now').innerHTML = `<b>${esc(a.name)}</b> · ${a.blocks.length ? a.blocks.map((b) => `<span class="ag-b ${a.current && a.current.time === b.time ? 'on' : ''}">${b.time} ${esc(b.label)}</span>`).join(' ') : '<span class="muted">hoy no hay bloques programados</span>'}
-      <br>${a.next ? `Sigue: <b>${a.next.time} · ${esc(a.next.label)}</b>` : '<span class="muted">No hay nada más que anunciar hoy.</span>'}`;
+      <br>${a.next ? `Sigue: <b>${a.next.time} · ${esc(a.next.label)}</b>` : '<span class="muted">No hay nada más que anunciar hoy.</span>'}
+      <br><span class="muted small">${a.source === 'glosa' ? 'Hoy se lee de la cartelera de la GLOSA (la misma de la sala light). El texto de abajo queda solo de respaldo.' : 'Hoy se usa el texto de abajo (la GLOSA no trae nada para hoy o no se pudo leer).'}</span>`;
     if (!$('#ag-form').dataset.ready) {
       $('#ag-form').dataset.ready = '1';
       $('#ag-form').innerHTML = `<label class="f">Mes de la cartelera <span class="hint">año-mes, ej. 2026-11</span><input type="text" name="month" value="${esc(a.month)}" pattern="\\d{4}-\\d{2}"></label>
@@ -673,7 +792,7 @@ views.nuevo = async () => {
       </div>
       <label class="f" id="pname-wrap" hidden>Nombre del bingo<input type="text" name="name" maxlength="60" value=""></label>
       <label class="f" id="ptheme-wrap" hidden>Colores en pantalla<select id="ptheme">
-        <option value="frida">Magenta (como Frida)</option><option value="tobalaba">Rojo (como Tobalaba)</option><option value="kennedy">Celeste azulado (como Mercado Kennedy)</option></select></label>
+        <option value="frida">Magenta (como Frida)</option><option value="tobalaba">Rojo (como Tobalaba)</option><option value="kennedy">Morado (como Mercado Kennedy)</option></select></label>
       <label class="f">Número de participantes <span class="hint">de 25 a 3.000</span><input type="number" name="count" min="25" max="3000" value="320" required></label>
       <div class="wide"><button class="primary big">Crear juego</button></div>
     </form>`;
@@ -689,7 +808,7 @@ views.nuevo = async () => {
     setTimeout(() => $('#evname').focus(), 50);
   }
   // Pestañas de local: cada una fija el nombre y los colores de la pantalla; «Otro nombre» deja elegirlos
-  const VENUES = { frida: [window.salaNombre('frida'), 'magenta'], tobalaba: [window.salaNombre('tobalaba'), 'rojo'], kennedy: [window.salaNombre('kennedy'), 'celeste azulado'] }; // Noche / Tarde de juegos (orden 15, 28 nov)
+  const VENUES = { frida: [window.salaNombre('frida'), 'magenta'], tobalaba: [window.salaNombre('tobalaba'), 'rojo'], kennedy: [window.salaNombre('kennedy'), 'morado'] }; // Noche / Tarde de juegos (orden 15, 28 nov)
   const pickVenue = (v) => {
     $$('#venues button').forEach((b) => { b.classList.toggle('on', b.dataset.venue === v); b.setAttribute('aria-selected', b.dataset.venue === v); });
     const custom = v === 'new';
@@ -729,7 +848,7 @@ views.juegos = async () => {
   store.set('lastBingo', open.projectId);
   // Pedido de Cote (21 nov): al crear la sala, tres botones y nada más (Manual, Por sorteo, Por votación)
   app.innerHTML = `<p class="back"><a href="#/">← Inicio</a></p><div id="jg-sim"></div><div id="jg-cur"></div>${activitiesNav('', { lobby: true })}
-    <p class="ep-link"><a class="btn" href="#/enpiectl">🧪 Juego en prueba: 🧍 El último en pie</a></p>`;
+    <p class="ep-link"><button type="button" data-stage-qr>📱 QR en pantalla</button> <a class="btn" href="#/enpiectl">🧪 Juego en prueba: 🧍 El último en pie</a></p>`; // el QR en pantalla también en el lobby (Cote, 10 dic: «en el panel del animador ya no está el QR en pantalla»)
   const venue = open.theme || 'frida';
   const paint = async () => {
     const st = await api('GET', `/api/sessions/${open.id}/host/state`).catch((err) => (err.status === 404 ? 'cerrada' : null));
@@ -737,7 +856,7 @@ views.juegos = async () => {
     if (!st || !$('#jg-cur')) return;
     // Si hay un juego en curso, se vuelve a él con un botón grande y el menú queda plegado (para no sortear otro por error)
     const cur = st.current;
-    const info = cur && (cur.game === 'enpie' ? { icon: '🧍', name: 'El último en pie', href: '#/enpiectl' } : cur.game === 'desafio' ? { icon: '🏆', name: '¿Quién quiere ser ganador?', href: '#/desafioctl' } : GAME_INFO(venue)[cur.game]);
+    const info = cur && (cur.game === 'enpie' ? { icon: '🧍', name: 'El último en pie', href: '#/enpiectl' } : cur.game === 'carrera' ? { icon: '🏎️', name: 'El Gran Premio', href: '#/carreractl' } : cur.game === 'desafio' ? { icon: '🏆', name: '¿Quién quiere ser ganador?', href: '#/desafioctl' } : GAME_INFO(venue)[cur.game]);
     const href = !cur ? '' : cur.game === 'bingo' ? `#/anfitrion/${open.projectId}` : cur.wheel ? `#/ruedactl/${cur.wheel}` : info.href;
     const html = cur ? `<a class="home-create open ctl-go paso" data-paso="8" href="${href}"><span>▶</span>Volver al juego en curso: ${info.icon} ${esc(info.name)}</a>` : '';
     if ($('#jg-cur').innerHTML !== html) $('#jg-cur').innerHTML = html;
@@ -749,16 +868,21 @@ views.juegos = async () => {
   return () => clearInterval(t);
 };
 // Figura del bingo cuando el bingo sale en el sorteo o se elige (antes del primer número)
+let cambiarFig = ''; // proyecto cuyo panel pidió «Cambiar la figura»
 views.figura = async (pid) => {
   if (!(await isAdmin())) return viewLogin();
   const p = await api('GET', `/api/projects/${pid}`);
   if (!p.sessionId) { location.hash = '#/'; return undefined; }
   const info = await api('GET', `/api/sessions/${p.sessionId}/host`);
   if (info.roundOver) { location.replace(`#/ronda/${pid}`); return undefined; }
-  if (info.started) { location.replace(`#/anfitrion/${pid}`); return undefined; }
-  app.innerHTML = `<p class="back"><a href="#/juegos">← Juegos</a></p><h1>${esc(bingoName(p.name, p.theme))}</h1>
-    <form class="panel" id="f"><h2>¿Qué figura se juega?</h2>${patternPicker(info.patterns)}
-      <button class="primary big paso">Empezar el bingo</button></form>`;
+  // «Cambiar la figura» desde el panel del bingo (Cote, 13 dic: «Que en el bingo exista la opción, antes de empezar, a
+  // cambiar la figura»): se puede mientras no haya salido el primer número
+  const cambiar = cambiarFig === pid && !info.drawn;
+  cambiarFig = '';
+  if (info.started && !cambiar) { location.replace(`#/anfitrion/${pid}`); return undefined; }
+  app.innerHTML = `<p class="back"><a href="${cambiar ? `#/anfitrion/${pid}">← Volver al bingo` : '#/juegos">← Juegos'}</a></p><h1>${esc(bingoName(p.name, p.theme))}</h1>
+    <form class="panel" id="f"><h2>${cambiar ? 'Cambiar la figura: ¿qué figura se juega?' : '¿Qué figura se juega?'}</h2>${patternPicker(info.patterns)}
+      <button class="primary big paso">${cambiar ? '✔ Jugar con esta figura' : 'Empezar el bingo'}</button></form>`;
   $('#f').onsubmit = async (e) => {
     e.preventDefault();
     const patterns = readPatterns(e.target);
@@ -837,7 +961,8 @@ async function hostConsole(p) {
   let spoken = -1;
   app.innerHTML = `
     <div id="host-bingo"><p class="back"><a href="#/">← Inicio</a></p>
-      <div class="panel"><h1 id="title"></h1><div id="meta" class="muted"></div><div id="pats" style="margin-top:10px"></div></div>
+      <div class="panel"><h1 id="title"></h1><div id="meta" class="muted"></div><div id="pats" style="margin-top:10px"></div>
+        <div class="row" style="margin-top:10px"><button id="chfig" hidden>🔄 Cambiar la figura</button></div></div>
       ${window.readAloud('Bingo', BINGO_HOWTO)}
       <div class="cols">
         <div class="panel">
@@ -879,6 +1004,7 @@ async function hostConsole(p) {
     const mins = Math.max(0, Math.round((st.expires - Date.now()) / 60000));
     $('#meta').textContent = `Ronda ${st.round} · ${st.players} participantes · ${st.players * st.cardsPerPlayer} de ${st.totalCards} cartones repartidos · quedan ${Math.floor(mins / 60)} h ${mins % 60} min`;
     $('#pats').innerHTML = patternsInline(st.patterns); // figura de la ronda, a la vista del animador
+    $('#chfig').hidden = !!(st.drawn.length || st.winConfirmed); // antes del primer número se puede cambiar la figura
     $('#draws').innerHTML = drawsHTML(st, st.drawn);
     $('#count').textContent = `Tablero · ${st.drawn.length} de ${st.values}`;
     $('#board').innerHTML = boardHTML(st, st.drawn, manual);
@@ -958,6 +1084,7 @@ async function hostConsole(p) {
   $('#tiebreak').onclick = () => api('POST', '/api/raffle/tiebreak', { sid }).catch(fail);
   $('#auto').onclick = () => act('auto', { on: !st.auto.on, interval: Number($('#interval').value), stopOnWin: $('#stop').checked });
   $('#manual').onclick = () => { manual = !manual; render(); };
+  $('#chfig').onclick = () => { cambiarFig = p.id; location.hash = `#/figura/${p.id}`; };
   $('#bigqr').onclick = () => act('bigqr', { on: !st.bigQr });
   $('#voice').onchange = (e) => { voiceOn = e.target.checked; store.set('voice', voiceOn ? '1' : '0'); };
   $('#board').onclick = (e) => { const v = e.target.dataset.v; if (manual && v && !st.drawn.includes(Number(v))) act('draw', { value: Number(v) }); };
@@ -1079,6 +1206,7 @@ views.jugar = async (sid) => {
     <div class="pkar" id="pkar" hidden></div>
     <div class="pvote" id="pvote" hidden></div>
     <div class="pvote penpie" id="penpie" hidden></div>
+    <div class="pvote pcarrera" id="pcarrera" hidden></div>
     <div class="pvote pinsta" id="pinsta" hidden></div>
     <div class="pvote pgvote" id="pgvote" hidden></div>
     <div class="pvote pact" id="pact" hidden></div>
@@ -1248,6 +1376,16 @@ views.jugar = async (sid) => {
     if (!on && epTimer) { clearInterval(epTimer); epTimer = null; }
     return on;
   };
+  // «El Gran Premio» (versión de prueba): elegir equipo, el botón del piloto, la barra y el turbo del público (carrera-ui.js)
+  let crTimer = null; let crRev = null;
+  const syncCarrera = () => {
+    const on = st.stage === 'carrera';
+    $('#pcarrera').hidden = !on;
+    if (on && !crTimer) { window.phoneCarrera.reset(); crRev = null; crTimer = setInterval(() => window.phoneCarrera.poll(sid, me.token), 5000); }
+    if (on && crRev !== st.carreraRev) { crRev = st.carreraRev; window.phoneCarrera.draw(sid, me.token); }
+    if (!on && crTimer) { clearInterval(crTimer); crTimer = null; window.phoneCarrera.stop(); }
+    return on;
+  };
   // ¿Quién quiere ser ganador?: se guarda el cartón; los botones A, B, C y D aparecen con la pregunta al público (desafio-ui.js)
   let desafioTimer = null;
   let desafioRev = null;
@@ -1402,14 +1540,14 @@ views.jugar = async (sid) => {
   // esperando, QR, show, karaoke, sorteo o votación del próximo juego, y cuando un juego ya terminó)
   const syncKids = () => {
     const s = st.stage || 'bingo';
-    const inGame = (s === 'bingo' && st.started && !st.winConfirmed) || s === 'sorteo' || (s === 'rueda' && !!st.roscoId && !st.stageDone) || (s === 'voto' && !st.stageDone) || (s === 'enpie' && !st.stageDone) || (s === 'desafio' && !st.stageDone);
+    const inGame = (s === 'bingo' && st.started && !st.winConfirmed) || s === 'sorteo' || (s === 'rueda' && !!st.roscoId && !st.stageDone) || (s === 'voto' && !st.stageDone) || (s === 'enpie' && !st.stageDone) || (s === 'carrera' && !st.stageDone) || (s === 'desafio' && !st.stageDone);
     const slot = $('#kids-slot');
     if (slot) slot.hidden = inGame;
   };
   const syncStage = () => {
     syncHowto();
     syncKids();
-    const kar = syncKar() | syncVote() | syncEnpie() | syncInsta() | syncGvote() | syncAct() | syncDesafio();
+    const kar = syncKar() | syncVote() | syncEnpie() | syncCarrera() | syncInsta() | syncGvote() | syncAct() | syncDesafio();
     const on = (st.stage === 'rueda' && !!st.roscoId) || kar;
     $('#bingo-top').hidden = on;
     $('#bingo-bottom').hidden = on;
@@ -1420,8 +1558,7 @@ views.jugar = async (sid) => {
     stopRosco();
     roscoId = st.roscoId;
     drawRosco();
-    roscoEs = new EventSource(`/api/wheels/${roscoId}/events`);
-    roscoEs.onmessage = (e) => { const d = JSON.parse(e.data); if (d.closed || !d.players) { stopRosco(); return; } rosco = { ...d, gotAt: Date.now() }; drawRosco(); crowdSoon(); }; // un rosko borrado avisa «closed»
+    roscoEs = window.liveES(`/api/wheels/${roscoId}/events`, (e) => { const d = JSON.parse(e.data); if (d.closed || !d.players) { stopRosco(); return; } rosco = { ...d, gotAt: Date.now() }; drawRosco(); crowdSoon(); }); // un rosko borrado avisa «closed»
     // Tocar una alternativa: queda marcada al instante y se envía; solo se puede responder una vez por pregunta
     $('#prosco').onclick = async (e) => {
       const b = e.target.closest('[data-crowd]');
@@ -1656,6 +1793,8 @@ const sfx = (() => {
     // Ganador: fanfarria ascendente con acorde final
     // Temblor (El último en pie): el piso se sacude y la gente cae
     rumble: () => { noise(0, 1.5, 0.5, 140, 0.7); noise(0.1, 1.2, 0.25, 420, 0.6); note(52, 0, 1.4, 'sawtooth', 0.3, 34); note(70, 0.2, 1.1, 'triangle', 0.25, 45); },
+    // La largada de la carrera de caballos: el «¡YA!» con un toque de corneta
+    largada: () => { [523, 659, 784, 1047].forEach((f, i) => { note(f, i * 0.09, i === 3 ? 0.7 : 0.1, 'sawtooth', 0.14); note(f, i * 0.09, i === 3 ? 0.7 : 0.1, 'square', 0.06); }); noise(0, 0.25, 0.5, 900); },
     win: () => {
       [523, 659, 784].forEach((f, i) => { note(f, i * 0.14, 0.2, 'sawtooth', 0.16); note(f, i * 0.14, 0.2, 'square', 0.08); });
       [1047, 784, 659, 523].forEach((f) => { note(f, 0.42, 1.6, 'sawtooth', 0.13); note(f * 2, 0.42, 1.2, 'sine', 0.06); });
@@ -1784,6 +1923,7 @@ views.tablero = async () => {
         else if (show === 'karaoke') stop = await views.karaokeFull();
         else if (show === 'voto') stop = await views.votoFull();
         else if (show === 'enpie') stop = await views.enpieFull();
+        else if (show === 'carrera') stop = await views.carreraFull();
         else if (show === 'desafio') stop = await views.desafioFull();
         else if (show === 'juego') stop = await views.juegoDraw('full');
         else if (show === 'votojuego') stop = await views.gameVote('full'); // el QR va dentro del cuadro
@@ -1938,14 +2078,52 @@ function lucesMini() {
   bar.innerHTML = `<p class="lm-tit">CONTROL DE LUCES BÁSICO</p><div class="lm-g">${[['Standby', '🌙'], ['Previa', '🎹'], ['Show', '🎤'], ['Fiesta', '🎉']].map(([g, i]) => `<button type="button" data-g="${g}">${i} ${g === 'Standby' ? 'Stand By' : g}</button>`).join('')}</div>
     <div class="lm-i"><span>💡</span><input type="range" min="0" max="100" value="100" aria-label="Intensidad de las luces"><b>100%</b><button type="button" class="lm-off" title="Apagar todas las luces">⏻ Apagar</button></div>
     <p class="lm-msg" hidden></p>`;
+  // Control desplegable (pedidos de Cote, 4 dic: «una pestaña la cual él pueda expandirla… hasta los botones del GC y tapar la
+  // parte del karaoke»; solo celular). Modelo de Cote (confirmado por Code 0 a Code 4): las escenas son PALETAS de colores,
+  // ordenadas de menos a más, y el fader vertical es la ACTITUD de la luz (no el brillo): 0 Oscuro, 1 Standby, 2 Previa,
+  // 3 Show suave, 4 Show, 5 Show alto, 6 Show fuerte, 7 Fiesta. Stand By, Previa, Show y Fiesta dejan el fader en 1, 2, 3 y 7.
+  // Solo «Cabezas al escenario». Estrobo con su propio botón (se prende y se apaga con el mismo; bloqueado en la Previa).
+  // Lo que el Dell todavía no entiende va bloqueado con «pronto» (Code 0); se habilita solo cuando el panel de Code 4 avisa v: 2.
+  // Las 20 gamas aprobadas por Cote (4 dic, 09:53; propuesta de Code 4, KRB_Luces/paletas/gamas.json), por familia y de lo más
+  // tranquilo a lo más intenso. [nombre, color, , ícono, familia]
+  let LM_ESC = [['Medianoche', '#1d3bd1', , '', 'Fríos'], ['Hielo', '#5ab8ff', , '', 'Fríos'], ['Lavanda', '#8a6cff', , '', 'Fríos'], ['Océano', '#1f8fd6', , '', 'Fríos'],
+    ['Vela', '#ff8a1a', , '', 'Cálidos'], ['Dorado', '#f4bf5a', , '', 'Cálidos'], ['Atardecer', '#ff6a3a', , '', 'Cálidos'], ['Terciopelo', '#b8507a', , '', 'Cálidos'],
+    ['Rosa', '#ff4f9a', , '', 'Rosados'], ['Magenta', '#ff1fc8', , '', 'Rosados'], ['Galaxia', '#7a2cff', , '', 'Rosados'], ['Neón Kennedy', '#47b8e6', , '', 'Rosados'],
+    ['Azul y ámbar', '#2f6bff', , '', 'Contraste'], ['Magenta y celeste', '#e0338f', , '', 'Contraste'], ['Morado y dorado', '#9b3cff', , '', 'Contraste'], ['Rojo y azul', '#e5413a', , '', 'Contraste'],
+    ['Brasas', '#ff3a10', , '', 'Intensos'], ['Rojo intenso', '#ff0000', , '', 'Intensos'], ['Fuego', '#ff6a00', , '', 'Intensos'], ['Fiesta', '#ff2fa0', , '', 'Intensos']];
+  const LM_GRUPO = { 1: 'Standby', 2: 'Previa', 3: 'Show', 7: 'Fiesta' }; // lo que entiende el panel de las luces de hoy
+  const LM_NIV = ['Mini cabezas', 'Standby', 'Previa', 'Show suave', 'Show', 'Show alto', 'Show fuerte', 'Fiesta'];
+  bar.insertAdjacentHTML('afterbegin', '<button type="button" class="lm-tab"></button>');
+  // Las escenas y sus familias las manda el Dell (escenas: [{n, grupo}] en el estado v: 2; Cote, 4 dic: «las escenas tienen que
+  // tener una lógica entre sí»): un título por familia y sus escenas debajo, en el orden que vienen. La lista de aquí es la inicial.
+  const LM_FAM = ['#47b8e6', '#f4bf5a', '#ff4f9a', '#c9c3ff', '#e5413a', '#e0338f'];
+  let lmFams = [];
+  const escHtml = () => {
+    let fam = null; let k = -1;
+    return LM_ESC.map(([n, c, , ic, f]) => {
+      let h = '';
+      if (f && f !== fam) { fam = f; k++; h = `<p class="lm-fam" style="--c:${LM_FAM[k % LM_FAM.length]}">${esc(f)}</p>`; }
+      return `${h}<button type="button" data-esc="${esc(n)}" data-fam="${esc(f || '')}" style="--c:${c || LM_FAM[k % LM_FAM.length]}">${ic || ''}${esc(n)}</button>`;
+    }).join('') + '<button type="button" class="lm-cab" data-cab="escenario"><small>CABEZAS</small>🎯 Al escenario</button>';
+  };
+  bar.querySelector('.lm-tit').insertAdjacentHTML('afterend', `<div class="lm-x"><div class="lm-sc lm-fams">${escHtml()}</div>
+    <div class="lm-fd"><small>ACTITUD</small><b class="lm-nv"></b><div class="lm-tr">${LM_NIV.map((t, n) => `<button type="button" data-n="${n}">${n} ${t}</button>`).join('')}</div><button type="button" class="lm-auto">Auto</button></div></div>`);
+  bar.querySelector('.lm-off').insertAdjacentHTML('beforebegin', '<button type="button" class="lm-est">⚡ Estrobo</button>');
   document.body.appendChild(bar); document.body.classList.add('lm-on');
   // El espacio al final de la página mide lo mismo que la barra (con o sin su línea de aviso), para que no tape lo último
   // de la lista (Cote, 29 nov: el control básico quedaba encima de «Ya cantaron»)
-  const lmAlto = () => { document.body.style.setProperty('--lm-h', `${bar.offsetHeight}px`); };
+  const lmAlto = () => {
+    if (bar.classList.contains('lm-open')) { // desplegado: empieza justo debajo de los botones del GC (la pestaña va encima)
+      const tv = document.querySelector('.kc-fijo .kc-tv'); const f = document.querySelector('.kc-fijo');
+      const tope = tv ? tv.getBoundingClientRect().top : f ? f.getBoundingClientRect().bottom : window.innerHeight * 0.35;
+      bar.style.top = `${Math.max(34, Math.round(tope) + 30)}px`; return;
+    }
+    bar.style.top = ''; document.body.style.setProperty('--lm-h', `${bar.offsetHeight}px`);
+  };
   const lmObs = window.ResizeObserver ? new ResizeObserver(lmAlto) : null;
   if (lmObs) lmObs.observe(bar); else window.addEventListener('resize', lmAlto);
   lmAlto();
-  let frame = null; let origen = '';
+  let frame = null; let origen = ''; let lmEstado = () => {};
   const msg = (t) => { const m = bar.querySelector('.lm-msg'); m.hidden = !t; m.textContent = t || ''; lmAlto(); };
   const mandar = (o) => { if (!frame || !origen) { msg('Conectando con las luces…'); return; } frame.contentWindow.postMessage({ krbLuces: o }, origen); };
   (async () => {
@@ -1959,17 +2137,76 @@ function lucesMini() {
   })();
   const onMsg = (e) => {
     if (!frame || e.source !== frame.contentWindow || e.origin !== origen || !e.data || !e.data.krbLucesEstado) return;
-    const st = e.data.krbLucesEstado; msg('');
+    const st = e.data.krbLucesEstado; msg(''); lmEstado(st);
     bar.querySelectorAll('[data-g]').forEach((b) => b.classList.toggle('on', b.dataset.g === st.grupo));
-    const rg = bar.querySelector('input');
-    if (document.activeElement !== rg && st.master != null) { rg.value = st.master; bar.querySelector('b').textContent = `${st.master}%`; }
+    const rg = bar.querySelector('.lm-i input');
+    if (document.activeElement !== rg && st.master != null) { rg.value = st.master; bar.querySelector('.lm-i b').textContent = `${st.master}%`; }
   };
   window.addEventListener('message', onMsg);
-  bar.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => { bar.querySelectorAll('[data-g]').forEach((x) => x.classList.toggle('on', x === b)); mandar({ grupo: b.dataset.g }); }; });
+  // Pestaña: un toque despliega, otro recoge; cada celular recuerda cómo la dejó
+  const tab = bar.querySelector('.lm-tab');
+  const abrir = (on) => { bar.classList.toggle('lm-open', on); tab.textContent = on ? '▼ VOLVER AL KARAOKE' : '▲ MÁS LUCES'; store.set('lmOpen', on ? '1' : ''); lmAlto(); };
+  tab.onclick = () => abrir(!bar.classList.contains('lm-open'));
+  window.addEventListener('resize', lmAlto);
+  // Auto de la actitud (Cote, 4 dic 01:31: «La intensidad automática yo dije que sí la hicieran»; aprobado por Code 0): apagado
+  // al empezar; el Dell la mueve solo entre 3 y 6; si el DJ toca el fader, se apaga
+  let v2 = false; let actitud = -1; let estOn = false; let escAhora = ''; let nivAuto = false;
+  const pintar = () => {
+    bar.classList.toggle('lm-v1', !v2);
+    bar.querySelectorAll('[data-esc]').forEach((x) => {
+      const ok = v2;
+      x.disabled = !ok; x.classList.toggle('pronto', !ok); x.classList.toggle('on', x.dataset.esc === escAhora);
+    });
+    const cab = bar.querySelector('[data-cab]'); cab.disabled = !v2; cab.classList.toggle('pronto', !v2);
+    bar.querySelectorAll('.lm-tr [data-n]').forEach((x) => { x.disabled = !v2; x.classList.toggle('pronto', !v2); x.classList.toggle('f', +x.dataset.n > 0 && +x.dataset.n <= actitud); x.classList.toggle('on', +x.dataset.n === actitud); });
+    bar.querySelector('.lm-nv').textContent = actitud >= 0 ? `${actitud} ${LM_NIV[actitud]}` : '—';
+    const est = bar.querySelector('.lm-est'); const enPrevia = actitud === 2;
+    est.disabled = !v2 || enPrevia; est.classList.toggle('pronto', !v2); est.classList.toggle('on', v2 && estOn);
+    const au = bar.querySelector('.lm-auto'); au.disabled = !v2; au.classList.toggle('pronto', !v2); au.classList.toggle('on', v2 && nivAuto);
+    au.textContent = !v2 ? 'Auto · pronto' : nivAuto ? 'Auto ✓' : 'Auto';
+    est.textContent = !v2 ? '⚡ Estrobo · pronto' : enPrevia ? '⚡ Estrobo (no en la Previa)' : estOn ? '⚡ Estrobo encendido · tocar para apagar' : '⚡ Estrobo';
+  };
+  // Las 4 bases (en la grilla y en el control recogido) dejan el fader en 1, 2, 3 y 7. Con el Dell de hoy mandan su grupo;
+  // con el Dell nuevo, la paleta y la actitud
+  const base = (n) => { // los 4 botones del control recogido: con el Dell de hoy, su grupo; con el nuevo, la actitud 1, 2, 3 o 7
+    actitud = n; pintar();
+    bar.querySelectorAll('[data-g]').forEach((x) => x.classList.toggle('on', x.dataset.g === LM_GRUPO[n]));
+    if (v2) ponActitud(n); else mandar({ grupo: LM_GRUPO[n] });
+  };
+  // La actitud va como `actitud` (formato acordado) y como `nivel` (lo que lee hoy el panel de Code 4); el mismo valor dos veces no cambia nada
+  const ponActitud = (n) => { mandar({ actitud: n }); mandar({ nivel: n }); };
+
+  const enlazar = () => {
+    bar.querySelectorAll('[data-esc]').forEach((x) => { x.onclick = () => {
+      if (x.disabled) return;
+      escAhora = x.dataset.esc; pintar();
+      mandar(x.dataset.fam ? { escena: x.dataset.esc, grupoDe: x.dataset.fam } : { escena: x.dataset.esc });
+    }; });
+    bar.querySelector('[data-cab]').onclick = () => { if (v2) mandar({ cabezas: 'escenario' }); };
+  };
+  enlazar();
+  bar.querySelectorAll('.lm-tr [data-n]').forEach((x) => { x.onclick = () => { if (!v2) return; actitud = +x.dataset.n; if (nivAuto) { nivAuto = false; mandar({ nivAuto: false }); } pintar(); ponActitud(actitud); }; });
+  bar.querySelector('.lm-auto').onclick = () => { if (!v2) return; nivAuto = !nivAuto; pintar(); mandar({ nivAuto }); };
+  bar.querySelector('.lm-est').onclick = () => { if (!v2 || actitud === 2) return; estOn = !estOn; pintar(); mandar({ estrobo: estOn }); };
+  lmEstado = (st) => { // lo que avisa el panel de Code 4
+    if (st.v >= 2) {
+      v2 = true; if (st.actitud != null) actitud = +st.actitud; else if (st.nivel != null) actitud = +st.nivel; if (st.estrobo != null) estOn = !!st.estrobo; if (st.escena) escAhora = st.escena; if (st.nivAuto != null) nivAuto = !!st.nivAuto;
+      if (Array.isArray(st.escenas) && st.escenas.length) {
+        const l = st.escenas.filter((e) => e && e.n).map((e) => { const b = LM_ESC.find((y) => y[0] === e.n); return [String(e.n), b ? b[1] : '', undefined, '', String(e.grupo || '')]; });
+        const firma = JSON.stringify(l);
+        if (firma !== JSON.stringify(lmFams)) { lmFams = l; LM_ESC = l; const sc = bar.querySelector('.lm-sc'); sc.innerHTML = escHtml(); sc.classList.toggle('lm-fams', l.some((e) => e[4])); enlazar(); }
+      }
+    }
+    else { const n = Object.keys(LM_GRUPO).find((k) => LM_GRUPO[k] === st.grupo); if (n) actitud = +n; }
+    pintar();
+  };
+  pintar();
+  abrir(store.get('lmOpen') === '1');
+  bar.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => base(+Object.keys(LM_GRUPO).find((k) => LM_GRUPO[k] === b.dataset.g)); });
   let t = null;
-  bar.querySelector('input').oninput = (e) => { bar.querySelector('b').textContent = `${e.target.value}%`; clearTimeout(t); t = setTimeout(() => mandar({ int: +e.target.value }), 120); };
+  bar.querySelector('.lm-i input').oninput = (e) => { bar.querySelector('.lm-i b').textContent = `${e.target.value}%`; clearTimeout(t); t = setTimeout(() => mandar({ int: +e.target.value }), 120); };
   bar.querySelector('.lm-off').onclick = () => { bar.querySelectorAll('[data-g]').forEach((x) => x.classList.remove('on')); mandar({ apagar: 1 }); };
-  return () => { window.removeEventListener('message', onMsg); if (lmObs) lmObs.disconnect(); else window.removeEventListener('resize', lmAlto); bar.remove(); document.body.classList.remove('lm-on'); document.body.style.removeProperty('--lm-h'); };
+  return () => { window.removeEventListener('message', onMsg); window.removeEventListener('resize', lmAlto); if (lmObs) lmObs.disconnect(); bar.remove(); document.body.classList.remove('lm-on'); document.body.style.removeProperty('--lm-h'); };
 }
 
 // Lista del karaoke de la sala light (Cote, 27 nov: «las letras se ajustan al espacio que tienen, no se cortan»): la canción y
@@ -2189,6 +2426,7 @@ const GAME_INFO = (venue) => ({
   festival: { icon: '🎤', name: `El Festival de ${window.lugarCorto(venue)}`, href: '#/votoctl/festival' },
   objeto: { icon: '🗳️', name: 'El objeto más extraño', href: '#/votoctl/objeto' },
   desafio: { icon: '🏆', name: '¿Quién quiere ser ganador?', href: '#/desafioctl' },
+  carrera: { icon: '🏎️', name: 'El Gran Premio', href: '#/carreractl' }, // entre los juegos disponibles desde el 13 dic (Cote)
 });
 // Menú de juegos (pedido de Cote, 21 nov): tres botones grandes, «Manual», «Por sorteo» y «Por votación», y nada más;
 // al tocar uno se despliega lo de esa modalidad en su momento (Manual: los juegos para tocar; Por sorteo: cuántos juegos
@@ -2201,6 +2439,7 @@ function activitiesNav(current, opts = {}) {
     ['festival', '<a class="btn" data-game="festival" href="#/votoctl/festival"><span>🎤</span><b class="g-fest">El Festival</b></a>'],
     ['objeto', '<a class="btn" data-game="objeto" href="#/votoctl/objeto"><span>🗳️</span>El objeto más extraño</a>'],
     ['desafio', '<a class="btn" data-game="desafio" href="#/desafioctl"><span>🏆</span>¿Quién quiere ser ganador?</a>'],
+    ['carrera', '<a class="btn" data-game="carrera" href="#/carreractl"><span>🏎️</span>El Gran Premio</a>'],
   ];
   const more = [
     ['show', '<a class="btn" href="#/showctl"><span>⭐</span>Show</a>'],
@@ -2494,7 +2733,7 @@ views.escenaSala = async () => {
       const sr = await api('GET', '/api/stage').catch(() => null);
       // GC PER: en el GC de OBS el texto va en la franja de abajo, en lugar del GC, hasta que se toque otro botón
       const per = sr && sr.per && sr.per.on ? sr.per.text : '';
-      const show = !sr ? (current || 'none') : per ? `per:${document.body.dataset.venue || ''}:${per}` : sr.show || current || 'none';
+      const show = !sr ? (current || 'none') : per ? `per:${document.body.dataset.venue || ''}:${per}` : sr.show === 'qr' && sr.invita ? 'invita' : sr.show || current || 'none';
       if (show !== current) {
         current = show;
         if (typeof stop === 'function') stop();
@@ -2509,9 +2748,11 @@ views.escenaSala = async () => {
         else if (show === 'rueda') stop = await views.obs();
         else if (show === 'sorteo') stop = await views.sorteo();
         else if (show === 'qr') stop = await views.qrBig();
+        else if (show === 'invita') stop = await views.salaInvita(); // inicio de la sala (Cote, 10 dic)
         else if (show === 'karaoke') stop = await views.karaokeGC();
         else if (show === 'voto') stop = await views.votoGC();
         else if (show === 'enpie') stop = await views.enpieGC();
+        else if (show === 'carrera') stop = await views.carreraGC();
         else if (show === 'desafio') stop = await views.desafioGC();
         else if (show === 'juego') stop = await views.juegoDraw('gc');
         else if (show === 'votojuego') stop = await views.gameVote('gc');
@@ -2612,7 +2853,7 @@ const SCREEN_ROUTES = ['tablero', 'escena', 'gc', 'obs', 'light-gc', 'karaoke-v'
 let venueOfSala = '';
 let venueAt = 0;
 // Color de fondo de las pantallas según el local (también en navegadores antiguos, que no leen «:has»)
-const VENUE_BG = { tobalaba: '#2a0608', kennedy: '#06183a', frida: '#1b0f3a', evento: '#16110a' };
+const VENUE_BG = { tobalaba: '#2a0608', kennedy: '#170c38', frida: '#1b0f3a', evento: '#16110a' };
 function paintVenueBg() {
   const full = document.body.classList.contains('full');
   const bg = full ? VENUE_BG[document.body.dataset.venue] || VENUE_BG.frida : '';
@@ -2725,10 +2966,12 @@ const neuralBg = (() => {
   const PALETTES = {
     frida: ['#47b8e6', '#e0338f', '#e5413a', '#f3eee6', '#f4bf5a'],
     tobalaba: ['#ff4d4d', '#ff9a3d', '#ffd166', '#f3eee6', '#e8262e'],
-    kennedy: ['#35c6ff', '#1487cf', '#7fdcff', '#f3eee6', '#f4bf5a'],
+    kennedy: ['#9b7cf0', '#7350c8', '#c4b1f7', '#f3eee6', '#f4bf5a'],
   };
   // Recuadros de los GC donde va el efecto; los QR quedan siempre limpios
-  const BOXES = '.gc-top, .gc-bottom, .gc-people, .gc-draw, .gc-figure, .obs-player, .obs-question, .obs-rank, .rosco-winlow, .lg-card, .kg-tag, .kg-now, .kg-next, .sg-tag, .sg-main, .vg-tag, .vg-main, .vg-side, .vg-list, .vg-duel';
+  // El GC del rosco va sin este efecto (Cote, 10 dic: en el GC el rosco «tiritaba»; con el marcador a la izquierda y la pregunta a la
+  // derecha, el lienzo abarcaba casi toda la pantalla encima del rosco y se redibujaba 30 veces por segundo en el computador de OBS)
+  const BOXES = '.gc-top, .gc-bottom, .gc-people, .gc-draw, .gc-figure, .lg-card, .kg-tag, .kg-now, .kg-next, .sg-tag, .sg-main, .vg-tag, .vg-main, .vg-side, .vg-list, .vg-duel';
   const NO_FX = '.gc-qr, .kg-qr, .vg-qr, .lg-qrbox, .qr';
   const weak = (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
   let c = null; let x = null; let mode = ''; let W = 0; let H = 0; let k = 1; let pts = []; let pulses = []; let raf = 0; let last = 0;
@@ -2862,7 +3105,8 @@ const neuralBg = (() => {
   };
   const sync = () => {
     const cl = document.body.classList;
-    const want = MON || slow ? '' : cl.contains('full') ? 'full' : cl.contains('obs') ? 'gc' : '';
+    // sin neuronas mientras está El Gran Premio (Code 0, 13 dic: el tablero pasa de 45 a 60 cuadros por segundo)
+    const want = MON || slow || cl.contains('cr-on') ? '' : cl.contains('full') ? 'full' : cl.contains('obs') ? 'gc' : '';
     colors = PALETTES[document.body.dataset.venue] || PALETTES.frida;
     if (want === mode) return;
     stop();
@@ -2908,7 +3152,7 @@ if (new URLSearchParams(location.search).has('diag')) {
 // Pedido de Cote (20 nov): botoncito «Refrescar página» en todos los paneles del moderador (en la aplicación instalada
 // no hay cómo recargar). El Centro de control ya lo trae en su encabezado.
 (() => {
-  const PANELS = /^#\/?($|juegos|simulada|figura|anfitrion|ronda|proyectos|nuevo|admin|votoctl|enpiectl|desafioctl|ruedactl|ruedas|sorteoctl|karaokectl|showctl|instactl|light$|consola|verticalctl)/;
+  const PANELS = /^#\/?($|juegos|simulada|figura|anfitrion|ronda|proyectos|nuevo|admin|votoctl|enpiectl|carreractl|desafioctl|ruedactl|ruedas|sorteoctl|karaokectl|showctl|instactl|light$|consola|verticalctl)/;
   const sync = () => {
     let b = document.getElementById('ctl-reload-fixed');
     const on = PANELS.test(location.hash || '#/') && !document.body.classList.contains('full') && !document.body.classList.contains('obs') && !!store.get('adminToken');
@@ -2929,7 +3173,7 @@ if (new URLSearchParams(location.search).has('diag')) {
 // en una pausa cambia la franja del GC de OBS por un cartón al centro con la información del juego, el QR y su nombre;
 // el mismo botón lo quita y sale solo cuando cambia lo que está en pantalla
 (() => {
-  const GAMES = /^#\/?(juegos|anfitrion|admin|votoctl|enpiectl|desafioctl|ruedactl|ruedas|sorteoctl)/;
+  const GAMES = /^#\/?(juegos|anfitrion|admin|votoctl|enpiectl|carreractl|desafioctl|ruedactl|ruedas|sorteoctl)/;
   let on = false;
   const paint = () => { const b = document.getElementById('ctl-carton'); if (b) { b.classList.toggle('on', on); b.textContent = on ? '🗂️ Cartón al centro: quitar' : '🗂️ Cartón al centro'; } };
   const sync = async () => {
@@ -2957,7 +3201,7 @@ if (new URLSearchParams(location.search).has('diag')) {
 // página, a todo el ancho; el resto del panel baja lo que mide el botón. El Rosko queda como está (ahí son 3 botones).
 (() => {
   let queued = false; let cur = null;
-  const pick = () => {
+  let pick = () => {
     queued = false;
     const all = [...app.querySelectorAll('.paso')].filter((b) => b.getClientRects().length);
     const pri = (b) => Number(b.dataset.paso || 5);
@@ -2968,8 +3212,15 @@ if (new URLSearchParams(location.search).has('diag')) {
     if (document.documentElement.style.getPropertyValue('--paso-h') !== h) document.documentElement.style.setProperty('--paso-h', h);
   };
   const later = () => { if (!queued) { queued = true; requestAnimationFrame(pick); } };
+  // Revisión de los juegos (11 dic): cuando el botón verde cambia (por ejemplo «Generar un número» → «Confirmar
+  // ganador»), durante 0,6 s no se puede apretar, para que un toque que iba al botón anterior no haga el paso nuevo (si el
+  // cambio lo causó un toque del mismo animador, como elegir la alternativa antes de «Respuesta definitiva», no se espera)
+  let key = ''; window.__pasoAt = 0;
+  const keyOf = (b) => (b ? [b.textContent, b.getAttribute('href'), ...Object.values(b.dataset)].join('|') : '');
+  const pick0 = pick;
+  pick = () => { pick0(); const k = keyOf(cur); if (k !== key) { key = k; const now = performance.now(); window.__pasoAt = now - (window.__tapAt || -1e9) > 1500 ? now : 0; } window.__pasoCur = cur; };
   // al redibujarse un panel el botón nuevo queda fijo antes de que se pinte la pantalla (sin saltos)
-  new MutationObserver(() => { if (!queued) pick(); }).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'class', 'open'] });
+  new MutationObserver(() => { if (!queued) pick(); }).observe(app, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'class', 'open', 'href', 'data-act', 'data-do', 'data-ep', 'data-id', 'data-x'] });
   window.addEventListener('resize', later);
 })();
 
@@ -2981,7 +3232,7 @@ if (new URLSearchParams(location.search).has('diag')) {
 // la anuncia al servidor y los demás paneles que estén en una vista de juego pasan solos a la misma (también el iPad viejo
 // y el panel dentro del GC Master). Al abrir un panel no se mueve a los demás: solo cuentan los cambios posteriores.
 (() => {
-  const FOLLOW = /^#\/(juegos|figura\/|anfitrion\/|ronda\/|votoctl\/|enpiectl|desafioctl|ruedactl\/|sorteoctl)/;
+  const FOLLOW = /^#\/(juegos|figura\/|anfitrion\/|ronda\/|votoctl\/|enpiectl|carreractl|desafioctl|ruedactl\/|sorteoctl)/;
   let seq = -1; let quiet = Date.now() + 3000; // los primeros segundos son el ingreso y las redirecciones de la página
   const isPanel = () => !!store.get('adminToken') && !window.__mon && !document.body.classList.contains('full') && !document.body.classList.contains('obs');
   const send = () => {

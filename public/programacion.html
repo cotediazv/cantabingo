@@ -137,7 +137,7 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
   }
 
   function marco(contenido) {
-    var tabs = [['mes', 'Programación'], ['prellenar', 'Prellenar'], ['shows', 'Shows'], ['personas', 'Personas'], ['revisar', 'Revisar'], ['archivos', 'Archivos'], ['equipo', 'Equipo'], ['glosa', 'GLOSA']];
+    var tabs = [['mes', 'Programación'], ['prellenar', 'Prellenar'], ['personas', 'Personas'], ['revisar', 'Revisar'], ['archivos', 'Archivos'], ['equipo', 'Equipo'], ['glosa', 'GLOSA']];
     return '<div class="top"><div class="wrap"><h1>Programación</h1><div class="mes"><button class="btn chico" data-mes="-1">◀</button><b>' + esc(S.data.nombre) + '</b><button class="btn chico" data-mes="1">▶</button></div></div></div>' +
       '<div class="wrap" id="cont">' + contenido + '</div>' +
       '<nav class="tabs">' + tabs.map(function (t) { return '<button data-vista="' + t[0] + '" class="' + (S.vista === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</nav>';
@@ -146,15 +146,17 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
     if (!TOKEN) return login();
     if (!S.mes) { try { S.mes = localStorage.getItem('progMes') || ''; } catch (e) {} S.mes = S.mes || mesActual(); }
     api('GET', '/api/prog/mes?m=' + S.mes).then(function (d) { S.data = d; pintar(); }).catch(function (e) { if (TOKEN) aviso(e.message); });
+    // Los shows salen de la GLOSA (Cote, 4 dic): al abrir un mes se leen una vez y, si alguno cambió, se vuelve a pintar
   }
   function pintar() {
     var y = window.scrollY;
-    var html = S.vista === 'archivos' ? '<div id="arch"><p class="vacio">Armando los archivos…</p></div>' + vistaImportar() : S.vista === 'shows' ? vistaShows() : S.vista === 'prellenar' ? vistaPrellenar() : S.vista === 'personas' ? vistaPersonas() : S.vista === 'equipo' ? vistaEquipo() : S.vista === 'glosa' ? vistaGlosa() : S.vista === 'revisar' ? '<div id="rev"><p class="vacio">Revisando el mes…</p></div>' : vistaMes();
+    var html = S.vista === 'archivos' ? '<div id="arch"><p class="vacio">Armando los archivos…</p></div>' + vistaImportar() : S.vista === 'prellenar' ? vistaPrellenar() : S.vista === 'personas' ? vistaPersonas() : S.vista === 'equipo' ? vistaEquipo() : S.vista === 'glosa' ? vistaGlosa() : S.vista === 'revisar' ? '<div id="rev"><p class="vacio">Revisando el mes…</p></div>' : vistaMes();
     $app.innerHTML = marco(html);
     $app.querySelectorAll('[data-vista]').forEach(function (b) { b.onclick = function () { S.vista = b.dataset.vista; try { localStorage.setItem('progVista', S.vista); } catch (e) {} window.scrollTo(0, 0); pintar(); }; });
     $app.querySelectorAll('[data-mes]').forEach(function (b) { b.onclick = function () { moverMes(Number(b.dataset.mes)); }; });
-    if (S.vista === 'mes' || S.vista === 'shows') enlazarMes();
+    if (S.vista === 'mes') enlazarMes();
     if (S.vista === 'prellenar') enlazarPrellenar();
+    armarDeAPoco();
     if (S.vista === 'personas') enlazarPersonas();
     if (S.vista === 'archivos') { cargarArchivos(); enlazarImportar(); }
     if (S.vista === 'equipo') enlazarEquipo();
@@ -227,12 +229,35 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
     var r = prompt('¿Cuánto le pagas a ' + nombre + ' este día?\nEs un turno extra (entre paréntesis): el monto va a mano.');
     if (r === null) return null; r = String(r).replace(/[^\d]/g, ''); return r === '' ? null : Number(r);
   }
-  function selPersona(f, l, campo, valor, rol, etiqueta) {
+  function opcionesPersona(valor, rol) {
     var pref = personasDe(rol); var otros = S.data.personas.map(function (p) { return p.nombre; }).filter(function (n) { return pref.indexOf(n) < 0; });
     if (valor && pref.indexOf(valor) < 0 && otros.indexOf(valor) < 0) pref.push(valor);
     var o = function (n) { return '<option' + (n === valor ? ' selected' : '') + '>' + esc(n) + '</option>'; };
-    return '<div class="campo"><small>' + etiqueta + '</small><select data-f="' + f + '" data-l="' + l + '" data-k="' + campo + '" class="' + (valor ? '' : 'vacio') + '"><option value="">—</option>' +
-      pref.sort().map(o).join('') + (otros.length ? '<optgroup label="Otras personas">' + otros.sort().map(o).join('') + '</optgroup>' : '') + '<option value="+">＋ Otra persona…</option></select></div>';
+    return '<option value="">—</option>' + pref.sort().map(o).join('') + (otros.length ? '<optgroup label="Otras personas">' + otros.sort().map(o).join('') + '</optgroup>' : '') + '<option value="+">＋ Otra persona…</option>';
+  }
+  // Celulares lentos (mantención del 14 dic, Code 0): la lista de personas se arma al tocar la casilla, no al dibujar el mes
+  // (eran unas 5.700 opciones). Cerrada se ve igual: muestra la persona elegida o «—».
+  function selPersona(f, l, campo, valor, rol, etiqueta) {
+    return '<div class="campo"><small>' + etiqueta + '</small><select data-f="' + f + '" data-l="' + l + '" data-k="' + campo + '" class="' + (valor ? '' : 'vacio') + '" data-lista="' + rol + '" data-v="' + esc(valor || '') + '"><option value="">—</option>' +
+      (valor ? '<option selected>' + esc(valor) + '</option>' : '') + '<option value="+">＋ Otra persona…</option></select></div>';
+  }
+  function armarSel(s) {
+    if (!s || s.tagName !== 'SELECT' || !s.getAttribute('data-lista')) return;
+    var rol = s.getAttribute('data-lista'); s.removeAttribute('data-lista');
+    s.innerHTML = opcionesPersona(s.getAttribute('data-v') || '', rol);
+  }
+  function armarLista(e) { armarSel(e.target); }
+  ['mousedown', 'touchstart', 'focusin', 'keydown'].forEach(function (t) { document.addEventListener(t, armarLista, true); });
+  // Resguardo: después de dibujar, las listas se completan solas de a poco (20 cada vez), así al tocar una casilla ya está
+  // completa aunque el navegador no avise el toque a tiempo
+  var armando = 0;
+  function armarDeAPoco() {
+    clearTimeout(armando);
+    armando = setTimeout(function paso() {
+      var ss = document.querySelectorAll('select[data-lista]');
+      for (var i = 0; i < ss.length && i < 20; i++) armarSel(ss[i]);
+      if (ss.length > 20) armando = setTimeout(paso, 40);
+    }, 300);
   }
   // ---------- Prellenar el mes: semana tipo y preguntas en orden (Cote, 23 nov) ----------
   var CAMPOS = [['dj', 'DJ', 'ent'], ['extra', 'Técnico o capacitación', 'ent'], ['cantante', 'Animador cantante', 'ent'], ['animador', 'Animador', 'ent'],
@@ -397,41 +422,10 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
       if (sh.tipo === 'tributo') h += '<label class="chip' + (sh.banda ? ' on' : '') + '" style="cursor:pointer"><input type="checkbox" hidden data-f="' + f + '" data-l="' + l + '" data-sk="banda"' + (sh.banda ? ' checked' : '') + '>Con banda (batería)</label>';
       h += '</div>';
     }
-    if (sh.tipo && !interno(sh)) h += camposPago(f, l, sh);
 
     return h + '</div>';
   }
-  // El bingo y los juegos son internos: no llevan monto ni persona (Cote, 23 nov)
-  function interno(sh) { return sh.tipo === 'bingo' || (/bingo|juego/i.test(sh.nombre || '') && !/\+/.test(sh.nombre || '')); }
-  // «Noche de juegos + Doble de George Michael» → en Shows queda solo «Doble de George Michael» (Cote, 1 dic)
-  function sinJuegos(t) { return String(t || '').replace(/^.*?(bingo|juegos?)[^+]*\+\s*/i, ''); }
-  // A nombre de quién se paga el show (va entre paréntesis en la GLOSA, para la contadora) y su monto
-  function camposPago(f, l, sh) {
-    var per = sh.persona || (l === 'TOB' ? sh.artista || '' : ''); // en Tobalaba, la persona del paréntesis del especial
-    return '<div class="fila" style="margin-top:6px"><div class="campo"><small>A nombre de (para la contadora)</small><input type="text" list="u-persona" value="' + esc(per) + '" data-f="' + f + '" data-l="' + l + '" data-sk="persona"></div>' +
-      '<div class="campo" style="flex:0 1 140px"><small>Monto del show</small><input type="number" inputmode="numeric" min="0" step="1000" value="' + (sh.monto != null ? sh.monto : '') + '" data-f="' + f + '" data-l="' + l + '" data-sk="monto"' + (sh.monto == null ? ' style="border-color:var(--mal)"' : '') + '></div></div>';
-  }
-  function datalistPersonas() {
-    var xs = [];
-    S.data.fechas.forEach(function (x) { LOCS.forEach(function (l) { var p = (x.locales[l].show || {}).persona; if (p && xs.indexOf(p) < 0) xs.push(p); }); });
-    // Todos los nombres ya usados en cualquier mes (Cote, 1 dic: «una base de datos» de a quién se paga)
-    (S.data.pagadores || []).forEach(function (p) { if (xs.indexOf(p) < 0) xs.push(p); });
-    return '<datalist id="u-persona">' + xs.sort().map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>';
-  }
-  // ---------- Shows: monto tras monto ----------
-  function vistaShows() {
-    var h = '<div class="panel"><h2>Shows de ' + esc(S.data.nombre) + '</h2><p>A nombre de quién se paga cada show y su monto. Se guarda al pasar al siguiente. En la GLOSA el nombre va entre paréntesis junto al show y el monto en la columna siguiente.</p></div>';
-    var n = 0;
-    S.data.fechas.forEach(function (x) {
-      var p = x.fecha.split('-').map(Number);
-      LOCS.forEach(function (l) {
-        var c = x.locales[l]; var sh = c.show; if (!c.abierto || !sh || !sh.tipo || interno(sh)) return; n++;
-        var nombre = sh.tipo === 'piano' ? 'Piano Man' : sh.tipo === 'bingo' ? (l === 'FRIDA' ? 'Tarde de juegos' : 'Noche de juegos') : (sh.tipo === 'standup' ? 'Stand Up: ' : sh.tipo === 'doble' ? 'Doble de ' : sh.tipo === 'tributo' ? 'Tributo a ' : '') + (sh.nombre || '') + (sh.artista ? ' (' + sh.artista + ')' : '');
-        h += '<div class="loc" style="--c:var(--' + l + ');background:var(--panel);border-radius:10px;margin:8px 0"><h4><span>' + DIAS[x.wd].slice(0, 3) + ' ' + p[2] + ' · ' + NL[l] + '</span></h4><div>' + esc(sinJuegos(nombre)) + '</div>' + camposPago(x.fecha, l, sh) + '</div>';
-      });
-    });
-    return datalistPersonas() + h + (n ? '' : '<p class="vacio">Este mes todavía no tiene shows.</p>');
-  }
+  // La sección «Shows» (a nombre de quién y monto, a mano) se quitó (Cote, 4 dic): la GLOSA manda en los shows
   function bloqueLocal(x, l) {
     var c = x.locales[l]; var f = x.fecha;
     var h = '<div class="loc' + (c.abierto ? '' : ' cerrado') + '" style="--c:var(--' + l + ')"><h4><span>' + NL[l] + '</span>' +
@@ -455,11 +449,30 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
       var p = x.fecha.split('-').map(Number); var dt = new Date(p[0], p[1] - 1, p[2]); var lunes = new Date(dt); lunes.setDate(dt.getDate() - ((dt.getDay() + 6) % 7));
       var k = lunes.toDateString();
       if (k !== sem) { sem = k; h += '<div class="semana"><h2>Semana del ' + lunes.getDate() + ' de ' + MESES[lunes.getMonth()] + '</h2><button class="btn chico" data-repetir="' + x.fecha + '">Repetir el equipo de la semana anterior</button></div>'; }
-      h += '<section class="dia" id="d-' + x.fecha + '"><header><h3>' + DIAS[x.wd] + ' ' + p[2] + (x.cortesia ? ' de ' + MESES[p[1] - 1] : '') + '</h3>' + (x.cortesia ? '<span class="tag">Cortesía · mes anterior</span>' : '') + (x.cerrado ? '<span class="tag mal">Cerrado</span>' : '') + '</header><div class="locs">' +
+      h += diaHtml(x);
+    });
+    return dls + artistas() + h;
+  }
+  function artistas() {
+    var d = S.data;
+    return '<datalist id="u-artista">' + [].concat.apply([], d.fechas.map(function (x) { return LOCS.map(function (l) { return (x.locales[l].show || {}).artista || ''; }); })).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>';
+  }
+  function diaHtml(x) {
+    var p = x.fecha.split('-').map(Number);
+    return '<section class="dia" id="d-' + x.fecha + '"><header><h3>' + DIAS[x.wd] + ' ' + p[2] + (x.cortesia ? ' de ' + MESES[p[1] - 1] : '') + '</h3>' + (x.cortesia ? '<span class="tag">Cortesía · mes anterior</span>' : '') + (x.cerrado ? '<span class="tag mal">Cerrado</span>' : '') + '</header><div class="locs">' +
         LOCS.filter(function (l) { return x.locales[l].abierto || x.locales[l].abreDefault || hayDatos(x.locales[l]); }).map(function (l) { return bloqueLocal(x, l); }).join('') +
         (LOCS.some(function (l) { return !(x.locales[l].abierto || x.locales[l].abreDefault || hayDatos(x.locales[l])); }) ? '<div class="loc" style="--c:var(--linea)"><button class="btn chico" data-otro="' + x.fecha + '">＋ Abrir otro local este día</button></div>' : '') + '</div></section>';
-    });
-    return dls + datalistPersonas() + '<datalist id="u-artista">' + [].concat.apply([], d.fechas.map(function (x) { return LOCS.map(function (l) { return (x.locales[l].show || {}).artista || ''; }); })).filter(function (v, i, a) { return v && a.indexOf(v) === i; }).map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' + h;
+  }
+  // Después de guardar una casilla se vuelve a dibujar solo ese día (mantención del 14 dic, Code 0: antes se redibujaba el
+  // mes completo, cerca de 1 s en un celular lento). Si cambió algo que se usa en todo el mes (personas nuevas, artistas),
+  // se dibuja todo como antes.
+  function repintarDia(f, todo) {
+    var el = document.getElementById('d-' + f); var x = buscar(f); var dl = document.getElementById('u-artista');
+    if (todo || S.vista !== 'mes' || !el || !x || !dl || dl.outerHTML !== artistas()) return pintar();
+    var t = document.createElement('div'); t.innerHTML = diaHtml(x);
+    var nuevo = t.firstChild; el.parentNode.replaceChild(nuevo, el);
+    enlazarMes(nuevo);
+    armarDeAPoco();
   }
   function hayDatos(c) { return ['show', 'dj', 'cantante', 'animador', 'camH', 'camV', 'editor'].some(function (k) { return c[k]; }); }
   function buscar(f) { for (var i = 0; i < S.data.fechas.length; i++) if (S.data.fechas[i].fecha === f) return S.data.fechas[i]; return null; }
@@ -470,18 +483,19 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
     x.locales[l] = Object.assign({ abreDefault: x.locales[l].abreDefault }, c);
     return api('POST', '/api/prog/celda', { fecha: f, local: l, celda: c }).then(function (j) {
       x.locales[l] = Object.assign({ abreDefault: x.locales[l].abreDefault }, j.celda);
+      var personasNuevas = false;
       ['dj', 'extra', 'cantante', 'cantantex', 'animador', 'animadorx', 'showPor', 'camH', 'camV', 'camHx', 'camVx', 'editor', 'editorx'].forEach(function (k) {
         var n = j.celda[k]; if (!n) return; var rol = k.indexOf('editor') === 0 ? 'edi' : k.indexOf('cam') === 0 ? 'cam' : 'ent';
         var p = S.data.personas.filter(function (q) { return q.nombre.toLowerCase() === n.toLowerCase(); })[0];
-        if (!p) S.data.personas.push({ nombre: n, codigo: n.toUpperCase(), roles: [rol] }); else if (p.roles.indexOf(rol) < 0) p.roles.push(rol);
+        if (!p) { S.data.personas.push({ nombre: n, codigo: n.toUpperCase(), roles: [rol] }); personasNuevas = true; } else if (p.roles.indexOf(rol) < 0) { p.roles.push(rol); personasNuevas = true; }
       });
-      if (repintar === 'no') { /* sigue escribiendo: no se redibuja */ } else if (repintar !== false) pintar(); else actualizarPagos(f, l);
+      if (repintar === 'no') { /* sigue escribiendo: no se redibuja */ } else repintarDia(f, personasNuevas);
       aviso('Guardado');
     }).catch(function (e) { aviso(e.message); });
   }
   function actualizarPagos(f, l) { pintar(); }
-  function enlazarMes() {
-    var c = document.getElementById('cont');
+  function enlazarMes(raiz) {
+    var c = raiz || document.getElementById('cont');
     c.querySelectorAll('select[data-k]').forEach(function (s) {
       s.onchange = function () {
         var v = s.value;
@@ -628,17 +642,23 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
     document.getElementById('psave').onclick = function () { api('POST', '/api/prog/personas', { personas: leerPersonas() }).then(function (j) { S.data.personas = j.personas; aviso('Equipo guardado'); cargar(); }).catch(function (e) { aviso(e.message); }); };
     document.getElementById('tadd').onclick = function () { S.data.tarifas = leerTarifas(); S.data.tarifas.push({ persona: '*', rol: 'ent', local: '*', dia: '*', monto: 0 }); pintar(); };
     document.querySelectorAll('[data-tdel]').forEach(function (b) { b.onclick = function () { S.data.tarifas = leerTarifas(); S.data.tarifas.splice(Number(b.dataset.tdel), 1); pintar(); }; });
-    document.getElementById('tsave').onclick = function () { api('POST', '/api/prog/tarifas', { tarifas: leerTarifas() }).then(function (j) { S.data.tarifas = j.tarifas; aviso('Tarifas guardadas'); cargar(); }).catch(function (e) { aviso(e.message); }); };
+    document.getElementById('tsave').onclick = function () { api('POST', '/api/prog/tarifas', { tarifas: leerTarifas() }).then(function (j) { S.data.tarifas = j.tarifas; aviso('Tarifas guardadas' + (j.glosa ? '. ' + j.glosa : '')); cargar(); }).catch(function (e) { aviso(e.message); }); };
     document.getElementById('hsave').onclick = function () { var b = {}; document.querySelectorAll('[data-h]').forEach(function (t) { b[t.dataset.h] = t.value; }); api('POST', '/api/prog/horarios', b).then(function () { aviso('Horarios guardados'); cargar(); }).catch(function (e) { aviso(e.message); }); };
   }
 
   // ---------- GLOSA ----------
   function vistaGlosa() {
     var g = S.data.glosa; var u = g.ultimo;
-    var h = '<div id="gextras"></div><div class="panel"><h2>Enviar ' + esc(S.data.nombre) + ' a la GLOSA</h2>';
+    var h = '<div id="gextras"></div><div id="gprueba-on"></div><div class="panel"><h2>Enviar ' + esc(S.data.nombre) + ' a la GLOSA</h2>';
     if (!g.url) h += '<p>Primero conecta la GLOSA (abajo).</p>';
-    else h += '<p>Escribe la hoja TURNOS con lo de este mes y llena la pestaña del mes: semanas de jueves a domingo, presupuesto neto solo los días con actividad (los demás en cero), montos de los shows y el mes en B8. Si falta la pestaña del mes, se crea duplicando la del mes anterior.</p><div class="panel" style="background:var(--panel2);margin:8px 0"><h2 style="font-size:17px">Enviar solo los cambios</h2><p>Si ya enviaste el mes y después cambiaste algo aquí, manda solo eso: la GLOSA cambia únicamente esas celdas y respeta lo que arreglaste a mano.</p><div class="fila"><button class="btn foco" id="gcamb">Ver los cambios desde el último envío</button></div><div id="gcambres"></div></div><div class="fila"><button class="btn" id="genv">Enviar y llenar el mes (completo)</button><button class="btn" id="gcmp">Comparar con la GLOSA</button><button class="btn" id="gtraer">Traer los shows de la GLOSA</button></div>';
+    else h += '<p>Escribe la hoja TURNOS con lo de este mes y llena la pestaña del mes: semanas de jueves a domingo, presupuesto neto solo los días con actividad (los demás en cero) y el mes en B8. Manda la nota: los shows también se envían (solo el nombre; el monto y a nombre de quién los escribes tú en la GLOSA). Si falta la pestaña del mes, se crea duplicando la del mes anterior.</p><div class="panel" style="background:var(--panel2);margin:8px 0"><h2 style="font-size:17px">Enviar solo los cambios</h2><p>Si ya enviaste el mes y después cambiaste algo, manda solo eso: la GLOSA cambia únicamente esas celdas (aunque estuvieran escritas a mano) y anota cada una en la hoja CAMBIOS, con lo que había antes.</p><div class="fila"><button class="btn foco" id="gcamb">Ver los cambios desde el último envío</button></div><div id="gcambres"></div></div><p class="vacio">Manda la nota: «Enviar solo los cambios» reemplaza lo que cambió (te avisa si estaba escrito a mano) y no toca nada más; si cambia un show, se borra su monto para que lo escribas de nuevo. «Enviar y llenar el mes» solo sirve para crear un mes que todavía no tiene pestaña. Necesita el script versión 15.</p><div class="fila"><button class="btn" id="genv">Enviar y llenar el mes (solo mes nuevo)</button><button class="btn" id="gcmp">Comparar con la GLOSA</button></div>';
     h += '<p id="gest">' + (u ? estadoTxt(u) : '') + '</p><div id="gres"></div></div>';
+    // Atajo del iPhone (Cote, 10 dic): las notas de turnos y cartelera llegan solas y se envían solo los cambios
+    h += '<div class="panel" id="gatajo"><h2>Atajo del iPhone (notas)</h2><p>El atajo manda tus notas de turnos y cartelera a esta dirección. Manda la nota: la plataforma carga lo que cambió (de este mes en adelante, turnos y shows) y envía a la GLOSA solo esas celdas. Si son más de 5 cambios en un mes, o un mes nuevo, no los envía sola; los turnos extra sin monto entre paréntesis no se envían y el aviso dice cuáles faltan: aparecen aquí abajo para que los revises y los confirmes. Esta dirección lleva la clave del atajo: no la compartas.</p><div class="fila"><div class="campo"><small>Dirección para el atajo</small><input type="text" id="aturl" readonly value="…"></div><button class="btn foco chico" data-copiar="aturl" id="atcop">Copiar</button></div><div id="atpend"></div><p class="vacio" id="atult"></p></div>';
+    // Tablero del Smart TV (Cote, 11 dic): link con su propia clave y la planilla «Pantalla Cote» (pestañas Agenda y Zonas)
+    h += '<div class="panel" id="gtv"><h2>Tablero del Smart TV</h2><p>Calendario de 4 semanas con lo de Programación (sin montos), tus días en dorado y 3 recuadros. En la tele basta escribir <b>cantabingo.onrender.com/tv</b> (por ahora sin clave): se actualiza solo.</p><div class="fila"><div class="campo"><small>Link para la tele</small><input type="text" id="tvurl" readonly value="…"></div><button class="btn foco chico" id="tvcop">Copiar</button></div><div class="fila"><div class="campo"><small>Link de la planilla «Pantalla Cote» (compartida como «Cualquier persona con el enlace: Lector»)</small><input type="text" id="tvhoja" placeholder="https://docs.google.com/spreadsheets/d/…"></div><button class="btn chico" id="tvsave">Guardar</button></div><p class="vacio" id="tvest"></p><div class="fila"><button class="btn chico" id="tvclave">Cambiar la clave del link</button></div></div>';
+    // GLOSA de prueba (Cote, 11 dic: «poder probar con la planilla de noviembre»): una copia de la GLOSA con su propio script
+    h += '<div class="panel" id="gprueba"><h2>GLOSA de prueba</h2><p>Para probar sin tocar la GLOSA de verdad: haz una copia de la GLOSA en Google Drive, pega el script en la copia y publícalo como aplicación web (igual que abajo), y pega aquí su URL. Con la prueba activa, todo lo que se envía (también el atajo) va a la copia, y el atajo acepta meses pasados como noviembre, solo los que marques «La GLOSA ya está al día» mientras la prueba está activa.</p><div class="fila"><div class="campo"><small>URL de la aplicación web de la copia</small><input type="text" id="gpurl" placeholder="https://script.google.com/macros/s/…/exec"></div><button class="btn chico" id="gpsave">Guardar</button></div><div class="fila"><button class="btn" id="gptog">…</button></div></div>';
     h += '<div class="panel"><h2>Conectar la GLOSA</h2><ol class="pasos">' +
       '<li>Abre la planilla <b>GLOSA KRB STAGE OFICIAL 2026</b> con la cuenta dueña (la de Kennedy).</li>' +
       '<li>Extensiones → Apps Script. A la izquierda, junto a «Archivos», toca <b>＋ → Secuencia de comandos</b> y llámalo <code>Programacion</code>.</li>' +
@@ -661,6 +681,44 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
   function enlazarGlosa() {
     var $ = function (id) { return document.getElementById(id); };
     $('gscript').onclick = function () { fetch('/api/prog/glosa/script', { headers: { 'x-prog': TOKEN } }).then(function (r) { return r.text(); }).then(function (t) { var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { navigator.clipboard.writeText(t); } catch (e) { document.execCommand('copy'); } document.execCommand('copy'); ta.remove(); aviso('Script copiado'); }); };
+    var atajo = function () {
+      api('GET', '/api/prog/atajo').then(function (j) {
+        if (!$('aturl')) return; $('aturl').value = j.url;
+        if (j.ultimo) $('atult').textContent = 'Última vez: ' + new Date(j.ultimo.a).toLocaleString('es-CL') + ' · ' + j.ultimo.resumen;
+        // Cambios que el freno dejó esperando (más de 5 o mes nuevo)
+        $('atpend').innerHTML = (j.pendientes || []).map(function (p) {
+          return '<div class="panel" style="background:var(--panel2);margin:8px 0"><h2 style="font-size:17px">Esperan tu confirmación: ' + esc(p.nombre) + (p.prueba ? ' (GLOSA de prueba)' : '') + '</h2>' +
+            (p.nuevo ? '<p>Es un mes que todavía no está en la GLOSA: se creará su pestaña completa.</p>' : p.lista.length ? '<ul>' + p.lista.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '<p>Ya no hay diferencias con la GLOSA.</p>') +
+            '<div class="fila"><button class="btn foco" data-atenv="' + p.mes + '">Enviar los cambios pendientes</button><button class="btn chico" data-atdes="' + p.mes + '">Quitar el aviso</button></div></div>';
+        }).join('');
+        document.querySelectorAll('[data-atenv]').forEach(function (b) { b.onclick = function () { api('POST', '/api/prog/atajo/enviar', { mes: b.dataset.atenv }).then(function (u) { $('gest').innerHTML = estadoTxt(u); setTimeout(seguir, 2000); atajo(); }).catch(function (e) { if (!faltanExtras(e)) aviso(e.message); }); }; });
+        document.querySelectorAll('[data-atdes]').forEach(function (b) { b.onclick = function () { if (!confirm('¿Quitar el aviso? Los cambios quedan cargados aquí y se enviarán en el próximo envío.')) return; api('POST', '/api/prog/atajo/descartar', { mes: b.dataset.atdes }).then(atajo).catch(function (e) { aviso(e.message); }); }; });
+        var pr = j.prueba || {};
+        $('gpurl').value = pr.url || '';
+        $('gptog').textContent = pr.activa ? 'Desactivar la prueba (volver a la GLOSA de verdad)' : 'Activar la prueba';
+        $('gptog').className = pr.activa ? 'btn foco' : 'btn';
+        $('gprueba-on').innerHTML = pr.activa ? '<div class="panel" style="border:2px solid var(--foco,#f4bf5a)"><b>GLOSA de prueba activa:</b> los envíos van a la copia, no a la GLOSA de verdad.</div>' : '';
+      }).catch(function () {});
+    };
+    var tv = function () {
+      api('GET', '/api/prog/tv').then(function (j) {
+        if (!$('tvurl')) return; $('tvurl').value = j.url; $('tvhoja').value = j.hoja || '';
+        var l = j.lectura;
+        $('tvest').textContent = !j.hoja ? 'Sin planilla: la tele muestra solo lo de Programación.' : !l ? 'La planilla se lee cuando la tele se abre.' : l.error ? 'Planilla: ' + l.error : 'Planilla leída ' + new Date(l.a).toLocaleTimeString('es-CL') + ': ' + l.agenda + ' filas en Agenda, ' + l.zonas + ' recuadros.';
+      }).catch(function () {});
+    };
+    tv();
+    $('tvcop').onclick = function () { var t = $('tvurl'); t.select(); try { navigator.clipboard.writeText(t.value); } catch (e) { document.execCommand('copy'); } aviso('Copiado'); };
+    $('tvsave').onclick = function () { api('POST', '/api/prog/tv', { hoja: $('tvhoja').value }).then(function () { aviso('Guardado'); tv(); }).catch(function (e) { aviso(e.message); }); };
+    $('tvclave').onclick = function () { if (!confirm('¿Cambiar la clave? El link anterior deja de funcionar y hay que poner el nuevo en la tele.')) return; api('POST', '/api/prog/tv', { nuevaClave: true }).then(function () { aviso('Clave cambiada'); tv(); }).catch(function (e) { aviso(e.message); }); };
+    atajo();
+    $('gpsave').onclick = function () { api('POST', '/api/prog/glosa/prueba', { url: $('gpurl').value }).then(function () { aviso('Guardado'); atajo(); }).catch(function (e) { aviso(e.message); }); };
+    $('gptog').onclick = function () {
+      var activar = !/Desactivar/.test($('gptog').textContent);
+      if (activar && !$('gpurl').value) { aviso('Primero pega y guarda la URL de la copia'); return; }
+      api('POST', '/api/prog/glosa/prueba', { activa: activar }).then(function (j) { aviso(j.prueba.activa ? 'Prueba activa: los envíos van a la copia' : 'Prueba apagada: los envíos van a la GLOSA de verdad'); atajo(); }).catch(function (e) { aviso(e.message); });
+    };
+    $('atcop').onclick = function () { var t = $('aturl'); t.select(); var ok = false; try { navigator.clipboard.writeText(t.value); ok = true; } catch (e) { ok = document.execCommand('copy'); } aviso(ok ? 'Copiado' : 'Selecciona y copia'); };
     $('gsave').onclick = function () { api('POST', '/api/prog/glosa', { url: $('gurl').value }).then(function (j) { S.data.glosa.url = j.url; aviso('Guardado'); pintar(); }).catch(function (e) { aviso(e.message); }); };
     if ($('gcamb')) $('gcamb').onclick = function () {
       $('gcambres').innerHTML = '<p>Revisando…</p>';
@@ -690,7 +748,6 @@ code { font-family: 'JetBrains Mono', monospace; background: #0f0d16; padding: 1
         $('gres').innerHTML = h;
       }).catch(function (e) { $('gres').innerHTML = '<p class="faltan">' + esc(e.message) + '</p>'; });
     };
-    if ($('gtraer')) $('gtraer').onclick = function () { api('POST', '/api/prog/glosa/traer').then(function (j) { aviso(j.shows + ' shows traídos (' + j.mes + ')'); cargar(); }).catch(function (e) { aviso(e.message); }); };
     if (S.data.glosa.ultimo && S.data.glosa.ultimo.estado === 'enviando') seguir();
   }
 

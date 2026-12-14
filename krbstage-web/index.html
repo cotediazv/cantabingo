@@ -1936,9 +1936,24 @@ elegirLocal('kennedy');
   const capi=t=>String(t||'').toLowerCase().replace(/(^|[\s(:\-])([^\s(:\-])/g,(m,a,b)=>a+b.toUpperCase());
   const cartV={};
   function cartelera(v){
-    if(!cartV[v]){try{const g=JSON.parse(localStorage.getItem('krb-cart-'+v)||'null');if(g&&g.week)cartV[v]=g.week}catch(_){}}
-    fetch(API+v,{signal:AbortSignal.timeout(10000)}).then(r=>r.json()).then(j=>{if(Array.isArray(j.week)&&j.week.length){cartV[v]=j.week;if(visor)cabecera()}}).catch(()=>{});
+    if(!cartV[v]){try{const g=JSON.parse(localStorage.getItem('krb-cart-'+v)||'null');if(g&&g.week&&Date.now()-g.t<3*86400e3)cartV[v]=g.week}catch(_){}}
+    fetch(API+v,{signal:AbortSignal.timeout(10000)}).then(r=>r.json()).then(j=>{if(Array.isArray(j.week)&&j.week.length){cartV[v]=j.week;try{localStorage.setItem('krb-cart-'+v,JSON.stringify({t:Date.now(),week:j.week}))}catch(_){}if(visor)cabecera()}}).catch(()=>{});
   }
+  // Día que va en la cabecera (Cote, 13 dic: el viernes 11 el GC de OBS de Tobalaba decía «Próximo: Viernes 4», porque
+  // la cartelera se leía una sola vez al abrir y la fuente de OBS llevaba una semana abierta). Ahora el día se decide por
+  // la fecha de hoy en Chile (hasta las 6 de la mañana cuenta la noche anterior), no por la marca «today» que traía la
+  // cartelera al leerla, y nunca se muestra un día que ya pasó. hoyMs = medianoche UTC del día de hoy en Chile.
+  // INICIO progDia (lo prueba test/api/web-cartelera.test.js)
+  function progDia(w,hoyMs){
+    const h=new Date(hoyMs),hy=h.getUTCFullYear(),hm=h.getUTCMonth()+1;
+    const fecha=d=>{let y=hy;const m=d.month||hm;if(m<hm-6)y++;else if(m>hm+6)y--;return Date.UTC(y,m-1,d.date)};
+    const con=(w||[]).filter(d=>d&&d.hours&&d.hours.length&&d.date).map(d=>({d:d,t:fecha(d)}));
+    const hoy=con.find(x=>x.t===hoyMs);if(hoy)return {d:hoy.d,hoy:true};
+    const prox=con.filter(x=>x.t>hoyMs).sort((a,b)=>a.t-b.t)[0];return prox?{d:prox.d,hoy:false}:null;
+  }
+  // FIN progDia
+  const hoyShowMs=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Santiago'}));if(d.getHours()<6)d.setDate(d.getDate()-1);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};
+  let relojVisor=null;
   let idxV=0;
   // revisión: con ?diag=1 en la dirección, la cabecera muestra el atraso que mide el reproductor de Twitch
   const DIAG=/[?&]diag=1/.test(location.search);
@@ -1954,7 +1969,7 @@ elegirLocal('kennedy');
     if(!visor)return;const L=ORDEN[idxV];if(!L)return;
     const c=datosTw.find(x=>LOC[x.canal]===L),vivo=!!(c&&c.vivo);
     const hoy=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Santiago'}));
-    const w=cartV[L.local]||[];const dHoy=w.find(d=>d.today);
+    const w=cartV[L.local]||[];const pd=progDia(w,hoyShowMs());
     let prog='';
     // (pedido de Cote) «Hoy desde las 18:30 Música Y Videos · 19:00 Previa · … · 20:15 Destacado: ⭐ Especial México por
     // Verónica Yañez · 21:15 Karaoke»: el primer horario va junto a «Hoy desde las», y en el del show va el show destacado
@@ -1966,8 +1981,8 @@ elegirLocal('kennedy');
         return k===0?`<span><b>${pre} ${esc(h.time)}</b> ${txt}</span>`:`<span><em>${esc(h.time)}</em> ${txt}</span>`});
       if(d.show&&!puesto)items.push(`<span class="vt-show">Destacado: ⭐ ${showTxt(d.show)}</span>`);
       return items.join('')};
-    if(dHoy&&dHoy.hours&&dHoy.hours.length)prog=lista(dHoy,'Hoy desde las');
-    else{const d=w.find(d=>!d.today&&d.hours&&d.hours.length);prog=d?lista(d,`Próximo: ${esc(capi(d.day))} ${d.date} desde las`):'<b>Pronto la cartelera de este local</b>'}
+    if(pd&&pd.hoy)prog=lista(pd.d,'Hoy desde las');
+    else{const d=pd&&pd.d;prog=d?lista(d,`Próximo: ${esc(capi(d.day))} ${d.date} desde las`):'<b>Pronto la cartelera de este local</b>'}
     visor.style.setProperty('--c',L.c);
     visor.querySelectorAll('.visor-slide[data-local]').forEach(sl=>sl.classList.toggle('actual',sl.dataset.local===L.local));
     visor.querySelector('.vt-l1').innerHTML=`<b class="vt-local">${esc(L.n)}</b>${vivo?`<span class="vt-estado en-vivo"><i class="vt-dot"></i>En vivo${DIAG?'<b class="vt-diag"> · atraso …</b>':''}</span>`:'<span class="vt-estado">▣ Pantalla del local</span>'}<span class="vt-fecha">${DIAS[hoy.getDay()]} ${hoy.getDate()} de ${MESL[hoy.getMonth()]}</span><span class="visor-puntos">${ORDEN.map((_,k)=>`<i class="visor-punto${k===idxV?' on':''}"></i>`).join('')}</span>`;
@@ -2080,6 +2095,9 @@ elegirLocal('kennedy');
       setTimeout(fuera,6000);addEventListener('resize',function r(){if(innerHeight>alto0+30){fuera();removeEventListener('resize',r)}});
     }
     ORDEN.forEach(L=>{const p=packs[L.local];if(p)visor.querySelector(`.visor-slide[data-local="${L.local}"]`).appendChild(p);cartelera(L.local)});
+    // la cartelera se vuelve a leer y la cabecera se revisa cada minuto (cambio de día, de las 6 de la mañana, y cambios de la
+    // GLOSA, que la Sala relee al tiro cuando escribe el atajo; Cote, 13 dic), así una fuente de OBS abierta días sigue al día
+    if(!relojVisor)relojVisor=setInterval(()=>{if(!visor)return;ORDEN.forEach(L=>cartelera(L.local));cabecera()},60e3)
     const pista=visor.querySelector('.visor-pista');
     let t=null;pista.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>{const W=Math.max(1,pista.clientWidth),k=Math.round(pista.scrollLeft/W);
       let n=k-1;if(k<=0){n=ORDEN.length-1;pista.scrollLeft=(n+1)*W}else if(k>ORDEN.length){n=0;pista.scrollLeft=W}

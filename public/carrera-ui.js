@@ -1,0 +1,1428 @@
+// «El Gran Premio» (antes «La carrera de caballos») — VERSIÓN DE PRUEBA (pedido de Cote, 12 dic; reglas en carrera.js).
+// Aquí: el panel del animador (#/carreractl), el tablero y la pantalla de pie, el GC de OBS y el celular.
+// La pista (Cote, 12 dic): rectangular con las esquinas redondeadas, plana, pegada a todo el borde de la pantalla, con
+// asfalto, pianos y meta a cuadros; 5 autos de Fórmula 1, uno por equipo (N°1 a N°5, cada uno con su color y su número),
+// corren alrededor; al centro, en el GC, queda libre para la cámara del escenario con los 5 pilotos tocando su celular,
+// y abajo de cada uno su información (toques por segundo, promedio de 5 s, y la barra). Los autos se dibujan en un lienzo
+// que solo se redibuja mientras algo se mueve.
+(() => {
+  const nf = (n) => Math.round(n || 0).toLocaleString('es-CL');
+  const dec = (n) => String(Math.round((n || 0) * 10) / 10).replace('.', ',');
+  const raceName = (st, n) => { const r = n || st.race; return r && r === st.races ? 'La final' : `Carrera ${r} de ${st.races}`; };
+  const VCOLOR = { kennedy: '#7350c8', frida: '#e0338f', tobalaba: '#e5413a' };
+  const NAME = 'El Gran Premio';
+  // La lámina «Así se juega» (texto exacto que Cote aprobó en su tele, 13 dic, por Duet)
+  const PILOTOS = [
+    'Subimos <b>5 voluntarios del público</b>. Cada uno es el piloto de un equipo: <b>rojo, celeste, verde, amarillo y morado</b>.',
+    'Aprietan la pantalla <b>lo más rápido posible</b> haciendo tap durante las <b>3 vueltas</b>.',
+    'Son <b>3 carreras</b>. En las dos primeras <b>se elimina al último</b>: la final la corren <b>3 pilotos</b>.',
+    'En la 1ª carrera <b>largan todos juntos</b>. Desde la 2ª, largan <b>en el orden en que llegaron</b>: mejor lugar, más adelante.',
+    'Gana quien <b>gana la final</b>. El podio es el orden de llegada de la final.',
+  ];
+  const PREMIO = 'Premio: una botella de vino o un postre.';
+  const PUBLICO = [
+    'La Sala te asigna <b>un equipo y su piloto</b>: los equipos quedan parejos.',
+    'Cuando tu piloto corra, <b>haz tap en tu teléfono</b> lo más rápido posible: le das <b>potencia extra</b>.',
+    'Si tu piloto queda en el podio, ganas puntos: <b>1º 400, 2º 250, 3º 100</b>.',
+    'Gana quien junte <b>más puntos</b> por apoyar al piloto.',
+    'Si hay empate, se corre el <b>Gran Premio Final</b>: una carrera entre todos los empatados desde sus teléfonos, sin tope de personas.',
+  ];
+  // Las instrucciones del panel y del teléfono del animador: las mismas de la lámina, con sus dos títulos y su numeración
+  // (Cote por Duet, 13 dic: «Las instrucciones de la pantalla tienen que ser las mismas que salen en el teléfono para el
+  // animador»). Una sola lista, porque el modo animador copia la lista del recuadro en su aviso.
+  const howtoPanel = () => `<details class="panel howto" open><summary>📢 Instrucciones · ${esc(NAME)}</summary><ul class="cr-howp"><li class="h">Los pilotos</li>${PILOTOS.map((l, i) => `<li><i>${i + 1}.</i> ${l}</li>`).join('')}<li class="pr">${PREMIO}</li><li class="h">El público</li>${PUBLICO.map((l, i) => `<li><i>${i + 1}.</i> ${l}</li>`).join('')}</ul></details>`;
+  // En qué vuelta va el primero (Cote por Duet, 13 dic: «Tiene que verse qué vuelta es… la vuelta 2 de 3»)
+  const lapTxt = (st) => {
+    if (!st || st.phase !== 'race' || !st.run) return '';
+    const nv = Math.max(1, Math.round((st.cfg && st.cfg.vueltas) || 1)); const M = st.meta || 400;
+    const lead = Math.max(0, ...st.horses.filter((h) => !h.out).map((h) => h.d || 0));
+    if (lead >= M || st.run.fin) return '¡Meta!';
+    return `Vuelta ${Math.min(nv, Math.floor((lead / M) * nv) + 1)} de ${nv}`;
+  };
+  const lamina = () => `<div class="cr-how cr-lam"><div><small>Los pilotos</small><ol>${PILOTOS.map((l) => `<li>${l}</li>`).join('')}</ol><p class="cr-premio">${PREMIO}</p></div><div><small>El público</small><ol>${PUBLICO.map((l) => `<li>${l}</li>`).join('')}</ol></div></div>`;
+  // Los puntos por lugar de una carrera, en una línea: «300 · 200 · 100»
+  const rowTxt = (row) => (row || []).map((p, i) => (p ? `${i + 1}.º ${nf(p)}` : '')).filter(Boolean).join(' · '); // las carreras que no dan puntos quedan vacías
+  const ptsTxt = (n) => `${nf(n)} ${n === 1 ? 'punto' : 'puntos'}`;
+
+  // ---------- Colores ----------
+  const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  // Aclara (f > 0) u oscurece (f < 0) un color
+  const shade = (hex, f) => { const c = rgb(hex).map((v) => Math.round(f >= 0 ? v + (255 - v) * f : v * (1 + f))); return `rgb(${c[0]},${c[1]},${c[2]})`; };
+  const rgba = (hex, a) => { const c = rgb(hex); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
+
+  // ---------- El hipódromo: medidas y recorrido ----------
+  // La pista ocupa los bordes; `mode`: 'full' (tablero, horizontal o de pie), 'gc' (OBS), 'phone' o 'mini' (la mini pista del GC liviano)
+  const geoFor = (W, H, mode) => {
+    const portrait = H > W;
+    let mx; let my; let T;
+    if (mode === 'phone') { mx = 3; my = 3; T = Math.min(W, H) * 0.2; } else if (mode === 'mini') { mx = 2; my = 2; T = H * 0.36; } else if (mode === 'gc') { mx = W * 0.012; my = H * 0.022; T = H * 0.12; } else if (portrait) { mx = W * 0.03; my = H * 0.012; T = W * 0.12; } else { mx = W * 0.014; my = H * 0.028; T = H * 0.13; }
+    const R = Math.min(T * 1.7, (Math.min(W, H) - 2 * Math.max(mx, my)) / 2);
+    return { W, H, mx, my, T, R, lw: T / 5, mode, portrait };
+  };
+  // El carril de cada auto: el N°1 va junto al borde de adentro
+  const laneRect = (g, i) => {
+    const inset = g.T - g.lw * (i + 0.5);
+    return { x0: g.mx + inset, y0: g.my + inset, x1: g.W - g.mx - inset, y1: g.H - g.my - inset, r: Math.max(2, g.R - inset) };
+  };
+  const roundRect = (ctx, x0, y0, x1, y1, r) => {
+    ctx.moveTo(x0 + r, y0); ctx.lineTo(x1 - r, y0); ctx.arcTo(x1, y0, x1, y0 + r, r); ctx.lineTo(x1, y1 - r); ctx.arcTo(x1, y1, x1 - r, y1, r);
+    ctx.lineTo(x0 + r, y1); ctx.arcTo(x0, y1, x0, y1 - r, r); ctx.lineTo(x0, y0 + r); ctx.arcTo(x0, y0, x0 + r, y0, r); ctx.closePath();
+  };
+  // Un punto del carril a la fracción f (0 a 1) de la vuelta: parte en la meta (abajo al medio) y corre hacia la derecha,
+  // sube, va por arriba hacia la izquierda, baja y vuelve a la meta. Devuelve la posición y hacia dónde mira.
+  const pointAt = (q, f) => {
+    const { x0, y0, x1, y1, r } = q; const cx = (x0 + x1) / 2;
+    const hs = x1 - x0 - 2 * r; const vs = y1 - y0 - 2 * r; const arc = (Math.PI / 2) * r;
+    const seg = [hs / 2, arc, vs, arc, hs, arc, vs, arc, hs / 2];
+    const total = seg.reduce((a, b) => a + b, 0);
+    let d = (((f % 1) + 1) % 1) * total; let i = 0;
+    while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; }
+    const t = seg[i] ? d / seg[i] : 0;
+    const corner = (ccx, ccy, a0) => { const a = a0 - t * (Math.PI / 2); return { x: ccx + r * Math.cos(a), y: ccy + r * Math.sin(a), h: a - Math.PI / 2 }; };
+    switch (i) {
+      case 0: return { x: cx + d, y: y1, h: 0 };
+      case 1: return corner(x1 - r, y1 - r, Math.PI / 2);
+      case 2: return { x: x1, y: y1 - r - d, h: -Math.PI / 2 };
+      case 3: return corner(x1 - r, y0 + r, 0);
+      case 4: return { x: x1 - r - d, y: y0, h: -Math.PI };
+      case 5: return corner(x0 + r, y0 + r, -Math.PI / 2);
+      case 6: return { x: x0, y: y0 + r + d, h: Math.PI / 2 };
+      case 7: return corner(x0 + r, y1 - r, Math.PI);
+      default: return { x: x0 + r + d, y: y1, h: 0 };
+    }
+  };
+
+  // El largo de una vuelta del carril y la «forma de la curva» a la fracción f: en el vértice de cada curva -1 (adentro),
+  // a la entrada y la salida +1 (afuera) y en la recta se apaga de a poco: es el lacito de la trazada (Cote, 13 dic)
+  const lapLen = (q) => { const r = q.r; return 2 * (q.x1 - q.x0 - 2 * r) + 2 * (q.y1 - q.y0 - 2 * r) + 2 * Math.PI * r; };
+  const curveShape = (q, f) => {
+    const { x0, y0, x1, y1, r } = q; const hs = x1 - x0 - 2 * r; const vs = y1 - y0 - 2 * r; const arc = (Math.PI / 2) * r;
+    const total = lapLen(q); const d = (((f % 1) + 1) % 1) * total; if (arc <= 0) return 0;
+    const centers = [hs / 2 + arc / 2, hs / 2 + arc + vs + arc / 2, hs / 2 + 2 * arc + vs + hs + arc / 2, hs / 2 + 3 * arc + 2 * vs + hs + arc / 2];
+    let best = Infinity; for (const c of centers) { const x = Math.min(Math.abs(d - c), total - Math.abs(d - c)); if (x < best) best = x; }
+    const x = best / (arc / 2);
+    if (x <= 1) return -Math.cos(Math.PI * x);
+    if (x < 2.2) return 0.5 * (1 + Math.cos((Math.PI * (x - 1)) / 1.2));
+    return 0;
+  };
+
+  // ---------- La pista dibujada (fija: solo al abrir y al cambiar el tamaño) ----------
+  // Asfalto, pianos rojos y blancos en las curvas, los carriles y la meta a cuadros. Plana (Cote: sin perspectiva).
+  // Cada carrera en otro lugar (Cote, 13 dic: «que cada carrera vaya cambiando un poco la estética de la pista… una de
+  // tierra, otra de cemento más oscuro, otra más clarito, otra con hoyos, otra más callejera, otra más espectacular»):
+  // 1.ª tierra, 2.ª calle oscura con hoyos, 3.ª cemento claro y la final (y su desempate) la más espectacular, en dorado
+  const PISTAS = {
+    base: { a: ['#44474f', '#383a41', '#2c2e34'], grano: ['rgba(255,255,255,.05)', 'rgba(0,0,0,.14)'], linea: 'rgba(255,255,255,.16)', piano: ['#f4f1ea', '#d8262d'], borde: '#f4f1ea' },
+    tierra: { nombre: 'Circuito de tierra', a: ['#7a5233', '#684429', '#553620'], grano: ['rgba(255,226,180,.10)', 'rgba(40,22,8,.30)'], linea: 'rgba(255,236,200,.14)', piano: ['#e9dcc0', '#8a5a2b'], borde: '#d9c39a', huellas: true },
+    calle: { nombre: 'Circuito callejero', a: ['#2a2b30', '#222327', '#1a1b1f'], grano: ['rgba(255,255,255,.04)', 'rgba(0,0,0,.25)'], linea: 'rgba(255,214,64,.55)', piano: ['#e8e8e8', '#2a2b30'], borde: '#9a9ca3', hoyos: true },
+    cemento: { nombre: 'Circuito de cemento', a: ['#a5a6a2', '#94958f', '#81827c'], grano: ['rgba(255,255,255,.12)', 'rgba(0,0,0,.10)'], linea: 'rgba(255,255,255,.55)', piano: ['#f4f1ea', '#2f6fd6'], borde: '#f4f1ea', losas: true },
+    final: { nombre: 'Gran Premio Final', a: ['#1b1a22', '#141319', '#0d0c11'], grano: ['rgba(244,191,90,.10)', 'rgba(0,0,0,.30)'], linea: 'rgba(244,191,90,.45)', piano: ['#f4f1ea', '#f4bf5a'], borde: '#f4bf5a', brillo: true },
+  };
+  const pistaOf = (st) => {
+    if (!st) return 'base';
+    if (tbMode(st)) return 'final';
+    const r = st.race || 0; const n = st.races || 0;
+    if (!r) return 'base';
+    if (n && r >= n) return 'final';
+    return ['tierra', 'calle', 'cemento'][Math.min(2, r - 1)];
+  };
+  const drawTrack = (ctx, g, venue, pista) => {
+    const { W, H, mx, my, T, R } = g; const vc = VCOLOR[venue] || '#f4bf5a'; const P = PISTAS[pista] || PISTAS.base;
+    const ri = Math.max(2, R - T);
+    const ring = () => { ctx.beginPath(); roundRect(ctx, mx, my, W - mx, H - my, R); roundRect(ctx, mx + T, my + T, W - mx - T, H - my - T, ri); };
+    ctx.clearRect(0, 0, W, H);
+    // La final: un halo dorado alrededor de la pista
+    if (P.brillo) { ctx.save(); ctx.shadowColor = 'rgba(244,191,90,.55)'; ctx.shadowBlur = T * 0.55; ring(); ctx.fillStyle = '#141319'; ctx.fill('evenodd'); ctx.restore(); }
+    // El piso, con su sombra sobre el fondo
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = T * 0.3; ctx.shadowOffsetY = T * 0.06;
+    ring(); const asf = ctx.createLinearGradient(0, 0, 0, H); asf.addColorStop(0, P.a[0]); asf.addColorStop(0.5, P.a[1]); asf.addColorStop(1, P.a[2]);
+    ctx.fillStyle = asf; ctx.fill('evenodd'); ctx.restore();
+    ctx.save(); ring(); ctx.clip('evenodd');
+    // El grano del piso (puntitos fijos; en la tierra, más gruesos)
+    let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const n = Math.round((W * H) / (P.huellas ? 1600 : 3200)); const gz = P.huellas ? 2.4 : 1.5;
+    for (let i = 0; i < n; i++) { ctx.fillStyle = rnd() < 0.5 ? P.grano[0] : P.grano[1]; ctx.fillRect(rnd() * W, rnd() * H, gz, gz); }
+    // Tierra: manchas más oscuras y huellas de neumáticos a lo largo de la pista
+    if (P.huellas) {
+      for (let i = 0; i < 26; i++) { ctx.fillStyle = 'rgba(40,22,8,.16)'; ctx.beginPath(); ctx.ellipse(rnd() * W, rnd() * H, T * (0.4 + rnd() * 0.8), T * (0.15 + rnd() * 0.3), rnd() * Math.PI, 0, Math.PI * 2); ctx.fill(); }
+      ctx.lineWidth = Math.max(1.5, g.lw * 0.16); ctx.strokeStyle = 'rgba(40,22,8,.28)';
+      for (const f of [0.55, 0.85, 2.35, 2.7, 3.6]) { const inset = g.lw * f; ctx.beginPath(); roundRect(ctx, mx + inset, my + inset, W - mx - inset, H - my - inset, Math.max(2, R - inset)); ctx.stroke(); }
+    }
+    // Cemento claro: las losas, con sus juntas
+    if (P.losas) {
+      ctx.lineWidth = Math.max(1, g.lw * 0.05); ctx.strokeStyle = 'rgba(0,0,0,.16)';
+      const step = T * 1.1; ctx.beginPath();
+      for (let x = mx; x < W - mx; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+      for (let y = my; y < H - my; y += step) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+      ctx.stroke();
+      for (let i = 0; i < 18; i++) { ctx.fillStyle = 'rgba(0,0,0,.07)'; ctx.beginPath(); ctx.ellipse(rnd() * W, rnd() * H, T * (0.3 + rnd() * 0.6), T * (0.2 + rnd() * 0.3), rnd() * Math.PI, 0, Math.PI * 2); ctx.fill(); }
+    }
+    // Calle: grietas, tapas de alcantarilla y hoyos
+    if (P.hoyos) {
+      ctx.lineWidth = Math.max(1, g.lw * 0.05); ctx.strokeStyle = 'rgba(0,0,0,.45)';
+      for (let i = 0; i < 22; i++) { let x = rnd() * W; let y = rnd() * H; ctx.beginPath(); ctx.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (rnd() - 0.5) * T * 0.7; y += (rnd() - 0.5) * T * 0.7; ctx.lineTo(x, y); } ctx.stroke(); }
+      const ptAt = (lane, f) => pointAt(laneRect(g, lane), f);
+      for (let i = 0; i < 14; i++) {
+        const p = ptAt(rnd() * 4.2, rnd()); const rx = g.lw * (0.22 + rnd() * 0.22); const ry = rx * (0.6 + rnd() * 0.3);
+        ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, rx, ry, rnd() * Math.PI, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = Math.max(1, rx * 0.18); ctx.stroke();
+      }
+      for (let i = 0; i < 5; i++) {
+        const p = ptAt(rnd() * 4.2, rnd()); const r0 = g.lw * 0.34;
+        ctx.fillStyle = '#3a3b40'; ctx.beginPath(); ctx.arc(p.x, p.y, r0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = Math.max(1, r0 * 0.12); ctx.stroke();
+        ctx.beginPath(); for (let k = -2; k <= 2; k++) { ctx.moveTo(p.x - r0 * 0.7, p.y + k * r0 * 0.28); ctx.lineTo(p.x + r0 * 0.7, p.y + k * r0 * 0.28); } ctx.stroke();
+      }
+    }
+    // La final: rayos de luz dorada que cruzan la pista y destellos sobre el negro
+    if (P.brillo) {
+      for (const [x0, ww] of [[0.18, 0.12], [0.52, 0.2], [0.8, 0.09]]) {
+        const gx = ctx.createLinearGradient(W * x0 - W * ww, 0, W * x0 + W * ww, 0);
+        gx.addColorStop(0, 'rgba(244,191,90,0)'); gx.addColorStop(0.5, 'rgba(244,191,90,.13)'); gx.addColorStop(1, 'rgba(244,191,90,0)');
+        ctx.save(); ctx.translate(W * x0, H / 2); ctx.transform(1, 0, -0.45, 1, 0, 0); ctx.translate(-W * x0, -H / 2); ctx.fillStyle = gx; ctx.fillRect(W * x0 - W * ww, -H, W * ww * 2, H * 3); ctx.restore();
+      }
+      for (let i = 0; i < 160; i++) { ctx.fillStyle = `rgba(255,214,120,${(0.2 + rnd() * 0.5).toFixed(2)})`; const z = 1 + rnd() * 2.2; ctx.fillRect(rnd() * W, rnd() * H, z, z); }
+    }
+    // El nombre del lugar, grande y pintado en el piso de la recta de arriba (como en los circuitos de verdad)
+    if (P.nombre && g.mode !== 'mini') { // en el GC liviano la pista es chica: sin nombre
+      const fs = Math.round(T * 0.62); ctx.font = `900 ${fs}px "Big Shoulders Display", "Arial Narrow", Impact, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = P.brillo ? 'rgba(244,191,90,.30)' : pista === 'cemento' ? 'rgba(20,22,28,.20)' : pista === 'tierra' ? 'rgba(255,236,200,.16)' : 'rgba(255,255,255,.13)';
+      const txt = P.nombre.toUpperCase().split('').join('\u200a'); ctx.fillText(txt, W / 2, my + T / 2);
+    }
+    // Las líneas de los carriles
+    ctx.setLineDash([g.lw * 0.9, g.lw * 0.7]); ctx.lineWidth = Math.max(1, g.lw * (P.hoyos ? 0.07 : 0.05)); ctx.strokeStyle = P.linea;
+    for (let i = 1; i < 5; i++) { if (P.hoyos && i !== 2 && i !== 3) continue; const inset = g.lw * (P.hoyos ? i * 1 + (i === 2 ? 0.1 : -0.1) : i); ctx.beginPath(); roundRect(ctx, mx + inset, my + inset, W - mx - inset, H - my - inset, Math.max(2, R - inset)); ctx.stroke(); }
+    ctx.setLineDash([]);
+    // Los pianos de las curvas, por fuera y por dentro
+    const kw = Math.max(3, g.lw * 0.34);
+    const corners = [[W - mx - R, H - my - R, 0], [W - mx - R, my + R, -Math.PI / 2], [mx + R, my + R, Math.PI], [mx + R, H - my - R, Math.PI / 2]];
+    for (const [cx, cy, a0] of corners) {
+      for (const rad of [R - kw / 2, ri + kw / 2]) {
+        if (rad <= kw) continue;
+        ctx.lineWidth = kw; ctx.beginPath(); ctx.arc(cx, cy, rad, a0 - 0.08, a0 + Math.PI / 2 + 0.08); ctx.strokeStyle = P.piano[0]; ctx.stroke();
+        ctx.setLineDash([kw * 1.3, kw * 1.3]); ctx.beginPath(); ctx.arc(cx, cy, rad, a0 - 0.08, a0 + Math.PI / 2 + 0.08); ctx.strokeStyle = P.piano[1]; ctx.stroke(); ctx.setLineDash([]);
+      }
+    }
+    ctx.restore();
+    // Los bordes: por fuera el del lugar y el color del local por dentro
+    ctx.lineWidth = Math.max(2, g.lw * (P.brillo ? 0.18 : 0.1));
+    if (P.brillo) { ctx.save(); ctx.shadowColor = 'rgba(244,191,90,.9)'; ctx.shadowBlur = g.lw * 0.9; }
+    ctx.beginPath(); roundRect(ctx, mx, my, W - mx, H - my, R); ctx.strokeStyle = P.borde; ctx.stroke();
+    if (P.brillo) { ctx.restore(); ctx.lineWidth = Math.max(1, g.lw * 0.06); ctx.beginPath(); roundRect(ctx, mx + g.lw * 0.3, my + g.lw * 0.3, W - mx - g.lw * 0.3, H - my - g.lw * 0.3, Math.max(2, R - g.lw * 0.3)); ctx.strokeStyle = 'rgba(244,191,90,.55)'; ctx.stroke(); }
+    ctx.lineWidth = Math.max(2, g.lw * 0.1);
+    ctx.beginPath(); roundRect(ctx, mx + T, my + T, W - mx - T, H - my - T, ri); ctx.strokeStyle = rgba(vc, 0.95); ctx.stroke();
+    // La meta: franja a cuadros que cruza la pista abajo al medio
+    const cx = W / 2; const sq = Math.max(3, g.lw / 3); const y0 = H - my - T;
+    for (let r = 0; r < Math.ceil(T / sq); r++) for (let c = 0; c < 2; c++) { ctx.fillStyle = (r + c) % 2 ? '#111' : '#fff'; ctx.fillRect(cx - sq + c * sq, y0 + r * sq, sq, Math.min(sq, H - my - (y0 + r * sq))); }
+    ctx.fillStyle = '#f4bf5a'; ctx.fillRect(cx - sq * 1.4, y0 - g.lw * 0.9, sq * 0.5, g.lw * 0.9);
+    ctx.font = `800 ${Math.round(g.lw * 0.62)}px "Big Shoulders Display", "Arial Narrow", Impact, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillStyle = '#f4bf5a';
+    ctx.fillText('META', cx - sq * 0.6, y0 - g.lw * 0.1);
+    // El nombre del circuito, abajo a la izquierda de la meta, sobre la pista
+    if (P.nombre) { ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(244,241,234,.8)'; ctx.font = `800 ${Math.round(g.lw * 0.55)}px "Big Shoulders Display", "Arial Narrow", Impact, sans-serif`; ctx.fillText(P.nombre.toUpperCase(), cx - sq * 2.2, y0 - g.lw * 0.1); }
+  };
+
+  // ---------- Un auto de Fórmula 1 visto desde arriba, mirando hacia +x ----------
+  // Se dibuja una vez por color y tamaño en un lienzo aparte; en cada cuadro solo se copia girado (liviano para la tele).
+  const carSprites = {};
+  const carSprite = (color, n, wpx, dpr) => {
+    const key = `${color}|${n}|${Math.round(wpx * 10)}|${dpr}`;
+    if (carSprites[key]) return carSprites[key];
+    const k = wpx / 26; const L = 66 * k; const Wd = 30 * k; // el dibujo mide 66 x 26 (más el margen de la sombra)
+    const c = document.createElement('canvas'); c.width = Math.ceil(L * dpr); c.height = Math.ceil(Wd * dpr);
+    const x = c.getContext('2d'); x.scale(dpr * k, dpr * k); x.translate(33, 15);
+    const dark = shade(color, -0.5); const light = shade(color, 0.35);
+    // sombra
+    x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(1.5, 2, 31, 11, 0, 0, Math.PI * 2); x.fill();
+    // neumáticos
+    x.fillStyle = '#121214';
+    for (const [tx, tw] of [[-25, 10], [13, 8]]) for (const ty of [-13.5, 7.5]) { x.fillRect(tx, ty, tw, 6); }
+    x.fillStyle = 'rgba(255,255,255,.18)'; for (const [tx, tw] of [[-25, 10], [13, 8]]) for (const ty of [-13.5, 7.5]) x.fillRect(tx + 1, ty + 1, tw - 2, 1);
+    // alerón de atrás y de adelante
+    x.fillStyle = dark; x.fillRect(-31, -12, 5, 24); x.fillStyle = '#f4f1ea'; x.fillRect(-31, -12, 5, 2.5); x.fillRect(-31, 9.5, 5, 2.5);
+    x.fillStyle = dark; x.fillRect(24, -12.5, 5, 25); x.fillStyle = color; x.fillRect(24, -12.5, 5, 3); x.fillRect(24, 9.5, 5, 3);
+    // la carrocería (pontones, motor y nariz)
+    const body = x.createLinearGradient(0, -9, 0, 9); body.addColorStop(0, light); body.addColorStop(0.5, color); body.addColorStop(1, dark);
+    x.fillStyle = body; x.beginPath();
+    x.moveTo(-27, -4); x.lineTo(-18, -5); x.lineTo(-12, -9); x.lineTo(4, -9); x.lineTo(9, -4); x.lineTo(26, -2); x.lineTo(30, 0);
+    x.lineTo(26, 2); x.lineTo(9, 4); x.lineTo(4, 9); x.lineTo(-12, 9); x.lineTo(-18, 5); x.lineTo(-27, 4); x.closePath(); x.fill();
+    // brazos de las ruedas
+    x.strokeStyle = '#111'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(17, -3); x.lineTo(17, -8); x.moveTo(17, 3); x.lineTo(17, 8); x.moveTo(-20, -4); x.lineTo(-20, -8); x.moveTo(-20, 4); x.lineTo(-20, 8); x.stroke();
+    // cabina y casco
+    x.fillStyle = '#0c0b12'; x.beginPath(); x.ellipse(-1, 0, 7, 4.2, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#f4f1ea'; x.beginPath(); x.arc(-2, 0, 3, 0, Math.PI * 2); x.fill(); x.fillStyle = color; x.fillRect(-0.5, -1.2, 2.4, 2.4);
+    // el número, en un círculo blanco sobre el motor (solo en el desempate; los equipos van por color, sin número: Cote, 13 dic)
+    if (n) {
+      x.fillStyle = '#fff'; x.beginPath(); x.arc(-13, 0, 5.4, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#0c0b12'; x.font = '900 8.5px Manrope, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText(String(n), -13, 0.6);
+    }
+    carSprites[key] = { c, L, Wd };
+    return carSprites[key];
+  };
+  const drawCar = (ctx, px, py, h, sp, o) => {
+    ctx.save(); ctx.translate(px, py); ctx.rotate(h);
+    // con la barra, un brillo dorado debajo; con el turbo, el escape encendido (sin estela)
+    if (o.glow > 0.05) { ctx.beginPath(); ctx.ellipse(0, 0, sp.L * 0.55, sp.Wd * 0.62, 0, 0, Math.PI * 2); ctx.fillStyle = `rgba(255,196,64,${(0.45 * o.glow).toFixed(2)})`; ctx.fill(); }
+    if (o.turbo) { ctx.beginPath(); ctx.ellipse(-sp.L * 0.5, 0, sp.L * 0.12, sp.Wd * 0.18, 0, 0, Math.PI * 2); ctx.fillStyle = '#ffb020'; ctx.fill(); }
+    ctx.drawImage(sp.c, -sp.L / 2, -sp.Wd / 2, sp.L, sp.Wd);
+    ctx.restore();
+  };
+  // El número de cada auto, siempre derecho, del lado de adentro de la pista
+  // Cada etiqueta se dibuja una vez como imagen y después solo se copia (Code 0, 13 dic: era lo más pesado de cada cuadro)
+  const tagSprites = {}; let tagN = 0;
+  const tagSprite = (text, color, px, o, dpr) => {
+    const key = `${text}|${color}|${Math.round(px * 10)}|${o.last ? 1 : 0}${o.lead ? 1 : 0}|${dpr}`;
+    if (tagSprites[key]) return tagSprites[key];
+    if (++tagN > 400) { for (const k of Object.keys(tagSprites)) delete tagSprites[k]; tagN = 1; } // no crece sin fin
+    const font = `800 ${Math.round(px)}px "Big Shoulders Display", "Arial Narrow", Impact, sans-serif`;
+    const c = document.createElement('canvas'); const x = c.getContext('2d'); x.font = font;
+    const w = x.measureText(text).width + px * 0.8; const hh = px * 1.25;
+    c.width = Math.ceil((w + 3) * dpr); c.height = Math.ceil((hh + 3) * dpr);
+    x.scale(dpr, dpr); x.font = font;
+    x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(2, 2, w, hh);
+    x.fillStyle = color; x.fillRect(0, 0, w, hh);
+    if (o.last) { x.lineWidth = Math.max(2, px * 0.14); x.strokeStyle = '#ff3b30'; x.strokeRect(0, 0, w, hh); }
+    if (o.lead) { x.fillStyle = '#f4bf5a'; x.fillRect(0, hh - px * 0.18, w, px * 0.18); }
+    x.fillStyle = rgb(color).reduce((a, v, i) => a + v * [0.299, 0.587, 0.114][i], 0) > 160 ? '#0c0b12' : '#fff';
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, w / 2, hh / 2 + px * 0.05);
+    return (tagSprites[key] = { c, w, hh });
+  };
+  const drawTag = (ctx, x, y, text, color, px, o) => {
+    const dpr = ctx.getTransform ? ctx.getTransform().a || 1 : 1;
+    const sp = tagSprite(text, color, px, o, dpr);
+    ctx.drawImage(sp.c, x - sp.w / 2, y - sp.hh / 2, sp.c.width / dpr, sp.c.height / dpr);
+  };
+
+  // Los autos pequeños de la carrera de desempate del público: un color por auto (se repiten) y un carril de 9
+  const TB_COLORS = ['#e5413a', '#3fb8ea', '#2fb35a', '#f2c12e', '#9b5de5', '#ff8a3d', '#e0338f', '#3fd1c5', '#c9c5dd', '#f4bf5a'];
+  const tbColor = (n) => TB_COLORS[(n - 1) % TB_COLORS.length];
+  const tbLaps = (st) => Math.max(3, Math.round((st && st.cfg && st.cfg.vueltas) || 3)); // el desempate: por lo menos 3 vueltas (Cote)
+  const tbLapOf = (st, taps) => (taps >= st.tb.meta ? 0 : Math.min(tbLaps(st), Math.floor((taps / (st.tb.meta || 1)) * tbLaps(st)) + 1)); // en qué vuelta va (0 = llegó)
+  const tbMode = (st) => !!(st && st.phase === 'done' && st.reveal === 'tb' && st.tb && st.tb.all);
+
+  // ---------- Hora del servidor ----------
+  // Reloj firme (Code 0, 13 dic: con 2 s de atraso la cuenta y la largada terminaban 2,9 s tarde): de las últimas lecturas
+  // se queda con la de menor ida y vuelta (la más fiel); la hora del servidor es la del medio del viaje
+  let skew = 0; let samples = []; // diferencia entre la hora del servidor y la de este equipo
+  const snow = () => Date.now() + skew;
+  const sync = (st, t0, t1) => {
+    if (!st || !st.now) return;
+    const sv = st.srv || st.now; // la hora del servidor al responder (`now` es la de las posiciones, que se arman cada 250 ms)
+    if (t0 == null) { if (!samples.length) skew = sv - Date.now(); return; } // sin la hora de la pregunta: solo al principio
+    samples.push({ off: sv - (t0 + t1) / 2, rtt: t1 - t0, at: t1 });
+    samples = samples.filter((x) => t1 - x.at < 60000).slice(-30);
+    skew = samples.reduce((b, x) => (x.rtt < b.rtt ? x : b)).off;
+  };
+
+  // ---------- La pista en una pantalla: dos lienzos (la pista fija y los autos que se mueven) ----------
+  // Movimiento parejo (Cote: «que avancen fluidamente… no a caballazos»): el servidor manda dónde va cada auto y a qué
+  // velocidad; entre una lectura y la siguiente el auto sigue a esa velocidad y corrige de a poco la diferencia, sin
+  // saltos ni retrocesos. Se dibuja a la velocidad de la pantalla mientras corren; fuera de la carrera, una vez y queda quieto.
+  const hippodrome = (host, mode, onGeo) => {
+    host.insertAdjacentHTML('afterbegin', '<canvas class="cr-bg"></canvas><canvas class="cr-fx"></canvas>');
+    const bg = host.querySelector('.cr-bg'); const fx = host.querySelector('.cr-fx');
+    const bctx = bg.getContext('2d'); const fctx = fx.getContext('2d');
+    let g = null; let st = null; let venue = ''; let pista = 'base'; let raf = 0; let lastFrame = 0; let fdpr = 1; const cars = {};
+    host._crCars = cars; // para medir la fluidez en las pruebas
+    const lite = document.documentElement.classList.contains('mon') || document.documentElement.classList.contains('lento');
+    const size = () => {
+      const r = host.getBoundingClientRect(); if (!r.width || !r.height) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, mode === 'gc' || mode === 'mini' ? 1 : 2);
+      fdpr = Math.min(dpr, mode === 'phone' ? 2 : 1.5); // los autos, con un poco menos de detalle: se mueven
+      bg.width = Math.round(r.width * dpr); bg.height = Math.round(r.height * dpr);
+      fx.width = Math.round(r.width * fdpr); fx.height = Math.round(r.height * fdpr);
+      g = geoFor(r.width, r.height, mode); g.dpr = dpr;
+      bctx.setTransform(dpr, 0, 0, dpr, 0, 0); fctx.setTransform(fdpr, 0, 0, fdpr, 0, 0);
+      drawTrack(bctx, g, venue, pista);
+      if (onGeo) onGeo(g);
+      kick();
+    };
+    const meta = () => (st && st.meta) || 400;
+    const laps = () => Math.max(1, Math.round((st && st.cfg && st.cfg.vueltas) || 1));
+    // Hasta dónde llega cada auto, en toques (fuera de la carrera: la ventaja o el lugar de llegada)
+    const goals = () => {
+      const out = {}; if (!st) return out;
+      if (tbMode(st)) { for (const x of st.tb.all) out[`t${x.n}`] = Math.min(meta(), (x.taps / (st.tb.meta || 1)) * meta()); return out; } // el desempate: todos los empatados
+      if ((st.phase === 'result' || st.phase === 'done') && st.last) { for (const o of st.last.order) if (!st.horses.some((h) => h.horse === o.horse && h.out)) out[o.horse] = Math.min(meta(), o.d); return out; } // el eliminado ya no está en la pista (Cote)
+      for (const h of st.horses) if (!h.out) out[h.horse] = Math.min(meta(), st.phase === 'race' ? h.d : h.adv || 0);
+      return out;
+    };
+    const live = () => (tbMode(st) ? !st.tb.winner && !st.tb.wait && snow() >= st.tb.start : null) || st && st.phase === 'race' && st.run && !st.run.fin && snow() >= (st.run.early ? st.run.early.at : st.run.start); // el ganador de la anterior parte antes
+    const frame = (t) => {
+      raf = 0; if (!g || !st) return;
+      if (t - lastFrame < (lite ? 32 : 30)) { raf = requestAnimationFrame(frame); return; } // a 30 cuadros (lo que transmite OBS; Code 0, 13 dic)
+      const dt = Math.min(0.5, Math.max(0, (t - (lastFrame || t)) / 1000)); lastFrame = t; // un cuadro atrasado no frena al auto
+      const goal = goals(); const now = snow(); const run = live(); const M = meta(); let moving = false;
+      for (const hk of Object.keys(goal)) {
+        const s = cars[hk] || (cars[hk] = { p: goal[hk], u: 0, sd: goal[hk], sv: 0, st: now });
+        let est; let vel;
+        // sigue a su velocidad hasta 3 s sin noticias (una respuesta atrasada no lo deja quieto)
+        if (run && s.st) { est = Math.min(M, s.sd + s.sv * Math.min(3, Math.max(0, (now - s.st) / 1000))); vel = s.sv; } else { est = goal[hk]; vel = 0; }
+        const err = est - s.p;
+        if (Math.abs(err) > (M / laps()) * 0.5) { s.p = est; s.u = vel; moving = true; continue; } // más de media vuelta (se reconectó): salta
+        // la velocidad que se ve: la del servidor más una corrección suave de la diferencia; nunca hacia atrás, y corriendo,
+        // entre la mitad y 1,5 veces su velocidad real (Code 0, 13 dic: pasaban de casi quietos a 3,5 veces la velocidad)
+        let want = Math.max(0, vel + err * (run ? 0.8 : 3));
+        if (run && vel > 0) want = Math.max(vel * 0.5, Math.min(vel * 1.5, want));
+        s.u += (want - s.u) * Math.min(1, dt * (run ? 2.2 : 6));
+        const np = Math.min(M, s.p + Math.max(0, s.u) * dt);
+        if (!run && np >= est - 0.02) { if (s.p !== est && est >= s.p) { s.p = est; moving = true; } s.u = 0; continue; }
+        if (np !== s.p) moving = true;
+        s.p = np;
+      }
+      if (paint(goal, dt, run)) moving = true;
+      if (moving || run || (st.phase === 'race' && !st.run.fin)) raf = requestAnimationFrame(frame);
+    };
+    const paint = (goal, dt, run) => {
+      dt = dt || 0;
+      fctx.clearRect(0, 0, g.W, g.H);
+      if (tbMode(st)) { paintTb(goal); return false; }
+      const list = st.horses.filter((h) => goal[h.horse] != null);
+      const leadH = st.phase === 'race' && list.length ? list.slice().sort((a, b) => b.d - a.d)[0].horse : null;
+      const M = meta(); const V = laps();
+      const wpx = g.lw * (mode === 'phone' || mode === 'mini' ? 1.05 : 0.95);
+      const racing = !!run && st.phase === 'race'; // solo mientras corren (no en la cuenta regresiva)
+      let settling = false;
+      // La trazada (Cote, 13 dic: «que se crucen… que se peguen atrás y pasen por la derecha… el lacito en las curvas…
+      // ponerle un poco de color»). Solo se ve: quién va adelante lo sigue diciendo el servidor. Cada auto tiene un carril
+      // que se mueve de a poco: con espacio se cierra hacia adentro; si alcanza al de adelante en su carril, sale por la
+      // derecha (hacia afuera; si no hay espacio, por la izquierda), lo pasa y vuelve a cerrarse delante de él; y solo, sin
+      // nadie cerca, hace el lacito en cada curva (abierto a la entrada, adentro en el vértice, abierto a la salida).
+      // Fuera de la carrera vuelven de a poco a su carril de siempre.
+      const mid = laneRect(g, 2); const ppt = (lapLen(mid) * V) / M; const Lc = ((66 / 26) * wpx) / (ppt || 1); // largo de un auto, en toques
+      host._crLc = Lc;
+      const cs = list.map((h) => { const s = cars[h.horse]; if (s.ln == null) { s.ln = h.horse; s.cut = 0; s.yaw = 0; s.cool = 0; } return { h, s }; });
+      const busy = (a, lane, win, skip) => cs.some((o) => o !== a && o !== skip && Math.abs(o.s.p - a.s.p) < win * Lc && Math.abs(o.s.ln - lane) < 1.05);
+      for (const a of cs) {
+        const s = a.s; let tgt = s.tl != null ? s.tl : a.h.horse; s.cool = Math.max(0, (s.cool || 0) - dt);
+        if (!racing) tgt = a.h.horse;
+        else if (s.p > 0) {
+          const ahead = cs.find((o) => o !== a && o.s.p > s.p && o.s.p - s.p < 1.7 * Lc && Math.abs(o.s.ln - s.ln) < 1.05);
+          if (ahead) {
+            const b = Math.round(ahead.s.ln); const r = Math.min(4, b + 1); const l = Math.max(0, b - 1);
+            if (r > ahead.s.ln + 0.5 && !busy(a, r, 1.3, ahead)) tgt = r; else if (l < ahead.s.ln - 0.5 && !busy(a, l, 1.3, ahead)) tgt = l;
+            s.cool = 0.9;
+          } else if (!s.cool && Math.abs(s.ln - tgt) < 0.15 && Math.round(s.ln) > 0 && !busy(a, Math.round(s.ln) - 1, 1.8)) { tgt = Math.round(s.ln) - 1; s.cool = 1.2; }
+        }
+        s.tl = tgt;
+        const before = s.ln; s.ln += (tgt - s.ln) * Math.min(1, dt * (racing ? 2.6 : 3.5));
+        if (Math.abs(tgt - s.ln) > 0.01) settling = true; else s.ln = tgt;
+        a.dl = dt > 0 ? (s.ln - before) / dt : 0;
+      }
+      const drawn = cs.map((a) => {
+        const { h, s } = a; let f = (s.p / M) * V; f = f >= V ? 0 : f - Math.floor(f);
+        const alone = racing && !cs.some((o) => o !== a && Math.abs(o.s.p - s.p) < 1.5 * Lc && Math.abs(o.s.ln - s.ln) < 2.6);
+        const cf = curveShape(mid, f); s.cf = racing ? cf : 0; // para los sonidos: el chirrido en las curvas
+        const want = alone ? 1.1 * cf : 0; const prev = s.cut || 0;
+        s.cut = prev + (want - prev) * Math.min(1, dt * 5); if (Math.abs(s.cut) > 0.01) settling = true; else if (!racing) s.cut = 0;
+        const lane = Math.max(0, Math.min(4, s.ln + s.cut));
+        const p = pointAt(laneRect(g, lane), f);
+        // el auto se inclina hacia donde va mientras cambia de carril
+        const side = ((a.dl || 0) + (dt > 0 ? (s.cut - prev) / dt : 0)) * g.lw; const fwd = Math.max(1, (s.u || 0) * ppt);
+        const yaw = racing ? Math.max(-0.5, Math.min(0.5, Math.atan2(side, fwd))) : 0; s.yaw = (s.yaw || 0) + (yaw - (s.yaw || 0)) * Math.min(1, dt * 8);
+        return { h, p: { ...p, h: p.h + s.yaw } };
+      });
+      // Roces: los dos autos se tocan (se acercan un poco de lado) y saltan chispas entre ellos, alrededor de 1 s
+      const now = snow(); const sparks = [];
+      for (const rc of (st.phase === 'race' && st.run && st.run.roces) || []) {
+        const age = now - rc.at; if (age < 0 || age > 1100) continue;
+        const A = drawn.find((x) => x.h.horse === rc.a); const B = drawn.find((x) => x.h.horse === rc.b); if (!A || !B) continue;
+        const k = 0.2 * Math.sin((age / 1100) * Math.PI) * (1 + 0.25 * Math.sin(age / 35)); // un toque con temblor
+        const dx = B.p.x - A.p.x; const dy = B.p.y - A.p.y;
+        A.p = { ...A.p, x: A.p.x + dx * k, y: A.p.y + dy * k }; B.p = { ...B.p, x: B.p.x - dx * k, y: B.p.y - dy * k };
+        sparks.push({ x: (A.p.x + B.p.x) / 2, y: (A.p.y + B.p.y) / 2, age, seed: rc.at % 997 });
+      }
+      for (const { h, p } of drawn.slice().sort((a, b) => cars[a.h.horse].p - cars[b.h.horse].p)) drawCar(fctx, p.x, p.y, p.h, carSprite(h.color, 0, wpx, fdpr), { glow: st.phase === 'race' ? (h.barra || 0) / 25 : 0, turbo: h.turbo }); // el que va adelante, encima
+      const drawSparks = () => { for (const sp of sparks) { // chispas: rayitas amarillas y blancas que salen del punto de contacto (encima de todo)
+        const n = 9; const len = g.lw * (0.55 + 0.7 * (sp.age / 1100)); fctx.save(); fctx.lineCap = 'round'; fctx.lineWidth = Math.max(2, g.lw * 0.1);
+        for (let i = 0; i < n; i++) {
+          const a = ((sp.seed * 7 + i * 137 + Math.floor(sp.age / 90) * 53) % 360) * (Math.PI / 180); const l = len * (0.5 + ((i * 31 + sp.seed) % 10) / 20);
+          fctx.strokeStyle = i % 3 ? '#ffd84d' : '#ffffff'; fctx.globalAlpha = 1 - sp.age / 1100;
+          fctx.beginPath(); fctx.moveTo(sp.x + Math.cos(a) * l * 0.3, sp.y + Math.sin(a) * l * 0.3); fctx.lineTo(sp.x + Math.cos(a) * l, sp.y + Math.sin(a) * l); fctx.stroke();
+        }
+        fctx.restore();
+      } };
+      if (mode === 'phone' || mode === 'mini') { drawSparks(); return settling; } // en la mini pista, sin etiquetas: los nombres van en la franja
+      paintTags(drawn, leadH); drawSparks();
+      return settling;
+    };
+    // La carrera de desempate: todos los empatados, autos pequeños repartidos en carriles finos, 3 vueltas hasta la meta
+    // (Cote: «por lo menos tres vueltas, igual que las otras»); el que va adelante con brillo dorado y los primeros con su
+    // nombre, sin que las etiquetas se tapen (Cote: «tiene que verse un poquito más claro todo»)
+    const paintTb = (goal) => {
+      const M = meta(); const V = tbLaps(st); const all = st.tb.all; const LN = Math.max(1, Math.min(9, all.length));
+      const wpx = g.lw * (mode === 'phone' ? 0.6 : all.length > 40 ? 0.5 : all.length > 12 ? 0.7 : 0.85);
+      const pos = {};
+      for (const x of all) {
+        const c = cars[`t${x.n}`]; if (!c) continue;
+        const lane = LN > 1 ? ((x.n - 1) % LN) * (4.3 / (LN - 1)) - 0.15 : 2;
+        let f = (c.p / M) * V; f = f >= V ? 0 : f - Math.floor(f);
+        pos[x.n] = pointAt(laneRect(g, lane), f);
+      }
+      // primero los de atrás, encima los que van adelante; el primero, con brillo
+      const order = all.filter((x) => pos[x.n]).sort((a, b) => cars[`t${a.n}`].p - cars[`t${b.n}`].p);
+      const lead = order.length && cars[`t${order[order.length - 1].n}`].p > 0 ? order[order.length - 1].n : 0;
+      for (const x of order) { const p = pos[x.n]; drawCar(fctx, p.x, p.y, p.h, carSprite(tbColor(x.n), x.n, wpx, fdpr), { glow: x.n === lead ? 1 : 0, turbo: false }); }
+      if (mode === 'phone' || mode === 'mini') return;
+      const px = Math.max(11, g.lw * 0.6); const boxes = [];
+      // todos los autos con el nombre de la persona (solo el nombre, sin apellido: Cote, 13 dic); primero los de adelante
+      for (const t of order.slice().reverse().map((x) => ({ n: x.n, name: x.f || '' }))) {
+        const p = pos[t.n]; if (!p || !t.name) continue;
+        const nx = Math.sin(p.h); const ny = -Math.cos(p.h);
+        let x = p.x + nx * g.lw * 1.2; let y = p.y + ny * g.lw * 1.2; const text = t.name;
+        const w = text.length * px * 0.55 + px; const hh = px * 1.4;
+        // que no quede debajo de lo que va al centro (en la pantalla de pie la pista es angosta): se corre al borde más cercano
+        const pad = g.lw * 1.9; const L = g.mx + g.T + pad; const R = g.W - L; const T = g.my + g.T + pad; const B = g.H - (g.my + g.T + pad * 0.7);
+        if (x + w / 2 > L && x - w / 2 < R && y + hh / 2 > T && y - hh / 2 < B) {
+          const mv = [[L - w / 2 - x, 0], [R + w / 2 - x, 0], [0, T - hh / 2 - y], [0, B + hh / 2 - y]].sort((m, n) => Math.abs(m[0] + m[1]) - Math.abs(n[0] + n[1]))[0];
+          x += mv[0]; y += mv[1];
+        }
+        if (boxes.some((b) => Math.abs(b.x - x) < (b.w + w) / 2 && Math.abs(b.y - y) < (b.h + hh) / 2)) continue; // no tapar otra etiqueta
+        boxes.push({ x, y, w, h: hh });
+        drawTag(fctx, x, y, text, tbColor(t.n), px, { lead: t.n === lead });
+      }
+    };
+    const paintTags = (drawn, leadH) => {
+      const px = Math.max(10, g.lw * 0.62);
+      for (const { h, p } of drawn) {
+        const nx = Math.sin(p.h); const ny = -Math.cos(p.h); // hacia adentro de la pista
+        const off = g.lw * 1.15;
+        drawTag(fctx, p.x + nx * off, p.y + ny * off, `${String(h.hname).replace(/^Equipo /, '')} · ${String(h.name || '').trim().split(/\s+/)[0]}`, h.color, px, { last: st.run && st.run.last === h.horse, lead: leadH === h.horse });
+      }
+    };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => size()) : null;
+    if (ro) ro.observe(host); else addEventListener('resize', size);
+    if (document.fonts && document.fonts.load) document.fonts.load('800 20px "Big Shoulders Display"').then(() => { for (const k of Object.keys(tagSprites)) delete tagSprites[k]; if (g) { drawTrack(bctx, g, venue, pista); kick(); } }).catch(() => {});
+    return {
+      set(next) {
+        const pz = pistaOf(next);
+        if (next.venue !== venue || pz !== pista) { venue = next.venue; pista = pz; if (g) drawTrack(bctx, g, venue, pista); }
+        // Al pasar a otra carrera (o a otro juego) los autos vuelven de un salto a la partida, sin correr hacia atrás
+        const cont = st && st.gen === next.gen && st.race === next.race && (next.phase === st.phase || (st.phase === 'race' && (next.phase === 'result' || next.phase === 'done')));
+        if (!cont) for (const k of Object.keys(cars)) delete cars[k];
+        if (tbMode(next)) { // el desempate: igual que en la carrera, dónde va cada auto y a qué velocidad (Cote: «se ve trabado»)
+          const t = next.now || snow(); const M = next.meta || 400; const tm = next.tb.meta || 1;
+          for (const x of next.tb.all) {
+            const d = Math.min(M, (x.taps / tm) * M); const v = ((x.v || 0) / tm) * M;
+            const s = cars[`t${x.n}`] || (cars[`t${x.n}`] = { p: d, u: 0 });
+            s.sd = d; s.sv = s.sv == null ? v : s.sv + (v - s.sv) * 0.35; s.st = t;
+          }
+        }
+        if (next.phase === 'race' && next.run) {
+          const t = next.now || snow(); const M = next.meta || 400;
+          for (const h of next.horses) {
+            if (h.out) continue;
+            const s = cars[h.horse] || (cars[h.horse] = { p: Math.min(M, h.d), u: 0 });
+            // dónde va y a qué velocidad, a la hora del servidor (la velocidad, suavizada: los toques llegan a tirones)
+            s.sd = Math.min(M, h.d); s.sv = s.sv == null ? h.v || 0 : s.sv + ((h.v || 0) - s.sv) * 0.35; s.st = t;
+          }
+        }
+        st = next; if (!g) size(); kick();
+      },
+      geo: () => g,
+      stop() { cancelAnimationFrame(raf); raf = 0; if (ro) ro.disconnect(); else removeEventListener('resize', size); },
+    };
+  };
+  // El centro libre de la pista, para lo que va adentro (tarjetas, títulos, la cámara en el GC)
+  const setInfield = (el, g) => {
+    if (!el || !g) return;
+    const pad = g.lw * 1.9; // deja ver los números de los autos que corren por dentro
+    el.style.left = `${g.mx + g.T + pad}px`; el.style.right = `${g.mx + g.T + pad}px`; el.style.top = `${g.my + g.T + pad}px`; el.style.bottom = `${g.my + g.T + pad * 0.7}px`;
+    // los logos del local, también adentro
+    const b = document.body.style;
+    b.setProperty('--cr-ib', `${g.my + g.T + pad * 0.7}px`); b.setProperty('--cr-il', `${g.mx + g.T + pad}px`); b.setProperty('--cr-it', `${g.my + g.T + pad}px`); b.setProperty('--cr-ir', `${g.mx + g.T + pad}px`);
+    fitNames(el);
+  };
+
+  // ---------- Lee el juego: rápido mientras corre una carrera, tranquilo el resto del tiempo ----------
+  // Mientras corren, las pantallas reciben dónde va cada auto por el aviso inmediato (evento «carrera», 4 por segundo;
+  // Code 0, 13 dic) y leen el estado completo cada 2,5 s, o al tiro si cambió el juego (`rev`), la carrera o el relato.
+  // Si el empuje no llega (sin conexión en vivo, un monitor sin quien le pase el aviso), leen como antes, cada 0,3 s.
+  const PUSH_OK = 1500;
+  const merge = (st, p) => {
+    if (p.k === 't') {
+      if (!tbMode(st) || !st.tb.all || st.tb.all.length !== p.t.length) return null;
+      const taps = (n) => (p.t[n - 1] ? p.t[n - 1][0] : 0);
+      const top = st.tb.top.map((x) => ({ ...x, taps: taps(x.n) })).sort((a, b) => b.taps - a.taps);
+      return { ...st, now: p.now, tb: { ...st.tb, live: true, all: st.tb.all.map((x, i) => (p.t[i] ? { ...x, taps: p.t[i][0], v: p.t[i][1] } : x)), top } };
+    }
+    if (st.phase !== 'race' || !st.run) return null;
+    const by = {}; for (const x of p.h) by[x[0]] = x;
+    const horses = st.horses.map((h) => { const x = by[h.horse]; return x ? { ...h, d: x[1], v: x[2], tps: x[3], barra: x[4] } : h; });
+    const lead = p.h.reduce((m, x) => Math.max(m, x[1]), 0);
+    return { ...st, now: p.now, horses, run: { ...st.run, lead: Math.round(Math.min(lead, st.meta || lead) * 10) / 10, last: p.last } };
+  };
+  const follow = (paint, url = '/api/carrera') => {
+    let alive = true; let t = 0; let busy = false; let cur = null; let pushAt = 0; let pushNow = 0; let askAt = 0;
+    const tick = async () => {
+      if (busy) return; busy = true; askAt = Date.now();
+      const t0 = Date.now(); const st = await api('GET', url).catch(() => null); const t1 = Date.now();
+      busy = false;
+      if (!alive) return;
+      if (st) { sync(st, t0, t1); cur = st; paint(st); }
+      clearTimeout(t);
+      t = setTimeout(tick, quick(st) ? (Date.now() - pushAt < PUSH_OK ? 2500 : 300) : 1500);
+    };
+    const onPush = (e) => {
+      const p = e.detail; if (!alive || !p || !p.now || p.now <= pushNow) return; // el mismo aviso puede llegar dos veces (propio y del marco de afuera)
+      pushNow = p.now; pushAt = Date.now();
+      if (!cur || cur.gen !== p.gen) { if (!busy && Date.now() - askAt > 700) tick(); return; }
+      const sa = cur.run && cur.run.say ? cur.run.say.at : 0;
+      const stale = cur.rev !== p.rev || (p.k === 'r' && (cur.phase !== 'race' || cur.race !== p.race || sa !== p.sa));
+      if (stale && !busy && Date.now() - askAt > 700) tick();
+      if (p.now < cur.now) return; // la lectura completa ya trae algo más nuevo
+      const m = merge(cur, p); if (m) { cur = m; paint(m); }
+    };
+    window.addEventListener('krb-carrera', onPush);
+    const stopFps = document.body.classList.contains('obs') && !window.__mon ? fpsMeter(() => cur) : () => {};
+    tick();
+    const off = window.onAviso ? window.onAviso(tick) : () => {};
+    const stop = () => { alive = false; clearTimeout(t); off(); window.removeEventListener('krb-carrera', onPush); stopFps(); };
+    stop.seen = (st) => { if (st) cur = st; }; // lo que la página pintó por su cuenta (la respuesta de una acción del panel)
+    return stop;
+  };
+  // Cuadros por segundo del GC de OBS (Code 0, 13 dic: en Frida dibujaba unos 2 por segundo): cada 10 s cuenta durante
+  // 3 s cuántos cuadros da de verdad la página y se lo avisa a la Sala (el panel lo muestra). No desde los monitores.
+  const fpsMeter = (getSt) => {
+    let on = true; let raf = 0; let n = 0; let t0 = 0;
+    const page = (location.hash.replace(/^#\/?/, '').split('?')[0] || 'escena').slice(0, 40);
+    const count = () => { n++; raf = requestAnimationFrame(count); };
+    const sample = () => {
+      if (!on || document.hidden) return;
+      n = 0; t0 = performance.now(); raf = requestAnimationFrame(count);
+      setTimeout(() => {
+        cancelAnimationFrame(raf); raf = 0; if (!on) return;
+        const fps = (n * 1000) / Math.max(1, performance.now() - t0); const st = getSt();
+        api('POST', '/api/carrera/fps', { p: page, fps: Math.round(fps * 10) / 10, run: !!(st && (st.phase === 'race' || tbMode(st))) }).catch(() => {});
+      }, 3000);
+    };
+    const t = setInterval(sample, 10000); setTimeout(sample, 2000);
+    return () => { on = false; clearInterval(t); cancelAnimationFrame(raf); };
+  };
+  // Arriba a la derecha: cuántas personas juegan en equipos (en la carrera, las que alientan)
+  const peopleOf = (st) => (st.phase === 'race' && st.run ? st.run.people : st.phase === 'result' && st.last ? st.last.people : st.inTeams) || 0;
+  const secsLeft = (until) => Math.max(0, Math.ceil((until - snow()) / 1000));
+  const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  // El resultado de una carrera: quién queda fuera y los puntos que suma el PÚBLICO de cada piloto (Cote, 13 dic: «el
+  // piloto no gana puntos»; el texto antiguo decía «3.º N°2: +100 puntos…» y «Queda fuera: N°2», y se leía como si el
+  // piloto sumara y como si fueran dos personas distintas)
+  const ptsOf = (st) => { const l = st.last; return !l ? [] : l.order.map((o, i) => ({ o, pos: i + 1 })).filter((x) => x.o.pts > 0); };
+  const resultLines = (st) => {
+    const l = st.last; if (!l) return [];
+    const out = l.out != null ? l.order.find((o) => o.horse === l.out) : null;
+    const who = (n) => (!n ? 'nadie (no tenía público)' : n === 1 ? 'la persona que lo apoyó' : `cada una de las ${nf(n)} personas que lo apoyaron`);
+    const lines = [];
+    if (out && !l.final) lines.push(`Queda fuera: ${out.hname} (${out.name})${ptsOf(st).some((x) => x.o === out) ? `: termina ${l.order.indexOf(out) + 1}.º del Gran Premio` : ''}`);
+    ptsOf(st).forEach((x) => lines.push(`${x.o === out && !l.final ? 'Su público' : `Público del ${x.o.hname} (${x.pos}.º)`}: +${nf(x.o.pts)} puntos para ${who(x.o.team)}`));
+    if (lines.length > (out && !l.final ? 1 : 0)) lines.push('El piloto no suma puntos');
+    return lines;
+  };
+  // Para el GC: la línea corta de los puntos del público (o quién queda fuera)
+  const resultShort = (st) => {
+    const p = ptsOf(st);
+    if (p.length) return `Público del ${p.map((x) => `${x.o.hname}: +${nf(x.o.pts)}`).join(' · ')} puntos por persona`;
+    return resultLines(st).find((x) => x.startsWith('Queda fuera')) || '';
+  };
+  // En qué lugar va cada caballo ahora
+  const ranks = (st) => {
+    const r = {};
+    if (st.phase === 'race') st.horses.filter((h) => !h.out).slice().sort((a, b) => b.d - a.d).forEach((h, i) => { r[h.horse] = i + 1; });
+    else if ((st.phase === 'result' || st.phase === 'done') && st.last) st.last.order.forEach((o, i) => { r[o.horse] = i + 1; });
+    return r;
+  };
+
+  // ---------- La tarjeta de cada jinete (al centro; en el GC, bajo cada persona) ----------
+  // Con la carrera: toques por segundo en vivo y la barra; eligiendo equipo: cuántos lo eligieron
+  const TPS_MAX = 10; // la barrita de los toques por segundo se llena con 10
+  const cardHTML = (st, h, rk, small) => {
+    const run = st.phase === 'race';
+    const won = (st.phase === 'result' || st.phase === 'done') && st.last && st.last.winner === h.horse;
+    const last = run && st.run && st.run.last === h.horse;
+    const pre = st.phase === 'bets' && st.last && st.last.winner === h.horse && !h.out && st.cfg && st.cfg.ventajaSeg > 0; // ganó la anterior: parte antes
+    const lar = st.phase === 'bets' && !h.out && h.lar; // Cote, 13 dic: desde la 2.ª carrera largan en el orden en que llegaron
+    const tag = h.out ? '<i class="cr-tag out">Fuera</i>' : pre ? `<i class="cr-tag adv">Parte ${String(st.cfg.ventajaSeg).replace('.', ',')} s antes</i>` : lar ? `<i class="cr-tag ${h.lar === 1 ? 'adv' : 'lar'}">Larga ${h.lar}.º</i>` : '';
+    let body = '';
+    if (run && !h.out) {
+      body = `<div class="cr-tps"><b data-tps="${h.horse}">${dec(h.tps)}</b><small>toques<br>por seg.</small></div>
+        <span class="cr-meter"><i data-tpsbar="${h.horse}" style="width:${Math.min(100, (h.tps / TPS_MAX) * 100)}%"></i></span>
+        <p class="cr-apoyo">Lo apoyan <b data-sup="${h.horse}">${nf(h.sup)}</b></p><div class="cr-barra"><small>Potencia del público</small><b data-barra="${h.horse}">+${h.barra} %</b></div>
+        <span class="cr-meter gold"><i data-barrabar="${h.horse}" style="width:${Math.min(100, (h.barra / 25) * 100)}%"></i></span>`;
+    } else if ((st.phase === 'bets' || st.phase === 'lobby') && !h.out) body = `<p class="cr-pool"><span>lo apoyan</span><b>${nf(h.nb)}</b></p>`; // Cote: «Piloto N°1 · lo apoyan 35» (desde el 13 dic, los equipos los reparte la Sala apenas hay pilotos)
+    else if (rk && !h.out && (st.phase === 'result' || st.phase === 'done')) { const o = st.last && st.last.order[rk - 1]; body = `<p class="cr-pool"><b>${won ? '¡Ganó!' : `${rk}.º lugar`}</b>${o && o.pts ? `<span>+${nf(o.pts)} puntos</span>` : ''}</p>`; }
+    return `<div class="cr-rc ${h.out ? 'out' : ''} ${last ? 'last' : ''} ${won ? 'won' : ''} ${h.turbo ? 'turbo' : ''}" style="--c:${h.color}" data-card="${h.horse}">
+      <div class="cr-rc-top"><b>${esc(h.hname)}</b>${rk && !h.out && run ? `<i class="cr-pos" data-pos="${h.horse}">${rk}.º</i>` : ''}${tag}</div>
+      <p class="cr-rc-name">${esc(h.name)}${small ? '' : window.placeTag(h.place, 'cr-place')}</p>${body}</div>`;
+  };
+  // Durante la carrera, solo se cambian los números y las barritas (sin rearmar las tarjetas)
+  // El nombre del caballo va entero en una línea: si no cabe, se achica la letra (nunca se corta)
+  const fitNames = (box) => {
+    box.querySelectorAll('.cr-rc-top b').forEach((b) => {
+      b.style.fontSize = '';
+      if (b.clientWidth < 10) return;
+      if (b.scrollWidth <= b.clientWidth + 1) return;
+      const fs = parseFloat(getComputedStyle(b).fontSize);
+      b.style.fontSize = `${Math.max(8, Math.floor(fs * (b.clientWidth / b.scrollWidth)))}px`;
+    });
+  };
+  // El relato en la pantalla de pie va en una línea: si no cabe, se achica la letra (no se monta sobre las tarjetas)
+  const fitSay = (el) => {
+    if (!el) return;
+    el.style.fontSize = '';
+    if (getComputedStyle(el).whiteSpace !== 'nowrap' || el.clientWidth < 10) return;
+    if (el.scrollWidth <= el.clientWidth + 1) return;
+    const fs = parseFloat(getComputedStyle(el).fontSize);
+    el.style.fontSize = `${Math.max(8, Math.floor(fs * (el.clientWidth / el.scrollWidth)))}px`;
+  };
+  const patchCards = (box, st) => {
+    const rk = ranks(st);
+    for (const h of st.horses) {
+      const set = (sel, v) => { const el = box.querySelector(sel); if (el && el.textContent !== v) el.textContent = v; };
+      const w = (sel, v) => { const el = box.querySelector(sel); const s = `${Math.min(100, v).toFixed(1)}%`; if (el && el.style.width !== s) el.style.width = s; };
+      set(`[data-tps="${h.horse}"]`, dec(h.tps)); w(`[data-tpsbar="${h.horse}"]`, (h.tps / TPS_MAX) * 100);
+      set(`[data-barra="${h.horse}"]`, `+${h.barra} %`); w(`[data-barrabar="${h.horse}"]`, (h.barra / 25) * 100);
+      set(`[data-sup="${h.horse}"]`, nf(h.sup));
+      if (rk[h.horse]) set(`[data-pos="${h.horse}"]`, `${rk[h.horse]}.º`);
+    }
+    // el más rápido del momento (mejor promedio de los últimos 5 s): toda su tarjeta con el borde amarillo
+    const top = st.horses.filter((h) => !h.out && h.tps > 0).sort((a, b) => b.tps - a.tps)[0];
+    for (const el of box.querySelectorAll('[data-card]')) el.classList.toggle('fast', !!top && Number(el.dataset.card) === top.horse);
+  };
+
+  // La cuenta regresiva 3, 2, 1, ¡YA! (con su sonido) y las patas que galopan
+  // La largada con preferencia (Cote, 12 dic: «la largada tiene que contar claramente… quién tiene la preferencia por haber
+  // ganado la carrera anterior»): mientras corre la cuenta, arriba un cartel con el auto que parte antes y, cuando sale, «¡Salió!»
+  const countdown = (getSt, el, sound) => {
+    let last = null; let started = 0; let shown = '';
+    const t = setInterval(() => {
+      const st = getSt(); if (!st || !el.isConnected) return;
+      let txt = ''; let pref = '';
+      const start = st.phase === 'race' && st.run ? st.run.start : st.phase === 'done' && st.reveal === 'tb' && st.tb ? st.tb.start : 0; // también la carrera de desempate
+      const e = st.phase === 'race' && st.run && st.run.early; const h = e && st.horses.find((x) => x.horse === e.horse);
+      // Con preferencia, dos cuentas (Cote, 12 dic: «tiene que haber una cuenta regresiva y luego una cuenta regresiva
+      // también para las otras personas»): primero 3-2-1 hasta que sale el que ganó la anterior y después la de los demás
+      const first = !!(h && snow() < e.at); const target = first ? e.at : start;
+      if (start) {
+        const ms = target - snow();
+        if (ms > 0) txt = String(Math.min(3, Math.ceil(ms / 1000))); else if (ms > -900) txt = '¡YA!';
+        const n = txt === '¡YA!' ? 0 : Number(txt);
+        if (started !== target) { const salio = started && h && target === start; started = target; last = null; if (sound && salio) { sfx.play('largada'); last = n; } } // salió el de la preferencia
+        if (sound && txt && n !== last) { last = n; sfx.play(n ? 'tick' : 'largada'); }
+        if (h && snow() < start) {
+          const seg = String(e.seg).replace('.', ',');
+          pref = first ? `<div class="cr-pref" style="--c:${h.color}"><small>Preferencia de largada · ganó la carrera anterior</small><b>Parte ${esc(h.hname)} · ${esc(h.name)}</b><span>Sale primero, ${seg} ${e.seg === 1 ? 'segundo' : 'segundos'} antes que los demás</span></div>`
+            : `<div class="cr-pref gone" style="--c:${h.color}"><small>¡Salió ${esc(h.hname)}!</small><b>Ahora, los demás</b><span>Cuenta regresiva para los otros pilotos</span></div>`;
+        }
+      }
+      const html = txt ? `<em>${esc(txt)}</em>${pref}` : '';
+      if (html !== shown) { shown = html; el.innerHTML = html; const c = `cr-count ${txt ? 'on' : ''}`; if (el.className !== c) el.className = c; }
+    }, 100);
+    return () => clearInterval(t);
+  };
+  // Los puntos del público: los primeros de la noche (con su lugar)
+  const topHTML = (st, n, title) => (st.top.length ? `<div class="cr-top"><small>${esc(title)}</small><ol>${st.top.slice(0, n).map((p) => `<li><b>${esc(p.name)}</b>${p.place ? `<em>${esc(p.place)}</em>` : ''}<span>${nf(p.pts)}</span></li>`).join('')}</ol></div>` : '');
+  // El cierre de la noche en la pantalla: el piloto campeón, el ganador del público (y por qué, si hubo empate),
+  // los puntos de los pilotos y los 10 primeros del público
+  // los resultados (cartel + tabla) caben siempre: si son más altos que el centro, se achican enteros
+  const fitBox = (inf) => {
+    const m = inf.querySelector('.cr-mid'); const f = m && m.querySelector('.cr-res, .cr-final, .cr-podio, .cr-tb'); if (!f) return;
+    f.style.transform = '';
+    const cs = getComputedStyle(m); const h = m.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const k = h > 0 ? Math.min(1, h / f.offsetHeight) : 1;
+    if (k < 0.995) f.style.transform = `scale(${k.toFixed(3)})`;
+  };
+  // «Así se juega» (antes de la primera carrera): si no cabe sobre el QR y el relato, se achica la letra (Cote, 13 dic:
+  // «escanea el código QR con tu celular aparece sobre las instrucciones»)
+  const fitHow = (inf) => {
+    const m = inf.querySelector('.cr-mid'); const w = m && m.querySelector('.cr-how'); if (!w) return;
+    const lis = w.querySelectorAll('li, small, .cr-premio'); lis.forEach((li) => { li.style.fontSize = ''; });
+    for (let i = 0; i < 12 && m.scrollHeight > m.clientHeight + 1; i += 1) {
+      const k = Math.max(0.8, m.clientHeight / m.scrollHeight);
+      lis.forEach((li) => { li.style.fontSize = `${Math.max(7, parseFloat(getComputedStyle(li).fontSize) * k * 0.98)}px`; });
+    }
+  };
+  const finalHTML = (st) => {
+    const c = st.champion; const b = st.best;
+    return `<div class="cr-final"><div class="cr-card champ" style="--c:${c.color}"><small>Piloto campeón · ${esc(c.hname)}</small><b>${esc(c.name)}</b>${window.placeTag(c.place, 'cr-place')}</div>
+      ${b ? `<div class="cr-card best"><small>Ganador del público</small><b>${esc(b.name)}</b>${window.placeTag(b.place, 'cr-place')}<span>${nf(b.pts)} puntos</span>${b.why ? `<p class="cr-why">${esc(b.why)}</p>` : ''}</div>` : ''}
+      ${topHTML(st, 10, 'Puntos del público')}</div>`;
+  };
+  // El QR para entrar a la sala, dentro de la pista
+  const qrBox = () => `<div class="cr-qr">${qr(joinUrl())}</div>`; // sin «Escanea el código QR» (Cote, 13 dic: «ya jugó un bingo, ya jugó rosco… No es necesario decirle que escanee»)
+  // ---------- Al terminar cada carrera: el eliminado a pantalla completa (Cote, 12 dic: «al terminar cada carrera tiene
+  // que mostrar cuál es el piloto en pantalla completa que va a ser eliminado»); después desaparece de la pista y las tarjetas ----------
+  // Antes del eliminado, el podio de la carrera (Cote por Duet, 13 dic: «Al momento de terminar la carrera, tenemos que
+  // mostrar el podio en primer, segundo, tercer… y abajo el cuarto. Y luego de eso mostrar quién quedó eliminado»)
+  const RPOD_MS = 7000; const ELIM_MS = 7000;
+  const ageOf = (st) => { const l = st.last; if (st.phase !== 'result' || !l || l.final || !l.at) return null; return snow() - l.at; };
+  const rpodOf = (st) => { const a = ageOf(st); return a != null && a >= 0 && a < RPOD_MS ? st.last : null; };
+  const elimOf = (st) => {
+    const l = st.last; const a = ageOf(st); if (a == null || l.out == null || a < RPOD_MS || a > RPOD_MS + ELIM_MS) return null;
+    return l.order.find((o) => o.horse === l.out) || null;
+  };
+  const rpodHTML = (st, l) => {
+    const o = l.order; const w = o[0] || {};
+    const step = (x, n) => (x ? `<div class="cr-step p${n}" style="--c:${x.color}"><div class="cr-who"><b>${esc(x.hname)}</b><span>${esc(x.name)}</span>${window.placeTag(x.place, 'cr-place')}</div><div class="cr-blk"><b>${n}</b></div></div>` : '<div class="cr-step empty"></div>');
+    const f = o[3]; const fourth = f ? `<div class="cr-4th" style="--c:${f.color}"><em>4.º</em><b>${esc(f.hname)}</b><span>${esc(f.name)}</span></div>` : '';
+    return `<div class="cr-elim cr-rpod" style="--c:${w.color || '#f4bf5a'}"><small>${esc(raceName(st, l.race))} · Podio</small><div class="cr-podio"><div class="cr-steps">${step(o[1], 2)}${step(o[0], 1)}${step(o[2], 3)}</div></div>${fourth}</div>`;
+  };
+  const elimHTML = (st, o) => `<div class="cr-elim" style="--c:${o.color}"><small>${esc(raceName(st, st.last.race))} · llegó último</small><p>Queda eliminado</p><b>${esc(o.hname)}</b><span>${esc(o.name)}</span>${window.placeTag(o.place, 'cr-place')}</div>`;
+  // ---------- El podio con la copa (Cote, 12 dic: «una escalerita con el primer lugar al medio, segundo lugar y tercer lugar») ----------
+  const CUP = '<svg class="cr-cup" viewBox="0 0 120 140" aria-hidden="true"><defs><linearGradient id="crcupg" x1="0" x2="1"><stop offset="0" stop-color="#b8860b"/><stop offset=".45" stop-color="#ffe08a"/><stop offset=".55" stop-color="#f4bf5a"/><stop offset="1" stop-color="#9a6a08"/></linearGradient></defs>'
+    + '<path d="M30 14h60v26c0 24-13 42-30 46-17-4-30-22-30-46z" fill="url(#crcupg)"/><path d="M30 22H12c0 22 10 34 24 36M90 22h18c0 22-10 34-24 36" fill="none" stroke="url(#crcupg)" stroke-width="7" stroke-linecap="round"/>'
+    + '<path d="M54 86h12v18H54z" fill="url(#crcupg)"/><path d="M38 104h44l6 14H32z" fill="url(#crcupg)"/><rect x="26" y="118" width="68" height="12" fill="#7a5410"/><path d="M48 30l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#fff6d8" opacity=".85"/></svg>';
+  const podioHTML = (st, sm) => {
+    const p = st.podium || []; const by = (n) => p.find((x) => x.pos === n);
+    const step = (x) => (x ? `<div class="cr-step p${x.pos}" style="--c:${x.color}"><div class="cr-who"><b>${esc(x.hname)}</b><span>${esc(x.name)}</span>${sm ? '' : window.placeTag(x.place, 'cr-place')}</div><div class="cr-blk"><b>${x.pos}</b></div></div>` : '<div class="cr-step empty"></div>');
+    // si la final se ganó por muy poco, se dice (Cote, 13 dic: «que el final sea emocionante»)
+    const L = st.last; const nose = L && L.final && L.order && L.order[1] && L.order[0].d - L.order[1].d < (st.meta || 400) * 0.02;
+    return `<div class="cr-podio ${sm ? 'sm' : ''}">${CUP}<small>${nose ? '¡Por una nariz! · ' : ''}Campeón de ${NAME}</small><div class="cr-steps">${step(by(2))}${step(by(1))}${step(by(3))}</div></div>`;
+  };
+  // ---------- La carrera de desempate del público (Cote, 12 dic: «si hay un empate entre varios, se tiene que correr una
+  // carrera entre las personas que quedaron finalistas»): las barras de los 10 que van adelante ----------
+  const tbRows = (st, n) => (st.tb ? st.tb.top.slice(0, n).map((x, i) => `<li class="${x.win ? 'win' : ''}"><u style="--c:${tbColor(x.n)}">${x.n}</u><b>${st.tb.wait ? '' : `${i + 1}.º `}${esc(x.name)}</b>${x.place ? `<em>${esc(x.place)}</em>` : ''}<span>${st.tb.wait ? 'En la partida' : tbLapOf(st, x.taps) ? `Vuelta ${tbLapOf(st, x.taps)} de ${tbLaps(st)}` : '¡Meta!'}</span></li>`).join('') : '');
+  const tbHTML = (st, sm) => `<div class="cr-tb ${sm ? 'sm' : ''}"><small>Gran Premio Final · desempate del público</small><b>Empate en ${ptsTxt(st.tb.pts)} entre ${nf(st.tb.tied || st.tb.n)} personas</b><span>${st.tb.tied > st.tb.n ? `Corren las ${nf(st.tb.n)} conectadas. ` : ''}${st.tb.wait ? `Cada uno es un auto en la pista. Cuando demos la largada, toquen su celular lo más rápido que puedan: gana el primero que da ${tbLaps(st)} vueltas` : `Cada uno es un auto en la pista: tocan su celular y gana el primero que da ${tbLaps(st)} vueltas`}</span><small class="cr-tbl">${st.tb.wait ? 'Corren' : 'Van adelante'}</small><ol class="cr-tbbars" data-tbbars></ol></div>`;
+  // los que van adelante, con su nombre (todos los autos se ven en la pista)
+  const patchTb = (box, st, n) => { const el = box.querySelector('[data-tbbars]'); if (!el) return; const h = tbRows(st, n); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h;
+    el.querySelectorAll('b').forEach((b) => { // el nombre entero: si no cabe, se achica la letra (nunca se corta)
+      if (b.clientWidth < 10 || b.scrollWidth <= b.clientWidth + 1) return;
+      b.style.fontSize = `${Math.max(7, Math.floor(parseFloat(getComputedStyle(b).fontSize) * (b.clientWidth / b.scrollWidth)))}px`;
+    }); } };
+  // Lo que va al centro al final: el podio, la carrera de desempate o el cierre con el ganador del público
+  const doneHTML = (st, sm) => (st.reveal === 'podio' ? podioHTML(st, sm) : st.reveal === 'tb' && st.tb ? tbHTML(st, sm) : sm ? '' : finalHTML(st));
+  // El panel lee más seguido mientras corre la carrera o el desempate
+  const quick = (st) => st && (st.phase === 'race' || st.reveal === 'tb');
+  const sayOf = (st) => (st.phase === 'race' && st.run ? (st.run.say ? st.run.say.text : '') : st.phase === 'bets' ? (st.betsOpen ? '¡Cada uno ya tiene su equipo: mira tu celular!' : '¡Ya largan!') : '');
+
+  // ---------- Sonidos de El Gran Premio ----------
+  // Todo se arma en el navegador (WebAudio), sin archivos. Suena solo en el tablero con «Activar sonido» (nunca con ?mudo=1
+  // ni en la pantalla de pie). La música son los temas originales que eligió Cote (por Duet, 13 dic, de 8 que escuchó):
+  // carrera 1 «Kart feliz», carrera 2 «Pista neón», carrera 3 «Ruta synthwave», la final «Recta final» y, en TODAS, la
+  // última vuelta con «Última vuelta». Más los autos (Cote: «sonidos de autos, de carrera, corriendo, frenando, las
+  // curvas»): el motor de cada uno (sube con su velocidad y baja al frenar antes de cada curva), el chirrido en las curvas,
+  // el paso de un auto que adelanta, el silbido del turbo, los roces y la frenada al llegar; y con cada ganador fanfarria,
+  // aplausos y gritos (Cote: «cuando haya un ganador… un fanfare, aplauso, gritos»).
+  const GP_TEMAS = { // nota en notación inglesa, «.» = silencio; r = los 4 compases del bajo; k/s/h = bombo, caja y platillo
+    kart: { bpm: 150, w: 'square', v: 0.08, m: 'C5 . E5 . G5 . E5 . A5 . G5 . E5 . C5 . D5 . F5 . A5 . F5 . G5 . . . G4 . B4 . C5 . E5 . G5 . C6 . B5 . G5 . A5 . F5 . G5 . E5 . D5 . . . C5 . . . . . . .', r: ['C3', 'D3', 'A2', 'G2'], bm: 'bounce', k: 'x...x...x...x...', s: '....x.......x...', h: '..x...x...x...x.' },
+    neon: { bpm: 140, w: 'triangle', v: 0.16, e: 1, m: 'A4 . C5 E5 A5 . G5 E5 F5 . E5 C5 D5 . B4 . A4 . C5 E5 A5 . B5 C6 B5 . G5 E5 G5 . . . F5 . A5 C6 F6 . E6 C6 D6 . B5 G5 E5 . G5 . A5 . . . E5 . . . A4 . . . . . . .', r: ['A2', 'A2', 'F2', 'E2'], bm: 'oct', k: 'x.......x.x.....', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+    recta: { bpm: 174, w: 'square', v: 0.05, e: 1, m: 'A4 C5 E5 A5 E5 C5 A4 C5 E5 A5 C6 A5 E5 C5 A4 E5 F4 A4 C5 F5 C5 A4 F4 A4 C5 F5 A5 F5 C5 A4 F4 C5 G4 B4 D5 G5 D5 B4 G4 B4 D5 G5 B5 G5 D5 B4 G4 D5 E4 G#4 B4 E5 B4 G#4 E4 G#4 B4 E5 G#5 E5 B4 G#4 E4 B4', r: ['A1', 'F1', 'G1', 'E1'], bm: 'sub', k: 'x.........x.....', s: '....x.......x...', h: 'xxxxxxxxxxxxxxxx' },
+    synth: { bpm: 128, w: 'sawtooth', v: 0.05, e: 1, m: 'D5 . . . F5 . A5 . . . G5 . F5 . E5 . D5 . . . . . A4 . C5 . D5 . . . . . F5 . . . A5 . C6 . . . A5 . G5 . F5 . E5 . . . . . C5 . E5 . G5 . . . . .', r: ['D2', 'A#1', 'F2', 'C2'], bm: 'oct', k: 'x...x...x...x...', s: '....x.......x...', h: '..x...x...x...x.' },
+    ultima: { bpm: 182, w: 'square', v: 0.07, m: 'E5 F5 E5 D#5 E5 . B4 . E5 F5 E5 D#5 E5 . G5 . F5 F#5 F5 E5 F5 . C5 . F5 F#5 F5 E5 F5 . A5 . G5 G#5 G5 F#5 G5 . D5 . G5 G#5 G5 F#5 G5 . B5 . B5 . A5 . G5 . F#5 . E5 . . . B4 . . .', r: ['E2', 'F2', 'G2', 'B1'], bm: 'pulse', k: 'x...x...x...x...', s: '....x.......x.xx', h: 'xxxxxxxxxxxxxxxx' },
+  };
+  const GP_ORDEN = ['kart', 'neon', 'synth']; // carreras 1, 2 y 3; la final siempre «recta»
+  const midiOf = (x) => { const m = /^([A-G])(#|b)?(-?\d)$/.exec(x); return m ? 12 * (+m[3] + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) : null; };
+  const gpBar = (r, md) => {
+    const a = new Array(16).fill(null); const R = midiOf(r);
+    if (md === 'bounce') [0, 4, 8, 12].forEach((i) => { a[i] = R; a[i + 2] = R + 7; });
+    else if (md === 'oct') for (let i = 0; i < 16; i += 2) a[i] = i % 4 ? R + 12 : R;
+    else if (md === 'sub') { a[0] = R; a[10] = R; } else if (md === 'pulse') a.fill(R);
+    return a;
+  };
+  for (const k of Object.keys(GP_TEMAS)) { const t = GP_TEMAS[k]; t.M = t.m.split(' ').map((x) => (x === '.' ? null : midiOf(x))); t.B = [].concat(...t.r.map((r) => gpBar(r, t.bm))); }
+  const temaOf = (st, lastLap) => {
+    if (!st) return null;
+    if (st.phase === 'done' && st.reveal === 'tb' && st.tb && !st.tb.winner) return 'ultima'; // la carrera de desempate
+    if (lastLap) return 'ultima';
+    const r = st.race || 1;
+    return r === st.races ? 'recta' : GP_ORDEN[Math.min(GP_ORDEN.length - 1, r - 1)];
+  };
+  const crSound = (getCars) => {
+    const MUDO = new URLSearchParams(location.search).has('mudo');
+    let ctx = null; let bus = null; let mus = null; let eng = null; let dl = null; let tick = 0; let step = 0; let nextAt = 0;
+    const cars = {}; let roceSeen = 0; const turboSeen = {}; let st = null; let musVol = 0; let tema = ''; let winKey = null; let lastOrder = ''; let brakeKey = null;
+    const crv = {}; // por auto: en qué curva va (para chirriar y frenar una vez por curva)
+    const get = () => {
+      if (ctx) return ctx;
+      if (MUDO || typeof sfx === 'undefined' || !sfx.ready()) return null;
+      ctx = sfx.unlock(); if (!ctx) return null;
+      // a la salida, un limitador: aunque se junten motores, público, latido y fanfarria, nunca distorsiona
+      const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.25; lim.connect(ctx.destination);
+      bus = ctx.createGain(); bus.gain.value = 1.5; bus.connect(lim);
+      mus = ctx.createGain(); mus.gain.value = 0; mus.connect(bus);
+      eng = ctx.createGain(); eng.gain.value = 0; eng.connect(bus);
+      // el eco de los temas que lo llevan
+      dl = ctx.createDelay(); dl.delayTime.value = 0.27; const fb = ctx.createGain(); fb.gain.value = 0.3; const dw = ctx.createGain(); dw.gain.value = 0.35;
+      dl.connect(fb); fb.connect(dl); dl.connect(dw); dw.connect(mus);
+      return ctx;
+    };
+    const hz = (n) => 440 * Math.pow(2, (n - 69) / 12); // nota MIDI → Hz
+    // Una nota (onda, nota MIDI, inicio, duración, volumen, con eco)
+    const note = (type, n, t, d, v, echo, out) => {
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(hz(n), t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0005, t + d);
+      o.connect(g); g.connect(out || mus); if (echo) g.connect(dl); o.start(t); o.stop(t + d + 0.03);
+    };
+    let noiseBuf = null;
+    const noise = (t, d, v, freq, out, q, type) => {
+      if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const a = noiseBuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
+      const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.setValueAtTime(freq, t); f.Q.value = q || 1;
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      s.connect(f).connect(g).connect(out || mus); s.start(t); s.stop(t + d + 0.02);
+      return { f, g };
+    };
+    const kick = (t, v) => { const o = ctx.createOscillator(); const g = ctx.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2); o.connect(g).connect(mus); o.start(t); o.stop(t + 0.22); };
+    // El tema que suena, en semicorcheas (como lo escuchó Cote, un poco más bajo para que se oigan los autos)
+    const K = 0.8;
+    const schedule = () => {
+      const T = GP_TEMAS[tema]; if (!T) return; const dt = 60 / T.bpm / 4;
+      while (nextAt < ctx.currentTime + 0.15) {
+        const t = nextAt; const i = step % 16; const m = T.M[step % T.M.length]; const b = T.B[step % T.B.length];
+        if (m != null) note(T.w, m, t, dt * 1.8, T.v * K, T.e);
+        if (b != null) note(T.bm === 'sub' ? 'sine' : 'triangle', b, t, T.bm === 'sub' ? dt * 9 : dt * 1.4, (T.bm === 'sub' ? 0.35 : 0.22) * K);
+        if (T.k[i] === 'x') kick(t, 0.9 * K);
+        if (T.s[i] === 'x') noise(t, 0.15, 0.5 * K, 1800, mus, 1);
+        if (T.h[i] === 'x') noise(t, 0.035, 0.12 * K, 7000, mus, 0.7, 'highpass');
+        nextAt += dt; step++;
+      }
+    };
+    // Motor de un auto: dos dientes de sierra desafinados con un filtro; el tono sube con la velocidad
+    const engine = (h) => {
+      const o1 = ctx.createOscillator(); const o2 = ctx.createOscillator(); const f = ctx.createBiquadFilter(); const g = ctx.createGain();
+      o1.type = 'sawtooth'; o2.type = 'sawtooth'; f.type = 'lowpass'; f.Q.value = 4; g.gain.value = 0;
+      o1.connect(f); o2.connect(f); f.connect(g).connect(eng); o1.start(); o2.start();
+      return { o1, o2, f, g, base: 46 + h * 3, brakeUntil: 0 };
+    };
+    const setVol = (node, v, s) => { node.gain.cancelScheduledValues(ctx.currentTime); node.gain.setTargetAtTime(v, ctx.currentTime, s || 0.15); };
+    // Chirrido de neumáticos (curva o frenada)
+    const squeal = (t, d, v) => { const a = noise(t, d, v, 2700, bus, 9); a.f.frequency.linearRampToValueAtTime(2300, t + d); noise(t + 0.03, d * 0.8, v * 0.6, 3500, bus, 11); };
+    // Un auto que pasa a otro: un soplido que sube y baja
+    const whoosh = (t) => { const a = noise(t, 0.7, 0.22, 500, bus, 1.4); a.f.frequency.exponentialRampToValueAtTime(2200, t + 0.3); a.f.frequency.exponentialRampToValueAtTime(400, t + 0.7); };
+    // Fanfarria de bronces (dientes de sierra con filtro), aplausos (muchos golpecitos de ruido) y gritos del público
+    const fanfare = (t0) => {
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(bus);
+      const brass = (n, t, d, v) => { for (const det of [0, 7]) { const o = ctx.createOscillator(); const g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(hz(n), t); o.detune.value = det; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.04); g.gain.setValueAtTime(v, t + d * 0.75); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(lp); o.start(t); o.stop(t + d + 0.03); } };
+      const B = 60 / 132; // pulso
+      [[67, 0, 0.5], [67, 0.5, 0.25], [67, 0.75, 0.25], [72, 1, 1.4]].forEach(([n, at, du]) => { brass(n, t0 + at * B, du * B, 0.07); brass(n - 5, t0 + at * B, du * B, 0.05); brass(n - 8, t0 + at * B, du * B, 0.04); });
+      [[76, 2.6, 0.5], [74, 3.1, 0.5], [76, 3.6, 0.5], [79, 4.1, 2.4]].forEach(([n, at, du]) => { brass(n, t0 + at * B, du * B, 0.07); brass(n - 4, t0 + at * B, du * B, 0.05); brass(n - 7, t0 + at * B, du * B, 0.045); brass(n - 19, t0 + at * B, du * B, 0.05); });
+      kick(t0 + 4.1 * B, 0.6); noise(t0 + 4.1 * B, 1.6, 0.3, 6000, bus, 0.5, 'highpass'); // platillo final
+    };
+    const applause = (t0, dur) => {
+      const n = Math.round(dur * 70);
+      for (let i = 0; i < n; i++) { const t = t0 + Math.random() * dur; const fade = 1 - Math.max(0, (t - t0) / dur - 0.6) / 0.4; noise(t, 0.035 + Math.random() * 0.03, (0.05 + Math.random() * 0.07) * Math.max(0.1, fade), 1400 + Math.random() * 2600, bus, 1.2); }
+      // un colchón de ruido debajo, como mucha gente aplaudiendo a la vez
+      const a = noise(t0, dur, 0.06, 2000, bus, 0.6); a.g.gain.setValueAtTime(0.06, t0 + dur * 0.6);
+    };
+    const shouts = (t0) => {
+      for (let i = 0; i < 7; i++) { // «¡uuuh!» y «¡eeeh!»: voces que suben con vibrato
+        const t = t0 + 0.1 + Math.random() * 1.6; const d = 0.7 + Math.random() * 0.8; const f0 = 220 + Math.random() * 260;
+        const o = ctx.createOscillator(); const vib = ctx.createOscillator(); const vg = ctx.createGain(); const bp = ctx.createBiquadFilter(); const g = ctx.createGain();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * 1.5, t + d * 0.5); o.frequency.linearRampToValueAtTime(f0 * 1.25, t + d);
+        vib.frequency.value = 6 + Math.random() * 2; vg.gain.value = f0 * 0.04; vib.connect(vg).connect(o.frequency);
+        bp.type = 'bandpass'; bp.frequency.value = Math.random() < 0.5 ? 700 : 1100; bp.Q.value = 3;
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(bp).connect(g).connect(bus); o.start(t); vib.start(t); o.stop(t + d + 0.05); vib.stop(t + d + 0.05);
+      }
+      const c = noise(t0, 2.6, 0.08, 900, bus, 0.8); c.f.frequency.linearRampToValueAtTime(1300, t0 + 1.2); // el griterío de fondo
+    };
+    // Al avanzar de etapa (el animador abre la elección de equipos, sortea a los pilotos o presenta el desempate; Cote,
+    // 13 dic: «cuando va avanzando etapa, aprieta siguiente, eso sí tiene que tener sonido»): un barrido que sube y dos notas
+    const stinger = () => {
+      const t = ctx.currentTime + 0.02;
+      const a = noise(t, 0.55, 0.16, 350, bus, 1.3); a.f.frequency.exponentialRampToValueAtTime(4200, t + 0.45);
+      note('sawtooth', 79, t + 0.38, 0.22, 0.035, false, bus); note('triangle', 79, t + 0.38, 0.22, 0.08, false, bus);
+      note('sawtooth', 84, t + 0.55, 0.6, 0.04, false, bus); note('triangle', 84, t + 0.55, 0.7, 0.1, false, bus); note('triangle', 72, t + 0.55, 0.7, 0.06, false, bus);
+    };
+    let stageKey = null;
+    const celebrate = () => { const t = ctx.currentTime + 0.05; fanfare(t); applause(t + 0.6, 5.5); shouts(t + 0.3); };
+    // El campeón del Gran Premio (Cote, 13 dic: «que el final sea emocionante»): fanfarria dos veces, la segunda más alta,
+    // fuegos artificiales, aplausos largos y dos oleadas de gritos
+    const pop = (t) => { const w = ctx.createOscillator(); const g = ctx.createGain(); w.type = 'sine'; w.frequency.setValueAtTime(600, t); w.frequency.exponentialRampToValueAtTime(2400, t + 0.5); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.025, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5); w.connect(g).connect(bus); w.start(t); w.stop(t + 0.55); const b = noise(t + 0.55, 0.9, 0.35, 900, bus, 0.5, 'lowpass'); b.f.frequency.exponentialRampToValueAtTime(200, t + 1.4); noise(t + 0.6, 0.6, 0.08, 6000, bus, 0.8, 'highpass'); };
+    const champion = () => {
+      const t = ctx.currentTime + 0.05; const B = 60 / 132;
+      kick(t, 0.9); noise(t, 1.8, 0.35, 6000, bus, 0.5, 'highpass');
+      fanfare(t + 0.2); fanfare(t + 0.2 + 6.6 * B);
+      applause(t + 0.5, 10); shouts(t + 0.2); shouts(t + 3.2);
+      for (let i = 0; i < 6; i++) pop(t + 1.2 + i * 0.9 + Math.random() * 0.4);
+    };
+    // Redoble de tambor para la cuenta de la final y el público que ruge en su última vuelta, con un latido
+    let roar = null; let beatAt = 0; let rollAt = 0; let wasCounting = false;
+    let musPause = 0; // tras la fanfarria, la música espera un poco
+    const loop = () => {
+      if (!st || !get()) return;
+      const now = snow(); const t = ctx.currentTime;
+      const racing = st.phase === 'race' && st.run && !st.run.fin && now >= st.run.start - ((st.run.early && st.run.early.seg) || 0) * 1000;
+      const counting = st.phase === 'race' && st.run && now < st.run.start;
+      const nv = Math.max(1, Math.round((st.cfg && st.cfg.vueltas) || 1)); const M = st.meta || 400;
+      const lead = Math.max(0, ...st.horses.filter((h) => !h.out).map((h) => h.d || 0));
+      const lastLap = racing && nv > 1 && lead >= (M * (nv - 1)) / nv;
+      const tbRun = tbMode(st) && !st.tb.winner;
+      // Ganador: fanfarria, aplausos y gritos, una vez por carrera (y por el desempate y el ganador del público)
+      const wk = st.phase === 'result' && st.last ? `r${st.gen}:${st.last.race}` : st.phase !== 'done' ? '' : st.reveal === 'tb' ? (st.tb && st.tb.winner ? `t${st.gen}` : '') : `${st.reveal}${st.gen}`;
+      if (winKey === null) winKey = wk; else if (wk && wk !== winKey) { winKey = wk; if (/^podio/.test(wk)) { champion(); musPause = t + 12; } else { celebrate(); musPause = t + 7; } } else if (!wk) winKey = '';
+      const sk = st.phase === 'bets' ? `b${st.gen}:${st.race}` : st.phase === 'lobby' ? `l${st.gen}:${st.horses.length}` : tbMode(st) && st.tb.wait ? `w${st.gen}` : '';
+      if (stageKey === null) stageKey = sk; else if (sk && sk !== stageKey) { stageKey = sk; stinger(); } else if (!sk) stageKey = '';
+      // La final: redoble durante la cuenta 3-2-1 (cada vez más rápido) y un golpe con platillo al largar
+      const isFinal = st.race && st.race === st.races && st.phase === 'race';
+      if (isFinal && counting) {
+        const left = Math.max(0, (st.run.start - now) / 1000); const gap = Math.max(0.035, 0.03 + left * 0.04);
+        if (t >= rollAt) { noise(t, 0.07, 0.05 + 0.09 * Math.max(0, 1 - left / 4), 1900, bus, 0.8); rollAt = t + gap; }
+        wasCounting = true;
+      } else if (wasCounting) { wasCounting = false; if (racing) noise(t, 1.6, 0.22, 6000, bus, 0.5, 'highpass'); }
+      // Última vuelta de la final: el público ruge cada vez más fuerte y late un corazón, más rápido cerca de la meta
+      const hot = isFinal && racing && lastLap;
+      if (hot) {
+        const k = Math.min(1, Math.max(0, (lead - (M * (nv - 1)) / nv) / (M / nv)));
+        if (!roar) { roar = noise(t, 60, 0.02, 900, bus, 0.7); roar.g.gain.cancelScheduledValues(t); roar.g.gain.setValueAtTime(0.02, t); }
+        roar.g.gain.setTargetAtTime(0.03 + 0.07 * k, t, 0.3);
+        if (t >= beatAt) { const v = 0.28 + 0.14 * k; const o = (dt0) => { const x = ctx.createOscillator(); const g = ctx.createGain(); x.frequency.setValueAtTime(70, t + dt0); x.frequency.exponentialRampToValueAtTime(38, t + dt0 + 0.12); g.gain.setValueAtTime(v, t + dt0); g.gain.exponentialRampToValueAtTime(0.0001, t + dt0 + 0.16); x.connect(g).connect(bus); x.start(t + dt0); x.stop(t + dt0 + 0.18); }; o(0); o(0.18); beatAt = t + 0.75 - 0.35 * k; }
+      } else if (roar) { roar.g.gain.cancelScheduledValues(t); roar.g.gain.setTargetAtTime(0.0001, t, 0.25); roar = null; }
+      // Frenada al llegar: chirrido de todos
+      const bk = st.phase === 'race' && st.run && st.run.fin ? `${st.gen}:${st.race}` : '';
+      if (brakeKey === null) brakeKey = bk; else if (bk && bk !== brakeKey) { brakeKey = bk; squeal(t, 0.9, 0.12); } else if (!bk) brakeKey = '';
+      // Música: el tema de la carrera; en la última vuelta, «Última vuelta»; se calla en la cuenta 3-2-1 y tras la fanfarria
+      const want = temaOf(st, lastLap);
+      if (want !== tema) { tema = want; step = 0; nextAt = 0; }
+      const mv = 0; // sin música (Cote, 13 dic: «prefiero que la música se la saquen, le dejen los sonidos de auto»); los temas quedan guardados
+      if (mv !== musVol) { musVol = mv; setVol(mus, mv, 0.4); }
+      if (mv > 0) { if (nextAt < t) nextAt = t + 0.05; schedule(); } else nextAt = 0;
+      // Motores, curvas y frenadas
+      setVol(eng, racing ? 1 : 0, racing ? 0.2 : 0.6);
+      const vis = (getCars && getCars()) || {};
+      for (const h of st.horses) {
+        const c = cars[h.horse] || (cars[h.horse] = engine(h.horse));
+        const v = racing && !h.out ? Math.max(0, h.v || 0) : 0;
+        const vc = vis[h.horse]; const cf = vc && racing ? vc.cf || 0 : 0;
+        // antes de la curva frena (el motor baja) y en el vértice chirrían las ruedas, una vez por curva
+        const k = crv[h.horse] || (crv[h.horse] = { in: false });
+        if (racing && v > 1 && cf > 0.6 && !k.in) { k.in = true; c.brakeUntil = t + 0.45; if (Math.random() < 0.6) squeal(t + 0.25, 0.4, 0.05); }
+        if (cf < 0.2 && cf > -0.2 && k.in) k.in = false;
+        const brake = t < c.brakeUntil ? 0.72 : 1;
+        const f0 = (c.base + v * 11 + (h.turbo ? 30 : 0)) * brake;
+        c.o1.frequency.setTargetAtTime(f0, t, brake < 1 ? 0.06 : 0.12); c.o2.frequency.setTargetAtTime(f0 * 1.012, t, 0.12);
+        c.f.frequency.setTargetAtTime((380 + v * 110 + (h.turbo ? 600 : 0)) * brake, t, 0.12);
+        c.g.gain.setTargetAtTime(v > 0.2 ? 0.045 : 0, t, 0.2);
+        // Turbo: un silbido que sube
+        const tk = `${st.race}:${h.turbos}`;
+        if (h.turbos && turboSeen[h.horse] !== tk) { if (turboSeen[h.horse] != null && racing) { const fl = noise(t, 1.2, 0.35, 600, bus, 2); fl.f.frequency.exponentialRampToValueAtTime(5000, t + 1.1); } turboSeen[h.horse] = tk; }
+        if (!h.turbos) turboSeen[h.horse] = `${st.race}:0`;
+      }
+      // Adelantamiento: cuando cambia el orden, el soplido de un auto que pasa
+      const ord = racing ? st.horses.filter((h) => !h.out).slice().sort((a, b) => (b.d || 0) - (a.d || 0)).map((h) => h.horse).join() : '';
+      if (ord && lastOrder && ord !== lastOrder) whoosh(t); lastOrder = ord;
+      // Roce: chirrido de neumáticos y golpe metálico
+      for (const rc of (racing && st.run.roces) || []) if (rc.at > roceSeen) {
+        roceSeen = rc.at;
+        noise(t, 0.5, 0.3, 2600, bus, 6); noise(t + 0.05, 0.35, 0.2, 3400, bus, 8);
+        const o = ctx.createOscillator(); const g = ctx.createGain(); o.type = 'square'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.12);
+        g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15); o.connect(g).connect(bus); o.start(t); o.stop(t + 0.17);
+      }
+    };
+    tick = setInterval(loop, 100);
+    return {
+      set: (s) => { st = s; },
+      tema: () => tema, // para las pruebas
+      stop: () => {
+        clearInterval(tick);
+        if (!ctx) return;
+        setVol(mus, 0, 0.1); setVol(eng, 0, 0.1);
+        setTimeout(() => { try { for (const k in cars) { cars[k].o1.stop(); cars[k].o2.stop(); } bus.disconnect(); } catch (e) { /* ya cerrado */ } }, 500);
+      },
+    };
+  };
+
+  // El podio de la carrera y después el eliminado, a pantalla completa (tablero, pantalla de pie y GC); el sonido de error con el eliminado
+  const elimShow = (box, st, sound) => {
+    const el = box.querySelector('[data-elim]'); if (!el) return;
+    const p = rpodOf(st); const o = p ? null : elimOf(st);
+    const k = p ? `p${st.gen}:${p.race}` : o ? `e${st.gen}:${st.last.race}` : '';
+    if (el.dataset.k === k) return;
+    const fresh = k && el.dataset.k != null; el.dataset.k = k;
+    el.innerHTML = p ? rpodHTML(st, p) : o ? elimHTML(st, o) : '';
+    if (fresh && o && sound && typeof sfx !== 'undefined') sfx.play('miss');
+  };
+  // Mientras está el eliminado en pantalla, se revisa cada medio segundo para sacarlo justo a tiempo
+  const elimTimer = (box, getSt) => { const t = setInterval(() => { const st = getSt(); if (st) elimShow(box, st, false); }, 500); return () => clearInterval(t); };
+
+  // ---------- Tablero del local y pantalla de pie ----------
+  views.carreraFull = async () => {
+    app.innerHTML = '<div id="cr"><div class="cr-in"></div><div class="cr-count" data-count></div><div data-elim></div></div>';
+    document.body.classList.add('cr-on');
+    const box = $('#cr'); const inf = box.querySelector('.cr-in');
+    const hip = hippodrome(box, 'full', (g) => { setInfield(inf, g); fitBox(inf); });
+    let shell = ''; let st0 = null; let saidAt = 0; let elimKey = '';
+    const snd = crSound(() => box._crCars); box._crSnd = snd;
+    const paint = (st) => {
+      st0 = st; hip.set(st); snd.set(st);
+      box.className = `th-${st.venue} ph-${st.phase}`;
+      const rk = ranks(st);
+      const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
+      const lobby = st.phase === 'lobby';
+      const sub = lobby ? 'Así se juega' : st.race ? `${raceName(st)}${(st.phase === 'bets' || st.phase === 'race') && rowTxt(st.row) ? ` · ${rowTxt(st.row)} puntos` : ''}` : 'Elegimos a los pilotos';
+      const lapH = st.phase === 'race' ? ` · <span data-lap>${esc(lapTxt(st))}</span>` : '';
+      const head = `<div class="cr-hd"><div class="cr-ttl"><b>${NAME}</b><small>${esc(sub)}${lapH}</small></div>
+        ${st.horses.length && st.phase !== 'done' ? `<p class="cr-pot"><span><b data-pot>${nf(peopleOf(st))}</b> apoyando</span></p>` : ''}${left != null ? `<p class="cr-clock" data-crclock>${mmss(left)}</p>` : ''}${lobby ? qrBox() : ''}</div>`; // en la lámina, el QR arriba a la derecha (Cote, 13 dic)
+      let over = '';
+      if (st.phase === 'result' && st.last) { const w = st.last.order[0]; over = `<div class="cr-res"><div class="cr-card win" style="--c:${w.color}"><small>${esc(raceName(st, st.last.race))} · gana</small><b>${esc(w.hname)}</b><span>${esc(w.name)}</span>${resultLines(st).map((l) => `<p>${esc(l)}</p>`).join('')}</div>${topHTML(st, 5, 'Puntos del público')}</div>`; } else if (st.phase === 'done' && st.champion) over = doneHTML(st, false);
+      const alive = st.horses.filter((h) => !h.out); // el eliminado ya no sale (Cote: «hay que quitar al jugador que ya no está»)
+      const cards = alive.length && !over ? `<div class="cr-riders n${alive.length}">${alive.map((h) => cardHTML(st, h, rk[h.horse], false)).join('')}</div>` : '';
+      const how = lobby ? lamina() : '';
+      const html = `${head}<div class="cr-mid">${how}${cards}${over}</div><div class="cr-ft"><p class="cr-say" data-say>${esc(sayOf(st))}</p>${lobby ? '' : qrBox()}</div>`;
+      const key = `${st.phase}:${st.race}:${left != null}:${st.horses.map((h) => `${h.name}${h.out}${h.turbo}${st.run && st.run.last === h.horse}${st.phase === 'bets' || st.phase === 'lobby' ? h.nb : ''}`).join()}:${over}`;
+      if (key !== shell) { shell = key; inf.innerHTML = html; patchTb(inf, st, 5); fitNames(inf); fitSay(inf.querySelector('[data-say]')); fitBox(inf); fitHow(inf); } else {
+        patchCards(inf, st); patchTb(inf, st, 5);
+        const s = inf.querySelector('[data-say]'); const sv = sayOf(st); if (s && s.textContent !== sv) { s.textContent = sv; fitSay(s); }
+        const c = inf.querySelector('[data-crclock]'); if (c && left != null && c.textContent !== mmss(left)) c.textContent = mmss(left);
+        const p = inf.querySelector('[data-pot]'); if (p && p.textContent !== nf(peopleOf(st))) p.textContent = nf(peopleOf(st));
+        const lp = inf.querySelector('[data-lap]'); if (lp && lp.textContent !== lapTxt(st)) lp.textContent = lapTxt(st);
+      }
+      if (st.phase === 'race' && st.run && st.run.say && st.run.say.at !== saidAt && snow() > st.run.start + 500) { saidAt = st.run.say.at; if (/Turbo|barra/.test(st.run.say.text)) sfx.play('chime'); }
+      const wk = st.phase === 'result' || st.phase === 'done' ? `${st.gen}:${st.race}:${st.reveal === 'publico'}` : '';
+      elimShow(box, st, true);
+    };
+    const stopCount = countdown(() => st0, box.querySelector('[data-count]'), true);
+    const stopElim = elimTimer(box, () => st0);
+    const stop = follow(paint);
+    return () => { stop(); stopCount(); stopElim(); hip.stop(); snd.stop(); document.body.classList.remove('cr-on'); };
+  };
+
+  // ---------- GC de OBS liviano (Cote, 13 dic, al ver el video de Frida: la pista alrededor de toda la imagen y las
+  // tarjetas grandes tapaban el cuerpo, las manos y las caras de los pilotos, y pesaba para el computador de OBS) ----------
+  // Todo va en una franja baja y delgada: el QR a la izquierda, una mini pista con los autos (se dibuja una vez en un
+  // lienzo chico; los autos se mueven igual que en el tablero) y, por piloto, su color, su nombre de pila y su lugar.
+  // Los carteles (cuenta 3-2-1, podio de cada carrera, eliminado, podio final con la copa, ganador del público) van en una
+  // tarjeta baja sobre la misma franja. El centro y la parte de arriba quedan libres para la cámara. Sin sombras ni
+  // desenfoques: solo transform y opacity.
+  const firstName = (n) => String(n || '').trim().split(/\s+/)[0] || '';
+  // una línea: si no cabe, se achica la letra (los nombres nunca se cortan)
+  const fitLine = (el) => {
+    el.style.fontSize = '';
+    if (el.clientWidth < 10 || el.scrollWidth <= el.clientWidth + 1) return;
+    const fs = parseFloat(getComputedStyle(el).fontSize);
+    el.style.fontSize = `${Math.max(7, Math.floor(fs * (el.clientWidth / el.scrollWidth)))}px`;
+  };
+  const fitAll = (root) => { if (root) root.querySelectorAll('[data-fit]').forEach(fitLine); };
+  views.carreraGC = async () => {
+    document.body.classList.add('obs', 'gc-screen', 'cr-on', 'crg-lite');
+    app.innerHTML = `<div id="crg" class="crg-lite"><div class="cgl-bar"><div class="cgl-qr">${qr(joinUrl())}</div><div class="cgl-trk"></div><div class="cgl-in"></div><div class="cgl-card" data-cgl></div><div class="cr-count" data-count></div></div></div>`;
+    const box = $('#crg'); const inf = box.querySelector('.cgl-in'); const card = box.querySelector('[data-cgl]');
+    const hip = hippodrome(box.querySelector('.cgl-trk'), 'mini');
+    let shell = ''; let cardKey = ''; let st0 = null;
+    // la tarjeta de cada piloto: su color, su nombre de pila y su lugar (eligiendo equipo: cuántos lo apoyan)
+    const chip = (st, h, rk) => {
+      const sub = st.phase === 'bets' || st.phase === 'lobby' ? `lo apoyan <b data-nb="${h.horse}">${nf(h.nb)}</b>${h.lar ? ` · larga ${h.lar}.º` : ''}` : '';
+      return `<div class="cgl-r" style="--c:${h.color}" data-cgr="${h.horse}"><i data-cgpos="${h.horse}">${rk ? `${rk}.º` : ''}</i><b data-fit>${esc(firstName(h.name))}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+    };
+    const tbChips = (st) => (st.tb.top || []).slice(0, 3).map((x, i) => `<div class="cgl-r ${x.win ? 'lead' : ''}" style="--c:${tbColor(x.n)}"><i>${st.tb.wait ? x.n : `${i + 1}.º`}</i><b data-fit>${esc(x.name)}</b><small>${st.tb.wait ? 'En la partida' : tbLapOf(st, x.taps) ? `Vuelta ${tbLapOf(st, x.taps)} de ${tbLaps(st)}` : '¡Meta!'}</small></div>`).join('');
+    // lo que va en la franja
+    const stripHTML = (st) => {
+      const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
+      const tb = st.phase === 'done' && st.reveal === 'tb' && st.tb;
+      const sub = tb ? 'Gran Premio Final · desempate del público' : `${st.race ? esc(raceName(st)) : 'Nuevo juego'}${st.phase === 'race' ? ` · <span data-lap>${esc(lapTxt(st))}</span>` : ''}`;
+      const pot = st.horses.length && st.phase !== 'done' ? `<em><b data-pot>${nf(peopleOf(st))}</b> apoyando</em>` : '';
+      const hd = `<div class="cgl-hd"><b>${NAME}</b><small data-fit>${sub}</small>${pot}${left != null ? `<u data-crclock>${mmss(left)}</u>` : ''}</div>`;
+      if (tb) {
+        const say = st.tb.wait ? `Empate en ${ptsTxt(st.tb.pts)} entre ${nf(st.tb.tied || st.tb.n)} personas${st.tb.tied > st.tb.n ? ` · corren las ${nf(st.tb.n)} conectadas` : ''} · cuando demos la largada, gana el primero que da ${tbLaps(st)} vueltas` : `Empate en ${ptsTxt(st.tb.pts)} entre ${nf(st.tb.n)} personas · gana el primero que da ${tbLaps(st)} vueltas`;
+        return `${hd}<div class="cgl-riders n3" data-tbc>${tbChips(st)}</div><p class="cgl-say" data-fit>${esc(say)}</p>`;
+      }
+      if (st.phase === 'lobby' && !st.horses.length) return `${hd}<div class="cgl-msg"><b data-fit>Escanea el QR: te asignamos un equipo y sumas puntos</b><span data-fit>5 pilotos · gana el primero que llega a la meta · el último queda fuera</span></div>`;
+      const rk = ranks(st);
+      const alive = st.horses.filter((h) => !h.out); // el eliminado ya no sale
+      const chips = `<div class="cgl-riders n${alive.length}">${alive.map((h) => chip(st, h, rk[h.horse])).join('')}</div>`;
+      if (st.phase === 'result' && st.last) {
+        const w = st.last.order[0];
+        return `${hd}${chips}<p class="cgl-say win" data-fit>Gana ${esc(w.hname)} · ${esc(w.name)}${resultShort(st) ? ` · ${esc(resultShort(st))}` : ''}</p>`;
+      }
+      return `${hd}${chips}<p class="cgl-say" data-say data-fit>${esc(sayOf(st))}</p>`;
+    };
+    // la tarjeta baja (encima de la franja): podio de la carrera, eliminado, podio final, ganador del público
+    const cardHTMLOf = (st) => {
+      const rp = rpodOf(st); const el = rp ? null : elimOf(st);
+      const who = (x, n) => (x ? `<div class="cgl-st p${n}" style="--c:${x.color}"><div class="cgl-who"><small data-fit>${esc(x.hname)}</small><b data-fit>${esc(x.name)}</b></div><i>${n}</i></div>` : '<div class="cgl-st empty"></div>');
+      if (rp) {
+        const o = rp.order; const f = o[3];
+        return `<div class="cgl-c cgl-rpod" style="--c:${(o[0] || {}).color || '#f4bf5a'}"><small>${esc(raceName(st, rp.race))} · Podio</small><div class="cgl-steps">${who(o[1], 2)}${who(o[0], 1)}${who(o[2], 3)}${f ? `<div class="cgl-st p4" style="--c:${f.color}"><div class="cgl-who"><small data-fit>4.º · ${esc(f.hname)}</small><b data-fit>${esc(f.name)}</b></div></div>` : ''}</div></div>`;
+      }
+      if (el) return `<div class="cgl-c cgl-elim" style="--c:${el.color}"><div class="cgl-lbl"><small>${esc(raceName(st, st.last.race))} · llegó último</small><p>Queda eliminado</p></div><div class="cgl-big"><small data-fit>${esc(el.hname)}</small><b data-fit>${esc(el.name)}</b>${el.place ? `<span data-fit>${esc(el.place)}</span>` : ''}</div></div>`;
+      if (st.phase !== 'done' || (st.reveal === 'tb' && st.tb)) return '';
+      if (st.reveal === 'podio' && (st.podium || []).length) {
+        const by = (n) => (st.podium || []).find((x) => x.pos === n);
+        const L = st.last; const nose = L && L.final && L.order && L.order[1] && L.order[0].d - L.order[1].d < (st.meta || 400) * 0.02;
+        return `<div class="cgl-c cgl-podio">${CUP}<div class="cgl-pd"><small>${nose ? '¡Por una nariz! · ' : ''}Campeón de ${NAME}</small><div class="cgl-steps">${who(by(2), 2)}${who(by(1), 1)}${who(by(3), 3)}</div></div></div>`;
+      }
+      // el ganador del público con su propio GC (Cote, 13 dic): solo él; el campeón se retira
+      if (st.best) return `<div class="cgl-c crg-best"><small>Ganador del público · ${NAME}</small><b data-fit>${esc(st.best.name)}</b><span data-fit>${nf(st.best.pts)} puntos${st.best.place ? ` · ${esc(st.best.place)}` : ''}</span>${st.best.why ? `<p data-fit>${esc(st.best.why)}</p>` : ''}</div>`;
+      if (st.champion) return `<div class="cgl-c crg-best" style="--c:${st.champion.color}"><small>Campeón del Gran Premio · ${esc(st.champion.hname)}</small><b data-fit>${esc(st.champion.name)}</b><span data-fit>${st.champion.place ? esc(st.champion.place) : `con ${esc(st.champion.hname)}`}</span></div>`;
+      return '';
+    };
+    const paintCard = (st) => {
+      const h = cardHTMLOf(st); if (h === cardKey) return;
+      cardKey = h; card.innerHTML = h; box.classList.toggle('card-on', !!h); fitAll(card);
+    };
+    const paint = (st) => {
+      st0 = st; hip.set(st);
+      box.className = `crg-lite th-${st.venue} ph-${st.phase}${cardKey ? ' card-on' : ''}`;
+      const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
+      const tb = st.phase === 'done' && st.reveal === 'tb' && st.tb;
+      const key = `${st.phase}:${st.reveal}:${st.race}:${left != null}:${tb ? `${st.tb.wait}:${st.tb.n}` : ''}:${st.horses.map((h) => `${h.name}${h.out}${st.phase === 'bets' || st.phase === 'lobby' ? `${h.nb}${h.lar}` : ''}`).join()}:${st.phase === 'result' && st.last ? `${st.last.race}${resultShort(st)}` : ''}`;
+      if (key !== shell) { shell = key; inf.innerHTML = stripHTML(st); fitAll(inf); } else {
+        const set = (sel, v) => { const e = inf.querySelector(sel); if (e && e.textContent !== v) { e.textContent = v; if (e.hasAttribute('data-fit')) fitLine(e); } };
+        const rk = ranks(st);
+        for (const h of st.horses) set(`[data-cgpos="${h.horse}"]`, rk[h.horse] ? `${rk[h.horse]}.º` : '');
+        if (st.phase === 'race') { const lead = st.horses.filter((h) => !h.out).sort((a, b) => b.d - a.d)[0]; for (const e of inf.querySelectorAll('[data-cgr]')) e.classList.toggle('lead', !!lead && Number(e.dataset.cgr) === lead.horse); }
+        set('[data-say]', sayOf(st)); set('[data-pot]', nf(peopleOf(st))); set('[data-lap]', lapTxt(st));
+        if (left != null) set('[data-crclock]', mmss(left));
+        if (tb) { const e = inf.querySelector('[data-tbc]'); const hh = tbChips(st); if (e && e.dataset.h !== hh) { e.dataset.h = hh; e.innerHTML = hh; fitAll(e); } }
+      }
+      paintCard(st);
+    };
+    // el podio de la carrera y el eliminado salen solos a su hora: se revisa cada medio segundo
+    const cardT = setInterval(() => { if (st0) paintCard(st0); }, 500);
+    const stopCount = countdown(() => st0, box.querySelector('[data-count]'), false);
+    const stop = follow(paint);
+    // con las letras ya cargadas, se vuelve a medir que los nombres quepan
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitAll(inf); fitAll(card); }).catch(() => {});
+    return () => { stop(); stopCount(); clearInterval(cardT); hip.stop(); document.body.classList.remove('obs', 'gc-screen', 'cr-on', 'crg-lite'); };
+  };
+
+  // ---------- Panel del animador ----------
+  const CFG_LABELS = [
+    ['apuestaSeg', 'Reloj en pantalla antes de largar (segundos; 0 = sin reloj: larga el animador). Los equipos los reparte la Sala'], ['largadaToques', 'Largada desde la 2.ª carrera: ventaja por cada puesto mejor en la anterior (toques; 0 = todos juntos)'], ['ventajaSeg', 'Además, el que ganó la anterior parte antes (segundos; 0 = no)'], ['metaToques', 'Largo de la carrera (toques del piloto; 760 ≈ un minuto con el tope de 12 por segundo)'], ['topePiloto', 'Tope de toques por segundo del piloto (0 = sin tope propio)'], ['vueltas', 'Vueltas a la pista en cada carrera'], ['topeSeg', 'Tope de seguridad de cada carrera (segundos; 0 = sin tope)'],
+    ['barraPct', 'Potencia del público: máximo (%)'], ['barraToques', 'Potencia del público: toques por segundo por persona del equipo para el máximo'],
+    // sin el golpe de turbo (Cote, 13 dic): ya no se ajusta desde el panel
+  ];
+  views.carreractl = async () => {
+    if (!(await isAdmin())) return viewLogin();
+    app.innerHTML = `<p class="back"><a href="#/juegos">← Juegos</a></p><div class="panel"><h1>🏎️ ${NAME} <small class="ep-test">versión de prueba</small></h1><div id="cr-ctl"></div></div><div id="cr-nav"></div>
+      <details class="more" id="cr-cfg"><summary>Configuración del juego</summary><div id="cr-cfgbox"></div></details>
+      <details class="more"><summary>Más opciones</summary><button type="button" data-cr="new">Empezar un juego nuevo (borra este)</button></details>`;
+    const box = $('#cr-ctl'); let shown = ''; let cfgShown = '';
+    const paint = (st) => {
+      let step = ''; let body = '';
+      const alive = st.horses.filter((h) => !h.out);
+      const list = (extra) => `<div class="cr-plist">${st.horses.map((h) => `<p class="${h.out ? 'out' : ''}" style="--c:${h.color}"><b>${esc(h.hname)}</b><span>${esc(h.name)}${h.place ? ` · 📍 ${esc(h.place)}` : ''}</span>${extra(h)}</p>`).join('')}</div>`;
+      if (st.phase === 'lobby') {
+        const vols = Array.isArray(st.vols) ? st.vols : [];
+        const wait = st.horses.filter((h) => !h.ok).length;
+        step = st.horses.length ? (wait ? `<button class="primary big paso" disabled>⏳ Esperando que confirmen ${wait === 1 ? '1 piloto' : `${wait} pilotos`}</button>` : '<button class="primary big paso" data-cr="open">▶ Abrir la carrera 1</button>') : '<button class="primary big paso" data-cr="riders">🎲 Sortear a los 5 pilotos</button>';
+        body = `${howtoPanel()}
+          <p class="muted">${vols.length ? `Quieren ser pilotos (${vols.length}): ${vols.map(esc).join(', ')}` : 'Desde el celular se puede pedir ser piloto. Si nadie lo pide, se sortea entre todos los de la sala.'}</p>
+          ${st.horses.length ? `<h2>Pilotos · que suban al escenario con su celular, en este orden de izquierda a derecha</h2><p class="muted">La Sala reparte sola al público en los equipos, parejo (también a quien llega tarde).</p>${list((h) => `<i>${h.ok ? '✅ Confirmó' : '⏳ Esperando que confirme'} · lo apoyan ${nf(h.nb)}</i>${h.ok ? '' : `<button type="button" data-cr="confirm" data-h="${h.horse}">✔ Confirmar a mano</button>`}<button type="button" data-cr="swap" data-h="${h.horse}">↻ Cambiar</button>`)}<button type="button" data-cr="riders">🎲 Sortear de nuevo a los 5</button>` : ''}`;
+      } else if (st.phase === 'bets') {
+        const left = st.betsUntil ? secsLeft(st.betsUntil) : null;
+        step = `<button class="primary big paso" data-cr="go">🏁 Largar ${st.race === st.races ? 'la final' : `la carrera ${st.race}`}</button>`;
+        body = `<div class="cr-now"><small>${esc(raceName(st))} · equipos repartidos por la Sala${left != null ? ` · <span data-crleft>${mmss(left)}</span>` : ''} · larga cuando quieras</small><b>${nf(st.inTeams)} ${st.inTeams === 1 ? 'persona apoyando' : 'personas apoyando'}</b><span>${rowTxt(st.row) ? `Puntos de esta carrera: ${esc(rowTxt(st.row))} para cada persona del equipo` : 'Esta carrera no da puntos: el público gana puntos solo con el podio final (400 · 250 · 100)'}</span></div>
+          ${list((h) => (h.out ? '<i>Fuera</i>' : `<i>lo apoyan ${nf(h.nb)}${h.lar ? ` · larga ${h.lar}.º` : ''}</i>`))}`;
+      } else if (st.phase === 'race' && st.run) {
+        const order = alive.slice().sort((a, b) => b.d - a.d);
+        const ms = st.run.start - snow();
+        const pct = Math.round((st.run.lead / (st.meta || 400)) * 100);
+        const nv = Math.max(1, Math.round((st.cfg && st.cfg.vueltas) || 1));
+        body = `<div class="cr-now"><small>${esc(raceName(st))} · ${ms > 0 ? `largan en <span data-crleft>${Math.ceil(ms / 1000)}</span> s` : (nv > 1 ? `el primero va en la vuelta ${Math.min(nv, Math.floor(pct * nv / 100) + 1)} de ${nv} (${pct} % de la carrera)` : `el primero lleva el ${pct} % de la carrera`)}</small><b>${esc(st.run.say ? st.run.say.text : '¡Corren!')}</b></div>
+          <div class="cr-plist">${order.map((h, i) => `<p style="--c:${h.color}" class="${st.run.last === h.horse ? 'last' : ''}"><em>${i + 1}.º</em><b>${esc(h.hname)}</b><span>${esc(h.name)}</span><i>${dec(h.tps)} t/s · potencia del público +${h.barra} %${h.turbo ? ' 🔥' : ''}</i>${st.cfg.turbosPorCarrera ? `<small>${h.turbos >= st.cfg.turbosPorCarrera ? '🔥 Turbo usado' : `Turbo del público: ${h.tp} de ${h.need} toques`}</small>` : ''}</p>`).join('')}</div>
+          <button type="button" data-cr="stop">⏹ Terminar la carrera ahora (con el orden de este momento)</button>`;
+      } else if (st.phase === 'result' && st.last) {
+        const w = st.last.order[0];
+        step = `<button class="primary big paso" data-cr="open">▶ Abrir ${st.race + 1 === st.races ? 'la final' : `la carrera ${st.race + 1}`}</button>`;
+        body = window.annHtml(`${raceName(st, st.last.race)} · gana`, [`${w.hname} · ${w.name}`], resultLines(st));
+      } else if (st.phase === 'done' && st.reveal === 'podio') { // primero el podio; después, con este botón, el ganador del público
+        step = '<button class="primary big paso" data-cr="publico">🎉 Mostrar al ganador del público</button>';
+        body = window.annHtml(`Podio · ${NAME}`, st.champion ? [`Piloto campeón: ${st.champion.name}`] : [], (st.podium || []).map((p) => `${p.pos}.º ${p.hname} · ${p.name}${p.place ? ` · 📍 ${p.place}` : ''}`))
+          + '<p class="muted">Si hay empate en el público, se corre el Gran Premio Final: una carrera entre todos los empatados desde sus teléfonos (gana el primero que llega a la meta).</p>';
+      } else if (st.phase === 'done' && st.reveal === 'tb' && st.tb && st.tb.wait) {
+        // Primero se explica (Cote, 13 dic: «falta un botón antes… para poder explicar») y larga con el botón (Cote, 14 dic: «Que parta con el botón»)
+        step = '<button class="primary big paso" data-cr="tbgo">🏁 Largar el Gran Premio Final</button>';
+        body = window.annHtml('Gran Premio Final · desempate del público', [`Empate en ${ptsTxt(st.tb.pts)} entre ${nf(st.tb.tied || st.tb.n)} personas`], [`Corren ${st.tb.tied > st.tb.n ? `las ${nf(st.tb.n)} conectadas` : `las ${nf(st.tb.n)}`}: cada una es un auto en la pista.`, `Cuando larguen, toquen su celular lo más rápido que puedan: gana el primero que da ${tbLaps(st)} vueltas.`, 'Cuando estén listos, toca «Largar el Gran Premio Final».'])
+          + `<ol class="cr-top10">${st.tb.top.map((x) => `<li><b>${esc(x.name)}</b><span>${x.place ? `📍 ${esc(x.place)}` : ''}</span></li>`).join('')}</ol>`;
+      } else if (st.phase === 'done' && st.reveal === 'tb' && st.tb) {
+        const ms = st.tb.start - snow();
+        body = `<div class="cr-now"><small>Gran Premio Final · desempate del público · ${ms > 0 ? `largan en <span data-crleft>${Math.ceil(ms / 1000)}</span> s` : 'corren'}</small><b>Empate en ${esc(ptsTxt(st.tb.pts))} entre ${nf(st.tb.tied || st.tb.n)} personas</b><span>${st.tb.tied > st.tb.n ? `Corren las ${nf(st.tb.n)} conectadas. ` : ''}Tocan su celular: gana el primero que llega a ${nf(st.tb.meta)} toques</span></div>
+          <ol class="cr-top10">${st.tb.top.map((x) => `<li><b>${esc(x.name)}</b><span>${nf(x.taps)} de ${nf(st.tb.meta)}</span></li>`).join('')}</ol>
+          <button type="button" data-cr="tbstop">⏹ Terminar el desempate ahora (gana quien tocó más)</button>`;
+      } else if (st.phase === 'done') {
+        body = window.annHtml(NAME, st.champion ? [`Piloto campeón: ${st.champion.name}`, st.best ? `Ganador del público: ${st.best.name}` : ''].filter(Boolean) : ['Fin del juego'], [st.champion ? `${st.champion.hname}${st.champion.place ? ` · 📍 ${st.champion.place}` : ''}` : '', st.best ? `${st.best.name}: ${nf(st.best.pts)} puntos${st.best.place ? ` · 📍 ${st.best.place}` : ''}` : '', st.best && st.best.why ? st.best.why : ''].filter(Boolean));
+      }
+      const top = st.top.length ? `<h2>Puntos del público</h2><ol class="cr-top10">${st.top.map((p) => `<li><b>${esc(p.name)}</b><span>${nf(p.pts)}</span></li>`).join('')}</ol>` : '';
+      // Cuántos cuadros por segundo dibuja de verdad cada GC de OBS con El Gran Premio (Code 0, 13 dic); bajo 20, en rojo
+      const fps = (st.gcFps || []).map((x) => `<p class="cr-fps${x.fps < 20 ? ' bajo' : ''}">GC de OBS${st.gcFps.length > 1 ? ` (${esc(x.p)})` : ''}: <b>${dec(x.fps)}</b> cuadros por segundo${x.fps < 20 ? ' · se ve a tirones: revisar el computador de OBS' : ''}</p>`).join('');
+      const html = `${step}${body}${st.phase !== 'lobby' && !(st.phase === 'done' && st.reveal !== 'publico') ? top : ''}${fps}`; // los puntos del público, después de su ganador
+      if (html !== shown) { shown = html; window.morph(box, html); }
+      const cfgHtml = `<form id="cr-cfgf" class="cr-cfg"><label class="cr-tabla">Puntos por lugar de cada carrera (cada carrera separada por «/»; la última es la final)<input name="tabla" value="${esc(st.cfg.tabla || '')}"></label>${CFG_LABELS.map(([k, l]) => `<label>${esc(l)}<input name="${k}" inputmode="decimal" value="${dec(st.cfg[k])}"></label>`).join('')}<button type="submit">Guardar la configuración</button></form>`;
+      if (cfgHtml !== cfgShown && !($('#cr-cfg') || {}).open) { cfgShown = cfgHtml; $('#cr-cfgbox').innerHTML = cfgHtml; }
+      const nav = $('#cr-nav'); const want = st.phase === 'done' && st.reveal === 'publico' ? '1' : '';
+      if (nav && nav.dataset.on !== want) { nav.dataset.on = want; nav.innerHTML = want && typeof activitiesNav === 'function' ? activitiesNav('carrera') : ''; }
+    };
+    const stop = follow(paint, '/api/carrera/host');
+    const first = await api('GET', '/api/carrera/host').catch(() => null);
+    // Al entrar: si no hay un juego a medias, parte uno nuevo y la pantalla pasa al juego
+    if (first && ((first.phase === 'done' && first.reveal === 'publico') || (first.phase === 'lobby' && !first.horses.length))) { const st = await api('POST', '/api/carrera/host', { action: 'new' }).catch(fail); if (st) { sync(st); stop.seen(st); paint(st); } }
+    const act = async (body, b) => {
+      if (b) b.disabled = true;
+      try { const st = await api('POST', '/api/carrera/host', body); sync(st); stop.seen(st); shown = ''; paint(st); } catch (err) { fail(err); if (b) b.disabled = false; }
+    };
+    document.body.addEventListener('click', views.carreractl.onClick = (e) => {
+      const b = e.target.closest('[data-cr]');
+      if (!b || !$('#cr-ctl')) return;
+      if (b.dataset.cr === 'new' && !confirm('¿Empezar un juego nuevo? Se borra el que está en curso.')) return;
+      if (b.dataset.cr === 'tbstop' && !confirm('¿Terminar el desempate ahora? Gana quien tocó más (si van iguales, por sorteo).')) return;
+      if (b.dataset.cr === 'stop' && !confirm('¿Terminar la carrera ahora? Gana el que va primero y queda fuera el último.')) return;
+      act({ action: b.dataset.cr, horse: b.dataset.h != null ? Number(b.dataset.h) : undefined }, b);
+    });
+    document.body.addEventListener('submit', views.carreractl.onSubmit = (e) => {
+      if (e.target.id !== 'cr-cfgf') return;
+      e.preventDefault();
+      const cfg = Object.fromEntries(new FormData(e.target).entries());
+      cfgShown = ''; act({ action: 'cfg', cfg }).then(() => { const d = $('#cr-cfg'); if (d) d.open = false; });
+    });
+    return () => { stop(); document.body.removeEventListener('click', views.carreractl.onClick); document.body.removeEventListener('submit', views.carreractl.onSubmit); };
+  };
+
+  // ---------- Celular ----------
+  // El piloto: un botón grande «¡CORRE!» con sus toques por segundo. El público: la Sala le asigna un equipo (Cote, 13 dic:
+  // ya no se elige) y, durante la carrera, toca para darle barra; los mismos toques juntan para el turbo de su piloto.
+  let pShown = ''; let busy = false; let taps = 0; let sent = -1; let tapRace = ''; let tapTimer = 0; let pst = null; let fan = null;
+  let lastPilot = 0; // la hora del último toque del piloto que contó
+  const fingers = new Map(); // los dedos apoyados en la pantalla (el piloto, un dedo a la vez)
+  let hits = []; let phip = null; let fastT = 0; let lastSend = 0; let roceSeen = 0;
+  let lastDraw = 0; // la hora de la última lectura del celular
+  let tbTaps = 0; let tbSent = -1; let tbKey = ''; // la carrera de desempate del público (solo los empatados)
+  // mis toques por segundo: promedio de los últimos 5 s (Cote: «el promedio de los últimos cinco segundos»)
+  // la largada de mi auto: el que ganó la carrera anterior (y su barra) parte antes
+  const myStart = () => { if (!pst || !pst.run) return 0; const e = pst.run.early; const me = pst.me || {}; const h = me.rider && !me.rider.out ? me.rider.horse : me.team != null ? me.team : fan; return e && e.horse === h ? e.at : pst.run.start; };
+  const myTps = () => { const now = Date.now(); hits = hits.filter((t) => now - t < 5000); const st0 = pst && pst.run ? myStart() - skew : 0; const span = Math.max(1, Math.min(5, (now - (st0 || now - 5000)) / 1000)); return hits.length / span; };
+  const sendTaps = (sid, token) => {
+    if (taps === sent) return;
+    sent = taps;
+    api('POST', '/api/carrera/tap', { sid, token, n: taps }).then((r) => {
+      if (!r) return;
+      const bb = $('#pcarrera [data-mybarra]'); if (bb && r.barra != null) bb.textContent = `+${r.barra} %`;
+      const bar = $('#pcarrera .pcr-turbo i'); if (bar && r.tp != null) bar.style.width = `${Math.min(100, (r.tp / r.need) * 100)}%`;
+    }).catch(() => {});
+  };
+  // «Eres del Equipo Rojo»: el equipo que le asignó la Sala, con su color y su piloto (Cote, 13 dic: ya no se elige)
+  const myTeamHTML = (team) => (team ? `<div class="pcr-myteam" style="--c:${team.color}"><small>Eres del</small><b>${esc(team.hname)}</b><span>Piloto: ${esc(team.name)} · lo apoyan ${nf(team.nb)}</span></div>` : '<p class="pvote-wait">La Sala te está asignando un equipo…</p>');
+  window.phoneCarrera = {
+    reset() { pShown = ''; },
+    // la lectura de respaldo de cada 5 s (views.jugar): no si recién leyó (Code 0, 13 dic: el público lee cada 3 s)
+    poll(sid, token) { if (Date.now() - lastDraw < 2500) return; window.phoneCarrera.draw(sid, token); },
+    stop() { clearInterval(tapTimer); tapTimer = 0; clearTimeout(fastT); fastT = 0; if (phip) { phip.stop(); phip = null; } },
+    async draw(sid, token) {
+      const box = $('#pcarrera'); lastDraw = Date.now();
+      const st = await api('GET', `/api/carrera?token=${encodeURIComponent(token)}`).catch(() => null);
+      if (!st || !box || box.hidden) return;
+      sync(st); pst = st;
+      const me = st.me || {};
+      const rider = me.rider && !me.rider.out ? st.horses.find((h) => h.horse === me.rider.horse) : null;
+      if (rider && st.run && st.run.roces) for (const rc of st.run.roces) if ((rc.a === rider.horse || rc.b === rider.horse) && rc.at > roceSeen) { roceSeen = rc.at; if (navigator.vibrate) navigator.vibrate(160); } // roce: vibra
+      const raceKey = `${st.gen}:${st.race}`;
+      if (raceKey !== tapRace) { tapRace = raceKey; taps = 0; sent = -1; hits = []; fan = null; }
+      const wallet = rider || (me.rider && st.phase === 'done')
+        ? '' // los pilotos no suman puntos (Cote, 13 dic: «simplemente van pasando etapas»)
+        : st.phase === 'done' && st.reveal === 'publico' && me.played && !me.best ? '' // al final lo dice «Terminaste con…» (sin repetir)
+          : `<p class="pcr-wallet"><b>${nf(me.pts)}</b><span>puntos${me.pos ? ` · puesto ${me.pos} de ${me.of}` : ''}</span></p>`;
+      const team = me.team != null ? st.horses.find((h) => h.horse === me.team) : null;
+      const cheer = team || (fan != null ? st.horses.find((h) => h.horse === fan) : null);
+      const next = st.phase === 'result' ? (st.race + 1 === st.races ? 'la final' : `la carrera ${st.race + 1}`) : '';
+      let body = ''; let track = false;
+      if (st.phase === 'lobby') {
+        body = me.rider && !me.rider.ok ? `<div class="pvote-win">🏎️ ¡Saliste sorteado para ser piloto!<small>Correrías con el ${esc(st.horses[me.rider.horse].hname)}. ¿Quieres subir a nuestro escenario con tu celular?</small></div><button type="button" class="primary big" data-crok="1">✅ Sí, quiero</button><button type="button" class="big" data-crok="0">🙅 No, gracias</button>`
+          : me.rider ? `<div class="pvote-win">🏎️ ¡Eres piloto!<small>Corres con el ${esc(st.horses[me.rider.horse].hname)}. Sube a nuestro escenario con tu celular</small></div>`
+          : !st.horses.length ? `<p class="pvote-ask">¡Prepárate!<b>Te asignamos un equipo y sumas puntos con su piloto</b></p><ul class="pep-how">${PUBLICO.map((l) => `<li>${l}</li>`).join('')}</ul><button type="button" class="primary big pcr-vol ${me.vol ? 'on' : ''}" data-vol="${me.vol ? 0 : 1}">${me.vol ? '✔ Pediste ser piloto · tocar para quitar' : '🏎️ Quiero ser piloto'}</button>`
+            : `<p class="pvote-ask">Los pilotos ya están elegidos<b>Ya suben al escenario</b></p>${myTeamHTML(team)}<p class="pep-hint">Cuando parta la carrera, toca tu celular para darle potencia a tu piloto.</p>`; // la Sala reparte los equipos (Cote, 13 dic)
+      } else if ((st.phase === 'bets' || st.phase === 'result') && rider) {
+        body = st.phase === 'result' && st.last ? `<div class="pvote-win" style="--c:${st.last.order[0].color}">🏆 Gana ${esc(st.last.order[0].hname)}<small>${esc(st.last.order[0].name)}</small></div>${(() => { const o = st.last.order.find((x) => x.horse === rider.horse); return o && st.last.out !== rider.horse ? `<div class="pep-res ok">🎉 ¡Pasaste a ${next}!</div>` : ''; })()}<p class="pvote-wait">Prepárate para ${next}</p>`
+          : `<div class="pvote-win">🏎️ Eres el piloto del ${esc(rider.hname)}<small>Cuando parta la carrera, toca tu botón lo más rápido que puedas hasta llegar a la meta</small></div>${rider.lar ? `<p class="pep-hint">🏁 <b>Largas ${rider.lar}.º</b>, en el orden en que llegaron a la carrera anterior</p>` : ''}`;
+      } else if (st.phase === 'bets') {
+        body = st.betsOpen ? `<p class="pvote-ask">${esc(raceName(st))}<b>¡Prepárate!</b></p>${myTeamHTML(team)}
+          <p class="pep-hint">${rowTxt(st.row) ? `Puntos de esta carrera si tu piloto queda en el podio: <b>${esc(rowTxt(st.row))}</b>.` : 'Los puntos son solo para el podio final: <b>1º 400, 2º 250, 3º 100</b>.'} Si tu piloto pierde, no pierdes puntos.</p>
+          <p class="pep-hint">Durante la carrera, toca tu celular para darle potencia a tu piloto: ¡hasta un 25 % más!</p>`
+          : `<p class="pvote-ask">${esc(raceName(st))}<b>¡Ya largan!</b></p>${myTeamHTML(team)}`;
+      } else if (st.phase === 'race' && rider) {
+        const early = st.run && st.run.early && st.run.early.horse === rider.horse ? `<p class="pep-hint">🏁 <b>Sales ${String(st.run.early.seg).replace('.', ',')} s antes</b> por ganar la carrera anterior</p>` : '';
+        body = `<div class="pcr-go" style="--c:${rider.color}"><p data-cd></p>${early}<button type="button" class="pcr-tap" data-tap><b>¡CORRE!</b><span>${esc(rider.hname)}</span><i><b data-mytps>0</b> toques por segundo</i></button><p class="pep-hint">Potencia del público: <b data-mybarra>+${rider.barra} %</b></p></div>`;
+      } else if (st.phase === 'race') {
+        track = true;
+        const isLast = cheer && cheer.turbos < (st.cfg.turbosPorCarrera || 0); // todavía puede juntar su turbo (todos los equipos)
+        body = `<p class="pvote-ask">${esc(raceName(st))}<b data-say>${esc(st.run && st.run.say ? st.run.say.text : '¡Mira la pantalla!')}</b></p><div class="pcr-track"></div>
+          ${cheer ? `<button type="button" class="pcr-cheer ${isLast ? 'pcr-turbo' : ''}" data-cheer style="--c:${cheer.color}"><b>${isLast ? `🔥 ¡Turbo para ${esc(cheer.hname)}!` : `📣 ¡Dale, ${esc(cheer.hname)}!`}</b><span>${isLast ? 'Toca rápido: tu equipo le da potencia y junta su turbo' : 'Toca rápido: le das potencia a tu piloto'}</span><em>Potencia del público <b data-mybarra>+${cheer.barra} %</b></em>${isLast ? `<i style="width:${Math.min(100, (cheer.tp / (cheer.need || st.cfg.turboToques)) * 100)}%"></i>` : ''}</button>`
+            : myTeamHTML(null)}`;
+      } else if (st.phase === 'result' && st.last) {
+        const w = st.last.order[0]; const out = st.last.out != null ? st.last.order.find((o) => o.horse === st.last.out) : null;
+        const mineWas = me.lastTeam != null ? st.last.order.findIndex((o) => o.horse === me.lastTeam) : -1;
+        body = `<div class="pvote-win" style="--c:${w.color}">🏆 Gana ${esc(w.hname)}<small>${esc(w.name)}</small></div>
+          ${me.won ? `<div class="pep-res ok">🎉 ¡Tu equipo salió ${mineWas >= 0 ? `${mineWas + 1}.º` : 'en los puntos'}: +${nf(me.won)} puntos!</div>` : me.played ? (st.last.row && st.last.row.some((x) => x > 0) ? '<div class="pep-res no">Tu equipo no sumó en esta carrera: no pierdes puntos</div>' : '<div class="pep-res">Esta carrera no da puntos: se ganan con el podio final (1º 400, 2º 250, 3º 100)</div>') : ''}
+          ${out ? `<p class="pep-last">Queda fuera ${esc(out.hname)} (${esc(out.name)})</p>` : ''}
+          ${team ? `<p class="pvote-ask">Para ${next}<b>Sigues en tu equipo</b></p>${myTeamHTML(team)}` : `<p class="pvote-wait">${me.lost ? `Tu equipo quedó fuera: al abrir ${next}, la Sala te asigna otro equipo` : `Al abrir ${next}, la Sala te asigna un equipo`}</p>`}`;
+      } else if (st.phase === 'done' && st.reveal === 'podio') {
+        const mine = me.rider && (st.podium || []).find((p) => p.horse === me.rider.horse);
+        body = `<div class="pvote-win">🏆 ${st.champion ? esc(st.champion.name) : 'Fin del juego'}<small>${st.champion ? `Piloto campeón con el ${esc(st.champion.hname)}` : ''}</small></div>
+          ${mine ? `<div class="pep-res ok">🎉 ¡Quedaste en el ${mine.pos}.º lugar del podio!</div>` : ''}
+          <p class="pvote-wait">¡Mira el podio en la pantalla! Ya viene el ganador del público</p>`;
+      } else if (st.phase === 'done' && st.reveal === 'tb' && st.tb) {
+        body = me.tb && st.tb.wait ? `<p class="pvote-ask">¡Empataste en el primer lugar!<b>Gran Premio Final</b></p><p class="pvote-wait">Eres el auto ${me.tb.n || ''}. Cuando el animador dé la largada, toca tu celular lo más rápido que puedas: gana el primero que llega a la meta</p>`
+          : me.tb ? `<p class="pvote-ask">¡Empataste en el primer lugar!<b>Gran Premio Final</b></p><div class="pcr-go" style="--c:#f4bf5a"><p data-cd></p><button type="button" class="pcr-tap" data-tbtap><b>¡TOCA!</b><span>Eres el auto ${me.tb.n || ''} · gana el primero que llega a la meta</span><i><b data-mytb>${nf(me.tb.taps)}</b> de ${nf(st.tb.meta)} toques</i></button><p class="pep-hint">Empate en ${esc(ptsTxt(st.tb.pts))} entre ${nf(st.tb.tied || st.tb.n)} personas</p></div>`
+          : `<p class="pvote-ask">Empate en el primer lugar del público<b>Gran Premio Final</b></p><p class="pvote-wait">${nf(st.tb.tied || st.tb.n)} personas empatadas en ${esc(ptsTxt(st.tb.pts))}: ${st.tb.tied > st.tb.n ? `corren las ${nf(st.tb.n)} conectadas` : 'corren'} desde su celular. ¡Mira la pantalla!</p>`;
+      } else if (st.phase === 'done') {
+        body = `<div class="pvote-win">🏆 ${st.champion ? esc(st.champion.name) : 'Fin del juego'}<small>${st.champion ? `Piloto campeón con el ${esc(st.champion.hname)}` : ''}</small></div>
+          ${me.best ? '<div class="pep-res ok">🎉 ¡Ganaste! Eres la persona del público con más puntos</div>' : me.played ? `<div class="pep-res">Terminaste con ${nf(me.pts)} puntos · puesto ${me.pos} de ${me.of}</div>` : ''}
+          ${st.best ? `<p class="pep-last">Ganador del público: <b>${esc(st.best.name)}</b> · ${nf(st.best.pts)} puntos${st.best.why ? `<br><small>${esc(st.best.why)}</small>` : ''}</p>` : ''}
+          ${st.top.length ? `<h3 class="pep-h">Puntos del público</h3><ol class="cr-top10">${st.top.map((p) => `<li><b>${esc(p.name)}</b><span>${nf(p.pts)}</span></li>`).join('')}</ol>` : ''}`;
+      }
+      const html = `<div class="pvote-head"><b>🏎️ ${NAME}</b></div>${wallet}${body}`;
+      const key = st.phase === 'done' && st.reveal === 'tb' ? `tb:${st.gen}:${!!me.tb}:${!!(st.tb && st.tb.wait)}` : st.phase === 'race' ? `race:${raceKey}:${!!rider}:${(cheer || {}).horse}:${st.run && st.run.last}:${st.horses.map((h) => `${h.turbos}`).join()}` : html;
+      if (key !== pShown) {
+        pShown = key; if (phip) { phip.stop(); phip = null; }
+        box.innerHTML = html;
+        const tr = box.querySelector('.pcr-track'); if (tr && track) phip = hippodrome(tr, 'phone');
+      } else {
+        const s = box.querySelector('[data-say]'); const t = st.run && st.run.say ? st.run.say.text : ''; if (s && t && s.textContent !== t) s.textContent = t;
+        const mb = box.querySelector('[data-mybarra]'); const hb = rider || cheer; if (mb && hb && mb.textContent !== `+${hb.barra} %`) mb.textContent = `+${hb.barra} %`;
+      }
+      if (phip) phip.set(st);
+      clearInterval(tapTimer); tapTimer = 0; clearTimeout(fastT); fastT = 0;
+      // Durante la carrera el celular lee el juego más seguido (quién va último, el turbo, el relato): el piloto cada 2 s y
+      // el público cada 3 s (Code 0, 13 dic: con 150 personas el servidor quedaba al límite; antes 1,5 s); los cambios del
+      // juego le llegan además por el aviso de la sala
+      if (st.phase === 'race') fastT = setTimeout(() => { fastT = 0; window.phoneCarrera.draw(sid, token); }, rider ? 2000 : 3000);
+      const tbOn = st.phase === 'done' && st.reveal === 'tb' && st.tb;
+      if (tbOn) {
+        if (tbKey !== `${st.gen}`) { tbKey = `${st.gen}`; tbTaps = me.tb ? me.tb.taps : 0; tbSent = tbTaps; }
+        fastT = setTimeout(() => { fastT = 0; window.phoneCarrera.draw(sid, token); }, me.tb ? 1500 : 3000); // los empatados corren: leen más seguido
+        if (me.tb) tapTimer = setInterval(() => { // los toques del desempate, juntos cada 0,3 s; la cuenta regresiva arriba del botón
+          if (tbTaps !== tbSent && Date.now() - lastSend >= 300) { lastSend = Date.now(); tbSent = tbTaps; api('POST', '/api/carrera/tap', { sid, token, n: tbTaps }).then((r) => { if (r && r.winner) window.phoneCarrera.draw(sid, token); }).catch(() => {}); }
+          const cd = box.querySelector('[data-cd]'); if (cd && pst && pst.tb) { const ms = pst.tb.start - snow(); const t = ms > 0 ? `Largan en ${Math.ceil(ms / 1000)}` : '¡Hasta la meta!'; if (cd.textContent !== t) cd.textContent = t; }
+          const mt = box.querySelector('[data-mytb]'); if (mt && mt.textContent !== nf(tbTaps)) mt.textContent = nf(tbTaps);
+        }, 150);
+      }
+      // Mientras corre: los toques se mandan juntos cada cuarto de segundo; la cuenta regresiva en el botón del piloto
+      if (st.phase === 'race') tapTimer = setInterval(() => {
+        // los toques se juntan: el piloto los manda cada 0,3 s y el público cada 1,75 s (Code 0, 13 dic; antes 0,7 s: con 150
+        // personas el servidor quedaba al límite; el servidor saca el ritmo de cada persona entre un envío y otro)
+        if ((rider || cheer) && Date.now() - lastSend >= (rider ? 300 : 1750)) { lastSend = Date.now(); sendTaps(sid, token); }
+        const cd = box.querySelector('[data-cd]'); if (cd && pst && pst.run) { const ms = myStart() - snow(); const t = ms > 0 ? `Largas en ${Math.ceil(ms / 1000)}` : pst.run.fin ? '¡Llegaron!' : '¡Hasta la meta!'; if (cd.textContent !== t) cd.textContent = t; }
+        const mt = box.querySelector('[data-mytps]'); if (mt) { const v = dec(myTps()); if (mt.textContent !== v) mt.textContent = v; }
+      }, 250);
+      // Los toques: al apoyar el dedo (más rápido que el clic) y sin agrandar la pantalla
+      box.onpointerdown = (e) => {
+        const tbt = e.target.closest('[data-tbtap]');
+        if (tbt) { e.preventDefault(); if (!pst || !pst.tb || pst.tb.winner || snow() < pst.tb.start) return; tbTaps++; tbt.classList.remove('hit'); void tbt.offsetWidth; tbt.classList.add('hit'); return; }
+        const tap = e.target.closest('[data-tap],[data-cheer]');
+        if (!tap) return;
+        e.preventDefault();
+        // El piloto, un dedo a la vez (Code 0 por Cote, 13 dic: con dos dedos se llega a 13 por segundo): no cuenta el
+        // toque si otro dedo sigue apoyado (un dedo «olvidado» se descarta a los 1,5 s)
+        const now0 = Date.now(); for (const [id, at] of fingers) if (now0 - at > 1500) fingers.delete(id);
+        const other = fingers.size > 0; fingers.set(e.pointerId, now0);
+        if (tap.hasAttribute('data-tap') && other) return;
+        // y con su tope de toques por segundo (Code 0, 13 dic: con dos pulgares alternados igual se llegaba a 12-16): no cuenta un toque muy pegado al anterior
+        const tp = pst && pst.cfg && pst.cfg.topePiloto;
+        if (tap.hasAttribute('data-tap') && tp > 0) { if (now0 - lastPilot < 1000 / tp - 3) return; lastPilot = now0; }
+        if (!pst || !pst.run || snow() < myStart() || pst.run.fin) return;
+        taps++; hits.push(Date.now());
+        tap.classList.remove('hit'); void tap.offsetWidth; tap.classList.add('hit');
+      };
+      box.onpointerup = box.onpointercancel = (e) => { fingers.delete(e.pointerId); };
+      box.onclick = async (e) => {
+        const b = e.target.closest('[data-vol],[data-crok]'); if (!b || busy) return;
+        busy = true; b.disabled = true;
+        try {
+          if (b.dataset.crok != null) await api('POST', '/api/carrera/ok', { sid, token, yes: b.dataset.crok === '1' });
+          else if (b.dataset.vol != null) await api('POST', '/api/carrera/vol', { sid, token, on: b.dataset.vol === '1' });
+        } catch (err) { fail(err); }
+        busy = false; pShown = ''; window.phoneCarrera.draw(sid, token);
+      };
+    },
+  };
+})();

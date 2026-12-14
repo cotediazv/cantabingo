@@ -89,6 +89,7 @@ async function startServer({ env = {}, data, port: fixedPort } = {}) {
           while ((i = buf.indexOf('\n\n')) >= 0) {
             const chunk = buf.slice(0, i);
             buf = buf.slice(i + 2);
+            if (/^event: p$/m.test(chunk)) continue; // señal de vida del servidor (cada 25 s), no es un mensaje
             const data = chunk.split('\n').filter((l) => l.startsWith('data: ')).map((l) => l.slice(6)).join('\n');
             if (!data) continue;
             let msg = data; // los avisos simples (/api/live) son texto, no JSON

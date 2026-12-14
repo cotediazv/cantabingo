@@ -65,14 +65,13 @@
     return () => clearInterval(timer);
   }
   function watch(id, onState, onGone) {
-    const es = new EventSource(`/api/wheels/${id}/events`);
-    es.onmessage = (e) => {
+    // se reconecta sola si se corta (window.liveES en app.js, 11 dic)
+    const es = window.liveES(`/api/wheels/${id}/events`, (e) => {
       const st = JSON.parse(e.data);
       if (st.closed) { es.close(); onGone(); return; }
       st.offset = st.now - Date.now(); // diferencia entre el reloj del servidor y el de este dispositivo
       onState(st);
-    };
-    es.onerror = () => { fetch('/api/wheel-current').then((r) => r.json()).then((d) => { if (!d.wheels.some((w) => w.id === id)) { es.close(); onGone(); } }).catch(() => {}); };
+    }, () => { fetch('/api/wheel-current').then((r) => r.json()).then((d) => { if (!d.wheels.some((w) => w.id === id)) { es.close(); onGone(); } }).catch(() => {}); });
     return () => es.close();
   }
   const openWheels = async () => (await api('GET', '/api/wheel-current').catch(() => ({}))).wheels || [];
@@ -146,7 +145,7 @@
   // En qué paso de la pregunta está el panel: 0 sin juego, 1 poner rosco, 2 iniciar pregunta, 3 responder
   // Clase según el largo de la pregunta: solo la usa el diseño nuevo (tema-rosco.css), para agrandar las cortas y achicar las muy largas
   const qLen = (q) => (q.length > 230 ? 'q-xl' : q.length > 150 ? 'q-l' : q.length <= 60 ? 'q-s' : '');
-  const stepOf = (st) => { const c = st.players[st.turn]; return !c.active || st.winner || st.tie ? 0 : st.runningSince ? 3 : st.onScreen ? 2 : 1; };
+  const stepOf = (st) => { const c = st.players[st.turn]; return !c.active || st.winner || st.tie ? 0 : st.runningSince ? 3 : st.onScreen || st.ready ? 2 : 1; }; // ready: el rosko salió solo del GC a los 6 s; «Iniciar pregunta» sigue disponible (Cote, 11 dic)
   views.ruedactl = async (id) => {
     if (!(await isAdmin())) return viewLogin();
     const first = await api('GET', `/api/wheels/${id}`);
@@ -154,7 +153,10 @@
     const TAGS = { g: 'Cultura general', m: 'Música', a: 'Arte', f: 'Fácil' };
     let st = null;
     let lastTurn = null; // para destacar el nombre cuando cambia el turno
-    const act = (action, extra) => api('POST', `/api/wheels/${id}/act`, { action, ...extra }).catch(fail);
+    // El panel usa la respuesta de cada botón (11 dic): aunque el aviso en vivo venga atrasado o cortado, el panel queda
+    // al tiro en el paso que corresponde. Un estado más antiguo que el que ya se mostró no se dibuja.
+    const apply = (s) => { if (!s || !s.players || (st && s.now < st.now)) return; if (s.offset == null) s.offset = s.now - Date.now(); st = s; render(); };
+    const act = (action, extra) => api('POST', `/api/wheels/${id}/act`, { action, ...extra }).then((r) => { apply(r); return r; }).catch(fail);
     // Para leer al partir (pedido de Cote)
     const HOWTO = window.ROSCO_HOWTO; // en app.js: lo usan también los celulares
     app.innerHTML = `<div id="rosco-ctl">${window.readAloud ? window.readAloud('El Rosko', HOWTO) : ''}<div class="cols">
@@ -239,7 +241,8 @@
       $('#w-clock').classList.toggle('on', !!st.runningSince);
       $('#w-show').textContent = st.onScreen ? '📺 Rosko en pantalla ✓' : '📺 Poner rosko en pantalla';
       $('#w-show').classList.toggle('on', !!st.onScreen);
-      $('#w-show').disabled = step !== 1 || !!st.rankDue;
+      $('#w-show').classList.toggle('w-opt', step === 2 && !st.onScreen); // salió solo: volver a ponerlo es opcional, el paso que sigue es «Iniciar pregunta»
+      $('#w-show').disabled = !(step === 1 || (step === 2 && !st.onScreen)) || !!st.rankDue; // se puede volver a poner si salió solo
       // Ranking de la Trivia del Rosko (pedido de Cote): se despliega en la pantalla del local y a un costado del GC
       $('#w-rank').disabled = !st.rank && !!st.rankLate; // últimos 60 s: el ranking se revela al final (Cote, 24 nov)
       $('#w-rank').textContent = st.rank ? '🏅 Recoger ranking (está en pantalla)' : st.rankLate ? '🔒 Últimos 60 segundos: el ranking se revela al final' : st.rankDue ? `📊 Terminaron ${st.rankEvery || 2} rondas: despliega el ranking de la Trivia (obligatorio)` : '🏅 Desplegar ranking de la Trivia (top 10)';
@@ -255,7 +258,7 @@
       $('#w-back').disabled = !st.canUndo; // a la vista junto a los botones del paso (pedido de Cote, 27 nov): vuelve 1 paso con el tiempo pausado
       $('#w-undo').hidden = !!st.crowdWinner; // con el ganador (ya sin «Aceptar»), «Un paso atrás» sigue a mano por si fue un error
       $('#w-swap').hidden = st.players.length < 2;
-      $('#w-wheels').innerHTML = st.players.map((_, i) => `<div class="wheel-box ${i === st.turn ? 'on' : 'off'}">${wheelSVG(st, i, true)}</div>`).join('');
+      $('#w-wheels').innerHTML = st.players.map((_, i) => `<div class="wheel-box ${i === st.turn ? 'on' : 'off'}">${wheelSVG(st, i)}</div>`).join(''); // sin elegir letra tocando la rueda (Cote, 12 dic: «no debería existir esa opción»)
       // Pedido de Cote (20 nov): las instrucciones desaparecen al empezar; con el ganador aceptado desaparece el juego y
       // queda solo lo que viene (ganador de la Trivia, ranking y el menú); mientras se juega, el menú queda plegado
       const started = !!st.runningSince || st.players.some((p) => p.status.some((x) => x !== 'pending'));
@@ -267,11 +270,9 @@
     app.onclick = (e) => {
       const btn = e.target.closest('[data-do]');
       if (btn && !btn.disabled) return void act(btn.dataset.do);
-      const g = e.target.closest('g.pick');
-      if (g) act('select', { index: Number(g.dataset.letter), player: Number(g.dataset.player) });
     };
     $('#w-clock').onclick = toggleClock;
-    $('#w-show').onclick = () => { if (stepOf(st) === 1) act('show', { on: true }); };
+    $('#w-show').onclick = () => { if (!st.onScreen && stepOf(st) <= 2 && stepOf(st) > 0) act('show', { on: true }); };
     $('#w-rank').onclick = () => act('rank', { on: !st.rank });
     // Resultados del público en un solo botón verde (pedido de Cote, 25 nov: «hoy son dos procesos, primero la lista y
     // después el ganador, y deberían ser uno»): despliega el ranking final, lo deja 8 s en pantalla y saca al ganador
@@ -296,7 +297,7 @@
     };
     document.addEventListener('keydown', onKey);
     const stopClocks = startClocks(() => st);
-    const off = watch(id, (s) => { st = s; render(); }, () => { location.hash = '#/ruedas'; });
+    const off = watch(id, apply, () => { location.hash = '#/ruedas'; });
     return () => { off(); stopClocks(); document.removeEventListener('keydown', onKey); };
   };
 
@@ -611,6 +612,8 @@
       }
       wonBy = null; clearTimeout(winTimer); clearTimeout(shrinkTimer);
       if (kind === 'obs') {
+        // Rosko fijo en el GC entre turnos (Cote, 10 dic): onGC lo manda el servidor; un servidor viejo no lo trae y vale onScreen
+        const onGC = st.onGC != null ? st.onGC : st.onScreen;
         // En OBS: solo la rueda del concursante en turno, con el centro libre para su cámara,
         // y el reloj con el marcador en una esquina. Pedido de Cote: el rosko y la pregunta se ven desde «Iniciar pregunta»
         // (o con el botón «Rosko en pantalla»); con un fallo o un paso salen al instante y queda solo el marcador.
@@ -618,8 +621,8 @@
             <span class="obs-clock" data-timer="${i}">${clock(c.remainingMs)}</span>
             <span class="obs-name">${esc(c.name)}</span>${c.place ? `<span class="obs-place">${esc(c.place)}</span>` : ''}
             <span class="obs-score"><b class="ok">✔ ${c.hits}</b> <b class="ko">✘ ${c.misses}</b></span></div>`).join('')}</div>
-          ${st.onScreen ? `<div class="obs-wheel">${wheelSVG(st, st.turn, false, true)}</div>` : ''}
-          ${st.rank ? `<div class="obs-side obs-rankside ${st.onScreen ? '' : 'wide'}">${rankHTML(st, 'obs-rank')}</div>` : st.onScreen ? `<div class="obs-side">${questionCard(st)}${revealCard(st, 'obs-reveal')}</div>` : ''}
+          ${onGC ? `<div class="obs-wheel">${wheelSVG(st, st.turn, false, true)}</div>` : ''}
+          ${st.rank ? `<div class="obs-side obs-rankside ${onGC ? '' : 'wide'}">${rankHTML(st, 'obs-rank')}</div>` : onGC ? `<div class="obs-side">${questionCard(st)}${revealCard(st, 'obs-reveal')}</div>` : ''}
           ${flashCard(st)}`;
         lastQuestion = st.question;
         scheduleRevealEnd(st);

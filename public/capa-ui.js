@@ -3,9 +3,9 @@
 // lluvia de confeti, luces de escenario y corazones. No toca el GC:
 // es una capa aparte, transparente, que aparece y se va sola. Las piezas pesadas (3D) se cargan solo al usarse.
 (() => {
-  const COL_OLD = { kennedy: ['#1487cf', 0x1487cf], frida: ['#c4175e', 0xc4175e], tobalaba: ['#c81e1e', 0xc81e1e] };
+  const COL_OLD = { kennedy: ['#6240b8', 0x6240b8], frida: ['#c4175e', 0xc4175e], tobalaba: ['#c81e1e', 0xc81e1e] };
   // con el diseño nuevo (html.t2), los colores de la marca: los mismos de las pantallas
-  const COL_NEW = { kennedy: ['#47b8e6', 0x47b8e6], frida: ['#e0338f', 0xe0338f], tobalaba: ['#e5413a', 0xe5413a] };
+  const COL_NEW = { kennedy: ['#7350c8', 0x7350c8], frida: ['#e0338f', 0xe0338f], tobalaba: ['#e5413a', 0xe5413a] };
   const COL = new Proxy({}, { get: (_t, k) => ((window.t2 && window.t2()) ? COL_NEW : COL_OLD)[k] });
   const oro = () => ((window.t2 && window.t2()) ? 0xf4bf5a : 0xffc400);
   const DUR = { cortina: 3600, texto3d: 9000, celebracion: 3400, fuegos: 7000, confeti: 8000, luces: 8000, corazones: 7000 };
@@ -39,7 +39,19 @@
   // Cada pieza se quita sola al terminar; si llega otra antes, se corta
   const timed = (el, ms, extra) => { const t = setTimeout(() => { if (stopNow === end) stopNow = null; end(); }, ms); const end = () => { clearTimeout(t); if (extra) extra(); el.remove(); }; stopNow = end; };
 
-  const cortina = () => timed(layer('cp-cur', '<div class="cp-strips"><i></i><i></i><i></i><i></i><i></i></div><img src="krb-stage.svg" alt="">'), DUR.cortina);
+  // Cote, 14 dic: la cortina no puede tapar la figura del bingo. Si la figura está en pantalla, se quita y vuelve completa al
+  // terminar la cortina; si llega después, espera (window.__cortinaHasta, que lee figSplash en app.js)
+  const cortina = () => {
+    window.__cortinaHasta = Date.now() + DUR.cortina;
+    const fs = document.getElementById('figsplash');
+    if (fs && window.__figLast && window.figSplash) {
+      fs.remove();
+      const st = window.__figLast;
+      setTimeout(() => window.figSplash(Object.assign({}, st, { now: 0 }), true), DUR.cortina);
+    }
+    cortinaPieza();
+  };
+  const cortinaPieza = () => timed(layer('cp-cur','<div class="cp-strips"><i></i><i></i><i></i><i></i><i></i></div><img src="krb-stage.svg" alt="">'), DUR.cortina);
 
   const celebracion = () => {
     const el = layer('cp-vid', '<video muted playsinline autoplay preload="auto" src="capa/celebracion.webm"></video>');
@@ -221,6 +233,8 @@
   setInterval(listen, 2000); setTimeout(listen, 0);
   // A los 8 s de abierto el GC se deja listo el 3D (piezas bajadas y dibujo preparado), para que el primer texto salga
   // de inmediato y no se quede pegado mientras el computador lo prepara
-  setTimeout(() => { if (where() && !MON) ready3d().then((g) => { if (g && g.api.warm) g.api.warm(); }).catch(() => {}); }, 8000);
+  // (no mientras está El Gran Premio, que se moverían a tirones: congela el dibujo unos 235 ms; se prepara cuando termina)
+  const warmUp = () => { if (!where() || MON) return; if (document.body.classList.contains('cr-on')) { setTimeout(warmUp, 10000); return; } ready3d().then((g) => { if (g && g.api.warm) g.api.warm(); }).catch(() => {}); };
+  setTimeout(warmUp, 8000);
   window.addEventListener('hashchange', () => setTimeout(tick, 300));
 })();

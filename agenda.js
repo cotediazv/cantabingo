@@ -89,7 +89,20 @@ function splitShow(text) {
 const isShowBlock = (label) => /show|stand up|dobles?|piano/.test(plain(label));
 const SILENT = /cierre|musica/; // bloques que no se anuncian como «a continuación»
 
-module.exports = function agenda({ app, db, save, requireAdmin, fail, currentVenue }) {
+// Mayúsculas de la GLOSA a como se escribe en las pantallas: «DOBLE DE GEORGE MICHAEL» → «Doble de George Michael»,
+// «MÚSICA Y VIDEOS» → «Música y Videos» (las palabras chicas en minúscula, salvo la primera)
+const MENOR = new Set(['de', 'del', 'y', 'e', 'a', 'la', 'el', 'los', 'las', 'en', 'con', 'o', 'u', 'al']);
+const cap = (t) => String(t || '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('es').split(' ')
+  .map((w, i) => (i > 0 && MENOR.has(w) ? w : w.replace(/^([(«"“'-]?)(\p{L})/u, (m, a, b) => a + b.toLocaleUpperCase('es')))).join(' ')
+  .replace(/\b(Noche|Tarde) de Juegos\b/g, '$1 de juegos'); // como se llama la sala: «Noche de juegos» (Cote, 28 nov)
+const toMin = (hora) => { const m = String(hora || '').match(/(\d{1,2})[:.](\d{2})/); if (!m) return null; const h = Number(m[1]); return { min: (h < NIGHT_STARTS ? h + 24 : h) * 60 + Number(m[2]), time: `${String(h).padStart(2, '0')}:${m[2]}` }; };
+
+// glosaHoy(local): bloques y show de hoy desde la cartelera de la GLOSA (light.js), o null si nunca se pudo leer.
+// Orden de Code 0 (pedido de Cote, 3 dic, en el bingo de Kennedy salía «A continuación · Stand up» del texto pegado de
+// noviembre): «es necesario que todos los juegos siempre vayan leyendo lo que viene en la cartelera, en el show». El
+// «A continuación» y la vista «Show» leen la misma cartelera que la sala light; el texto pegado queda solo de respaldo,
+// cuando la GLOSA no se ha podido leer o no trae nada para hoy.
+module.exports = function agenda({ app, db, save, requireAdmin, fail, currentVenue, glosaHoy = () => null, reloj = () => new Date() }) {
   db.agenda ||= {};
   db.agenda.notice = db.agenda.notice !== false; // el anuncio «A continuación» parte activado
   db.agenda.month ||= DEFAULTS.month;
@@ -98,7 +111,7 @@ module.exports = function agenda({ app, db, save, requireAdmin, fail, currentVen
 
   // Fecha y hora de Chile de la «noche» en curso
   function nightNow() {
-    const now = process.env.AGENDA_NOW ? new Date(process.env.AGENDA_NOW) : new Date();
+    const now = process.env.AGENDA_NOW ? new Date(process.env.AGENDA_NOW) : reloj();
     const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now).map((p) => [p.type, p.value]));
     const hour = Number(parts.hour);
     const local = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)));
@@ -108,10 +121,24 @@ module.exports = function agenda({ app, db, save, requireAdmin, fail, currentVen
 
   function state() {
     const venue = currentVenue();
-    const { blocks, shows } = parse(db.agenda.text[venue]);
     const n = nightNow();
-    const today = blocks[n.weekday] || [];
-    const show = n.month === db.agenda.month ? splitShow(shows[n.day]) : null;
+    let g = null;
+    try { g = glosaHoy(venue); } catch (e) { g = null; }
+    let today;
+    let show;
+    let source;
+    if (g && ((g.blocks || []).length || g.show)) {
+      // Desde la GLOSA, con los nombres ya corregidos (Noche de juegos, Doble de…, sin lo de los paréntesis)
+      today = (g.blocks || []).map((b) => { const t = toMin(b.time); return t && b.label ? { ...t, label: cap(b.label) } : null; })
+        .filter(Boolean).sort((a, b) => a.min - b.min);
+      show = splitShow(cap(g.showSolo || ''));
+      source = 'glosa';
+    } else {
+      const { blocks, shows } = parse(db.agenda.text[venue]);
+      today = blocks[n.weekday] || [];
+      show = n.month === db.agenda.month ? splitShow(shows[n.day]) : null;
+      source = 'texto';
+    }
     const withShow = today.map((b) => {
       const s = isShowBlock(b.label) && show ? show : null;
       // «Stand up: KURT CARRERA», «Doble de Selena», «Especial Salsa»…
@@ -123,7 +150,7 @@ module.exports = function agenda({ app, db, save, requireAdmin, fail, currentVen
     const strip = (b) => (b ? { time: b.time, label: b.label, isShow: b.isShow, upcoming: b.min > n.min } : null);
     // Fecha de la noche en curso, como «VIERNES 20/11/26»
     const date = `${['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][n.weekday]} ${String(n.day).padStart(2, '0')}/${n.month.slice(5)}/${n.month.slice(2, 4)}`;
-    return { venue, name: VENUES[venue], date, notice: db.agenda.notice, show, current: strip(current), next: strip(next), blocks: withShow.map(strip) };
+    return { venue, name: VENUES[venue], date, source, notice: db.agenda.notice, show, current: strip(current), next: strip(next), blocks: withShow.map(strip) };
   }
 
   app.get('/api/agenda', (_req, res) => res.json(state()));

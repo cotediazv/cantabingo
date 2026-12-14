@@ -133,17 +133,20 @@
   .create.open { background: #1f9d55; }
   .center { text-align: center; }
   #msg { position: fixed; left: 10px; right: 10px; bottom: 10px; background: #000; color: #ffc400; padding: 12px; border-radius: 12px; font-size: 16px; display: none; text-align: center; z-index: 9; }
+  .anim #msg { top: 10px; bottom: auto; z-index: 70; font-size: 20px; border: 2px solid #ffc400; } /* modo animador: arriba, encima de todo (abajo lo tapaba el botón verde; 11 dic) */
   /* ---------- Modo animador (pedido de Cote, 25 nov): la misma estética oscura de la marca y lo justo ---------- */
   body.anim { background: #0c0b12; padding-bottom: 300px; }
   .anim .panel { background: #15131e; border-color: #2a2636; border-top: 3px solid #f4bf5a; border-radius: 14px; }
   .anim h1 { font-size: 32px; text-transform: uppercase; letter-spacing: .5px; }
-  .anim .top button, .anim .howto, .anim a.btn[href="#/control"], .anim [data-a="bigqr"], .anim .otras { display: none; }
+  .anim .top button, .anim .howto, .anim a.btn[href="#/control"], .anim .otras .sec, .anim .otras .game { display: none; }
+  .anim .otras .game.qrpant { display: inline-block; } /* el QR en pantalla vuelve al modo animador (Cote, 10 dic: «ya no está el QR en pantalla») */
   .anim .paso.fijo { top: auto; bottom: 10px; min-height: 84px; font-size: 24px; background: #22b35e; border-color: #22b35e; }
   .anim .paso.fijo[disabled] { background: #4a4752; border-color: #4a4752; opacity: 1; -webkit-filter: none; filter: none; }
   .anim .wkeys { position: fixed; left: 2%; width: 96%; bottom: 0; z-index: 50; background: #0c0b12; padding: 8px 0 10px; -webkit-box-shadow: 0 -10px 24px rgba(0,0,0,.7); box-shadow: 0 -10px 24px rgba(0,0,0,.7); overflow: hidden; }
   .anim .wkeys .big { float: left; width: 49%; margin: 0 0 8px; min-height: 72px; font-size: 20px; }
   .anim .wkeys .big + .big { margin-left: 2%; }
   .anim .wkeys .wshow, .anim .wkeys .primary { background: #22b35e; border-color: #22b35e; }
+  .anim .wkeys .wshow.wopt { background: #3b82f6; border-color: #3b82f6; } /* salió solo del GC: volver a ponerlo es opcional (Cote, 11 dic) */
   .anim .wkeys .row { clear: both; }
   .wkeys .wback { display: block; width: 100%; margin: 0 0 8px; font-size: 18px; background: #2a2636; border-color: #6b6580; color: #fff; }
   .anim .wkeys .wback { float: none; min-height: 48px; }
@@ -206,27 +209,35 @@ var STAGES = [['bingo', '🎱 Bingo'], ['sorteo', '🎲 Sorteo'], ['rueda', '�
 // Botones de «En pantalla» (pedido de Cote, 28 nov): los de la sala light del local, con «Juego en vivo» primero
 var FONDO_LUZ = { kennedy: 'FONDO KENNEDY', frida: 'FONDO FRIDA', tobalaba: 'FONDO TOBALABA' };
 function luzKeys(v) {
-  return [['sala', '🎮 JUEGO EN VIVO'], ['karaoke', '🎤 GC KARAOKE'], ['qr', '📱 QR GRANDE'], ['show', '⭐ GC SHOW'], ['cartelera', '📅 GC CARTELERA'], ['info', '🔄 INFO GRAL'], FONDO_LUZ[v] ? ['fondo', '🎬 ' + FONDO_LUZ[v]] : ['none', '⛔ NADA'], ['insta', '📸 REDES SOCIALES']];
+  return [['sala', '🎮 JUEGO EN VIVO'], ['karaoke', '🎤 GC KARAOKE'], ['qr', '📱 QR GRANDE'], ['show', '⭐ GC SHOW'], ['cartelera', '📅 GC CARTELERA'], ['info', '🔄 INFO GRAL'], FONDO_LUZ[v] ? ['fondo', '🎬 ' + FONDO_LUZ[v]] : ['none', '⛔ NADA']].concat(FONDO_LUZ[v] ? [['none', '⛔ SIN GC']] : []).concat([['insta', '📸 REDES SOCIALES']]);
 }
 
 function $(id) { return document.getElementById(id); }
 function h(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function many(n, one, more) { return n + ' ' + (n === 1 ? one : more); } // «1 acierto», «2 aciertos»
 var msgT = null;
-function toast(t) { var m = $('msg'); m.innerHTML = h(t); m.style.display = t ? 'block' : 'none'; clearTimeout(msgT); if (t) msgT = setTimeout(function () { m.style.display = 'none'; }, 4000); }
+function toast(t) { if (t === DUP) t = ''; var m = $('msg'); m.innerHTML = h(t); m.style.display = t ? 'block' : 'none'; clearTimeout(msgT); if (t) msgT = setTimeout(function () { m.style.display = 'none'; }, 4000); }
+// Revisión de los juegos (11 dic, Paso 1 aprobado por Cote): un paso que ya va en camino no se manda dos veces (el segundo
+// toque espera la misma respuesta), tiempo límite de 10 s («Sin conexión, intenta de nuevo») y, si el servidor dice que
+// el mismo paso se repitió desde este panel (doble toque), no se muestra ningún aviso
+var enCamino = {}; var DUP = 'Ese paso ya se hizo (doble toque)';
 function api(metodo, ruta, datos, listo) {
+  var clave = metodo !== 'GET' ? metodo + ' ' + ruta + ' ' + (datos ? JSON.stringify(datos) : '') : '';
+  if (clave && enCamino[clave]) { if (listo) enCamino[clave].push(listo); return; }
+  if (clave) { enCamino[clave] = listo ? [listo] : []; listo = function (err, r) { var fs = enCamino[clave] || []; delete enCamino[clave]; for (var i = 0; i < fs.length; i++) fs[i](err, r); }; }
   var x = new XMLHttpRequest();
   x.open(metodo, ruta, true);
   x.setRequestHeader('Content-Type', 'application/json');
   if (token) x.setRequestHeader('x-admin', token);
   x.setRequestHeader('x-panel', PANEL_ID); // el servidor no hace dos veces el mismo paso si lo mandan dos paneles a la vez
-  x.timeout = 30000;
+  x.timeout = /^\/api\/(sessions\/[^\/]+\/host\/[a-z]+|wheels\/[^\/]+\/act|desafio\/host|enpie\/host|carrera\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/.test(ruta) ? 10000 : 30000; // 10 s solo los pasos de los juegos (el karaoke espera a la planilla)
   x.onreadystatechange = function () {
     if (x.readyState !== 4) return;
     var r = null;
     try { r = JSON.parse(x.responseText); } catch (e) { r = null; }
     if (r && r.now) offset = r.now - new Date().getTime();
-    if (x.status === 401 && ruta.indexOf('/api/login') < 0) { token = ''; go('#/login'); return; }
+    if (x.status === 401 && ruta.indexOf('/api/login') < 0) { if (clave) delete enCamino[clave]; token = ''; go('#/login'); return; }
+    if (x.status === 409 && r && r.dup) { if (listo) listo(DUP, null); return; } // doble toque: cuenta como error, pero sin aviso
     if (listo) listo(x.status >= 200 && x.status < 300 ? null : ((r && r.error) || 'Sin conexión, intenta de nuevo'), r);
   };
   x.ontimeout = function () { if (listo) listo('Sin conexión, intenta de nuevo', null); };
@@ -281,9 +292,9 @@ var S = { sala: null, draw: null, foldOpen: false, navMode: null };
 function sala() { return S.sala && S.sala.length ? S.sala[0] : null; }
 
 // ---------- Menú de juegos (igual al de abajo de cada panel) ----------
-var GAMES = [['bingo', '🎱', 'Bingo'], ['rosco', '🎡', 'El Rosko'], ['festival', '🎤', 'El Festival'], ['objeto', '🗳️', 'El objeto más extraño'], ['desafio', '🏆', '¿Quién quiere ser ganador?']];
+var GAMES = [['bingo', '🎱', 'Bingo'], ['rosco', '🎡', 'El Rosko'], ['festival', '🎤', 'El Festival'], ['objeto', '🗳️', 'El objeto más extraño'], ['desafio', '🏆', '¿Quién quiere ser ganador?'], ['carrera', '🏎️', 'El Gran Premio']];
 function festName() { var s = sala(); return 'El Festival de ' + ((s && V[s.theme]) || 'Frida'); }
-function gameName(k) { return k === 'festival' ? festName() : k === 'rosco' ? 'El Rosko' : k === 'objeto' ? 'El objeto más extraño' : k === 'desafio' ? '¿Quién quiere ser ganador?' : 'Bingo'; }
+function gameName(k) { return k === 'festival' ? festName() : k === 'rosco' ? 'El Rosko' : k === 'objeto' ? 'El objeto más extraño' : k === 'desafio' ? '¿Quién quiere ser ganador?' : k === 'carrera' ? 'El Gran Premio' : 'Bingo'; }
 function gameIcon(k) { for (var i = 0; i < GAMES.length; i++) if (GAMES[i][0] === k) return GAMES[i][1]; return ''; }
 // Pedido de Cote (21 nov): al dar a conocer un ganador, un premio o una información, el animador lo ve grande en su panel
 function ann(title, names, lines) {
@@ -303,14 +314,14 @@ function noteOf(x, d) { return Number(x).toFixed(d === 2 ? 2 : 1).replace('.', '
 // Cómo se elige el juego (pedido de Cote, 21 nov): «Manual», «Por sorteo» o «Por votación»
 function howOf(g) { return g ? (g.how || (g.free ? 'manual' : 'sorteo')) : 'sorteo'; }
 // Votación del juego: 30 s, gana el que pasa la mitad de los votos; si no, segunda vuelta entre los 2 primeros
-var GVC = { bingo: '#ff2e93', rosco: '#9b6bff', festival: '#ffc400', objeto: '#19d6b0', desafio: '#ff7a1a' };
+var GVC = { bingo: '#ff2e93', rosco: '#9b6bff', festival: '#ffc400', objeto: '#19d6b0', desafio: '#ff7a1a', carrera: '#e5413a' };
 function gvPct(n, t) { return t ? (n * 100) / t : 0; }
 function gvFmt(p) { var r = Math.round(p); return (r === 50 && p !== 50 ? p.toFixed(1).replace('.', ',') : r) + '%'; }
 function votos(n) { return n + (n === 1 ? ' voto' : ' votos'); }
 function gvHtml() {
   var g = S.gv;
   if (!g) return '<p class="gvhelp">Cargando la votación…</p>';
-  var opts = g.options && g.options.length ? g.options : ['bingo', 'rosco', 'festival', 'objeto', 'desafio'];
+  var opts = g.options && g.options.length ? g.options : ['bingo', 'rosco', 'festival', 'objeto', 'desafio', 'carrera'];
   var rows = '';
   for (var i = 0; i < opts.length; i++) {
     var k = opts[i]; var n = (g.counts || {})[k] || 0; var p = gvPct(n, g.total);
@@ -324,8 +335,8 @@ function gvHtml() {
     var k = window.GAME_INTRO && g.intro ? window.GAME_INTRO.stepOf(g.intro, new Date().getTime() + offset) : 0;
     var sl = window.GAME_INTRO ? window.GAME_INTRO.slides(V[(sala() || {}).theme] || 'Frida')[k] : null;
     var nx = window.GAME_INTRO ? window.GAME_INTRO.slides(V[(sala() || {}).theme] || 'Frida')[k + 1] : null; // paso a paso (Cote, 24 nov)
-    return '<p class="gvnow">📢 En pantalla: ' + (sl ? sl.icon + ' ' + h(sl.title) : '') + ' (' + (k + 1) + ' de 7)</p>' +
-      (k < 6 ? btn('▶ Siguiente: ' + (nx ? nx.icon + ' ' + h(nx.title) : ''), 'gvNext', '', 'big primary paso') + '<div class="center">' + btn('🗳️ Saltar a la votación', 'gvStart', '', '') + '</div>'
+    return '<p class="gvnow">📢 En pantalla: ' + (sl ? sl.icon + ' ' + h(sl.title) : '') + ' (' + (k + 1) + ' de 8)</p>' +
+      (k < 7 ? btn('▶ Siguiente: ' + (nx ? nx.icon + ' ' + h(nx.title) : ''), 'gvNext', '', 'big primary paso') + '<div class="center">' + btn('🗳️ Saltar a la votación', 'gvStart', '', '') + '</div>'
         : btn('🗳️ Iniciar votación (30 s)', 'gvStart', '', 'big primary paso')) + cancel;
   }
   if (g.phase === 'voting') return '<p class="gvnow">🗳️ ' + (g.round === 2 ? 'Segunda vuelta' : 'Votación abierta') + ' · quedan ' + clock(g.until - (new Date().getTime() + offset)) + ' · ' + votos(g.total) + '</p>' + rows + btn('🗳️ Votando…', 'none', '', 'big primary paso', true) + cancel;
@@ -373,7 +384,7 @@ function nav(current, inGame, lobby) {
   if (!lobby) {
     o += '<div class="otras"><div class="sec">OTRAS ACTIVIDADES</div><div class="row">' +
       btn('⭐<br>Show', 'stage', d('s', 'show'), 'game') + btn('🎤<br>Karaoke', 'goKaraoke', '', 'game' + (current === 'karaoke' ? ' cur' : '')) +
-      btn('📸<br>Instagram', 'stage', d('s', 'insta'), 'game') + btn('📱<br>QR en pantalla completa', 'stage', d('s', 'qr'), 'game') + '</div></div>';
+      btn('📸<br>Instagram', 'stage', d('s', 'insta'), 'game') + btn('📱<br>QR en pantalla completa', 'stage', d('s', 'qr'), 'game qrpant') + '</div></div>';
   }
   return o;
 }
@@ -453,15 +464,19 @@ function anim_crowdBoth() { if (!W) return; if (!W.rank) wheelAct({ action: 'ran
 // ---------- Vistas ----------
 var views = {};
 var poll = null; var tick = null;
-function render(html) { $('app').innerHTML = html; if (ANIM) animAfter(); pasoCur = null; fijarPaso(); }
+// Si el panel no cambió, no se rehace (11 dic): rehacerlo cada 3 s hacía que en el iPad se perdieran toques
+var lastHtml = '';
+function render(html) { if (html === lastHtml && $('app').innerHTML) { fijarPaso(); return; } lastHtml = html; $('app').innerHTML = html; if (ANIM) animAfter(); pasoCur = null; fijarPaso(); }
 // El botón que sigue queda fijo arriba: el primero del panel que se puede apretar (los del menú de juegos van al final)
-var pasoCur = null;
+var pasoCur = null; var pasoKey = ''; var pasoAt = 0; var lastTap = null;
 function fijarPaso() {
   var app = $('app'); if (!app) return;
   var all = app.querySelectorAll('.paso'); var best = null; var i;
   for (i = 0; i < all.length && !best; i++) if (!all[i].disabled && all[i].offsetWidth) best = all[i];
   for (i = 0; i < all.length && !best; i++) if (all[i].offsetWidth) best = all[i];
   if (best !== pasoCur) { if (pasoCur) pasoCur.className = pasoCur.className.replace(/ ?fijo/g, ''); pasoCur = best; if (best) best.className += ' fijo'; }
+  var pk = best ? best.innerHTML + '|' + best.getAttribute('data-a') + '|' + best.getAttribute('data-x') : '';
+  if (pk !== pasoKey) { pasoKey = pk; var ya = new Date().getTime(); pasoAt = lastTap && ya - lastTap.t < 1500 ? 0 : ya; } // si lo cambió un toque del animador, no se espera
   var pad = best ? (best.offsetHeight + 14) + 'px' : '';
   if (ANIM) pad = ''; // modo animador: el botón va abajo y el espacio de abajo lo da la hoja de estilos
   if (app.style.paddingTop !== pad) app.style.paddingTop = pad;
@@ -518,7 +533,7 @@ views.bingo = function () {
           o += ann(wn.length > 1 ? '🏆 ¡Bingo! Ganaron' : '🏆 ¡Bingo! Ganó', wn, ['Cartón ' + wc.join(' · ') + (wn.length === 1 && wp ? ' · 📍 ' + wp : ''), 'Figura: ' + figName((st.patterns || [])[0])]) + nav('bingo', false) + foot(); render(o); return;
         }
         var mins = Math.max(0, Math.round((st.expires - new Date().getTime() - offset) / 60000));
-        o += '<div class="panel"><h1>' + h(bingoName(st.name, st.theme)) + '</h1><div class="muted">Ronda ' + st.round + ' · ' + st.players + ' participantes · ' + (st.players * st.cardsPerPlayer) + ' de ' + st.totalCards + ' cartones repartidos · quedan ' + Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min</div><p style="margin:8px 0 0">Figura: <b>' + h(figName(st.patterns[0])) + '</b></p></div>';
+        o += '<div class="panel"><h1>' + h(bingoName(st.name, st.theme)) + '</h1><div class="muted">Ronda ' + st.round + ' · ' + st.players + ' participantes · ' + (st.players * st.cardsPerPlayer) + ' de ' + st.totalCards + ' cartones repartidos · quedan ' + Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min</div><p style="margin:8px 0 0">Figura: <b>' + h(figName(st.patterns[0])) + '</b></p>' + (!st.drawn.length && !st.winConfirmed ? '<p style="margin:8px 0 0">' + btn('🔄 Cambiar la figura', 'cambiarFig') + '</p>' : '') + '</div>';
         if (!st.drawn.length) o += howto('Bingo', BINGO_HOWTO);
         var n = st.drawn.length;
         o += '<div class="panel"><div class="balls"><span class="ball"><small>' + (n ? letra(st, st.drawn[n - 1]) : '') + '</small><b>' + (n ? st.drawn[n - 1] : '—') + '</b></span><span class="ball prev"><small>' + (n > 1 ? letra(st, st.drawn[n - 2]) : '') + '</small><b>' + (n > 1 ? st.drawn[n - 2] : '—') + '</b></span><div class="muted">VALOR ACTUAL · ANTERIOR</div></div>';
@@ -573,7 +588,7 @@ views.juegos = function () {
           var cur = st.current; var to = '';
           if (cur) to = cur.game === 'bingo' ? '#/bingo' : cur.game === 'rosco' ? (cur.wheel ? '#/rosco' : '#/sorteoctl') : '#/' + cur.game;
           // Pedido de Cote (21 nov): al crear la sala, tres botones y nada más (Manual, Por sorteo, Por votación)
-          render(topBar(['#/', 'Inicio']) + (cur ? '<a class="btn big primary" href="' + to + '">▶ Volver al juego en curso: ' + gameIcon(cur.game) + ' ' + h(gameName(cur.game)) + '</a>' : '') + nav('', !!cur, true) + foot());
+          render(topBar(['#/', 'Inicio']) + (cur ? '<a class="btn big primary" href="' + to + '">▶ Volver al juego en curso: ' + gameIcon(cur.game) + ' ' + h(gameName(cur.game)) + '</a>' : '') + nav('', !!cur, true) + '<div class="center">' + btn('📱 QR en pantalla', 'stage', d('s', 'qr'), 'qrlobby') + '</div>' + foot()); // QR en pantalla también en el lobby (Cote, 10 dic)
         });
       });
     });
@@ -588,8 +603,10 @@ views.figura = function () {
     api('GET', '/api/sessions/' + s.id + '/host/state', null, function (e2, st) {
       if (!st || location.hash !== '#/figura') return;
       if (st.winConfirmed) { go('#/ronda'); return; }
-      if (st.started) { go('#/bingo'); return; }
-      render(topBar(['#/juegos', 'Juegos']) + '<h1>' + h(bingoName(st.name, st.theme)) + '</h1><div class="panel"><h2>¿Qué figura se juega?</h2>' + figPicker(st.patterns[0]) + btn('Empezar el bingo', 'figura', '', 'big primary paso') + '</div>');
+      // «Cambiar la figura» desde el panel del bingo (Cote, 13 dic): mientras no haya salido el primer número
+      var cambiar = S.chFig && !st.drawn.length; S.chFig = false;
+      if (st.started && !cambiar) { go('#/bingo'); return; }
+      render(topBar(cambiar ? ['#/bingo', 'Volver al bingo'] : ['#/juegos', 'Juegos']) + '<h1>' + h(bingoName(st.name, st.theme)) + '</h1><div class="panel"><h2>' + (cambiar ? 'Cambiar la figura: ¿qué figura se juega?' : '¿Qué figura se juega?') + '</h2>' + figPicker(st.patterns[0]) + btn(cambiar ? '✔ Jugar con esta figura' : 'Empezar el bingo', 'figura', '', 'big primary paso') + '</div>');
     });
   });
 };
@@ -638,7 +655,7 @@ views.sorteoctl = function (arg) {
   load(); poll = setInterval(load, 4000);
 };
 
-function stepOf(w) { var c = w.players[w.turn]; return !c.active || w.winner || w.tie ? 0 : w.runningSince ? 3 : w.onScreen ? 2 : 1; }
+function stepOf(w) { var c = w.players[w.turn]; return !c.active || w.winner || w.tie ? 0 : w.runningSince ? 3 : w.onScreen || w.ready ? 2 : 1; }
 function roscoLeft(w) { var c = w.players[w.turn]; return w.runningSince ? c.remainingMs - (new Date().getTime() + offset - w.runningSince) : c.remainingMs; }
 var W = null;
 // Panel de El Rosko: se dibuja con el estado del rosko (al leerlo cada 3 s o, al instante, con la respuesta de cada acción)
@@ -665,7 +682,7 @@ function renderRosco(w) {
     if (w.tie && !w.tie.rolling) o += btn('🎲 Desempatar por sorteo', 'tieRosco', '', 'big warn');
     if (w.rankDue && !w.runningSince) o += '<div class="ann" style="padding:12px;border-radius:14px;margin:8px 0"><b style="font-size:20px">📊 Terminaron ' + (w.rankEvery || 2) + ' rondas.</b><br>Antes de la próxima pregunta, despliega el ranking de la Trivia del Rosko en pantalla.</div>' + btn('📊 Terminaron ' + (w.rankEvery || 2) + ' rondas: despliega el ranking de la Trivia (obligatorio)', 'roscoRankOn', '', 'big warn rankdue');
     // «⬅️ Un paso atrás» a la vista, sobre los botones del paso (pedido de Cote, 27 nov): vuelve 1 paso con el tiempo pausado
-    o += '<div class="wkeys">' + btn('⬅️ Un paso atrás', 'wheel', d('x', 'undo'), 'wback', !w.canUndo) + btn(w.onScreen ? '📺 Rosko en pantalla ✓' : '📺 Poner rosko en pantalla', 'roscoShow', '', 'big wshow', step !== 1 || w.rankDue);
+    o += '<div class="wkeys">' + btn('⬅️ Un paso atrás', 'wheel', d('x', 'undo'), 'wback', !w.canUndo) + btn(w.onScreen ? '📺 Rosko en pantalla ✓' : '📺 Poner rosko en pantalla', 'roscoShow', '', 'big wshow' + (step === 2 && !w.onScreen ? ' wopt' : ''), !(step === 1 || (step === 2 && !w.onScreen)) || w.rankDue);
     o += btn(w.runningSince ? '⏱ Pregunta en curso' : '▶ Iniciar pregunta', 'wheel', d('x', 'start'), 'big primary', step !== 2 || w.rankDue);
     o += '<div class="row">' + btn('✔ Correcta', 'wheel', d('x', 'hit'), 'third ok', step !== 3) + btn('✘ Incorrecta', 'wheel', d('x', 'miss'), 'third bad', step !== 3) + btn('↷ Pasa', 'wheel', d('x', 'pass'), 'third warn', step !== 3) + '</div></div>';
     o += '<div class="row">' + (w.players.length > 1 ? btn('Cambiar turno', 'wheel', d('x', 'turn')) : '') + btn('Reiniciar', 'roscoReset', '', 'bad') + (w.fromBank ? btn('↻ Preguntas nuevas', 'newQ') : '') + '</div>';
@@ -857,6 +874,12 @@ function desAct(b) {
     if (!err && r) { if (b.action === 'lock' || b.action === 'next' || b.action === 'unlock' || b.action === 'reset') desPick = null; if (b.action === 'reset') desPrizes = null; desRender(r); }
   });
 }
+// El Gran Premio (entre los juegos desde el 13 dic): su panel está en el teléfono del animador y en la plataforma;
+// aquí se dice dónde manejarlo y se puede poner en pantalla
+views.carrera = function () {
+  render(topBar(['#/juegos', 'Juegos']) + '<h1>🏎️ El Gran Premio</h1><div class="panel"><p>El Gran Premio se maneja desde el teléfono del animador (<b>cantabingo.onrender.com/animador</b>) o desde la plataforma, en el panel del juego.</p>' +
+    btn('📺 Poner El Gran Premio en pantalla', 'stage', d('s', 'carrera'), '') + '</div>' + nav('carrera', true) + foot());
+};
 views.desafio = function () {
   var load = function () {
     if (desBusy) return;
@@ -1028,6 +1051,7 @@ A.figura = function () {
   var s = sala(); if (!s) return;
   api('POST', '/api/sessions/' + s.id + '/host/patterns', { patterns: [$('fig').value] }, function (err) { if (err) { toast(err); if (/ya empez/.test(err)) go('#/bingo'); return; } api('POST', '/api/stage', { show: 'bingo' }); go('#/bingo'); });
 };
+A.cambiarFig = function () { S.chFig = true; go('#/figura'); };
 A.pickFig = function (el) {
   var f = el.getAttribute('data-f'); $('fig').value = f;
   var bs = document.querySelectorAll('.fig'); for (var i = 0; i < bs.length; i++) bs[i].className = 'fig' + (bs[i].getAttribute('data-f') === f ? ' on' : '');
@@ -1097,6 +1121,7 @@ function wheelAct(body) {
   var id = W.id; var seq = ++busySeq;
   S.roscoBusy = true;
   var bs = document.querySelectorAll('#app button'); for (var i = 0; i < bs.length; i++) if (bs[i].getAttribute('data-a') === 'wheel') bs[i].disabled = true; // sin doble toque
+  lastHtml = ''; // los botones quedaron en gris: el próximo dibujo los repone aunque no cambie nada
   // Si la red del local se demora, a los 5 s el panel vuelve a leer y se puede seguir (no queda bloqueado)
   var guard = setTimeout(function () { if (seq === busySeq && S.roscoBusy) { S.roscoBusy = false; refresh(); } }, 5000);
   api('POST', '/api/wheels/' + id + '/act', body, function (err, r) {
@@ -1138,6 +1163,12 @@ document.onclick = function (e) {
   var t = e.target || e.srcElement;
   while (t && t !== document && !(t.getAttribute && t.getAttribute('data-a'))) t = t.parentNode;
   if (!t || t === document || t.disabled) return;
+  // Doble toque (11 dic): un segundo toque en el mismo lugar antes de 0,6 s no cuenta, y el botón verde que acaba de
+  // cambiar (por ejemplo «Generar un número» → «Confirmar ganador») no se puede apretar durante 0,6 s
+  var ahora = new Date().getTime(); var cx = e.clientX || 0; var cy = e.clientY || 0;
+  if (lastTap && ahora - lastTap.t < 600 && Math.abs(cx - lastTap.x) < 40 && Math.abs(cy - lastTap.y) < 40) return;
+  if (t === pasoCur && ahora - pasoAt < 600) return;
+  lastTap = { t: ahora, x: cx, y: cy };
   var f = A[t.getAttribute('data-a')];
   if (ANIM) { // «¿Seguro?» solo en lo que no se puede deshacer (30.1)
     var x = t.getAttribute('data-x');
@@ -1195,11 +1226,11 @@ window.onhashchange = function () { route(); setTimeout(panelSend, 60); };
 // ---------- Paneles sincronizados (pedido de Cote, 26 nov) ----------
 // Igual que en la plataforma: cuando otro panel (el celular del animador, la plataforma, el GC Master u otro iPad) pasa
 // a otra vista de juego, este iPad pasa solo a la misma, y al revés. Rutas de la plataforma ↔ rutas de este panel.
-var PFOLLOW = /^#\/(juegos|figura|bingo|ronda|festival|objeto|desafio|rosco|sorteoctl)/;
+var PFOLLOW = /^#\/(juegos|figura|bingo|ronda|festival|objeto|desafio|carrera|rosco|sorteoctl)/;
 var panelSeq = -1; var panelQuiet = new Date().getTime() + 3000;
 function ccRuta(hh) {
   var m = [[/^#\/juegos/, '#/juegos'], [/^#\/figura\//, '#/figura'], [/^#\/anfitrion\//, '#/bingo'], [/^#\/ronda\//, '#/ronda'], [/^#\/votoctl\/festival/, '#/festival'],
-    [/^#\/votoctl\/objeto/, '#/objeto'], [/^#\/desafioctl/, '#/desafio'], [/^#\/ruedactl\//, '#/rosco'], [/^#\/sorteoctl\/desafio/, '#/sorteoctl/desafio'], [/^#\/sorteoctl/, '#/sorteoctl']];
+    [/^#\/votoctl\/objeto/, '#/objeto'], [/^#\/desafioctl/, '#/desafio'], [/^#\/carreractl/, '#/carrera'], [/^#\/ruedactl\//, '#/rosco'], [/^#\/sorteoctl\/desafio/, '#/sorteoctl/desafio'], [/^#\/sorteoctl/, '#/sorteoctl']];
   for (var i = 0; i < m.length; i++) if (m[i][0].test(hh)) return m[i][1];
   return '';
 }

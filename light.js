@@ -15,7 +15,9 @@ const STAGES = ['info', 'karaoke', 'show', 'cartelera', 'qr', 'custom', 'none', 
 const TZ = 'America/Santiago';
 const NIGHT_STARTS = 6; // la noche cambia a las 6 AM, igual que el karaoke
 const DAYS = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO'];
-const GLOSA_MS = 10 * 60e3; // la GLOSA se relee cada 10 minutos
+// La GLOSA se relee cada 2 minutos (antes 10; Cote, 13 dic: «quiero que los cambios que se hagan en la glosa lleguen al GC
+// inmediatamente»). Lo que manda Programación (el atajo del iPhone) se relee al tiro: ver releer()
+const GLOSA_MS = 2 * 60e3;
 
 module.exports = function light({ horasRespaldo = () => [], app, db, save, requireAdmin, requireLocal = requireAdmin, fail, karaoke, insta, aviso = () => {}, salaDe = () => false, salaManda = salaDe, fondoDe = () => '', fondoVid = () => '', alCambiar = () => {}, reloj = () => new Date(), progShow = () => null }) {
   // Una sala light por local (Kennedy, Frida y Tobalaba pueden estar abiertas a la vez)
@@ -57,9 +59,14 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
 
   // ---------- GLOSA ----------
   const glosa = {}; // local -> { data, at, error }
-  async function readGlosa(venue) {
+  const leyendo = {}; // local -> lectura en curso (nunca dos a la vez por local)
+  function readGlosa(venue) {
     const c = glosa[venue];
-    if (c && Date.now() - c.at < GLOSA_MS) return c;
+    if (c && Date.now() - c.at < GLOSA_MS) return Promise.resolve(c);
+    if (!leyendo[venue]) { const q = leerGlosa(venue, c).finally(() => { if (leyendo[venue] === q) leyendo[venue] = null; }); leyendo[venue] = q; }
+    return leyendo[venue];
+  }
+  async function leerGlosa(venue, c) {
     try {
       // GLOSA_TEST_URL solo se usa en pruebas locales (sin acceso a Google)
       const r = await fetch(`${process.env.GLOSA_TEST_URL || GLOSA[venue]}?modo=json`, { redirect: 'follow', signal: AbortSignal.timeout(15000) });
@@ -144,6 +151,22 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     }
     return list.map((x) => ({ ...x, label: conJuegos(venue, dow, x.label) })); // «Noche/Tarde de juegos» (Cote, 28 nov)
   };
+  // El show sin «Noche/Tarde de juegos» ni «Karaoke» (ej. «NOCHE DE JUEGOS + DOBLE DE GEORGE MICHAEL» → «DOBLE DE GEORGE
+  // MICHAEL»): es lo que se anuncia como show en los juegos (orden de Code 0, pedido de Cote, 3 dic)
+  const soloShow = (show) => clean(String(show || '').split(/\s*\+\s*/).filter((p) => !/^(NOCHE|TARDE) DE JUEGOS$|^KARAOKE$/.test(up(p))).join(' + '), 160);
+  // Hoy en la cartelera de la GLOSA, al instante (sin esperar a Google): los bloques y el show de la noche en curso con lo
+  // último leído; si está viejo, se relee por detrás. null si todavía no se ha podido leer nunca. Lo usa el «A continuación»
+  // de los juegos y la vista «Show» (agenda.js), para que digan lo mismo que la sala light (Cote, 3 dic: «es necesario que
+  // todos los juegos siempre vayan leyendo lo que viene en la cartelera, en el show»)
+  const hoyOf = (venue) => {
+    const c = glosa[venue];
+    if (!c || Date.now() - c.at >= GLOSA_MS) readGlosa(venue).catch(() => {});
+    const data = c && c.data;
+    if (!data) return null;
+    const today = night(0);
+    const show = showOf(data, today, venue);
+    return { blocks: hoursOf(data, today.dow, null, venue), show, showSolo: soloShow(show) };
+  };
   // Lo que ven pantallas y celulares: show de hoy, lo que viene esta noche y la semana
   async function cartelera(venue) {
     const g = await readGlosa(venue);
@@ -169,7 +192,8 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     const tm = tabFor(data, today.m);
     const month = tm ? (tm.cartelera || []).map((r) => ({ day: clean(r.dia, 20), date: Number((String(r.dia).match(/(\d+)\s*$/) || [])[1]) || 0, show: showName(r.show) })).map((r) => ({ ...r, show: conJuegos(venue, new Date(Date.UTC(today.y, today.m - 1, r.date || 1)).getUTCDay(), conTipo(venue, { y: today.y, m: today.m, d: r.date }, r.show)) }))
       .filter((r) => r.date >= today.d && r.show).sort((a, b) => a.date - b.date) : [];
-    return { venue, name: VENUES[venue], show: showOf(data, today, venue), blocks, current, next, week, month, at: g.at, error: g.error, horasRespaldo: sinHorarios(data, null) };
+    const showHoy = showOf(data, today, venue);
+    return { venue, name: VENUES[venue], show: showHoy, showSolo: soloShow(showHoy), blocks, current, next, week, month, at: g.at, error: g.error, horasRespaldo: sinHorarios(data, null) };
   }
 
   // ---------- Estado ----------
@@ -265,9 +289,31 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
 
   // Para el karaoke: quién es el participante y de qué local es la sala; qué locales consultar en Google
   const last = {};
+  // Releer la GLOSA de todos los locales ahora, sin esperar los 2 minutos (después de que Programación escribe en ella), y
+  // avisar a las pantallas para que pidan la cartelera nueva. Si ya hay una lectura en curso, se lee otra al terminar.
+  function releer() {
+    return Promise.all(Object.keys(GLOSA).map((v) => {
+      const antes = leyendo[v] || Promise.resolve();
+      const q = antes.catch(() => {}).then(() => leerGlosa(v, glosa[v])).finally(() => { if (leyendo[v] === q) leyendo[v] = null; });
+      leyendo[v] = q;
+      return q;
+    })).then(() => { aviso(); });
+  }
   return {
+    releer,
     pubOf: pub, // para la consola general
     carteleraOf: cartelera,
+    // Show de cada día de un mes tal como lo dice la GLOSA (lo último leído; lo usa Programación, Cote 4 dic): { día: texto }
+    async showsMes(venue, y, m) {
+      if (!GLOSA[venue]) return null;
+      const c = await readGlosa(venue);
+      const t = c && c.data ? tabFor(c.data, m) : null;
+      if (!t) return null;
+      const o = {};
+      for (const r of t.cartelera || []) { const d = Number((String(r.dia).match(/(\d+)\s*$/) || [])[1]); if (d && clean(r.show, 160)) o[d] = clean(r.show, 160); }
+      return o;
+    },
+    hoyOf, // bloques y show de hoy desde la GLOSA, para el «A continuación» de los juegos (agenda.js)
     findPlayer: (sid, token) => { const l = byId(sid); return l ? l.players[token] || null : null; },
     venueOf: (sid) => { const l = byId(sid); return l ? l.venue : ''; },
     // Mientras el karaoke o el QR con la lista están en pantalla, se lee la lista cada 3 s; si no, cada ~15 s

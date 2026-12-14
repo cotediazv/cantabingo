@@ -356,6 +356,106 @@ Z|g|f|Piedra preciosa de color azul|Zafiro
 Z|g|f|Futbolista francés recordado por su cabezazo en la final del Mundial 2006|Zidane
 Z|g|f|Título de los antiguos emperadores de Rusia|Zar
 Z|a|f|Muerto viviente de las películas de terror|Zombi
+A|m|f|Grupo sueco que cantó «Dancing Queen» y «Mamma Mia»|ABBA
+A|g|f|Deporte olímpico que reúne carreras, saltos y lanzamientos|Atletismo
+A|g|m|Capital de los Países Bajos|Ámsterdam
+A|m|m|Cantante estadounidense conocida como «la Reina del Soul», famosa por «Respect»|Aretha Franklin
+B|m|f|Grupo de los hermanos Gibb, de «Stayin' Alive» y «How Deep Is Your Love»|Bee Gees
+B|g|f|Instrumento con una aguja imantada que siempre apunta al norte|Brújula
+B|g|m|Capital de Rumania|Bucarest
+B|a|m|Escritor uruguayo de la novela «La tregua» y del poema «Te quiero»|Benedetti
+C|m|f|Cantante puertorriqueño de «Torero» y «Salomé»|Chayanne
+C|m|f|Género bailable nacido en la costa caribe de Colombia y popular en toda Latinoamérica|Cumbia
+C|g|m|Capital de Dinamarca|Copenhague
+C|a|m|Pintor francés que pintó una y otra vez la montaña Sainte-Victoire, precursor del arte moderno|Cézanne
+D|m|f|Canción de Don Omar y Lucenzo que fue el éxito de todas las fiestas en 2010 y 2011|Danza Kuduro
+D|a|f|Pez cirujano azul y muy olvidadizo de la película «Buscando a Nemo»|Dory
+D|g|m|Capital de Irlanda|Dublín
+D|a|m|Escritor ruso de «Crimen y castigo»|Dostoyevski
+E|m|f|Cantante italiano de «Cosas de la vida» y «Otra como tú», que también graba en español|Eros Ramazzotti
+E|g|f|Animal marino de cinco brazos que puede regenerar los que pierde|Estrella de mar
+E|m|m|Cantante británico que compuso las canciones de «El rey león» (1994)|Elton John
+E|a|m|Artista neerlandés de grabados con escaleras imposibles y figuras que se transforman unas en otras|Escher
+F|g|f|Espíritu de un muerto que, según los cuentos, se aparece de noche|Fantasma
+F|g|f|Prenda de vestir que cuelga desde la cintura y no separa las piernas|Falda
+F|m|m|Cantautor venezolano de «Te amo» y «No basta»|Franco de Vita
+F|g|m|Escala de temperatura usada en Estados Unidos, en la que el agua hierve a 212 grados|Fahrenheit
+G|m|f|Banda estadounidense de «Sweet Child o' Mine»|Guns N' Roses
+G|g|f|El más grande de los simios, que vive en las selvas de África|Gorila
+G|a|m|Pintor francés que retrató a las mujeres de Tahití|Gauguin
+G|g|m|Ciudad española donde está la Alhambra|Granada
+H|g|f|Estado de Estados Unidos formado por islas en el océano Pacífico|Hawái
+H|g|f|Animal carroñero africano cuyo aullido parece una risa|Hiena
+H|g|m|Órgano que produce la bilis|Hígado
+H|m|m|Banda española de «Devuélveme a mi chica»|Hombres G
+I|g|f|Casa en forma de cúpula hecha con bloques de hielo|Iglú
+I|g|f|Parte coloreada del ojo|Iris
+I|g|m|Capital de Pakistán|Islamabad
+I|a|m|Personaje de la mitología griega que voló con alas de cera y cayó al acercarse demasiado al sol|Ícaro
+J|m|f|Cantante español de «Me olvidé de vivir» y «Soy un truhán, soy un señor»|Julio Iglesias
+J|a|f|Agente secreto británico con licencia para matar, el 007|James Bond
+J|m|m|Cantautor español de «19 días y 500 noches» y «Y nos dieron las diez»|Joaquín Sabina
+J|a|m|Escritor irlandés de la novela «Ulises»|James Joyce
+L|m|f|Cantante italiana de «La soledad» y «Se fue»|Laura Pausini
+L|g|f|Fruta cítrica, amarilla y muy ácida|Limón
+L|g|m|Metal liviano que se usa en las baterías de los celulares|Litio
+L|m|m|Músico estadounidense de «Are You Gonna Go My Way» y «Fly Away»|Lenny Kravitz
+M|m|f|Conjunto musical mexicano con trajes de charro, trompetas, violines y guitarras|Mariachi
+M|g|f|Capitán de Argentina que levantó la Copa del Mundo en Qatar 2022|Messi
+M|g|m|Capital de Filipinas|Manila
+M|a|m|Pintor francés de «Olympia» y «Almuerzo sobre la hierba»|Manet
+N|g|f|Agua congelada que cae del cielo en copos blancos|Nieve
+N|g|f|Deporte olímpico en el que Michael Phelps ganó 23 medallas de oro|Natación
+N|g|m|Gas noble que se usa en los letreros luminosos|Neón
+N|m|m|Cantante español de «Libre» y «Un beso y una flor»|Nino Bravo
+Ñ|g|f|Ave de patas y pico largos que, según la tradición, trae a los bebés|Cigüeña
+Ñ|g|f|Lámina dura en la punta de los dedos|Uña
+Ñ|g|m|Fenómeno climático que cada pocos años calienta las aguas del océano Pacífico|El Niño
+Ñ|g|m|Isla en la que están Inglaterra, Escocia y Gales|Gran Bretaña
+O|g|f|Mamífero grande y peludo que pasa el invierno durmiendo en su cueva|Oso
+O|g|f|Animal de granja que da lana y hace «bee»|Oveja
+O|g|m|Gas que forma en la atmósfera una capa que nos protege de los rayos ultravioleta del sol|Ozono
+O|a|m|Tragedia de Shakespeare sobre un general moro que, por celos, mata a su esposa Desdémona|Otelo
+P|g|f|Animal marino de ocho tentáculos que suelta tinta para escapar|Pulpo
+P|a|f|Niño de pelo dorado que viene del asteroide B 612, protagonista del libro de Saint-Exupéry|Principito
+P|g|m|Antiguo noveno planeta del sistema solar, considerado planeta enano desde 2006|Plutón
+P|m|m|Cantante francesa de «La vie en rose» y «Non, je ne regrette rien»|Piaf
+Q|g|f|Sala del hospital donde se opera a los pacientes|Quirófano
+Q|g|f|Lesión de la piel causada por el fuego o por el sol|Quemadura
+Q|g|m|Ave de colores que es el símbolo nacional de Guatemala|Quetzal
+Q|g|m|Unidad que mide la pureza del oro y el peso de los diamantes|Quilate
+R|g|f|Moneda de Brasil|Real
+R|m|f|Cantante de bachata, exvocalista del grupo Aventura, de «Propuesta indecente»|Romeo Santos
+R|m|m|Cantante español de «Escándalo» y «Yo soy aquel»|Raphael
+R|m|m|Cantante de Barbados de «Umbrella» y «Diamonds»|Rihanna
+S|m|f|Cantante mexicano-estadounidense de «Como la flor», llamada «la Reina del Tex-Mex»|Selena
+S|g|f|Reptil sin patas que se arrastra y muda la piel|Serpiente
+S|m|m|Cantante estadounidense apodado «La Voz», que cantó «My Way»|Sinatra
+S|g|m|Instrumento que registra los temblores|Sismógrafo
+T|m|f|Cantante mexicana de «Amor a la mexicana»|Thalía
+T|a|f|Película de Spielberg de 1975 en que un gran depredador marino aterroriza una playa|Tiburón
+T|a|m|Escritor ruso de «Guerra y paz» y «Ana Karenina»|Tolstói
+T|m|m|Cantante estadounidense de «What's Love Got to Do with It» y «The Best»|Tina Turner
+U|a|f|Bruja del mar en «La sirenita»|Úrsula
+U|g|f|Ropa igual que usan los alumnos de un colegio o los trabajadores de una empresa|Uniforme
+U|m|m|Banda británica de reggae que cantó «Red Red Wine»|UB40
+U|m|m|Cantante estadounidense de «Yeah!»|Usher
+V|m|f|Grupo estadounidense de «Y.M.C.A.»|Village People
+V|g|f|Color que resulta de mezclar azul y amarillo|Verde
+V|a|m|Escultura griega de Afrodita sin brazos, una de las joyas del Louvre|Venus de Milo
+V|g|m|Cada uno de los huesos que forman la columna|Vértebra
+X|g|f|Aparato rojo que se usa para apagar incendios|Extintor
+X|a|f|Ave mitológica que renace de sus cenizas|Fénix
+X|g|m|Parte del cuerpo entre el cuello y el abdomen, protegida por las costillas|Tórax
+X|m|m|Cantante español de «Sin miedo a nada»|Álex Ubago
+Y|g|f|Material blanco con que se inmoviliza un brazo fracturado|Yeso
+Y|g|f|Juguete que sube y baja enrollándose en un hilo|Yoyó
+Y|g|m|Bloque de hierro sobre el que el herrero golpea los metales|Yunque
+Y|m|m|Cantante mexicana de «Maldita primavera»|Yuri
+Z|g|f|Persona que escribe con la mano izquierda|Zurdo
+Z|g|f|Sonido que hacen las abejas y los mosquitos al volar|Zumbido
+Z|g|m|Ciudad más poblada de Suiza|Zúrich
+Z|g|m|Metal que recubre el hierro galvanizado para protegerlo del óxido|Zinc
 `;
 
 const BANK = RAW.trim().split("\n").map((line) => {

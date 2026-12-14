@@ -129,3 +129,40 @@ test('rosco: fallo pasa el turno, deshacer, empate y desempate por sorteo', asyn
   assert.ok(w.players.every((c) => c.status.every((x) => x === 'pending')));
   await srv.admin.del(`/api/wheels/${id}`);
 });
+
+// Rosko fijo en el GC entre turnos (Cote, 10 dic: «el rosco parpadeaba… se iba, volvía, iba, venía»): con la partida en
+// juego, el rosko queda en el GC (onGC) aunque el turno cambie; onScreen sigue igual, para los pasos del panel.
+test('rosco: queda fijo en el GC entre turnos y sale con el ganador o al reiniciar', async () => {
+  const { id } = await srv.admin.post('/api/wheels', { players: ['ana', 'beto'], letters: 'ABCDE', seconds: 60 });
+  let w = await srv.admin.get(`/api/wheels/${id}`);
+  assert.equal(w.onGC, false); // antes de empezar: no sale en el GC
+  await act(id, 'start');
+  w = await srv.admin.get(`/api/wheels/${id}`);
+  assert.equal(w.onGC, true);
+  // El «QR GRANDE» del GC Light sabe que hay un juego en curso (Cote, 10 dic) y qué juego es
+  const c = await srv.ok('GET', '/api/carton');
+  assert.equal(c.juego, true);
+  assert.equal(c.title, 'El Rosko');
+  // Un botón del GC Light tocado en plena pregunta no saca al rosko del GC (regla del 20 nov, Cote 10 dic)
+  await srv.admin.post('/api/light/stage', { local: 'kennedy', show: 'karaoke' });
+  assert.equal((await srv.ok('GET', '/api/light?local=kennedy')).sala, true);
+  await act(id, 'pass');
+  w = await srv.admin.get(`/api/wheels/${id}`);
+  assert.equal(w.turn, 1);
+  assert.equal(w.onScreen, false); // el panel vuelve al paso «Poner rosko en pantalla»
+  assert.equal(w.onGC, true); // pero el rosko no sale del GC
+  await act(id, 'turn');
+  w = await srv.admin.get(`/api/wheels/${id}`);
+  assert.equal(w.onGC, true); // «Cambiar turno» tampoco lo saca
+  // Ana acierta todo → ganadora: el rosko deja el GC a la felicitación
+  await act(id, 'start'); for (let i = 0; i < 5; i++) await act(id, 'hit');
+  w = await srv.admin.get(`/api/wheels/${id}`);
+  assert.ok(w.winner);
+  assert.equal(w.onGC, false);
+  await act(id, 'reset');
+  w = await srv.admin.get(`/api/wheels/${id}`);
+  assert.equal(w.onGC, false);
+  assert.equal((await srv.ok('GET', '/api/light?local=kennedy')).sala, false); // sin rosko en juego, vuelve a mandar lo último que se tocó
+  await srv.admin.post('/api/light/stage', { local: 'kennedy', show: 'sala' });
+  await srv.admin.del(`/api/wheels/${id}`);
+});
