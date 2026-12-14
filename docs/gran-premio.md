@@ -6,6 +6,7 @@
 
 - Cote por Duet, 14 dic: «la gracia es que alrededor de las personas está la pista»; «No tienes que taparme la cara a los participantes. Estaba súper bien que cada participante abajo tenía como su mini GC con salía su potencia. Todo eso estaba aprobado». El GC liviano del 13 dic (franja baja con mini pista, f995e18) se va: `views.carreraGC` vuelve a ser el de antes (pista alrededor, título, relato y apoyando arriba, tarjetas abajo, podio y eliminado a pantalla completa), con las tarjetas del GC más bajas, como un mini GC por piloto (equipo y lugar, nombre, toques por segundo, «Lo apoyan» y «Potencia del público» con su barra; reglas `#crg .cr-rc` al final de `styles.css`). Las reglas `.crg-lite`/`.cgl-*` quedan sin uso.
 - `?fondo=1` en la dirección (`https://cantabingo.onrender.com/?fondo=1#/escena`): fondo oscuro en lugar de transparente, para ver el GC en una tele sin cámara (`con-fondo` en `app.js`). OBS no lo usa.
+- `?fondo=demo` (`https://cantabingo.onrender.com/?fondo=demo#/escena`; Cote por Duet, 14 dic): detrás del GC, a pantalla completa, la cámara simulada en 3D del salón (el demo de luces de Code 4, `iframe.fondo-demo`, como en la pestaña Demo del GC Master), con los momentos de los juegos que le llegan cada segundo (`/api/momentos`, `postMessage`). Para ver en una tele cómo queda el GC sobre la cámara con la sala simulada; OBS no lo usa.
 
 ## Lo vigente (14 dic): equipos asignados y desempate
 

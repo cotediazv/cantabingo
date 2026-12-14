@@ -22,6 +22,28 @@ window.annHtml = (title, names, lines = []) => `<div class="panel ann"><small>�
 const COMO = new URLSearchParams(location.search).get('como');
 // ?fondo=1: el GC con fondo oscuro (para verlo en una tele sin la cámara detrás; OBS no lo usa)
 if (new URLSearchParams(location.search).has('fondo')) document.documentElement.classList.add('con-fondo');
+// ?fondo=demo: detrás del GC, la cámara simulada en 3D del salón (el demo de luces de Code 4, como en la pestaña Demo del
+// GC Master), a pantalla completa, para ver en una tele cómo queda el GC sobre la cámara (Cote, 14 dic). Los momentos de los
+// juegos le llegan igual que en el demo (postMessage), para que las luces y el animador virtual sigan el juego. OBS no lo usa.
+if (new URLSearchParams(location.search).get('fondo') === 'demo' && window.top === window) {
+  (function () {
+    document.documentElement.classList.add('con-demo');
+    const pg = (h) => `/?mudo=1&mon=1${h}`;
+    const f = document.createElement('iframe');
+    f.className = 'fondo-demo'; f.title = 'Cámara simulada del salón'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
+    f.src = `/demo-luces/ipad.html?demo=tv&p2=${encodeURIComponent(pg('#/tablero'))}&p3=${encodeURIComponent(pg('#/tablero'))}&gc=${encodeURIComponent(pg('#/escena'))}`;
+    const put = () => { if (document.body) document.body.insertBefore(f, document.body.firstChild); else setTimeout(put, 50); };
+    put();
+    let seq = null;
+    const pump = () => {
+      fetch(`/api/momentos?desde=${seq == null ? 0 : seq}`, { cache: 'no-store' }).then((r) => r.json()).then((r) => {
+        const first = seq == null; seq = r.seq;
+        if (!first && f.contentWindow) (r.momentos || []).forEach((m) => f.contentWindow.postMessage({ momento: m.name, escalon: m.escalon }, '*'));
+      }).catch(() => {});
+    };
+    pump(); setInterval(pump, 1000);
+  })();
+}
 const memo = {};
 const store = COMO ? {
   get: (k) => (k.startsWith('tok_') ? COMO : k in memo ? memo[k] : null),

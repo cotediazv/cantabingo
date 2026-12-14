@@ -4648,3 +4648,6 @@ body.crg-lite .venue-mark.vm-obs { top: 10vh; right: 10vh; }
 #crg .crg-say { font-size: 3.6vh; }
 /* ?fondo=1 en la dirección: fondo oscuro en lugar de transparente, para ver el GC en una tele sin cámara (OBS no lo usa) */
 html.con-fondo, html.con-fondo body { background: #0c0b12 !important; }
+/* ?fondo=demo: la cámara simulada en 3D detrás del GC, a pantalla completa */
+iframe.fondo-demo { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; border: 0; z-index: -1; pointer-events: none; background: #0c0b12; }
+html.con-demo body { background: transparent !important; }
