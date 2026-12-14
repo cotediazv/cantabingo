@@ -288,10 +288,12 @@
     x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, w / 2, hh / 2 + px * 0.05);
     return (tagSprites[key] = { c, w, hh });
   };
+  // Nítidas (Cote, 14 dic): la imagen de la etiqueta se dibuja al doble y se copia en un píxel entero de la pantalla
+  const tagDpr = (ctx) => Math.max(2, ctx.getTransform ? ctx.getTransform().a || 1 : 1);
   const drawTag = (ctx, x, y, text, color, px, o) => {
-    const dpr = ctx.getTransform ? ctx.getTransform().a || 1 : 1;
+    const d = ctx.getTransform ? ctx.getTransform().a || 1 : 1; const dpr = tagDpr(ctx);
     const sp = tagSprite(text, color, px, o, dpr);
-    ctx.drawImage(sp.c, x - sp.w / 2, y - sp.hh / 2, sp.c.width / dpr, sp.c.height / dpr);
+    ctx.drawImage(sp.c, Math.round((x - sp.w / 2) * d) / d, Math.round((y - sp.hh / 2) * d) / d, sp.c.width / dpr, sp.c.height / dpr);
   };
 
   // Los autos pequeños de la carrera de desempate del público: un color por auto (se repiten) y un carril de 9
@@ -433,7 +435,7 @@
         A.p = { ...A.p, x: A.p.x + dx * k, y: A.p.y + dy * k }; B.p = { ...B.p, x: B.p.x - dx * k, y: B.p.y - dy * k };
         sparks.push({ x: (A.p.x + B.p.x) / 2, y: (A.p.y + B.p.y) / 2, age, seed: rc.at % 997 });
       }
-      for (const { h, p } of drawn.slice().sort((a, b) => cars[a.h.horse].p - cars[b.h.horse].p)) drawCar(fctx, p.x, p.y, p.h, carSprite(h.color, 0, wpx, fdpr), { glow: st.phase === 'race' ? (h.barra || 0) / 25 : 0, turbo: h.turbo }); // el que va adelante, encima
+      for (const { h, p } of drawn.slice().sort((a, b) => cars[a.h.horse].p - cars[b.h.horse].p)) drawCar(fctx, p.x, p.y, p.h, carSprite(h.color, 0, wpx, Math.max(2, fdpr)), { glow: st.phase === 'race' ? (h.barra || 0) / 25 : 0, turbo: h.turbo }); // el que va adelante, encima
       const drawSparks = () => { for (const sp of sparks) { // chispas: rayitas amarillas y blancas que salen del punto de contacto (encima de todo)
         const n = 9; const len = g.lw * (0.55 + 0.7 * (sp.age / 1100)); fctx.save(); fctx.lineCap = 'round'; fctx.lineWidth = Math.max(2, g.lw * 0.1);
         for (let i = 0; i < n; i++) {
@@ -444,7 +446,7 @@
         fctx.restore();
       } };
       if (mode === 'phone' || mode === 'mini') { drawSparks(); return settling; } // en la mini pista, sin etiquetas: los nombres van en la franja
-      paintTags(drawn, leadH); drawSparks();
+      paintTags(drawn, leadH, racing); drawSparks();
       return settling;
     };
     // La carrera de desempate: todos los empatados, autos pequeños repartidos en carriles finos, 3 vueltas hasta la meta
@@ -463,7 +465,7 @@
       // primero los de atrás, encima los que van adelante; el primero, con brillo
       const order = all.filter((x) => pos[x.n]).sort((a, b) => cars[`t${a.n}`].p - cars[`t${b.n}`].p);
       const lead = order.length && cars[`t${order[order.length - 1].n}`].p > 0 ? order[order.length - 1].n : 0;
-      for (const x of order) { const p = pos[x.n]; drawCar(fctx, p.x, p.y, p.h, carSprite(tbColor(x.n), x.n, wpx, fdpr), { glow: x.n === lead ? 1 : 0, turbo: false }); }
+      for (const x of order) { const p = pos[x.n]; drawCar(fctx, p.x, p.y, p.h, carSprite(tbColor(x.n), x.n, wpx, Math.max(2, fdpr)), { glow: x.n === lead ? 1 : 0, turbo: false }); }
       if (mode === 'phone' || mode === 'mini') return;
       const px = Math.max(11, g.lw * 0.6); const boxes = [];
       // todos los autos con el nombre de la persona (solo el nombre, sin apellido: Cote, 13 dic); primero los de adelante
@@ -483,12 +485,27 @@
         drawTag(fctx, x, y, text, tbColor(t.n), px, { lead: t.n === lead });
       }
     };
-    const paintTags = (drawn, leadH) => {
-      const px = Math.max(10, g.lw * 0.62);
+    // Las etiquetas (Cote, 14 dic: «los autos no se ven claros»; «No es necesario que digan morado»): solo el nombre del
+    // piloto (el color ya dice el equipo), solo mientras corren (detenidos en la partida o en la meta se apilaban encima de
+    // los autos y del nombre del circuito) y sin taparse entre ellas ni tapar otro auto: si no cabe adentro, va afuera
+    const paintTags = (drawn, leadH, racing) => {
+      if (!racing) return;
+      const px = Math.max(10, g.lw * 0.62); const off = g.lw * 1.15; const placed = [];
+      const hit = (r) => placed.some((q) => r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h)
+        || drawn.some((d) => d.p.x > r.x - g.lw * 0.4 && d.p.x < r.x + r.w + g.lw * 0.4 && d.p.y > r.y - g.lw * 0.3 && d.p.y < r.y + r.h + g.lw * 0.3);
       for (const { h, p } of drawn) {
         const nx = Math.sin(p.h); const ny = -Math.cos(p.h); // hacia adentro de la pista
-        const off = g.lw * 1.15;
-        drawTag(fctx, p.x + nx * off, p.y + ny * off, `${String(h.hname).replace(/^Equipo /, '')} · ${String(h.name || '').trim().split(/\s+/)[0]}`, h.color, px, { last: st.run && st.run.last === h.horse, lead: leadH === h.horse });
+        const text = String(h.name || '').trim().split(/\s+/)[0] || String(h.hname).replace(/^Equipo /, '');
+        const o = { last: st.run && st.run.last === h.horse, lead: leadH === h.horse };
+        const sp = tagSprite(text, h.color, px, o, tagDpr(fctx)); const tw = sp.w; const th = sp.hh;
+        let best = null;
+        for (const k of [off, -off, off + th * 1.15, -(off + th * 1.15), off + th * 2.3, -(off + th * 2.3)]) {
+          const r = { x: p.x + nx * k - tw / 2, y: p.y + ny * k - th / 2, w: tw, h: th };
+          if (!best) best = r;
+          if (!hit(r)) { best = r; break; }
+        }
+        placed.push(best);
+        drawTag(fctx, best.x + tw / 2, best.y + th / 2, text, h.color, px, o);
       }
     };
     const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
