@@ -49,7 +49,7 @@ Texto completo: `docs/reglas-generales.md` (y `docs/sala-y-paneles.md` para pane
 - **El botón que sigue: siempre verde y en el mismo lugar** (clase `paso`; 23 nov). Al agregar un paso nuevo a un panel, ponerle la clase `paso`.
 - **La sala se llama «Noche de juegos»** (Kennedy y Tobalaba) y **«Tarde de juegos»** (Frida), sin el local (28 nov; `salaNombre()`); el bingo sigue «El Bingo de <local>».
 - **El local se llama «Mercado Kennedy»** en todo lo que se ve (21 nov).
-- Estética: la del diseño nuevo (`docs/diseno.md`). Colores de los locales: Frida magenta, Kennedy celeste, Tobalaba rojo.
+- Estética: la del diseño nuevo (`docs/diseno.md`). Colores de los locales: Frida magenta, Kennedy morado `#7350c8` (antes celeste; Cote, 14 dic: «Morado en todo»), Tobalaba rojo.
 - Al agregar un juego con ganador, llamar `festejo()`; con participación del público, sumar a las personas virtuales en `simulador.js`; con momento para las luces, acordarlo con Code 4; al agregar algo que cambie lo que muestran las pantallas, llamar `aviso()` en el servidor; al agregar una función a los paneles, sumarla también a `/cc` (`cc.html`, ES5) y, para las pantallas de los locales, a `pv.html`.
 
 ## Seguridad y claves

@@ -781,7 +781,7 @@ views.nuevo = async () => {
       </div>
       <label class="f" id="pname-wrap" hidden>Nombre del bingo<input type="text" name="name" maxlength="60" value=""></label>
       <label class="f" id="ptheme-wrap" hidden>Colores en pantalla<select id="ptheme">
-        <option value="frida">Magenta (como Frida)</option><option value="tobalaba">Rojo (como Tobalaba)</option><option value="kennedy">Celeste azulado (como Mercado Kennedy)</option></select></label>
+        <option value="frida">Magenta (como Frida)</option><option value="tobalaba">Rojo (como Tobalaba)</option><option value="kennedy">Morado (como Mercado Kennedy)</option></select></label>
       <label class="f">Número de participantes <span class="hint">de 25 a 3.000</span><input type="number" name="count" min="25" max="3000" value="320" required></label>
       <div class="wide"><button class="primary big">Crear juego</button></div>
     </form>`;
@@ -797,7 +797,7 @@ views.nuevo = async () => {
     setTimeout(() => $('#evname').focus(), 50);
   }
   // Pestañas de local: cada una fija el nombre y los colores de la pantalla; «Otro nombre» deja elegirlos
-  const VENUES = { frida: [window.salaNombre('frida'), 'magenta'], tobalaba: [window.salaNombre('tobalaba'), 'rojo'], kennedy: [window.salaNombre('kennedy'), 'celeste azulado'] }; // Noche / Tarde de juegos (orden 15, 28 nov)
+  const VENUES = { frida: [window.salaNombre('frida'), 'magenta'], tobalaba: [window.salaNombre('tobalaba'), 'rojo'], kennedy: [window.salaNombre('kennedy'), 'morado'] }; // Noche / Tarde de juegos (orden 15, 28 nov)
   const pickVenue = (v) => {
     $$('#venues button').forEach((b) => { b.classList.toggle('on', b.dataset.venue === v); b.setAttribute('aria-selected', b.dataset.venue === v); });
     const custom = v === 'new';
@@ -2842,7 +2842,7 @@ const SCREEN_ROUTES = ['tablero', 'escena', 'gc', 'obs', 'light-gc', 'karaoke-v'
 let venueOfSala = '';
 let venueAt = 0;
 // Color de fondo de las pantallas según el local (también en navegadores antiguos, que no leen «:has»)
-const VENUE_BG = { tobalaba: '#2a0608', kennedy: '#06183a', frida: '#1b0f3a', evento: '#16110a' };
+const VENUE_BG = { tobalaba: '#2a0608', kennedy: '#170c38', frida: '#1b0f3a', evento: '#16110a' };
 function paintVenueBg() {
   const full = document.body.classList.contains('full');
   const bg = full ? VENUE_BG[document.body.dataset.venue] || VENUE_BG.frida : '';
@@ -2955,7 +2955,7 @@ const neuralBg = (() => {
   const PALETTES = {
     frida: ['#47b8e6', '#e0338f', '#e5413a', '#f3eee6', '#f4bf5a'],
     tobalaba: ['#ff4d4d', '#ff9a3d', '#ffd166', '#f3eee6', '#e8262e'],
-    kennedy: ['#35c6ff', '#1487cf', '#7fdcff', '#f3eee6', '#f4bf5a'],
+    kennedy: ['#9b7cf0', '#7350c8', '#c4b1f7', '#f3eee6', '#f4bf5a'],
   };
   // Recuadros de los GC donde va el efecto; los QR quedan siempre limpios
   // El GC del rosco va sin este efecto (Cote, 10 dic: en el GC el rosco «tiritaba»; con el marcador a la izquierda y la pregunta a la

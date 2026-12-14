@@ -23,7 +23,7 @@
 - **«📣 Para anunciar»** (pedido de Cote, 21 nov: al dar a conocer un ganador, premio o información, el animador también lo ve): recuadro grande en el panel con lo que está en la pantalla: ganador del bingo (cartón y figura), de El Festival (nota y 2.º lugar) y del objeto, de El Rosko (**Premio mayor**) y de la Trivia del Rosko (**Premio especial**), y el concursante que salió en el sorteo. `window.annHtml` en `app.js` y `ann()` en `cc.html`.
 - **Sin información duplicada en pantalla** (pedido de Cote, 20 nov): lo que ya dice la franja de arriba o la etiqueta no se repite abajo.
 - Portada (`views.home`): solo «Crear sala de juegos» (o «Continuar») y el Centro de control, más chico. El Centro de control muestra arriba «🎮 Crear sala de juegos» o «▶ Ir a la sala en juego» (`#ctl-sala-go`). En el panel del bingo no hay botón «Siguiente bingo»: el bingo siguiente se elige en el menú de juegos o sale en el sorteo.
-- Estética: la del «Diseño nuevo de la transmisión y las pantallas» (22 nov, más abajo). Colores de los locales: Frida magenta, Kennedy celeste, Tobalaba rojo.
+- Estética: la del «Diseño nuevo de la transmisión y las pantallas» (22 nov, más abajo). Colores de los locales: Frida magenta, Kennedy morado `#7350c8` (antes celeste; Cote, 14 dic: «Morado en todo»), Tobalaba rojo.
 - Pantallas verticales en los tres locales (Kennedy, Frida y Tobalaba); Tobalaba tiene además una horizontal.
 
 ## Celular del público

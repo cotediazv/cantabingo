@@ -385,7 +385,7 @@ body.tv .bwin { background: rgba(10, 8, 24, .92); }
 /* ---------- Colores de la gráfica según el local ---------- */
 #gc.th-frida, .bwin.th-frida { --gc-pink: #c4175e; --gc-shade: rgba(60, 0, 30, .55); }
 #gc.th-tobalaba, .bwin.th-tobalaba { --gc-pink: #c81e1e; --gc-shade: rgba(70, 0, 0, .55); }
-#gc.th-kennedy, .bwin.th-kennedy { --gc-pink: #1487cf; --gc-shade: rgba(0, 32, 78, .55); }
+#gc.th-kennedy, .bwin.th-kennedy { --gc-pink: #6240b8; --gc-shade: rgba(30, 10, 70, .55); }
 
 /* Nombres de figura largos: en dos líneas y letra más chica, para que quepan en el recuadro */
 .gc-figure { overflow: hidden; }
@@ -397,7 +397,7 @@ body.tv .bwin { background: rgba(10, 8, 24, .92); }
 .seg button { flex: 1 1 auto; border-radius: 12px; padding: 12px 14px; font-weight: 600; }
 .seg button[data-venue="frida"].on { background: #c4175e; border-color: #c4175e; }
 .seg button[data-venue="tobalaba"].on { background: #c81e1e; border-color: #c81e1e; }
-.seg button[data-venue="kennedy"].on { background: #1487cf; border-color: #1487cf; }
+.seg button[data-venue="kennedy"].on { background: #6240b8; border-color: #6240b8; }
 
 /* ---------- Inicio del moderador: paso a paso ---------- */
 .home { max-width: 560px; margin: 0 auto; display: grid; gap: 18px; text-align: center; }
@@ -492,7 +492,7 @@ body.full .pw-reveal { max-width: 120vh; } body.full .pw-reveal .rv-answer { fon
   --gc-pink: #c4175e; --gc-yellow: #ffc400; --gc-line: .5vh; --gc-shade: rgba(60, 0, 30, .55);
   --gc-dots: radial-gradient(circle, rgba(255,255,255,.13) 0 .42vh, transparent .46vh) 0 0 / 4.2vh 4.2vh, radial-gradient(circle, rgba(255,255,255,.13) 0 .42vh, transparent .46vh) 2.1vh 2.1vh / 4.2vh 4.2vh; }
 #fb.th-tobalaba { --gc-pink: #c81e1e; --gc-shade: rgba(70, 0, 0, .55); }
-#fb.th-kennedy { --gc-pink: #1487cf; --gc-shade: rgba(0, 32, 78, .55); }
+#fb.th-kennedy { --gc-pink: #6240b8; --gc-shade: rgba(30, 10, 70, .55); }
 .fb-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 2.4vh; padding: 1.6vh 3.5vh; border-radius: 3vh; background: var(--gc-dots), var(--gc-pink); border: var(--gc-line) solid var(--gc-yellow); box-shadow: 0 1vh 3vh rgba(0,0,0,.4); white-space: nowrap; }
 .fb-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 7.5vh; font-weight: 900; line-height: 1; text-transform: uppercase; color: var(--gc-yellow); text-shadow: .4vh .4vh 0 var(--gc-shade); }
 .fb-pill { font-size: 3.2vh; font-weight: 700; text-transform: uppercase; background: var(--gc-shade); border-radius: 99px; padding: .6vh 2.4vh; }
@@ -732,7 +732,7 @@ body.full #rf .rf-card.win .rf-name:not(.small) { font-size: min(21vh, calc(84vw
   --gc-dots: radial-gradient(circle, rgba(255,255,255,.13) 0 .42vh, transparent .46vh) 0 0 / 4.2vh 4.2vh, radial-gradient(circle, rgba(255,255,255,.13) 0 .42vh, transparent .46vh) 2.1vh 2.1vh / 4.2vh 4.2vh;
   color: #fff; font-family: "Source Sans 3", "Source Sans Pro", "Segoe UI", system-ui, sans-serif; }
 #kg.th-tobalaba, #kf.th-tobalaba { --gc-pink: #c81e1e; --gc-shade: rgba(70, 0, 0, .55); }
-#kg.th-kennedy, #kf.th-kennedy { --gc-pink: #1487cf; --gc-shade: rgba(0, 32, 78, .55); }
+#kg.th-kennedy, #kf.th-kennedy { --gc-pink: #6240b8; --gc-shade: rgba(30, 10, 70, .55); }
 /* GC de OBS: zócalo abajo y QR arriba a la derecha; entra y sale deslizándose */
 #kg { position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; }
 .kg-bar { position: absolute; left: 3vw; right: 3vw; bottom: 4vh; height: 20vh; display: flex; align-items: stretch; border-radius: 3vh; overflow: hidden;
@@ -799,7 +799,7 @@ body.full #rf .rf-card.win .rf-name:not(.small) { font-size: min(21vh, calc(84vw
   --gc-dots: radial-gradient(circle, rgba(255,255,255,.13) 0 .42vh, transparent .46vh) 0 0 / 4.2vh 4.2vh, radial-gradient(circle, rgba(255,255,255,.13) 0 .42vh, transparent .46vh) 2.1vh 2.1vh / 4.2vh 4.2vh;
   position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; color: #fff; font-family: "Source Sans 3", "Source Sans Pro", "Segoe UI", system-ui, sans-serif; }
 #sg.th-tobalaba, #sf.th-tobalaba { --gc-pink: #c81e1e; --gc-shade: rgba(70, 0, 0, .55); }
-#sg.th-kennedy, #sf.th-kennedy { --gc-pink: #1487cf; --gc-shade: rgba(0, 32, 78, .55); }
+#sg.th-kennedy, #sf.th-kennedy { --gc-pink: #6240b8; --gc-shade: rgba(30, 10, 70, .55); }
 /* GC del show: zócalo abajo a la izquierda, deja libre el escenario */
 .sg-bar { position: absolute; left: 3vw; bottom: 5vh; max-width: 62vw; display: flex; align-items: stretch; border-radius: 3vh; overflow: hidden; border: var(--gc-line) solid var(--gc-yellow); box-shadow: 0 1.2vh 3vh rgba(0, 0, 0, .5); animation: sgin .7s cubic-bezier(.3, .9, .3, 1) both; }
 @keyframes sgin { from { transform: translateX(-120%); } }
@@ -823,7 +823,7 @@ body.full #rf .rf-card.win .rf-name:not(.small) { font-size: min(21vh, calc(84vw
    Tobalaba: morado de muro de ladrillo, con frambuesa y dorado. */
 #kg, #kf, #sg, #sf { --k-tag: rgba(14, 12, 30, .94); --k-next: rgba(14, 12, 30, .94); }
 #kg.th-frida, #kf.th-frida, #sg.th-frida, #sf.th-frida { --gc-pink: #c4175e; --k-tag: #05686e; --k-next: #7d1040; --gc-yellow: #ffc400; }
-#kg.th-kennedy, #kf.th-kennedy, #sg.th-kennedy, #sf.th-kennedy { --gc-pink: #1a3fb8; --gc-shade: rgba(3, 12, 60, .65); --k-tag: #0a1238; --k-next: #0f1d5c; --gc-yellow: #e6b445; }
+#kg.th-kennedy, #kf.th-kennedy, #sg.th-kennedy, #sf.th-kennedy { --gc-pink: #4a2d9e; --gc-shade: rgba(25, 8, 60, .65); --k-tag: #1a0f3d; --k-next: #2a1a66; --gc-yellow: #e6b445; }
 #kg.th-tobalaba, #kf.th-tobalaba, #sg.th-tobalaba, #sf.th-tobalaba { --gc-pink: #5b2a86; --gc-shade: rgba(30, 6, 50, .65); --k-tag: #d1345b; --k-next: #2a1440; --gc-yellow: #f0c14b; }
 .kg-bar { background: var(--k-next); }
 .kg-tag, .sg-tag { background: var(--gc-dots), var(--k-tag); }
@@ -836,9 +836,9 @@ body.full #rf .rf-card.win .rf-name:not(.small) { font-size: min(21vh, calc(84vw
 #kg.th-tobalaba .kg-tag small, #sg.th-tobalaba .sg-tag small, #kf.th-tobalaba .kf-top b { color: #fff; }
 /* Kennedy: telón azul con líneas verticales y dorado */
 #kg.th-kennedy .kg-now, #kf.th-kennedy .kf-now, #sg.th-kennedy .sg-main, #sf.th-kennedy .sf-card {
-  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .05) 0 .5vh, transparent .5vh 1.6vh), linear-gradient(180deg, #2350d8, #0f2c96); }
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .05) 0 .5vh, transparent .5vh 1.6vh), linear-gradient(180deg, #6a45d8, #3a1f96); }
 #kg.th-kennedy .kg-now b, #kf.th-kennedy .kf-now b, #sg.th-kennedy .sg-main b, #sf.th-kennedy .sf-card > b, #kf.th-kennedy .kf-top b {
-  background: linear-gradient(180deg, #f3d27a, #c98f2b); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(.3vh .3vh 0 rgba(3, 12, 60, .7)); }
+  background: linear-gradient(180deg, #f3d27a, #c98f2b); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(.3vh .3vh 0 rgba(25, 8, 60, .7)); }
 /* Frida: guirnalda de papel picado sobre el zócalo */
 #kg.th-frida .kg-bar::before, #sg.th-frida .sg-bar::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1.1vh; z-index: 1;
   background: repeating-linear-gradient(90deg, #ffc400 0 6vh, #0a9a94 6vh 12vh, #ff7a1a 12vh 18vh, #2338a8 18vh 24vh, #56b04c 24vh 30vh, #e8262e 30vh 36vh); }
@@ -940,7 +940,7 @@ body.full #rf .rf-card.win .rf-name:not(.small) { font-size: min(21vh, calc(84vw
 #vg, #vf { --gc-pink: #c4175e; --gc-shade: rgba(60, 0, 30, .55); --gc-yellow: #ffc400; --gc-line: .5vh; --k-tag: #05686e; --k-next: #7d1040;
   --gc-dots: radial-gradient(circle, rgba(255,255,255,.13) 0 .42vh, transparent .46vh) 0 0 / 4.2vh 4.2vh, radial-gradient(circle, rgba(255,255,255,.13) 0 .42vh, transparent .46vh) 2.1vh 2.1vh / 4.2vh 4.2vh;
   color: #fff; font-family: "Source Sans 3", "Source Sans Pro", "Segoe UI", system-ui, sans-serif; }
-#vg.th-kennedy, #vf.th-kennedy { --gc-pink: #1a3fb8; --gc-shade: rgba(3, 12, 60, .65); --k-tag: #0a1238; --k-next: #0f1d5c; --gc-yellow: #e6b445; }
+#vg.th-kennedy, #vf.th-kennedy { --gc-pink: #4a2d9e; --gc-shade: rgba(25, 8, 60, .65); --k-tag: #1a0f3d; --k-next: #2a1a66; --gc-yellow: #e6b445; }
 #vg.th-tobalaba, #vf.th-tobalaba { --gc-pink: #5b2a86; --gc-shade: rgba(30, 6, 50, .65); --k-tag: #d1345b; --k-next: #2a1440; --gc-yellow: #f0c14b; }
 #vg { position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; }
 .vg-bar { position: absolute; left: 3vw; right: 3vw; bottom: 4vh; height: 20vh; display: flex; align-items: stretch; border-radius: 3vh; overflow: hidden; background: var(--k-next);
@@ -1318,7 +1318,7 @@ body.rot-screen main { padding: 0; max-width: none; }
 .lp-links .qr { width: 150px; height: 150px; }
 .lp-links a { overflow-wrap: anywhere; }
 /* GC de la sala light (OBS, fondo transparente) */
-#lg { position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; --gc-pink: #1487cf; --gc-yellow: #ffc400; --gc-line: .37vh; --gc-shade: rgba(0, 32, 78, .55); color: #fff; }
+#lg { position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; --gc-pink: #6240b8; --gc-yellow: #ffc400; --gc-line: .37vh; --gc-shade: rgba(30, 10, 70, .55); color: #fff; }
 #lg.th-frida { --gc-pink: #c4175e; --gc-shade: rgba(60, 0, 30, .55); }
 #lg.th-tobalaba { --gc-pink: #c81e1e; --gc-shade: rgba(70, 0, 0, .55); }
 .lg-card { position: absolute; background: rgba(14, 12, 30, .94); border: var(--gc-line) solid var(--gc-yellow); border-radius: 3vh; box-shadow: 0 1.2vh 3vh rgba(0, 0, 0, .5); overflow: hidden; }
@@ -1559,7 +1559,7 @@ body.kids .krb-mark { left: 50%; transform: translateX(-50%); height: clamp(22px
 /* ---------- Consola general ---------- */
 .cs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
 .cs-card { display: grid; gap: 10px; padding: 14px; border-radius: 18px; background: rgba(255, 255, 255, .05); border: 2px solid var(--cs, #555); }
-.cs-card.th-frida { --cs: #c4175e; } .cs-card.th-kennedy { --cs: #1487cf; } .cs-card.th-tobalaba { --cs: #c81e1e; }
+.cs-card.th-frida { --cs: #c4175e; } .cs-card.th-kennedy { --cs: #6240b8; } .cs-card.th-tobalaba { --cs: #c81e1e; }
 .cs-card header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .cs-card header b { font-size: 1.3rem; }
 .cs-badge { padding: 4px 10px; border-radius: 99px; font-size: .8rem; font-weight: 800; background: rgba(255, 255, 255, .1); }
@@ -1718,7 +1718,7 @@ body.has-vm .kg-logo { display: none; }
 #lv { --lv-main: #c4175e; --lv-tag: #05686e; --lv-gold: #ffc400; --lv-shade: rgba(60, 0, 30, .55);
   --lv-dots: radial-gradient(circle, rgba(255,255,255,.13) 0 .4vh, transparent .44vh) 0 0 / 4vh 4vh, radial-gradient(circle, rgba(255,255,255,.13) 0 .4vh, transparent .44vh) 2vh 2vh / 4vh 4vh;
   position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 2.4vh; padding: 3vh 5vw 2vh; color: #fff; font-family: "Source Sans 3", "Source Sans Pro", "Segoe UI", system-ui, sans-serif; }
-#lv.th-kennedy { --lv-main: #1a3fb8; --lv-tag: #0a1238; --lv-gold: #e6b445; --lv-shade: rgba(3, 12, 60, .65); }
+#lv.th-kennedy { --lv-main: #4a2d9e; --lv-tag: #1a0f3d; --lv-gold: #e6b445; --lv-shade: rgba(25, 8, 60, .65); }
 body.full.has-vm #lv { padding-bottom: 7vh; }
 .lv-top { display: grid; justify-items: center; gap: .6vh; padding: 2.2vh 4vw; border-radius: 3vh; text-align: center; background: var(--lv-dots), var(--lv-tag); border: .5vh solid var(--lv-gold); box-shadow: 0 1.5vh 4vh rgba(0, 0, 0, .4); }
 .lv-top small { font-size: 2.4vh; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
@@ -1948,15 +1948,15 @@ body.full::before { top: -20%; right: -20%; bottom: -20%; left: -20%; }
 #fb .fb-qr > span { font-size: min(1.9vh, 1.7vw); line-height: 1.15; }
 
 /* Fondo de las pantallas con los colores de cada local (pedido de Cote: el GC y la pantalla vertical combinan).
-   Tobalaba: rojos; Kennedy: celestes y azules; Frida: magenta y morado (el de siempre). */
+   Tobalaba: rojos; Kennedy: morados (antes celestes y azules; Cote, 14 dic: «Morado en todo»); Frida: magenta y morado (el de siempre). */
 body.full[data-venue="tobalaba"]::before {
   background: radial-gradient(circle at 20% 25%, rgba(232, 38, 46, .55), transparent 38%), radial-gradient(circle at 80% 20%, rgba(255, 122, 26, .38), transparent 36%),
     radial-gradient(circle at 70% 85%, rgba(200, 30, 30, .5), transparent 40%), radial-gradient(circle at 15% 85%, rgba(130, 10, 40, .6), transparent 38%); }
 body.full[data-venue="kennedy"]::before {
-  background: radial-gradient(circle at 20% 25%, rgba(20, 135, 207, .55), transparent 38%), radial-gradient(circle at 80% 20%, rgba(53, 198, 255, .45), transparent 36%),
+  background: radial-gradient(circle at 20% 25%, rgba(98, 64, 184, .55), transparent 38%), radial-gradient(circle at 80% 20%, rgba(155, 124, 240, .45), transparent 36%),
     radial-gradient(circle at 70% 85%, rgba(26, 63, 184, .55), transparent 40%), radial-gradient(circle at 15% 85%, rgba(10, 40, 110, .6), transparent 38%); }
 #fb.th-tobalaba .fb-board { background: rgba(45, 4, 10, .55); border-color: rgba(255, 140, 140, .18); }
-#fb.th-kennedy .fb-board { background: rgba(2, 18, 50, .55); border-color: rgba(140, 200, 255, .18); }
+#fb.th-kennedy .fb-board { background: rgba(20, 8, 48, .55); border-color: rgba(200, 180, 255, .18); }
 
 /* El Rosco en el GC: aviso al centro con «Incorrecto» y la respuesta, o «<concursante> pasa» (1,5 s, pedido de Cote) */
 .obs-flash { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 20; display: grid; justify-items: center; gap: 1vh;
@@ -2001,7 +2001,7 @@ body.full[data-venue="kennedy"]::before {
 .rv-pages { text-align: center; font-size: 1.9vh; font-weight: 800; opacity: .9; }
 .rv-empty { margin: 0; text-align: center; font-size: 3vh; font-weight: 800; }
 body[data-venue="tobalaba"] .rv-head { background: var(--gc-dots, none), linear-gradient(160deg, #e8262e, #7a0f14); }
-body[data-venue="kennedy"] .rv-head { background: var(--gc-dots, none), linear-gradient(160deg, #1487cf, #1a3fb8); }
+body[data-venue="kennedy"] .rv-head { background: var(--gc-dots, none), linear-gradient(160deg, #6240b8, #4a2d9e); }
 
 /* Ranking vertical, ajustes: el QR va dentro del encabezado (el de la esquina se oculta), los 5 primeros más compactos */
 body.rv-on .join-qr { display: none; }
@@ -2653,8 +2653,8 @@ body.gm-on main { max-width: none; padding: 10px 14px 40px; }
 .gm-tab.on { background: #ffc400; border-color: #ffc400; color: #1a1a1a; }
 .gm-grid { display: grid; gap: 14px; }
 .gm-all .gm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.gm-venue { --gm: #1487cf; min-width: 0; padding: 12px; border-radius: 16px; background: #100e22; border: 3px solid var(--gm); }
-.gm-venue.th-frida { --gm: #c4175e; } .gm-venue.th-kennedy { --gm: #1487cf; } .gm-venue.th-tobalaba { --gm: #c81e1e; }
+.gm-venue { --gm: #6240b8; min-width: 0; padding: 12px; border-radius: 16px; background: #100e22; border: 3px solid var(--gm); }
+.gm-venue.th-frida { --gm: #c4175e; } .gm-venue.th-kennedy { --gm: #6240b8; } .gm-venue.th-tobalaba { --gm: #c81e1e; }
 .gm-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 10px; }
 .gm-head > b { font-size: 1.4rem; }
 .gm-live { padding: 3px 10px; border-radius: 99px; background: #2a2744; font-size: .85rem; font-weight: 800; color: #b9b4d8; }
@@ -3071,7 +3071,7 @@ body.vert-in.per-on .vt-act { transform: scale(var(--per-k, .9)); transform-orig
 .cx-sub button { width: auto; margin: 0; padding: 9px 16px; border: 2px solid var(--cx-line); border-radius: 12px; background: #100e22; color: var(--cx-ink); font: 800 .95rem/1.2 inherit; font-family: inherit; box-shadow: none; cursor: pointer; }
 .cx-sub button.on { background: #ffc400; border-color: #ffc400; color: #1a1407; }
 .cx-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
-.cx-card { --gm: #1487cf; min-width: 0; display: grid; gap: 10px; padding: 14px; border-radius: 16px; background: #100e22; border: 3px solid var(--gm); }
+.cx-card { --gm: #6240b8; min-width: 0; display: grid; gap: 10px; padding: 14px; border-radius: 16px; background: #100e22; border: 3px solid var(--gm); }
 .cx-card.th-frida { --gm: #c4175e; } .cx-card.th-tobalaba { --gm: #c81e1e; }
 .cx-head { display: grid; gap: 2px; } .cx-head b { font-size: 1.25rem; font-weight: 900; } .cx-head small { color: var(--cx-ink2); font-size: .78rem; line-height: 1.3; }
 .cx-hero { display: flex; align-items: baseline; gap: 10px; } .cx-hero b { font-size: 3.2rem; font-weight: 900; line-height: 1; color: var(--cx-ink); font-variant-numeric: tabular-nums; } .cx-hero span { color: var(--cx-ink2); font-weight: 700; }
@@ -3095,11 +3095,11 @@ body.vert-in.per-on .vt-act { transform: scale(var(--per-k, .9)); transform-orig
 .gm-con table { width: 100%; border-collapse: collapse; font-size: .84rem; font-variant-numeric: tabular-nums; }
 .gm-con th, .gm-con td { padding: 6px 8px; border-bottom: 1px solid var(--cx-line); text-align: right; white-space: nowrap; color: var(--cx-ink); }
 .gm-con th { color: var(--cx-ink2); font-weight: 700; } .gm-con th:first-child, .gm-con td:first-child, .cx-reg th:nth-child(2), .cx-reg td:nth-child(2) { text-align: left; }
-.cx-reg tbody tr td:nth-child(2) { border-left: 4px solid var(--gm, #1487cf); font-weight: 800; }
+.cx-reg tbody tr td:nth-child(2) { border-left: 4px solid var(--gm, #6240b8); font-weight: 800; }
 .cx-reghead { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 10px; } .cx-reghead p { margin: 0; color: var(--cx-ink2); font-size: .86rem; line-height: 1.4; } .cx-reghead .btn { flex: none; }
 .cx-scroll { overflow-x: auto; }
 @media (max-width: 1000px) { .cx-grid { grid-template-columns: 1fr; } .cx-reghead { flex-direction: column; align-items: flex-start; } }
-.cx-reg tr.th-frida { --gm: #c4175e; } .cx-reg tr.th-kennedy { --gm: #1487cf; } .cx-reg tr.th-tobalaba { --gm: #c81e1e; }
+.cx-reg tr.th-frida { --gm: #c4175e; } .cx-reg tr.th-kennedy { --gm: #6240b8; } .cx-reg tr.th-tobalaba { --gm: #c81e1e; }
 /* con la pestaña «Conectados» son 6: en el teléfono cada pestaña ocupa lo que pide su nombre (así ninguno se corta) */
 @media (max-width: 700px) { .gm-nav .gm-tab { flex: 1 1 0; min-width: min-content; padding-left: 2px; padding-right: 2px; font-size: min(.72rem, 2.9vw); } .gm-nav { gap: 3px; } }
 /* y entre el teléfono y el computador (tabletas de pie), la hora baja a su propia línea para que quepan las 6 */
@@ -3113,7 +3113,7 @@ body.vert-in.per-on .vt-act { transform: scale(var(--per-k, .9)); transform-orig
 .cl-top span { flex: 1; color: var(--cx-ink2); font-size: .86rem; } .cl-top .btn { flex: none; }
 .cl-grid { display: grid; grid-template-columns: minmax(210px, 280px) minmax(0, 1fr); gap: 14px; align-items: start; }
 .cl-jor { display: grid; gap: 8px; max-height: calc(100vh - 170px); overflow-y: auto; }
-.cl-j { --gm: #1487cf; width: 100%; margin: 0; display: grid; gap: 2px; padding: 9px 12px; text-align: left; border: 2px solid var(--cx-line); border-left: 5px solid var(--gm); border-radius: 10px; background: #100e22; color: var(--cx-ink); font: inherit; box-shadow: none; cursor: pointer; }
+.cl-j { --gm: #6240b8; width: 100%; margin: 0; display: grid; gap: 2px; padding: 9px 12px; text-align: left; border: 2px solid var(--cx-line); border-left: 5px solid var(--gm); border-radius: 10px; background: #100e22; color: var(--cx-ink); font: inherit; box-shadow: none; cursor: pointer; }
 .cl-j.th-frida { --gm: #c4175e; } .cl-j.th-tobalaba { --gm: #c81e1e; }
 .cl-j.on { border-color: #ffc400; border-left-color: var(--gm); background: #1b1830; }
 .cl-j b { font-size: 1rem; font-weight: 900; } .cl-j span { font-size: .8rem; color: var(--cx-ink2); } .cl-j small { font-size: .74rem; color: var(--cx-ink2); opacity: .85; }
@@ -3190,7 +3190,7 @@ body.con-paso #ctl-reload-fixed { top: calc(var(--paso-h, 64px) + 20px); }
 /* «El último en pie» — versión de prueba (pedido de Cote, 23 nov). Tablero y pantalla de pie (#ep), GC de OBS (#epg),
    celular (#penpie) y panel del animador (#ep-ctl). */
 #ep { position: fixed; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; padding: 4vh 4vw 9vh; box-sizing: border-box; color: #fff; --ep: #e0338f; }
-#ep.th-kennedy, #epg.th-kennedy { --ep: #47b8e6; } #ep.th-tobalaba, #epg.th-tobalaba { --ep: #e5413a; }
+#ep.th-kennedy, #epg.th-kennedy { --ep: #7350c8; } #ep.th-tobalaba, #epg.th-tobalaba { --ep: #e5413a; }
 .ep-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 3vw; padding-bottom: 1.6vh; border-bottom: .4vh solid var(--ep); }
 .ep-top > b { font-size: 7vh; line-height: 1; font-weight: 900; text-transform: uppercase; }
 .ep-top > p { margin: 0; display: flex; gap: 2.4vw; }
@@ -3376,7 +3376,7 @@ body.con-paso #ctl-reload-fixed { top: calc(var(--paso-h, 64px) + 20px); }
   --d-right: #1f9d55; --d-wrong: #d63031;
   --gc-dots: radial-gradient(circle, rgba(255,255,255,.13) 0 .42vh, transparent .46vh) 0 0 / 4.2vh 4.2vh, radial-gradient(circle, rgba(255,255,255,.13) 0 .42vh, transparent .46vh) 2.1vh 2.1vh / 4.2vh 4.2vh;
   color: #fff; font-family: "Source Sans 3", "Source Sans Pro", "Segoe UI", system-ui, sans-serif; }
-#df.th-kennedy, #dg.th-kennedy { --gc-pink: #1a3fb8; --gc-shade: rgba(3, 12, 60, .65); --k-tag: #0a1238; --k-next: #0f1d5c; --gc-yellow: #e6b445; }
+#df.th-kennedy, #dg.th-kennedy { --gc-pink: #4a2d9e; --gc-shade: rgba(25, 8, 60, .65); --k-tag: #1a0f3d; --k-next: #2a1a66; --gc-yellow: #e6b445; }
 #df.th-tobalaba, #dg.th-tobalaba { --gc-pink: #5b2a86; --gc-shade: rgba(30, 6, 50, .65); --k-tag: #d1345b; --k-next: #2a1440; --gc-yellow: #f0c14b; }
 /* Tablero */
 #df { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: minmax(0, 1fr) 30vw; grid-template-rows: 11vh minmax(0, 1fr); gap: 2.6vh 2vw; padding: 3vh 2.4vw; overflow: hidden; }
@@ -4227,7 +4227,7 @@ body.anim #rosco-ctl .w-flow .w-show.w-opt { background: var(--an-opt); }
    de pie (#cr), GC de OBS (#crg, el centro queda libre para la cámara), celular (#pcarrera) y panel (#cr-ctl).
    Línea de la marca: noche, foco dorado, letras de krbstage.cl. */
 #cr, #crg { position: fixed; left: 0; top: 0; right: 0; bottom: 0; color: #fff; --crl: #e0338f; font-family: var(--t-txt, 'Manrope', sans-serif); }
-#cr.th-kennedy, #crg.th-kennedy { --crl: #47b8e6; } #cr.th-tobalaba, #crg.th-tobalaba { --crl: #e5413a; }
+#cr.th-kennedy, #crg.th-kennedy { --crl: #7350c8; } #cr.th-tobalaba, #crg.th-tobalaba { --crl: #e5413a; }
 .cr-bg, .cr-fx { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 .cr-in { position: absolute; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 #cr .cr-in { gap: 1.6vh; }

@@ -153,7 +153,7 @@
      aspect-ratio, min(), clamp(), variables, color-mix ni clip-path (los cortes en diagonal son triángulos hechos con
      bordes); los colores van escritos directo y los del local se repiten por local (.th-kennedy, .th-frida, .th-tobalaba).
      Colores: noche #0c0b12, tarima #15131e, líneas #2a2636, texto #f3eee6, tenue #a59fb0, foco #f4bf5a;
-     Kennedy #47b8e6 (texto encima #06131a), Frida #e0338f y Tobalaba #e5413a (texto encima blanco). */
+     Kennedy #7350c8, morado desde el 14 dic (texto encima blanco), Frida #e0338f y Tobalaba #e5413a (texto encima blanco). */
   #t2pre { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: hidden; opacity: 0; } /* hace cargar las letras nuevas al abrir la página */
   .t2 #t2pre b { font-family: "Big Shoulders Display", sans-serif; font-weight: 900; }
   .t2 #t2pre s { font-family: "Big Shoulders Display", sans-serif; font-weight: 800; }
@@ -171,7 +171,7 @@
   .t2, .t2 body { background: #07060c; color: #f3eee6; font-family: "Manrope", "Helvetica Neue", Helvetica, Arial, sans-serif; }
   .t2 #cv { background: #0c0b12; color: #f3eee6; }
   /* sin las líneas en diagonal (Cote, 25 y 26 nov: «la pantalla vertical todavía sigue mostrando las líneas en diagonal») */
-  .t2 #cv.th-kennedy { background: #0c0b12; background: radial-gradient(circle at 20% 10%, rgba(71, 184, 230, .46) 0, rgba(71, 184, 230, 0) 48%), radial-gradient(circle at 86% 94%, rgba(244, 191, 90, .22) 0, rgba(244, 191, 90, 0) 42%), linear-gradient(160deg, #15131e, #0c0b12 55%, #07060c); }
+  .t2 #cv.th-kennedy { background: #0c0b12; background: radial-gradient(circle at 20% 10%, rgba(115, 80, 200, .46) 0, rgba(115, 80, 200, 0) 48%), radial-gradient(circle at 86% 94%, rgba(244, 191, 90, .22) 0, rgba(244, 191, 90, 0) 42%), linear-gradient(160deg, #15131e, #0c0b12 55%, #07060c); }
   .t2 #cv.th-frida { background: #0c0b12; background: radial-gradient(circle at 20% 10%, rgba(224, 51, 143, .46) 0, rgba(224, 51, 143, 0) 48%), radial-gradient(circle at 86% 94%, rgba(244, 191, 90, .22) 0, rgba(244, 191, 90, 0) 42%), linear-gradient(160deg, #15131e, #0c0b12 55%, #07060c); }
   .t2 #cv.th-tobalaba { background: #0c0b12; background: radial-gradient(circle at 20% 10%, rgba(229, 65, 58, .46) 0, rgba(229, 65, 58, 0) 48%), radial-gradient(circle at 86% 94%, rgba(244, 191, 90, .22) 0, rgba(244, 191, 90, 0) 42%), linear-gradient(160deg, #15131e, #0c0b12 55%, #07060c); }
   /* los logos van arriba, al centro (como en la propuesta); todo lo demás parte más abajo */
@@ -188,13 +188,13 @@
   .t2 .clock { font-family: "JetBrains Mono", Menlo, Consolas, "Courier New", monospace; font-size: 6.4rem; font-weight: 700; line-height: 1.25; color: #f4bf5a; }
   /* línea fina con degradado (color del local → foco) bajo cada encabezado */
   .t2 .lv-top::after, .t2 .kf-top::after, .t2 .g-title::after, .t2 .g-main::after, .t2 .gv-head::after { content: ""; display: block; height: .22rem; margin-top: 1.3rem; background: #f4bf5a; }
-  .t2 .th-kennedy .lv-top::after, .t2 .th-kennedy .kf-top::after, .t2 .th-kennedy .g-title::after, .t2 .th-kennedy .g-main::after, .t2 .th-kennedy .gv-head::after { background: linear-gradient(90deg, rgba(71, 184, 230, 0), #47b8e6 22%, #f4bf5a 78%, rgba(244, 191, 90, 0)); }
+  .t2 .th-kennedy .lv-top::after, .t2 .th-kennedy .kf-top::after, .t2 .th-kennedy .g-title::after, .t2 .th-kennedy .g-main::after, .t2 .th-kennedy .gv-head::after { background: linear-gradient(90deg, rgba(115, 80, 200, 0), #7350c8 22%, #f4bf5a 78%, rgba(244, 191, 90, 0)); }
   .t2 .th-frida .lv-top::after, .t2 .th-frida .kf-top::after, .t2 .th-frida .g-title::after, .t2 .th-frida .g-main::after, .t2 .th-frida .gv-head::after { background: linear-gradient(90deg, rgba(224, 51, 143, 0), #e0338f 22%, #f4bf5a 78%, rgba(244, 191, 90, 0)); }
   .t2 .th-tobalaba .lv-top::after, .t2 .th-tobalaba .kf-top::after, .t2 .th-tobalaba .g-title::after, .t2 .th-tobalaba .g-main::after, .t2 .th-tobalaba .gv-head::after { background: linear-gradient(90deg, rgba(229, 65, 58, 0), #e5413a 22%, #f4bf5a 78%, rgba(244, 191, 90, 0)); }
   /* etiquetas tipo «pestaña»: recuadro dorado (o del color del local) con el corte en diagonal hecho con un triángulo de bordes */
   .t2 .lv-slide h2, .t2 .kf-now small, .t2 .v-body .mid.gold, .t2 .r-win .g-sub, .t2 .g-tagw span { display: inline-block; position: relative; margin: 0 1.1em 0 0; padding: .45em .5em .45em .9em; background: #f4bf5a; color: #1a1407; font-family: "JetBrains Mono", Menlo, Consolas, "Courier New", monospace; font-size: 1.8rem; font-weight: 700; line-height: 1.2; letter-spacing: .16em; text-transform: uppercase; text-align: left; white-space: nowrap; }
   .t2 .lv-slide h2::after, .t2 .kf-now small::after, .t2 .v-body .mid.gold::after, .t2 .r-win .g-sub::after, .t2 .g-tagw span::after { content: ""; position: absolute; left: 100%; top: 0; width: 0; height: 0; margin-left: -1px; border-top: 2.1em solid #f4bf5a; border-right: 1.1em solid transparent; }
-  .t2 .th-kennedy .kf-now small { background: #47b8e6; color: #06131a; } .t2 .th-kennedy .kf-now small::after { border-top-color: #47b8e6; }
+  .t2 .th-kennedy .kf-now small { background: #7350c8; color: #fff; } .t2 .th-kennedy .kf-now small::after { border-top-color: #7350c8; }
   .t2 .th-frida .kf-now small { background: #e0338f; color: #fff; } .t2 .th-frida .kf-now small::after { border-top-color: #e0338f; }
   .t2 .th-tobalaba .kf-now small { background: #e5413a; color: #fff; } .t2 .th-tobalaba .kf-now small::after { border-top-color: #e5413a; }
   /* el QR: recuadro blanco a todo el ancho, con la frase al lado */
@@ -218,7 +218,7 @@
   .t2 #lvin { -webkit-animation: pv2entra .5s ease-out both; animation: pv2entra .5s ease-out both; }
   .t2 .lv-slide h2 { margin-bottom: .9em; font-size: 1.8em; }
   .t2 .lv-now { margin: 0 0 1.2em; padding: 1.5em 1.7em 1.7em; text-align: left; background: #15131e; background: rgba(21, 19, 30, .88); border-left: .5em solid #2a2636; }
-  .t2 .th-kennedy h2 + .lv-now { border-left-color: #47b8e6; background: #1b3340; background: linear-gradient(135deg, rgba(71, 184, 230, .36), rgba(21, 19, 30, .9) 72%); }
+  .t2 .th-kennedy h2 + .lv-now { border-left-color: #7350c8; background: #2a1f48; background: linear-gradient(135deg, rgba(115, 80, 200, .36), rgba(21, 19, 30, .9) 72%); }
   .t2 .th-frida h2 + .lv-now { border-left-color: #e0338f; background: #3a1730; background: linear-gradient(135deg, rgba(224, 51, 143, .36), rgba(21, 19, 30, .9) 72%); }
   .t2 .th-tobalaba h2 + .lv-now { border-left-color: #e5413a; background: #3a1a1c; background: linear-gradient(135deg, rgba(229, 65, 58, .36), rgba(21, 19, 30, .9) 72%); }
   .t2 .lv-now small { font-family: "JetBrains Mono", Menlo, Consolas, "Courier New", monospace; font-size: 1.6em; font-weight: 700; letter-spacing: .18em; color: #f4bf5a; }
@@ -241,7 +241,7 @@
   .t2 .lv-hours li em { display: table-cell; min-width: 0; margin: 0; padding-right: .8em; vertical-align: middle; white-space: nowrap; font-family: "JetBrains Mono", Menlo, Consolas, "Courier New", monospace; font-size: 2em; font-weight: 700; color: #f4bf5a; }
   .t2 .lv-hours li b { display: table-cell; width: 100%; vertical-align: middle; }
   .t2 .lv-week li em { display: block; min-width: 0; margin: 0 0 .3em; font-family: "JetBrains Mono", Menlo, Consolas, "Courier New", monospace; font-size: 1.5em; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #f4bf5a; }
-  .t2 .th-kennedy .lv-hours li.on, .t2 .th-kennedy .lv-week li.on { border-left-color: #47b8e6; background: #1b3340; background: linear-gradient(90deg, rgba(71, 184, 230, .34), rgba(21, 19, 30, .88) 72%); }
+  .t2 .th-kennedy .lv-hours li.on, .t2 .th-kennedy .lv-week li.on { border-left-color: #7350c8; background: #2a1f48; background: linear-gradient(90deg, rgba(115, 80, 200, .34), rgba(21, 19, 30, .88) 72%); }
   .t2 .th-frida .lv-hours li.on, .t2 .th-frida .lv-week li.on { border-left-color: #e0338f; background: #3a1730; background: linear-gradient(90deg, rgba(224, 51, 143, .34), rgba(21, 19, 30, .88) 72%); }
   .t2 .th-tobalaba .lv-hours li.on, .t2 .th-tobalaba .lv-week li.on { border-left-color: #e5413a; background: #3a1a1c; background: linear-gradient(90deg, rgba(229, 65, 58, .34), rgba(21, 19, 30, .88) 72%); }
   .t2 .lv-flyer img { border-radius: 0; border: .12rem solid #2a2636; }
@@ -254,7 +254,7 @@
   .t2 .kf-top b { font-family: "Big Shoulders Display", "Arial Narrow", "HelveticaNeue-CondensedBold", "Roboto Condensed", sans-serif-condensed, Impact, sans-serif; font-weight: 900; line-height: 1; letter-spacing: .005em; text-transform: uppercase; }
   .t2 .kf-top .g-sub { display: block; margin-top: .5rem; font-size: 1.7rem; letter-spacing: .24em; }
   .t2 .kf-now { top: 21rem; height: auto; padding: 1.8rem 2rem 2rem; text-align: left; border: 0; border-left: .5rem solid #2a2636; }
-  .t2 .th-kennedy .kf-now { border-left-color: #47b8e6; background: #1b3340; background: linear-gradient(135deg, rgba(71, 184, 230, .4), rgba(21, 19, 30, .92) 72%); }
+  .t2 .th-kennedy .kf-now { border-left-color: #7350c8; background: #2a1f48; background: linear-gradient(135deg, rgba(115, 80, 200, .4), rgba(21, 19, 30, .92) 72%); }
   .t2 .th-frida .kf-now { border-left-color: #e0338f; background: #3a1730; background: linear-gradient(135deg, rgba(224, 51, 143, .4), rgba(21, 19, 30, .92) 72%); }
   .t2 .th-tobalaba .kf-now { border-left-color: #e5413a; background: #3a1a1c; background: linear-gradient(135deg, rgba(229, 65, 58, .4), rgba(21, 19, 30, .92) 72%); }
   .t2 .kf-now small { font-size: 1.7rem; }
@@ -282,7 +282,7 @@
   /* filas (ranking, listas, casilleros) */
   .t2 .rows li { position: relative; margin: 0 0 .2em; padding: .3em .42em; border-radius: 0; background: #15131e; background: rgba(21, 19, 30, .88); border: .12rem solid #2a2636; border-left: .5rem solid #2a2636; font-family: "Big Shoulders Display", "Arial Narrow", "HelveticaNeue-CondensedBold", "Roboto Condensed", sans-serif-condensed, Impact, sans-serif; font-size: 3.4rem; font-weight: 800; line-height: 1.05; letter-spacing: .01em; text-transform: uppercase; white-space: normal; overflow: visible; }
   .t2 .rows li.top { font-size: 3.9rem; }
-  .t2 .th-kennedy .rows li.top { border-left-color: #47b8e6; } .t2 .th-frida .rows li.top { border-left-color: #e0338f; } .t2 .th-tobalaba .rows li.top { border-left-color: #e5413a; }
+  .t2 .th-kennedy .rows li.top { border-left-color: #7350c8; } .t2 .th-frida .rows li.top { border-left-color: #e0338f; } .t2 .th-tobalaba .rows li.top { border-left-color: #e5413a; }
   .t2 .rows li em { width: 3.4em; font-family: "JetBrains Mono", Menlo, Consolas, "Courier New", monospace; font-size: .62em; color: #f4bf5a; text-indent: 0; vertical-align: .14em; }
   .t2 .rows li i { font-family: "JetBrains Mono", Menlo, Consolas, "Courier New", monospace; font-size: .8em; color: #f4bf5a; text-indent: 0; }
   .t2 .rk li { padding-left: 2.56em; text-indent: -2.108em; } /* el nombre que no cabe sigue en otra línea, alineado con el nombre (nunca se corta) */
@@ -293,7 +293,7 @@
   .t2 .g-box .rows li, .t2 .g-box .rows li.top { font-size: 3em; }
   /* bingo */
   .t2 .ball { top: 21rem; width: 28rem; height: 28rem; margin-left: -14rem; border: 0; color: #0c0b12; background: #efeae0; background: radial-gradient(circle at 34% 28%, #fff, #e9e4da 58%, #b9b2a4); -webkit-animation: pv2bola .45s ease-out both; animation: pv2bola .45s ease-out both; }
-  .t2 .th-kennedy .ball { box-shadow: 0 0 0 1.5rem #47b8e6, 0 2rem 4rem 1rem rgba(0, 0, 0, .5); }
+  .t2 .th-kennedy .ball { box-shadow: 0 0 0 1.5rem #7350c8, 0 2rem 4rem 1rem rgba(0, 0, 0, .5); }
   .t2 .th-frida .ball { box-shadow: 0 0 0 1.5rem #e0338f, 0 2rem 4rem 1rem rgba(0, 0, 0, .5); }
   .t2 .th-tobalaba .ball { box-shadow: 0 0 0 1.5rem #e5413a, 0 2rem 4rem 1rem rgba(0, 0, 0, .5); }
   .t2 .ball small { height: 3.6rem; margin-top: 2.4rem; font-family: "JetBrains Mono", Menlo, Consolas, "Courier New", monospace; font-size: 3.4rem; line-height: 3.6rem; color: #55505f; }
@@ -352,7 +352,7 @@
   .t2 .rows li.bar, .t2 .rows li.bar.top { margin-bottom: .32em; padding: .5em .5em; font-size: 3.1rem; white-space: nowrap; overflow: hidden; }
   .t2 .rows li.bar i { font-size: .62em; line-height: 1.7; }
   .t2 .bar u { opacity: .6; }
-  .t2 .th-kennedy .bar u { background: #47b8e6 !important; } .t2 .th-frida .bar u { background: #e0338f !important; } .t2 .th-tobalaba .bar u { background: #e5413a !important; }
+  .t2 .th-kennedy .bar u { background: #7350c8 !important; } .t2 .th-frida .bar u { background: #e0338f !important; } .t2 .th-tobalaba .bar u { background: #e5413a !important; }
   .t2 .gi-art { top: 23.5rem !important; }
   .t2 .gi-art div { width: 33rem !important; }
   .t2 #pvlines { top: 46.5rem !important; bottom: 23rem !important; }
