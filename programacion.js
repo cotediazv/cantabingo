@@ -1732,7 +1732,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, alEnviarGl
     if (b.hoja != null) {
       const u = String(b.hoja || '').trim();
       if (u && !hojaId(u)) return fail(res, 400, 'Pega el link de la planilla de Google (empieza con https://docs.google.com/spreadsheets/d/…)');
-      P.tv.hoja = u; hojaCache.a = 0; hojaCache.am = 0; hojaCache.error = '';
+      P.tv.hoja = u; hojaCache.a = 0; hojaCache.am = 0; hojaCache.error = ''; hojaCache.qm = hojaCache.qr = null; hojaCache.leida = '';
     }
     if (b.nuevaClave) P.tv.clave = crypto.randomBytes(12).toString('hex');
     save(); res.json({ ok: true, url: tvUrl(req), hoja: P.tv.hoja || '' });
@@ -1803,13 +1803,25 @@ module.exports = function programacion({ app, dir, glosaShows = null, alEnviarGl
       hojaCache.errorR = ag || zo ? '' : 'La planilla no tiene las pestañas «Agenda» y «Zonas»';
     } catch (e) { hojaCache.errorR = clean(e && e.message, 200) || 'No pude leer la planilla'; }
   }
+  // Una sola lectura de cada cosa a la vez y la tele no espera a Google más de 1,2 s (mantención del 14 dic, Code 0: «detectar
+  // cada lugar donde funciona lento»): medido con Google tardando 8 s, cada pedido de la tele esperaba 8 s y se juntaban
+  // hasta 5 lecturas de la planilla a la vez. Ahora, si Google tarda, la tele recibe lo último leído y lo nuevo llega en
+  // su pregunta siguiente (2 s después). La primera lectura sí se espera entera.
+  const ESPERA_TV = 1200;
   async function hojaTv() {
     const id = hojaId(P.tv.hoja);
     if (!id) return { agenda: [], zonas: [] };
     const ahora = Date.now(); const tareas = [];
-    if (ahora - hojaCache.am >= MOSTRAR_MS) { hojaCache.am = ahora; tareas.push(leerMostrarTv(id)); }
-    if (ahora - hojaCache.a >= 20e3) { hojaCache.a = ahora; tareas.push(leerRestoTv(id)); }
-    if (tareas.length) await Promise.all(tareas);
+    const una = (k, f) => { const q = hojaCache[k] = f().finally(() => { if (hojaCache[k] === q) hojaCache[k] = null; }); return q; };
+    if (hojaCache.qm) tareas.push(hojaCache.qm);
+    else if (ahora - hojaCache.am >= MOSTRAR_MS) { hojaCache.am = ahora; tareas.push(una('qm', () => leerMostrarTv(id))); }
+    if (hojaCache.qr) tareas.push(hojaCache.qr);
+    else if (ahora - hojaCache.a >= 20e3) { hojaCache.a = ahora; tareas.push(una('qr', () => leerRestoTv(id))); }
+    if (tareas.length) {
+      const todas = Promise.all(tareas);
+      if (hojaCache.leida === id) await Promise.race([todas, new Promise((r) => { setTimeout(r, ESPERA_TV).unref?.(); })]);
+      else { await todas; hojaCache.leida = id; }
+    }
     hojaCache.error = hojaCache.errorR || hojaCache.errorM || '';
     return hojaCache;
   }
