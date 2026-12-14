@@ -43,7 +43,7 @@ canvas{position:absolute;inset:0}
 .horas div.sh{background:color-mix(in srgb,var(--foco) 14%,var(--tarima))}
 .horas div.sh strong{color:var(--foco)}
 .lugar{margin-top:auto;padding-top:var(--g4);font-family:var(--mono);font-size:24px;letter-spacing:.12em;text-transform:uppercase;color:var(--texto);text-align:center}
-.lugar span{color:var(--c)}
+.lugar span{color:var(--ct,var(--c))} /* Mercado Kennedy en morado #7350c8 y su texto sobre fondo oscuro en morado claro #a58bf0 (Cote por Code 0, 14 dic) */
 /* franja de logos, como abajo en los tableros */
 .pie{margin-top:40px;display:flex;align-items:stretch;justify-content:center;gap:34px}
 .pie .col{display:flex;flex-direction:column;align-items:center;gap:12px}
@@ -165,13 +165,13 @@ canvas{position:absolute;inset:0}
 </div>
 <script>
 const Q=new URLSearchParams(location.search);
-const LOC={kennedy:{c:'#47b8e6',onc:'#06131a',n:'Mercado Kennedy',logo:'logo-kennedy.png',h:'48px',ig:'@krbstage',igLoc:'@mercadokennedy_'},
+const LOC={kennedy:{c:'#7350c8',onc:'#ffffff',ct:'#a58bf0',n:'Mercado Kennedy',logo:'logo-kennedy.png',h:'48px',ig:'@krbstage',igLoc:'@mercadokennedy_'},
   frida:{c:'#e0338f',onc:'#fff',n:'Frida Kahlo',logo:'logo-frida.png',h:'72px',ig:'@krbstage4'},
   tobalaba:{c:'#e5413a',onc:'#fff',n:'Tobalaba',tag:'Mallplaza Tobalaba',logoArriba:true,solo:true,ig:'@krbstage3'}};
 const L=LOC[Q.get('l')||'kennedy'];
 const story=Q.get('f')==='historia';const H=story?1920:1350;
 const set=(k,v)=>document.documentElement.style.setProperty(k,v);
-set('--H',H+'px');document.body.classList.add(story?'alta':'baja');set('--c',L.c);set('--onc',L.onc);set('--logoh',L.h);
+set('--H',H+'px');document.body.classList.add(story?'alta':'baja');set('--c',L.c);set('--ct',L.ct||L.c);set('--onc',L.onc);set('--logoh',L.h);
 set('--pad',story?'150px':'60px');set('--g1',story?'44px':'30px');set('--g2',story?'34px':'22px');set('--g3',story?'34px':'22px');set('--g4',story?'40px':'20px');
 set('--fh',story?'760px':'446px');
 document.getElementById('fecha').innerHTML=Q.get('fecha')||'';
