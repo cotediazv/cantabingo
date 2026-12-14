@@ -217,6 +217,27 @@
   .t2 .lv-slide { text-align: left; }
   .t2 #lvin { -webkit-animation: pv2entra .5s ease-out both; animation: pv2entra .5s ease-out both; }
   .t2 .lv-slide h2 { margin-bottom: .9em; font-size: 1.8em; }
+  /* La semana y la cartelera del mes como una suma de GC (Cote, 14 dic): cada día un GC chico con la fecha en el color del
+     local, el nombre y la miniatura con su haz a la derecha (colores escritos por local, sin color-mix: Chrome antiguo) */
+  .t2 .lvg-list { margin: 0; padding: 0; list-style: none; }
+  .t2 .lvg { position: relative; display: -webkit-box; display: -webkit-flex; display: flex; -webkit-align-items: stretch; align-items: stretch; min-height: 6.6em; margin: 0 0 .7em; overflow: hidden; background: #15131e; border-bottom: .28em solid #2a2636; }
+  .t2 .th-kennedy .lvg { background: linear-gradient(90deg, #3a2b66, #15131e 70%); border-bottom-color: #7350c8; }
+  .t2 .th-frida .lvg { background: linear-gradient(90deg, #5a1a44, #15131e 70%); border-bottom-color: #e0338f; }
+  .t2 .th-tobalaba .lvg { background: linear-gradient(90deg, #5a1e22, #15131e 70%); border-bottom-color: #e5413a; }
+  .t2 .lvg.on { box-shadow: inset 0 0 0 .3em #f4bf5a; }
+  .t2 .lvg-dia { -webkit-flex: none; flex: none; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; width: 4.6em; padding: 0 .8em 0 .4em; background: #2a2636; color: #fff;
+    -webkit-clip-path: polygon(0 0, 100% 0, calc(100% - .6em) 100%, 0 100%); clip-path: polygon(0 0, 100% 0, calc(100% - .6em) 100%, 0 100%);
+    font-family: "Big Shoulders Display", "Arial Narrow", "HelveticaNeue-CondensedBold", "Roboto Condensed", sans-serif-condensed, Impact, sans-serif; font-size: 2.1em; font-weight: 900; font-style: normal; line-height: 1; text-transform: uppercase; text-align: center; }
+  .t2 .th-kennedy .lvg-dia { background: #7350c8; } .t2 .th-frida .lvg-dia { background: #e0338f; } .t2 .th-tobalaba .lvg-dia { background: #e5413a; }
+  .t2 .lvg-txt { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; -webkit-align-items: center; align-items: center; text-align: center; padding: .6em 1em; }
+  .t2 .lvg-txt small { font-family: "JetBrains Mono", Menlo, Consolas, "Courier New", monospace; font-size: 1.1em; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: #f4bf5a; }
+  .t2 .lvg-txt b { display: block; margin: .08em 0; font-family: "Big Shoulders Display", "Arial Narrow", "HelveticaNeue-CondensedBold", "Roboto Condensed", sans-serif-condensed, Impact, sans-serif; font-size: 2.8em; font-weight: 900; line-height: 1; text-transform: uppercase; color: #f3eee6; }
+  .t2 .lvg-txt i { font-family: "JetBrains Mono", Menlo, Consolas, "Courier New", monospace; font-size: 1em; font-weight: 700; font-style: normal; letter-spacing: .2em; text-transform: uppercase; color: #f4bf5a; }
+  .t2 .lvg-foto { position: relative; -webkit-flex: none; flex: none; width: 10em; overflow: hidden; -webkit-clip-path: polygon(2em 0, 100% 0, 100% 100%, 0 100%); clip-path: polygon(2em 0, 100% 0, 100% 100%, 0 100%); background: #2a2636; }
+  .t2 .th-kennedy .lvg-foto { background: linear-gradient(100deg, #4a357f, #1c1530 70%); } .t2 .th-frida .lvg-foto { background: linear-gradient(100deg, #8a2462, #2a0f22 70%); } .t2 .th-tobalaba .lvg-foto { background: linear-gradient(100deg, #8c2a28, #2a1112 70%); }
+  .t2 .lvg-foto:before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: .45em; margin-left: 1.75em; background: #f4bf5a; -webkit-transform: skewX(-17deg); transform: skewX(-17deg); -webkit-transform-origin: 0 100%; transform-origin: 0 100%; z-index: 2; }
+  .t2 .lvg-img { position: absolute; left: 56%; top: 8%; height: 140%; width: auto; max-width: none; -webkit-transform: translateX(-50%); transform: translateX(-50%); z-index: 1; }
+  .t2 .lvg-haz { position: absolute; top: -10%; left: 18%; width: 130%; height: 150%; opacity: .85; }
   .t2 .lv-now { margin: 0 0 1.2em; padding: 1.5em 1.7em 1.7em; text-align: left; background: #15131e; background: rgba(21, 19, 30, .88); border-left: .5em solid #2a2636; }
   .t2 .th-kennedy h2 + .lv-now { border-left-color: #7350c8; background: #2a1f48; background: linear-gradient(135deg, rgba(115, 80, 200, .36), rgba(21, 19, 30, .9) 72%); }
   .t2 .th-frida h2 + .lv-now { border-left-color: #e0338f; background: #3a1730; background: linear-gradient(135deg, rgba(224, 51, 143, .36), rgba(21, 19, 30, .9) 72%); }
@@ -641,6 +662,21 @@
     get('/api/light?local=' + VENUE, function (l) { lightUrl = l && l.id && !l.salaHoy ? origin() + '/#/l/' + l.id : origin() + '/#/jugar'; cb(lightUrl); });
   }
 
+  // Un día como GC chico (Cote, 14 dic), como el GC en vivo: la fecha en la etiqueta del color del local; «Tributo a / Doble
+  // de», el nombre y el artista; a la derecha la miniatura del show con su haz (la misma foto del GC; sin foto, sin panel)
+  function lvGc(d, fecha, on) {
+    var t = String(d.solo || d.show || '').replace(/^\s+|\s+$/g, '');
+    var by = ''; var m = t.match(/\(([^()]+)\)\s*$/);
+    if (m) { by = m[1]; t = t.slice(0, t.lastIndexOf('(')).replace(/\s+$/, ''); }
+    var kind = ''; var k = t.match(/^(BANDA TRIBUTO A|TRIBUTO A|DOBLE DE)\s+/i);
+    if (k) { kind = k[1]; t = t.slice(k[0].length); }
+    if (!t) t = (d.hours && d.hours[0] && d.hours[0].label) || '';
+    var foto = d.foto || '';
+    if (/\/foto\/juegos[._]/.test(foto) && !kind && !by) { kind = 'Juegos interactivos'; by = 'con Gonzalo de Santa María'; }
+    var recorte = /\.(png|webp)(\?|$)/i.test(foto);
+    var f = foto ? '<span class="lvg-foto">' + (recorte ? '<img class="lvg-haz" src="/gc-vivo/haz-' + h(VENUE) + '.png" alt="" onerror="this.parentNode.removeChild(this)">' : '') + '<img class="lvg-img" src="' + h(foto) + '" alt="" onerror="this.parentNode.parentNode.removeChild(this.parentNode)"></span>' : '';
+    return '<li class="lvg' + (on ? ' on' : '') + (f ? ' lvg-con-foto' : '') + '"><em class="lvg-dia">' + h(fecha) + '</em><span class="lvg-txt">' + (kind ? '<small>' + h(cap(kind)) + '</small>' : '') + '<b>' + h(cap(t)) + '</b>' + (by ? '<i>' + h(cap(by)) + '</i>' : '') + '</span>' + f + '</li>';
+  }
   // Información del local (como el fondo vertical de la sala light): lo de esta noche, un recuadro que va cambiando y el QR
   function viewInfo(focus) {
     var cart = null; var kar = null; var idx = 0; var mySeq = viewSeq; var flyers = [];
@@ -685,12 +721,23 @@
         for (i = 0; i < blocks.length; i++) hs += '<li class="' + (cart.current && cart.current.time === blocks[i].time ? 'on' : '') + '"><em>' + h(blocks[i].time) + '</em><b>' + h(cap(blocks[i].label)) + '</b></li>';
         out.push(hs + '</ul>');
       }
-      if (week.length) {
+      // Con el diseño nuevo, la semana y la cartelera del mes van como una suma de GC: cada día un GC chico con su miniatura
+      // y el color del local (Cote, 14 dic: «debería aparecer como el GC… con la miniatura, ponerle más color» y «la
+      // cartelera del mes tiene que verse como una suma de GC»)
+      if (T2 && week.length) {
+        var wg = '<h2>📅 Esta semana</h2><ul class="lvg-list">';
+        for (i = 0; i < week.length && i < 7; i++) wg += lvGc(week[i], day(week[i].day) + ' ' + week[i].date, week[i].today);
+        out.push(wg + '</ul>');
+      } else if (week.length) {
         var ws = '<h2>📅 Esta semana</h2><ul class="lv-week">';
         for (i = 0; i < week.length && i < 7; i++) ws += '<li class="' + (week[i].today ? 'on' : '') + '"><em>' + h(day(week[i].day)) + ' ' + h(week[i].date) + '</em><b>' + (week[i].show ? showHtml(week[i].show) : h(cap(((week[i].hours || [])[0] || {}).label || ''))) + '</b></li>';
         out.push(ws + '</ul>');
       }
-      if (month.length) {
+      if (T2 && month.length) {
+        var mg = '<h2>🗓️ Cartelera del mes</h2><ul class="lvg-list">';
+        for (i = 0; i < month.length && i < 6; i++) mg += lvGc(month[i], cap(month[i].day), false);
+        out.push(mg + '</ul>');
+      } else if (month.length) {
         var ms = '<h2>🗓️ Cartelera del mes</h2><ul class="lv-week">';
         for (i = 0; i < month.length && i < 6; i++) ms += '<li><em>' + h(cap(month[i].day)) + '</em><b>' + showHtml(month[i].show) + '</b></li>';
         out.push(ms + '</ul>');
@@ -1139,7 +1186,7 @@
       }
       var show = st.show;
       if (show === 'light') show = { karaoke: st.karaokeNow ? 'karaoke' : 'light-kar', qr: 'light-qr', show: 'light-show' }[st.lightStage] || 'light';
-      var want = show === 'video' ? (ver ? 'video' : 'logo') : show === 'light' ? 'info' : show === 'light-qr' ? 'info-qr' : show === 'light-show' ? 'info-show' : show === 'light-kar' ? 'info-kar' : show === 'karaoke' ? 'karaoke' : !st.activity ? (ver ? 'video' : 'logo') : 'sala';
+      var want = show === 'video' ? (ver ? 'video' : 'logo') : show === 'light' ? 'info' : show === 'light-qr' ? 'info-qr' : show === 'light-show' || show === 'light-h' ? 'info-show' : show === 'light-kar' ? 'info-kar' : show === 'karaoke' ? 'karaoke' : !st.activity ? (ver ? 'video' : 'logo') : 'sala';
       if (want !== cur) go(want);
       eUrl = eTest || st.emision || '';
       stCuadro = st.cuadro || 0; stPlanB = !!st.planB; stSoloA = !!st.soloA; stEmiVivo = !!st.emisorVivo;
