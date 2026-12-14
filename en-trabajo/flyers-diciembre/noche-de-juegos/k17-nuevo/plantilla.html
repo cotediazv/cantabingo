@@ -37,7 +37,8 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:var(--noche);c
 .titulo .con span{color:var(--texto)}
 .hueco{-webkit-text-stroke:3px var(--texto);color:transparent!important}
 /* Gonzalo */
-.gz{position:absolute;z-index:6;-webkit-mask:linear-gradient(180deg,#000 0,#000 var(--mk,78%),transparent 99%);mask:linear-gradient(180deg,#000 0,#000 var(--mk,78%),transparent 99%)}
+.contra{position:absolute;z-index:5;border-radius:50%;background:radial-gradient(circle,rgba(190,168,245,.85) 0,rgba(140,105,225,.6) 22%,rgba(115,80,200,.32) 45%,transparent 70%)}
+.gz{position:absolute;z-index:6;filter:drop-shadow(0 0 26px rgba(115,80,200,.6));-webkit-mask:linear-gradient(180deg,#000 0,#000 var(--mk,78%),transparent 99%);mask:linear-gradient(180deg,#000 0,#000 var(--mk,78%),transparent 99%)}
 /* fichas de juegos con pantalla real */
 .grid{position:absolute;z-index:7;display:grid;gap:14px}
 .fi{position:relative;background:var(--tarima);clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%)}
@@ -82,7 +83,9 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:var(--noche);c
 <script>
 const Q=new URLSearchParams(location.search),O=Q.get('o')||'a',F=Q.get('f')||'post',H=F==='historia'?1920:1350,HI=F==='historia';
 document.documentElement.style.setProperty('--H',H+'px');
-const G='../../fotos-trabajo/gonzalo-recorte.png';
+const G='../../fotos-trabajo/gonzalo-apunta-recorte.png',GR=571/1065;
+// contraluz morado detrás de la cabeza y los hombros, para que la chaqueta negra no se pierda en el fondo
+const contra=(cx,cy,r)=>`<div class="contra" style="left:${cx-r}px;top:${cy-r}px;width:${2*r}px;height:${2*r}px"></div>`;
 const J=[['bingo','Bingo'],['rosko','El Rosko'],['festival','El Festival'],['objeto','El objeto más extraño'],['ganador','¿Quién quiere ser ganador?'],['granpremio','El Gran Premio']];
 const tit=(top)=>`<div class="tit" style="--top:${top}px"><h2>Jueves <b>17</b> · Diciembre</h2><i></i><span class="tag">Mercado Kennedy</span></div>`;
 const horas=`<div class="horas"><div><small>Música</small><strong>19:00</strong></div><div><small>Previa</small><strong>20:00</strong></div><div class="sh"><small>Noche de juegos</small><strong>20:20</strong></div><div><small>Tributo</small><strong>21:00</strong></div><div><small>Karaoke</small><strong>22:00</strong></div></div>`;
@@ -95,12 +98,13 @@ let h='<div class="fondo"></div>';
 if(O==='a'){
   // A · «Los 6 juegos»: Gonzalo grande a la derecha sobre una franja morada en diagonal; título a la izquierda; grilla de 6 pantallas reales.
   document.documentElement.style.setProperty('--fx','74%');document.documentElement.style.setProperty('--fy',HI?'26%':'28%');
-  const gy=HI?250:168, gh=HI?860:600;
+  const gy=HI?230:150, gh=HI?1000:720, gw=gh*GR, gl=HI?520:590;
   h+=`<div class="banda" style="left:330px;top:${gy+gh*.30}px;width:1000px;height:${HI?220:160}px;transform:rotate(-14deg);transform-origin:0 0"></div>`;
   h+=`<div class="banda d" style="left:330px;top:${gy+gh*.30+(HI?232:170)}px;width:1000px;height:12px;transform:rotate(-14deg);transform-origin:0 0"></div>`;
   h+=confeti(HI?30:22,[560,gy-30,1050,gy+gh*.62],7);
   h+=tit(HI?110:58);
-  h+=`<img class="gz" src="${G}" style="left:${HI?420:450}px;top:${gy}px;height:${gh}px;--mk:78%">`;
+  h+=contra(gl+gw*.5,gy+gh*.24,HI?400:300);
+  h+=`<img class="gz" src="${G}" style="left:${gl}px;top:${gy}px;height:${gh}px;--mk:${HI?72:66}%">`;
   h+=`<div class="titulo" style="left:60px;top:${HI?270:168}px;font-size:${HI?190:150}px"><span class="a">Noche</span><span class="a">de</span><span class="b">juegos</span><span class="con">Con <span>Gonzalo de</span><br><span>Santa María</span></span></div>`;
   const gt=HI?1000:662;
   document.documentElement.style.setProperty('--nh',HI?'62px':'50px');document.documentElement.style.setProperty('--fn',HI?'27px':'24px');
@@ -119,8 +123,9 @@ if(O==='a'){
   [0,1,2].forEach((i,n)=>{h+=`<div class="pan${i===1?' o':''}" style="left:${40+n*10}px;top:${py+n*gap}px;width:${pw}px;transform:rotate(${-5+n*2.5}deg)"><img src="img/${J[i][0]}.jpg" alt=""><b>${J[i][1]}</b></div>`});
   [3,4,5].forEach((i,n)=>{h+=`<div class="pan dr${i===5?' o':''}" style="right:${40+n*10}px;top:${py+n*gap+(HI?30:20)}px;width:${pw}px;transform:rotate(${5-n*2.5}deg)"><img src="img/${J[i][0]}.jpg" alt=""><b>${J[i][1]}</b></div>`});
   document.documentElement.style.setProperty('--fp',HI?'30px':'26px');
-  const gh=HI?900:640;
-  h+=`<img class="gz" src="${G}" style="left:50%;top:${HI?600:420}px;height:${gh}px;transform:translateX(-52%);--mk:74%">`;
+  const gh=HI?1100:820, gw=gh*GR, gt2=HI?590:420;
+  h+=contra(540,gt2+gh*.22,HI?420:330);
+  h+=`<img class="gz" src="${G}" style="left:${540-gw*.5}px;top:${gt2}px;height:${gh}px;--mk:70%">`;
   h+=`<div class="titulo" style="left:0;right:0;top:${tt+(HI?360:300)}px;text-align:center"><span class="con" style="margin:0;font-size:${HI?28:24}px">Con <span>Gonzalo de Santa María</span></span></div>`;
   h+=abajo(HI?70:30);
 }
