@@ -505,6 +505,16 @@
   // del karaoke de la sala light (Karaoke: #/light-v/<local>/karaoke, y QR grande y lista: /qr); con los demás botones
   // (Información que va cambiando, Show, Cartelera, Nada) no hay QR. (La frase de krbstage.cl va en el celular, no aquí.)
   const QR_ONLY_KAR = { kennedy: true };
+  // Un día como GC chico (Cote, 14 dic): la fecha en la etiqueta del color del local; «Tributo a / Doble de», el nombre y el
+  // artista como en el GC en vivo; a la derecha la miniatura del show con su haz (la misma foto del GC; sin foto, sin panel)
+  const lvGc = (d, fecha, on, ven) => {
+    const p = window.gcVivo.parts(d.solo || d.show || '');
+    if (!p.name) p.name = (d.hours && d.hours[0] && d.hours[0].label) || '';
+    if (/\/foto\/juegos[._]/.test(d.foto || '') && !p.kind && !p.by) { p.kind = 'Juegos interactivos'; p.by = 'con Gonzalo de Santa María'; }
+    const recorte = /\.(png|webp)(\?|$)/i.test(d.foto || '');
+    const foto = d.foto ? `<span class="lvg-foto">${recorte ? '<img class="lvg-haz" src="/gc-vivo/haz-${esc(ven)}.png" alt="" onerror="this.remove()">' : ''}<img class="lvg-img" src="${esc(d.foto)}" alt="" onerror="this.parentNode.remove()"></span>` : '';
+    return `<li class="lvg${on ? ' on' : ''}${foto ? ' lvg-con-foto' : ''}"><em class="lvg-dia">${esc(fecha)}</em><span class="lvg-txt">${p.kind ? `<small>${esc(cap(p.kind))}</small>` : ''}<b>${esc(cap(p.name))}</b>${p.by ? `<i>${esc(cap(p.by))}</i>` : ''}</span>${foto}</li>`;
+  };
   views['light-v'] = async (local) => {
     const v = NAMES[local] ? local : 'kennedy';
     // #/light-v/<local>/qr: QR grande con los próximos en cantar · #/light-v/<local>/show: el show y lo de esta noche
@@ -549,8 +559,14 @@
       const nextDay = cart && !(cart.blocks || []).length && (cart.week || []).find((d) => !d.today && d.hours && d.hours.length);
       if (nextDay) out.push(`<h2>🕗 ${esc(day(nextDay.day))} ${nextDay.date}</h2>${nextDay.show ? `<div class="lv-now lv-next"><small>Show</small><b>${showHtml(nextDay.show)}</b></div>` : ''}<ul class="lv-hours">${nextDay.hours.map((b) => `<li><em>${esc(b.time)}</em><b>${esc(cap(b.label))}</b></li>`).join('')}</ul>`);
       if (cart && cart.blocks && cart.blocks.length) out.push(`<h2>🕗 Horarios de hoy</h2><ul class="lv-hours">${cart.blocks.map((b) => `<li class="${cart.current && cart.current.time === b.time ? 'on' : ''}"><em>${esc(b.time)}</em><b>${esc(cap(b.label))}</b></li>`).join('')}</ul>`);
-      if (cart && cart.week && cart.week.length) out.push(`<h2>📅 Esta semana</h2><ul class="lv-week">${cart.week.slice(0, 7).map((d) => `<li class="${d.today ? 'on' : ''}"><em>${esc(day(d.day))} ${d.date}</em><b>${d.show ? showHtml(d.show) : esc(cap((d.hours[0] || {}).label || ''))}</b></li>`).join('')}</ul>`);
-      if (cart && cart.month && cart.month.length) out.push(`<h2>🗓️ Cartelera del mes</h2><ul class="lv-week">${cart.month.slice(0, 6).map((d) => `<li><em>${esc(cap(d.day))}</em><b>${showHtml(d.show)}</b></li>`).join('')}</ul>`);
+      // Con el diseño nuevo, la semana y la cartelera del mes van como una suma de GC: cada día es un GC chico con su
+      // miniatura y el color del local (Cote, 14 dic: «debería aparecer como el GC… con la miniatura, ponerle más color» y
+      // «la cartelera del mes tiene que verse como una suma de GC»)
+      const gcs = document.documentElement.classList.contains('t2') && window.gcVivo;
+      if (cart && cart.week && cart.week.length) out.push(gcs ? `<h2>📅 Esta semana</h2><ul class="lvg-list">${cart.week.slice(0, 7).map((d) => lvGc(d, `${day(d.day)} ${d.date}`, d.today, v)).join('')}</ul>`
+        : `<h2>📅 Esta semana</h2><ul class="lv-week">${cart.week.slice(0, 7).map((d) => `<li class="${d.today ? 'on' : ''}"><em>${esc(day(d.day))} ${d.date}</em><b>${d.show ? showHtml(d.show) : esc(cap((d.hours[0] || {}).label || ''))}</b></li>`).join('')}</ul>`);
+      if (cart && cart.month && cart.month.length) out.push(gcs ? `<h2>🗓️ Cartelera del mes</h2><ul class="lvg-list">${cart.month.slice(0, 6).map((d) => lvGc(d, cap(d.day), false, v)).join('')}</ul>`
+        : `<h2>🗓️ Cartelera del mes</h2><ul class="lv-week">${cart.month.slice(0, 6).map((d) => `<li><em>${esc(cap(d.day))}</em><b>${showHtml(d.show)}</b></li>`).join('')}</ul>`);
       if (focus === 'show') {
         const keep = out.filter((x) => x.startsWith('<h2>⏱️') || x.startsWith('<h2>🕗'));
         if (cart && cart.show) keep.unshift(`<h2>⭐ El show de esta noche</h2><div class="lv-now"><b>${showHtml(cart.show)}</b></div>`);

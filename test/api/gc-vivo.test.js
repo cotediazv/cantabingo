@@ -36,6 +36,10 @@ test('GC en vivo: foto por fecha y local, fecha de la noche, miniatura y pantall
   assert.match(k.foto, /^\/gc-vivo\/foto\/2026-12-16_mercado-kennedy_tributo-a-bee-gees\.png\?v=\d+$/);
   assert.match(k.circ, /^\/gc-vivo\/circ\/2026-12-16_kennedy\.png\?v=\d+$/);
   assert.equal(k.showSolo, "TRIBUTO A BEE GEES (BG'S FEVER)");
+  // la semana y la cartelera del mes como una suma de GC en la vertical (Cote, 14 dic): cada día con su show y su foto
+  assert.match(k.week[0].foto, /2026-12-16_mercado-kennedy_tributo-a-bee-gees\.png/);
+  assert.equal(k.week[0].solo, "TRIBUTO A BEE GEES (BG'S FEVER)");
+  assert.match(k.month[0].foto, /2026-12-16_mercado-kennedy_tributo-a-bee-gees\.png/);
   const f = await srv.ok('GET', '/api/light/cartelera?local=frida');
   assert.match(f.foto, /2026-12-16_frida\.jpg/);
   assert.equal(f.circ, f.foto); // sin miniatura propia, la foto

@@ -205,6 +205,8 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     return { foto, circ: foto };
   };
   // Lo que ven pantallas y celulares: show de hoy, lo que viene esta noche y la semana
+  // La foto de un día de la semana o del mes: la del show; «Noche/Tarde de juegos (en <local>)» sin foto propia, la de Gonzalo
+  const fotoDia = (venue, show, n) => fotoNoche(venue, /^(NOCHE|TARDE) DE JUEGOS( EN .*)?$/.test(up(show)) ? 'NOCHE DE JUEGOS' : show, n).foto;
   async function cartelera(venue) {
     const g = await readGlosa(venue);
     const data = g.data;
@@ -222,13 +224,15 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
       const hours = hoursOf(data, n.dow, n, venue);
       const show = showOf(data, n, venue);
       if (!hours.length && !show) continue;
-      week.push({ day: DAYS[n.dow], date: n.d, month: n.m, today: i === 0, show, hours });
+      // solo y foto: el show sin «Noche de juegos +» y su foto del GC en vivo, para la semana como GC en la vertical (Cote, 14 dic)
+      week.push({ day: DAYS[n.dow], date: n.d, month: n.m, today: i === 0, show, hours, solo: soloShow(show), foto: fotoDia(venue, show, n) });
       if (i > 0) more++;
     }
     // Cartelera del mes (lo que queda desde hoy), para la pantalla vertical de la sala light
     const tm = tabFor(data, today.m);
     const month = tm ? (tm.cartelera || []).map((r) => ({ day: clean(r.dia, 20), date: Number((String(r.dia).match(/(\d+)\s*$/) || [])[1]) || 0, show: showName(r.show) })).map((r) => ({ ...r, show: conJuegos(venue, new Date(Date.UTC(today.y, today.m - 1, r.date || 1)).getUTCDay(), conTipo(venue, { y: today.y, m: today.m, d: r.date }, r.show)) }))
-      .filter((r) => r.date >= today.d && r.show).sort((a, b) => a.date - b.date) : [];
+      .filter((r) => r.date >= today.d && r.show).sort((a, b) => a.date - b.date)
+      .map((r) => ({ ...r, solo: soloShow(r.show), foto: fotoDia(venue, r.show, { y: today.y, m: today.m, d: r.date }) })) : []; // la cartelera del mes como una suma de GC (Cote, 14 dic)
     const showHoy = showOf(data, today, venue);
     // hoy: la fecha de la noche (va en la etiqueta del GC en vivo); foto y circ: la foto del show de hoy (GC en vivo)
     return { venue, name: VENUES[venue], show: showHoy, showSolo: soloShow(showHoy), hoy: { dow: today.dow, d: today.d, m: today.m }, ...fotoNoche(venue, showHoy, today), blocks, current, next, week, month, at: g.at, error: g.error, horasRespaldo: sinHorarios(data, null) };

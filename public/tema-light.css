@@ -394,3 +394,22 @@ html.t2 .next-up .nu-mini .nu-img { position: relative; display: block; height: 
 html.t2 .next-up .nu-mini .nu-haz { position: absolute; top: 0; bottom: 0; left: 8%; width: 150%; height: 100%; opacity: .9; }
 html.t2 .next-up.nu-con-mini { border-left: 0; }
 html.t2 #gc .next-up.nu-con-mini { border-left: 0; top: 10.5vh; } /* arriba en el bingo: más abajo, para que la foto no se salga de la pantalla */
+
+/* ================= La semana y la cartelera del mes como una suma de GC (pantalla vertical, Cote, 14 dic) =================
+   Cada día es un GC chico como el GC en vivo: la fecha en la etiqueta del color del local; «Tributo a / Doble de» en dorado,
+   el nombre grande y el artista; a la derecha la miniatura del show con su haz, en un panel con corte en diagonal. Quieto. */
+html.t2 #lv .lvg-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: .9vh; }
+html.t2 #lv .lvg { position: relative; display: flex; align-items: stretch; min-height: 8.6vh; overflow: hidden;
+  background: #15131e; background: linear-gradient(90deg, color-mix(in srgb, var(--t-c) 34%, #15131e) 0%, #15131e 70%); border-bottom: .35vh solid var(--t-c); }
+html.t2 #lv .lvg.on { box-shadow: inset 0 0 0 .4vh var(--t-foco); }
+html.t2 #lv .lvg-dia { flex: none; display: flex; align-items: center; justify-content: center; width: 14vh; padding: 0 2.4vh 0 1.2vh; background: var(--t-c); color: var(--t-onc);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 1.8vh) 100%, 0 100%); font: 900 2.7vh/1 var(--t-disp); font-style: normal; letter-spacing: .01em; text-transform: uppercase; text-align: center; white-space: normal; }
+html.t2 #lv .lvg-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: .3vh; padding: .9vh 1.4vh; }
+html.t2 #lv .lvg-txt small { font: 800 1.4vh/1 var(--t-mono); letter-spacing: .26em; text-transform: uppercase; color: var(--t-foco); }
+html.t2 #lv .lvg-txt b { display: block; font: 900 3.6vh/1 var(--t-disp); text-transform: uppercase; color: var(--t-texto); white-space: normal; overflow: visible; }
+html.t2 #lv .lvg-txt i { font: 800 1.3vh/1.1 var(--t-mono); font-style: normal; letter-spacing: .22em; text-transform: uppercase; color: var(--t-foco); }
+html.t2 #lv .lvg-foto { position: relative; flex: none; width: 13vh; overflow: hidden; clip-path: polygon(2.6vh 0, 100% 0, 100% 100%, 0 100%);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--t-c) 62%, #0c0b12) 0%, color-mix(in srgb, var(--t-c) 22%, #0c0b12) 70%); }
+html.t2 #lv .lvg-foto::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: .6vh; margin-left: 2.3vh; background: var(--t-foco); transform: skewX(-17deg); transform-origin: 0 100%; z-index: 2; }
+html.t2 #lv .lvg-img { position: absolute; left: 56%; top: 8%; height: 140%; width: auto; max-width: none; transform: translateX(-50%); z-index: 1; }
+html.t2 #lv .lvg-haz { position: absolute; top: -10%; left: 18%; width: 130%; height: 150%; opacity: .85; }
