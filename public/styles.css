@@ -4616,3 +4616,12 @@ body.crg-lite .venue-mark.vm-obs { top: 10vh; right: 10vh; }
 /* El Gran Premio: cuadros por segundo del GC de OBS en el panel (Code 0, 13 dic); bajo 20, en rojo */
 .cr-fps { margin: .6rem 0 0; font-size: .9rem; opacity: .85; }
 .cr-fps.bajo { color: #e5413a; opacity: 1; font-weight: 700; }
+/* Flyer grande en la pantalla de pie de la sala light (14 dic; el diseño nuevo lo afina en tema-light.css) */
+#lv.lv-fly .lv-top, #lv.lv-fly .lv-dots { display: none; }
+#lv.lv-fly { grid-template-rows: minmax(0, 1fr) auto; }
+#lv.lv-fly .lv-card { grid-template-rows: minmax(0, 1fr); padding: 1vh; }
+#lv.lv-fly .lv-flyer img { max-width: 100%; }
+#lv.lv-fly-alto .lv-flyer img { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; max-width: none; max-height: none !important; object-fit: cover; border: 0; border-radius: 0; z-index: 50; }
+#lv.lv-fly-alto .lv-qr { position: fixed; right: 1.5vh; bottom: 1vh; z-index: 51; grid-template-columns: auto; padding: .6vh; }
+#lv.lv-fly-alto .lv-qrtext { display: none; }
+#lv.lv-fly-alto .lv-qrbox .qr { width: 7vh; height: 7vh; }
