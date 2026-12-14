@@ -50,7 +50,7 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:var(--noche);c
 .horas .sh{background:color-mix(in srgb,var(--foco) 14%,var(--tarima))}
 .horas .sh strong{color:var(--foco)}
 .lugar{margin-top:26px;font-family:var(--mono);font-size:24px;letter-spacing:.12em;text-transform:uppercase;text-align:center}
-.lugar span{color:var(--c)}
+.lugar span{color:var(--ct,var(--c))} /* Mercado Kennedy en morado; su texto sobre fondo oscuro en morado claro (Cote por Code 0, 14 dic) */
 .pie{margin-top:26px;display:flex;justify-content:center;align-items:center;gap:34px}
 .pie .col{display:flex;flex-direction:column;align-items:center;gap:10px}
 .pie .krb{width:136px}.pie .loc{width:182px}
@@ -141,13 +141,13 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:var(--noche);c
 const Q=new URLSearchParams(location.search);const K=Q.get('k')||'k03';const story=Q.get('f')==='historia';const H=story?1920:1350;
 /* loc=tobalaba con k=k03: el diseño aprobado de Kennedy adaptado a Tobalaba (orden de Cote, 1 dic) */const LOC=Q.get('loc')||(K[0]==='k'?'kennedy':'tobalaba');const CAP='capturas-'+LOC+'/';
 const R=document.documentElement.style;R.setProperty('--H',H+'px');R.setProperty('--top',story?'150px':'60px');R.setProperty('--bot',story?'150px':'44px');
-const C={kennedy:{c:'#47b8e6',onc:'#06131a',dia:'Jueves'},tobalaba:{c:'#e5413a',onc:'#fff',dia:'Viernes'}}[LOC];
-R.setProperty('--c',C.c);R.setProperty('--onc',C.onc);
+const C={kennedy:{c:'#7350c8',onc:'#ffffff',ct:'#a58bf0',dia:'Jueves'},tobalaba:{c:'#e5413a',onc:'#fff',dia:'Viernes'}}[LOC];
+R.setProperty('--c',C.c);R.setProperty('--ct',C.ct||C.c);R.setProperty('--onc',C.onc);
 const DIA={k03:'03',k10:'10',k17:'17',t04:'04',t11:'11',t18:'18'}[K];
 document.getElementById('fecha').innerHTML=`${C.dia} <b>${Q.get('dias')||DIA}</b> · Diciembre`; // dias=«03 · 10 · 17»: un flyer para todas las fechas
 // horas del día, como en el flyer del show de esa fecha; «Noche de juegos» en dorado
 const SHOW21=Q.get('dias')?'Show':{k03:'Doble',k10:'Doble',k17:'Tributo'}[K]; // con todas las fechas: «Show» (el 17 es tributo)
-const HORAS=LOC==='kennedy'?[['Música','19:00'],['Previa','20:00'],['Noche de<br>juegos','20:15',1],[SHOW21,'21:00'],['Karaoke','22:00']]:[['Música','18:30'],['Previa','19:00'],['Noche de<br>juegos','19:30',1],['Show','20:15'],['Karaoke','21:15']];
+const HORAS=LOC==='kennedy'?[['Música','19:00'],['Previa','20:00'],['Noche de<br>juegos','20:20',1],[SHOW21,'21:00'],['Karaoke','22:00']]:[['Música','18:30'],['Previa','19:00'],['Noche de<br>juegos','19:30',1],['Show','20:15'],['Karaoke','21:15']];
 document.getElementById('horas').innerHTML=HORAS.map(h=>`<div class="${h[2]?'sh':''}"><small>${h[0]}</small><strong>${h[1]}</strong></div>`).join('');
 if(LOC==='kennedy'){document.getElementById('tag').textContent='Mercado Kennedy';
   document.getElementById('lugar').innerHTML='4.º piso · <span>Parque Arauco</span> · Edificio Oriente';

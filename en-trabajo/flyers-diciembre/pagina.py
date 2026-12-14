@@ -10,7 +10,7 @@ os.makedirs(os.path.join(DEST, 'mini'), exist_ok=True)
 J = json.load(open(os.path.join(AQUI, 'jobs-final.json')))
 # flyers que no salen de flyer.html pero van en la página (Noche de juegos, 1 dic)
 J += json.load(open(os.path.join(AQUI, 'jobs-pagina-extra.json')))
-LOC = [('kennedy', 'mercado-kennedy', 'Mercado Kennedy', '#47b8e6'), ('frida', 'frida-kahlo', 'Frida Kahlo', '#e0338f'), ('tobalaba', 'tobalaba', 'Tobalaba', '#e5413a')]
+LOC = [('kennedy', 'mercado-kennedy', 'Mercado Kennedy', '#7350c8'), ('frida', 'frida-kahlo', 'Frida Kahlo', '#e0338f'), ('tobalaba', 'tobalaba', 'Tobalaba', '#e5413a')]
 LUGAR = {'kennedy': '4.º piso · Parque Arauco · Edificio Oriente', 'frida': 'Qinto · Cenco Costanera', 'tobalaba': 'Espacio Gastronómico · Mallplaza Tobalaba'}
 e = html.escape
 def kb(p): return f'{os.path.getsize(p) / 1024 / 1024:.1f} MB' if os.path.getsize(p) > 1024 * 1024 else f'{os.path.getsize(p) // 1024} KB'
@@ -95,6 +95,7 @@ h1 b{{color:var(--foco)}}
 .intro{{color:var(--tenue);margin:10px 0 0;font-size:15px}}
 nav{{position:sticky;top:0;z-index:2;display:flex;gap:8px;margin:20px -16px 0;padding:10px 16px;background:rgba(12,11,18,.94)}}
 nav a{{flex:1;text-align:center;text-decoration:none;font-family:var(--mono);font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;padding:12px 6px;color:var(--tinta);background:var(--c)}}
+#mercado-kennedy .bajar-todo,nav a[href="#mercado-kennedy"]{{color:#fff}} /* letra blanca sobre el morado de Kennedy (Cote por Code 0, 14 dic) */
 nav a:focus-visible,.bajar:focus-visible,.ver:focus-visible{{outline:3px solid var(--foco);outline-offset:2px}}
 section{{margin-top:34px;scroll-margin-top:72px}}
 h2{{font-family:var(--disp);font-weight:900;text-transform:uppercase;font-size:34px;line-height:1;margin:0 0 14px;padding-bottom:10px;border-bottom:3px solid var(--c)}}
