@@ -173,8 +173,8 @@
     const h = (c && c.hoy) || null;
     const fecha = h ? `<b class="gv-fecha"><span>${esc(GV_DIAS[h.dow])} ${h.d}</span><span>${esc(GV_MESES[h.m - 1])}</span></b>` : '';
     const logo = GV_LOGO[venue] ? `<img class="gv-logo" src="${GV_LOGO[venue]}" alt="" onerror="this.remove()">` : '';
-    const recorte = c && /\.(png|webp)(\?|$)/i.test(c.foto || ''); // foto recortada (con transparencia): lleva el haz de luz; una foto rectangular (jpg) no
-    const foto = c && c.foto ? `<div class="gv-foto">${recorte ? `<img class="gv-haz" src="/gc-vivo/haz-${esc(venue)}.png" alt="" onerror="this.remove()">` : ''}<img class="gv-img" src="${esc(c.foto)}" alt="" onerror="this.parentNode.remove()"></div>` : '';
+    // la foto ya trae el haz de luz del local (lo pone Code 2 al recortarla del flyer)
+    const foto = c && c.foto ? `<div class="gv-foto"><img class="gv-img" src="${esc(c.foto)}" alt="" onerror="this.parentNode.remove()"></div>` : '';
     const name = p.name ? cap(p.name) : 'KRB Stage';
     return `<div class="lg-card lg-bottom lg-vivo ${cls}"><div class="lg-tag gv-tag">${logo}${fecha}</div>
       <div class="lg-main gv-main"><div class="gv-txt">${p.kind ? `<small class="gv-kind">${esc(cap(p.kind))}</small>` : ''}<b class="gv-name" style="--n:${name.length}">${esc(name)}</b>${p.by ? `<span class="gv-by">${esc(p.by)}</span>` : ''}</div>${foto}</div></div>`;
