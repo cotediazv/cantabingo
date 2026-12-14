@@ -342,3 +342,36 @@ html.t2 #lv.lv-fly-alto .lv-qr { position: fixed; right: 1.5vh; bottom: 1vh; z-i
 html.t2 #lv.lv-fly-alto .lv-qrtext { display: none; }
 html.t2 #lv.lv-fly-alto .lv-qrbox .qr { width: 7vh; height: 7vh; }
 body.lv-alto #venue-mark { display: none; }
+
+/* ================= GC en vivo (GC SHOW de la sala light; aprobado por Cote, 14 dic) =================
+   La misma franja de abajo, en el mismo lugar y del mismo alto: etiqueta del local con su logo blanco y la fecha en
+   dorado; tipo («Tributo a»), nombre grande y artista en dorado; al lado la foto del show con su haz de luz (una
+   imagen quieta que solo aparece: sin blur, filtros, máscaras ni sombras). Solo transform y opacity. */
+html.t2 #lg .lg-vivo .gv-tag { width: auto; min-width: 23vh; gap: 1vh; padding: 1.4vh 5.2vh 1.4vh 3vh; color: var(--t-foco); }
+html.t2 #lg .lg-vivo .gv-logo { display: block; height: 4.6vh; width: auto; max-width: 24vh; }
+html.t2 #lg .lg-vivo .gv-fecha { display: flex; flex-direction: column; font: 900 3.9vh/.92 var(--t-disp); letter-spacing: .01em; text-transform: uppercase; color: var(--t-foco); white-space: nowrap; }
+html.t2 #lg .lg-vivo .gv-main { flex-direction: row; align-items: stretch; justify-content: flex-start; gap: 0; padding: 0 5.2vh 0 6.4vh; }
+html.t2 #lg .lg-vivo .gv-main > * { animation: none; }
+html.t2 #lg .lg-vivo .gv-txt { flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: .5vh; padding: 1.6vh 0 1.4vh; overflow: hidden; }
+html.t2 #lg .lg-vivo .gv-txt > * { animation: t2sube .5s var(--l-in) .42s both; }
+html.t2 #lg .lg-vivo .gv-txt > :nth-child(2) { animation-delay: .52s; }
+html.t2 #lg .lg-vivo .gv-txt > :nth-child(3) { animation-delay: .6s; }
+html.t2 #lg .lg-vivo .gv-kind { font: 800 2.3vh/1 var(--t-mono); letter-spacing: .3em; text-transform: uppercase; color: var(--t-foco); }
+html.t2 #lg .lg-vivo .gv-main .gv-name { max-width: none; font: 900 7.4vh/.98 var(--t-disp); letter-spacing: .005em; text-transform: uppercase; white-space: nowrap; color: var(--t-texto); }
+html.t2 #lg .lg-vivo .gv-by { font: 800 2.1vh/1 var(--t-mono); letter-spacing: .45em; text-transform: uppercase; white-space: nowrap; color: var(--t-foco); }
+html.t2 #lg .lg-vivo .gv-foto { position: relative; flex: none; align-self: flex-end; height: 15.6vh; margin-left: 3.4vh; animation: t2l-ver .7s ease-out .55s both; }
+html.t2 #lg .lg-vivo .gv-img { position: relative; display: block; height: 100%; width: auto; max-width: 46vh; object-fit: contain; object-position: 50% 100%; }
+html.t2 #lg .lg-vivo .gv-haz { position: absolute; top: 0; bottom: 0; left: 8%; width: 150%; height: 100%; opacity: 0; animation: t2l-ver 1.2s ease-out .9s both; }
+/* Pantallas horizontales (#/light-h/<local>, 1920×1080): la franja de borde a borde, más alta, con el logo arriba */
+#lh { position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; }
+#lh .lh-krb { position: absolute; left: 50%; top: 10.5vh; height: 13.4vh; width: auto; transform: translateX(-50%); }
+#lh #lg { position: absolute; }
+html.t2 #lh #lg .lg-vivo { zoom: 1.4; left: 0; right: 0; top: 31.6vh; bottom: auto; }
+html.t2 #lh #lg .lg-vivo .gv-tag { padding-left: 3.4vh; }
+html.t2 #lh #lg .lg-vivo .gv-main { clip-path: polygon(var(--t-corte) 0, 100% 0, 100% 100%, 0 100%); }
+/* «A continuación» con la miniatura del show (GC en vivo, 14 dic): círculo con borde dorado al comienzo de la pastilla,
+   sobre el GC del bingo y del karaoke; solo cuando lo que viene es el show y hay foto */
+html.t2 .next-up .nu-mini { flex: none; display: block; width: 6.4vh; height: 6.4vh; margin: -1.6vh -.2vh -1.6vh -1.4vh; border: .35vh solid var(--t-foco); border-radius: 50%; overflow: hidden; background: #0c0b12; box-sizing: border-box; }
+html.t2 .next-up .nu-mini img { display: block; width: 100%; height: 100%; object-fit: cover; }
+html.t2 .next-up.nu-con-mini { border-left: 0; }
+html.t2 #gc .next-up.nu-con-mini { border-left: 0; }

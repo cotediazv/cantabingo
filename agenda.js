@@ -127,11 +127,13 @@ module.exports = function agenda({ app, db, save, requireAdmin, fail, currentVen
     let today;
     let show;
     let source;
+    let foto = '';
     if (g && ((g.blocks || []).length || g.show)) {
       // Desde la GLOSA, con los nombres ya corregidos (Noche de juegos, Doble de…, sin lo de los paréntesis)
       today = (g.blocks || []).map((b) => { const t = toMin(b.time); return t && b.label ? { ...t, label: cap(b.label) } : null; })
         .filter(Boolean).sort((a, b) => a.min - b.min);
       show = splitShow(cap(g.showSolo || ''));
+      foto = g.showFoto || '';
       source = 'glosa';
     } else {
       const { blocks, shows } = parse(db.agenda.text[venue]);
@@ -150,7 +152,8 @@ module.exports = function agenda({ app, db, save, requireAdmin, fail, currentVen
     const strip = (b) => (b ? { time: b.time, label: b.label, isShow: b.isShow, upcoming: b.min > n.min } : null);
     // Fecha de la noche en curso, como «VIERNES 20/11/26»
     const date = `${['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][n.weekday]} ${String(n.day).padStart(2, '0')}/${n.month.slice(5)}/${n.month.slice(2, 4)}`;
-    return { venue, name: VENUES[venue], date, source, notice: db.agenda.notice, show, current: strip(current), next: strip(next), blocks: withShow.map(strip) };
+    // showFoto: la miniatura del show de hoy (GC en vivo, 14 dic), para la pastilla «A continuación» cuando lo que viene es el show
+    return { venue, name: VENUES[venue], date, source, notice: db.agenda.notice, show, showFoto: foto, current: strip(current), next: strip(next), blocks: withShow.map(strip) };
   }
 
   app.get('/api/agenda', (_req, res) => res.json(state()));

@@ -11,7 +11,9 @@ if (/^#\/(escena|gc|obs|tablero)/.test(location.hash)) { loadAgenda(); setInterv
 const nextUpHTML = (cls = '') => {
   const a = agendaState;
   if (!a || !a.notice || !a.next) return '';
-  return `<div class="next-up ${cls}"><small>A continuación</small><b>${a.next.time}</b><span style="--n:${a.next.label.length}">${esc(a.next.label)}</span></div>`;
+  // GC en vivo (14 dic): si lo que viene es el show, la miniatura del show en un círculo con borde dorado (diseño nuevo)
+  const mini = a.next.isShow && a.showFoto && window.t2 && window.t2() ? `<i class="nu-mini"><img src="${esc(a.showFoto)}" alt="" onerror="this.parentNode.remove()"></i>` : '';
+  return `<div class="next-up ${cls}${mini ? ' nu-con-mini' : ''}">${mini}<small>A continuación</small><b>${a.next.time}</b><span style="--n:${a.next.label.length}">${esc(a.next.label)}</span></div>`;
 };
 
 (() => {

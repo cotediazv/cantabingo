@@ -3,6 +3,8 @@
 // Se guarda aparte (db.light), no junto a las salas del bingo: así nada de la sala principal cambia.
 // Show, cartelera y horarios se leen de la GLOSA a través del GC Show de cada local (?modo=json).
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 
 const VENUES = { frida: 'Frida Kahlo', kennedy: 'Mercado Kennedy', tobalaba: 'Tobalaba' }; // el local se llama Mercado Kennedy (pedido de Cote, 21 nov)
 // GC Show de cada local (Apps Script que lee la GLOSA)
@@ -165,7 +167,30 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     if (!data) return null;
     const today = night(0);
     const show = showOf(data, today, venue);
-    return { blocks: hoursOf(data, today.dow, null, venue), show, showSolo: soloShow(show) };
+    return { blocks: hoursOf(data, today.dow, null, venue), show, showSolo: soloShow(show), showFoto: fotoDe(venue, today).circ };
+  };
+  // GC en vivo (aprobado por Cote, 14 dic): la foto de cada show sale de los flyers de Rodrigo (la recorta Code 2) y el GC la
+  // elige por la fecha de la noche y el local. Archivos en public/gc-vivo/foto/ (la foto del GC, con el haz de luz ya
+  // incluido) y public/gc-vivo/circ/ (la miniatura redonda de la pastilla «A continuación»), con el nombre
+  // AAAA-MM-DD_<local>[_<show>].png; <local>: kennedy o mercado-kennedy, frida o frida-kahlo, tobalaba. Sin archivo, sin foto.
+  const GCV_DIR = process.env.GC_VIVO_DIR || path.join(__dirname, 'public', 'gc-vivo'); // GC_VIVO_DIR: solo para las pruebas
+  const GCV_ALIAS = { kennedy: ['kennedy', 'mercado-kennedy'], frida: ['frida', 'frida-kahlo'], tobalaba: ['tobalaba'] };
+  let gcv = { at: 0, foto: [], circ: [] };
+  // En las pruebas las fotos están en otra carpeta: se entregan desde ahí (en el sitio las entrega la carpeta public/)
+  if (process.env.GC_VIVO_DIR) app.get('/gc-vivo/:d/:f', (req, res) => (/^(foto|circ)$/.test(req.params.d) ? res.sendFile(path.join(GCV_DIR, req.params.d, path.basename(req.params.f))) : res.sendStatus(404)));
+  const gcvLs = (d) => {
+    try {
+      return fs.readdirSync(path.join(GCV_DIR, d)).filter((f) => /\.(png|webp|jpe?g)$/i.test(f)).sort()
+        .map((f) => ({ f, v: Math.floor(fs.statSync(path.join(GCV_DIR, d, f)).mtimeMs / 1000) }));
+    } catch (e) { return []; }
+  };
+  const fotoDe = (venue, n) => {
+    if (Date.now() - gcv.at > 60e3) gcv = { at: Date.now(), foto: gcvLs('foto'), circ: gcvLs('circ') };
+    const fecha = `${n.y}-${String(n.m).padStart(2, '0')}-${String(n.d).padStart(2, '0')}`;
+    const ok = (x) => (GCV_ALIAS[venue] || []).some((a) => x.f.startsWith(`${fecha}_${a}.`) || x.f.startsWith(`${fecha}_${a}_`));
+    const url = (d, x) => (x ? `/gc-vivo/${d}/${encodeURIComponent(x.f)}?v=${x.v}` : '');
+    const foto = url('foto', gcv.foto.find(ok));
+    return { foto, circ: url('circ', gcv.circ.find(ok)) || foto };
   };
   // Lo que ven pantallas y celulares: show de hoy, lo que viene esta noche y la semana
   async function cartelera(venue) {
@@ -193,7 +218,8 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     const month = tm ? (tm.cartelera || []).map((r) => ({ day: clean(r.dia, 20), date: Number((String(r.dia).match(/(\d+)\s*$/) || [])[1]) || 0, show: showName(r.show) })).map((r) => ({ ...r, show: conJuegos(venue, new Date(Date.UTC(today.y, today.m - 1, r.date || 1)).getUTCDay(), conTipo(venue, { y: today.y, m: today.m, d: r.date }, r.show)) }))
       .filter((r) => r.date >= today.d && r.show).sort((a, b) => a.date - b.date) : [];
     const showHoy = showOf(data, today, venue);
-    return { venue, name: VENUES[venue], show: showHoy, showSolo: soloShow(showHoy), blocks, current, next, week, month, at: g.at, error: g.error, horasRespaldo: sinHorarios(data, null) };
+    // hoy: la fecha de la noche (va en la etiqueta del GC en vivo); foto y circ: la foto del show de hoy (GC en vivo)
+    return { venue, name: VENUES[venue], show: showHoy, showSolo: soloShow(showHoy), hoy: { dow: today.dow, d: today.d, m: today.m }, ...fotoDe(venue, today), blocks, current, next, week, month, at: g.at, error: g.error, horasRespaldo: sinHorarios(data, null) };
   }
 
   // ---------- Estado ----------
