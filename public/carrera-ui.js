@@ -330,6 +330,9 @@
     let g = null; let st = null; let venue = ''; let pista = 'base'; let raf = 0; let lastFrame = 0; let fdpr = 1; const cars = {}; const tbTag = {}; // de qué lado va el nombre de cada auto en el desempate
     host._crCars = cars; // para medir la fluidez en las pruebas
     const lite = document.documentElement.classList.contains('mon') || document.documentElement.classList.contains('lento');
+    // El tablero y la pantalla de pie, a todos los cuadros que dé la pantalla (Cote, 14 dic: «el movimiento se ve
+    // ligeramente trabado»): a 30 se notaba en una tele de 60. El GC, el celular, los monitores y un equipo lento siguen a 30
+    const capMs = () => (mode === 'full' && !lite && !document.documentElement.classList.contains('lento') ? 0 : 24);
     const size = () => {
       const r = host.getBoundingClientRect(); if (!r.width || !r.height) return;
       // Al doble de pixeles se ve más fino pero la pantalla pierde fluidez (medido el 14 dic: de 60 a 20 cuadros en el GC):
@@ -359,7 +362,7 @@
     const live = () => (tbMode(st) ? !st.tb.winner && !st.tb.wait && snow() >= st.tb.start : null) || st && st.phase === 'race' && st.run && !st.run.fin && snow() >= (st.run.early ? st.run.early.at : st.run.start); // el ganador de la anterior parte antes
     const frame = (t) => {
       raf = 0; if (!g || !st) return;
-      if (t - lastFrame < 24) { raf = requestAnimationFrame(frame); return; } // a 30 cuadros (lo que transmite OBS; Code 0, 13 dic). Con 24 ms y no 30: el navegador de OBS va a 30 cuadros con pasos de 28 a 38 ms, y con 30 ms se saltaba uno de cada varios cuadros (el GC se veía cortado y el tablero no; Cote, 14 dic). A 60 cuadros sigue dibujando uno sí y uno no
+      if (t - lastFrame < capMs()) { raf = requestAnimationFrame(frame); return; } // a 30 cuadros (lo que transmite OBS; Code 0, 13 dic). Con 24 ms y no 30: el navegador de OBS va a 30 cuadros con pasos de 28 a 38 ms, y con 30 ms se saltaba uno de cada varios cuadros (el GC se veía cortado y el tablero no; Cote, 14 dic). A 60 cuadros sigue dibujando uno sí y uno no
       const dt = Math.min(0.5, Math.max(0, (t - (lastFrame || t)) / 1000)); lastFrame = t; // un cuadro atrasado no frena al auto
       const goal = goals(); const now = snow(); const run = live(); const M = meta(); let moving = false;
       for (const hk of Object.keys(goal)) {
@@ -1074,8 +1077,13 @@
     // Redoble de tambor para la cuenta de la final y el público que ruge en su última vuelta, con un latido
     let roar = null; let beatAt = 0; let rollAt = 0; let wasCounting = false;
     let musPause = 0; // tras la fanfarria, la música espera un poco
+    let wakeAt = 0;
     const loop = () => {
       if (!st || !get()) return;
+      // Si el navegador dejó el sonido en pausa (la tele se apagó o cambió la salida de audio, otra pestaña, el sistema),
+      // se vuelve a encender solo; antes quedaba mudo hasta que alguien tocara la pantalla (Cote, 14 dic: «el sonido
+      // funciona cuando quiere»)
+      if (ctx.state !== 'running') { if (Date.now() >= wakeAt) { wakeAt = Date.now() + 1500; try { Promise.resolve(ctx.resume()).catch(() => {}); } catch (e) { /* sin audio */ } } return; }
       const now = snow(); const t = ctx.currentTime;
       const racing = st.phase === 'race' && st.run && !st.run.fin && now >= st.run.start - ((st.run.early && st.run.early.seg) || 0) * 1000;
       const counting = st.phase === 'race' && st.run && now < st.run.start;
