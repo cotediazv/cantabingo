@@ -46,7 +46,7 @@ test('GC en vivo: foto por fecha y local, fecha de la noche, miniatura y pantall
   assert.equal(img.status, 200);
   // «A continuación»: la miniatura del show de hoy
   const a = await srv.ok('GET', '/api/agenda');
-  if (a.venue === 'kennedy') assert.match(a.showFoto, /2026-12-16_kennedy\.png/);
+  if (a.venue === 'kennedy') assert.match(a.showFoto, /^\/gc-vivo\/foto\/2026-12-16_mercado-kennedy_tributo-a-bee-gees\.png/); // la foto del GC, no la redonda
   // Pantallas horizontales: con «GC SHOW» en la sala light y sin juegos, la franja del show; «Siempre el video» manda
   assert.notEqual((await srv.ok('GET', '/api/vertical/kennedy-h')).show, 'light-h');
   await srv.admin.post('/api/light/stage', { local: 'kennedy', show: 'show' });
@@ -58,3 +58,22 @@ test('GC en vivo: foto por fecha y local, fecha de la noche, miniatura y pantall
   await srv.admin.post('/api/light/stage', { local: 'kennedy', show: 'karaoke' });
   assert.notEqual((await srv.ok('GET', '/api/vertical/kennedy-h')).show, 'light-h');
 });
+
+// Noches sin show (Cote, 14 dic): la de juegos con Gonzalo (foto/juegos.png) y la de karaoke con el micrófono
+// (foto/karaoke.png, o karaoke_<local>.png para un local); una noche con show lleva la foto del show
+for (const [show, local, foto] of [['NOCHE DE JUEGOS', 'kennedy', 'juegos.png'], ['KARAOKE', 'frida', 'karaoke_frida.png'], ['KARAOKE', 'tobalaba', 'karaoke.png'], ['NOCHE DE JUEGOS + DOBLE DE YURI', 'kennedy', '']]) {
+  test(`GC en vivo: ${show} en ${local}`, async () => {
+    const d2 = fs.mkdtempSync(path.join(os.tmpdir(), 'gcv2-'));
+    fs.mkdirSync(path.join(d2, 'foto'));
+    for (const f of ['juegos.png', 'karaoke.png', 'karaoke_frida.png']) fs.writeFileSync(path.join(d2, 'foto', f), 'x');
+    const m2 = http.createServer((q, r) => { r.setHeader('content-type', 'application/json'); r.end(JSON.stringify({ pestana: 'DICIEMBRE26 MASTER TOTAL', horarios: [{ dia: 'MIERCOLES', hora: '20:00', actividad: 'SHOW' }], cartelera: [{ dia: 'MIERCOLES 16', show }] })); });
+    await new Promise((r) => m2.listen(0, r));
+    const s2 = await startServer({ data: data(), env: { KRB_FECHA: '2026-12-17T00:00:00Z', GLOSA_TEST_URL: `http://localhost:${m2.address().port}/g`, GC_VIVO_DIR: d2 } });
+    try {
+      await sleep(2600);
+      const c = await s2.ok('GET', `/api/light/cartelera?local=${local}`);
+      if (foto) assert.match(c.foto, new RegExp(`^/gc-vivo/foto/${foto.replace('.', '\\.')}\\?v=\\d+$`));
+      else assert.equal(c.foto, '');
+    } finally { await s2.stop(); m2.close(); fs.rmSync(d2, { recursive: true, force: true }); }
+  });
+}

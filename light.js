@@ -167,7 +167,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     if (!data) return null;
     const today = night(0);
     const show = showOf(data, today, venue);
-    return { blocks: hoursOf(data, today.dow, null, venue), show, showSolo: soloShow(show), showFoto: fotoDe(venue, today).circ };
+    return { blocks: hoursOf(data, today.dow, null, venue), show, showSolo: soloShow(show), showFoto: fotoDe(venue, today).foto }; // la misma foto del GC (Cote, 14 dic: «tal cual sale en el GC. Sin círculo»)
   };
   // GC en vivo (aprobado por Cote, 14 dic): la foto de cada show sale de los flyers de Rodrigo (la recorta Code 2) y el GC la
   // elige por la fecha de la noche y el local. Archivos en public/gc-vivo/foto/ (la foto del GC, con el haz de luz ya
@@ -191,6 +191,18 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     const url = (d, x) => (x ? `/gc-vivo/${d}/${encodeURIComponent(x.f)}?v=${x.v}` : '');
     const foto = url('foto', gcv.foto.find(ok));
     return { foto, circ: url('circ', gcv.circ.find(ok)) || foto };
+  };
+  // Noches sin show (Cote, 14 dic): la noche de juegos lleva a Gonzalo («en el GC de noche de juegos o tarde de juegos tiene
+  // que aparecer el Gonzalo») y la de karaoke el micrófono («el GC del karaoke tiene que tener el microfonito también»).
+  // Archivos foto/juegos.png y foto/karaoke.png (o juegos_<local>.png, karaoke_<local>.png para uno solo); los recorta Code 2
+  const fotoNoche = (venue, show, n) => {
+    const f = fotoDe(venue, n);
+    if (f.foto || soloShow(show)) return f;
+    const tipo = /JUEGOS/.test(up(show)) ? 'juegos' : /KARAOKE/.test(up(show)) ? 'karaoke' : '';
+    if (!tipo) return f;
+    const x = gcv.foto.find((y) => (GCV_ALIAS[venue] || []).some((a) => y.f.startsWith(`${tipo}_${a}.`))) || gcv.foto.find((y) => /^[^_]+\./.test(y.f) && y.f.startsWith(`${tipo}.`));
+    const foto = x ? `/gc-vivo/foto/${encodeURIComponent(x.f)}?v=${x.v}` : '';
+    return { foto, circ: foto };
   };
   // Lo que ven pantallas y celulares: show de hoy, lo que viene esta noche y la semana
   async function cartelera(venue) {
@@ -219,7 +231,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
       .filter((r) => r.date >= today.d && r.show).sort((a, b) => a.date - b.date) : [];
     const showHoy = showOf(data, today, venue);
     // hoy: la fecha de la noche (va en la etiqueta del GC en vivo); foto y circ: la foto del show de hoy (GC en vivo)
-    return { venue, name: VENUES[venue], show: showHoy, showSolo: soloShow(showHoy), hoy: { dow: today.dow, d: today.d, m: today.m }, ...fotoDe(venue, today), blocks, current, next, week, month, at: g.at, error: g.error, horasRespaldo: sinHorarios(data, null) };
+    return { venue, name: VENUES[venue], show: showHoy, showSolo: soloShow(showHoy), hoy: { dow: today.dow, d: today.d, m: today.m }, ...fotoNoche(venue, showHoy, today), blocks, current, next, week, month, at: g.at, error: g.error, horasRespaldo: sinHorarios(data, null) };
   }
 
   // ---------- Estado ----------
