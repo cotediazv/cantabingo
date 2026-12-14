@@ -279,4 +279,5 @@ x.lineWidth=1.2;for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){con
 for(const p of pts){x.globalAlpha=.85;x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,3,0,7);x.fill()}
 </script>
 <script>/* dx: corre a la persona (y su luz) a la izquierda; dy: la sube o baja; sc: la agranda desde abajo (scx: punto de apoyo) (Cote, 1 dic: «Todos los artistas un poco mas a la izquierda… los que no estan centrados») */(function(){var Q=new URLSearchParams(location.search),d=Q.get('dx'),dy=Q.get('dy'),k=Q.get('sc');var im=document.getElementById('foto');if(k&&im){im.style.transformOrigin=(Q.get('scx')||'50%')+' 100%';im.style.scale=k}if(!d&&!dy)return;var t=(d||0)+'px '+(dy||0)+'px';var im=document.getElementById('foto');if(im)im.style.translate=t;var fx=document.querySelector('.foto .fx');if(fx)fx.style.translate=t})();</script>
+<script>/* sinlogo=1: sin el logo grande del local bajo la fecha (Cote, 14 dic: «Sí, sacar el grande»); se oculta sin mover nada más */if(new URLSearchParams(location.search).get('sinlogo'))document.head.insertAdjacentHTML('beforeend','<style>.logoloc{visibility:hidden!important}</style>');</script>
 </body></html>
