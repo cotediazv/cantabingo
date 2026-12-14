@@ -40,12 +40,12 @@
   .cerr { color: #ff9a3c; font-family: 'Big Shoulders Display', Arial, sans-serif; font-weight: 900; font-size: 1.3em; text-transform: uppercase; }
   .ag { display: block; margin-top: .25vw; font-weight: 800; font-size: 1em; padding: .1vw .4vw; background: #2b2738; border-left: .35vw solid #f3eee4; }
   .loc { margin-top: .3vw; border-left: .35vw solid #888; padding-left: .4vw; }
-  .loc.MK { border-color: #47b8e6; } .loc.FRIDA { border-color: #e0338f; } .loc.TOB { border-color: #e5413a; }
+  .loc.MK { border-color: #7350c8; } .loc.FRIDA { border-color: #e0338f; } .loc.TOB { border-color: #e5413a; }
   .loc .sh { font-weight: 800; font-size: .95em; line-height: 1.15; }
   .loc .tu { font-size: .9em; line-height: 1.2; color: #e6e0d4; }
   .loc .tu .cm { color: #a9a2b5; }
   .loc .ln { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: .85em; color: #b9b2a5; text-transform: uppercase; margin-right: .25vw; }
-  .loc.MK .ln { color: #47b8e6; } .loc.FRIDA .ln { color: #e0338f; } .loc.TOB .ln { color: #ff6b5f; }
+  .loc.MK .ln { color: #a58bf0; } .loc.FRIDA .ln { color: #e0338f; } .loc.TOB .ln { color: #ff6b5f; }
   .loc.cerr2 .ln { color: #ff9a3c; }
   #reloj { background: #17141f; padding: 1vw 1.2vw; position: relative; }
   #logo { position: absolute; top: 1vw; right: 1.2vw; height: 5.2vw; }
@@ -136,14 +136,14 @@
   .cerr { color: #f57c00; font-family: 'Permanent Marker', Kalam, cursive; font-weight: 400; }
   .ag { background: transparent; color: #1d3fbf; font-weight: 700; border-left-width: .3vw; }
   .loc { border-left-width: .3vw; }
-  .loc.MK { border-color: #1597c9; } .loc.FRIDA { border-color: #d0287f; } .loc.TOB { border-color: #d93a30; }
+  .loc.MK { border-color: #7350c8; } .loc.FRIDA { border-color: #d0287f; } .loc.TOB { border-color: #d93a30; }
   .loc .sh { font-weight: 700; color: #1d3fbf; }
   .loc .tu { color: #1d3fbf; }
   .loc .tu .cm { color: #5b6fa8; }
   .loc .tu { font-size: .62em; line-height: 1.25; white-space: nowrap; overflow: hidden; }
   .loc .sh { white-space: nowrap; overflow: hidden; }
   .loc .ln { font-family: Kalam, cursive; font-weight: 700; }
-  .loc.MK .ln { color: #1597c9; } .loc.FRIDA .ln { color: #d0287f; } .loc.TOB .ln { color: #d93a30; }
+  .loc.MK .ln { color: #7350c8; } .loc.FRIDA .ln { color: #d0287f; } .loc.TOB .ln { color: #d93a30; }
   .loc.cerr2 .ln { color: #f57c00; }
   #reloj { background: #fff; border: .15vw solid #b9bec7; }
   #logo { filter: invert(1); }
@@ -170,7 +170,7 @@
 <body>
 <div id="tv">
   <div id="cal">
-    <div id="cab"><div class="izq"><span class="mk pm">Planificación Mensual</span><span class="mk mes" id="titcal">Calendario</span><span class="anio" id="anio"></span></div><div id="leyenda"><span><b style="background:#47b8e6"></b>Mercado Kennedy</span> <span><b style="background:#e0338f"></b>Frida Kahlo</span> <span><b style="background:#e5413a"></b>Tobalaba</span> <span><b style="background:#ffe066"></b>Voy</span></div><div class="rel"><b id="hora2">--:--</b><img src="/krb-stage.svg" alt="KRB Stage"></div></div>
+    <div id="cab"><div class="izq"><span class="mk pm">Planificación Mensual</span><span class="mk mes" id="titcal">Calendario</span><span class="anio" id="anio"></span></div><div id="leyenda"><span><b style="background:#7350c8"></b>Mercado Kennedy</span> <span><b style="background:#e0338f"></b>Frida Kahlo</span> <span><b style="background:#e5413a"></b>Tobalaba</span> <span><b style="background:#ffe066"></b>Voy</span></div><div class="rel"><b id="hora2">--:--</b><img src="/krb-stage.svg" alt="KRB Stage"></div></div>
     <div id="semdias"></div>
     <div id="semanas"></div>
   </div>
@@ -436,7 +436,7 @@
   setInterval(twRevisar, 30000);
   // ---------- Modo presentación ----------
   var PAL = ['#f4bf5a', '#47b8e6', '#e0338f', '#e5413a', '#4cc38a', '#a77bf3', '#ff9a3c', '#8d8698', '#f3eee4'];
-  var LCOL = { kennedy: '#47b8e6', frida: '#e0338f', tobalaba: '#e5413a' };
+  var LCOL = { kennedy: '#7350c8', frida: '#e0338f', tobalaba: '#e5413a' };
   function colorDe(e, i) {
     var t = String(e || '').toLowerCase();
     for (var k in LCOL) if (t.indexOf(k) >= 0) return LCOL[k];
