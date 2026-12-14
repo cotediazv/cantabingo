@@ -4629,3 +4629,22 @@ body.crg-lite .venue-mark.vm-obs { top: 10vh; right: 10vh; }
    lleva sombra difuminada (se redibujaba en cada cuadro mientras crecía) y las piezas que se mueven van en su propia capa */
 #capa .cp-cur img { filter: none; will-change: transform, opacity; }
 #capa .cp-cur i { will-change: transform; }
+
+/* El Gran Premio, GC de OBS (Cote por Duet, 14 dic: «Estaba súper bien que cada participante abajo tenía como su mini GC con
+   salía su potencia… No tienes que taparme la cara a los participantes»): vuelve la pista alrededor y, abajo, un mini GC por
+   piloto, compacto (equipo y lugar, nombre, toques por segundo, lo apoyan y la potencia del público con su barra), para que
+   el centro quede libre para la cámara. */
+#crg .cr-rc { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .8vw; row-gap: .35vh; padding: .7vh .7vw .8vh; border-top-width: .5vh; }
+#crg .cr-rc > * { grid-column: 1 / -1; min-width: 0; }
+#crg .cr-rc-top b { font-size: 2.2vh; } #crg .cr-rc-top .cr-pos { font-size: 2.2vh; }
+#crg .cr-rc-name { font-size: 1.4vh; line-height: 1.1; }
+#crg .cr-rc .cr-tps { grid-column: 1; grid-row: 3; margin: 0; align-self: end; gap: .3vw; }
+#crg .cr-rc .cr-tps b { font-size: 4vh; } #crg .cr-rc .cr-tps small { font-size: 1vh; padding-bottom: .3vh; }
+#crg .cr-rc .cr-meter:not(.gold) { display: none; }
+#crg .cr-rc .cr-apoyo { grid-column: 2; grid-row: 3; align-self: end; justify-self: end; margin: 0; font-size: 1.1vh; white-space: nowrap; } #crg .cr-rc .cr-apoyo b { font-size: 1.7vh; }
+#crg .cr-rc .cr-barra { grid-row: 4; margin: 0; justify-content: space-between; gap: .4vw; flex-wrap: nowrap; white-space: nowrap; } #crg .cr-rc .cr-barra small { font-size: 1vh; letter-spacing: .05em; } #crg .cr-rc .cr-barra b { font-size: 2vh; }
+#crg .cr-rc .cr-meter.gold { grid-row: 5; height: .6vh; }
+#crg .cr-rc .cr-pool span { font-size: 1.3vh; } #crg .cr-rc .cr-pool b { font-size: 2.6vh; }
+#crg .crg-say { font-size: 3.6vh; }
+/* ?fondo=1 en la dirección: fondo oscuro en lugar de transparente, para ver el GC en una tele sin cámara (OBS no lo usa) */
+html.con-fondo, html.con-fondo body { background: #0c0b12 !important; }

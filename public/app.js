@@ -20,6 +20,8 @@ window.annHtml = (title, names, lines = []) => `<div class="panel ann"><small>�
 // Demo del GC Master: `?como=<token>` muestra el celular de esa persona (de la sala simulada) con una memoria aparte,
 // sin tocar la del navegador del moderador
 const COMO = new URLSearchParams(location.search).get('como');
+// ?fondo=1: el GC con fondo oscuro (para verlo en una tele sin la cámara detrás; OBS no lo usa)
+if (new URLSearchParams(location.search).has('fondo')) document.documentElement.classList.add('con-fondo');
 const memo = {};
 const store = COMO ? {
   get: (k) => (k.startsWith('tok_') ? COMO : k in memo ? memo[k] : null),
