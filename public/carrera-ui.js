@@ -415,8 +415,10 @@
         else if (s.p > 0) {
           const ahead = cs.find((o) => o !== a && o.dp > a.dp && o.dp - a.dp < 1.7 * Lc && Math.abs(o.s.ln - s.ln) < 1.05);
           if (ahead) {
-            const b = Math.round(ahead.s.ln); const r = Math.min(4, b + 1); const l = Math.max(0, b - 1);
-            if (r > ahead.s.ln + 0.5 && !busy(a, r, 1.3, ahead)) tgt = r; else if (l < ahead.s.ln - 0.5 && !busy(a, l, 1.3, ahead)) tgt = l;
+            // pasa por al lado (Cote, 14 dic: «no que se choquen o paren, sino que tienen que pasar por al lado, buscar el
+            // espacio»): primero por la derecha, si no por la izquierda, y si no, un carril más allá
+            const b = Math.round(ahead.s.ln);
+            for (const d of [1, -1, 2, -2, 3, -3, 4, -4]) { const l = b + d; if (l >= 0 && l <= 4 && Math.abs(l - ahead.s.ln) > 0.5 && !busy(a, l, 1.3, ahead)) { tgt = l; break; } }
             s.cool = 0.9;
           } else if (!s.cool && Math.abs(s.ln - tgt) < 0.15 && Math.round(s.ln) > 0 && !busy(a, Math.round(s.ln) - 1, 1.8)) { tgt = Math.round(s.ln) - 1; s.cool = 1.2; }
         }
@@ -487,13 +489,18 @@
       host._crLc = Lc;
       const vis = (c) => c.p + (c.off || 0); // donde se ve (con lo que lo retienen detrás de otro)
       const list = all.filter((x) => cars[`t${x.n}`]).map((x) => ({ x, c: cars[`t${x.n}`] })).sort((a, b) => vis(b.c) - vis(a.c) || b.c.p - a.c.p || a.x.n - b.x.n);
-      const taken = []; const pos = {}; let settling = false;
-      const busy = (lane, p) => taken.some((q) => Math.abs(q.p - p) < Lc && (Math.abs(q.lane - lane) < 0.95 || Math.abs(q.ln - lane) < 0.95));
+      const taken = []; const pos = {}; let settling = false; let held = 0;
+      // ocupado: alguien a su altura en ese carril; con «mirar adelante», también alguien un poco más adelante, para
+      // cambiarse de carril antes de alcanzarlo y pasar por al lado sin frenar (Cote, 14 dic: «tienen que pasar por al lado»)
+      // y si quedó atrás de otro, el carril tiene que estar libre desde donde se ve hasta donde va de verdad
+      const busy = (lane, from, to) => taken.some((q) => q.p > from - Lc && q.p < to + Lc && (Math.abs(q.lane - lane) < 0.95 || Math.abs(q.ln - lane) < 0.95));
       for (const { x, c } of list) {
         const fresh = c.tl == null; if (fresh) { c.tl = (x.n - 1) % 5; c.ln = c.tl; c.off = 0; }
         let p = c.p; let lane = null;
         for (let k = 0; k < 40 && lane == null; k++) {
-          for (const d of [0, -1, 1, -2, 2, -3, 3, -4, 4]) { const l = c.tl + d; if (l >= 0 && l <= 4 && !busy(l, p)) { lane = l; break; } }
+          const cur = vis(c); const far = Math.max(cur, p); const look = !fresh && c.p > 0 && k === 0;
+          const tries = look ? [[cur, far + Lc * 1.4], [cur, far], [p, p]] : [[p, p]];
+          for (const [a0, a1] of tries) { for (const d of [0, -1, 1, -2, 2, -3, 3, -4, 4]) { const l = c.tl + d; if (l >= 0 && l <= 4 && !busy(l, a0, a1)) { lane = l; break; } } if (lane != null) break; }
           if (lane == null) { let back = Infinity; for (const q of taken) if (Math.abs(q.p - p) < Lc && q.p < back) back = q.p; p = back - Lc * 1.001; } // los 5 ocupados: detrás
         }
         if (lane == null) lane = c.tl;
@@ -503,11 +510,12 @@
         // tope: mientras se cambia de carril o se acerca, nunca queda encima de otro (se queda justo detrás)
         let dp = c.p + c.off;
         for (let k = 0; k < 40; k++) { const q = taken.find((o) => Math.abs(o.p - dp) < Lc && Math.abs(o.ln - c.ln) < 0.95); if (!q) break; dp = q.p - Lc * 1.001; }
-        if (dp < c.p + c.off) { c.off = dp - c.p; settling = true; }
+        if (dp < c.p + c.off) { c.off = dp - c.p; settling = true; held++; }
         taken.push({ p: dp, lane, ln: c.ln });
         let f = (dp / M) * V; f = f >= V ? 0 : f - Math.floor(f);
         pos[x.n] = pointAt(laneRect(g, c.ln), f);
       }
+      host._crHeld = held; // para las pruebas: cuántos autos quedaron retenidos detrás de otro en este cuadro
       // primero los de atrás, encima los que van adelante; el primero, con brillo
       const order = all.filter((x) => pos[x.n]).sort((a, b) => cars[`t${a.n}`].p - cars[`t${b.n}`].p);
       const lead = order.length && cars[`t${order[order.length - 1].n}`].p > 0 ? order[order.length - 1].n : 0;
@@ -795,7 +803,7 @@
   };
   // Los puntos del público: los primeros de la noche (con su lugar)
   const topHTML = (st, n, title) => (st.top.length ? `<div class="cr-top"><small>${esc(title)}</small><ol>${st.top.slice(0, n).map((p) => `<li><b>${esc(p.name)}</b>${p.place ? `<em>${esc(p.place)}</em>` : ''}<span>${nf(p.pts)}</span></li>`).join('')}</ol></div>` : '');
-  // El cierre de la noche en la pantalla: el piloto campeón, el ganador del público (y por qué, si hubo empate),
+  // El cierre de la noche en la pantalla: el ganador del público (y por qué, si hubo empate; sin él, el piloto campeón),
   // los puntos de los pilotos y los 10 primeros del público
   // los resultados (cartel + tabla) caben siempre: si son más altos que el centro, se achican enteros
   const fitBox = (inf) => {
@@ -817,7 +825,9 @@
   };
   const finalHTML = (st) => {
     const c = st.champion; const b = st.best;
-    return `<div class="cr-final"><div class="cr-card champ" style="--c:${c.color}"><small>Piloto campeón · ${esc(c.hname)}</small><b>${esc(c.name)}</b>${window.placeTag(c.place, 'cr-place')}</div>
+    // con el ganador del público, el piloto campeón ya no sale (Cote, 14 dic: «ya le entregamos el premio y esa persona ya se
+    // fue a su casa»): como en el GC, solo el ganador del público
+    return `<div class="cr-final">${b || !c ? '' : `<div class="cr-card champ" style="--c:${c.color}"><small>Piloto campeón · ${esc(c.hname)}</small><b>${esc(c.name)}</b>${window.placeTag(c.place, 'cr-place')}</div>`}
       ${b ? `<div class="cr-card best"><small>Ganador del público</small><b>${esc(b.name)}</b>${window.placeTag(b.place, 'cr-place')}<span>${nf(b.pts)} puntos</span>${b.why ? `<p class="cr-why">${esc(b.why)}</p>` : ''}</div>` : ''}
       ${topHTML(st, 10, 'Puntos del público')}</div>`;
   };
@@ -869,7 +879,6 @@
   // Como en la F1, el intervalo es el tiempo con el auto de adelante: cuánto hace que ese auto pasó por el punto donde va
   // este (cada pantalla anota cuándo llegó cada auto a cada toque). Las filas se reordenan con un deslizamiento y quien
   // sube o baja lleva su flecha unos segundos.
-  const TWN = 20;
   const TW = { gen: null, hist: {}, pos: {}, mv: {}, last: 0, order: [], at: 0 };
   const towerOn = (st) => tbMode(st) && !st.tb.wait && !!st.tb.start;
   const twReach = (n, m) => { // a qué hora (del servidor) llegó el auto n al toque m
@@ -896,7 +905,7 @@
     if (t - TW.at >= 1000 || tb.winner || TW.order.length !== tb.all.length) { TW.at = t; TW.order = tb.all.slice().sort((a, b) => (b.taps - a.taps) || (tie(a) - tie(b)) || (a.n - b.n)).map((x) => x.n); }
     const order = TW.order.map((n) => by[n]).filter(Boolean);
     const lapLen = meta / tbLaps(st);
-    return order.slice(0, TWN).map((x, i) => {
+    return order.map((x, i) => { // todos los corredores (Cote, 14 dic: «debería mostrar en pantalla las posiciones de todos los corredores»)
       const prev = TW.pos[x.n]; if (prev != null && prev !== i) TW.mv[x.n] = { d: i < prev ? 'up' : 'dn', until: t + 3000 }; TW.pos[x.n] = i;
       let gap = '';
       if (i === 0) gap = x.taps >= meta ? (tb.winner ? 'Gana' : 'Meta') : 'Líder';
@@ -920,7 +929,7 @@
     let el = box.querySelector(':scope > .cr-tower');
     const on = towerOn(st);
     document.body.classList.toggle('cr-tw', on);
-    if (!on) { if (el) el.remove(); return; }
+    if (!on) { document.body.classList.remove('cr-tw2'); if (el) el.remove(); return; }
     if (!el) {
       el = document.createElement('div'); el.className = 'cr-tower';
       el.innerHTML = '<div class="crt-h"><small>Gran Premio Final</small><b data-twlap></b><i>Interv.</i></div><ol data-tw></ol>';
@@ -928,8 +937,12 @@
     }
     const lp = el.querySelector('[data-twlap]'); const lt = towerHead(st); if (lp.textContent !== lt) lp.textContent = lt;
     const ol = el.querySelector('[data-tw]'); const rows = towerRows(st);
-    const rh = Math.min(ol.clientHeight / Math.max(1, rows.length), window.innerHeight * 0.06);
+    // con muchos corredores, en dos columnas (para que todos se lean)
+    const cols = rows.length > 28 ? 2 : 1; const per = Math.ceil(rows.length / cols);
+    el.classList.toggle('two', cols === 2); document.body.classList.toggle('cr-tw2', cols === 2);
+    const rh = Math.min(ol.clientHeight / Math.max(1, per), window.innerHeight * 0.06);
     ol.style.setProperty('--rh', `${rh}px`);
+    const at = (i) => `translate(${Math.floor(i / per) * 100}%, ${(i % per) * rh}px)`;
     const seen = {};
     rows.forEach((r, i) => {
       seen[r.n] = 1;
@@ -937,10 +950,12 @@
       if (!li) {
         li = document.createElement('li'); li.dataset.n = r.n;
         li.innerHTML = `<i class="crt-p"></i><em class="crt-mv"></em><u style="--c:${tbColor(r.n)}">${r.n}</u><b></b><span class="crt-g"></span>`;
-        li.style.transform = `translateY(${i * rh}px)`; ol.appendChild(li);
+        li.style.transform = at(i); ol.appendChild(li);
         const b = li.querySelector('b'); b.textContent = r.name; fitLine(b);
       }
-      const y = `translateY(${i * rh}px)`; if (li.style.transform !== y) li.style.transform = y;
+      const y = at(i); const col = String(Math.floor(i / per));
+      if (li.dataset.col !== col) { li.style.transition = 'none'; li.style.transform = y; void li.offsetWidth; li.style.transition = ''; li.dataset.col = col; } // de una columna a la otra, sin cruzar la torre
+      else if (li.style.transform !== y) li.style.transform = y;
       const p = li.querySelector('.crt-p'); if (p.textContent !== String(i + 1)) p.textContent = String(i + 1);
       const g = li.querySelector('.crt-g'); if (g.textContent !== r.gap) g.textContent = r.gap;
       const cls = `${r.mv}${r.win ? ' win' : ''}${r.fin ? ' fin' : ''}${i === 0 ? ' lead' : ''}`; if (li.className !== cls) li.className = cls;
@@ -1268,7 +1283,7 @@
     const stopCount = countdown(() => st0, box.querySelector('[data-count]'), true);
     const stopElim = elimTimer(box, () => st0);
     const stop = follow(paint);
-    return () => { stop(); stopCount(); stopElim(); hip.stop(); snd.stop(); document.body.classList.remove('cr-on', 'cr-tw'); };
+    return () => { stop(); stopCount(); stopElim(); hip.stop(); snd.stop(); document.body.classList.remove('cr-on', 'cr-tw', 'cr-tw2'); };
   };
 
   // ---------- GC de OBS: la pista alrededor y el centro libre para la cámara ----------
@@ -1345,7 +1360,7 @@
     const cardT = setInterval(() => { if (st0) { paintCard(st0); box.classList.toggle('card-on', !!cardKey); } }, 500);
     const stop = follow((st) => { paint(st); paintCard(st); box.classList.toggle('card-on', !!cardKey); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitAll(card)).catch(() => {});
-    return () => { stop(); stopCount(); clearInterval(cardT); hip.stop(); document.body.classList.remove('obs', 'gc-screen', 'cr-on', 'cr-tw'); };
+    return () => { stop(); stopCount(); clearInterval(cardT); hip.stop(); document.body.classList.remove('obs', 'gc-screen', 'cr-on', 'cr-tw', 'cr-tw2'); };
   };
 
   // ---------- Panel del animador ----------

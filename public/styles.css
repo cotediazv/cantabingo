@@ -4706,3 +4706,14 @@ html.con-demo body { background: transparent !important; }
   .cr-tower, #crg .cr-tower { left: var(--cr-il, 4vw); right: var(--cr-ir, 4vw); width: auto; top: calc(var(--cr-it, 8vh) + 14vh); bottom: calc(var(--cr-ib, 8vh) + 19vh); }
   .crt-h small { font-size: 1.1vh; } .crt-h b { font-size: 2.4vh; } .crt-h i { font-size: 1vh; }
 }
+
+/* El Gran Premio Final: con más de 28 corredores, la torre va en dos columnas (Cote, 14 dic: «las posiciones de todos los corredores») */
+.cr-tower.two { width: 36vw; }
+#crg .cr-tower.two { width: 38vw; }
+.cr-tower.two li { right: 50%; }
+@media (orientation: landscape) {
+  #crg .cr-tower.two { top: calc(var(--cr-it, 14vh) + 16vh); } /* en el GC, debajo del cartel del juego (que no se corre y no choca con los logos) */
+  body.cr-tw2 #cr .cr-hd, body.cr-tw2 #cr .cr-ft { margin-left: calc(36vw + 1.5vw); }
+  body.cr-tw2.cr-on .venue-mark.vm-full { left: calc(var(--cr-il, 0px) + 36vw + 1.5vw); }
+}
+@media (orientation: portrait) { .cr-tower.two, #crg .cr-tower.two { width: auto; } }
