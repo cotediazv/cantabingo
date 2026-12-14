@@ -175,9 +175,16 @@
     const logo = GV_LOGO[venue] ? `<img class="gv-logo" src="${GV_LOGO[venue]}" alt="" onerror="this.remove()">` : '';
     const recorte = c && /\.(png|webp)(\?|$)/i.test(c.foto || ''); // foto recortada (con transparencia): lleva el haz de luz; una foto rectangular (jpg) no
     const foto = c && c.foto ? `<div class="gv-foto">${recorte ? `<img class="gv-haz" src="/gc-vivo/haz-${esc(venue)}.png" alt="" onerror="this.remove()">` : ''}<img class="gv-img" src="${esc(c.foto)}" alt="" onerror="this.parentNode.remove()"></div>` : '';
+    // Noches sin show con la foto de Gonzalo o el micrófono, con los textos de los GC de Code 2 («Juegos interactivos ·
+    // con Gonzalo de Santa María», «Desde las 22:00»)
+    if (c && /\/foto\/juegos[._]/.test(c.foto || '') && !p.kind && !p.by) { p.kind = 'Juegos interactivos'; p.by = 'con Gonzalo de Santa María'; }
+    if (c && /\/foto\/karaoke[._]/.test(c.foto || '') && !p.by) {
+      const k = ((c.blocks || []).find((b) => /karaoke/i.test(b.label || '')) || {}).time;
+      if (k) p.by = `Desde las ${k}`;
+    }
     const name = p.name ? cap(p.name) : 'KRB Stage';
     return `<div class="lg-card lg-bottom lg-vivo ${cls}"><div class="lg-tag gv-tag">${logo}${fecha}</div>
-      <div class="lg-main gv-main"><div class="gv-txt">${p.kind ? `<small class="gv-kind">${esc(cap(p.kind))}</small>` : ''}<b class="gv-name" style="--n:${name.length}">${esc(name)}</b>${p.by ? `<span class="gv-by">${esc(p.by)}</span>` : ''}</div>${foto}</div></div>`;
+      <div class="lg-main gv-main${foto ? ' gv-con-foto' : ''}"><div class="gv-txt">${p.kind ? `<small class="gv-kind">${esc(cap(p.kind))}</small>` : ''}<b class="gv-name" style="--n:${name.length}">${esc(name)}</b>${p.by ? `<span class="gv-by">${esc(p.by)}</span>` : ''}</div>${foto}</div></div>`;
   };
   // El nombre va entero en una línea (nunca se corta): si no cabe junto a la foto, se achica la letra
   const gvFit = (root) => {
