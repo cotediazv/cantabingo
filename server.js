@@ -1286,6 +1286,7 @@ require('./simulador.js')({ app, db, save, requireAdmin, fail, port: PORT, place
 require('./youtube.js')({ app }); // últimos videos del canal, para la página web
 require('./twitch.js')({ app }); // videos y transmisiones en vivo de Twitch, para la página web
 require('./instagram-web.js')({ app, db, save, insta }); // últimos videos de Instagram de cada local, para la página web
+require('./historias.js')({ app, ahora: () => ahora() }); // historias de los shows para las pantallas verticales (14 dic)
 
 // Consola general: en qué está cada local (sala principal o sala light), su bloque del horario y su karaoke
 const STAGE_NAMES = { bingo: 'Bingo', rueda: 'El Rosko', sorteo: 'Sorteo', qr: 'QR grande', karaoke: 'Karaoke', show: 'Show', voto: 'Votación', enpie: 'El último en pie', carrera: 'El Gran Premio', desafio: '¿Quién quiere ser ganador?', insta: 'Instagram', juego: 'Sorteo de juegos', votojuego: 'Votación del juego', none: 'Nada', cartelera: 'Cartelera de la semana', custom: 'GC personalizable', info: 'Información que va cambiando' };

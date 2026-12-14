@@ -246,6 +246,20 @@
   .t2 .th-tobalaba .lv-hours li.on, .t2 .th-tobalaba .lv-week li.on { border-left-color: #e5413a; background: #3a1a1c; background: linear-gradient(90deg, rgba(229, 65, 58, .34), rgba(21, 19, 30, .88) 72%); }
   .t2 .lv-flyer img { border-radius: 0; border: .12rem solid #2a2636; }
   .t2 .lv-dots { bottom: 0; }
+  /* Flyer grande (14 dic): sin título ni puntitos, el flyer a todo el ancho y el QR más chico; la historia (9:16) a pantalla completa */
+  .lvfly .lv-top, .lvfly #lvdots { display: none; }
+  .lvfly .lv-card { top: 7rem !important; bottom: 18rem !important; left: 1.5rem; right: 1.5rem; padding: 0; background: none; border: 0; }
+  .lvfly .lv-card.noqr { bottom: 3rem !important; }
+  .lvfly .lv-flyer img { max-width: 100%; }
+  .lvfly .lv-qr { bottom: 2rem; left: 1.5rem; right: 1.5rem; height: auto; padding: 1.2rem; }
+  .lvfly .lv-qr .qrw { width: 12rem; }
+  .lvfly .lv-qrtext b { font-size: 2.6rem; }
+  .lvfly .lv-qrtext span { font-size: 1.7rem; }
+  .lvalto .lv-card, .lvalto .lv-card.noqr { top: 0 !important; bottom: 0 !important; left: 0; right: 0; }
+  .lvalto .lv-flyer img { width: 100%; height: 100%; max-width: none; border: 0; border-radius: 0; }
+  .lvalto .lv-qr { left: auto; right: 1.5rem; bottom: 1rem; padding: .6rem; }
+  .lvalto .lv-qr .qrw { width: 7rem; }
+  .lvalto .lv-qrtext { display: none; }
   .t2 .lv-dots i { width: 2.4rem; height: .36rem; margin: 0 .3rem; border-radius: 0; background: rgba(255, 255, 255, .2); }
   .t2 .lv-dots i.on { background: #f4bf5a; }
 
@@ -599,16 +613,17 @@
   // «y» o «e» entre nombres (Cote, 25 nov: «Camilo e Isidora»)
   function eY(w) { var s = String(w || '').replace(/^[^A-Za-z\u00C0-\u00FF]+/, '').toLowerCase(); return /^h?[i\u00ed\u00ef]/.test(s) && !/^h?[i\u00ed][aeiou\u00e1\u00e9\u00f3\u00fa]/.test(s) ? 'e' : 'y'; }
   function yJoin(a) { a = a || []; return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' ' + eY(a[a.length - 1]) + ' ' + a[a.length - 1]; }
-  var cur = ''; var viewSeq = 0;
+  var cur = ''; var viewSeq = 0; var marksBase = '';
   function go(want) {
     cur = want; viewSeq++;
     emiShow(); // la transmisión, si ya está conectada, se pone encima al instante al pasar a los juegos
     clearList(viewTimers); clearList(stageTimers); cartNow = null;
-    tap.className = 'hide';
+    tap.className = 'hide'; view.className = ''; // sin el flyer grande (lo pone viewInfo)
     if (want !== 'video') { try { if (vid.webkitDisplayingFullscreen && vid.webkitExitFullscreen) vid.webkitExitFullscreen(); } catch (e) { /* nada */ } } // empieza un juego: sale de la pantalla completa del video
     if (!fsBtn.className && !fsCan()) fsBtn.className = 'hide';
     if (fsFirst) { fsFirst = false; fsShow(); } // al abrir la página, el botón se ve unos segundos
     $('marks').className = want === 'video' || want === 'logo' ? 'hide' : ''; // sobre el video no van los logos
+    marksBase = $('marks').className;
     if (want === 'video') { view.innerHTML = ''; vid.className = ''; play(); return; }
     vid.className = 'hide';
     try { vid.pause(); } catch (e) { /* nada */ }
@@ -708,9 +723,17 @@
       slide.style.paddingTop = '0';
       slide.innerHTML = '<div id="lvin">' + (T2 ? all[at].replace(/(<h2[^>]*>)([^<]*)(<\/h2>)/g, function (m, a, t, z) { return a + se(t) + z; }) : all[at]) + '</div>'; // diseño nuevo: títulos sin emoji
       var fly = $('lvfly');
+      // Flyer grande (pedido de Cote, 14 dic: «poner los flyers más grandes»): sin el título de arriba ni los puntitos, el
+      // flyer ocupa todo el ancho; una historia (alta, 9:16) va a pantalla completa con el QR chico en la esquina
+      view.className = fly ? 'lvfly' : '';
+      $('marks').className = marksBase;
       if (fly) {
-        fly.style.maxHeight = Math.floor(slide.clientHeight * 0.9) + 'px';
-        fly.onload = center;
+        fly.style.maxHeight = slide.clientHeight + 'px';
+        var tall = function () {
+          if ($('lvfly') !== fly || !fly.naturalWidth || fly.naturalHeight / fly.naturalWidth < 1.5) { center(); return; }
+          view.className = 'lvfly lvalto'; $('marks').className = 'hide'; fly.style.maxHeight = 'none'; slide.style.paddingTop = '0';
+        };
+        if (fly.complete) tall(); else fly.onload = tall;
         fly.onerror = function () { var bad = fly.getAttribute('src'); var keep = []; for (var f = 0; f < flyers.length; f++) if (flyers[f].url !== bad) keep.push(flyers[f]); flyers = keep; idx++; paint(); }; // un flyer que no carga se salta
       } else fitBox(slide);
       center();
@@ -723,7 +746,8 @@
     }
     function loadCart() { get('/api/light/cartelera?local=' + VENUE, function (c) { if (c) { cart = c; paint(); } }); }
     function loadKar() { get('/api/karaoke?local=' + VENUE, function (k) { if (k) kar = k; }); }
-    function loadFly() { get('/api/web/flyers?local=' + VENUE, function (r) { if (r && r.flyers) flyers = r.flyers; }); }
+    // primero las historias de los shows de hoy y los próximos días (a pantalla completa; Cote, 14 dic); si no hay, los del Instagram
+    function loadFly() { get('/api/historias?local=' + VENUE, function (hh) { if (hh && hh.historias && hh.historias.length) { flyers = hh.historias; return; } get('/api/web/flyers?local=' + VENUE, function (r) { if (r && r.flyers) flyers = r.flyers; }); }); }
     loadCart(); loadKar(); loadFly(); paint(); cartNow = loadCart;
     every(viewTimers, 10 * 60000, loadFly);
     every(viewTimers, Q.vtest ? 1500 : 9000, function () { idx++; paint(); });
