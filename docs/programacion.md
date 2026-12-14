@@ -1,0 +1,16 @@
+# Programación KRB (Code 3)
+
+> Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
+
+## Programación
+
+- **Actividad:** **Programación KRB** (Code 3, 23 nov): plataforma aparte, solo para Cote, en `/programacion` (o una dirección propia que empiece con `programacion.`): por cada día y local se marcan show, entretención (DJ, capacitación o técnico, animador cantante, animador, quién hace el show), cámaras (horizontal y vertical, horario), editor; saca los 3 archivos de siempre (Cartelera, Turnos Entretención, Turnos Cámaras y Editores) y el bloque de la hoja TURNOS de la GLOSA, y lo envía a la GLOSA con el script `apps-script/Programacion.gs` (doGet/doPost; la página lo entrega con su clave) que escribe TURNOS y llena la pestaña del mes él mismo (`llenarProg_`, copia de `llenarMes` con las 5 semanas de jueves a domingo, presupuesto neto solo los días con actividad y el resto en cero, $35.000 de batería los días con banda tributo, montos de los shows en la columna siguiente y el mes en B8; `llenarMes` ya no se usa).
+  - Pestaña «Prellenar» (Cote, 23 nov): primero los días que no se trabaja ese mes (`P.asist[mes].cerrados`; sin marcar valen los de siempre: 24, 25 y 31 de diciembre y 1 de enero; en esas semanas no corre la regla de los tres días), después la semana tipo (`P.plantilla`, con el criterio de noviembre que dijo Cote; se confirma o cambia cada mes) y preguntas en orden (días de Oscar y Fer, domingos de Oscar en Frida, los 2 viernes de Matías, días disponibles de Priss y Kony; `P.asist`); «Prellenar el mes» llena solo lo vacío y reparte parejo entre Priss y Kony los cantantes de viernes en Kennedy y viernes y sábado en Frida (sin repetir viernes y sábado en Frida); en Archivos avisa si Oscar o Fer no tienen 3 días en una semana completa o Matías no tiene 2 viernes.
+  - Pestaña «Personas» (Cote, 23 nov): resumen del equipo del mes (días, turnos y total por persona) y, al elegir a una, todas sus fechas con local, qué hizo y monto, para contrastar transferencias; se imprime o guarda como PDF (estilos de impresión en blanco); quien tiene sueldo fijo mensual (Oscar y Fer; se escribe en su detalle, `fijo` en la persona, solo en los datos) muestra el sueldo como total y los valores por día como referencia.
+  - «Enviar solo los cambios» (Cote, 27 nov): la plataforma guarda una foto de lo último enviado (`P.glosa.enviado[mes]`: montos por persona, día, local y área; shows; días con actividad) y manda al script solo las diferencias (`cambios`); el script escribe solo esas celdas y respeta lo arreglado a mano en la GLOSA; «La GLOSA ya está al día» guarda la foto sin enviar (`/api/prog/glosa/base`).
+  - Pestaña «Shows»: monto y a nombre de quién se paga cada show (va entre paréntesis en la GLOSA); el bingo y los juegos («Los juegos de <local>», antes «El Bingo de…») son internos, sin monto.
+  - Clave propia `PROG_USER`/`PROG_PASS` en Render (si no están, la del moderador).
+  - Datos aparte en `programacion.json` (nombres y montos solo ahí, nunca en el repositorio).
+  - «Cargar un mes ya hecho» lee los textos de siempre y aprende las tarifas del bloque de TURNOS
+  - Servidor: `programacion.js`
+  - Interfaz: `public/programacion.html`
