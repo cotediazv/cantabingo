@@ -8,7 +8,7 @@ Pedido de Cote por Code 0 (1 dic): «Este proceso lo haremos todos los meses». 
 - **Fotos de los artistas**: el Drive de Rodrigo, carpeta del año → una carpeta por local (en 2026: «01 Kennedy 2026», «02 Frida Kahlo 2026», «03 Tobalaba 2026»). Son recortes PNG con fondo transparente.
   - Para listar una carpeta: `https://drive.google.com/embeddedfolderview?id=<id>`.
   - Para bajar un archivo: `https://drive.usercontent.google.com/download?id=<id>&export=download`.
-- **Foto de Gonzalo** (animador): `fotos-trabajo/gonzalo.png`.
+- **Foto de Gonzalo** (animador): `fotos-trabajo/gonzalo.png` y su recorte `fotos-trabajo/gonzalo-recorte.png`. La del GC de redes (apuntando) falta en alta.
 - **Pantallas de los juegos**: las capturas de la Sala con la marca de cada local (`noche-de-juegos/capturas-<local>/`, `tarde-de-juegos/cuatro-domingos/fuente/`), recortadas sin el QR.
   - Code 1 tiene además un banco en su rama (`en-trabajo/imagenes-juegos/`), pero son de Mercado Kennedy y traen QR reales: sirven solo para Kennedy y con el QR recortado.
 - **Fotos de bandas sin recorte** (por ejemplo Rock a la carta): las manda Cote.
@@ -54,7 +54,7 @@ Pedido de Cote por Code 0 (1 dic): «Este proceso lo haremos todos los meses». 
   - Frida: «QINTO · CENCO COSTANERA» (Qinto, con Q).
   - Tobalaba: «ESPACIO GASTRONÓMICO · MALLPLAZA TOBALABA».
 - **Luz**: un solo foco suave del color del local detrás de la persona. Si Cote pide luz extra, es un haz de foco, nunca una mancha ni un brillo pegado al pelo.
-- **Juegos**: colores de luces como en vivo; los 5 juegos siempre; Gonzalo en todos; se tiene que ver que se juega con el celular. Nunca un QR que se pueda escanear.
+- **Juegos**: colores de luces como en vivo; todos los juegos de la Sala siempre (desde el 13 dic son 6: se suma El Gran Premio); Gonzalo en todos; se tiene que ver que se juega con el celular. Nunca un QR que se pueda escanear.
 - **Contenido**: nada inventado. Se escribe «El Rosko» con K, nunca el nombre del programa de TV. No se usan fotos de personas reales fuera de las entregadas.
 
 ## 4. Cómo se arma (desde `en-trabajo/flyers-diciembre/`; copiar la carpeta para el mes nuevo)
@@ -76,7 +76,19 @@ Pedido de Cote por Code 0 (1 dic): «Este proceso lo haremos todos los meses». 
   - Antes de entregar: unir main (`git fetch origin main && git merge FETCH_HEAD`), probar en local que no haya enlaces rotos y que compartir en el iPhone funcione, y correr `node --test test/compat.test.js`.
 - (No hay `armar.py`: cada tipo de pieza tiene su plantilla y su `render`, como se indica arriba.)
 
-## 5. Flujo de aprobación
+## 5. Cada show con todo su material (regla de Cote, 14 dic; detalle en `docs/material-show.md`)
+
+Cuando un show se suma, o Cote pide cambiar algo de uno, se hace o se rehace toda su cadena de una vez, sin esperar que pida pieza por pieza:
+
+1. **Flyer**: publicación e historia (al doble, como arriba).
+2. **GC de redes para los editores**: GIF 1080×1920 transparente en krbstage.cl/flyers/gc/, en la página de Meni o Vero según el turno, ordenado por fecha y con el local marcado.
+3. **Historia para la pantalla vertical**: la misma historia en 1080×1920 (`entrega/historias-1080/`); la pone Code 1.
+4. **GC en vivo y «A continuación»**: la foto del show (la misma del flyer) como miniatura; los pone Code 1.
+5. **Miniaturas** de la página de flyers (`mini/`) y el ZIP del local.
+
+Colores: Mercado Kennedy morado `#7350c8` en todo; Frida `#e0338f`; Tobalaba `#e5413a`. Las horas siempre de la GLOSA. Antes de entregar, revisar la tabla de faltantes del mes (en diciembre, `FALTANTES-DICIEMBRE.md`).
+
+## 6. Flujo de aprobación
 
 1. Code 2 arma todo en su rama y anota cada paso en el Registro del documento «Página web».
 2. Code 0 revisa a tamaño real (enlaces raw del commit) y devuelve lo que falte.
