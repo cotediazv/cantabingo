@@ -4677,3 +4677,32 @@ html.con-demo body { background: transparent !important; }
 #crg .crg-tag { height: 12.2vh; box-sizing: border-box; justify-content: center; padding-top: 0; padding-bottom: 0; }
 #crg .crg-tag b { font-size: 5.4vh; }
 #crg .crg-tag small { font-size: 1.9vh; margin-top: .4vh; }
+/* El Gran Premio, final del público: torre de tiempos estilo F1 a la izquierda y el centro libre para la cámara (Cote, 14 dic) */
+.cr-tower { position: fixed; left: var(--cr-il, 12vw); top: var(--cr-it, 14vh); bottom: var(--cr-ib, 14vh); width: 24vw; z-index: 5; display: flex; flex-direction: column; pointer-events: none; font-family: var(--t-disp, 'Big Shoulders Display', sans-serif); animation: crIn2 .5s ease-out; }
+#crg .cr-tower { width: 27vw; }
+.crt-h { flex: none; display: grid; grid-template-columns: 1fr auto; align-items: end; padding: .8vh .8vw .7vh; background: #0c0b12; border-top: .5vh solid #f4bf5a; }
+.crt-h small { grid-column: 1 / -1; font-family: var(--t-mono, monospace); font-size: 1.5vh; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #f4bf5a; }
+.crt-h b { font-size: 3.4vh; font-weight: 900; line-height: 1; text-transform: uppercase; color: #fff; }
+.crt-h i { font-style: normal; font-family: var(--t-mono, monospace); font-size: 1.3vh; letter-spacing: .1em; text-transform: uppercase; color: #c9c5dd; }
+.cr-tower ol { position: relative; flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; }
+.cr-tower li { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--rh, 3vh) - 2px); display: flex; align-items: center; gap: .5vw; padding-right: .6vw; box-sizing: border-box; background: rgba(12, 11, 18, .88); font-size: calc(var(--rh, 3vh) * .58); transition: transform .45s cubic-bezier(.3, .7, .3, 1), background-color .4s; will-change: transform; }
+.cr-tower li:nth-child(n) { border-bottom: 0; }
+.crt-p { flex: none; align-self: stretch; display: grid; place-items: center; width: 2.1em; font-style: normal; font-weight: 900; color: #0c0b12; background: #f4f1ea; }
+.cr-tower li.lead .crt-p { background: #f4bf5a; }
+.crt-mv { flex: none; width: .8em; font-style: normal; font-size: .8em; text-align: center; }
+.cr-tower li.up .crt-mv::before { content: '▲'; color: #3ddc6f; }
+.cr-tower li.dn .crt-mv::before { content: '▼'; color: #ff5a4f; }
+.cr-tower u { flex: none; display: grid; place-items: center; min-width: 1.45em; height: 1.45em; box-sizing: border-box; border-radius: 50%; background: #fff; border: .16em solid var(--c); color: #0c0b12; text-decoration: none; font-family: var(--t-body, sans-serif); font-size: .62em; font-weight: 900; }
+.cr-tower li b { flex: 1; min-width: 0; font-weight: 900; text-transform: uppercase; color: #fff; white-space: nowrap; overflow: hidden; line-height: 1; }
+.crt-g { flex: none; min-width: 3.4em; text-align: right; font-family: var(--t-mono, monospace); font-size: .78em; font-weight: 700; color: #f4f1ea; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cr-tower li.lead .crt-g { color: #f4bf5a; text-transform: uppercase; }
+.cr-tower li.win { background: rgba(47, 179, 90, .55); }
+@media (orientation: landscape) {
+  body.cr-tw #crg .crg-top { margin-left: calc(27vw + 1.2vw); }
+  body.cr-tw #cr .cr-hd, body.cr-tw #cr .cr-ft { margin-left: calc(24vw + 1.5vw); }
+  body.cr-tw.cr-on .venue-mark.vm-full { left: calc(var(--cr-il, 0px) + 24vw + 1.5vw); }
+}
+@media (orientation: portrait) {
+  .cr-tower, #crg .cr-tower { left: var(--cr-il, 4vw); right: var(--cr-ir, 4vw); width: auto; top: calc(var(--cr-it, 8vh) + 14vh); bottom: calc(var(--cr-ib, 8vh) + 19vh); }
+  .crt-h small { font-size: 1.1vh; } .crt-h b { font-size: 2.4vh; } .crt-h i { font-size: 1vh; }
+}
