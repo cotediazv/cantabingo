@@ -15,7 +15,7 @@ OK    [R2] al terminar el juego (3 s después del premio en la prueba; 60 s en e
 OK    [R2] y se queda (8 s)
 OK    [R1] el DJ aprieta «Automático»: queda encendido
 OK    [R2] la tómbola del juego gana y apaga el Automático mientras dura el juego
-OK    [R2] al terminar vuelve la escena con su Automático encendido — escena Previa · Tango auto=true
+OK    [R2] al terminar vuelve la escena con su Automático encendido — escena Previa · Bohemia auto=true
 OK    [R2] el DJ apagó; llega el bingo: el juego prende sus luces
 OK    [R2] al terminar el juego vuelve lo último apretado: todo apagado — efectos «»
 OK    [R7] el DJ elige «Mínimo» en el celular: el iPad muestra el mismo nivel (el nivel es de todos los equipos) — iPad Mínimo, Dell 200
@@ -37,17 +37,17 @@ OK    [R3] sala_abierta (llega en plena Previa) no cambia nada
 OK    [R1] en la cortina de ¿Quién quiere ser ganador? (encadenada 15 s) el DJ toca «Previa · Mar»: lo encadenado del juego NO vuelve a pisarlo — escena Previa · Mar momento «»
 OK    [R1] con el Automático encendido, tocar una escena la deja fija y apaga el Automático — auto=false
 OK    [R1] un aparato viejo que pide «Auto música» (musica=1) ya no prende el Automático
-OK    [R9] silencio entre canciones: el frente blanco baja (más tenue, sin apagarse) y la pared de atrás queda un poco más prendida — frente 255→115, atrás 498→648
+OK    [R9] silencio entre canciones: el frente blanco baja (más tenue, sin apagarse) y la pared de atrás queda un poco más prendida — frente 255→115, atrás 537→699
 OK    [R9] en el silencio la escena sigue siendo la misma (el silencio no cambia la escena)
 OK    [R9] vuelve la música: el frente vuelve a como estaba — frente 255
 OK    [R9] con un juego en curso el silencio no toca las luces del juego — frente 255→255
 OK    [R9] si la estación deja de responder, no queda nada bajado (el frente vuelve) — frente 255
-OK    [Cab] el iPad toma la cabeza 1 y la mueve (rojo, a un punto) — canales 1,3,6,7,8,9,10,11,12,13,15 = 30,40,255,0,255,0,0,0,0,0,0
-OK    [Cab] otro equipo (el celular) toca Fiesta: la cabeza 1 no se mueve ni cambia de color — 30,40,255,0,255,0,0,0,0,0,0 → 30,40,255,0,255,0,0,0,0,0,0
-OK    [Cab] el celular cambia el nivel: la cabeza 1 sigue igual — 30,40,255,0,255,0,0,0,0,0,0 → 30,40,255,0,255,0,0,0,0,0,0
-OK    [Cab] el control del karaoke toca Show: la cabeza 1 sigue igual — 30,40,255,0,255,0,0,0,0,0,0 → 30,40,255,0,255,0,0,0,0,0,0
-OK    [Cab] una orden suelta /api/set de otro equipo (el celular) no mueve la cabeza tomada — 30,40,255,0,255,0,0,0,0,0,0 → 30,40,255,0,255,0,0,0,0,0,0
-OK    [Cab] una orden /api/set sin marca (aparato viejo) tampoco la mueve — 30,40,255,0,255,0,0,0,0,0,0 → 30,40,255,0,255,0,0,0,0,0,0
+OK    [Cab] el iPad toma la cabeza 1 y la mueve (rojo, a un punto) — canales 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16 = 30,0,40,0,0,255,0,255,0,0,0,0,0,0,0,0
+OK    [Cab] otro equipo (el celular) toca Fiesta: la cabeza 1 no se mueve ni cambia de color — 30,0,40,0,0,255,0,255,0,0,0,0,0,0,0,0 → 30,0,40,0,0,255,0,255,0,0,0,0,0,0,0,0
+OK    [Cab] el celular cambia el nivel: la cabeza 1 sigue igual — 30,0,40,0,0,255,0,255,0,0,0,0,0,0,0,0 → 30,0,40,0,0,255,0,255,0,0,0,0,0,0,0,0
+OK    [Cab] el control del karaoke toca Show: la cabeza 1 sigue igual — 30,0,40,0,0,255,0,255,0,0,0,0,0,0,0,0 → 30,0,40,0,0,255,0,255,0,0,0,0,0,0,0,0
+OK    [Cab] una orden suelta /api/set de otro equipo (el celular) no mueve la cabeza tomada — 30,0,40,0,0,255,0,255,0,0,0,0,0,0,0,0 → 30,0,40,0,0,255,0,255,0,0,0,0,0,0,0,0
+OK    [Cab] una orden /api/set sin marca (aparato viejo) tampoco la mueve — 30,0,40,0,0,255,0,255,0,0,0,0,0,0,0,0 → 30,0,40,0,0,255,0,255,0,0,0,0,0,0,0,0
 OK    [Cab] el iPad que la tomó sí la puede mover — canal 1 = 50
 OK    [Cab] llega un momento del juego: el juego toma las cabezas (nadie las tiene tomadas) — tomadas 0
 OK    [Cab] el iPad que las tenía ve que el juego las tomó
@@ -66,7 +66,7 @@ OK    [—] sin errores en el panel iPad
 OK    [—] sin errores en el panel estación
 OK    [—] sin errores en el panel karaoke
 OK    [E] el programa del Dell se reinicia: vuelve solo lo último que se apretó («Previa · Champagne», con sus efectos) — escena Previa · Champagne, efectos dj-col,dj-escenario,dj-mini
-OK    [Cab] tras el reinicio la cabeza tomada sigue tomada y en su lugar — tomadas 11, 30,40,255,0,255,0,0,0,0,0,0 → 30,40,255,0,255,0,0,0,0,0,0
+OK    [Cab] tras el reinicio la cabeza tomada sigue tomada y en su lugar — tomadas 16, 30,0,40,0,0,255,0,255,0,0,0,0,0,0,0,0 → 30,0,40,0,0,255,0,255,0,0,0,0,0,0,0,0
 OK    [R2] noche en que el DJ no ha apretado nada: al terminar el juego quedan las luces del juego (no se apaga ni inventa)
 
 70 de 70 revisiones OK

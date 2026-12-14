@@ -1,0 +1,23 @@
+Prueba de fluidez del panel de luces · 2026-12-14T07:10:28.434Z
+20 de 20 revisiones OK
+
+OK    /lib/three.module.min.js: 200 con marca (ETag) y «no-cache» — 200 "a8dc0-8df59b11bd3c6e2" no-cache
+OK    /lib/three.module.min.js: con la marca responde 304 sin cuerpo (también con W/); con otra marca, el archivo entero — 304/0 304 200/691648
+OK    /vista3d.js: 200 con marca (ETag) y «no-cache» — 200 "b9b1-8df59b11bd4146a" no-cache
+OK    /vista3d.js: con la marca responde 304 sin cuerpo (también con W/); con otra marca, el archivo entero — 304/0 304 200/47537
+OK    /dj (el panel) no se guarda: sigue con «no-store» (renueva la sesión al abrir)
+OK    Chromium: la segunda vez que se abre el panel no vuelve a bajar three.js — 1.ª 676 KB, 2.ª 0 KB
+OK    /dj?mini=1: no baja three.js y al cambiar el tamaño la vista sigue apagada (≤3 consultas del estado en 6 s) — three.js 0, estado 2/6 s, vista "vista oculta", errores 
+OK    /dj?estacion=1: no baja three.js y al cambiar el tamaño la vista sigue apagada (≤3 consultas del estado en 6 s) — three.js 0, estado 2/6 s, vista "vista oculta", errores 
+OK    con el panel completo abierto, el mini no pregunta el estado (se lo pasa el completo) — mini 0 en 10 s
+OK    panel completo a la vista: la vista 3D sigue preguntando ~7 veces por segundo — 66 en 10 s
+OK    la vista se dibuja solo cuando algo cambia (no 60 cuadros por segundo) — 0.0 cuadros/s
+OK    panel completo escondido (pestaña «Luces» cerrada): deja de preguntar 7 veces por segundo — 3 en 10 s (mini 0)
+OK    al volver a mostrarlo pregunta y se dibuja al tiro — 20 consultas en 3 s, 1 cuadros en 4,5 s, 3D true
+OK    sin errores en la página
+OK    con la escena quieta (todo apagado) la vista 3D no se vuelve a dibujar — 0.0 dibujos por segundo
+OK    panel de siempre abierto en el mismo Dell (vista oculta): three.js se carga recién al tocar «Mostrar vista 3D» — al abrir 0, al mostrar 1, 3D true
+OK    iPad abierto directo con la vista fuera de la pantalla: sigue preguntando (esas consultas traen los momentos) — 40 en 6 s
+OK    panel del DJ: al girar, la vista no desaparece aunque el iPad haya guardado «oculta» en el mismo aparato — vista gl
+OK    el registro anota la hora del Dell contra la Sala (4 s atrasada en la prueba) — Hora del Dell: 4.00 s atrasada
+OK    «llegó en» sale con la hora corregida (cerca de 0 ms, no -4000) — Aviso bingo_numero llego en 3 ms

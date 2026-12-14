@@ -893,6 +893,41 @@ namespace KRB {
       }) { IsBackground = true }.Start();
       lock (GCL) { return gcStage; }
     }
+    // Hora del Dell comparada con la de la Sala (Code 0, 14 dic). El registro del 10 dic mostro todos los avisos «llego en»
+    // cerca de -4000 ms: el reloj de Windows del Dell iba ~4 s atrasado (el 3 dic, mas de 5 s, y esas lineas ni se anotaban).
+    // Cada 10 minutos se le pregunta la hora a la Sala (/api/momentos trae "now" en ms; es publica y no cambia nada) 3 veces
+    // y se usa la de viaje mas corto: diferencia = hora de la Sala - hora del Dell a la mitad del viaje. Solo sirve para anotar
+    // bien cuanto tarda un aviso: no cambia la hora de Windows ni las luces. Se anota en el registro cuando cambia en mas de
+    // medio segundo y una vez por noche.
+    static readonly object DSL = new object();
+    static double desfaseMs = 0, desfaseAnotado = 0; static bool desfaseOk = false; static string desfaseNoche = "";
+    static double AhoraMs() { return (DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds; }
+    public static void MedirDesfase() {
+      double mejorViaje = double.MaxValue, mejor = 0;
+      for (int k = 0; k < 3; k++) {
+        try {
+          ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;   // TLS 1.2
+          HttpWebRequest r = (HttpWebRequest)WebRequest.Create(SalaUrl.TrimEnd('/') + "/api/momentos?desde=999999999");
+          r.Timeout = 5000; r.ReadWriteTimeout = 5000;
+          double t0 = AhoraMs(); Stopwatch sw = Stopwatch.StartNew(); string txt;
+          using (WebResponse w = r.GetResponse()) using (StreamReader rd = new StreamReader(w.GetResponseStream(), Encoding.UTF8)) txt = rd.ReadToEnd();
+          double viaje = sw.Elapsed.TotalMilliseconds;
+          var m = System.Text.RegularExpressions.Regex.Match(txt, "\"now\"\\s*:\\s*([0-9]{12,14})");
+          double ahoraSala;
+          if (m.Success && double.TryParse(m.Groups[1].Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out ahoraSala) && viaje < mejorViaje) {
+            mejorViaje = viaje; mejor = ahoraSala - (t0 + viaje / 2); }
+        } catch {}
+      }
+      if (mejorViaje > 3000) return;                       // sin respuesta o muy lenta: queda lo de antes
+      string noche = Bitacora.Noche(DateTime.Now); bool anotar;
+      lock (DSL) { anotar = !desfaseOk || Math.Abs(mejor - desfaseAnotado) > 500 || noche != desfaseNoche;
+        desfaseMs = mejor; desfaseOk = true; if (anotar) { desfaseAnotado = mejor; desfaseNoche = noche; } }
+      if (anotar) Bitacora.Anotar("Hora del Dell: " + (Math.Abs(mejor) / 1000).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s " +
+        (mejor >= 0 ? "atrasada" : "adelantada") + " respecto de la Sala (los avisos se anotan con la hora corregida; viaje de ida y vuelta " + Math.Round(mejorViaje) + " ms)");
+    }
+    static void VigilarDesfase() {
+      new Thread(() => { Thread.Sleep(5000); while (true) { try { MedirDesfase(); } catch {} Thread.Sleep(600000); } }) { IsBackground = true }.Start();
+    }
     // Actualizacion automatica (Cote, 25 nov): version instalada, pedido de buscar ya, y ultima vez que alguien uso las luces
     public static string Version = "";
     public static bool PedirActualizar = false;
@@ -954,11 +989,12 @@ namespace KRB {
         }
       });
       t.IsBackground = true; t.Start();
+      VigilarDesfase();
     }
 
     static void Atender(object o) {
       TcpClient c = (TcpClient)o;
-      renovar = null;
+      renovar = null; etagPedido = null;
       try {
         NetworkStream s = c.GetStream();
         s.ReadTimeout = 3000;
@@ -974,6 +1010,7 @@ namespace KRB {
           if (k == "authorization") autorizacion = v;                      // Authorization: Bearer <clave> (la Sala de juegos en Render)
           if (k == "cf-connecting-ip") porTunel = true;                    // viene de internet por el tunel de Cloudflare
           if (k == "content-length") int.TryParse(v, out largo);
+          if (k == "if-none-match") etagPedido = v;                       // el navegador ya tiene el archivo guardado (ArchivoGuardable)
         }
         string cuerpo = "";
         /* cuerpo de hasta ~8 MB (programas grabados) */
@@ -1048,8 +1085,8 @@ namespace KRB {
       if (ruta == "/" || ruta == "/index.html") { Archivo(s, Path.Combine(Root, "ipad.html"), "text/html; charset=utf-8"); return; }
       if (ruta == "/luces.json") { Archivo(s, ConfigPath, "application/json; charset=utf-8"); return; }
       // Vista 3D realista (three.js). Solo estos archivos, nada mas de la carpeta.
-      if (ruta == "/vista3d.js") { Archivo(s, Path.Combine(Root, "vista3d.js"), "text/javascript; charset=utf-8"); return; }
-      if (ruta == "/lib/three.module.min.js") { Archivo(s, Path.Combine(Root, "lib", "three.module.min.js"), "text/javascript; charset=utf-8"); return; }
+      if (ruta == "/vista3d.js") { ArchivoGuardable(s, Path.Combine(Root, "vista3d.js"), "text/javascript; charset=utf-8"); return; }
+      if (ruta == "/lib/three.module.min.js") { ArchivoGuardable(s, Path.Combine(Root, "lib", "three.module.min.js"), "text/javascript; charset=utf-8"); return; }
       // Show del dia: el plan de cada noche y el GC de la sala light de Kennedy
       if (ruta == "/show-del-dia.json") { Archivo(s, Path.Combine(Root, "show-del-dia.json"), "application/json; charset=utf-8"); return; }
       if (ruta == "/api/gcshow") { Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes("{\"stage\":\"" + GcShow() + "\"}")); return; }
@@ -1120,9 +1157,11 @@ namespace KRB {
             if (avisosVistos.ContainsKey(claveAviso)) { Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes("{\"ok\":true,\"repetido\":true}")); return; }
             avisosVistos[claveAviso] = ahoraA; } }
         // Cuanto tardo en llegar (si el que avisa manda su hora en milisegundos, &t=): queda en el registro de la noche
+        // (Code 0, 14 dic) con la hora del Dell corregida contra la de la Sala (MedirDesfase): antes salia ~4 s de menos
         double tEnv = Num(Arg(query, "t"), 0);
-        if (tEnv > 0) { double ms = (DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds - tEnv;
-          if (ms > -5000 && ms < 60000) Bitacora.Anotar("Aviso " + n + " llego en " + Math.Round(ms) + " ms" + (Arg(query, "desde") != null ? " (desde " + Arg(query, "desde") + ")" : "")); }
+        if (tEnv > 0) { double dsf; bool dok; lock (DSL) { dsf = desfaseMs; dok = desfaseOk; }
+          double ms = AhoraMs() + dsf - tEnv;
+          if (ms > -5000 && ms < 60000) Bitacora.Anotar("Aviso " + n + " llego en " + Math.Round(ms) + " ms" + (Arg(query, "desde") != null ? " (desde " + Arg(query, "desde") + ")" : "") + (dok ? "" : " (hora del Dell sin corregir)")); }
         // Fin del juego (Code 1, 4 dic): la Sala avisa juego_fin (la pantalla deja un juego) y sala_cerrada. Con cualquiera de los
         // dos el Dell vuelve a lo ultimo que se apreto (regla 2 de Cote). sala_abierta llega en plena Previa: se ignora (regla 3).
         if (n == "juego_fin" || n == "sala_cerrada") { FinDelJuego(n + (Arg(query, "juego") != null ? " (" + Arg(query, "juego") + ")" : "")); Estado(s); return; }
@@ -1632,6 +1671,24 @@ namespace KRB {
     static void Archivo(NetworkStream s, string path, string tipo) {
       if (!File.Exists(path)) { Enviar(s, "404 Not Found", "text/plain", Encoding.UTF8.GetBytes("Falta " + Path.GetFileName(path))); return; }
       Enviar(s, "200 OK", tipo, File.ReadAllBytes(path));
+    }
+    // Archivos de la vista 3D que solo cambian con una actualizacion (three.js 675 KB y vista3d.js 46 KB) (Code 0, 14 dic):
+    // antes se bajaban enteros cada vez que se abria el panel. Ahora el navegador los guarda con una marca (tamano y fecha del
+    // archivo) y cada vez solo pregunta si cambiaron: si no, la respuesta es «304» sin nada adentro. «no-cache» = siempre
+    // pregunta antes de usar lo guardado, asi una actualizacion se ve al tiro (RFC 9111 5.2.2.4; If-None-Match, RFC 9110 13.1.2).
+    [ThreadStatic] static string etagPedido;
+    static void ArchivoGuardable(NetworkStream s, string path, string tipo) {
+      if (!File.Exists(path)) { Archivo(s, path, tipo); return; }
+      FileInfo fi = new FileInfo(path);
+      string etag = "\"" + fi.Length.ToString("x") + "-" + fi.LastWriteTimeUtc.Ticks.ToString("x") + "\"";
+      bool igual = false;
+      if (etagPedido != null) foreach (string e in etagPedido.Split(',')) { string x = e.Trim(); if (x.StartsWith("W/")) x = x.Substring(2); if (x == etag) igual = true; }
+      byte[] cuerpo = igual ? new byte[0] : File.ReadAllBytes(path);
+      string cab = "HTTP/1.1 " + (igual ? "304 Not Modified" : "200 OK") + "\r\n" + (igual ? "" : "Content-Type: " + tipo + "\r\nContent-Length: " + cuerpo.Length + "\r\n") +
+                   "Cache-Control: no-cache\r\nETag: " + etag + "\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n";
+      byte[] c = Encoding.ASCII.GetBytes(cab);
+      s.Write(c, 0, c.Length);
+      if (cuerpo.Length > 0) s.Write(cuerpo, 0, cuerpo.Length);
     }
 
     static void Login(NetworkStream s, string cuerpo, string query) {
