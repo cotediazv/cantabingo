@@ -2139,16 +2139,17 @@ elegirLocal('kennedy');
   // se arma solo cuando toca (y se quita al volver) para no tener dos videos andando. Prueba rápida: &alterna=rapido (30 s / 15 s)
   function obsAlterna(){
     if(!visor||!OBS_FIJO)return;const L=ORDEN[idxV];if(!L)return;
-    const rap=/[?&]alterna=rapido\b/.test(location.search),ciclo=rap?45e3:15*60e3,lleno=rap?30e3:10*60e3;
-    const quiere=visor.classList.contains('obs-semana')&&Date.now()%ciclo<lleno;
+    const rap=/[?&]alterna=rapido\b/.test(location.search),ciclo=rap?45e3:15*60e3,lleno=rap?30e3:10*60e3,PRE=rap?10e3:30e3;
+    // la pantalla completa se arma un rato antes (PRE) para que su video ya esté andando cuando aparece (Cote, 15 dic: «se ve
+    // como un video cargando, pero no carga»)
+    const pos=Date.now()%ciclo,sem=visor.classList.contains('obs-semana'),ver=sem&&pos<lleno,tener=sem&&(pos<lleno||pos>=ciclo-PRE);
     let c=visor.querySelector('.obs-completa');
-    if(quiere){
-      if(!c){c=document.createElement('div');c.className='obs-completa';
-        c.innerHTML=`<iframe sandbox="allow-scripts allow-same-origin" src="${srcPant(rutaH(L),L.livH?{liviano:L.livH,lver:L.lverH}:null)}" title="Pantalla horizontal del local" tabindex="-1"></iframe>`;
-        visor.appendChild(c);const esc_=()=>{c.style.transform=`scale(${innerWidth/1920},${innerHeight/1080})`};esc_();addEventListener('resize',esc_);
-        c.firstChild.addEventListener('load',()=>setTimeout(()=>{c._cargado=true;if(c.isConnected&&c._quiere)c.classList.add('on')},1500))}
-      c._quiere=true;if(c._cargado)c.classList.add('on');
-    }else if(c&&c._quiere){c._quiere=false;c.classList.remove('on');setTimeout(()=>{if(!c._quiere)c.remove()},2200)}
+    if(tener&&!c){c=document.createElement('div');c.className='obs-completa';c._desde=Date.now();
+      c.innerHTML=`<iframe sandbox="allow-scripts allow-same-origin" src="${srcPant(rutaH(L),L.livH?{liviano:L.livH,lver:L.lverH}:null)}" title="Pantalla horizontal del local" tabindex="-1"></iframe>`;
+      visor.appendChild(c);const esc_=()=>{c.style.transform=`scale(${innerWidth/1920},${innerHeight/1080})`};esc_();addEventListener('resize',esc_);
+      c.firstChild.addEventListener('load',()=>{c._cargado=Date.now()})}
+    if(c&&tener){c.classList.toggle('on',ver&&!!c._cargado&&Date.now()-c._cargado>4000)}
+    else if(c&&!c._sale){c._sale=1;c.classList.remove('on');setTimeout(()=>c.remove(),2200)}
   }
   if(OBS_FIJO)setInterval(obsAlterna,1000);
   // hora de Chile en la escena fija (Cote, 15 dic: «poner la hora actual»)
