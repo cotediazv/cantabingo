@@ -1926,6 +1926,9 @@ elegirLocal('kennedy');
     if(MODO_OBS)document.documentElement.classList.add('modo-obs');
     if(MODO_OBS){ // siempre sigue a la sala de juegos abierta, aunque el enlace diga un local (pedido de Cote)
       if(!sw.checked){sw.checked=true;pintar()}
+      // escena fija de un local (Cote por Duet, 15 dic: escena de Kennedy): ?obs=1&local=kennedy no sigue a la sala
+      const fijo=(location.search.match(/[?&]local=(kennedy|tobalaba|frida)\b/)||[])[1];
+      if(fijo){abrirVisor(fijo);return}
       localSala().then(l=>{abrirVisor(l);setInterval(()=>localSala().then(irA),5000)});return;
     }
     if(!sw.checked){sw.checked=true;pintar()}
