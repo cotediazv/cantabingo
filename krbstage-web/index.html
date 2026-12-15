@@ -677,17 +677,16 @@ html.modo-obs .vt-hora{margin-left:auto;font:800 54px/1 var(--f-display);color:#
 html.obs-fijo .visor-puntos{display:none}
 /* escena fija (Cote, 15 dic: «que la parte de arriba fuera dinámica… próximo jueves, viernes, sábado… que aparecieran los GC
    con su fecha»): cada tanto la franja muestra, uno por uno, los shows que vienen con su GC y su fecha; la hora queda a la vista */
-html.modo-obs .vt-rota{position:absolute;left:0;top:0;bottom:0;right:240px;display:flex;align-items:center;gap:30px;padding:0 28px;background:inherit;border-radius:11px;opacity:0;transition:opacity .6s;pointer-events:none;z-index:2;overflow:hidden}
-html.modo-obs .vt-rota.on{opacity:1}
+html.modo-obs .vt-rota{position:absolute;left:0;top:0;bottom:0;right:240px;display:flex;align-items:center;gap:30px;padding:0 28px;background:inherit;border-radius:11px;opacity:0;transform:translateY(14px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1);pointer-events:none;z-index:2;overflow:hidden}
+html.modo-obs .vt-rota.on{opacity:1;transform:none}
+html.modo-obs .vt-rota.arriba{z-index:3}
 html.modo-obs .visor-top.rota-on .vt-l2{opacity:0;transition:opacity .4s}
-html.modo-obs .vt-rota img{height:106px;width:auto;flex:none;animation:vtGc .8s cubic-bezier(.2,.8,.2,1) both}
-html.modo-obs .vt-rota .tx{display:grid;gap:8px;min-width:0;animation:vtTx .6s .3s ease-out both}
+html.modo-obs .vt-rota img{height:106px;width:568px;flex:none}
+html.modo-obs .vt-rota .tx{display:grid;gap:8px;min-width:0}
 html.modo-obs .vt-rota small{font:700 22px/1 var(--f-texto);letter-spacing:.2em;text-transform:uppercase;color:#f4bf5a}
 html.modo-obs .vt-rota b{font:800 46px/1 var(--f-display);color:#fff;text-transform:uppercase;white-space:nowrap}
 html.modo-obs .vt-rota span{font:500 26px/1.15 var(--f-texto);color:rgba(255,255,255,.88);white-space:nowrap;overflow:hidden;text-overflow:clip}
 html.modo-obs .vt-rota span em{font-style:normal;font-weight:700;color:#f4bf5a}
-@keyframes vtGc{from{clip-path:inset(0 100% 0 0);transform:translateX(-30px)}to{clip-path:inset(0 0 0 0);transform:none}}
-@keyframes vtTx{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 html.modo-obs .obs-fuera{display:none;position:absolute;left:0;top:0;right:0;bottom:0;background:#000;overflow:hidden}
 html.modo-obs .visor.obs-semana .obs-fuera{display:block}html.modo-obs .visor.obs-semana .obs-hueco>iframe{visibility:hidden}
 html.modo-obs .visor-slide.actual .obs-hueco{box-shadow:0 0 0 200vmax color-mix(in srgb,var(--c) 12%,#000)} /* fondo del color del local, más oscuro que la franja de arriba (pedido de Cote) */
@@ -1767,7 +1766,7 @@ elegirLocal('kennedy');
   const LOC={
     // copias livianas (0,5 Mbps) de los videos de las pantallas, para gastar menos transferencia en Render; si Cote sube
     // un video nuevo, la Sala usa el original hasta que se haga la copia nueva (lver / lverH = versión del video)
-    krbstagekennedy:{local:'kennedy',n:'Mercado Kennedy',c:'var(--kennedy)',vertical:'#/vertical-in/kennedy',luz:true,whep:'https://customer-3bznxs0ex4mcn0j1.cloudflarestream.com/c24ccde66ad7d935841dd934d9b3e1cf/webRTC/play',liviano:'https://www.krbstage.cl/vertical-kennedy-2.mp4',lver:'1795179633277',livH:'https://www.krbstage.cl/horizontal-kennedy.mp4',lverH:'1795119093974'},
+    krbstagekennedy:{local:'kennedy',n:'Mercado Kennedy',c:'var(--kennedy)',vertical:'#/vertical-in/kennedy',luz:true,whep:'https://customer-3bznxs0ex4mcn0j1.cloudflarestream.com/c24ccde66ad7d935841dd934d9b3e1cf/webRTC/play',liviano:'https://www.krbstage.cl/vertical-kennedy-2.mp4',lver:'1795179633277',livH:new URL('horizontal-kennedy.mp4',location.href).href,lverH:'1795119093974'},
     krbstage3:{local:'tobalaba',n:'Espacio Gastronómico Tobalaba',c:'var(--tobalaba)',vertical:'#/vertical-in/tobalaba-v',livH:'https://www.krbstage.cl/horizontal-tobalaba.mp4',lverH:'1795244800327',whep:'https://customer-3bznxs0ex4mcn0j1.cloudflarestream.com/9c4d261a1b6c2fb79842b6d3821b9018/webRTC/play'},
     krbstage:{local:'frida',n:'Frida Kahlo',c:'var(--frida)',vertical:'#/vertical-in/frida',luz:true,livH:'https://www.krbstage.cl/horizontal-frida.mp4',lverH:'1795179662255',whep:'https://customer-3bznxs0ex4mcn0j1.cloudflarestream.com/2c9c627707b0fbc53e20c611f84235a0/webRTC/play'}
   };
@@ -2062,8 +2061,17 @@ elegirLocal('kennedy');
     const out=[],vis={};ts.forEach(tx=>{if(!tx)return;new DOMParser().parseFromString(tx,'text/html').querySelectorAll('li').forEach(li=>{
       const loc=li.querySelector('.loc'),sm=li.querySelector('small'),im=li.querySelector('img');if(!loc||!sm||!im)return;
       const m=sm.textContent.match(/(\d{1,2})\s+([a-z]{3})/i),src='flyers/gc/'+im.getAttribute('src');if(!m||vis[src])return;vis[src]=1;
-      out.push({loc:loc.textContent.trim(),d:+m[1],m:MES3[m[2].toLowerCase()]||0,src})})});
+      const b=li.querySelector('b');out.push({loc:loc.textContent.trim(),d:+m[1],m:MES3[m[2].toLowerCase()]||0,src,n:b?b.textContent.trim():''})})});
     if(out.length)gcLista=out}).catch(()=>{})}
+  // cada tarjeta con su propio horario (Cote, 15 dic: «Karaoke Night… jueves a sábado desde las 22 horas. El show, los
+  // dobles a las 21 horas. Noche de juegos, 20:20»); la hora sale de la cartelera y, si no está, la que dijo Cote
+  function hrsGC(d,n){
+    const hl=(re,def)=>{const x=d.hours.find(h=>re.test(plano(h.label)));return esc(x&&x.time||def)};
+    const p=plano(n);
+    if(/KARAOKE/.test(p))return `Jueves a sábado desde las <em>${hl(/KARAOKE/,'22:00')}</em>`;
+    if(/DE JUEGOS/.test(p))return `Desde las <em>${hl(/DE JUEGOS/,'20:20')}</em>`;
+    return `Show <em>${hl(/\bSHOW\b/,'21:00')}</em>`;
+  }
   function obsDiapos(L){
     const hoyMs=hoyShowMs(),h=new Date(hoyMs),hy=h.getUTCFullYear(),hm=h.getUTCMonth()+1;
     const ms=(dd,mm)=>{let y=hy;if(mm<hm-6)y++;else if(mm>hm+6)y--;return Date.UTC(y,mm-1,dd)};
@@ -2076,22 +2084,33 @@ elegirLocal('kennedy');
       const sh=d.hours.find(x=>/\bSHOW\b/.test(plano(x.label)));
       const hrs=`<em>Desde las ${esc(d.hours[0].time)}</em>${sh&&sh!==d.hours[0]?` · Show <em>${esc(sh.time)}</em>`:''}`;
       const gcs=gcLista.filter(g=>g.loc===L.n&&ms(g.d,g.m)===t);
-      if(gcs.length)gcs.forEach(g=>out.push({pre,fecha,hrs,src:g.src}));
+      if(gcs.length)gcs.forEach(g=>out.push({pre,fecha,hrs:hrsGC(d,g.n),src:g.src}));
       else out.push({pre,fecha,hrs,show:d.show});
     });
     return out;
   }
   function obsRota(){
     if(!visor||visor._rota)return;visor._rota=1;cargarGC();setInterval(cargarGC,10*60e3);
-    const capa=document.createElement('div');capa.className='vt-rota';visor.querySelector('.visor-top').appendChild(capa);
-    let cola=[];
+    // dos capas: la tarjeta nueva se arma completa (con el GC ya cargado) y entra entera encima de la anterior
+    // (Cote, 15 dic: «que todo apareciera junto»)
+    const top=visor.querySelector('.visor-top'),capas=[0,1].map(()=>{const c=document.createElement('div');c.className='vt-rota';top.appendChild(c);return c});
+    let cola=[],act=0;
+    const carga=src=>new Promise(ok=>{if(!src)return ok(true);const im=new Image();let fin=0;const v=r=>{if(!fin){fin=1;ok(r)}};
+      im.onload=()=>(im.decode?im.decode().catch(()=>{}):Promise.resolve()).then(()=>v(true));im.onerror=()=>v(false);setTimeout(()=>v(im.complete&&im.naturalWidth>0),6000);im.src=src});
     const paso=()=>{
       if(!cola.length){ // vuelve la franja de siempre 12 s y después parte otra vuelta
-        if(capa.classList.contains('on')){capa.classList.remove('on');capa.parentNode.classList.remove('rota-on');setTimeout(paso,12000);return}
+        if(top.classList.contains('rota-on')){capas.forEach(c=>c.classList.remove('on','arriba'));top.classList.remove('rota-on');setTimeout(paso,12000);return}
         const L=ORDEN[idxV];cola=L?obsDiapos(L):[];if(!cola.length){setTimeout(paso,12000);return}}
       const s=cola.shift();
-      capa.innerHTML=`${s.src?`<img src="${esc(s.src)}" alt="">`:''}<div class="tx"><small>${esc(s.pre)}</small><b>${esc(s.fecha)}</b><span>${s.show?`⭐ ${esc(capi(s.show))} · `:''}${s.hrs}</span></div>`;
-      capa.classList.add('on');capa.parentNode.classList.add('rota-on');setTimeout(paso,8000);
+      carga(s.src).then(bien=>{
+        if(!bien&&s.src){paso();return} // si el GC no carga, se salta esa tarjeta
+        const vieja=capas[act];act=1-act;const nueva=capas[act];
+        nueva.classList.remove('on','arriba');
+        nueva.innerHTML=`${s.src?`<img src="${esc(s.src)}" alt="">`:''}<div class="tx"><small>${esc(s.pre)}</small><b>${esc(s.fecha)}</b><span>${s.show?`⭐ ${esc(capi(s.show))} · `:''}${s.hrs}</span></div>`;
+        void nueva.offsetWidth;vieja.classList.remove('arriba');nueva.classList.add('arriba','on');top.classList.add('rota-on');
+        setTimeout(()=>{if(!nueva.classList.contains('on'))return;vieja.classList.remove('on')},750);
+        setTimeout(paso,8000);
+      });
     };
     setTimeout(paso,12000);
   }
