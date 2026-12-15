@@ -1825,7 +1825,7 @@ elegirLocal('kennedy');
     }).catch(()=>{});
   }
 
-  const pant=(clase,ruta,w,h,t,L)=>`<div class="pant ${clase}"><iframe sandbox="allow-scripts allow-same-origin" src="${SALA}${L&&L.liviano?`&liviano=${encodeURIComponent(L.liviano)}&lver=${L.lver}`:''}${ruta}" width="${w}" height="${h}" title="${t}" loading="lazy" tabindex="-1"></iframe><span class="pant-tapa" aria-hidden="true"></span></div>`;
+  const pant=(clase,ruta,w,h,t,L)=>`<div class="pant ${clase}"><iframe sandbox="allow-scripts allow-same-origin" src="${SALA}${L&&L.liviano?`&liviano=${encodeURIComponent(L.liviano)}&lver=${L.lver}`:''}${ruta}" width="${w}" height="${h}" title="${t}"${MODO_OBS?'':' loading="lazy"'} tabindex="-1"></iframe><span class="pant-tapa" aria-hidden="true"></span></div>`;
   const padres=['www.krbstage.cl','krbstage.cl',location.hostname].filter((x,i,a)=>x&&a.indexOf(x)===i).map(x=>'&parent='+x).join('');
   const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
   const fecha=t=>{const d=new Date(t);return isNaN(d)?'':`${d.getDate()} ${MESES[d.getMonth()]}`};
@@ -2148,7 +2148,7 @@ elegirLocal('kennedy');
       c.innerHTML=`<iframe sandbox="allow-scripts allow-same-origin" src="${srcPant(rutaH(L),L.livH?{liviano:L.livH,lver:L.lverH}:null)}" title="Pantalla horizontal del local" tabindex="-1"></iframe>`;
       visor.appendChild(c);const esc_=()=>{c.style.transform=`scale(${innerWidth/1920},${innerHeight/1080})`};esc_();addEventListener('resize',esc_);
       c.firstChild.addEventListener('load',()=>{c._cargado=Date.now()})}
-    if(c&&tener){c.classList.toggle('on',ver&&!!c._cargado&&Date.now()-c._cargado>4000)}
+    if(c&&tener){c.classList.toggle('on',ver&&(!!c._cargado&&Date.now()-c._cargado>4000||Date.now()-c._desde>8000))}
     else if(c&&!c._sale){c._sale=1;c.classList.remove('on');setTimeout(()=>c.remove(),2200)}
   }
   if(OBS_FIJO)setInterval(obsAlterna,1000);
