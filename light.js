@@ -313,6 +313,23 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
       for (const r of t.cartelera || []) { const d = Number((String(r.dia).match(/(\d+)\s*$/) || [])[1]); if (d && clean(r.show, 160)) o[d] = clean(r.show, 160); }
       return o;
     },
+    // Horarios de un mes tal como los dice la GLOSA (Cote, 15 dic: «la página de programación del sitio se tiene que regir
+    // siempre por mis horarios… si no se actualiza solo, hay que hacer que se actualice solo»): [{ dia, hora, actividad }]
+    // de la pestaña de ese mes, con «Noche/Tarde de juegos» igual que en la Sala. null si la GLOSA no se ha podido leer o
+    // esa pestaña no trae horarios propios (no se rellenan con los de otro mes ni con los de respaldo)
+    async horariosMes(venue, y, m) {
+      if (!GLOSA[venue]) return null;
+      const c = await readGlosa(venue);
+      if (!c || !c.data) return null;
+      const t = tabFor(c.data, m);
+      const lista = t && Array.isArray(t.horarios) && t.horarios.length ? t.horarios
+        : (monthOf(c.data) === m && Array.isArray(c.data.horarios) ? c.data.horarios : []);
+      const out = lista.map((x) => {
+        const dow = DAYS.findIndex((d) => d.replace(/S$/, '') === plain(x.dia).replace(/S$/, ''));
+        return { dia: plain(x.dia), hora: clean(x.hora, 10), actividad: conJuegos(venue, dow, clean(x.actividad, 60)) };
+      }).filter((x) => x.dia && x.hora && x.actividad);
+      return out.length ? out : null;
+    },
     hoyOf, // bloques y show de hoy desde la GLOSA, para el «A continuación» de los juegos (agenda.js)
     findPlayer: (sid, token) => { const l = byId(sid); return l ? l.players[token] || null : null; },
     venueOf: (sid) => { const l = byId(sid); return l ? l.venue : ''; },
