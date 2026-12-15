@@ -2142,11 +2142,12 @@ elegirLocal('kennedy');
     function cuadro(t){if(!visor||!cv.isConnected)return;requestAnimationFrame(cuadro);if(t-ult<66)return;ult=t;
       if(t-medido>2000){hs=huecos();medido=t}
       x.clearRect(0,0,1920,1080);
-      if(fs.length<9&&Math.random()<.1){for(let k=0;k<25;k++){const px=Math.random()*1920,py=Math.random()*1080;if(fuera(px,py,hs)){fs.push({x:px,y:py,n:t,v:1800+Math.random()*1400,r:50+Math.random()*90,k:16+Math.floor(Math.random()*10),g:Math.random()*6});break}}}
+      if(fs.length<7&&Math.random()<.06){for(let k=0;k<25;k++){const px=Math.random()*1920,py=Math.random()*1080;if(fuera(px,py,hs)){fs.push({x:px,y:py,n:t,v:5000+Math.random()*3000,r:50+Math.random()*90,k:16+Math.floor(Math.random()*10),g:Math.random()*6});break}}}
       fs=fs.filter(f=>t-f.n<f.v);
-      x.lineCap='round';x.lineWidth=2.4;x.strokeStyle='#ffd27a';x.fillStyle='#fff3c8';
-      for(const f of fs){const e=(t-f.n)/f.v,ex=1-Math.pow(1-Math.min(1,e*1.6),3),al=e<.15?e/.15:Math.max(0,1-(e-.15)/.85);
-        const r=f.r*ex,r0=r*.55,dy=e*e*18;x.globalAlpha=al;x.beginPath();
+      x.lineCap='round';x.lineWidth=1.8;x.strokeStyle='#ffd27a';x.fillStyle='#fff3c8';
+      for(const f of fs){// mucho más lentos y suaves, en transparencia (Cote, 15 dic)
+        const e=(t-f.n)/f.v,ex=1-Math.pow(1-Math.min(1,e*1.2),3),al=.45*(e<.2?e/.2:Math.max(0,1-(e-.2)/.8));
+        const r=f.r*ex,r0=r*.55,dy=e*e*10;x.globalAlpha=al;x.beginPath();
         for(let i=0;i<f.k;i++){const a=f.g+i*2*Math.PI/f.k,c=Math.cos(a),s=Math.sin(a);x.moveTo(f.x+c*r0,f.y+s*r0+dy);x.lineTo(f.x+c*r,f.y+s*r+dy)}
         x.stroke();x.beginPath();
         for(let i=0;i<f.k;i++){const a=f.g+i*2*Math.PI/f.k;x.rect(f.x+Math.cos(a)*r-2,f.y+Math.sin(a)*r+dy-2,4,4)}
