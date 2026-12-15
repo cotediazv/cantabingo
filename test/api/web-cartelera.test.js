@@ -65,3 +65,10 @@ test('web OBS escena fija: el cambio va solo con ?local= y se puede probar con ?
   assert.match(html, /visor\.classList\.toggle\('obs-semana',!ev\)/);
   assert.match(html, /prueba=\(semana\|evento\)/);
 });
+
+test('web OBS escena de Kennedy: fuegos dorados, logo de Mercado Kennedy y hora de Chile', () => {
+  assert.match(html, /if\(OBS_FIJO==='kennedy'\)\{obsFuegos\(/);
+  assert.match(html, /<img class="vt-logo" src="\/logo-kennedy\.png"/);
+  assert.match(html, /timeZone:'America\/Santiago',hour:'2-digit',minute:'2-digit'/);
+  assert.ok(fs.existsSync(path.join(__dirname, '..', '..', 'krbstage-web', 'logo-kennedy.png')));
+});
