@@ -46,13 +46,14 @@ const addDays = (f, n) => { const x = parse(f); const t = new Date(Date.UTC(x.y,
 const semana = (f) => { const x = parse(f); return addDays(f, -((x.wd + 6) % 7)); };
 const cerradoFijo = (f) => { const x = parse(f); return CERRADOS.includes(`${x.d}-${x.m}`); };
 
-module.exports = function programacion({ app, dir, glosaShows = null, alEnviarGlosa = () => {} }) {
+module.exports = function programacion({ app, dir, glosaShows = null, glosaHorarios = null, alEnviarGlosa = () => {} }) {
   const FILE = process.env.PROG_FILE || path.join(dir, 'programacion.json');
   let P = {};
   try { P = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { /* primera vez */ }
   // Foto del último envío de cada mes: la de la GLOSA de verdad o, con la «GLOSA de prueba» activa, la de la copia
   function fotosGlosa() { if (P.glosa.prueba && P.glosa.prueba.activa && P.glosa.prueba.url) return (P.glosa.prueba.enviado ||= {}); return (P.glosa.enviado ||= {}); }
   P.ajustes ||= {}; P.dias ||= {}; P.personas ||= []; P.tarifas ||= []; P.horarios ||= {}; P.glosa ||= {}; P.asist ||= {};
+  P.horariosGlosa ||= {}; // 'AAAA-MM' -> { MK, TOB, FRIDA }: los horarios de cada mes como los dice la GLOSA (15 dic)
   // Semana tipo (criterio de noviembre que dijo Cote, 23 nov): con qué se prellena cada día y local. Cote la confirma o
   // la cambia al empezar cada mes. Solo nombres cortos; los montos nunca van aquí.
   P.plantilla ||= {
@@ -332,6 +333,53 @@ module.exports = function programacion({ app, dir, glosaShows = null, alEnviarGl
     }
     return out;
   }
+  // Horarios de la cartelera desde la GLOSA (Cote, 15 dic: los de enero en Programación eran los de noviembre; «la página de
+  // programación del sitio se tiene que regir siempre por mis horarios… si no se actualiza solo, hay que hacer que se
+  // actualice solo»). Mandan los horarios de la pestaña del mes en la GLOSA (los mismos que muestran la tele y la Sala); se
+  // guardan por mes. Si ese mes todavía no tiene horarios en la GLOSA, los del último mes que sí tenga; si nunca se han
+  // leído, los de la nota (P.horarios), como antes
+  const VENUE_DE = { MK: 'kennedy', FRIDA: 'frida', TOB: 'tobalaba' };
+  const DIA_TXT = { DOMINGO: 'Domingo', LUNES: 'Lunes', MARTES: 'Martes', MIERCOLES: 'Miércoles', JUEVES: 'Jueves', VIERNES: 'Viernes', SABADO: 'Sábado' };
+  const frase = (t) => (t === t.toUpperCase() && /[A-ZÁÉÍÓÚÑ]/.test(t) ? t.charAt(0) + t.slice(1).toLowerCase() : t);
+  function textoHorarios(lista) {
+    const dias = [];
+    for (const x of lista) { let d = dias.find((z) => z.dia === x.dia); if (!d) dias.push(d = { dia: x.dia, items: [] }); d.items.push(`${x.hora} ${frase(x.actividad)}`); }
+    return ['Horarios:', ...dias.map((d) => `- ${DIA_TXT[d.dia.replace(/S$/, '')] || frase(d.dia)}: ${d.items.join(' / ')}`)].join('\n');
+  }
+  function horariosDe(y, m) {
+    const ym = `${y}-${pad(m)}`; const horarios = {}; const fuente = {};
+    for (const l of LOCALES) {
+      const meses = Object.keys(P.horariosGlosa).filter((k) => k <= ym && P.horariosGlosa[k][l]).sort();
+      const k = meses[meses.length - 1];
+      if (k) { horarios[l] = P.horariosGlosa[k][l]; fuente[l] = k === ym ? 'glosa' : `glosa ${k}`; } else { horarios[l] = P.horarios[l] || ''; fuente[l] = 'nota'; }
+    }
+    return { horarios, fuente };
+  }
+  async function refrescarHorarios(y, m) {
+    if (!glosaHorarios) return false;
+    const ym = `${y}-${pad(m)}`; let cambio = false;
+    await Promise.all(LOCALES.filter((l) => VENUE_DE[l]).map(async (l) => {
+      let lista = null;
+      try { lista = await glosaHorarios(VENUE_DE[l], y, m); } catch { lista = null; }
+      if (!lista || !lista.length) return;
+      const txt = textoHorarios(lista);
+      if ((P.horariosGlosa[ym] || {})[l] === txt) return;
+      (P.horariosGlosa[ym] ||= {})[l] = txt; cambio = true;
+    }));
+    if (cambio) save();
+    return cambio;
+  }
+  // Antes de entregar la cartelera se mira la GLOSA, pero sin hacer esperar más de 1,5 s (con lo último leído si tarda)
+  const conHorarios = (y, m) => Promise.race([refrescarHorarios(y, m).catch(() => false), new Promise((r) => { setTimeout(r, 1500).unref?.(); })]);
+  if (glosaHorarios) {
+    // Solo, cada 2 minutos: el mes en curso y el siguiente (las pestañas que entrega la GLOSA)
+    const alDia = () => {
+      const [y, m] = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 7).split('-').map(Number);
+      refrescarHorarios(y, m).catch(() => {});
+      refrescarHorarios(m === 12 ? y + 1 : y, m === 12 ? 1 : m + 1).catch(() => {});
+    };
+    setTimeout(alDia, 15e3).unref?.(); setInterval(alDia, 2 * 60e3).unref?.();
+  }
   function archivos(y, m) {
     const fechas = fechasMes(y, m);
     const delMes = fechas.filter((x) => !x.cortesia);
@@ -339,7 +387,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, alEnviarGl
     const faltan = [];
     // Cartelera
     const cart = [`${pad(m)} CARTELERA ${MES} ${y}`, ''];
-    const H = P.horarios;
+    const H = horariosDe(y, m).horarios;
     const secCart = (local, enc1, enc2) => {
       cart.push(`${enc1} ${MES}`, ...String(H[local] || '').split('\n').map((s) => s.trimEnd()).filter((s, i, a) => s || (i > 0 && i < a.length - 1)), '');
       cart.push(`${enc2} ${MES}`);
@@ -630,14 +678,14 @@ module.exports = function programacion({ app, dir, glosaShows = null, alEnviarGl
     const usados = {};
     for (const d of Object.values(P.dias)) for (const c of Object.values(d)) if (c.show && c.show.nombre) ((usados[c.show.tipo] ||= new Set())).add(c.show.nombre);
     return {
-      mes: `${y}-${pad(m)}`, nombre: `${titulo(MESES[m - 1])} ${y}`, fechas, personas: P.personas, tarifas: P.tarifas, horarios: P.horarios,
+      mes: `${y}-${pad(m)}`, nombre: `${titulo(MESES[m - 1])} ${y}`, fechas, personas: P.personas, tarifas: P.tarifas, ...horariosDe(y, m), horariosNota: P.horarios,
       pagadores: [...new Set(Object.values(P.dias).flatMap((d) => Object.values(d)).flatMap((c) => (c.show ? [c.show.persona, c.show.artista] : [])).map((v) => clean(v, 60)).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
       tipos: TIPOS, usados: Object.fromEntries(Object.entries(usados).map(([k, v]) => [k, [...v].sort()])), locales: NOMBRE_LOCAL,
       glosa: { url: P.glosa.url || '', ultimo: P.glosa.ultimo || null },
       ajustes: P.ajustes[`${y}-${pad(m)}`] || {}, plantilla: P.plantilla, asist: P.asist[`${y}-${pad(m)}`] || {}, pasos: PASOS,
     };
   }
-  app.get('/api/prog/mes', auth, (req, res) => { const { y, m } = mesDe(req.query.m); res.json(estadoMes(y, m)); });
+  app.get('/api/prog/mes', auth, async (req, res) => { const { y, m } = mesDe(req.query.m); await conHorarios(y, m); res.json(estadoMes(y, m)); });
 
   // ---------- Prellenar el mes (Cote, 23 nov: «que la plataforma le vaya preguntando… y después un prellenado que Cote
   // pueda ir modificando hasta aprobarlo») ----------
@@ -932,10 +980,11 @@ module.exports = function programacion({ app, dir, glosaShows = null, alEnviarGl
   // Cartelera de solo lectura (orden de Code 0, 28 nov): para que Code 2 haga los flyers sin pedirle a Cote que copie.
   // Pública y solo con lo que ya sale en la cartelera: fecha, local, show, artista y horarios. Nunca montos, personas
   // ni la cuenta a la que se paga.
-  app.get('/api/prog/cartelera', (req, res) => {
+  app.get('/api/prog/cartelera', async (req, res) => {
     const { y, m } = mesDe(req.query.m);
+    await conHorarios(y, m); const HM = horariosDe(y, m).horarios;
     const locales = LOCALES.map((l) => ({
-      local: l, nombre: NOMBRE_LOCAL[l], instagram: INSTAGRAM[l], horarios: String(P.horarios[l] || '').trim(),
+      local: l, nombre: NOMBRE_LOCAL[l], instagram: INSTAGRAM[l], horarios: String(HM[l] || '').trim(),
       dias: fechasMes(y, m).filter(({ fecha }) => abierto(fecha, l) && !showVacio(celda(fecha, l).show)).map(({ fecha }) => {
         const sh = celda(fecha, l).show;
         return { fecha, dia: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][parse(fecha).wd], tipo: TIPOS[sh.tipo] || sh.tipo || '', show: clean(sh.nombre, 120), artista: clean(sh.artista, 120), cartelera: showCartelera(sh, l) };
@@ -951,7 +1000,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, alEnviarGl
     const f = new Date().toISOString().slice(0, 10);
     res.set('Content-Disposition', `attachment; filename="programacion-respaldo-${f}.json"`).set('Cache-Control', 'no-store').json(P);
   });
-  app.get('/api/prog/archivos', auth, (req, res) => { const { y, m } = mesDe(req.query.m); res.json(archivos(y, m)); });
+  app.get('/api/prog/archivos', auth, async (req, res) => { const { y, m } = mesDe(req.query.m); await conHorarios(y, m); res.json(archivos(y, m)); });
   app.post('/api/prog/importar', auth, (req, res) => res.json({ ok: true, ...importar(req.body || {}) }));
   // Antes de cargar (pedido de Cote por Code 0, 1 dic: «que él solo me dijera cuáles son las diferencias con las anteriores»):
   // se carga en una copia, se comparan los días del mes local por local y se vuelve atrás. No cambia nada.

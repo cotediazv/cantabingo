@@ -11,6 +11,7 @@
   - Pestaña «Shows»: monto y a nombre de quién se paga cada show (va entre paréntesis en la GLOSA); el bingo y los juegos («Los juegos de <local>», antes «El Bingo de…») son internos, sin monto.
   - Clave propia `PROG_USER`/`PROG_PASS` en Render (si no están, la del moderador).
   - Datos aparte en `programacion.json` (nombres y montos solo ahí, nunca en el repositorio).
+  - **Horarios de la cartelera desde la GLOSA** (Cote, 15 dic: los de enero en Programación eran los de noviembre; «la página de programación del sitio se tiene que regir siempre por mis horarios… si no se actualiza solo, hay que hacer que se actualice solo»): los horarios de cada local en la cartelera (archivo de la cartelera, `/api/prog/cartelera` y Equipo) salen solos de la pestaña del mes de la GLOSA, los mismos que muestran la tele y la Sala (`lightApi.horariosMes`, con «Noche/Tarde de juegos» en vez de «Bingo»). Se guardan por mes en `P.horariosGlosa['AAAA-MM']` y se releen cada 2 min (mes en curso y siguiente) y al pedir la cartelera (espera máx. 1,5 s). Un mes sin horarios en la GLOSA usa los del último mes que tenga; solo si nunca se leyeron, los de la nota (`P.horarios`, editables en Equipo). En Equipo, los que vienen de la GLOSA se ven sin poder editarlos. Prueba: `test/api/programacion-horarios.test.js`.
   - «Cargar un mes ya hecho» lee los textos de siempre y aprende las tarifas del bloque de TURNOS
   - Servidor: `programacion.js`
   - Interfaz: `public/programacion.html`
