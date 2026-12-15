@@ -2,6 +2,11 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Escena de OBS de krbstage.cl (modo OBS)
+
+- **`www.krbstage.cl/?obs=1#pantallas`** (o `obs.html`): la pantalla completa de la web para una fuente de navegador de OBS de 1920×1080. Arriba va la franja del color del local con la cartelera de hoy o lo próximo (se relee cada minuto; el día va según la hora de Chile). Abajo a la izquierda va un hueco transparente para la cámara y a la derecha la pantalla del local. Sigue sola a la sala de juegos abierta.
+- **Escena fija de un local** (Cote por Duet, 15 dic: escena de Kennedy): `?obs=1&local=kennedy#pantallas-kennedy` (o `tobalaba`, `frida`) no sigue a la sala abierta. En Kennedy, el hueco de la capturadora mide x 25, y 227, 1404×790, y la pantalla vertical va a su derecha.
+
 ## Cortina y confeti
 
 - **Cortina negra al cargar cada juego y antes del ganador final** (pedido de Cote, 25 nov: «el fondo tiene que ser negro; todos los bloques que van entrando y saliendo tienen que ser negros hasta que se forme la pantalla completa del logo KRB Stage. Esa transición quisiera que la usáramos al momento de cargar un juego, siempre, y antes de dar el ganador final»): la «Cortina» de la capa gráfica va en negro (al final de `styles.css` y `tema.css`); el servidor la dispara sola en el GC de OBS cuando la pantalla pasa a otro juego (`familyOf()` y `cortinaJuego()` en `setStage`: el sorteo de concursantes cuenta como parte de El Rosko o de ¿Quién quiere ser ganador?, y el desempate como parte de su juego; también al elegir el Bingo a mano si la pantalla ya estaba en el bingo) y antes de cada ganador final (`festejo('final')`: cortina y, 3,5 s después, el confeti; bingo confirmado, El Rosko y su desempate, El Festival y el objeto, ¿Quién quiere ser ganador? y El último en pie; la Trivia y el «Sí, quiero jugar» siguen con solo confeti).
