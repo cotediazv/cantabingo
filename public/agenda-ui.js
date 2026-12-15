@@ -11,7 +11,11 @@ if (/^#\/(escena|gc|obs|tablero)/.test(location.hash)) { loadAgenda(); setInterv
 const nextUpHTML = (cls = '') => {
   const a = agendaState;
   if (!a || !a.notice || !a.next) return '';
-  return `<div class="next-up ${cls}"><small>A continuación</small><b>${a.next.time}</b><span style="--n:${a.next.label.length}">${esc(a.next.label)}</span></div>`;
+  // GC en vivo (14 dic): si lo que viene es el show, la miniatura del show (diseño nuevo): la misma foto del GC, con su haz de
+  // luz y sin círculo, y más grande (Cote, 14 dic: «tal cual sale en el GC. Sin círculo» y «más grandecitas»)
+  const haz = /\.(png|webp)(\?|$)/i.test(a.showFoto || '') && a.venue ? `<img class="nu-haz" src="/gc-vivo/haz-${esc(a.venue)}.png" alt="" onerror="this.remove()">` : '';
+  const mini = a.next.isShow && a.showFoto && window.t2 && window.t2() ? `<i class="nu-mini">${haz}<img class="nu-img" src="${esc(a.showFoto)}" alt="" onerror="this.parentNode.remove()"></i>` : '';
+  return `<div class="next-up ${cls}${mini ? ' nu-con-mini' : ''}">${mini}<small>A continuación</small><b>${a.next.time}</b><span style="--n:${a.next.label.length}">${esc(a.next.label)}</span></div>`;
 };
 
 (() => {

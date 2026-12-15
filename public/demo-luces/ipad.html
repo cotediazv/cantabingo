@@ -1707,7 +1707,7 @@ function direccion(pos, pan, tilt, piso, id){
 }
 
 function dibujar3D(){
-  const cv = $('cv3d'); if (!cv || $('vista').classList.contains('oculta') || !conf) return;
+  const cv = $('cv3d'); if (!cv || MAPA_SOLO || $('vista').classList.contains('oculta') || !conf) return;   // el mapa del GC Master no muestra la vista
   if (window.Vista3D && Vista3D.ok){                                    // vista realista (vista3d.js, three.js)
     try { Vista3D.render(); V.sucio = false; return; }
     catch(e){ console.warn('Vista realista fallo, se usa la simple', e); Vista3D.ok = false; $('vista').classList.remove('gl'); }
@@ -1971,7 +1971,10 @@ function dibujar3D(){
   };
   window.addEventListener('resize', aplicar);
   aplicar();
-  (function cuadro(){ if (V.sucio) dibujar3D(); requestAnimationFrame(cuadro); })();
+  // Monitor del GC Master (?demo=tv): a lo mas 15 cuadros por segundo, 10 sin tarjeta de video (Code 0, 14 dic: medido
+  // 1,3 a 1,65 nucleos sin tope)
+  (function cuadro(t){ const paso = window.Vista3D && Vista3D.lento ? 95 : 62;
+    if (V.sucio && !(TV && t - (cuadro.u || 0) < paso)){ cuadro.u = t; dibujar3D(); } requestAnimationFrame(cuadro); })();
 })();
 /* Mientras la vista esta abierta, pide al Dell lo que sale por el cable ~7 veces por segundo */
 async function sondearVista(){
@@ -3206,7 +3209,10 @@ $('regNoche').onchange = () => verRegistro($('regNoche').value);
   sondear(); setInterval(sondear, 3000); sondearVista(); V.sucio = true;
 })();
 </script>
-<!-- Vista 3D realista (three.js incluido en la suite, no usa internet). Si falla, sigue la vista simple. -->
-<script type="module" src="vista3d.js"></script>
+<!-- Vista 3D realista (three.js incluido en la suite, no usa internet). Si falla, sigue la vista simple.
+     El mapa del GC Master (?demo=mapa) no muestra la 3D: ahi no se carga three.js ni se dibuja la vista (Code 0, 14 dic: medido 7 % sin mostrar nada). -->
+<script>
+if (!MAPA_SOLO){ const s3d = document.createElement('script'); s3d.type = 'module'; s3d.src = 'vista3d.js'; document.body.appendChild(s3d); }
+</script>
 </body>
 </html>

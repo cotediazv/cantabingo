@@ -130,9 +130,9 @@ test('rosco: fallo pasa el turno, deshacer, empate y desempate por sorteo', asyn
   await srv.admin.del(`/api/wheels/${id}`);
 });
 
-// Rosko fijo en el GC entre turnos (Cote, 10 dic: «el rosco parpadeaba… se iba, volvía, iba, venía»): con la partida en
-// juego, el rosko queda en el GC (onGC) aunque el turno cambie; onScreen sigue igual, para los pasos del panel.
-test('rosco: queda fijo en el GC entre turnos y sale con el ganador o al reiniciar', async () => {
+// El rosko sale del GC con Pasa y con «Cambiar turno» (Cote, 13 dic: «después de pasar, el rosco desaparece de pantalla»);
+// la sala de juegos sigue mandando en el GC Light mientras la partida está en juego.
+test('rosco: sale del GC al pasar o cambiar turno, vuelve con Iniciar pregunta y sale con el ganador', async () => {
   const { id } = await srv.admin.post('/api/wheels', { players: ['ana', 'beto'], letters: 'ABCDE', seconds: 60 });
   let w = await srv.admin.get(`/api/wheels/${id}`);
   assert.equal(w.onGC, false); // antes de empezar: no sale en el GC
@@ -150,10 +150,17 @@ test('rosco: queda fijo en el GC entre turnos y sale con el ganador o al reinici
   w = await srv.admin.get(`/api/wheels/${id}`);
   assert.equal(w.turn, 1);
   assert.equal(w.onScreen, false); // el panel vuelve al paso «Poner rosko en pantalla»
-  assert.equal(w.onGC, true); // pero el rosko no sale del GC
+  assert.equal(w.onGC, false); // y el rosko sale del GC al instante (queda el marcador)
+  assert.equal((await srv.ok('GET', '/api/light?local=kennedy')).sala, true); // el GC Light sigue en la sala de juegos
+  await act(id, 'start');
+  assert.equal((await srv.admin.get(`/api/wheels/${id}`)).onGC, true); // «Iniciar pregunta» lo vuelve a poner
+  await act(id, 'miss');
+  assert.equal((await srv.admin.get(`/api/wheels/${id}`)).onGC, false); // Incorrecta lo saca
+  await act(id, 'start');
   await act(id, 'turn');
   w = await srv.admin.get(`/api/wheels/${id}`);
-  assert.equal(w.onGC, true); // «Cambiar turno» tampoco lo saca
+  assert.equal(w.onGC, false); // «Cambiar turno» también lo saca
+  await act(id, 'turn'); // de vuelta a Ana
   // Ana acierta todo → ganadora: el rosko deja el GC a la felicitación
   await act(id, 'start'); for (let i = 0; i < 5; i++) await act(id, 'hit');
   w = await srv.admin.get(`/api/wheels/${id}`);

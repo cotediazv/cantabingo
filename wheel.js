@@ -297,9 +297,10 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     onScreen: !!(w.onScreen || w.runningSince), // el rosko se ve en el GC (con el tiempo corriendo o con el botón «Rosko en pantalla»)
     // El rosko salió solo del GC a los 6 s sin iniciar la pregunta: «Iniciar pregunta» sigue disponible (Cote, 11 dic, P3: «Sí, claro»)
     ready: !!(w.ready && !w.onScreen && !w.runningSince),
-    // Rosko fijo en el GC entre turnos (Cote, 10 dic: «el rosco parpadeaba… se iba, volvía»): con la partida en juego, el rosko
-    // queda en el GC aunque cambie el turno; solo cambia el concursante. onScreen sigue igual para los pasos del panel.
-    onGC: !!(w.onScreen || w.runningSince || enJuego(w)),
+    // El rosko en el GC de OBS: solo desde «Iniciar pregunta» o «Rosko en pantalla»; con Pasa, Incorrecta, reloj agotado o
+    // cambio de turno sale al instante y queda el marcador (Cote, 13 dic, Frida: «Hoy el rosco no dejaba de estar en pantalla…
+    // después de pasar, el rosco desaparece de pantalla»). Entre el 11 y el 13 dic quedaba fijo toda la partida (pedido del 10 dic).
+    onGC: !!(w.onScreen || w.runningSince),
     finished: !w.players.some(active), canUndo: w.history.length > 0,
     winner: winnerOf(w) >= 0 ? { name: w.players[winnerOf(w)].name, place: placeOf(w.players[winnerOf(w)].name), full: w.players[winnerOf(w)].status.every((x) => x === 'hit'),
       hits: count(w.players[winnerOf(w)], 'hit'), misses: count(w.players[winnerOf(w)], 'miss'), byDraw: leaders(w).length > 1 } : null,

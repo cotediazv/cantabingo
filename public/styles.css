@@ -4629,3 +4629,91 @@ body.crg-lite .venue-mark.vm-obs { top: 10vh; right: 10vh; }
    lleva sombra difuminada (se redibujaba en cada cuadro mientras crecía) y las piezas que se mueven van en su propia capa */
 #capa .cp-cur img { filter: none; will-change: transform, opacity; }
 #capa .cp-cur i { will-change: transform; }
+
+/* El Gran Premio, GC de OBS (Cote por Duet, 14 dic: «Estaba súper bien que cada participante abajo tenía como su mini GC con
+   salía su potencia… No tienes que taparme la cara a los participantes»): vuelve la pista alrededor y, abajo, un mini GC por
+   piloto, compacto (equipo y lugar, nombre, toques por segundo, lo apoyan y la potencia del público con su barra), para que
+   el centro quede libre para la cámara. */
+#crg .cr-rc { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .8vw; row-gap: .35vh; padding: .7vh .7vw .8vh; border-top-width: .5vh; }
+#crg .cr-rc > * { grid-column: 1 / -1; min-width: 0; }
+#crg .cr-rc-top b { font-size: 2.2vh; } #crg .cr-rc-top .cr-pos { font-size: 2.2vh; }
+#crg .cr-rc-name { font-size: 1.4vh; line-height: 1.1; }
+#crg .cr-rc .cr-tps { grid-column: 1; grid-row: 3; margin: 0; align-self: end; gap: .3vw; }
+#crg .cr-rc .cr-tps b { font-size: 4vh; } #crg .cr-rc .cr-tps small { font-size: 1vh; padding-bottom: .3vh; }
+#crg .cr-rc .cr-meter:not(.gold) { display: none; }
+#crg .cr-rc .cr-apoyo { grid-column: 2; grid-row: 3; align-self: end; justify-self: end; margin: 0; font-size: 1.1vh; white-space: nowrap; } #crg .cr-rc .cr-apoyo b { font-size: 1.7vh; }
+#crg .cr-rc .cr-barra { grid-row: 4; margin: 0; justify-content: space-between; gap: .4vw; flex-wrap: nowrap; white-space: nowrap; } #crg .cr-rc .cr-barra small { font-size: 1vh; letter-spacing: .05em; } #crg .cr-rc .cr-barra b { font-size: 2vh; }
+#crg .cr-rc .cr-meter.gold { grid-row: 5; height: .6vh; }
+#crg .cr-rc .cr-pool span { font-size: 1.3vh; } #crg .cr-rc .cr-pool b { font-size: 2.6vh; }
+#crg .crg-say { font-size: 3.6vh; }
+/* ?fondo=1 en la dirección: fondo oscuro en lugar de transparente, para ver el GC en una tele sin cámara (OBS no lo usa) */
+html.con-fondo, html.con-fondo body { background: #0c0b12 !important; }
+/* ?fondo=demo: la cámara simulada en 3D detrás del GC, a pantalla completa */
+iframe.fondo-demo { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; border: 0; z-index: -1; pointer-events: none; background: #0c0b12; }
+html.con-demo body { background: transparent !important; }
+/* El Gran Premio, GC de OBS: los letreros no tapan las caras (Cote, 14 dic: «Si lo único que había que arreglar era que
+   no se quedara pegada y los letreros no taparan las caras de las personas. Pero el formato es el correcto»). El podio de
+   cada carrera, el eliminado, el podio final, los ganadores y la cuenta 3-2-1 van abajo, en el lugar de los mini GC (dentro
+   de la pista); el cartel de la carrera, justo encima de los mini GC. Y para que no se pegue: sin sombras difuminadas ni
+   barras animadas en el GC (solo cambian los números y el ancho de las barras). */
+#crg .crg-low { position: absolute; left: var(--cr-il, 12vw); right: var(--cr-ir, 12vw); bottom: var(--cr-ib, 14vh); z-index: 4; pointer-events: none; }
+#crg.card-on .cr-riders, #crg.card-on .crg-ban { visibility: hidden; }
+#crg .crg-ban { margin-top: auto; margin-bottom: 1vh; max-width: 70%; padding: .9vh 2vw 1vh; }
+#crg .crg-ban b { font-size: 3.4vh; } #crg .crg-ban span { font-size: 1.7vh; } #crg .crg-ban small { font-size: 1.4vh; }
+#crg .crg-ban.crg-best b { font-size: 5vh; }
+#crg .cr-count { top: auto; left: var(--cr-il, 12vw); right: var(--cr-ir, 12vw); bottom: var(--cr-ib, 14vh); height: 16vh; font-size: 12vh; text-shadow: none; background: #0c0b12; border-top: .45vh solid #f4bf5a; }
+#crg .cr-count.on { display: flex; align-items: center; justify-content: center; gap: 4vh; animation: none; }
+#crg .cr-count em { font-style: normal; flex: none; }
+#crg .cr-pref { position: static; left: auto; top: auto; transform: none; flex: 0 1 auto; width: auto; max-width: 60%; padding: .8vh 1.6vh; text-align: left; animation: none; }
+#crg .cr-pref b { font-size: 3.4vh; margin: .3vh 0; } #crg .cr-pref span { font-size: 1.7vh; } #crg .cr-pref small { font-size: 1.4vh; }
+#crg .cr-rc { box-shadow: none; } #crg .cr-rc.fast, #crg .cr-rc.won { box-shadow: inset 0 0 0 .45vh #f4bf5a; } #crg .cr-rc.turbo { box-shadow: inset 0 0 0 .45vh #ffb020; } #crg .cr-rc.last { box-shadow: inset 0 0 0 .35vh #ff3b30; }
+#crg .cr-meter i { transition: none; }
+#crg .crg-say { text-shadow: none; }
+/* el relato arriba, en una sola línea y más bajo (si no cabe, se achica la letra): no baja hacia las caras */
+#crg .crg-top { min-height: 0; align-items: center; } #crg .crg-say { font-size: 3.2vh; white-space: nowrap; overflow: hidden; }
+/* El Gran Premio, GC: el QR y el recuadro del nombre del juego del mismo alto, alineados arriba y abajo, en todos los momentos (Cote, 14 dic: «el QR… se ve más chico que el GC. Esto no está bien») */
+#crg .cr-qr { height: 12.2vh; box-sizing: border-box; }
+#crg .crg-top { align-items: flex-start; min-height: 12.2vh; }
+#crg .crg-tag { height: 12.2vh; box-sizing: border-box; justify-content: center; padding-top: 0; padding-bottom: 0; }
+#crg .crg-tag b { font-size: 5.4vh; }
+#crg .crg-tag small { font-size: 1.9vh; margin-top: .4vh; }
+/* El Gran Premio, final del público: torre de tiempos estilo F1 a la izquierda y el centro libre para la cámara (Cote, 14 dic) */
+.cr-tower { position: fixed; left: var(--cr-il, 12vw); top: var(--cr-it, 14vh); bottom: var(--cr-ib, 14vh); width: 24vw; z-index: 5; display: flex; flex-direction: column; pointer-events: none; font-family: var(--t-disp, 'Big Shoulders Display', sans-serif); animation: crIn2 .5s ease-out; }
+#crg .cr-tower { width: 27vw; }
+.crt-h { flex: none; display: grid; grid-template-columns: 1fr auto; align-items: end; padding: .8vh .8vw .7vh; background: #0c0b12; border-top: .5vh solid #f4bf5a; }
+.crt-h small { grid-column: 1 / -1; font-family: var(--t-mono, monospace); font-size: 1.5vh; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #f4bf5a; }
+.crt-h b { font-size: 3.4vh; font-weight: 900; line-height: 1; text-transform: uppercase; color: #fff; }
+.crt-h i { font-style: normal; font-family: var(--t-mono, monospace); font-size: 1.3vh; letter-spacing: .1em; text-transform: uppercase; color: #c9c5dd; }
+.cr-tower ol { position: relative; flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; }
+.cr-tower li { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--rh, 3vh) - 2px); display: flex; align-items: center; gap: .5vw; padding-right: .6vw; box-sizing: border-box; background: rgba(12, 11, 18, .88); font-size: calc(var(--rh, 3vh) * .58); transition: transform .45s cubic-bezier(.3, .7, .3, 1), background-color .4s; will-change: transform; }
+.cr-tower li:nth-child(n) { border-bottom: 0; }
+.crt-p { flex: none; align-self: stretch; display: grid; place-items: center; width: 2.1em; font-style: normal; font-weight: 900; color: #0c0b12; background: #f4f1ea; }
+.cr-tower li.lead .crt-p { background: #f4bf5a; }
+.crt-mv { flex: none; width: .8em; font-style: normal; font-size: .8em; text-align: center; }
+.cr-tower li.up .crt-mv::before { content: '▲'; color: #3ddc6f; }
+.cr-tower li.dn .crt-mv::before { content: '▼'; color: #ff5a4f; }
+.cr-tower u { flex: none; display: grid; place-items: center; min-width: 1.45em; height: 1.45em; box-sizing: border-box; border-radius: 50%; background: #fff; border: .16em solid var(--c); color: #0c0b12; text-decoration: none; font-family: var(--t-body, sans-serif); font-size: .62em; font-weight: 900; }
+.cr-tower li b { flex: 1; min-width: 0; font-weight: 900; text-transform: uppercase; color: #fff; white-space: nowrap; overflow: hidden; line-height: 1; }
+.crt-g { flex: none; min-width: 3.4em; text-align: right; font-family: var(--t-mono, monospace); font-size: .78em; font-weight: 700; color: #f4f1ea; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cr-tower li.lead .crt-g { color: #f4bf5a; text-transform: uppercase; }
+.cr-tower li.win { background: rgba(47, 179, 90, .55); }
+@media (orientation: landscape) {
+  body.cr-tw #crg .crg-top { margin-left: calc(27vw + 1.2vw); }
+  body.cr-tw #cr .cr-hd, body.cr-tw #cr .cr-ft { margin-left: calc(24vw + 1.5vw); }
+  body.cr-tw.cr-on .venue-mark.vm-full { left: calc(var(--cr-il, 0px) + 24vw + 1.5vw); }
+}
+@media (orientation: portrait) {
+  .cr-tower, #crg .cr-tower { left: var(--cr-il, 4vw); right: var(--cr-ir, 4vw); width: auto; top: calc(var(--cr-it, 8vh) + 14vh); bottom: calc(var(--cr-ib, 8vh) + 19vh); }
+  .crt-h small { font-size: 1.1vh; } .crt-h b { font-size: 2.4vh; } .crt-h i { font-size: 1vh; }
+}
+
+/* El Gran Premio Final: con más de 28 corredores, la torre va en dos columnas (Cote, 14 dic: «las posiciones de todos los corredores») */
+.cr-tower.two { width: 36vw; }
+#crg .cr-tower.two { width: 38vw; }
+.cr-tower.two li { right: 50%; }
+@media (orientation: landscape) {
+  #crg .cr-tower.two { top: calc(var(--cr-it, 14vh) + 16vh); } /* en el GC, debajo del cartel del juego (que no se corre y no choca con los logos) */
+  body.cr-tw2 #cr .cr-hd, body.cr-tw2 #cr .cr-ft { margin-left: calc(36vw + 1.5vw); }
+  body.cr-tw2.cr-on .venue-mark.vm-full { left: calc(var(--cr-il, 0px) + 36vw + 1.5vw); }
+}
+@media (orientation: portrait) { .cr-tower.two, #crg .cr-tower.two { width: auto; } }
