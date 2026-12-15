@@ -434,7 +434,7 @@
     <div class="ipadDJ" id="ipadDJ"></div>
     <div class="djniv" id="ipadDJNiv"></div>
     <div class="row"><button class="chip" id="ipadDJAuto">🔀 Automático</button><button class="chip" id="ipadDJMusica" hidden>🎵 Auto música</button>
-      <span class="help" style="margin:0">Automático: cambia solo de escena cada 3 min, siempre dentro del grupo y del nivel de intensidad que eligió el DJ (en Previa nunca salta a Fiesta). La música no cambia el nivel ni prende la estroboscópica. En Standby, fundido suave. Es el mismo del panel del DJ.</span></div>
+      <span class="help" style="margin:0">Automático: cambia solo de escena cada 8 compases (32 tiempos), justo al empezar la frase (a 100 BPM, cada 19 s), siempre dentro del grupo y del nivel de intensidad que eligió el DJ (en Previa nunca salta a Fiesta). La música no cambia el nivel ni prende la estroboscópica. En Standby, fundido suave. Es el mismo del panel del DJ.</span></div>
 
     <h2 class="sec">Color del fondo · perimetrales + focos de pared</h2>
     <div class="bgrow" id="bgRow"></div>
@@ -590,8 +590,8 @@
       </ul>
       <h3>Botones de abajo</h3>
       <ul>
-        <li><b>Automático</b>: cambia solo de escena cada 3 min, dentro del mismo grupo. En Standby hace un fundido suave continuo.</li>
-        <li><b>Ritmo</b>: escuchar la música (normalmente lo hace solo el computador de la mezcla: arriba debe decir el BPM).</li>
+        <li><b>Automático</b>: cambia solo de escena cada 8 compases (32 tiempos), justo al empezar la frase, dentro del mismo grupo. En Standby hace un fundido suave continuo.</li>
+        <li><b>Ritmo</b>: escuchar la música (normalmente lo hace solo el computador de la mezcla: arriba debe decir el BPM). Sin música, las luces siguen un ritmo base de 100 BPM.</li>
         <li><b>Tap</b>: tocar 4 veces al compás si las luces no van a tiempo. El botón late con cada pulso.</li>
         <li><b>Apagar</b>: apaga todo.</li>
         <li><b>Intensidad</b> (Muy baja a Locura): la elige siempre el DJ y nunca cambia sola. La misma escena va más lenta y más tenue abajo, y más rápida y fuerte arriba, pero nunca más rápido que la música. El frente no cambia.</li>
@@ -2627,6 +2627,9 @@ const SIM = { cur:new Float64Array(513), tgt:new Float64Array(513), rate:new Flo
 const simT = () => performance.now() / 1000;
 function simTick(){
   const now = performance.now(), dt = (now - SIM.last) / 1000; SIM.last = now;
+  // golpes (Cote, 15 dic): los del Tap o, sin musica, los del ritmo base de 100 BPM; los efectos con ritmo avanzan con ellos
+  const tt = simT(); simGolpeBase(tt);
+  const conRitmo = tt - SIMR.ult < Math.max(2.5, 3 * SIMR.P), fr = Math.min(1, Math.max(0, (tt - SIMR.ult) / SIMR.P));
   const f = new Array(513).fill(0);
   for (let i = 1; i <= 512; i++){
     const d = SIM.tgt[i] - SIM.cur[i];
@@ -2635,10 +2638,10 @@ function simTick(){
   }
   const poner = (c, v) => { if (c >= 1 && c <= 512) f[c] = Math.round(Math.max(0, Math.min(255, v))); };
   for (const e of SIM.ef.values()){
-    const t = simT() - e.inicio;
-    if (e.tipo === 'seno') e.ch.forEach((c, k) => poner(c, e.centro[k] + e.amp[k] * Math.sin(2 * Math.PI * (k + 1) * t / Math.max(0.5, e.periodo))));
+    const t = simT() - e.inicio, golpes = (e.ritmo > 0 && conRitmo) ? (SIMR.pulsos - e.pb - 1) + fr : -1;
+    if (e.tipo === 'seno') e.ch.forEach((c, k) => poner(c, e.centro[k] + e.amp[k] * Math.sin(2 * Math.PI * (k + 1) * (golpes >= 0 ? golpes / e.ritmo : t / Math.max(0.5, e.periodo)))));
     else if (e.pasos.length){
-      const n = e.pasos.length, pos = t / Math.max(0.03, e.t), i = Math.floor(pos) % n, j = (i + 1) % n, fr = pos - Math.floor(pos);
+      const n = e.pasos.length, pos = Math.max(0, golpes >= 0 ? golpes / e.ritmo : t / Math.max(0.03, e.t)), i = Math.floor(pos) % n, j = (i + 1) % n, fr = pos - Math.floor(pos);
       const w = (e.fx > 0 && fr > 1 - e.fx) ? (fr - (1 - e.fx)) / e.fx : 0;
       const chs = new Set(); e.pasos.forEach(p => Object.keys(p).forEach(c => chs.add(+c)));
       chs.forEach(c => { const a = e.pasos[i][c] != null ? e.pasos[i][c] : f[c], b = e.pasos[j][c] != null ? e.pasos[j][c] : f[c]; poner(c, a + (b - a) * w); });
@@ -2660,10 +2663,10 @@ function simAccion(ruta, q){
     else if (q.get('off') === '1') SIM.ef.delete(id);
     else if (q.get('tipo') === 'seno'){
       const ch = (q.get('ch') || '').split(',').map(Number), lista = (k, d) => { const a = (q.get(k) || '').split(',').map(Number); return ch.map((_, i) => isNaN(a[i]) ? d : a[i]); };
-      SIM.ef.set(id, {tipo:'seno', inicio:simT(), ch, centro:lista('centro', 128), amp:lista('amp', 40), periodo:+q.get('periodo') || 8});
+      SIM.ef.set(id, {tipo:'seno', inicio:simT(), ch, centro:lista('centro', 128), amp:lista('amp', 40), periodo:+q.get('periodo') || 8, ritmo:+q.get('ritmo') || 0, pb:SIMR.pulsos});
     } else {
       const pasos = (q.get('pasos') || '').split('|').map(p => { const o = {}; pares(p).forEach(([c, v]) => o[c] = v); return o; });
-      SIM.ef.set(id, {tipo:'sec', inicio:simT(), pasos, t:+q.get('t') || 0.5, fx:Math.max(0, Math.min(1, +q.get('fx') || 0))});
+      SIM.ef.set(id, {tipo:'sec', inicio:simT(), pasos, t:+q.get('t') || 0.5, fx:Math.max(0, Math.min(1, +q.get('fx') || 0)), ritmo:+q.get('ritmo') || 0, pb:SIMR.pulsos});
     }
     return true;
   }
@@ -2693,7 +2696,22 @@ const simEstado = () => ({ tipo:'demo', puerto:'', conectado:false, error:'', ef
   canales:Array.from(SIM.tgt.slice(1), Math.round), salida:SIM.salida, momento:SIM.momento, momentoN:SIM.momentoN,
   animador:V.animador || null, rosko:!!V.rosko });
 const SIMDJ = { escena: -1, auto: false, int: 100, cambio: 0, ult: -99, P: 0.5 };
-function simPulso(){ const t = performance.now() / 1000, d = t - SIMDJ.ult; if (d > 0.2 && d < 2) SIMDJ.P = SIMDJ.P * 0.7 + d * 0.3; SIMDJ.ult = t; }
+// Golpes del Dell simulado, igual que krb_luces.ps1 (Cote, 15 dic): los del Tap; sin ellos (faltan 2 seguidos), el ritmo base
+// de 100 BPM. Las frases de 8 compases empiezan en los golpes 1, 33, 65... desde que parte la musica o el ritmo base.
+const SIMR = { pulsos: 0, ult: -100, P: 0.5, base: false, origen: 0 };
+function simPulso(){
+  const t = simT(), d = t - SIMDJ.ult; if (d > 0.2 && d < 2) SIMDJ.P = SIMDJ.P * 0.7 + d * 0.3;
+  const mismo = SIMR.base && t - SIMR.ult < 0.5 * SIMR.P, empieza = SIMR.base;
+  SIMDJ.ult = t; SIMR.ult = t; SIMR.P = SIMDJ.P; SIMR.base = false;
+  if (!mismo) SIMR.pulsos++;
+  if (empieza) SIMR.origen = SIMR.pulsos;
+}
+function simGolpeBase(t){
+  if (!SIMR.base && t - SIMDJ.ult < 2 * SIMDJ.P) return;
+  const p = 0.6;
+  if (!SIMR.base){ SIMR.base = true; SIMR.P = p; SIMR.ult = t; SIMR.pulsos++; SIMR.origen = SIMR.pulsos; return; }
+  if (t - SIMR.ult >= p){ SIMR.ult = t - SIMR.ult > 2 * p ? t : SIMR.ult + p; SIMR.pulsos++; }
+}
 function simDj(q){
   const t = performance.now() / 1000; let aplicar = false;
   if (q.has('escena')){ SIMDJ.escena = +q.get('escena'); SIMDJ.cambio = t; if (q.has('nombre')) SIMDJ.grupo = q.get('nombre').split(' · ')[0]; if (SIMDJ.escena < 0) SIMDJ.grupo = ''; }
@@ -2704,11 +2722,15 @@ function simDj(q){
   if (q.get('auto') === '1') SIMDJ.musica = false;
   const clase = ['suave', 'medio', 'fuerte'][Math.floor(t / 50) % 3], cq = q.get('clase');
   if (q.has('turno') && SIMDJ.musica && cq && cq !== SIMDJ.usada && t - SIMDJ.cambio >= 40){ SIMDJ.usada = cq; SIMDJ.cambio = -1e9; }
-  if (q.has('turno') && SIMDJ.auto && SIMDJ.grupo && q.get('grupo') === SIMDJ.grupo && t - SIMDJ.cambio >= 180){
+  // Automático cada 8 compases (Cote, 15 dic), igual que el Dell: entre 4,5 y 0,5 s antes de la frase siguiente
+  const org = SIMR.origen, frase = org + 32 * (Math.floor((SIMR.pulsos - org) / 32) + 1);
+  const falta = (frase - SIMR.pulsos - Math.min(1, Math.max(0, (t - SIMR.ult) / SIMR.P))) * SIMR.P;
+  let golpe = 0;
+  if (q.has('turno') && SIMDJ.auto && SIMDJ.grupo && q.get('grupo') === SIMDJ.grupo && frase !== SIMDJ.frase && falta > 0.5 && falta <= 4.5 && t - SIMDJ.cambio >= 5){
     const op = q.get('turno').split(',').map(Number).filter(k => k !== SIMDJ.escena);
-    if (op.length){ SIMDJ.escena = op[Math.floor(Math.random() * op.length)]; SIMDJ.cambio = t; aplicar = true; } }
-  const ritmo = t - SIMDJ.ult < Math.max(2.5, 3 * SIMDJ.P);
-  return { escena: SIMDJ.escena, auto: SIMDJ.auto, musica: !!SIMDJ.musica, clase: SIMDJ.musica ? clase : '', int: SIMDJ.int, aplicar, estacion: false, ritmo, bpm: Math.round(60 / SIMDJ.P) };
+    if (op.length){ SIMDJ.escena = op[Math.floor(Math.random() * op.length)]; SIMDJ.cambio = t; SIMDJ.frase = frase; golpe = frase; aplicar = true; } }
+  const ritmo = !SIMR.base && t - SIMDJ.ult < Math.max(2.5, 3 * SIMDJ.P);
+  return { escena: SIMDJ.escena, auto: SIMDJ.auto, musica: !!SIMDJ.musica, clase: SIMDJ.musica ? clase : '', int: SIMDJ.int, aplicar, golpe, estacion: false, ritmo, base: SIMR.base, bpm: Math.round(60 / SIMR.P) };
 }
 async function simApi(path, params){
   const [ruta, qs] = path.split('?'), q = new URLSearchParams(params || qs || '');
@@ -2723,7 +2745,15 @@ async function simApi(path, params){
   }
   if (ruta === '/api/lista-momentos') return Object.keys(SIM.momentos);
   if (ruta === '/api/momento'){ if (!simMomento(conEscalon(q.get('nombre') || '', q.get('escalon')) || '')) throw new Error(404); return simEstado(); }
-  if (ruta === '/api/escena'){ (q.get('a') || '').split('\n').forEach(l => { const i = l.indexOf('?'); if (l) simAccion(i >= 0 ? l.slice(0, i) : l, new URLSearchParams(i >= 0 ? l.slice(i + 1) : '')); }); return simEstado(); }
+  if (ruta === '/api/escena'){
+    const poner = () => (q.get('a') || '').split('\n').forEach(l => { const i = l.indexOf('?'); if (l) simAccion(i >= 0 ? l.slice(0, i) : l, new URLSearchParams(i >= 0 ? l.slice(i + 1) : '')); });
+    const g = +q.get('golpe') || 0;
+    if (q.get('auto') === '1' && g > SIMR.pulsos){                     // Automático cada 8 compases: espera el golpe 1 de la frase
+      const fin = simT() + 12, esperar = () => { const t = simT();
+        if (SIMR.pulsos >= g || (SIMR.pulsos === g - 1 && SIMR.ult + SIMR.P - t <= 0.03) || t > fin){ if (+q.get('escena') === SIMDJ.escena) poner(); return; }
+        setTimeout(esperar, 4); };
+      esperar(); return simEstado(); }
+    poner(); return simEstado(); }
   simAccion(ruta, q);
   return simEstado();
 }
@@ -3659,7 +3689,7 @@ function djCapas(e){
     return capas;
   } finally { djNivK = null; }
 }
-async function djAplicar(i, auto){
+async function djAplicar(i, auto, golpe){
   const e = DJ_ESCENAS[i]; if (!e || !conf) return;
   djEstado.escena = i; master = (DEMO || CONTROL) && DJ ? +$('djInt').value : 100; djPintar();   // la intensidad la baja el Dell (fader)
   if (!DJ){ escenaActiva = -1; efectoPared = null; progActivo = null; pintarEscenas(); pintarEfectos(); pintarProgramas(); }
@@ -3698,6 +3728,7 @@ async function djAplicar(i, auto){
   // automática lleva la escena: si en el Dell ya hay otra (o se apagó), la ignora. 'nivauto' (paso del Auto o del Coro): además
   // la ignora si el Auto está apagado. 'nivel' (botón de base del karaoke): solo cambia el nivel de la escena que tiene el Dell.
   const prm = { a: lineas.join('\n') }; if (auto){ prm.escena = String(i); if (auto !== 'nivel') prm.auto = '1'; if (auto === 'nivauto') prm.nivauto = '1'; if (auto === 'nivel') prm.solonivel = '1'; }
+  if (auto === true && golpe > 0) prm.golpe = String(golpe);           // Automático cada 8 compases: el Dell la pone en ese golpe
   try { const r = await postApi('/api/escena', prm); pintarEstado(r); return r && r.rechazo ? r.rechazo : ''; } catch(e){}
   await enviar(inicio, 0);
   const arrancar = () => Promise.all(capas.map(c => { const p = {tipo: 'sec', pasos: pasosTxt(c.pasos), t: (c.seg != null ? c.seg : c.ritmo * seg).toFixed(3), fx: c.fx, ritmo: c.ritmo};
@@ -3809,7 +3840,8 @@ function djPintar(){
 }
 /* Estado compartido en el Dell (Cote, 25 nov): el DJ se mueve con su celular y un computador fijo (el de OBS, con la
    mezcla por la entrada de linea) escucha la musica. Escena, Automatico e intensidad son los mismos en todos los
-   aparatos; el Automatico lo hace el Dell: cada 3 minutos el primer aparato que pregunta aplica la escena nueva. */
+   aparatos; el Automatico lo hace el Dell: cada 8 compases (Cote, 15 dic; antes cada 3 minutos) el primer aparato que
+   pregunta unos segundos antes recibe la escena nueva y el golpe en que empieza la frase; el Dell la pone justo en ese golpe. */
 async function djServidor(params){
   const q = new URLSearchParams(params || {});
   // el Dell solo acepta cambiar dentro del grupo que eligio el DJ (por eso va el nombre del grupo)
@@ -3820,18 +3852,19 @@ async function djServidor(params){
   { const ni = r.int >= NIV_BASE ? (r.int - NIV_BASE) % NIV_AUTO : -1, na = r.int >= NIV_BASE + NIV_AUTO;
     if (ni >= 0 && ni < NIVELES.length && (ni !== djEstado.nivel || na !== !!djEstado.nivAuto)){ djEstado.nivel = ni; djEstado.nivAuto = na; djNivPintar(); } }
   djEstado.juego = !!r.juego; djEstado.hayRitmo = !!r.ritmo; djEstado.hayEstacion = !!r.estacion;
-  if (r.aplicar && r.escena >= 0){ djEstado.bpm = r.bpm || djEstado.bpm; djAplicar(r.escena, true); }
+  if (r.aplicar && r.escena >= 0){ djEstado.bpm = r.bpm || djEstado.bpm; djAplicar(r.escena, true, r.golpe); }
   else if (r.escena !== djEstado.escena){ if (typeof SHOWD !== 'undefined' && SHOWD.activo && !SHOWD.aplicando && Date.now() - SHOWD.ultCambio > 6000 && !(DJ_ESCENAS[r.escena] || {}).oculta) showDetener(); djEstado.escena = r.escena; }
 
   // ritmo que llega al Dell (de este aparato o de la estacion)
   const lat = $('djLatido');
   const local = ritmo.on || ritmo.mic;                                  // los pulsos los manda este aparato: Tap ya late con cada uno
-  if (r.ritmo){ djEstado.bpm = r.bpm; $('djBpm').textContent = r.bpm + ' BPM';
+  // Tap base (Cote, 15 dic): sin musica el Dell marca 100 BPM; el panel lo muestra y las escenas se arman a ese tempo
+  if (r.ritmo || r.base){ djEstado.bpm = r.bpm; $('djBpm').textContent = r.bpm + ' BPM' + (r.ritmo ? '' : ' (base)');
     const anim = `${(60 / r.bpm).toFixed(3)}s infinite`;
     if (!local){ lat.style.animation = 'djlatir ' + anim; if ($('djTap').dataset.anim !== anim){ $('djTap').style.animation = 'djtap ' + anim; $('djTap').dataset.anim = anim; } } }
   else { lat.style.animation = ''; $('djTap').style.animation = ''; $('djTap').dataset.anim = ''; if (!ritmo.on) $('djBpm').textContent = '—'; }
-  if (!ritmo.mic && !ritmo.on) $('djAviso').textContent = r.estacion ? (r.ritmo ? 'Ritmo desde la estación: ' + r.bpm + ' BPM' : 'La estación está conectada, sin música por ahora')
-    : 'Nadie está escuchando la música: abrir el panel en el computador de la mezcla y tocar 🎤 Ritmo (o usar Tap)';
+  if (!ritmo.mic && !ritmo.on) $('djAviso').textContent = r.estacion ? (r.ritmo ? 'Ritmo desde la estación: ' + r.bpm + ' BPM' : 'La estación está conectada, sin música por ahora: ritmo base de 100 BPM')
+    : 'Nadie está escuchando la música: abrir el panel en el computador de la mezcla y tocar 🎤 Ritmo (o usar Tap)' + (r.base ? '. Mientras, ritmo base de 100 BPM' : '');
   // en el celular del DJ, si ya hay una estacion escuchando, no hace falta elegir la entrada de audio
   document.querySelector('.djent').style.display = r.estacion && !ritmo.mic ? 'none' : '';
   djPintar();
@@ -4128,7 +4161,7 @@ async function escucharMusica(){
     if (d.onset) autoNiv.on++;
     if (d.bpm){ fijarTempo(60 / d.bpm); $('djAviso').textContent = 'Escuchando la música · ' + d.bpm + ' BPM'; }
     if (d.nivel != null){ $('djNivel').style.width = Math.min(100, Math.round(d.nivel * 400)) + '%'; medirEnergia(d.nivel); autoNivMedir(d.nivel); }
-    if (d.silencio){ $('djAviso').textContent = 'Sin música: las luces siguen solas'; energia.silencio = true; energia.t = 0; }      // se avisa al tiro
+    if (d.silencio){ $('djAviso').textContent = 'Sin música: las luces siguen el ritmo base de 100 BPM'; energia.silencio = true; energia.t = 0; }      // se avisa al tiro
     if (d.activo){ if (energia.silencio) energia.t = 0; energia.silencio = false; }
   };
   const lead = setInterval(() => nodo.port.postMessage({ lead: ritmo.rtt / 2 }), 2000);
@@ -4181,8 +4214,8 @@ async function escucharMusicaSimple(){
     }
     $('djAviso').textContent = 'Escuchando la música · ' + djEstado.bpm + ' BPM';
   }, 12);
-  // si se deja de escuchar musica 6 s, el reloj se detiene (las luces siguen solas a su tiempo)
-  const vigila = setInterval(() => { if (ritmo.on && performance.now() / 1000 - ritmo.ultOnset > 6){ ritmo.on = false; $('djAviso').textContent = 'Sin música: las luces siguen solas'; } }, 1000);
+  // si se deja de escuchar musica 6 s, el reloj se detiene (el Dell sigue solo con el ritmo base de 100 BPM)
+  const vigila = setInterval(() => { if (ritmo.on && performance.now() / 1000 - ritmo.ultOnset > 6){ ritmo.on = false; $('djAviso').textContent = 'Sin música: las luces siguen el ritmo base de 100 BPM'; } }, 1000);
   return { stop(){ clearInterval(tick); clearInterval(vigila); stream.getTracks().forEach(x => x.stop()); ctx.close(); $('djNivel').style.width = '0'; } };
 }
 // Lista de entradas de audio del aparato (los nombres aparecen despues de dar permiso al microfono)

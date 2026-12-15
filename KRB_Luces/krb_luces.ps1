@@ -499,24 +499,63 @@ namespace KRB {
       lock (L) { e.Inicio = reloj.Elapsed.TotalSeconds; e.PulsoBase = Pulsos; efectos[id] = e; }
     }
     // Golpes de la musica (panel del DJ, 25 nov): el panel escucha el bombo y la caja y manda cada golpe.
-    // Los efectos con Ritmo avanzan con los golpes; si dejan de llegar, siguen solos con su tiempo.
+    // Los efectos con Ritmo avanzan con los golpes; si dejan de llegar, siguen con el tap base de 100 BPM (abajo).
+    // Tap base (Cote, 15 dic: «Cuando no haya musica, el tap base es 100 BPM, para que las luces sigan ritmicas aunque no suene
+    // nada»): si no llegan golpes de verdad (la musica o el Tap del DJ), el Dell marca los suyos a 100 BPM y los efectos con
+    // Ritmo siguen al compas. Cuando vuelve la musica, manda la musica. Parte cuando faltan 2 golpes seguidos de la musica (un
+    // golpe que llega tarde no la prende: eso es la musica que paro); el primer golpe del Dell cae justo donde el efecto estaba
+    // esperando el golpe siguiente (sin salto). Mientras llegan los golpes de la musica, todo igual que antes.
+    public const double BpmBase = 100;
     public static long Pulsos = 0;
     static double ultimoPulso = -100, intervaloPulso = 0.5;
+    static double ultimoReal = -100, intervaloReal = 0.5; static bool pulsoBase = false;
+    static bool HayMusica(double ahora) { return ahora - ultimoReal < Math.Max(2.5, 3 * intervaloReal); }
+    static bool ParoLaMusica(double ahora) { return ahora - ultimoReal >= 2 * intervaloReal; }
     public static void Pulsar() {
       lock (L) {
-        double ahora = reloj.Elapsed.TotalSeconds, d = ahora - ultimoPulso;
-        if (d > 0.2 && d < 2.0) intervaloPulso = intervaloPulso * 0.7 + d * 0.3;
-        ultimoPulso = ahora; Pulsos++;
+        double ahora = reloj.Elapsed.TotalSeconds, d = ahora - ultimoReal;
+        if (d > 0.2 && d < 2.0) intervaloReal = intervaloReal * 0.7 + d * 0.3;
+        // el primer golpe de verdad que llega muy poco despues de uno del Dell es el mismo golpe: corrige el compas, no suma otro
+        bool mismo = pulsoBase && ahora - ultimoPulso < 0.5 * intervaloPulso, empieza = pulsoBase;
+        ultimoReal = ahora; ultimoPulso = ahora; intervaloPulso = intervaloReal; pulsoBase = false;
+        if (!mismo) Pulsos++;
+        if (empieza) Origen = Pulsos;                       // parte la musica: golpe 1 de sus frases
       }
     }
+    // Lo llama cada cuadro del envio (con L tomado): sin musica, un golpe cada 0,6 s
+    static void GolpeBase(double ahora) {
+      if (!pulsoBase && !ParoLaMusica(ahora)) return;
+      double p = 60.0 / BpmBase;
+      if (!pulsoBase) { pulsoBase = true; intervaloPulso = p; ultimoPulso = ahora; Pulsos++; Origen = Pulsos; return; }
+      if (ahora - ultimoPulso >= p) { ultimoPulso = ahora - ultimoPulso > 2 * p ? ahora : ultimoPulso + p; Pulsos++; }
+    }
+    // (sin lock, como antes: solo leen; asi no se cruzan con el lock del panel del DJ)
     public static double Bpm { get { return 60.0 / intervaloPulso; } }
-    public static bool ConRitmo { get { return reloj.Elapsed.TotalSeconds - ultimoPulso < Math.Max(2.5, 3 * intervaloPulso); } }
+    // ConRitmo: llega la musica de verdad (para el registro y el panel). EnBase: el Dell esta marcando los 100 BPM.
+    public static bool ConRitmo { get { return !pulsoBase && HayMusica(reloj.Elapsed.TotalSeconds); } }
+    public static bool EnBase { get { return pulsoBase; } }
+    // Frases de 8 compases (Cote, 15 dic: el Automatico cambia de escena cada 8 compases, en el borde del compas). El golpe 1 es
+    // el primero de la musica (o el primero del ritmo base cuando la musica para); las frases empiezan en los golpes 1, 33, 65...
+    public const int GolpesFrase = 32;
+    public static long Origen = 0;
+    public static double Fraccion { get { double f = (reloj.Elapsed.TotalSeconds - ultimoPulso) / intervaloPulso; return f < 0 ? 0 : f > 1 ? 1 : f; } }
+    // Espera hasta justo antes del golpe b (30 ms antes de cuando deberia caer) o hasta que llegue; como mucho maxSeg segundos
+    public static void EsperarGolpe(long b, double maxSeg) {
+      double fin = reloj.Elapsed.TotalSeconds + maxSeg;
+      while (reloj.Elapsed.TotalSeconds < fin) {
+        long p; double falta;
+        lock (L) { p = Pulsos; falta = ultimoPulso + intervaloPulso - reloj.Elapsed.TotalSeconds; }
+        if (p >= b || (p == b - 1 && falta <= 0.03)) return;
+        Thread.Sleep(3);
+      }
+    }
     public static void QuitarEfecto(string id) { lock (L) { efectos.Remove(id); } }
     public static void QuitarEfectos() { lock (L) { efectos.Clear(); } }
     public static string[] Efectos() { lock (L) { return new List<string>(efectos.Keys).ToArray(); } }
 
     static void AplicarEfectos(byte[] frame) {
       double ahora = reloj.Elapsed.TotalSeconds;
+      GolpeBase(ahora);
       bool conRitmo = ahora - ultimoPulso < Math.Max(2.5, 3 * intervaloPulso);
       double fraccion = Math.Min(1, Math.Max(0, (ahora - ultimoPulso) / intervaloPulso));
       bool lento = SinJuego;                                  // candado: fuera de los juegos, estroboscopica solo con su boton
@@ -769,7 +808,7 @@ namespace KRB {
       ResumenCable();
       if (Error != errorAntes) { if (Error != "") Bitacora.Anotar("Problema con el cable: " + Error); errorAntes = Error; }
       bool r = ConRitmo;
-      if (r != ritmoAntes) { Bitacora.Anotar(r ? "Ritmo: llega la musica (" + Math.Round(Bpm) + " BPM)" : "Ritmo: dejaron de llegar los golpes de la musica"); ritmoAntes = r; }
+      if (r != ritmoAntes) { Bitacora.Anotar(r ? "Ritmo: llega la musica (" + Math.Round(Bpm) + " BPM)" : "Ritmo: dejaron de llegar los golpes de la musica; el Dell marca el ritmo base de " + BpmBase + " BPM"); ritmoAntes = r; }
     }
     static void Loop() {
       byte[] frame = new byte[513];               // frame[0] = codigo de inicio 0
@@ -1241,6 +1280,34 @@ namespace KRB {
 
     /* Acciones sobre las luces: las usa la red (/api/...) y tambien los momentos guardados */
     static readonly object EL = new object();
+    // Una escena entera en una sola orden (Paso 2 del retraso, 29 nov): el primer paso y sus efectos, aplicados de una vez
+    static bool Escena(string query) {
+      // auto=1: la escena la puso el Automatico o el Auto de intensidad, no un dedo: nunca pisa un juego y no cuenta como boton
+      bool porAuto = Arg(query, "auto") == "1";
+      Rechazo = null;
+      if (EsShowDia()) { Bitacora.Anotar("Escena del Show del dia (panel viejo): se ignora"); return true; }
+      if (porAuto) { bool jm; lock (DJL) { jm = juegoManda; } if (jm) { Bitacora.Anotar("Automatico: no cambia nada mientras hay un juego"); return true; } }
+      // Carreras (Code 2, 4 dic): un aparato puede mandar algo con lo que leyo del Dell segundos antes. El Dell revisa con lo suyo:
+      // una orden automatica (auto=1) o un boton de base (solonivel=1) trae la escena; si aqui ya hay otra o se apago, se ignora.
+      // nivauto=1 (paso del Auto de intensidad o del Coro): ademas se ignora si el Auto esta apagado (solo su boton lo prende).
+      bool soloNivel = Arg(query, "solonivel") == "1", nivAuto = Arg(query, "nivauto") == "1"; string escArg = Arg(query, "escena");
+      if ((porAuto || soloNivel) && escArg != null) {
+        int ei; int.TryParse(escArg, out ei); int cur, ni; lock (DJL) { cur = djEscena; ni = djInt; }
+        if (cur < 0 || ei != cur) { Bitacora.Anotar("Escena " + ei + " ignorada: en el Dell ya esta " + (cur < 0 ? "apagado" : "la escena " + cur)); Rechazo = "escena"; return true; }
+        if (nivAuto && ni < 300) { Bitacora.Anotar("Paso del Auto ignorado: el Auto esta apagado"); Rechazo = "auto"; return true; }
+      }
+      lock (EL) {
+        HashSet<int> tom = Tomadas();
+        foreach (string linea in (Arg(query, "a") ?? "").Split('\n')) {
+          string l = linea.Trim(); if (l.Length == 0 || l.StartsWith("/api/escena")) continue;
+          if (tom.Count > 0) l = SinCanales(l, tom);                         // las cabezas que alguien esta moviendo no se tocan
+          int q = l.IndexOf('?'); try { Accion(q >= 0 ? l.Substring(0, q) : l, q >= 0 ? l.Substring(q + 1) : ""); } catch {}
+        }
+      }
+      if (porAuto) { lock (DJL) { djUltLineas = Arg(query, "a"); djUltApagar = false; djUltLuzT = DateTime.UtcNow; } GuardarUltimo(); }
+      else RecordarDj(Arg(query, "a"), false);
+      return true;
+    }
     static bool Accion(string ruta, string query) {
       if (ruta == "/api/set" || ruta == "/api/apagar" || ruta == "/api/efecto") UltimaActividad = DateTime.UtcNow;
       if (ruta == "/api/set") {
@@ -1263,31 +1330,16 @@ namespace KRB {
       // Paso 2 del retraso (29 nov): una escena entera en una sola orden (el primer paso y sus efectos), aplicada de una vez
       if (ruta == "/api/escena") {
         UltimaActividad = DateTime.UtcNow;
-        // auto=1: la escena la puso el Automatico o el Auto de intensidad, no un dedo: nunca pisa un juego y no cuenta como boton
-        bool porAuto = Arg(query, "auto") == "1";
-        Rechazo = null;
-        if (EsShowDia()) { Bitacora.Anotar("Escena del Show del dia (panel viejo): se ignora"); return true; }
-        if (porAuto) { bool jm; lock (DJL) { jm = juegoManda; } if (jm) { Bitacora.Anotar("Automatico: no cambia nada mientras hay un juego"); return true; } }
-        // Carreras (Code 2, 4 dic): un aparato puede mandar algo con lo que leyo del Dell segundos antes. El Dell revisa con lo suyo:
-        // una orden automatica (auto=1) o un boton de base (solonivel=1) trae la escena; si aqui ya hay otra o se apago, se ignora.
-        // nivauto=1 (paso del Auto de intensidad o del Coro): ademas se ignora si el Auto esta apagado (solo su boton lo prende).
-        bool soloNivel = Arg(query, "solonivel") == "1", nivAuto = Arg(query, "nivauto") == "1"; string escArg = Arg(query, "escena");
-        if ((porAuto || soloNivel) && escArg != null) {
-          int ei; int.TryParse(escArg, out ei); int cur, ni; lock (DJL) { cur = djEscena; ni = djInt; }
-          if (cur < 0 || ei != cur) { Bitacora.Anotar("Escena " + ei + " ignorada: en el Dell ya esta " + (cur < 0 ? "apagado" : "la escena " + cur)); Rechazo = "escena"; return true; }
-          if (nivAuto && ni < 300) { Bitacora.Anotar("Paso del Auto ignorado: el Auto esta apagado"); Rechazo = "auto"; return true; }
+        // Automatico cada 8 compases (Cote, 15 dic): la escena nueva llega unos segundos antes con el golpe en que empieza la frase
+        // (golpe=N); el Dell la guarda y la pone justo en ese golpe (si llega tarde, al tiro). Lo que se revisa (juego en curso,
+        // otra escena) se revisa al ponerla, no al recibirla: si en esos segundos el DJ toca otra cosa, manda el DJ.
+        long gEsc;
+        if (Arg(query, "auto") == "1" && long.TryParse(Arg(query, "golpe") ?? "", out gEsc) && gEsc > Dmx.Pulsos) {
+          string qq = query;
+          new Thread(() => { try { Dmx.EsperarGolpe(gEsc, 12); Escena(qq); } catch {} }) { IsBackground = true }.Start();
+          return true;
         }
-        lock (EL) {
-          HashSet<int> tom = Tomadas();
-          foreach (string linea in (Arg(query, "a") ?? "").Split('\n')) {
-            string l = linea.Trim(); if (l.Length == 0 || l.StartsWith("/api/escena")) continue;
-            if (tom.Count > 0) l = SinCanales(l, tom);                         // las cabezas que alguien esta moviendo no se tocan
-            int q = l.IndexOf('?'); try { Accion(q >= 0 ? l.Substring(0, q) : l, q >= 0 ? l.Substring(q + 1) : ""); } catch {}
-          }
-        }
-        if (porAuto) { lock (DJL) { djUltLineas = Arg(query, "a"); djUltApagar = false; djUltLuzT = DateTime.UtcNow; } GuardarUltimo(); }
-        else RecordarDj(Arg(query, "a"), false);
-        return true;
+        return Escena(query);
       }
       if (ruta == "/api/apagar") { Bitacora.Anotar("APAGAR TODO"); Dmx.QuitarEfectos();
         // ¿Apagar suelta las cabezas tomadas? (pregunta P11 a Cote; por ahora si). Con false, Apagar deja las tomadas como estan.
@@ -1549,6 +1601,7 @@ namespace KRB {
     static int djEscena = -1, djInt = 100; static bool djAuto = false, djMusica = false;
     static string djClase = "", djClaseUsada = "", djGrupo = ""; static DateTime djClaseT = DateTime.MinValue;
     static DateTime djCambio = DateTime.MinValue, djEstacion = DateTime.MinValue;
+    static long djFrase = -1;                                  // la frase que ya tiene su escena del Automatico
     static Random djAzar = new Random();
     // Rosko del 3 dic (Cote: «no se respeto la luz base entre preguntas, era un desmadre»): un panel viejo abierto ponia el
     // «Show del dia» cada minuto encima del juego. El Show del dia ya no existe (regla 1): si un panel viejo lo manda, se
@@ -1556,7 +1609,7 @@ namespace KRB {
     static DateTime showDiaT = DateTime.MinValue;
     public static bool EsShowDia() { lock (DJL) { return (DateTime.UtcNow - showDiaT).TotalSeconds < 3; } }
     static void Dj(NetworkStream s, string query) {
-      bool aplicar = false;
+      bool aplicar = false; long golpeCambio = 0;
       if ((Arg(query, "nombre") ?? "").StartsWith("Show del d")) {
         lock (DJL) { showDiaT = DateTime.UtcNow; }
         Bitacora.Anotar("DJ: un panel viejo pidio el Show del dia (ya no existe): se ignora");
@@ -1583,19 +1636,23 @@ namespace KRB {
           if (Arg(query, "porAuto") == "1" && (djInt < 300 || ni < 300)) Bitacora.Anotar("Paso del Auto ignorado: el Auto esta apagado (nivel " + djInt + ")");
           else djInt = ni; }
         if (Arg(query, "estacion") == "1") djEstacion = DateTime.UtcNow;
-        // Automatico: el primer aparato que pregunta cuando ya pasaron 3 minutos recibe la escena nueva y la aplica
+        // Automatico cada 8 compases (Cote, 15 dic: «Los cambios de escena entre luces duran 8 compases (32 tiempos)»; opcion 1.1:
+        // antes cambiaba cada 3 minutos). Las frases empiezan en los golpes 1, 33, 65... de la musica (o del ritmo base de 100 BPM).
+        // Entre 4,5 y 0,5 s antes de la frase siguiente, el primer aparato que pregunta recibe la escena nueva y el golpe en que
+        // empieza (golpe); la manda al tiro y el Dell la guarda y la pone justo en ese golpe. Una sola escena por frase.
         string lista = Arg(query, "turno");
-        // Auto musica: cambia cuando la musica pasa a otra fuerza (con 40 s minimo entre cambios) o cada 3 minutos
-        string clase = Arg(query, "clase");
-        bool cambioClase = clase != null && clase != "" && clase != djClaseUsada && (DateTime.UtcNow - djCambio).TotalSeconds >= 40;
+        string clase = Arg(query, "clase");                 // «Auto musica» ya no existe: la fuerza de la musica solo se anota
         // solo dentro del grupo que eligio el DJ: si el aparato no dice el grupo (version vieja) o dice otro, no se cambia nada
         string grupoPedido = Arg(query, "grupo");
         bool mismoGrupo = grupoPedido != null && djGrupo != "" && grupoPedido == djGrupo;
-        if (lista != null && djAuto && mismoGrupo && !juegoManda && ((DateTime.UtcNow - djCambio).TotalSeconds >= 180 || cambioClase)) {
+        long pul = Dmx.Pulsos, org = Dmx.Origen, frase = org + Dmx.GolpesFrase * ((pul - org) / Dmx.GolpesFrase + 1);
+        double falta = (frase - pul - Dmx.Fraccion) * 60.0 / Dmx.Bpm;
+        if (lista != null && djAuto && mismoGrupo && !juegoManda && frase != djFrase && falta > 0.5 && falta <= 4.5 && (DateTime.UtcNow - djCambio).TotalSeconds >= 5) {
           if (clase != null && clase != "" && clase != djClaseUsada) { Bitacora.Anotar("DJ: la musica esta " + clase + " (" + djGrupo + ")"); djClaseUsada = clase; }
           List<int> op = new List<int>();
           foreach (string x in lista.Split(',')) { int k; if (int.TryParse(x, out k) && k != djEscena) op.Add(k); }
-          if (op.Count > 0) { djEscena = op[djAzar.Next(op.Count)]; djCambio = DateTime.UtcNow; aplicar = true; Bitacora.Anotar("DJ: el Automatico cambio a la escena " + djEscena + " (" + djGrupo + ")"); }
+          if (op.Count > 0) { djEscena = op[djAzar.Next(op.Count)]; djCambio = DateTime.UtcNow; djFrase = frase; golpeCambio = frase; aplicar = true;
+            Bitacora.Anotar("DJ: el Automatico cambia a la escena " + djEscena + " (" + djGrupo + ") al empezar la frase siguiente"); }
         }
         // Regla 1 de Cote (4 dic): «siempre manda el ultimo que aprieta el boton». Se recuerda lo ultimo que se apreto (escena,
         // Automatico) para devolverlo cuando termine el juego; si el DJ aprieta algo en medio de un juego, desde ahi manda el.
@@ -1608,8 +1665,8 @@ namespace KRB {
       }
       string cl; lock (DJL) { cl = (DateTime.UtcNow - djClaseT).TotalSeconds < 30 ? djClase : ""; }
       string j = "{\"escena\":" + djEscena + ",\"auto\":" + (djAuto ? "true" : "false") + ",\"musica\":" + (djMusica ? "true" : "false") + ",\"clase\":\"" + cl + "\",\"int\":" + djInt +
-        ",\"aplicar\":" + (aplicar ? "true" : "false") + ",\"estacion\":" + ((DateTime.UtcNow - djEstacion).TotalSeconds < 10 ? "true" : "false") +
-        ",\"ritmo\":" + (Dmx.ConRitmo ? "true" : "false") + ",\"bpm\":" + Math.Round(Dmx.Bpm).ToString(System.Globalization.CultureInfo.InvariantCulture) +
+        ",\"aplicar\":" + (aplicar ? "true" : "false") + ",\"golpe\":" + golpeCambio + ",\"estacion\":" + ((DateTime.UtcNow - djEstacion).TotalSeconds < 10 ? "true" : "false") +
+        ",\"ritmo\":" + (Dmx.ConRitmo ? "true" : "false") + ",\"base\":" + (Dmx.EnBase ? "true" : "false") + ",\"bpm\":" + Math.Round(Dmx.Bpm).ToString(System.Globalization.CultureInfo.InvariantCulture) +
         ",\"pulsos\":" + Dmx.Pulsos + ",\"juego\":" + (juegoManda ? "true" : "false") + "}";
       Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes(j));
     }
@@ -1651,7 +1708,7 @@ namespace KRB {
       b.Append(",\"version\":\"").Append(Esc(Version)).Append("\"");
       b.Append(",\"aviso\":\"").Append(Esc(Aviso.Tema)).Append("\"");
       b.Append(",\"master\":").Append(Math.Round(Dmx.Master * 100));
-      b.Append(",\"ritmo\":").Append(Dmx.ConRitmo ? "true" : "false").Append(",\"bpm\":").Append(Math.Round(Dmx.Bpm).ToString(System.Globalization.CultureInfo.InvariantCulture));
+      b.Append(",\"ritmo\":").Append(Dmx.ConRitmo ? "true" : "false").Append(",\"base\":").Append(Dmx.EnBase ? "true" : "false").Append(",\"bpm\":").Append(Math.Round(Dmx.Bpm).ToString(System.Globalization.CultureInfo.InvariantCulture));
       b.Append(",\"tramas\":").Append(Dmx.Tramas).Append(",\"errores\":").Append(Dmx.Errores);
       b.Append(",\"momento\":\"").Append(Esc(MomentoActual)).Append("\",\"momentoN\":").Append(MomentoN);
       b.Append(",\"tomadas\":").Append(Tomadas().Count).Append(",\"silencio\":").Append(Dmx.Silencio ? "true" : "false");

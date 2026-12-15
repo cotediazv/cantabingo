@@ -36,6 +36,22 @@ Necesita mono (`mcs`) y Playwright con Chromium.
 
 - `a664.js` (de Code 2): 32 casos con los paneles reales contra el Dell simulado (Auto 3–6, Coro, Apagar, control del karaoke, desplegable y las 3 carreras). Uso: `node a664.js <carpeta con dellsim.exe> <copia de KRB_Luces sin ultimo-boton.txt ni cabezas-tomadas.txt>`.
 
+## Ritmo base de 100 BPM (`prueba-base.cs`)
+Cote, 15 dic: «Cuando no haya música, el tap base es 100 BPM». Corre el código real del Dell en simulación con un efecto que avanza un paso por golpe y revisa: sin música un paso cada 0,6 s; con música a 120 BPM uno cada 0,5 s y sin golpes de más; al cortarse la música vuelve a 0,6 s sin saltos (la pausa más larga, 1,1 s); un golpe atrasado no lo prende; y la música que vuelve justo después de un golpe del Dell no se cuenta dos veces. Unos 30 s.
+
+    cd KRB_Luces/pruebas
+    sed -n "/^\$cs = @'/,/^'@/p" ../krb_luces.ps1 | sed '1d;$d' > krb.cs
+    mcs -langversion:5 -warn:4 -warnaserror -target:library -out:krb.dll krb.cs
+    mcs -r:krb.dll -out:prueba-base.exe prueba-base.cs && mono prueba-base.exe
+
+## Automático cada 8 compases (`prueba-frases.cs`)
+Cote, 15 dic: «Los cambios de escena entre luces duran 8 compases (32 tiempos)»; opción 1.1, «Cada ocho compases». Corre el código real del Dell con su servidor web y hace de panel del DJ (pregunta `/api/dj` con la lista de escenas y manda `/api/escena` con el golpe, como el panel). Revisa: sin música (100 BPM) la escena cambia justo en el golpe 1 de cada frase (golpes 1, 33, 65…), cada 19,2 s, y el aviso llega entre 0,5 y 4,5 s antes; con música a 120 BPM, cada 16 s en el borde de la frase y una sola escena por frase aunque el panel pregunte cada 0,3 s; si el DJ toca otra escena mientras la del Automático espera su golpe, manda el DJ; con otro grupo o el Automático apagado no cambia nada. Unos 3 minutos.
+
+    cd KRB_Luces/pruebas
+    sed -n "/^\$cs = @'/,/^'@/p" ../krb_luces.ps1 | sed '1d;$d' > krb.cs
+    mcs -langversion:5 -warn:4 -warnaserror -target:library -out:krb.dll krb.cs
+    mcs -r:krb.dll -out:prueba-frases.exe prueba-frases.cs && mono prueba-frases.exe ..
+
 ## Cortes del cable uDMX (`prueba-cortes.cs`)
 Sin cable, llama por reflexión a lo que corre en el Dell: tras un envío fallido el siguiente intento manda el cuadro completo (después de un respiro de 60 ms), el tope de 30 cuadros por segundo al uDMX, los fallos seguidos (con 8 se da el cable por perdido), y el resumen de cortes por hora en el registro (cortes, el más largo, envíos fallidos y el porcentaje de paquetes fallidos; una hora sin nada no deja línea).
 
