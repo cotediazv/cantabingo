@@ -43,3 +43,25 @@ test('web OBS: la cartelera se vuelve a leer sola mientras la página está abie
   assert.match(html, /relojVisor=setInterval\(/);
   assert.doesNotMatch(html, /dHoy=w\.find\(d=>d\.today\)/);
 });
+
+// Escena fija de un local (?obs=1&local=kennedy; Cote, 15 dic): el hueco de la cámara se abre desde la primera hora
+// de hoy en la cartelera hasta la 1:00; el resto del tiempo muestra la pantalla horizontal del local
+const enEvento = new Function(`${src}; return enEvento;`)();
+const jue = [{ day: 'JUEVES', date: 17, month: 12, show: 'NOCHE DE JUEGOS', hours: [{ time: '20:00', label: 'PREVIA' }, { time: '19:00', label: 'MÚSICA Y VIDEOS' }, { time: '22:00', label: 'KARAOKE' }] }];
+const hm = (h, m) => h * 60 + m;
+
+test('web OBS escena fija: cámara desde la primera hora del día hasta la 1:00', () => {
+  const d17 = dia(2026, 12, 17);
+  assert.strictEqual(enEvento(jue, d17, hm(18, 59)), false);
+  assert.strictEqual(enEvento(jue, d17, hm(19, 0)), true);
+  assert.strictEqual(enEvento(jue, d17, hm(23, 30)), true);
+  assert.strictEqual(enEvento(jue, d17, hm(24, 59)), true); // 00:59 (cuenta la noche del jueves)
+  assert.strictEqual(enEvento(jue, d17, hm(25, 0)), false); // 01:00 vuelve la pantalla del local
+  assert.strictEqual(enEvento(jue, dia(2026, 12, 16), hm(20, 0)), false); // día sin función
+});
+
+test('web OBS escena fija: el cambio va solo con ?local= y se puede probar con ?prueba=semana|evento', () => {
+  assert.match(html, /const OBS_FIJO=MODO_OBS&&/);
+  assert.match(html, /visor\.classList\.toggle\('obs-semana',!ev\)/);
+  assert.match(html, /prueba=\(semana\|evento\)/);
+});

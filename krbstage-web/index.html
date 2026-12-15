@@ -665,6 +665,10 @@ html.modo-obs .vt-estado,html.modo-obs .vt-l2 .vt-show{color:#fff}
 /* (pedido de Cote) nombre del local y «Hoy desde las …» en amarillo; sin «Pantalla del local» */
 html.modo-obs .vt-local,html.modo-obs .vt-l2 b{color:#f4bf5a}html.modo-obs .vt-l2 .vt-show b{color:#fff}html.modo-obs .vt-estado{display:none}html.modo-obs .vt-fecha{color:rgba(255,255,255,.85)}html.modo-obs .visor-punto.on{background:#fff}
 html.modo-obs .obs-hueco{background:transparent!important;z-index:1}
+/* escena fija de un local (Cote, 15 dic): fuera del evento el hueco muestra la pantalla horizontal del local; desde la
+   primera hora del día en la cartelera hasta la 1:00 queda transparente para la cámara */
+html.modo-obs .obs-fuera{display:none;position:absolute;left:0;top:0;right:0;bottom:0;background:#000;overflow:hidden}
+html.modo-obs .visor.obs-semana .obs-fuera{display:block}html.modo-obs .visor.obs-semana .obs-hueco>iframe{visibility:hidden}
 html.modo-obs .visor-slide.actual .obs-hueco{box-shadow:0 0 0 200vmax color-mix(in srgb,var(--c) 12%,#000)} /* fondo del color del local, más oscuro que la franja de arriba (pedido de Cote) */
 html.modo-obs .visor-slide .pant-v{position:relative;z-index:2}
 html.modo-obs .visor-flecha,html.modo-obs .visor-x,html.modo-obs .visor-pc,html.modo-obs .visor-aviso,html.modo-obs .vivo-botones{display:none!important}
@@ -1385,6 +1389,8 @@ const API='https://cantabingo.onrender.com/api/light/cartelera?local=';
 // Modo OBS (www.krbstage.cl/?obs=1#pantallas-<local>): la pantalla completa tal cual, con el recuadro de la izquierda
 // transparente para poner el video de la cámara debajo en OBS, y sin botones (pedido de Cote)
 const MODO_OBS=/[?&]obs=1/.test(location.search);
+// escena fija de un local (?obs=1&local=kennedy): no sigue a la sala abierta
+const OBS_FIJO=MODO_OBS&&(location.search.match(/[?&]local=(kennedy|tobalaba|frida)\b/)||[])[1]||'';
 // Respaldo: la cartelera real al momento de preparar la página (se usa solo si no se puede leer la de hoy)
 const RESPALDO={"kennedy":[{"day":"JUEVES","date":19,"month":11,"show":"STAND UP KENNEDY: GONZALO TRUJILLO","hours":[{"time":"19:00","label":"MÚSICA Y VIDEOS"},{"time":"20:00","label":"PREVIA"},{"time":"20:20","label":"LOS JUEGOS DE KENNEDY"},{"time":"21:00","label":"SHOW"},{"time":"22:00","label":"KARAOKE"}]},{"day":"VIERNES","date":20,"month":11,"show":"PIANO MAN","hours":[{"time":"19:00","label":"MÚSICA Y VIDEOS"},{"time":"20:30","label":"PREVIA"},{"time":"21:15","label":"SHOW"},{"time":"22:15","label":"KARAOKE"}]},{"day":"SABADO","date":21,"month":11,"show":"ESPECIAL CARIBE TROPICAL","hours":[{"time":"19:00","label":"MÚSICA Y VIDEOS"},{"time":"20:30","label":"PREVIA"},{"time":"21:00","label":"SHOW"},{"time":"22:00","label":"KARAOKE"}]}],"frida":[{"day":"VIERNES","date":20,"month":11,"show":"DOBLE DE SHAKIRA","hours":[{"time":"19:00","label":"MÚSICA Y VIDEOS"},{"time":"19:30","label":"PREVIA"},{"time":"20:00","label":"KARAOKE"},{"time":"21:00","label":"SHOW"},{"time":"22:00","label":"KARAOKE"}]},{"day":"SABADO","date":21,"month":11,"show":"TRIBUTO A CRISTIAN CASTRO","hours":[{"time":"19:00","label":"MÚSICA Y VIDEOS"},{"time":"19:30","label":"PREVIA"},{"time":"20:00","label":"KARAOKE"},{"time":"21:00","label":"SHOW"},{"time":"22:00","label":"KARAOKE"}]},{"day":"DOMINGO","date":22,"month":11,"show":"EL BINGO DE FRIDA","hours":[{"time":"13:30","label":"MÚSICA Y VIDEOS"},{"time":"14:00","label":"LOS JUEGOS DE FRIDA"}]}],"tobalaba":[{"day":"VIERNES","date":20,"month":11,"show":"ESPECIAL MÉXICO (VERÓNICA YAÑEZ)","hours":[{"time":"18:30","label":"MÚSICA Y VIDEOS"},{"time":"19:00","label":"PREVIA"},{"time":"19:30","label":"LOS JUEGOS DE TOBALABA"},{"time":"20:15","label":"SHOW"},{"time":"21:15","label":"KARAOKE"}]}]};
 const DIAS={LUNES:'Lunes',MARTES:'Martes',MIERCOLES:'Miércoles',JUEVES:'Jueves',VIERNES:'Viernes',SABADO:'Sábado',DOMINGO:'Domingo'};
@@ -1758,7 +1764,7 @@ elegirLocal('kennedy');
     ['click','pointerdown'].forEach(t=>l.addEventListener(t,e=>e.stopPropagation()));return l}
   let datosTw=[],aMano=false,clave='',canalSonando=null,visor=null;const ultimoVivo={},packs={};
   // las pantallas del local se dibujan a su tamaño real (1920x1080 o 1080x1920) y se achican para caber
-  const escalar=()=>document.querySelectorAll('.vivo-fila .pant').forEach(d=>{const f=d.firstElementChild;if(!f||!f.width)return;f.style.transform=`scale(${d.clientWidth/f.width})`});
+  const escalar=()=>document.querySelectorAll('.vivo-fila .pant').forEach(d=>d.querySelectorAll('iframe').forEach(f=>{if(f.width)f.style.transform=`scale(${d.clientWidth/f.width})`}));
   const obsPant=new ResizeObserver(escalar);
   const tactilP=matchMedia('(hover: none), (pointer: coarse)').matches;
   const dormirF=f=>{if(!f.dataset.dormida&&f.getAttribute('src')&&f.getAttribute('src')!=='about:blank'){f.dataset.dormida=f.getAttribute('src');f.setAttribute('src','about:blank')}};
@@ -1796,7 +1802,7 @@ elegirLocal('kennedy');
     // el conjunto del en vivo. Livianas, sin video (pedido de Cote; reemplaza las repeticiones)
     if(MODO_OBS||(!(c&&c.vivo)&&!(repes&&vodsDe(c).length))){const d=document.createElement('div');d.className='ptl-vivo vivo-item con-vertical pantallas';
       d.innerHTML=`<div class="vivo-etq"><span class="rep-icono">▣</span><span style="white-space:nowrap">Pantallas del local</span></div>
-        <div class="vivo-fila">${MODO_OBS?`<div class="pant pant-h obs-hueco"><iframe src="${SALA}#/escena" width="1920" height="1080" title="GC de la sala de juegos" tabindex="-1"></iframe></div>`:pant('pant-h',rutaH(L),1920,1080,'Tablero del local',L.livH?{liviano:L.livH,lver:L.lverH}:null)}${pant('pant-v',rutaV(L),1080,1920,'Pantalla vertical del local',L)}</div>
+        <div class="vivo-fila">${MODO_OBS?`<div class="pant pant-h obs-hueco"><iframe src="${SALA}#/escena" width="1920" height="1080" title="GC de la sala de juegos" tabindex="-1"></iframe>${OBS_FIJO?`<div class="obs-fuera"><iframe sandbox="allow-scripts allow-same-origin" src="${srcPant(rutaH(L),L.livH?{liviano:L.livH,lver:L.lverH}:null)}" width="1920" height="1080" title="Pantalla horizontal del local" tabindex="-1"></iframe></div>`:''}</div>`:pant('pant-h',rutaH(L),1920,1080,'Tablero del local',L.livH?{liviano:L.livH,lver:L.lverH}:null)}${pant('pant-v',rutaV(L),1080,1920,'Pantalla vertical del local',L)}</div>
         <div class="vivo-botones"><button type="button" class="vivo-pc vivo-full">⛶ Pantalla completa</button></div>`;
       d.querySelectorAll('.pant').forEach(x=>obsPant.observe(x));if(!MODO_OBS){d.querySelector('.vivo-etq').prepend(swRepes());vigilarPant(d)}
       d.querySelector('.vivo-full').onclick=()=>abrirVisor(L.local);return d}
@@ -1927,8 +1933,7 @@ elegirLocal('kennedy');
     if(MODO_OBS){ // siempre sigue a la sala de juegos abierta, aunque el enlace diga un local (pedido de Cote)
       if(!sw.checked){sw.checked=true;pintar()}
       // escena fija de un local (Cote por Duet, 15 dic: escena de Kennedy): ?obs=1&local=kennedy no sigue a la sala
-      const fijo=(location.search.match(/[?&]local=(kennedy|tobalaba|frida)\b/)||[])[1];
-      if(fijo){abrirVisor(fijo);return}
+      if(OBS_FIJO){abrirVisor(OBS_FIJO);return}
       localSala().then(l=>{abrirVisor(l);setInterval(()=>localSala().then(irA),5000)});return;
     }
     if(!sw.checked){sw.checked=true;pintar()}
@@ -1958,6 +1963,14 @@ elegirLocal('kennedy');
     const con=(w||[]).filter(d=>d&&d.hours&&d.hours.length&&d.date).map(d=>({d:d,t:fecha(d)}));
     const hoy=con.find(x=>x.t===hoyMs);if(hoy)return {d:hoy.d,hoy:true};
     const prox=con.filter(x=>x.t>hoyMs).sort((a,b)=>a.t-b.t)[0];return prox?{d:prox.d,hoy:false}:null;
+  }
+  // Escena fija de un local: ¿hay evento ahora? Desde la primera hora de hoy en la cartelera hasta la 1:00 (Cote, 15 dic:
+  // «al momento de iniciar la noche de juegos, que se conecte con la noche de juegos y a la una de la mañana vuelve a la
+  // pantalla de Kennedy»). min = minutos desde la medianoche del día del show en Chile (hasta las 6 cuenta la noche anterior)
+  function enEvento(w,hoyMs,min){
+    const pd=progDia(w,hoyMs);if(!pd||!pd.hoy)return false;
+    const ini=Math.min(...pd.d.hours.map(h=>{const m=String(h.time||'').match(/(\d{1,2}):(\d{2})/);if(!m)return 1e9;const x=+m[1]*60+ +m[2];return x<360?x+1440:x}));
+    return min>=ini&&min<25*60;
   }
   // FIN progDia
   const hoyShowMs=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Santiago'}));if(d.getHours()<6)d.setDate(d.getDate()-1);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};
@@ -1994,7 +2007,11 @@ elegirLocal('kennedy');
     visor.style.setProperty('--c',L.c);
     visor.querySelectorAll('.visor-slide[data-local]').forEach(sl=>sl.classList.toggle('actual',sl.dataset.local===L.local));
     visor.querySelector('.vt-l1').innerHTML=`<b class="vt-local">${esc(L.n)}</b>${vivo?`<span class="vt-estado en-vivo"><i class="vt-dot"></i>En vivo${DIAG?'<b class="vt-diag"> · atraso …</b>':''}</span>`:'<span class="vt-estado">▣ Pantalla del local</span>'}<span class="vt-fecha">${DIAS[hoy.getDay()]} ${hoy.getDate()} de ${MESL[hoy.getMonth()]}</span><span class="visor-puntos">${ORDEN.map((_,k)=>`<i class="visor-punto${k===idxV?' on':''}"></i>`).join('')}</span>`;
-    visor.querySelector('.vt-l2').innerHTML=prog;visor._prog=prog;cinta();
+    visor.querySelector('.vt-l2').innerHTML=prog;visor._prog=prog;
+    if(OBS_FIJO){const pr=(location.search.match(/[?&]prueba=(semana|evento)\b/)||[])[1];
+      const ev=pr?pr==='evento':enEvento(w,hoyShowMs(),hoy.getHours()*60+hoy.getMinutes()+(hoy.getHours()<6?1440:0));
+      visor.classList.toggle('obs-semana',!ev)}
+    cinta();
   }
   // Si el programa de hoy no cabe en la línea, se va moviendo (como cinta) para mostrar todo (pedido de Cote)
   function cinta(){
