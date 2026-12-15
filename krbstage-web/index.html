@@ -697,7 +697,11 @@ html.modo-obs .vt-rota b{font:800 38px/1 var(--f-display);color:#fff;text-transf
 html.modo-obs .vt-rota span{font:500 23px/1.1 var(--f-texto);color:rgba(255,255,255,.88);white-space:nowrap;overflow:hidden;text-overflow:clip}
 html.modo-obs .vt-rota span em{font-style:normal;font-weight:700;color:#f4bf5a}
 html.modo-obs .obs-fuera{display:none;position:absolute;left:0;top:0;right:0;bottom:0;background:#000;overflow:hidden}
-html.modo-obs .visor.obs-semana .obs-fuera{display:block}html.modo-obs .visor.obs-semana .obs-hueco>iframe{visibility:hidden}
+html.modo-obs .visor.obs-semana .obs-fuera{display:block}
+/* (Cote, 15 dic: «alternes la vista… 10 minutos con el fondo de Kennedy normal a pantalla completa y 5 minutos con el fondo
+   combinado, deben ser transiciones suaves… durante las horas de no show») */
+html.modo-obs .obs-completa{position:fixed;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:#000;z-index:200;opacity:0;transition:opacity 2s ease;pointer-events:none;overflow:hidden}
+html.modo-obs .obs-completa.on{opacity:1}html.modo-obs .obs-completa iframe{width:1920px;height:1080px;border:0;display:block}html.modo-obs .visor.obs-semana .obs-hueco>iframe{visibility:hidden}
 html.modo-obs .visor-slide.actual .obs-hueco{box-shadow:0 0 0 200vmax color-mix(in srgb,var(--c) 12%,#000)} /* fondo del color del local, más oscuro que la franja de arriba (pedido de Cote) */
 html.modo-obs .visor-slide .pant-v{position:relative;z-index:2}
 html.modo-obs .visor-flecha,html.modo-obs .visor-x,html.modo-obs .visor-pc,html.modo-obs .visor-aviso,html.modo-obs .vivo-botones{display:none!important}
@@ -1775,7 +1779,7 @@ elegirLocal('kennedy');
   const LOC={
     // copias livianas (0,5 Mbps) de los videos de las pantallas, para gastar menos transferencia en Render; si Cote sube
     // un video nuevo, la Sala usa el original hasta que se haga la copia nueva (lver / lverH = versión del video)
-    krbstagekennedy:{local:'kennedy',n:'Mercado Kennedy',c:'var(--kennedy)',vertical:'#/vertical-in/kennedy',luz:true,whep:'https://customer-3bznxs0ex4mcn0j1.cloudflarestream.com/c24ccde66ad7d935841dd934d9b3e1cf/webRTC/play',liviano:'https://www.krbstage.cl/vertical-kennedy-2.mp4',lver:'1795179633277',livH:new URL('horizontal-kennedy.mp4',location.href).href,lverH:'1795119093974'},
+    krbstagekennedy:{local:'kennedy',n:'Mercado Kennedy',c:'var(--kennedy)',vertical:'#/vertical-in/kennedy',luz:true,whep:'https://customer-3bznxs0ex4mcn0j1.cloudflarestream.com/c24ccde66ad7d935841dd934d9b3e1cf/webRTC/play',liviano:'https://www.krbstage.cl/vertical-kennedy-2.mp4',lver:'1795179633277',livH:new URL('horizontal-kennedy.mp4',location.href).href,lverH:'1797360205891'},
     krbstage3:{local:'tobalaba',n:'Espacio Gastronómico Tobalaba',c:'var(--tobalaba)',vertical:'#/vertical-in/tobalaba-v',livH:'https://www.krbstage.cl/horizontal-tobalaba.mp4',lverH:'1795244800327',whep:'https://customer-3bznxs0ex4mcn0j1.cloudflarestream.com/9c4d261a1b6c2fb79842b6d3821b9018/webRTC/play'},
     krbstage:{local:'frida',n:'Frida Kahlo',c:'var(--frida)',vertical:'#/vertical-in/frida',luz:true,livH:'https://www.krbstage.cl/horizontal-frida.mp4',lverH:'1795179662255',whep:'https://customer-3bznxs0ex4mcn0j1.cloudflarestream.com/2c9c627707b0fbc53e20c611f84235a0/webRTC/play'}
   };
@@ -2042,7 +2046,7 @@ elegirLocal('kennedy');
     visor.querySelector('.vt-l2').innerHTML=prog;visor._prog=prog;
     if(OBS_FIJO){const pr=(location.search.match(/[?&]prueba=(semana|evento)\b/)||[])[1];
       const ev=pr?pr==='evento':enEvento(w,hoyShowMs(),hoy.getHours()*60+hoy.getMinutes()+(hoy.getHours()<6?1440:0));
-      visor.classList.toggle('obs-semana',!ev)}
+      visor.classList.toggle('obs-semana',!ev);obsAlterna()}
     cinta();
   }
   // Si el programa de hoy no cabe en la línea, se va moviendo (como cinta) para mostrar todo (pedido de Cote)
@@ -2130,6 +2134,23 @@ elegirLocal('kennedy');
     };
     setTimeout(paso,12000);
   }
+  // Fuera del horario del evento, la escena fija alterna: 10 min la pantalla horizontal del local a pantalla completa y 5 min
+  // la vista combinada, con fundido suave de 2 s (Cote, 15 dic). En el evento queda la vista combinada. La pantalla completa
+  // se arma solo cuando toca (y se quita al volver) para no tener dos videos andando. Prueba rápida: &alterna=rapido (30 s / 15 s)
+  function obsAlterna(){
+    if(!visor||!OBS_FIJO)return;const L=ORDEN[idxV];if(!L)return;
+    const rap=/[?&]alterna=rapido\b/.test(location.search),ciclo=rap?45e3:15*60e3,lleno=rap?30e3:10*60e3;
+    const quiere=visor.classList.contains('obs-semana')&&Date.now()%ciclo<lleno;
+    let c=visor.querySelector('.obs-completa');
+    if(quiere){
+      if(!c){c=document.createElement('div');c.className='obs-completa';
+        c.innerHTML=`<iframe sandbox="allow-scripts allow-same-origin" src="${srcPant(rutaH(L),L.livH?{liviano:L.livH,lver:L.lverH}:null)}" title="Pantalla horizontal del local" tabindex="-1"></iframe>`;
+        visor.appendChild(c);const esc_=()=>{c.style.transform=`scale(${innerWidth/1920},${innerHeight/1080})`};esc_();addEventListener('resize',esc_);
+        c.firstChild.addEventListener('load',()=>setTimeout(()=>{c._cargado=true;if(c.isConnected&&c._quiere)c.classList.add('on')},1500))}
+      c._quiere=true;if(c._cargado)c.classList.add('on');
+    }else if(c&&c._quiere){c._quiere=false;c.classList.remove('on');setTimeout(()=>{if(!c._quiere)c.remove()},2200)}
+  }
+  if(OBS_FIJO)setInterval(obsAlterna,1000);
   // hora de Chile en la escena fija (Cote, 15 dic: «poner la hora actual»)
   function obsHora(){const e=visor&&visor.querySelector('.vt-hora');if(e)e.textContent=new Date().toLocaleTimeString('es-CL',{timeZone:'America/Santiago',hour:'2-digit',minute:'2-digit',hour12:false})}
   if(OBS_FIJO)setInterval(obsHora,5000);
