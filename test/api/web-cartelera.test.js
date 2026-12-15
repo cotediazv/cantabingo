@@ -68,7 +68,13 @@ test('web OBS escena fija: el cambio va solo con ?local= y se puede probar con ?
 
 test('web OBS escena de Kennedy: fuegos dorados, logo de Mercado Kennedy y hora de Chile', () => {
   assert.match(html, /if\(OBS_FIJO==='kennedy'\)\{obsFuegos\(/);
-  assert.match(html, /<img class="vt-logo" src="\/logo-kennedy\.png"/);
+  assert.match(html, /<img class="vt-logo" src="logo-kennedy\.png"/);
   assert.match(html, /timeZone:'America\/Santiago',hour:'2-digit',minute:'2-digit'/);
   assert.ok(fs.existsSync(path.join(__dirname, '..', '..', 'krbstage-web', 'logo-kennedy.png')));
+});
+
+test('web OBS escena fija: la franja rota los shows que vienen con su GC (de las páginas Meni y Vero)', () => {
+  assert.match(html, /fetch\(`flyers\/gc\/\$\{n\}\.html`/);
+  assert.match(html, /if\(OBS_FIJO\)\{obsHora\(\);obsRota\(\)\}/);
+  assert.match(html, /src="logo-kennedy\.png"/); // relativo: sirve en krbstage.cl y en la copia de prueba
 });
