@@ -677,15 +677,19 @@ html.modo-obs .vt-hora{margin-left:auto;font:800 54px/1 var(--f-display);color:#
 html.obs-fijo .visor-puntos{display:none}
 /* escena fija (Cote, 15 dic: «que la parte de arriba fuera dinámica… próximo jueves, viernes, sábado… que aparecieran los GC
    con su fecha»): cada tanto la franja muestra, uno por uno, los shows que vienen con su GC y su fecha; la hora queda a la vista */
-html.modo-obs .vt-rota{position:absolute;left:0;top:0;bottom:0;right:240px;display:flex;align-items:center;gap:30px;padding:0 28px;background:inherit;border-radius:11px;opacity:0;transform:translateY(14px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1);pointer-events:none;z-index:2;overflow:hidden}
-html.modo-obs .vt-rota.on{opacity:1;transform:none}
-html.modo-obs .vt-rota.arriba{z-index:3}
+html.modo-obs .vt-rota{position:absolute;left:0;top:0;bottom:0;right:240px;padding:0 28px;background:inherit;border-radius:11px;opacity:0;transition:opacity 1s ease;pointer-events:none;z-index:2;overflow:hidden}
+html.modo-obs .vt-rota.on{opacity:1}
+/* (Cote, 15 dic) cada GC entra con un fundido de 1 s y sale con otro de 1 s, todo junto */
+html.modo-obs .vt-card{height:100%;display:flex;align-items:center;gap:30px;opacity:0;transition:opacity 1s ease}
+html.modo-obs .vt-card.on{opacity:1}
+html.obs-fijo .vt-fecha{text-transform:uppercase}
 html.modo-obs .visor-top.rota-on .vt-l2{opacity:0;transition:opacity .4s}
 html.modo-obs .vt-rota img{height:106px;width:568px;flex:none}
-html.modo-obs .vt-rota .tx{display:grid;gap:8px;min-width:0}
-html.modo-obs .vt-rota small{font:700 22px/1 var(--f-texto);letter-spacing:.2em;text-transform:uppercase;color:#f4bf5a}
-html.modo-obs .vt-rota b{font:800 46px/1 var(--f-display);color:#fff;text-transform:uppercase;white-space:nowrap}
-html.modo-obs .vt-rota span{font:500 26px/1.15 var(--f-texto);color:rgba(255,255,255,.88);white-space:nowrap;overflow:hidden;text-overflow:clip}
+/* (Cote, 15 dic) «PRÓXIMAMENTE» chico, debajo la fecha y debajo la hora: centrado y ordenado, letra un poco más chica */
+html.modo-obs .vt-rota .tx{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-width:0;text-align:center}
+html.modo-obs .vt-rota small{font:700 16px/1 var(--f-texto);letter-spacing:.24em;text-transform:uppercase;color:#f4bf5a}
+html.modo-obs .vt-rota b{font:800 38px/1 var(--f-display);color:#fff;text-transform:uppercase;white-space:nowrap}
+html.modo-obs .vt-rota span{font:500 23px/1.1 var(--f-texto);color:rgba(255,255,255,.88);white-space:nowrap;overflow:hidden;text-overflow:clip}
 html.modo-obs .vt-rota span em{font-style:normal;font-weight:700;color:#f4bf5a}
 html.modo-obs .obs-fuera{display:none;position:absolute;left:0;top:0;right:0;bottom:0;background:#000;overflow:hidden}
 html.modo-obs .visor.obs-semana .obs-fuera{display:block}html.modo-obs .visor.obs-semana .obs-hueco>iframe{visibility:hidden}
@@ -2068,7 +2072,7 @@ elegirLocal('kennedy');
   function hrsGC(d,n){
     const hl=(re,def)=>{const x=d.hours.find(h=>re.test(plano(h.label)));return esc(x&&x.time||def)};
     const p=plano(n);
-    if(/KARAOKE/.test(p))return `Jueves a sábado desde las <em>${hl(/KARAOKE/,'22:00')}</em>`;
+    if(/KARAOKE/.test(p))return `Jueves a sábado · desde las <em>${hl(/KARAOKE/,'22:00')}</em>`;
     if(/DE JUEGOS/.test(p))return `Desde las <em>${hl(/DE JUEGOS/,'20:20')}</em>`;
     return `Show <em>${hl(/\bSHOW\b/,'21:00')}</em>`;
   }
@@ -2091,25 +2095,27 @@ elegirLocal('kennedy');
   }
   function obsRota(){
     if(!visor||visor._rota)return;visor._rota=1;cargarGC();setInterval(cargarGC,10*60e3);
-    // dos capas: la tarjeta nueva se arma completa (con el GC ya cargado) y entra entera encima de la anterior
-    // (Cote, 15 dic: «que todo apareciera junto»)
-    const top=visor.querySelector('.visor-top'),capas=[0,1].map(()=>{const c=document.createElement('div');c.className='vt-rota';top.appendChild(c);return c});
-    let cola=[],act=0;
+    // cada GC entra con un fundido de 1 s y sale con otro de 1 s, todo junto (texto, foto, fecha y hora); 12 s en pantalla
+    // (Cote, 15 dic: «un fundido al entrar de un segundo y un fundido al salir de un segundo… que duren un poquito más»).
+    // La imagen del GC se carga antes de mostrar la tarjeta
+    const top=visor.querySelector('.visor-top'),capa=document.createElement('div');capa.className='vt-rota';
+    capa.innerHTML='<div class="vt-card"></div>';top.appendChild(capa);const card=capa.firstChild;
+    let cola=[];const FUNDIDO=1000,DURA=12000;
     const carga=src=>new Promise(ok=>{if(!src)return ok(true);const im=new Image();let fin=0;const v=r=>{if(!fin){fin=1;ok(r)}};
       im.onload=()=>(im.decode?im.decode().catch(()=>{}):Promise.resolve()).then(()=>v(true));im.onerror=()=>v(false);setTimeout(()=>v(im.complete&&im.naturalWidth>0),6000);im.src=src});
     const paso=()=>{
       if(!cola.length){ // vuelve la franja de siempre 12 s y después parte otra vuelta
-        if(top.classList.contains('rota-on')){capas.forEach(c=>c.classList.remove('on','arriba'));top.classList.remove('rota-on');setTimeout(paso,12000);return}
+        if(capa.classList.contains('on')){card.classList.remove('on');capa.classList.remove('on');setTimeout(()=>top.classList.remove('rota-on'),FUNDIDO);setTimeout(paso,12000);return}
         const L=ORDEN[idxV];cola=L?obsDiapos(L):[];if(!cola.length){setTimeout(paso,12000);return}}
       const s=cola.shift();
       carga(s.src).then(bien=>{
         if(!bien&&s.src){paso();return} // si el GC no carga, se salta esa tarjeta
-        const vieja=capas[act];act=1-act;const nueva=capas[act];
-        nueva.classList.remove('on','arriba');
-        nueva.innerHTML=`${s.src?`<img src="${esc(s.src)}" alt="">`:''}<div class="tx"><small>${esc(s.pre)}</small><b>${esc(s.fecha)}</b><span>${s.show?`⭐ ${esc(capi(s.show))} · `:''}${s.hrs}</span></div>`;
-        void nueva.offsetWidth;vieja.classList.remove('arriba');nueva.classList.add('arriba','on');top.classList.add('rota-on');
-        setTimeout(()=>{if(!nueva.classList.contains('on'))return;vieja.classList.remove('on')},750);
-        setTimeout(paso,8000);
+        const salia=card.classList.contains('on');card.classList.remove('on');
+        setTimeout(()=>{
+          card.innerHTML=`${s.src?`<img src="${esc(s.src)}" alt="">`:''}<div class="tx"><small>${esc(s.pre)}</small><b>${esc(s.fecha)}</b><span>${s.show?`⭐ ${esc(capi(s.show))} · `:''}${s.hrs}</span></div>`;
+          void card.offsetWidth;top.classList.add('rota-on');capa.classList.add('on');card.classList.add('on');
+          setTimeout(paso,DURA-FUNDIDO);
+        },salia?FUNDIDO:0);
       });
     };
     setTimeout(paso,12000);
