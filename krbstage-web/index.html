@@ -2079,17 +2079,20 @@ elegirLocal('kennedy');
   function obsDiapos(L){
     const hoyMs=hoyShowMs(),h=new Date(hoyMs),hy=h.getUTCFullYear(),hm=h.getUTCMonth()+1;
     const ms=(dd,mm)=>{let y=hy;if(mm<hm-6)y++;else if(mm>hm+6)y--;return Date.UTC(y,mm-1,dd)};
-    const dias=(cartV[L.local]||[]).filter(d=>d&&d.date&&d.hours&&d.hours.length).map(d=>({d,t:ms(d.date,d.month||hm)}))
-      .filter(x=>x.t>=hoyMs&&x.t<hoyMs+8*864e5).sort((a,b)=>a.t-b.t);
+    // todos los GC que quedan del mes (Cote, 15 dic: «Y muestra todos los GC de diciembre»), y al menos los próximos 7 días
+    const fin=Math.max(Date.UTC(hy,hm,1),hoyMs+8*864e5);
+    const cart={};(cartV[L.local]||[]).forEach(d=>{if(d&&d.date&&d.hours&&d.hours.length)cart[ms(d.date,d.month||hm)]=d});
+    const gcsL=gcLista.filter(g=>g.loc===L.n);
+    const ts=[...new Set(Object.keys(cart).map(Number).concat(gcsL.map(g=>ms(g.d,g.m))))].filter(t=>t>=hoyMs&&t<fin).sort((a,b)=>a-b);
     const out=[];
-    dias.forEach(({d,t})=>{
+    ts.forEach(t=>{
+      const d=cart[t]||{hours:[]},f=new Date(t);
       const pre=t===hoyMs?'Hoy':t===hoyMs+864e5?'Mañana':'Próximamente';
-      const fecha=`${capi(d.day).replace(/^Sabado/,'Sábado').replace(/^Miercoles/,'Miércoles')} ${d.date} de ${MESL[(d.month||hm)-1]}`;
-      const sh=d.hours.find(x=>/\bSHOW\b/.test(plano(x.label)));
-      const hrs=`<em>Desde las ${esc(d.hours[0].time)}</em>${sh&&sh!==d.hours[0]?` · Show <em>${esc(sh.time)}</em>`:''}`;
-      const gcs=gcLista.filter(g=>g.loc===L.n&&ms(g.d,g.m)===t);
+      const fecha=`${capi(DIAS[f.getUTCDay()])} ${f.getUTCDate()} de ${MESL[f.getUTCMonth()]}`;
+      const gcs=gcsL.filter(g=>ms(g.d,g.m)===t);
       if(gcs.length)gcs.forEach(g=>out.push({pre,fecha,hrs:hrsGC(d,g.n),src:g.src}));
-      else out.push({pre,fecha,hrs,show:d.show});
+      else if(d.show){const sh=d.hours.find(x=>/\bSHOW\b/.test(plano(x.label)));
+        out.push({pre,fecha,hrs:`<em>Desde las ${esc(d.hours[0].time)}</em>${sh&&sh!==d.hours[0]?` · Show <em>${esc(sh.time)}</em>`:''}`,show:d.show})}
     });
     return out;
   }
