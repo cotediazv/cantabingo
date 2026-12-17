@@ -44,9 +44,9 @@ module.exports = ({ app, dir }) => {
   app.get('/contadora/subir', conClave, (_req, res) => {
     const hay = fs.existsSync(archivo);
     res.send(pagina('Subir informe', `<h1>Subir el informe</h1><p>${hay ? 'Ya hay un informe subido; el nuevo lo reemplaza.' : 'Todavía no hay informe.'}</p>
-<p><input type="file" id="f" accept=".html,text/html"></p><p><button id="b">Subir</button></p><p id="m"></p>
+<p><input type="file" id="f"></p><p><button id="b">Subir</button></p><p id="m"></p>
 <script>document.getElementById('b').onclick=function(){var f=document.getElementById('f').files[0],m=document.getElementById('m');if(!f){m.textContent='Elige el archivo HTML del informe.';return}
-f.text().then(function(t){return fetch('/contadora/subir',{method:'POST',headers:{'content-type':'text/html'},body:t})}).then(function(r){return r.json()}).then(function(j){m.innerHTML=j.ok?'Listo. <a href="/contadora">Ver el informe</a>':(j.error||'No se pudo subir')}).catch(function(){m.textContent='No se pudo subir'})}</script>`));
+new Promise(function(ok,no){var r=new FileReader();r.onload=function(){ok(r.result)};r.onerror=no;r.readAsText(f)}).then(function(t){return fetch('/contadora/subir',{method:'POST',headers:{'content-type':'text/html'},body:t})}).then(function(r){return r.json()}).then(function(j){m.innerHTML=j.ok?'Listo. <a href="/contadora">Ver el informe</a>':(j.error||'No se pudo subir')}).catch(function(){m.textContent='No se pudo subir'})}</script>`));
   });
 
   app.post('/contadora/subir', conClave, express.text({ type: ['text/html', 'text/plain'], limit: '15mb' }), (req, res) => {
