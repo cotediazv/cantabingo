@@ -56,7 +56,7 @@ Texto completo: `docs/reglas-generales.md` (y `docs/sala-y-paneles.md` para pane
 
 - Las claves del moderador son variables de entorno en Render (`ADMIN_USER`, `ADMIN_PASS`). **Nunca escribirlas en este repositorio, que es público.**
 - La clave del karaoke (`KARAOKE_CLAVE`) también va solo en Render. Las claves del equipo (una por local) las pone Cote en Centro de control → Salas light (cifradas en los datos).
-- Lo mismo para `LUCES_CLAVE`, `EMISOR_CLAVE`, `RENDER_API_KEY`, `WHIP_URL`, `RESPALDO_CLAVE` y la clave del animador: solo en Render o cifradas en los datos, nunca en el repositorio.
+- Lo mismo para `LUCES_CLAVE`, `EMISOR_CLAVE`, `RENDER_API_KEY`, `WHIP_URL`, `RESPALDO_CLAVE`, `CONTADORA_CLAVE` y la clave del animador: solo en Render o cifradas en los datos, nunca en el repositorio.
 - En la copia de eventos, `ADMIN_USER`/`ADMIN_PASS` distintos a los del servicio principal (`docs/eventos.md`).
 
 ## Días de uso (no publicar esos días salvo que Cote lo pida)

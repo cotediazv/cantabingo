@@ -431,6 +431,9 @@ const requireAdmin = (req, res, next) => (validToken(req.get('x-admin')) ? next(
 require('./clientes.js')({ app, db, requireAdmin, dir: path.dirname(DATA_FILE), port: PORT });
 // Respaldo diario de los datos (Code 0, 28 nov): en el disco (14 días) y, si se configura, en el Drive de Cote
 require('./respaldo.js')({ app, db, save, requireAdmin, dataFile: DATA_FILE, reloj: () => ahora() });
+// Informe para la contadora (Cote por Duet, 17 dic): /contadora con la clave CONTADORA_CLAVE de Render; el archivo vive en
+// el disco, nunca en el repositorio (contadora.js)
+require('./contadora.js')({ app, dir: path.dirname(DATA_FILE) });
 // Semáforo del Dell de las luces de Kennedy (orden 13 de Code 0, 28 nov; contrato de Code 4): /api/luces/latido y /api/luces/salud
 // Lo ven el moderador y el equipo de Mercado Kennedy (va en el panel de la sala light de Kennedy: Cote, 28 nov, por Code 0)
 const requireKennedy = (req, res, next) => ((validToken(req.get('x-admin')) || staffVenue(req.get('x-staff')) === 'kennedy') ? next() : fail(res, 401, 'Solo el moderador o el equipo de Mercado Kennedy'));
