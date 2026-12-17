@@ -20,18 +20,32 @@
   // Master (?mon=1) van a 15 y el texto sale plano, para no dibujar el 3D dos veces en el mismo computador
   const MON = document.documentElement.classList.contains('mon');
   const FRAME = MON ? 62 : 29; // milisegundos mínimos entre cuadros
+  // Pantalla doble de Frida (Cote por Duet, 17 dic: «las dos pantallas apiladas… deben actuar como una sola»; «en ciertos
+  // momentos»): con ?doble=arriba en el tablero (#/tablero) y ?doble=abajo en el GC (#/escena), la capa de efectos (cortina
+  // al cargar un juego, confeti del ganador, cortina + confeti del final y lo que se dispare desde el GC Master) se dibuja
+  // del doble de alto y cada pantalla muestra su mitad. Las dos parten a la misma hora del servidor y el azar del confeti
+  // sale de la misma semilla, así que se ven como una sola. ?borde=N (px) salta el marco entre las dos pantallas.
+  const QS = new URLSearchParams(location.search);
+  const DOBLE = /^(arriba|abajo)$/.test(QS.get('doble') || '') ? QS.get('doble') : '';
+  const BORDE = Math.max(0, Math.min(200, parseInt(QS.get('borde'), 10) || 0));
+  const FH = DOBLE ? 1440 : 720; // alto del lienzo de los efectos dibujados
+  let skew = 0; // reloj del servidor menos el de este equipo
+  let seed = 1;
+  const rand = () => { if (!DOBLE) return Math.random(); seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
 
   // Solo en los GC de OBS; el local sale de la ruta o del que ya calculó la página (sala de juegos)
   const where = () => {
     const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
     if (name === 'light-gc') return COL[arg] ? arg : document.body.dataset.venue || '';
     if (name === 'escena') return document.body.dataset.venue || '';
+    if (name === 'tablero' && DOBLE) return document.body.dataset.venue || '';
     return '';
   };
   const root = () => {
     let el = document.getElementById('capa');
     if (!el) { el = document.createElement('div'); el.id = 'capa'; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el); }
     el.style.setProperty('--cp', (COL[venue] || COL.kennedy)[0]);
+    if (DOBLE) { el.classList.add('doble'); el.style.height = `calc(200vh + ${BORDE}px)`; el.style.top = DOBLE === 'abajo' ? `calc(-100vh - ${BORDE}px)` : '0px'; }
     return el;
   };
   const clear = () => { if (stopNow) { const f = stopNow; stopNow = null; try { f(); } catch (e) { /* nada */ } } };
@@ -63,23 +77,23 @@
   // Efectos dibujados (pedido de Cote, 22 nov: 4 botones más): un lienzo transparente de 1280x720 que el navegador estira
   // (liviano para el computador de OBS); cada efecto es una función que dibuja un cuadro; al final se desvanece solo
   const fx = (kind, setup) => {
-    const el = layer('cp-fx', '<canvas width="1280" height="720"></canvas>');
+    const el = layer('cp-fx', `<canvas width="1280" height="${FH}"></canvas>`);
     el.style.animationDuration = `${DUR[kind]}ms`;
     const g = el.querySelector('canvas').getContext('2d');
-    const step = setup(g, 1280, 720, (COL[venue] || COL.kennedy)[0]);
+    const step = setup(g, 1280, FH, (COL[venue] || COL.kennedy)[0]);
     let raf = 0; let t0 = 0; let prev = 0;
     const loop = (now) => {
       raf = requestAnimationFrame(loop);
       if (!t0) { t0 = now; prev = now - 33; }
       if (now - prev < FRAME) return;
       const dt = Math.min(0.1, (now - prev) / 1000); prev = now;
-      g.clearRect(0, 0, 1280, 720);
+      g.clearRect(0, 0, 1280, FH);
       step((now - t0) / 1000, dt);
     };
     raf = requestAnimationFrame(loop);
     timed(el, DUR[kind], () => cancelAnimationFrame(raf));
   };
-  const rnd = (a, b) => a + Math.random() * (b - a);
+  const rnd = (a, b) => a + rand() * (b - a);
   // Fuegos artificiales: un estallido cada medio segundo, con chispas que caen y se apagan
   const fuegos = () => fx('fuegos', (g, W, H, col) => {
     const parts = []; const flashes = []; let next = 0;
@@ -223,7 +237,12 @@
       if (c.id === last) return;
       last = c.id;
       // solo lo recién disparado (si la página estuvo sin conexión, no sale algo viejo de golpe)
-      if (c.kind === 'off' || c.now - c.at > 6000) clear(); else play(c);
+      if (c.kind === 'off' || c.now - c.at > 6000) { clear(); return; }
+      if (!DOBLE) { play(c); return; }
+      // pantalla doble: las dos mitades parten juntas, 0,8 s después del disparo según la hora del servidor
+      if (typeof c.now === 'number') skew = c.now - Date.now();
+      const id = c.id;
+      setTimeout(() => { if (last === id) { seed = (id >>> 0) || 1; play(c); } }, Math.max(0, c.at + 800 - (Date.now() + skew)));
     } catch (e) { /* sin conexión: se reintenta */ } finally { busy = false; if (again) { again = false; tick(); } }
   };
   setInterval(tick, 1000);
