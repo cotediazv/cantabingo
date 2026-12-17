@@ -3,7 +3,7 @@
 // celebración, fuegos artificiales, lluvia de confeti, luces y corazones. Cada toque es un «disparo»: el GC recibe el aviso al instante (y además lo lee cada segundo) y lo reproduce una vez. No se guarda en los datos
 // (es momentáneo); solo queda guardado el último texto.
 const VENUES = ['kennedy', 'frida', 'tobalaba'];
-const KINDS = ['cortina', 'texto3d', 'celebracion', 'fuegos', 'confeti', 'luces', 'corazones', 'off'];
+const KINDS = ['cortina', 'texto3d', 'celebracion', 'fuegos', 'confeti', 'luces', 'corazones', 'bolita', 'off'];
 const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 
 module.exports = function capa({ app, requireLocal, fail, aviso = () => {} }) {
@@ -30,6 +30,6 @@ module.exports = function capa({ app, requireLocal, fail, aviso = () => {} }) {
     return res.json({ ok: true, ...live[v] });
   });
   // Disparo desde el propio servidor (confeti cada vez que hay un ganador en la sala de juegos; pedido de Cote, 23 nov)
-  const fire = (v, kind) => { if (!VENUES.includes(v) || !KINDS.includes(kind)) return; const prev = live[v] ? live[v].id : 0; live[v] = { id: Math.max(Date.now(), prev + 1), kind, text: '', at: Date.now() }; aviso(); };
+  const fire = (v, kind, text) => { if (!VENUES.includes(v) || !KINDS.includes(kind)) return; const prev = live[v] ? live[v].id : 0; live[v] = { id: Math.max(Date.now(), prev + 1), kind, text: clean(text, 12), at: Date.now() }; aviso(); };
   return { fire };
 };

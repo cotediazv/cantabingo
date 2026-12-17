@@ -397,7 +397,7 @@ window.figSplash = (st, again) => {
   window.__figLast = st;
   const grid = (m) => Array.from({ length: 25 }, (_, i) => `<i class="${m & (1 << i) ? 'x' : ''}"></i>`).join('');
   const el = document.createElement('div');
-  el.id = 'figsplash'; el.className = `th-${st.theme || 'frida'}`;
+  el.id = 'figsplash'; el.className = `th-${st.theme || 'frida'}${/[?&]doble=abajo\b/.test(location.search) ? ' fs-franja' : ''}`;
   el.innerHTML = `<div class="fs-card"><small>La figura de este bingo</small><div class="fs-grid">${grid(P.variants[0])}</div><b>${esc(P.name)}</b></div>`;
   document.body.appendChild(el);
   let k = 0;

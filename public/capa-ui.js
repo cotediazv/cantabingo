@@ -8,7 +8,7 @@
   const COL_NEW = { kennedy: ['#7350c8', 0x7350c8], frida: ['#e0338f', 0xe0338f], tobalaba: ['#e5413a', 0xe5413a] };
   const COL = new Proxy({}, { get: (_t, k) => ((window.t2 && window.t2()) ? COL_NEW : COL_OLD)[k] });
   const oro = () => ((window.t2 && window.t2()) ? 0xf4bf5a : 0xffc400);
-  const DUR = { cortina: 3600, texto3d: 9000, celebracion: 3400, fuegos: 7000, confeti: 8000, luces: 8000, corazones: 7000 };
+  const DUR = { cortina: 3600, texto3d: 9000, celebracion: 3400, fuegos: 7000, confeti: 8000, luces: 8000, corazones: 7000, bolita: 4600 };
   const PAL = ['#ffc400', '#ffffff', '#ff5aa5', '#3ddc84', '#5ac8ff', '#ff8a2a'];
   let last = null; // id del último disparo visto
   let venue = '';
@@ -138,6 +138,29 @@
       }
     };
   });
+  // La bolita del bingo (pantalla doble, Cote 17 dic): gira 1,8 s en la pantalla de arriba, cae, cruza el borde, rebota
+  // abajo y deja el número grande; después se desvanece sola
+  const bolita = (num) => fx('bolita', (g, W, H, col) => {
+    const R = H * 0.085, x = W / 2, y0 = H * 0.25, y1 = H * 0.72;
+    return (t) => {
+      let y = y0, spin = t * 9, sc = 1;
+      if (t < 1.8) { y = y0 + Math.sin(t * 7) * H * 0.006; sc = Math.min(1, t * 2.5); }
+      else {
+        const u = t - 1.8, T = 0.75; // caída con gravedad y dos rebotes cortos
+        if (u < T) y = y0 + (y1 - y0) * (u / T) * (u / T);
+        else { const b = u - T; y = y1 - Math.abs(Math.sin(b * 6.5)) * H * 0.05 * Math.exp(-b * 3.2); }
+        spin = 1.8 * 9 + Math.max(0, 1 - u / 1.2) * u * 9;
+      }
+      g.save(); g.translate(x, y); g.scale(sc, sc);
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(0, R * 1.05, R * 0.9, R * 0.18, 0, 0, 6.3); g.fill();
+      const gr = g.createRadialGradient(-R * 0.35, -R * 0.4, R * 0.1, 0, 0, R);
+      gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.55, col); gr.addColorStop(1, '#2a0d22');
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R, 0, 6.3); g.fill();
+      g.rotate(spin); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, R * 0.58, 0, 6.3); g.fill();
+      g.fillStyle = '#1a1020'; g.font = `900 ${R * 0.62}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(num, 0, R * 0.04); g.restore();
+    };
+  });
   // Corazones: suben desde abajo meciéndose y se desvanecen arriba
   const corazones = () => fx('corazones', (g, W, H, col) => {
     const cs = ['#ff2d55', '#ff5aa5', '#ff8fb8', '#ffffff', col];
@@ -213,6 +236,7 @@
   };
 
   const play = (c) => {
+    if (c.kind === 'bolita' && !DOBLE) return;
     clear();
     if (c.kind === 'cortina') cortina();
     else if (c.kind === 'celebracion') celebracion();
@@ -221,6 +245,7 @@
     else if (c.kind === 'confeti') confeti();
     else if (c.kind === 'corazones') corazones();
     else if (c.kind === 'luces') luces();
+    else if (c.kind === 'bolita' && DOBLE && c.text) bolita(c.text);
   };
 
   let busy = false; let again = false;

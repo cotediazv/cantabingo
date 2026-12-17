@@ -140,6 +140,16 @@ const clients = {}; // sessionId -> Set<res> (SSE)
 const timers = {}; // sessionId -> intervalo de modo automático
 
 function cardOf(s, cardNo) { return db.projects[s.projectId].cards[cardNo - 1]; }
+// ¿A algún cartón le falta un solo número para completar la figura? (para la bolita de la pantalla doble)
+function faltaUno(s) {
+  for (const pl of Object.values(s.players || {})) for (const c of pl.cards || []) {
+    const dm = drawnMask(s, c);
+    for (const pid of s.patterns || []) for (const v of ((PATTERNS.byId[pid] || {}).variants || [])) {
+      let r = v & ~dm; if (r && !(r & (r - 1))) return true; // queda exactamente una casilla
+    }
+  }
+  return false;
+}
 function drawnMask(s, cardNo) {
   const drawn = new Set(s.drawn);
   return cardOf(s, cardNo).reduce((m, v, i) => (v === 0 || drawn.has(v) ? m | (1 << i) : m), 0);
@@ -282,6 +292,13 @@ function draw(s, value) {
   s.bigQr = false; // al salir el primer número se retira el QR grande de la pantalla
   const added = evaluate(s);
   if (added) require('./momentos.js').emit('bingo_ganador_aparece'); // hay ganador: las luces vuelven al escenario
+  // Pantalla doble de Frida (Cote, 17 dic: «la bolita del bingo de repente empieza a girar arriba y después caiga y llega
+  // abajo»; solo en momentos puntuales): la primera bolita de cada bingo y la primera vez que a alguien le falta un número.
+  // Solo la dibujan las pantallas abiertas con ?doble= (las demás no la muestran)
+  if (!added) {
+    const casi = s.bolitaCasi !== s.round && faltaUno(s);
+    if (s.drawn.length === 1 || casi) { if (casi) s.bolitaCasi = s.round; capaFire(s.theme || 'frida', 'bolita', String(value)); }
+  }
   if ((added && s.auto.stopOnWin) || s.drawn.length >= p.values) stopAuto(s);
   return true;
 }

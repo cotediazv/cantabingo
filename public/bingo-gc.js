@@ -109,7 +109,7 @@
       winShown = null; clearTimeout(winTimer); clearTimeout(shrinkTimer);
       $('#gc').className = `th-${st.theme}`; // colores según el local
       // Antes de empezar: cartel con el QR en grande para que la gente entre
-      if (st.bigQr) {
+      if (st.bigQr && !/[?&]doble=abajo\b/.test(location.search)) { // pantalla doble: el QR grande va solo arriba (Cote, 17 dic)
         inPlay = false;
         lastCount = st.drawn.length;
         const count = st.players === 1 ? '1 participante ya está dentro' : `${st.players} participantes ya están dentro`;

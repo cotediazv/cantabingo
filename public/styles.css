@@ -4717,3 +4717,10 @@ html.con-demo body { background: transparent !important; }
   body.cr-tw2.cr-on .venue-mark.vm-full { left: calc(var(--cr-il, 0px) + 36vw + 1.5vw); }
 }
 @media (orientation: portrait) { .cr-tower.two, #crg .cr-tower.two { width: auto; } }
+
+/* Pantalla doble de Frida (Cote, 17 dic): en el GC de abajo la figura sale como franja corta, sin tapar la cámara */
+#figsplash.fs-franja { bottom: auto; height: 22vh; background: rgba(12, 11, 18, .92); border-bottom: .5vh solid #f4bf5a; }
+#figsplash.fs-franja .fs-card { grid-auto-flow: column; align-items: center; gap: 3vw; }
+#figsplash.fs-franja .fs-grid { width: 17vh; padding: .8vh; gap: .5vh; }
+#figsplash.fs-franja b { font-size: 7vh; }
+#figsplash.fs-franja small { font-size: 2.6vh; }
