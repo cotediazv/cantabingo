@@ -3438,7 +3438,7 @@ const gamaCss = ([r, g, b, w]) => { const f = x => Math.min(255, Math.round(x));
 GAMAS.forEach(G => DJ_ESCENAS.push({ grupo: G.fam, n: G.n2, i: ['Terciopelo', 'Medianoche', 'Atardecer', 'Neón Kennedy', 'Brasas', 'Galaxia'].includes(G.n2) ? '⭐' : GAMA_ICONO[G.fam] || '🎨', gama: G, firma: ['Terciopelo', 'Medianoche', 'Atardecer', 'Neón Kennedy', 'Brasas', 'Galaxia'].includes(G.n2),
   g: 'linear-gradient(135deg,' + G.t.map(gamaCss).join(',') + ')', capas: () => gamaCapas(G, djEstado.nivel) }));
 const djModo = e => e ? (e.gama ? MODOS[djEstado.nivel] || 'Show' : e.grupo) : '';
-const GAMA_BASE = ['Medianoche', 'Medianoche', 'Terciopelo', 'Azul y ámbar', 'Azul y ámbar', 'Azul y ámbar', 'Azul y ámbar', 'Fiesta'];
+const GAMA_BASE = ['Medianoche', 'Medianoche', 'Terciopelo', 'Azul, rojo y violeta', 'Azul, rojo y violeta', 'Azul, rojo y violeta', 'Azul, rojo y violeta', 'Fiesta'];   // Cote, 18 dic: azul fuerte, rojo y violeta
 function gamaTono(G, k){ const j = ((k % G.t.length) + G.t.length) % G.t.length, nom = 'g' + G.n + 't' + j;
   if (conf && conf.colores && !conf.colores[nom]){ const [r, g, b, w] = G.t[j], c = sinTurquesa({ r, g, b, w }); conf.colores[nom] = c; COLOR_CSS[nom] = gamaCss([c.r, c.g, c.b, c.w]); }
   return nom; }
@@ -3486,7 +3486,7 @@ function gamaCapas(G, a){
   // el show»; Code 3, 4 dic): la ZONA de la gama (qué tonos se usan) cambia cada ~30 s con fundido, y el pulso va con la música:
   // la pared lleva la zona por tiempo; las mini cabezas y la cabeza 3 cambian al ritmo con los tonos de la gama. Cada nivel agrega
   // algo: más luz atrás, más seguido, contraste en la pared (desde el 5) y más movimiento.
-  if (a >= 4 && a <= 6 && F !== 'Medianoche') return showRitmo(G, a);
+  if (a >= 3 && a <= 6 && F !== 'Medianoche') return showRitmo(G, a);   // Show suave también al ritmo (Cote, 18 dic: «mejora el programa»)
   const R = NIV_GOLPES[a], RF = F === 'Atardecer' || F === 'Brasas' ? Math.max(R, 4) : R;   // Atardecer y Brasas: por compás
   const c12 = djCab12(), c3 = cabs.filter(id => !c12.includes(id)), luzPared = 100;   // Cote, 18 dic: fondo a toda luz en el Show
   const cruza = a >= 4 || F === 'Atardecer';                                  // la mitad de la pared también pulsa (contraste; desde el 4: Code 0, 11 dic, «los colores están todos muy similares»)
@@ -3515,7 +3515,7 @@ function gamaCapas(G, a){
    moleste… sincronizar los focos de arriba y usar la pared como un total»; «baja un poco la intensidad de las cabezas móviles a
    ratos, para darle más realce atrás»; en el show muy fuerte «cambios mucho más bruscos, rayos para allá… una parte apoteósica…
    mini cabezas con strobos que no molestan y van cambiando de color»; para el clímax «que se apaguen todas las luces y queden
-   solamente las cabezas móviles… como 3D»). Show (4) y Show alto (5); Show fuerte (6) con frase de 8 compases y clímax.
+   solamente las cabezas móviles… como 3D»). Show suave (3: la pared cambia de color cada compás), Show (4) y Show alto (5); Show fuerte (6) con dos frases de 8 compases y el clímax al final de la segunda (18 dic).
    - La pared entera (arriba y abajo juntas) se apaga y vuelve al ritmo; cada vez que vuelve trae otro color de la gama (se salta
      de a 2 tonos para que se note el cambio). Show: 6 tiempos prendida y 2 apagada, con fundido corto. Show alto: por tiempo.
    - Las cabezas grandes siguen en blanco a la cara, pero una frase de 8 compases al 100 % y la siguiente al 45 % (realce atrás).
@@ -3528,6 +3528,14 @@ function showRitmo(G, a){
   const T = N(G.t.length).map(j => gamaTono(G, j)), tono = k => T[(k * 2 + Math.floor(k * 2 / T.length)) % T.length];
   const blanco = ids => grupos(ids, 'blanco_calido'), solo = (o, ids) => { const x = {}; ids.forEach(id => { if (o[id]) x[id] = o[id]; }); return x; };
   const out = [];
+  if (a === 3){                                                          // Show suave: la pared entera cambia de color cada compás, con fundido
+    out.push(capa('pared', N(16).map(k => pasoColor(grupos(pared, tono(k)), grupos(pared, 100))), 4, 0.5));
+    out.push(capa('pulso', N(8).map(k => pasoColor(grupos(mini, tono(k + 1)), grupos(mini, 100))), 4, 0.5));
+    out.push(capa('mov', N(8).map(() => pasoPos(djMiniSuave())), 4, 0.8));
+    out.push({ ...capa('cabezas', [pasoPos(posCabEscena())], 0, 0), seg: 60 });
+    out.push(capa('blanco', [pasoColor(blanco(cabs), grupos(cabs, 100)), pasoColor(blanco(cabs), grupos(cabs, 45))], 32, 0.6));
+    return out;
+  }
   if (a < 6){
     const pat = a === 4 ? [1, 1, 1, 0] : [1, 1, 0, 1, 1, 0, 1, 0], luz = 100; let c = 0;
     const pasos = N(16).map(k => { const on = pat[k % pat.length]; if (on && !pat[(k + pat.length - 1) % pat.length]) c++;
@@ -3540,9 +3548,9 @@ function showRitmo(G, a){
     return out;
   }
   // Show fuerte: una frase de 8 compases, tiempo por tiempo
-  const CLIMAX = 24, VUELTA = 28;
+  const CLIMAX = 56, VUELTA = 60;   // dos frases de 8 compases: el clímax es un momento, al final de la segunda (cada ~38 s a 100 BPM)
   let c = 0;
-  const luces = N(32).map(k => {
+  const luces = N(64).map(k => {
     if (k >= CLIMAX && k < VUELTA)                                                  // clímax: solo las cabezas grandes
       return pasoColor({ ...grupos(pared, tono(c)), ...grupos(mini, tono(c)), frontales: 'blanco_calido' }, { ...grupos(pared, 0), ...grupos(mini, 0), frontales: 0 });
     if (k >= VUELTA) return pasoColor({ ...grupos(pared, tono(k)), ...grupos(mini, tono(k + 3)), frontales: 'blanco_calido' },   // vuelve todo de golpe
@@ -3553,12 +3561,12 @@ function showRitmo(G, a){
   });
   out.push(capa('pared', luces, 1, 0.08));
   const salon = N(8).map(() => posCab('salon')), pista = N(4).map(() => posCab('pista'));
-  const pos = N(32).map(k => {
+  const pos = N(64).map(k => {
     if (k >= CLIMAX) return pasoPos({ ...(k % 2 ? pista[k % 4] : salon[k % 8]), ...grupos(mini, posMini()) });   // rayos por todo el salón
     return pasoPos({ ...solo(posCabEscena(), c12), ...(k % 2 === 0 ? solo(salon[(k >> 1) % 8], c3) : {}), ...(k % 4 === 0 ? grupos(mini, posMini()) : {}) });
   });
   out.push(capa('cabezas', pos, 1, 0.5));
-  out.push(capa('blanco', N(32).map(k => pasoColor(blanco(cabs), { ...grupos(c12, k >= CLIMAX ? 100 : 55), ...grupos(c3, 100) })), 1, 0.3));
+  out.push(capa('blanco', N(64).map(k => pasoColor(blanco(cabs), { ...grupos(c12, k >= CLIMAX ? 100 : 55), ...grupos(c3, 100) })), 1, 0.3));
   return out;
 }
 // Donde quedan las cabezas grandes cuando la escena no las mueve: la 1 y la 2 a la cara de quien canta, la 3 mirando la tarima
