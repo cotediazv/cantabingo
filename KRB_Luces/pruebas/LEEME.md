@@ -61,3 +61,8 @@ Sin cable, llama por reflexión a lo que corre en el Dell: tras un envío fallid
     mcs -r:krb.dll -out:prueba-cortes.exe prueba-cortes.cs && mono prueba-cortes.exe
 
 No se puede probar aquí: el `powercfg`, el registro de Windows y la reconexión con el uDMX de verdad (se ve en el registro del Dell).
+
+## prueba-fuente.cs (18 dic)
+Corre el servidor real en simulación y revisa que solo UNA estación de ritmo le mande golpes al Dell: dos estaciones a la vez
+(108 BPM, desfasadas medio tiempo) dan 108 y no 216; si la primera se calla, a los 3 s toma la otra; el Tap siempre gana.
+`mcs -r:krb.dll -out:prueba-fuente.exe prueba-fuente.cs && mono prueba-fuente.exe` → «TODO OK».
