@@ -694,8 +694,19 @@ const EN_RECUADRO = (() => { try { return window.top !== window; } catch(e){ ret
 if (DJ) document.body.classList.add('dj');
 /* Sin verde (Cote, 4 dic: «les pedí expresamente que quitaran el verde… y el verde aparece a cada rato»): ninguna escena lo usa y,
    por si algo viejo lo pide (luces.json del Dell, escenas guardadas), el verde sale azul y la lima sale rosa. */
-function sinVerde(c){ if (!c || !c.colores) return; if (c.colores.azul) c.colores.verde = { ...c.colores.azul }; if (c.colores.rosa) c.colores.lima = { ...c.colores.rosa }; }
-const COLOR_CSS = {blanco_calido:'#ffd9a0',blanco:'#ffffff',azul:'#2b55ff',rojo:'#ff2a2a',verde:'#2b55ff',lima:'#ff3fa0',amarillo:'#ffa000',ambar:'#ff8a00',morado:'#9b3cff',rosa:'#ff3fa0',cian:'#00aaff'};
+/* Cote, 18 dic (después del jueves en Kennedy): «el verde lo odio y sale a cada rato». Ninguna escena pide verde, pero el celeste
+   y los turquesas (poco rojo y mucho verde con azul: el cian 0,170,255 y tonos de Hielo, Océano, Neón Kennedy, Magenta y celeste y
+   Fiesta) en estos focos LED se ven verdosos. Regla: si un color tiene poco rojo (menos de 100), el verde no pasa de 50; queda
+   celeste azulado. El blanco (W) no se toca. */
+const VERDE_MAX = 50;
+function sinTurquesa(col){ if (!col) return col;
+  if (col.r < 100 && col.g > VERDE_MAX) col.g = VERDE_MAX;
+  // Cote, 18 dic: «evita el verde amarilloso»: los amarillos sin azul no pasan de 45 % de verde respecto del rojo (quedan dorados)
+  if (col.r >= 150 && col.b < 80 && col.g > col.r * 0.45) col.g = Math.round(col.r * 0.45);
+  return col; }
+function sinVerde(c){ if (!c || !c.colores) return; if (c.colores.azul) c.colores.verde = { ...c.colores.azul }; if (c.colores.rosa) c.colores.lima = { ...c.colores.rosa };
+  Object.keys(c.colores).forEach(k => { if (k !== 'blanco' && k !== 'blanco_calido') sinTurquesa(c.colores[k]); }); }
+const COLOR_CSS = {blanco_calido:'#ffd9a0',blanco:'#ffffff',azul:'#2b55ff',rojo:'#ff2a2a',verde:'#2b55ff',lima:'#ff3fa0',amarillo:'#ffa000',ambar:'#ff8a00',morado:'#9b3cff',rosa:'#ff3fa0',cian:'#0a46ff'};
 // Las 4 marcas de calibracion: las que uso Cote en Kennedy (25 nov), con su lugar real en el salon (sal = [u, v] en metros:
 // u = de lado, + cocinas / - columnas; v = a lo largo desde el escenario). u/v chicos = posicion en el rectangulo antiguo.
 const ESQUINAS = [
@@ -768,6 +779,14 @@ const limitar = (() => { const t = {}; return (clave, fn) => {
 /* ---------- Calculo de canales por grupo ---------- */
 const grupo = id => conf.grupos.find(g => g.id === id);
 const zona = id => zonas[id] || (zonas[id] = {color:null, intensidad:0});
+/* Focos del fondo y perimetrales (PAR con master y sin blanco; Cote, 18 dic: «el fondo se ve muy apagadito»): el brillo lo da el
+   master; el color va siempre a toda luz (su canal más fuerte en 255). Antes un tono como [180,0,10] salía al 70 % y uno con
+   blanco ([90,20,10,255]) salía casi negro, porque estos focos no tienen blanco: ahora el blanco se suma como blanco cálido. */
+function aTodaLuz(out, base, ch, col){
+  const w = (col.w || 0) / 255, v = [(col.r || 0) + 255 * w, (col.g || 0) + 140 * w, (col.b || 0) + 60 * w], m = Math.max(...v);
+  if (m <= 0) return;
+  const f = 255 / m; out[base + ch.r] = Math.round(v[0] * f); out[base + ch.g] = Math.round(v[1] * f); out[base + ch.b] = Math.round(v[2] * f);
+}
 function valoresGrupo(g, zOverride){
   const z = zOverride || zonas[g.id], ch = g.canales || {}, base = g.direccion - 1, out = {};
   const on = z && z.color && z.intensidad > 0;
@@ -781,6 +800,7 @@ function valoresGrupo(g, zOverride){
   } else if (ch.dimmer){
     out[base + ch.dimmer] = Math.round(255 * k);
     rgbw.forEach(c => { if (ch[c]) out[base + ch[c]] = on ? (col[c] || 0) : 0; });
+    if (on && !ch.w && ch.r && ch.g && ch.b) aTodaLuz(out, base, ch, col);
   } else {
     rgbw.forEach(c => { if (ch[c]) out[base + ch[c]] = Math.round((col[c] || 0) * k); });
   }
@@ -2954,7 +2974,9 @@ const MODOS = ['Escenario', 'Standby', 'Previa', 'Show', 'Show', 'Show', 'Show',
    Antes: [16, 16, 16, 16, 8, 4, 2, 2]. */
 const NIV_GOLPES = [16, 16, 16, 4, 2, 2, 2, 2];        // golpes mínimos entre cambios de las escenas que van al ritmo
 const NIV_TIEMPO = [1, 1, 1, 1.5, 1.2, 1, 1, 0.8];     // las que van por tiempo: cuánto más lentas
-const NIV_BRILLO = [0.35, 0.5, 0.65, 0.7, 0.8, 0.9, 1, 1];    // color de atrás (el frente siempre igual)
+const NIV_BRILLO = [0.35, 0.5, 0.65, 1, 1, 1, 1, 1];    // color de atrás (el frente siempre igual). Del Show para arriba, a toda luz
+                                                       // (Cote, 18 dic: «las luces del fondo del escenario… se ven pobres, muy apagadito»): antes Show suave
+                                                       // salía al 49 % y Show al 64 % (este brillo por la luz de la pared de cada nivel).
 const NIV_CLASE = ['suave', 'suave', 'suave', 'suave', 'medio', 'medio', 'fuerte', 'fuerte'];   // qué escenas recorre el Automático
 const NIV_BASE = 200;                                  // el nivel viaja al Dell en «int» (200 + nivel); el Dell solo lo guarda y lo reparte
 const NIV_AUTO = 100;                                  // + 100 si el botón «Auto» de intensidad está encendido (Cote, 4 dic 01:31)
@@ -3409,7 +3431,7 @@ if (SHOW_DEL_DIA_ON) Object.keys(SHOW_MODOS).forEach(m => DJ_ESCENAS.push({ grup
    Piso, arriba y mini toman tonos distintos a la vez; los tonos se van corriendo entre las luces con fundidos y, a la mitad de
    la vuelta, la gama pasa por la gama vecina de su familia y vuelve. El Automático solo salta a la gama vecina (número de al lado).
    Las escenas de antes quedan guardadas (ocultas) por si un aparato viejo las pide por su nombre. */
-const GAMAS = [{"n":1,"fam":"Fríos","n2":"Medianoche","para":"balada lenta","t":[[0,0,140,0],[0,10,255,0],[40,0,200,0],[20,40,180,20],[150,60,0,10]]},{"n":2,"fam":"Fríos","n2":"Hielo","para":"balada, karaoke tranquilo","t":[[0,140,255,0],[0,120,255,90],[20,90,255,30],[60,120,255,200],[0,70,200,60]]},{"n":3,"fam":"Fríos","n2":"Lavanda","para":"balada romántica","t":[[120,60,255,60],[140,80,255,140],[80,0,255,0],[60,40,255,30],[150,50,200,70]]},{"n":4,"fam":"Fríos","n2":"Océano","para":"medio tiempo suave","t":[[0,40,255,0],[0,170,255,0],[0,80,170,0],[0,150,255,60],[0,10,160,0]]},{"n":5,"fam":"Cálidos","n2":"Vela","para":"bolero, previa","t":[[255,110,0,0],[255,110,0,70],[230,100,0,100],[255,90,0,30],[255,90,20,170]]},{"n":6,"fam":"Cálidos","n2":"Dorado","para":"karaoke alegre, aplausos","t":[[255,115,0,50],[210,90,0,20],[255,100,30,180],[255,110,40,255],[255,105,0,90]]},{"n":7,"fam":"Cálidos","n2":"Atardecer","para":"medio tiempo","t":[[255,70,0,0],[255,60,30,60],[255,70,60,120],[220,20,0,10],[255,110,0,0]]},{"n":8,"fam":"Cálidos","n2":"Terciopelo","para":"previa elegante (puente a Rosados)","t":[[255,100,0,0],[220,50,70,60],[140,0,110,0],[150,0,200,0],[255,90,90,150]]},{"n":9,"fam":"Rosados","n2":"Rosa","para":"pop suave","t":[[255,40,120,0],[255,60,140,130],[255,20,160,30],[200,60,255,80],[255,0,150,40]]},{"n":10,"fam":"Rosados","n2":"Magenta","para":"pop","t":[[255,0,200,0],[150,0,120,0],[255,60,150,130],[200,0,120,0],[255,0,150,20]]},{"n":11,"fam":"Rosados","n2":"Galaxia","para":"medio tiempo, karaoke","t":[[100,0,255,0],[150,0,255,0],[30,0,220,0],[160,70,255,120],[200,180,255,255]]},{"n":12,"fam":"Rosados","n2":"Neón Kennedy","para":"karaoke alegre (puente a Contraste)","t":[[255,0,140,0],[0,150,255,20],[140,0,255,0],[180,90,255,110],[255,0,180,20]]},{"n":13,"fam":"Contraste","n2":"Azul y ámbar","para":"show, banda","t":[[0,20,255,0],[255,110,0,0],[20,60,200,30],[255,110,0,70],[40,0,200,0]]},{"n":14,"fam":"Contraste","n2":"Magenta y celeste","para":"pop, show","t":[[255,0,200,0],[0,150,255,0],[255,60,150,120],[0,130,255,90],[150,0,255,0]]},{"n":15,"fam":"Contraste","n2":"Morado y dorado","para":"show elegante","t":[[130,0,255,0],[255,115,0,50],[140,0,110,0],[255,100,30,180],[160,70,255,110]]},{"n":16,"fam":"Contraste","n2":"Rojo y azul","para":"rock medio (puente a Intensos)","t":[[255,0,0,0],[0,20,255,0],[220,0,40,0],[50,0,220,0],[200,0,90,0]]},{"n":17,"fam":"Intensos","n2":"Brasas","para":"rock","t":[[255,10,0,0],[255,100,0,0],[160,0,0,0],[255,60,0,0],[220,70,10,20]]},{"n":18,"fam":"Intensos","n2":"Rojo intenso","para":"rock fuerte","t":[[255,0,0,0],[220,0,40,0],[180,0,10,0],[255,30,20,40],[90,20,10,255]]},{"n":19,"fam":"Intensos","n2":"Fuego","para":"rock, fiesta","t":[[255,0,0,0],[255,60,0,0],[255,115,0,50],[255,100,0,0],[255,120,0,80]]},{"n":20,"fam":"Intensos","n2":"Fiesta","para":"fiesta","t":[[255,0,160,0],[0,30,255,0],[255,110,0,0],[140,0,255,0],[0,150,255,0],[255,0,0,0]]}];
+const GAMAS = [{"n":1,"fam":"Fríos","n2":"Medianoche","para":"balada lenta","t":[[0,0,140,0],[0,10,255,0],[40,0,200,0],[20,40,180,20],[150,60,0,10]]},{"n":2,"fam":"Fríos","n2":"Hielo","para":"balada, karaoke tranquilo","t":[[0,140,255,0],[0,120,255,90],[20,90,255,30],[60,120,255,200],[0,70,200,60]]},{"n":3,"fam":"Fríos","n2":"Lavanda","para":"balada romántica","t":[[120,60,255,60],[140,80,255,140],[80,0,255,0],[60,40,255,30],[150,50,200,70]]},{"n":4,"fam":"Fríos","n2":"Océano","para":"medio tiempo suave","t":[[0,40,255,0],[0,170,255,0],[0,80,170,0],[0,150,255,60],[0,10,160,0]]},{"n":5,"fam":"Cálidos","n2":"Vela","para":"bolero, previa","t":[[255,110,0,0],[255,110,0,70],[230,100,0,100],[255,90,0,30],[255,90,20,170]]},{"n":6,"fam":"Cálidos","n2":"Dorado","para":"karaoke alegre, aplausos","t":[[255,115,0,50],[210,90,0,20],[255,100,30,180],[255,110,40,255],[255,105,0,90]]},{"n":7,"fam":"Cálidos","n2":"Atardecer","para":"medio tiempo","t":[[255,70,0,0],[255,60,30,60],[255,70,60,120],[220,20,0,10],[255,110,0,0]]},{"n":8,"fam":"Cálidos","n2":"Terciopelo","para":"previa elegante (puente a Rosados)","t":[[255,100,0,0],[220,50,70,60],[140,0,110,0],[150,0,200,0],[255,90,90,150]]},{"n":9,"fam":"Rosados","n2":"Rosa","para":"pop suave","t":[[255,40,120,0],[255,60,140,130],[255,20,160,30],[200,60,255,80],[255,0,150,40]]},{"n":10,"fam":"Rosados","n2":"Magenta","para":"pop","t":[[255,0,200,0],[150,0,120,0],[255,60,150,130],[200,0,120,0],[255,0,150,20]]},{"n":11,"fam":"Rosados","n2":"Galaxia","para":"medio tiempo, karaoke","t":[[100,0,255,0],[150,0,255,0],[30,0,220,0],[160,70,255,120],[200,180,255,255]]},{"n":12,"fam":"Rosados","n2":"Neón Kennedy","para":"karaoke alegre (puente a Contraste)","t":[[255,0,140,0],[0,150,255,20],[140,0,255,0],[180,90,255,110],[255,0,180,20]]},{"n":13,"fam":"Contraste","n2":"Azul y ámbar","para":"show, banda","t":[[0,20,255,0],[255,110,0,0],[20,60,200,30],[255,110,0,70],[40,0,200,0]]},{"n":14,"fam":"Contraste","n2":"Magenta y celeste","para":"pop, show","t":[[255,0,200,0],[0,150,255,0],[255,60,150,120],[0,130,255,90],[150,0,255,0]]},{"n":15,"fam":"Contraste","n2":"Morado y dorado","para":"show elegante","t":[[130,0,255,0],[255,115,0,50],[140,0,110,0],[255,100,30,180],[160,70,255,110]]},{"n":16,"fam":"Contraste","n2":"Rojo y azul","para":"rock medio (puente a Intensos)","t":[[255,0,0,0],[0,20,255,0],[220,0,40,0],[50,0,220,0],[200,0,90,0]]},{"n":17,"fam":"Intensos","n2":"Brasas","para":"rock","t":[[255,10,0,0],[255,100,0,0],[160,0,0,0],[255,60,0,0],[220,70,10,20]]},{"n":18,"fam":"Intensos","n2":"Rojo intenso","para":"rock fuerte","t":[[255,0,0,0],[220,0,40,0],[180,0,10,0],[255,30,20,40],[90,20,10,255]]},{"n":19,"fam":"Intensos","n2":"Fuego","para":"rock, fiesta","t":[[255,0,0,0],[255,60,0,0],[255,115,0,50],[255,100,0,0],[255,120,0,80]]},{"n":20,"fam":"Intensos","n2":"Fiesta","para":"fiesta","t":[[255,0,160,0],[0,30,255,0],[255,110,0,0],[140,0,255,0],[0,150,255,0],[255,0,0,0]]},{"n":21,"fam":"Contraste","n2":"Azul, rojo y violeta","para":"show, banda (Cote, 18 dic: «usa el azul fuerte, el rojo… violeta»)","t":[[0,0,255,0],[255,0,0,0],[130,0,255,0],[0,0,200,0],[220,0,30,0],[160,0,255,0]]}];
 DJ_ESCENAS.forEach(e => { if (!e.oculta){ e.oculta = true; e.vieja = true; } });
 const GAMA_ICONO = { 'Fríos': '❄️', 'Cálidos': '🕯️', 'Rosados': '🌸', 'Contraste': '🎭', 'Intensos': '🔥' };
 const gamaCss = ([r, g, b, w]) => { const f = x => Math.min(255, Math.round(x)); return `rgb(${f(r + w * .95)},${f(g + w * .85)},${f(b + w * .7)})`; };
@@ -3418,7 +3440,7 @@ GAMAS.forEach(G => DJ_ESCENAS.push({ grupo: G.fam, n: G.n2, i: ['Terciopelo', 'M
 const djModo = e => e ? (e.gama ? MODOS[djEstado.nivel] || 'Show' : e.grupo) : '';
 const GAMA_BASE = ['Medianoche', 'Medianoche', 'Terciopelo', 'Azul y ámbar', 'Azul y ámbar', 'Azul y ámbar', 'Azul y ámbar', 'Fiesta'];
 function gamaTono(G, k){ const j = ((k % G.t.length) + G.t.length) % G.t.length, nom = 'g' + G.n + 't' + j;
-  if (conf && conf.colores && !conf.colores[nom]){ const [r, g, b, w] = G.t[j]; conf.colores[nom] = { r, g, b, w }; COLOR_CSS[nom] = gamaCss(G.t[j]); }
+  if (conf && conf.colores && !conf.colores[nom]){ const [r, g, b, w] = G.t[j], c = sinTurquesa({ r, g, b, w }); conf.colores[nom] = c; COLOR_CSS[nom] = gamaCss([c.r, c.g, c.b, c.w]); }
   return nom; }
 function gamaVecina(G){ const fam = GAMAS.filter(x => x.fam === G.fam && x.n !== G.n);
   return fam.length ? fam.reduce((a, b) => Math.abs(b.n - G.n) < Math.abs(a.n - G.n) ? b : a) : GAMAS[G.n % GAMAS.length]; }
@@ -3464,8 +3486,9 @@ function gamaCapas(G, a){
   // el show»; Code 3, 4 dic): la ZONA de la gama (qué tonos se usan) cambia cada ~30 s con fundido, y el pulso va con la música:
   // la pared lleva la zona por tiempo; las mini cabezas y la cabeza 3 cambian al ritmo con los tonos de la gama. Cada nivel agrega
   // algo: más luz atrás, más seguido, contraste en la pared (desde el 5) y más movimiento.
+  if (a >= 4 && a <= 6 && F !== 'Medianoche') return showRitmo(G, a);
   const R = NIV_GOLPES[a], RF = F === 'Atardecer' || F === 'Brasas' ? Math.max(R, 4) : R;   // Atardecer y Brasas: por compás
-  const c12 = djCab12(), c3 = cabs.filter(id => !c12.includes(id)), luzPared = [0, 0, 0, 70, 80, 90, 100, 100][a];
+  const c12 = djCab12(), c3 = cabs.filter(id => !c12.includes(id)), luzPared = 100;   // Cote, 18 dic: fondo a toda luz en el Show
   const cruza = a >= 4 || F === 'Atardecer';                                  // la mitad de la pared también pulsa (contraste; desde el 4: Code 0, 11 dic, «los colores están todos muy similares»)
   const fija = cruza ? pared.filter((id, j) => j % 2 === 0) : pared, pulsa = cruza ? pared.filter((id, j) => j % 2 === 1) : [];
   const zona = Z.map((t, zk) => { const o = F === 'Brasas' ? grupos(fija, gamaTono(G, zk % 2 ? 2 : 0)) : reparte(fija, t, 0);   // Brasas: la pared roja completa
@@ -3485,6 +3508,57 @@ function gamaCapas(G, a){
   if (a === 3) out.push(capa('mov', N(8).map(() => pasoPos(djMiniSuave())), movR, 0.8));
   else if (a < 7) out.push(capa('mov', N(8).map(() => pasoPos(a >= 6 ? grupos(mini, posMini()) : djMiniSuave())), movR, 0.6));
   else out.push(capa('mov', N(8).map(k => pasoPos({ ...(k % 2 ? posCabJuntas('pista') : posCab('pista')), ...grupos(mini, posMini()) })), 4, 0.5));
+  return out;
+}
+/* Show con mucho más ritmo (Cote, 18 dic, después del jueves en Kennedy: «tiene que haber mucho más ritmo en las luces, cambios
+   de colores distintos»; «toda la pared desaparecía un tiempo, después volvía… una especie de estroboscópica rítmica, pero sin que
+   moleste… sincronizar los focos de arriba y usar la pared como un total»; «baja un poco la intensidad de las cabezas móviles a
+   ratos, para darle más realce atrás»; en el show muy fuerte «cambios mucho más bruscos, rayos para allá… una parte apoteósica…
+   mini cabezas con strobos que no molestan y van cambiando de color»; para el clímax «que se apaguen todas las luces y queden
+   solamente las cabezas móviles… como 3D»). Show (4) y Show alto (5); Show fuerte (6) con frase de 8 compases y clímax.
+   - La pared entera (arriba y abajo juntas) se apaga y vuelve al ritmo; cada vez que vuelve trae otro color de la gama (se salta
+     de a 2 tonos para que se note el cambio). Show: 6 tiempos prendida y 2 apagada, con fundido corto. Show alto: por tiempo.
+   - Las cabezas grandes siguen en blanco a la cara, pero una frase de 8 compases al 100 % y la siguiente al 45 % (realce atrás).
+   - Show fuerte, por frase de 8 compases (32 tiempos): 6 compases con la pared cortando cada 2 tiempos sin fundido, la cabeza 3
+     barriendo el salón en blanco y las mini con un estrobo suave que cambia de color; compás 7: CLÍMAX, todo apagado menos las
+     cabezas grandes, que barren el salón (rayos, efecto 3D); compás 8: vuelve todo de golpe, con un color nuevo en cada tiempo.
+   Las frases parten con la escena; el Automático cambia de escena en el borde de una frase, así que calzan con la música. */
+function showRitmo(G, a){
+  const pared = djPared(), mini = djMini(), cabs = djCabezas(), c12 = djCab12(), c3 = cabs.filter(id => !c12.includes(id));
+  const T = N(G.t.length).map(j => gamaTono(G, j)), tono = k => T[(k * 2 + Math.floor(k * 2 / T.length)) % T.length];
+  const blanco = ids => grupos(ids, 'blanco_calido'), solo = (o, ids) => { const x = {}; ids.forEach(id => { if (o[id]) x[id] = o[id]; }); return x; };
+  const out = [];
+  if (a < 6){
+    const pat = a === 4 ? [1, 1, 1, 0] : [1, 1, 0, 1, 1, 0, 1, 0], luz = 100; let c = 0;
+    const pasos = N(16).map(k => { const on = pat[k % pat.length]; if (on && !pat[(k + pat.length - 1) % pat.length]) c++;
+      return pasoColor(grupos(pared, tono(c)), grupos(pared, on ? luz : 0)); });
+    out.push(capa('pared', pasos, a === 4 ? 2 : 1, a === 4 ? 0.35 : 0.2));
+    out.push(capa('pulso', N(8).map(k => pasoColor(grupos(mini, tono(k + 1)), grupos(mini, 100))), 2, 0.4));
+    out.push(capa('mov', N(8).map(() => pasoPos(a === 5 ? grupos(mini, posMini()) : djMiniSuave())), 2, 0.6));
+    out.push({ ...capa('cabezas', [pasoPos(posCabEscena())], 0, 0), seg: 60 });
+    out.push(capa('blanco', [pasoColor(blanco(cabs), grupos(cabs, 100)), pasoColor(blanco(cabs), grupos(cabs, 45))], 32, 0.6));
+    return out;
+  }
+  // Show fuerte: una frase de 8 compases, tiempo por tiempo
+  const CLIMAX = 24, VUELTA = 28;
+  let c = 0;
+  const luces = N(32).map(k => {
+    if (k >= CLIMAX && k < VUELTA)                                                  // clímax: solo las cabezas grandes
+      return pasoColor({ ...grupos(pared, tono(c)), ...grupos(mini, tono(c)), frontales: 'blanco_calido' }, { ...grupos(pared, 0), ...grupos(mini, 0), frontales: 0 });
+    if (k >= VUELTA) return pasoColor({ ...grupos(pared, tono(k)), ...grupos(mini, tono(k + 3)), frontales: 'blanco_calido' },   // vuelve todo de golpe
+      { ...grupos(pared, 100), ...grupos(mini, 100), frontales: 100 });
+    const on = (k >> 1) % 2 === 0; if (on && k % 2 === 0) c++;
+    return pasoColor({ ...grupos(pared, tono(c)), ...grupos(mini, tono(c + 1 + (k & 1))), frontales: 'blanco_calido' },
+      { ...grupos(pared, on ? 100 : 0), ...grupos(mini, k & 1 ? 100 : 20), frontales: 100 });   // mini: estrobo suave, cambia de color
+  });
+  out.push(capa('pared', luces, 1, 0.08));
+  const salon = N(8).map(() => posCab('salon')), pista = N(4).map(() => posCab('pista'));
+  const pos = N(32).map(k => {
+    if (k >= CLIMAX) return pasoPos({ ...(k % 2 ? pista[k % 4] : salon[k % 8]), ...grupos(mini, posMini()) });   // rayos por todo el salón
+    return pasoPos({ ...solo(posCabEscena(), c12), ...(k % 2 === 0 ? solo(salon[(k >> 1) % 8], c3) : {}), ...(k % 4 === 0 ? grupos(mini, posMini()) : {}) });
+  });
+  out.push(capa('cabezas', pos, 1, 0.5));
+  out.push(capa('blanco', N(32).map(k => pasoColor(blanco(cabs), { ...grupos(c12, k >= CLIMAX ? 100 : 55), ...grupos(c3, 100) })), 1, 0.3));
   return out;
 }
 // Donde quedan las cabezas grandes cuando la escena no las mueve: la 1 y la 2 a la cara de quien canta, la 3 mirando la tarima
@@ -4009,13 +4083,18 @@ $('djInt').oninput = () => { const v = +$('djInt').value; $('djIntTxt').textCont
 $('djInt').onchange = () => { if (DEMO && djEstado.escena >= 0) djAplicar(djEstado.escena, true); };
 
 /* ---------- Ritmo: reloj de golpes que se ajusta a la musica ---------- */
-const ritmo = { on: false, P: 0.5, prox: 0, rtt: 0.08, golpes: [], taps: [], mic: null, ultOnset: 0 };
-function enviarPulso(){
+const ritmo = { on: false, P: 0.5, prox: 0, rtt: 0.08, golpes: [], taps: [], mic: null, ultOnset: 0,
+  id: 'e' + Math.random().toString(36).slice(2, 10) };            // marca de esta estacion para el Dell (no es un dato personal)
+// f: quien manda el golpe (esta estacion o 'tap'). El Dell acepta una sola fuente a la vez (Cote, 17 dic): si ya hay otra
+// estacion mandando, esta queda en espera y lo avisa
+function enviarPulso(f){
   marcarPulso();
   if (DEMO){ simPulso(); return; }
   const t0 = performance.now();
-  fetch('/api/pulso', {cache: 'no-store', credentials: 'same-origin'}).then(() => {
-    ritmo.rtt = ritmo.rtt * 0.8 + ((performance.now() - t0) / 1000) * 0.2; }).catch(() => {});
+  fetch('/api/pulso?f=' + encodeURIComponent(f || 'tap'), {cache: 'no-store', credentials: 'same-origin'}).then(r => r.json()).then(j => {
+    ritmo.rtt = ritmo.rtt * 0.8 + ((performance.now() - t0) / 1000) * 0.2;
+    if (j && j.otra && f !== 'tap') $('djAviso').textContent = 'Otra estación ya le manda el ritmo al Dell: esta queda en espera';
+  }).catch(() => {});
 }
 function marcarPulso(){
   const l = $('djLatido'), t = $('djTap');
@@ -4055,51 +4134,109 @@ $('djMic').onclick = async () => {
   try { ritmo.mic = await escucharMusica(); $('djMic').classList.add('act'); $('djAviso').textContent = 'Escuchando la música… (este aparato es la estación de ritmo)'; djServidor(); }
   catch(e){ $('djAviso').textContent = 'No se pudo usar el micrófono (' + (e.name || e.message) + '). Usa Tap.'; }
 };
-// Deteccion en el proceso de audio (AudioWorklet): sigue funcionando aunque la ventana quede detras de OBS
-const RITMO_WORKLET = `
-class KrbRitmo extends AudioWorkletProcessor {
-  constructor(){ super(); this.acc = [0, 0]; this.n = 0; this.hist = [[], []]; this.ult = [-9, -9]; this.onsets = [];
-    this.P = 0.5; this.prox = 0; this.on = false; this.ultOnset = -99; this.lead = 0.04; this.cuenta = 0;
-    this.port.onmessage = e => { if (e.data.lead != null) this.lead = e.data.lead; }; }
-  detectar(k, e, t, umbral){
-    const h = this.hist[k], prom = h.length ? h.reduce((a, b) => a + b) / h.length : e;
-    h.push(e); if (h.length > 35) h.shift();
-    if (e > prom * umbral && e > 0.004 && t - this.ult[k] > 0.22){ this.ult[k] = t; return true; } return false;
+// Seguidor del ritmo (Cote, 17 dic: «detectaba el BPM aunque hubiera alguien cantando descuadrado»): el tempo y el compas salen
+// SOLO del bombo. La voz del animador (viene en la mezcla) ya no cuenta: (1) el bombo se escucha bajo 100 Hz con un filtro fuerte,
+// donde la voz casi no tiene nada; (2) un golpe tiene que subir de golpe (en unos 20 ms), la voz sube mas lento; (3) una vez
+// enganchado, el tempo no cambia por unos golpes sueltos: solo si otro tempo calza mejor durante 6 golpes seguidos; (4) el compas
+// se corrige solo con los golpes que caen cerca de donde se esperaban (como el detector del click del Show 80s). La caja ya no
+// cuenta para el tempo (solo para medir cuanto se mueve la musica).
+const RITMO_NUCLEO = `
+class SeguidorRitmo {
+  constructor(){ this.hB = []; this.hC = []; this.pB = [0, 0]; this.pC = [0, 0]; this.ultB = -9; this.ultC = -9; this.ons = [];
+    this.P = 0.5; this.fijo = false; this.cand = 0; this.candN = 0; this.prox = 0; this.on = false; this.ultOnset = -99; this.dicho = 0; }
+  golpe(h, p, e, t, ult, umbral){
+    const prom = h.length ? h.reduce((a, b) => a + b) / h.length : e, antes = p.shift(); p.push(e);
+    h.push(e); if (h.length > 70) h.shift();
+    return e > prom * umbral && e > antes * 1.35 && e > 0.002 && t - ult > 0.25;
   }
-  analizar(t, eB, eC){
-    if (++this.cuenta % 4 === 0) this.port.postMessage({ nivel: eB });
-    const gB = this.detectar(0, eB, t, 1.45), gC = this.detectar(1, eC, t, 1.6);
-    if (!gB && !gC) return;
-    this.port.postMessage({ onset: 1 });
-    const o = this.onsets; o.push({ t, b: gB }); while (o.length && t - o[0].t > 8) o.shift();
-    this.ultOnset = t;
-    const hist = new Array(80).fill(0);
+  // tempo mas repetido entre los golpes del bombo de los ultimos 10 s, llevado a 75-150 BPM
+  mejor(){
+    const o = this.ons, hist = new Array(81).fill(0);
     for (let i = 0; i < o.length; i++) for (let j = i + 1; j < o.length; j++){
-      let d = o[j].t - o[i].t; if (d < 0.2 || d > 2.4) continue;
+      let d = o[j] - o[i]; if (d < 0.25 || d > 2.4) continue;
       while (d > 0.8) d /= 2; while (d < 0.4) d *= 2;
       const k = Math.round((d - 0.4) / 0.005);
-      for (let w = -2; w <= 2; w++) if (hist[k + w] != null) hist[k + w] += (o[i].b && o[j].b ? 2 : 1) * (3 - Math.abs(w));
+      for (let w = -2; w <= 2; w++) if (hist[k + w] != null) hist[k + w] += 3 - Math.abs(w);
     }
-    let m = 0; for (let k = 1; k < 80; k++) if (hist[k] > hist[m]) m = k;
-    if (o.length >= 6 && hist[m] > 0){ const P = 0.4 + m * 0.005; if (Math.abs(P - this.P) > 0.004){ this.P = P; this.port.postMessage({ bpm: Math.round(60 / P) }); } }
-    if (!this.on && o.length >= 6){ this.on = true; this.prox = t + this.P; this.port.postMessage({ activo: 1 }); }
-    if (this.on && gB){ let err = t - (this.prox - this.P); if (err > this.P / 2) err -= this.P; if (Math.abs(err) < this.P * 0.3) this.prox += err * 0.35; }
+    let m = 0; for (let k = 1; k < hist.length; k++) if (hist[k] > hist[m]) m = k;
+    return hist[m] > 0 ? 0.4 + m * 0.005 : 0;
   }
+  // cuantos golpes de los ultimos 10 s caen en la grilla de P (sirve para comparar dos tempos)
+  calce(P){
+    const o = this.ons; if (!o.length) return 0; const b = o[o.length - 1]; let s = 0;
+    for (let i = 0; i < o.length; i++){ const n = (b - o[i]) / P, r = Math.abs(n - Math.round(n)) * P; if (r < 0.035) s++; }
+    return s;
+  }
+  paso(t, eB, eC){
+    const out = {};
+    const gB = this.golpe(this.hB, this.pB, eB, t, this.ultB, 1.5); if (gB) this.ultB = t;
+    const gC = this.golpe(this.hC, this.pC, eC, t, this.ultC, 1.6); if (gC) this.ultC = t;
+    if (gB || gC) out.onset = 1;
+    if (!gB) return out;
+    this.ultOnset = t; this.ons.push(t); while (this.ons.length && t - this.ons[0] > 10) this.ons.shift();
+    if (this.ons.length < 6) return out;
+    const Pc = this.mejor(); if (!Pc) return out;
+    const igual = Math.abs(Pc - this.cand) < 0.012, n = this.ons.length;
+    // la voz sola (el animador hablando entre canciones) no es musica: para engancharse, casi todos los golpes tienen que caer en
+    // la grilla; si despues dejan de caer (se fue la musica y queda la voz), se suelta y el Dell vuelve al ritmo base
+    if (this.fijo){ this.malos = this.calce(this.P) < 0.4 * n ? (this.malos || 0) + 1 : 0;
+      if (this.malos >= 4){ this.soltar(); out.silencio = 1; return out; } }
+    if (!this.fijo){
+      this.candN = igual ? this.candN + 1 : 1; this.cand = Pc;
+      if (this.candN >= 3 && this.calce(Pc) >= 0.65 * n){ this.fijo = true; this.P = Pc; this.candN = 0; this.malos = 0; }
+    } else if (Math.abs(Pc - this.P) / this.P < 0.025){
+      this.P = this.P * 0.85 + Pc * 0.15; this.candN = 0;
+    } else {
+      this.candN = igual ? this.candN + 1 : 1; this.cand = Pc;
+      if (this.candN >= 6 && this.calce(Pc) > 1.3 * this.calce(this.P)){ this.P = Pc; this.candN = 0; }
+    }
+    if (!this.fijo) return out;
+    const bpm = Math.round(60 / this.P); if (bpm !== this.dicho){ this.dicho = bpm; out.bpm = bpm; }
+    if (!this.on){ this.on = true; this.prox = t + this.P; out.activo = 1; return out; }
+    let err = t - (this.prox - this.P);
+    while (err > this.P / 2) err -= this.P; while (err < -this.P / 2) err += this.P;
+    if (Math.abs(err) < this.P * 0.15) this.prox += err * 0.3;
+    return out;
+  }
+  soltar(){ this.on = false; this.fijo = false; this.ons = []; this.candN = 0; this.dicho = 0; this.malos = 0; }
+  // golpes que tocan hasta el tiempo t (adelantados en lead); sin bombo 6 s, se suelta y espera la cancion siguiente
+  golpes(t, lead){
+    if (!this.on) return 0;
+    if (t - this.ultOnset > 6){ this.soltar(); return -1; }
+    if (t - this.prox > 1) this.prox = t + this.P;
+    let n = 0; while (t >= this.prox - lead){ n++; this.prox += this.P; } return n;
+  }
+}`;
+// Deteccion en el proceso de audio (AudioWorklet): sigue funcionando aunque la ventana quede detras de OBS
+const RITMO_WORKLET = RITMO_NUCLEO + `
+class KrbRitmo extends AudioWorkletProcessor {
+  constructor(){ super(); this.acc = [0, 0]; this.n = 0; this.s = new SeguidorRitmo(); this.lead = 0.04; this.cuenta = 0;
+    this.port.onmessage = e => { if (e.data.lead != null) this.lead = e.data.lead; }; }
   process(inputs){
     const inp = inputs[0]; const t = currentTime;
     if (inp && inp.length){ const a = inp[0], b = inp[1] || inp[0];
       for (let i = 0; i < a.length; i++){ this.acc[0] += a[i] * a[i]; this.acc[1] += b[i] * b[i]; }
       this.n += a.length;
-      if (this.n >= 1024){ const eB = Math.sqrt(this.acc[0] / this.n), eC = Math.sqrt(this.acc[1] / this.n); this.acc = [0, 0]; this.n = 0; this.analizar(t, eB, eC); } }
-    if (this.on){
-      if (t - this.prox > 1) this.prox = t + this.P;
-      while (t >= this.prox - this.lead){ this.port.postMessage({ golpe: 1 }); this.prox += this.P; }
-      if (t - this.ultOnset > 6){ this.on = false; this.port.postMessage({ silencio: 1 }); }
-    }
+      if (this.n >= 512){ const eB = Math.sqrt(this.acc[0] / this.n), eC = Math.sqrt(this.acc[1] / this.n); this.acc = [0, 0]; this.n = 0;
+        if (++this.cuenta % 8 === 0) this.port.postMessage({ nivel: eB * 2 });
+        const r = this.s.paso(t, eB, eC);
+        if (r.onset) this.port.postMessage({ onset: 1 });
+        if (r.bpm) this.port.postMessage({ bpm: r.bpm });
+        if (r.activo) this.port.postMessage({ activo: 1 });
+        if (r.silencio) this.port.postMessage({ silencio: 1 }); } }
+    const g = this.s.golpes(t, this.lead);
+    if (g < 0) this.port.postMessage({ silencio: 1 });
+    for (let i = 0; i < g; i++) this.port.postMessage({ golpe: 1, t });
     return true;
   }
 }
 registerProcessor('krb-ritmo', KrbRitmo);`;
+// El bombo: bajo 100 Hz con dos filtros seguidos (mas fuerte que uno) y sin el retumbe de abajo de 40 Hz
+function filtroBombo(ctx, src){
+  const f = (tipo, hz) => { const b = ctx.createBiquadFilter(); b.type = tipo; b.frequency.value = hz; b.Q.value = 0.707; return b; };
+  const hp = f('highpass', 40), lp1 = f('lowpass', 100), lp2 = f('lowpass', 100);
+  src.connect(hp); hp.connect(lp1); lp1.connect(lp2); return lp2;
+}
 // La entrada guardada se busca por su id y, si cambio, por su nombre
 async function entradaGuardada(){
   let g = {}; try { g = JSON.parse(localStorage.getItem('krb_dj_entrada2') || '{}'); } catch(e){}
@@ -4150,14 +4287,14 @@ async function escucharMusica(){
   const ctx = new AudioContext(); if (ctx.resume) ctx.resume();
   await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([RITMO_WORKLET], { type: 'text/javascript' })));
   const src = ctx.createMediaStreamSource(stream);
-  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 140;                 // bombo
+  const lp = filtroBombo(ctx, src);                                                                    // bombo
   const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2200; bp.Q.value = 0.9; // caja
-  const mez = ctx.createChannelMerger(2); src.connect(lp); src.connect(bp); lp.connect(mez, 0, 0); bp.connect(mez, 0, 1);
+  const mez = ctx.createChannelMerger(2); src.connect(bp); lp.connect(mez, 0, 0); bp.connect(mez, 0, 1);
   const nodo = new AudioWorkletNode(ctx, 'krb-ritmo', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 2, channelCountMode: 'explicit' });
   mez.connect(nodo);
   const mudo = ctx.createGain(); mudo.gain.value = 0; nodo.connect(mudo); mudo.connect(ctx.destination);   // para que el proceso corra
   nodo.port.onmessage = e => { const d = e.data;
-    if (d.golpe){ enviarPulso(); autoNivGolpe(); }
+    if (d.golpe){ enviarPulso(ritmo.id); autoNivGolpe(); }
     if (d.onset) autoNiv.on++;
     if (d.bpm){ fijarTempo(60 / d.bpm); $('djAviso').textContent = 'Escuchando la música · ' + d.bpm + ' BPM'; }
     if (d.nivel != null){ $('djNivel').style.width = Math.min(100, Math.round(d.nivel * 400)) + '%'; medirEnergia(d.nivel); autoNivMedir(d.nivel); }
@@ -4179,44 +4316,25 @@ async function escucharMusicaSimple(){
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
   const src = ctx.createMediaStreamSource(stream);
   if (ctx.resume) ctx.resume();
-  const banda = (tipo, f, q, n) => { const b = ctx.createBiquadFilter(); b.type = tipo; b.frequency.value = f; if (q) b.Q.value = q;
-    const a = ctx.createAnalyser(); a.fftSize = n; src.connect(b); b.connect(a); return { a, buf: new Float32Array(n), hist: [], ult: 0 }; };
-  const bombo = banda('lowpass', 140, 0, 1024), caja = banda('bandpass', 2200, 0.9, 512);
-  const onsets = [];
+  const analizador = (nodo, n) => { const a = ctx.createAnalyser(); a.fftSize = n; nodo.connect(a); return { a, buf: new Float32Array(n) }; };
+  const bombo = analizador(filtroBombo(ctx, src), 512);
+  const bc = ctx.createBiquadFilter(); bc.type = 'bandpass'; bc.frequency.value = 2200; bc.Q.value = 0.9; src.connect(bc);
+  const caja = analizador(bc, 512);
   const nivel = c => { c.a.getFloatTimeDomainData(c.buf); let e = 0; for (let i = 0; i < c.buf.length; i++) e += c.buf[i] * c.buf[i]; return Math.sqrt(e / c.buf.length); };
-  const detectar = (c, t, umbral) => {
-    const e = nivel(c), prom = c.hist.length ? c.hist.reduce((a, b) => a + b) / c.hist.length : e;
-    c.hist.push(e); if (c.hist.length > 60) c.hist.shift();                          // ~0,8 s de historia
-    if (e > prom * umbral && e > 0.004 && t - c.ult > 0.22){ c.ult = t; return true; }
-    return false;
-  };
+  // el mismo seguidor que la estacion (solo el bombo cuenta para el tempo; la voz no)
+  const seg = new (new Function(RITMO_NUCLEO + '; return SeguidorRitmo;')())();
+  ritmo.on = false;                                                                // el reloj lo lleva el seguidor
   const tick = setInterval(() => {
-    const t = performance.now() / 1000;
-    const golpeB = detectar(bombo, t, 1.45), golpeC = detectar(caja, t, 1.6);
-    const nv = bombo.hist[bombo.hist.length - 1] || 0; $('djNivel').style.width = Math.min(100, Math.round(nv * 400)) + '%';
-    if (!golpeB && !golpeC) return;
-    onsets.push({ t, b: golpeB }); while (onsets.length && t - onsets[0].t > 8) onsets.shift();
-    ritmo.ultOnset = t;
-    // tempo: los intervalos entre golpes, llevados a 80-150 BPM, y el mas repetido
-    const hist = new Array(80).fill(0);                                              // 0,40 a 0,80 s en pasos de 5 ms
-    for (let i = 0; i < onsets.length; i++) for (let j = i + 1; j < onsets.length; j++){
-      let d = onsets[j].t - onsets[i].t; if (d < 0.2 || d > 2.4) continue;
-      while (d > 0.8) d /= 2; while (d < 0.4) d *= 2;
-      const k = Math.round((d - 0.4) / 0.005); for (let w = -2; w <= 2; w++) if (hist[k + w] != null) hist[k + w] += (onsets[i].b && onsets[j].b ? 2 : 1) * (3 - Math.abs(w));
-    }
-    let mejor = 0; hist.forEach((v, k) => { if (v > hist[mejor]) mejor = k; });
-    if (onsets.length >= 6 && hist[mejor] > 0) fijarTempo(0.4 + mejor * 0.005);
-    // compas: el bombo corrige la fase del reloj (sin saltos)
-    if (!ritmo.on && onsets.length >= 6){ ritmo.on = true; ritmo.prox = t + ritmo.P; }
-    if (ritmo.on && golpeB){
-      let err = t - (ritmo.prox - ritmo.P); if (err > ritmo.P / 2) err -= ritmo.P;
-      if (Math.abs(err) < ritmo.P * 0.3) ritmo.prox += err * 0.35;
-    }
-    $('djAviso').textContent = 'Escuchando la música · ' + djEstado.bpm + ' BPM';
-  }, 12);
-  // si se deja de escuchar musica 6 s, el reloj se detiene (el Dell sigue solo con el ritmo base de 100 BPM)
-  const vigila = setInterval(() => { if (ritmo.on && performance.now() / 1000 - ritmo.ultOnset > 6){ ritmo.on = false; $('djAviso').textContent = 'Sin música: las luces siguen el ritmo base de 100 BPM'; } }, 1000);
-  return { stop(){ clearInterval(tick); clearInterval(vigila); stream.getTracks().forEach(x => x.stop()); ctx.close(); $('djNivel').style.width = '0'; } };
+    const t = performance.now() / 1000, eB = nivel(bombo);
+    $('djNivel').style.width = Math.min(100, Math.round(eB * 800)) + '%';
+    const r = seg.paso(t, eB, nivel(caja));
+    if (r.onset) autoNiv.on++;
+    if (r.bpm){ fijarTempo(60 / r.bpm); $('djAviso').textContent = 'Escuchando la música · ' + r.bpm + ' BPM'; }
+    const g = seg.golpes(t, ritmo.rtt / 2);
+    if (g < 0 || r.silencio) $('djAviso').textContent = 'Sin música: las luces siguen el ritmo base de 100 BPM';
+    for (let i = 0; i < g; i++){ enviarPulso(ritmo.id); autoNivGolpe(); }
+  }, 11);
+  return { stop(){ clearInterval(tick); stream.getTracks().forEach(x => x.stop()); ctx.close(); $('djNivel').style.width = '0'; } };
 }
 // Lista de entradas de audio del aparato (los nombres aparecen despues de dar permiso al microfono)
 async function listarEntradas(){

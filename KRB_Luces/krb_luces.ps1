@@ -1131,7 +1131,18 @@ namespace KRB {
       if (ruta == "/api/gcshow") { Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes("{\"stage\":\"" + GcShow() + "\"}")); return; }
 
       // Golpe de la musica (panel del DJ): respuesta minima, llega varias veces por segundo
-      if (ruta == "/api/pulso") { Dmx.Pulsar(); lock (DJL) { djEstacion = DateTime.UtcNow; } Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes("{\"ok\":true}")); return; }
+      // Una sola fuente de golpes a la vez (Cote, 17 dic: con dos estaciones escuchando, los golpes llegaban dobles y el BPM saltaba
+      // a 200): manda la que ya estaba mandando; otra queda en espera hasta que la primera calle 3 s. El Tap del DJ siempre gana.
+      if (ruta == "/api/pulso") {
+        string fu = Arg(query, "f") ?? ""; bool vale;
+        lock (DJL) {
+          bool tap = fu.StartsWith("tap");
+          vale = tap || fu == djFuente || (DateTime.UtcNow - djFuenteT).TotalSeconds > 3;
+          if (vale) { djFuente = fu; djFuenteT = DateTime.UtcNow; djEstacion = DateTime.UtcNow; }
+        }
+        if (vale) Dmx.Pulsar();
+        Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes(vale ? "{\"ok\":true}" : "{\"ok\":true,\"otra\":true}")); return;
+      }
       // Estado del panel del DJ, el mismo para todos los aparatos (celular del DJ, estacion que escucha la musica)
       if (ruta == "/api/dj") { Dj(s, query); return; }
       // Fuerza de la musica (la mide la estacion de ritmo cada 5 s): suave, medio o fuerte, para Auto musica
@@ -1601,6 +1612,7 @@ namespace KRB {
     static int djEscena = -1, djInt = 100; static bool djAuto = false, djMusica = false;
     static string djClase = "", djClaseUsada = "", djGrupo = ""; static DateTime djClaseT = DateTime.MinValue;
     static DateTime djCambio = DateTime.MinValue, djEstacion = DateTime.MinValue;
+    static string djFuente = ""; static DateTime djFuenteT = DateTime.MinValue;   // fuente de golpes que manda ahora (ver /api/pulso)
     static long djFrase = -1;                                  // la frase que ya tiene su escena del Automatico
     static Random djAzar = new Random();
     // Rosko del 3 dic (Cote: «no se respeto la luz base entre preguntas, era un desmadre»): un panel viejo abierto ponia el
