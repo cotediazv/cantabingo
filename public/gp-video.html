@@ -40,6 +40,13 @@
   var vid = document.getElementById('vid'); var res = document.getElementById('res');
   var tilt = { on: false, a: 0, zero: null, pitch: 0 }; var reads = 0; var taps = 0; var inFs = false; var fsReads = 0; var fsTaps = 0; var fsStart = 0; var frames = 0; var fps = 0; var lastSec = Date.now();
   var off = 0; var d = 0; var mode = '';
+  // Bloqueado en horizontal (Cote, 19 dic: «que el momento de poner pantalla completa al video se quede bloqueado en
+  // horizontal»): el juego se dibuja en un lienzo horizontal (sc); si el iPhone da vuelta el reproductor a vertical, el
+  // video pasa a vertical con el juego girado, así en la mano del piloto se sigue viendo igual. En Android, además,
+  // screen.orientation.lock.
+  var sc = document.createElement('canvas'); sc.width = 1280; sc.height = 720; var sx = sc.getContext('2d');
+  var lockA = null; var turns = 0; var seen = []; var lastO = null;
+  function ori() { var a = typeof window.orientation === 'number' ? window.orientation : (screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : 0); return ((a % 360) + 360) % 360; }
   function motion(e) {
     var g = e.accelerationIncludingGravity; if (!g || g.x == null) return;
     reads++; if (inFs) fsReads++;
@@ -57,7 +64,7 @@
   ['touchstart', 'pointerdown'].forEach(function (t) { document.addEventListener(t, function () { taps++; if (inFs) fsTaps++; }, { passive: true }); });
   function draw() {
     var now = Date.now(); frames++; if (now - lastSec >= 1000) { fps = frames; frames = 0; lastSec = now; }
-    var s = steer(); off += (s * 0.9 - off) * 0.08; d += 0.04;
+    var s = steer(); off += (s * 0.9 - off) * 0.08; d += 0.04; var ctx = sx; var W = sc.width; var H = sc.height;
     ctx.fillStyle = '#2c3266'; ctx.fillRect(0, 0, W, H * 0.45);
     ctx.fillStyle = '#1d5a2c'; ctx.fillRect(0, H * 0.45, W, H * 0.55);
     // la pista que se mueve con el volante
@@ -73,14 +80,19 @@
     ctx.fillText('Volante: ' + Math.round(s * 20) + '°', 40, 70);
     ctx.fillText('Adelante/atrás: ' + Math.round(tilt.pitch * 57) + '°', 40, 130);
     ctx.textAlign = 'right'; ctx.fillText('Sensor: ' + reads, W - 40, 70); ctx.fillText('Toques: ' + taps, W - 40, 130); ctx.fillText(fps + ' cuadros/s', W - 40, 190);
+    // la vista fija: si la orientación cambió desde que se puso a pantalla completa, el video se gira al revés
+    var o = ori(); if (inFs && o !== lastO) { if (lastO !== null) { turns++; seen.push(o); } lastO = o; }
+    var rot = inFs && lockA !== null ? (((lockA - o) % 360) + 360) % 360 : 0; var vert = rot === 90 || rot === 270;
+    var cw = vert ? 720 : 1280; var ch = vert ? 1280 : 720; if (cv.width !== cw) { cv.width = cw; cv.height = ch; }
+    var c2 = cv.getContext('2d'); c2.save(); c2.translate(cw / 2, ch / 2); c2.rotate(rot * Math.PI / 180); c2.drawImage(sc, -640, -360); c2.restore();
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
   function report(how) {
     var secs = Math.max(1, Math.round((Date.now() - fsStart) / 1000));
-    res.textContent = 'Prueba: ' + how + '\nDuró ' + secs + ' s.\nLecturas del sensor (volante) mientras estaba a pantalla completa: ' + fsReads + (fsReads > secs * 5 ? ' ✅ siguen llegando' : ' ❌ no llegan') + '\nToques que llegaron a la página mientras estaba a pantalla completa: ' + fsTaps + (fsTaps ? ' ✅' : ' (si tocaste y salió 0, los toques no llegan)') + '\nCuadros por segundo: ' + fps;
+    res.textContent = 'Prueba: ' + how + '\nDuró ' + secs + ' s.\nLecturas del sensor (volante) mientras estaba a pantalla completa: ' + fsReads + (fsReads > secs * 5 ? ' ✅ siguen llegando' : ' ❌ no llegan') + '\nToques que llegaron a la página mientras estaba a pantalla completa: ' + fsTaps + (fsTaps ? ' ✅' : ' (si tocaste y salió 0, los toques no llegan)') + '\nCuadros por segundo: ' + fps + '\nGiros del teléfono mientras estaba a pantalla completa: ' + turns + (turns ? ' (la vista se giró al revés para quedar fija: ¿se vio fija o se dio vuelta?)' : ' (no se dio vuelta)');
   }
-  function begin(m) { mode = m; inFs = true; fsReads = 0; fsTaps = 0; fsStart = Date.now(); tilt.zero = null; }
+  function begin(m) { mode = m; inFs = true; var o0 = ori(); lockA = o0 === 90 || o0 === 270 ? o0 : 90; turns = 0; seen = []; lastO = null; fsReads = 0; fsTaps = 0; fsStart = Date.now(); tilt.zero = null; }
   document.getElementById('go').onclick = function () {
     ask(function () {
       var stream = null;
@@ -91,7 +103,7 @@
         begin('video a pantalla completa');
         try {
           if (vid.webkitEnterFullscreen) vid.webkitEnterFullscreen();
-          else if (vid.requestFullscreen) vid.requestFullscreen();
+          else if (vid.requestFullscreen) vid.requestFullscreen().then(function () { try { screen.orientation.lock('landscape').catch(function () {}); } catch (e) { /* sigue */ } }).catch(function () {});
           else { res.textContent = 'Este navegador no deja poner el video a pantalla completa.'; inFs = false; }
         } catch (e) { res.textContent = 'No se pudo poner a pantalla completa: ' + e.message; inFs = false; }
       };
