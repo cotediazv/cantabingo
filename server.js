@@ -438,6 +438,7 @@ require('./contadora.js')({ app, dir: path.dirname(DATA_FILE) });
 // Lo ven el moderador y el equipo de Mercado Kennedy (va en el panel de la sala light de Kennedy: Cote, 28 nov, por Code 0)
 const requireKennedy = (req, res, next) => ((validToken(req.get('x-admin')) || staffVenue(req.get('x-staff')) === 'kennedy') ? next() : fail(res, 401, 'Solo el moderador o el equipo de Mercado Kennedy'));
 require('./dell.js')({ app, db, save, puedeVer: requireKennedy, fail, reloj: () => ahora() });
+require('./tomas.js')({ app, db, save, fail }); // revisión de tomas del video de números (Cote por Duet, 19 dic)
 const attempts = {}; // ip -> { n, until }: frena los intentos de adivinar la contraseña
 
 // ---------- Acceso del equipo de cada local (sala light) ----------
