@@ -1,0 +1,126 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KRB Stage: revisión de tomas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{--noche:#0c0b12;--panel:#15141d;--panel2:#1d1b27;--linea:#2c2a39;--texto:#f3efe6;--suave:#a9a4b6;--foco:#f4bf5a;--ok:#3ecf8e;--no:#ff6b5e;--ok-bg:#12382a;--no-bg:#401b1a;
+--titulo:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;--cuerpo:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--noche);color:var(--texto);font-family:var(--cuerpo);font-size:16px;line-height:1.45}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);z-index:10;background:var(--noche)}
+[hidden]{display:none!important}
+.pg{max-width:1040px;margin:0 auto;padding-block:calc(20px + env(safe-area-inset-top,0px)) 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+h1{font-family:var(--titulo);font-weight:800;text-transform:uppercase;font-size:clamp(30px,7vw,46px);line-height:1;margin:0}
+h1 b{color:var(--foco)}
+.sub{color:var(--suave);margin:0;max-width:62ch}
+.aviso{background:var(--no-bg);border-left:4px solid var(--no);padding:10px 12px;font-size:14px}
+.barra{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--noche);padding-block:10px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--linea)}
+.stat{display:flex;gap:10px}
+.stat .big{flex:1 1 0;background:var(--panel);border:1px solid var(--linea);border-left:5px solid var(--ok);padding:8px 12px}
+.stat .big.falta{border-left-color:var(--foco)}
+.stat .n{font-family:var(--titulo);font-weight:800;font-size:36px;line-height:1}
+.stat .n small{font-size:20px;color:var(--suave)}
+.stat .l{font:600 12px var(--cuerpo);color:var(--suave);margin-top:4px}
+.stat .ok .n{color:var(--ok)} .stat .falta .n{color:var(--foco)}
+.prog{height:6px;background:var(--panel2);display:flex}.prog i{display:block;height:100%}.prog .p-ok{background:var(--ok)}.prog .p-no{background:var(--no)}
+.filtros{display:flex;gap:8px;overflow-x:auto}
+.filtros button{flex:none;font:600 14px var(--cuerpo);color:var(--texto);background:var(--panel2);border:1px solid var(--linea);padding:8px 12px}
+.filtros button[aria-pressed="true"]{background:var(--foco);color:#15120a;border-color:var(--foco)}
+h2{font-family:var(--titulo);font-weight:800;text-transform:uppercase;font-size:28px;margin:14px 0 0;border-bottom:2px solid var(--foco);padding-bottom:4px}
+h2 .gc{font-family:var(--mono);font-size:14px;font-weight:500;color:var(--suave);margin-left:10px;text-transform:none}
+.lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:12px}
+.card{background:var(--panel);border:1px solid var(--linea);border-left:5px solid var(--linea);padding:12px;display:flex;flex-direction:column;gap:10px}
+.card.es-ok{border-left-color:var(--ok)}.card.es-pend{border-left-color:var(--foco)}.es-pend .pill{background:#3a2e12!important;color:var(--foco)!important}
+.apl{font:600 14px var(--cuerpo);padding:9px 11px;background:#3a2e12;color:var(--foco)}.apl.hecho{background:var(--ok-bg);color:var(--ok)}.card.es-no{border-left-color:var(--no)}
+.cab{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.cab h3{font-family:var(--titulo);font-weight:700;text-transform:uppercase;font-size:22px;line-height:1.05;margin:0}
+.num{font:500 13px var(--mono);color:var(--foco)}
+.pill{flex:none;font:600 12px var(--mono);padding:3px 8px;background:var(--panel2);color:var(--suave)}
+.es-ok .pill{background:var(--ok-bg);color:var(--ok)}.es-no .pill{background:var(--no-bg);color:var(--no)}
+video{display:block;width:100%;max-height:70vh;aspect-ratio:9/16;background:#000;object-fit:contain}
+.drive{display:block;text-align:center;font:700 15px var(--cuerpo);padding:11px;background:var(--panel2);border:1px solid var(--linea);color:var(--foco);text-decoration:none}
+.vbox{position:relative;width:100%;aspect-ratio:9/16;max-height:70vh;background:#000;cursor:pointer}
+.vbox img,.vbox video{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.vbox .play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;border:0;background:var(--foco);color:#15120a;font-size:30px;padding-left:6px}
+.vbox.on .play{display:none}
+.vbox .msg{position:absolute;left:0;right:0;bottom:0;background:var(--no-bg);color:var(--texto);padding:8px;font-size:14px;text-align:center}
+.acc{display:flex;gap:10px}
+.acc button{flex:1 1 0;font:700 17px var(--cuerpo);padding:14px 10px;border:2px solid var(--linea);background:var(--panel2);color:var(--texto)}
+.acc .b-ok[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#06231a}
+.acc .b-no[aria-pressed="true"]{background:var(--no);border-color:var(--no);color:#2a0705}
+.desde{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--suave)}
+.desde button{font:600 14px var(--cuerpo);background:var(--panel2);color:var(--texto);border:1px solid var(--linea);padding:8px 11px;min-width:44px}
+.desde button[aria-pressed="true"]{background:var(--foco);color:#15120a;border-color:var(--foco)}
+.com textarea{width:100%;min-height:56px;font:400 16px var(--cuerpo);color:var(--texto);background:var(--noche);border:1px solid var(--linea);padding:10px;resize:vertical}
+.fila{display:flex;gap:10px;align-items:center;margin-top:6px}
+.fila button{font:700 14px var(--cuerpo);padding:9px 14px;background:var(--foco);color:#15120a;border:0}
+.est{font:500 12px var(--mono);color:var(--suave)}
+button{cursor:pointer}button:focus-visible,textarea:focus-visible{outline:3px solid var(--foco);outline-offset:2px}
+.vacio{color:var(--suave);padding:20px 0}
+</style></head><body>
+<div class="pg">
+  <h1>Revisión de <b>tomas</b></h1>
+  <p class="sub">Video de números KRB Stage. Toca cada clip para verlo. Marca «Aprobar» o «No aprobar», y si sirve solo desde un segundo, toca el segundo. Queda guardado al tiro y desde aquí armo el video solo con lo que apruebes.</p>
+  <div id="aviso" class="aviso" hidden></div>
+  <div class="barra"><div id="cuenta"></div><div class="prog" id="prog"></div><div class="filtros" id="filtros"></div></div>
+  <div id="cont"></div>
+</div>
+<script type="application/json" id="datos">[{"id": "panoramico_1", "g": "Panorámico", "t": "Backstreet Boys · Panorámico", "v": "panoramico_1.mp4"}, {"id": "panoramico_2", "g": "Panorámico", "t": "Backstreet Boys · Panorámico", "v": "panoramico_2.mp4"}, {"id": "panoramico_3", "g": "Panorámico", "t": "Miguel Bosé · Panorámico", "v": "panoramico_3.mp4"}, {"id": "panoramico_4", "g": "Panorámico", "t": "Guns N’ Roses · Panorámico", "v": "panoramico_4.mp4"}, {"id": "panoramico_5", "g": "Panorámico", "t": "Depeche Mode · Panorámico · público", "v": "panoramico_5.mp4"}, {"id": "panoramico_6", "g": "Panorámico", "t": "Depeche Mode · Panorámico · aplauso", "v": "panoramico_6.mp4"}, {"id": "bandas_1", "g": "Bandas tributo con batería en Kennedy", "t": "Bon Jovi · Kennedy", "v": "bandas_1.mp4"}, {"id": "bandas_2", "g": "Bandas tributo con batería en Kennedy", "t": "Queen · Kennedy", "v": "bandas_2.mp4"}, {"id": "bandas_3", "g": "Bandas tributo con batería en Kennedy", "t": "Soda Stereo · Kennedy", "v": "bandas_3.mp4"}, {"id": "bandas_4", "g": "Bandas tributo con batería en Kennedy", "t": "Halloween · Kennedy", "v": "bandas_4.mp4"}, {"id": "bandas_5", "g": "Bandas tributo con batería en Kennedy", "t": "Joe Cocker · Kennedy", "v": "bandas_5.mp4"}, {"id": "bandas_6", "g": "Bandas tributo con batería en Kennedy", "t": "Miguel Bosé · Kennedy", "v": "bandas_6.mp4"}, {"id": "humor_1", "g": "Humoristas en primer plano", "t": "Pato Pimienta · Kennedy", "v": "humor_1.mp4"}, {"id": "humor_2", "g": "Humoristas en primer plano", "t": "Alex Ortiz · Kennedy", "v": "humor_2.mp4"}, {"id": "humor_3", "g": "Humoristas en primer plano", "t": "Saini · Kennedy", "v": "humor_3.mp4"}, {"id": "humor_4", "g": "Humoristas en primer plano", "t": "Gonzalo Trujillo · Kennedy", "v": "humor_4.mp4"}, {"id": "humor_5", "g": "Humoristas en primer plano", "t": "Kurt Carrera · Mercado del 14", "v": "humor_5.mp4"}, {"id": "humor_6", "g": "Humoristas en primer plano", "t": "León Murillo · Kennedy", "v": "humor_6.mp4"}, {"id": "lleno_1", "g": "Lleno total, que se vea", "t": "Kennedy · 23 dic 2023", "v": "lleno_1.mp4"}, {"id": "lleno_2", "g": "Lleno total, que se vea", "t": "Kennedy · 23 dic 2023", "v": "lleno_2.mp4"}, {"id": "lleno_3", "g": "Lleno total, que se vea", "t": "Kennedy · 30 dic 2023 · trencito", "v": "lleno_3.mp4"}, {"id": "lleno_4", "g": "Lleno total, que se vea", "t": "Kennedy · 21 nov 2026", "v": "lleno_4.mp4"}, {"id": "lleno_5", "g": "Lleno total, que se vea", "t": "Tobalaba · 12 jul 2025", "v": "lleno_5.mp4"}, {"id": "lleno_6", "g": "Lleno total, que se vea", "t": "Tobalaba · 22 mar 2025", "v": "lleno_6.mp4"}, {"id": "escenarios_1", "g": "Evolución de los escenarios (del más antiguo al actual)", "t": "Mercado del 14 · 2023", "v": "escenarios_1.mp4"}, {"id": "escenarios_2", "g": "Evolución de los escenarios (del más antiguo al actual)", "t": "Kennedy · 22 jul 2023", "v": "escenarios_2.mp4"}, {"id": "escenarios_3", "g": "Evolución de los escenarios (del más antiguo al actual)", "t": "Kairós · oct 2024", "v": "escenarios_3.mp4"}, {"id": "escenarios_4", "g": "Evolución de los escenarios (del más antiguo al actual)", "t": "Kennedy · 28 nov 2024", "v": "escenarios_4.mp4"}, {"id": "escenarios_5", "g": "Evolución de los escenarios (del más antiguo al actual)", "t": "Tobalaba · 10 ene 2025", "v": "escenarios_5.mp4"}, {"id": "escenarios_6", "g": "Evolución de los escenarios (del más antiguo al actual)", "t": "Frida Kahlo · 2026", "v": "escenarios_6.mp4"}]</script>
+<script>
+(function(){
+var ITEMS=JSON.parse(document.getElementById('datos').textContent), GRUPOS=["Panorámico", "Bandas tributo con batería en Kennedy", "Humoristas en primer plano", "Lleno total, que se vea", "Evolución de los escenarios (del más antiguo al actual)"];
+var FILTROS=[['todos','Todos'],['pend','Sin revisar'],['ok','Aprobados'],['no','No aprobados']];
+var estado={},filtro='todos',listo=false,cards={},cont=document.getElementById('cont');
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+function de(id){return estado[id]||{estado:'',desde:0,comentario:''};}
+function guardar(id,cambio,est){var s=de(id),n={estado:s.estado,desde:s.desde||0,comentario:s.comentario||'',aplicado:!!s.aplicado,nota:s.nota||''};for(var k in cambio)n[k]=cambio[k];if(('desde' in cambio&&cambio.desde!==(s.desde||0))||('comentario' in cambio&&cambio.comentario!==(s.comentario||''))){n.aplicado=false;n.nota='';}n.cuando=new Date().toISOString();estado[id]=n;pintar(id);resumen();
+ if(est)est.textContent='Guardando…';
+ fetch('/api/tomas/'+encodeURIComponent(id),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cambio)}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(r){if(r&&r.marca){estado[id]=r.marca;pintar(id);resumen();}if(est)est.textContent='Guardado';}).catch(function(){if(est)est.textContent='No se pudo guardar. Toca de nuevo.';});}
+
+function crear(it,n){
+ var c=el('article','card'),cab=el('div','cab'),izq=el('div');izq.appendChild(el('div','num','Clip '+n));izq.appendChild(el('h3',null,it.t));
+ var pill=el('span','pill','Sin revisar');cab.appendChild(izq);cab.appendChild(pill);c.appendChild(cab);
+ var v=document.createElement('video');v.muted=true;v.loop=true;v.controls=true;v.preload='none';v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('muted','');v.poster='/tomas/'+it.v.replace('.mp4','.jpg');v.src='/tomas/'+it.v;c.appendChild(v);
+  var est=el('span','est','');
+ var acc=el('div','acc'),bo=el('button','b-ok','✓ Aprobar'),bn=el('button','b-no','✗ No aprobar');bo.type=bn.type='button';
+ bo.addEventListener('click',function(){guardar(it.id,{estado:de(it.id).estado==='ok'?'':'ok'},est);});
+ bn.addEventListener('click',function(){guardar(it.id,{estado:de(it.id).estado==='no'?'':'no'},est);});
+ acc.appendChild(bo);acc.appendChild(bn);c.appendChild(acc);
+ var ds=el('div','desde');ds.appendChild(el('span',null,'Desde el segundo:'));var bs=[];
+ [0,1,2,3,4].forEach(function(s){var b=el('button',null,s===0?'Inicio':String(s));b.type='button';b.dataset.s=s;b.addEventListener('click',function(){guardar(it.id,{desde:s},est);});bs.push(b);ds.appendChild(b);});c.appendChild(ds);
+ var com=el('div','com'),ta=el('textarea');com.appendChild(el('div','est','Observación'));ta.placeholder='Ej.: la tele está apagada, falta un integrante, busca otra toma…';ta.setAttribute('aria-label','Observación');
+ var fila=el('div','fila'),bg=el('button',null,'Guardar observación');bg.type='button';bg.addEventListener('click',function(){guardar(it.id,{comentario:ta.value.trim()},est);});
+ fila.appendChild(bg);fila.appendChild(est);com.appendChild(ta);com.appendChild(fila);c.appendChild(com);
+  var ap=el('div','apl','');ap.hidden=true;c.insertBefore(ap,c.children[2]);
+ cards[it.id]={ap:ap,c:c,pill:pill,bo:bo,bn:bn,bs:bs,ta:ta,v:v};return c;}
+function pintar(id){var k=cards[id];if(!k)return;var s=de(id);
+ k.c.classList.toggle('es-ok',s.estado==='ok');k.c.classList.toggle('es-no',s.estado==='no');
+ var inst=!!(s.desde||(s.comentario||'').trim());
+ k.c.classList.toggle('es-pend',s.estado==='ok'&&inst&&!s.aplicado);
+ k.pill.textContent=s.estado==='ok'?(inst?(s.aplicado?'Aprobado · instrucción aplicada':'Instrucción pendiente'):'Aprobado'):s.estado==='no'?'No aprobado':'Sin revisar';
+ k.ap.hidden=!(s.estado==='ok'&&inst);k.ap.textContent=s.aplicado?('✓ Aplicado'+(s.nota?': '+s.nota:'')):'⏳ Aplico tu instrucción y recién ahí queda aprobado'+(s.desde?' (corte desde el segundo '+s.desde+')':'');k.ap.className='apl'+(s.aplicado?' hecho':'');
+ k.bo.setAttribute('aria-pressed',s.estado==='ok');k.bn.setAttribute('aria-pressed',s.estado==='no');
+ k.bs.forEach(function(b){b.setAttribute('aria-pressed',String(+b.dataset.s===(s.desde||0)));});
+ if(document.activeElement!==k.ta)k.ta.value=s.comentario||'';
+ var vis=filtro==='todos'||(filtro==='pend'&&!s.estado)||filtro===s.estado;k.c.hidden=!vis;}
+function resumen(){var t=ITEMS.length,ok=0,no=0;var pe=0;ITEMS.forEach(function(i){var d=de(i.id),s=d.estado,inst=!!(d.desde||(d.comentario||'').trim());if(s==='ok'){if(inst&&!d.aplicado)pe++;else ok++;}else if(s==='no')no++;});
+ var cu=document.getElementById('cuenta');cu.textContent='';var st=el('div','stat');
+ var b1=el('div','big ok'),n1=el('div','n');n1.appendChild(document.createTextNode(ok));n1.appendChild(el('small',null,' / '+t));b1.appendChild(n1);b1.appendChild(el('div','l','clips aprobados'));
+ var b2=el('div','big falta'),n2=el('div','n',String(t-ok-no-pe));b2.appendChild(n2);b2.appendChild(el('div','l','sin revisar · '+pe+' con instrucción pendiente · '+no+' no aprobados'));
+ st.appendChild(b1);st.appendChild(b2);cu.appendChild(st);
+ var p=document.getElementById('prog');p.textContent='';var a=el('i','p-ok'),b=el('i','p-no');a.style.width=(100*ok/t)+'%';b.style.width=(100*no/t)+'%';p.appendChild(a);p.appendChild(b);
+ GRUPOS.forEach(function(g,gi){var its=ITEMS.filter(function(i){return i.g===g;});var gok=its.filter(function(i){var d=de(i.id);return d.estado==='ok'&&(d.aplicado||!(d.desde||(d.comentario||'').trim()));}).length;
+  var sec=document.getElementById('g'+gi);if(!sec)return;sec.querySelector('.gc').textContent=gok+' / '+its.length+' aprobados';sec.hidden=!its.some(function(i){return !cards[i.id].c.hidden;});});
+ document.getElementById('vacio').hidden=ITEMS.some(function(i){return !cards[i.id].c.hidden;});}
+var fb=document.getElementById('filtros');
+FILTROS.forEach(function(f){var b=el('button',null,f[1]);b.type='button';b.setAttribute('aria-pressed',f[0]===filtro);b.addEventListener('click',function(){filtro=f[0];[].forEach.call(fb.children,function(x){x.setAttribute('aria-pressed',x===b);});ITEMS.forEach(function(i){pintar(i.id);});resumen();});fb.appendChild(b);});
+GRUPOS.forEach(function(g,gi){var its=ITEMS.filter(function(i){return i.g===g;});if(!its.length)return;var sec=el('section');sec.id='g'+gi;var h2=el('h2',null,g);h2.appendChild(el('span','gc',''));sec.appendChild(h2);var li=el('div','lista');its.forEach(function(i,k){li.appendChild(crear(i,k+1));});sec.appendChild(li);cont.appendChild(sec);});
+var vac=el('p','vacio','No hay clips en este filtro.');vac.id='vacio';vac.hidden=true;cont.appendChild(vac);
+ITEMS.forEach(function(i){pintar(i.id);});resumen();
+document.addEventListener('play',function(e){[].forEach.call(document.querySelectorAll('video'),function(o){if(o!==e.target)o.pause();});},true);
+function aviso(t){var a=document.getElementById('aviso');a.textContent=t;a.hidden=false;}
+function leer(){fetch('/api/tomas',{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){listo=true;document.getElementById('aviso').hidden=true;var m=(d&&d.marcas)||{};
+ Object.keys(m).forEach(function(id){var x=m[id]||{};if(cards[id])estado[id]={estado:x.estado==='ok'||x.estado==='no'?x.estado:'',desde:typeof x.desde==='number'?x.desde:0,comentario:typeof x.comentario==='string'?x.comentario:'',aplicado:x.aplicado===true,nota:typeof x.nota==='string'?x.nota:''};});
+ ITEMS.forEach(function(i){pintar(i.id);});resumen();}).catch(function(){if(!listo)aviso('No se pudo leer lo guardado. Recarga la página.');});}
+leer();setInterval(leer,15000); // lo que marque el hilo del video (instrucción aplicada) aparece solo
+})();
+</script></body></html>
