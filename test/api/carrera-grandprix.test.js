@@ -35,7 +35,7 @@ test('El piloto maneja: con el acelerador avanza, el choque le quita velocidad y
     for (let i = 0; i < 15; i++) { await wait(100); r = await srv.ok('POST', '/api/carrera/drive', { sid, token: a, th: 1, br: 0, hit: 0 }); }
     assert.ok(r.v > 4, `acelera: ${r.v}`); assert.ok(r.d > 2, `avanza: ${r.d}`); assert.equal(r.o.length, 4, 'trae los otros 4 autos');
     const fast = r.v;
-    r = await srv.ok('POST', '/api/carrera/drive', { sid, token: a, th: 1, br: 0, hit: 1 }); assert.ok(r.v < fast * 0.7, `el choque le quita velocidad: ${r.v}`);
+    r = await srv.ok('POST', '/api/carrera/drive', { sid, token: a, th: 1, br: 0, hit: 1 }); assert.ok(r.v < fast * 0.85, `el choque le quita velocidad: ${r.v}`);
     r = await srv.ok('POST', '/api/carrera/drive', { sid, token: a, th: 1, br: 0, hit: 1 }); assert.ok(r.v > 0, 'el mismo choque no cuenta dos veces');
     const quiet = await srv.ok('POST', '/api/carrera/drive', { sid, token: b, th: 0, br: 0, hit: 0 }); assert.equal(quiet.v, 0, 'el que no acelera no avanza (no hay velocidad base)');
     const fan = ps.find((p) => !st.horses.some((h) => h.token === p.token));
@@ -52,7 +52,7 @@ test('El celular del piloto del Grand Prix: volante, pedales en las esquinas de 
   const src = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(src, /\/api\/carrera\/drive/); assert.match(src, /devicemotion/); assert.match(src, /requestPermission/);
   assert.match(src, /gp-ped gp-br">FRENO/); assert.match(src, /gp-ped gp-th">ACELERA/);
-  assert.match(src, /'Grand Prix'/); assert.match(src, /el peralte/);
+  assert.match(src, /'Grand Prix'/); assert.match(src, /el peralte/); assert.match(src, /tipo karting/);
   const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
   assert.match(css, /\.gp-ped\.gp-br \{ left: 14px/); assert.match(css, /\.gp-ped\.gp-th \{ right: 14px/);
 });

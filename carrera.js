@@ -738,7 +738,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const a = gpStep(g0.v, g0.th, g0.br, g0.off, live, c); const z = ms > live ? gpStep(a.v, 0, 0, g0.off, Math.min(3000, ms - live), c) : { v: a.v, d: 0 };
     const k = 1 + barraOf(s, rider.horse, now) / 100; const add = (a.d + z.d) * k;
     g0.v = z.v; g0.at = now;
-    const hit = Math.max(0, Math.floor(Number(b.hit) || 0)); if (hit > g0.hit) { g0.v *= Math.pow(0.55, Math.min(3, hit - g0.hit)); g0.hit = hit; }
+    const hit = Math.max(0, Math.floor(Number(b.hit) || 0)); if (hit > g0.hit) { g0.v *= Math.pow(0.75, Math.min(3, hit - g0.hit)); g0.hit = hit; } // tipo karting: el muro frena, pero no tanto (Cote por Duet, 19 dic)
     g0.th = b.th ? 1 : 0; g0.br = b.br ? 1 : 0; g0.off = b.off ? 1 : 0;
     if (add > 0) { run.dist[token] = (run.dist[token] || 0) + add; (run.rw[token] ||= []).push([now, add]); }
     tel({ t: now, race: s.race, car: rider.horse, gp: 1, ms, th: g0.th, br: g0.br, off: g0.off, hit: g0.hit, v: Math.round(g0.v * 10) / 10, d: Math.round(distOf(s, rider, now) * 10) / 10 });

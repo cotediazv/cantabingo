@@ -1775,7 +1775,7 @@
   // (sin 3D de verdad, para que ande en cualquier celular). La pantalla grande sigue con la pista vista desde arriba.
   // Se gira el celular como un volante (el sensor de movimiento); sin sensor, el auto dobla solo y el piloto maneja la
   // velocidad: si entra muy rápido a la curva, se abre y choca contra el muro.
-  const GP_KMH = 15; const GP_GRIP = 0.6; const GP_STEER = 1.6; const GP_SEG = 0.45; const GP_N = 90;
+  const GP_KMH = 15; const GP_GRIP = 0.72; const GP_STEER = 2.2; // fácil de manejar, tipo karting (Cote por Duet, 19 dic: «Debe ser fácil de manejar, tipo karting»): doble más y la ayuda corrige sola const GP_SEG = 0.45; const GP_N = 90;
   const gpStepL = (v, th, br, off, ms, c) => { // la misma cuenta del servidor (carrera.js, gpStep)
     let d = 0; let left = Math.max(0, ms);
     while (left > 0) {
@@ -1811,7 +1811,7 @@
   const gpSteerIn = () => {
     if (!gpTilt.on || Date.now() - gpTilt.at > 1500) return null;
     let d = gpTilt.a - gpTilt.zero; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
-    const x = d / (Math.PI / 6); return Math.abs(x) < 0.06 ? 0 : Math.max(-1, Math.min(1, x)); // ±30° = a fondo
+    const x = d / (Math.PI / 9); return Math.abs(x) < 0.08 ? 0 : Math.max(-1, Math.min(1, x)); // ±20° = a fondo (tipo karting: poco giro basta)
   };
   // Un auto de Fórmula 3 visto desde atrás (los de adelante en la pista): alerón, ruedas, motor y el color del equipo
   const gpCarBack = (ctx, x, y, w, col) => {
@@ -1859,9 +1859,10 @@
         const st1 = gpStepL(S.v, S.th, S.br, S.off, dt * 1000, c); S.v = st1.v; S.d += st1.d * S.k;
         const f = (S.d / M) * V; const kk = gpCurve(f);
         const push = kk * Math.pow(S.v / (c.gpVmax * GP_GRIP), 2); // la curva empuja hacia afuera (el peralte ya ayuda)
-        const tilt = gpSteerIn(); S.steer = tilt == null ? Math.max(-1, Math.min(1, (push + S.lat * 1.2) / GP_STEER)) : tilt; // sin sensor, dobla solo
+        const tilt = gpSteerIn(); const help = Math.max(-1, Math.min(1, (push + S.lat * 1.2) / GP_STEER)); // la ayuda: lo que hace falta para seguir la curva
+        S.steer = tilt == null ? help : Math.max(-1, Math.min(1, tilt + help * 0.6)); // sin sensor, dobla solo; con sensor, la ayuda pone más de la mitad (tipo karting)
         S.lat += (push - S.steer * GP_STEER) * dt * 0.9;
-        if (S.lat > 1) { S.lat = 0.78; S.hit++; S.v *= 0.55; S.flash = now; S.wall = now; if (navigator.vibrate) navigator.vibrate(220); send(); } // ¡contra el muro!
+        if (S.lat > 1) { S.lat = 0.7; S.hit++; S.v *= 0.75; S.flash = now; S.wall = now; if (navigator.vibrate) navigator.vibrate(220); send(); } // ¡contra el muro!
         if (S.lat < -1.08) S.lat = -1.08;
         S.off = S.lat < -0.95 ? 1 : 0; // el pasto de adentro
         if (now - S.sentAt >= 100) send();

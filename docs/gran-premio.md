@@ -192,3 +192,4 @@ Cote por Duet, 19 dic: «que pudieran manejar como que su teléfono fuera un vol
 - **El público, igual que El Gran Premio**: su potencia (+25 %) empuja la velocidad del auto, la batería de la estrella (+20 % por 2 s), las estrellas por persona y +200 al equipo que mande más.
 - **La pantalla grande** sigue con la pista vista desde arriba; en las tarjetas, la velocidad de cada piloto en km/h en vez de toques por segundo.
 - Pruebas: `test/api/carrera-grandprix.test.js`.
+- **Fácil de manejar, tipo karting** (Cote por Duet, 19 dic: «Debe ser fácil de manejar, tipo karting»): basta girar el celular ±20° para doblar a fondo; una ayuda pone sola más de la mitad del giro que pide la curva; se puede doblar a más velocidad, y chocar contra el muro quita un cuarto de la velocidad (antes casi la mitad).
