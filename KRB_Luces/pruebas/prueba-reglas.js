@@ -66,6 +66,7 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   const CABCOL = [].concat(...seg.map(g => ['r', 'g', 'b', 'w'].filter(k => g.canales[k]).map(k => [ch(g, k), bl[k], g.id])));
   const CARA = seg.slice(0, 2).map(g => ch(g, 'dimmer'));
   const POS = [].concat(...seg.map(g => [ch(g, 'pan'), ch(g, 'tilt')]));
+  const POS12 = [].concat(...seg.slice(0, 2).map(g => [ch(g, 'pan'), ch(g, 'tilt')]));   // Show fuerte: la 3 barre el salón (Cote, 18 dic: «rayos para allá»)
   const nombreCh = {}; conf.grupos.forEach(g => Object.entries(g.canales).forEach(([k, c]) => nombreCh[g.direccion - 1 + c] = g.id + '.' + k));
 
   const dell = spawn('mono', [path.join(tmp, 'dellsim.exe'), dd, String(P), '600'], { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -98,7 +99,7 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
       FRENTE.forEach(([c, val]) => { if (s.some(q => v(q[1], c) !== val)) mal.push(`frontales ${nombreCh[c]} no es blanco cálido pleno (${v(ult, c)} en vez de ${val})`); });
       CABCOL.forEach(([c, val, id]) => { if ((o.tomadas || []).includes(c)) return; if (s.some(q => v(q[1], c) !== val)) mal.push(`${nombreCh[c]} no es blanco (${v(ult, c)})`); });
       CARA.forEach(c => { if ((o.tomadas || []).includes(c)) return; if (s.some(q => v(q[1], c) !== 255)) mal.push(`${nombreCh[c]} apagado`); });
-      if (o.fijasPos) POS.forEach(c => { if (new Set(s.map(q => v(q[1], c))).size > 1) mal.push(`${nombreCh[c]} se mueve`); });
+      if (o.fijasPos) (o.fijasPos === 12 ? POS12 : POS).forEach(c => { if (new Set(s.map(q => v(q[1], c))).size > 1) mal.push(`${nombreCh[c]} se mueve`); });
     }
     return [...new Set(mal)];
   }
@@ -109,7 +110,7 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   let malG = [];
   for (const e of usarG) for (let nv = 0; nv <= 7; nv++){
     await p.evaluate(([i, nv]) => { djEstado.nivel = nv; djAplicar(i); }, [e.i, nv]); await sleep(1200);
-    const r = reglas(await muestrear(RAPIDO ? 1500 : 2200), { frente: nv >= 2 && nv <= 6, fijasPos: nv >= 2 && nv <= 6 });
+    const r = reglas(await muestrear(RAPIDO ? 1500 : 2200), { frente: nv >= 2 && nv <= 6, fijasPos: nv === 6 ? 12 : nv >= 2 && nv <= 5 });
     if (r.length) malG.push(`${e.n} nivel ${nv}: ${r.slice(0, 3).join('; ')}`);
   }
   revisa('Gamas', `${usarG.length} gamas x 8 niveles: sin estrobo, sin verde, minis plenas, canales fijos, frente y cabezas en blanco al escenario (2 a 6)`, !malG.length, malG.slice(0, 4).join(' || '));

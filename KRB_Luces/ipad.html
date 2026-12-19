@@ -3534,30 +3534,30 @@ function showRitmo(G, a){
     out.push(capa('mov', N(8).map(() => pasoPos(djMiniSuave())), 4, 0.8));
     out.push({ ...capa('cabezas', [pasoPos(posCabEscena())], 0, 0), seg: 60 });
     out.push(capa('blanco', [pasoColor(blanco(cabs), grupos(cabs, 100)), pasoColor(blanco(cabs), grupos(cabs, 45))], 32, 0.6));
-    return out;
+    return out.map(c => ({ ...c, libre: true }));
   }
   if (a < 6){
     const pat = a === 4 ? [1, 1, 1, 0] : [1, 1, 0, 1, 1, 0, 1, 0], luz = 100; let c = 0;
     const pasos = N(16).map(k => { const on = pat[k % pat.length]; if (on && !pat[(k + pat.length - 1) % pat.length]) c++;
-      return pasoColor(grupos(pared, tono(c)), grupos(pared, on ? luz : 0)); });
+      return pasoColor(grupos(pared, on ? tono(c) : null), grupos(pared, luz)); });   // apagada = sin color (pasoColor toma la intensidad 0 como 100)
     out.push(capa('pared', pasos, a === 4 ? 2 : 1, a === 4 ? 0.35 : 0.2));
     out.push(capa('pulso', N(8).map(k => pasoColor(grupos(mini, tono(k + 1)), grupos(mini, 100))), 2, 0.4));
     out.push(capa('mov', N(8).map(() => pasoPos(a === 5 ? grupos(mini, posMini()) : djMiniSuave())), 2, 0.6));
     out.push({ ...capa('cabezas', [pasoPos(posCabEscena())], 0, 0), seg: 60 });
     out.push(capa('blanco', [pasoColor(blanco(cabs), grupos(cabs, 100)), pasoColor(blanco(cabs), grupos(cabs, 45))], 32, 0.6));
-    return out;
+    return out.map(c => ({ ...c, libre: true }));
   }
   // Show fuerte: una frase de 8 compases, tiempo por tiempo
   const CLIMAX = 56, VUELTA = 60;   // dos frases de 8 compases: el clímax es un momento, al final de la segunda (cada ~38 s a 100 BPM)
   let c = 0;
   const luces = N(64).map(k => {
     if (k >= CLIMAX && k < VUELTA)                                                  // clímax: solo las cabezas grandes
-      return pasoColor({ ...grupos(pared, tono(c)), ...grupos(mini, tono(c)), frontales: 'blanco_calido' }, { ...grupos(pared, 0), ...grupos(mini, 0), frontales: 0 });
+      return pasoColor({ ...grupos(pared, null), ...grupos(mini, null), frontales: null });
     if (k >= VUELTA) return pasoColor({ ...grupos(pared, tono(k)), ...grupos(mini, tono(k + 3)), frontales: 'blanco_calido' },   // vuelve todo de golpe
       { ...grupos(pared, 100), ...grupos(mini, 100), frontales: 100 });
     const on = (k >> 1) % 2 === 0; if (on && k % 2 === 0) c++;
-    return pasoColor({ ...grupos(pared, tono(c)), ...grupos(mini, tono(c + 1 + (k & 1))), frontales: 'blanco_calido' },
-      { ...grupos(pared, on ? 100 : 0), ...grupos(mini, k & 1 ? 100 : 20), frontales: 100 });   // mini: estrobo suave, cambia de color
+    return pasoColor({ ...grupos(pared, on ? tono(c) : null), ...grupos(mini, tono(c + 1 + (k & 1))), frontales: 'blanco_calido' },
+      { ...grupos(pared, 100), ...grupos(mini, k & 1 ? 100 : 20), frontales: 100 });   // mini: estrobo suave, cambia de color
   });
   out.push(capa('pared', luces, 1, 0.08));
   const salon = N(8).map(() => posCab('salon')), pista = N(4).map(() => posCab('pista'));
@@ -3567,7 +3567,7 @@ function showRitmo(G, a){
   });
   out.push(capa('cabezas', pos, 1, 0.5));
   out.push(capa('blanco', N(64).map(k => pasoColor(blanco(cabs), { ...grupos(c12, k >= CLIMAX ? 100 : 55), ...grupos(c3, 100) })), 1, 0.3));
-  return out;
+  return out.map(c => ({ ...c, libre: true }));
 }
 // Donde quedan las cabezas grandes cuando la escena no las mueve: la 1 y la 2 a la cara de quien canta, la 3 mirando la tarima
 function posCabEscena(){ const o = {}; djCabezas().forEach(id => { const z = {}; if (djCab12().includes(id)) fijarPosicion(z, 'escenario', id); else Object.assign(z, apuntarCabeza(id, [0, 1.2, -2.2]));
@@ -3715,6 +3715,11 @@ function djNormas(e0, capas){
   const e = { ...e0, grupo: djModo(e0) };                                 // con las gamas, el modo sale del fader de actitud
   const golpe = 60 / (djEstado.bpm || 120), nv = djEstado.nivel;
   const posDe = id => { const g = grupo(id); if (!g) return []; const ch = g.canales || {}, b = g.direccion - 1; return [ch.pan, ch.tilt, ch.zoom].filter(Boolean).map(x => String(b + x)); };
+  // Cote, 19 dic: «uno pone show fuerte y parece que fuera la previa». Estas normas (4 dic) alargaban, fundían y dejaban fija la
+  // pared y las cabezas del Show nuevo (18 dic: la pared que se apaga y vuelve, los cortes bruscos, los rayos del clímax y las
+  // cabezas al 45 %, todo pedido por Cote). Las capas marcadas «libre» ya vienen al ritmo y con su frente: pasan tal cual.
+  const libres = capas.filter(c => c.libre), cubre = new Set([].concat(...libres.map(c => [].concat(...c.pasos.map(Object.keys)))));
+  capas = capas.filter(c => !c.libre);
   let out = capas.map(c => {
     if (!c.pasos || c.pasos.length < 2 || e.grupo === 'Previa') return c;
     if (c.ritmo > 0) return { ...c, ritmo: Math.max(c.ritmo, NIV_GOLPES[nv]) };
@@ -3743,7 +3748,8 @@ function djNormas(e0, capas){
     const fijo3 = pasoPos(mira);
     out = out.map(c => ({ ...c, pasos: c.pasos.map(p => { const q = {}; Object.keys(p).forEach(k => { if (!fk.has(k)) q[k] = p[k]; });
       if (Object.keys(q).some(k => p3.has(k))) Object.assign(q, fijo3); return q; }) })).filter(c => c.pasos.some(p => Object.keys(p).length));
-    out.push({ ...capa('frente', [frente], 0, 0), seg: 60 });
+    const fr = {}; Object.keys(frente).forEach(k => { if (!cubre.has(k)) fr[k] = frente[k]; });   // lo que ya maneja el Show libre no se pisa
+    if (Object.keys(fr).length) out.push({ ...capa('frente', [fr], 0, 0), seg: 60 });
   }
   // Fiesta y Locura = pista de baile (Cote, P8, 4 dic 09:5x: «las cabezas se mueven por la pista, porque se transforma en pista
   // de baile» y el frente «con colores»): las cabezas recorren la pista (nunca el resto del salón ni el techo) y los frontales
@@ -3758,7 +3764,7 @@ function djNormas(e0, capas){
     if (cols.length === 1) cols.push(({ rojo: 'ambar', ambar: 'rojo', amarillo: 'ambar', rosa: 'morado', morado: 'azul', azul: 'morado', cian: 'azul' })[cols[0]] || 'morado');   // una escena de un solo color: su vecino
     out.push({ ...capa('frente', cols.map(c => pasoColor({ frontales: c })), Math.max(8, NIV_GOLPES[nv] * 4), 0.6) });
   }
-  return out;
+  return out.concat(libres);
 }
 // Arma las capas de una escena tal como salen al Dell: con el nivel de intensidad elegido y las normas de Cote
 function djCapas(e){
