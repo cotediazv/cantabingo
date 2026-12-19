@@ -77,3 +77,8 @@ test('Grand Prix publicado como juego de prueba: su propia entrada en Juegos (so
   const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
   assert.match(css, /\.games-nav\.g-smode \[data-gpgame\], \.games-nav\.g-vmode \[data-gpgame\] \{ display: none; \}/);
 });
+
+test('Grand Prix: el piloto ve la cabina a toda la pantalla también antes de largar', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  assert.match(src, /: st\.cfg\.modo === 'gp' \? gpBody\(rider\)/); assert.match(src, /'¡Prepárate!' : pst\.run\.fin/);
+});

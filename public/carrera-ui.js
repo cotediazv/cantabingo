@@ -1866,6 +1866,8 @@
     ctx.fillStyle = '#ff3b2f'; ctx.fillRect(-w * 0.04, -h * 0.28, w * 0.08, h * 0.1); // la luz de lluvia
     ctx.restore();
   };
+  // El celular del piloto del Grand Prix: la cabina a toda la pantalla, en la carrera y también mientras espera la largada
+  const gpBody = (rider) => `<div class="gp-drive" data-gp style="--c:${rider.color}"><canvas aria-hidden="true"></canvas><div class="gp-hud"><b data-gppos></b><p><b data-gpkmh>0</b><small>km/h</small></p><b data-gplap></b></div><p class="gp-cd" data-gpcd></p><button type="button" class="gp-wheel" data-gpc data-gpw></button><span class="gp-ped gp-br">FRENO</span><span class="gp-ped gp-th">ACELERA</span><p class="gp-rot">📱 Pon el celular acostado</p></div>`;
   // La vista desde la cabina (la del celular del piloto y el recuadro «a bordo» de la pantalla grande): S = { d, lat, steer },
   // others = los otros autos [{ horse, d }], hs = los caballos del estado (para el color)
   const gpScene = (ctx, W, H, S, others, hs, color, now, M, V) => {
@@ -2012,7 +2014,7 @@
       const lap = Math.min(V, Math.floor((myd / M) * V) + 1);
       const set = (sel, txt) => { const e = host.querySelector(sel); if (e && e.textContent !== txt) e.textContent = txt; };
       set('[data-gpkmh]', String(kmh)); set('[data-gppos]', `P${place}/${nA}`); set('[data-gplap]', run1() ? `Vuelta ${lap}/${V}` : '');
-      const ms = myStart() - snow(); set('[data-gpcd]', pst && pst.run && pst.run.fin ? '¡Llegaron!' : ms > 0 ? `${Math.ceil(ms / 1000)}` : now - S.wall < 1200 ? '¡Al muro!' : S.off ? 'Fuera de la pista' : '');
+      const ms = myStart() - snow(); set('[data-gpcd]', !run1() ? '¡Prepárate!' : pst.run.fin ? '¡Llegaron!' : ms > 0 ? `${Math.ceil(ms / 1000)}` : now - S.wall < 1200 ? '¡Al muro!' : S.off ? 'Fuera de la pista' : '');
       set('[data-gpw]', gpTilt.on ? '🎮 Volante: gira el celular' : '🎮 Volante automático · toca aquí para girar con el celular');
       void hsv; void go;
     };
@@ -2096,7 +2098,7 @@
             : `<p class="pvote-ask">Los pilotos ya están elegidos<b>Ya suben al escenario</b></p>${myTeamHTML(team)}<p class="pep-hint">Cuando parta la carrera, toca tu celular para darle potencia a tu piloto.</p>`; // la Sala reparte los equipos (Cote, 13 dic)
       } else if ((st.phase === 'bets' || st.phase === 'result') && rider) {
         body = st.phase === 'result' && st.last ? `<div class="pvote-win" style="--c:${st.last.order[0].color}">🏆 Gana ${esc(st.last.order[0].hname)}<small>${esc(st.last.order[0].name)}</small></div>${(() => { const o = st.last.order.find((x) => x.horse === rider.horse); return o && st.last.out !== rider.horse ? `<div class="pep-res ok">🎉 ¡Pasaste a ${next}!</div>` : ''; })()}<p class="pvote-wait">Prepárate para ${next}</p>`
-          : st.cfg.modo === 'gp' ? `<div class="pvote-win">🏎️ Eres el piloto del ${esc(rider.hname)}<small>Pon el celular acostado: abajo a la derecha aceleras, abajo a la izquierda frenas, y lo giras como un volante. Si entras muy rápido a la curva, chocas contra el muro</small></div><button type="button" class="primary big" data-gpon>🎮 Activar el volante</button>${rider.lar ? `<p class="pep-hint">🏁 <b>Largas ${rider.lar}.º</b>, en el orden en que llegaron a la carrera anterior</p>` : ''}`
+          : st.cfg.modo === 'gp' ? gpBody(rider) // la cabina a toda la pantalla desde que se abre la carrera (Cote por Duet, 19 dic: «no se ve en pantalla completa al ponerlo en horizontal»)
           : `<div class="pvote-win">🏎️ Eres el piloto del ${esc(rider.hname)}<small>Cuando parta la carrera, toca tu botón lo más rápido que puedas hasta llegar a la meta</small></div>${rider.lar ? `<p class="pep-hint">🏁 <b>Largas ${rider.lar}.º</b>, en el orden en que llegaron a la carrera anterior</p>` : ''}`;
       } else if (st.phase === 'bets') {
         body = st.betsOpen ? `<p class="pvote-ask">${esc(raceName(st))}<b>¡Prepárate!</b></p>${myTeamHTML(team)}
@@ -2104,7 +2106,7 @@
           <p class="pep-hint">Durante la carrera, toca tu celular para darle potencia a tu piloto: ¡hasta un 25 % más!</p>`
           : `<p class="pvote-ask">${esc(raceName(st))}<b>¡Ya largan!</b></p>${myTeamHTML(team)}`;
       } else if (st.phase === 'race' && rider && st.cfg.modo === 'gp') {
-        body = `<div class="gp-drive" data-gp style="--c:${rider.color}"><canvas aria-hidden="true"></canvas><div class="gp-hud"><b data-gppos></b><p><b data-gpkmh>0</b><small>km/h</small></p><b data-gplap></b></div><p class="gp-cd" data-gpcd></p><button type="button" class="gp-wheel" data-gpc data-gpw></button><span class="gp-ped gp-br">FRENO</span><span class="gp-ped gp-th">ACELERA</span><p class="gp-rot">📱 Pon el celular acostado</p></div>`;
+        body = gpBody(rider);
       } else if (st.phase === 'race' && rider) {
         const early = st.run && st.run.early && st.run.early.horse === rider.horse ? `<p class="pep-hint">🏁 <b>Sales ${String(st.run.early.seg).replace('.', ',')} s antes</b> por ganar la carrera anterior</p>` : '';
         body = `<div class="pcr-go" style="--c:${rider.color}"><p data-cd></p>${early}<button type="button" class="pcr-tap" data-tap><b>¡CORRE!</b><span>${esc(rider.hname)}</span><i><b data-mytps>0</b> toques por segundo</i></button><p class="pep-hint">Potencia del público: <b data-mybarra>+${rider.barra} %</b></p></div>`;
