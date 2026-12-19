@@ -25,8 +25,8 @@ test('El Gran Premio: los autos andan solos con la velocidad base y sin el tope 
     assert.equal(st.cfg.topePiloto, 0, 'sin tope propio');
     await wait(2000);
     const h = await d(st.horses[0].token);
-    assert.ok(h.d > 4 && h.d < 6.5, `sin tocar, avanza unos 2,5 toques por segundo (${h.d})`);
-    assert.ok(h.v >= 2.5, 'su velocidad incluye la base');
+    assert.ok(h.d > 5 && h.d < 7.5, `sin tocar, avanza unos 3 toques por segundo (${h.d})`);
+    assert.ok(h.v >= 3, 'su velocidad incluye la base');
     await host('stop');
   } finally { await srv.stop(); }
 });
@@ -71,14 +71,14 @@ test('El Gran Premio: si vuelve con menos toques que lo que avanzó sin señal, 
     n += 4; await tap(n); // vuelve con solo 4 toques
     const d1 = (await d(tok)).d;
     assert.ok(Math.abs(d1 - d0 - g) < 2, `no retrocede: queda lo que avanzó (${d1 - d0} ~ ${g})`);
-    n += 10; await tap(n); // los 10 siguientes pagan la mitad de la deuda
+    n += 10; await tap(n); // mientras debe, cada toque vale un tercio (Cote: «Un tercio hasta pagar la deuda»)
     const d2 = (await d(tok)).d;
-    assert.ok(d2 - d1 > 4 && d2 - d1 < 6, `anda más lento: 10 toques avanzan 5 (${d2 - d1})`);
+    assert.ok(d2 - d1 > 2.5 && d2 - d1 < 4.5, `anda más lento: 10 toques avanzan 3,3 (${d2 - d1})`);
     await host('stop');
   } finally { await srv.stop(); }
 });
 
-test('El Gran Premio: 15 por segundo cuenta entero; 30 por segundo (un truco) corre a 18', async () => {
+test('El Gran Premio: 15 por segundo cuenta entero; 30 por segundo (un truco) corre a 23', async () => {
   const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
   try {
     const { sid, host, st, d } = await start3(srv, { metaToques: 2000, baseToques: 0 });
@@ -88,8 +88,13 @@ test('El Gran Premio: 15 por segundo cuenta entero; 30 por segundo (un truco) co
     for (let i = 0; i < 20; i++) { na += 3; nb += 6; await tap(a, na); await tap(b, nb); await wait(t0 + (i + 1) * 200 - Date.now()); } // 4 s
     const ha = await d(a); const hb = await d(b);
     assert.ok(ha.d >= 58, `15 por segundo, todo cuenta (${ha.d} de ${na})`);
-    assert.ok(hb.d >= 68 && hb.d <= 80, `30 por segundo corre a 18 (${hb.d} de ${nb})`);
-    assert.ok(hb.tps <= 19, `la tarjeta tampoco muestra 30 (${hb.tps})`);
+    assert.ok(hb.d >= 85 && hb.d <= 100, `30 por segundo corre a 23 (${hb.d} de ${nb})`);
+    assert.ok(hb.tps <= 24, `la tarjeta tampoco muestra 30 (${hb.tps})`);
+    await wait(2300);
+    const tel = (await srv.ok('GET', '/api/carrera/telemetria')).rows;
+    assert.ok(tel.length >= 30, `queda la telemetría (${tel.length})`);
+    assert.ok(tel.some((x) => x.over > 0), 'con lo que no contó');
+    assert.ok(!JSON.stringify(tel).includes('PRUEBA'), 'sin nombres');
     await host('stop');
   } finally { await srv.stop(); }
 });
@@ -99,4 +104,5 @@ test('El Gran Premio: el celular del piloto avisa aunque no toque y la tarjeta m
   assert.ok(/sendTaps\(sid, token, !!rider/.test(src), 'aviso del piloto');
   assert.ok(src.includes('data-lapc'), 'la vuelta en la tarjeta');
   assert.ok(src.includes('L.nose != null'), '«¡Por una nariz!» lo dice el servidor');
+  assert.ok(src.includes("other && tp1()"), 'sin tope propio, cuenta aunque haya otro dedo apoyado (las dos manos)');
 });

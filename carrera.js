@@ -48,7 +48,7 @@ const RIDERS = 5; // pilotos (Cote)
 const FINAL_N = 3; // la final la corren 3 pilotos (Cote por Code 0, 13 dic: «Con cinco y con un eliminado por carrera, cosa que la final la corran tres pilotos»: 5 → 4 → 3)
 const COUNT_MS = Number(process.env.CARRERA_COUNT_MS) || 4000; // cuenta regresiva 3, 2, 1, ¡YA! (más corta solo en las pruebas)
 const SEEN_MS = 20000; // quien leyó el juego desde su celular hace menos de esto cuenta como conectado (además de la conexión en vivo)
-const PILOT_MAX = 18; // toques por segundo creíbles como máximo de un piloto y del desempate (Cote por Duet, 19 dic: «yo logré llegar a 15 taps por segundo… con los tres dedos»; «mantener el pulgar apretado y sobre eso apretar más y eso te da 25, 30, son números que son falsos… el sistema sí tiene que ahí aplicar una reducción de velocidad a algo realista»): lo que pase de 18 por segundo no cuenta (`bucket()`)
+const PILOT_MAX = 23; // toques por segundo creíbles como máximo de un piloto y del desempate (Cote por Duet, 19 dic, tras probar con el celular en la mesa y las dos manos «como un redoble de tambores» (mejor segundo 21): «yo creo que hasta 23 humanamente es posible». Antes, el mismo día, 18: «yo logré llegar a 15 taps por segundo… con los tres dedos»; «mantener el pulgar apretado y sobre eso apretar más y eso te da 25, 30, son números que son falsos… el sistema sí tiene que ahí aplicar una reducción de velocidad a algo realista»): lo que pase de 18 por segundo no cuenta (`bucket()`)
 const BUCKET_MAX_S = 6; // segundos de toques que se pueden juntar (los que llegan atrasados tras un corte de señal)
 const MAX_RATE = 16; // toques por segundo como máximo (Cote, 13 dic: la gente toca 10 a 12 por segundo, «algunos más»)
 const WIN_MS = 2000; // ventana para medir la velocidad y la barra
@@ -67,7 +67,7 @@ const CFG = {
   topeSeg: 0, // tope de seguridad de cada carrera en segundos (0 = sin tope: gana el primero que llega a la meta)
   metaToques: 450, // las 3 vueltas (Cote por Duet, 19 dic, al elegir entre 400, 500 y 600: «450»; con la base de 2,5 y el público: a 15 toques por segundo unos 24 s, a 10 unos 34 s, a 8 unos 40 s, a 6 unos 51 s). Antes, el mismo día y sin publicar, 400 («400 taps. Y libre») y 600: «aquí la idea es que haya velocidad… que no en 20 segundos terminen las tres vueltas, pero si alguien es rápido, que realmente ande rápido»; con la base de 2,5 y el público: a 10 toques por segundo unos 45 s, a 8 unos 54 s, a 6 unos 67 s). Antes 760 en toques (Cote, 13 dic: «Son tres vueltas que aproximadamente tienen que durar un minuto»): con el tope del piloto (12 toques por segundo) y la potencia del público (+15 % en promedio), 12 × 1,15 × 55 ≈ 760
   topePiloto: 0, // sin tope propio desde el 19 dic (Cote por Duet: «quitar el límite de velocidad»; queda el general de 16, que con un dedo no se alcanza). Antes 12: tope de toques por segundo del piloto (Cote, 13 dic, tras la revisión de Code 0: «12», en el teléfono y en el servidor; con dos pulgares alternados se llegaba a 16 y la carrera duraba 30 s; 0 = sin tope propio, queda el general de 16)
-  baseToques: 2.5, // velocidad base de cada auto desde su largada, en toques por segundo (Cote por Duet, 19 dic: «que tengan como una velocidad base… y ellos al momento de hacerle el tap… le puedan dar el 80 % del rendimiento, porque igual es re feo que se vea un auto parado»): a 10 toques por segundo el tap pone el 80 %
+  baseToques: 3, // (Cote por Duet, 19 dic: «Tres»; antes, el mismo día, 2,5) velocidad base de cada auto desde su largada, en toques por segundo (Cote por Duet, 19 dic: «que tengan como una velocidad base… y ellos al momento de hacerle el tap… le puedan dar el 80 % del rendimiento, porque igual es re feo que se vea un auto parado»): a 10 toques por segundo el tap pone el 80 %
   vueltas: 3, // vueltas a la pista en esa distancia (más vueltas = los autos se ven más rápidos)
   cuerpoToques: 10, // un largo de auto = 10 toques (medida del turbo)
   barraPct: 25, // Cote: «la barra» da hasta un 25 % de potencia extra
@@ -85,7 +85,7 @@ const CFG = {
 };
 const LIM = { apuestaSeg: [0, 300], topeSeg: [0, 600], metaToques: [Number(process.env.CARRERA_MIN_META) || 60, 2000] /* más corta solo en las pruebas */, topePiloto: [0, 30], baseToques: [0, 10], barraPct: [0, 100], barraToques: [1, 20], vueltas: [1, 10], cuerpoToques: [1, 50], turboToques: [5, 1000], turboPorPersona: [1, 200], desempateToques: [10, 2000], turboCuerpos: [0, 10], turboSeg: [1, 10], turbosPorCarrera: [0, 5], ventajaSeg: [0, 10], largadaToques: [0, 50] };
 
-module.exports = function carrera({ onlineOf = () => [], sidOf = () => '', placeOf = () => '', roscoBusy = () => false, app, db, save, requireAdmin, fail, setStage, festejo = () => {}, findPlayer, playersOf = () => ({}), notify = () => {}, venue = () => 'frida', push = () => {} }) {
+module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () => '', placeOf = () => '', roscoBusy = () => false, app, db, save, requireAdmin, fail, setStage, festejo = () => {}, findPlayer, playersOf = () => ({}), notify = () => {}, venue = () => 'frida', push = () => {} }) {
   const blank = (cfg) => ({ sid: sidOf(), tb3: true, r13: true, r13b: true, r13c: true, r13d: true, r13e: true, r13f: true, r19: true, rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, betsUntil: 0, run: null, results: [], champion: null, best: null, reveal: null, tb: null, cfg: fixCfg({ ...CFG, ...(cfg || {}) }) });
   // Juegos guardados con la versión de las apuestas: se quedan con la configuración nueva
   const fixCfg = (c) => { const o = {}; for (const k of Object.keys(CFG)) o[k] = c[k] != null ? c[k] : CFG[k]; if (!parseTabla(o.tabla)) o.tabla = TABLA; return o; };
@@ -216,6 +216,18 @@ module.exports = function carrera({ onlineOf = () => [], sidOf = () => '', place
   // toque; si pasan GAP_MS sin aviso, el auto sigue hasta GHOST_MS con su promedio de los últimos 5 s (`run.r5`). Cuando
   // vuelve, a lo que trae se le resta lo que ya avanzó así (`dist += max(lo que trae, lo que ya avanzó)`).
   const GAP_MS = 800; const GHOST_MS = 3000;
+  // Telemetría (Cote por Duet, 19 dic: «una carrera de prueba… en la cual ustedes puedan ir viendo la telemetría… y lo van
+  // afinando»): cada aviso de cada piloto queda en `carrera-telemetria.jsonl`, junto a los datos y aparte de ellos (no se borra
+  // al abrir otra sala). Sin nombres: el auto (número), la carrera y los números. Se lee en /api/carrera/telemetria.
+  const TEL_FILE = dir ? require('path').join(dir, 'carrera-telemetria.jsonl') : ''; let telBuf = []; let telTimer = null;
+  const tel = (o) => {
+    if (!TEL_FILE) return; telBuf.push(JSON.stringify(o));
+    if (!telTimer) telTimer = setTimeout(() => {
+      const fs = require('fs'); const out = telBuf.join('\n') + '\n'; telBuf = []; telTimer = null;
+      try { if (fs.existsSync(TEL_FILE) && fs.statSync(TEL_FILE).size > 20e6) fs.renameSync(TEL_FILE, TEL_FILE + '.1'); } catch (_) { /* sigue */ }
+      fs.appendFile(TEL_FILE, out, () => {});
+    }, 2000);
+  };
   // Lo creíble: cada piloto junta permiso para 18 toques por segundo (hasta 6 s guardados, para los atrasados tras un corte);
   // lo que pase de eso no cuenta y tampoco vuelve a entrar después (`over`), así un truco de 25 o 30 por segundo corre a 18.
   const bucket = (box, token, n, now, t0) => {
@@ -525,6 +537,13 @@ module.exports = function carrera({ onlineOf = () => [], sidOf = () => '', place
   };
   // Directo, sin la huella (ETag) que Express le calcula a cada respuesta: con `no-store` nadie la usa y era casi la mitad del costo
   app.get('/api/carrera', (req, res) => { const token = String(req.query.token || ''); ensure(g(), token); const txt = pubText(token); res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': Buffer.byteLength(txt) }); res.end(txt); });
+  // La telemetría de las carreras (sin nombres): las últimas líneas, o desde una hora (`?desde=` en ms)
+  app.get('/api/carrera/telemetria', (req, res) => {
+    const fs = require('fs'); let txt = ''; try { txt = TEL_FILE ? fs.readFileSync(TEL_FILE, 'utf8') : ''; } catch (_) { txt = ''; }
+    const desde = Number(req.query.desde) || 0; const max = Math.min(20000, Number(req.query.n) || 5000);
+    const rows = txt.split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch (_) { return null; } }).filter((x) => x && x.t >= desde);
+    res.json({ rows: rows.slice(-max) });
+  });
   app.get('/api/carrera/host', requireAdmin, (_req, res) => res.json(pub('', true)));
 
   // Pantallas que escuchan (Code 0, 13 dic: en Frida el GC de OBS iba a tirones y con 150 personas las respuestas
@@ -655,8 +674,10 @@ module.exports = function carrera({ onlineOf = () => [], sidOf = () => '', place
       // toques atrasados son más, avanza la diferencia; si son menos, la deuda se paga con la mitad de cada toque siguiente.
       const debt = run.debt || (run.debt = {});
       if (ghost > 0) { if (add >= ghost) add -= ghost; else { debt[token] = (debt[token] || 0) + ghost - add; add = 0; } run.dist[token] = (run.dist[token] || 0) + ghost; }
-      else if (debt[token] > 0 && add > 0) { const pay = Math.min(debt[token], add / 2); debt[token] -= pay; add -= pay; }
+      else if (debt[token] > 0 && add > 0) { const pay = Math.min(debt[token], (add * 2) / 3); debt[token] -= pay; add -= pay; } // cada toque vale un tercio hasta pagar (Cote por Duet, 19 dic: «Un tercio hasta pagar la deuda»)
       if (add > 0) run.dist[token] = (run.dist[token] || 0) + add;
+      const bk = run.bk[token];
+      tel({ t: now, race: s.race, car: rider.horse, ms: now - last, n, take, over: bk ? bk.over : 0, ghost: Math.round(ghost * 10) / 10, debt: Math.round((debt[token] || 0) * 10) / 10, d: Math.round(distOf(s, rider, now) * 10) / 10, tps: Math.round(rateOf(run.rw[token], now, AVG_MS, t0) * 10) / 10 });
       if (delta) spread(run.rw[token] ||= [], delta);
       hb[token] = now; r5[token] = rateOf(run.rw[token], now, AVG_MS, t0);
       if (add || ghost) checkEnd(s, now);

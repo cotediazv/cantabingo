@@ -1243,7 +1243,7 @@ require('./enpie.js')({ placeOf, roscoBusy: () => roscoLock('enpie'), app, db, s
   venue: () => (Object.values(db.sessions)[0] || {}).theme || 'frida',
   notify: () => { Object.values(db.sessions).forEach((s) => broadcast(s)); aviso(); } });
 // «La carrera de caballos», versión de prueba (pedido de Cote, 12 dic)
-const carreraApi = require('./carrera.js')({ sidOf: () => Object.keys(db.sessions)[0] || '', placeOf,
+const carreraApi = require('./carrera.js')({ dir: path.dirname(DATA_FILE), sidOf: () => Object.keys(db.sessions)[0] || '', placeOf,
   // quiénes tienen la sala abierta en el celular ahora (como «Conectados»; las personas virtuales de la sala simulada también)
   onlineOf: () => { const s = Object.values(db.sessions)[0]; return s ? [...(clients[s.id] || [])].map((r) => r.playerToken).filter((t) => t && s.players[t]) : []; }, roscoBusy: () => roscoLock('carrera'), app, db, save, requireAdmin, fail, setStage, festejo,
   findPlayer: (sid, token) => ((db.sessions[sid] || {}).players || {})[token] || null,
