@@ -13,7 +13,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const host = (action, extra = {}) => srv.admin.post('/api/carrera/host', { action, ...extra });
 const teams = async () => (await srv.admin.get('/api/carrera/host')).teams;
 const count = (tm, h) => Object.values(tm).filter((x) => x === h).length;
-const NAMES = ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FELI', 'GABI', 'HUGO', 'IVÁN', 'JOSE', 'KATI', 'LUIS', 'MARA', 'NICO', 'OLGA'];
+const NAMES = ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FELI', 'GABI', 'HUGO', 'IVÁN', 'JOSE', 'KATI', 'LUIS', 'MARA', 'NICO', 'OLGA', 'PEPE', 'QUIQUE', 'ROSA', 'SARA', 'TITO'];
 
 // Abre la sala con N personas conectadas (la sala abierta en el celular) y sortea y confirma a los 5 pilotos
 const setup = async (n) => {

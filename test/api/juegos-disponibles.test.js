@@ -58,7 +58,7 @@ test('El Gran Premio se elige a mano, sale en el sorteo y un juego terminado que
     await old.admin.post('/api/gamedraw/free', { game: 'carrera' });
     let st = await old.admin.get('/api/carrera/host');
     assert.equal(st.phase, 'lobby'); assert.equal(st.race, 0);
-    assert.equal(st.cfg.metaToques, 400); // 19 dic: «400 taps. Y libre»
+    assert.equal(st.cfg.metaToques, 450); // 19 dic: «450», libre
     // Uno en curso no se borra al volver a tocarlo
     const gen = st.gen;
     await old.admin.post('/api/gamedraw/free', { game: 'carrera' });
