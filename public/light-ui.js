@@ -258,7 +258,7 @@
 
   // ---------- GC para OBS ----------
   const weekHTML = (c) => c.week.map((d) => `<div class="lg-day ${d.today ? 'today' : ''}"><b>${esc(dayName(d.day))} ${d.date}</b>
-      ${d.cerrado ? '<span class="lg-show">CERRADO</span>' : d.show ? `<span class="lg-show">${se('⭐')} ${esc(d.show)}</span>` : ''}
+      ${d.show ? `<span class="lg-show">${se('⭐')} ${esc(d.show)}</span>` : ''}
       ${d.hours.length ? `<span class="lg-hours">${d.hours.map((h) => `${esc(h.time)} ${esc(h.label)}`).join(' · ')}</span>` : ''}</div>`).join('');
   // El fondo del local a pantalla completa, 1280×720 en OBS, llenando hasta los bordes (pedido de Cote, 27 nov). El tamaño va
   // escrito en el mismo video: aunque OBS se quede con una hoja de estilos anterior, el video no queda de su tamaño natural.
@@ -443,7 +443,7 @@
         body.innerHTML = `${c.show ? `<div class="lm-today"><small>⭐ Show de hoy</small><b>${esc(c.show)}</b></div>` : ''}
           ${c.next ? `<p class="lm-next">A continuación: <b>${esc(c.next.time)}</b> ${esc(c.next.label)}</p>` : ''}
           <h3>Esta semana</h3>${c.week.length ? c.week.map((d) => `<div class="lm-day ${d.today ? 'today' : ''}"><b>${esc(dayName(d.day))} ${d.date}${d.today ? ' · hoy' : ''}</b>
-            ${d.cerrado ? '<span>CERRADO</span>' : d.show ? `<span>⭐ ${esc(d.show)}</span>` : ''}${d.hours.map((h) => `<small>${esc(h.time)} ${esc(h.label)}</small>`).join('')}</div>`).join('') : '<p class="muted">Pronto la cartelera de la semana.</p>'}`;
+            ${d.show ? `<span>⭐ ${esc(d.show)}</span>` : ''}${d.hours.map((h) => `<small>${esc(h.time)} ${esc(h.label)}</small>`).join('')}</div>`).join('') : '<p class="muted">Pronto la cartelera de la semana.</p>'}`;
         return;
       }
       const k = await api('GET', `/api/karaoke?sid=${encodeURIComponent(id)}&token=${encodeURIComponent(me.token)}`).catch(() => null);

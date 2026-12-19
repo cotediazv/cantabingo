@@ -61,7 +61,8 @@
 ## Días cerrados en la cartelera (19 dic)
 
 - Cote por Duet: «Desde el momento que dice cerrado, no hay que mostrar esa información, pues. Hay que arreglarlo porque si pone cartelera va a empezar a mostrar como que el local estuviera abierto.»
-- Un día cerrado en Programación (el local cerrado ese día, o el día entero, como el 24 y 25 de diciembre, el 31 y el 1 de enero) sale en la cartelera de la semana solo como **«CERRADO»**: sin horarios, sin show y sin foto; no cuenta entre los 6 días con actividades, y no sale en la cartelera del mes. Vale para todos los locales y todas las pantallas que leen `/api/light/cartelera` (GC Light, pantallas de los locales, vertical, página web).
+- Cote por Duet (19 dic, después): «Te dije que no dijera cerrado, que no saliera simplemente. El local funciona en la mañana. En la tarde. Pero no funciona en la noche.»
+- Un día cerrado en Programación (el local cerrado ese día, o el día entero, como el 24 y 25 de diciembre, el 31 y el 1 de enero) **no sale** en la cartelera de la semana ni en la del mes (nada de «CERRADO»); no cuenta entre los 6 días con actividades. (Primero, el mismo 19 dic, salía como «CERRADO»; Cote lo corrigió.) Vale para todos los locales y todas las pantallas que leen `/api/light/cartelera` (GC Light, pantallas de los locales, vertical, página web).
 - Cómo: `server.js` (`progCerrado`) lee los cerrados del tablero de Programación (`/api/prog/tv/datos`, las 4 semanas desde este lunes), sin tocar `programacion.js`; fuera de esas semanas, o si no se pudo leer, valen los cerrados fijos (24-12, 25-12, 31-12, 1-1). `light.js` (`cerradoDe`) los aplica.
 - Prueba: `test/api/cartelera-cerrado.test.js`.
 

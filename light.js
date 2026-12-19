@@ -211,8 +211,8 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     const g = await readGlosa(venue);
     const data = g.data;
     const today = night(0);
-    // Un día cerrado (Programación) muestra solo «CERRADO», sin horarios ni show (Cote por Duet, 19 dic: «Desde el momento que
-    // dice cerrado, no hay que mostrar esa información… si pone cartelera va a empezar a mostrar como que el local estuviera abierto»)
+    // Un día cerrado (Programación) no sale en la cartelera: ni «CERRADO», ni horarios, ni show (Cote por Duet, 19 dic: «te dije que
+    // no dijera cerrado, que no saliera simplemente. El local funciona en la mañana. En la tarde. Pero no funciona en la noche»)
     const cerr = (n) => { try { return !!cerradoDe(venue, n); } catch (e) { return false; } };
     const hoyCerrado = cerr(today);
     const blocks = hoyCerrado ? [] : hoursOf(data, today.dow, null, venue);
@@ -228,7 +228,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
       // Solo el mes en curso, hasta que Cote diga (Cote por Duet, 19 dic: «Todavía no hay que mostrar enero»); antes (27 nov)
       // la semana seguía con los primeros días del mes siguiente
       if (n.m !== today.m && process.env.CARTELERA_MES_SIGUIENTE !== '1') break; // CARTELERA_MES_SIGUIENTE=1 (en Render) lo vuelve a mostrar
-      if (cerr(n)) { week.push({ day: DAYS[n.dow], date: n.d, month: n.m, today: i === 0, cerrado: true, show: 'CERRADO', hours: [], solo: 'CERRADO', foto: '' }); continue; } // no cuenta entre los 6 días con actividades
+      if (cerr(n)) continue; // el día cerrado no sale (antes, 19 dic, salía «CERRADO»); no cuenta entre los 6 días con actividades
       const hours = hoursOf(data, n.dow, n, venue);
       const show = showOf(data, n, venue);
       if (!hours.length && !show) continue;
