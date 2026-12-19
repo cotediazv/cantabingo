@@ -4742,3 +4742,24 @@ html.pcr-lock, html.pcr-lock body { overflow: hidden; overscroll-behavior: none;
 .pcr-tap.pcr-tbtap span { font-size: 1rem; } .pcr-tap.pcr-tbtap i { font-size: 1.1rem; } .pcr-tap.pcr-tbtap i b { display: inline-block; min-width: 2.6ch; font-size: 2.4rem; font-variant-numeric: tabular-nums; }
 .pcr-tap.pcr-tbtap.hit { animation: crTbHit .12s ease-out; } @keyframes crTbHit { from { filter: brightness(1.35); } }
 .pcr-tbpos { margin: 0; min-height: 1.4em; font-size: 1.1rem; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* La estrella del público sobre la tarjeta del piloto (Cote, 19 dic) */
+.cr-rc .cr-star { position: absolute; top: 0; left: 0; right: 0; z-index: 3; padding: .5vh .6vw; background: #ffd23f; color: #2a1a00; font-style: normal; font-weight: 900; font-size: 1.9vh; line-height: 1.2; white-space: nowrap; overflow: hidden; text-align: center; opacity: 0; transform: translateY(-100%); transition: opacity .2s, transform .2s; pointer-events: none; }
+.cr-rc .cr-star.on { opacity: 1; transform: none; }
+/* La carrera en el celular del público (Cote, 19 dic): pista vertical alrededor del botón, toques por segundo y la barrita de la estrella */
+.pcr-crwrap { height: 64vh; }
+.pcr-crwrap .pcr-cheer { flex: 1; min-height: 0; margin: 0; border-radius: 26px; touch-action: none; }
+.pcr-cheer.hit { animation: crTbHit .12s ease-out; }
+.pcr-cheer .pcr-tps1 { position: relative; font-size: 1rem; } .pcr-cheer .pcr-tps1 b { display: inline-block; min-width: 2.6ch; font-size: 2rem; font-variant-numeric: tabular-nums; }
+.pcr-cheer .pcr-starbar { position: relative; display: block; width: 84%; height: 16px; margin-top: 6px; border-radius: 9px; background: rgba(255,255,255,.14); text-decoration: none; overflow: visible; }
+.pcr-cheer .pcr-starbar s { position: absolute; top: 0; left: 0; bottom: 0; border-radius: 9px; background: linear-gradient(90deg, #f4bf5a, #ffe27a); text-decoration: none; transition: width .2s; }
+.pcr-cheer .pcr-starbar q { position: absolute; right: -14px; top: 50%; z-index: 1; margin-top: -14px; font-size: 22px; line-height: 28px; quotes: none; }
+.pcr-cheer .pcr-starbar q::before, .pcr-cheer .pcr-starbar q::after { content: none; }
+.pcr-starfx { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 5; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; pointer-events: none; animation: crStarFx 1.8s ease-out forwards; }
+.pcr-starfx b { font-size: 9rem; line-height: 1; filter: drop-shadow(0 0 24px #ffd23f); }
+.pcr-starfx span { font-size: 1.2rem; font-weight: 900; color: #ffd23f; text-align: center; text-shadow: 0 2px 6px #000; }
+@keyframes crStarFx { 0% { opacity: 0; transform: scale(.3); } 15% { opacity: 1; transform: scale(1.15); } 30% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-30px); } }
+.pcr-crwrap .pcr-cheer em { white-space: nowrap; } .pcr-crwrap .pcr-cheer em b { font-size: 1.5rem; }
+.cr-rc .cr-star { white-space: normal; padding: .6vh .5vw .8vh; }
+.cr-rc .cr-star small { display: block; font-size: 1.6vh; font-weight: 800; }
+.cr-rc .cr-star b { display: block; white-space: nowrap; overflow: hidden; font-size: 2.6vh; line-height: 1.15; }
