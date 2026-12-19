@@ -32,7 +32,7 @@ test('El Gran Premio: equipos repartidos por la Sala, barra, puntos por lugar, p
   await srv.ok('POST', '/api/carrera/vol', { sid, token: people[6].token }); // Gabi pide ser piloto
   let cf = await host('cfg', { cfg: { metaToques: 400, desempateToques: 10 } });
   assert.equal(cf.cfg.apuestaSeg, 0, 'sin reloj para elegir equipo: larga el animador (Cote, 13 dic)');
-  assert.equal(cf.cfg.largadaToques, 6); assert.equal(cf.cfg.ventajaSeg, 0); assert.equal(cf.cfg.tabla, '0 / 0 / 400,250,100');
+  assert.equal(cf.cfg.largadaToques, 6); assert.equal(cf.cfg.ventajaSeg, 0); assert.equal(cf.cfg.tabla, '400,250,100');
   cf = await host('cfg', { cfg: { largadaToques: 1 } }); // 1 toque por puesto: no da vuelta el orden de esta prueba
   assert.equal((await me(people[0])).pts, 0);
   assert.equal((await me(people[0])).team, null, 'sin pilotos todavía no hay equipos');
@@ -65,7 +65,7 @@ test('El Gran Premio: equipos repartidos por la Sala, barra, puntos por lugar, p
   assert.equal(st.phase, 'bets');
   assert.equal(st.betsUntil, 0, 'sin reloj');
   assert.equal(st.races, 3); // 5 → 4 → 3: la final la corren 3 pilotos (Cote por Code 0, 13 dic)
-  assert.deepEqual(st.row, [0]); // la 1.ª carrera no da puntos (Cote, 13 dic)
+  assert.deepEqual(st.row, [400, 250, 100]); // cada carrera da puntos (Cote por Duet, 19 dic: «Cada carrera ellos suman»; antes, solo la final)
   assert.ok(st.horses.every((h) => h.lar === 0 && h.adv === 0), 'en la 1.ª largan todos juntos');
   assert.equal((await team(fans[0], 3)).status, 409, 'no se cambia de equipo');
   // Llega tarde, antes de largar: al abrir el juego en su celular queda en uno de los equipos más chicos (el Verde, N°3)
@@ -122,20 +122,20 @@ test('El Gran Premio: equipos repartidos por la Sala, barra, puntos por lugar, p
   });
   assert.equal(st.phase, 'result');
   assert.deepEqual(st.last.order.map((o) => o.horse), [0, 1, 2, 3, 4]);
-  assert.deepEqual(st.last.order.map((o) => o.pts), [0, 0, 0, 0, 0]);
+  assert.deepEqual(st.last.order.map((o) => o.pts), [400, 250, 100, 0, 0]);
   assert.equal(st.last.order[0].team, 2); // las 2 personas del N°1
   assert.equal(st.last.out, 4);
-  score([0, 1, 2, 3, 4], [0]);
+  score([0, 1, 2, 3, 4], [400, 250, 100]);
   await checkAll();
   const outFan = fans.find((p) => raced[p.token] === 4);
   const m4 = await me(outFan);
   assert.equal(m4.team, null); assert.ok(m4.lost, 'su equipo quedó fuera'); assert.equal(m4.won, 0);
-  assert.equal((await me(duo)).won, 0);
+  assert.equal((await me(duo)).won, 400, 'su equipo ganó la carrera: +400');
   assert.equal((await me(duo)).lastTeam, 0);
 
   // ---- Carrera 2: al abrirla, la gente del equipo eliminado se reparte, parejo; llegan N°4, N°3, N°2, N°1 (sale el N°1)
   st = await host('open');
-  assert.deepEqual(st.row, [0]);
+  assert.deepEqual(st.row, [400, 250, 100]);
   tm = await teams();
   assert.ok([0, 1, 2, 3].includes(tm[outFan.token]), 'el del equipo eliminado ya tiene otro');
   const sz = sizes(tm, [0, 1, 2, 3]);
@@ -143,7 +143,7 @@ test('El Gran Premio: equipos repartidos por la Sala, barra, puntos por lugar, p
   assert.equal(Object.keys(tm).length, 10, 'todo el público sigue en un equipo, y el piloto eliminado pasa al público');
   assert.ok([0, 1, 2, 3].includes(tm[R[4].token]));
   st = await race([3, 2, 1, 0]);
-  score([3, 2, 1, 0], [0]);
+  score([3, 2, 1, 0], [400, 250, 100]);
   await checkAll();
 
   // ---- La final, de 3 pilotos: llegan N°3, N°4, N°2 (nadie se elimina: es el podio)

@@ -4814,3 +4814,11 @@ html.gp-on, html.gp-on body { overflow: hidden; background: #0b1026; }
 .gp-drive.gp-th .gp-ped.gp-th { background: rgba(34,170,90,.9); }
 .gp-rot { display: none; position: absolute; top: 46%; left: 10%; right: 10%; margin: 0; text-align: center; color: #fff; background: rgba(0,0,0,.6); border-radius: 14px; padding: 10px; font-size: 18px; pointer-events: none; }
 @media (orientation: portrait) { .gp-rot { display: block; } .gp-ped { height: 26%; width: 40%; } .gp-cd { top: 26%; } }
+
+/* Durante la carrera, el celular solo con el juego (Cote por Duet, 19 dic: «de tanto apretar, me tiró a la sala Kids»; «sacar la
+   transmisión en vivo, sacar el KRB Kids… tiene que estar totalmente limpio… ni para los participantes ni para el público») */
+html.pcr-lock #live, html.pcr-lock #kids-slot, html.pcr-lock #kids-ad, html.pcr-lock .kids-entry, html.pcr-lock #bingo-bottom, html.pcr-lock #bingo-top { display: none !important; }
+/* y fijo (Cote, 19 dic: «se sigue moviendo un poco la pantalla»): sin desplazarse, sin rebote ni zoom */
+html.pcr-lock, html.pcr-lock body { height: 100%; overflow: hidden !important; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+html.pcr-lock #pcarrera, html.pcr-lock #pcarrera * { touch-action: none; }
+html.pcr-busy #kids-slot, html.pcr-busy #kids-ad, html.pcr-busy .kids-entry { display: none !important; }

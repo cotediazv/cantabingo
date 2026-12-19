@@ -193,3 +193,11 @@ Cote por Duet, 19 dic: «que pudieran manejar como que su teléfono fuera un vol
 - **La pantalla grande** sigue con la pista vista desde arriba; en las tarjetas, la velocidad de cada piloto en km/h en vez de toques por segundo.
 - Pruebas: `test/api/carrera-grandprix.test.js`.
 - **Fácil de manejar, tipo karting** (Cote por Duet, 19 dic: «Debe ser fácil de manejar, tipo karting»): basta girar el celular ±20° para doblar a fondo; una ayuda pone sola más de la mitad del giro que pide la curva; se puede doblar a más velocidad, y chocar contra el muro quita un cuarto de la velocidad (antes casi la mitad).
+
+## Ajustes del 19 dic en la noche (Cote por Duet, probándolo en vivo; sin publicar)
+
+- **El público suma en cada carrera** («Cada carrera ellos suman»): la tabla es `400,250,100` para todas las carreras (el público de los equipos que quedan 1.º, 2.º y 3.º), más los +200 del equipo con más estrellas. Antes (13 dic) solo la final daba puntos (`0 / 0 / 400,250,100`); los datos guardados con esa tabla pasan solos a la nueva una vez (`r19p`). Con más puntos repartidos hay menos empates.
+- **El celular limpio durante la carrera** («me tiró a la sala Kids»; «sacar la transmisión en vivo, sacar el KRB Kids… ni para los participantes ni para el público»): mientras se toca no se ven la transmisión ni el botón de KRB Kids; el botón de KRB Kids vuelve recién cuando se conoce el ganador del público (`pcr-busy`).
+- **El celular fijo** («se sigue moviendo un poco la pantalla»): mientras se toca no se desplaza, no rebota y no hace zoom (se bloquean el arrastre, el doble toque y el pellizco).
+- **El QR no pisa la pista** («el QR todavía sigue saliéndose a la pista»): cada 0,7 s se mide dónde quedó el QR en el tablero y en el GC; si una esquina pisa el borde de adentro, se corre hacia el centro lo justo (`keepQR`).
+- **Las tribunas, una gran multitud** («debería haber más público, como más apretado… como una gran multitud»): personas más juntas, en más filas, casi sin asientos vacíos y más con los brazos arriba.
