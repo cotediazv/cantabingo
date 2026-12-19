@@ -4834,3 +4834,10 @@ html.pcr-busy #kids-slot, html.pcr-busy #kids-ad, html.pcr-busy .kids-entry { di
 /* El Grand Prix (juego de prueba) se elige a mano: no sale en las pestañas «Por sorteo» ni «Por votación» */
 .games-nav.g-smode [data-gpgame], .games-nav.g-vmode [data-gpgame] { display: none; }
 .games-nav [data-gpgame] small { font-size: .7em; opacity: .75; margin-left: .3em; }
+
+/* Grand Prix por video (Cote, 19 dic): el video que va a pantalla completa, escondido en la página; los pasos antes de largar */
+.gp-video { position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0.01; pointer-events: none; }
+.gp-pasos { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 8px; text-align: left; }
+.gp-pasos li { display: flex; gap: 10px; align-items: center; background: rgba(255,255,255,.08); border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.3; }
+.gp-pasos svg { width: 38px; height: 62px; flex: none; }
+.gp-pasos b { display: block; font-size: 16px; }
