@@ -48,13 +48,11 @@ test('El piloto maneja: con el acelerador avanza, el choque le quita velocidad y
   } finally { await srv.stop(); }
 });
 
-test('El celular del piloto del Grand Prix: volante, pedales en las esquinas de abajo y vista desde la cabina', () => {
+test('El celular del piloto del Grand Prix: volante, sin pedales (acelera solo) y vista desde la cabina', () => {
   const src = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(src, /\/api\/carrera\/drive/); assert.match(src, /devicemotion/); assert.match(src, /requestPermission/);
-  assert.match(src, /gp-ped gp-br">FRENO/); assert.match(src, /gp-ped gp-th">ACELERA/);
+  assert.doesNotMatch(src, /gp-ped gp-br">FRENO/); assert.doesNotMatch(src, /gp-ped gp-th">ACELERA/); // sin pedales (Cote, 19 dic: «Donde tenía que apretar el acelerador desde la pantalla»)
   assert.match(src, /'Grand Prix'/); assert.match(src, /el peralte/); assert.match(src, /tipo karting/);
-  const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
-  assert.match(css, /\.gp-ped\.gp-br \{ left: 14px/); assert.match(css, /\.gp-ped\.gp-th \{ right: 14px/);
 });
 
 test('Grand Prix: la vista a bordo del 1.º en la pantalla grande y los pilotos virtuales manejan en la sala simulada', () => {

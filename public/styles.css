@@ -4855,3 +4855,12 @@ html.pcr-busy #kids-slot, html.pcr-busy #kids-ad, html.pcr-busy .kids-entry { di
   .cr-res.cr-res2 { grid-template-columns: minmax(0, 1fr); }
   .cr-res.cr-res2 .cr-card > b { font-size: 7vh; } .cr-res.cr-res2 .cr-card > span { font-size: 3vh; } .cr-res.cr-res2 .cr-card > small { font-size: 2.2vh; }
 }
+/* Grand Prix (Cote, 19 dic: «me apareció una versión en vertical… Donde tenía que apretar el acelerador desde la pantalla»):
+   sin pedales; si no está a pantalla completa, solo el botón grande para entrar */
+.gp-enter { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; color: #fff; background: #0b1026; border-top: 8px solid var(--c, #fff); }
+.gp-enter p { margin: 0; font-size: 22px; }
+.gp-enter p b { color: var(--c, #fff); font-weight: 900; }
+.gp-enter .primary.big { font-size: 24px; padding: 22px 26px; width: 100%; max-width: 420px; }
+.gp-enter small { font-size: 15px; line-height: 1.35; opacity: .85; max-width: 420px; }
+.gp-drive.gp-fs .gp-enter { display: none; }
+.gp-drive:not(.gp-fs) .gp-hud, .gp-drive:not(.gp-fs) .gp-cd { display: none; }

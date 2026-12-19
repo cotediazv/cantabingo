@@ -2,6 +2,14 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Grand Prix: cámara a bordo, giro corregido y sin pedales (19 dic, noche)
+
+- Cote (probando el Grand Prix): «Pero se maneja solo, po.» / «no me aparecen los otros autos» / «Tiene que ser como que hubiera una cámara. En el auto, desde el punto de vista del piloto, él tiene que ver las ruedas… ver los autos pasar por al lado… el público que está pegado a la pista… como una gradería… los colores, porque de lo contrario parece otro juego» / «no tiene sentido que la pista tenga tres… o cuatro carriles y en la simulación no se vea eso» / «me apareció una versión en vertical… Donde tenía que apretar el acelerador desde la pantalla».
+- **El giro estaba al revés en el juego** (en `/gp-video.html` estaba bien): girar el celular a la derecha llevaba el auto a la izquierda. Arreglado (`S.lat += (push + S.steer * GP_STEER)`); el volante dibujado y las ruedas giran hacia el mismo lado. Sin ayuda al doblar.
+- **La vista a bordo** (`gpScene`, la misma en el celular del piloto y en el recuadro «a bordo» de la pantalla grande): la pista con los colores de la carrera (`PISTAS`, tierra, calle, cemento, final), sus 5 carriles marcados, los bordes y los pianos de las curvas, el pasto con banderines y el muro afuera, el centro morado, y **graderías con gente pegadas a la pista en las curvas**. Cada auto va en su carril (`gpLaneLat`, el 0 adentro, como en la pantalla grande); el piloto larga en el suyo. Se ven los autos de adelante y **los que pasan al lado**. Abajo: **las ruedas delanteras** (giran con el volante y con la velocidad), el alerón, la nariz, el halo y el volante. Arriba siguen el espejo y el mapa del óvalo.
+- **Sin pedales ni versión vertical**: el auto acelera solo siempre y se frena inclinando el celular hacia atrás. Si no está a pantalla completa (o se salió), el celular muestra solo «▶ Entrar a pantalla completa».
+- Pruebas: `test/api/carrera-gpvideo.test.js`.
+
 ## El resultado de cada carrera, grande (19 dic, noche)
 
 - Cote: «La gente está de lejos. O sea, no, eso no lo va a leer nadie.»

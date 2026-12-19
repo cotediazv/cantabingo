@@ -74,3 +74,19 @@ test('con el celular maneja el piloto, sin ayuda; y en su celular se ven los otr
   assert.match(ui, /gpScene\(x, W, H, S, others, hs, color, now, M, V\); x\.setTransform\(1, 0, 0, 1, 0, 0\); gpExtras\(/);
   assert.match(ui, /gpScene\(ctx, W, H, S, others, hs, color, now, M, V\); gpExtras\(ctx,/);
 });
+test('girar el celular a la derecha lleva el auto a la derecha; sin pedales: sin pantalla completa, solo el botón para entrar', () => {
+  // Cote, 19 dic: «me apareció una versión en vertical… Donde tenía que apretar el acelerador desde la pantalla»
+  assert.match(ui, /S\.lat \+= \(push \+ S\.steer \* GP_STEER\) \* dt \* 0\.9;/); // S.steer + = a la derecha, como gpVolDe; lat + = hacia el muro de afuera (derecha)
+  assert.doesNotMatch(ui, /gp-ped/); assert.doesNotMatch(ui, /Pon el celular acostado/);
+  assert.match(ui, /<div class="gp-enter">.*data-gpc>▶ Entrar a pantalla completa/);
+  assert.match(ui, /\{ const b = go && gpBrakeIn\(\); S\.br = b \? 1 : 0; S\.th = go && !b \? 1 : 0; \}/); // acelera solo siempre
+});
+test('la vista a bordo: los 5 carriles de la pantalla grande, cada auto en su carril, gradas con gente en las curvas, ruedas', () => {
+  const src = ui.slice(ui.indexOf('const GP_LANE'), ui.indexOf('const gpLaneLat'));
+  const GP_LANE = Number(/const GP_LANE = ([\d.]+)/.exec(src)[1]);
+  const laneLat = (h) => (-0.8 + 0.4 * (h % 5)) / GP_LANE;
+  assert.ok(laneLat(0) > -1.1 && laneLat(4) < 1, 'los carriles de las orillas quedan dentro de la pista');
+  assert.match(ui, /for \(let l = 1; l < 5; l\+\+\) band\(a, b, -1 \+ 0\.4 \* l/); // las 4 líneas de los 5 carriles
+  assert.match(ui, /const P = PISTAS\[pk \|\| pistaOf\(pst\)\] \|\| PISTAS\.base;/); // los colores de la pista de esta carrera
+  assert.match(ui, /wheel\(-1\); wheel\(1\);/);
+});
