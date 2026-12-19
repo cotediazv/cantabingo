@@ -16,6 +16,7 @@
 - **Los pilotos (también los eliminados) no cuentan para el ganador del público ni para su desempate** (`wasRider()` en `ranking()`).
 - **Autos más chicos y pista más ancha**: autos de pilotos 0,95 del carril (antes 1,15), del desempate 0,56 a 0,88; pista 0,138 del alto en el GC (antes 0,12) y 0,142 en el tablero (antes 0,13).
 - **GC: franja de arriba más delgada y pegada arriba** (QR 7,6vh sin texto, título y relato más chicos, todo subido sobre la pista con `--cr-up`; los logos del local suben con ella).
+- **Pilotos: primero las personas reales** (prueba en vivo del 19 dic: Cote pidió ser piloto y el sorteo eligió a 5 personas virtuales de la sala simulada): el sorteo toma primero a las personas reales que lo pidieron, después a las virtuales que lo pidieron, después a las demás reales y al final a las virtuales (`drawRiders`). Con los pilotos ya sorteados, el panel muestra a quienes lo pidieron y no son pilotos con un botón «🏎️ <nombre>» que la hace piloto en el lugar de un piloto virtual (o de uno que no ha confirmado) (`pick`, `volList`).
 - Prueba: `test/api/carrera-velocidad.test.js`.
 
 ## GC de OBS: vuelve la pista alrededor (14 dic, en la rama `claude/gp-gc-pista`, sin publicar)

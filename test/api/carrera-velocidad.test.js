@@ -106,3 +106,26 @@ test('El Gran Premio: el celular del piloto avisa aunque no toque y la tarjeta m
   assert.ok(src.includes('L.nose != null'), '«¡Por una nariz!» lo dice el servidor');
   assert.ok(src.includes("other && tp1()"), 'sin tope propio, cuenta aunque haya otro dedo apoyado (las dos manos)');
 });
+
+test('El Gran Premio: en la sala simulada, la persona real que pide ser piloto sale antes que las virtuales; y el panel puede hacer piloto a una puntual', async () => {
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
+  try {
+    const { sid } = await srv.openRoom({ theme: 'frida', count: 60 });
+    await srv.admin.post('/api/sim/start', { sid, n: 20 });
+    await wait(2500); // las virtuales entran y algunas piden ser piloto
+    const cote = await srv.join(sid, 'JOSÉ MIGUEL', 'DIAZ');
+    await srv.ok('POST', '/api/carrera/vol', { sid, token: cote.token, on: true });
+    const host = (action, extra = {}) => srv.admin.post('/api/carrera/host', { action, ...extra });
+    await host('new'); await wait(1500);
+    await srv.ok('POST', '/api/carrera/vol', { sid, token: cote.token, on: true });
+    let st = await host('riders');
+    assert.ok(st.horses.some((h) => h.token === cote.token), 'la persona real que lo pidió es piloto');
+    assert.ok(Array.isArray(st.volList), 'la lista para elegir a una persona puntual');
+    const otra = await srv.join(sid, 'ANA', 'REAL'); // llega después del sorteo
+    // el panel hace piloto a ANA (toma el lugar de un piloto virtual, no el de la persona real)
+    st = await host('pick', { token: otra.token });
+    assert.ok(st.horses.some((h) => h.token === otra.token), 'ANA es piloto');
+    assert.ok(st.horses.some((h) => h.token === cote.token), 'sin sacar a la otra persona real');
+    await srv.admin.post('/api/sim/stop').catch(() => {});
+  } finally { await srv.stop(); }
+});

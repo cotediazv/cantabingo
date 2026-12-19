@@ -485,6 +485,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       all: host ? players.map(([t, x]) => ({ token: t, name: x.name, pts: x.pts, taps: x.taps || 0, team: s.team[t] != null ? s.team[t] : null })) : undefined,
       teams: host ? (run ? run.sup : s.team) : undefined, // el equipo de cada persona (en la carrera: con el que corre)
       vols: host ? Object.values(s.vols) : Object.keys(s.vols).length,
+      volList: host ? Object.keys(s.vols).filter((t) => !s.riders.some((r) => r.token === t)).map((t) => ({ token: t, name: s.vols[t] })) : undefined,
       gcFps: host ? gcFps() : undefined, // cuadros por segundo de cada GC de OBS con El Gran Premio (los últimos 30 s)
       me: null, // lo de cada celular va aparte (meOf), siempre al final
     };
@@ -716,9 +717,11 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const sess = playersOf();
     const taken = new Set(keep.map((r) => r.token).concat(Object.keys(s.nope || {}))); // quien dijo «No, gracias» no vuelve a salir
     const pool = (list) => { const a = list.filter((t) => !taken.has(t)); for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-    const vols = pool(Object.keys(s.vols).filter((t) => sess[t]));
-    const rest = pool(Object.keys(sess).filter((t) => !s.vols[t]));
-    return [...vols, ...rest].map((t) => ({ token: t, name: sess[t].name }));
+    // Las personas de verdad antes que las virtuales de la sala simulada (Cote, 19 dic: pidió ser piloto en la prueba y salieron 5 virtuales)
+    const bots = new Set(((db.sim && db.sim.bots) || []).map((x) => x.token));
+    const real = (list) => list.filter((t) => !bots.has(t)); const virt = (list) => list.filter((t) => bots.has(t));
+    const vl = Object.keys(s.vols).filter((t) => sess[t]); const rl = Object.keys(sess).filter((t) => !s.vols[t]);
+    return [...pool(real(vl)), ...pool(virt(vl)), ...pool(real(rl)), ...pool(virt(rl))].map((t) => ({ token: t, name: sess[t].name }));
   };
   app.post('/api/carrera/host', requireAdmin, (req, res) => {
     const b = req.body || {}; const action = String(b.action || ''); let s = g(); const now = Date.now();
@@ -749,6 +752,15 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       if (!other) return fail(res, 409, 'No hay más personas en la sala para sortear');
       delete s.vols[r.token]; r.token = other.token; r.name = other.name; r.ok = false; delete s.team[other.token];
       assignAll(s); // el que dejó de ser piloto queda en un equipo
+    } else if (action === 'pick') { // hacer piloto a una persona puntual de «Quieren ser pilotos» (Cote, 19 dic): toma el lugar de un piloto virtual o de uno que no ha confirmado
+      if (s.phase !== 'lobby') return fail(res, 409, 'Ya no se pueden cambiar los pilotos');
+      const sess = playersOf(); const tok = String(b.token || ''); if (!sess[tok]) return fail(res, 400, 'Esa persona no está en la sala');
+      if (s.riders.some((x) => x.token === tok)) return fail(res, 409, 'Ya es piloto');
+      const bots = new Set(((db.sim && db.sim.bots) || []).map((x) => x.token));
+      const r = b.horse != null ? s.riders.find((x) => x.horse === Number(b.horse)) : (s.riders.slice().reverse().find((x) => bots.has(x.token) && !x.ok) || s.riders.slice().reverse().find((x) => bots.has(x.token)) || s.riders.slice().reverse().find((x) => !x.ok));
+      if (!r) return fail(res, 409, 'Todos los pilotos ya confirmaron: usa «Cambiar» en el que quieras sacar');
+      delete s.vols[r.token]; r.token = tok; r.name = sess[tok].name; r.ok = false; delete s.team[tok]; if (s.nope) delete s.nope[tok];
+      assignAll(s);
     } else if (action === 'confirm') { // confirmar a mano a un piloto que ya está en el escenario y no contestó
       if (s.phase !== 'lobby') return fail(res, 409, 'Los pilotos ya corrieron');
       const r = s.riders.find((x) => x.horse === Number(b.horse)); if (!r) return fail(res, 400, 'Ese auto no tiene piloto');
