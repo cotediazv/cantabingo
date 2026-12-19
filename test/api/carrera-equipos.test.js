@@ -96,7 +96,7 @@ test('El Gran Premio: la gente del equipo eliminado se reparte entre los que sig
 
 // Juega una noche entera (3 carreras); el equipo que gana la final tiene varias personas: empatan en 400
 const night = async () => {
-  const s = await setup(15);
+  const s = await setup(20); // 20 personas (19 dic: los pilotos eliminados ya no suman como público)
   await race(s.sid, s.R, [0, 1, 2, 3, 4]);
   await race(s.sid, s.R, [0, 1, 2, 3]);
   const st = await race(s.sid, s.R, [0, 1, 2]);

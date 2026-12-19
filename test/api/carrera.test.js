@@ -243,7 +243,7 @@ test('El Gran Premio: la tabla de puntos se cambia en el panel y la carrera term
 test('El Gran Premio: roces entre autos vecinos que van pegados y sin el letrero de la barra', async () => {
   const host = (action, extra = {}) => srv.admin.post('/api/carrera/host', { action, ...extra });
   await host('new');
-  await host('cfg', { cfg: { metaToques: 400, apuestaSeg: 0 } });
+  await host('cfg', { cfg: { metaToques: 400, apuestaSeg: 0, baseToques: 0 } }); // sin la velocidad base: los que no tocan quedan quietos
   let st = await okAll(host); const R = st.horses;
   st = await host('open'); st = await host('go');
   await wait(st.run.start - st.now + 3200);

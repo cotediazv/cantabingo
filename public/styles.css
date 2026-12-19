@@ -4717,3 +4717,15 @@ html.con-demo body { background: transparent !important; }
   body.cr-tw2.cr-on .venue-mark.vm-full { left: calc(var(--cr-il, 0px) + 36vw + 1.5vw); }
 }
 @media (orientation: portrait) { .cr-tower.two, #crg .cr-tower.two { width: auto; } }
+/* El Gran Premio, 19 dic (Cote por Duet: «el GC que está arriba tapa mucho las cabezas… adelgazarlo un poco y ponerlo lo más pegado arriba a la pista»): más delgado y arriba, pegado al borde de adentro de la pista */
+#crg .cr-in > .crg-top, #crg .cr-in > .cr-qr { transform: translateY(calc(-1 * var(--cr-up, 0px))); }
+#crg .cr-qr { height: 8.6vh; padding: .5vh .5vh .3vh; } #crg .cr-qr .qr { width: 7.6vh; height: 7.6vh; } #crg .cr-qr b { display: none; }
+#crg .crg-top { min-height: 8.6vh; padding-left: 10.4vh; }
+#crg .crg-tag { height: 8.6vh; } #crg .crg-tag b { font-size: 4vh; } #crg .crg-tag small { font-size: 1.5vh; margin-top: .2vh; }
+#crg .crg-say { font-size: 2.8vh; } #crg .crg-pot { font-size: 2.6vh; padding: .5vh .8vw; }
+/* la vuelta de cada auto en su tarjeta (19 dic) */
+.cr-lapc { margin-left: auto; margin-right: .4em; font-style: normal; font-family: var(--t-mono, monospace); font-size: .62em; font-weight: 700; opacity: .85; white-space: nowrap; }
+/* tablero horizontal con la pista más ancha (19 dic): el nombre del piloto un poco más chico, para que la tarjeta no baje hasta el QR */
+@media (orientation: landscape) { #cr .cr-rc-name { font-size: 1.7vh; } #cr .cr-rc { row-gap: .3vh; } }
+/* los logos del local suben con la franja de arriba del GC (19 dic) */
+body.cr-on .venue-mark.vm-obs { top: calc(var(--cr-it, 0px) - var(--cr-up, 0px) + .2vh); }

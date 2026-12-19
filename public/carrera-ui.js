@@ -39,6 +39,8 @@
     if (lead >= M || st.run.fin) return '¡Meta!';
     return `Vuelta ${Math.min(nv, Math.floor((lead / M) * nv) + 1)} de ${nv}`;
   };
+  // La vuelta en que va cada auto (Cote por Duet, 19 dic: en la carrera 2 parecía que Gabriela había llegado y le faltaba una vuelta)
+  const carLap = (st, h) => { const nv = Math.max(1, Math.round((st.cfg && st.cfg.vueltas) || 1)); const M = st.meta || 400; return h.d >= M ? 'Meta' : `V${Math.min(nv, Math.floor(((h.d || 0) / M) * nv) + 1)}/${nv}`; };
   const lamina = () => `<div class="cr-how cr-lam"><div><small>Los pilotos</small><ol>${PILOTOS.map((l) => `<li>${l}</li>`).join('')}</ol><p class="cr-premio">${PREMIO}</p></div><div><small>El público</small><ol>${PUBLICO.map((l) => `<li>${l}</li>`).join('')}</ol></div></div>`;
   // Los puntos por lugar de una carrera, en una línea: «300 · 200 · 100»
   const rowTxt = (row) => (row || []).map((p, i) => (p ? `${i + 1}.º ${nf(p)}` : '')).filter(Boolean).join(' · '); // las carreras que no dan puntos quedan vacías
@@ -55,7 +57,7 @@
   const geoFor = (W, H, mode) => {
     const portrait = H > W;
     let mx; let my; let T;
-    if (mode === 'phone') { mx = 3; my = 3; T = Math.min(W, H) * 0.2; } else if (mode === 'mini') { mx = 2; my = 2; T = H * 0.36; } else if (mode === 'gc') { mx = W * 0.012; my = H * 0.022; T = H * 0.12; } else if (portrait) { mx = W * 0.03; my = H * 0.012; T = W * 0.12; } else { mx = W * 0.014; my = H * 0.028; T = H * 0.13; }
+    if (mode === 'phone') { mx = 3; my = 3; T = Math.min(W, H) * 0.2; } else if (mode === 'mini') { mx = 2; my = 2; T = H * 0.36; } else if (mode === 'gc') { mx = W * 0.012; my = H * 0.022; T = H * 0.138; } else if (portrait) { mx = W * 0.03; my = H * 0.012; T = W * 0.138; } else { mx = W * 0.014; my = H * 0.028; T = H * 0.142; } // la pista más ancha (Cote por Duet, 19 dic): 15 % en el GC; en el tablero 9 %, para que el QR no tape las tarjetas
     const R = Math.min(T * 1.7, (Math.min(W, H) - 2 * Math.max(mx, my)) / 2);
     return { W, H, mx, my, T, R, lw: T / 5, mode, portrait };
   };
@@ -359,7 +361,7 @@
     const goals = () => {
       const out = {}; if (!st) return out;
       if (tbMode(st)) { for (const x of st.tb.all) out[`t${x.n}`] = Math.min(meta(), (x.taps / (st.tb.meta || 1)) * meta()); return out; } // el desempate: todos los empatados
-      if ((st.phase === 'result' || st.phase === 'done') && st.last) { for (const o of st.last.order) if (!st.horses.some((h) => h.horse === o.horse && h.out)) out[o.horse] = Math.min(meta(), o.d); return out; } // el eliminado ya no está en la pista (Cote)
+      if ((st.phase === 'result' || st.phase === 'done') && st.last) { for (const o of st.last.order) if (!st.horses.some((h) => h.horse === o.horse && h.out) && !(st.last.final && o.d < meta() - 0.5)) out[o.horse] = Math.min(meta(), o.d); return out; } // en la final, el que no cruzó la meta sale de la pista (Cote por Duet, 19 dic: quedaba parado durante el podio) // el eliminado ya no está en la pista (Cote)
       for (const h of st.horses) if (!h.out) out[h.horse] = Math.min(meta(), st.phase === 'race' ? h.d : h.adv || 0);
       return out;
     };
@@ -396,7 +398,7 @@
       const list = st.horses.filter((h) => goal[h.horse] != null);
       const leadH = st.phase === 'race' && list.length ? list.slice().sort((a, b) => b.d - a.d)[0].horse : null;
       const M = meta(); const V = laps();
-      const wpx = g.lw * (mode === 'phone' || mode === 'mini' ? 1.05 : 1.15); // más grandes en el GC y el tablero (Cote, 14 dic: «los autos… no se están viendo claros»)
+      const wpx = g.lw * (mode === 'phone' || mode === 'mini' ? 1.05 : 0.95); // 19 dic (Cote por Duet: «los autos deberían ser un pelito más chiquititos… y la pista un poquito más ancha», «pero se tienen que apreciar bien»): con la pista 15 % más ancha, el auto queda casi del mismo porte y con espacio para pasar por al lado // más grandes en el GC y el tablero (Cote, 14 dic: «los autos… no se están viendo claros»)
       const racing = !!run && st.phase === 'race'; // solo mientras corren (no en la cuenta regresiva)
       let settling = false;
       // La trazada (Cote, 13 dic: «que se crucen… que se peguen atrás y pasen por la derecha… el lacito en las curvas…
@@ -481,7 +483,7 @@
     // nombre, sin que las etiquetas se tapen (Cote: «tiene que verse un poquito más claro todo»)
     const paintTb = (goal, dt) => {
       const M = meta(); const V = tbLaps(st); const all = st.tb.all; dt = dt || 0;
-      const wpx = g.lw * (mode === 'phone' ? 0.6 : all.length > 40 ? 0.62 : all.length > 12 ? 0.85 : 1); // más grandes (Cote, 14 dic)
+      const wpx = g.lw * (mode === 'phone' ? 0.6 : all.length > 40 ? 0.56 : all.length > 12 ? 0.75 : 0.88); // con la pista más ancha (19 dic), del mismo porte que antes // más grandes (Cote, 14 dic)
       // Cada auto encuentra su lugar (Cote, 14 dic: «no pueden pasar por arriba de otros»): 5 carriles; el que va adelante
       // elige primero; si su carril está ocupado a su altura, pasa al libre más cercano, y si los 5 están ocupados, espera
       // justo detrás (en la largada quedan en filas de a 5 detrás de la línea). Solo se ve así: el orden lo dice el servidor
@@ -613,7 +615,7 @@
     el.style.left = `${g.mx + g.T + pad}px`; el.style.right = `${g.mx + g.T + pad}px`; el.style.top = `${g.my + g.T + pad}px`; el.style.bottom = `${g.my + g.T + pad * 0.7}px`;
     // los logos del local, también adentro
     const b = document.body.style;
-    b.setProperty('--cr-ib', `${g.my + g.T + pad * 0.7}px`); b.setProperty('--cr-il', `${g.mx + g.T + pad}px`); b.setProperty('--cr-it', `${g.my + g.T + pad}px`); b.setProperty('--cr-ir', `${g.mx + g.T + pad}px`);
+    b.setProperty('--cr-ib', `${g.my + g.T + pad * 0.7}px`); b.setProperty('--cr-il', `${g.mx + g.T + pad}px`); b.setProperty('--cr-it', `${g.my + g.T + pad}px`); b.setProperty('--cr-ir', `${g.mx + g.T + pad}px`); b.setProperty('--cr-up', `${Math.max(0, pad - g.lw * 0.35)}px`); // el GC de arriba, pegado a la pista (19 dic)
     fitNames(el);
   };
 
@@ -733,7 +735,7 @@
     } else if ((st.phase === 'bets' || st.phase === 'lobby') && !h.out) body = `<p class="cr-pool"><span>lo apoyan</span><b>${nf(h.nb)}</b></p>`; // Cote: «Piloto N°1 · lo apoyan 35» (desde el 13 dic, los equipos los reparte la Sala apenas hay pilotos)
     else if (rk && !h.out && (st.phase === 'result' || st.phase === 'done')) { const o = st.last && st.last.order[rk - 1]; body = `<p class="cr-pool"><b>${won ? '¡Ganó!' : `${rk}.º lugar`}</b>${o && o.pts ? `<span>+${nf(o.pts)} puntos</span>` : ''}</p>`; }
     return `<div class="cr-rc ${h.out ? 'out' : ''} ${last ? 'last' : ''} ${won ? 'won' : ''} ${h.turbo ? 'turbo' : ''}" style="--c:${h.color}" data-card="${h.horse}">
-      <div class="cr-rc-top"><b>${esc(h.hname)}</b>${rk && !h.out && run ? `<i class="cr-pos" data-pos="${h.horse}">${rk}.º</i>` : ''}${tag}</div>
+      <div class="cr-rc-top"><b>${esc(h.hname)}</b>${!h.out && run ? `<i class="cr-lapc" data-lapc="${h.horse}">${carLap(st, h)}</i>` : ''}${rk && !h.out && run ? `<i class="cr-pos" data-pos="${h.horse}">${rk}.º</i>` : ''}${tag}</div>
       <p class="cr-rc-name">${esc(h.name)}${small ? '' : window.placeTag(h.place, 'cr-place')}</p>${body}</div>`;
   };
   // Durante la carrera, solo se cambian los números y las barritas (sin rearmar las tarjetas)
@@ -763,7 +765,7 @@
       const w = (sel, v) => { const el = box.querySelector(sel); const s = `${Math.min(100, v).toFixed(1)}%`; if (el && el.style.width !== s) el.style.width = s; };
       set(`[data-tps="${h.horse}"]`, dec(h.tps)); w(`[data-tpsbar="${h.horse}"]`, (h.tps / TPS_MAX) * 100);
       set(`[data-barra="${h.horse}"]`, `+${h.barra} %`); w(`[data-barrabar="${h.horse}"]`, (h.barra / 25) * 100);
-      set(`[data-sup="${h.horse}"]`, nf(h.sup));
+      set(`[data-sup="${h.horse}"]`, nf(h.sup)); if (st.phase === 'race' && !h.out) set(`[data-lapc="${h.horse}"]`, carLap(st, h));
       if (rk[h.horse]) set(`[data-pos="${h.horse}"]`, `${rk[h.horse]}.º`);
     }
     // el más rápido del momento (mejor promedio de los últimos 5 s): toda su tarjeta con el borde amarillo
@@ -859,7 +861,7 @@
     const p = st.podium || []; const by = (n) => p.find((x) => x.pos === n);
     const step = (x) => (x ? `<div class="cr-step p${x.pos}" style="--c:${x.color}"><div class="cr-who"><b>${esc(x.hname)}</b><span>${esc(x.name)}</span>${sm ? '' : window.placeTag(x.place, 'cr-place')}</div><div class="cr-blk"><b>${x.pos}</b></div></div>` : '<div class="cr-step empty"></div>');
     // si la final se ganó por muy poco, se dice (Cote, 13 dic: «que el final sea emocionante»)
-    const L = st.last; const nose = L && L.final && L.order && L.order[1] && L.order[0].d - L.order[1].d < (st.meta || 400) * 0.02;
+    const L = st.last; const nose = L && L.final && (L.nose != null ? L.nose : L.order && L.order[1] && L.order[0].d - L.order[1].d < (st.meta || 400) * 0.02); // desde el 19 dic lo dice el servidor (la hora en que cruzó cada uno)
     return `<div class="cr-podio ${sm ? 'sm' : ''}">${CUP}<small>${nose ? '¡Por una nariz! · ' : ''}Campeón de ${NAME}</small><div class="cr-steps">${step(by(2))}${step(by(1))}${step(by(3))}</div></div>`;
   };
   // ---------- La carrera de desempate del público (Cote, 12 dic: «si hay un empate entre varios, se tiene que correr una
@@ -1315,7 +1317,7 @@
       if (st.phase !== 'done' || (st.reveal === 'tb' && st.tb)) return '';
       if (st.reveal === 'podio' && (st.podium || []).length) {
         const by = (n) => (st.podium || []).find((x) => x.pos === n);
-        const L = st.last; const nose = L && L.final && L.order && L.order[1] && L.order[0].d - L.order[1].d < (st.meta || 400) * 0.02;
+        const L = st.last; const nose = L && L.final && (L.nose != null ? L.nose : L.order && L.order[1] && L.order[0].d - L.order[1].d < (st.meta || 400) * 0.02); // desde el 19 dic lo dice el servidor (la hora en que cruzó cada uno)
         return `<div class="cgl-c cgl-podio">${CUP}<div class="cgl-pd"><small>${nose ? '¡Por una nariz! · ' : ''}Campeón de ${NAME}</small><div class="cgl-steps">${who(by(2), 2)}${who(by(1), 1)}${who(by(3), 3)}</div></div></div>`;
       }
       // el ganador del público con su propio GC (Cote, 13 dic): solo él; el campeón se retira
@@ -1468,8 +1470,8 @@
   // la largada de mi auto: el que ganó la carrera anterior (y su barra) parte antes
   const myStart = () => { if (!pst || !pst.run) return 0; const e = pst.run.early; const me = pst.me || {}; const h = me.rider && !me.rider.out ? me.rider.horse : me.team != null ? me.team : fan; return e && e.horse === h ? e.at : pst.run.start; };
   const myTps = () => { const now = Date.now(); hits = hits.filter((t) => now - t < 5000); const st0 = pst && pst.run ? myStart() - skew : 0; const span = Math.max(1, Math.min(5, (now - (st0 || now - 5000)) / 1000)); return hits.length / span; };
-  const sendTaps = (sid, token) => {
-    if (taps === sent) return;
+  const sendTaps = (sid, token, beat) => {
+    if (taps === sent && !beat) return; // el piloto avisa aunque no toque (19 dic): así la Sala sabe si se cortó la señal y le da la inercia
     sent = taps;
     api('POST', '/api/carrera/tap', { sid, token, n: taps }).then((r) => {
       if (!r) return;
@@ -1576,7 +1578,7 @@
       if (st.phase === 'race') tapTimer = setInterval(() => {
         // los toques se juntan: el piloto los manda cada 0,3 s y el público cada 1,75 s (Code 0, 13 dic; antes 0,7 s: con 150
         // personas el servidor quedaba al límite; el servidor saca el ritmo de cada persona entre un envío y otro)
-        if ((rider || cheer) && Date.now() - lastSend >= (rider ? 300 : 1750)) { lastSend = Date.now(); sendTaps(sid, token); }
+        if ((rider || cheer) && Date.now() - lastSend >= (rider ? 300 : 1750)) { lastSend = Date.now(); sendTaps(sid, token, !!rider && !!pst && !!pst.run && snow() >= myStart() && !pst.run.fin); }
         const cd = box.querySelector('[data-cd]'); if (cd && pst && pst.run) { const ms = myStart() - snow(); const t = ms > 0 ? `Largas en ${Math.ceil(ms / 1000)}` : pst.run.fin ? '¡Llegaron!' : '¡Hasta la meta!'; if (cd.textContent !== t) cd.textContent = t; }
         const mt = box.querySelector('[data-mytps]'); if (mt) { const v = dec(myTps()); if (mt.textContent !== v) mt.textContent = v; }
       }, 250);

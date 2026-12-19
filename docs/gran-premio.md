@@ -2,6 +2,19 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Velocidad, inercia y GC más delgado (19 dic, en la rama `claude/gp-velocidad`, sin publicar)
+
+- Revisión del juego del 18 dic en Frida (video de Twitch). Cote por Duet, 19 dic: quitar el límite de velocidad; «es re feo que se vea un auto parado»; «que no en 20 segundos terminen las tres vueltas, pero si alguien es rápido, que realmente ande rápido y que haya una pelea»; si se corta la señal, «sacar el promedio de los últimos 5 segundos y darle 3 segundos más de esa velocidad promedio… si llegan de golpe todos los golpes, simplemente se le resta al promedio que ya le había aplicado»; autos un poco más chicos y pista más ancha para que se pasen; la franja de arriba del GC tapaba cabezas: «adelgazarlo un poco y ponerlo lo más pegado arriba a la pista».
+- **Sin tope de toques por segundo** (`topePiloto` 0, antes 12) y **carrera de 600 toques** (`metaToques` y `desempateToques`, antes 760). Migración `r19` para lo guardado.
+- **Velocidad base**: todo auto avanza desde la largada `baseToques` = 2,5 toques por segundo aunque nadie toque (`baseOf()`); los toques ponen el resto (con 10 toques/s, unos 4/5 de la velocidad). Tiempos aproximados de las 3 vueltas: 10 toques/s ≈ 45 s, 8 ≈ 54 s, 6 ≈ 67 s; sin tocar, solo la base.
+- **Inercia si se corta la señal**: el celular del piloto avisa cada 0,3 s que sigue conectado aunque no toque. Si pasan más de 0,8 s sin aviso, el auto sigue hasta 3 s con el promedio de sus últimos 5 s (`ghostOf()`). Cuando llegan de golpe los toques atrasados, solo se suma lo que falte sobre lo ya regalado (`dist += max(toques, inercia)`), y en la tarjeta se reparten en el tiempo del corte (no salen 30 toques/s de golpe).
+- **Vuelta de cada auto en su tarjeta** («V2/3», «Meta»: `carLap()`, `.cr-lapc`).
+- **«¡Por una nariz!»** solo si el segundo cruzó menos de 0,5 s después del primero (antes salía siempre en la final de 3; `nose` en el resultado). En el podio, el auto que no llegó ya no queda dibujado en la meta.
+- **Los pilotos (también los eliminados) no cuentan para el ganador del público ni para su desempate** (`wasRider()` en `ranking()`).
+- **Autos más chicos y pista más ancha**: autos de pilotos 0,95 del carril (antes 1,15), del desempate 0,56 a 0,88; pista 0,138 del alto en el GC (antes 0,12) y 0,142 en el tablero (antes 0,13).
+- **GC: franja de arriba más delgada y pegada arriba** (QR 7,6vh sin texto, título y relato más chicos, todo subido sobre la pista con `--cr-up`; los logos del local suben con ella).
+- Prueba: `test/api/carrera-velocidad.test.js`.
+
 ## GC de OBS: vuelve la pista alrededor (14 dic, en la rama `claude/gp-gc-pista`, sin publicar)
 
 - Cote por Duet, 14 dic: «la gracia es que alrededor de las personas está la pista»; «No tienes que taparme la cara a los participantes. Estaba súper bien que cada participante abajo tenía como su mini GC con salía su potencia. Todo eso estaba aprobado». El GC liviano del 13 dic (franja baja con mini pista, f995e18) se va: `views.carreraGC` vuelve a ser el de antes (pista alrededor, título, relato y apoyando arriba, tarjetas abajo, podio y eliminado a pantalla completa), con las tarjetas del GC más bajas, como un mini GC por piloto (equipo y lugar, nombre, toques por segundo, «Lo apoyan» y «Potencia del público» con su barra; reglas `#crg .cr-rc` al final de `styles.css`). Las reglas `.crg-lite`/`.cgl-*` quedan sin uso.
