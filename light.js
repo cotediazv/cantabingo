@@ -21,7 +21,7 @@ const DAYS = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'S
 // inmediatamente»). Lo que manda Programación (el atajo del iPhone) se relee al tiro: ver releer()
 const GLOSA_MS = 2 * 60e3;
 
-module.exports = function light({ horasRespaldo = () => [], app, db, save, requireAdmin, requireLocal = requireAdmin, fail, karaoke, insta, aviso = () => {}, salaDe = () => false, salaManda = salaDe, fondoDe = () => '', fondoVid = () => '', alCambiar = () => {}, reloj = () => new Date(), progShow = () => null }) {
+module.exports = function light({ horasRespaldo = () => [], app, db, save, requireAdmin, requireLocal = requireAdmin, fail, karaoke, insta, aviso = () => {}, salaDe = () => false, salaManda = salaDe, fondoDe = () => '', fondoVid = () => '', alCambiar = () => {}, reloj = () => new Date(), progShow = () => null, cerradoDe = () => false }) {
   // Una sala light por local (Kennedy, Frida y Tobalaba pueden estar abiertas a la vez)
   db.lights ||= {};
   if (db.light) { db.lights[db.light.venue] = db.light; db.light = null; } // salas guardadas antes de este cambio
@@ -211,7 +211,11 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     const g = await readGlosa(venue);
     const data = g.data;
     const today = night(0);
-    const blocks = hoursOf(data, today.dow, null, venue);
+    // Un día cerrado (Programación) muestra solo «CERRADO», sin horarios ni show (Cote por Duet, 19 dic: «Desde el momento que
+    // dice cerrado, no hay que mostrar esa información… si pone cartelera va a empezar a mostrar como que el local estuviera abierto»)
+    const cerr = (n) => { try { return !!cerradoDe(venue, n); } catch (e) { return false; } };
+    const hoyCerrado = cerr(today);
+    const blocks = hoyCerrado ? [] : hoursOf(data, today.dow, null, venue);
     const nowMin = minutesNow();
     const next = blocks.find((b) => { const t = toMin(b.time); return t != null && t > nowMin; }) || null;
     const current = [...blocks].reverse().find((b) => { const t = toMin(b.time); return t != null && t <= nowMin; }) || null;
@@ -221,6 +225,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     let more = 0;
     for (let i = 0; i < 45 && more < 6; i++) {
       const n = night(i);
+      if (cerr(n)) { week.push({ day: DAYS[n.dow], date: n.d, month: n.m, today: i === 0, cerrado: true, show: 'CERRADO', hours: [], solo: 'CERRADO', foto: '' }); continue; } // no cuenta entre los 6 días con actividades
       const hours = hoursOf(data, n.dow, n, venue);
       const show = showOf(data, n, venue);
       if (!hours.length && !show) continue;
@@ -231,9 +236,9 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     // Cartelera del mes (lo que queda desde hoy), para la pantalla vertical de la sala light
     const tm = tabFor(data, today.m);
     const month = tm ? (tm.cartelera || []).map((r) => ({ day: clean(r.dia, 20), date: Number((String(r.dia).match(/(\d+)\s*$/) || [])[1]) || 0, show: showName(r.show) })).map((r) => ({ ...r, show: conJuegos(venue, new Date(Date.UTC(today.y, today.m - 1, r.date || 1)).getUTCDay(), conTipo(venue, { y: today.y, m: today.m, d: r.date }, r.show)) }))
-      .filter((r) => r.date >= today.d && r.show).sort((a, b) => a.date - b.date)
+      .filter((r) => r.date >= today.d && r.show && !cerr({ y: today.y, m: today.m, d: r.date })).sort((a, b) => a.date - b.date)
       .map((r) => ({ ...r, solo: soloShow(r.show), foto: fotoDia(venue, r.show, { y: today.y, m: today.m, d: r.date }) })) : []; // la cartelera del mes como una suma de GC (Cote, 14 dic)
-    const showHoy = showOf(data, today, venue);
+    const showHoy = hoyCerrado ? '' : showOf(data, today, venue);
     // hoy: la fecha de la noche (va en la etiqueta del GC en vivo); foto y circ: la foto del show de hoy (GC en vivo)
     return { venue, name: VENUES[venue], show: showHoy, showSolo: soloShow(showHoy), hoy: { dow: today.dow, d: today.d, m: today.m }, ...fotoNoche(venue, showHoy, today), blocks, current, next, week, month, at: g.at, error: g.error, horasRespaldo: sinHorarios(data, null) };
   }

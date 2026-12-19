@@ -1,0 +1,31 @@
+// Día cerrado en la cartelera (Cote por Duet, 19 dic: «Desde el momento que dice cerrado, no hay que mostrar esa información,
+// pues. Hay que arreglarlo porque si pone cartelera va a empezar a mostrar como que el local estuviera abierto»): el 24 y el 25
+// de diciembre (cerrados en Programación) salen solo como «CERRADO», sin horarios ni show, en todos los locales.
+const { test, after } = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('http');
+const { startServer } = require('../helpers');
+
+let resp = {};
+const mock = http.createServer((req, res) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(resp)); });
+let srv;
+after(async () => { if (srv) await srv.stop(); mock.close(); });
+const horarios = [{ dia: 'JUEVES', hora: '19:00', actividad: 'Música y videos' }, { dia: 'VIERNES', hora: '19:00', actividad: 'Música y videos' }, { dia: 'SABADO', hora: '21:00', actividad: 'Show' }];
+
+test('el 24 y el 25 de diciembre salen solo como CERRADO: sin horarios, sin show y fuera de la cartelera del mes', async () => {
+  await new Promise((r) => mock.listen(0, r));
+  resp = { pestana: 'DICIEMBRE26 MASTER TOTAL', horarios, cartelera: [{ dia: 'JUEVES 24', show: 'SHOW DE NAVIDAD' }, { dia: 'SABADO 26', show: 'DOBLE DE LUIS MIGUEL' }] };
+  srv = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2026-12-22T15:00:00-03:00' } });
+  for (const v of ['kennedy', 'tobalaba', 'frida']) {
+    const c = await srv.ok('GET', `/api/light/cartelera?local=${v}`);
+    const dia = (n) => c.week.find((d) => d.date === n && d.month === 12);
+    const d25 = dia(25);
+    assert.ok(d25, `${v}: el 25 aparece`);
+    assert.equal(d25.cerrado, true); assert.equal(d25.show, 'CERRADO'); assert.deepEqual(d25.hours, []); assert.equal(d25.foto, '');
+    assert.ok(!c.month.some((m) => m.date === 24 || m.date === 25), `${v}: el 24 y el 25 no salen en la cartelera del mes`);
+    const d26 = dia(26); assert.ok(d26 && !d26.cerrado && d26.hours.length, `${v}: el 26 sigue normal`);
+  }
+  const k = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
+  const d24 = k.week.find((d) => d.date === 24 && d.month === 12);
+  assert.equal(d24.show, 'CERRADO'); assert.deepEqual(d24.hours, []); // aunque la GLOSA traiga show y horarios ese día
+});

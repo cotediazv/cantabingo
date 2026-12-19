@@ -1236,7 +1236,25 @@ const fondoAuto = () => {
   }
 };
 let agendaApi = null; // horas de respaldo de la sala light (la cartelera pegada), orden 9 de Code 0, 28 nov
-lightApi = require('./light.js')({ horasRespaldo: (v, dow) => (agendaApi ? agendaApi.horasDe(v, dow) : []), app, db, save, requireAdmin, requireLocal, fail, karaoke, insta, aviso, salaDe, salaManda, fondoDe, fondoVid, alCambiar: () => { for (const s of Object.values(db.sessions)) broadcast(s); }, reloj: () => ahora(), progShow: (v, n) => prog.showDe(n.y, n.m, n.d, { kennedy: 'MK', frida: 'FRIDA', tobalaba: 'TOB' }[v]) });
+// Días cerrados de cada local según Programación (Cote por Duet, 19 dic: «Desde el momento que dice cerrado, no hay que mostrar
+// esa información»): se leen de su tablero de la tele (/api/prog/tv/datos, las 4 semanas desde este lunes), sin tocar
+// programacion.js. Fuera de esas 4 semanas o si no se pudo leer, valen los cerrados fijos de Programación (24 y 25 de diciembre, 31 de diciembre, 1 de enero).
+const PROG_COD = { kennedy: 'MK', frida: 'FRIDA', tobalaba: 'TOB' };
+const progCerr = { at: 0, ok: false, set: new Set(), busy: false };
+const progCerrLee = () => {
+  if (progCerr.busy || Date.now() - progCerr.at < 60e3) return; progCerr.busy = true; progCerr.at = Date.now();
+  const port = httpServer && httpServer.address() ? httpServer.address().port : PORT;
+  fetch(`http://127.0.0.1:${port}/api/prog/tv/datos`).then((r) => (r.ok ? r.json() : null)).then((d) => {
+    if (d && Array.isArray(d.dias) && d.dias.length) { const set = new Set(); for (const x of d.dias) { if (x.cerrado) set.add(`*|${x.fecha}`); /* el día entero cerrado vale para todos los locales */ for (const l of x.locales || []) if (l.cerrado) set.add(`${l.local}|${x.fecha}`); } progCerr.set = set; progCerr.desde = d.dias[0].fecha; progCerr.hasta = d.dias[d.dias.length - 1].fecha; progCerr.ok = true; }
+  }).catch(() => {}).then(() => { progCerr.busy = false; });
+};
+const progCerrado = (v, n) => {
+  progCerrLee();
+  const f = `${n.y}-${String(n.m).padStart(2, '0')}-${String(n.d).padStart(2, '0')}`;
+  if (progCerr.ok && f >= progCerr.desde && f <= progCerr.hasta) return progCerr.set.has(`${PROG_COD[v]}|${f}`) || progCerr.set.has(`*|${f}`);
+  return ['24-12', '25-12', '31-12', '1-1'].includes(`${n.d}-${n.m}`);
+};
+lightApi = require('./light.js')({ horasRespaldo: (v, dow) => (agendaApi ? agendaApi.horasDe(v, dow) : []), app, db, save, requireAdmin, requireLocal, fail, karaoke, insta, aviso, salaDe, salaManda, fondoDe, fondoVid, alCambiar: () => { for (const s of Object.values(db.sessions)) broadcast(s); }, reloj: () => ahora(), progShow: (v, n) => prog.showDe(n.y, n.m, n.d, { kennedy: 'MK', frida: 'FRIDA', tobalaba: 'TOB' }[v]), cerradoDe: (v, n) => progCerrado(v, n) });
 setTimeout(fondoAuto, 2000); setInterval(fondoAuto, 20e3);
 // «El último en pie», versión de prueba (pedido de Cote, 23 nov)
 require('./enpie.js')({ placeOf, roscoBusy: () => roscoLock('enpie'), app, db, save, requireAdmin, fail, setStage, festejo,
