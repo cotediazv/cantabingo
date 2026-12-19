@@ -3532,9 +3532,9 @@ function showRitmo(G, a){
     out.push(capa('pared', N(16).map(k => pasoColor(grupos(pared, tono(k)), grupos(pared, 100))), 4, 0.5));
     out.push(capa('pulso', N(8).map(k => pasoColor(grupos(mini, tono(k + 1)), grupos(mini, 100))), 4, 0.5));
     out.push(capa('mov', N(8).map(() => pasoPos(djMiniSuave())), 4, 0.8));
-    out.push({ ...capa('cabezas', [pasoPos(posCabEscena())], 0, 0), seg: 60 });
-    out.push(capa('blanco', [pasoColor(blanco(cabs), grupos(cabs, 100)), pasoColor(blanco(cabs), grupos(cabs, 45))], 32, 0.6));
-    return out.map(c => ({ ...c, libre: true }));
+    out.push({ ...capa('cabezas', [pasoPos(solo(posCabEscena(), c12))], 0, 0), seg: 60 });
+    out.push(capa('blanco', [pasoColor(blanco(c12), grupos(c12, 100)), pasoColor(blanco(c12), grupos(c12, 45))], 32, 0.6));
+    return out.concat(cab3Techo(c3)).map(c => ({ ...c, libre: true }));
   }
   if (a < 6){
     const pat = a === 4 ? [1, 1, 1, 0] : [1, 1, 0, 1, 1, 0, 1, 0], luz = 100; let c = 0;
@@ -3543,9 +3543,9 @@ function showRitmo(G, a){
     out.push(capa('pared', pasos, a === 4 ? 2 : 1, a === 4 ? 0.35 : 0.2));
     out.push(capa('pulso', N(8).map(k => pasoColor(grupos(mini, tono(k + 1)), grupos(mini, 100))), 2, 0.4));
     out.push(capa('mov', N(8).map(() => pasoPos(a === 5 ? grupos(mini, posMini()) : djMiniSuave())), 2, 0.6));
-    out.push({ ...capa('cabezas', [pasoPos(posCabEscena())], 0, 0), seg: 60 });
-    out.push(capa('blanco', [pasoColor(blanco(cabs), grupos(cabs, 100)), pasoColor(blanco(cabs), grupos(cabs, 45))], 32, 0.6));
-    return out.map(c => ({ ...c, libre: true }));
+    out.push({ ...capa('cabezas', [pasoPos(solo(posCabEscena(), c12))], 0, 0), seg: 60 });
+    out.push(capa('blanco', [pasoColor(blanco(c12), grupos(c12, 100)), pasoColor(blanco(c12), grupos(c12, 45))], 32, 0.6));
+    return out.concat(cab3Techo(c3)).map(c => ({ ...c, libre: true }));
   }
   /* Show fuerte (Cote, 19 dic, en pleno show de Kennedy: «cambios bruscos de color, rítmicamente… tiene que estar en cero el
      fundido»; «cambien… en colores opuestos, con diseños increíbles»; «las mini cabezas… mover por todo el escenario, pintar el
@@ -3554,22 +3554,37 @@ function showRitmo(G, a){
      64 tiempos: cada tiempo el piso y el fondo cruzan dos colores opuestos de la gama, sin fundido; cada compás, otro par. Los
      últimos 2 compases (la parte más fuerte) la pared prende y apaga al doble del pulso. Va en pasos de medio tiempo («-x2»:
      el Dell lo deja ir a ese ritmo solo en esta capa). */
-  const hue = ([r, g, b]) => { const M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m; if (!d) return 0;
-    const h = M === r ? ((g - b) / d) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; return (h * 60 + 360) % 360; };
-  const opuesto = j => { let mejor = j, dm = -1; G.t.forEach((t, i) => { const x = Math.abs(hue(t) - hue(G.t[j])), d = Math.min(x, 360 - x); if (d > dm){ dm = d; mejor = i; } }); return mejor; };
+  /* Colores de Cote (19 dic, en vivo): «los colores rojos con un poco de azul entre medio», «el morado se ve espectacular»,
+     «el rojo con algunos rayos amarillos»; «azules intensos»; «si tú le pones blanco al fondo, se ve horrible»; «el verde no, por
+     ningún motivo»; «si la iluminas toda igual… da un efecto como que la pared crece»; «todos los colores al máximo». Por eso el
+     Show fuerte usa sus propios colores (no los de la gama), a plena intensidad, y la mayor parte del tiempo la pared va pareja. */
+  const AZ = sfColor('azul', [0, 0, 255, 0]), RO = sfColor('rojo', [255, 0, 0, 0]), MO = sfColor('morado', [140, 0, 255, 0]), AM = sfColor('amarillo', [255, 150, 0, 0]);
+  // por compás: [color del tiempo par, color del tiempo impar, mini cabezas, pared partida (abajo/arriba cruzados)]
+  const BARRAS = [[AZ, RO, RO, false], [MO, AZ, AZ, false], [RO, AZ, MO, true], [RO, RO, AM, false]];
   const abajo = pared.filter(id => djAbajo().includes(id)), arriba = pared.filter(id => !abajo.includes(id));
   const CLIMAX = 56, pasos = [];
   for (let k = 0; k < 64; k++){
-    const j = Math.floor(k / 4) % T.length, jo = opuesto(j), x = k % 2 ? T[jo] : T[j], y = k % 2 ? T[j] : T[jo];
-    for (let h = 0; h < 2; h++){ const prende = k < CLIMAX || h === 0;
-      pasos.push(pasoColor({ ...grupos(abajo, prende ? x : null), ...grupos(arriba, prende ? y : null), ...grupos(mini, y) }, { ...grupos(pared, 100), ...grupos(mini, 100) })); }
+    const [p0, p1, m, partida] = BARRAS[Math.floor(k / 4) % 4], x = k % 2 ? p1 : p0, y = partida ? (k % 2 ? p0 : p1) : x;
+    const xm = m === AM ? (k % 2 ? AM : RO) : m;                      // rojo con rayos amarillos: las mini alternan amarillo y rojo
+    for (let h = 0; h < 2; h++){ const prende = k < CLIMAX || h === 0, cx = k >= CLIMAX ? (k % 2 ? RO : AZ) : x, cy = k >= CLIMAX ? cx : y;
+      pasos.push(pasoColor({ ...grupos(abajo, prende ? cx : null), ...grupos(arriba, prende ? cy : null), ...grupos(mini, k >= CLIMAX ? (k % 2 ? AZ : RO) : xm) }, { ...grupos(pared, 100), ...grupos(mini, 100) })); }
   }
   out.push(capa('pared-x2', pasos, 0.5, 0));
   const techo = k => { const o = {}; mini.forEach((id, i) => o[id] = { pan: Math.round(30 + ((k * 37 + i * 90) % 200)), tilt: 5 }); return o; };
   out.push(capa('mov', N(32).map(k => pasoPos(Math.floor(k / 4) % 2 ? techo(k) : grupos(mini, posMini()))), 2, 0.6));   // escenario y techo
-  const salon = N(8).map(() => posCab('salon'));
-  out.push(capa('cabezas', N(64).map(k => pasoPos({ ...solo(posCabEscena(), c12), ...solo(salon[(k >= CLIMAX ? k : k >> 1) % 8], c3) })), 1, 0.5));
-  out.push({ ...capa('blanco', [pasoColor(blanco(cabs), grupos(cabs, 100))], 0, 0), seg: 60 });
+  out.push({ ...capa('cabezas', [pasoPos(solo(posCabEscena(), c12))], 0, 0), seg: 60 });
+  out.push({ ...capa('blanco', [pasoColor(blanco(c12), grupos(c12, 100))], 0, 0), seg: 60 });
+  return out.concat(cab3Techo(c3)).map(c => ({ ...c, libre: true }));
+}
+/* Cabeza 3 en los Show (Cote, 19 dic): «que ilumine el techo siempre, que dé colores azules, rojos solamente»; cuando alguien baja
+   al salón y el DJ la sigue con el dedo, el panel la toma y apunta al punto (lo de siempre). Azul y rojo, al máximo, cada compás. */
+function sfColor(n, [r, g, b, w]){ const nom = 'sf_' + n;
+  if (conf && conf.colores && !conf.colores[nom]){ conf.colores[nom] = { r, g, b, w }; COLOR_CSS[nom] = gamaCss([r, g, b, w]); }
+  return nom; }
+function cab3Techo(c3){
+  if (!c3.length) return [];
+  const az = sfColor('azul', [0, 0, 255, 0]), ro = sfColor('rojo', [255, 0, 0, 0]);
+  return [capa('techo3', caminoTecho(c3, 16), 1, 1), capa('color3', N(2).map(k => pasoColor(grupos(c3, k ? ro : az), grupos(c3, 100))), 4, 0)];
   return out.map(c => ({ ...c, libre: true }));
 }
 // Donde quedan las cabezas grandes cuando la escena no las mueve: la 1 y la 2 a la cara de quien canta, la 3 mirando la tarima
