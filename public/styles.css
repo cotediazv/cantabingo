@@ -4793,3 +4793,24 @@ html.pcr-bat #pcr-bat { display: block; position: fixed; top: 0; right: 0; botto
 #pcr-bat i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: var(--team); box-shadow: 0 -6px 24px var(--team); transition: height .25s linear; }
 #pcr-bat b { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 1.15rem; font-weight: 900; color: #fff; text-shadow: 0 2px 6px rgba(0, 0, 0, .7); }
 .pcr-starfx-full { position: fixed; z-index: 50; background: rgba(0, 0, 0, .35); }
+
+/* Grand Prix (Cote por Duet, 19 dic): el celular del piloto es un volante, acostado, con la vista desde la cabina a toda la
+   pantalla; abajo a la izquierda FRENO y abajo a la derecha ACELERA (toda la mitad de cada lado sirve para apretar) */
+html.gp-on, html.gp-on body { overflow: hidden; background: #0b1026; }
+.gp-drive { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 60; background: #0b1026; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overflow: hidden; }
+.gp-drive canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
+.gp-hud { position: absolute; top: 8px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.7); pointer-events: none; }
+.gp-hud > b { font-size: 26px; font-weight: 900; background: rgba(0,0,0,.45); border-radius: 10px; padding: 2px 10px; }
+.gp-hud p { margin: 0; text-align: center; line-height: 1; }
+.gp-hud p b { display: block; font-size: 46px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.gp-hud p small { font-size: 14px; opacity: .85; }
+.gp-cd { position: absolute; top: 34%; left: 0; right: 0; margin: 0; text-align: center; color: #fff; font-size: 64px; font-weight: 900; text-shadow: 0 3px 12px rgba(0,0,0,.8); pointer-events: none; }
+.gp-wheel { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.55); color: #fff; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 5px 12px; font-size: 12px; max-width: 44%; white-space: normal; }
+.gp-ped { position: absolute; bottom: 14px; width: 26%; height: 38%; border-radius: 22px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; letter-spacing: .04em; color: #fff; pointer-events: none; opacity: .72; border: 3px solid rgba(255,255,255,.6); }
+.gp-ped.gp-br { left: 14px; background: rgba(216,38,45,.55); }
+.gp-ped.gp-th { right: 14px; background: rgba(34,170,90,.55); }
+.gp-drive.gp-br .gp-ped.gp-br, .gp-drive.gp-th .gp-ped.gp-th { opacity: 1; transform: scale(.96); border-color: #fff; }
+.gp-drive.gp-br .gp-ped.gp-br { background: rgba(216,38,45,.9); }
+.gp-drive.gp-th .gp-ped.gp-th { background: rgba(34,170,90,.9); }
+.gp-rot { display: none; position: absolute; top: 46%; left: 10%; right: 10%; margin: 0; text-align: center; color: #fff; background: rgba(0,0,0,.6); border-radius: 14px; padding: 10px; font-size: 18px; pointer-events: none; }
+@media (orientation: portrait) { .gp-rot { display: block; } .gp-ped { height: 26%; width: 40%; } .gp-cd { top: 26%; } }

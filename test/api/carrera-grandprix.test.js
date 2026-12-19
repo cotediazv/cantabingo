@@ -1,0 +1,58 @@
+// Grand Prix (Cote por Duet, 19 dic: «que pudieran manejar como que su teléfono fuera un volante»; «con la derecha acelera y
+// con la izquierda frena… teléfono acostado»; «Ese juego de este se llama Grand Prix»): el mismo juego en modo 'gp', donde el
+// celular del piloto manda acelerador, freno y choques, y el servidor calcula su velocidad.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const { startServer } = require('../helpers');
+const { gpStep } = require('../../carrera.js');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const C = { gpVmax: 16, gpAcel: 4, gpFreno: 12, gpRoce: 1.5 };
+
+test('La velocidad del Grand Prix: acelera hasta el tope, frena fuerte, sin acelerar se va frenando y fuera de la pista no pasa de la mitad', () => {
+  let v = 0; let d = 0; for (let i = 0; i < 100; i++) { const r = gpStep(v, 1, 0, 0, 100, C); v = r.v; d += r.d; }
+  assert.ok(v > 15 && v <= 16, `a fondo 10 s: ${v.toFixed(1)}`); assert.ok(d > 80 && d < 130, `avanzó ${d.toFixed(0)} toques`);
+  assert.ok(gpStep(16, 0, 1, 0, 1000, C).v < 4, 'frenar 1 s baja casi todo');
+  const co = gpStep(16, 0, 0, 0, 1000, C).v; assert.ok(co > 14 && co < 15, `sin acelerar baja de a poco (${co})`);
+  assert.ok(gpStep(16, 1, 0, 1, 2000, C).v <= 8, 'fuera de la pista, a la mitad');
+});
+
+test('El piloto maneja: con el acelerador avanza, el choque le quita velocidad y la pantalla muestra km/h', async () => {
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
+  try {
+    const { sid } = await srv.openRoom({ theme: 'kennedy', count: 12 });
+    const ps = []; for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FELI', 'GABI', 'HUGO']) ps.push(await srv.join(sid, n, 'PRUEBA'));
+    const conns = ps.map((p) => srv.sse(`/api/sessions/${sid}/events?token=${p.token}`)); await Promise.all(conns.map((c) => c.next()));
+    const host = (action, extra = {}) => srv.admin.post('/api/carrera/host', { action, ...extra });
+    await host('new'); let st = await host('cfg', { cfg: { apuestaSeg: 0, metaToques: 400, modo: 'gp' } });
+    assert.equal(st.cfg.modo, 'gp');
+    st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
+    const [a, b] = st.horses.map((h) => h.token);
+    const pub = await srv.ok('GET', `/api/carrera?token=${a}`); assert.equal(pub.cfg.modo, 'gp', 'el celular sabe que es Grand Prix');
+    st = await host('open'); st = await host('go'); await wait(Math.max(0, st.run.start - st.now) + 50);
+    let r = await srv.ok('POST', '/api/carrera/drive', { sid, token: a, th: 1, br: 0, hit: 0 }); assert.equal(r.ok, true);
+    for (let i = 0; i < 15; i++) { await wait(100); r = await srv.ok('POST', '/api/carrera/drive', { sid, token: a, th: 1, br: 0, hit: 0 }); }
+    assert.ok(r.v > 4, `acelera: ${r.v}`); assert.ok(r.d > 2, `avanza: ${r.d}`); assert.equal(r.o.length, 4, 'trae los otros 4 autos');
+    const fast = r.v;
+    r = await srv.ok('POST', '/api/carrera/drive', { sid, token: a, th: 1, br: 0, hit: 1 }); assert.ok(r.v < fast * 0.7, `el choque le quita velocidad: ${r.v}`);
+    r = await srv.ok('POST', '/api/carrera/drive', { sid, token: a, th: 1, br: 0, hit: 1 }); assert.ok(r.v > 0, 'el mismo choque no cuenta dos veces');
+    const quiet = await srv.ok('POST', '/api/carrera/drive', { sid, token: b, th: 0, br: 0, hit: 0 }); assert.equal(quiet.v, 0, 'el que no acelera no avanza (no hay velocidad base)');
+    const fan = ps.find((p) => !st.horses.some((h) => h.token === p.token));
+    const nf = await srv.ok('POST', '/api/carrera/drive', { sid, token: fan.token, th: 1 }); assert.equal(nf.ok, false, 'el público no maneja');
+    const hs = (await srv.ok('GET', `/api/carrera?token=${a}`)).horses; const ha = hs.find((h) => h.token === undefined && h.kmh > 0);
+    assert.ok(ha, 'la tarjeta del piloto trae su velocidad en km/h');
+    const me = (await srv.ok('GET', `/api/carrera?token=${a}`)).me; assert.equal(me.rider.gp.hit, 1, 'si recarga la página, sigue con sus choques');
+    // el modo de toques no acepta el volante
+    for (const c of conns) await c.close();
+  } finally { await srv.stop(); }
+});
+
+test('El celular del piloto del Grand Prix: volante, pedales en las esquinas de abajo y vista desde la cabina', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  assert.match(src, /\/api\/carrera\/drive/); assert.match(src, /devicemotion/); assert.match(src, /requestPermission/);
+  assert.match(src, /gp-ped gp-br">FRENO/); assert.match(src, /gp-ped gp-th">ACELERA/);
+  assert.match(src, /'Grand Prix'/); assert.match(src, /el peralte/);
+  const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
+  assert.match(css, /\.gp-ped\.gp-br \{ left: 14px/); assert.match(css, /\.gp-ped\.gp-th \{ right: 14px/);
+});
