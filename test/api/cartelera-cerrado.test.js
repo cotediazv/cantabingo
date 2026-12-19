@@ -29,3 +29,12 @@ test('el 24 y el 25 de diciembre salen solo como CERRADO: sin horarios, sin show
   const d24 = k.week.find((d) => d.date === 24 && d.month === 12);
   assert.equal(d24.show, 'CERRADO'); assert.deepEqual(d24.hours, []); // aunque la GLOSA traiga show y horarios ese día
 });
+
+// Cote por Duet, 19 dic: «En la info general, cuando dice, por ejemplo, el show de hoy, debería aparecer el GC con el artista,
+// con la foto»: en la rotación de «Información», el «Show de hoy» sale con el GC en vivo del show (gvHTML), como en «Show»
+test('Información: el «Show de hoy» sale con el GC del show (artista y foto)', () => {
+  const ui = require('fs').readFileSync(require('path').join(__dirname, '../../public/light-ui.js'), 'utf8');
+  const i = ui.indexOf("} else if (stage === 'info') {"); const f = ui.indexOf("} else if (stage === 'cartelera') {");
+  assert.ok(i > 0 && f > i);
+  assert.match(ui.slice(i, f), /if \(title === '⭐ Show de hoy' && t2on\(\)\) \{\s+\/\/[^\n]*\n[^\n]*\n\s+box\.innerHTML = gvHTML\(c, st\.venue\);/);
+});

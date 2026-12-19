@@ -64,3 +64,8 @@
 - Un día cerrado en Programación (el local cerrado ese día, o el día entero, como el 24 y 25 de diciembre, el 31 y el 1 de enero) sale en la cartelera de la semana solo como **«CERRADO»**: sin horarios, sin show y sin foto; no cuenta entre los 6 días con actividades, y no sale en la cartelera del mes. Vale para todos los locales y todas las pantallas que leen `/api/light/cartelera` (GC Light, pantallas de los locales, vertical, página web).
 - Cómo: `server.js` (`progCerrado`) lee los cerrados del tablero de Programación (`/api/prog/tv/datos`, las 4 semanas desde este lunes), sin tocar `programacion.js`; fuera de esas semanas, o si no se pudo leer, valen los cerrados fijos (24-12, 25-12, 31-12, 1-1). `light.js` (`cerradoDe`) los aplica.
 - Prueba: `test/api/cartelera-cerrado.test.js`.
+
+## «Información»: el show de hoy con su GC (19 dic)
+
+- Cote por Duet: «En la info general, cuando dice, por ejemplo, el show de hoy, debería aparecer el GC con el artista, con la foto.»
+- En la rotación de «Información» del GC Light, cuando le toca a «⭐ Show de hoy», sale el GC en vivo del show (`gvHTML`, el mismo de «Show» y de krbstage.cl/flyers/gc): artista, foto, fecha y logo del local. Con el diseño antiguo sigue el texto.
