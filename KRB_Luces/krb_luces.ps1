@@ -711,15 +711,15 @@ namespace KRB {
        Dell, mande lo que mande el panel, una gama o un aparato viejo. Los momentos de los juegos quedan exentos (SinJuego = false).
        - Mini cabezas (dimmer_pleno): su master va en 0 o 255; entre medio hacen estrobo.
        - Sin verde: en cada foco RGB el verde nunca pasa al mayor entre rojo y azul.
-       - Previa y Show: frontales en blanco calido pleno; cabezas en blanco calido (salvo las tomadas); la 1 y la 2 prendidas.
+       - Previa y Show: frontales en blanco calido pleno; cabezas en blanco calido (salvo las tomadas; en el Show la 3 libre de color); la 1 y la 2 prendidas.
        - Estroboscopica solo con su boton: ningun efecto (salvo dj-estrobo) cambia de paso en menos de MinPaso segundos.
        Los canales salen de luces.json (CargarCandados, al arrancar). */
-    public static int[] PlenoC = new int[0], RgbC = new int[0], FrenteC = new int[0], FrenteV = new int[0], CabC = new int[0], CabV = new int[0], CaraC = new int[0];
+    public static int[] PlenoC = new int[0], RgbC = new int[0], FrenteC = new int[0], FrenteV = new int[0], CabC = new int[0], CabV = new int[0], Cab3C = new int[0], Cab3V = new int[0], CaraC = new int[0];
     public static volatile string Modo = "";                     // "Previa" o "Show" (fuera de los juegos y sin Apagar); "" = sin candado de frente
     public static HashSet<int> TomadasCh = new HashSet<int>();
     public static double MinPaso = 0.35;
     public static string CargarCandados(string grupos, string seguir, string blanco) {
-      List<int> fc = new List<int>(), fv = new List<int>(), pc = new List<int>(), rc = new List<int>(), frc = new List<int>(), frv = new List<int>(), cc = new List<int>(), cv = new List<int>(), ca = new List<int>();
+      List<int> fc = new List<int>(), fv = new List<int>(), pc = new List<int>(), rc = new List<int>(), frc = new List<int>(), frv = new List<int>(), cc = new List<int>(), cv = new List<int>(), ca = new List<int>(), c3c = new List<int>(), c3v = new List<int>();
       int[] bl = new int[] { 255, 140, 60, 255 };
       try { string[] b = blanco.Split(','); if (b.Length >= 4) for (int k = 0; k < 4; k++) bl[k] = int.Parse(b[k].Trim()); } catch {}
       List<string> seg = new List<string>(); foreach (string x in (seguir ?? "").Split(',')) if (x.Trim() != "") seg.Add(x.Trim());
@@ -738,12 +738,13 @@ namespace KRB {
         }
         int si = seg.IndexOf(id);
         if (si >= 0) {
-          for (int k = 0; k < 4; k++) if (ch.ContainsKey(col[k])) { cc.Add(b0 + ch[col[k]]); cv.Add(bl[k]); }
+          // en el Show la 3 queda libre de color: va al techo en azul y rojo (Cote, 19 dic: «que ilumine el techo siempre… azules, rojos»)
+          for (int k = 0; k < 4; k++) if (ch.ContainsKey(col[k])) { if (si < 2) { cc.Add(b0 + ch[col[k]]); cv.Add(bl[k]); } else { c3c.Add(b0 + ch[col[k]]); c3v.Add(bl[k]); } }
           if (si < 2 && ch.ContainsKey("dimmer")) ca.Add(b0 + ch["dimmer"]);
         }
       }
-      lock (L) { FijoCh = fc.ToArray(); FijoV = fv.ToArray(); PlenoC = pc.ToArray(); RgbC = rc.ToArray(); FrenteC = frc.ToArray(); FrenteV = frv.ToArray(); CabC = cc.ToArray(); CabV = cv.ToArray(); CaraC = ca.ToArray(); }
-      return "fijos " + fc.Count + ", masters plenos " + pc.Count + ", focos RGB " + (rc.Count / 3) + ", frente " + frc.Count + ", cabezas " + cc.Count + ", cara " + ca.Count;
+      lock (L) { FijoCh = fc.ToArray(); FijoV = fv.ToArray(); PlenoC = pc.ToArray(); RgbC = rc.ToArray(); FrenteC = frc.ToArray(); FrenteV = frv.ToArray(); CabC = cc.ToArray(); CabV = cv.ToArray(); Cab3C = c3c.ToArray(); Cab3V = c3v.ToArray(); CaraC = ca.ToArray(); }
+      return "fijos " + fc.Count + ", masters plenos " + pc.Count + ", focos RGB " + (rc.Count / 3) + ", frente " + frc.Count + ", cabezas " + (cc.Count + c3c.Count) + ", cara " + ca.Count;
     }
     static void Candados(byte[] frame) {
       int[] fc = FijoCh, fv = FijoV; for (int k = 0; k < fc.Length && k < fv.Length; k++) { int c = fc[k]; if (c >= 1 && c <= 512) frame[c] = (byte)Math.Max(0, Math.Min(255, fv[k])); }
@@ -755,6 +756,7 @@ namespace KRB {
       HashSet<int> tom = TomadasCh;
       int[] frc = FrenteC, frv = FrenteV; for (int k = 0; k < frc.Length && k < frv.Length; k++) { int c = frc[k]; if (c >= 1 && c <= 512) frame[c] = (byte)frv[k]; }
       int[] cc = CabC, cv = CabV; for (int k = 0; k < cc.Length && k < cv.Length; k++) { int c = cc[k]; if (c >= 1 && c <= 512 && !tom.Contains(c)) frame[c] = (byte)cv[k]; }
+      if (modo == "Previa") { int[] c3 = Cab3C, v3 = Cab3V; for (int k = 0; k < c3.Length && k < v3.Length; k++) { int c = c3[k]; if (c >= 1 && c <= 512 && !tom.Contains(c)) frame[c] = (byte)v3[k]; } }
       int[] ca = CaraC; for (int k = 0; k < ca.Length; k++) { int c = ca[k]; if (c >= 1 && c <= 512 && !tom.Contains(c)) frame[c] = 255; }
     }
     public static int[] MasterCh = new int[0];                 // canales de intensidad (dimmer, o los colores si no hay dimmer)

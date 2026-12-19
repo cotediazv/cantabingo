@@ -97,7 +97,8 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
     }
     if (o.frente){
       FRENTE.forEach(([c, val]) => { if (s.some(q => v(q[1], c) !== val)) mal.push(`frontales ${nombreCh[c]} no es blanco cálido pleno (${v(ult, c)} en vez de ${val})`); });
-      CABCOL.forEach(([c, val, id]) => { if ((o.tomadas || []).includes(c)) return; if (s.some(q => v(q[1], c) !== val)) mal.push(`${nombreCh[c]} no es blanco (${v(ult, c)})`); });
+      CABCOL.forEach(([c, val, id]) => { if ((o.tomadas || []).includes(c)) return; if (o.show && id === seg[2].id) return;   // Cote, 19 dic: en el Show la 3 va al techo en azul y rojo
+        if (s.some(q => v(q[1], c) !== val)) mal.push(`${nombreCh[c]} no es blanco (${v(ult, c)})`); });
       CARA.forEach(c => { if ((o.tomadas || []).includes(c)) return; if (s.some(q => v(q[1], c) !== 255)) mal.push(`${nombreCh[c]} apagado`); });
       if (o.fijasPos) (o.fijasPos === 12 ? POS12 : POS).forEach(c => { if (new Set(s.map(q => v(q[1], c))).size > 1) mal.push(`${nombreCh[c]} se mueve`); });
     }
@@ -110,7 +111,7 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   let malG = [];
   for (const e of usarG) for (let nv = 0; nv <= 7; nv++){
     await p.evaluate(([i, nv]) => { djEstado.nivel = nv; djAplicar(i); }, [e.i, nv]); await sleep(1200);
-    const r = reglas(await muestrear(RAPIDO ? 1500 : 2200), { frente: nv >= 2 && nv <= 6, fijasPos: nv === 6 ? 12 : nv >= 2 && nv <= 5 });
+    const r = reglas(await muestrear(RAPIDO ? 1500 : 2200), { frente: nv >= 2 && nv <= 6, show: nv >= 3 && nv <= 6, fijasPos: nv >= 3 && nv <= 6 ? 12 : nv === 2 });
     if (r.length) malG.push(`${e.n} nivel ${nv}: ${r.slice(0, 3).join('; ')}`);
   }
   revisa('Gamas', `${usarG.length} gamas x 8 niveles: sin estrobo, sin verde, minis plenas, canales fijos, frente y cabezas en blanco al escenario (2 a 6)`, !malG.length, malG.slice(0, 4).join(' || '));
@@ -120,7 +121,7 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   let malV = [];
   for (const e of usarV){
     const modo = await p.evaluate(i => { djEstado.nivel = 4; djAplicar(i); return djModo(DJ_ESCENAS[i]); }, e.i); await sleep(1000);
-    const r = reglas(await muestrear(1300), { frente: modo === 'Previa' || modo === 'Show' });
+    const r = reglas(await muestrear(1300), { frente: modo === 'Previa' || modo === 'Show', show: modo === 'Show' });
     if (r.length) malV.push(`${e.grupo} · ${e.n}: ${r.slice(0, 2).join('; ')}`);
   }
   revisa('Viejas', `${usarV.length} escenas de antes: sin estrobo, sin verde, minis plenas; Previa y Show con frente y cabezas en blanco`, !malV.length, malV.slice(0, 4).join(' || '));
@@ -129,7 +130,7 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   // 3c. Automático encendido
   await p.evaluate(i => { djEstado.nivel = 4; djAplicar(i); }, gi('Hielo')); await sleep(800);
   await p.evaluate(() => { if (!djEstado.auto) $('djAuto').onclick(); }); await sleep(1200);
-  let r = reglas(await muestrear(5000), { frente: true });
+  let r = reglas(await muestrear(5000), { frente: true, show: true });
   revisa('Auto', 'con el Automático encendido en el Show se cumplen las reglas', !r.length, r.slice(0, 3).join('; '));
   await p.evaluate(() => { if (djEstado.auto) $('djAuto').onclick(); }); await sleep(500);
 
@@ -142,7 +143,7 @@ function fin(){ filas.push('', `${n - fallas} de ${n} revisiones OK`); console.l
   await sleep(1200); let mm = await muestrear(2000);
   const s1 = seg[0], rojo = mm.s.every(q => v(q[1], ch(s1, 'r')) > 200 && v(q[1], ch(s1, 'g')) < 30 && v(q[1], ch(s1, 'w')) < 30);
   const ult1 = mm.s[mm.s.length - 1][1], rgbw1 = ['r', 'g', 'b', 'w'].map(k => v(ult1, ch(s1, k))).join(',') + ' tomados=' + TOM.join(',');
-  r = reglas(mm, { frente: true, tomadas: TOM });
+  r = reglas(mm, { frente: true, show: true, tomadas: TOM });
   revisa('Tomadas', 'en el Show, la cabeza tomada sigue roja (el candado no la pasa a blanco) y las demás reglas se cumplen', rojo && !r.length, (rojo ? '' : 'la cabeza 1 no quedó roja (' + rgbw1 + '); ') + r.slice(0, 3).join('; '));
   await p.evaluate(async () => { djSeg.activo = false; await djTomarDell(); }); await sleep(800);
 
