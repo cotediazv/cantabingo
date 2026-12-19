@@ -1841,7 +1841,8 @@
   const gpMotion = (e) => {
     const gr = e.accelerationIncludingGravity; if (!gr || gr.x == null) return;
     if (Math.sqrt(gr.x * gr.x + gr.y * gr.y) < 2.5) return; // acostado sobre la mesa: no se sabe para dónde gira
-    const a = Math.atan2(gr.x, gr.y); gpTilt.a = a; gpTilt.at = Date.now(); gpTilt.on = true; if (gpTilt.zero == null) gpTilt.zero = a;
+    const a1 = Math.atan2(gr.x, gr.y); let da = a1 - gpTilt.a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+    const a = gpTilt.on ? gpTilt.a + da * 0.35 : a1; gpTilt.a = a; gpTilt.at = Date.now(); gpTilt.on = true; if (gpTilt.zero == null) gpTilt.zero = a; // suave, sin saltos
   };
   let gpListen = false;
   const gpWheelOn = () => { // al tocar «Activar el volante» (el iPhone pide permiso con un toque)
@@ -1853,7 +1854,28 @@
   const gpSteerIn = () => {
     if (!gpTilt.on || Date.now() - gpTilt.at > 1500) return null;
     let d = gpTilt.a - gpTilt.zero; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+    // el centro quedó muy corrido (se tomó con el celular parado o de otra forma; Cote, 19 dic: «está como corrido por el lado…
+    // tengo que tenerlo súper ladeado»): si sigue más de 50° corrido por casi un segundo, ese es el nuevo centro
+    if (Math.abs(d) > 0.87) { if (!gpTilt.far) gpTilt.far = Date.now(); else if (Date.now() - gpTilt.far > 800) { gpTilt.zero = gpTilt.a; gpTilt.far = 0; d = 0; } } else gpTilt.far = 0;
     const x = d / (Math.PI / 9); return Math.abs(x) < 0.08 ? 0 : Math.max(-1, Math.min(1, x)); // ±20° = a fondo (tipo karting: poco giro basta)
+  };
+  // La vista del piloto queda fija en horizontal (Cote, 19 dic: «Cuando gire el teléfono… que quede en pantalla completa y
+  // bloqueado. Hasta que se acabe el juego»). Safari del iPhone no deja bloquear la orientación: la primera vez que el celular
+  // queda acostado se anota esa orientación y, si al girarlo para manejar el iPhone da vuelta la página, la vista se gira al
+  // revés lo mismo, así sigue igual en la mano del piloto.
+  let gpLock = null;
+  const gpAngle = () => { let a = typeof window.orientation === 'number' ? window.orientation : screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : 0; a = ((a % 360) + 360) % 360; return a; };
+  const gpOrient = (host) => {
+    const cur = gpAngle(); const land = cur === 90 || cur === 270;
+    if (gpLock == null && land) gpLock = cur;
+    const rot = gpLock == null ? 0 : (((gpLock - cur) % 360) + 360) % 360; // cuánto girar la vista (a la derecha)
+    const key = `${rot}:${innerWidth}x${innerHeight}`; if (host._gpRot === key) return rot; host._gpRot = key;
+    const st = host.style; const de = document.documentElement;
+    if (rot === 90 || rot === 270) { st.width = `${innerHeight}px`; st.height = `${innerWidth}px`; st.left = `${(innerWidth - innerHeight) / 2}px`; st.top = `${(innerHeight - innerWidth) / 2}px`; st.right = 'auto'; st.bottom = 'auto'; st.transform = `rotate(${rot}deg)`; }
+    else { st.width = ''; st.height = ''; st.left = ''; st.top = ''; st.right = ''; st.bottom = ''; st.transform = rot ? `rotate(${rot}deg)` : ''; }
+    de.classList.toggle('gp-rotd', rot === 90 || rot === 270);
+    window.scrollTo(0, 0);
+    return rot;
   };
   // Un auto de Fórmula 3 visto desde atrás (los de adelante en la pista): alerón, ruedas, motor y el color del equipo
   const gpCarBack = (ctx, x, y, w, col) => {
@@ -1965,12 +1987,15 @@
     { const h0 = ((pst && pst.horses) || []).find((h) => me0 && h.horse === me0.horse); if (h0) S.d = h0.d || 0; } // se recargó la página a mitad de carrera
     const cfg = () => (pst && pst.cfg) || { gpVmax: 16, gpAcel: 4, gpFreno: 12, gpRoce: 1.5, vueltas: 5 };
     const myH = () => (pst && pst.me && pst.me.rider ? pst.me.rider.horse : -1);
-    const size = () => { const r = host.getBoundingClientRect(); const k = Math.min(2, window.devicePixelRatio || 1); W = Math.max(1, r.width); H = Math.max(1, r.height); cv.width = Math.round(W * k); cv.height = Math.round(H * k); ctx.setTransform(k, 0, 0, k, 0, 0); };
+    const size = () => { const k = Math.min(2, window.devicePixelRatio || 1); W = Math.max(1, host.offsetWidth); H = Math.max(1, host.offsetHeight); cv.width = Math.round(W * k); cv.height = Math.round(H * k); ctx.setTransform(k, 0, 0, k, 0, 0); };
     size(); window.addEventListener('resize', size);
     // los pedales: abajo a la derecha acelera, abajo a la izquierda frena (Cote); varios dedos a la vez
     const held = new Map();
     const pedals = () => { let th = 0; let br = 0; for (const p of held.values()) { if (p === 'th') th = 1; else br = 1; } S.th = th; S.br = br; host.classList.toggle('gp-th', !!th); host.classList.toggle('gp-br', !!br); };
-    const zone = (e) => { const r = host.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width; return x > 0.5 ? 'th' : 'br'; };
+    const zone = (e) => { // la mitad derecha de la vista acelera, también con la vista girada
+      const r = host.getBoundingClientRect(); const rot = gpOrient(host); const fx = (e.clientX - r.left) / r.width; const fy = (e.clientY - r.top) / r.height;
+      const x = rot === 90 ? fy : rot === 270 ? 1 - fy : rot === 180 ? 1 - fx : fx; return x > 0.5 ? 'th' : 'br';
+    };
     host.onpointerdown = (e) => { if (e.target.closest('[data-gpc]')) return; e.preventDefault(); e.stopPropagation(); held.set(e.pointerId, zone(e)); pedals(); if (!gpListen) gpWheelOn(); };
     host.onpointermove = (e) => { if (held.has(e.pointerId)) { held.set(e.pointerId, zone(e)); pedals(); } };
     host.onpointerup = host.onpointercancel = (e) => { held.delete(e.pointerId); pedals(); };
@@ -1989,6 +2014,8 @@
       const now = Date.now(); const dt = S.lastT ? Math.min(0.05, (now - S.lastT) / 1000) : 0; S.lastT = now;
       const c = cfg(); const run = pst && pst.run; const M = (pst && pst.meta) || 750; const V = Math.max(1, Math.round(c.vueltas || 5));
       const go = run && snow() >= myStart() && !run.fin;
+      const rk = host._gpRot; gpOrient(host); if (host._gpRot !== rk) size();
+      if (go && !S.went) { S.went = true; if (gpTilt.on) gpTilt.zero = gpTilt.a; } // al largar, como lo tiene tomado es «derecho» (Cote: «corrido por el lado»)
       if (go) {
         const st1 = gpStepL(S.v, S.th, S.br, S.off, dt * 1000, c); S.v = st1.v; S.d += st1.d * S.k;
         const f = (S.d / M) * V; const kk = gpCurve(f);

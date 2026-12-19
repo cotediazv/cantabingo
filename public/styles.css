@@ -4834,3 +4834,9 @@ html.pcr-busy #kids-slot, html.pcr-busy #kids-ad, html.pcr-busy .kids-entry { di
 /* El Grand Prix (juego de prueba) se elige a mano: no sale en las pestañas «Por sorteo» ni «Por votación» */
 .games-nav.g-smode [data-gpgame], .games-nav.g-vmode [data-gpgame] { display: none; }
 .games-nav [data-gpgame] small { font-size: .7em; opacity: .75; margin-left: .3em; }
+
+/* Grand Prix: con la vista girada (el iPhone dio vuelta la página al manejar), los pedales y textos como en horizontal */
+html.gp-rotd .gp-rot { display: none !important; }
+html.gp-rotd .gp-ped { height: 38%; width: 26%; }
+html.gp-rotd .gp-cd { top: 34%; }
+.gp-drive { transform-origin: 50% 50%; }

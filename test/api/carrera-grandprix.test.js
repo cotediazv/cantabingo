@@ -82,3 +82,12 @@ test('Grand Prix: el piloto ve la cabina a toda la pantalla también antes de la
   const src = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(src, /: st\.cfg\.modo === 'gp' \? gpBody\(rider\)/); assert.match(src, /'¡Prepárate!' : pst\.run\.fin/);
 });
+
+test('Grand Prix en el iPhone: la vista queda bloqueada en horizontal y el volante se centra al largar', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  assert.match(src, /const gpOrient = \(host\)/); assert.match(src, /st\.transform = `rotate\(\$\{rot\}deg\)`/);
+  assert.match(src, /if \(go && !S\.went\) \{ S\.went = true; if \(gpTilt\.on\) gpTilt\.zero = gpTilt\.a; \}/);
+  assert.match(src, /Math\.abs\(d\) > 0\.87/);
+  const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
+  assert.match(css, /html\.gp-rotd \.gp-rot \{ display: none !important; \}/);
+});
