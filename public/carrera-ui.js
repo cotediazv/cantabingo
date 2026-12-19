@@ -1576,8 +1576,9 @@
     const qrT = setInterval(() => keepQR(box, hip.geo()), 700);
     let shell = ''; let st0 = null; let saidAt = 0; let elimKey = '';
     const snd = crSound(() => box._crCars); box._crSnd = snd;
+    const gpo = gpOnboard(box);
     const paint = (st) => {
-      st0 = st; hip.set(st); snd.set(st);
+      st0 = st; hip.set(st); snd.set(st); gpo.set(st);
       box.className = `th-${st.venue} ph-${st.phase}`;
       const rk = ranks(st);
       const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
@@ -1608,7 +1609,7 @@
     const stopCount = countdown(() => st0, box.querySelector('[data-count]'), true);
     const stopElim = elimTimer(box, () => st0);
     const stop = follow(paint);
-    return () => { stop(); stopCount(); stopElim(); hip.stop(); clearInterval(qrT); snd.stop(); document.body.classList.remove('cr-on', 'cr-tw', 'cr-tw2'); };
+    return () => { stop(); stopCount(); stopElim(); hip.stop(); clearInterval(qrT); snd.stop(); gpo.stop(); document.body.classList.remove('cr-on', 'cr-tw', 'cr-tw2'); };
   };
 
   // ---------- GC de OBS: la pista alrededor y el centro libre para la cámara ----------
@@ -1805,7 +1806,8 @@
   // (sin 3D de verdad, para que ande en cualquier celular). La pantalla grande sigue con la pista vista desde arriba.
   // Se gira el celular como un volante (el sensor de movimiento); sin sensor, el auto dobla solo y el piloto maneja la
   // velocidad: si entra muy rápido a la curva, se abre y choca contra el muro.
-  const GP_KMH = 15; const GP_GRIP = 0.72; const GP_STEER = 2.2; // fácil de manejar, tipo karting (Cote por Duet, 19 dic: «Debe ser fácil de manejar, tipo karting»): doble más y la ayuda corrige sola const GP_SEG = 0.45; const GP_N = 90;
+  const GP_KMH = 15; const GP_GRIP = 0.72; const GP_STEER = 2.2; const GP_SEG = 0.45; const GP_N = 90;
+  // (GP_GRIP y GP_STEER: fácil de manejar, tipo karting; Cote por Duet, 19 dic: «Debe ser fácil de manejar, tipo karting»)
   const gpStepL = (v, th, br, off, ms, c) => { // la misma cuenta del servidor (carrera.js, gpStep)
     let d = 0; let left = Math.max(0, ms);
     while (left > 0) {
@@ -1854,6 +1856,96 @@
     ctx.fillStyle = '#ff3b2f'; ctx.fillRect(-w * 0.04, -h * 0.28, w * 0.08, h * 0.1); // la luz de lluvia
     ctx.restore();
   };
+  // La vista desde la cabina (la del celular del piloto y el recuadro «a bordo» de la pantalla grande): S = { d, lat, steer },
+  // others = los otros autos [{ horse, d }], hs = los caballos del estado (para el color)
+  const gpScene = (ctx, W, H, S, others, hs, color, now, M, V) => {
+      const f0 = (S.d / M) * V; const kHere = gpCurve(f0);
+      ctx.save(); ctx.clearRect(0, 0, W, H);
+      // el peralte: en la curva todo se inclina (el auto va apoyado en la pared del óvalo)
+      const roll = kHere * 0.16 + S.steer * 0.02; ctx.translate(W / 2, H * 0.5); ctx.rotate(roll); ctx.translate(-W / 2, -H * 0.5);
+      const hy = H * 0.4; const X = W * 0.6; // el horizonte y el ancho de la mirada
+      const sky = ctx.createLinearGradient(0, -H * 0.3, 0, hy); sky.addColorStop(0, '#0b1026'); sky.addColorStop(1, '#3a3f6b'); ctx.fillStyle = sky; ctx.fillRect(-W, -H, W * 3, hy + H);
+      ctx.fillStyle = '#1d5a2c'; ctx.fillRect(-W, hy, W * 3, H * 2); // el pasto
+      // las tribunas al fondo, a la derecha (afuera del óvalo), con luces
+      ctx.fillStyle = '#20223a'; ctx.fillRect(-W, hy - H * 0.09, W * 3, H * 0.09);
+      for (let i = 0; i < 70; i++) { const x = ((i * 53 - f0 * 900) % (W * 2) + W * 2) % (W * 2) - W * 0.5; ctx.fillStyle = ['#e94a5a', '#f4bf5a', '#4fa3ff', '#f2f2f2'][i % 4]; ctx.fillRect(x, hy - H * 0.07 + (i % 3) * 5, 3, 3); }
+      // la pista, de lejos hacia cerca
+      let x = 0; let dx = 0; const pts = [];
+      const camX = S.lat * 0.62;
+      for (let i = 0; i <= GP_N; i++) {
+        const z = i * GP_SEG; const k = gpCurve(((S.d + z) / M) * V);
+        const sc = 1.4 / (z + 1.4); const sy = hy + (H - hy) * sc * 1.05; const sx = W / 2 + (x - camX * (1 - i / GP_N * 0.2)) * sc * X;
+        pts.push({ sx, sy, w: sc * X * 1.05, sc, z, k }); dx += k * 0.012; x -= dx; // la curva es a la izquierda: el óvalo gira siempre hacia adentro
+      }
+      for (let i = GP_N; i > 0; i--) {
+        const a = pts[i]; const b = pts[i - 1]; const odd = Math.floor((S.d + a.z) / 1.2) % 2;
+        const quad = (x1, x2, x3, x4, y1, y2, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y1); ctx.lineTo(x4, y2); ctx.lineTo(x3, y2); ctx.closePath(); ctx.fill(); };
+        quad(a.sx - a.w * 1.35, a.sx - a.w, b.sx - b.w * 1.35, b.sx - b.w, a.sy, b.sy, odd ? '#6b6e74' : '#5f6268'); // la banda de adentro (el «apron»)
+        quad(a.sx - a.w, a.sx + a.w, b.sx - b.w, b.sx + b.w, a.sy, b.sy, odd ? '#3c3f45' : '#373a40'); // el asfalto
+        quad(a.sx - a.w, a.sx - a.w * 0.93, b.sx - b.w, b.sx - b.w * 0.93, a.sy, b.sy, '#f4f1ea'); // línea blanca de adentro
+        if (odd) quad(a.sx - a.w * 0.02, a.sx + a.w * 0.02, b.sx - b.w * 0.02, b.sx + b.w * 0.02, a.sy, b.sy, 'rgba(244,241,234,.5)');
+        const wh = a.w * 0.32; // el muro de afuera, alto, con su cerca
+        ctx.fillStyle = odd ? '#d9d9de' : '#c4c4cc'; ctx.beginPath(); ctx.moveTo(a.sx + a.w, a.sy); ctx.lineTo(b.sx + b.w, b.sy); ctx.lineTo(b.sx + b.w * 1.02, b.sy - b.w * 0.32); ctx.lineTo(a.sx + a.w * 1.02, a.sy - wh); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = odd ? '#d8262d' : '#f4f1ea'; ctx.beginPath(); ctx.moveTo(a.sx + a.w * 0.93, a.sy); ctx.lineTo(b.sx + b.w * 0.93, b.sy); ctx.lineTo(b.sx + b.w, b.sy); ctx.lineTo(a.sx + a.w, a.sy); ctx.closePath(); ctx.fill(); // piano de afuera
+        if (i % 6 === 0) { ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a.sx + a.w * 1.02, a.sy - wh); ctx.lineTo(a.sx + a.w * 1.04, a.sy - wh * 2.2); ctx.stroke(); }
+        const fin = Math.floor(((S.d + a.z) / M) * V) !== Math.floor(((S.d + b.z) / M) * V); // la meta a cuadros
+        if (fin) { const n = 12; for (let j = 0; j < n; j++) { ctx.fillStyle = j % 2 ? '#111' : '#fff'; const xa = a.sx - a.w + (2 * a.w * j) / n; ctx.fillRect(xa, a.sy - 2, (2 * a.w) / n, Math.max(2, b.sy - a.sy + 2)); } }
+      }
+      // los otros autos que van adelante
+      others.map((o) => ({ o, z: o.d - S.d })).filter((q) => q.z > 1.1 && q.z < GP_N * GP_SEG).sort((a, b) => b.z - a.z).forEach((q) => {
+        const i = Math.min(GP_N - 1, Math.floor(q.z / GP_SEG)); const a = pts[i]; const b = pts[i + 1]; const t = q.z / GP_SEG - i;
+        const sx = a.sx + (b.sx - a.sx) * t; const sy = a.sy + (b.sy - a.sy) * t; const w = a.w + (b.w - a.w) * t;
+        const ln = ((q.o.horse % 5) - 2) * 0.32; const h = hs.find((x) => x.horse === q.o.horse);
+        gpCarBack(ctx, sx + ln * w, sy, w * 0.34, h ? h.color : '#ccc');
+      });
+      ctx.restore();
+      // la cabina: la nariz del auto, las ruedas delanteras y el halo (no se inclinan: van con el piloto)
+      const col = color; const cy = H; const cw = Math.min(W * 0.34, H * 0.62);
+      ctx.fillStyle = '#0d0d10'; const wob = Math.sin(now / 40) * (S.v > 1 ? 1 : 0);
+      void wob;
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(W / 2 - cw * 0.14, cy - cw * 0.62); ctx.lineTo(W / 2 + cw * 0.14, cy - cw * 0.62); ctx.lineTo(W / 2 + cw * 0.5, cy); ctx.lineTo(W / 2 - cw * 0.5, cy); ctx.closePath(); ctx.fill(); // la nariz
+      ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(W / 2 - cw * 0.02, cy - cw * 0.6, cw * 0.04, cw * 0.6);
+      ctx.strokeStyle = '#121216'; ctx.lineWidth = Math.max(6, cw * 0.06); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(W / 2 - cw * 0.9, cy - cw * 0.2); ctx.quadraticCurveTo(W / 2, cy - cw * 1.2, W / 2 + cw * 0.9, cy - cw * 0.2); ctx.stroke(); // el halo
+      ctx.beginPath(); ctx.moveTo(W / 2, cy - cw * 0.7); ctx.lineTo(W / 2, cy - cw * 0.45); ctx.stroke();
+      // el volante, que gira con el celular
+      ctx.save(); ctx.translate(W / 2, cy - cw * 0.08); ctx.rotate(-S.steer * 0.9); ctx.fillStyle = '#1a1a1e'; ctx.fillRect(-cw * 0.36, -cw * 0.1, cw * 0.72, cw * 0.2); ctx.fillStyle = col; ctx.fillRect(-cw * 0.05, -cw * 0.1, cw * 0.1, cw * 0.06); ctx.restore();
+  };
+  // La vista a bordo del que va primero, en un recuadro arriba a la derecha de la pantalla grande (Cote por Duet, 19 dic:
+  // «¿Será posible que haya en algún lugar de la pantalla, arriba, a la derecha o algo así, que se vaya viendo el onboard del
+  // primer lugar?»): la misma cabina del celular del piloto, que cambia sola al auto del nuevo líder, con su nombre y color.
+  // Solo en el Grand Prix y mientras corren.
+  const gpOnboard = (box) => {
+    const el = document.createElement('div'); el.className = 'gp-ob'; el.hidden = true;
+    el.innerHTML = '<canvas></canvas><p><i></i><b data-gpobn></b><small data-gpobk></small></p>'; box.appendChild(el);
+    const cv = el.querySelector('canvas'); const ctx = cv.getContext('2d'); let W = 0; let H = 0; let raf = 0; let alive1 = true;
+    let st = null; let at = 0; const sd = {}; let lead = -1; let leadAt = 0; let S = { d: 0, lat: 0, steer: 0, v: 0 };
+    const size = () => { const r = el.getBoundingClientRect(); const k = Math.min(2, window.devicePixelRatio || 1); if (r.width < 2) return; W = r.width; H = r.height; cv.width = Math.round(W * k); cv.height = Math.round(H * k); ctx.setTransform(k, 0, 0, k, 0, 0); };
+    const on = () => !!(st && st.cfg && st.cfg.modo === 'gp' && st.phase === 'race' && st.run);
+    const est = (h, now) => h.d + (h.v || 0) * Math.min(1, (now - at) / 1000); // entre dos lecturas, sigue con su velocidad
+    const frame = () => {
+      if (!alive1) return; raf = requestAnimationFrame(frame);
+      if (!on()) { if (!el.hidden) el.hidden = true; return; }
+      if (el.hidden) { el.hidden = false; size(); }
+      if (!W) size(); if (!W) return;
+      const now = Date.now(); const hs = st.horses.filter((h) => !h.out);
+      const c = st.cfg; const M = st.meta || c.metaToques || 750; const V = Math.max(1, Math.round(c.vueltas || 5));
+      hs.forEach((h) => { const e = est(h, now); sd[h.horse] = sd[h.horse] == null ? e : sd[h.horse] + (e - sd[h.horse]) * 0.25; });
+      let best = null; hs.forEach((h) => { if (!best || sd[h.horse] > sd[best.horse]) best = h; });
+      if (!best) return;
+      if (best.horse !== lead && (lead < 0 || now - leadAt > 1500 || !hs.some((h) => h.horse === lead))) { lead = best.horse; leadAt = now; } // no salta de un auto a otro a cada rato
+      const L = hs.find((h) => h.horse === lead) || best;
+      const k = gpCurve((sd[L.horse] / M) * V);
+      S = { d: sd[L.horse], lat: 0, steer: Math.min(1, k * 0.6), v: L.v || 0 };
+      gpScene(ctx, W, H, S, hs.filter((h) => h.horse !== L.horse).map((h) => ({ horse: h.horse, d: sd[h.horse] })), st.horses, L.color, now, M, V);
+      el.style.setProperty('--c', L.color);
+      const n = el.querySelector('[data-gpobn]'); const t = L.name;
+      if (n.textContent !== t) { n.textContent = t; n.style.fontSize = ''; const w = n.parentNode.clientWidth - 30; if (n.scrollWidth > w && w > 10) n.style.fontSize = `${Math.max(9, Math.floor(parseFloat(getComputedStyle(n).fontSize) * (w / n.scrollWidth)))}px`; } // el nombre completo, en una línea: si no cabe, se achica
+      const kk = el.querySelector('[data-gpobk]'); const t2 = `A bordo del 1.º · ${L.hname} · ${L.kmh || 0} km/h`; if (kk.textContent !== t2) kk.textContent = t2;
+    };
+    raf = requestAnimationFrame(frame); window.addEventListener('resize', size);
+    return { set(s0) { st = s0; at = Date.now(); }, stop() { alive1 = false; cancelAnimationFrame(raf); window.removeEventListener('resize', size); if (el.parentNode) el.parentNode.removeChild(el); } };
+  };
   const gpDriver = (host, sid, token, me0, color) => {
     const cv = host.querySelector('canvas'); const ctx = cv.getContext('2d'); let W = 0; let H = 0; let raf = 0; let alive1 = true;
     const S = { v: 0, d: 0, lat: 0, hit: 0, off: 0, th: 0, br: 0, k: 1, steer: 0, o: [], oAt: Date.now(), flash: 0, lastT: 0, sentAt: 0, busy: false, wall: 0 };
@@ -1900,59 +1992,9 @@
       draw(now, c, M, V, go);
     };
     const draw = (now, c, M, V, go) => {
-      const f0 = (S.d / M) * V; const kHere = gpCurve(f0);
-      ctx.save(); ctx.clearRect(0, 0, W, H);
-      // el peralte: en la curva todo se inclina (el auto va apoyado en la pared del óvalo)
-      const roll = kHere * 0.16 + S.steer * 0.02; ctx.translate(W / 2, H * 0.5); ctx.rotate(roll); ctx.translate(-W / 2, -H * 0.5);
-      const hy = H * 0.4; const X = W * 0.6; // el horizonte y el ancho de la mirada
-      const sky = ctx.createLinearGradient(0, -H * 0.3, 0, hy); sky.addColorStop(0, '#0b1026'); sky.addColorStop(1, '#3a3f6b'); ctx.fillStyle = sky; ctx.fillRect(-W, -H, W * 3, hy + H);
-      ctx.fillStyle = '#1d5a2c'; ctx.fillRect(-W, hy, W * 3, H * 2); // el pasto
-      // las tribunas al fondo, a la derecha (afuera del óvalo), con luces
-      ctx.fillStyle = '#20223a'; ctx.fillRect(-W, hy - H * 0.09, W * 3, H * 0.09);
-      for (let i = 0; i < 70; i++) { const x = ((i * 53 - f0 * 900) % (W * 2) + W * 2) % (W * 2) - W * 0.5; ctx.fillStyle = ['#e94a5a', '#f4bf5a', '#4fa3ff', '#f2f2f2'][i % 4]; ctx.fillRect(x, hy - H * 0.07 + (i % 3) * 5, 3, 3); }
-      // la pista, de lejos hacia cerca
-      let x = 0; let dx = 0; const pts = [];
-      const camX = S.lat * 0.62;
-      for (let i = 0; i <= GP_N; i++) {
-        const z = i * GP_SEG; const k = gpCurve(((S.d + z) / M) * V);
-        const sc = 1.4 / (z + 1.4); const sy = hy + (H - hy) * sc * 1.05; const sx = W / 2 + (x - camX * (1 - i / GP_N * 0.2)) * sc * X;
-        pts.push({ sx, sy, w: sc * X * 1.05, sc, z, k }); dx += k * 0.012; x -= dx; // la curva es a la izquierda: el óvalo gira siempre hacia adentro
-      }
-      for (let i = GP_N; i > 0; i--) {
-        const a = pts[i]; const b = pts[i - 1]; const odd = Math.floor((S.d + a.z) / 1.2) % 2;
-        const quad = (x1, x2, x3, x4, y1, y2, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y1); ctx.lineTo(x4, y2); ctx.lineTo(x3, y2); ctx.closePath(); ctx.fill(); };
-        quad(a.sx - a.w * 1.35, a.sx - a.w, b.sx - b.w * 1.35, b.sx - b.w, a.sy, b.sy, odd ? '#6b6e74' : '#5f6268'); // la banda de adentro (el «apron»)
-        quad(a.sx - a.w, a.sx + a.w, b.sx - b.w, b.sx + b.w, a.sy, b.sy, odd ? '#3c3f45' : '#373a40'); // el asfalto
-        quad(a.sx - a.w, a.sx - a.w * 0.93, b.sx - b.w, b.sx - b.w * 0.93, a.sy, b.sy, '#f4f1ea'); // línea blanca de adentro
-        if (odd) quad(a.sx - a.w * 0.02, a.sx + a.w * 0.02, b.sx - b.w * 0.02, b.sx + b.w * 0.02, a.sy, b.sy, 'rgba(244,241,234,.5)');
-        const wh = a.w * 0.32; // el muro de afuera, alto, con su cerca
-        ctx.fillStyle = odd ? '#d9d9de' : '#c4c4cc'; ctx.beginPath(); ctx.moveTo(a.sx + a.w, a.sy); ctx.lineTo(b.sx + b.w, b.sy); ctx.lineTo(b.sx + b.w * 1.02, b.sy - b.w * 0.32); ctx.lineTo(a.sx + a.w * 1.02, a.sy - wh); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = odd ? '#d8262d' : '#f4f1ea'; ctx.beginPath(); ctx.moveTo(a.sx + a.w * 0.93, a.sy); ctx.lineTo(b.sx + b.w * 0.93, b.sy); ctx.lineTo(b.sx + b.w, b.sy); ctx.lineTo(a.sx + a.w, a.sy); ctx.closePath(); ctx.fill(); // piano de afuera
-        if (i % 6 === 0) { ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a.sx + a.w * 1.02, a.sy - wh); ctx.lineTo(a.sx + a.w * 1.04, a.sy - wh * 2.2); ctx.stroke(); }
-        const fin = Math.floor(((S.d + a.z) / M) * V) !== Math.floor(((S.d + b.z) / M) * V); // la meta a cuadros
-        if (fin) { const n = 12; for (let j = 0; j < n; j++) { ctx.fillStyle = j % 2 ? '#111' : '#fff'; const xa = a.sx - a.w + (2 * a.w * j) / n; ctx.fillRect(xa, a.sy - 2, (2 * a.w) / n, Math.max(2, b.sy - a.sy + 2)); } }
-      }
-      // los otros autos que van adelante
       const el = (Date.now() - S.oAt) / 1000; const mine = myH(); const hs = (pst && pst.horses) || [];
       const others = S.o.length ? S.o.map((o) => ({ horse: o[0], d: o[1] + o[2] * Math.min(1, el) })) : hs.filter((h) => !h.out && h.horse !== mine).map((h) => ({ horse: h.horse, d: h.d }));
-      others.map((o) => ({ o, z: o.d - S.d })).filter((q) => q.z > 1.1 && q.z < GP_N * GP_SEG).sort((a, b) => b.z - a.z).forEach((q) => {
-        const i = Math.min(GP_N - 1, Math.floor(q.z / GP_SEG)); const a = pts[i]; const b = pts[i + 1]; const t = q.z / GP_SEG - i;
-        const sx = a.sx + (b.sx - a.sx) * t; const sy = a.sy + (b.sy - a.sy) * t; const w = a.w + (b.w - a.w) * t;
-        const ln = ((q.o.horse % 5) - 2) * 0.32; const h = hs.find((x) => x.horse === q.o.horse);
-        gpCarBack(ctx, sx + ln * w, sy, w * 0.34, h ? h.color : '#ccc');
-      });
-      ctx.restore();
-      // la cabina: la nariz del auto, las ruedas delanteras y el halo (no se inclinan: van con el piloto)
-      const col = color; const cy = H; const cw = Math.min(W * 0.34, H * 0.62);
-      ctx.fillStyle = '#0d0d10'; const wob = Math.sin(now / 40) * (S.v > 1 ? 1 : 0);
-      void wob;
-      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(W / 2 - cw * 0.14, cy - cw * 0.62); ctx.lineTo(W / 2 + cw * 0.14, cy - cw * 0.62); ctx.lineTo(W / 2 + cw * 0.5, cy); ctx.lineTo(W / 2 - cw * 0.5, cy); ctx.closePath(); ctx.fill(); // la nariz
-      ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(W / 2 - cw * 0.02, cy - cw * 0.6, cw * 0.04, cw * 0.6);
-      ctx.strokeStyle = '#121216'; ctx.lineWidth = Math.max(6, cw * 0.06); ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(W / 2 - cw * 0.9, cy - cw * 0.2); ctx.quadraticCurveTo(W / 2, cy - cw * 1.2, W / 2 + cw * 0.9, cy - cw * 0.2); ctx.stroke(); // el halo
-      ctx.beginPath(); ctx.moveTo(W / 2, cy - cw * 0.7); ctx.lineTo(W / 2, cy - cw * 0.45); ctx.stroke();
-      // el volante, que gira con el celular
-      ctx.save(); ctx.translate(W / 2, cy - cw * 0.08); ctx.rotate(-S.steer * 0.9); ctx.fillStyle = '#1a1a1e'; ctx.fillRect(-cw * 0.36, -cw * 0.1, cw * 0.72, cw * 0.2); ctx.fillStyle = col; ctx.fillRect(-cw * 0.05, -cw * 0.1, cw * 0.1, cw * 0.06); ctx.restore();
+      gpScene(ctx, W, H, S, others, hs, color, now, M, V);
       if (now - S.flash < 350) { ctx.fillStyle = `rgba(255,60,40,${0.45 * (1 - (now - S.flash) / 350)})`; ctx.fillRect(0, 0, W, H); }
       // los datos: lugar, velocidad y vuelta
       const kmh = Math.round(S.v * S.k * GP_KMH); const hsv = (pst && pst.horses) || []; const myd = S.d;

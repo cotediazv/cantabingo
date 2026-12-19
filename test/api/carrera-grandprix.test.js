@@ -56,3 +56,14 @@ test('El celular del piloto del Grand Prix: volante, pedales en las esquinas de 
   const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
   assert.match(css, /\.gp-ped\.gp-br \{ left: 14px/); assert.match(css, /\.gp-ped\.gp-th \{ right: 14px/);
 });
+
+test('Grand Prix: la vista a bordo del 1.º en la pantalla grande y los pilotos virtuales manejan en la sala simulada', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  // las medidas de la pista de la cabina son código, no quedan dentro de un comentario (19 dic: la cabina quedaba en negro)
+  assert.match(src, /^\s*const GP_KMH = 15;[^/\n]*const GP_SEG = 0\.45; const GP_N = 90;$/m);
+  assert.match(src, /const gpOnboard = \(box\)/); assert.match(src, /A bordo del 1\.º/); assert.match(src, /gpScene\(ctx, W, H, S, hs\.filter/);
+  const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
+  assert.match(css, /\.gp-ob \{ position: absolute; top: 1\.2%; right: 1%/);
+  const sim = fs.readFileSync(path.join(__dirname, '../../simulador.js'), 'utf8');
+  assert.match(sim, /modo === 'gp'\) \{ post\('\/api\/carrera\/drive'/);
+});
