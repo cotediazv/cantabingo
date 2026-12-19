@@ -17,6 +17,9 @@
   p { margin: 8px 0; }
   button { display: block; width: 100%; margin: 12px 0; padding: 18px; border: 0; border-radius: 14px; font: 800 19px/1.2 inherit; font-family: inherit; color: #111; background: #f4bf5a; }
   button.b2 { background: #4fa3ff; }
+  button.b3 { background: #fff; }
+  button.b3.on { background: #4cd07d; }
+  #lkx { background: #1d2246; border-radius: 12px; padding: 12px 14px; }
   #cv { width: 100%; border-radius: 12px; background: #000; display: block; margin-top: 12px; }
   #vid { position: absolute; width: 1px; height: 1px; opacity: 0.01; left: 0; top: 0; }
   #res { background: #1d2246; border-radius: 12px; padding: 12px 14px; margin-top: 12px; white-space: pre-line; }
@@ -28,6 +31,8 @@
   <h1>🏁 Prueba: Grand Prix a pantalla completa</h1>
   <p>Prueba para el iPhone. Toca el botón amarillo y gira el celular como volante, con el celular acostado. Para salir, desliza hacia abajo o toca «Listo».</p>
   <button type="button" id="go">▶ Probar con video a pantalla completa</button>
+  <button type="button" class="b3" id="lk">🔒 Bloquear en horizontal</button>
+  <p id="lkx" hidden>En iPhone: desliza desde la esquina de arriba a la derecha y toca el candado (Bloqueo de rotación), con el celular derecho. Después toca el botón amarillo y gira el celular como volante: el informe dirá si la imagen se quedó quieta y si siguen llegando los datos del volante.</p>
   <button type="button" class="b2" id="go2">▶ Probar pantalla completa normal (Android)</button>
   <canvas id="cv" width="1280" height="720"></canvas>
   <video id="vid" muted playsinline autoplay></video>
@@ -45,13 +50,20 @@
   // video pasa a vertical con el juego girado, así en la mano del piloto se sigue viendo igual. En Android, además,
   // screen.orientation.lock.
   var sc = document.createElement('canvas'); sc.width = 1280; sc.height = 720; var sx = sc.getContext('2d');
-  var lockA = null; var turns = 0; var seen = []; var lastO = null;
+  var lockA = null; var turns = 0; var seen = []; var lastO = null; var fija = false; var olock = '';
   function ori() { var a = typeof window.orientation === 'number' ? window.orientation : (screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : 0); return ((a % 360) + 360) % 360; }
+  // El volante (Cote, 19 dic: «Está invertido», «yo lo tengo derecho, y dice que el volante estaba inclinado», «logré andar
+  // derecho casi a 45 grados»): el centro ya no es la primera lectura (se tomaba al tocar el botón, con el celular todavía
+  // parado), sino el celular acostado y nivelado, para cualquiera de los dos lados: «derecho» = horizontal. Y el giro va al
+  // revés de antes: girar a la derecha dobla a la derecha.
+  function wrap(x) { while (x > Math.PI) x -= 2 * Math.PI; while (x < -Math.PI) x += 2 * Math.PI; return x; }
   function motion(e) {
     var g = e.accelerationIncludingGravity; if (!g || g.x == null) return;
     reads++; if (inFs) fsReads++;
-    var a = Math.atan2(g.x, g.y); tilt.a = a; tilt.on = true; if (tilt.zero == null) tilt.zero = a;
     tilt.pitch = Math.atan2(g.z, Math.sqrt(g.x * g.x + g.y * g.y)); // inclinado hacia adelante o hacia atrás
+    if (Math.sqrt(g.x * g.x + g.y * g.y) < 2.5) return; // acostado sobre la mesa: no se sabe para dónde gira
+    var a1 = Math.atan2(g.x, g.y); var a = tilt.on ? tilt.a + wrap(a1 - tilt.a) * 0.35 : a1; tilt.a = a; tilt.on = true; // suave, sin saltos
+    if (tilt.zero == null) tilt.zero = a >= 0 ? Math.PI / 2 : -Math.PI / 2; // el lado hacia el que está acostado
   }
   function ask(cb) {
     try {
@@ -60,7 +72,12 @@
       } else { window.addEventListener('devicemotion', motion); cb(); }
     } catch (e) { cb(); }
   }
-  function steer() { if (!tilt.on || tilt.zero == null) return 0; var x = tilt.a - tilt.zero; while (x > Math.PI) x -= 2 * Math.PI; while (x < -Math.PI) x += 2 * Math.PI; return Math.max(-1, Math.min(1, x / (Math.PI / 9))); }
+  function steer() {
+    if (!tilt.on || tilt.zero == null) return 0;
+    var x = wrap(tilt.a - tilt.zero);
+    if (Math.abs(x) > Math.PI * 0.6) { tilt.zero = -tilt.zero; x = wrap(tilt.a - tilt.zero); } // lo dio vuelta hacia el otro lado
+    var v = -x / (Math.PI / 9); return Math.abs(v) < 0.08 ? 0 : Math.max(-1, Math.min(1, v)); // ±20° = a fondo
+  }
   ['touchstart', 'pointerdown'].forEach(function (t) { document.addEventListener(t, function () { taps++; if (inFs) fsTaps++; }, { passive: true }); });
   function draw() {
     var now = Date.now(); frames++; if (now - lastSec >= 1000) { fps = frames; frames = 0; lastSec = now; }
@@ -82,7 +99,7 @@
     ctx.textAlign = 'right'; ctx.fillText('Sensor: ' + reads, W - 40, 70); ctx.fillText('Toques: ' + taps, W - 40, 130); ctx.fillText(fps + ' cuadros/s', W - 40, 190);
     // la vista fija: si la orientación cambió desde que se puso a pantalla completa, el video se gira al revés
     var o = ori(); if (inFs && o !== lastO) { if (lastO !== null) { turns++; seen.push(o); } lastO = o; }
-    var rot = inFs && lockA !== null ? (((lockA - o) % 360) + 360) % 360 : 0; var vert = rot === 90 || rot === 270;
+    var rot = inFs && lockA !== null && !fija ? (((lockA - o) % 360) + 360) % 360 : 0; var vert = rot === 90 || rot === 270;
     var cw = vert ? 720 : 1280; var ch = vert ? 1280 : 720; if (cv.width !== cw) { cv.width = cw; cv.height = ch; }
     var c2 = cv.getContext('2d'); c2.save(); c2.translate(cw / 2, ch / 2); c2.rotate(rot * Math.PI / 180); c2.drawImage(sc, -640, -360); c2.restore();
     requestAnimationFrame(draw);
@@ -90,7 +107,7 @@
   requestAnimationFrame(draw);
   function report(how) {
     var secs = Math.max(1, Math.round((Date.now() - fsStart) / 1000));
-    res.textContent = 'Prueba: ' + how + '\nDuró ' + secs + ' s.\nLecturas del sensor (volante) mientras estaba a pantalla completa: ' + fsReads + (fsReads > secs * 5 ? ' ✅ siguen llegando' : ' ❌ no llegan') + '\nToques que llegaron a la página mientras estaba a pantalla completa: ' + fsTaps + (fsTaps ? ' ✅' : ' (si tocaste y salió 0, los toques no llegan)') + '\nCuadros por segundo: ' + fps + '\nGiros del teléfono mientras estaba a pantalla completa: ' + turns + (turns ? ' (la vista se giró al revés para quedar fija: ¿se vio fija o se dio vuelta?)' : ' (no se dio vuelta)');
+    res.textContent = 'Prueba: ' + how + '\nDuró ' + secs + ' s.\nLecturas del sensor (volante) mientras estaba a pantalla completa: ' + fsReads + (fsReads > secs * 5 ? ' ✅ siguen llegando' : ' ❌ no llegan') + '\nToques que llegaron a la página mientras estaba a pantalla completa: ' + fsTaps + (fsTaps ? ' ✅' : ' (si tocaste y salió 0, los toques no llegan)') + '\nCuadros por segundo: ' + fps + '\nGiros del teléfono mientras estaba a pantalla completa: ' + turns + (turns ? (fija ? ' (con el bloqueo puesto el teléfono igual se dio vuelta: ¿la imagen se movió?)' : ' (la vista se giró al revés para quedar fija: ¿se vio fija o se dio vuelta?)') : (fija ? ' ✅ con el bloqueo puesto no se dio vuelta' : ' (no se dio vuelta)')) + '\nBloqueo: ' + (fija ? 'puesto' + (olock ? ' (' + olock + ')' : '') : 'no') + '\nVolante con el celular derecho: debería marcar 0°; a la derecha, número positivo.';
   }
   function begin(m) { mode = m; inFs = true; var o0 = ori(); lockA = o0 === 90 || o0 === 270 ? o0 : 90; turns = 0; seen = []; lastO = null; fsReads = 0; fsTaps = 0; fsStart = Date.now(); tilt.zero = null; }
   document.getElementById('go').onclick = function () {
@@ -113,6 +130,22 @@
   vid.addEventListener('webkitendfullscreen', function () { if (inFs) { inFs = false; report(mode); } });
   document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && inFs) { inFs = false; report(mode); } });
   document.addEventListener('webkitfullscreenchange', function () { if (!document.webkitFullscreenElement && inFs) { inFs = false; report(mode); } });
+  // «Debería haber un botón como para bloquear» (Cote, 19 dic): lo máximo posible. En Android bloquea la orientación de
+  // verdad (screen.orientation.lock, con la página a pantalla completa). Safari del iPhone no deja bloquearla desde la
+  // página: el botón deja la vista sin girar y explica cómo poner el candado de rotación del Centro de control.
+  var lk = document.getElementById('lk');
+  lk.onclick = function () {
+    fija = !fija; lk.classList.toggle('on', fija); lk.textContent = fija ? '🔒 Bloqueado en horizontal (toca para quitar)' : '🔒 Bloquear en horizontal';
+    document.getElementById('lkx').hidden = !fija; olock = '';
+    if (!fija) return;
+    try {
+      if (screen.orientation && screen.orientation.lock) {
+        var tryLock = function () { screen.orientation.lock('landscape').then(function () { olock = 'el teléfono lo bloqueó'; }).catch(function () { olock = 'el teléfono no dejó bloquear: usa el candado del Centro de control'; }); };
+        var de = document.documentElement;
+        if (de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().then(tryLock).catch(tryLock); else tryLock();
+      } else olock = 'este teléfono no deja bloquear desde la página: usa el candado del Centro de control';
+    } catch (e) { olock = 'no se pudo bloquear desde la página'; }
+  };
   document.getElementById('go2').onclick = function () {
     ask(function () {
       var el = cv; begin('pantalla completa normal');
