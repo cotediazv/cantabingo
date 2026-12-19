@@ -182,6 +182,6 @@ test('El Gran Premio: la estrella del público (al llenar su barrita, el auto de
 
 test('El Gran Premio en el celular del público: barrita de la estrella sin número, toques por segundo, pista de pie y pantalla fija', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '../../public/carrera-ui.js'), 'utf8');
-  assert.match(src, /data-starbar/); assert.match(src, /data-crtrack/); assert.match(src, /\[data-tbtap\],\[data-cheer\],\[data-tap\]/); assert.match(src, /touchmove/);
+  assert.match(src, /data-starbar/); assert.match(src, /data-crtrack/); assert.match(src, /\[data-tbtap\],\[data-cheer\],\[data-tap\]/); assert.match(src, /touchmove/); assert.match(src, /pcr-team/); assert.match(src, /crDown\(e\)/);
   assert.match(src, /Estrella por/); assert.match(src, /trin\(/);
 });

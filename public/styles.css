@@ -4766,3 +4766,11 @@ html.pcr-lock, html.pcr-lock body { overflow: hidden; overscroll-behavior: none;
 /* Pantalla fija también para el piloto (Cote, 19 dic): la página no se desplaza ni rebota mientras se toca */
 html.pcr-lock body { position: fixed; top: 0; left: 0; right: 0; width: 100%; }
 html.pcr-lock .pcr-tap, html.pcr-lock .pcr-cheer { touch-action: none; }
+/* El Gran Premio en el celular (Cote, 19 dic): el fondo de toda la pantalla, del color del equipo; toda la pantalla es el botón */
+html.pcr-team, html.pcr-team body { background: var(--team) !important; background-image: none !important; }
+html.pcr-team body { min-height: 100vh; }
+html.pcr-team #pcarrera { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+html.pcr-team #pcarrera .pvote-head b, html.pcr-team #pcarrera .pvote-ask, html.pcr-team #pcarrera .pvote-ask b, html.pcr-team #pcarrera .pcr-tbpos, html.pcr-team #pcarrera .pcr-tbcd, html.pcr-team #pcarrera [data-cd], html.pcr-team #pcarrera .pcr-go > .pep-hint { color: #fff; text-shadow: 0 2px 6px rgba(0, 0, 0, .65); }
+html.pcr-team #pcarrera .pcr-tap { border: 5px solid #fff; }
+html.pcr-team #pcarrera .pcr-cheer { border-color: #fff; }
+html.pcr-team .pcr-tbroad { stroke: rgba(0, 0, 0, .45); }
