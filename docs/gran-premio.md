@@ -36,6 +36,15 @@ Pedido de Cote (19 dic, con Allow): «en el celular de cada persona una barrita 
 
 Cote (con Allow): «como parte de la pista realista: en las esquinas de la pantalla tiene que haber público, tribunas con gente alrededor de la pista». `drawStands()` en `carrera-ui.js` dibuja, en las cuatro esquinas de la pantalla (fuera de las curvas), gradas en arco con baranda y una persona por asiento vista desde arriba (polera de color, cabeza y pelo; algunas con los brazos arriba; algún asiento vacío). Va en el GC y el tablero; no en el celular ni en el GC liviano (pista chica). Se dibuja una vez con la pista (no se mueve).
 
+## Pista realista, autos más gordos y nada sobre la pista (19 dic, en la rama `claude/gp-velocidad`)
+
+Cote (19 dic, de piloto): «la pista tiene que ser mucho más realista… parece Atari… necesito que parezca PlayStation»; «los autos… un poquito más gordos… colores mucho más fuertes»; «el código QR está con una pata dentro de la pista. Y el KRB Stage también, el Gran Premio también está salido»; «que diga circuito callejero… que no lo diga ahí». Todo junto, para publicar de una vez.
+
+- Pista (`drawRealism`, `drawGrass`): grano de asfalto (mosaico de piedrecitas), huella de goma más oscura donde pasan los autos, marcas de frenada en las curvas, luz de arriba a la izquierda, sombra junto a los bordes, líneas blancas de límite de pista, pianos rojo y blanco con relieve (también en el callejero), pasto con franjas de corte por fuera y las tribunas en las esquinas. Las líneas de los carriles quedan muy suaves (en el callejero siguen las amarillas del medio).
+- Autos (`carShape`): carrocería más ancha, alerones del color del equipo, el color pleno (sin oscurecerlo a la mitad), borde oscuro y una franja blanca.
+- Nada pisa la pista: como las esquinas de adentro son curvas, el QR, el cartel «El Gran Premio» y los logos del GC se corren hacia el centro lo justo (`--cr-cx`, `--cr-cxb`, calculados en `setInfield`); la franja de arriba baja un poco (`--cr-up` con 0,8 del ancho de carril).
+- El nombre del circuito ya no va pintado en la pista ni junto a META: en el tablero va en el cartel («Carrera 2 de 3 · Circuito callejero · Vuelta 2 de 5»); en el GC no va (no cabe con el relato).
+
 ## GC de OBS: vuelve la pista alrededor (14 dic, en la rama `claude/gp-gc-pista`, sin publicar)
 
 - Cote por Duet, 14 dic: «la gracia es que alrededor de las personas está la pista»; «No tienes que taparme la cara a los participantes. Estaba súper bien que cada participante abajo tenía como su mini GC con salía su potencia. Todo eso estaba aprobado». El GC liviano del 13 dic (franja baja con mini pista, f995e18) se va: `views.carreraGC` vuelve a ser el de antes (pista alrededor, título, relato y apoyando arriba, tarjetas abajo, podio y eliminado a pantalla completa), con las tarjetas del GC más bajas, como un mini GC por piloto (equipo y lugar, nombre, toques por segundo, «Lo apoyan» y «Potencia del público» con su barra; reglas `#crg .cr-rc` al final de `styles.css`). Las reglas `.crg-lite`/`.cgl-*` quedan sin uso.

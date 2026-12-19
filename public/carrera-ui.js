@@ -32,6 +32,8 @@
   // animador»). Una sola lista, porque el modo animador copia la lista del recuadro en su aviso.
   const howtoPanel = () => `<details class="panel howto" open><summary>📢 Instrucciones · ${esc(NAME)}</summary><ul class="cr-howp"><li class="h">Los pilotos</li>${PILOTOS.map((l, i) => `<li><i>${i + 1}.</i> ${l}</li>`).join('')}<li class="pr">${PREMIO}</li><li class="h">El público</li>${PUBLICO.map((l, i) => `<li><i>${i + 1}.</i> ${l}</li>`).join('')}</ul></details>`;
   // En qué vuelta va el primero (Cote por Duet, 13 dic: «Tiene que verse qué vuelta es… la vuelta 2 de 3»)
+  // el nombre del circuito, en el cartel del juego (19 dic: ya no va pintado en la pista)
+  const circTxt = (st) => { if (!st || (st.phase !== 'race' && st.phase !== 'bets') || !st.race) return ''; const P = PISTAS[pistaOf(st)]; return P && P.nombre ? P.nombre : ''; };
   const lapTxt = (st) => {
     if (!st || st.phase !== 'race' || !st.run) return '';
     const nv = Math.max(1, Math.round((st.cfg && st.cfg.vueltas) || 1)); const M = st.meta || 400;
@@ -116,7 +118,7 @@
   const PISTAS = {
     base: { a: ['#44474f', '#383a41', '#2c2e34'], grano: ['rgba(255,255,255,.05)', 'rgba(0,0,0,.14)'], linea: 'rgba(255,255,255,.16)', piano: ['#f4f1ea', '#d8262d'], borde: '#f4f1ea' },
     tierra: { nombre: 'Circuito de tierra', a: ['#7a5233', '#684429', '#553620'], grano: ['rgba(255,226,180,.10)', 'rgba(40,22,8,.30)'], linea: 'rgba(255,236,200,.14)', piano: ['#e9dcc0', '#8a5a2b'], borde: '#d9c39a', huellas: true },
-    calle: { nombre: 'Circuito callejero', a: ['#2a2b30', '#222327', '#1a1b1f'], grano: ['rgba(255,255,255,.04)', 'rgba(0,0,0,.25)'], linea: 'rgba(255,214,64,.55)', piano: ['#e8e8e8', '#2a2b30'], borde: '#9a9ca3', hoyos: true },
+    calle: { nombre: 'Circuito callejero', a: ['#2a2b30', '#222327', '#1a1b1f'], grano: ['rgba(255,255,255,.04)', 'rgba(0,0,0,.25)'], linea: 'rgba(255,214,64,.55)', piano: ['#f4f1ea', '#d8262d'], borde: '#9a9ca3', hoyos: true },
     cemento: { nombre: 'Circuito de cemento', a: ['#a5a6a2', '#94958f', '#81827c'], grano: ['rgba(255,255,255,.12)', 'rgba(0,0,0,.10)'], linea: 'rgba(255,255,255,.55)', piano: ['#f4f1ea', '#2f6fd6'], borde: '#f4f1ea', losas: true },
     final: { nombre: 'Gran Premio Final', a: ['#1b1a22', '#141319', '#0d0c11'], grano: ['rgba(244,191,90,.10)', 'rgba(0,0,0,.30)'], linea: 'rgba(244,191,90,.45)', piano: ['#f4f1ea', '#f4bf5a'], borde: '#f4bf5a', brillo: true },
   };
@@ -131,6 +133,55 @@
   // Las tribunas con público en las esquinas de la pantalla, alrededor de las curvas (Cote, 19 dic, con Allow: «en las
   // esquinas de la pantalla tiene que haber público, tribunas con gente alrededor de la pista»): gradas en arco que siguen
   // la curva, con una persona por asiento (polera de color y cabeza), algunas con los brazos arriba
+  // La textura del asfalto (Cote, 19 dic: «la pista tiene que ser mucho más realista… parece Atari… necesito que parezca
+  // PlayStation»): un mosaico de grano fino, piedrecitas claras y oscuras, que se repite sobre todo el piso
+  let grainPat = null;
+  const grainOf = (ctx) => {
+    if (grainPat) return grainPat;
+    const c = document.createElement('canvas'); c.width = 192; c.height = 192; const x = c.getContext('2d'); const im = x.createImageData(192, 192);
+    let sd = 97; const rn = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    for (let i = 0; i < im.data.length; i += 4) { const v = rn(); const l = v < 0.5 ? 0 : 255; im.data[i] = l; im.data[i + 1] = l; im.data[i + 2] = l; im.data[i + 3] = Math.round(Math.pow(Math.abs(v - 0.5) * 2, 3) * 90); }
+    x.putImageData(im, 0, 0);
+    grainPat = ctx.createPattern(c, 'repeat'); return grainPat;
+  };
+  // Lo que da el realismo, encima del piso de cada pista: grano, la huella de goma de la trazada, marcas de frenada en las
+  // curvas, luz que entra de arriba a la izquierda y sombra junto a los bordes
+  const drawRealism = (ctx, g, P, rnd) => {
+    const { W, H, mx, my, T, R } = g; const lw = g.lw; const ri = Math.max(2, R - T);
+    const ringAt = (a, b) => { ctx.beginPath(); roundRect(ctx, mx + a, my + a, W - mx - a, H - my - a, Math.max(2, R - a)); roundRect(ctx, mx + b, my + b, W - mx - b, H - my - b, Math.max(2, R - b)); };
+    // grano fino
+    ctx.save(); ctx.globalAlpha = P.brillo ? 0.35 : 0.8; ctx.fillStyle = grainOf(ctx); ctx.fillRect(0, 0, W, H); ctx.restore();
+    // la huella de goma: donde pasan los autos el piso es más oscuro y liso
+    const rub = P.huellas ? 'rgba(40,22,8,' : 'rgba(10,10,12,';
+    for (const [a, b, al] of [[lw * 0.8, lw * 4.2, 0.10], [lw * 1.5, lw * 3.5, 0.10], [lw * 2.1, lw * 2.9, 0.08]]) { ringAt(a, b); ctx.fillStyle = `${rub}${al})`; ctx.fill('evenodd'); }
+    // marcas de frenada: arcos finos y oscuros a la entrada y en el vértice de cada curva
+    const corners = [[W - mx - R, H - my - R, 0], [W - mx - R, my + R, -Math.PI / 2], [mx + R, my + R, Math.PI], [mx + R, H - my - R, Math.PI / 2]];
+    ctx.lineCap = 'round';
+    for (const [cx, cy, a0] of corners) {
+      for (let i = 0; i < 16; i++) {
+        const rad = ri + lw * (0.5 + rnd() * 3.6); const st = a0 + rnd() * Math.PI * 0.35; const ln = 0.25 + rnd() * 0.6;
+        ctx.lineWidth = Math.max(1, lw * (0.06 + rnd() * 0.08)); ctx.strokeStyle = `rgba(0,0,0,${(0.10 + rnd() * 0.16).toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(cx, cy, rad, st, st + ln); ctx.stroke();
+      }
+    }
+    // la luz: más clara arriba a la izquierda, más oscura abajo a la derecha, y un brillo suave al centro de las rectas
+    const lg = ctx.createLinearGradient(0, 0, W, H); lg.addColorStop(0, 'rgba(255,255,255,.10)'); lg.addColorStop(0.5, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(0,0,0,.22)');
+    ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
+    // sombra junto a los dos bordes (el muro de afuera y el borde de adentro)
+    for (const [a, b] of [[0, lw * 0.5], [T - lw * 0.45, T]]) { ringAt(a, b); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fill('evenodd'); }
+    // las líneas blancas que marcan el límite de la pista, por dentro de cada borde
+    ctx.lineWidth = Math.max(1.5, lw * 0.1); ctx.strokeStyle = P.huellas ? 'rgba(255,240,215,.55)' : 'rgba(255,255,255,.85)';
+    for (const a of [lw * 0.32, T - lw * 0.32]) { ctx.beginPath(); roundRect(ctx, mx + a, my + a, W - mx - a, H - my - a, Math.max(2, R - a)); ctx.stroke(); }
+  };
+  // El pasto por fuera de la pista (debajo de las tribunas)
+  const drawGrass = (ctx, g) => {
+    const { W, H, mx, my, R } = g;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); roundRect(ctx, mx, my, W - mx, H - my, R); ctx.clip('evenodd');
+    const gg = ctx.createLinearGradient(0, 0, 0, H); gg.addColorStop(0, '#2f6a2c'); gg.addColorStop(1, '#24561f'); ctx.fillStyle = gg; ctx.fillRect(0, 0, W, H);
+    // franjas de corte, como en los circuitos de verdad
+    ctx.fillStyle = 'rgba(255,255,255,.05)'; const sw = Math.max(10, g.lw * 1.2); for (let x = 0; x < W; x += sw * 2) ctx.fillRect(x, 0, sw, H);
+    ctx.globalAlpha = 0.5; ctx.fillStyle = grainOf(ctx); ctx.fillRect(0, 0, W, H); ctx.restore();
+  };
   const drawStands = (ctx, g) => {
     const { W, H, mx, my, R } = g; if (R < 40) return;
     let seed = 23; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -172,7 +223,7 @@
     const ri = Math.max(2, R - T);
     const ring = () => { ctx.beginPath(); roundRect(ctx, mx, my, W - mx, H - my, R); roundRect(ctx, mx + T, my + T, W - mx - T, H - my - T, ri); };
     ctx.clearRect(0, 0, W, H);
-    if (g.mode !== 'phone' && g.mode !== 'mini') drawStands(ctx, g);
+    if (g.mode !== 'phone' && g.mode !== 'mini') { drawGrass(ctx, g); drawStands(ctx, g); }
     // La final: un halo dorado alrededor de la pista
     if (P.brillo) { ctx.save(); ctx.shadowColor = 'rgba(244,191,90,.55)'; ctx.shadowBlur = T * 0.55; ring(); ctx.fillStyle = '#141319'; ctx.fill('evenodd'); ctx.restore(); }
     // El piso, con su sombra sobre el fondo
@@ -226,24 +277,27 @@
       for (let i = 0; i < 160; i++) { ctx.fillStyle = `rgba(255,214,120,${(0.2 + rnd() * 0.5).toFixed(2)})`; const z = 1 + rnd() * 2.2; ctx.fillRect(rnd() * W, rnd() * H, z, z); }
     }
     // El nombre del lugar, grande y pintado en el piso de la recta de arriba (como en los circuitos de verdad)
-    if (P.nombre && g.mode !== 'mini') { // en el GC liviano la pista es chica: sin nombre
+    if (false && P.nombre && g.mode !== 'mini') { // desde el 19 dic el nombre no va pintado en la pista (Cote: «que no lo diga ahí»): va en el cartel del juego, junto a la carrera
       const fs = Math.round(T * 0.62); ctx.font = `900 ${fs}px "Big Shoulders Display", "Arial Narrow", Impact, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = P.brillo ? 'rgba(244,191,90,.30)' : pista === 'cemento' ? 'rgba(20,22,28,.20)' : pista === 'tierra' ? 'rgba(255,236,200,.16)' : 'rgba(255,255,255,.13)';
       const txt = P.nombre.toUpperCase().split('').join('\u200a'); ctx.fillText(txt, W / 2, my + T / 2);
     }
-    // Las líneas de los carriles
-    ctx.setLineDash([g.lw * 0.9, g.lw * 0.7]); ctx.lineWidth = Math.max(1, g.lw * (P.hoyos ? 0.07 : 0.05)); ctx.strokeStyle = P.linea;
+    drawRealism(ctx, g, P, rnd);
+    // Las líneas de los carriles: muy suaves (en una pista de verdad casi no se ven); en la calle, las del medio
+    ctx.setLineDash([g.lw * 0.9, g.lw * 0.7]); ctx.lineWidth = Math.max(1, g.lw * (P.hoyos ? 0.07 : 0.04)); ctx.strokeStyle = P.linea; ctx.globalAlpha = P.hoyos ? 1 : 0.35;
     for (let i = 1; i < 5; i++) { if (P.hoyos && i !== 2 && i !== 3) continue; const inset = g.lw * (P.hoyos ? i * 1 + (i === 2 ? 0.1 : -0.1) : i); ctx.beginPath(); roundRect(ctx, mx + inset, my + inset, W - mx - inset, H - my - inset, Math.max(2, R - inset)); ctx.stroke(); }
-    ctx.setLineDash([]);
-    // Los pianos de las curvas, por fuera y por dentro
-    const kw = Math.max(3, g.lw * 0.34);
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    // Los pianos de las curvas, por fuera y por dentro, con relieve (sombra abajo y brillo arriba)
+    const kw = Math.max(3, g.lw * 0.42);
     const corners = [[W - mx - R, H - my - R, 0], [W - mx - R, my + R, -Math.PI / 2], [mx + R, my + R, Math.PI], [mx + R, H - my - R, Math.PI / 2]];
     for (const [cx, cy, a0] of corners) {
       for (const rad of [R - kw / 2, ri + kw / 2]) {
         if (rad <= kw) continue;
+        ctx.lineWidth = kw * 1.35; ctx.beginPath(); ctx.arc(cx, cy, rad, a0 - 0.08, a0 + Math.PI / 2 + 0.08); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.stroke();
         ctx.lineWidth = kw; ctx.beginPath(); ctx.arc(cx, cy, rad, a0 - 0.08, a0 + Math.PI / 2 + 0.08); ctx.strokeStyle = P.piano[0]; ctx.stroke();
         ctx.setLineDash([kw * 1.3, kw * 1.3]); ctx.beginPath(); ctx.arc(cx, cy, rad, a0 - 0.08, a0 + Math.PI / 2 + 0.08); ctx.strokeStyle = P.piano[1]; ctx.stroke(); ctx.setLineDash([]);
+        ctx.lineWidth = Math.max(1, kw * 0.18); ctx.beginPath(); ctx.arc(cx, cy, rad - kw * 0.32, a0 - 0.08, a0 + Math.PI / 2 + 0.08); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.stroke();
       }
     }
     ctx.restore();
@@ -263,33 +317,40 @@
     ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, g.lw * 0.16); ctx.strokeStyle = 'rgba(8,7,12,.85)';
     ctx.strokeText('META', cx - sq * 0.6, y0 - g.lw * 0.12); ctx.fillStyle = '#f4bf5a'; ctx.fillText('META', cx - sq * 0.6, y0 - g.lw * 0.12);
     // El nombre del circuito, abajo a la izquierda de la meta, sobre la pista
-    if (P.nombre) { ctx.textAlign = 'right'; const tx = P.nombre.toUpperCase().split('').join('\u200a'); ctx.strokeText(tx, cx - sq * 2.2, y0 - g.lw * 0.12); ctx.fillStyle = '#f4f1ea'; ctx.fillText(tx, cx - sq * 2.2, y0 - g.lw * 0.12); }
+    if (false && P.nombre) { ctx.textAlign = 'right'; const tx = P.nombre.toUpperCase().split('').join('\u200a'); ctx.strokeText(tx, cx - sq * 2.2, y0 - g.lw * 0.12); ctx.fillStyle = '#f4f1ea'; ctx.fillText(tx, cx - sq * 2.2, y0 - g.lw * 0.12); }
   };
 
   // ---------- Un auto de Fórmula 1 visto desde arriba, mirando hacia +x ----------
   // Se dibuja una vez por color y tamaño en un lienzo aparte; en cada cuadro solo se copia girado (liviano para la tele).
   // El dibujo del auto, centrado en (0, 0), en unidades del dibujo (66 x 26)
+  // Los autos un poco más gordos de cuerpo y con colores fuertes (Cote, 19 dic: «un poquito más gordos… colores mucho más
+  // fuertes porque si no, no se distinguen bien»): carrocería más ancha, el color del equipo pleno (sin oscurecerlo a la
+  // mitad) y un borde oscuro que lo despega de la pista
   const carShape = (x, color, n) => {
-    const dark = shade(color, -0.5); const light = shade(color, 0.35);
+    const dark = shade(color, -0.3); const light = shade(color, 0.3);
     // sombra
-    x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(1.5, 2, 31, 11, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = 'rgba(0,0,0,.4)'; x.beginPath(); x.ellipse(2, 2.5, 32, 15, 0, 0, Math.PI * 2); x.fill();
     // neumáticos
     x.fillStyle = '#121214';
-    for (const [tx, tw] of [[-25, 10], [13, 8]]) for (const ty of [-13.5, 7.5]) { x.fillRect(tx, ty, tw, 6); }
-    x.fillStyle = 'rgba(255,255,255,.18)'; for (const [tx, tw] of [[-25, 10], [13, 8]]) for (const ty of [-13.5, 7.5]) x.fillRect(tx + 1, ty + 1, tw - 2, 1);
-    // alerón de atrás y de adelante
-    x.fillStyle = dark; x.fillRect(-31, -12, 5, 24); x.fillStyle = '#f4f1ea'; x.fillRect(-31, -12, 5, 2.5); x.fillRect(-31, 9.5, 5, 2.5);
-    x.fillStyle = dark; x.fillRect(24, -12.5, 5, 25); x.fillStyle = color; x.fillRect(24, -12.5, 5, 3); x.fillRect(24, 9.5, 5, 3);
-    // la carrocería (pontones, motor y nariz)
-    const body = x.createLinearGradient(0, -9, 0, 9); body.addColorStop(0, light); body.addColorStop(0.5, color); body.addColorStop(1, dark);
+    for (const [tx, tw] of [[-26, 11], [12, 9]]) for (const ty of [-17, 10]) { x.fillRect(tx, ty, tw, 7); }
+    x.fillStyle = 'rgba(255,255,255,.2)'; for (const [tx, tw] of [[-26, 11], [12, 9]]) for (const ty of [-17, 10]) x.fillRect(tx + 1, ty + 1, tw - 2, 1.2);
+    // alerón de atrás y de adelante, del color del equipo
+    x.fillStyle = color; x.fillRect(-32, -15, 6, 30); x.fillStyle = '#fff'; x.fillRect(-32, -15, 6, 3); x.fillRect(-32, 12, 6, 3);
+    x.fillStyle = color; x.fillRect(24, -16, 6, 32); x.fillStyle = '#fff'; x.fillRect(24, -16, 6, 3); x.fillRect(24, 13, 6, 3);
+    x.strokeStyle = 'rgba(0,0,0,.55)'; x.lineWidth = 1; x.strokeRect(-32, -15, 6, 30); x.strokeRect(24, -16, 6, 32);
+    // la carrocería (pontones, motor y nariz), más ancha
+    const body = x.createLinearGradient(0, -12, 0, 12); body.addColorStop(0, light); body.addColorStop(0.35, color); body.addColorStop(0.7, color); body.addColorStop(1, dark);
     x.fillStyle = body; x.beginPath();
-    x.moveTo(-27, -4); x.lineTo(-18, -5); x.lineTo(-12, -9); x.lineTo(4, -9); x.lineTo(9, -4); x.lineTo(26, -2); x.lineTo(30, 0);
-    x.lineTo(26, 2); x.lineTo(9, 4); x.lineTo(4, 9); x.lineTo(-12, 9); x.lineTo(-18, 5); x.lineTo(-27, 4); x.closePath(); x.fill();
+    x.moveTo(-28, -6); x.lineTo(-19, -7.5); x.lineTo(-13, -12.5); x.lineTo(5, -12.5); x.lineTo(10, -6); x.lineTo(26, -3.5); x.lineTo(31, 0);
+    x.lineTo(26, 3.5); x.lineTo(10, 6); x.lineTo(5, 12.5); x.lineTo(-13, 12.5); x.lineTo(-19, 7.5); x.lineTo(-28, 6); x.closePath(); x.fill();
+    x.lineWidth = 1.6; x.strokeStyle = 'rgba(0,0,0,.7)'; x.stroke();
+    // una franja blanca a lo largo, para que el color se lea todavía más
+    x.fillStyle = 'rgba(255,255,255,.85)'; x.fillRect(10, -1.2, 16, 2.4);
     // brazos de las ruedas
-    x.strokeStyle = '#111'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(17, -3); x.lineTo(17, -8); x.moveTo(17, 3); x.lineTo(17, 8); x.moveTo(-20, -4); x.lineTo(-20, -8); x.moveTo(-20, 4); x.lineTo(-20, 8); x.stroke();
+    x.strokeStyle = '#111'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(16, -4); x.lineTo(16, -10); x.moveTo(16, 4); x.lineTo(16, 10); x.moveTo(-21, -6); x.lineTo(-21, -10); x.moveTo(-21, 6); x.lineTo(-21, 10); x.stroke();
     // cabina y casco
-    x.fillStyle = '#0c0b12'; x.beginPath(); x.ellipse(-1, 0, 7, 4.2, 0, 0, Math.PI * 2); x.fill();
-    x.fillStyle = '#f4f1ea'; x.beginPath(); x.arc(-2, 0, 3, 0, Math.PI * 2); x.fill(); x.fillStyle = color; x.fillRect(-0.5, -1.2, 2.4, 2.4);
+    x.fillStyle = '#0c0b12'; x.beginPath(); x.ellipse(-1, 0, 8, 5, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#f4f1ea'; x.beginPath(); x.arc(-2, 0, 3.6, 0, Math.PI * 2); x.fill(); x.fillStyle = color; x.fillRect(-0.6, -1.5, 2.8, 3);
     // el número, en un círculo blanco sobre el motor (solo en el desempate; los equipos van por color, sin número: Cote, 13 dic)
     if (n) {
       x.fillStyle = '#fff'; x.beginPath(); x.arc(-13, 0, 5.4, 0, Math.PI * 2); x.fill();
@@ -301,9 +362,9 @@
   const carSprite = (color, n, wpx, dpr) => {
     const key = `${color}|${n}|${Math.round(wpx * 10)}|${dpr}`;
     if (carSprites[key]) return carSprites[key];
-    const k = wpx / 26; const L = 66 * k; const Wd = 30 * k; // el dibujo mide 66 x 26 (más el margen de la sombra)
+    const k = wpx / 26; const L = 68 * k; const Wd = 38 * k; // el dibujo mide 66 x 34 (más el margen de la sombra)
     const c = document.createElement('canvas'); c.width = Math.ceil(L * dpr); c.height = Math.ceil(Wd * dpr);
-    const x = c.getContext('2d'); x.scale(dpr * k, dpr * k); x.translate(33, 15);
+    const x = c.getContext('2d'); x.scale(dpr * k, dpr * k); x.translate(34, 19);
     carShape(x, color, n);
     carSprites[key] = { c, L, Wd };
     return carSprites[key];
@@ -675,7 +736,13 @@
     el.style.left = `${g.mx + g.T + pad}px`; el.style.right = `${g.mx + g.T + pad}px`; el.style.top = `${g.my + g.T + pad}px`; el.style.bottom = `${g.my + g.T + pad * 0.7}px`;
     // los logos del local, también adentro
     const b = document.body.style;
-    b.setProperty('--cr-ib', `${g.my + g.T + pad * 0.7}px`); b.setProperty('--cr-il', `${g.mx + g.T + pad}px`); b.setProperty('--cr-it', `${g.my + g.T + pad}px`); b.setProperty('--cr-ir', `${g.mx + g.T + pad}px`); b.setProperty('--cr-up', `${Math.max(0, pad - g.lw * 0.35)}px`); // el GC de arriba, pegado a la pista (19 dic)
+    b.setProperty('--cr-ib', `${g.my + g.T + pad * 0.7}px`); b.setProperty('--cr-il', `${g.mx + g.T + pad}px`); b.setProperty('--cr-it', `${g.my + g.T + pad}px`); b.setProperty('--cr-ir', `${g.mx + g.T + pad}px`); b.setProperty('--cr-up', `${Math.max(0, pad - g.lw * 0.8)}px`);
+    // Con la pista más redonda, las esquinas de adentro son curvas: lo que va en las esquinas (QR, cartel, logos) se corre hacia
+    // el centro lo justo para no pisar la pista (Cote, 19 dic: «el código QR está con una pata dentro de la pista… el Gran Premio también está salido»)
+    const ri = Math.max(0, g.R - g.T); const cxOf = (e) => (e >= ri ? 0 : ri - Math.sqrt(Math.max(0, ri * ri - (ri - e) * (ri - e)))); // e: cuánto baja desde el borde de adentro
+    const upPx = Math.max(0, pad - g.lw * 0.8); const m0 = g.lw * 0.25;
+    const xt = Math.max(0, cxOf(pad - upPx) + m0 - pad); const xb = Math.max(0, cxOf(pad * 0.7) + m0 - pad);
+    b.setProperty('--cr-cx', `${Math.round(xt)}px`); b.setProperty('--cr-cxb', `${Math.round(xb)}px`); // el GC de arriba, pegado a la pista (19 dic)
     fitNames(el);
   };
 
@@ -1393,7 +1460,7 @@
       const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
       const lobby = st.phase === 'lobby';
       const sub = lobby ? 'Así se juega' : st.race ? `${raceName(st)}${(st.phase === 'bets' || st.phase === 'race') && rowTxt(st.row) ? ` · ${rowTxt(st.row)} puntos` : ''}` : 'Elegimos a los pilotos';
-      const lapH = st.phase === 'race' ? ` · <span data-lap>${esc(lapTxt(st))}</span>` : '';
+      const lapH = `${circTxt(st) ? ` · ${esc(circTxt(st))}` : ''}${st.phase === 'race' ? ` · <span data-lap>${esc(lapTxt(st))}</span>` : ''}`;
       const head = `<div class="cr-hd"><div class="cr-ttl"><b>${NAME}</b><small>${esc(sub)}${lapH}</small></div>
         ${st.horses.length && st.phase !== 'done' ? `<p class="cr-pot"><span><b data-pot>${nf(peopleOf(st))}</b> apoyando</span></p>` : ''}${left != null ? `<p class="cr-clock" data-crclock>${mmss(left)}</p>` : ''}${lobby ? qrBox() : ''}</div>`; // en la lámina, el QR arriba a la derecha (Cote, 13 dic)
       let over = '';

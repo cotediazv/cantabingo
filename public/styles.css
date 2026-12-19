@@ -4774,3 +4774,10 @@ html.pcr-team #pcarrera .pvote-head b, html.pcr-team #pcarrera .pvote-ask, html.
 html.pcr-team #pcarrera .pcr-tap { border: 5px solid #fff; }
 html.pcr-team #pcarrera .pcr-cheer { border-color: #fff; }
 html.pcr-team .pcr-tbroad { stroke: rgba(0, 0, 0, .45); }
+/* Las esquinas de adentro de la pista son curvas (19 dic, Cote: «el código QR está con una pata dentro de la pista»): QR, cartel y logos se corren hacia el centro */
+#crg .cr-in > .cr-qr { left: var(--cr-cx, 0px); }
+#crg .cr-in > .crg-top { margin-left: var(--cr-cx, 0px); margin-right: var(--cr-cx, 0px); }
+body.cr-on .venue-mark.vm-obs { right: calc(var(--cr-ir, 0px) + var(--cr-cx, 0px) + 1vh); }
+body.cr-on .venue-mark.vm-full { left: calc(var(--cr-il, 0px) + var(--cr-cxb, 0px)); }
+#cr .cr-hd { padding-left: var(--cr-cx, 0px); padding-right: var(--cr-cx, 0px); }
+#cr .cr-ft { padding-right: var(--cr-cxb, 0px); }
