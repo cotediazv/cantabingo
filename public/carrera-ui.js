@@ -1321,12 +1321,25 @@
         nextAt += dt; step++;
       }
     };
-    // Motor de un auto: dos dientes de sierra desafinados con un filtro; el tono sube con la velocidad
+    // Motor de un auto (Cote, 19 dic: «El sonido de los autos, más que una carrera, parece como que estuviera un panel de
+    // abeja»): antes eran dos dientes de sierra agudos y desafinados entre sí por auto (5 a 10 a la vez, todos parecidos: un
+    // enjambre). Ahora cada motor es grave y ronco: la explosión (diente de sierra) más medio tono abajo (cuadrada), saturado
+    // como un escape, con el golpeteo de los cilindros (el volumen late al ritmo del motor) y un filtro que se abre al
+    // acelerar; sube de revoluciones y cambia de marcha. Suenan solo los 3 que van adelante, cada uno en su tono
+    const ENG_VOL = [0.06, 0.04, 0.03]; // el que va primero, más fuerte
+    let wsCurve = null;
     const engine = (h) => {
-      const o1 = ctx.createOscillator(); const o2 = ctx.createOscillator(); const f = ctx.createBiquadFilter(); const g = ctx.createGain();
-      o1.type = 'sawtooth'; o2.type = 'sawtooth'; f.type = 'lowpass'; f.Q.value = 4; g.gain.value = 0;
-      o1.connect(f); o2.connect(f); f.connect(g).connect(eng); o1.start(); o2.start();
-      return { o1, o2, f, g, base: 46 + h * 3, brakeUntil: 0 };
+      if (!wsCurve) { wsCurve = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = (i / 1023) * 2 - 1; wsCurve[i] = Math.tanh(x * 3.2) / Math.tanh(3.2); } }
+      const o1 = ctx.createOscillator(); const o2 = ctx.createOscillator(); const lfo = ctx.createOscillator();
+      const g2 = ctx.createGain(); const ws = ctx.createWaveShaper(); const am = ctx.createGain(); const lg = ctx.createGain();
+      const f = ctx.createBiquadFilter(); const pk = ctx.createBiquadFilter(); const g = ctx.createGain();
+      o1.type = 'sawtooth'; o2.type = 'square'; lfo.type = 'sine'; g2.gain.value = 0.55; ws.curve = wsCurve;
+      am.gain.value = 0.65; lg.gain.value = 0.35; // el golpeteo de los cilindros
+      f.type = 'lowpass'; f.Q.value = 0.8; pk.type = 'peaking'; pk.frequency.value = 160; pk.Q.value = 1.2; pk.gain.value = 7; // el cuerpo del escape
+      g.gain.value = 0;
+      o1.connect(ws); o2.connect(g2).connect(ws); ws.connect(am); lfo.connect(lg).connect(am.gain); am.connect(f).connect(pk).connect(g).connect(eng);
+      o1.start(); o2.start(); lfo.start();
+      return { o1, o2, lfo, f, g, base: 34 + (h % 6) * 5.5, brakeUntil: 0, rpm: 0, at: 0 };
     };
     const setVol = (node, v, s) => { node.gain.cancelScheduledValues(ctx.currentTime); node.gain.setTargetAtTime(v, ctx.currentTime, s || 0.15); };
     // Chirrido de neumáticos (curva o frenada)
@@ -1439,19 +1452,23 @@
       const tbOn = tbMode(st) && !st.tb.wait && !st.tb.winner && now >= (st.tb.start || 0);
       const engOn = racing || tbOn;
       if (eng.lv !== engOn) { eng.lv = engOn; setVol(eng, engOn ? 1 : 0, engOn ? 0.2 : 0.6); }
-      const drive = (c, v, turbo, brake) => {
-        const f0 = (c.base + v * 11 + (turbo ? 30 : 0)) * brake;
-        const ff = (380 + v * 110 + (turbo ? 600 : 0)) * brake; const gv = v > 0.2 ? 0.045 : 0;
-        if (c.lf == null || Math.abs(f0 - c.lf) > c.lf * 0.01) { c.lf = f0; c.o1.frequency.cancelScheduledValues(t); c.o2.frequency.cancelScheduledValues(t); c.o1.frequency.setTargetAtTime(f0, t, brake < 1 ? 0.06 : 0.12); c.o2.frequency.setTargetAtTime(f0 * 1.012, t, 0.12); }
+      const drive = (c, v, turbo, brake, vol) => {
+        // las revoluciones suben mientras acelera y caen al cambiar de marcha (cada 2,5 s más o menos)
+        const dt = c.at ? Math.min(0.3, t - c.at) : 0; c.at = t;
+        if (v > 0.2) { c.rpm += dt / (2.2 + (c.base % 3) * 0.2); if (c.rpm > 1) c.rpm = 0.3; } else c.rpm = 0;
+        const f0 = (c.base + v * 4 + (turbo ? 14 : 0)) * (0.8 + 0.45 * c.rpm) * brake;
+        const ff = (420 + v * 70 + c.rpm * 300 + (turbo ? 500 : 0)) * brake; const gv = v > 0.2 ? vol : 0;
+        if (c.lf == null || Math.abs(f0 - c.lf) > c.lf * 0.01) { c.lf = f0; c.o1.frequency.cancelScheduledValues(t); c.o2.frequency.cancelScheduledValues(t); c.lfo.frequency.cancelScheduledValues(t); const tc = c.rpm === 0.3 || brake < 1 ? 0.04 : 0.1; c.o1.frequency.setTargetAtTime(f0, t, tc); c.o2.frequency.setTargetAtTime(f0 / 2, t, tc); c.lfo.frequency.setTargetAtTime(f0 / 4, t, tc); }
         if (c.lff == null || Math.abs(ff - c.lff) > c.lff * 0.01) { c.lff = ff; c.f.frequency.cancelScheduledValues(t); c.f.frequency.setTargetAtTime(ff, t, 0.12); }
         if (c.lg !== gv) { c.lg = gv; c.g.gain.cancelScheduledValues(t); c.g.gain.setTargetAtTime(gv, t, 0.2); }
       };
       // la final del público: suenan los motores de los 5 que van adelante y el soplido cuando uno pasa a otro
       const tops = tbOn ? st.tb.all.slice().sort((a, b) => (b.taps || 0) - (a.taps || 0) || a.n - b.n).slice(0, 5) : [];
-      for (let i = 0; i < 5; i++) { const c = cars[`tb${i}`] || (cars[`tb${i}`] = engine(i)); drive(c, tops[i] ? Math.max(0, tops[i].v || 0) : 0, false, 1); }
+      for (let i = 0; i < 5; i++) { const c = cars[`tb${i}`] || (cars[`tb${i}`] = engine(i)); drive(c, tops[i] ? Math.max(0, tops[i].v || 0) : 0, false, 1, ENG_VOL[i] || 0); } // suenan los 3 primeros
       const tord = tops.map((x) => x.n).join();
       if (tord && tbOrd && tord !== tbOrd && t >= tbWhoosh) { whoosh(t); tbWhoosh = t + 0.8; } tbOrd = tord;
       const vis = (getCars && getCars()) || {};
+      const rk = st.horses.filter((h) => !h.out).slice().sort((a, b) => (b.d || 0) - (a.d || 0)).map((h) => h.horse); // los 3 que van adelante se oyen
       for (const h of st.horses) {
         const c = cars[h.horse] || (cars[h.horse] = engine(h.horse));
         const v = racing && !h.out ? Math.max(0, h.v || 0) : 0;
@@ -1461,7 +1478,7 @@
         if (racing && v > 1 && cf > 0.6 && !k.in) { k.in = true; c.brakeUntil = t + 0.45; if (Math.random() < 0.6) squeal(t + 0.25, 0.4, 0.05); }
         if (cf < 0.2 && cf > -0.2 && k.in) k.in = false;
         const brake = t < c.brakeUntil ? 0.72 : 1;
-        drive(c, v, h.turbo, brake); // solo cambia lo que cambió (antes se reprogramaba todo cada 0,1 s aunque el auto fuera igual)
+        drive(c, v, h.turbo, brake, ENG_VOL[rk.indexOf(h.horse)] || 0); // solo cambia lo que cambió (antes se reprogramaba todo cada 0,1 s aunque el auto fuera igual)
         // Turbo: un silbido que sube
         const tk = `${st.race}:${h.turbos}`;
         if (h.turbos && turboSeen[h.horse] !== tk) { if (turboSeen[h.horse] != null && racing) { const fl = noise(t, 1.2, 0.35, 600, bus, 2); fl.f.frequency.exponentialRampToValueAtTime(5000, t + 1.1); } turboSeen[h.horse] = tk; }
@@ -1489,7 +1506,7 @@
         clearInterval(tick);
         if (!ctx) return;
         setVol(mus, 0, 0.1); setVol(eng, 0, 0.1);
-        setTimeout(() => { try { for (const k in cars) { cars[k].o1.stop(); cars[k].o2.stop(); } bus.disconnect(); } catch (e) { /* ya cerrado */ } }, 500);
+        setTimeout(() => { try { for (const k in cars) { cars[k].o1.stop(); cars[k].o2.stop(); cars[k].lfo.stop(); } bus.disconnect(); } catch (e) { /* ya cerrado */ } }, 500);
       },
     };
   };

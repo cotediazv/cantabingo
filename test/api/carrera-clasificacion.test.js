@@ -119,3 +119,12 @@ test('El celular no se sale a mitad de carrera, los autos no retroceden y el son
   assert.ok(!/const shouts = /.test(ui), 'sin los gritos sintéticos');
   assert.match(ui, /if \(t - celAt < 6\) return;/, 'nunca dos festejos encima');
 });
+
+test('Los motores suenan a carrera, no a enjambre: graves, roncos y solo los 3 de adelante', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  assert.ok(!/f0 \* 1\.012/.test(ui), 'sin los dos dientes de sierra desafinados (el zumbido)');
+  assert.match(ui, /createWaveShaper\(\)/, 'saturado como un escape');
+  assert.match(ui, /c\.o2\.frequency\.setTargetAtTime\(f0 \/ 2/, 'medio tono abajo, grave');
+  assert.match(ui, /const ENG_VOL = \[0\.06, 0\.04, 0\.03\]/, 'solo suenan los 3 que van adelante');
+  assert.match(ui, /if \(c\.rpm > 1\) c\.rpm = 0\.3/, 'sube de revoluciones y cambia de marcha');
+});
