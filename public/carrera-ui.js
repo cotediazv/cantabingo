@@ -897,7 +897,10 @@
   // Alrededor de su botón… en vertical… no que se vean autos, sino como puntos de colores… y marcado más fuerte dónde está él.
   // Para que sea fácil de saber en qué lugar va»): un punto por persona; el suyo, grande y con borde blanco; abajo, su lugar
   const tbSeen = { at: 0, all: [] };
-  setInterval(() => { const h = document.documentElement; if (h.classList.contains('pcr-lock') && !document.querySelector('[data-tbtap],[data-cheer]')) h.classList.remove('pcr-lock'); }, 1000); // al salir del desempate, la pantalla vuelve a moverse
+  setInterval(() => { const h = document.documentElement; if (h.classList.contains('pcr-lock') && !document.querySelector('[data-tbtap],[data-cheer],[data-tap]')) h.classList.remove('pcr-lock'); }, 1000);
+  // Con la pantalla fija, ningún arrastre la mueve (Cote, 19 dic, de piloto: «Se sigue moviendo la pantalla»): en algunos
+  // celulares el bloqueo con CSS no basta y el navegador igual desplaza o rebota la página
+  document.addEventListener('touchmove', (e) => { if (document.documentElement.classList.contains('pcr-lock')) e.preventDefault(); }, { passive: false }); // al salir del desempate, la pantalla vuelve a moverse
   const paintTbTrack = (box, st, me, myTaps) => {
     const svg = box.querySelector('[data-tbtrack]'); if (!svg || !st || !st.tb) return;
     const W = svg.clientWidth; const H = svg.clientHeight; if (!W || !H) return;
@@ -1654,7 +1657,7 @@
         pShown = key; if (phip) { phip.stop(); phip = null; }
         box.innerHTML = html;
         // El desempate en el celular: la pantalla queda fija mientras se toca (Cote, 19 dic: «la pantalla debería ser fija. De repente se me empezó a mover»)
-        const lk = !!box.querySelector('[data-tbtap],[data-cheer]'); document.documentElement.classList.toggle('pcr-lock', lk); if (lk) window.scrollTo(0, 0); // también el público mientras corre (Cote, 19 dic)
+        const lk = !!box.querySelector('[data-tbtap],[data-cheer],[data-tap]'); document.documentElement.classList.toggle('pcr-lock', lk); if (lk) window.scrollTo(0, 0); // también el público mientras corre (Cote, 19 dic)
         const tr = box.querySelector('.pcr-track'); if (tr && track) phip = hippodrome(tr, 'phone');
       } else {
         const s = box.querySelector('[data-say]'); const t = st.run && st.run.say ? st.run.say.text : ''; if (s && t && s.textContent !== t) s.textContent = t;

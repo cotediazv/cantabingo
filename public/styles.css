@@ -4763,3 +4763,6 @@ html.pcr-lock, html.pcr-lock body { overflow: hidden; overscroll-behavior: none;
 .cr-rc .cr-star { white-space: normal; padding: .6vh .5vw .8vh; }
 .cr-rc .cr-star small { display: block; font-size: 1.6vh; font-weight: 800; }
 .cr-rc .cr-star b { display: block; white-space: nowrap; overflow: hidden; font-size: 2.6vh; line-height: 1.15; }
+/* Pantalla fija también para el piloto (Cote, 19 dic): la página no se desplaza ni rebota mientras se toca */
+html.pcr-lock body { position: fixed; top: 0; left: 0; right: 0; width: 100%; }
+html.pcr-lock .pcr-tap, html.pcr-lock .pcr-cheer { touch-action: none; }
