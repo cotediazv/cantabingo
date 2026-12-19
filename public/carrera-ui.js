@@ -1853,11 +1853,16 @@
   };
   const gpVolDe = (e, zero) => { const v = (e - zero) / (Math.PI / 9); let m = Math.abs(v); if (m < 0.12) return 0; m = Math.min(1, (m - 0.12) / 0.83); return v > 0 ? m : -m; }; // ±2° = recto; ±19° = a fondo
   const gpFrenoDe = (p, p0, on) => { const lim = Math.min(p0, 0.96) + 0.35; return on ? p > lim - 0.14 : p > lim; }; // 20° más atrás frena; suelta 8° antes
+  // Con el candado de rotación la página queda vertical (Cote, 19 dic, en el juego: «no queda en pantalla horizontal»): el
+  // video sale vertical con la vista girada hacia el lado en que está acostado el celular, así en la mano se ve horizontal y a
+  // pantalla completa (como en /gp-video.html). Con la página ya horizontal, no se gira.
+  const gpVidGiro = (ori, side) => (ori === 90 || ori === 270 ? 0 : side < 0 ? 270 : 90);
   // FIN VOLANTE GP
   const gpOri = () => { let a = typeof window.orientation === 'number' ? window.orientation : screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : 0; a = ((a % 360) + 360) % 360; return a; };
-  const gpTilt = { on: false, a: 0, p: 0, zero: 0, p0: 0.5, at: 0, br: false, st: { side: 0, ori: 0 }, cal: null, ok: '' };
+  const gpTilt = { on: false, a: 0, p: 0, zero: 0, p0: 0.5, at: 0, br: false, st: { side: 0, ori: 0 }, cal: null, ok: '', conv: 0 };
   const gpMotion = (e) => {
     const gr = e.accelerationIncludingGravity; if (!gr || gr.x == null) return;
+    if (!gpTilt.conv && Math.abs(gr.y) > 5) gpTilt.conv = gr.y > 0 ? 1 : -1; // el celular parado al tocar: si el sensor viene al revés (iPhone antiguo)
     gpTilt.st.ori = gpOri(); const v = gpVolLee({ x: +gr.x, y: +gr.y, z: +gr.z || 0 }, gpTilt.st); if (!v) return;
     gpTilt.a = gpTilt.on ? gpTilt.a + (v.r - gpTilt.a) * 0.35 : v.r; gpTilt.p = gpTilt.on ? gpTilt.p + (v.p - gpTilt.p) * 0.35 : v.p; gpTilt.at = Date.now(); gpTilt.on = true; // suave, sin saltos
     const c = gpTilt.cal; if (c) { c.s += v.r; c.ps += v.p; c.n++; if (Date.now() - c.t > 900 && c.n >= 5) { const m = c.s / c.n; gpTilt.zero = Math.abs(m) < Math.PI / 12 ? m : 0; gpTilt.p0 = c.ps / c.n; gpTilt.cal = null; gpTilt.ok = 'centrado ✅'; } } // el primer segundo: como lo tiene tomado es «derecho»
@@ -1877,7 +1882,12 @@
   // iPhone solo deja poner a pantalla completa un video: la vista del piloto se dibuja en un lienzo de 640x360 y se pasa a un
   // video en vivo, a 30 cuadros por segundo. Con el video a pantalla completa los toques no llegan («¿cómo vamos a apretar
   // botones?»): el auto acelera solo, se frena inclinando el celular hacia atrás y se dobla girándolo.
-  const gpVid = { on: false, cv: null, x: null, v: null, drew: 0, tmo: 0 };
+  const gpVid = { on: false, cv: null, x: null, sc: null, v: null, drew: 0, tmo: 0 };
+  const gpVidOut = () => { // del lienzo horizontal (sc) al del video (cv), girado si la página está vertical
+    const rot = gpVidGiro(gpOri(), (gpTilt.st.side || 1) * (gpTilt.conv || 1)); const vert = rot === 90 || rot === 270;
+    const cw = vert ? 360 : 640; const ch = vert ? 640 : 360; const cv = gpVid.cv; if (cv.width !== cw) { cv.width = cw; cv.height = ch; }
+    const c2 = cv.getContext('2d'); c2.setTransform(1, 0, 0, 1, 0, 0); c2.translate(cw / 2, ch / 2); c2.rotate((rot * Math.PI) / 180); c2.drawImage(gpVid.sc, -320, -180); c2.setTransform(1, 0, 0, 1, 0, 0);
+  };
   const gpVideoOff = () => { gpVid.on = false; clearTimeout(gpVid.tmo); try { gpVid.v.pause(); gpVid.v.srcObject = null; } catch (e) { /* sigue */ } document.documentElement.classList.remove('gp-vid'); };
   const gpVidWait = () => { // mientras no corre: el volante y el freno en vivo, para practicar
     const x = gpVid.x; const W = 640; const H = 360; const col = (pst && pst.me && pst.me.rider && pst.me.rider.color) || '#d8262d';
@@ -1890,12 +1900,13 @@
     const b = gpBrakeIn(); x.fillStyle = b ? '#ff3b2f' : 'rgba(255,255,255,.12)'; x.fillRect(24, H - 70, 150, 50); x.fillStyle = '#fff'; x.font = '900 22px Manrope, Arial, sans-serif'; x.fillText('FRENO', 99, H - 45);
     x.font = '600 15px Manrope, Arial, sans-serif'; x.fillText('inclínalo hacia atrás', 99, H - 88); x.fillText('acelera solo', W - 99, H - 88);
     x.fillStyle = b ? 'rgba(255,255,255,.12)' : '#2fbf5b'; x.fillRect(W - 174, H - 70, 150, 50); x.fillStyle = '#fff'; x.font = '900 22px Manrope, Arial, sans-serif'; x.fillText('ACELERA', W - 99, H - 45);
+    gpVidOut();
   };
   const gpVidLoop = () => { clearTimeout(gpVid.tmo); if (!gpVid.on) return; gpVid.tmo = setTimeout(gpVidLoop, 1000 / 30 - 2); if (Date.now() - gpVid.drew > 150) gpVidWait(); };
   const gpVideoOn = () => {
     gpWheelOn(true);
     if (!gpVid.cv) {
-      gpVid.cv = document.createElement('canvas'); gpVid.cv.width = 640; gpVid.cv.height = 360; gpVid.x = gpVid.cv.getContext('2d');
+      gpVid.cv = document.createElement('canvas'); gpVid.cv.width = 640; gpVid.cv.height = 360; gpVid.sc = document.createElement('canvas'); gpVid.sc.width = 640; gpVid.sc.height = 360; gpVid.x = gpVid.sc.getContext('2d');
       const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.className = 'gp-video';
       document.body.appendChild(v); gpVid.v = v;
       v.addEventListener('webkitendfullscreen', gpVideoOff);
@@ -1917,7 +1928,7 @@
     x.textAlign = 'left'; x.fillText(txt.pos, 14, 23); x.textAlign = 'right'; x.fillText(txt.lap, W - 14, 23); x.textAlign = 'center'; x.fillText(`${txt.kmh} km/h`, W / 2, 23);
     if (txt.cd) { x.font = '900 64px Manrope, Arial, sans-serif'; x.lineWidth = 8; x.strokeStyle = 'rgba(0,0,0,.6)'; x.strokeText(txt.cd, W / 2, H * 0.42); x.fillText(txt.cd, W / 2, H * 0.42); }
     if (S.br) { x.fillStyle = '#ff3b2f'; x.fillRect(16, H - 56, 120, 40); x.fillStyle = '#fff'; x.font = '900 20px Manrope, Arial, sans-serif'; x.fillText('FRENO', 76, H - 36); }
-    gpVid.drew = now;
+    gpVidOut(); gpVid.drew = now;
   };
   // Un auto de Fórmula 3 visto desde atrás (los de adelante en la pista): alerón, ruedas, motor y el color del equipo
   const gpCarBack = (ctx, x, y, w, col) => {

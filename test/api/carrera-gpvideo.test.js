@@ -6,7 +6,7 @@ const test = require('node:test'); const assert = require('node:assert');
 const fs = require('fs'); const path = require('path');
 const ui = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'carrera-ui.js'), 'utf8');
 const src = ui.slice(ui.indexOf('// VOLANTE GP'), ui.indexOf('// FIN VOLANTE GP'));
-const { gpVolLee, gpVolDe, gpFrenoDe } = new Function(`${src}; return { gpVolLee, gpVolDe, gpFrenoDe };`)();
+const { gpVolLee, gpVolDe, gpFrenoDe, gpVidGiro } = new Function(`${src}; return { gpVolLee, gpVolDe, gpFrenoDe, gpVidGiro };`)();
 const D = Math.PI / 180;
 const rot = (v, ax, a) => { const c = Math.cos(a); const s = Math.sin(a); const d = v[0] * ax[0] + v[1] * ax[1] + v[2] * ax[2]; const cr = [ax[1] * v[2] - ax[2] * v[1], ax[2] * v[0] - ax[0] * v[2], ax[0] * v[1] - ax[1] * v[0]]; return [0, 1, 2].map((i) => v[i] * c + cr[i] * s + ax[i] * d * (1 - c)); };
 // Mundo: x = derecha del piloto, y = arriba, z = hacia el piloto. lado 90: el borde de arriba del celular a la izquierda.
@@ -56,9 +56,14 @@ test('freno: girar el volante a fondo no frena solo', () => {
   for (const lado of [90, 270]) for (const parado of [20, 45]) { const o = manejar(lado, [0, 20, -20, 30, -30].map((g) => [parado, g])); assert.ok(o.every((x) => !x.br), `${lado}/${parado}`); }
 });
 test('por video: la vista va a un video de 640x360 a 30 cuadros/s, acelera solo y frena inclinando; los pasos piden el candado', () => {
-  assert.match(ui, /gpVid\.cv\.width = 640; gpVid\.cv\.height = 360;/);
+  assert.match(ui, /gpVid\.sc\.width = 640; gpVid\.sc\.height = 360;/);
   assert.match(ui, /captureStream\(30\)/); assert.match(ui, /webkitEnterFullscreen\(\)/);
   assert.match(ui, /if \(gpVid\.on\) tmo = setTimeout\(frame, 1000 \/ 30 - 2\)/);
   assert.match(ui, /S\.br = b \? 1 : 0; S\.th = go && !b \? 1 : 0;/);
   assert.match(ui, /Pon el candado de rotación/); assert.match(ui, /data-gpon>▶ Entrar a pantalla completa/);
+});
+test('con el candado (página vertical) el video sale vertical con la vista girada hacia el lado en que está acostado; con la página horizontal, sin girar', () => {
+  assert.strictEqual(gpVidGiro(0, 1), 90); assert.strictEqual(gpVidGiro(0, -1), 270); assert.strictEqual(gpVidGiro(180, 1), 90);
+  assert.strictEqual(gpVidGiro(90, 1), 0); assert.strictEqual(gpVidGiro(270, -1), 0);
+  assert.match(ui, /const cw = vert \? 360 : 640; const ch = vert \? 640 : 360;/);
 });
