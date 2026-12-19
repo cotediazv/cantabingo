@@ -63,3 +63,7 @@ test('la imagen queda fija: si el reproductor se da vuelta, se gira al revés; c
   assert.strictEqual(vistaGiro(true, 90, 0, false), 90); assert.strictEqual(vistaGiro(true, 270, 0, false), 270);
   assert.strictEqual(vistaGiro(true, 90, 270, true), 0); assert.strictEqual(vistaGiro(false, 90, 270, false), 0);
 });
+test('el video es liviano para llegar a 30 cuadros/s: 640x360 y un reloj de 30 por segundo (no requestAnimationFrame)', () => {
+  assert.match(html, /<canvas id="cv" width="640" height="360">/); assert.match(html, /sc\.width = 640; sc\.height = 360;/);
+  assert.match(html, /setTimeout\(draw, 1000 \/ 30 - 2\)/); assert.doesNotMatch(html, /requestAnimationFrame\(draw\)/);
+});
