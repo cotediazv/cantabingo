@@ -2,6 +2,13 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## La batería de la estrella, estrellas por persona y +200 (19 dic, noche; rama `claude/gp-velocidad`, sin publicar)
+
+- **La estrella es un generador** (Cote por Duet: «el celular completo ser una batería que se va cargando… y cuando llega a lograrlo, sale una estrella grande»; «Del color del equipo, por supuesto»; «si en 10 segundos tocaste 10 veces por segundo, se manda la estrella»; «si baja el ritmo, también baja la carga… es como un generador… Tenéis que pedalear rápido… Si no… se mantiene ahí en 70%, 60%. 80%»). Reemplaza la barrita de 70 toques (y los 150 y 120 que se hablaron antes). La carga de cada persona se acerca a su ritmo con una constante de 5 s (`starCharge()`, `STAR_TAU`, `STAR_K` = 1,15, `estrellaTps` = 10): a 10 toques por segundo se llena en unos 10 s; a 7 queda cerca del 80 %; a 5, cerca del 57 %; si afloja, baja. Al 100 % la estrella sale y la batería vuelve a cero. En el celular del público, mientras corre, el fondo queda oscuro y el color del equipo sube desde abajo, a toda la pantalla, con «⭐ N %» y cuántas lleva (`#pcr-bat`, `html.pcr-bat`); al mandarla, una estrella grande y «¡Estrella enviada a tu piloto!». El celular mueve la batería con sus propios toques y se iguala con el servidor en cada envío; la estrella la decide el servidor.
+- **Al final de cada carrera, las estrellas** (Cote: «tiene que decir cuántas estrellas mandó cada persona»): en el tablero, «⭐ Estrellas por persona» (las 10 que más mandaron) y, en el celular, «⭐ Mandaste N estrellas» (`run.starP`, `last.stars`).
+- **+200 al equipo que manda más estrellas, en cada carrera** (Cote: «el equipo que mande más estrellas también tiene que ganar 200 puntos. En cada carrera»): cada persona de ese equipo suma 200 (`estrellaBono`), aunque no haya mandado; si empatan, todos los empatados. Se dice en el tablero («⭐ Más estrellas: Equipo X (N): +200 puntos para cada persona del equipo») y en el celular.
+- Pruebas: `test/api/carrera-estrellas.test.js`.
+
 ## Arreglos juntos del 19 dic en la tarde (rama `claude/gp-velocidad`, sin publicar)
 
 Cote por Duet: «Ya, haz todos los arreglos juntos, por favor.»

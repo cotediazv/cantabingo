@@ -142,14 +142,14 @@ test('El Gran Premio Final en el celular: toques por segundo (no «X de 750»), 
   assert.ok(src.includes("classList.toggle('pcr-lock'"), 'pantalla fija');
 });
 
-test('El Gran Premio: la estrella del público (al llenar su barrita, el auto de su equipo anda 20 % más rápido 2 s y sale su nombre)', async () => {
-  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
+test('El Gran Premio: la estrella del público (al llenar su batería, el auto de su equipo anda 20 % más rápido 2 s y sale su nombre)', async () => {
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10', CARRERA_STAR_TAU: '300' } }); // la batería se carga en un instante
   try {
     const { sid } = await srv.openRoom({ theme: 'kennedy', count: 10 });
     for (const n of ['ANA', 'BETO', 'CATA']) await srv.join(sid, n, 'PRUEBA');
     const pub = []; for (const n of ['LUCÍA', 'MARTA', 'NICO', 'OLGA', 'PEDRO', 'ROSA']) pub.push(await srv.join(sid, n, 'PÚBLICO'));
     const host = (action, extra = {}) => srv.admin.post('/api/carrera/host', { action, ...extra });
-    await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, metaToques: 2000, estrellaToques: 10 } });
+    await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, metaToques: 2000, estrellaTps: 3 } });
     let st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
     assert.equal(st.cfg.estrellaPct, 20); assert.equal(st.cfg.estrellaSeg, 2);
     const pil = st.horses.map((h) => h.token);
@@ -160,8 +160,8 @@ test('El Gran Premio: la estrella del público (al llenar su barrita, el auto de
     const mine = r0.horse; assert.ok(mine != null, 'tiene equipo');
     await wait(1200);
     const r1 = await srv.ok('POST', '/api/carrera/tap', { sid, token: lu.token, n: 12 });
-    assert.equal(r1.star, true, 'con 10 toques manda la estrella');
-    assert.ok(r1.sp >= 0 && r1.sp < 1, 'la barrita vuelve a empezar (sin número)');
+    assert.equal(r1.star, true, 'a buen ritmo se llena la batería y manda la estrella');
+    assert.equal(r1.sp, 0, 'la batería vuelve a cero'); assert.equal(r1.stars, 1, 'cuántas lleva mandadas');
     const get = async () => (await srv.admin.get('/api/carrera/host')).horses;
     let hs = await get(); const a0 = hs.find((h) => h.horse === mine); const b0 = hs.find((h) => h.horse !== mine && !h.out);
     assert.equal(a0.stars, 1); assert.match(a0.starBy, / PÚBLICO$/, 'en pantalla: «Estrella por <su nombre>»');
@@ -180,8 +180,8 @@ test('El Gran Premio: la estrella del público (al llenar su barrita, el auto de
   } finally { await srv.stop(); }
 });
 
-test('El Gran Premio en el celular del público: barrita de la estrella sin número, toques por segundo, pista de pie y pantalla fija', () => {
+test('El Gran Premio en el celular del público: batería de la estrella a toda la pantalla, toques por segundo, pista de pie y pantalla fija', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '../../public/carrera-ui.js'), 'utf8');
-  assert.match(src, /data-starbar/); assert.match(src, /data-crtrack/); assert.match(src, /\[data-tbtap\],\[data-cheer\],\[data-tap\]/); assert.match(src, /touchmove/); assert.match(src, /pcr-team/); assert.match(src, /crDown\(e\)/);
+  assert.match(src, /id = 'pcr-bat'/); assert.ok(!/data-starbar/.test(src), 'sin la barrita'); assert.match(src, /data-crtrack/); assert.match(src, /\[data-tbtap\],\[data-cheer\],\[data-tap\]/); assert.match(src, /touchmove/); assert.match(src, /pcr-team/); assert.match(src, /crDown\(e\)/);
   assert.match(src, /Estrella por/); assert.match(src, /trin\(/);
 });

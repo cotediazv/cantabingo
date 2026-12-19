@@ -4785,3 +4785,11 @@ body.cr-on .venue-mark.vm-full { left: calc(var(--cr-il, 0px) + var(--cr-cxb, 0p
    enlaces ni la transmisión (cuenta como toque del botón) */
 html.pcr-lock a, html.pcr-lock iframe, html.pcr-lock video { pointer-events: none; }
 html.pcr-lock #pcarrera a { pointer-events: auto; }
+/* La batería de la estrella a toda la pantalla (Cote, 19 dic: «el celular completo ser una batería que se va cargando… Del
+   color del equipo»): el fondo queda oscuro y el color del equipo sube desde abajo con la carga */
+html.pcr-bat, html.pcr-bat body { background: #121018 !important; }
+#pcr-bat { display: none; }
+html.pcr-bat #pcr-bat { display: block; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: -1; pointer-events: none; }
+#pcr-bat i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: var(--team); box-shadow: 0 -6px 24px var(--team); transition: height .25s linear; }
+#pcr-bat b { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 1.15rem; font-weight: 900; color: #fff; text-shadow: 0 2px 6px rgba(0, 0, 0, .7); }
+.pcr-starfx-full { position: fixed; z-index: 50; background: rgba(0, 0, 0, .35); }

@@ -870,6 +870,16 @@
   // piloto no gana puntos»; el texto antiguo decía «3.º N°2: +100 puntos…» y «Queda fuera: N°2», y se leía como si el
   // piloto sumara y como si fueran dos personas distintas)
   const ptsOf = (st) => { const l = st.last; return !l ? [] : l.order.map((o, i) => ({ o, pos: i + 1 })).filter((x) => x.o.pts > 0); };
+  // Las estrellas de la carrera (Cote, 19 dic: «al final… tiene que decir cuántas estrellas mandó cada persona»; «el equipo
+  // que mande más estrellas también tiene que ganar 200 puntos. En cada carrera»)
+  const starLines = (st) => {
+    const S = st.last && st.last.stars; if (!S || !S.total) return [];
+    const hn = (h) => (st.last.order.find((o) => o.horse === h) || { hname: '' }).hname;
+    const out = [];
+    if (S.bono && S.teams.length) out.push(`⭐ Más estrellas: ${typeof window.yJoin === 'function' ? window.yJoin(S.teams.map(hn)) : S.teams.map(hn).join(', ')} (${nf(S.n)}): +${nf(S.bono)} puntos para cada persona ${S.teams.length > 1 ? 'de esos equipos' : 'del equipo'}`);
+    if (S.top.length) out.push(`⭐ Estrellas por persona: ${S.top.map((x) => `${String(x.name).trim().split(/\s+/)[0]} ${x.n}`).join(' · ')}`);
+    return out;
+  };
   const resultLines = (st) => {
     const l = st.last; if (!l) return [];
     const out = l.out != null ? l.order.find((o) => o.horse === l.out) : null;
@@ -878,6 +888,7 @@
     if (out && !l.final) lines.push(`Queda fuera: ${out.hname} (${out.name})${ptsOf(st).some((x) => x.o === out) ? `: termina ${l.order.indexOf(out) + 1}.º del Gran Premio` : ''}`);
     ptsOf(st).forEach((x) => lines.push(`${x.o === out && !l.final ? 'Su público' : `Público del ${x.o.hname} (${x.pos}.º)`}: +${nf(x.o.pts)} puntos para ${who(x.o.team)}`));
     if (lines.length > (out && !l.final ? 1 : 0)) lines.push('El piloto no suma puntos');
+    lines.push(...starLines(st));
     return lines;
   };
   // Para el GC: la línea corta de los puntos del público (o quién queda fuera)
@@ -1055,7 +1066,7 @@
   // Alrededor de su botón… en vertical… no que se vean autos, sino como puntos de colores… y marcado más fuerte dónde está él.
   // Para que sea fácil de saber en qué lugar va»): un punto por persona; el suyo, grande y con borde blanco; abajo, su lugar
   const tbSeen = { at: 0, all: [] };
-  setInterval(() => { const h = document.documentElement; if (h.classList.contains('pcr-lock') && !document.querySelector('[data-tbtap],[data-cheer],[data-tap]')) { h.classList.remove('pcr-lock'); h.classList.remove('pcr-team'); } }, 1000);
+  setInterval(() => { const h = document.documentElement; if (h.classList.contains('pcr-lock') && !document.querySelector('[data-tbtap],[data-cheer],[data-tap]')) { h.classList.remove('pcr-lock'); h.classList.remove('pcr-team'); } if (h.classList.contains('pcr-bat') && !document.querySelector('[data-cheer]')) h.classList.remove('pcr-bat'); }, 1000);
   // Toda la pantalla es el botón (Cote, 19 dic: «que toda la pantalla sea el botón de tap»): un toque fuera del botón, en
   // cualquier parte de la pantalla fija, cuenta igual que en el botón
   let crDown = null;
@@ -1752,15 +1763,32 @@
   // mis toques por segundo: promedio de los últimos 5 s (Cote: «el promedio de los últimos cinco segundos»)
   // la largada de mi auto: el que ganó la carrera anterior (y su barra) parte antes
   const myStart = () => { if (!pst || !pst.run) return 0; const e = pst.run.early; const me = pst.me || {}; const h = me.rider && !me.rider.out ? me.rider.horse : me.team != null ? me.team : fan; return e && e.horse === h ? e.at : pst.run.start; };
-  // La estrella del público: cuántos toques lleva hacia la próxima (sin mostrar el número)
-  let starBase = 0; // toques de la estrella = taps + starBase
-  const starNeed = () => (pst && pst.cfg && pst.cfg.estrellaToques) || 70;
-  const starFill = () => { const n = starNeed(); const v = taps + starBase; return Math.max(0, Math.min(1, (((v % n) + n) % n) / n)); };
+  // La estrella del público: una batería que llena toda la pantalla (Cote, 19 dic: «el celular completo ser una batería que
+  // se va cargando… y cuando llega a lograrlo, sale una estrella grande»; «Del color del equipo»; «es como un generador… si
+  // baja el ritmo, también baja la carga»). El celular la mueve con sus propios toques (la misma cuenta que el servidor) y
+  // se iguala con el servidor en cada envío; la estrella la decide el servidor
+  let charge = 0; let chargeAt = 0; let myStars = 0;
+  const STAR_TAU = 5000; const STAR_K = 1.15;
+  const starTps = () => (pst && pst.cfg && pst.cfg.estrellaTps) || 10;
+  const chargeTick = () => {
+    const now = Date.now(); const ms = chargeAt ? Math.min(1000, now - chargeAt) : 0; chargeAt = now;
+    const rate = hits.filter((t) => now - t < 2000).length / 2;
+    const target = Math.min(1.5, (rate / starTps()) * STAR_K); charge = Math.max(0, charge + (target - charge) * (1 - Math.exp(-ms / STAR_TAU)));
+    return Math.min(0.99, charge); // el 100 % lo confirma el servidor, con la estrella
+  };
+  const paintBat = (on) => {
+    const h = document.documentElement; let el = document.getElementById('pcr-bat');
+    if (!on) { h.classList.remove('pcr-bat'); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'pcr-bat'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i></i><b></b>'; document.body.appendChild(el); }
+    h.classList.add('pcr-bat');
+    const v = chargeTick(); const pc = `${Math.round(v * 100)}%`; const f = el.firstChild; if (f.style.height !== pc) f.style.height = pc;
+    const t = `⭐ ${Math.round(v * 100)} %${myStars ? ` · ${myStars} ${myStars === 1 ? 'estrella' : 'estrellas'}` : ''}`; if (el.lastChild.textContent !== t) el.lastChild.textContent = t;
+  };
   const starFx = () => {
     try { const ac = sfx.unlock(); if (ac) trin(ac, ac.destination, ac.currentTime + 0.01); } catch (e) { /* sin sonido */ }
-    const w = $('#pcarrera .pcr-crwrap'); if (!w) return;
-    const fx = document.createElement('p'); fx.className = 'pcr-starfx'; fx.innerHTML = '<b>⭐</b><span>¡Le mandaste una estrella a tu piloto!</span>';
-    w.appendChild(fx); setTimeout(() => { if (fx.parentNode) fx.parentNode.removeChild(fx); }, 1800);
+    charge = 0;
+    const fx = document.createElement('p'); fx.className = 'pcr-starfx pcr-starfx-full'; fx.innerHTML = '<b>⭐</b><span>¡Estrella enviada a tu piloto!</span>';
+    document.body.appendChild(fx); setTimeout(() => { if (fx.parentNode) fx.parentNode.removeChild(fx); }, 1800);
   };
   const myTps = () => { const now = Date.now(); hits = hits.filter((t) => now - t < 5000); const st0 = pst && pst.run ? myStart() - skew : 0; const span = Math.max(1, Math.min(5, (now - (st0 || now - 5000)) / 1000)); return hits.length / span; };
   const sendTaps = (sid, token, beat) => {
@@ -1769,7 +1797,8 @@
     api('POST', '/api/carrera/tap', { sid, token, n: taps }).then((r) => {
       if (!r) return;
       // la estrella: la barrita sigue la cuenta del servidor (más lo tocado desde el envío); al llenarse, ¡trin! y la estrella
-      if (r.sp != null) starBase = Math.round(r.sp * starNeed()) - n0;
+      if (r.sp != null && !r.star) charge = r.sp; // se iguala con la carga del servidor
+      if (r.stars != null) myStars = r.stars;
       if (r.star) starFx();
       const bb = $('#pcarrera [data-mybarra]'); if (bb && r.barra != null) bb.textContent = `+${r.barra} %`;
       const bar = $('#pcarrera .pcr-turbo > i'); if (bar && r.tp != null) bar.style.width = `${Math.min(100, (r.tp / r.need) * 100)}%`;
@@ -1791,7 +1820,7 @@
       const rider = me.rider && !me.rider.out ? st.horses.find((h) => h.horse === me.rider.horse) : null;
       if (rider && st.run && st.run.roces) for (const rc of st.run.roces) if ((rc.a === rider.horse || rc.b === rider.horse) && rc.at > roceSeen) { roceSeen = rc.at; if (navigator.vibrate) navigator.vibrate(160); } // roce: vibra
       const raceKey = `${st.gen}:${st.race}`;
-      if (raceKey !== tapRace) { tapRace = raceKey; taps = 0; sent = -1; hits = []; fan = null; starBase = 0;
+      if (raceKey !== tapRace) { tapRace = raceKey; taps = 0; sent = -1; hits = []; fan = null; charge = me.charge || 0; myStars = me.stars || 0;
         // si la página se recargó a mitad de carrera, sigue contando desde lo que ya mandó (Cote, 19 dic: «se le cerró la pestaña»): si no, el servidor no cuenta nada hasta llegar a esa cifra y el auto queda pegado
         if (st.phase === 'race') { taps = me.rider && !me.rider.out ? me.rider.sent || 0 : me.tsent || 0; sent = taps; } }
       const wallet = rider || (me.rider && st.phase === 'done')
@@ -1825,13 +1854,14 @@
         // (Cote, 19 dic: «una barrita que se llena con sus toques, sin decirle el número»)
         if (cheer) track = false;
         body = `<p class="pvote-ask">${esc(raceName(st))}<b data-say>${esc(st.run && st.run.say ? st.run.say.text : '¡Mira la pantalla!')}</b></p>${cheer ? '' : '<div class="pcr-track"></div>'}
-          ${cheer ? `<div class="pcr-tbwrap pcr-crwrap" style="--c:${cheer.color}"><svg class="pcr-tbtrack" data-crtrack aria-hidden="true"></svg><div class="pcr-tbin"><button type="button" class="pcr-cheer ${isLast ? 'pcr-turbo' : ''}" data-cheer style="--c:${cheer.color}"><b>${isLast ? `🔥 ¡Turbo para ${esc(cheer.hname)}!` : `📣 ¡Dale, ${esc(cheer.hname)}!`}</b><span>${isLast ? 'Toca rápido: tu equipo le da potencia y junta su turbo' : 'Toca rápido: le das potencia a tu piloto'}</span><small class="pcr-tps1"><b data-mytps>0</b> toques por seg.</small><em>Potencia del público <b data-mybarra>+${cheer.barra} %</b></em><u class="pcr-starbar" title="Estrella"><q>⭐</q><s data-starbar style="width:${Math.round(starFill() * 100)}%"></s></u>${isLast ? `<i style="width:${Math.min(100, (cheer.tp / (cheer.need || st.cfg.turboToques)) * 100)}%"></i>` : ''}</button><p class="pcr-tbpos" data-crpos></p></div></div>`
+          ${cheer ? `<div class="pcr-tbwrap pcr-crwrap" style="--c:${cheer.color}"><svg class="pcr-tbtrack" data-crtrack aria-hidden="true"></svg><div class="pcr-tbin"><button type="button" class="pcr-cheer ${isLast ? 'pcr-turbo' : ''}" data-cheer style="--c:${cheer.color}"><b>${isLast ? `🔥 ¡Turbo para ${esc(cheer.hname)}!` : `📣 ¡Dale, ${esc(cheer.hname)}!`}</b><span>${isLast ? 'Toca rápido: tu equipo le da potencia y junta su turbo' : 'Toca rápido: le das potencia a tu piloto'}</span><small class="pcr-tps1"><b data-mytps>0</b> toques por seg.</small><em>Potencia del público <b data-mybarra>+${cheer.barra} %</b></em>${isLast ? `<i style="width:${Math.min(100, (cheer.tp / (cheer.need || st.cfg.turboToques)) * 100)}%"></i>` : ''}</button><p class="pcr-tbpos" data-crpos></p></div></div>`
             : myTeamHTML(null)}`;
       } else if (st.phase === 'result' && st.last) {
         const w = st.last.order[0]; const out = st.last.out != null ? st.last.order.find((o) => o.horse === st.last.out) : null;
         const mineWas = me.lastTeam != null ? st.last.order.findIndex((o) => o.horse === me.lastTeam) : -1;
         body = `<div class="pvote-win" style="--c:${w.color}">🏆 Gana ${esc(w.hname)}<small>${esc(w.name)}</small></div>
-          ${me.won ? `<div class="pep-res ok">🎉 ¡Tu equipo salió ${mineWas >= 0 ? `${mineWas + 1}.º` : 'en los puntos'}: +${nf(me.won)} puntos!</div>` : me.played ? (st.last.row && st.last.row.some((x) => x > 0) ? '<div class="pep-res no">Tu equipo no sumó en esta carrera: no pierdes puntos</div>' : '<div class="pep-res">Esta carrera no da puntos: se ganan con el podio final (1º 400, 2º 250, 3º 100)</div>') : ''}
+          ${me.won - (me.starBono || 0) > 0 ? `<div class="pep-res ok">🎉 ¡Tu equipo salió ${mineWas >= 0 ? `${mineWas + 1}.º` : 'en los puntos'}: +${nf(me.won - (me.starBono || 0))} puntos!</div>` : me.played && !me.starBono ? (st.last.row && st.last.row.some((x) => x > 0) ? '<div class="pep-res no">Tu equipo no sumó en esta carrera: no pierdes puntos</div>' : '<div class="pep-res">Esta carrera no da puntos: se ganan con el podio final (1º 400, 2º 250, 3º 100)</div>') : ''}
+          ${me.stars || me.starBono ? `<div class="pep-res ok">⭐ Mandaste ${nf(me.stars || 0)} ${me.stars === 1 ? 'estrella' : 'estrellas'}${me.starBono ? ` · tu equipo mandó más estrellas: +${nf(me.starBono)} puntos` : ''}</div>` : ''}
           ${out ? `<p class="pep-last">Queda fuera ${esc(out.hname)} (${esc(out.name)})</p>` : ''}
           ${team ? `<p class="pvote-ask">Para ${next}<b>Sigues en tu equipo</b></p>${myTeamHTML(team)}` : `<p class="pvote-wait">${me.lost ? `Tu equipo quedó fuera: al abrir ${next}, la Sala te asigna otro equipo` : `Al abrir ${next}, la Sala te asigna un equipo`}</p>`}`;
       } else if (st.phase === 'done' && st.reveal === 'podio') {
@@ -1847,6 +1877,7 @@
       } else if (st.phase === 'done') {
         body = `<div class="pvote-win">🏆 ${st.champion ? esc(st.champion.name) : 'Fin del juego'}<small>${st.champion ? `Piloto campeón con el ${esc(st.champion.hname)}` : ''}</small></div>
           ${me.best ? '<div class="pep-res ok">🎉 ¡Ganaste! Eres la persona del público con más puntos</div>' : me.played ? `<div class="pep-res">Terminaste con ${nf(me.pts)} puntos · puesto ${me.pos} de ${me.of}</div>` : ''}
+          ${st.reveal === 'podio' && (me.stars || me.starBono) ? `<div class="pep-res ok">⭐ En la final mandaste ${nf(me.stars || 0)} ${me.stars === 1 ? 'estrella' : 'estrellas'}${me.starBono ? ` · tu equipo mandó más estrellas: +${nf(me.starBono)} puntos` : ''}</div>` : ''}
           ${st.best ? `<p class="pep-last">Ganador del público: <b>${esc(st.best.name)}</b> · ${nf(st.best.pts)} puntos${st.best.why ? `<br><small>${esc(st.best.why)}</small>` : ''}</p>` : ''}
           ${st.top.length ? `<h3 class="pep-h">Puntos del público</h3><ol class="cr-top10">${st.top.map((p) => `<li><b>${esc(p.name)}</b><span>${nf(p.pts)}</span></li>`).join('')}</ol>` : ''}`;
       }
@@ -1891,7 +1922,7 @@
         if ((rider || cheer) && Date.now() - lastSend >= (rider ? 300 : 1750)) { lastSend = Date.now(); sendTaps(sid, token, !!rider && !!pst && !!pst.run && snow() >= myStart() && !pst.run.fin); }
         const cd = box.querySelector('[data-cd]'); if (cd && pst && pst.run) { const ms = myStart() - snow(); const t = ms > 0 ? `Largas en ${Math.ceil(ms / 1000)}` : pst.run.fin ? '¡Llegaron!' : '¡Hasta la meta!'; if (cd.textContent !== t) cd.textContent = t; }
         const mt = box.querySelector('[data-mytps]'); if (mt) { const v = dec(myTps()); if (mt.textContent !== v) mt.textContent = v; }
-        const sb = box.querySelector('[data-starbar]'); if (sb) { const w = `${Math.round(starFill() * 100)}%`; if (sb.style.width !== w) sb.style.width = w; }
+        paintBat(!!cheer && !rider && !!box.querySelector('[data-cheer]')); // la batería de la estrella, a toda la pantalla
         if (cheer && pst) paintCrTrack(box, pst, cheer.horse);
       }, 250);
       // Los toques: al apoyar el dedo (más rápido que el clic) y sin agrandar la pantalla
