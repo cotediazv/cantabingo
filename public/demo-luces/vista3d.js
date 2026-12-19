@@ -337,7 +337,7 @@ function construir(){
       const tipo = def.columna != null || g.id === 'mini' || g.igual_que === 'mini' ? 'cabeza' : g.id;
       const spot = new THREE.SpotLight(0xffffff, 0, 0, 0.3, 0.5, 2);
       spot.position.copy(v3(pos)); scene.add(spot); scene.add(spot.target);
-      if (tipo === 'cabeza' && def.columna != null || g.id === 'frontales'){
+      if (!LIVIANA && (tipo === 'cabeza' && def.columna != null || g.id === 'frontales')){
         spot.castShadow = true; spot.shadow.mapSize.set(512, 512); spot.shadow.bias = -0.0006; spot.shadow.camera.near = 0.3; spot.shadow.camera.far = 80;
       }
       const haz = new THREE.Mesh(geoHaz, materialHaz()); haz.frustumCulled = false; scene.add(haz);
@@ -419,7 +419,7 @@ function construir(){
 }
 
 /* ---------- cada cuadro: luces segun lo que sale por el cable ---------- */
-const BRILLO = { cabeza: 1400, frontales: 420, perimetrales: 110, fondo: 420 };
+const BRILLO = { cabeza: 1400, frontales: 420, perimetrales: 110, bateria: 110, fondo: 420 };
 function actualizarFocos(){
   focos.forEach(f => {
     const c = colorGrupo(f.g);
@@ -429,7 +429,7 @@ function actualizarFocos(){
     if (!on) return;
     const m = Math.max(c.r, c.g, c.b) || 1, col = new THREE.Color(c.r / m, c.g / m, c.b / m);
     let destino, ang, fuerzaHaz;
-    if (f.g.id === 'perimetrales'){ destino = [f.pos[0], 2.8, -3.95]; ang = 0.42; fuerzaHaz = 0.25; }
+    if (f.g.id === 'perimetrales' || f.g.id === 'bateria'){ destino = [f.pos[0], 2.8, -3.95]; ang = 0.42; fuerzaHaz = 0.25; }
     else if (f.g.id === 'fondo'){ destino = [Math.sign(f.pos[0]) * 2.4, 2.4, -3.97]; ang = 0.45; fuerzaHaz = 0.18; }
     // frontales: cruzados y a la cara de la persona en el escenario (color parejo), no a los pies (Cote, 24 nov)
     else if (f.g.id === 'frontales'){ destino = [-Math.sign(f.pos[0]) * 0.6, 2.0, -1.5]; ang = 0.22; fuerzaHaz = 0.14; }
@@ -454,25 +454,22 @@ function actualizarFocos(){
   });
 }
 
-/* ---------- Monitor del GC Master (?demo=tv) en modo liviano ----------
-   Code 0 (Cote, 14 dic: «tiene que verse fluido»). Medido sin tarjeta de video: 1,3 a 1,65 nucleos y ~7 cuadros/s.
-   En el monitor: sin sombras ni antialias, a lo mas 800 px de ancho por dentro y a lo mas 15 cuadros/s (10 sin tarjeta
-   de video; el tope esta en ipad.html). Bajar mas la resolucion no sirve sin tarjeta de video (medido: el costo va por
-   cuadro, no por pixel) y deja la imagen pixelada. */
-const LIVIANA = typeof TV !== 'undefined' && TV;
-let lento = false;                                                  // sin tarjeta de video: tope de 10 cuadros/s
-
+// iPhone y iPad (y equipos con poca memoria): vista liviana, sin sombras ni suavizado y con resolución 1 (Safari cerraba la página)
+// y el monitor del GC Master (?demo=tv: Code 0, 14 dic, «tiene que verse fluido»)
+const LIVIANA = (typeof TV !== 'undefined' && TV) || /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || (navigator.deviceMemory && navigator.deviceMemory <= 4) || /[?&]liviana=1/.test(location.search);
 /* ---------- API para la pagina ---------- */
 function render(){
   const cv = document.getElementById('cv3dgl');
   if (!conf || !cv) return;
   if (!construido) construir();
   const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
-  let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-  if (LIVIANA) dpr = Math.min(dpr, 1, 800 / W);
+  const dpr = LIVIANA ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
   if (renderer.getPixelRatio() !== dpr) renderer.setPixelRatio(dpr);
   const s = renderer.getSize(new THREE.Vector2());
-  if (s.x !== W || s.y !== H){ renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); }
+  if (s.x !== W || s.y !== H) renderer.setSize(W, H, false);
+  // V.aspecto: el salon estirado para llenar el recuadro (pagina Cabezas del DJ, Cote 26 nov)
+  const asp = V.aspecto || W / H, fov = V.fov * 180 / Math.PI;
+  if (camera.aspect !== asp || camera.fov !== fov){ camera.aspect = asp; camera.fov = fov; camera.updateProjectionMatrix(); }
   // camara: misma orbita que la vista simple (V.yaw, V.pitch, V.dist, V.objetivo)
   const cp = Math.cos(V.pitch), sp = Math.sin(V.pitch);
   camera.position.set(V.objetivo[0] + Math.sin(V.yaw) * cp * V.dist, V.objetivo[1] + sp * V.dist, V.objetivo[2] + Math.cos(V.yaw) * cp * V.dist);
@@ -576,20 +573,25 @@ function homografia(w, h, [[x0, y0], [x1, y1], [x2, y2], [x3, y3]]){
   return 'matrix3d(' + [a / w, d / w, 0, g / w, b / h, e / h, 0, k / h, 0, 0, 1, 0, x0, y0, 0, 1].join(',') + ')';
 }
 
+// Si la página se cayó al abrir la vista 3D (Safari la recarga sola), la vez siguiente se abre sin 3D y con un aviso
+const INTENTO = 'krb3d_intento', sinVista = () => { try { const v = document.getElementById('vista'), a = document.createElement('div');
+  a.textContent = 'La vista 3D no se pudo abrir en este equipo. Los botones funcionan igual.';
+  a.style.cssText = 'position:absolute;left:8px;right:56px;top:8px;z-index:5;background:#000c;color:#fff;font:600 12px system-ui;padding:6px 8px;border-radius:8px;text-align:center';
+  if (v){ if (getComputedStyle(v).position === 'static') v.style.position = 'relative'; v.appendChild(a); } } catch (e) {} };
+let falloAntes = false; try { falloAntes = sessionStorage.getItem(INTENTO) === '1'; } catch (e) {}
 try {
+  if (falloAntes) throw new Error('la vista 3D hizo caer la página la vez anterior');
+  try { sessionStorage.setItem(INTENTO, '1'); setTimeout(() => { try { sessionStorage.removeItem(INTENTO); } catch (e) {} }, 8000); } catch (e) {}
   const cv = document.getElementById('cv3dgl');
-  renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !LIVIANA, alpha: true, preserveDrawingBuffer: VIVO.activo, powerPreference: 'high-performance' });
+  cv.addEventListener('webglcontextlost', ev => { ev.preventDefault(); try { window.Vista3D.ok = false; document.getElementById('vista').classList.remove('gl'); } catch (e) {} sinVista(); });
+  renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !LIVIANA, alpha: true, preserveDrawingBuffer: VIVO.activo, powerPreference: LIVIANA ? 'default' : 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.35;
   renderer.shadowMap.enabled = !LIVIANA; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   camera = new THREE.PerspectiveCamera(52, 16 / 9, 0.1, 400);
-  // Sin tarjeta de video (el navegador dibuja la 3D por software): el monitor del GC Master baja a 10 cuadros por segundo
-  // (medido: 15 cuadros/s = 1,2 nucleos; 10 = 0,94; la resolucion casi no cambia el costo)
-  try { const gl = renderer.getContext(), di = gl.getExtension('WEBGL_debug_renderer_info');
-    lento = /swiftshader|llvmpipe|software/i.test(String(gl.getParameter(di ? di.UNMASKED_RENDERER_WEBGL : gl.RENDERER))); } catch (e) {}
-  window.Vista3D = { ok: true, render, focos, lento };              // focos: para revisar desde la consola
+  window.Vista3D = { ok: true, render, focos };                    // focos: para revisar desde la consola
   document.getElementById('vista').classList.add('gl');
   try { V.sucio = true; } catch (e) {}
 } catch (e) {
-  console.warn('Vista 3D realista no disponible, se usa la vista simple:', e);
+  console.warn('Vista 3D realista no disponible, se usa la vista simple:', e); sinVista();
 }
