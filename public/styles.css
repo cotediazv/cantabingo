@@ -4729,3 +4729,16 @@ html.con-demo body { background: transparent !important; }
 @media (orientation: landscape) { #cr .cr-rc-name { font-size: 1.7vh; } #cr .cr-rc { row-gap: .3vh; } }
 /* los logos del local suben con la franja de arriba del GC (19 dic) */
 body.cr-on .venue-mark.vm-obs { top: calc(var(--cr-it, 0px) - var(--cr-up, 0px) + .2vh); }
+
+/* El Gran Premio Final en el celular (Cote, 19 dic): pantalla fija, pista de pie alrededor del botón con un punto por persona */
+html.pcr-lock, html.pcr-lock body { overflow: hidden; overscroll-behavior: none; touch-action: none; }
+.pcr-tbwrap { position: relative; width: 100%; height: 72vh; margin-top: 6px; }
+.pcr-tbtrack { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.pcr-tbroad { fill: none; stroke: #3a3640; stroke-width: 16; }
+.pcr-tbline { fill: none; stroke: rgba(255,255,255,.35); stroke-width: 1.5; stroke-dasharray: 6 8; }
+.pcr-tbin { position: absolute; top: 34px; right: 34px; bottom: 34px; left: 34px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.pcr-tbcd { margin: 0; min-height: 1.4em; font-size: 1.2rem; font-weight: 800; text-align: center; color: #f4bf5a; }
+.pcr-tap.pcr-tbtap { flex: 1; min-height: 0; width: 100%; border-radius: 26px; touch-action: none; }
+.pcr-tap.pcr-tbtap span { font-size: 1rem; } .pcr-tap.pcr-tbtap i { font-size: 1.1rem; } .pcr-tap.pcr-tbtap i b { display: inline-block; min-width: 2.6ch; font-size: 2.4rem; font-variant-numeric: tabular-nums; }
+.pcr-tap.pcr-tbtap.hit { animation: crTbHit .12s ease-out; } @keyframes crTbHit { from { filter: brightness(1.35); } }
+.pcr-tbpos { margin: 0; min-height: 1.4em; font-size: 1.1rem; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }

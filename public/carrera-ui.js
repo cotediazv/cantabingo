@@ -866,6 +866,30 @@
   };
   // ---------- La carrera de desempate del público (Cote, 12 dic: «si hay un empate entre varios, se tiene que correr una
   // carrera entre las personas que quedaron finalistas»): las barras de los 10 que van adelante ----------
+  // La pista del desempate en el celular, de pie y alrededor del botón (Cote, 19 dic: «A la persona le puede aparecer la pista.
+  // Alrededor de su botón… en vertical… no que se vean autos, sino como puntos de colores… y marcado más fuerte dónde está él.
+  // Para que sea fácil de saber en qué lugar va»): un punto por persona; el suyo, grande y con borde blanco; abajo, su lugar
+  const tbSeen = { at: 0, all: [] };
+  setInterval(() => { const h = document.documentElement; if (h.classList.contains('pcr-lock') && !document.querySelector('[data-tbtap]')) h.classList.remove('pcr-lock'); }, 1000); // al salir del desempate, la pantalla vuelve a moverse
+  const paintTbTrack = (box, st, me, myTaps) => {
+    const svg = box.querySelector('[data-tbtrack]'); if (!svg || !st || !st.tb) return;
+    const W = svg.clientWidth; const H = svg.clientHeight; if (!W || !H) return;
+    const laps = tbLaps(st); const meta = st.tb.meta || 1; const m = 10; const r = (W - 2 * m) / 2;
+    if (svg.dataset.w !== `${W}x${H}`) {
+      svg.dataset.w = `${W}x${H}`; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      const d = `M ${W / 2} ${H - m} L ${m + r} ${H - m} A ${r} ${r} 0 0 1 ${m} ${H - m - r} L ${m} ${m + r} A ${r} ${r} 0 0 1 ${W - m} ${m + r} L ${W - m} ${H - m - r} A ${r} ${r} 0 0 1 ${m + r} ${H - m} Z`;
+      svg.innerHTML = `<path class="pcr-tbroad" d="${d}"/><path class="pcr-tbline" d="${d}"/><g data-dots></g>`;
+    }
+    const path = svg.querySelector('.pcr-tbline'); const g = svg.querySelector('[data-dots]'); const len = path.getTotalLength();
+    if (st.tb.all !== tbSeen.all) { tbSeen.all = st.tb.all; tbSeen.at = Date.now(); }
+    const dt = Math.max(0, Math.min(3, (Date.now() - tbSeen.at) / 1000));
+    const cars = (st.tb.all || []).map((x) => ({ n: x.n, t: x.n === me.n ? myTaps : st.tb.winner ? x.taps : Math.min(meta, x.taps + (x.v || 0) * dt) }));
+    const pos = cars.filter((x) => x.t > myTaps).length + 1;
+    const dot = (x, mine) => { const f = ((x.t / meta) * laps) % 1; const p = path.getPointAtLength(((1 - f) % 1) * len); return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${mine ? 9 : 4.5}" fill="${tbColor(x.n)}"${mine ? ' stroke="#fff" stroke-width="3"' : ''}/>`; };
+    g.innerHTML = cars.filter((x) => x.n !== me.n).map((x) => dot(x, false)).join('') + cars.filter((x) => x.n === me.n).map((x) => dot(x, true)).join('');
+    const pe = box.querySelector('[data-tbpos]'); const lap = Math.min(laps, Math.floor((myTaps / meta) * laps) + 1);
+    const txt = `Vas ${pos}.º de ${cars.length} · vuelta ${lap} de ${laps}`; if (pe && pe.textContent !== txt) pe.textContent = txt;
+  };
   // Todos los que corren el desempate, no solo los 10 primeros (Cote, 19 dic: corría desde su celular y no se veía en la lista del panel)
   const tbAllList = (st) => {
     const all = (st.tb && Array.isArray(st.tb.all) ? st.tb.all : []).slice().sort((a, b) => (b.taps - a.taps) || a.nm.localeCompare(b.nm, 'es'));
@@ -1473,7 +1497,7 @@
   const fingers = new Map(); // los dedos apoyados en la pantalla (el piloto, un dedo a la vez)
   let hits = []; let phip = null; let fastT = 0; let lastSend = 0; let roceSeen = 0;
   let lastDraw = 0; // la hora de la última lectura del celular
-  let tbTaps = 0; let tbSent = -1; let tbKey = ''; // la carrera de desempate del público (solo los empatados)
+  let tbHits = []; let tbTaps = 0; let tbSent = -1; let tbKey = ''; // la carrera de desempate del público (solo los empatados)
   // mis toques por segundo: promedio de los últimos 5 s (Cote: «el promedio de los últimos cinco segundos»)
   // la largada de mi auto: el que ganó la carrera anterior (y su barra) parte antes
   const myStart = () => { if (!pst || !pst.run) return 0; const e = pst.run.early; const me = pst.me || {}; const h = me.rider && !me.rider.out ? me.rider.horse : me.team != null ? me.team : fan; return e && e.horse === h ? e.at : pst.run.start; };
@@ -1548,7 +1572,7 @@
           <p class="pvote-wait">¡Mira el podio en la pantalla! Ya viene el ganador del público</p>`;
       } else if (st.phase === 'done' && st.reveal === 'tb' && st.tb) {
         body = me.tb && st.tb.wait ? `<p class="pvote-ask">¡Empataste en el primer lugar!<b>Gran Premio Final</b></p><p class="pvote-wait">Eres el auto ${me.tb.n || ''}. Cuando el animador dé la largada, toca tu celular lo más rápido que puedas: gana el primero que llega a la meta</p>`
-          : me.tb ? `<p class="pvote-ask">¡Empataste en el primer lugar!<b>Gran Premio Final</b></p><div class="pcr-go" style="--c:#f4bf5a"><p data-cd></p><button type="button" class="pcr-tap" data-tbtap><b>¡TOCA!</b><span>Eres el auto ${me.tb.n || ''} · gana el primero que llega a la meta</span><i><b data-mytb>${nf(me.tb.taps)}</b> de ${nf(st.tb.meta)} toques</i></button><p class="pep-hint">Empate en ${esc(ptsTxt(st.tb.pts))} entre ${nf(st.tb.tied || st.tb.n)} personas</p></div>`
+          : me.tb ? `<div class="pcr-tbwrap" style="--c:${tbColor(me.tb.n || 1)}"><svg class="pcr-tbtrack" data-tbtrack aria-hidden="true"></svg><div class="pcr-tbin"><p class="pcr-tbcd" data-cd></p><button type="button" class="pcr-tap pcr-tbtap" data-tbtap><b>¡TOCA!</b><span>Eres el punto ${me.tb.n || ''}</span><i><b data-mytb>0</b> toques por seg.</i></button><p class="pcr-tbpos" data-tbpos></p></div></div>`
           : `<p class="pvote-ask">Empate en el primer lugar del público<b>Gran Premio Final</b></p><p class="pvote-wait">${nf(st.tb.tied || st.tb.n)} personas empatadas en ${esc(ptsTxt(st.tb.pts))}: ${st.tb.tied > st.tb.n ? `corren las ${nf(st.tb.n)} conectadas` : 'corren'} desde su celular. ¡Mira la pantalla!</p>`;
       } else if (st.phase === 'done') {
         body = `<div class="pvote-win">🏆 ${st.champion ? esc(st.champion.name) : 'Fin del juego'}<small>${st.champion ? `Piloto campeón con el ${esc(st.champion.hname)}` : ''}</small></div>
@@ -1561,6 +1585,8 @@
       if (key !== pShown) {
         pShown = key; if (phip) { phip.stop(); phip = null; }
         box.innerHTML = html;
+        // El desempate en el celular: la pantalla queda fija mientras se toca (Cote, 19 dic: «la pantalla debería ser fija. De repente se me empezó a mover»)
+        document.documentElement.classList.toggle('pcr-lock', !!box.querySelector('[data-tbtap]')); if (box.querySelector('[data-tbtap]')) window.scrollTo(0, 0);
         const tr = box.querySelector('.pcr-track'); if (tr && track) phip = hippodrome(tr, 'phone');
       } else {
         const s = box.querySelector('[data-say]'); const t = st.run && st.run.say ? st.run.say.text : ''; if (s && t && s.textContent !== t) s.textContent = t;
@@ -1579,7 +1605,10 @@
         if (me.tb) tapTimer = setInterval(() => { // los toques del desempate, juntos cada 0,3 s; la cuenta regresiva arriba del botón
           if (tbTaps !== tbSent && Date.now() - lastSend >= 300) { lastSend = Date.now(); tbSent = tbTaps; api('POST', '/api/carrera/tap', { sid, token, n: tbTaps }).then((r) => { if (r && r.winner) window.phoneCarrera.draw(sid, token); }).catch(() => {}); }
           const cd = box.querySelector('[data-cd]'); if (cd && pst && pst.tb) { const ms = pst.tb.start - snow(); const t = ms > 0 ? `Largan en ${Math.ceil(ms / 1000)}` : '¡Hasta la meta!'; if (cd.textContent !== t) cd.textContent = t; }
-          const mt = box.querySelector('[data-mytb]'); if (mt && mt.textContent !== nf(tbTaps)) mt.textContent = nf(tbTaps);
+          // toques por segundo en vez de «X de 450» (Cote, 19 dic: «Pero que sí se vean los golpes… por segundo»)
+          const now1 = Date.now(); tbHits = tbHits.filter((t) => now1 - t < 3000);
+          const mt = box.querySelector('[data-mytb]'); if (mt) { const v = dec(tbHits.length / 3); if (mt.textContent !== v) mt.textContent = v; }
+          paintTbTrack(box, pst, me.tb, tbTaps);
         }, 150);
       }
       // Mientras corre: los toques se mandan juntos cada cuarto de segundo; la cuenta regresiva en el botón del piloto
@@ -1594,7 +1623,7 @@
       const tp1 = () => (pst && pst.cfg && pst.cfg.topePiloto) || 0; // con tope propio (si se vuelve a poner), también un dedo a la vez
       box.onpointerdown = (e) => {
         const tbt = e.target.closest('[data-tbtap]');
-        if (tbt) { e.preventDefault(); if (!pst || !pst.tb || pst.tb.winner || snow() < pst.tb.start) return; tbTaps++; tbt.classList.remove('hit'); void tbt.offsetWidth; tbt.classList.add('hit'); return; }
+        if (tbt) { e.preventDefault(); if (!pst || !pst.tb || pst.tb.winner || snow() < pst.tb.start) return; tbTaps++; tbHits.push(Date.now()); tbt.classList.remove('hit'); void tbt.offsetWidth; tbt.classList.add('hit'); return; }
         const tap = e.target.closest('[data-tap],[data-cheer]');
         if (!tap) return;
         e.preventDefault();

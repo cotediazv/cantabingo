@@ -134,3 +134,10 @@ test('El Gran Premio: lo guardado con 450 toques en 3 vueltas pasa a 750 en 5 (l
   const old = await startServer({ data: { projects: {}, sessions: {}, carrera: { tb3: true, r13: true, r13b: true, r13c: true, r13d: true, r13e: true, r13f: true, r19: true, rev: 1, gen: 1, phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, results: [], cfg: { metaToques: 450, desempateToques: 450, vueltas: 3 } } } });
   try { const c = (await old.admin.get('/api/carrera/host')).cfg; assert.equal(c.metaToques, 750); assert.equal(c.desempateToques, 750); assert.equal(c.vueltas, 5); } finally { await old.stop(); }
 });
+
+test('El Gran Premio Final en el celular: toques por segundo (no «X de 750»), pista de pie con puntos y pantalla fija', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  assert.ok(src.includes('data-tbtrack') && src.includes('paintTbTrack'), 'la pista alrededor del botón');
+  assert.ok(!/data-mytb>\$\{nf\(me\.tb\.taps\)\}<\/b> de/.test(src), 'sin el conteo de toques');
+  assert.ok(src.includes("classList.toggle('pcr-lock'"), 'pantalla fija');
+});
