@@ -88,6 +88,13 @@ const CFG = {
 };
 const LIM = { apuestaSeg: [0, 300], topeSeg: [0, 600], metaToques: [Number(process.env.CARRERA_MIN_META) || 60, 2000] /* más corta solo en las pruebas */, topePiloto: [0, 30], baseToques: [0, 10], barraPct: [0, 100], barraToques: [1, 20], vueltas: [1, 10], cuerpoToques: [1, 50], turboToques: [5, 1000], turboPorPersona: [1, 200], desempateToques: [10, 2000], turboCuerpos: [0, 10], turboSeg: [1, 10], turbosPorCarrera: [0, 5], estrellaToques: [10, 500], estrellaPct: [0, 100], estrellaSeg: [0.5, 10], ventajaSeg: [0, 10], largadaToques: [0, 50] };
 
+// Las clasificaciones del desempate (Cote por Duet, 19 dic: «las carreras máximo tienen que tener 8 competidores… Si hay 9…
+// 4 y 5… Si hay 16, 2 de 8. Si hay 17… lo más equitativamente dividido en 3»; «tiene que ser equitativo»): de 2 carreras pasan
+// los 3 primeros (final de 6), de 3 los 2 primeros (final de 6), de 4 los 2 primeros (final de 8). 5 o más carreras (33 o más
+// empatados) no está definido: por ahora pasa el primero de cada una
+const TB_MAX = 8;
+const tbAdv = (k) => (k === 2 ? 3 : k === 3 || k === 4 ? 2 : Math.max(1, Math.floor(TB_MAX / k)));
+const tbSizes = (n) => { const k = Math.ceil(n / TB_MAX); const base = Math.floor(n / k); const extra = n % k; const out = []; for (let i = 0; i < k; i++) out.push(base + (i >= k - extra ? 1 : 0)); return out; };
 module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () => '', placeOf = () => '', roscoBusy = () => false, app, db, save, requireAdmin, fail, setStage, festejo = () => {}, findPlayer, playersOf = () => ({}), notify = () => {}, venue = () => 'frida', push = () => {} }) {
   const blank = (cfg) => ({ sid: sidOf(), tb3: true, r13: true, r13b: true, r13c: true, r13d: true, r13e: true, r13f: true, r19: true, r19b: true, rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, betsUntil: 0, run: null, results: [], champion: null, best: null, reveal: null, tb: null, cfg: fixCfg({ ...CFG, ...(cfg || {}) }) });
   // Juegos guardados con la versión de las apuestas: se quedan con la configuración nueva
@@ -368,7 +375,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       s.phase = 'done';
       const ch = win; // el piloto campeón es el que gana la final (Cote)
       s.champion = { horse: ch.horse, name: ch.name, pts: ch.pts || 0 };
-      s.best = null; s.tb = null; s.reveal = 'podio'; // primero el podio; el ganador del público, con el botón del animador
+      s.best = null; s.tb = null; s.tbp = null; s.reveal = 'podio'; // primero el podio; el ganador del público, con el botón del animador
       festejo('final');
     } else { s.phase = 'result'; festejo(); }
     changed();
@@ -385,10 +392,31 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   };
   const tieTxt = (pts, n) => `Empate en ${nf(pts)} ${pts === 1 ? 'punto' : 'puntos'} entre ${n} personas`;
   // (si algunos empatados no estaban conectados, corrieron solo los conectados: Cote, 13 dic)
-  const tbWhy = (s) => `${tieTxt(s.tb.pts, s.tb.tied || s.tb.tokens.length)}: ganó el Gran Premio Final${s.tb.tied > s.tb.tokens.length ? ` (corrieron las ${s.tb.tokens.length} conectadas)` : ''}`;
+  const tbWhy = (s) => `${tieTxt(s.tb.pts, s.tb.tied || s.tb.tokens.length)}: ganó ${s.tbp ? `la gran final (después de ${s.tbp.groups.length} carreras de clasificación)` : 'el Gran Premio Final'}${!s.tbp && s.tb.tied > s.tb.tokens.length ? ` (corrieron las ${s.tb.tokens.length} conectadas)` : s.tbp && s.tbp.tied > s.tbp.live ? ` (corrieron las ${s.tbp.live} conectadas)` : ''}`;
   // El Gran Premio Final larga solo con el botón del animador (Cote, 14 dic: «Que parta con el botón»; un rato antes partía solo a los 8 s)
   // El animador corta el desempate (si alguien dejó de tocar): gana quien tocó más; si siguen iguales, sorteo
+  // Clasificación a la gran final (Cote, 19 dic: «cuando haya muchos empatados, las carreras máximo tienen que tener 8
+  // competidores»; «Si hay 9, se hacen dos carreras clasificatorias de 4 y 5… Si hay 16, 2 de 8. Si hay 17… lo más
+  // equitativamente dividido en 3»; «Tres mangas… hay que decir clasificación. A la gran final»; la gran final de 6: «2
+  // carreras → los 3 primeros de cada una; 3 carreras → los 2 primeros»; con 4 carreras «tiene que ser equitativo… una
+  // final de 8», los 2 primeros de cada una). Con 5 o más carreras (33 o más empatados) Cote no lo definió: por ahora pasa
+  // el primero de cada una (la final queda de 5 a 8)
+  const tbSplit = (tokens) => {
+    const mix = tokens.slice(); for (let i = mix.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [mix[i], mix[j]] = [mix[j], mix[i]]; }
+    const out = []; let at = 0; for (const n of tbSizes(tokens.length)) { out.push(mix.slice(at, at + n)); at += n; } // 9 → 4 y 5
+    return out;
+  };
+  const tbNew = (s, tokens, extra) => ({ tokens, tied: s.tbp ? s.tbp.tied : tokens.length, pts: s.tbp ? s.tbp.pts : 0, start: 0, wait: true, meta: cfgOf(s).desempateToques, taps: {}, at: {}, fin: [], winner: null, ...extra });
+  // termina una carrera de clasificación: pasan los primeros (en el orden de llegada; si el animador la cortó, los que más tocaron)
+  const tbOrder = (tb) => tb.tokens.slice().sort((a, b) => { const fin = tb.fin || []; const fa = fin.indexOf(a); const fb = fin.indexOf(b); if (fa >= 0 || fb >= 0) return (fa < 0 ? 1e9 : fa) - (fb < 0 ? 1e9 : fb); return ((tb.taps[b] || 0) - (tb.taps[a] || 0)) || ((tb.at[a] || 0) - (tb.at[b] || 0)); });
+  const tbHeatEnd = (s) => {
+    const tb = s.tb; const P = s.tbp; const go = tbOrder(tb).slice(0, P.adv);
+    P.done.push({ i: tb.heat, tokens: tb.tokens.slice(), adv: go }); P.qual.push(...go);
+    if (tb.heat < P.groups.length) s.tb = tbNew(s, P.groups[tb.heat], { heat: tb.heat + 1 });
+    else s.tb = tbNew(s, P.qual.slice(), { final: true });
+  };
   const tbStop = (s) => {
+    if (s.tb && s.tb.heat) { tbHeatEnd(s); return; }
     const tb = s.tb; const mt = Math.max(...tb.tokens.map((t) => tb.taps[t] || 0));
     const pick = tb.tokens.filter((t) => (tb.taps[t] || 0) === mt);
     const t = pick[pick.length > 1 ? crypto.randomInt(pick.length) : 0];
@@ -463,7 +491,10 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   const tbPub = (s, now) => {
     const tb = s.tb;
     const list = tb.tokens.map((t, i) => ({ t, n: i + 1, name: (s.wallets[t] || {}).name || '', taps: tb.taps[t] || 0, at: tb.at[t] || 0 })).sort((a, b) => (b.taps - a.taps) || (a.at - b.at));
-    return { start: tb.start, wait: !!tb.wait, meta: tb.meta, n: tb.tokens.length, tied: tb.tied || tb.tokens.length, pts: tb.pts, live: !tb.winner && !tb.wait && now >= tb.start, winner: tb.winner ? (s.wallets[tb.winner] || {}).name || '' : null,
+    const P = s.tbp;
+    const stage = tb.heat ? `Clasificación a la gran final · carrera ${tb.heat} de ${P.groups.length}` : tb.final ? 'Gran final' : 'Gran Premio Final';
+    return { stage, heat: tb.heat || 0, heats: P ? P.groups.length : 0, adv: P ? P.adv : 0, final: !!tb.final, fin: (tb.fin || []).length, qual: P ? P.qual.map((t) => (s.wallets[t] || {}).name || '') : [],
+      start: tb.start, wait: !!tb.wait, meta: tb.meta, n: tb.tokens.length, tied: tb.tied || tb.tokens.length, pts: tb.pts, live: !tb.winner && !tb.wait && now >= tb.start, winner: tb.winner ? (s.wallets[tb.winner] || {}).name || '' : null,
       all: tb.tokens.map((t, i) => ({ n: i + 1, f: String((s.wallets[t] || {}).name || '').trim().split(/\s+/)[0], nm: String((s.wallets[t] || {}).name || '').trim(), taps: Math.min(tb.taps[t] || 0, tb.meta), v: tb.winner ? 0 : Math.round(rateOf(tb.rw && tb.rw[t], now, WIN_MS, tb.start) * 100) / 100 })), // v: toques por segundo, para que la pantalla lo mueva parejo entre lecturas
       top: list.slice(0, 10).map((x) => ({ n: x.n, name: x.name, taps: Math.min(x.taps, tb.meta), place: placeOf(x.name), win: x.t === tb.winner })) };
   };
@@ -514,11 +545,13 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       pts: w ? w.pts : START, won: w ? w.won : 0, played: !!(w && w.played),
       team: myTeam, // el equipo que eligió (null: todavía no elige o su equipo quedó fuera)
       lost: !!(w && w.hist && w.hist.length && myTeam == null && s.riders.some((r) => r.out && w.hist[w.hist.length - 1][1] === r.horse)), // su equipo quedó fuera
-      rider: rider ? { horse: rider.horse, out: !!rider.out, ok: rider.ok !== false, taps: run ? run.taps[rider.token] || 0 : 0, pts: rider.pts || 0 } : null,
+      rider: rider ? { horse: rider.horse, out: !!rider.out, ok: rider.ok !== false, taps: run ? run.taps[rider.token] || 0 : 0, sent: run && run.bk && run.bk[rider.token] ? run.bk[rider.token].got + run.bk[rider.token].over : run ? run.taps[rider.token] || 0 : 0, pts: rider.pts || 0 } : null,
+      tsent: run && run.ttaps ? run.ttaps[token] || 0 : 0, // lo que ya mandó este celular en esta carrera: si recarga la página, sigue contando desde ahí (Cote, 19 dic: «se le cerró la pestaña»)
       sup: myTeam,
       vol: !!s.vols[token], pos: s.phase === 'done' && revealOf(s) !== 'publico' ? 0 : pos, of: players.length, // el puesto, después del ganador del público
       best: !!(s.best && s.best.token === token && revealOf(s) === 'publico'),
-      tb: s.tb && s.tb.tokens.includes(token) ? { taps: s.tb.taps[token] || 0, n: s.tb.tokens.indexOf(token) + 1 } : null, // está en la carrera de desempate
+      tb: s.tb && s.tb.tokens.includes(token) ? { taps: s.tb.taps[token] || 0, sent: s.tb.bk && s.tb.bk[token] ? s.tb.bk[token].got + s.tb.bk[token].over : s.tb.taps[token] || 0, n: s.tb.tokens.indexOf(token) + 1 } : null, // está en la carrera de desempate
+      tbq: s.tbp && revealOf(s) === 'tb' && !(s.tb && s.tb.tokens.includes(token)) ? (s.tbp.qual.includes(token) ? 'clasificado' : s.tbp.groups.some((g, i) => i >= ((s.tb && s.tb.heat) || 99) && g.includes(token)) ? 'espera' : s.tbp.groups.some((g) => g.includes(token)) ? 'fuera' : '') : '', // en la clasificación: ya pasó, espera su carrera o quedó fuera
       lastTeam: w && w.hist && w.hist.length && w.hist[w.hist.length - 1][0] === s.race ? w.hist[w.hist.length - 1][1] : null, // con qué equipo corrió la última carrera
     };
   };
@@ -654,7 +687,8 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       const prev = tb.taps[token] || 0; const take = bucket(tb.bk || (tb.bk = {}), token, n, now, tb.start); // lo creíble, como los pilotos
       tb.taps[token] = Math.min(prev + take, cap);
       if (tb.taps[token] !== prev) { tb.at[token] = now; const rw = tb.rw || (tb.rw = {}); (rw[token] || (rw[token] = [])).push([now, tb.taps[token] - prev]); } // para la velocidad de cada auto (que se mueva fluido)
-      if (!tb.winner && tb.taps[token] >= tb.meta) { crown(s, token, tbWhy(s)); changed(); }
+      if (tb.heat) { if (tb.taps[token] >= tb.meta && !tb.fin.includes(token)) { tb.fin.push(token); if (tb.fin.length >= Math.min(s.tbp.adv, tb.tokens.length)) tbHeatEnd(s); changed(); } }
+      else if (!tb.winner && tb.taps[token] >= tb.meta) { crown(s, token, tbWhy(s)); changed(); }
       return res.json({ ok: true, tb: true, taps: tb.taps[token], meta: tb.meta, winner: !!tb.winner });
     }
     const run = s.run;
@@ -837,7 +871,11 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
           else if (!live.length) crown(s, tied[crypto.randomInt(tied.length)], `${tieTxt(max, tied.length)}: nadie estaba conectado, ganó por sorteo`, tied.length);
           // Primero la explicación en pantalla (Cote, 13 dic: «al momento de desempatar… para poder explicar») y larga
           // con «Largar el Gran Premio Final» del animador (Cote, 14 dic: «Que parta con el botón»)
-          else { s.tb = { tokens: live, tied: tied.length, pts: max, start: 0, wait: true, meta: cfgOf(s).desempateToques, taps: {}, at: {}, winner: null }; s.reveal = 'tb'; }
+          else if (live.length > TB_MAX) { // muchos empatados: carreras de clasificación a la gran final, de máximo 8
+            const groups = tbSplit(live);
+            s.tbp = { groups, adv: tbAdv(groups.length), qual: [], done: [], tied: tied.length, pts: max, live: live.length };
+            s.tb = tbNew(s, groups[0], { heat: 1 }); s.reveal = 'tb';
+          } else { s.tbp = null; s.tb = { tokens: live, tied: tied.length, pts: max, start: 0, wait: true, meta: cfgOf(s).desempateToques, taps: {}, at: {}, fin: [], winner: null }; s.reveal = 'tb'; }
         }
       }
     } else if (action === 'tbgo') { // largar la carrera de desempate, cuando el animador terminó de explicarla
@@ -864,3 +902,4 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   const clear = () => { const c = db.carrera && db.carrera.cfg; db.carrera = blank(c); clearInterval(runTimer); runTimer = null; }; // al abrir o cerrar la sala
   return { HORSES, CFG, fresh, clear, _pub: pub, _pubText: pubText, lastNow: () => { const s = g(); return s.phase === 'race' ? lastOf(s, Date.now()) : null; } };
 };
+module.exports.tbPlan = (n) => { const sizes = tbSizes(n); return { sizes, adv: tbAdv(sizes.length) }; }; // para las pruebas

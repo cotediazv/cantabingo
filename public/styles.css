@@ -4781,3 +4781,7 @@ body.cr-on .venue-mark.vm-obs { right: calc(var(--cr-ir, 0px) + var(--cr-cx, 0px
 body.cr-on .venue-mark.vm-full { left: calc(var(--cr-il, 0px) + var(--cr-cxb, 0px)); }
 #cr .cr-hd { padding-left: var(--cr-cx, 0px); padding-right: var(--cr-cx, 0px); }
 #cr .cr-ft { padding-right: var(--cr-cxb, 0px); }
+/* El Gran Premio, celular con la pantalla fija (Cote, 19 dic: «se le cerró la pestaña»): un toque fuera del juego no abre
+   enlaces ni la transmisión (cuenta como toque del botón) */
+html.pcr-lock a, html.pcr-lock iframe, html.pcr-lock video { pointer-events: none; }
+html.pcr-lock #pcarrera a { pointer-events: auto; }
