@@ -69,3 +69,8 @@
 
 - Cote por Duet: «En la info general, cuando dice, por ejemplo, el show de hoy, debería aparecer el GC con el artista, con la foto.»
 - En la rotación de «Información» del GC Light, cuando le toca a «⭐ Show de hoy», sale el GC en vivo del show (`gvHTML`, el mismo de «Show» y de krbstage.cl/flyers/gc): artista, foto, fecha y logo del local. Con el diseño antiguo sigue el texto.
+
+## Todavía sin enero en la cartelera de la semana (19 dic)
+
+- Cote por Duet: «Todavía no hay que mostrar enero.»
+- La cartelera de la semana se queda en el mes en curso (antes, desde el 27 nov, seguía con los primeros días del mes siguiente). Cuando Cote diga, se vuelve a encender con la variable `CARTELERA_MES_SIGUIENTE=1` en Render (o se quita el corte en `light.js`).
