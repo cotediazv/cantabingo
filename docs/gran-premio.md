@@ -2,6 +2,12 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## El resultado de cada carrera, grande (19 dic, noche)
+
+- Cote: «La gente está de lejos. O sea, no, eso no lo va a leer nadie.»
+- En el tablero, después del podio y del eliminado, el cartel de la carrera muestra solo dos recuadros grandes: **«Gana»** (equipo y piloto) y **«Queda fuera»** (equipo y piloto). En la final, solo «Gana».
+- Fuera del cartel: las líneas en letra chica con los puntos de cada público y la lista «Puntos del público». Los puntos y las reglas no cambian.
+
 ## El tope de segundos nunca decide al ganador (19 dic, noche)
 
 - Cote, en la sala de prueba: «Ya, acabo de ganar, pero no crucé la meta y gané.» / «El ganador tiene que hacer las tres vueltas. Independiente de los toques que haga.» / «con la velocidad actual, el que llega a la tercera vuelta y pasa la meta gana.»
