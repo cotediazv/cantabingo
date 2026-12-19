@@ -413,3 +413,6 @@ html.t2 #lv .lvg-foto { position: relative; flex: none; width: 13vh; overflow: h
 html.t2 #lv .lvg-foto::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: .6vh; margin-left: 2.3vh; background: var(--t-foco); transform: skewX(-17deg); transform-origin: 0 100%; z-index: 2; }
 html.t2 #lv .lvg-img { position: absolute; left: 56%; top: 8%; height: 140%; width: auto; max-width: none; transform: translateX(-50%); z-index: 1; }
 html.t2 #lv .lvg-haz { position: absolute; top: -10%; left: 18%; width: 130%; height: 150%; opacity: .85; }
+/* Los GC de abajo, un poco más abajo (Cote por Duet, 19 dic, mirando la transmisión de Frida: «Los GC quisiera que estuvieran
+   un pelito más abajo»): de 6vh a 3.5vh del borde; el resto del diseño igual */
+html.t2 #lg .lg-bottom { bottom: 3.5vh; }
