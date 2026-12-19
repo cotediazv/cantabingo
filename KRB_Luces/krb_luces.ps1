@@ -565,7 +565,7 @@ namespace KRB {
         double t = ahora - e.Inicio;
         // con ritmo: cuantos golpes van desde que partio el efecto (con la fraccion hasta el proximo golpe)
         double golpes = (e.Ritmo > 0 && conRitmo) ? (Pulsos - e.PulsoBase - 1) + fraccion : -1;
-        if (lento && e.Tipo == "sec" && kv.Key != "dj-estrobo" && e.Pasos.Count > 1) {
+        if (lento && e.Tipo == "sec" && kv.Key != "dj-estrobo" && !kv.Key.EndsWith("-x2") && e.Pasos.Count > 1) {   // -x2: Show fuerte de Kennedy al doble del pulso (Cote, 19 dic)
           double paso = golpes >= 0 ? e.Ritmo * intervaloPulso : e.T;
           // Code 0, 11 dic (Cote: "en la ritmica no se que paso"): con golpes, el paso se alarga a golpes enteros (2, 3...) y sigue
           // la musica; antes pasaba a un reloj fijo de MinPaso que se desfasaba del ritmo. Sin golpes, igual que antes.

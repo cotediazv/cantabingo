@@ -3547,26 +3547,29 @@ function showRitmo(G, a){
     out.push(capa('blanco', [pasoColor(blanco(cabs), grupos(cabs, 100)), pasoColor(blanco(cabs), grupos(cabs, 45))], 32, 0.6));
     return out.map(c => ({ ...c, libre: true }));
   }
-  // Show fuerte: una frase de 8 compases, tiempo por tiempo
-  const CLIMAX = 56, VUELTA = 60;   // dos frases de 8 compases: el clímax es un momento, al final de la segunda (cada ~38 s a 100 BPM)
-  let c = 0;
-  const luces = N(64).map(k => {
-    if (k >= CLIMAX && k < VUELTA)                                                  // clímax: solo las cabezas grandes
-      return pasoColor({ ...grupos(pared, null), ...grupos(mini, null), frontales: null });
-    if (k >= VUELTA) return pasoColor({ ...grupos(pared, tono(k)), ...grupos(mini, tono(k + 3)), frontales: 'blanco_calido' },   // vuelve todo de golpe
-      { ...grupos(pared, 100), ...grupos(mini, 100), frontales: 100 });
-    const on = (k >> 1) % 2 === 0; if (on && k % 2 === 0) c++;
-    return pasoColor({ ...grupos(pared, on ? tono(c) : null), ...grupos(mini, tono(c + 1 + (k & 1))), frontales: 'blanco_calido' },
-      { ...grupos(pared, 100), ...grupos(mini, k & 1 ? 100 : 20), frontales: 100 });   // mini: estrobo suave, cambia de color
-  });
-  out.push(capa('pared', luces, 1, 0.08));
-  const salon = N(8).map(() => posCab('salon')), pista = N(4).map(() => posCab('pista'));
-  const pos = N(64).map(k => {
-    if (k >= CLIMAX) return pasoPos({ ...(k % 2 ? pista[k % 4] : salon[k % 8]), ...grupos(mini, posMini()) });   // rayos por todo el salón
-    return pasoPos({ ...solo(posCabEscena(), c12), ...(k % 2 === 0 ? solo(salon[(k >> 1) % 8], c3) : {}), ...(k % 4 === 0 ? grupos(mini, posMini()) : {}) });
-  });
-  out.push(capa('cabezas', pos, 1, 0.5));
-  out.push(capa('blanco', N(64).map(k => pasoColor(blanco(cabs), { ...grupos(c12, k >= CLIMAX ? 100 : 55), ...grupos(c3, 100) })), 1, 0.3));
+  /* Show fuerte (Cote, 19 dic, en pleno show de Kennedy: «cambios bruscos de color, rítmicamente… tiene que estar en cero el
+     fundido»; «cambien… en colores opuestos, con diseños increíbles»; «las mini cabezas… mover por todo el escenario, pintar el
+     techo»; y en la parte más fuerte, no todo el tiempo, «prender y apagar… al doble del pulso… no es estroboscópica», mientras
+     «las cabezas que apuntan hacia el escenario y las mini cabezas siguen funcionando y pintando»).
+     64 tiempos: cada tiempo el piso y el fondo cruzan dos colores opuestos de la gama, sin fundido; cada compás, otro par. Los
+     últimos 2 compases (la parte más fuerte) la pared prende y apaga al doble del pulso. Va en pasos de medio tiempo («-x2»:
+     el Dell lo deja ir a ese ritmo solo en esta capa). */
+  const hue = ([r, g, b]) => { const M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m; if (!d) return 0;
+    const h = M === r ? ((g - b) / d) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; return (h * 60 + 360) % 360; };
+  const opuesto = j => { let mejor = j, dm = -1; G.t.forEach((t, i) => { const x = Math.abs(hue(t) - hue(G.t[j])), d = Math.min(x, 360 - x); if (d > dm){ dm = d; mejor = i; } }); return mejor; };
+  const abajo = pared.filter(id => djAbajo().includes(id)), arriba = pared.filter(id => !abajo.includes(id));
+  const CLIMAX = 56, pasos = [];
+  for (let k = 0; k < 64; k++){
+    const j = Math.floor(k / 4) % T.length, jo = opuesto(j), x = k % 2 ? T[jo] : T[j], y = k % 2 ? T[j] : T[jo];
+    for (let h = 0; h < 2; h++){ const prende = k < CLIMAX || h === 0;
+      pasos.push(pasoColor({ ...grupos(abajo, prende ? x : null), ...grupos(arriba, prende ? y : null), ...grupos(mini, y) }, { ...grupos(pared, 100), ...grupos(mini, 100) })); }
+  }
+  out.push(capa('pared-x2', pasos, 0.5, 0));
+  const techo = k => { const o = {}; mini.forEach((id, i) => o[id] = { pan: Math.round(30 + ((k * 37 + i * 90) % 200)), tilt: 5 }); return o; };
+  out.push(capa('mov', N(32).map(k => pasoPos(Math.floor(k / 4) % 2 ? techo(k) : grupos(mini, posMini()))), 2, 0.6));   // escenario y techo
+  const salon = N(8).map(() => posCab('salon'));
+  out.push(capa('cabezas', N(64).map(k => pasoPos({ ...solo(posCabEscena(), c12), ...solo(salon[(k >= CLIMAX ? k : k >> 1) % 8], c3) })), 1, 0.5));
+  out.push({ ...capa('blanco', [pasoColor(blanco(cabs), grupos(cabs, 100))], 0, 0), seg: 60 });
   return out.map(c => ({ ...c, libre: true }));
 }
 // Donde quedan las cabezas grandes cuando la escena no las mueve: la 1 y la 2 a la cara de quien canta, la 3 mirando la tarima
