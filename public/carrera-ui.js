@@ -128,11 +128,51 @@
     if (n && r >= n) return 'final';
     return ['tierra', 'calle', 'cemento'][Math.min(2, r - 1)];
   };
+  // Las tribunas con público en las esquinas de la pantalla, alrededor de las curvas (Cote, 19 dic, con Allow: «en las
+  // esquinas de la pantalla tiene que haber público, tribunas con gente alrededor de la pista»): gradas en arco que siguen
+  // la curva, con una persona por asiento (polera de color y cabeza), algunas con los brazos arriba
+  const drawStands = (ctx, g) => {
+    const { W, H, mx, my, R } = g; if (R < 40) return;
+    let seed = 23; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const shirts = ['#e63946', '#f4bf5a', '#2a9df4', '#2ecc71', '#f2f2f2', '#9b59b6', '#ff8c42', '#f06292', '#1abc9c', '#ffd23f'];
+    const skin = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'];
+    const hair = ['#2b1d14', '#4a3222', '#111', '#7a5a3a', '#c9a25e'];
+    const gap = Math.max(6, g.lw * 0.5); const rowH = Math.max(8, R * 0.115);
+    const quads = [[mx + R, my + R, Math.PI, 0, 0, mx + R, my + R], [W - mx - R, my + R, -Math.PI / 2, W - mx - R, 0, W, my + R], [W - mx - R, H - my - R, 0, W - mx - R, H - my - R, W, H], [mx + R, H - my - R, Math.PI / 2, 0, H - my - R, mx + R, H]];
+    for (const [cx, cy, a0, x0, y0, x1, y1] of quads) {
+      const r0 = R + gap; const rmax = Math.max(Math.hypot(cx - x0, cy - y0), Math.hypot(cx - x1, cy - y1), Math.hypot(cx - x0, cy - y1), Math.hypot(cx - x1, cy - y0));
+      if (rmax < r0 + rowH) continue;
+      ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.arc(cx, cy, r0, 0, Math.PI * 2); ctx.clip('evenodd');
+      // la grada de cemento, más clara arriba
+      const gr = ctx.createRadialGradient(cx, cy, r0, cx, cy, rmax); gr.addColorStop(0, '#3a3540'); gr.addColorStop(1, '#1d1a22');
+      ctx.fillStyle = gr; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      // la baranda junto a la pista
+      ctx.lineWidth = Math.max(2, rowH * 0.22); ctx.strokeStyle = '#cfcfd6'; ctx.beginPath(); ctx.arc(cx, cy, r0 + ctx.lineWidth / 2, a0, a0 + Math.PI / 2); ctx.stroke();
+      for (let r = r0 + rowH * 0.9; r < rmax + rowH; r += rowH) {
+        ctx.lineWidth = Math.max(1, rowH * 0.12); ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.arc(cx, cy, r + rowH * 0.42, a0, a0 + Math.PI / 2); ctx.stroke();
+        const step = (rowH * 0.82) / r; const off = rnd() * step;
+        for (let a = a0 + off; a < a0 + Math.PI / 2; a += step) {
+          if (rnd() < 0.08) continue; // algún asiento vacío
+          const x = cx + Math.cos(a) * r; const y = cy + Math.sin(a) * r;
+          if (x < x0 - rowH || x > x1 + rowH || y < y0 - rowH || y > y1 + rowH) continue;
+          const ox = Math.cos(a); const oy = Math.sin(a); // hacia afuera: la espalda; la cara mira a la pista
+          const sh = shirts[Math.floor(rnd() * shirts.length)];
+          ctx.fillStyle = sh; ctx.beginPath(); ctx.ellipse(x + ox * rowH * 0.12, y + oy * rowH * 0.12, rowH * 0.36, rowH * 0.3, a, 0, Math.PI * 2); ctx.fill();
+          if (rnd() < 0.18) { ctx.strokeStyle = sh; ctx.lineWidth = rowH * 0.13; ctx.lineCap = 'round'; const px = -oy; const py = ox; ctx.beginPath(); ctx.moveTo(x + px * rowH * 0.25, y + py * rowH * 0.25); ctx.lineTo(x + px * rowH * 0.38 - ox * rowH * 0.5, y + py * rowH * 0.38 - oy * rowH * 0.5); ctx.moveTo(x - px * rowH * 0.25, y - py * rowH * 0.25); ctx.lineTo(x - px * rowH * 0.38 - ox * rowH * 0.5, y - py * rowH * 0.38 - oy * rowH * 0.5); ctx.stroke(); }
+          const hx = x - ox * rowH * 0.12; const hy = y - oy * rowH * 0.12; const hr = rowH * 0.2;
+          ctx.fillStyle = skin[Math.floor(rnd() * skin.length)]; ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = hair[Math.floor(rnd() * hair.length)]; ctx.beginPath(); ctx.arc(hx + ox * hr * 0.5, hy + oy * hr * 0.5, hr * 0.72, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+  };
   const drawTrack = (ctx, g, venue, pista) => {
     const { W, H, mx, my, T, R } = g; const vc = VCOLOR[venue] || '#f4bf5a'; const P = PISTAS[pista] || PISTAS.base;
     const ri = Math.max(2, R - T);
     const ring = () => { ctx.beginPath(); roundRect(ctx, mx, my, W - mx, H - my, R); roundRect(ctx, mx + T, my + T, W - mx - T, H - my - T, ri); };
     ctx.clearRect(0, 0, W, H);
+    if (g.mode !== 'phone' && g.mode !== 'mini') drawStands(ctx, g);
     // La final: un halo dorado alrededor de la pista
     if (P.brillo) { ctx.save(); ctx.shadowColor = 'rgba(244,191,90,.55)'; ctx.shadowBlur = T * 0.55; ring(); ctx.fillStyle = '#141319'; ctx.fill('evenodd'); ctx.restore(); }
     // El piso, con su sombra sobre el fondo
