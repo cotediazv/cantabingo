@@ -67,3 +67,13 @@ test('Grand Prix: la vista a bordo del 1.º en la pantalla grande y los pilotos 
   const sim = fs.readFileSync(path.join(__dirname, '../../simulador.js'), 'utf8');
   assert.match(sim, /modo === 'gp'\) \{ post\('\/api\/carrera\/drive'/);
 });
+
+test('Grand Prix publicado como juego de prueba: su propia entrada en Juegos (solo a mano) y el panel abre en su modo', () => {
+  const app = fs.readFileSync(path.join(__dirname, '../../public/app.js'), 'utf8');
+  assert.match(app, /\['grandprix', '<a class="btn g-gp" data-game="carrera" data-gpgame href="#\/carreractl\/gp">/);
+  const src = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  assert.match(src, /const want = \/\^#\\\/carreractl\\\/gp\/\.test\(location\.hash\) \? 'gp' : 'tap'/);
+  assert.match(src, /como volante<\/b>, acostado/);
+  const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
+  assert.match(css, /\.games-nav\.g-smode \[data-gpgame\], \.games-nav\.g-vmode \[data-gpgame\] \{ display: none; \}/);
+});

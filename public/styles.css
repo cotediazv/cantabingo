@@ -4830,3 +4830,7 @@ html.pcr-busy #kids-slot, html.pcr-busy #kids-ad, html.pcr-busy .kids-entry { di
 .gp-ob p i { width: 12px; height: 12px; border-radius: 50%; background: var(--c, #fff); flex: none; align-self: center; }
 .gp-ob p b { font-size: clamp(12px, 1.3vw, 24px); font-weight: 900; white-space: nowrap; }
 .gp-ob p small { flex-basis: 100%; font-size: clamp(10px, .9vw, 16px); opacity: .9; white-space: nowrap; }
+
+/* El Grand Prix (juego de prueba) se elige a mano: no sale en las pestañas «Por sorteo» ni «Por votación» */
+.games-nav.g-smode [data-gpgame], .games-nav.g-vmode [data-gpgame] { display: none; }
+.games-nav [data-gpgame] small { font-size: .7em; opacity: .75; margin-left: .3em; }

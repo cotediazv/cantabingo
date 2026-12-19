@@ -22,6 +22,9 @@
     'En la 1ª carrera <b>largan todos juntos</b>. Desde la 2ª, largan <b>en el orden en que llegaron</b>: mejor lugar, más adelante.',
     'Gana quien <b>gana la final</b>. El podio es el orden de llegada de la final.',
   ];
+  // En el Grand Prix el piloto no toca: maneja con el celular como volante
+  const GP_PILOTO = 'Manejan con su celular <b>como volante</b>, acostado: <b>abajo a la derecha acelera</b> y <b>abajo a la izquierda frena</b>; para doblar, se gira el celular.';
+  const pilotos = () => (lastModo === 'gp' ? PILOTOS.map((l, i) => (i === 1 ? GP_PILOTO : l)) : PILOTOS);
   const PREMIO = 'Premio: una botella de vino o un postre.';
   const PUBLICO = [
     'La Sala te asigna <b>un equipo y su piloto</b>: los equipos quedan parejos.',
@@ -33,7 +36,7 @@
   // Las instrucciones del panel y del teléfono del animador: las mismas de la lámina, con sus dos títulos y su numeración
   // (Cote por Duet, 13 dic: «Las instrucciones de la pantalla tienen que ser las mismas que salen en el teléfono para el
   // animador»). Una sola lista, porque el modo animador copia la lista del recuadro en su aviso.
-  const howtoPanel = () => `<details class="panel howto" open><summary>📢 Instrucciones · ${esc(nm())}</summary><ul class="cr-howp"><li class="h">Los pilotos</li>${PILOTOS.map((l, i) => `<li><i>${i + 1}.</i> ${l}</li>`).join('')}<li class="pr">${PREMIO}</li><li class="h">El público</li>${PUBLICO.map((l, i) => `<li><i>${i + 1}.</i> ${l}</li>`).join('')}</ul></details>`;
+  const howtoPanel = () => `<details class="panel howto" open><summary>📢 Instrucciones · ${esc(nm())}</summary><ul class="cr-howp"><li class="h">Los pilotos</li>${pilotos().map((l, i) => `<li><i>${i + 1}.</i> ${l}</li>`).join('')}<li class="pr">${PREMIO}</li><li class="h">El público</li>${PUBLICO.map((l, i) => `<li><i>${i + 1}.</i> ${l}</li>`).join('')}</ul></details>`;
   // En qué vuelta va el primero (Cote por Duet, 13 dic: «Tiene que verse qué vuelta es… la vuelta 2 de 3»)
   // el nombre del circuito, en el cartel del juego (19 dic: ya no va pintado en la pista)
   const circTxt = (st) => { if (!st || (st.phase !== 'race' && st.phase !== 'bets') || !st.race) return ''; const P = PISTAS[pistaOf(st)]; return P && P.nombre ? P.nombre : ''; };
@@ -46,7 +49,7 @@
   };
   // La vuelta en que va cada auto (Cote por Duet, 19 dic: en la carrera 2 parecía que Gabriela había llegado y le faltaba una vuelta)
   const carLap = (st, h) => { const nv = Math.max(1, Math.round((st.cfg && st.cfg.vueltas) || 1)); const M = st.meta || 400; return h.d >= M ? 'Meta' : `V${Math.min(nv, Math.floor(((h.d || 0) / M) * nv) + 1)}/${nv}`; };
-  const lamina = () => `<div class="cr-how cr-lam"><div><small>Los pilotos</small><ol>${PILOTOS.map((l) => `<li>${l}</li>`).join('')}</ol><p class="cr-premio">${PREMIO}</p></div><div><small>El público</small><ol>${PUBLICO.map((l) => `<li>${l}</li>`).join('')}</ol></div></div>`;
+  const lamina = () => `<div class="cr-how cr-lam"><div><small>Los pilotos</small><ol>${pilotos().map((l) => `<li>${l}</li>`).join('')}</ol><p class="cr-premio">${PREMIO}</p></div><div><small>El público</small><ol>${PUBLICO.map((l) => `<li>${l}</li>`).join('')}</ol></div></div>`;
   // Los puntos por lugar de una carrera, en una línea: «300 · 200 · 100»
   const rowTxt = (row) => (row || []).map((p, i) => (p ? `${i + 1}.º ${nf(p)}` : '')).filter(Boolean).join(' · '); // las carreras que no dan puntos quedan vacías
   const ptsTxt = (n) => `${nf(n)} ${n === 1 ? 'punto' : 'puntos'}`;
@@ -1761,6 +1764,8 @@
       const nav = $('#cr-nav'); const want = st.phase === 'done' && st.reveal === 'publico' ? '1' : '';
       if (nav && nav.dataset.on !== want) { nav.dataset.on = want; nav.innerHTML = want && typeof activitiesNav === 'function' ? activitiesNav('carrera') : ''; }
     };
+    // El panel abre en el modo de la entrada que se tocó en Juegos: «El Gran Premio» (#/carreractl) o «Grand Prix»
+    // (#/carreractl/gp); con una carrera ya en curso no se cambia
     const stop = follow(paint, '/api/carrera/host');
     const first = await api('GET', '/api/carrera/host').catch(() => null);
     // Al entrar: si no hay un juego a medias, parte uno nuevo y la pantalla pasa al juego
@@ -1769,6 +1774,11 @@
       if (b) b.disabled = true;
       try { const st = await api('POST', '/api/carrera/host', body); sync(st); stop.seen(st); shown = ''; paint(st); } catch (err) { fail(err); if (b) b.disabled = false; }
     };
+    // El panel abre en el modo de la entrada que se tocó en Juegos: «El Gran Premio» (#/carreractl) o «Grand Prix»
+    // (#/carreractl/gp); con pilotos ya elegidos no se cambia
+    { const want = /^#\/carreractl\/gp/.test(location.hash) ? 'gp' : 'tap'; const cur = await api('GET', '/api/carrera/host').catch(() => null);
+      if (cur && cur.cfg && (cur.cfg.modo === 'gp' ? 'gp' : 'tap') !== want && !cur.horses.length) await act({ action: 'cfg', cfg: { modo: want } });
+      const h1 = app.querySelector('.panel h1'); if (h1) h1.innerHTML = `${lastModo === 'gp' ? '🏁' : '🏎️'} ${nm()} <small class="ep-test">versión de prueba</small>`; }
     document.body.addEventListener('click', views.carreractl.onClick = (e) => {
       const b = e.target.closest('[data-cr]');
       if (!b || !$('#cr-ctl')) return;

@@ -2467,6 +2467,10 @@ function activitiesNav(current, opts = {}) {
     ['objeto', '<a class="btn" data-game="objeto" href="#/votoctl/objeto"><span>🗳️</span>El objeto más extraño</a>'],
     ['desafio', '<a class="btn" data-game="desafio" href="#/desafioctl"><span>🏆</span>¿Quién quiere ser ganador?</a>'],
     ['carrera', '<a class="btn" data-game="carrera" href="#/carreractl"><span>🏎️</span>El Gran Premio</a>'],
+    // El Grand Prix, publicado como juego de prueba (Cote por Duet, 19 dic: «El Grand Prix, déjalo como publicado como juego a
+    // modo de prueba. Al igual que están los otros juegos»): el mismo juego de El Gran Premio con el celular del piloto como
+    // volante; se elige a mano (no entra en el sorteo ni en la votación del público)
+    ['grandprix', '<a class="btn g-gp" data-game="carrera" data-gpgame href="#/carreractl/gp"><span>🏁</span>Grand Prix <small>prueba</small></a>'],
   ];
   const more = [
     ['show', '<a class="btn" href="#/showctl"><span>⭐</span>Show</a>'],
