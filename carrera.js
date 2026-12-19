@@ -48,6 +48,8 @@ const RIDERS = 5; // pilotos (Cote)
 const FINAL_N = 3; // la final la corren 3 pilotos (Cote por Code 0, 13 dic: «Con cinco y con un eliminado por carrera, cosa que la final la corran tres pilotos»: 5 → 4 → 3)
 const COUNT_MS = Number(process.env.CARRERA_COUNT_MS) || 4000; // cuenta regresiva 3, 2, 1, ¡YA! (más corta solo en las pruebas)
 const SEEN_MS = 20000; // quien leyó el juego desde su celular hace menos de esto cuenta como conectado (además de la conexión en vivo)
+const PILOT_MAX = 18; // toques por segundo creíbles como máximo de un piloto y del desempate (Cote por Duet, 19 dic: «yo logré llegar a 15 taps por segundo… con los tres dedos»; «mantener el pulgar apretado y sobre eso apretar más y eso te da 25, 30, son números que son falsos… el sistema sí tiene que ahí aplicar una reducción de velocidad a algo realista»): lo que pase de 18 por segundo no cuenta (`bucket()`)
+const BUCKET_MAX_S = 6; // segundos de toques que se pueden juntar (los que llegan atrasados tras un corte de señal)
 const MAX_RATE = 16; // toques por segundo como máximo (Cote, 13 dic: la gente toca 10 a 12 por segundo, «algunos más»)
 const WIN_MS = 2000; // ventana para medir la velocidad y la barra
 const AVG_MS = 5000; // Cote: los toques por segundo de cada tarjeta son «el promedio de los últimos cinco segundos»
@@ -63,7 +65,7 @@ const parseTabla = (txt) => {
 const CFG = {
   apuestaSeg: 0, // reloj en pantalla antes de largar (0 = sin reloj: larga el animador). Desde el 13 dic la Sala reparte los equipos sola: no hay que esperar a que el público elija
   topeSeg: 0, // tope de seguridad de cada carrera en segundos (0 = sin tope: gana el primero que llega a la meta)
-  metaToques: 600, // las 3 vueltas (Cote por Duet, 19 dic: «aquí la idea es que haya velocidad… que no en 20 segundos terminen las tres vueltas, pero si alguien es rápido, que realmente ande rápido»; con la base de 2,5 y el público: a 10 toques por segundo unos 45 s, a 8 unos 54 s, a 6 unos 67 s). Antes 760 en toques (Cote, 13 dic: «Son tres vueltas que aproximadamente tienen que durar un minuto»): con el tope del piloto (12 toques por segundo) y la potencia del público (+15 % en promedio), 12 × 1,15 × 55 ≈ 760
+  metaToques: 400, // las 3 vueltas (Cote por Duet, 19 dic: «yo pondría menos taps. 400 taps. Y libre»; con la base de 2,5 y el público: a 15 toques por segundo unos 21 s, a 10 unos 30 s, a 8 unos 36 s, a 6 unos 45 s). Antes (19 dic, sin publicar) 600: «aquí la idea es que haya velocidad… que no en 20 segundos terminen las tres vueltas, pero si alguien es rápido, que realmente ande rápido»; con la base de 2,5 y el público: a 10 toques por segundo unos 45 s, a 8 unos 54 s, a 6 unos 67 s). Antes 760 en toques (Cote, 13 dic: «Son tres vueltas que aproximadamente tienen que durar un minuto»): con el tope del piloto (12 toques por segundo) y la potencia del público (+15 % en promedio), 12 × 1,15 × 55 ≈ 760
   topePiloto: 0, // sin tope propio desde el 19 dic (Cote por Duet: «quitar el límite de velocidad»; queda el general de 16, que con un dedo no se alcanza). Antes 12: tope de toques por segundo del piloto (Cote, 13 dic, tras la revisión de Code 0: «12», en el teléfono y en el servidor; con dos pulgares alternados se llegaba a 16 y la carrera duraba 30 s; 0 = sin tope propio, queda el general de 16)
   baseToques: 2.5, // velocidad base de cada auto desde su largada, en toques por segundo (Cote por Duet, 19 dic: «que tengan como una velocidad base… y ellos al momento de hacerle el tap… le puedan dar el 80 % del rendimiento, porque igual es re feo que se vea un auto parado»): a 10 toques por segundo el tap pone el 80 %
   vueltas: 3, // vueltas a la pista en esa distancia (más vueltas = los autos se ven más rápidos)
@@ -76,7 +78,7 @@ const CFG = {
   turboCuerpos: 1.5, // lo que avanza el auto con el turbo (largos de auto)
   turboSeg: 3, // en cuánto tiempo lo avanza
   turbosPorCarrera: 0, // sin golpe de turbo (Cote, 13 dic: «el turbo debería ser algo permanente… saca el golpe de turbo»): queda solo la potencia del público
-  desempateToques: 600, // la carrera de desempate del público: toques para dar las 3 vueltas hasta la meta, los mismos que las carreras de los pilotos y con su mismo tope de 12 por segundo (Cote, 14 dic: «Yo necesito que sea igual a las otras carreras»; con 150 cada vuelta duraba 3 a 5 s; Cote, 12 dic: «por lo menos tres vueltas»)
+  desempateToques: 400, // la carrera de desempate del público: toques para dar las 3 vueltas hasta la meta, los mismos que las carreras de los pilotos y con su mismo tope de 12 por segundo (Cote, 14 dic: «Yo necesito que sea igual a las otras carreras»; con 150 cada vuelta duraba 3 a 5 s; Cote, 12 dic: «por lo menos tres vueltas»)
   ventajaSeg: 0, // antes (12 dic) el que ganó la carrera anterior partía 2 s antes; desde el 13 dic, la largada escalonada (largadaToques)
   largadaToques: 6, // Cote, 13 dic: desde la 2.ª carrera largan en el orden en que llegaron; cada puesto mejor parte estos toques más adelante
   tabla: TABLA, // los puntos por lugar de cada carrera
@@ -214,6 +216,14 @@ module.exports = function carrera({ onlineOf = () => [], sidOf = () => '', place
   // toque; si pasan GAP_MS sin aviso, el auto sigue hasta GHOST_MS con su promedio de los últimos 5 s (`run.r5`). Cuando
   // vuelve, a lo que trae se le resta lo que ya avanzó así (`dist += max(lo que trae, lo que ya avanzó)`).
   const GAP_MS = 800; const GHOST_MS = 3000;
+  // Lo creíble: cada piloto junta permiso para 18 toques por segundo (hasta 6 s guardados, para los atrasados tras un corte);
+  // lo que pase de eso no cuenta y tampoco vuelve a entrar después (`over`), así un truco de 25 o 30 por segundo corre a 18.
+  const bucket = (box, token, n, now, t0) => {
+    const b = box[token] || (box[token] = { got: 0, over: 0, al: 3, at: t0 });
+    b.al = Math.min(PILOT_MAX * BUCKET_MAX_S, b.al + (Math.max(0, now - b.at) * PILOT_MAX) / 1000); b.at = now;
+    const want = Math.max(0, n - b.over - b.got); const take = Math.min(want, Math.floor(b.al + 1e-9));
+    b.al = Math.max(0, b.al - take); b.over += want - take; b.got += take; return take;
+  };
   const ghostOf = (s, run, r, t) => {
     const at = (run.hb || {})[r.token]; const v = (run.r5 || {})[r.token]; if (!at || !v) return 0;
     const ms = Math.min(GHOST_MS, t - at - GAP_MS); return ms > 0 ? (v * ms * (1 + barraOf(s, r.horse, t) / 100)) / 1000 : 0;
@@ -609,10 +619,10 @@ module.exports = function carrera({ onlineOf = () => [], sidOf = () => '', place
       const tb = s.tb; if (!tb.tokens.includes(token)) return res.json({ ok: false, tb: false });
       if (tb.wait) return res.json({ ok: false, wait: 1000 });
       if (now < tb.start) return res.json({ ok: false, wait: tb.start - now });
-      const tp = cfgOf(s).topePiloto; const rate = tp > 0 ? Math.min(MAX_RATE, tp) : MAX_RATE; // el mismo tope del piloto (12 por segundo): ninguno corre más rápido que los pilotos
-      const cap = Math.ceil(((now - tb.start) / 1000) * rate) + 3;
       const n = Math.max(0, Math.floor(Number(b.n) || 0));
-      const prev = tb.taps[token] || 0; tb.taps[token] = Math.max(prev, Math.min(n, cap));
+      const tp = cfgOf(s).topePiloto; const cap = tp > 0 ? Math.ceil(((now - tb.start) / 1000) * tp) + 3 : Infinity; // con tope propio (si se vuelve a poner), ese
+      const prev = tb.taps[token] || 0; const take = bucket(tb.bk || (tb.bk = {}), token, n, now, tb.start); // lo creíble, como los pilotos
+      tb.taps[token] = Math.min(prev + take, cap);
       if (tb.taps[token] !== prev) { tb.at[token] = now; const rw = tb.rw || (tb.rw = {}); (rw[token] || (rw[token] = [])).push([now, tb.taps[token] - prev]); } // para la velocidad de cada auto (que se mueva fluido)
       if (!tb.winner && tb.taps[token] >= tb.meta) { crown(s, token, tbWhy(s)); changed(); }
       return res.json({ ok: true, tb: true, taps: tb.taps[token], meta: tb.meta, winner: !!tb.winner });
@@ -626,20 +636,27 @@ module.exports = function carrera({ onlineOf = () => [], sidOf = () => '', place
     const cap = Math.ceil(((now - t0) / 1000) * MAX_RATE) + 3;
     const n = Math.max(0, Math.floor(Number(b.n) || 0));
     if (rider) {
-      const tp = cfgOf(s).topePiloto; // el piloto, con su propio tope desde su largada (Code 0, 13 dic)
-      const capP = tp > 0 ? Math.ceil(((now - t0) / 1000) * Math.min(tp, MAX_RATE)) + 3 : cap;
-      const prev = run.taps[token] || 0; run.taps[token] = Math.max(prev, Math.min(n, capP));
+      const tp = cfgOf(s).topePiloto; // con tope propio (si se vuelve a poner; Code 0, 13 dic), ese
+      const capP = tp > 0 ? Math.ceil(((now - t0) / 1000) * tp) + 3 : Infinity;
+      const prev = run.taps[token] || 0; const take = bucket(run.bk || (run.bk = {}), token, n, now, t0); // sin tope, salvo lo que no es creíble (más de 18 por segundo)
+      run.taps[token] = Math.min(prev + take, capP);
       const delta = run.taps[token] - prev;
       const hb = run.hb || (run.hb = {}); const r5 = run.r5 || (run.r5 = {});
       const last = hb[token] || t0; const gap = now - last > GAP_MS; // venía sin señal
       const ghost = ghostOf(s, run, rider, now); // lo que ya avanzó con la inercia
       // los toques atrasados se reparten en el tiempo que estuvo sin señal (la tarjeta no salta a 26 ni el auto acelera de golpe)
       const spread = (list, k) => { if (!gap || k < 2) { list.push([now, k]); return; } const parts = Math.min(8, Math.ceil((now - last) / 500)); for (let i = 1; i <= parts; i++) list.push([last + ((now - last) * i) / parts, k / parts]); };
-      // los toques que hizo de verdad, para su tarjeta (el auto avanza con el tope general de 16 por segundo)
-      const rr = run.rr || (run.rr = {}); const raw = run.raw || (run.raw = {}); const rd = Math.min(n, (raw[token] || 0) + 200) - (raw[token] || 0);
-      if (rd > 0) { raw[token] = (raw[token] || 0) + rd; spread(rr[token] ||= [], rd); }
-      const add = delta * (1 + barraOf(s, rider.horse, now) / 100); // la barra empuja cada toque
-      if (add || ghost) run.dist[token] = (run.dist[token] || 0) + Math.max(add, ghost); // si ya avanzó con la inercia, solo la diferencia
+      // los toques que cuentan, para su tarjeta (desde el 19 dic, lo que no es creíble tampoco sale en la tarjeta)
+      const rr = run.rr || (run.rr = {});
+      if (delta > 0) spread(rr[token] ||= [], delta);
+      let add = delta * (1 + barraOf(s, rider.horse, now) / 100); // la barra empuja cada toque
+      // Inercia (Cote por Duet, 19 dic: «si te entran de sopetón… lo descuentas de los 3 segundos… si tiene un superávit, avanza
+      // más rápido. Y si no, se le descuenta y anda un poquito más lento hasta que recupere»): lo que avanzó sin señal queda; si los
+      // toques atrasados son más, avanza la diferencia; si son menos, la deuda se paga con la mitad de cada toque siguiente.
+      const debt = run.debt || (run.debt = {});
+      if (ghost > 0) { if (add >= ghost) add -= ghost; else { debt[token] = (debt[token] || 0) + ghost - add; add = 0; } run.dist[token] = (run.dist[token] || 0) + ghost; }
+      else if (debt[token] > 0 && add > 0) { const pay = Math.min(debt[token], add / 2); debt[token] -= pay; add -= pay; }
+      if (add > 0) run.dist[token] = (run.dist[token] || 0) + add;
       if (delta) spread(run.rw[token] ||= [], delta);
       hb[token] = now; r5[token] = rateOf(run.rw[token], now, AVG_MS, t0);
       if (add || ghost) checkEnd(s, now);

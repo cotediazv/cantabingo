@@ -59,6 +59,41 @@ test('El Gran Premio: si se corta la señal, el auto sigue con su promedio hasta
   } finally { await srv.stop(); }
 });
 
+test('El Gran Premio: si vuelve con menos toques que lo que avanzó sin señal, anda más lento hasta pagar la deuda', async () => {
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
+  try {
+    const { sid, host, st, d } = await start3(srv, { metaToques: 2000, baseToques: 0 });
+    const tok = st.horses[0].token; const tap = (n) => srv.ok('POST', '/api/carrera/tap', { sid, token: tok, n });
+    let n = 0; for (let i = 0; i < 10; i++) { n += 2; await tap(n); await wait(200); }
+    const d0 = (await d(tok)).d;
+    await wait(2500); // la inercia lo lleva unos 1,7 s a ~10 por segundo (~17)
+    const g = (await d(tok)).d - d0;
+    n += 4; await tap(n); // vuelve con solo 4 toques
+    const d1 = (await d(tok)).d;
+    assert.ok(Math.abs(d1 - d0 - g) < 2, `no retrocede: queda lo que avanzó (${d1 - d0} ~ ${g})`);
+    n += 10; await tap(n); // los 10 siguientes pagan la mitad de la deuda
+    const d2 = (await d(tok)).d;
+    assert.ok(d2 - d1 > 4 && d2 - d1 < 6, `anda más lento: 10 toques avanzan 5 (${d2 - d1})`);
+    await host('stop');
+  } finally { await srv.stop(); }
+});
+
+test('El Gran Premio: 15 por segundo cuenta entero; 30 por segundo (un truco) corre a 18', async () => {
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
+  try {
+    const { sid, host, st, d } = await start3(srv, { metaToques: 2000, baseToques: 0 });
+    const [a, b] = [st.horses[0].token, st.horses[1].token];
+    const tap = (token, n) => srv.ok('POST', '/api/carrera/tap', { sid, token, n });
+    let na = 0; let nb = 0; const t0 = Date.now();
+    for (let i = 0; i < 20; i++) { na += 3; nb += 6; await tap(a, na); await tap(b, nb); await wait(t0 + (i + 1) * 200 - Date.now()); } // 4 s
+    const ha = await d(a); const hb = await d(b);
+    assert.ok(ha.d >= 58, `15 por segundo, todo cuenta (${ha.d} de ${na})`);
+    assert.ok(hb.d >= 68 && hb.d <= 80, `30 por segundo corre a 18 (${hb.d} de ${nb})`);
+    assert.ok(hb.tps <= 19, `la tarjeta tampoco muestra 30 (${hb.tps})`);
+    await host('stop');
+  } finally { await srv.stop(); }
+});
+
 test('El Gran Premio: el celular del piloto avisa aunque no toque y la tarjeta muestra la vuelta de cada auto', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.ok(/sendTaps\(sid, token, !!rider/.test(src), 'aviso del piloto');
