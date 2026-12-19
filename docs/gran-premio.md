@@ -2,6 +2,19 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## El resultado de cada carrera, grande (19 dic, noche)
+
+- Cote: «La gente está de lejos. O sea, no, eso no lo va a leer nadie.»
+- En el tablero, después del podio y del eliminado, el cartel de la carrera muestra solo dos recuadros grandes: **«Gana»** (equipo y piloto) y **«Queda fuera»** (equipo y piloto). En la final, solo «Gana».
+- Fuera del cartel: las líneas en letra chica con los puntos de cada público y la lista «Puntos del público». Los puntos y las reglas no cambian.
+
+## El tope de segundos nunca decide al ganador (19 dic, noche)
+
+- Cote, en la sala de prueba: «Ya, acabo de ganar, pero no crucé la meta y gané.» / «El ganador tiene que hacer las tres vueltas. Independiente de los toques que haga.» / «con la velocidad actual, el que llega a la tercera vuelta y pasa la meta gana.»
+- Causa: el tope de seguridad (`topeSeg`, 30 s en esa sala) terminaba la carrera aunque nadie hubiera cruzado la meta, y ganaba el que iba adelante (a 555 de 750).
+- Ahora el tope **solo cuenta después de que el primero cruza la meta** (`checkEnd` en `carrera.js`): sirve para no esperar a los últimos, nunca para elegir al ganador. «⏹ Terminar la carrera ahora» sigue igual.
+- Prueba: `test/api/carrera-meta.test.js`.
+
 ## La batería de la estrella, estrellas por persona y +200 (19 dic, noche; rama `claude/gp-velocidad`, sin publicar)
 
 - **La estrella es un generador** (Cote por Duet: «el celular completo ser una batería que se va cargando… y cuando llega a lograrlo, sale una estrella grande»; «Del color del equipo, por supuesto»; «si en 10 segundos tocaste 10 veces por segundo, se manda la estrella»; «si baja el ritmo, también baja la carga… es como un generador… Tenéis que pedalear rápido… Si no… se mantiene ahí en 70%, 60%. 80%»). Reemplaza la barrita de 70 toques (y los 150 y 120 que se hablaron antes). La carga de cada persona se acerca a su ritmo con una constante de 5 s (`starCharge()`, `STAR_TAU`, `STAR_K` = 1,15, `estrellaTps` = 10): a 10 toques por segundo se llena en unos 10 s; a 7 queda cerca del 80 %; a 5, cerca del 57 %; si afloja, baja. Al 100 % la estrella sale y la batería vuelve a cero. En el celular del público, mientras corre, el fondo queda oscuro y el color del equipo sube desde abajo, a toda la pantalla, con «⭐ N %» y cuántas lleva (`#pcr-bat`, `html.pcr-bat`); al mandarla, una estrella grande y «¡Estrella enviada a tu piloto!». El celular mueve la batería con sus propios toques y se iguala con el servidor en cada envío; la estrella la decide el servidor.

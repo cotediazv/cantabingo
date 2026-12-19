@@ -487,7 +487,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   setTimeout(() => { runLoop(); }, 1000); // si el servidor se reinició en medio de una carrera
   // ¿Terminó? Cuando cruza la meta el penúltimo (Cote por Duet, 13 dic: «todos los corredores tienen que pasar la meta
   // para poder cerrar la carrera… por lo menos hasta asegurar quién es el penúltimo»; antes terminaba con el primero):
-  // así queda claro todo el orden y quién se elimina. En la final (2 autos) basta el primero. O al tope de segundos.
+  // así queda claro todo el orden y quién se elimina. En la final (2 autos) basta el primero. O al tope de segundos, si ya cruzó alguien.
   const checkEnd = (s, now) => {
     const run = s.run; if (s.phase !== 'race' || !run || run.done || now < run.start) return false;
     const c = cfgOf(s); const st = standings(s, now);
@@ -496,7 +496,11 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       if (first && st.length > 2) say(s, `¡${HORSES[x.r.horse].name} cruza la meta primero! Siguen corriendo los demás`, now);
     }
     const need = Math.max(1, st.length - 1);
-    if (Object.keys(run.reach).length >= need || (c.topeSeg && now >= run.start + c.topeSeg * 1000)) { finish(s, now); return true; }
+    // El tope de segundos solo cuenta después de que alguien cruzó la meta: nunca decide al ganador (Cote, 19 dic, en la sala de
+    // prueba: «acabo de ganar, pero no crucé la meta», «El ganador tiene que hacer las tres vueltas. Independiente de los toques
+    // que haga», «el que llega a la tercera vuelta y pasa la meta gana»; con el tope de 30 s ganó el que iba adelante, a 555 de 750)
+    const n0 = Object.keys(run.reach).length;
+    if (n0 >= need || (c.topeSeg && n0 && now >= run.start + c.topeSeg * 1000)) { finish(s, now); return true; }
     return false;
   };
   const tick = (s) => { checkEnd(s, Date.now()); };
