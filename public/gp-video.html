@@ -32,9 +32,9 @@
   <p>Prueba para el iPhone. Toca el botón amarillo y gira el celular como volante, con el celular acostado. Para salir, desliza hacia abajo o toca «Listo».</p>
   <button type="button" id="go">▶ Probar con video a pantalla completa</button>
   <button type="button" class="b3" id="lk">🔒 Bloquear en horizontal</button>
-  <p id="lkx" hidden>En iPhone: desliza desde la esquina de arriba a la derecha y toca el candado (Bloqueo de rotación), con el celular derecho. Después toca el botón amarillo y gira el celular como volante: el informe dirá si la imagen se quedó quieta y si siguen llegando los datos del volante.</p>
+  <p id="lkx" hidden>En iPhone la página no puede bloquear el giro por su cuenta: el bloqueo es el candado del teléfono. Desliza desde la esquina de arriba a la derecha y toca el candado (Bloqueo de rotación), con el celular derecho. Después toca el botón amarillo y gira el celular como volante: el informe dirá si la imagen se quedó quieta y si siguen llegando los datos del volante.</p>
   <button type="button" class="b2" id="go2">▶ Probar pantalla completa normal (Android)</button>
-  <canvas id="cv" width="1280" height="720"></canvas>
+  <canvas id="cv" width="640" height="360"></canvas>
   <video id="vid" muted playsinline autoplay></video>
   <div id="res">Todavía no se prueba.</div>
   <p><small>Esta página es solo una prueba: no cambia nada del juego ni de la Sala.</small></p>
@@ -49,7 +49,9 @@
   // horizontal»): el juego se dibuja en un lienzo horizontal (sc); si el iPhone da vuelta el reproductor a vertical, el
   // video pasa a vertical con el juego girado, así en la mano del piloto se sigue viendo igual. En Android, además,
   // screen.orientation.lock.
-  var sc = document.createElement('canvas'); sc.width = 1280; sc.height = 720; var sx = sc.getContext('2d');
+  // Más cuadros por segundo (Cote, 19 dic: el iPhone marcó 14 cuadros/s): el video va a 640x360 (la mitad) y el dibujo se
+  // hace con un reloj de 30 por segundo, que sigue andando cuando la página queda detrás del video a pantalla completa.
+  var sc = document.createElement('canvas'); sc.width = 640; sc.height = 360; var sx = sc.getContext('2d');
   var lockA = null; var turns = 0; var seen = []; var lastO = null; var fija = false; var olock = '';
   function ori() { var a = typeof window.orientation === 'number' ? window.orientation : (screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : 0); return ((a % 360) + 360) % 360; }
   // El volante (Cote, 19 dic: «Está invertido», «logré andar derecho casi a 45 grados», «está totalmente ladeado hacia la
@@ -88,7 +90,7 @@
   ['touchstart', 'pointerdown'].forEach(function (t) { document.addEventListener(t, function () { taps++; if (inFs) fsTaps++; }, { passive: true }); });
   function draw() {
     var now = Date.now(); frames++; if (now - lastSec >= 1000) { fps = frames; frames = 0; lastSec = now; }
-    var s = steer(); off += (s * 0.9 - off) * 0.08; d += 0.04; var ctx = sx; var W = sc.width; var H = sc.height;
+    var s = steer(); off += (s * 0.9 - off) * 0.08; d += 0.04; var ctx = sx; var W = 1280; var H = 720; ctx.setTransform(0.5, 0, 0, 0.5, 0, 0);
     ctx.fillStyle = '#2c3266'; ctx.fillRect(0, 0, W, H * 0.45);
     ctx.fillStyle = '#1d5a2c'; ctx.fillRect(0, H * 0.45, W, H * 0.55);
     // la pista que se mueve con el volante
@@ -107,11 +109,11 @@
     // la vista fija: si la orientación cambió desde que se puso a pantalla completa, el video se gira al revés
     var o = ori(); if (inFs && o !== lastO) { if (lastO !== null) { turns++; seen.push(o); } lastO = o; }
     var rot = vistaGiro(inFs, lockA, o, fija); var vert = rot === 90 || rot === 270;
-    var cw = vert ? 720 : 1280; var ch = vert ? 1280 : 720; if (cv.width !== cw) { cv.width = cw; cv.height = ch; }
-    var c2 = cv.getContext('2d'); c2.save(); c2.translate(cw / 2, ch / 2); c2.rotate(rot * Math.PI / 180); c2.drawImage(sc, -640, -360); c2.restore();
-    requestAnimationFrame(draw);
+    var cw = vert ? 360 : 640; var ch = vert ? 640 : 360; if (cv.width !== cw) { cv.width = cw; cv.height = ch; }
+    var c2 = cv.getContext('2d'); c2.save(); c2.translate(cw / 2, ch / 2); c2.rotate(rot * Math.PI / 180); c2.drawImage(sc, -320, -180); c2.restore();
+    setTimeout(draw, 1000 / 30 - 2);
   }
-  requestAnimationFrame(draw);
+  setTimeout(draw, 30);
   function report(how) {
     var secs = Math.max(1, Math.round((Date.now() - fsStart) / 1000));
     res.textContent = 'Prueba: ' + how + '\nDuró ' + secs + ' s.\nLecturas del sensor (volante) mientras estaba a pantalla completa: ' + fsReads + (fsReads > secs * 5 ? ' ✅ siguen llegando' : ' ❌ no llegan') + '\nToques que llegaron a la página mientras estaba a pantalla completa: ' + fsTaps + (fsTaps ? ' ✅' : ' (si tocaste y salió 0, los toques no llegan)') + '\nCuadros por segundo: ' + fps + '\nGiros del teléfono mientras estaba a pantalla completa: ' + turns + (turns ? (fija ? ' (con el bloqueo puesto el teléfono igual se dio vuelta: ¿la imagen se movió?)' : ' (la vista se giró al revés para quedar fija: ¿se vio fija o se dio vuelta?)') : (fija ? ' ✅ con el bloqueo puesto no se dio vuelta' : ' (no se dio vuelta)')) + '\nBloqueo: ' + (fija ? 'puesto' + (olock ? ' (' + olock + ')' : '') : 'no') + '\nVolante: ' + (calMsg || 'sin centrar') + '. Con el celular derecho marca 0°; girado a la derecha, número positivo; a fondo con unos 20°.';
