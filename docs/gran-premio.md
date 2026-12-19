@@ -178,3 +178,11 @@ Cote (19 dic, de piloto): «la pista tiene que ser mucho más realista… parece
     - La sala simulada también la juega (equipos, cambios de equipo, pilotos y barra).
     - Prueba en `test/api/carrera.test.js` (`CARRERA_MIN_META` deja una carrera corta solo en la prueba).
     - **«Así se juega» sin el QR encima** (Cote por Duet, 13 dic: «escanea el código QR con tu celular aparece sobre las instrucciones»): antes de la primera carrera, si las instrucciones no caben sobre el QR y el relato, se achica su letra (`fitHow()` en `carrera-ui.js`); prueba en `test/api/pantallas-encima.test.js`.
+
+## Ajustes del 19 dic en la noche (Cote por Duet, probándolo en vivo; sin publicar)
+
+- **El público suma en cada carrera** («Cada carrera ellos suman»): la tabla es `400,250,100` para todas las carreras (el público de los equipos que quedan 1.º, 2.º y 3.º), más los +200 del equipo con más estrellas. Antes (13 dic) solo la final daba puntos (`0 / 0 / 400,250,100`); los datos guardados con esa tabla pasan solos a la nueva una vez (`r19p`). Con más puntos repartidos hay menos empates.
+- **El celular limpio durante la carrera** («me tiró a la sala Kids»; «sacar la transmisión en vivo, sacar el KRB Kids… ni para los participantes ni para el público»): mientras se toca no se ven la transmisión ni el botón de KRB Kids; el botón de KRB Kids vuelve recién cuando se conoce el ganador del público (`pcr-busy`).
+- **El celular fijo** («se sigue moviendo un poco la pantalla»): mientras se toca no se desplaza, no rebota y no hace zoom (se bloquean el arrastre, el doble toque y el pellizco).
+- **El QR no pisa la pista** («el QR todavía sigue saliéndose a la pista»): cada 0,7 s se mide dónde quedó el QR en el tablero y en el GC; si una esquina pisa el borde de adentro, se corre hacia el centro lo justo (`keepQR`).
+- **Las tribunas, una gran multitud** («debería haber más público, como más apretado… como una gran multitud»): personas más juntas, en más filas, casi sin asientos vacíos y más con los brazos arriba.

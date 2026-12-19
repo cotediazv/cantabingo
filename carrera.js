@@ -19,7 +19,7 @@
 //      varios, se tiene que correr una carrera entre las personas que quedaron finalistas»).
 //   9) Lámina «Así se juega» y reglas nuevas (Cote por Duet, 13 dic: «esta información que tenemos en la pantalla es la que
 //      tiene que aparecer en el juego, aplica todo»): los pilotos NO suman puntos (solo pasan etapas hasta ganar la
-//      final); el público suma solo con el podio final: 1.º 400 (quienes apoyaron al campeón en la final), 2.º 250 (al
+//      final); el público suma en cada carrera (desde el 19 dic; antes solo con el podio final): 1.º 400 (quienes apoyaron al campeón en la final), 2.º 250 (al
 //      que perdió la final) y 3.º 100 (al que quedó fuera en la carrera anterior a la final); en la 1.ª carrera largan
 //      todos juntos y desde la 2.ª, en el orden en que llegaron (mejor lugar, más adelante: `largadaToques` por puesto);
 //      si el público empata, «Gran Premio Final»: una carrera entre todos los empatados desde sus teléfonos.
@@ -54,7 +54,8 @@ const MAX_RATE = 16; // toques por segundo como máximo (Cote, 13 dic: la gente 
 const WIN_MS = 2000; // ventana para medir la velocidad y la barra
 const AVG_MS = 5000; // Cote: los toques por segundo de cada tarjeta son «el promedio de los últimos cinco segundos»
 // La tabla de puntos por carrera (la última fila es siempre la final): puntos por lugar para cada persona del equipo
-const TABLA = '0 / 0 / 400,250,100'; // Cote, 13 dic: el público suma solo con el podio final (1.º 400, 2.º 250 y 3.º 100, los tres en la final de 3)
+const TABLA = '400,250,100'; // Cote por Duet, 19 dic: «Cada carrera ellos suman»: el público de los equipos del podio suma en cada carrera (1.º 400, 2.º 250, 3.º 100). Antes TABLA_19DIC.
+const TABLA_19DIC = '0 / 0 / 400,250,100'; // Cote, 13 dic: el público suma solo con el podio final (1.º 400, 2.º 250 y 3.º 100, los tres en la final de 3)
 const TABLA_13DIC = '0 / 0 / 0,0,100 / 400,250'; // la de la final de 2 (3.º en la carrera anterior)
 const TABLA_12DIC = '300,200,100 / 400,250,100 / 600,300 / 1000';
 const parseTabla = (txt) => {
@@ -123,6 +124,8 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     // Una vez: la final de 3 pilotos (podio 400 · 250 · 100 en la final) y la carrera calibrada a un dedo (Cote por Code 0, 13 dic)
     if (!s.r13d) { s.r13d = true; if (s.cfg) { if (s.cfg.tabla === TABLA_13DIC) s.cfg.tabla = TABLA; if (s.cfg.metaToques === 720 || s.cfg.metaToques === 400) s.cfg.metaToques = 450; } }
     // Una vez: los equipos los reparte la Sala (Cote, 13 dic): ya no hay 30 s para elegir equipo; larga el animador
+    // Una vez: el público suma en cada carrera (Cote por Duet, 19 dic: «Cada carrera ellos suman»)
+    if (!s.r19p) { s.r19p = true; if (s.cfg && s.cfg.tabla === TABLA_19DIC) s.cfg.tabla = TABLA; }
     if (!s.r13f) { s.r13f = true; if (s.cfg && s.cfg.apuestaSeg === 30) s.cfg.apuestaSeg = 0; }
     // Una vez: sin tope de 12, con velocidad base y carreras más cortas (Cote por Duet, 19 dic)
     if (!s.r19b) { s.r19b = true; if (s.cfg) { if (s.cfg.vueltas === 3) s.cfg.vueltas = CFG.vueltas; if (s.cfg.metaToques === 450) s.cfg.metaToques = CFG.metaToques; if (s.cfg.desempateToques === 450) s.cfg.desempateToques = CFG.desempateToques; } } // 5 vueltas de 150 (Cote por Duet, 19 dic)

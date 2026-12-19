@@ -35,7 +35,7 @@ test('Clasificación: las carreras, el que pasa, el que espera, el que queda fue
   const host = (action, extra = {}) => srv.admin.post('/api/carrera/host', { action, ...extra });
   const me = async (t) => (await srv.ok('GET', `/api/carrera?token=${t}`)).me;
   await host('new');
-  await host('cfg', { cfg: { metaToques: 400, desempateToques: 6, largadaToques: 1 } });
+  await host('cfg', { cfg: { metaToques: 400, desempateToques: 6, largadaToques: 1, tabla: '0 / 0 / 400,250,100' } }); // la tabla de antes (solo la final): así empatan muchos
   let st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
   const R = st.horses.map((h) => h.token);
   const race = async (order) => {

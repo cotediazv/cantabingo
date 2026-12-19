@@ -23,7 +23,7 @@
   const PUBLICO = [
     'La Sala te asigna <b>un equipo y su piloto</b>: los equipos quedan parejos.',
     'Cuando tu piloto corra, <b>haz tap en tu teléfono</b> lo más rápido posible: le das <b>potencia extra</b>.',
-    'Si tu piloto queda en el podio, ganas puntos: <b>1º 400, 2º 250, 3º 100</b>.',
+    'Si tu piloto queda en el podio de cada carrera, ganas puntos: <b>1º 400, 2º 250, 3º 100</b>.',
     'Gana quien junte <b>más puntos</b> por apoyar al piloto.',
     'Si hay empate, se corre el <b>Gran Premio Final</b>: una carrera entre todos los empatados desde sus teléfonos, sin tope de personas.',
   ];
@@ -188,7 +188,7 @@
     const shirts = ['#e63946', '#f4bf5a', '#2a9df4', '#2ecc71', '#f2f2f2', '#9b59b6', '#ff8c42', '#f06292', '#1abc9c', '#ffd23f'];
     const skin = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'];
     const hair = ['#2b1d14', '#4a3222', '#111', '#7a5a3a', '#c9a25e'];
-    const gap = Math.max(6, g.lw * 0.5); const rowH = Math.max(8, R * 0.115);
+    const gap = Math.max(6, g.lw * 0.5); const rowH = Math.max(8, R * 0.095);
     const quads = [[mx + R, my + R, Math.PI, 0, 0, mx + R, my + R], [W - mx - R, my + R, -Math.PI / 2, W - mx - R, 0, W, my + R], [W - mx - R, H - my - R, 0, W - mx - R, H - my - R, W, H], [mx + R, H - my - R, Math.PI / 2, 0, H - my - R, mx + R, H]];
     for (const [cx, cy, a0, x0, y0, x1, y1] of quads) {
       const r0 = R + gap; const rmax = Math.max(Math.hypot(cx - x0, cy - y0), Math.hypot(cx - x1, cy - y1), Math.hypot(cx - x0, cy - y1), Math.hypot(cx - x1, cy - y0));
@@ -199,17 +199,17 @@
       ctx.fillStyle = gr; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
       // la baranda junto a la pista
       ctx.lineWidth = Math.max(2, rowH * 0.22); ctx.strokeStyle = '#cfcfd6'; ctx.beginPath(); ctx.arc(cx, cy, r0 + ctx.lineWidth / 2, a0, a0 + Math.PI / 2); ctx.stroke();
-      for (let r = r0 + rowH * 0.9; r < rmax + rowH; r += rowH) {
+      for (let r = r0 + rowH * 0.8; r < rmax + rowH; r += rowH * 0.72) { // una gran multitud, apretada (Cote por Duet, 19 dic: «debería haber más público, como más apretado… como una gran multitud»)
         ctx.lineWidth = Math.max(1, rowH * 0.12); ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.arc(cx, cy, r + rowH * 0.42, a0, a0 + Math.PI / 2); ctx.stroke();
-        const step = (rowH * 0.82) / r; const off = rnd() * step;
+        const step = (rowH * 0.5) / r; const off = rnd() * step;
         for (let a = a0 + off; a < a0 + Math.PI / 2; a += step) {
-          if (rnd() < 0.08) continue; // algún asiento vacío
+          if (rnd() < 0.01) continue; // casi sin asientos vacíos
           const x = cx + Math.cos(a) * r; const y = cy + Math.sin(a) * r;
           if (x < x0 - rowH || x > x1 + rowH || y < y0 - rowH || y > y1 + rowH) continue;
           const ox = Math.cos(a); const oy = Math.sin(a); // hacia afuera: la espalda; la cara mira a la pista
           const sh = shirts[Math.floor(rnd() * shirts.length)];
           ctx.fillStyle = sh; ctx.beginPath(); ctx.ellipse(x + ox * rowH * 0.12, y + oy * rowH * 0.12, rowH * 0.36, rowH * 0.3, a, 0, Math.PI * 2); ctx.fill();
-          if (rnd() < 0.18) { ctx.strokeStyle = sh; ctx.lineWidth = rowH * 0.13; ctx.lineCap = 'round'; const px = -oy; const py = ox; ctx.beginPath(); ctx.moveTo(x + px * rowH * 0.25, y + py * rowH * 0.25); ctx.lineTo(x + px * rowH * 0.38 - ox * rowH * 0.5, y + py * rowH * 0.38 - oy * rowH * 0.5); ctx.moveTo(x - px * rowH * 0.25, y - py * rowH * 0.25); ctx.lineTo(x - px * rowH * 0.38 - ox * rowH * 0.5, y - py * rowH * 0.38 - oy * rowH * 0.5); ctx.stroke(); }
+          if (rnd() < 0.3) { ctx.strokeStyle = sh; ctx.lineWidth = rowH * 0.13; ctx.lineCap = 'round'; const px = -oy; const py = ox; ctx.beginPath(); ctx.moveTo(x + px * rowH * 0.25, y + py * rowH * 0.25); ctx.lineTo(x + px * rowH * 0.38 - ox * rowH * 0.5, y + py * rowH * 0.38 - oy * rowH * 0.5); ctx.moveTo(x - px * rowH * 0.25, y - py * rowH * 0.25); ctx.lineTo(x - px * rowH * 0.38 - ox * rowH * 0.5, y - py * rowH * 0.38 - oy * rowH * 0.5); ctx.stroke(); }
           const hx = x - ox * rowH * 0.12; const hy = y - oy * rowH * 0.12; const hr = rowH * 0.2;
           ctx.fillStyle = skin[Math.floor(rnd() * skin.length)]; ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = hair[Math.floor(rnd() * hair.length)]; ctx.beginPath(); ctx.arc(hx + ox * hr * 0.5, hy + oy * hr * 0.5, hr * 0.72, 0, Math.PI * 2); ctx.fill();
@@ -780,6 +780,29 @@
       stop() { cancelAnimationFrame(raf); raf = 0; if (ro) ro.disconnect(); else removeEventListener('resize', size); },
     };
   };
+  // El QR nunca encima de la pista (Cote por Duet, 19 dic: «ojo que el QR todavía sigue saliéndose a la pista»): se mide
+  // dónde quedó y, si una de sus esquinas pisa el borde de adentro (las esquinas de adentro son curvas), se corre hacia el
+  // centro lo justo, en cualquier tamaño de pantalla. Lo revisa cada 0,7 s (cambian el relato, las tarjetas, el tamaño).
+  const keepQR = (box, g) => {
+    if (!box || !g) return;
+    const br = box.getBoundingClientRect(); const ri = Math.max(0, g.R - g.T); const m = g.lw * 0.35;
+    const x0 = g.mx + g.T; const y0 = g.my + g.T; const x1 = g.W - g.mx - g.T; const y1 = g.H - g.my - g.T;
+    for (const q of document.querySelectorAll('.cr-qr')) {
+      if (!q.offsetWidth) continue;
+      const abs = getComputedStyle(q).position === 'absolute'; const prop = abs ? 'marginLeft' : 'left';
+      const old = parseFloat(q.style[prop]) || 0; const r = q.getBoundingClientRect();
+      const L = r.left - br.left - old; const R2 = r.right - br.left - old; const T = r.top - br.top; const B = r.bottom - br.top;
+      // lo que hay que correrlo: a la derecha si pisa por la izquierda, a la izquierda si pisa por la derecha
+      const need = (px, py, side) => {
+        const cy = py < y0 + ri ? y0 + ri : py > y1 - ri ? y1 - ri : null; const dy = cy == null ? 0 : Math.abs(py - cy);
+        const half = cy == null ? Infinity : (ri - m > dy ? Math.sqrt((ri - m) * (ri - m) - dy * dy) : 0);
+        if (side < 0) { const minX = cy == null ? x0 + m : x0 + ri - half; return Math.max(0, minX - px); }
+        const maxX = cy == null ? x1 - m : x1 - ri + half; return Math.min(0, maxX - px);
+      };
+      const dx = Math.max(need(L, T, -1), need(L, B, -1)) || Math.min(need(R2, T, 1), need(R2, B, 1));
+      const v = `${Math.round(dx)}px`; if (q.style[prop] !== v) q.style[prop] = v;
+    }
+  };
   // El centro libre de la pista, para lo que va adentro (tarjetas, títulos, la cámara en el GC)
   const setInfield = (el, g) => {
     if (!el || !g) return;
@@ -1066,7 +1089,7 @@
   // Alrededor de su botón… en vertical… no que se vean autos, sino como puntos de colores… y marcado más fuerte dónde está él.
   // Para que sea fácil de saber en qué lugar va»): un punto por persona; el suyo, grande y con borde blanco; abajo, su lugar
   const tbSeen = { at: 0, all: [] };
-  setInterval(() => { const h = document.documentElement; if (h.classList.contains('pcr-lock') && !document.querySelector('[data-tbtap],[data-cheer],[data-tap]')) { h.classList.remove('pcr-lock'); h.classList.remove('pcr-team'); } if (h.classList.contains('pcr-bat') && !document.querySelector('[data-cheer]')) h.classList.remove('pcr-bat'); }, 1000);
+  setInterval(() => { const h = document.documentElement; if (h.classList.contains('pcr-lock') && !document.querySelector('[data-tbtap],[data-cheer],[data-tap]')) { h.classList.remove('pcr-lock'); h.classList.remove('pcr-team'); } if (h.classList.contains('pcr-busy')) { const pc = document.getElementById('pcarrera'); if (!pc || pc.hidden) h.classList.remove('pcr-busy'); } if (h.classList.contains('pcr-bat') && !document.querySelector('[data-cheer]')) h.classList.remove('pcr-bat'); }, 1000);
   // Toda la pantalla es el botón (Cote, 19 dic: «que toda la pantalla sea el botón de tap»): un toque fuera del botón, en
   // cualquier parte de la pantalla fija, cuenta igual que en el botón
   let crDown = null;
@@ -1083,6 +1106,11 @@
   // cerró la pestaña»): con la pantalla fija, los enlaces y la transmisión no se abren con un toque, el botón «atrás» no saca
   // de la página y, si igual se intenta cerrar o recargar, el navegador pregunta antes
   const crLocked = () => document.documentElement.classList.contains('pcr-lock');
+  // la pantalla quieta mientras se toca (Cote, 19 dic: «se sigue moviendo un poco la pantalla»): ni el arrastre ni el doble toque la mueven
+  document.addEventListener('touchmove', (e) => { if (crLocked()) e.preventDefault(); }, { passive: false });
+  document.addEventListener('dblclick', (e) => { if (crLocked()) e.preventDefault(); }, { passive: false });
+  document.addEventListener('gesturestart', (e) => { if (crLocked()) e.preventDefault(); }, { passive: false });
+  window.addEventListener('scroll', () => { if (crLocked() && (window.scrollY || window.scrollX)) window.scrollTo(0, 0); });
   document.addEventListener('click', (e) => {
     if (!crLocked()) return; const a = e.target.closest && e.target.closest('a'); if (!a) return;
     const box = document.getElementById('pcarrera'); if (box && box.contains(a)) return;
@@ -1540,7 +1568,8 @@
     app.innerHTML = '<div id="cr"><div class="cr-in"></div><div class="cr-count" data-count></div><div data-elim></div></div>';
     document.body.classList.add('cr-on');
     const box = $('#cr'); const inf = box.querySelector('.cr-in');
-    const hip = hippodrome(box, 'full', (g) => { setInfield(inf, g); fitBox(inf); });
+    const hip = hippodrome(box, 'full', (g) => { setInfield(inf, g); fitBox(inf); keepQR(box, g); });
+    const qrT = setInterval(() => keepQR(box, hip.geo()), 700);
     let shell = ''; let st0 = null; let saidAt = 0; let elimKey = '';
     const snd = crSound(() => box._crCars); box._crSnd = snd;
     const paint = (st) => {
@@ -1575,7 +1604,7 @@
     const stopCount = countdown(() => st0, box.querySelector('[data-count]'), true);
     const stopElim = elimTimer(box, () => st0);
     const stop = follow(paint);
-    return () => { stop(); stopCount(); stopElim(); hip.stop(); snd.stop(); document.body.classList.remove('cr-on', 'cr-tw', 'cr-tw2'); };
+    return () => { stop(); stopCount(); stopElim(); hip.stop(); clearInterval(qrT); snd.stop(); document.body.classList.remove('cr-on', 'cr-tw', 'cr-tw2'); };
   };
 
   // ---------- GC de OBS: la pista alrededor y el centro libre para la cámara ----------
@@ -1592,7 +1621,8 @@
     document.body.classList.add('obs', 'gc-screen', 'cr-on');
     app.innerHTML = '<div id="crg"><div class="cr-in"></div><div class="crg-low" data-cgl></div><div class="cr-count" data-count></div></div>';
     const box = $('#crg'); const inf = box.querySelector('.cr-in');
-    const hip = hippodrome(box, 'gc', (g) => setInfield(inf, g));
+    const hip = hippodrome(box, 'gc', (g) => { setInfield(inf, g); keepQR(box, g); });
+    const qrT = setInterval(() => keepQR(box, hip.geo()), 700);
     let shell = ''; let st0 = null; let cardKey = ''; const card = box.querySelector('[data-cgl]');
     // Los letreros no tapan las caras (Cote, 14 dic): el podio de cada carrera, el eliminado, el podio final y los ganadores
     // van abajo, en el lugar de los mini GC de los pilotos (los mismos de la franja del 13 dic), nunca al centro
@@ -1652,7 +1682,7 @@
     const cardT = setInterval(() => { if (st0) { paintCard(st0); box.classList.toggle('card-on', !!cardKey); } }, 500);
     const stop = follow((st) => { paint(st); paintCard(st); box.classList.toggle('card-on', !!cardKey); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitAll(card)).catch(() => {});
-    return () => { stop(); stopCount(); clearInterval(cardT); hip.stop(); document.body.classList.remove('obs', 'gc-screen', 'cr-on', 'cr-tw', 'cr-tw2'); };
+    return () => { stop(); stopCount(); clearInterval(cardT); hip.stop(); clearInterval(qrT); document.body.classList.remove('obs', 'gc-screen', 'cr-on', 'cr-tw', 'cr-tw2'); };
   };
 
   // ---------- Panel del animador ----------
@@ -1817,6 +1847,7 @@
       if (!st || !box || box.hidden) return;
       sync(st); pst = st;
       const me = st.me || {};
+      document.documentElement.classList.toggle('pcr-busy', !(st.phase === 'done' && st.reveal === 'publico') && st.phase !== 'lobby'); // el botón de KRB Kids, solo cuando el juego ya terminó (Cote, 19 dic: «me tiró a la sala Kids»)
       const rider = me.rider && !me.rider.out ? st.horses.find((h) => h.horse === me.rider.horse) : null;
       if (rider && st.run && st.run.roces) for (const rc of st.run.roces) if ((rc.a === rider.horse || rc.b === rider.horse) && rc.at > roceSeen) { roceSeen = rc.at; if (navigator.vibrate) navigator.vibrate(160); } // roce: vibra
       const raceKey = `${st.gen}:${st.race}`;

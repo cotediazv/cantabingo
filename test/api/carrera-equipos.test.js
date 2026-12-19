@@ -22,7 +22,7 @@ const setup = async (n) => {
   for (const nm of NAMES.slice(0, n)) people.push(await srv.join(sid, nm, 'PRUEBA'));
   const conns = {};
   for (const p of people) { conns[p.token] = srv.sse(`/api/sessions/${sid}/events?token=${p.token}`); await conns[p.token].next(); }
-  await host('new'); await host('cfg', { cfg: { metaToques: 400, desempateToques: 10 } });
+  await host('new'); await host('cfg', { cfg: { metaToques: 400, desempateToques: 10, tabla: '0 / 0 / 400,250,100' } }); // la tabla de antes (solo la final): así empatan varios
   let st = await host('riders');
   for (const h of st.horses) st = await host('confirm', { horse: h.horse });
   const R = st.horses.map((h) => h.token);
