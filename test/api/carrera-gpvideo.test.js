@@ -67,3 +67,10 @@ test('con el candado (página vertical) el video sale vertical con la vista gira
   assert.strictEqual(gpVidGiro(90, 1), 0); assert.strictEqual(gpVidGiro(270, -1), 0);
   assert.match(ui, /const cw = vert \? 360 : 640; const ch = vert \? 640 : 360;/);
 });
+test('con el celular maneja el piloto, sin ayuda; y en su celular se ven los otros autos: espejo y mapa del óvalo', () => {
+  assert.match(ui, /S\.steer = tilt == null \? help : tilt;/); // sin sensor (nadie maneja) dobla solo; con sensor, solo el piloto
+  assert.doesNotMatch(ui, /tilt \+ help \* 0\.6/);
+  assert.match(ui, /const gpExtras = \(x, W, H, S, others, hs, color, M, V\) =>/);
+  assert.match(ui, /gpScene\(x, W, H, S, others, hs, color, now, M, V\); x\.setTransform\(1, 0, 0, 1, 0, 0\); gpExtras\(/);
+  assert.match(ui, /gpScene\(ctx, W, H, S, others, hs, color, now, M, V\); gpExtras\(ctx,/);
+});

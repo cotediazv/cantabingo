@@ -1919,10 +1919,36 @@
     const pl = gpVid.v.play(); if (pl && pl.then) pl.then(enter).catch(() => gpVideoOff()); else enter();
     return true;
   };
+  // Los otros autos en el celular del piloto (Cote, 19 dic: «no me aparecen los otros autos»): en la pista solo se ven los que
+  // van poco adelante; el espejo muestra los que vienen atrás y el mapa chico, a todos en el óvalo (el propio, más grande)
+  let gpMap = null;
+  const gpExtras = (x, W, H, S, others, hs, color, M, V) => {
+    const ext = (h) => { const o = hs.find((q) => q.horse === h); return o ? o.color : '#ccc'; };
+    // el espejo: arriba al medio, los que vienen hasta 25 metros atrás
+    const mw = W * 0.3; const mh = H * 0.11; const mx = (W - mw) / 2; const my = H * 0.14;
+    x.save(); x.fillStyle = 'rgba(20,24,40,.82)'; x.strokeStyle = '#111'; x.lineWidth = 3; x.beginPath(); x.rect(mx, my, mw, mh); x.fill(); x.stroke(); x.beginPath(); x.rect(mx, my, mw, mh); x.clip();
+    others.map((o) => ({ o, z: S.d - o.d })).filter((q) => q.z > -1.1 && q.z < 25).sort((a, b) => b.z - a.z).forEach((q) => {
+      const k = 1 - Math.max(0, q.z) / 25; const w = mw * (0.08 + 0.2 * k); const ln = -((q.o.horse % 5) - 2) * 0.22; // en el espejo, al revés
+      const cx = mx + mw / 2 + ln * mw * (0.4 + 0.6 * k); const cy = my + mh * (0.45 + 0.35 * k);
+      x.fillStyle = '#111'; x.fillRect(cx - w * 0.55, cy - w * 0.12, w * 0.2, w * 0.3); x.fillRect(cx + w * 0.35, cy - w * 0.12, w * 0.2, w * 0.3);
+      x.fillStyle = ext(q.o.horse); x.fillRect(cx - w * 0.38, cy - w * 0.25, w * 0.76, w * 0.38); x.fillRect(cx - w * 0.5, cy + w * 0.1, w, w * 0.12);
+    });
+    x.restore();
+    // el mapa: abajo a la derecha, el óvalo con todos los autos
+    if (!gpMap) { const q = laneRect(geoFor(1600, 900, 'full'), 2); gpMap = []; for (let i = 0; i <= 80; i++) gpMap.push(pointAt(q, i / 80)); }
+    const bw = W * 0.2; const bh = bw * 0.5625; const bx = W - bw - W * 0.02; const by = H - bh - H * 0.04; const sc = bw / 1600;
+    const at = (d) => { const f = ((((d / M) * V) % 1) + 1) % 1; const q = gpMap[Math.round(f * 80)]; return [bx + q.x * sc, by + q.y * sc]; };
+    x.save(); x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(bx - 4, by - 4, bw + 8, bh + 8);
+    x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = Math.max(2, bw * 0.03); x.beginPath(); gpMap.forEach((q, i) => { const px = bx + q.x * sc; const py = by + q.y * sc; if (i) x.lineTo(px, py); else x.moveTo(px, py); }); x.stroke();
+    const r = Math.max(3, bw * 0.035);
+    others.forEach((o) => { const [px, py] = at(o.d); x.fillStyle = ext(o.horse); x.beginPath(); x.arc(px, py, r, 0, 2 * Math.PI); x.fill(); });
+    const [mx2, my2] = at(S.d); x.fillStyle = color; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.arc(mx2, my2, r * 1.7, 0, 2 * Math.PI); x.fill(); x.stroke();
+    x.restore();
+  };
   // La vista del piloto en el video: la pista, y encima el lugar, la velocidad, la vuelta, la cuenta y el freno
   const gpVidDraw = (S, others, hs, color, now, M, V, txt) => {
     const x = gpVid.x; const W = 640; const H = 360; x.setTransform(1, 0, 0, 1, 0, 0);
-    gpScene(x, W, H, S, others, hs, color, now, M, V); x.setTransform(1, 0, 0, 1, 0, 0);
+    gpScene(x, W, H, S, others, hs, color, now, M, V); x.setTransform(1, 0, 0, 1, 0, 0); gpExtras(x, W, H, S, others, hs, color, M, V);
     if (now - S.flash < 350) { x.fillStyle = `rgba(255,60,40,${0.45 * (1 - (now - S.flash) / 350)})`; x.fillRect(0, 0, W, H); }
     x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(0, 0, W, 44); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.font = '900 26px Manrope, Arial, sans-serif';
     x.textAlign = 'left'; x.fillText(txt.pos, 14, 23); x.textAlign = 'right'; x.fillText(txt.lap, W - 14, 23); x.textAlign = 'center'; x.fillText(`${txt.kmh} km/h`, W / 2, 23);
@@ -2068,7 +2094,7 @@
         const f = (S.d / M) * V; const kk = gpCurve(f);
         const push = kk * Math.pow(S.v / (c.gpVmax * GP_GRIP), 2); // la curva empuja hacia afuera (el peralte ya ayuda)
         const tilt = gpSteerIn(); const help = Math.max(-1, Math.min(1, (push + S.lat * 1.2) / GP_STEER)); // la ayuda: lo que hace falta para seguir la curva
-        S.steer = tilt == null ? help : Math.max(-1, Math.min(1, tilt + help * 0.6)); // sin sensor, dobla solo; con sensor, la ayuda pone más de la mitad (tipo karting)
+        S.steer = tilt == null ? help : tilt; // sin sensor, dobla solo; con el sensor maneja el piloto, sin ayuda (Cote, 19 dic: «se maneja solo… no tiene sentido poder jugar»; antes la ayuda ponía más de la mitad)
         S.lat += (push - S.steer * GP_STEER) * dt * 0.9;
         if (S.lat > 1) { S.lat = 0.7; S.hit++; S.v *= 0.75; S.flash = now; S.wall = now; if (navigator.vibrate) navigator.vibrate(220); send(); } // ¡contra el muro!
         if (S.lat < -1.08) S.lat = -1.08;
@@ -2080,7 +2106,7 @@
     const draw = (now, c, M, V, go) => {
       const el = (Date.now() - S.oAt) / 1000; const mine = myH(); const hs = (pst && pst.horses) || [];
       const others = S.o.length ? S.o.map((o) => ({ horse: o[0], d: o[1] + o[2] * Math.min(1, el) })) : hs.filter((h) => !h.out && h.horse !== mine).map((h) => ({ horse: h.horse, d: h.d }));
-      if (!gpVid.on) gpScene(ctx, W, H, S, others, hs, color, now, M, V);
+      if (!gpVid.on) { gpScene(ctx, W, H, S, others, hs, color, now, M, V); gpExtras(ctx, W, H, S, others, hs, color, M, V); }
       if (!gpVid.on && now - S.flash < 350) { ctx.fillStyle = `rgba(255,60,40,${0.45 * (1 - (now - S.flash) / 350)})`; ctx.fillRect(0, 0, W, H); }
       // los datos: lugar, velocidad y vuelta
       const kmh = Math.round(S.v * S.k * GP_KMH); const hsv = (pst && pst.horses) || []; const myd = S.d;
