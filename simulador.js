@@ -28,16 +28,7 @@ const THINGS = ['Un paraguas sin tela', 'Una cuchara doblada', 'Un calcetín sin
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const chance = (p) => Math.random() < p;
-// La pista del Grand Prix (la misma del celular y de la pantalla grande: el carril del medio del óvalo de 1600x900, en
-// carrera-ui.js `gpCurve`): el número de la curva (1 a 4) o 0 en las rectas, según la fracción de la vuelta (0 = la meta)
-const gpCurva = (() => {
-  const W = 1600; const H = 900; const mx = W * 0.014; const my = H * 0.028; const T = H * 0.142; const R = Math.min(T * 2.6, (Math.min(W, H) - 2 * Math.max(mx, my)) / 2);
-  const inset = T - (T / 5) * 2.5; const x0 = mx + inset; const y0 = my + inset; const x1 = W - mx - inset; const y1 = H - my - inset; const r = R - inset;
-  const hs = x1 - x0 - 2 * r; const vs = y1 - y0 - 2 * r; const arc = (Math.PI / 2) * r;
-  const seg = [hs / 2, arc, vs, arc, hs, arc, vs, arc, hs / 2]; const total = seg.reduce((a, b) => a + b, 0);
-  const curvas = []; let at = 0; seg.forEach((l, i) => { if (i % 2) curvas.push([at / total, (at + l) / total]); at += l; });
-  return (f) => { const x = ((f % 1) + 1) % 1; const i = curvas.findIndex(([a, b]) => x >= a && x < b); return i + 1; }; // 0 en la recta; 1 a 4, la curva
-})();
+const { gpCurva } = require('./gp-fisica.js'); // la curva de la pista del Grand Prix (0 en la recta, 1 en la curva)
 
 module.exports = function simulador({ app, db, save, requireAdmin, fail, port, placesFor, fakeConnect, wheel, carrera = { lastNow: () => null } }) {
   const crTaps = new Map(); // toques de cada persona virtual en la carrera en curso
@@ -226,46 +217,48 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
     };
     const cr = db.carrera;
     // Grand Prix: los pilotos virtuales manejan como personas, cada uno con su nivel (Cote por Duet, 20 dic: «sigue siendo
-    // automático»; «que de verdad se compita y no gane quien no mueve el teléfono»). Leen su velocidad y dónde van en la vuelta
-    // (los mismos datos del servidor) y, 4 veces por segundo, mandan acelerador y freno de 0 a 1, como el celular inclinado:
-    //   - en la recta aceleran casi a fondo (cada uno con su pie: 85 a 100 %);
-    //   - antes de cada curva frenan hasta su velocidad de curva (los mejores entran más rápido: de 170 a 215 km/h) y la
-    //     sostienen con medio acelerador;
-    //   - a veces se equivocan: entran tarde, se abren y tocan el muro (el choque les quita un cuarto de la velocidad, igual
-    //     que al celular), o se distraen y levantan el pie.
-    // Así un piloto que maneja bien (a fondo en la recta y doblando con el celular) les gana, y el que deja el celular quieto
-    // (en neutro no avanza; acostado sin doblar choca en cada curva) pierde.
-    // Dónde va cada uno de lado (`lat`): en su carril, con un poco de vaivén; si alcanza a otro en su carril, se cambia de
-    // carril para pasarlo; al chocar, va contra el muro. La pantalla grande lo dibuja ahí.
+    // automático»; «que de verdad se compita y no gane quien no mueve el teléfono»; «que haya emoción de sobrepasar»). Con la
+    // misma física del servidor (gp-fisica.js), 4 veces por segundo mandan acelerador y freno de 0 a 1 y dónde van de lado:
+    //   - su ritmo (q): el mejor hace un 96 % de una vuelta limpia de una persona que maneja bien y el peor un 85 %
+    //     (calibrado con la física: velocidad de curva 62 % de la máxima por q y, en la recta, hasta su tope por q);
+    //   - frenan antes de cada curva lo justo para llegar a su velocidad de curva y buscan la cuerda (por adentro) si está libre;
+    //   - aspiran detrás de otro y, si alcanzan al de adelante en su carril, se cambian de carril para pasarlo;
+    //   - defienden: si uno más rápido viene pegado atrás, se le ponen delante (una vez cada 2 s);
+    //   - a veces se equivocan: entran pasados a la curva y tocan el muro.
+    // Sin batería (al 70 %) o con batería (al 100 %), igual que las personas. Así el que maneja bien les gana y el que deja el
+    // celular quieto (en neutro no avanza; acostado sin doblar choca en cada curva) pierde.
     const gpBot = (b, sid) => {
       const c0 = db.carrera; const run = c0 && c0.run; if (!c0 || c0.phase !== 'race' || !run || run.done) return;
       const me = (c0.riders || []).find((r) => r.token === b.token && !r.out); if (!me || run.reach[me.horse]) return;
-      const cfg = c0.cfg || {}; const vmax = cfg.gpVmax || 16; const M = cfg.metaToques || 750; const V = Math.max(1, Math.round(cfg.vueltas || 5));
-      const g0 = (run.gp || {})[b.token] || { v: 0 }; const d = (run.adv[me.horse] || 0) + (run.dist[b.token] || 0);
-      const f = (d / M) * V; const per = M / V; // toques por vuelta
+      const cfg = c0.cfg || {}; const vmax = cfg.gpVmax || 16; const M = cfg.metaToques || 750; const V = Math.max(1, Math.round(cfg.vueltas || 5)); const per = M / V;
+      const g0 = (run.gp || {})[b.token] || { v: 0 }; const d = (run.adv[me.horse] || 0) + (run.dist[b.token] || 0); const v = g0.v || 0; const now = Date.now();
+      const lane = (-0.8 + 0.4 * (me.horse % 5)) / 0.82;
       if (b.gp == null || b.gp.gen !== `${c0.gen}:${c0.race}`) {
         const k = Math.max(0, Math.min(1, (b.skill - 0.45) / 0.47)); // 0 el más torpe, 1 el mejor
-        b.gp = { gen: `${c0.gen}:${c0.race}`, vc: vmax * (0.71 + 0.18 * k + rnd(-0.03, 0.03)), pie: rnd(0.85, 1), err: 0.28 - 0.2 * k, hit: 0, lat: (-0.8 + 0.4 * (me.horse % 5)) / 0.82, tl: null, drift: 0, curva: '', flojo: 0 };
+        b.gp = { gen: `${c0.gen}:${c0.race}`, q: 0.84 + 0.12 * k + rnd(-0.01, 0.01), err: 0.12 - 0.09 * k, hit: 0, lat: lane, tl: null, curva: '', mal: false, drift: 0, def: 0 };
       }
-      const G = b.gp; const v = g0.v || 0;
-      const fA = f + (Math.max(v, 4) * 1.1) / per; const fB = f + (Math.max(v, 4) * 0.5) / per; const k0 = gpCurva(f); const kAhead = gpCurva(fB) ? fB : gpCurva(fA) ? fA : 0; // la curva que viene en el próximo segundo
-      let th; let br = 0;
-      // cada curva: ¿entra bien o se equivoca?
-      const fc = k0 ? f : kAhead; const nCurva = fc ? `${Math.floor(fc)}:${gpCurva(fc)}` : ''; if (nCurva && nCurva !== G.curva) { G.curva = nCurva; G.mal = chance(G.err); }
-      if (kAhead && v > G.vc && !G.mal) { th = 0; br = Math.min(1, (v - G.vc) / 3); } // frena antes de la curva
-      else if (k0) th = v < G.vc ? 0.75 : 0.35; // en la curva sostiene su velocidad
-      else th = G.pie;
-      if (Date.now() < G.flojo) th *= 0.4; else if (chance(0.01)) G.flojo = Date.now() + rnd(500, 1500); // a ratos se distrae
-      // se equivocó: entró rápido a la curva, se abre y toca el muro
-      if (k0 && G.mal && v > G.vc * 1.05) { G.drift = Math.min(1, G.drift + 0.35); if (G.drift >= 1) { G.hit += 1; G.drift = 0.4; G.mal = false; } } else G.drift = Math.max(0, G.drift - 0.25);
-      // su carril: pasa al que tiene adelante por el lado libre y vuelve de a poco
-      const base = (-0.8 + 0.4 * (me.horse % 5)) / 0.82; const lat0 = G.tl != null ? G.tl : base;
-      const otros = (c0.riders || []).filter((r) => !r.out && r.token !== b.token).map((r) => ({ d: (run.adv[r.horse] || 0) + (run.dist[r.token] || 0), lat: ((run.gp || {})[r.token] || {}).lat }));
-      const tapa = otros.find((o) => o.d > d && o.d - d < 6 && o.lat != null && Math.abs(o.lat - G.lat) < 0.45);
-      if (tapa) { const izq = G.lat - 0.49; const der = G.lat + 0.49; G.tl = Math.max(-0.98, Math.min(0.98, der <= 0.98 && !otros.some((o) => Math.abs(o.d - d) < 5 && o.lat != null && Math.abs(o.lat - der) < 0.4) ? der : izq)); }
-      else if (G.tl != null && !otros.some((o) => Math.abs(o.d - d) < 8)) G.tl = null;
-      const tgt = G.drift > 0 ? lat0 + (1 - lat0) * G.drift : lat0 + Math.sin(Date.now() / 1700 + me.horse) * 0.06;
-      G.lat += (tgt - G.lat) * 0.35;
+      const G = b.gp; const bat = ((run.bat || {})[me.horse] || {}).on > now; const top = vmax * (bat ? 1 : 0.7);
+      const vc = vmax * 0.62 * G.q; const f = d / per; const k0 = gpCurva(f);
+      // ¿viene una curva? frena lo justo para llegar a su velocidad de curva
+      let ahead = 0; for (let a = 1; a <= 30; a += 1) if (gpCurva((d + a) / per)) { ahead = a; break; }
+      const dec = 4 + 4 * (v / vmax) * (v / vmax); const need = ahead && v > vc && (v * v - vc * vc) / (2 * dec) >= ahead - 1.5;
+      const nC = k0 || ahead ? `${Math.floor((d + (ahead || 0)) / per)}:${gpCurva((d + (ahead || 0)) / per)}` : ''; if (nC && nC !== G.curva) { G.curva = nC; G.mal = chance(G.err); }
+      let th = 1; let br = 0;
+      if (k0) th = v < vc ? 0.9 : 0.1; else if (need && !G.mal) { th = 0; br = Math.min(1, (v - vc) / 2); } else if (v > top * G.q) th = 0.2;
+      // se equivocó: entró pasado, se abre y toca el muro
+      if (k0 && G.mal && v > vc * 1.08) { G.drift = Math.min(1, G.drift + 0.3); if (G.drift >= 1) { G.hit += 1; G.drift = 0.3; G.mal = false; } } else G.drift = Math.max(0, G.drift - 0.2);
+      // de lado: su carril; en la curva, la cuerda si está libre; pasar al de adelante; defenderse del de atrás
+      const otros = (c0.riders || []).filter((r) => !r.out && r.token !== b.token).map((r) => { const o = (run.gp || {})[r.token] || {}; return { d: (run.adv[r.horse] || 0) + (run.dist[r.token] || 0), v: o.v || 0, lat: o.lat != null ? o.lat : (-0.8 + 0.4 * (r.horse % 5)) / 0.82 }; });
+      const libre = (L) => !otros.some((o) => Math.abs(o.d - d) < 3 && Math.abs(o.lat - L) < 0.45);
+      let tgt = G.tl != null ? G.tl : lane;
+      const tapa = otros.find((o) => o.d > d && o.d - d < 4 && Math.abs(o.lat - G.lat) < 0.45 && v >= o.v);
+      if (tapa) { const opts = [G.lat + 0.49, G.lat - 0.49].filter((L) => L > -1 && L < 0.98 && libre(L)); if (opts.length) G.tl = opts[0]; tgt = G.tl != null ? G.tl : tgt; }
+      else if ((k0 || ahead && ahead < 8) && libre(-0.85)) tgt = -0.85; // la cuerda
+      else if (G.tl != null && !otros.some((o) => Math.abs(o.d - d) < 8)) { G.tl = null; tgt = lane; }
+      const atras = otros.find((o) => o.d < d && d - o.d < 3 && o.v > v + 0.5);
+      if (atras && now - G.def > 2000 && chance(0.5)) { G.def = now; G.tl = Math.max(-0.95, Math.min(0.95, atras.lat)); tgt = G.tl; } // se defiende
+      if (G.drift > 0) tgt = G.lat + (1 - G.lat) * G.drift;
+      G.lat += (tgt - G.lat) * Math.min(1, 0.25 * (0.4 + v / vmax));
       post('/api/carrera/drive', { sid, token: b.token, th: Math.round(th * 100) / 100, br: Math.round(br * 100) / 100, hit: G.hit, off: 0, lat: Math.round(G.lat * 100) / 100 });
     };
     if (stage === 'carrera' && cr && cr.team) {

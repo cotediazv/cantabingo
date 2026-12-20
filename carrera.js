@@ -95,7 +95,7 @@ const CFG = {
   gpVmax: 16, // velocidad máxima del Grand Prix, en toques por segundo (la misma escala de la pista: 16 ≈ 240 km/h)
   gpAcel: 6, // lo que sube la velocidad por segundo con el acelerador a fondo (de 0 a la máxima en unos 5 s; antes 4)
   gpBatCarga: 8, // Grand Prix: segundos que tarda el público en llenar la batería de su piloto, tocando todos a 10 por segundo
-  gpBatSeg: 5, // y por cuántos segundos su piloto anda al 100 % (sin batería, al 70 %; Cote, 20 dic)
+  gpBatSeg: 2, // y por cuántos segundos su piloto anda al 100 %, de inmediato y solo (sin batería, al 70 %; Cote, 20 dic: «yo pedí que fuera inmediato y durara 2 segundos»)
   gpFreno: 12, // lo que baja por segundo al frenar
   gpRoce: 1.5, // lo que baja por segundo sin acelerar ni frenar
 };
@@ -116,7 +116,7 @@ const TB_MAX = 8;
 const tbAdv = (k) => (k === 2 ? 3 : k === 3 || k === 4 ? 2 : Math.max(1, Math.floor(TB_MAX / k)));
 const tbSizes = (n) => { const k = Math.ceil(n / TB_MAX); const base = Math.floor(n / k); const extra = n % k; const out = []; for (let i = 0; i < k; i++) out.push(base + (i >= k - extra ? 1 : 0)); return out; };
 module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () => '', placeOf = () => '', roscoBusy = () => false, app, db, save, requireAdmin, fail, setStage, festejo = () => {}, findPlayer, playersOf = () => ({}), notify = () => {}, venue = () => 'frida', push = () => {} }) {
-  const blank = (cfg) => ({ sid: sidOf(), tb3: true, r13: true, r13b: true, r13c: true, r13d: true, r13e: true, r13f: true, r19: true, r19b: true, r20g: true, rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, betsUntil: 0, run: null, results: [], champion: null, best: null, reveal: null, tb: null, cfg: fixCfg({ ...CFG, ...(cfg || {}) }) });
+  const blank = (cfg) => ({ sid: sidOf(), tb3: true, r13: true, r13b: true, r13c: true, r13d: true, r13e: true, r13f: true, r19: true, r19b: true, r20g: true, r20h: true, rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, betsUntil: 0, run: null, results: [], champion: null, best: null, reveal: null, tb: null, cfg: fixCfg({ ...CFG, ...(cfg || {}) }) });
   // Juegos guardados con la versión de las apuestas: se quedan con la configuración nueva
   const fixCfg = (c) => { const o = {}; for (const k of Object.keys(CFG)) o[k] = c[k] != null ? c[k] : CFG[k]; if (!parseTabla(o.tabla)) o.tabla = TABLA; return o; };
   const g = () => {
@@ -139,6 +139,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     // Una vez: los equipos los reparte la Sala (Cote, 13 dic): ya no hay 30 s para elegir equipo; larga el animador
     // Una vez: el público suma en cada carrera (Cote por Duet, 19 dic: «Cada carrera ellos suman»)
     if (!s.r20g) { s.r20g = true; if (s.cfg && s.cfg.gpAcel === 4) s.cfg.gpAcel = CFG.gpAcel; } // Grand Prix: la largada más viva (20 dic)
+    if (!s.r20h) { s.r20h = true; if (s.cfg && s.cfg.gpBatSeg === 5) s.cfg.gpBatSeg = CFG.gpBatSeg; } // Grand Prix: la batería dura 2 s (Cote, 20 dic)
     if (!s.r19p) { s.r19p = true; if (s.cfg && s.cfg.tabla === TABLA_19DIC) s.cfg.tabla = TABLA; }
     if (!s.r13f) { s.r13f = true; if (s.cfg && s.cfg.apuestaSeg === 30) s.cfg.apuestaSeg = 0; }
     // Una vez: sin tope de 12, con velocidad base y carreras más cortas (Cote por Duet, 19 dic)
@@ -293,7 +294,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     if (now > from) {
       const n = Math.max(1, teamOf(run, horse)); const rate = Math.min(1, teamRate(run, horse, now) / (c.barraToques * n));
       b.c += (rate * (now - from)) / 1000 / c.gpBatCarga;
-      if (b.c >= 1) { b.c = 0; b.on = now + c.gpBatSeg * 1000; b.n += 1; b.last = now; s.rev = (s.rev || 0) + 1; }
+      if (b.c >= 1) { b.c = 0; b.on = now + c.gpBatSeg * 1000; b.n += 1; b.last = now; s.rev = (s.rev || 0) + 1; if (now - ((run.say || {}).at || 0) > 1500) say(s, `⚡ ¡${HORSES[horse].name.replace(/^Equipo /, '')} a fondo!`, now); } // el aviso grande en la pantalla (Cote, 20 dic: «¡Azul a fondo!»)
     }
     b.at = now; return b;
   };

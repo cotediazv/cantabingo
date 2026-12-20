@@ -76,7 +76,7 @@ test('con el celular maneja el piloto, sin ayuda; y en su celular se ven los otr
 });
 test('girar el celular a la derecha lleva el auto a la derecha; sin pedales: sin pantalla completa, solo el botón para entrar', () => {
   // Cote, 19 dic: «me apareció una versión en vertical… Donde tenía que apretar el acelerador desde la pantalla»
-  assert.match(ui, /S\.lat \+= \(push \+ S\.steer \* GP_STEER\) \* dt \* 0\.9;/); // S.steer + = a la derecha, como gpVolDe; lat + = hacia el muro de afuera (derecha)
+  assert.match(ui, /S\.lat \+= \(push \+ S\.steer \* GP_STEER\) \* dt \* 0\.9 \* lv - \(S\.rb \|\| 0\) \* dt;/); // S.steer + = a la derecha, como gpVolDe; lat + = hacia el muro de afuera (derecha)
   assert.doesNotMatch(ui, /gp-ped/); assert.doesNotMatch(ui, /Pon el celular acostado/);
   assert.match(ui, /<div class="gp-enter">.*data-gpc>▶ Entrar a pantalla completa/);
   assert.match(ui, /\{ const pd = gpPedalIn\(\); S\.br = go \? pd\.br : 0; S\.th = go \? pd\.th : 0; \}/); // acelerador por inclinación (Cote por Duet, 20 dic)

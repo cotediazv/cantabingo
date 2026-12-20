@@ -46,6 +46,33 @@ test('Grand Prix, carrera 1: los toques del público cargan la batería de su pi
   } finally { await srv.stop(); }
 });
 
+test('Grand Prix: batería llena → 100 % de inmediato y solo → dura 2 s → vuelve al 70 % (Cote, 20 dic: «yo pedí que fuera inmediato y durara 2 segundos»)', async () => {
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
+  try {
+    const { sid, host, pub, conns } = await setup(srv, { metaToques: 2000, gpBatSeg: undefined });
+    assert.equal((await srv.admin.get('/api/carrera/host')).cfg.gpBatSeg, 2, 'por defecto, 2 s');
+    await go(host);
+    const team = await teams(srv, sid, pub); const mine = Number(Object.keys(team)[0]); const fans = team[mine];
+    const me = (await srv.admin.get('/api/carrera/host')).horses.find((h) => h.horse === mine).token;
+    let n = 0; let t0 = 0;
+    for (let i = 0; i < 40 && !t0; i++) {
+      await wait(150); n += 2;
+      for (const f of fans) { const r = await srv.ok('POST', '/api/carrera/tap', { sid, token: f.token, n }); if (r.batOn && !t0) t0 = Date.now(); }
+    }
+    assert.ok(t0, 'la batería se llena');
+    const r1 = await srv.ok('POST', '/api/carrera/drive', { sid, token: me, th: 1, br: 0, hit: 0 }); // el piloto no activa nada
+    assert.ok(r1.batOn && r1.m >= 1, `lleno → 100 % de inmediato: m=${r1.m}`);
+    await wait(Math.max(0, t0 + 1500 - Date.now()));
+    const r2 = await srv.ok('POST', '/api/carrera/drive', { sid, token: me, th: 1, br: 0, hit: 0 });
+    assert.ok(r2.batOn && r2.m >= 1, `a los 1,5 s sigue al 100 %: m=${r2.m}`);
+    await wait(Math.max(0, t0 + 2400 - Date.now())); // sin tocar: la batería no se vuelve a llenar
+    const r3 = await srv.ok('POST', '/api/carrera/drive', { sid, token: me, th: 1, br: 0, hit: 0 });
+    assert.ok(!r3.batOn && r3.m < 0.75, `pasados 2 s, al 70 %: m=${r3.m}`);
+    assert.ok(r3.bat < 100, 'y la batería se vuelve a cargar desde abajo');
+    for (const c of conns) await c.close();
+  } finally { await srv.stop(); }
+});
+
 test('Grand Prix: si la cuenta de toques de una persona vuelve a cero (se reinició su celular o la sala simulada), sus toques siguen contando', async () => {
   const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
   try {
