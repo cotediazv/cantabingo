@@ -1729,7 +1729,7 @@
     const paint = (st) => {
       st0 = st; hip.set(st); snd.set(st); gpo.set(st);
       if (fxAt < 0) fxAt = st.fx || 0; else if ((st.fx || 0) > fxAt) { fxAt = st.fx; fx.run(7000, gpTeamCols(st), 3); } // «🎆 Fuegos artificiales» del animador
-      box.className = `th-${st.venue} ph-${st.phase}`;
+      box.className = `th-${st.venue} ph-${st.phase}${st.pista === false ? ' cr-nopista' : ''}`; // Grand Prix: entre carreras la pista sale (decisión 8 de Cote)
       const rk = ranks(st);
       const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
       const lobby = st.phase === 'lobby';
@@ -1826,7 +1826,7 @@
     };
     const paint = (st) => {
       st0 = st; hip.set(st);
-      box.className = `th-${st.venue} on ph-${st.phase}${cardKey ? ' card-on' : ''}`;
+      box.className = `th-${st.venue} on ph-${st.phase}${cardKey ? ' card-on' : ''}${st.pista === false ? ' cr-nopista' : ''}`; // Grand Prix: entre carreras la pista sale y queda el GC (decisión 8 de Cote)
       const rk = ranks(st);
       let banner = '';
       if ((st.phase === 'done' || st.rstep) && cardHTMLOf(st)) banner = ''; // Grand Prix: el resultado va solo en los GC de los pilotos (sin información duplicada)
@@ -1886,9 +1886,13 @@
           ${st.horses.length ? `<h2>Pilotos · que suban al escenario con su celular, en este orden de izquierda a derecha</h2><p class="muted">La Sala reparte sola al público en los equipos, parejo (también a quien llega tarde).</p>${list((h) => `<i>${h.ok ? '✅ Confirmó' : '⏳ Esperando que confirme'} · lo apoyan ${nf(h.nb)}</i>${h.ok ? '' : `<button type="button" data-cr="confirm" data-h="${h.horse}">✔ Confirmar a mano</button>`}<button type="button" data-cr="swap" data-h="${h.horse}">↻ Cambiar</button>`)}<button type="button" data-cr="riders">🎲 Sortear de nuevo a los 5</button>` : ''}`;
       } else if (st.phase === 'bets') {
         const left = st.betsUntil ? secsLeft(st.betsUntil) : null;
-        step = `<button class="primary big paso" data-cr="go">🏁 Largar ${st.race === st.races ? 'la final' : `la carrera ${st.race}`}</button>`;
+        // Grand Prix (decisión 8 de Cote, 20 dic): primero «Pista en pantalla» y después «Iniciar carrera»
+        step = st.cfg.modo === 'gp' && !st.pista ? '<button class="primary big paso" data-cr="pista">🛣️ Pista en pantalla</button>'
+          : st.cfg.modo === 'gp' ? `<button class="primary big paso" data-cr="go">🏁 Iniciar ${st.race === st.races ? 'la final' : `la carrera ${st.race}`}</button>`
+          : `<button class="primary big paso" data-cr="go">🏁 Largar ${st.race === st.races ? 'la final' : `la carrera ${st.race}`}</button>`;
         body = `<div class="cr-now"><small>${esc(raceName(st))} · equipos repartidos por la Sala${left != null ? ` · <span data-crleft>${mmss(left)}</span>` : ''} · larga cuando quieras</small><b>${nf(st.inTeams)} ${st.inTeams === 1 ? 'persona apoyando' : 'personas apoyando'}</b><span>${rowTxt(st.row) ? `Puntos de esta carrera: ${esc(rowTxt(st.row))} para cada persona del equipo` : 'Esta carrera no da puntos: el público gana puntos solo con el podio final (400 · 250 · 100)'}</span></div>
-          ${list((h) => (h.out ? '<i>Fuera</i>' : `<i>lo apoyan ${nf(h.nb)}${h.lar ? ` · larga ${h.lar}.º` : ''}</i>`))}`;
+          ${st.cfg.modo === 'gp' ? (() => { const off = st.horses.filter((h) => !h.out && !h.vol); return off.length ? `<p class="cr-voloff">⚠ Volante apagado: ${off.map((h) => esc(h.hname)).join(', ')}. Que toque «Entrar» en su celular y acepte el permiso antes de largar</p>` : '<p class="cr-volon">✅ Todos los volantes encendidos</p>'; })() : ''}
+          ${list((h) => (h.out ? '<i>Fuera</i>' : `<i>lo apoyan ${nf(h.nb)}${h.lar ? ` · larga ${h.lar}.º` : ''}${st.cfg.modo === 'gp' ? (h.vol ? ' · ✅ volante encendido' : ' · <b class="cr-voloff1">⚠ volante apagado</b>') : ''}</i>`))}`;
       } else if (st.phase === 'race' && st.run) {
         const order = alive.slice().sort(byPos);
         const ms = st.run.start - snow();
@@ -1995,7 +1999,9 @@
   // velocidad: si entra muy rápido a la curva, se abre y choca contra el muro.
   // Los pasos antes de largar (Cote, 19 dic: con el candado de rotación «Es necesario. Ahí no se sale… No se rota»): el candado,
   // con un dibujo de dónde está, y después entrar a pantalla completa con el celular quieto 1 segundo para centrar el volante
-  const GP_PASOS = `<ol class="gp-pasos"><li><svg viewBox="0 0 60 100" aria-hidden="true"><rect x="6" y="4" width="48" height="92" rx="9" fill="#1d2246" stroke="#fff" stroke-width="3"/><path d="M30 30 L50 8" stroke="#f4bf5a" stroke-width="4" stroke-linecap="round"/><path d="M50 8 l-9 1 M50 8 l-1 9" stroke="#f4bf5a" stroke-width="4" stroke-linecap="round"/><rect x="21" y="52" width="18" height="15" rx="3" fill="#fff"/><path d="M24 52 v-5 a6 6 0 0 1 12 0 v5" fill="none" stroke="#fff" stroke-width="3"/></svg><span><b>Pon el candado de rotación</b>Desliza desde la esquina de arriba a la derecha y toca el candado 🔒 (en iPhone).</span></li><li><span><b>Toca «Entrar» y toma el celular</b>Con las dos manos, como un volante, a medio camino (unos 45°), y quédate quieto 1 segundo: ahí se centra.</span></li><li><span><b>A manejar</b>Acuéstalo (mirando hacia arriba) para acelerar: más acostado, más rápido. A unos 45° va en neutro. Páralo para frenar. Gíralo para doblar.</span></li></ol>`;
+  // Las instrucciones cortas y grandes (Code 0 por Cote, 20 dic)
+  const GP_CORTO = '<ul class="gp-corto"><li><b>Acostado</b> acelera</li><li><b>A 45°</b> neutro</li><li><b>Parado</b> frena</li><li><b>Gíralo</b> para doblar</li></ul>';
+  const GP_PASOS = `<ol class="gp-pasos"><li><svg viewBox="0 0 60 100" aria-hidden="true"><rect x="6" y="4" width="48" height="92" rx="9" fill="#1d2246" stroke="#fff" stroke-width="3"/><path d="M30 30 L50 8" stroke="#f4bf5a" stroke-width="4" stroke-linecap="round"/><path d="M50 8 l-9 1 M50 8 l-1 9" stroke="#f4bf5a" stroke-width="4" stroke-linecap="round"/><rect x="21" y="52" width="18" height="15" rx="3" fill="#fff"/><path d="M24 52 v-5 a6 6 0 0 1 12 0 v5" fill="none" stroke="#fff" stroke-width="3"/></svg><span><b>Pon el candado de rotación</b>Desliza desde la esquina de arriba a la derecha y toca el candado 🔒 (en iPhone).</span></li><li><span><b>Toca «Entrar»</b>Toma el celular con las dos manos a 45° y quédate quieto 1 segundo.</span></li></ol>`;
   const GP_KMH = 15; const GP_GRIP = 0.44; const GP_STEER = 2.2; const GP_SEG = 0.45; const GP_N = 90;
   // (GP_GRIP y GP_STEER; 20 dic, consejo del Grand Prix: con 0,72 la curva se tomaba a fondo; con 0,44, doblando a fondo
   // aguanta un 65 % de la velocidad completa y sin perder el agarre un 62 %: al 70 % hay que soltar un poco en la curva y
@@ -2067,6 +2073,7 @@
   };
   const gpCenter = () => { gpTilt.st.side = 0; gpTilt.br = false; gpTilt.cal = { t: Date.now(), s: 0, ps: 0, n: 0 }; gpTilt.ok = 'centrando… quédate quieto'; };
   let gpListen = false;
+  let gpBeat = 0; // el latido del volante antes de largar
   const gpWheelOn = (noFs) => { // al tocar «Entrar» (el iPhone pide permiso con un toque)
     const go = () => { if (!gpListen) { gpListen = true; window.addEventListener('devicemotion', gpMotion); } };
     try { if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') DeviceMotionEvent.requestPermission().then((r) => { if (r === 'granted') go(); }).catch(() => {}); else go(); } catch (e) { go(); }
@@ -2107,6 +2114,7 @@
     if (rdr && rdr.out) { tt = 'Quedaste fuera'; sub = 'Ahora apoya a tu equipo'; if (!gpVid.outAt) gpVid.outAt = Date.now(); else if (Date.now() - gpVid.outAt > 5000) { gpVid.outAt = 0; try { if (gpVid.v.webkitExitFullscreen) gpVid.v.webkitExitFullscreen(); else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch (e) { /* sigue */ } gpVideoOff(); return; } } else gpVid.outAt = 0;
     x.fillText(tt, W / 2, 46);
     x.font = '700 19px Manrope, Arial, sans-serif'; x.fillText(sub, W / 2, 86);
+    if (gpSteerIn() == null && !(rdr && rdr.out)) { gpVolOff(x, W, H, 1); gpVidOut(); return; }
     const s = gpSteerIn() || 0; x.save(); x.translate(W / 2, 250); x.rotate(s * 0.9); x.strokeStyle = '#e9e9f2'; x.lineWidth = 18; x.beginPath(); x.arc(0, 0, 95, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); x.fillStyle = col; x.fillRect(-7, -105, 14, 30); x.restore();
     const pd = gpPedalIn(); // cuánto frena y cuánto acelera, con la barra llena según la inclinación
     x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(24, H - 70, 150, 50); x.fillRect(W - 174, H - 70, 150, 50);
@@ -2190,6 +2198,17 @@
     if (S.dk > 0.1) { x.strokeStyle = `rgba(255,255,255,${(0.25 + 0.5 * S.dk).toFixed(2)})`; x.lineWidth = 2 * u; for (let i = 0; i < 8; i++) { const yy = H * (0.35 + 0.06 * i); const off = ((now / 4 + i * 97) % 200) / 200; const xl = W * (0.08 + 0.12 * off); const xr = W - xl; x.beginPath(); x.moveTo(xl, yy); x.lineTo(xl + W * 0.06, yy + H * 0.02); x.moveTo(xr, yy); x.lineTo(xr - W * 0.06, yy + H * 0.02); x.stroke(); } x.textAlign = 'center'; x.font = `800 ${12 * u}px Manrope, Arial, sans-serif`; x.fillStyle = '#fff'; x.fillText('ASPIRADO', W / 2, H * 0.76); }
     // el muro o el pasto cerca: destello rojo en el borde de ese lado
     if (now - (S.warn || 0) < 150 && Math.floor(now / 120) % 2) { x.fillStyle = 'rgba(255,40,20,.45)'; if (S.lat > 0) x.fillRect(W * 0.94, 0, W * 0.06, H); else x.fillRect(0, 0, W * 0.06, H); }
+    gpVolOff(x, W, H, u);
+    x.restore();
+  };
+  // Volante apagado (Cote por Duet, 20 dic: «No se mueve mi auto», «No toma ningún control de mi teléfono»): sin sensor el
+  // auto no se mueve, así que se avisa en grande, encima de todo
+  const gpVolOff = (x, W, H, u) => {
+    if (gpSteerIn() != null) return;
+    x.save(); x.fillStyle = 'rgba(200,16,24,.92)'; x.fillRect(0, H * 0.3, W, H * 0.4);
+    x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = `900 ${Math.round(34 * u)}px Manrope, Arial, sans-serif`; x.fillText('⚠ VOLANTE APAGADO', W / 2, H * 0.44);
+    x.font = `800 ${Math.round(18 * u)}px Manrope, Arial, sans-serif`; x.fillText('Toca «Entrar» y acepta el permiso', W / 2, H * 0.57);
     x.restore();
   };
   // Las peleas del piloto, 4 veces por segundo: cuánto le lleva al de adelante y al de atrás (en segundos) y quién pasó a
@@ -2667,7 +2686,7 @@
             : `<p class="pvote-ask">Los pilotos ya están elegidos<b>Ya suben al escenario</b></p>${myTeamHTML(team)}<p class="pep-hint">Cuando parta la carrera, toca tu celular para darle potencia a tu piloto.</p>`; // la Sala reparte los equipos (Cote, 13 dic)
       } else if ((st.phase === 'bets' || st.phase === 'result') && rider) {
         body = st.phase === 'result' && st.last ? `<div class="pvote-win" style="--c:${st.last.order[0].color}">🏆 Gana ${esc(st.last.order[0].hname)}<small>${esc(st.last.order[0].name)}</small></div>${(() => { const o = st.last.order.find((x) => x.horse === rider.horse); return o && st.last.out !== rider.horse ? `<div class="pep-res ok">🎉 ¡Pasaste a ${next}!</div>` : ''; })()}<p class="pvote-wait">Prepárate para ${next}</p>`
-          : st.cfg.modo === 'gp' ? `<div class="pvote-win">🏎️ Eres el piloto del ${esc(rider.hname)}<small>Tu celular es el volante: acostado acelera, a unos 45° va en neutro y parado frena; lo giras para doblar. Si entras muy rápido a la curva, chocas contra el muro</small></div>${GP_PASOS}<button type="button" class="primary big paso" data-gpon>▶ Entrar a pantalla completa</button>${rider.lar ? `<p class="pep-hint">🏁 <b>Largas ${rider.lar}.º</b>, en el orden en que llegaron a la carrera anterior</p>` : ''}`
+          : st.cfg.modo === 'gp' ? `<div class="pvote-win">🏎️ Eres el piloto del ${esc(rider.hname)}</div>${GP_CORTO}<p class="gp-volst" data-gpvol></p>${GP_PASOS}<button type="button" class="primary big paso" data-gpon>▶ Entrar a pantalla completa</button>${rider.lar ? `<p class="pep-hint">🏁 <b>Largas ${rider.lar}.º</b>, en el orden en que llegaron a la carrera anterior</p>` : ''}`
           : `<div class="pvote-win">🏎️ Eres el piloto del ${esc(rider.hname)}<small>Cuando parta la carrera, toca tu botón lo más rápido que puedas hasta llegar a la meta</small></div>${rider.lar ? `<p class="pep-hint">🏁 <b>Largas ${rider.lar}.º</b>, en el orden en que llegaron a la carrera anterior</p>` : ''}`;
       } else if (st.phase === 'bets') {
         body = st.betsOpen ? `<p class="pvote-ask">${esc(raceName(st))}<b>¡Prepárate!</b></p>${myTeamHTML(team)}
@@ -2675,7 +2694,7 @@
           <p class="pep-hint">Durante la carrera, toca tu celular para darle potencia a tu piloto: ¡hasta un 25 % más!</p>`
           : `<p class="pvote-ask">${esc(raceName(st))}<b>¡Ya largan!</b></p>${myTeamHTML(team)}`;
       } else if (st.phase === 'race' && rider && st.cfg.modo === 'gp') {
-        body = `<div class="gp-drive" data-gp style="--c:${rider.color}"><canvas aria-hidden="true"></canvas><div class="gp-hud"><b data-gppos></b><p><b data-gpkmh>0</b><small>km/h</small></p><b data-gplap></b></div><p class="gp-cd" data-gpcd></p><div class="gp-enter"><p>🏎️ Piloto del <b>${esc(rider.hname)}</b></p><button type="button" class="primary big paso" data-gpc>▶ Entrar a pantalla completa</button><small>Acuesta el celular y tómalo como volante. El auto acelera solo; para frenar, inclínalo hacia atrás.</small></div></div>`;
+        body = `<div class="gp-drive" data-gp style="--c:${rider.color}"><canvas aria-hidden="true"></canvas><div class="gp-hud"><b data-gppos></b><p><b data-gpkmh>0</b><small>km/h</small></p><b data-gplap></b></div><p class="gp-cd" data-gpcd></p><div class="gp-enter"><p>🏎️ Piloto del <b>${esc(rider.hname)}</b></p><button type="button" class="primary big paso" data-gpc>▶ Entrar a pantalla completa</button>${GP_CORTO}</div></div>`;
       } else if (st.phase === 'race' && rider) {
         const early = st.run && st.run.early && st.run.early.horse === rider.horse ? `<p class="pep-hint">🏁 <b>Sales ${String(st.run.early.seg).replace('.', ',')} s antes</b> por ganar la carrera anterior</p>` : '';
         body = `<div class="pcr-go" style="--c:${rider.color}"><p data-cd></p>${early}<button type="button" class="pcr-tap" data-tap><b>¡CORRE!</b><span>${esc(rider.hname)}</span><i><b data-mytps>0</b> toques por segundo</i></button><p class="pep-hint">Potencia del público: <b data-mybarra>+${rider.barra} %</b></p></div>`;
@@ -2730,6 +2749,11 @@
         const mb = box.querySelector('[data-mybarra]'); const hb = rider || cheer; if (mb && hb && mb.textContent !== `+${hb.barra} %`) mb.textContent = `+${hb.barra} %`;
       }
       if (phip) phip.set(st);
+      // Grand Prix, antes de largar: cada segundo el celular del piloto le dice al servidor si su volante anda (el panel avisa
+      // «volante apagado») y lo muestra también aquí, en grande
+      { const on1 = st.phase !== 'race' && st.cfg.modo === 'gp' && !!rider && !rider.out;
+        if (on1 && !gpBeat) gpBeat = setInterval(() => { const ok = gpSteerIn() != null; api('POST', '/api/carrera/drive', { sid, token, th: gpPedalIn().th, sen: ok ? 1 : 0 }).catch(() => {}); const e1 = document.querySelector('[data-gpvol]'); if (e1) { e1.className = `gp-volst ${ok ? 'ok' : 'off'}`; e1.textContent = ok ? '✅ Volante encendido' : '⚠ Volante apagado: toca «Entrar» y acepta el permiso'; } }, 1000);
+        else if (!on1 && gpBeat) { clearInterval(gpBeat); gpBeat = 0; } }
       clearInterval(tapTimer); tapTimer = 0; clearTimeout(fastT); fastT = 0;
       // Durante la carrera el celular lee el juego más seguido (quién va último, el turbo, el relato): el piloto cada 2 s y
       // el público cada 3 s (Code 0, 13 dic: con 150 personas el servidor quedaba al límite; antes 1,5 s); los cambios del

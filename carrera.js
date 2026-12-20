@@ -580,6 +580,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       lar: r.lar || 0, // puesto en la largada (desde la 2.ª carrera; 0 = todos juntos)
       nb: teamSize(s, r.horse), // cuántos eligieron ese equipo
       d: Math.round(distOf(s, r, now) * 10) / 10,
+      vol: cfgOf(s).modo === 'gp' && s.vol && s.vol[r.horse] && Date.now() - s.vol[r.horse].at < 4000 && s.vol[r.horse].on ? 1 : 0, // Grand Prix: el volante del piloto está encendido
       fin: run && run.reach[r.horse] ? Math.round((run.reach[r.horse] - run.start) * 1000) / 1000 : 0, // ya cruzó la meta: cuándo (ms desde la largada); su lugar lo da esa hora
       turbo: run ? (run.turbo[r.horse] || []).some((at) => now >= at && now - at < c.turboSeg * 1000) || starOn(run, r.horse, now) : false, // el escape encendido: turbo o estrella
       stars: run ? (run.starN || {})[r.horse] || 0 : 0, starOn: run ? starOn(run, r.horse, now) : false, starBy: run ? starBy(run, r.horse, now) : '',
@@ -630,7 +631,10 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       test: true, rev: s.rev, gen: s.gen, venue: venue(), phase: s.phase, race: s.race, races: s.races || racesOf(s.riders.length), now,
       start: START, cfg: host ? c : { topeSeg: c.topeSeg, topePiloto: c.topePiloto, turboToques: c.turboToques, turboPorPersona: c.turboPorPersona, turboCuerpos: c.turboCuerpos, cuerpoToques: c.cuerpoToques, turbosPorCarrera: c.turbosPorCarrera, estrellaTps: c.estrellaTps, estrellaBono: c.estrellaBono, ventajaSeg: c.ventajaSeg, barraPct: c.barraPct, barraToques: c.barraToques, vueltas: c.vueltas, modo: c.modo, gpVmax: c.gpVmax, gpAcel: c.gpAcel, gpFreno: c.gpFreno, gpRoce: c.gpRoce, gpBatCarga: c.gpBatCarga, gpBatSeg: c.gpBatSeg },
       row: s.riders.length ? rowOf(s, next) : [], // los puntos por lugar de la carrera que viene (o la que corre)
-      horses, betsUntil: s.phase === 'bets' ? s.betsUntil : 0, betsOpen: s.phase === 'bets' && (!s.betsUntil || now < s.betsUntil),
+      // Grand Prix (decisión 8 de Cote, 20 dic): entre carreras la pista sale y queda el GC; el animador la pone con
+      // «Pista en pantalla» y después larga. Durante la carrera, siempre está. En El Gran Premio clásico, siempre está
+      pista: c.modo !== 'gp' || s.phase === 'race' || (s.phase === 'bets' && !!s.pista),
+      horses, betsUntil: s.phase === 'bets' && c.modo !== 'gp' ? s.betsUntil : 0, betsOpen: s.phase === 'bets' && (!s.betsUntil || now < s.betsUntil),
       inTeams: Object.keys(s.team).length, people: players.length,
       run: run ? { start: run.start, fin: run.fin || 0, tope: c.topeSeg ? run.start + c.topeSeg * 1000 : 0, lead: Math.round(Math.min(lead, c.metaToques) * 10) / 10, last: lastOf(s, now), say: run.say || null, people: Object.keys(run.sup).length, early: run.early ? { horse: run.early.horse, at: startOf(run, run.early.horse), seg: run.early.ms / 1000 } : null, roces: (run.roces || []).filter((x) => now - x.at < 1500) } : null,
       meta: c.metaToques,
@@ -804,6 +808,9 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     if (!pl) return fail(res, 403, 'Entra primero a la sala');
     tick(s);
     const run = s.run; const c = cfgOf(s);
+    // Volante apagado (Cote por Duet, 20 dic: «No se mueve mi auto», «No toma ningún control de mi teléfono»): antes de la
+    // largada el celular del piloto avisa cada segundo si su sensor anda (sen) o si acelera (th); el panel lo muestra
+    if (c.modo === 'gp' && s.phase !== 'race') { const r0 = alive(s).find((r) => r.token === token); if (r0) { (s.vol || (s.vol = {}))[r0.horse] = { at: now, on: b.sen || Number(b.th) > 0 ? 1 : 0 }; } }
     if (s.phase !== 'race' || !run || run.done || c.modo !== 'gp') return res.json({ ok: false, phase: s.phase });
     const rider = alive(s).find((r) => r.token === token); if (!rider) return res.json({ ok: false });
     const t0 = startOf(run, rider.horse);
@@ -1029,8 +1036,11 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       for (const r of s.riders) { r.adv = 0; r.lar = 0; }
       grid.forEach((r, i) => { r.lar = i + 1; r.adv = step * (grid.length - 1 - i); });
       for (const w of Object.values(s.wallets)) w.won = 0;
-      const c = cfgOf(s); s.betsUntil = c.apuestaSeg ? now + c.apuestaSeg * 1000 : 0;
+      const c = cfgOf(s); s.betsUntil = c.apuestaSeg && c.modo !== 'gp' ? now + c.apuestaSeg * 1000 : 0; s.pista = false; // Grand Prix: la preparación no tiene tiempo fijo
       assignAll(s); // la gente del equipo eliminado (y quien llegó entre carreras) queda en los que siguen, parejo
+    } else if (action === 'pista') { // Grand Prix: la pista en pantalla, antes de largar (decisión 8 de Cote, 20 dic)
+      if (s.phase !== 'bets') return fail(res, 409, 'Primero abre la carrera');
+      s.pista = true;
     } else if (action === 'go') { // largar: se cierran los equipos, cuenta regresiva y a correr hasta la meta
       if (s.phase !== 'bets') return fail(res, 409, 'Primero abre la elección de equipos');
       const c = cfgOf(s); const prev = s.results[s.results.length - 1];

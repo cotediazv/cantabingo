@@ -4934,3 +4934,19 @@ body.cr-on #cr .cr-rpod { padding-bottom: calc(var(--cr-ib, 0px) + 9vh); }
 }
 /* El relato del GC en hasta 2 líneas, más grande (consejo, 20 dic: en una sola línea quedaba ilegible); `fitLine` lo achica si no cabe */
 #crg .crg-top .crg-say { white-space: normal; overflow: visible; font-size: 2.6vh; line-height: 1.05; }
+
+/* Grand Prix: aviso de volante apagado e instrucciones cortas y grandes (Code 0 por Cote, 20 dic) */
+.cr-voloff { background: #c8101a; color: #fff; font-weight: 900; font-size: 1.35em; padding: .6em .8em; border-radius: 10px; }
+.cr-volon { background: #1f8a43; color: #fff; font-weight: 800; padding: .45em .8em; border-radius: 10px; }
+.cr-voloff1 { color: #ff5a4f; }
+.gp-corto { list-style: none; margin: .4em 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .35em; font-size: 1.25em; line-height: 1.15; }
+.gp-corto li { background: rgba(0,0,0,.35); color: #fff; border-radius: 10px; padding: .45em .5em; text-align: center; }
+.gp-corto b { display: block; font-size: 1.25em; }
+.gp-volst { font-weight: 900; font-size: 1.2em; padding: .5em .7em; border-radius: 10px; margin: .4em 0; }
+.gp-volst:empty { display: none; }
+.gp-volst.off { background: #c8101a; color: #fff; }
+.gp-volst.ok { background: #1f8a43; color: #fff; }
+
+/* Grand Prix: entre carreras la pista sale y queda el GC; vuelve con «Pista en pantalla» (decisión 8 de Cote, 20 dic) */
+#cr.cr-nopista > .cr-bg, #cr.cr-nopista > .cr-fx, #crg.cr-nopista > .cr-bg, #crg.cr-nopista > .cr-fx { opacity: 0; transition: opacity .6s; }
+#cr > .cr-bg, #cr > .cr-fx, #crg > .cr-bg, #crg > .cr-fx { transition: opacity .6s; }
