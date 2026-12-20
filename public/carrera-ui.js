@@ -1697,7 +1697,7 @@
 
   // ---------- Panel del animador ----------
   const CFG_LABELS = [
-    ['apuestaSeg', 'Reloj en pantalla antes de largar (segundos; 0 = sin reloj: larga el animador). Los equipos los reparte la Sala'], ['largadaToques', 'Largada desde la 2.ª carrera: ventaja por cada puesto mejor en la anterior (toques; 0 = todos juntos)'], ['ventajaSeg', 'Además, el que ganó la anterior parte antes (segundos; 0 = no)'], ['metaToques', 'Largo de la carrera (toques del piloto; 750 = 5 vueltas, ≈ 55 s a 10 toques por segundo)'], ['topePiloto', 'Tope de toques por segundo del piloto (0 = sin tope propio)'], ['vueltas', 'Vueltas a la pista en cada carrera'], ['topeSeg', 'Tope de seguridad de cada carrera (segundos; 0 = sin tope). Cuenta solo después de que el primero cruza la meta: nunca decide al ganador'],
+    ['apuestaSeg', 'Reloj en pantalla antes de largar (segundos; 0 = sin reloj: larga el animador). Los equipos los reparte la Sala'], ['largadaToques', 'Largada desde la 2.ª carrera: ventaja por cada puesto mejor en la anterior (toques; 0 = todos juntos)'], ['ventajaSeg', 'Además, el que ganó la anterior parte antes (segundos; 0 = no)'], ['metaToques', 'Largo de la carrera (toques del piloto; 750 ≈ 55 s a 10 toques por segundo)'], ['topePiloto', 'Tope de toques por segundo del piloto (0 = sin tope propio)'], ['vueltas', 'Vueltas a la pista en cada carrera'], ['topeSeg', 'Tope de seguridad de cada carrera (segundos; 0 = sin tope). Cuenta solo después de que el primero cruza la meta: nunca decide al ganador'],
     ['barraPct', 'Potencia del público: máximo (%)'], ['barraToques', 'Potencia del público: toques por segundo por persona del equipo para el máximo'],
     // sin el golpe de turbo (Cote, 13 dic): ya no se ajusta desde el panel
   ];
@@ -2081,7 +2081,7 @@
       if (el.hidden) { el.hidden = false; size(); }
       if (!W) size(); if (!W) return;
       const now = Date.now(); const hs = st.horses.filter((h) => !h.out);
-      const c = st.cfg; const M = st.meta || c.metaToques || 750; const V = Math.max(1, Math.round(c.vueltas || 5));
+      const c = st.cfg; const M = st.meta || c.metaToques || 750; const V = Math.max(1, Math.round(c.vueltas || 3));
       hs.forEach((h) => { const e = est(h, now); sd[h.horse] = sd[h.horse] == null ? e : sd[h.horse] + (e - sd[h.horse]) * 0.25; });
       let best = null; hs.forEach((h) => { if (!best || sd[h.horse] > sd[best.horse]) best = h; });
       if (!best) return;
@@ -2104,7 +2104,7 @@
     if (me0 && me0.gp) { S.v = me0.gp.v || 0; S.hit = me0.gp.hit || 0; }
     { const h0 = ((pst && pst.horses) || []).find((h) => me0 && h.horse === me0.horse); if (h0) S.d = h0.d || 0; } // se recargó la página a mitad de carrera
     if (me0 && me0.horse != null) S.lat = gpLaneLat(me0.horse); // larga en su carril, como en la pantalla grande
-    const cfg = () => (pst && pst.cfg) || { gpVmax: 16, gpAcel: 4, gpFreno: 12, gpRoce: 1.5, vueltas: 5 };
+    const cfg = () => (pst && pst.cfg) || { gpVmax: 16, gpAcel: 4, gpFreno: 12, gpRoce: 1.5, vueltas: 3 };
     const myH = () => (pst && pst.me && pst.me.rider ? pst.me.rider.horse : -1);
     const size = () => { const r = host.getBoundingClientRect(); const k = Math.min(2, window.devicePixelRatio || 1); W = Math.max(1, r.width); H = Math.max(1, r.height); cv.width = Math.round(W * k); cv.height = Math.round(H * k); ctx.setTransform(k, 0, 0, k, 0, 0); };
     size(); window.addEventListener('resize', size);
@@ -2124,7 +2124,7 @@
     const frame = (t) => {
       if (!alive1) return; if (gpVid.on) tmo = setTimeout(frame, 1000 / 30 - 2); else raf = requestAnimationFrame(frame); // detrás del video la página no recibe requestAnimationFrame
       const now = Date.now(); const dt = S.lastT ? Math.min(0.05, (now - S.lastT) / 1000) : 0; S.lastT = now;
-      const c = cfg(); const run = pst && pst.run; const M = (pst && pst.meta) || 750; const V = Math.max(1, Math.round(c.vueltas || 5));
+      const c = cfg(); const run = pst && pst.run; const M = (pst && pst.meta) || 750; const V = Math.max(1, Math.round(c.vueltas || 3));
       const go = run && snow() >= myStart() && !run.fin;
       { const b = go && gpBrakeIn(); S.br = b ? 1 : 0; S.th = go && !b ? 1 : 0; } // acelera solo y frena inclinándolo hacia atrás
       if (go) {
