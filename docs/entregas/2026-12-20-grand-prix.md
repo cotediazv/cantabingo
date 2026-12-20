@@ -1,0 +1,16 @@
+# Entrega: Grand Prix para el domingo 20 dic (Frida, 14:00 de Chile)
+
+Lista de Cote (por Duet, 20 dic, probándolo de madrugada), con sus palabras donde las hay. Coordina y hace el dique 4: Code 0.
+Una sola publicación, y solo después del «dique 4 pasa» de Code 0.
+
+| # | Pedido de Cote | Estado | Prueba | Dique 1 (lo hizo) | Dique 2 (verificó) | Consejo | Dique 4 (Code 0) |
+|---|---|---|---|---|---|---|---|
+| 1 | Título «Grand Prix» en todas partes: panel, tele, celulares, OBS y lista de juegos; no mezclarlo con El Gran Premio | | | | | | |
+| 2 | Tele: pista vista desde arriba pero en 3D de verdad, con volumen y profundidad | | | | | | |
+| 3 | Autos grandes y realistas, que se distingan bien por equipo y color (hoy se ven «enanos») | | | | | | |
+| 4 | Más color, con la estética KRB | | | | | | |
+| 5 | Cuatro carriles en vez de cinco; cada auto un poco más angosto que su carril | | | | | | |
+| 6 | Los expertos del consejo responden por el juego completo: tele, celular del piloto, celular del público, OBS, panel y sonido | | | | | | |
+| 7 | «Que gane la foto»: gana el orden en que los autos cruzan la meta en pantalla; los toques atrasados no cambian nada (vale también para El Gran Premio) | | | | | | |
+
+Cómo llenarla (regla de los diques, `docs/trabajo-con-cote.md`): quien lo hace marca «hecho» con la prueba (captura, prueba automática o enlace); otro agente lo verifica contra esta misma lista; el consejo, una sola vez al final; Code 0 confirma y recién ahí se publica. Lo que no se alcance o le toque decidir a Cote se marca «decide Cote», con la razón.
