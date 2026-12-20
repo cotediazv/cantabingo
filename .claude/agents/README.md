@@ -6,6 +6,8 @@ Cada archivo de esta carpeta es un miembro del consejo, con su especialidad y su
 
 Miembros: diseñador perfeccionista (el más crítico), sistemas/juegos/estrategia, diseñador de videojuegos, simracing, juegos de fiesta con celular, investigador, finanzas, operación y locales, público y marca, crecimiento, abogado del diablo, productor de espectáculos, restaurantes y bares, marketing digital, contador tributario.
 
+**Nivel de las observaciones:** Nada obvio ni recordatorios de lo que Cote ya sabe o ya hace (Cote, 20 dic: «Tienen que subir el nivel. O sea, si me van a hablar algo, tiene que ser algo bueno»; «Yo soy el que hace los juegos»). Solo observaciones de nivel experto, concretas y con fundamento.
+
 ## Qué Code usa cada miembro
 
 Cote, 20 dic (por Duet): «Y que cada uno tenga que ver con el code correcto». El consejo corre en los Codes, no en Duet (para cuidar el crédito: llamar solo a los que correspondan).
