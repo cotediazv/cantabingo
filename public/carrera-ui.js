@@ -7,6 +7,10 @@
 // que solo se redibuja mientras algo se mueve.
 (() => {
   const nf = (n) => Math.round(n || 0).toLocaleString('es-CL');
+  // Grand Prix (Cote por Code 0, 20 dic: «al momento de llamarlos al escenario y de mostrar… las tablas de posiciones, sí
+  // [nombre completo], pero en los autos o en los GC, cuando ellos están participando, solamente su nombre»): sin apellidos.
+  // 1 o 2 palabras: la primera; 3 o más: las dos primeras («JOSÉ MIGUEL DÍAZ» → «JOSÉ MIGUEL»)
+  const soloNombre = (n) => { const w = String(n || '').trim().split(/\s+/).filter(Boolean); return w.length >= 3 ? `${w[0]} ${w[1]}` : w[0] || ''; };
   const dec = (n) => String(Math.round((n || 0) * 10) / 10).replace('.', ',');
   const raceName = (st, n) => { const r = n || st.race; return r && r === st.races ? 'La final' : `Carrera ${r} de ${st.races}`; };
   const VCOLOR = { kennedy: '#7350c8', frida: '#e0338f', tobalaba: '#e5413a' };
@@ -848,7 +852,7 @@
         || drawn.some((d) => d.p.x > r.x - g.lw * 0.4 && d.p.x < r.x + r.w + g.lw * 0.4 && d.p.y > r.y - g.lw * 0.3 && d.p.y < r.y + r.h + g.lw * 0.3);
       for (const { h, p } of drawn) {
         const nx = Math.sin(p.h); const ny = -Math.cos(p.h); // hacia adentro de la pista
-        const text = String(h.name || '').trim().split(/\s+/)[0] || String(h.hname).replace(/^Equipo /, '');
+        const text = soloNombre(h.name) || String(h.hname).replace(/^Equipo /, ''); // sin apellidos (Cote, 20 dic)
         const o = { last: st.run && st.run.last === h.horse, lead: leadH === h.horse };
         const sp = tagSprite(text, h.color, px, o, tagDpr(fctx)); const tw = sp.w; const th = sp.hh;
         let best = null;
@@ -1072,7 +1076,7 @@
     else if (rk && !h.out && (st.phase === 'result' || st.phase === 'done')) { const o = st.last && st.last.order[rk - 1]; body = `<p class="cr-pool"><b>${won ? '¡Ganó!' : `${rk}.º lugar`}</b>${o && o.pts ? `<span>+${nf(o.pts)} puntos</span>` : ''}</p>`; }
     return `<div class="cr-rc${run && !h.out ? ' stv' : ''} ${h.out ? 'out' : ''} ${last ? 'last' : ''} ${won ? 'won' : ''} ${h.turbo ? 'turbo' : ''}" style="--c:${h.color}" data-card="${h.horse}">
       <div class="cr-rc-top"><b>${esc(h.hname)}</b>${!h.out && run ? `<i class="cr-lapc" data-lapc="${h.horse}">${carLap(st, h)}</i>` : ''}${rk && !h.out && run ? `<i class="cr-pos" data-pos="${h.horse}">${rk}.º</i>` : ''}${tag}</div>
-      <p class="cr-rc-name">${esc(h.name)}${small ? '' : window.placeTag(h.place, 'cr-place')}</p>${body}${run && !h.out ? `<em class="cr-star ${h.starBy ? 'on' : ''}" data-star="${h.horse}">${h.starBy ? `<small>⭐ Estrella por</small><b>${esc(h.starBy)}</b>` : ''}</em>` : ''}</div>`;
+      <p class="cr-rc-name">${esc(lastModo === 'gp' && st.phase !== 'lobby' ? soloNombre(h.name) : h.name)}${small ? '' : window.placeTag(h.place, 'cr-place')}</p>${body}${run && !h.out ? `<em class="cr-star ${h.starBy ? 'on' : ''}" data-star="${h.horse}">${h.starBy ? `<small>⭐ Estrella por</small><b>${esc(h.starBy)}</b>` : ''}</em>` : ''}</div>`;
   };
   // Durante la carrera, solo se cambian los números y las barritas (sin rearmar las tarjetas)
   // El nombre del caballo va entero en una línea: si no cabe, se achica la letra (nunca se corta)
@@ -1734,7 +1738,7 @@
   const gpStep = (l, pos, horse) => (l.out === horse ? l.order.length - 1 : pos - 1);
   const gpPtsD = (l, pos) => l.order.length + (pos - 1) * 0.6; // los puntajes, después de todos los lugares
   const gpPts = (l, pos, o) => (pos <= 3 ? `<em class="gp-pts" style="--d2:${gpPtsD(l, pos)}"> · ${nf(o.pts)} ${o.pts === 1 ? 'punto' : 'puntos'}</em>` : '');
-  const gpRows = (l) => l.order.map((o, i) => `<li style="--c:${o.color};--d:${gpStep(l, i + 1, o.horse)}"><b>${i + 1}.º lugar · ${esc(o.hname)}${gpPts(l, i + 1, o)}</b><span data-fit>${esc(o.name)}${l.out === o.horse ? ' · queda fuera' : ''}</span></li>`).join('');
+  const gpRows = (l) => l.order.map((o, i) => `<li style="--c:${o.color};--d:${gpStep(l, i + 1, o.horse)}"><b>${i + 1}.º lugar · ${esc(o.hname)}${gpPts(l, i + 1, o)}</b><span data-fit>${esc(o.name)}${l.out === o.horse ? ' · eliminado' : ''}</span></li>`).join('');
   // El ranking de baterías: el equipo que más baterías dio +200, el segundo +100 (sumados al marcador)
   const gpBatRows = (l) => (l.bats || []).map((b, i) => { const o = l.order.find((x) => x.horse === b.horse) || {}; return `<li style="--c:${o.color}"><b>${i + 1}.º · ${esc(o.hname || '')} · ${nf(b.n)} ${b.n === 1 ? 'estrella' : 'estrellas'}${b.pts ? ` · +${nf(b.pts)} puntos` : ''}</b><span data-fit>${esc(o.name || '')}</span></li>`; }).join('');
   // La pantalla grande: fija hasta el paso del animador (el podio, después el ranking de baterías)
@@ -1753,7 +1757,7 @@
     const seats = l.final && !bat ? [1, 0, 2].filter((i) => l.order[i]).map((i) => ({ horse: l.order[i].horse, pos: i + 1, h: 3 - i, o: l.order[i] })) : gpSeats(l.order);
     const cols = seats.map((x) => {
       const o = x.o; const b = bat ? (l.bats || []).find((y) => y.horse === o.horse) : null; const bi = b ? l.bats.indexOf(b) : -1;
-      const txt = bat ? `${nf(b ? b.n : 0)} ${b && b.n === 1 ? 'estrella' : 'estrellas'}${b && b.pts ? ` · +${nf(b.pts)}` : ''}` : x.pos <= 3 ? `<em class="gp-pts" style="--d2:${gpPtsD(l, x.pos)}">${nf(o.pts)} ${o.pts === 1 ? 'punto' : 'puntos'}</em>` : `${x.pos}.º lugar`;
+      const txt = bat ? `${nf(b ? b.n : 0)} ${b && b.n === 1 ? 'estrella' : 'estrellas'}${b && b.pts ? ` · +${nf(b.pts)}` : ''}` : x.pos <= 3 ? `<em class="gp-pts" style="--d2:${gpPtsD(l, x.pos)}">${nf(o.pts)} ${o.pts === 1 ? 'punto' : 'puntos'}</em>` : l.out === o.horse ? 'Eliminado' : `${x.pos}.º lugar`;
       const win = !bat && x.pos === 1;
       return `<div class="gpf-c${win ? ' win' : ''}${!bat && l.out === o.horse ? ' fuera' : ''}" style="--c:${o.color};--h:${bat ? 1 : x.h};--d:${bat ? 0 : gpStep(l, x.pos, o.horse)}" data-capa-libre>${win ? '<div class="gpf-hl" data-capa-libre></div>' : ''}<div class="gpf-gc"><small data-fit>${esc(o.hname)}</small><b data-fit>${esc(o.name)}</b><span data-fit>${txt}</span></div><div class="gpf-bar"><i>${bat ? `${bi + 1}.º` : `${x.pos}.º`}</i></div></div>`;
     }).join('');
@@ -1819,7 +1823,7 @@
   const gpTabStrip = (st) => (st.phase === 'race' ? '<b>⚡</b> Toca tu celular y llena la batería <em>= Turbo</em>' : esc(sayOf(st)) || '<b>⚡</b> Toca tu celular y llena la batería <em>= Turbo</em>');
   const gpTabHTML = (st) => {
     const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
-    const rows = gpTabOrder(st).map((h, i) => { const v = gpTabBat(st, h); return `<li class="gpt-r${h.batOn && st.phase === 'race' ? ' tb' : ''}" style="--c:${h.color}" data-card="${h.horse}"><i class="gpt-p">${i + 1}</i><div class="gpt-n"><b data-fit>${esc(h.hname)}</b><small data-fit>${esc(h.name)} · <span data-gtsup="${h.horse}">${nf(st.phase === 'race' ? h.sup : h.nb)}</span> apoyan</small></div><i class="gpt-b" data-gtb="${h.horse}">${gpTabSegs(v)}</i><em data-gtv="${h.horse}">${esc(gpTabVal(st, h))}</em></li>`; }).join('');
+    const rows = gpTabOrder(st).map((h, i) => { const v = gpTabBat(st, h); return `<li class="gpt-r${h.batOn && st.phase === 'race' ? ' tb' : ''}" style="--c:${h.color}" data-card="${h.horse}"><i class="gpt-p">${i + 1}</i><div class="gpt-n"><b data-fit>${esc(h.hname)}</b><small data-fit>${esc(soloNombre(h.name))} · <span data-gtsup="${h.horse}">${nf(st.phase === 'race' ? h.sup : h.nb)}</span> apoyan</small></div><i class="gpt-b" data-gtb="${h.horse}">${gpTabSegs(v)}</i><em data-gtv="${h.horse}">${esc(gpTabVal(st, h))}</em></li>`; }).join('');
     return `<div class="gpt"><div class="gpt-hd"><b class="gpt-t">Grand Prix</b><div class="gpt-lap">${gpTabLapH(st)}</div>${left != null ? `<p class="cr-clock" data-crclock>${mmss(left)}</p>` : ''}</div>
       <div class="gpt-bd"><ol class="gpt-rows n${gpTabOrder(st).length}">${rows}</ol><div class="gpt-qr">${qr(joinUrl())}<p>Escanea el código QR con tu celular</p></div></div>
       <p class="gpt-st" data-gtst>${gpTabStrip(st)}</p></div>`;
@@ -1920,7 +1924,7 @@
     const sub = cq && !cq.done ? (cq.live ? `Clasificación · ${cqLeft(cq)} s` : 'Clasificación · 1 minuto') : st.race ? raceName(st) : 'Elige tu piloto';
     return `<div class="gps2">${qr(joinUrl())}<div class="gps2-t"><b>Grand Prix<i class="gps-flag"></i></b><small>${esc(sub)}</small></div><p class="gps2-n"><b data-pot>${nf(peopleOf(st))}</b><small>apoyando</small></p></div><p class="gps2-qrt">Escanea el código QR con tu celular</p>
       <div class="gps2-row n${alive.length}">${alive.map((h) => { const cp = cq && cq.done ? cq.order.indexOf(h.horse) + 1 : 0;
-        return `<div class="gps2-c" style="--c:${h.color}"><small>${esc(h.hname)}</small><b data-fit>${esc(h.name)}</b>${cq ? `<span>${cp ? `Larga ${cp}.º · ` : ''}<b data-cqb="${h.horse}">${nf(cqN(cq, h.horse))}</b> toques</span><i class="gps2-bat"><i data-cqbar="${h.horse}" style="width:${cqPct(cq, h.horse)}%"></i></i>` : `<span>${nf(h.nb)} lo apoyan${h.grid && !(st.clas && !st.clas.done) ? ` · larga ${h.grid.pos}.º por ${h.grid.fila === 'afuera' ? 'fuera' : 'dentro'}` : ''}</span>`}</div>`; }).join('')}</div>`;
+        return `<div class="gps2-c" style="--c:${h.color}"><small>${esc(h.hname)}</small><b data-fit>${esc(soloNombre(h.name))}</b>${cq ? `<span>${cp ? `Larga ${cp}.º · ` : ''}<b data-cqb="${h.horse}">${nf(cqN(cq, h.horse))}</b> toques</span><i class="gps2-bat"><i data-cqbar="${h.horse}" style="width:${cqPct(cq, h.horse)}%"></i></i>` : `<span>${nf(h.nb)} lo apoyan${h.grid && !(st.clas && !st.clas.done) ? ` · larga ${h.grid.pos}.º por ${h.grid.fila === 'afuera' ? 'fuera' : 'dentro'}` : ''}</span>`}</div>`; }).join('')}</div>`;
   };
   const gpScene8 = (st) => `<div class="cgl-c gps8"><i class="gps8-cup" aria-hidden="true">🏆</i><div><small>Premio del público · Grand Prix</small><b data-fit>${esc(st.best.name)}</b><span data-fit><em>${nf(st.best.pts)} puntos</em>${st.best.place ? ` · ${esc(st.best.place)}` : ''}${st.best.why ? ` · ${esc(gpTxt(st.best.why))}` : ''}</span></div></div>`;
   views.carreraGC = async () => {
@@ -2850,12 +2854,12 @@
       } else if (st.phase === 'bets' && st.cfg.modo === 'gp' && st.clas && !st.clas.done && rider) { // Grand Prix, la clasificación: SOLO el piloto toca, antes del volante
         // Cote por Code 0, 20 dic: «Se le tiene que desplegar antes que el volante. Porque primero clasifica haciendo tap
         // solamente los pilotos en el escenario»; «de un minuto con un contador en pantalla… el que haga más tap queda en primer lugar»
-        body = `<p class="pvote-ask">Clasificación · 1 minuto<b data-cd>¡Prepárate!</b></p><div class="pcr-tbwrap pcr-crwrap" style="--c:${rider.color}"><div class="pcr-tbin"><button type="button" class="pcr-cheer" data-cheer style="--c:${rider.color}"><b>👆 ¡Toca, toca, toca!</b><span>El que más toca en 1 minuto larga en la pole</span><em><b data-mybat>${st.clas.c[rider.horse] || 0}</b> toques</em><small class="pcr-tps1"><b data-mytps>0</b> toques por seg.</small></button></div></div>`;
+        body = `<p class="pvote-ask gp-clasT">CLASIFICACIÓN<b data-cd>¡Prepárate!</b></p><div class="pcr-tbwrap pcr-crwrap" style="--c:${rider.color}"><div class="pcr-tbin"><button type="button" class="pcr-cheer" data-cheer style="--c:${rider.color}"><b>👆 ¡Toca, toca, toca!</b><span>El que más toca en 1 minuto larga en la pole</span><em><b data-mybat>${st.clas.c[rider.horse] || 0}</b> toques</em><small class="pcr-tps1"><b data-mytps>0</b> toques por seg.</small></button></div></div>`;
       } else if (st.phase === 'bets' && st.cfg.modo === 'gp' && st.clas && !st.clas.done) { // el público mira la clasificación de los pilotos
         body = `<p class="pvote-ask">Clasificación<b>Los pilotos tocan su botón 1 minuto: el que más toca larga primero</b></p>${myTeamHTML(team)}<p class="pep-hint">Mira la pantalla: ahí va el conteo de cada piloto.</p>`;
       } else if ((st.phase === 'bets' || st.phase === 'result') && rider) {
         body = st.phase === 'result' && st.last ? `<div class="pvote-win" style="--c:${st.last.order[0].color}">🏆 Gana ${esc(st.last.order[0].hname)}<small>${esc(st.last.order[0].name)}</small></div>${(() => { const o = st.last.order.find((x) => x.horse === rider.horse); return o && st.last.out !== rider.horse ? `<div class="pep-res ok">🎉 ¡Pasaste a ${next}!</div>` : ''; })()}<p class="pvote-wait">Prepárate para ${next}</p>`
-          : st.cfg.modo === 'gp' ? `<div class="pvote-win">🏎️ Eres el piloto del ${esc(rider.hname)}</div>${GP_CORTO}<p class="gp-volst" data-gpvol></p>${GP_PASOS}<button type="button" class="primary big paso" data-gpon>${gpBtnTxt()}</button>${rider.lar ? `<p class="pep-hint">🏁 <b>Largas ${rider.lar}.º</b>, en el orden en que llegaron a la carrera anterior</p>` : ''}`
+          : st.cfg.modo === 'gp' ? `${st.clas && st.clas.done && (st.horses[rider.horse] || {}).grid ? `<div class="pvote-win gp-larg" style="--c:${rider.color}">🏁 Largas ${st.horses[rider.horse].grid.pos}.º<small>Así quedaste en la clasificación</small></div>` : ''}<div class="pvote-win">🏎️ Eres el piloto del ${esc(rider.hname)}</div>${GP_CORTO}<p class="gp-volst" data-gpvol></p>${GP_PASOS}<button type="button" class="primary big paso" data-gpon>${gpBtnTxt()}</button>${rider.lar ? `<p class="pep-hint">🏁 <b>Largas ${rider.lar}.º</b>, en el orden en que llegaron a la carrera anterior</p>` : ''}`
           : `<div class="pvote-win">🏎️ Eres el piloto del ${esc(rider.hname)}<small>Cuando parta la carrera, toca tu botón lo más rápido que puedas hasta llegar a la meta</small></div>${rider.lar ? `<p class="pep-hint">🏁 <b>Largas ${rider.lar}.º</b>, en el orden en que llegaron a la carrera anterior</p>` : ''}`;
       } else if (st.phase === 'bets') {
         body = st.betsOpen ? `<p class="pvote-ask">${esc(raceName(st))}<b>¡Prepárate!</b></p>${myTeamHTML(team)}
@@ -2901,7 +2905,7 @@
           ${st.best ? `<p class="pep-last">Ganador del público: <b>${esc(st.best.name)}</b> · ${nf(st.best.pts)} puntos${st.best.why ? `<br><small>${esc(gpTxt(st.best.why))}</small>` : ''}</p>` : ''}
           ${st.top.length ? `<h3 class="pep-h">Puntos del público</h3><ol class="cr-top10">${st.top.map((p) => `<li><b>${esc(p.name)}</b><span>${nf(p.pts)}</span></li>`).join('')}</ol>` : ''}`;
       }
-      const html = `<div class="pvote-head"><b>🏎️ ${nm()}</b></div>${wallet}${body}`;
+      const html = st.phase === 'bets' && st.cfg.modo === 'gp' && st.clas && !st.clas.done && rider ? body : `<div class="pvote-head"><b>🏎️ ${nm()}</b></div>${wallet}${body}`; // en la clasificación, el piloto ve solo «CLASIFICACIÓN» y su botón (Cote, 20 dic: «Nada más»)
       const key = box && st.phase === 'bets' && st.cfg.modo === 'gp' && st.clas && !st.clas.done && rider ? `cq:${st.gen}:${st.clas.start}:${rider.horse}` : st.phase === 'done' && st.reveal === 'tb' ? `tb:${st.gen}:${!!me.tb}:${!!(st.tb && st.tb.wait)}` : st.phase === 'race' && rider && st.cfg.modo === 'gp' ? `gp:${raceKey}:${rider.horse}` : st.phase === 'race' ? `race:${raceKey}:${!!rider}:${(cheer || {}).horse}:${st.run && st.run.last}:${st.horses.map((h) => `${h.turbos}`).join()}` : html;
       if (key !== pShown) {
         pShown = key; if (phip) { phip.stop(); phip = null; } if (gpd) { gpd.stop(); gpd = null; }

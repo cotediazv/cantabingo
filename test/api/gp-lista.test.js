@@ -375,3 +375,19 @@ test('Sala simulada: en la clasificación los pilotos virtuales tocan, cada uno 
     await srv.admin.post('/api/sim/stop').catch(() => {});
   } finally { await srv.stop(); }
 });
+
+// El flujo completo de Cote (por Code 0, 20 dic): en la clasificación el piloto ve solo «CLASIFICACIÓN» y su botón; al
+// terminar, «Largas N.º»; nombres completos al llamarlos y en las tablas, solo el nombre en los autos y en el GC en carrera
+test('Flujo de Cote: pantalla del piloto en la clasificación, «Largas N.º» y solo el nombre en los autos y el GC', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  const m = ui.match(/const soloNombre = (\(n\) => \{.*?\});\n/); assert.ok(m, 'soloNombre');
+  const soloNombre = eval(m[1]); // eslint-disable-line no-eval
+  assert.equal(soloNombre('JOSÉ MIGUEL DÍAZ'), 'JOSÉ MIGUEL'); assert.equal(soloNombre('ANA PÉREZ'), 'ANA'); assert.equal(soloNombre('BETO'), 'BETO');
+  assert.match(ui, /const text = soloNombre\(h\.name\)/, 'las etiquetas de los autos en la pista');
+  assert.match(ui, /<b data-fit>\$\{esc\(soloNombre\(h\.name\)\)\}<\/b>/, 'las tarjetas del GC');
+  assert.match(ui, /🏁 Largas \$\{st\.horses\[rider\.horse\]\.grid\.pos\}\.º/, '«Largas N.º» al terminar la clasificación');
+  assert.match(ui, /CLASIFICACIÓN<b data-cd>/); assert.match(ui, /st\.clas && !st\.clas\.done && rider \? body :/, 'en la clasificación, nada más que el botón');
+  assert.match(ui, /l\.out === o\.horse \? 'Eliminado'/, 'el 5.º, eliminado');
+  // los nombres completos siguen en el panel (la lista de pilotos) y en las tablas de posiciones
+  assert.match(ui, /<b>\$\{esc\(h\.hname\)\}<\/b><span>\$\{esc\(h\.name\)\}/);
+});
