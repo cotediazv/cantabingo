@@ -66,11 +66,15 @@ test('Grand Prix: la vista a bordo del 1.º en la pantalla grande y los pilotos 
   assert.match(sim, /modo === 'gp'\) \{ for \(const ms of \[0, 250, 500, 750\]\) later\(ms, \(\) => gpBot\(b, sid\)\)/); assert.match(sim, /post\('\/api\/carrera\/drive', \{ sid, token: b.token, th:/);
 });
 
-test('Grand Prix publicado como juego de prueba: su propia entrada en Juegos (solo a mano) y el panel abre en su modo', () => {
+test('El Grand Prix es el juego principal y El Gran Premio clásico queda chico como prueba (solo a mano); el panel abre en su modo; sin ventana a bordo en la tele', () => {
   const app = fs.readFileSync(path.join(__dirname, '../../public/app.js'), 'utf8');
-  assert.match(app, /\['grandprix', '<a class="btn g-gp" data-game="carrera" data-gpgame href="#\/carreractl\/gp">/);
+  assert.match(app, /\['carrera', '<a class="btn" data-game="carrera" href="#\/carreractl"><span>🏁<\/span>Grand Prix<\/a>'\]/);
+  assert.match(app, /\['grandprix', '<a class="btn g-gp" data-game="carrera" data-gpgame href="#\/carreractl\/prueba"><span>🧪<\/span>El Gran Premio <small>prueba<\/small>/);
+  const cc = fs.readFileSync(path.join(__dirname, '../../public/cc.html'), 'utf8');
+  assert.match(cc, /\['carrera', '🏁', 'Grand Prix'\]\]/); assert.match(cc, /btn\('🧪 El Gran Premio \(prueba\)', 'crModo', d\('m', 'tap'\)/);
   const src = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
-  assert.match(src, /const want = \/\^#\\\/carreractl\\\/gp\/\.test\(location\.hash\) \? 'gp' : 'tap'/);
+  assert.match(src, /const want = \/\^#\\\/carreractl\\\/prueba\/\.test\(location\.hash\) \? 'tap' : 'gp'/);
+  assert.match(src, /const gpo = \{ set\(\) \{\}, stop\(\) \{\} \};/);
   assert.match(src, /como volante<\/b>, a pantalla completa: <b>acostado acelera<\/b>/); // Cote por Duet, 20 dic
   const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
   assert.match(css, /\.games-nav\.g-smode \[data-gpgame\], \.games-nav\.g-vmode \[data-gpgame\] \{ display: none; \}/);

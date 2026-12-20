@@ -1852,7 +1852,7 @@
     const qrT = setInterval(() => keepQR(box, hip.geo()), 700);
     let shell = ''; let st0 = null; let saidAt = 0; let elimKey = '';
     const snd = crSound(() => box._crCars); box._crSnd = snd;
-    const gpo = gpOnboard(box); const fx = gpFx(box, () => []); let fxAt = -1;
+    const gpo = { set() {}, stop() {} }; /* sin la ventana «A bordo» en la tele (Cote por Code 0, 20 dic: «Ya, dejémoslo sin onboard»); antes gpOnboard(box) */ const fx = gpFx(box, () => []); let fxAt = -1;
     const paint = (st) => {
       st0 = st; hip.set(st); snd.set(st); gpo.set(st);
       if (fxAt < 0) fxAt = st.fx || 0; else if ((st.fx || 0) > fxAt) { fxAt = st.fx; fx.run(7000, gpTeamCols(st), 3); } // «🎆 Fuegos artificiales» del animador
@@ -2111,9 +2111,11 @@
     };
     // El panel abre en el modo de la entrada que se tocó en Juegos: «El Gran Premio» (#/carreractl) o «Grand Prix»
     // (#/carreractl/gp); con pilotos ya elegidos no se cambia
-    { const want = /^#\/carreractl\/gp/.test(location.hash) ? 'gp' : 'tap'; const cur = await api('GET', '/api/carrera/host').catch(() => null);
+    // Desde el 20 dic el Grand Prix es el juego principal (Cote por Code 0: «reemplaza al Gran Premio»): #/carreractl abre el
+    // Grand Prix y El Gran Premio clásico queda como prueba en #/carreractl/prueba
+    { const want = /^#\/carreractl\/prueba/.test(location.hash) ? 'tap' : 'gp'; const cur = await api('GET', '/api/carrera/host').catch(() => null);
       if (cur && cur.cfg && (cur.cfg.modo === 'gp' ? 'gp' : 'tap') !== want && !cur.horses.length) await act({ action: 'cfg', cfg: { modo: want } });
-      const h1 = app.querySelector('.panel h1'); if (h1) h1.innerHTML = `${lastModo === 'gp' ? '🏁' : '🏎️'} ${nm()} <small class="ep-test">versión de prueba</small>`; }
+      const h1 = app.querySelector('.panel h1'); if (h1) h1.innerHTML = `${lastModo === 'gp' ? '🏁' : '🧪'} ${nm()}${lastModo === 'gp' ? '' : ' <small class="ep-test">versión de prueba</small>'}`; }
     document.body.addEventListener('click', views.carreractl.onClick = (e) => {
       const b = e.target.closest('[data-cr]');
       if (!b || !$('#cr-ctl')) return;

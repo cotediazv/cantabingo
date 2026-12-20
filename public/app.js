@@ -893,7 +893,7 @@ views.juegos = async () => {
     if (!st || !$('#jg-cur')) return;
     // Si hay un juego en curso, se vuelve a él con un botón grande y el menú queda plegado (para no sortear otro por error)
     const cur = st.current;
-    const info = cur && (cur.game === 'enpie' ? { icon: '🧍', name: 'El último en pie', href: '#/enpiectl' } : cur.game === 'carrera' ? { icon: '🏎️', name: 'El Gran Premio', href: '#/carreractl' } : cur.game === 'desafio' ? { icon: '🏆', name: '¿Quién quiere ser ganador?', href: '#/desafioctl' } : GAME_INFO(venue)[cur.game]);
+    const info = cur && (cur.game === 'enpie' ? { icon: '🧍', name: 'El último en pie', href: '#/enpiectl' } : cur.game === 'carrera' ? { icon: '🏁', name: 'Grand Prix', href: '#/carreractl' } : cur.game === 'desafio' ? { icon: '🏆', name: '¿Quién quiere ser ganador?', href: '#/desafioctl' } : GAME_INFO(venue)[cur.game]);
     const href = !cur ? '' : cur.game === 'bingo' ? `#/anfitrion/${open.projectId}` : cur.wheel ? `#/ruedactl/${cur.wheel}` : info.href;
     const html = cur ? `<a class="home-create open ctl-go paso" data-paso="8" href="${href}"><span>▶</span>Volver al juego en curso: ${info.icon} ${esc(info.name)}</a>` : '';
     if ($('#jg-cur').innerHTML !== html) $('#jg-cur').innerHTML = html;
@@ -2463,7 +2463,7 @@ const GAME_INFO = (venue) => ({
   festival: { icon: '🎤', name: `El Festival de ${window.lugarCorto(venue)}`, href: '#/votoctl/festival' },
   objeto: { icon: '🗳️', name: 'El objeto más extraño', href: '#/votoctl/objeto' },
   desafio: { icon: '🏆', name: '¿Quién quiere ser ganador?', href: '#/desafioctl' },
-  carrera: { icon: '🏎️', name: 'El Gran Premio', href: '#/carreractl' }, // entre los juegos disponibles desde el 13 dic (Cote)
+  carrera: { icon: '🏁', name: 'Grand Prix', href: '#/carreractl' }, // el Grand Prix en el lugar de El Gran Premio (Cote por Code 0, 20 dic) // entre los juegos disponibles desde el 13 dic (Cote)
 });
 // Menú de juegos (pedido de Cote, 21 nov): tres botones grandes, «Manual», «Por sorteo» y «Por votación», y nada más;
 // al tocar uno se despliega lo de esa modalidad en su momento (Manual: los juegos para tocar; Por sorteo: cuántos juegos
@@ -2476,11 +2476,12 @@ function activitiesNav(current, opts = {}) {
     ['festival', '<a class="btn" data-game="festival" href="#/votoctl/festival"><span>🎤</span><b class="g-fest">El Festival</b></a>'],
     ['objeto', '<a class="btn" data-game="objeto" href="#/votoctl/objeto"><span>🗳️</span>El objeto más extraño</a>'],
     ['desafio', '<a class="btn" data-game="desafio" href="#/desafioctl"><span>🏆</span>¿Quién quiere ser ganador?</a>'],
-    ['carrera', '<a class="btn" data-game="carrera" href="#/carreractl"><span>🏎️</span>El Gran Premio</a>'],
+    ['carrera', '<a class="btn" data-game="carrera" href="#/carreractl"><span>🏁</span>Grand Prix</a>'], // el juego principal desde el 20 dic (Cote por Code 0: «reemplaza al Gran Premio»)
     // El Grand Prix, publicado como juego de prueba (Cote por Duet, 19 dic: «El Grand Prix, déjalo como publicado como juego a
     // modo de prueba. Al igual que están los otros juegos»): el mismo juego de El Gran Premio con el celular del piloto como
     // volante; se elige a mano (no entra en el sorteo ni en la votación del público)
-    ['grandprix', '<a class="btn g-gp" data-game="carrera" data-gpgame href="#/carreractl/gp"><span>🏁</span>Grand Prix <small>prueba</small></a>'],
+    // y El Gran Premio clásico, chico, como juego de prueba (Cote por Code 0, 20 dic: «déjalo en pequeño como un juego de prueba»); fuera del sorteo y de la votación
+    ['grandprix', '<a class="btn g-gp" data-game="carrera" data-gpgame href="#/carreractl/prueba"><span>🧪</span>El Gran Premio <small>prueba</small></a>'],
   ];
   const more = [
     ['show', '<a class="btn" href="#/showctl"><span>⭐</span>Show</a>'],
