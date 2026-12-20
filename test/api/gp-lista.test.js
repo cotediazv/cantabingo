@@ -149,3 +149,14 @@ test('Bloque B: en El Gran Premio clásico la pista siempre está y el tiempo de
     const st = await host('open'); assert.equal(st.pista, true); assert.ok(st.betsUntil > 0);
   } finally { await srv.stop(); }
 });
+
+// ---------- Bloque C (decisiones 1 a 4 de Cote, 20 dic): pista de noche, 3 carriles, autitos chocadores, 3 lado a lado ----------
+test('Bloque C: la pista del Grand Prix es de noche, con 3 carriles (2 líneas a la misma distancia) y autitos chocadores que caben 3 lado a lado', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  assert.match(ui, /noche: \{ nombre: 'Circuito nocturno'[^\n]*noche: true \}/, 'la pista de noche');
+  assert.match(ui, /if \(st\.cfg && st\.cfg\.modo === 'gp'\) return 'noche';/, 'el Grand Prix corre siempre de noche');
+  assert.match(ui, /for \(let i = 1; i < 3; i\+\+\) \{ const inset = \(T \* i\) \/ 3;/, '2 líneas, a un tercio y dos tercios del ancho');
+  assert.match(ui, /const carShapeGP = /, 'el autito chocador');
+  assert.match(ui, /g\.gp \? \(\(g\.T \/ 3\) \* 0\.8/, 'del ancho de un tercio de la pista: caben 3 lado a lado');
+  assert.match(ui, /const roundRect = /, 'la forma de la pista no cambia (el mismo rectángulo con bordes curvados)');
+});

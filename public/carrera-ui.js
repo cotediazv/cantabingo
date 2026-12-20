@@ -128,6 +128,9 @@
     tierra: { nombre: 'Circuito de tierra', a: ['#7a5233', '#684429', '#553620'], grano: ['rgba(255,226,180,.10)', 'rgba(40,22,8,.30)'], linea: 'rgba(255,236,200,.14)', piano: ['#e9dcc0', '#8a5a2b'], borde: '#d9c39a', huellas: true },
     calle: { nombre: 'Circuito callejero', a: ['#2a2b30', '#222327', '#1a1b1f'], grano: ['rgba(255,255,255,.04)', 'rgba(0,0,0,.25)'], linea: 'rgba(255,214,64,.55)', piano: ['#f4f1ea', '#d8262d'], borde: '#9a9ca3', hoyos: true },
     cemento: { nombre: 'Circuito de cemento', a: ['#a5a6a2', '#94958f', '#81827c'], grano: ['rgba(255,255,255,.12)', 'rgba(0,0,0,.10)'], linea: 'rgba(255,255,255,.55)', piano: ['#f4f1ea', '#2f6fd6'], borde: '#f4f1ea', losas: true },
+    // Grand Prix (decisión 4 de Cote, 20 dic): carrera de noche, con luces, sombras y público, «como de la Fórmula 1 o como en
+    // la Indy»; la pista no va clara
+    noche: { nombre: 'Circuito nocturno', a: ['#26282f', '#1e2026', '#16171c'], grano: ['rgba(255,255,255,.04)', 'rgba(0,0,0,.30)'], linea: 'rgba(255,255,255,.7)', piano: ['#f4f1ea', '#d8262d'], borde: '#e8e9ee', noche: true },
     final: { nombre: 'Gran Premio Final', a: ['#1b1a22', '#141319', '#0d0c11'], grano: ['rgba(244,191,90,.10)', 'rgba(0,0,0,.30)'], linea: 'rgba(244,191,90,.45)', piano: ['#f4f1ea', '#f4bf5a'], borde: '#f4bf5a', brillo: true },
   };
   const pistaOf = (st) => {
@@ -136,6 +139,7 @@
     const r = st.race || 0; const n = st.races || 0;
     if (!r) return 'base';
     if (n && r >= n) return 'final';
+    if (st.cfg && st.cfg.modo === 'gp') return 'noche'; // Grand Prix: siempre de noche (decisión 4 de Cote)
     return ['tierra', 'calle', 'cemento'][Math.min(2, r - 1)];
   };
   // Las tribunas con público en las esquinas de la pantalla, alrededor de las curvas (Cote, 19 dic, con Allow: «en las
@@ -247,6 +251,24 @@
       ctx.fillStyle = '#fffbe8'; for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { ctx.beginPath(); ctx.arc(x - u * 0.8 + c * u * 0.8, y - u * 0.4 + r * u * 0.8, u * 0.28, 0, Math.PI * 2); ctx.fill(); }
     }
   };
+  // La noche (decisión 4 de Cote, 20 dic): el estadio oscuro, la pista iluminada por los focos de las torres y el público
+  // en penumbra, con luces de celulares y flashes en las tribunas
+  const drawNight = (ctx, g) => {
+    const { W, H, mx, my, R } = g;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); roundRect(ctx, mx, my, W - mx, H - my, R); ctx.clip('evenodd');
+    ctx.fillStyle = 'rgba(4,6,18,.62)'; ctx.fillRect(0, 0, W, H);
+    let sd = 41; const rn = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    for (let i = 0; i < 260; i++) { const x = rn() * W; const y = rn() * H; const r = Math.max(1, g.lw * (0.05 + rn() * 0.08)); ctx.fillStyle = rn() < 0.3 ? 'rgba(180,210,255,.85)' : 'rgba(255,244,210,.7)'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+    // los focos de las torres, encendidos sobre la oscuridad
+    const u = Math.max(5, g.lw * 0.55); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const [x, y] of towersOf(g)) { const gl = ctx.createRadialGradient(x, y, 0, x, y, u * 4.5); gl.addColorStop(0, 'rgba(255,250,225,.75)'); gl.addColorStop(1, 'rgba(255,250,225,0)'); ctx.fillStyle = gl; ctx.fillRect(x - u * 4.5, y - u * 4.5, u * 9, u * 9); }
+    ctx.restore();
+    // el asfalto, más oscuro lejos de los focos (al centro de las rectas)
+    ctx.save(); ctx.beginPath(); roundRect(ctx, mx, my, W - mx, H - my, R); roundRect(ctx, mx + g.T, my + g.T, W - mx - g.T, H - my - g.T, Math.max(2, R - g.T)); ctx.clip('evenodd');
+    const dk = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.2, W / 2, H / 2, Math.max(W, H) * 0.62); dk.addColorStop(0, 'rgba(2,4,14,.55)'); dk.addColorStop(1, 'rgba(2,4,14,.12)');
+    ctx.fillStyle = dk; ctx.fillRect(0, 0, W, H); ctx.restore();
+  };
   // la luz de los focos sobre la pista (una mancha clara bajo cada torre)
   const drawFloodlight = (ctx, g) => {
     const { W, H } = g; const rr = Math.max(W, H) * 0.42;
@@ -327,7 +349,8 @@
     // siempre a la misma distancia de los bordes (también en las curvas: el mismo centro que el borde) y bien visibles
     if (g.carr) {
       ctx.setLineDash([g.lw * 1.2, g.lw * 0.8]); ctx.lineWidth = Math.max(1.5, g.lw * 0.07); ctx.strokeStyle = pista === 'cemento' ? 'rgba(30,32,38,.55)' : pista === 'tierra' ? 'rgba(255,240,210,.6)' : 'rgba(255,255,255,.62)';
-      for (let i = 1; i < 5; i++) { const inset = g.lw * i; ctx.beginPath(); roundRect(ctx, mx + inset, my + inset, W - mx - inset, H - my - inset, Math.max(2, R - inset)); ctx.stroke(); }
+      // Grand Prix (decisión 2 de Cote, 20 dic): 3 espacios, con 2 líneas a la misma distancia de cada borde
+      for (let i = 1; i < 3; i++) { const inset = (T * i) / 3; ctx.beginPath(); roundRect(ctx, mx + inset, my + inset, W - mx - inset, H - my - inset, Math.max(2, R - inset)); ctx.stroke(); }
     }
     ctx.setLineDash([g.lw * 0.9, g.lw * 0.7]); ctx.lineWidth = Math.max(1, g.lw * (P.hoyos ? 0.07 : 0.04)); ctx.strokeStyle = P.linea; ctx.globalAlpha = P.hoyos ? 1 : 0.35;
     for (let i = 1; i < 5 && !g.carr; i++) { if (P.hoyos && i !== 2 && i !== 3) continue; const inset = g.lw * (P.hoyos ? i * 1 + (i === 2 ? 0.1 : -0.1) : i); ctx.beginPath(); roundRect(ctx, mx + inset, my + inset, W - mx - inset, H - my - inset, Math.max(2, R - inset)); ctx.stroke(); }
@@ -347,6 +370,7 @@
     if (!g.carr) pianos();
     if (g.mode !== 'phone' && g.mode !== 'mini') drawFloodlight(ctx, g); // dentro del recorte de la pista
     ctx.restore();
+    if (P.noche && g.mode !== 'phone' && g.mode !== 'mini') drawNight(ctx, g);
     if (g.carr) pianos(); // Grand Prix: los pianos por fuera del asfalto, así los 5 carriles quedan enteros también en las curvas
     // Los bordes: por fuera el del lugar y el color del local por dentro
     ctx.lineWidth = Math.max(2, g.lw * (P.brillo ? 0.18 : 0.1));
@@ -413,15 +437,37 @@
       x.fillText(String(n), -13, 0.6);
     }
   };
+  // Grand Prix (decisión 3 de Cote, 20 dic): autitos chocadores, «no tan redondos… más competitivos»: un poco más largos,
+  // el parachoques de goma alrededor, las ruedas salidas hacia afuera, alerón atrás y el color del equipo pleno
+  const carShapeGP = (x, color) => {
+    const dark = shade(color, -0.35); const light = shade(color, 0.35);
+    x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.ellipse(3, 3, 34, 18, 0, 0, Math.PI * 2); x.fill();
+    const rr = (x0, y0, w, h, r) => { x.beginPath(); x.moveTo(x0 + r, y0); x.arcTo(x0 + w, y0, x0 + w, y0 + h, r); x.arcTo(x0 + w, y0 + h, x0, y0 + h, r); x.arcTo(x0, y0 + h, x0, y0, r); x.arcTo(x0, y0, x0 + w, y0, r); x.closePath(); };
+    // las ruedas, salidas hacia afuera
+    for (const tx of [-24, 13]) for (const ty of [-18, 11]) { rr(tx, ty, 12, 7, 2); x.fillStyle = '#0d0d10'; x.fill(); x.lineWidth = 1.4; x.strokeStyle = '#fff'; x.stroke(); }
+    // el alerón de atrás, sobre dos soportes
+    x.fillStyle = '#111'; x.fillRect(-31, -7, 4, 2.5); x.fillRect(-31, 4.5, 4, 2.5);
+    rr(-36, -16, 6, 32, 1.5); x.fillStyle = color; x.fill(); x.lineWidth = 1.6; x.strokeStyle = '#fff'; x.stroke();
+    // el parachoques de goma
+    rr(-29, -13, 60, 26, 9); x.fillStyle = '#17181d'; x.fill(); x.lineWidth = 2.4; x.strokeStyle = '#fff'; x.stroke();
+    // la carrocería
+    const body = x.createLinearGradient(0, -10, 0, 10); body.addColorStop(0, light); body.addColorStop(0.4, color); body.addColorStop(0.75, color); body.addColorStop(1, dark);
+    rr(-25, -10, 52, 20, 6); x.fillStyle = body; x.fill(); x.lineWidth = 1.2; x.strokeStyle = 'rgba(0,0,0,.6)'; x.stroke();
+    // el capot plano con dos franjas blancas
+    x.fillStyle = 'rgba(255,255,255,.9)'; x.fillRect(8, -4.2, 17, 2.2); x.fillRect(8, 2, 17, 2.2);
+    // la cabina y el casco
+    x.fillStyle = '#0c0b12'; x.beginPath(); x.ellipse(-6, 0, 8.5, 6.5, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#f4f1ea'; x.beginPath(); x.arc(-7, 0, 4.2, 0, Math.PI * 2); x.fill(); x.fillStyle = color; x.fillRect(-5.6, -1.6, 3.2, 3.2);
+  };
   const carSprites = {};
-  const carSprite = (color, n, wpx, dpr) => {
-    const key = `${color}|${n}|${Math.round(wpx * 10)}|${dpr}`;
+  const carSprite = (color, n, wpx, dpr, gp) => {
+    const key = `${color}|${n}|${Math.round(wpx * 10)}|${dpr}|${gp ? 1 : 0}`;
     if (carSprites[key]) return carSprites[key];
     const k = wpx / 26; const L = 68 * k; const Wd = 38 * k; // el dibujo mide 66 x 34 (más el margen de la sombra)
     const cw = 78 * k; const ch = 46 * k; // la imagen, con lugar para el contorno y el halo
     const c = document.createElement('canvas'); c.width = Math.ceil(cw * dpr); c.height = Math.ceil(ch * dpr);
     const x = c.getContext('2d'); x.scale(dpr * k, dpr * k); x.translate(39, 23);
-    carShape(x, color, n);
+    if (gp) carShapeGP(x, color); else carShape(x, color, n);
     carSprites[key] = { c, L, Wd, cw, ch };
     return carSprites[key];
   };
@@ -449,7 +495,7 @@
     }
     // En el GC el auto se dibuja directo, con sus bordes nítidos en cualquier ángulo (Cote, 14 dic: «los autos del GC se
     // ven un poco borrosos»): la imagen guardada, al girarla y achicarla en cada cuadro, quedaba suave. Son pocos trazos
-    if (o.vec) { const k = sp.L / 66; ctx.scale(k, k); carShape(ctx, o.vec.color, o.vec.n); } else ctx.drawImage(sp.c, -sp.cw / 2, -sp.ch / 2, sp.cw, sp.ch);
+    if (o.vec) { const k = sp.L / 66; ctx.scale(k, k); if (o.vec.gp) carShapeGP(ctx, o.vec.color); else carShape(ctx, o.vec.color, o.vec.n); } else ctx.drawImage(sp.c, -sp.cw / 2, -sp.ch / 2, sp.cw, sp.ch);
     ctx.restore();
     if (o.star) { // y la estrella sobre el auto
       const R = sp.L * 0.26 * (1 + 0.08 * Math.sin(Date.now() / 90)); const cy = py - sp.L * 0.62;
@@ -586,7 +632,8 @@
       const { h, s } = a; let f = (s.p / M) * V; f = f >= V ? 0 : f - Math.floor(f);
       const want = racing && s.glat != null ? s.glat : (-0.8 + 0.4 * (h.horse % 5)) / GP_LANE; // fuera de la carrera, en su carril de largada
       const before = s.gl == null ? want : s.gl; s.gl = before + (want - before) * Math.min(1, dt * 6); // suave entre una lectura y otra (4 por segundo)
-      const lane = Math.max(-0.7, Math.min(4.7, 2 + (s.gl * GP_LANE) / 0.4));
+      // con los autos grandes (3 lado a lado), lat ±1 deja el auto justo dentro de cada borde
+      const lane = 2 + Math.max(-1.05, Math.min(1.05, s.gl)) * (2.5 - (0.8 * 5) / 6 - 0.05);
       const p = pointAt(laneRect(g, lane), f);
       const side = dt > 0 ? (((s.gl - before) * GP_LANE) / 0.4 / dt) * g.lw : 0; const fwd = Math.max(1, (s.u || 0) * ppt); // como la trazada: + = hacia afuera
       const yaw = racing ? Math.max(-0.5, Math.min(0.5, Math.atan2(side, fwd))) : 0; s.yaw = (s.yaw || 0) + (yaw - (s.yaw || 0)) * Math.min(1, dt * 8);
@@ -599,7 +646,7 @@
       const list = st.horses.filter((h) => goal[h.horse] != null);
       const leadH = st.phase === 'race' && list.length ? list.slice().sort(byPos)[0].horse : null;
       const M = meta(); const V = laps();
-      const wpx = (g.gp ? Math.min(g.lw * 0.8, ((1.5 * lapLen(laneRect(g, 2)) * V) / M) * (26 / 66)) : g.lw * (mode === 'phone' || mode === 'mini' ? 0.85 : 0.72)) * (26 / 32); // el dibujo mide 32 de ancho con las ruedas (no 26): así el auto real ocupa ~0,8 del carril y le sobra espacio a los dos lados (consejo, 20 dic) // el auto cabe en su carril y le sobra un poco (Cote por Duet, 20 dic) // Grand Prix: el auto, 8 décimos de su carril (le sobra un poco de cada lado; Cote por Duet, 20 dic) // 19 dic (Cote por Duet: «los autos deberían ser un pelito más chiquititos… y la pista un poquito más ancha», «pero se tienen que apreciar bien»): con la pista 15 % más ancha, el auto queda casi del mismo porte y con espacio para pasar por al lado // más grandes en el GC y el tablero (Cote, 14 dic: «los autos… no se están viendo claros»)
+      const wpx = (g.gp ? ((g.T / 3) * 0.8 * 32) / 34 /* Grand Prix: caben 3 lado a lado (decisión 3 de Cote, 20 dic); antes Math.min(g.lw * 0.8, ((1.5 * lapLen(laneRect(g, 2)) * V) / M) * (26 / 66)) */ : g.lw * (mode === 'phone' || mode === 'mini' ? 0.85 : 0.72)) * (26 / 32); // el dibujo mide 32 de ancho con las ruedas (no 26): así el auto real ocupa ~0,8 del carril y le sobra espacio a los dos lados (consejo, 20 dic) // el auto cabe en su carril y le sobra un poco (Cote por Duet, 20 dic) // Grand Prix: el auto, 8 décimos de su carril (le sobra un poco de cada lado; Cote por Duet, 20 dic) // 19 dic (Cote por Duet: «los autos deberían ser un pelito más chiquititos… y la pista un poquito más ancha», «pero se tienen que apreciar bien»): con la pista 15 % más ancha, el auto queda casi del mismo porte y con espacio para pasar por al lado // más grandes en el GC y el tablero (Cote, 14 dic: «los autos… no se están viendo claros»)
       const racing = !!run && st.phase === 'race'; // solo mientras corren (no en la cuenta regresiva)
       let settling = false;
       // La trazada (Cote, 13 dic: «que se crucen… que se peguen atrás y pasen por la derecha… el lacito en las curvas…
@@ -674,7 +721,7 @@
         if (!g.carr) { A.p = { ...A.p, x: A.p.x + dx * k, y: A.p.y + dy * k }; B.p = { ...B.p, x: B.p.x - dx * k, y: B.p.y - dy * k }; } // con los carriles marcados, el roce no los saca de su carril (dique 2, 20 dic): solo las chispas
         sparks.push({ x: (A.p.x + B.p.x) / 2, y: (A.p.y + B.p.y) / 2, age, seed: rc.at % 997 });
       }
-      for (const { h, p } of drawn.slice().sort((a, b) => cars[a.h.horse].p - cars[b.h.horse].p)) drawCar(fctx, p.x, p.y, p.h, carSprite(h.color, 0, wpx, Math.max(2, fdpr)), { glow: st.phase === 'race' ? (g.gp ? (h.batOn ? 1 : (h.bat || 0) / 200) : (h.barra || 0) / 25) : 0, turbo: h.turbo || (g.gp && !!h.batOn), wind: g.gp && st.phase === 'race' ? h.dk || 0 : 0, star: st.phase === 'race' && !!h.starOn, vec: mode === 'gc' || mode === 'full' ? { color: h.color, n: 0 } : null }); // el que va adelante, encima
+      for (const { h, p } of drawn.slice().sort((a, b) => cars[a.h.horse].p - cars[b.h.horse].p)) drawCar(fctx, p.x, p.y, p.h, carSprite(h.color, 0, wpx, Math.max(2, fdpr), g.gp), { glow: st.phase === 'race' ? (g.gp ? (h.batOn ? 1 : (h.bat || 0) / 200) : (h.barra || 0) / 25) : 0, turbo: h.turbo || (g.gp && !!h.batOn), wind: g.gp && st.phase === 'race' ? h.dk || 0 : 0, star: st.phase === 'race' && !!h.starOn, vec: mode === 'gc' || mode === 'full' ? { color: h.color, n: 0, gp: g.gp } : null }); // el que va adelante, encima
       const drawSparks = () => { for (const sp of sparks) { // chispas: rayitas amarillas y blancas que salen del punto de contacto (encima de todo)
         const n = 9; const len = g.lw * (0.55 + 0.7 * (sp.age / 1100)); fctx.save(); fctx.lineCap = 'round'; fctx.lineWidth = Math.max(2, g.lw * 0.1);
         for (let i = 0; i < n; i++) {
