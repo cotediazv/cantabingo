@@ -191,6 +191,8 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     if (!token || isRider(s, token)) return null;
     const run = racing(s); const has = run ? run.sup[token] : s.team[token];
     if (has != null && alive(s).some((r) => r.horse === has)) return has;
+    const mine = s.team[token]; // volvió a mitad de carrera: a su mismo equipo
+    if (run && mine != null && alive(s).some((r) => r.horse === mine)) { run.sup[token] = mine; if (counts[mine] != null) counts[mine] += 1; return mine; }
     let best = null;
     for (const r of alive(s)) if (best == null || counts[r.horse] < counts[best]) best = r.horse; // alive va en orden: empate, el de menor número
     if (best == null) return null;
@@ -625,7 +627,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       meta: c.metaToques,
       last: last ? { ...last, order: last.order.map((o) => ({ ...o, hname: HORSES[o.horse].name, color: HORSES[o.horse].color, place: placeOf(o.name) })) } : null,
       champion: s.champion ? { ...s.champion, hname: HORSES[s.champion.horse].name, color: HORSES[s.champion.horse].color, place: placeOf(s.champion.name) } : null,
-      fx: s.phase === 'done' && c.modo === 'gp' ? s.fx || 0 : 0, // Grand Prix: la última vez que el animador tiró los fuegos artificiales
+      fx: s.phase === 'done' || s.phase === 'result' ? s.fx || 0 : 0, // la última vez que el animador tiró el champán (fuegos, serpentinas y chaya), en todos los modos
       rstep: (s.phase === 'result' || s.phase === 'done') && c.modo === 'gp' ? s.rstep || null : null, // Grand Prix: 'podio' (fijo) → 'baterias' (el ranking), con el paso del animador
       reveal: revealOf(s), // al final: 'podio' → ('tb': carrera de desempate del público) → 'publico'
       podium: s.phase === 'done' ? podiumOf(s) : null,
@@ -1027,7 +1029,9 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       const start = now + COUNT_MS + ems; // dos cuentas regresivas (Cote, 12 dic): 3-2-1 para el de la preferencia y, cuando sale, otra para los demás
       s.betsUntil = 0;
       assignAll(s);
-      const sup = {}; for (const [t, h] of Object.entries(s.team)) if (alive(s).some((r) => r.horse === h) && !isRider(s, t)) sup[t] = h; // cada persona alienta a su equipo
+      // Cada persona alienta a su equipo; solo las conectadas: quien ya se fue de la sala no cuenta para dividir la barra ni el turbo
+      // de su equipo (Cote por Duet, 20 dic: «No pueden haber equipos con favoritismo acá»). Si vuelve a mitad de carrera, vuelve a su equipo.
+      const on = onlineSet(); const sup = {}; for (const [t, h] of Object.entries(s.team)) if (on.has(t) && alive(s).some((r) => r.horse === h) && !isRider(s, t)) sup[t] = h;
       const adv = {}; for (const r of alive(s)) if (r.adv) adv[r.horse] = r.adv; // la largada escalonada
       s.run = { start, fin: 0, taps: {}, dist: {}, rw: {}, ttaps: {}, sup, sw: {}, pr: {}, tpool: {}, turbo: {}, reach: {}, lastAt: {}, lead: null, adv, roces: [], roceAt: {}, roceSaid: {}, early: ew != null ? { horse: ew, ms: ems } : null,
         say: ew != null ? { at: start - ems, text: `¡${HORSES[ew].name} ganó la anterior y parte ${String(c.ventajaSeg).replace('.', ',')} ${c.ventajaSeg === 1 ? 'segundo' : 'segundos'} antes!` } : { at: start, text: Object.keys(adv).length ? '¡Largan en el orden en que llegaron!' : '¡Y largaron!' }, done: false };
@@ -1037,7 +1041,9 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       if ((s.phase !== 'result' && s.phase !== 'done') || cfgOf(s).modo !== 'gp' || !s.rstep) return fail(res, 409, 'Primero termina la carrera');
       s.rstep = 'baterias';
     } else if (action === 'fuegos') { // Grand Prix: «🎆 Fuegos artificiales» en el podio final (Cote, 20 dic): fuegos, confeti y serpentinas en la pantalla grande y el GC
-      if (s.phase !== 'done' || cfgOf(s).modo !== 'gp') return fail(res, 409, 'Los fuegos artificiales son para el podio final del Grand Prix');
+      // también en el modo clásico y en el podio de cada carrera (Cote por Duet, 20 dic: «a las personas ganadoras les regalo un champán… cuando les paso
+      // el champán, tiene que aparecer fuegos artificiales y serpentinas y chaya»): todo junto, en la tele y en la capa gráfica
+      if (s.phase !== 'done' && s.phase !== 'result') return fail(res, 409, 'El champán es para el podio');
       s.fx = now; festejo(); // y el confeti de la capa gráfica; las pantallas se enteran con el aviso (changed → notify → aviso())
     } else if (action === 'publico') { // después del podio: el ganador del público (o la carrera de desempate si empatan)
       if (s.phase !== 'done') return fail(res, 409, 'Primero termina la final');

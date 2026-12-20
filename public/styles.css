@@ -4907,3 +4907,12 @@ body.cr-on #cr .cr-rpod { padding-bottom: calc(var(--cr-ib, 0px) + 9vh); }
 #cr .gpr > small { margin-bottom: .8vh; }
 #cr .gpr.fin { max-width: 60vw; } #cr .gpr.fin .gpr-pod { margin-bottom: 1vh; } #cr .gpr.fin .gpr-st b { font-size: 2.2vh; } #cr .gpr.fin .gpr-st span { font-size: 1.8vh; margin-bottom: .3vh; }
 #cr .gpr.fin .gpr-st.p1 i { height: 9vh; } #cr .gpr.fin .gpr-st.p2 i { height: 6.5vh; } #cr .gpr.fin .gpr-st.p3 i { height: 4.5vh; } #cr .gpr.fin .gpr-st i { font-size: 3.6vh; }
+/* La cuenta 3, 2, 1 fluida en la tele (Cote por Duet, 20 dic: «cuando cuenta 3, 2, 1… no es fluido»): el número en su
+   propia capa, así la tele solo lo agranda y lo aclara, sin volver a pintar la sombra grande en cada cuadro */
+.cr-count em { display: block; will-change: transform, opacity; backface-visibility: hidden; }
+/* Puntos y estrellas de cada equipo en el podio de cada carrera, en la tele (Cote por Duet, 20 dic) */
+.cr-who .cr-gana { display: block; font-style: normal; font-size: 3vh; margin-top: .6vh; color: #fff; white-space: nowrap; }
+.cr-rpod .cr-who .cr-gana b { display: inline; color: #ffe08a; font-size: 1em; text-shadow: none; }
+.cr-4th .cr-gana { font-style: normal; font-size: 2.6vh; margin-left: 1.2vw; color: #fff; white-space: nowrap; }
+.cr-rpod .cr-4th .cr-gana b { display: inline; font-size: 1em; color: #ffe08a; }
+.cr-rpod .cr-step .cr-who .cr-gana { font-size: 2.8vh; white-space: normal; } .cr-rpod .cr-step .cr-who .cr-gana b { font-size: 1.25em; }
