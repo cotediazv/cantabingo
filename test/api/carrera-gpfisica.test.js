@@ -53,9 +53,14 @@ test('En la pista: el que maneja le gana al que no; el de atrás aspira y no atr
     const drive = (t, o) => srv.ok('POST', '/api/carrera/drive', { sid, token: t, br: 0, hit: 0, ...o });
     let ra; let rb; let rc; let rd; let re;
     for (let i = 0; i < 12; i++) { ra = await drive(A, { th: 0.3, lat: 0 }); rb = await drive(B, { th: 1, lat: 0 }); rc = await drive(Cc, { th: 0, lat: 0.5 }); rd = await drive(D, { th: 1, lat: -0.5 }); re = await drive(E, { th: 1, lat: 0.98 }); await wait(100); }
-    assert.ok(rd.d < re.d - 1, `la salida en falso: 1 s detenido (${rd.d} vs ${re.d})`); assert.ok(rb.d > ra.d, 'B va adelante');
-    assert.equal(rc.d, 0, 'el que no acelera (celular en neutro) no avanza');
+    // desde el 20 dic la largada es en grilla de dos filas (bloque E): cada auto parte de su lugar (`adv`), así que se mide lo que avanzó
+    const adv = {}; for (const h of st.horses) adv[h.token] = h.adv || 0; const av = (r, t) => Math.round((r.d - adv[t]) * 10) / 10;
+    assert.ok(av(rd, D) < av(re, E) - 1, `la salida en falso: 1 s detenido (${av(rd, D)} vs ${av(re, E)})`); assert.ok(av(rb, B) > av(ra, A), 'B avanza más');
+    assert.equal(av(rc, Cc), 0, 'el que no acelera (celular en neutro) no avanza');
     // B adelante en el mismo carril, A lo alcanza: A no lo atraviesa mientras siga en su carril
+    // con la grilla (bloque E, 20 dic) A larga en la pole: primero B lo pasa por otro carril y se aleja, y después se prueba como antes
+    for (let i = 0; i < 30 && !(rb && ra && rb.d > ra.d + 6); i++) { ra = await drive(A, { th: 0.2, lat: 0 }); rb = await drive(B, { th: 1, lat: -0.6 }); await wait(100); }
+    assert.ok(rb.d > ra.d + 6, `B adelante (B ${rb.d}, A ${ra.d})`);
     for (let i = 0; i < 40; i++) { rb = await drive(B, { th: 0.15, lat: 0 }); ra = await drive(A, { th: 1, lat: 0 }); await wait(100); }
     assert.ok(ra.d < rb.d, `A queda detrás de B (A ${ra.d}, B ${rb.d})`);
     assert.ok(ra.dk > 0.3, `detrás de otro, aspira: ${ra.dk}`);

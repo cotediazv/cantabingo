@@ -888,6 +888,7 @@ views.carrera = function () {
     if (st && st.cfg && st.cfg.modo === 'gp' && st.phase === 'bets') {
       var off = (st.horses || []).filter(function (x) { return !x.out && !x.vol; }).map(function (x) { return h(x.hname); });
       // primero «Pista en pantalla» y después «Iniciar carrera» (decisión 8 de Cote, 20 dic)
+      gp += btn('🔋 Clasificación por batería', 'crAct', d('x', 'clasif'), 'big');
       gp += st.pista ? btn('🏁 Iniciar ' + (st.race === st.races ? 'la final' : 'la carrera ' + st.race), 'crAct', d('x', 'go'), 'big primary paso') : btn('🛣️ Pista en pantalla', 'crAct', d('x', 'pista'), 'big primary paso');
       gp += off.length ? '<p style="background:#c8101a;color:#fff;font-weight:900;font-size:1.3em;padding:.6em .8em;border-radius:10px">⚠ Volante apagado: ' + off.join(', ') + '. Que toque «Entrar» y acepte el permiso antes de largar</p>' : '<p style="background:#1f8a43;color:#fff;font-weight:800;padding:.45em .8em;border-radius:10px">✅ Todos los volantes encendidos</p>';
     }
@@ -898,7 +899,7 @@ views.carrera = function () {
   var load = function () { api('GET', '/api/carrera/host', null, function (err, st) { var k = st ? [st.phase, st.rstep, st.reveal, st.pista, (st.horses || []).map(function (h) { return h.vol ? 1 : 0; }).join('')].join(':') : ''; if (k === key) return; key = k; draw(err ? null : st); }); };
   draw(null); load(); poll = setInterval(load, 1500);
 };
-A.crAct = function (el) { var x = el.getAttribute('data-x'); api('POST', '/api/carrera/host', { action: x }, function (err) { if (err) { toast(err); return; } toast(x === 'fuegos' ? '🍾 ¡Champán! Fuegos, serpentinas y chaya' : x === 'pista' ? '🛣️ Pista en pantalla' : x === 'go' ? '🏁 ¡Largaron!' : '🔋 Ranking de baterías en pantalla'); }); };
+A.crAct = function (el) { var x = el.getAttribute('data-x'); api('POST', '/api/carrera/host', { action: x }, function (err) { if (err) { toast(err); return; } toast(x === 'fuegos' ? '🍾 ¡Champán! Fuegos, serpentinas y chaya' : x === 'pista' ? '🛣️ Pista en pantalla' : x === 'clasif' ? '🔋 Clasificación: aceleren a fondo' : x === 'go' ? '🏁 ¡Largaron!' : '🔋 Ranking de baterías en pantalla'); }); };
 views.desafio = function () {
   var load = function () {
     if (desBusy) return;

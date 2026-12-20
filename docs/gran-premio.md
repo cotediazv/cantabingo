@@ -2,6 +2,37 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Grand Prix: las 9 decisiones cerradas de Cote, aplicadas (20 dic, rama `claude/gp-integra`, sin publicar)
+
+Las decisiones están en `docs/entregas/2026-12-20-grand-prix-decisiones.md` (rama `code0/dique4-confirma`). Solo Cote las cambia. Se hicieron por bloques, uno por commit, avisando a Code 0 en cada uno:
+
+- **A · Celular del piloto (99c521e)**
+  - Ya no dice «El auto acelera solo».
+  - Si el sensor no anda, sale encima de todo el aviso grande «⚠ VOLANTE APAGADO · Toca «Entrar» y acepta el permiso».
+  - Las instrucciones van en 4 recuadros grandes: Acostado acelera / A 45° neutro / Parado frena / Gíralo para doblar.
+  - La posición se muestra como «P x/5».
+  - Antes de largar, el celular avisa cada segundo si su volante anda (`sen`/`th` en `/api/carrera/drive`). El campo `vol` sale en el estado.
+  - El panel y `/cc` dicen en rojo quién tiene el «volante apagado».
+- **B · Panel y `/cc` (99c521e)**
+  - En el Grand Prix, la preparación no tiene tiempo fijo.
+  - Primero va el botón «🛣️ Pista en pantalla» (clase `paso`) y después «🏁 Iniciar la carrera N».
+  - Al abrir y al terminar cada carrera, la pista sale de la tele y del GC (`pista: false`) y queda la información. En carrera, la pista está siempre.
+  - El clásico no cambia.
+- **C · Tele y OBS (4da30e3)**
+  - La forma de la pista no cambia.
+  - Siempre «Circuito nocturno» (`PISTAS.noche`): asfalto oscuro, estadio en penumbra, focos y luces en las tribunas.
+  - 3 carriles con 2 líneas, a 1/3 y 2/3 del ancho.
+  - Autitos chocadores (`carShapeGP`): parachoques de goma, ruedas afuera, alerón y color pleno, de un tercio del ancho de la pista. Caben 3 lado a lado.
+- **D · A bordo, `gp3d.js` (1332e60)**
+  - Autito chocador por dentro: capot plano, ruedas de adelante salidas hacia afuera, alerón, sin halo ni espejos en el auto.
+  - Vista más amplia (52° de alto), de noche y con 3 carriles.
+- **E · Grilla**
+  - La grilla tiene dos filas tipo F1: uno a cada lado (`gl` ±0,94), cada fila detrás de la anterior y la pole adentro y un poco más adelante.
+  - El orden sale de la clasificación por batería. En el panel está el botón «🔋 Clasificación»: cada piloto acelera a fondo y su batería se llena en 3 s, y el primero que la llena larga en la pole.
+  - Si no hubo clasificación, el orden es el de llegada de la carrera anterior y, si tampoco hay, el de los pilotos.
+  - Nadie atraviesa a otro: si entre dos avisos un auto cruzara al de adelante por el mismo carril, queda justo detrás y con su velocidad. La grilla lo dejó a la vista, porque ahora unos parten detrás de otros. `test/api/carrera-gpfisica.test.js` mide lo que avanza cada auto desde su lugar en la grilla.
+- **Pruebas**: `test/api/gp-lista.test.js`, que viene de `code0/gp-pruebas-lista`, con los puntos activos.
+
 ## Modo clásico: el ganador equivocado de la carrera 2 y lo que pidió el consejo (20 dic)
 
 Cote (por Duet): «Quise soltar un poco y para que se acercaran un poco los de atrás, pero igual gané con harta ventaja. Ellos venían en la curva y yo recién ahí pasé la meta» y «pasa el auto amarillo y de repente el rojo que iba cuarto pasó tercero».
