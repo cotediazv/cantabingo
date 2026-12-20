@@ -1904,7 +1904,13 @@
   const gpVideoOff = () => { gpVid.on = false; clearTimeout(gpVid.tmo); try { gpVid.v.pause(); gpVid.v.srcObject = null; } catch (e) { /* sigue */ } document.documentElement.classList.remove('gp-vid'); };
   const gpVidWait = () => { // mientras no corre: el volante y el freno en vivo, para practicar
     const x = gpVid.x; const W = 640; const H = 360; const col = (pst && pst.me && pst.me.rider && pst.me.rider.color) || '#d8262d';
-    x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#0b1026'; x.fillRect(0, 0, W, H); x.fillStyle = col; x.fillRect(0, 0, W, 8);
+    x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#0b1026'; x.fillRect(0, 0, W, H);
+    { // de fondo, la pista en 3D desde la grilla de largada: el escenario ya está cargado antes de largar (Cote, 20 dic: «que ya esté precargado»)
+      const hs0 = (pst && pst.horses) || []; const mh = pst && pst.me && pst.me.rider ? pst.me.rider.horse : -1; const h0 = hs0.find((h) => h.horse === mh); const c0 = (pst && pst.cfg) || {};
+      const S0 = { d: h0 ? h0.d || 0 : 0, lat: mh >= 0 ? gpLaneLat(mh) : 0, steer: gpSteerIn() || 0, v: 0 };
+      if (gp3dDraw(x, W, H, S0, hs0.filter((h) => !h.out && h.horse !== mh).map((h) => ({ horse: h.horse, d: h.d || 0 })), hs0, col, Date.now(), (pst && pst.meta) || 750, Math.max(1, Math.round(c0.vueltas || 5)), null, false)) { x.fillStyle = 'rgba(6,10,30,.55)'; x.fillRect(0, 0, W, H); }
+    }
+    x.fillStyle = col; x.fillRect(0, 0, W, 8);
     x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 34px Manrope, Arial, sans-serif';
     const ms = pst && pst.run ? myStart() - snow() : 0;
     x.fillText(ms > 0 ? `Largan en ${Math.ceil(ms / 1000)}` : pst && pst.run && pst.run.fin ? '¡Llegaron!' : 'Esperando la largada', W / 2, 46);
@@ -1917,9 +1923,9 @@
     x.font = '600 15px Manrope, Arial, sans-serif'; x.fillText('páralo', 99, H - 88); x.fillText('acuéstalo', W - 99, H - 88); x.fillText(!pd.th && !pd.br ? 'neutro (45°)' : '', W / 2, H - 45);
     gpVidOut();
   };
-  const gpVidLoop = () => { clearTimeout(gpVid.tmo); if (!gpVid.on) return; gpVid.tmo = setTimeout(gpVidLoop, 1000 / 30 - 2); if (Date.now() - gpVid.drew > 150) gpVidWait(); };
+  const gpVidLoop = () => { clearTimeout(gpVid.tmo); if (!gpVid.on) return; gpVid.tmo = setTimeout(gpVidLoop, 1000 / 30 - 2); if (Date.now() - gpVid.drew > 600) gpVidWait(); }; // (600 ms: un celular lento que dibuja la carrera no vuelve a la pantalla de espera)
   const gpVideoOn = () => {
-    gpWheelOn(true);
+    gpWheelOn(true); gpAudOn();
     if (!gpVid.cv) {
       gpVid.cv = document.createElement('canvas'); gpVid.cv.width = 640; gpVid.cv.height = 360; gpVid.sc = document.createElement('canvas'); gpVid.sc.width = 640; gpVid.sc.height = 360; gpVid.x = gpVid.sc.getContext('2d');
       const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.className = 'gp-video';
@@ -1937,9 +1943,10 @@
   // Los otros autos en el celular del piloto (Cote, 19 dic: «no me aparecen los otros autos»): en la pista solo se ven los que
   // van poco adelante; el espejo muestra los que vienen atrás y el mapa chico, a todos en el óvalo (el propio, más grande)
   let gpMap = null;
-  const gpExtras = (x, W, H, S, others, hs, color, M, V) => {
+  const gpExtras = (x, W, H, S, others, hs, color, M, V, sinEspejo) => {
     const ext = (h) => { const o = hs.find((q) => q.horse === h); return o ? o.color : '#ccc'; };
-    // el espejo: arriba al medio, los que vienen hasta 25 metros atrás
+    // el espejo: arriba al medio, los que vienen hasta 25 metros atrás (con la vista 3D, el espejo es de verdad: gp3dDraw)
+    if (!sinEspejo) {
     const mw = W * 0.3; const mh = H * 0.11; const mx = (W - mw) / 2; const my = H * 0.14;
     x.save(); x.fillStyle = 'rgba(20,24,40,.82)'; x.strokeStyle = '#111'; x.lineWidth = 3; x.beginPath(); x.rect(mx, my, mw, mh); x.fill(); x.stroke(); x.beginPath(); x.rect(mx, my, mw, mh); x.clip();
     others.map((o) => ({ o, z: S.d - o.d })).filter((q) => q.z > -1.1 && q.z < 25).sort((a, b) => b.z - a.z).forEach((q) => {
@@ -1949,6 +1956,7 @@
       x.fillStyle = ext(q.o.horse); x.fillRect(cx - w * 0.38, cy - w * 0.25, w * 0.76, w * 0.38); x.fillRect(cx - w * 0.5, cy + w * 0.1, w, w * 0.12);
     });
     x.restore();
+    }
     // el mapa: abajo a la derecha, el óvalo con todos los autos
     if (!gpMap) { const q = laneRect(geoFor(1600, 900, 'full'), 2); gpMap = []; for (let i = 0; i <= 80; i++) gpMap.push(pointAt(q, i / 80)); }
     const bw = W * 0.2; const bh = bw * 0.5625; const bx = W - bw - W * 0.02; const by = H - bh - H * 0.04; const sc = bw / 1600;
@@ -1963,12 +1971,13 @@
   // La vista del piloto en el video: la pista, y encima el lugar, la velocidad, la vuelta, la cuenta y el freno
   const gpVidDraw = (S, others, hs, color, now, M, V, txt) => {
     const x = gpVid.x; const W = 640; const H = 360; x.setTransform(1, 0, 0, 1, 0, 0);
-    gpScene(x, W, H, S, others, hs, color, now, M, V); x.setTransform(1, 0, 0, 1, 0, 0); gpExtras(x, W, H, S, others, hs, color, M, V);
+    const d3 = gp3dDraw(x, W, H, S, others, hs, color, now, M, V, null, true); if (!d3) gpScene(x, W, H, S, others, hs, color, now, M, V); x.setTransform(1, 0, 0, 1, 0, 0); gpExtras(x, W, H, S, others, hs, color, M, V, d3);
     if (now - S.flash < 350) { x.fillStyle = `rgba(255,60,40,${0.45 * (1 - (now - S.flash) / 350)})`; x.fillRect(0, 0, W, H); }
     x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(0, 0, W, 44); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.font = '900 26px Manrope, Arial, sans-serif';
     x.textAlign = 'left'; x.fillText(txt.pos, 14, 23); x.textAlign = 'right'; x.fillText(txt.lap, W - 14, 23); x.textAlign = 'center'; x.fillText(`${txt.kmh} km/h`, W / 2, 23);
     if (txt.cd) { x.font = '900 64px Manrope, Arial, sans-serif'; x.lineWidth = 8; x.strokeStyle = 'rgba(0,0,0,.6)'; x.strokeText(txt.cd, W / 2, H * 0.42); x.fillText(txt.cd, W / 2, H * 0.42); }
     if (S.br) { x.fillStyle = '#ff3b2f'; x.fillRect(16, H - 56, 120, 40); x.fillStyle = '#fff'; x.font = '900 20px Manrope, Arial, sans-serif'; x.fillText('FRENO', 76, H - 36); }
+    if (txt.post) txt.post(x, W, H);
     gpVidOut(); gpVid.drew = now;
   };
   // Un auto de Fórmula 3 visto desde atrás (los de adelante en la pista): alerón, ruedas, motor y el color del equipo
@@ -1990,6 +1999,118 @@
   // carriles y en la simulación no se vea eso»): la misma pista de la pantalla grande (sus colores, sus 5 carriles, los
   // pianos de las curvas, el pasto con banderines afuera y el centro morado), las graderías con gente pegadas a la pista en
   // las curvas, los otros autos en su carril (también los que van al lado) y, abajo, la nariz, las ruedas y el alerón.
+  // La vista a bordo en 3D (public/gp3d.js con three.js en public/vendor/three.min.js). Cote, 20 dic, probando el Grand Prix:
+  // «la vista tiene que ser mucho mejor. Desde el celular. Mucho mejor.» / «yo te pedí que fuera como parecido a iRacing. Y se
+  // parece más a un juego de los años 70 o 80.» / «Pero prefiero aspirar más lejos.» Se carga solo con el modo Grand Prix (el
+  // celular del piloto y el recuadro «a bordo» de la pantalla grande), y todo el escenario se arma de una vez antes de la
+  // largada. Si el celular no tiene WebGL (o falla), queda la vista de antes (gpScene).
+  let gp3dEng = null; let gp3dSt = 0; // 0 sin cargar, 1 cargando, 2 lista, -1 sin 3D
+  const GP_PISTA_M = 625; // el largo de la vuelta en la vista 3D: 1 unidad = 4,17 m, así la velocidad que se ve es la del indicador (GP_KMH 15)
+  const gp3dLoad = () => {
+    if (gp3dSt) return; gp3dSt = 1;
+    const add = (src, then) => { const el = document.createElement('script'); el.src = src; el.async = true; el.onload = then; el.onerror = () => { gp3dSt = -1; }; document.head.appendChild(el); };
+    const make = () => {
+      try {
+        const q = laneRect(geoFor(1600, 900, 'full'), 2);
+        gp3dEng = window.GP3D.create({ path: (f) => pointAt(q, f), curve: gpCurve, lane: GP_LANE, laneLat: gpLaneLat, trackM: GP_PISTA_M });
+        gp3dEng.canvas.addEventListener('webglcontextlost', () => { gp3dSt = -1; });
+        gp3dSt = 2;
+      } catch (e) { gp3dSt = -1; }
+    };
+    const then3 = () => { if (window.GP3D) make(); else add('/gp3d.js', make); };
+    if (window.THREE) then3(); else add('/vendor/three.min.js', then3);
+  };
+  // dibuja la vista 3D en ctx (cubriendo W x H) y, si se pide, el espejo de verdad arriba al medio; false si todavía no hay 3D
+  const gp3dDraw = (ctx, W, H, S, others, hs, color, now, M, V, pk, espejo) => {
+    if (gp3dSt !== 2) return false;
+    const key = pk || pistaOf(pst); let cv = null;
+    try { cv = gp3dEng.render(S, others, hs, color, now, M, V, PISTAS[key] || PISTAS.base, key); } catch (e) { gp3dSt = -1; return false; }
+    const k = Math.max(W / 640, H / 360); const dw = 640 * k; const dh = 360 * k;
+    ctx.drawImage(cv, 0, 0, 640, 360, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    if (espejo) { // el espejo: lo que ve una cámara hacia atrás, dado vuelta como un espejo
+      const mw = Math.min(W * 0.36, 260); const mh = mw / 5; const mx = (W - mw) / 2; const my = Math.max(50, H * 0.17);
+      ctx.save(); ctx.fillStyle = '#0d0e12'; ctx.fillRect(mx - 4, my - 4, mw + 8, mh + 8);
+      ctx.translate(mx + mw, my); ctx.scale(-1, 1); ctx.drawImage(cv, 0, 360, 320, 64, 0, 0, mw, mh); ctx.restore();
+      // los espejos de los costados (experto en simracing: 90 x 50, 22°, girados 12° hacia afuera), más abajo a cada lado
+      const sw = Math.min(W * 0.15, 130); const sh = sw / 1.8; const sy = H * 0.3;
+      [[gp3dEng.left, W * 0.02], [gp3dEng.right, W * 0.98 - sw]].forEach((m) => {
+        ctx.save(); ctx.fillStyle = '#0d0e12'; ctx.fillRect(m[1] - 3, sy - 3, sw + 6, sh + 6);
+        ctx.translate(m[1] + sw, sy); ctx.scale(-1, 1); ctx.drawImage(cv, m[0][0], m[0][1], m[0][2], m[0][3], 0, 0, sw, sh); ctx.restore();
+      });
+    }
+    return true;
+  };
+  // Adelantar se nota (Cote, 20 dic: «en la vista a bordo se tienen que ver los otros autos cerca, y adelantar a alguien tiene
+  // que ser algo entretenido (ver al rival al lado, pasarlo, que se note)»): cuando un rival va al lado, una flecha con su color
+  // y su nombre en ese costado; al pasarlo (o al ser pasado), un cartel grande «¡Pasaste a …!» / «Te pasó …», un zumbido y una
+  // vibración corta.
+  let gpAC = null;
+  const gpAudOn = () => { try { if (!gpAC) { const A = window.AudioContext || window.webkitAudioContext; if (A) gpAC = new A(); } if (gpAC && gpAC.state === 'suspended') gpAC.resume(); } catch (e) { gpAC = null; } };
+  const gpWhoosh = (good) => {
+    if (!gpAC) return;
+    try {
+      const ac = gpAC; const n = Math.floor(ac.sampleRate * 0.6); const b = ac.createBuffer(1, n, ac.sampleRate); const d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / n);
+      const src = ac.createBufferSource(); src.buffer = b; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.3; const t = ac.currentTime;
+      f.frequency.setValueAtTime(good ? 350 : 1900, t); f.frequency.exponentialRampToValueAtTime(good ? 1900 : 350, t + 0.55);
+      const g = ac.createGain(); g.gain.value = 0.6; src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t);
+    } catch (e) { /* sin sonido */ }
+  };
+  const gpBoostSnd = () => { // el empujón de la batería: un tono que sube
+    if (!gpAC) return;
+    try {
+      const ac = gpAC; const t = ac.currentTime; const o = ac.createOscillator(); const g = ac.createGain(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(720, t + 0.5); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.65);
+    } catch (e) { /* sin sonido */ }
+  };
+  // mpu: metros de la vista 3D por cada unidad de distancia. El spotter (experto en simracing, 20 dic): la marca del costado
+  // mientras un auto va al lado (a menos de 5 m, en el carril vecino), «P3 → P2» durante 1,5 s y los segundos al de adelante
+  // y al de atrás.
+  const gpBattle = (bt, x, W, H, S, others, hs, now, go, place, mpu) => {
+    const nm = (h) => { const o = hs.find((q) => q.horse === h); return o ? { n: o.name || o.hname || '', c: o.color || '#ccc' } : { n: '', c: '#ccc' }; };
+    const fit = (t, max, px, w0) => { x.font = `${w0 || 900} ${px}px Manrope, Arial, sans-serif`; const w = x.measureText(t).width; if (w > max) { x.font = `${w0 || 900} ${Math.max(10, Math.floor((px * max) / w))}px Manrope, Arial, sans-serif`; } };
+    const latOf = (o) => (o.lat != null ? o.lat : gpLaneLat(o.horse));
+    const vms = Math.max(5, (S.v || 0) * (S.k || 1) * mpu); // mi velocidad en m/s, para pasar metros a segundos
+    let ahead = null; let behind = null;
+    others.forEach((o) => {
+      const dz = (o.d - S.d) * mpu; const side = dz > 3 ? 1 : dz < -3 ? -1 : 0; const prev = bt.rel[o.horse]; // en metros: pasar es quedar 3 m adelante
+      if (go && side && prev && side !== prev && Math.abs(dz) < 40 && now - (bt.at[o.horse] || 0) > 4000) {
+        const r = nm(o.horse); bt.msg = { t: side < 0 ? `¡Pasaste a ${r.n}!` : `Te pasó ${r.n}`, good: side < 0, c: r.c, at: now }; bt.at[o.horse] = now;
+        gpWhoosh(side < 0); if (navigator.vibrate) { try { navigator.vibrate(side < 0 ? [40, 40, 40] : 120); } catch (e) { /* sigue */ } }
+      }
+      if (side) bt.rel[o.horse] = side;
+      if (dz > 0 && (!ahead || dz < ahead.dz)) ahead = { o, dz }; if (dz <= 0 && (!behind || dz > behind.dz)) behind = { o, dz };
+      const dl = latOf(o) - S.lat;
+      if (Math.abs(dz) < 5 && Math.abs(dl) < 0.75 && Math.abs(dl) > 0.05) { // al lado: la marca en su costado, con su color y su nombre
+        const r = nm(o.horse); const left = dl < 0; const bw = W * 0.2; const bh = 40; const by = H * 0.56; const bx = left ? 8 : W - bw - 8; const t = `${left ? '◀ ' : ''}${r.n}${left ? '' : ' ▶'}`;
+        x.save(); x.globalAlpha = 0.92; x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(bx, by, bw, bh); x.fillStyle = r.c; x.fillRect(left ? bx : bx + bw - 8, by, 8, bh);
+        x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'center'; fit(t, bw - 20, 18); x.fillText(t, bx + bw / 2, by + bh / 2 + 1); x.restore();
+      }
+    });
+    if (go && bt.place && place !== bt.place) bt.pc = { a: bt.place, b: place, at: now }; bt.place = place;
+    if (go) { // los segundos al de adelante y al de atrás
+      const rows = []; const sec = (q) => (Math.abs(q.dz) / vms).toFixed(1).replace('.', ',');
+      if (ahead) rows.push([`▲ ${nm(ahead.o.horse).n}  +${sec(ahead)} s`, nm(ahead.o.horse).c]); if (behind) rows.push([`▼ ${nm(behind.o.horse).n}  −${sec(behind)} s`, nm(behind.o.horse).c]);
+      rows.forEach((r, i) => { const bw = W * 0.24; const by = H * 0.15 + i * 26; x.save(); x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(8, by, bw, 22); x.fillStyle = r[1]; x.fillRect(8, by, 5, 22); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'left'; fit(r[0], bw - 16, 14, 800); x.fillText(r[0], 16, by + 12); x.restore(); });
+    }
+    if (bt.boost && now - bt.boost < 2200) { // la batería del público llena: velocidad completa
+      const age = now - bt.boost; const bw = W * 0.6; const t = '⚡ ¡Tu público llenó la batería! Velocidad completa';
+      x.save(); x.globalAlpha = age > 1800 ? 1 - (age - 1800) / 400 : 1; x.fillStyle = 'rgba(244,191,90,.95)'; x.fillRect((W - bw) / 2, H * 0.7, bw, 34);
+      x.fillStyle = '#1a1206'; x.textBaseline = 'middle'; x.textAlign = 'center'; fit(t, bw - 20, 18); x.fillText(t, W / 2, H * 0.7 + 18); x.restore();
+    }
+    const pc = bt.pc && now - bt.pc.at < 1500 ? `P${bt.pc.a} → P${bt.pc.b}` : '';
+    const m = bt.msg; if (m && now - m.at > 1900) bt.msg = null;
+    if (!bt.msg) {
+      if (pc) { x.save(); x.fillStyle = 'rgba(0,0,0,.7)'; x.fillRect(W / 2 - 80, H * 0.33 - 22, 160, 44); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = '900 28px Manrope, Arial, sans-serif'; x.fillText(pc, W / 2, H * 0.33 + 1); x.restore(); }
+      return;
+    }
+    const age = now - m.at; const pop = age < 180 ? 0.7 + (0.3 * age) / 180 : 1; const fade = age > 1500 ? 1 - (age - 1500) / 400 : 1;
+    x.save(); x.globalAlpha = fade; x.translate(W / 2, H * 0.33); x.scale(pop, pop);
+    const bw = W * 0.62; const bh = 62; x.fillStyle = m.good ? 'rgba(25,150,70,.92)' : 'rgba(200,40,45,.92)'; x.fillRect(-bw / 2, -bh / 2, bw, bh); x.fillStyle = m.c; x.fillRect(-bw / 2, -bh / 2, 10, bh);
+    x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'center'; fit(m.t, bw - 40, 30); x.fillText(m.t, 0, -6); x.font = '800 17px Manrope, Arial, sans-serif'; x.fillText(pc && (bt.pc.b < bt.pc.a) === m.good ? pc : `Vas ${place}.º`, 0, 20); // «P3 → P2» solo si va con el cartel
+    x.restore();
+  };
   const GP_CROWD = ['#e94a5a', '#f4bf5a', '#4fa3ff', '#2fb35a', '#9b5de5', '#ff8a3d', '#f2f2f2', '#ff5fa2'];
   const GP_LANE = 0.82; // el auto en lat ±1 va con su centro a 0,82 del medio ancho de la pista (los carriles 0 y 4 quedan dentro)
   const gpLaneLat = (horse) => (-0.8 + 0.4 * (horse % 5)) / GP_LANE; // el carril de cada auto, como en la pantalla grande (el 0 adentro)
@@ -2101,22 +2222,26 @@
       if (best.horse !== lead && (lead < 0 || now - leadAt > 1500 || !hs.some((h) => h.horse === lead))) { lead = best.horse; leadAt = now; } // no salta de un auto a otro a cada rato
       const L = hs.find((h) => h.horse === lead) || best;
       const k = gpCurve((sd[L.horse] / M) * V);
-      S = { d: sd[L.horse], lat: gpLaneLat(L.horse), steer: -Math.min(1, k * 0.6), v: L.v || 0 };
-      gpScene(ctx, W, H, S, hs.filter((h) => h.horse !== L.horse).map((h) => ({ horse: h.horse, d: sd[h.horse] })), st.horses, L.color, now, M, V, pistaOf(st));
+      S = { d: sd[L.horse], lat: L.lat != null ? L.lat : gpLaneLat(L.horse), steer: -Math.min(1, k * 0.6), v: L.v || 0, id: L.horse }; // id: al cambiar de piloto, un corte limpio
+      const oth = hs.filter((h) => h.horse !== L.horse).map((h) => ({ horse: h.horse, d: sd[h.horse], lat: h.lat }));
+      if (!gp3dDraw(ctx, W, H, S, oth, st.horses, L.color, now, M, V, pistaOf(st), false)) gpScene(ctx, W, H, S, oth, st.horses, L.color, now, M, V, pistaOf(st)); // la misma vista 3D del celular del piloto
       el.style.setProperty('--c', L.color);
       const n = el.querySelector('[data-gpobn]'); const t = L.name;
       if (n.textContent !== t) { n.textContent = t; n.style.fontSize = ''; const w = n.parentNode.clientWidth - 30; if (n.scrollWidth > w && w > 10) n.style.fontSize = `${Math.max(9, Math.floor(parseFloat(getComputedStyle(n).fontSize) * (w / n.scrollWidth)))}px`; } // el nombre completo, en una línea: si no cabe, se achica
       const kk = el.querySelector('[data-gpobk]'); const t2 = `A bordo del 1.º · ${L.hname} · ${L.kmh || 0} km/h`; if (kk.textContent !== t2) kk.textContent = t2;
     };
     raf = requestAnimationFrame(frame); window.addEventListener('resize', size);
-    return { set(s0) { st = s0; at = Date.now(); }, stop() { alive1 = false; cancelAnimationFrame(raf); window.removeEventListener('resize', size); if (el.parentNode) el.parentNode.removeChild(el); } };
+    // con el Grand Prix, la vista 3D se arma antes de que corran
+    return { set(s0) { st = s0; at = Date.now(); if (s0 && s0.cfg && s0.cfg.modo === 'gp') gp3dLoad(); }, stop() { alive1 = false; cancelAnimationFrame(raf); window.removeEventListener('resize', size); if (el.parentNode) el.parentNode.removeChild(el); } };
   };
   const gpDriver = (host, sid, token, me0, color) => {
     const cv = host.querySelector('canvas'); const ctx = cv.getContext('2d'); let W = 0; let H = 0; let raf = 0; let tmo = 0; let alive1 = true;
     const S = { v: 0, d: 0, lat: 0, hit: 0, off: 0, th: 0, br: 0, k: 1, steer: 0, o: [], oAt: Date.now(), flash: 0, lastT: 0, sentAt: 0, busy: false, wall: 0 };
     if (me0 && me0.gp) { S.v = me0.gp.v || 0; S.hit = me0.gp.hit || 0; }
     { const h0 = ((pst && pst.horses) || []).find((h) => me0 && h.horse === me0.horse); if (h0) S.d = h0.d || 0; } // se recargó la página a mitad de carrera
-    if (me0 && me0.horse != null) S.lat = gpLaneLat(me0.horse); // larga en su carril, como en la pantalla grande
+    if (me0 && me0.horse != null) { S.lat = gpLaneLat(me0.horse); S.id = me0.horse; } // larga en su carril, como en la pantalla grande
+    gp3dLoad(); // la vista 3D se arma ahora, antes de la largada
+    const bt = { rel: {}, at: {}, msg: null }; // los adelantamientos
     const cfg = () => (pst && pst.cfg) || { gpVmax: 16, gpAcel: 4, gpFreno: 12, gpRoce: 1.5, vueltas: 5 };
     const myH = () => (pst && pst.me && pst.me.rider ? pst.me.rider.horse : -1);
     const size = () => { const r = host.getBoundingClientRect(); const k = Math.min(2, window.devicePixelRatio || 1); W = Math.max(1, r.width); H = Math.max(1, r.height); cv.width = Math.round(W * k); cv.height = Math.round(H * k); ctx.setTransform(k, 0, 0, k, 0, 0); };
@@ -2129,7 +2254,7 @@
       if (S.busy) return; S.busy = true; S.sentAt = Date.now();
       api('POST', '/api/carrera/drive', { sid, token, th: S.th, br: S.br, hit: S.hit, off: S.off }).then((r) => {
         S.busy = false; if (!r || !r.ok) return;
-        if (r.v != null) S.v += (r.v - S.v) * 0.6; if (r.k) S.k = r.k;
+        if (r.v != null) S.v += (r.v - S.v) * 0.6; if (r.k) { if (r.k > S.k + 0.08 || r.boost) { S.kick = Date.now(); bt.boost = S.kick; gpBoostSnd(); } S.k = r.k; } // la batería del público: el empujón se nota
         if (r.d != null) { if (Math.abs(r.d - S.d) > 4) S.d = r.d; else S.d += (r.d - S.d) * 0.3; }
         if (r.o) { S.o = r.o; S.oAt = Date.now(); }
       }).catch(() => { S.busy = false; });
@@ -2156,9 +2281,9 @@
     };
     const draw = (now, c, M, V, go) => {
       const el = (Date.now() - S.oAt) / 1000; const mine = myH(); const hs = (pst && pst.horses) || [];
-      const others = S.o.length ? S.o.map((o) => ({ horse: o[0], d: o[1] + o[2] * Math.min(1, el) })) : hs.filter((h) => !h.out && h.horse !== mine).map((h) => ({ horse: h.horse, d: h.d }));
+      const others = S.o.length ? S.o.map((o) => ({ horse: o[0], d: o[1] + o[2] * Math.min(1, el), lat: o[3] })) : hs.filter((h) => !h.out && h.horse !== mine).map((h) => ({ horse: h.horse, d: h.d, lat: h.lat })); // lat: el carril, si la pista lo manda
       const fs = gpVid.on || !!document.fullscreenElement; host.classList.toggle('gp-fs', fs); // sin pantalla completa no se maneja: solo el botón para entrar
-      if (!gpVid.on && fs) { gpScene(ctx, W, H, S, others, hs, color, now, M, V); gpExtras(ctx, W, H, S, others, hs, color, M, V); }
+      if (!gpVid.on && fs) { const d3 = gp3dDraw(ctx, W, H, S, others, hs, color, now, M, V, null, true); if (!d3) gpScene(ctx, W, H, S, others, hs, color, now, M, V); gpExtras(ctx, W, H, S, others, hs, color, M, V, d3); }
       if (!gpVid.on && fs && now - S.flash < 350) { ctx.fillStyle = `rgba(255,60,40,${0.45 * (1 - (now - S.flash) / 350)})`; ctx.fillRect(0, 0, W, H); }
       // los datos: lugar, velocidad y vuelta
       const kmh = Math.round(S.v * S.k * GP_KMH); const hsv = (pst && pst.horses) || []; const myd = S.d;
@@ -2167,7 +2292,8 @@
       const set = (sel, txt) => { const e = host.querySelector(sel); if (e && e.textContent !== txt) e.textContent = txt; };
       set('[data-gpkmh]', String(kmh)); set('[data-gppos]', `P${place}/${nA}`); set('[data-gplap]', run1() ? `Vuelta ${lap}/${V}` : '');
       const ms = myStart() - snow(); set('[data-gpcd]', pst && pst.run && pst.run.fin ? '¡Llegaron!' : ms > 0 ? `${Math.ceil(ms / 1000)}` : now - S.wall < 1200 ? '¡Al muro!' : S.off ? 'Fuera de la pista' : '');
-      if (gpVid.on) { const ms2 = myStart() - snow(); gpVidDraw(S, others, hs, color, now, M, V, { pos: `P${place}/${nA}`, lap: run1() ? `Vuelta ${lap}/${V}` : '', kmh, cd: pst && pst.run && pst.run.fin ? '¡Llegaron!' : ms2 > 0 ? `${Math.ceil(ms2 / 1000)}` : now - S.wall < 1200 ? '¡Al muro!' : S.off ? 'Fuera de la pista' : '' }); }
+      if (!gpVid.on && fs) gpBattle(bt, ctx, W, H, S, others, hs, now, go, place, GP_PISTA_M / (M / V));
+      if (gpVid.on) { const ms2 = myStart() - snow(); gpVidDraw(S, others, hs, color, now, M, V, { post: (x2, W2, H2) => gpBattle(bt, x2, W2, H2, S, others, hs, now, go, place, GP_PISTA_M / (M / V)), pos: `P${place}/${nA}`, lap: run1() ? `Vuelta ${lap}/${V}` : '', kmh, cd: pst && pst.run && pst.run.fin ? '¡Llegaron!' : ms2 > 0 ? `${Math.ceil(ms2 / 1000)}` : now - S.wall < 1200 ? '¡Al muro!' : S.off ? 'Fuera de la pista' : '' }); }
       void hsv; void go;
     };
     const run1 = () => !!(pst && pst.run);

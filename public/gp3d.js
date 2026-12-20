@@ -1,0 +1,396 @@
+// Grand Prix: la vista a bordo en 3D (three.js, public/vendor/three.min.js). La carga carrera-ui.js solo en el celular del
+// piloto y en el recuadro «a bordo» de la pantalla grande, y solo con el modo Grand Prix.
+// Cote, 20 dic, probando el Grand Prix: «la vista tiene que ser mucho mejor. Desde el celular. Mucho mejor.» / «yo te pedí que
+// fuera como parecido a iRacing. Y se parece más a un juego de los años 70 o 80.» / «Pero prefiero aspirar más lejos.» / «el
+// auto de adentro pareciera que estuviera volando… Tiene que ir mucho más ras de suelo. Y tiene que ser mucho más chico en la
+// visualización.» / «se tiene que ver las tribunas, como que se van cargando a medida que vais pasando.» / «el horizonte no se
+// vaya cargando en sí mismo, sino que ya esté precargado» / «no sirve que la cámara parezca que estuviera como a 15 metros de
+// altura».
+// El óvalo es el mismo de la pantalla grande (la forma la da carrera-ui.js con `path`), con peralte en las curvas. Todo el
+// escenario (pista, muro, rejas, tribunas con gente, horizonte) se arma de una vez al crear la vista, antes de la largada:
+// nada aparece de a poco. La cámara va donde van los ojos del piloto de un Fórmula 3 (0,94 m sobre el asfalto, detrás del
+// halo, 78° de ancho): abajo se ven la nariz, las ruedas delanteras, el halo y el volante, chicos, como en iRacing.
+// Solo sintaxis de 2019 (lo revisa test/compat.test.js).
+(function () {
+  'use strict';
+  // Medidas del experto en simracing del consejo (20 dic): la vuelta de 625 m (1 unidad = 4,17 m, así 16 = 240 km/h como
+  // dice el indicador con GP_KMH 15), carriles de 2,6 m («algo más ancho que un auto», Cote), ojos a 0,80 m, 42° de alto
+  // (unos 68° de ancho), neblina de 450 a 2200 m y nada que se repita cada menos de 6 m (a 30 cuadros por segundo el auto
+  // avanza 2,2 m por cuadro y lo que se repite parece ir hacia atrás).
+  var GW = 640; var GH = 360; var MW = 320; var MH = 64; var SW = 90; var SH = 50; // la vista principal y, debajo, los espejos (se dibujan dados vuelta)
+  var HW = 6.5; // el medio ancho de la pista (5 carriles de 2,6 m)
+  var N = 1500; // puntos por vuelta
+  var EYE = 0.80; // la altura de los ojos del piloto sobre el asfalto (m)
+  var BANK_C = 15 * Math.PI / 180; var BANK_R = 3 * Math.PI / 180; // el peralte en la curva y en la recta
+  var WALL = HW + 0.35; // el muro SAFER, justo afuera de la pista
+  var APW = 7; var APT = Math.tan(3 * Math.PI / 180); var Y0 = APW * APT; // el apron de adentro: 7 m con 3° de peralte
+  var D2R = Math.PI / 180;
+
+  function rnd(seed) { var s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+  function create(o) {
+    var T = window.THREE; if (!T) throw new Error('sin three.js');
+    var TRACK_M = o.trackM || 625;
+    var cv = document.createElement('canvas'); cv.width = GW; cv.height = GH + MH;
+    var R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    R.setPixelRatio(1); R.setSize(GW, GH + MH, false); R.autoClear = true;
+    var scene = new T.Scene();
+    var FOG = new T.Color('#c4d3e0'); scene.fog = new T.Fog(FOG, 450, 2200); scene.background = FOG;
+    scene.add(new T.HemisphereLight(0xdfeeff, 0x4a5a3a, 0.75));
+    var sun = new T.DirectionalLight(0xfff1d6, 0.75); sun.position.set(-300, 420, 200); scene.add(sun);
+
+    // ---- la forma del óvalo (la misma de la pantalla grande) ----
+    var raw = []; var i; var j;
+    for (i = 0; i < N; i++) raw.push(o.path(i / N));
+    var cx = 0; var cy = 0; raw.forEach(function (p) { cx += p.x; cy += p.y; }); cx /= N; cy /= N;
+    var per = 0; for (i = 0; i < N; i++) { var a0 = raw[i]; var b0 = raw[(i + 1) % N]; per += Math.hypot(b0.x - a0.x, b0.y - a0.y); }
+    var sc = TRACK_M / per;
+    var kr = []; for (i = 0; i < N; i++) kr.push(o.curve(i / N));
+    var K = []; for (i = 0; i < N; i++) { var s0 = 0; for (j = -45; j <= 45; j++) s0 += kr[(i + j + N) % N]; K.push(s0 / 91); } // el peralte entra de a poco
+    var PX = []; var PZ = []; var HX = []; var HZ = []; var TB = [];
+    for (i = 0; i < N; i++) { var p = raw[i]; PX.push((p.x - cx) * sc); PZ.push((p.y - cy) * sc); HX.push(Math.cos(p.h)); HZ.push(Math.sin(p.h)); TB.push(Math.tan(BANK_R + (BANK_C - BANK_R) * K[i])); }
+    // un punto de la pista: i = muestra (puede ser fraccionaria), off = metros a la derecha del centro (afuera +)
+    var tmp = { x: 0, y: 0, z: 0 };
+    function hAt(ii, off) { // la altura del piso: el pasto a 0, el apron sube 3° y la pista sube con su peralte
+      if (off < -HW - APW) return 0; if (off < -HW) return (off + HW + APW) * APT;
+      var oo = Math.min(off, WALL + 0.5); return Y0 + (oo + HW) * TB[ii];
+    }
+    function at(ii, off, dy) {
+      var k = ((Math.round(ii) % N) + N) % N; var rx = -HZ[k]; var rz = HX[k];
+      tmp.x = PX[k] + rx * off; tmp.z = PZ[k] + rz * off; tmp.y = hAt(k, off) + (dy || 0); return tmp;
+    }
+    // una cinta a lo largo de la pista: para cada muestra, dos puntos (a y b) dados por (off, dy)
+    function ribbon(i0, i1, step, A, B, vTile, colA) {
+      var pos = []; var uv = []; var col = []; var idx = []; var n = 0; var s = 0; var last = null;
+      for (var ii = i0; ii <= i1; ii += step) {
+        var a = A(ii); var b = B(ii); var pa = at(ii, a[0], a[1]); var ax = pa.x; var ay = pa.y; var az = pa.z; var pb = at(ii, b[0], b[1]);
+        if (last) s += Math.hypot(ax - last[0], az - last[2]); last = [ax, ay, az];
+        pos.push(ax, ay, az, pb.x, pb.y, pb.z); uv.push(0, s / vTile, 1, s / vTile);
+        if (colA) { var c = colA(ii); col.push(c[0], c[1], c[2], c[0], c[1], c[2]); }
+        if (n) idx.push((n - 1) * 2, (n - 1) * 2 + 1, n * 2, (n - 1) * 2 + 1, n * 2 + 1, n * 2);
+        n++;
+      }
+      var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+      if (colA) g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+      g.setIndex(idx); g.computeVertexNormals(); return g;
+    }
+    function mergeAll(list, withCol) { // juntar varias geometrías (posición, normal y, si hay, color) en una
+      var pos = []; var nor = []; var col = [];
+      list.forEach(function (g) { var gg = g.index ? g.toNonIndexed() : g; if (!gg.attributes.normal) gg.computeVertexNormals(); Array.prototype.push.apply(pos, gg.attributes.position.array); Array.prototype.push.apply(nor, gg.attributes.normal.array); if (withCol) Array.prototype.push.apply(col, gg.attributes.color.array); g.dispose(); });
+      var m = new T.BufferGeometry(); m.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); m.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); if (withCol) m.setAttribute('color', new T.Float32BufferAttribute(col, 3)); return m;
+    }
+    var ANI = Math.min(16, R.capabilities.getMaxAnisotropy());
+    function cnv(w, h, fn) { var c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); var t = new T.CanvasTexture(c); t.anisotropy = ANI; return t; }
+    function uScale(g, k) { var u = g.attributes.uv; for (var q = 0; q < u.count; q++) u.setX(q, u.getX(q) * k); return g; }
+    function rep(t) { t.wrapS = T.RepeatWrapping; t.wrapT = T.RepeatWrapping; return t; }
+    var lam = function (c, extra) { var m = new T.MeshLambertMaterial({ color: c }); if (extra) Object.keys(extra).forEach(function (k) { m[k] = extra[k]; }); return m; };
+    var keep = []; // todo lo que hay que soltar al final
+    function add(g, m) { var me = new T.Mesh(g, m); me.matrixAutoUpdate = false; me.updateMatrix(); scene.add(me); keep.push(g, m); return me; }
+
+    // ---- el cielo y el horizonte (fijos desde el principio) ----
+    var skyG = new T.SphereGeometry(1600, 24, 12); var skyC = [];
+    var cTop = new T.Color('#2f6db8'); var cMid = new T.Color('#86b4e0'); var cHor = new T.Color('#e8e2d2');
+    for (i = 0; i < skyG.attributes.position.count; i++) {
+      var yy = skyG.attributes.position.getY(i) / 1600; var c1 = new T.Color();
+      if (yy > 0.25) c1.copy(cMid).lerp(cTop, Math.min(1, (yy - 0.25) / 0.6)); else c1.copy(cHor).lerp(cMid, Math.max(0, yy) / 0.25);
+      skyC.push(c1.r, c1.g, c1.b);
+    }
+    skyG.setAttribute('color', new T.Float32BufferAttribute(skyC, 3));
+    add(skyG, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false }));
+    var horT = cnv(2048, 256, function (x, w, h) {
+      var r1 = rnd(7); x.clearRect(0, 0, w, h);
+      x.fillStyle = '#9fb1c4'; x.beginPath(); x.moveTo(0, h); for (var q = 0; q <= w; q += 16) x.lineTo(q, h * 0.42 + Math.sin(q * 0.006) * 30 + Math.sin(q * 0.019) * 14); x.lineTo(w, h); x.fill(); // los cerros de lejos
+      x.fillStyle = '#8a9cb0'; for (var b = 0; b < 140; b++) { var bx = r1() * w; var bw = 10 + r1() * 26; var bh = 20 + r1() * r1() * 110; x.fillRect(bx, h * 0.86 - bh, bw, bh + 40); } // la ciudad
+      x.fillStyle = '#5d7058'; x.beginPath(); x.moveTo(0, h); for (q = 0; q <= w; q += 6) x.lineTo(q, h * 0.82 - r1() * 12); x.lineTo(w, h); x.fill(); // los árboles
+    });
+    horT.wrapS = T.RepeatWrapping; horT.repeat.x = 3;
+    var hor = add(new T.CylinderGeometry(1300, 1300, 260, 48, 1, true), new T.MeshBasicMaterial({ map: horT, transparent: true, side: T.BackSide, fog: false, depthWrite: false }));
+    hor.position.y = 100; hor.updateMatrix();
+    // el pasto
+    var grassT = rep(cnv(256, 256, function (x, w, h) { var r1 = rnd(3); x.fillStyle = '#4f7a3a'; x.fillRect(0, 0, w, h); for (var q = 0; q < 2500; q++) { x.fillStyle = r1() > 0.5 ? 'rgba(30,60,20,.25)' : 'rgba(150,190,100,.18)'; x.fillRect(r1() * w, r1() * h, 2, 2); } }));
+    grassT.repeat.set(220, 220);
+    var ground = add(new T.PlaneGeometry(3000, 3000), lam('#ffffff', { map: grassT })); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.06; ground.updateMatrix();
+
+    // ---- la pista ----
+    var asphC = document.createElement('canvas'); asphC.width = 256; asphC.height = 512; var asphT = rep(new T.CanvasTexture(asphC)); asphT.anisotropy = ANI;
+    var kerbC = document.createElement('canvas'); kerbC.width = 8; kerbC.height = 64; var kerbT = rep(new T.CanvasTexture(kerbC));
+    var pistaKey = '';
+    function pista(P, key) { // los colores de la pista de esta carrera (los mismos de la pantalla grande)
+      if (key === pistaKey) return; pistaKey = key;
+      var x = asphC.getContext('2d'); var w = 256; var h = 512; var r1 = rnd(11);
+      var gr = x.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, P.a[2]); gr.addColorStop(0.5, P.a[0]); gr.addColorStop(1, P.a[1]); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+      for (var q = 0; q < 9000; q++) { x.fillStyle = P.grano[q % 2]; x.fillRect(r1() * w, r1() * h, 1 + r1() * 1.5, 1 + r1() * 1.5); }
+      for (q = 0; q < 5; q++) { x.fillStyle = 'rgba(0,0,0,.10)'; x.fillRect(w * (0.1 + 0.2 * q) - 9, 0, 18, h); } // la huella de goma de cada carril
+      var lc = P.hoyos ? P.linea : 'rgba(255,255,255,.85)';
+      x.fillStyle = lc; for (var l = 1; l < 5; l++) x.fillRect(w * 0.2 * l - 2, 0, 4, h * 0.5); // los 5 carriles, a trazos
+      x.fillStyle = '#f2d23a'; x.fillRect(3, 0, 5, h); x.fillStyle = P.borde; x.fillRect(w - 8, 0, 5, h); // los bordes
+      if (P.hoyos) { for (q = 0; q < 6; q++) { x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(r1() * w, r1() * h, 6 + r1() * 6, 4 + r1() * 4, 0, 0, 7); x.fill(); } }
+      asphT.needsUpdate = true;
+      var k = kerbC.getContext('2d'); k.fillStyle = P.piano[0]; k.fillRect(0, 0, 8, 64); k.fillStyle = P.piano[1]; k.fillRect(0, 0, 8, 32); kerbT.needsUpdate = true;
+      edgeM.color.set(P.a[1]);
+    }
+    var edgeM = lam('#383a41');
+    add(ribbon(0, N, 1, function () { return [-HW, 0]; }, function () { return [HW, 0]; }, 24), lam('#ffffff', { map: asphT })); // los trazos: 12 m y 12 m
+    add(ribbon(0, N, 2, function () { return [HW, 0]; }, function () { return [WALL - 0.3, 0]; }, 24), edgeM);
+    add(ribbon(0, N, 2, function () { return [WALL - 0.3, 0.005]; }, function () { return [WALL, 0.005]; }, 24), lam('#f4f4f4')); // la línea blanca de 0,3 m pegada al muro
+    // el detalle del asfalto: grano y manchas de goma, que se repite cada 2 m (encima, multiplicando)
+    var detT = rep(cnv(128, 128, function (x, w, h) {
+      var r1 = rnd(21); x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h);
+      for (var q = 0; q < 2600; q++) { var g = 150 + Math.floor(r1() * 105); x.fillStyle = 'rgb(' + g + ',' + g + ',' + g + ')'; x.fillRect(r1() * w, r1() * h, 1 + r1() * 1.5, 1 + r1() * 1.5); }
+      for (q = 0; q < 7; q++) { x.fillStyle = 'rgba(0,0,0,.07)'; x.beginPath(); x.ellipse(r1() * w, r1() * h, 10 + r1() * 22, 6 + r1() * 12, r1() * 3, 0, 7); x.fill(); }
+    }));
+    add(uScale(ribbon(0, N, 1, function () { return [-HW, 0.004]; }, function () { return [WALL - 0.3, 0.004]; }, 2), (WALL - 0.3 + HW) / 2),
+      new T.MeshBasicMaterial({ map: detT, transparent: true, blending: T.MultiplyBlending, premultipliedAlpha: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }));
+    // el apron de adentro, gris claro, con 3° de peralte
+    add(ribbon(0, N, 2, function () { return [-HW - APW, 0.01]; }, function () { return [-HW, 0.0]; }, 10), lam('#b6b9be'));
+    // los pianos de adentro en las curvas
+    var runs = []; var on0 = -1; for (i = 0; i <= N; i++) { var cur = i < N && kr[i] > 0.5; if (cur && on0 < 0) on0 = i; if (!cur && on0 >= 0) { runs.push([on0, i - 1]); on0 = -1; } }
+    var kerbM = lam('#ffffff', { map: kerbT, polygonOffset: true, polygonOffsetFactor: -2 });
+    runs.forEach(function (r) { add(ribbon(r[0], r[1], 1, function () { return [-HW - 1.2, 0.03]; }, function () { return [-HW + 0.1, 0.03]; }, 6), kerbM); }); // 3 m por color
+    var inner = []; for (i = 0; i < N; i += 6) { var pi0 = at(i, -HW - APW - 22, 0); inner.push(new T.Vector2(pi0.x, -pi0.z)); }
+    var inG = new T.ShapeGeometry(new T.Shape(inner)); var inM = add(inG, lam('#43307a')); inM.rotation.x = -Math.PI / 2; inM.position.y = 0.01; inM.updateMatrix();
+    // la meta a cuadros y el pórtico
+    var chkT = rep(cnv(64, 64, function (x) { for (var a = 0; a < 8; a++) for (var b = 0; b < 8; b++) { x.fillStyle = (a + b) % 2 ? '#111' : '#f4f4f4'; x.fillRect(a * 8, b * 8, 8, 8); } }));
+    var chkG = ribbon(0, 3, 1, function () { return [-HW, 0.02]; }, function () { return [HW, 0.02]; }, 2); var uvs = chkG.attributes.uv; for (i = 0; i < uvs.count; i++) uvs.setX(i, uvs.getX(i) * 9);
+    add(chkG, lam('#ffffff', { map: chkT, polygonOffset: true, polygonOffsetFactor: -3 }));
+    var poleM = lam('#3a3d47');
+    [-HW - 1.5, WALL + 1.2].forEach(function (off) { var pp = at(0, off, 0); var pole = add(new T.BoxGeometry(0.5, 9, 0.5), poleM); pole.position.set(pp.x, pp.y + 4.5, pp.z); pole.updateMatrix(); });
+    var gA = at(0, -HW - 1.5, 0); var gAx = gA.x; var gAz = gA.z; var gB = at(0, WALL + 1.2, 0); var span = Math.hypot(gB.x - gAx, gB.z - gAz);
+    var beam = add(new T.BoxGeometry(span, 1.6, 0.6), lam('#ffffff', { map: chkT })); beam.position.set((gAx + gB.x) / 2, 8.4, (gAz + gB.z) / 2); beam.rotation.y = -Math.atan2(gB.z - gAz, gB.x - gAx); beam.updateMatrix();
+    // la calle de boxes en la recta de la meta: pared de 1 m, su asfalto y conos a la entrada y a la salida
+    var PIT = -HW - APW - 2; var pA = Math.round(0.905 * N); var pB = Math.round(0.095 * N) + N;
+    add(ribbon(pA, pB, 2, function () { return [PIT, 1]; }, function () { return [PIT, 0]; }, 6), lam('#d9d6cf', { side: T.DoubleSide }));
+    add(ribbon(pA, pB, 2, function () { return [PIT - 0.4, 1]; }, function () { return [PIT, 1]; }, 6), lam('#c8c4bb'));
+    add(ribbon(pA - 25, pB + 25, 2, function () { return [PIT - 11, 0.012]; }, function () { return [-HW - APW, 0.012]; }, 10), lam('#5a5c61'));
+    var coneL = [];
+    [[0.885, 0.905, 1], [1.115, 1.095, 1]].forEach(function (seg) { // una fila en diagonal, del apron a la pared
+      for (var c = 0; c <= 8; c++) { var t = c / 8; var ci = Math.round((seg[0] + (seg[1] - seg[0]) * t) * N); var cp = at(ci, -HW - APW - 2 * t + 0.3, 0); coneL.push(new T.ConeGeometry(0.18, 0.55, 8).translate(cp.x, cp.y + 0.27, cp.z)); }
+    });
+    add(mergeAll(coneL), lam('#ff6a1a'));
+
+    // ---- el muro SAFER, la reja y las tribunas con gente ----
+    var wallT = rep(cnv(64, 64, function (x) { x.fillStyle = '#eef0f3'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#2f5fb8'; x.fillRect(0, 40, 64, 7); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(62, 0, 2, 64); }));
+    var wg = ribbon(0, N, 1, function () { return [WALL, 1.15]; }, function () { return [WALL, 0]; }, 6); // una junta cada 6 m var wu = wg.attributes.uv; for (i = 0; i < wu.count; i++) { var vv = wu.getY(i); wu.setXY(i, vv, i % 2 ? 0 : 1); }
+    add(wg, lam('#ffffff', { map: wallT, side: T.DoubleSide }));
+    add(ribbon(0, N, 2, function () { return [WALL, 1.15]; }, function () { return [WALL + 0.9, 1.15]; }, 4), lam('#c8ccd2'));
+    var fenceT = rep(cnv(256, 64, function (x) { var r1 = rnd(9); x.clearRect(0, 0, 256, 64); x.strokeStyle = 'rgba(40,44,52,.45)'; x.lineWidth = 1.5; x.beginPath(); for (var q = -64; q < 320; q += 10 + r1() * 8) { x.moveTo(q, 0); x.lineTo(q + 64, 64); x.moveTo(q, 64); x.lineTo(q + 64, 0); } x.stroke(); x.fillStyle = '#3a3d47'; x.fillRect(0, 0, 256, 3); })); // la malla, irregular, cada 6 m
+    var fg = ribbon(0, N, 2, function () { return [WALL + 0.8, 5.2]; }, function () { return [WALL + 0.8, 1.15]; }, 6); var fu = fg.attributes.uv; for (i = 0; i < fu.count; i++) { fu.setXY(i, fu.getY(i), i % 2 ? 0 : 1); }
+    add(fg, new T.MeshBasicMaterial({ map: fenceT, transparent: true, side: T.DoubleSide, depthWrite: false }));
+    // los postes de la reja cada 7 m ±30 % y, encima del muro, paneles de 2 m en grupos (nada que se repita parejo)
+    var rP = rnd(13); var postL = []; var panL = []; var acc0 = 0; var nextPost = 7; var nextPan = 4; var inGroup = 0; var prev0 = null;
+    var PANC = [[0.45, 0.31, 0.78], [0.85, 0.15, 0.2], [0.96, 0.75, 0.35], [0.12, 0.13, 0.17], [0.95, 0.95, 0.96]];
+    for (i = 0; i <= N; i++) {
+      var w0 = at(i, WALL + 0.85, 0); var wx = w0.x; var wy = w0.y; var wz = w0.z;
+      if (prev0) acc0 += Math.hypot(wx - prev0[0], wz - prev0[1]); prev0 = [wx, wz];
+      if (acc0 >= nextPost) { nextPost = acc0 + 7 * (0.7 + 0.6 * rP()); postL.push(new T.BoxGeometry(0.12, 4.2, 0.12).translate(wx, wy + 3.2, wz)); }
+      if (acc0 >= nextPan) {
+        if (inGroup <= 0) { if (rP() < 0.5) { nextPan = acc0 + 8 + rP() * 14; inGroup = 5 + Math.floor(rP() * 8); continue; } inGroup = 5 + Math.floor(rP() * 8); }
+        inGroup--; nextPan = acc0 + 2.05; var ry2 = -Math.atan2(HZ[i % N], HX[i % N]); var pc = PANC[Math.floor(rP() * PANC.length)];
+        var pw = at(i, WALL + 0.45, 0); var pnl = new T.BoxGeometry(2, 0.85, 0.08).rotateY(ry2).translate(pw.x, pw.y + 1.6, pw.z).toNonIndexed();
+        var cl = []; for (var q = 0; q < pnl.attributes.position.count; q++) cl.push(pc[0], pc[1], pc[2]); pnl.setAttribute('color', new T.Float32BufferAttribute(cl, 3)); panL.push(pnl);
+      }
+    }
+    add(mergeAll(postL), poleM); add(mergeAll(panL, true), lam('#ffffff', { vertexColors: true }));
+    var mm = new T.Matrix4();
+
+    // las tribunas: secciones a lo largo de todo el óvalo, más altas en la recta de la meta
+    var ST0 = WALL + 4; var DEP = 0.85; var RISE = 0.5; var r2 = rnd(5);
+    var seatCols = [[0.18, 0.32, 0.72], [0.75, 0.16, 0.2], [0.45, 0.31, 0.78], [0.2, 0.22, 0.26]];
+    var people = []; // [x, y, z, rotY]
+    var standG = []; // todas las tribunas en una sola geometría (pocas llamadas a la tarjeta de video)
+    var sec = 0;
+    for (var f0 = 0.004; f0 < 0.99; f0 += 0.062) {
+      var a1 = Math.round(f0 * N); var a2 = Math.min(N - 1, Math.round((f0 + 0.055) * N)); var fm = (a1 + a2) / 2 / N;
+      var rows = fm < 0.13 || fm > 0.87 ? 18 : fm > 0.37 && fm < 0.63 ? 14 : 11;
+      var base = function () { return 1.6; };
+      var prof = [[ST0, -2]]; for (var r = 0; r < rows; r++) { prof.push([ST0 + r * DEP, (r + 1) * RISE]); prof.push([ST0 + (r + 1) * DEP, (r + 1) * RISE]); }
+      var topY = rows * RISE; var back = ST0 + rows * DEP; prof.push([back, topY + 4.2]); prof.push([back - 9, topY + 3.6]); prof.push([back - 9, topY + 2.8]);
+      var sc0 = seatCols[sec % seatCols.length];
+      for (r = 0; r < prof.length - 1; r++) {
+        var pa1 = prof[r]; var pb1 = prof[r + 1]; var tread = pa1[1] === pb1[1] && r > 0 && r < prof.length - 4;
+        var col0 = tread ? sc0 : r >= prof.length - 3 ? [0.3, 0.22, 0.55] : [0.62, 0.63, 0.66];
+        (function (pa, pb, cc) {
+          standG.push(ribbon(a1, a2, 3, function (ii) { return [pa[0], base(ii) + pa[1]]; }, function (ii) { return [pb[0], base(ii) + pb[1]]; }, 5, function () { return cc; }));
+        })(pa1, pb1, col0);
+      }
+      // la gente, fila por fila, cada 0,8 m (algunos asientos vacíos)
+      for (r = 0; r < rows; r++) {
+        var off = ST0 + (r + 0.5) * DEP; var acc = 0; var prev = null;
+        for (var ii2 = a1; ii2 <= a2; ii2++) {
+          var q0 = at(ii2, off, 0); var qx = q0.x; var qz = q0.z;
+          if (prev) acc += Math.hypot(qx - prev[0], qz - prev[1]); prev = [qx, qz];
+          while (acc > 0.8) { acc -= 0.8; if (r2() < 0.86) { var kk = ii2 % N; people.push(qx + (r2() - 0.5) * 0.2, q0.y + 1.6 + (r + 1) * RISE, qz, Math.atan2(HZ[kk], -HX[kk])); } }
+        }
+      }
+      sec++;
+    }
+    add(mergeAll(standG, true), lam('#ffffff', { vertexColors: true, side: T.DoubleSide }));
+    // la gente: un cuerpo y una cabeza en dos rectángulos, de cara a la pista, y algunos saltan
+    var pg = new T.BufferGeometry();
+    pg.setAttribute('position', new T.Float32BufferAttribute([-0.24, 0, 0, 0.24, 0, 0, 0.24, 0.62, 0, -0.24, 0.62, 0, -0.12, 0.64, 0, 0.12, 0.64, 0, 0.12, 0.9, 0, -0.12, 0.9, 0], 3));
+    pg.setAttribute('aHead', new T.Float32BufferAttribute([0, 0, 0, 0, 1, 1, 1, 1], 1)); pg.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+    var nP = people.length / 4; var aCol = new Float32Array(nP * 3); var aPh = new Float32Array(nP);
+    var CROWD = ['#e94a5a', '#f4bf5a', '#4fa3ff', '#2fb35a', '#9b5de5', '#ff8a3d', '#f2f2f2', '#ff5fa2', '#1d1f2a', '#7350c8'];
+    var crowd = new T.InstancedMesh(pg, null, nP); var e3 = new T.Euler(); var qn = new T.Quaternion(); var one = new T.Vector3(1, 1, 1); var pv = new T.Vector3();
+    for (i = 0; i < nP; i++) {
+      e3.set(0, people[i * 4 + 3], 0); qn.setFromEuler(e3); pv.set(people[i * 4], people[i * 4 + 1], people[i * 4 + 2]); mm.compose(pv, qn, one); crowd.setMatrixAt(i, mm);
+      var cc1 = new T.Color(CROWD[Math.floor(r2() * CROWD.length)]); aCol[i * 3] = cc1.r; aCol[i * 3 + 1] = cc1.g; aCol[i * 3 + 2] = cc1.b; aPh[i] = r2();
+    }
+    pg.setAttribute('aCol', new T.InstancedBufferAttribute(aCol, 3)); pg.setAttribute('aPh', new T.InstancedBufferAttribute(aPh, 1));
+    var crowdM = new T.ShaderMaterial({
+      uniforms: { uT: { value: 0 }, uFog: { value: FOG }, uNear: { value: 450 }, uFar: { value: 2200 } }, side: T.DoubleSide,
+      vertexShader: 'attribute float aHead; attribute vec3 aCol; attribute float aPh; uniform float uT; varying vec3 vC; varying float vD;\n' +
+        'void main(){ vec3 p = position; float j = pow(max(0.0, sin(uT * 7.0 + aPh * 6.283)), 6.0) * step(0.55, fract(aPh * 7.31)) * 0.28; p.y += j;\n' +
+        ' vec4 mv = modelViewMatrix * instanceMatrix * vec4(p, 1.0); vD = -mv.z;\n' +
+        ' vC = mix(aCol * (0.8 + 0.2 * fract(aPh * 3.7)), vec3(0.93, 0.76, 0.6) * (0.6 + 0.4 * fract(aPh * 13.1)), aHead); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform vec3 uFog; uniform float uNear; uniform float uFar; varying vec3 vC; varying float vD;\n' +
+        'void main(){ gl_FragColor = vec4(mix(vC, uFog, smoothstep(uNear, uFar, vD)), 1.0); }',
+    });
+    crowd.material = crowdM; crowd.frustumCulled = false; crowd.layers.set(2); scene.add(crowd); // la gente no sale en los espejos de los costados keep.push(pg, crowdM);
+    // las torres de luz, afuera de las tribunas
+    var towerL = []; var lampL = [];
+    var rT = rnd(17);
+    for (i = 0; i < 12; i++) { // cada 60 a 80 m, por fuera de las tribunas
+      var tp = at(Math.round((i + 0.3 + rT() * 0.4) * N / 12), ST0 + 22, 0);
+      towerL.push(new T.BoxGeometry(0.9, 42, 0.9).translate(tp.x, 21, tp.z));
+      lampL.push(new T.BoxGeometry(6, 3.2, 1).rotateY(Math.atan2(tp.x, tp.z)).translate(tp.x, 42, tp.z));
+    }
+    add(mergeAll(towerL), lam('#5b606b')); add(mergeAll(lampL), new T.MeshBasicMaterial({ color: '#fffbe8' }));
+    // los boxes en el centro, frente a la recta de la meta
+    var boxL = []; var doorL = [];
+    for (i = -6; i <= 6; i++) {
+      var bi = Math.round((i * 0.011 + 1) * N) % N; var ry = -Math.atan2(HZ[bi], HX[bi]); var bp = at(bi, PIT - 14, 0);
+      boxL.push(new T.BoxGeometry(9, 4.5, 6).rotateY(ry).translate(bp.x, 2.25, bp.z));
+      var dp = at(bi, PIT - 10.9, 0); doorL.push(new T.BoxGeometry(7, 3.4, 0.2).rotateY(ry).translate(dp.x, 1.7, dp.z));
+    }
+    add(mergeAll(boxL), lam('#e6e3dc')); add(mergeAll(doorL), lam('#2b2f3a'));
+
+    // ---- los autos: Fórmula 3 de pocos polígonos (adelante es -Z) ----
+    var carbonM = lam('#16171b'); var stripeM = lam('#f4f4f6'); var tyreM = lam('#0d0d0f'); var rimM = lam('#9a9ca3'); var haloM = lam('#22242a');
+    var shadowT = cnv(64, 64, function (x) { var g = x.createRadialGradient(32, 32, 4, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
+    var shadowM = new T.MeshBasicMaterial({ map: shadowT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+    function frustum(z0, z1, w0, h0, y0, w1, h1, y1) { // una caja que se angosta: de z0 (ancho w0, alto h0, centro y0) a z1
+      var v = [[-w0 / 2, y0 - h0 / 2, z0], [w0 / 2, y0 - h0 / 2, z0], [w0 / 2, y0 + h0 / 2, z0], [-w0 / 2, y0 + h0 / 2, z0], [-w1 / 2, y1 - h1 / 2, z1], [w1 / 2, y1 - h1 / 2, z1], [w1 / 2, y1 + h1 / 2, z1], [-w1 / 2, y1 + h1 / 2, z1]];
+      var f = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [3, 7, 6, 2], [0, 4, 7, 3], [1, 2, 6, 5]]; var pos = [];
+      f.forEach(function (q) { [[q[0], q[1], q[2]], [q[0], q[2], q[3]]].forEach(function (t) { t.forEach(function (k) { pos.push(v[k][0], v[k][1], v[k][2]); }); }); });
+      var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+    }
+    function box(w, h, d, x, y, z, rx) { var g = new T.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); g.translate(x, y, z); return g.toNonIndexed(); }
+    function merge(list) { // juntar las piezas de un mismo material en una sola geometría
+      var pos = []; var nor = [];
+      list.forEach(function (g) { var gg = g.index ? g.toNonIndexed() : g; if (!gg.attributes.normal) gg.computeVertexNormals(); Array.prototype.push.apply(pos, gg.attributes.position.array); Array.prototype.push.apply(nor, gg.attributes.normal.array); });
+      var m = new T.BufferGeometry(); m.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); m.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); return m;
+    }
+    function wheel(r, w, x, y, z) { var g = new T.CylinderGeometry(r, r, w, 18); g.rotateZ(Math.PI / 2); g.translate(x, y, z); return g; }
+    function rim(r, w, x, y, z) { var g = new T.CylinderGeometry(r * 0.62, r * 0.62, w + 0.02, 12); g.rotateZ(Math.PI / 2); g.translate(x, y, z); return g; }
+    var G = {
+      body: merge([frustum(-2.42, -0.42, 0.2, 0.13, 0.27, 0.5, 0.4, 0.38), box(0.74, 0.5, 0.95, 0, 0.37, 0.05), frustum(-0.25, 1.1, 0.42, 0.38, 0.3, 0.4, 0.2, 0.22).translate(0.56, 0, 0), frustum(-0.25, 1.1, 0.42, 0.38, 0.3, 0.4, 0.2, 0.22).translate(-0.56, 0, 0),
+        frustum(0.45, 1.65, 0.56, 0.5, 0.62, 0.26, 0.22, 0.42), box(1.7, 0.03, 0.17, 0, 0.2, -2.24, -0.25), box(0.94, 0.04, 0.3, 0, 0.93, 1.95, 0.15), box(0.2, 0.3, 0.34, 0, 0.9, 0.48)]),
+      carbon: merge([box(1.3, 0.05, 3.2, 0, 0.07, 0.25), box(1.76, 0.035, 0.42, 0, 0.11, -2.36), box(0.03, 0.2, 0.5, 0.88, 0.17, -2.34), box(0.03, 0.2, 0.5, -0.88, 0.17, -2.34),
+        box(0.03, 0.46, 0.5, 0.48, 0.78, 1.95), box(0.03, 0.46, 0.5, -0.48, 0.78, 1.95), box(0.04, 0.5, 0.1, 0, 0.62, 1.84), box(0.93, 0.03, 0.2, 0, 1.03, 2.03, 0.3),
+        box(0.62, 0.035, 0.04, 0.48, 0.34, -1.74, 0), box(0.62, 0.035, 0.04, -0.48, 0.34, -1.74, 0), box(0.62, 0.035, 0.04, 0.5, 0.24, -1.64), box(0.62, 0.035, 0.04, -0.5, 0.24, -1.64),
+        box(0.5, 0.035, 0.04, 0.55, 0.3, 1.22), box(0.5, 0.035, 0.04, -0.55, 0.3, 1.22), box(0.3, 0.12, 0.2, 0, 0.18, 1.85)]),
+      tyreR: merge([wheel(0.34, 0.38, 0.78, 0.34, 1.25), wheel(0.34, 0.38, -0.78, 0.34, 1.25)]), rimR: merge([rim(0.34, 0.38, 0.78, 0.34, 1.25), rim(0.34, 0.38, -0.78, 0.34, 1.25)]),
+      tyreF: merge([wheel(0.29, 0.28, 0, 0, 0)]), rimF: merge([rim(0.29, 0.28, 0, 0, 0)]),
+      halo: merge([new T.TorusGeometry(0.4, 0.02, 6, 20, Math.PI).rotateX(-Math.PI / 2).translate(0, 0.98, 0.02), box(0.05, 0.56, 0.04, 0, 0.78, -0.59, 0.76), box(0.04, 0.38, 0.04, 0.4, 0.85, 0.16, -0.82), box(0.04, 0.38, 0.04, -0.4, 0.85, 0.16, -0.82)]), // el pilar del medio, de 5 cm
+      stripe: frustum(-2.4, -0.45, 0.04, 0.01, 0.337, 0.08, 0.01, 0.583),
+      helmet: new T.SphereGeometry(0.15, 12, 8).translate(0, 0.8, 0.16),
+      shadow: new T.PlaneGeometry(2.3, 5.4).rotateX(-Math.PI / 2).translate(0, 0.02, 0.1),
+      mirror: merge([box(0.16, 0.08, 0.03, 0.55, 0.68, -0.32), box(0.16, 0.08, 0.03, -0.55, 0.68, -0.32), box(0.02, 0.12, 0.02, 0.5, 0.6, -0.3), box(0.02, 0.12, 0.02, -0.5, 0.6, -0.3)]),
+      sw: merge([new T.TorusGeometry(0.12, 0.016, 6, 20), box(0.2, 0.06, 0.03, 0, 0, 0), box(0.04, 0.1, 0.03, 0, -0.07, 0)]),
+    };
+    Object.keys(G).forEach(function (k) { keep.push(G[k]); });
+    function makeCar(own) {
+      var g = new T.Group(); g.matrixAutoUpdate = false; var bodyM = lam('#d8262d'); keep.push(bodyM);
+      var parts = [[G.body, bodyM], [G.carbon, carbonM], [G.tyreR, tyreM], [G.rimR, rimM], [G.halo, haloM], [G.mirror, carbonM], [G.stripe, stripeM]];
+      parts.push([G.helmet, bodyM, 3], [G.shadow, shadowM, 3]); // el casco y la sombra del propio auto solo se ven con la cámara de atrás (capa 3)
+      parts.forEach(function (pp) { var me = new T.Mesh(pp[0], pp[1]); g.add(me); if (own) me.layers.set(pp[2] || 1); });
+      var fw = []; [0.81, -0.81].forEach(function (x) { var w = new T.Group(); w.position.set(x, 0.29, -1.8); var t = new T.Mesh(G.tyreF, tyreM); var rr = new T.Mesh(G.rimF, rimM); w.add(t); w.add(rr); if (own) { t.layers.set(1); rr.layers.set(1); } g.add(w); fw.push(w); });
+      var sw = null; if (own) { sw = new T.Mesh(G.sw, carbonM); sw.position.set(0, 0.5, -0.42); sw.rotation.x = -0.3; sw.layers.set(1); g.add(sw); }
+      scene.add(g); return { g: g, m: bodyM, fw: fw, sw: sw };
+    }
+    var me = makeCar(true); var rivals = []; for (i = 0; i < 8; i++) { var rv = makeCar(false); rv.g.visible = false; rivals.push(rv); }
+    var cam = new T.PerspectiveCamera(42, GW / GH, 0.05, 3200); cam.layers.enable(1); cam.layers.enable(2); cam.rotation.order = 'YXZ'; cam.position.set(0, EYE, 0.1); cam.rotation.x = -1 * D2R; me.g.add(cam);
+    var mcam = new T.PerspectiveCamera(16, MW / MH, 0.5, 900); mcam.layers.enable(2); mcam.position.set(0, 0.95, 0.1); mcam.rotation.set(-0.02, Math.PI, 0); me.g.add(mcam); // el espejo del medio, mirando hacia atrás (solo los otros)
+    var lcam = new T.PerspectiveCamera(22, SW / SH, 0.3, 600); lcam.position.set(-0.55, 0.68, -0.3); lcam.rotation.set(-0.03, Math.PI - 12 * D2R, 0); me.g.add(lcam); // los espejos de los costados, girados 12° hacia afuera
+    var rcam = new T.PerspectiveCamera(22, SW / SH, 0.3, 600); rcam.position.set(0.55, 0.68, -0.3); rcam.rotation.set(-0.03, Math.PI + 12 * D2R, 0); me.g.add(rcam);
+
+    var bx = new T.Vector3(); var by = new T.Vector3(); var bz = new T.Vector3(); var up = new T.Vector3(0, 1, 0); var M4 = new T.Matrix4();
+    function place(car, fr, off, yaw, rollExtra) { // poner un auto en la pista: fr = fracción de la vuelta, off = metros a la derecha
+      var ii = ((fr % 1) + 1) % 1 * N; var k = Math.floor(ii) % N; var k2 = (k + 1) % N; var t = ii - Math.floor(ii);
+      var hx = HX[k] + (HX[k2] - HX[k]) * t; var hz = HZ[k] + (HZ[k2] - HZ[k]) * t; var hl = Math.hypot(hx, hz); hx /= hl; hz /= hl;
+      var cy0 = Math.cos(yaw); var sy0 = Math.sin(yaw); var fx = hx * cy0 - hz * sy0; var fz = hz * cy0 + hx * sy0; // el auto apunta un poco hacia donde dobla
+      var tb = TB[k] + (TB[k2] - TB[k]) * t; var b = Math.atan(tb) + (rollExtra || 0);
+      bx.set(-fz, 0, fx); by.copy(up); var cb = Math.cos(b); var sb = Math.sin(b);
+      var rx = bx.x * cb + up.x * sb; var ry = bx.y * cb + sb; var rz = bx.z * cb; var ux = -bx.x * sb; var uy = cb; var uz = -bx.z * sb;
+      bx.set(rx, ry, rz); by.set(ux, uy, uz); bz.set(-fx, 0, -fz);
+      var px = PX[k] + (PX[k2] - PX[k]) * t; var pz = PZ[k] + (PZ[k2] - PZ[k]) * t; var nx = -hz; var nz = hx;
+      var hy = off < -HW - APW ? 0 : off < -HW ? (off + HW + APW) * APT : Y0 + (Math.min(off, WALL) + HW) * tb;
+      M4.makeBasis(bx, by, bz); M4.setPosition(px + nx * off, hy, pz + nz * off);
+      car.g.matrix.copy(M4); car.g.matrixWorldNeedsUpdate = true;
+    }
+
+    R.compile(scene, cam); // los shaders, antes de la largada
+    var LANE = o.lane; var laneLat = o.laneLat;
+    var dyn = { t: 0, pitch: 0, fwd: 0, id: null }; var latS = {}; // el movimiento de la cabeza y el carril de cada rival (suavizado)
+    return {
+      canvas: cv, main: [0, 0, GW, GH], mirror: [0, GH, MW, MH], left: [MW, GH + MH - SH, SW, SH], right: [MW + SW, GH + MH - SH, SW, SH], trackM: TRACK_M,
+      // S = { d, lat, steer, v, th, br, id, cam, kick }: id = de quién es la vista (si cambia, es un corte limpio, como en la tele:
+      // el escenario ya está armado y no se arrastra nada de la toma anterior); cam = 'atras' para la cámara detrás del auto;
+      // kick = la hora en que el público llenó la batería (la cámara se va un poco hacia atrás por el empuje).
+      // others = [{ horse, d, lat? }], hs = los caballos (color), M = meta, V = vueltas, P = la pista
+      render: function (S, others, hs, color, now, M, V, P, pk) {
+        pista(P, pk);
+        var id = S.id == null ? '' : String(S.id) + (S.cam || '');
+        if (id !== dyn.id) { dyn = { t: 0, pitch: 0, fwd: 0, id: id }; latS = {}; } // el corte
+        var dt = dyn.t ? Math.max(0, Math.min(0.1, (now - dyn.t) / 1000)) : 0; dyn.t = now; var ts = now / 1000;
+        var lapU = M / V;
+        var fMe = S.d / lapU; me.m.color.set(color);
+        place(me, fMe, S.lat * LANE * HW, (S.steer || 0) * 0.05, 0);
+        me.fw.forEach(function (w) { w.rotation.y = -(S.steer || 0) * 0.12; }); // las ruedas: giro × 0,12 rad
+        if (me.sw) me.sw.rotation.z = -(S.steer || 0) * 0.5; // el volante: giro × 0,5 rad
+        // la cabeza del piloto (experto en simracing, 20 dic): ruido de 2 a 3 mm entre 18 y 25 Hz según v², cabeceo de 0,2° a
+        // 1,5 Hz, al frenar el morro baja 0,8° en 150 ms y la cabeza va 2 cm adelante, al acelerar sube 0,3°; en la curva la
+        // cabeza se inclina 1° hacia afuera y la mirada gira 4° hacia el ápice; el horizonte compensa el 30 % del peralte
+        var vv = Math.min(1, (S.v || 0) / 16); var br = S.br || 0; var th = S.th || 0;
+        var a = 1 - Math.exp(-dt / 0.05);
+        dyn.pitch += ((-0.8 * br + 0.3 * th * (1 - br)) * D2R - dyn.pitch) * a; dyn.fwd += (0.02 * br - dyn.fwd) * a;
+        var ka0 = S.kick ? (now - S.kick) / 1000 : 9; var kick = ka0 >= 0 && ka0 < 1.2 ? Math.sin(Math.min(1, ka0 / 0.12) * Math.PI / 2) * Math.exp(-ka0 / 0.35) : 0; // el empuje de la batería
+        var ki = Math.floor(((fMe % 1) + 1) % 1 * N) % N; var kk = K[ki]; var bank = Math.atan(TB[ki]);
+        var noise = 0.0025 * vv * vv * (0.6 * Math.sin(2 * Math.PI * 19 * ts) + 0.4 * Math.sin(2 * Math.PI * 23.7 * ts + 1.3));
+        if (S.cam === 'atras') cam.layers.enable(3); else cam.layers.disable(3);
+        if (S.cam === 'atras') { // la cámara de atrás (la del que ataca, en la pantalla grande)
+          cam.fov = 50; cam.position.set(0, 1.9 + noise, 6.2 + kick * 0.3); cam.rotation.set(-7 * D2R, 2 * D2R * kk, -0.5 * bank);
+        } else {
+          cam.fov = 42; cam.position.set(0, EYE + noise, 0.1 - dyn.fwd + kick * 0.05);
+          cam.rotation.set(-1 * D2R + 0.2 * D2R * Math.sin(2 * Math.PI * 1.5 * ts) + dyn.pitch + kick * 0.6 * D2R, 4 * D2R * kk, -(0.3 * bank + 1 * D2R * kk));
+        }
+        cam.updateProjectionMatrix();
+        // los rivales: el carril que da la pista (o el suyo de siempre); al cambiar de carril se mueven en un segundo, girando un poco
+        var used = 0; var ka = 1 - Math.exp(-dt / 0.3);
+        others.forEach(function (q) {
+          if (used >= rivals.length) return; var c = rivals[used++]; var h = null; for (var b = 0; b < hs.length; b++) if (hs[b].horse === q.horse) h = hs[b];
+          var tgt = (q.lat != null ? q.lat : laneLat(q.horse)) * LANE * HW; var cur = latS[q.horse]; if (cur == null || !dt) cur = tgt;
+          var nx = cur + (tgt - cur) * ka; var vl = dt ? (nx - cur) / dt : 0; latS[q.horse] = nx;
+          var yaw = Math.max(-4 * D2R, Math.min(4 * D2R, vl * 0.03));
+          c.g.visible = true; c.m.color.set(h ? h.color : '#cccccc'); place(c, q.d / lapU, nx, yaw, 0);
+        });
+        for (var u = used; u < rivals.length; u++) rivals[u].g.visible = false;
+        crowdM.uniforms.uT.value = (now % 100000) / 1000;
+        scene.updateMatrixWorld();
+        R.setScissorTest(true);
+        R.setViewport(0, MH, GW, GH); R.setScissor(0, MH, GW, GH); R.render(scene, cam);
+        if (S.cam !== 'atras') {
+          R.setViewport(0, 0, MW, MH); R.setScissor(0, 0, MW, MH); R.render(scene, mcam);
+          R.setViewport(MW, 0, SW, SH); R.setScissor(MW, 0, SW, SH); R.render(scene, lcam);
+          R.setViewport(MW + SW, 0, SW, SH); R.setScissor(MW + SW, 0, SW, SH); R.render(scene, rcam);
+        }
+        R.setScissorTest(false);
+        return cv;
+      },
+      dispose: function () { keep.forEach(function (x) { try { x.dispose(); } catch (e) { /* sigue */ } }); R.dispose(); },
+      info: function () { return { people: nP, calls: R.info.render.calls, tris: R.info.render.triangles }; },
+    };
+  }
+  window.GP3D = { create: create };
+})();
