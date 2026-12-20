@@ -10,7 +10,7 @@
   // Grand Prix (Cote por Code 0, 20 dic: «al momento de llamarlos al escenario y de mostrar… las tablas de posiciones, sí
   // [nombre completo], pero en los autos o en los GC, cuando ellos están participando, solamente su nombre»): sin apellidos.
   // 1 o 2 palabras: la primera; 3 o más: las dos primeras («JOSÉ MIGUEL DÍAZ» → «JOSÉ MIGUEL»)
-  const soloNombre = (n) => { const w = String(n || '').trim().split(/\s+/).filter(Boolean); return w.length >= 3 ? `${w[0]} ${w[1]}` : w[0] || ''; };
+  const soloNombre = (n) => { const w = String(n || '').trim().split(/\s+/).filter(Boolean); return w[0] || ''; };
   const dec = (n) => String(Math.round((n || 0) * 10) / 10).replace('.', ',');
   const raceName = (st, n) => { const r = n || st.race; return r && r === st.races ? 'La final' : `Carrera ${r} de ${st.races}`; };
   const VCOLOR = { kennedy: '#7350c8', frida: '#e0338f', tobalaba: '#e5413a' };
