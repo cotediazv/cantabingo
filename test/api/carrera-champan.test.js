@@ -35,3 +35,9 @@ test('carrera clásica: la tele muestra los puntos y las estrellas de cada equip
   const srv = fs.readFileSync(path.join(__dirname, '../../carrera.js'), 'utf8');
   assert.match(srv, /const on = onlineSet\(\); const act = \{\}/, 'la barra y el turbo se dividen solo entre los conectados');
 });
+
+test('carrera clásica: la tele nunca dibuja un auto adelante de donde va de verdad ni en la meta antes de llegar (Cote, 20 dic: carrera 2)', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  assert.match(ui, /want = err < 0 \? 0 :/, 'si la tele va adelante del servidor, espera');
+  assert.match(ui, /const capP = run \? \(s\.sd >= M \? M : Math\.min\(M - 0\.5, est \+ 2\)\) : M;/, 'a lo más 2 toques adelante y en la meta solo cuando llegó');
+});

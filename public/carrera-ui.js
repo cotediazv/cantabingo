@@ -563,9 +563,13 @@
         // la velocidad que se ve: la del servidor más una corrección suave de la diferencia; nunca hacia atrás, y corriendo,
         // entre la mitad y 1,5 veces su velocidad real (Code 0, 13 dic: pasaban de casi quietos a 3,5 veces la velocidad)
         let want = Math.max(0, vel + err * (run ? 0.8 : 3));
-        if (run && vel > 0) want = Math.max(vel * 0.5, Math.min(vel * 1.5, want));
+        if (run && vel > 0) want = err < 0 ? 0 : Math.max(vel * 0.5, Math.min(vel * 1.5, want)); // si la tele ya va adelante del servidor, espera (no sigue a media velocidad)
         s.u += (want - s.u) * Math.min(1, dt * (run ? 2.2 : 6));
-        const np = Math.min(M, s.p + Math.max(0, s.u) * dt);
+        // La tele nunca dibuja un auto más adelante de donde va de verdad (Cote, 20 dic: «Ellos venían en la curva y yo recién ahí pasé la
+        // meta», y el servidor lo tenía 16 antes de la meta: la tele lo adelantaba): a lo más 2 toques por delante, y en la meta solo
+        // cuando el servidor dice que llegó. Nunca hacia atrás.
+        const capP = run ? (s.sd >= M ? M : Math.min(M - 0.5, est + 2)) : M;
+        const np = Math.max(s.p, Math.min(capP, Math.min(M, s.p + Math.max(0, s.u) * dt)));
         if (!run && np >= est - 0.02) { if (s.p !== est && est >= s.p) { s.p = est; moving = true; } s.u = 0; continue; }
         if (np !== s.p) moving = true;
         s.p = np;
