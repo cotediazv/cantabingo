@@ -563,12 +563,12 @@
         // la velocidad que se ve: la del servidor más una corrección suave de la diferencia; nunca hacia atrás, y corriendo,
         // entre la mitad y 1,5 veces su velocidad real (Code 0, 13 dic: pasaban de casi quietos a 3,5 veces la velocidad)
         let want = Math.max(0, vel + err * (run ? 0.8 : 3));
-        if (run && vel > 0) want = err < 0 ? 0 : Math.max(vel * 0.5, Math.min(vel * 1.5, want)); // si la tele ya va adelante del servidor, espera (no sigue a media velocidad)
+        if (run && vel > 0) want = err < 0 ? Math.min(vel * 1.5, want) : Math.max(vel * 0.5, Math.min(vel * 1.5, want)); // si la tele ya va adelante del servidor, frena de a poco (sin el piso de media velocidad y sin parar en seco: consejo, 20 dic)
         s.u += (want - s.u) * Math.min(1, dt * (run ? 2.2 : 6));
         // La tele nunca dibuja un auto más adelante de donde va de verdad (Cote, 20 dic: «Ellos venían en la curva y yo recién ahí pasé la
         // meta», y el servidor lo tenía 16 antes de la meta: la tele lo adelantaba): a lo más 2 toques por delante, y en la meta solo
         // cuando el servidor dice que llegó. Nunca hacia atrás.
-        const capP = run ? (s.sd >= M ? M : Math.min(M - 0.5, est + 2)) : M;
+        const capP = run ? (s.sd >= M ? M : Math.min(M - 0.5, est + (est >= M - 30 ? 2 : Math.max(2, vel * 0.3)))) : M; // estricto solo cerca de la meta; en el resto, 0,3 s de holgura para que no ande a tirones
         const np = Math.max(s.p, Math.min(capP, Math.min(M, s.p + Math.max(0, s.u) * dt)));
         if (!run && np >= est - 0.02) { if (s.p !== est && est >= s.p) { s.p = est; moving = true; } s.u = 0; continue; }
         if (np !== s.p) moving = true;
@@ -597,7 +597,7 @@
       fctx.clearRect(0, 0, g.W, g.H);
       if (tbMode(st)) return paintTb(goal, dt); // true mientras los autos se acomodan
       const list = st.horses.filter((h) => goal[h.horse] != null);
-      const leadH = st.phase === 'race' && list.length ? list.slice().sort((a, b) => b.d - a.d)[0].horse : null;
+      const leadH = st.phase === 'race' && list.length ? list.slice().sort(byPos)[0].horse : null;
       const M = meta(); const V = laps();
       const wpx = (g.gp ? Math.min(g.lw * 0.8, ((1.5 * lapLen(laneRect(g, 2)) * V) / M) * (26 / 66)) : g.lw * (mode === 'phone' || mode === 'mini' ? 0.85 : 0.72)) * (26 / 32); // el dibujo mide 32 de ancho con las ruedas (no 26): así el auto real ocupa ~0,8 del carril y le sobra espacio a los dos lados (consejo, 20 dic) // el auto cabe en su carril y le sobra un poco (Cote por Duet, 20 dic) // Grand Prix: el auto, 8 décimos de su carril (le sobra un poco de cada lado; Cote por Duet, 20 dic) // 19 dic (Cote por Duet: «los autos deberían ser un pelito más chiquititos… y la pista un poquito más ancha», «pero se tienen que apreciar bien»): con la pista 15 % más ancha, el auto queda casi del mismo porte y con espacio para pasar por al lado // más grandes en el GC y el tablero (Cote, 14 dic: «los autos… no se están viendo claros»)
       const racing = !!run && st.phase === 'race'; // solo mientras corren (no en la cuenta regresiva)
@@ -968,9 +968,11 @@
     return resultLines(st).find((x) => x.startsWith('Queda fuera')) || '';
   };
   // En qué lugar va cada caballo ahora
+  // El orden en carrera: los que ya cruzaron la meta, por orden de llegada; los demás, por distancia (consejo, 20 dic)
+  const byPos = (a, b) => ((b.fin ? 1 : 0) - (a.fin ? 1 : 0)) || ((a.fin || 0) - (b.fin || 0)) || (b.d - a.d);
   const ranks = (st) => {
     const r = {};
-    if (st.phase === 'race') st.horses.filter((h) => !h.out).slice().sort((a, b) => b.d - a.d).forEach((h, i) => { r[h.horse] = i + 1; });
+    if (st.phase === 'race') st.horses.filter((h) => !h.out).slice().sort(byPos).forEach((h, i) => { r[h.horse] = i + 1; });
     else if ((st.phase === 'result' || st.phase === 'done') && st.last) st.last.order.forEach((o, i) => { r[o.horse] = i + 1; });
     return r;
   };
@@ -1092,7 +1094,7 @@
     const lis = w.querySelectorAll('li, small, .cr-premio'); lis.forEach((li) => { li.style.fontSize = ''; });
     for (let i = 0; i < 12 && m.scrollHeight > m.clientHeight + 1; i += 1) {
       const k = Math.max(0.8, m.clientHeight / m.scrollHeight);
-      lis.forEach((li) => { li.style.fontSize = `${Math.max(7, parseFloat(getComputedStyle(li).fontSize) * k * 0.98)}px`; });
+      lis.forEach((li) => { li.style.fontSize = `${Math.max(Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.012), parseFloat(getComputedStyle(li).fontSize) * k * 0.98)}px`; });
     }
   };
   // Las tarjetas de los equipos no se meten debajo de los logos ni del QR de abajo (revisión del 19 dic: en la presentación,
@@ -1138,7 +1140,7 @@
   // Lo que gana cada equipo en la carrera: «+400 puntos · ⭐ 2» y, al de más estrellas, su bono aparte (consejo, 20 dic)
   const ganaHTML = (st, l, x, i) => {
     const gp = !!(st.cfg && st.cfg.modo === 'gp'); const sb = l.stars || {}; const b = (sb.teams || []).indexOf(x.horse) >= 0 ? sb.bono || 0 : 0;
-    return `<b>+${(l.row || [])[i] || 0} puntos</b>${gp ? '' : ` · ⭐ ${x.stars || 0}${b ? ` · <b>+${b}</b> por más estrellas` : ''}`}`;
+    return `<b>+${(l.row || [])[i] || 0} puntos</b>${gp ? '' : ` · ⭐ ${x.stars || 0}${b ? ` · <b>+${b}</b> al equipo por más estrellas` : ''}`}`;
   };
   const rpodHTML = (st, l) => {
     const o = l.order; const w = o[0] || {};
@@ -1739,8 +1741,8 @@
         const w = st.last.order[0]; const xo = st.last.out != null && !st.last.final ? st.last.order.find((o) => o.horse === st.last.out) : null;
         over = `<div class="cr-res cr-res2${xo ? '' : ' uno'}"><div class="cr-card win" style="--c:${w.color}"><small>Gana</small><b>${esc(w.hname)}</b><span>${esc(w.name)}</span></div>${xo ? `<div class="cr-card fuera" style="--c:${xo.color}"><small>Queda fuera</small><b>${esc(xo.hname)}</b><span>${esc(xo.name)}</span></div>` : ''}</div>`; } else if (st.phase === 'done' && st.champion) over = towerOn(st) ? '<div class="cr-twsp"></div>' : doneHTML(st, false); // la final del público corriendo: la torre a la izquierda y el centro libre
       const alive = st.horses.filter((h) => !h.out); // el eliminado ya no sale (Cote: «hay que quitar al jugador que ya no está»)
-      const cards = alive.length && !over ? `<div class="cr-riders n${alive.length}">${alive.map((h) => cardHTML(st, h, rk[h.horse], false)).join('')}</div>` : '';
-      const how = lobby ? lamina() : '';
+      const cards = alive.length && !over && !lobby ? `<div class="cr-riders n${alive.length}">${alive.map((h) => cardHTML(st, h, rk[h.horse], false)).join('')}</div>` : '';
+      const how = lobby ? lamina() : ''; // en la presentación va sola, sin las tarjetas debajo: así se lee de lejos (consejo, 20 dic: con las tarjetas quedaba en unos 5 px)
       const html = `${head}<div class="cr-mid">${how}${cards}${over}</div><div class="cr-ft"><p class="cr-say" data-say>${esc(sayOf(st))}</p>${lobby ? '' : qrBox()}</div>`;
       const key = `${st.phase}:${st.race}:${left != null}:${st.horses.map((h) => `${h.name}${h.out}${h.turbo}${st.run && st.run.last === h.horse}${st.phase === 'bets' || st.phase === 'lobby' ? h.nb : ''}`).join()}:${over}`;
       if (key !== shell) { shell = key; inf.innerHTML = html; patchTb(inf, st, 5); fitNames(inf); fitSay(inf.querySelector('[data-say]')); fitBox(inf); fitHow(inf); fitRiders(inf); } else {
@@ -1881,7 +1883,7 @@
         body = `<div class="cr-now"><small>${esc(raceName(st))} · equipos repartidos por la Sala${left != null ? ` · <span data-crleft>${mmss(left)}</span>` : ''} · larga cuando quieras</small><b>${nf(st.inTeams)} ${st.inTeams === 1 ? 'persona apoyando' : 'personas apoyando'}</b><span>${rowTxt(st.row) ? `Puntos de esta carrera: ${esc(rowTxt(st.row))} para cada persona del equipo` : 'Esta carrera no da puntos: el público gana puntos solo con el podio final (400 · 250 · 100)'}</span></div>
           ${list((h) => (h.out ? '<i>Fuera</i>' : `<i>lo apoyan ${nf(h.nb)}${h.lar ? ` · larga ${h.lar}.º` : ''}</i>`))}`;
       } else if (st.phase === 'race' && st.run) {
-        const order = alive.slice().sort((a, b) => b.d - a.d);
+        const order = alive.slice().sort(byPos);
         const ms = st.run.start - snow();
         const pct = Math.round((st.run.lead / (st.meta || 400)) * 100);
         const nv = Math.max(1, Math.round((st.cfg && st.cfg.vueltas) || 1));
@@ -2684,7 +2686,7 @@
         const mineWas = me.lastTeam != null ? st.last.order.findIndex((o) => o.horse === me.lastTeam) : -1;
         body = `<div class="pvote-win" style="--c:${w.color}">🏆 Gana ${esc(w.hname)}<small>${esc(w.name)}</small></div>
           ${me.won - (me.starBono || 0) > 0 ? `<div class="pep-res ok">🎉 ¡Tu equipo salió ${mineWas >= 0 ? `${mineWas + 1}.º` : 'en los puntos'}: +${nf(me.won - (me.starBono || 0))} puntos!</div>` : me.played && !me.starBono ? (st.last.row && st.last.row.some((x) => x > 0) ? '<div class="pep-res no">Tu equipo no sumó en esta carrera: no pierdes puntos</div>' : '<div class="pep-res">Esta carrera no da puntos: se ganan con el podio final (1º 400, 2º 250, 3º 100)</div>') : ''}
-          ${me.stars || me.starBono ? `<div class="pep-res ok">⭐ Mandaste ${nf(me.stars || 0)} ${me.stars === 1 ? 'estrella' : 'estrellas'}${me.starBono ? ` · tu equipo mandó más estrellas: +${nf(me.starBono)} puntos` : ''}</div>` : ''}
+          ${me.stars || me.starBono ? `<div class="pep-res ok">${me.stars ? `⭐ Mandaste ${nf(me.stars)} ${me.stars === 1 ? 'estrella' : 'estrellas'}` : ''}${me.starBono ? `${me.stars ? ' · ' : '⭐ '}Tu equipo fue el que mandó más estrellas: +${nf(me.starBono)} puntos para cada persona del equipo` : ''}</div>` : ''}
           ${out ? `<p class="pep-last">Queda fuera ${esc(out.hname)} (${esc(out.name)})</p>` : ''}
           ${team ? `<p class="pvote-ask">Para ${next}<b>Sigues en tu equipo</b></p>${myTeamHTML(team)}` : `<p class="pvote-wait">${me.lost ? `Tu equipo quedó fuera: al abrir ${next}, la Sala te asigna otro equipo` : `Al abrir ${next}, la Sala te asigna un equipo`}</p>`}`;
       } else if (st.phase === 'done' && st.reveal === 'podio') {
@@ -2700,7 +2702,7 @@
       } else if (st.phase === 'done') {
         body = `<div class="pvote-win">🏆 ${st.champion ? esc(st.champion.name) : 'Fin del juego'}<small>${st.champion ? `Piloto campeón con el ${esc(st.champion.hname)}` : ''}</small></div>
           ${me.best ? '<div class="pep-res ok">🎉 ¡Ganaste! Eres la persona del público con más puntos</div>' : me.played ? `<div class="pep-res">Terminaste con ${nf(me.pts)} puntos${me.pos ? ` · puesto ${me.pos} de ${me.of}` : ''}</div>` : ''}
-          ${st.reveal === 'podio' && (me.stars || me.starBono) ? `<div class="pep-res ok">⭐ En la final mandaste ${nf(me.stars || 0)} ${me.stars === 1 ? 'estrella' : 'estrellas'}${me.starBono ? ` · tu equipo mandó más estrellas: +${nf(me.starBono)} puntos` : ''}</div>` : ''}
+          ${st.reveal === 'podio' && (me.stars || me.starBono) ? `<div class="pep-res ok">${me.stars ? `⭐ En la final mandaste ${nf(me.stars)} ${me.stars === 1 ? 'estrella' : 'estrellas'}` : ''}${me.starBono ? `${me.stars ? ' · ' : '⭐ '}Tu equipo fue el que mandó más estrellas: +${nf(me.starBono)} puntos para cada persona del equipo` : ''}</div>` : ''}
           ${st.best ? `<p class="pep-last">Ganador del público: <b>${esc(st.best.name)}</b> · ${nf(st.best.pts)} puntos${st.best.why ? `<br><small>${esc(st.best.why)}</small>` : ''}</p>` : ''}
           ${st.top.length ? `<h3 class="pep-h">Puntos del público</h3><ol class="cr-top10">${st.top.map((p) => `<li><b>${esc(p.name)}</b><span>${nf(p.pts)}</span></li>`).join('')}</ol>` : ''}`;
       }

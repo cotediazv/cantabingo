@@ -46,3 +46,4 @@
   4. Tercer dique (el consejo, una sola vez al final): cada asesor revisa los puntos de su área.
   5. Cuarto dique (Code 0): confirma que la entrega cubre todos los puntos de la lista y anota en el Registro quién verificó cada uno.
   6. Entrega a Cote: punto por punto, «hecho», «falta» o «decide Cote», con quién lo verificó. Ningún punto se da por hecho sin su prueba.
+- Los expertos responden por el juego completo (Cote por Duet, 20 dic): los expertos del consejo «están a cargo de hacer el juego completo». No revisan solo una parte, como la vista a bordo: responden por todo el Grand Prix, es decir, tele, celular del piloto, celular del público, OBS, panel y sonido. Vale para el Grand Prix y para todo juego que venga: cada asesor revisa el juego entero en todas sus pantallas, no solo lo que cambió.

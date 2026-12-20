@@ -4920,3 +4920,7 @@ body.cr-on #cr .cr-rpod { padding-bottom: calc(var(--cr-ib, 0px) + 9vh); }
 .cr-podio .cr-step .cr-who .cr-gana { font-size: 2.4vh; white-space: normal; } .cr-podio .cr-step .cr-who .cr-gana b { display: inline; font-size: 1.2em; color: #ffe08a; text-shadow: none; }
 .cr-elim > .cr-gana { display: block; font-style: normal; font-size: 3.4vh; margin-top: 1.6vh; color: #fff; } .cr-elim > .cr-gana b { display: inline; margin: 0; font-size: 1em; line-height: 1; color: #ffe08a; text-shadow: none; font-family: inherit; }
 .cgl-st .cgl-who .cgl-gana b { display: inline; font-size: 1em; color: #ffe08a; text-transform: none; font-family: inherit; }
+/* «Estrella por <nombre>» va como franja en la parte de ABAJO de la tarjeta, no arriba: así se siguen viendo el equipo, el
+   puesto y el nombre del piloto (consejo, 20 dic: en el GC tapaba a «GONZALO CASTRO SEPÚLVEDA», y en la tele el equipo y el
+   puesto). Fuera de la tarjeta no se puede: la esquina cortada de la tarjeta la recorta. Dura 2,5 s. */
+.cr-rc .cr-star { top: auto; bottom: 0; }

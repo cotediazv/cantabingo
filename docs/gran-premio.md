@@ -2,6 +2,19 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Modo clásico: el ganador equivocado de la carrera 2 y lo que pidió el consejo (20 dic)
+
+Cote (por Duet): «Quise soltar un poco y para que se acercaran un poco los de atrás, pero igual gané con harta ventaja. Ellos venían en la curva y yo recién ahí pasé la meta» y «pasa el auto amarillo y de repente el rojo que iba cuarto pasó tercero».
+
+- Causa: la tele dibujaba los autos más adelante de donde los tenía el servidor (seguía a media velocidad aunque ya fuera adelante). Con el servidor en 734 de 750, la tele lo mostraba en la meta. El puntaje del servidor estaba bien. Lo que se veía no.
+- La tele nunca dibuja un auto en la meta antes de que el servidor diga que llegó. Si va adelante, frena de a poco (sin parar en seco). Cerca de la meta (últimos 30 toques) va a lo más 2 toques adelante; en el resto, 0,3 s de holgura para que no ande a tirones (`frame` en `public/carrera-ui.js`). Medido: a lo más unos 3 toques de diferencia con el servidor. Con avisos cada 250 ms la velocidad dibujada queda tan pareja como antes.
+- Orden en carrera: los que ya cruzaron la meta van por orden de llegada; los demás, por distancia (`byPos`; el servidor manda `fin` de cada auto). Antes la tarjeta podía decir «1.º» a uno y el letrero al otro.
+- Si dos autos cruzan la meta en la misma revisión del servidor, va primero el que pasó más allá (`checkEnd` en `carrera.js`). Antes ganaba el equipo de número más bajo. Prueba en `test/api/carrera-meta.test.js`.
+- El relato anuncia cada vuelta: «Vuelta 2 de 3: Equipo Celeste adelante, lo sigue Equipo Amarillo». Antes quedaba «¡Largan en el orden en que llegaron!» hasta la última vuelta.
+- «Estrella por <nombre>» va en la parte de abajo de la tarjeta (2,5 s). Así se siguen viendo el equipo, el puesto y el nombre del piloto en la tele y en el GC.
+- Celular del público: si no mandó estrellas pero su equipo fue el que más mandó, dice «Tu equipo fue el que mandó más estrellas: +200 puntos para cada persona del equipo» (antes, «Mandaste 0 estrellas…»). En las tarjetas: «+200 al equipo por más estrellas».
+- La lámina «Así se juega» va sola en la presentación, sin las tarjetas de los equipos debajo, para que se lea de lejos (antes quedaba en unos 5 px).
+
 ## Modo clásico (de toques): las 7 fallas de Cote y el champán (20 dic, publicado)
 
 Pedidos de Cote por Duet (20 dic, después de probar la sala simulada de Frida): la cuenta 3, 2, 1 «no es fluido»; el ganador de la carrera 2; «No pueden haber equipos con favoritismo»; «¿Dónde está?» (los puntos de cada equipo); autos «en HD o por último… karting»; «la pista sigue teniendo las líneas malas»; «No sale la cantidad de estrellas»; y el champán: «tiene que aparecer fuegos artificiales y serpentinas y chaya».
