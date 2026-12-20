@@ -36,8 +36,8 @@ test('la cámara de iRacing: a ras de suelo, 42° de alto, el halo con su pilar 
   assert.match(g3, /0\.0025 \* vv \* vv/); assert.match(g3, /-\(0\.3 \* bank \+ 1 \* D2R \* kk\)/); // el temblor y el horizonte
 });
 
-test('la pista: 625 m por vuelta (el indicador y lo que se ve van iguales), 5 carriles de 2,6 m, peralte, todo armado antes de largar', () => {
-  assert.match(g3, /var TRACK_M = o\.trackM \|\| 625;/); assert.match(ui, /const GP_PISTA_M = 625;/);
+test('la pista: 1042 m por vuelta (el indicador y lo que se ve van iguales), 5 carriles de 2,6 m, peralte, todo armado antes de largar', () => {
+  assert.match(g3, /var TRACK_M = o\.trackM \|\| 625;/); assert.match(ui, /const GP_PISTA_M = 1042;/);
   assert.match(g3, /var HW = 6\.5;/); assert.match(g3, /var BANK_C = 15 \* Math\.PI \/ 180;/);
   assert.match(g3, /scene\.fog = new T\.Fog\(FOG, 450, 2200\)/);
   assert.match(g3, /R\.compile\(scene, cam\);/); // los shaders, antes de la largada
@@ -52,4 +52,11 @@ test('adelantar se nota: el rival al lado, «¡Pasaste a …!», «P3 → P2», 
   assert.match(ui, /¡Tu público llenó la batería! Velocidad completa/); assert.match(g3, /kick \* 0\.05/);
   // la pantalla grande puede cambiar de piloto con un corte limpio y usar la cámara de atrás
   assert.match(g3, /if \(id !== dyn\.id\) \{ dyn = \{ t: 0, pitch: 0, fwd: 0, id: id \}; latS = \{\}; \}/); assert.match(g3, /S\.cam === 'atras'/);
+});
+test('consejo, 20 dic: la nariz apunta a donde va, un celular lento queda sin espejos o sin 3D, el eliminado sale del video y el piloto ve su resultado', () => {
+  assert.match(g3, /place\(me, fMe, latM, dyn\.yw, 0\);/); assert.match(g3, /S\.cam !== 'atras' && !S\.sinEspejos/);
+  assert.match(ui, /gp3dPerf\.n > 90 && gp3dPerf\.a > 45/);
+  assert.match(ui, /tt = 'Quedaste fuera'/); assert.match(ui, /'¡CAMPEÓN!' : '¡GANASTE!'\) : `Llegaste \$\{i \+ 1\}\.º`/);
+  assert.match(ui, /puntos\$\{me\.pos \? ` · puesto \$\{me\.pos\} de \$\{me\.of\}` : ''\}<\/div>/);
+  assert.match(ui, /if \(window\.obsstudio && t - lastFrame < 24\)/);
 });

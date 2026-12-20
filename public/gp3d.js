@@ -346,7 +346,12 @@
         var dt = dyn.t ? Math.max(0, Math.min(0.1, (now - dyn.t) / 1000)) : 0; dyn.t = now; var ts = now / 1000;
         var lapU = M / V;
         var fMe = S.d / lapU; me.m.color.set(color);
-        place(me, fMe, S.lat * LANE * HW, (S.steer || 0) * 0.05, 0);
+        // la nariz apunta a donde va el auto (consejo, 20 dic): el rumbo según cuánto se corre de lado y cuánto avanza, más el derrape
+        var latM = S.lat * LANE * HW; var yw = 0;
+        if (dt && dyn.pd != null) { var vf = Math.max(1, (S.d - dyn.pd) / dt * (TRACK_M / lapU)); yw = Math.atan2((latM - dyn.pl) / dt, vf); }
+        dyn.pd = S.d; dyn.pl = latM; yw = Math.max(-10 * D2R, Math.min(10 * D2R, yw + (S.yaw || 0)));
+        dyn.yw = dyn.yw == null || !dt ? yw : dyn.yw + (yw - dyn.yw) * (1 - Math.exp(-dt / 0.15));
+        place(me, fMe, latM, dyn.yw, 0);
         me.fw.forEach(function (w) { w.rotation.y = -(S.steer || 0) * 0.12; }); // las ruedas: giro × 0,12 rad
         if (me.sw) me.sw.rotation.z = -(S.steer || 0) * 0.5; // el volante: giro × 0,5 rad
         // la cabeza del piloto (experto en simracing, 20 dic): ruido de 2 a 3 mm entre 18 y 25 Hz según v², cabeceo de 0,2° a
@@ -380,7 +385,7 @@
         scene.updateMatrixWorld();
         R.setScissorTest(true);
         R.setViewport(0, MH, GW, GH); R.setScissor(0, MH, GW, GH); R.render(scene, cam);
-        if (S.cam !== 'atras') {
+        if (S.cam !== 'atras' && !S.sinEspejos) {
           R.setViewport(0, 0, MW, MH); R.setScissor(0, 0, MW, MH); R.render(scene, mcam);
           R.setViewport(MW, 0, SW, SH); R.setScissor(MW, 0, SW, SH); R.render(scene, lcam);
           R.setViewport(MW + SW, 0, SW, SH); R.setScissor(MW + SW, 0, SW, SH); R.render(scene, rcam);

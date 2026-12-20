@@ -2063,8 +2063,12 @@
     x.fillStyle = col; x.fillRect(0, 0, W, 8);
     x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 34px Manrope, Arial, sans-serif';
     const ms = pst && pst.run ? myStart() - snow() : 0;
-    x.fillText(ms > 0 ? `Largan en ${Math.ceil(ms / 1000)}` : pst && pst.run && pst.run.fin ? '¡Llegaron!' : 'Esperando la largada', W / 2, 46);
-    x.font = '700 19px Manrope, Arial, sans-serif'; x.fillText(gpTilt.ok || 'Gira el celular como volante', W / 2, 86);
+    // al llegar, su resultado (consejo, 20 dic: el momento de más emoción a bordo); eliminado, se lo dice y sale del video
+    const rdr = pst && pst.me && pst.me.rider; let tt = ms > 0 ? `Largan en ${Math.ceil(ms / 1000)}` : pst && pst.run && pst.run.fin ? '¡Llegaron!' : 'Esperando la largada'; let sub = gpTilt.ok || 'Gira el celular como volante';
+    if (rdr && pst.last && pst.phase !== 'race') { const i = pst.last.order.findIndex((o) => o.horse === rdr.horse); if (i >= 0) { tt = i === 0 ? (pst.last.final ? '¡CAMPEÓN!' : '¡GANASTE!') : `Llegaste ${i + 1}.º`; sub = pst.last.final ? 'Mira la pantalla grande' : 'Espera la próxima carrera'; } }
+    if (rdr && rdr.out) { tt = 'Quedaste fuera'; sub = 'Ahora apoya a tu equipo'; if (!gpVid.outAt) gpVid.outAt = Date.now(); else if (Date.now() - gpVid.outAt > 5000) { gpVid.outAt = 0; try { if (gpVid.v.webkitExitFullscreen) gpVid.v.webkitExitFullscreen(); else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch (e) { /* sigue */ } gpVideoOff(); return; } } else gpVid.outAt = 0;
+    x.fillText(tt, W / 2, 46);
+    x.font = '700 19px Manrope, Arial, sans-serif'; x.fillText(sub, W / 2, 86);
     const s = gpSteerIn() || 0; x.save(); x.translate(W / 2, 250); x.rotate(s * 0.9); x.strokeStyle = '#e9e9f2'; x.lineWidth = 18; x.beginPath(); x.arc(0, 0, 95, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); x.fillStyle = col; x.fillRect(-7, -105, 14, 30); x.restore();
     const pd = gpPedalIn(); // cuánto frena y cuánto acelera, con la barra llena según la inclinación
     x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(24, H - 70, 150, 50); x.fillRect(W - 174, H - 70, 150, 50);
@@ -2202,8 +2206,8 @@
   // parece más a un juego de los años 70 o 80.» / «Pero prefiero aspirar más lejos.» Se carga solo con el modo Grand Prix (el
   // celular del piloto y el recuadro «a bordo» de la pantalla grande), y todo el escenario se arma de una vez antes de la
   // largada. Si el celular no tiene WebGL (o falla), queda la vista de antes (gpScene).
-  let gp3dEng = null; let gp3dSt = 0; // 0 sin cargar, 1 cargando, 2 lista, -1 sin 3D
-  const GP_PISTA_M = 625; // el largo de la vuelta en la vista 3D: 1 unidad = 4,17 m, así la velocidad que se ve es la del indicador (GP_KMH 15)
+  let gp3dEng = null; const gp3dPerf = { t: 0, a: 0, n: 0, lite: false }; let gp3dSt = 0; // 0 sin cargar, 1 cargando, 2 lista, -1 sin 3D
+  const GP_PISTA_M = 1042; // el largo de la vuelta en la vista 3D: 1 unidad = 4,17 m con 250 por vuelta (750 en 3 vueltas), así la velocidad que se ve es la del indicador (GP_KMH 15; consejo, 20 dic: con 625 m se veía al 60 %)
   const gp3dLoad = () => {
     if (gp3dSt) return; gp3dSt = 1;
     const add = (src, then) => { const el = document.createElement('script'); el.src = src; el.async = true; el.onload = then; el.onerror = () => { gp3dSt = -1; }; document.head.appendChild(el); };
@@ -2222,7 +2226,10 @@
   const gp3dDraw = (ctx, W, H, S, others, hs, color, now, M, V, pk, espejo) => {
     if (gp3dSt !== 2) return false;
     const key = pk || pistaOf(pst); let cv = null;
-    try { cv = gp3dEng.render(S, others, hs, color, now, M, V, PISTAS[key] || PISTAS.base, key); } catch (e) { gp3dSt = -1; return false; }
+    // un celular lento (consejo, 20 dic): si dibuja a menos de ~22 cuadros por segundo, primero sin espejos y, si sigue lento, la vista sin 3D
+    const tn = performance.now(); const gap = gp3dPerf.t ? tn - gp3dPerf.t : 0; gp3dPerf.t = tn;
+    if (gap > 0 && gap < 250) { gp3dPerf.a = gp3dPerf.a ? gp3dPerf.a * 0.95 + gap * 0.05 : gap; gp3dPerf.n += 1; if (gp3dPerf.n > 90 && gp3dPerf.a > 45) { if (!gp3dPerf.lite) { gp3dPerf.lite = true; gp3dPerf.n = 0; gp3dPerf.a = 0; } else { gp3dSt = -1; return false; } } }
+    try { cv = gp3dEng.render(gp3dPerf.lite ? Object.assign({}, S, { sinEspejos: true }) : S, others, hs, color, now, M, V, PISTAS[key] || PISTAS.base, key); } catch (e) { gp3dSt = -1; return false; }
     const k = Math.max(W / 640, H / 360); const dw = 640 * k; const dh = 360 * k;
     ctx.drawImage(cv, 0, 0, 640, 360, (W - dw) / 2, (H - dh) / 2, dw, dh);
     if (espejo) { // el espejo: lo que ve una cámara hacia atrás, dado vuelta como un espejo
@@ -2661,7 +2668,7 @@
           : `<p class="pvote-ask">Empate en el primer lugar del público<b>${esc(tbStage(st))}</b></p><p class="pvote-wait">${nf(st.tb.tied || st.tb.n)} personas empatadas en ${esc(ptsTxt(st.tb.pts))}: ${st.tb.tied > st.tb.n ? `corren las ${nf(st.tb.n)} conectadas` : 'corren'} desde su celular. ¡Mira la pantalla!</p>`;
       } else if (st.phase === 'done') {
         body = `<div class="pvote-win">🏆 ${st.champion ? esc(st.champion.name) : 'Fin del juego'}<small>${st.champion ? `Piloto campeón con el ${esc(st.champion.hname)}` : ''}</small></div>
-          ${me.best ? '<div class="pep-res ok">🎉 ¡Ganaste! Eres la persona del público con más puntos</div>' : me.played ? `<div class="pep-res">Terminaste con ${nf(me.pts)} puntos · puesto ${me.pos} de ${me.of}</div>` : ''}
+          ${me.best ? '<div class="pep-res ok">🎉 ¡Ganaste! Eres la persona del público con más puntos</div>' : me.played ? `<div class="pep-res">Terminaste con ${nf(me.pts)} puntos${me.pos ? ` · puesto ${me.pos} de ${me.of}` : ''}</div>` : ''}
           ${st.reveal === 'podio' && (me.stars || me.starBono) ? `<div class="pep-res ok">⭐ En la final mandaste ${nf(me.stars || 0)} ${me.stars === 1 ? 'estrella' : 'estrellas'}${me.starBono ? ` · tu equipo mandó más estrellas: +${nf(me.starBono)} puntos` : ''}</div>` : ''}
           ${st.best ? `<p class="pep-last">Ganador del público: <b>${esc(st.best.name)}</b> · ${nf(st.best.pts)} puntos${st.best.why ? `<br><small>${esc(st.best.why)}</small>` : ''}</p>` : ''}
           ${st.top.length ? `<h3 class="pep-h">Puntos del público</h3><ol class="cr-top10">${st.top.map((p) => `<li><b>${esc(p.name)}</b><span>${nf(p.pts)}</span></li>`).join('')}</ol>` : ''}`;
