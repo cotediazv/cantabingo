@@ -45,3 +45,10 @@ Cote (08:25 UTC): «Ya, dejémoslo sin onboard». → El punto 12 queda FUERA: n
 «Le da un 30% de potencia más por 2 segundos cada estrella. Y al final de la carrera, después de mostrar el primer, segundo, tercer, cuarto lugar y quinto lugar eliminado, tiene que, bueno, también tiene que mostrar los puntajes del primer, segundo, tercer lugar. Y luego mostrar qué equipo envió más estrellas y por ende ganó 200 puntos. Y el segundo equipo que pide más estrellas ganó 100 puntos.»
 
 Además, sobre la batería de la clasificación: «El público en su celular es una batería» y «Y eso ya estaba hecho» (se reúsa la batería del público que ya existe).
+
+## Prueba de Cote en el sitio (20 dic, 09:15 UTC)
+
+- «se siente bastante realista», «Súper bien», «está súper bueno esto, está al principio que es como una especie como de calibración, súper bien porque te muestra si frena o acelera».
+- Falla: «te da medio segundo para poder aceptar el permiso, si no, no te permite ver la weá» → el botón Entrar/permiso queda fijo hasta que el volante esté encendido; el panel no larga con un piloto real apagado.
+- «Estrellas» → el ranking +200/+100 dice «estrellas».
+- Onboard: «quisiera que se viera menos el auto desde el onboard, eso se viera un poquito más chico, para poder tener un poquito mejor de campo de visión. Como la vista que tiene, por ejemplo, la F1600 de iRacing.»
