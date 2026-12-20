@@ -633,7 +633,7 @@
     // adelantamientos dibujados: si el piloto se cambia de carril, aquí se cambia; si se abre en la curva, aquí se abre.
     // Carril 0 junto al borde de adentro, 4 junto al de afuera; el piloto larga en el suyo (como `gpLaneLat`).
     const gpPlace = (a, M, V, racing, dt, ppt) => {
-      const { h, s } = a; let f = (s.p / M) * V; f = f >= V ? 0 : f - Math.floor(f);
+      const { h, s } = a; let f = ((s.p + (s.gpo || 0)) / M) * V; f = f >= V ? 0 : f - Math.floor(f);
       const want = racing && s.glat != null ? s.glat : h.grid && h.grid.lat != null ? h.grid.lat : (-0.8 + 0.4 * (h.horse % 5)) / GP_LANE; // fuera de la carrera, en su fila de la grilla
       const before = s.gl == null ? want : s.gl; s.gl = before + (want - before) * Math.min(1, dt * 6); // suave entre una lectura y otra (4 por segundo)
       // con los autos grandes (3 lado a lado), lat ±1 deja el auto justo dentro de cada borde
@@ -698,6 +698,21 @@
         if (racing && s.vd != null && s.p + s.off < s.vd - 1e-6) host._crBack = (host._crBack || 0) + 1;
         s.vd = racing ? s.p + s.off : null;
         held.push({ p: s.p + s.off, ln: s.ln });
+      }
+      // Grand Prix: autitos chocadores, nunca uno encima del otro (Cote, 20 dic: «No se puede hacer eso. Son autitos
+      // chocadores»). El auto dibujado mide varios toques (más que el largo con que choca el servidor): si al dibujarlo se
+      // montaría sobre otro (se tocan de largo y de lado), queda justo detrás, pegado, hasta que se abra espacio. Solo se ve
+      // así: el orden lo dice el servidor
+      if (g.gp) {
+        const Wl = ((wpx * 32) / 26 / (g.lw * (2.5 - (0.8 * 5) / 6 - 0.05))) * 0.97; const hg = [];
+        for (const a of cs.slice().sort((x, y) => y.s.p - x.s.p || x.h.horse - y.h.horse)) {
+          const s = a.s; const gl = s.gl == null ? 0 : s.gl; let p = s.p;
+          for (let k = 0; k < 6; k++) { const q = hg.find((o) => Math.abs(o.p - p) < Lc && Math.abs(o.gl - gl) < Wl); if (!q) break; p = q.p - Lc * 1.001; }
+          const want = p - s.p; s.gpo = s.gpo == null || !racing ? want : s.gpo + (want - s.gpo) * Math.min(1, dt * 6);
+          if (s.gpo > want) s.gpo = want; // tope: nunca se ve encima, ni mientras vuelve a su lugar
+          if (Math.abs(want - s.gpo) > 0.01) settling = true;
+          hg.push({ p: s.p + s.gpo, gl });
+        }
       }
       const drawn = cs.map((a) => {
         const { h, s } = a;

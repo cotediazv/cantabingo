@@ -391,3 +391,12 @@ test('Flujo de Cote: pantalla del piloto en la clasificación, «Largas N.º» y
   // los nombres completos siguen en el panel (la lista de pilotos) y en las tablas de posiciones
   assert.match(ui, /<b>\$\{esc\(h\.hname\)\}<\/b><span>\$\{esc\(h\.name\)\}/);
 });
+
+// Cote en vivo (20 dic): «No se puede hacer eso. Son autitos chocadores» (el verde encima del amarillo cerca de la meta). En la
+// tele y el GC, un auto del Grand Prix nunca se dibuja encima de otro: si se tocan de largo y de lado, queda justo detrás.
+test('Grand Prix en la tele: los autos nunca se dibujan uno encima del otro', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  assert.match(ui, /const q = hg\.find\(\(o\) => Math\.abs\(o\.p - p\) < Lc && Math\.abs\(o\.gl - gl\) < Wl\); if \(!q\) break; p = q\.p - Lc \* 1\.001;/);
+  assert.match(ui, /if \(s\.gpo > want\) s\.gpo = want;/, 'ni mientras vuelve a su lugar');
+  assert.match(ui, /let f = \(\(s\.p \+ \(s\.gpo \|\| 0\)\) \/ M\) \* V;/, 'se dibuja donde quedó');
+});
