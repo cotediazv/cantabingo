@@ -459,7 +459,7 @@
   };
   const carShapeGP = (x, color) => {
     const im = gpImg(color);
-    if (im) { x.drawImage(im, -36, -36, 72, 72); return; }
+    if (im) { x.drawImage(im, -30, -30, 60, 60); return; } // un poco más chicos (Cote, 20 dic)
     x.fillStyle = color; x.beginPath(); x.ellipse(0, 0, 30, 14, 0, 0, Math.PI * 2); x.fill(); // mientras carga el dibujo
   };
   const carSprites = {};
