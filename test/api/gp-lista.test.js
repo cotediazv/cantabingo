@@ -321,3 +321,23 @@ test('Tablero v8: «GRAND PRIX», la vuelta con segmentos, filas ordenadas con b
   assert.match(ui, /const lbl = h\.grid\.pos === 1 \? 'POLE' : String\(h\.grid\.pos\);/, 'la grilla pintada, con POLE');
   assert.match(ui, /box\.classList\.toggle\('gps-in', gpS && st\.pista !== false && st\.phase === 'bets'\);/, 'en el GC, las tarjetas dentro del cuadro');
 });
+
+// Prueba de Cote en el sitio (20 dic): en la sala simulada, en la clasificación las baterías quedaban en 0 %
+test('Sala simulada: en la clasificación el público virtual toca y las baterías se llenan, cada equipo a su ritmo', async () => {
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10', CARRERA_MODO: 'gp' } });
+  try {
+    const { sid } = await srv.openRoom({ theme: 'frida', count: 60 });
+    await srv.admin.post('/api/sim/start', { sid, n: 30 });
+    const host = (action, extra = {}) => srv.admin.post('/api/carrera/host', { action, ...extra });
+    await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp', gpBatCarga: 20 } });
+    await srv.admin.post(`/api/sessions/${sid}/stage`, { s: 'carrera' }).catch(() => {});
+    let st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
+    await host('open'); st = await host('clasif');
+    await wait(Math.max(0, st.clas.start - st.now) + 4500);
+    st = await srv.admin.get('/api/carrera/host');
+    const vals = Object.values(st.clas.c);
+    assert.ok(vals.filter((v) => v > 0).length >= 3, `se llenan: ${JSON.stringify(st.clas.c)}`);
+    assert.ok(new Set(vals).size > 1, 'cada equipo a su ritmo');
+    await srv.admin.post('/api/sim/stop').catch(() => {});
+  } finally { await srv.stop(); }
+});

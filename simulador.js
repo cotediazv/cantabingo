@@ -289,6 +289,21 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
           post('/api/carrera/tap', { sid, token: b.token, n: n[b.token] });
         }
       }
+      // Grand Prix, la clasificación (Code 0 por la prueba de Cote, 20 dic: «las baterías quedaron todas en 0 %»): el público
+      // virtual de cada equipo toca como en la carrera, cada equipo a su ritmo, así se ve el llenado y gana uno
+      const q = cr.clas;
+      if (cr.phase === 'bets' && q && !q.done && Date.now() >= q.start) {
+        const key = `clas:${cr.gen}:${q.start}`;
+        if (!crTaps.has(key)) { crTaps.clear(); const f = {}; for (const r of cr.riders || []) f[r.horse] = rnd(0.65, 1.15); crTaps.set(key, { n: {}, f }); }
+        const Q = crTaps.get(key); const secs = (Date.now() - q.start) / 1000;
+        for (const b of m.bots) {
+          if (riders.has(b.token)) continue; // los pilotos miran
+          const horse = (cr.team || {})[b.token];
+          if (!chance(0.8)) continue; // a ratos descansan
+          Q.n[b.token] = (Q.n[b.token] || 0) + Math.round(tapsNow(b, secs) * (horse != null && Q.f[horse] ? Q.f[horse] : 1));
+          post('/api/carrera/tap', { sid, token: b.token, n: Q.n[b.token] });
+        }
+      }
       // La carrera de desempate del público (si empataron en el primer lugar): los empatados tocan hasta la meta
       if (cr.phase === 'done' && cr.reveal === 'tb' && cr.tb && !cr.tb.wait && !cr.tb.winner && Date.now() >= cr.tb.start) {
         const key = `tb:${cr.gen}`;
