@@ -2249,6 +2249,16 @@
   const gpCenter = () => { gpTilt.st.side = 0; gpTilt.st.lk = 0; gpTilt.st.zs = 0; gpTilt.st.ze = 0; gpTilt.st.zn = 0; gpTilt.br = false; gpTilt.cal = { t: Date.now(), s: 0, ps: 0, n: 0 }; gpTilt.ok = 'centrando… quédate quieto'; };
   let gpListen = false;
   let gpBeat = 0; // el latido del volante antes de largar
+  // El volante no se apaga entre carreras (falla en vivo, Cote, 20 dic: en la carrera 2 quedó apagado y no avanzó). El iPhone
+  // puede dejar de mandar el sensor al salir de la pantalla completa o al volver a la página: si había permiso y el sensor
+  // calla más de 1,5 s, se vuelve a escuchar solo (sin pedir nada). Si el iPhone perdió el permiso (página recargada), el
+  // botón «Activar volante» queda a la vista y, en la carrera, basta tocar la pantalla.
+  let gpRevAt = 0;
+  const gpRevive = () => {
+    if (!gpListen || Date.now() - gpTilt.at < 1500 || Date.now() - gpRevAt < 2000) return; gpRevAt = Date.now();
+    try { window.removeEventListener('devicemotion', gpMotion); window.addEventListener('devicemotion', gpMotion); } catch (e) { /* sigue */ }
+  };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { gpRevAt = 0; gpRevive(); } });
   const gpWheelOn = (noFs) => { // al tocar «Entrar» (el iPhone pide permiso con un toque)
     const go = () => { if (!gpListen) { gpListen = true; window.addEventListener('devicemotion', gpMotion); } };
     try { if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') DeviceMotionEvent.requestPermission().then((r) => { if (r === 'granted') go(); }).catch(() => {}); else go(); } catch (e) { go(); }
@@ -2313,7 +2323,7 @@
       gpVid.cv = document.createElement('canvas'); gpVid.cv.width = 640; gpVid.cv.height = 360; gpVid.sc = document.createElement('canvas'); gpVid.sc.width = 640; gpVid.sc.height = 360; gpVid.x = gpVid.sc.getContext('2d');
       const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.className = 'gp-video';
       document.body.appendChild(v); gpVid.v = v;
-      v.addEventListener('webkitendfullscreen', gpVideoOff);
+      v.addEventListener('webkitendfullscreen', () => { gpVideoOff(); gpRevAt = 0; setTimeout(gpRevive, 1600); }); // al salir de la pantalla completa, el sensor sigue
       document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && gpVid.on) gpVideoOff(); });
     }
     let stream = null; try { stream = gpVid.cv.captureStream ? gpVid.cv.captureStream(30) : null; } catch (e) { stream = null; }
@@ -2716,8 +2726,9 @@
     // Sin pedales en la pantalla (Cote, 19 dic: «me apareció una versión en vertical… Donde tenía que apretar el acelerador desde
     // la pantalla»): el auto acelera solo y se frena inclinando el celular hacia atrás; sin pantalla completa, solo el botón para entrar
     host.onpointerdown = (e) => { if (!e.target.closest('[data-gpc]')) e.preventDefault(); };
+    host.addEventListener('pointerdown', () => { if (gpNeedOn()) gpWheelOn(true); else gpRevive(); }); // en la carrera, con el volante apagado: tocar la pantalla lo vuelve a encender
     const cbtn = host.querySelector('[data-gpc]'); if (cbtn) cbtn.onclick = (e) => { e.stopPropagation(); if (gpNeedOn()) { gpWheelOn(true); return; } if (!gpVid.on && gpVideoOn()) return; if (!gpListen) gpWheelOn(); else gpCenter(); }; // a pantalla completa (si se salió), o centrar de nuevo
-    const send = (pre) => {
+    const send = (pre) => { gpRevive(); // en carrera también: si el sensor calla, se vuelve a escuchar
       if (S.busy) return; S.busy = true; S.sentAt = Date.now();
       api('POST', '/api/carrera/drive', { sid, token, th: pre ? gpPedalIn().th : S.th, br: S.br, hit: S.hit, off: S.off, sl: Math.round(S.sl * 100) / 100, lat: Math.round(S.lat * 100) / 100 }).then((r) => {
         S.busy = false; if (!r) return;
@@ -2943,7 +2954,7 @@
       // Grand Prix, antes de largar: cada segundo el celular del piloto le dice al servidor si su volante anda (el panel avisa
       // «volante apagado») y lo muestra también aquí, en grande
       { const on1 = st.phase !== 'race' && st.cfg.modo === 'gp' && !!rider && !rider.out;
-        if (on1 && !gpBeat) gpBeat = setInterval(() => { const ok = gpSteerIn() != null; api('POST', '/api/carrera/drive', { sid, token, th: gpPedalIn().th, sen: ok ? 1 : 0 }).catch(() => {}); const e1 = document.querySelector('[data-gpvol]'); if (e1) { e1.className = `gp-volst ${ok ? 'ok' : 'off'}`; e1.textContent = ok ? '✅ Volante encendido' : '⚠ Volante apagado: toca «Activar volante» y acepta el permiso'; } const b1 = document.querySelector('[data-gpon]'); if (b1 && !/Listo/.test(b1.textContent) && b1.textContent !== gpBtnTxt()) b1.textContent = gpBtnTxt(); }, 1000);
+        if (on1 && !gpBeat) gpBeat = setInterval(() => { gpRevive(); const ok = gpSteerIn() != null; api('POST', '/api/carrera/drive', { sid, token, th: gpPedalIn().th, sen: ok ? 1 : 0 }).catch(() => {}); const e1 = document.querySelector('[data-gpvol]'); if (e1) { e1.className = `gp-volst ${ok ? 'ok' : 'off'}`; e1.textContent = ok ? '✅ Volante encendido' : '⚠ Volante apagado: toca «Activar volante» y acepta el permiso'; } const b1 = document.querySelector('[data-gpon]'); if (b1 && !/Listo/.test(b1.textContent) && b1.textContent !== gpBtnTxt()) b1.textContent = gpBtnTxt(); }, 1000);
         else if (!on1 && gpBeat) { clearInterval(gpBeat); gpBeat = 0; } }
       clearInterval(tapTimer); tapTimer = 0; clearTimeout(fastT); fastT = 0;
       // Durante la carrera el celular lee el juego más seguido (quién va último, el turbo, el relato): el piloto cada 2 s y
