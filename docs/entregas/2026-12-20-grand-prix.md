@@ -29,3 +29,5 @@ Cómo llenarla (regla de los diques, `docs/trabajo-con-cote.md`): quien lo hace 
 «Lo que sí me parece interesante que entre una vez que termine la carrera, y pasemos a la siguiente, haya la opción como lo es en el Rosco, que termina la carrera y sale la pantalla, sale la pista de alrededor, igual que el Rosco. Y simplemente se muestra el GC, eso está bonito, me gusta, harto. Pero después al momento de ya prepararse, ¿están preparados para la carrera? Sí, pista en pantalla. Botón pista en pantalla. Iniciar carrera.»
 
 → Al terminar cada carrera la pista sale de la pantalla y queda solo el GC. En el panel (y en /cc) hay un botón «Pista en pantalla» que vuelve a poner la pista alrededor de los participantes, y después «Iniciar carrera». Durante la carrera la pista está siempre («En la carrera siempre se debe ver la pista al rededor de los participantes»).
+
+Continuación (Cote, 06:08): «Luego se acaba la carrera, sale la pista, nuevamente sale la información en pantalla, ordenada, entendiendo que es un programa de televisión.» → Después de cada carrera, la información entra ordenada y por pasos, como en un programa de TV.
