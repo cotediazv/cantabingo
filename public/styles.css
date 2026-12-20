@@ -4870,3 +4870,6 @@ html.pcr-busy #kids-slot, html.pcr-busy #kids-ad, html.pcr-busy .kids-entry { di
    La clase la pone route() en app.js; el bloqueo de los gestos va al final de app.js. */
 html.cel-fija, html.cel-fija body { overscroll-behavior: none; overflow-x: hidden; max-width: 100%; }
 html.cel-fija body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+/* El podio de cada carrera no choca con los logos del local (revisión del 20 dic: en Frida, el recuadro del 4.º tocaba el
+   logo de Frida Kahlo): en el tablero, el podio sube lo justo para dejar libre la franja de los logos */
+body.cr-on #cr .cr-rpod { padding-bottom: calc(var(--cr-ib, 0px) + 9vh); }
