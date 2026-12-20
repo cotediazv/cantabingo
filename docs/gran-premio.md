@@ -2,6 +2,18 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Modo clásico (de toques): las 7 fallas de Cote y el champán (20 dic, publicado)
+
+Pedidos de Cote por Duet (20 dic, después de probar la sala simulada de Frida): la cuenta 3, 2, 1 «no es fluido»; el ganador de la carrera 2; «No pueden haber equipos con favoritismo»; «¿Dónde está?» (los puntos de cada equipo); autos «en HD o por último… karting»; «la pista sigue teniendo las líneas malas»; «No sale la cantidad de estrellas»; y el champán: «tiene que aparecer fuegos artificiales y serpentinas y chaya».
+
+- **Pista**: los 5 carriles exactos valen también en el modo clásico (`g.carr`, todo menos 'mini'). Cada auto va dentro de su carril (sin cortar curvas; el roce y el «se corre de lado» no lo sacan) y mide el 72 % del carril (el dibujo mide 32 de ancho con las ruedas: `* 26 / 32`).
+- **Autos nítidos**: en vector también en el tablero (`vec` en 'full'). Las etiquetas de los nombres no van sobre el centro (las tarjetas las tapaban).
+- **Puntos y estrellas en la tele**: `ganaHTML` en el podio de cada carrera, en «Queda eliminado», en el podio de la final y en la capa gráfica: «+400 puntos · ⭐ N» y aparte «+200 por más estrellas».
+- **Cuenta regresiva**: cada 50 ms y el número en su propia capa.
+- **Equipos parejos**: todos cobran los puntos de su equipo, pero la barra y el turbo se dividen solo entre los conectados al largar (`run.act`) y los que tocan; quien vuelve a abrir el juego vuelve a contar en su mismo equipo.
+- **Champán**: «🍾 Champán: fuegos artificiales, serpentinas y chaya» en el panel y en `/cc`, en el podio de cada carrera y en el final, en todos los modos (`action: 'fuegos'` en `result` y `done`).
+- **Carrera 2 de Cote** (telemetría): el servidor contó bien; el celular del Rojo dejó de sumar toques los últimos 5 s cuando iba 1.º. Desde ahora el piloto cuenta en toda la pantalla aunque se suelte la pantalla fija, la pantalla fija no se suelta por un redibujo, la telemetría guarda los toques no contados y por qué (`dr`), y la tele no adelanta un auto más de 1 s sin noticias ni lo dibuja cruzando la meta antes de que llegue.
+
 ## Grand Prix: pista de verdad, competencia, batería del público y final de cada carrera (20 dic, rama `claude/gp-pista`, sin publicar)
 
 Pedidos de Cote (por Duet y por Code 0, 20 dic): «que de verdad se compita y no gane quien no mueve el teléfono», «lo que se está viendo desde arriba realmente sea lo que está pasando abajo», «No alcanza a cargar el público», «yo lo haría que los autos anduvieran al 70% de la velocidad y cuando le llega una batería, anda más rápido», «yo pedí que fuera inmediato y durara 2 segundos», «pasamos a quién dio más baterías… el equipo que dio más batería 200 puntos, el segundo 100 puntos».
