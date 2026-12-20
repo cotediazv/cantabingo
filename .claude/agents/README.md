@@ -16,5 +16,6 @@ Cote, 20 dic (por Duet): «Y que cada uno tenga que ver con el code correcto». 
 | **Code 2** (página web y redes) | marketing digital (`consejo-marketing`) |
 | **Code 3** (planillas, GLOSA, programación) | finanzas (`consejo-finanzas`), contador tributario (`consejo-contador`) |
 | **Code 4** (luces) | productor de espectáculos (`consejo-productor`) |
+| **Code 0** (gerente) | ninguno: Cote, 20 dic: «code cero tiene que ser el lazo entre todos»; «Él tiene que ser el mediador, el que busca la solución» |
 | **Todos los Codes, siempre** | diseñador perfeccionista, el más crítico (`consejo-disenador`); investigador (`consejo-investigador`); abogado del diablo (`consejo-abogado-del-diablo`) |
 | **Todos los Codes, cuando el tema lo toque** | restaurantes y bares (`consejo-restaurantes`), operación y locales (`consejo-operacion`), público y marca (`consejo-publico`), crecimiento (`consejo-crecimiento`) |
