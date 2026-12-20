@@ -1051,6 +1051,25 @@
       lis.forEach((li) => { li.style.fontSize = `${Math.max(7, parseFloat(getComputedStyle(li).fontSize) * k * 0.98)}px`; });
     }
   };
+  // Las tarjetas de los equipos no se meten debajo de los logos ni del QR de abajo (revisión del 19 dic: en la presentación,
+  // con «Así se juega», los logos tapaban «lo apoyan» de los primeros equipos, y en la carrera el QR tapaba la tarjeta del
+  // último): si no caben, se achican parejas (zoom) hasta caber en su espacio
+  const fitRiders = (inf) => {
+    const m = inf.querySelector('.cr-mid'); const r = m && m.querySelector('.cr-riders'); if (!r) return;
+    const w = m.querySelector('.cr-how');
+    r.style.zoom = ''; if (w) w.style.zoom = '';
+    // primero «Así se juega» (hasta 0,75) y después las tarjetas (hasta 0,6), para que los nombres se sigan leyendo
+    const shrink = (el, min) => {
+      for (let i = 0; i < 6 && m.scrollHeight > m.clientHeight + 1; i += 1) {
+        const z = parseFloat(el.style.zoom || '1'); const h = el.offsetHeight * z; if (h <= 0) return;
+        const k = (h - (m.scrollHeight - m.clientHeight) - 2) / h;
+        const nz = Math.max(min, z * k); if (nz >= z - 0.001) return;
+        el.style.zoom = nz.toFixed(3);
+      }
+    };
+    if (w) shrink(w, 0.75);
+    shrink(r, 0.6);
+  };
   const finalHTML = (st) => {
     const c = st.champion; const b = st.best;
     // con el ganador del público, el piloto campeón ya no sale (Cote, 14 dic: «ya le entregamos el premio y esa persona ya se
@@ -1599,7 +1618,7 @@
       const how = lobby ? lamina() : '';
       const html = `${head}<div class="cr-mid">${how}${cards}${over}</div><div class="cr-ft"><p class="cr-say" data-say>${esc(sayOf(st))}</p>${lobby ? '' : qrBox()}</div>`;
       const key = `${st.phase}:${st.race}:${left != null}:${st.horses.map((h) => `${h.name}${h.out}${h.turbo}${st.run && st.run.last === h.horse}${st.phase === 'bets' || st.phase === 'lobby' ? h.nb : ''}`).join()}:${over}`;
-      if (key !== shell) { shell = key; inf.innerHTML = html; patchTb(inf, st, 5); fitNames(inf); fitSay(inf.querySelector('[data-say]')); fitBox(inf); fitHow(inf); } else {
+      if (key !== shell) { shell = key; inf.innerHTML = html; patchTb(inf, st, 5); fitNames(inf); fitSay(inf.querySelector('[data-say]')); fitBox(inf); fitHow(inf); fitRiders(inf); } else {
         patchCards(inf, st); patchTb(inf, st, 5);
         const s = inf.querySelector('[data-say]'); const sv = sayOf(st); if (s && s.textContent !== sv) { s.textContent = sv; fitSay(s); }
         const c = inf.querySelector('[data-crclock]'); if (c && left != null && c.textContent !== mmss(left)) c.textContent = mmss(left);

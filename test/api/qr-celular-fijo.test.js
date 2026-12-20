@@ -32,3 +32,10 @@ test('pantalla fija en los celulares de la sala y de la sala light', () => {
   assert.match(app, /document\.addEventListener\('touchmove', \(e\) => \{\s+if \(!on\(\) \|\| !e\.cancelable\) return;/);
   assert.match(pub('styles.css'), /html\.cel-fija body \{ touch-action: pan-x pan-y;/);
 });
+
+// Revisión del Gran Premio (19 dic): las tarjetas de los equipos no quedan debajo de los logos ni del QR de abajo
+test('El Gran Premio: las tarjetas se achican para no meterse bajo los logos y el QR', () => {
+  const ui = pub('carrera-ui.js');
+  assert.match(ui, /const fitRiders = \(inf\) =>/);
+  assert.match(ui, /fitBox\(inf\); fitHow\(inf\); fitRiders\(inf\); \}/);
+});

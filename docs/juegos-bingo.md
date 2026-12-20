@@ -15,3 +15,9 @@
 - **Actividad:** Bingo, salas, escenario
   - Servidor: `server.js`
   - Interfaz: `public/app.js`, `bingo-gc.js`, `board-full.js`, `patterns.js`
+
+## El QR no se va a blanco con cada bolita (19 dic)
+
+- Cote por Duet: «en el bingo de Kennedy el día jueves, cada vez que aparecía una bolita, el código QR se iba a blanco y volvía».
+- Causa: el tablero, el GC de OBS y la pantalla liviana (`pv.html`) se dibujan enteros con cada bolita, y el QR (una imagen de `/api/qr`) se volvía a cargar.
+- Arreglo: la misma imagen del QR pasa al dibujo nuevo (`setKeepQr` en `app.js`, usado en `board-full.js` y `bingo-gc.js`; `putKeepQr` en `pv.html`), y el servidor deja guardar el QR un día (`Cache-Control` en `/api/qr`). Prueba: `test/api/qr-celular-fijo.test.js`.
