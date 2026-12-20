@@ -1615,7 +1615,7 @@
   // El podio de la carrera y después el eliminado, a pantalla completa (tablero, pantalla de pie y GC); el sonido de error con el eliminado
   const elimShow = (box, st, sound) => {
     const el = box.querySelector('[data-elim]'); if (!el) return;
-    const p = rpodOf(st); const o = p ? null : elimOf(st);
+    const p = st.rstep ? null : rpodOf(st); const o = p || st.rstep ? null : elimOf(st); // Grand Prix: el podio queda fijo, sin cambiar solo (el eliminado sale en el marcador: «queda fuera»)
     const k = p ? `p${st.gen}:${p.race}` : o ? `e${st.gen}:${st.last.race}` : '';
     if (el.dataset.k === k) return;
     const fresh = k && el.dataset.k != null; el.dataset.k = k;
@@ -1626,6 +1626,72 @@
   const elimTimer = (box, getSt) => { const t = setInterval(() => { const st = getSt(); if (st) elimShow(box, st, false); }, 500); return () => clearInterval(t); };
 
   // ---------- Tablero del local y pantalla de pie ----------
+  // ---------- Grand Prix: el final de cada carrera (Cote, 20 dic) ----------
+  // GP ASIENTOS: los equipos quedan siempre en el orden en que están sentados en el escenario (Rojo, Celeste, Verde,
+  // Amarillo, Morado, de izquierda a derecha), nunca se reordenan; el eliminado sale y los demás se juntan. La altura de
+  // cada barra va por el lugar: con 5, 1.º = 5 … 5.º = 1; con 4, 4…1; con 3, 3…1. order: el orden de llegada.
+  const gpSeats = (order) => { const n = order.length; return order.map((o, i) => ({ horse: o.horse, pos: i + 1, h: n - i, o })).sort((a, b) => a.horse - b.horse); };
+  // FIN GP ASIENTOS
+  // El marcador de la carrera, una fila por lugar: «1.º lugar · Equipo Rojo · 400 puntos»
+  const gpRows = (l) => l.order.map((o, i) => `<li style="--c:${o.color}"><b>${i + 1}.º lugar · ${esc(o.hname)} · ${nf(o.pts)} ${o.pts === 1 ? 'punto' : 'puntos'}</b><span data-fit>${esc(o.name)}${l.out === o.horse ? ' · queda fuera' : ''}</span></li>`).join('');
+  // El ranking de baterías: el equipo que más baterías dio +200, el segundo +100 (sumados al marcador)
+  const gpBatRows = (l) => (l.bats || []).map((b, i) => { const o = l.order.find((x) => x.horse === b.horse) || {}; return `<li style="--c:${o.color}"><b>${i + 1}.º · ${esc(o.hname || '')} · ${nf(b.n)} ${b.n === 1 ? 'batería' : 'baterías'}${b.pts ? ` · +${nf(b.pts)} puntos` : ''}</b><span data-fit>${esc(o.name || '')}</span></li>`; }).join('');
+  // La pantalla grande: fija hasta el paso del animador (el podio, después el ranking de baterías)
+  const gpResHTML = (st) => {
+    const l = st.last; if (!l || !st.rstep) return '';
+    if (st.rstep === 'baterias') return `<div class="gpr"><small>${esc(raceName(st, l.race))} · Ranking de baterías</small><ol>${gpBatRows(l)}</ol></div>`;
+    const pod = l.final ? `<div class="gpr-pod">${[1, 0, 2].map((i) => { const o = l.order[i]; return o ? `<div class="gpr-st p${i + 1}" style="--c:${o.color}"><b data-fit>${esc(o.hname)}</b><span data-fit>${esc(o.name)}</span><i>${i + 1}</i></div>` : ''; }).join('')}</div>` : '';
+    return `<div class="gpr${l.final ? ' fin' : ''}"><small>${l.final ? `Podio · ${nm()}` : `${esc(raceName(st, l.race))} · Resultado`}</small>${pod}<ol>${gpRows(l)}</ol></div>`;
+  };
+  // El GC de OBS: un GC por piloto en su asiento, repartidos parejo y al centro (5, 4 o 3), cada uno con su escalón y su
+  // lugar; el ganador con un rectángulo transparente del color de su equipo y el resto oscurecido (alto del rectángulo:
+  // --gpf-hl en styles.css). En la final, el podio clásico: el 1.º al medio y más alto, el 2.º y el 3.º a los lados.
+  const gpGcHTML = (st) => {
+    const l = st.last; if (!l || !st.rstep) return '';
+    const bat = st.rstep === 'baterias';
+    const seats = l.final && !bat ? [1, 0, 2].filter((i) => l.order[i]).map((i) => ({ horse: l.order[i].horse, pos: i + 1, h: 3 - i, o: l.order[i] })) : gpSeats(l.order);
+    const cols = seats.map((x) => {
+      const o = x.o; const b = bat ? (l.bats || []).find((y) => y.horse === o.horse) : null; const bi = b ? l.bats.indexOf(b) : -1;
+      const txt = bat ? `${nf(b ? b.n : 0)} ${b && b.n === 1 ? 'batería' : 'baterías'}${b && b.pts ? ` · +${nf(b.pts)}` : ''}` : `${nf(o.pts)} ${o.pts === 1 ? 'punto' : 'puntos'}`;
+      const win = !bat && x.pos === 1;
+      return `<div class="gpf-c${win ? ' win' : ''}${!bat && l.out === o.horse ? ' fuera' : ''}" style="--c:${o.color};--h:${bat ? 1 : x.h}">${win ? '<div class="gpf-hl"></div>' : ''}<div class="gpf-gc"><small data-fit>${esc(o.hname)}</small><b data-fit>${esc(o.name)}</b><span data-fit>${txt}</span></div><div class="gpf-bar"><i>${bat ? `${bi + 1}.º` : `${x.pos}.º`}</i></div></div>`;
+    }).join('');
+    return `<div class="gpf n${seats.length}${bat ? ' bat' : ''}">${cols}</div>`;
+  };
+  // Fuegos artificiales, chaya y serpentinas en los colores de los equipos, en un solo lienzo liviano (Cote, 20 dic). No
+  // tapa el rectángulo del ganador ni los textos: `keep()` da los rectángulos que se dejan libres.
+  const gpFx = (box, keep) => {
+    const cv = document.createElement('canvas'); cv.className = 'gp-fx'; box.appendChild(cv);
+    const ctx = cv.getContext('2d'); let W = 0; let H = 0; let P = []; let raf = 0; let until = 0; let cols = ['#f4bf5a']; let last = 0; let rate = 0;
+    const size = () => { W = box.clientWidth; H = box.clientHeight; cv.width = W; cv.height = H; };
+    const rnd = (a, b) => a + Math.random() * (b - a); const col = () => cols[Math.floor(Math.random() * cols.length)];
+    const burst = () => { const x = rnd(W * 0.08, W * 0.92); const y = rnd(H * 0.08, H * 0.4); const c = col(); for (let i = 0; i < 46; i++) { const a = (i / 46) * Math.PI * 2; const sp = rnd(2, 5.5); P.push({ k: 0, x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, c, t: 0, life: rnd(50, 80) }); } };
+    const confeti = () => { P.push({ k: 1, x: rnd(0, W), y: -10, vx: rnd(-0.6, 0.6), vy: rnd(1.5, 3.2), c: col(), t: 0, life: 400, r: rnd(0, 6), s: rnd(5, 10) }); };
+    const serp = () => { P.push({ k: 2, x: rnd(0, W), y: -40, vx: rnd(-0.4, 0.4), vy: rnd(1.6, 2.6), c: col(), t: 0, life: 420, ph: rnd(0, 6) }); };
+    const free = (x, y) => { const r = keep(); for (let i = 0; i < r.length; i++) { const q = r[i]; if (x > q.left - 8 && x < q.right + 8 && y > q.top - 8 && y < q.bottom + 8) return false; } return true; };
+    const frame = (now) => {
+      raf = 0; if (!W) size(); ctx.clearRect(0, 0, W, H);
+      if (now < until) { if (now - last > 700 / Math.max(1, rate)) { last = now; burst(); } for (let i = 0; i < rate * 2; i++) confeti(); if (Math.random() < 0.25 * rate) serp(); }
+      if (P.length > 900) P = P.slice(P.length - 900);
+      const live = [];
+      for (let i = 0; i < P.length; i++) {
+        const p = P[i]; p.t += 1; if (p.t > p.life || p.y > H + 60) continue; live.push(p);
+        if (p.k === 0) { p.vx *= 0.97; p.vy = p.vy * 0.97 + 0.06; } else p.vx += Math.sin((p.t + (p.ph || 0) * 10) / 12) * 0.05;
+        p.x += p.vx; p.y += p.vy;
+        if (!free(p.x, p.y)) continue;
+        ctx.globalAlpha = p.k === 0 ? Math.max(0, 1 - p.t / p.life) : 1; ctx.fillStyle = p.c; ctx.strokeStyle = p.c;
+        if (p.k === 0) { ctx.beginPath(); ctx.arc(p.x, p.y, 2.4, 0, 6.3); ctx.fill(); } else if (p.k === 1) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r + p.t / 9); ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore(); } else { ctx.lineWidth = 3; ctx.beginPath(); for (let k = 0; k < 7; k++) { const yy = p.y - k * 9; ctx.lineTo(p.x + Math.sin((yy + p.ph * 20) / 14) * 7, yy); } ctx.stroke(); }
+      }
+      ctx.globalAlpha = 1; P = live;
+      if (P.length || now < until) raf = requestAnimationFrame(frame);
+    };
+    window.addEventListener('resize', size);
+    return {
+      run(ms, c, r) { cols = c && c.length ? c : cols; rate = r || 2; until = Math.max(until, performance.now() + ms); if (!raf) raf = requestAnimationFrame(frame); },
+      stop() { until = 0; P = []; if (raf) cancelAnimationFrame(raf); raf = 0; window.removeEventListener('resize', size); if (cv.parentNode) cv.parentNode.removeChild(cv); },
+    };
+  };
+  const gpTeamCols = (st) => (st.last ? st.last.order.map((o) => o.color) : []);
   views.carreraFull = async () => {
     app.innerHTML = '<div id="cr"><div class="cr-in"></div><div class="cr-count" data-count></div><div data-elim></div></div>';
     document.body.classList.add('cr-on');
@@ -1634,9 +1700,10 @@
     const qrT = setInterval(() => keepQR(box, hip.geo()), 700);
     let shell = ''; let st0 = null; let saidAt = 0; let elimKey = '';
     const snd = crSound(() => box._crCars); box._crSnd = snd;
-    const gpo = gpOnboard(box);
+    const gpo = gpOnboard(box); const fx = gpFx(box, () => []); let fxAt = -1;
     const paint = (st) => {
       st0 = st; hip.set(st); snd.set(st); gpo.set(st);
+      if (fxAt < 0) fxAt = st.fx || 0; else if ((st.fx || 0) > fxAt) { fxAt = st.fx; fx.run(7000, gpTeamCols(st), 3); } // «🎆 Fuegos artificiales» del animador
       box.className = `th-${st.venue} ph-${st.phase}`;
       const rk = ranks(st);
       const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
@@ -1646,7 +1713,8 @@
       const head = `<div class="cr-hd"><div class="cr-ttl"><b>${nm()}</b><small>${esc(sub)}${lapH}</small></div>
         ${st.horses.length && st.phase !== 'done' ? `<p class="cr-pot"><span><b data-pot>${nf(peopleOf(st))}</b> apoyando</span></p>` : ''}${left != null ? `<p class="cr-clock" data-crclock>${mmss(left)}</p>` : ''}${lobby ? qrBox() : ''}</div>`; // en la lámina, el QR arriba a la derecha (Cote, 13 dic)
       let over = '';
-      if (st.phase === 'result' && st.last) { // solo quién gana y quién queda fuera, grande (Cote, 19 dic: «La gente está de lejos. O sea, no, eso no lo va a leer nadie»; antes, en letra chica, los puntos de cada público y los 5 primeros)
+      if (st.rstep && st.last && (st.phase === 'result' || st.reveal === 'podio')) over = gpResHTML(st); // Grand Prix: fijo hasta el paso del animador
+      else if (st.phase === 'result' && st.last) { // solo quién gana y quién queda fuera, grande (Cote, 19 dic: «La gente está de lejos. O sea, no, eso no lo va a leer nadie»; antes, en letra chica, los puntos de cada público y los 5 primeros)
         const w = st.last.order[0]; const xo = st.last.out != null && !st.last.final ? st.last.order.find((o) => o.horse === st.last.out) : null;
         over = `<div class="cr-res cr-res2${xo ? '' : ' uno'}"><div class="cr-card win" style="--c:${w.color}"><small>Gana</small><b>${esc(w.hname)}</b><span>${esc(w.name)}</span></div>${xo ? `<div class="cr-card fuera" style="--c:${xo.color}"><small>Queda fuera</small><b>${esc(xo.hname)}</b><span>${esc(xo.name)}</span></div>` : ''}</div>`; } else if (st.phase === 'done' && st.champion) over = towerOn(st) ? '<div class="cr-twsp"></div>' : doneHTML(st, false); // la final del público corriendo: la torre a la izquierda y el centro libre
       const alive = st.horses.filter((h) => !h.out); // el eliminado ya no sale (Cote: «hay que quitar al jugador que ya no está»)
@@ -1669,7 +1737,7 @@
     const stopCount = countdown(() => st0, box.querySelector('[data-count]'), true);
     const stopElim = elimTimer(box, () => st0);
     const stop = follow(paint);
-    return () => { stop(); stopCount(); stopElim(); hip.stop(); clearInterval(qrT); snd.stop(); gpo.stop(); document.body.classList.remove('cr-on', 'cr-tw', 'cr-tw2'); };
+    return () => { stop(); stopCount(); stopElim(); hip.stop(); clearInterval(qrT); snd.stop(); gpo.stop(); fx.stop(); document.body.classList.remove('cr-on', 'cr-tw', 'cr-tw2'); };
   };
 
   // ---------- GC de OBS: la pista alrededor y el centro libre para la cámara ----------
@@ -1692,6 +1760,7 @@
     // Los letreros no tapan las caras (Cote, 14 dic): el podio de cada carrera, el eliminado, el podio final y los ganadores
     // van abajo, en el lugar de los mini GC de los pilotos (los mismos de la franja del 13 dic), nunca al centro
     const cardHTMLOf = (st) => {
+      if (st.rstep && st.last && (st.phase === 'result' || st.reveal === 'podio')) return gpGcHTML(st); // Grand Prix: un GC por piloto en su asiento, fijo hasta el paso del animador
       const rp = rpodOf(st); const el = rp ? null : elimOf(st);
       const who = (x, n) => (x ? `<div class="cgl-st p${n}" style="--c:${x.color}"><div class="cgl-who"><small data-fit>${esc(x.hname)}</small><b data-fit>${esc(x.name)}</b></div><i>${n}</i></div>` : '<div class="cgl-st empty"></div>');
       if (rp) {
@@ -1710,16 +1779,19 @@
       if (st.champion) return `<div class="cgl-c crg-best" style="--c:${st.champion.color}"><small>Campeón del Gran Premio · ${esc(st.champion.hname)}</small><b data-fit>${esc(st.champion.name)}</b><span data-fit>${st.champion.place ? esc(st.champion.place) : `con ${esc(st.champion.hname)}`}</span></div>`;
       return '';
     };
+    const fx = gpFx(box, () => { const r = []; card.querySelectorAll('.gpf-hl,.gpf-gc').forEach((e) => { const q = e.getBoundingClientRect(); if (q.width) r.push(q); }); return r; }); let fxAt = -1;
     const paintCard = (st) => {
+      if (fxAt < 0) fxAt = st.fx || 0; else if ((st.fx || 0) > fxAt) { fxAt = st.fx; fx.run(7000, gpTeamCols(st), 4); } // «🎆 Fuegos artificiales» del animador
+      if (st.rstep === 'podio' && st.last && (st.phase === 'result' || st.reveal === 'podio')) { const w = st.last.order[0]; fx.run(1500, [w.color, '#f4bf5a', '#ffffff'], 1.5); } // mientras se ve el ganador: chaya, serpentinas y fuegos de su color
       const h = cardHTMLOf(st); if (h === cardKey) return;
-      cardKey = h; card.innerHTML = h; box.classList.toggle('card-on', !!h); fitAll(card);
+      cardKey = h; card.innerHTML = h; box.classList.toggle('card-on', !!h); box.classList.toggle('gpf-on', h.indexOf('class="gpf') >= 0); fitAll(card);
     };
     const paint = (st) => {
       st0 = st; hip.set(st);
       box.className = `th-${st.venue} on ph-${st.phase}${cardKey ? ' card-on' : ''}`;
       const rk = ranks(st);
       let banner = '';
-      if (st.phase === 'done' && cardHTMLOf(st)) banner = '';
+      if ((st.phase === 'done' || st.rstep) && cardHTMLOf(st)) banner = ''; // Grand Prix: el resultado va solo en los GC de los pilotos (sin información duplicada)
       else if (st.phase === 'result' && st.last) { const w = st.last.order[0]; banner = `<div class="crg-ban" style="--c:${w.color}"><small>${esc(raceName(st, st.last.race))} · gana</small><b>${esc(w.hname)} · ${esc(w.name)}</b><span>${esc(resultShort(st))}</span></div>`; } else if (st.phase === 'done' && st.champion && st.reveal !== 'publico') banner = towerOn(st) ? '' : doneHTML(st, true);
       // El ganador del público con su propio GC (Cote, 13 dic: en Frida seguía el campeón en grande y el ganador del público en
       // letra chica, tapando a la persona): solo él, en grande y abajo; el campeón se retira
@@ -1747,7 +1819,7 @@
     const cardT = setInterval(() => { if (st0) { paintCard(st0); box.classList.toggle('card-on', !!cardKey); } }, 500);
     const stop = follow((st) => { paint(st); paintCard(st); box.classList.toggle('card-on', !!cardKey); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitAll(card)).catch(() => {});
-    return () => { stop(); stopCount(); clearInterval(cardT); hip.stop(); clearInterval(qrT); document.body.classList.remove('obs', 'gc-screen', 'cr-on', 'cr-tw', 'cr-tw2'); };
+    return () => { stop(); stopCount(); clearInterval(cardT); fx.stop(); hip.stop(); clearInterval(qrT); document.body.classList.remove('obs', 'gc-screen', 'cr-on', 'cr-tw', 'cr-tw2'); };
   };
 
   // ---------- Panel del animador ----------
@@ -1787,6 +1859,16 @@
         body = `<div class="cr-now"><small>${esc(raceName(st))} · ${ms > 0 ? `largan en <span data-crleft>${Math.ceil(ms / 1000)}</span> s` : (nv > 1 ? `el primero va en la vuelta ${Math.min(nv, Math.floor(pct * nv / 100) + 1)} de ${nv} (${pct} % de la carrera)` : `el primero lleva el ${pct} % de la carrera`)}</small><b>${esc(st.run.say ? st.run.say.text : '¡Corren!')}</b></div>
           <div class="cr-plist">${order.map((h, i) => `<p style="--c:${h.color}" class="${st.run.last === h.horse ? 'last' : ''}"><em>${i + 1}.º</em><b>${esc(h.hname)}</b><span>${esc(h.name)}</span><i>${lastModo === 'gp' ? `${h.kmh || 0} km/h` : `${dec(h.tps)} t/s`} · potencia del público +${h.barra} %${h.turbo ? ' 🔥' : ''}</i>${st.cfg.turbosPorCarrera ? `<small>${h.turbos >= st.cfg.turbosPorCarrera ? '🔥 Turbo usado' : `Turbo del público: ${h.tp} de ${h.need} toques`}</small>` : ''}</p>`).join('')}</div>
           <button type="button" data-cr="stop">⏹ Terminar la carrera ahora (con el orden de este momento)</button>`;
+      } else if (st.rstep && st.last && (st.phase === 'result' || st.reveal === 'podio')) { // Grand Prix: el podio fijo → el ranking de baterías → sigue
+        const l = st.last; const bl = (l.bats || []).map((b, i) => { const o = l.order.find((x) => x.horse === b.horse) || {}; return `${i + 1}.º ${o.hname} · ${b.n} ${b.n === 1 ? 'batería' : 'baterías'}${b.pts ? ` · +${b.pts} puntos` : ''}`; });
+        const fuegos = st.phase === 'done' ? '<button class="big" data-cr="fuegos">🎆 Fuegos artificiales</button>' : '';
+        if (st.rstep === 'podio') {
+          step = `<button class="primary big paso" data-cr="baterias">🔋 Mostrar el ranking de baterías</button>${fuegos}`;
+          body = window.annHtml(l.final ? `Podio · ${nm()}` : `${raceName(st, l.race)} · resultado`, [`Gana ${l.order[0].hname} · ${l.order[0].name}`], l.order.map((o, i) => `${i + 1}.º lugar · ${o.hname} · ${o.pts} ${o.pts === 1 ? 'punto' : 'puntos'}${l.out === o.horse ? ' · queda fuera' : ''}`));
+        } else {
+          step = st.phase === 'done' ? `<button class="primary big paso" data-cr="publico">🎉 Mostrar al ganador del público</button>${fuegos}` : `<button class="primary big paso" data-cr="open">▶ Abrir ${st.race + 1 === st.races ? 'la final' : `la carrera ${st.race + 1}`}</button>`;
+          body = window.annHtml(`${raceName(st, l.race)} · ranking de baterías`, bl.length ? [`Más baterías: ${bl[0].replace(/^1\.º /, '')}`] : ['Ningún equipo llenó una batería'], bl.slice(1));
+        }
       } else if (st.phase === 'result' && st.last) {
         const w = st.last.order[0];
         step = `<button class="primary big paso" data-cr="open">▶ Abrir ${st.race + 1 === st.races ? 'la final' : `la carrera ${st.race + 1}`}</button>`;

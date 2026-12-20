@@ -623,6 +623,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       meta: c.metaToques,
       last: last ? { ...last, order: last.order.map((o) => ({ ...o, hname: HORSES[o.horse].name, color: HORSES[o.horse].color, place: placeOf(o.name) })) } : null,
       champion: s.champion ? { ...s.champion, hname: HORSES[s.champion.horse].name, color: HORSES[s.champion.horse].color, place: placeOf(s.champion.name) } : null,
+      fx: s.phase === 'done' && c.modo === 'gp' ? s.fx || 0 : 0, // Grand Prix: la última vez que el animador tiró los fuegos artificiales
       rstep: (s.phase === 'result' || s.phase === 'done') && c.modo === 'gp' ? s.rstep || null : null, // Grand Prix: 'podio' (fijo) → 'baterias' (el ranking), con el paso del animador
       reveal: revealOf(s), // al final: 'podio' → ('tb': carrera de desempate del público) → 'publico'
       podium: s.phase === 'done' ? podiumOf(s) : null,
@@ -1028,11 +1029,14 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       const adv = {}; for (const r of alive(s)) if (r.adv) adv[r.horse] = r.adv; // la largada escalonada
       s.run = { start, fin: 0, taps: {}, dist: {}, rw: {}, ttaps: {}, sup, sw: {}, pr: {}, tpool: {}, turbo: {}, reach: {}, lastAt: {}, lead: null, adv, roces: [], roceAt: {}, roceSaid: {}, early: ew != null ? { horse: ew, ms: ems } : null,
         say: ew != null ? { at: start - ems, text: `¡${HORSES[ew].name} ganó la anterior y parte ${String(c.ventajaSeg).replace('.', ',')} ${c.ventajaSeg === 1 ? 'segundo' : 'segundos'} antes!` } : { at: start, text: Object.keys(adv).length ? '¡Largan en el orden en que llegaron!' : '¡Y largaron!' }, done: false };
-      s.phase = 'race'; s.rstep = null;
+      s.phase = 'race'; s.rstep = null; s.fx = 0;
       runLoop();
     } else if (action === 'baterias') { // Grand Prix: del podio fijo al ranking de baterías (Cote, 20 dic)
       if ((s.phase !== 'result' && s.phase !== 'done') || cfgOf(s).modo !== 'gp' || !s.rstep) return fail(res, 409, 'Primero termina la carrera');
       s.rstep = 'baterias';
+    } else if (action === 'fuegos') { // Grand Prix: «🎆 Fuegos artificiales» en el podio final (Cote, 20 dic): fuegos, confeti y serpentinas en la pantalla grande y el GC
+      if (s.phase !== 'done' || cfgOf(s).modo !== 'gp') return fail(res, 409, 'Los fuegos artificiales son para el podio final del Grand Prix');
+      s.fx = now; festejo(); // y el confeti de la capa gráfica; las pantallas se enteran con el aviso (changed → notify → aviso())
     } else if (action === 'publico') { // después del podio: el ganador del público (o la carrera de desempate si empatan)
       if (s.phase !== 'done') return fail(res, 409, 'Primero termina la final');
       const rv = revealOf(s);
