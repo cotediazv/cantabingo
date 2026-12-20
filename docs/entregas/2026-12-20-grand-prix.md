@@ -37,3 +37,5 @@ Continuación (Cote, 06:08): «Luego se acaba la carrera, sale la pista, nuevame
 «y el onboard que va a ir mostrando lo que está pasando, la parte más emocionante de la carrera en la pantalla.»
 
 → La tele muestra la cámara a bordo (onboard) del momento más emocionante: una pelea por un puesto, un adelantamiento o el turbo. Cote: «Por lo menos eso fue lo que pedí» y «el onboard se tiene que ver igual al onboard que está viendo el piloto». Entra hoy, con la misma vista que el celular del piloto.
+
+Cote (08:25 UTC): «Ya, dejémoslo sin onboard». → El punto 12 queda FUERA: no hay onboard en la tele.
