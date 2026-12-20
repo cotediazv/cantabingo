@@ -52,3 +52,4 @@ Además, sobre la batería de la clasificación: «El público en su celular es 
 - Falla: «te da medio segundo para poder aceptar el permiso, si no, no te permite ver la weá» → el botón Entrar/permiso queda fijo hasta que el volante esté encendido; el panel no larga con un piloto real apagado.
 - «Estrellas» → el ranking +200/+100 dice «estrellas».
 - Onboard: «quisiera que se viera menos el auto desde el onboard, eso se viera un poquito más chico, para poder tener un poquito mejor de campo de visión. Como la vista que tiene, por ejemplo, la F1600 de iRacing.»
+- Cote (también dijo «funciona mucho mejor», «Felicitaciones»): «se ve mucho auto y la pista se ve poco clara»; «me gustaría que la barrita del freno y la barrita del acelerador, sin que dijera freno ni acelerador, se activaran y supieras en cuánto estás frenando y cuánto estás acelerando».
