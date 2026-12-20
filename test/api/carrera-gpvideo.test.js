@@ -60,7 +60,7 @@ test('por video: la vista va a un video de 640x360 a 30 cuadros/s, acelerador y 
   assert.match(ui, /captureStream\(30\)/); assert.match(ui, /webkitEnterFullscreen\(\)/);
   assert.match(ui, /if \(gpVid\.on\) tmo = setTimeout\(frame, 1000 \/ 30 - 2\)/);
   assert.match(ui, /S\.br = go \? pd\.br : 0; S\.th = go \? pd\.th : 0;/); // acostado acelera, a 45° neutro, parado frena (Cote por Duet, 20 dic)
-  assert.match(ui, /Pon el candado de rotación/); assert.match(ui, /data-gpon>▶ Entrar a pantalla completa/);
+  assert.match(ui, /Pon el candado de rotación/); assert.match(ui, /data-gpon>\$\{gpBtnTxt\(\)\}/); assert.match(ui, /'▶ Entrar a pantalla completa'/); // desde el 20 dic, en el iPhone primero «Activar volante»
 });
 test('con el candado (página vertical) el video sale vertical con la vista girada hacia el lado en que está acostado; con la página horizontal, sin girar', () => {
   assert.strictEqual(gpVidGiro(0, 1), 90); assert.strictEqual(gpVidGiro(0, -1), 270); assert.strictEqual(gpVidGiro(180, 1), 90);
@@ -78,7 +78,7 @@ test('girar el celular a la derecha lleva el auto a la derecha; sin pedales: sin
   // Cote, 19 dic: «me apareció una versión en vertical… Donde tenía que apretar el acelerador desde la pantalla»
   assert.match(ui, /S\.lat \+= \(push \+ S\.steer \* GP_STEER\) \* dt \* 0\.9 \* lv - \(S\.rb \|\| 0\) \* dt;/); // S.steer + = a la derecha, como gpVolDe; lat + = hacia el muro de afuera (derecha)
   assert.doesNotMatch(ui, /gp-ped/); assert.doesNotMatch(ui, /Pon el celular acostado/);
-  assert.match(ui, /<div class="gp-enter">.*data-gpc>▶ Entrar a pantalla completa/);
+  assert.match(ui, /<div class="gp-enter">.*data-gpc>\$\{gpBtnTxt\(\)\}/);
   assert.match(ui, /\{ const pd = gpPedalIn\(\); S\.br = go \? pd\.br : 0; S\.th = go \? pd\.th : 0; \}/); // acelerador por inclinación (Cote por Duet, 20 dic)
 });
 test('la vista a bordo: los 5 carriles de la pantalla grande, cada auto en su carril, gradas con gente en las curvas, ruedas', () => {

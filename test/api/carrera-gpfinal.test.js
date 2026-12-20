@@ -29,7 +29,7 @@ test('Fuegos artificiales: solo en el podio final del Grand Prix, y las pantalla
     const host = (action, x = {}) => srv.admin.post('/api/carrera/host', { action, ...x });
     await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp', metaToques: 2000 } });
     let st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
-    const race = async () => { await host('open'); const r = await host('go'); await wait(Math.max(0, r.run.start - r.now) + 100); return host('stop'); };
+    const race = async () => { await host('open'); const r = await host('go', { forzar: 1 }); await wait(Math.max(0, r.run.start - r.now) + 100); return host('stop'); };
     st = await race(); assert.equal(st.phase, 'result'); assert.equal(st.rstep, 'podio');
     assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'fuegos' })).status, 200, 'el champán también en el podio de cada carrera (Cote por Duet, 20 dic)');
     st = await host('baterias'); assert.equal(st.rstep, 'baterias');

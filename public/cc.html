@@ -886,7 +886,7 @@ views.carrera = function () {
     if (st && st.last && (st.phase === 'result' || st.phase === 'done')) gp += btn('🍾 Champán: fuegos artificiales, serpentinas y chaya', 'crAct', d('x', 'fuegos'), 'big'); // también en el modo clásico (Cote por Duet, 20 dic)
     // Grand Prix: el aviso de volante apagado antes de largar (Code 0 por Cote, 20 dic), también aquí
     if (st && st.cfg && st.cfg.modo === 'gp' && st.phase === 'bets') {
-      var off = (st.horses || []).filter(function (x) { return !x.out && !x.vol; }).map(function (x) { return h(x.hname); });
+      var off = (st.horses || []).filter(function (x) { return !x.out && !x.vol && !x.bot; }).map(function (x) { return h(x.hname); });
       // primero «Pista en pantalla» y después «Iniciar carrera» (decisión 8 de Cote, 20 dic)
       var cq = st.clas; // la clasificación por batería, antes de la 1.ª carrera (Code 0, 20 dic)
       if (cq && !cq.done) gp += btn('⏹ Terminar clasificación', 'crAct', d('x', 'clasifstop'), 'big primary paso') + '<p><b>🔋 Clasificación' + (cq.live ? ':' : ' (parte en segundos):') + '</b> ' + (st.horses || []).filter(function (x) { return !x.out; }).map(function (x) { return h(x.hname) + ' ' + (cq.c[x.horse] || 0) + ' %'; }).join(' · ') + '</p>';

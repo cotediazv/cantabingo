@@ -30,7 +30,7 @@ test('El piloto maneja: con el acelerador avanza, el choque le quita velocidad y
     st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
     const [a, b] = st.horses.map((h) => h.token);
     const pub = await srv.ok('GET', `/api/carrera?token=${a}`); assert.equal(pub.cfg.modo, 'gp', 'el celular sabe que es Grand Prix');
-    st = await host('open'); st = await host('go'); await wait(Math.max(0, st.run.start - st.now) + 50);
+    st = await host('open'); st = await host('go', { forzar: 1 }); await wait(Math.max(0, st.run.start - st.now) + 50);
     let r = await srv.ok('POST', '/api/carrera/drive', { sid, token: a, th: 1, br: 0, hit: 0 }); assert.equal(r.ok, true);
     for (let i = 0; i < 15; i++) { await wait(100); r = await srv.ok('POST', '/api/carrera/drive', { sid, token: a, th: 1, br: 0, hit: 0 }); }
     assert.ok(r.v > 4, `acelera: ${r.v}`); assert.ok(r.d > 2, `avanza: ${r.d}`); assert.equal(r.o.length, 4, 'trae los otros 4 autos');

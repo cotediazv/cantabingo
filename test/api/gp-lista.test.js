@@ -42,7 +42,7 @@ test('Punto 7 (El Gran Premio clásico): gana el orden en que cruzan la meta, y 
   const srv = await startServer(ENV);
   try {
     const { sid, host } = await setup(srv, { apuestaSeg: 0, metaToques: 10, baseToques: 0, topeSeg: 0 });
-    await host('open'); let st = await host('go');
+    await host('open'); let st = await host('go', { forzar: 1 });
     assert.notEqual(st.cfg.modo, 'gp', 'modo clásico de toques');
     const hs = st.horses.filter((h) => !h.out); assert.ok(hs.length >= 3, 'al menos 3 autos (termina cuando cruza el penúltimo)');
     const [A, B] = hs; const E = hs[hs.length - 1];
@@ -73,7 +73,7 @@ test('Punto 7 (Grand Prix): lo que manda el volante después de terminar la carr
   const srv = await startServer(ENV);
   try {
     const { sid, host } = await setup(srv, { apuestaSeg: 0, modo: 'gp', metaToques: 2000 });
-    await host('open'); let st = await host('go');
+    await host('open'); let st = await host('go', { forzar: 1 });
     await wait(Math.max(0, st.run.start - st.now) + 100);
     const hs = st.horses.filter((h) => !h.out);
     for (let i = 0; i < 4; i++) { await srv.ok('POST', '/api/carrera/drive', { sid, token: hs[0].token, th: 1, br: 0, hit: 0 }); await wait(150); }
@@ -141,7 +141,7 @@ test('Punto 10 (lo que ya hay): la carrera parte solo cuando el animador la larg
     assert.ok(!st.run, 'todavía no hay carrera');
     const r = await srv.ok('POST', '/api/carrera/drive', { sid, token: st0.horses[0].token, th: 1, br: 0, hit: 0 });
     assert.equal(r.ok, false, 'el auto no corre antes de la largada');
-    st = await host('go'); assert.equal(st.phase, 'race', 'parte cuando el animador toca «go»');
+    st = await host('go', { forzar: 1 }); assert.equal(st.phase, 'race', 'parte cuando el animador toca «go»');
   } finally { await srv.stop(); }
 });
 
@@ -157,7 +157,7 @@ test('Punto 5 y 10: la largada del Grand Prix es en dos filas tipo F1, con la po
     assert.ok(gs[0].lat < 0 && gs[1].lat > 0, 'adentro = lat negativo, afuera = positivo');
     for (let i = 1; i < gs.length; i++) assert.ok(gs[i - 1].adv > gs[i].adv, 'cada auto un poco más atrás que el anterior');
     assert.equal(gs[0].adv - gs[2].adv, 6, 'entre una fila y la siguiente, largadaToques');
-    const st2 = await host('go');
+    const st2 = await host('go', { forzar: 1 });
     const pole = st2.horses.find((h) => h.grid && h.grid.pos === 1);
     assert.equal(pole.adv, gs[0].adv, 'en la carrera parte con su ventaja de la grilla'); assert.equal(pole.lat, gs[0].lat, 'y en su fila');
   } finally { await srv.stop(); }
@@ -190,7 +190,7 @@ test('Punto 5: la clasificación es quién llena más rápido una batería (el p
     assert.equal(st.clas.order[1], r2.horse, '2.º: el que más llenó de los demás');
     const pole = st.horses.find((h) => h.grid && h.grid.pos === 1);
     assert.equal(pole.horse, first); assert.equal(pole.grid.fila, 'adentro');
-    st = await host('go'); assert.equal(st.phase, 'race');
+    st = await host('go', { forzar: 1 }); assert.equal(st.phase, 'race');
   } finally { await srv.stop(); }
 });
 
@@ -213,7 +213,7 @@ test('Bloque B: entre carreras la pista sale; el animador la pone con «Pista en
     assert.equal(st.phase, 'bets'); assert.equal(st.pista, false, 'al abrir la carrera, la pista no está');
     assert.equal(st.betsUntil, 0, 'la preparación no tiene tiempo fijo');
     st = await host('pista'); assert.equal(st.pista, true, '«Pista en pantalla»'); assert.equal(st.phase, 'bets', 'todavía no larga');
-    st = await host('go'); assert.equal(st.phase, 'race'); assert.equal(st.pista, true, 'durante la carrera la pista siempre está');
+    st = await host('go', { forzar: 1 }); assert.equal(st.phase, 'race'); assert.equal(st.pista, true, 'durante la carrera la pista siempre está');
     await wait(Math.max(0, st.run.start - st.now) + 100);
     st = await host('stop'); assert.equal(st.phase, 'result'); assert.equal(st.pista, false, 'al terminar, la pista sale y queda el GC');
     st = await host('open'); assert.equal(st.pista, false, 'la carrera siguiente parte sin pista');
@@ -247,7 +247,7 @@ test('Física: aunque pase más de un largo de auto entre dos avisos, el de atr�
   const srv = await startServer(ENV);
   try {
     const { sid, host } = await setup(srv, { apuestaSeg: 0, modo: 'gp', metaToques: 2000, largadaToques: 0 });
-    await host('open'); let st = await host('go');
+    await host('open'); let st = await host('go', { forzar: 1 });
     await wait(Math.max(0, st.run.start - st.now) + 100);
     const hs = st.horses.filter((h) => !h.out); const A = hs[0].token; const B = hs[1].token;
     const drive = (t, o) => srv.ok('POST', '/api/carrera/drive', { sid, token: t, br: 0, hit: 0, ...o });
@@ -270,7 +270,7 @@ test('Punto 13: cada batería (la estrella del Grand Prix) da +30 % de potencia 
     const { host } = await setup(srv, { apuestaSeg: 0, modo: 'gp', metaToques: 2000 });
     let st = await srv.admin.get('/api/carrera/host');
     assert.equal(st.cfg.gpBatSeg, 2, 'la batería llena dura 2 s');
-    await host('open'); st = await host('go'); await wait(Math.max(0, st.run.start - st.now) + 100);
+    await host('open'); st = await host('go', { forzar: 1 }); await wait(Math.max(0, st.run.start - st.now) + 100);
     st = await host('stop');
     assert.ok(Array.isArray(st.last.bats), 'al final de la carrera, el ranking de baterías');
     for (const b of st.last.bats) assert.ok([0, 100, 200].includes(b.pts), 'solo +200 (el que más) y +100 (el 2.º)');
@@ -282,4 +282,26 @@ test('Punto 13: al terminar, primero los lugares (1.º al 4.º y el 5.º elimina
   assert.match(ui, /const gpStep = \(l, pos, horse\) => \(l\.out === horse \? l\.order\.length - 1 : pos - 1\);/, 'los lugares en orden y el eliminado al final');
   assert.match(ui, /const gpPtsD = \(l, pos\) => l\.order\.length \+/, 'los puntajes, después de todos los lugares');
   assert.match(ui, /pos <= 3 \?/, 'solo los puntajes del podio');
+});
+
+// ---------- Puntos 9 y 10 (Code 0 por Cote, 20 dic: «te da medio segundo para poder aceptar el permiso») ----------
+test('Puntos 9 y 10: no larga mientras un piloto de verdad tenga el volante apagado; con el volante encendido, larga', async () => {
+  const srv = await startServer(ENV);
+  try {
+    const { sid, host, st: st0 } = await setup(srv, { apuestaSeg: 0, modo: 'gp', metaToques: 2000 });
+    await host('open');
+    const r = await srv.admin.call('POST', '/api/carrera/host', { action: 'go' });
+    assert.equal(r.status, 409, 'con volantes apagados, «go» no larga');
+    assert.match(JSON.stringify(r.body || r.data || r), /Volante apagado/, 'y dice cuál');
+    for (const h of st0.horses) await srv.ok('POST', '/api/carrera/drive', { sid, token: h.token, th: 0, sen: 1 }); // cada celular: «volante encendido»
+    const st = await host('go'); assert.equal(st.phase, 'race', 'con todos los volantes encendidos, larga');
+  } finally { await srv.stop(); }
+});
+
+test('Puntos 9 y 10: en el iPhone, primero «Activar volante» (solo el permiso) y después la pantalla completa; el botón está en espera, preparación y carrera', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  assert.match(ui, /const gpGo = \(\) => \{ if \(gpNeedOn\(\)\) \{ gpWheelOn\(true\); return false; \}/, 'el primer toque pide solo el permiso (sin video que lo tape)');
+  assert.match(ui, /¡Eres piloto![^\n]*data-gpon/, 'en la espera');
+  assert.match(ui, /Eres el piloto del[^\n]*data-gpon/, 'en la preparación');
+  assert.match(ui, /data-gpc>\$\{gpBtnTxt\(\)\}/, 'en la carrera');
 });

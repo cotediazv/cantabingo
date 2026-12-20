@@ -16,7 +16,7 @@ const setup = async (srv, extra = {}) => {
   const pil = st.horses.map((h) => h.token); const pub = ps.filter((p) => !pil.includes(p.token));
   return { sid, host, st, pil, pub, conns };
 };
-const go = async (host) => { await host('open'); const st = await host('go'); await wait(Math.max(0, st.run.start - st.now) + 50); };
+const go = async (host) => { await host('open'); const st = await host('go', { forzar: 1 }); await wait(Math.max(0, st.run.start - st.now) + 50); };
 const teams = async (srv, sid, pub) => { const t = {}; for (const p of pub) { const r = await srv.ok('POST', '/api/carrera/tap', { sid, token: p.token, n: 0 }); (t[r.horse] ||= []).push(p); } return t; };
 
 test('Grand Prix, carrera 1: los toques del público cargan la batería de su piloto y con la batería llena anda al 100 % (sin batería, al 70 %)', async () => {

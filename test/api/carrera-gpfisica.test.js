@@ -46,7 +46,7 @@ test('En la pista: el que maneja le gana al que no; el de atrás aspira y no atr
     await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp', metaToques: 2000, largadaToques: 0 } }); // todos a la misma altura (la grilla en dos filas se prueba en gp-lista.test.js)
     let st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
     const T = st.horses.map((h) => h.token); const [A, B, Cc, D, E] = T;
-    await host('open'); st = await host('go');
+    await host('open'); st = await host('go', { forzar: 1 });
     await wait(Math.max(0, st.run.start - st.now - 400));
     const fs1 = await srv.ok('POST', '/api/carrera/drive', { sid, token: D, th: 1, br: 0, hit: 0 }); assert.equal(fs1.fs, 1, 'aceleró antes de «¡YA!»: salida en falso');
     await wait(450);

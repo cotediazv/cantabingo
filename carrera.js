@@ -608,6 +608,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       lar: r.lar || 0, // puesto en la largada (desde la 2.ª carrera; 0 = todos juntos)
       nb: teamSize(s, r.horse), // cuántos eligieron ese equipo
       d: Math.round(distOf(s, r, now) * 10) / 10,
+      bot: ((db.sim && db.sim.bots) || []).some((x) => x.token === r.token) ? 1 : 0, // piloto virtual de la sala simulada (no tiene volante)
       vol: cfgOf(s).modo === 'gp' && s.vol && s.vol[r.horse] && Date.now() - s.vol[r.horse].at < 4000 && s.vol[r.horse].on ? 1 : 0, // Grand Prix: el volante del piloto está encendido
       fin: run && run.reach[r.horse] ? Math.round((run.reach[r.horse] - run.start) * 1000) / 1000 : 0, // ya cruzó la meta: cuándo (ms desde la largada); su lugar lo da esa hora
       turbo: run ? (run.turbo[r.horse] || []).some((at) => now >= at && now - at < c.turboSeg * 1000) || starOn(run, r.horse, now) : false, // el escape encendido: turbo o estrella
@@ -1103,6 +1104,12 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     } else if (action === 'go') { // largar: se cierran los equipos, cuenta regresiva y a correr hasta la meta
       if (s.phase !== 'bets') return fail(res, 409, 'Primero abre la elección de equipos');
       if (s.clas && !s.clas.done) return fail(res, 409, 'Espera que termine la clasificación');
+      // Grand Prix: no larga con un volante apagado (Code 0 por Cote, 20 dic: en el iPhone el permiso duraba medio segundo); los virtuales no cuentan
+      if (cfgOf(s).modo === 'gp' && !b.forzar) {
+        const bots = new Set(((db.sim && db.sim.bots) || []).map((x) => x.token));
+        const off = alive(s).filter((r) => !bots.has(r.token) && !(s.vol && s.vol[r.horse] && now - s.vol[r.horse].at < 4000 && s.vol[r.horse].on));
+        if (off.length) return fail(res, 409, `Volante apagado: ${off.map((r) => HORSES[r.horse].name).join(', ')}. Que toque «Activar volante» en su celular y acepte el permiso`);
+      }
       const c = cfgOf(s); const prev = s.results[s.results.length - 1];
       const ew = prev && c.ventajaSeg > 0 && alive(s).some((r) => r.horse === prev.winner) ? prev.winner : null; // ganó la anterior: parte antes
       const ems = ew != null ? Math.round(c.ventajaSeg * 1000) : 0;
