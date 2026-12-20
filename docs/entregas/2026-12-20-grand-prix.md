@@ -23,3 +23,9 @@ Cómo llenarla (regla de los diques, `docs/trabajo-con-cote.md`): quien lo hace 
 «Sí, es porque estamos ocupando la misma idea del Gran Premio. La única diferencia es que le estamos tapando, quitando el tap y le estamos poniendo el tipo de conducción. Pero el resto, la estructura sigue igual. Todo igual.» / «Y luego la carrera final es de máximo 8 igual que la estructura que ya está definida. Lo único que cambia es la forma de conducir y por supuesto tiene que ser mejorar la estética, pero la estructura central de abajo es la misma.»
 
 → El Grand Prix tiene la misma estructura que El Gran Premio: las mismas carreras (por lo menos 4) y la final con máximo 8. Cambia solo la forma de conducir (volante en vez de tocar) y mejora la estética.
+
+## Punto 11 · Entre carreras, la pista sale (Cote, 20 dic 06:08, por Duet)
+
+«Lo que sí me parece interesante que entre una vez que termine la carrera, y pasemos a la siguiente, haya la opción como lo es en el Rosco, que termina la carrera y sale la pantalla, sale la pista de alrededor, igual que el Rosco. Y simplemente se muestra el GC, eso está bonito, me gusta, harto. Pero después al momento de ya prepararse, ¿están preparados para la carrera? Sí, pista en pantalla. Botón pista en pantalla. Iniciar carrera.»
+
+→ Al terminar cada carrera la pista sale de la pantalla y queda solo el GC. En el panel (y en /cc) hay un botón «Pista en pantalla» que vuelve a poner la pista alrededor de los participantes, y después «Iniciar carrera». Durante la carrera la pista está siempre («En la carrera siempre se debe ver la pista al rededor de los participantes»).
