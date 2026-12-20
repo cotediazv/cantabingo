@@ -33,7 +33,7 @@ test('El piloto maneja: con el acelerador avanza, el choque le quita velocidad y
     st = await host('open'); st = await host('go', { forzar: 1 }); await wait(Math.max(0, st.run.start - st.now) + 50);
     let r = await srv.ok('POST', '/api/carrera/drive', { sid, token: a, th: 1, br: 0, hit: 0 }); assert.equal(r.ok, true);
     for (let i = 0; i < 15; i++) { await wait(100); r = await srv.ok('POST', '/api/carrera/drive', { sid, token: a, th: 1, br: 0, hit: 0 }); }
-    assert.ok(r.v > 4, `acelera: ${r.v}`); assert.ok(r.d > 2, `avanza: ${r.d}`); assert.equal(r.o.length, 4, 'trae los otros 4 autos');
+    assert.ok(r.v > 4, `acelera: ${r.v}`); const a0 = (st.horses.find((h) => h.token === a) || {}).adv || 0; assert.ok(r.d - a0 > 2, `avanza: ${r.d} desde ${a0} (la grilla queda antes de la meta)`); assert.equal(r.o.length, 4, 'trae los otros 4 autos');
     const fast = r.v;
     r = await srv.ok('POST', '/api/carrera/drive', { sid, token: a, th: 1, br: 0, hit: 1 }); assert.ok(r.v < fast * 0.85, `el choque le quita velocidad: ${r.v}`);
     r = await srv.ok('POST', '/api/carrera/drive', { sid, token: a, th: 1, br: 0, hit: 1 }); assert.ok(r.v > 0, 'el mismo choque no cuenta dos veces');

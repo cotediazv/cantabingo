@@ -156,9 +156,9 @@ test('Punto 5 y 10: la largada del Grand Prix es en dos filas tipo F1, con la po
     assert.deepEqual(gs.map((x) => x.fila), ['adentro', 'afuera', 'adentro', 'afuera', 'adentro'], 'dos filas, alternando; la pole por dentro');
     assert.ok(gs[0].lat < 0 && gs[1].lat > 0, 'adentro = lat negativo, afuera = positivo');
     for (let i = 1; i < gs.length; i++) assert.ok(gs[i - 1].adv > gs[i].adv, 'cada auto un poco más atrás que el anterior');
-    assert.equal(gs[0].adv - gs[2].adv, 6, 'entre una fila y la siguiente, largadaToques');
+    assert.equal(Math.round((gs[0].adv - gs[2].adv) * 10) / 10, 14.2, '16 m entre dos del mismo lado');
     assert.ok(gs.every((x) => x.adv < 0), 'toda la grilla queda ANTES de la meta: los autos la cruzan al partir (Code 0, 20 dic)');
-    assert.equal(gs[0].adv, -3, 'la pole, medio puesto detrás de la línea');
+    assert.equal(gs[0].adv, -9.6, 'grilla reglamentaria: la nariz de la pole 8 m antes de la meta'); assert.equal(gs[0].adv - gs[1].adv, 7.1, '8 m (1,43 largos) entre un puesto y el siguiente');
     const st2 = await host('go', { forzar: 1 });
     const pole = st2.horses.find((h) => h.grid && h.grid.pos === 1);
     assert.equal(pole.adv, gs[0].adv, 'en la carrera parte con su ventaja de la grilla'); assert.equal(pole.lat, gs[0].lat, 'y en su fila');

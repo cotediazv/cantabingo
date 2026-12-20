@@ -444,42 +444,28 @@
   };
   // Grand Prix (decisión 3 de Cote, 20 dic): autitos chocadores, «no tan redondos… más competitivos»: un poco más largos,
   // el parachoques de goma alrededor, las ruedas salidas hacia afuera, alerón atrás y el color del equipo pleno
-  // El autito chocador moderno de la ilustración v8 (Code 0 por Cote, 20 dic: «carrocería redondeada con brillo, parachoques de
-  // goma negro, piloto con casco, alerón, luces, sombra suave; colores fuertes; SIN contorno blanco»)
+  // Los autos aprobados por Cote (Code 0, 20 dic: «Apruebo los autos»): los dibujos de public/img/gp-auto-<color>.png, vistos
+  // desde arriba y mirando a la derecha; cada uno según el color de su equipo (el dibujo propio de antes, fuera: «No parece un auto»)
+  const GP_SPR = { '#e5413a': 'rojo', '#3fb8ea': 'celeste', '#2fb35a': 'verde', '#f2c12e': 'amarillo', '#9b5de5': 'morado' };
+  const gpImgs = {};
+  const gpImg = (color) => {
+    const n = GP_SPR[String(color).toLowerCase()]; if (!n) return null;
+    if (!gpImgs[n]) { const im = new Image(); im.src = `/img/gp-auto-${n}.png`; gpImgs[n] = im; }
+    return gpImgs[n].complete && gpImgs[n].naturalWidth ? gpImgs[n] : null;
+  };
   const carShapeGP = (x, color) => {
-    const dark = shade(color, -0.45); const light = shade(color, 0.45);
-    const rr = (x0, y0, w, h, r) => { x.beginPath(); x.moveTo(x0 + r, y0); x.arcTo(x0 + w, y0, x0 + w, y0 + h, r); x.arcTo(x0 + w, y0 + h, x0, y0 + h, r); x.arcTo(x0, y0 + h, x0, y0, r); x.arcTo(x0, y0, x0 + w, y0, r); x.closePath(); };
-    // la sombra suave, en capas
-    for (const [k, a] of [[1.12, 0.14], [1.04, 0.2], [0.96, 0.28]]) { x.fillStyle = `rgba(0,0,0,${a})`; x.beginPath(); x.ellipse(3, 4, 35 * k, 18 * k, 0, 0, Math.PI * 2); x.fill(); }
-    // el alerón de atrás: dos soportes y el ala negra con las puntas del color del equipo
-    x.fillStyle = '#0b0b0e'; x.fillRect(-33, -6, 5, 2.4); x.fillRect(-33, 3.6, 5, 2.4);
-    rr(-37.5, -15, 5.5, 30, 2); x.fillStyle = dark; x.fill(); x.fillStyle = 'rgba(255,255,255,.22)'; x.fillRect(-37, -14, 1.2, 28);
-    x.fillStyle = color; x.fillRect(-37.5, -15, 5.5, 3.5); x.fillRect(-37.5, 11.5, 5.5, 3.5);
-    // el parachoques de goma, negro con un brillo arriba
-    rr(-31, -15.5, 64, 31, 15); const gb = x.createLinearGradient(0, -15.5, 0, 15.5); gb.addColorStop(0, '#34353c'); gb.addColorStop(0.5, '#141519'); gb.addColorStop(1, '#060608'); x.fillStyle = gb; x.fill();
-    rr(-29.5, -14.2, 61, 28.4, 13.6); x.lineWidth = 0.9; x.strokeStyle = 'rgba(255,255,255,.16)'; x.stroke();
-    // la carrocería redondeada, del color del equipo, con su degradé
-    rr(-26, -11.8, 55, 23.6, 11.8); const gc = x.createLinearGradient(0, -11.8, 0, 11.8); gc.addColorStop(0, light); gc.addColorStop(0.32, color); gc.addColorStop(0.7, color); gc.addColorStop(1, dark); x.fillStyle = gc; x.fill();
-    // el capot, un poco más claro, y las luces de adelante y de atrás
-    rr(9, -8.5, 17, 17, 7); x.fillStyle = 'rgba(255,255,255,.14)'; x.fill();
-    x.fillStyle = '#fffbe6'; for (const sy of [-6.4, 6.4]) { x.beginPath(); x.ellipse(26.6, sy, 1.8, 2.6, 0, 0, Math.PI * 2); x.fill(); }
-    x.fillStyle = '#ff2a3a'; for (const sy of [-7, 7]) { x.beginPath(); x.ellipse(-25.4, sy, 1.3, 2.4, 0, 0, Math.PI * 2); x.fill(); }
-    // el brillo de la carrocería
-    const gs = x.createRadialGradient(6, -6, 0, 6, -6, 16); gs.addColorStop(0, 'rgba(255,255,255,.55)'); gs.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gs; x.beginPath(); x.ellipse(5, -5.5, 17, 5.5, 0, 0, Math.PI * 2); x.fill();
-    // la cabina y el piloto con casco (blanco, con la visera oscura hacia adelante y una franja del color del equipo)
-    x.fillStyle = '#0a0a10'; x.beginPath(); x.ellipse(-6, 0, 9.5, 8.2, 0, 0, Math.PI * 2); x.fill();
-    const gh = x.createRadialGradient(-7.5, -2, 0.5, -6, 0, 6); gh.addColorStop(0, '#ffffff'); gh.addColorStop(1, '#c9ccd6'); x.fillStyle = gh; x.beginPath(); x.arc(-6, 0, 5.6, 0, Math.PI * 2); x.fill();
-    x.fillStyle = color; x.fillRect(-11.4, -1.3, 10.8, 2.6);
-    x.fillStyle = '#16161e'; x.beginPath(); x.arc(-6, 0, 5.6, -0.95, 0.95); x.lineTo(-3.4, 0); x.closePath(); x.fill();
+    const im = gpImg(color);
+    if (im) { x.drawImage(im, -36, -36, 72, 72); return; }
+    x.fillStyle = color; x.beginPath(); x.ellipse(0, 0, 30, 14, 0, 0, Math.PI * 2); x.fill(); // mientras carga el dibujo
   };
   const carSprites = {};
   const carSprite = (color, n, wpx, dpr, gp) => {
-    const key = `${color}|${n}|${Math.round(wpx * 10)}|${dpr}|${gp ? 1 : 0}`;
+    const key = `${color}|${n}|${Math.round(wpx * 10)}|${dpr}|${gp ? (gpImg(color) ? 2 : 1) : 0}`; // con el dibujo ya cargado, otra imagen
     if (carSprites[key]) return carSprites[key];
     const k = wpx / 26; const L = 68 * k; const Wd = 38 * k; // el dibujo mide 66 x 34 (más el margen de la sombra)
-    const cw = 78 * k; const ch = 46 * k; // la imagen, con lugar para el contorno y el halo
+    const cw = 78 * k; const ch = (gp ? 78 : 46) * k; // la imagen, con lugar para el contorno y el halo (el dibujo aprobado del Grand Prix es cuadrado)
     const c = document.createElement('canvas'); c.width = Math.ceil(cw * dpr); c.height = Math.ceil(ch * dpr);
-    const x = c.getContext('2d'); x.scale(dpr * k, dpr * k); x.translate(39, 23);
+    const x = c.getContext('2d'); x.scale(dpr * k, dpr * k); x.translate(39, gp ? 39 : 23);
     if (gp) carShapeGP(x, color); else carShape(x, color, n);
     carSprites[key] = { c, L, Wd, cw, ch };
     return carSprites[key];

@@ -91,7 +91,7 @@ const CFG = {
   // Grand Prix (Cote por Duet, 19 dic: «que pudieran manejar como que su teléfono fuera un volante»; «Pero eso es para un juego
   // B de este juego»; «Ese juego de este se llama Grand Prix»): el piloto acelera con la esquina de abajo a la derecha y frena
   // con la de abajo a la izquierda, con el celular acostado; el servidor calcula su velocidad. El público, igual que siempre.
-  modo: 'tap', // 'tap' (El Gran Premio, a toques) o 'gp' (Grand Prix, con volante y pedales)
+  modo: process.env.CARRERA_MODO === 'tap' ? 'tap' : 'gp', // 'gp' (Grand Prix, con volante y pedales; el juego principal desde el 20 dic, Cote por Code 0) o 'tap' (El Gran Premio, a toques: queda como prueba)
   gpVmax: 16, // velocidad máxima del Grand Prix, en toques por segundo (la misma escala de la pista: 16 ≈ 240 km/h)
   gpAcel: 6, // lo que sube la velocidad por segundo con el acelerador a fondo (de 0 a la máxima en unos 5 s; antes 4)
   gpBatCarga: 8, // Grand Prix: segundos que tarda el público en llenar la batería de su piloto, tocando todos a 10 por segundo
@@ -387,7 +387,10 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const step = Number(cfgOf(s).largadaToques) || 0; const n = order.length;
     for (const r of s.riders) { r.lar = 0; r.adv = 0; r.gl = null; }
     // la grilla ANTES de la meta (Code 0 por Cote, 20 dic: «los autos la cruzan al partir»): la pole medio puesto detrás de la línea
-    order.forEach((r, i) => { r.lar = i + 1; r.adv = -Math.round(((step / 2) * (i + 1)) * 100) / 100; r.gl = i % 2 ? GP_FILA_LAT : -GP_FILA_LAT; });
+    // con aire entre los autos (Cote, 20 dic: «en la largada tiene que haber espacio, no pueden estar todos los autos juntos
+    // apretados»): la nariz del 1.º un largo antes de la meta y 2 largos de auto entre un puesto y el siguiente
+    // (en la tele el auto dibujado mide unos 5 toques: la pole a 6 toques de la meta y 4,5 entre puestos, así toda la grilla cabe en la recta)
+    order.forEach((r, i) => { r.lar = i + 1; r.adv = step ? -Math.round((9.6 + 7.1 * i) * (step / 6) * 100) / 100 : 0; /* grilla reglamentaria (Cote, 20 dic: «Usa las medidas de una grilla reglamentaria»), como la F1 a escala del auto de la tele (5 toques): 8 m entre puestos seguidos = 1,43 largos (7,1 toques), 16 m del mismo lado, y el 1.º con la nariz 8 m antes de la meta (9,6 toques al centro); con largadaToques 0, todos en la línea */ r.gl = i % 2 ? GP_FILA_LAT : -GP_FILA_LAT; });
   };
   // La clasificación («Hagamos una clasificación, pero la clasificación es quién llena más rápido una batería»; «Y de esa
   // manera le mostramos cómo el público después va a ayudar. A llenar las baterías»): antes de la 1.ª carrera, en la
