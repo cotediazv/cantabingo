@@ -400,3 +400,15 @@ test('Grand Prix en la tele: los autos nunca se dibujan uno encima del otro', ()
   assert.match(ui, /if \(s\.gpo > want\) s\.gpo = want;/, 'ni mientras vuelve a su lugar');
   assert.match(ui, /let f = \(\(s\.p \+ \(s\.gpo \|\| 0\)\) \/ M\) \* V;/, 'se dibuja donde quedó');
 });
+
+// Falla en vivo (Cote, 20 dic): en la carrera 2 el volante quedó apagado y el auto no avanzó. Entre carreras el volante no se
+// apaga: si el sensor calla, se vuelve a escuchar solo; en la carrera, con el permiso perdido, basta tocar la pantalla.
+test('Grand Prix: el volante no se apaga entre carreras', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  assert.match(ui, /const gpRevive = \(\) => \{/);
+  assert.match(ui, /window\.removeEventListener\('devicemotion', gpMotion\); window\.addEventListener\('devicemotion', gpMotion\);/);
+  assert.match(ui, /gpBeat = setInterval\(\(\) => \{ gpRevive\(\);/, 'en la preparación y el resultado, cada segundo');
+  assert.match(ui, /const send = \(pre\) => \{ gpRevive\(\);/, 'en la carrera');
+  assert.match(ui, /host\.addEventListener\('pointerdown', \(\) => \{ if \(gpNeedOn\(\)\) gpWheelOn\(true\); else gpRevive\(\); \}\);/, 'tocar la pantalla lo enciende');
+  assert.match(ui, /webkitendfullscreen', \(\) => \{ gpVideoOff\(\); gpRevAt = 0; setTimeout\(gpRevive, 1600\); \}/, 'al salir de la pantalla completa');
+});
