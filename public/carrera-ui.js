@@ -2198,7 +2198,12 @@
     // la vertical hacia atrás, la gravedad cambiaba de signo y el volante y la pantalla se daban vuelta (Cote, 20 dic: «si me
     // paso de 100 a 190, se invierte la pantalla horizontalmente hacia el otro lado»; con el candado de rotación puesto)
     if (!st.lk && Math.abs(g.x) > 1.5) { st.side = g.x > 0 ? 1 : -1; st.lk = 1; } else if (!st.side) st.side = st.ori === 270 ? -1 : 1;
-    if (!st.zs && Math.abs(g.z) > 2) st.zs = g.z > 0 ? 1 : -1; // hacia dónde mira la pantalla al tomarlo (hacia el techo), también una vez
+    // hacia dónde mira la pantalla cuando apunta al techo: el promedio lento de las lecturas claras (más de ~18° de la vertical).
+    // El piloto pasa casi todo el rato entre acostado y parado, así que ese promedio dice el lado «hacia arriba» del sensor,
+    // sea iPhone o Android y con la rotación bloqueada o no. Antes se fijaba con la PRIMERA lectura y, si esa venía mal (el
+    // celular dado vuelta al cambiar de pantalla), quedaba en freno a fondo toda la carrera (Cote, 20 dic: «no acelera, no frena»)
+    if (Math.abs(g.z) > 3) { const w = st.zn ? 0.02 : 1; st.ze = (st.ze || 0) + (g.z - (st.ze || 0)) * w; st.zn = (st.zn || 0) + 1; }
+    st.zs = st.ze > 1 ? 1 : st.ze < -1 ? -1 : 0;
     const back = !!st.zs && g.z * st.zs < -0.5; // pasó la vertical hacia atrás: se queda en freno a fondo (parado del todo)
     return { r: Math.asin(Math.max(-1, Math.min(1, (st.side * g.y) / n))), p: back ? 0 : Math.asin(Math.min(1, Math.abs(g.z) / n)) }; // r + = a la derecha; p = cuán acostado
   };
@@ -2226,7 +2231,7 @@
     gpTilt.a = gpTilt.on ? gpTilt.a + (v.r - gpTilt.a) * 0.35 : v.r; gpTilt.p = gpTilt.on ? gpTilt.p + (v.p - gpTilt.p) * 0.35 : v.p; gpTilt.at = Date.now(); gpTilt.on = true; // suave, sin saltos
     const c = gpTilt.cal; if (c) { c.s += v.r; c.ps += v.p; c.n++; if (Date.now() - c.t > 900 && c.n >= 5) { const m = c.s / c.n; gpTilt.zero = Math.abs(m) < Math.PI / 12 ? m : 0; gpTilt.p0 = c.ps / c.n; gpTilt.cal = null; gpTilt.ok = 'centrado ✅'; } } // el primer segundo: como lo tiene tomado es «derecho»
   };
-  const gpCenter = () => { gpTilt.st.side = 0; gpTilt.st.lk = 0; gpTilt.st.zs = 0; gpTilt.br = false; gpTilt.cal = { t: Date.now(), s: 0, ps: 0, n: 0 }; gpTilt.ok = 'centrando… quédate quieto'; };
+  const gpCenter = () => { gpTilt.st.side = 0; gpTilt.st.lk = 0; gpTilt.st.zs = 0; gpTilt.st.ze = 0; gpTilt.st.zn = 0; gpTilt.br = false; gpTilt.cal = { t: Date.now(), s: 0, ps: 0, n: 0 }; gpTilt.ok = 'centrando… quédate quieto'; };
   let gpListen = false;
   let gpBeat = 0; // el latido del volante antes de largar
   const gpWheelOn = (noFs) => { // al tocar «Entrar» (el iPhone pide permiso con un toque)
@@ -2259,6 +2264,7 @@
     const c2 = cv.getContext('2d'); c2.setTransform(1, 0, 0, 1, 0, 0); c2.translate(cw / 2, ch / 2); c2.rotate((rot * Math.PI) / 180); c2.drawImage(gpVid.sc, -320, -180); c2.setTransform(1, 0, 0, 1, 0, 0);
   };
   const gpVideoOff = () => { gpVid.on = false; clearTimeout(gpVid.tmo); try { gpVid.v.pause(); gpVid.v.srcObject = null; } catch (e) { /* sigue */ } document.documentElement.classList.remove('gp-vid'); };
+  const gpVidSalir = () => { try { if (gpVid.v && gpVid.v.webkitExitFullscreen) gpVid.v.webkitExitFullscreen(); else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) { /* sigue */ } gpVideoOff(); };
   const gpVidWait = () => { // mientras no corre: el volante y el freno en vivo, para practicar
     const x = gpVid.x; const W = 640; const H = 360; const col = (pst && pst.me && pst.me.rider && pst.me.rider.color) || '#d8262d';
     x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#0b1026'; x.fillRect(0, 0, W, H);
@@ -2859,6 +2865,7 @@
         body = `<p class="pvote-ask">Clasificación<b>Los pilotos tocan su botón 1 minuto: el que más toca larga primero</b></p>${myTeamHTML(team)}<p class="pep-hint">Mira la pantalla: ahí va el conteo de cada piloto.</p>`;
       } else if ((st.phase === 'bets' || st.phase === 'result') && rider) {
         body = st.phase === 'result' && st.last ? `<div class="pvote-win" style="--c:${st.last.order[0].color}">🏆 Gana ${esc(st.last.order[0].hname)}<small>${esc(st.last.order[0].name)}</small></div>${(() => { const o = st.last.order.find((x) => x.horse === rider.horse); return o && st.last.out !== rider.horse ? `<div class="pep-res ok">🎉 ¡Pasaste a ${next}!</div>` : ''; })()}<p class="pvote-wait">Prepárate para ${next}</p>`
+          : st.cfg.modo === 'gp' && st.phase === 'bets' && st.race === 1 && !(st.clas && st.clas.done) && !st.pista ? `<div class="pvote-win">🏎️ Eres el piloto del ${esc(rider.hname)}</div><p class="pvote-ask gp-clasT">Espera la clasificación<b>⏱</b></p><p class="pep-hint">Primero la clasificación: 1 minuto tocando tu celular. Después activas el volante.</p>` // Cote, 20 dic: el volante, recién después de la clasificación
           : st.cfg.modo === 'gp' ? `${st.clas && st.clas.done && (st.horses[rider.horse] || {}).grid ? `<div class="pvote-win gp-larg" style="--c:${rider.color}">🏁 Largas ${st.horses[rider.horse].grid.pos}.º<small>Así quedaste en la clasificación</small></div>` : ''}<div class="pvote-win">🏎️ Eres el piloto del ${esc(rider.hname)}</div>${GP_CORTO}<p class="gp-volst" data-gpvol></p>${GP_PASOS}<button type="button" class="primary big paso" data-gpon>${gpBtnTxt()}</button>${rider.lar ? `<p class="pep-hint">🏁 <b>Largas ${rider.lar}.º</b>, en el orden en que llegaron a la carrera anterior</p>` : ''}`
           : `<div class="pvote-win">🏎️ Eres el piloto del ${esc(rider.hname)}<small>Cuando parta la carrera, toca tu botón lo más rápido que puedas hasta llegar a la meta</small></div>${rider.lar ? `<p class="pep-hint">🏁 <b>Largas ${rider.lar}.º</b>, en el orden en que llegaron a la carrera anterior</p>` : ''}`;
       } else if (st.phase === 'bets') {
@@ -2907,6 +2914,9 @@
       }
       const html = st.phase === 'bets' && st.cfg.modo === 'gp' && st.clas && !st.clas.done && rider ? body : `<div class="pvote-head"><b>🏎️ ${nm()}</b></div>${wallet}${body}`; // en la clasificación, el piloto ve solo «CLASIFICACIÓN» y su botón (Cote, 20 dic: «Nada más»)
       const key = box && st.phase === 'bets' && st.cfg.modo === 'gp' && st.clas && !st.clas.done && rider ? `cq:${st.gen}:${st.clas.start}:${rider.horse}` : st.phase === 'done' && st.reveal === 'tb' ? `tb:${st.gen}:${!!me.tb}:${!!(st.tb && st.tb.wait)}` : st.phase === 'race' && rider && st.cfg.modo === 'gp' ? `gp:${raceKey}:${rider.horse}` : st.phase === 'race' ? `race:${raceKey}:${!!rider}:${(cheer || {}).horse}:${st.run && st.run.last}:${st.horses.map((h) => `${h.turbos}`).join()}` : html;
+      // en la clasificación, el piloto sale del video del volante y de la pantalla completa, venga de donde venga (falla en vivo,
+      // Cote, 20 dic: «en mi teléfono está puesto el video… obviamente no voy a poder hacer tap»)
+      if (st.phase === 'bets' && st.cfg.modo === 'gp' && st.clas && !st.clas.done && rider && gpVid.on) gpVidSalir();
       if (key !== pShown) {
         pShown = key; if (phip) { phip.stop(); phip = null; } if (gpd) { gpd.stop(); gpd = null; }
         box.innerHTML = html;

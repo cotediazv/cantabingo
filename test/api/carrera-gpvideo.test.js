@@ -119,3 +119,25 @@ for (const lado of [90, 270]) for (const signo of [1, -1]) {
     }
   });
 }
+
+// Falla en vivo (Cote, 20 dic, iPhone con la rotación bloqueada en vertical): el pedal quedó clavado en freno («no acelera, no
+// frena») porque el lado «hacia arriba» de la pantalla se fijaba con la primera lectura, y esa vino dada vuelta. Ahora sale del
+// promedio lento de las lecturas: aunque parta mal, al rato de manejar normal vuelve a acelerar y frenar bien.
+for (const lado of [90, 270]) for (const signo of [1, -1]) {
+  test(`pedal: aunque la primera lectura venga dada vuelta, acelera y frena (${lado === 90 ? 'izquierda' : 'derecha'}, sensor ${signo > 0 ? 'normal' : 'al revés'})`, () => {
+    const st = { side: 0, ori: 0 }; // la página en vertical (rotación bloqueada) y el celular acostado de lado en la mano
+    const lee = (parado) => gpVolLee(sensor(lado, parado, 0, 'adelante', signo, 0.2), st);
+    lee(-120); lee(-120); // dado vuelta al cambiar de pantalla
+    for (let i = 0; i < 180; i++) lee(30 + (i % 40)); // ~3 s manejando normal (60 lecturas por segundo)
+    assert.equal(gpPedalDe(lee(85).p).th, 1, 'acostado: acelera');
+    assert.deepEqual(gpPedalDe(lee(45).p), { th: 0, br: 0 }, '45°: neutro');
+    assert.equal(gpPedalDe(lee(2).p).br, 1, 'parado: frena');
+    assert.equal(gpPedalDe(lee(-30).p).br, 1, 'pasado la vertical: frena');
+    assert.equal(gpPedalDe(lee(88).p).th, 1, 'y vuelve a acelerar');
+  });
+  test(`pedal desde el inicio: acostado, 45°, vertical y pasado la vertical (${lado === 90 ? 'izquierda' : 'derecha'}, sensor ${signo > 0 ? 'normal' : 'al revés'})`, () => {
+    const st = { side: 0, ori: 0 }; const lee = (parado) => gpVolLee(sensor(lado, parado, 0, 'adelante', signo, 0), st);
+    assert.equal(gpPedalDe(lee(85).p).th, 1); assert.deepEqual(gpPedalDe(lee(45).p), { th: 0, br: 0 });
+    assert.equal(gpPedalDe(lee(0).p).br, 1); assert.equal(gpPedalDe(lee(-40).p).br, 1);
+  });
+}
