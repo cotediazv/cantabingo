@@ -9,7 +9,7 @@ Una sola publicación, y solo después del «dique 4 pasa» de Code 0.
 | 2 | Tele: pista vista desde arriba pero en 3D de verdad, con volumen y profundidad | | | | | | |
 | 3 | Autos grandes y realistas, que se distingan bien por equipo y color (hoy se ven «enanos») | | | | | | |
 | 4 | Más color, con la estética KRB | | | | | | |
-| 5 | ~~Cuatro carriles en vez de cinco~~ → Cote (20 dic, 04:25): «Yo creo que la pista debería tener tres carriles, pero sin líneas» → 3 carriles, sin líneas pintadas; cada auto un poco más angosto que su carril. Cuántos equipos corren: decide Cote | | | | | | |
+| 5 | ~~Cuatro carriles en vez de cinco~~ → Cote (20 dic, 04:25): «Yo creo que la pista debería tener tres carriles, pero sin líneas» → 3 carriles, sin líneas pintadas; cada auto un poco más angosto que su carril. Precisión de Cote (04:25): «Como en la Fórmula 1 sin líneas. Pero sí, con una pole position, o sea, como con una grilla alargada, como es en la Fórmula 1. Simplemente, claro, al principio se hace un sorteo nomás» → pista del ancho de 3 autos sin líneas; largada en grilla escalonada tipo F1 con pole position; el orden de la grilla se sortea al principio. Cuántos equipos corren: decide Cote | | | | | | |
 | 6 | Los expertos del consejo responden por el juego completo: tele, celular del piloto, celular del público, OBS, panel y sonido | | | | | | |
 | 7 | «Que gane la foto»: gana el orden en que los autos cruzan la meta en pantalla; los toques atrasados no cambian nada (vale también para El Gran Premio) | | | | | | |
 | 8 | Vista a bordo en el celular: «Está buena la vista. Pero el halo no es necesario» → sacar el halo y dejar la vista igual | | | | | | |
