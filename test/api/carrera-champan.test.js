@@ -27,11 +27,11 @@ test('carrera clásica: champán en el podio de cada carrera y en el final', asy
 
 test('carrera clásica: la tele muestra los puntos y las estrellas de cada equipo, y el champán sale en todos los modos', () => {
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
-  assert.match(ui, /class="cr-gana"><b>\+\$\{p\} puntos<\/b>/, 'puntos de cada equipo en el podio de la tele');
+  assert.match(ui, /const ganaHTML = /, 'puntos de cada equipo en la tele'); assert.match(ui, /cgl-gana/, 'y en la capa gráfica');
   assert.match(ui, /⭐ \$\{x\.stars \|\| 0\}/, 'estrellas de cada equipo en el podio de la tele');
   assert.match(ui, /data-cr="publico">🎉 Mostrar al ganador del público<\/button>\$\{FUEGOS\}/, 'botón del champán en el podio final clásico');
   const cc = fs.readFileSync(path.join(__dirname, '../../public/cc.html'), 'utf8');
   assert.match(cc, /Champán: fuegos artificiales, serpentinas y chaya/);
   const srv = fs.readFileSync(path.join(__dirname, '../../carrera.js'), 'utf8');
-  assert.match(srv, /const on = onlineSet\(\); const sup = \{\}; for \(const \[t, h\] of Object\.entries\(s\.team\)\) if \(on\.has\(t\)/, 'el equipo de la carrera solo con los conectados');
+  assert.match(srv, /const on = onlineSet\(\); const act = \{\}/, 'la barra y el turbo se dividen solo entre los conectados');
 });

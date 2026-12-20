@@ -190,6 +190,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   const assignOne = (s, token, name, counts) => {
     if (!token || isRider(s, token)) return null;
     const run = racing(s); const has = run ? run.sup[token] : s.team[token];
+    if (run && run.act) run.act[token] = 1; // abrió el juego: cuenta en su equipo
     if (has != null && alive(s).some((r) => r.horse === has)) return has;
     const mine = s.team[token]; // volvió a mitad de carrera: a su mismo equipo
     if (run && mine != null && alive(s).some((r) => r.horse === mine)) { run.sup[token] = mine; if (counts[mine] != null) counts[mine] += 1; return mine; }
@@ -220,6 +221,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     seen[token] = Date.now();
     if (!canAssign(s) || isRider(s, token)) return;
     const run = racing(s); const has = run ? run.sup[token] : s.team[token];
+    if (run && run.act && has != null && !run.act[token]) { run.act[token] = 1; s.rev = (s.rev || 0) + 1; } // volvió a abrir el juego: vuelve a contar en su equipo
     if (has != null && alive(s).some((r) => r.horse === has)) return;
     if (assignOne(s, token, pl.name, countsOf(s)) != null) { s.rev = (s.rev || 0) + 1; save(); }
   };
@@ -345,7 +347,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     return list.reduce((a, x) => a + (now - x[0] <= span ? x[1] : 0), 0) / (span / 1000);
   };
   // Los que forman el equipo de un auto (los que le apostaron y los que lo eligieron para alentar)
-  const teamOf = (run, horse) => Object.values(run.sup).filter((h) => h === horse).length;
+  const teamOf = (run, horse) => { let n = 0; for (const [t, h] of Object.entries(run.sup)) if (h === horse && (!run.act || run.act[t] || (run.ttaps && run.ttaps[t] != null))) n++; return n; }; // los activos (ver `go`)
   // Toques que junta un equipo para su turbo: crece con las personas del equipo
   const needOf = (c, run, horse) => Math.max(c.turboToques, c.turboPorPersona * teamOf(run, horse));
   // La barra: % de potencia extra según el promedio de toques POR PERSONA del equipo (Cote: «el 25 % se lo entrega al
@@ -891,7 +893,8 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       else if (debt[token] > 0 && add > 0) { const pay = Math.min(debt[token], (add * 2) / 3); debt[token] -= pay; add -= pay; } // cada toque vale un tercio hasta pagar (Cote por Duet, 19 dic: «Un tercio hasta pagar la deuda»)
       if (add > 0) run.dist[token] = (run.dist[token] || 0) + add;
       const bk = run.bk[token];
-      tel({ t: now, race: s.race, car: rider.horse, ms: now - last, n, take, over: bk ? bk.over : 0, ghost: Math.round(ghost * 10) / 10, debt: Math.round((debt[token] || 0) * 10) / 10, d: Math.round(distOf(s, rider, now) * 10) / 10, tps: Math.round(rateOf(run.rw[token], now, AVG_MS, t0) * 10) / 10 });
+      const dr = b.dr && typeof b.dr === 'object' ? Object.fromEntries(Object.entries(b.dr).filter(([k, v]) => /^[a-z]{1,6}$/.test(k) && Number.isFinite(Number(v))).slice(0, 8).map(([k, v]) => [k, Math.max(0, Math.floor(Number(v)))])) : null; // toques que el celular no contó, y por qué (consejo, 20 dic: la carrera 2 de Cote)
+      tel({ t: now, race: s.race, car: rider.horse, ms: now - last, n, take, dr, over: bk ? bk.over : 0, ghost: Math.round(ghost * 10) / 10, debt: Math.round((debt[token] || 0) * 10) / 10, d: Math.round(distOf(s, rider, now) * 10) / 10, tps: Math.round(rateOf(run.rw[token], now, AVG_MS, t0) * 10) / 10 });
       if (delta) spread(run.rw[token] ||= [], delta);
       hb[token] = now; r5[token] = rateOf(run.rw[token], now, AVG_MS, t0);
       if (add || ghost) checkEnd(s, now);
@@ -1029,11 +1032,12 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       const start = now + COUNT_MS + ems; // dos cuentas regresivas (Cote, 12 dic): 3-2-1 para el de la preferencia y, cuando sale, otra para los demás
       s.betsUntil = 0;
       assignAll(s);
-      // Cada persona alienta a su equipo; solo las conectadas: quien ya se fue de la sala no cuenta para dividir la barra ni el turbo
-      // de su equipo (Cote por Duet, 20 dic: «No pueden haber equipos con favoritismo acá»). Si vuelve a mitad de carrera, vuelve a su equipo.
-      const on = onlineSet(); const sup = {}; for (const [t, h] of Object.entries(s.team)) if (on.has(t) && alive(s).some((r) => r.horse === h) && !isRider(s, t)) sup[t] = h;
+      const sup = {}; for (const [t, h] of Object.entries(s.team)) if (alive(s).some((r) => r.horse === h) && !isRider(s, t)) sup[t] = h; // cada persona alienta a su equipo (y cobra sus puntos)
+      // Para dividir la barra y el turbo de cada equipo cuentan solo los conectados al largar y los que tocan: quien ya se fue de la
+      // sala no le resta fuerza a su equipo (Cote por Duet, 20 dic: «No pueden haber equipos con favoritismo acá»)
+      const on = onlineSet(); const act = {}; for (const t of Object.keys(sup)) if (on.has(t)) act[t] = 1;
       const adv = {}; for (const r of alive(s)) if (r.adv) adv[r.horse] = r.adv; // la largada escalonada
-      s.run = { start, fin: 0, taps: {}, dist: {}, rw: {}, ttaps: {}, sup, sw: {}, pr: {}, tpool: {}, turbo: {}, reach: {}, lastAt: {}, lead: null, adv, roces: [], roceAt: {}, roceSaid: {}, early: ew != null ? { horse: ew, ms: ems } : null,
+      s.run = { start, fin: 0, taps: {}, dist: {}, rw: {}, ttaps: {}, sup, act, sw: {}, pr: {}, tpool: {}, turbo: {}, reach: {}, lastAt: {}, lead: null, adv, roces: [], roceAt: {}, roceSaid: {}, early: ew != null ? { horse: ew, ms: ems } : null,
         say: ew != null ? { at: start - ems, text: `¡${HORSES[ew].name} ganó la anterior y parte ${String(c.ventajaSeg).replace('.', ',')} ${c.ventajaSeg === 1 ? 'segundo' : 'segundos'} antes!` } : { at: start, text: Object.keys(adv).length ? '¡Largan en el orden en que llegaron!' : '¡Y largaron!' }, done: false };
       s.phase = 'race'; s.rstep = null; s.fx = 0;
       runLoop();

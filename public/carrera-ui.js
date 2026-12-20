@@ -39,7 +39,7 @@
   const howtoPanel = () => `<details class="panel howto" open><summary>📢 Instrucciones · ${esc(nm())}</summary><ul class="cr-howp"><li class="h">Los pilotos</li>${pilotos().map((l, i) => `<li><i>${i + 1}.</i> ${l}</li>`).join('')}<li class="pr">${PREMIO}</li><li class="h">El público</li>${PUBLICO.map((l, i) => `<li><i>${i + 1}.</i> ${l}</li>`).join('')}</ul></details>`;
   // En qué vuelta va el primero (Cote por Duet, 13 dic: «Tiene que verse qué vuelta es… la vuelta 2 de 3»)
   // el nombre del circuito, en el cartel del juego (19 dic: ya no va pintado en la pista)
-  const circTxt = (st) => { if (!st || (st.phase !== 'race' && st.phase !== 'bets') || !st.race) return ''; const P = PISTAS[pistaOf(st)]; return P && P.nombre ? P.nombre : ''; };
+  const circTxt = (st) => { if (!st || (st.phase !== 'race' && st.phase !== 'bets') || !st.race) return ''; const P = PISTAS[pistaOf(st)]; return P && P.nombre ? P.nombre.replace(/ /g, '\u00a0') : ''; }; // el nombre del circuito entero en una línea (consejo, 20 dic)
   const lapTxt = (st) => {
     if (!st || st.phase !== 'race' || !st.run) return '';
     const nv = Math.max(1, Math.round((st.cfg && st.cfg.vueltas) || 1)); const M = st.meta || 400;
@@ -555,8 +555,8 @@
       for (const hk of Object.keys(goal)) {
         const s = cars[hk] || (cars[hk] = { p: goal[hk], u: 0, sd: goal[hk], sv: 0, st: now });
         let est; let vel;
-        // sigue a su velocidad hasta 3 s sin noticias (una respuesta atrasada no lo deja quieto)
-        if (run && s.st) { est = Math.min(M, s.sd + s.sv * Math.min(g.gp ? 0.6 : 3, Math.max(0, (now - s.st) / 1000))); vel = s.sv; } else { est = goal[hk]; vel = 0; } // Grand Prix: llegan 4 por segundo, sigue a su velocidad solo 0,6 s (sin pasarse de lo que de verdad avanzó)
+        // sin noticias, sigue a su velocidad solo 1 s y nunca se dibuja cruzando la meta antes de que el servidor diga que llegó (consejo, 20 dic: la carrera 2 de Cote)
+        if (run && s.st) { est = Math.min(s.sd >= M ? M : Math.max(s.sd, M - 0.5), s.sd + s.sv * Math.min(g.gp ? 0.6 : 1, Math.max(0, (now - s.st) / 1000))); vel = s.sv; } else { est = goal[hk]; vel = 0; } // Grand Prix: llegan 4 por segundo, sigue a su velocidad solo 0,6 s (sin pasarse de lo que de verdad avanzó)
         const err = est - s.p;
         if (g.gp && run) { const np0 = Math.abs(err) > (M / laps()) * 0.5 ? est : s.p + err * Math.min(1, dt * 8); if (np0 !== s.p) moving = true; s.u = vel; s.p = Math.min(M, np0); continue; } // Grand Prix: donde va de verdad (lo que manda el servidor, con su velocidad de ahora), sin adelantarse ni quedarse atrás
         if (Math.abs(err) > (M / laps()) * 0.5 && (err > 0 || !run)) { s.p = est; s.u = vel; moving = true; continue; } // más de media vuelta (se reconectó): salta, pero corriendo nunca hacia atrás (Cote, 19 dic)
@@ -595,7 +595,7 @@
       const list = st.horses.filter((h) => goal[h.horse] != null);
       const leadH = st.phase === 'race' && list.length ? list.slice().sort((a, b) => b.d - a.d)[0].horse : null;
       const M = meta(); const V = laps();
-      const wpx = g.gp ? Math.min(g.lw * 0.8, ((1.5 * lapLen(laneRect(g, 2)) * V) / M) * (26 / 66)) : g.lw * (mode === 'phone' || mode === 'mini' ? 1.05 : 0.82); // el auto cabe en su carril y le sobra un poco (Cote por Duet, 20 dic) // Grand Prix: el auto, 8 décimos de su carril (le sobra un poco de cada lado; Cote por Duet, 20 dic) // 19 dic (Cote por Duet: «los autos deberían ser un pelito más chiquititos… y la pista un poquito más ancha», «pero se tienen que apreciar bien»): con la pista 15 % más ancha, el auto queda casi del mismo porte y con espacio para pasar por al lado // más grandes en el GC y el tablero (Cote, 14 dic: «los autos… no se están viendo claros»)
+      const wpx = (g.gp ? Math.min(g.lw * 0.8, ((1.5 * lapLen(laneRect(g, 2)) * V) / M) * (26 / 66)) : g.lw * (mode === 'phone' || mode === 'mini' ? 0.85 : 0.72)) * (26 / 32); // el dibujo mide 32 de ancho con las ruedas (no 26): así el auto real ocupa ~0,8 del carril y le sobra espacio a los dos lados (consejo, 20 dic) // el auto cabe en su carril y le sobra un poco (Cote por Duet, 20 dic) // Grand Prix: el auto, 8 décimos de su carril (le sobra un poco de cada lado; Cote por Duet, 20 dic) // 19 dic (Cote por Duet: «los autos deberían ser un pelito más chiquititos… y la pista un poquito más ancha», «pero se tienen que apreciar bien»): con la pista 15 % más ancha, el auto queda casi del mismo porte y con espacio para pasar por al lado // más grandes en el GC y el tablero (Cote, 14 dic: «los autos… no se están viendo claros»)
       const racing = !!run && st.phase === 'race'; // solo mientras corren (no en la cuenta regresiva)
       let settling = false;
       // La trazada (Cote, 13 dic: «que se crucen… que se peguen atrás y pasen por la derecha… el lacito en las curvas…
@@ -639,7 +639,7 @@
         // Nunca hacia atrás (Cote, 19 dic: «chocan y se van para atrás… Se pueden empujar, pero que como que se resbalen…
         // siguen andando»): si quedar detrás lo haría retroceder, se queda donde iba y se corre un poco de lado
         const show = s.p + s.off; s.slide = 0;
-        if (racing && s.vd != null && show < s.vd && s.vd - show < M / V * 0.5) { s.off = s.vd - s.p; s.slide = s.ln >= 2 ? -0.45 : 0.45; }
+        if (racing && s.vd != null && show < s.vd && s.vd - show < M / V * 0.5) { s.off = s.vd - s.p; s.slide = g.carr ? 0 : s.ln >= 2 ? -0.45 : 0.45; }
         if (racing && s.vd != null && s.p + s.off < s.vd - 1e-6) host._crBack = (host._crBack || 0) + 1;
         s.vd = racing ? s.p + s.off : null;
         held.push({ p: s.p + s.off, ln: s.ln });
@@ -667,7 +667,7 @@
         // solo de lado: el roce nunca los tira hacia atrás (Cote, 19 dic)
         const nx = -Math.sin(A.p.h); const ny = Math.cos(A.p.h); const side = (B.p.x - A.p.x) * nx + (B.p.y - A.p.y) * ny;
         const dx = nx * side; const dy = ny * side;
-        A.p = { ...A.p, x: A.p.x + dx * k, y: A.p.y + dy * k }; B.p = { ...B.p, x: B.p.x - dx * k, y: B.p.y - dy * k };
+        if (!g.carr) { A.p = { ...A.p, x: A.p.x + dx * k, y: A.p.y + dy * k }; B.p = { ...B.p, x: B.p.x - dx * k, y: B.p.y - dy * k }; } // con los carriles marcados, el roce no los saca de su carril (dique 2, 20 dic): solo las chispas
         sparks.push({ x: (A.p.x + B.p.x) / 2, y: (A.p.y + B.p.y) / 2, age, seed: rc.at % 997 });
       }
       for (const { h, p } of drawn.slice().sort((a, b) => cars[a.h.horse].p - cars[b.h.horse].p)) drawCar(fctx, p.x, p.y, p.h, carSprite(h.color, 0, wpx, Math.max(2, fdpr)), { glow: st.phase === 'race' ? (g.gp ? (h.batOn ? 1 : (h.bat || 0) / 200) : (h.barra || 0) / 25) : 0, turbo: h.turbo || (g.gp && !!h.batOn), wind: g.gp && st.phase === 'race' ? h.dk || 0 : 0, star: st.phase === 'race' && !!h.starOn, vec: mode === 'gc' || mode === 'full' ? { color: h.color, n: 0 } : null }); // el que va adelante, encima
@@ -768,7 +768,9 @@
     const paintTags = (drawn, leadH, racing) => {
       if (!racing) return;
       const px = Math.max(12, g.lw * 0.74); const off = g.lw * 1.15; const placed = [];
+      const ins = mode === 'full' || mode === 'gc' ? g.T - g.lw * 0.15 : -1; // en la tele, el centro tiene las tarjetas encima: ahí la etiqueta quedaría tapada (consejo, 20 dic: «PAULA» se veía «AULA»)
       const hit = (r) => r.x < 2 || r.y < 2 || r.x + r.w > g.W - 2 || r.y + r.h > g.H - 2 // que no se salga de la pantalla
+        || (ins > 0 && r.x + r.w > g.mx + ins && r.x < g.W - g.mx - ins && r.y + r.h > g.my + ins && r.y < g.H - g.my - ins)
         || placed.some((q) => r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h)
         || drawn.some((d) => d.p.x > r.x - g.lw * 0.4 && d.p.x < r.x + r.w + g.lw * 0.4 && d.p.y > r.y - g.lw * 0.3 && d.p.y < r.y + r.h + g.lw * 0.3);
       for (const { h, p } of drawn) {
@@ -777,7 +779,7 @@
         const o = { last: st.run && st.run.last === h.horse, lead: leadH === h.horse };
         const sp = tagSprite(text, h.color, px, o, tagDpr(fctx)); const tw = sp.w; const th = sp.hh;
         let best = null;
-        for (const k of [off, -off, off + th * 1.15, -(off + th * 1.15), off + th * 2.3, -(off + th * 2.3)]) {
+        for (const k of [off, -off, off + th * 1.15, -(off + th * 1.15), off + th * 2.3, -(off + th * 2.3), -(off + th * 3.45), -(off + th * 4.6)]) {
           const r = { x: p.x + nx * k - tw / 2, y: p.y + ny * k - th / 2, w: tw, h: th };
           if (!best || (best.x < 2 || best.y < 2 || best.x + best.w > g.W - 2 || best.y + best.h > g.H - 2)) best = r; // si ninguno queda libre, por lo menos dentro de la pantalla
           if (!hit(r)) { best = r; break; }
@@ -1129,24 +1131,30 @@
     const l = st.last; const a = ageOf(st); if (a == null || l.out == null || a < RPOD_MS || a > RPOD_MS + ELIM_MS) return null;
     return l.order.find((o) => o.horse === l.out) || null;
   };
+  // Lo que gana cada equipo en la carrera: «+400 puntos · ⭐ 2» y, al de más estrellas, su bono aparte (consejo, 20 dic)
+  const ganaHTML = (st, l, x, i) => {
+    const gp = !!(st.cfg && st.cfg.modo === 'gp'); const sb = l.stars || {}; const b = (sb.teams || []).indexOf(x.horse) >= 0 ? sb.bono || 0 : 0;
+    return `<b>+${(l.row || [])[i] || 0} puntos</b>${gp ? '' : ` · ⭐ ${x.stars || 0}${b ? ` · <b>+${b}</b> por más estrellas` : ''}`}`;
+  };
   const rpodHTML = (st, l) => {
     const o = l.order; const w = o[0] || {};
     // Los puntos que gana cada equipo en esta carrera y sus estrellas, en la tele (Cote por Duet, 20 dic: «lo que tampoco veo
     // son los puntos que gana cada equipo con cada carrera… ¿Dónde está?» y «no sale la cantidad de estrellas»)
-    const gp = !!(st.cfg && st.cfg.modo === 'gp'); const sb = l.stars || {}; const row = l.row || [];
-    const ptsOf = (x, i) => { const b = (sb.teams || []).indexOf(x.horse) >= 0 ? sb.bono || 0 : 0; const p = (row[i] || 0) + b; return `<i class="cr-gana"><b>+${p} puntos</b>${gp ? '' : ` · ⭐ ${x.stars || 0}${b ? ' (más estrellas)' : ''}`}</i>`; };
+    const ptsOf = (x, i) => `<i class="cr-gana">${ganaHTML(st, l, x, i)}</i>`;
     const step = (x, n) => (x ? `<div class="cr-step p${n}" style="--c:${x.color}"><div class="cr-who"><b>${esc(x.hname)}</b><span>${esc(x.name)}</span>${window.placeTag(x.place, 'cr-place')}${ptsOf(x, n - 1)}</div><div class="cr-blk"><b>${n}</b></div></div>` : '<div class="cr-step empty"></div>');
     const f = o[3]; const fourth = f ? `<div class="cr-4th" style="--c:${f.color}"><em>4.º</em><b>${esc(f.hname)}</b><span>${esc(f.name)}</span>${ptsOf(f, 3)}</div>` : '';
     return `<div class="cr-elim cr-rpod" style="--c:${w.color || '#f4bf5a'}"><small>${esc(raceName(st, l.race))} · Podio</small><div class="cr-podio"><div class="cr-steps">${step(o[1], 2)}${step(o[0], 1)}${step(o[2], 3)}</div></div>${fourth}</div>`;
   };
-  const elimHTML = (st, o) => `<div class="cr-elim" style="--c:${o.color}"><small>${esc(raceName(st, st.last.race))} · llegó último</small><p>Queda eliminado</p><b>${esc(o.hname)}</b><span>${esc(o.name)}</span>${window.placeTag(o.place, 'cr-place')}</div>`;
+  const elimHTML = (st, o) => `<div class="cr-elim" style="--c:${o.color}"><small>${esc(raceName(st, st.last.race))} · llegó último</small><p>Queda eliminado</p><b>${esc(o.hname)}</b><span>${esc(o.name)}</span>${window.placeTag(o.place, 'cr-place')}<i class="cr-gana">${ganaHTML(st, st.last, o, st.last.order.indexOf(o))}</i></div>`; // también sus puntos y estrellas (dique 2, 20 dic)
   // ---------- El podio con la copa (Cote, 12 dic: «una escalerita con el primer lugar al medio, segundo lugar y tercer lugar») ----------
   const CUP = '<svg class="cr-cup" viewBox="0 0 120 140" aria-hidden="true"><defs><linearGradient id="crcupg" x1="0" x2="1"><stop offset="0" stop-color="#b8860b"/><stop offset=".45" stop-color="#ffe08a"/><stop offset=".55" stop-color="#f4bf5a"/><stop offset="1" stop-color="#9a6a08"/></linearGradient></defs>'
     + '<path d="M30 14h60v26c0 24-13 42-30 46-17-4-30-22-30-46z" fill="url(#crcupg)"/><path d="M30 22H12c0 22 10 34 24 36M90 22h18c0 22-10 34-24 36" fill="none" stroke="url(#crcupg)" stroke-width="7" stroke-linecap="round"/>'
     + '<path d="M54 86h12v18H54z" fill="url(#crcupg)"/><path d="M38 104h44l6 14H32z" fill="url(#crcupg)"/><rect x="26" y="118" width="68" height="12" fill="#7a5410"/><path d="M48 30l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#fff6d8" opacity=".85"/></svg>';
   const podioHTML = (st, sm) => {
     const p = st.podium || []; const by = (n) => p.find((x) => x.pos === n);
-    const step = (x) => (x ? `<div class="cr-step p${x.pos}" style="--c:${x.color}"><div class="cr-who"><b>${esc(x.hname)}</b><span>${esc(x.name)}</span>${sm ? '' : window.placeTag(x.place, 'cr-place')}</div><div class="cr-blk"><b>${x.pos}</b></div></div>` : '<div class="cr-step empty"></div>');
+    const L0 = st.last && st.last.final ? st.last : null; // la final: los puntos y estrellas de cada equipo, como en cada carrera (dique 2, 20 dic)
+    const gf = (x) => { const i = L0 ? L0.order.findIndex((o) => o.horse === x.horse) : -1; return i >= 0 && !sm ? `<i class="cr-gana">${ganaHTML(st, L0, L0.order[i], i)}</i>` : ''; };
+    const step = (x) => (x ? `<div class="cr-step p${x.pos}" style="--c:${x.color}"><div class="cr-who"><b>${esc(x.hname)}</b><span>${esc(x.name)}</span>${sm ? '' : window.placeTag(x.place, 'cr-place')}${gf(x)}</div><div class="cr-blk"><b>${x.pos}</b></div></div>` : '<div class="cr-step empty"></div>');
     // si la final se ganó por muy poco, se dice (Cote, 13 dic: «que el final sea emocionante»)
     const L = st.last; const nose = L && L.final && (L.nose != null ? L.nose : L.order && L.order[1] && L.order[0].d - L.order[1].d < (st.meta || 400) * 0.02); // desde el 19 dic lo dice el servidor (la hora en que cruzó cada uno)
     return `<div class="cr-podio ${sm ? 'sm' : ''}">${CUP}<small>${nose ? '¡Por una nariz! · ' : ''}Campeón de ${nm()}</small><div class="cr-steps">${step(by(2))}${step(by(1))}${step(by(3))}</div></div>`;
@@ -1157,12 +1165,13 @@
   // Alrededor de su botón… en vertical… no que se vean autos, sino como puntos de colores… y marcado más fuerte dónde está él.
   // Para que sea fácil de saber en qué lugar va»): un punto por persona; el suyo, grande y con borde blanco; abajo, su lugar
   const tbSeen = { at: 0, all: [] };
-  setInterval(() => { const h = document.documentElement; if (h.classList.contains('pcr-lock') && !document.querySelector('[data-tbtap],[data-cheer],[data-tap],[data-gp]')) { h.classList.remove('pcr-lock'); h.classList.remove('pcr-team'); h.classList.remove('gp-on'); } if (h.classList.contains('pcr-busy')) { const pc = document.getElementById('pcarrera'); if (!pc || pc.hidden) h.classList.remove('pcr-busy'); } if (h.classList.contains('pcr-bat') && !document.querySelector('[data-cheer]')) h.classList.remove('pcr-bat'); }, 1000);
+  let lockMiss = 0; // la pantalla fija se suelta solo si el botón falta dos revisiones seguidas (no por un redibujo: carrera 2 de Cote, 20 dic)
+  setInterval(() => { const h = document.documentElement; lockMiss = h.classList.contains('pcr-lock') && !document.querySelector('[data-tbtap],[data-cheer],[data-tap],[data-gp]') ? lockMiss + 1 : 0; if (lockMiss >= 2) { lockMiss = 0; h.classList.remove('pcr-lock'); h.classList.remove('pcr-team'); h.classList.remove('gp-on'); } if (h.classList.contains('pcr-busy')) { const pc = document.getElementById('pcarrera'); if (!pc || pc.hidden) h.classList.remove('pcr-busy'); } if (h.classList.contains('pcr-bat') && !document.querySelector('[data-cheer]')) h.classList.remove('pcr-bat'); }, 1000);
   // Toda la pantalla es el botón (Cote, 19 dic: «que toda la pantalla sea el botón de tap»): un toque fuera del botón, en
   // cualquier parte de la pantalla fija, cuenta igual que en el botón
   let crDown = null;
   document.addEventListener('pointerdown', (e) => {
-    if (!crDown || !document.documentElement.classList.contains('pcr-lock')) return;
+    if (!crDown || !(document.documentElement.classList.contains('pcr-lock') || document.querySelector('#pcarrera [data-tap]'))) return; // el piloto: cuenta en toda la pantalla aunque se haya soltado la pantalla fija
     const box = document.getElementById('pcarrera'); if (!box || box.contains(e.target)) return; // dentro del juego ya lo toma su propio manejo
     if (e.target.closest && e.target.closest('a,input,select,textarea,iframe,video')) return;
     crDown(e);
@@ -1777,12 +1786,13 @@
     const cardHTMLOf = (st) => {
       if (st.rstep && st.last && (st.phase === 'result' || st.reveal === 'podio')) return gpGcHTML(st); // Grand Prix: un GC por piloto en su asiento, fijo hasta el paso del animador
       const rp = rpodOf(st); const el = rp ? null : elimOf(st);
-      const who = (x, n) => (x ? `<div class="cgl-st p${n}" style="--c:${x.color}"><div class="cgl-who"><small data-fit>${esc(x.hname)}</small><b data-fit>${esc(x.name)}</b></div><i>${n}</i></div>` : '<div class="cgl-st empty"></div>');
+      const gn = (x, n) => (rp ? `<em class="cgl-gana" data-fit>${ganaHTML(st, rp, x, n - 1)}</em>` : ''); // puntos y estrellas de cada equipo, igual que en la tele (consejo, 20 dic)
+      const who = (x, n) => (x ? `<div class="cgl-st p${n}" style="--c:${x.color}"><div class="cgl-who"><small data-fit>${esc(x.hname)}</small><b data-fit>${esc(x.name)}</b>${gn(x, n)}</div><i>${n}</i></div>` : '<div class="cgl-st empty"></div>');
       if (rp) {
         const o = rp.order; const f = o[3];
-        return `<div class="cgl-c cgl-rpod" style="--c:${(o[0] || {}).color || '#f4bf5a'}"><small>${esc(raceName(st, rp.race))} · Podio</small><div class="cgl-steps">${who(o[1], 2)}${who(o[0], 1)}${who(o[2], 3)}${f ? `<div class="cgl-st p4" style="--c:${f.color}"><div class="cgl-who"><small data-fit>4.º · ${esc(f.hname)}</small><b data-fit>${esc(f.name)}</b></div></div>` : ''}</div></div>`;
+        return `<div class="cgl-c cgl-rpod" style="--c:${(o[0] || {}).color || '#f4bf5a'}"><small>${esc(raceName(st, rp.race))} · Podio</small><div class="cgl-steps">${who(o[1], 2)}${who(o[0], 1)}${who(o[2], 3)}${f ? `<div class="cgl-st p4" style="--c:${f.color}"><div class="cgl-who"><small data-fit>4.º · ${esc(f.hname)}</small><b data-fit>${esc(f.name)}</b>${gn(f, 4)}</div></div>` : ''}</div></div>`;
       }
-      if (el) return `<div class="cgl-c cgl-elim" style="--c:${el.color}"><div class="cgl-lbl"><small>${esc(raceName(st, st.last.race))} · llegó último</small><p>Queda eliminado</p></div><div class="cgl-big"><small data-fit>${esc(el.hname)}</small><b data-fit>${esc(el.name)}</b>${el.place ? `<span data-fit>${esc(el.place)}</span>` : ''}</div></div>`;
+      if (el) return `<div class="cgl-c cgl-elim" style="--c:${el.color}"><div class="cgl-lbl"><small>${esc(raceName(st, st.last.race))} · llegó último</small><p>Queda eliminado</p></div><div class="cgl-big"><small data-fit>${esc(el.hname)}</small><b data-fit>${esc(el.name)}</b>${el.place ? `<span data-fit>${esc(el.place)}</span>` : ''}<em class="cgl-gana" data-fit>${ganaHTML(st, st.last, el, st.last.order.indexOf(el))}</em></div></div>`;
       if (st.phase !== 'done' || (st.reveal === 'tb' && st.tb)) return '';
       if (st.reveal === 'podio' && (st.podium || []).length) {
         const by = (n) => (st.podium || []).find((x) => x.pos === n);
@@ -1953,7 +1963,7 @@
   // ---------- Celular ----------
   // El piloto: un botón grande «¡CORRE!» con sus toques por segundo. El público: la Sala le asigna un equipo (Cote, 13 dic:
   // ya no se elige) y, durante la carrera, toca para darle barra; los mismos toques juntan para el turbo de su piloto.
-  let pShown = ''; let busy = false; let taps = 0; let sent = -1; let tapRace = ''; let tapTimer = 0; let pst = null; let fan = null;
+  let drop = {}; let pShown = ''; let busy = false; let taps = 0; let sent = -1; let tapRace = ''; let tapTimer = 0; let pst = null; let fan = null;
   let lastPilot = 0; // la hora del último toque del piloto que contó
   const fingers = new Map(); // los dedos apoyados en la pantalla (el piloto, un dedo a la vez)
   let hits = []; let phip = null; let gpd = null; let fastT = 0; let lastSend = 0; let roceSeen = 0;
@@ -2597,7 +2607,8 @@
   const sendTaps = (sid, token, beat) => {
     if (taps === sent && !beat) return; // el piloto avisa aunque no toque (19 dic): así la Sala sabe si se cortó la señal y le da la inercia
     sent = taps; const n0 = taps;
-    api('POST', '/api/carrera/tap', { sid, token, n: taps }).then((r) => {
+    const dr = Object.keys(drop).length ? drop : undefined; drop = {}; // los toques que no se contaron y por qué, para la telemetría (consejo, 20 dic)
+    api('POST', '/api/carrera/tap', { sid, token, n: taps, dr }).then((r) => {
       if (!r) return;
       // la estrella: la barrita sigue la cuenta del servidor (más lo tocado desde el envío); al llenarse, ¡trin! y la estrella
       if (r.sp != null && !r.star) charge = r.sp; // se iguala con la carga del servidor
@@ -2740,8 +2751,9 @@
         const lkd = document.documentElement.classList.contains('pcr-lock');
         const tbt = e.target.closest('[data-tbtap]') || (lkd ? box.querySelector('[data-tbtap]') : null);
         if (tbt) { e.preventDefault(); if (!pst || !pst.tb || pst.tb.winner || snow() < pst.tb.start) return; tbTaps++; tbHits.push(Date.now()); tbt.classList.remove('hit'); void tbt.offsetWidth; tbt.classList.add('hit'); return; }
-        const tap = e.target.closest('[data-tap],[data-cheer]') || (lkd && !e.target.closest('button,a') ? box.querySelector('[data-tap],[data-cheer]') : null);
-        if (!tap) return;
+        const pil = box.querySelector('[data-tap]');
+        const tap = e.target.closest('[data-tap],[data-cheer]') || ((lkd || pil) && !e.target.closest('button,a') ? box.querySelector('[data-tap],[data-cheer]') : null);
+        if (!tap) { if (pil) drop.btn = (drop.btn || 0) + 1; return; }
         e.preventDefault();
         // El piloto, un dedo a la vez (Code 0 por Cote, 13 dic: con dos dedos se llega a 13 por segundo): no cuenta el
         // toque si otro dedo sigue apoyado (un dedo «olvidado» se descarta a los 1,5 s)
@@ -2752,7 +2764,7 @@
         // y con su tope de toques por segundo (Code 0, 13 dic: con dos pulgares alternados igual se llegaba a 12-16): no cuenta un toque muy pegado al anterior
         const tp = tp1();
         if (tap.hasAttribute('data-tap') && tp > 0) { if (now0 - lastPilot < 1000 / tp - 3) return; lastPilot = now0; }
-        if (!pst || !pst.run || snow() < myStart() || pst.run.fin) return;
+        if (!pst || !pst.run || snow() < myStart() || pst.run.fin) { if (tap.hasAttribute('data-tap')) { const k = !pst || !pst.run ? 'run' : pst.run.fin ? 'fin' : 'pre'; drop[k] = (drop[k] || 0) + 1; } return; }
         taps++; hits.push(Date.now());
         tap.classList.remove('hit'); void tap.offsetWidth; tap.classList.add('hit');
       };

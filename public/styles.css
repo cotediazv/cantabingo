@@ -4916,3 +4916,7 @@ body.cr-on #cr .cr-rpod { padding-bottom: calc(var(--cr-ib, 0px) + 9vh); }
 .cr-4th .cr-gana { font-style: normal; font-size: 2.6vh; margin-left: 1.2vw; color: #fff; white-space: nowrap; }
 .cr-rpod .cr-4th .cr-gana b { display: inline; font-size: 1em; color: #ffe08a; }
 .cr-rpod .cr-step .cr-who .cr-gana { font-size: 2.8vh; white-space: normal; } .cr-rpod .cr-step .cr-who .cr-gana b { font-size: 1.25em; }
+.cgl-who .cgl-gana { display: block; font-style: normal; font-size: 1.5vh; line-height: 1.3; color: #fff; white-space: nowrap; } .cgl-who .cgl-gana b { display: inline; font-size: 1em; color: #ffe08a; text-transform: none; font-family: inherit; }
+.cr-podio .cr-step .cr-who .cr-gana { font-size: 2.4vh; white-space: normal; } .cr-podio .cr-step .cr-who .cr-gana b { display: inline; font-size: 1.2em; color: #ffe08a; text-shadow: none; }
+.cr-elim > .cr-gana { display: block; font-style: normal; font-size: 3.4vh; margin-top: 1.6vh; color: #fff; } .cr-elim > .cr-gana b { display: inline; margin: 0; font-size: 1em; line-height: 1; color: #ffe08a; text-shadow: none; font-family: inherit; }
+.cgl-st .cgl-who .cgl-gana b { display: inline; font-size: 1em; color: #ffe08a; text-transform: none; font-family: inherit; }
