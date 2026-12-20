@@ -35,6 +35,9 @@ test('Fuegos artificiales: solo en el podio final del Grand Prix, y las pantalla
     st = await host('baterias'); assert.equal(st.rstep, 'baterias');
     st = await race(); assert.equal(st.horses.filter((h) => !h.out).length, 3, 'quedan 3 para la final');
     st = await race(); assert.equal(st.phase, 'done'); assert.equal(st.rstep, 'podio'); assert.equal(st.last.order.length, 3, 'la final la corren 3');
+    await wait(50); const capa = await srv.ok('GET', '/api/capa?local=kennedy');
+    assert.equal(capa.kind, 'confeti', 'en el podio final del Grand Prix, sin la cortina que tapaba el podio');
+    await wait(3700); assert.equal((await srv.ok('GET', '/api/capa?local=kennedy')).kind, 'confeti', 'tampoco después');
     const ev = srv.sse('/api/live'); await ev.next((m) => m === 'hola');
     const got = ev.next((m) => m === 'cambio');
     st = await host('fuegos'); assert.ok(st.fx > 0, 'la marca de los fuegos para las pantallas');
@@ -43,4 +46,12 @@ test('Fuegos artificiales: solo en el podio final del Grand Prix, y las pantalla
     assert.equal((await srv.ok('GET', '/api/carrera')).fx, st.fx, 'el tablero y el GC lo ven');
     await ev.close();
   } finally { await srv.stop(); }
+});
+
+test('El confeti de la capa gráfica no pasa sobre los GC del final ni el rectángulo del ganador', () => {
+  const capa = fs.readFileSync(path.join(__dirname, '../../public/capa-ui.js'), 'utf8');
+  assert.match(capa, /querySelectorAll\('\[data-capa-libre\]'\)/, 'la capa lee las zonas libres');
+  assert.match(capa, /libres\(g, now\)/, 'y las borra en cada cuadro de los efectos');
+  assert.match(ui, /class="gpf-c[^`]*data-capa-libre>/, 'cada GC del final (lugar, equipo, puntos y escalón)');
+  assert.match(ui, /class="gpf-hl" data-capa-libre/, 'el rectángulo del ganador');
 });

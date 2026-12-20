@@ -475,7 +475,9 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       const ch = win; // el piloto campeón es el que gana la final (Cote)
       s.champion = { horse: ch.horse, name: ch.name, pts: ch.pts || 0 };
       s.best = null; s.tb = null; s.tbp = null; s.reveal = 'podio'; // primero el podio; el ganador del público, con el botón del animador
-      festejo('final');
+      // Grand Prix: el podio sale al instante en el GC y la cortina lo tapaba unos segundos (Cote, 20 dic): solo el confeti,
+      // que no pasa sobre los GC ni el rectángulo del ganador (data-capa-libre). El clásico sigue con cortina y confeti.
+      festejo(c.modo === 'gp' ? undefined : 'final');
     } else { s.phase = 'result'; festejo(); }
     changed();
   };
