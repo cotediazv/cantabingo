@@ -2927,6 +2927,13 @@ new MutationObserver(paintVenueBg).observe(document.body, { attributes: true, at
 async function syncVenueMark() {
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
   let v = '';
+  // Celular del público: toma el color del local de la sala (Frida magenta, Kennedy morado, Tobalaba rojo), sin logos
+  let local = '';
+  if (name === 'jugar') {
+    if (Date.now() - venueAt > 10000) { venueAt = Date.now(); venueOfSala = (((await api('GET', '/api/current').catch(() => ({}))).sessions || [])[0] || {}).theme || ''; }
+    local = venueOfSala;
+  }
+  if ((document.body.dataset.local || '') !== local) { if (local) document.body.dataset.local = local; else delete document.body.dataset.local; }
   if (SCREEN_ROUTES.includes(name)) {
     if ((name === 'light-gc' || name === 'karaoke-v' || name === 'light-v') && arg) v = arg;
     else {

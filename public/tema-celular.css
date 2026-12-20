@@ -77,3 +77,9 @@ html.t2 body[data-view="jugar"] .pgvote .pgv-opts button { font-family: var(--t-
 html.t2 body[data-view="jugar"] :is(.pvote-place, .pact .pact-list p) { border-radius: 0; background: rgba(255, 255, 255, .05); }
 html.t2 body[data-view="jugar"] .pact .pact-list em { color: var(--t-foco); }
 html.t2 body[data-view="jugar"] .pgvote .pgv-opts button { border-left: 8px solid var(--c); }
+
+/* El color del local también en el celular de la sala (revisión del 20 dic: en Frida salía el morado de Kennedy, que es
+   el color por defecto). `data-local` lo pone syncVenueMark() en app.js con el local de la sala abierta. */
+html.t2 body[data-view="jugar"][data-local="frida"] { --t-c: #e0338f; --t-onc: #fff; --t-ct: #e0338f; }
+html.t2 body[data-view="jugar"][data-local="tobalaba"] { --t-c: #e5413a; --t-onc: #fff; --t-ct: #e5413a; }
+html.t2 body[data-view="jugar"][data-local="kennedy"] { --t-c: #7350c8; --t-onc: #fff; --t-ct: #a58bf0; }
