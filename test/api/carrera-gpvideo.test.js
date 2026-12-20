@@ -103,3 +103,19 @@ test('Grand Prix: acostado acelera, a 45° neutro, parado frena', () => {
   assert.equal(ped(0).br, 1); assert.equal(ped(0).th, 0); // parado: freno a fondo
   const f = ped(25); assert.ok(f.br > 0.3 && f.br < 0.7 && f.th === 0, `freno a medias: ${JSON.stringify(f)}`);
 });
+
+// Cote, 20 dic, con el candado de rotación: «Estoy en 90 grados perpendicular al suelo. Y está en freno. En 100%. Pero si me paso
+// de 100 a 190, se invierte la pantalla horizontalmente hacia el otro lado». Pasada la vertical hacia atrás, el giro no se invierte
+// (el lado se decide una vez) y queda en freno a fondo.
+for (const lado of [90, 270]) for (const signo of [1, -1]) {
+  test(`volante pasado de la vertical (${lado === 90 ? 'izquierda' : 'derecha'}, sensor ${signo > 0 ? 'normal' : 'al revés'}): no se invierte y frena a fondo`, () => {
+    const st = { side: 0, ori: lado }; const lee = (parado, giro) => gpVolLee(sensor(lado, parado, giro, 'adelante', signo, 0), st);
+    const z = lee(45, 0).r; // centra a 45° (neutro)
+    for (const parado of [45, 80, 0, -10, -45, -90, -100, -150]) {
+      const d = gpVolDe(lee(parado, 20).r, z); const i = gpVolDe(lee(parado, -20).r, z);
+      assert.ok(d > 0.9 && i < -0.9, `a ${parado}°: derecha ${d}, izquierda ${i}`);
+      assert.equal(st.side, lado === 90 ? signo : -signo, `el lado no cambia a ${parado}°`);
+      if (parado <= 0) assert.equal(gpPedalDe(lee(parado, 0).p).br, 1, `a ${parado}° (vertical o más atrás): freno 100 %`);
+    }
+  });
+}

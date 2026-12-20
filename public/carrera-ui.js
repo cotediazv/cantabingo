@@ -1719,11 +1719,11 @@
   const gpPts = (l, pos, o) => (pos <= 3 ? `<em class="gp-pts" style="--d2:${gpPtsD(l, pos)}"> · ${nf(o.pts)} ${o.pts === 1 ? 'punto' : 'puntos'}</em>` : '');
   const gpRows = (l) => l.order.map((o, i) => `<li style="--c:${o.color};--d:${gpStep(l, i + 1, o.horse)}"><b>${i + 1}.º lugar · ${esc(o.hname)}${gpPts(l, i + 1, o)}</b><span data-fit>${esc(o.name)}${l.out === o.horse ? ' · queda fuera' : ''}</span></li>`).join('');
   // El ranking de baterías: el equipo que más baterías dio +200, el segundo +100 (sumados al marcador)
-  const gpBatRows = (l) => (l.bats || []).map((b, i) => { const o = l.order.find((x) => x.horse === b.horse) || {}; return `<li style="--c:${o.color}"><b>${i + 1}.º · ${esc(o.hname || '')} · ${nf(b.n)} ${b.n === 1 ? 'batería' : 'baterías'}${b.pts ? ` · +${nf(b.pts)} puntos` : ''}</b><span data-fit>${esc(o.name || '')}</span></li>`; }).join('');
+  const gpBatRows = (l) => (l.bats || []).map((b, i) => { const o = l.order.find((x) => x.horse === b.horse) || {}; return `<li style="--c:${o.color}"><b>${i + 1}.º · ${esc(o.hname || '')} · ${nf(b.n)} ${b.n === 1 ? 'estrella' : 'estrellas'}${b.pts ? ` · +${nf(b.pts)} puntos` : ''}</b><span data-fit>${esc(o.name || '')}</span></li>`; }).join('');
   // La pantalla grande: fija hasta el paso del animador (el podio, después el ranking de baterías)
   const gpResHTML = (st) => {
     const l = st.last; if (!l || !st.rstep) return '';
-    if (st.rstep === 'baterias') return `<div class="gpr"><small>${esc(raceName(st, l.race))} · Ranking de baterías</small><ol>${gpBatRows(l)}</ol></div>`;
+    if (st.rstep === 'baterias') return `<div class="gpr"><small>${esc(raceName(st, l.race))} · Ranking de estrellas</small><ol>${gpBatRows(l)}</ol></div>`;
     const pod = l.final ? `<div class="gpr-pod">${[1, 0, 2].map((i) => { const o = l.order[i]; return o ? `<div class="gpr-st p${i + 1}" style="--c:${o.color}"><b data-fit>${esc(o.hname)}</b><span data-fit>${esc(o.name)}</span><i>${i + 1}</i></div>` : ''; }).join('')}</div>` : '';
     return `<div class="gpr${l.final ? ' fin' : ''}"><small>${l.final ? `Podio · ${nm()}` : `${esc(raceName(st, l.race))} · Resultado`}</small>${pod}<ol>${gpRows(l)}</ol></div>`;
   };
@@ -1736,7 +1736,7 @@
     const seats = l.final && !bat ? [1, 0, 2].filter((i) => l.order[i]).map((i) => ({ horse: l.order[i].horse, pos: i + 1, h: 3 - i, o: l.order[i] })) : gpSeats(l.order);
     const cols = seats.map((x) => {
       const o = x.o; const b = bat ? (l.bats || []).find((y) => y.horse === o.horse) : null; const bi = b ? l.bats.indexOf(b) : -1;
-      const txt = bat ? `${nf(b ? b.n : 0)} ${b && b.n === 1 ? 'batería' : 'baterías'}${b && b.pts ? ` · +${nf(b.pts)}` : ''}` : x.pos <= 3 ? `<em class="gp-pts" style="--d2:${gpPtsD(l, x.pos)}">${nf(o.pts)} ${o.pts === 1 ? 'punto' : 'puntos'}</em>` : `${x.pos}.º lugar`;
+      const txt = bat ? `${nf(b ? b.n : 0)} ${b && b.n === 1 ? 'estrella' : 'estrellas'}${b && b.pts ? ` · +${nf(b.pts)}` : ''}` : x.pos <= 3 ? `<em class="gp-pts" style="--d2:${gpPtsD(l, x.pos)}">${nf(o.pts)} ${o.pts === 1 ? 'punto' : 'puntos'}</em>` : `${x.pos}.º lugar`;
       const win = !bat && x.pos === 1;
       return `<div class="gpf-c${win ? ' win' : ''}${!bat && l.out === o.horse ? ' fuera' : ''}" style="--c:${o.color};--h:${bat ? 1 : x.h};--d:${bat ? 0 : gpStep(l, x.pos, o.horse)}" data-capa-libre>${win ? '<div class="gpf-hl" data-capa-libre></div>' : ''}<div class="gpf-gc"><small data-fit>${esc(o.hname)}</small><b data-fit>${esc(o.name)}</b><span data-fit>${txt}</span></div><div class="gpf-bar"><i>${bat ? `${bi + 1}.º` : `${x.pos}.º`}</i></div></div>`;
     }).join('');
@@ -1983,14 +1983,14 @@
           <div class="cr-plist">${order.map((h, i) => `<p style="--c:${h.color}" class="${st.run.last === h.horse ? 'last' : ''}"><em>${i + 1}.º</em><b>${esc(h.hname)}</b><span>${esc(h.name)}</span><i>${lastModo === 'gp' ? `${h.kmh || 0} km/h` : `${dec(h.tps)} t/s`} · potencia del público +${h.barra} %${h.turbo ? ' 🔥' : ''}</i>${st.cfg.turbosPorCarrera ? `<small>${h.turbos >= st.cfg.turbosPorCarrera ? '🔥 Turbo usado' : `Turbo del público: ${h.tp} de ${h.need} toques`}</small>` : ''}</p>`).join('')}</div>
           <button type="button" data-cr="stop">⏹ Terminar la carrera ahora (con el orden de este momento)</button>`;
       } else if (st.rstep && st.last && (st.phase === 'result' || st.reveal === 'podio')) { // Grand Prix: el podio fijo → el ranking de baterías → sigue
-        const l = st.last; const bl = (l.bats || []).map((b, i) => { const o = l.order.find((x) => x.horse === b.horse) || {}; return `${i + 1}.º ${o.hname} · ${b.n} ${b.n === 1 ? 'batería' : 'baterías'}${b.pts ? ` · +${b.pts} puntos` : ''}`; });
+        const l = st.last; const bl = (l.bats || []).map((b, i) => { const o = l.order.find((x) => x.horse === b.horse) || {}; return `${i + 1}.º ${o.hname} · ${b.n} ${b.n === 1 ? 'estrella' : 'estrellas'}${b.pts ? ` · +${b.pts} puntos` : ''}`; });
         const fuegos = FUEGOS;
         if (st.rstep === 'podio') {
-          step = `<button class="primary big paso" data-cr="baterias">🔋 Mostrar el ranking de baterías</button>${fuegos}`;
+          step = `<button class="primary big paso" data-cr="baterias">⭐ Mostrar el ranking de estrellas</button>${fuegos}`;
           body = window.annHtml(l.final ? `Podio · ${nm()}` : `${raceName(st, l.race)} · resultado`, [`Gana ${l.order[0].hname} · ${l.order[0].name}`], l.order.map((o, i) => `${i + 1}.º lugar · ${o.hname} · ${o.pts} ${o.pts === 1 ? 'punto' : 'puntos'}${l.out === o.horse ? ' · queda fuera' : ''}`));
         } else {
           step = st.phase === 'done' ? `<button class="primary big paso" data-cr="publico">🎉 Mostrar al ganador del público</button>${fuegos}` : `<button class="primary big paso" data-cr="open">▶ Abrir ${st.race + 1 === st.races ? 'la final' : `la carrera ${st.race + 1}`}</button>`;
-          body = window.annHtml(`${raceName(st, l.race)} · ranking de baterías`, bl.length ? [`Más baterías: ${bl[0].replace(/^1\.º /, '')}`] : ['Ningún equipo llenó una batería'], bl.slice(1));
+          body = window.annHtml(`${raceName(st, l.race)} · ranking de estrellas`, bl.length ? [`Más estrellas: ${bl[0].replace(/^1\.º /, '')}`] : ['Ningún equipo mandó una estrella'], bl.slice(1));
         }
       } else if (st.phase === 'result' && st.last) {
         const w = st.last.order[0];
@@ -2125,9 +2125,13 @@
   // VOLANTE GP (lo prueba test/api/carrera-gpvideo.test.js)
   const gpVolLee = (g, st) => {
     const n = Math.sqrt(g.x * g.x + g.y * g.y + g.z * g.z); if (n < 4) return null; // sin datos buenos
-    if (Math.abs(g.x) > 1.5) st.side = g.x > 0 ? 1 : -1; // hacia qué lado está acostado
-    else if (!st.side) st.side = st.ori === 270 ? -1 : 1;
-    return { r: Math.asin(Math.max(-1, Math.min(1, (st.side * g.y) / n))), p: Math.asin(Math.min(1, Math.abs(g.z) / n)) }; // r + = a la derecha; p = cuán acostado
+    // hacia qué lado está acostado: se decide UNA vez (hasta centrar de nuevo). Antes se decidía en cada lectura y, al pasar
+    // la vertical hacia atrás, la gravedad cambiaba de signo y el volante y la pantalla se daban vuelta (Cote, 20 dic: «si me
+    // paso de 100 a 190, se invierte la pantalla horizontalmente hacia el otro lado»; con el candado de rotación puesto)
+    if (!st.lk && Math.abs(g.x) > 1.5) { st.side = g.x > 0 ? 1 : -1; st.lk = 1; } else if (!st.side) st.side = st.ori === 270 ? -1 : 1;
+    if (!st.zs && Math.abs(g.z) > 2) st.zs = g.z > 0 ? 1 : -1; // hacia dónde mira la pantalla al tomarlo (hacia el techo), también una vez
+    const back = !!st.zs && g.z * st.zs < -0.5; // pasó la vertical hacia atrás: se queda en freno a fondo (parado del todo)
+    return { r: Math.asin(Math.max(-1, Math.min(1, (st.side * g.y) / n))), p: back ? 0 : Math.asin(Math.min(1, Math.abs(g.z) / n)) }; // r + = a la derecha; p = cuán acostado
   };
   const gpVolDe = (e, zero) => { const v = (e - zero) / (Math.PI / 9); let m = Math.abs(v); if (m < 0.12) return 0; m = Math.min(1, (m - 0.12) / 0.83); return v > 0 ? m : -m; }; // ±2° = recto; ±19° = a fondo
   const gpFrenoDe = (p, p0, on) => { const lim = Math.min(p0, 0.96) + 0.35; return on ? p > lim - 0.14 : p > lim; }; // (ya no se usa en el Grand Prix) 20° más atrás frena; suelta 8° antes
@@ -2153,7 +2157,7 @@
     gpTilt.a = gpTilt.on ? gpTilt.a + (v.r - gpTilt.a) * 0.35 : v.r; gpTilt.p = gpTilt.on ? gpTilt.p + (v.p - gpTilt.p) * 0.35 : v.p; gpTilt.at = Date.now(); gpTilt.on = true; // suave, sin saltos
     const c = gpTilt.cal; if (c) { c.s += v.r; c.ps += v.p; c.n++; if (Date.now() - c.t > 900 && c.n >= 5) { const m = c.s / c.n; gpTilt.zero = Math.abs(m) < Math.PI / 12 ? m : 0; gpTilt.p0 = c.ps / c.n; gpTilt.cal = null; gpTilt.ok = 'centrado ✅'; } } // el primer segundo: como lo tiene tomado es «derecho»
   };
-  const gpCenter = () => { gpTilt.st.side = 0; gpTilt.br = false; gpTilt.cal = { t: Date.now(), s: 0, ps: 0, n: 0 }; gpTilt.ok = 'centrando… quédate quieto'; };
+  const gpCenter = () => { gpTilt.st.side = 0; gpTilt.st.lk = 0; gpTilt.st.zs = 0; gpTilt.br = false; gpTilt.cal = { t: Date.now(), s: 0, ps: 0, n: 0 }; gpTilt.ok = 'centrando… quédate quieto'; };
   let gpListen = false;
   let gpBeat = 0; // el latido del volante antes de largar
   const gpWheelOn = (noFs) => { // al tocar «Entrar» (el iPhone pide permiso con un toque)
