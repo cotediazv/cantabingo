@@ -1,0 +1,92 @@
+// El Grand Prix por video (Cote, 19 dic: «Haz pruebas antes de mandarme…», «calibra todo»; con el candado: «Ahí no se sale…
+// No se rota»; «¿cómo vamos a apretar botones?»). Se simula el sensor del celular (la gravedad que lee
+// accelerationIncludingGravity) acostado hacia cada lado, más parado o más acostado, girado como volante e inclinado hacia
+// atrás para frenar, con las mismas funciones que usa el celular del piloto (public/carrera-ui.js).
+const test = require('node:test'); const assert = require('node:assert');
+const fs = require('fs'); const path = require('path');
+const ui = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'carrera-ui.js'), 'utf8');
+const src = ui.slice(ui.indexOf('// VOLANTE GP'), ui.indexOf('// FIN VOLANTE GP'));
+const { gpVolLee, gpVolDe, gpFrenoDe, gpVidGiro } = new Function(`${src}; return { gpVolLee, gpVolDe, gpFrenoDe, gpVidGiro };`)();
+const D = Math.PI / 180;
+const rot = (v, ax, a) => { const c = Math.cos(a); const s = Math.sin(a); const d = v[0] * ax[0] + v[1] * ax[1] + v[2] * ax[2]; const cr = [ax[1] * v[2] - ax[2] * v[1], ax[2] * v[0] - ax[0] * v[2], ax[0] * v[1] - ax[1] * v[0]]; return [0, 1, 2].map((i) => v[i] * c + cr[i] * s + ax[i] * d * (1 - c)); };
+// Mundo: x = derecha del piloto, y = arriba, z = hacia el piloto. lado 90: el borde de arriba del celular a la izquierda.
+// parado: 0 = pantalla mirando al piloto, 80 = casi acostado. giro: grados a la derecha. signo -1: sensor al revés (iPhone antiguo).
+function sensor(lado, parado, giro, eje, signo, ruido) {
+  let X = lado === 90 ? [0, 1, 0] : [0, -1, 0]; let Y = lado === 90 ? [-1, 0, 0] : [1, 0, 0]; let Z = [0, 0, 1];
+  const turn = (ax, a) => { X = rot(X, ax, a); Y = rot(Y, ax, a); Z = rot(Z, ax, a); };
+  if (eje === 'pantalla') turn(Z, -giro * D);
+  turn([1, 0, 0], -parado * D);
+  if (eje !== 'pantalla') turn([0, 0, 1], -giro * D);
+  const up = [0, 9.81, 0]; const dot = (a) => (a[0] * up[0] + a[1] * up[1] + a[2] * up[2]) * signo; const r = () => (ruido ? (Math.random() - 0.5) * ruido : 0);
+  return { x: dot(X) + r(), y: dot(Y) + r(), z: dot(Z) + r() };
+}
+// pasos: [parado, giro]; el primero centra (como el primer segundo después de «Entrar»)
+function manejar(lado, pasos, eje, signo) {
+  const st = { side: 0, ori: lado }; let zero = null; let p0 = null; let br = false; const out = [];
+  for (const [parado, giro] of pasos) {
+    const v = gpVolLee(sensor(lado, parado, giro, eje || 'adelante', signo || 1, 0.3), st);
+    if (zero === null) { zero = Math.abs(v.r) < Math.PI / 12 ? v.r : 0; p0 = v.p; }
+    br = gpFrenoDe(v.p, p0, br); out.push({ s: gpVolDe(v.r, zero), br });
+  }
+  return out;
+}
+for (const lado of [90, 270]) for (const signo of [1, -1]) for (const parado of [0, 20, 45, 60, 75]) {
+  test(`volante: acostado hacia ${lado === 90 ? 'la izquierda' : 'la derecha'}, ${parado}° hacia atrás, sensor ${signo > 0 ? 'normal' : 'al revés'}`, () => {
+    const o = manejar(lado, [0, 20, -20, 45, -45, 8, -8, 0].map((g) => [parado, g]), 'adelante', signo).map((x) => x.s);
+    assert.strictEqual(o[0], 0, 'derecho = recto'); assert.ok(o[1] > 0.9 && o[2] < -0.9, `20°: ${o[1]} ${o[2]}`);
+    assert.strictEqual(o[3], 1); assert.strictEqual(o[4], -1);
+    assert.ok(o[5] > 0.2 && o[5] < 0.6 && o[6] < -0.2 && o[6] > -0.6, `8°: ${o[5]} ${o[6]}`); assert.strictEqual(o[7], 0, 'vuelve a recto');
+  });
+}
+test('volante: girando en el plano de la pantalla (parado hasta 45°) también llega a fondo', () => {
+  for (const lado of [90, 270]) for (const parado of [0, 30, 45]) { const o = manejar(lado, [0, 30, -30, 0].map((g) => [parado, g]), 'pantalla').map((x) => x.s); assert.deepStrictEqual([o[0], o[1] > 0.9, o[2] < -0.9, o[3]], [0, true, true, 0], `${lado}/${parado}`); }
+});
+test('volante: nunca queda pegado en un recorrido largo de ida y vuelta', () => {
+  const pasos = [[40, 0]]; for (let k = 0; k < 200; k++) pasos.push([40, Math.sin(k / 9) * 60]); pasos.push([40, 0], [40, 0]);
+  for (const lado of [90, 270]) { const o = manejar(lado, pasos); assert.strictEqual(o[o.length - 1].s, 0); }
+});
+for (const lado of [90, 270]) for (const signo of [1, -1]) for (const parado of [0, 30, 50]) {
+  test(`freno: ${lado === 90 ? 'izquierda' : 'derecha'}, centrado a ${parado}°, sensor ${signo > 0 ? 'normal' : 'al revés'}: inclinarlo 25° hacia atrás frena, al volver suelta`, () => {
+    const o = manejar(lado, [[parado, 0], [parado + 10, 0], [parado + 25, 0], [parado + 25, 15], [parado + 15, 0], [parado + 5, 0], [parado - 15, 0]], 'adelante', signo);
+    assert.deepStrictEqual(o.map((x) => x.br), [false, false, true, true, true, false, false]);
+    assert.ok(o[3].s > 0.5, `frenando igual dobla (${o[3].s})`);
+  });
+}
+test('freno: girar el volante a fondo no frena solo', () => {
+  for (const lado of [90, 270]) for (const parado of [20, 45]) { const o = manejar(lado, [0, 20, -20, 30, -30].map((g) => [parado, g])); assert.ok(o.every((x) => !x.br), `${lado}/${parado}`); }
+});
+test('por video: la vista va a un video de 640x360 a 30 cuadros/s, acelera solo y frena inclinando; los pasos piden el candado', () => {
+  assert.match(ui, /gpVid\.sc\.width = 640; gpVid\.sc\.height = 360;/);
+  assert.match(ui, /captureStream\(30\)/); assert.match(ui, /webkitEnterFullscreen\(\)/);
+  assert.match(ui, /if \(gpVid\.on\) tmo = setTimeout\(frame, 1000 \/ 30 - 2\)/);
+  assert.match(ui, /S\.br = b \? 1 : 0; S\.th = go && !b \? 1 : 0;/);
+  assert.match(ui, /Pon el candado de rotación/); assert.match(ui, /data-gpon>▶ Entrar a pantalla completa/);
+});
+test('con el candado (página vertical) el video sale vertical con la vista girada hacia el lado en que está acostado; con la página horizontal, sin girar', () => {
+  assert.strictEqual(gpVidGiro(0, 1), 90); assert.strictEqual(gpVidGiro(0, -1), 270); assert.strictEqual(gpVidGiro(180, 1), 90);
+  assert.strictEqual(gpVidGiro(90, 1), 0); assert.strictEqual(gpVidGiro(270, -1), 0);
+  assert.match(ui, /const cw = vert \? 360 : 640; const ch = vert \? 640 : 360;/);
+});
+test('con el celular maneja el piloto, sin ayuda; y en su celular se ven los otros autos: espejo y mapa del óvalo', () => {
+  assert.match(ui, /S\.steer = tilt == null \? help : tilt;/); // sin sensor (nadie maneja) dobla solo; con sensor, solo el piloto
+  assert.doesNotMatch(ui, /tilt \+ help \* 0\.6/);
+  assert.match(ui, /const gpExtras = \(x, W, H, S, others, hs, color, M, V\) =>/);
+  assert.match(ui, /gpScene\(x, W, H, S, others, hs, color, now, M, V\); x\.setTransform\(1, 0, 0, 1, 0, 0\); gpExtras\(/);
+  assert.match(ui, /gpScene\(ctx, W, H, S, others, hs, color, now, M, V\); gpExtras\(ctx,/);
+});
+test('girar el celular a la derecha lleva el auto a la derecha; sin pedales: sin pantalla completa, solo el botón para entrar', () => {
+  // Cote, 19 dic: «me apareció una versión en vertical… Donde tenía que apretar el acelerador desde la pantalla»
+  assert.match(ui, /S\.lat \+= \(push \+ S\.steer \* GP_STEER\) \* dt \* 0\.9;/); // S.steer + = a la derecha, como gpVolDe; lat + = hacia el muro de afuera (derecha)
+  assert.doesNotMatch(ui, /gp-ped/); assert.doesNotMatch(ui, /Pon el celular acostado/);
+  assert.match(ui, /<div class="gp-enter">.*data-gpc>▶ Entrar a pantalla completa/);
+  assert.match(ui, /\{ const b = go && gpBrakeIn\(\); S\.br = b \? 1 : 0; S\.th = go && !b \? 1 : 0; \}/); // acelera solo siempre
+});
+test('la vista a bordo: los 5 carriles de la pantalla grande, cada auto en su carril, gradas con gente en las curvas, ruedas', () => {
+  const src = ui.slice(ui.indexOf('const GP_LANE'), ui.indexOf('const gpLaneLat'));
+  const GP_LANE = Number(/const GP_LANE = ([\d.]+)/.exec(src)[1]);
+  const laneLat = (h) => (-0.8 + 0.4 * (h % 5)) / GP_LANE;
+  assert.ok(laneLat(0) > -1.1 && laneLat(4) < 1, 'los carriles de las orillas quedan dentro de la pista');
+  assert.match(ui, /for \(let l = 1; l < 5; l\+\+\) band\(a, b, -1 \+ 0\.4 \* l/); // las 4 líneas de los 5 carriles
+  assert.match(ui, /const P = PISTAS\[pk \|\| pistaOf\(pst\)\] \|\| PISTAS\.base;/); // los colores de la pista de esta carrera
+  assert.match(ui, /wheel\(-1\); wheel\(1\);/);
+});

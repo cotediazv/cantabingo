@@ -174,6 +174,10 @@ module.exports = function vertical({ cuadroOf = () => 0, planB = () => false, so
     // hasta que alguien cambie el GC desde la sala light (sin video subido no cambia nada)
     const lightVideo = !!(LIGHT_SCREENS[v] && ((db.lights || {})[venue] || {}).video);
     if (lightVideo && hasVideo) show = 'video';
+    // GC en vivo en las pantallas horizontales (aprobado por Cote, 14 dic): con «GC SHOW» puesto en la sala light del local y
+    // sin juegos, la horizontal muestra la franja del show de esa noche de borde a borde (#/light-h/<local>); «Siempre el
+    // video» la deja con el video
+    if (!LIGHT_SCREENS[v] && !act && c.mode !== 'video' && !lightVideo && ((db.lights || {})[venue] || {}).stage === 'show') show = 'light-h';
     // lightStage: lo que el equipo eligió en el panel de la sala light del local; la pantalla lo sigue cuando muestra la información
     // Emisión en vivo de la pantalla (pedido de Cote, 25 nov): dirección pública de reproducción (WHEP) del canal de
     // Cloudflare, en la variable de entorno EMISION_<PANTALLA> de Render (ej. EMISION_KENNEDY). Con ella, durante los

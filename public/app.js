@@ -20,6 +20,33 @@ window.annHtml = (title, names, lines = []) => `<div class="panel ann"><small>�
 // Demo del GC Master: `?como=<token>` muestra el celular de esa persona (de la sala simulada) con una memoria aparte,
 // sin tocar la del navegador del moderador
 const COMO = new URLSearchParams(location.search).get('como');
+// ?fondo=1: el GC con fondo oscuro (para verlo en una tele sin la cámara detrás; OBS no lo usa)
+// Dentro de OBS (su navegador trae `window.obsstudio`) el GC va siempre transparente, aunque la dirección diga ?fondo
+// (Cote, 14 dic: «lo puse solo y todavía se ve la simulación detrás»)
+const FONDO = window.obsstudio ? null : new URLSearchParams(location.search).get('fondo');
+if (FONDO != null) document.documentElement.classList.add('con-fondo');
+// ?fondo=demo: detrás del GC, la cámara simulada en 3D del salón (el demo de luces de Code 4, como en la pestaña Demo del
+// GC Master), a pantalla completa, para ver en una tele cómo queda el GC sobre la cámara (Cote, 14 dic). Los momentos de los
+// juegos le llegan igual que en el demo (postMessage), para que las luces y el animador virtual sigan el juego. OBS no lo usa.
+if (FONDO === 'demo' && window.top === window) {
+  (function () {
+    document.documentElement.classList.add('con-demo');
+    const pg = (h) => `/?mudo=1&mon=1${h}`;
+    const f = document.createElement('iframe');
+    f.className = 'fondo-demo'; f.title = 'Cámara simulada del salón'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
+    f.src = `/demo-luces/ipad.html?demo=tv&p2=${encodeURIComponent(pg('#/tablero'))}&p3=${encodeURIComponent(pg('#/tablero'))}&gc=${encodeURIComponent(pg('#/escena'))}`;
+    const put = () => { if (document.body) document.body.insertBefore(f, document.body.firstChild); else setTimeout(put, 50); };
+    put();
+    let seq = null;
+    const pump = () => {
+      fetch(`/api/momentos?desde=${seq == null ? 0 : seq}`, { cache: 'no-store' }).then((r) => r.json()).then((r) => {
+        const first = seq == null; seq = r.seq;
+        if (!first && f.contentWindow) (r.momentos || []).forEach((m) => f.contentWindow.postMessage({ momento: m.name, escalon: m.escalon }, '*'));
+      }).catch(() => {});
+    };
+    pump(); setInterval(pump, 1000);
+  })();
+}
 const memo = {};
 const store = COMO ? {
   get: (k) => (k.startsWith('tok_') ? COMO : k in memo ? memo[k] : null),
@@ -2440,6 +2467,10 @@ function activitiesNav(current, opts = {}) {
     ['objeto', '<a class="btn" data-game="objeto" href="#/votoctl/objeto"><span>🗳️</span>El objeto más extraño</a>'],
     ['desafio', '<a class="btn" data-game="desafio" href="#/desafioctl"><span>🏆</span>¿Quién quiere ser ganador?</a>'],
     ['carrera', '<a class="btn" data-game="carrera" href="#/carreractl"><span>🏎️</span>El Gran Premio</a>'],
+    // El Grand Prix, publicado como juego de prueba (Cote por Duet, 19 dic: «El Grand Prix, déjalo como publicado como juego a
+    // modo de prueba. Al igual que están los otros juegos»): el mismo juego de El Gran Premio con el celular del piloto como
+    // volante; se elige a mano (no entra en el sorteo ni en la votación del público)
+    ['grandprix', '<a class="btn g-gp" data-game="carrera" data-gpgame href="#/carreractl/gp"><span>🏁</span>Grand Prix <small>prueba</small></a>'],
   ];
   const more = [
     ['show', '<a class="btn" href="#/showctl"><span>⭐</span>Show</a>'],

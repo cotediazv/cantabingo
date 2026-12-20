@@ -233,6 +233,8 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
           // Los pilotos: tocan como la gente de verdad (Cote, 13 dic: entre 10 y 12 toques por segundo, algunos más y otros
           // menos, y al cansarse bajan a 8 o 9)
           if (riders.has(b.token) && Date.now() < t0((cr.riders.find((r) => r.token === b.token) || {}).horse)) continue;
+          // Grand Prix: los pilotos virtuales manejan (acelerador casi siempre a fondo; a ratos frenan o levantan el pie)
+          if (riders.has(b.token) && (cr.cfg || {}).modo === 'gp') { post('/api/carrera/drive', { sid, token: b.token, th: chance(0.78 + b.skill * 0.2) ? 1 : 0, br: chance(0.05) ? 1 : 0, hit: 0, off: 0 }); continue; }
           if (riders.has(b.token)) { n[b.token] = (n[b.token] || 0) + tapsNow(b, (Date.now() - t0((cr.riders.find((r) => r.token === b.token) || {}).horse)) / 1000, true); post('/api/carrera/tap', { sid, token: b.token, n: n[b.token] }); continue; }
           // La barra: cada persona alienta a su equipo (más si va último); quien todavía no tiene, queda en uno al tocar
           const horse = cr.run.sup[b.token];

@@ -151,6 +151,111 @@
     return () => { clearInterval(timer); ro.disconnect(); };
   };
 
+  // ---------- GC en vivo (aprobado por Cote, 14 dic; muestras en el artifact «GC en vivo») ----------
+  // La franja del GC SHOW con la energía de los GC de redes: etiqueta del color del local con su logo blanco y la fecha de
+  // la noche en dorado; «Tributo a / Doble de» arriba, el nombre grande y el artista en dorado; al lado, la foto del show
+  // (la recorta Code 2 de los flyers de Rodrigo; el servidor la elige por fecha y local: `foto` en /api/light/cartelera).
+  // Solo con el diseño nuevo; animaciones con transform y opacity (el PC de OBS es modesto).
+  const GV_LOGO = { kennedy: '/logo-kennedy.png', frida: '/logo-frida-h.png', tobalaba: '/logo-tobalaba.png' };
+  const GV_DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  const GV_MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  const cap = (t) => String(t || '').toLocaleLowerCase('es').replace(/(^|[\s:(«"-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('es')).replace(/\b(Tributo|Doble) (A|De) /g, (m, a, b) => `${a} ${b.toLowerCase()} `);
+  // «TRIBUTO A BEE GEES (BG'S FEVER)» → tipo «Tributo a», nombre «Bee Gees», artista «BG's Fever»
+  const gvParts = (t) => {
+    let s = String(t || '').trim();
+    const by = (s.match(/\(([^()]+)\)\s*$/) || [])[1] || '';
+    if (by) s = s.slice(0, s.lastIndexOf('(')).trim();
+    const k = s.match(/^(BANDA TRIBUTO A|TRIBUTO A|DOBLE DE)\s+/i);
+    return { kind: k ? k[1] : '', name: k ? s.slice(k[0].length) : s, by: by.trim() };
+  };
+  const gvHTML = (c, venue, cls = '') => {
+    const p = gvParts(c && (c.showSolo || c.show));
+    const h = (c && c.hoy) || null;
+    const fecha = h ? `<b class="gv-fecha"><span>${esc(GV_DIAS[h.dow])} ${h.d}</span><span>${esc(GV_MESES[h.m - 1])}</span></b>` : '';
+    const logo = GV_LOGO[venue] ? `<img class="gv-logo" src="${GV_LOGO[venue]}" alt="" onerror="this.remove()">` : '';
+    const recorte = c && /\.(png|webp)(\?|$)/i.test(c.foto || ''); // foto recortada (con transparencia): lleva el haz de luz; una foto rectangular (jpg) no
+    const foto = c && c.foto ? `<div class="gv-foto">${recorte ? `<img class="gv-haz" src="/gc-vivo/haz-${esc(venue)}.png" alt="" onerror="this.remove()">` : ''}<img class="gv-img" src="${esc(c.foto)}" alt="" onerror="this.parentNode.remove()"></div>` : '';
+    // Noches sin show con la foto de Gonzalo o el micrófono, con los textos de los GC de Code 2 («Juegos interactivos ·
+    // con Gonzalo de Santa María», «Desde las 22:00»)
+    if (c && /\/foto\/juegos[._]/.test(c.foto || '') && !p.kind && !p.by) { p.kind = 'Juegos interactivos'; p.by = 'con Gonzalo de Santa María'; }
+    if (c && /\/foto\/karaoke[._]/.test(c.foto || '') && !p.by) {
+      const k = ((c.blocks || []).find((b) => /karaoke/i.test(b.label || '')) || {}).time;
+      if (k) p.by = `Desde las ${k}`;
+    }
+    const name = p.name ? cap(p.name) : 'KRB Stage';
+    return `<div class="lg-card lg-bottom lg-vivo ${cls}"><div class="lg-tag gv-tag">${logo}${fecha}</div>
+      <div class="lg-main gv-main${foto ? ' gv-con-foto' : ''}"><div class="gv-txt">${p.kind ? `<small class="gv-kind">${esc(cap(p.kind))}</small>` : ''}<b class="gv-name" style="--n:${name.length}">${esc(name)}</b>${p.by ? `<span class="gv-by">${esc(p.by)}</span>` : ''}</div>${foto}</div></div>`;
+  };
+  // El nombre va entero en una línea (nunca se corta): si no cabe junto a la foto, se achica la letra
+  const gvFit = (root) => {
+    const b = root && root.querySelector('.gv-name');
+    const txt = root && root.querySelector('.gv-txt');
+    if (!b || !txt) return;
+    b.style.fontSize = '';
+    b.style.letterSpacing = '';
+    b.style.marginRight = '';
+    let px = parseFloat(getComputedStyle(b).fontSize) || 40;
+    while (txt.scrollWidth > txt.clientWidth + 1 && px > 10) { px -= 1; b.style.fontSize = `${px}px`; }
+    // nombres cortos un poco más estirados (Cote, 14 dic: «Un poco. No mucho, pero para los que lo requieran. Por ejemplo,
+    // Bee Gees»): hasta 10 letras se abren un poco; los largos quedan como están
+    const largo = (b.textContent || '').trim().length;
+    if (largo && largo <= 10) {
+      b.style.letterSpacing = '.12em';
+      b.style.marginRight = '-.12em'; // el espacio después de la última letra no cuenta: queda bien centrado
+      if (txt.scrollWidth > txt.clientWidth + 1) { b.style.letterSpacing = ''; b.style.marginRight = ''; }
+    }
+  };
+  window.gcVivo = { html: gvHTML, fit: gvFit, parts: gvParts };
+
+  // Pantallas horizontales de los locales con «GC SHOW» (GC en vivo, 14 dic): la misma franja, de borde a borde, abajo, sobre
+  // el fondo oscuro de la marca; la foto del artista grande al centro, parada sobre la franja «como que estuviera ahí», y el
+  // logo de KRB Stage arriba a la derecha (Cote, 14 dic)
+  // El haz de luz va a un costado de la persona: se centra la persona (lo opaco de la imagen), no la imagen con el haz
+  const lhCentra = (img, box) => {
+    try {
+      const W = 120, H = 72, cv = document.createElement('canvas');
+      cv.width = W; cv.height = H;
+      const g = cv.getContext('2d');
+      g.drawImage(img, 0, 0, W, H);
+      const d = g.getImageData(0, 0, W, H).data;
+      let tot = 0, sum = 0;
+      for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (d[(y * W + x) * 4 + 3] > 235) { tot++; sum += x; }
+      if (!tot) return;
+      const c = sum / tot / W;
+      (box || img).style.transform = `translateX(${((0.5 - c) * img.clientWidth / ((box || img).clientWidth || 1) * 100).toFixed(1)}%)`;
+    } catch (e) { /* sin lienzo: queda la imagen centrada */ }
+  };
+  views['light-h'] = async (local) => {
+    const v = VENUES[local] ? local : 'kennedy';
+    document.body.classList.add('full');
+    app.innerHTML = `<div id="lh" class="th-${v}"><img class="lh-krb" src="/krb-stage.svg" alt=""><div class="lh-esc"></div><div id="lg" class="th-${v}"></div></div>`;
+    let alive = true;
+    let last = '';
+    const tick = async () => {
+      const c = await api('GET', `/api/light/cartelera?local=${v}`).catch(() => null);
+      const box = $('#lh #lg');
+      if (!alive || !c || !box) return;
+      const sig = JSON.stringify([c.show, c.showSolo, c.hoy, c.foto, t2on()]);
+      if (sig === last) return;
+      last = sig;
+      // con el diseño anterior (interruptor del Centro de control), la tarjeta del show de siempre
+      box.innerHTML = t2on() ? gvHTML(c, v, 'lh-vivo') : `<div class="lg-card lg-bottom"><div class="lg-tag"><small>${esc(c.name)}</small><b>${c.show ? se('⭐ Show de hoy') : 'Esta noche'}</b></div><div class="lg-main"><b style="--n:${(c.show || 'KRB Stage').length}">${esc(c.show || 'KRB Stage')}</b></div></div>`;
+      const esc2 = $('#lh .lh-esc');
+      if (esc2) {
+        const recorte = /\.(png|webp)(\?|$)/i.test(c.foto || '');
+        esc2.innerHTML = t2on() && c.foto ? `<div class="lh-fig">${recorte ? `<img class="lh-haz" src="/gc-vivo/haz-${esc(v)}.png" alt="" onerror="this.remove()">` : ''}<img class="lh-art" src="${esc(c.foto)}" alt="" onerror="this.parentNode.remove()"></div>` : '';
+        const art = esc2.querySelector('.lh-art');
+        if (art) art.onload = () => lhCentra(art, art.parentNode);
+      }
+      gvFit(box);
+      if (document.fonts) document.fonts.ready.then(() => gvFit(box));
+    };
+    await tick();
+    const timer = setInterval(tick, 30000);
+    const off = window.onAviso ? window.onAviso(tick) : () => {};
+    return () => { alive = false; clearInterval(timer); off(); document.body.classList.remove('full'); };
+  };
+
   // ---------- GC para OBS ----------
   const weekHTML = (c) => c.week.map((d) => `<div class="lg-day ${d.today ? 'today' : ''}"><b>${esc(dayName(d.day))} ${d.date}</b>
       ${d.show ? `<span class="lg-show">${se('⭐')} ${esc(d.show)}</span>` : ''}
@@ -199,7 +304,7 @@
       let j = null;
       if (stage === 'qr' && st.salaHoy) { j = await api('GET', '/api/carton').catch(() => null); if (!j || !j.juego || j.venue !== st.venue) j = null; }
       if (!alive || n !== seq) return;
-      const sig = JSON.stringify([stage, st.id, st.venue, stage === 'custom' ? st.text : '', c && [c.show, c.current, c.next, c.week, c.blocks, c.month], k && k.list.map((p) => [p.name, p.song]), stage === 'info' ? Math.floor(Date.now() / 9000) : 0, t2on(), stage === 'cartelera' ? st.fondoVideo || '' : '', st.salaHoy, j && [j.title, j.big, j.small]]); // t2on: al cambiar de diseño se vuelve a dibujar
+      const sig = JSON.stringify([stage, st.id, st.venue, stage === 'custom' ? st.text : '', c && [c.show, c.current, c.next, c.week, c.blocks, c.month, c.foto, c.hoy], k && k.list.map((p) => [p.name, p.song]), stage === 'info' ? Math.floor(Date.now() / 9000) : 0, t2on(), stage === 'cartelera' ? st.fondoVideo || '' : '', st.salaHoy, j && [j.title, j.big, j.small]]); // t2on: al cambiar de diseño se vuelve a dibujar
       if (sig === shown) return;
       const wasKaraoke = shown.startsWith('["karaoke"') && shown.endsWith(`,${!!st.salaHoy}]`); // si cambia el QR (sala de juegos), se vuelve a armar
       shown = sig;
@@ -221,6 +326,12 @@
         // GC personalizable: el texto escrito en el panel, en la franja de abajo (corto: grande; largo: en líneas)
         const t = String(st.text || '');
         box.innerHTML = window.gcPer.card(st.venue, t); // lo que va entre comillas sale destacado (pedido de Cote, 22 nov)
+      } else if (stage === 'show' && t2on()) {
+        box.innerHTML = gvHTML(c, st.venue); // GC en vivo (14 dic)
+        gvFit(box);
+        if (document.fonts) document.fonts.ready.then(() => gvFit(box));
+        const im = box.querySelector('.gv-img');
+        if (im && !im.complete) im.addEventListener('load', () => gvFit(box), { once: true });
       } else if (stage === 'show') {
         box.innerHTML = `<div class="lg-card lg-bottom">
           <div class="lg-tag"><small>${esc(c ? c.name : '')}</small><b>${c && c.show ? se('⭐ Show de hoy') : 'Esta noche'}</b></div>
@@ -240,9 +351,19 @@
         if (c && c.month && c.month.length) slides.push(['🗓️ Cartelera del mes', `<span class="lg-line">${c.month.slice(0, 4).map((d) => `<em>${esc(cap(d.day))}</em> ${esc(cap(d.show))}`).join(' · ')}</span>`]);
         if (!slides.length) slides.push(['🎶 Bienvenidos', '<b style="--n:10">KRB Stage</b><span>Música, shows y karaoke</span>']);
         const [title, main] = slides[Math.floor(Date.now() / 9000) % slides.length];
-        box.innerHTML = `<div class="lg-card lg-bottom lg-info">
+        if (title === '⭐ Show de hoy' && t2on()) {
+          // El show de hoy, con el GC del show: el artista y su foto (Cote por Duet, 19 dic: «En la info general, cuando dice,
+          // por ejemplo, el show de hoy, debería aparecer el GC con el artista, con la foto»), el mismo GC en vivo de «Show»
+          box.innerHTML = gvHTML(c, st.venue);
+          gvFit(box);
+          if (document.fonts) document.fonts.ready.then(() => gvFit(box));
+          const im = box.querySelector('.gv-img');
+          if (im && !im.complete) im.addEventListener('load', () => gvFit(box), { once: true });
+        } else {
+          box.innerHTML = `<div class="lg-card lg-bottom lg-info">
           <div class="lg-tag"><small>${esc(c ? c.name : VENUES[st.venue] || '')}</small><b>${se(title)}</b></div>
           <div class="lg-main">${main}</div></div>`;
+        }
       } else if (stage === 'cartelera') {
         box.innerHTML = `<div class="lg-card lg-week"><div class="lg-head"><small>${esc(c ? c.name : '')}</small><b>${se('📅 Cartelera de la semana')}</b></div>
           ${c && c.week.length ? weekHTML(c) : '<p class="lg-empty">Pronto la cartelera de la semana</p>'}</div>`;
@@ -394,6 +515,16 @@
   // del karaoke de la sala light (Karaoke: #/light-v/<local>/karaoke, y QR grande y lista: /qr); con los demás botones
   // (Información que va cambiando, Show, Cartelera, Nada) no hay QR. (La frase de krbstage.cl va en el celular, no aquí.)
   const QR_ONLY_KAR = { kennedy: true };
+  // Un día como GC chico (Cote, 14 dic): la fecha en la etiqueta del color del local; «Tributo a / Doble de», el nombre y el
+  // artista como en el GC en vivo; a la derecha la miniatura del show con su haz (la misma foto del GC; sin foto, sin panel)
+  const lvGc = (d, fecha, on, ven) => {
+    const p = window.gcVivo.parts(d.solo || d.show || '');
+    if (!p.name) p.name = (d.hours && d.hours[0] && d.hours[0].label) || '';
+    if (/\/foto\/juegos[._]/.test(d.foto || '') && !p.kind && !p.by) { p.kind = 'Juegos interactivos'; p.by = 'con Gonzalo de Santa María'; }
+    const recorte = /\.(png|webp)(\?|$)/i.test(d.foto || '');
+    const foto = d.foto ? `<span class="lvg-foto">${recorte ? '<img class="lvg-haz" src="/gc-vivo/haz-${esc(ven)}.png" alt="" onerror="this.remove()">' : ''}<img class="lvg-img" src="${esc(d.foto)}" alt="" onerror="this.parentNode.remove()"></span>` : '';
+    return `<li class="lvg${on ? ' on' : ''}${foto ? ' lvg-con-foto' : ''}"><em class="lvg-dia">${esc(fecha)}</em><span class="lvg-txt">${p.kind ? `<small>${esc(cap(p.kind))}</small>` : ''}<b>${esc(cap(p.name))}</b>${p.by ? `<i>${esc(cap(p.by))}</i>` : ''}</span>${foto}</li>`;
+  };
   views['light-v'] = async (local) => {
     const v = NAMES[local] ? local : 'kennedy';
     // #/light-v/<local>/qr: QR grande con los próximos en cantar · #/light-v/<local>/show: el show y lo de esta noche
@@ -438,8 +569,14 @@
       const nextDay = cart && !(cart.blocks || []).length && (cart.week || []).find((d) => !d.today && d.hours && d.hours.length);
       if (nextDay) out.push(`<h2>🕗 ${esc(day(nextDay.day))} ${nextDay.date}</h2>${nextDay.show ? `<div class="lv-now lv-next"><small>Show</small><b>${showHtml(nextDay.show)}</b></div>` : ''}<ul class="lv-hours">${nextDay.hours.map((b) => `<li><em>${esc(b.time)}</em><b>${esc(cap(b.label))}</b></li>`).join('')}</ul>`);
       if (cart && cart.blocks && cart.blocks.length) out.push(`<h2>🕗 Horarios de hoy</h2><ul class="lv-hours">${cart.blocks.map((b) => `<li class="${cart.current && cart.current.time === b.time ? 'on' : ''}"><em>${esc(b.time)}</em><b>${esc(cap(b.label))}</b></li>`).join('')}</ul>`);
-      if (cart && cart.week && cart.week.length) out.push(`<h2>📅 Esta semana</h2><ul class="lv-week">${cart.week.slice(0, 7).map((d) => `<li class="${d.today ? 'on' : ''}"><em>${esc(day(d.day))} ${d.date}</em><b>${d.show ? showHtml(d.show) : esc(cap((d.hours[0] || {}).label || ''))}</b></li>`).join('')}</ul>`);
-      if (cart && cart.month && cart.month.length) out.push(`<h2>🗓️ Cartelera del mes</h2><ul class="lv-week">${cart.month.slice(0, 6).map((d) => `<li><em>${esc(cap(d.day))}</em><b>${showHtml(d.show)}</b></li>`).join('')}</ul>`);
+      // Con el diseño nuevo, la semana y la cartelera del mes van como una suma de GC: cada día es un GC chico con su
+      // miniatura y el color del local (Cote, 14 dic: «debería aparecer como el GC… con la miniatura, ponerle más color» y
+      // «la cartelera del mes tiene que verse como una suma de GC»)
+      const gcs = document.documentElement.classList.contains('t2') && window.gcVivo;
+      if (cart && cart.week && cart.week.length) out.push(gcs ? `<h2>📅 Esta semana</h2><ul class="lvg-list">${cart.week.slice(0, 7).map((d) => lvGc(d, `${day(d.day)} ${d.date}`, d.today, v)).join('')}</ul>`
+        : `<h2>📅 Esta semana</h2><ul class="lv-week">${cart.week.slice(0, 7).map((d) => `<li class="${d.today ? 'on' : ''}"><em>${esc(day(d.day))} ${d.date}</em><b>${d.show ? showHtml(d.show) : esc(cap((d.hours[0] || {}).label || ''))}</b></li>`).join('')}</ul>`);
+      if (cart && cart.month && cart.month.length) out.push(gcs ? `<h2>🗓️ Cartelera del mes</h2><ul class="lvg-list">${cart.month.slice(0, 6).map((d) => lvGc(d, cap(d.day), false, v)).join('')}</ul>`
+        : `<h2>🗓️ Cartelera del mes</h2><ul class="lv-week">${cart.month.slice(0, 6).map((d) => `<li><em>${esc(cap(d.day))}</em><b>${showHtml(d.show)}</b></li>`).join('')}</ul>`);
       if (focus === 'show') {
         const keep = out.filter((x) => x.startsWith('<h2>⏱️') || x.startsWith('<h2>🕗'));
         if (cart && cart.show) keep.unshift(`<h2>⭐ El show de esta noche</h2><div class="lv-now"><b>${showHtml(cart.show)}</b></div>`);
@@ -469,9 +606,9 @@
     const paint = () => {
       if (!alive || !$('#lv') || location.hash !== mine) return;
       const all = slides();
-      // Al final de cada vuelta pasa un flyer distinto del Instagram del local (solo con la pantalla de pie)
-      const turn = Math.floor(idx / (all.length + 1));
-      if (flyers.length && focus !== 'qr' && innerHeight > innerWidth) all.push(`<div class="lv-flyer"><img alt="" src="${esc(flyers[turn % flyers.length].url)}"></div>`);
+      // Al final de cada vuelta pasan todos los flyers, uno tras otro (solo con la pantalla de pie; Cote, 14 dic: «debería
+      // verse un flyer tras otro»; antes pasaba uno solo por vuelta)
+      if (focus !== 'qr' && innerHeight > innerWidth) for (const f of flyers) all.push(`<div class="lv-flyer"><img alt="" src="${esc(f.url)}"></div>`);
       const at = idx % all.length;
       const slide = $('.lv-slide');
       slide.style.zoom = 1;

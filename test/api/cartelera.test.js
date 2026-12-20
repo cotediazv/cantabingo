@@ -16,7 +16,7 @@ const horarios = [{ dia: 'JUEVES', hora: '21:45', actividad: 'Karaoke' }, { dia:
 
 test('cartelera de la semana: el jueves 3 de diciembre sale con su show si llega la pestaña del mes siguiente', async () => {
   await new Promise((r) => mock.listen(0, r));
-  const srv = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2026-11-27T15:00:00-03:00' } });
+  const srv = await startServer({ env: { CARTELERA_MES_SIGUIENTE: '1', GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2026-11-27T15:00:00-03:00' } });
   srvs.push(srv);
   // Sin `meses` (como hoy): el jueves 3 sale sin show
   resp = { ...NOV, horarios };
@@ -28,14 +28,14 @@ test('cartelera de la semana: el jueves 3 de diciembre sale con su show si llega
   assert.equal(jue(c).show, '');
   // Con `meses` (noviembre y diciembre), sale
   resp = { ...NOV, horarios, meses: [NOV, DIC] };
-  const srv2 = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2026-11-27T15:00:00-03:00' } });
+  const srv2 = await startServer({ env: { CARTELERA_MES_SIGUIENTE: '1', GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2026-11-27T15:00:00-03:00' } });
   srvs.push(srv2);
   c = await srv2.ok('GET', '/api/light/cartelera?local=kennedy');
   assert.equal(jue(c).show, 'QUEEN TRIBUTO');
   assert.deepEqual(jue(c).hours.map((h) => h.label), ['Karaoke']); // sin horarios propios de diciembre: los de noviembre
   // Con los horarios de diciembre en su pestaña, el jueves 3 usa los suyos (hoy y los próximos 6 días, Cote 27 nov)
   resp = { ...NOV, horarios, meses: [{ ...NOV, horarios }, { ...DIC, horarios: [{ dia: 'JUEVES', hora: '20:00', actividad: 'Show navideño' }] }] };
-  const srv3 = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2026-11-27T15:00:00-03:00' } });
+  const srv3 = await startServer({ env: { CARTELERA_MES_SIGUIENTE: '1', GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2026-11-27T15:00:00-03:00' } });
   srvs.push(srv3);
   c = await srv3.ok('GET', '/api/light/cartelera?local=kennedy');
   assert.deepEqual(jue(c).hours.map((h) => h.label), ['Show navideño']);
@@ -52,7 +52,7 @@ test('nombre del show: sin lo de los paréntesis y con el artista de las comilla
     { dia: 'DOMINGO 29', show: 'ESPECIAL MÉXICO “LOS CHARROS”' },
     { dia: 'LUNES 30', show: 'ESPECIAL BALADA ITALIANA MATIAS FAJARDO "MATIAS FAJARDO"' },
   ] };
-  const srv = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2026-11-27T15:00:00-03:00' } });
+  const srv = await startServer({ env: { CARTELERA_MES_SIGUIENTE: '1', GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2026-11-27T15:00:00-03:00' } });
   srvs.push(srv);
   const c = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
   assert.equal(c.show, 'PIANO MAN');
@@ -75,7 +75,7 @@ test('cartelera: «Tributo a» y «Doble de» desde Programación', async () => 
   const DIC2 = { pestana: 'DICIEMBRE26 MASTER TOTAL', cartelera: [{ dia: 'JUEVES 3', show: 'BINGO + DOBLE DE GEORGE MICHAEL' }, { dia: 'VIERNES 4', show: 'PIANO MAN' }, { dia: 'SABADO 5', show: 'INXS (X)' }] };
   const NOV2 = { pestana: 'NOVIEMBRE26 MASTER TOTAL', cartelera: [{ dia: 'VIERNES 27', show: 'LUIS MIGUEL "PEDRO" (P)' }, { dia: 'SABADO 28', show: 'BON JOVI (JUAN)' }] };
   resp = { ...NOV2, horarios, meses: [NOV2, DIC2] };
-  const srv = await startServer({ env: { PROG_FILE: file, GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2026-11-27T15:00:00-03:00' } });
+  const srv = await startServer({ env: { CARTELERA_MES_SIGUIENTE: '1', PROG_FILE: file, GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2026-11-27T15:00:00-03:00' } });
   srvs.push(srv);
   const k = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
   const de = (c, d) => c.week.find((x) => x.date === d).show;
@@ -96,7 +96,7 @@ test('sin horarios en la GLOSA: se usan las horas del mes anterior y vuelven las
   const VACIO = { pestana: 'NOVIEMBRE26 MASTER TOTAL', cartelera: [{ dia: 'SABADO 28', show: 'DOBLE DE RICKY MARTIN' }, { dia: 'DOMINGO 29', show: 'LOS JUEGOS DE FRIDA' }], horarios: [] };
   resp = { ...VACIO, meses: [VACIO, { pestana: 'DICIEMBRE26 MASTER TOTAL', cartelera: [{ dia: 'VIERNES 4', show: 'DOBLE DE KAROL G' }], horarios: [] }] };
   // sábado 28 a las 20:10: en la cartelera de noviembre de Frida, 19:00 Música, 19:30 Previa, 21:00 Dobles, 22:00 Karaoke y Fiesta
-  const srv = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2026-11-28T20:10:00-03:00' } });
+  const srv = await startServer({ env: { CARTELERA_MES_SIGUIENTE: '1', GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2026-11-28T20:10:00-03:00' } });
   srvs.push(srv);
   let c = await srv.ok('GET', '/api/light/cartelera?local=frida');
   assert.deepEqual(c.blocks.map((b) => `${b.time} ${b.label}`), ['19:00 MÚSICA', '19:30 PREVIA EN VIVO + KARAOKE', '21:00 DOBLES', '22:00 KARAOKE Y FIESTA']);
@@ -119,7 +119,7 @@ test('sin horarios en la GLOSA: se usan las horas del mes anterior y vuelven las
   assert.deepEqual(c.month.map((m) => m.show), ['DOBLE DE RICKY MARTIN', 'TARDE DE JUEGOS']);
   // La GLOSA vuelve a traer horarios: mandan esos (otro servidor, porque la GLOSA se relee cada 10 minutos)
   resp = { ...VACIO, horarios: [{ dia: 'SABADO', hora: '20:00', actividad: 'PREVIA' }] };
-  const srv2 = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2026-11-28T20:10:00-03:00' } });
+  const srv2 = await startServer({ env: { CARTELERA_MES_SIGUIENTE: '1', GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2026-11-28T20:10:00-03:00' } });
   srvs.push(srv2);
   c = await srv2.ok('GET', '/api/light/cartelera?local=frida');
   assert.deepEqual(c.blocks.map((b) => `${b.time} ${b.label}`), ['20:00 PREVIA']);
