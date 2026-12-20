@@ -46,3 +46,12 @@
   4. Tercer dique (el consejo, una sola vez al final): cada asesor revisa los puntos de su área.
   5. Cuarto dique (Code 0): confirma que la entrega cubre todos los puntos de la lista y anota en el Registro quién verificó cada uno. Nadie publica antes de esa confirmación (Cote por Duet, 20 dic: «¿y por qué está publicado y Code Zero tiene que hacer la revisión?»): el Code le manda a Code 0 la lista marcada y espera su «dique 4 pasa».
   6. Entrega a Cote: punto por punto, «hecho», «falta» o «decide Cote», con quién lo verificó. Ningún punto se da por hecho sin su prueba.
+
+## Un solo mecanismo de aprobación (20 dic)
+
+Cote, por Duet: «El mecanismo siempre es el mismo. Tanto para un video, para un flyer, para un GC, para una ilustración o cualquier imbecilidad». «Siempre tiene que haber aprobar, reprobar o desaprobar y un espacio para dejar una anotación. Y en base a eso ustedes hacen el cambio hasta que a mí me guste». «Pero no es necesario crear un nuevo sistema cada vez que te tenga que pedir algo». «Yo soy el que tiene que aprobar, no ustedes». «Necesito una página en la cual me puedan ir mostrando».
+
+- Todo lo que se le muestra a Cote para aprobar (video, flyer, GC, ilustración, captura de un juego) va en una página de revisión con «Aprobar», «No aprobar» y un espacio para anotación, guardado para que el Code lo lea.
+- Se corrige según lo anotado y se vuelve a subir a la misma página, hasta que Cote apruebe.
+- Ninguna imagen pasa a otro Code como referencia hasta que Cote la apruebe.
+- Cuando pide opciones, se le muestran varias versiones distintas, todas dentro de sus reglas («Necesito más versiones… Me mandan dos weas todas cagonas»).
