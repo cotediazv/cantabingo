@@ -386,7 +386,8 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   const gridSet = (s, order) => {
     const step = Number(cfgOf(s).largadaToques) || 0; const n = order.length;
     for (const r of s.riders) { r.lar = 0; r.adv = 0; r.gl = null; }
-    order.forEach((r, i) => { r.lar = i + 1; r.adv = Math.round(((step / 2) * (n - 1 - i)) * 100) / 100; r.gl = i % 2 ? GP_FILA_LAT : -GP_FILA_LAT; });
+    // la grilla ANTES de la meta (Code 0 por Cote, 20 dic: «los autos la cruzan al partir»): la pole medio puesto detrás de la línea
+    order.forEach((r, i) => { r.lar = i + 1; r.adv = -Math.round(((step / 2) * (i + 1)) * 100) / 100; r.gl = i % 2 ? GP_FILA_LAT : -GP_FILA_LAT; });
   };
   // La clasificación («Hagamos una clasificación, pero la clasificación es quién llena más rápido una batería»; «Y de esa
   // manera le mostramos cómo el público después va a ayudar. A llenar las baterías»): antes de la 1.ª carrera, en la
@@ -434,7 +435,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     // La final emocionante (Cote, 13 dic: «que el final sea emocionante»): si en el último tramo van pegados, «¡Mano a mano!»
     if (isFinal && st[1] && !run.saidMano && st[0].d >= meta * 0.85 && st[0].d - st[1].d < meta * 0.03 && sinceSay > 1500) { run.saidMano = true; say(s, `¡Mano a mano! ${HORSES[st[0].r.horse].name} y ${HORSES[st[1].r.horse].name}, ¡nadie sabe quién gana!`, now); return; }
     // Cada vuelta nueva del que va primero se anuncia (consejo, 20 dic: el titular quedaba en «¡Largan…!» hasta la última vuelta)
-    const lapN = Math.min(laps, Math.floor(st[0].d / (meta / laps)) + 1);
+    const lapN = Math.max(1, Math.min(laps, Math.floor(st[0].d / (meta / laps)) + 1)); // la grilla del Grand Prix queda antes de la meta
     if (laps > 1 && lapN > 1 && lapN < laps && (run.sayLap || 1) < lapN && sinceSay > 1500) {
       run.sayLap = lapN; say(s, `¡${HORSES[lead].name} adelante!${st[1] ? ` Lo sigue ${HORSES[st[1].r.horse].name}` : ''}`, now); return; // sin «Vuelta N de M»: ya está en el encabezado (sin información duplicada, Cote 20 nov)
     }

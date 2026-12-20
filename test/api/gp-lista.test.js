@@ -157,9 +157,12 @@ test('Punto 5 y 10: la largada del Grand Prix es en dos filas tipo F1, con la po
     assert.ok(gs[0].lat < 0 && gs[1].lat > 0, 'adentro = lat negativo, afuera = positivo');
     for (let i = 1; i < gs.length; i++) assert.ok(gs[i - 1].adv > gs[i].adv, 'cada auto un poco más atrás que el anterior');
     assert.equal(gs[0].adv - gs[2].adv, 6, 'entre una fila y la siguiente, largadaToques');
+    assert.ok(gs.every((x) => x.adv < 0), 'toda la grilla queda ANTES de la meta: los autos la cruzan al partir (Code 0, 20 dic)');
+    assert.equal(gs[0].adv, -3, 'la pole, medio puesto detrás de la línea');
     const st2 = await host('go', { forzar: 1 });
     const pole = st2.horses.find((h) => h.grid && h.grid.pos === 1);
     assert.equal(pole.adv, gs[0].adv, 'en la carrera parte con su ventaja de la grilla'); assert.equal(pole.lat, gs[0].lat, 'y en su fila');
+    assert.ok(pole.d < 0, 'al largar todavía está detrás de la meta');
   } finally { await srv.stop(); }
 });
 test('Punto 5: la clasificación es quién llena más rápido una batería (el público), y da la grilla', async () => {
@@ -238,7 +241,9 @@ test('Bloque C: la pista del Grand Prix es de noche, con 3 carriles (2 líneas a
   assert.match(ui, /if \(st\.cfg && st\.cfg\.modo === 'gp'\) return 'noche';/, 'el Grand Prix corre siempre de noche');
   assert.match(ui, /for \(let i = 1; i < 3; i\+\+\) \{ const inset = \(T \* i\) \/ 3;/, '2 líneas, a un tercio y dos tercios del ancho');
   assert.match(ui, /const carShapeGP = /, 'el autito chocador');
-  assert.match(ui, /g\.gp \? \(\(g\.T \/ 3\) \* 0\.8/, 'del ancho de un tercio de la pista: caben 3 lado a lado');
+  assert.match(ui, /g\.gp \? \(\(g\.T \/ 3\) \* 0\.92/, 'grandes, del ancho de un tercio de la pista: caben 3 lado a lado');
+  assert.match(ui, /ctx\.setLineDash\(\[\]\); ctx\.lineWidth = Math\.max\(1, g\.lw \* 0\.025\)/, 'las 2 líneas finas y sin cortes (v8)');
+  assert.doesNotMatch(ui.slice(ui.indexOf('const carShapeGP'), ui.indexOf('const carSprites')), /strokeStyle = '#fff'/, 'el autito sin contorno blanco');
   assert.match(ui, /const roundRect = /, 'la forma de la pista no cambia (el mismo rectángulo con bordes curvados)');
 });
 
@@ -304,4 +309,15 @@ test('Puntos 9 y 10: en el iPhone, primero «Activar volante» (solo el permiso)
   assert.match(ui, /¡Eres piloto![^\n]*data-gpon/, 'en la espera');
   assert.match(ui, /Eres el piloto del[^\n]*data-gpon/, 'en la preparación');
   assert.match(ui, /data-gpc>\$\{gpBtnTxt\(\)\}/, 'en la carrera');
+});
+
+// ---------- El tablero del Grand Prix como la ilustración v8 y la grilla pintada (Code 0, 20 dic) ----------
+test('Tablero v8: «GRAND PRIX», la vuelta con segmentos, filas ordenadas con batería, una franja y el QR; la grilla pintada con POLE', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  assert.match(ui, /const gpTabOn = \(st\) => lastModo === 'gp' && \(st\.phase === 'bets' \|\| st\.phase === 'race'\)/);
+  assert.match(ui, /<b class="gpt-t">Grand Prix<\/b>/); assert.match(ui, /class="gpt-ls" data-gtls/);
+  assert.match(ui, /Toca tu celular y llena la batería <em>= Turbo<\/em>/);
+  assert.match(ui, /<p>Escanea el código QR con tu celular<\/p>/);
+  assert.match(ui, /const lbl = h\.grid\.pos === 1 \? 'POLE' : String\(h\.grid\.pos\);/, 'la grilla pintada, con POLE');
+  assert.match(ui, /box\.classList\.toggle\('gps-in', gpS && st\.pista !== false && st\.phase === 'bets'\);/, 'en el GC, las tarjetas dentro del cuadro');
 });

@@ -52,7 +52,7 @@
     return `Vuelta ${Math.min(nv, Math.floor((lead / M) * nv) + 1)} de ${nv}`;
   };
   // La vuelta en que va cada auto (Cote por Duet, 19 dic: en la carrera 2 parecía que Gabriela había llegado y le faltaba una vuelta)
-  const carLap = (st, h) => { const nv = Math.max(1, Math.round((st.cfg && st.cfg.vueltas) || 1)); const M = st.meta || 400; return h.d >= M ? 'Meta' : `V${Math.min(nv, Math.floor(((h.d || 0) / M) * nv) + 1)}/${nv}`; };
+  const carLap = (st, h) => { const nv = Math.max(1, Math.round((st.cfg && st.cfg.vueltas) || 1)); const M = st.meta || 400; return h.d >= M ? 'Meta' : `V${Math.max(1, Math.min(nv, Math.floor(((h.d || 0) / M) * nv) + 1))}/${nv}`; };
   const lamina = () => `<div class="cr-how cr-lam"><div><small>Los pilotos</small><ol>${pilotos().map((l) => `<li>${l}</li>`).join('')}</ol><p class="cr-premio">${PREMIO}</p></div><div><small>El público</small><ol>${PUBLICO.map((l) => `<li>${l}</li>`).join('')}</ol></div></div>`;
   // Los puntos por lugar de una carrera, en una línea: «300 · 200 · 100»
   const rowTxt = (row) => (row || []).map((p, i) => (p ? `${i + 1}.º ${nf(p)}` : '')).filter(Boolean).join(' · '); // las carreras que no dan puntos quedan vacías
@@ -134,7 +134,7 @@
     cemento: { nombre: 'Circuito de cemento', a: ['#a5a6a2', '#94958f', '#81827c'], grano: ['rgba(255,255,255,.12)', 'rgba(0,0,0,.10)'], linea: 'rgba(255,255,255,.55)', piano: ['#f4f1ea', '#2f6fd6'], borde: '#f4f1ea', losas: true },
     // Grand Prix (decisión 4 de Cote, 20 dic): carrera de noche, con luces, sombras y público, «como de la Fórmula 1 o como en
     // la Indy»; la pista no va clara
-    noche: { nombre: 'Circuito nocturno', a: ['#26282f', '#1e2026', '#16171c'], grano: ['rgba(255,255,255,.04)', 'rgba(0,0,0,.30)'], linea: 'rgba(255,255,255,.7)', piano: ['#f4f1ea', '#d8262d'], borde: '#e8e9ee', noche: true },
+    noche: { nombre: 'Circuito nocturno', a: ['#1d1f25', '#17181d', '#111216'], grano: ['rgba(255,255,255,.04)', 'rgba(0,0,0,.30)'], linea: 'rgba(255,255,255,.7)', piano: ['#f4f1ea', '#d8262d'], borde: '#e8e9ee', noche: true },
     final: { nombre: 'Gran Premio Final', a: ['#1b1a22', '#141319', '#0d0c11'], grano: ['rgba(244,191,90,.10)', 'rgba(0,0,0,.30)'], linea: 'rgba(244,191,90,.45)', piano: ['#f4f1ea', '#f4bf5a'], borde: '#f4bf5a', brillo: true },
   };
   const pistaOf = (st) => {
@@ -352,7 +352,8 @@
     // espacio»): los 5 carriles de borde a borde, cada uno de un quinto exacto del ancho, con las 4 líneas que los separan
     // siempre a la misma distancia de los bordes (también en las curvas: el mismo centro que el borde) y bien visibles
     if (g.carr) {
-      ctx.setLineDash([g.lw * 1.2, g.lw * 0.8]); ctx.lineWidth = Math.max(1.5, g.lw * 0.07); ctx.strokeStyle = pista === 'cemento' ? 'rgba(30,32,38,.55)' : pista === 'tierra' ? 'rgba(255,240,210,.6)' : 'rgba(255,255,255,.62)';
+      // las 2 líneas finas y discretas, sin cortes (Code 0 por Cote, 20 dic: «solo 2, delgadas y discretas», como la ilustración v8)
+      ctx.setLineDash([]); ctx.lineWidth = Math.max(1, g.lw * 0.025); ctx.strokeStyle = pista === 'cemento' ? 'rgba(30,32,38,.3)' : pista === 'tierra' ? 'rgba(255,240,210,.25)' : 'rgba(255,255,255,.16)';
       // Grand Prix (decisión 2 de Cote, 20 dic): 3 espacios, con 2 líneas a la misma distancia de cada borde
       for (let i = 1; i < 3; i++) { const inset = (T * i) / 3; ctx.beginPath(); roundRect(ctx, mx + inset, my + inset, W - mx - inset, H - my - inset, Math.max(2, R - inset)); ctx.stroke(); }
     }
@@ -443,25 +444,33 @@
   };
   // Grand Prix (decisión 3 de Cote, 20 dic): autitos chocadores, «no tan redondos… más competitivos»: un poco más largos,
   // el parachoques de goma alrededor, las ruedas salidas hacia afuera, alerón atrás y el color del equipo pleno
+  // El autito chocador moderno de la ilustración v8 (Code 0 por Cote, 20 dic: «carrocería redondeada con brillo, parachoques de
+  // goma negro, piloto con casco, alerón, luces, sombra suave; colores fuertes; SIN contorno blanco»)
   const carShapeGP = (x, color) => {
-    const dark = shade(color, -0.35); const light = shade(color, 0.35);
-    x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.ellipse(3, 3, 34, 18, 0, 0, Math.PI * 2); x.fill();
+    const dark = shade(color, -0.45); const light = shade(color, 0.45);
     const rr = (x0, y0, w, h, r) => { x.beginPath(); x.moveTo(x0 + r, y0); x.arcTo(x0 + w, y0, x0 + w, y0 + h, r); x.arcTo(x0 + w, y0 + h, x0, y0 + h, r); x.arcTo(x0, y0 + h, x0, y0, r); x.arcTo(x0, y0, x0 + w, y0, r); x.closePath(); };
-    // las ruedas, salidas hacia afuera
-    for (const tx of [-24, 13]) for (const ty of [-18, 11]) { rr(tx, ty, 12, 7, 2); x.fillStyle = '#0d0d10'; x.fill(); x.lineWidth = 1.4; x.strokeStyle = '#fff'; x.stroke(); }
-    // el alerón de atrás, sobre dos soportes
-    x.fillStyle = '#111'; x.fillRect(-31, -7, 4, 2.5); x.fillRect(-31, 4.5, 4, 2.5);
-    rr(-36, -16, 6, 32, 1.5); x.fillStyle = color; x.fill(); x.lineWidth = 1.6; x.strokeStyle = '#fff'; x.stroke();
-    // el parachoques de goma
-    rr(-29, -13, 60, 26, 9); x.fillStyle = '#17181d'; x.fill(); x.lineWidth = 2.4; x.strokeStyle = '#fff'; x.stroke();
-    // la carrocería
-    const body = x.createLinearGradient(0, -10, 0, 10); body.addColorStop(0, light); body.addColorStop(0.4, color); body.addColorStop(0.75, color); body.addColorStop(1, dark);
-    rr(-25, -10, 52, 20, 6); x.fillStyle = body; x.fill(); x.lineWidth = 1.2; x.strokeStyle = 'rgba(0,0,0,.6)'; x.stroke();
-    // el capot plano con dos franjas blancas
-    x.fillStyle = 'rgba(255,255,255,.9)'; x.fillRect(8, -4.2, 17, 2.2); x.fillRect(8, 2, 17, 2.2);
-    // la cabina y el casco
-    x.fillStyle = '#0c0b12'; x.beginPath(); x.ellipse(-6, 0, 8.5, 6.5, 0, 0, Math.PI * 2); x.fill();
-    x.fillStyle = '#f4f1ea'; x.beginPath(); x.arc(-7, 0, 4.2, 0, Math.PI * 2); x.fill(); x.fillStyle = color; x.fillRect(-5.6, -1.6, 3.2, 3.2);
+    // la sombra suave, en capas
+    for (const [k, a] of [[1.12, 0.14], [1.04, 0.2], [0.96, 0.28]]) { x.fillStyle = `rgba(0,0,0,${a})`; x.beginPath(); x.ellipse(3, 4, 35 * k, 18 * k, 0, 0, Math.PI * 2); x.fill(); }
+    // el alerón de atrás: dos soportes y el ala negra con las puntas del color del equipo
+    x.fillStyle = '#0b0b0e'; x.fillRect(-33, -6, 5, 2.4); x.fillRect(-33, 3.6, 5, 2.4);
+    rr(-37.5, -15, 5.5, 30, 2); x.fillStyle = dark; x.fill(); x.fillStyle = 'rgba(255,255,255,.22)'; x.fillRect(-37, -14, 1.2, 28);
+    x.fillStyle = color; x.fillRect(-37.5, -15, 5.5, 3.5); x.fillRect(-37.5, 11.5, 5.5, 3.5);
+    // el parachoques de goma, negro con un brillo arriba
+    rr(-31, -15.5, 64, 31, 15); const gb = x.createLinearGradient(0, -15.5, 0, 15.5); gb.addColorStop(0, '#34353c'); gb.addColorStop(0.5, '#141519'); gb.addColorStop(1, '#060608'); x.fillStyle = gb; x.fill();
+    rr(-29.5, -14.2, 61, 28.4, 13.6); x.lineWidth = 0.9; x.strokeStyle = 'rgba(255,255,255,.16)'; x.stroke();
+    // la carrocería redondeada, del color del equipo, con su degradé
+    rr(-26, -11.8, 55, 23.6, 11.8); const gc = x.createLinearGradient(0, -11.8, 0, 11.8); gc.addColorStop(0, light); gc.addColorStop(0.32, color); gc.addColorStop(0.7, color); gc.addColorStop(1, dark); x.fillStyle = gc; x.fill();
+    // el capot, un poco más claro, y las luces de adelante y de atrás
+    rr(9, -8.5, 17, 17, 7); x.fillStyle = 'rgba(255,255,255,.14)'; x.fill();
+    x.fillStyle = '#fffbe6'; for (const sy of [-6.4, 6.4]) { x.beginPath(); x.ellipse(26.6, sy, 1.8, 2.6, 0, 0, Math.PI * 2); x.fill(); }
+    x.fillStyle = '#ff2a3a'; for (const sy of [-7, 7]) { x.beginPath(); x.ellipse(-25.4, sy, 1.3, 2.4, 0, 0, Math.PI * 2); x.fill(); }
+    // el brillo de la carrocería
+    const gs = x.createRadialGradient(6, -6, 0, 6, -6, 16); gs.addColorStop(0, 'rgba(255,255,255,.55)'); gs.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gs; x.beginPath(); x.ellipse(5, -5.5, 17, 5.5, 0, 0, Math.PI * 2); x.fill();
+    // la cabina y el piloto con casco (blanco, con la visera oscura hacia adelante y una franja del color del equipo)
+    x.fillStyle = '#0a0a10'; x.beginPath(); x.ellipse(-6, 0, 9.5, 8.2, 0, 0, Math.PI * 2); x.fill();
+    const gh = x.createRadialGradient(-7.5, -2, 0.5, -6, 0, 6); gh.addColorStop(0, '#ffffff'); gh.addColorStop(1, '#c9ccd6'); x.fillStyle = gh; x.beginPath(); x.arc(-6, 0, 5.6, 0, Math.PI * 2); x.fill();
+    x.fillStyle = color; x.fillRect(-11.4, -1.3, 10.8, 2.6);
+    x.fillStyle = '#16161e'; x.beginPath(); x.arc(-6, 0, 5.6, -0.95, 0.95); x.lineTo(-3.4, 0); x.closePath(); x.fill();
   };
   const carSprites = {};
   const carSprite = (color, n, wpx, dpr, gp) => {
@@ -651,7 +660,7 @@
       const list = st.horses.filter((h) => goal[h.horse] != null);
       const leadH = st.phase === 'race' && list.length ? list.slice().sort(byPos)[0].horse : null;
       const M = meta(); const V = laps();
-      const wpx = (g.gp ? ((g.T / 3) * 0.8 * 32) / 34 /* Grand Prix: caben 3 lado a lado (decisión 3 de Cote, 20 dic); antes Math.min(g.lw * 0.8, ((1.5 * lapLen(laneRect(g, 2)) * V) / M) * (26 / 66)) */ : g.lw * (mode === 'phone' || mode === 'mini' ? 0.85 : 0.72)) * (26 / 32); // el dibujo mide 32 de ancho con las ruedas (no 26): así el auto real ocupa ~0,8 del carril y le sobra espacio a los dos lados (consejo, 20 dic) // el auto cabe en su carril y le sobra un poco (Cote por Duet, 20 dic) // Grand Prix: el auto, 8 décimos de su carril (le sobra un poco de cada lado; Cote por Duet, 20 dic) // 19 dic (Cote por Duet: «los autos deberían ser un pelito más chiquititos… y la pista un poquito más ancha», «pero se tienen que apreciar bien»): con la pista 15 % más ancha, el auto queda casi del mismo porte y con espacio para pasar por al lado // más grandes en el GC y el tablero (Cote, 14 dic: «los autos… no se están viendo claros»)
+      const wpx = (g.gp ? ((g.T / 3) * 0.92 * 32) / 34 /* más grandes (Code 0, 20 dic: «grandes, 3 lado a lado»; antes 0,8) */ /* Grand Prix: caben 3 lado a lado (decisión 3 de Cote, 20 dic); antes Math.min(g.lw * 0.8, ((1.5 * lapLen(laneRect(g, 2)) * V) / M) * (26 / 66)) */ : g.lw * (mode === 'phone' || mode === 'mini' ? 0.85 : 0.72)) * (26 / 32); // el dibujo mide 32 de ancho con las ruedas (no 26): así el auto real ocupa ~0,8 del carril y le sobra espacio a los dos lados (consejo, 20 dic) // el auto cabe en su carril y le sobra un poco (Cote por Duet, 20 dic) // Grand Prix: el auto, 8 décimos de su carril (le sobra un poco de cada lado; Cote por Duet, 20 dic) // 19 dic (Cote por Duet: «los autos deberían ser un pelito más chiquititos… y la pista un poquito más ancha», «pero se tienen que apreciar bien»): con la pista 15 % más ancha, el auto queda casi del mismo porte y con espacio para pasar por al lado // más grandes en el GC y el tablero (Cote, 14 dic: «los autos… no se están viendo claros»)
       const racing = !!run && st.phase === 'race'; // solo mientras corren (no en la cuenta regresiva)
       let settling = false;
       // La trazada (Cote, 13 dic: «que se crucen… que se peguen atrás y pasen por la derecha… el lacito en las curvas…
@@ -725,6 +734,28 @@
         const dx = nx * side; const dy = ny * side;
         if (!g.carr) { A.p = { ...A.p, x: A.p.x + dx * k, y: A.p.y + dy * k }; B.p = { ...B.p, x: B.p.x - dx * k, y: B.p.y - dy * k }; } // con los carriles marcados, el roce no los saca de su carril (dique 2, 20 dic): solo las chispas
         sparks.push({ x: (A.p.x + B.p.x) / 2, y: (A.p.y + B.p.y) / 2, age, seed: rc.at % 997 });
+      }
+      // La grilla pintada en la pista, detrás de la meta (Code 0 por Cote, 20 dic: como la ilustración v8, «5 ] 3 ] POLE ]» y
+      // «4 ] 2 ]»): cada lugar con su ángulo delante del auto y su número (el 1.º dice POLE); los autos la dejan al partir
+      if (g.gp && (st.phase === 'bets' || st.phase === 'race')) {
+        const Lp = (66 / 26) * wpx; const Wp = (34 / 26) * wpx;
+        fctx.save(); fctx.lineCap = 'square';
+        for (const h of st.horses) {
+          if (h.out || !h.grid) continue;
+          let f = ((h.grid.adv || 0) / M) * V; f -= Math.floor(f);
+          const lane = 2 + Math.max(-1.05, Math.min(1.05, h.grid.lat || 0)) * (2.5 - (0.8 * 5) / 6 - 0.05);
+          const q = pointAt(laneRect(g, lane), f);
+          fctx.save(); fctx.translate(q.x, q.y); fctx.rotate(q.h);
+          const fx = Lp * 0.56; const hw = Wp * 0.5; const arm = Lp * 0.16;
+          fctx.strokeStyle = 'rgba(255,255,255,.72)'; fctx.lineWidth = Math.max(2, g.lw * 0.06);
+          fctx.beginPath(); fctx.moveTo(fx - arm, -hw); fctx.lineTo(fx, -hw); fctx.lineTo(fx, hw); fctx.lineTo(fx - arm, hw); fctx.stroke();
+          const lbl = h.grid.pos === 1 ? 'POLE' : String(h.grid.pos);
+          fctx.translate(fx - arm - Lp * 0.08, 0); if (Math.cos(q.h) < -0.1) fctx.rotate(Math.PI); // el texto siempre derecho
+          fctx.fillStyle = 'rgba(255,255,255,.62)'; fctx.font = `800 ${Math.max(9, Math.round(Wp * 0.34))}px Manrope, Arial, sans-serif`;
+          fctx.textAlign = Math.cos(q.h) < -0.1 ? 'left' : 'right'; fctx.textBaseline = 'middle'; fctx.fillText(lbl, 0, 0);
+          fctx.restore();
+        }
+        fctx.restore();
       }
       for (const { h, p } of drawn.slice().sort((a, b) => cars[a.h.horse].p - cars[b.h.horse].p)) drawCar(fctx, p.x, p.y, p.h, carSprite(h.color, 0, wpx, Math.max(2, fdpr), g.gp), { glow: st.phase === 'race' ? (g.gp ? (h.batOn ? 1 : (h.bat || 0) / 200) : (h.barra || 0) / 25) : 0, turbo: h.turbo || (g.gp && !!h.batOn), wind: g.gp && st.phase === 'race' ? h.dk || 0 : 0, star: st.phase === 'race' && !!h.starOn, vec: mode === 'gc' || mode === 'full' ? { color: h.color, n: 0, gp: g.gp } : null }); // el que va adelante, encima
       const drawSparks = () => { for (const sp of sparks) { // chispas: rayitas amarillas y blancas que salen del punto de contacto (encima de todo)
@@ -1300,7 +1331,7 @@
     const dot = (x, me) => { const f = ((x.d / M) * nv) % 1; const p = path.getPointAtLength(((1 - f) % 1) * len); return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${me ? 10 : 6}" fill="${x.color}"${me ? ' stroke="#fff" stroke-width="3.5"' : ''}/>`; };
     g.innerHTML = cars.filter((x) => x.horse !== mine).map((x) => dot(x, false)).join('') + cars.filter((x) => x.horse === mine).map((x) => dot(x, true)).join('');
     const me = cars.find((x) => x.horse === mine); const pe = box.querySelector('[data-crpos]');
-    if (me && pe) { const pos = cars.filter((x) => x !== me && byPos(x, me) < 0).length + 1; /* los que ya cruzaron, por orden de llegada (dique 2, 20 dic) */ const lap = Math.min(nv, Math.floor((me.d / M) * nv) + 1); const txt = `Tu equipo va ${pos}.º de ${cars.length} · vuelta ${lap} de ${nv}`; if (pe.textContent !== txt) pe.textContent = txt; }
+    if (me && pe) { const pos = cars.filter((x) => x !== me && byPos(x, me) < 0).length + 1; /* los que ya cruzaron, por orden de llegada (dique 2, 20 dic) */ const lap = Math.max(1, Math.min(nv, Math.floor((me.d / M) * nv) + 1)); const txt = `Tu equipo va ${pos}.º de ${cars.length} · vuelta ${lap} de ${nv}`; if (pe.textContent !== txt) pe.textContent = txt; }
   };
   // Todos los que corren el desempate, no solo los 10 primeros (Cote, 19 dic: corría desde su celular y no se veía en la lista del panel)
   const tbAllList = (st) => {
@@ -1778,6 +1809,41 @@
   // El champán a los ganadores (Cote por Duet, 20 dic): fuegos artificiales, serpentinas y chaya, todo junto, en el podio de cada carrera y en el final
   const FUEGOS = '<button class="big" data-cr="fuegos">🍾 Champán: fuegos artificiales, serpentinas y chaya</button>';
   const gpTeamCols = (st) => (st.last ? st.last.order.map((o) => o.color) : []);
+  // El tablero del Grand Prix como la ilustración v8 que aprobó Cote (Code 0, 20 dic): «GRAND PRIX» grande, la vuelta con sus
+  // segmentos, los equipos en filas ordenadas (puesto, equipo, piloto, apoyan, batería), una sola franja y el QR
+  const gpTabOn = (st) => lastModo === 'gp' && (st.phase === 'bets' || st.phase === 'race') && st.horses.some((h) => !h.out);
+  const gpTabOrder = (st) => {
+    const alive = st.horses.filter((h) => !h.out); const rk = ranks(st); const cq = st.phase === 'bets' && st.clas ? st.clas : null;
+    const k = (h) => (st.phase === 'race' ? rk[h.horse] || 99 : cq && !cq.done ? (cq.order.indexOf(h.horse) + 1 || 50 + h.horse) : h.grid ? h.grid.pos : h.lar || 50 + h.horse);
+    return alive.slice().sort((a, b) => k(a) - k(b));
+  };
+  const gpTabBat = (st, h) => { const cq = st.phase === 'bets' && st.clas && !st.clas.done ? st.clas : null; return cq ? Math.min(100, cq.c[h.horse] || 0) : st.phase === 'race' ? potPct(h) : 0; };
+  const gpTabVal = (st, h) => { const cq = st.phase === 'bets' && st.clas && !st.clas.done ? st.clas : null; if (cq) return `${Math.min(100, cq.c[h.horse] || 0)}%`; if (st.phase === 'race') return h.batOn ? 'TURBO' : `${Math.round(h.bat || 0)}%`; return h.grid ? `Larga ${h.grid.pos}.º` : ''; };
+  const gpTabSegs = (v) => Array.from({ length: 10 }, (_, i) => `<u${i < Math.round(v / 10) ? ' class="on"' : ''}></u>`).join('');
+  const gpTabLap = (st) => {
+    const nv = Math.max(1, Math.round((st.cfg && st.cfg.vueltas) || 1));
+    if (st.phase === 'race') { const t = lapTxt(st); const n = /^Vuelta (\d+)/.test(t) ? Number(RegExp.$1) : nv; return { t, n, of: nv }; }
+    return { t: raceName(st), n: st.race || 1, of: st.races || 3 };
+  };
+  const gpTabLapH = (st) => { const l = gpTabLap(st); return `<small data-gtlap>${esc(l.t)}</small><i class="gpt-ls" data-gtls>${Array.from({ length: l.of }, (_, i) => `<u class="${i < l.n - 1 ? 'on' : i === l.n - 1 ? 'cur' : ''}"></u>`).join('')}</i>`; };
+  const gpTabStrip = (st) => (st.phase === 'race' ? '<b>⚡</b> Toca tu celular y llena la batería <em>= Turbo</em>' : esc(sayOf(st)) || '<b>⚡</b> Toca tu celular y llena la batería <em>= Turbo</em>');
+  const gpTabHTML = (st) => {
+    const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
+    const rows = gpTabOrder(st).map((h, i) => { const v = gpTabBat(st, h); return `<li class="gpt-r${h.batOn && st.phase === 'race' ? ' tb' : ''}" style="--c:${h.color}" data-card="${h.horse}"><i class="gpt-p">${i + 1}</i><div class="gpt-n"><b data-fit>${esc(h.hname)}</b><small data-fit>${esc(h.name)} · <span data-gtsup="${h.horse}">${nf(st.phase === 'race' ? h.sup : h.nb)}</span> apoyan</small></div><i class="gpt-b" data-gtb="${h.horse}">${gpTabSegs(v)}</i><em data-gtv="${h.horse}">${esc(gpTabVal(st, h))}</em></li>`; }).join('');
+    return `<div class="gpt"><div class="gpt-hd"><b class="gpt-t">Grand Prix</b><div class="gpt-lap">${gpTabLapH(st)}</div>${left != null ? `<p class="cr-clock" data-crclock>${mmss(left)}</p>` : ''}</div>
+      <div class="gpt-bd"><ol class="gpt-rows n${gpTabOrder(st).length}">${rows}</ol><div class="gpt-qr">${qr(joinUrl())}<p>Escanea el código QR con tu celular</p></div></div>
+      <p class="gpt-st" data-gtst>${gpTabStrip(st)}</p></div>`;
+  };
+  const gpTabPatch = (inf, st) => {
+    for (const h of st.horses) {
+      const b = inf.querySelector(`[data-gtb="${h.horse}"]`); if (b) { const s = gpTabSegs(gpTabBat(st, h)); if (b.dataset.s !== s) { b.dataset.s = s; b.innerHTML = s; } }
+      const v = inf.querySelector(`[data-gtv="${h.horse}"]`); const vt = gpTabVal(st, h); if (v && v.textContent !== vt) v.textContent = vt;
+      const sp = inf.querySelector(`[data-gtsup="${h.horse}"]`); const st2 = nf(st.phase === 'race' ? h.sup : h.nb); if (sp && sp.textContent !== st2) sp.textContent = st2;
+      const r = inf.querySelector(`[data-card="${h.horse}"]`); if (r) r.classList.toggle('tb', st.phase === 'race' && !!h.batOn);
+    }
+    const lp = inf.querySelector('.gpt-lap'); const lh = gpTabLapH(st); if (lp && lp.dataset.h !== lh) { lp.dataset.h = lh; lp.innerHTML = lh; }
+    const sr = inf.querySelector('[data-gtst]'); const sh = gpTabStrip(st); if (sr && sr.dataset.h !== sh) { sr.dataset.h = sh; sr.innerHTML = sh; }
+  };
   views.carreraFull = async () => {
     app.innerHTML = '<div id="cr"><div class="cr-in"></div><div class="cr-count" data-count></div><div data-elim></div></div>';
     document.body.classList.add('cr-on');
@@ -1806,9 +1872,15 @@
       const alive = st.horses.filter((h) => !h.out); // el eliminado ya no sale (Cote: «hay que quitar al jugador que ya no está»)
       const cards = alive.length && !over && !lobby ? `<div class="cr-riders n${alive.length}">${alive.map((h) => cardHTML(st, h, rk[h.horse], false)).join('')}</div>` : '';
       const how = lobby ? lamina() : ''; // en la presentación va sola, sin las tarjetas debajo: así se lee de lejos (consejo, 20 dic: con las tarjetas quedaba en unos 5 px)
-      const html = `${head}<div class="cr-mid">${how}${cards}${over}</div><div class="cr-ft"><p class="cr-say" data-say>${esc(sayOf(st))}</p>${lobby ? '' : qrBox()}</div>`;
-      const key = `${st.phase}:${st.race}:${left != null}:${st.horses.map((h) => `${h.name}${h.out}${h.turbo}${st.run && st.run.last === h.horse}${st.phase === 'bets' || st.phase === 'lobby' ? `${h.nb}${h.lar || ''}` : ''}`).join()}:${st.clas ? `${st.clas.done}${st.clas.order.join('')}` : ''}:${over}`;
-      if (key !== shell) { shell = key; inf.innerHTML = html; patchTb(inf, st, 5); fitNames(inf); fitSay(inf.querySelector('[data-say]')); fitBox(inf); fitHow(inf); fitRiders(inf); } else {
+      const gpt = !over && gpTabOn(st);
+      box.classList.toggle('gpt-on', gpt); document.body.classList.toggle('gpt-on', gpt); // el logo del local no se monta sobre la franja
+      const html = gpt ? gpTabHTML(st) : `${head}<div class="cr-mid">${how}${cards}${over}</div><div class="cr-ft"><p class="cr-say" data-say>${esc(sayOf(st))}</p>${lobby ? '' : qrBox()}</div>`;
+      const key = `${gpt ? `gpt${gpTabOrder(st).map((h) => h.horse).join('')}${left != null}${st.betsOpen}` : ''}${st.phase}:${st.race}:${left != null}:${st.horses.map((h) => `${h.name}${h.out}${h.turbo}${st.run && st.run.last === h.horse}${st.phase === 'bets' || st.phase === 'lobby' ? `${h.nb}${h.lar || ''}` : ''}`).join()}:${st.clas ? `${st.clas.done}${st.clas.order.join('')}` : ''}:${over}`;
+      if (gpt) {
+        if (key !== shell) { shell = key; inf.innerHTML = html; fitAll(inf); }
+        gpTabPatch(inf, st);
+        const c = inf.querySelector('[data-crclock]'); if (c && left != null && c.textContent !== mmss(left)) c.textContent = mmss(left);
+      } else if (key !== shell) { shell = key; inf.innerHTML = html; patchTb(inf, st, 5); fitNames(inf); fitSay(inf.querySelector('[data-say]')); fitBox(inf); fitHow(inf); fitRiders(inf); } else {
         patchCards(inf, st); patchTb(inf, st, 5);
         const s = inf.querySelector('[data-say]'); const sv = sayOf(st); if (s && s.textContent !== sv) { s.textContent = sv; fitSay(s); }
         const c = inf.querySelector('[data-crclock]'); if (c && left != null && c.textContent !== mmss(left)) c.textContent = mmss(left);
@@ -1823,7 +1895,7 @@
     const stopCount = countdown(() => st0, box.querySelector('[data-count]'), true);
     const stopElim = elimTimer(box, () => st0);
     const stop = follow(paint);
-    return () => { stop(); stopCount(); stopElim(); hip.stop(); clearInterval(qrT); snd.stop(); gpo.stop(); fx.stop(); document.body.classList.remove('cr-on', 'cr-tw', 'cr-tw2'); };
+    return () => { stop(); stopCount(); stopElim(); hip.stop(); clearInterval(qrT); snd.stop(); gpo.stop(); fx.stop(); document.body.classList.remove('cr-on', 'cr-tw', 'cr-tw2', 'gpt-on'); };
   };
 
   // ---------- GC de OBS: la pista alrededor y el centro libre para la cámara ----------
@@ -1854,7 +1926,7 @@
     <div class="gps1-qr">${qr(joinUrl())}<p><b>Escanea el código QR con tu celular</b><small>Elige a qué piloto apoyas y suma puntos.</small></p></div>`;
   const gpScene2 = (st) => {
     const cq = st.phase === 'bets' && st.clas ? st.clas : null;
-    const alive = st.horses.filter((h) => !h.out);
+    const alive = gpTabOrder(st); // en orden: la clasificación o la grilla (Code 0, 20 dic)
     const sub = cq && !cq.done ? 'Clasificación' : st.race ? raceName(st) : 'Elige tu piloto';
     return `<div class="gps2">${qr(joinUrl())}<div class="gps2-t"><b>Grand Prix<i class="gps-flag"></i></b><small>${esc(sub)}</small></div><p class="gps2-n"><b data-pot>${nf(peopleOf(st))}</b><small>apoyando</small></p></div><p class="gps2-qrt">Escanea el código QR con tu celular</p>
       <div class="gps2-row n${alive.length}">${alive.map((h) => { const cp = cq ? cq.order.indexOf(h.horse) + 1 : 0;
@@ -1916,7 +1988,8 @@
         <p class="crg-say" data-say data-fit data-lines="2">${esc(sayOf(st))}</p>${st.horses.length && st.phase !== 'done' ? `<p class="crg-pot"><b data-pot>${nf(peopleOf(st))}</b> apoyando${left != null ? ` · <span data-crclock>${mmss(left)}</span>` : ''}</p>` : ''}</div>`;
       const alive = st.horses.filter((h) => !h.out); // el eliminado ya no sale
       const cards = alive.length && st.phase !== 'done' ? `<div class="cr-riders n${alive.length}">${alive.map((h) => cardHTML(st, h, rk[h.horse], true)).join('')}</div>` : '';
-      const gpS = lastModo === 'gp' && (st.phase === 'lobby' || (st.phase === 'bets' && st.pista === false)); // escenas 1 y 2 del GC aprobado
+      const gpS = lastModo === 'gp' && (st.phase === 'lobby' || st.phase === 'bets'); // escenas 1 y 2 del GC aprobado; con la pista, dentro del cuadro de la cámara (Code 0, 20 dic: las tarjetas se salían sobre la pista)
+      box.classList.toggle('gps-in', gpS && st.pista !== false && st.phase === 'bets');
       const html = gpS ? (st.horses.length ? gpScene2(st) : gpScene1()) : `${top}${qrBox()}${banner}${cards}`;
       const key = `${st.phase}:${st.race}:${left != null}:${st.horses.map((h) => `${h.name}${h.out}${h.turbo}${st.run && st.run.last === h.horse}${st.phase === 'bets' || st.phase === 'lobby' ? `${h.nb}${h.lar || ''}` : ''}`).join()}:${st.clas ? `${st.clas.done}${st.clas.order.join('')}` : ''}:${banner}:${gpS}:${st.pista}`;
       if (key !== shell) { shell = key; inf.innerHTML = html; patchTb(inf, st, 3); fitNames(inf); fitAll(inf); } else {
@@ -2328,7 +2401,12 @@
     x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(0, 0, W, 44); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.font = '900 26px Manrope, Arial, sans-serif';
     x.textAlign = 'left'; x.fillText(txt.pos, 14, 23); x.textAlign = 'right'; x.fillText(txt.lap, W - 14, 23); x.textAlign = 'center'; x.fillText(`${txt.kmh} km/h`, W / 2, 23);
     if (txt.cd) { x.font = '900 64px Manrope, Arial, sans-serif'; x.lineWidth = 8; x.strokeStyle = 'rgba(0,0,0,.6)'; x.strokeText(txt.cd, W / 2, H * 0.42); x.fillText(txt.cd, W / 2, H * 0.42); }
-    if (S.br) { x.fillStyle = '#ff3b2f'; x.fillRect(16, H - 56, 120, 40); x.fillStyle = '#fff'; x.font = '900 20px Manrope, Arial, sans-serif'; x.fillText('FRENO', 76, H - 36); }
+    { // los dos pedales en vivo, sin texto (Code 0 por Cote, 20 dic): el freno rojo a la izquierda y el acelerador verde a la derecha, como en la calibración
+      const pd = gpPedalIn(); const bw = 120; const bh = 16; const by = H - 30;
+      x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(14, by - 2, bw + 4, bh + 4); x.fillRect(W - bw - 18, by - 2, bw + 4, bh + 4);
+      x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(16, by, bw, bh); x.fillRect(W - bw - 16, by, bw, bh);
+      x.fillStyle = '#ff3b2f'; x.fillRect(16, by, bw * Math.min(1, Math.max(pd.br || 0, Number(S.br) || 0)), bh); x.fillStyle = '#2fbf5b'; x.fillRect(W - bw - 16, by, bw * (pd.th || 0), bh);
+    }
     if (txt.post) txt.post(x, W, H);
     gpVidOut(); gpVid.drew = now;
   };
@@ -2597,7 +2675,7 @@
       const c = st.cfg; const M = st.meta || c.metaToques || 750; const V = Math.max(1, Math.round(c.vueltas || 3));
       hs.forEach((h) => { const e = est(h, now); sd[h.horse] = sd[h.horse] == null ? e : sd[h.horse] + (e - sd[h.horse]) * 0.25; });
       if (!hs.length) return;
-      const lapN = Math.floor((Math.max.apply(null, hs.map((h) => sd[h.horse])) / M) * V) + 1;
+      const lapN = Math.max(1, Math.floor((Math.max.apply(null, hs.map((h) => sd[h.horse])) / M) * V) + 1);
       tk = gpDirige(hs.map((h) => ({ horse: h.horse, d: sd[h.horse], v: h.v || 0 })), tk, now, { last: lapN >= V, elim: hs.length > 3 }); // el director elige la toma
       const L = hs.find((h) => h.horse === tk.horse) || hs[0]; el.setAttribute('data-horse', L.horse); box._gpObHorse = L.horse; // para la vista 3D: a quién se ve
       const k = gpCurve((sd[L.horse] / M) * V);
@@ -2689,7 +2767,7 @@
       // los datos: lugar, velocidad y vuelta
       const kmh = Math.round(S.v * S.k * GP_KMH); const hsv = (pst && pst.horses) || []; const myd = S.d;
       const place = 1 + others.filter((o) => o.d > myd).length; const nA = 1 + others.length;
-      const lap = Math.min(V, Math.floor((myd / M) * V) + 1);
+      const lap = Math.max(1, Math.min(V, Math.floor((myd / M) * V) + 1)); // la grilla queda antes de la meta: ahí todavía es la vuelta 1
       const set = (sel, txt) => { const e = host.querySelector(sel); if (e && e.textContent !== txt) e.textContent = txt; };
       set('[data-gpkmh]', String(kmh)); set('[data-gppos]', `P${place}/${nA}`); set('[data-gplap]', run1() ? `Vuelta ${lap}/${V}` : '');
       const ms = myStart() - snow(); set('[data-gpcd]', pst && pst.run && pst.run.fin ? '¡Llegaron!' : ms > 0 ? `${Math.ceil(ms / 1000)}` : now - S.wall < 1200 ? '¡Al muro!' : S.off ? 'Fuera de la pista' : '');

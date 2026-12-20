@@ -22,7 +22,7 @@
   var GW = 640; var GH = 360; var MW = 320; var MH = 64; var SW = 90; var SH = 50; // la vista principal y, debajo, los espejos (se dibujan dados vuelta)
   var HW = 6.5; // el medio ancho de la pista (5 carriles de 2,6 m)
   var N = 1500; // puntos por vuelta
-  var EYE = 0.80; // la altura de los ojos del piloto sobre el asfalto (m)
+  var EYE = 0.66; // la altura de los ojos del piloto sobre el asfalto (m); más abajo, como en la cabina de un F1600 (Code 0 por Cote, 20 dic; antes 0,80)
   var BANK_C = 15 * Math.PI / 180; var BANK_R = 3 * Math.PI / 180; // el peralte en la curva y en la recta
   var WALL = HW + 0.35; // el muro SAFER, justo afuera de la pista
   var APW = 7; var APT = Math.tan(3 * Math.PI / 180); var Y0 = APW * APT; // el apron de adentro: 7 m con 3° de peralte
@@ -127,12 +127,12 @@
       x.fillStyle = lc; if (P.noche) { for (var l3 = 1; l3 < 3; l3++) x.fillRect((w * l3) / 3 - 2, 0, 4, h * 0.5); } else for (var l = 1; l < 5; l++) x.fillRect(w * 0.2 * l - 2, 0, 4, h * 0.5); // los 5 carriles, a trazos (Grand Prix de noche: 3 carriles, decisión 2 de Cote)
       // Grand Prix (decisión 4 de Cote, 20 dic): de noche, con el cielo oscuro y la pista bajo los focos
       var night = !!P.noche; var sky0 = night ? '#0b0f22' : '#c4d3e0'; scene.fog.color.set(sky0); scene.background = scene.fog.color;
-      skyM.color.set(night ? '#20263f' : '#ffffff'); hemi.intensity = night ? 0.5 : 0.75; sun.intensity = night ? 0.55 : 0.75; sun.color.set(night ? 0xfff6e0 : 0xfff1d6);
-      x.fillStyle = '#f2d23a'; x.fillRect(3, 0, 5, h); x.fillStyle = P.borde; x.fillRect(w - 8, 0, 5, h); // los bordes
+      skyM.color.set(night ? '#20263f' : '#ffffff'); hemi.intensity = night ? 0.85 : 0.75; sun.intensity = night ? 0.8 : 0.75; /* de noche, la pista bien iluminada bajo los focos (Code 0 por Cote, 20 dic; antes 0,5 y 0,55) */ sun.color.set(night ? 0xfff6e0 : 0xfff1d6);
+      x.fillStyle = '#f2d23a'; x.fillRect(2, 0, 9, h); x.fillStyle = P.borde; x.fillRect(w - 11, 0, 9, h); // los bordes, bien marcados (Code 0 por Cote, 20 dic)
       if (P.hoyos) { for (q = 0; q < 6; q++) { x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(r1() * w, r1() * h, 6 + r1() * 6, 4 + r1() * 4, 0, 0, 7); x.fill(); } }
       asphT.needsUpdate = true;
       var k = kerbC.getContext('2d'); k.fillStyle = P.piano[0]; k.fillRect(0, 0, 8, 64); k.fillStyle = P.piano[1]; k.fillRect(0, 0, 8, 32); kerbT.needsUpdate = true;
-      edgeM.color.set(P.a[1]);
+      edgeM.color.set(night ? '#4b4f5a' : P.a[1]); // de noche, la orilla más clara que el asfalto: se ve dónde termina la pista
     }
     var edgeM = lam('#383a41');
     add(ribbon(0, N, 1, function () { return [-HW, 0]; }, function () { return [HW, 0]; }, 24), lam('#ffffff', { map: asphT })); // los trazos: 12 m y 12 m
@@ -297,6 +297,9 @@
       tyreR: merge([wheel(0.32, 0.36, 1.08, 0.32, 1.0), wheel(0.32, 0.36, -1.08, 0.32, 1.0)]), rimR: merge([rim(0.32, 0.36, 1.08, 0.32, 1.0), rim(0.32, 0.36, -1.08, 0.32, 1.0)]),
       tyreF: merge([wheel(0.36, 0.36, 0, 0, 0)]), rimF: merge([rim(0.36, 0.36, 0, 0, 0)]),
       stripe: merge([box(0.07, 0.012, 1.0, 0.16, 0.66, -1.15), box(0.07, 0.012, 1.0, -0.16, 0.66, -1.15)]),
+      // el propio auto, visto desde la cabina: el capot más bajo y más corto (Code 0 por Cote, 20 dic: «el auto propio más chico»)
+      bodyOwn: merge([box(1.5, 0.26, 2.9, 0, 0.36, 0.15), box(1.2, 0.05, 0.8, 0, 0.5, -0.75), box(1.9, 0.05, 0.4, 0, 1.06, 1.5)]),
+      carbonOwn: merge([box(1.9, 0.2, 3.6, 0, 0.18, 0.05), box(0.06, 0.46, 0.06, 0.7, 0.8, 1.45), box(0.06, 0.46, 0.06, -0.7, 0.8, 1.45), box(1.1, 0.42, 0.18, 0, 0.78, 0.95)]),
       helmet: new T.SphereGeometry(0.15, 12, 8).translate(0, 0.8, 0.16),
       shadow: new T.PlaneGeometry(2.3, 5.4).rotateX(-Math.PI / 2).translate(0, 0.02, 0.1),
       mirror: merge([box(0.16, 0.08, 0.03, 0.55, 0.68, -0.32), box(0.16, 0.08, 0.03, -0.55, 0.68, -0.32), box(0.02, 0.12, 0.02, 0.5, 0.6, -0.3), box(0.02, 0.12, 0.02, -0.5, 0.6, -0.3)]),
@@ -305,10 +308,10 @@
     Object.keys(G).forEach(function (k) { keep.push(G[k]); });
     function makeCar(own) {
       var g = new T.Group(); g.matrixAutoUpdate = false; var bodyM = lam('#d8262d'); keep.push(bodyM);
-      var parts = [[G.body, bodyM], [G.carbon, carbonM], [G.tyreR, tyreM], [G.rimR, rimM], [G.stripe, stripeM]]; // sin halo ni espejos (decisión 5 de Cote)
+      var parts = [[own ? G.bodyOwn : G.body, bodyM], [own ? G.carbonOwn : G.carbon, carbonM], [G.tyreR, tyreM], [G.rimR, rimM], [G.stripe, stripeM]]; // sin halo ni espejos (decisión 5 de Cote)
       parts.push([G.helmet, bodyM, 3], [G.shadow, shadowM, 3]); // el casco y la sombra del propio auto solo se ven con la cámara de atrás (capa 3)
       parts.forEach(function (pp) { var me = new T.Mesh(pp[0], pp[1]); g.add(me); if (own) me.layers.set(pp[2] || 1); });
-      var fw = []; [1.08, -1.08].forEach(function (x) { var w = new T.Group(); w.position.set(x, 0.36, -1.6); var t = new T.Mesh(G.tyreF, tyreM); var rr = new T.Mesh(G.rimF, rimM); w.add(t); w.add(rr); if (own) { t.layers.set(1); rr.layers.set(1); } g.add(w); fw.push(w); });
+      var fw = []; [1.08, -1.08].forEach(function (x) { var w = new T.Group(); w.position.set(x, 0.36, -1.6); if (own) { w.scale.set(0.75, 0.75, 0.75); w.position.y = 0.27; } var t = new T.Mesh(G.tyreF, tyreM); var rr = new T.Mesh(G.rimF, rimM); w.add(t); w.add(rr); if (own) { t.layers.set(1); rr.layers.set(1); } g.add(w); fw.push(w); });
       var sw = null; if (own) { sw = new T.Mesh(G.sw, carbonM); sw.position.set(0, 0.5, -0.42); sw.rotation.x = -0.3; sw.layers.set(1); g.add(sw); }
       scene.add(g); return { g: g, m: bodyM, fw: fw, sw: sw };
     }
@@ -370,7 +373,7 @@
         if (S.cam === 'atras') { // la cámara de atrás (la del que ataca, en la pantalla grande)
           cam.fov = 50; cam.position.set(0, 1.9 + noise, 6.2 + kick * 0.3); cam.rotation.set(-7 * D2R, 2 * D2R * kk, -0.5 * bank);
         } else {
-          cam.fov = 52; cam.position.set(0, EYE + noise, 0.1 - dyn.fwd + kick * 0.05);
+          cam.fov = 60; cam.position.set(0, EYE + noise, -0.35 - dyn.fwd + kick * 0.05); // más adelante, más abajo y más amplia (Code 0 por Cote, 20 dic; antes 52° y z 0,1)
           cam.rotation.set(-1 * D2R + 0.2 * D2R * Math.sin(2 * Math.PI * 1.5 * ts) + dyn.pitch + kick * 0.6 * D2R, 4 * D2R * kk, -(0.3 * bank + 1 * D2R * kk));
         }
         cam.updateProjectionMatrix();
