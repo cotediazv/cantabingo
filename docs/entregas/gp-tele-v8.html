@@ -1,0 +1,257 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Manrope:wght@600;700;800&family=JetBrains+Mono:wght@700;800&display=swap">
+<style>
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0c0b12}
+svg{display:block}
+.bs{font-family:'Big Shoulders Display',sans-serif;font-weight:900}
+.mn{font-family:'Manrope',sans-serif;font-weight:800}
+.jm{font-family:'JetBrains Mono',monospace;font-weight:800}
+</style></head><body>
+<svg id="s" width="1920" height="1080" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+const S=document.getElementById('s');
+const CX=960,CY=540;
+// geometría EXACTA de la tele actual (carrera-ui.js geoFor, modo 'full' 1920x1080)
+const MX=1920*0.014, MY=1080*0.028, TK0=1080*0.142, TK=TK0, RR=Math.min(TK0*2.6,(1080-2*Math.max(MX,MY))/2);
+const RO=1080-MY-540, RI=RO-TK, RC=(RO+RI)/2, TW=TK;
+const TEAMS=[
+ {n:'VERDE',c:'#14e05c',d:'#087a2e',p:'ISIDORA TORRES',bat:100,num:7},
+ {n:'AMARILLO',c:'#ffc400',d:'#b07800',p:'BÁRBARA VERGARA',bat:64,num:3},
+ {n:'MORADO',c:'#9a55ff',d:'#4f1fc4',p:'MAXIMILIANO CONTRERAS',bat:78,num:11},
+ {n:'CELESTE',c:'#00b8ff',d:'#006fae',p:'VALENTINA PIZARRO',bat:41,num:22},
+ {n:'ROJO',c:'#ff2b2b',d:'#a50f0f',p:'JOSÉ MIGUEL DÍAZ',bat:23,num:5}];
+let h='';
+const rrd=(ins)=>{const x0=MX+ins,y0=MY+ins,x1=1920-MX-ins,y1=1080-MY-ins,r=Math.max(2,RR-ins);return `M${x0+r},${y0} H${x1-r} A${r},${r} 0 0 1 ${x1},${y0+r} V${y1-r} A${r},${r} 0 0 1 ${x1-r},${y1} H${x0+r} A${r},${r} 0 0 1 ${x0},${y1-r} V${y0+r} A${r},${r} 0 0 1 ${x0+r},${y0} Z`;};
+const stad=(r)=>rrd(RO-r);
+function inRR(x,y,ins){const x0=MX+ins,y0=MY+ins,x1=1920-MX-ins,y1=1080-MY-ins,r=Math.max(2,RR-ins);if(x<x0||x>x1||y<y0||y>y1)return false;const cx=Math.min(Math.max(x,x0+r),x1-r),cy=Math.min(Math.max(y,y0+r),y1-r);return Math.hypot(x-cx,y-cy)<=r;}
+// param: s in [0,1) along centerline, starting bottom middle going right (counterclockwise on screen)
+function pt(s,off){const ins=TK/2-off;const x0=MX+ins,y0=MY+ins,x1=1920-MX-ins,y1=1080-MY-ins,r=Math.max(2,RR-ins);
+ const sx=(x1-x0)-2*r, sy=(y1-y0)-2*r, q=Math.PI*r/2; const per=2*sx+2*sy+4*q; let d=((s%1)+1)%1*per;
+ if(d<sx/2) return {x:CX+d,y:y1,a:0}; d-=sx/2;
+ if(d<q){const t=d/r;return {x:x1-r+r*Math.sin(t),y:y1-r+r*Math.cos(t),a:-t*180/Math.PI}} d-=q;
+ if(d<sy) return {x:x1,y:y1-r-d,a:-90}; d-=sy;
+ if(d<q){const t=d/r;return {x:x1-r+r*Math.cos(t),y:y0+r-r*Math.sin(t),a:-90-t*180/Math.PI}} d-=q;
+ if(d<sx) return {x:x1-r-d,y:y0,a:180}; d-=sx;
+ if(d<q){const t=d/r;return {x:x0+r-r*Math.sin(t),y:y0+r-r*Math.cos(t),a:180-t*180/Math.PI}} d-=q;
+ if(d<sy) return {x:x0,y:y0+r+d,a:90}; d-=sy;
+ if(d<q){const t=d/r;return {x:x0+r-r*Math.cos(t),y:y1-r+r*Math.sin(t),a:90-t*180/Math.PI}} d-=q;
+ return {x:x0+r+d,y:y1,a:0};}
+// ---------- defs
+h+=`<defs>
+<radialGradient id="bgG" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="#1b1530"/><stop offset="1" stop-color="#07060b"/></radialGradient>
+<linearGradient id="inG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a1752"/><stop offset=".55" stop-color="#140f24"/><stop offset="1" stop-color="#0c0b12"/></linearGradient>
+<radialGradient id="glow" cx="25%" cy="20%" r="60%"><stop offset="0" stop-color="#7350c8" stop-opacity=".55"/><stop offset="1" stop-color="#7350c8" stop-opacity="0"/></radialGradient>
+<linearGradient id="asf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a31"/><stop offset="1" stop-color="#202026"/></linearGradient>
+<filter id="noise" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .045 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+<filter id="sh" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="3.2"/></filter>
+<filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter>
+<clipPath id="trk"><path d="${stad(RO)} ${stad(RI)}" clip-rule="evenodd"/></clipPath>
+<clipPath id="inf"><path d="${stad(RI-14)}"/></clipPath>
+<pattern id="chk" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#fff"/><rect width="8" height="8" fill="#111"/><rect x="8" y="8" width="8" height="8" fill="#111"/></pattern>
+${TEAMS.map((t,i)=>`<radialGradient id="body${i}" cx="40%" cy="28%" r="85%"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".07" stop-color="${t.c}"/><stop offset=".72" stop-color="${t.c}"/><stop offset="1" stop-color="${t.d}"/></radialGradient>`).join('')}
+<linearGradient id="rub" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4a54"/><stop offset=".25" stop-color="#18181d"/><stop offset=".8" stop-color="#0a0a0d"/><stop offset="1" stop-color="#2a2a31"/></linearGradient>
+<linearGradient id="wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5a66"/><stop offset=".5" stop-color="#1b1b21"/><stop offset="1" stop-color="#0b0b0e"/></linearGradient>
+<radialGradient id="helm" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#dcdce4"/><stop offset="1" stop-color="#8a8a96"/></radialGradient>
+<filter id="noise2" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="3" seed="11"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .08 -.01"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+<filter id="noise3" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".012 .05" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .22 -.05"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+<radialGradient id="lamp" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff4dc" stop-opacity=".08"/><stop offset=".5" stop-color="#fff4dc" stop-opacity=".03"/><stop offset="1" stop-color="#fff4dc" stop-opacity="0"/></radialGradient>
+<filter id="sh2" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0f2a"/><stop offset=".5" stop-color="#120c24"/><stop offset="1" stop-color="#07060b"/></linearGradient>
+<radialGradient id="flash"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".3" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<linearGradient id="beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff3d6" stop-opacity=".55"/><stop offset=".35" stop-color="#fff0cc" stop-opacity=".16"/><stop offset="1" stop-color="#fff0cc" stop-opacity="0"/></linearGradient>
+<radialGradient id="pool" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".08"/><stop offset=".55" stop-color="#ffcf8a" stop-opacity=".1"/><stop offset="1" stop-color="#ffcf8a" stop-opacity="0"/></radialGradient>
+<linearGradient id="wet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".48" stop-color="#cfe0ff" stop-opacity=".07"/><stop offset=".52" stop-color="#cfe0ff" stop-opacity=".07"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="beamblur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="6"/></filter>
+${TEAMS.map((t,i)=>`<linearGradient id="trail${i}" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".12" stop-color="${t.c}" stop-opacity=".85"/><stop offset="1" stop-color="${t.c}" stop-opacity="0"/></linearGradient>`).join('')}
+<filter id="glow2" x="-60%" y="-120%" width="220%" height="340%"><feGaussianBlur stdDeviation="9"/></filter>
+<filter id="glow3" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="3"/></filter>
+</defs>`;
+h+=`<rect width="1920" height="1080" fill="url(#bgG)"/>`;
+// ---------- night sky + grandstands with real-looking crowd
+let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+h+=`<rect width="1920" height="1080" fill="url(#sky)"/>`;
+for(let i=0;i<260;i++){const x=rnd()*1920,y=rnd()*1080; if(inRR(x,y,-150)) continue; h+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(rnd()*1.3+.3).toFixed(1)}" fill="#fff" opacity="${(.3+rnd()*.6).toFixed(2)}"/>`;}
+const ROWH=14, NROW=11, I0=-16;
+// stand steps (concrete tiers)
+for(let k=NROW-1;k>=0;k--){const ins=I0-k*ROWH-ROWH/2; h+=`<path d="${rrd(ins)}" fill="none" stroke="${k%2?'#1b1a22':'#23222c'}" stroke-width="${ROWH}"/>`;}
+h+=`<path d="${rrd(I0-NROW*ROWH)}" fill="none" stroke="#2c2b36" stroke-width="3"/>`;
+const SKIN=['#f1c7a3','#d9a47c','#b97f5a','#8d5a3b','#5f3b26','#f6d9bf'];
+const SHIRT=['#e0338f','#f4bf5a','#7350c8','#33c3f5','#2fd06a','#ff4646','#ffffff','#20202a','#3a4a6a','#6b2b3a','#2a2a33','#c9c9d2','#ff8a2a','#14141a'];
+const FLAG=[['#2fd06a','#fff'],['#ffc928','#0c0b12'],['#9b6bff','#fff'],['#33c3f5','#fff'],['#ff4646','#fff'],['#e0338f','#f4bf5a']];
+let flashes='';
+for(let k=NROW-1;k>=0;k--){const ins=I0-k*ROWH-ROWH*0.55; const off=TK/2-ins; const r=Math.max(2,RR-ins);
+ const per=2*((1920-2*MX-2*ins)-2*r)+2*((1080-2*MY-2*ins)-2*r)+2*Math.PI*r; const n=Math.floor(per/10.5);
+ const sh=(k*0.37)%1;
+ for(let j=0;j<n;j++){ if(rnd()<.06) continue; const p=pt((j+sh+rnd()*.3)/n,off); if(p.x<-8||p.x>1928||p.y<-8||p.y>1088) continue;
+  const x=p.x.toFixed(1), y=(p.y+1).toFixed(1); const c=SHIRT[Math.floor(rnd()*SHIRT.length)], sk=SKIN[Math.floor(rnd()*SKIN.length)];
+  const lit=.55+rnd()*.45;
+  let g=`<g transform="translate(${x},${y})" opacity="${lit.toFixed(2)}"><ellipse cx="1.5" cy="3.5" rx="6" ry="3.6" fill="#000" opacity=".5"/><path d="M-5.5,5 C-5.5,0 -3,-1 0,-1 C3,-1 5.5,0 5.5,5 Z" fill="${c}"/><circle cx="0" cy="-3.6" r="3.1" fill="${sk}"/><circle cx="-.8" cy="-4.4" r="1.2" fill="#fff" opacity=".35"/>`;
+  const q=rnd();
+  if(q<.07){g+=`<path d="M-4,0 L-7,-9 M4,0 L7,-9" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`;}
+  else if(q<.095){const fl=FLAG[Math.floor(rnd()*FLAG.length)]; g+=`<path d="M4,0 L6,-16" stroke="#ccc" stroke-width="1.2"/><path d="M6,-16 l13,2 l-2,8 l-13,-2 Z" fill="${fl[0]}"/><path d="M5,-12 l13,2 l-.8,3 l-13,-2 Z" fill="${fl[1]}" opacity=".9"/>`;}
+  g+=`</g>`; h+=g;
+  if(rnd()<.03){flashes+=`<g transform="translate(${x},${(p.y-6).toFixed(1)})"><circle r="9" fill="url(#flash)"/><path d="M-7,0 H7 M0,-7 V7" stroke="#fff" stroke-width="1" opacity=".8"/><circle r="1.8" fill="#fff"/></g>`;}
+ }}
+h+=flashes;
+// shadow cast by the stands/wall onto the edge
+h+=`<path d="${rrd(-15)}" fill="none" stroke="#000" stroke-opacity=".75" stroke-width="10" filter="url(#sh)"/>`;
+// fence / wall
+h+=`<path d="${stad(RO+14)}" fill="#0c0b12" opacity=".92"/>`;
+h+=`<path d="${stad(RO+11)}" fill="none" stroke="#f4bf5a" stroke-width="2" opacity=".85"/>`;
+// light runoff band
+h+=`<path d="${stad(RO+8)}" fill="#3d7a3a"/>`;
+h+=`<path d="${stad(RO+8)}" fill="#2f6a2e" filter="url(#noise)"/>`;
+// track
+h+=`<path d="${stad(RO)} ${stad(RI)}" fill-rule="evenodd" fill="url(#asf)"/>`;
+h+=`<path d="${stad(RO)} ${stad(RI)}" fill-rule="evenodd" fill="#000" filter="url(#noise)"/>`;
+h+=`<path d="${stad(RO)} ${stad(RI)}" fill-rule="evenodd" fill="#000" filter="url(#noise2)"/>`;
+h+=`<path d="${stad(RO)} ${stad(RI)}" fill-rule="evenodd" fill="#000" filter="url(#noise3)"/>`;
+h+=`<g clip-path="url(#trk)">
+ <path d="${stad(RO-2)}" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="22" filter="url(#sh2)"/>
+ <path d="${stad(RI+2)}" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="16" filter="url(#sh2)"/>
+ ${[[420,80],[960,60],[1500,80],[420,1000],[960,1020],[1500,1000],[90,540],[1830,540]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="360" ry="200" fill="url(#lamp)"/>`).join('')}
+</g>`;
+// racing line rubber (darker band), subtle
+h+=`<g clip-path="url(#trk)"></g>`;
+// edge white lines
+h+=`<path d="${stad(RO-6)}" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/>`;
+h+=`<path d="${stad(RI+6)}" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/>`;
+// kerbs on curves (alternating magenta / white / gold KRB) inner & outer
+function kerb(r,w,from,to,cols){const ins=RO-r-w; let out='';const x0=MX+ins,y0=MY+ins,x1=1920-MX-ins,y1=1080-MY-ins,rr=Math.max(2,RR-ins)-0;
+ const C=[[x1-rr,y1-rr,0],[x1-rr,y0+rr,-Math.PI/2],[x0+rr,y0+rr,Math.PI],[x0+rr,y1-rr,Math.PI/2]];
+ for(const [cx,cy,a0] of C){let k=0;const seg=26/(rr+w/2);for(let t=0;t<Math.PI/2-1e-6;t+=seg){const t1=Math.min(Math.PI/2,t+seg);
+  const p=(R2,th)=>`${(cx+R2*Math.cos(th)).toFixed(1)},${(cy+R2*Math.sin(th)).toFixed(1)}`;const A0=a0+t,A1=a0+t1;
+  out+=`<path d="M${p(rr-w,A0)} L${p(rr-w,A1)} L${p(rr,A1)} L${p(rr,A0)} Z" fill="${cols[k++%cols.length]}"/>`;}}
+ return out;}
+h+=kerb(RI,14,0,0,['#e0338f','#fff']);
+h+=kerb(RO+8,8,0,0,['#f4bf5a','#fff']);
+// ---------- light towers: beams, warm pools on asphalt, wet sheen
+const TOW=[[105,85],[1815,85],[105,995],[1815,995],[600,14],[1320,14],[600,1066],[1320,1066]];
+h+=`<g clip-path="url(#trk)">${[[300,180],[1620,180],[300,900],[1620,900],[600,95],[1320,95],[600,985],[1320,985],[80,540],[1840,540]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="300" ry="150" fill="url(#pool)"/>`).join('')}
+ <rect width="1920" height="1080" fill="url(#wet)"/>
+ ${Array.from({length:70},()=>{const x=rnd()*1920,y=rnd()*1080;return `<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${(8+rnd()*30).toFixed(0)}" ry="${(2+rnd()*4).toFixed(0)}" fill="#bcd0ff" opacity="${(.04+rnd()*.07).toFixed(2)}"/>`}).join('')}
+</g>`;
+h+=`<g style="mix-blend-mode:screen" filter="url(#beamblur)">${TOW.map(([x,y])=>{const ang=Math.atan2(540-y,960-x)*180/Math.PI;return `<g transform="translate(${x},${y}) rotate(${ang.toFixed(1)})"><path d="M0,-10 L620,-130 L620,130 L0,10 Z" fill="url(#beam)" opacity=".1"/></g>`}).join('')}</g>`;
+// inner field
+h+=`<path d="${stad(RI-14)}" fill="#0c0b12"/>`;
+h+=`<g clip-path="url(#inf)"><rect width="1920" height="1080" fill="url(#inG)"/><rect width="1920" height="1080" fill="url(#glow)"/>
+ <g opacity=".08" stroke="#fff" stroke-width="2">${Array.from({length:40},(_,i)=>`<line x1="${i*60-200}" y1="1080" x2="${i*60+500}" y2="0"/>`).join('')}</g></g>`;
+h+=`<path d="${stad(RI-14)}" fill="none" stroke="#7350c8" stroke-width="4"/>`;
+// ---------- start/finish + F1 grid on bottom straight (left part): finish at x=CX-140
+const FX=CX-120;
+h+=`<rect x="${FX-12}" y="${CY+RI}" width="24" height="${TW}" fill="url(#chk)"/>`;
+// grid slots: two rows staggered, behind the line (to the left)
+for(let i=0;i<5;i++){const row=i%2; const x=FX-30-i*(i?70:60)-(i?10:0); const off=row?TK*0.25:-TK*0.25; const y=CY+RC+off;
+ h+=`<path d="M${x-15},${y-19} h15 v38 h-15" fill="none" stroke="#fff" stroke-width="4" opacity=".8"/>`;
+ h+=`<text x="${x-26}" y="${y+6}" text-anchor="end" class="jm" font-size="${i?16:15}" letter-spacing="${i?0:2}" fill="${i?'#fff':'#f4bf5a'}" opacity="${i?.55:1}">${i?i+1:'POLE'}</text>`;}
+
+// ---------- car symbol (top view F1, pointing +x), length 120 width 48
+function car(t){const i=TEAMS.indexOf(t);return `<g>
+<rect x="-72" y="-36" width="144" height="72" rx="36" fill="#000" opacity=".8" filter="url(#sh2)" transform="translate(14,16)"/><rect x="-70" y="-35" width="140" height="70" rx="35" fill="#000" opacity=".5" filter="url(#sh)" transform="translate(4,5)"/>
+<rect x="-70" y="-35" width="140" height="70" rx="35" fill="url(#rub)"/>
+<rect x="-68" y="-33" width="136" height="66" rx="33" fill="none" stroke="#5c5c68" stroke-width="1.5" opacity=".7"/>
+<rect x="-62" y="-28" width="124" height="56" rx="28" fill="${t.d}"/>
+<rect x="-61" y="-28" width="122" height="54" rx="27" fill="url(#body${i})"/>
+<path d="M-36,-22 H34 C48,-22 54,-17 56,-11" fill="none" stroke="#fff" stroke-width="3" opacity=".75" stroke-linecap="round"/>
+<ellipse cx="18" cy="-14" rx="30" ry="5" fill="#fff" opacity=".22"/>
+<path d="M22,-20 C40,-18 50,-10 50,0 C50,10 40,18 22,20" fill="none" stroke="#000" stroke-width="2" opacity=".18"/>
+<circle cx="53" cy="-13" r="4.2" fill="#fffbe0"/><circle cx="53" cy="13" r="4.2" fill="#fffbe0"/>
+<circle cx="53" cy="-13" r="8" fill="#fff6c8" opacity=".25"/><circle cx="53" cy="13" r="8" fill="#fff6c8" opacity=".25"/>
+<rect x="-34" y="-18" width="48" height="36" rx="16" fill="#0a0a0e"/>
+<path d="M-32,-13 C-24,-15 -20,-9 -20,0 C-20,9 -24,15 -32,13 Z" fill="#26262e"/>
+<path d="M-18,-15 C-8,-16 -2,-10 -2,0 C-2,10 -8,16 -18,15 C-22,8 -22,-8 -18,-15 Z" fill="${t.d}"/>
+<path d="M-6,-12 L8,-9 M-6,12 L8,9" stroke="${t.d}" stroke-width="5" stroke-linecap="round"/>
+<circle cx="-10" cy="0" r="11" fill="url(#helm)"/>
+<path d="M-10,-11 A11,11 0 0 0 -10,11 Z" fill="${t.c}" opacity=".9"/>
+<path d="M-3,-7.5 A8.5,8.5 0 0 1 -3,7.5" fill="none" stroke="#0c0b12" stroke-width="4.5"/>
+<ellipse cx="-13" cy="-5" rx="4" ry="2.5" fill="#fff" opacity=".8"/>
+<path d="M9,-10 A12,12 0 0 1 9,10" fill="none" stroke="#e6e6ee" stroke-width="3.5" stroke-linecap="round"/>
+<rect x="-56" y="-16" width="16" height="5" rx="2" fill="#26262c"/><rect x="-56" y="11" width="16" height="5" rx="2" fill="#26262c"/>
+<path d="M-76,-35 L-58,-33 L-58,33 L-76,35 Z" fill="#000" opacity=".45" filter="url(#sh)" transform="translate(7,7)"/>
+<path d="M-78,-33 C-70,-35 -62,-34 -58,-32 L-58,32 C-62,34 -70,35 -78,33 C-75,12 -75,-12 -78,-33 Z" fill="url(#wing)"/>
+<path d="M-70,-33 C-68,-12 -68,12 -70,33" fill="none" stroke="${t.c}" stroke-width="4"/>
+<rect x="-80" y="-36" width="24" height="6" rx="2" fill="#0d0d10"/><rect x="-80" y="30" width="24" height="6" rx="2" fill="#0d0d10"/>
+<path d="M-77,-32 C-74,-12 -74,12 -77,32" fill="none" stroke="#fff" stroke-width="1.5" opacity=".35"/>
+</g>`;}
+// speed streaks
+function streak(k){const T=TEAMS[k.t];let o='';for(const dy of [-14,0,14]){const p0=pt(k.s-0.029,k.o+dy*.7),p1=pt(k.s-0.043,k.o+dy*.7);o+=`<line x1="${p0.x}" y1="${p0.y}" x2="${p1.x}" y2="${p1.y}" stroke="${T.c}" stroke-width="3" stroke-linecap="round" opacity="${dy?.25:.4}"/>`;}return o;}
+// car placements mid-race (s = fraction of lap from finish line baseline at CX)
+
+const CARS=[
+ {t:0,s:0.40,o:0,turbo:1,pos:1},
+ {t:2,s:0.07,o:-50,pos:2},
+ {t:1,s:0.064,o:0,pos:3},
+ {t:3,s:0.058,o:50,pos:4},
+ {t:4,s:-0.15,o:-15,pos:5}];
+// tire marks / speed lines behind cars
+for(const k of CARS){const T=TEAMS[k.t]; for(let j=1;j<=0;j++){const p=pt(k.s-0.032-j*0.006,k.o); h+=`<circle cx="${p.x}" cy="${p.y}" r="${7-j}" fill="${T.c}" opacity="${(.22-j*.035).toFixed(2)}"/>`;}}
+
+for(const k of CARS){const T=TEAMS[k.t]; const p=pt(k.s,k.o);
+ const bt=T.bat/100, ti=k.t, L=20+bt*bt*330, W=10+bt*26;
+ h+=`<g transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) rotate(${p.a.toFixed(2)})">
+  <ellipse cx="0" cy="0" rx="${62+bt*20}" ry="${34+bt*10}" fill="${T.c}" opacity="${(.18+bt*.5).toFixed(2)}" filter="url(#glow2)"/>
+  <path d="M-46,${-W/2} L${-46-L},${-W*0.18} L${-46-L},${W*0.18} L-46,${W/2} Z" fill="url(#trail${ti})" opacity="${(.25+bt*.7).toFixed(2)}" filter="url(#glow3)"/>
+  <path d="M-46,${-W/4} L${-46-L*0.6},-1 L${-46-L*0.6},1 L-46,${W/4} Z" fill="#fff" opacity="${(bt*.7).toFixed(2)}" filter="url(#glow3)"/>
+  ${k.turbo?`<circle cx="-50" cy="0" r="46" fill="url(#flash)" opacity=".95"/><circle cx="-50" cy="0" r="80" fill="${T.c}" opacity=".35" filter="url(#glow2)"/><path d="M-50,-34 L-46,-6 L-18,0 L-46,6 L-50,34 L-54,6 L-84,0 L-54,-6 Z" fill="#fff" opacity=".9"/>`:''}
+ </g>`;
+ h+=`<g transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) rotate(${p.a.toFixed(2)}) scale(.625)">${car(T)}</g>`;
+ // position tag
+ const pos=[1,2,3,4,5][[0,2,1,3,4].indexOf(k.t)];
+ const q=pt(k.s,k.o+ (k.o>20?62:k.o<-30?-60:0)); }
+// position chips trailing each car
+for(const k of CARS){const T=TEAMS[k.t]; const p=pt(k.s+0.017,k.o);
+ h+=`<g transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})"><rect x="-13" y="-13" width="26" height="26" fill="#0c0b12" stroke="${T.c}" stroke-width="3" transform="rotate(45)"/><text y="9" text-anchor="middle" class="bs" font-size="23" fill="#fff">${k.pos}</text></g>`;}
+// ---------- INFIELD CONTENT
+const L=340; // left x
+h+=`<text x="500" y="322" class="bs" font-size="96" letter-spacing="2" fill="#fff">GRAND PRIX</text>`;
+
+h+=`<text x="1010" y="276" class="jm" font-size="24" letter-spacing="6" fill="#f4bf5a">VUELTA 2 DE 3</text>`;
+// lap progress
+h+=`<g transform="translate(1012,294)">${[0,1,2].map(i=>`<path d="M${i*64},0 h56 l-8,22 h-56 Z" fill="${i<1?'#f4bf5a':i<2?'none':'#ffffff'}" stroke="${i==1?'#f4bf5a':'none'}" stroke-width="3" opacity="${i<2?1:.18}"/>`).join('')}</g>`;
+// standings
+const order=[0,2,1,3,4]; const RY=372, RH=62;
+h+=``;
+h+=``;
+order.forEach((ti,i)=>{const T=TEAMS[ti]; const y=RY+i*(RH+7); const x=L - (i>=3? (i-2)*14:0)*0;
+ h+=`<g transform="translate(${L},${y})">
+ <path d="M0,0 h1010 l-18,${RH} h-1010 Z" fill="#0c0b12" opacity=".72"/>
+ <path d="M0,0 h96 l-18,${RH} h-96 Z" fill="${T.c}"/>
+ <text x="40" y="${RH-9}" text-anchor="middle" class="bs" font-size="58" fill="#0c0b12">${i+1}</text>
+ <text x="104" y="34" class="bs" font-size="38" letter-spacing="1" fill="#fff">EQUIPO ${T.n}</text>
+ <text x="104" y="55" class="mn" font-size="17" fill="#fff" opacity=".72">${T.p}</text>
+ <g transform="translate(470,13)">
+  <rect x="0" y="0" width="370" height="38" fill="#ffffff" opacity=".08"/>
+  ${Array.from({length:10},(_,j)=>{const on=(j+1)*10<=T.bat+5; return `<path d="M${4+j*36.6},4 h32 l-4,30 h-32 Z" fill="${T.c}" opacity="${on?1:.12}"/>`}).join('')}
+  <rect x="372" y="11" width="6" height="16" fill="#fff" opacity=".35"/>
+ </g>
+ <text x="${1010-30}" y="${RH/2+14}" text-anchor="end" class="jm" font-size="30" fill="${T.bat>=100?'#f4bf5a':'#fff'}">${T.bat>=100?'TURBO':T.bat+'%'}</text>
+ </g>`;
+ if(0) h+=`<g transform="translate(${L+505},${y+18})"><path d="M22,0 L4,22 H18 L12,38 L32,14 H18 Z" fill="#f4bf5a"/><text x="-2" y="58" class="jm" font-size="0">.</text></g>`;
+});
+// TURBO badge for leader
+
+// right column: QR + short instructions
+const QX=1398, QY=380;
+h+=`<g transform="translate(${QX},${QY})"><rect width="196" height="196" fill="#fff"/>`;
+// fake QR
+seed=99; const n=25, c=196/(n+4);
+for(let i=0;i<n;i++)for(let j=0;j<n;j++){const fin=(a,b)=>(i>=a&&i<a+7&&j>=b&&j<b+7); if(fin(0,0)||fin(0,n-7)||fin(n-7,0)) continue; if(rnd()<.47) h+=`<rect x="${(2+j)*c}" y="${(2+i)*c}" width="${c+.3}" height="${c+.3}" fill="#0c0b12"/>`;}
+for(const [a,b] of [[0,0],[0,n-7],[n-7,0]]){h+=`<rect x="${(2+b)*c+c/2}" y="${(2+a)*c+c/2}" width="${6*c}" height="${6*c}" fill="none" stroke="#0c0b12" stroke-width="${c}"/><rect x="${(2+b+2)*c}" y="${(2+a+2)*c}" width="${3*c}" height="${3*c}" fill="#0c0b12"/>`;}
+h+=`</g>`;
+h+=`<text x="${QX+98}" y="${QY+232}" text-anchor="middle" class="mn" font-size="19" fill="#fff">Escanea el código QR</text>`;
+h+=`<text x="${QX+98}" y="${QY+256}" text-anchor="middle" class="mn" font-size="19" fill="#fff">con tu celular</text>`;
+// big instruction strip at bottom of infield
+const IY=788;
+h+=`<g transform="translate(${CX},${IY})">
+ <path d="M-470,-36 h960 l-18,72 h-960 Z" fill="#e0338f"/>
+ 
+ <g transform="translate(-446,-24)"><path d="M22,0 L2,26 H18 L10,48 L36,18 H20 Z" fill="#f4bf5a"/></g>
+ <text x="-400" y="16" class="bs" font-size="47" letter-spacing="1" fill="#fff">TOCA TU CELULAR Y LLENA LA BATERÍA</text>
+ <text x="456" y="16" text-anchor="end" class="bs" font-size="47" fill="#f4bf5a">= TURBO</text>
+</g>`;
+// small KRB mark
+h+=`<g transform="translate(${CX+230},282)"><text class="jm" font-size="0">.</text></g>`;
+h+=`<g transform="translate(${QX+98},${QY+300})"><text text-anchor="middle" class="bs" font-size="34" letter-spacing="4" fill="#fff">KRB<tspan class="jm" font-size="13" letter-spacing="5" dx="10" fill="#f4bf5a">STAGE</tspan></text></g>`;
+h+=TOW.map(([x,y])=>{const ang=Math.atan2(540-y,960-x)*180/Math.PI;return `<circle cx="${x}" cy="${y}" r="70" fill="url(#flash)" opacity=".35"/><g transform="translate(${x},${y}) rotate(${(ang+90).toFixed(1)})"><rect x="-27" y="-11" width="54" height="24" rx="3" fill="#000" opacity=".5" transform="translate(4,5)"/><rect x="-27" y="-11" width="54" height="22" rx="3" fill="#2a2a33" stroke="#55555f" stroke-width="1.5"/>${[-18,-6,6,18].map(a=>`<circle cx="${a}" cy="0" r="5.2" fill="#fffbe8"/><circle cx="${a}" cy="0" r="9" fill="#fff6d0" opacity=".35"/>`).join('')}</g>`}).join('');
+S.innerHTML=h;
+</script></body></html>
