@@ -31,3 +31,9 @@ Cómo llenarla (regla de los diques, `docs/trabajo-con-cote.md`): quien lo hace 
 → Al terminar cada carrera la pista sale de la pantalla y queda solo el GC. En el panel (y en /cc) hay un botón «Pista en pantalla» que vuelve a poner la pista alrededor de los participantes, y después «Iniciar carrera». Durante la carrera la pista está siempre («En la carrera siempre se debe ver la pista al rededor de los participantes»).
 
 Continuación (Cote, 06:08): «Luego se acaba la carrera, sale la pista, nuevamente sale la información en pantalla, ordenada, entendiendo que es un programa de televisión.» → Después de cada carrera, la información entra ordenada y por pasos, como en un programa de TV.
+
+## Punto 12 · Onboard en la pantalla (Cote, 20 dic 08:23 UTC, en el chat de Code 0)
+
+«y el onboard que va a ir mostrando lo que está pasando, la parte más emocionante de la carrera en la pantalla.»
+
+→ La tele muestra la cámara a bordo (onboard) del momento más emocionante de la carrera: una pelea por un puesto, un adelantamiento o el turbo. Cote decide si entra en la publicación de hoy.
