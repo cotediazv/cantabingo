@@ -44,5 +44,5 @@
   2. Primer dique (quien lo hace): marca cada punto como hecho y deja la prueba (captura, prueba automática o enlace).
   3. Segundo dique (otro agente u otro Code): revisa cada punto contra la lista original, no contra el resumen del primero.
   4. Tercer dique (el consejo, una sola vez al final): cada asesor revisa los puntos de su área.
-  5. Cuarto dique (Code 0): confirma que la entrega cubre todos los puntos de la lista y anota en el Registro quién verificó cada uno.
+  5. Cuarto dique (Code 0): confirma que la entrega cubre todos los puntos de la lista y anota en el Registro quién verificó cada uno. Nadie publica antes de esa confirmación (Cote por Duet, 20 dic: «¿y por qué está publicado y Code Zero tiene que hacer la revisión?»): el Code le manda a Code 0 la lista marcada y espera su «dique 4 pasa».
   6. Entrega a Cote: punto por punto, «hecho», «falta» o «decide Cote», con quién lo verificó. Ningún punto se da por hecho sin su prueba.
