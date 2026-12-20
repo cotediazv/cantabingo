@@ -60,3 +60,6 @@ test('consejo, 20 dic: la nariz apunta a donde va, un celular lento queda sin es
   assert.match(ui, /puntos\$\{me\.pos \? ` · puesto \$\{me\.pos\} de \$\{me\.of\}` : ''\}<\/div>/);
   assert.match(ui, /if \(t - lastFrame < \(window\.obsstudio \|\| \/tablero-v\|vertical\/\.test\(location\.hash\) \? 24 : 12\)\)/); assert.match(ui, /gpHlLibre\(box, card\)/);
 });
+test('dique 2, 20 dic: en el Grand Prix el celular del público muestra la batería de su piloto, no la estrella', () => {
+  assert.match(ui, /⚡ Batería de tu piloto <b data-mybat>/); assert.match(ui, /bt0\.textContent = `\$\{Math\.round\(r\.sp \* 100\)\} %`/); assert.match(ui, /pst\.cfg\.modo === 'gp' \? '' : `⭐/);
+});
