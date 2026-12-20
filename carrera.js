@@ -334,12 +334,18 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const n = Math.max(1, teamOf(run, horse));
     return Math.min(c.barraPct, (c.barraPct * teamRate(run, horse, now)) / (c.barraToques * n));
   };
+  // Grand Prix: dónde va cada auto de lado (Cote por Duet, 20 dic: «lo que se está viendo desde arriba realmente sea lo que
+  // está pasando abajo»): el `lat` que manda el celular del piloto (-1 adentro, +1 contra el muro); sin aviso, su carril de largada
+  const gpLat0 = (horse) => Math.round(((-0.8 + 0.4 * (horse % 5)) / 0.82) * 100) / 100; // el mismo `gpLaneLat` del celular
+  const latOf = (run, r) => { const g0 = (run.gp || {})[r.token]; return g0 && g0.lat != null ? g0.lat : gpLat0(r.horse); };
+  // Grand Prix: la velocidad del auto ahora, con lo último que mandó su celular (hasta 1,5 s; después, sin acelerar)
+  const gpNow = (g0, now, c) => { const ms = Math.max(0, now - g0.at); const a = gpStep(g0.v, g0.th, g0.br, g0.off, Math.min(ms, 1500), c); return ms > 1500 ? gpStep(a.v, 0, 0, g0.off, Math.min(3000, ms - 1500), c).v : a.v; };
   // La velocidad de cada auto en toques por segundo (para que las pantallas lo muevan parejo entre una lectura y otra)
   const velOf = (s, r, now) => {
     const run = s.run; const c = cfgOf(s); if (!run || run.done || r.out || run.reach[r.horse] || now < startOf(run, r.horse)) return 0;
     const turbo = (run.turbo[r.horse] || []).some((at) => now >= at && now - at < c.turboSeg * 1000) ? (c.turboCuerpos * c.cuerpoToques) / c.turboSeg : 0;
     // ventana de 5 s (Code 0, 13 dic): un corte de red de 1 o 2 s no hace frenar ni saltar al auto en las pantallas
-    if (c.modo === 'gp') { const g0 = (run.gp || {})[r.token]; const v1 = g0 ? g0.v * (1 + barraOf(s, r.horse, now) / 100) : 0; return starOn(run, r.horse, now) ? v1 * (1 + (c.estrellaPct || 0) / 100) : v1; }
+    if (c.modo === 'gp') { const g0 = (run.gp || {})[r.token]; const v1 = g0 ? gpNow(g0, now, c) * (1 + barraOf(s, r.horse, now) / 100) : 0; return starOn(run, r.horse, now) ? v1 * (1 + (c.estrellaPct || 0) / 100) : v1; } // la velocidad de ahora (al frenar, la pantalla grande frena al mismo tiempo)
     const tr = ghostOn(run, r, now) ? run.r5[r.token] : rateOf(run.rw[r.token], now, AVG_MS, startOf(run, r.horse)); // sin señal: su promedio (la inercia)
     const v0 = tr * (1 + barraOf(s, r.horse, now) / 100) + turbo + (cfgOf(s).baseToques || 0);
     return starOn(run, r.horse, now) ? v0 * (1 + (cfgOf(s).estrellaPct || 0) / 100) : v0;
@@ -520,6 +526,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       turbo: run ? (run.turbo[r.horse] || []).some((at) => now >= at && now - at < c.turboSeg * 1000) || starOn(run, r.horse, now) : false, // el escape encendido: turbo o estrella
       stars: run ? (run.starN || {})[r.horse] || 0 : 0, starOn: run ? starOn(run, r.horse, now) : false, starBy: run ? starBy(run, r.horse, now) : '',
       tps: run && !r.out ? Math.round(rateOf((run.rr || {})[r.token] || run.rw[r.token], now, AVG_MS, startOf(run, r.horse)) * 10) / 10 : 0, // toques por segundo del piloto: promedio de los últimos 5 s, los que tocó de verdad (sin el tope de 16; Code 0, 13 dic)
+      lat: run && c.modo === 'gp' ? latOf(run, r) : undefined, // Grand Prix: dónde va de lado (el mismo `lat` del celular del piloto: -1 adentro, +1 contra el muro), para que la pantalla grande lo ponga en su carril de verdad
       kmh: run && c.modo === 'gp' && !r.out ? Math.round(velOf(s, r, now) * GP_KMH) : 0, // Grand Prix: la velocidad del auto en km/h
       v: run ? Math.round(velOf(s, r, now) * 100) / 100 : 0, // velocidad (toques por segundo, con la barra y el turbo)
       barra: run && !r.out ? Math.round(barraOf(s, r.horse, now)) : 0, // % de potencia extra que le da su barra
@@ -656,7 +663,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     if (s.phase === 'race' && s.run && !s.run.done) {
       const run = s.run;
       return { k: 'r', rev: s.rev, gen: s.gen, race: s.race, now, sa: run.say ? run.say.at : 0, last: lastOf(s, now),
-        h: alive(s).map((r) => [r.horse, r1(distOf(s, r, now)), r2(velOf(s, r, now)), r1(rateOf((run.rr || {})[r.token] || run.rw[r.token], now, AVG_MS, startOf(run, r.horse))), Math.round(barraOf(s, r.horse, now)), (run.starN || {})[r.horse] || 0, starOn(run, r.horse, now) ? 1 : 0, starBy(run, r.horse, now)]) };
+        h: alive(s).map((r) => [r.horse, r1(distOf(s, r, now)), r2(velOf(s, r, now)), r1(rateOf((run.rr || {})[r.token] || run.rw[r.token], now, AVG_MS, startOf(run, r.horse))), Math.round(barraOf(s, r.horse, now)), (run.starN || {})[r.horse] || 0, starOn(run, r.horse, now) ? 1 : 0, starBy(run, r.horse, now)].concat(cfgOf(s).modo === 'gp' ? [latOf(run, r)] : [])) };
     }
     const tb = s.tb;
     if (revealOf(s) === 'tb' && tb && !tb.wait && !tb.winner) {
@@ -748,6 +755,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     g0.v = z.v; g0.at = now;
     const hit = Math.max(0, Math.floor(Number(b.hit) || 0)); if (hit > g0.hit) { g0.v *= Math.pow(0.75, Math.min(3, hit - g0.hit)); g0.hit = hit; } // tipo karting: el muro frena, pero no tanto (Cote por Duet, 19 dic)
     const pedal = (x) => (x === true ? 1 : Math.max(0, Math.min(1, Number(x) || 0))); g0.th = pedal(b.th); g0.br = pedal(b.br); g0.off = b.off ? 1 : 0; // de 0 a 1 (antes solo 0 o 1)
+    if (b.lat != null && Number.isFinite(Number(b.lat))) g0.lat = Math.round(Math.max(-1.3, Math.min(1.2, Number(b.lat))) * 100) / 100; // dónde va de lado, para la pantalla grande
     if (add > 0) { run.dist[token] = (run.dist[token] || 0) + add; (run.rw[token] ||= []).push([now, add]); }
     tel({ t: now, race: s.race, car: rider.horse, gp: 1, ms, th: g0.th, br: g0.br, off: g0.off, hit: g0.hit, v: Math.round(g0.v * 10) / 10, d: Math.round(distOf(s, rider, now) * 10) / 10 });
     if (add > 0) checkEnd(s, now);
@@ -817,9 +825,15 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       seen[token] = now;
       horse = assignOne(s, token, pl.name, countsOf(s));
       if (horse == null) return res.json({ ok: false });
-      run.ttaps[token] = Math.min(n, cap); s.rev = (s.rev || 0) + 1; return res.json({ ok: true, horse }); // cuenta desde aquí
+      run.ttaps[token] = Math.min(n, cap); (run.traw || (run.traw = {}))[token] = n; s.rev = (s.rev || 0) + 1; return res.json({ ok: true, horse }); // cuenta desde aquí
     }
-    const prev = run.ttaps[token] || 0; run.ttaps[token] = Math.max(prev, Math.min(n, cap));
+    // La cuenta de toques de esa persona volvió a partir de cero (se reinició el celular o la sala simulada): lo que manda
+    // ahora se suma a lo que ya llevaba, en vez de no contar nada hasta pasar la cuenta anterior (20 dic: «No alcanza a
+    // cargar el público», la potencia quedaba en +0 %)
+    const raw = run.traw || (run.traw = {}); const off = run.toff || (run.toff = {});
+    if (raw[token] != null && n + 2 < raw[token]) off[token] = run.ttaps[token] || 0;
+    raw[token] = n;
+    const prev = run.ttaps[token] || 0; run.ttaps[token] = Math.max(prev, Math.min((off[token] || 0) + n, cap));
     const delta = run.ttaps[token] - prev;
     if (delta) { (run.sw[horse] ||= []).push([now, delta]); const w = s.wallets[token]; if (w) w.taps = (w.taps || 0) + delta; }
     { const pr = run.pr || (run.pr = {}); const o = pr[token]; const from = o ? o.at : Math.max(t0, now - 1750); // el ritmo de esta persona desde su envío anterior

@@ -63,7 +63,7 @@ test('Grand Prix: la vista a bordo del 1.º en la pantalla grande y los pilotos 
   const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
   assert.match(css, /\.gp-ob \{ position: absolute; top: 1\.2%; right: 1%/);
   const sim = fs.readFileSync(path.join(__dirname, '../../simulador.js'), 'utf8');
-  assert.match(sim, /modo === 'gp'\) \{ post\('\/api\/carrera\/drive'/);
+  assert.match(sim, /modo === 'gp'\) \{ for \(const ms of \[0, 250, 500, 750\]\) later\(ms, \(\) => gpBot\(b, sid\)\)/); assert.match(sim, /post\('\/api\/carrera\/drive', \{ sid, token: b.token, th:/);
 });
 
 test('Grand Prix publicado como juego de prueba: su propia entrada en Juegos (solo a mano) y el panel abre en su modo', () => {
