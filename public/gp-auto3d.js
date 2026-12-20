@@ -38,8 +38,8 @@
     var color = colorHex || COLORES.rojo;
     var g = new T.Group(); g.name = 'gp-auto';
 
-    var pintura = new T.MeshPhysicalMaterial({ color: new T.Color(color), metalness: 0.3, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.9 });
-    var pinturaClara = new T.MeshPhysicalMaterial({ color: aclarar(T, color, 0.08), metalness: 0.3, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.95 });
+    var pintura = new T.MeshPhysicalMaterial({ color: new T.Color(color), metalness: 0.3, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.6 });
+    var pinturaClara = new T.MeshPhysicalMaterial({ color: aclarar(T, color, 0.08), metalness: 0.3, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.65 });
     var goma = new T.MeshPhysicalMaterial({ color: 0x060607, metalness: 0, roughness: 0.78, envMapIntensity: 0.5 });
     var carbono = new T.MeshPhysicalMaterial({ color: 0x15161b, metalness: 0.6, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.15 });
     var cromo = new T.MeshStandardMaterial({ color: 0x7d838c, metalness: 1, roughness: 0.22 });
