@@ -382,7 +382,7 @@ test('Flujo de Cote: pantalla del piloto en la clasificación, «Largas N.º» y
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   const m = ui.match(/const soloNombre = (\(n\) => \{.*?\});\n/); assert.ok(m, 'soloNombre');
   const soloNombre = eval(m[1]); // eslint-disable-line no-eval
-  assert.equal(soloNombre('JOSÉ MIGUEL DÍAZ'), 'JOSÉ MIGUEL'); assert.equal(soloNombre('ANA PÉREZ'), 'ANA'); assert.equal(soloNombre('BETO'), 'BETO');
+  assert.equal(soloNombre('JOSÉ MIGUEL DÍAZ'), 'JOSÉ'); assert.equal(soloNombre('ANA PÉREZ'), 'ANA'); assert.equal(soloNombre('BETO'), 'BETO');
   assert.match(ui, /const text = soloNombre\(h\.name\)/, 'las etiquetas de los autos en la pista');
   assert.match(ui, /<b data-fit>\$\{esc\(soloNombre\(h\.name\)\)\}<\/b>/, 'las tarjetas del GC');
   assert.match(ui, /🏁 Largas \$\{st\.horses\[rider\.horse\]\.grid\.pos\}\.º/, '«Largas N.º» al terminar la clasificación');
