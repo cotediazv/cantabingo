@@ -130,9 +130,9 @@ test('El Gran Premio: en la sala simulada, la persona real que pide ser piloto s
   } finally { await srv.stop(); }
 });
 
-test('El Gran Premio: lo guardado con 450 toques en 3 vueltas pasa a 750 en 5 (la misma velocidad por vuelta)', async () => {
+test('El Gran Premio: lo guardado con 450 toques en 3 vueltas pasa a 750 (y queda en 3 vueltas, Cote por Duet, 19 dic)', async () => {
   const old = await startServer({ data: { projects: {}, sessions: {}, carrera: { tb3: true, r13: true, r13b: true, r13c: true, r13d: true, r13e: true, r13f: true, r19: true, rev: 1, gen: 1, phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, results: [], cfg: { metaToques: 450, desempateToques: 450, vueltas: 3 } } } });
-  try { const c = (await old.admin.get('/api/carrera/host')).cfg; assert.equal(c.metaToques, 750); assert.equal(c.desempateToques, 750); assert.equal(c.vueltas, 5); } finally { await old.stop(); }
+  try { const c = (await old.admin.get('/api/carrera/host')).cfg; assert.equal(c.metaToques, 750); assert.equal(c.desempateToques, 750); assert.equal(c.vueltas, 3); } finally { await old.stop(); }
 });
 
 test('El Gran Premio Final en el celular: toques por segundo (no «X de 750»), pista de pie con puntos y pantalla fija', () => {
@@ -184,4 +184,10 @@ test('El Gran Premio en el celular del público: batería de la estrella a toda 
   const src = require('fs').readFileSync(require('path').join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(src, /id = 'pcr-bat'/); assert.ok(!/data-starbar/.test(src), 'sin la barrita'); assert.match(src, /data-crtrack/); assert.match(src, /\[data-tbtap\],\[data-cheer\],\[data-tap\]/); assert.match(src, /touchmove/); assert.match(src, /pcr-team/); assert.match(src, /crDown\(e\)/);
   assert.match(src, /Estrella por/); assert.match(src, /trin\(/);
+});
+
+// Cote por Duet, 19 dic: «Prefiero que sean tres vueltas»: lo guardado con 5 vueltas pasa a 3 (el largo de 750 no cambia)
+test('El Gran Premio: lo guardado con 5 vueltas pasa a 3, con el mismo largo', async () => {
+  const old = await startServer({ data: { projects: {}, sessions: {}, carrera: { tb3: true, r13: true, r13b: true, r13c: true, r13d: true, r13e: true, r13f: true, r19: true, r19b: true, rev: 1, gen: 1, phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, results: [], cfg: { metaToques: 750, desempateToques: 750, vueltas: 5 } } } });
+  try { const c = (await old.admin.get('/api/carrera/host')).cfg; assert.equal(c.vueltas, 3); assert.equal(c.metaToques, 750); } finally { await old.stop(); }
 });

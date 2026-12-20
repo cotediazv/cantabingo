@@ -44,3 +44,8 @@
 ## Aviso de KRB Kids
 
 - **Aviso de KRB Kids** en las pantallas del local (body.full; no en GC ni celulares): cada 15 min durante 12 s, «KRB Kids · Juegos para niños dentro de la plataforma», siempre centrado con la imagen (globos arriba, texto abajo) y en un lugar libre de la pantalla, sin tapar textos, QR ni videos; si no cabe, más chico (`#kids-ad` y `place()` en `app.js`).
+
+## Pantalla fija en todos los celulares (19 dic)
+
+- Cote por Duet: «Pantalla fija en todos los celulares» («ver que los celulares no se muevan porque se me seguía moviendo»).
+- En la sala (`#/jugar`) y en la sala light (`#/l/…`) la página no hace zoom (ni con dos dedos ni con doble toque), no se corre hacia el lado y no rebota; si todo cabe en la pantalla, tampoco se desplaza. Si hay más contenido abajo, se sigue pudiendo bajar. `html.cel-fija` (la pone `route()` en `app.js`; CSS al final de `styles.css`). El Gran Premio sigue con su bloqueo propio (`html.pcr-lock`) mientras se toca.

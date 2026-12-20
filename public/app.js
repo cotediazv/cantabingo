@@ -463,6 +463,16 @@ function waiting(check = activeSessions) {
   return () => clearInterval(timer);
 }
 const qr = (text) => `<img class="qr" alt="Código QR" src="/api/qr?text=${encodeURIComponent(text)}">`;
+// Cambia el contenido de una pantalla sin volver a cargar su QR: la misma imagen se pasa al dibujo nuevo. Antes, con cada
+// bolita del bingo la pantalla se dibujaba entera y el QR se iba a blanco y volvía (Cote por Duet, 19 dic: «en el bingo de
+// Kennedy el día jueves, cada vez que aparecía una bolita, el código QR se iba a blanco y volvía»)
+const setKeepQr = (el, html) => {
+  const old = {};
+  Array.prototype.forEach.call(el.querySelectorAll('img.qr'), (i) => { old[i.getAttribute('src')] = i; });
+  el.innerHTML = html;
+  Array.prototype.forEach.call(el.querySelectorAll('img.qr'), (n) => { const o = old[n.getAttribute('src')]; if (o && o !== n && n.parentNode) { n.parentNode.replaceChild(o, n); delete old[n.getAttribute('src')]; } });
+};
+window.setKeepQr = setKeepQr;
 const ended = () => { app.innerHTML = `<div class="panel"><h1>La sesión ha terminado</h1><p>El anfitrión cerró la sesión o se agotó su tiempo.</p><a class="btn primary" href="#/">Ir al inicio</a></div>`; };
 
 const EMOJIS = ('🐶 Perro,🐱 Gato,🐭 Ratón,🐰 Conejo,🦊 Zorro,🐻 Oso,🐼 Panda,🐯 Tigre,🦁 León,🐮 Vaca,🐷 Cerdo,🐸 Rana,🐵 Mono,🐔 Gallina,🐧 Pingüino,' +
@@ -2852,6 +2862,7 @@ async function route() {
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
   const screen = !arg && (name === 'gc' || name === 'obs') ? 'escena' : name;
   document.body.dataset.view = screen || 'home'; // qué vista es (el celular del público lleva el diseño nuevo: tema-celular.css)
+  document.documentElement.classList.toggle('cel-fija', screen === 'jugar' || screen === 'l'); // pantalla fija en los celulares (abajo)
   // Pantallas de los locales y GC (26 nov): si la página se abrió justo mientras la Sala se reiniciaba y no cargó el archivo
   // de esa pantalla, no se muestra el inicio ni el ingreso del moderador (eso salió en las verticales): se vuelve a cargar
   const isScreen = /^(vertical|vertical-in|pantalla|tablero|tablero-v|escena|light-gc|light-v|karaoke-v)$/.test(screen || '');
@@ -2869,6 +2880,28 @@ async function route() {
   }
 }
 window.addEventListener('hashchange', route);
+// Pantalla fija en todos los celulares (Cote por Duet, 19 dic: «Pantalla fija en todos los celulares»; «ver que los celulares
+// no se muevan porque se me seguía moviendo»): en la sala (#/jugar) y en la sala light (#/l/…) la página no hace zoom (ni con
+// dos dedos ni con doble toque), no se corre hacia el lado y no rebota; si todo cabe en la pantalla, tampoco se desplaza.
+// Si hay más abajo (la transmisión, una lista larga), se sigue pudiendo bajar. CSS: html.cel-fija en styles.css.
+(() => {
+  const on = () => document.documentElement.classList.contains('cel-fija');
+  const scrollable = (el) => {
+    for (let n = el; n && n.nodeType === 1 && n !== document.body && n !== document.documentElement; n = n.parentNode) {
+      if (n.scrollHeight > n.clientHeight + 1) { const oy = getComputedStyle(n).overflowY; if (oy === 'auto' || oy === 'scroll') return true; }
+      if (n.scrollWidth > n.clientWidth + 1) { const ox = getComputedStyle(n).overflowX; if (ox === 'auto' || ox === 'scroll') return true; }
+    }
+    const d = document.scrollingElement || document.documentElement;
+    return d.scrollHeight > window.innerHeight + 2;
+  };
+  document.addEventListener('touchmove', (e) => {
+    if (!on() || !e.cancelable) return;
+    if (e.touches && e.touches.length > 1) { e.preventDefault(); return; } // sin zoom con dos dedos
+    if (!scrollable(e.target)) e.preventDefault(); // todo cabe: la pantalla no se mueve
+  }, { passive: false });
+  ['gesturestart', 'gesturechange'].forEach((t) => document.addEventListener(t, (e) => { if (on()) e.preventDefault(); }, { passive: false })); // iPhone: sin zoom
+  window.addEventListener('scroll', () => { if (on() && window.scrollX) window.scrollTo(0, window.scrollY); }, { passive: true }); // nunca corrida hacia el lado
+})();
 // Arranca cuando ya cargaron los archivos de todos los juegos
 window.addEventListener('DOMContentLoaded', route);
 
