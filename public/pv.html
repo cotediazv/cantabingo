@@ -450,6 +450,15 @@
   var PUB = '';
   function origin() { return PUB || (location.protocol + '//' + location.host); }
   function qrImg(url) { return '<img alt="Código QR" src="/api/qr?text=' + encodeURIComponent(url) + '">'; }
+  // Cambia la pantalla sin volver a cargar el QR (con cada bolita del bingo se iba a blanco y volvía; Cote por Duet, 19 dic)
+  function putKeepQr(el, html) {
+    var old = {}; var a = el.getElementsByTagName('img'); var i;
+    for (i = 0; i < a.length; i++) { var src = a[i].getAttribute('src') || ''; if (src.indexOf('/api/qr?') === 0) old[src] = a[i]; }
+    el.innerHTML = html;
+    var b = el.getElementsByTagName('img'); var nu = [];
+    for (i = 0; i < b.length; i++) nu.push(b[i]);
+    for (i = 0; i < nu.length; i++) { var s2 = nu[i].getAttribute('src') || ''; var o = old[s2]; if (o && o !== nu[i] && nu[i].parentNode) { nu[i].parentNode.replaceChild(o, nu[i]); delete old[s2]; } }
+  }
   function clock(ms) { var s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
   function cap(t) { return String(t || '').toLowerCase().replace(/(^|[\s:(«"\-])([a-záéíóúñü])/g, function (m, a, b) { return a + b.toUpperCase(); }).replace(/\b(Tributo|Doble) (A|De) /g, function (m, a, b) { return a + ' ' + b.toLowerCase() + ' '; }); }
   var DAYS = { LUNES: 'Lunes', MARTES: 'Martes', MIERCOLES: 'Miércoles', 'MIÉRCOLES': 'Miércoles', JUEVES: 'Jueves', VIERNES: 'Viernes', SABADO: 'Sábado', 'SÁBADO': 'Sábado', DOMINGO: 'Domingo' };
@@ -886,7 +895,7 @@
         if (drawn.length > 1) { o += '<div class="abs prev">'; for (var k = drawn.length - 2; k >= 0 && k >= drawn.length - 7; k--) o += '<span>' + h(drawn[k]) + '</span>'; o += '</div>'; }
         o += '<div class="abs b-fig" style="top:58.5rem"><div class="mid fit">Figura: ' + h(fig) + '</div><div class="g-sub">' + drawn.length + ' de ' + (st.values || 75) + '</div></div>' + qrFoot();
       }
-      view.innerHTML = o;
+      putKeepQr(view, o);
       fitAll();
     }
     // La figura del bingo en grande unos segundos al elegirla (pedido de Cote, 24 nov: «en todos los dispositivos»)

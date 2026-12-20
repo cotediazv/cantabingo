@@ -125,7 +125,7 @@
         return;
       }
       bigShown = false;
-      $('#gc').innerHTML = `
+      setKeepQr($('#gc'), `
         <header class="gc-top"><b class="gc-title">${esc(bingoName(st.name, st.theme))}</b>${st.gc.top ? `<span class="gc-sub">${esc(st.gc.top)}</span>` : ''}</header>
         <div class="gc-bunting">${bunting}</div>
         <div class="gc-people"><span class="t2-emo">👥</span> <b>${st.players}</b> ${st.players === 1 ? 'participante' : 'participantes'}</div>
@@ -139,7 +139,7 @@
         <div class="gc-figure${/^figura\b/i.test(PATTERNS.byId[id].name) ? ' fig-sola' : ''}">
           <div class="gc-grid">${figure}</div>
           <b class="${PATTERNS.byId[id].name.length > 10 ? 'long' : ''}">${esc(PATTERNS.byId[id].name)}</b>
-        </div>`;
+        </div>`); // sin volver a cargar el QR (no se va a blanco con cada bolita)
       // La frase de la franja de arriba se achica hasta caber completa (pedido de Cote: que no se corte con «…»)
       // El título también (ej. «El Bingo de Mercado Kennedy»), antes que la frase, que usa el espacio que él deja
       fitTop();

@@ -4864,3 +4864,9 @@ html.pcr-busy #kids-slot, html.pcr-busy #kids-ad, html.pcr-busy .kids-entry { di
 .gp-enter small { font-size: 15px; line-height: 1.35; opacity: .85; max-width: 420px; }
 .gp-drive.gp-fs .gp-enter { display: none; }
 .gp-drive:not(.gp-fs) .gp-hud, .gp-drive:not(.gp-fs) .gp-cd { display: none; }
+
+/* Pantalla fija en todos los celulares (Cote por Duet, 19 dic: «Pantalla fija en todos los celulares»): sin zoom, sin correrse
+   hacia el lado y sin rebote, en la sala (#/jugar) y en la sala light (#/l/…). Se sigue pudiendo bajar si hay más contenido.
+   La clase la pone route() en app.js; el bloqueo de los gestos va al final de app.js. */
+html.cel-fija, html.cel-fija body { overscroll-behavior: none; overflow-x: hidden; max-width: 100%; }
+html.cel-fija body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
