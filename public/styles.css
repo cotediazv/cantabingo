@@ -4950,3 +4950,47 @@ body.cr-on #cr .cr-rpod { padding-bottom: calc(var(--cr-ib, 0px) + 9vh); }
 /* Grand Prix: entre carreras la pista sale y queda el GC; vuelve con «Pista en pantalla» (decisión 8 de Cote, 20 dic) */
 #cr.cr-nopista > .cr-bg, #cr.cr-nopista > .cr-fx, #crg.cr-nopista > .cr-bg, #crg.cr-nopista > .cr-fx { opacity: 0; transition: opacity .6s; }
 #cr > .cr-bg, #cr > .cr-fx, #crg > .cr-bg, #crg > .cr-fx { transition: opacity .6s; }
+
+/* Grand Prix: GC con el diseño que aprobó Cote (escenas 1, 2 y 8 de su página, 20 dic). Sin pista; rótulos abajo y la cara del animador libre */
+.gps1, .gps1-qr, .gps2, .gps2-qrt, .gps2-row { position: fixed; z-index: 6; color: #fff; }
+.gps-flag { display: inline-block; width: 1.35em; height: .62em; margin-left: .25em; vertical-align: .08em; background: repeating-conic-gradient(#fff 0 25%, transparent 0 50%) 0 0 / .31em .31em; transform: skewX(-12deg); }
+.gps1 { left: 3.4vh; bottom: 3.4vh; max-width: 62vw; animation: gpsUp .5s ease-out .15s both; }
+.gps-k { margin: 0 0 .6vh; font-family: var(--t-mono, monospace); font-size: 1.6vh; letter-spacing: .18em; text-transform: uppercase; color: #f4bf5a; }
+.gps-k::before { content: ''; display: inline-block; width: 2.4vh; height: 2px; margin-right: .8vh; vertical-align: middle; background: #f4bf5a; }
+.gps-t { display: block; font-family: var(--t-disp, 'Big Shoulders Display', sans-serif); font-weight: 900; font-size: 18.5vh; line-height: .86; text-transform: uppercase; letter-spacing: -.01em; text-shadow: 0 .4vh 2vh rgba(0,0,0,.55); }
+.gps1 > span { display: block; margin-top: 1.6vh; font-size: 2.2vh; text-shadow: 0 .2vh .8vh rgba(0,0,0,.7); }
+.gps1-qr { right: 3.4vh; bottom: 3.4vh; display: flex; align-items: center; gap: 1.4vh; padding: 1.2vh 1.6vh 1.2vh 1.2vh; background: rgba(12,10,18,.86); border-right: .5vh solid #e0242f; animation: gpsIn .4s ease-out .3s both; }
+.gps1-qr svg, .gps1-qr img, .gps1-qr canvas { width: 18.5vh !important; height: 18.5vh !important; background: #fff; padding: .6vh; box-sizing: border-box; }
+.gps1-qr p { margin: 0; max-width: 17vh; }
+.gps1-qr p b { display: block; font-size: 2vh; line-height: 1.2; }
+.gps1-qr p small { display: block; margin-top: 1vh; font-size: 1.4vh; opacity: .85; }
+.gps2 { left: 2.6vh; top: 2.6vh; display: flex; align-items: stretch; gap: 1.2vh; animation: gpsIn .4s ease-out both; }
+.gps2 svg, .gps2 img, .gps2 canvas { width: 9.5vh !important; height: 9.5vh !important; background: #fff; padding: .4vh; box-sizing: border-box; }
+.gps2-t { display: flex; flex-direction: column; justify-content: center; padding: 0 2vh; background: rgba(12,10,18,.86); border-left: .5vh solid #e0242f; }
+.gps2-t b { font-family: var(--t-disp, 'Big Shoulders Display', sans-serif); font-weight: 900; font-size: 5.4vh; line-height: .9; text-transform: uppercase; }
+.gps2-t small { margin-top: .6vh; font-family: var(--t-mono, monospace); font-size: 1.3vh; letter-spacing: .16em; text-transform: uppercase; color: #f4bf5a; }
+.gps2-n { margin: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 2vh; background: rgba(12,10,18,.86); }
+.gps2-n b { font-family: var(--t-disp, 'Big Shoulders Display', sans-serif); font-size: 4.6vh; line-height: .9; }
+.gps2-n small { font-family: var(--t-mono, monospace); font-size: 1.1vh; letter-spacing: .14em; text-transform: uppercase; }
+.gps2-n small::before { content: '● '; color: #e0242f; }
+.gps2-qrt { left: 2.6vh; top: 12.8vh; margin: 0; max-width: 12vh; font-size: 1.15vh; line-height: 1.25; text-shadow: 0 .2vh .6vh rgba(0,0,0,.8); }
+.gps2-row { left: 2.6vh; right: 2.6vh; bottom: 2.6vh; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1vh; }
+.gps2-c { min-width: 0; padding: 1vh 1.2vh 1.1vh; background: linear-gradient(180deg, rgba(12,10,18,.78), rgba(12,10,18,.92)); border-top: .45vh solid var(--c); animation: gpsUp .35s ease-out both; }
+.gps2-c:nth-child(2) { animation-delay: .08s; } .gps2-c:nth-child(3) { animation-delay: .16s; } .gps2-c:nth-child(4) { animation-delay: .24s; } .gps2-c:nth-child(5) { animation-delay: .32s; }
+.gps2-c > small { display: block; font-family: var(--t-mono, monospace); font-size: 1.1vh; letter-spacing: .14em; text-transform: uppercase; color: var(--c); filter: brightness(1.35); }
+.gps2-c > b { display: block; margin-top: .3vh; font-family: var(--t-disp, 'Big Shoulders Display', sans-serif); font-weight: 900; font-size: 3.4vh; line-height: 1; text-transform: uppercase; white-space: nowrap; }
+.gps2-c > span { display: block; margin-top: .5vh; font-size: 1.35vh; }
+.gps2-bat { display: block; height: .9vh; margin-top: .6vh; background: rgba(255,255,255,.14); }
+.gps2-bat > i { display: block; height: 100%; background: var(--c); transition: width .3s; }
+#crg .crg-low .gps8 { position: fixed; left: 2.6vh; bottom: 3vh; width: 60vw; display: flex; align-items: center; gap: 2.4vh; padding: 1.6vh 2.6vh; text-align: left; color: #fff; background: linear-gradient(90deg, rgba(12,10,18,.95), rgba(12,10,18,.8)); border-top: .45vh solid #f4bf5a; border-radius: 0; box-shadow: none; animation: gpsUp .4s ease-out .3s both; }
+.gps8-cup { font-style: normal; font-size: 7vh; line-height: 1; }
+.gps8 > div { min-width: 0; flex: 1; }
+.gps8 small { display: block; font-family: var(--t-mono, monospace); font-size: 1.3vh; letter-spacing: .16em; text-transform: uppercase; color: #f4bf5a; }
+.gps8 b { display: block; font-family: var(--t-disp, 'Big Shoulders Display', sans-serif); font-weight: 900; font-size: 10.9vh; line-height: .95; text-transform: uppercase; white-space: nowrap; }
+.gps8 span { display: block; font-size: 1.6vh; white-space: nowrap; }
+.gps8 span em { font-style: normal; font-weight: 800; color: #f4bf5a; }
+@keyframes gpsUp { from { opacity: 0; transform: translateY(3vh); } to { opacity: 1; transform: none; } }
+@keyframes gpsIn { from { opacity: 0; transform: translateX(3vh); } to { opacity: 1; transform: none; } }
+.pcr-cq .pcr-tap { width: 100%; }
+/* Grand Prix: el resultado entra por pasos, como en TV (Code 0 por Cote, 20 dic): 3.º, 2.º, 1.º, después el 4.º y al final el que queda fuera */
+.gpr ol li, #crg .gpf:not(.bat) .gpf-c { animation: gpsUp .5s ease-out both; animation-delay: calc(var(--d, 0) * 1.4s + .3s); }
