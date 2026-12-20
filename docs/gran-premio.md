@@ -28,6 +28,16 @@ Pedidos de Cote por Duet (20 dic, después de probar la sala simulada de Frida):
 - **Champán**: «🍾 Champán: fuegos artificiales, serpentinas y chaya» en el panel y en `/cc`, en el podio de cada carrera y en el final, en todos los modos (`action: 'fuegos'` en `result` y `done`).
 - **Carrera 2 de Cote** (telemetría): el servidor contó bien; el celular del Rojo dejó de sumar toques los últimos 5 s cuando iba 1.º. Desde ahora el piloto cuenta en toda la pantalla aunque se suelte la pantalla fija, la pantalla fija no se suelta por un redibujo, la telemetría guarda los toques no contados y por qué (`dr`), y la tele no adelanta un auto más de 1 s sin noticias ni lo dibuja cruzando la meta antes de que llegue.
 
+## Grand Prix: grilla en dos filas, clasificación por batería y empate en la meta (20 dic, rama `code0/gp-servidor`, sin publicar)
+
+Lista de Cote (20 dic, punto 5): «Hagamos una clasificación, pero la clasificación es quién llena más rápido una batería»; «Y de esa manera le mostramos cómo el público después va a ayudar. A llenar las baterías»; «vamos a hacerlos largar de- en dos líneas, como es en la Fórmula 1». Punto 7: «que gane la foto».
+
+- **Grilla en dos filas** (`gridSet()` en `carrera.js`): en el Grand Prix, desde «open», cada piloto tiene `horses[i].grid = { pos, fila, adv, lat }`: la pole (pos 1) por dentro (`lat` -0,4) y adelante; el 2.º por fuera (+0,4) medio puesto atrás; y así, alternando, cada uno `largadaToques`/2 detrás del anterior. 1.ª carrera: por número de auto, o por la clasificación si se corrió; desde la 2.ª, por el orden de llegada (como El Gran Premio). En la carrera el auto parte en su fila (`lat`) hasta que su celular mande el suyo.
+- **Clasificación** (solo antes de la 1.ª carrera, en la preparación): el panel larga con la acción `clasif` (después de la cuenta regresiva); el público de cada equipo toca y llena la batería de su piloto con la misma cuenta que en la carrera (`barraToques`, `gpBatCarga`). El orden en que se llenan da la grilla. Termina sola cuando se llenan todas o con `clasifstop` (los que faltan, por cuánto llenaron). «go» espera que termine. Estado: `clas = { start, live, done, c, at, order }`. Respuesta de `/api/carrera/tap` en la clasificación: `{ clas: true, horse, c, pos }`.
+- **Empate en la meta** (punto 7): si dos autos cruzan en la misma revisión (mismo tick de 250 ms), va primero el que pasó más allá (`cruzan()`, los dos modos).
+- La estructura sigue igual que El Gran Premio (mismas carreras; desempate del público con carreras de máximo 8).
+- Pruebas: `test/api/gp-lista.test.js` (el detalle de los campos está al inicio del archivo).
+
 ## Grand Prix: pista de verdad, competencia, batería del público y final de cada carrera (20 dic, rama `claude/gp-pista`, sin publicar)
 
 Pedidos de Cote (por Duet y por Code 0, 20 dic): «que de verdad se compita y no gane quien no mueve el teléfono», «lo que se está viendo desde arriba realmente sea lo que está pasando abajo», «No alcanza a cargar el público», «yo lo haría que los autos anduvieran al 70% de la velocidad y cuando le llega una batería, anda más rápido», «yo pedí que fuera inmediato y durara 2 segundos», «pasamos a quién dio más baterías… el equipo que dio más batería 200 puntos, el segundo 100 puntos».
