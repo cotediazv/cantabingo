@@ -1813,6 +1813,7 @@ setTimeout(autoSala, 5e3);
 
 app.get('/api/qr', async (req, res) => {
   try {
+    res.set('Cache-Control', 'public, max-age=86400'); // el mismo texto da siempre el mismo QR: las pantallas no lo vuelven a pedir
     res.type('image/svg+xml').send(await QRCode.toString(String(req.query.text || '').slice(0, 500), { type: 'svg', margin: 1 }));
   } catch { fail(res, 400, 'Texto no válido'); }
 });

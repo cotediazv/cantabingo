@@ -68,7 +68,7 @@
         return `<div class="fb-row"><b>${esc(st.headers[c])}</b>${cells}</div>`;
       }).join('');
       const previous = st.drawn.slice(-6, -1).reverse().map((v) => ballHTML(st, v, 'fbprev')).join('');
-      $('#fb').innerHTML = `
+      setKeepQr($('#fb'), `
         <header class="fb-top">
           <b class="fb-title">${esc(bingoName(st.name, st.theme))}</b>
           <span class="fb-pill"><span class="t2-emo">👥</span> <b>${st.players}</b> ${st.players === 1 ? 'participante' : 'participantes'}</span>
@@ -83,7 +83,7 @@
         <aside class="fb-side">
           <div class="fb-figure${/^figura\b/i.test(PATTERNS.byId[id].name) ? ' fig-sola' : ''}"><span>Figura</span><div class="gc-grid">${figure}</div><b>${esc(PATTERNS.byId[id].name)}</b></div>
           <div class="fb-qr">${qr(joinUrl())}<span>Escanea el código QR con tu celular y juega</span></div>
-        </aside>`;
+        </aside>`); // sin volver a cargar el QR (no se va a blanco con cada bolita)
       // El título entero (ej. «El Bingo de Mercado Kennedy»): si no cabe se achica la letra, nunca se corta con «…»
       fitTitle(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitle);
       if (!inPlay) { inPlay = true; $('#fb').classList.add('t2-entra'); }
