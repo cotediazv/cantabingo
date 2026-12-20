@@ -39,3 +39,9 @@ Continuación (Cote, 06:08): «Luego se acaba la carrera, sale la pista, nuevame
 → La tele muestra la cámara a bordo (onboard) del momento más emocionante: una pelea por un puesto, un adelantamiento o el turbo. Cote: «Por lo menos eso fue lo que pedí» y «el onboard se tiene que ver igual al onboard que está viendo el piloto». Entra hoy, con la misma vista que el celular del piloto.
 
 Cote (08:25 UTC): «Ya, dejémoslo sin onboard». → El punto 12 queda FUERA: no hay onboard en la tele.
+
+## Punto 13 · Estrellas y puntajes (Cote, 20 dic 09:02 UTC, en el chat de Code 0)
+
+«Le da un 30% de potencia más por 2 segundos cada estrella. Y al final de la carrera, después de mostrar el primer, segundo, tercer, cuarto lugar y quinto lugar eliminado, tiene que, bueno, también tiene que mostrar los puntajes del primer, segundo, tercer lugar. Y luego mostrar qué equipo envió más estrellas y por ende ganó 200 puntos. Y el segundo equipo que pide más estrellas ganó 100 puntos.»
+
+Además, sobre la batería de la clasificación: «El público en su celular es una batería» y «Y eso ya estaba hecho» (se reúsa la batería del público que ya existe).
