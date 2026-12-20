@@ -233,7 +233,8 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     if (assignOne(s, token, pl.name, countsOf(s)) != null) { s.rev = (s.rev || 0) + 1; save(); }
   };
   // Cada 3 s, los que se conectaron y todavía no leen el juego (para que «Lo apoyan N» no quede en 0); sin avisar a todos
-  const sweep = setInterval(() => { const s = db.carrera; if (s && s.team && canAssign(s) && assignAll(s)) { s.rev = (s.rev || 0) + 1; save(); } }, 3000);
+  const sweep = setInterval(() => { const s = db.carrera; if (s && s.clas && !s.clas.done && s.phase === 'bets' && Date.now() >= s.clas.end + 500) clasTick(); // respaldo: la clasificación se cierra sola aunque el temporizador se haya perdido (Cote, 20 dic: no terminó al minuto)
+    if (s && s.team && canAssign(s) && assignAll(s)) { s.rev = (s.rev || 0) + 1; save(); } }, 3000);
   if (sweep.unref) sweep.unref();
 
   // ---------- La carrera ----------
