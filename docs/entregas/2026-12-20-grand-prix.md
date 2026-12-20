@@ -12,5 +12,7 @@ Una sola publicación, y solo después del «dique 4 pasa» de Code 0.
 | 5 | Cuatro carriles en vez de cinco; cada auto un poco más angosto que su carril | | | | | | |
 | 6 | Los expertos del consejo responden por el juego completo: tele, celular del piloto, celular del público, OBS, panel y sonido | | | | | | |
 | 7 | «Que gane la foto»: gana el orden en que los autos cruzan la meta en pantalla; los toques atrasados no cambian nada (vale también para El Gran Premio) | | | | | | |
+| 8 | Vista a bordo en el celular: «Está buena la vista. Pero el halo no es necesario» → sacar el halo y dejar la vista igual | | | | | | |
+| 9 | «No se mueve mi auto», «No toma ningún control de mi teléfono», «No tuve tiempo ni entrar»: el volante solo se enciende al tocar «Entrar» (el iPhone pide permiso). Corregir el texto falso «El auto acelera solo» (hay que acostarlo para acelerar); aviso grande para encender el volante, también en plena carrera; el panel avisa «volante apagado» de cada piloto antes de largar | | | | | | |
 
 Cómo llenarla (regla de los diques, `docs/trabajo-con-cote.md`): quien lo hace marca «hecho» con la prueba (captura, prueba automática o enlace); otro agente lo verifica contra esta misma lista; el consejo, una sola vez al final; Code 0 confirma y recién ahí se publica. Lo que no se alcance o le toque decidir a Cote se marca «decide Cote», con la razón.
