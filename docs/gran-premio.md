@@ -10,10 +10,11 @@ Cote (por Duet): «Quise soltar un poco y para que se acercaran un poco los de a
 - La tele nunca dibuja un auto en la meta antes de que el servidor diga que llegó. Si va adelante, frena de a poco (sin parar en seco). Cerca de la meta (últimos 30 toques) va a lo más 2 toques adelante; en el resto, 0,3 s de holgura para que no ande a tirones (`frame` en `public/carrera-ui.js`). Medido: a lo más unos 3 toques de diferencia con el servidor. Con avisos cada 250 ms la velocidad dibujada queda tan pareja como antes.
 - Orden en carrera: los que ya cruzaron la meta van por orden de llegada; los demás, por distancia (`byPos`; el servidor manda `fin` de cada auto). Antes la tarjeta podía decir «1.º» a uno y el letrero al otro.
 - Si dos autos cruzan la meta en la misma revisión del servidor, va primero el que pasó más allá (`checkEnd` en `carrera.js`). Antes ganaba el equipo de número más bajo. Prueba en `test/api/carrera-meta.test.js`.
-- El relato anuncia cada vuelta: «Vuelta 2 de 3: Equipo Celeste adelante, lo sigue Equipo Amarillo». Antes quedaba «¡Largan en el orden en que llegaron!» hasta la última vuelta.
-- «Estrella por <nombre>» va en la parte de abajo de la tarjeta (2,5 s). Así se siguen viendo el equipo, el puesto y el nombre del piloto en la tele y en el GC.
+- El relato anuncia cada vuelta: «¡Equipo Celeste adelante! Lo sigue Equipo Amarillo» (sin «Vuelta N de M», que ya está en el encabezado). Antes quedaba «¡Largan en el orden en que llegaron!» hasta la última vuelta. En el GC el relato va en hasta 2 líneas, más grande (`data-lines` en `fitLine`).
+- «Estrella por <nombre>» va en la parte de abajo de la tarjeta (2,5 s), en un espacio que la tarjeta guarda durante la carrera (clase `stv`): no tapa el equipo, el puesto, el piloto, los toques por segundo, «Lo apoyan» ni la potencia del público, en la tele y en el GC. Fuera de la tarjeta no se puede: la esquina cortada la recorta.
+- El celular del público dice su lugar con el mismo orden de llegada (`byPos`): si dos equipos ya cruzaron, el segundo no lee «1.º».
 - Celular del público: si no mandó estrellas pero su equipo fue el que más mandó, dice «Tu equipo fue el que mandó más estrellas: +200 puntos para cada persona del equipo» (antes, «Mandaste 0 estrellas…»). En las tarjetas: «+200 al equipo por más estrellas».
-- La lámina «Así se juega» va sola en la presentación, sin las tarjetas de los equipos debajo, para que se lea de lejos (antes quedaba en unos 5 px).
+- La lámina «Así se juega» va sola en la presentación, sin las tarjetas de los equipos debajo, para que se lea de lejos (antes quedaba en unos 5 px; ahora unos 15 px en 1920x1080). Si sobra espacio, la letra se agranda. Con el texto exacto aprobado por Cote, entre el título, el QR y los logos no cabe más grande: decide Cote si se acorta o se mueve algo.
 
 ## Modo clásico (de toques): las 7 fallas de Cote y el champán (20 dic, publicado)
 

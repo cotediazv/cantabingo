@@ -4924,3 +4924,13 @@ body.cr-on #cr .cr-rpod { padding-bottom: calc(var(--cr-ib, 0px) + 9vh); }
    puesto y el nombre del piloto (consejo, 20 dic: en el GC tapaba a «GONZALO CASTRO SEPÚLVEDA», y en la tele el equipo y el
    puesto). Fuera de la tarjeta no se puede: la esquina cortada de la tarjeta la recorta. Dura 2,5 s. */
 .cr-rc .cr-star { top: auto; bottom: 0; }
+/* En carrera, la tarjeta guarda abajo el alto de la franja «Estrella por <nombre>»: así no tapa los toques por segundo,
+   «Lo apoyan» ni la potencia del público (consejo, 20 dic). Solo en pantallas horizontales (tele y GC). */
+@media (orientation: landscape) {
+  #cr .cr-rc.stv, #crg .cr-rc.stv { padding-bottom: 5.4vh; }
+  #cr .cr-rc.stv .cr-star, #crg .cr-rc.stv .cr-star { height: 4.9vh; padding: .35vh .5vw; overflow: hidden; }
+  #cr .cr-rc.stv .cr-star small, #crg .cr-rc.stv .cr-star small { font-size: 1.4vh; line-height: 1.15; }
+  #cr .cr-rc.stv .cr-star b, #crg .cr-rc.stv .cr-star b { font-size: 2.2vh; line-height: 1.2; }
+}
+/* El relato del GC en hasta 2 líneas, más grande (consejo, 20 dic: en una sola línea quedaba ilegible); `fitLine` lo achica si no cabe */
+#crg .crg-top .crg-say { white-space: normal; overflow: visible; font-size: 2.6vh; line-height: 1.05; }

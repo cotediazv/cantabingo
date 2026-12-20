@@ -999,7 +999,7 @@
         <span class="cr-meter gold"><i data-barrabar="${h.horse}" style="width:${Math.min(100, potPct(h))}%"></i></span>`;
     } else if ((st.phase === 'bets' || st.phase === 'lobby') && !h.out) body = `<p class="cr-pool"><span>lo apoyan</span><b>${nf(h.nb)}</b></p>`; // Cote: «Piloto N°1 · lo apoyan 35» (desde el 13 dic, los equipos los reparte la Sala apenas hay pilotos)
     else if (rk && !h.out && (st.phase === 'result' || st.phase === 'done')) { const o = st.last && st.last.order[rk - 1]; body = `<p class="cr-pool"><b>${won ? '¡Ganó!' : `${rk}.º lugar`}</b>${o && o.pts ? `<span>+${nf(o.pts)} puntos</span>` : ''}</p>`; }
-    return `<div class="cr-rc ${h.out ? 'out' : ''} ${last ? 'last' : ''} ${won ? 'won' : ''} ${h.turbo ? 'turbo' : ''}" style="--c:${h.color}" data-card="${h.horse}">
+    return `<div class="cr-rc${run && !h.out ? ' stv' : ''} ${h.out ? 'out' : ''} ${last ? 'last' : ''} ${won ? 'won' : ''} ${h.turbo ? 'turbo' : ''}" style="--c:${h.color}" data-card="${h.horse}">
       <div class="cr-rc-top"><b>${esc(h.hname)}</b>${!h.out && run ? `<i class="cr-lapc" data-lapc="${h.horse}">${carLap(st, h)}</i>` : ''}${rk && !h.out && run ? `<i class="cr-pos" data-pos="${h.horse}">${rk}.º</i>` : ''}${tag}</div>
       <p class="cr-rc-name">${esc(h.name)}${small ? '' : window.placeTag(h.place, 'cr-place')}</p>${body}${run && !h.out ? `<em class="cr-star ${h.starBy ? 'on' : ''}" data-star="${h.horse}">${h.starBy ? `<small>⭐ Estrella por</small><b>${esc(h.starBy)}</b>` : ''}</em>` : ''}</div>`;
   };
@@ -1092,6 +1092,8 @@
   const fitHow = (inf) => {
     const m = inf.querySelector('.cr-mid'); const w = m && m.querySelector('.cr-how'); if (!w) return;
     const lis = w.querySelectorAll('li, small, .cr-premio'); lis.forEach((li) => { li.style.fontSize = ''; });
+    // primero se agranda (consejo, 20 dic: sola en la presentación sobraba un tercio del recuadro) y después se achica hasta caber
+    if (lis.length && !m.querySelector('.cr-riders') && m.scrollHeight <= m.clientHeight + 1) { const f0 = [...lis].map((li) => parseFloat(getComputedStyle(li).fontSize)); const set = (k) => lis.forEach((li, j) => { li.style.fontSize = `${f0[j] * k}px`; }); let k = 1; for (const t of [1.5, 1.4, 1.3, 1.2, 1.1]) { set(t); if (m.scrollHeight <= m.clientHeight + 1) { k = t; break; } } set(k); }
     for (let i = 0; i < 12 && m.scrollHeight > m.clientHeight + 1; i += 1) {
       const k = Math.max(0.8, m.clientHeight / m.scrollHeight);
       lis.forEach((li) => { li.style.fontSize = `${Math.max(Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.012), parseFloat(getComputedStyle(li).fontSize) * k * 0.98)}px`; });
@@ -1239,11 +1241,11 @@
     const M = st.meta || 400; const nv = Math.max(1, Math.round((st.cfg && st.cfg.vueltas) || 1));
     const going = st.run && !st.run.fin && snow() >= st.run.start;
     const dt = going ? Math.max(0, Math.min(3, (Date.now() - crSeen.at) / 1000)) : 0;
-    const cars = st.horses.filter((h) => !h.out).map((h) => ({ horse: h.horse, color: h.color, d: Math.min(M, (h.d || 0) + Math.max(0, h.v || 0) * dt) }));
+    const cars = st.horses.filter((h) => !h.out).map((h) => ({ horse: h.horse, color: h.color, fin: h.fin || 0, d: Math.min(M, (h.d || 0) + Math.max(0, h.v || 0) * dt) }));
     const dot = (x, me) => { const f = ((x.d / M) * nv) % 1; const p = path.getPointAtLength(((1 - f) % 1) * len); return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${me ? 10 : 6}" fill="${x.color}"${me ? ' stroke="#fff" stroke-width="3.5"' : ''}/>`; };
     g.innerHTML = cars.filter((x) => x.horse !== mine).map((x) => dot(x, false)).join('') + cars.filter((x) => x.horse === mine).map((x) => dot(x, true)).join('');
     const me = cars.find((x) => x.horse === mine); const pe = box.querySelector('[data-crpos]');
-    if (me && pe) { const pos = cars.filter((x) => x.d > me.d).length + 1; const lap = Math.min(nv, Math.floor((me.d / M) * nv) + 1); const txt = `Tu equipo va ${pos}.º de ${cars.length} · vuelta ${lap} de ${nv}`; if (pe.textContent !== txt) pe.textContent = txt; }
+    if (me && pe) { const pos = cars.filter((x) => x !== me && byPos(x, me) < 0).length + 1; /* los que ya cruzaron, por orden de llegada (dique 2, 20 dic) */ const lap = Math.min(nv, Math.floor((me.d / M) * nv) + 1); const txt = `Tu equipo va ${pos}.º de ${cars.length} · vuelta ${lap} de ${nv}`; if (pe.textContent !== txt) pe.textContent = txt; }
   };
   // Todos los que corren el desempate, no solo los 10 primeros (Cote, 19 dic: corría desde su celular y no se veía en la lista del panel)
   const tbAllList = (st) => {
@@ -1768,6 +1770,11 @@
   // una línea: si no cabe, se achica la letra (los nombres nunca se cortan)
   const fitLine = (el) => {
     el.style.fontSize = '';
+    if (el.dataset.lines) { // en 2 líneas como máximo: se achica hasta caber (el relato del GC; consejo, 20 dic: en una línea quedaba diminuto)
+      const n = Number(el.dataset.lines) || 2;
+      for (let i = 0; i < 14; i += 1) { const fs = parseFloat(getComputedStyle(el).fontSize); const lh = parseFloat(getComputedStyle(el).lineHeight) || fs * 1.05; if (el.scrollHeight <= lh * n + 2 || fs <= 12) break; el.style.fontSize = `${Math.max(12, fs * 0.92)}px`; }
+      return;
+    }
     if (el.clientWidth < 10 || el.scrollWidth <= el.clientWidth + 1) return;
     const fs = parseFloat(getComputedStyle(el).fontSize);
     el.style.fontSize = `${Math.max(7, Math.floor(fs * (el.clientWidth / el.scrollWidth)))}px`;
@@ -1831,7 +1838,7 @@
       else if (st.phase === 'lobby' && !st.horses.length) banner = '<div class="crg-ban"><small>Prepárate</small><b>Escanea el QR: elige a qué piloto apoyas y suma puntos</b><span>5 pilotos · gana el primero que llega a la meta · el último queda fuera</span></div>';
       const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
       const top = `<div class="crg-top"><div class="crg-tag"><b>${nm()}</b><small>${st.race ? esc(raceName(st)) : 'Nuevo juego'}${st.phase === 'race' ? ` · <span data-lap>${esc(lapTxt(st))}</span>` : ''}</small></div>
-        <p class="crg-say" data-say data-fit>${esc(sayOf(st))}</p>${st.horses.length && st.phase !== 'done' ? `<p class="crg-pot"><b data-pot>${nf(peopleOf(st))}</b> apoyando${left != null ? ` · <span data-crclock>${mmss(left)}</span>` : ''}</p>` : ''}</div>`;
+        <p class="crg-say" data-say data-fit data-lines="2">${esc(sayOf(st))}</p>${st.horses.length && st.phase !== 'done' ? `<p class="crg-pot"><b data-pot>${nf(peopleOf(st))}</b> apoyando${left != null ? ` · <span data-crclock>${mmss(left)}</span>` : ''}</p>` : ''}</div>`;
       const alive = st.horses.filter((h) => !h.out); // el eliminado ya no sale
       const cards = alive.length && st.phase !== 'done' ? `<div class="cr-riders n${alive.length}">${alive.map((h) => cardHTML(st, h, rk[h.horse], true)).join('')}</div>` : '';
       const html = `${top}${qrBox()}${banner}${cards}`;

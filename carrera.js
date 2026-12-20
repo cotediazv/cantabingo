@@ -408,7 +408,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     // Cada vuelta nueva del que va primero se anuncia (consejo, 20 dic: el titular quedaba en «¡Largan…!» hasta la última vuelta)
     const lapN = Math.min(laps, Math.floor(st[0].d / (meta / laps)) + 1);
     if (laps > 1 && lapN > 1 && lapN < laps && (run.sayLap || 1) < lapN && sinceSay > 1500) {
-      run.sayLap = lapN; say(s, `Vuelta ${lapN} de ${laps}: ${HORSES[lead].name} adelante${st[1] ? `, lo sigue ${HORSES[st[1].r.horse].name}` : ''}`, now); return;
+      run.sayLap = lapN; say(s, `¡${HORSES[lead].name} adelante!${st[1] ? ` Lo sigue ${HORSES[st[1].r.horse].name}` : ''}`, now); return; // sin «Vuelta N de M»: ya está en el encabezado (sin información duplicada, Cote 20 nov)
     }
     if (lead !== run.lead && now > run.start + 2000 && st[0].d - (st[1] ? st[1].d : 0) >= 0.5 && sinceSay > 2500) {
       const back = run.lastAt[lead] && now - run.lastAt[lead] < 9000;
