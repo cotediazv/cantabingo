@@ -854,7 +854,16 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     if (run.reach[rider.horse]) return res.json({ ok: true, v: 0, fin: true });
     if (!g0.go) { g0.go = 1; if (g0.fs) { g0.nt = t0 + 1000; say(s, `¡Salida en falso de ${HORSES[rider.horse].name}!`, now); } else if (pedal(b.th) > 0.5 && now - t0 <= 300) g0.pb = t0 + 1000; }
     for (const h of alive(s)) batOf(s, h.horse, now);
+    const com = (r) => (run.adv[r.horse] || 0) + (run.dist[r.token] || 0); const pre = {}; for (const r of alive(s)) pre[r.token] = com(r); // dónde iba cada uno antes de este tramo (para que nadie atraviese a otro)
     for (const r of alive(s)) gpAdv(s, run, r, now); // todos los autos llevados hasta ahora (para el aspirado, el bloqueo y el roce)
+    // Nadie atraviesa a otro (20 dic, con la grilla de dos filas): si en este tramo uno cruzó al de adelante por el mismo carril
+    // (más de un largo de auto entre dos avisos), queda justo detrás y con su velocidad
+    { const lv = alive(s).filter((r) => !run.reach[r.horse] && (run.gp || {})[r.token]); const lt = (r) => { const q = run.gp[r.token]; return q.lat != null ? q.lat : r.gl != null ? r.gl : lane0(r.horse); };
+      for (const x of lv) for (const y of lv) {
+        if (x === y || !(pre[y.token] - pre[x.token] > 0) || Math.abs(lt(x) - lt(y)) >= GP_ANCHO) continue;
+        const dx = com(x); const dy = com(y); if (dx < dy) continue;
+        run.dist[x.token] = (run.dist[x.token] || 0) - (dx - (dy - 0.6)); run.gp[x.token].v = Math.min(run.gp[x.token].v, (run.gp[y.token].v || 0) + 0.3);
+      } }
     // el choque contra el muro (consejo, 20 dic: «un choque debe costar más de 1 s»): pierde el 40 % y 0,4 s sin acelerador
     const hit = Math.max(0, Math.floor(Number(b.hit) || 0)); if (hit > g0.hit) { g0.v *= Math.pow(0.6, Math.min(3, hit - g0.hit)); g0.hit = hit; g0.nt = Math.max(g0.nt || 0, now + 400); }
     g0.th = pedal(b.th); g0.br = pedal(b.br); g0.off = b.off ? 1 : 0; g0.sl = Math.max(0, Math.min(1, Number(b.sl) || 0)); setLat();

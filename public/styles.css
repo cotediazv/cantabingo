@@ -4991,6 +4991,8 @@ body.cr-on #cr .cr-rpod { padding-bottom: calc(var(--cr-ib, 0px) + 9vh); }
 .gps8 span em { font-style: normal; font-weight: 800; color: #f4bf5a; }
 @keyframes gpsUp { from { opacity: 0; transform: translateY(3vh); } to { opacity: 1; transform: none; } }
 @keyframes gpsIn { from { opacity: 0; transform: translateX(3vh); } to { opacity: 1; transform: none; } }
-.pcr-cq .pcr-tap { width: 100%; }
 /* Grand Prix: el resultado entra por pasos, como en TV (Code 0 por Cote, 20 dic): 3.º, 2.º, 1.º, después el 4.º y al final el que queda fuera */
 .gpr ol li, #crg .gpf:not(.bat) .gpf-c { animation: gpsUp .5s ease-out both; animation-delay: calc(var(--d, 0) * 1.4s + .3s); }
+/* y después de todos los lugares, los puntajes del 1.º, 2.º y 3.º (Cote, 20 dic) */
+.gpr .gp-pts, #crg .gpf:not(.bat) .gp-pts { font-style: normal; animation: gpsPts .4s ease-out both; animation-delay: calc(var(--d2, 0) * 1.4s + .3s); }
+@keyframes gpsPts { from { opacity: 0; } to { opacity: 1; } }

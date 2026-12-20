@@ -241,3 +241,45 @@ test('Bloque C: la pista del Grand Prix es de noche, con 3 carriles (2 líneas a
   assert.match(ui, /g\.gp \? \(\(g\.T \/ 3\) \* 0\.8/, 'del ancho de un tercio de la pista: caben 3 lado a lado');
   assert.match(ui, /const roundRect = /, 'la forma de la pista no cambia (el mismo rectángulo con bordes curvados)');
 });
+
+// ---------- Física: nadie atraviesa al de adelante (Code 0, 20 dic) ----------
+test('Física: aunque pase más de un largo de auto entre dos avisos, el de atrás no atraviesa al de adelante en su carril', async () => {
+  const srv = await startServer(ENV);
+  try {
+    const { sid, host } = await setup(srv, { apuestaSeg: 0, modo: 'gp', metaToques: 2000, largadaToques: 0 });
+    await host('open'); let st = await host('go');
+    await wait(Math.max(0, st.run.start - st.now) + 100);
+    const hs = st.horses.filter((h) => !h.out); const A = hs[0].token; const B = hs[1].token;
+    const drive = (t, o) => srv.ok('POST', '/api/carrera/drive', { sid, token: t, br: 0, hit: 0, ...o });
+    let ra; let rb;
+    for (let i = 0; i < 12; i++) { rb = await drive(B, { th: 1, lat: 0 }); ra = await drive(A, { th: 0, lat: 0 }); await wait(100); }
+    assert.ok(rb.d > ra.d + 1, `B adelante (B ${rb.d}, A ${ra.d})`);
+    // B casi parado; A a fondo y avisando cada 1,2 s (tramos largos): no lo atraviesa
+    for (let i = 0; i < 8; i++) { rb = await drive(B, { th: 0.05, lat: 0 }); ra = await drive(A, { th: 1, lat: 0 }); await wait(1200); }
+    rb = await drive(B, { th: 0.05, lat: 0 });
+    assert.ok(ra.d < rb.d, `A queda detrás de B (A ${ra.d}, B ${rb.d})`);
+  } finally { await srv.stop(); }
+});
+
+// ---------- Punto 13 (Cote, 20 dic): la estrella y el final de cada carrera ----------
+test('Punto 13: cada batería (la estrella del Grand Prix) da +30 % de potencia por 2 s; el equipo con más, +200 y el 2.º, +100', async () => {
+  const fis = fs.readFileSync(path.join(__dirname, '../../gp-fisica.js'), 'utf8');
+  assert.match(fis, /const GP_BASE = 0\.7;/, 'sin batería, el auto anda al 70 %; con la batería llena, al 100 % (+30 %)');
+  const srv = await startServer(ENV);
+  try {
+    const { host } = await setup(srv, { apuestaSeg: 0, modo: 'gp', metaToques: 2000 });
+    let st = await srv.admin.get('/api/carrera/host');
+    assert.equal(st.cfg.gpBatSeg, 2, 'la batería llena dura 2 s');
+    await host('open'); st = await host('go'); await wait(Math.max(0, st.run.start - st.now) + 100);
+    st = await host('stop');
+    assert.ok(Array.isArray(st.last.bats), 'al final de la carrera, el ranking de baterías');
+    for (const b of st.last.bats) assert.ok([0, 100, 200].includes(b.pts), 'solo +200 (el que más) y +100 (el 2.º)');
+  } finally { await srv.stop(); }
+});
+
+test('Punto 13: al terminar, primero los lugares (1.º al 4.º y el 5.º eliminado al final), después los puntajes del 1.º, 2.º y 3.º', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  assert.match(ui, /const gpStep = \(l, pos, horse\) => \(l\.out === horse \? l\.order\.length - 1 : pos - 1\);/, 'los lugares en orden y el eliminado al final');
+  assert.match(ui, /const gpPtsD = \(l, pos\) => l\.order\.length \+/, 'los puntajes, después de todos los lugares');
+  assert.match(ui, /pos <= 3 \?/, 'solo los puntajes del podio');
+});
