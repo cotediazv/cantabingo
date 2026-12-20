@@ -5034,3 +5034,6 @@ body.gpt-on #venue-mark { display: none; }
 #crg.gps-in .gps2 { left: 9%; top: 3vh; }
 #crg.gps-in .gps2-qrt { left: 9%; top: 13.2vh; }
 #crg.gps-in .gps2-row { left: 9%; right: 9%; bottom: 2.4vh; }
+/* En el juego de carreras, el logo de Frida del mismo alto que el de KRB (Cote por Code 0, 20 dic: «Del porte del de KRB») */
+body.cr-on .venue-mark.vm-alto img:last-child { height: 4.2vh; }
+body.cr-on .venue-mark.vm-alto i { height: 3.6vh; }
