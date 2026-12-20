@@ -382,7 +382,7 @@ test('Flujo de Cote: pantalla del piloto en la clasificación, «Largas N.º» y
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   const m = ui.match(/const soloNombre = (\(n\) => \{.*?\});\n/); assert.ok(m, 'soloNombre');
   const soloNombre = eval(m[1]); // eslint-disable-line no-eval
-  assert.equal(soloNombre('JOSÉ MIGUEL DÍAZ'), 'JOSÉ MIGUEL'); assert.equal(soloNombre('ANA PÉREZ'), 'ANA'); assert.equal(soloNombre('BETO'), 'BETO');
+  assert.equal(soloNombre('JOSÉ MIGUEL DÍAZ'), 'JOSÉ', 'solo el primer nombre (Cote por Code 0, 20 dic)'); assert.equal(soloNombre('ANA PÉREZ'), 'ANA'); assert.equal(soloNombre('BETO'), 'BETO');
   assert.match(ui, /const text = soloNombre\(h\.name\)/, 'las etiquetas de los autos en la pista');
   assert.match(ui, /<b data-fit>\$\{esc\(soloNombre\(h\.name\)\)\}<\/b>/, 'las tarjetas del GC');
   assert.match(ui, /🏁 Largas \$\{st\.horses\[rider\.horse\]\.grid\.pos\}\.º/, '«Largas N.º» al terminar la clasificación');
@@ -399,4 +399,16 @@ test('Grand Prix en la tele: los autos nunca se dibujan uno encima del otro', ()
   assert.match(ui, /const q = hg\.find\(\(o\) => Math\.abs\(o\.p - p\) < Lc && Math\.abs\(o\.gl - gl\) < Wl\); if \(!q\) break; p = q\.p - Lc \* 1\.001;/);
   assert.match(ui, /if \(s\.gpo > want\) s\.gpo = want;/, 'ni mientras vuelve a su lugar');
   assert.match(ui, /let f = \(\(s\.p \+ \(s\.gpo \|\| 0\)\) \/ M\) \* V;/, 'se dibuja donde quedó');
+});
+
+// Falla en vivo (Cote, 20 dic): en la carrera 2 el volante quedó apagado y el auto no avanzó. Entre carreras el volante no se
+// apaga: si el sensor calla, se vuelve a escuchar solo; en la carrera, con el permiso perdido, basta tocar la pantalla.
+test('Grand Prix: el volante no se apaga entre carreras', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  assert.match(ui, /const gpRevive = \(\) => \{/);
+  assert.match(ui, /window\.removeEventListener\('devicemotion', gpMotion\); window\.addEventListener\('devicemotion', gpMotion\);/);
+  assert.match(ui, /gpBeat = setInterval\(\(\) => \{ gpRevive\(\);/, 'en la preparación y el resultado, cada segundo');
+  assert.match(ui, /const send = \(pre\) => \{ gpRevive\(\);/, 'en la carrera');
+  assert.match(ui, /host\.addEventListener\('pointerdown', \(\) => \{ if \(gpNeedOn\(\)\) gpWheelOn\(true\); else gpRevive\(\); \}\);/, 'tocar la pantalla lo enciende');
+  assert.match(ui, /webkitendfullscreen', \(\) => \{ gpVideoOff\(\); gpRevAt = 0; setTimeout\(gpRevive, 1600\); \}/, 'al salir de la pantalla completa');
 });
