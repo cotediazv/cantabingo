@@ -877,9 +877,21 @@ function desAct(b) {
 // El Gran Premio (entre los juegos desde el 13 dic): su panel está en el teléfono del animador y en la plataforma;
 // aquí se dice dónde manejarlo y se puede poner en pantalla
 views.carrera = function () {
-  render(topBar(['#/juegos', 'Juegos']) + '<h1>🏎️ El Gran Premio</h1><div class="panel"><p>El Gran Premio se maneja desde el teléfono del animador (<b>cantabingo.onrender.com/animador</b>) o desde la plataforma, en el panel del juego.</p>' +
-    btn('📺 Poner El Gran Premio en pantalla', 'stage', d('s', 'carrera'), '') + '</div>' + nav('carrera', true) + foot());
+  var draw = function (st) {
+    // Grand Prix (Cote, 20 dic): el paso al ranking de baterías y «🎆 Fuegos artificiales» en el podio final, también aquí
+    var gp = '';
+    if (st && st.rstep && st.last && (st.phase === 'result' || st.reveal === 'podio')) {
+      if (st.rstep === 'podio') gp += btn('🔋 Mostrar el ranking de baterías', 'crAct', d('x', 'baterias'), 'big primary paso');
+      if (st.phase === 'done') gp += btn('🎆 Fuegos artificiales', 'crAct', d('x', 'fuegos'), 'big');
+    }
+    render(topBar(['#/juegos', 'Juegos']) + '<h1>🏎️ El Gran Premio</h1><div class="panel">' + (gp ? '<div class="row">' + gp + '</div>' : '') + '<p>El Gran Premio se maneja desde el teléfono del animador (<b>cantabingo.onrender.com/animador</b>) o desde la plataforma, en el panel del juego.</p>' +
+      btn('📺 Poner El Gran Premio en pantalla', 'stage', d('s', 'carrera'), '') + '</div>' + nav('carrera', true) + foot());
+  };
+  var key = '-';
+  var load = function () { api('GET', '/api/carrera/host', null, function (err, st) { var k = st ? [st.phase, st.rstep, st.reveal].join(':') : ''; if (k === key) return; key = k; draw(err ? null : st); }); };
+  draw(null); load(); poll = setInterval(load, 1500);
 };
+A.crAct = function (el) { var x = el.getAttribute('data-x'); api('POST', '/api/carrera/host', { action: x }, function (err) { if (err) { toast(err); return; } toast(x === 'fuegos' ? '🎆 ¡Fuegos artificiales!' : '🔋 Ranking de baterías en pantalla'); }); };
 views.desafio = function () {
   var load = function () {
     if (desBusy) return;

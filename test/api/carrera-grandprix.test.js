@@ -13,8 +13,8 @@ const C = { gpVmax: 16, gpAcel: 4, gpFreno: 12, gpRoce: 1.5 };
 test('La velocidad del Grand Prix: acelera hasta el tope, frena fuerte, sin acelerar se va frenando y fuera de la pista no pasa de la mitad', () => {
   let v = 0; let d = 0; for (let i = 0; i < 100; i++) { const r = gpStep(v, 1, 0, 0, 100, C); v = r.v; d += r.d; }
   assert.ok(v > 15 && v <= 16, `a fondo 10 s: ${v.toFixed(1)}`); assert.ok(d > 80 && d < 130, `avanzó ${d.toFixed(0)} toques`);
-  assert.ok(gpStep(16, 0, 1, 0, 1000, C).v < 4, 'frenar 1 s baja casi todo');
-  const co = gpStep(16, 0, 0, 0, 1000, C).v; assert.ok(co > 14 && co < 15, `sin acelerar baja de a poco (${co})`);
+  assert.ok(gpStep(16, 0, 1, 0, 1000, C).v < 9, 'frenar 1 s baja casi la mitad (freno de 4 + 4·(v/vmax)², 20 dic)'); assert.ok(gpStep(16, 0, 1, 0, 3000, C).v < 1, 'frenar 3 s, casi detenido');
+  const co = gpStep(16, 0, 0, 0, 1000, C).v; assert.ok(co > 14 && co < 14.8, `sin acelerar baja de a poco (${co})`);
   assert.ok(gpStep(16, 1, 0, 1, 2000, C).v <= 8, 'fuera de la pista, a la mitad');
 });
 
@@ -52,18 +52,18 @@ test('El celular del piloto del Grand Prix: volante, sin pedales (acelera solo) 
   const src = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(src, /\/api\/carrera\/drive/); assert.match(src, /devicemotion/); assert.match(src, /requestPermission/);
   assert.doesNotMatch(src, /gp-ped gp-br">FRENO/); assert.doesNotMatch(src, /gp-ped gp-th">ACELERA/); // sin pedales (Cote, 19 dic: «Donde tenía que apretar el acelerador desde la pantalla»)
-  assert.match(src, /'Grand Prix'/); assert.match(src, /el peralte/); assert.match(src, /tipo karting/);
+  assert.match(src, /'Grand Prix'/); assert.match(src, /el peralte/);
 });
 
 test('Grand Prix: la vista a bordo del 1.º en la pantalla grande y los pilotos virtuales manejan en la sala simulada', () => {
   const src = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   // las medidas de la pista de la cabina son código, no quedan dentro de un comentario (19 dic: la cabina quedaba en negro)
   assert.match(src, /^\s*const GP_KMH = 15;[^/\n]*const GP_SEG = 0\.45; const GP_N = 90;$/m);
-  assert.match(src, /const gpOnboard = \(box\)/); assert.match(src, /A bordo del 1\.º/); assert.match(src, /gpScene\(ctx, W, H, S, hs\.filter/);
+  assert.match(src, /const gpOnboard = \(box\)/); assert.match(src, /A bordo del \$\{tk\.pos \+ 1\}\.º/); assert.match(src, /tk = gpDirige\(/); assert.match(src, /gpScene\(ctx, W, H, S, hs\.filter/); // el director elige la toma (20 dic)
   const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
   assert.match(css, /\.gp-ob \{ position: absolute; top: 1\.2%; right: 1%/);
   const sim = fs.readFileSync(path.join(__dirname, '../../simulador.js'), 'utf8');
-  assert.match(sim, /modo === 'gp'\) \{ post\('\/api\/carrera\/drive'/);
+  assert.match(sim, /modo === 'gp'\) \{ for \(const ms of \[0, 250, 500, 750\]\) later\(ms, \(\) => gpBot\(b, sid\)\)/); assert.match(sim, /post\('\/api\/carrera\/drive', \{ sid, token: b.token, th:/);
 });
 
 test('Grand Prix publicado como juego de prueba: su propia entrada en Juegos (solo a mano) y el panel abre en su modo', () => {
@@ -71,7 +71,18 @@ test('Grand Prix publicado como juego de prueba: su propia entrada en Juegos (so
   assert.match(app, /\['grandprix', '<a class="btn g-gp" data-game="carrera" data-gpgame href="#\/carreractl\/gp">/);
   const src = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(src, /const want = \/\^#\\\/carreractl\\\/gp\/\.test\(location\.hash\) \? 'gp' : 'tap'/);
-  assert.match(src, /como volante<\/b>, acostado/);
+  assert.match(src, /como volante<\/b>, a pantalla completa: <b>acostado acelera<\/b>/); // Cote por Duet, 20 dic
   const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
   assert.match(css, /\.games-nav\.g-smode \[data-gpgame\], \.games-nav\.g-vmode \[data-gpgame\] \{ display: none; \}/);
+});
+
+// Cote por Duet, 20 dic: el acelerador por inclinación da valores de 0 a 1: a medio acelerador el auto va más lento
+test('Grand Prix: el acelerador a medias anda más lento que a fondo', () => {
+  const { gpStep } = require('../../gp-fisica.js');
+  const c = { gpVmax: 16, gpAcel: 4, gpFreno: 12, gpRoce: 1.5 };
+  const run = (th, br) => { let v = 0; let d = 0; for (let i = 0; i < 100; i++) { const r = gpStep(v, th, br, 0, 100, c); v = r.v; d += r.d; } return { v, d }; };
+  const full = run(1, 0); const half = run(0.5, 0); const none = run(0, 0);
+  assert.ok(full.v > half.v && half.v > none.v, `${full.v} > ${half.v} > ${none.v}`);
+  assert.equal(run(true, false).v, full.v, 'true sigue siendo a fondo');
+  const brk = run(1, 0.5); assert.ok(brk.v < full.v, 'frenando a medias, más lento');
 });

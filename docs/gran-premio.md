@@ -2,6 +2,34 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Grand Prix: pista de verdad, competencia, batería del público y final de cada carrera (20 dic, rama `claude/gp-pista`, sin publicar)
+
+Pedidos de Cote (por Duet y por Code 0, 20 dic): «que de verdad se compita y no gane quien no mueve el teléfono», «lo que se está viendo desde arriba realmente sea lo que está pasando abajo», «No alcanza a cargar el público», «yo lo haría que los autos anduvieran al 70% de la velocidad y cuando le llega una batería, anda más rápido», «yo pedí que fuera inmediato y durara 2 segundos», «pasamos a quién dio más baterías… el equipo que dio más batería 200 puntos, el segundo 100 puntos».
+
+- **Pista (vista de arriba)**: 5 carriles exactos de borde a borde, también en las curvas; cada auto va en su `lat` real (lo manda el celular del piloto; el servidor lo pasa 4 veces por segundo) y su tamaño cabe en un carril. Sin anillos de goma ni marcas sobre el asfalto.
+- **Física en el servidor** (`gp-fisica.js`, la misma cuenta en el celular: `gpStepL`; la prueba revisa que den igual): sin batería el auto llega al **70 %** de la máxima; aspirado detrás de otro auto (2 a 18 toques, hasta +6 %); por adentro en la curva se avanza más (trazada); un auto no atraviesa al de adelante en su carril (bloqueo) y un toque entre dos autos los frena a los dos (roce); chocar cuesta (×0,6 y 0,4 s sin acelerar); largada perfecta (+1,5 por 1 s) y salida en falso (1 s detenido y «¡Salida en falso!»). Sin sensor por más de 1,5 s: **no acelera** (antes aceleraba solo) y mantiene el último giro.
+- **Batería del público**: los toques del equipo cargan la batería de su piloto (`gpBatCarga`, 8 s tocando todos a 10 por segundo). Llena: su piloto anda al **100 % de inmediato y solo, por 2 s** (`gpBatSeg` = 2; el piloto no activa nada), vuelve al 70 % y la batería se carga de nuevo. Se ve en la tarjeta de cada equipo («Batería del público»), en el auto (brillo) y en el celular del piloto; la pantalla dice «⚡ ¡Morado a fondo!».
+- **«+0 % toda la carrera 1»**: si la cuenta de toques de una persona volvía a cero (se reinició su celular o la sala simulada), el servidor ignoraba sus toques hasta pasar la cuenta vieja. Arreglado: la cuenta nueva sigue sumando.
+- **Pilotos virtuales**: cada uno con su ritmo (del 85 % al 96 % de una vuelta limpia de una persona), frenan antes de la curva, van por la cuerda, adelantan cambiando de carril, defienden y a veces se equivocan.
+- **Celular del piloto**: barra del acelerador con la marca de 45°, batería, distancia en segundos al de adelante y al de atrás, «¡Pasaste a X! P3 → P2» y «¡Te pasó X!» (si la diferencia pasa de 0,3 toques por 0,5 s), aviso de muro o pasto con sonido y vibración.
+- **Recuadro a bordo de la pantalla grande = director de transmisión** (`gpDirige`): si dos autos van a menos de 1 s, muestra al que ataca (el de atrás), primero las peleas de los primeros lugares; si no, al líder. Cada toma dura al menos 5,5 s, y 1 s más después de un adelantamiento. En la última vuelta, la pelea más cerrada por el 1.º o por no quedar eliminado. Siempre con nombre y equipo («A bordo del 2.º · Equipo Verde»). El piloto que se ve queda en `data-horse` del recuadro y en `box._gpObHorse` (para la vista 3D).
+- **Final de cada carrera, fijo hasta el botón verde del animador**:
+  1. Tablero: el marcador («1.º lugar · Equipo Rojo · 400 puntos», nombres completos, «queda fuera» al eliminado); en la final, el podio clásico (1.º al medio y más alto) con el marcador. Sin el podio de 9 s ni el eliminado a pantalla completa, que cambiaban solos.
+  2. GC de OBS: un GC por piloto **en el orden de los asientos** (Rojo, Celeste, Verde, Amarillo, Morado; nunca se reordenan; el eliminado sale y los demás se juntan), repartidos parejo y al centro, con su escalón por lugar (con 5: 1.º = 5 … 5.º = 1; con 4: 4…1; con 3: 3…1). En la final, el podio clásico. El ganador con un rectángulo transparente del color de su equipo y el resto oscurecido al 60 %, con chaya, serpentinas y fuegos que no tapan el rectángulo ni los textos. Se ajusta en `styles.css` (`#crg { --gpf-b; --gpf-w; --gpf-u; --gpf-hl }`; `--gpf-hl` es el alto del rectángulo). Sin zoom: el zoom lo hace el camarógrafo.
+  3. Con «🔋 Mostrar el ranking de baterías» (botón verde): el ranking de baterías; el equipo con más baterías +200 y el segundo +100 por persona (empatados, lo mismo; con 0 baterías, nada), sumados al marcador.
+  4. En el podio final, «🎆 Fuegos artificiales» en el panel del animador y en `/cc`: fuegos, confeti y serpentinas en la pantalla grande y el GC (y el confeti de la capa gráfica). Para las luces no hay momento nuevo: falta acordarlo con Code 4.
+- La inscripción de pilotos y equipos es la misma del Gran Premio (sin cambios). `pv.html` no muestra el final del Gran Premio, así que no cambia.
+- Valores por defecto que puede cambiar Cote: `gpBatCarga` 8 s, `gpBatSeg` 2 s, `gpAcel` 6. Un auto mide 1,5 toques (bloqueo).
+- El Gran Premio clásico (a toques) no cambia.
+- Pruebas: `test/api/carrera-gpbateria.test.js`, `carrera-gpfisica.test.js`, `carrera-gpdirector.test.js` y `carrera-gpfinal.test.js`.
+
+## Grand Prix: acelerador por inclinación (20 dic, rama `claude/gp-acelerador`, sin publicar)
+
+- Cote por Duet: «el celular tiene que estar, yo creo, en 45 grados para estar en neutro. Y si lo pones hacia acostado, mirando hacia arriba 100%, está en la aceleración absoluta. Y si lo pones en perpendicular al suelo, está el freno.»
+- `gpPedalDe(p)` en `carrera-ui.js` (p = cuán acostado): de 40° a 50° neutro; de 50° a 80° acelera de 0 a 100 %; de 40° a 10° frena de 0 a 100 %. Sin sensor (o mientras centra) acelera solo, como antes (desde el 20 dic en la tarde, sin sensor no acelera: ver arriba). Doblar sigue igual (girando el celular).
+- El acelerador y el freno van de 0 a 1 (antes solo 0 o 1): `gpStep` en `carrera.js` y `gpStepL` en el celular; a medio acelerador el auto llega a menos velocidad. En el video de espera, las barras FRENO y ACELERA se llenan según la inclinación y en el medio dice «neutro (45°)».
+- Pruebas: `test/api/carrera-gpvideo.test.js` (sensor simulado de parado a acostado) y `test/api/carrera-grandprix.test.js`.
+
 ## Grand Prix: cámara a bordo, giro corregido y sin pedales (19 dic, noche)
 
 - Cote (probando el Grand Prix): «Pero se maneja solo, po.» / «no me aparecen los otros autos» / «Tiene que ser como que hubiera una cámara. En el auto, desde el punto de vista del piloto, él tiene que ver las ruedas… ver los autos pasar por al lado… el público que está pegado a la pista… como una gradería… los colores, porque de lo contrario parece otro juego» / «no tiene sentido que la pista tenga tres… o cuatro carriles y en la simulación no se vea eso» / «me apareció una versión en vertical… Donde tenía que apretar el acelerador desde la pantalla».
