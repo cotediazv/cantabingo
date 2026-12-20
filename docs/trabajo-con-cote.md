@@ -32,3 +32,8 @@
 - **Sala de juegos completa:** jueves en Kennedy, viernes en Tobalaba, domingo en Frida.
 - **Sala light:** viernes y sábado en Kennedy y en Frida.
 - **Jueves en Kennedy:** después de los juegos queda el karaoke con el animador y el DJ (los mismos del viernes y sábado). Ellos manejan el karaoke desde la sala light de Kennedy (`#/equipo/kennedy`) y, a la vez, Cote y el equipo desde la aplicación completa. Las dos leen y cambian la misma lista (la planilla de Kennedy). Para que el público de la sala completa siga pidiendo canciones, el escenario de la sala completa debe quedar en Karaoke: **todos los jueves a las 21:45, si la sala abierta es la de Kennedy, pasa solo a Karaoke** (`AUTO_KARAOKE` en `server.js`, una vez por jueves; después se puede cambiar a mano).
+
+## El consejo KRB aprueba todo por unanimidad (20 dic)
+
+- Cote por Duet: «cada vez que hagamos algo, esto tiene que pasar por el consejo y el consejo lo tiene que aprobar por unanimidad»; «esto puede ser a través de Code, transferir estos agentes a Code»; «quiero más asesores. Pero especialistas reales». El más crítico: «un diseñador connotado… fanático del cine y de las cosas bien hechas… perfeccionista… el pesado de la película hasta que las cosas queden perfectas».
+- Los miembros son agentes del proyecto en `.claude/agents/` (ver su `README.md`). Antes de decirle a Cote que algo está listo, lo revisan los que correspondan y solo con todos aprobando se le pasa, con lo que observó cada uno.
