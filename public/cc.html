@@ -888,9 +888,9 @@ views.carrera = function () {
     if (st && st.cfg && st.cfg.modo === 'gp' && st.phase === 'bets') {
       var off = (st.horses || []).filter(function (x) { return !x.out && !x.vol && !x.bot; }).map(function (x) { return h(x.hname); });
       // primero «Pista en pantalla» y después «Iniciar carrera» (decisión 8 de Cote, 20 dic)
-      var cq = st.clas; // la clasificación por batería, antes de la 1.ª carrera (Code 0, 20 dic)
-      if (cq && !cq.done) gp += btn('⏹ Terminar clasificación', 'crAct', d('x', 'clasifstop'), 'big primary paso') + '<p><b>🔋 Clasificación' + (cq.live ? ':' : ' (parte en segundos):') + '</b> ' + (st.horses || []).filter(function (x) { return !x.out; }).map(function (x) { return h(x.hname) + ' ' + (cq.c[x.horse] || 0) + ' %'; }).join(' · ') + '</p>';
-      else if (!cq && st.race === 1 && !st.pista) gp += btn('🔋 Clasificación', 'crAct', d('x', 'clasif'), 'big primary paso');
+      var cq = st.clas; // la clasificación: 1 minuto, solo los pilotos tocan; la grilla por cantidad de toques (Cote por Code 0, 20 dic)
+      if (cq && !cq.done) gp += btn('⏹ Terminar clasificación', 'crAct', d('x', 'clasifstop'), 'big primary paso') + '<p><b>⏱ Clasificación' + (cq.live ? ' · quedan ' + Math.max(0, Math.ceil(((cq.end || 0) - Date.now()) / 1000)) + ' s:' : ' (parte en segundos, dura 1 minuto):') + '</b> ' + (st.horses || []).filter(function (x) { return !x.out; }).map(function (x) { return h(x.hname) + ' ' + (cq.c[x.horse] || 0) + ' toques'; }).join(' · ') + '</p>';
+      else if (!cq && st.race === 1 && !st.pista) gp += btn('⏱ Clasificación · 1 minuto', 'crAct', d('x', 'clasif'), 'big primary paso');
       else gp += st.pista ? btn('🏁 Iniciar ' + (st.race === st.races ? 'la final' : 'la carrera ' + st.race), 'crAct', d('x', 'go'), 'big primary paso') : btn('🛣️ Pista en pantalla', 'crAct', d('x', 'pista'), 'big primary paso');
       gp += off.length ? '<p style="background:#c8101a;color:#fff;font-weight:900;font-size:1.3em;padding:.6em .8em;border-radius:10px">⚠ Volante apagado: ' + off.join(', ') + '. Que toque «Entrar» y acepte el permiso antes de largar</p>' : '<p style="background:#1f8a43;color:#fff;font-weight:800;padding:.45em .8em;border-radius:10px">✅ Todos los volantes encendidos</p>';
     }

@@ -5,7 +5,7 @@
 // - Punto 9, volante apagado, «No se mueve mi auto»: el panel avisa «volante apagado» antes de la largada; el celular no dice
 //   «El auto acelera solo».
 // - Punto 10, preparación: etapa de preparación y prueba de volante sin tiempo fijo; la carrera parte solo cuando el animador
-//   lo decide; largada en dos filas tipo F1, con el orden de una clasificación (quién llena más rápido una batería).
+//   lo decide; largada en dos filas tipo F1, con el orden de una clasificación (1 minuto de toques de los pilotos).
 //
 // LO DEL SERVIDOR PARA LA GRILLA Y LA CLASIFICACIÓN (code0/gp-servidor; para el panel, la tele y los celulares):
 //  GET /api/carrera/host y GET /api/carrera:
@@ -13,12 +13,13 @@
 //     Largada en dos filas tipo F1: la pole por dentro y adelante; cada auto medio puesto (largadaToques/2) detrás del anterior,
 //     alternando. 1.ª carrera: por número de auto, o por la clasificación si se corrió; desde la 2.ª, por el orden de llegada.
 //     En la carrera, `horses[i].lat` parte en su fila hasta que el celular mande el suyo.
-//   - `clas` (en la preparación, si se largó la clasificación): { start, live, done, c: {equipo: % de batería}, at: {equipo: ms en llenarla}, order: [equipos] }.
+//   - `clas` (en la preparación, si se largó la clasificación): { start, end, live, done, c: {equipo: toques del piloto}, order: [equipos] }.
 //  POST /api/carrera/host, acciones nuevas:
-//   - `clasif`: en la preparación de la 1.ª carrera (modo gp, después de «open»), larga la clasificación tras la cuenta regresiva.
-//   - `clasifstop`: la termina ahora (los que no llenaron, por cuánto llenaron). Sola termina cuando se llenan todas.
+//   - `clasif`: en la preparación de la 1.ª carrera (modo gp, después de «open»), larga la clasificación tras la cuenta regresiva:
+//     1 minuto (CARRERA_CLAS_MS), solo tocan los pilotos; la grilla por cantidad de toques (Cote por Code 0, 20 dic).
+//   - `clasifstop`: la termina ahora (por los toques que llevan). Sola termina al minuto.
 //   - «go» no larga mientras corre la clasificación (409).
-//  POST /api/carrera/tap durante la clasificación (público): { ok, clas: true, horse, c (0..1), pos (lugar al llenarse, 0 si no) }.
+//  POST /api/carrera/tap durante la clasificación (piloto): { ok, clas: true, horse, c (sus toques) }; el público: { ok: false, clas: true }.
 //  Empate en la meta (punto 7): si dos autos cruzan en el mismo tick, gana el que pasó más allá (`cruzan()` en carrera.js, los dos modos).
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -165,35 +166,67 @@ test('Punto 5 y 10: la largada del Grand Prix es en dos filas tipo F1, con la po
     assert.ok(pole.d < 0, 'al largar todavía está detrás de la meta');
   } finally { await srv.stop(); }
 });
-test('Punto 5: la clasificación es quién llena más rápido una batería (el público), y da la grilla', async () => {
-  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
+test('Punto 5: la clasificación es de 1 minuto, solo tocan los pilotos y la grilla va por cantidad de toques', async () => {
+  // Cote por Code 0 (20 dic): «Primero, clasificación… los cinco pilotos… apretaban el botón en la pantalla»; «de un minuto
+  // con un contador en pantalla… el que haga más tap queda en primer lugar»
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10', CARRERA_CLAS_MS: '2500' } });
   try {
     const { sid } = await srv.openRoom({ theme: 'kennedy', count: 30 });
-    const pub = [];
-    for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI']) await srv.join(sid, n, 'PILOTO');
+    const tok = {};
+    for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI']) tok[n] = (await srv.join(sid, n, 'PILOTO')).token;
     const host = (action, x = {}) => srv.admin.post('/api/carrera/host', { action, ...x });
-    await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp', metaToques: 2000, barraToques: 10, gpBatCarga: 2 } });
+    await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp', metaToques: 2000 } });
     let st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
-    for (let i = 0; i < 5; i++) pub.push((await srv.join(sid, `PUB${i}`, 'X')).token);
+    const pub = (await srv.join(sid, 'PUB0', 'X')).token;
     st = await host('open');
     assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'clasif' })).status, 200);
     st = await srv.admin.get('/api/carrera/host'); assert.ok(st.clas && !st.clas.done);
+    assert.equal(st.clas.end - st.clas.start, 2500, 'dura lo fijado (1 minuto en el sitio)');
     assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'go' })).status, 409, '«go» espera la clasificación');
     await wait(250);
-    // cada persona queda en un equipo; el equipo de la última persona llena primero (le toca más rápido)
-    const tk = pub.slice().reverse(); let r; let first = null;
-    for (let k = 1; k <= 40; k++) { r = await srv.ok('POST', '/api/carrera/tap', { sid, token: tk[0], n: k * 6 }); first = r.horse; if (r.pos) break; await wait(120); }
-    assert.equal(r.clas, true); assert.equal(r.pos, 1, 'llenó primero (todo su equipo tocando)');
-    // otra persona, de otro equipo, toca un poco: después el animador la termina
-    const r2 = await srv.ok('POST', '/api/carrera/tap', { sid, token: tk[1], n: 4 }); await wait(150);
-    const r3 = await srv.ok('POST', '/api/carrera/tap', { sid, token: tk[1], n: 8 });
-    assert.notEqual(r2.horse, first); assert.ok(r3.c > 0 && r3.c < 1 && r3.pos === 0, 'a medio llenar');
-    st = await host('clasifstop');
-    assert.equal(st.clas.done, true); assert.equal(st.clas.order[0], first, 'la pole: el equipo que llenó primero');
-    assert.equal(st.clas.order[1], r2.horse, '2.º: el que más llenó de los demás');
+    const riders = st.riders || []; const tkOf = (h) => h.token;
+    const hs = st.horses.filter((h) => !h.out); assert.equal(hs.length, 5);
+    // el público no suma
+    const rp = await srv.ok('POST', '/api/carrera/tap', { sid, token: pub, n: 30 }); assert.equal(rp.ok, false); assert.equal(rp.clas, true);
+    // cada piloto toca una cantidad distinta: el 3.º auto, el que más; el 1.º, el que menos
+    const plan = [1, 4, 7, 3, 2]; await wait(300); // creíble: hasta 16 toques por segundo
+    for (let k = 1; k <= 3; k++) {
+      for (let i = 0; i < 5; i++) { const r = await srv.ok('POST', '/api/carrera/tap', { sid, token: tkOf(hs[i]), n: plan[i] * k }); assert.equal(r.ok, true, 'el piloto suma'); assert.equal(r.c, plan[i] * k); }
+      await wait(500);
+    }
+    st = await srv.admin.get('/api/carrera/host');
+    assert.equal(st.clas.live, true); assert.equal(st.clas.c[hs[2].horse], 21, 'el conteo de toques de cada piloto, en vivo');
+    assert.equal(st.clas.c[hs[0].horse], 3); assert.ok(Object.values(st.clas.c).reduce((a, v) => a + v, 0) === 17 * 3, 'el toque del público no cuenta');
+    await wait(Math.max(0, st.clas.end - st.now) + 1200); // termina sola al minuto
+    st = await srv.admin.get('/api/carrera/host');
+    assert.equal(st.clas.done, true, 'terminó sola');
+    const want = [2, 1, 3, 4, 0].map((i) => hs[i].horse);
+    assert.deepEqual(st.clas.order, want, 'la grilla por cantidad de toques');
     const pole = st.horses.find((h) => h.grid && h.grid.pos === 1);
-    assert.equal(pole.horse, first); assert.equal(pole.grid.fila, 'adentro');
+    assert.equal(pole.horse, hs[2].horse); assert.equal(pole.grid.fila, 'adentro');
+    assert.equal(st.horses.find((h) => h.horse === hs[0].horse).grid.pos, 5);
+    const late = await srv.ok('POST', '/api/carrera/tap', { sid, token: tkOf(hs[0]), n: 999 }); assert.notEqual(late.c, 999, 'después del minuto no suma');
     st = await host('go', { forzar: 1 }); assert.equal(st.phase, 'race');
+  } finally { await srv.stop(); }
+});
+
+test('Punto 5: «Terminar clasificación» la corta antes y ordena por los toques que llevan', async () => {
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
+  try {
+    const { sid } = await srv.openRoom({ theme: 'kennedy', count: 30 });
+    const tok = {};
+    for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI']) tok[n] = (await srv.join(sid, n, 'PILOTO')).token;
+    const host = (action, x = {}) => srv.admin.post('/api/carrera/host', { action, ...x });
+    await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp', metaToques: 2000 } });
+    let st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
+    st = await host('open'); st = await host('clasif');
+    assert.equal(st.clas.end - st.clas.start, 60000, '1 minuto');
+    await wait(250);
+    const riders = st.riders || []; const hs = st.horses.filter((h) => !h.out); const tkOf = (h) => h.token;
+    await srv.ok('POST', '/api/carrera/tap', { sid, token: tkOf(hs[4]), n: 5 });
+    await srv.ok('POST', '/api/carrera/tap', { sid, token: tkOf(hs[1]), n: 3 });
+    st = await host('clasifstop');
+    assert.equal(st.clas.done, true); assert.equal(st.clas.order[0], hs[4].horse); assert.equal(st.clas.order[1], hs[1].horse);
   } finally { await srv.stop(); }
 });
 
@@ -322,22 +355,23 @@ test('Tablero v8: «GRAND PRIX», la vuelta con segmentos, filas ordenadas con b
   assert.match(ui, /box\.classList\.toggle\('gps-in', gpS && st\.pista !== false && st\.phase === 'bets'\);/, 'en el GC, las tarjetas dentro del cuadro');
 });
 
-// Prueba de Cote en el sitio (20 dic): en la sala simulada, en la clasificación las baterías quedaban en 0 %
-test('Sala simulada: en la clasificación el público virtual toca y las baterías se llenan, cada equipo a su ritmo', async () => {
+// Prueba de Cote en el sitio (20 dic) y su corrección (Cote por Code 0, 20 dic): en la sala simulada, en la clasificación
+// tocan los pilotos virtuales, cada uno a su ritmo
+test('Sala simulada: en la clasificación los pilotos virtuales tocan, cada uno a su ritmo', async () => {
   const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10', CARRERA_MODO: 'gp' } });
   try {
     const { sid } = await srv.openRoom({ theme: 'frida', count: 60 });
     await srv.admin.post('/api/sim/start', { sid, n: 30 });
     const host = (action, extra = {}) => srv.admin.post('/api/carrera/host', { action, ...extra });
-    await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp', gpBatCarga: 20 } });
+    await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp' } });
     await srv.admin.post(`/api/sessions/${sid}/stage`, { s: 'carrera' }).catch(() => {});
     let st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
     await host('open'); st = await host('clasif');
     await wait(Math.max(0, st.clas.start - st.now) + 4500);
     st = await srv.admin.get('/api/carrera/host');
     const vals = Object.values(st.clas.c);
-    assert.ok(vals.filter((v) => v > 0).length >= 3, `se llenan: ${JSON.stringify(st.clas.c)}`);
-    assert.ok(new Set(vals).size > 1, 'cada equipo a su ritmo');
+    assert.ok(vals.filter((v) => v > 0).length >= 3, `tocan: ${JSON.stringify(st.clas.c)}`);
+    assert.ok(new Set(vals).size > 1, 'cada uno a su ritmo');
     await srv.admin.post('/api/sim/stop').catch(() => {});
   } finally { await srv.stop(); }
 });

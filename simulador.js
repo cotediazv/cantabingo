@@ -289,18 +289,15 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
           post('/api/carrera/tap', { sid, token: b.token, n: n[b.token] });
         }
       }
-      // Grand Prix, la clasificación (Code 0 por la prueba de Cote, 20 dic: «las baterías quedaron todas en 0 %»): el público
-      // virtual de cada equipo toca como en la carrera, cada equipo a su ritmo, así se ve el llenado y gana uno
+      // Grand Prix, la clasificación (Cote por Code 0, 20 dic): 1 minuto, solo los pilotos virtuales tocan, cada uno a su ritmo
       const q = cr.clas;
       if (cr.phase === 'bets' && q && !q.done && Date.now() >= q.start) {
         const key = `clas:${cr.gen}:${q.start}`;
-        if (!crTaps.has(key)) { crTaps.clear(); const f = {}; for (const r of cr.riders || []) f[r.horse] = rnd(0.65, 1.15); crTaps.set(key, { n: {}, f }); }
+        if (!crTaps.has(key)) { crTaps.clear(); const f = {}; for (const r of cr.riders || []) f[r.token] = rnd(0.7, 1.15); crTaps.set(key, { n: {}, f }); }
         const Q = crTaps.get(key); const secs = (Date.now() - q.start) / 1000;
         for (const b of m.bots) {
-          if (riders.has(b.token)) continue; // los pilotos miran
-          const horse = (cr.team || {})[b.token];
-          if (!chance(0.8)) continue; // a ratos descansan
-          Q.n[b.token] = (Q.n[b.token] || 0) + Math.round(tapsNow(b, secs) * (horse != null && Q.f[horse] ? Q.f[horse] : 1));
+          if (!riders.has(b.token) || !chance(0.9)) continue; // solo los pilotos; a ratos descansan
+          Q.n[b.token] = (Q.n[b.token] || 0) + Math.round(tapsNow(b, secs, true) * (Q.f[b.token] || 1));
           post('/api/carrera/tap', { sid, token: b.token, n: Q.n[b.token] });
         }
       }
