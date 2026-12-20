@@ -6,6 +6,20 @@
 //   «El auto acelera solo».
 // - Punto 10, preparación: etapa de preparación y prueba de volante sin tiempo fijo; la carrera parte solo cuando el animador
 //   lo decide; largada en dos filas tipo F1, con el orden de una clasificación (quién llena más rápido una batería).
+//
+// LO DEL SERVIDOR PARA LA GRILLA Y LA CLASIFICACIÓN (code0/gp-servidor; para el panel, la tele y los celulares):
+//  GET /api/carrera/host y GET /api/carrera:
+//   - `horses[i].grid` (modo gp, desde «open»): { pos (1 = pole), fila ('adentro' | 'afuera'), adv (toques de ventaja), lat (-0,4 adentro, +0,4 afuera) }.
+//     Largada en dos filas tipo F1: la pole por dentro y adelante; cada auto medio puesto (largadaToques/2) detrás del anterior,
+//     alternando. 1.ª carrera: por número de auto, o por la clasificación si se corrió; desde la 2.ª, por el orden de llegada.
+//     En la carrera, `horses[i].lat` parte en su fila hasta que el celular mande el suyo.
+//   - `clas` (en la preparación, si se largó la clasificación): { start, live, done, c: {equipo: % de batería}, at: {equipo: ms en llenarla}, order: [equipos] }.
+//  POST /api/carrera/host, acciones nuevas:
+//   - `clasif`: en la preparación de la 1.ª carrera (modo gp, después de «open»), larga la clasificación tras la cuenta regresiva.
+//   - `clasifstop`: la termina ahora (los que no llenaron, por cuánto llenaron). Sola termina cuando se llenan todas.
+//   - «go» no larga mientras corre la clasificación (409).
+//  POST /api/carrera/tap durante la clasificación (público): { ok, clas: true, horse, c (0..1), pos (lugar al llenarse, 0 si no) }.
+//  Empate en la meta (punto 7): si dos autos cruzan en el mismo tick, gana el que pasó más allá (`cruzan()` en carrera.js, los dos modos).
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -71,7 +85,19 @@ test('Punto 7 (Grand Prix): lo que manda el volante después de terminar la carr
   } finally { await srv.stop(); }
 });
 
-test.todo('Punto 7, la foto: dos autos que el servidor ve cruzar en el mismo instante (el mismo tick de 250 ms, `run.reach` igual) quedan en el orden en que cruzaron la meta en la pantalla, no por número de auto; hoy main empata por la hora de `run.reach` y, si es la misma, queda el orden de los pilotos');
+test('Punto 7, la foto: dos autos que cruzan la meta en el mismo tick quedan en el orden en que la cruzaron (el que pasó más allá), no por número de auto', () => {
+  const { cruzan } = require('../../carrera.js');
+  const car = (horse, d) => ({ r: { horse }, d });
+  // el auto 0 (número más bajo) cruzó apenas; el 3 pasó más allá en el mismo tick: va primero
+  assert.deepEqual(cruzan([car(0, 100.2), car(3, 101.5), car(1, 99)], 100, {}).map((x) => x.r.horse), [3, 0]);
+  // los que ya habían cruzado no cuentan de nuevo
+  assert.deepEqual(cruzan([car(0, 100), car(3, 101.5)], 100, { 3: 1 }).map((x) => x.r.horse), [0]);
+  // exactamente iguales: el orden de la lista (la que ya va ordenada por distancia)
+  assert.deepEqual(cruzan([car(4, 100), car(2, 100)], 100, {}).map((x) => x.r.horse), [4, 2]);
+  // checkEnd usa esta misma cuenta en los dos modos
+  const src = fs.readFileSync(path.join(__dirname, '../../carrera.js'), 'utf8');
+  assert.match(src, /for \(const x of cruzan\(st, c\.metaToques, run\.reach\)\)/);
+});
 
 // ---------- Punto 9: volante apagado ----------
 test('Punto 9: el celular del piloto no dice el texto falso «El auto acelera solo»', () => {
@@ -120,8 +146,63 @@ test('Punto 10 (lo que ya hay): la carrera parte solo cuando el animador la larg
 });
 
 test.todo('Punto 10: antes de la largada hay una etapa de preparación y prueba de volante, sin tiempo fijo (no termina sola), en la que el servidor recibe el volante de cada piloto (hoy /api/carrera/drive antes de la carrera responde { ok: false } y solo existe la práctica local del celular)');
-test.todo('Punto 10: la largada es en dos filas tipo F1 (dos autos por fila, uno al lado del otro); hoy main larga en una fila: todos juntos en la 1.ª carrera y desde la 2.ª escalonados por `largadaToques` según el orden de llegada');
-test.todo('Punto 10: el orden de la parrilla lo da una clasificación: quién llena más rápido una batería (el 1.º en llenarla larga en la pole); hoy main no tiene esa clasificación');
+test('Punto 5 y 10: la largada del Grand Prix es en dos filas tipo F1, con la pole por dentro', async () => {
+  const srv = await startServer(ENV);
+  try {
+    const { host } = await setup(srv, { apuestaSeg: 0, modo: 'gp', metaToques: 2000, largadaToques: 6 });
+    const st = await host('open');
+    const gs = st.horses.filter((h) => !h.out).map((h) => h.grid).sort((a, b) => a.pos - b.pos);
+    assert.equal(gs.length, 5);
+    assert.deepEqual(gs.map((x) => x.fila), ['adentro', 'afuera', 'adentro', 'afuera', 'adentro'], 'dos filas, alternando; la pole por dentro');
+    assert.ok(gs[0].lat < 0 && gs[1].lat > 0, 'adentro = lat negativo, afuera = positivo');
+    for (let i = 1; i < gs.length; i++) assert.ok(gs[i - 1].adv > gs[i].adv, 'cada auto un poco más atrás que el anterior');
+    assert.equal(gs[0].adv - gs[2].adv, 6, 'entre una fila y la siguiente, largadaToques');
+    const st2 = await host('go');
+    const pole = st2.horses.find((h) => h.grid && h.grid.pos === 1);
+    assert.equal(pole.adv, gs[0].adv, 'en la carrera parte con su ventaja de la grilla'); assert.equal(pole.lat, gs[0].lat, 'y en su fila');
+  } finally { await srv.stop(); }
+});
+test('Punto 5: la clasificación es quién llena más rápido una batería (el público), y da la grilla', async () => {
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
+  try {
+    const { sid } = await srv.openRoom({ theme: 'kennedy', count: 30 });
+    const pub = [];
+    for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI']) await srv.join(sid, n, 'PILOTO');
+    const host = (action, x = {}) => srv.admin.post('/api/carrera/host', { action, ...x });
+    await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp', metaToques: 2000, barraToques: 10, gpBatCarga: 2 } });
+    let st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
+    for (let i = 0; i < 5; i++) pub.push((await srv.join(sid, `PUB${i}`, 'X')).token);
+    st = await host('open');
+    assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'clasif' })).status, 200);
+    st = await srv.admin.get('/api/carrera/host'); assert.ok(st.clas && !st.clas.done);
+    assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'go' })).status, 409, '«go» espera la clasificación');
+    await wait(250);
+    // cada persona queda en un equipo; el equipo de la última persona llena primero (le toca más rápido)
+    const tk = pub.slice().reverse(); let r; let first = null;
+    for (let k = 1; k <= 40; k++) { r = await srv.ok('POST', '/api/carrera/tap', { sid, token: tk[0], n: k * 6 }); first = r.horse; if (r.pos) break; await wait(120); }
+    assert.equal(r.clas, true); assert.equal(r.pos, 1, 'llenó primero (todo su equipo tocando)');
+    // otra persona, de otro equipo, toca un poco: después el animador la termina
+    const r2 = await srv.ok('POST', '/api/carrera/tap', { sid, token: tk[1], n: 4 }); await wait(150);
+    const r3 = await srv.ok('POST', '/api/carrera/tap', { sid, token: tk[1], n: 8 });
+    assert.notEqual(r2.horse, first); assert.ok(r3.c > 0 && r3.c < 1 && r3.pos === 0, 'a medio llenar');
+    st = await host('clasifstop');
+    assert.equal(st.clas.done, true); assert.equal(st.clas.order[0], first, 'la pole: el equipo que llenó primero');
+    assert.equal(st.clas.order[1], r2.horse, '2.º: el que más llenó de los demás');
+    const pole = st.horses.find((h) => h.grid && h.grid.pos === 1);
+    assert.equal(pole.horse, first); assert.equal(pole.grid.fila, 'adentro');
+    st = await host('go'); assert.equal(st.phase, 'race');
+  } finally { await srv.stop(); }
+});
+
+test('Punto 5 (estructura): el Grand Prix tiene la misma estructura que El Gran Premio (mismas carreras y final de máximo 8)', async () => {
+  const { tbPlan } = require('../../carrera.js');
+  for (const n of [9, 16, 17, 30]) for (const k of tbPlan(n).sizes) assert.ok(k <= 8, 'carreras de clasificación de máximo 8');
+  const srv = await startServer(ENV);
+  try {
+    const { host } = await setup(srv, { apuestaSeg: 0, modo: 'gp', metaToques: 2000 });
+    const st = await host('open'); assert.equal(st.races, 3, '5 pilotos: 3 carreras, igual que El Gran Premio (5 → 4 → 3)');
+  } finally { await srv.stop(); }
+});
 
 // ---------- Bloque B (Code 0 por Cote, 20 dic): preparación sin tiempo fijo, «Pista en pantalla» y después «Iniciar carrera» ----------
 test('Bloque B: entre carreras la pista sale; el animador la pone con «Pista en pantalla», larga, y al terminar sale de nuevo', async () => {

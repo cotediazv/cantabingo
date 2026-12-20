@@ -99,6 +99,9 @@ const CFG = {
   gpFreno: 12, // lo que baja por segundo al frenar
   gpRoce: 1.5, // lo que baja por segundo sin acelerar ni frenar
 };
+// Grand Prix, la largada en dos filas como en la Fórmula 1 (lista de Cote del 20 dic, punto 5): la fila de adentro
+// (la de la pole) en lat -0,4 y la de afuera en +0,4
+const GP_FILA_LAT = 0.4;
 const GP_KMH = 15; // 1 toque por segundo = 15 km/h en el Grand Prix (16 ≈ 240 km/h, como un Fórmula 3)
 // La física del Grand Prix (velocidad, freno, curva, aspirado, trazada): gp-fisica.js, la misma del celular del piloto
 const { gpStep, gpCurva, gpRebufo, gpTrazada, GP_BASE, GP_REBUFO, GP_LARGO, GP_ANCHO } = require('./gp-fisica.js');
@@ -115,6 +118,9 @@ const starCharge = (ch, rate, ms, tps) => { const target = Math.min(1.5, (rate /
 const TB_MAX = 8;
 const tbAdv = (k) => (k === 2 ? 3 : k === 3 || k === 4 ? 2 : Math.max(1, Math.floor(TB_MAX / k)));
 const tbSizes = (n) => { const k = Math.ceil(n / TB_MAX); const base = Math.floor(n / k); const extra = n % k; const out = []; for (let i = 0; i < k; i++) out.push(base + (i >= k - extra ? 1 : 0)); return out; };
+// Los autos que cruzan la meta en una misma revisión (el mismo tick), en el orden en que la cruzaron: primero el que pasó
+// más allá (punto 7, «que gane la foto»); si van exactamente iguales, el que ya iba adelante en la lista (`st`, ordenada).
+const cruzan = (st, meta, reach) => st.map((x, i) => ({ x, i })).filter(({ x }) => x.d >= meta && !reach[x.r.horse]).sort((a, b) => (b.x.d - a.x.d) || (a.i - b.i)).map(({ x }) => x);
 module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () => '', placeOf = () => '', roscoBusy = () => false, app, db, save, requireAdmin, fail, setStage, festejo = () => {}, findPlayer, playersOf = () => ({}), notify = () => {}, venue = () => 'frida', push = () => {} }) {
   const blank = (cfg) => ({ sid: sidOf(), tb3: true, r13: true, r13b: true, r13c: true, r13d: true, r13e: true, r13f: true, r19: true, r19b: true, r20g: true, r20h: true, rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, betsUntil: 0, run: null, results: [], champion: null, best: null, reveal: null, tb: null, cfg: fixCfg({ ...CFG, ...(cfg || {}) }) });
   // Juegos guardados con la versión de las apuestas: se quedan con la configuración nueva
@@ -372,7 +378,29 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   // Grand Prix: dónde va cada auto de lado (Cote por Duet, 20 dic: «lo que se está viendo desde arriba realmente sea lo que
   // está pasando abajo»): el `lat` que manda el celular del piloto (-1 adentro, +1 contra el muro); sin aviso, su carril de largada
   const gpLat0 = (horse) => Math.round(((-0.8 + 0.4 * (horse % 5)) / 0.82) * 100) / 100; // el mismo `gpLaneLat` del celular
-  const latOf = (run, r) => { const g0 = (run.gp || {})[r.token]; return g0 && g0.lat != null ? g0.lat : gpLat0(r.horse); };
+  const latOf = (run, r) => { const g0 = (run.gp || {})[r.token]; return g0 && g0.lat != null ? g0.lat : r.gl != null ? r.gl : gpLat0(r.horse); }; // sin aviso: su fila de la grilla (dos filas) o su carril de siempre
+  // ---------- Grand Prix: grilla en dos filas y clasificación por batería (lista de Cote, 20 dic, punto 5) ----------
+  // La grilla en dos filas, como en la Fórmula 1 («vamos a hacerlos largar… en dos líneas, como es en la Fórmula 1»; «con
+  // una pole position»): el 1.º (la pole) por dentro y adelante, el 2.º por fuera medio puesto más atrás, el 3.º por dentro
+  // un puesto atrás… (cada auto `largadaToques`/2 detrás del anterior, alternando adentro y afuera).
+  const gridSet = (s, order) => {
+    const step = Number(cfgOf(s).largadaToques) || 0; const n = order.length;
+    for (const r of s.riders) { r.lar = 0; r.adv = 0; r.gl = null; }
+    order.forEach((r, i) => { r.lar = i + 1; r.adv = Math.round(((step / 2) * (n - 1 - i)) * 100) / 100; r.gl = i % 2 ? GP_FILA_LAT : -GP_FILA_LAT; });
+  };
+  // La clasificación («Hagamos una clasificación, pero la clasificación es quién llena más rápido una batería»; «Y de esa
+  // manera le mostramos cómo el público después va a ayudar. A llenar las baterías»): antes de la 1.ª carrera, en la
+  // preparación, el público de cada equipo toca su celular y llena la batería de su piloto, con la misma cuenta que en la
+  // carrera (todo el equipo a `barraToques` por segundo la llena en `gpBatCarga` s). El orden en que se llenan es la grilla
+  // (el 1.º, la pole). Termina sola cuando todas están llenas, o con «clasifstop» (los que faltan, por cuánto llenaron).
+  // `s.clas` = { start, c: {equipo: 0..1}, at: {equipo: ms desde la partida}, order: [equipos], done }.
+  const clasLive = (s, now) => !!(s.clas && !s.clas.done && s.phase === 'bets' && now >= s.clas.start);
+  const clasEnd = (s, now) => {
+    const q = s.clas; if (!q || q.done) return;
+    const rest = alive(s).map((r) => r.horse).filter((h) => !q.order.includes(h)).sort((a, b) => ((q.c[b] || 0) - (q.c[a] || 0)) || a - b);
+    q.order = q.order.concat(rest); q.done = true; q.fin = now;
+    gridSet(s, q.order.map((h) => s.riders.find((r) => r.horse === h)).filter(Boolean));
+  };
   // La velocidad de cada auto en toques por segundo (para que las pantallas lo muevan parejo entre una lectura y otra)
   const velOf = (s, r, now) => {
     const run = s.run; const c = cfgOf(s); if (!run || run.done || r.out || run.reach[r.horse] || now < startOf(run, r.horse)) return 0;
@@ -555,7 +583,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const run = s.run; if (s.phase !== 'race' || !run || run.done || now < run.start) return false;
     const c = cfgOf(s); const st = standings(s, now);
     let k = 0; // si cruzan varios en la misma revisión, va primero el que pasó más allá de la meta (consejo, 20 dic: antes quedaban con la misma hora y ganaba el equipo de número más bajo)
-    for (const x of st) if (x.d >= c.metaToques && !run.reach[x.r.horse]) { // la hora en que cruzó la meta da su lugar
+    for (const x of cruzan(st, c.metaToques, run.reach)) { // la hora en que cruzó la meta da su lugar (igual en el Grand Prix)
       const first = !Object.keys(run.reach).length; run.reach[x.r.horse] = now + (k++) * 0.001;
       if (first && st.length > 2) say(s, `¡${HORSES[x.r.horse].name} cruza la meta primero! Siguen corriendo los demás`, now);
     }
@@ -595,6 +623,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       tp: run ? run.tpool[r.horse] || 0 : 0,
       need: run ? needOf(c, run, r.horse) : c.turboToques, // toques que tiene que juntar su equipo para el turbo
       token: host ? r.token : undefined,
+      grid: c.modo === 'gp' && !r.out && r.lar ? { pos: r.lar, fila: r.gl > 0 ? 'afuera' : 'adentro', adv: r.adv || 0, lat: r.gl } : null, // Grand Prix: su lugar en la grilla de dos filas (pos 1 = pole, por dentro)
     };
   };
   // El podio (Cote, 12 dic: «una escalerita con el primer lugar al medio, segundo lugar y tercer lugar»): el orden de
@@ -653,6 +682,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       vols: host ? Object.values(s.vols) : Object.keys(s.vols).length,
       volList: host ? Object.keys(s.vols).filter((t) => !s.riders.some((r) => r.token === t)).map((t) => ({ token: t, name: s.vols[t] })) : undefined,
       gcFps: host ? gcFps() : undefined, // cuadros por segundo de cada GC de OBS con El Gran Premio (los últimos 30 s)
+      clas: s.clas && s.phase === 'bets' ? { start: s.clas.start, live: clasLive(s, now), done: !!s.clas.done, c: Object.fromEntries(alive(s).map((r) => [r.horse, Math.round((s.clas.c[r.horse] || 0) * 100)])), at: s.clas.at, order: s.clas.order } : null, // Grand Prix: la clasificación por batería
       me: null, // lo de cada celular va aparte (meOf), siempre al final
     };
     return { out, players };
@@ -816,7 +846,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const t0 = startOf(run, rider.horse);
     const pedal = (x) => (x === true ? 1 : Math.max(0, Math.min(1, Number(x) || 0))); // de 0 a 1 (antes solo 0 o 1)
     const lane0 = (h) => (-0.8 + 0.4 * (h % 5)) / 0.82; // el carril de largada (el `gpLaneLat` del celular)
-    const gp = run.gp || (run.gp = {}); const g0 = gp[token] || (gp[token] = { v: 0, at: t0, th: 0, br: 0, off: 0, hit: 0, dk: 0 });
+    const gp = run.gp || (run.gp = {}); const g0 = gp[token] || (gp[token] = { v: 0, at: t0, th: 0, br: 0, off: 0, hit: 0, dk: 0, lat: rider.gl != null ? rider.gl : undefined }); // parte en su fila de la grilla
     const setLat = () => { if (b.lat != null && Number.isFinite(Number(b.lat))) g0.lat = Math.round(Math.max(-1.3, Math.min(1.2, Number(b.lat))) * 100) / 100; }; // dónde va de lado
     // La largada (consejo del Grand Prix, 20 dic): acelerar antes de «¡YA!» es salida en falso (1 s detenido); acelerar dentro
     // de los 300 ms después es la salida perfecta (+1,5 por 1 s)
@@ -829,7 +859,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const hit = Math.max(0, Math.floor(Number(b.hit) || 0)); if (hit > g0.hit) { g0.v *= Math.pow(0.6, Math.min(3, hit - g0.hit)); g0.hit = hit; g0.nt = Math.max(g0.nt || 0, now + 400); }
     g0.th = pedal(b.th); g0.br = pedal(b.br); g0.off = b.off ? 1 : 0; g0.sl = Math.max(0, Math.min(1, Number(b.sl) || 0)); setLat();
     const lat = g0.lat != null ? g0.lat : lane0(rider.horse);
-    const others = alive(s).filter((r) => r !== rider && !run.reach[r.horse]).map((r) => { const o = gp[r.token] || {}; return { r, o, d: distOf(s, r, now), v: o.v || 0, lat: o.lat != null ? o.lat : lane0(r.horse) }; });
+    const others = alive(s).filter((r) => r !== rider && !run.reach[r.horse]).map((r) => { const o = gp[r.token] || {}; return { r, o, d: distOf(s, r, now), v: o.v || 0, lat: o.lat != null ? o.lat : latOf(run, r) }; });
     const d = distOf(s, rider, now);
     // El aspirado («aspirar más lejos», Cote, 20 dic): detrás de otro, de 2 a 18 toques y a menos de 0,6 de lado; al salir
     // hacia el lado para pasarlo, el empuje se mantiene 0,8 s; entra y sale suave (0,6 s)
@@ -875,6 +905,24 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       if (tb.heat) { if (tb.taps[token] >= tb.meta && !tb.fin.includes(token)) { tb.fin.push(token); if (tb.fin.length >= Math.min(s.tbp.adv, tb.tokens.length)) tbHeatEnd(s); changed(); } }
       else if (!tb.winner && tb.taps[token] >= tb.meta) { crown(s, token, tbWhy(s)); changed(); }
       return res.json({ ok: true, tb: true, taps: tb.taps[token], meta: tb.meta, winner: !!tb.winner });
+    }
+    // Grand Prix, la clasificación: cada persona llena la batería del piloto de su equipo (los pilotos miran: no cargan)
+    if (s.clas && !s.clas.done && s.phase === 'bets') {
+      const q = s.clas; if (now < q.start) return res.json({ ok: false, clas: true, wait: q.start - now });
+      if (isRider(s, token)) return res.json({ ok: false, clas: true });
+      let horse = s.team[token]; if (horse == null || !alive(s).some((r) => r.horse === horse)) { seen[token] = now; horse = assignOne(s, token, pl.name, countsOf(s)); }
+      if (horse == null) return res.json({ ok: false, clas: true });
+      const n = Math.max(0, Math.floor(Number(b.n) || 0)); const cap = Math.ceil(((now - q.start) / 1000) * MAX_RATE) + 3;
+      const raw = q.raw[token]; const got = q.got[token] || 0;
+      const delta = raw == null ? Math.min(n, cap) : n >= raw ? n - raw : n; // la cuenta del celular volvió a cero: lo que trae ahora
+      q.raw[token] = n; const take = Math.max(0, Math.min(delta, cap - got)); q.got[token] = got + take;
+      const c = cfgOf(s);
+      if (take && !(q.c[horse] >= 1)) {
+        q.c[horse] = Math.min(1, (q.c[horse] || 0) + take / (c.barraToques * Math.max(1, teamSize(s, horse)) * c.gpBatCarga));
+        if (q.c[horse] >= 1) { q.at[horse] = now - q.start; q.order.push(horse); if (q.order.length >= alive(s).length) clasEnd(s, now); changed(); } // se llenó: su lugar en la grilla (aviso a las pantallas)
+        else s.rev = (s.rev || 0) + 1;
+      }
+      return res.json({ ok: true, clas: true, horse, c: Math.round((q.c[horse] || 0) * 100) / 100, pos: q.order.indexOf(horse) + 1 });
     }
     const run = s.run;
     if (s.phase !== 'race' || !run || run.done) return res.json({ ok: false, phase: s.phase });
@@ -1033,8 +1081,10 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       // La largada (Cote, 13 dic): en la 1.ª carrera, todos juntos; desde la 2.ª, en el orden en que llegaron a la anterior
       const prevR = s.results[s.results.length - 1]; const step = Number(cfgOf(s).largadaToques) || 0;
       const grid = prevR ? prevR.order.map((o) => s.riders.find((r) => r.horse === o.horse)).filter((r) => r && !r.out) : [];
-      for (const r of s.riders) { r.adv = 0; r.lar = 0; }
-      grid.forEach((r, i) => { r.lar = i + 1; r.adv = step * (grid.length - 1 - i); });
+      for (const r of s.riders) { r.adv = 0; r.lar = 0; r.gl = null; }
+      s.clas = null;
+      if (cfgOf(s).modo === 'gp') gridSet(s, grid.length ? grid : alive(s)); // Grand Prix: siempre en dos filas tipo F1 (1.ª carrera: por número de auto hasta que se corra la clasificación)
+      else grid.forEach((r, i) => { r.lar = i + 1; r.adv = step * (grid.length - 1 - i); });
       for (const w of Object.values(s.wallets)) w.won = 0;
       const c = cfgOf(s); s.betsUntil = c.apuestaSeg && c.modo !== 'gp' ? now + c.apuestaSeg * 1000 : 0; s.pista = false; // Grand Prix: la preparación no tiene tiempo fijo
       assignAll(s); // la gente del equipo eliminado (y quien llegó entre carreras) queda en los que siguen, parejo
@@ -1043,6 +1093,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       s.pista = true;
     } else if (action === 'go') { // largar: se cierran los equipos, cuenta regresiva y a correr hasta la meta
       if (s.phase !== 'bets') return fail(res, 409, 'Primero abre la elección de equipos');
+      if (s.clas && !s.clas.done) return fail(res, 409, 'Espera que termine la clasificación');
       const c = cfgOf(s); const prev = s.results[s.results.length - 1];
       const ew = prev && c.ventajaSeg > 0 && alive(s).some((r) => r.horse === prev.winner) ? prev.winner : null; // ganó la anterior: parte antes
       const ems = ew != null ? Math.round(c.ventajaSeg * 1000) : 0;
@@ -1058,6 +1109,16 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
         say: ew != null ? { at: start - ems, text: `¡${HORSES[ew].name} ganó la anterior y parte ${String(c.ventajaSeg).replace('.', ',')} ${c.ventajaSeg === 1 ? 'segundo' : 'segundos'} antes!` } : { at: start, text: Object.keys(adv).length ? '¡Largan en el orden en que llegaron!' : '¡Y largaron!' }, done: false };
       s.phase = 'race'; s.rstep = null; s.fx = 0;
       runLoop();
+    } else if (action === 'clasif') { // Grand Prix: largar la clasificación (quién llena más rápido una batería), en la preparación de la 1.ª carrera
+      if (cfgOf(s).modo !== 'gp') return fail(res, 409, 'La clasificación es del Grand Prix');
+      if (s.phase !== 'bets') return fail(res, 409, 'La clasificación es en la preparación: primero abre la carrera');
+      if (s.results.length) return fail(res, 409, 'La clasificación es antes de la 1.ª carrera; desde la 2.ª largan en el orden de llegada');
+      if (s.clas && !s.clas.done) return fail(res, 409, 'La clasificación ya está corriendo');
+      assignAll(s);
+      s.clas = { start: now + COUNT_MS, c: {}, at: {}, order: [], done: false, raw: {}, got: {} };
+    } else if (action === 'clasifstop') { // terminar la clasificación ahora: los que no llenaron, por cuánto llenaron
+      if (!s.clas || s.clas.done) return fail(res, 409, 'No hay una clasificación corriendo');
+      clasEnd(s, now);
     } else if (action === 'baterias') { // Grand Prix: del podio fijo al ranking de baterías (Cote, 20 dic)
       if ((s.phase !== 'result' && s.phase !== 'done') || cfgOf(s).modo !== 'gp' || !s.rstep) return fail(res, 409, 'Primero termina la carrera');
       s.rstep = 'baterias';
@@ -1115,4 +1176,4 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   return { HORSES, CFG, fresh, clear, _pub: pub, _pubText: pubText, lastNow: () => { const s = g(); return s.phase === 'race' ? lastOf(s, Date.now()) : null; } };
 };
 module.exports.tbPlan = (n) => { const sizes = tbSizes(n); return { sizes, adv: tbAdv(sizes.length) }; }; // para las pruebas
-module.exports.gpStep = gpStep; module.exports.starCharge = starCharge; // para las pruebas
+module.exports.cruzan = cruzan; module.exports.gpStep = gpStep; module.exports.starCharge = starCharge; // para las pruebas

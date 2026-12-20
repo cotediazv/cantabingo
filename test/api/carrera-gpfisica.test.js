@@ -43,7 +43,7 @@ test('En la pista: el que maneja le gana al que no; el de atrás aspira y no atr
     const ps = []; for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FELI']) ps.push(await srv.join(sid, n, 'PRUEBA'));
     const conns = ps.map((p) => srv.sse(`/api/sessions/${sid}/events?token=${p.token}`)); await Promise.all(conns.map((c) => c.next()));
     const host = (action, x = {}) => srv.admin.post('/api/carrera/host', { action, ...x });
-    await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp', metaToques: 2000 } });
+    await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp', metaToques: 2000, largadaToques: 0 } }); // todos a la misma altura (la grilla en dos filas se prueba en gp-lista.test.js)
     let st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
     const T = st.horses.map((h) => h.token); const [A, B, Cc, D, E] = T;
     await host('open'); st = await host('go');
