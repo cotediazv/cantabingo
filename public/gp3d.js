@@ -23,6 +23,7 @@
   var HW = 6.5; // el medio ancho de la pista (5 carriles de 2,6 m)
   var N = 1500; // puntos por vuelta
   var EYE = 0.80; // la altura de los ojos del piloto sobre el asfalto (m)
+  var EYE_A = 0.98; // en el autito chocador aprobado (gp-auto3d.js, achicado a 0,6): a la altura del casco, sobre el borde de goma
   var BANK_C = 15 * Math.PI / 180; var BANK_R = 3 * Math.PI / 180; // el peralte en la curva y en la recta
   var WALL = HW + 0.35; // el muro SAFER, justo afuera de la pista
   var APW = 7; var APT = Math.tan(3 * Math.PI / 180); var Y0 = APW * APT; // el apron de adentro: 7 m con 3° de peralte
@@ -303,7 +304,37 @@
       sw: merge([new T.TorusGeometry(0.12, 0.016, 6, 20), box(0.2, 0.06, 0.03, 0, 0, 0), box(0.04, 0.1, 0.03, 0, -0.07, 0)]),
     };
     Object.keys(G).forEach(function (k) { keep.push(G[k]); });
+    // El autito chocador APROBADO por Cote (public/gp-auto3d.js, GPAuto3D.crear; Cote, 20 dic: «Esta vista no es la que yo
+    // aprobé… no es un autochocador»): el propio y los rivales. Mide ~4,6 de largo y mira hacia +X: se gira para que mire
+    // hacia -Z (como esta escena) y se achica a ~2,8 m. Para el celular, la pintura física pasa a un brillo simple (Phong),
+    // con el mismo color. En el propio, el piloto (casco y hombros) y el parabrisas no se ven desde la cabina (solo con la
+    // cámara de atrás): desde adentro se ve el borde redondeado de goma negra y el capot del color del equipo.
+    var AUTO = window.GPAuto3D || null; var AUTO_K = 0.6;
+    function autoModel(col, own) {
+      var m = AUTO.crear(T, col); m.rotation.y = Math.PI / 2; m.scale.setScalar(AUTO_K); var conv = [];
+      m.traverse(function (o) {
+        if (!o.isMesh) return; var mt = o.material; var nm = null;
+        for (var q = 0; q < conv.length; q++) if (conv[q][0] === mt) nm = conv[q][1];
+        if (!nm) {
+          nm = new T.MeshPhongMaterial({ color: mt.color ? mt.color.clone() : 0xffffff, shininess: mt.roughness != null && mt.roughness < 0.25 ? 80 : 25, specular: 0x333333, transparent: !!mt.transparent, opacity: mt.opacity != null ? mt.opacity : 1 });
+          if (mt.emissive) { nm.emissive = mt.emissive.clone(); nm.emissiveIntensity = mt.emissiveIntensity || 1; }
+          conv.push([mt, nm]); keep.push(nm);
+        }
+        var piloto = o.parent !== m || mt.transparent || mt.roughness === 0.55; // el casco (va en su grupo), el parabrisas y los hombros
+        o.material = nm; keep.push(o.geometry); o.castShadow = false; o.receiveShadow = false;
+        if (own) o.layers.set(piloto ? 3 : 1);
+      });
+      conv.forEach(function (c) { try { c[0].dispose(); } catch (e) { /* sigue */ } });
+      m.updateMatrix(); return m;
+    }
+    function setCol(car, col) { // el color del equipo: con el autito aprobado, el modelo de ese color (se arma una vez por color)
+      if (!car.auto) { car.m.color.set(col); return; }
+      if (car.col === col) return;
+      if (car.cur) car.g.remove(car.cur);
+      var mm = car.pool[col] || (car.pool[col] = autoModel(col, car.own)); car.g.add(mm); car.cur = mm; car.col = col;
+    }
     function makeCar(own) {
+      if (AUTO) { var ga = new T.Group(); ga.matrixAutoUpdate = false; scene.add(ga); return { g: ga, auto: true, own: own, pool: {}, cur: null, col: '', fw: [], sw: null }; }
       var g = new T.Group(); g.matrixAutoUpdate = false; var bodyM = lam('#d8262d'); keep.push(bodyM);
       var parts = [[G.body, bodyM], [G.carbon, carbonM], [G.tyreR, tyreM], [G.rimR, rimM], [G.stripe, stripeM]]; // sin halo ni espejos (decisión 5 de Cote)
       parts.push([G.helmet, bodyM, 3], [G.shadow, shadowM, 3]); // el casco y la sombra del propio auto solo se ven con la cámara de atrás (capa 3)
@@ -348,7 +379,7 @@
         if (id !== dyn.id) { dyn = { t: 0, pitch: 0, fwd: 0, id: id }; latS = {}; } // el corte
         var dt = dyn.t ? Math.max(0, Math.min(0.1, (now - dyn.t) / 1000)) : 0; dyn.t = now; var ts = now / 1000;
         var lapU = M / V;
-        var fMe = S.d / lapU; me.m.color.set(color);
+        var fMe = S.d / lapU; setCol(me, color);
         // la nariz apunta a donde va el auto (consejo, 20 dic): el rumbo según cuánto se corre de lado y cuánto avanza, más el derrape
         var latM = S.lat * LANE * HW; var yw = 0;
         if (dt && dyn.pd != null) { var vf = Math.max(1, (S.d - dyn.pd) / dt * (TRACK_M / lapU)); yw = Math.atan2((latM - dyn.pl) / dt, vf); }
@@ -370,7 +401,7 @@
         if (S.cam === 'atras') { // la cámara de atrás (la del que ataca, en la pantalla grande)
           cam.fov = 50; cam.position.set(0, 1.9 + noise, 6.2 + kick * 0.3); cam.rotation.set(-7 * D2R, 2 * D2R * kk, -0.5 * bank);
         } else {
-          cam.fov = 52; cam.position.set(0, EYE + noise, 0.1 - dyn.fwd + kick * 0.05);
+          cam.fov = 52; cam.position.set(0, (AUTO ? EYE_A : EYE) + noise, (AUTO ? 0.22 : 0.1) - dyn.fwd + kick * 0.05); // con el autito aprobado, los ojos en el casco del piloto
           cam.rotation.set(-1 * D2R + 0.2 * D2R * Math.sin(2 * Math.PI * 1.5 * ts) + dyn.pitch + kick * 0.6 * D2R, 4 * D2R * kk, -(0.3 * bank + 1 * D2R * kk));
         }
         cam.updateProjectionMatrix();
@@ -381,7 +412,7 @@
           var tgt = (q.lat != null ? q.lat : laneLat(q.horse)) * LANE * HW; var cur = latS[q.horse]; if (cur == null || !dt) cur = tgt;
           var nx = cur + (tgt - cur) * ka; var vl = dt ? (nx - cur) / dt : 0; latS[q.horse] = nx;
           var yaw = Math.max(-4 * D2R, Math.min(4 * D2R, vl * 0.03));
-          c.g.visible = true; c.m.color.set(h ? h.color : '#cccccc'); place(c, q.d / lapU, nx, yaw, 0);
+          c.g.visible = true; setCol(c, h ? h.color : '#cccccc'); place(c, q.d / lapU, nx, yaw, 0);
         });
         for (var u = used; u < rivals.length; u++) rivals[u].g.visible = false;
         crowdM.uniforms.uT.value = (now % 100000) / 1000;

@@ -88,7 +88,19 @@ test('la vista a bordo: los 5 carriles de la pantalla grande, cada auto en su ca
   assert.ok(laneLat(0) > -1.1 && laneLat(4) < 1, 'los carriles de las orillas quedan dentro de la pista');
   assert.match(ui, /for \(let l = 1; l < 5; l\+\+\) band\(a, b, -1 \+ 0\.4 \* l/); // las 4 líneas de los 5 carriles
   assert.match(ui, /const P = PISTAS\[pk \|\| pistaOf\(pst\)\] \|\| PISTAS\.base;/); // los colores de la pista de esta carrera
-  assert.match(ui, /wheel\(-1\); wheel\(1\);/);
+  // sin 3D, el borde del autito chocador (no las ruedas ni la nariz de un fórmula; Cote, 20 dic: «no es un autochocador»)
+  assert.match(ui, /el borde del autito chocador, no un fórmula/); assert.doesNotMatch(ui, /wheel\(-1\); wheel\(1\);/);
+});
+
+// Cote, 20 dic: «Esta vista no es la que yo aprobé… no es un autochocador». A bordo, el propio y los rivales son el autito
+// aprobado (public/gp-auto3d.js, GPAuto3D.crear); un celular lento queda sin espejos, pero nunca pasa a la vista sin 3D
+test('a bordo: el autito chocador aprobado, siempre en 3D', () => {
+  const g3 = fs.readFileSync(path.join(__dirname, '../../public/gp3d.js'), 'utf8');
+  assert.ok(fs.existsSync(path.join(__dirname, '../../public/gp-auto3d.js')), 'el autito aprobado está en public');
+  assert.match(g3, /var AUTO = window\.GPAuto3D \|\| null;/); assert.match(g3, /var m = AUTO\.crear\(T, col\);/);
+  assert.match(g3, /setCol\(me, color\)/); assert.match(g3, /setCol\(c, h \? h\.color : '#cccccc'\)/);
+  assert.match(ui, /add\('\/gp-auto3d\.js', g3\)/, 'se carga antes de la vista 3D');
+  assert.doesNotMatch(ui, /else \{ gp3dSt = -1; return false; \}/, 'lento: sin espejos, pero en 3D');
 });
 
 // Cote por Duet, 20 dic: «en 45 grados para estar en neutro… acostado, mirando hacia arriba 100%, está en la aceleración

@@ -2449,16 +2449,16 @@
         gp3dSt = 2;
       } catch (e) { gp3dSt = -1; }
     };
-    const then3 = () => { if (window.GP3D) make(); else add('/gp3d.js', make); };
+    const then3 = () => { const g3 = () => { if (window.GP3D) make(); else add('/gp3d.js', make); }; if (window.GPAuto3D) g3(); else add('/gp-auto3d.js', g3); }; // primero el autito chocador aprobado (Cote, 20 dic)
     if (window.THREE) then3(); else add('/vendor/three.min.js', then3);
   };
   // dibuja la vista 3D en ctx (cubriendo W x H) y, si se pide, el espejo de verdad arriba al medio; false si todavía no hay 3D
   const gp3dDraw = (ctx, W, H, S, others, hs, color, now, M, V, pk, espejo) => {
     if (gp3dSt !== 2) return false;
     const key = pk || pistaOf(pst); let cv = null;
-    // un celular lento (consejo, 20 dic): si dibuja a menos de ~22 cuadros por segundo, primero sin espejos y, si sigue lento, la vista sin 3D
+    // un celular lento (consejo, 20 dic): si dibuja a menos de ~22 cuadros por segundo, sin espejos (ya no pasa a la vista sin 3D)
     const tn = performance.now(); const gap = gp3dPerf.t ? tn - gp3dPerf.t : 0; gp3dPerf.t = tn;
-    if (gap > 0 && gap < 250) { gp3dPerf.a = gp3dPerf.a ? gp3dPerf.a * 0.95 + gap * 0.05 : gap; gp3dPerf.n += 1; if (gp3dPerf.n > 90 && gp3dPerf.a > 45) { if (!gp3dPerf.lite) { gp3dPerf.lite = true; gp3dPerf.n = 0; gp3dPerf.a = 0; } else { gp3dSt = -1; return false; } } }
+    if (gap > 0 && gap < 250) { gp3dPerf.a = gp3dPerf.a ? gp3dPerf.a * 0.95 + gap * 0.05 : gap; gp3dPerf.n += 1; if (gp3dPerf.n > 90 && gp3dPerf.a > 45) { if (!gp3dPerf.lite) { gp3dPerf.lite = true; gp3dPerf.n = 0; gp3dPerf.a = 0; } } /* lento: sin espejos, pero siempre en 3D (Cote, 20 dic: la vista sin 3D era un fórmula, «no es un autochocador») */ }
     try { cv = gp3dEng.render(gp3dPerf.lite ? Object.assign({}, S, { sinEspejos: true }) : S, others, hs, color, now, M, V, PISTAS[key] || PISTAS.base, key); } catch (e) { gp3dSt = -1; return false; }
     const k = Math.max(W / 640, H / 360); const dw = 640 * k; const dh = 360 * k;
     ctx.drawImage(cv, 0, 0, 640, 360, (W - dw) / 2, (H - dh) / 2, dw, dh);
@@ -2611,21 +2611,14 @@
         gpCarBack(ctx, p.sx + gpLaneLat(q.o.horse) * GP_LANE * p.w, p.sy, p.w * 0.34, h ? h.color : '#ccc');
       });
       ctx.restore();
-      // la cabina: las ruedas delanteras, el alerón, la nariz, el halo y el volante (no se inclinan: van con el piloto)
-      const col = color; const cw = Math.min(W * 0.34, H * 0.62); const spin = (S.d * 9) % 1;
-      const wheel = (side) => {
-        const ww = cw * 0.44; const wh = cw * 0.7; const wx = W / 2 + side * cw * 1.05; const wy = H - wh * 0.3;
-        ctx.strokeStyle = '#1b1b20'; ctx.lineWidth = Math.max(3, cw * 0.035); ctx.beginPath(); ctx.moveTo(W / 2 + side * cw * 0.22, H - cw * 0.3); ctx.lineTo(wx - side * ww * 0.5, wy - wh * 0.08); ctx.moveTo(W / 2 + side * cw * 0.3, H - cw * 0.12); ctx.lineTo(wx - side * ww * 0.5, wy + wh * 0.1); ctx.stroke(); // la suspensión
-        ctx.save(); ctx.translate(wx, wy); ctx.rotate(S.steer * 0.22);
-        ctx.fillStyle = '#101013'; ctx.beginPath(); ctx.moveTo(-ww / 2 + ww * 0.18, -wh / 2); ctx.lineTo(ww / 2 - ww * 0.18, -wh / 2); ctx.quadraticCurveTo(ww / 2, -wh / 2, ww / 2, -wh / 2 + ww * 0.25); ctx.lineTo(ww / 2, wh / 2); ctx.lineTo(-ww / 2, wh / 2); ctx.lineTo(-ww / 2, -wh / 2 + ww * 0.25); ctx.quadraticCurveTo(-ww / 2, -wh / 2, -ww / 2 + ww * 0.18, -wh / 2); ctx.fill();
-        ctx.fillStyle = '#2a2a31'; for (let j = 0; j < 6; j++) { const yy = -wh / 2 + ((j + spin) / 6) * wh; ctx.fillRect(-ww / 2, yy, ww, wh * 0.035); } // el dibujo de la goma, que gira con la velocidad
-        ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(side > 0 ? -ww / 2 : ww / 2 - ww * 0.12, -wh / 2 + ww * 0.2, ww * 0.12, wh * 0.8);
-        ctx.restore();
-      };
-      wheel(-1); wheel(1);
-      ctx.fillStyle = '#121216'; ctx.fillRect(W / 2 - cw * 0.84, H - cw * 0.1, cw * 1.68, cw * 0.1); ctx.fillStyle = col; ctx.fillRect(W / 2 - cw * 0.8, H - cw * 0.085, cw * 1.6, cw * 0.05); // el alerón de adelante
-      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(W / 2 - cw * 0.12, H - cw * 0.66); ctx.lineTo(W / 2 + cw * 0.12, H - cw * 0.66); ctx.lineTo(W / 2 + cw * 0.36, H); ctx.lineTo(W / 2 - cw * 0.36, H); ctx.closePath(); ctx.fill(); // la nariz
-      ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(W / 2 - cw * 0.02, H - cw * 0.64, cw * 0.04, cw * 0.64); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.moveTo(W / 2 + cw * 0.12, H - cw * 0.66); ctx.lineTo(W / 2 + cw * 0.36, H); ctx.lineTo(W / 2 + cw * 0.22, H); ctx.lineTo(W / 2 + cw * 0.06, H - cw * 0.66); ctx.closePath(); ctx.fill();
+      // la cabina: el borde del autito y el volante (no se inclinan: van con el piloto)
+      const col = color; const cw = Math.min(W * 0.34, H * 0.62);
+      // sin 3D (WebGL apagado): el borde del autito chocador, no un fórmula (Cote, 20 dic: «no es un autochocador»): el capot
+      // redondeado del color del equipo y su goma negra gruesa alrededor
+      { const rx = cw * 1.25; const ry = cw * 0.5; const cy = H + ry * 0.35;
+        ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(W / 2, cy, rx, ry, 0, Math.PI, 2 * Math.PI); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.ellipse(W / 2 - rx * 0.15, cy - ry * 0.35, rx * 0.45, ry * 0.18, 0, Math.PI, 2 * Math.PI); ctx.fill();
+        ctx.strokeStyle = '#0b0b0d'; ctx.lineWidth = Math.max(8, cw * 0.13); ctx.beginPath(); ctx.ellipse(W / 2, cy, rx, ry, 0, Math.PI, 2 * Math.PI); ctx.stroke(); }
       ctx.strokeStyle = '#121216'; ctx.lineWidth = Math.max(6, cw * 0.06); ctx.lineCap = 'round';
       ctx.lineCap = 'butt'; // sin halo (decisión 5 de Cote, 20 dic)
       // el volante, que gira con el celular
