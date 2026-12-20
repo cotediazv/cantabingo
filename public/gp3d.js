@@ -10,6 +10,8 @@
 // escenario (pista, muro, rejas, tribunas con gente, horizonte) se arma de una vez al crear la vista, antes de la largada:
 // nada aparece de a poco. La cámara va donde van los ojos del piloto de un Fórmula 3 (0,94 m sobre el asfalto, detrás del
 // halo, 78° de ancho): abajo se ven la nariz, las ruedas delanteras, el halo y el volante, chicos, como en iRacing.
+// Desde el 20 dic (decisión 5 de Cote): adentro de un autito chocador competitivo, capot plano, ruedas afuera, sin halo y
+// una vista más amplia (52° de alto).
 // Solo sintaxis de 2019 (lo revisa test/compat.test.js).
 (function () {
   'use strict';
@@ -36,7 +38,7 @@
     R.setPixelRatio(1); R.setSize(GW, GH + MH, false); R.autoClear = true;
     var scene = new T.Scene();
     var FOG = new T.Color('#c4d3e0'); scene.fog = new T.Fog(FOG, 450, 2200); scene.background = FOG;
-    scene.add(new T.HemisphereLight(0xdfeeff, 0x4a5a3a, 0.75));
+    var hemi = new T.HemisphereLight(0xdfeeff, 0x4a5a3a, 0.75); scene.add(hemi);
     var sun = new T.DirectionalLight(0xfff1d6, 0.75); sun.position.set(-300, 420, 200); scene.add(sun);
 
     // ---- la forma del óvalo (la misma de la pantalla grande) ----
@@ -96,7 +98,7 @@
       skyC.push(c1.r, c1.g, c1.b);
     }
     skyG.setAttribute('color', new T.Float32BufferAttribute(skyC, 3));
-    add(skyG, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false }));
+    var skyM = new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false }); add(skyG, skyM);
     var horT = cnv(2048, 256, function (x, w, h) {
       var r1 = rnd(7); x.clearRect(0, 0, w, h);
       x.fillStyle = '#9fb1c4'; x.beginPath(); x.moveTo(0, h); for (var q = 0; q <= w; q += 16) x.lineTo(q, h * 0.42 + Math.sin(q * 0.006) * 30 + Math.sin(q * 0.019) * 14); x.lineTo(w, h); x.fill(); // los cerros de lejos
@@ -122,7 +124,10 @@
       for (var q = 0; q < 9000; q++) { x.fillStyle = P.grano[q % 2]; x.fillRect(r1() * w, r1() * h, 1 + r1() * 1.5, 1 + r1() * 1.5); }
       for (q = 0; q < 5; q++) { x.fillStyle = 'rgba(0,0,0,.10)'; x.fillRect(w * (0.1 + 0.2 * q) - 9, 0, 18, h); } // la huella de goma de cada carril
       var lc = P.hoyos ? P.linea : 'rgba(255,255,255,.85)';
-      x.fillStyle = lc; for (var l = 1; l < 5; l++) x.fillRect(w * 0.2 * l - 2, 0, 4, h * 0.5); // los 5 carriles, a trazos
+      x.fillStyle = lc; if (P.noche) { for (var l3 = 1; l3 < 3; l3++) x.fillRect((w * l3) / 3 - 2, 0, 4, h * 0.5); } else for (var l = 1; l < 5; l++) x.fillRect(w * 0.2 * l - 2, 0, 4, h * 0.5); // los 5 carriles, a trazos (Grand Prix de noche: 3 carriles, decisión 2 de Cote)
+      // Grand Prix (decisión 4 de Cote, 20 dic): de noche, con el cielo oscuro y la pista bajo los focos
+      var night = !!P.noche; var sky0 = night ? '#0b0f22' : '#c4d3e0'; scene.fog.color.set(sky0); scene.background = scene.fog.color;
+      skyM.color.set(night ? '#20263f' : '#ffffff'); hemi.intensity = night ? 0.5 : 0.75; sun.intensity = night ? 0.55 : 0.75; sun.color.set(night ? 0xfff6e0 : 0xfff1d6);
       x.fillStyle = '#f2d23a'; x.fillRect(3, 0, 5, h); x.fillStyle = P.borde; x.fillRect(w - 8, 0, 5, h); // los bordes
       if (P.hoyos) { for (q = 0; q < 6; q++) { x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(r1() * w, r1() * h, 6 + r1() * 6, 4 + r1() * 4, 0, 0, 7); x.fill(); } }
       asphT.needsUpdate = true;
@@ -283,17 +288,15 @@
     }
     function wheel(r, w, x, y, z) { var g = new T.CylinderGeometry(r, r, w, 18); g.rotateZ(Math.PI / 2); g.translate(x, y, z); return g; }
     function rim(r, w, x, y, z) { var g = new T.CylinderGeometry(r * 0.62, r * 0.62, w + 0.02, 12); g.rotateZ(Math.PI / 2); g.translate(x, y, z); return g; }
+    // Grand Prix (decisiones 3 y 5 de Cote, 20 dic): un autito chocador «no tan redondo… más competitivo»: la tina ancha
+    // sobre el parachoques de goma, el capot plano, las ruedas salidas hacia afuera, alerón atrás y sin halo. Antes, un
+    // Fórmula 3 (nariz, pontones y halo)
     var G = {
-      body: merge([frustum(-2.42, -0.42, 0.2, 0.13, 0.27, 0.5, 0.4, 0.38), box(0.74, 0.5, 0.95, 0, 0.37, 0.05), frustum(-0.25, 1.1, 0.42, 0.38, 0.3, 0.4, 0.2, 0.22).translate(0.56, 0, 0), frustum(-0.25, 1.1, 0.42, 0.38, 0.3, 0.4, 0.2, 0.22).translate(-0.56, 0, 0),
-        frustum(0.45, 1.65, 0.56, 0.5, 0.62, 0.26, 0.22, 0.42), box(1.7, 0.03, 0.17, 0, 0.2, -2.24, -0.25), box(0.94, 0.04, 0.3, 0, 0.93, 1.95, 0.15), box(0.2, 0.3, 0.34, 0, 0.9, 0.48)]),
-      carbon: merge([box(1.3, 0.05, 3.2, 0, 0.07, 0.25), box(1.76, 0.035, 0.42, 0, 0.11, -2.36), box(0.03, 0.2, 0.5, 0.88, 0.17, -2.34), box(0.03, 0.2, 0.5, -0.88, 0.17, -2.34),
-        box(0.03, 0.46, 0.5, 0.48, 0.78, 1.95), box(0.03, 0.46, 0.5, -0.48, 0.78, 1.95), box(0.04, 0.5, 0.1, 0, 0.62, 1.84), box(0.93, 0.03, 0.2, 0, 1.03, 2.03, 0.3),
-        box(0.62, 0.035, 0.04, 0.48, 0.34, -1.74, 0), box(0.62, 0.035, 0.04, -0.48, 0.34, -1.74, 0), box(0.62, 0.035, 0.04, 0.5, 0.24, -1.64), box(0.62, 0.035, 0.04, -0.5, 0.24, -1.64),
-        box(0.5, 0.035, 0.04, 0.55, 0.3, 1.22), box(0.5, 0.035, 0.04, -0.55, 0.3, 1.22), box(0.3, 0.12, 0.2, 0, 0.18, 1.85)]),
-      tyreR: merge([wheel(0.34, 0.38, 0.78, 0.34, 1.25), wheel(0.34, 0.38, -0.78, 0.34, 1.25)]), rimR: merge([rim(0.34, 0.38, 0.78, 0.34, 1.25), rim(0.34, 0.38, -0.78, 0.34, 1.25)]),
-      tyreF: merge([wheel(0.29, 0.28, 0, 0, 0)]), rimF: merge([rim(0.29, 0.28, 0, 0, 0)]),
-      halo: merge([new T.TorusGeometry(0.4, 0.02, 6, 20, Math.PI).rotateX(-Math.PI / 2).translate(0, 0.98, 0.02), box(0.05, 0.56, 0.04, 0, 0.78, -0.59, 0.76), box(0.04, 0.38, 0.04, 0.4, 0.85, 0.16, -0.82), box(0.04, 0.38, 0.04, -0.4, 0.85, 0.16, -0.82)]), // el pilar del medio, de 5 cm
-      stripe: frustum(-2.4, -0.45, 0.04, 0.01, 0.337, 0.08, 0.01, 0.583),
+      body: merge([box(1.5, 0.3, 2.9, 0, 0.42, 0.15), box(1.4, 0.1, 1.5, 0, 0.6, -0.95), box(1.9, 0.05, 0.4, 0, 1.06, 1.5)]),
+      carbon: merge([box(1.9, 0.24, 3.8, 0, 0.22, -0.05), box(0.06, 0.46, 0.06, 0.7, 0.8, 1.45), box(0.06, 0.46, 0.06, -0.7, 0.8, 1.45), box(1.1, 0.42, 0.18, 0, 0.78, 0.95)]),
+      tyreR: merge([wheel(0.32, 0.36, 1.08, 0.32, 1.0), wheel(0.32, 0.36, -1.08, 0.32, 1.0)]), rimR: merge([rim(0.32, 0.36, 1.08, 0.32, 1.0), rim(0.32, 0.36, -1.08, 0.32, 1.0)]),
+      tyreF: merge([wheel(0.36, 0.36, 0, 0, 0)]), rimF: merge([rim(0.36, 0.36, 0, 0, 0)]),
+      stripe: merge([box(0.07, 0.012, 1.0, 0.16, 0.66, -1.15), box(0.07, 0.012, 1.0, -0.16, 0.66, -1.15)]),
       helmet: new T.SphereGeometry(0.15, 12, 8).translate(0, 0.8, 0.16),
       shadow: new T.PlaneGeometry(2.3, 5.4).rotateX(-Math.PI / 2).translate(0, 0.02, 0.1),
       mirror: merge([box(0.16, 0.08, 0.03, 0.55, 0.68, -0.32), box(0.16, 0.08, 0.03, -0.55, 0.68, -0.32), box(0.02, 0.12, 0.02, 0.5, 0.6, -0.3), box(0.02, 0.12, 0.02, -0.5, 0.6, -0.3)]),
@@ -302,10 +305,10 @@
     Object.keys(G).forEach(function (k) { keep.push(G[k]); });
     function makeCar(own) {
       var g = new T.Group(); g.matrixAutoUpdate = false; var bodyM = lam('#d8262d'); keep.push(bodyM);
-      var parts = [[G.body, bodyM], [G.carbon, carbonM], [G.tyreR, tyreM], [G.rimR, rimM], [G.halo, haloM], [G.mirror, carbonM], [G.stripe, stripeM]];
+      var parts = [[G.body, bodyM], [G.carbon, carbonM], [G.tyreR, tyreM], [G.rimR, rimM], [G.stripe, stripeM]]; // sin halo ni espejos (decisión 5 de Cote)
       parts.push([G.helmet, bodyM, 3], [G.shadow, shadowM, 3]); // el casco y la sombra del propio auto solo se ven con la cámara de atrás (capa 3)
       parts.forEach(function (pp) { var me = new T.Mesh(pp[0], pp[1]); g.add(me); if (own) me.layers.set(pp[2] || 1); });
-      var fw = []; [0.81, -0.81].forEach(function (x) { var w = new T.Group(); w.position.set(x, 0.29, -1.8); var t = new T.Mesh(G.tyreF, tyreM); var rr = new T.Mesh(G.rimF, rimM); w.add(t); w.add(rr); if (own) { t.layers.set(1); rr.layers.set(1); } g.add(w); fw.push(w); });
+      var fw = []; [1.08, -1.08].forEach(function (x) { var w = new T.Group(); w.position.set(x, 0.36, -1.6); var t = new T.Mesh(G.tyreF, tyreM); var rr = new T.Mesh(G.rimF, rimM); w.add(t); w.add(rr); if (own) { t.layers.set(1); rr.layers.set(1); } g.add(w); fw.push(w); });
       var sw = null; if (own) { sw = new T.Mesh(G.sw, carbonM); sw.position.set(0, 0.5, -0.42); sw.rotation.x = -0.3; sw.layers.set(1); g.add(sw); }
       scene.add(g); return { g: g, m: bodyM, fw: fw, sw: sw };
     }
@@ -367,7 +370,7 @@
         if (S.cam === 'atras') { // la cámara de atrás (la del que ataca, en la pantalla grande)
           cam.fov = 50; cam.position.set(0, 1.9 + noise, 6.2 + kick * 0.3); cam.rotation.set(-7 * D2R, 2 * D2R * kk, -0.5 * bank);
         } else {
-          cam.fov = 42; cam.position.set(0, EYE + noise, 0.1 - dyn.fwd + kick * 0.05);
+          cam.fov = 52; cam.position.set(0, EYE + noise, 0.1 - dyn.fwd + kick * 0.05);
           cam.rotation.set(-1 * D2R + 0.2 * D2R * Math.sin(2 * Math.PI * 1.5 * ts) + dyn.pitch + kick * 0.6 * D2R, 4 * D2R * kk, -(0.3 * bank + 1 * D2R * kk));
         }
         cam.updateProjectionMatrix();

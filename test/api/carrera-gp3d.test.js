@@ -29,9 +29,13 @@ test('sin WebGL queda la vista de antes; con 3D, el espejo de verdad (y los de l
   assert.match(ui, /\[\[gp3dEng\.left, W \* 0\.02\], \[gp3dEng\.right, W \* 0\.98 - sw\]\]/);
 });
 
-test('la cámara de iRacing: a ras de suelo, 42° de alto, el halo con su pilar de 5 cm, el volante y las ruedas chicos', () => {
-  assert.match(g3, /var EYE = 0\.80;/); assert.match(g3, /new T\.PerspectiveCamera\(42, GW \/ GH/);
-  assert.match(g3, /box\(0\.05, 0\.56, 0\.04, 0, 0\.78, -0\.59, 0\.76\)/); // el pilar del halo
+// Desde el 20 dic (decisión 5 de Cote): adentro de un autito chocador competitivo, capot plano, ruedas afuera, sin halo y
+// vista más amplia (antes: el halo con su pilar de 5 cm y 42° de alto)
+test('la cámara a bordo: a ras de suelo, vista amplia (52° de alto), autito chocador sin halo, capot plano y ruedas afuera', () => {
+  assert.match(g3, /var EYE = 0\.80;/); assert.match(g3, /new T\.PerspectiveCamera\(42, GW \/ GH/); assert.match(g3, /cam\.fov = 52;/);
+  assert.doesNotMatch(g3, /\[G\.halo, haloM\]/); // sin halo
+  assert.match(g3, /box\(1\.4, 0\.1, 1\.5, 0, 0\.6, -0\.95\)/); // el capot plano
+  assert.match(g3, /\[1\.08, -1\.08\]\.forEach/); // las ruedas de adelante, salidas hacia afuera
   assert.match(g3, /w\.rotation\.y = -\(S\.steer \|\| 0\) \* 0\.12;/); assert.match(g3, /me\.sw\.rotation\.z = -\(S\.steer \|\| 0\) \* 0\.5;/);
   assert.match(g3, /0\.0025 \* vv \* vv/); assert.match(g3, /-\(0\.3 \* bank \+ 1 \* D2R \* kk\)/); // el temblor y el horizonte
 });

@@ -2501,8 +2501,7 @@
       ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(W / 2 - cw * 0.12, H - cw * 0.66); ctx.lineTo(W / 2 + cw * 0.12, H - cw * 0.66); ctx.lineTo(W / 2 + cw * 0.36, H); ctx.lineTo(W / 2 - cw * 0.36, H); ctx.closePath(); ctx.fill(); // la nariz
       ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(W / 2 - cw * 0.02, H - cw * 0.64, cw * 0.04, cw * 0.64); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.moveTo(W / 2 + cw * 0.12, H - cw * 0.66); ctx.lineTo(W / 2 + cw * 0.36, H); ctx.lineTo(W / 2 + cw * 0.22, H); ctx.lineTo(W / 2 + cw * 0.06, H - cw * 0.66); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = '#121216'; ctx.lineWidth = Math.max(6, cw * 0.06); ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(W / 2 - cw * 0.9, H - cw * 0.2); ctx.quadraticCurveTo(W / 2, H - cw * 1.2, W / 2 + cw * 0.9, H - cw * 0.2); ctx.stroke(); // el halo
-      ctx.beginPath(); ctx.moveTo(W / 2, H - cw * 0.7); ctx.lineTo(W / 2, H - cw * 0.45); ctx.stroke(); ctx.lineCap = 'butt';
+      ctx.lineCap = 'butt'; // sin halo (decisión 5 de Cote, 20 dic)
       // el volante, que gira con el celular
       ctx.save(); ctx.translate(W / 2, H - cw * 0.08); ctx.rotate(S.steer * 0.9); ctx.fillStyle = '#1a1a1e'; ctx.fillRect(-cw * 0.36, -cw * 0.1, cw * 0.72, cw * 0.2); ctx.fillStyle = col; ctx.fillRect(-cw * 0.05, -cw * 0.1, cw * 0.1, cw * 0.06); ctx.restore();
   };
