@@ -71,7 +71,20 @@ test('Grand Prix publicado como juego de prueba: su propia entrada en Juegos (so
   assert.match(app, /\['grandprix', '<a class="btn g-gp" data-game="carrera" data-gpgame href="#\/carreractl\/gp">/);
   const src = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(src, /const want = \/\^#\\\/carreractl\\\/gp\/\.test\(location\.hash\) \? 'gp' : 'tap'/);
-  assert.match(src, /como volante<\/b>, acostado/);
+  assert.match(src, /como volante<\/b>, a pantalla completa: <b>acostado acelera<\/b>/); // Cote por Duet, 20 dic
   const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
   assert.match(css, /\.games-nav\.g-smode \[data-gpgame\], \.games-nav\.g-vmode \[data-gpgame\] \{ display: none; \}/);
+});
+
+// Cote por Duet, 20 dic: el acelerador por inclinación da valores de 0 a 1: a medio acelerador el auto va más lento
+test('Grand Prix: el acelerador a medias anda más lento que a fondo', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../../carrera.js'), 'utf8');
+  const code = src.slice(src.indexOf('const gpStep = '), src.indexOf('\n};', src.indexOf('const gpStep = ')) + 3);
+  const gpStep = new Function(`${code}; return gpStep;`)();
+  const c = { gpVmax: 16, gpAcel: 4, gpFreno: 12, gpRoce: 1.5 };
+  const run = (th, br) => { let v = 0; let d = 0; for (let i = 0; i < 100; i++) { const r = gpStep(v, th, br, 0, 100, c); v = r.v; d += r.d; } return { v, d }; };
+  const full = run(1, 0); const half = run(0.5, 0); const none = run(0, 0);
+  assert.ok(full.v > half.v && half.v > none.v, `${full.v} > ${half.v} > ${none.v}`);
+  assert.equal(run(true, false).v, full.v, 'true sigue siendo a fondo');
+  const brk = run(1, 0.5); assert.ok(brk.v < full.v, 'frenando a medias, más lento');
 });

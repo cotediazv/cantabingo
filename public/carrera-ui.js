@@ -23,7 +23,7 @@
     'Gana quien <b>gana la final</b>. El podio es el orden de llegada de la final.',
   ];
   // En el Grand Prix el piloto no toca: maneja con el celular como volante
-  const GP_PILOTO = 'Manejan con su celular <b>como volante</b>, acostado y a pantalla completa: <b>el auto acelera solo</b>; para doblar, se gira el celular, y para <b>frenar</b>, se inclina hacia atrás.'; // sin pedales (Cote, 19 dic)
+  const GP_PILOTO = 'Manejan con su celular <b>como volante</b>, a pantalla completa: <b>acostado acelera</b>, a medio camino (unos 45°) va en neutro y <b>parado frena</b>; para doblar, se gira el celular.'; // acelerador por inclinación (Cote por Duet, 20 dic); antes, sin pedales y acelerando solo (Cote, 19 dic)
   const pilotos = () => (lastModo === 'gp' ? PILOTOS.map((l, i) => (i === 1 ? GP_PILOTO : l)) : PILOTOS);
   const PREMIO = 'Premio: una botella de vino o un postre.';
   const PUBLICO = [
@@ -1820,14 +1820,15 @@
   // velocidad: si entra muy rápido a la curva, se abre y choca contra el muro.
   // Los pasos antes de largar (Cote, 19 dic: con el candado de rotación «Es necesario. Ahí no se sale… No se rota»): el candado,
   // con un dibujo de dónde está, y después entrar a pantalla completa con el celular quieto 1 segundo para centrar el volante
-  const GP_PASOS = `<ol class="gp-pasos"><li><svg viewBox="0 0 60 100" aria-hidden="true"><rect x="6" y="4" width="48" height="92" rx="9" fill="#1d2246" stroke="#fff" stroke-width="3"/><path d="M30 30 L50 8" stroke="#f4bf5a" stroke-width="4" stroke-linecap="round"/><path d="M50 8 l-9 1 M50 8 l-1 9" stroke="#f4bf5a" stroke-width="4" stroke-linecap="round"/><rect x="21" y="52" width="18" height="15" rx="3" fill="#fff"/><path d="M24 52 v-5 a6 6 0 0 1 12 0 v5" fill="none" stroke="#fff" stroke-width="3"/></svg><span><b>Pon el candado de rotación</b>Desliza desde la esquina de arriba a la derecha y toca el candado 🔒 (en iPhone).</span></li><li><span><b>Toca «Entrar» y acuesta el celular</b>Tómalo con las dos manos como un volante y quédate quieto 1 segundo: ahí se centra.</span></li><li><span><b>A manejar</b>Acelera solo. Gíralo para doblar. Inclínalo hacia atrás para frenar.</span></li></ol>`;
+  const GP_PASOS = `<ol class="gp-pasos"><li><svg viewBox="0 0 60 100" aria-hidden="true"><rect x="6" y="4" width="48" height="92" rx="9" fill="#1d2246" stroke="#fff" stroke-width="3"/><path d="M30 30 L50 8" stroke="#f4bf5a" stroke-width="4" stroke-linecap="round"/><path d="M50 8 l-9 1 M50 8 l-1 9" stroke="#f4bf5a" stroke-width="4" stroke-linecap="round"/><rect x="21" y="52" width="18" height="15" rx="3" fill="#fff"/><path d="M24 52 v-5 a6 6 0 0 1 12 0 v5" fill="none" stroke="#fff" stroke-width="3"/></svg><span><b>Pon el candado de rotación</b>Desliza desde la esquina de arriba a la derecha y toca el candado 🔒 (en iPhone).</span></li><li><span><b>Toca «Entrar» y toma el celular</b>Con las dos manos, como un volante, a medio camino (unos 45°), y quédate quieto 1 segundo: ahí se centra.</span></li><li><span><b>A manejar</b>Acuéstalo (mirando hacia arriba) para acelerar: más acostado, más rápido. A unos 45° va en neutro. Páralo para frenar. Gíralo para doblar.</span></li></ol>`;
   const GP_KMH = 15; const GP_GRIP = 0.72; const GP_STEER = 2.2; const GP_SEG = 0.45; const GP_N = 90;
   // (GP_GRIP y GP_STEER: fácil de manejar, tipo karting; Cote por Duet, 19 dic: «Debe ser fácil de manejar, tipo karting»)
   const gpStepL = (v, th, br, off, ms, c) => { // la misma cuenta del servidor (carrera.js, gpStep)
     let d = 0; let left = Math.max(0, ms);
     while (left > 0) {
       const dt = Math.min(50, left) / 1000; left -= 50; const top = off ? c.gpVmax * 0.5 : c.gpVmax;
-      let a = th ? c.gpAcel * (1 - v / (top * 1.08)) : -c.gpRoce; if (br) a -= c.gpFreno;
+      const t = Math.max(0, Math.min(1, +th || 0)); const f = Math.max(0, Math.min(1, +br || 0)); // de 0 a 1 (acelerador y freno por inclinación)
+      let a = t ? c.gpAcel * t * (1 - v / (top * 1.08)) - c.gpRoce * (1 - t) : -c.gpRoce; if (f) a -= c.gpFreno * f;
       const v1 = Math.max(0, Math.min(top, v + a * dt)); d += ((v + v1) / 2) * dt; v = off && v > top ? Math.max(top, v - c.gpFreno * dt) : v1;
     }
     return { v, d };
@@ -1854,7 +1855,15 @@
     return { r: Math.asin(Math.max(-1, Math.min(1, (st.side * g.y) / n))), p: Math.asin(Math.min(1, Math.abs(g.z) / n)) }; // r + = a la derecha; p = cuán acostado
   };
   const gpVolDe = (e, zero) => { const v = (e - zero) / (Math.PI / 9); let m = Math.abs(v); if (m < 0.12) return 0; m = Math.min(1, (m - 0.12) / 0.83); return v > 0 ? m : -m; }; // ±2° = recto; ±19° = a fondo
-  const gpFrenoDe = (p, p0, on) => { const lim = Math.min(p0, 0.96) + 0.35; return on ? p > lim - 0.14 : p > lim; }; // 20° más atrás frena; suelta 8° antes
+  const gpFrenoDe = (p, p0, on) => { const lim = Math.min(p0, 0.96) + 0.35; return on ? p > lim - 0.14 : p > lim; }; // (ya no se usa en el Grand Prix) 20° más atrás frena; suelta 8° antes
+  // El acelerador y el freno por inclinación (Cote por Duet, 20 dic: «el celular tiene que estar, yo creo, en 45 grados para
+  // estar en neutro. Y si lo pones hacia acostado, mirando hacia arriba 100%, está en la aceleración absoluta. Y si lo pones en
+  // perpendicular al suelo, está el freno»). p = cuán acostado (0 = parado, π/2 = acostado): de 40° a 50° neutro; de 50° a 80°
+  // acelera de 0 a 100 %; de 40° a 10° frena de 0 a 100 %.
+  const gpPedalDe = (p) => {
+    const g = (p * 180) / Math.PI;
+    return { th: g > 50 ? Math.min(1, (g - 50) / 30) : 0, br: g < 40 ? Math.min(1, (40 - g) / 30) : 0 };
+  };
   // Con el candado de rotación la página queda vertical (Cote, 19 dic, en el juego: «no queda en pantalla horizontal»): el
   // video sale vertical con la vista girada hacia el lado en que está acostado el celular, así en la mano se ve horizontal y a
   // pantalla completa (como en /gp-video.html). Con la página ya horizontal, no se gira.
@@ -1879,6 +1888,8 @@
   };
   const gpSteerIn = () => (!gpTilt.on || Date.now() - gpTilt.at > 1500 ? null : gpVolDe(gpTilt.a, gpTilt.zero));
   const gpBrakeIn = () => { if (!gpTilt.on || Date.now() - gpTilt.at > 1500 || gpTilt.cal) return false; gpTilt.br = gpFrenoDe(gpTilt.p, gpTilt.p0, gpTilt.br); return gpTilt.br; };
+  // los pedales: sin sensor (o centrando) acelera solo, como antes
+  const gpPedalIn = () => (!gpTilt.on || Date.now() - gpTilt.at > 1500 || gpTilt.cal ? { th: 1, br: 0 } : gpPedalDe(gpTilt.p));
   // El Grand Prix a pantalla completa en el iPhone (Cote, 19 dic: «Cuando gire el teléfono… que quede en pantalla completa y
   // bloqueado. Hasta que se acabe el juego»; con el candado de rotación «Es necesario. Ahí no se sale… No se rota»). Safari del
   // iPhone solo deja poner a pantalla completa un video: la vista del piloto se dibuja en un lienzo de 640x360 y se pasa a un
@@ -1899,9 +1910,11 @@
     x.fillText(ms > 0 ? `Largan en ${Math.ceil(ms / 1000)}` : pst && pst.run && pst.run.fin ? '¡Llegaron!' : 'Esperando la largada', W / 2, 46);
     x.font = '700 19px Manrope, Arial, sans-serif'; x.fillText(gpTilt.ok || 'Gira el celular como volante', W / 2, 86);
     const s = gpSteerIn() || 0; x.save(); x.translate(W / 2, 250); x.rotate(s * 0.9); x.strokeStyle = '#e9e9f2'; x.lineWidth = 18; x.beginPath(); x.arc(0, 0, 95, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); x.fillStyle = col; x.fillRect(-7, -105, 14, 30); x.restore();
-    const b = gpBrakeIn(); x.fillStyle = b ? '#ff3b2f' : 'rgba(255,255,255,.12)'; x.fillRect(24, H - 70, 150, 50); x.fillStyle = '#fff'; x.font = '900 22px Manrope, Arial, sans-serif'; x.fillText('FRENO', 99, H - 45);
-    x.font = '600 15px Manrope, Arial, sans-serif'; x.fillText('inclínalo hacia atrás', 99, H - 88); x.fillText('acelera solo', W - 99, H - 88);
-    x.fillStyle = b ? 'rgba(255,255,255,.12)' : '#2fbf5b'; x.fillRect(W - 174, H - 70, 150, 50); x.fillStyle = '#fff'; x.font = '900 22px Manrope, Arial, sans-serif'; x.fillText('ACELERA', W - 99, H - 45);
+    const pd = gpPedalIn(); // cuánto frena y cuánto acelera, con la barra llena según la inclinación
+    x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(24, H - 70, 150, 50); x.fillRect(W - 174, H - 70, 150, 50);
+    x.fillStyle = '#ff3b2f'; x.fillRect(24, H - 70, 150 * pd.br, 50); x.fillStyle = '#2fbf5b'; x.fillRect(W - 174, H - 70, 150 * pd.th, 50);
+    x.fillStyle = '#fff'; x.font = '900 22px Manrope, Arial, sans-serif'; x.fillText('FRENO', 99, H - 45); x.fillText('ACELERA', W - 99, H - 45);
+    x.font = '600 15px Manrope, Arial, sans-serif'; x.fillText('páralo', 99, H - 88); x.fillText('acuéstalo', W - 99, H - 88); x.fillText(!pd.th && !pd.br ? 'neutro (45°)' : '', W / 2, H - 45);
     gpVidOut();
   };
   const gpVidLoop = () => { clearTimeout(gpVid.tmo); if (!gpVid.on) return; gpVid.tmo = setTimeout(gpVidLoop, 1000 / 30 - 2); if (Date.now() - gpVid.drew > 150) gpVidWait(); };
@@ -2126,7 +2139,7 @@
       const now = Date.now(); const dt = S.lastT ? Math.min(0.05, (now - S.lastT) / 1000) : 0; S.lastT = now;
       const c = cfg(); const run = pst && pst.run; const M = (pst && pst.meta) || 750; const V = Math.max(1, Math.round(c.vueltas || 5));
       const go = run && snow() >= myStart() && !run.fin;
-      { const b = go && gpBrakeIn(); S.br = b ? 1 : 0; S.th = go && !b ? 1 : 0; } // acelera solo y frena inclinándolo hacia atrás
+      { const pd = gpPedalIn(); S.br = go ? pd.br : 0; S.th = go ? pd.th : 0; } // acostado acelera, a 45° neutro, parado frena (Cote por Duet, 20 dic)
       if (go) {
         const st1 = gpStepL(S.v, S.th, S.br, S.off, dt * 1000, c); S.v = st1.v; S.d += st1.d * S.k;
         const f = (S.d / M) * V; const kk = gpCurve(f);
@@ -2237,7 +2250,7 @@
             : `<p class="pvote-ask">Los pilotos ya están elegidos<b>Ya suben al escenario</b></p>${myTeamHTML(team)}<p class="pep-hint">Cuando parta la carrera, toca tu celular para darle potencia a tu piloto.</p>`; // la Sala reparte los equipos (Cote, 13 dic)
       } else if ((st.phase === 'bets' || st.phase === 'result') && rider) {
         body = st.phase === 'result' && st.last ? `<div class="pvote-win" style="--c:${st.last.order[0].color}">🏆 Gana ${esc(st.last.order[0].hname)}<small>${esc(st.last.order[0].name)}</small></div>${(() => { const o = st.last.order.find((x) => x.horse === rider.horse); return o && st.last.out !== rider.horse ? `<div class="pep-res ok">🎉 ¡Pasaste a ${next}!</div>` : ''; })()}<p class="pvote-wait">Prepárate para ${next}</p>`
-          : st.cfg.modo === 'gp' ? `<div class="pvote-win">🏎️ Eres el piloto del ${esc(rider.hname)}<small>Tu celular es el volante: el auto acelera solo, lo giras para doblar y lo inclinas hacia atrás para frenar. Si entras muy rápido a la curva, chocas contra el muro</small></div>${GP_PASOS}<button type="button" class="primary big paso" data-gpon>▶ Entrar a pantalla completa</button>${rider.lar ? `<p class="pep-hint">🏁 <b>Largas ${rider.lar}.º</b>, en el orden en que llegaron a la carrera anterior</p>` : ''}`
+          : st.cfg.modo === 'gp' ? `<div class="pvote-win">🏎️ Eres el piloto del ${esc(rider.hname)}<small>Tu celular es el volante: acostado acelera, a unos 45° va en neutro y parado frena; lo giras para doblar. Si entras muy rápido a la curva, chocas contra el muro</small></div>${GP_PASOS}<button type="button" class="primary big paso" data-gpon>▶ Entrar a pantalla completa</button>${rider.lar ? `<p class="pep-hint">🏁 <b>Largas ${rider.lar}.º</b>, en el orden en que llegaron a la carrera anterior</p>` : ''}`
           : `<div class="pvote-win">🏎️ Eres el piloto del ${esc(rider.hname)}<small>Cuando parta la carrera, toca tu botón lo más rápido que puedas hasta llegar a la meta</small></div>${rider.lar ? `<p class="pep-hint">🏁 <b>Largas ${rider.lar}.º</b>, en el orden en que llegaron a la carrera anterior</p>` : ''}`;
       } else if (st.phase === 'bets') {
         body = st.betsOpen ? `<p class="pvote-ask">${esc(raceName(st))}<b>¡Prepárate!</b></p>${myTeamHTML(team)}

@@ -105,7 +105,8 @@ const gpStep = (v, th, br, off, ms, c) => {
   while (left > 0) {
     const dt = Math.min(50, left) / 1000; left -= 50;
     const top = off ? c.gpVmax * 0.5 : c.gpVmax;
-    let a = th ? c.gpAcel * (1 - v / (top * 1.08)) : -c.gpRoce; if (br) a -= c.gpFreno;
+    const t = Math.max(0, Math.min(1, +th || 0)); const f = Math.max(0, Math.min(1, +br || 0)); // de 0 a 1: acelerador y freno por inclinación (Cote por Duet, 20 dic)
+    let a = t ? c.gpAcel * t * (1 - v / (top * 1.08)) - c.gpRoce * (1 - t) : -c.gpRoce; if (f) a -= c.gpFreno * f;
     const v1 = Math.max(0, Math.min(top, v + a * dt)); d += ((v + v1) / 2) * dt; v = off && v > top ? Math.max(top, v - c.gpFreno * dt) : v1;
   }
   return { v, d };
@@ -746,7 +747,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const k = 1 + barraOf(s, rider.horse, now) / 100; const add = (a.d + z.d) * k;
     g0.v = z.v; g0.at = now;
     const hit = Math.max(0, Math.floor(Number(b.hit) || 0)); if (hit > g0.hit) { g0.v *= Math.pow(0.75, Math.min(3, hit - g0.hit)); g0.hit = hit; } // tipo karting: el muro frena, pero no tanto (Cote por Duet, 19 dic)
-    g0.th = b.th ? 1 : 0; g0.br = b.br ? 1 : 0; g0.off = b.off ? 1 : 0;
+    const pedal = (x) => (x === true ? 1 : Math.max(0, Math.min(1, Number(x) || 0))); g0.th = pedal(b.th); g0.br = pedal(b.br); g0.off = b.off ? 1 : 0; // de 0 a 1 (antes solo 0 o 1)
     if (add > 0) { run.dist[token] = (run.dist[token] || 0) + add; (run.rw[token] ||= []).push([now, add]); }
     tel({ t: now, race: s.race, car: rider.horse, gp: 1, ms, th: g0.th, br: g0.br, off: g0.off, hit: g0.hit, v: Math.round(g0.v * 10) / 10, d: Math.round(distOf(s, rider, now) * 10) / 10 });
     if (add > 0) checkEnd(s, now);

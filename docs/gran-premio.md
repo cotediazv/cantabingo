@@ -2,6 +2,13 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Grand Prix: acelerador por inclinación (20 dic, rama `claude/gp-acelerador`, sin publicar)
+
+- Cote por Duet: «el celular tiene que estar, yo creo, en 45 grados para estar en neutro. Y si lo pones hacia acostado, mirando hacia arriba 100%, está en la aceleración absoluta. Y si lo pones en perpendicular al suelo, está el freno.»
+- `gpPedalDe(p)` en `carrera-ui.js` (p = cuán acostado): de 40° a 50° neutro; de 50° a 80° acelera de 0 a 100 %; de 40° a 10° frena de 0 a 100 %. Sin sensor (o mientras centra) acelera solo, como antes. Doblar sigue igual (girando el celular).
+- El acelerador y el freno van de 0 a 1 (antes solo 0 o 1): `gpStep` en `carrera.js` y `gpStepL` en el celular; a medio acelerador el auto llega a menos velocidad. En el video de espera, las barras FRENO y ACELERA se llenan según la inclinación y en el medio dice «neutro (45°)».
+- Pruebas: `test/api/carrera-gpvideo.test.js` (sensor simulado de parado a acostado) y `test/api/carrera-grandprix.test.js`.
+
 ## Grand Prix: cámara a bordo, giro corregido y sin pedales (19 dic, noche)
 
 - Cote (probando el Grand Prix): «Pero se maneja solo, po.» / «no me aparecen los otros autos» / «Tiene que ser como que hubiera una cámara. En el auto, desde el punto de vista del piloto, él tiene que ver las ruedas… ver los autos pasar por al lado… el público que está pegado a la pista… como una gradería… los colores, porque de lo contrario parece otro juego» / «no tiene sentido que la pista tenga tres… o cuatro carriles y en la simulación no se vea eso» / «me apareció una versión en vertical… Donde tenía que apretar el acelerador desde la pantalla».
