@@ -547,7 +547,7 @@
     const live = () => (tbMode(st) ? !st.tb.winner && !st.tb.wait && snow() >= st.tb.start : null) || st && st.phase === 'race' && st.run && !st.run.fin && snow() >= (st.run.early ? st.run.early.at : st.run.start); // el ganador de la anterior parte antes
     const frame = (t) => {
       raf = 0; if (!g || !st) return;
-      if (window.obsstudio && t - lastFrame < 24) { raf = requestAnimationFrame(frame); return; } // solo en OBS (Cote por Duet, 20 dic: «el juego se ve trabado»; el tablero y el celular dibujan todos los cuadros de la pantalla, 60 por segundo): a 30 cuadros (lo que transmite OBS; Code 0, 13 dic). Con 24 ms y no 30: el navegador de OBS va a 30 cuadros con pasos de 28 a 38 ms, y con 30 ms se saltaba uno de cada varios cuadros (el GC se veía cortado y el tablero no; Cote, 14 dic). A 60 cuadros sigue dibujando uno sí y uno no
+      if (t - lastFrame < (window.obsstudio || /tablero-v|vertical/.test(location.hash) ? 24 : 12)) { raf = requestAnimationFrame(frame); return; } // 30 cuadros solo en OBS y en la pantalla de pie; el tablero y el celular, hasta 60 (Cote por Duet, 20 dic: «el juego se ve trabado»; consejo: un celular de 120 Hz no gasta el doble): a 30 cuadros (lo que transmite OBS; Code 0, 13 dic). Con 24 ms y no 30: el navegador de OBS va a 30 cuadros con pasos de 28 a 38 ms, y con 30 ms se saltaba uno de cada varios cuadros (el GC se veía cortado y el tablero no; Cote, 14 dic). A 60 cuadros sigue dibujando uno sí y uno no
       const dt = Math.min(0.5, Math.max(0, (t - (lastFrame || t)) / 1000)); lastFrame = t; // un cuadro atrasado no frena al auto
       const goal = goals(); const now = snow(); const run = live(); const M = meta(); let moving = false;
       for (const hk of Object.keys(goal)) {
@@ -1749,6 +1749,13 @@
     const fs = parseFloat(getComputedStyle(el).fontSize);
     el.style.fontSize = `${Math.max(7, Math.floor(fs * (el.clientWidth / el.scrollWidth)))}px`;
   };
+  // el rectángulo del ganador limpio (consejo, 20 dic): los logos y «apoyando» que queden dentro se ocultan mientras está
+  const gpHlLibre = (box, card) => {
+    const hl = card.querySelector('.gpf-hl'); const r = hl ? hl.getBoundingClientRect() : null;
+    const els = [document.getElementById('venue-mark')].concat([].slice.call(box.querySelectorAll('.crg-pot, .crg-tag, .cr-qr')));
+    els.forEach((el) => { if (el && el.dataset.gpfOff) { el.style.visibility = ''; delete el.dataset.gpfOff; } });
+    if (r) els.forEach((el) => { if (!el) return; const q = el.getBoundingClientRect(); if (q.width > 0 && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top) { el.style.visibility = 'hidden'; el.dataset.gpfOff = '1'; } });
+  };
   const fitAll = (root) => { if (root) root.querySelectorAll('[data-fit]').forEach(fitLine); };
   views.carreraGC = async () => {
     document.body.classList.add('obs', 'gc-screen', 'cr-on');
@@ -1784,7 +1791,7 @@
       if (fxAt < 0) fxAt = st.fx || 0; else if ((st.fx || 0) > fxAt) { fxAt = st.fx; fx.run(7000, gpTeamCols(st), 4); } // «🎆 Fuegos artificiales» del animador
       if (st.rstep === 'podio' && st.last && (st.phase === 'result' || st.reveal === 'podio')) { const w = st.last.order[0]; fx.run(1500, [w.color, '#f4bf5a', '#ffffff'], 1.5); } // mientras se ve el ganador: chaya, serpentinas y fuegos de su color
       const h = cardHTMLOf(st); if (h === cardKey) return;
-      cardKey = h; card.innerHTML = h; box.classList.toggle('card-on', !!h); box.classList.toggle('gpf-on', h.indexOf('class="gpf') >= 0); fitAll(card);
+      cardKey = h; card.innerHTML = h; box.classList.toggle('card-on', !!h); box.classList.toggle('gpf-on', h.indexOf('class="gpf') >= 0); fitAll(card); gpHlLibre(box, card);
     };
     const paint = (st) => {
       st0 = st; hip.set(st);
@@ -2142,7 +2149,7 @@
     x.strokeStyle = '#fff'; x.lineWidth = 2 * u; x.strokeRect(cx - cw / 2, cy - ch / 2, cw, ch); x.fillStyle = '#fff'; x.fillRect(cx + cw / 2, cy - ch / 4, 4 * u, ch / 2);
     x.fillStyle = on ? '#ffd84d' : '#2fbf5b'; x.fillRect(cx - cw / 2 + 2 * u, cy - ch / 2 + 2 * u, (cw - 4 * u) * (on ? 1 : Math.min(1, (S.bat || 0) / 100)), ch - 4 * u);
     x.fillStyle = '#111'; x.font = `900 ${12 * u}px Manrope, Arial, sans-serif`; x.textAlign = 'center'; x.fillText(on ? '⚡ 100 %' : `${S.bat || 0} %`, cx, cy + 1);
-    if (on || now - (S.batAt || 0) < 1500) { x.font = `900 ${26 * u}px Manrope, Arial, sans-serif`; x.lineWidth = 6 * u; x.strokeStyle = 'rgba(0,0,0,.7)'; x.strokeText('⚡ ¡BATERÍA!', W / 2, H * 0.3); x.fillStyle = '#ffd84d'; x.fillText('⚡ ¡BATERÍA!', W / 2, H * 0.3); }
+    if (on || now - (S.batAt || 0) < 1500) { x.font = `900 ${26 * u}px Manrope, Arial, sans-serif`; x.lineWidth = 6 * u; x.strokeStyle = 'rgba(0,0,0,.7)'; x.strokeText('⚡ ¡BATERÍA!', W / 2, H * 0.55); x.fillStyle = '#ffd84d'; x.fillText('⚡ ¡BATERÍA!', W / 2, H * 0.55); }
     // al de adelante y al de atrás
     const gp = S.gaps; x.font = `800 ${13 * u}px Manrope, Arial, sans-serif`;
     if (gp) { x.textAlign = 'left'; const t = `${gp.a != null ? `▲ ${gp.a.toFixed(1).replace('.', ',')} s` : '▲ —'}   ${gp.b != null ? `▼ ${gp.b.toFixed(1).replace('.', ',')} s` : '▼ —'}`; x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(W * 0.02, H * 0.79, x.measureText(t).width + 12 * u, 20 * u); x.fillStyle = '#fff'; x.fillText(t, W * 0.02 + 6 * u, H * 0.79 + 10 * u); }

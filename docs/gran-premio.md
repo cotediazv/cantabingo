@@ -165,7 +165,7 @@ Cote (19 dic, de piloto): «la pista tiene que ser mucho más realista… parece
 
 - **Puntos rápidos del 13 dic en la tarde, mandan sobre todo lo de más abajo** (orden de Code 0 con el «Autorizo» de Cote por Duet; rama `claude/gp-puntos-rapidos`):
   - (1) sin neuronas ni fondo en movimiento mientras está El Gran Premio (`cr-on`; tablero, pie y GC) y sin preparar el texto 3D de la capa mientras tanto (`warmUp` en `capa-ui.js`);
-  - (2) movimiento firme: reloj del servidor con la muestra de menor demora de los últimos 60 s, dibujo a 30 cps, paso hasta 0,5 s, proyección hasta 3 s, alcanza a como máximo 1,5 veces su velocidad y solo salta si se desvía más de media vuelta; las etiquetas se dibujan una vez y se copian (`tagSprite`);
+  - (2) movimiento firme: reloj del servidor con la muestra de menor demora de los últimos 60 s, dibujo a 30 cps en OBS y en la pantalla de pie, y hasta 60 en el tablero y el celular (20 dic: «el juego se ve trabado»), paso hasta 0,5 s, proyección hasta 3 s, alcanza a como máximo 1,5 veces su velocidad y solo salta si se desvía más de media vuelta; las etiquetas se dibujan una vez y se copian (`tagSprite`);
   - (3) **un solo dedo a la vez en el botón del piloto** (el segundo dedo no cuenta); la tarjeta muestra los toques reales y el auto avanza con el promedio de 5 s; **tope del piloto de 12 toques por segundo** (Code 0 vio que con dos pulgares alternados igual se llegaba a 16 y la carrera duraba 30 s; Cote, 13 dic, eligió 12: en el celular no cuenta un toque a menos de 1/12 s del anterior y el servidor no acepta más de 12 por segundo desde su largada; el público sigue con 16; `topePiloto` en el panel, 0 = sin tope propio); `metaToques` 760 (12 × 1,15 × 55 s ≈ 760; migraciones `r13d` y `r13e`); las personas simuladas que son pilotos tocan 10 a 12 por segundo;
   - (4) **final de 3 pilotos** (5 → 4 → 3, son 3 carreras; `FINAL_N`); el podio es el orden de llegada de la final (1.º al medio); tabla `0 / 0 / 400,250,100` (`TABLA`);
   - (5) el ganador del público tiene su propio GC y el campeón sale (`crg-best`);
@@ -283,3 +283,9 @@ Cote por Duet, 19 dic: «que pudieran manejar como que su teléfono fuera un vol
 - Pruebas: `test/api/carrera-gpvideo.test.js` (sensor simulado acostado hacia cada lado, de parado a casi acostado, sensor normal y al revés, freno, nunca pegado).
 - Sin ayuda al doblar con el sensor (Cote, 19 dic: «se maneja solo… no tiene sentido poder jugar»): antes la ayuda ponía más de la mitad del giro; ahora con el celular maneja solo el piloto (si entra rápido a la curva sin doblar o sin frenar, choca). Sin sensor, el auto sigue doblando solo.
 - Los otros autos en el celular del piloto (Cote, 19 dic: «no me aparecen los otros autos»; en la pista solo se ven los que van poco adelante): un espejo arriba al medio con los que vienen hasta 25 m atrás, y un mapa chico del óvalo abajo a la derecha con todos los autos (el propio, más grande). `gpExtras`.
+
+### Revisión del consejo antes de publicar (20 dic)
+- Fluidez: el tablero y el celular dibujan hasta 60 cuadros por segundo (antes 30 en todo); OBS y la pantalla de pie siguen a 30.
+- A bordo: la pista mide 1042 m por vuelta (la velocidad que se ve es la del indicador); la nariz del auto apunta a donde va, con el derrape; un celular lento (menos de ~22 cuadros) pasa a la vista sin espejos y, si sigue lento, a la vista sin 3D.
+- Video del piloto: al llegar ve «¡GANASTE!», «Llegaste N.º» o «¡CAMPEÓN!»; el eliminado ve «Quedaste fuera» y a los 5 s sale del video. «⚡ ¡BATERÍA!» va bajo el espejo central.
+- GC del final: si los logos o «apoyando» quedan dentro del rectángulo del ganador, se ocultan mientras está : logos, «apoyando», el nombre del juego y el QR (`gpHlLibre`).

@@ -58,5 +58,5 @@ test('consejo, 20 dic: la nariz apunta a donde va, un celular lento queda sin es
   assert.match(ui, /gp3dPerf\.n > 90 && gp3dPerf\.a > 45/);
   assert.match(ui, /tt = 'Quedaste fuera'/); assert.match(ui, /'¡CAMPEÓN!' : '¡GANASTE!'\) : `Llegaste \$\{i \+ 1\}\.º`/);
   assert.match(ui, /puntos\$\{me\.pos \? ` · puesto \$\{me\.pos\} de \$\{me\.of\}` : ''\}<\/div>/);
-  assert.match(ui, /if \(window\.obsstudio && t - lastFrame < 24\)/);
+  assert.match(ui, /if \(t - lastFrame < \(window\.obsstudio \|\| \/tablero-v\|vertical\/\.test\(location\.hash\) \? 24 : 12\)\)/); assert.match(ui, /gpHlLibre\(box, card\)/);
 });
