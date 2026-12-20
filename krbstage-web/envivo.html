@@ -40,6 +40,8 @@ body.solo video{position:fixed;inset:0;width:100%;height:100%;object-fit:contain
 .previa .estado i{width:9px;height:9px;border-radius:50%;background:#ff4d4d;box-shadow:0 0 8px #ff4d4d}
 .previa.apagada{display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--c) 25%,transparent),#000 75%)}
 .pant{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.previa .mini{position:absolute;top:0;left:0;width:100%;height:100%;border:0;background:#000}
+.previa .estado{pointer-events:none}
 .pant iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
 .previa .estado.local{color:var(--c);font-size:6px;letter-spacing:.08em;padding:2px 5px;left:5px;top:5px;gap:4px;background:rgba(0,0,0,.55)} /* chiquitito (pedido de Cote) */
 body.solo .pant{position:fixed;display:grid;place-items:center;background:#000}
@@ -142,7 +144,9 @@ if(LOCALES[sel]){
     fetch(`${SALA}/api/web/twitch`).then(r=>r.json()).then(j=>{
       for(const [k,L] of Object.entries(LOCALES)){
         const c=(j.canales||[]).find(x=>x.canal===L.canal),el=document.querySelector(`.local[data-k="${k}"]`),pv=el.querySelector('.previa'),bt=el.querySelector('.entrar');
-        if(c&&c.vivo){pv.classList.remove('apagada');pv.style.backgroundImage=`url("${c.vivo.thumbnail}?t=${Date.now()}")`;pv.innerHTML='<span class="estado"><i></i>En vivo</span>';bt.classList.remove('off')}
+        // en vivo: la transmisión de Twitch se reproduce ahí mismo en miniatura, en silencio (pedido de Cote, 19 dic: «¿No se puede reproducir en miniatura?»)
+        if(c&&c.vivo){pv.classList.remove('apagada');pv.style.backgroundImage='';bt.classList.remove('off');
+          if(!pv.querySelector('.mini'))pv.innerHTML=`<iframe class="mini" src="https://player.twitch.tv/?channel=${L.canal}&parent=${location.hostname}&parent=www.krbstage.cl&parent=krbstage.cl&muted=true&autoplay=true" allow="autoplay; fullscreen" allowfullscreen title="${esc(L.n)} en vivo"></iframe><span class="estado"><i></i>En vivo</span>`}
         else{pv.style.backgroundImage='';bt.classList.add('off');
           if(!pv.querySelector('.pant')){pv.classList.remove('apagada');pv.innerHTML=pantHTML(k)+'<span class="estado local">▣ Pantalla del local</span>';requestAnimationFrame(escalar)}}
       }
