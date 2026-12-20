@@ -1,0 +1,55 @@
+// Grand Prix: la vista a bordo en 3D (Cote, 20 dic, probando el Grand Prix: «la vista tiene que ser mucho mejor. Desde el
+// celular. Mucho mejor.» / «yo te pedí que fuera como parecido a iRacing. Y se parece más a un juego de los años 70 o 80.» /
+// «el auto de adentro pareciera que estuviera volando… Tiene que ir mucho más ras de suelo. Y tiene que ser mucho más chico en
+// la visualización.» / «se tiene que ver las tribunas»). La vista corre en el navegador con WebGL; aquí se revisa el código.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const acorn = require('acorn');
+
+const PUB = path.join(__dirname, '../../public');
+const g3 = fs.readFileSync(path.join(PUB, 'gp3d.js'), 'utf8');
+const ui = fs.readFileSync(path.join(PUB, 'carrera-ui.js'), 'utf8');
+
+test('three.js va dentro del repositorio (sin red) y solo se carga con el Grand Prix, no en todas las páginas', () => {
+  const three = fs.readFileSync(path.join(PUB, 'vendor/three.min.js'), 'utf8');
+  assert.match(three.slice(0, 400), /Three\.js Authors/);
+  acorn.parse(three, { ecmaVersion: 2019, sourceType: 'script' }); // el Chrome antiguo de los decodificadores no lo carga, pero igual cumple
+  for (const f of fs.readdirSync(PUB).filter((x) => x.endsWith('.html'))) assert.doesNotMatch(fs.readFileSync(path.join(PUB, f), 'utf8'), /three\.min\.js|gp3d\.js/, f);
+  assert.match(ui, /add\('\/vendor\/three\.min\.js', then3\)/); assert.match(ui, /add\('\/gp3d\.js', make\)/);
+  assert.match(ui, /gp3dLoad\(\); \/\/ la vista 3D se arma ahora, antes de la largada/); // el celular del piloto
+  assert.match(ui, /if \(s0 && s0\.cfg && s0\.cfg\.modo === 'gp'\) gp3dLoad\(\);/); // el recuadro a bordo de la pantalla grande
+});
+
+test('sin WebGL queda la vista de antes; con 3D, el espejo de verdad (y los de los costados)', () => {
+  assert.match(ui, /const d3 = gp3dDraw\(x, W, H, S, others, hs, color, now, M, V, null, true\); if \(!d3\) gpScene\(x,/); // el video
+  assert.match(ui, /const d3 = gp3dDraw\(ctx, W, H, S, others, hs, color, now, M, V, null, true\); if \(!d3\) gpScene\(ctx,/); // pantalla completa
+  assert.match(ui, /catch \(e\) \{ gp3dSt = -1; \}/); assert.match(ui, /webglcontextlost/);
+  assert.match(ui, /\[\[gp3dEng\.left, W \* 0\.02\], \[gp3dEng\.right, W \* 0\.98 - sw\]\]/);
+});
+
+test('la cámara de iRacing: a ras de suelo, 42° de alto, el halo con su pilar de 5 cm, el volante y las ruedas chicos', () => {
+  assert.match(g3, /var EYE = 0\.80;/); assert.match(g3, /new T\.PerspectiveCamera\(42, GW \/ GH/);
+  assert.match(g3, /box\(0\.05, 0\.56, 0\.04, 0, 0\.78, -0\.59, 0\.76\)/); // el pilar del halo
+  assert.match(g3, /w\.rotation\.y = -\(S\.steer \|\| 0\) \* 0\.12;/); assert.match(g3, /me\.sw\.rotation\.z = -\(S\.steer \|\| 0\) \* 0\.5;/);
+  assert.match(g3, /0\.0025 \* vv \* vv/); assert.match(g3, /-\(0\.3 \* bank \+ 1 \* D2R \* kk\)/); // el temblor y el horizonte
+});
+
+test('la pista: 625 m por vuelta (el indicador y lo que se ve van iguales), 5 carriles de 2,6 m, peralte, todo armado antes de largar', () => {
+  assert.match(g3, /var TRACK_M = o\.trackM \|\| 625;/); assert.match(ui, /const GP_PISTA_M = 625;/);
+  assert.match(g3, /var HW = 6\.5;/); assert.match(g3, /var BANK_C = 15 \* Math\.PI \/ 180;/);
+  assert.match(g3, /scene\.fog = new T\.Fog\(FOG, 450, 2200\)/);
+  assert.match(g3, /R\.compile\(scene, cam\);/); // los shaders, antes de la largada
+  assert.match(g3, /new T\.InstancedMesh\(pg, null, nP\)/); // la gente de las tribunas, en una sola llamada
+  assert.match(g3, /nextPost = acc0 \+ 7 \* \(0\.7 \+ 0\.6 \* rP\(\)\)/); // los postes cada 7 m ±30 % (sin efecto rueda de carreta)
+});
+
+test('adelantar se nota: el rival al lado, «¡Pasaste a …!», «P3 → P2», los segundos y el empujón de la batería', () => {
+  assert.match(ui, /`¡Pasaste a \$\{r\.n\}!` : `Te pasó \$\{r\.n\}`/);
+  assert.match(ui, /if \(Math\.abs\(dz\) < 5 && Math\.abs\(dl\) < 0\.75/); // al lado: a menos de 5 m, en el carril vecino
+  assert.match(ui, /`P\$\{bt\.pc\.a\} → P\$\{bt\.pc\.b\}`/);
+  assert.match(ui, /¡Tu público llenó la batería! Velocidad completa/); assert.match(g3, /kick \* 0\.05/);
+  // la pantalla grande puede cambiar de piloto con un corte limpio y usar la cámara de atrás
+  assert.match(g3, /if \(id !== dyn\.id\) \{ dyn = \{ t: 0, pitch: 0, fwd: 0, id: id \}; latS = \{\}; \}/); assert.match(g3, /S\.cam === 'atras'/);
+});
