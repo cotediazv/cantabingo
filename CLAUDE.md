@@ -26,6 +26,7 @@ Texto completo de cada regla, con sus citas: `docs/trabajo-con-cote.md`.
 - No publicar durante un evento en vivo salvo que él lo pida. No repetir el aviso de que cada publicación reinicia el servicio.
 - Cuida el consumo: si pide conversar primero, conversar antes de hacer trabajo pesado.
 - **El consejo KRB aprueba por unanimidad** (20 dic): todo trabajo pasa por los miembros del consejo que correspondan (agentes en `.claude/agents/`) antes de decirle a Cote que está listo; solo con todos aprobando se le pasa. Texto completo: `docs/trabajo-con-cote.md`.
+- **Optimizar recursos** (20 dic): lo claro se hace una vez y bien; el consejo revisa una sola vez al final; a Cote no se le muestra nada que no cumpla lo pedido. Texto completo: `docs/trabajo-con-cote.md`.
 - **Las horas de trabajo las pone Cote** (29 nov): ningún Code fija plazos ni deja trabajo para otro día por su cuenta; se trabaja ahora y solo se informa qué es posible y qué bloquea de verdad.
 - **No borrar nada extraño del repositorio** (20 nov): archivos o carpetas que no son nuestros no se borran (puede ser Gabriel). Solo se borra lo que uno mismo creó.
 - **Cada show, con todo su material, y cada cambio, en toda la cadena** (14 dic): un show nuevo o un cambio de un show (nombre, artista, fecha, foto, color) se hace en todas sus piezas a la vez: post, historia, vertical, GC de redes, GC en vivo, aviso «A continuación» y miniaturas, sin que Cote las pida una por una. Lista y responsables: `docs/material-show.md`. Si falta algo, Code 0 le avisa a Cote en el chat (no en el Centro de control).
