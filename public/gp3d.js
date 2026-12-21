@@ -36,7 +36,8 @@
     var TRACK_M = o.trackM || 625;
     var cv = document.createElement('canvas'); cv.width = GW; cv.height = GH + MH;
     var R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
-    R.setPixelRatio(1); R.setSize(GW, GH + MH, false); R.autoClear = true;
+    // a 1,5 veces la resolución (Cote, 21 dic: «todo se ve muy pixelado… como los videojuegos de los 80»); un celular lento vuelve a 1 (setQ)
+    var Q = o.q || 1.5; R.setPixelRatio(Q); R.setSize(GW, GH + MH, false); R.autoClear = true;
     var scene = new T.Scene();
     var FOG = new T.Color('#c4d3e0'); scene.fog = new T.Fog(FOG, 450, 2200); scene.background = FOG;
     var hemi = new T.HemisphereLight(0xdfeeff, 0x4a5a3a, 0.75); scene.add(hemi);
@@ -368,7 +369,7 @@
     var LANE = o.lane; var laneLat = o.laneLat;
     var dyn = { t: 0, pitch: 0, fwd: 0, id: null }; var latS = {}; // el movimiento de la cabeza y el carril de cada rival (suavizado)
     return {
-      canvas: cv, main: [0, 0, GW, GH], mirror: [0, GH, MW, MH], left: [MW, GH + MH - SH, SW, SH], right: [MW + SW, GH + MH - SH, SW, SH], trackM: TRACK_M,
+      canvas: cv, q: Q, setQ: function (q) { if (q === this.q) return; this.q = q; R.setPixelRatio(q); R.setSize(GW, GH + MH, false); }, main: [0, 0, GW, GH], mirror: [0, GH, MW, MH], left: [MW, GH + MH - SH, SW, SH], right: [MW + SW, GH + MH - SH, SW, SH], trackM: TRACK_M,
       // S = { d, lat, steer, v, th, br, id, cam, kick }: id = de quién es la vista (si cambia, es un corte limpio, como en la tele:
       // el escenario ya está armado y no se arrastra nada de la toma anterior); cam = 'atras' para la cámara detrás del auto;
       // kick = la hora en que el público llenó la batería (la cámara se va un poco hacia atrás por el empuje).

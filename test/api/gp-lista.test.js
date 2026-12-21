@@ -453,3 +453,16 @@ test('Puntos 24, 25, 30, 34 y 35: un solo botón «Toca aquí» paso a paso; ant
   assert.match(ui, /Ahora tu pantalla se vuelve un botón<\/b><span>Tócala lo más rápido posible durante 60 segundos/, 'lo que viene, con letras grandes');
   assert.match(ui, /: st\.cfg\.modo === 'gp' && st\.phase === 'bets' && st\.race === 1 && !\(st\.clas && st\.clas\.done\) && !st\.pista \? gpPreClas\(rider\)/);
 });
+test('Prioridad 2 (21 dic): pilotos conejo con visor hacia adelante, vista a bordo más nítida, el de adelante sin tiritar, batería azul y pedales al centro', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  const a3 = fs.readFileSync(path.join(__dirname, '../../public/gp-auto3d.js'), 'utf8');
+  const g3 = fs.readFileSync(path.join(__dirname, '../../public/gp3d.js'), 'utf8');
+  assert.match(a3, /vis\.rotation\.y = Math\.PI; hc\.add\(vis\);/, 'el visor mira hacia adelante (punto 50)');
+  assert.match(a3, /ear\.name = 'oreja'; hc\.add\(ear\);/, 'las orejas del conejo, en el casco (puntos 51, 52 y 55)');
+  assert.match(g3, /var Q = o\.q \|\| 1\.5; R\.setPixelRatio\(Q\);/, 'la vista 3D a 1,5 veces (punto 45)');
+  assert.match(ui, /if \(gp3dPerf\.lite && gp3dEng\.setQ\) gp3dEng\.setQ\(1\);/, 'un celular lento vuelve a la de antes');
+  assert.match(ui, /d = p \+ \(o\.v \|\| 0\) \* ddt; d \+= \(o\.d - d\) \* 0\.12;/, 'el de adelante no tirita (punto 17)');
+  assert.match(ui, /x\.fillStyle = on \? '#ffd84d' : '#36b7ff';/, 'la batería azul (punto 26)');
+  assert.match(ui, /const bl = W \/ 2 - bw - 4; const br = W \/ 2 \+ 4;/, 'los pedales al centro (punto 26)');
+  for (const c of ['rojo', 'celeste', 'verde', 'amarillo', 'morado']) assert.ok(fs.statSync(path.join(__dirname, `../../public/img/gp-auto-${c}.png`)).size > 20000, `el auto ${c} de la tele, dibujado del modelo 3D con su conejo`);
+});

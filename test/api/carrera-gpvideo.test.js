@@ -56,7 +56,7 @@ test('freno: girar el volante a fondo no frena solo', () => {
   for (const lado of [90, 270]) for (const parado of [20, 45]) { const o = manejar(lado, [0, 20, -20, 30, -30].map((g) => [parado, g])); assert.ok(o.every((x) => !x.br), `${lado}/${parado}`); }
 });
 test('por video: la vista va a un video de 640x360 a 30 cuadros/s, acelerador y freno por inclinación; los pasos piden el candado', () => {
-  assert.match(ui, /gpVid\.sc\.width = 640; gpVid\.sc\.height = 360;/);
+  assert.match(ui, /gpVid\.sc\.width = 640 \* VQ; gpVid\.sc\.height = 360 \* VQ;/); assert.match(ui, /const VQ = 1\.5;/); // desde el 21 dic, 960 x 540
   assert.match(ui, /captureStream\(30\)/); assert.match(ui, /webkitEnterFullscreen\(\)/);
   assert.match(ui, /if \(gpVid\.on && gpFsReal\(\)\) tmo = setTimeout\(frame, 1000 \/ 30 - 2\)/);
   assert.match(ui, /S\.br = go \? pd\.br : 0; S\.th = go \? pd\.th : 0;/); // acostado acelera, a 45° neutro, parado frena (Cote por Duet, 20 dic)
@@ -65,13 +65,13 @@ test('por video: la vista va a un video de 640x360 a 30 cuadros/s, acelerador y 
 test('con el candado (página vertical) el video sale vertical con la vista girada hacia el lado en que está acostado; con la página horizontal, sin girar', () => {
   assert.strictEqual(gpVidGiro(0, 1), 90); assert.strictEqual(gpVidGiro(0, -1), 270); assert.strictEqual(gpVidGiro(180, 1), 90);
   assert.strictEqual(gpVidGiro(90, 1), 0); assert.strictEqual(gpVidGiro(270, -1), 0);
-  assert.match(ui, /const cw = vert \? 360 : 640; const ch = vert \? 640 : 360;/);
+  assert.match(ui, /const cw = \(vert \? 360 : 640\) \* VQ; const ch = \(vert \? 640 : 360\) \* VQ;/);
 });
 test('con el celular maneja el piloto, sin ayuda; y en su celular se ven los otros autos: espejo y mapa del óvalo', () => {
   assert.match(ui, /S\.steer = tilt == null \? help : tilt;/); // sin sensor (nadie maneja) dobla solo; con sensor, solo el piloto
   assert.doesNotMatch(ui, /tilt \+ help \* 0\.6/);
   assert.match(ui, /const gpExtras = \(x, W, H, S, others, hs, color, M, V, sinEspejo\) =>/); // con la vista 3D, el espejo es de verdad (gp3dDraw)
-  assert.match(ui, /gpScene\(x, W, H, S, others, hs, color, now, M, V\); x\.setTransform\(1, 0, 0, 1, 0, 0\); gpExtras\(/);
+  assert.match(ui, /gpScene\(x, W, H, S, others, hs, color, now, M, V\); x\.setTransform\(VQ, 0, 0, VQ, 0, 0\); gpExtras\(/);
   assert.match(ui, /gpScene\(ctx, W, H, S, others, hs, color, now, M, V\); gpExtras\(ctx,/);
 });
 test('girar el celular a la derecha lleva el auto a la derecha; sin pedales: sin pantalla completa, solo el botón para entrar', () => {

@@ -2332,17 +2332,18 @@
   // iPhone solo deja poner a pantalla completa un video: la vista del piloto se dibuja en un lienzo de 640x360 y se pasa a un
   // video en vivo, a 30 cuadros por segundo. Con el video a pantalla completa los toques no llegan («¿cómo vamos a apretar
   // botones?»): el auto acelera solo, se frena inclinando el celular hacia atrás y se dobla girándolo.
+  const VQ = 1.5; // el video del piloto, a 1,5 veces 640 x 360
   const gpVid = { on: false, cv: null, x: null, sc: null, v: null, drew: 0, tmo: 0 };
   const gpVidOut = () => { // del lienzo horizontal (sc) al del video (cv), girado si la página está vertical
     const rot = gpVidGiro(gpOri(), (gpTilt.st.side || 1) * (gpTilt.conv || 1)); const vert = rot === 90 || rot === 270;
-    const cw = vert ? 360 : 640; const ch = vert ? 640 : 360; const cv = gpVid.cv; if (cv.width !== cw) { cv.width = cw; cv.height = ch; }
-    const c2 = cv.getContext('2d'); c2.setTransform(1, 0, 0, 1, 0, 0); c2.translate(cw / 2, ch / 2); c2.rotate((rot * Math.PI) / 180); c2.drawImage(gpVid.sc, -320, -180); c2.setTransform(1, 0, 0, 1, 0, 0);
+    const cw = (vert ? 360 : 640) * VQ; const ch = (vert ? 640 : 360) * VQ; const cv = gpVid.cv; if (cv.width !== cw) { cv.width = cw; cv.height = ch; }
+    const c2 = cv.getContext('2d'); c2.setTransform(1, 0, 0, 1, 0, 0); c2.translate(cw / 2, ch / 2); c2.rotate((rot * Math.PI) / 180); c2.drawImage(gpVid.sc, -320 * VQ, -180 * VQ); c2.setTransform(1, 0, 0, 1, 0, 0);
   };
   const gpVideoOff = () => { gpVid.on = false; clearTimeout(gpVid.tmo); try { gpVid.v.pause(); gpVid.v.srcObject = null; } catch (e) { /* sigue */ } document.documentElement.classList.remove('gp-vid'); };
   const gpVidSalir = () => { try { if (gpVid.v && gpVid.v.webkitExitFullscreen) gpVid.v.webkitExitFullscreen(); else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) { /* sigue */ } gpVideoOff(); };
   const gpVidWait = () => { // mientras no corre: el volante y el freno en vivo, para practicar
     const x = gpVid.x; const W = 640; const H = 360; const col = (pst && pst.me && pst.me.rider && pst.me.rider.color) || '#d8262d';
-    x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#0b1026'; x.fillRect(0, 0, W, H);
+    x.setTransform(VQ, 0, 0, VQ, 0, 0); x.fillStyle = '#0b1026'; x.fillRect(0, 0, W, H);
     { // de fondo, la pista en 3D desde la grilla de largada: el escenario ya está cargado antes de largar (Cote, 20 dic: «que ya esté precargado»)
       const hs0 = (pst && pst.horses) || []; const mh = pst && pst.me && pst.me.rider ? pst.me.rider.horse : -1; const h0 = hs0.find((h) => h.horse === mh); const c0 = (pst && pst.cfg) || {};
       const S0 = { d: h0 ? h0.d || 0 : 0, lat: mh >= 0 ? gpLaneLat(mh) : 0, steer: gpSteerIn() || 0, v: 0 };
@@ -2372,7 +2373,7 @@
   const gpVideoOn = () => {
     gpWheelOn(true); gpAudOn();
     if (!gpVid.cv) {
-      gpVid.cv = document.createElement('canvas'); gpVid.cv.width = 640; gpVid.cv.height = 360; gpVid.sc = document.createElement('canvas'); gpVid.sc.width = 640; gpVid.sc.height = 360; gpVid.x = gpVid.sc.getContext('2d');
+      gpVid.cv = document.createElement('canvas'); gpVid.cv.width = 640 * VQ; gpVid.cv.height = 360 * VQ; gpVid.sc = document.createElement('canvas'); gpVid.sc.width = 640 * VQ; gpVid.sc.height = 360 * VQ; // 960 x 540: más nítido (Cote, 21 dic) gpVid.x = gpVid.sc.getContext('2d');
       const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.className = 'gp-video';
       document.body.appendChild(v); gpVid.v = v;
       v.addEventListener('webkitendfullscreen', () => { gpRevAt = 0; setTimeout(gpRevive, 1600); }); // al salir: el sensor sigue y el video también (para volver con un toque)
@@ -2428,10 +2429,10 @@
     x.fillStyle = '#fff'; x.fillRect(bx - 4 * u, yOf(45) - 1.5 * u, bw + 8 * u, 3 * u); x.font = `700 ${10 * u}px Manrope, Arial, sans-serif`; x.textAlign = 'left'; x.fillText('45°', bx + bw + 6 * u, yOf(45));
     if (gpTilt.on) { x.beginPath(); x.arc(bx + bw / 2, yOf(g0), 6 * u, 0, 2 * Math.PI); x.fillStyle = '#f4bf5a'; x.fill(); x.lineWidth = 2; x.strokeStyle = '#111'; x.stroke(); }
     // la batería del público
-    const on = S.batOn > 0; const cx = W * 0.5; const cy = H * 0.86; const cw = 90 * u; const ch = 22 * u;
+    const on = S.batOn > 0; const cx = W - 62 * u; const cy = H * 0.64; const cw = 90 * u; const ch = 22 * u; // a la derecha (entre el espejo y el mapa) y azul: no se confunde con el acelerador verde, que va al centro (Cote, 21 dic)
     x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(cx - cw / 2 - 4 * u, cy - ch / 2 - 4 * u, cw + 8 * u, ch + 8 * u);
     x.strokeStyle = '#fff'; x.lineWidth = 2 * u; x.strokeRect(cx - cw / 2, cy - ch / 2, cw, ch); x.fillStyle = '#fff'; x.fillRect(cx + cw / 2, cy - ch / 4, 4 * u, ch / 2);
-    x.fillStyle = on ? '#ffd84d' : '#2fbf5b'; x.fillRect(cx - cw / 2 + 2 * u, cy - ch / 2 + 2 * u, (cw - 4 * u) * (on ? 1 : Math.min(1, (S.bat || 0) / 100)), ch - 4 * u);
+    x.fillStyle = on ? '#ffd84d' : '#36b7ff'; x.fillRect(cx - cw / 2 + 2 * u, cy - ch / 2 + 2 * u, (cw - 4 * u) * (on ? 1 : Math.min(1, (S.bat || 0) / 100)), ch - 4 * u);
     x.fillStyle = '#111'; x.font = `900 ${12 * u}px Manrope, Arial, sans-serif`; x.textAlign = 'center'; x.fillText(on ? '⚡ 100 %' : `${S.bat || 0} %`, cx, cy + 1);
     if (on || now - (S.batAt || 0) < 1500) { x.font = `900 ${26 * u}px Manrope, Arial, sans-serif`; x.lineWidth = 6 * u; x.strokeStyle = 'rgba(0,0,0,.7)'; x.strokeText('⚡ ¡BATERÍA!', W / 2, H * 0.55); x.fillStyle = '#ffd84d'; x.fillText('⚡ ¡BATERÍA!', W / 2, H * 0.55); }
     // al de adelante y al de atrás
@@ -2474,17 +2475,17 @@
   };
   // La vista del piloto en el video: la pista, y encima el lugar, la velocidad, la vuelta, la cuenta y el freno
   const gpVidDraw = (S, others, hs, color, now, M, V, txt) => {
-    const x = gpVid.x; const W = 640; const H = 360; x.setTransform(1, 0, 0, 1, 0, 0);
-    const d3 = gp3dDraw(x, W, H, S, others, hs, color, now, M, V, null, true); if (!d3) gpScene(x, W, H, S, others, hs, color, now, M, V); x.setTransform(1, 0, 0, 1, 0, 0); gpExtras(x, W, H, S, others, hs, color, M, V, d3);
+    const x = gpVid.x; const W = 640; const H = 360; x.setTransform(VQ, 0, 0, VQ, 0, 0);
+    const d3 = gp3dDraw(x, W, H, S, others, hs, color, now, M, V, null, true); if (!d3) gpScene(x, W, H, S, others, hs, color, now, M, V); x.setTransform(VQ, 0, 0, VQ, 0, 0); gpExtras(x, W, H, S, others, hs, color, M, V, d3);
     if (now - S.flash < 350) { x.fillStyle = `rgba(255,60,40,${0.45 * (1 - (now - S.flash) / 350)})`; x.fillRect(0, 0, W, H); }
     x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(0, 0, W, 44); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.font = '900 26px Manrope, Arial, sans-serif';
     x.textAlign = 'left'; x.fillText(txt.pos, 14, 23); x.textAlign = 'right'; x.fillText(txt.lap, W - 14, 23); x.textAlign = 'center'; x.fillText(`${txt.kmh} km/h`, W / 2, 23);
     if (txt.cd) { x.font = '900 64px Manrope, Arial, sans-serif'; x.lineWidth = 8; x.strokeStyle = 'rgba(0,0,0,.6)'; x.strokeText(txt.cd, W / 2, H * 0.42); x.fillText(txt.cd, W / 2, H * 0.42); }
     { // los dos pedales en vivo, sin texto (Code 0 por Cote, 20 dic): el freno rojo a la izquierda y el acelerador verde a la derecha, como en la calibración
-      const pd = gpPedalIn(); const bw = 120; const bh = 16; const by = H - 30;
-      x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(14, by - 2, bw + 4, bh + 4); x.fillRect(W - bw - 18, by - 2, bw + 4, bh + 4);
-      x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(16, by, bw, bh); x.fillRect(W - bw - 16, by, bw, bh);
-      x.fillStyle = '#ff3b2f'; x.fillRect(16, by, bw * Math.min(1, Math.max(pd.br || 0, Number(S.br) || 0)), bh); x.fillStyle = '#2fbf5b'; x.fillRect(W - bw - 16, by, bw * (pd.th || 0), bh);
+      const pd = gpPedalIn(); const bw = 120; const bh = 16; const by = H - 30; const bl = W / 2 - bw - 4; const br = W / 2 + 4; // al centro (Cote, 21 dic: «el acelerador al centro de la pantalla»)
+      x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(bl - 2, by - 2, bw * 2 + 12, bh + 4);
+      x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(bl, by, bw, bh); x.fillRect(br, by, bw, bh);
+      x.fillStyle = '#ff3b2f'; x.fillRect(bl + bw * (1 - Math.min(1, Math.max(pd.br || 0, Number(S.br) || 0))), by, bw * Math.min(1, Math.max(pd.br || 0, Number(S.br) || 0)), bh); x.fillStyle = '#2fbf5b'; x.fillRect(br, by, bw * (pd.th || 0), bh);
     }
     if (txt.post) txt.post(x, W, H);
     gpVidOut(); gpVid.drew = now;
@@ -2537,17 +2538,18 @@
     const tn = performance.now(); const gap = gp3dPerf.t ? tn - gp3dPerf.t : 0; gp3dPerf.t = tn;
     if (gap > 0 && gap < 250) { gp3dPerf.a = gp3dPerf.a ? gp3dPerf.a * 0.95 + gap * 0.05 : gap; gp3dPerf.n += 1; if (gp3dPerf.n > 90 && gp3dPerf.a > 45) { if (!gp3dPerf.lite) { gp3dPerf.lite = true; gp3dPerf.n = 0; gp3dPerf.a = 0; } } /* lento: sin espejos, pero siempre en 3D (Cote, 20 dic: la vista sin 3D era un fórmula, «no es un autochocador») */ }
     try { cv = gp3dEng.render(gp3dPerf.lite ? Object.assign({}, S, { sinEspejos: true }) : S, others, hs, color, now, M, V, PISTAS[key] || PISTAS.base, key); } catch (e) { gp3dSt = -1; return false; }
-    const k = Math.max(W / 640, H / 360); const dw = 640 * k; const dh = 360 * k;
-    ctx.drawImage(cv, 0, 0, 640, 360, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    if (gp3dPerf.lite && gp3dEng.setQ) gp3dEng.setQ(1); // lento: también a la resolución de antes
+    const q = gp3dEng.q || 1; const k = Math.max(W / 640, H / 360); const dw = 640 * k; const dh = 360 * k;
+    ctx.drawImage(cv, 0, 0, 640 * q, 360 * q, (W - dw) / 2, (H - dh) / 2, dw, dh);
     if (espejo) { // el espejo: lo que ve una cámara hacia atrás, dado vuelta como un espejo
       const mw = Math.min(W * 0.36, 260); const mh = mw / 5; const mx = (W - mw) / 2; const my = Math.max(50, H * 0.17);
       ctx.save(); ctx.fillStyle = '#0d0e12'; ctx.fillRect(mx - 4, my - 4, mw + 8, mh + 8);
-      ctx.translate(mx + mw, my); ctx.scale(-1, 1); ctx.drawImage(cv, 0, 360, 320, 64, 0, 0, mw, mh); ctx.restore();
+      ctx.translate(mx + mw, my); ctx.scale(-1, 1); ctx.drawImage(cv, 0, 360 * q, 320 * q, 64 * q, 0, 0, mw, mh); ctx.restore();
       // los espejos de los costados (experto en simracing: 90 x 50, 22°, girados 12° hacia afuera), más abajo a cada lado
       const sw = Math.min(W * 0.15, 130); const sh = sw / 1.8; const sy = H * 0.3;
       [[gp3dEng.left, W * 0.02], [gp3dEng.right, W * 0.98 - sw]].forEach((m) => {
         ctx.save(); ctx.fillStyle = '#0d0e12'; ctx.fillRect(m[1] - 3, sy - 3, sw + 6, sh + 6);
-        ctx.translate(m[1] + sw, sy); ctx.scale(-1, 1); ctx.drawImage(cv, m[0][0], m[0][1], m[0][2], m[0][3], 0, 0, sw, sh); ctx.restore();
+        ctx.translate(m[1] + sw, sy); ctx.scale(-1, 1); ctx.drawImage(cv, m[0][0] * q, m[0][1] * q, m[0][2] * q, m[0][3] * q, 0, 0, sw, sh); ctx.restore();
       });
     }
     return true;
@@ -2833,7 +2835,11 @@
     };
     const draw = (now, c, M, V, go) => {
       const el = (Date.now() - S.oAt) / 1000; const mine = myH(); const hs = (pst && pst.horses) || [];
-      const others = S.o.length ? S.o.map((o) => ({ horse: o[0], d: o[1] + o[2] * Math.min(1, el), lat: o[3] })) : hs.filter((h) => !h.out && h.horse !== mine).map((h) => ({ horse: h.horse, d: h.d, lat: h.lat })); // lat: el carril, si la pista lo manda
+      const raw = S.o.length ? S.o.map((o) => ({ horse: o[0], d: o[1] + o[2] * Math.min(1, el), lat: o[3], v: o[2] })) : hs.filter((h) => !h.out && h.horse !== mine).map((h) => ({ horse: h.horse, d: h.d, lat: h.lat, v: h.v || 0 })); // lat: el carril, si la pista lo manda
+      // sin tiritar (Cote, 21 dic: «el auto de adelante va tiritando cuando lo sigues de cerca»): cada lectura del servidor
+      // movía al rival de golpe; ahora avanza con su velocidad y se acerca de a poco a la lectura
+      const sm = S.osm || (S.osm = {}); const ddt = S.odt ? Math.min(0.1, (now - S.odt) / 1000) : 0; S.odt = now;
+      const others = raw.map((o) => { const p = sm[o.horse]; let d = o.d; if (p != null && Math.abs(o.d - p) < 8) { d = p + (o.v || 0) * ddt; d += (o.d - d) * 0.12; } sm[o.horse] = d; return { horse: o.horse, d, lat: o.lat }; });
       const fs = gpFsReal(); const vfs = gpVid.on && fs; host.classList.toggle('gp-fs', fs);
       if (!fs) gpGuiaSet(guia); // sin pantalla completa no se maneja: el mismo botón «Toca aquí», paso a paso
       if (!vfs && fs) { const d3 = gp3dDraw(ctx, W, H, S, others, hs, color, now, M, V, null, true); if (!d3) gpScene(ctx, W, H, S, others, hs, color, now, M, V); gpExtras(ctx, W, H, S, others, hs, color, M, V, d3); }

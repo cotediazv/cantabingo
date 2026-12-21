@@ -88,7 +88,18 @@
     var hc = new T.Group(); hc.position.set(-0.36, 1.78, 0); g.add(hc);
     var cascoM = new T.MeshPhysicalMaterial({ color: new T.Color(color), metalness: 0.35, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.5 });
     var cab = new T.Mesh(new T.SphereGeometry(0.33, 48, 32), cascoM); cab.castShadow = true; hc.add(cab);
-        var vis = new T.Mesh(new T.SphereGeometry(0.338, 40, 20, -Math.PI / 3.2, Math.PI / 1.6, Math.PI / 2.9, Math.PI / 4.6), visor); vis.rotation.y = Math.PI / 2; hc.add(vis);
+        var vis = new T.Mesh(new T.SphereGeometry(0.338, 40, 20, -Math.PI / 3.2, Math.PI / 1.6, Math.PI / 2.9, Math.PI / 4.6), visor); vis.rotation.y = Math.PI; hc.add(vis); // el visor mira hacia adelante (Cote, 21 dic: «la visera del casco mira hacia atrás»)
+    // Piloto conejo medio robótico (aprobado por Cote, 21 dic: «Esta es»): el mismo casco con visor y dos orejas metálicas del
+    // color del equipo, con su articulación cromada
+    var orejaM = new T.MeshPhysicalMaterial({ color: new T.Color(color), metalness: 0.6, roughness: 0.15, clearcoat: 1 });
+    var orejaIn = new T.MeshStandardMaterial({ color: '#e8e8ee', metalness: 0.9, roughness: 0.2 });
+    [-1, 1].forEach(function (sd) {
+      var ear = new T.Group();
+      var e1 = new T.Mesh(new T.CapsuleGeometry(0.075, 0.42, 8, 16), orejaM); e1.position.y = 0.3; ear.add(e1);
+      var e2 = new T.Mesh(new T.CapsuleGeometry(0.04, 0.32, 6, 12), orejaIn); e2.position.set(0.05, 0.3, 0); ear.add(e2);
+      ear.add(new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 0.08, 16), orejaIn));
+      ear.position.set(0, 0.25, sd * 0.15); ear.rotation.x = sd * 0.28; ear.rotation.z = -0.15; ear.name = 'oreja'; hc.add(ear);
+    });
 
     // 7) Alerón trasero: dos soportes y un ala con placas laterales
     [-0.55, 0.55].forEach(function (z) { add(new T.Mesh(new T.BoxGeometry(0.1, 0.5, 0.07), carbono), -1.6, 1.32, z); });
