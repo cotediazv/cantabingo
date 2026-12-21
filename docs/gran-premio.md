@@ -2,6 +2,14 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Grand Prix: los autos de la tele, el GC y el celular (21 dic, punto 31 de Cote: «parecen fantasmas de Pac-Man»)
+
+Decisión del consejo (sim racing + diseñador). Todos salen del modelo 3D aprobado (`GPAuto3D.crear`), dibujados con `scripts/gp-autos/` (`gen.js` + `fin.py`), con las orejas del conejo hacia atrás, el asiento del color del auto (sin el hueco negro que parecía cara) y las ruedas gris #2a2a2a con el costado más claro.
+- **En la pista** (`public/img/gp-auto-<color>-hoja.png`): cámara inclinada a 57° (no cenital) y 32 rumbos, 8 x 4 cuadros de 160 px. El auto no se gira: se elige el cuadro según hacia dónde va (`carShapeGP`), como Micro Machines. Borde claro del color del equipo, sombra de contacto corta y el auto centrado en su cuadro. Para la pista va un 28 % más angosto (el casco sigue redondo): 60 px de largo y ~32 de ancho en la tele de 720 de alto (`GP_LW = 2,5` veces `wpx`; crece con la pista). Sin las rayas de «viento» del aspirado.
+- **Tabla de resultados** (`gp-rcar`): `-lado.png`, en tres cuartos mirando al borde izquierdo de la tele.
+- **Podio de la tele** (`gp-pcar`) y **del GC** (`gp-gcar`): `-frente.png`, de frente como el afiche; 25vh el 1.º (180 px a 720) y 19,4vh el 2.º y el 3.º, cada uno parado sobre su escalón. En la final de la tele, la tabla corrida a la derecha para no tapar el logo. En el GC, el auto del ganador va dentro de su ventana, sobre su GC (la ventana ya no se ve vacía), y la columna del ganador queda encima de las demás para que el resto se oscurezca parejo. En el resultado de cada carrera el GC sigue por asiento (cada GC sobre su piloto); en la final, 2-1-3.
+- **Celular del piloto** («Eres el piloto del Equipo …», `gp-yo-car`) y **junto al título «Grand Prix»** en la tele y el GC (`gp-tcar`): `-heroe.png`, tres cuartos de frente.
+
 ## Modo clásico: el ganador equivocado de la carrera 2 y lo que pidió el consejo (20 dic)
 
 Cote (por Duet): «Quise soltar un poco y para que se acercaran un poco los de atrás, pero igual gané con harta ventaja. Ellos venían en la curva y yo recién ahí pasé la meta» y «pasa el auto amarillo y de repente el rojo que iba cuarto pasó tercero».

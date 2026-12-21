@@ -5100,3 +5100,23 @@ body.cr-on .venue-mark.vm-alto i { height: 3.6vh; }
 #cr .gpr.fin .gpr-st .gp-pcar { height: 5vh; }
 #cr .gpr.fin li { padding-top: .5vh; padding-bottom: .5vh; } #cr .gpr.fin li .gp-rcar { height: 5vh; }
 #cr .gpr.fin .gpr-pod { margin-top: 5.5vh; }
+/* Grand Prix, los autos fuera de la pista (punto 31 de Cote, 21 dic; consejo: sim racing + diseñador), del modelo 3D aprobado:
+   junto al título el auto héroe; en la tabla, el auto en tres cuartos mirando al borde izquierdo (~60 x 40 px a 720 de alto);
+   en el podio de la tele y del GC, de frente como el afiche (180 px el 1.º, 140 px el 2.º y el 3.º), parado sobre su escalón;
+   en el celular del piloto, el héroe en tres cuartos. En el GC, la columna del ganador encima: así el resto queda oscurecido */
+.gp-tcar { display: inline-block; height: .95em; width: auto; margin: 0 0 0 .22em; vertical-align: -.1em; filter: drop-shadow(0 .3vh .5vh rgba(0, 0, 0, .5)); }
+#cr .gpr li .gp-rcar { height: 5.4vh; transform: translateY(-50%); }
+#cr .gpr.fin li .gp-rcar { height: 4.6vh; }
+#cr .gpr-st .gp-pcar, #cr .gpr.fin .gpr-st .gp-pcar { position: static; order: -1; display: block; height: 19.4vh; width: auto; margin: 0 0 -.6vh; transform: none; filter: drop-shadow(0 .8vh 1vh rgba(0, 0, 0, .55)); }
+#cr .gpr-st.p1 .gp-pcar, #cr .gpr.fin .gpr-st.p1 .gp-pcar { height: 25vh; }
+#cr .gpr.fin .gpr-st i { order: 0; border-radius: 1vh 1vh 0 0; }
+#cr .gpr.fin .gpr-st b { order: 1; margin-top: .6vh; }
+#cr .gpr.fin .gpr-st span { order: 2; }
+#cr .gpr.fin .gpr-pod { margin-top: 0; }
+#cr .gpr.fin ol { margin-left: 36vh; }
+#cr .gpr.fin .gpr-st.p1 i { height: 5vh; } #cr .gpr.fin .gpr-st.p2 i { height: 3.8vh; } #cr .gpr.fin .gpr-st.p3 i { height: 2.8vh; }
+#cr .gpr.fin .gpr-st b { margin-top: .3vh; }
+#crg .gpf-c .gp-gcar { position: relative; z-index: 2; display: block; align-self: center; height: 19.4vh; width: auto; max-width: none; margin: 0 0 -.4vh; filter: drop-shadow(0 .8vh 1vh rgba(0, 0, 0, .6)); }
+#crg .gpf-c .gp-gcar.p1 { height: 25vh; }
+#crg .gpf-c.win { z-index: 4; }
+.gp-yo-car, .gp-yo-car[src] { width: 78vw; max-width: 300px; margin: 0 auto 8px; transform: none; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .5)); }
