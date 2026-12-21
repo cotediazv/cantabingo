@@ -148,7 +148,10 @@ module.exports = function agenda({ app, db, save, requireAdmin, fail, currentVen
       const title = !s ? b.label : /^por /i.test(s.kind) && /^especial\b/i.test(s.name) ? `${s.name} por ${s.kind.slice(4)}` /* «Especial Balada Italiana por Matias Fajardo» (Cote por Code 2, 21 dic: son los cantantes) */ : !s.kind || /^por /i.test(s.kind) ? s.name : /^stand up$/i.test(s.kind) ? `${s.kind}: ${s.name}` : `${s.kind} ${s.name}`;
       return { time: b.time, min: b.min, label: title, isShow: isShowBlock(b.label) };
     });
-    const current = [...withShow].reverse().find((b) => b.min <= n.min) || null;
+    // «Cierre» nunca es «Ahora» (igual que la cartelera de light.js; abogado del diablo del consejo, 21 dic): pasada la hora
+    // del cierre no hay nada «ahora»
+    const lastIn = [...withShow].reverse().find((b) => b.min <= n.min) || null;
+    const current = lastIn && !/^cierre\b/.test(plain(lastIn.label)) ? lastIn : null;
     const next = withShow.find((b) => b.min > n.min && !SILENT.test(plain(b.label))) || null;
     const strip = (b) => (b ? { time: b.time, label: b.label, isShow: b.isShow, upcoming: b.min > n.min } : null);
     // Fecha de la noche en curso, como «VIERNES 20/11/26»

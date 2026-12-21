@@ -26,7 +26,7 @@ const SETTLE_MS = 30e3; // recién después de un cambio, una lista vacía de Go
 const MAX_ACTIVE = 2; // pedidos sin cantar que puede tener una persona a la vez
 const SEPARATORS = [' – ', ' • ', ' - ']; // "Canción – Artista": se corta por la última aparición
 
-module.exports = function karaoke({ karAbierto = () => false, app, db, save, requireAdmin, requireLocal = requireAdmin, fail, findPlayer, salaVenue, lightVenue = () => '', extraVenues = () => [] }) {
+module.exports = function karaoke({ reloj = () => new Date(), sinShow = () => false, karAbierto = () => false, app, db, save, requireAdmin, requireLocal = requireAdmin, fail, findPlayer, salaVenue, lightVenue = () => '', extraVenues = () => [] }) {
   db.karaoke ||= {};
   db.karaoke.venue ||= 'frida';
   // Los pedidos se hacen desde la Sala de juegos: quedan activados (el interruptor del Centro de control los puede apagar)
@@ -41,12 +41,16 @@ module.exports = function karaoke({ karAbierto = () => false, app, db, save, req
   const PREV = { Sun: 'Sat', Mon: 'Sun', Tue: 'Mon', Wed: 'Tue', Thu: 'Wed', Fri: 'Thu', Sat: 'Fri' };
   const MANUAL_MS = 30 * 60e3;
   db.karaoke.manual ||= {}; // local -> { on, last }
+  // Un día cerrado (Programación) o sin actividad (enero 2027: jueves de Kennedy, viernes 1) no abre los pedidos por horario
+  // (abogado del diablo del consejo, 21 dic; `sinShow` es `sinShowHoy` de server.js); a mano en el panel se pueden abrir igual
   const inHours = (v) => {
     const h = HOURS[v]; if (!h) return false;
-    const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(reloj()).map((x) => [x.type, x.value]));
     const min = +p.hour * 60 + +p.minute;
-    if (h.days.includes(p.weekday) && min >= h.from && min < Math.min(h.to, 24 * 60)) return true;
-    return h.to > 24 * 60 && h.days.includes(PREV[p.weekday]) && min < h.to - 24 * 60; // pasada la medianoche
+    const noche = (atras) => { const d = new Date(Date.UTC(+p.year, +p.month - 1, +p.day - atras)); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() }; };
+    const libre = (n) => { try { return !sinShow(v, n); } catch (e) { return true; } };
+    if (h.days.includes(p.weekday) && min >= h.from && min < Math.min(h.to, 24 * 60)) return libre(noche(0));
+    return h.to > 24 * 60 && h.days.includes(PREV[p.weekday]) && min < h.to - 24 * 60 && libre(noche(1)); // pasada la medianoche: la noche de ayer
   };
   const phoneOn = (v) => {
     const m = db.karaoke.manual[v];

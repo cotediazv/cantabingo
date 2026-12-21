@@ -135,7 +135,88 @@ test('GC en vivo: el especial va con «por» su cantante; «Desde las» del kara
   const fs = require('fs');
   const ui = fs.readFileSync(require('path').join(__dirname, '../../public/light-ui.js'), 'utf8');
   assert.match(ui, /\(BANDA TRIBUTO A\|TRIBUTO A\|DOBLE DE\|ESPECIAL\)/);
-  assert.match(ui, /by: esp && by\.trim\(\) \? `por \$\{cap\(by\.trim\(\)\)\}`/);
+  assert.match(ui, /por: art \? `por \$\{cap\(art\)\}` : ''/, '«por» en minúscula, sin pasar por cap()');
   assert.match(ui, /\/\^\\s\*karaoke\/i\.test\(b\.label/);
   assert.match(ui, /c\.next\.fijo \? c\.next\.label : cap\(c\.next\.label\)/);
+});
+
+// Cote por Code 2 (21 dic): «por <intérprete>» en la MISMA línea del tipo, al lado contrario, con la misma letra y tamaño
+test('«por» va en la línea del tipo (GC en vivo y GC chicos), sin cap() y sin línea «por» abajo', () => {
+  const fs = require('fs');
+  const ui = fs.readFileSync(require('path').join(__dirname, '../../public/light-ui.js'), 'utf8');
+  assert.match(ui, /const gvFila = \(p, cls\) =>.*<small class="gv-kind gv-por">\$\{esc\(p\.por\)\}<\/small>/);
+  assert.match(ui, /<div class="gv-txt">\$\{gvFila\(p, 'gv-fila'\)\}<b class="gv-name"/);
+  assert.match(ui, /window\.gcVivo\.fila\(p, 'lvg-fila'\)/);
+  assert.doesNotMatch(ui, /esc\(cap\(p\.by\)\)/, 'el «por …» no pasa por cap()');
+  const css = fs.readFileSync(require('path').join(__dirname, '../../public/tema-light.css'), 'utf8');
+  assert.match(css, /\.gv-fila, html\.t2 #lv \.lvg-fila \{[^}]*justify-content: space-between/);
+});
+
+test('pv.html: etiquetas de la tabla sin cap(), ESPECIAL y «por» en la línea del tipo', () => {
+  const fs = require('fs');
+  const pv = fs.readFileSync(require('path').join(__dirname, '../../public/pv.html'), 'utf8');
+  assert.match(pv, /function lbl\(b\) \{ return b && b\.fijo \? String\(b\.label \|\| ''\) : cap/);
+  for (const x of ['h(lbl(cart.current))', 'h(lbl(cart.next))', 'h(lbl(d.hours[j]))', 'h(lbl(blocks[i]))', 'h(lbl((week[i].hours || [])[0]))']) assert.ok(pv.includes(x), x);
+  assert.ok(!/h\(cap\([^)]*\.label\)\)/.test(pv), 'ninguna etiqueta de horario pasa directo por cap()');
+  assert.match(pv, /\(BANDA TRIBUTO A\|TRIBUTO A\|DOBLE DE\|ESPECIAL\)/);
+  assert.match(pv, /por = 'por ' \+ cap\(/);
+  assert.match(pv, /'<span class="lvg-fila"><small>' \+ h\(cap\(kind\)\) \+ '<\/small>' \+ \(por \? '<small class="lvg-por">' \+ h\(por\) \+ '<\/small>'/);
+});
+
+// Abogado del diablo del consejo (21 dic): en la agenda de los juegos «Cierre» nunca es «Ahora»
+test('agenda: pasado el Cierre no hay «Ahora» (Tobalaba vie 8 22:35, Frida dom 3 16:20)', async () => {
+  resp = { ...ENE2 };
+  for (const [fecha, theme] of [['2027-01-08T22:35:00-03:00', 'tobalaba'], ['2027-01-03T16:20:00-03:00', 'frida']]) {
+    const srv = await conGlosa(fecha);
+    await srv.ok('GET', `/api/light/cartelera?local=${theme}`);
+    await srv.openRoom({ theme });
+    const a = await srv.ok('GET', '/api/agenda');
+    assert.equal(a.venue, theme);
+    assert.ok(a.blocks.some((b) => b.label === 'Cierre'), `${theme}: el Cierre sigue en la lista`);
+    assert.equal(a.current, null, `${theme}: sin «Cierre · Ahora»`);
+    assert.equal(a.next, null);
+  }
+});
+
+// Los pedidos de karaoke por horario no se abren en un día sin actividad (enero 2027) ni en un día cerrado
+test('karaoke de Kennedy: cerrado el jueves 7 y el viernes 1 (y su madrugada); abierto el viernes 8 y su madrugada', async () => {
+  resp = { ...ENE2 };
+  const casos = [['2027-01-07T22:00:00-03:00', false], ['2027-01-08T00:15:00-03:00', false], ['2027-01-01T22:00:00-03:00', false],
+    ['2027-01-08T22:00:00-03:00', true], ['2027-01-09T00:15:00-03:00', true]];
+  for (const [fecha, abierto] of casos) {
+    const srv = await conGlosa(fecha);
+    const k = await srv.ok('GET', '/api/karaoke?local=kennedy');
+    assert.equal(k.phone, abierto, fecha);
+  }
+});
+
+// Pedido de Code 3 (vía Code 0, 21 dic): server.js mira Programación, no solo la tabla de enero. Kennedy marcado cerrado en
+// Programación (la celda con abierto: false, el mismo dato que guarda el tablero) → la sala no se abre sola, el karaoke del
+// jueves no corre y los pedidos de karaoke no se abren por horario. Un jueves de enero (además sin actividad en la tabla) y
+// uno de febrero 2027 (sin tabla: solo Programación). El jueves 11 de febrero, sin cerrar, sí abre y sí pasa a Karaoke.
+test('jueves con Kennedy cerrado en Programación (7 ene y 4 feb 2027): sin sala automática ni karaoke del jueves; el 11 feb sí', async () => {
+  const fs = require('fs'); const os = require('os'); const path = require('path');
+  const until = async (fn, ms) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v || Date.now() > end) return v; await new Promise((r) => setTimeout(r, 500)); } };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'krb-prog-'));
+  const progFile = (n) => { const f = path.join(dir, `prog-${n}.json`); fs.writeFileSync(f, JSON.stringify({ dias: { '2027-01-07': { MK: { abierto: false } }, '2027-02-04': { MK: { abierto: false } } } })); return f; };
+  const caso = async (fecha, cerrado, n) => {
+    const srv = await startServer({ env: { KRB_FECHA: `${fecha}T21:44:50-03:00`, PROG_FILE: progFile(n), GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa` } });
+    srvs.push(srv);
+    if (cerrado) {
+      await new Promise((r) => setTimeout(r, 8000));
+      assert.deepEqual((await srv.ok('GET', '/api/current')).sessions, [], `${fecha}: la sala de Kennedy no se abre sola`);
+      await srv.openRoom({ theme: 'kennedy' }); // abierta a mano: igual el karaoke automático no corre
+      await new Promise((r) => setTimeout(r, 25000));
+      assert.notEqual((await srv.ok('GET', '/api/stage')).show, 'karaoke', `${fecha}: el karaoke del jueves no corre`);
+      assert.equal((await srv.ok('GET', '/api/karaoke?local=kennedy')).phone, false, `${fecha}: sin pedidos de karaoke por horario`);
+    } else {
+      const cur = await until(async () => (await srv.ok('GET', '/api/current')).sessions[0], 8000);
+      assert.equal(cur && cur.theme, 'kennedy', `${fecha}: la sala de Kennedy se abre sola`);
+      const show = await until(async () => ((await srv.ok('GET', '/api/stage')).show === 'karaoke' ? 'karaoke' : ''), 25000);
+      assert.equal(show, 'karaoke', `${fecha}: pasa sola a Karaoke`);
+      assert.equal((await srv.ok('GET', '/api/karaoke?local=kennedy')).phone, true, `${fecha}: pedidos de karaoke abiertos`);
+    }
+  };
+  resp = { ...ENE2 };
+  await Promise.all([caso('2027-01-07', true, 1), caso('2027-02-04', true, 2), caso('2027-02-11', false, 3)]);
 });

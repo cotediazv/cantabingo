@@ -416,3 +416,10 @@ html.t2 #lv .lvg-haz { position: absolute; top: -10%; left: 18%; width: 130%; he
 /* Los GC de abajo, un poco más abajo (Cote por Duet, 19 dic, mirando la transmisión de Frida: «Los GC quisiera que estuvieran
    un pelito más abajo»): de 6vh a 3.5vh del borde; el resto del diseño igual */
 html.t2 #lg .lg-bottom { bottom: 3.5vh; }
+/* «por <intérprete>» en la misma línea del tipo, al lado contrario y alineado al final, con la misma letra y el mismo tamaño
+   (Cote por Code 2, 21 dic): «Tributo a ······ por Crazy», «Especial ······ por Matías Fajardo». GC en vivo y GC chicos */
+html.t2 #lg .lg-vivo .gv-fila, html.t2 #lv .lvg-fila { align-self: stretch; display: flex; justify-content: space-between; align-items: baseline; gap: 2vh; min-width: 0; }
+html.t2 #lg .lg-vivo .gv-fila .gv-kind:first-child, html.t2 #lv .lvg-fila .gv-kind:first-child { flex: none; white-space: nowrap; }
+html.t2 #lg .lg-vivo .gv-fila .gv-por, html.t2 #lv .lvg-fila .gv-por { min-width: 0; text-align: right; white-space: normal; }
+/* con foto, la línea no llega al corte en diagonal del panel de la foto */
+html.t2 #lg .lg-vivo .gv-con-foto .gv-fila { padding-right: 7vh; }

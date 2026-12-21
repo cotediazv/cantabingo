@@ -160,15 +160,19 @@
   const GV_DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   const GV_MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
   const cap = (t) => String(t || '').toLocaleLowerCase('es').replace(/(^|[\s:(«"-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('es')).replace(/\b(Tributo|Doble) (A|De) /g, (m, a, b) => `${a} ${b.toLowerCase()} `);
-  // «TRIBUTO A BEE GEES (BG'S FEVER)» → tipo «Tributo a», nombre «Bee Gees», artista «BG's Fever»
+  // «TRIBUTO A BEE GEES (BG'S FEVER)» → tipo «Tributo a», nombre «Bee Gees», por «por BG's Fever». El intérprete (el
+  // artista entre comillas en la GLOSA) va en la misma línea del tipo, al lado contrario, con la misma letra y el mismo tamaño
+  // (Cote por Code 2, 21 dic): «Tributo a ······ por Crazy», «Especial ······ por Matías Fajardo». Sin intérprete, nada.
+  // by: la línea de abajo, solo para las noches sin show («con Gonzalo de Santa María», «Desde las 22:00»)
   const gvParts = (t) => {
     let s = String(t || '').trim();
-    const by = (s.match(/\(([^()]+)\)\s*$/) || [])[1] || '';
-    if (by) s = s.slice(0, s.lastIndexOf('(')).trim();
+    const art = ((s.match(/\(([^()]+)\)\s*$/) || [])[1] || '').trim();
+    if (art) s = s.slice(0, s.lastIndexOf('(')).trim();
     const k = s.match(/^(BANDA TRIBUTO A|TRIBUTO A|DOBLE DE|ESPECIAL)\s+/i);
-    const esp = !!k && /^especial$/i.test(k[1]);
-    return { kind: k ? k[1] : '', name: k ? s.slice(k[0].length) : s, by: esp && by.trim() ? `por ${cap(by.trim())}` : by.trim() };
+    return { kind: k ? k[1] : '', name: k ? s.slice(k[0].length) : s, por: art ? `por ${cap(art)}` : '', by: '' };
   };
+  // La línea del tipo: el tipo a la izquierda y «por <intérprete>» a la derecha (vacía si no hay ninguno de los dos)
+  const gvFila = (p, cls) => (p.kind || p.por ? `<span class="${cls}">${p.kind ? `<small class="gv-kind">${esc(cap(p.kind))}</small>` : '<small class="gv-kind"></small>'}${p.por ? `<small class="gv-kind gv-por">${esc(p.por)}</small>` : ''}</span>` : '');
   const gvHTML = (c, venue, cls = '') => {
     const p = gvParts(c && (c.showSolo || c.show));
     const h = (c && c.hoy) || null;
@@ -185,7 +189,7 @@
     }
     const name = p.name ? cap(p.name) : 'KRB Stage';
     return `<div class="lg-card lg-bottom lg-vivo ${cls}"><div class="lg-tag gv-tag">${logo}${fecha}</div>
-      <div class="lg-main gv-main${foto ? ' gv-con-foto' : ''}"><div class="gv-txt">${p.kind ? `<small class="gv-kind">${esc(cap(p.kind))}</small>` : ''}<b class="gv-name" style="--n:${name.length}">${esc(name)}</b>${p.by ? `<span class="gv-by">${esc(p.by)}</span>` : ''}</div>${foto}</div></div>`;
+      <div class="lg-main gv-main${foto ? ' gv-con-foto' : ''}"><div class="gv-txt">${gvFila(p, 'gv-fila')}<b class="gv-name" style="--n:${name.length}">${esc(name)}</b>${p.by ? `<span class="gv-by">${esc(p.by)}</span>` : ''}</div>${foto}</div></div>`;
   };
   // El nombre va entero en una línea (nunca se corta): si no cabe junto a la foto, se achica la letra
   const gvFit = (root) => {
@@ -206,7 +210,7 @@
       if (txt.scrollWidth > txt.clientWidth + 1) { b.style.letterSpacing = ''; b.style.marginRight = ''; }
     }
   };
-  window.gcVivo = { html: gvHTML, fit: gvFit, parts: gvParts };
+  window.gcVivo = { html: gvHTML, fit: gvFit, parts: gvParts, fila: gvFila };
 
   // Pantallas horizontales de los locales con «GC SHOW» (GC en vivo, 14 dic): la misma franja, de borde a borde, abajo, sobre
   // el fondo oscuro de la marca; la foto del artista grande al centro, parada sobre la franja «como que estuviera ahí», y el
@@ -520,11 +524,13 @@
   // artista como en el GC en vivo; a la derecha la miniatura del show con su haz (la misma foto del GC; sin foto, sin panel)
   const lvGc = (d, fecha, on, ven) => {
     const p = window.gcVivo.parts(d.solo || d.show || '');
-    if (!p.name) p.name = (d.hours && d.hours[0] && d.hours[0].label) || '';
+    const h0 = (d.hours && d.hours[0]) || {};
+    const fijo = !p.name && !!h0.fijo; // etiqueta de la tabla de Cote: tal cual, sin cap()
+    if (!p.name) p.name = h0.label || '';
     if (/\/foto\/juegos[._]/.test(d.foto || '') && !p.kind && !p.by) { p.kind = 'Juegos interactivos'; p.by = 'con Gonzalo de Santa María'; }
     const recorte = /\.(png|webp)(\?|$)/i.test(d.foto || '');
     const foto = d.foto ? `<span class="lvg-foto">${recorte ? '<img class="lvg-haz" src="/gc-vivo/haz-${esc(ven)}.png" alt="" onerror="this.remove()">' : ''}<img class="lvg-img" src="${esc(d.foto)}" alt="" onerror="this.parentNode.remove()"></span>` : '';
-    return `<li class="lvg${on ? ' on' : ''}${foto ? ' lvg-con-foto' : ''}"><em class="lvg-dia">${esc(fecha)}</em><span class="lvg-txt">${p.kind ? `<small>${esc(cap(p.kind))}</small>` : ''}<b>${esc(cap(p.name))}</b>${p.by ? `<i>${esc(cap(p.by))}</i>` : ''}</span>${foto}</li>`;
+    return `<li class="lvg${on ? ' on' : ''}${foto ? ' lvg-con-foto' : ''}"><em class="lvg-dia">${esc(fecha)}</em><span class="lvg-txt">${window.gcVivo.fila(p, 'lvg-fila')}<b>${esc(fijo ? p.name : cap(p.name))}</b>${p.by ? `<i>${esc(p.by)}</i>` : ''}</span>${foto}</li>`;
   };
   views['light-v'] = async (local) => {
     const v = NAMES[local] ? local : 'kennedy';

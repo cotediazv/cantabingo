@@ -232,6 +232,9 @@
   .t2 .lvg-txt { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; -webkit-align-items: center; align-items: center; text-align: center; padding: .6em 1em; }
   .t2 .lvg-txt small { font-family: "JetBrains Mono", Menlo, Consolas, "Courier New", monospace; font-size: 1.1em; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: #f4bf5a; }
   .t2 .lvg-txt b { display: block; margin: .08em 0; font-family: "Big Shoulders Display", "Arial Narrow", "HelveticaNeue-CondensedBold", "Roboto Condensed", sans-serif-condensed, Impact, sans-serif; font-size: 2.8em; font-weight: 900; line-height: 1; text-transform: uppercase; color: #f3eee6; }
+  .t2 .lvg-fila { -webkit-align-self: stretch; align-self: stretch; display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: baseline; align-items: baseline; min-width: 0; }
+  .t2 .lvg-fila .lvg-por { min-width: 0; margin-left: 1em; text-align: right; }
+  .t2 .lvg-fila small:first-child { -webkit-flex: none; flex: none; white-space: nowrap; }
   .t2 .lvg-txt i { font-family: "JetBrains Mono", Menlo, Consolas, "Courier New", monospace; font-size: 1em; font-weight: 700; font-style: normal; letter-spacing: .2em; text-transform: uppercase; color: #f4bf5a; }
   .t2 .lvg-foto { position: relative; -webkit-flex: none; flex: none; width: 10em; overflow: hidden; -webkit-clip-path: polygon(2em 0, 100% 0, 100% 100%, 0 100%); clip-path: polygon(2em 0, 100% 0, 100% 100%, 0 100%); background: #2a2636; }
   .t2 .th-kennedy .lvg-foto { background: linear-gradient(100deg, #4a357f, #1c1530 70%); } .t2 .th-frida .lvg-foto { background: linear-gradient(100deg, #8a2462, #2a0f22 70%); } .t2 .th-tobalaba .lvg-foto { background: linear-gradient(100deg, #8c2a28, #2a1112 70%); }
@@ -462,10 +465,15 @@
   function clock(ms) { var s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
   function cap(t) { return String(t || '').toLowerCase().replace(/(^|[\s:(«"\-])([a-záéíóúñü])/g, function (m, a, b) { return a + b.toUpperCase(); }).replace(/\b(Tributo|Doble) (A|De) /g, function (m, a, b) { return a + ' ' + b.toLowerCase() + ' '; }); }
   var DAYS = { LUNES: 'Lunes', MARTES: 'Martes', MIERCOLES: 'Miércoles', 'MIÉRCOLES': 'Miércoles', JUEVES: 'Jueves', VIERNES: 'Viernes', SABADO: 'Sábado', 'SÁBADO': 'Sábado', DOMINGO: 'Domingo' };
+  function lbl(b) { return b && b.fijo ? String(b.label || '') : cap((b && b.label) || ''); }
   function day(d) { return DAYS[String(d || '').toUpperCase()] || String(d || ''); }
   function showHtml(t) {
     var m = String(t || '').match(/^(.*?)\s*\(([^()]+)\)\s*$/);
     return m ? '<span class="lv-sh">' + h(cap(m[1])) + '</span><span class="lv-by"><small>por</small> ' + h(cap(m[2])) + '</span>' : '<span class="lv-sh">' + h(cap(t)) + '</span>';
+  }
+  function showTxt(t) {
+    var m = String(t || '').match(/^(.*?)\s*\(([^()]+)\)\s*$/);
+    return m ? cap(m[1]) + ' por ' + cap(m[2]) : cap(t);
   }
   function votos(n) { return n + (n === 1 ? ' voto' : ' votos'); }
   function pct(n, t) { return t ? (n * 100) / t : 0; }
@@ -675,16 +683,17 @@
   // de», el nombre y el artista; a la derecha la miniatura del show con su haz (la misma foto del GC; sin foto, sin panel)
   function lvGc(d, fecha, on) {
     var t = String(d.solo || d.show || '').replace(/^\s+|\s+$/g, '');
-    var by = ''; var m = t.match(/\(([^()]+)\)\s*$/);
-    if (m) { by = m[1]; t = t.slice(0, t.lastIndexOf('(')).replace(/\s+$/, ''); }
-    var kind = ''; var k = t.match(/^(BANDA TRIBUTO A|TRIBUTO A|DOBLE DE)\s+/i);
+    var by = ''; var por = ''; var m = t.match(/\(([^()]+)\)\s*$/);
+    if (m) { por = 'por ' + cap(m[1].replace(/^\s+|\s+$/g, '')); t = t.slice(0, t.lastIndexOf('(')).replace(/\s+$/, ''); }
+    var kind = ''; var k = t.match(/^(BANDA TRIBUTO A|TRIBUTO A|DOBLE DE|ESPECIAL)\s+/i);
     if (k) { kind = k[1]; t = t.slice(k[0].length); }
-    if (!t) t = (d.hours && d.hours[0] && d.hours[0].label) || '';
+    var fijo = false;
+    if (!t) { t = (d.hours && d.hours[0] && d.hours[0].label) || ''; fijo = !!(d.hours && d.hours[0] && d.hours[0].fijo); }
     var foto = d.foto || '';
-    if (/\/foto\/juegos[._]/.test(foto) && !kind && !by) { kind = 'Juegos interactivos'; by = 'con Gonzalo de Santa María'; }
+    if (/\/foto\/juegos[._]/.test(foto) && !kind && !por) { kind = 'Juegos interactivos'; by = 'con Gonzalo de Santa María'; }
     var recorte = /\.(png|webp)(\?|$)/i.test(foto);
     var f = foto ? '<span class="lvg-foto">' + (recorte ? '<img class="lvg-haz" src="/gc-vivo/haz-' + h(VENUE) + '.png" alt="" onerror="this.parentNode.removeChild(this)">' : '') + '<img class="lvg-img" src="' + h(foto) + '" alt="" onerror="this.parentNode.parentNode.removeChild(this.parentNode)"></span>' : '';
-    return '<li class="lvg' + (on ? ' on' : '') + (f ? ' lvg-con-foto' : '') + '"><em class="lvg-dia">' + h(fecha) + '</em><span class="lvg-txt">' + (kind ? '<small>' + h(cap(kind)) + '</small>' : '') + '<b>' + h(cap(t)) + '</b>' + (by ? '<i>' + h(cap(by)) + '</i>' : '') + '</span>' + f + '</li>';
+    return '<li class="lvg' + (on ? ' on' : '') + (f ? ' lvg-con-foto' : '') + '"><em class="lvg-dia">' + h(fecha) + '</em><span class="lvg-txt">' + (kind || por ? '<span class="lvg-fila"><small>' + h(cap(kind)) + '</small>' + (por ? '<small class="lvg-por">' + h(por) + '</small>' : '') + '</span>' : '') + '<b>' + h(fijo ? t : cap(t)) + '</b>' + (by ? '<i>' + h(by) + '</i>' : '') + '</span>' + f + '</li>';
   }
   // Información del local (como el fondo vertical de la sala light): lo de esta noche, un recuadro que va cambiando y el QR
   function viewInfo(focus) {
@@ -711,8 +720,8 @@
         out.push(k);
       }
       if (cart && (cart.current || cart.next)) {
-        out.push('<h2>⏱️ Esta noche</h2>' + (cart.current ? '<div class="lv-now"><small>Ahora</small><b>' + h(cap(cart.current.label)) + '</b><span>desde las ' + h(cart.current.time) + '</span></div>' : '') +
-          (cart.next ? '<div class="lv-now"><small>A continuación</small><b>' + h(cap(cart.next.label)) + '</b><span>a las ' + h(cart.next.time) + '</span></div>' : ''));
+        out.push('<h2>⏱️ Esta noche</h2>' + (cart.current ? '<div class="lv-now"><small>Ahora</small><b>' + h(lbl(cart.current)) + '</b><span>desde las ' + h(cart.current.time) + '</span></div>' : '') +
+          (cart.next ? '<div class="lv-now"><small>A continuación</small><b>' + h(lbl(cart.next)) + '</b><span>a las ' + h(cart.next.time) + '</span></div>' : ''));
       }
       var blocks = (cart && cart.blocks) || []; var week = (cart && cart.week) || []; var month = (cart && cart.month) || [];
       if (cart && !blocks.length) {
@@ -720,14 +729,14 @@
           var d = week[i];
           if (d.today || !d.hours || !d.hours.length) continue;
           var nd = '<h2>🕗 ' + h(day(d.day)) + ' ' + h(d.date) + '</h2>' + (d.show ? '<div class="lv-now"><small>Show</small><b>' + showHtml(d.show) + '</b></div>' : '') + '<ul class="lv-hours">';
-          for (var j = 0; j < d.hours.length; j++) nd += '<li><em>' + h(d.hours[j].time) + '</em><b>' + h(cap(d.hours[j].label)) + '</b></li>';
+          for (var j = 0; j < d.hours.length; j++) nd += '<li><em>' + h(d.hours[j].time) + '</em><b>' + h(lbl(d.hours[j])) + '</b></li>';
           out.push(nd + '</ul>');
           break;
         }
       }
       if (blocks.length) {
         var hs = '<h2>🕗 Horarios de hoy</h2><ul class="lv-hours">';
-        for (i = 0; i < blocks.length; i++) hs += '<li class="' + (cart.current && cart.current.time === blocks[i].time ? 'on' : '') + '"><em>' + h(blocks[i].time) + '</em><b>' + h(cap(blocks[i].label)) + '</b></li>';
+        for (i = 0; i < blocks.length; i++) hs += '<li class="' + (cart.current && cart.current.time === blocks[i].time ? 'on' : '') + '"><em>' + h(blocks[i].time) + '</em><b>' + h(lbl(blocks[i])) + '</b></li>';
         out.push(hs + '</ul>');
       }
       // Con el diseño nuevo, la semana y la cartelera del mes van como una suma de GC: cada día un GC chico con su miniatura
@@ -739,7 +748,7 @@
         out.push(wg + '</ul>');
       } else if (week.length) {
         var ws = '<h2>📅 Esta semana</h2><ul class="lv-week">';
-        for (i = 0; i < week.length && i < 7; i++) ws += '<li class="' + (week[i].today ? 'on' : '') + '"><em>' + h(day(week[i].day)) + ' ' + h(week[i].date) + '</em><b>' + (week[i].show ? showHtml(week[i].show) : h(cap(((week[i].hours || [])[0] || {}).label || ''))) + '</b></li>';
+        for (i = 0; i < week.length && i < 7; i++) ws += '<li class="' + (week[i].today ? 'on' : '') + '"><em>' + h(day(week[i].day)) + ' ' + h(week[i].date) + '</em><b>' + (week[i].show ? showHtml(week[i].show) : h(lbl((week[i].hours || [])[0]))) + '</b></li>';
         out.push(ws + '</ul>');
       }
       if (T2 && month.length) {
@@ -796,7 +805,7 @@
       if (all.length > 1) for (var i = 0; i < all.length; i++) dots += '<i class="' + (i === at ? 'on' : '') + '"></i>';
       $('lvdots').innerHTML = dots;
       var sh = $('lvshow');
-      if (cart && cart.show) { sh.className = 'fit'; sh.innerHTML = tv('⭐ ', '') + h(cap(cart.show)); fitLine(sh); } else sh.className = 'fit hide';
+      if (cart && cart.show) { sh.className = 'fit'; sh.innerHTML = tv('⭐ ', '') + h(showTxt(cart.show)); fitLine(sh); } else sh.className = 'fit hide';
       fitLine(view.querySelector('.lv-top b'));
     }
     function loadCart() { get('/api/light/cartelera?local=' + VENUE, function (c) { if (c) { cart = c; paint(); } }); }
