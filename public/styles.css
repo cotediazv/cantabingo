@@ -5145,3 +5145,6 @@ body.cr-on .venue-mark.vm-alto i { height: 3.6vh; }
 #crg .gpf-c .gp-gcar.p1 { height: 25vh; }
 #crg .gpf-c.win { z-index: 4; }
 .gp-yo-car, .gp-yo-car[src] { width: 78vw; max-width: 300px; margin: 0 auto 8px; transform: none; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .5)); }
+/* Grand Prix (storyboard 21 dic): el cierre en la tele sin el hueco al medio (la columna de los pilotos ya no existe) y el «¡YA! TOCA» del público centrado */
+@media (orientation: landscape) { .cr-final { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } .cr-final .cr-top:not(.cr-pil) { grid-column: 2; } }
+#pcarrera .pcr-cd3.on { text-align: center; }

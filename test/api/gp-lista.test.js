@@ -585,3 +585,13 @@ test('El conejo oficial del Grand Prix: rojo, pantalla negra, ojos y sonrisa cia
   assert.match(g3, /map: mt\.map \|\| null \}\);/, 'la vista a bordo conserva la placa KRB');
   for (const c of ['rojo', 'celeste', 'verde', 'amarillo', 'morado']) for (const v of ['hoja', 'lado', 'frente', 'heroe']) assert.ok(fs.statSync(path.join(__dirname, `../../public/img/gp-auto-${c}-${v}.png`)).size > 5000, `${c} ${v}`);
 });
+
+test('Storyboard 21 dic: el cierre de la tele sin hueco al medio y «¡YA! TOCA» centrado en el celular', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  // la columna de los pilotos (cr-pil) ya no se dibuja: el cierre va en dos columnas, la lista del público en la 2.ª
+  assert.ok(!/class="cr-top cr-pil|cr-pil"/.test(ui), 'carrera-ui.js no dibuja la columna de los pilotos');
+  const tail = css.slice(css.lastIndexOf('storyboard 21 dic'));
+  assert.match(tail, /orientation: landscape\) \{ \.cr-final \{ grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1\.1fr\); \} \.cr-final \.cr-top:not\(\.cr-pil\) \{ grid-column: 2; \}/);
+  assert.match(tail, /#pcarrera \.pcr-cd3\.on \{ text-align: center; \}/);
+});
