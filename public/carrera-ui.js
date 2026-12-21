@@ -2248,7 +2248,8 @@
   // acelera de 0 a 100 %; de 40° a 10° frena de 0 a 100 %.
   const gpPedalDe = (p) => {
     const g = (p * 180) / Math.PI;
-    return { th: g > 50 ? Math.min(1, (g - 50) / 30) : 0, br: g < 40 ? Math.min(1, (40 - g) / 30) : 0 };
+    return { th: g > 50 ? Math.min(1, (g - 50) / 15) : 0, // el acelerador en la mitad del rango: 100 % a 65° (Cote, 20 dic: «que sea lo mismo, pero a la mitad del rango… necesito que la gente muestre su cara»)
+      br: g < 40 ? Math.min(1, (40 - g) / 30) : 0 };
   };
   // Con el candado de rotación la página queda vertical (Cote, 19 dic, en el juego: «no queda en pantalla horizontal»): el
   // video sale vertical con la vista girada hacia el lado en que está acostado el celular, así en la mano se ve horizontal y a
