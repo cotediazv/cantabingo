@@ -17,6 +17,8 @@ const ENERO_2027 = {
 // n: la fecha de la noche { y, m, d }. Devuelve los bloques (copia) o null si esa fecha no es de enero 2027
 const horasFijas = (venue, n) => {
   if (!n || n.y !== 2027 || n.m !== 1 || !ENERO_2027[venue]) return null;
-  return (ENERO_2027[venue][n.d] || []).map((b) => ({ ...b }));
+  return (ENERO_2027[venue][n.d] || []).map((b) => ({ ...b, fijo: true })); // fijo: escrito como lo escribió Cote (sin cambiar mayúsculas)
 };
-module.exports = { horasFijas, ENERO_2027 };
+// Un día de enero 2027 sin actividades en la tabla (jueves en Kennedy, viernes 1): se trata como cerrado en todo
+const sinActividad = (venue, n) => { const h = horasFijas(venue, n); return !!h && !h.length; };
+module.exports = { horasFijas, sinActividad, ENERO_2027 };

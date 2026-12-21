@@ -165,8 +165,9 @@
     let s = String(t || '').trim();
     const by = (s.match(/\(([^()]+)\)\s*$/) || [])[1] || '';
     if (by) s = s.slice(0, s.lastIndexOf('(')).trim();
-    const k = s.match(/^(BANDA TRIBUTO A|TRIBUTO A|DOBLE DE)\s+/i);
-    return { kind: k ? k[1] : '', name: k ? s.slice(k[0].length) : s, by: by.trim() };
+    const k = s.match(/^(BANDA TRIBUTO A|TRIBUTO A|DOBLE DE|ESPECIAL)\s+/i);
+    const esp = !!k && /^especial$/i.test(k[1]);
+    return { kind: k ? k[1] : '', name: k ? s.slice(k[0].length) : s, by: esp && by.trim() ? `por ${cap(by.trim())}` : by.trim() };
   };
   const gvHTML = (c, venue, cls = '') => {
     const p = gvParts(c && (c.showSolo || c.show));
@@ -179,7 +180,7 @@
     // con Gonzalo de Santa María», «Desde las 22:00»)
     if (c && /\/foto\/juegos[._]/.test(c.foto || '') && !p.kind && !p.by) { p.kind = 'Juegos interactivos'; p.by = 'con Gonzalo de Santa María'; }
     if (c && /\/foto\/karaoke[._]/.test(c.foto || '') && !p.by) {
-      const k = ((c.blocks || []).find((b) => /karaoke/i.test(b.label || '')) || {}).time;
+      const k = ((c.blocks || []).find((b) => /^\s*karaoke/i.test(b.label || '')) || {}).time;
       if (k) p.by = `Desde las ${k}`;
     }
     const name = p.name ? cap(p.name) : 'KRB Stage';
@@ -342,12 +343,12 @@
         // tapar la transmisión; cambia cada 9 segundos
         const cap = (t) => String(t || '').toLocaleLowerCase('es').replace(/(^|[\s:(«"-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('es')).replace(/\b(Tributo|Doble) (A|De) /g, (m, a, b) => `${a} ${b.toLowerCase()} `);
         const slides = [];
-        if (c && c.current) slides.push(['⏱️ Esta noche', `<b style="--n:${String(c.current.label).length}">${esc(cap(c.current.label))}</b><span>Ahora · desde las <em>${esc(c.current.time)}</em></span>${c.next ? `<span>A continuación · <em>${esc(c.next.time)}</em> ${esc(cap(c.next.label))}</span>` : ''}`]);
-        else if (c && c.next) slides.push(['⏱️ Esta noche', `<b style="--n:${String(c.next.label).length}">${esc(cap(c.next.label))}</b><span>Desde las <em>${esc(c.next.time)}</em></span>`]);
+        if (c && c.current) slides.push(['⏱️ Esta noche', `<b style="--n:${String(c.current.label).length}">${esc(c.current.fijo ? c.current.label : cap(c.current.label))}</b><span>Ahora · desde las <em>${esc(c.current.time)}</em></span>${c.next ? `<span>A continuación · <em>${esc(c.next.time)}</em> ${esc(c.next.fijo ? c.next.label : cap(c.next.label))}</span>` : ''}`]);
+        else if (c && c.next) slides.push(['⏱️ Esta noche', `<b style="--n:${String(c.next.label).length}">${esc(c.next.fijo ? c.next.label : cap(c.next.label))}</b><span>Desde las <em>${esc(c.next.time)}</em></span>`]);
         if (c && c.show) slides.push(['⭐ Show de hoy', `<b style="--n:${String(c.show).length}">${esc(c.show)}</b>`]);
-        if (c && c.blocks && c.blocks.length) slides.push(['🕗 Horarios de hoy', `<span class="lg-line">${c.blocks.map((b) => `<em>${esc(b.time)}</em> ${esc(cap(b.label))}`).join(' · ')}</span>`]);
+        if (c && c.blocks && c.blocks.length) slides.push(['🕗 Horarios de hoy', `<span class="lg-line">${c.blocks.map((b) => `<em>${esc(b.time)}</em> ${esc(b.fijo ? b.label : cap(b.label))}`).join(' · ')}</span>`]);
         const week = c && c.week ? c.week.filter((d) => d.show || (d.hours && d.hours.length)).slice(0, 4) : [];
-        if (week.length) slides.push(['📅 Esta semana', `<span class="lg-line">${week.map((d) => `<em>${esc(dayName(d.day))} ${d.date}</em> ${esc(cap(d.show || (d.hours[0] || {}).label || ''))}`).join(' · ')}</span>`]);
+        if (week.length) slides.push(['📅 Esta semana', `<span class="lg-line">${week.map((d) => `<em>${esc(dayName(d.day))} ${d.date}</em> ${esc(d.show ? cap(d.show) : (d.hours[0] || {}).fijo ? d.hours[0].label : cap((d.hours[0] || {}).label || ''))}`).join(' · ')}</span>`]);
         if (c && c.month && c.month.length) slides.push(['🗓️ Cartelera del mes', `<span class="lg-line">${c.month.slice(0, 4).map((d) => `<em>${esc(cap(d.day))}</em> ${esc(cap(d.show))}`).join(' · ')}</span>`]);
         if (!slides.length) slides.push(['🎶 Bienvenidos', '<b style="--n:10">KRB Stage</b><span>Música, shows y karaoke</span>']);
         const [title, main] = slides[Math.floor(Date.now() / 9000) % slides.length];
@@ -562,19 +563,19 @@
           ${rest.length ? `<ol class="lv-list" start="2">${rest.slice(0, 2).map((p) => `<li><b>${esc(p.name)}</b><span>${esc(p.song)}</span></li>`).join('')}</ol>` : ''}`);
       }
       if (cart && (cart.current || cart.next)) {
-        out.push(`<h2>⏱️ Esta noche</h2>${cart.current ? `<div class="lv-now"><small>Ahora</small><b>${esc(cap(cart.current.label))}</b><span>desde las ${esc(cart.current.time)}</span></div>` : ''}
-          ${cart.next ? `<div class="lv-now lv-next"><small>A continuación</small><b>${esc(cap(cart.next.label))}</b><span>a las ${esc(cart.next.time)}</span></div>` : ''}`);
+        out.push(`<h2>⏱️ Esta noche</h2>${cart.current ? `<div class="lv-now"><small>Ahora</small><b>${esc(cart.current.fijo ? cart.current.label : cap(cart.current.label))}</b><span>desde las ${esc(cart.current.time)}</span></div>` : ''}
+          ${cart.next ? `<div class="lv-now lv-next"><small>A continuación</small><b>${esc(cart.next.fijo ? cart.next.label : cap(cart.next.label))}</b><span>a las ${esc(cart.next.time)}</span></div>` : ''}`);
       }
       // Si hoy no hay actividades, los horarios del próximo día que tenga (ej. el viernes en Tobalaba)
       const nextDay = cart && !(cart.blocks || []).length && (cart.week || []).find((d) => !d.today && d.hours && d.hours.length);
-      if (nextDay) out.push(`<h2>🕗 ${esc(day(nextDay.day))} ${nextDay.date}</h2>${nextDay.show ? `<div class="lv-now lv-next"><small>Show</small><b>${showHtml(nextDay.show)}</b></div>` : ''}<ul class="lv-hours">${nextDay.hours.map((b) => `<li><em>${esc(b.time)}</em><b>${esc(cap(b.label))}</b></li>`).join('')}</ul>`);
-      if (cart && cart.blocks && cart.blocks.length) out.push(`<h2>🕗 Horarios de hoy</h2><ul class="lv-hours">${cart.blocks.map((b) => `<li class="${cart.current && cart.current.time === b.time ? 'on' : ''}"><em>${esc(b.time)}</em><b>${esc(cap(b.label))}</b></li>`).join('')}</ul>`);
+      if (nextDay) out.push(`<h2>🕗 ${esc(day(nextDay.day))} ${nextDay.date}</h2>${nextDay.show ? `<div class="lv-now lv-next"><small>Show</small><b>${showHtml(nextDay.show)}</b></div>` : ''}<ul class="lv-hours">${nextDay.hours.map((b) => `<li><em>${esc(b.time)}</em><b>${esc(b.fijo ? b.label : cap(b.label))}</b></li>`).join('')}</ul>`);
+      if (cart && cart.blocks && cart.blocks.length) out.push(`<h2>🕗 Horarios de hoy</h2><ul class="lv-hours">${cart.blocks.map((b) => `<li class="${cart.current && cart.current.time === b.time ? 'on' : ''}"><em>${esc(b.time)}</em><b>${esc(b.fijo ? b.label : cap(b.label))}</b></li>`).join('')}</ul>`);
       // Con el diseño nuevo, la semana y la cartelera del mes van como una suma de GC: cada día es un GC chico con su
       // miniatura y el color del local (Cote, 14 dic: «debería aparecer como el GC… con la miniatura, ponerle más color» y
       // «la cartelera del mes tiene que verse como una suma de GC»)
       const gcs = document.documentElement.classList.contains('t2') && window.gcVivo;
       if (cart && cart.week && cart.week.length) out.push(gcs ? `<h2>📅 Esta semana</h2><ul class="lvg-list">${cart.week.slice(0, 7).map((d) => lvGc(d, `${day(d.day)} ${d.date}`, d.today, v)).join('')}</ul>`
-        : `<h2>📅 Esta semana</h2><ul class="lv-week">${cart.week.slice(0, 7).map((d) => `<li class="${d.today ? 'on' : ''}"><em>${esc(day(d.day))} ${d.date}</em><b>${d.show ? showHtml(d.show) : esc(cap((d.hours[0] || {}).label || ''))}</b></li>`).join('')}</ul>`);
+        : `<h2>📅 Esta semana</h2><ul class="lv-week">${cart.week.slice(0, 7).map((d) => `<li class="${d.today ? 'on' : ''}"><em>${esc(day(d.day))} ${d.date}</em><b>${d.show ? showHtml(d.show) : esc((d.hours[0] || {}).fijo ? d.hours[0].label : cap((d.hours[0] || {}).label || ''))}</b></li>`).join('')}</ul>`);
       if (cart && cart.month && cart.month.length) out.push(gcs ? `<h2>🗓️ Cartelera del mes</h2><ul class="lvg-list">${cart.month.slice(0, 6).map((d) => lvGc(d, cap(d.day), false, v)).join('')}</ul>`
         : `<h2>🗓️ Cartelera del mes</h2><ul class="lv-week">${cart.month.slice(0, 6).map((d) => `<li><em>${esc(cap(d.day))}</em><b>${showHtml(d.show)}</b></li>`).join('')}</ul>`);
       if (focus === 'show') {

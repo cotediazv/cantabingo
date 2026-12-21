@@ -21,7 +21,7 @@ const DAYS = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'S
 // inmediatamente»). Lo que manda Programación (el atajo del iPhone) se relee al tiro: ver releer()
 const GLOSA_MS = 2 * 60e3;
 
-const { horasFijas } = require('./cartelera-2027');
+const { horasFijas, sinActividad } = require('./cartelera-2027');
 module.exports = function light({ horasRespaldo = () => [], app, db, save, requireAdmin, requireLocal = requireAdmin, fail, karaoke, insta, aviso = () => {}, salaDe = () => false, salaManda = salaDe, fondoDe = () => '', fondoVid = () => '', alCambiar = () => {}, reloj = () => new Date(), progShow = () => null, cerradoDe = () => false }) {
   // Una sala light por local (Kennedy, Frida y Tobalaba pueden estar abiertas a la vez)
   db.lights ||= {};
@@ -126,6 +126,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     return String(txt).split(/\s*\+\s*/).map((p) => (JUEGO_RE.test(up(p)) ? nombre : p)).join(' + ');
   };
   const showOf = (data, n, venue) => {
+    if (sinActividad(venue, n)) return ''; // enero 2027: día sin actividades en la tabla de Cote, sin show
     const t = tabFor(data, n.m);
     const row = t ? (t.cartelera || []).find((x) => Number((String(x.dia).match(/(\d+)\s*$/) || [])[1]) === n.d) : null;
     return row ? conJuegos(venue, n.dow, conTipo(venue, n, showName(row.show))) : '';
@@ -165,10 +166,13 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     const c = glosa[venue];
     if (!c || Date.now() - c.at >= GLOSA_MS) readGlosa(venue).catch(() => {});
     const data = c && c.data;
-    if (!data) return null;
     const today = night(0);
+    const fijas = horasFijas(venue, today);
+    // enero 2027: la tabla de Cote manda aunque la GLOSA no se haya leído (y un día sin actividades queda vacío, sin caer
+    // al texto pegado de noviembre: `fijo` le dice a agenda.js que use esto)
+    if (!data) return fijas ? { blocks: fijas, show: '', showSolo: '', showFoto: '', fijo: true } : null;
     const show = showOf(data, today, venue);
-    return { blocks: hoursOf(data, today.dow, null, venue), show, showSolo: soloShow(show), showFoto: fotoDe(venue, today).foto }; // la misma foto del GC (Cote, 14 dic: «tal cual sale en el GC. Sin círculo»)
+    return { blocks: hoursOf(data, today.dow, null, venue), show, showSolo: soloShow(show), showFoto: fotoDe(venue, today).foto, fijo: !!fijas }; // la misma foto del GC (Cote, 14 dic: «tal cual sale en el GC. Sin círculo»)
   };
   // GC en vivo (aprobado por Cote, 14 dic): la foto de cada show sale de los flyers de Rodrigo (la recorta Code 2) y el GC la
   // elige por la fecha de la noche y el local. Archivos en public/gc-vivo/foto/ (la foto del GC, con el haz de luz ya
@@ -214,12 +218,16 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     const today = night(0);
     // Un día cerrado (Programación) no sale en la cartelera: ni «CERRADO», ni horarios, ni show (Cote por Duet, 19 dic: «te dije que
     // no dijera cerrado, que no saliera simplemente. El local funciona en la mañana. En la tarde. Pero no funciona en la noche»)
-    const cerr = (n) => { try { return !!cerradoDe(venue, n); } catch (e) { return false; } };
+    const cerr = (n) => { if (sinActividad(venue, n)) return true; try { return !!cerradoDe(venue, n); } catch (e) { return false; } };
     const hoyCerrado = cerr(today);
     const blocks = hoyCerrado ? [] : hoursOf(data, today.dow, null, venue);
     const nowMin = minutesNow();
-    const next = blocks.find((b) => { const t = toMin(b.time); return t != null && t > nowMin; }) || null;
-    const current = [...blocks].reverse().find((b) => { const t = toMin(b.time); return t != null && t <= nowMin; }) || null;
+    // «Cierre» queda en la lista de horarios, pero nunca se anuncia como «Ahora» ni «A continuación»; «Música» tampoco
+    // como «A continuación» (igual que SILENT en agenda.js; consejo, 21 dic)
+    const callado = (b, re) => re.test(plain(b.label));
+    const next = blocks.find((b) => { const t = toMin(b.time); return t != null && t > nowMin && !callado(b, /^(CIERRE|MUSICA)\b/); }) || null;
+    const lastIn = [...blocks].reverse().find((b) => { const t = toMin(b.time); return t != null && t <= nowMin; }) || null;
+    const current = lastIn && !callado(lastIn, /^CIERRE\b/) ? lastIn : null;
     // Hoy y los próximos SEIS DÍAS CON ACTIVIDADES (pedido de Cote, 27 nov: «son los próximos seis días de actividades»),
     // no seis días de calendario: se avanza hasta juntarlos (como mucho 45 días), aunque crucen de mes
     const week = [];

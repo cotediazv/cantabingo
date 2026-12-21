@@ -17,8 +17,8 @@ test('jueves en Kennedy: la sala se crea sola a las 18:30 y a las 21:45 pasa sol
   } finally { await srv.stop(); }
 });
 
-test('viernes en Tobalaba: a las 22:45 la sala del local se cierra sola', async () => {
-  const srv = await startServer({ env: { KRB_FECHA: '2026-11-27T22:44:57-03:00' } });
+test('viernes en Tobalaba: a las 22:30 la sala del local se cierra sola (Cote, 21 dic; antes 22:45)', async () => {
+  const srv = await startServer({ env: { KRB_FECHA: '2026-11-27T22:29:57-03:00' } });
   try {
     await srv.openRoom({ theme: 'tobalaba' });
     assert.equal((await srv.ok('GET', '/api/current')).sessions.length, 1);

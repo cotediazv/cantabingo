@@ -1746,12 +1746,16 @@ const ahora = () => new Date(Number.isNaN(RELOJ_BASE) ? Date.now() : RELOJ_BASE 
 // pasa solo a Karaoke, para que el público siga pidiendo canciones desde su celular. Una vez por jueves; después
 // se puede cambiar a mano. Si el servicio estaba reiniciándose justo a esa hora, se hace apenas vuelve (hasta las 22:00).
 const AUTO_KARAOKE = { venue: 'kennedy', dow: 'Thu', from: 21 * 60 + 45, until: 22 * 60 };
+// Días en que ni la sala automática ni el karaoke del jueves actúan (Code 0 por Cote, 21 dic, opción A): un día cerrado
+// según Programación y un día de enero 2027 sin actividades en la tabla de Cote (jueves de Kennedy, viernes 1)
+const sinShowHoy = (venue, n) => { try { if (require('./cartelera-2027').sinActividad(venue, n)) return true; } catch (e) { /* sin tabla */ } try { return !!progCerrado(venue, n); } catch (e) { return false; } };
 setInterval(() => {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
     .formatToParts(ahora()).map((x) => [x.type, x.value]));
   const min = +p.hour * 60 + +p.minute;
   const day = `${p.year}-${p.month}-${p.day}`;
   if (EVENTO || p.weekday !== AUTO_KARAOKE.dow || min < AUTO_KARAOKE.from || min >= AUTO_KARAOKE.until || db.autoKaraoke === day) return;
+  if (sinShowHoy(AUTO_KARAOKE.venue, { y: +p.year, m: +p.month, d: +p.day })) return; // día cerrado o sin actividad (enero 2027: jueves de Kennedy)
   const s = Object.values(db.sessions)[0];
   if (!s || s.theme !== AUTO_KARAOKE.venue) return;
   if (roscoLock('karaoke')) return; // con El Rosko en juego se espera a que termine (hasta las 22:00)
@@ -1768,10 +1772,10 @@ setInterval(() => {
 const AUTO_SALAS_FROM = '2026-11-21'; // la creación automática empieza el sábado 21 de noviembre (pedido de Cote)
 const AUTO_SALAS = [
   { dow: 'Thu', from: 18 * 60 + 30, venue: 'kennedy', name: salaNombre('kennedy') }, // el local se llama Mercado Kennedy (pedido de Cote, 21 nov)
-  { dow: 'Fri', from: 18 * 60, until: 22 * 60 + 45, venue: 'tobalaba', name: salaNombre('tobalaba') },
+  { dow: 'Fri', from: 18 * 60, until: 22 * 60 + 30, venue: 'tobalaba', name: salaNombre('tobalaba') }, // cierre 22:30, como la cartelera (Code 0 por Cote, 21 dic; antes 22:45)
   { dow: 'Sun', from: 13 * 60, until: 17 * 60, venue: 'frida', name: salaNombre('frida') },
 ];
-// Fin de los juegos (pedido de Cote, 20 nov): Tobalaba a las 22:45 y Frida (domingo) a las 17:00 la sala del local se
+// Fin de los juegos (pedido de Cote, 20 nov): Tobalaba a las 22:30 (antes 22:45) y Frida (domingo) a las 17:00 la sala del local se
 // cierra sola, aunque se haya creado a mano. Kennedy (21:30) no se cierra: los jueves a las 21:45 pasa sola a Karaoke
 // para que el público siga pidiendo canciones. Si a esa hora hay un rosko en juego, se espera a que termine.
 function autoSala() {
@@ -1793,6 +1797,7 @@ function autoSala() {
   const key = `${p.year}-${p.month}-${p.day} ${a.venue}`;
   if (`${p.year}-${p.month}-${p.day}` < AUTO_SALAS_FROM) return; // pedido de Cote: hoy (20 nov) la sala se inicia a mano
   if (db.autoSala === key) return;
+  if (sinShowHoy(a.venue, { y: +p.year, m: +p.month, d: +p.day })) return; // día cerrado o sin actividad: no se abre la sala
   db.autoSala = key;
   const open = Object.values(db.sessions)[0];
   if (open && (open.theme || 'frida') === a.venue) { save(); return; } // ya estaba creada (a mano): se deja

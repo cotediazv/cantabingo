@@ -86,7 +86,7 @@ function splitShow(text) {
   if (pre) return { kind: pre[1].replace(/^./, (c) => c.toUpperCase()), name: pre[2].trim() };
   return { kind: '', name: t };
 }
-const isShowBlock = (label) => /show|stand up|dobles?|piano/.test(plain(label));
+const isShowBlock = (label) => /show|stand up|dobles?|piano|especial/.test(plain(label)); // «Especial» (viernes de Kennedy, enero 2027)
 const SILENT = /cierre|musica/; // bloques que no se anuncian como «a continuación»
 
 // Mayúsculas de la GLOSA a como se escribe en las pantallas: «DOBLE DE GEORGE MICHAEL» → «Doble de George Michael»,
@@ -128,13 +128,14 @@ module.exports = function agenda({ app, db, save, requireAdmin, fail, currentVen
     let show;
     let source;
     let foto = '';
-    if (g && ((g.blocks || []).length || g.show)) {
-      // Desde la GLOSA, con los nombres ya corregidos (Noche de juegos, Doble de…, sin lo de los paréntesis)
-      today = (g.blocks || []).map((b) => { const t = toMin(b.time); return t && b.label ? { ...t, label: cap(b.label) } : null; })
+    if (g && ((g.blocks || []).length || g.show || g.fijo)) {
+      // Desde la GLOSA, con los nombres ya corregidos (Noche de juegos, Doble de…, sin lo de los paréntesis). Enero 2027
+      // (`fijo`): los horarios de Cote, escritos como él los escribió; un día sin actividades queda vacío
+      today = (g.blocks || []).map((b) => { const t = toMin(b.time); return t && b.label ? { ...t, label: b.fijo ? b.label : cap(b.label) } : null; })
         .filter(Boolean).sort((a, b) => a.min - b.min);
       show = splitShow(cap(g.showSolo || ''));
       foto = g.showFoto || '';
-      source = 'glosa';
+      source = g.fijo ? 'tabla' : 'glosa';
     } else {
       const { blocks, shows } = parse(db.agenda.text[venue]);
       today = blocks[n.weekday] || [];
@@ -144,7 +145,7 @@ module.exports = function agenda({ app, db, save, requireAdmin, fail, currentVen
     const withShow = today.map((b) => {
       const s = isShowBlock(b.label) && show ? show : null;
       // «Stand up: KURT CARRERA», «Doble de Selena», «Especial Salsa»…
-      const title = !s ? b.label : !s.kind || /^por /i.test(s.kind) ? s.name : /^stand up$/i.test(s.kind) ? `${s.kind}: ${s.name}` : `${s.kind} ${s.name}`;
+      const title = !s ? b.label : /^por /i.test(s.kind) && /^especial\b/i.test(s.name) ? `${s.name} por ${s.kind.slice(4)}` /* «Especial Balada Italiana por Matias Fajardo» (Cote por Code 2, 21 dic: son los cantantes) */ : !s.kind || /^por /i.test(s.kind) ? s.name : /^stand up$/i.test(s.kind) ? `${s.kind}: ${s.name}` : `${s.kind} ${s.name}`;
       return { time: b.time, min: b.min, label: title, isShow: isShowBlock(b.label) };
     });
     const current = [...withShow].reverse().find((b) => b.min <= n.min) || null;
