@@ -1,0 +1,22 @@
+// Horarios de la cartelera de enero 2027 (Cote por Code 0, 21 dic): mandan en el GC en vivo, el «A continuación» y todo
+// lo que muestre la hora de cada actividad, por sobre los horarios de la GLOSA. Un día sin horarios aquí (ej. el jueves
+// en Kennedy, el viernes 1 en los tres locales) queda sin actividades. Fuera de enero 2027 no cambia nada (null).
+const H = (t) => t.split(' · ').map((x) => { const m = x.match(/^(.*) (\d{1,2}:\d{2})$/); return { time: m[2], label: m[1] }; });
+const KEN_VIE = H('Música 19:00 · Previa 20:30 · Especial 21:00 · Karaoke 22:00 · Fiesta 00:30');
+const KEN_SAB = H('Música 19:00 · Previa 20:30 · Show 21:00 · Karaoke 22:00 · Fiesta 00:30');
+const TOB_VIE = H('Música 18:30 · Previa 19:00 · Noche de Juegos XL 19:30 · Karaoke 21:15 · Cierre 22:30');
+const FRI_VIE = H('Música 19:00 · Previa en vivo + karaoke 19:30 · Dobles 21:00 · Karaoke y Fiesta 22:00 · Cierre 00:00');
+const FRI_SAB = H('Música 19:00 · Previa en vivo 19:30 · Juegos y despecho 20:00 · Karaoke y Fiesta 22:00 · Cierre 00:00');
+const FRI_DOM = H('Música 13:30 · Juegos de Frida 14:15 · Cierre 16:15');
+// por local: día del mes → bloques
+const ENERO_2027 = {
+  kennedy: { 2: KEN_SAB, 8: KEN_VIE, 9: KEN_SAB, 15: KEN_VIE, 16: KEN_SAB, 22: KEN_VIE, 23: KEN_SAB, 29: KEN_VIE, 30: KEN_SAB },
+  tobalaba: { 8: TOB_VIE, 15: TOB_VIE, 22: TOB_VIE, 29: TOB_VIE },
+  frida: { 2: FRI_SAB, 3: FRI_DOM, 8: FRI_VIE, 9: FRI_SAB, 10: FRI_DOM, 15: FRI_VIE, 16: FRI_SAB, 17: FRI_DOM, 22: FRI_VIE, 23: FRI_SAB, 24: FRI_DOM, 29: FRI_VIE, 30: FRI_SAB, 31: FRI_DOM },
+};
+// n: la fecha de la noche { y, m, d }. Devuelve los bloques (copia) o null si esa fecha no es de enero 2027
+const horasFijas = (venue, n) => {
+  if (!n || n.y !== 2027 || n.m !== 1 || !ENERO_2027[venue]) return null;
+  return (ENERO_2027[venue][n.d] || []).map((b) => ({ ...b }));
+};
+module.exports = { horasFijas, ENERO_2027 };

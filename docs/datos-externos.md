@@ -4,6 +4,8 @@
 
 ## Cartelera, show y horarios
 
+- **Horarios de enero 2027** (Cote por Code 0, 21 dic: «que los horarios de la cartelera de enero 2027 se usen en el GC»): para las fechas de enero 2027 los horarios salen de `cartelera-2027.js` (`horasFijas(venue, fecha)`), no de la GLOSA, en todo lo que usa `hoursOf()` de `light.js`: GC en vivo, «A continuación», cartelera de la semana y sala light. Un día sin horarios en esa tabla queda sin actividades (jueves en Kennedy, viernes 1 en los tres locales). Fuera de enero 2027 nada cambia. Prueba: `test/api/cartelera-enero.test.js`.
+
 - Datos externos: la lista del karaoke sale del Apps Script de cada local (`?modo=json`); show, cartelera y horarios salen de la GLOSA a través del GC Show de cada local (`?modo=json`, direcciones en `light.js`).
   - **Cambio de mes** (pedido de Cote, 27 nov: «la cartelera de la semana de Kennedy no está cargando la información del jueves 3 de diciembre»): el GC Show manda solo la pestaña del mes (`pestana` + `cartelera`), así que los días del mes siguiente salían sin show; la Sala acepta además `meses: [{ pestana, cartelera }, …]` (la de este mes y la del siguiente; `tabsOf`/`tabFor` en `light.js`) y busca cada fecha en la pestaña de su mes.
   - La cartelera de la semana es **hoy y los próximos seis días con actividades** (Cote, 27 nov: «son los próximos seis días de actividades. Esa fue la petición»; no seis días de calendario: `cartelera()` en `light.js` avanza hasta 45 días para juntarlos) y las pantallas verticales muestran hasta 7 (completa y liviana; se achican si no caben).

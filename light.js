@@ -21,6 +21,7 @@ const DAYS = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'S
 // inmediatamente»). Lo que manda Programación (el atajo del iPhone) se relee al tiro: ver releer()
 const GLOSA_MS = 2 * 60e3;
 
+const { horasFijas } = require('./cartelera-2027');
 module.exports = function light({ horasRespaldo = () => [], app, db, save, requireAdmin, requireLocal = requireAdmin, fail, karaoke, insta, aviso = () => {}, salaDe = () => false, salaManda = salaDe, fondoDe = () => '', fondoVid = () => '', alCambiar = () => {}, reloj = () => new Date(), progShow = () => null, cerradoDe = () => false }) {
   // Una sala light por local (Kennedy, Frida y Tobalaba pueden estar abiertas a la vez)
   db.lights ||= {};
@@ -143,8 +144,8 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
   // las de la cartelera pegada de noviembre (agenda.js); apenas la GLOSA vuelva a traer horarios, mandan los de la GLOSA
   const sinHorarios = (data, n) => !!data && !fromGlosa(data, n).length;
   const hoursOf = (data, dow, n, venue) => {
-    let list;
-    if (venue && sinHorarios(data, n)) { try { list = horasRespaldo(venue, dow) || []; } catch (e) { list = []; } }
+    let list = venue ? horasFijas(venue, n || night(0)) : null; // enero 2027: los horarios de la cartelera mandan (Cote por Code 0, 21 dic)
+    if (list) { /* listo */ } else if (venue && sinHorarios(data, n)) { try { list = horasRespaldo(venue, dow) || []; } catch (e) { list = []; } }
     else {
       list = fromGlosa(data, n)
         .filter((x) => plain(x.dia).replace(/S$/, '') === DAYS[dow].replace(/S$/, ''))
