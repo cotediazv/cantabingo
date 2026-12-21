@@ -712,7 +712,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     // Mi equipo: el elegido (fuera de la carrera) o el que alienta en esta carrera
     const myTeam = run && run.sup[token] != null ? run.sup[token] : s.team[token] != null ? s.team[token] : null;
     return {
-      pts: w ? w.pts : START, won: w ? w.won : 0, played: !!(w && w.played), starBono: w ? w.starBono || 0 : 0,
+      pts: w ? w.pts : START, won: w ? w.won : 0, played: !!(w && w.played), starBono: w ? w.starBono || 0 : 0, batBono: w ? w.batBono || 0 : 0, // batBono: lo de las baterías (Grand Prix), aparte de los puntos por el lugar
       stars: s.run && s.run.starP ? s.run.starP[token] || 0 : 0, charge: s.run && s.run.sc && !s.run.done ? Math.round((s.run.sc[token] || 0) * 100) / 100 : 0, // sus estrellas en esta carrera y la carga de su batería
       team: myTeam, // el equipo que eligió (null: todavía no elige o su equipo quedó fuera)
       lost: !!(w && w.hist && w.hist.length && myTeam == null && s.riders.some((r) => r.out && w.hist[w.hist.length - 1][1] === r.horse)), // su equipo quedó fuera

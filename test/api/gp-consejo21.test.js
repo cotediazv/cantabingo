@@ -45,3 +45,10 @@ test('textos del consejo: baterías, largada por la clasificación, «Larga» so
   assert.match(ui, /CLASIFICACIÓN<b>Espera que empiece<\/b>/);
   assert.match(ui, /screen\.height\) <= 736 \? \['abajo'/, 'iPhone con botón de inicio: desliza desde abajo');
 });
+
+test('los puntos de las baterías no se cuentan como puntos por el lugar; el celular cambia al tiro en cada paso', () => {
+  const server = fs.readFileSync(path.join(__dirname, '../../server.js'), 'utf8');
+  assert.match(srvTxt, /batBono: w \? w\.batBono \|\| 0 : 0/);
+  assert.match(ui, /me\.won - \(me\.starBono \|\| 0\) - \(me\.batBono \|\| 0\) > 0 \? `<div class="pep-res ok">🎉 ¡Tu equipo salió/);
+  assert.match(server, /carreraRev: .*\.rstep \|\| ''\) \+ .*\.reveal \|\| ''\) \+ .*\.clas \|\| \{\}\)\.done \? 'c' : ''\)/);
+});

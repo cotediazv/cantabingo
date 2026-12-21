@@ -5123,3 +5123,5 @@ body.cr-on .venue-mark.vm-alto i { height: 3.6vh; }
 #crg .gp-pole { top: 40%; }
 /* Tablero del Grand Prix: el nombre de cada equipo en su color (Cote, punto 38) */
 #cr .gpt-n b { color: var(--c); }
+/* Tele: la cuenta regresiva sobre un velo oscuro, para que el número no se mezcle con la tabla (consejo, 21 dic: tele-23) */
+#cr .cr-count.on { background: radial-gradient(ellipse 60vh 46vh at 50% 50%, rgba(8, 6, 16, .9) 0, rgba(8, 6, 16, .72) 55%, rgba(8, 6, 16, 0) 100%); }
