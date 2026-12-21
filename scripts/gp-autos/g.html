@@ -8,15 +8,19 @@ var ENV = null; try { ENV = GPAuto3D.entorno(T, R); } catch (e) {}
 function lighter(hex, k) { var c = new T.Color(hex); var h = {}; c.getHSL(h); c.setHSL(h.h, Math.min(1, h.s), Math.min(0.88, h.l + k)); return '#' + c.getHexString(); }
 
 // El auto aprobado, con los ajustes de la tele: orejas hacia atrás, sin el hueco negro del asiento, ruedas gris oscuro
-function auto(col, zk) {
+// pk: el conejo más grande en la hoja de la pista (1 = como en el modelo), para que se reconozca desde la tribuna; orej: el
+// ángulo de las orejas hacia atrás (radianes)
+function auto(col, zk, pk, orej) {
   var a = GPAuto3D.crear(T, col);
-  if (zk) { a.scale.z = zk; a.traverse(function (o) { if (o.name === 'oreja' && o.parent && !o.parent.userData.k) { o.parent.userData.k = 1; o.parent.scale.z = 1 / zk; } }); } // más angosto para la pista (60 x 32), el casco sigue redondo
+  if (zk) a.scale.z = zk; // más angosto para la pista
+  var k = pk || 1; // el conejo, sin angostar (entero y redondo) y crecido desde el asiento
+  a.traverse(function (o) { if (o.name === 'piloto') { o.scale.set(k, k, k / (zk || 1)); o.position.set(-0.4 * (1 - k), 1.2 * (1 - k), 0); } });
   var cabinaM = new T.MeshPhysicalMaterial({ color: new T.Color(col).multiplyScalar(0.45), metalness: 0.3, roughness: 0.45, clearcoat: 0.6 });
   var aroM = new T.MeshPhysicalMaterial({ color: new T.Color(col).multiplyScalar(0.3), roughness: 0.5, envMapIntensity: 0.3 });
   var ruedaM = new T.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.85, envMapIntensity: 0.25 });
   var costadoM = new T.MeshStandardMaterial({ color: 0x414145, roughness: 0.75, envMapIntensity: 0.3 });
   a.traverse(function (o) {
-    if (o.name === 'oreja') { o.rotation.z = 0.5; }
+    if (o.name === 'oreja') { o.rotation.z = orej == null ? 0.5 : orej; }
     if (!o.isMesh) return;
     var gp = o.geometry && o.geometry.parameters; var t = o.geometry.type;
     if (o.material && o.material.color && o.material.color.getHex() === 0x101116) o.material = cabinaM; // el hueco del asiento: del color del auto, oscuro
@@ -62,9 +66,9 @@ function borde(car, col, rad) {
   return o;
 }
 
-// Hoja de 32 rumbos (8 x 4), cada cuadro F x F; cámara ortográfica inclinada (elev grados sobre el suelo)
+// Hoja de 32 rumbos (8 x 4), cada cuadro F x F; cámara ortográfica inclinada (elev grados sobre el suelo); pk y orej como en auto()
 var ZK = 0;
-window.hoja = function (col, F, S, elev, rad, zk) {
+window.hoja = function (col, F, S, elev, rad, zk, pk, orej) {
   ZK = zk || 0;
   R.setSize(F, F);
   var out = document.createElement('canvas'); out.width = F * 8; out.height = F * 4; var ox = out.getContext('2d');
@@ -74,7 +78,7 @@ window.hoja = function (col, F, S, elev, rad, zk) {
   var lc = lighter(col, 0.28);
   for (var i = 0; i < 32; i++) {
     var s = new T.Scene(); luces(s);
-    var piv = auto(col, ZK); var hd = i / 32 * Math.PI * 2; piv.rotation.y = -hd;
+    var piv = auto(col, ZK, pk, orej); var hd = i / 32 * Math.PI * 2; piv.rotation.y = -hd;
     var sh = sombra(piv.userData.box, 1.0); var shp = new T.Group(); shp.add(sh); shp.rotation.y = -hd;
     s.add(shp); s.add(piv);
     piv.visible = false; R.render(s, cam); var cS = copia(F, F);
