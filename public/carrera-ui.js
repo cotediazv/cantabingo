@@ -511,9 +511,12 @@
   // Los autos de la tele y el GC (punto 31 de Cote, 21 dic: «parecen fantasmas de Pac-Man»; consejo: sim racing + diseñador):
   // dibujados desde el modelo 3D aprobado (public/gp-auto3d.js) con la cámara inclinada a 57°, en 32 rumbos, como en Micro
   // Machines: el auto no se gira, se elige el dibujo según hacia dónde va. Una hoja por color, public/img/gp-auto-<color>-hoja.png:
-  // 8 x 4 cuadros de 160 px; el cuadro i mira al rumbo i * 360° / 32 (0 = a la derecha, en el sentido del reloj). El auto va
-  // centrado en su cuadro; de punta a cola (con su borde claro) mide 96 px del cuadro
-  const GP_FR = 160; const GP_FRL = 96; const GP_LW = 2.5; // largo del auto = 2,5 veces wpx: 60 px en la tele de 720 de alto (wpx ≈ 24), crece con la pista
+  // 8 x 4 cuadros de 320 px; el cuadro i mira al rumbo i * 360° / 32 (0 = a la derecha, en el sentido del reloj). El auto va
+  // centrado en su cuadro; de punta a cola (con su borde claro) mide 192 px del cuadro. En alta definición (Cote, 21 dic: «tiene
+  // que verse como el conejo real compitiendo. Con ese porte, pero con la imagen real de él. Y en alta definición»): cuadros
+  // del doble que antes (160), dibujados al cuádruple y achicados, cámara de estadio a 42° y el conejo oficial grande, del
+  // mismo porte en pantalla
+  const GP_FR = 320; const GP_FRL = 192; const GP_LW = 2.5; // largo del auto = 2,5 veces wpx: 60 px en la tele de 720 de alto (wpx ≈ 24), crece con la pista
   const gpImgs = {};
   const gpImg = (color) => {
     const n = GP_SPR[String(color).toLowerCase()]; if (!n) return null;
@@ -526,6 +529,7 @@
     if (!im) { x.save(); x.rotate(h); x.fillStyle = color; x.beginPath(); x.ellipse(0, 0, L * 0.5, L * 0.27, 0, 0, Math.PI * 2); x.fill(); x.restore(); return; } // mientras carga el dibujo
     let i = Math.round((h / (Math.PI * 2)) * 32) % 32; if (i < 0) i += 32;
     const sz = (GP_FR * L) / GP_FRL;
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; // al achicar el cuadro HD, sin serrucho
     x.drawImage(im, (i % 8) * GP_FR, Math.floor(i / 8) * GP_FR, GP_FR, GP_FR, -sz / 2, -sz / 2, sz, sz);
   };
   const carSprites = {};
@@ -693,7 +697,9 @@
         // sin noticias, sigue a su velocidad solo 1 s y nunca se dibuja cruzando la meta antes de que el servidor diga que llegó (consejo, 20 dic: la carrera 2 de Cote)
         if (run && s.st) { est = Math.min(s.sd >= M ? M : Math.max(s.sd, M - 0.5), s.sd + s.sv * Math.min(g.gp ? 0.6 : 1, Math.max(0, (now - s.st) / 1000))); vel = s.sv; } else { est = goal[hk]; vel = 0; } // Grand Prix: llegan 4 por segundo, sigue a su velocidad solo 0,6 s (sin pasarse de lo que de verdad avanzó)
         const err = est - s.p;
-        if (g.gp && run) { const np0 = Math.abs(err) > (M / laps()) * 0.5 ? est : s.p + err * Math.min(1, dt * 8); if (np0 !== s.p) moving = true; s.u = vel; s.p = Math.min(M, np0); continue; } // Grand Prix: donde va de verdad (lo que manda el servidor, con su velocidad de ahora), sin adelantarse ni quedarse atrás
+        // Nunca hacia atrás (Cote, 21 dic: «en ningún momento los autos van a andar para atrás»): si el servidor lo corrige hacia
+        // atrás, se queda donde iba hasta que la lectura lo alcance; solo salta hacia adelante (más de media vuelta: se reconectó)
+        if (g.gp && run) { const np0 = Math.abs(err) > (M / laps()) * 0.5 ? (err > 0 ? est : s.p) : Math.max(s.p, s.p + err * Math.min(1, dt * 8)); if (np0 !== s.p) moving = true; s.u = vel; s.p = Math.min(M, np0); continue; } // Grand Prix: donde va de verdad (lo que manda el servidor, con su velocidad de ahora), sin adelantarse ni quedarse atrás
         if (Math.abs(err) > (M / laps()) * 0.5 && (err > 0 || !run)) { s.p = est; s.u = vel; moving = true; continue; } // más de media vuelta (se reconectó): salta, pero corriendo nunca hacia atrás (Cote, 19 dic)
         // la velocidad que se ve: la del servidor más una corrección suave de la diferencia; nunca hacia atrás, y corriendo,
         // entre la mitad y 1,5 veces su velocidad real (Code 0, 13 dic: pasaban de casi quietos a 3,5 veces la velocidad)
@@ -718,7 +724,10 @@
     // adelantamientos dibujados: si el piloto se cambia de carril, aquí se cambia; si se abre en la curva, aquí se abre.
     // Carril 0 junto al borde de adentro, 4 junto al de afuera; el piloto larga en el suyo (como `gpLaneLat`).
     const gpPlace = (a, M, V, racing, dt, ppt) => {
-      const { h, s } = a; let f = ((s.p + (s.gpo || 0)) / M) * V; f = f >= V ? 0 : f - Math.floor(f);
+      const { h, s } = a; let dp = s.p + (s.gpo || 0);
+      if (racing && s.gvd != null && dp < s.gvd && s.gvd - dp < (M / V) * 0.5) dp = s.gvd; // nunca hacia atrás (Cote, 21 dic): ni al quedar detrás de otro
+      s.gvd = racing ? dp : null;
+      let f = (dp / M) * V; f = f >= V ? 0 : f - Math.floor(f);
       const want = racing && s.glat != null ? s.glat : h.grid && h.grid.lat != null ? h.grid.lat : (-0.8 + 0.4 * (h.horse % 5)) / GP_LANE; // fuera de la carrera, en su fila de la grilla
       const before = s.gl == null ? want : s.gl; s.gl = before + (want - before) * Math.min(1, dt * 6); // suave entre una lectura y otra (4 por segundo)
       // con los autos grandes (3 lado a lado), lat ±1 deja el auto justo dentro de cada borde
@@ -956,8 +965,12 @@
         const o = { last: st.run && st.run.last === h.horse, lead: leadH === h.horse };
         const sp = tagSprite(text, h.color, px, o, tagDpr(fctx)); const tw = sp.w; const th = sp.hh;
         let best = null;
-        for (const k of [off, -off, off + th * 1.15, -(off + th * 1.15), off + th * 2.3, -(off + th * 2.3), -(off + th * 3.45), -(off + th * 4.6)]) {
-          const r = { x: p.x + nx * k - tw / 2, y: p.y + ny * k - th / 2, w: tw, h: th };
+        // Grand Prix (Cote, 21 dic: «tiene que verse como el conejo real compitiendo»): la etiqueta, debajo del auto en la pantalla
+        // (o arriba, pasadas las orejas), nunca encima del conejo
+        const gL = g.gp ? (((g.T / 3) * 0.92 * 32) / 34) * (26 / 32) * GP_LW : 0; const gx = g.gp ? 0 : nx; const gy = g.gp ? 1 : ny;
+        const ks = g.gp ? [gL * 0.4 + th * 0.5, -(gL * 0.78 + th * 0.5), gL * 0.4 + th * 1.65, -(gL * 0.78 + th * 1.65)] : [off, -off, off + th * 1.15, -(off + th * 1.15), off + th * 2.3, -(off + th * 2.3), -(off + th * 3.45), -(off + th * 4.6)];
+        for (const k of ks) {
+          const r = { x: p.x + gx * k - tw / 2, y: p.y + gy * k - th / 2, w: tw, h: th };
           if (!best || (best.x < 2 || best.y < 2 || best.x + best.w > g.W - 2 || best.y + best.h > g.H - 2)) best = r; // si ninguno queda libre, por lo menos dentro de la pantalla
           if (!hit(r)) { best = r; break; }
         }
@@ -2881,7 +2894,7 @@
       if (!W) size(); if (!W) return;
       const now = Date.now(); const hs = st.horses.filter((h) => !h.out);
       const c = st.cfg; const M = st.meta || c.metaToques || 750; const V = Math.max(1, Math.round(c.vueltas || 3));
-      hs.forEach((h) => { const e = est(h, now); sd[h.horse] = sd[h.horse] == null ? e : sd[h.horse] + (e - sd[h.horse]) * 0.25; });
+      hs.forEach((h) => { const e = est(h, now); sd[h.horse] = sd[h.horse] == null || Math.abs(e - sd[h.horse]) > M / V / 2 ? e : Math.max(sd[h.horse], sd[h.horse] + (e - sd[h.horse]) * 0.25); }); // nunca hacia atrás (Cote, 21 dic)
       if (!hs.length) return;
       const lapN = Math.max(1, Math.floor((Math.max.apply(null, hs.map((h) => sd[h.horse])) / M) * V) + 1);
       tk = gpDirige(hs.map((h) => ({ horse: h.horse, d: sd[h.horse], v: h.v || 0 })), tk, now, { last: lapN >= V, elim: hs.length > 3 }); // el director elige la toma
@@ -2974,7 +2987,7 @@
       // sin tiritar (Cote, 21 dic: «el auto de adelante va tiritando cuando lo sigues de cerca»): cada lectura del servidor
       // movía al rival de golpe; ahora avanza con su velocidad y se acerca de a poco a la lectura
       const sm = S.osm || (S.osm = {}); const ddt = S.odt ? Math.min(0.1, (now - S.odt) / 1000) : 0; S.odt = now;
-      const others = raw.map((o) => { const p = sm[o.horse]; let d = o.d; if (p != null && Math.abs(o.d - p) < 8) { d = p + (o.v || 0) * ddt; d += (o.d - d) * 0.12; } sm[o.horse] = d; return { horse: o.horse, d, lat: o.lat }; });
+      const others = raw.map((o) => { const p = sm[o.horse]; let d = o.d; if (p != null && Math.abs(o.d - p) < 8) { d = p + (o.v || 0) * ddt; d += (o.d - d) * 0.12; d = Math.max(p, d); } sm[o.horse] = d; return { horse: o.horse, d, lat: o.lat }; });
       const fs = gpFsReal(); const vfs = gpVid.on && fs; host.classList.toggle('gp-fs', fs);
       if (!fs) gpGuiaSet(guia); // sin pantalla completa no se maneja: el mismo botón «Toca aquí», paso a paso
       if (!vfs && fs) { const d3 = gp3dDraw(ctx, W, H, S, others, hs, color, now, M, V, null, true); if (!d3) gpScene(ctx, W, H, S, others, hs, color, now, M, V); gpExtras(ctx, W, H, S, others, hs, color, M, V, d3); }
