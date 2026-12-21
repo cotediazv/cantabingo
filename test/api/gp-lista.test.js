@@ -464,14 +464,14 @@ test('Prioridad 2 (21 dic): pilotos conejo con visor hacia adelante, vista a bor
   assert.match(ui, /d = p \+ \(o\.v \|\| 0\) \* ddt; d \+= \(o\.d - d\) \* 0\.12;/, 'el de adelante no tirita (punto 17)');
   assert.match(ui, /x\.fillStyle = on \? '#ffd84d' : '#36b7ff';/, 'la batería azul (punto 26)');
   assert.match(ui, /const bl = W \/ 2 - bw - 4; const br = W \/ 2 \+ 4;/, 'los pedales al centro (punto 26)');
-  for (const c of ['rojo', 'celeste', 'verde', 'amarillo', 'morado']) assert.ok(fs.statSync(path.join(__dirname, `../../public/img/gp-auto-${c}.png`)).size > 20000, `el auto ${c} de la tele, dibujado del modelo 3D con su conejo`);
+  for (const c of ['rojo', 'celeste', 'verde', 'amarillo', 'morado']) assert.ok(fs.statSync(path.join(__dirname, `../../public/img/gp-auto-${c}-hoja.png`)).size > 20000, `el auto ${c} de la tele, dibujado del modelo 3D con su conejo`);
 });
 test('Puntos 16, 22, 38 y 39 (21 dic): el auto de cada equipo en la tabla y el podio, el nombre del equipo en su color y el eliminado tachado', () => {
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
-  assert.match(ui, /\$\{gpAutoImg\(o, 'gp-rcar'\)\}<b>\$\{i \+ 1\}\.º lugar · \$\{gpTeamC\(o\)\}/, 'la tabla: el auto y el equipo en su color');
-  assert.match(ui, /<div class="gpr-st p\$\{i \+ 1\}" style="--c:\$\{o\.color\}">\$\{gpAutoImg\(o, 'gp-pcar'\)\}/, 'el podio: el auto de cada equipo');
-  assert.match(css, /#cr \.gpr li \.gp-rcar \{ position: absolute; right: calc\(100% \+ 1\.4vh\);[^}]*scaleX\(-1\)/, 'a la izquierda, mirando hacia el borde de la tele');
+  assert.match(ui, /\$\{gpAutoImg\(o, 'gp-rcar', 'lado'\)\}<b>\$\{i \+ 1\}\.º lugar · \$\{gpTeamC\(o\)\}/, 'la tabla: el auto y el equipo en su color');
+  assert.match(ui, /<div class="gpr-st p\$\{i \+ 1\}" style="--c:\$\{o\.color\}">\$\{gpAutoImg\(o, 'gp-pcar', 'frente'\)\}/, 'el podio: el auto de cada equipo');
+  assert.match(css, /#cr \.gpr li \.gp-rcar \{ position: absolute; right: calc\(100% \+ 1\.4vh\);/, 'a la izquierda'); // mirando hacia el borde: el dibujo «lado» ya mira a la izquierda (21 dic, punto 31)
   assert.match(css, /#cr \.gpr li\.gp-fuera b, #cr \.gpr li\.gp-fuera span \{ text-decoration: line-through;/, 'tachado');
   assert.match(css, /#crg \.gpf-c\.fuera \.gpf-gc span::after \{ content: none; \}/, 'sin «queda fuera» escrito');
 });
@@ -530,4 +530,41 @@ test('A bordo: la pista de show y los colores puros de los autos (Cote, 21 dic)'
   assert.match(g3, /var wu = wg\.attributes\.uv; for/, 'el código del muro ya no queda dentro de un comentario');
   assert.match(g3, /add\(mergeAll\(focoL\), new T\.MeshBasicMaterial\(\{ color: '#ff2418' \}\)\);/, 'focos rojos');
   assert.match(g3, /nm\.emissive = mt\.color\.clone\(\); nm\.emissiveIntensity = 0\.42;/, 'la pintura con su color puro');
+});
+
+// Punto 31 de Cote (21 dic, «parecen fantasmas de Pac-Man»): los autos de la tele y el GC salen del modelo 3D aprobado,
+// en 32 rumbos con la cámara inclinada (como Micro Machines), 60 px de largo a 720; sin las rayas de viento; de frente en el
+// podio (tele y GC), en tres cuartos en la tabla, el piloto y el título
+test('Punto 31 (21 dic): los autos del modelo 3D en 32 rumbos, de frente en el podio y héroe en el piloto', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
+  for (const c of ['rojo', 'celeste', 'verde', 'amarillo', 'morado']) {
+    const png = fs.readFileSync(path.join(__dirname, `../../public/img/gp-auto-${c}-hoja.png`));
+    assert.equal(png.readUInt32BE(16), 1280, `la hoja ${c}: 8 cuadros de 160 de ancho`); assert.equal(png.readUInt32BE(20), 640, `la hoja ${c}: 4 filas`);
+    for (const v of ['frente', 'lado', 'heroe']) assert.ok(fs.statSync(path.join(__dirname, `../../public/img/gp-auto-${c}-${v}.png`)).size > 4000, `${c} ${v}`);
+  }
+  assert.match(ui, /let i = Math\.round\(\(h \/ \(Math\.PI \* 2\)\) \* 32\) % 32; if \(i < 0\) i \+= 32;/, 'el cuadro según el rumbo');
+  assert.match(ui, /if \(sp\.gp\) \{ ctx\.rotate\(-h\); carShapeGP\(ctx, sp\.color, h, sp\.L\); \}/, 'el auto no se gira');
+  assert.match(ui, /const GP_FR = 160; const GP_FRL = 96; const GP_LW = 2\.5;/, '60 px de largo con wpx ≈ 24 (tele de 720)');
+  assert.doesNotMatch(ui, /o\.wind > 0\.15/, 'sin las rayas de viento');
+  assert.match(ui, /gpAutoImg\(o, `gp-gcar p\$\{x\.pos\}`, 'frente'\)/, 'el GC: el auto de frente bajo la ventana del ganador');
+  assert.match(ui, /gp-auto-\$\{n\}-heroe\.png" alt="">` : ''; \}; \/\/ el auto héroe/, 'el piloto: el auto héroe');
+  assert.match(ui, /<b>\$\{nm\(\)\}\$\{gpTit\(\)\}<\/b>/, 'junto al título');
+  assert.match(css, /#cr \.gpr-st\.p1 \.gp-pcar, #cr \.gpr\.fin \.gpr-st\.p1 \.gp-pcar \{ height: 25vh; \}/, 'el 1.º, 180 px a 720');
+  assert.match(css, /#crg \.gpf-c \.gp-gcar\.p1 \{ height: 25vh; \}/, 'en el GC también');
+  assert.match(css, /#crg \.gpf-c\.win \{ z-index: 4; \}/, 'el resto queda oscurecido');
+});
+
+// Cote (21 dic): «un rojo más potente… aquí hay unos rojos súper apagados» y la pista como la referencia: pasto, pianos,
+// neumáticos, muro rojo y blanco con reja, tribunas con focos rojos y blancos, meta a cuadros
+test('Autos al máximo de saturación y el borde de la pista del Grand Prix (21 dic)', () => {
+  const a3 = fs.readFileSync(path.join(__dirname, '../../public/gp-auto3d.js'), 'utf8');
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  assert.match(a3, /c\.setHSL\(hsl\.h, 1, Math\.max\(0\.45, Math\.min\(0\.52, hsl\.l\)\)\)/, 'el color del equipo, saturación 100 %');
+  assert.match(a3, /var color = puro\(T, colorHex \|\| COLORES\.rojo\);/, 'también con el color del GC');
+  assert.match(a3, /metalness: 0\.08, roughness: 0\.32, clearcoat: 0\.55/, 'sin el reflejo que lava el color');
+  assert.match(ui, /if \(g\.gp && g\.mode !== 'phone' && g\.mode !== 'mini'\) drawGpBorde\(ctx, g\);/, 'el borde de la pista, solo en el Grand Prix');
+  assert.match(ui, /band\(0, lw \* 0\.5, 0, lw \* 1\.95, '#1d9e3a'\);/, 'el pasto verde vivo');
+  assert.match(ui, /'#e3121c', \[lw \* 0\.9, lw \* 0\.9\]\);/, 'el muro rojo y blanco');
+  assert.match(ui, /const mcols = g\.gp \? 3 : 2;/, 'la meta a cuadros más ancha');
 });

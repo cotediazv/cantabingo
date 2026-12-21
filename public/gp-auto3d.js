@@ -8,7 +8,7 @@
 (function (root) {
   'use strict';
 
-  var COLORES = { rojo: '#f0281e', celeste: '#0fa6f0', verde: '#10c24f', amarillo: '#ffc300', morado: '#8b3cf2' };
+  var COLORES = { rojo: '#ff0a12', celeste: '#00a6ff', verde: '#00d23c', amarillo: '#ffc400', morado: '#8a1fff' }; // al máximo de saturación (Cote, 21 dic: «un rojo más potente… aquí hay unos rojos súper apagados»)
 
   // Contorno redondeado (vista de arriba): x adelante, y al lado. Adelante y atrás con curva amplia.
   function contorno(T, L, W, rf, rb) {
@@ -32,14 +32,17 @@
     return new T.Mesh(g, mat);
   }
 
+  // El color del equipo al máximo de saturación (Cote, 21 dic): el mismo tono, saturación 100 % y luz entre 0,45 y 0,52, para
+  // que el auto se vea del color puro aunque llegue el color más suave del GC (#e5413a, #3fb8ea…)
+  function puro(T, hex) { var c = new T.Color(hex); var hsl = {}; c.getHSL(hsl); c.setHSL(hsl.h, 1, Math.max(0.45, Math.min(0.52, hsl.l))); return '#' + c.getHexString(); }
   function aclarar(T, hex, k) { var c = new T.Color(hex); var hsl = {}; c.getHSL(hsl); c.setHSL(hsl.h, Math.min(1, hsl.s * 1.05), Math.min(0.92, hsl.l + k)); return c; }
 
   function crear(T, colorHex) {
-    var color = colorHex || COLORES.rojo;
+    var color = puro(T, colorHex || COLORES.rojo);
     var g = new T.Group(); g.name = 'gp-auto';
 
-    var pintura = new T.MeshPhysicalMaterial({ color: new T.Color(color), metalness: 0.3, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.6 });
-    var pinturaClara = new T.MeshPhysicalMaterial({ color: aclarar(T, color, 0.08), metalness: 0.3, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.65 });
+    var pintura = new T.MeshPhysicalMaterial({ color: new T.Color(color), metalness: 0.08, roughness: 0.32, clearcoat: 0.55, clearcoatRoughness: 0.06, envMapIntensity: 0.3 }); // menos metal y menos reflejo blanco: el color no se lava (21 dic)
+    var pinturaClara = new T.MeshPhysicalMaterial({ color: aclarar(T, color, 0.03), metalness: 0.08, roughness: 0.3, clearcoat: 0.55, clearcoatRoughness: 0.06, envMapIntensity: 0.32 });
     var goma = new T.MeshPhysicalMaterial({ color: 0x060607, metalness: 0, roughness: 0.78, envMapIntensity: 0.5 });
     var carbono = new T.MeshPhysicalMaterial({ color: 0x15161b, metalness: 0.6, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.15 });
     var cromo = new T.MeshStandardMaterial({ color: 0x7d838c, metalness: 1, roughness: 0.22 });
@@ -86,12 +89,12 @@
     // 6) Piloto: hombros y casco brillante del color del equipo con franja blanca de visera
     var torso = new T.Mesh(new T.CapsuleGeometry(0.26, 0.42, 8, 20), traje); torso.rotation.x = Math.PI / 2; add(torso, -0.42, 1.38, 0);
     var hc = new T.Group(); hc.position.set(-0.36, 1.78, 0); g.add(hc);
-    var cascoM = new T.MeshPhysicalMaterial({ color: new T.Color(color), metalness: 0.35, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.5 });
+    var cascoM = new T.MeshPhysicalMaterial({ color: new T.Color(color), metalness: 0.15, roughness: 0.18, clearcoat: 0.7, clearcoatRoughness: 0.05, envMapIntensity: 0.6 });
     var cab = new T.Mesh(new T.SphereGeometry(0.33, 48, 32), cascoM); cab.castShadow = true; hc.add(cab);
         var vis = new T.Mesh(new T.SphereGeometry(0.338, 40, 20, -Math.PI / 3.2, Math.PI / 1.6, Math.PI / 2.9, Math.PI / 4.6), visor); vis.rotation.y = Math.PI; hc.add(vis); // el visor mira hacia adelante (Cote, 21 dic: «la visera del casco mira hacia atrás»)
     // Piloto conejo medio robótico (aprobado por Cote, 21 dic: «Esta es»): el mismo casco con visor y dos orejas metálicas del
     // color del equipo, con su articulación cromada
-    var orejaM = new T.MeshPhysicalMaterial({ color: new T.Color(color), metalness: 0.6, roughness: 0.15, clearcoat: 1 });
+    var orejaM = new T.MeshPhysicalMaterial({ color: new T.Color(color), metalness: 0.2, roughness: 0.25, clearcoat: 0.6 });
     var orejaIn = new T.MeshStandardMaterial({ color: '#e8e8ee', metalness: 0.9, roughness: 0.2 });
     [-1, 1].forEach(function (sd) {
       var ear = new T.Group();
