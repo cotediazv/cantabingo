@@ -5078,3 +5078,25 @@ body.cr-on .venue-mark.vm-alto i { height: 3.6vh; }
 .gp-cqwait { margin: 10px 0 0; padding: 22px 18px; border: 4px solid var(--c); border-radius: 22px; background: #15131e; color: #fff; text-align: center; display: flex; flex-direction: column; gap: 8px; }
 .gp-cqwait b { color: #fff; font-size: 1.75rem; font-weight: 900; line-height: 1.1; }
 .gp-cqwait span { color: #fff; font-size: 1.3rem; font-weight: 700; line-height: 1.25; }
+/* Grand Prix (Cote, 21 dic): el auto de cada equipo en la tabla, a la izquierda de su color y mirando hacia el borde de la tele;
+   el nombre del equipo en su color; el eliminado con la fila de otro color y tachada (sin escribir «eliminado») */
+.gp-tc { font-style: normal; font-weight: inherit; }
+#cr .gpr li { position: relative; }
+#cr .gpr li .gp-rcar { position: absolute; right: calc(100% + 1.4vh); top: 50%; height: 7vh; width: auto; transform: translateY(-50%) scaleX(-1); filter: drop-shadow(0 .4vh .6vh rgba(0, 0, 0, .5)); }
+#cr .gpr li.gp-fuera { background: rgba(70, 14, 20, .9); }
+#cr .gpr li.gp-fuera b, #cr .gpr li.gp-fuera span { text-decoration: line-through; text-decoration-thickness: .35vh; opacity: .75; }
+#cr .gpr.fin li b .gp-tc { font-size: inherit; }
+#cr .gpr-st { position: relative; } #cr .gpr-st .gp-pcar { position: absolute; bottom: 100%; left: 50%; height: 6vh; width: auto; margin: 0; transform: translateX(-50%) rotate(-90deg); filter: drop-shadow(0 .5vh .8vh rgba(0, 0, 0, .55)); }
+#crg .gpf-c.fuera .gpf-gc span::after { content: none; }
+#crg .gpf-c.fuera .gpf-gc { background: rgba(70, 14, 20, .92); }
+#crg .gpf-c.fuera .gpf-gc small, #crg .gpf-c.fuera .gpf-gc b, #crg .gpf-c.fuera .gpf-gc span { text-decoration: line-through; text-decoration-thickness: .3vh; }
+#cr .gpr li .gp-tc, #crg .gpf-gc .gp-tc { display: inline; font-size: inherit; overflow: visible; white-space: inherit; text-decoration: inherit; }
+#crg .gpf-gc .gp-tc::after { content: none; }
+/* Grand Prix (Cote, 21 dic, puntos 6 y 16): en el resultado, el QR más chico y con borde fucsia como la línea, sin pisar la fila del 5.º lugar */
+#cr.ph-result .cr-ft .cr-qr, #cr.ph-done .cr-ft .cr-qr { padding: .7vh; border: .5vh solid #e2337f; border-radius: 1vh; box-shadow: 0 0 2.4vh rgba(226, 51, 127, .45); }
+#cr.ph-result .cr-ft .cr-qr .qr, #cr.ph-done .cr-ft .cr-qr .qr { width: 10vh; height: 10vh; }
+/* Podio final: más bajo para no tocar el logo (21 dic) */
+#cr .gpr.fin .gpr-st.p1 i { height: 6vh; } #cr .gpr.fin .gpr-st.p2 i { height: 4.5vh; } #cr .gpr.fin .gpr-st.p3 i { height: 3.2vh; } #cr .gpr.fin .gpr-st i { font-size: 2.8vh; }
+#cr .gpr.fin .gpr-st .gp-pcar { height: 5vh; }
+#cr .gpr.fin li { padding-top: .5vh; padding-bottom: .5vh; } #cr .gpr.fin li .gp-rcar { height: 5vh; }
+#cr .gpr.fin .gpr-pod { margin-top: 5.5vh; }

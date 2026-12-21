@@ -387,7 +387,7 @@ test('Flujo de Cote: pantalla del piloto en la clasificación, «Largas N.º» y
   assert.match(ui, /<b data-fit>\$\{esc\(h\.name\)\}<\/b>/, 'las tarjetas del GC: nombre y apellido (Cote, 20 dic)');
   assert.match(ui, /🏁 Largas \$\{lp\}\.º<\/div>/, '«Largas N.º» al terminar la clasificación (sin «Así quedaste»)'); assert.doesNotMatch(ui, /Así quedaste en la clasificación/);
   assert.match(ui, /CLASIFICACIÓN<b data-cd>/); assert.match(ui, /st\.clas && !st\.clas\.done && rider \? body :/, 'en la clasificación, nada más que el botón');
-  assert.match(ui, /l\.out === o\.horse \? 'Eliminado'/, 'el 5.º, eliminado');
+  assert.match(ui, /<li class="\$\{l\.out === o\.horse \? 'gp-fuera' : ''\}"/, 'el 5.º, eliminado: la fila tachada y de otro color (Cote, 21 dic: sin escribir «eliminado»)'); assert.doesNotMatch(ui, /' · eliminado'/);
   // los nombres completos siguen en el panel (la lista de pilotos) y en las tablas de posiciones
   assert.match(ui, /<b>\$\{esc\(h\.hname\)\}<\/b><span>\$\{esc\(h\.name\)\}/);
 });
@@ -465,4 +465,13 @@ test('Prioridad 2 (21 dic): pilotos conejo con visor hacia adelante, vista a bor
   assert.match(ui, /x\.fillStyle = on \? '#ffd84d' : '#36b7ff';/, 'la batería azul (punto 26)');
   assert.match(ui, /const bl = W \/ 2 - bw - 4; const br = W \/ 2 \+ 4;/, 'los pedales al centro (punto 26)');
   for (const c of ['rojo', 'celeste', 'verde', 'amarillo', 'morado']) assert.ok(fs.statSync(path.join(__dirname, `../../public/img/gp-auto-${c}.png`)).size > 20000, `el auto ${c} de la tele, dibujado del modelo 3D con su conejo`);
+});
+test('Puntos 16, 22, 38 y 39 (21 dic): el auto de cada equipo en la tabla y el podio, el nombre del equipo en su color y el eliminado tachado', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
+  assert.match(ui, /\$\{gpAutoImg\(o, 'gp-rcar'\)\}<b>\$\{i \+ 1\}\.º lugar · \$\{gpTeamC\(o\)\}/, 'la tabla: el auto y el equipo en su color');
+  assert.match(ui, /<div class="gpr-st p\$\{i \+ 1\}" style="--c:\$\{o\.color\}">\$\{gpAutoImg\(o, 'gp-pcar'\)\}/, 'el podio: el auto de cada equipo');
+  assert.match(css, /#cr \.gpr li \.gp-rcar \{ position: absolute; right: calc\(100% \+ 1\.4vh\);[^}]*scaleX\(-1\)/, 'a la izquierda, mirando hacia el borde de la tele');
+  assert.match(css, /#cr \.gpr li\.gp-fuera b, #cr \.gpr li\.gp-fuera span \{ text-decoration: line-through;/, 'tachado');
+  assert.match(css, /#crg \.gpf-c\.fuera \.gpf-gc span::after \{ content: none; \}/, 'sin «queda fuera» escrito');
 });
