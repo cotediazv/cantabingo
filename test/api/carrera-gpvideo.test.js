@@ -111,7 +111,7 @@ test('Grand Prix: acostado acelera, a 45° neutro, parado frena', () => {
   assert.deepEqual(ped(45), { th: 0, br: 0 }, '45° = neutro');
   assert.equal(ped(90).th, 1); assert.equal(ped(90).br, 0); // acostado mirando hacia arriba: 100 %
   assert.equal(ped(85).th, 1);
-  const m = ped(65); assert.ok(m.th > 0.3 && m.th < 0.7 && m.br === 0, `a medio camino, a medias: ${JSON.stringify(m)}`);
+  assert.equal(ped(65).th, 1); const m = ped(57); assert.ok(m.th > 0.3 && m.th < 0.7 && m.br === 0, `a medio camino, a medias: ${JSON.stringify(m)}`);
   assert.equal(ped(0).br, 1); assert.equal(ped(0).th, 0); // parado: freno a fondo
   const f = ped(25); assert.ok(f.br > 0.3 && f.br < 0.7 && f.th === 0, `freno a medias: ${JSON.stringify(f)}`);
 });
