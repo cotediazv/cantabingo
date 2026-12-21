@@ -61,7 +61,7 @@ test('consejo, 20 dic: la nariz apunta a donde va, un celular lento queda sin es
   assert.match(g3, /place\(me, fMe, latM, dyn\.yw, 0\);/); assert.match(g3, /S\.cam !== 'atras' && !S\.sinEspejos/);
   assert.match(ui, /gp3dPerf\.n > 90 && gp3dPerf\.a > 45/);
   assert.match(ui, /tt = 'Quedaste fuera'/); assert.match(ui, /'¡CAMPEÓN!' : '¡GANASTE!'\) : `Llegaste \$\{i \+ 1\}\.º`/);
-  assert.match(ui, /puntos\$\{me\.pos \? ` · puesto \$\{me\.pos\} de \$\{me\.of\}` : ''\}<\/div>/);
+  assert.match(ui, /puntos\$\{me\.pos && me\.of > 1 \? ` · puesto \$\{me\.pos\} de \$\{me\.of\}` : ''\}<\/div>/);
   assert.match(ui, /if \(t - lastFrame < \(window\.obsstudio \|\| \/tablero-v\|vertical\/\.test\(location\.hash\) \? 24 : 12\)\)/); assert.match(ui, /gpHlLibre\(box, card\)/);
 });
 test('dique 2, 20 dic: en el Grand Prix el celular del público muestra la batería de su piloto, no la estrella', () => {

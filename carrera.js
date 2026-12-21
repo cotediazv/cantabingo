@@ -622,6 +622,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       nb: teamSize(s, r.horse), // cuántos eligieron ese equipo
       d: Math.round(distOf(s, r, now) * 10) / 10,
       bot: ((db.sim && db.sim.bots) || []).some((x) => x.token === r.token) ? 1 : 0, // piloto virtual de la sala simulada (no tiene volante)
+      paso: cfgOf(s).modo === 'gp' && s.vol && s.vol[r.horse] && Date.now() - s.vol[r.horse].at < 4000 ? s.vol[r.horse].paso || '' : '', // en qué paso del volante va (el panel lo dice: consejo, 21 dic)
       vol: cfgOf(s).modo === 'gp' && s.vol && s.vol[r.horse] && Date.now() - s.vol[r.horse].at < 4000 && s.vol[r.horse].on ? 1 : 0, // Grand Prix: el volante del piloto está encendido
       fin: run && run.reach[r.horse] ? Math.round((run.reach[r.horse] - run.start) * 1000) / 1000 : 0, // ya cruzó la meta: cuándo (ms desde la largada); su lugar lo da esa hora
       turbo: run ? (run.turbo[r.horse] || []).some((at) => now >= at && now - at < c.turboSeg * 1000) || starOn(run, r.horse, now) : false, // el escape encendido: turbo o estrella
@@ -707,7 +708,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const run = s.run && s.phase === 'race' ? s.run : null;
     const w = s.wallets[token];
     const rider = s.riders.find((r) => r.token === token);
-    const pos = w && w.played ? players.findIndex(([t]) => t === token) + 1 : 0;
+    const pos = w && w.played && players.some(([t]) => t === token) ? players.filter(([, x]) => x.pts > w.pts).length + 1 : 0; // con los mismos puntos, el mismo puesto (consejo, 21 dic)
     // Mi equipo: el elegido (fuera de la carrera) o el que alienta en esta carrera
     const myTeam = run && run.sup[token] != null ? run.sup[token] : s.team[token] != null ? s.team[token] : null;
     return {
@@ -722,6 +723,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       best: !!(s.best && s.best.token === token && revealOf(s) === 'publico'),
       tb: s.tb && s.tb.tokens.includes(token) ? { taps: s.tb.taps[token] || 0, sent: s.tb.bk && s.tb.bk[token] ? s.tb.bk[token].got + s.tb.bk[token].over : s.tb.taps[token] || 0, n: s.tb.tokens.indexOf(token) + 1 } : null, // está en la carrera de desempate
       tbq: s.tbp && revealOf(s) === 'tb' && !(s.tb && s.tb.tokens.includes(token)) ? (s.tbp.qual.includes(token) ? 'clasificado' : s.tbp.groups.some((g, i) => i >= ((s.tb && s.tb.heat) || 99) && g.includes(token)) ? 'espera' : s.tbp.groups.some((g) => g.includes(token)) ? 'fuera' : '') : '', // en la clasificación: ya pasó, espera su carrera o quedó fuera
+      nuevo: !!(w && w.hist && w.hist.length && myTeam != null && w.hist[w.hist.length - 1][1] !== myTeam && s.riders.some((r) => r.out && w.hist[w.hist.length - 1][1] === r.horse)), // su equipo anterior quedó fuera y la Sala le dio otro (consejo, 21 dic)
       lastTeam: w && w.hist && w.hist.length && w.hist[w.hist.length - 1][0] === s.race ? w.hist[w.hist.length - 1][1] : null, // con qué equipo corrió la última carrera
     };
   };
@@ -854,7 +856,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const run = s.run; const c = cfgOf(s);
     // Volante apagado (Cote por Duet, 20 dic: «No se mueve mi auto», «No toma ningún control de mi teléfono»): antes de la
     // largada el celular del piloto avisa cada segundo si su sensor anda (sen) o si acelera (th); el panel lo muestra
-    if (c.modo === 'gp' && s.phase !== 'race') { const r0 = alive(s).find((r) => r.token === token); if (r0) { (s.vol || (s.vol = {}))[r0.horse] = { at: now, on: b.sen || Number(b.th) > 0 ? 1 : 0 }; } }
+    if (c.modo === 'gp' && s.phase !== 'race') { const r0 = alive(s).find((r) => r.token === token); if (r0) { (s.vol || (s.vol = {}))[r0.horse] = { at: now, on: b.sen || Number(b.th) > 0 ? 1 : 0, paso: ['activa', 'dale', 'nopermiso', 'rota', 'volver', 'listo'].includes(b.paso) ? b.paso : '' }; } }
     if (s.phase !== 'race' || !run || run.done || c.modo !== 'gp') return res.json({ ok: false, phase: s.phase });
     const rider = alive(s).find((r) => r.token === token); if (!rider) return res.json({ ok: false });
     const t0 = startOf(run, rider.horse);
@@ -864,7 +866,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const setLat = () => { if (b.lat != null && Number.isFinite(Number(b.lat))) g0.lat = Math.round(Math.max(-1.3, Math.min(1.2, Number(b.lat))) * 100) / 100; }; // dónde va de lado
     // La largada (consejo del Grand Prix, 20 dic): acelerar antes de «¡YA!» es salida en falso (1 s detenido); acelerar dentro
     // de los 300 ms después es la salida perfecta (+1,5 por 1 s)
-    if (now < t0) { setLat(); if (pedal(b.th) > 0.3 && t0 - now < 1200) g0.fs = 1; return res.json({ ok: false, wait: t0 - now, fs: g0.fs ? 1 : 0 }); }
+    if (now < t0) { setLat(); if (pedal(b.th) > 0.6 && t0 - now < 1200) g0.fs = 1; return res.json({ ok: false, wait: t0 - now, fs: g0.fs ? 1 : 0 }); }
     if (run.reach[rider.horse]) return res.json({ ok: true, v: 0, fin: true });
     if (!g0.go) { g0.go = 1; if (g0.fs) { g0.nt = t0 + 1000; say(s, `¡Salida en falso de ${HORSES[rider.horse].name}!`, now); } else if (pedal(b.th) > 0.5 && now - t0 <= 300) g0.pb = t0 + 1000; }
     for (const h of alive(s)) batOf(s, h.horse, now);
@@ -1117,7 +1119,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       if (cfgOf(s).modo === 'gp' && !b.forzar) {
         const bots = new Set(((db.sim && db.sim.bots) || []).map((x) => x.token));
         const off = alive(s).filter((r) => !bots.has(r.token) && !(s.vol && s.vol[r.horse] && now - s.vol[r.horse].at < 4000 && s.vol[r.horse].on));
-        if (off.length) return fail(res, 409, `Volante apagado: ${off.map((r) => HORSES[r.horse].name).join(', ')}. Que toque «Activar volante» en su celular y acepte el permiso`);
+        if (off.length) return fail(res, 409, `Volante apagado: ${off.map((r) => HORSES[r.horse].name).join(', ')}. Que toque «Toca aquí» en su celular hasta quedar a pantalla completa`);
       }
       const c = cfgOf(s); const prev = s.results[s.results.length - 1];
       const ew = prev && c.ventajaSeg > 0 && alive(s).some((r) => r.horse === prev.winner) ? prev.winner : null; // ganó la anterior: parte antes
@@ -1131,7 +1133,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       const on = onlineSet(); const act = {}; for (const t of Object.keys(sup)) if (on.has(t)) act[t] = 1;
       const adv = {}; for (const r of alive(s)) if (r.adv) adv[r.horse] = r.adv; // la largada escalonada
       s.run = { start, fin: 0, taps: {}, dist: {}, rw: {}, ttaps: {}, sup, act, sw: {}, pr: {}, tpool: {}, turbo: {}, reach: {}, lastAt: {}, lead: null, adv, roces: [], roceAt: {}, roceSaid: {}, early: ew != null ? { horse: ew, ms: ems } : null,
-        say: ew != null ? { at: start - ems, text: `¡${HORSES[ew].name} ganó la anterior y parte ${String(c.ventajaSeg).replace('.', ',')} ${c.ventajaSeg === 1 ? 'segundo' : 'segundos'} antes!` } : { at: start, text: Object.keys(adv).length ? '¡Largan en el orden en que llegaron!' : '¡Y largaron!' }, done: false };
+        say: ew != null ? { at: start - ems, text: `¡${HORSES[ew].name} ganó la anterior y parte ${String(c.ventajaSeg).replace('.', ',')} ${c.ventajaSeg === 1 ? 'segundo' : 'segundos'} antes!` } : { at: start, text: Object.keys(adv).length ? (s.race > 1 ? '¡Largan en el orden en que llegaron!' : '¡Largan en el orden de la clasificación!') : '¡Y largaron!' }, done: false };
       s.phase = 'race'; s.rstep = null; s.fx = 0;
       runLoop();
     } else if (action === 'clasif') { // Grand Prix: largar la clasificación (1 minuto de toques de los pilotos), en la preparación de la 1.ª carrera

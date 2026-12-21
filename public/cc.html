@@ -881,18 +881,19 @@ views.carrera = function () {
     // Grand Prix (Cote, 20 dic): el paso al ranking de baterías y «🎆 Fuegos artificiales» en el podio final, también aquí
     var gp = '';
     if (st && st.rstep && st.last && (st.phase === 'result' || st.reveal === 'podio')) {
-      if (st.rstep === 'podio') gp += btn('⭐ Mostrar el ranking de estrellas', 'crAct', d('x', 'baterias'), 'big primary paso');
+      if (st.rstep === 'podio') gp += btn('🔋 Mostrar el ranking de baterías', 'crAct', d('x', 'baterias'), 'big primary paso');
     }
     if (st && st.last && (st.phase === 'result' || st.phase === 'done')) gp += btn('🍾 Champán: fuegos artificiales, serpentinas y chaya', 'crAct', d('x', 'fuegos'), 'big'); // también en el modo clásico (Cote por Duet, 20 dic)
     // Grand Prix: el aviso de volante apagado antes de largar (Code 0 por Cote, 20 dic), también aquí
     if (st && st.cfg && st.cfg.modo === 'gp' && st.phase === 'bets') {
-      var off = (st.horses || []).filter(function (x) { return !x.out && !x.vol && !x.bot; }).map(function (x) { return h(x.hname); });
+      var PASO = { activa: 'falta tocar «Toca aquí»', dale: 'falta tocar «Permitir»', nopermiso: 'tocó «No permitir»: que cierre la pestaña y vuelva a escanear el QR', rota: 'falta la pantalla completa', volver: 'salió de la pantalla completa' };
+      var off = (st.horses || []).filter(function (x) { return !x.out && !x.vol && !x.bot; }).map(function (x) { return h(x.hname) + (x.paso && PASO[x.paso] ? ' (' + PASO[x.paso] + ')' : ''); });
       // primero «Pista en pantalla» y después «Iniciar carrera» (decisión 8 de Cote, 20 dic)
       var cq = st.clas; // la clasificación: 1 minuto, solo los pilotos tocan; la grilla por cantidad de toques (Cote por Code 0, 20 dic)
       if (cq && !cq.done) gp += btn('⏹ Terminar clasificación', 'crAct', d('x', 'clasifstop'), 'big primary paso') + '<p><b>⏱ Clasificación' + (cq.live ? ' · quedan ' + Math.max(0, Math.ceil(((cq.end || 0) - Date.now()) / 1000)) + ' s:' : ' (parte en segundos, dura 1 minuto):') + '</b> ' + (st.horses || []).filter(function (x) { return !x.out; }).map(function (x) { return h(x.hname) + ' ' + (cq.c[x.horse] || 0) + ' toques'; }).join(' · ') + '</p>';
       else if (!cq && st.race === 1 && !st.pista) gp += btn('⏱ Clasificación · 1 minuto', 'crAct', d('x', 'clasif'), 'big primary paso');
       else gp += st.pista ? btn('🏁 Iniciar ' + (st.race === st.races ? 'la final' : 'la carrera ' + st.race), 'crAct', d('x', 'go'), 'big primary paso') : btn('🛣️ Pista en pantalla', 'crAct', d('x', 'pista'), 'big primary paso');
-      gp += off.length ? '<p style="background:#c8101a;color:#fff;font-weight:900;font-size:1.3em;padding:.6em .8em;border-radius:10px">⚠ Volante apagado: ' + off.join(', ') + '. Que toque «Entrar» y acepte el permiso antes de largar</p>' : '<p style="background:#1f8a43;color:#fff;font-weight:800;padding:.45em .8em;border-radius:10px">✅ Todos los volantes encendidos</p>';
+      gp += off.length ? '<p style="background:#c8101a;color:#fff;font-weight:900;font-size:1.3em;padding:.6em .8em;border-radius:10px">⚠ Volante apagado: ' + off.join(', ') + '. Que toque «Toca aquí» en su celular hasta quedar a pantalla completa</p>' : '<p style="background:#1f8a43;color:#fff;font-weight:800;padding:.45em .8em;border-radius:10px">✅ Todos los volantes encendidos</p>';
     }
     render(topBar(['#/juegos', 'Juegos']) + '<h1>' + (st && st.cfg && st.cfg.modo === 'gp' ? '🏁 Grand Prix' : '🏎️ El Gran Premio') + '</h1><div class="panel">' + (gp ? '<div class="row">' + gp + '</div>' : '') + '<p>El Gran Premio se maneja desde el teléfono del animador (<b>cantabingo.onrender.com/animador</b>) o desde la plataforma, en el panel del juego.</p>' +
       btn('📺 Poner ' + (st && st.cfg && st.cfg.modo === 'gp' ? 'el Grand Prix' : 'El Gran Premio') + ' en pantalla', 'stage', d('s', 'carrera'), '') + (st && !(st.horses || []).length ? (st.cfg && st.cfg.modo === 'gp' ? btn('🧪 El Gran Premio (prueba)', 'crModo', d('m', 'tap'), 'small') : btn('🏁 Volver al Grand Prix', 'crModo', d('m', 'gp'), 'small')) : '') + '</div>' + nav('carrera', true) + foot());

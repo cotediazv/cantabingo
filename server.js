@@ -750,7 +750,10 @@ app.get('/api/sessions/:sid', (req, res) => {
   const s = db.sessions[req.params.sid];
   if (!s) return fail(res, 404, 'La sesión no existe o ya terminó');
   // Lugares del local (los mismos del formulario de karaoke): se eligen al entrar, para saber dónde está cada persona
-  res.json({ id: s.id, name: s.name, locked: !!s.password, cardsPerPlayer: s.cardsPerPlayer, places: karaoke.placesFor(s.theme || 'frida') });
+  // Durante el Grand Prix, la entrada dice el juego y la carrera en vez de «Recibirás 1 cartón» (consejo, 21 dic)
+  const cr = db.carrera || {};
+  const gp = db.stage === 'carrera' && ((cr.cfg && cr.cfg.modo) || (process.env.CARRERA_MODO === 'tap' ? 'tap' : 'gp')) === 'gp' ? { race: cr.race || 0 } : null;
+  res.json({ id: s.id, name: s.name, locked: !!s.password, cardsPerPlayer: s.cardsPerPlayer, places: karaoke.placesFor(s.theme || 'frida'), gp });
 });
 
 // Estado público del bingo (lo mismo que reciben los celulares), para la pantalla liviana de los navegadores antiguos (pv.html)

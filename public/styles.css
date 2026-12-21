@@ -5100,3 +5100,26 @@ body.cr-on .venue-mark.vm-alto i { height: 3.6vh; }
 #cr .gpr.fin .gpr-st .gp-pcar { height: 5vh; }
 #cr .gpr.fin li { padding-top: .5vh; padding-bottom: .5vh; } #cr .gpr.fin li .gp-rcar { height: 5vh; }
 #cr .gpr.fin .gpr-pod { margin-top: 5.5vh; }
+/* Grand Prix, GC: la cuenta regresiva solo con el número, grande y arriba de las tarjetas, sin franja que las tape (consejo, 21 dic) */
+#crg.gpm .cr-count { top: 22vh; bottom: auto; left: 0; right: 0; height: 30vh; font-size: 28vh; background: none; border-top: 0; text-shadow: 0 .6vh 2.4vh rgba(0, 0, 0, .85), 0 0 .4vh #000; }
+/* Grand Prix, celular del público (consejo, 21 dic): la cuenta 3, 2, 1 grande, «Tu equipo larga N.º», equipo nuevo y el TURBO */
+#pcarrera .pcr-cd3 { display: none; }
+#pcarrera .pcr-cd3.on { display: flex; position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 60; align-items: center; justify-content: center; margin: 0; font: 900 34vw/1 var(--display, 'Bebas Neue', sans-serif); color: #fff; background: rgba(8, 6, 16, .72); text-shadow: 0 1vw 4vw rgba(0, 0, 0, .7); pointer-events: none; }
+#pcarrera .pcr-cd3.on.ya { font-size: 20vw; color: var(--team, #f4bf5a); background: rgba(8, 6, 16, .45); }
+#pcarrera .gp-larga { margin: 2vh 0 1vh; text-align: center; font-size: 5.6vw; font-weight: 700; }
+#pcarrera .gp-larga b { display: block; font: 400 20vw/1 'Bebas Neue', sans-serif; color: var(--c); }
+#pcarrera .gp-nuevo { border-color: var(--c); }
+#pcarrera .gp-nuevo small .gp-tc, #pcarrera .pvote-win .gp-tc, #pcarrera .pep-last .gp-tc { font: inherit; }
+.pcr-starfx.gp-turbo b { color: #36b7ff; text-shadow: 0 0 4vw #36b7ff; }
+.pcr-starfx.gp-turbo span { font-weight: 900; letter-spacing: .02em; }
+/* Grand Prix: la pole (Cote, punto 2): 8 s de celebración al terminar la clasificación, en la tele y en el GC (consejo, 21 dic) */
+.gp-pole { position: absolute; left: 50%; top: 50%; z-index: 30; transform: translate(-50%, -50%); min-width: 46vh; padding: 3vh 6vh 3.4vh; display: flex; flex-direction: column; align-items: center; text-align: center; background: radial-gradient(circle at 50% 30%, #2a2140, #0c0a14 72%); border: .5vh solid var(--c); border-radius: 2vh; box-shadow: 0 0 6vh var(--c), 0 2vh 6vh rgba(0, 0, 0, .6); animation: gpPole 8s ease-out both; pointer-events: none; }
+.gp-pole .gp-pole-car { height: 16vh; width: auto; margin-bottom: 1vh; filter: drop-shadow(0 1vh 1.4vh rgba(0, 0, 0, .6)); }
+.gp-pole small { font: 400 4vh/1 'Bebas Neue', sans-serif; letter-spacing: .12em; color: #f4bf5a; }
+.gp-pole b { font: 400 9vh/1 'Bebas Neue', sans-serif; margin: .6vh 0; }
+.gp-pole b .gp-tc { font: inherit; }
+.gp-pole span { font-size: 3vh; color: #fff; font-weight: 700; }
+@keyframes gpPole { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 8% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); } 12% { transform: translate(-50%, -50%) scale(1); } 88% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+#crg .gp-pole { top: 40%; }
+/* Tablero del Grand Prix: el nombre de cada equipo en su color (Cote, punto 38) */
+#cr .gpt-n b { color: var(--c); }
