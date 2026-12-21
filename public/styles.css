@@ -5042,3 +5042,39 @@ body.cr-on .venue-mark.vm-alto i { height: 3.6vh; }
 .gp-clasT b { display: block; font-size: 2.4rem; font-variant-numeric: tabular-nums; }
 .pvote-win.gp-larg { font-size: 2.6rem; font-weight: 900; color: var(--c); border: 3px solid var(--c); }
 .pvote-win.gp-larg small { display: block; font-size: 1rem; font-weight: 600; color: inherit; opacity: .85; }
+
+/* Grand Prix, la pantalla del piloto «menos es más» (Cote, 20 dic): un solo botón «Toca aquí», siempre en el mismo lugar, que guía paso a paso */
+.gp-paso { min-height: 250px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; }
+.gp-pic { font-size: 84px; line-height: 1; }
+.gp-pt { margin: 0; font-size: 2rem; font-weight: 900; line-height: 1.1; color: #fff; }
+.gp-ps { margin: 0; font-size: 1.15rem; font-weight: 700; line-height: 1.3; max-width: 22em; color: #fff; opacity: .9; }
+.gp-toca { width: 100%; max-width: 440px; font-size: 1.9rem !important; padding: 26px 20px !important; }
+.gp-enter .gp-paso { min-height: 220px; }
+.gp-rota { width: 96px; height: 160px; }
+.gp-rota .gp-rp { animation: gpRotaP 3.4s ease-in-out infinite; }
+.gp-rota .gp-rk { animation: gpRotaK 3.4s linear infinite; }
+.gp-rota.ip .gp-rf { animation: gpRotaFi 3.4s ease-in-out infinite; }
+.gp-rota.an .gp-rf { animation: gpRotaFa 3.4s ease-in-out infinite; }
+@keyframes gpRotaP { 0%, 12% { transform: translate(0, -80px); opacity: 0; } 42%, 100% { transform: translate(0, 0); opacity: 1; } }
+@keyframes gpRotaK { 0%, 64% { fill: #555c8a; } 68%, 100% { fill: #f4bf5a; } }
+@keyframes gpRotaFi { 0% { transform: translate(100px, 8px); opacity: 0; } 12% { transform: translate(100px, 8px); opacity: 1; } 42% { transform: translate(96px, 78px); } 58% { transform: translate(76px, 38px) scale(1); } 64% { transform: translate(76px, 38px) scale(.75); } 70%, 92% { transform: translate(76px, 38px) scale(1); opacity: 1; } 100% { transform: translate(76px, 38px); opacity: 0; } }
+@keyframes gpRotaFa { 0% { transform: translate(60px, 8px); opacity: 0; } 12% { transform: translate(60px, 8px); opacity: 1; } 42% { transform: translate(60px, 78px); } 58% { transform: translate(78px, 38px) scale(1); } 64% { transform: translate(78px, 38px) scale(.75); } 70%, 92% { transform: translate(78px, 38px) scale(1); opacity: 1; } 100% { transform: translate(78px, 38px); opacity: 0; } }
+.pvote-win.gp-yo { font-size: 1.7rem; font-weight: 900; line-height: 1.15; }
+.gp-yo-car { display: block; width: 46vw; max-width: 220px; margin: 0 auto 6px; transform: rotate(-90deg); filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .45)); }
+.gp-tn { font-weight: 900; }
+.gp-escu { margin: 6px 0 0; text-align: center; font-size: 1.5rem; font-weight: 800; }
+.pcr-crwrap.gp-cqwait { height: 46vh; }
+.gp-cqwait .pcr-cheer b { font-size: 2rem; line-height: 1.1; }
+.gp-cqwait .pcr-cheer span { font-size: 1.35rem; font-weight: 700; line-height: 1.25; }
+.pvote-win.gp-larg { font-size: 3.2rem; }
+.gp-enter .gp-pt { font-size: 2rem; } .gp-enter .gp-ps { font-size: 1.1rem; }
+.gp-tn { white-space: nowrap; }
+.pcr-crwrap.gp-cqwait { height: auto; }
+.gp-cqwait .pcr-cheer { min-height: 30vh; padding: 18px 16px; }
+.gp-cqwait .pcr-cheer b { color: #fff; font-size: 1.75rem; }
+.gp-cqwait .pcr-cheer span { color: #fff; font-size: 1.25rem; }
+.gp-yo-car { max-width: 150px; margin-bottom: 0; }
+.gp-toca { display: block; margin: 8px auto 0; }
+.gp-cqwait { margin: 10px 0 0; padding: 22px 18px; border: 4px solid var(--c); border-radius: 22px; background: #15131e; color: #fff; text-align: center; display: flex; flex-direction: column; gap: 8px; }
+.gp-cqwait b { color: #fff; font-size: 1.75rem; font-weight: 900; line-height: 1.1; }
+.gp-cqwait span { color: #fff; font-size: 1.3rem; font-weight: 700; line-height: 1.25; }

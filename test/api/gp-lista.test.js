@@ -338,10 +338,10 @@ test('Puntos 9 y 10: no larga mientras un piloto de verdad tenga el volante apag
 
 test('Puntos 9 y 10: en el iPhone, primero «Activar volante» (solo el permiso) y después la pantalla completa; el botón está en espera, preparación y carrera', () => {
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
-  assert.match(ui, /const gpGo = \(\) => \{ if \(gpNeedOn\(\)\) \{ gpWheelOn\(true\); return false; \}/, 'el primer toque pide solo el permiso (sin video que lo tape)');
-  assert.match(ui, /¡Eres piloto![^\n]*data-gpon/, 'en la espera');
-  assert.match(ui, /Eres el piloto del[^\n]*data-gpon/, 'en la preparación');
-  assert.match(ui, /data-gpc>\$\{gpBtnTxt\(\)\}/, 'en la carrera');
+  assert.match(ui, /const gpGo = \(\) => \{ if \(gpNeedOn\(\)\) \{ gpPermAt = Date\.now\(\); gpWheelOn\(true\); return false; \}/, 'el primer toque pide solo el permiso (sin video que lo tape)');
+  assert.match(ui, /¡Eres piloto![^\n]*gpGuia\(\)/, 'en la espera');
+  assert.match(ui, /st\.cfg\.modo === 'gp' \? gpPreLarga\(st, rider\)/, 'en la preparación'); assert.match(ui, /<p class="gp-escu">Tu escudería es el \$\{gpTeam\(h\)\}<\/p>\$\{gpGuia\(\)\}/);
+  assert.match(ui, /<div class="gp-enter">\$\{gpGuia\(\)\}<\/div>/, 'en la carrera');
 });
 
 // ---------- El tablero del Grand Prix como la ilustración v8 y la grilla pintada (Code 0, 20 dic) ----------
@@ -385,7 +385,7 @@ test('Flujo de Cote: pantalla del piloto en la clasificación, «Largas N.º» y
   assert.equal(soloNombre('JOSÉ MIGUEL DÍAZ'), 'JOSÉ'); assert.equal(soloNombre('ANA PÉREZ'), 'ANA'); assert.equal(soloNombre('BETO'), 'BETO');
   assert.match(ui, /const text = soloNombre\(h\.name\)/, 'las etiquetas de los autos en la pista');
   assert.match(ui, /<b data-fit>\$\{esc\(h\.name\)\}<\/b>/, 'las tarjetas del GC: nombre y apellido (Cote, 20 dic)');
-  assert.match(ui, /🏁 Largas \$\{st\.horses\[rider\.horse\]\.grid\.pos\}\.º/, '«Largas N.º» al terminar la clasificación');
+  assert.match(ui, /🏁 Largas \$\{lp\}\.º<\/div>/, '«Largas N.º» al terminar la clasificación (sin «Así quedaste»)'); assert.doesNotMatch(ui, /Así quedaste en la clasificación/);
   assert.match(ui, /CLASIFICACIÓN<b data-cd>/); assert.match(ui, /st\.clas && !st\.clas\.done && rider \? body :/, 'en la clasificación, nada más que el botón');
   assert.match(ui, /l\.out === o\.horse \? 'Eliminado'/, 'el 5.º, eliminado');
   // los nombres completos siguen en el panel (la lista de pilotos) y en las tablas de posiciones
@@ -409,8 +409,8 @@ test('Grand Prix: el volante no se apaga entre carreras', () => {
   assert.match(ui, /window\.removeEventListener\('devicemotion', gpMotion\); window\.addEventListener\('devicemotion', gpMotion\);/);
   assert.match(ui, /gpBeat = setInterval\(\(\) => \{ gpRevive\(\);/, 'en la preparación y el resultado, cada segundo');
   assert.match(ui, /const send = \(pre\) => \{ gpRevive\(\);/, 'en la carrera');
-  assert.match(ui, /host\.addEventListener\('pointerdown', \(\) => \{ if \(gpNeedOn\(\)\) gpWheelOn\(true\); else gpRevive\(\); \}\);/, 'tocar la pantalla lo enciende');
-  assert.match(ui, /webkitendfullscreen', \(\) => \{ gpVideoOff\(\); gpRevAt = 0; setTimeout\(gpRevive, 1600\); \}/, 'al salir de la pantalla completa');
+  assert.match(ui, /host\.addEventListener\('click', \(e\) => \{ if \(e\.target\.closest\('\[data-gpon\]'\)\) return; if \(gpNeedOn\(\)\) \{ gpPermAt = Date\.now\(\); gpWheelOn\(true\); \} else gpRevive\(\); \}\);/, 'tocar la pantalla lo enciende (con un toque completo: el iPhone no pide el permiso al apoyar el dedo)');
+  assert.match(ui, /webkitendfullscreen', \(\) => \{ gpRevAt = 0; setTimeout\(gpRevive, 1600\); \}/, 'al salir de la pantalla completa (el video sigue andando)');
 });
 
 // Cote (20 dic): «cuando diga lista la grilla, así largan en dos filas, tienes que mostrarme una animación de cómo llegan…
@@ -423,4 +423,33 @@ test('Grand Prix: al terminar la clasificación, los autos llegan manejando a su
   assert.match(ui, /const gpNoPista = \(st\) => st\.pista === false && !\(st\.clas && st\.clas\.done && st\.clas\.fin && snow\(\) - st\.clas\.fin < 7000\);/);
   assert.match(ui, /s\.ent = \{ t0: now \+ i \* 500, from: goal\[hk\] - D, dur: 2600 \}/, 'uno tras otro, en el orden de la clasificación');
   assert.match(ui, /else if \(gpClasSeen === ck\)/, 'solo si se vio la clasificación corriendo');
+});
+
+// ---------- Lista del 21 dic, prioridad 1: las fallas del volante y del video, y la pantalla del piloto «menos es más» ----------
+test('Fallas 28, 29, 36 y 21 y regla 37: la pantalla completa de verdad, el video sigue andando, la pantalla no se apaga y el dibujo no se congela', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  assert.match(ui, /const gpFsReal = \(\) => !!\(document\.fullscreenElement \|\| document\.webkitFullscreenElement \|\| \(gpVid\.v && gpVid\.v\.webkitDisplayingFullscreen\)\);/, 'se mira si de verdad está a pantalla completa');
+  assert.match(ui, /const fs = gpFsReal\(\); const vfs = gpVid\.on && fs; host\.classList\.toggle\('gp-fs', fs\);/, 'si el iPhone no dejó entrar, se ve el botón (antes: ni vista ni botón)');
+  assert.match(ui, /const dog = setInterval\(\(\) => \{ if \(Date\.now\(\) - S\.lastT > 250\) frame\(\); \}, 250\);/, 'el vigilante: el dibujo de la carrera no se congela al entrar al video');
+  assert.match(ui, /navigator\.wakeLock\.request\('screen'\)/, 'la pantalla no se apaga entre carreras');
+  assert.match(ui, /gpCenter\(\); gpWakeOn\(\);/);
+  assert.doesNotMatch(ui, /pl\.then\(enter\)\.catch\(\(\) => gpVideoOff\(\)\)/, 'si falla, el video no se apaga');
+  assert.match(ui, /if \(v\.readyState >= 1 && !v\.paused\) enter\(\);/, 'con el video andando, vuelve a pantalla completa en el mismo toque');
+  assert.match(ui, /if \(fs && gpNeedOn\(\)\) \{ if \(!gpVid\.deadAt\) gpVid\.deadAt = Date\.now\(\); else if \(Date\.now\(\) - gpVid\.deadAt > 4000\)/, 'si el volante muere a pantalla completa, sale para que aparezca el botón');
+  assert.match(ui, /tt = `Largas \$\{lp\}\.º`; sub = 'Esperando la largada';/, 'entre carreras, dentro del video: en qué puesto larga');
+});
+test('Puntos 24, 25, 30, 34 y 35: un solo botón «Toca aquí» paso a paso; antes de la clasificación, la pantalla del toque ya armada', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  const src = ui.slice(ui.indexOf('let gpPermAt = 0;'), ui.indexOf('const gpGuia = '));
+  const ctx = { gpNeedOn: () => false, gpFsReal: () => false, gpVid: {}, Date, navigator: { userAgent: 'iPhone', maxTouchPoints: 5 } };
+  const f = new Function(...Object.keys(ctx), `${src}; return { gpPaso, gpPasoIn, gpMarca, setPerm: (t) => { gpPermAt = t; } };`)(...Object.values(ctx));
+  assert.equal(f.gpPaso(), 'rota'); assert.match(f.gpPasoIn('rota'), /esquina de arriba a la derecha\. Toca el candado/);
+  ctx.gpVid.was = 1; assert.equal(f.gpPaso(), 'volver', 'si se salió: el mismo botón para volver');
+  const and = new Function(...Object.keys(ctx), `${src}; return { gpMarca, gpPasoIn };`)(...Object.values({ ...ctx, navigator: { userAgent: 'Linux; Android 14; SM-S911B' } }));
+  assert.equal(and.gpMarca(), 'samsung'); assert.match(and.gpPasoIn('rota'), /Vertical/);
+  const ip = new Function(...Object.keys(ctx), `${src}; return { gpPaso, setPerm: (t) => { gpPermAt = t; } };`)(...Object.values({ ...ctx, gpNeedOn: () => true }));
+  assert.equal(ip.gpPaso(), 'activa'); ip.setPerm(Date.now()); assert.equal(ip.gpPaso(), 'dale', 'después del toque: «Dale permiso»');
+  assert.doesNotMatch(ui, /GP_CORTO|GP_PASOS|data-gpvol|Volante encendido · 🔒/, 'sin textos de más');
+  assert.match(ui, /Ahora tu pantalla se vuelve un botón<\/b><span>Tócala lo más rápido posible durante 60 segundos/, 'lo que viene, con letras grandes');
+  assert.match(ui, /: st\.cfg\.modo === 'gp' && st\.phase === 'bets' && st\.race === 1 && !\(st\.clas && st\.clas\.done\) && !st\.pista \? gpPreClas\(rider\)/);
 });
