@@ -66,6 +66,13 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
     '0|FRIDA': { dj: 'Nico', cantante: 'Gonzalo', camH: 'Guille', camV: 'Liza', editor: 'Meni' },
   };
   if (!P.glosa.clave) P.glosa.clave = crypto.randomBytes(12).toString('hex');
+  // Una sola vez (orden de Code 0, pedido de Cote, 21 dic): los jueves de enero 2027 en Kennedy van cerrados y ese día no
+  // se paga. Se cierran el 7, 14, 21 y 28 en Mercado Kennedy, sin las personas de esos turnos (la GLOSA ya quedó en cero)
+  P.unaVez ||= {}; P.cierresFijos ||= [];
+  if (!P.unaVez.juevesMkEnero27) {
+    for (const f of ['2027-01-07', '2027-01-14', '2027-01-21', '2027-01-28']) { P.dias[f] ||= {}; P.dias[f].MK = { abierto: false }; (P.cierresFijos ||= []).push(`${f}|MK`); }
+    P.unaVez.juevesMkEnero27 = true;
+  }
   let timer = null; let pendiente = false;
   const save = () => {
     clearTimeout(timer); pendiente = true;
@@ -616,6 +623,9 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
       if (edis) leerTurnos(edis, y, m, (f, l, t) => { const c = cel(f, l); c.abierto = true; c.editor = t.trim(); }, cierra);
     }
     // Cerrado gana: sin personas, sin show y sin presupuesto ese día (respuesta de Cote, 11 dic)
+    // Días que Cote mandó cerrar (P.cierresFijos, 21 dic): una nota que todavía los trae con turnos no los vuelve a abrir
+    // (el consejo, 21 dic: la primera nota de un mes se carga entera). Se reabren a mano en la página
+    for (const k of P.cierresFijos) if (tocadas.has(k)) cierres.add(k);
     for (const k of cierres) { const [f, l] = k.split('|'); P.dias[f] ||= {}; P.dias[f][l] = { abierto: false }; tocadas.add(k); }
     for (const k of tocadas) { const [f, l] = k.split('|'); setCelda(f, l, P.dias[f][l]); }
     // Bloque de TURNOS: aprende las tarifas (persona, rol, local y día) y los códigos de la GLOSA
@@ -791,6 +801,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
     const b = req.body || {};
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(b.fecha)) || !LOCALES.includes(b.local)) return fail(res, 400, 'Fecha o local no válido');
     setCelda(b.fecha, b.local, b.celda);
+    if (abierto(b.fecha, b.local)) P.cierresFijos = P.cierresFijos.filter((k) => k !== `${b.fecha}|${b.local}`); // Cote lo reabrió a mano
     save();
     res.json({ ok: true, celda: { abierto: abierto(b.fecha, b.local), ...celda(b.fecha, b.local), pagos: pagos(b.fecha, b.local) } });
   });
@@ -1947,7 +1958,9 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
   app.get('/api/prog/tv/datos', async (req, res) => {
     // Sin clave «por el momento» (Cote, 11 dic: «Tiene que ser sin clave. Por el momento»); con P.tv.conClave vuelve a pedirla
     if (P.tv.conClave && !okTv(String(req.get('x-tv') || req.query.k || ''))) return res.status(401).json({ error: 'Clave del tablero incorrecta' });
-    const hoy = new Date(Date.now() - 3 * 3600e3); const fHoy = ymd(hoy.getUTCFullYear(), hoy.getUTCMonth() + 1, hoy.getUTCDate());
+    // En las pruebas, KRB_FECHA fija el día (igual que el reloj de las salas en server.js); en Render es la hora real
+    const ahoraTv = Date.parse(process.env.KRB_FECHA || '') || Date.now();
+    const hoy = new Date(ahoraTv - 3 * 3600e3); const fHoy = ymd(hoy.getUTCFullYear(), hoy.getUTCMonth() + 1, hoy.getUTCDate());
     const lunes = addDays(fHoy, -((parse(fHoy).wd + 6) % 7));
     const h = await hojaTv();
     const dias = [];
