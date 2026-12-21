@@ -2347,7 +2347,7 @@
   };
   const gpGuia = () => '<div class="gp-paso" data-gpstep></div><button type="button" class="primary big gp-toca" data-gpon>👆 Toca aquí</button>';
   const gpGuiaSet = (root) => { const e = root && root.querySelector('[data-gpstep]'); if (!e) return; const k = gpPaso(); if (e.getAttribute('data-k') !== k) { e.setAttribute('data-k', k); e.innerHTML = gpPasoIn(k); } };
-  const gpGo = () => { if (gpNeedOn()) { gpPermAt = Date.now(); gpWheelOn(true); return false; } if (!gpVideoOn()) gpWheelOn(); return true; };
+  const gpGo = () => { if (gpNeedOn()) { gpPermAt = Date.now(); gpWheelOn(true); gpVidPrep(); return false; } if (!gpVideoOn()) gpWheelOn(); return true; };
   const gpBrakeIn = () => { if (!gpTilt.on || Date.now() - gpTilt.at > 1500 || gpTilt.cal) return false; gpTilt.br = gpFrenoDe(gpTilt.p, gpTilt.p0, gpTilt.br); return gpTilt.br; };
   // los pedales: sin sensor (o mientras centra) el auto NO acelera (Cote por Duet, 20 dic: «sigue siendo automático»; «que de
   // verdad se compita y no gane quien no mueve el teléfono»). Antes, sin sensor, aceleraba solo a fondo y doblaba solo.
@@ -2357,53 +2357,105 @@
   // iPhone solo deja poner a pantalla completa un video: la vista del piloto se dibuja en un lienzo de 640x360 y se pasa a un
   // video en vivo, a 30 cuadros por segundo. Con el video a pantalla completa los toques no llegan («¿cómo vamos a apretar
   // botones?»): el auto acelera solo, se frena inclinando el celular hacia atrás y se dobla girándolo.
-  const VQ = 1.5; // el video del piloto, a 1,5 veces 640 x 360
-  const gpVid = { on: false, cv: null, x: null, sc: null, v: null, drew: 0, tmo: 0 };
+  // Nitidez (consejo, 21 dic, sim racing): el video del piloto se dibuja a 1600 x 900 (2,5 veces 640 x 360); si un cuadro tarda
+  // más de 28 ms (promedio de 10 cuadros), baja solo a 1280 x 720 (2 veces); solo en el modo liviano (un celular muy lento, sin
+  // espejo) baja a 640 x 360 (consejo, sistemas, 21 dic). La vista 3D va a la misma escala.
+  let VQ = 2.5;
+  const gpVid = { on: false, cv: null, x: null, sc: null, v: null, drew: 0, tmo: 0, cost: 0, nc: 0 };
+  const gpVidQ = (q) => { if (q === VQ) return; VQ = q; if (gpVid.sc) { gpVid.sc.width = 640 * VQ; gpVid.sc.height = 360 * VQ; } };
+  const gpVidCost = (ms) => { gpVid.cost = gpVid.nc ? gpVid.cost * 0.9 + ms * 0.1 : ms; gpVid.nc += 1; if (VQ > 2 && gpVid.nc >= 10 && gpVid.cost > 28) gpVidQ(2); if (gp3dPerf.lite && VQ !== 1) gpVidQ(1); };
+  // Fluidez (consejo, 21 dic): un ritmo parejo de 30 cuadros por segundo, sobre una grilla fija de 33,3 ms (sin ir quedándose
+  // atrás). Usa requestAnimationFrame cuando llega (va con el refresco de la pantalla) y, de respaldo, setTimeout: detrás del
+  // video a pantalla completa la página puede no recibir requestAnimationFrame
+  const GP_P = 1000 / 30;
+  const gpPacer = (fn) => {
+    let raf = 0; let tmo = 0; let next = 0;
+    const stop = () => { if (raf) cancelAnimationFrame(raf); if (tmo) clearTimeout(tmo); raf = 0; tmo = 0; };
+    const run = () => { stop(); fn(); };
+    const rf = () => { raf = 0; if (performance.now() >= next - 4) run(); else raf = requestAnimationFrame(rf); };
+    return { stop, arm() {
+      stop(); const t = performance.now();
+      if (!next || t - next > GP_P) next = t + GP_P; else if (t >= next - GP_P / 2) next += GP_P; // atrasado más de un cuadro: parte de nuevo
+      tmo = setTimeout(run, Math.max(0, next - t)); raf = requestAnimationFrame(rf);
+    } };
+  };
   const gpVidOut = () => { // del lienzo horizontal (sc) al del video (cv), girado si la página está vertical
     const rot = gpVidGiro(gpOri(), (gpTilt.st.side || 1) * (gpTilt.conv || 1)); const vert = rot === 90 || rot === 270;
-    const cw = (vert ? 360 : 640) * VQ; const ch = (vert ? 640 : 360) * VQ; const cv = gpVid.cv; if (cv.width !== cw) { cv.width = cw; cv.height = ch; }
-    const c2 = cv.getContext('2d'); c2.setTransform(1, 0, 0, 1, 0, 0); c2.translate(cw / 2, ch / 2); c2.rotate((rot * Math.PI) / 180); c2.drawImage(gpVid.sc, -320 * VQ, -180 * VQ); c2.setTransform(1, 0, 0, 1, 0, 0);
+    const cw = (vert ? 360 : 640) * VQ; const ch = (vert ? 640 : 360) * VQ; const cv = gpVid.cv; if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+    const c2 = cv.getContext('2d'); c2.setTransform(1, 0, 0, 1, 0, 0); c2.translate(cw / 2, ch / 2); c2.rotate((rot * Math.PI) / 180); c2.drawImage(gpVid.sc, -gpVid.sc.width / 2, -gpVid.sc.height / 2); c2.setTransform(1, 0, 0, 1, 0, 0);
   };
-  const gpVideoOff = () => { gpVid.on = false; clearTimeout(gpVid.tmo); try { gpVid.v.pause(); gpVid.v.srcObject = null; } catch (e) { /* sigue */ } document.documentElement.classList.remove('gp-vid'); };
+  const gpVideoOff = () => { gpVid.on = false; clearTimeout(gpVid.tmo); if (gpVid.pace) gpVid.pace.stop(); try { gpVid.v.pause(); gpVid.v.srcObject = null; } catch (e) { /* sigue */ } document.documentElement.classList.remove('gp-vid'); };
   const gpVidSalir = () => { try { if (gpVid.v && gpVid.v.webkitExitFullscreen) gpVid.v.webkitExitFullscreen(); else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) { /* sigue */ } gpVideoOff(); };
-  const gpVidWait = () => { // mientras no corre: el volante y el freno en vivo, para practicar
-    const x = gpVid.x; const W = 640; const H = 360; const col = (pst && pst.me && pst.me.rider && pst.me.rider.color) || '#d8262d';
-    x.setTransform(VQ, 0, 0, VQ, 0, 0); x.fillStyle = '#0b1026'; x.fillRect(0, 0, W, H);
-    { // de fondo, la pista en 3D desde la grilla de largada: el escenario ya está cargado antes de largar (Cote, 20 dic: «que ya esté precargado»)
+  const gpVidWait = () => { // mientras no corre: la cabina 3D desde su casilla, y encima lo que pasa (espera, resultado, final)
+    const x = gpVid.x; const W = 640; const H = 360; const col = (pst && pst.me && pst.me.rider && pst.me.rider.color) || '#d8262d'; const now = Date.now();
+    const t0 = performance.now(); gp3dQ = VQ; x.setTransform(VQ, 0, 0, VQ, 0, 0); x.fillStyle = '#0b1026'; x.fillRect(0, 0, W, H);
+    { // de fondo, la cabina en 3D desde su casilla de largada: el escenario ya está cargado antes de largar (Cote, 20 dic: «que ya esté precargado»)
       const hs0 = (pst && pst.horses) || []; const mh = pst && pst.me && pst.me.rider ? pst.me.rider.horse : -1; const h0 = hs0.find((h) => h.horse === mh); const c0 = (pst && pst.cfg) || {};
-      const S0 = { d: h0 ? h0.d || 0 : 0, lat: mh >= 0 ? gpLaneLat(mh) : 0, steer: gpSteerIn() || 0, v: 0 };
-      if (gp3dDraw(x, W, H, S0, hs0.filter((h) => !h.out && h.horse !== mh).map((h) => ({ horse: h.horse, d: h.d || 0 })), hs0, col, Date.now(), (pst && pst.meta) || 750, Math.max(1, Math.round(c0.vueltas || 3)), null, false)) { x.fillStyle = 'rgba(6,10,30,.55)'; x.fillRect(0, 0, W, H); }
+      const S0 = { d: h0 ? h0.d || 0 : 0, lat: mh >= 0 ? gpLaneLat(mh) : 0, steer: gpSteerIn() || 0, v: 0, id: mh, luces: 0 };
+      gp3dDraw(x, W, H, S0, hs0.filter((h) => !h.out && h.horse !== mh).map((h) => ({ horse: h.horse, d: h.d || 0 })), hs0, col, now, (pst && pst.meta) || 750, Math.max(1, Math.round(c0.vueltas || 3)), null, false);
     }
-    x.fillStyle = col; x.fillRect(0, 0, W, 8);
-    x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 34px Manrope, Arial, sans-serif';
     const ms = pst && pst.run ? myStart() - snow() : 0;
     // al llegar, su resultado (consejo, 20 dic: el momento de más emoción a bordo); eliminado, se lo dice y sale del video
-    const rdr = pst && pst.me && pst.me.rider; let tt = ms > 0 ? `Largan en ${Math.ceil(ms / 1000)}` : pst && pst.run && pst.run.fin ? '¡Llegaron!' : 'Esperando la largada'; let sub = gpTilt.ok || 'Gira el celular como volante';
+    const rdr = pst && pst.me && pst.me.rider; let tt = ms > 0 ? `Largan en ${Math.ceil(ms / 1000)}` : pst && pst.run && pst.run.fin ? '¡Llegaron!' : 'Esperando la largada'; let sub = ms > 0 ? 'Espera el ¡YA!' : gpTilt.ok || 'Gira el celular como volante';
+    let res = null; // el resultado: { pl: puesto, win, fin: la final, out: eliminado }
     if (rdr && pst.phase === 'bets') { const g1 = (pst.horses[rdr.horse] || {}).grid; const lp = g1 ? g1.pos : rdr.lar; if (lp && (pst.race > 1 || (pst.clas && pst.clas.done))) { tt = `Largas ${lp}.º`; sub = 'Esperando la largada'; } }
-    if (rdr && pst.last && pst.phase !== 'race' && pst.phase !== 'bets') { const i = pst.last.order.findIndex((o) => o.horse === rdr.horse); if (i >= 0) { tt = i === 0 ? (pst.last.final ? '¡CAMPEÓN!' : '¡GANASTE!') : `Llegaste ${i + 1}.º`; sub = pst.last.final ? 'Mira la pantalla grande' : 'Espera la próxima carrera'; } }
-    if (rdr && rdr.out) { tt = 'Quedaste fuera'; sub = 'Ahora apoya a tu equipo'; if (!gpVid.outAt) gpVid.outAt = Date.now(); else if (Date.now() - gpVid.outAt > 8000) { gpVid.outAt = 0; gpVidSalir(); return; } } else gpVid.outAt = 0;
-    x.fillText(tt, W / 2, 46);
-    x.font = '700 19px Manrope, Arial, sans-serif'; x.fillText(sub, W / 2, 86);
+    if (gpTilt.cal) sub = 'Quédate quieto'; // mientras centra el volante (consejo, sistemas, 21 dic)
+    if (rdr && pst.last && pst.phase !== 'race' && pst.phase !== 'bets') { const i = pst.last.order.findIndex((o) => o.horse === rdr.horse); if (i >= 0) res = { pl: i + 1, win: i === 0, fin: !!pst.last.final }; }
+    if (rdr && rdr.out && !(res && res.fin)) { res = { pl: res ? res.pl : 0, out: 1 }; if (!gpVid.outAt) gpVid.outAt = now; else if (now - gpVid.outAt > 8000) { gpVid.outAt = 0; gpVidSalir(); return; } } else gpVid.outAt = 0;
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    const big = (t, y, px, fill) => { x.font = `900 ${px}px Manrope, Arial, sans-serif`; const w = x.measureText(t).width; if (w > W - 40) x.font = `900 ${Math.floor((px * (W - 40)) / w)}px Manrope, Arial, sans-serif`; x.lineWidth = px / 6; x.strokeStyle = 'rgba(0,0,0,.8)'; x.strokeText(t, W / 2, y); x.fillStyle = fill || '#fff'; x.fillText(t, W / 2, y); };
+    if (res) { // el resultado dentro del video, grande, sin volante ni pedales (consejo, 21 dic)
+      const t = (now % 100000) / 1000;
+      if (res.win) { // ¡GANASTE! / ¡CAMPEÓN!: destello del color del equipo, rayos que giran y papel picado
+        const pu = 0.5 + 0.5 * Math.sin(t * 6); const g = x.createRadialGradient(W / 2, H * 0.45, 10, W / 2, H * 0.45, W * 0.7);
+        g.addColorStop(0, `rgba(255,255,255,${(0.35 + 0.3 * pu).toFixed(2)})`); g.addColorStop(0.35, col); g.addColorStop(1, 'rgba(0,0,0,.55)');
+        x.save(); x.globalAlpha = 0.85; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalAlpha = 0.18; x.fillStyle = '#fff'; x.translate(W / 2, H * 0.45); x.rotate(t * 0.6);
+        for (let k = 0; k < 12; k++) { x.rotate(Math.PI / 6); x.beginPath(); x.moveTo(0, 0); x.lineTo(W, -40); x.lineTo(W, 40); x.closePath(); x.fill(); } x.restore();
+        const cc = [col, '#ffd84d', '#ffffff', '#ff5fa2', '#4fa3ff']; for (let k = 0; k < 60; k++) { const px = (k * 97.3) % W; const py = ((k * 53.1 + t * (60 + (k % 7) * 18)) % (H + 20)) - 10; x.save(); x.translate(px, py); x.rotate(t * 3 + k); x.fillStyle = cc[k % cc.length]; x.fillRect(-4, -2, 8, 4); x.restore(); }
+        big(res.fin ? '¡CAMPEÓN!' : '¡GANASTE!', H * 0.4, 96 + 6 * pu, '#ffd84d');
+        big(res.fin ? 'Ganaste la final · 1.º' : 'Llegaste 1.º', H * 0.62, 30);
+      } else if (res.out) { // eliminado: se lo dice y le da las gracias
+        x.fillStyle = 'rgba(8,10,24,.72)'; x.fillRect(0, 0, W, H); x.fillStyle = col; x.fillRect(0, 0, W, 10);
+        big('Quedaste fuera', H * 0.36, 64); big('¡Gracias por correr!', H * 0.56, 34, '#ffd84d');
+      } else {
+        x.fillStyle = 'rgba(8,10,24,.6)'; x.fillRect(0, 0, W, H); x.fillStyle = col; x.fillRect(0, 0, W, 10);
+        big(`Llegaste ${res.pl}.º`, H * 0.42, 88);
+      }
+      x.font = '800 20px Manrope, Arial, sans-serif'; const sb = res.fin ? 'Ya puedes salir de la pantalla completa' : res.out ? 'Ahora apoya a tu equipo' : 'Espera la próxima carrera';
+      x.fillStyle = 'rgba(0,0,0,.6)'; const sw = x.measureText(sb).width + 36; x.fillRect((W - sw) / 2, H - 58, sw, 38); x.fillStyle = '#fff'; x.fillText(sb, W / 2, H - 39);
+      gpVidOut(); gpVidCost(performance.now() - t0); return;
+    }
+    // la espera: arriba el lugar de largada; la cabina se ve (solo una franja oscura detrás del texto)
+    { const g = x.createLinearGradient(0, 0, 0, 120); g.addColorStop(0, 'rgba(6,10,30,.8)'); g.addColorStop(1, 'rgba(6,10,30,0)'); x.fillStyle = g; x.fillRect(0, 0, W, 120); }
+    x.fillStyle = col; x.fillRect(0, 0, W, 8);
+    big(tt, 46, 40); x.font = '800 20px Manrope, Arial, sans-serif'; x.lineWidth = 5; x.strokeStyle = 'rgba(0,0,0,.8)'; x.strokeText(sub, W / 2, 86); x.fillStyle = sub === 'Espera el ¡YA!' || sub === 'Quédate quieto' ? '#ffd84d' : '#fff'; x.fillText(sub, W / 2, 86);
     if (gpSteerIn() == null && !(rdr && rdr.out)) { gpVolOff(x, W, H, 1); gpVidOut(); return; }
-    const s = gpSteerIn() || 0; x.save(); x.translate(W / 2, 250); x.rotate(s * 0.9); x.strokeStyle = '#e9e9f2'; x.lineWidth = 18; x.beginPath(); x.arc(0, 0, 95, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); x.fillStyle = col; x.fillRect(-7, -105, 14, 30); x.restore();
-    const pd = gpPedalIn(); // cuánto frena y cuánto acelera, con la barra llena según la inclinación
-    x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(24, H - 70, 150, 50); x.fillRect(W - 174, H - 70, 150, 50);
-    x.fillStyle = '#ff3b2f'; x.fillRect(24, H - 70, 150 * pd.br, 50); x.fillStyle = '#2fbf5b'; x.fillRect(W - 174, H - 70, 150 * pd.th, 50);
-    x.fillStyle = '#fff'; x.font = '900 22px Manrope, Arial, sans-serif'; x.fillText('FRENO', 99, H - 45); x.fillText('ACELERA', W - 99, H - 45);
-    x.font = '600 15px Manrope, Arial, sans-serif'; x.fillText('páralo', 99, H - 88); x.fillText('acuéstalo', W - 99, H - 88); x.fillText(!pd.th && !pd.br ? 'neutro (45°)' : '', W / 2, H - 45);
-    gpVidOut();
+    { // el volante y los pedales en vivo, para practicar (sin textos que inviten a acelerar antes del ¡YA!)
+      const s = gpSteerIn() || 0; x.save(); x.translate(W / 2, H - 62); x.rotate(s * 0.9); x.strokeStyle = 'rgba(233,233,242,.9)'; x.lineWidth = 10; x.beginPath(); x.arc(0, 0, 52, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); x.fillStyle = col; x.fillRect(-4, -58, 8, 16); x.restore();
+      const pd = gpPedalIn(); const bw = 120; const bh = 16; const by = H - 30; const bl = W / 2 - bw - 4; const br = W / 2 + 4; // los mismos pedales del centro que en la carrera
+      x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(bl - 2, by - 2, bw * 2 + 12, bh + 4); x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(bl, by, bw, bh); x.fillRect(br, by, bw, bh);
+      x.fillStyle = '#ff3b2f'; x.fillRect(bl + bw * (1 - (pd.br || 0)), by, bw * (pd.br || 0), bh); x.fillStyle = '#2fbf5b'; x.fillRect(br, by, bw * (pd.th || 0), bh);
+    }
+    gpVidOut(); gpVidCost(performance.now() - t0);
   };
-  const gpVidLoop = () => { clearTimeout(gpVid.tmo); if (!gpVid.on) return; gpVid.tmo = setTimeout(gpVidLoop, 1000 / 30 - 2); const fs = gpFsReal(); if (fs) gpVid.was = 1; if (Date.now() - gpVid.drew > 600 && (fs || !gpVid.drew)) gpVidWait();
+  const gpVidLoop = () => { clearTimeout(gpVid.tmo); if (!gpVid.on) return; (gpVid.pace || (gpVid.pace = gpPacer(gpVidLoop))).arm(); const fs = gpFsReal(); if (fs) gpVid.was = 1; if (Date.now() - gpVid.drew > 600 && (fs || !gpVid.drew)) gpVidWait();
     if (fs && gpNeedOn()) { if (!gpVid.deadAt) gpVid.deadAt = Date.now(); else if (Date.now() - gpVid.deadAt > 4000) { gpVid.deadAt = 0; try { if (gpVid.v.webkitExitFullscreen) gpVid.v.webkitExitFullscreen(); else if (document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) { /* sigue */ } } } else gpVid.deadAt = 0; }; // (600 ms: un celular lento que dibuja la carrera no vuelve a la pantalla de espera)
-  const gpVideoOn = () => {
-    gpWheelOn(true); gpAudOn();
+  const gpVidMake = () => {
     if (!gpVid.cv) {
-      gpVid.cv = document.createElement('canvas'); gpVid.cv.width = 640 * VQ; gpVid.cv.height = 360 * VQ; gpVid.sc = document.createElement('canvas'); gpVid.sc.width = 640 * VQ; gpVid.sc.height = 360 * VQ; gpVid.x = gpVid.sc.getContext('2d'); // 960 x 540: más nítido (Cote, 21 dic)
+      gpVid.cv = document.createElement('canvas'); gpVid.cv.width = 640 * VQ; gpVid.cv.height = 360 * VQ; gpVid.sc = document.createElement('canvas'); gpVid.sc.width = 640 * VQ; gpVid.sc.height = 360 * VQ; gpVid.x = gpVid.sc.getContext('2d'); // 1600 x 900: más nítido (Cote, 21 dic; consejo, 21 dic)
       const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.className = 'gp-video';
       document.body.appendChild(v); gpVid.v = v;
       v.addEventListener('webkitendfullscreen', () => { gpRevAt = 0; setTimeout(gpRevive, 1600); }); // al salir: el sensor sigue y el video también (para volver con un toque)
           }
     if (!gpVid.v.srcObject) { let stream = null; try { stream = gpVid.cv.captureStream ? gpVid.cv.captureStream(30) : null; } catch (e) { stream = null; } if (!stream) return false; gpVid.v.srcObject = stream; }
+    return true;
+  };
+  // al primer toque en «Activa» (consejo, sistemas, 21 dic): el video ya parte (play) dentro de ese mismo toque, así en el
+  // toque siguiente la pantalla completa entra de inmediato, dentro del gesto
+  const gpVidPrep = () => { try { if (!gpVidMake()) return; if (!gpVid.on) gpVidWait(); const pl = gpVid.v.play(); if (pl && pl.catch) pl.catch(() => {}); } catch (e) { /* sigue */ } };
+  const gpVideoOn = () => {
+    gpWheelOn(true); gpAudOn();
+    if (!gpVidMake()) return false;
     gpVid.on = true; gpVid.drew = 0; gpVidWait(); gpVidLoop(); document.documentElement.classList.add('gp-vid');
     const v = gpVid.v;
     const enter = () => { try { if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); else if (v.requestFullscreen) v.requestFullscreen().then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e2) { /* sigue */ } }).catch(() => {}); } catch (e) { /* sigue */ } };
@@ -2418,7 +2470,7 @@
     const ext = (h) => { const o = hs.find((q) => q.horse === h); return o ? o.color : '#ccc'; };
     // el espejo: arriba al medio, los que vienen hasta 25 metros atrás (con la vista 3D, el espejo es de verdad: gp3dDraw)
     if (!sinEspejo) {
-    const mw = W * 0.3; const mh = H * 0.11; const mx = (W - mw) / 2; const my = H * 0.14;
+    const mw = W * 0.25; const mh = H * 0.11; const mx = (W - mw) / 2; const my = H * 0.14;
     x.save(); x.fillStyle = 'rgba(20,24,40,.82)'; x.strokeStyle = '#111'; x.lineWidth = 3; x.beginPath(); x.rect(mx, my, mw, mh); x.fill(); x.stroke(); x.beginPath(); x.rect(mx, my, mw, mh); x.clip();
     others.map((o) => ({ o, z: S.d - o.d })).filter((q) => q.z > -1.1 && q.z < 25).sort((a, b) => b.z - a.z).forEach((q) => {
       const k = 1 - Math.max(0, q.z) / 25; const w = mw * (0.08 + 0.2 * k); const ln = -((q.o.horse % 5) - 2) * 0.22; // en el espejo, al revés
@@ -2446,27 +2498,18 @@
   const gpHud = (x, W, H, S) => {
     const now = Date.now(); const u = H / 360;
     x.save(); x.textBaseline = 'middle';
-    // el acelerador: abajo freno, arriba acelera, la marca de 45° (neutro, ±5°) y el punto según la inclinación
-    const bx = W * 0.02; const by = H * 0.3; const bh = H * 0.42; const bw = 14 * u;
-    x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(bx - 3 * u, by - 3 * u, bw + 6 * u, bh + 6 * u);
-    const g0 = (gpTilt.p * 180) / Math.PI; const yOf = (deg) => by + bh * (1 - Math.max(0, Math.min(1, (deg - 10) / 70)));
-    x.fillStyle = '#ff3b2f'; x.fillRect(bx, yOf(40), bw, yOf(10) - yOf(40)); x.fillStyle = '#2fbf5b'; x.fillRect(bx, yOf(80), bw, yOf(50) - yOf(80)); x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(bx, yOf(50), bw, yOf(40) - yOf(50));
-    x.fillStyle = '#fff'; x.fillRect(bx - 4 * u, yOf(45) - 1.5 * u, bw + 8 * u, 3 * u); x.font = `700 ${10 * u}px Manrope, Arial, sans-serif`; x.textAlign = 'left'; x.fillText('45°', bx + bw + 6 * u, yOf(45));
-    if (gpTilt.on) { x.beginPath(); x.arc(bx + bw / 2, yOf(g0), 6 * u, 0, 2 * Math.PI); x.fillStyle = '#f4bf5a'; x.fill(); x.lineWidth = 2; x.strokeStyle = '#111'; x.stroke(); }
+    // (sin la barra de inclinación de la izquierda: repetía los pedales del centro; consejo, 21 dic)
     // la batería del público
     const on = S.batOn > 0; const cx = W - 62 * u; const cy = H * 0.64; const cw = 90 * u; const ch = 22 * u; // a la derecha (entre el espejo y el mapa) y azul: no se confunde con el acelerador verde, que va al centro (Cote, 21 dic)
     x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(cx - cw / 2 - 4 * u, cy - ch / 2 - 4 * u, cw + 8 * u, ch + 8 * u);
     x.strokeStyle = '#fff'; x.lineWidth = 2 * u; x.strokeRect(cx - cw / 2, cy - ch / 2, cw, ch); x.fillStyle = '#fff'; x.fillRect(cx + cw / 2, cy - ch / 4, 4 * u, ch / 2);
     x.fillStyle = on ? '#ffd84d' : '#36b7ff'; x.fillRect(cx - cw / 2 + 2 * u, cy - ch / 2 + 2 * u, (cw - 4 * u) * (on ? 1 : Math.min(1, (S.bat || 0) / 100)), ch - 4 * u);
-    x.fillStyle = '#111'; x.font = `900 ${12 * u}px Manrope, Arial, sans-serif`; x.textAlign = 'center'; x.fillText(on ? '⚡ 100 %' : `${S.bat || 0} %`, cx, cy + 1);
+    { const bt0 = on ? '⚡ 100 %' : `${S.bat || 0} %`; x.font = `900 ${13 * u}px Manrope, Arial, sans-serif`; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 4 * u; x.strokeStyle = 'rgba(0,0,0,.9)'; x.strokeText(bt0, cx, cy + 1); x.fillStyle = '#fff'; x.fillText(bt0, cx, cy + 1); } // en blanco con contorno: se lee también en 0 % (consejo, 21 dic)
     if (on || now - (S.batAt || 0) < 1500) { x.font = `900 ${26 * u}px Manrope, Arial, sans-serif`; x.lineWidth = 6 * u; x.strokeStyle = 'rgba(0,0,0,.7)'; x.strokeText('⚡ ¡BATERÍA!', W / 2, H * 0.55); x.fillStyle = '#ffd84d'; x.fillText('⚡ ¡BATERÍA!', W / 2, H * 0.55); }
-    // al de adelante y al de atrás
-    const gp = S.gaps; x.font = `800 ${13 * u}px Manrope, Arial, sans-serif`;
-    if (gp) { x.textAlign = 'left'; const t = `${gp.a != null ? `▲ ${gp.a.toFixed(1).replace('.', ',')} s` : '▲ —'}   ${gp.b != null ? `▼ ${gp.b.toFixed(1).replace('.', ',')} s` : '▼ —'}`; x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(W * 0.02, H * 0.79, x.measureText(t).width + 12 * u, 20 * u); x.fillStyle = '#fff'; x.fillText(t, W * 0.02 + 6 * u, H * 0.79 + 10 * u); }
-    // ¡Pasaste! / ¡Te pasó!
-    if (S.msg && now - S.msg.at < 2500) { x.textAlign = 'center'; x.font = `900 ${22 * u}px Manrope, Arial, sans-serif`; x.lineWidth = 6 * u; x.strokeStyle = 'rgba(0,0,0,.75)'; x.strokeText(S.msg.t, W / 2, H * 0.4); x.fillStyle = S.msg.good ? '#7dff9a' : '#ff8a7a'; x.fillText(S.msg.t, W / 2, H * 0.4); }
-    // el aspirado: líneas de viento a los lados
-    if (S.dk > 0.1) { x.strokeStyle = `rgba(255,255,255,${(0.25 + 0.5 * S.dk).toFixed(2)})`; x.lineWidth = 2 * u; for (let i = 0; i < 8; i++) { const yy = H * (0.35 + 0.06 * i); const off = ((now / 4 + i * 97) % 200) / 200; const xl = W * (0.08 + 0.12 * off); const xr = W - xl; x.beginPath(); x.moveTo(xl, yy); x.lineTo(xl + W * 0.06, yy + H * 0.02); x.moveTo(xr, yy); x.lineTo(xr - W * 0.06, yy + H * 0.02); x.stroke(); } x.textAlign = 'center'; x.font = `800 ${12 * u}px Manrope, Arial, sans-serif`; x.fillStyle = '#fff'; x.fillText('ASPIRADO', W / 2, H * 0.76); }
+    // (al de adelante y al de atrás, y «¡Pasaste!»: una sola vez, con nombre y color, en gpBattle; consejo, 21 dic)
+    // el aspirado: líneas de viento a los lados, solo sobre 60 km/h y con el auto avanzando (no parado en la grilla)
+    const adv = S.hudD != null && S.d > S.hudD + 0.001; S.hudD = S.d;
+    if (S.dk > 0.1 && adv && S.v * (S.k || 1) * GP_KMH > 60) { x.strokeStyle = `rgba(255,255,255,${(0.25 + 0.5 * S.dk).toFixed(2)})`; x.lineWidth = 2 * u; for (let i = 0; i < 8; i++) { const yy = H * (0.35 + 0.06 * i); const off = ((now / 4 + i * 97) % 200) / 200; const xl = W * (0.08 + 0.12 * off); const xr = W - xl; x.beginPath(); x.moveTo(xl, yy); x.lineTo(xl + W * 0.06, yy + H * 0.02); x.moveTo(xr, yy); x.lineTo(xr - W * 0.06, yy + H * 0.02); x.stroke(); } x.textAlign = 'center'; x.font = `800 ${12 * u}px Manrope, Arial, sans-serif`; x.fillStyle = '#fff'; x.fillText('ASPIRADO', W / 2, H * 0.76); }
     // el muro o el pasto cerca: destello rojo en el borde de ese lado
     if (now - (S.warn || 0) < 150 && Math.floor(now / 120) % 2) { x.fillStyle = 'rgba(255,40,20,.45)'; if (S.lat > 0) x.fillRect(W * 0.94, 0, W * 0.06, H); else x.fillRect(0, 0, W * 0.06, H); }
     gpVolOff(x, W, H, u);
@@ -2500,12 +2543,19 @@
   };
   // La vista del piloto en el video: la pista, y encima el lugar, la velocidad, la vuelta, la cuenta y el freno
   const gpVidDraw = (S, others, hs, color, now, M, V, txt) => {
+    const t0 = performance.now(); gp3dQ = VQ;
     const x = gpVid.x; const W = 640; const H = 360; x.setTransform(VQ, 0, 0, VQ, 0, 0);
     const d3 = gp3dDraw(x, W, H, S, others, hs, color, now, M, V, null, true); if (!d3) gpScene(x, W, H, S, others, hs, color, now, M, V); x.setTransform(VQ, 0, 0, VQ, 0, 0); gpExtras(x, W, H, S, others, hs, color, M, V, d3);
     if (now - S.flash < 350) { x.fillStyle = `rgba(255,60,40,${0.45 * (1 - (now - S.flash) / 350)})`; x.fillRect(0, 0, W, H); }
     x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(0, 0, W, 44); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.font = '900 26px Manrope, Arial, sans-serif';
     x.textAlign = 'left'; x.fillText(txt.pos, 14, 23); x.textAlign = 'right'; x.fillText(txt.lap, W - 14, 23); x.textAlign = 'center'; x.fillText(`${txt.kmh} km/h`, W / 2, 23);
-    if (txt.cd) { x.font = '900 64px Manrope, Arial, sans-serif'; x.lineWidth = 8; x.strokeStyle = 'rgba(0,0,0,.6)'; x.strokeText(txt.cd, W / 2, H * 0.42); x.fillText(txt.cd, W / 2, H * 0.42); }
+    if (txt.cd) { const cy = /^[0-9]+$/.test(txt.cd) ? H * 0.58 : H * 0.42; x.font = '900 64px Manrope, Arial, sans-serif'; x.lineWidth = 8; x.strokeStyle = 'rgba(0,0,0,.6)'; x.strokeText(txt.cd, W / 2, cy); x.fillText(txt.cd, W / 2, cy); } // la cuenta, más abajo: deja ver las luces del pórtico
+    if (txt.espera && !gpTilt.cal) { x.font = '900 26px Manrope, Arial, sans-serif'; x.lineWidth = 6; x.lineJoin = 'round'; x.strokeStyle = 'rgba(0,0,0,.75)'; x.strokeText('Espera el ¡YA!', W / 2, H * 0.73); x.fillStyle = '#ffd84d'; x.fillText('Espera el ¡YA!', W / 2, H * 0.73); x.fillStyle = '#fff'; } // que no invite a la salida en falso (consejo, 21 dic)
+    if (gpTilt.cal) { x.save(); x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(W / 2 - 150, H * 0.73 - 22, 300, 44); x.fillStyle = '#ffd84d'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 26px Manrope, Arial, sans-serif'; x.fillText('Quédate quieto', W / 2, H * 0.73 + 1); x.restore(); } // mientras centra el volante
+    if (txt.falso) { // la salida en falso, grande dentro del video (la marca el servidor)
+      x.save(); x.fillStyle = 'rgba(200,16,24,.92)'; x.fillRect(0, H * 0.3, W, H * 0.3); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.font = '900 44px Manrope, Arial, sans-serif'; x.fillText('SALIDA EN FALSO · 1 s', W / 2, H * 0.41); x.font = '800 19px Manrope, Arial, sans-serif'; x.fillText('Aceleraste antes del ¡YA!: 1 segundo detenido', W / 2, H * 0.52); x.restore();
+    }
     { // los dos pedales en vivo, sin texto (Code 0 por Cote, 20 dic): el freno rojo a la izquierda y el acelerador verde a la derecha, como en la calibración
       const pd = gpPedalIn(); const bw = 120; const bh = 16; const by = H - 30; const bl = W / 2 - bw - 4; const br = W / 2 + 4; // al centro (Cote, 21 dic: «el acelerador al centro de la pantalla»)
       x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(bl - 2, by - 2, bw * 2 + 12, bh + 4);
@@ -2513,7 +2563,7 @@
       x.fillStyle = '#ff3b2f'; x.fillRect(bl + bw * (1 - Math.min(1, Math.max(pd.br || 0, Number(S.br) || 0))), by, bw * Math.min(1, Math.max(pd.br || 0, Number(S.br) || 0)), bh); x.fillStyle = '#2fbf5b'; x.fillRect(br, by, bw * (pd.th || 0), bh);
     }
     if (txt.post) txt.post(x, W, H);
-    gpVidOut(); gpVid.drew = now;
+    gpVidOut(); gpVid.drew = now; gpVidCost(performance.now() - t0);
   };
   // Un auto de Fórmula 3 visto desde atrás (los de adelante en la pista): alerón, ruedas, motor y el color del equipo
   const gpCarBack = (ctx, x, y, w, col) => {
@@ -2540,6 +2590,7 @@
   // celular del piloto y el recuadro «a bordo» de la pantalla grande), y todo el escenario se arma de una vez antes de la
   // largada. Si el celular no tiene WebGL (o falla), queda la vista de antes (gpScene).
   let gp3dEng = null; const gp3dPerf = { t: 0, a: 0, n: 0, lite: false }; let gp3dSt = 0; // 0 sin cargar, 1 cargando, 2 lista, -1 sin 3D
+  let gp3dQ = 0; // la escala de la vista 3D que pide el video del piloto (la de su lienzo, VQ); 0 = la de siempre (1,5)
   const GP_PISTA_M = 1042; // el largo de la vuelta en la vista 3D: 1 unidad = 4,17 m con 250 por vuelta (750 en 3 vueltas), así la velocidad que se ve es la del indicador (GP_KMH 15; consejo, 20 dic: con 625 m se veía al 60 %)
   const gp3dLoad = () => {
     if (gp3dSt) return; gp3dSt = 1;
@@ -2562,20 +2613,15 @@
     // un celular lento (consejo, 20 dic): si dibuja a menos de ~22 cuadros por segundo, sin espejos (ya no pasa a la vista sin 3D)
     const tn = performance.now(); const gap = gp3dPerf.t ? tn - gp3dPerf.t : 0; gp3dPerf.t = tn;
     if (gap > 0 && gap < 250) { gp3dPerf.a = gp3dPerf.a ? gp3dPerf.a * 0.95 + gap * 0.05 : gap; gp3dPerf.n += 1; if (gp3dPerf.n > 90 && gp3dPerf.a > 45) { if (!gp3dPerf.lite) { gp3dPerf.lite = true; gp3dPerf.n = 0; gp3dPerf.a = 0; } } /* lento: sin espejos, pero siempre en 3D (Cote, 20 dic: la vista sin 3D era un fórmula, «no es un autochocador») */ }
-    try { cv = gp3dEng.render(gp3dPerf.lite ? Object.assign({}, S, { sinEspejos: true }) : S, others, hs, color, now, M, V, PISTAS[key] || PISTAS.base, key); } catch (e) { gp3dSt = -1; return false; }
-    if (gp3dPerf.lite && gp3dEng.setQ) gp3dEng.setQ(1); // lento: también a la resolución de antes
+    if (gp3dEng.setQ) gp3dEng.setQ(gp3dQ || (gp3dPerf.lite ? 1 : 1.5)); // en el video, a la escala del video (1280 x 720 o más; 640 x 360 solo en el modo liviano); si no, lento: a la resolución de antes
+    try { cv = gp3dEng.render(Object.assign({}, S, gp3dPerf.lite ? { sinEspejos: true, sinLados: true } : { sinLados: true }), others, hs, color, now, M, V, PISTAS[key] || PISTAS.base, key); } catch (e) { gp3dSt = -1; return false; }
     const q = gp3dEng.q || 1; const k = Math.max(W / 640, H / 360); const dw = 640 * k; const dh = 360 * k;
     ctx.drawImage(cv, 0, 0, 640 * q, 360 * q, (W - dw) / 2, (H - dh) / 2, dw, dh);
     if (espejo) { // el espejo: lo que ve una cámara hacia atrás, dado vuelta como un espejo
-      const mw = Math.min(W * 0.36, 260); const mh = mw / 5; const mx = (W - mw) / 2; const my = Math.max(50, H * 0.17);
-      ctx.save(); ctx.fillStyle = '#0d0e12'; ctx.fillRect(mx - 4, my - 4, mw + 8, mh + 8);
+      // solo el del medio, al 25 % del ancho (consejo, 21 dic: sin los dos de los costados, que repetían lo mismo)
+      const mw = W * 0.25; const mh = mw / 5; const mx = (W - mw) / 2; const my = Math.max(50, H * 0.17);
+      ctx.save(); ctx.fillStyle = '#0d0e12'; ctx.fillRect(mx - 3, my - 3, mw + 6, mh + 6);
       ctx.translate(mx + mw, my); ctx.scale(-1, 1); ctx.drawImage(cv, 0, 360 * q, 320 * q, 64 * q, 0, 0, mw, mh); ctx.restore();
-      // los espejos de los costados (experto en simracing: 90 x 50, 22°, girados 12° hacia afuera), más abajo a cada lado
-      const sw = Math.min(W * 0.15, 130); const sh = sw / 1.8; const sy = H * 0.3;
-      [[gp3dEng.left, W * 0.02], [gp3dEng.right, W * 0.98 - sw]].forEach((m) => {
-        ctx.save(); ctx.fillStyle = '#0d0e12'; ctx.fillRect(m[1] - 3, sy - 3, sw + 6, sh + 6);
-        ctx.translate(m[1] + sw, sy); ctx.scale(-1, 1); ctx.drawImage(cv, m[0][0] * q, m[0][1] * q, m[0][2] * q, m[0][3] * q, 0, 0, sw, sh); ctx.restore();
-      });
     }
     return true;
   };
@@ -2622,7 +2668,7 @@
       if (dz > 0 && (!ahead || dz < ahead.dz)) ahead = { o, dz }; if (dz <= 0 && (!behind || dz > behind.dz)) behind = { o, dz };
       const dl = latOf(o) - S.lat;
       if (Math.abs(dz) < 5 && Math.abs(dl) < 0.75 && Math.abs(dl) > 0.05) { // al lado: la marca en su costado, con su color y su nombre
-        const r = nm(o.horse); const left = dl < 0; const bw = W * 0.2; const bh = 40; const by = H * 0.56; const bx = left ? 8 : W - bw - 8; const t = `${left ? '◀ ' : ''}${r.n}${left ? '' : ' ▶'}`;
+        const r = nm(o.horse); const left = dl < 0; const bw = W * 0.2; const bh = 40; const by = H * 0.44; const bx = left ? 8 : W - bw - 8; const t = `${left ? '◀ ' : ''}${r.n}${left ? '' : ' ▶'}`; // más arriba: no tapa la batería (consejo, 21 dic)
         x.save(); x.globalAlpha = 0.92; x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(bx, by, bw, bh); x.fillStyle = r.c; x.fillRect(left ? bx : bx + bw - 8, by, 8, bh);
         x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'center'; fit(t, bw - 20, 18); x.fillText(t, bx + bw / 2, by + bh / 2 + 1); x.restore();
       }
@@ -2641,12 +2687,12 @@
     const pc = bt.pc && now - bt.pc.at < 1500 ? `P${bt.pc.a} → P${bt.pc.b}` : '';
     const m = bt.msg; if (m && now - m.at > 1900) bt.msg = null;
     if (!bt.msg) {
-      if (pc) { x.save(); x.fillStyle = 'rgba(0,0,0,.7)'; x.fillRect(W / 2 - 80, H * 0.33 - 22, 160, 44); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = '900 28px Manrope, Arial, sans-serif'; x.fillText(pc, W / 2, H * 0.33 + 1); x.restore(); }
+      if (pc) { x.save(); x.fillStyle = 'rgba(0,0,0,.7)'; x.fillRect(W / 2 - 80, H * 0.4 - 22, 160, 44); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = '900 28px Manrope, Arial, sans-serif'; x.fillText(pc, W / 2, H * 0.4 + 1); x.restore(); } // bajo el espejo, sin taparlo (consejo, 21 dic)
       return;
     }
     const age = now - m.at; const pop = age < 180 ? 0.7 + (0.3 * age) / 180 : 1; const fade = age > 1500 ? 1 - (age - 1500) / 400 : 1;
-    x.save(); x.globalAlpha = fade; x.translate(W / 2, H * 0.33); x.scale(pop, pop);
-    const bw = W * 0.62; const bh = 62; x.fillStyle = m.good ? 'rgba(25,150,70,.92)' : 'rgba(200,40,45,.92)'; x.fillRect(-bw / 2, -bh / 2, bw, bh); x.fillStyle = m.c; x.fillRect(-bw / 2, -bh / 2, 10, bh);
+    x.save(); x.globalAlpha = fade; x.translate(W / 2, H * 0.4); x.scale(pop, pop);
+    const bw = W * 0.56; const bh = 62; x.fillStyle = m.good ? 'rgba(25,150,70,.92)' : 'rgba(200,40,45,.92)'; x.fillRect(-bw / 2, -bh / 2, bw, bh); x.fillStyle = m.c; x.fillRect(-bw / 2, -bh / 2, 10, bh);
     x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'center'; fit(m.t, bw - 40, 30); x.fillText(m.t, 0, -6); x.font = '800 17px Manrope, Arial, sans-serif'; x.fillText(pc && (bt.pc.b < bt.pc.a) === m.good ? pc : `Vas ${place}.º`, 0, 20); // «P3 → P2» solo si va con el cartel
     x.restore();
   };
@@ -2828,9 +2874,10 @@
         if (!on && rr) { rr.o.stop(); rr = null; }
       } catch (e) { rr = null; }
     };
+    const pace = gpPacer(() => frame()); // con el video: 30 cuadros parejos (requestAnimationFrame y, de respaldo, setTimeout)
     const frame = () => {
-      if (!alive1) return; cancelAnimationFrame(raf); clearTimeout(tmo);
-      if (gpVid.on && gpFsReal()) tmo = setTimeout(frame, 1000 / 30 - 2); else raf = requestAnimationFrame(frame); // detrás del video la página no recibe requestAnimationFrame
+      if (!alive1) return; cancelAnimationFrame(raf); clearTimeout(tmo); pace.stop();
+      if (gpVid.on && gpFsReal()) pace.arm(); else raf = requestAnimationFrame(frame); // detrás del video la página puede no recibir requestAnimationFrame
       const now = Date.now(); const dt = S.lastT ? Math.min(0.05, (now - S.lastT) / 1000) : 0; S.lastT = now;
       const c = cfg(); const run = pst && pst.run; const M = (pst && pst.meta) || 750; const V = Math.max(1, Math.round(c.vueltas || 3));
       const go = run && snow() >= myStart() && !run.fin;
@@ -2877,13 +2924,15 @@
       set('[data-gpkmh]', String(kmh)); set('[data-gppos]', `P${place}/${nA}`); set('[data-gplap]', run1() ? `Vuelta ${lap}/${V}` : '');
       const ms = myStart() - snow(); set('[data-gpcd]', pst && pst.run && pst.run.fin ? '¡Llegaron!' : ms > 0 ? `${Math.ceil(ms / 1000)}` : now - S.wall < 1200 ? '¡Al muro!' : S.off ? 'Fuera de la pista' : '');
       if (!vfs && fs) gpBattle(bt, ctx, W, H, S, others, hs, now, go, place, GP_PISTA_M / (M / V));
-      if (vfs) { const ms2 = myStart() - snow(); gpVidDraw(S, others, hs, color, now, M, V, { post: (x2, W2, H2) => gpBattle(bt, x2, W2, H2, S, others, hs, now, go, place, GP_PISTA_M / (M / V)), pos: `P${place}/${nA}`, lap: run1() ? `Vuelta ${lap}/${V}` : '', kmh, cd: pst && pst.run && pst.run.fin ? '¡Llegaron!' : ms2 > 0 ? `${Math.ceil(ms2 / 1000)}` : now - S.wall < 1200 ? '¡Al muro!' : S.off ? 'Fuera de la pista' : '' }); }
+      { const ms3 = run1() && !pst.run.fin ? myStart() - snow() : 0; S.luces = ms3 > 0 ? Math.max(0, 5 - Math.floor((ms3 - 1) / 1000)) : 0; } // las 5 luces del pórtico: una por segundo, se apagan en el «¡ya!»
+      gp3dQ = vfs ? VQ : 0;
+      if (vfs) { const ms2 = myStart() - snow(); gpVidDraw(S, others, hs, color, now, M, V, { espera: ms2 > 0 && run1() && !pst.run.fin && !S.fs, falso: S.fs && snow() < myStart() + 1000 && run1() && !pst.run.fin, post: (x2, W2, H2) => gpBattle(bt, x2, W2, H2, S, others, hs, now, go, place, GP_PISTA_M / (M / V)), pos: `P${place}/${nA}`, lap: run1() ? `Vuelta ${lap}/${V}` : '', kmh, cd: pst && pst.run && pst.run.fin ? '¡Llegaron!' : ms2 > 0 ? `${Math.ceil(ms2 / 1000)}` : now - S.wall < 1200 ? '¡Al muro!' : S.off ? 'Fuera de la pista' : '' }); }
       void hsv; void go;
     };
     const run1 = () => !!(pst && pst.run);
     raf = requestAnimationFrame(frame);
     const dog = setInterval(() => { if (Date.now() - S.lastT > 250) frame(); }, 250); // el vigilante
-    return { stop() { alive1 = false; cancelAnimationFrame(raf); clearTimeout(tmo); clearInterval(dog); window.removeEventListener('resize', size); } };
+    return { stop() { alive1 = false; cancelAnimationFrame(raf); clearTimeout(tmo); pace.stop(); clearInterval(dog); window.removeEventListener('resize', size); } };
   };
   // La estrella del público: una batería que llena toda la pantalla (Cote, 19 dic: «el celular completo ser una batería que
   // se va cargando… y cuando llega a lograrlo, sale una estrella grande»; «Del color del equipo»; «es como un generador… si
@@ -3056,6 +3105,7 @@
       // Grand Prix, antes de largar: cada segundo el celular del piloto le dice al servidor si su volante anda (el panel avisa
       // «volante apagado») y lo muestra también aquí, en grande
       { const on1 = st.phase !== 'race' && st.cfg.modo === 'gp' && !!rider && !rider.out;
+        if (on1 && !(st.clas && !st.clas.done)) gp3dLoad(); // la vista 3D se carga al mostrar los pasos del volante: al entrar a pantalla completa ya se ve la cabina (consejo, 21 dic)
         if (on1 && !gpBeat) gpBeat = setInterval(() => { gpRevive(); const ok = gpSteerIn() != null; api('POST', '/api/carrera/drive', { sid, token, th: gpPedalIn().th, sen: ok ? 1 : 0, paso: gpPaso() }).catch(() => {}); gpGuiaSet(document.getElementById('pcarrera')); }, 1000);
         else if (!on1 && gpBeat) { clearInterval(gpBeat); gpBeat = 0; } }
       clearInterval(tapTimer); tapTimer = 0; clearTimeout(fastT); fastT = 0;

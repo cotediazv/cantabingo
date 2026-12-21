@@ -111,7 +111,7 @@
     var hor = add(new T.CylinderGeometry(1300, 1300, 260, 48, 1, true), new T.MeshBasicMaterial({ map: horT, transparent: true, side: T.BackSide, fog: false, depthWrite: false }));
     hor.position.y = 100; hor.updateMatrix();
     // el pasto
-    var grassT = rep(cnv(256, 256, function (x, w, h) { var r1 = rnd(3); x.fillStyle = '#4f7a3a'; x.fillRect(0, 0, w, h); for (var q = 0; q < 2500; q++) { x.fillStyle = r1() > 0.5 ? 'rgba(30,60,20,.25)' : 'rgba(150,190,100,.18)'; x.fillRect(r1() * w, r1() * h, 2, 2); } }));
+    var grassT = rep(cnv(256, 256, function (x, w, h) { var r1 = rnd(3); x.fillStyle = '#3fae3a'; x.fillRect(0, 0, w, h); for (var q = 0; q < 2500; q++) { x.fillStyle = r1() > 0.5 ? 'rgba(20,90,20,.22)' : 'rgba(170,235,110,.20)'; x.fillRect(r1() * w, r1() * h, 2, 2); } })); // verde vivo (Cote, 21 dic: «Me encanta que haya pasto»)
     grassT.repeat.set(220, 220);
     var ground = add(new T.PlaneGeometry(3000, 3000), lam('#ffffff', { map: grassT })); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.06; ground.updateMatrix();
 
@@ -133,7 +133,7 @@
       x.fillStyle = '#f2d23a'; x.fillRect(3, 0, 5, h); x.fillStyle = P.borde; x.fillRect(w - 8, 0, 5, h); // los bordes
       if (P.hoyos) { for (q = 0; q < 6; q++) { x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(r1() * w, r1() * h, 6 + r1() * 6, 4 + r1() * 4, 0, 0, 7); x.fill(); } }
       asphT.needsUpdate = true;
-      var k = kerbC.getContext('2d'); k.fillStyle = P.piano[0]; k.fillRect(0, 0, 8, 64); k.fillStyle = P.piano[1]; k.fillRect(0, 0, 8, 32); kerbT.needsUpdate = true;
+      var k = kerbC.getContext('2d'); k.fillStyle = '#f6f4ee'; k.fillRect(0, 0, 8, 64); k.fillStyle = '#e3141c'; k.fillRect(0, 0, 8, 32); kerbT.needsUpdate = true; // a bordo, siempre rojo y blanco (Cote, 21 dic)
       edgeM.color.set(P.a[1]);
     }
     var edgeM = lam('#383a41');
@@ -148,11 +148,17 @@
     }));
     add(uScale(ribbon(0, N, 1, function () { return [-HW, 0.004]; }, function () { return [WALL - 0.3, 0.004]; }, 2), (WALL - 0.3 + HW) / 2),
       new T.MeshBasicMaterial({ map: detT, transparent: true, blending: T.MultiplyBlending, premultipliedAlpha: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }));
-    // el apron de adentro, gris claro, con 3° de peralte
-    add(ribbon(0, N, 2, function () { return [-HW - APW, 0.01]; }, function () { return [-HW, 0.0]; }, 10), lam('#b6b9be'));
+    // el apron de adentro, con 3° de peralte: una franja de pasto verde vivo (Cote, 21 dic, con la imagen de referencia)
+    var apT = grassT.clone(); apT.needsUpdate = true; apT.repeat.set(1, 1); keep.push(apT);
+    add(uScale(ribbon(0, N, 2, function () { return [-HW - APW, 0.01]; }, function () { return [-HW, 0.0]; }, 6), 1.2), lam('#ffffff', { map: apT }));
     // los pianos de adentro en las curvas
     var runs = []; var on0 = -1; for (i = 0; i <= N; i++) { var cur = i < N && kr[i] > 0.5; if (cur && on0 < 0) on0 = i; if (!cur && on0 >= 0) { runs.push([on0, i - 1]); on0 = -1; } }
     var kerbM = lam('#ffffff', { map: kerbT, polygonOffset: true, polygonOffsetFactor: -2 });
+    // la barrera de neumáticos apilados en las curvas, al borde de la franja de pasto (imagen de referencia, 21 dic): una pila
+    // de 3 cada 0,9 m, todas en una sola geometría
+    { var tyL = []; var tyG = new T.CylinderGeometry(0.42, 0.42, 0.95, 10, 1, true); var accT = 0; var pvT = null;
+      for (i = 0; i < N; i++) { if (kr[i] <= 0.5) { pvT = null; continue; } var tq = at(i, -HW - APW + 0.6, 0); var tx = tq.x; var ty = tq.y; var tz = tq.z; if (pvT) accT += Math.hypot(tx - pvT[0], tz - pvT[1]); pvT = [tx, tz]; if (accT >= 0.9) { accT = 0; tyL.push(tyG.clone().translate(tx, ty + 0.47, tz)); } }
+      tyG.dispose(); if (tyL.length) add(mergeAll(tyL), lam('#16171b')); }
     runs.forEach(function (r) { add(ribbon(r[0], r[1], 1, function () { return [-HW - 1.2, 0.03]; }, function () { return [-HW + 0.1, 0.03]; }, 6), kerbM); }); // 3 m por color
     var inner = []; for (i = 0; i < N; i += 6) { var pi0 = at(i, -HW - APW - 22, 0); inner.push(new T.Vector2(pi0.x, -pi0.z)); }
     var inG = new T.ShapeGeometry(new T.Shape(inner)); var inM = add(inG, lam('#43307a')); inM.rotation.x = -Math.PI / 2; inM.position.y = 0.01; inM.updateMatrix();
@@ -164,6 +170,16 @@
     [-HW - 1.5, WALL + 1.2].forEach(function (off) { var pp = at(0, off, 0); var pole = add(new T.BoxGeometry(0.5, 9, 0.5), poleM); pole.position.set(pp.x, pp.y + 4.5, pp.z); pole.updateMatrix(); });
     var gA = at(0, -HW - 1.5, 0); var gAx = gA.x; var gAz = gA.z; var gB = at(0, WALL + 1.2, 0); var span = Math.hypot(gB.x - gAx, gB.z - gAz);
     var beam = add(new T.BoxGeometry(span, 1.6, 0.6), lam('#ffffff', { map: chkT })); beam.position.set((gAx + gB.x) / 2, 8.4, (gAz + gB.z) / 2); beam.rotation.y = -Math.atan2(gB.z - gAz, gB.x - gAx); beam.updateMatrix();
+    // las 5 luces rojas de la largada (consejo, 21 dic): un panel negro colgado del pórtico, sobre el medio de la pista; se
+    // encienden una por segundo y se apagan juntas en el «¡ya!» (S.luces = cuántas van encendidas, lo da carrera-ui.js)
+    var luzOff = new T.MeshBasicMaterial({ color: 0x2a0606 }); var luzOn = new T.MeshBasicMaterial({ color: 0xff2a1a }); keep.push(luzOff, luzOn);
+    var lzG = new T.Group(); var lc = at(0, 0, 0); lzG.position.set(lc.x, 6.1, lc.z); lzG.rotation.y = beam.rotation.y; scene.add(lzG);
+    var lzP = new T.Mesh(new T.BoxGeometry(8, 2, 0.4), lam('#121318')); lzG.add(lzP); keep.push(lzP.geometry);
+    var lzH = new T.Mesh(new T.BoxGeometry(0.3, 1.6, 0.3), poleM); lzH.position.set(0, 1.6, 0); lzG.add(lzH); keep.push(lzH.geometry); // la barra que lo cuelga del pórtico
+    var lzS = new T.SphereGeometry(0.62, 16, 10); keep.push(lzS); var luces = [];
+    for (i = 0; i < 5; i++) { var lz = new T.Mesh(lzS, luzOff); lz.position.set((i - 2) * 1.5, 0, 0); lzG.add(lz); luces.push(lz); }
+    luces[0].material = luzOn; var lucesN = -1; // encendida al compilar: el material ya queda listo antes de la largada
+    function setLuces(n) { n = Math.max(0, Math.min(5, n || 0)); if (n === lucesN) return; lucesN = n; for (var q = 0; q < 5; q++) luces[q].material = q < n ? luzOn : luzOff; }
     // la calle de boxes en la recta de la meta: pared de 1 m, su asfalto y conos a la entrada y a la salida
     var PIT = -HW - APW - 2; var pA = Math.round(0.905 * N); var pB = Math.round(0.095 * N) + N;
     add(ribbon(pA, pB, 2, function () { return [PIT, 1]; }, function () { return [PIT, 0]; }, 6), lam('#d9d6cf', { side: T.DoubleSide }));
@@ -176,8 +192,8 @@
     add(mergeAll(coneL), lam('#ff6a1a'));
 
     // ---- el muro SAFER, la reja y las tribunas con gente ----
-    var wallT = rep(cnv(64, 64, function (x) { x.fillStyle = '#eef0f3'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#2f5fb8'; x.fillRect(0, 40, 64, 7); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(62, 0, 2, 64); }));
-    var wg = ribbon(0, N, 1, function () { return [WALL, 1.15]; }, function () { return [WALL, 0]; }, 6); // una junta cada 6 m var wu = wg.attributes.uv; for (i = 0; i < wu.count; i++) { var vv = wu.getY(i); wu.setXY(i, vv, i % 2 ? 0 : 1); }
+    var wallT = rep(cnv(64, 64, function (x) { x.fillStyle = '#f2f2f4'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#d9161e'; x.fillRect(0, 0, 32, 64); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(62, 0, 2, 64); x.fillRect(30, 0, 2, 64); })); // el muro bajo rojo y blanco, bloques de 3 m (imagen de referencia, 21 dic)
+    var wg = ribbon(0, N, 1, function () { return [WALL, 1.15]; }, function () { return [WALL, 0]; }, 6); var wu = wg.attributes.uv; for (i = 0; i < wu.count; i++) { var vv = wu.getY(i); wu.setXY(i, vv, i % 2 ? 0 : 1); } // una junta cada 6 m (antes el comentario se comía este código)
     add(wg, lam('#ffffff', { map: wallT, side: T.DoubleSide }));
     add(ribbon(0, N, 2, function () { return [WALL, 1.15]; }, function () { return [WALL + 0.9, 1.15]; }, 4), lam('#c8ccd2'));
     var fenceT = rep(cnv(256, 64, function (x) { var r1 = rnd(9); x.clearRect(0, 0, 256, 64); x.strokeStyle = 'rgba(40,44,52,.45)'; x.lineWidth = 1.5; x.beginPath(); for (var q = -64; q < 320; q += 10 + r1() * 8) { x.moveTo(q, 0); x.lineTo(q + 64, 64); x.moveTo(q, 64); x.lineTo(q + 64, 0); } x.stroke(); x.fillStyle = '#3a3d47'; x.fillRect(0, 0, 256, 3); })); // la malla, irregular, cada 6 m
@@ -197,14 +213,14 @@
         var cl = []; for (var q = 0; q < pnl.attributes.position.count; q++) cl.push(pc[0], pc[1], pc[2]); pnl.setAttribute('color', new T.Float32BufferAttribute(cl, 3)); panL.push(pnl);
       }
     }
-    add(mergeAll(postL), poleM); add(mergeAll(panL, true), lam('#ffffff', { vertexColors: true }));
+    add(mergeAll(postL), poleM); add(mergeAll(panL, true), new T.MeshBasicMaterial({ vertexColors: true })); // los letreros LED: con luz propia (imagen de referencia, 21 dic)
     var mm = new T.Matrix4();
 
     // las tribunas: secciones a lo largo de todo el óvalo, más altas en la recta de la meta
     var ST0 = WALL + 4; var DEP = 0.85; var RISE = 0.5; var r2 = rnd(5);
     var seatCols = [[0.18, 0.32, 0.72], [0.75, 0.16, 0.2], [0.45, 0.31, 0.78], [0.2, 0.22, 0.26]];
     var people = []; // [x, y, z, rotY]
-    var standG = []; // todas las tribunas en una sola geometría (pocas llamadas a la tarjeta de video)
+    var focoL = []; var hazL = []; var standG = []; // todas las tribunas en una sola geometría (pocas llamadas a la tarjeta de video)
     var sec = 0;
     for (var f0 = 0.004; f0 < 0.99; f0 += 0.062) {
       var a1 = Math.round(f0 * N); var a2 = Math.min(N - 1, Math.round((f0 + 0.055) * N)); var fm = (a1 + a2) / 2 / N;
@@ -229,9 +245,21 @@
           while (acc > 0.8) { acc -= 0.8; if (r2() < 0.86) { var kk = ii2 % N; people.push(qx + (r2() - 0.5) * 0.2, q0.y + 1.6 + (r + 1) * RISE, qz, Math.atan2(HZ[kk], -HX[kk])); } }
         }
       }
+      { // los focos rojos bajo el borde del techo, cada ~6 m, y cada 4 uno con su haz que baja hasta la reja (sin teñir los autos) (Cote, 21 dic: «tribuna con focos rojos»)
+        var acc3 = 3; var pv3 = null; var nF = 0;
+        for (var ii3 = a1; ii3 <= a2; ii3++) {
+          var f3 = at(ii3, back - 8.6, 0); var fx3 = f3.x; var fz3 = f3.z; var fy3 = f3.y + 1.6 + topY + 2.5; if (pv3) acc3 += Math.hypot(fx3 - pv3[0], fz3 - pv3[1]); pv3 = [fx3, fz3];
+          if (acc3 < 6) continue; acc3 = 0; focoL.push(new T.BoxGeometry(0.8, 0.5, 0.8).translate(fx3, fy3, fz3));
+          if (nF++ % 4) continue; var g3 = at(ii3, WALL + 2.5, 0); var dx3 = g3.x - fx3; var dy3 = g3.y - fy3; var dz3 = g3.z - fz3; var L3 = Math.hypot(dx3, dy3, dz3);
+          var hz = new T.ConeGeometry(2.2, L3, 12, 1, true).translate(0, -L3 / 2, 0); hz.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, -1, 0), new T.Vector3(dx3 / L3, dy3 / L3, dz3 / L3)));
+          hazL.push(hz.translate(fx3, fy3, fz3));
+        }
+      }
       sec++;
     }
     add(mergeAll(standG, true), lam('#ffffff', { vertexColors: true, side: T.DoubleSide }));
+    add(mergeAll(focoL), new T.MeshBasicMaterial({ color: '#ff2418' })); // una sola llamada a la tarjeta de video
+    if (hazL.length) { var hazM = add(mergeAll(hazL), new T.MeshBasicMaterial({ color: '#ff1a10', transparent: true, opacity: 0.09, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); hazM.layers.set(2); }
     // la gente: un cuerpo y una cabeza en dos rectángulos, de cara a la pista, y algunos saltan
     var pg = new T.BufferGeometry();
     pg.setAttribute('position', new T.Float32BufferAttribute([-0.24, 0, 0, 0.24, 0, 0, 0.24, 0.62, 0, -0.24, 0.62, 0, -0.12, 0.64, 0, 0.12, 0.64, 0, 0.12, 0.9, 0, -0.12, 0.9, 0], 3));
@@ -311,6 +339,7 @@
     // con el mismo color. En el propio, el piloto (casco y hombros) y el parabrisas no se ven desde la cabina (solo con la
     // cámara de atrás): desde adentro se ve el borde redondeado de goma negra y el capot del color del equipo.
     var AUTO = window.GPAuto3D || null; var AUTO_K = 0.6;
+    var hsl0 = {}; function pura(c) { c.getHSL(hsl0); return hsl0.s > 0.35 && hsl0.l > 0.15 && hsl0.l < 0.85; } // un color de equipo (no negro, gris ni blanco)
     function autoModel(col, own) {
       var m = AUTO.crear(T, col); m.rotation.y = Math.PI / 2; m.scale.setScalar(AUTO_K); var conv = [];
       m.traverse(function (o) {
@@ -318,7 +347,8 @@
         for (var q = 0; q < conv.length; q++) if (conv[q][0] === mt) nm = conv[q][1];
         if (!nm) {
           nm = new T.MeshPhongMaterial({ color: mt.color ? mt.color.clone() : 0xffffff, shininess: mt.roughness != null && mt.roughness < 0.25 ? 80 : 25, specular: 0x333333, transparent: !!mt.transparent, opacity: mt.opacity != null ? mt.opacity : 1 });
-          if (mt.emissive) { nm.emissive = mt.emissive.clone(); nm.emissiveIntensity = mt.emissiveIntensity || 1; }
+          if (mt.emissive && mt.emissive.getHex()) { nm.emissive = mt.emissive.clone(); nm.emissiveIntensity = mt.emissiveIntensity || 1; }
+          else if (mt.color && pura(mt.color)) { nm.emissive = mt.color.clone(); nm.emissiveIntensity = 0.42; nm.specular.setHex(0x161616); } // la pintura del equipo con su color puro y saturado (Cote, 21 dic: «un rojo más potente, más rojo»): la luz azulada del cielo y el brillo blanco la apagaban
           conv.push([mt, nm]); keep.push(nm);
         }
         var piloto = o.parent !== m || mt.transparent || mt.roughness === 0.55; // el casco (va en su grupo), el parabrisas y los hombros
@@ -416,14 +446,16 @@
           c.g.visible = true; setCol(c, h ? h.color : '#cccccc'); place(c, q.d / lapU, nx, yaw, 0);
         });
         for (var u = used; u < rivals.length; u++) rivals[u].g.visible = false;
-        crowdM.uniforms.uT.value = (now % 100000) / 1000;
+        crowdM.uniforms.uT.value = (now % 100000) / 1000; setLuces(S.luces);
         scene.updateMatrixWorld();
         R.setScissorTest(true);
         R.setViewport(0, MH, GW, GH); R.setScissor(0, MH, GW, GH); R.render(scene, cam);
         if (S.cam !== 'atras' && !S.sinEspejos) {
           R.setViewport(0, 0, MW, MH); R.setScissor(0, 0, MW, MH); R.render(scene, mcam);
-          R.setViewport(MW, 0, SW, SH); R.setScissor(MW, 0, SW, SH); R.render(scene, lcam);
-          R.setViewport(MW + SW, 0, SW, SH); R.setScissor(MW + SW, 0, SW, SH); R.render(scene, rcam);
+          if (!S.sinLados) { // los espejos de los costados: el celular del piloto ya no los usa (consejo, 21 dic)
+            R.setViewport(MW, 0, SW, SH); R.setScissor(MW, 0, SW, SH); R.render(scene, lcam);
+            R.setViewport(MW + SW, 0, SW, SH); R.setScissor(MW + SW, 0, SW, SH); R.render(scene, rcam);
+          }
         }
         R.setScissorTest(false);
         return cv;
