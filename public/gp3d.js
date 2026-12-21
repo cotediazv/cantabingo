@@ -346,7 +346,7 @@
         if (!o.isMesh) return; var mt = o.material; var nm = null;
         for (var q = 0; q < conv.length; q++) if (conv[q][0] === mt) nm = conv[q][1];
         if (!nm) {
-          nm = new T.MeshPhongMaterial({ color: mt.color ? mt.color.clone() : 0xffffff, shininess: mt.roughness != null && mt.roughness < 0.25 ? 80 : 25, specular: 0x333333, transparent: !!mt.transparent, opacity: mt.opacity != null ? mt.opacity : 1 });
+          nm = new T.MeshPhongMaterial({ color: mt.color ? mt.color.clone() : 0xffffff, shininess: mt.roughness != null && mt.roughness < 0.25 ? 80 : 25, specular: 0x333333, transparent: !!mt.transparent, opacity: mt.opacity != null ? mt.opacity : 1, map: mt.map || null }); // con su textura (la placa «KRB» del conejo)
           if (mt.emissive && mt.emissive.getHex()) { nm.emissive = mt.emissive.clone(); nm.emissiveIntensity = mt.emissiveIntensity || 1; }
           else if (mt.color && pura(mt.color)) { nm.emissive = mt.color.clone(); nm.emissiveIntensity = 0.42; nm.specular.setHex(0x161616); } // la pintura del equipo con su color puro y saturado (Cote, 21 dic: «un rojo más potente, más rojo»): la luz azulada del cielo y el brillo blanco la apagaban
           conv.push([mt, nm]); keep.push(nm);

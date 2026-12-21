@@ -37,6 +37,70 @@
   function puro(T, hex) { var c = new T.Color(hex); var hsl = {}; c.getHSL(hsl); c.setHSL(hsl.h, 1, Math.max(0.45, Math.min(0.52, hsl.l))); return '#' + c.getHexString(); }
   function aclarar(T, hex, k) { var c = new T.Color(hex); var hsl = {}; c.getHSL(hsl); c.setHSL(hsl.h, Math.min(1, hsl.s * 1.05), Math.min(0.92, hsl.l + k)); return c; }
 
+  // El conejo oficial del Grand Prix (aprobado por Cote, 21 dic, con la imagen de referencia): un robotito ROJO, siempre rojo
+  // (el color del equipo va en el auto). Casco rojo brillante con dos orejas largas rojas (por dentro blanco rosado), la cara
+  // una pantalla negra brillante con dos ojos cian encendidos (#3ff0ff) y una sonrisa cian, audífonos gris oscuro a los lados,
+  // traje blanco con hombros y guantes rojos y en el pecho una placa blanca con «KRB» rojo. Va en su propio grupo (`piloto`):
+  // en la vista a bordo el del propio auto no se ve desde la cabina (gp3d.js).
+  var CONEJO_ROJO = '#f2121b'; var CONEJO_OJO = '#3ff0ff';
+  var logoTex = null;
+  function logoKRB(T) {
+    if (logoTex || typeof document === 'undefined') return logoTex;
+    var cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; var x = cv.getContext('2d');
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, 256, 160);
+    x.strokeStyle = CONEJO_ROJO; x.lineWidth = 10; x.strokeRect(9, 9, 238, 142);
+    x.fillStyle = CONEJO_ROJO; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = '900 92px Arial, Helvetica, sans-serif'; x.fillText('KRB', 128, 70);
+    x.font = '800 36px Arial, Helvetica, sans-serif'; x.fillText('STAGE', 128, 126);
+    logoTex = new T.CanvasTexture(cv); logoTex.anisotropy = 4;
+    return logoTex;
+  }
+  function conejo(T) {
+    var p = new T.Group(); p.name = 'piloto';
+    var rojo = new T.MeshPhysicalMaterial({ color: new T.Color(CONEJO_ROJO), metalness: 0.12, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 0.6 });
+    var blanco = new T.MeshPhysicalMaterial({ color: 0xf4f5f8, metalness: 0.05, roughness: 0.35, clearcoat: 0.5, envMapIntensity: 0.5 });
+    var gris = new T.MeshPhysicalMaterial({ color: 0x34373f, metalness: 0.55, roughness: 0.3, clearcoat: 0.6 });
+    var grisClaro = new T.MeshStandardMaterial({ color: 0x8b909a, metalness: 0.8, roughness: 0.25 });
+    var visor = new T.MeshPhysicalMaterial({ color: 0x040507, metalness: 0.35, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6 });
+    var luz = new T.MeshStandardMaterial({ color: new T.Color(CONEJO_OJO), emissive: new T.Color(CONEJO_OJO), emissiveIntensity: 2.2, roughness: 0.3 });
+    var orejaIn = new T.MeshStandardMaterial({ color: '#ffe1e8', metalness: 0.05, roughness: 0.45 });
+    function pon(m, x, y, z) { m.position.set(x || 0, y || 0, z || 0); p.add(m); return m; }
+    // cuerpo: traje blanco, cuello gris, hombros y guantes rojos, brazos hacia el borde de la cabina
+    var torso = pon(new T.Mesh(new T.CapsuleGeometry(0.22, 0.26, 8, 20), blanco), -0.42, 1.52, 0); torso.scale.set(0.85, 1, 1.3);
+    pon(new T.Mesh(new T.CylinderGeometry(0.1, 0.12, 0.14, 20), gris), -0.4, 1.9, 0);
+    [-1, 1].forEach(function (sd) {
+      pon(new T.Mesh(new T.SphereGeometry(0.125, 24, 16), rojo), -0.42, 1.7, sd * 0.29);
+      var br = pon(new T.Mesh(new T.CapsuleGeometry(0.065, 0.42, 6, 12), blanco), -0.2, 1.6, sd * 0.31); br.rotation.z = -1.92;
+      pon(new T.Mesh(new T.SphereGeometry(0.085, 20, 14), rojo), 0.03, 1.51, sd * 0.31);
+    });
+    var tex = logoKRB(T);
+    var placa = pon(new T.Mesh(new T.PlaneGeometry(0.24, 0.15), new T.MeshStandardMaterial({ color: 0xffffff, map: tex, roughness: 0.4 })), -0.225, 1.64, 0);
+    placa.rotation.y = Math.PI / 2; placa.rotation.x = -0.12; placa.name = 'logo';
+    // cabeza: casco rojo con la pantalla negra, ojos y sonrisa cian y los audífonos
+    var hc = new T.Group(); hc.position.set(-0.38, 2.12, 0); hc.name = 'cabeza'; p.add(hc);
+    hc.add(new T.Mesh(new T.SphereGeometry(0.34, 48, 32), rojo));
+    var vis = new T.Mesh(new T.SphereGeometry(0.347, 48, 24, -Math.PI / 3.4, Math.PI / 1.7, Math.PI * 0.3, Math.PI * 0.4), visor); vis.rotation.y = Math.PI; hc.add(vis);
+    [-1, 1].forEach(function (sd) {
+      var az = sd * 0.3; var el = 0.12; var r = 0.345;
+      var ojo = new T.Mesh(new T.SphereGeometry(0.05, 16, 12), luz); ojo.scale.set(0.5, 1.3, 1);
+      ojo.position.set(r * Math.cos(el) * Math.cos(az), r * Math.sin(el), r * Math.cos(el) * Math.sin(az)); ojo.rotation.y = -az; ojo.name = 'ojo'; hc.add(ojo);
+      var au = new T.Mesh(new T.CylinderGeometry(0.125, 0.125, 0.1, 28), gris); au.rotation.x = Math.PI / 2; au.position.set(-0.01, -0.02, sd * 0.32); hc.add(au);
+      var ai = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 0.03, 24), grisClaro); ai.rotation.x = Math.PI / 2; ai.position.set(-0.01, -0.02, sd * 0.375); hc.add(ai);
+    });
+    var sg = new T.Group(); sg.position.set(0.336, -0.03, 0); sg.rotation.y = Math.PI / 2; hc.add(sg);
+    var son = new T.Mesh(new T.TorusGeometry(0.085, 0.014, 8, 28, Math.PI * 0.55), luz); son.rotation.z = -Math.PI / 2 - Math.PI * 0.275; son.name = 'sonrisa'; sg.add(son);
+    // orejas largas rojas, por dentro blanco rosado, mirando hacia adelante
+    [-1, 1].forEach(function (sd) {
+      var ear = new T.Group();
+      var e1 = new T.Mesh(new T.CapsuleGeometry(0.085, 0.5, 8, 18), rojo); e1.position.y = 0.33; e1.scale.set(0.6, 1, 1); ear.add(e1);
+      var e2 = new T.Mesh(new T.CapsuleGeometry(0.05, 0.38, 6, 14), orejaIn); e2.position.set(0.034, 0.34, 0); e2.scale.set(0.45, 1, 1); ear.add(e2);
+      ear.add(new T.Mesh(new T.CylinderGeometry(0.07, 0.08, 0.1, 18), gris));
+      ear.position.set(-0.02, 0.26, sd * 0.14); ear.rotation.x = sd * 0.2; ear.rotation.z = -0.08; ear.name = 'oreja'; hc.add(ear);
+    });
+    p.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+    return p;
+  }
+
   function crear(T, colorHex) {
     var color = puro(T, colorHex || COLORES.rojo);
     var g = new T.Group(); g.name = 'gp-auto';
@@ -47,9 +111,6 @@
     var carbono = new T.MeshPhysicalMaterial({ color: 0x15161b, metalness: 0.6, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.15 });
     var cromo = new T.MeshStandardMaterial({ color: 0x7d838c, metalness: 1, roughness: 0.22 });
     var interior = new T.MeshStandardMaterial({ color: 0x101116, metalness: 0.2, roughness: 0.7 });
-    var traje = new T.MeshPhysicalMaterial({ color: 0x17181f, metalness: 0.1, roughness: 0.55, clearcoat: 0.3 });
-    var casco = new T.MeshPhysicalMaterial({ color: new T.Color(0xf6f7fa), metalness: 0.1, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.02 });
-    var visor = new T.MeshPhysicalMaterial({ color: 0x0d1420, metalness: 0.9, roughness: 0.05, clearcoat: 1, envMapIntensity: 2 });
     var foco = new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff3d6, emissiveIntensity: 2.2, roughness: 0.2 });
     var stop = new T.MeshStandardMaterial({ color: 0xff2a3a, emissive: 0xff1030, emissiveIntensity: 1.8, roughness: 0.3 });
 
@@ -86,23 +147,8 @@
     var pb = new T.Mesh(new T.SphereGeometry(0.62, 32, 12, -Math.PI / 2.6, Math.PI / 1.3, 0, Math.PI / 2.4), vidrio);
     pb.scale.set(0.75, 0.62, 1.1); pb.rotation.y = 0; add(pb, 0.28, 1.3, 0);
 
-    // 6) Piloto: hombros y casco brillante del color del equipo con franja blanca de visera
-    var torso = new T.Mesh(new T.CapsuleGeometry(0.26, 0.42, 8, 20), traje); torso.rotation.x = Math.PI / 2; add(torso, -0.42, 1.38, 0);
-    var hc = new T.Group(); hc.position.set(-0.36, 1.78, 0); g.add(hc);
-    var cascoM = new T.MeshPhysicalMaterial({ color: new T.Color(color), metalness: 0.15, roughness: 0.18, clearcoat: 0.7, clearcoatRoughness: 0.05, envMapIntensity: 0.6 });
-    var cab = new T.Mesh(new T.SphereGeometry(0.33, 48, 32), cascoM); cab.castShadow = true; hc.add(cab);
-        var vis = new T.Mesh(new T.SphereGeometry(0.338, 40, 20, -Math.PI / 3.2, Math.PI / 1.6, Math.PI / 2.9, Math.PI / 4.6), visor); vis.rotation.y = Math.PI; hc.add(vis); // el visor mira hacia adelante (Cote, 21 dic: «la visera del casco mira hacia atrás»)
-    // Piloto conejo medio robótico (aprobado por Cote, 21 dic: «Esta es»): el mismo casco con visor y dos orejas metálicas del
-    // color del equipo, con su articulación cromada
-    var orejaM = new T.MeshPhysicalMaterial({ color: new T.Color(color), metalness: 0.2, roughness: 0.25, clearcoat: 0.6 });
-    var orejaIn = new T.MeshStandardMaterial({ color: '#e8e8ee', metalness: 0.9, roughness: 0.2 });
-    [-1, 1].forEach(function (sd) {
-      var ear = new T.Group();
-      var e1 = new T.Mesh(new T.CapsuleGeometry(0.075, 0.42, 8, 16), orejaM); e1.position.y = 0.3; ear.add(e1);
-      var e2 = new T.Mesh(new T.CapsuleGeometry(0.04, 0.32, 6, 12), orejaIn); e2.position.set(0.05, 0.3, 0); ear.add(e2);
-      ear.add(new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 0.08, 16), orejaIn));
-      ear.position.set(0, 0.25, sd * 0.15); ear.rotation.x = sd * 0.28; ear.rotation.z = -0.15; ear.name = 'oreja'; hc.add(ear);
-    });
+    // 6) Piloto: el conejo oficial del Grand Prix (conejo(), más abajo), igual en todos los autos
+    var pil = conejo(T); g.add(pil);
 
     // 7) Alerón trasero: dos soportes y un ala con placas laterales
     [-0.55, 0.55].forEach(function (z) { add(new T.Mesh(new T.BoxGeometry(0.1, 0.5, 0.07), carbono), -1.6, 1.32, z); });

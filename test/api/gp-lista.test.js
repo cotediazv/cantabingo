@@ -568,3 +568,20 @@ test('Autos al máximo de saturación y el borde de la pista del Grand Prix (21 
   assert.match(ui, /'#e3121c', \[lw \* 0\.9, lw \* 0\.9\]\);/, 'el muro rojo y blanco');
   assert.match(ui, /const mcols = g\.gp \? 3 : 2;/, 'la meta a cuadros más ancha');
 });
+
+// Cote (21 dic) aprobó el conejo oficial del Grand Prix (imagen de referencia): robotito rojo, cara de pantalla negra con ojos
+// y sonrisa cian, audífonos gris oscuro, traje blanco con hombros y guantes rojos y la placa «KRB» en el pecho. Siempre rojo:
+// el color del equipo queda en el auto.
+test('El conejo oficial del Grand Prix: rojo, pantalla negra, ojos y sonrisa cian, placa KRB (21 dic)', () => {
+  const a3 = fs.readFileSync(path.join(__dirname, '../../public/gp-auto3d.js'), 'utf8');
+  const g3 = fs.readFileSync(path.join(__dirname, '../../public/gp3d.js'), 'utf8');
+  assert.match(a3, /var CONEJO_ROJO = '#f2121b'; var CONEJO_OJO = '#3ff0ff';/, 'rojo fijo y ojos cian');
+  assert.match(a3, /var pil = conejo\(T\); g\.add\(pil\);/, 'el mismo conejo en todos los autos');
+  assert.doesNotMatch(a3, /cascoM|orejaM/, 'sin casco ni orejas del color del equipo');
+  assert.match(a3, /emissive: new T\.Color\(CONEJO_OJO\), emissiveIntensity: 2\.2/, 'ojos y sonrisa encendidos');
+  assert.match(a3, /x\.fillText\('KRB', 128, 70\);/, 'la placa KRB en el pecho');
+  assert.match(a3, /p\.name = 'piloto';/, 'el conejo en su grupo: el del propio auto no se ve desde la cabina');
+  assert.match(g3, /var piloto = o\.parent !== m \|\|/, 'la vista a bordo esconde el piloto del propio auto');
+  assert.match(g3, /map: mt\.map \|\| null \}\);/, 'la vista a bordo conserva la placa KRB');
+  for (const c of ['rojo', 'celeste', 'verde', 'amarillo', 'morado']) for (const v of ['hoja', 'lado', 'frente', 'heroe']) assert.ok(fs.statSync(path.join(__dirname, `../../public/img/gp-auto-${c}-${v}.png`)).size > 5000, `${c} ${v}`);
+});

@@ -2,9 +2,16 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Grand Prix: el conejo oficial (21 dic, aprobado por Cote con la imagen de referencia)
+
+El piloto de todos los autos es el conejo oficial del Grand Prix, un robotito **siempre rojo** (el color del equipo queda en el auto, que no cambia): casco rojo brillante con dos orejas largas rojas (por dentro blanco rosado), la cara una pantalla negra brillante con dos ojos cian encendidos (#3ff0ff) y una sonrisa cian, audífonos gris oscuro a los lados, traje blanco con hombros y guantes rojos y, en el pecho, una placa blanca con «KRB» y «STAGE» en rojo (textura dibujada en un canvas).
+- Está en `conejo()` de `public/gp-auto3d.js` (lo arma `GPAuto3D.crear`), en su propio grupo `piloto`: en la vista a bordo (`gp3d.js`) el del propio auto no se ve desde la cabina; los rivales y la cámara de atrás lo muestran. La vista a bordo conserva la textura de la placa (`map`).
+- Va un poco más alto que el piloto anterior para que se vean el traje blanco y la placa sobre el parabrisas.
+- Las imágenes de la tele, el GC y el celular (`public/img/gp-auto-<color>-{hoja,lado,frente,heroe}.png`) se regeneraron con `scripts/gp-autos/` (`gen.js` + `fin.py`). Prueba en `test/api/gp-lista.test.js`.
+
 ## Grand Prix: los autos de la tele, el GC y el celular (21 dic, punto 31 de Cote: «parecen fantasmas de Pac-Man»)
 
-Decisión del consejo (sim racing + diseñador). Todos salen del modelo 3D aprobado (`GPAuto3D.crear`), dibujados con `scripts/gp-autos/` (`gen.js` + `fin.py`), con las orejas del conejo hacia atrás, el asiento del color del auto (sin el hueco negro que parecía cara) y las ruedas gris #2a2a2a con el costado más claro.
+Decisión del consejo (sim racing + diseñador). Todos salen del modelo 3D aprobado (`GPAuto3D.crear`), dibujados con `scripts/gp-autos/` (`gen.js` + `fin.py`), con el conejo oficial (orejas hacia atrás), el asiento del color del auto (sin el hueco negro que parecía cara) y las ruedas gris #2a2a2a con el costado más claro.
 - **En la pista** (`public/img/gp-auto-<color>-hoja.png`): cámara inclinada a 57° (no cenital) y 32 rumbos, 8 x 4 cuadros de 160 px. El auto no se gira: se elige el cuadro según hacia dónde va (`carShapeGP`), como Micro Machines. Borde claro del color del equipo, sombra de contacto corta y el auto centrado en su cuadro. Para la pista va un 28 % más angosto (el casco sigue redondo): 60 px de largo y ~32 de ancho en la tele de 720 de alto (`GP_LW = 2,5` veces `wpx`; crece con la pista). Sin las rayas de «viento» del aspirado.
 - **Tabla de resultados** (`gp-rcar`): `-lado.png`, en tres cuartos mirando al borde izquierdo de la tele.
 - **Podio de la tele** (`gp-pcar`) y **del GC** (`gp-gcar`): `-frente.png`, de frente como el afiche; 25vh el 1.º (180 px a 720) y 19,4vh el 2.º y el 3.º, cada uno parado sobre su escalón. En la final de la tele, la tabla corrida a la derecha para no tapar el logo. En el GC, el auto del ganador va dentro de su ventana, sobre su GC (la ventana ya no se ve vacía), y la columna del ganador queda encima de las demás para que el resto se oscurezca parejo. En el resultado de cada carrera el GC sigue por asiento (cada GC sobre su piloto); en la final, 2-1-3.
