@@ -561,7 +561,10 @@
   // Movimiento parejo (Cote: «que avancen fluidamente… no a caballazos»): el servidor manda dónde va cada auto y a qué
   // velocidad; entre una lectura y la siguiente el auto sigue a esa velocidad y corrige de a poco la diferencia, sin
   // saltos ni retrocesos. Se dibuja a la velocidad de la pantalla mientras corren; fuera de la carrera, una vez y queda quieto.
+  // la pista se ve también los 7 s después de la clasificación: los autos llegan a la grilla (Cote, 20 dic)
+  const gpNoPista = (st) => st.pista === false && !(st.clas && st.clas.done && st.clas.fin && snow() - st.clas.fin < 7000);
   const hippodrome = (host, mode, onGeo) => {
+    let gpClasSeen = ''; // la clasificación que se vio corriendo (para animar la llegada a la grilla al terminar)
     host.insertAdjacentHTML('afterbegin', '<canvas class="cr-bg"></canvas><canvas class="cr-fx"></canvas>');
     const bg = host.querySelector('.cr-bg'); const fx = host.querySelector('.cr-fx');
     const bctx = bg.getContext('2d'); const fctx = fx.getContext('2d');
@@ -602,8 +605,23 @@
       if (t - lastFrame < (window.obsstudio || /tablero-v|vertical/.test(location.hash) ? 24 : 12)) { raf = requestAnimationFrame(frame); return; } // 30 cuadros solo en OBS y en la pantalla de pie; el tablero y el celular, hasta 60 (Cote por Duet, 20 dic: «el juego se ve trabado»; consejo: un celular de 120 Hz no gasta el doble): a 30 cuadros (lo que transmite OBS; Code 0, 13 dic). Con 24 ms y no 30: el navegador de OBS va a 30 cuadros con pasos de 28 a 38 ms, y con 30 ms se saltaba uno de cada varios cuadros (el GC se veía cortado y el tablero no; Cote, 14 dic). A 60 cuadros sigue dibujando uno sí y uno no
       const dt = Math.min(0.5, Math.max(0, (t - (lastFrame || t)) / 1000)); lastFrame = t; // un cuadro atrasado no frena al auto
       const goal = goals(); const now = snow(); const run = live(); const M = meta(); let moving = false;
+      // Grand Prix, «¡Lista la grilla!» (Cote, 20 dic: «tienes que mostrarme una animación de cómo llegan… solamente a sus
+      // lugares en la grilla de largada»): al terminar la clasificación, los autos entran manejando desde atrás y se estacionan
+      // en su casilla, uno tras otro en el orden de la clasificación (la pole primero). Solo si se vio la clasificación corriendo.
+      if (g.gp && st.phase === 'bets' && st.clas) {
+        const ck = `${st.gen}:${st.clas.start}`;
+        if (!st.clas.done) gpClasSeen = ck;
+        else if (gpClasSeen === ck) {
+          gpClasSeen = ''; const D = (M / laps()) * 0.14;
+          (st.clas.order || []).forEach((hk, i) => { if (goal[hk] == null) return; const s = cars[hk] || (cars[hk] = { p: goal[hk], u: 0, sd: goal[hk], sv: 0, st: now }); s.ent = { t0: now + i * 500, from: goal[hk] - D, dur: 2600 }; s.p = goal[hk] - D; });
+        }
+      }
       for (const hk of Object.keys(goal)) {
         const s = cars[hk] || (cars[hk] = { p: goal[hk], u: 0, sd: goal[hk], sv: 0, st: now });
+        if (s.ent) { // la entrada a la grilla: acelera y frena suave hasta su casilla
+          if (run || st.phase !== 'bets') delete s.ent;
+          else { const k = Math.max(0, Math.min(1, (now - s.ent.t0) / s.ent.dur)); const e = 1 - Math.pow(1 - k, 3); s.p = s.ent.from + (goal[hk] - s.ent.from) * e; s.u = 0; moving = true; if (k >= 1) { s.p = goal[hk]; delete s.ent; } continue; }
+        }
         let est; let vel;
         // sin noticias, sigue a su velocidad solo 1 s y nunca se dibuja cruzando la meta antes de que el servidor diga que llegó (consejo, 20 dic: la carrera 2 de Cote)
         if (run && s.st) { est = Math.min(s.sd >= M ? M : Math.max(s.sd, M - 0.5), s.sd + s.sv * Math.min(g.gp ? 0.6 : 1, Math.max(0, (now - s.st) / 1000))); vel = s.sv; } else { est = goal[hk]; vel = 0; } // Grand Prix: llegan 4 por segundo, sigue a su velocidad solo 0,6 s (sin pasarse de lo que de verdad avanzó)
@@ -1865,7 +1883,7 @@
     const paint = (st) => {
       st0 = st; hip.set(st); snd.set(st); gpo.set(st);
       if (fxAt < 0) fxAt = st.fx || 0; else if ((st.fx || 0) > fxAt) { fxAt = st.fx; fx.run(7000, gpTeamCols(st), 3); } // «🎆 Fuegos artificiales» del animador
-      box.className = `th-${st.venue} ph-${st.phase}${st.pista === false ? ' cr-nopista' : ''}`; // Grand Prix: entre carreras la pista sale (decisión 8 de Cote)
+      box.className = `th-${st.venue} ph-${st.phase}${gpNoPista(st) ? ' cr-nopista' : ''}`; // Grand Prix: entre carreras la pista sale (decisión 8 de Cote)
       const rk = ranks(st);
       const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
       const lobby = st.phase === 'lobby';
@@ -1982,7 +2000,7 @@
     };
     const paint = (st) => {
       st0 = st; hip.set(st);
-      box.className = `th-${st.venue} on ph-${st.phase}${cardKey ? ' card-on' : ''}${st.pista === false ? ' cr-nopista' : ''}`; // Grand Prix: entre carreras la pista sale y queda el GC (decisión 8 de Cote)
+      box.className = `th-${st.venue} on ph-${st.phase}${cardKey ? ' card-on' : ''}${gpNoPista(st) ? ' cr-nopista' : ''}`; // Grand Prix: entre carreras la pista sale y queda el GC (decisión 8 de Cote)
       const rk = ranks(st);
       let banner = '';
       if ((st.phase === 'done' || st.rstep) && cardHTMLOf(st)) banner = ''; // Grand Prix: el resultado va solo en los GC de los pilotos (sin información duplicada)
@@ -1998,7 +2016,7 @@
       const alive = st.horses.filter((h) => !h.out); // el eliminado ya no sale
       const cards = alive.length && st.phase !== 'done' ? `<div class="cr-riders n${alive.length}">${alive.map((h) => cardHTML(st, h, rk[h.horse], true)).join('')}</div>` : '';
       const gpS = lastModo === 'gp' && (st.phase === 'lobby' || st.phase === 'bets'); // escenas 1 y 2 del GC aprobado; con la pista, dentro del cuadro de la cámara (Code 0, 20 dic: las tarjetas se salían sobre la pista)
-      box.classList.toggle('gps-in', gpS && st.pista !== false && st.phase === 'bets');
+      box.classList.toggle('gps-in', gpS && !gpNoPista(st) && st.phase === 'bets');
       const html = gpS ? (st.horses.length ? gpScene2(st) : gpScene1()) : `${top}${qrBox()}${banner}${cards}`;
       const key = `${st.phase}:${st.race}:${left != null}:${st.horses.map((h) => `${h.name}${h.out}${h.turbo}${st.run && st.run.last === h.horse}${st.phase === 'bets' || st.phase === 'lobby' ? `${h.nb}${h.lar || ''}` : ''}`).join()}:${st.clas ? `${st.clas.done}${st.clas.order.join('')}` : ''}:${banner}:${gpS}:${st.pista}`;
       if (key !== shell) { shell = key; inf.innerHTML = html; patchTb(inf, st, 3); fitNames(inf); fitAll(inf); } else {

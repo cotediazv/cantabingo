@@ -352,7 +352,7 @@ test('Tablero v8: «GRAND PRIX», la vuelta con segmentos, filas ordenadas con b
   assert.match(ui, /Toca tu celular y llena la batería <em>= Turbo<\/em>/);
   assert.match(ui, /<p>Escanea el código QR con tu celular<\/p>/);
   assert.match(ui, /const lbl = h\.grid\.pos === 1 \? 'POLE' : String\(h\.grid\.pos\);/, 'la grilla pintada, con POLE');
-  assert.match(ui, /box\.classList\.toggle\('gps-in', gpS && st\.pista !== false && st\.phase === 'bets'\);/, 'en el GC, las tarjetas dentro del cuadro');
+  assert.match(ui, /box\.classList\.toggle\('gps-in', gpS && !gpNoPista\(st\) && st\.phase === 'bets'\);/, 'en el GC, las tarjetas dentro del cuadro');
 });
 
 // Prueba de Cote en el sitio (20 dic) y su corrección (Cote por Code 0, 20 dic): en la sala simulada, en la clasificación
@@ -411,4 +411,16 @@ test('Grand Prix: el volante no se apaga entre carreras', () => {
   assert.match(ui, /const send = \(pre\) => \{ gpRevive\(\);/, 'en la carrera');
   assert.match(ui, /host\.addEventListener\('pointerdown', \(\) => \{ if \(gpNeedOn\(\)\) gpWheelOn\(true\); else gpRevive\(\); \}\);/, 'tocar la pantalla lo enciende');
   assert.match(ui, /webkitendfullscreen', \(\) => \{ gpVideoOff\(\); gpRevAt = 0; setTimeout\(gpRevive, 1600\); \}/, 'al salir de la pantalla completa');
+});
+
+// Cote (20 dic): «cuando diga lista la grilla, así largan en dos filas, tienes que mostrarme una animación de cómo llegan…
+// solamente a sus lugares en la grilla de largada». Al terminar la clasificación, la pista se ve unos segundos y los autos
+// entran manejando desde atrás hasta su casilla, en el orden de la clasificación (la pole primero).
+test('Grand Prix: al terminar la clasificación, los autos llegan manejando a su lugar en la grilla', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  const srv = fs.readFileSync(path.join(__dirname, '../../carrera.js'), 'utf8');
+  assert.match(srv, /fin: s\.clas\.fin \|\| 0, live: clasLive\(s, now\)/, 'el servidor dice cuándo terminó');
+  assert.match(ui, /const gpNoPista = \(st\) => st\.pista === false && !\(st\.clas && st\.clas\.done && st\.clas\.fin && snow\(\) - st\.clas\.fin < 7000\);/);
+  assert.match(ui, /s\.ent = \{ t0: now \+ i \* 500, from: goal\[hk\] - D, dur: 2600 \}/, 'uno tras otro, en el orden de la clasificación');
+  assert.match(ui, /else if \(gpClasSeen === ck\)/, 'solo si se vio la clasificación corriendo');
 });

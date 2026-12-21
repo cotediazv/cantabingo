@@ -696,7 +696,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       vols: host ? Object.values(s.vols) : Object.keys(s.vols).length,
       volList: host ? Object.keys(s.vols).filter((t) => !s.riders.some((r) => r.token === t)).map((t) => ({ token: t, name: s.vols[t] })) : undefined,
       gcFps: host ? gcFps() : undefined, // cuadros por segundo de cada GC de OBS con El Gran Premio (los últimos 30 s)
-      clas: s.clas && s.phase === 'bets' ? { start: s.clas.start, end: s.clas.end, live: clasLive(s, now), done: !!s.clas.done, c: Object.fromEntries(alive(s).map((r) => [r.horse, s.clas.c[r.horse] || 0])), order: s.clas.order } : null, // Grand Prix: la clasificación (toques de cada piloto en 1 minuto)
+      clas: s.clas && s.phase === 'bets' ? { start: s.clas.start, end: s.clas.end, fin: s.clas.fin || 0, live: clasLive(s, now), done: !!s.clas.done, c: Object.fromEntries(alive(s).map((r) => [r.horse, s.clas.c[r.horse] || 0])), order: s.clas.order } : null, // Grand Prix: la clasificación (toques de cada piloto en 1 minuto)
       me: null, // lo de cada celular va aparte (meOf), siempre al final
     };
     return { out, players };
