@@ -15,10 +15,10 @@ const save = (f, u) => fs.writeFileSync(path.join(OUT, f), Buffer.from(u.split('
   await p.goto('file://' + __dirname + '/g.html');
   for (const [n, c] of Object.entries(COL)) {
     if (only && !only.includes(n)) continue;
-    save(`gp-auto-${n}-hoja.png`, await p.evaluate(([c]) => window.hoja(c, 160, 20, 57, 3, 0.72), [c]));
-    save(`gp-auto-${n}-frente.png`, await p.evaluate(([c]) => window.vista(c, 1040, 840, 0, 13, 24, 0, 0), [c]));
-    save(`gp-auto-${n}-lado.png`, await p.evaluate(([c]) => window.vista(c, 1120, 720, -62, 16, 24, 0, 0), [c]));
-    save(`gp-auto-${n}-heroe.png`, await p.evaluate(([c]) => window.vista(c, 1600, 1260, 28, 15, 24, 0, 0), [c]));
+    save(`gp-auto-${n}-hoja.png`, await p.evaluate(([c]) => window.hoja(c, 160, 22, 57, 0, 0.72), [c]));
+    save(`gp-auto-${n}-frente.png`, await p.evaluate(([c]) => window.vista(c, 1040, 840, 0, 13, 24), [c]));
+    save(`gp-auto-${n}-lado.png`, await p.evaluate(([c]) => window.vista(c, 1120, 720, -62, 16, 24), [c]));
+    save(`gp-auto-${n}-heroe.png`, await p.evaluate(([c]) => window.vista(c, 1600, 1260, 28, 15, 24), [c]));
     console.log('ok', n);
   }
   await b.close();
