@@ -519,3 +519,15 @@ test('A bordo, dentro del video del piloto (consejo, 21 dic)', () => {
   assert.match(ui, /gpWheelOn\(true\); gpVidPrep\(\); return false;/, 'el video parte en el primer toque');
   assert.match(ui, /if \(gpTilt\.cal\) sub = 'Quédate quieto';/);
 });
+
+// Cote, 21 dic (con la imagen de referencia): pasto verde vivo, pianos rojo y blanco, muro rojo y blanco con reja, letreros
+// LED, tribunas con focos rojos y sus haces, barrera de neumáticos; y los autos con el color puro de su equipo.
+test('A bordo: la pista de show y los colores puros de los autos (Cote, 21 dic)', () => {
+  const g3 = require('fs').readFileSync(require('path').join(__dirname, '../../public/gp3d.js'), 'utf8');
+  assert.match(g3, /x\.fillStyle = '#3fae3a';/, 'pasto verde vivo');
+  assert.match(g3, /k\.fillStyle = '#f6f4ee'; k\.fillRect\(0, 0, 8, 64\); k\.fillStyle = '#e3141c';/, 'pianos rojo y blanco');
+  assert.match(g3, /x\.fillStyle = '#d9161e'; x\.fillRect\(0, 0, 32, 64\);/, 'muro rojo y blanco');
+  assert.match(g3, /var wu = wg\.attributes\.uv; for/, 'el código del muro ya no queda dentro de un comentario');
+  assert.match(g3, /add\(mergeAll\(focoL\), new T\.MeshBasicMaterial\(\{ color: '#ff2418' \}\)\);/, 'focos rojos');
+  assert.match(g3, /nm\.emissive = mt\.color\.clone\(\); nm\.emissiveIntensity = 0\.42;/, 'la pintura con su color puro');
+});
