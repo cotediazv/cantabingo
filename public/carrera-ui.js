@@ -139,7 +139,7 @@
     cemento: { nombre: 'Circuito de cemento', a: ['#a5a6a2', '#94958f', '#81827c'], grano: ['rgba(255,255,255,.12)', 'rgba(0,0,0,.10)'], linea: 'rgba(255,255,255,.55)', piano: ['#f4f1ea', '#2f6fd6'], borde: '#f4f1ea', losas: true },
     // Grand Prix (decisión 4 de Cote, 20 dic): carrera de noche, con luces, sombras y público, «como de la Fórmula 1 o como en
     // la Indy»; la pista no va clara
-    noche: { nombre: 'Circuito nocturno', a: ['#1d1f25', '#17181d', '#111216'], grano: ['rgba(255,255,255,.04)', 'rgba(0,0,0,.30)'], linea: 'rgba(255,255,255,.7)', piano: ['#f4f1ea', '#d8262d'], borde: '#e8e9ee', noche: true },
+    noche: { nombre: 'Circuito nocturno', a: ['#1d1f25', '#17181d', '#111216'], grano: ['rgba(255,255,255,.04)', 'rgba(0,0,0,.30)'], linea: 'rgba(255,255,255,.7)', piano: ['#ffffff', '#ff1a1a'], borde: '#e8e9ee', noche: true },
     final: { nombre: 'Gran Premio Final', a: ['#1b1a22', '#141319', '#0d0c11'], grano: ['rgba(244,191,90,.10)', 'rgba(0,0,0,.30)'], linea: 'rgba(244,191,90,.45)', piano: ['#f4f1ea', '#f4bf5a'], borde: '#f4bf5a', brillo: true },
   };
   const pistaOf = (st) => {
@@ -210,7 +210,7 @@
     const shirts = ['#e63946', '#f4bf5a', '#2a9df4', '#2ecc71', '#f2f2f2', '#9b59b6', '#ff8c42', '#f06292', '#1abc9c', '#ffd23f'];
     const skin = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'];
     const hair = ['#2b1d14', '#4a3222', '#111', '#7a5a3a', '#c9a25e'];
-    const gap = Math.max(6, g.lw * 0.5); const rowH = Math.max(8, R * 0.095);
+    const gap = g.gp ? g.lw * 2.75 : Math.max(6, g.lw * 0.5); const rowH = Math.max(8, R * 0.095); // Grand Prix: detrás del pasto, los neumáticos y el muro (21 dic)
     const quads = [[mx + R, my + R, Math.PI, 0, 0, mx + R, my + R], [W - mx - R, my + R, -Math.PI / 2, W - mx - R, 0, W, my + R], [W - mx - R, H - my - R, 0, W - mx - R, H - my - R, W, H], [mx + R, H - my - R, Math.PI / 2, 0, H - my - R, mx + R, H]];
     for (const [cx, cy, a0, x0, y0, x1, y1] of quads) {
       const r0 = R + gap; const rmax = Math.max(Math.hypot(cx - x0, cy - y0), Math.hypot(cx - x1, cy - y1), Math.hypot(cx - x0, cy - y1), Math.hypot(cx - x1, cy - y0));
@@ -277,6 +277,54 @@
     ctx.save(); ctx.beginPath(); roundRect(ctx, mx, my, W - mx, H - my, R); roundRect(ctx, mx + g.T, my + g.T, W - mx - g.T, H - my - g.T, Math.max(2, R - g.T)); ctx.clip('evenodd');
     const dk = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.2, W / 2, H / 2, Math.max(W, H) * 0.62); dk.addColorStop(0, 'rgba(2,4,14,.55)'); dk.addColorStop(1, 'rgba(2,4,14,.12)');
     ctx.fillStyle = dk; ctx.fillRect(0, 0, W, H); ctx.restore();
+  };
+  // Grand Prix (Cote, 21 dic, con la imagen de referencia: «Me encanta que haya pasto, que haya borde»): por fuera del asfalto,
+  // pasto verde vivo, en las curvas una barrera de neumáticos, el muro bajo rojo y blanco con su reja y, delante de las
+  // tribunas, focos rojos y blancos con su luz. En las curvas hay más espacio (la escapatoria): todo se abre de a poco, sin
+  // escalones. Va encima de la noche, para que los colores se vean vivos. Fuera del centro: no toca la pista ni el GC
+  const drawGpBorde = (ctx, g) => {
+    const { W, H, mx, my, R } = g; const lw = g.lw; const N = 48;
+    const corners = [[W - mx - R, H - my - R, 0], [W - mx - R, my + R, -Math.PI / 2], [mx + R, my + R, Math.PI], [mx + R, H - my - R, Math.PI / 2]];
+    const straights = [[mx + R, my, W - mx - R, my, 0, -1], [W - mx, my + R, W - mx, H - my - R, 1, 0], [W - mx - R, H - my, mx + R, H - my, 0, 1], [mx, H - my - R, mx, my + R, -1, 0]];
+    const pr = (sv, cv) => (t) => sv + (cv - sv) * Math.sin(Math.PI * t); // de la recta (sv) a lo más ancho de la curva (cv)
+    const at = (cx, cy, a0, f, t) => { const a = a0 + (t * Math.PI) / 2; const r = R + f(t); return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; };
+    const band = (s0, s1, c0, c1, fill) => { // una franja: en las rectas, de s0 a s1; en las curvas se abre hasta c0 a c1
+      ctx.fillStyle = fill; ctx.beginPath();
+      for (const [x0, y0, x1, y1, nx, ny] of straights) { ctx.moveTo(x0 + nx * s0, y0 + ny * s0); ctx.lineTo(x1 + nx * s0, y1 + ny * s0); ctx.lineTo(x1 + nx * s1, y1 + ny * s1); ctx.lineTo(x0 + nx * s1, y0 + ny * s1); ctx.closePath(); }
+      for (const [cx, cy, a0] of corners) { const f0 = pr(s0, c0); const f1 = pr(s1, c1); for (let i = 0; i <= N; i++) { const p = at(cx, cy, a0, f0, i / N); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); } for (let i = N; i >= 0; i--) { const p = at(cx, cy, a0, f1, i / N); ctx.lineTo(p[0], p[1]); } ctx.closePath(); }
+      ctx.fill();
+    };
+    const line = (sv, cv, w, color, dash) => { // una línea a lo largo de todo el borde (el muro, la reja)
+      ctx.lineWidth = w; ctx.strokeStyle = color; ctx.setLineDash(dash || []); ctx.beginPath();
+      for (const [x0, y0, x1, y1, nx, ny] of straights) { ctx.moveTo(x0 + nx * sv, y0 + ny * sv); ctx.lineTo(x1 + nx * sv, y1 + ny * sv); }
+      for (const [cx, cy, a0] of corners) { const f = pr(sv, cv); for (let i = 0; i <= N; i++) { const p = at(cx, cy, a0, f, i / N); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); } }
+      ctx.stroke(); ctx.setLineDash([]);
+    };
+    ctx.save();
+    // el pasto, verde vivo y con franjas de corte
+    band(0, lw * 0.5, 0, lw * 1.95, '#1d9e3a'); band(lw * 0.18, lw * 0.32, lw * 0.55, lw * 0.95, 'rgba(255,255,255,.08)');
+    // la barrera de neumáticos en las curvas (dos filas, donde la escapatoria es ancha)
+    const tr = lw * 0.2;
+    for (const [cx, cy, a0] of corners) for (const [cv, ph] of [[lw * 1.5, 0], [lw * 1.78, 0.5]]) {
+      const f = pr(lw * 0.3, cv); const n = Math.round(((R + cv) * Math.PI) / 2 / (tr * 2.05));
+      for (let i = 0; i < n; i++) { const t = (i + ph) / n; if (Math.sin(Math.PI * t) < 0.42) continue; const p = at(cx, cy, a0, f, t);
+        ctx.fillStyle = '#0d0d10'; ctx.beginPath(); ctx.arc(p[0], p[1], tr, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = Math.max(1, tr * 0.35); ctx.strokeStyle = i % 4 ? '#3c3d44' : '#e8e8ee'; ctx.beginPath(); ctx.arc(p[0], p[1], tr * 0.62, 0, Math.PI * 2); ctx.stroke(); }
+    }
+    // el muro bajo, rojo y blanco, con su sombra; detrás, la reja con sus postes
+    line(lw * 0.66, lw * 2.12, lw * 0.32 + 2, 'rgba(0,0,0,.55)');
+    line(lw * 0.64, lw * 2.1, lw * 0.3, '#f4f4f6'); line(lw * 0.64, lw * 2.1, lw * 0.3, '#e3121c', [lw * 0.9, lw * 0.9]);
+    line(lw * 0.88, lw * 2.36, Math.max(1, lw * 0.07), 'rgba(205,210,222,.9)'); line(lw * 0.88, lw * 2.36, Math.max(2, lw * 0.16), 'rgba(205,210,222,.9)', [Math.max(1, lw * 0.08), lw * 0.7]);
+    // los focos rojos y blancos delante de las tribunas, encendidos, con su luz sobre el público
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [cx, cy, a0] of corners) {
+      const f = pr(lw * 0.88, lw * 2.6); const n = 7;
+      for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; const p = at(cx, cy, a0, f, t); const red = i % 2 === 0; const rg = lw * 3.2;
+        const gl = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], rg); gl.addColorStop(0, red ? 'rgba(255,30,30,.95)' : 'rgba(255,255,255,.85)'); gl.addColorStop(0.3, red ? 'rgba(255,20,20,.4)' : 'rgba(255,250,235,.3)'); gl.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = gl; ctx.fillRect(p[0] - rg, p[1] - rg, rg * 2, rg * 2);
+        ctx.fillStyle = red ? '#ff4b4b' : '#ffffff'; ctx.beginPath(); ctx.arc(p[0], p[1], lw * 0.3, 0, Math.PI * 2); ctx.fill(); }
+    }
+    ctx.restore();
   };
   // la luz de los focos sobre la pista (una mancha clara bajo cada torre)
   const drawFloodlight = (ctx, g) => {
@@ -381,6 +429,7 @@
     if (g.mode !== 'phone' && g.mode !== 'mini') drawFloodlight(ctx, g); // dentro del recorte de la pista
     ctx.restore();
     if (P.noche && g.mode !== 'phone' && g.mode !== 'mini') drawNight(ctx, g);
+    if (g.gp && g.mode !== 'phone' && g.mode !== 'mini') drawGpBorde(ctx, g); // Grand Prix: pasto, neumáticos, muro, reja y focos (21 dic)
     if (g.carr) pianos(); // Grand Prix: los pianos por fuera del asfalto, así los 5 carriles quedan enteros también en las curvas
     // Los bordes: por fuera el del lugar y el color del local por dentro
     ctx.lineWidth = Math.max(2, g.lw * (P.brillo ? 0.18 : 0.1));
@@ -391,7 +440,8 @@
     ctx.beginPath(); roundRect(ctx, mx + T, my + T, W - mx - T, H - my - T, ri); ctx.strokeStyle = rgba(vc, 0.95); ctx.stroke();
     // La meta: franja a cuadros que cruza la pista abajo al medio
     const cx = W / 2; const sq = Math.max(3, g.lw / 3); const y0 = H - my - T;
-    for (let r = 0; r < Math.ceil(T / sq); r++) for (let c = 0; c < 2; c++) { ctx.fillStyle = (r + c) % 2 ? '#111' : '#fff'; ctx.fillRect(cx - sq + c * sq, y0 + r * sq, sq, Math.min(sq, H - my - (y0 + r * sq))); }
+    const mcols = g.gp ? 3 : 2; // Grand Prix: la meta a cuadros más ancha, de 3 columnas (21 dic)
+    for (let r = 0; r < Math.ceil(T / sq); r++) for (let c = 0; c < mcols; c++) { ctx.fillStyle = (r + c) % 2 ? '#111' : '#fff'; ctx.fillRect(cx - (sq * mcols) / 2 + c * sq, y0 + r * sq, sq, Math.min(sq, H - my - (y0 + r * sq))); }
     ctx.fillStyle = '#f4bf5a'; ctx.fillRect(cx - sq * 1.4, y0 - g.lw * 0.9, sq * 0.5, g.lw * 0.9);
     // META y el nombre del circuito, más grandes y con un borde oscuro para que se lean en la tele (Cote, 14 dic)
     ctx.font = `800 ${Math.round(g.lw * 0.82)}px "Big Shoulders Display", "Arial Narrow", Impact, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';

@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const OUT = process.argv[2];
 const only = process.argv[3] ? process.argv[3].split(',') : null;
-const COL = { rojo: '#f0281e', celeste: '#0fa6f0', verde: '#10c24f', amarillo: '#ffc300', morado: '#8b3cf2' };
+const COL = { rojo: '#ff0a12', celeste: '#00a6ff', verde: '#00d23c', amarillo: '#ffc400', morado: '#8a1fff' }; // los de GPAuto3D.COLORES (al máximo de saturación)
 const save = (f, u) => fs.writeFileSync(path.join(OUT, f), Buffer.from(u.split(',')[1], 'base64'));
 (async () => {
   const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });

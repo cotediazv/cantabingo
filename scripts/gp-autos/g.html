@@ -33,9 +33,9 @@ function auto(col, zk) {
 }
 function luces(s) {
   if (ENV) s.environment = ENV;
-  s.add(new T.HemisphereLight('#ffffff', '#3a3a4a', 0.7));
-  var k = new T.DirectionalLight('#ffffff', 2.4); k.position.set(-3, 10, 4); s.add(k);
-  var f = new T.DirectionalLight('#dfe6ff', 0.8); f.position.set(6, 4, -6); s.add(f);
+  s.add(new T.HemisphereLight('#ffffff', '#3a3a4a', 0.4));
+  var k = new T.DirectionalLight('#ffffff', 1.15); k.position.set(-3, 10, 4); s.add(k);
+  var f = new T.DirectionalLight('#dfe6ff', 0.35); f.position.set(6, 4, -6); s.add(f);
 }
 function sombraTex() {
   var cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; var x = cv.getContext('2d');

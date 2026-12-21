@@ -516,3 +516,17 @@ test('Punto 31 (21 dic): los autos del modelo 3D en 32 rumbos, de frente en el p
   assert.match(css, /#crg \.gpf-c \.gp-gcar\.p1 \{ height: 25vh; \}/, 'en el GC también');
   assert.match(css, /#crg \.gpf-c\.win \{ z-index: 4; \}/, 'el resto queda oscurecido');
 });
+
+// Cote (21 dic): «un rojo más potente… aquí hay unos rojos súper apagados» y la pista como la referencia: pasto, pianos,
+// neumáticos, muro rojo y blanco con reja, tribunas con focos rojos y blancos, meta a cuadros
+test('Autos al máximo de saturación y el borde de la pista del Grand Prix (21 dic)', () => {
+  const a3 = fs.readFileSync(path.join(__dirname, '../../public/gp-auto3d.js'), 'utf8');
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  assert.match(a3, /c\.setHSL\(hsl\.h, 1, Math\.max\(0\.45, Math\.min\(0\.52, hsl\.l\)\)\)/, 'el color del equipo, saturación 100 %');
+  assert.match(a3, /var color = puro\(T, colorHex \|\| COLORES\.rojo\);/, 'también con el color del GC');
+  assert.match(a3, /metalness: 0\.08, roughness: 0\.32, clearcoat: 0\.55/, 'sin el reflejo que lava el color');
+  assert.match(ui, /if \(g\.gp && g\.mode !== 'phone' && g\.mode !== 'mini'\) drawGpBorde\(ctx, g\);/, 'el borde de la pista, solo en el Grand Prix');
+  assert.match(ui, /band\(0, lw \* 0\.5, 0, lw \* 1\.95, '#1d9e3a'\);/, 'el pasto verde vivo');
+  assert.match(ui, /'#e3121c', \[lw \* 0\.9, lw \* 0\.9\]\);/, 'el muro rojo y blanco');
+  assert.match(ui, /const mcols = g\.gp \? 3 : 2;/, 'la meta a cuadros más ancha');
+});
