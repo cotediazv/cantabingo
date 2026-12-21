@@ -66,7 +66,7 @@
     var grisClaro = new T.MeshStandardMaterial({ color: 0x8b909a, metalness: 0.8, roughness: 0.25 });
     var visor = new T.MeshPhysicalMaterial({ color: 0x040507, metalness: 0.35, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6 });
     var luz = new T.MeshStandardMaterial({ color: new T.Color(CONEJO_OJO), emissive: new T.Color(CONEJO_OJO), emissiveIntensity: 2.2, roughness: 0.3 });
-    var orejaIn = new T.MeshStandardMaterial({ color: '#ffe1e8', metalness: 0.05, roughness: 0.45 });
+    var orejaIn = new T.MeshStandardMaterial({ color: '#c3c7cf', metalness: 0.6, roughness: 0.3 }); // por dentro gris plateado, como la imagen de referencia
     function pon(m, x, y, z) { m.position.set(x || 0, y || 0, z || 0); p.add(m); return m; }
     // cuerpo: traje blanco, cuello gris, hombros y guantes rojos, brazos hacia el borde de la cabina
     var torso = pon(new T.Mesh(new T.CapsuleGeometry(0.22, 0.26, 8, 20), blanco), -0.42, 1.52, 0); torso.scale.set(0.85, 1, 1.3);
@@ -104,82 +104,122 @@
     return p;
   }
 
+  // El autito chocador de la imagen de referencia (Cote, 21 dic: «Tiene que verse mucho mejor el auto en la pista, la vista
+  // desde arriba»), visto desde arriba: carrocería brillante y redonda tipo auto deportivo, del color del equipo, con capó
+  // largo, guardabarros marcados, dos focos delanteros alargados y una toma de aire; un ANILLO DE GOMA NEGRO grueso alrededor
+  // de todo el auto y SIN RUEDAS A LA VISTA; la cabina abierta con el asiento negro, el volante y el conejo; un alerón chico
+  // atrás. Sin sombra, halo ni contorno debajo (Cote, 21 dic: «ese reflejo abajo que no tiene ningún sentido»): solo el auto.
+  // La carrocería es una superficie hecha a mano: la planta es una superelipse y la altura sale de cuerpoY(x, z).
+  var CU = { af: 1.85, ab: 1.7, b: 1.02, nf: 2.4, nb: 3.0, y0: 0.3, cx: -0.45, ca: 0.8, cb: 0.6 };
+  function ss(a, b, x) { var t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+  function supD(x, z, A, B, n) { return Math.pow(Math.pow(Math.abs(x) / A, n) + Math.pow(Math.abs(z) / B, n), 1 / n); }
+  function plantaD(x, z) { return x >= 0 ? supD(x, z, CU.af, CU.b, CU.nf) : supD(x, z, CU.ab, CU.b, CU.nb); }
+  // la altura de la carrocería sobre el suelo en (x, z), sin el borde redondeado
+  function techo(x, z) {
+    var h = 0.8 + 0.44 * ss(1.85, 0.25, x) + 0.2 * ss(-0.25, -1.05, x) - 0.06 * ss(-1.35, -1.75, x);
+    var az = Math.abs(z) / CU.b;
+    h += 0.13 * Math.exp(-Math.pow((az - 0.64) / 0.18, 2)) * ss(-0.1, 0.5, x) * ss(1.9, 1.2, x); // los guardabarros de adelante
+    h += 0.07 * Math.exp(-Math.pow((az - 0.7) / 0.2, 2)) * ss(-0.4, -0.9, x); // las caderas de atrás
+    var dc = supD(x - CU.cx, z, CU.ca, CU.cb, 2.4); h -= 0.78 * (1 - ss(0.72, 1.04, dc)); // el hueco de la cabina
+    return h;
+  }
+  function cuerpoY(x, z) { var d = Math.min(1, plantaD(x, z)); return CU.y0 + (techo(x, z) - CU.y0) * Math.pow(1 - Math.pow(d, 5), 0.42); }
+  function carroceriaGeo(T) {
+    var NT = 200; var NR = 70; var pos = []; var nor = []; var idx = []; var e = 0.002;
+    for (var i = 0; i <= NT; i++) {
+      var t = i / NT * Math.PI * 2; var c = Math.cos(t); var s = Math.sin(t);
+      var nx = c >= 0 ? CU.nf : CU.nb; var A = c >= 0 ? CU.af : CU.ab;
+      var px = A * (c < 0 ? -1 : 1) * Math.pow(Math.abs(c), 2 / nx); var pz = CU.b * (s < 0 ? -1 : 1) * Math.pow(Math.abs(s), 2 / nx);
+      for (var j = 0; j <= NR; j++) {
+        var d = Math.sin(j / NR * Math.PI / 2); var x = px * d; var z = pz * d; var y = cuerpoY(x, z);
+        pos.push(x, y, z);
+        var n;
+        if (d > 0.9995) { n = new T.Vector3(px, 0, pz).normalize(); }
+        else {
+          var gx = (cuerpoY(x + e, z) - cuerpoY(x - e, z)) / (2 * e); var gz = (cuerpoY(x, z + e) - cuerpoY(x, z - e)) / (2 * e);
+          n = new T.Vector3(-gx, 1, -gz).normalize();
+        }
+        nor.push(n.x, n.y, n.z);
+      }
+    }
+    for (i = 0; i < NT; i++) for (var k = 0; k < NR; k++) {
+      var a = i * (NR + 1) + k; var b = a + NR + 1;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+    var g = new T.BufferGeometry(); g.setIndex(idx);
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+    return g;
+  }
+  // el anillo de goma: un tubo grueso que sigue la planta, un poco por fuera de la carrocería
+  function anilloGeo(T, sale, r) {
+    var pts = []; var N = 96;
+    for (var i = 0; i < N; i++) {
+      var t = i / N * Math.PI * 2; var c = Math.cos(t); var s = Math.sin(t); var nx = c >= 0 ? CU.nf : CU.nb; var A = (c >= 0 ? CU.af : CU.ab) + sale;
+      pts.push(new T.Vector3(A * (c < 0 ? -1 : 1) * Math.pow(Math.abs(c), 2 / nx), 0, (CU.b + sale) * (s < 0 ? -1 : 1) * Math.pow(Math.abs(s), 2 / nx)));
+    }
+    var g = new T.TubeGeometry(new T.CatmullRomCurve3(pts, true, 'centripetal'), 220, r, 24, true);
+    g.scale(1, 0.82, 1); return g;
+  }
+  // pone una pieza apoyada sobre la carrocería en (x, z), un poco hundida (k)
+  function sobre(m, x, z, k) { m.position.set(x, cuerpoY(x, z) - (k || 0), z); return m; }
+  // pega una pieza a la carrocería en (x, z): su eje Y sigue la curva de la pintura y se gira yaw (radianes) sobre ese eje
+  function pegar(T, m, x, z, yaw, k) {
+    var e = 0.002; var gx = (cuerpoY(x + e, z) - cuerpoY(x - e, z)) / (2 * e); var gz = (cuerpoY(x, z + e) - cuerpoY(x, z - e)) / (2 * e);
+    var n = new T.Vector3(-gx, 1, -gz).normalize(); var up = new T.Vector3(0, 1, 0);
+    m.quaternion.setFromUnitVectors(up, n).multiply(new T.Quaternion().setFromAxisAngle(up, yaw || 0));
+    m.position.set(x, cuerpoY(x, z), z).addScaledVector(n, -(k || 0)); return m;
+  }
+
   function crear(T, colorHex, op) {
     var color = puro(T, colorHex || COLORES.rojo);
     var g = new T.Group(); g.name = 'gp-auto';
 
-    var pintura = new T.MeshPhysicalMaterial({ color: new T.Color(color), metalness: 0.08, roughness: 0.32, clearcoat: 0.55, clearcoatRoughness: 0.06, envMapIntensity: 0.3 }); // menos metal y menos reflejo blanco: el color no se lava (21 dic)
-    var pinturaClara = new T.MeshPhysicalMaterial({ color: aclarar(T, color, 0.03), metalness: 0.08, roughness: 0.3, clearcoat: 0.55, clearcoatRoughness: 0.06, envMapIntensity: 0.32 });
-    var goma = new T.MeshPhysicalMaterial({ color: 0x060607, metalness: 0, roughness: 0.78, envMapIntensity: 0.5 });
-    var carbono = new T.MeshPhysicalMaterial({ color: 0x15161b, metalness: 0.6, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.15 });
-    var cromo = new T.MeshStandardMaterial({ color: 0x7d838c, metalness: 1, roughness: 0.22 });
-    var interior = new T.MeshStandardMaterial({ color: 0x101116, metalness: 0.2, roughness: 0.7 });
-    var foco = new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff3d6, emissiveIntensity: 2.2, roughness: 0.2 });
-    var stop = new T.MeshStandardMaterial({ color: 0xff2a3a, emissive: 0xff1030, emissiveIntensity: 1.8, roughness: 0.3 });
+    var pintura = new T.MeshPhysicalMaterial({ color: new T.Color(color), metalness: 0.1, roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 0.38 });
+    var goma = new T.MeshPhysicalMaterial({ color: 0x0b0b0d, metalness: 0, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.35, envMapIntensity: 0.7 });
+    var negro = new T.MeshPhysicalMaterial({ color: 0x0d0e12, metalness: 0.2, roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 0.6 });
+    var cuero = new T.MeshPhysicalMaterial({ color: 0x1b1c21, metalness: 0.05, roughness: 0.38, clearcoat: 0.7, clearcoatRoughness: 0.18, envMapIntensity: 0.7 });
+    var cromo = new T.MeshStandardMaterial({ color: 0xc9ced6, metalness: 1, roughness: 0.18 });
+    var foco = new T.MeshPhysicalMaterial({ color: 0xffffff, emissive: 0xeaf6ff, emissiveIntensity: 1.9, roughness: 0.08, clearcoat: 1 });
+    var stop = new T.MeshStandardMaterial({ color: 0xff2a3a, emissive: 0xff1030, emissiveIntensity: 1.6, roughness: 0.3 });
 
-    function add(mesh, x, y, z) { mesh.position.set(x || 0, y || 0, z || 0); mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh); return mesh; }
+    function add(mesh, x, y, z) { if (x != null) mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh); return mesh; }
 
-    // 1) Parachoques de goma: un anillo grueso alrededor de toda la carrocería
-    var ext = contorno(T, 4.2, 2.5, 1.0, 0.9);
-    var hueco = contorno(T, 3.7, 2.0, 0.8, 0.7); ext.holes.push(hueco);
-    add(losa(T, ext, 0.22, 0.13, goma, 8), 0, 0.2, 0);
+    // 1) El anillo de goma negro alrededor de todo el auto (tapa la base: no se ven ruedas)
+    add(new T.Mesh(anilloGeo(T, 0.08, 0.28), goma), 0, 0.29, 0);
+    add(new T.Mesh(anilloGeo(T, -0.06, 0.12), negro), 0, 0.5, 0); // el borde donde la carrocería se junta con la goma
 
-    // 2) Bandeja inferior (carbono) que une el parachoques
-    add(losa(T, contorno(T, 3.75, 2.05, 0.8, 0.7), 0.1, 0.06, carbono), 0, 0.22, 0);
+    // 2) La carrocería redonda, de pintura brillante del color del equipo
+    var cuerpo = add(new T.Mesh(carroceriaGeo(T), pintura), 0, 0, 0); cuerpo.name = 'carroceria';
 
-    // 3) Carrocería: cuerpo redondeado, alargado, de pintura metalizada
-    var cuerpo = add(losa(T, contorno(T, 3.55, 1.9, 0.92, 0.72), 0.36, 0.2, pintura, 10), 0, 0.42, 0);
+    // 3) La cabina: el fondo oscuro, el asiento negro con respaldo alto y el volante
+    var fondo = new T.Mesh(new T.SphereGeometry(1, 40, 12, 0, Math.PI * 2, 0, Math.PI / 2), negro); fondo.scale.set(CU.ca * 0.98, 0.08, CU.cb * 0.98); add(fondo, CU.cx, 0.62, 0);
+    var asiento = new T.Mesh(new T.CapsuleGeometry(0.3, 0.42, 8, 20), cuero); asiento.rotation.x = Math.PI / 2; asiento.scale.set(1, 1, 0.55); add(asiento, CU.cx - 0.12, 0.86, 0);
+    var resp = new T.Mesh(new T.CapsuleGeometry(0.3, 0.5, 8, 20), cuero); resp.rotation.x = Math.PI / 2; resp.rotation.y = 0.32; resp.scale.set(0.5, 1, 1.25); add(resp, CU.cx - 0.66, 1.2, 0);
+    var vol = new T.Mesh(new T.TorusGeometry(0.17, 0.035, 10, 32), negro); add(vol, 0.08, 1.38, 0); vol.name = 'volante'; vol.rotation.set(0, Math.PI / 2, 0); vol.rotateX(-0.6);
+    var col = new T.Mesh(new T.CylinderGeometry(0.03, 0.04, 0.4, 10), negro); col.rotation.z = 0.95; add(col, 0.22, 1.24, 0); col.name = 'volante';
 
-    // 4) Capó: domo redondeado adelante, que baja hacia la trompa
-    var capo = new T.Mesh(new T.SphereGeometry(1, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), pinturaClara);
-    capo.scale.set(1.25, 0.42, 0.88); add(capo, 0.55, 0.92, 0);
-    // pontones laterales: dos cápsulas que dan músculo a los costados
-    [-1, 1].forEach(function (s) {
-      var p = new T.Mesh(new T.CapsuleGeometry(0.3, 1.9, 10, 24), pintura);
-      p.rotation.z = Math.PI / 2; p.scale.set(1, 1, 0.9); add(p, -0.15, 0.95, s * 0.72);
+    // 4) Capó: una toma de aire con su ranura negra y los dos focos delanteros alargados (como ojos), con su marco negro
+    var tm = new T.Mesh(new T.SphereGeometry(1, 32, 16), pintura); tm.scale.set(0.34, 0.08, 0.2); add(pegar(T, tm, 0.85, 0, 0, 0.0));
+    var tr0 = new T.Mesh(new T.SphereGeometry(1, 24, 12), negro); tr0.scale.set(0.05, 0.045, 0.13); add(pegar(T, tr0, 1.08, 0, 0, -0.02));
+    [-1, 1].forEach(function (sd) {
+      var mf = new T.Mesh(new T.SphereGeometry(1, 32, 16), negro); mf.scale.set(0.3, 0.05, 0.085); add(pegar(T, mf, 1.34, sd * 0.52, sd * 1.1, 0.012));
+      var fo = new T.Mesh(new T.SphereGeometry(1, 32, 16), foco); fo.scale.set(0.26, 0.06, 0.058); add(pegar(T, fo, 1.35, sd * 0.52, sd * 1.1, 0.0));
+      // las luces traseras
+      var tl = new T.Mesh(new T.SphereGeometry(1, 24, 12), stop); tl.scale.set(0.08, 0.05, 0.26); add(pegar(T, tl, -1.58, sd * 0.52, sd * 0.45, 0.0));
     });
-    // cola: domo trasero donde va el motor
-    var cola = new T.Mesh(new T.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), pintura);
-    cola.scale.set(0.8, 0.5, 0.78); add(cola, -1.05, 0.92, 0);
+    // la parrilla y la luz baja de adelante, en la trompa
+    var parr = new T.Mesh(new T.CapsuleGeometry(0.07, 0.55, 6, 16), negro); parr.rotation.x = Math.PI / 2; add(parr, CU.af - 0.02, 0.62, 0);
+    var led = new T.Mesh(new T.CapsuleGeometry(0.025, 0.36, 4, 10), foco); led.rotation.x = Math.PI / 2; add(led, CU.af + 0.03, 0.47, 0);
 
-    // 5) Cockpit: hueco oscuro con borde de goma
-    var cabina = new T.Mesh(new T.CylinderGeometry(0.56, 0.5, 0.34, 40), interior); cabina.scale.set(1.25, 1, 1); add(cabina, -0.3, 1.18, 0);
-    var aro = new T.Mesh(new T.TorusGeometry(0.58, 0.07, 14, 48), goma); aro.rotation.x = Math.PI / 2; aro.scale.set(1.25, 1, 1); add(aro, -0.3, 1.34, 0);
-    // parabrisas ahumado
-    var vidrio = new T.MeshPhysicalMaterial({ color: 0x0a0f18, metalness: 0.2, roughness: 0.05, transmission: 0, transparent: true, opacity: 0.78, clearcoat: 1, envMapIntensity: 2 });
-    var pb = new T.Mesh(new T.SphereGeometry(0.62, 32, 12, -Math.PI / 2.6, Math.PI / 1.3, 0, Math.PI / 2.4), vidrio);
-    pb.scale.set(0.75, 0.62, 1.1); pb.rotation.y = 0; add(pb, 0.28, 1.3, 0);
+    // 5) Alerón chico atrás: dos soportes y el ala del color del equipo, con sus placas negras
+    var yAla = cuerpoY(-1.42, 0) + 0.3;
+    [-0.3, 0.3].forEach(function (z) { var so = new T.Mesh(new T.BoxGeometry(0.07, 0.4, 0.05), negro); add(so, -1.42, yAla - 0.2, z); });
+    var ala = new T.Mesh(new T.CapsuleGeometry(0.05, 0.95, 6, 16), pintura); ala.rotation.x = Math.PI / 2; ala.scale.set(3.2, 1, 0.9); ala.rotation.z = 0.1; add(ala, -1.46, yAla, 0);
+    [-0.55, 0.55].forEach(function (z) { var pl = new T.Mesh(new T.BoxGeometry(0.38, 0.2, 0.04), negro); add(pl, -1.47, yAla - 0.03, z); });
 
-    // 6) Piloto: el conejo oficial del Grand Prix (conejo(), más abajo), igual en todos los autos
-    var pil = conejo(T, op && op.conejo); g.add(pil);
-
-    // 7) Alerón trasero: dos soportes y un ala con placas laterales
-    [-0.55, 0.55].forEach(function (z) { add(new T.Mesh(new T.BoxGeometry(0.1, 0.5, 0.07), carbono), -1.6, 1.32, z); });
-    var ala = new T.Mesh(new T.CapsuleGeometry(0.12, 2.0, 6, 16), pintura); ala.rotation.x = Math.PI / 2; ala.scale.set(1.9, 1, 0.55); add(ala, -1.66, 1.6, 0);
-    [-1.18, 1.18].forEach(function (z) {
-      var pl = new T.Mesh(new T.BoxGeometry(0.62, 0.42, 0.06), carbono); add(pl, -1.66, 1.56, z);
-    });
-
-    // 8) Ruedas anchas que asoman a los lados, con llanta cromada
-    var rG = new T.CylinderGeometry(0.42, 0.42, 0.46, 40, 1); rG.rotateX(Math.PI / 2);
-    var rT = new T.TorusGeometry(0.36, 0.09, 12, 40);
-    var llG = new T.CylinderGeometry(0.25, 0.25, 0.48, 6, 1); llG.rotateX(Math.PI / 2);
-    [[1.12, 1], [1.12, -1], [-1.12, 1], [-1.12, -1]].forEach(function (w) {
-      var rx = w[0]; var rz = w[1] * 1.3;
-      add(new T.Mesh(rG, goma), rx, 0.42, rz);
-      var bl = new T.Mesh(rT, goma); add(bl, rx, 0.42, rz + w[1] * 0.2);
-      add(new T.Mesh(llG, cromo), rx, 0.42, rz + w[1] * 0.02);
-    });
-
-    // 9) Focos delanteros (dos ojos) y luces traseras
-    [-0.5, 0.5].forEach(function (z) {
-      var f = new T.Mesh(new T.CapsuleGeometry(0.1, 0.22, 6, 16), foco); f.rotation.x = Math.PI / 2; f.scale.set(1, 1, 0.8); add(f, 1.86, 0.78, z);
-      var t = new T.Mesh(new T.CapsuleGeometry(0.07, 0.3, 6, 12), stop); t.rotation.x = Math.PI / 2; add(t, -1.86, 0.78, z * 0.9);
-    });
-    // escape cromado al centro de la cola
-    var esc = new T.Mesh(new T.CylinderGeometry(0.09, 0.11, 0.3, 20), cromo); esc.rotation.z = Math.PI / 2; add(esc, -1.98, 0.55, 0);
-
-    cuerpo.name = 'carroceria';
+    // 6) Piloto: el conejo oficial del Grand Prix (conejo(), más arriba), igual en todos los autos, sentado en la cabina
+    // (un poco más grande que antes, para que se lea desde arriba en la tele: 1,2 veces, crece desde el asiento)
+    var pil = conejo(T, op && op.conejo); var PK = 1.2; pil.scale.setScalar(PK); pil.position.set(-0.42 * (1 - PK), 0.95 * (1 - PK), 0); g.add(pil);
     return g;
   }
 

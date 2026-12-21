@@ -5,29 +5,15 @@ R.setPixelRatio(1); R.setClearColor(0x000000, 0);
 
 var ENV = null; try { ENV = GPAuto3D.entorno(T, R); } catch (e) {}
 
-function lighter(hex, k) { var c = new T.Color(hex); var h = {}; c.getHSL(h); c.setHSL(h.h, Math.min(1, h.s), Math.min(0.88, h.l + k)); return '#' + c.getHexString(); }
 
-// El auto aprobado, con los ajustes de la tele: orejas hacia atrás, sin el hueco negro del asiento, ruedas gris oscuro
-// pk: el conejo más grande en la hoja de la pista (1 = como en el modelo), para que se reconozca desde la tribuna; orej: el
-// ángulo de las orejas hacia atrás (radianes)
+// El auto aprobado (el autito chocador de la referencia, 21 dic), con las orejas hacia atrás para la tele
+// pk: el conejo más grande en la hoja de la pista (1 = como en el modelo); orej: el ángulo de las orejas hacia atrás (radianes)
 function auto(col, zk, pk, orej) {
   var a = GPAuto3D.crear(T, col);
-  if (zk) a.scale.z = zk; // más angosto para la pista
-  var k = pk || 1; // el conejo, sin angostar (entero y redondo) y crecido desde el asiento
-  a.traverse(function (o) { if (o.name === 'piloto') { o.scale.set(k, k, k / (zk || 1)); o.position.set(-0.4 * (1 - k), 1.2 * (1 - k), 0); } });
-  var cabinaM = new T.MeshPhysicalMaterial({ color: new T.Color(col).multiplyScalar(0.45), metalness: 0.3, roughness: 0.45, clearcoat: 0.6 });
-  var aroM = new T.MeshPhysicalMaterial({ color: new T.Color(col).multiplyScalar(0.3), roughness: 0.5, envMapIntensity: 0.3 });
-  var ruedaM = new T.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.85, envMapIntensity: 0.25 });
-  var costadoM = new T.MeshStandardMaterial({ color: 0x414145, roughness: 0.75, envMapIntensity: 0.3 });
-  a.traverse(function (o) {
-    if (o.name === 'oreja') { o.rotation.z = orej == null ? 0.5 : orej; }
-    if (!o.isMesh) return;
-    var gp = o.geometry && o.geometry.parameters; var t = o.geometry.type;
-    if (o.material && o.material.color && o.material.color.getHex() === 0x101116) o.material = cabinaM; // el hueco del asiento: del color del auto, oscuro
-    if (t === 'TorusGeometry' && gp.radius > 0.5) o.material = aroM; // borde del cockpit
-    if (t === 'CylinderGeometry' && Math.abs(gp.radiusTop - 0.42) < 1e-3) o.material = ruedaM;
-    if (t === 'TorusGeometry' && Math.abs(gp.radius - 0.36) < 1e-3) o.material = costadoM;
-  });
+  var k = pk || 1;
+  if (k !== 1) a.traverse(function (o) { if (o.name === 'piloto') { var b = o.scale.x * k; o.scale.setScalar(b); o.position.set(-0.42 * (1 - b), 0.95 * (1 - b), 0); } }); // crece desde el asiento, como en crear()
+  if (zk) { a.scale.z = zk; a.traverse(function (o) { if (o.name === 'oreja' && o.parent && !o.parent.userData.k) { o.parent.userData.k = 1; o.parent.scale.z = 1 / zk; } }); } // más angosto para la pista (60 x 32), el casco sigue redondo
+  a.traverse(function (o) { if (o.name === 'oreja') { o.rotation.z = orej == null ? 0.5 : orej; } });
   a.updateMatrixWorld(true); var box = new T.Box3();
   a.traverse(function (o) { if (o.isMesh) { var p = o; var ear = false; while (p) { if (p.name === 'oreja') ear = true; p = p.parent; } if (!ear) box.expandByObject(o); } });
   var c = box.getCenter(new T.Vector3());
@@ -41,64 +27,35 @@ function luces(s) {
   var k = new T.DirectionalLight('#ffffff', 1.15); k.position.set(-3, 10, 4); s.add(k);
   var f = new T.DirectionalLight('#dfe6ff', 0.35); f.position.set(6, 4, -6); s.add(f);
 }
-function sombraTex() {
-  var cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; var x = cv.getContext('2d');
-  x.filter = 'blur(9px)'; x.fillStyle = 'rgba(0,0,0,.75)';
-  var r = 40; var X = 18, Y = 18, W = 220, H = 124; x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + W, Y, X + W, Y + H, r); x.arcTo(X + W, Y + H, X, Y + H, r); x.arcTo(X, Y + H, X, Y, r); x.arcTo(X, Y, X + W, Y, r); x.closePath(); x.fill();
-  return new T.CanvasTexture(cv);
-}
-var STEX = null;
-function sombra(box, k) {
-  if (!STEX) STEX = sombraTex();
-  var sx = box.max.x - box.min.x; var sz = box.max.z - box.min.z;
-  var m = new T.Mesh(new T.PlaneGeometry(sx * 256 / 220 * k, sz * 160 / 124 * k), new T.MeshBasicMaterial({ map: STEX, transparent: true, depthWrite: false, toneMapped: false }));
-  m.rotation.x = -Math.PI / 2; m.position.y = 0.01; return m;
-}
 function copia(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(R.domElement, 0, 0); return c; }
-// borde claro: la silueta del auto, del color aclarado, corrida en un círculo de radio rad
-function borde(car, col, rad) {
-  var w = car.width, h = car.height;
-  var t = document.createElement('canvas'); t.width = w; t.height = h; var x = t.getContext('2d');
-  x.drawImage(car, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, w, h);
-  var o = document.createElement('canvas'); o.width = w; o.height = h; var y = o.getContext('2d');
-  for (var i = 0; i < 24; i++) { var a = i / 24 * Math.PI * 2; y.drawImage(t, Math.cos(a) * rad, Math.sin(a) * rad); }
-  for (var j = 0; j < 12; j++) { var b = j / 12 * Math.PI * 2; y.drawImage(t, Math.cos(b) * rad * 0.5, Math.sin(b) * rad * 0.5); }
-  return o;
-}
-
-// Hoja de 32 rumbos (8 x 4), cada cuadro F x F; cámara ortográfica inclinada (elev grados sobre el suelo); pk y orej como en auto()
-var ZK = 0;
+// Hoja de 32 rumbos (8 x 4), cada cuadro F x F; cámara ortográfica inclinada (elev grados sobre el suelo). Sin sombra, halo
+// ni contorno debajo (Cote, 21 dic: «ese reflejo abajo que no tiene ningún sentido»): solo el auto. Se dibuja al triple y se
+// achica, para que quede nítido (SS)
+var ZK = 0; var SS = 4;
 window.hoja = function (col, F, S, elev, rad, zk, pk, orej) {
   ZK = zk || 0;
-  R.setSize(F, F);
-  var out = document.createElement('canvas'); out.width = F * 8; out.height = F * 4; var ox = out.getContext('2d');
+  R.setSize(F * SS, F * SS);
+  var out = document.createElement('canvas'); out.width = F * 8; out.height = F * 4; var ox = out.getContext('2d'); ox.imageSmoothingQuality = 'high';
   var e = elev * Math.PI / 180; var half = F / 2 / S;
   var cam = new T.OrthographicCamera(-half, half, half, -half, 0.1, 100);
   cam.position.set(0, Math.sin(e) * 30, Math.cos(e) * 30); cam.lookAt(0, 0, 0);
-  var lc = lighter(col, 0.28);
   for (var i = 0; i < 32; i++) {
     var s = new T.Scene(); luces(s);
-    var piv = auto(col, ZK, pk, orej); var hd = i / 32 * Math.PI * 2; piv.rotation.y = -hd;
-    var sh = sombra(piv.userData.box, 1.0); var shp = new T.Group(); shp.add(sh); shp.rotation.y = -hd;
-    s.add(shp); s.add(piv);
-    piv.visible = false; R.render(s, cam); var cS = copia(F, F);
-    piv.visible = true; shp.visible = false; R.render(s, cam); var cC = copia(F, F);
-    var fx = (i % 8) * F, fy = Math.floor(i / 8) * F;
-    ox.drawImage(cS, fx, fy); ox.drawImage(borde(cC, lc, rad), fx, fy); ox.drawImage(cC, fx, fy);
+    var piv = auto(col, ZK, pk, orej); var hd = i / 32 * Math.PI * 2; piv.rotation.y = -hd; s.add(piv);
+    R.render(s, cam);
+    ox.drawImage(R.domElement, 0, 0, F * SS, F * SS, (i % 8) * F, Math.floor(i / 8) * F, F, F);
   }
   return out.toDataURL('image/png');
 };
 // Vista suelta con cámara en perspectiva: az = hacia dónde apunta la trompa (0 = a la cámara; + = a la derecha de la pantalla), elev grados
-window.vista = function (col, W, H, az, elev, fov, fill, rad) {
+window.vista = function (col, W, H, az, elev, fov) {
   R.setSize(W, H);
   var s = new T.Scene(); luces(s);
   var piv = auto(col); piv.rotation.y = -Math.PI / 2 + az * Math.PI / 180; s.add(piv);
-  var sh = sombra(piv.userData.box, 1.02); var shp = new T.Group(); shp.add(sh); shp.rotation.y = piv.rotation.y; s.add(shp);
   var cam = new T.PerspectiveCamera(fov, W / H, 0.1, 200); var e = elev * Math.PI / 180; var d = 16;
   var tgt = new T.Vector3(0, 1.0, 0);
   cam.position.set(0, tgt.y + Math.sin(e) * d, Math.cos(e) * d); cam.lookAt(tgt);
-  R.render(s, cam); var c = copia(W, H);
-  if (rad) { var o = document.createElement('canvas'); o.width = W; o.height = H; var x = o.getContext('2d'); x.drawImage(borde(c, lighter(col, 0.28), rad), 0, 0); x.drawImage(c, 0, 0); c = o; }
-  return c.toDataURL('image/png');
+  R.render(s, cam);
+  return copia(W, H).toDataURL('image/png');
 };
 </script></body></html>

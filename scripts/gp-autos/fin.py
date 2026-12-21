@@ -1,5 +1,5 @@
 # Recorta, achica y deja en public/img/ los PNG que dibujó gen.js. Uso: python3 scripts/gp-autos/fin.py /tmp/autos [hoja,frente,...]
-# La hoja de la pista llega a 5120 x 2560 (cuadros de 640) y queda en 2560 x 1280 (cuadros de 320), achicada con Lanczos
+# La hoja de la pista queda en 2560 x 1280 (cuadros de 320; gen.js ya la dibuja al cuádruple y la achica; si llega más grande, se achica con Lanczos
 # sobre el color premultiplicado (los bordes sin halo oscuro) y en 256 colores con tramado suave (sin bandas).
 from PIL import Image
 import os, sys
@@ -13,7 +13,7 @@ for n in ['rojo','celeste','verde','amarillo','morado']:
         src=_p.join(sys.argv[1],f'gp-auto-{n}-{v}.png')
         if not _p.exists(src): continue
         im=Image.open(src).convert('RGBA')
-        if v=='hoja':
+        if v=='hoja' and im.width>2560:  # una hoja dibujada al doble: a cuadros de 320
             im=im.convert('RGBa').resize((im.width//2,im.height//2),Image.LANCZOS).convert('RGBA')
         if mode:
             a=im.split()[3].point(lambda x:255 if x>10 else 0); bb=a.getbbox()

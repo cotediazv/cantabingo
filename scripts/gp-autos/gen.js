@@ -17,13 +17,13 @@ const save = (f, u) => fs.writeFileSync(path.join(OUT, f), Buffer.from(u.split('
   await p.goto('file://' + __dirname + '/g.html');
   for (const [n, c] of Object.entries(COL)) {
     if (only && !only.includes(n)) continue;
-    // la hoja de la pista en HD (Cote, 21 dic: «tiene que verse como el conejo real compitiendo… en alta definición»): se dibuja
-    // al doble (cuadros de 640, 80 px por unidad) y fin.py la baja a cuadros de 320; cámara de estadio a 42°, el auto angostado
-    // un 20 % y el conejo 1,7 veces más grande, con las orejas casi paradas, para que se reconozca desde la tribuna
-    if (vistas.includes('hoja')) save(`gp-auto-${n}-hoja.png`, await p.evaluate(([c]) => window.hoja(c, 640, 80, 42, 12, 0.8, 1.7, 0.2), [c]));
-    if (vistas.includes('frente')) save(`gp-auto-${n}-frente.png`, await p.evaluate(([c]) => window.vista(c, 1040, 840, 0, 13, 24, 0, 0), [c]));
-    if (vistas.includes('lado')) save(`gp-auto-${n}-lado.png`, await p.evaluate(([c]) => window.vista(c, 1120, 720, -62, 16, 24, 0, 0), [c]));
-    if (vistas.includes('heroe')) save(`gp-auto-${n}-heroe.png`, await p.evaluate(([c]) => window.vista(c, 1600, 1260, 28, 15, 24, 0, 0), [c]));
+    // la hoja de la pista en HD (Cote, 21 dic: «tiene que verse como el conejo real compitiendo… en alta definición»): cuadros
+    // de 320 px (40 px por unidad, el mismo porte en pantalla que la hoja de 160 a 20 px por unidad), dibujados al cuádruple y
+    // achicados; cámara a 50°, el auto con sus proporciones y el conejo 1,25 veces más grande para que se reconozca desde arriba
+    if (vistas.includes('hoja')) save(`gp-auto-${n}-hoja.png`, await p.evaluate(([c]) => window.hoja(c, 320, 40, 50, 0, 0, 1.25, 0.35), [c]));
+    if (vistas.includes('frente')) save(`gp-auto-${n}-frente.png`, await p.evaluate(([c]) => window.vista(c, 1040, 840, 0, 13, 24), [c]));
+    if (vistas.includes('lado')) save(`gp-auto-${n}-lado.png`, await p.evaluate(([c]) => window.vista(c, 1120, 720, -62, 16, 24), [c]));
+    if (vistas.includes('heroe')) save(`gp-auto-${n}-heroe.png`, await p.evaluate(([c]) => window.vista(c, 1600, 1260, 28, 15, 24), [c]));
     console.log('ok', n);
   }
   await b.close();
