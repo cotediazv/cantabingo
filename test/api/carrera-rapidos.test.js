@@ -17,7 +17,7 @@ test('El Gran Premio: al abrir la sala, el juego de otra sala (la simulada) no a
   } finally { await srv.stop(); }
 });
 
-test('El Gran Premio: la tarjeta del piloto muestra sus toques reales; el auto, con el tope', async () => {
+test('El Gran Premio: 40 toques en un segundo no son humanos: el auto y la tarjeta van con el máximo de 23 (19 dic)', async () => {
   const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
   try {
     const { sid } = await srv.openRoom({ theme: 'kennedy', count: 10 });
@@ -29,13 +29,13 @@ test('El Gran Premio: la tarjeta del piloto muestra sus toques reales; el auto, 
     st = await host('open'); st = await host('go');
     await wait(Math.max(0, st.run.start - st.now) + 1000);
     const tok = st.horses[0].token;
-    // 40 toques en un segundo (dos dedos): el auto avanza solo hasta el tope (unos 19); la tarjeta dice lo que tocó
+    // 40 toques en un segundo: el auto avanza solo hasta el máximo creíble (23 por segundo y 3 de holgura); desde el 19 dic la tarjeta tampoco muestra lo que no cuenta
     const r = await srv.ok('POST', '/api/carrera/tap', { sid, token: tok, n: 40 });
-    assert.ok(r.taps < 25, `el auto avanza con el tope (${r.taps})`);
+    assert.ok(r.taps <= 27, `el auto avanza con el máximo (${r.taps})`);
     st = await srv.admin.get('/api/carrera/host');
     const h = st.horses.find((x) => x.token === tok);
-    assert.ok(h.tps > 16, `toques reales en la tarjeta (${h.tps})`);
-    assert.ok(h.d < 25);
+    assert.ok(h.tps <= 27, `la tarjeta, sin los que no cuentan (${h.tps})`);
+    assert.ok(h.d < 33);
     await host('stop');
   } finally { await srv.stop(); }
 });

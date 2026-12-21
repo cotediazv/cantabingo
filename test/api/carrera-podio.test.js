@@ -18,7 +18,7 @@ test('El Gran Premio: podio, empate del público y el animador corta el desempat
   await Promise.all(conns.map((c) => c.next()));
   const host = (action, extra = {}) => srv.admin.post('/api/carrera/host', { action, ...extra });
   await host('new');
-  await host('cfg', { cfg: { metaToques: 400, desempateToques: 10, largadaToques: 1 } });
+  await host('cfg', { cfg: { metaToques: 400, desempateToques: 10, largadaToques: 1, tabla: '0 / 0 / 400,250,100' } }); // la tabla de antes (solo la final): así empatan
   let st = await okAll(host);
   const R = st.horses.map((h) => h.token);
   const fans = people.filter((p) => !R.includes(p.token));
@@ -88,9 +88,9 @@ test('El Gran Premio: un juego guardado con las reglas del 12 dic pasa a las del
   const old = await startServer({ data: { projects: {}, sessions: {}, carrera: { tb3: true, rev: 1, gen: 1, phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, results: [], cfg: { tabla: '300,200,100 / 400,250,100 / 600,300 / 1000', ventajaSeg: 2, metaToques: 400, apuestaSeg: 30 } } } });
   try {
     const st = await old.admin.get('/api/carrera/host');
-    assert.equal(st.cfg.tabla, '0 / 0 / 400,250,100');
+    assert.equal(st.cfg.tabla, '400,250,100');
     assert.equal(st.cfg.ventajaSeg, 0); assert.equal(st.cfg.largadaToques, 6);
     assert.equal(st.cfg.apuestaSeg, 0, 'sin los 30 s para elegir equipo (la Sala los reparte; Cote, 13 dic)');
-    assert.equal(st.cfg.metaToques, 760, 'tres vueltas en un minuto con el tope del piloto de 12 (Cote, 13 dic)'); assert.equal(st.cfg.turbosPorCarrera, 0);
+    assert.equal(st.cfg.metaToques, 750, 'largo 750 (Cote por Duet, 19 dic)'); assert.equal(st.cfg.vueltas, 3, 'Cote por Duet, 19 dic: «Prefiero que sean tres vueltas»'); assert.equal(st.cfg.topePiloto, 0); assert.equal(st.cfg.baseToques, 3); assert.equal(st.cfg.turbosPorCarrera, 0);
   } finally { await old.stop(); }
 });

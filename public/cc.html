@@ -292,9 +292,9 @@ var S = { sala: null, draw: null, foldOpen: false, navMode: null };
 function sala() { return S.sala && S.sala.length ? S.sala[0] : null; }
 
 // ---------- Menú de juegos (igual al de abajo de cada panel) ----------
-var GAMES = [['bingo', '🎱', 'Bingo'], ['rosco', '🎡', 'El Rosko'], ['festival', '🎤', 'El Festival'], ['objeto', '🗳️', 'El objeto más extraño'], ['desafio', '🏆', '¿Quién quiere ser ganador?'], ['carrera', '🏎️', 'El Gran Premio']];
+var GAMES = [['bingo', '🎱', 'Bingo'], ['rosco', '🎡', 'El Rosko'], ['festival', '🎤', 'El Festival'], ['objeto', '🗳️', 'El objeto más extraño'], ['desafio', '🏆', '¿Quién quiere ser ganador?'], ['carrera', '🏁', 'Grand Prix']]; // el Grand Prix en el lugar de El Gran Premio (Cote por Code 0, 20 dic)
 function festName() { var s = sala(); return 'El Festival de ' + ((s && V[s.theme]) || 'Frida'); }
-function gameName(k) { return k === 'festival' ? festName() : k === 'rosco' ? 'El Rosko' : k === 'objeto' ? 'El objeto más extraño' : k === 'desafio' ? '¿Quién quiere ser ganador?' : k === 'carrera' ? 'El Gran Premio' : 'Bingo'; }
+function gameName(k) { return k === 'festival' ? festName() : k === 'rosco' ? 'El Rosko' : k === 'objeto' ? 'El objeto más extraño' : k === 'desafio' ? '¿Quién quiere ser ganador?' : k === 'carrera' ? 'Grand Prix' : 'Bingo'; }
 function gameIcon(k) { for (var i = 0; i < GAMES.length; i++) if (GAMES[i][0] === k) return GAMES[i][1]; return ''; }
 // Pedido de Cote (21 nov): al dar a conocer un ganador, un premio o una información, el animador lo ve grande en su panel
 function ann(title, names, lines) {
@@ -877,9 +877,33 @@ function desAct(b) {
 // El Gran Premio (entre los juegos desde el 13 dic): su panel está en el teléfono del animador y en la plataforma;
 // aquí se dice dónde manejarlo y se puede poner en pantalla
 views.carrera = function () {
-  render(topBar(['#/juegos', 'Juegos']) + '<h1>🏎️ El Gran Premio</h1><div class="panel"><p>El Gran Premio se maneja desde el teléfono del animador (<b>cantabingo.onrender.com/animador</b>) o desde la plataforma, en el panel del juego.</p>' +
-    btn('📺 Poner El Gran Premio en pantalla', 'stage', d('s', 'carrera'), '') + '</div>' + nav('carrera', true) + foot());
+  var draw = function (st) {
+    // Grand Prix (Cote, 20 dic): el paso al ranking de baterías y «🎆 Fuegos artificiales» en el podio final, también aquí
+    var gp = '';
+    if (st && st.rstep && st.last && (st.phase === 'result' || st.reveal === 'podio')) {
+      if (st.rstep === 'podio') gp += btn('⭐ Mostrar el ranking de estrellas', 'crAct', d('x', 'baterias'), 'big primary paso');
+    }
+    if (st && st.last && (st.phase === 'result' || st.phase === 'done')) gp += btn('🍾 Champán: fuegos artificiales, serpentinas y chaya', 'crAct', d('x', 'fuegos'), 'big'); // también en el modo clásico (Cote por Duet, 20 dic)
+    // Grand Prix: el aviso de volante apagado antes de largar (Code 0 por Cote, 20 dic), también aquí
+    if (st && st.cfg && st.cfg.modo === 'gp' && st.phase === 'bets') {
+      var off = (st.horses || []).filter(function (x) { return !x.out && !x.vol && !x.bot; }).map(function (x) { return h(x.hname); });
+      // primero «Pista en pantalla» y después «Iniciar carrera» (decisión 8 de Cote, 20 dic)
+      var cq = st.clas; // la clasificación: 1 minuto, solo los pilotos tocan; la grilla por cantidad de toques (Cote por Code 0, 20 dic)
+      if (cq && !cq.done) gp += btn('⏹ Terminar clasificación', 'crAct', d('x', 'clasifstop'), 'big primary paso') + '<p><b>⏱ Clasificación' + (cq.live ? ' · quedan ' + Math.max(0, Math.ceil(((cq.end || 0) - Date.now()) / 1000)) + ' s:' : ' (parte en segundos, dura 1 minuto):') + '</b> ' + (st.horses || []).filter(function (x) { return !x.out; }).map(function (x) { return h(x.hname) + ' ' + (cq.c[x.horse] || 0) + ' toques'; }).join(' · ') + '</p>';
+      else if (!cq && st.race === 1 && !st.pista) gp += btn('⏱ Clasificación · 1 minuto', 'crAct', d('x', 'clasif'), 'big primary paso');
+      else gp += st.pista ? btn('🏁 Iniciar ' + (st.race === st.races ? 'la final' : 'la carrera ' + st.race), 'crAct', d('x', 'go'), 'big primary paso') : btn('🛣️ Pista en pantalla', 'crAct', d('x', 'pista'), 'big primary paso');
+      gp += off.length ? '<p style="background:#c8101a;color:#fff;font-weight:900;font-size:1.3em;padding:.6em .8em;border-radius:10px">⚠ Volante apagado: ' + off.join(', ') + '. Que toque «Entrar» y acepte el permiso antes de largar</p>' : '<p style="background:#1f8a43;color:#fff;font-weight:800;padding:.45em .8em;border-radius:10px">✅ Todos los volantes encendidos</p>';
+    }
+    render(topBar(['#/juegos', 'Juegos']) + '<h1>' + (st && st.cfg && st.cfg.modo === 'gp' ? '🏁 Grand Prix' : '🏎️ El Gran Premio') + '</h1><div class="panel">' + (gp ? '<div class="row">' + gp + '</div>' : '') + '<p>El Gran Premio se maneja desde el teléfono del animador (<b>cantabingo.onrender.com/animador</b>) o desde la plataforma, en el panel del juego.</p>' +
+      btn('📺 Poner ' + (st && st.cfg && st.cfg.modo === 'gp' ? 'el Grand Prix' : 'El Gran Premio') + ' en pantalla', 'stage', d('s', 'carrera'), '') + (st && !(st.horses || []).length ? (st.cfg && st.cfg.modo === 'gp' ? btn('🧪 El Gran Premio (prueba)', 'crModo', d('m', 'tap'), 'small') : btn('🏁 Volver al Grand Prix', 'crModo', d('m', 'gp'), 'small')) : '') + '</div>' + nav('carrera', true) + foot());
+  };
+  var key = '-';
+  var load = function () { api('GET', '/api/carrera/host', null, function (err, st) { var k = st ? [st.phase, st.rstep, st.reveal, st.pista, st.clas ? [st.clas.live, st.clas.done, JSON.stringify(st.clas.c)].join('/') : '', (st.horses || []).map(function (h) { return h.vol ? 1 : 0; }).join('')].join(':') : ''; if (k === key) return; key = k; draw(err ? null : st); }); };
+  draw(null); load(); poll = setInterval(load, 1500);
 };
+// El Gran Premio clásico, chico, como juego de prueba (Cote por Code 0, 20 dic); el Grand Prix es el principal
+A.crModo = function (el) { var m = el.getAttribute('data-m'); api('POST', '/api/carrera/host', { action: 'cfg', cfg: { modo: m } }, function (err) { if (err) { toast(err); return; } toast(m === 'gp' ? '🏁 Grand Prix' : '🧪 El Gran Premio (prueba)'); }); };
+A.crAct = function (el) { var x = el.getAttribute('data-x'); api('POST', '/api/carrera/host', { action: x }, function (err) { if (err) { toast(err); return; } toast(x === 'fuegos' ? '🍾 ¡Champán! Fuegos, serpentinas y chaya' : x === 'pista' ? '🛣️ Pista en pantalla' : x === 'clasif' ? '🔋 Clasificación' : x === 'clasifstop' ? '⏹ Clasificación terminada' : x === 'go' ? '🏁 ¡Largaron!' : '🔋 Ranking de baterías en pantalla'); }); };
 views.desafio = function () {
   var load = function () {
     if (desBusy) return;

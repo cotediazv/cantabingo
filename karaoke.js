@@ -366,8 +366,9 @@ module.exports = function karaoke({ karAbierto = () => false, app, db, save, req
   const askFor = (venue) => db.karaoke.ask[venue] || { places: [], choices: [] };
   // Al arrancar y cada 6 horas se releen los formularios, por si cambian sus opciones
   const learnForms = async () => { for (const v of Object.keys(VENUES)) { try { delete forms[v]; await loadForm(v); } catch { /* se reintenta en la próxima vuelta */ } } };
-  setTimeout(learnForms, 4000).unref();
-  setInterval(learnForms, 6 * 3600e3).unref();
+  // En las pruebas no se leen los formularios reales (en GitHub hay internet y el de Kennedy trae su pregunta de lugar, y desde
+  // ahí las pruebas que entran sin lugar fallaban a los pocos segundos): KARAOKE_FORMS=0 (lo pone test/helpers.js)
+  if (process.env.KARAOKE_FORMS !== '0') { setTimeout(learnForms, 4000).unref(); setInterval(learnForms, 6 * 3600e3).unref(); }
   // Buscador de canciones de respaldo: consulta el catálogo de iTunes desde el servidor y recuerda cada
   // búsqueda 12 horas, para no gastar el cupo de iTunes cuando muchas personas escriben lo mismo.
   const songCache = new Map();

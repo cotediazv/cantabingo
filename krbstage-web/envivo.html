@@ -71,7 +71,7 @@ const LOCALES={
 };
 const SALA='https://cantabingo.onrender.com';
 // Sin transmisión: la pantalla horizontal del local (pedido de Cote), con la copia liviana del video si la hay
-const PANT={kennedy:{r:'#/pantalla/kennedy-h',liv:'https://www.krbstage.cl/horizontal-kennedy.mp4',ver:'1795119093974'},
+const PANT={kennedy:{r:'#/pantalla/kennedy-h',liv:'https://www.krbstage.cl/horizontal-kennedy.mp4',ver:'1797360205891'},
   tobalaba:{r:'#/pantalla/tobalaba'},frida:{r:'#/pantalla/frida-h',liv:'https://www.krbstage.cl/horizontal-frida.mp4',ver:'1795179662255'}};
 const pantSrc=k=>{const P=PANT[k];return `${SALA}/?mudo=1${P.liv?`&liviano=${encodeURIComponent(P.liv)}&lver=${P.ver}`:''}${P.r}`};
 const pantHTML=k=>`<div class="pant"><iframe src="${pantSrc(k)}" width="1920" height="1080" sandbox="allow-scripts allow-same-origin" tabindex="-1" title="Pantalla del local"></iframe></div>`;

@@ -665,6 +665,43 @@ html.modo-obs .vt-estado,html.modo-obs .vt-l2 .vt-show{color:#fff}
 /* (pedido de Cote) nombre del local y «Hoy desde las …» en amarillo; sin «Pantalla del local» */
 html.modo-obs .vt-local,html.modo-obs .vt-l2 b{color:#f4bf5a}html.modo-obs .vt-l2 .vt-show b{color:#fff}html.modo-obs .vt-estado{display:none}html.modo-obs .vt-fecha{color:rgba(255,255,255,.85)}html.modo-obs .visor-punto.on{background:#fff}
 html.modo-obs .obs-hueco{background:transparent!important;z-index:1}
+/* escena fija de un local (Cote, 15 dic): fuera del evento el hueco muestra la pantalla horizontal del local; desde la
+   primera hora del día en la cartelera hasta la 1:00 queda transparente para la cámara */
+/* escena de Kennedy (Cote, 15 dic): borde con la estética del video vertical de diciembre (negro con fuegos artificiales
+   dorados), el logo de Mercado Kennedy en vez del nombre escrito y la hora de Chile */
+html.modo-obs.obs-navidad .visor-slide.actual .obs-hueco{box-shadow:0 0 0 200vmax #0b0805}
+html.modo-obs.obs-navidad .visor-top{background:#0e0a05;border-color:#d9a73e}
+html.modo-obs.obs-navidad .pant{border-color:#d9a73e}
+html.modo-obs .vt-logo{height:60px;margin:2px 0;width:auto;display:block;flex:none}
+html.modo-obs .vt-hora{margin-left:auto;font:800 54px/1 var(--f-display);color:#f4bf5a;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+html.obs-fijo .visor-puntos{display:none}
+/* escena fija (Cote, 15 dic: «que la parte de arriba fuera dinámica… próximo jueves, viernes, sábado… que aparecieran los GC
+   con su fecha»): cada tanto la franja muestra, uno por uno, los shows que vienen con su GC y su fecha; la hora queda a la vista */
+html.modo-obs .vt-rota{position:absolute;left:0;top:0;bottom:0;right:240px;padding:0 28px;pointer-events:none;z-index:2;overflow:hidden}
+/* (Cote, 15 dic: «se mantenga fijo siempre el borde amarillo») la tarjeta no tiene fondo: la franja de siempre se funde
+   (1 s) en vez de quedar tapada por un rectángulo */
+html.modo-obs .vt-l1>*:not(.vt-hora),html.modo-obs .vt-l2{transition:opacity 1s ease}
+html.modo-obs .visor-top.rota-on .vt-l1>*:not(.vt-hora){opacity:0}
+/* (Cote, 15 dic) cada GC entra con un fundido de 1 s y sale con otro de 1 s, todo junto */
+html.modo-obs .vt-card{height:100%;display:flex;align-items:center;gap:30px;opacity:0;transition:opacity 1s ease}
+html.modo-obs .vt-card.on{opacity:1}
+html.obs-fijo .vt-fecha{text-transform:uppercase}
+html.modo-obs .visor-top.rota-on .vt-l2{opacity:0}
+html.modo-obs .vt-rota img{height:106px;width:568px;flex:none}
+/* (Cote, 15 dic) «PRÓXIMAMENTE» chico, debajo la fecha y debajo la hora: centrado y ordenado, letra un poco más chica */
+html.modo-obs .vt-rota .tx{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-width:0;text-align:center}
+html.modo-obs .vt-rota small{font:700 16px/1 var(--f-texto);letter-spacing:.24em;text-transform:uppercase;color:#f4bf5a}
+/* (Cote, 15 dic: «tiene que quedar justo en la mitad») la fecha a la misma distancia de «PRÓXIMAMENTE» que del horario */
+html.modo-obs .vt-rota small{margin-bottom:3px}html.modo-obs .vt-rota span{margin-top:-2px}
+html.modo-obs .vt-rota b{font:800 38px/1 var(--f-display);color:#fff;text-transform:uppercase;white-space:nowrap}
+html.modo-obs .vt-rota span{font:500 23px/1.1 var(--f-texto);color:rgba(255,255,255,.88);white-space:nowrap;overflow:hidden;text-overflow:clip}
+html.modo-obs .vt-rota span em{font-style:normal;font-weight:700;color:#f4bf5a}
+html.modo-obs .obs-fuera{display:none;position:absolute;left:0;top:0;right:0;bottom:0;background:#000;overflow:hidden}
+html.modo-obs .visor.obs-semana .obs-fuera{display:block}
+/* (Cote, 15 dic: «alternes la vista… 10 minutos con el fondo de Kennedy normal a pantalla completa y 5 minutos con el fondo
+   combinado, deben ser transiciones suaves… durante las horas de no show») */
+html.modo-obs .obs-completa{position:fixed;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:#000;z-index:200;opacity:0;transition:opacity 2s ease;pointer-events:none;overflow:hidden}
+html.modo-obs .obs-completa.on{opacity:1}html.modo-obs .obs-completa iframe{width:1920px;height:1080px;border:0;display:block}html.modo-obs .visor.obs-semana .obs-hueco>iframe{visibility:hidden}
 html.modo-obs .visor-slide.actual .obs-hueco{box-shadow:0 0 0 200vmax color-mix(in srgb,var(--c) 12%,#000)} /* fondo del color del local, más oscuro que la franja de arriba (pedido de Cote) */
 html.modo-obs .visor-slide .pant-v{position:relative;z-index:2}
 html.modo-obs .visor-flecha,html.modo-obs .visor-x,html.modo-obs .visor-pc,html.modo-obs .visor-aviso,html.modo-obs .vivo-botones{display:none!important}
@@ -1385,6 +1422,8 @@ const API='https://cantabingo.onrender.com/api/light/cartelera?local=';
 // Modo OBS (www.krbstage.cl/?obs=1#pantallas-<local>): la pantalla completa tal cual, con el recuadro de la izquierda
 // transparente para poner el video de la cámara debajo en OBS, y sin botones (pedido de Cote)
 const MODO_OBS=/[?&]obs=1/.test(location.search);
+// escena fija de un local (?obs=1&local=kennedy): no sigue a la sala abierta
+const OBS_FIJO=MODO_OBS&&(location.search.match(/[?&]local=(kennedy|tobalaba|frida)\b/)||[])[1]||'';
 // Respaldo: la cartelera real al momento de preparar la página (se usa solo si no se puede leer la de hoy)
 const RESPALDO={"kennedy":[{"day":"JUEVES","date":19,"month":11,"show":"STAND UP KENNEDY: GONZALO TRUJILLO","hours":[{"time":"19:00","label":"MÚSICA Y VIDEOS"},{"time":"20:00","label":"PREVIA"},{"time":"20:20","label":"LOS JUEGOS DE KENNEDY"},{"time":"21:00","label":"SHOW"},{"time":"22:00","label":"KARAOKE"}]},{"day":"VIERNES","date":20,"month":11,"show":"PIANO MAN","hours":[{"time":"19:00","label":"MÚSICA Y VIDEOS"},{"time":"20:30","label":"PREVIA"},{"time":"21:15","label":"SHOW"},{"time":"22:15","label":"KARAOKE"}]},{"day":"SABADO","date":21,"month":11,"show":"ESPECIAL CARIBE TROPICAL","hours":[{"time":"19:00","label":"MÚSICA Y VIDEOS"},{"time":"20:30","label":"PREVIA"},{"time":"21:00","label":"SHOW"},{"time":"22:00","label":"KARAOKE"}]}],"frida":[{"day":"VIERNES","date":20,"month":11,"show":"DOBLE DE SHAKIRA","hours":[{"time":"19:00","label":"MÚSICA Y VIDEOS"},{"time":"19:30","label":"PREVIA"},{"time":"20:00","label":"KARAOKE"},{"time":"21:00","label":"SHOW"},{"time":"22:00","label":"KARAOKE"}]},{"day":"SABADO","date":21,"month":11,"show":"TRIBUTO A CRISTIAN CASTRO","hours":[{"time":"19:00","label":"MÚSICA Y VIDEOS"},{"time":"19:30","label":"PREVIA"},{"time":"20:00","label":"KARAOKE"},{"time":"21:00","label":"SHOW"},{"time":"22:00","label":"KARAOKE"}]},{"day":"DOMINGO","date":22,"month":11,"show":"EL BINGO DE FRIDA","hours":[{"time":"13:30","label":"MÚSICA Y VIDEOS"},{"time":"14:00","label":"LOS JUEGOS DE FRIDA"}]}],"tobalaba":[{"day":"VIERNES","date":20,"month":11,"show":"ESPECIAL MÉXICO (VERÓNICA YAÑEZ)","hours":[{"time":"18:30","label":"MÚSICA Y VIDEOS"},{"time":"19:00","label":"PREVIA"},{"time":"19:30","label":"LOS JUEGOS DE TOBALABA"},{"time":"20:15","label":"SHOW"},{"time":"21:15","label":"KARAOKE"}]}]};
 const DIAS={LUNES:'Lunes',MARTES:'Martes',MIERCOLES:'Miércoles',JUEVES:'Jueves',VIERNES:'Viernes',SABADO:'Sábado',DOMINGO:'Domingo'};
@@ -1740,7 +1779,7 @@ elegirLocal('kennedy');
   const LOC={
     // copias livianas (0,5 Mbps) de los videos de las pantallas, para gastar menos transferencia en Render; si Cote sube
     // un video nuevo, la Sala usa el original hasta que se haga la copia nueva (lver / lverH = versión del video)
-    krbstagekennedy:{local:'kennedy',n:'Mercado Kennedy',c:'var(--kennedy)',vertical:'#/vertical-in/kennedy',luz:true,whep:'https://customer-3bznxs0ex4mcn0j1.cloudflarestream.com/c24ccde66ad7d935841dd934d9b3e1cf/webRTC/play',liviano:'https://www.krbstage.cl/vertical-kennedy-2.mp4',lver:'1795179633277',livH:'https://www.krbstage.cl/horizontal-kennedy.mp4',lverH:'1795119093974'},
+    krbstagekennedy:{local:'kennedy',n:'Mercado Kennedy',c:'var(--kennedy)',vertical:'#/vertical-in/kennedy',luz:true,whep:'https://customer-3bznxs0ex4mcn0j1.cloudflarestream.com/c24ccde66ad7d935841dd934d9b3e1cf/webRTC/play',liviano:'https://www.krbstage.cl/vertical-kennedy-2.mp4',lver:'1795179633277',livH:'https://www.krbstage.cl/horizontal-kennedy.mp4',lverH:'1797360205891'},
     krbstage3:{local:'tobalaba',n:'Espacio Gastronómico Tobalaba',c:'var(--tobalaba)',vertical:'#/vertical-in/tobalaba-v',livH:'https://www.krbstage.cl/horizontal-tobalaba.mp4',lverH:'1795244800327',whep:'https://customer-3bznxs0ex4mcn0j1.cloudflarestream.com/9c4d261a1b6c2fb79842b6d3821b9018/webRTC/play'},
     krbstage:{local:'frida',n:'Frida Kahlo',c:'var(--frida)',vertical:'#/vertical-in/frida',luz:true,livH:'https://www.krbstage.cl/horizontal-frida.mp4',lverH:'1795179662255',whep:'https://customer-3bznxs0ex4mcn0j1.cloudflarestream.com/2c9c627707b0fbc53e20c611f84235a0/webRTC/play'}
   };
@@ -1758,7 +1797,7 @@ elegirLocal('kennedy');
     ['click','pointerdown'].forEach(t=>l.addEventListener(t,e=>e.stopPropagation()));return l}
   let datosTw=[],aMano=false,clave='',canalSonando=null,visor=null;const ultimoVivo={},packs={};
   // las pantallas del local se dibujan a su tamaño real (1920x1080 o 1080x1920) y se achican para caber
-  const escalar=()=>document.querySelectorAll('.vivo-fila .pant').forEach(d=>{const f=d.firstElementChild;if(!f||!f.width)return;f.style.transform=`scale(${d.clientWidth/f.width})`});
+  const escalar=()=>document.querySelectorAll('.vivo-fila .pant').forEach(d=>d.querySelectorAll('iframe').forEach(f=>{if(f.width)f.style.transform=`scale(${d.clientWidth/f.width})`}));
   const obsPant=new ResizeObserver(escalar);
   const tactilP=matchMedia('(hover: none), (pointer: coarse)').matches;
   const dormirF=f=>{if(!f.dataset.dormida&&f.getAttribute('src')&&f.getAttribute('src')!=='about:blank'){f.dataset.dormida=f.getAttribute('src');f.setAttribute('src','about:blank')}};
@@ -1786,7 +1825,7 @@ elegirLocal('kennedy');
     }).catch(()=>{});
   }
 
-  const pant=(clase,ruta,w,h,t,L)=>`<div class="pant ${clase}"><iframe sandbox="allow-scripts allow-same-origin" src="${SALA}${L&&L.liviano?`&liviano=${encodeURIComponent(L.liviano)}&lver=${L.lver}`:''}${ruta}" width="${w}" height="${h}" title="${t}" loading="lazy" tabindex="-1"></iframe><span class="pant-tapa" aria-hidden="true"></span></div>`;
+  const pant=(clase,ruta,w,h,t,L)=>`<div class="pant ${clase}"><iframe sandbox="allow-scripts allow-same-origin" src="${SALA}${L&&L.liviano?`&liviano=${encodeURIComponent(L.liviano)}&lver=${L.lver}`:''}${ruta}" width="${w}" height="${h}" title="${t}"${MODO_OBS?'':' loading="lazy"'} tabindex="-1"></iframe><span class="pant-tapa" aria-hidden="true"></span></div>`;
   const padres=['www.krbstage.cl','krbstage.cl',location.hostname].filter((x,i,a)=>x&&a.indexOf(x)===i).map(x=>'&parent='+x).join('');
   const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
   const fecha=t=>{const d=new Date(t);return isNaN(d)?'':`${d.getDate()} ${MESES[d.getMonth()]}`};
@@ -1796,7 +1835,7 @@ elegirLocal('kennedy');
     // el conjunto del en vivo. Livianas, sin video (pedido de Cote; reemplaza las repeticiones)
     if(MODO_OBS||(!(c&&c.vivo)&&!(repes&&vodsDe(c).length))){const d=document.createElement('div');d.className='ptl-vivo vivo-item con-vertical pantallas';
       d.innerHTML=`<div class="vivo-etq"><span class="rep-icono">▣</span><span style="white-space:nowrap">Pantallas del local</span></div>
-        <div class="vivo-fila">${MODO_OBS?`<div class="pant pant-h obs-hueco"><iframe src="${SALA}#/escena" width="1920" height="1080" title="GC de la sala de juegos" tabindex="-1"></iframe></div>`:pant('pant-h',rutaH(L),1920,1080,'Tablero del local',L.livH?{liviano:L.livH,lver:L.lverH}:null)}${pant('pant-v',rutaV(L),1080,1920,'Pantalla vertical del local',L)}</div>
+        <div class="vivo-fila">${MODO_OBS?`<div class="pant pant-h obs-hueco"><iframe src="${SALA}#/escena" width="1920" height="1080" title="GC de la sala de juegos" tabindex="-1"></iframe>${OBS_FIJO?`<div class="obs-fuera"><iframe sandbox="allow-scripts allow-same-origin" src="${srcPant(rutaH(L),L.livH?{liviano:L.livH,lver:L.lverH}:null)}" width="1920" height="1080" title="Pantalla horizontal del local" tabindex="-1"></iframe></div>`:''}</div>`:pant('pant-h',rutaH(L),1920,1080,'Tablero del local',L.livH?{liviano:L.livH,lver:L.lverH}:null)}${pant('pant-v',rutaV(L),1080,1920,'Pantalla vertical del local',L)}</div>
         <div class="vivo-botones"><button type="button" class="vivo-pc vivo-full">⛶ Pantalla completa</button></div>`;
       d.querySelectorAll('.pant').forEach(x=>obsPant.observe(x));if(!MODO_OBS){d.querySelector('.vivo-etq').prepend(swRepes());vigilarPant(d)}
       d.querySelector('.vivo-full').onclick=()=>abrirVisor(L.local);return d}
@@ -1924,8 +1963,12 @@ elegirLocal('kennedy');
   function abrirLink(){
     if(linkHecho||!/^#pantallas/.test(location.hash))return;linkHecho=true;
     if(MODO_OBS)document.documentElement.classList.add('modo-obs');
+    if(OBS_FIJO)document.documentElement.classList.add('obs-fijo');
+    if(OBS_FIJO==='kennedy')document.documentElement.classList.add('obs-navidad');
     if(MODO_OBS){ // siempre sigue a la sala de juegos abierta, aunque el enlace diga un local (pedido de Cote)
       if(!sw.checked){sw.checked=true;pintar()}
+      // escena fija de un local (Cote por Duet, 15 dic: escena de Kennedy): ?obs=1&local=kennedy no sigue a la sala
+      if(OBS_FIJO){abrirVisor(OBS_FIJO);return}
       localSala().then(l=>{abrirVisor(l);setInterval(()=>localSala().then(irA),5000)});return;
     }
     if(!sw.checked){sw.checked=true;pintar()}
@@ -1956,6 +1999,14 @@ elegirLocal('kennedy');
     const hoy=con.find(x=>x.t===hoyMs);if(hoy)return {d:hoy.d,hoy:true};
     const prox=con.filter(x=>x.t>hoyMs).sort((a,b)=>a.t-b.t)[0];return prox?{d:prox.d,hoy:false}:null;
   }
+  // Escena fija de un local: ¿hay evento ahora? Desde la primera hora de hoy en la cartelera hasta la 1:00 (Cote, 15 dic:
+  // «al momento de iniciar la noche de juegos, que se conecte con la noche de juegos y a la una de la mañana vuelve a la
+  // pantalla de Kennedy»). min = minutos desde la medianoche del día del show en Chile (hasta las 6 cuenta la noche anterior)
+  function enEvento(w,hoyMs,min){
+    const pd=progDia(w,hoyMs);if(!pd||!pd.hoy)return false;
+    const ini=Math.min(...pd.d.hours.map(h=>{const m=String(h.time||'').match(/(\d{1,2}):(\d{2})/);if(!m)return 1e9;const x=+m[1]*60+ +m[2];return x<360?x+1440:x}));
+    return min>=ini&&min<25*60;
+  }
   // FIN progDia
   const hoyShowMs=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Santiago'}));if(d.getHours()<6)d.setDate(d.getDate()-1);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};
   let relojVisor=null;
@@ -1982,7 +2033,7 @@ elegirLocal('kennedy');
     const lista=(d,pre)=>{let puesto=false;
       const items=d.hours.map((h,k)=>{const esShow=d.show&&/\bSHOW\b/i.test(String(h.label).normalize('NFD').replace(/[\u0300-\u036f]/g,''))&&!puesto;
         if(esShow)puesto=true;
-        const txt=esShow?`<span class="vt-show">Destacado: ⭐ ${showTxt(d.show)}</span>`:esc(capi(h.label));
+        const txt=esShow?`<span class="vt-show">Destacado: ⭐ ${showTxt(OBS_FIJO&&d.solo||d.show)}</span>`:esc(capi(h.label));
         return k===0?`<span><b>${pre} ${esc(h.time)}</b> ${txt}</span>`:`<span><em>${esc(h.time)}</em> ${txt}</span>`});
       if(d.show&&!puesto)items.push(`<span class="vt-show">Destacado: ⭐ ${showTxt(d.show)}</span>`);
       return items.join('')};
@@ -1990,8 +2041,13 @@ elegirLocal('kennedy');
     else{const d=pd&&pd.d;prog=d?lista(d,`Próximo: ${esc(capi(d.day))} ${d.date} desde las`):'<b>Pronto la cartelera de este local</b>'}
     visor.style.setProperty('--c',L.c);
     visor.querySelectorAll('.visor-slide[data-local]').forEach(sl=>sl.classList.toggle('actual',sl.dataset.local===L.local));
-    visor.querySelector('.vt-l1').innerHTML=`<b class="vt-local">${esc(L.n)}</b>${vivo?`<span class="vt-estado en-vivo"><i class="vt-dot"></i>En vivo${DIAG?'<b class="vt-diag"> · atraso …</b>':''}</span>`:'<span class="vt-estado">▣ Pantalla del local</span>'}<span class="vt-fecha">${DIAS[hoy.getDay()]} ${hoy.getDate()} de ${MESL[hoy.getMonth()]}</span><span class="visor-puntos">${ORDEN.map((_,k)=>`<i class="visor-punto${k===idxV?' on':''}"></i>`).join('')}</span>`;
-    visor.querySelector('.vt-l2').innerHTML=prog;visor._prog=prog;cinta();
+    visor.querySelector('.vt-l1').innerHTML=`${OBS_FIJO==='kennedy'&&L.local==='kennedy'?'<img class="vt-logo" src="logo-kennedy.png" alt="Mercado Kennedy">':`<b class="vt-local">${esc(L.n)}</b>`}${vivo?`<span class="vt-estado en-vivo"><i class="vt-dot"></i>En vivo${DIAG?'<b class="vt-diag"> · atraso …</b>':''}</span>`:'<span class="vt-estado">▣ Pantalla del local</span>'}<span class="vt-fecha">${DIAS[hoy.getDay()]} ${hoy.getDate()} de ${MESL[hoy.getMonth()]}</span><span class="visor-puntos">${ORDEN.map((_,k)=>`<i class="visor-punto${k===idxV?' on':''}"></i>`).join('')}</span>${OBS_FIJO?'<b class="vt-hora"></b>':''}`;
+    if(OBS_FIJO){obsHora();obsRota()}
+    visor.querySelector('.vt-l2').innerHTML=prog;visor._prog=prog;
+    if(OBS_FIJO){const pr=(location.search.match(/[?&]prueba=(semana|evento)\b/)||[])[1];
+      const ev=pr?pr==='evento':enEvento(w,hoyShowMs(),hoy.getHours()*60+hoy.getMinutes()+(hoy.getHours()<6?1440:0));
+      visor.classList.toggle('obs-semana',!ev);obsAlterna()}
+    cinta();
   }
   // Si el programa de hoy no cabe en la línea, se va moviendo (como cinta) para mostrar todo (pedido de Cote)
   function cinta(){
@@ -2010,6 +2066,120 @@ elegirLocal('kennedy');
   // pantallas de abajo, y el mismo espacio arriba, entre la franja y las pantallas, y abajo
   // Neuronas del fondo (pedido de Cote): pocas, aparecen, se conectan y se desvanecen. Nunca sobre el recuadro del GC
   // (que queda transparente para la cámara), ni sobre la pantalla vertical ni la franja de arriba
+  // Escena fija: lo que viene, uno por uno, con el GC de redes de cada show (las páginas de los editores Meni y Vero dicen
+  // qué GC hay para cada local y fecha; se releen cada 10 min) y su fecha, sacada de la cartelera (Cote, 15 dic)
+  const MES3={ene:1,feb:2,mar:3,abr:4,may:5,jun:6,jul:7,ago:8,sep:9,oct:10,nov:11,dic:12};
+  let gcLista=[];
+  function cargarGC(){Promise.all(['meni','vero'].map(n=>fetch(`flyers/gc/${n}.html`,{cache:'no-cache'}).then(r=>r.ok?r.text():'').catch(()=>''))).then(ts=>{
+    const out=[],vis={};ts.forEach(tx=>{if(!tx)return;new DOMParser().parseFromString(tx,'text/html').querySelectorAll('li').forEach(li=>{
+      const loc=li.querySelector('.loc'),sm=li.querySelector('small'),im=li.querySelector('img');if(!loc||!sm||!im)return;
+      const m=sm.textContent.match(/(\d{1,2})\s+([a-z]{3})/i),src='flyers/gc/'+im.getAttribute('src');if(!m||vis[src])return;vis[src]=1;
+      const b=li.querySelector('b');out.push({loc:loc.textContent.trim(),d:+m[1],m:MES3[m[2].toLowerCase()]||0,src,n:b?b.textContent.trim():''})})});
+    if(out.length)gcLista=out}).catch(()=>{})}
+  // cada tarjeta con su propio horario (Cote, 15 dic: «Karaoke Night… jueves a sábado desde las 22 horas. El show, los
+  // dobles a las 21 horas. Noche de juegos, 20:20»); la hora sale de la cartelera y, si no está, la que dijo Cote
+  function hrsGC(d,n){
+    const hl=(re,def)=>{const x=d.hours.find(h=>re.test(plano(h.label)));return esc(x&&x.time||def)};
+    const p=plano(n);
+    if(/KARAOKE/.test(p))return `Desde las <em>${hl(/KARAOKE/,'22:00')}</em>`;
+    if(/DE JUEGOS/.test(p))return `Desde las <em>${hl(/DE JUEGOS/,'20:20')}</em>`;
+    return `Show <em>${hl(/\bSHOW\b/,'21:00')}</em>`;
+  }
+  function obsDiapos(L){
+    const hoyMs=hoyShowMs(),h=new Date(hoyMs),hy=h.getUTCFullYear(),hm=h.getUTCMonth()+1;
+    const ms=(dd,mm)=>{let y=hy;if(mm<hm-6)y++;else if(mm>hm+6)y--;return Date.UTC(y,mm-1,dd)};
+    // todos los GC que quedan del mes (Cote, 15 dic: «Y muestra todos los GC de diciembre»), y al menos los próximos 7 días
+    const fin=Math.max(Date.UTC(hy,hm,1),hoyMs+8*864e5);
+    const cart={};(cartV[L.local]||[]).forEach(d=>{if(d&&d.date&&d.hours&&d.hours.length)cart[ms(d.date,d.month||hm)]=d});
+    const gcsL=gcLista.filter(g=>g.loc===L.n);
+    const ts=[...new Set(Object.keys(cart).map(Number).concat(gcsL.map(g=>ms(g.d,g.m))))].filter(t=>t>=hoyMs&&t<fin).sort((a,b)=>a-b);
+    const out=[];
+    ts.forEach(t=>{
+      const d=cart[t]||{hours:[]},f=new Date(t);
+      const pre=t===hoyMs?'Hoy':t===hoyMs+864e5?'Mañana':'Próximamente';
+      const fecha=`${capi(DIAS[f.getUTCDay()])} ${f.getUTCDate()} de ${MESL[f.getUTCMonth()]}`;
+      const gcs=gcsL.filter(g=>ms(g.d,g.m)===t);
+      // Karaoke Night: en vez de la fecha, «Jueves a sábado» y abajo «Desde las 22:00» (Cote, 15 dic)
+      if(gcs.length)gcs.forEach(g=>out.push({pre,fecha:/KARAOKE/.test(plano(g.n))?'Jueves a sábado':fecha,hrs:hrsGC(d,g.n),src:g.src}));
+      else if(d.show){const sh=d.hours.find(x=>/\bSHOW\b/.test(plano(x.label)));
+        out.push({pre,fecha,hrs:`<em>Desde las ${esc(d.hours[0].time)}</em>${sh&&sh!==d.hours[0]?` · Show <em>${esc(sh.time)}</em>`:''}`,show:d.solo||d.show})}
+    });
+    return out;
+  }
+  function obsRota(){
+    if(!visor||visor._rota)return;visor._rota=1;cargarGC();setInterval(cargarGC,10*60e3);
+    // cada GC entra con un fundido de 1 s y sale con otro de 1 s, todo junto (texto, foto, fecha y hora); 12 s en pantalla
+    // (Cote, 15 dic: «un fundido al entrar de un segundo y un fundido al salir de un segundo… que duren un poquito más»).
+    // La imagen del GC se carga antes de mostrar la tarjeta
+    const top=visor.querySelector('.visor-top'),capa=document.createElement('div');capa.className='vt-rota';
+    capa.innerHTML='<div class="vt-card"></div>';top.appendChild(capa);const card=capa.firstChild;
+    let cola=[];const FUNDIDO=1000,DURA=12000;
+    const carga=src=>new Promise(ok=>{if(!src)return ok(true);const im=new Image();let fin=0;const v=r=>{if(!fin){fin=1;ok(r)}};
+      im.onload=()=>(im.decode?im.decode().catch(()=>{}):Promise.resolve()).then(()=>v(true));im.onerror=()=>v(false);setTimeout(()=>v(im.complete&&im.naturalWidth>0),6000);im.src=src});
+    const paso=()=>{
+      if(!cola.length){ // vuelve la franja de siempre 12 s y después parte otra vuelta
+        if(top.classList.contains('rota-on')){card.classList.remove('on');setTimeout(()=>top.classList.remove('rota-on'),FUNDIDO);setTimeout(paso,12000+FUNDIDO);return}
+        const L=ORDEN[idxV];cola=L?obsDiapos(L):[];if(!cola.length){setTimeout(paso,12000);return}}
+      const s=cola.shift();
+      carga(s.src).then(bien=>{
+        if(!bien&&s.src){paso();return} // si el GC no carga, se salta esa tarjeta
+        // sale la tarjeta anterior (o se funde la franja de siempre) y después entra la nueva
+        const salia=card.classList.contains('on')||!top.classList.contains('rota-on');card.classList.remove('on');top.classList.add('rota-on');
+        setTimeout(()=>{
+          card.innerHTML=`${s.src?`<img src="${esc(s.src)}" alt="">`:''}<div class="tx"><small>${esc(s.pre)}</small><b>${esc(s.fecha)}</b><span>${s.show?`⭐ ${esc(capi(s.show))} · `:''}${s.hrs}</span></div>`;
+          void card.offsetWidth;card.classList.add('on');
+          setTimeout(paso,DURA-FUNDIDO);
+        },salia?FUNDIDO:0);
+      });
+    };
+    setTimeout(paso,12000);
+  }
+  // Fuera del horario del evento, la escena fija alterna: 10 min la pantalla horizontal del local a pantalla completa y 5 min
+  // la vista combinada, con fundido suave de 2 s (Cote, 15 dic). En el evento queda la vista combinada. La pantalla completa
+  // se arma solo cuando toca (y se quita al volver) para no tener dos videos andando. Prueba rápida: &alterna=rapido (30 s / 15 s)
+  function obsAlterna(){
+    if(!visor||!OBS_FIJO)return;const L=ORDEN[idxV];if(!L)return;
+    const rap=/[?&]alterna=rapido\b/.test(location.search),ciclo=rap?45e3:15*60e3,lleno=rap?30e3:10*60e3,PRE=rap?10e3:30e3;
+    // la pantalla completa se arma un rato antes (PRE) para que su video ya esté andando cuando aparece (Cote, 15 dic: «se ve
+    // como un video cargando, pero no carga»)
+    const pos=Date.now()%ciclo,sem=visor.classList.contains('obs-semana'),ver=sem&&pos<lleno,tener=sem&&(pos<lleno||pos>=ciclo-PRE);
+    let c=visor.querySelector('.obs-completa');
+    if(tener&&!c){c=document.createElement('div');c.className='obs-completa';c._desde=Date.now();
+      c.innerHTML=`<iframe sandbox="allow-scripts allow-same-origin" src="${srcPant(rutaH(L),L.livH?{liviano:L.livH,lver:L.lverH}:null)}" title="Pantalla horizontal del local" tabindex="-1"></iframe>`;
+      visor.appendChild(c);const esc_=()=>{const sx=innerWidth/1920,sy=innerHeight/1080;c.style.left=c.style.top='0';c.style.transform=`scale(${sx},${sy})`;const r=c.getBoundingClientRect(),fx=r.width/innerWidth||1,fy=r.height/innerHeight||1;c.style.transform=`scale(${sx/fx},${sy/fy})`;c.style.left=(-r.left/fx)+'px';c.style.top=(-r.top/fy)+'px'};c._esc=esc_;addEventListener('resize',esc_);
+      c.firstChild.addEventListener('load',()=>{c._cargado=Date.now()})}
+    if(c&&c._esc)c._esc();
+  if(c&&tener){c.classList.toggle('on',ver&&(!!c._cargado&&Date.now()-c._cargado>4000||Date.now()-c._desde>8000))}
+    else if(c&&!c._sale){c._sale=1;c.classList.remove('on');setTimeout(()=>c.remove(),2200)}
+  }
+  if(OBS_FIJO)setInterval(obsAlterna,1000);
+  // hora de Chile en la escena fija (Cote, 15 dic: «poner la hora actual»)
+  function obsHora(){const e=visor&&visor.querySelector('.vt-hora');if(e)e.textContent=new Date().toLocaleTimeString('es-CL',{timeZone:'America/Santiago',hour:'2-digit',minute:'2-digit',hour12:false})}
+  if(OBS_FIJO)setInterval(obsHora,5000);
+  // fuegos artificiales dorados como los del video vertical de diciembre de Kennedy (Cote, 15 dic), fuera de los recuadros
+  function obsFuegos(cv,x,huecos,fuera){
+    // liviano para que el video del hueco corra fluido (Cote, 15 dic: «el video corre como medio lento»): lienzo a media
+    // resolución, 15 cuadros por segundo, un solo trazo por fuego (sin degradados) y los recuadros se miden cada 2 s
+    cv.width=960;cv.height=540;x.setTransform(.5,0,0,.5,0,0);
+    let fs=[],ult=0,hs=huecos(),medido=0;
+    function cuadro(t){if(!visor||!cv.isConnected)return;requestAnimationFrame(cuadro);if(t-ult<66)return;ult=t;
+      if(t-medido>2000){hs=huecos();medido=t}
+      x.clearRect(0,0,1920,1080);
+      if(fs.length<7&&Math.random()<.06){for(let k=0;k<25;k++){const px=Math.random()*1920,py=Math.random()*1080;if(fuera(px,py,hs)){fs.push({x:px,y:py,n:t,v:5000+Math.random()*3000,r:50+Math.random()*90,k:16+Math.floor(Math.random()*10),g:Math.random()*6});break}}}
+      fs=fs.filter(f=>t-f.n<f.v);
+      x.lineCap='round';x.lineWidth=1.8;x.strokeStyle='#ffd27a';x.fillStyle='#fff3c8';
+      for(const f of fs){// mucho más lentos y suaves, en transparencia (Cote, 15 dic)
+        const e=(t-f.n)/f.v,ex=1-Math.pow(1-Math.min(1,e*1.2),3),al=.45*(e<.2?e/.2:Math.max(0,1-(e-.2)/.8));
+        const r=f.r*ex,r0=r*.55,dy=e*e*10;x.globalAlpha=al;x.beginPath();
+        for(let i=0;i<f.k;i++){const a=f.g+i*2*Math.PI/f.k,c=Math.cos(a),s=Math.sin(a);x.moveTo(f.x+c*r0,f.y+s*r0+dy);x.lineTo(f.x+c*r,f.y+s*r+dy)}
+        x.stroke();x.beginPath();
+        for(let i=0;i<f.k;i++){const a=f.g+i*2*Math.PI/f.k;x.rect(f.x+Math.cos(a)*r-2,f.y+Math.sin(a)*r+dy-2,4,4)}
+        x.fill()}
+      x.globalAlpha=1;
+      for(const r of hs)x.clearRect(r.left,r.top,r.width,r.height);
+    }
+    requestAnimationFrame(cuadro);
+  }
   function obsNeuronas(){
     if(visor.querySelector('.obs-neuronas'))return;
     const cv=document.createElement('canvas');cv.className='obs-neuronas';visor.prepend(cv);const x=cv.getContext('2d');
@@ -2019,6 +2189,7 @@ elegirLocal('kennedy');
       return [...visor.querySelectorAll('.visor-slide.actual .pant,.visor-top')].map(e=>{const r=e.getBoundingClientRect();
         return {left:(r.left-vr.left)/k,top:(r.top-vr.top)/k,width:r.width/k,height:r.height/k,right:(r.right-vr.left)/k,bottom:(r.bottom-vr.top)/k}})};
     const fuera=(px,py,hs)=>!hs.some(r=>px>r.left-14&&px<r.right+14&&py>r.top-14&&py<r.bottom+14);
+    if(OBS_FIJO==='kennedy'){obsFuegos(cv,x,huecos,fuera);return}
     function cuadro(t){if(!visor||!cv.isConnected)return;requestAnimationFrame(cuadro);if(t-ult<33)return;ult=t;
       const W=cv.width=1920,H=cv.height=1080,hs=huecos();
       // nace una de vez en cuando (máximo 14 a la vez), siempre fuera de los recuadros

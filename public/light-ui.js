@@ -351,9 +351,19 @@
         if (c && c.month && c.month.length) slides.push(['🗓️ Cartelera del mes', `<span class="lg-line">${c.month.slice(0, 4).map((d) => `<em>${esc(cap(d.day))}</em> ${esc(cap(d.show))}`).join(' · ')}</span>`]);
         if (!slides.length) slides.push(['🎶 Bienvenidos', '<b style="--n:10">KRB Stage</b><span>Música, shows y karaoke</span>']);
         const [title, main] = slides[Math.floor(Date.now() / 9000) % slides.length];
-        box.innerHTML = `<div class="lg-card lg-bottom lg-info">
+        if (title === '⭐ Show de hoy' && t2on()) {
+          // El show de hoy, con el GC del show: el artista y su foto (Cote por Duet, 19 dic: «En la info general, cuando dice,
+          // por ejemplo, el show de hoy, debería aparecer el GC con el artista, con la foto»), el mismo GC en vivo de «Show»
+          box.innerHTML = gvHTML(c, st.venue);
+          gvFit(box);
+          if (document.fonts) document.fonts.ready.then(() => gvFit(box));
+          const im = box.querySelector('.gv-img');
+          if (im && !im.complete) im.addEventListener('load', () => gvFit(box), { once: true });
+        } else {
+          box.innerHTML = `<div class="lg-card lg-bottom lg-info">
           <div class="lg-tag"><small>${esc(c ? c.name : VENUES[st.venue] || '')}</small><b>${se(title)}</b></div>
           <div class="lg-main">${main}</div></div>`;
+        }
       } else if (stage === 'cartelera') {
         box.innerHTML = `<div class="lg-card lg-week"><div class="lg-head"><small>${esc(c ? c.name : '')}</small><b>${se('📅 Cartelera de la semana')}</b></div>
           ${c && c.week.length ? weekHTML(c) : '<p class="lg-empty">Pronto la cartelera de la semana</p>'}</div>`;

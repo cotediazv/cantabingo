@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prueba Grand Prix: pantalla completa</title>
+<!-- Prueba del Grand Prix (Cote por Duet, 19 dic: «con IA se puede hacer lo que queramos… busquen la forma de hacerlo. En todos
+     los teléfonos, piensen fuera de la caja»). Safari del iPhone solo deja poner a pantalla completa un VIDEO: aquí la vista
+     del juego se dibuja en un canvas, se pasa a un video en vivo (captureStream) y ese video se pone a pantalla completa.
+     La página mide si, con el video a pantalla completa, siguen llegando las lecturas del sensor (el volante) y los toques.
+     No toca nada del juego ni de la Sala. -->
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; background: #0b1026; color: #fff; font: 17px/1.4 -apple-system, system-ui, sans-serif; }
+  main { padding: 18px max(16px, env(safe-area-inset-left)) 40px; max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 6px 0 4px; }
+  p { margin: 8px 0; }
+  button { display: block; width: 100%; margin: 12px 0; padding: 18px; border: 0; border-radius: 14px; font: 800 19px/1.2 inherit; font-family: inherit; color: #111; background: #f4bf5a; }
+  button.b2 { background: #4fa3ff; }
+  button.b3 { background: #fff; }
+  button.b3.on { background: #4cd07d; }
+  #lkx { background: #1d2246; border-radius: 12px; padding: 12px 14px; }
+  #cv { width: 100%; border-radius: 12px; background: #000; display: block; margin-top: 12px; }
+  #vid { position: absolute; width: 1px; height: 1px; opacity: 0.01; left: 0; top: 0; }
+  #res { background: #1d2246; border-radius: 12px; padding: 12px 14px; margin-top: 12px; white-space: pre-line; }
+  small { opacity: .75; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🏁 Prueba: Grand Prix a pantalla completa</h1>
+  <p>Prueba para el iPhone. Toca el botón amarillo y gira el celular como volante, con el celular acostado. Para salir, desliza hacia abajo o toca «Listo».</p>
+  <button type="button" id="go">▶ Probar con video a pantalla completa</button>
+  <button type="button" class="b3" id="lk">🔒 Bloquear en horizontal</button>
+  <p id="lkx" hidden>En iPhone la página no puede bloquear el giro por su cuenta: el bloqueo es el candado del teléfono. Desliza desde la esquina de arriba a la derecha y toca el candado (Bloqueo de rotación), con el celular derecho. Después toca el botón amarillo y gira el celular como volante: el informe dirá si la imagen se quedó quieta y si siguen llegando los datos del volante.</p>
+  <button type="button" class="b2" id="go2">▶ Probar pantalla completa normal (Android)</button>
+  <canvas id="cv" width="640" height="360"></canvas>
+  <video id="vid" muted playsinline autoplay></video>
+  <div id="res">Todavía no se prueba.</div>
+  <p><small>Esta página es solo una prueba: no cambia nada del juego ni de la Sala.</small></p>
+</main>
+<script>
+(function () {
+  var cv = document.getElementById('cv'); var ctx = cv.getContext('2d'); var W = cv.width; var H = cv.height;
+  var vid = document.getElementById('vid'); var res = document.getElementById('res');
+  var tilt = { on: false, a: 0, zero: null, pitch: 0 }; var reads = 0; var taps = 0; var inFs = false; var fsReads = 0; var fsTaps = 0; var fsStart = 0; var frames = 0; var fps = 0; var lastSec = Date.now();
+  var off = 0; var d = 0; var mode = '';
+  // Bloqueado en horizontal (Cote, 19 dic: «que el momento de poner pantalla completa al video se quede bloqueado en
+  // horizontal»): el juego se dibuja en un lienzo horizontal (sc); si el iPhone da vuelta el reproductor a vertical, el
+  // video pasa a vertical con el juego girado, así en la mano del piloto se sigue viendo igual. En Android, además,
+  // screen.orientation.lock.
+  // Más cuadros por segundo (Cote, 19 dic: el iPhone marcó 14 cuadros/s): el video va a 640x360 (la mitad) y el dibujo se
+  // hace con un reloj de 30 por segundo, que sigue andando cuando la página queda detrás del video a pantalla completa.
+  var sc = document.createElement('canvas'); sc.width = 640; sc.height = 360; var sx = sc.getContext('2d');
+  var lockA = null; var turns = 0; var seen = []; var lastO = null; var fija = false; var olock = '';
+  function ori() { var a = typeof window.orientation === 'number' ? window.orientation : (screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : 0); return ((a % 360) + 360) % 360; }
+  // El volante (Cote, 19 dic: «Está invertido», «logré andar derecho casi a 45 grados», «está totalmente ladeado hacia la
+  // derecha», «tengo que dar vuelta al teléfono para que gire», «calibra todo»). El giro se mide como cuánto sube un extremo
+  // del teléfono y baja el otro (la inclinación del lado largo), que no cambia si el teléfono está más parado o más acostado.
+  // Antes se medía el ángulo entre dos ejes, que con el teléfono acostado se disparaba y quedaba pegado a un lado.
+  // VOLANTE (lo prueban las pruebas automáticas: test/gp-video.test.js)
+  function volanteLee(g, st) {
+    var n = Math.sqrt(g.x * g.x + g.y * g.y + g.z * g.z); if (n < 4) return null; // sin datos buenos (o el teléfono en el aire)
+    if (Math.abs(g.x) > 1.5) st.side = g.x > 0 ? 1 : -1; // hacia qué lado está acostado (el borde de arriba del teléfono)
+    else if (!st.side) st.side = st.ori === 270 ? -1 : 1;
+    var v = st.side * g.y / n; return Math.asin(Math.max(-1, Math.min(1, v))); // + = girado a la derecha
+  }
+  function volanteDe(e, zero) { var v = (e - zero) / (Math.PI / 9); var m = Math.abs(v); if (m < 0.12) return 0; m = Math.min(1, (m - 0.12) / 0.83); return v > 0 ? m : -m; } // ±2° = recto (el pulso de la mano); ±19° = a fondo
+  // la vista fija en horizontal: cuánto girar la imagen si el iPhone dio vuelta el reproductor (con el bloqueo, nada)
+  function vistaGiro(inFs, lockA, o, fija) { return inFs && lockA !== null && !fija ? (((lockA - o) % 360) + 360) % 360 : 0; }
+  // FIN VOLANTE
+  var vst = { side: 0, ori: 0 }; var cal = null; var zero = 0; var calMsg = '';
+  function motion(e) {
+    var g = e.accelerationIncludingGravity; if (!g || g.x == null) return;
+    reads++; if (inFs) fsReads++;
+    tilt.pitch = Math.atan2(g.z, Math.sqrt(g.x * g.x + g.y * g.y)); // inclinado hacia adelante o hacia atrás
+    vst.ori = ori(); var r = volanteLee({ x: +g.x, y: +g.y, z: +g.z || 0 }, vst); if (r === null) return;
+    tilt.a = tilt.on ? tilt.a + (r - tilt.a) * 0.35 : r; tilt.on = true; // suave, sin saltos
+    // calibrar: el primer segundo después de tocar el botón, como lo tiene tomado es «derecho» (si no está muy chueco)
+    if (cal) { cal.s += r; cal.n++; if (Date.now() - cal.t > 900 && cal.n >= 5) { var m = cal.s / cal.n; zero = Math.abs(m) < Math.PI / 12 ? m : 0; calMsg = Math.abs(m) < Math.PI / 12 ? 'centrado ✅' : 'centrado en horizontal ✅'; cal = null; } }
+  }
+  function ask(cb) {
+    try {
+      if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') {
+        DeviceMotionEvent.requestPermission().then(function (r) { if (r === 'granted') window.addEventListener('devicemotion', motion); cb(); }).catch(function () { cb(); });
+      } else { window.addEventListener('devicemotion', motion); cb(); }
+    } catch (e) { cb(); }
+  }
+  function steer() { return tilt.on ? volanteDe(tilt.a, zero) : 0; }
+  ['touchstart', 'pointerdown'].forEach(function (t) { document.addEventListener(t, function () { taps++; if (inFs) fsTaps++; }, { passive: true }); });
+  function draw() {
+    var now = Date.now(); frames++; if (now - lastSec >= 1000) { fps = frames; frames = 0; lastSec = now; }
+    var s = steer(); off += (s * 0.9 - off) * 0.08; d += 0.04; var ctx = sx; var W = 1280; var H = 720; ctx.setTransform(0.5, 0, 0, 0.5, 0, 0);
+    ctx.fillStyle = '#2c3266'; ctx.fillRect(0, 0, W, H * 0.45);
+    ctx.fillStyle = '#1d5a2c'; ctx.fillRect(0, H * 0.45, W, H * 0.55);
+    // la pista que se mueve con el volante
+    for (var i = 0; i < 40; i++) {
+      var z0 = i / 40; var z1 = (i + 1) / 40; var y0 = H * 0.45 + (H * 0.55) * z0 * z0; var y1 = H * 0.45 + (H * 0.55) * z1 * z1;
+      var w0 = 40 + 900 * z0 * z0; var w1 = 40 + 900 * z1 * z1; var c0 = W / 2 - off * 500 * z0 * z0; var c1 = W / 2 - off * 500 * z1 * z1;
+      ctx.fillStyle = (Math.floor(i - d * 10) % 2) ? '#3c3f45' : '#34373d';
+      ctx.beginPath(); ctx.moveTo(c0 - w0 / 2, y0); ctx.lineTo(c0 + w0 / 2, y0); ctx.lineTo(c1 + w1 / 2, y1); ctx.lineTo(c1 - w1 / 2, y1); ctx.closePath(); ctx.fill();
+    }
+    // el volante
+    ctx.save(); ctx.translate(W / 2, H * 0.92); ctx.rotate(s * 0.9); ctx.strokeStyle = '#111'; ctx.lineWidth = 34; ctx.beginPath(); ctx.arc(0, 0, 210, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); ctx.fillStyle = '#d8262d'; ctx.fillRect(-14, -230, 28, 60); ctx.restore();
+    ctx.fillStyle = '#fff'; ctx.font = '800 44px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText('Volante: ' + Math.round(s * 20) + '°', 40, 70);
+    ctx.fillText('Adelante/atrás: ' + Math.round(tilt.pitch * 57) + '°', 40, 130); ctx.fillText(calMsg, 40, 190);
+    ctx.textAlign = 'right'; ctx.fillText('Sensor: ' + reads, W - 40, 70); ctx.fillText('Toques: ' + taps, W - 40, 130); ctx.fillText(fps + ' cuadros/s', W - 40, 190);
+    // la vista fija: si la orientación cambió desde que se puso a pantalla completa, el video se gira al revés
+    var o = ori(); if (inFs && o !== lastO) { if (lastO !== null) { turns++; seen.push(o); } lastO = o; }
+    var rot = vistaGiro(inFs, lockA, o, fija); var vert = rot === 90 || rot === 270;
+    var cw = vert ? 360 : 640; var ch = vert ? 640 : 360; if (cv.width !== cw) { cv.width = cw; cv.height = ch; }
+    var c2 = cv.getContext('2d'); c2.save(); c2.translate(cw / 2, ch / 2); c2.rotate(rot * Math.PI / 180); c2.drawImage(sc, -320, -180); c2.restore();
+    setTimeout(draw, 1000 / 30 - 2);
+  }
+  setTimeout(draw, 30);
+  function report(how) {
+    var secs = Math.max(1, Math.round((Date.now() - fsStart) / 1000));
+    res.textContent = 'Prueba: ' + how + '\nDuró ' + secs + ' s.\nLecturas del sensor (volante) mientras estaba a pantalla completa: ' + fsReads + (fsReads > secs * 5 ? ' ✅ siguen llegando' : ' ❌ no llegan') + '\nToques que llegaron a la página mientras estaba a pantalla completa: ' + fsTaps + (fsTaps ? ' ✅' : ' (si tocaste y salió 0, los toques no llegan)') + '\nCuadros por segundo: ' + fps + '\nGiros del teléfono mientras estaba a pantalla completa: ' + turns + (turns ? (fija ? ' (con el bloqueo puesto el teléfono igual se dio vuelta: ¿la imagen se movió?)' : ' (la vista se giró al revés para quedar fija: ¿se vio fija o se dio vuelta?)') : (fija ? ' ✅ con el bloqueo puesto no se dio vuelta' : ' (no se dio vuelta)')) + '\nBloqueo: ' + (fija ? 'puesto' + (olock ? ' (' + olock + ')' : '') : 'no') + '\nVolante: ' + (calMsg || 'sin centrar') + '. Con el celular derecho marca 0°; girado a la derecha, número positivo; a fondo con unos 20°.';
+  }
+  function begin(m) { mode = m; inFs = true; var o0 = ori(); lockA = o0 === 90 || o0 === 270 ? o0 : 90; turns = 0; seen = []; lastO = null; fsReads = 0; fsTaps = 0; fsStart = Date.now(); vst.side = 0; cal = { s: 0, n: 0, t: Date.now() }; calMsg = 'centrando…'; }
+  document.getElementById('go').onclick = function () {
+    ask(function () {
+      var stream = null;
+      try { stream = cv.captureStream ? cv.captureStream(30) : null; } catch (e) { stream = null; }
+      if (!stream) { res.textContent = 'Este navegador no puede pasar el dibujo a video (captureStream).'; return; }
+      vid.srcObject = stream; vid.muted = true;
+      var p = vid.play(); var enter = function () {
+        begin('video a pantalla completa');
+        try {
+          if (vid.webkitEnterFullscreen) vid.webkitEnterFullscreen();
+          else if (vid.requestFullscreen) vid.requestFullscreen().then(function () { try { screen.orientation.lock('landscape').catch(function () {}); } catch (e) { /* sigue */ } }).catch(function () {});
+          else { res.textContent = 'Este navegador no deja poner el video a pantalla completa.'; inFs = false; }
+        } catch (e) { res.textContent = 'No se pudo poner a pantalla completa: ' + e.message; inFs = false; }
+      };
+      if (p && p.then) p.then(enter).catch(function (e) { res.textContent = 'El video no partió: ' + e.message; }); else enter();
+    });
+  };
+  vid.addEventListener('webkitendfullscreen', function () { if (inFs) { inFs = false; report(mode); } });
+  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && inFs) { inFs = false; report(mode); } });
+  document.addEventListener('webkitfullscreenchange', function () { if (!document.webkitFullscreenElement && inFs) { inFs = false; report(mode); } });
+  // «Debería haber un botón como para bloquear» (Cote, 19 dic): lo máximo posible. En Android bloquea la orientación de
+  // verdad (screen.orientation.lock, con la página a pantalla completa). Safari del iPhone no deja bloquearla desde la
+  // página: el botón deja la vista sin girar y explica cómo poner el candado de rotación del Centro de control.
+  var lk = document.getElementById('lk');
+  lk.onclick = function () {
+    fija = !fija; lk.classList.toggle('on', fija); lk.textContent = fija ? '🔒 Bloqueado en horizontal (toca para quitar)' : '🔒 Bloquear en horizontal';
+    document.getElementById('lkx').hidden = !fija; olock = '';
+    if (!fija) return;
+    try {
+      if (screen.orientation && screen.orientation.lock) {
+        var tryLock = function () { screen.orientation.lock('landscape').then(function () { olock = 'el teléfono lo bloqueó'; }).catch(function () { olock = 'el teléfono no dejó bloquear: usa el candado del Centro de control'; }); };
+        var de = document.documentElement;
+        if (de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().then(tryLock).catch(tryLock); else tryLock();
+      } else olock = 'este teléfono no deja bloquear desde la página: usa el candado del Centro de control';
+    } catch (e) { olock = 'no se pudo bloquear desde la página'; }
+  };
+  document.getElementById('go2').onclick = function () {
+    ask(function () {
+      var el = cv; begin('pantalla completa normal');
+      var r = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen ? el.webkitRequestFullscreen() : null;
+      if (!r && !el.webkitRequestFullscreen) { res.textContent = 'Este navegador no deja poner la página a pantalla completa (en iPhone es normal: usa el botón amarillo).'; inFs = false; return; }
+      if (r && r.then) r.then(function () { try { screen.orientation.lock('landscape').catch(function () {}); } catch (e) { /* sigue */ } }).catch(function (e) { res.textContent = 'No se pudo: ' + e.message; inFs = false; });
+    });
+  };
+})();
+</script>
+</body>
+</html>

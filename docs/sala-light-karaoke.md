@@ -57,3 +57,25 @@
 - **Actividad:** Síguenos en Instagram
   - Servidor: `insta.js`
   - Interfaz: `public/insta-ui.js`
+
+## Días cerrados en la cartelera (19 dic)
+
+- Cote por Duet: «Desde el momento que dice cerrado, no hay que mostrar esa información, pues. Hay que arreglarlo porque si pone cartelera va a empezar a mostrar como que el local estuviera abierto.»
+- Cote por Duet (19 dic, después): «Te dije que no dijera cerrado, que no saliera simplemente. El local funciona en la mañana. En la tarde. Pero no funciona en la noche.»
+- Un día cerrado en Programación (el local cerrado ese día, o el día entero, como el 24 y 25 de diciembre, el 31 y el 1 de enero) **no sale** en la cartelera de la semana ni en la del mes (nada de «CERRADO»); no cuenta entre los 6 días con actividades. (Primero, el mismo 19 dic, salía como «CERRADO»; Cote lo corrigió.) Vale para todos los locales y todas las pantallas que leen `/api/light/cartelera` (GC Light, pantallas de los locales, vertical, página web).
+- Cómo: `server.js` (`progCerrado`) lee los cerrados del tablero de Programación (`/api/prog/tv/datos`, las 4 semanas desde este lunes), sin tocar `programacion.js`; fuera de esas semanas, o si no se pudo leer, valen los cerrados fijos (24-12, 25-12, 31-12, 1-1). `light.js` (`cerradoDe`) los aplica.
+- Prueba: `test/api/cartelera-cerrado.test.js`.
+
+## «Información»: el show de hoy con su GC (19 dic)
+
+- Cote por Duet: «En la info general, cuando dice, por ejemplo, el show de hoy, debería aparecer el GC con el artista, con la foto.»
+- En la rotación de «Información» del GC Light, cuando le toca a «⭐ Show de hoy», sale el GC en vivo del show (`gvHTML`, el mismo de «Show» y de krbstage.cl/flyers/gc): artista, foto, fecha y logo del local. Con el diseño antiguo sigue el texto.
+
+## Todavía sin enero en la cartelera de la semana (19 dic)
+
+- Cote por Duet: «Todavía no hay que mostrar enero.»
+- La cartelera de la semana se queda en el mes en curso (antes, desde el 27 nov, seguía con los primeros días del mes siguiente). Cuando Cote diga, se vuelve a encender con la variable `CARTELERA_MES_SIGUIENTE=1` en Render (o se quita el corte en `light.js`).
+
+## GC de abajo un poco más bajos (19 dic)
+
+- Cote por Duet, mirando la transmisión de Frida: «Los GC quisiera que estuvieran un pelito más abajo.» Los GC de abajo del GC Light (`.lg-bottom`: información, show, GC en vivo) pasan de 6vh a 3.5vh del borde (al final de `tema-light.css`); el resto del diseño igual.

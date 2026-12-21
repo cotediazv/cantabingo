@@ -431,10 +431,14 @@ const requireAdmin = (req, res, next) => (validToken(req.get('x-admin')) ? next(
 require('./clientes.js')({ app, db, requireAdmin, dir: path.dirname(DATA_FILE), port: PORT });
 // Respaldo diario de los datos (Code 0, 28 nov): en el disco (14 días) y, si se configura, en el Drive de Cote
 require('./respaldo.js')({ app, db, save, requireAdmin, dataFile: DATA_FILE, reloj: () => ahora() });
+// Informe para la contadora (Cote por Duet, 17 dic): /contadora con la clave CONTADORA_CLAVE de Render; el archivo vive en
+// el disco, nunca en el repositorio (contadora.js)
+require('./contadora.js')({ app, dir: path.dirname(DATA_FILE) });
 // Semáforo del Dell de las luces de Kennedy (orden 13 de Code 0, 28 nov; contrato de Code 4): /api/luces/latido y /api/luces/salud
 // Lo ven el moderador y el equipo de Mercado Kennedy (va en el panel de la sala light de Kennedy: Cote, 28 nov, por Code 0)
 const requireKennedy = (req, res, next) => ((validToken(req.get('x-admin')) || staffVenue(req.get('x-staff')) === 'kennedy') ? next() : fail(res, 401, 'Solo el moderador o el equipo de Mercado Kennedy'));
 require('./dell.js')({ app, db, save, puedeVer: requireKennedy, fail, reloj: () => ahora() });
+require('./tomas.js')({ app, db, save, fail }); // revisión de tomas del video de números (Cote por Duet, 19 dic)
 const attempts = {}; // ip -> { n, until }: frena los intentos de adivinar la contraseña
 
 // ---------- Acceso del equipo de cada local (sala light) ----------
@@ -1232,7 +1236,25 @@ const fondoAuto = () => {
   }
 };
 let agendaApi = null; // horas de respaldo de la sala light (la cartelera pegada), orden 9 de Code 0, 28 nov
-lightApi = require('./light.js')({ horasRespaldo: (v, dow) => (agendaApi ? agendaApi.horasDe(v, dow) : []), app, db, save, requireAdmin, requireLocal, fail, karaoke, insta, aviso, salaDe, salaManda, fondoDe, fondoVid, alCambiar: () => { for (const s of Object.values(db.sessions)) broadcast(s); }, reloj: () => ahora(), progShow: (v, n) => prog.showDe(n.y, n.m, n.d, { kennedy: 'MK', frida: 'FRIDA', tobalaba: 'TOB' }[v]) });
+// Días cerrados de cada local según Programación (Cote por Duet, 19 dic: «Desde el momento que dice cerrado, no hay que mostrar
+// esa información»): se leen de su tablero de la tele (/api/prog/tv/datos, las 4 semanas desde este lunes), sin tocar
+// programacion.js. Fuera de esas 4 semanas o si no se pudo leer, valen los cerrados fijos de Programación (24 y 25 de diciembre, 31 de diciembre, 1 de enero).
+const PROG_COD = { kennedy: 'MK', frida: 'FRIDA', tobalaba: 'TOB' };
+const progCerr = { at: 0, ok: false, set: new Set(), busy: false };
+const progCerrLee = () => {
+  if (progCerr.busy || Date.now() - progCerr.at < 60e3) return; progCerr.busy = true; progCerr.at = Date.now();
+  const port = httpServer && httpServer.address() ? httpServer.address().port : PORT;
+  fetch(`http://127.0.0.1:${port}/api/prog/tv/datos`).then((r) => (r.ok ? r.json() : null)).then((d) => {
+    if (d && Array.isArray(d.dias) && d.dias.length) { const set = new Set(); for (const x of d.dias) { if (x.cerrado) set.add(`*|${x.fecha}`); /* el día entero cerrado vale para todos los locales */ for (const l of x.locales || []) if (l.cerrado) set.add(`${l.local}|${x.fecha}`); } progCerr.set = set; progCerr.desde = d.dias[0].fecha; progCerr.hasta = d.dias[d.dias.length - 1].fecha; progCerr.ok = true; }
+  }).catch(() => {}).then(() => { progCerr.busy = false; });
+};
+const progCerrado = (v, n) => {
+  progCerrLee();
+  const f = `${n.y}-${String(n.m).padStart(2, '0')}-${String(n.d).padStart(2, '0')}`;
+  if (progCerr.ok && f >= progCerr.desde && f <= progCerr.hasta) return progCerr.set.has(`${PROG_COD[v]}|${f}`) || progCerr.set.has(`*|${f}`);
+  return ['24-12', '25-12', '31-12', '1-1'].includes(`${n.d}-${n.m}`);
+};
+lightApi = require('./light.js')({ horasRespaldo: (v, dow) => (agendaApi ? agendaApi.horasDe(v, dow) : []), app, db, save, requireAdmin, requireLocal, fail, karaoke, insta, aviso, salaDe, salaManda, fondoDe, fondoVid, alCambiar: () => { for (const s of Object.values(db.sessions)) broadcast(s); }, reloj: () => ahora(), progShow: (v, n) => prog.showDe(n.y, n.m, n.d, { kennedy: 'MK', frida: 'FRIDA', tobalaba: 'TOB' }[v]), cerradoDe: (v, n) => progCerrado(v, n) });
 setTimeout(fondoAuto, 2000); setInterval(fondoAuto, 20e3);
 // «El último en pie», versión de prueba (pedido de Cote, 23 nov)
 require('./enpie.js')({ placeOf, roscoBusy: () => roscoLock('enpie'), app, db, save, requireAdmin, fail, setStage, festejo,
@@ -1240,7 +1262,7 @@ require('./enpie.js')({ placeOf, roscoBusy: () => roscoLock('enpie'), app, db, s
   venue: () => (Object.values(db.sessions)[0] || {}).theme || 'frida',
   notify: () => { Object.values(db.sessions).forEach((s) => broadcast(s)); aviso(); } });
 // «La carrera de caballos», versión de prueba (pedido de Cote, 12 dic)
-const carreraApi = require('./carrera.js')({ sidOf: () => Object.keys(db.sessions)[0] || '', placeOf,
+const carreraApi = require('./carrera.js')({ dir: path.dirname(DATA_FILE), sidOf: () => Object.keys(db.sessions)[0] || '', placeOf,
   // quiénes tienen la sala abierta en el celular ahora (como «Conectados»; las personas virtuales de la sala simulada también)
   onlineOf: () => { const s = Object.values(db.sessions)[0]; return s ? [...(clients[s.id] || [])].map((r) => r.playerToken).filter((t) => t && s.players[t]) : []; }, roscoBusy: () => roscoLock('carrera'), app, db, save, requireAdmin, fail, setStage, festejo,
   findPlayer: (sid, token) => ((db.sessions[sid] || {}).players || {})[token] || null,
@@ -1791,6 +1813,7 @@ setTimeout(autoSala, 5e3);
 
 app.get('/api/qr', async (req, res) => {
   try {
+    res.set('Cache-Control', 'public, max-age=86400'); // el mismo texto da siempre el mismo QR: las pantallas no lo vuelven a pedir
     res.type('image/svg+xml').send(await QRCode.toString(String(req.query.text || '').slice(0, 500), { type: 'svg', margin: 1 }));
   } catch { fail(res, 400, 'Texto no válido'); }
 });

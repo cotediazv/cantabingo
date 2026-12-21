@@ -13,7 +13,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const host = (action, extra = {}) => srv.admin.post('/api/carrera/host', { action, ...extra });
 const teams = async () => (await srv.admin.get('/api/carrera/host')).teams;
 const count = (tm, h) => Object.values(tm).filter((x) => x === h).length;
-const NAMES = ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FELI', 'GABI', 'HUGO', 'IVÁN', 'JOSE', 'KATI', 'LUIS', 'MARA', 'NICO', 'OLGA'];
+const NAMES = ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FELI', 'GABI', 'HUGO', 'IVÁN', 'JOSE', 'KATI', 'LUIS', 'MARA', 'NICO', 'OLGA', 'PEPE', 'QUIQUE', 'ROSA', 'SARA', 'TITO'];
 
 // Abre la sala con N personas conectadas (la sala abierta en el celular) y sortea y confirma a los 5 pilotos
 const setup = async (n) => {
@@ -22,7 +22,7 @@ const setup = async (n) => {
   for (const nm of NAMES.slice(0, n)) people.push(await srv.join(sid, nm, 'PRUEBA'));
   const conns = {};
   for (const p of people) { conns[p.token] = srv.sse(`/api/sessions/${sid}/events?token=${p.token}`); await conns[p.token].next(); }
-  await host('new'); await host('cfg', { cfg: { metaToques: 400, desempateToques: 10 } });
+  await host('new'); await host('cfg', { cfg: { metaToques: 400, desempateToques: 10, tabla: '0 / 0 / 400,250,100' } }); // la tabla de antes (solo la final): así empatan varios
   let st = await host('riders');
   for (const h of st.horses) st = await host('confirm', { horse: h.horse });
   const R = st.horses.map((h) => h.token);
@@ -96,7 +96,7 @@ test('El Gran Premio: la gente del equipo eliminado se reparte entre los que sig
 
 // Juega una noche entera (3 carreras); el equipo que gana la final tiene varias personas: empatan en 400
 const night = async () => {
-  const s = await setup(15);
+  const s = await setup(20); // 20 personas (19 dic: los pilotos eliminados ya no suman como público)
   await race(s.sid, s.R, [0, 1, 2, 3, 4]);
   await race(s.sid, s.R, [0, 1, 2, 3]);
   const st = await race(s.sid, s.R, [0, 1, 2]);
