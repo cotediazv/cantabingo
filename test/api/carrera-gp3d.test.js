@@ -26,7 +26,7 @@ test('sin WebGL queda la vista de antes; con 3D, el espejo de verdad (y los de l
   assert.match(ui, /const d3 = gp3dDraw\(x, W, H, S, others, hs, color, now, M, V, null, true\); if \(!d3\) gpScene\(x,/); // el video
   assert.match(ui, /const d3 = gp3dDraw\(ctx, W, H, S, others, hs, color, now, M, V, null, true\); if \(!d3\) gpScene\(ctx,/); // pantalla completa
   assert.match(ui, /catch \(e\) \{ gp3dSt = -1; \}/); assert.match(ui, /webglcontextlost/);
-  assert.match(ui, /\[\[gp3dEng\.left, W \* 0\.02\], \[gp3dEng\.right, W \* 0\.98 - sw\]\]/);
+  assert.match(ui, /const mw = W \* 0\.25; const mh = mw \/ 5;/); // desde el 21 dic, solo el espejo del medio (consejo: sin los de los costados)
 });
 
 // Desde el 20 dic (decisión 5 de Cote): adentro de un autito chocador competitivo, capot plano, ruedas afuera, sin halo y
@@ -60,7 +60,7 @@ test('adelantar se nota: el rival al lado, «¡Pasaste a …!», «P3 → P2», 
 test('consejo, 20 dic: la nariz apunta a donde va, un celular lento queda sin espejos o sin 3D, el eliminado sale del video y el piloto ve su resultado', () => {
   assert.match(g3, /place\(me, fMe, latM, dyn\.yw, 0\);/); assert.match(g3, /S\.cam !== 'atras' && !S\.sinEspejos/);
   assert.match(ui, /gp3dPerf\.n > 90 && gp3dPerf\.a > 45/);
-  assert.match(ui, /tt = 'Quedaste fuera'/); assert.match(ui, /'¡CAMPEÓN!' : '¡GANASTE!'\) : `Llegaste \$\{i \+ 1\}\.º`/);
+  assert.match(ui, /big\('Quedaste fuera'/); assert.match(ui, /big\(res\.fin \? '¡CAMPEÓN!' : '¡GANASTE!'/); assert.match(ui, /big\(`Llegaste \$\{res\.pl\}\.º`/); // desde el 21 dic, grande y sin volante
   assert.match(ui, /puntos\$\{me\.pos \? ` · puesto \$\{me\.pos\} de \$\{me\.of\}` : ''\}<\/div>/);
   assert.match(ui, /if \(t - lastFrame < \(window\.obsstudio \|\| \/tablero-v\|vertical\/\.test\(location\.hash\) \? 24 : 12\)\)/); assert.match(ui, /gpHlLibre\(box, card\)/);
 });

@@ -56,9 +56,9 @@ test('freno: girar el volante a fondo no frena solo', () => {
   for (const lado of [90, 270]) for (const parado of [20, 45]) { const o = manejar(lado, [0, 20, -20, 30, -30].map((g) => [parado, g])); assert.ok(o.every((x) => !x.br), `${lado}/${parado}`); }
 });
 test('por video: la vista va a un video de 640x360 a 30 cuadros/s, acelerador y freno por inclinación; los pasos piden el candado', () => {
-  assert.match(ui, /gpVid\.sc\.width = 640 \* VQ; gpVid\.sc\.height = 360 \* VQ;/); assert.match(ui, /const VQ = 1\.5;/); // desde el 21 dic, 960 x 540
+  assert.match(ui, /gpVid\.sc\.width = 640 \* VQ; gpVid\.sc\.height = 360 \* VQ;/); assert.match(ui, /let VQ = 2\.5;/); // desde el 21 dic, 1600 x 900 (baja a 1280 x 720 si no alcanza)
   assert.match(ui, /captureStream\(30\)/); assert.match(ui, /webkitEnterFullscreen\(\)/);
-  assert.match(ui, /if \(gpVid\.on && gpFsReal\(\)\) tmo = setTimeout\(frame, 1000 \/ 30 - 2\)/);
+  assert.match(ui, /if \(gpVid\.on && gpFsReal\(\)\) pace\.arm\(\); else raf = requestAnimationFrame\(frame\);/); // 30 cuadros parejos (21 dic)
   assert.match(ui, /S\.br = go \? pd\.br : 0; S\.th = go \? pd\.th : 0;/); // acostado acelera, a 45° neutro, parado frena (Cote por Duet, 20 dic)
   assert.match(ui, /<p class="gp-pt">Bloquea la rotación<\/p>/); assert.match(ui, /data-gpon>👆 Toca aquí<\/button>/); // desde el 21 dic, un solo botón «Toca aquí» que guía paso a paso
 });

@@ -338,7 +338,7 @@ test('Puntos 9 y 10: no larga mientras un piloto de verdad tenga el volante apag
 
 test('Puntos 9 y 10: en el iPhone, primero «Activar volante» (solo el permiso) y después la pantalla completa; el botón está en espera, preparación y carrera', () => {
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
-  assert.match(ui, /const gpGo = \(\) => \{ if \(gpNeedOn\(\)\) \{ gpPermAt = Date\.now\(\); gpWheelOn\(true\); return false; \}/, 'el primer toque pide solo el permiso (sin video que lo tape)');
+  assert.match(ui, /const gpGo = \(\) => \{ if \(gpNeedOn\(\)\) \{ gpPermAt = Date\.now\(\); gpWheelOn\(true\); gpVidPrep\(\); return false; \}/, 'el primer toque pide solo el permiso (el video parte escondido, sin pantalla completa: 21 dic)');
   assert.match(ui, /¡Eres piloto![^\n]*gpGuia\(\)/, 'en la espera');
   assert.match(ui, /st\.cfg\.modo === 'gp' \? gpPreLarga\(st, rider\)/, 'en la preparación'); assert.match(ui, /<p class="gp-escu">Tu escudería es el \$\{gpTeam\(h\)\}<\/p>\$\{gpGuia\(\)\}/);
   assert.match(ui, /<div class="gp-enter">\$\{gpGuia\(\)\}<\/div>/, 'en la carrera');
@@ -460,7 +460,7 @@ test('Prioridad 2 (21 dic): pilotos conejo con visor hacia adelante, vista a bor
   assert.match(a3, /vis\.rotation\.y = Math\.PI; hc\.add\(vis\);/, 'el visor mira hacia adelante (punto 50)');
   assert.match(a3, /ear\.name = 'oreja'; hc\.add\(ear\);/, 'las orejas del conejo, en el casco (puntos 51, 52 y 55)');
   assert.match(g3, /var Q = o\.q \|\| 1\.5; R\.setPixelRatio\(Q\);/, 'la vista 3D a 1,5 veces (punto 45)');
-  assert.match(ui, /if \(gp3dPerf\.lite && gp3dEng\.setQ\) gp3dEng\.setQ\(1\);/, 'un celular lento vuelve a la de antes');
+  assert.match(ui, /gp3dEng\.setQ\(gp3dQ \|\| \(gp3dPerf\.lite \? 1 : 1\.5\)\)/, 'un celular lento vuelve a la de antes (en el video, a la escala del video)');
   assert.match(ui, /d = p \+ \(o\.v \|\| 0\) \* ddt; d \+= \(o\.d - d\) \* 0\.12;/, 'el de adelante no tirita (punto 17)');
   assert.match(ui, /x\.fillStyle = on \? '#ffd84d' : '#36b7ff';/, 'la batería azul (punto 26)');
   assert.match(ui, /const bl = W \/ 2 - bw - 4; const br = W \/ 2 \+ 4;/, 'los pedales al centro (punto 26)');
@@ -492,4 +492,30 @@ test('Ningún comentario a mitad de línea se come código en carrera-ui.js (21 
 test('Entre carreras, dentro del video: «Largas N.º» al abrir la siguiente (21 dic)', () => {
   const ui = require('fs').readFileSync(require('path').join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(ui, /if \(rdr && pst\.last && pst\.phase !== 'race' && pst\.phase !== 'bets'\) \{ const i = pst\.last\.order/, 'el resultado anterior no tapa «Largas N.º»');
+});
+
+// A bordo (consejo, 21 dic; regla 37 de Cote: todo dentro del video a pantalla completa): nitidez 1600 x 900 que baja a
+// 1280 x 720 si un cuadro tarda más de 28 ms (640 x 360 solo en el modo liviano), ritmo parejo de 30 cuadros con respaldo,
+// el aspirado solo andando sobre 60 km/h, un solo espejo, una sola indicación de diferencias, la salida en falso y «Espera
+// el ¡YA!», las 5 luces del pórtico, la cabina 3D precargada y el resultado grande dentro del video.
+test('A bordo, dentro del video del piloto (consejo, 21 dic)', () => {
+  const fs = require('fs'); const path = require('path');
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  const g3 = fs.readFileSync(path.join(__dirname, '../../public/gp3d.js'), 'utf8');
+  assert.match(ui, /let VQ = 2\.5;/, '1600 x 900');
+  assert.match(ui, /if \(VQ > 2 && gpVid\.nc >= 10 && gpVid\.cost > 28\) gpVidQ\(2\); if \(gp3dPerf\.lite && VQ !== 1\) gpVidQ\(1\);/, 'baja a 1280 x 720 y, liviano, a 640 x 360');
+  assert.match(ui, /tmo = setTimeout\(run, Math\.max\(0, next - t\)\); raf = requestAnimationFrame\(rf\);/, 'requestAnimationFrame con respaldo de setTimeout');
+  assert.doesNotMatch(ui, /setTimeout\((frame|gpVidLoop), 1000 \/ 30 - 2\)/, 'sin el setTimeout de antes');
+  assert.match(ui, /if \(S\.dk > 0\.1 && adv && S\.v \* \(S\.k \|\| 1\) \* GP_KMH > 60\)/, 'aspirado solo andando sobre 60 km/h');
+  assert.doesNotMatch(ui, /gp3dEng\.left, W \* 0\.02/, 'sin los espejos de los costados');
+  assert.match(ui, /const mw = W \* 0\.25; const mh = mw \/ 5;/, 'el espejo del medio al 25 %');
+  assert.doesNotMatch(ui, /const gp = S\.gaps;/, 'una sola indicación de diferencias');
+  assert.doesNotMatch(ui, /x\.fillText\('45°'/, 'sin la barra de inclinación');
+  assert.match(ui, /'SALIDA EN FALSO · 1 s'/); assert.match(ui, /'Espera el ¡YA!'/); assert.doesNotMatch(ui, /'acuéstalo'/);
+  assert.match(ui, /S\.luces = ms3 > 0 \? Math\.max\(0, 5 - Math\.floor\(\(ms3 - 1\) \/ 1000\)\) : 0;/, 'las luces, una por segundo');
+  assert.match(g3, /setLuces\(S\.luces\)/); assert.match(g3, /if \(!S\.sinLados\)/);
+  assert.match(ui, /if \(on1 && !\(st\.clas && !st\.clas\.done\)\) gp3dLoad\(\);/, 'la vista 3D se precarga');
+  assert.match(ui, /'¡CAMPEÓN!' : '¡GANASTE!'/); assert.match(ui, /'Ya puedes salir de la pantalla completa'/); assert.match(ui, /'¡Gracias por correr!'/);
+  assert.match(ui, /gpWheelOn\(true\); gpVidPrep\(\); return false;/, 'el video parte en el primer toque');
+  assert.match(ui, /if \(gpTilt\.cal\) sub = 'Quédate quieto';/);
 });
