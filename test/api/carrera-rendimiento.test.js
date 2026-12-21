@@ -33,7 +33,7 @@ test('El Gran Premio: el estado común da lo mismo que armarlo para cada celular
         assert.deepEqual(a, b, `${label}: ${tok || 'pantalla'}`);
       }
     };
-    host('new'); host('cfg', { cfg: { apuestaSeg: 0, metaToques: 2000 } });
+    host('new'); host('cfg', { cfg: { apuestaSeg: 0, metaToques: 2000, modo: 'tap' } }); // el clásico (desde el 20 dic el Grand Prix es el de por defecto)
     same('sin pilotos');
     let st = host('riders'); for (const h of st.horses) st = host('confirm', { horse: h.horse });
     same('con los pilotos');

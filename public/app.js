@@ -463,6 +463,16 @@ function waiting(check = activeSessions) {
   return () => clearInterval(timer);
 }
 const qr = (text) => `<img class="qr" alt="Código QR" src="/api/qr?text=${encodeURIComponent(text)}">`;
+// Cambia el contenido de una pantalla sin volver a cargar su QR: la misma imagen se pasa al dibujo nuevo. Antes, con cada
+// bolita del bingo la pantalla se dibujaba entera y el QR se iba a blanco y volvía (Cote por Duet, 19 dic: «en el bingo de
+// Kennedy el día jueves, cada vez que aparecía una bolita, el código QR se iba a blanco y volvía»)
+const setKeepQr = (el, html) => {
+  const old = {};
+  Array.prototype.forEach.call(el.querySelectorAll('img.qr'), (i) => { old[i.getAttribute('src')] = i; });
+  el.innerHTML = html;
+  Array.prototype.forEach.call(el.querySelectorAll('img.qr'), (n) => { const o = old[n.getAttribute('src')]; if (o && o !== n && n.parentNode) { n.parentNode.replaceChild(o, n); delete old[n.getAttribute('src')]; } });
+};
+window.setKeepQr = setKeepQr;
 const ended = () => { app.innerHTML = `<div class="panel"><h1>La sesión ha terminado</h1><p>El anfitrión cerró la sesión o se agotó su tiempo.</p><a class="btn primary" href="#/">Ir al inicio</a></div>`; };
 
 const EMOJIS = ('🐶 Perro,🐱 Gato,🐭 Ratón,🐰 Conejo,🦊 Zorro,🐻 Oso,🐼 Panda,🐯 Tigre,🦁 León,🐮 Vaca,🐷 Cerdo,🐸 Rana,🐵 Mono,🐔 Gallina,🐧 Pingüino,' +
@@ -883,7 +893,7 @@ views.juegos = async () => {
     if (!st || !$('#jg-cur')) return;
     // Si hay un juego en curso, se vuelve a él con un botón grande y el menú queda plegado (para no sortear otro por error)
     const cur = st.current;
-    const info = cur && (cur.game === 'enpie' ? { icon: '🧍', name: 'El último en pie', href: '#/enpiectl' } : cur.game === 'carrera' ? { icon: '🏎️', name: 'El Gran Premio', href: '#/carreractl' } : cur.game === 'desafio' ? { icon: '🏆', name: '¿Quién quiere ser ganador?', href: '#/desafioctl' } : GAME_INFO(venue)[cur.game]);
+    const info = cur && (cur.game === 'enpie' ? { icon: '🧍', name: 'El último en pie', href: '#/enpiectl' } : cur.game === 'carrera' ? { icon: '🏁', name: 'Grand Prix', href: '#/carreractl' } : cur.game === 'desafio' ? { icon: '🏆', name: '¿Quién quiere ser ganador?', href: '#/desafioctl' } : GAME_INFO(venue)[cur.game]);
     const href = !cur ? '' : cur.game === 'bingo' ? `#/anfitrion/${open.projectId}` : cur.wheel ? `#/ruedactl/${cur.wheel}` : info.href;
     const html = cur ? `<a class="home-create open ctl-go paso" data-paso="8" href="${href}"><span>▶</span>Volver al juego en curso: ${info.icon} ${esc(info.name)}</a>` : '';
     if ($('#jg-cur').innerHTML !== html) $('#jg-cur').innerHTML = html;
@@ -2453,7 +2463,7 @@ const GAME_INFO = (venue) => ({
   festival: { icon: '🎤', name: `El Festival de ${window.lugarCorto(venue)}`, href: '#/votoctl/festival' },
   objeto: { icon: '🗳️', name: 'El objeto más extraño', href: '#/votoctl/objeto' },
   desafio: { icon: '🏆', name: '¿Quién quiere ser ganador?', href: '#/desafioctl' },
-  carrera: { icon: '🏎️', name: 'El Gran Premio', href: '#/carreractl' }, // entre los juegos disponibles desde el 13 dic (Cote)
+  carrera: { icon: '🏁', name: 'Grand Prix', href: '#/carreractl' }, // el Grand Prix en el lugar de El Gran Premio (Cote por Code 0, 20 dic) // entre los juegos disponibles desde el 13 dic (Cote)
 });
 // Menú de juegos (pedido de Cote, 21 nov): tres botones grandes, «Manual», «Por sorteo» y «Por votación», y nada más;
 // al tocar uno se despliega lo de esa modalidad en su momento (Manual: los juegos para tocar; Por sorteo: cuántos juegos
@@ -2466,11 +2476,12 @@ function activitiesNav(current, opts = {}) {
     ['festival', '<a class="btn" data-game="festival" href="#/votoctl/festival"><span>🎤</span><b class="g-fest">El Festival</b></a>'],
     ['objeto', '<a class="btn" data-game="objeto" href="#/votoctl/objeto"><span>🗳️</span>El objeto más extraño</a>'],
     ['desafio', '<a class="btn" data-game="desafio" href="#/desafioctl"><span>🏆</span>¿Quién quiere ser ganador?</a>'],
-    ['carrera', '<a class="btn" data-game="carrera" href="#/carreractl"><span>🏎️</span>El Gran Premio</a>'],
+    ['carrera', '<a class="btn" data-game="carrera" href="#/carreractl"><span>🏁</span>Grand Prix</a>'], // el juego principal desde el 20 dic (Cote por Code 0: «reemplaza al Gran Premio»)
     // El Grand Prix, publicado como juego de prueba (Cote por Duet, 19 dic: «El Grand Prix, déjalo como publicado como juego a
     // modo de prueba. Al igual que están los otros juegos»): el mismo juego de El Gran Premio con el celular del piloto como
     // volante; se elige a mano (no entra en el sorteo ni en la votación del público)
-    ['grandprix', '<a class="btn g-gp" data-game="carrera" data-gpgame href="#/carreractl/gp"><span>🏁</span>Grand Prix <small>prueba</small></a>'],
+    // y El Gran Premio clásico, chico, como juego de prueba (Cote por Code 0, 20 dic: «déjalo en pequeño como un juego de prueba»); fuera del sorteo y de la votación
+    ['grandprix', '<a class="btn g-gp" data-game="carrera" data-gpgame href="#/carreractl/prueba"><span>🧪</span>El Gran Premio <small>prueba</small></a>'],
   ];
   const more = [
     ['show', '<a class="btn" href="#/showctl"><span>⭐</span>Show</a>'],
@@ -2852,6 +2863,7 @@ async function route() {
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
   const screen = !arg && (name === 'gc' || name === 'obs') ? 'escena' : name;
   document.body.dataset.view = screen || 'home'; // qué vista es (el celular del público lleva el diseño nuevo: tema-celular.css)
+  document.documentElement.classList.toggle('cel-fija', screen === 'jugar' || screen === 'l'); // pantalla fija en los celulares (abajo)
   // Pantallas de los locales y GC (26 nov): si la página se abrió justo mientras la Sala se reiniciaba y no cargó el archivo
   // de esa pantalla, no se muestra el inicio ni el ingreso del moderador (eso salió en las verticales): se vuelve a cargar
   const isScreen = /^(vertical|vertical-in|pantalla|tablero|tablero-v|escena|light-gc|light-v|karaoke-v)$/.test(screen || '');
@@ -2869,6 +2881,28 @@ async function route() {
   }
 }
 window.addEventListener('hashchange', route);
+// Pantalla fija en todos los celulares (Cote por Duet, 19 dic: «Pantalla fija en todos los celulares»; «ver que los celulares
+// no se muevan porque se me seguía moviendo»): en la sala (#/jugar) y en la sala light (#/l/…) la página no hace zoom (ni con
+// dos dedos ni con doble toque), no se corre hacia el lado y no rebota; si todo cabe en la pantalla, tampoco se desplaza.
+// Si hay más abajo (la transmisión, una lista larga), se sigue pudiendo bajar. CSS: html.cel-fija en styles.css.
+(() => {
+  const on = () => document.documentElement.classList.contains('cel-fija');
+  const scrollable = (el) => {
+    for (let n = el; n && n.nodeType === 1 && n !== document.body && n !== document.documentElement; n = n.parentNode) {
+      if (n.scrollHeight > n.clientHeight + 1) { const oy = getComputedStyle(n).overflowY; if (oy === 'auto' || oy === 'scroll') return true; }
+      if (n.scrollWidth > n.clientWidth + 1) { const ox = getComputedStyle(n).overflowX; if (ox === 'auto' || ox === 'scroll') return true; }
+    }
+    const d = document.scrollingElement || document.documentElement;
+    return d.scrollHeight > window.innerHeight + 2;
+  };
+  document.addEventListener('touchmove', (e) => {
+    if (!on() || !e.cancelable) return;
+    if (e.touches && e.touches.length > 1) { e.preventDefault(); return; } // sin zoom con dos dedos
+    if (!scrollable(e.target)) e.preventDefault(); // todo cabe: la pantalla no se mueve
+  }, { passive: false });
+  ['gesturestart', 'gesturechange'].forEach((t) => document.addEventListener(t, (e) => { if (on()) e.preventDefault(); }, { passive: false })); // iPhone: sin zoom
+  window.addEventListener('scroll', () => { if (on() && window.scrollX) window.scrollTo(0, window.scrollY); }, { passive: true }); // nunca corrida hacia el lado
+})();
 // Arranca cuando ya cargaron los archivos de todos los juegos
 window.addEventListener('DOMContentLoaded', route);
 
@@ -2894,6 +2928,13 @@ new MutationObserver(paintVenueBg).observe(document.body, { attributes: true, at
 async function syncVenueMark() {
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
   let v = '';
+  // Celular del público: toma el color del local de la sala (Frida magenta, Kennedy morado, Tobalaba rojo), sin logos
+  let local = '';
+  if (name === 'jugar') {
+    if (Date.now() - venueAt > 10000) { venueAt = Date.now(); venueOfSala = (((await api('GET', '/api/current').catch(() => ({}))).sessions || [])[0] || {}).theme || ''; }
+    local = venueOfSala;
+  }
+  if ((document.body.dataset.local || '') !== local) { if (local) document.body.dataset.local = local; else delete document.body.dataset.local; }
   if (SCREEN_ROUTES.includes(name)) {
     if ((name === 'light-gc' || name === 'karaoke-v' || name === 'light-v') && arg) v = arg;
     else {

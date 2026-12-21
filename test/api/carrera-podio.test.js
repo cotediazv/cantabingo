@@ -91,6 +91,6 @@ test('El Gran Premio: un juego guardado con las reglas del 12 dic pasa a las del
     assert.equal(st.cfg.tabla, '400,250,100');
     assert.equal(st.cfg.ventajaSeg, 0); assert.equal(st.cfg.largadaToques, 6);
     assert.equal(st.cfg.apuestaSeg, 0, 'sin los 30 s para elegir equipo (la Sala los reparte; Cote, 13 dic)');
-    assert.equal(st.cfg.metaToques, 750, '5 vueltas de 150 (Cote por Duet, 19 dic)'); assert.equal(st.cfg.vueltas, 5); assert.equal(st.cfg.topePiloto, 0); assert.equal(st.cfg.baseToques, 3); assert.equal(st.cfg.turbosPorCarrera, 0);
+    assert.equal(st.cfg.metaToques, 750, 'largo 750 (Cote por Duet, 19 dic)'); assert.equal(st.cfg.vueltas, 3, 'Cote por Duet, 19 dic: «Prefiero que sean tres vueltas»'); assert.equal(st.cfg.topePiloto, 0); assert.equal(st.cfg.baseToques, 3); assert.equal(st.cfg.turbosPorCarrera, 0);
   } finally { await old.stop(); }
 });

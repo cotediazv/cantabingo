@@ -60,6 +60,19 @@
     timed(el, DUR.celebracion, () => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { /* nada */ } });
   };
 
+  // Lo que la página marca con data-capa-libre (los GC del final del Grand Prix: lugar, equipo, puntos, el escalón y el
+  // rectángulo del ganador) queda sin efectos encima: se borra del lienzo en cada cuadro (Cote, 20 dic: el confeti no tapa
+  // los textos). Las zonas se leen cada medio segundo.
+  let libreR = []; let libreAt = 0;
+  const libres = (g, now) => {
+    if (now - libreAt > 500) {
+      libreAt = now; libreR = [];
+      const sx = 1280 / (window.innerWidth || 1280), sy = 720 / (window.innerHeight || 720);
+      const els = document.querySelectorAll('[data-capa-libre]');
+      for (let i = 0; i < els.length; i++) { const q = els[i].getBoundingClientRect(); if (q.width && q.height) libreR.push([q.left * sx - 2, q.top * sy - 2, q.width * sx + 4, q.height * sy + 4]); }
+    }
+    for (let i = 0; i < libreR.length; i++) g.clearRect(libreR[i][0], libreR[i][1], libreR[i][2], libreR[i][3]);
+  };
   // Efectos dibujados (pedido de Cote, 22 nov: 4 botones más): un lienzo transparente de 1280x720 que el navegador estira
   // (liviano para el computador de OBS); cada efecto es una función que dibuja un cuadro; al final se desvanece solo
   const fx = (kind, setup) => {
@@ -75,6 +88,7 @@
       const dt = Math.min(0.1, (now - prev) / 1000); prev = now;
       g.clearRect(0, 0, 1280, 720);
       step((now - t0) / 1000, dt);
+      libres(g, now);
     };
     raf = requestAnimationFrame(loop);
     timed(el, DUR[kind], () => cancelAnimationFrame(raf));

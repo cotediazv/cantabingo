@@ -4864,3 +4864,181 @@ html.pcr-busy #kids-slot, html.pcr-busy #kids-ad, html.pcr-busy .kids-entry { di
 .gp-enter small { font-size: 15px; line-height: 1.35; opacity: .85; max-width: 420px; }
 .gp-drive.gp-fs .gp-enter { display: none; }
 .gp-drive:not(.gp-fs) .gp-hud, .gp-drive:not(.gp-fs) .gp-cd { display: none; }
+
+/* Pantalla fija en todos los celulares (Cote por Duet, 19 dic: «Pantalla fija en todos los celulares»): sin zoom, sin correrse
+   hacia el lado y sin rebote, en la sala (#/jugar) y en la sala light (#/l/…). Se sigue pudiendo bajar si hay más contenido.
+   La clase la pone route() en app.js; el bloqueo de los gestos va al final de app.js. */
+html.cel-fija, html.cel-fija body { overscroll-behavior: none; overflow-x: hidden; max-width: 100%; }
+html.cel-fija body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+/* El podio de cada carrera no choca con los logos del local (revisión del 20 dic: en Frida, el recuadro del 4.º tocaba el
+   logo de Frida Kahlo): en el tablero, el podio sube lo justo para dejar libre la franja de los logos */
+body.cr-on #cr .cr-rpod { padding-bottom: calc(var(--cr-ib, 0px) + 9vh); }
+/* Grand Prix, el final de cada carrera (Cote, 20 dic). Tablero: el marcador fijo («1.º lugar · Equipo Rojo · 400 puntos»),
+   el podio clásico en la final y el ranking de baterías */
+#cr .gpr { box-sizing: border-box; width: 100%; max-width: 70vw; margin: 0 auto; text-align: center; }
+#cr .gpr > small { display: block; font-family: var(--cr-mono, monospace); letter-spacing: .2em; text-transform: uppercase; color: #f4bf5a; font-size: 2.2vh; margin-bottom: 1.2vh; }
+#cr .gpr ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .9vh; }
+#cr .gpr li { display: flex; align-items: baseline; justify-content: space-between; gap: 2vh; background: rgba(12, 11, 18, .85); border-left: 1vh solid var(--c); padding: 1vh 2vh; text-align: left; }
+#cr .gpr li b { font-size: 3.4vh; color: #fff; white-space: nowrap; }
+#cr .gpr li span { font-size: 2.4vh; color: rgba(255, 255, 255, .8); white-space: nowrap; overflow: hidden; }
+#cr .gpr.fin li b { font-size: 2.6vh; } #cr .gpr.fin li span { font-size: 2vh; }
+#cr .gpr-pod { display: flex; align-items: flex-end; justify-content: center; gap: 1.2vh; margin-bottom: 1.6vh; }
+#cr .gpr-st { width: 18vw; display: flex; flex-direction: column; align-items: center; }
+#cr .gpr-st b { font-size: 2.6vh; color: var(--c); white-space: nowrap; } #cr .gpr-st span { font-size: 2.2vh; color: #fff; white-space: nowrap; margin-bottom: .6vh; }
+#cr .gpr-st i { display: flex; align-items: center; justify-content: center; width: 100%; font-style: normal; font-weight: 800; font-size: 5vh; color: #111; background: var(--c); border-radius: 1vh 1vh 0 0; }
+#cr .gpr-st.p1 i { height: 14vh; } #cr .gpr-st.p2 i { height: 10vh; } #cr .gpr-st.p3 i { height: 7vh; }
+/* GC de OBS: un GC por piloto en su asiento, repartidos parejo y al centro; el escalón por lugar (--h); el ganador con su
+   rectángulo (alto: --gpf-hl) y el resto oscurecido al 60 %. Ajustar aquí: abajo (--gpf-b), ancho (--gpf-w), escalón (--gpf-u) */
+#crg { --gpf-b: 2vh; --gpf-w: 16vw; --gpf-u: 3.2vh; --gpf-hl: 78vh; }
+#crg.gpf-on .crg-low { left: 0; right: 0; bottom: var(--gpf-b); }
+#crg .gpf { display: flex; justify-content: space-evenly; align-items: flex-end; }
+#crg .gpf-c { position: relative; width: var(--gpf-w); display: flex; flex-direction: column; align-items: stretch; }
+#crg .gpf-gc { position: relative; z-index: 2; background: #0c0b12; border-top: .6vh solid var(--c); padding: .8vh 1.2vh; text-align: center; }
+#crg .gpf-gc small, #crg .gpf-gc b, #crg .gpf-gc span { display: block; white-space: nowrap; overflow: hidden; }
+#crg .gpf-gc small { color: var(--c); font-size: 1.8vh; letter-spacing: .08em; text-transform: uppercase; }
+#crg .gpf-gc b { color: #fff; font-size: 2.6vh; } #crg .gpf-gc span { color: #f4bf5a; font-size: 2vh; }
+#crg .gpf-bar { position: relative; z-index: 2; height: calc(var(--h) * var(--gpf-u)); background: var(--c); display: flex; align-items: flex-start; justify-content: center; }
+#crg .gpf-bar i { font-style: normal; font-weight: 800; color: #111; font-size: 2.4vh; line-height: 3vh; }
+#crg .gpf-c.fuera .gpf-gc span::after { content: ' · queda fuera'; color: #ff8a80; }
+#crg .gpf-hl { position: absolute; z-index: 3; left: -1vh; right: -1vh; bottom: -1vh; height: var(--gpf-hl); border: .6vh solid var(--c); border-radius: 2vh; box-shadow: 0 0 3vh var(--c), 0 0 0 300vmax rgba(0, 0, 0, .6); pointer-events: none; }
+#crg .gp-fx, #cr .gp-fx { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; }
+#crg.gpf-on .cr-riders, #crg.gpf-on .crg-ban { display: none; }
+#cr .gpr { max-width: 66vw; } #cr .gpr ol { gap: .5vh; } #cr .gpr li { padding: .5vh 1.6vh; } #cr .gpr li b { font-size: 2.7vh; } #cr .gpr li span { font-size: 2vh; }
+#cr .gpr > small { margin-bottom: .8vh; }
+#cr .gpr.fin { max-width: 60vw; } #cr .gpr.fin .gpr-pod { margin-bottom: 1vh; } #cr .gpr.fin .gpr-st b { font-size: 2.2vh; } #cr .gpr.fin .gpr-st span { font-size: 1.8vh; margin-bottom: .3vh; }
+#cr .gpr.fin .gpr-st.p1 i { height: 9vh; } #cr .gpr.fin .gpr-st.p2 i { height: 6.5vh; } #cr .gpr.fin .gpr-st.p3 i { height: 4.5vh; } #cr .gpr.fin .gpr-st i { font-size: 3.6vh; }
+/* La cuenta 3, 2, 1 fluida en la tele (Cote por Duet, 20 dic: «cuando cuenta 3, 2, 1… no es fluido»): el número en su
+   propia capa, así la tele solo lo agranda y lo aclara, sin volver a pintar la sombra grande en cada cuadro */
+.cr-count em { display: block; will-change: transform, opacity; backface-visibility: hidden; }
+/* Puntos y estrellas de cada equipo en el podio de cada carrera, en la tele (Cote por Duet, 20 dic) */
+.cr-who .cr-gana { display: block; font-style: normal; font-size: 3vh; margin-top: .6vh; color: #fff; white-space: nowrap; }
+.cr-rpod .cr-who .cr-gana b { display: inline; color: #ffe08a; font-size: 1em; text-shadow: none; }
+.cr-4th .cr-gana { font-style: normal; font-size: 2.6vh; margin-left: 1.2vw; color: #fff; white-space: nowrap; }
+.cr-rpod .cr-4th .cr-gana b { display: inline; font-size: 1em; color: #ffe08a; }
+.cr-rpod .cr-step .cr-who .cr-gana { font-size: 2.8vh; white-space: normal; } .cr-rpod .cr-step .cr-who .cr-gana b { font-size: 1.25em; }
+.cgl-who .cgl-gana { display: block; font-style: normal; font-size: 1.5vh; line-height: 1.3; color: #fff; white-space: nowrap; } .cgl-who .cgl-gana b { display: inline; font-size: 1em; color: #ffe08a; text-transform: none; font-family: inherit; }
+.cr-podio .cr-step .cr-who .cr-gana { font-size: 2.4vh; white-space: normal; } .cr-podio .cr-step .cr-who .cr-gana b { display: inline; font-size: 1.2em; color: #ffe08a; text-shadow: none; }
+.cr-elim > .cr-gana { display: block; font-style: normal; font-size: 3.4vh; margin-top: 1.6vh; color: #fff; } .cr-elim > .cr-gana b { display: inline; margin: 0; font-size: 1em; line-height: 1; color: #ffe08a; text-shadow: none; font-family: inherit; }
+.cgl-st .cgl-who .cgl-gana b { display: inline; font-size: 1em; color: #ffe08a; text-transform: none; font-family: inherit; }
+/* «Estrella por <nombre>» va como franja en la parte de ABAJO de la tarjeta, no arriba: así se siguen viendo el equipo, el
+   puesto y el nombre del piloto (consejo, 20 dic: en el GC tapaba a «GONZALO CASTRO SEPÚLVEDA», y en la tele el equipo y el
+   puesto). Fuera de la tarjeta no se puede: la esquina cortada de la tarjeta la recorta. Dura 2,5 s. */
+.cr-rc .cr-star { top: auto; bottom: 0; }
+/* En carrera, la tarjeta guarda abajo el alto de la franja «Estrella por <nombre>»: así no tapa los toques por segundo,
+   «Lo apoyan» ni la potencia del público (consejo, 20 dic). Solo en pantallas horizontales (tele y GC). */
+@media (orientation: landscape) {
+  #cr .cr-rc.stv, #crg .cr-rc.stv { padding-bottom: 5.4vh; }
+  #cr .cr-rc.stv .cr-star, #crg .cr-rc.stv .cr-star { height: 4.9vh; padding: .35vh .5vw; overflow: hidden; }
+  #cr .cr-rc.stv .cr-star small, #crg .cr-rc.stv .cr-star small { font-size: 1.4vh; line-height: 1.15; }
+  #cr .cr-rc.stv .cr-star b, #crg .cr-rc.stv .cr-star b { font-size: 2.2vh; line-height: 1.2; }
+}
+/* El relato del GC en hasta 2 líneas, más grande (consejo, 20 dic: en una sola línea quedaba ilegible); `fitLine` lo achica si no cabe */
+#crg .crg-top .crg-say { white-space: normal; overflow: visible; font-size: 2.6vh; line-height: 1.05; }
+
+/* Grand Prix: aviso de volante apagado e instrucciones cortas y grandes (Code 0 por Cote, 20 dic) */
+.cr-voloff { background: #c8101a; color: #fff; font-weight: 900; font-size: 1.35em; padding: .6em .8em; border-radius: 10px; }
+.cr-volon { background: #1f8a43; color: #fff; font-weight: 800; padding: .45em .8em; border-radius: 10px; }
+.cr-voloff1 { color: #ff5a4f; }
+.gp-corto { list-style: none; margin: .4em 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .35em; font-size: 1.25em; line-height: 1.15; }
+.gp-corto li { background: rgba(0,0,0,.35); color: #fff; border-radius: 10px; padding: .45em .5em; text-align: center; }
+.gp-corto b { display: block; font-size: 1.25em; }
+.gp-volst { font-weight: 900; font-size: 1.2em; padding: .5em .7em; border-radius: 10px; margin: .4em 0; }
+.gp-volst:empty { display: none; }
+.gp-volst.off { background: #c8101a; color: #fff; }
+.gp-volst.ok { background: #1f8a43; color: #fff; }
+
+/* Grand Prix: entre carreras la pista sale y queda el GC; vuelve con «Pista en pantalla» (decisión 8 de Cote, 20 dic) */
+#cr.cr-nopista > .cr-bg, #cr.cr-nopista > .cr-fx, #crg.cr-nopista > .cr-bg, #crg.cr-nopista > .cr-fx { opacity: 0; transition: opacity .6s; }
+#cr > .cr-bg, #cr > .cr-fx, #crg > .cr-bg, #crg > .cr-fx { transition: opacity .6s; }
+
+/* Grand Prix: GC con el diseño que aprobó Cote (escenas 1, 2 y 8 de su página, 20 dic). Sin pista; rótulos abajo y la cara del animador libre */
+.gps1, .gps1-qr, .gps2, .gps2-qrt, .gps2-row { position: fixed; z-index: 6; color: #fff; }
+.gps-flag { display: inline-block; width: 1.35em; height: .62em; margin-left: .25em; vertical-align: .08em; background: repeating-conic-gradient(#fff 0 25%, transparent 0 50%) 0 0 / .31em .31em; transform: skewX(-12deg); }
+.gps1 { left: 3.4vh; bottom: 3.4vh; max-width: 62vw; animation: gpsUp .5s ease-out .15s both; }
+.gps-k { margin: 0 0 .6vh; font-family: var(--t-mono, monospace); font-size: 1.6vh; letter-spacing: .18em; text-transform: uppercase; color: #f4bf5a; }
+.gps-k::before { content: ''; display: inline-block; width: 2.4vh; height: 2px; margin-right: .8vh; vertical-align: middle; background: #f4bf5a; }
+.gps-t { display: block; font-family: var(--t-disp, 'Big Shoulders Display', sans-serif); font-weight: 900; font-size: 18.5vh; line-height: .86; text-transform: uppercase; letter-spacing: -.01em; text-shadow: 0 .4vh 2vh rgba(0,0,0,.55); }
+.gps1 > span { display: block; margin-top: 1.6vh; font-size: 2.2vh; text-shadow: 0 .2vh .8vh rgba(0,0,0,.7); }
+.gps1-qr { right: 3.4vh; bottom: 3.4vh; display: flex; align-items: center; gap: 1.4vh; padding: 1.2vh 1.6vh 1.2vh 1.2vh; background: rgba(12,10,18,.86); border-right: .5vh solid #e0242f; animation: gpsIn .4s ease-out .3s both; }
+.gps1-qr svg, .gps1-qr img, .gps1-qr canvas { width: 18.5vh !important; height: 18.5vh !important; background: #fff; padding: .6vh; box-sizing: border-box; }
+.gps1-qr p { margin: 0; max-width: 17vh; }
+.gps1-qr p b { display: block; font-size: 2vh; line-height: 1.2; }
+.gps1-qr p small { display: block; margin-top: 1vh; font-size: 1.4vh; opacity: .85; }
+.gps2 { left: 2.6vh; top: 2.6vh; display: flex; align-items: stretch; gap: 1.2vh; animation: gpsIn .4s ease-out both; }
+.gps2 svg, .gps2 img, .gps2 canvas { width: 9.5vh !important; height: 9.5vh !important; background: #fff; padding: .4vh; box-sizing: border-box; }
+.gps2-t { display: flex; flex-direction: column; justify-content: center; padding: 0 2vh; background: rgba(12,10,18,.86); border-left: .5vh solid #e0242f; }
+.gps2-t b { font-family: var(--t-disp, 'Big Shoulders Display', sans-serif); font-weight: 900; font-size: 5.4vh; line-height: .9; text-transform: uppercase; }
+.gps2-t small { margin-top: .6vh; font-family: var(--t-mono, monospace); font-size: 1.3vh; letter-spacing: .16em; text-transform: uppercase; color: #f4bf5a; }
+.gps2-n { margin: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 2vh; background: rgba(12,10,18,.86); }
+.gps2-n b { font-family: var(--t-disp, 'Big Shoulders Display', sans-serif); font-size: 4.6vh; line-height: .9; }
+.gps2-n small { font-family: var(--t-mono, monospace); font-size: 1.1vh; letter-spacing: .14em; text-transform: uppercase; }
+.gps2-n small::before { content: '● '; color: #e0242f; }
+.gps2-qrt { left: 2.6vh; top: 12.8vh; margin: 0; max-width: 12vh; font-size: 1.15vh; line-height: 1.25; text-shadow: 0 .2vh .6vh rgba(0,0,0,.8); }
+.gps2-row { left: 2.6vh; right: 2.6vh; bottom: 2.6vh; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1vh; }
+.gps2-c { min-width: 0; padding: 1vh 1.2vh 1.1vh; background: linear-gradient(180deg, rgba(12,10,18,.78), rgba(12,10,18,.92)); border-top: .45vh solid var(--c); animation: gpsUp .35s ease-out both; }
+.gps2-c:nth-child(2) { animation-delay: .08s; } .gps2-c:nth-child(3) { animation-delay: .16s; } .gps2-c:nth-child(4) { animation-delay: .24s; } .gps2-c:nth-child(5) { animation-delay: .32s; }
+.gps2-c > small { display: block; font-family: var(--t-mono, monospace); font-size: 1.1vh; letter-spacing: .14em; text-transform: uppercase; color: var(--c); filter: brightness(1.35); }
+.gps2-c > b { display: block; margin-top: .3vh; font-family: var(--t-disp, 'Big Shoulders Display', sans-serif); font-weight: 900; font-size: 3.4vh; line-height: 1; text-transform: uppercase; white-space: nowrap; }
+.gps2-c > span { display: block; margin-top: .5vh; font-size: 1.35vh; }
+.gps2-bat { display: block; height: .9vh; margin-top: .6vh; background: rgba(255,255,255,.14); }
+.gps2-bat > i { display: block; height: 100%; background: var(--c); transition: width .3s; }
+#crg .crg-low .gps8 { position: fixed; left: 2.6vh; bottom: 3vh; width: 60vw; display: flex; align-items: center; gap: 2.4vh; padding: 1.6vh 2.6vh; text-align: left; color: #fff; background: linear-gradient(90deg, rgba(12,10,18,.95), rgba(12,10,18,.8)); border-top: .45vh solid #f4bf5a; border-radius: 0; box-shadow: none; animation: gpsUp .4s ease-out .3s both; }
+.gps8-cup { font-style: normal; font-size: 7vh; line-height: 1; }
+.gps8 > div { min-width: 0; flex: 1; }
+.gps8 small { display: block; font-family: var(--t-mono, monospace); font-size: 1.3vh; letter-spacing: .16em; text-transform: uppercase; color: #f4bf5a; }
+.gps8 b { display: block; font-family: var(--t-disp, 'Big Shoulders Display', sans-serif); font-weight: 900; font-size: 10.9vh; line-height: .95; text-transform: uppercase; white-space: nowrap; }
+.gps8 span { display: block; font-size: 1.6vh; white-space: nowrap; }
+.gps8 span em { font-style: normal; font-weight: 800; color: #f4bf5a; }
+@keyframes gpsUp { from { opacity: 0; transform: translateY(3vh); } to { opacity: 1; transform: none; } }
+@keyframes gpsIn { from { opacity: 0; transform: translateX(3vh); } to { opacity: 1; transform: none; } }
+/* Grand Prix: el resultado entra por pasos, como en TV (Code 0 por Cote, 20 dic): 3.º, 2.º, 1.º, después el 4.º y al final el que queda fuera */
+.gpr ol li, #crg .gpf:not(.bat) .gpf-c { animation: gpsUp .5s ease-out both; animation-delay: calc(var(--d, 0) * 1.4s + .3s); }
+/* y después de todos los lugares, los puntajes del 1.º, 2.º y 3.º (Cote, 20 dic) */
+.gpr .gp-pts, #crg .gpf:not(.bat) .gp-pts { font-style: normal; animation: gpsPts .4s ease-out both; animation-delay: calc(var(--d2, 0) * 1.4s + .3s); }
+@keyframes gpsPts { from { opacity: 0; } to { opacity: 1; } }
+
+/* Grand Prix: el tablero como la ilustración v8 (Code 0, 20 dic) */
+#cr.gpt-on .cr-in { display: block; }
+body.gpt-on #venue-mark { display: none; }
+.gpt { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; justify-content: center; gap: 2.4vh; padding: 0 5% 0 7%; color: #fff; }
+.gpt-hd { display: flex; align-items: center; gap: 3.5vw; padding-left: 12%; }
+.gpt-t { font-family: var(--t-disp, sans-serif); font-weight: 900; font-size: 9.5vh; line-height: .9; text-transform: uppercase; letter-spacing: -.01em; white-space: nowrap; }
+.gpt-lap { display: flex; flex-direction: column; gap: 1.2vh; }
+.gpt-lap small { font-family: var(--t-mono, monospace); font-size: 2.6vh; letter-spacing: .3em; text-transform: uppercase; color: #f4bf5a; font-weight: 700; white-space: nowrap; }
+.gpt-ls { display: flex; gap: .5vw; }
+.gpt-ls u { display: block; width: 3.2vw; height: 2.2vh; transform: skewX(-18deg); background: rgba(255,255,255,.14); }
+.gpt-ls u.on { background: #f4bf5a; }
+.gpt-ls u.cur { background: transparent; box-shadow: inset 0 0 0 .3vh #f4bf5a; }
+.gpt-hd .cr-clock { margin-left: auto; }
+.gpt-bd { display: flex; align-items: center; gap: 3vw; }
+.gpt-rows { flex: 1; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .7vh; }
+.gpt-r { display: grid; grid-template-columns: 6.2vw minmax(0, 1fr) 20vw 7vw; align-items: center; gap: 1.2vw; height: 6.2vh; background: linear-gradient(90deg, rgba(12,8,26,.85), rgba(12,8,26,.6)); }
+.gpt-r .gpt-p { align-self: stretch; display: flex; align-items: center; justify-content: center; background: var(--c); color: #111; font-style: normal; font-family: var(--t-disp, sans-serif); font-weight: 900; font-size: 5.6vh; clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); }
+.gpt-n { display: flex; flex-direction: column; min-width: 0; line-height: 1; }
+.gpt-n b { font-family: var(--t-disp, sans-serif); font-weight: 900; font-size: 3.7vh; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+.gpt-n small { font-size: 1.75vh; font-weight: 700; text-transform: uppercase; color: rgba(255,255,255,.78); white-space: nowrap; overflow: hidden; margin-top: .3vh; }
+.gpt-b { display: flex; gap: .3vw; height: 3.2vh; }
+.gpt-b u { flex: 1; background: color-mix(in srgb, var(--c) 18%, #14102a); }
+.gpt-b u.on { background: var(--c); box-shadow: 0 0 1vh color-mix(in srgb, var(--c) 50%, transparent); }
+.gpt-r em { font-style: normal; font-family: var(--t-disp, sans-serif); font-weight: 900; font-size: 3.4vh; text-align: right; padding-right: 1vw; white-space: nowrap; }
+.gpt-r.tb em { color: #f4bf5a; }
+.gpt-rows.n1 .gpt-r, .gpt-rows.n2 .gpt-r, .gpt-rows.n3 .gpt-r { height: 8vh; }
+.gpt-qr { flex: none; width: 11vw; text-align: center; }
+.gpt-qr .qr { display: block; width: 100%; height: auto; background: #fff; padding: .6vw; border-radius: .4vw; }
+.gpt-qr p { margin: 1.2vh 0 0; font-size: 1.9vh; font-weight: 700; line-height: 1.25; }
+.gpt-st { align-self: center; margin: 0; padding: 1.2vh 2.6vw; background: #e0338a; transform: skewX(-10deg); font-family: var(--t-disp, sans-serif); font-weight: 900; font-size: 4.2vh; line-height: 1; text-transform: uppercase; white-space: nowrap; }
+.gpt-st b { color: #f4bf5a; } .gpt-st em { font-style: normal; color: #f4bf5a; margin-left: .6em; }
+/* Grand Prix, GC con la pista: el sello y las tarjetas dentro del cuadro de la cámara, con margen (Code 0, 20 dic) */
+#crg.gps-in .cr-in { overflow: visible; }
+#crg.gps-in .gps2, #crg.gps-in .gps2-qrt, #crg.gps-in .gps2-row { position: absolute; }
+#crg.gps-in .gps2 { left: 9%; top: 3vh; }
+#crg.gps-in .gps2-qrt { left: 9%; top: 13.2vh; }
+#crg.gps-in .gps2-row { left: 9%; right: 9%; bottom: 2.4vh; }
+/* En el juego de carreras, el logo de Frida del mismo alto que el de KRB (Cote por Code 0, 20 dic: «Del porte del de KRB») */
+body.cr-on .venue-mark.vm-alto img:last-child { height: 4.2vh; }
+body.cr-on .venue-mark.vm-alto i { height: 3.6vh; }
+/* Grand Prix, la clasificación en el celular del piloto (Cote por Code 0, 20 dic): arriba «CLASIFICACIÓN» y el reloj; al terminar, «Largas N.º» en grande */
+.gp-clasT { font-size: 1.5rem; font-weight: 900; letter-spacing: .04em; }
+.gp-clasT b { display: block; font-size: 2.4rem; font-variant-numeric: tabular-nums; }
+.pvote-win.gp-larg { font-size: 2.6rem; font-weight: 900; color: var(--c); border: 3px solid var(--c); }
+.pvote-win.gp-larg small { display: block; font-size: 1rem; font-weight: 600; color: inherit; opacity: .85; }
