@@ -1,0 +1,386 @@
+[
+{
+"f": "publico-00-entrada.jpg",
+"who": "publico",
+"line": "Escanea el QR de la mesa: se abre la sala y escribe su nombre.",
+"video": false,
+"w": 390,
+"h": 664
+},
+{
+"f": "tele-01-pilotos.jpg",
+"who": "tele",
+"line": "Se sortean los 5 pilotos y cada uno queda con su escudería.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "gc-02-pilotos.jpg",
+"who": "gc",
+"line": "GC de los pilotos sorteados.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "publico-03-pilotos.jpg",
+"who": "publico",
+"line": "El público ve en qué equipo quedó: su piloto y su color.",
+"video": false,
+"w": 390,
+"h": 664
+},
+{
+"f": "piloto-04-pilotos.jpg",
+"who": "piloto",
+"line": "El piloto ve que le tocó manejar.",
+"video": false,
+"w": 390,
+"h": 664
+},
+{
+"f": "tele-05-antes-clas.jpg",
+"who": "tele",
+"line": "Antes de la clasificación: los 5 autos y sus pilotos.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "gc-06-antes-clas.jpg",
+"who": "gc",
+"line": "GC antes de la clasificación.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "publico-07-antes-clas.jpg",
+"who": "publico",
+"line": "El público espera: «Mira la clasificación».",
+"video": false,
+"w": 390,
+"h": 664
+},
+{
+"f": "piloto-08-antes-clas.jpg",
+"who": "piloto",
+"line": "El piloto ve su auto y «Ahora tu pantalla se vuelve un botón».",
+"video": false,
+"w": 390,
+"h": 664
+},
+{
+"f": "tele-09-clasificacion.jpg",
+"who": "tele",
+"line": "Clasificación de 1 minuto: el conteo de toques de cada piloto en vivo.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "gc-10-clasificacion.jpg",
+"who": "gc",
+"line": "GC de la clasificación con el reloj.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "publico-11-clasificacion.jpg",
+"who": "publico",
+"line": "El público solo mira la clasificación.",
+"video": false,
+"w": 390,
+"h": 664
+},
+{
+"f": "piloto-12-clasificacion.jpg",
+"who": "piloto",
+"line": "El piloto toca la pantalla lo más rápido que puede.",
+"video": false,
+"w": 390,
+"h": 664
+},
+{
+"f": "tele-13-grilla.jpg",
+"who": "tele",
+"line": "Termina la clasificación: la grilla en dos filas, como en la Fórmula 1.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "gc-14-grilla.jpg",
+"who": "gc",
+"line": "GC de la grilla.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "publico-15-grilla.jpg",
+"who": "publico",
+"line": "El público ve en qué lugar larga su equipo.",
+"video": false,
+"w": 390,
+"h": 664
+},
+{
+"f": "piloto-16-grilla.jpg",
+"who": "piloto",
+"line": "Paso 1: «Largas N.º» y «Activa el volante». Toca el botón verde.",
+"video": false,
+"w": 390,
+"h": 664
+},
+{
+"f": "piloto-17-dale-permiso.jpg",
+"who": "piloto",
+"line": "Paso 2: el iPhone pregunta por el movimiento: «Dale permiso» (Permitir).",
+"video": false,
+"w": 390,
+"h": 664
+},
+{
+"f": "piloto-18-rota.jpg",
+"who": "piloto",
+"line": "Paso 3: «Bloquea la rotación» con el dedo animado y gira el celular de lado.",
+"video": false,
+"w": 390,
+"h": 664
+},
+{
+"f": "piloto-19-listo-video.jpg",
+"who": "piloto",
+"line": "Paso 4: pantalla completa. Ya ve su cabina y espera la largada.",
+"video": true,
+"w": 960,
+"h": 540
+},
+{
+"f": "tele-20-pista.jpg",
+"who": "tele",
+"line": "La pista en pantalla antes de largar.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "gc-21-pista.jpg",
+"who": "gc",
+"line": "GC con la pista.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "publico-22-pista.jpg",
+"who": "publico",
+"line": "El público ve la pista y espera la largada.",
+"video": false,
+"w": 390,
+"h": 664
+},
+{
+"f": "tele-23-cuenta.jpg",
+"who": "tele",
+"line": "Cuenta regresiva de la largada.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "gc-24-cuenta.jpg",
+"who": "gc",
+"line": "GC de la cuenta regresiva.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "publico-25-cuenta.jpg",
+"who": "publico",
+"line": "Cuenta regresiva: prepárate para tocar.",
+"video": false,
+"w": 390,
+"h": 664
+},
+{
+"f": "piloto-26-cuenta-video.jpg",
+"who": "piloto",
+"line": "Cuenta regresiva dentro de la cabina.",
+"video": true,
+"w": 960,
+"h": 540
+},
+{
+"f": "tele-27-carrera.jpg",
+"who": "tele",
+"line": "La carrera: vista de arriba, tarjetas de cada equipo y el recuadro a bordo.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "gc-28-carrera.jpg",
+"who": "gc",
+"line": "GC de la carrera.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "publico-29-carrera.jpg",
+"who": "publico",
+"line": "El público toca para cargar la batería de su piloto.",
+"video": false,
+"w": 390,
+"h": 664
+},
+{
+"f": "piloto-30-carrera-video.jpg",
+"who": "piloto",
+"line": "El piloto maneja inclinando el celular: vista a bordo.",
+"video": true,
+"w": 960,
+"h": 540
+},
+{
+"f": "tele-31-resultado.jpg",
+"who": "tele",
+"line": "Resultado de la carrera 1: del 1.º al 5.º con puntos; el 5.º queda fuera.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "gc-32-resultado.jpg",
+"who": "gc",
+"line": "GC del resultado de la carrera.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "publico-33-resultado.jpg",
+"who": "publico",
+"line": "El público ve cómo le fue a su equipo y sus puntos.",
+"video": false,
+"w": 390,
+"h": 664
+},
+{
+"f": "piloto-34-resultado-video.jpg",
+"who": "piloto",
+"line": "El piloto ve su lugar dentro de la cabina.",
+"video": true,
+"w": 960,
+"h": 540
+},
+{
+"f": "tele-35-baterias.jpg",
+"who": "tele",
+"line": "Ranking de baterías: +200 y +100 por persona.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "gc-36-baterias.jpg",
+"who": "gc",
+"line": "GC del ranking de baterías.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "publico-37-baterias.jpg",
+"who": "publico",
+"line": "El público ve si su equipo ganó puntos por baterías.",
+"video": false,
+"w": 390,
+"h": 664
+},
+{
+"f": "tele-38-siguiente.jpg",
+"who": "tele",
+"line": "Siguiente carrera: la grilla con el orden de llegada.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "gc-39-siguiente.jpg",
+"who": "gc",
+"line": "GC de la siguiente carrera.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "publico-40-siguiente.jpg",
+"who": "publico",
+"line": "El público espera la siguiente carrera.",
+"video": false,
+"w": 390,
+"h": 664
+},
+{
+"f": "piloto-41-siguiente-video.jpg",
+"who": "piloto",
+"line": "Dentro de la cabina: «Largas N.º» de la siguiente carrera.",
+"video": true,
+"w": 960,
+"h": 540
+},
+{
+"f": "tele-42-final.jpg",
+"who": "tele",
+"line": "La final: podio con los autos y el marcador.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "gc-43-final.jpg",
+"who": "gc",
+"line": "GC del podio final con el ganador destacado.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "publico-44-final.jpg",
+"who": "publico",
+"line": "El público ve el podio y cuántos puntos sumó.",
+"video": false,
+"w": 390,
+"h": 664
+},
+{
+"f": "piloto-45-final-video.jpg",
+"who": "piloto",
+"line": "El piloto ve el final.",
+"video": true,
+"w": 960,
+"h": 540
+},
+{
+"f": "tele-46-fuegos.jpg",
+"who": "tele",
+"line": "Champán: fuegos artificiales, serpentinas y chaya.",
+"video": false,
+"w": 960,
+"h": 540
+},
+{
+"f": "gc-47-fuegos.jpg",
+"who": "gc",
+"line": "GC con los fuegos.",
+"video": false,
+"w": 960,
+"h": 540
+}
+]

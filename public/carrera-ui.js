@@ -2359,7 +2359,7 @@
     // al llegar, su resultado (consejo, 20 dic: el momento de más emoción a bordo); eliminado, se lo dice y sale del video
     const rdr = pst && pst.me && pst.me.rider; let tt = ms > 0 ? `Largan en ${Math.ceil(ms / 1000)}` : pst && pst.run && pst.run.fin ? '¡Llegaron!' : 'Esperando la largada'; let sub = gpTilt.ok || 'Gira el celular como volante';
     if (rdr && pst.phase === 'bets') { const g1 = (pst.horses[rdr.horse] || {}).grid; const lp = g1 ? g1.pos : rdr.lar; if (lp && (pst.race > 1 || (pst.clas && pst.clas.done))) { tt = `Largas ${lp}.º`; sub = 'Esperando la largada'; } }
-    if (rdr && pst.last && pst.phase !== 'race') { const i = pst.last.order.findIndex((o) => o.horse === rdr.horse); if (i >= 0) { tt = i === 0 ? (pst.last.final ? '¡CAMPEÓN!' : '¡GANASTE!') : `Llegaste ${i + 1}.º`; sub = pst.last.final ? 'Mira la pantalla grande' : 'Espera la próxima carrera'; } }
+    if (rdr && pst.last && pst.phase !== 'race' && pst.phase !== 'bets') { const i = pst.last.order.findIndex((o) => o.horse === rdr.horse); if (i >= 0) { tt = i === 0 ? (pst.last.final ? '¡CAMPEÓN!' : '¡GANASTE!') : `Llegaste ${i + 1}.º`; sub = pst.last.final ? 'Mira la pantalla grande' : 'Espera la próxima carrera'; } }
     if (rdr && rdr.out) { tt = 'Quedaste fuera'; sub = 'Ahora apoya a tu equipo'; if (!gpVid.outAt) gpVid.outAt = Date.now(); else if (Date.now() - gpVid.outAt > 8000) { gpVid.outAt = 0; gpVidSalir(); return; } } else gpVid.outAt = 0;
     x.fillText(tt, W / 2, 46);
     x.font = '700 19px Manrope, Arial, sans-serif'; x.fillText(sub, W / 2, 86);
@@ -2377,7 +2377,7 @@
   const gpVideoOn = () => {
     gpWheelOn(true); gpAudOn();
     if (!gpVid.cv) {
-      gpVid.cv = document.createElement('canvas'); gpVid.cv.width = 640 * VQ; gpVid.cv.height = 360 * VQ; gpVid.sc = document.createElement('canvas'); gpVid.sc.width = 640 * VQ; gpVid.sc.height = 360 * VQ; // 960 x 540: más nítido (Cote, 21 dic) gpVid.x = gpVid.sc.getContext('2d');
+      gpVid.cv = document.createElement('canvas'); gpVid.cv.width = 640 * VQ; gpVid.cv.height = 360 * VQ; gpVid.sc = document.createElement('canvas'); gpVid.sc.width = 640 * VQ; gpVid.sc.height = 360 * VQ; gpVid.x = gpVid.sc.getContext('2d'); // 960 x 540: más nítido (Cote, 21 dic)
       const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.className = 'gp-video';
       document.body.appendChild(v); gpVid.v = v;
       v.addEventListener('webkitendfullscreen', () => { gpRevAt = 0; setTimeout(gpRevive, 1600); }); // al salir: el sensor sigue y el video también (para volver con un toque)

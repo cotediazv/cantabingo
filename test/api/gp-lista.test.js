@@ -475,3 +475,21 @@ test('Puntos 16, 22, 38 y 39 (21 dic): el auto de cada equipo en la tabla y el p
   assert.match(css, /#cr \.gpr li\.gp-fuera b, #cr \.gpr li\.gp-fuera span \{ text-decoration: line-through;/, 'tachado');
   assert.match(css, /#crg \.gpf-c\.fuera \.gpf-gc span::after \{ content: none; \}/, 'sin «queda fuera» escrito');
 });
+
+// Storyboard (21 dic): un comentario a mitad de línea dejó sin crear el pincel del video del piloto (gpVid.x = null):
+// el video no se dibujaba y la página tiraba «Cannot read properties of null (reading 'setTransform')».
+test('Ningún comentario a mitad de línea se come código en carrera-ui.js (21 dic)', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const lines = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8').split('\n');
+  const malas = [];
+  lines.forEach((l, i) => { const k = l.indexOf(' // '); if (k < 0) return; const c = l.slice(k + 4); if (/(\bconst|\blet) \w+ = |\w\.\w+ = [^;]*;|getContext\(|setTransform\(/.test(c)) malas.push(`${i + 1}: ${c.slice(0, 80)}`); });
+  assert.deepEqual(malas, [], 'código escondido dentro de un comentario');
+  assert.match(lines.join('\n'), /gpVid\.sc\.height = 360 \* VQ; gpVid\.x = gpVid\.sc\.getContext\('2d'\);/, 'el pincel del video se crea');
+});
+
+// Storyboard (21 dic): al abrir la carrera siguiente, el video del piloto seguía en «Llegaste 4.º» en vez de «Largas N.º».
+test('Entre carreras, dentro del video: «Largas N.º» al abrir la siguiente (21 dic)', () => {
+  const ui = require('fs').readFileSync(require('path').join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  assert.match(ui, /if \(rdr && pst\.last && pst\.phase !== 'race' && pst\.phase !== 'bets'\) \{ const i = pst\.last\.order/, 'el resultado anterior no tapa «Largas N.º»');
+});

@@ -1,0 +1,87 @@
+<title>Storyboard Grand Prix</title>
+<meta name="claude:search" content="Storyboard del juego Grand Prix de KRB Stage: capturas reales en orden de principio a fin, en cuatro recorridos (jugador del público en su mesa, piloto en el escenario, GC de OBS y tablero en la tele). Cada cuadro trae una línea de qué pasa y botones para aprobarlo o pedir un cambio con una nota.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, pero de trabajo: Cote aprueba cuadro por cuadro
+   IDEA un guion gráfico de transmisión: cuadros numerados en tira, como la hoja de un director
+   PICTURE las capturas reales, grandes, en orden
+   COLOUR fondo noche #0e0b1a, tinta clara, morado Kennedy #7350c8, verde paso #2fbf62, rojo cambio #e2443b
+   TYPE Bebas Neue (como el GC) + Manrope
+   LAYOUT pestañas de 4 recorridos arriba; tira de cuadros en grilla; en celular una columna */
+:root{color-scheme:dark;--bg:#0e0b1a;--panel:#191428;--ink:#f3f0fa;--mut:#b8b0cf;--mor:#7350c8;--ok:#2fbf62;--no:#e2443b;--line:#2c2540}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:28px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1400px;margin:0 auto}
+h1{font:400 clamp(40px,6vw,64px)/1 'Bebas Neue',sans-serif;margin:0;letter-spacing:.01em}
+.sub{color:var(--mut);margin:.4em 0 0;max-width:70ch}
+.tot{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-weight:600}
+.tot b{font-size:22px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 6px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:10px 0;z-index:2}
+.tabs button{font:600 15px Manrope,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--mor);border-color:var(--mor)}
+.tabs small{color:var(--mut);font-weight:400;margin-left:6px}
+.tabs button[aria-pressed=true] small{color:#e9e2ff}
+.intro{color:var(--mut);margin:6px 0 18px}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(var(--cw),1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.card.wide{grid-column:span 2}
+.card.ok{border-color:var(--ok)}.card.no{border-color:var(--no)}
+.shot{background:#000;display:flex;justify-content:center}
+.shot img{width:100%;height:auto;display:block}
+.meta{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.n{font:400 26px/1 'Bebas Neue',sans-serif;color:#cbb8ff}
+.n span{font:600 12px Manrope,sans-serif;color:var(--mut);margin-left:6px;letter-spacing:0}
+.line{margin:0;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.row button{flex:1;font:700 14px Manrope,sans-serif;border-radius:8px;min-height:44px;cursor:pointer;border:1px solid var(--line);background:#231d36;color:var(--ink)}
+.row button.a[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#06210f}
+.row button.c[aria-pressed=true]{background:var(--no);border-color:var(--no)}
+textarea{width:100%;font:16px Manrope,sans-serif;background:#0f0c1b;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;min-height:64px}
+.st{font-size:13px;color:var(--mut);min-height:1em}
+.vid{font-size:12px;font-weight:700;color:#06210f;background:#9be7b5;border-radius:4px;padding:1px 6px;margin-left:6px}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="band">
+<h1>Grand Prix · storyboard</h1>
+<p class="sub">Un juego completo, de la entrada al podio final, con capturas reales en orden. Son 4 recorridos. Aprueba cada cuadro o pide un cambio con una nota. Lo que marques queda guardado para Code 0 y Code 1.</p>
+<div class="tot" id="tot"></div>
+<div class="tabs" id="tabs" role="toolbar"></div>
+<p class="intro" id="intro"></p>
+<div class="grid" id="grid"></div>
+<p class="st" id="dbst"></p>
+</div>
+<script id="frames" type="application/json">[{"f": "publico-00-entrada.jpg", "who": "publico", "line": "Escanea el QR de la mesa: se abre la sala y escribe su nombre.", "video": false, "w": 390, "h": 664}, {"f": "tele-01-pilotos.jpg", "who": "tele", "line": "Se sortean los 5 pilotos y cada uno queda con su escudería.", "video": false, "w": 960, "h": 540}, {"f": "gc-02-pilotos.jpg", "who": "gc", "line": "GC de los pilotos sorteados.", "video": false, "w": 960, "h": 540}, {"f": "publico-03-pilotos.jpg", "who": "publico", "line": "El público ve en qué equipo quedó: su piloto y su color.", "video": false, "w": 390, "h": 664}, {"f": "piloto-04-pilotos.jpg", "who": "piloto", "line": "El piloto ve que le tocó manejar.", "video": false, "w": 390, "h": 664}, {"f": "tele-05-antes-clas.jpg", "who": "tele", "line": "Antes de la clasificación: los 5 autos y sus pilotos.", "video": false, "w": 960, "h": 540}, {"f": "gc-06-antes-clas.jpg", "who": "gc", "line": "GC antes de la clasificación.", "video": false, "w": 960, "h": 540}, {"f": "publico-07-antes-clas.jpg", "who": "publico", "line": "El público espera: «Mira la clasificación».", "video": false, "w": 390, "h": 664}, {"f": "piloto-08-antes-clas.jpg", "who": "piloto", "line": "El piloto ve su auto y «Ahora tu pantalla se vuelve un botón».", "video": false, "w": 390, "h": 664}, {"f": "tele-09-clasificacion.jpg", "who": "tele", "line": "Clasificación de 1 minuto: el conteo de toques de cada piloto en vivo.", "video": false, "w": 960, "h": 540}, {"f": "gc-10-clasificacion.jpg", "who": "gc", "line": "GC de la clasificación con el reloj.", "video": false, "w": 960, "h": 540}, {"f": "publico-11-clasificacion.jpg", "who": "publico", "line": "El público solo mira la clasificación.", "video": false, "w": 390, "h": 664}, {"f": "piloto-12-clasificacion.jpg", "who": "piloto", "line": "El piloto toca la pantalla lo más rápido que puede.", "video": false, "w": 390, "h": 664}, {"f": "tele-13-grilla.jpg", "who": "tele", "line": "Termina la clasificación: la grilla en dos filas, como en la Fórmula 1.", "video": false, "w": 960, "h": 540}, {"f": "gc-14-grilla.jpg", "who": "gc", "line": "GC de la grilla.", "video": false, "w": 960, "h": 540}, {"f": "publico-15-grilla.jpg", "who": "publico", "line": "El público ve en qué lugar larga su equipo.", "video": false, "w": 390, "h": 664}, {"f": "piloto-16-grilla.jpg", "who": "piloto", "line": "Paso 1: «Largas N.º» y «Activa el volante». Toca el botón verde.", "video": false, "w": 390, "h": 664}, {"f": "piloto-17-dale-permiso.jpg", "who": "piloto", "line": "Paso 2: el iPhone pregunta por el movimiento: «Dale permiso» (Permitir).", "video": false, "w": 390, "h": 664}, {"f": "piloto-18-rota.jpg", "who": "piloto", "line": "Paso 3: «Bloquea la rotación» con el dedo animado y gira el celular de lado.", "video": false, "w": 390, "h": 664}, {"f": "piloto-19-listo-video.jpg", "who": "piloto", "line": "Paso 4: pantalla completa. Ya ve su cabina y espera la largada.", "video": true, "w": 960, "h": 540}, {"f": "tele-20-pista.jpg", "who": "tele", "line": "La pista en pantalla antes de largar.", "video": false, "w": 960, "h": 540}, {"f": "gc-21-pista.jpg", "who": "gc", "line": "GC con la pista.", "video": false, "w": 960, "h": 540}, {"f": "publico-22-pista.jpg", "who": "publico", "line": "El público ve la pista y espera la largada.", "video": false, "w": 390, "h": 664}, {"f": "tele-23-cuenta.jpg", "who": "tele", "line": "Cuenta regresiva de la largada.", "video": false, "w": 960, "h": 540}, {"f": "gc-24-cuenta.jpg", "who": "gc", "line": "GC de la cuenta regresiva.", "video": false, "w": 960, "h": 540}, {"f": "publico-25-cuenta.jpg", "who": "publico", "line": "Cuenta regresiva: prepárate para tocar.", "video": false, "w": 390, "h": 664}, {"f": "piloto-26-cuenta-video.jpg", "who": "piloto", "line": "Cuenta regresiva dentro de la cabina.", "video": true, "w": 960, "h": 540}, {"f": "tele-27-carrera.jpg", "who": "tele", "line": "La carrera: vista de arriba, tarjetas de cada equipo y el recuadro a bordo.", "video": false, "w": 960, "h": 540}, {"f": "gc-28-carrera.jpg", "who": "gc", "line": "GC de la carrera.", "video": false, "w": 960, "h": 540}, {"f": "publico-29-carrera.jpg", "who": "publico", "line": "El público toca para cargar la batería de su piloto.", "video": false, "w": 390, "h": 664}, {"f": "piloto-30-carrera-video.jpg", "who": "piloto", "line": "El piloto maneja inclinando el celular: vista a bordo.", "video": true, "w": 960, "h": 540}, {"f": "tele-31-resultado.jpg", "who": "tele", "line": "Resultado de la carrera 1: del 1.º al 5.º con puntos; el 5.º queda fuera.", "video": false, "w": 960, "h": 540}, {"f": "gc-32-resultado.jpg", "who": "gc", "line": "GC del resultado de la carrera.", "video": false, "w": 960, "h": 540}, {"f": "publico-33-resultado.jpg", "who": "publico", "line": "El público ve cómo le fue a su equipo y sus puntos.", "video": false, "w": 390, "h": 664}, {"f": "piloto-34-resultado-video.jpg", "who": "piloto", "line": "El piloto ve su lugar dentro de la cabina.", "video": true, "w": 960, "h": 540}, {"f": "tele-35-baterias.jpg", "who": "tele", "line": "Ranking de baterías: +200 y +100 por persona.", "video": false, "w": 960, "h": 540}, {"f": "gc-36-baterias.jpg", "who": "gc", "line": "GC del ranking de baterías.", "video": false, "w": 960, "h": 540}, {"f": "publico-37-baterias.jpg", "who": "publico", "line": "El público ve si su equipo ganó puntos por baterías.", "video": false, "w": 390, "h": 664}, {"f": "tele-38-siguiente.jpg", "who": "tele", "line": "Siguiente carrera: la grilla con el orden de llegada.", "video": false, "w": 960, "h": 540}, {"f": "gc-39-siguiente.jpg", "who": "gc", "line": "GC de la siguiente carrera.", "video": false, "w": 960, "h": 540}, {"f": "publico-40-siguiente.jpg", "who": "publico", "line": "El público espera la siguiente carrera.", "video": false, "w": 390, "h": 664}, {"f": "piloto-41-siguiente-video.jpg", "who": "piloto", "line": "Dentro de la cabina: «Largas N.º» de la siguiente carrera.", "video": true, "w": 960, "h": 540}, {"f": "tele-42-final.jpg", "who": "tele", "line": "La final: podio con los autos y el marcador.", "video": false, "w": 960, "h": 540}, {"f": "gc-43-final.jpg", "who": "gc", "line": "GC del podio final con el ganador destacado.", "video": false, "w": 960, "h": 540}, {"f": "publico-44-final.jpg", "who": "publico", "line": "El público ve el podio y cuántos puntos sumó.", "video": false, "w": 390, "h": 664}, {"f": "piloto-45-final-video.jpg", "who": "piloto", "line": "El piloto ve el final.", "video": true, "w": 960, "h": 540}, {"f": "tele-46-fuegos.jpg", "who": "tele", "line": "Champán: fuegos artificiales, serpentinas y chaya.", "video": false, "w": 960, "h": 540}, {"f": "gc-47-fuegos.jpg", "who": "gc", "line": "GC con los fuegos.", "video": false, "w": 960, "h": 540}]</script>
+<script>
+{
+const F = JSON.parse(document.getElementById('frames').textContent);
+const PASOS = {entrada:'Entrada',pilotos:'Sorteo de pilotos','antes-clas':'Antes de la clasificación',clasificacion:'Clasificación',grilla:'Grilla','dale-permiso':'Permiso del sensor',rota:'Rotación',listo:'Pantalla completa',pista:'Pista en pantalla',cuenta:'Cuenta regresiva',carrera:'Carrera',resultado:'Resultado',baterias:'Ranking de baterías',siguiente:'Siguiente carrera',final:'Final',fuegos:'Fuegos'};
+const R = [
+ {k:'publico',t:'1. Jugador en su mesa',i:'Lo que ve una persona del público en su celular, desde que escanea el QR hasta el podio.',cw:'230px'},
+ {k:'piloto',t:'2. Piloto en el escenario',i:'El celular del piloto: botones, permisos, volante y vista a bordo. Los cuadros marcados «video» son lo que ve dentro del video a pantalla completa, con el celular de lado.',cw:'230px'},
+ {k:'gc',t:'3. GC (OBS)',i:'La capa del GC que sale en la transmisión, sobre la cámara (el fondo negro es transparente en OBS).',cw:'420px'},
+ {k:'tele',t:'4. Tablero (la tele)',i:'La pantalla grande del local.',cw:'420px'}];
+F.forEach((f) => { const m = f.f.match(/^[a-z]+-(\d+)-(.+?)(-video)?\.jpg$/); f.id = f.f.replace('.jpg',''); f.paso = PASOS[m[2]] || m[2]; if (f.video && f.w > f.h) f.cw = 'wide'; });
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cur = 'publico'; try { cur = localStorage.getItem('sbTab') || cur; } catch (e) {}
+const ap = {}; let db = null;
+const counts = () => { let ok = 0, no = 0; F.forEach((f) => { const a = ap[f.id]; if (a && a.v === 'ok') ok++; else if (a && a.v === 'no') no++; }); document.getElementById('tot').innerHTML = `<span><b>${F.length}</b> cuadros</span><span style="color:var(--ok)"><b>${ok}</b> aprobados</span><span style="color:#ff8a83"><b>${no}</b> con cambios</span><span><b>${F.length - ok - no}</b> por revisar</span>`; };
+const tabs = () => { document.getElementById('tabs').innerHTML = R.map((r) => { const n = F.filter((f) => f.who === r.k); const ok = n.filter((f) => ap[f.id] && ap[f.id].v === 'ok').length; return `<button data-t="${r.k}" aria-pressed="${r.k === cur}">${esc(r.t)}<small>${ok}/${n.length}</small></button>`; }).join(''); };
+const cardState = (f) => { const a = ap[f.id] || {}; const el = document.querySelector(`[data-id="${f.id}"]`); if (!el) return; el.className = 'card' + (f.video ? ' wide' : '') + (a.v === 'ok' ? ' ok' : a.v === 'no' ? ' no' : ''); el.querySelector('.a').setAttribute('aria-pressed', a.v === 'ok'); el.querySelector('.c').setAttribute('aria-pressed', a.v === 'no'); const ta = el.querySelector('textarea'); ta.hidden = a.v !== 'no'; if (document.activeElement !== ta) ta.value = a.nota || ''; };
+const render = () => {
+  const r = R.find((x) => x.k === cur) || R[0]; document.getElementById('intro').textContent = r.i;
+  const g = document.getElementById('grid'); g.style.setProperty('--cw', r.cw);
+  const fs = F.filter((f) => f.who === r.k);
+  g.innerHTML = fs.map((f, i) => `<article class="card" data-id="${f.id}"><div class="shot"><img src="img/${esc(f.f)}" width="${f.w}" height="${f.h}" alt="${esc(f.paso)}" loading="lazy"></div><div class="meta"><div class="n">${i + 1}<span>${esc(f.paso)}</span>${f.video ? '<span class="vid">video</span>' : ''}</div><p class="line">${esc(f.line)}</p><div class="row"><button class="a">✓ Aprobado</button><button class="c">Cambiar</button></div><textarea hidden id="n-${f.id}" placeholder="¿Qué hay que cambiar?"></textarea></div></article>`).join('');
+  fs.forEach(cardState); tabs(); counts();
+};
+const save = async (id, v) => { ap[id] = Object.assign({}, ap[id], v, {t: new Date().toISOString()}); const f = F.find((x) => x.id === id); cardState(f); tabs(); counts(); if (!db) { document.getElementById('dbst').textContent = 'No se pudo guardar aquí: abre la página en claude.ai.'; return; } try { await db.doc('aprob/' + id).set(ap[id]); document.getElementById('dbst').textContent = 'Guardado.'; } catch (e) { document.getElementById('dbst').textContent = 'No se pudo guardar (' + (e.code || 'error') + ').'; } };
+document.getElementById('tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; cur = b.dataset.t; try { localStorage.setItem('sbTab', cur); } catch (x) {} render(); });
+document.getElementById('grid').addEventListener('click', (e) => { const c = e.target.closest('.card'); if (!c) return; const id = c.dataset.id; const a = ap[id] || {}; if (e.target.closest('.a')) save(id, {v: a.v === 'ok' ? '' : 'ok'}); else if (e.target.closest('.c')) { save(id, {v: a.v === 'no' ? '' : 'no'}); const ta = c.querySelector('textarea'); if (!ta.hidden) ta.focus(); } });
+let tmr = {}; document.getElementById('grid').addEventListener('input', (e) => { if (e.target.tagName !== 'TEXTAREA') return; const id = e.target.closest('.card').dataset.id; const val = e.target.value; clearTimeout(tmr[id]); tmr[id] = setTimeout(() => save(id, {nota: val}), 700); });
+render();
+const st = document.getElementById('dbst'); st.textContent = 'Cargando lo aprobado…'; const to = setTimeout(() => { st.textContent = 'Sin conexión a lo guardado: puedes mirar, pero no se guarda.'; }, 10000);
+(async () => { try { db = await window.claude.use('db'); } catch (e) { db = null; } if (!db) { clearTimeout(to); st.textContent = 'Inicia sesión en claude.ai para guardar.'; return; }
+  db.collection('aprob').onSnapshot((s) => { clearTimeout(to); s.docs.forEach((d) => { ap[d.id] = d.data(); }); F.filter((f) => f.who === cur).forEach(cardState); tabs(); counts(); st.textContent = ''; }, () => { clearTimeout(to); st.textContent = 'No se pudo leer lo guardado.'; }); })();
+}
+</script>
