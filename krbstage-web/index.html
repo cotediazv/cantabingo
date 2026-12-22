@@ -2081,9 +2081,13 @@ elegirLocal('kennedy');
   function hrsGC(d,n){
     const hl=(re,def)=>{const x=d.hours.find(h=>re.test(plano(h.label)));return esc(x&&x.time||def)};
     const p=plano(n);
+    // enero: «Karaoke Night Show · <especial>» va con la hora del bloque Especial; «Canta y Gana» con «Juegos y despecho»;
+    // «Tarde de juegos» con «Juegos de Frida» (la tabla de cada flyer)
+    if(/KARAOKE NIGHT SHOW/.test(p))return `Especial <em>${hl(/ESPECIAL|\bSHOW\b/,'21:00')}</em>`;
     if(/KARAOKE/.test(p))return `Desde las <em>${hl(/KARAOKE/,'22:00')}</em>`;
-    if(/DE JUEGOS/.test(p))return `Desde las <em>${hl(/DE JUEGOS/,'20:20')}</em>`;
-    return `Show <em>${hl(/\bSHOW\b/,'21:00')}</em>`;
+    if(/CANTA Y GANA/.test(p))return `Desde las <em>${hl(/JUEGOS/,'20:00')}</em>`;
+    if(/DE JUEGOS/.test(p))return `Desde las <em>${hl(/JUEGOS/,'20:20')}</em>`;
+    return `Show <em>${hl(/\bSHOW\b|ESPECIAL|DOBLE|TRIBUTO/,'21:00')}</em>`;
   }
   function obsDiapos(L){
     const hoyMs=hoyShowMs(),h=new Date(hoyMs),hy=h.getUTCFullYear(),hm=h.getUTCMonth()+1;
@@ -2100,7 +2104,7 @@ elegirLocal('kennedy');
       const fecha=`${capi(DIAS[f.getUTCDay()])} ${f.getUTCDate()} de ${MESL[f.getUTCMonth()]}`;
       const gcs=gcsL.filter(g=>ms(g.d,g.m)===t);
       // Karaoke Night: en vez de la fecha, «Jueves a sábado» y abajo «Desde las 22:00» (Cote, 15 dic)
-      if(gcs.length)gcs.forEach(g=>out.push({pre,fecha:/KARAOKE/.test(plano(g.n))?'Jueves a sábado':fecha,hrs:hrsGC(d,g.n),src:g.src}));
+      if(gcs.length)gcs.forEach(g=>out.push({pre,fecha:/KARAOKE/.test(plano(g.n))&&!/KARAOKE NIGHT SHOW/.test(plano(g.n))?'Jueves a sábado':fecha,hrs:hrsGC(d,g.n),src:g.src}));
       else if(d.show){const sh=d.hours.find(x=>/\bSHOW\b/.test(plano(x.label)));
         out.push({pre,fecha,hrs:`<em>Desde las ${esc(d.hours[0].time)}</em>${sh&&sh!==d.hours[0]?` · Show <em>${esc(sh.time)}</em>`:''}`,show:d.solo||d.show})}
     });
