@@ -2851,7 +2851,7 @@
   };
   const gpGuia = () => '<div class="gp-paso" data-gpstep></div><button type="button" class="primary big gp-toca" data-gpon>👆 Toca aquí</button>';
   const gpGuiaSet = (root) => { const e = root && root.querySelector('[data-gpstep]'); if (!e) return; const k = gpPaso(); if (e.getAttribute('data-k') !== k) { e.setAttribute('data-k', k); e.innerHTML = gpPasoIn(k); } };
-  const gpGo = () => { if (gpNeedOn()) { gpPermAt = Date.now(); gpWheelOn(true); gpVidPrep(); return false; } if (!gpVideoOn()) gpWheelOn(); return true; };
+  const gpGo = () => { gpsSonOn(); if (gpNeedOn()) { gpPermAt = Date.now(); gpWheelOn(true); gpVidPrep(); return false; } if (!gpVideoOn()) gpWheelOn(); return true; };
   const gpBrakeIn = () => { if (!gpTilt.on || Date.now() - gpTilt.at > 1500 || gpTilt.cal) return false; gpTilt.br = gpFrenoDe(gpTilt.p, gpTilt.p0, gpTilt.br); return gpTilt.br; };
   // los pedales: sin sensor (o mientras centra) el auto NO acelera (Cote por Duet, 20 dic: «sigue siendo automático»; «que de
   // verdad se compita y no gane quien no mueve el teléfono»). Antes, sin sensor, aceleraba solo a fondo y doblaba solo.
@@ -3281,6 +3281,7 @@
   // el motor del celular: sube de tono con la velocidad; solo si el audio ya está encendido (primer toque: gpAudOn) y sin ?mudo
   let gpsMot = null;
   const gpsMotor = (S, on) => {
+    if (window.GPSonido && window.GPSonido.activo()) return; // (ronda 7: con gp-sonido.js suena su motor de karting; este queda de respaldo)
     if (!window.__gps || !gpAC || /[?&]mudo/.test(location.search)) return;
     try {
       const ac = gpAC; const t = ac.currentTime;
@@ -3318,6 +3319,8 @@
   // y su nombre en ese costado; al pasarlo (o al ser pasado), un cartel grande «¡Pasaste a …!» / «Te pasó …», un zumbido y una
   // vibración corta.
   let gpAC = null;
+  if (window.__gps && !window.GPSonido && document.head) { const el = document.createElement('script'); el.src = '/gpsim/gp-sonido.js'; el.async = true; document.head.appendChild(el); } // /gps ronda 7: el sonido del celular del piloto (gp-sonido.js)
+  const gpsSonOn = () => { if (!window.__gps) return; gpAudOn(); if (window.GPSonido && gpAC) window.GPSonido.iniciar(gpAC); }; // dentro del toque de «Toca aquí» (la regla de audio del iPhone)
   const gpAudOn = () => { try { if (!gpAC) { const A = window.AudioContext || window.webkitAudioContext; if (A) gpAC = new A(); } if (gpAC && gpAC.state === 'suspended') gpAC.resume(); } catch (e) { gpAC = null; } };
   const gpWhoosh = (good) => {
     if (!gpAC) return;
@@ -3656,6 +3659,7 @@
         } else if (run && (run.fin || S.fin) && S.v > 0) { S.v = Math.max(0, S.v - 8 * dt); if (S.fin) S.d += S.v * dt * 0.5; } // después de la meta frena de a poco
       }
       gpRace(S, now, M, V); draw(now, c, M, V, go);
+      if (window.__gps && window.GPSonido) window.GPSonido.cuadro({ S, on: !!run, go, vmax: c.gpVmax, freno: c.gpFreno, mpu: GP_PISTA_M / (M / V), vuelta: M / V }, gpAC); // /gps ronda 7: el sonido (gp-sonido.js)
     };
     const draw = (now, c, M, V, go) => {
       const el = (Date.now() - S.oAt) / 1000; const mine = myH(); const hs = (pst && pst.horses) || [];
