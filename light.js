@@ -301,8 +301,9 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     // La Fiesta de las 00:30 de los viernes y sábados de Kennedy no se anuncia antes (Cote y Code 2 por Code 0, 22 dic): no sale en
     // «Próximos shows» ni en los horarios de la información (GC light, pv, lv). Esa misma noche, el GC en vivo y el
     // «A continuación» sí la muestran cuando toca (current y next se calculan con todos los bloques)
-    const yaEs = (b) => !!current && b.time === current.time && b.label === current.label;
-    const sinFiesta = (n, hs, hoy = true) => (venue === 'kennedy' && (n.dow === 5 || n.dow === 6) ? hs.filter((b) => !/^FIESTA\b/.test(plain(b.label)) || (hoy && yaEs(b))) : hs);
+    // Regla confirmada por Code 0 (22 dic): el horario del día y «Próximos shows» nunca la muestran, ni de día ni esa misma
+    // noche (antes, ya empezada, salía en «Horarios de hoy»); solo «Ahora»/«A continuación» y el GC en vivo, esa noche
+    const sinFiesta = (n, hs) => (venue === 'kennedy' && (n.dow === 5 || n.dow === 6) ? hs.filter((b) => !/^FIESTA\b/.test(plain(b.label))) : hs);
     // «Próximos shows» (Cote por Code 0, 22 dic; antes «Esta semana»): las PRÓXIMAS 2 SEMANAS, hoy y los 13 días siguientes
     // (14 días de calendario), con los días que tienen actividades. Antes (27 nov) eran los próximos seis días con actividades
     const week = [];
@@ -312,7 +313,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
       // la semana seguía con los primeros días del mes siguiente
       if (n.m !== today.m && process.env.CARTELERA_MES_SIGUIENTE !== '1') break; // CARTELERA_MES_SIGUIENTE=1 (en Render) lo vuelve a mostrar
       if (cerr(n)) continue; // el día cerrado no sale (antes, 19 dic, salía «CERRADO»)
-      const hours = sinFiesta(n, hoursOf(data, n.dow, n, venue), i === 0);
+      const hours = sinFiesta(n, hoursOf(data, n.dow, n, venue));
       let show = showOf(data, n, venue);
       // Nunca un día sin nombre, con «Cierre» ni con un bloque suelto (consejero de sistemas, ronda 5): sin show y sin una
       // actividad principal (solo Música, Previa, Karaoke, Fiesta, Cierre o «Show»/«Especial»/«Dobles»), va el nombre oficial de

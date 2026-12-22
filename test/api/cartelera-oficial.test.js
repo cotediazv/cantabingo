@@ -151,7 +151,7 @@ test('viernes y sábados de Kennedy: la Fiesta de las 00:30 no se anuncia antes;
     srv = await conGlosa(durante);
     c = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
     assert.ok(esFiesta(c.current), `${durante}: ahora ${c.current && c.current.label}`);
-    assert.ok(c.blocks.some(esFiesta), 'ya en la Fiesta, sale en los horarios de hoy');
+    assert.ok(!c.blocks.some(esFiesta), 'ya en la Fiesta, tampoco sale en los horarios de hoy (Code 0, 22 dic)');
   }
   // Tobalaba (mismos horarios) no cambia
   const t = await srv.ok('GET', '/api/light/cartelera?local=tobalaba');
@@ -229,6 +229,33 @@ test('enero: viernes 8 a las 00:00, «A continuación» es la Fiesta; «Próximo
   await srv.openRoom({ theme: 'kennedy' });
   const a = await srv.ok('GET', '/api/agenda');
   assert.match((a.next || {}).label || '', /fiesta/i, `«A continuación» de los juegos: ${a.next && a.next.label}`);
+  assert.ok(!a.blocks.some((b) => /fiesta/i.test(b.label)), 'el horario del día de los juegos tampoco la muestra');
+});
+
+// Regla de la Fiesta confirmada por Code 0 (22 dic): el horario del día y «Próximos shows» nunca la muestran, ni de día ni de
+// noche; «A continuación» y el GC en vivo («Ahora») la muestran solo esa noche, cuando llega su momento (después del karaoke)
+test('enero, Fiesta de Kennedy: de día no sale en ninguna parte; de noche solo en «A continuación» y «Ahora»', async () => {
+  resp = ENE;
+  const fiesta = (b) => /fiesta/i.test((b && b.label) || '');
+  // de día (viernes 8, 20:00) y antes del karaoke (21:30): ni horario, ni «Próximos shows», ni «A continuación»
+  for (const hora of ['2027-01-08T20:00:00-03:00', '2027-01-08T21:30:00-03:00', '2027-01-09T20:00:00-03:00']) {
+    const srv = await conGlosa(hora);
+    const c = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
+    assert.ok(!c.blocks.some(fiesta) && !c.week.some((d) => d.hours.some(fiesta)), `${hora}: horario y Próximos shows sin Fiesta`);
+    assert.ok(!fiesta(c.next) && !fiesta(c.current), `${hora}: ni «Ahora» ni «A continuación» (${c.next && c.next.label})`);
+    await srv.openRoom({ theme: 'kennedy' });
+    const a = await srv.ok('GET', '/api/agenda');
+    assert.ok(!fiesta(a.next) && !a.blocks.some(fiesta), `${hora}: los juegos tampoco`);
+  }
+  // esa noche, ya en la Fiesta (sábado 9, 00:45): «Ahora» sí (GC en vivo); el horario y «Próximos shows», no
+  const srv = await conGlosa('2027-01-09T00:45:00-03:00');
+  const c = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
+  assert.ok(fiesta(c.current), `ahora: ${c.current && c.current.label}`);
+  assert.ok(!c.blocks.some(fiesta) && !c.week.some((d) => d.hours.some(fiesta)));
+  await srv.openRoom({ theme: 'kennedy' });
+  const a = await srv.ok('GET', '/api/agenda');
+  assert.ok(fiesta(a.current), `los juegos, ahora: ${a.current && a.current.label}`);
+  assert.ok(!a.blocks.some(fiesta));
 });
 
 // Cote por Code 2 (22 dic): el sábado 16 de enero en Kennedy la banda es «Creedence Show» (no «Creedence Show Oficial»), y el
