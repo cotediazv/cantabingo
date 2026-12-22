@@ -224,7 +224,7 @@ function publicState(s, full = false) { // eslint-disable-line complexity
     voteRev: (db.vote || {}).rev || 0, // los celulares vuelven a leer la votación cuando cambia
     desafioRev: (db.desafio || {}).rev || 0, // ídem para ¿Quién quiere ser ganador? (la Trivia del público)
     desafioGen: (db.desafio || {}).gen || 0, // cada partida de ¿Quién quiere ser ganador?: sus instrucciones en el celular
-    carreraRev: ((db.carrera || {}).phase || '') + ((db.carrera || {}).race || 0) + ((db.carrera || {}).gen || 0), // «La carrera de caballos» (versión de prueba): cambia solo con cada paso del juego, no con cada elección de equipo
+    carreraRev: ((db.carrera || {}).phase || '') + ((db.carrera || {}).race || 0) + ((db.carrera || {}).gen || 0) + ((db.carrera || {}).rstep || '') + ((db.carrera || {}).reveal || '') + (((db.carrera || {}).clas || {}).done ? 'c' : ''), /* también el podio → baterías, el ganador del público y el fin de la clasificación: el celular cambia al tiro (consejo, 21 dic) */ // «La carrera de caballos» (versión de prueba): cambia solo con cada paso del juego, no con cada elección de equipo
     enpieRev: (db.enpie || {}).rev || 0, // «El último en pie» (versión de prueba): los celulares vuelven a leer cuando cambia
     voteGen: (db.vote || {}).gen || 0, // cambia con cada concurso nuevo (El Festival u objeto): los celulares muestran sus instrucciones
     gameVoteRev: (db.gameVote || {}).rev || 0, // votación del juego: cambia al abrir o cerrar cada vuelta (no con cada voto)
@@ -750,7 +750,10 @@ app.get('/api/sessions/:sid', (req, res) => {
   const s = db.sessions[req.params.sid];
   if (!s) return fail(res, 404, 'La sesión no existe o ya terminó');
   // Lugares del local (los mismos del formulario de karaoke): se eligen al entrar, para saber dónde está cada persona
-  res.json({ id: s.id, name: s.name, locked: !!s.password, cardsPerPlayer: s.cardsPerPlayer, places: karaoke.placesFor(s.theme || 'frida') });
+  // Durante el Grand Prix, la entrada dice el juego y la carrera en vez de «Recibirás 1 cartón» (consejo, 21 dic)
+  const cr = db.carrera || {};
+  const gp = db.stage === 'carrera' && ((cr.cfg && cr.cfg.modo) || (process.env.CARRERA_MODO === 'tap' ? 'tap' : 'gp')) === 'gp' ? { race: cr.race || 0 } : null;
+  res.json({ id: s.id, name: s.name, locked: !!s.password, cardsPerPlayer: s.cardsPerPlayer, places: karaoke.placesFor(s.theme || 'frida'), gp });
 });
 
 // Estado público del bingo (lo mismo que reciben los celulares), para la pantalla liviana de los navegadores antiguos (pv.html)

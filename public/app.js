@@ -1209,7 +1209,7 @@ views.jugar = async (sid) => {
     try { info = await api('GET', `/api/sessions/${sid}`); } catch { backToStart(); return undefined; }
     const priv = await window.privLine();
     app.innerHTML = `<form class="panel" id="f" style="max-width:460px;margin:0 auto">
-      <h1>${esc(info.name)}</h1><p class="muted">Recibirás ${info.cardsPerPlayer} ${info.cardsPerPlayer > 1 ? 'cartones' : 'cartón'} en este dispositivo. No necesitas cuenta.</p>
+      <h1>${esc(info.name)}</h1><p class="muted">${info.gp ? `Se está jugando el Grand Prix${info.gp.race ? ` · Carrera\u00a0${info.gp.race}` : ''}. No necesitas cuenta.` : `Recibirás ${info.cardsPerPlayer} ${info.cardsPerPlayer > 1 ? 'cartones' : 'cartón'} en este dispositivo. No necesitas cuenta.`}</p>
       <div class="fields" style="grid-template-columns:1fr">
         <label class="f">Nombre<input type="text" name="name" maxlength="20" autocomplete="given-name" autocapitalize="words" value="${esc(store.get('playerFirst') || '')}" required autofocus></label>
         <label class="f">Apellido<input type="text" name="surname" maxlength="25" autocomplete="family-name" autocapitalize="words" value="${esc(store.get('playerLast') || '')}" required></label>

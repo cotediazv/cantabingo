@@ -56,29 +56,29 @@ test('freno: girar el volante a fondo no frena solo', () => {
   for (const lado of [90, 270]) for (const parado of [20, 45]) { const o = manejar(lado, [0, 20, -20, 30, -30].map((g) => [parado, g])); assert.ok(o.every((x) => !x.br), `${lado}/${parado}`); }
 });
 test('por video: la vista va a un video de 640x360 a 30 cuadros/s, acelerador y freno por inclinación; los pasos piden el candado', () => {
-  assert.match(ui, /gpVid\.sc\.width = 640; gpVid\.sc\.height = 360;/);
+  assert.match(ui, /gpVid\.sc\.width = 640 \* VQ; gpVid\.sc\.height = 360 \* VQ;/); assert.match(ui, /let VQ = 2\.5;/); // desde el 21 dic, 1600 x 900 (baja a 1280 x 720 si no alcanza)
   assert.match(ui, /captureStream\(30\)/); assert.match(ui, /webkitEnterFullscreen\(\)/);
-  assert.match(ui, /if \(gpVid\.on\) tmo = setTimeout\(frame, 1000 \/ 30 - 2\)/);
+  assert.match(ui, /if \(gpVid\.on && gpFsReal\(\)\) pace\.arm\(\); else raf = requestAnimationFrame\(frame\);/); // 30 cuadros parejos (21 dic)
   assert.match(ui, /S\.br = go \? pd\.br : 0; S\.th = go \? pd\.th : 0;/); // acostado acelera, a 45° neutro, parado frena (Cote por Duet, 20 dic)
-  assert.match(ui, /Pon el candado de rotación/); assert.match(ui, /data-gpon>\$\{gpBtnTxt\(\)\}/); assert.match(ui, /'▶ Entrar a pantalla completa'/); // desde el 20 dic, en el iPhone primero «Activar volante»
+  assert.match(ui, /<p class="gp-pt">Bloquea la rotación<\/p>/); assert.match(ui, /data-gpon>👆 Toca aquí<\/button>/); // desde el 21 dic, un solo botón «Toca aquí» que guía paso a paso
 });
 test('con el candado (página vertical) el video sale vertical con la vista girada hacia el lado en que está acostado; con la página horizontal, sin girar', () => {
   assert.strictEqual(gpVidGiro(0, 1), 90); assert.strictEqual(gpVidGiro(0, -1), 270); assert.strictEqual(gpVidGiro(180, 1), 90);
   assert.strictEqual(gpVidGiro(90, 1), 0); assert.strictEqual(gpVidGiro(270, -1), 0);
-  assert.match(ui, /const cw = vert \? 360 : 640; const ch = vert \? 640 : 360;/);
+  assert.match(ui, /const cw = \(vert \? 360 : 640\) \* VQ; const ch = \(vert \? 640 : 360\) \* VQ;/);
 });
 test('con el celular maneja el piloto, sin ayuda; y en su celular se ven los otros autos: espejo y mapa del óvalo', () => {
   assert.match(ui, /S\.steer = tilt == null \? help : tilt;/); // sin sensor (nadie maneja) dobla solo; con sensor, solo el piloto
   assert.doesNotMatch(ui, /tilt \+ help \* 0\.6/);
   assert.match(ui, /const gpExtras = \(x, W, H, S, others, hs, color, M, V, sinEspejo\) =>/); // con la vista 3D, el espejo es de verdad (gp3dDraw)
-  assert.match(ui, /gpScene\(x, W, H, S, others, hs, color, now, M, V\); x\.setTransform\(1, 0, 0, 1, 0, 0\); gpExtras\(/);
+  assert.match(ui, /gpScene\(x, W, H, S, others, hs, color, now, M, V\); x\.setTransform\(VQ, 0, 0, VQ, 0, 0\); gpExtras\(/);
   assert.match(ui, /gpScene\(ctx, W, H, S, others, hs, color, now, M, V\); gpExtras\(ctx,/);
 });
 test('girar el celular a la derecha lleva el auto a la derecha; sin pedales: sin pantalla completa, solo el botón para entrar', () => {
   // Cote, 19 dic: «me apareció una versión en vertical… Donde tenía que apretar el acelerador desde la pantalla»
-  assert.match(ui, /S\.lat \+= \(push \+ S\.steer \* GP_STEER\) \* dt \* 0\.9 \* lv - \(S\.rb \|\| 0\) \* dt;/); // S.steer + = a la derecha, como gpVolDe; lat + = hacia el muro de afuera (derecha)
+  assert.match(ui, /const vlat = \(push \+ S\.steer \* GP_STEER\) \* 0\.9 \* lv; S\.lat \+= vlat \* dt;/); // sin tap (22 dic): sin el rebote del muro (S.rb) // S.steer + = a la derecha, como gpVolDe; lat + = hacia el muro de afuera (derecha)
   assert.doesNotMatch(ui, /gp-ped/); assert.doesNotMatch(ui, /Pon el celular acostado/);
-  assert.match(ui, /<div class="gp-enter">.*data-gpc>\$\{gpBtnTxt\(\)\}/);
+  assert.match(ui, /<div class="gp-enter">\$\{gpGuia\(\)\}<\/div>/);
   assert.match(ui, /\{ const pd = gpPedalIn\(\); S\.br = go \? pd\.br : 0; S\.th = go \? pd\.th : 0; \}/); // acelerador por inclinación (Cote por Duet, 20 dic)
 });
 test('la vista a bordo: los 5 carriles de la pantalla grande, cada auto en su carril, gradas con gente en las curvas, ruedas', () => {
@@ -86,7 +86,7 @@ test('la vista a bordo: los 5 carriles de la pantalla grande, cada auto en su ca
   const GP_LANE = Number(/const GP_LANE = ([\d.]+)/.exec(src)[1]);
   const laneLat = (h) => (-0.8 + 0.4 * (h % 5)) / GP_LANE;
   assert.ok(laneLat(0) > -1.1 && laneLat(4) < 1, 'los carriles de las orillas quedan dentro de la pista');
-  assert.match(ui, /for \(let l = 1; l < 5; l\+\+\) band\(a, b, -1 \+ 0\.4 \* l/); // las 4 líneas de los 5 carriles
+  assert.match(ui, /for \(let l = 1; l < 4; l\+\+\) band\(a, b, -1 \+ 0\.5 \* l/); // las 3 líneas de los 4 carriles (Cote, 22 dic; antes 5)
   assert.match(ui, /const P = PISTAS\[pk \|\| pistaOf\(pst\)\] \|\| PISTAS\.base;/); // los colores de la pista de esta carrera
   // sin 3D, el borde del autito chocador (no las ruedas ni la nariz de un fórmula; Cote, 20 dic: «no es un autochocador»)
   assert.match(ui, /el borde del autito chocador, no un fórmula/); assert.doesNotMatch(ui, /wheel\(-1\); wheel\(1\);/);
@@ -97,10 +97,32 @@ test('la vista a bordo: los 5 carriles de la pantalla grande, cada auto en su ca
 test('a bordo: el autito chocador aprobado, siempre en 3D', () => {
   const g3 = fs.readFileSync(path.join(__dirname, '../../public/gp3d.js'), 'utf8');
   assert.ok(fs.existsSync(path.join(__dirname, '../../public/gp-auto3d.js')), 'el autito aprobado está en public');
-  assert.match(g3, /var AUTO = window\.GPAuto3D \|\| null;/); assert.match(g3, /var m = AUTO\.crear\(T, col\);/);
+  assert.match(g3, /var AUTO = window\.GPAuto3D \|\| null;/); assert.match(g3, /var m = op && op\.isObject3D \? op : AUTO\.crear\(T, col, op\);/); assert.match(g3, /g\.add\(modelo\(col, \{ procedural: true, conejo: \{ casco: col \} \}, 4\)\); g\.add\(modelo\(col, gl, 3\)\);/);
   assert.match(g3, /setCol\(me, color\)/); assert.match(g3, /setCol\(c, h \? h\.color : '#cccccc'\)/);
   assert.match(ui, /add\('\/gp-auto3d\.js', g3\)/, 'se carga antes de la vista 3D');
   assert.doesNotMatch(ui, /else \{ gp3dSt = -1; return false; \}/, 'lento: sin espejos, pero en 3D');
+});
+
+// Los cinco autos de la matriz aprobada (Cote, 22 dic), en versión liviana: el GLTFLoader local (sin CDN), un GLB por color,
+// la cara y la placa dibujadas por nosotros, las ruedas chicas que giran y la turbina; si no cargan, el modelo de siempre
+test('Grand Prix: los autos hechos en 3D (GLB)', () => {
+  const pub = path.join(__dirname, '../../public');
+  const a3 = fs.readFileSync(path.join(pub, 'gp-auto3d.js'), 'utf8');
+  const g3 = fs.readFileSync(path.join(pub, 'gp3d.js'), 'utf8');
+  assert.match(fs.readFileSync(path.join(pub, 'vendor/GLTFLoader.js'), 'utf8'), /THREE\.GLTFLoader = GLTFLoader;/);
+  for (const n of ['rojo', 'celeste', 'verde', 'amarillo', 'morado']) {
+    const f = path.join(pub, `img/gp/auto-${n}.glb`); assert.ok(fs.existsSync(f), n);
+    const b = fs.readFileSync(f); assert.equal(b.toString('ascii', 0, 4), 'glTF'); assert.ok(b.length < 3.5e6, `${n} liviano`);
+    const json = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12)));
+    assert.ok(json.scenes[0].extras.gp.visor && json.scenes[0].extras.gp.pecho, `${n}: dónde van la cara y la placa`);
+    assert.ok(!(json.extensionsUsed || []).some((e) => /draco|meshopt/i.test(e)), `${n}: sin compresión que pida decodificador`);
+  }
+  assert.match(a3, /cargarGLB: cargarGLB/); assert.match(a3, /s\.src = '\/vendor\/GLTFLoader\.js'/);
+  assert.match(a3, /if \(!\(op && op\.procedural\)\) \{ var cn = equipoGLB\(T, color\); if \(cn\) return crearGLB\(T, cn, op\); \}/, 'si no cargó, el de siempre');
+  assert.match(a3, /function ruedas\(g, dist\)/); assert.match(a3, /var ALTO = 0\.13;/, 'la goma un poquito levantada sobre las ruedas');
+  assert.match(a3, /var tu = turboGrupo\(T, negro, cromo\);/, 'la turbina del público también en el GLB');
+  assert.match(g3, /var AUTO_KG = 2 \/ 4\.27;/, 'auto de 2 m'); assert.match(g3, /AUTO\.ruedas\(c\.cur,/);
+  assert.match(ui, /window\.GPAuto3D\.cargarGLB\(window\.THREE, g5\)/);
 });
 
 // Cote por Duet, 20 dic: «en 45 grados para estar en neutro… acostado, mirando hacia arriba 100%, está en la aceleración

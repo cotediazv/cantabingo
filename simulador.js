@@ -28,7 +28,7 @@ const THINGS = ['Un paraguas sin tela', 'Una cuchara doblada', 'Un calcetín sin
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const chance = (p) => Math.random() < p;
-const { gpCurva } = require('./gp-fisica.js'); // la curva de la pista del Grand Prix (0 en la recta, 1 en la curva)
+const { gpCurva, gpCarrilLat, GP_ANCHO, GP_LARGO, GP_LAT_MURO } = require('./gp-fisica.js'); // la curva de la pista del Grand Prix (0 en la recta, 1 en la curva)
 
 module.exports = function simulador({ app, db, save, requireAdmin, fail, port, placesFor, fakeConnect, wheel, carrera = { lastNow: () => null } }) {
   const crTaps = new Map(); // toques de cada persona virtual en la carrera en curso
@@ -232,12 +232,12 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
       const me = (c0.riders || []).find((r) => r.token === b.token && !r.out); if (!me || run.reach[me.horse]) return;
       const cfg = c0.cfg || {}; const vmax = cfg.gpVmax || 16; const M = cfg.metaToques || 750; const V = Math.max(1, Math.round(cfg.vueltas || 5)); const per = M / V;
       const g0 = (run.gp || {})[b.token] || { v: 0 }; const d = (run.adv[me.horse] || 0) + (run.dist[b.token] || 0); const v = g0.v || 0; const now = Date.now();
-      const lane = (-0.8 + 0.4 * (me.horse % 5)) / 0.82;
-      if (b.gp == null || b.gp.gen !== `${c0.gen}:${c0.race}`) {
+      const lane = gpCarrilLat(me.horse); // su carril (4 carriles)
+      if (b.gp == null || b.gp.gen !== `${c0.gen}:${c0.race}:${run.start}`) { // cada práctica, vuelta lanzada y carrera parte de cero
         const k = Math.max(0, Math.min(1, (b.skill - 0.45) / 0.47)); // 0 el más torpe, 1 el mejor
-        b.gp = { gen: `${c0.gen}:${c0.race}`, q: 0.84 + 0.12 * k + rnd(-0.01, 0.01), err: 0.12 - 0.09 * k, hit: 0, lat: lane, tl: null, curva: '', mal: false, drift: 0, def: 0 };
+        b.gp = { gen: `${c0.gen}:${c0.race}:${run.start}`, q: 0.84 + 0.12 * k + rnd(-0.01, 0.01), err: 0.12 - 0.09 * k, hit: 0, lat: lane, tl: null, curva: '', mal: false, drift: 0, def: 0 };
       }
-      const G = b.gp; const bat = ((run.bat || {})[me.horse] || {}).on > now; const top = vmax * (bat ? 1 : 0.7);
+      const G = b.gp; const top = vmax; // Grand Prix sin tap (22 dic): sin el 70 % sin batería; el turbo lo piden abajo
       const vc = vmax * 0.62 * G.q; const f = d / per; const k0 = gpCurva(f);
       // ¿viene una curva? frena lo justo para llegar a su velocidad de curva
       let ahead = 0; for (let a = 1; a <= 30; a += 1) if (gpCurva((d + a) / per)) { ahead = a; break; }
@@ -248,18 +248,32 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
       // se equivocó: entró pasado, se abre y toca el muro
       if (k0 && G.mal && v > vc * 1.08) { G.drift = Math.min(1, G.drift + 0.3); if (G.drift >= 1) { G.hit += 1; G.drift = 0.3; G.mal = false; } } else G.drift = Math.max(0, G.drift - 0.2);
       // de lado: su carril; en la curva, la cuerda si está libre; pasar al de adelante; defenderse del de atrás
-      const otros = (c0.riders || []).filter((r) => !r.out && r.token !== b.token).map((r) => { const o = (run.gp || {})[r.token] || {}; return { d: (run.adv[r.horse] || 0) + (run.dist[r.token] || 0), v: o.v || 0, lat: o.lat != null ? o.lat : (-0.8 + 0.4 * (r.horse % 5)) / 0.82 }; });
-      const libre = (L) => !otros.some((o) => Math.abs(o.d - d) < 3 && Math.abs(o.lat - L) < 0.45);
+      const otros = (c0.riders || []).filter((r) => !r.out && r.token !== b.token).map((r) => { const o = (run.gp || {})[r.token] || {}; return { d: (run.adv[r.horse] || 0) + (run.dist[r.token] || 0), v: o.v || 0, lat: o.lat != null ? o.lat : gpCarrilLat(r.horse) }; });
+      const libre = (L) => !otros.some((o) => Math.abs(o.d - d) < GP_LARGO + 1.5 && Math.abs(o.lat - L) < GP_ANCHO); // (autos del ancho del carril, Cote 22 dic)
       let tgt = G.tl != null ? G.tl : lane;
-      const tapa = otros.find((o) => o.d > d && o.d - d < 4 && Math.abs(o.lat - G.lat) < 0.45 && v >= o.v);
-      if (tapa) { const opts = [G.lat + 0.49, G.lat - 0.49].filter((L) => L > -1 && L < 0.98 && libre(L)); if (opts.length) G.tl = opts[0]; tgt = G.tl != null ? G.tl : tgt; }
-      else if ((k0 || ahead && ahead < 8) && libre(-0.85)) tgt = -0.85; // la cuerda
+      const tapa = otros.find((o) => o.d > d && o.d - d < GP_LARGO + 2.5 && Math.abs(o.lat - G.lat) < GP_ANCHO && v >= o.v);
+      if (tapa) { const opts = [G.lat + 0.5, G.lat - 0.5].filter((L) => L > -GP_LAT_MURO - 0.01 && L < GP_LAT_MURO && libre(L)); /* un carril al lado */ if (opts.length) G.tl = opts[0]; tgt = G.tl != null ? G.tl : tgt; }
+      else if ((k0 || ahead && ahead < 8) && libre(gpCarrilLat(0))) tgt = gpCarrilLat(0); // la cuerda (el carril de adentro)
       else if (G.tl != null && !otros.some((o) => Math.abs(o.d - d) < 8)) { G.tl = null; tgt = lane; }
       const atras = otros.find((o) => o.d < d && d - o.d < 3 && o.v > v + 0.5);
-      if (atras && now - G.def > 2000 && chance(0.5)) { G.def = now; G.tl = Math.max(-0.95, Math.min(0.95, atras.lat)); tgt = G.tl; } // se defiende
-      if (G.drift > 0) tgt = G.lat + (1 - G.lat) * G.drift;
+      if (atras && now - G.def > 2000 && chance(0.5)) { G.def = now; const L1 = gpCarrilLat(Math.max(0, Math.min(3, Math.round((atras.lat + 0.75) / 0.5)))); if (libre(L1) || Math.abs(L1 - G.lat) < 0.05) { G.tl = L1; tgt = G.tl; } } // se defiende: se pone en el carril del de atrás (si está libre)
+      if (G.drift > 0) tgt = G.lat + (GP_LAT_MURO - G.lat) * G.drift;
       G.lat += (tgt - G.lat) * Math.min(1, 0.25 * (0.4 + v / vmax));
       post('/api/carrera/drive', { sid, token: b.token, th: Math.round(th * 100) / 100, br: Math.round(br * 100) / 100, hit: G.hit, off: 0, lat: Math.round(G.lat * 100) / 100 });
+      // El turbo (Grand Prix sin tap): con la batería de su equipo llena, en una recta y a veces justo al salir de la curva, los
+      // dos pulgares (en la práctica, el de prueba desde los 30 s); en la vuelta lanzada, no
+      const G2 = c0.gpx || {}; const kind = run.kind || 'race'; const llena = kind === 'race' ? ((G2.bat || {})[me.horse] || 0) >= 100 : kind === 'prac' && now - run.start > 30000 && !(run.prueba || {})[me.horse];
+      const lapI = Math.max(0, Math.floor(d / per));
+      if (llena && kind !== 'clas' && !k0 && !(run.tul || {})[`${me.horse}:${lapI}`] && now - (G.tuAt || 0) > 1500 && chance(G.salio ? 0.6 : 0.08)) { G.tuAt = now; post('/api/carrera/turbo', { sid, token: b.token, dt: Math.round(rnd(20, 150)), hold: Math.round(rnd(160, 260)) }); }
+      G.salio = !k0 && G.k0 > 0; G.k0 = k0;
+    };
+    // Los desafíos del público (Grand Prix sin tap): casi todos juegan, con 30 a 95 puntos; a veces alguno no responde
+    const desBot = (b, sid) => {
+      const c0 = db.carrera; const G2 = c0 && c0.gpx; const d0 = G2 && G2.des; if (!d0 || d0.closed || Date.now() < d0.at - 1000) return;
+      if (!once(`des:${c0.gen}:${d0.n}:${b.token}`) || !chance(Math.max(0.6, b.active || 0.85))) return;
+      const pts = Math.round(rnd(30, 95) * (0.7 + 0.3 * (b.skill || 0.6))); const raw = Math.round(pts / 4);
+      const fin = d0.tipo === 'caravana' ? d0.dur : 4000; const at = d0.at + fin + rnd(0, 600) - Date.now();
+      later(Math.max(0, at), () => post('/api/carrera/des', { sid, token: b.token, n: d0.n, pts, ms: d0.tipo === 'semaforo' ? Math.round(rnd(180, 600)) : undefined, raw: d0.tipo === 'caravana' ? raw : undefined }));
     };
     if (stage === 'carrera' && cr && cr.team) {
       const riders = new Set((cr.riders || []).filter((r) => !r.out).map((r) => r.token));
@@ -282,6 +296,7 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
           // Grand Prix: los pilotos virtuales manejan (acelerador casi siempre a fondo; a ratos frenan o levantan el pie)
           if (riders.has(b.token) && (cr.cfg || {}).modo === 'gp') { for (const ms of [0, 250, 500, 750]) later(ms, () => gpBot(b, sid)); continue; }
           if (riders.has(b.token)) { n[b.token] = (n[b.token] || 0) + tapsNow(b, (Date.now() - t0((cr.riders.find((r) => r.token === b.token) || {}).horse)) / 1000, true); post('/api/carrera/tap', { sid, token: b.token, n: n[b.token] }); continue; }
+          if ((cr.cfg || {}).modo === 'gp') { desBot(b, sid); continue; } // Grand Prix sin tap: el público no toca; juega los desafíos
           // La barra: cada persona alienta a su equipo (más si va último); quien todavía no tiene, queda en uno al tocar
           const horse = cr.run.sup[b.token];
           if ((horse != null && Date.now() < t0(horse)) || !chance(last === horse ? 0.9 : 0.75)) continue; // a ratos descansan
@@ -289,18 +304,8 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
           post('/api/carrera/tap', { sid, token: b.token, n: n[b.token] });
         }
       }
-      // Grand Prix, la clasificación (Cote por Code 0, 20 dic): 1 minuto, solo los pilotos virtuales tocan, cada uno a su ritmo
-      const q = cr.clas;
-      if (cr.phase === 'bets' && q && !q.done && Date.now() >= q.start) {
-        const key = `clas:${cr.gen}:${q.start}`;
-        if (!crTaps.has(key)) { crTaps.clear(); const f = {}; for (const r of cr.riders || []) f[r.token] = rnd(0.7, 1.15); crTaps.set(key, { n: {}, f }); }
-        const Q = crTaps.get(key); const secs = (Date.now() - q.start) / 1000;
-        for (const b of m.bots) {
-          if (!riders.has(b.token) || !chance(0.9)) continue; // solo los pilotos; a ratos descansan
-          Q.n[b.token] = (Q.n[b.token] || 0) + Math.round(tapsNow(b, secs, true) * (Q.f[b.token] || 1));
-          post('/api/carrera/tap', { sid, token: b.token, n: Q.n[b.token] });
-        }
-      }
+      // (La clasificación de toques de los pilotos virtuales se quitó el 22 dic con el Grand Prix sin tap: ahora manejan la
+      // práctica y la vuelta lanzada con gpBot, y el público juega los desafíos con desBot)
       // La carrera de desempate del público (si empataron en el primer lugar): los empatados tocan hasta la meta
       if (cr.phase === 'done' && cr.reveal === 'tb' && cr.tb && !cr.tb.wait && !cr.tb.winner && Date.now() >= cr.tb.start) {
         const key = `tb:${cr.gen}`;

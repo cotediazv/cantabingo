@@ -26,7 +26,7 @@ test('sin WebGL queda la vista de antes; con 3D, el espejo de verdad (y los de l
   assert.match(ui, /const d3 = gp3dDraw\(x, W, H, S, others, hs, color, now, M, V, null, true\); if \(!d3\) gpScene\(x,/); // el video
   assert.match(ui, /const d3 = gp3dDraw\(ctx, W, H, S, others, hs, color, now, M, V, null, true\); if \(!d3\) gpScene\(ctx,/); // pantalla completa
   assert.match(ui, /catch \(e\) \{ gp3dSt = -1; \}/); assert.match(ui, /webglcontextlost/);
-  assert.match(ui, /\[\[gp3dEng\.left, W \* 0\.02\], \[gp3dEng\.right, W \* 0\.98 - sw\]\]/);
+  assert.match(ui, /const mw = W \* 0\.25; const mh = mw \/ 5;/); // desde el 21 dic, solo el espejo del medio (consejo: sin los de los costados)
 });
 
 // Desde el 20 dic (decisión 5 de Cote): adentro de un autito chocador competitivo, capot plano, ruedas afuera, sin halo y
@@ -42,7 +42,7 @@ test('la cámara a bordo: a ras de suelo, vista amplia (52° de alto), autito ch
 
 test('la pista: 1042 m por vuelta (el indicador y lo que se ve van iguales), 5 carriles de 2,6 m, peralte, todo armado antes de largar', () => {
   assert.match(g3, /var TRACK_M = o\.trackM \|\| 625;/); assert.match(ui, /const GP_PISTA_M = 1042;/);
-  assert.match(g3, /var HW = 6\.5;/); assert.match(g3, /var BANK_C = 15 \* Math\.PI \/ 180;/);
+  assert.match(g3, /var HW = 8\.5;/); // autos chicos en una pista amplia (Cote, 21 dic) assert.match(g3, /var BANK_C = 15 \* Math\.PI \/ 180;/);
   assert.match(g3, /scene\.fog = new T\.Fog\(FOG, 450, 2200\)/);
   assert.match(g3, /R\.compile\(scene, cam\);/); // los shaders, antes de la largada
   assert.match(g3, /new T\.InstancedMesh\(pg, null, nP\)/); // la gente de las tribunas, en una sola llamada
@@ -50,18 +50,18 @@ test('la pista: 1042 m por vuelta (el indicador y lo que se ve van iguales), 5 c
 });
 
 test('adelantar se nota: el rival al lado, «¡Pasaste a …!», «P3 → P2», los segundos y el empujón de la batería', () => {
-  assert.match(ui, /`¡Pasaste a \$\{r\.n\}!` : `Te pasó \$\{r\.n\}`/);
+  // desde el 21 dic (consejo): quién pasó a quién sale del orden del servidor (el mismo de la tele), un aviso a la vez arriba
+  assert.match(ui, /gpAviso\(bt, `¡Pasaste a \$\{nmOf\(won\[0\]\)\}! · \$\{r\.ord\.indexOf\(me\) \+ 1\}\.º`/); assert.match(ui, /`Te pasó \$\{nmOf\(lost\[0\]\)\}/);
   assert.match(ui, /if \(Math\.abs\(dz\) < 5 && Math\.abs\(dl\) < 0\.75/); // al lado: a menos de 5 m, en el carril vecino
-  assert.match(ui, /`P\$\{bt\.pc\.a\} → P\$\{bt\.pc\.b\}`/);
-  assert.match(ui, /¡Tu público llenó la batería! Velocidad completa/); assert.match(g3, /kick \* 0\.05/);
+  assert.match(ui, /'⚡ ¡TURBO!'/); // sin tap (22 dic): el turbo lo pide el piloto (antes «Tu público llenó la batería», automático) assert.match(g3, /kick \* 0\.05/);
   // la pantalla grande puede cambiar de piloto con un corte limpio y usar la cámara de atrás
   assert.match(g3, /if \(id !== dyn\.id\) \{ dyn = \{ t: 0, pitch: 0, fwd: 0, id: id \}; latS = \{\}; \}/); assert.match(g3, /S\.cam === 'atras'/);
 });
 test('consejo, 20 dic: la nariz apunta a donde va, un celular lento queda sin espejos o sin 3D, el eliminado sale del video y el piloto ve su resultado', () => {
   assert.match(g3, /place\(me, fMe, latM, dyn\.yw, 0\);/); assert.match(g3, /S\.cam !== 'atras' && !S\.sinEspejos/);
   assert.match(ui, /gp3dPerf\.n > 90 && gp3dPerf\.a > 45/);
-  assert.match(ui, /tt = 'Quedaste fuera'/); assert.match(ui, /'¡CAMPEÓN!' : '¡GANASTE!'\) : `Llegaste \$\{i \+ 1\}\.º`/);
-  assert.match(ui, /puntos\$\{me\.pos \? ` · puesto \$\{me\.pos\} de \$\{me\.of\}` : ''\}<\/div>/);
+  assert.match(ui, /big\('Quedaste fuera'/); assert.match(ui, /big\(res\.fin \? '¡CAMPEÓN!' : '¡GANASTE!'/); assert.match(ui, /big\(`Llegaste \$\{res\.pl\}\.º`/); // desde el 21 dic, grande y sin volante
+  assert.match(ui, /puntos\$\{me\.pos && me\.of > 1 \? ` · puesto \$\{me\.pos\} de \$\{me\.of\}` : ''\}<\/div>/);
   assert.match(ui, /if \(t - lastFrame < \(window\.obsstudio \|\| \/tablero-v\|vertical\/\.test\(location\.hash\) \? 24 : 12\)\)/); assert.match(ui, /gpHlLibre\(box, card\)/);
 });
 test('dique 2, 20 dic: en el Grand Prix el celular del público muestra la batería de su piloto, no la estrella', () => {
