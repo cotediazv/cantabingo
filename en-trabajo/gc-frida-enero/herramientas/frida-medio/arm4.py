@@ -9,7 +9,7 @@ from PIL import Image
 tab=Image.open('../tabfri/tab.png')
 # clave: fondo, fuente, cintura px fuente, corrimiento x, texto, día, por, nf(1x), alto de cabeza/manos (1x, post / historia)
 C={'f2':('../celia/bg_p.png','../celia/celia2.png',1500,0,'Celia Cruz','15','../foco/por_f2.png',300,145,200),
-   'f3':('../tha/bg_p.png','../tha/thalia.png',1700,-40,'Thalía','22','../foco/por_f3.png',423,160,215)}
+   'f3':('../tha/bg_p.png','thalia_pie.png',1700,-40,'Thalía','22','../foco/por_f3.png',423,160,215)}
 def capa(k,H,dt,nt,lm,nf,out):
   _,_,_,_,n,d,_,_,_,_=C[k]
   j=[{"H":H,"out":out,"sy":nt-42,"sh":340,"dt":dt,"dr":284,"nt":nt,"ls":26,"lm":lm,"nf":nf,"d":d,"n":n}]
