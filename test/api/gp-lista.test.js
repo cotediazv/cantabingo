@@ -670,3 +670,16 @@ test('pits del plano v5: rampas suaves, muro de -110 a +110, 5 garajes de 17,8 m
   assert.match(g3, /function manosColor\(h, col\)/, 'mangas y guantes del color del equipo');
   assert.match(g3, /if \(car\.hands\) manosColor\(car\.hands, col\);/);
 });
+
+test('la pista de asfalto y la luz de los autos (Cote, 22 dic)', () => {
+  const g3 = fs.readFileSync(path.join(__dirname, '../../public/gp3d.js'), 'utf8');
+  assert.match(g3, /var RAYA_L = 8\.2; var RAYA_E = 24\.7;/, 'rayas de 8,2 m cada 32,9 m (experto en carreras)');
+  assert.match(g3, /new T\.MeshStandardMaterial\(\{ color: 0xffffff, map: asphT, roughnessMap: rugT, roughness: 1, metalness: 0 \}\)/, 'asfalto con mapa de rugosidad (brillo leve bajo los focos)');
+  assert.match(g3, /la goma: dos huellas por carril/, 'la goma en la trazada');
+  assert.match(g3, /el desgaste: el asfalto asoma por la pintura/, 'rayas gastadas');
+  assert.match(g3, /mulM\(detT\)\);/); assert.match(g3, /, 47\), \(WALL - 0\.3 \+ HW\) \/ 47\), mulM\(manT\)\);/, 'dos escalas: grano cada 2 m y manchas cada 47 m');
+  assert.match(g3, /new T\.HemisphereLight\(0xffffff, 0x3a3a4a, 0\.4\)/, 'hemisférica aprobada');
+  assert.match(g3, /new T\.DirectionalLight\(0xffffff, 1\.15\); sun\.position\.set\(-3, 10, 4\)/, 'principal aprobada');
+  assert.match(g3, /new T\.DirectionalLight\(0xdfe6ff, 0\.35\); fill\.position\.set\(6, 4, -6\)/, 'relleno aprobado');
+  assert.doesNotMatch(g3, /hemi\.intensity = night/, 'la luz no cambia de noche: queda fija');
+});
