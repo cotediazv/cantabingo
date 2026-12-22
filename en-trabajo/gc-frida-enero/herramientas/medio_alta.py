@@ -24,7 +24,7 @@ def placa(out,y_a,y_b,ramp,k):
   return out*(1-k*t)[...,None]
 rng=np.random.default_rng(7); info=[]
 for f,wst,dx,dst,capa in P:
-  if TIPO=='h' and 'balada' in dst: dx=-40
+  if TIPO=='h' and 'balada' in dst: dx=-72
   if TIPO=='p': dst=dst.replace('_historia','_post'); capa=capa.replace('_h.png','_p.png')
   ca=np.asarray(Image.open(capa))[...,3]; rr=np.where((ca>100).sum(1)>3)[0]
   HY=int(rr[rr<ca.shape[0]*0.2].max()/2)+(40 if TIPO=='h' else 34)   # cabeza casi arriba, justo bajo la fecha y MERCADO
@@ -45,6 +45,7 @@ for f,wst,dx,dst,capa in P:
   h,w=al.shape
   fig=al[max(0,HY-Y0):WY-Y0]; colsum=(fig>0.5).sum(0); xs=np.where(colsum>2)[0]; L,R=X0+xs[0],X0+xs[-1]
   if R-L<1060 and (L<10 or R>1070): X0+=int(np.clip(540-(L+R)/2,10-L,1070-R)); L,R=X0+xs[0],X0+xs[-1]   # que nada quede cortado
+  if TIPO=='h' and 'balada' in dst: X0+=1025-R; L,R=X0+xs[0],X0+xs[-1]   # dedos a 50 px o más del borde derecho (diseñador)
   corte=(max(0,-L),max(0,R-1079))
   out=FH.copy()
   y0=max(0,Y0); y1=min(HH,Y0+h,BOT); x0=max(0,X0); x1=min(1080,X0+w)
