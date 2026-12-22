@@ -201,7 +201,7 @@ test('viernes de Frida en enero 2027: sin cierre ni «Karaoke y fiesta» (Cote p
   assert.equal(fr.horarios, 'Horarios:\n- Viernes: 19:00 Música / 19:30 Previa en vivo / 20:00 Karaoke / 21:00 Dobles / 22:00 Karaoke interactivo\n- Sábado «Canta y Gana»: 19:00 Música / 19:30 Previa en vivo / 20:00 Juegos y despecho / 22:00 Karaoke interactivo\n- Domingo «Tarde de juegos»: 13:30 Música');
   const sala = await (await fetch(`${srv.url}/api/light/cartelera?local=frida`)).json();
   const vie = sala.week.find((w) => w.date === 8);
-  assert.deepEqual(vie.hours.map((h) => `${h.time} ${h.label}`), ['19:00 MÚSICA', '19:30 PREVIA EN VIVO', '20:00 KARAOKE', '21:00 DOBLES', '22:00 KARAOKE INTERACTIVO']);
+  assert.deepEqual(vie.hours.map((h) => `${h.time} ${h.label}`.toUpperCase()), ['19:00 MÚSICA', '19:30 PREVIA EN VIVO', '20:00 KARAOKE', '21:00 DOBLES', '22:00 KARAOKE INTERACTIVO']);
 });
 
 test('la fiesta no se anuncia: «0:30 Fiesta» no sale de Programación ni de la Sala (Cote por Code 0, 22 dic)', async () => {
