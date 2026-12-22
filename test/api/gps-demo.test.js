@@ -48,3 +48,18 @@ test('/gps demo: carrera con 5 bots hasta el podio, 3 veces seguidas, sin acumul
     }
   } finally { await srv.stop(); }
 });
+
+// Unión de la ronda 7: «🔁 VOLVER A JUGAR» (/api/gps/revancha) y la carrera de prueba conviven; la revancha apaga el demo
+// (el auto de COTE lo vuelve a manejar su celular, no el bot del demo) y va directo a la parrilla
+test('/gps demo: «VOLVER A JUGAR» después de una carrera de prueba apaga el demo', { timeout: 60000 }, async () => {
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '50', CARRERA_SEMAFORO_MS: '50', CARRERA_MIN_META: '10', GPS_PAUSA_MS: '400', GPS_PUBLICO: '10', GPS_DEMO_META: '45' } });
+  try {
+    const e = await srv.admin.post('/gps/api/gps/demo');
+    assert.equal(e.demo, true); assert.equal((await srv.admin.get('/gps/api/gps/demo-n')).on, true);
+    const r = await srv.admin.post('/gps/api/gps/revancha');
+    assert.equal(r.demo, false, 'la revancha apaga el demo'); assert.equal(r.sid, e.sid, 'la misma sala');
+    assert.equal(r.etapa, 'parrilla', 'directo a la parrilla');
+    assert.equal((await srv.admin.get('/gps/api/gps/demo-n')).on, false);
+    assert.equal((await srv.admin.get('/gps/api/gps')).demo, false);
+  } finally { await srv.stop(); }
+});
