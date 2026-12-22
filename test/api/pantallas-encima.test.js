@@ -48,8 +48,20 @@ test('El Gran Premio: el QR no tapa «Así se juega»', async (t) => {
 test('Sorteo de El Rosko en el GC: los elegidos a los costados, arriba al centro libre', async (t) => {
   const s = await abrir(t); if (!s) return;
   await s.admin.post('/api/raffle/open', { game: 'rosco' });
-  for (let i = 0; i < 8 && (await s.admin.get('/api/raffle')).picked.length < 3; i += 1) { await s.admin.post('/api/raffle/draw'); await sleep(6700); }
-  const picked = (await s.admin.get('/api/raffle')).picked;
+  // Las personas virtuales sorteadas contestan en su celular unos 7 a 11 s después (1 de cada 10 prefiere jugar online y
+  // sale de la lista). Se sortea el siguiente solo cuando todos los elegidos ya contestaron y la tómbola se detuvo: así
+  // nadie sale de la lista mientras se miran las pantallas (antes, con 6,7 s fijos entre sorteos, el 3.º a veces
+  // decía que no justo cuando cargaba el tablero, y la prueba fallaba al azar, más con la máquina cargada).
+  const hasta = Date.now() + 120000;
+  let rf = await s.admin.get('/api/raffle');
+  while (!(rf.picked.length === 3 && rf.picked.every((n) => rf.confirm[n] === 'ok'))) {
+    assert.ok(Date.now() < hasta, `el sorteo no juntó 3 concursantes confirmados: ${JSON.stringify(rf.confirm)}`);
+    const esperando = rf.picked.some((n) => rf.confirm[n] !== 'ok') || (rf.roll && rf.now - rf.roll.at < rf.rollMs);
+    if (!esperando && rf.picked.length < 3) await s.admin.post('/api/raffle/draw');
+    await sleep(500);
+    rf = await s.admin.get('/api/raffle');
+  }
+  const { picked } = rf;
   assert.equal(picked.length, 3);
   const pg = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   await pg.goto(`${s.url}/?mudo=1#/escena`); await pg.waitForSelector('#rf-list > span:nth-child(3)'); await sleep(500);
