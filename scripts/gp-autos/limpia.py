@@ -182,6 +182,12 @@ if 'q' in m:
     esB = fb >= 0.5
     esP = pint | ISLA_arr(ISLA, len(I))
     esB = np.where(guante, False, np.where(traje_, True, esB)); esP = np.where(guante & claro, True, np.where(traje_, False, esP))
+    # ronda 6 (Code 0, 22 dic: «salpicaduras blancas cerca de la visera y en el borde de abajo»): el casco entero del color del
+    # equipo (es una esfera de centro (0; 0,53; -0,096) y radio 0,133), salvo los audífonos grises (una bolita a cada lado) y las orejas
+    dC = np.linalg.norm(cen - np.array([0, 0.53, -0.096]), axis=1)
+    oreja0 = (cen[:, 1] > 0.6) & (dC > 0.146)
+    casco0 = ((cen[:, 1] > 0.43) | ((dC < 0.16) & (cen[:, 1] > 0.385))) & claro & ~oreja0 & ~(np.linalg.norm(np.c_[np.abs(cen[:, 0]), cen[:, 1], cen[:, 2]] - [0.14, 0.53, -0.085], axis=1) < 0.06) & (np.abs(cen[:, 0]) < 0.17) & (cen[:, 2] > -0.3) & (cen[:, 2] < 0.1)
+    esB = np.where(casco0, False, esB); esP = np.where(casco0, True, esP)
     # la pintura entera (sin la mancha gris de atrás de cada costado, sin las motas de la punta y sin los focos rotos: los
     # focos van dibujados encima, en gp-auto3d.js): atrás a los costados y adelante, todo lo que no es negro
     cola = (cen[:, 2] < -0.3) & ((np.abs(cen[:, 0]) > 0.11) | (cen[:, 2] < -0.42)) & (cen[:, 1] > 0.1) & (cen[:, 1] < 0.26)
@@ -252,36 +258,70 @@ print('pintados', n)
 if 'q' in m:
     NV = np.zeros((len(key), 3))
     fn = np.cross(Q[I[:, 1]] - Q[I[:, 0]], Q[I[:, 2]] - Q[I[:, 0]])
+    QW = np.zeros((len(key), 3)); QW[T3.ravel()] = Q[I.ravel()]  # el modelo suavizado (sin el ruido de la malla simplificada): sus normales dan franjas de borde liso
+    E = np.concatenate([T3[:, [0, 1]], T3[:, [1, 2]], T3[:, [2, 0]]]); E = np.concatenate([E, E[:, ::-1]])
+    gr = np.bincount(E[:, 0], minlength=len(key)).astype(float)[:, None] + 1e-9
+    for _ in range(25):
+        S_ = np.zeros_like(QW)
+        np.add.at(S_, E[:, 0], QW[E[:, 1]]); QW = 0.4 * QW + 0.6 * S_ / gr
+    fn = np.cross(QW[T3[:, 1]] - QW[T3[:, 0]], QW[T3[:, 2]] - QW[T3[:, 0]])
     for j in range(3):
         np.add.at(NV, T3[:, j], fn)
     NV /= np.linalg.norm(NV, axis=1, keepdims=True) + 1e-12
-    GRIS = np.array([0.62, 0.635, 0.67]); cuenta = [0, 0]
-    oreja = (cen[:, 1] > 0.63) & (np.abs(cen[:, 0]) > 0.035) & claro
+    GRIS = np.array([0.66, 0.675, 0.71]); cuenta = [0, 0, 0]
+    oreja = oreja0
     buzo = traje_
+    def maxf(A, r):  # el máximo en una ventana de (2r+1)^2 (solo numpy)
+        B = A.copy()
+        for dy in range(-r, r + 1):
+            for dx in range(-r, r + 1):
+                B = np.maximum(B, np.roll(np.roll(A, dy, 0), dx, 1))
+        return B
+
+    def suave(A, sg):  # desenfoque gaussiano separable
+        n = int(3 * sg); g = np.exp(-0.5 * (np.arange(-n, n + 1) / sg) ** 2); g /= g.sum()
+        A = np.apply_along_axis(lambda r: np.convolve(r, g, 'same'), 0, A)
+        return np.apply_along_axis(lambda r: np.convolve(r, g, 'same'), 1, A)
+
+    def interp(A, u, v):  # bilineal
+        u = np.clip(u, 0, A.shape[0] - 1.001); v = np.clip(v, 0, A.shape[1] - 1.001); i0 = u.astype(int); j0 = v.astype(int); fu = u - i0; fv = v - j0
+        return A[i0, j0] * (1 - fu) * (1 - fv) + A[i0 + 1, j0] * fu * (1 - fv) + A[i0, j0 + 1] * (1 - fu) * fv + A[i0 + 1, j0 + 1] * fu * fv
+    G = 0.004
+    ve = np.unique(I[oreja].ravel()); qe = Q[ve]  # la silueta de cada oreja de frente, en (x, y), achicada: el panel gris del interior
+    x0e, y0e = 0.0, 0.55; EM = np.zeros((int(0.25 / G), int(0.4 / G)))
+    ix = np.clip(((np.abs(qe[:, 0]) - x0e) / G).astype(int), 0, EM.shape[0] - 1); jy = np.clip(((qe[:, 1] - y0e) / G).astype(int), 0, EM.shape[1] - 1)
+    EM[ix, jy] = 1; EM = maxf(EM, 1)
+    for a_ in range(EM.shape[0]):  # relleno: cada columna, de punta a punta (la oreja es convexa)
+        w_ = np.nonzero(EM[a_])[0]
+        if len(w_):
+            EM[a_, w_[0]:w_[-1] + 1] = 1
+    EM = 1 - maxf(1 - EM, 6)  # achicada 6 celdas: el borde del color
+    EM = suave(EM, 1.5)
+
+    def mapa(A, a, b, o1, o2):
+        return interp(A, (a - o1) / G, (b - o2) / G)
 
     def detalles(sub, dentro, k):
-        if BAR[0] is None or not (buzo[k] or oreja[k]):
+        if not (buzo[k] or oreja[k]):
             return
-        l1, l2, l3 = BAR[0]; t = T3[k]; v = I[k]
-        P = l1[..., None] * Q[v[0]] + l2[..., None] * Q[v[1]] + l3[..., None] * Q[v[2]]
-        Nn = l1[..., None] * NV[t[0]] + l2[..., None] * NV[t[1]] + l3[..., None] * NV[t[2]]
-        Nn /= np.linalg.norm(Nn, axis=2, keepdims=True) + 1e-12
-        o = out[sub]; ax = np.abs(P[..., 0]); lat = Nn[..., 0] * np.sign(P[..., 0])
-        if buzo[k]:
-            sg = np.sign(P[..., 0]); c = np.zeros(dentro.shape, bool)
-            lat = Nn[..., 0] * sg
-            c |= (lat > 0.92) & (ax > 0.112) & (P[..., 1] > 0.27)  # la franja por afuera del brazo
-            c |= (lat > 0.92) & (ax > 0.112) & (P[..., 1] < 0.25) & (P[..., 2] > -0.06)  # la franja por afuera de la pierna
-            c |= (P[..., 2] > 0.085) & (P[..., 1] > 0.26) & (ax > 0.06)  # el puño de la manga, junto al guante
-            c |= (np.abs(ax - 0.078) < 0.008) & (P[..., 1] > 0.24) & (P[..., 2] < -0.02)  # las franjas a los costados del torso
-            c &= dentro; o[c] = med; o[dentro & ~c] = traje; cuenta[0] += int(c.sum())
+        if BAR[0] is None:  # un triángulo diminuto en la textura: todo con el valor de su centro
+            l1 = l2 = l3 = np.full(dentro.shape, 1 / 3)
         else:
-            gris = dentro & (Nn[..., 2] > 0.5) & (P[..., 1] > 0.645)  # el interior de la oreja mira hacia adelante
+            l1, l2, l3 = BAR[0]
+        t = T3[k]; v = I[k]
+        P = l1[..., None] * Q[v[0]] + l2[..., None] * Q[v[1]] + l3[..., None] * Q[v[2]]
+        o = out[sub]; ax = np.abs(P[..., 0])
+        if buzo[k]:
+            c = np.zeros(dentro.shape, bool)  # (las franjas, el puño y los costados se dibujan en el sombreador: gp-auto3d.js, buzo())
+            c &= dentro; o[c] = med; o[dentro & ~c] = traje; cuenta[0] += int(c.sum())
+        elif oreja[k]:
+            Nn = l1[..., None] * NV[t[0]] + l2[..., None] * NV[t[1]] + l3[..., None] * NV[t[2]]
+            gris = dentro & (mapa(EM, ax, P[..., 1], x0e, y0e) > 0.5) & (Nn[..., 2] > -0.15)  # el interior, que mira hacia adelante, con el borde del color
             o[gris] = GRIS; o[dentro & ~gris] = med; cuenta[1] += int(gris.sum())
         out[sub] = o
 
     triangulos(W, H, detalles)
-    print('buzo del equipo', cuenta[0], 'orejas grises', cuenta[1])
+    print('buzo del equipo', cuenta[0], 'orejas grises', cuenta[1], 'casco limpio', cuenta[2])
 Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).save(dst)
 # la rugosidad nueva (textura de metal/rugosidad, sin metal): la pintura y lo blanco lisos y brillantes como la imagen
 # aprobada, lo oscuro (goma, asiento) mate. La de la matriz traía las mismas manchas del borde del atlas (puntos negros)
