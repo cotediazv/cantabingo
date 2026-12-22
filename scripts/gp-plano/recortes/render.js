@@ -15,14 +15,26 @@ const dir = path.resolve(process.env.GLB_DIR || '.');
   await p.goto('http://x/');
   await p.addScriptTag({ url: 'http://x/three.min.js' }); await p.addScriptTag({ url: 'http://x/GLTFLoader.js' });
   const lista = trabajos.split(',').map((t) => t.split(':'));
-  const res = await p.evaluate(async ({ glb, PPU, lista, LUZ0, ENV0 }) => {
+  const res = await p.evaluate(async ({ glb, PPU, lista }) => {
     const T = window.THREE;
     // tinte(): copia de public/gp-auto3d.js (gp-glb, ronda 4), con la misma tabla de pinturas
-    // la pintura de cada equipo: la de la matriz aprobada (docs: 5-autos.png), lo vivo de la carrocería bajo los focos; LUZ calibra la
-    // luz para que el color promedio de la carrocería en el render quede como el de la matriz (o más vivo)
-    const PINTURA = { rojo: [228, 18, 24], celeste: [52, 160, 222], verde: [40, 186, 46], amarillo: [248, 200, 12], morado: [124, 44, 200] };
-    const LUZ = LUZ0; const ENV = ENV0;
-    const lin = (c) => c.map((v) => Math.pow(v / 255, 2.2).toFixed(4)).join(', ');
+    // la pintura de cada equipo: VIVO de gp-auto3d.js (rama claude/gp-glb, b6ecfe6), aprobado por Cote (22 dic: «¿te gustan así
+    // los colores?» «Sí»); valen para todo el Grand Prix. Sin gestión de color, como el juego (textura y salida lineales)
+    const PINTURA = { rojo: [196, 6, 14], celeste: [0, 104, 196], verde: [16, 162, 30], amarillo: [214, 162, 0], morado: [86, 22, 186] };
+    // cielo() y entorno() de gp-auto3d.js (b6ecfe6), copiados tal cual
+    const cieloTex = (() => { const W = 256, H = 128; const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+      const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3d7fd6'); g.addColorStop(0.32, '#8fc0ee'); g.addColorStop(0.48, '#f4f7fb'); g.addColorStop(0.52, '#6b6f78'); g.addColorStop(1, '#1b1c21');
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      x.fillStyle = 'rgba(255,255,255,0.85)'; x.fillRect(0, H * 0.12, W, H * 0.05); x.fillRect(W * 0.1, H * 0.24, W * 0.3, H * 0.04); x.fillRect(W * 0.6, H * 0.22, W * 0.25, H * 0.04);
+      const t = new T.CanvasTexture(cv); t.mapping = T.EquirectangularReflectionMapping; return t; })();
+    const entorno = (renderer) => { const sc = new T.Scene(); sc.background = new T.Color(0x0b0c12);
+      sc.add(new T.Mesh(new T.BoxGeometry(40, 20, 40), new T.MeshBasicMaterial({ color: 0x14151c, side: T.BackSide })));
+      const panel = (w, h, x, y, z, rx, ry, c, k) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), side: T.DoubleSide })); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); sc.add(m); };
+      panel(18, 0.9, 0, 9.5, -2.2, Math.PI / 2, 0, 0xffffff, 1.6); panel(18, 0.5, 0, 9.5, 2.6, Math.PI / 2, 0, 0xffffff, 1.0);
+      panel(10, 4, 14, 5, 0, 0, -Math.PI / 2, 0xffffff, 2.2); panel(10, 4, -14, 4, 4, 0, Math.PI / 2, 0xbfd4ff, 1.6);
+      panel(30, 1.2, 0, 2, -19, 0, 0, 0xffe2c0, 2.0); panel(30, 1.2, 0, 2, 19, 0, Math.PI, 0xc8b6ff, 1.4);
+      const pm = new T.PMREMGenerator(renderer); const tex = pm.fromScene(sc, 0.02).texture; pm.dispose(); return tex; };
+    const lin = (c) => c.map((v) => (v / 255).toFixed(4)).join(', ');
     const luces = (m) => { m.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPw; varying vec3 vNw;')
         .replace('#include <fog_vertex>', '#include <fog_vertex>\nvPw = (modelMatrix * vec4(transformed, 1.0)).xyz; vNw = normalize(mat3(modelMatrix) * objectNormal);');
@@ -41,7 +53,7 @@ bool elip(vec2 p, vec2 c, vec2 ab, float ang) { vec2 d = p - c; float cs = cos(a
     const numeroKRB = (n) => { const S = 512; const cv = document.createElement('canvas'); cv.width = S; cv.height = S; const x = cv.getContext('2d');
       x.fillStyle = '#ffffff'; x.beginPath(); x.arc(S / 2, S / 2, S * 0.47, 0, Math.PI * 2); x.fill(); x.lineWidth = S * 0.025; x.strokeStyle = 'rgba(0,0,0,0.35)'; x.stroke();
       x.fillStyle = '#0b0b0d'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 ' + Math.round(S * 0.66) + 'px Arial, Helvetica, sans-serif'; x.fillText(String(n), S / 2, S * 0.53);
-      const tx = new T.CanvasTexture(cv); tx.anisotropy = 8; tx.encoding = T.sRGBEncoding; return tx; };
+      const tx = new T.CanvasTexture(cv); tx.anisotropy = 8; tx.encoding = T.LinearEncoding; return tx; };
     // cascara() de gp-auto3d.js: una malla que sigue el capó (los puntos de scene.userData.gp.capo), un poco más arriba
     const cascara = (m, sale) => { const nx = m.nx; const ny = m.p.length / 3 / nx; const pos = [], uv = [], idx = [];
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const q = (j * nx + i) * 3; pos.push(m.p[q], m.p[q + 1] + sale, m.p[q + 2]); uv.push(i / (nx - 1), 1 - j / (ny - 1));
@@ -149,7 +161,7 @@ bool elip(vec2 p, vec2 c, vec2 ab, float ang) { vec2 d = p - c; float cs = cos(a
       cx.putImageData(id, 0, 0);
       // rugosidad pareja (la de la textura también trae los parches): pintura y traje lisos con barniz, la goma mate
       const rv = document.createElement('canvas'); rv.width = TW; rv.height = TH; const rx = rv.getContext('2d'); const rd = rx.createImageData(TW, TH);
-      for (let o = 0; o < TW * TH; o++) { const goma = tiene[o] && pos[3 * o + 1] < 0.092; const v = goma ? 150 : 80; rd.data[4 * o] = goma ? 70 : 255; rd.data[4 * o + 1] = v; rd.data[4 * o + 2] = 0; rd.data[4 * o + 3] = 255; }
+      for (let o = 0; o < TW * TH; o++) { const goma = tiene[o] && pos[3 * o + 1] < 0.092; const v = goma ? 150 : 61; /* pintura y traje: rugosidad 0,24 (61/255), como barniz() del juego */ rd.data[4 * o] = goma ? 70 : 255; rd.data[4 * o + 1] = v; rd.data[4 * o + 2] = 0; rd.data[4 * o + 3] = 255; }
       rx.putImageData(rd, 0, 0); const rt = mesh.material.map.clone(); if (T.Source) rt.source = new T.Source(rv); else rt.image = rv; rt.encoding = T.LinearEncoding; rt.needsUpdate = true; mesh.userData.rugosidad = rt; // en rojo, el barniz (la goma sin barniz)
       const t = mesh.material.map.clone(); if (T.Source) t.source = new T.Source(cv); else t.image = cv; t.needsUpdate = true;
       console.log('[limpia] ' + JSON.stringify(cuenta) + ' blanco ' + vb);
@@ -166,7 +178,8 @@ bool elip(vec2 p, vec2 c, vec2 ab, float ang) { vec2 d = p - c; float cs = cos(a
     for (const [vista, cn] of lista) {
       // pintura de laca (Cote, 22 dic: «mucho más brillantes, mucho más como son en la realidad»; «más fuertes los colores»):
       // el color plano del equipo (el de la matriz aprobada, PINTURA) con barniz liso; brillo y reflejos del cielo en el barniz
-      for (const [o, mt] of mallas) o.material = new T.MeshPhysicalMaterial({ map: mt.map ? tinte(mt.map, cn) : null, color: 0xffffff, roughnessMap: o.userData.rugosidad || null, clearcoatMap: o.userData.rugosidad || null, roughness: o.userData.rugosidad ? 1 : 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: ENV });
+      // la laca aprobada (barniz() de gp-auto3d.js, b6ecfe6): rugosidad 0,24, barniz 1 con rugosidad 0,08, el cielo reflejado a 0,45
+      for (const [o, mt] of mallas) { if (mt.map) mt.map.encoding = T.LinearEncoding; o.material = new T.MeshPhysicalMaterial({ map: mt.map ? tinte(mt.map, cn) : null, color: 0xffffff, roughnessMap: o.userData.rugosidad || null, clearcoatMap: o.userData.rugosidad || null, roughness: 1, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08, envMap: cieloTex, envMapIntensity: 0.45 }); }
       // los focos, el emblema y el foco trasero: se pintan por píxel en el sombreador (la textura comparte texeles entre partes
       // del modelo y por texel quedaban manchas); mismas zonas que arriba, con la posición y la normal de cada píxel
       for (const [o] of mallas) luces(o.material);
@@ -179,28 +192,18 @@ bool elip(vec2 p, vec2 c, vec2 ab, float ang) { vec2 d = p - c; float cs = cos(a
       cam.updateProjectionMatrix();
       const pw = Math.round(W * PPU), ph = Math.round(H * PPU);
       const r = new T.WebGLRenderer({ alpha: true, antialias: false, preserveDrawingBuffer: true, premultipliedAlpha: false });
-      r.setPixelRatio(1); r.setSize(pw, ph); r.setClearColor(0x000000, 0); r.outputEncoding = T.sRGBEncoding;
-      // sin curva de tono (ACES apaga los colores): el color de la pintura sale como es; luces sin unidades físicas
-      r.toneMapping = T.NoToneMapping; r.physicallyCorrectLights = false;
-      const s = new T.Scene(); s.add(sc);
-      // luz de estudio: clave fuerte desde la cámara, relleno parejo (nada queda en sombra) y focos que dejan su brillo en el barniz
-      const dir = vista === 'frente' ? [0, 0, 1] : vista === 'arriba' ? [0, 1, 0] : [-1, 0, 0];
-      s.add(new T.HemisphereLight(0xffffff, 0xb9b9c4, 0.42 * LUZ));
-      const clave = new T.DirectionalLight(0xffffff, 0.62 * LUZ); clave.position.set(dir[0] * 2 - 0.5, dir[1] * 2 + 1.2, dir[2] * 2 + 0.6); s.add(clave);
-      const relleno = new T.DirectionalLight(0xfff6ee, 0.25 * LUZ); relleno.position.set(dir[0] * 2 + 0.8, dir[1] * 2 + 0.4, dir[2] * 2 - 0.9); s.add(relleno);
-      const foco1 = new T.DirectionalLight(0xffffff, 0.22 * LUZ); foco1.position.set(-0.6, 2, 1.2); s.add(foco1);
-      const foco2 = new T.DirectionalLight(0xffffff, 0.18 * LUZ); foco2.position.set(0.7, 2, -1); s.add(foco2);
-      // el cielo que se refleja en el capó: degradé de celeste claro arriba a gris abajo, con dos paneles de luz (softbox)
-      const pm = new T.PMREMGenerator(r); const es = new T.Scene();
-      const cielo = new T.SphereGeometry(10, 32, 16); const cc = []; const cp = cielo.attributes.position;
-      for (let i = 0; i < cp.count; i++) { const h = cp.getY(i) / 10; const c = new T.Color().lerpColors(new T.Color(0x1c1d22), new T.Color(0x5a6472), Math.max(0, Math.min(1, h * 0.8 + 0.45))); cc.push(c.r, c.g, c.b); }
-      cielo.setAttribute('color', new T.Float32BufferAttribute(cc, 3)); es.add(new T.Mesh(cielo, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })));
-      [[-2.5, 6, 2.5, 1], [3, 4, -3, 0.6], [-6, 2, -1, 0.5]].forEach(([x0, y0, z0, k0]) => { const lz = new T.Mesh(new T.PlaneGeometry(3, 1.2), new T.MeshBasicMaterial({ color: new T.Color(1, 1, 1).multiplyScalar(1 + k0 * 4), side: T.DoubleSide })); lz.position.set(x0, y0, z0); lz.lookAt(0, 0, 0); es.add(lz); });
-      s.environment = pm.fromScene(es, 0.02).texture;
+      r.setPixelRatio(1); r.setSize(pw, ph); r.setClearColor(0x000000, 0);
+      // como el juego (scripts/gp-autos/g.html y gp-auto3d.js de b6ecfe6): sin curva de tono ni gestión de color, el entorno de
+      // estudio y las tres luces aprobadas (Cote, 22 dic)
+      r.outputEncoding = T.LinearEncoding; r.toneMapping = T.NoToneMapping; r.physicallyCorrectLights = false;
+      const s = new T.Scene(); s.add(sc); s.environment = entorno(r);
+      s.add(new T.HemisphereLight('#ffffff', '#3a3a4a', 0.4));
+      const k = new T.DirectionalLight('#ffffff', 1.15); k.position.set(-3, 10, 4); s.add(k);
+      const f = new T.DirectionalLight('#dfe6ff', 0.35); f.position.set(6, 4, -6); s.add(f);
       r.render(s, cam); out.push({ vista, cn, W, H, url: r.domElement.toDataURL('image/png') }); r.dispose();
     }
     return { out, min: [mn.x, mn.y, mn.z], max: [mx.x, mx.y, mx.z] };
-  }, { glb, PPU, lista, LUZ0: +(process.env.LUZ || 0.5), ENV0: +(process.env.ENV || 1) });
+  }, { glb, PPU, lista });
   for (const o of res.out) { fs.writeFileSync(`${outPre}-${o.vista}-${o.cn}.png`, Buffer.from(o.url.split(',')[1], 'base64')); delete o.url; }
   console.log(JSON.stringify(res)); await b.close();
 })();

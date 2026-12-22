@@ -470,6 +470,18 @@ out.push('<marker id="flecha" viewBox="0 0 10 10" refX="5" refY="5" markerWidth=
 out.push('<marker id="punta" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="' + C.cota + '"/></marker>');
 out.push('<marker id="flechaB" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker>');
 out.push('<filter id="sombraAuto" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>');
+// el asfalto (Cote, 22 dic: «la pista yo creo que tiene que ser como de asfalto»): grano fino gris con manchas grandes suaves;
+// las líneas blancas con algo de desgaste (sin perder la claridad: el grano es tenue y el texto va encima)
+out.push('<filter id="asfaltoF" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">'
+  + '<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="g"/>'
+  + '<feColorMatrix in="g" type="matrix" values="0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0.33 0.34 0.33 0 0  0 0 0 0 0.2" result="g2"/>'
+  + '<feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="3" seed="3" result="m"/>'
+  + '<feColorMatrix in="m" type="matrix" values="0 0 0 0 0.08  0 0 0 0 0.08  0 0 0 0 0.09  1.1 0 0 0 -0.48" result="m2"/>'
+  + '<feMerge result="t"><feMergeNode in="SourceGraphic"/><feMergeNode in="m2"/><feMergeNode in="g2"/></feMerge>'
+  + '<feComposite in="t" in2="SourceGraphic" operator="in"/></filter>');
+out.push(`<filter id="desgaste" filterUnits="userSpaceOnUse" x="0" y="0" width="${W0}" height="5000"><feTurbulence type="fractalNoise" baseFrequency="0.35" numOctaves="2" seed="11" result="n"/>'
+  + '<feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -2.6 2.05" result="mk"/><feComposite in="SourceGraphic" in2="mk" operator="in"/></filter>`);
+out.push('<filter id="goma" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.6"/></filter>');
 out.push('@@DEFS@@');
 out.push('</defs>');
 out.push('@@FONDO@@');
@@ -542,7 +554,7 @@ tramos.forEach((tr, k) => {
   for (let r = 0; r < tr.filas; r++) { const o = T0 + (r + 0.5) * TRIBUNAS.profundidadFila; out.push(`<path d="M${tramo(tr.f0 + 0.0012, tr.f1 - 0.0012, o).join('L')}" fill="none" stroke="${col}" stroke-width="${L(0.42)}" stroke-dasharray="${L(0.5)} ${L(0.3)}"/>`); }
 });
 // asfalto, apron y pasto
-out.push(`<path d="${rr(MURO.desde)}" fill="${C.asfalto}"/>`);
+out.push(`<path d="${rr(MURO.desde)}" fill="${C.asfalto}" filter="url(#asfaltoF)"/>`);
 out.push(`<path d="${rr(-HW)}" fill="${C.apron}"/>`);
 out.push(`<path d="${rr(APRON.hasta)}" fill="url(#pasto)"/>`);
 // «GRAND PRIX» en pasto cortado (otro tono, opaco), centrado en el pasto libre; el dron queda en el espacio entre las palabras
@@ -563,7 +575,7 @@ out.push(`<line x1="${X(PITS.lineaBlanca.aLoLargo.desde)}" y1="${Y(yOff(PITS.lin
 // la calle de pits (del trazado del JSON)
 { const a0 = PITS.entrada.separa; const a1 = PITS.salida.dentroDelCarril1; // la calle (con su ancho), solo fuera de la pista
   const ida = tramoD(a0, a1, (d) => Math.min(-HW, offPit(d) + anchoPit(d) / 2), 1); const vuelta = tramoD(a0, a1, (d) => Math.min(-HW, offPit(d) - anchoPit(d) / 2), 1).reverse();
-  out.push(`<path d="M${ida.join('L')}L${vuelta.join('L')}Z" fill="${C.asfalto}"/>`); }
+  out.push(`<path d="M${ida.join('L')}L${vuelta.join('L')}Z" fill="${C.asfalto}" filter="url(#asfaltoF)"/>`); }
 PITS.lineasAmarillas.forEach((x) => out.push(`<line x1="${X(x)}" y1="${Y(yOff(PITS.viaRapida.off[0]))}" x2="${X(x)}" y2="${Y(yOff(ZT.off[1]))}" stroke="#ffd400" stroke-width="2.5"/>`));
 // pianos: dos franjas, la de junto a la pista más clara (el degradé en color)
 const pc = PIANO.colores;
@@ -582,7 +594,9 @@ out.push(`<g id="amortiguadores" data-ancho="${BARRERA.amortiguadores[0].ancho}"
 // la línea continua de la salida
 out.push(`<path d="M${tramoD(PITS.lineaContinua.desde, PITS.lineaContinua.hasta, (d) => offPit(d) + anchoPit(d) / 2).join('L')}" fill="none" stroke="#fff" stroke-width="2"/>`);
 // carriles y bordes
-LINEAS.forEach((o) => out.push(`<path d="${rr(o)}" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.3" stroke-dasharray="${L(3)} ${L(6)}"/>`));
+// la goma en la trazada: una marca oscura tenue por el medio de cada carril (por donde pasan las ruedas)
+CENTROS.forEach((o) => out.push(`<path d="${rr(o)}" fill="none" stroke="#000" stroke-opacity=".16" stroke-width="${L(CW * 0.45)}" filter="url(#goma)"/>`));
+LINEAS.forEach((o) => out.push(`<path d="${rr(o)}" fill="none" stroke="#ffffff" stroke-opacity=".6" stroke-width="1.4" stroke-dasharray="${L(3)} ${L(6)}" filter="url(#desgaste)"/>`));
 out.push(`<path d="${rr(-HW + 0.1)}" fill="none" stroke="#fff" stroke-width="1.6"/>`);
 out.push(`<path d="${rr(LINEA_BLANCA.desde + 0.15)}" fill="none" stroke="#fff" stroke-width="${Math.max(1.2, L(0.3))}"/>`);
 // muro exterior, letreros (con Mercado Kennedy de ejemplo) y reja
@@ -595,9 +609,10 @@ out.push(`<rect x="${X(-0.65)}" y="${Y(CL.semiY - HW)}" width="${L(1.3)}" height
 // parrilla: el auto (silueta del GLB desde arriba) y su corchete en L detrás
 const autoArriba = (x, y, col, ang, esc0) => autoVista('arriba', `auto-arriba-${EQUIPO_ARCHIVO[EQUIPOS.findIndex((e) => e[1] === col)]}.png`, x, y, esc0 || S, ang || 0);
 const corchete = (xr, yc, e) => `<path d="M${(xr + 0.9 * e).toFixed(1)} ${(yc - 1.0 * e).toFixed(1)}H${xr.toFixed(1)}V${(yc + 1.0 * e).toFixed(1)}H${(xr + 0.9 * e).toFixed(1)}" fill="none" stroke="#fff" stroke-width="2"/>`;
+const autosParrilla = []; // se dibujan después de los conos de las cámaras (diseñador: el cono no pasa por encima de los autos)
 PARRILLA.puestos.forEach((p, i) => {
-  out.push(corchete(X(p.x - AUTO.largo / 2 - 0.4), Y(p.y), S));
-  out.push(autoArriba(X(p.x), Y(p.y), EQUIPOS[i][1]));
+  autosParrilla.push(corchete(X(p.x - AUTO.largo / 2 - 0.4), Y(p.y), S));
+  autosParrilla.push(autoArriba(X(p.x), Y(p.y), EQUIPOS[i][1]));
 });
 // el sentido de la carrera
 out.push(`<path d="M${X(-18)} ${Y(-CL.semiY)}H${X(-50)}" stroke="#fff" stroke-width="3" marker-end="url(#flechaB)" opacity=".9"/>`);
@@ -619,6 +634,7 @@ marca(X(0), Y(0), camN.dron); subCam(X(0), Y(0) + 42, `Dron · ${cam('dron').alt
 // 2, 3 y 6: fijas (la cuña solo con contorno)
 defsExtra.push(`<clipPath id="sobrePista"><path clip-rule="evenodd" d="M0 0H${W0}V5000H0Z${rr(-HW)}"/></clipPath>`); // fuera del borde interior de la pista: sin calle de pits, muro ni amortiguadores
 ['frente', 'costado', 'meta'].forEach((id) => { const c = cam(id); const alc = id === 'frente' ? Math.hypot(c.veHasta - c.x, CL.semiY - c.y) : Math.hypot(c.mira.x - c.x, c.mira.y - c.y) * 1.1; const k = cuña(c.x, c.y, c.mira.x, c.mira.y, c.fovH, r2(alc), C.oro); out.push(id === 'frente' ? `<g clip-path="url(#sobrePista)" data-cono="frente">${k}</g>` : k); }); // el cono, hasta su alcance útil (frente: hasta 100 m de la meta)
+out.push(...autosParrilla); // los autos y sus sombras, sobre los conos
 { const c = cam('frente'); marca(X(c.x), Y(c.y), camN.frente); const lx = X(c.x) + 78; const ly = Y(c.y) + 118; guia(X(c.x) + 10, Y(c.y) + 13, lx - 4, ly - 18); rotCam(lx, ly, `Frente · ${coma(c.alto)} m`); } // en el espacio libre, fuera de las tribunas
 // 4 y 5: con el auto; un auto de ejemplo en la recta opuesta (va a la izquierda); rótulos en el pasto, con línea guía
 { const ax = 60; const ay = -CL.semiY - CENTROS[1]; out.push(autoArriba(X(ax), Y(ay), EQUIPOS[1][1], 180));
@@ -697,9 +713,10 @@ const DY0 = PY0 + PH + 20; const DW = 2500; const DH = Math.round(100 + (MURO.de
   out.push(`<g id="detalle" clip-path="url(#corteDetalle)" data-d0="${D0}" data-d1="${D1}" data-ux0="${UX0}" data-vy0="${DY0 + 100 - OTOP * DS}" data-escala="${DS}">`);
   const band = (d0, d1, o0, o1, fill, extra) => out.push(`<rect x="${ux(d0)}" y="${vy(Math.min(o0, o1))}" width="${(ux(d1) - ux(d0)).toFixed(1)}" height="${(Math.abs(o1 - o0) * DS).toFixed(1)}" fill="${fill}"${extra || ''}/>`);
   band(D0, D1, OTOP, APRON.hasta, C.pasto1); band(D0, D1, APRON.hasta, -HW, C.apron);
-  band(D0, D1, -HW, MURO.desde, C.asfalto); band(D0, D1, MURO.desde, MURO.desde + MURO.grueso, '#c8ccd2');
-  LINEAS.forEach((o) => out.push(`<line x1="${ux(D0)}" y1="${vy(o)}" x2="${ux(D1)}" y2="${vy(o)}" stroke="#fff" stroke-opacity=".55" stroke-width="1.3" stroke-dasharray="${3 * DS} ${6 * DS}"/>`));
-  out.push(`<line x1="${ux(D0)}" y1="${vy(-HW + 0.1)}" x2="${ux(D1)}" y2="${vy(-HW + 0.1)}" stroke="#fff" stroke-width="1.6"/>`);
+  band(D0, D1, -HW, MURO.desde, C.asfalto, ' filter="url(#asfaltoF)"'); band(D0, D1, MURO.desde, MURO.desde + MURO.grueso, '#c8ccd2');
+  CENTROS.forEach((o) => band(D0, D1, o - CW * 0.2, o + CW * 0.2, '#000', ' fill-opacity=".11" filter="url(#goma)"'));
+  LINEAS.forEach((o) => out.push(`<line x1="${ux(D0)}" y1="${vy(o)}" x2="${ux(D1)}" y2="${vy(o)}" stroke="#fff" stroke-opacity=".6" stroke-width="1.4" stroke-dasharray="${3 * DS} ${6 * DS}" filter="url(#desgaste)"/>`));
+  out.push(`<line x1="${ux(D0)}" y1="${vy(-HW + 0.1)}" x2="${ux(D1)}" y2="${vy(-HW + 0.1)}" stroke="#fff" stroke-width="1.6" filter="url(#desgaste)"/>`);
   // pianos en dos franjas (más claros hacia la pista)
   [[PIANO.desde - PIANO.ancho * 0.75, pc.junto_al_pasto], [PIANO.desde - PIANO.ancho * 0.25, pc.junto_a_la_pista]].forEach(([o, cs]) => {
     out.push(`<line x1="${ux(D0)}" y1="${vy(o)}" x2="${ux(D1)}" y2="${vy(o)}" stroke="${cs[1]}" stroke-width="${DS / 2}"/><line x1="${ux(D0)}" y1="${vy(o)}" x2="${ux(D1)}" y2="${vy(o)}" stroke="${cs[0]}" stroke-width="${DS / 2}" stroke-dasharray="${PIANO.bloque * DS} ${PIANO.bloque * DS}"/>`); });
@@ -716,7 +733,7 @@ const DY0 = PY0 + PH + 20; const DW = 2500; const DH = Math.round(100 + (MURO.de
   });
   // la calle de pits (del trazado), la barrera por tramos, los amortiguadores y la línea continua
   const lane = []; const lane2 = []; for (let d = Math.max(D0, PITS.entrada.separa); d <= Math.min(D1, PITS.salida.dentroDelCarril1) + 1e-9; d += 1) { const o = offPit(d); const wd = anchoPit(d) / 2; lane.push(`${ux(d)} ${vy(o - wd)}`); lane2.unshift(`${ux(d)} ${vy(Math.min(-HW, o + wd))}`); }
-  out.push(`<path d="M${lane.join('L')}L${lane2.join('L')}Z" fill="${C.asfalto}"/>`);
+  out.push(`<path d="M${lane.join('L')}L${lane2.join('L')}Z" fill="${C.asfalto}" filter="url(#asfaltoF)"/>`);
   BARRERA.tramos.forEach((tr) => { if (tr.tipo === 'abertura') return; const a = Math.max(D0, tr.desde); const b = Math.min(D1, tr.hasta); if (b <= a) return;
     const ex = Math.max(0, (7 / DS - BARRERA.grueso) / 2); band(a, b, BARRERA.desde + ex, BARRERA.hasta - ex, tr.tipo === 'muroPits' ? C.muroPits : C.hormigon, ` data-tramo="${tr.tipo}" data-desde="${tr.desde}" data-hasta="${tr.hasta}"${tr.tipo === 'muroPits' ? ' stroke="#55596a" stroke-width="1.2"' : ''}`); });
   BARRERA.amortiguadores.forEach((a) => { band(a.desde, a.hasta, a.off[0], a.off[1], '#ffd400', ` stroke="#0c0b12" stroke-width="1" data-amortiguador="${a.en}" data-hacia="${a.sobresaleHacia}"`); });
@@ -726,7 +743,7 @@ const DY0 = PY0 + PH + 20; const DW = 2500; const DH = Math.round(100 + (MURO.de
   // la meta y la parrilla
   out.push(`<rect x="${ux(-0.65)}" y="${vy(-HW)}" width="${(1.3 * DS).toFixed(1)}" height="${(PISTA.ancho * DS).toFixed(1)}" fill="#fff"/>`);
   for (let k = 0; k < Math.floor(PISTA.ancho / 0.65); k++) out.push(`<rect x="${(ux(-0.65) + (k % 2) * 0.65 * DS).toFixed(1)}" y="${(vy(-HW) + k * 0.65 * DS).toFixed(1)}" width="${(0.65 * DS).toFixed(1)}" height="${(0.65 * DS).toFixed(1)}" fill="#111"/>`);
-  out.push(`<line x1="${ux(0)}" y1="${vy(-HW)}" x2="${ux(0)}" y2="${vy(G.off[1])}" stroke="${C.oro}" stroke-width="1.5" stroke-dasharray="5 4"/>`);
+  out.push(`<line x1="${ux(0)}" y1="${vy(-HW)}" x2="${ux(0)}" y2="${vy(G.off[1]) + 44}" stroke="${C.oro}" stroke-width="1.5" stroke-dasharray="5 4"/>`);
   PARRILLA.puestos.forEach((p, i) => { out.push(corchete(ux(p.x - AUTO.largo / 2 - 0.4), vy(p.lateral), DS)); out.push(autoArriba(ux(p.x), vy(p.lateral), EQUIPOS[i][1], 0, DS)); });
   t(ux(PARRILLA.puestos[4].x - AUTO.largo / 2) - 14, vy(CENTROS[1]) + 7, 'PARRILLA ▸', { f: F.titulo, s: 20, w: 900, c: C.oro, a: 'end' });
   // cotas a lo ancho (a la izquierda), con líneas guía para las franjas angostas
@@ -822,7 +839,7 @@ t(PX0 + 24, BY + 42, `CORTE EN LA CURVA · PERALTE ${PERALTE.curvas}°`, { f: F.
     const txt = (tx === '{local}' ? LETREROS.locales.kennedy : tx).toUpperCase(); const fz = Math.min(36, Math.floor((LETREROS.ancho * s4 - 24) / (txt.length * 0.5))); t(mx(a + LETREROS.ancho / 2), my(LETREROS.centroAlto) + fz * 0.36, txt, { f: F.titulo, s: fz, w: 900, c: c.letra, a: 'middle' }); });
   // cotas
   const ch = (x, h0, h1, txt) => { out.push(`<line x1="${x}" y1="${my(h0)}" x2="${x}" y2="${my(h1)}" stroke="${C.cota}" stroke-width="1.6" marker-start="url(#flecha)" marker-end="url(#flecha)"/>`); t(x + 10, (my(h0) + my(h1)) / 2 + 6, txt, { f: F.mono, s: 16, w: 500, c: C.cota }); };
-  ch(mx(largo) + 24, 0, MURO.alto, `muro ${coma(MURO.alto, 2)}`); ch(mx(largo) + 24, MURO.alto, REJA.hastaAlto, `reja ${coma(REJA.hastaAlto, 1)}`);
+  ch(mx(largo) + 24, 0, MURO.alto, `muro ${coma(MURO.alto, 2)} m`); { const xl = mx(0) - 24; out.push(`<line x1="${xl}" y1="${my(0)}" x2="${xl}" y2="${my(REJA.hastaAlto)}" stroke="${C.cota}" stroke-width="1.6" marker-start="url(#flecha)" marker-end="url(#flecha)"/>`); t(xl - 6, my(REJA.hastaAlto) - 14, `reja ${coma(REJA.hastaAlto, 1)} m (total)`, { f: F.mono, s: 16, w: 500, c: C.cota }); } // la reja, de 0 a su alto total (va encima del muro)
   out.push(`<line x1="${mx(0.4)}" y1="${gy + 30}" x2="${mx(0.4 + LETREROS.ancho)}" y2="${gy + 30}" stroke="${C.cota}" stroke-width="1.6" marker-start="url(#flecha)" marker-end="url(#flecha)"/>`);
   t(mx(0.4 + LETREROS.ancho / 2), gy + 54, `letrero ${coma(LETREROS.ancho, 1)} × ${coma(LETREROS.alto, 2)} m`, { f: F.mono, s: 16, w: 500, c: C.cota, a: 'middle' });
   out.push(`<line x1="${mx(0.4)}" y1="${gy + 70}" x2="${mx(0.4 + LETREROS.cada)}" y2="${gy + 70}" stroke="${C.cota}" stroke-width="1.6" marker-start="url(#flecha)" marker-end="url(#flecha)"/>`);
