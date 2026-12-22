@@ -119,8 +119,11 @@
     var Q = o.q || (EST ? 1 : 1.5); R.setPixelRatio(Q); R.setSize(CW, CH, false); R.autoClear = true;
     var scene = new T.Scene();
     var FOG = new T.Color('#c4d3e0'); scene.fog = new T.Fog(FOG, 450, 2200); scene.background = FOG;
-    var hemi = new T.HemisphereLight(0xdfeeff, 0x4a5a3a, 0.75); scene.add(hemi);
-    var sun = new T.DirectionalLight(0xfff1d6, 0.75); sun.position.set(-300, 420, 200); scene.add(sun);
+    // la luz que Cote aprobó para los autos («Sí», 22 dic), fija para todo el Grand Prix: hemisférica, una principal y un relleno
+    var hemi = new T.HemisphereLight(0xffffff, 0x3a3a4a, 0.4); scene.add(hemi);
+    var sun = new T.DirectionalLight(0xffffff, 1.15); sun.position.set(-3, 10, 4); scene.add(sun);
+    var fill = new T.DirectionalLight(0xdfe6ff, 0.35); fill.position.set(6, 4, -6); scene.add(fill);
+    var AMB = 0.62; var AMB_PISTA = 1; // el estadio y el asfalto bajo esa luz (ver más abajo, antes de los autos)
 
     // ---- la forma del óvalo (la misma de la pantalla grande) ----
     var raw = []; var i; var j;
@@ -195,38 +198,80 @@
     var ground = add(new T.PlaneGeometry(3000, 3000), EST ? lam('#14161d') : lam('#ffffff', { map: grassT })); ground.rotation.x = -Math.PI / 2; ground.position.y = EST ? -0.6 : -0.06; ground.updateMatrix(); // en el estadio de la tele, afuera es la noche (la ciudad oscura)
 
     // ---- la pista ----
-    var asphC = document.createElement('canvas'); asphC.width = 256; asphC.height = 512; var asphT = rep(new T.CanvasTexture(asphC)); asphT.anisotropy = ANI;
+    // el asfalto (Cote, 22 dic: «la pista yo creo que tiene que ser como de asfalto»; referencia: el iRacing de Cote): una textura
+    // dibujada a lo ancho de la pista y a lo largo de una raya y su espacio (8,2 + 24,7 m, experto en carreras), con grano,
+    // manchas suaves, la goma oscura donde pisan las ruedas y las rayas pintadas y gastadas; encima, el grano fino cada 2 m y
+    // manchas grandes cada 47 m (dos escalas que no coinciden: no se ve el patrón repetido). Un mapa de rugosidad da un brillo
+    // leve bajo los focos (la goma y la pintura, un poco más lisas)
+    var RAYA_L = 8.2; var RAYA_E = 24.7; var RAYA = RAYA_L / (RAYA_L + RAYA_E);
+    var AW = 512; var AH = 1024;
+    var asphC = document.createElement('canvas'); asphC.width = AW; asphC.height = AH; var asphT = rep(new T.CanvasTexture(asphC)); asphT.anisotropy = ANI;
+    var rugC = document.createElement('canvas'); rugC.width = AW; rugC.height = AH; var rugT = rep(new T.CanvasTexture(rugC)); rugT.anisotropy = ANI;
     var kerbC = document.createElement('canvas'); kerbC.width = 32; kerbC.height = 64; var kerbT = rep(new T.CanvasTexture(kerbC));
     var pistaKey = '';
     function pista(P, key) { // los colores de la pista de esta carrera (los mismos de la pantalla grande)
       if (key === pistaKey) return; pistaKey = key;
-      var x = asphC.getContext('2d'); var w = 256; var h = 512; var r1 = rnd(11);
-      var gr = x.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, P.a[2]); gr.addColorStop(0.5, P.a[0]); gr.addColorStop(1, P.a[1]); x.fillStyle = gr; x.fillRect(0, 0, w, h);
-      for (var q = 0; q < 9000; q++) { x.fillStyle = P.grano[q % 2]; x.fillRect(r1() * w, r1() * h, 1 + r1() * 1.5, 1 + r1() * 1.5); }
-      var nH = Math.max(1, Math.round(2 * HW / EM.carril)); for (q = 0; q < nH; q++) { x.fillStyle = 'rgba(0,0,0,.10)'; x.fillRect(w * (q + 0.5) / nH - 9, 0, 18, h); } // la huella de goma de cada carril
-      var lc = P.hoyos ? P.linea : 'rgba(255,255,255,.85)';
-      x.fillStyle = lc; var nC = Math.max(1, Math.round(2 * HW / EM.carril)); for (var l = 1; l < nC; l++) x.fillRect((w * l) / nC - 2, 0, 4, h * 0.5); // los carriles del plano, a trazos (v5: 4 de 8,675 m) // los 5 carriles, a trazos (Grand Prix de noche: 3 carriles, decisión 2 de Cote)
+      var x = asphC.getContext('2d'); var w = AW; var h = AH; var r1 = rnd(11); var q;
       // Grand Prix (decisión 4 de Cote, 20 dic): de noche, con el cielo oscuro y la pista bajo los focos
       var night = !!P.noche; var sky0 = night ? '#0b0f22' : '#c4d3e0'; scene.fog.color.set(sky0); scene.background = scene.fog.color;
-      skyM.color.set(night ? '#20263f' : '#ffffff'); hor.material.color.set(night ? '#2a3150' : '#ffffff'); hemi.intensity = night ? 0.5 : 0.75; sun.intensity = night ? 0.55 : 0.75; sun.color.set(night ? 0xfff6e0 : 0xfff1d6);
-      x.fillStyle = '#f2d23a'; x.fillRect(3, 0, 5, h); x.fillStyle = P.borde; x.fillRect(w - 8, 0, 5, h); // los bordes
+      skyM.color.set(night ? '#20263f' : '#ffffff'); hor.material.color.set(night ? '#2a3150' : '#ffffff');
+      var y2 = rugC.getContext('2d'); y2.fillStyle = 'rgb(228,228,228)'; y2.fillRect(0, 0, w, h); // la rugosidad: alta (0,9), nunca total
+      var gr = x.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, P.a[2]); gr.addColorStop(0.5, P.a[0]); gr.addColorStop(1, P.a[1]); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+      x.save(); x.fillStyle = 'rgba(0,0,0,.12)'; x.fillRect(0, 0, w, h); x.restore(); // gris oscuro
+      for (q = 0; q < 70; q++) { // manchas suaves (parches, reparaciones, humedad)
+        var mx = r1() * w; var my = r1() * h; var mr = 20 + r1() * 70; var cl = r1() < 0.5 ? '0,0,0' : '255,255,255'; var al = cl === '0,0,0' ? 0.05 + r1() * 0.07 : 0.02 + r1() * 0.03;
+        var rg = x.createRadialGradient(mx, my, 0, mx, my, mr); rg.addColorStop(0, 'rgba(' + cl + ',' + al + ')'); rg.addColorStop(1, 'rgba(' + cl + ',0)');
+        x.fillStyle = rg; x.save(); x.translate(mx, my); x.scale(1, 1.6 + r1() * 1.5); x.translate(-mx, -my); x.fillRect(mx - mr, my - mr, mr * 2, mr * 2); x.restore();
+      }
+      var nH = Math.max(1, Math.round(2 * HW / EM.carril));
+      for (q = 0; q < nH; q++) { // la goma: dos huellas por carril (las ruedas) y el centro algo más oscuro, con estrías a lo largo
+        var c0 = w * (q + 0.5) / nH; var lw = w / nH;
+        [-0.3, 0.3].forEach(function (sd) {
+          var tx = c0 + sd * lw; var tg = x.createLinearGradient(tx - lw * 0.16, 0, tx + lw * 0.16, 0);
+          tg.addColorStop(0, 'rgba(8,8,10,0)'); tg.addColorStop(0.5, 'rgba(8,8,10,.30)'); tg.addColorStop(1, 'rgba(8,8,10,0)'); x.fillStyle = tg; x.fillRect(tx - lw * 0.16, 0, lw * 0.32, h);
+          var yg = y2.createLinearGradient(tx - lw * 0.16, 0, tx + lw * 0.16, 0); yg.addColorStop(0, 'rgba(150,150,150,0)'); yg.addColorStop(0.5, 'rgba(150,150,150,.6)'); yg.addColorStop(1, 'rgba(150,150,150,0)'); y2.fillStyle = yg; y2.fillRect(tx - lw * 0.16, 0, lw * 0.32, h);
+          for (var st = 0; st < 26; st++) { x.fillStyle = 'rgba(5,5,7,' + (0.04 + r1() * 0.1) + ')'; var sx = tx + (r1() - 0.5) * lw * 0.26; var sy = r1() * h; x.fillRect(sx, sy, 1 + r1() * 2, 80 + r1() * 500); }
+        });
+        x.fillStyle = 'rgba(0,0,0,.06)'; x.fillRect(c0 - lw * 0.42, 0, lw * 0.84, h);
+      }
+      // el grano: piedrecitas claras y oscuras, pixel a pixel
+      var id = x.getImageData(0, 0, w, h); var dd = id.data; var rgd = y2.getImageData(0, 0, w, h).data;
+      for (q = 0; q < dd.length; q += 4) { var nz = (r1() - 0.5) * 26; if (r1() < 0.04) nz += (r1() < 0.5 ? -1 : 1) * 22; dd[q] = Math.max(0, Math.min(255, dd[q] + nz)); dd[q + 1] = Math.max(0, Math.min(255, dd[q + 1] + nz)); dd[q + 2] = Math.max(0, Math.min(255, dd[q + 2] + nz * 1.05)); }
+      x.putImageData(id, 0, 0);
+      var rid = y2.getImageData(0, 0, w, h); var rd = rid.data; for (q = 0; q < rd.length; q += 4) { var rz = Math.max(120, Math.min(250, rgd[q] + (r1() - 0.5) * 40)); rd[q] = rd[q + 1] = rd[q + 2] = rz; } y2.putImageData(rid, 0, 0);
+      // las rayas de los carriles, a trazos (8,2 m de raya y 24,7 de espacio), pintadas y gastadas
+      var lc = P.hoyos ? P.linea : 'rgba(244,244,240,.9)'; var nC = nH; var lpx = 6; var lh = h * RAYA;
+      for (var l = 1; l < nC; l++) {
+        var lx = (w * l) / nC - lpx / 2; x.fillStyle = lc; x.fillRect(lx, 0, lpx, lh); y2.fillStyle = 'rgb(150,150,150)'; y2.fillRect(lx, 0, lpx, lh);
+        for (q = 0; q < 900; q++) { x.fillStyle = 'rgba(40,41,45,' + (0.25 + r1() * 0.6) + ')'; x.fillRect(lx + r1() * lpx, r1() * lh, 1 + r1() * 1.5, 1 + r1() * 2.5); } // el desgaste: el asfalto asoma por la pintura
+        for (q = 0; q < 6; q++) { x.fillStyle = 'rgba(30,31,35,' + (0.15 + r1() * 0.25) + ')'; x.fillRect(lx, r1() * lh, lpx, 8 + r1() * 40); } // tramos más gastados (donde pisan al cambiar de carril)
+      }
+      x.fillStyle = 'rgba(242,210,58,.9)'; x.fillRect(6, 0, 10, h); x.fillStyle = P.borde; x.globalAlpha = 0.9; x.fillRect(w - 16, 0, 10, h); x.globalAlpha = 1; y2.fillStyle = 'rgb(150,150,150)'; y2.fillRect(6, 0, 10, h); y2.fillRect(w - 16, 0, 10, h); // los bordes
+      for (q = 0; q < 1400; q++) { x.fillStyle = 'rgba(40,41,45,' + (0.2 + r1() * 0.5) + ')'; x.fillRect(r1() < 0.5 ? 6 + r1() * 10 : w - 16 + r1() * 10, r1() * h, 1 + r1() * 1.5, 1 + r1() * 2.5); } // gastados también
       if (P.hoyos) { for (q = 0; q < 6; q++) { x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(r1() * w, r1() * h, 6 + r1() * 6, 4 + r1() * 4, 0, 0, 7); x.fill(); } }
-      asphT.needsUpdate = true;
+      asphT.needsUpdate = true; rugT.needsUpdate = true;
       var k = kerbC.getContext('2d'); [['#e3141c', '#f5a3a7', 0], ['#f6f4ee', '#ffffff', 32]].forEach(function (kc) { var kg = k.createLinearGradient(0, 0, 32, 0); kg.addColorStop(0, kc[0]); kg.addColorStop(1, kc[1]); k.fillStyle = kg; k.fillRect(0, kc[2], 32, 32); }); kerbT.needsUpdate = true; // el color se aclara hacia la pista (plano v5) // a bordo, siempre rojo y blanco (Cote, 21 dic)
-      edgeM.color.set(P.a[1]);
+      edgeM.color.set(P.a[1]).multiplyScalar(0.8 * AMB);
     }
     var edgeM = lam('#383a41');
-    add(ribbon(0, N, 1, function () { return [-HW, 0]; }, function () { return [HW, 0]; }, 24), lam('#ffffff', { map: asphT })); // los trazos: 12 m y 12 m
+    var asphM = new T.MeshStandardMaterial({ color: 0xffffff, map: asphT, roughnessMap: rugT, roughness: 1, metalness: 0 }); keep.push(asphM);
+    add(ribbon(0, N, 1, function () { return [-HW, 0]; }, function () { return [HW, 0]; }, RAYA_L + RAYA_E), asphM); // una raya y su espacio por cada vuelta de la textura
     add(ribbon(0, N, 2, function () { return [HW, 0]; }, function () { return [WALL - 0.3, 0]; }, 24), edgeM);
     add(ribbon(0, N, 2, function () { return [WALL - 0.3, 0.005]; }, function () { return [WALL, 0.005]; }, 24), lam('#f4f4f4')); // la línea blanca de 0,3 m pegada al muro
-    // el detalle del asfalto: grano y manchas de goma, que se repite cada 2 m (encima, multiplicando)
-    var detT = rep(cnv(128, 128, function (x, w, h) {
-      var r1 = rnd(21); x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h);
-      for (var q = 0; q < 2600; q++) { var g = 150 + Math.floor(r1() * 105); x.fillStyle = 'rgb(' + g + ',' + g + ',' + g + ')'; x.fillRect(r1() * w, r1() * h, 1 + r1() * 1.5, 1 + r1() * 1.5); }
-      for (q = 0; q < 7; q++) { x.fillStyle = 'rgba(0,0,0,.07)'; x.beginPath(); x.ellipse(r1() * w, r1() * h, 10 + r1() * 22, 6 + r1() * 12, r1() * 3, 0, 7); x.fill(); }
+    // el grano fino del asfalto, cada 2 m (encima, multiplicando: de cerca, a bordo), y manchas grandes cada 47 m (de lejos, el dron)
+    var detT = rep(cnv(256, 256, function (x, w, h) {
+      var r1 = rnd(21); var id = x.createImageData(w, h); var d = id.data;
+      for (var q = 0; q < d.length; q += 4) { var g = 236 + (r1() - 0.5) * 36; if (r1() < 0.06) g -= 40 + r1() * 50; else if (r1() < 0.03) g = 255; g = Math.max(0, Math.min(255, g)); d[q] = d[q + 1] = d[q + 2] = g; d[q + 3] = 255; }
+      x.putImageData(id, 0, 0);
     }));
-    add(uScale(ribbon(0, N, 1, function () { return [-HW, 0.004]; }, function () { return [WALL - 0.3, 0.004]; }, 2), (WALL - 0.3 + HW) / 2),
-      new T.MeshBasicMaterial({ map: detT, transparent: true, blending: T.MultiplyBlending, premultipliedAlpha: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }));
+    var manT = rep(cnv(256, 256, function (x, w, h) {
+      var r1 = rnd(37); x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h);
+      for (var q = 0; q < 46; q++) { var mx = r1() * w; var my = r1() * h; var mr = 14 + r1() * 46; var al = 0.05 + r1() * 0.1;
+        [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]].forEach(function (o2) { var rg = x.createRadialGradient(mx + o2[0], my + o2[1], 0, mx + o2[0], my + o2[1], mr); rg.addColorStop(0, 'rgba(0,0,0,' + al + ')'); rg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = rg; x.fillRect(mx + o2[0] - mr, my + o2[1] - mr, mr * 2, mr * 2); }); } // sin costura al repetirse
+    }));
+    var mulM = function (t) { var m0 = new T.MeshBasicMaterial({ map: t, transparent: true, blending: T.MultiplyBlending, premultipliedAlpha: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }); keep.push(m0); return m0; };
+    add(uScale(ribbon(0, N, 1, function () { return [-HW, 0.004]; }, function () { return [WALL - 0.3, 0.004]; }, 2), (WALL - 0.3 + HW) / 2), mulM(detT));
+    add(uScale(ribbon(0, N, 1, function () { return [-HW, 0.006]; }, function () { return [WALL - 0.3, 0.006]; }, 47), (WALL - 0.3 + HW) / 47), mulM(manT));
     // el apron de adentro, con 3° de peralte: una franja de pasto verde vivo (Cote, 21 dic, con la imagen de referencia)
     var apT = grassT.clone(); apT.needsUpdate = true; apT.repeat.set(1, 1); keep.push(apT);
     add(uScale(ribbon(0, N, 2, function () { return [-HW - APW, 0.01]; }, function () { return [-HW, 0.0]; }, 6), 1.2), lam('#ffffff', { map: apT }));
@@ -690,6 +735,9 @@
       var sw = null; if (own) { sw = new T.Mesh(G.sw, carbonM); sw.position.set(0, 0.5, -0.42); sw.rotation.x = -0.3; sw.layers.set(1); g.add(sw); }
       scene.add(g); return { g: g, m: bodyM, fw: fw, sw: sw };
     }
+    // la luz de los autos (aprobada por Cote) es más fuerte que la de antes: el estadio (todo lo que se arma antes de los autos)
+    // la recibe con sus colores bajados, para que siga de noche y los autos sean lo más vivo de la toma
+    scene.traverse(function (ob) { var m0 = ob.material; if (!m0 || !m0.color || m0.userData.amb || !(m0.isMeshLambertMaterial || m0.isMeshStandardMaterial || m0.isMeshPhongMaterial)) return; m0.userData.amb = 1; if (m0 !== edgeM) m0.color.multiplyScalar(m0 === asphM ? AMB_PISTA : AMB); });
     var me = makeCar(true); var rivals = []; for (i = 0; i < 8; i++) { var rv = makeCar(false); rv.g.visible = false; rivals.push(rv); }
     var cam = new T.PerspectiveCamera(42, GW / GH, 0.05, 3200); cam.layers.enable(1); cam.layers.enable(2); cam.layers.enable(5); cam.rotation.order = 'YXZ'; cam.position.set(0, EYE, 0.1); cam.rotation.x = -1 * D2R; me.g.add(cam);
     var mcam = new T.PerspectiveCamera(16, MW / MH, 0.5, 900); mcam.layers.enable(2); mcam.position.set(0, 0.95, 0.1); mcam.rotation.set(-0.02, Math.PI, 0); me.g.add(mcam); // el espejo del medio, mirando hacia atrás (solo los otros)
@@ -731,6 +779,7 @@
     function fija(id) { // una cámara fija del plano en este estadio: con la escala humana, la que va detrás de una tribuna se corre detrás de la tribuna crecida
       var c = camPl(id); var k = sCerca(c.x, c.y); var nx = -HZ[k]; var nz = HX[k]; var off0 = c.off != null ? c.off : (c.x - PX[k]) * nx + (c.y - PZ[k]) * nz; var alto = c.alto;
       if (c.apoyo != null) alto = c.alto + at(k, HW, 0).y; // plano v5 final: ya para la escala humana; alto sobre su apoyo (el borde exterior de la pista al frente)
+      if (c.apoyo != null && id === 'costado' && off0 > ST0) off0 = Math.min(off0, ST0 + filasEn(k) * DEP - 9 * EH + 1); // el plano no tiene techos: aquí la de costado va al borde del techo de su tribuna, a su mismo alto (detrás, el techo le tapaba la pista)
       else if (EH !== 1 && off0 > HW + 2) {
         var rows = filasEn(k); var back1 = 21.7 + rows * 0.85; // la tribuna del plano (sin escala)
         if (off0 > back1 && id === 'costado') { off0 = ST0 + rows * DEP - 9 * EH + 1; alto = 1.6 * EH + rows * RISE + 3.6 * EH + 3 * EH; } // la que sigue al líder, en el borde del techo crecido (detrás, el techo de 22 m le tapaba la pista)
