@@ -1385,9 +1385,10 @@
   // La largada con preferencia (Cote, 12 dic: «la largada tiene que contar claramente… quién tiene la preferencia por haber
   // ganado la carrera anterior»): mientras corre la cuenta, arriba un cartel con el auto que parte antes y, cuando sale, «¡Salió!»
   const countdown = (getSt, el, sound) => {
-    let last = null; let started = 0; let shown = '';
+    let last = null; let started = 0; let shown = ''; const snd0 = sound;
     const t = setInterval(() => {
       const st = getSt(); if (!st || !el.isConnected) return;
+      sound = snd0 && !(window.GPSonido && GPSonido.manda(st)); /* GPSonido (frente D): el semáforo del Grand Prix suena en gp-sonido.js */
       let txt = ''; let pref = '';
       const start = st.phase === 'race' && st.run ? st.run.start : st.phase === 'done' && st.reveal === 'tb' && st.tb ? st.tb.start : st.phase === 'bets' && st.clas && !st.clas.done ? st.clas.start : 0; // también la carrera de desempate y la clasificación del Grand Prix (Cote, 20 dic: «Tiene que haber un 3, 2, 1… igual que en la carrera»)
       const e = st.phase === 'race' && st.run && st.run.early; const h = e && st.horses.find((x) => x.horse === e.horse);
@@ -1753,7 +1754,7 @@
       ctx = sfx.unlock(); if (!ctx) return null;
       // a la salida, un limitador: aunque se junten motores, público, latido y fanfarria, nunca distorsiona
       const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.25; lim.connect(ctx.destination);
-      bus = ctx.createGain(); bus.gain.value = 1.5; bus.connect(lim);
+      bus = ctx.createGain(); bus.gain.value = 1.5; bus.a0 = ctx.createGain(); bus.connect(bus.a0); bus.a0.connect(lim); /* GPSonido (frente D): por aquí al limitador propio, salvo en el Grand Prix */
       mus = ctx.createGain(); mus.gain.value = 0; mus.connect(bus);
       eng = ctx.createGain(); eng.gain.value = 0; eng.connect(bus);
       // el eco de los temas que lo llevan
@@ -1881,6 +1882,7 @@
     let wakeAt = 0; let tbOrd = ''; let tbWhoosh = 0;
     const loop = () => {
       if (!st || !get()) return;
+      const gpm = !!(window.GPSonido && GPSonido.manda(st)); const bv = gpm ? 1.5 * GPSonido.volumen() : 1.5; if (bus.gv !== bv) { bus.gv = bv; setVol(bus, bv, 0.1); } { const lo = gpm ? GPSonido.limitador(ctx) : null; if (lo && !bus.a1) { bus.a1 = ctx.createGain(); bus.a1.gain.value = 0; bus.connect(bus.a1); bus.a1.connect(lo); } if (bus.a1 && bus.gp !== !!lo) { bus.gp = !!lo; bus.a0.gain.value = lo ? 0 : 1; bus.a1.gain.value = lo ? 1 : 0; } } /* GPSonido (frente D): en el Grand Prix, un solo limitador (el de gp-sonido) */ /* GPSonido (frente D): en el Grand Prix la cuenta, los motores, el turbo, los adelantamientos, los roces y el festejo suenan en gp-sonido.js; lo demás sigue, con el volumen del panel */
       // Si el navegador dejó el sonido en pausa (la tele se apagó o cambió la salida de audio, otra pestaña, el sistema),
       // se vuelve a encender solo; antes quedaba mudo hasta que alguien tocara la pantalla (Cote, 14 dic: «el sonido
       // funciona cuando quiere»)
@@ -1894,7 +1896,7 @@
       const tbRun = tbMode(st) && !st.tb.winner;
       // Ganador: fanfarria, aplausos y gritos, una vez por carrera (y por el desempate y el ganador del público)
       const wk = st.phase === 'result' && st.last ? `r${st.gen}:${st.last.race}` : st.phase !== 'done' ? '' : st.reveal === 'tb' ? (st.tb && st.tb.winner ? `t${st.gen}` : '') : `${st.reveal}${st.gen}`;
-      if (winKey === null) winKey = wk; else if (wk && wk !== winKey) { winKey = wk; if (/^podio/.test(wk)) { champion(); musPause = t + 12; } else { celebrate(); musPause = t + 7; } } else if (!wk) winKey = '';
+      if (winKey === null) winKey = wk; else if (wk && wk !== winKey) { winKey = wk; if (/^podio/.test(wk)) { if (!gpm) champion(); musPause = t + 12; } else { if (!gpm) celebrate(); musPause = t + 7; } } else if (!wk) winKey = '';
       const sk = st.phase === 'bets' ? `b${st.gen}:${st.race}` : st.phase === 'lobby' ? `l${st.gen}:${st.horses.length}` : tbMode(st) && st.tb.wait ? `w${st.gen}` : '';
       if (stageKey === null) stageKey = sk; else if (sk && sk !== stageKey) { stageKey = sk; stinger(); } else if (!sk) stageKey = '';
       // La final: redoble durante la cuenta 3-2-1 (cada vez más rápido) y un golpe con platillo al largar
@@ -1923,7 +1925,7 @@
       if (mv > 0) { if (nextAt < t) nextAt = t + 0.05; schedule(); } else nextAt = 0;
       // Motores, curvas y frenadas (también en la final del público, que antes corría en silencio: Cote, 14 dic)
       const tbOn = tbMode(st) && !st.tb.wait && !st.tb.winner && now >= (st.tb.start || 0);
-      const engOn = racing || tbOn;
+      const engOn = (racing || tbOn) && !gpm;
       if (eng.lv !== engOn) { eng.lv = engOn; setVol(eng, engOn ? 1 : 0, engOn ? 0.2 : 0.6); }
       const drive = (c, v, turbo, brake, vol) => {
         // las revoluciones suben mientras acelera y caen al cambiar de marcha (cada 2,5 s más o menos)
@@ -1954,16 +1956,16 @@
         drive(c, v, h.turbo, brake, ENG_VOL[rk.indexOf(h.horse)] || 0); // solo cambia lo que cambió (antes se reprogramaba todo cada 0,1 s aunque el auto fuera igual)
         // Turbo: un silbido que sube
         const tk = `${st.race}:${h.turbos}`;
-        if (h.turbos && turboSeen[h.horse] !== tk) { if (turboSeen[h.horse] != null && racing) { const fl = noise(t, 1.2, 0.35, 600, bus, 2); fl.f.frequency.exponentialRampToValueAtTime(5000, t + 1.1); } turboSeen[h.horse] = tk; }
+        if (h.turbos && turboSeen[h.horse] !== tk) { if (turboSeen[h.horse] != null && racing && !gpm) { const fl = noise(t, 1.2, 0.35, 600, bus, 2); fl.f.frequency.exponentialRampToValueAtTime(5000, t + 1.1); } turboSeen[h.horse] = tk; }
         if (!h.turbos) turboSeen[h.horse] = `${st.race}:0`;
         // La estrella del público: ¡trin! (dos campanitas)
         const sk = `${st.race}:${h.stars || 0}`; if (starSeen[h.horse] !== sk) { if (starSeen[h.horse] != null && racing && h.stars) trin(ctx, bus, t); starSeen[h.horse] = sk; }
       }
       // Adelantamiento: cuando cambia el orden, el soplido de un auto que pasa
       const ord = racing ? st.horses.filter((h) => !h.out).slice().sort((a, b) => (b.d || 0) - (a.d || 0)).map((h) => h.horse).join() : '';
-      if (ord && lastOrder && ord !== lastOrder) whoosh(t); lastOrder = ord;
+      if (ord && lastOrder && ord !== lastOrder && !gpm) whoosh(t); lastOrder = ord;
       // Roce: chirrido de neumáticos y golpe metálico
-      for (const rc of (racing && st.run.roces) || []) if (rc.at > roceSeen) {
+      for (const rc of (racing && !gpm && st.run.roces) || []) if (rc.at > roceSeen) {
         roceSeen = rc.at;
         noise(t, 0.5, 0.3, 2600, bus, 6); noise(t + 0.05, 0.35, 0.2, 3400, bus, 8);
         const o = ctx.createOscillator(); const g = ctx.createGain(); o.type = 'square'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.12);
@@ -2166,6 +2168,7 @@
     const rp = window.GPRepe ? window.GPRepe.mount(box, 'full') : null; // GANCHO REPETICIÓN: a pantalla completa
     const gpo = { set() {}, stop() {} }; /* sin la ventana «A bordo» en la tele (Cote por Code 0, 20 dic: «Ya, dejémoslo sin onboard»); antes gpOnboard(box) */ const fx = gpFx(box, () => []); let fxAt = -1;
     const paint = (st) => {
+      if (window.GPSonido) GPSonido.estado(st, 'tele'); /* GPSonido (frente D): la mezcla de la transmisión */
       st0 = st; hip.set(st); snd.set(st); gpo.set(st); if (rp) rp.set(st);
       if (fxAt < 0) fxAt = st.fx || 0; else if ((st.fx || 0) > fxAt) { fxAt = st.fx; fx.run(7000, gpTeamCols(st), 3); } // «🎆 Fuegos artificiales» del animador
       box.className = `th-${st.venue} ph-${st.phase}${gpNoPista(st) ? ' cr-nopista' : ''}`; // Grand Prix: entre carreras la pista sale (decisión 8 de Cote)
@@ -2200,7 +2203,7 @@
         const lp = inf.querySelector('[data-lap]'); if (lp && lp.textContent !== lapTxt(st)) lp.textContent = lapTxt(st);
       }
       patchTower(box, st);
-      if (st.phase === 'race' && st.run && st.run.say && st.run.say.at !== saidAt && snow() > st.run.start + 500) { saidAt = st.run.say.at; if (/Turbo|barra/.test(st.run.say.text)) sfx.play('chime'); }
+      if (st.phase === 'race' && st.run && st.run.say && st.run.say.at !== saidAt && snow() > st.run.start + 500) { saidAt = st.run.say.at; if (/Turbo|barra/.test(st.run.say.text) && !(window.GPSonido && GPSonido.manda(st))) sfx.play('chime'); }
       const wk = st.phase === 'result' || st.phase === 'done' ? `${st.gen}:${st.race}:${st.reveal === 'publico'}` : '';
       elimShow(box, st, true);
     };
@@ -2251,6 +2254,7 @@
     const box = $('#crg'); const inf = box.querySelector('.cr-in');
     const hip = hippodrome(box, 'gc', (g) => { setInfield(inf, g); keepQR(box, g); });
     const rp = window.GPRepe ? window.GPRepe.mount(box, 'gc') : null; // GANCHO REPETICIÓN: a pantalla completa
+    const gsnd = /[?&]sonido=1\b/.test(location.search) ? crSound(() => box._crCars) : null; /* GPSonido (frente D): el GC de OBS con ?sonido=1 lleva también el sonido aprobado (final, frenadas, etapas) */
     const qrT = setInterval(() => keepQR(box, hip.geo()), 700);
     let shell = ''; let st0 = null; let cardKey = ''; const card = box.querySelector('[data-cgl]');
     // Los letreros no tapan las caras (Cote, 14 dic): el podio de cada carrera, el eliminado, el podio final y los ganadores
@@ -2285,6 +2289,8 @@
       cardKey = h; card.innerHTML = h; box.classList.toggle('card-on', !!h); box.classList.toggle('gpf-on', h.indexOf('class="gpf') >= 0); fitAll(card); gpHlLibre(box, card);
     };
     const paint = (st) => {
+      if (window.GPSonido) GPSonido.estado(st, 'gc'); /* GPSonido (frente D): solo con ?sonido=1 (OBS) */
+      if (gsnd) gsnd.set(st); /* GPSonido (frente D): el sonido aprobado, solo con ?sonido=1 */
       st0 = st; hip.set(st);
       box.className = `th-${st.venue} on ph-${st.phase}${cardKey ? ' card-on' : ''}${gpNoPista(st) ? ' cr-nopista' : ''}${st.cfg && st.cfg.modo === 'gp' ? ' gpm' : ''}`; // Grand Prix: entre carreras la pista sale y queda el GC (decisión 8 de Cote)
       const rk = ranks(st);
@@ -2319,7 +2325,7 @@
     const cardT = setInterval(() => { if (st0) { paintCard(st0); box.classList.toggle('card-on', !!cardKey); } }, 500);
     const stop = follow((st) => { paint(st); paintCard(st); box.classList.toggle('card-on', !!cardKey); if (rp) rp.set(st); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitAll(card)).catch(() => {});
-    return () => { stop(); stopCount(); clearInterval(cardT); fx.stop(); hip.stop(); clearInterval(qrT); if (rp) rp.stop(); document.body.classList.remove('obs', 'gc-screen', 'cr-on', 'cr-tw', 'cr-tw2'); };
+    return () => { if (gsnd) gsnd.stop(); stop(); stopCount(); clearInterval(cardT); fx.stop(); hip.stop(); clearInterval(qrT); if (rp) rp.stop(); document.body.classList.remove('obs', 'gc-screen', 'cr-on', 'cr-tw', 'cr-tw2'); };
   };
 
   // ---------- Panel del animador ----------
@@ -2331,10 +2337,11 @@
   ];
   views.carreractl = async () => {
     if (!(await isAdmin())) return viewLogin();
-    app.innerHTML = `<p class="back"><a href="#/juegos">← Juegos</a></p><div class="panel"><h1>🏎️ ${nm()} <small class="ep-test">versión de prueba</small></h1><div id="cr-ctl"></div></div><div id="cr-nav"></div>
+    app.innerHTML = `<p class="back"><a href="#/juegos">← Juegos</a></p><div class="panel"><h1>🏎️ ${nm()} <small class="ep-test">versión de prueba</small></h1><div id="cr-ctl"></div></div><div class="panel gps-panel" id="gps-ctl"></div><div id="cr-nav"></div>
       <details class="more" id="cr-cfg"><summary>Configuración del juego</summary><div id="cr-cfgbox"></div></details>
       <details class="more"><summary>Más opciones</summary><button type="button" data-cr="new">Empezar un juego nuevo (borra este)</button></details>`;
     const box = $('#cr-ctl'); let shown = ''; let cfgShown = '';
+    if (window.GPSonido) GPSonido.panel($('#gps-ctl')); /* GPSonido (frente D): volumen general y encendido */
     const paint = (st) => {
       let step = ''; let body = '';
       const alive = st.horses.filter((h) => !h.out);
@@ -2939,7 +2946,7 @@
   let gpAC = null;
   const gpAudOn = () => { try { if (!gpAC) { const A = window.AudioContext || window.webkitAudioContext; if (A) gpAC = new A(); } if (gpAC && gpAC.state === 'suspended') gpAC.resume(); } catch (e) { gpAC = null; } };
   const gpWhoosh = (good) => {
-    if (!gpAC) return;
+    if (!gpAC || window.GPSonido) return; /* GPSonido (frente D): los adelantamientos del piloto suenan en gp-sonido.js */
     try {
       const ac = gpAC; const n = Math.floor(ac.sampleRate * 0.6); const b = ac.createBuffer(1, n, ac.sampleRate); const d = b.getChannelData(0);
       for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / n);
@@ -2949,7 +2956,7 @@
     } catch (e) { /* sin sonido */ }
   };
   const gpBoostSnd = () => { // el empujón de la batería: un tono que sube
-    if (!gpAC) return;
+    if (!gpAC || window.GPSonido) return; /* GPSonido (frente D): el turbo del piloto suena en gp-sonido.js */
     try {
       const ac = gpAC; const t = ac.currentTime; const o = ac.createOscillator(); const g = ac.createGain(); o.type = 'sawtooth';
       o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(720, t + 0.5); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
@@ -3219,7 +3226,8 @@
     };
     // El aviso antes del muro o del pasto (consejo del Grand Prix, 20 dic): un «rrrr» y vibración corta cada 120 ms; en el
     // iPhone (sin vibración) el sonido y un destello en el borde
-    let rr = null; const rrrr = (on) => {
+    let rr = null; const rrrr = (on0) => {
+      const on = on0 && !(window.GPSonido && GPSonido.mudo()); /* GPSonido (frente D): el botón para silenciar también calla el aviso del muro */
       try {
         if (on && !rr) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; const ac = gpDriver.ac || (gpDriver.ac = new AC()); const o = ac.createOscillator(); const g = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = 55; g.gain.value = 0.06; o.connect(g); g.connect(ac.destination); o.start(); rr = { o, g }; }
         if (!on && rr) { rr.o.stop(); rr = null; }
@@ -3261,6 +3269,7 @@
         if (now - S.sentAt >= 100) send();
       } else { rrrr(false); if (run && (run.fin || S.fin) && S.v > 0) { S.v = Math.max(0, S.v - 8 * dt); if (S.fin) S.d += S.v * dt * 0.5; } } // después de la meta frena de a poco
       gpRace(S, now, M, V); draw(now, c, M, V, go);
+      if (window.GPSonido) GPSonido.piloto(S, pst, myH()); /* GPSonido (frente D): el motor y lo suyo, con botón para silenciar */
     };
     const draw = (now, c, M, V, go) => {
       const el = (Date.now() - S.oAt) / 1000; const mine = myH(); const hs = (pst && pst.horses) || [];
