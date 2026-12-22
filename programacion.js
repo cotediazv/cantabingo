@@ -89,6 +89,24 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
     }
   }
   ponerTildes();
+  // Bandas de los tributos de Kennedy en enero 2027 (Code 0 por Cote, 22 dic: «para que el GC y las pantallas digan lo
+  // mismo que los flyers»). Solo si el tributo es ese y no tiene banda escrita; se pone una vez al partir y en las celdas que reescribe cada nota
+  const BANDAS_ENE27 = { '2027-01-02': ['Aerosmith', 'Crazy'], '2027-01-09': ['Julieta Venegas', 'Danna Sánchez & Kararock Band'], '2027-01-16': ['Creedence', 'Creedence Show'], '2027-01-23': ['Cranberries', 'Frutos Rojos'], '2027-01-30': ['Gipsy Kings', 'Calle Flamenca'] };
+  // `solo`: las celdas que acaba de escribir una nota (así, si Cote la borra a mano en la página, no se vuelve a escribir)
+  function ponerBandas(solo) {
+    for (const [f, [tributo, banda]] of Object.entries(BANDAS_ENE27)) {
+      if (solo && !solo.has(`${f}|MK`)) continue;
+      const sh = ((P.dias[f] || {}).MK || {}).show;
+      if (sh && sh.tipo === 'tributo' && plain(sh.nombre) === plain(tributo) && !sh.artista) sh.artista = banda;
+    }
+  }
+  if (!P.unaVez.bandasEnero27) { ponerBandas(); P.unaVez.bandasEnero27 = true; }
+  // «Danna» con dos N (Cote por Code 0, 22 dic), también en a quién se paga si figura «Dana Sánchez»
+  if (!P.unaVez.dannaEnero27) {
+    const sh = ((P.dias['2027-01-09'] || {}).MK || {}).show;
+    if (sh) for (const k of ['nombre', 'artista', 'persona']) if (typeof sh[k] === 'string') sh[k] = sh[k].replace(/\bDana S[aá]nchez\b/gi, 'Danna Sánchez');
+    P.unaVez.dannaEnero27 = true;
+  }
   if (!P.unaVez.horariosEnero27) {
     P.horariosCartelera['2027-01'] = {
       MK: 'Horarios:\n- Viernes: 19:00 Música / 20:30 Previa / 21:00 Especial / 22:00 Karaoke\n- Sábado: 19:00 Música / 20:30 Previa / 21:00 Tributo / 22:00 Karaoke',
@@ -712,7 +730,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
       }
     }
     save();
-    ponerTildes();
+    ponerTildes(); ponerBandas(tocadas);
     return { celdas: tocadas.size, tarifas: aprendidas };
   }
 
