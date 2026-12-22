@@ -83,18 +83,25 @@ test('Al terminar: «+s» con el ganador (t), el bono de baterías se suma reci�
     // el público del eliminado ya tiene otro equipo, y conserva sus puntos
     const outFans = team[s.last.out] || [];
     for (const p of outFans) { const m = (await srv.ok('GET', `/api/carrera?token=${p.token}`)).me; assert.ok(m.team != null && m.team !== s.last.out, 'equipo nuevo al tiro'); assert.equal(m.nuevo, true); }
-    await host('baterias');
+    // sin el ranking de baterías (Code 0, 22 dic): no hay ese paso ni sus +200/+100
+    assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'baterias' })).status, 409);
+    assert.equal(s.last.bats, null, 'sin ranking de baterías en el resultado');
+    await host('open');
     me = (await srv.ok('GET', `/api/carrera?token=${someone.token}`)).me;
-    const mine = s.last.bats.find((b) => b.horse === me.lastTeam);
-    assert.equal(me.won, won0 + (mine ? mine.pts : 0), 'con el ranking, el bono se suma');
+    assert.equal(me.won, won0, 'ni al abrir la carrera siguiente se suma un bono de baterías'); assert.equal(me.batBono, 0);
     for (const c of conns) await c.close();
   } finally { await srv.stop(); }
 });
 
-test('Sin pasar por el ranking, el bono de baterías se suma al abrir la carrera siguiente', () => {
-  assert.match(srvTxt, /batApply\(s\); \/\/ el bono de baterías, si el animador no pasó por el ranking/);
-  assert.match(srvTxt, /s\.rstep = 'baterias'; batApply\(s\);/);
-  assert.match(srvTxt, /batApply\(s\); \/\/ el bono de baterías de la final/);
+test('Sin el ranking de baterías (Code 0, 22 dic): ni el paso, ni sus puntos, ni el texto en ninguna pantalla', () => {
+  assert.doesNotMatch(srvTxt, /s\.rstep = 'baterias'/);
+  assert.match(srvTxt, /const bats = null;/);
+  assert.match(srvTxt, /action === 'baterias'\) \{[^\n]*\n\s*return fail\(res, 409,/);
+  const pub = path.join(__dirname, '../../public');
+  for (const f of fs.readdirSync(pub).filter((x) => /\.(js|html)$/.test(x))) {
+    const t = fs.readFileSync(path.join(pub, f), 'utf8').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.doesNotMatch(t, /ranking de bater[ií]as|data-cr="baterias"|d\('x', 'baterias'\)|\+200|baterías llenas/i, f);
+  }
 });
 
 test('Textos y avisos del consejo (21 dic)', () => {
@@ -118,7 +125,7 @@ test('Textos y avisos del consejo (21 dic)', () => {
   assert.match(ui, /'🏁 ¡ÚLTIMA VUELTA!'/); assert.match(ui, /Última vuelta · \$\{nv\} de \$\{nv\}/);
   assert.match(ui, /const gpLucesN = /); assert.match(ui, /class="gp-luces"/);
   assert.match(ui, /const fuegos = l\.final \? FUEGOS : '';/, 'el champán, solo en el podio final'); assert.match(cc, /!\(st\.cfg && st\.cfg\.modo === 'gp' && !st\.last\.final\)/);
-  assert.match(ui, /const gpBatRk = /, 'los empates en baterías comparten el lugar');
+  assert.doesNotMatch(ui, /const gpBatRk = /, 'sin el ranking de baterías (Code 0, 22 dic)');
   assert.match(ui, /class="gp-gap">\+/, '«+1,2 s» con el ganador');
   assert.match(ui, / de la final' : ''/, 'en la final, «puntos de la final»');
   assert.match(css, /#pcarrera \.pcr-cd3\.on, #pcarrera \.pcr-cd3\.on\.ya \{ background: rgba\(8, 6, 16, \.94\)/, '«¡YA! TOCA» sobre fondo opaco');

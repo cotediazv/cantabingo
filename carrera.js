@@ -455,7 +455,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const sup = {}; for (const [t, h] of Object.entries(s.team)) if (alive(s).some((r) => r.horse === h) && !isRider(s, t)) sup[t] = h;
     const on = onlineSet(); const act = {}; for (const t of Object.keys(sup)) if (on.has(t)) act[t] = 1;
     const adv = {}; const lat0 = {};
-    if (kind === 'clas') for (const r of alive(s)) { const o = GX.clasSalida(lapOf(s), r.horse); adv[r.horse] = o.adv; lat0[r.horse] = o.lat; }
+    if (kind === 'clas') for (const [i, r] of alive(s).entries()) { const o = GX.clasSalida(lapOf(s), r.horse, i); adv[r.horse] = o.adv; lat0[r.horse] = o.lat; }
     else for (const r of alive(s)) if (r.adv) adv[r.horse] = r.adv;
     const text = kind === 'prac' ? `¡Práctica libre: ${Math.round(GX.PRACT_MS / 1000)} segundos!` : kind === 'clas' ? '¡Vuelta lanzada! Los 5 a la vez, sin chocarse' : s.race > 1 ? '¡Largan en el orden en que llegaron!' : '¡Largan en el orden de la clasificación!';
     return { kind, start, end: kind === 'prac' ? start + GX.PRACT_MS : 0, fin: 0, taps: {}, dist: {}, rw: {}, ttaps: {}, sup, act, sw: {}, pr: {}, tpool: {}, turbo: {}, reach: {}, lastAt: {}, lead: null, adv, lat0, roces: [], roceAt: {}, roceSaid: {}, early: null,
@@ -683,15 +683,11 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       if (!starTeams.includes(h)) continue; const w = s.wallets[t]; if (!w) continue;
       w.won += c.estrellaBono; w.pts += c.estrellaBono; w.starBono = c.estrellaBono; const hh = w.hist && w.hist[w.hist.length - 1]; if (hh) hh[2] += c.estrellaBono;
     }
-    // Grand Prix: el ranking de baterías (Cote, 20 dic: «pasamos a quién dio más baterías. Qué equipo y mostramos un ranking
-    // y el equipo que dio más batería 200 puntos, el segundo 100 puntos»): por cada persona del equipo, el 1.º +200 y el 2.º
-    // +100 (si empatan, los empatados se llevan lo mismo; con 0 baterías, nada)
-    let bats = null;
-    // Grand Prix sin tap (22 dic): el ranking de turbos usados por equipo (sin bono: la batería ya no viene de los toques);
-    // el desafío que estaba en juego se cierra con lo que llegó
+    // Grand Prix: sin el ranking de baterías (Code 0, 22 dic, opción 2: se quitan el ranking y sus +200/+100; el público suma
+    // solo con sus 8 mejores desafíos). El desafío que estaba en juego se cierra con lo que llegó
+    const bats = null;
     if (c.modo === 'gp') {
       desFin(s, end); gx(s).fase = '';
-      bats = st.map((x) => ({ horse: x.r.horse, n: (run.tun || {})[x.r.horse] || 0, pts: 0 })).sort((a, b) => b.n - a.n || a.horse - b.horse);
       for (const w of Object.values(s.wallets)) { w.batBono = 0; w.batPend = 0; }
     }
     const starP = run.starP || {};
@@ -706,7 +702,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const ra = run.reach[st[0].r.horse]; const rb = st[1] && run.reach[st[1].r.horse];
     const close = !!(ra && rb && rb - ra < 500);
     for (const o of order) o.stars = sn[o.horse] || 0;
-    s.rstep = c.modo === 'gp' ? 'podio' : null; // Grand Prix: el podio queda fijo hasta que el animador pasa al ranking de baterías
+    s.rstep = c.modo === 'gp' ? 'podio' : null; // Grand Prix: el podio queda fijo hasta el paso del animador (abrir la carrera que sigue o el ganador del público)
     if (c.modo === 'gp') { gpMom(run, 'gp_meta'); gpMom(run, 'gp_podio'); } // las luces: el podio (gp_meta antes, por si la cortó el animador)
     s.results.push({ bats, stars: { teams: starTeams, n: smax, bono: starTeams.length ? c.estrellaBono : 0, top: starTop, total: Object.values(sn).reduce((x, y) => x + y, 0) }, race: s.race, order, winner: win.horse, out: out ? out.horse : null, row, people: Object.keys(run.sup).length, final, nose: final && close, at: end }); // `at`: desde ahí, el eliminado a pantalla completa
     // En la final, el campeón; si llegaron pegados, «¡Por una nariz!» (Cote, 13 dic: «que el final sea emocionante»)
@@ -898,7 +894,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       last: last ? { ...last, order: last.order.map((o) => ({ ...o, hname: HORSES[o.horse].name, color: HORSES[o.horse].color, place: placeOf(o.name) })) } : null,
       champion: s.champion ? { ...s.champion, hname: HORSES[s.champion.horse].name, color: HORSES[s.champion.horse].color, place: placeOf(s.champion.name) } : null,
       fx: s.phase === 'done' || s.phase === 'result' ? s.fx || 0 : 0, // la última vez que el animador tiró el champán (fuegos, serpentinas y chaya), en todos los modos
-      rstep: (s.phase === 'result' || s.phase === 'done') && c.modo === 'gp' ? s.rstep || null : null, // Grand Prix: 'podio' (fijo) → 'baterias' (el ranking), con el paso del animador
+      rstep: (s.phase === 'result' || s.phase === 'done') && c.modo === 'gp' ? s.rstep || null : null, // Grand Prix: 'podio' (fijo), hasta el paso del animador
       reveal: revealOf(s), // al final: 'podio' → ('tb': carrera de desempate del público) → 'publico'
       podium: s.phase === 'done' ? podiumOf(s) : null,
       tb: s.tb ? tbPub(s, now) : null,
@@ -1424,9 +1420,8 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     } else if (action === 'despausa') { // pausar (o seguir) los desafíos del público
       if (cfgOf(s).modo !== 'gp') return fail(res, 409, 'Los desafíos son del Grand Prix');
       const G = gx(s); G.pausa = b.on != null ? !!b.on : !G.pausa;
-    } else if (action === 'baterias') { // Grand Prix: del podio fijo al ranking de baterías (Cote, 20 dic)
-      if ((s.phase !== 'result' && s.phase !== 'done') || cfgOf(s).modo !== 'gp' || !s.rstep) return fail(res, 409, 'Primero termina la carrera');
-      s.rstep = 'baterias'; batApply(s);
+    } else if (action === 'baterias') { // el ranking de baterías se quitó (Code 0, 22 dic): ya no hay ese paso
+      return fail(res, 409, 'Ya no hay ranking de baterías: el público suma con sus 8 mejores desafíos');
     } else if (action === 'fuegos') { // Grand Prix: «🎆 Fuegos artificiales» en el podio final (Cote, 20 dic): fuegos, confeti y serpentinas en la pantalla grande y el GC
       // también en el modo clásico y en el podio de cada carrera (Cote por Duet, 20 dic: «a las personas ganadoras les regalo un champán… cuando les paso
       // el champán, tiene que aparecer fuegos artificiales y serpentinas y chaya»): todo junto, en la tele y en la capa gráfica

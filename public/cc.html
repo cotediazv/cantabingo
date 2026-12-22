@@ -878,10 +878,10 @@ function desAct(b) {
 // aquí se dice dónde manejarlo y se puede poner en pantalla
 views.carrera = function () {
   var draw = function (st) {
-    // Grand Prix (Cote, 20 dic): el paso al ranking de baterías y «🎆 Fuegos artificiales» en el podio final, también aquí
+    // Grand Prix: del podio fijo, lo que sigue (sin el ranking de baterías: Code 0, 22 dic) y «🎆 Fuegos artificiales» en el podio final, también aquí
     var gp = '';
     if (st && st.rstep && st.last && (st.phase === 'result' || st.reveal === 'podio')) {
-      if (st.rstep === 'podio') gp += btn('🔋 Mostrar el ranking de baterías', 'crAct', d('x', 'baterias'), 'big primary paso');
+      gp += st.phase === 'done' ? btn('🎉 Mostrar al ganador del público', 'crAct', d('x', 'publico'), 'big primary paso') : btn('▶ Abrir ' + (st.race + 1 === st.races ? 'la final' : 'la carrera ' + (st.race + 1)), 'crAct', d('x', 'open'), 'big primary paso');
     }
     if (st && st.last && (st.phase === 'result' || st.phase === 'done') && !(st.cfg && st.cfg.modo === 'gp' && !st.last.final)) gp += btn('🍾 Champán: fuegos artificiales, serpentinas y chaya', 'crAct', d('x', 'fuegos'), 'big'); // también en el modo clásico (Cote por Duet, 20 dic)
     // Grand Prix: el aviso de volante apagado antes de largar (Code 0 por Cote, 20 dic), también aquí
@@ -915,7 +915,7 @@ views.carrera = function () {
 };
 // El Gran Premio clásico, chico, como juego de prueba (Cote por Code 0, 20 dic); el Grand Prix es el principal
 A.crModo = function (el) { var m = el.getAttribute('data-m'); api('POST', '/api/carrera/host', { action: 'cfg', cfg: { modo: m } }, function (err) { if (err) { toast(err); return; } toast(m === 'gp' ? '🏁 Grand Prix' : '🧪 El Gran Premio (prueba)'); }); };
-A.crAct = function (el) { var x = el.getAttribute('data-x'); api('POST', '/api/carrera/host', { action: x }, function (err) { if (err) { toast(err); return; } toast(x === 'fuegos' ? '🍾 ¡Champán! Fuegos, serpentinas y chaya' : x === 'pista' ? '🛣️ Pista en pantalla' : x === 'clasif' ? '🔋 Clasificación' : x === 'clasifstop' ? '⏹ Clasificación terminada' : x === 'go' ? '🏁 ¡Largaron!' : '🔋 Ranking de baterías en pantalla'); }); };
+A.crAct = function (el) { var x = el.getAttribute('data-x'); api('POST', '/api/carrera/host', { action: x }, function (err) { if (err) { toast(err); return; } toast(x === 'fuegos' ? '🍾 ¡Champán! Fuegos, serpentinas y chaya' : x === 'pista' ? '🛣️ Pista en pantalla' : x === 'clasif' ? '🔋 Clasificación' : x === 'clasifstop' ? '⏹ Clasificación terminada' : x === 'go' ? '🏁 ¡Largaron!' : x === 'open' ? '▶ Carrera abierta' : x === 'publico' ? '🎉 Ganador del público en pantalla' : 'Listo'); }); };
 views.desafio = function () {
   var load = function () {
     if (desBusy) return;

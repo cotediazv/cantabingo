@@ -264,8 +264,18 @@ test('GC y tele en la práctica y la vuelta lanzada: la fase y los tiempos de gp
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(ui, /if \(gp && st\.gp && st\.gp\.fase && st\.gp\.fase !== 'carrera'\) return gpFaseTxt\(st\);/);
   assert.match(ui, /const carLap = \(st, h\) => \{ if \(st\.gp && st\.gp\.fase && st\.gp\.fase !== 'carrera'\) return gpCardT\(st, h\);/);
-  assert.match(ui, /<small class="gpt-env">en vuelta/);
-  assert.match(ui, /if \(g\.fase === 'practica'\) return gpMs\(r\.best \|\| r\.cur\);/, 'la tarjeta del GC: solo el tiempo (con «en vuelta» se montaba sobre el equipo)');
+  // ronda 3 (Code 0, 22 dic): en la tabla de la tele, la vuelta en curso es el reloj con décimas en gris y chico; el número
+  // grande solo con tiempo hecho («—» sin tiempo); las barritas son la batería del público, con rótulo, y no salen en la
+  // vuelta lanzada ni en la parrilla; en las tarjetas del GC, el reloj con décimas (nunca «0:00,899») y el lugar solo con tiempo
+  assert.match(ui, /const env = \(t\) => `<small class="gpt-env">\$\{t \? gpMs1\(t\) : '—'\}<\/small>`;/);
+  assert.match(ui, /const gpTabNum = \(st, h, i\) => \{[^\n]*return ok \? String\(i \+ 1\) : '—';/);
+  assert.match(ui, /const gpNoBat = \(st\) => \{ const f = gpF\(st\)\.fase; return !!st\.gp && \(f === 'clas' \|\| f === 'parrilla'\); \};/);
+  const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
+  assert.match(css, /\.gpt-r:first-child \.gpt-b::before \{ content: 'BATERÍA DEL PÚBLICO';/); assert.match(css, /\.gpt\.nobat \.gpt-b \{ visibility: hidden; \}/);
+  assert.match(ui, /if \(g\.fase === 'clas'\) return r\.st === 'listo' \? gpMs\(r\.cur\) : r\.cur \? gpMs1\(r\.cur\) : '—';/);
+  assert.match(ui, /if \(f === 'clas' \? x\.st === 'listo' : f === 'practica' \? x\.best > 0 : true\) r\[x\.h\] = x\.pos;/, 'el lugar del GC: de los tiempos hechos');
+  const ctx = {}; new Function('ctx', `${/const gpMs1 = .*?\}; /.exec(ui)[0]} ctx.f = gpMs1;`)(ctx);
+  assert.equal(ctx.f(899), '0:00,8'); assert.equal(ctx.f(8345), '0:08,3'); assert.equal(ctx.f(73456), '1:13,4');
   assert.match(ui, /t: \/\^🏁\/\.test\(lapTxt\(st\)\) \? '¡Meta!' : gpFaseTxt\(st\)/, 'la tele: «¡Meta!» y la bandera a cuadros al cruzar el 1.º, como el GC');
   assert.match(ui, /<span>Tu equipo:<\/span> <span class="gp-tc"/);
   assert.doesNotMatch(ui, /¡Toca, toca, toca!|cqTaps|CLAS_YA|pst\.clas/);
@@ -289,4 +299,17 @@ test('Sin tap en el modo gp: ningún texto de tocar para cargar la batería o el
   for (const k of ['GP_PILOTO', 'GP_LARGA', 'GP_PUB']) { const v = new RegExp(`const ${k} = ([^\\n]*)`).exec(ui)[1]; assert.doesNotMatch(v.replace(/\/\/.*$/, ''), /\btap\b|toca|toques/i, k); }
   assert.match(ui, /const publico = \(\) => \(lastModo === 'gp' \? \[PUBLICO\[0\], GP_PUB\[0\], GP_PUB\[1\]\] : PUBLICO\);/, 'el público en el gp: sin «haz tap» (PUBLICO[1])');
   assert.match(ui, /const gpTabStrip = \(st\) => gpDesStrip\(st\) \|\| esc\(sayOf\(st\)\) \|\| '<b>🎮<\/b> Desafíos en tu celular: cargan la batería/, 'la franja de la tele y el estadio');
+});
+
+// Cote, 22 dic: «que no salgan los nombres de los participantes en los autos». En la tele y el GC el auto se reconoce por su
+// color y su número; los nombres quedan solo en la tabla y las tarjetas (también resolvía «CAMILA» flotando y «JOSEFA» detrás de una tarjeta)
+test('Sin nombres sobre los autos en el Grand Prix (tele y GC, todas las etapas); la vuelta lanzada larga con los 5 separados', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  assert.match(ui, /const paintTags = \(drawn, leadH, racing\) => \{\n\s*if \(!racing \|\| g\.gp\) return;/);
+  // la vuelta lanzada: cada uno en su carril y uno detrás de otro (Code 0, 22 dic: «los 5 autos van encimados»)
+  const L = 250; const a = [0, 1, 2, 3, 4].map((i) => GX.clasSalida(L, i, i));
+  assert.equal(GX.clasSep(L), 12.5);
+  for (let i = 1; i < 5; i++) assert.ok(Math.abs(a[i - 1].adv - a[i].adv - 12.5) < 0.01, 'separados 12,5 toques');
+  assert.deepEqual(a.map((x) => x.lat), [-0.75, -0.25, 0.25, 0.75, -0.75]);
+  assert.ok(GX.clasSep(60) <= 3, 'en una vuelta corta (pruebas), la separación se achica');
 });

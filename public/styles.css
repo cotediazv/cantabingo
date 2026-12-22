@@ -5216,3 +5216,11 @@ html.pcr-bat-turbo #pcr-bat b { top: 50%; bottom: auto; transform: translateY(-5
 .gpt-st .gp-tc { background: rgba(12, 10, 20, .88); padding: 0 .35em; border-radius: .25em; }
 /* Grand Prix sin tap (22 dic): en la tabla de la tele, «en vuelta» con el reloj más chico (todavía no cruza) */
 .gpt-env { font-size: .62em; font-weight: 700; opacity: .75; letter-spacing: .02em; white-space: nowrap; }
+/* Grand Prix sin tap (Code 0, 22 dic): en la tabla de la tele, el reloj de la vuelta en curso en gris; las barritas son la
+   batería del público, con su rótulo arriba; en la vuelta lanzada y la parrilla no salen */
+.gpt-env { color: #9a95a8; }
+.gpt-b { position: relative; }
+.gpt-r:first-child .gpt-b::before { content: 'BATERÍA DEL PÚBLICO'; position: absolute; left: 0; bottom: 100%; margin-bottom: .5vh; font-size: 1.3vh; font-weight: 800; letter-spacing: .12em; color: #b9b3c6; white-space: nowrap; }
+.gpt.nobat .gpt-b { visibility: hidden; }
+/* el tiempo de la tarjeta no se pega al nombre del equipo (Code 0, 22 dic) */
+.cr-lapc { padding-left: .5em; }

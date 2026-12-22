@@ -74,12 +74,16 @@ const PARR_CARRILES = [1, 2]; // los carriles de las 2 filas (0 = el de adentro)
 const PARR_POLE = -Math.round((GP_LARGO / 2) * 100) / 100; const PARR_PASO = Math.round(GP_LARGO * 0.75 * 100) / 100;
 const parrilla = (order) => order.map((h, i) => ({ horse: h, pos: i + 1, adv: Math.round((PARR_POLE - PARR_PASO * i) * 100) / 100, lat: gpCarrilLat(PARR_CARRILES[i % 2]) }));
 // La vuelta lanzada: largan parados a la salida de la curva 4, un cuarto de vuelta antes de la meta, cada uno en su carril
-const clasSalida = (lap, horse) => ({ adv: -Math.round(lap / 4 * 100) / 100, lat: gpCarrilLat(horse) }); // cada uno en su carril (4 carriles; el 5.º comparte, son fantasmas)
+// cada uno en su carril (4 carriles; el 5.º comparte, son fantasmas) y uno detrás de otro, clasSep toques (en la vuelta de
+// 250 toques, 12,5: casi 4 largos de auto, unos 0,8 s a fondo) para que se vean los 5 y no larguen encimados (Code 0, 22 dic).
+// El tiempo corre desde que cada uno cruza la meta, así que la separación no cambia la vuelta lanzada.
+const clasSep = (lap) => Math.round(Math.min(GP_LARGO * 5, lap / 20) * 100) / 100;
+const clasSalida = (lap, horse, i) => ({ adv: -Math.round((lap / 4 + (i || 0) * clasSep(lap)) * 100) / 100, lat: gpCarrilLat(horse) });
 // El gesto del turbo: los dos pulgares a la vez (menos de 0,2 s de diferencia) y apretados 0,15 s
 const gestoOk = (dt, hold) => Number.isFinite(Number(dt)) && Number.isFinite(Number(hold)) && Math.abs(Number(dt)) <= 200 && Number(hold) >= 150;
 
 module.exports = {
   PRACT_MS, PRUEBA_MS, CLAS_TOPE_MIN, CLAS_MAX, PARRILLA_MS, CORTE_MS, CORTE_PEN, CORTE_LAT, CORTE_K, LAZOS,
   DES_TIPOS, DES_NOMBRE, DES_AVISO, DES_JUEGO, DES_VENTANA, DES_ANTES, DES_CICLO_MS, DES_PCT, CAR_PRACT, CAR_CARRERA, CAR_VALE, PRACT_BAT_MAX, MEJORES,
-  baraja, mitadMejor, cargaDe, sumaMejores, ptsOk, cruce, lazos, clasOrden, clasTope, parrilla, clasSalida, gestoOk, PARR_CARRILES, PARR_POLE, PARR_PASO,
+  baraja, mitadMejor, cargaDe, sumaMejores, ptsOk, cruce, lazos, clasOrden, clasTope, parrilla, clasSalida, clasSep, gestoOk, PARR_CARRILES, PARR_POLE, PARR_PASO,
 };
