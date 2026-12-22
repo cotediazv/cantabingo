@@ -102,6 +102,56 @@ triangulos(W, H, blancos)
 traje = np.median(np.concatenate(bl), axis=0) if bl and sum(len(b) for b in bl) else np.array([0.93, 0.93, 0.95])
 
 
+# las islas: grupos chicos de triángulos que no son pintura ni blanco, rodeados de pintura (las manchas oscuras del celeste,
+# los puntos del amarillo). Se buscan por vecinos en el modelo (lados compartidos, por posición) y, si el grupo es chico, se
+# pinta entero del color del equipo. La goma, el asiento y el visor son grupos grandes y quedan como están
+fr = np.zeros(len(I)); fb = np.zeros(len(I))
+
+
+def mide(sub, dentro, k):
+    fr[k] = M[sub][dentro].mean(); fb[k] = blanco[sub][dentro].mean()
+
+
+triangulos(W, H, mide)
+ISLA = set()
+if 'q' in m:
+    Q = np.array(m['q']).reshape(-1, 3)
+    key = {}
+    vid = np.array([key.setdefault(tuple(np.round(Q[v] * 2000).astype(int)), len(key)) for v in range(len(Q))])
+    T3 = vid[I]
+    area = 0.5 * np.linalg.norm(np.cross(Q[I[:, 1]] - Q[I[:, 0]], Q[I[:, 2]] - Q[I[:, 0]]), axis=1)
+    pint = fr >= 0.5
+    otro = ~pint & (fb < 0.5)
+    lados = {}
+    for k, t in enumerate(T3):
+        for a, b in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
+            lados.setdefault((min(a, b), max(a, b)), []).append(k)
+    vec = [[] for _ in range(len(I))]
+    for ts in lados.values():
+        for a in ts:
+            for b in ts:
+                if a != b:
+                    vec[a].append(b)
+    visto = np.zeros(len(I), bool); AMAX = float(m.get('amax', 0.004))
+    for k0 in range(len(I)):
+        if visto[k0] or not otro[k0]:
+            continue
+        grupo = [k0]; visto[k0] = True; i0 = 0; borde_p = 0; borde_o = 0
+        while i0 < len(grupo):
+            k = grupo[i0]; i0 += 1
+            for j in vec[k]:
+                if otro[j]:
+                    if not visto[j]:
+                        visto[j] = True; grupo.append(j)
+                elif pint[j]:
+                    borde_p += 1
+                else:
+                    borde_o += 1
+        if area[grupo].sum() < AMAX and borde_p > 2 * borde_o:
+            ISLA.update(grupo)
+    print('islas', len(ISLA))
+
+
 def limpia(sub, dentro, k):
     Mi = M[sub][dentro]
     if k in PE:
@@ -110,15 +160,16 @@ def limpia(sub, dentro, k):
     if k in pintar:
         col = med; cambia = dentro
         o = out[sub]; o[cambia] = col; out[sub] = o; n[0] += int(cambia.sum()); return
-    if k in FZ and Mi.mean() > 0.2:  # el capó parejo: todo lo que no es blanco, de la pintura
-        col = np.median(im[sub][dentro][Mi], axis=0) if Mi.sum() >= 3 else med; cambia = dentro & ~blanco[sub] & (M[sub] | (mx[sub] < 0.35))
-        o = out[sub]; o[cambia] = col; out[sub] = o; n[0] += int(cambia.sum()); return
-    elif Mi.mean() < 0.6:
-        return
+    # la carrocería (y el casco y los guantes) de un color plano del equipo (Code 0, 22 dic: la matriz traía vetas, puntos y
+    # manchas que no se iban): el triángulo que es casi todo pintura, entero; el del borde, solo su pintura y sus manchas
+    fr = Mi.mean()
+    if fr >= 0.5 or k in ISLA or (k in FZ and fr > 0.2):
+        cambia = dentro
+    elif fr > 0.15:
+        cambia = dentro & (M[sub] | ((mx[sub] < 0.45) & ~blanco[sub] & (mx[sub] > 0.12)))
     else:
-        col = np.median(im[sub][dentro][Mi], axis=0) if Mi.sum() >= 3 else med
-    cambia = dentro & ~blanco[sub] & (~M[sub] | (mx[sub] < col.max() * 0.8))
-    o = out[sub]; o[cambia] = col; out[sub] = o; n[0] += int(cambia.sum())
+        return
+    o = out[sub]; o[cambia] = med; out[sub] = o; n[0] += int(cambia.sum())
 
 
 triangulos(W, H, limpia)

@@ -316,7 +316,7 @@
   // en y = 0. En sus datos (extras de la escena, que el GLTFLoader deja en scene.userData.gp) trae dónde van la cara y la
   // placa del pecho, medidas sobre su superficie: visor { x0, x1, y0, y1, nx, z: profundidad en cada punto, fila por fila
   // de arriba hacia abajo } y pecho { nx, p: puntos x, y, z }, el capó (dónde va el número: { nx, up, p }), su ancho y alto y
-  // dónde empieza y termina (z0, z1: el auto se alargó para que no quede chico al lado del conejo)
+  // dónde empieza y termina (z0, z1: medidos en el modelo, por si se vuelve a alargar con ALARGA en glb.js)
   // una malla que sigue la superficie (de arriba hacia abajo, como las filas de z), un poco por delante (sale)
   function cascara(T, m, sale) {
     var nx = m.nx; var ny = (m.p ? m.p.length / 3 : m.z.length) / nx; var pos = []; var uv = []; var idx = [];
@@ -371,12 +371,12 @@
   var NUMERO = { rojo: 1, celeste: 2, verde: 3, amarillo: 4, morado: 5 }; var numTex = {};
   function numeroKRB(T, n) {
     if (numTex[n] || typeof document === 'undefined') return numTex[n] || null;
-    var S = 256; var cv = document.createElement('canvas'); cv.width = S; cv.height = S; var x = cv.getContext('2d');
+    var S = 512; var cv = document.createElement('canvas'); cv.width = S; cv.height = S; var x = cv.getContext('2d');
     x.clearRect(0, 0, S, S);
     x.fillStyle = '#ffffff'; x.beginPath(); x.arc(S / 2, S / 2, S * 0.47, 0, Math.PI * 2); x.fill();
     x.lineWidth = S * 0.025; x.strokeStyle = 'rgba(0,0,0,0.35)'; x.stroke();
     x.fillStyle = '#0b0b0d'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 ' + Math.round(S * 0.66) + 'px Arial, Helvetica, sans-serif'; x.fillText(String(n), S / 2, S * 0.53);
-    var tx = new T.CanvasTexture(cv); tx.anisotropy = 4; numTex[n] = tx;
+    var tx = new T.CanvasTexture(cv); tx.anisotropy = 8; numTex[n] = tx;
     return tx;
   }
   // baja el GLTFLoader (si falta) y los autos hechos en 3D; listo() se llama una sola vez, aunque falle (a los 12 s, igual)
@@ -420,7 +420,7 @@
     // la cara (ojos y sonrisa cian que brillan como pantalla: sin luz, siempre encendidos) y la placa KRB nítida del pecho
     function capa(geo, tex, nombre) { var c = new T.Mesh(geo, new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); c.name = nombre; c.renderOrder = 2; m.add(c); }
     if (D.visor && !cab) capa(cascara(T, D.visor, 0.004), caraKRB(T), 'cara');
-    if (D.capo && NUMERO[cn]) capa(cascara(T, D.capo, 0.003), numeroKRB(T, NUMERO[cn]), 'numero');
+    if (D.capo && NUMERO[cn]) capa(cascara(T, D.capo, 0.006), numeroKRB(T, NUMERO[cn]), 'numero'); // la malla fina (21 x 21) y un poco más arriba: el círculo liso, sin que el capó lo corte en dientes
     if (D.pecho && !cab) { var tc = new T.Color(COLORES[cn]); var hl = {}; tc.getHSL(hl); tc.setHSL(hl.h, 1, cn === 'amarillo' ? 0.4 : 0.45); capa(cascara(T, D.pecho, 0.0035), pechoKRB(T, '#' + tc.getHexString()), 'pecho'); } // «KRB» del color del equipo (el amarillo, más oscuro para que se lea)
     var piv = new T.Group(); piv.add(m); m.rotation.y = Math.PI / 2; m.scale.setScalar(k); // +Z del modelo pasa a +X
     piv.position.set(0.075, ALTO, 0); a.add(piv);
@@ -459,7 +459,7 @@
   function barniz(T, mt) {
     if (mt.userData.barniz) return mt.userData.barniz;
     if (mt.map) mt.map.encoding = T.LinearEncoding;
-    var nm = new T.MeshPhysicalMaterial({ map: mt.map || null, color: mt.color ? mt.color.clone() : 0xffffff, roughnessMap: mt.roughnessMap || null, roughness: mt.roughnessMap ? 1 : 0.3, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.1 });
+    var nm = new T.MeshPhysicalMaterial({ map: mt.map || null, color: mt.color ? mt.color.clone() : 0xffffff, roughnessMap: mt.roughnessMap || null, roughness: mt.roughnessMap ? 1 : 0.3, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.16, envMapIntensity: 0.9 }); // el barniz un poco menos espejo (Code 0, 22 dic): sin reflejos manchados en la carrocería lisa
     nm.userData.gp = 1; mt.userData.barniz = nm; return nm;
   }
 

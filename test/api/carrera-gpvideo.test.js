@@ -116,7 +116,7 @@ test('Grand Prix: los autos hechos en 3D (GLB)', () => {
     const json = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12)));
     const gp = json.scenes[0].extras.gp;
     assert.ok(gp.visor && gp.pecho && gp.capo, `${n}: dónde van la cara, la placa y el número del capó`);
-    assert.ok(gp.z1 - gp.z0 > 1.1, `${n}: el auto alargado al lado del conejo (Cote, 22 dic: «el auto está un poco chico»)`);
+    assert.ok(Math.abs(gp.z1 - gp.z0 - 1) < 0.02, `${n}: el modelo aprobado sin deformar, de 1 de largo (Cote, 22 dic: la escala la da el carril)`);
     assert.ok(b.length <= 2.5e6, `${n}: 2,5 MB o menos`);
     assert.ok(!(json.extensionsUsed || []).some((e) => /draco|meshopt/i.test(e)), `${n}: sin compresión que pida decodificador`);
   }
@@ -124,14 +124,19 @@ test('Grand Prix: los autos hechos en 3D (GLB)', () => {
   assert.match(a3, /if \(!\(op && op\.procedural\)\) \{ var cn = equipoGLB\(T, color\); if \(cn\) return crearGLB\(T, cn, op\); \}/, 'si no cargó, el de siempre');
   assert.match(a3, /function ruedas\(g, dist\)/); assert.match(a3, /var ALTO = 0\.13;/, 'la goma un poquito levantada sobre las ruedas');
   assert.match(a3, /var tu = turboGrupo\(T, negro, cromo\);/, 'la turbina del público también en el GLB');
-  assert.match(g3, /var AUTO_KG = 2 \/ 4\.27;/, 'auto de 2 m'); assert.match(g3, /AUTO\.ruedas\(c\.cur,/);
+  assert.match(g3, /var GLB_M = \(PLANO && PLANO\.auto && PLANO\.auto\.escalaGLB\) \|\| 2;/, 'una sola escala: la del plano (sin plano, 2 m)'); assert.match(g3, /var AUTO_KG = GLB_M \/ 4\.27;/); assert.match(g3, /AUTO\.ruedas\(c\.cur,/);
   assert.match(ui, /window\.GPAuto3D\.cargarGLB\(window\.THREE, g5\)/);
   // ronda 2 (Cote, 22 dic): el número del capó del 1 al 5, la pintura con barniz, la cabina con el GLB del equipo sin la
   // cabeza del conejo (los ojos a EYE_A) y las mangas del traje con franjas del color del equipo
   assert.match(a3, /var NUMERO = \{ rojo: 1, celeste: 2, verde: 3, amarillo: 4, morado: 5 \};/);
-  assert.match(a3, /clearcoat: 1, clearcoatRoughness: 0\.06/);
+  assert.match(a3, /clearcoat: 1, clearcoatRoughness: 0\.16/);
   assert.match(a3, /function sinCabeza\(T, cn, o, D\)/);
-  assert.match(g3, /c\.userData\.kc = EYE_A \/ \(AUTO_KG \* o\.y\);/);
+  // ronda 3 (Cote por Code 0, 22 dic): sin alargar el modelo (auto y conejo a la misma escala) y los ojos a bordo a la altura
+  // real de los ojos del conejo; el número en un disco fino (512 px); guantes con dedos
+  assert.match(g3, /ojoA = AUTO_KG \* o\.y; esc = ojoA \/ EYE_A;/); assert.match(g3, /c\.userData\.kc = 1;/);
+  assert.match(g3, /cam\.position\.set\(0, \(AUTO \? ojoA : EYE\) \+ noise/);
+  assert.match(a3, /var S = 512;/);
+  assert.match(g3, /TorusGeometry\(q === 0 \|\| q === 3 \? 0\.027 : 0\.029, 0\.0105, 8, 14, 1\.35 \* Math\.PI\)/, 'los dedos del guante');
   assert.match(g3, /wM\.map = manga\(CJ\.casco\);/);
 });
 

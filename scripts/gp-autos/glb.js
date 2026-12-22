@@ -48,7 +48,26 @@ await d.transform(simplify({ simplifier: MeshoptSimplifier, ratio: 38000 / tris0
     const dot = (acc[v] * Nn[v] + acc[v + 1] * Nn[v + 1] + acc[v + 2] * Nn[v + 2]) / L;
     if (dot < 0.3) { for (let k = 0; k < 3; k++) Nn[v + k] = acc[v + k] / L; malas++; }
   }
-  Na.setArray(Nn); console.log('normales arregladas', malas); }
+  // normales suavizadas (Code 0, 22 dic: con el barniz, los bultitos que deja la simplificación se veían como manchas en el
+  // capó y los costados): cada normal se promedia con las de sus vecinos que miran casi igual (los cantos vivos quedan).
+  // SUAVE = cuántas vueltas (0 = nada)
+  const vueltas = +(process.env.SUAVE || 3); const kp = (v) => Math.round(Pn[v] * 4000) + ',' + Math.round(Pn[v + 1] * 4000) + ',' + Math.round(Pn[v + 2] * 4000);
+  const grupo = new Map(); const gid = new Int32Array(Nn.length / 3);
+  for (let v = 0; v < Nn.length; v += 3) { const k = kp(v); if (!grupo.has(k)) grupo.set(k, grupo.size); gid[v / 3] = grupo.get(k); }
+  const vec = Array.from({ length: grupo.size }, () => new Set());
+  for (let t = 0; t < In.length; t += 3) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if (i !== j) vec[gid[In[t + i]]].add(In[t + j]);
+  const miembros = Array.from({ length: grupo.size }, () => []); for (let v = 0; v < gid.length; v++) miembros[gid[v]].push(v);
+  for (let r = 0; r < vueltas; r++) {
+    const N2 = Float32Array.from(Nn);
+    for (let v = 0; v < gid.length; v++) {
+      const a = [Nn[3 * v], Nn[3 * v + 1], Nn[3 * v + 2]]; const s2 = a.slice();
+      for (const w of vec[gid[v]]) { const d = a[0] * Nn[3 * w] + a[1] * Nn[3 * w + 1] + a[2] * Nn[3 * w + 2]; if (d > 0.8) for (let k = 0; k < 3; k++) s2[k] += Nn[3 * w + k]; }
+      for (const w of miembros[gid[v]]) { if (w === v) continue; const d = a[0] * Nn[3 * w] + a[1] * Nn[3 * w + 1] + a[2] * Nn[3 * w + 2]; if (d > 0.8) for (let k = 0; k < 3; k++) s2[k] += Nn[3 * w + k]; }
+      const L = Math.hypot(s2[0], s2[1], s2[2]) || 1; for (let k = 0; k < 3; k++) N2[3 * v + k] = s2[k] / L;
+    }
+    Nn.set(N2);
+  }
+  Na.setArray(Nn); console.log('normales arregladas', malas, 'suavizadas', vueltas); }
 // normalizar: de frente a +Z, 1 de largo (z), centrado en x y z, la goma abajo en y = 0
 const P = prim.getAttribute('POSITION').getArray(); const mn = [9, 9, 9], mx = [-9, -9, -9];
 for (let i = 0; i < P.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], P[i + k]); mx[k] = Math.max(mx[k], P[i + k]); }
@@ -76,16 +95,17 @@ for (const t of d.getRoot().listTextures().sort((a, b) => (a === colT ? -1 : b =
       // el pecho del conejo, bajo el visor (VISOR_Y0: su borde de abajo, medido con medir.js): ahí quedaban restos del logo borroso
       if (vy0 != null && Math.abs(c[0]) < 0.115 && c[1] > vy0 - 0.2 && c[1] < vy0 - 0.015 && c[2] < 0.09 && nz > 0.2 * Math.hypot(nx, ny, nz)) pe.push(t / 3);
     }
-    fs.writeFileSync(path.join(tmp, 'm.json'), JSON.stringify({ uv, i: Array.from(Ix), f, pe }));
+    fs.writeFileSync(path.join(tmp, 'm.json'), JSON.stringify({ uv, i: Array.from(Ix), f, pe, q: Array.from(Q, (x) => +x.toFixed(5)) }));
     execFileSync('python3', [path.join(__dirname, 'limpia.py'), path.join(tmp, 'a.png'), path.join(tmp, 'm.json'), path.join(tmp, 'b.png'), String(matiz), String(z)], { stdio: 'inherit' });
     src = fs.readFileSync(path.join(tmp, 'b.png')); mrNueva = fs.readFileSync(path.join(tmp, 'b-mr.png')); fs.rmSync(tmp, { recursive: true });
   }
   if (t === mrT && mrNueva) src = mrNueva;
   const im = await sharp(src).resize(z, z).webp({ quality: +(t === mrT ? process.env.QMR || process.env.Q || 85 : process.env.Q || 85) }).toBuffer(); t.setImage(im);
 }
-// el auto más grande al lado del conejo (Cote, 22 dic: «el auto está un poco chico versus el porte del conejo»): se alargan la
-// trompa y la cola y se ensancha la carrocería, sin tocar al conejo (que queda del mismo tamaño). ALARGA = trompa,cola,ancho
-const [EF, ER, SX] = (process.env.ALARGA || '0.1,0.08,1.36').split(',').map(Number);
+// ALARGA = trompa,cola,ancho: alarga la trompa y la cola y ensancha la carrocería sin tocar al conejo. Desde el 22 dic va
+// apagado ('0,0,1'): Cote decidió que el auto no se deforma; el auto y el conejo se agrandan juntos, en proporción, hasta que el
+// ancho calza con el carril (la escala la pone el plano maestro, GP_PLANO.auto.escalaGLB, en gp3d.js). Antes: '0.1,0.08,1.36'
+const [EF, ER, SX] = (process.env.ALARGA || '0,0,1').split(',').map(Number);
 const ZF = 0.24, ZB = -0.26, XA = 0.2;
 const P2 = prim.getAttribute('POSITION').getArray();
 for (let i = 0; i < P2.length; i += 3) {
@@ -99,7 +119,7 @@ for (let i = 0; i < P2.length; i += 3) {
 prim.getAttribute('POSITION').setArray(P2);
 { const mn2 = [9, 9, 9], mx2 = [-9, -9, -9]; for (let i = 0; i < P2.length; i += 3) for (let k = 0; k < 3; k++) { mn2[k] = Math.min(mn2[k], P2[i + k]); mx2[k] = Math.max(mx2[k], P2[i + k]); }
   console.log('alargado: largo', (mx2[2] - mn2[2]).toFixed(3), 'de', mn2[2].toFixed(3), 'a', mx2[2].toFixed(3), 'ancho', (mx2[0] - mn2[0]).toFixed(3)); }
-await d.transform(prune(), dedup(), quantize());
+await d.transform(prune(), dedup(), quantize({ quantizeNormal: 8 })); // normales en 1 byte (ya vienen suavizadas): ~4 bytes menos por vértice
 await io.write(out, d);
 console.log('tris', prim.getIndices().getCount() / 3);
 })();

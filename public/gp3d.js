@@ -380,8 +380,16 @@
     // con el mismo color. En el propio, el piloto (casco y hombros) y el parabrisas no se ven desde la cabina (solo con la
     // cámara de atrás): desde adentro se ve el borde redondeado de goma negra y el capot del color del equipo.
     var AUTO = window.GPAuto3D || null; var AUTO_K = 0.6;
-    // los autos hechos en 3D (GLB) a escala real (Cote, 22 dic: «auto de unos 2 m, conejo de unos 1,5 m con orejas»): 4,27 del modelo = 2 m
-    var AUTO_KG = 2 / 4.27;
+    // los autos hechos en 3D (GLB): una sola escala para el auto y el conejo, sin deformar el modelo aprobado (Cote, 22 dic: el
+    // ancho del auto lo marca el carril y el auto se agranda en proporción hasta calzar). GLB_M = metros por unidad del GLB (el
+    // modelo mide 1 de largo); la pone el plano maestro (GP_PLANO.auto.escalaGLB) y, sin plano, 2 m (el auto de antes). Dentro de
+    // crear(), 4,27 del modelo = 1 unidad del GLB
+    var PLANO = window.GP_PLANO || null;
+    var GLB_M = (PLANO && PLANO.auto && PLANO.auto.escalaGLB) || 2;
+    var AUTO_KG = GLB_M / 4.27;
+    // a bordo: los ojos van a la altura real de los ojos del conejo con esa escala (ojoA, se mide en cabina()); esc = cuánto
+    // más grande o chica queda la cabina que la de EYE_A (el volante, las manos y los brazos se escalan igual)
+    var ojoA = EYE_A; var esc = 1;
     var hsl0 = {}; function pura(c) { c.getHSL(hsl0); return hsl0.s > 0.35 && hsl0.l > 0.15 && hsl0.l < 0.85; } // un color de equipo (no negro, gris ni blanco)
     function enPiloto(o) { for (var p = o.parent; p; p = p.parent) if (p.name === 'piloto') return true; return false; } // el conejo (o una pieza de su grupo)
     // Los autos hechos en 3D (GLB, Cote, 22 dic: los cinco de la matriz, cada uno con su conejo del color del equipo), a 2 m. El
@@ -394,13 +402,15 @@
       else g.add(modelo(col, gl, 1));
       return g;
     }
-    // la cabina con el GLB del equipo (Cote, 22 dic): el mismo auto sin la cabeza del conejo, agrandado lo justo para que la
-    // cámara (EYE_A) quede en el casco, a la altura de los ojos, y corrido para que quede en la nuca: desde ahí se ven el capó y
-    // la goma delante del volante (desde los ojos mismos, el capó queda bajo la vista). Los rivales siguen a 2 m
+    // la cabina con el GLB del equipo (Cote, 22 dic): el mismo auto sin la cabeza del conejo, a la misma escala que los demás.
+    // La cámara va a la altura real de los ojos del conejo (ojoA) y corrida hacia la nuca: desde ahí se ven el capó y la goma
+    // delante del volante (desde los ojos mismos, el capó queda bajo la vista)
     function cabina(col) {
       var c = AUTO.crear(T, col, { cabina: true }); var o = c.userData.ojo; if (!o) return c;
-      c.userData.kc = EYE_A / (AUTO_KG * o.y); c.userData.dz = 0.22 + (o.x - 0.6) * AUTO_KG * c.userData.kc; return c;
+      ojoA = AUTO_KG * o.y; esc = ojoA / EYE_A;
+      c.userData.kc = 1; c.userData.dz = 0.22 * esc + (o.x - 0.6) * AUTO_KG; return c;
     }
+    function escalaCabina(h) { h.rig.position.set(0, ojoA - (EYE_A - VOL_Y) * esc, VOL_Z * esc); h.rig.scale.setScalar(esc); } // el volante y las manos, con la cabina
     // capa: 0 = rival (se ve en todas las cámaras); 1 = el propio de siempre; 4 = el propio, solo en la cabina; 3 = solo atrás
     function modelo(col, op, capa) {
       var m = op && op.isObject3D ? op : AUTO.crear(T, col, op); m.rotation.y = Math.PI / 2; m.userData.k = m.userData.glb ? AUTO_KG * (m.userData.kc || 1) : AUTO_K; m.scale.setScalar(m.userData.k); if (m.userData.dz) m.position.z = m.userData.dz; var conv = [];
@@ -431,6 +441,7 @@
       if (car.col === col) return;
       if (car.cur) car.g.remove(car.cur);
       var mm = car.pool[col] || (car.pool[col] = autoModel(col, car.own)); car.g.add(mm); car.cur = mm; car.col = col;
+      if (car.hands && car.own) { var cb = mm.children[0]; if (cb && cb.userData.kc && cb.userData.ojo) { ojoA = AUTO_KG * cb.userData.ojo.y; esc = ojoA / EYE_A; } else { ojoA = EYE_A; esc = 1; } escalaCabina(car.hands); } // los ojos del conejo de este equipo
       if (car.hands) { car.hands.gM.color.set(col); car.hands.gM.emissive.set(col); car.hands.wM.map = manga(col); car.hands.wM.emissiveMap = car.hands.wM.map; car.hands.wM.needsUpdate = true; } // cada conejo del color de su equipo (Cote, 22 dic): los guantes en la cabina
     }
     // El volante y las manos del conejo, en la cabina (Cote, 21 dic): guantes rojos de robot y brazos blancos, como el conejo
@@ -461,7 +472,10 @@
       var gl = []; var arms = [];
       [-1, 1].forEach(function (sd) {
         var a = sd > 0 ? 0.42 : Math.PI - 0.42; var hg = new T.Group(); hg.position.set(VOL_R * Math.cos(a), VOL_R * Math.sin(a), 0); hg.rotation.z = a - (sd > 0 ? 0 : Math.PI); vol.add(hg);
-        var fist = mesh(new T.SphereGeometry(0.038, 18, 12), gM, hg); fist.scale.set(0.95, 1.25, 1.05); // el puño, tomado del volante
+        // el guante tomado del volante (Cote por Code 0, 22 dic: que se lea como guante con dedos, no como bola): el dorso del
+        // lado del piloto y cuatro dedos que rodean el aro, cada uno un arco alrededor del tubo del volante
+        var dorso = mesh(new T.SphereGeometry(0.03, 18, 12), gM, hg); dorso.scale.set(1.15, 1.35, 0.7); dorso.position.set(0, 0, 0.024);
+        [-0.027, -0.009, 0.009, 0.027].forEach(function (y, q) { var de = mesh(new T.TorusGeometry(q === 0 || q === 3 ? 0.027 : 0.029, 0.0105, 8, 14, 1.35 * Math.PI).rotateX(Math.PI / 2), gM, hg); de.position.y = y; });
         var th = mesh(new T.CapsuleGeometry(0.014, 0.035, 4, 8), gM, hg); th.position.set(-sd * 0.012, 0.016, 0.038); th.rotation.set(0.4, 0, sd * 0.9); // el pulgar
         var cuff = mesh(new T.CylinderGeometry(0.033, 0.029, 0.035, 16).rotateX(Math.PI / 2), gM, hg); cuff.position.set(0, -0.012, 0.055); // el puño del guante
         var wr = new T.Object3D(); wr.position.set(0, -0.012, 0.075); hg.add(wr); gl.push(wr);
@@ -474,8 +488,8 @@
       var h = car.hands; h.rig.updateMatrix(); h.vol.updateMatrix();
       h.arms.forEach(function (ar, q) {
         var w = h.gl[q]; w.updateMatrix(); w.parent.updateMatrix(); vA.set(0, 0, 0).applyMatrix4(w.matrix).applyMatrix4(w.parent.matrix).applyMatrix4(h.vol.matrix).applyMatrix4(h.rig.matrix);
-        vB.set(ar.sd * 0.3, EYE_A - 0.5, 0.02); ar.m.position.copy(vB); vA.sub(vB); var L0 = vA.length();
-        ar.m.quaternion.setFromUnitVectors(vY, vA.multiplyScalar(1 / L0)); ar.m.scale.set(1, L0, 1);
+        vB.set(ar.sd * 0.3 * esc, ojoA - 0.5 * esc, 0.02 * esc); ar.m.position.copy(vB); vA.sub(vB); var L0 = vA.length();
+        ar.m.quaternion.setFromUnitVectors(vY, vA.multiplyScalar(1 / L0)); ar.m.scale.set(esc, L0, esc);
       });
       void mI;
     }
@@ -549,7 +563,7 @@
         if (S.cam === 'atras') { // la cámara de atrás (la del que ataca, en la pantalla grande)
           cam.fov = 50; cam.position.set(0, 1.9 + noise, 6.2 + kick * 0.3); cam.rotation.set(-7 * D2R, 2 * D2R * kk, -0.5 * bank);
         } else {
-          cam.fov = 52; cam.position.set(0, (AUTO ? EYE_A : EYE) + noise, (AUTO ? 0.22 : 0.1) - dyn.fwd + kick * 0.05); // con el autito aprobado, los ojos en el casco del piloto
+          cam.fov = 52; cam.position.set(0, (AUTO ? ojoA : EYE) + noise, (AUTO ? 0.22 * esc : 0.1) - dyn.fwd + kick * 0.05); // con el autito aprobado, los ojos en el casco del piloto
           cam.rotation.set(-1 * D2R + 0.2 * D2R * Math.sin(2 * Math.PI * 1.5 * ts) + dyn.pitch + kick * 0.6 * D2R, 4 * D2R * kk, -(0.3 * bank + 1 * D2R * kk));
         }
         cam.updateProjectionMatrix();
