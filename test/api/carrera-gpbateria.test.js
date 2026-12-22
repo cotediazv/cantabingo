@@ -110,9 +110,13 @@ test('Grand Prix: ranking de baterías al final de la carrera (1.º +200, 2.º +
     assert.equal(bats.filter((x) => x.pts).length, 2, 'solo los dos primeros suman');
     const ord = s.last.order; const pa = ord.findIndex((o) => o.horse === A);
     const w = s.teams ? Object.entries(s.teams).find(([, h]) => h === A) : null; assert.ok(w, 'el equipo de cada persona');
-    const wal = (await srv.ok('GET', `/api/carrera?token=${team[A][0].token}`)).me;
-    assert.equal(wal.won, (s.last.row[pa] || 0) + 200, 'los +200 se suman al marcador de cada persona del equipo');
+    let wal = (await srv.ok('GET', `/api/carrera?token=${team[A][0].token}`)).me;
+    assert.equal(wal.won, s.last.row[pa] || 0, 'con el podio todavía no se suma el bono de baterías (consejo, 21 dic: el público no lo adelanta)');
+    assert.equal(wal.batBono, 0);
     const s2 = await host('baterias'); assert.equal(s2.rstep, 'baterias', 'el animador pasa al ranking de baterías');
+    wal = (await srv.ok('GET', `/api/carrera?token=${team[A][0].token}`)).me;
+    assert.equal(wal.won, (s.last.row[pa] || 0) + 200, 'con el ranking, los +200 se suman al marcador de cada persona del equipo');
+    assert.equal(wal.batBono, 200);
     for (const c of conns) await c.close();
   } finally { await srv.stop(); }
 });

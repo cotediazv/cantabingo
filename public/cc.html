@@ -883,7 +883,7 @@ views.carrera = function () {
     if (st && st.rstep && st.last && (st.phase === 'result' || st.reveal === 'podio')) {
       if (st.rstep === 'podio') gp += btn('🔋 Mostrar el ranking de baterías', 'crAct', d('x', 'baterias'), 'big primary paso');
     }
-    if (st && st.last && (st.phase === 'result' || st.phase === 'done')) gp += btn('🍾 Champán: fuegos artificiales, serpentinas y chaya', 'crAct', d('x', 'fuegos'), 'big'); // también en el modo clásico (Cote por Duet, 20 dic)
+    if (st && st.last && (st.phase === 'result' || st.phase === 'done') && !(st.cfg && st.cfg.modo === 'gp' && !st.last.final)) gp += btn('🍾 Champán: fuegos artificiales, serpentinas y chaya', 'crAct', d('x', 'fuegos'), 'big'); // también en el modo clásico (Cote por Duet, 20 dic)
     // Grand Prix: el aviso de volante apagado antes de largar (Code 0 por Cote, 20 dic), también aquí
     if (st && st.cfg && st.cfg.modo === 'gp' && st.phase === 'bets') {
       var PASO = { activa: 'falta tocar «Toca aquí»', dale: 'falta tocar «Permitir»', nopermiso: 'tocó «No permitir»: que cierre la pestaña y vuelva a escanear el QR', rota: 'falta la pantalla completa', volver: 'salió de la pantalla completa' };

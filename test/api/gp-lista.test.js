@@ -319,7 +319,7 @@ test('Punto 13: al terminar, primero los lugares (1.º al 4.º y el 5.º elimina
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(ui, /const gpStep = \(l, pos, horse\) => \(l\.out === horse \? l\.order\.length - 1 : pos - 1\);/, 'los lugares en orden y el eliminado al final');
   assert.match(ui, /const gpPtsD = \(l, pos\) => l\.order\.length \+/, 'los puntajes, después de todos los lugares');
-  assert.match(ui, /pos <= 3 \?/, 'solo los puntajes del podio');
+  assert.match(ui, /const gpPts = \(l, pos, o\) => \(l\.out !== o\.horse \?/, 'los puntajes de todos (también «0 puntos» del 4.º), menos el eliminado (consejo, 21 dic)');
 });
 
 // ---------- Puntos 9 y 10 (Code 0 por Cote, 20 dic: «te da medio segundo para poder aceptar el permiso») ----------
@@ -506,13 +506,13 @@ test('A bordo, dentro del video del piloto (consejo, 21 dic)', () => {
   assert.match(ui, /if \(VQ > 2 && gpVid\.nc >= 10 && gpVid\.cost > 28\) gpVidQ\(2\); if \(gp3dPerf\.lite && VQ !== 1\) gpVidQ\(1\);/, 'baja a 1280 x 720 y, liviano, a 640 x 360');
   assert.match(ui, /tmo = setTimeout\(run, Math\.max\(0, next - t\)\); raf = requestAnimationFrame\(rf\);/, 'requestAnimationFrame con respaldo de setTimeout');
   assert.doesNotMatch(ui, /setTimeout\((frame|gpVidLoop), 1000 \/ 30 - 2\)/, 'sin el setTimeout de antes');
-  assert.match(ui, /if \(S\.dk > 0\.1 && adv && S\.v \* \(S\.k \|\| 1\) \* GP_KMH > 60\)/, 'aspirado solo andando sobre 60 km/h');
+  assert.match(ui, /if \(S\.dk > 0\.1 && S\.v \* \(S\.k \|\| 1\) \* GP_KMH > 60\) rows\.push\(\['REBUFO/, 'el rebufo, escrito arriba y solo sobre 60 km/h (sin líneas de viento; consejo, 21 dic)');
   assert.doesNotMatch(ui, /gp3dEng\.left, W \* 0\.02/, 'sin los espejos de los costados');
   assert.match(ui, /const mw = W \* 0\.25; const mh = mw \/ 5;/, 'el espejo del medio al 25 %');
   assert.doesNotMatch(ui, /const gp = S\.gaps;/, 'una sola indicación de diferencias');
   assert.doesNotMatch(ui, /x\.fillText\('45°'/, 'sin la barra de inclinación');
   assert.match(ui, /'SALIDA EN FALSO · 1 s'/); assert.match(ui, /'Espera el ¡YA!'/); assert.doesNotMatch(ui, /'acuéstalo'/);
-  assert.match(ui, /S\.luces = ms3 > 0 \? Math\.max\(0, 5 - Math\.floor\(\(ms3 - 1\) \/ 1000\)\) : 0;/, 'las luces, una por segundo');
+  assert.match(ui, /S\.luces = gpLucesN\(ms3\);/, 'las luces: la misma cuenta que la tele y el GC (consejo, 21 dic)');
   assert.match(g3, /setLuces\(S\.luces\)/); assert.match(g3, /if \(!S\.sinLados\)/);
   assert.match(ui, /if \(on1 && !\(st\.clas && !st\.clas\.done\)\) gp3dLoad\(\);/, 'la vista 3D se precarga');
   assert.match(ui, /'¡CAMPEÓN!' : '¡GANASTE!'/); assert.match(ui, /'Ya puedes salir de la pantalla completa'/); assert.match(ui, /'¡Gracias por correr!'/);
@@ -605,7 +605,7 @@ test('Grand Prix como las imágenes aprobadas: sin reflejo debajo, focos afilado
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
   assert.match(ui, /if \(o\.glow > 0\.05 && !sp\.gp\)/, 'sin el brillo dorado debajo del auto del Grand Prix');
-  assert.match(css.slice(-1500), /\.gp-pole \.gp-pole-car, #crg \.gpf-c \.gp-gcar, \.gp-tcar, \.gp-yo-car, \.gp-yo-car\[src\] \{ filter: none; \}/, 'sin sombra bajo las imágenes de los autos');
+  assert.match(css, /\.gp-pole \.gp-pole-car, #crg \.gpf-c \.gp-gcar, \.gp-tcar, \.gp-yo-car, \.gp-yo-car\[src\] \{ filter: none; \}/, 'sin sombra bajo las imágenes de los autos');
   assert.ok(!/ctx\.ellipse\(0, 0, w \* 0\.62, h \* 0\.16/.test(ui), 'gpCarBack sin sombra');
   assert.match(a3, /function almendra\(T, L, W, h\)/, 'los focos afilados');
   assert.match(a3, /tu\.name = 'turbo';/, 'la turbina atrás, bajo el alerón');
