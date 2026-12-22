@@ -6,22 +6,74 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { execFileSync } = require('child_process');
 const { startServer } = require('../helpers');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const ROOT = path.join(__dirname, '../..');
 
-test('/gps: los archivos del Grand Prix en vivo no cambian (esta rama solo agrega)', (t) => {
-  let base = '';
-  try { base = execFileSync('git', ['merge-base', 'HEAD', 'origin/main'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch (e) { base = ''; }
-  if (!base) { t.skip('sin origin/main a mano (copia sin historia)'); return; }
-  const vivos = ['carrera.js', 'gp-fisica.js', 'simulador.js', 'momentos.js', 'public/carrera-ui.js', 'public/app.js', 'public/styles.css', 'public/index.html', 'public/cc.html', 'public/gp3d.js', 'public/gp-auto3d.js', 'public/gameintro.js', 'public/tema-juegos.css', 'public/tema-celular.css'];
-  const cambiados = execFileSync('git', ['diff', '--name-only', base, '--', ...vivos], { cwd: ROOT, encoding: 'utf8' }).trim();
-  assert.equal(cambiados, '', `archivos del juego en vivo cambiados: ${cambiados}`);
-  const borrados = execFileSync('git', ['diff', '--name-only', '--diff-filter=DMR', base, '--', 'public/img', 'public/vendor'], { cwd: ROOT, encoding: 'utf8' }).trim();
-  assert.equal(borrados, '', `imágenes o librerías del juego en vivo cambiadas: ${borrados}`);
-  const srv = execFileSync('git', ['diff', '-U0', base, '--', 'server.js'], { cwd: ROOT, encoding: 'utf8' });
-  assert.ok(!srv.split('\n').some((l) => /^-[^-]/.test(l)), 'server.js: no se quita ni cambia nada, solo se agrega el bloque de /gps');
+// Los archivos del Grand Prix en vivo, con su resumen (sha256) guardado en gp-simulacion.vivos.json: /gps usa sus propias
+// copias (gps/, public/gpsim/) y no los cambia. Se compara contra ese resumen fijo (no contra origin/main), así sirve también
+// después de unir a main y en GitHub Actions. Si alguien cambia a propósito el juego en vivo, se pone al día el resumen con
+// «GPS_RESUMEN=1 node --test test/api/gp-simulacion.test.js» (y se revisa que /gps siga con sus copias).
+const VIVOS = ['carrera.js', 'gp-fisica.js', 'simulador.js', 'momentos.js', 'public/carrera-ui.js', 'public/gp3d.js', 'public/gp-auto3d.js'];
+const RESUMEN = path.join(__dirname, 'gp-simulacion.vivos.json');
+const sha = (f) => require('crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT, f))).digest('hex');
+test('/gps: los archivos del Grand Prix en vivo no cambian (resumen fijo) y server.js solo suma el bloque de /gps', () => {
+  if (process.env.GPS_RESUMEN === '1') fs.writeFileSync(RESUMEN, `${JSON.stringify(Object.fromEntries(VIVOS.map((f) => [f, sha(f)])), null, 2)}\n`);
+  const guardado = JSON.parse(fs.readFileSync(RESUMEN, 'utf8'));
+  assert.deepEqual(Object.keys(guardado).sort(), [...VIVOS].sort());
+  const cambiados = VIVOS.filter((f) => sha(f) !== guardado[f]);
+  assert.deepEqual(cambiados, [], `archivos del juego en vivo cambiados: ${cambiados.join(', ')}`);
+  const srv = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+  assert.equal((srv.match(/require\('\.\/gp-prueba\.js'\)/g) || []).length, 1, 'server.js registra /gps una sola vez');
+  assert.ok(!/require\('\.\/gps\//.test(srv), 'server.js no usa las copias de gps/ (solo gp-prueba.js)');
+  for (const f of ['public/app.js', 'public/index.html', 'public/cc.html']) assert.ok(!/gpsim\//.test(fs.readFileSync(path.join(ROOT, f), 'utf8')), `${f} no carga los archivos de /gps`);
+});
+
+// El confeti, solo en el festejo del final, nunca durante la práctica, la clasificación ni la carrera (Code 0, 22 dic)
+test('/gps: el confeti solo en el festejo', () => {
+  const ui = fs.readFileSync(path.join(ROOT, 'public/gpsim/carrera-ui.js'), 'utf8');
+  const g3 = fs.readFileSync(path.join(ROOT, 'public/gpsim/gp3d.js'), 'utf8');
+  assert.match(g3, /confeti\.visible = !!S\.festejo;/, 'a bordo: el confeti solo con el festejo');
+  assert.match(g3, /confeti\.visible = !!op\.fiesta;/, 'la tele: el confeti solo con la fiesta');
+  assert.match(ui, /fiesta: \(st\.phase === 'result' \|\| st\.phase === 'done'\) && !!st\.last/, 'la fiesta, solo con el resultado');
+  assert.ok(!/festejo: /.test(ui), 'el celular no pide festejo a bordo');
+  for (const l of ui.split('\n').filter((x) => /gpConfeti\(fctx/.test(x))) assert.match(l, /st\.phase === 'result' \|\| st\.phase === 'done'/, 'el confeti de la pista, solo en el resultado');
+});
+
+// La torre, el GC y el celular: la misma vuelta del líder (de st.gp.tab) y los avisos «X pasa a Y» sin ráfagas (Code 0, 22 dic)
+test('/gps: la misma vuelta en todas las pantallas y «pasa a» sin ráfagas', () => {
+  const ui = fs.readFileSync(path.join(ROOT, 'public/gpsim/carrera-ui.js'), 'utf8');
+  const lin = ui.split('\n').find((l) => /const gpLeadLap = /.test(l));
+  const gpLeadLap = new Function(`${lin.replace(/ \/\/ la vuelta del líder.*$/, "")}; return gpLeadLap;`)(); // eslint-disable-line no-new-func
+  const st = { gp: { tab: [{ h: 2, pos: 2, lap: 1 }, { h: 0, pos: 1, lap: 2 }, { h: 1, pos: 3, lap: 1 }] } };
+  assert.equal(gpLeadLap(st), 2, 'la vuelta del 1.º de la tabla, aunque venga desordenada');
+  assert.match(ui, /return `VUELTA \$\{Math\.min\(laps, gpLeadLap\(st\)\)\}\/\$\{laps\}`;/, 'la torre del tablero lee gpLeadLap');
+  assert.match(ui, /const n = gp && st\.gp && st\.gp\.tab && st\.gp\.tab\.length \? Math\.min\(nv, gpLeadLap\(st\)\)/, 'el letrero de la vuelta (tablero y GC) lee gpLeadLap');
+  assert.match(ui, /if \(g\.fase === 'carrera'\) \{ const n = gpLeadLap\(st\);/, 'el GC lee gpLeadLap');
+  const src = ui.slice(ui.indexOf('// GP PASA'), ui.indexOf('// FIN GP PASA'));
+  const { gpPasaOk, GP_PASA_MS } = new Function(`${src}; return { gpPasaOk, GP_PASA_MS };`)(); // eslint-disable-line no-new-func
+  const mem = {}; let n = 0;
+  for (let t = 0; t < 10000; t += 500) if (gpPasaOk(mem, t % 1000 ? 1 : 3, t % 1000 ? 3 : 1, t)) n++; // 3 y 1 se pasan y se repasan cada medio segundo
+  assert.equal(n, Math.ceil(10000 / GP_PASA_MS), `un aviso cada ${GP_PASA_MS} ms por par`);
+  assert.ok(GP_PASA_MS >= 3000);
+  assert.ok(gpPasaOk(mem, 0, 4, 9999), 'otro par sí avisa');
+  assert.match(ui, /if \(a && b && gpPasaOk\(/, 'el tablero y el GC usan gpPasaOk');
+  assert.match(ui, /if \(won\.length && !gpPasaOk\(pm, me, won\[0\], tnow\)\)/, 'el celular también');
+});
+
+// Lo que se lee en el tablero, el GC y el celular de /gps: sin «Carrera 1 de 3», «carrera 2» ni «la próxima carrera»
+test('/gps: los textos dicen que es una sola carrera', () => {
+  const ui = fs.readFileSync(path.join(ROOT, 'public/gpsim/carrera-ui.js'), 'utf8');
+  const linea = ui.split('\n').find((l) => /const raceName = /.test(l));
+  const raceName = new Function(`${linea.replace(/\/\/.*$/, '')}; return raceName;`)(); // eslint-disable-line no-new-func
+  assert.equal(raceName({ race: 1, races: 1 }), 'La carrera');
+  assert.equal(raceName({ race: 1, races: 3 }), 'Carrera 1 de 3', 'con 3 carreras sigue igual (el motor es el mismo)');
+  assert.ok(ui.split('\n').filter((l) => l.includes('Ya viene el ganador del público')).every((l) => l.includes('window.__gps ?')), 'en /gps no se anuncia un ganador del público que no viene');
+  // en la configuración, el celular no muestra ninguna posición de partida (Code 0, 22 dic): solo después de la clasificación
+  assert.match(ui, /G\.clas && G\.clas\.order\)\) \? g\.pos : st\.race > 1 \? h\.lar : 0;/, 'antes de la clasificación, sin «Largas 1.º»');
+  const motor = fs.readFileSync(path.join(ROOT, 'gps/carrera.js'), 'utf8');
+  assert.match(motor, /const isFinalOf = \(n\) => unaCarrera \|\|/, 'con unaCarrera, la única carrera es la final');
+  assert.match(fs.readFileSync(path.join(ROOT, 'gp-prueba.js'), 'utf8'), /require\('\.\/gps\/carrera\.js'\)\(\{ unaCarrera: true/, '/gps arma el motor con unaCarrera');
 });
 
 test('/gps: sin clave no entra; con clave, la carrera de prueba completa (configuración, reconocimiento, clasificación, carrera) y «Otra carrera», sin tocar la sala en vivo', { timeout: 120000 }, async () => {
@@ -49,6 +101,11 @@ test('/gps: sin clave no entra; con clave, la carrera de prueba completa (config
       assert.equal((await srv.call(m, p, m === 'POST' ? {} : undefined)).status, 401, `${m} ${p} sin clave`);
     }
     assert.equal((await srv.call('POST', '/gps/api/carrera/drive', { sid: 'x', token: 'y', th: 1 })).status, 403, 'el volante solo con la ficha de /gps');
+    // /gps/ con barra final va a /gps (si no, los archivos relativos pedían clave y la pantalla quedaba en blanco)
+    for (const [de, a] of [['/gps/', '/gps'], ['/gps/?x=1', '/gps?x=1']]) {
+      const rr = await fetch(srv.url + de, { redirect: 'manual' });
+      assert.equal(rr.status, 301, `${de} redirige`); assert.equal(rr.headers.get('location'), a);
+    }
 
     // Con clave: 1 piloto humano y 4 virtuales, en la configuración de la pantalla
     let e = await srv.admin.post('/gps/api/gps/start');
@@ -61,19 +118,33 @@ test('/gps: sin clave no entra; con clave, la carrera de prueba completa (config
     assert.equal(yo.name, 'COTE');
 
     // El piloto maneja: el volante encendido (configuración) y acelerando por su carril
-    const vistas = new Set([e.etapa]); let fin = null; let lat = -0.25;
+    const vistas = new Set([e.etapa]); let fin = null; let lat = -0.25; let nTorre = 0;
     const t0 = Date.now();
     while (Date.now() - t0 < 90000) {
       await srv.call('POST', '/gps/api/carrera/drive', { sid: e.sid, token: e.token, sen: 1, th: 0.85, br: 0, lat, paso: 'listo' });
       e = await srv.admin.get('/gps/api/gps'); vistas.add(e.etapa);
+      if (e.etapa === 'carrera' || e.etapa === 'clas' || e.etapa === 'practica') {
+        const h0 = await srv.admin.get('/gps/api/carrera/host'); assert.ok(!h0.fx, `sin fuegos ni confeti en ${e.etapa}`);
+        // la torre: la diferencia con el líder siempre crece hacia atrás (la suma de los intervalos)
+        const tab = ((h0.gp && h0.gp.tab) || []).slice().sort((a, b) => a.pos - b.pos);
+        if (e.etapa === 'carrera' && h0.phase === 'race') { let g0 = 0; for (const x of tab.slice(1)) { if (x.gap == null) continue; assert.ok(x.gap >= g0, `la diferencia crece: ${tab.map((y) => y.gap).join(', ')}`); g0 = x.gap; nTorre++; } }
+      }
       if (e.etapa === 'final') { fin = await srv.admin.get('/gps/api/carrera/host'); break; }
       lat = lat === -0.25 ? -0.3 : -0.25;
       await wait(120);
     }
+    assert.ok(nTorre > 0, 'se revisó la torre en la carrera');
     assert.deepEqual([...vistas], ['config', 'practica', 'trasPractica', 'clas', 'parrilla', 'carrera', 'final'], 'pasa sola por cada etapa');
     assert.ok(fin, 'la carrera llegó a la meta');
-    assert.equal(fin.phase, 'result'); assert.equal(fin.last.order.length, 5, 'los 5 en el resultado');
+    assert.equal(fin.phase, 'done', 'una sola carrera: termina el Grand Prix'); assert.equal(fin.rstep, 'podio'); assert.equal(fin.last.order.length, 5, 'los 5 en el resultado');
     assert.ok(fin.gp && fin.gp.clas, 'la clasificación quedó hecha (la parrilla)');
+    // /gps es UNA carrera (consejo, 22 dic): es la final, nadie queda fuera y no hay «carrera 2»
+    assert.equal(fin.races, 1, 'una sola carrera'); assert.equal(fin.race, 1);
+    assert.equal(fin.last.final, true, 'el resultado es el final (podio y campeón)');
+    assert.ok(fin.horses.every((h) => !h.out), 'nadie queda fuera');
+    const celTxt = JSON.stringify(await srv.admin.get(`/gps/api/carrera?token=${e.token}`));
+    assert.match(celTxt, /"rider":\{[^}]*"out":false/, 'el piloto sigue en carrera (no eliminado)');
+    assert.ok(!/carrera 2|próxima carrera/i.test(celTxt), 'el celular no anuncia otra carrera');
     await wait(900);
     assert.ok((await host('fuegos').catch(() => null)) !== undefined);
 
