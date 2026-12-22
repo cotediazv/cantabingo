@@ -140,3 +140,12 @@ body.gps-podon #cr .cr-ft .cr-qr.gps-qrt .qr { width: 19.5vh; }
 #cr .gpr.gps-pod .gpr-st i, body.gps-podon #cr .gpr.gps-pod .gpr-st i { align-items: center; padding: 0; line-height: 1; overflow: visible; }
 body.gps-podon #cr .gpr.gps-pod .gpr-st i { font-size: 3.4vh; }
 body.gps-podon #cr .gpr.gps-pod .gpr-st.p1 i { height: 8.6vh; } body.gps-podon #cr .gpr.gps-pod .gpr-st.p2 i { height: 6.6vh; } body.gps-podon #cr .gpr.gps-pod .gpr-st.p3 i { height: 5.4vh; }
+/* /gps: «🔁 VOLVER A JUGAR» en la pantalla del podio (Cote, 22 dic: «Que uno pueda volver a jugar el juego»): grande, verde
+   (el verde del botón «paso»; sin la clase paso, que en los paneles lo fija arriba y taparía la barra) y abajo, sobre todo lo
+   demás, también con la página a pantalla completa; debajo, chico, «Desde el principio». */
+.gps-fin { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 16px 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); background: #0a081e; box-shadow: 0 -10px 24px rgba(10, 8, 30, .85); pointer-events: none; touch-action: manipulation; }
+.gps-fin[hidden] { display: none; }
+.gps-fin button { pointer-events: auto; touch-action: manipulation; margin: 0; }
+.gps-fin button.gps-otra-si { box-sizing: border-box; width: min(100%, 520px); min-height: 56px; padding: 8px 18px; background: #16a34a; border: 0; color: #fff; font-weight: 800; font-size: 1.5rem; line-height: 1.1; border-radius: 14px; box-shadow: 0 6px 18px rgba(0, 0, 0, .5); }
+.gps-fin button.gps-otra-si:active { background: #15803d; }
+.gps-fin button.gps-desde { background: transparent; border: 0; box-shadow: none; color: #e6e2f5; font-size: .95rem; font-weight: 600; text-decoration: underline; padding: 6px 12px; min-height: 0; }
