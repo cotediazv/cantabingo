@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 480" width="1600" height="480">
+<title>Grand Prix KRB: lo que decide el consejo</title>
+<style>@import url('https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&amp;family=Manrope:wght@500;700;800&amp;family=JetBrains+Mono:wght@500&amp;display=swap');</style>
+<rect width="1600" height="480" fill="#0c0b12"/><rect width="1600" height="8" fill="#f4bf5a"/>
+<text x="40" y="84" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="54" font-weight="900" fill="#f4bf5a" letter-spacing="1">GRAND PRIX KRB · PARA EL CONSEJO</text>
+<text x="40" y="120" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="20" font-weight="500" fill="#b4aec8">Nada abierto: el plano maestro no deja nada por decidir (public/gp-plano.json: consejo vacío). Lo último decidido:</text>
+<rect x="40" y="160" width="1520" height="270" rx="14" fill="#15131f" stroke="#2b2740"/>
+<text x="64" y="208" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="30" font-weight="900" fill="#f4bf5a" letter-spacing="1">DECIDIDO · CONEJO Y AUTO</text>
+<text x="64" y="260" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="18" font-weight="600" fill="#f3f0fa">el conejo sentado mide 0,705 largos del auto (9,61 m con orejas): la proporción del modelo aprobado</text>
+<text x="64" y="298" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="18" font-weight="600" fill="#f3f0fa">Code 0, 22 dic: Cote aprobó ese modelo y esa matriz</text>
+<text x="64" y="336" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="18" font-weight="600" fill="#f3f0fa">y pidió escalar «sin deformar el modelo aprobado»</text>
+</svg>
