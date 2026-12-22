@@ -15,6 +15,8 @@
 - **No borrar nada extraño del repositorio** (regla de Cote, 20 nov): si aparecen archivos o carpetas que no son nuestros, no se borran; puede ser Gabriel trabajando en un juego aparte. Solo se borra lo que uno mismo creó.
 - **Videos siempre livianos** (regla permanente de Cote, 20 nov): todo video de las pantallas o de la página va en baja resolución: horizontal 1280x720, vertical 720x1280, 30 cps, sin audio, H.264 CRF 27 con tope 0,9 Mbps (unos 3 MB por minuto). Nunca subir el original pesado (Render cobra la transferencia sobre 5 GB al mes).
 
+- **Siempre con imagen** (Cote por Code 0, 22 dic): «cuando me diga ya está listo… muéstrame algo. Si no, te queda ahí. Yo tengo que ver las cuestiones». Todo aviso de que algo está listo o en revisión va con una captura o un enlace para que Cote lo vea, aunque sea un avance. Sin imagen, no se avisa.
+
 ## Claves y seguridad
 
 - Las claves del moderador son variables de entorno en Render (`ADMIN_USER`, `ADMIN_PASS`). **Nunca escribirlas en este repositorio, que es público.**
