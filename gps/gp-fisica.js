@@ -78,7 +78,7 @@ const gpMDe = (plano, base) => {
   b.autoAncho = pa || a.ancho; b.auto = pa ? n(au.largo, pa * GP_AUTO.proporcion) : a.largo;
   return b;
 };
-const gpPlano = () => { try { const f = require('path').join(__dirname, '..', 'public', 'gp-plano.json'); return require('fs').existsSync(f) ? JSON.parse(require('fs').readFileSync(f, 'utf8')) : null; } catch (e) { return null; } };
+const gpPlano = () => { try { const f = require('path').join(__dirname, '..', 'public', 'gpsim', 'gp-plano.json'); return require('fs').existsSync(f) ? JSON.parse(require('fs').readFileSync(f, 'utf8')) : null; } catch (e) { return null; } };
 const GP_M = gpMDe(gpPlano(), GP_M_BASE);
 const GP_M_TOQUE = GP_M.vuelta / GP_M.toquesVuelta; // ≈ 4,17 m por toque
 const GP_M_LAT = GP_M.pista / 2; // 17,35 m por unidad de lat

@@ -27,13 +27,16 @@
     document.documentElement.classList.add('cel-fija', 'gps-on');
     app.innerHTML = '<div class="gps-bar" id="gpsbar"></div><div class="pvote pcarrera" id="pcarrera"></div>';
     const barEl = $('#gpsbar');
-    let rev = ''; let shown = ''; let alive = true; let busy = false;
+    let rev = ''; let shown = ''; let alive = true; let busy = false; let finAt = 0;
+    // al final, después de ver la llegada y el podio, sale de la pantalla completa para que se vea «🔁 Otra carrera»
+    const salir = () => { try { const v = document.querySelector('video'); if (v && v.webkitDisplayingFullscreen && v.webkitExitFullscreen) v.webkitExitFullscreen(); else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (err) { /* sigue */ } };
     const paintBar = () => { const h = bar(e); if (h !== shown) { shown = h; barEl.innerHTML = h; } barEl.className = `gps-bar gps-${e.etapa}`; };
     const tick = async () => {
       if (busy || !alive) return; busy = true;
       const x = await api('GET', '/gps/api/gps').catch(() => null); busy = false;
       if (!x || !alive) return;
       e = x; paintBar();
+      if (e.etapa !== 'final') finAt = 0; else if (!finAt) finAt = Date.now(); else if (finAt > 1 && Date.now() - finAt > 8000) { finAt = 1; salir(); }
       if (x.rev !== rev) { rev = x.rev; window.phoneCarrera.draw(e.sid, e.token); } // como la sala: sin rehacer (la vista a bordo sigue a pantalla completa)
     };
     paintBar(); window.phoneCarrera.reset(); rev = e.rev; window.phoneCarrera.draw(e.sid, e.token);
@@ -54,9 +57,9 @@
   const pantalla = (cls, view) => async () => {
     const e = await api('GET', '/gps/api/gps');
     document.body.dataset.venue = e.venue || 'kennedy';
-    document.body.classList.add(cls);
+    document.body.classList.add(cls, 'gps-pant'); // gps.css: sin el logo chico de la esquina (quedaba sobre el borde de la pista)
     const stop = await views[view]();
-    return () => { if (typeof stop === 'function') stop(); document.body.classList.remove(cls, 'cr-on', 'gc-screen'); };
+    return () => { if (typeof stop === 'function') stop(); document.body.classList.remove(cls, 'gps-pant', 'cr-on', 'gc-screen'); };
   };
   views['gps-tablero'] = pantalla('full', 'carreraFull');
   views['gps-gc'] = pantalla('obs', 'carreraGC');

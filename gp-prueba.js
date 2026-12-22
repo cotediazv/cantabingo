@@ -34,7 +34,7 @@ module.exports = function gpPrueba({ app, isAdmin, fail, port, venue = 'kennedy'
   const live = new Set(); // pantallas de /gps escuchando
   const aviso = () => { for (const res of live) res.write('data: cambio\n\n'); };
   const push = (p) => { if (!live.size) return; const m = `event: carrera\ndata: ${JSON.stringify(p)}\n\n`; for (const res of live) res.write(m); };
-  const carrera = require('./gps/carrera.js')({
+  const carrera = require('./gps/carrera.js')({ unaCarrera: true, // /gps es UNA carrera (consejo, 22 dic)
     dir: '', app: r, db, save: () => {}, requireAdmin, fail, setStage: (st) => { db.stage = st; }, festejo: () => {}, momento: () => {},
     sidOf: () => sid, placeOf: () => '', onlineOf: () => [...online], findPlayer: (s, t) => (s === sid && (db.sessions[sid] || {}).players[t]) || null,
     playersOf: () => (db.sessions[sid] || {}).players || {}, venue: () => venue, push, notify: aviso,
@@ -130,7 +130,9 @@ module.exports = function gpPrueba({ app, isAdmin, fail, port, venue = 'kennedy'
       window.__gps = true;
     })();
   </script>`;
-  app.get('/gps', (_req, res) => {
+  app.get('/gps', (req, res) => {
+    // /gps/ (con barra final): los archivos relativos irían a /gps/… (piden clave) y la pantalla quedaba en blanco → a /gps
+    if (/\/$/.test(req.path)) return res.redirect(301, '/gps' + (req.originalUrl.indexOf('?') >= 0 ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : ''));
     fs.readFile(path.join(__dirname, 'public', 'index.html'), 'utf8', (err, html) => {
       if (err) return res.status(500).send('No se pudo abrir la página');
       return res.set('Cache-Control', 'no-cache').type('html').send(html

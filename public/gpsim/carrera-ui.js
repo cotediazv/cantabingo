@@ -16,7 +16,7 @@
   // «Lo apoya 1», «Lo apoyan 5», «Nadie lo apoya aún» (consejo, 21 dic)
   const apoyaTxt = (n) => (!n ? 'Nadie lo apoya aún' : n === 1 ? 'Lo apoya 1' : `Lo apoyan ${nf(n)}`);
   const apoyaHTML = (n) => (!n ? 'Nadie lo apoya aún' : `${n === 1 ? 'Lo apoya' : 'Lo apoyan'} <b>${nf(n)}</b>`);
-  const raceName = (st, n) => { const r = n || st.race; return r && r === st.races ? 'La final' : `Carrera ${r} de ${st.races}`; };
+  const raceName = (st, n) => { const r = n || st.race; if (st.races === 1) return 'La carrera'; return r && r === st.races ? 'La final' : `Carrera ${r} de ${st.races}`; }; // /gps: una sola carrera (22 dic)
   // Grand Prix: en la 1.ª carrera la grilla sale de la clasificación; antes de que termine no se muestra «Larga N.º» (consejo, 21 dic)
   const gridYa = (st) => !(st.cfg && st.cfg.modo === 'gp' && (st.race || 1) <= 1 && !(st.clas && st.clas.done) && !(st.gp && st.gp.clas)); // Grand Prix sin tap: la parrilla, después de la vuelta lanzada
   const VCOLOR = { kennedy: '#7350c8', frida: '#e0338f', tobalaba: '#e5413a' };
@@ -67,8 +67,8 @@
     const gp = lastModo === 'gp';
     if (gp && st.gp && st.gp.fase && st.gp.fase !== 'carrera') return gpFaseTxt(st); // Grand Prix sin tap: «Práctica libre · 0:48», «Clasificación · vuelta lanzada»
     if (lead >= M || st.run.fin) return gp ? '🏁 ¡Meta!' : '¡Meta!'; // Grand Prix: la bandera a cuadros al cruzar el 1.º (consejo, 21 dic)
-    const n = Math.min(nv, Math.floor((lead / M) * nv) + 1);
-    return gp && nv > 1 && n === nv ? `Última vuelta · ${nv} de ${nv}` : `Vuelta ${n} de ${nv}`;
+    const n = gp && st.gp && st.gp.tab && st.gp.tab.length ? Math.min(nv, gpLeadLap(st)) : Math.min(nv, Math.floor((lead / M) * nv) + 1); // /gps (Code 0, 22 dic): la misma vuelta del líder que la torre y el GC (la tabla única)
+    return gp && nv > 1 && n === nv && !window.__gps ? `Última vuelta · ${nv} de ${nv}` : `Vuelta ${n} de ${nv}`; // /gps: «¡Última vuelta!» lo dice una sola vez el aviso (Code 0, 22 dic: sin información duplicada)
   };
   // La vuelta en que va cada auto (Cote por Duet, 19 dic: en la carrera 2 parecía que Gabriela había llegado y le faltaba una vuelta)
   const carLap = (st, h) => { if (st.gp && st.gp.fase && st.gp.fase !== 'carrera') return gpCardT(st, h); const nv = Math.max(1, Math.round((st.cfg && st.cfg.vueltas) || 1)); const M = st.meta || 400; return h.d >= M ? 'Meta' : `V${Math.max(1, Math.min(nv, Math.floor(((h.d || 0) / M) * nv) + 1))}/${nv}`; };
@@ -88,7 +88,7 @@
   const geoFor = (W, H, mode) => {
     const portrait = H > W;
     let mx; let my; let T;
-    if (mode === 'phone') { mx = 3; my = 3; T = Math.min(W, H) * 0.2; } else if (mode === 'mini') { mx = 2; my = 2; T = H * 0.36; } else if (mode === 'gc') { mx = W * 0.012; my = H * 0.022; T = H * 0.138; } else if (portrait) { mx = W * 0.03; my = H * 0.012; T = W * 0.138; } else { mx = W * 0.014; my = H * 0.028; T = H * 0.142; } // la pista más ancha (Cote por Duet, 19 dic): 15 % en el GC; en el tablero 9 %, para que el QR no tape las tarjetas
+    if (mode === 'phone') { mx = 3; my = 3; T = Math.min(W, H) * 0.2; } else if (mode === 'mini') { mx = 2; my = 2; T = H * 0.36; } else if (mode === 'gc' && H < 560 && W > H) { mx = W * 0.01; my = H * 0.03; T = H * 0.26; } else if (mode === 'gc') { mx = W * 0.012; my = H * 0.022; T = H * 0.138; } else if (portrait) { mx = W * 0.03; my = H * 0.012; T = W * 0.138; } else { mx = W * 0.014; my = H * 0.028; T = H * 0.142; } // la pista más ancha (Cote por Duet, 19 dic): 15 % en el GC; en el tablero 9 %, para que el QR no tape las tarjetas
     const R = Math.min(T * (mode === 'phone' || mode === 'mini' ? 1.7 : 2.6), (Math.min(W, H) - 2 * Math.max(mx, my)) / 2); // curvas más abiertas, «un poquito más ovaladas… tipo Daytona», sin quitarle mucho espacio a los participantes (Cote por Duet, 19 dic; antes 1,7)
     // los 5 carriles exactos de borde a borde en todas las pistas, también el Gran Premio de toques (Cote por Duet, 20 dic: «la pista sigue
     // teniendo las líneas malas»; el arreglo de las 03:43 había quedado solo en el Grand Prix); la mini pista del GC liviano queda como estaba
@@ -345,8 +345,9 @@
     const { W, H } = g; const rr = Math.max(W, H) * 0.42;
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (const [x, y] of towersOf(g)) { const gl = ctx.createRadialGradient(x, y, 0, x, y, rr); gl.addColorStop(0, 'rgba(255,246,220,.13)'); gl.addColorStop(1, 'rgba(255,246,220,0)'); ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H); }
-    // Grand Prix de noche (imagen aprobada del estadio, 21 dic): el haz de cada torre de focos que baja sobre la pista
-    if (g.gp) for (const [x, y] of towersOf(g)) {
+    // Grand Prix de noche (imagen aprobada del estadio, 21 dic): el haz de cada torre de focos que baja sobre la pista.
+    // Desde el 22 dic (Code 0) no va: en las curvas se veían como rayos que salían del centro; queda solo la luz suave de arriba
+    if (false) for (const [x, y] of towersOf(g)) {
       const a = Math.atan2(H / 2 - y, W / 2 - x); const L = Math.hypot(W / 2 - x, H / 2 - y) * 1.1;
       for (const [da, k] of [[-0.3, 0.8], [0, 1], [0.3, 0.8]]) {
         const b = a + da; const sp = 0.09; const ex = x + Math.cos(b) * L; const ey = y + Math.sin(b) * L;
@@ -430,8 +431,8 @@
         ctx.beginPath(); ctx.arc(cx, cy, rad, a0 + 0.15, a0 + Math.PI / 2 - 0.15); ctx.stroke();
       }
     }
-    /* el leve brillo: una banda de luz en diagonal */
-    const sh = ctx.createLinearGradient(0, 0, W, H * 0.6); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.42, 'rgba(225,232,255,.07)'); sh.addColorStop(0.55, 'rgba(225,232,255,.02)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+    /* el leve brillo: un degradé suave y continuo de arriba a la izquierda hacia abajo a la derecha */
+    const sh = ctx.createLinearGradient(0, 0, W, H * 0.6); sh.addColorStop(0, 'rgba(225,232,255,.05)'); sh.addColorStop(0.5, 'rgba(225,232,255,.025)'); sh.addColorStop(1, 'rgba(225,232,255,0)'); /* un degradé amplio, sin bordes */
     ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H);
   };
   /* las líneas blancas gastadas: encima de la línea pintada, tramitos cortos del mismo asfalto */
@@ -755,6 +756,9 @@
   // saltos ni retrocesos. Se dibuja a la velocidad de la pantalla mientras corren; fuera de la carrera, una vez y queda quieto.
   // la pista se ve también los 7 s después de la clasificación: los autos llegan a la grilla (Cote, 20 dic)
   const gpNoPista = (st) => st.pista === false && !(st.clas && st.clas.done && st.clas.fin && snow() - st.clas.fin < 7000);
+  // el plano maestro del Grand Prix (window.GP_PLANO, public/gp-plano.js): sus medidas mandan en la vista 3D; si no carga, la
+  // vista sigue con las de gp3d.js
+  const gpPlanoAdd = (then) => { const el = document.createElement('script'); el.src = '/gpsim/gp-plano.js'; el.async = true; el.onload = then; el.onerror = then; document.head.appendChild(el); };
   const hippodrome = (host, mode, onGeo) => {
     let gpClasSeen = ''; // la clasificación que se vio corriendo (para animar la llegada a la grilla al terminar)
     host.insertAdjacentHTML('afterbegin', '<canvas class="cr-bg"></canvas><canvas class="cr-fx"></canvas>');
@@ -762,11 +766,106 @@
     const bctx = bg.getContext('2d'); const fctx = fx.getContext('2d');
     let g = null; let st = null; let venue = ''; let pista = 'base'; let raf = 0; let lastFrame = 0; let fdpr = 1; const cars = {}; const tbTag = {}; // de qué lado va el nombre de cada auto en el desempate
     host._crCars = cars; // para medir la fluidez en las pruebas
+    const est = { st: 0, eng: null }; host._crEst = est; // el estadio en 3D (las pruebas revisan sus cámaras)
     const lite = document.documentElement.classList.contains('mon') || document.documentElement.classList.contains('lento');
     const gpOf = (x) => !!(x && x.cfg && x.cfg.modo === 'gp') && mode !== 'mini'; // Grand Prix: carriles marcados y cada auto donde va de verdad
     const tele = mode === 'gc' && !window.obsstudio && !lite && !!new URLSearchParams(location.search).get('fondo');
+    // La tele del Grand Prix como la imagen aprobada del estadio (ronda 2, 22 dic: «TELE = el óvalo aprobado»): una toma de
+    // estadio en 3D (gp3d.js con o.estadio), con cámara alta y en ángulo, pasto en el centro, pianos, tribunas con público
+    // alrededor, torres de luz, confeti y cielo de noche. Los autos van exactamente donde los pone la tele de siempre (gpPlace:
+    // lo que avanzó y su lado), solo que dibujados en 3D. Sin WebGL (o en un decodificador lento) queda la tele de siempre en 2D.
+    const estOk = () => est.st === 2 && !!g && !!g.gp && !!st && !tbMode(st);
+    const estLoad = () => {
+      if (est.st || mode !== 'full' || lite) return; est.st = 1; // solo el tablero: la transmisión va dentro de la pista; el GC de OBS queda sin 3D (Cote, 23 dic: el centro es la cámara de OBS)
+      const fail = () => { est.st = -1; est.why = 'no cargó'; };
+      const add = (src, then) => { const el = document.createElement('script'); el.src = src; el.async = true; el.onload = then; el.onerror = fail; document.head.appendChild(el); };
+      const make = () => {
+        try {
+          const q = laneRect(geoFor(1600, 900, 'full'), 2); const tv = tvBox(); const r = tvRect();
+          est.eng = window.GP3D.create({ path: (f) => pointAt(q, f), curve: gpCurve, lane: GP_LANE, laneLat: gpLaneLat, trackM: GP_PISTA_M, estadio: true, local: gpLocal(), w: r ? r.w : 1280, h: r ? r.h : 720 });
+          est.eng.canvas.className = 'cr-3d'; tv.insertBefore(est.eng.canvas, tv.firstChild);
+          est.eng.canvas.addEventListener('webglcontextlost', () => { tvOff('sin WebGL'); kick(); });
+          est.st = 2; kick();
+        } catch (e) { est.st = -1; est.why = `sin 3D: ${e.message}`; }
+      };
+      const g3 = () => (window.GP3D ? make() : add('/gpsim/gp3d.js', make)); const g3g = () => (window.GPAuto3D && window.GPAuto3D.cargarGLB ? window.GPAuto3D.cargarGLB(window.THREE, g3) : g3()); const gpl = () => (window.GP_PLANO ? g3g() : gpPlanoAdd(g3g)); const ga = () => (window.GPAuto3D ? gpl() : add('/gpsim/gp-auto3d.js', gpl)); // el plano maestro antes del estadio (sus medidas) // los autos GLB (rama gp-glb) también en el estadio
+      if (window.THREE) ga(); else add('/vendor/three.min.js', ga);
+    };
+    const gpLocal = () => ({ kennedy: 'Mercado Kennedy', frida: 'Frida Kahlo', tobalaba: 'Tobalaba' })[st && st.venue] || ''; // el local de la sala abierta, para los letreros del estadio
+    // Los autos de la tele en 3D van sin el nombre encima (Cote, 22 dic: «que no salgan los nombres de los participantes en los
+    // autos… que se vean los autos»): el auto se reconoce por su color; los nombres quedan en la columna de posiciones y en las
+    // tarjetas. Antes de largar, cada auto en su puesto de la parrilla (pos); al final, el confeti del festejo. bajo: lo que tapa la franja del tablero (el dron encuadra el óvalo arriba de ella)
+    // La transmisión del tablero como una televisión (Cote, 23 dic: «En el tablero quiero que se vea la pista completa. Desde
+    // arriba. Y dentro de la pista quiero que se vea la transmisión como una televisión. Y en esa transmisión, también al lado
+    // izquierdo, tiene que aparecer las posiciones como en la Fórmula 1, el número de vuelta, y la distancia en tiempo»): un
+    // recuadro 16:9 al centro de la pista 2D (entre el logo del local y el QR, bajo el título), con el estadio en 3D, su
+    // director de cámaras y la torre F1 a la izquierda. La pista 2D, la torre y el 3D muestran la misma carrera (los mismos
+    // lugares de gpPlace). Respaldo: sin WebGL o a menos de 10 cuadros por segundo medidos durante 3 s, la transmisión se
+    // apaga sola y el tablero queda como siempre (la pista 2D y la columna de posiciones con sus tiempos).
+    let tvEl = null; const tvTs = [];
+    const tvBox = () => {
+      if (tvEl) return tvEl;
+      tvEl = document.createElement('div'); tvEl.className = 'cr-tv';
+      tvEl.innerHTML = '<div class="cr-tvt"><b data-tvlap></b><ol data-tvrows></ol></div>';
+      host.appendChild(tvEl); return tvEl;
+    };
+    // /gps (Code 0, 22 dic: «el título, la vuelta y el QR alineados con la transmisión, dentro de la pista y con márgenes
+    // parejos, como una sola composición»; Cote: «los carteles dentro de la pista, todo ordenado»): en el pasto del centro, un
+    // bloque centrado con márgenes iguales: arriba el título (a la izquierda, alineado con la transmisión) y el aviso («X pasa
+    // a Y», desafíos; a la derecha, alineado con su borde), el aviso (entre el título y el borde derecho del QR, sin encimarse), abajo la transmisión y el QR a su lado, centrado en su alto. Las
+    // posiciones van en variables CSS del tablero (gps.css), así sobreviven a cada redibujo de los carteles.
+    const gpsComp = () => {
+      const hr = host.getBoundingClientRect(); const pin = host.querySelector('.cr-in'); if (!pin || !hr.width) return null;
+      const r = pin.getBoundingClientRect(); const hd = pin.querySelector('.gpt-hd'); const qr = pin.querySelector('.gpt-qr');
+      const hdH = hd ? hd.getBoundingClientRect().height : 0; const tt = hd && hd.querySelector('.gpt-t'); const ttW = tt ? tt.getBoundingClientRect().width : 0; const qrW = qr ? qr.getBoundingClientRect().width : 0; const qrH = qr ? qr.getBoundingClientRect().height : 0;
+      const m = Math.round(hr.height * 0.035); const gap = Math.round(hr.height * 0.025); // el margen con el borde del pasto y el espacio entre las piezas
+      const aw = r.width - 2 * m - (qrW ? qrW + gap : 0); const ah = r.height - 2 * m - (hdH ? hdH + gap : 0);
+      let w = aw; let h = (w * 9) / 16; if (h > ah) { h = ah; w = (h * 16) / 9; }
+      if (w < 160 || h < 90) return null;
+      const bw = w + (qrW ? gap + qrW : 0); const bh = (hdH ? hdH + gap : 0) + h;
+      const x0 = r.left + (r.width - bw) / 2; const y0 = r.top + (r.height - bh) / 2; const ty = y0 + (hdH ? hdH + gap : 0);
+      const set = (k, v) => host.style.setProperty(k, `${Math.round(v)}px`);
+      set('--gps-x', x0); set('--gps-y', y0); set('--gps-r', hr.right - (x0 + bw)); set('--gps-hh', hdH); set('--gps-qx', x0 + w + gap); set('--gps-sx', x0 + ttW + gap); // el aviso: entre el título y el borde derecho de la transmisión
+       set('--gps-qy', ty + (h - qrH) / 2);
+      host.classList.add('gps-comp');
+      return { x: Math.round(x0 - hr.left), y: Math.round(ty - hr.top), w: Math.round(w), h: Math.round(h) };
+    };
+    const tvRect = () => (window.__gps ? gpsComp() : tvRect0());
+    const tvRect0 = () => { // entre el título y el borde de abajo del centro, y entre el borde izquierdo y el QR (todo en px del tablero)
+      const hr = host.getBoundingClientRect(); const pin = host.querySelector('.cr-in'); if (!pin || !hr.width) return null;
+      const r = pin.getBoundingClientRect(); const vis = (sel) => { const e = pin.querySelector(sel); return e && e.getBoundingClientRect().width ? e.getBoundingClientRect() : null; }; const hd = vis('.gpt-hd') || vis('.cr-hd'); const qr = vis('.gpt-qr') || vis('.cr-qr');
+      const m = hr.height * 0.012; const top = (hd ? hd.bottom : r.top) + m; const bot = r.bottom - m;
+      const x0 = r.left + m; const x1 = (qr ? qr.left : r.right) - m; // el relato queda debajo de la transmisión (la torre y las cámaras cuentan la carrera)
+      let w = x1 - x0; let h = (w * 9) / 16; if (h > bot - top) { h = bot - top; w = (h * 16) / 9; }
+      if (w < 160 || h < 90) return null;
+      return { x: Math.round((x0 + x1) / 2 - w / 2 - hr.left), y: Math.round(top - hr.top), w: Math.round(w), h: Math.round(h) };
+    };
+    const tvLayout = () => {
+      const r = tvRect(); if (!r || !tvEl) return;
+      const k = `${r.x},${r.y},${r.w},${r.h}`; if (tvEl.dataset.k === k) return; tvEl.dataset.k = k;
+      Object.assign(tvEl.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px`, fontSize: `${(r.h / 100).toFixed(2)}px` });
+      if (est.eng && est.eng.resize) est.eng.resize(r.w, r.h);
+    };
+    const tvOff = (why) => { est.st = -1; est.why = why || 'apagada'; host.classList.remove('gp3dtv'); if (tvEl) { tvEl.remove(); tvEl = null; } if (est.eng) { try { est.eng.dispose(); } catch (e) { /* sigue */ } est.eng = null; } };
+    const tvTower = () => {
+      const lap = tvEl.querySelector('[data-tvlap]'); const ht = gpTvHead(st); if (lap.textContent !== ht) lap.textContent = ht;
+      const ol = tvEl.querySelector('[data-tvrows]'); const rows = gpTvRows(st);
+      const key = rows.map((x) => `${x.h}|${x.gap}`).join(';'); if (ol.dataset.k === key) return; ol.dataset.k = key;
+      ol.innerHTML = rows.map((x) => `<li style="--c:${x.color}"><i>${x.pos}</i><s>${x.num}</s><b>${esc(x.name)}</b><em>${x.gap}</em></li>`).join('');
+    };
+    const paint3d = (drawn, racing, leadH) => {
+      const t = performance.now(); if (!racing || (tvTs.length && t - tvTs[tvTs.length - 1] > 2000)) tvTs.length = 0; tvTs.push(t); while (tvTs.length && t - tvTs[0] > GP_TV_APAGA * 1000 + 500) tvTs.shift(); // fuera de la carrera (o tras una pausa del navegador) se vuelve a contar
+      if (racing && !est.baja && gpTvLento(tvTs, t, GP_TV_BAJA)) { est.baja = true; if (est.eng.bajar) est.eng.bajar(); } // primero baja la calidad
+      if (racing && gpTvLento(tvTs, t, GP_TV_APAGA)) { tvOff('lenta'); return; } // y solo si sigue lenta 8 s seguidos, el respaldo 2D
+      tvLayout(); tvTower();
+      const P = Object.assign({}, PISTAS[pista] || PISTAS.base, { noche: true }); // el estadio, siempre de noche (como la imagen)
+      const lapOf = {}; ((st.gp && st.gp.tab) || []).forEach((x) => { lapOf[x.h] = x.lap; }); // la vuelta de cada auto (la cabina a bordo la muestra: «V 2/3»)
+      const list = drawn.map((d) => ({ horse: d.h.horse, f: d.f + (racing && lapOf[d.h.horse] ? Math.max(0, Math.min(laps(), lapOf[d.h.horse]) - 1) : 0), lat: (d.lane - 2) / 2.5, pos: null, lead: d.h.horse === leadH, yaw: (cars[d.h.horse] && cars[d.h.horse].yaw) || 0, lvl: st.phase === 'race' ? (d.h.batOn ? 1 : Math.max(0, Math.min(1, (d.h.bat || 0) / 100))) : 0.15 })); // lat: el lado en la pista (-1 adentro, 1 afuera)
+      if (est.eng.setLocal) est.eng.setLocal(gpLocal());
+      try { est.eng.estadio(list, st.horses, snow(), P, pista, 0, { racing, fiesta: (st.phase === 'result' || st.phase === 'done') && !!st.last, bajo: 0, vueltas: laps() }); } catch (e) { tvOff(`error: ${e.message}`); }
+    };
     const size = () => {
-      const r = host.getBoundingClientRect(); if (!r.width || !r.height) return;
+      const r = bg.getBoundingClientRect(); if (!r.width || !r.height) return; // el lienzo (en el GC del Grand Prix, la mini pista del tercio de abajo)
       // Al doble de pixeles se ve más fino pero la pantalla pierde fluidez (medido el 14 dic: de 60 a 20 cuadros en el GC):
       // la nitidez sale de autos y letras más grandes y con borde oscuro (Cote, 14 dic: «mucho mejor definición»)
       // La escena en una tele (?fondo=1, nunca en OBS; Cote, 14 dic: «los autos se ven borrosos en la tele»): con la
@@ -778,6 +877,7 @@
       g = geoFor(r.width, r.height, mode); g.dpr = dpr; g.gp = gpOf(st);
       bctx.setTransform(dpr, 0, 0, dpr, 0, 0); fctx.setTransform(fdpr, 0, 0, fdpr, 0, 0); fctx.imageSmoothingQuality = 'high'; // al achicar los autos, el filtro más fino
       drawTrack(bctx, g, venue, pista);
+      if (est.eng) est.eng.resize(Math.round(r.width), Math.round(r.height));
       if (onGeo) onGeo(g);
       kick();
     };
@@ -794,7 +894,7 @@
     const live = () => (tbMode(st) ? !st.tb.winner && !st.tb.wait && snow() >= st.tb.start : null) || st && st.phase === 'race' && st.run && !st.run.fin && snow() >= (st.run.early ? st.run.early.at : st.run.start); // el ganador de la anterior parte antes
     const frame = (t) => {
       raf = 0; if (!g || !st) return;
-      if (t - lastFrame < (window.obsstudio || /tablero-v|vertical/.test(location.hash) ? 24 : 12)) { raf = requestAnimationFrame(frame); return; } // 30 cuadros solo en OBS y en la pantalla de pie; el tablero y el celular, hasta 60 (Cote por Duet, 20 dic: «el juego se ve trabado»; consejo: un celular de 120 Hz no gasta el doble): a 30 cuadros (lo que transmite OBS; Code 0, 13 dic). Con 24 ms y no 30: el navegador de OBS va a 30 cuadros con pasos de 28 a 38 ms, y con 30 ms se saltaba uno de cada varios cuadros (el GC se veía cortado y el tablero no; Cote, 14 dic). A 60 cuadros sigue dibujando uno sí y uno no
+      if (t - lastFrame < (window.obsstudio || /tablero-v|vertical/.test(location.hash) || estOk() ? 24 : 12)) { raf = requestAnimationFrame(frame); return; } // 30 cuadros solo en OBS y en la pantalla de pie; el tablero y el celular, hasta 60 (Cote por Duet, 20 dic: «el juego se ve trabado»; consejo: un celular de 120 Hz no gasta el doble): a 30 cuadros (lo que transmite OBS; Code 0, 13 dic). Con 24 ms y no 30: el navegador de OBS va a 30 cuadros con pasos de 28 a 38 ms, y con 30 ms se saltaba uno de cada varios cuadros (el GC se veía cortado y el tablero no; Cote, 14 dic). A 60 cuadros sigue dibujando uno sí y uno no
       const dt = Math.min(0.5, Math.max(0, (t - (lastFrame || t)) / 1000)); lastFrame = t; // un cuadro atrasado no frena al auto
       const goal = goals(); const now = snow(); const run = live(); const M = meta(); let moving = false;
       // Grand Prix, «¡Lista la grilla!» (Cote, 20 dic: «tienes que mostrarme una animación de cómo llegan… solamente a sus
@@ -837,7 +937,7 @@
         s.p = np;
       }
       if (paint(goal, dt, run)) moving = true;
-      if (moving || run || (st.phase === 'race' && !st.run.fin)) raf = requestAnimationFrame(frame);
+      if (moving || run || (st.phase === 'race' && !st.run.fin) || estOk()) raf = requestAnimationFrame(frame); // el estadio en 3D sigue vivo (público y confeti) también entre carreras
     };
     // Grand Prix (Cote por Duet, 20 dic: «lo que se está viendo desde arriba realmente sea lo que está pasando abajo»): cada
     // auto va donde va de verdad: lo que avanzó (como siempre) y, de lado, el `lat` del celular de su piloto (-1 adentro, +1
@@ -856,11 +956,12 @@
       const p = pointAt(laneRect(g, lane), f);
       const side = dt > 0 ? (((s.gl - before) * 2.5) / dt) * g.lw : 0; const fwd = Math.max(1, (s.u || 0) * ppt); // como la trazada: + = hacia afuera
       const yaw = racing ? Math.max(-0.5, Math.min(0.5, Math.atan2(side, fwd))) : 0; s.yaw = (s.yaw || 0) + (yaw - (s.yaw || 0)) * Math.min(1, dt * 8);
-      return { h, p: { ...p, h: p.h + s.yaw } };
+      return { h, p: { ...p, h: p.h + s.yaw }, f, lane }; // f y lane: para la tele en 3D
     };
     const paint = (goal, dt, run) => {
       dt = dt || 0;
       fctx.clearRect(0, 0, g.W, g.H);
+      if (g.gp) estLoad(); const e3 = estOk() && st.phase === 'race'; if (e3 !== host.classList.contains('gp3dtv')) { host.classList.toggle('gp3dtv', e3); fitAll(host); } // la transmisión, solo durante la carrera
       if (tbMode(st)) return paintTb(goal, dt); // true mientras los autos se acomodan
       const list = st.horses.filter((h) => goal[h.horse] != null);
       const leadH = st.phase === 'race' && list.length ? list.slice().sort(byPos)[0].horse : null;
@@ -943,6 +1044,7 @@
         const yaw = racing ? Math.max(-0.5, Math.min(0.5, Math.atan2(side, fwd))) : 0; s.yaw = (s.yaw || 0) + (yaw - (s.yaw || 0)) * Math.min(1, dt * 8);
         return { h, p: { ...p, h: p.h + s.yaw } };
       });
+      if (e3) paint3d(drawn, racing, leadH); // la transmisión: los mismos lugares, dibujados en el estadio (y la pista 2D sigue alrededor)
       // Roces: los dos autos se tocan (se acercan un poco de lado) y saltan chispas entre ellos, alrededor de 1 s
       const now = snow(); const sparks = [];
       for (const rc of (st.phase === 'race' && st.run && st.run.roces) || []) {
@@ -955,7 +1057,7 @@
         if (!g.carr) { A.p = { ...A.p, x: A.p.x + dx * k, y: A.p.y + dy * k }; B.p = { ...B.p, x: B.p.x - dx * k, y: B.p.y - dy * k }; } // con los carriles marcados, el roce no los saca de su carril (dique 2, 20 dic): solo las chispas
         sparks.push({ x: (A.p.x + B.p.x) / 2, y: (A.p.y + B.p.y) / 2, age, seed: rc.at % 997 });
       }
-      if (g.gp && mode !== 'phone' && mode !== 'mini') gpConfeti(fctx, g, now); // el confeti del estadio (imagen aprobada, 21 dic)
+      if (g.gp && mode !== 'phone' && mode !== 'mini' && st && (st.phase === 'result' || st.phase === 'done')) gpConfeti(fctx, g, now); /* el confeti del estadio (imagen aprobada, 21 dic): solo en el festejo del ganador, nunca en la práctica, la vuelta lanzada ni la carrera (Code 0, 22 dic) */
       // La grilla pintada en la pista, detrás de la meta (Code 0 por Cote, 20 dic: como la ilustración v8, «5 ] 3 ] POLE ]» y
       // «4 ] 2 ]»): cada lugar con su ángulo delante del auto y su número (el 1.º dice POLE); los autos la dejan al partir
       if (g.gp && (st.phase === 'bets' || st.phase === 'race')) {
@@ -1117,7 +1219,7 @@
     };
     const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => size()) : null;
-    if (ro) ro.observe(host); else addEventListener('resize', size);
+    if (ro) { ro.observe(host); ro.observe(bg); } else addEventListener('resize', size);
     if (document.fonts && document.fonts.load) document.fonts.load('800 20px "Big Shoulders Display"').then(() => { for (const k of Object.keys(tagSprites)) delete tagSprites[k]; if (g) { drawTrack(bctx, g, venue, pista); kick(); } }).catch(() => {});
     return {
       set(next) {
@@ -1169,7 +1271,7 @@
         if (side < 0) { const minX = cy == null ? x0 + m : x0 + ri - half; return Math.max(0, minX - px); }
         const maxX = cy == null ? x1 - m : x1 - ri + half; return Math.min(0, maxX - px);
       };
-      const dx = Math.max(need(L, T, -1), need(L, B, -1)) || Math.min(need(R2, T, 1), need(R2, B, 1));
+      const dx = box.classList.contains('gpm') ? 0 : Math.max(need(L, T, -1), need(L, B, -1)) || Math.min(need(R2, T, 1), need(R2, B, 1)); // GC del Grand Prix: la pista va en chico abajo, el QR no la pisa
       const v = `${Math.round(dx)}px`; if (q.style[prop] !== v) q.style[prop] = v;
     }
   };
@@ -1335,7 +1437,9 @@
   // El nombre del caballo va entero en una línea: si no cabe, se achica la letra (nunca se corta)
   const fitNames = (box) => {
     const gp = lastModo === 'gp'; if (gp && box.closest) { const rs = box.closest('.cr-riders'); if (rs) box = rs; } /* Grand Prix: las 5 tarjetas juntas */
-    const bs = box.querySelectorAll('.cr-rc-top b');
+    /* Grand Prix (Code 0, 22 dic): también el nombre del piloto, en 1 línea y los 5 del mismo tamaño */
+    for (const sel of gp ? ['.cr-rc-top b', '.cr-rc.gp .cr-rc-name'] : ['.cr-rc-top b']) {
+    const bs = box.querySelectorAll(sel);
     bs.forEach((b) => {
       b.style.fontSize = '';
       if (b.clientWidth < 10) return;
@@ -1347,6 +1451,7 @@
     });
     // Grand Prix (Code 0, 22 dic): los 5 nombres de equipo siempre del mismo tamaño (el del que menos cabe)
     if (gp) { let m = Infinity; bs.forEach((b) => { if (b.clientWidth >= 10) m = Math.min(m, parseFloat(getComputedStyle(b).fontSize)); }); if (m < Infinity) bs.forEach((b) => { if (b.clientWidth >= 10) b.style.fontSize = `${m}px`; }); }
+    }
   };
   // El relato en la pantalla de pie va en una línea: si no cabe, se achica la letra (no se monta sobre las tarjetas)
   const fitSay = (el) => {
@@ -1630,6 +1735,36 @@
     const [a0, t0] = h[i - 1]; const [a1, t1] = h[i];
     return t0 + ((m - a0) / ((a1 - a0) || 1)) * (t1 - t0);
   };
+  // GP TV (lo prueba test/api/gp-tv.test.js): la torre F1 de la transmisión del tablero y el respaldo por lentitud
+  const gpTvFmt = (ms) => `+${(Math.max(0, ms) / 1000).toFixed(3)}`; // la diferencia con el líder, con punto (Cote: «tiempos con punto»)
+  const gpTvRows = (st) => {
+    const tab = (st && st.gp && st.gp.tab) || []; const by = {}; ((st && st.horses) || []).forEach((h) => { by[h.horse] = h; });
+    const rows = tab.slice().sort((a, b) => a.pos - b.pos);
+    return rows.map((x, i) => {
+      const h = by[x.h] || {}; let gap;
+      if (i === 0) gap = x.st === 'meta' ? 'Meta' : 'Líder';
+      else if (rows[0].lap - x.lap >= 1 && x.gap == null) gap = `+${rows[0].lap - x.lap} V`;
+      else gap = x.gap == null ? '—' : gpTvFmt(x.gap);
+      return { h: x.h, pos: x.pos, num: x.h + 1, color: h.color || '#888', name: h.hname || `Equipo ${x.h + 1}`, gap };
+    });
+  };
+  const gpTvHead = (st) => {
+    const tab = (st && st.gp && st.gp.tab) || []; const laps = (st && st.gp && st.gp.laps) || (st && st.cfg && st.cfg.vueltas) || 1;
+    const lead = tab.slice().sort((a, b) => a.pos - b.pos)[0];
+    if (lead && lead.st === 'meta') return '¡META!';
+    return `VUELTA ${Math.min(laps, gpLeadLap(st))}/${laps}`; // la misma vuelta que el GC (gpLeadLap)
+  };
+  // ts: las horas (ms) de los cuadros de la transmisión. true si en CADA uno de los últimos `seg` segundos dio menos de 10
+  // cuadros (un bajón pasajero no cuenta: tienen que ser seguidos). El tablero corre en el equipo de la pantalla (Cote, 23
+  // dic: «No tenemos decodificador»): la transmisión se ve siempre; a los 3 s seguidos lentos baja la calidad y solo a los
+  // 8 s seguidos se apaga (el respaldo 2D).
+  const GP_TV_BAJA = 3; const GP_TV_APAGA = 8;
+  const gpTvLento = (ts, now, seg) => {
+    if (!ts.length || now - ts[0] < seg * 1000) return false;
+    for (let k = 0; k < seg; k++) { let n = 0; for (const t of ts) if (t <= now - k * 1000 && t > now - (k + 1) * 1000) n++; if (n >= 10) return false; }
+    return true;
+  };
+  // FIN GP TV
   const towerRows = (st) => {
     const tb = st.tb; const now = st.now || snow(); const meta = tb.meta || 1;
     if (TW.gen !== `${st.gen}:${tb.start}`) { TW.gen = `${st.gen}:${tb.start}`; TW.hist = {}; TW.pos = {}; TW.mv = {}; TW.last = 0; TW.order = []; TW.at = 0; }
@@ -2141,6 +2276,11 @@
   // El adelantamiento en la tele (consejo, 21 dic: «la tele reordena la lista en vivo por posición real con animación y
   // muestra "HUGO pasa a DANI" 2 s, en el mismo segundo que la cabina»): el orden es el del servidor (h.pos); las filas se
   // deslizan a su lugar nuevo (FLIP), la que sube con flecha verde y destello, y la franja dice quién pasó a quién
+  // GP PASA (Code 0, 22 dic: «que no se repitan en ráfaga»): un aviso «X pasa a Y» como máximo cada GP_PASA_MS por cada par
+  // de autos, aunque se pasen y se repasen varias veces seguidas (lo prueba test/api/gp-simulacion.test.js)
+  const GP_PASA_MS = 5000;
+  const gpPasaOk = (mem, a, b, now) => { const k = a < b ? `${a}-${b}` : `${b}-${a}`; if (mem[k] != null && now - mem[k] < GP_PASA_MS) return false; mem[k] = now; return true; };
+  // FIN GP PASA
   const gpTabMove = (inf, st) => {
     const ol = inf.querySelector('.gpt-rows'); if (!ol) return;
     const ord = gpTabOrder(st).map((h) => h.horse); const prev = inf._gpOrd; inf._gpOrd = ord;
@@ -2154,7 +2294,7 @@
     const i1 = ord.indexOf(up); const passed = ord.slice(i1 + 1).find((h) => prev.indexOf(h) < prev.indexOf(up));
     const ru = ol.querySelector(`[data-card="${up}"]`); if (ru) { ru.classList.remove('sube'); void ru.offsetWidth; ru.classList.add('sube'); setTimeout(() => ru.classList.remove('sube'), 2000); }
     const a = st.horses.find((h) => h.horse === up); const b = st.horses.find((h) => h.horse === passed);
-    if (a && b) inf._gpPasa = { at: Date.now(), h: `<span class="gp-tc" style="color:${a.color}">${esc(soloNombre(a.name))}</span> pasa a <span class="gp-tc" style="color:${b.color}">${esc(soloNombre(b.name))}</span>` };
+    if (a && b && gpPasaOk(inf._gpPasaMem || (inf._gpPasaMem = {}), up, passed, Date.now())) inf._gpPasa = { at: Date.now(), h: `<span class="gp-tc" style="color:${a.color}">${esc(soloNombre(a.name))}</span> pasa a <span class="gp-tc" style="color:${b.color}">${esc(soloNombre(b.name))}</span>` };
   };
   views.carreraFull = async () => {
     app.innerHTML = '<div id="cr"><div class="cr-in"></div><div class="cr-count" data-count></div><div data-elim></div></div>';
@@ -2168,7 +2308,7 @@
     const paint = (st) => {
       st0 = st; hip.set(st); snd.set(st); gpo.set(st);
       if (fxAt < 0) fxAt = st.fx || 0; else if ((st.fx || 0) > fxAt) { fxAt = st.fx; fx.run(7000, gpTeamCols(st), 3); } // «🎆 Fuegos artificiales» del animador
-      box.className = `th-${st.venue} ph-${st.phase}${gpNoPista(st) ? ' cr-nopista' : ''}`; // Grand Prix: entre carreras la pista sale (decisión 8 de Cote)
+      box.className = `th-${st.venue} ph-${st.phase}${gpNoPista(st) ? ' cr-nopista' : ''}${box.classList.contains('gp3dtv') ? ' gp3dtv' : ''}`; // Grand Prix: entre carreras la pista sale (decisión 8 de Cote)
       const rk = ranks(st);
       const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
       const lobby = st.phase === 'lobby';
@@ -2285,7 +2425,7 @@
     };
     const paint = (st) => {
       st0 = st; hip.set(st);
-      box.className = `th-${st.venue} on ph-${st.phase}${cardKey ? ' card-on' : ''}${gpNoPista(st) ? ' cr-nopista' : ''}${st.cfg && st.cfg.modo === 'gp' ? ' gpm' : ''}`; // Grand Prix: entre carreras la pista sale y queda el GC (decisión 8 de Cote)
+      box.className = `th-${st.venue} on ph-${st.phase}${cardKey ? ' card-on' : ''}${gpNoPista(st) ? ' cr-nopista' : ''}${st.cfg && st.cfg.modo === 'gp' ? ' gpm' : ''}${box.classList.contains('gp3dtv') ? ' gp3dtv' : ''}`; // Grand Prix: entre carreras la pista sale y queda el GC (decisión 8 de Cote)
       const rk = ranks(st);
       let banner = '';
       if ((st.phase === 'done' || st.rstep) && cardHTMLOf(st)) banner = ''; // Grand Prix: el resultado va solo en los GC de los pilotos (sin información duplicada)
@@ -2487,8 +2627,8 @@
   // escudería (en su color) y el botón que guía paso a paso
   const gpTeam = (h) => `<b class="gp-tn" style="color:${h.color}">${esc(h.hname)}</b>`;
   const gpCarImg = (h) => { const n = GP_SPR[String(h.color).toLowerCase()]; return n ? `<img class="gp-yo-car" src="/img/gp-auto-${n}-heroe.png" alt="">` : ''; }; // el auto héroe del afiche, en tres cuartos (punto 23)
-  const gpPreLarga = (st, h) => { const g = (st.horses[h.horse] || {}).grid; const G = st.gp || {}; const lp = g && (st.race > 1 || (G.clas && G.clas.order)) ? g.pos : h.lar;
-    const t = G.clas && G.clas.t ? G.clas.t[h.horse] : 0; const nx = G.next === 'practica' ? 'Primero, 1 minuto de práctica: prueba el volante' : G.next === 'clas' ? 'Ahora, la clasificación: una vuelta lanzada' : ''; // Grand Prix sin tap: qué sigue y su tiempo de la vuelta lanzada
+  const gpPreLarga = (st, h) => { const g = (st.horses[h.horse] || {}).grid; const G = st.gp || {}; const lp = g && (st.race > 1 || (G.clas && G.clas.order)) ? g.pos : st.race > 1 ? h.lar : 0; // /gps (Code 0, 22 dic): antes de la clasificación, ninguna posición
+    const t = G.clas && G.clas.t ? G.clas.t[h.horse] : 0; const nx = G.next === 'practica' ? (window.__gps ? '' : 'Primero, 1 minuto de práctica: prueba el volante') : G.next === 'clas' ? 'Ahora, la clasificación: una vuelta lanzada' : ''; // Grand Prix sin tap: qué sigue y su tiempo de la vuelta lanzada
     return `${lp ? `<div class="pvote-win gp-larg" style="--c:${h.color}">🏁 Largas ${lp}.º${t ? `<small>Tu vuelta: ${gpMs(t)}</small>` : ''}</div>` : ''}${nx ? `<p class="pvote-ask">${esc(nx)}</p>` : ''}<p class="gp-escu">Tu escudería es el ${gpTeam(h)}</p>${gpGuia()}`; };
   const GP_KMH = 15; const GP_GRIP = 0.44; const GP_STEER = 2.2; const GP_SEG = 0.45; const GP_N = 90;
   // (GP_GRIP y GP_STEER; 20 dic, consejo del Grand Prix: con 0,72 la curva se tomaba a fondo; con 0,44, doblando a fondo
@@ -2693,7 +2833,7 @@
         for (let k = 0; k < 12; k++) { x.rotate(Math.PI / 6); x.beginPath(); x.moveTo(0, 0); x.lineTo(W, -40); x.lineTo(W, 40); x.closePath(); x.fill(); } x.restore();
         const cc = [col, '#ffd84d', '#ffffff', '#ff5fa2', '#4fa3ff']; for (let k = 0; k < 60; k++) { const px = (k * 97.3) % W; const py = ((k * 53.1 + t * (60 + (k % 7) * 18)) % (H + 20)) - 10; x.save(); x.translate(px, py); x.rotate(t * 3 + k); x.fillStyle = cc[k % cc.length]; x.fillRect(-4, -2, 8, 4); x.restore(); }
         big(res.fin ? '¡CAMPEÓN!' : '¡GANASTE!', H * 0.4, 96 + 6 * pu, '#ffd84d');
-        big(res.fin ? 'Ganaste la final · 1.º' : 'Llegaste 1.º', H * 0.62, 30);
+        big(res.fin && !window.__gps ? 'Ganaste la final · 1.º' : 'Llegaste 1.º', H * 0.62, 30);
       } else if (res.fin && res.pl > 1 && res.pl <= 3) { // la final: el 2.º y el 3.º también suben al podio (no se le dice campeón)
         x.fillStyle = 'rgba(8,10,24,.6)'; x.fillRect(0, 0, W, H); x.fillStyle = col; x.fillRect(0, 0, W, 10);
         big('¡PODIO!', H * 0.36, 84, '#ffd84d'); big(`${res.pl}.º del Grand Prix`, H * 0.58, 44);
@@ -2897,11 +3037,34 @@
   // parece más a un juego de los años 70 o 80.» / «Pero prefiero aspirar más lejos.» Se carga solo con el modo Grand Prix (el
   // celular del piloto y el recuadro «a bordo» de la pantalla grande), y todo el escenario se arma de una vez antes de la
   // largada. Si el celular no tiene WebGL (o falla), queda la vista de antes (gpScene).
+  // GP VISTA CEL
+  // El celular del piloto (Code 0, 22 dic: «Cote la quiere como iRacing y la va a probar desde su celular»): la vista a
+  // bordo 3D nueva (la cabina del FF1600) si el celular puede. Al cargar se mira si hay WebGL; después se miden los cuadros
+  // por segundo en ventanas de 3 s (la primera no cuenta: ahí se arma la escena). Con menos de 24 cps primero pasa a la vista
+  // liviana (a 1x, sin espejos) y, si sigue lento, a la vista a bordo 2D de siempre (gpScene), sin avisar y sin cortar nada:
+  // el volante, la clasificación por toques y los botones siguen encima
+  const GP_CPS_MIN = 24; const GP_CPS_VENTANA = 3000;
+  const gpHayWebGL = (doc) => {
+    try {
+      const c = doc.createElement('canvas'); const g = c.getContext('webgl') || c.getContext('experimental-webgl'); if (!g) return false;
+      const x = g.getExtension ? g.getExtension('WEBGL_lose_context') : null; if (x) x.loseContext(); return true;
+    } catch (e) { return false; }
+  };
+  const gpCpsMide = (e, gap) => { // e: { w, k, n, paso }; paso: '3d', 'liviana' o '2d'
+    if (e.paso === '2d' || !(gap > 0 && gap < 250)) return e.paso;
+    e.w += gap; e.k += 1; if (e.w < GP_CPS_VENTANA) return e.paso;
+    const cps = (e.k * 1000) / e.w; e.w = 0; e.k = 0; e.n += 1;
+    if (e.n === 1 || cps >= GP_CPS_MIN) return e.paso;
+    e.paso = e.paso === '3d' ? 'liviana' : '2d'; return e.paso;
+  };
+  // FIN GP VISTA CEL
+  const gp3dCps = { w: 0, k: 0, n: 0, paso: '3d' };
   let gp3dEng = null; const gp3dPerf = { t: 0, a: 0, n: 0, lite: false }; let gp3dSt = 0; // 0 sin cargar, 1 cargando, 2 lista, -1 sin 3D
   let gp3dQ = 0; // la escala de la vista 3D que pide el video del piloto (la de su lienzo, VQ); 0 = la de siempre (1,5)
   const GP_PISTA_M = 1042; // el largo de la vuelta en la vista 3D: 1 unidad = 4,17 m con 250 por vuelta (750 en 3 vueltas), así la velocidad que se ve es la del indicador (GP_KMH 15; consejo, 20 dic: con 625 m se veía al 60 %)
   const gp3dLoad = () => {
     if (gp3dSt) return; gp3dSt = 1;
+    if (!gpHayWebGL(document)) { gp3dSt = -1; return; } // sin WebGL: la vista a bordo 2D (gpScene)
     const add = (src, then) => { const el = document.createElement('script'); el.src = src; el.async = true; el.onload = then; el.onerror = () => { gp3dSt = -1; }; document.head.appendChild(el); };
     const make = () => {
       try {
@@ -2911,20 +3074,25 @@
         gp3dSt = 2;
       } catch (e) { gp3dSt = -1; }
     };
-    // primero el autito chocador aprobado (Cote, 20 dic) y el rojo hecho en 3D (GLB; Cote, 22 dic): si no carga, sigue sin él
+    // primero el autito chocador aprobado (Cote, 20 dic) y el rojo hecho en 3D (GLB; Cote, 22 dic): si no carga, sigue sin él;
+    // el plano maestro (gp-plano.js) antes de la vista 3D
     const g5 = () => { if (window.GP3D) make(); else add('/gpsim/gp3d.js', make); };
-    const then3 = () => { const g3 = () => { if (window.GPAuto3D && window.GPAuto3D.cargarGLB) window.GPAuto3D.cargarGLB(window.THREE, g5); else g5(); }; if (window.GPAuto3D) g3(); else add('/gpsim/gp-auto3d.js', g3); };
+    const g4 = () => { if (window.GPAuto3D && window.GPAuto3D.cargarGLB) window.GPAuto3D.cargarGLB(window.THREE, g5); else g5(); };
+    const then3 = () => { const g3 = () => (window.GP_PLANO ? g4() : gpPlanoAdd(g4)); if (window.GPAuto3D) g3(); else add('/gpsim/gp-auto3d.js', g3); };
     if (window.THREE) then3(); else add('/vendor/three.min.js', then3);
   };
   // dibuja la vista 3D en ctx (cubriendo W x H) y, si se pide, el espejo de verdad arriba al medio; false si todavía no hay 3D
-  const gp3dDraw = (ctx, W, H, S, others, hs, color, now, M, V, pk, espejo) => {
+  // la misma hora y la misma luz en todas las vistas del Grand Prix (Code 0, 22 dic): a bordo siempre de noche, como el tablero
+  const gpNoche = (P) => (P.noche ? P : Object.assign({}, P, { noche: true }));
+  const gp3dDraw = (ctx, W, H, S, others, hs, color, now, M, V, pk, espejo, cel) => {
     if (gp3dSt !== 2) return false;
     const key = pk || pistaOf(pst); let cv = null;
     // un celular lento (consejo, 20 dic): si dibuja a menos de ~22 cuadros por segundo, sin espejos (ya no pasa a la vista sin 3D)
     const tn = performance.now(); const gap = gp3dPerf.t ? tn - gp3dPerf.t : 0; gp3dPerf.t = tn;
-    if (gap > 0 && gap < 250) { gp3dPerf.a = gp3dPerf.a ? gp3dPerf.a * 0.95 + gap * 0.05 : gap; gp3dPerf.n += 1; if (gp3dPerf.n > 90 && gp3dPerf.a > 45) { if (!gp3dPerf.lite) { gp3dPerf.lite = true; gp3dPerf.n = 0; gp3dPerf.a = 0; } } /* lento: sin espejos, pero siempre en 3D (Cote, 20 dic: la vista sin 3D era un fórmula, «no es un autochocador») */ }
+    if (cel) { const paso = gpCpsMide(gp3dCps, gap); if (paso === '2d') { gp3dSt = -1; return false; } gp3dPerf.lite = paso === 'liviana'; } // el celular del piloto: 3D, liviana o 2D (GP VISTA CEL)
+    else if (gap > 0 && gap < 250) { gp3dPerf.a = gp3dPerf.a ? gp3dPerf.a * 0.95 + gap * 0.05 : gap; gp3dPerf.n += 1; if (gp3dPerf.n > 90 && gp3dPerf.a > 45) { if (!gp3dPerf.lite) { gp3dPerf.lite = true; gp3dPerf.n = 0; gp3dPerf.a = 0; } } /* lento: sin espejos, pero siempre en 3D */ }
     if (gp3dEng.setQ) gp3dEng.setQ(gp3dQ || (gp3dPerf.lite ? 1 : 1.5)); // en el video, a la escala del video (1280 x 720 o más; 640 x 360 solo en el modo liviano); si no, lento: a la resolución de antes
-    try { cv = gp3dEng.render(Object.assign({}, S, gp3dPerf.lite ? { sinEspejos: true, sinLados: true } : { sinLados: true }), others, hs, color, now, M, V, PISTAS[key] || PISTAS.base, key); } catch (e) { gp3dSt = -1; return false; }
+    try { cv = gp3dEng.render(Object.assign({}, S, gp3dPerf.lite ? { sinEspejos: true, sinLados: true } : { sinLados: true }, cel ? { pocaGente: true } : {}), others, hs, color, now, M, V, gpNoche(PISTAS[key] || PISTAS.base), key); } catch (e) { gp3dSt = -1; return false; }
     const q = gp3dEng.q || 1; const k = Math.max(W / 640, H / 360); const dw = 640 * k; const dh = 360 * k;
     ctx.drawImage(cv, 0, 0, 640 * q, 360 * q, (W - dw) / 2, (H - dh) / 2, dw, dh);
     if (espejo) { // el espejo: lo que ve una cámara hacia atrás, dado vuelta como un espejo
@@ -3212,6 +3380,8 @@
             const nmOf = (h) => { const o = hs1.find((q) => q.horse === h); return o ? soloNombre(o.name) || o.hname : ''; }; const colOf = (h) => { const o = hs1.find((q) => q.horse === h); return o ? o.color : ''; };
             const won = r.ord.filter((h) => h !== me && pv.indexOf(h) >= 0 && pv.indexOf(h) < pv.indexOf(me) && r.ord.indexOf(h) > r.ord.indexOf(me));
             const lost = r.ord.filter((h) => h !== me && pv.indexOf(h) >= 0 && pv.indexOf(h) > pv.indexOf(me) && r.ord.indexOf(h) < r.ord.indexOf(me));
+            const pm = S.pasaMem || (S.pasaMem = {}); const tnow = Date.now(); // sin ráfagas: un aviso por par de autos cada GP_PASA_MS (GP PASA)
+            if (won.length && !gpPasaOk(pm, me, won[0], tnow)) won.length = 0; if (!won.length && lost.length && !gpPasaOk(pm, me, lost[0], tnow)) lost.length = 0;
             if (won.length) { gpAviso(bt, `¡Pasaste a ${nmOf(won[0])}! · ${r.ord.indexOf(me) + 1}.º`, 'ok', colOf(won[0])); gpWhoosh(true); if (navigator.vibrate) { try { navigator.vibrate([40, 40, 40]); } catch (e) { /* sigue */ } } } else if (lost.length) { gpAviso(bt, `Te pasó ${nmOf(lost[0])} · ${r.ord.indexOf(me) + 1}.º`, 'mal', colOf(lost[0])); gpWhoosh(false); if (navigator.vibrate) { try { navigator.vibrate(120); } catch (e) { /* sigue */ } } }
           }
         }
@@ -3274,7 +3444,7 @@
       const others = raw.map((o) => { const p = sm[o.horse]; let d = o.d; if (p != null && Math.abs(o.d - p) < 8) { d = p + (o.v || 0) * ddt; d += (o.d - d) * 0.12; d = Math.max(p, d); } sm[o.horse] = d; return { horse: o.horse, d, lat: o.lat }; });
       const fs = gpFsReal(); const vfs = gpVid.on && fs; host.classList.toggle('gp-fs', fs);
       if (!fs) gpGuiaSet(guia); // sin pantalla completa no se maneja: el mismo botón «Toca aquí», paso a paso
-      if (!vfs && fs) { const d3 = gp3dDraw(ctx, W, H, S, others, hs, color, now, M, V, null, true); if (!d3) gpScene(ctx, W, H, S, others, hs, color, now, M, V); gpExtras(ctx, W, H, S, others, hs, color, M, V, d3); }
+      if (!vfs && fs) { const d3 = gp3dDraw(ctx, W, H, S, others, hs, color, now, M, V, null, true, true); if (!d3) gpScene(ctx, W, H, S, others, hs, color, now, M, V); gpExtras(ctx, W, H, S, others, hs, color, M, V, d3); }
       if (!vfs && fs && now - S.flash < 350) { ctx.fillStyle = `rgba(255,60,40,${0.45 * (1 - (now - S.flash) / 350)})`; ctx.fillRect(0, 0, W, H); }
       // los datos: lugar, velocidad y vuelta
       const kmh = Math.round(S.v * S.k * GP_KMH); const hsv = (pst && pst.horses) || []; const myd = S.d; // la misma cuenta de km/h que la tele y el GC (velocidad × 15)
@@ -3381,7 +3551,7 @@
   const gpSeg = (ms, d) => `${(ms / 1000).toFixed(d == null ? 1 : d)}`;
   const gpGapTxt = (row) => (!row ? '' : row.lv ? `+${row.lv} V` : row.gap == null ? '' : `+${gpSeg(row.gap, row.gap < 10000 ? 3 : 1)}`);
   const gpRowOf = (st, h) => { const t = gpF(st).tab; if (!t) return null; for (let i = 0; i < t.length; i++) if (t[i].h === h) return t[i]; return null; };
-  const gpLeadLap = (st) => { const t = gpF(st).tab; return t && t.length ? t[0].lap : 1; };
+  const gpLeadLap = (st) => { const t = ((st && st.gp && st.gp.tab) || []).slice().sort((a, b) => a.pos - b.pos); return t.length ? Math.max(1, t[0].lap || 1) : 1; }; // la vuelta del líder: la misma fuente (st.gp.tab) para el tablero, la torre, el GC y el celular
   const gpUltima = (st) => { const g = gpF(st); return g.fase === 'carrera' && g.laps > 1 && gpLeadLap(st) >= g.laps; };
   // la fase, en palabras (arriba en la tele, en el GC y en los celulares)
   const gpFaseTxt = (st) => {
@@ -3389,7 +3559,7 @@
     if (g.fase === 'practica') { const s = Math.max(0, Math.ceil(((g.fin || 0) - snow()) / 1000)); return snow() < (g.t0 || 0) ? 'Práctica libre' : `Práctica libre · ${mmss(s)}`; }
     if (g.fase === 'clas') return 'Clasificación · vuelta lanzada';
     if (g.fase === 'parrilla') return 'Parrilla de largada';
-    if (g.fase === 'carrera') { const n = gpLeadLap(st); return g.laps > 1 && n >= g.laps ? `Última vuelta · ${n} de ${g.laps}` : `Vuelta ${n} de ${g.laps}`; }
+    if (g.fase === 'carrera') { const n = gpLeadLap(st); return g.laps > 1 && n >= g.laps && !window.__gps ? `Última vuelta · ${n} de ${g.laps}` : `Vuelta ${n} de ${g.laps}`; }
     return '';
   };
   // lo que sigue (el celular siempre dice qué hay y qué viene)
@@ -3538,7 +3708,7 @@
         const mine = me.rider && (st.podium || []).find((p) => p.horse === me.rider.horse);
         body = `<div class="pvote-win">🏆 ${st.champion ? esc(st.champion.name) : 'Fin del juego'}<small>${st.champion ? `Piloto campeón con el ${gpTeamC(st.champion)}` : ''}</small></div>
           ${mine ? `<div class="pep-res ok">🎉 ¡Quedaste en el ${mine.pos}.º lugar del podio!</div>` : ''}
-          <p class="pvote-wait">¡Mira el podio en la pantalla! Ya viene el ganador del público</p>`;
+          <p class="pvote-wait">¡Mira el podio en la pantalla!${window.__gps ? "" : " Ya viene el ganador del público"}</p>`;
       } else if (st.phase === 'done' && st.reveal === 'tb' && st.tb) {
         body = me.tb && st.tb.wait ? `<p class="pvote-ask">${st.tb.final ? '¡Clasificaste!' : '¡Empataste en el primer lugar!'}<b>${esc(tbStage(st))}</b></p><p class="pvote-wait">Eres el auto ${me.tb.n || ''}. Cuando el animador dé la largada, toca tu celular lo más rápido que puedas: ${st.tb.heat ? `pasan a la gran final los ${st.tb.adv} primeros que llegan a la meta` : 'gana el primero que llega a la meta'}</p>`
           : me.tbq ? `<p class="pvote-ask">Empate en el primer lugar del público<b>${esc(tbStage(st))}</b></p><p class="pvote-wait">${me.tbq === 'clasificado' ? '🎉 ¡Clasificaste a la gran final! Espera tu carrera' : me.tbq === 'espera' ? 'Todavía no es tu carrera de clasificación: espera, ya te toca' : 'Quedaste fuera de la gran final. ¡Gracias por correr!'}. ¡Mira la pantalla!</p>`

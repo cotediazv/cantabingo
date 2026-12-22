@@ -7,3 +7,14 @@
 html.gps-on #app { padding-top: 92px; }
 .gps-bar.gps-final button[data-gpsotra] { font-size: 1.1rem; padding: 10px 16px; }
 .gps-bar button.gps-sig { background: #1aa64b; color: #fff; border: 0; border-radius: 10px; font-weight: 800; }
+/* /gps: el tablero como una sola composición dentro del pasto (Code 0 y Cote, 22 dic; carrera-ui.js, gpsComp): el título a la
+   izquierda y el aviso a la derecha, alineados con los bordes de la transmisión; el QR a su lado, centrado en su alto */
+#cr.gp3dtv.gps-comp .gpt-hd { position: fixed; left: var(--gps-x); top: var(--gps-y); margin: 0; padding: 0; z-index: 4; }
+#cr.gp3dtv.gps-comp .gpt-qr { position: fixed; left: var(--gps-qx); top: var(--gps-qy); margin: 0; z-index: 4; }
+#cr.gp3dtv.gps-comp .gpt-st { visibility: visible; position: fixed; left: var(--gps-sx); right: var(--gps-r); top: var(--gps-y); height: var(--gps-hh); box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-align: center; margin: 0; padding: 0 1.2vw; font-size: 2.2vh; line-height: 1.1; white-space: normal; overflow: hidden; z-index: 4; transform: none; }
+#cr.gp3dtv.gps-comp .gpt-st:empty { visibility: hidden; }
+/* /gps: el GC ordenado (Cote, 22 dic: «que sea todo ordenado»): las 5 tarjetas de abajo con los mismos bordes que la fila
+   de arriba (del QR al logo del local), que va corrida hacia adentro para no pisar las curvas de la pista */
+#crg .cr-riders { margin-left: var(--cr-cx, 0px); margin-right: var(--cr-cx, 0px); }
+/* /gps: el logo chico «KRB» de la esquina quedaba sobre el borde de la pista (Code 0, 22 dic): fuera del tablero y del GC */
+body.gps-pant .krb-mark { display: none; }
