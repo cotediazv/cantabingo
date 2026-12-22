@@ -225,11 +225,15 @@
 "am": 1,
 "tx": "268px",
 "ts": 11,
-"solapa": 40,
-"lw": 470,
+"solapa": 0,
 "pal": "morado",
 "debajo": "POR MATÍAS FAJARDO",
-"nt": "34px"
+"nt": "34px",
+"fig": "fig_matias.png",
+"fh": "158px",
+"ft": "0px",
+"fr": "36px",
+"tlim": 756
 },
 {
 "out": "m_k15.png",
@@ -282,11 +286,15 @@
 "am": 1,
 "tx": "268px",
 "ts": 11,
-"solapa": 40,
-"lw": 470,
+"solapa": 0,
 "pal": "morado",
 "debajo": "POR CRISTIAN PINCHEIRA",
-"nt": "34px"
+"nt": "34px",
+"fig": "fig_pincheira.png",
+"fh": "158px",
+"ft": "0px",
+"fr": "36px",
+"tlim": 756
 },
 {
 "out": "m_k02t.png",
