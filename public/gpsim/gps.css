@@ -140,3 +140,22 @@ body.gps-podon #cr .cr-ft .cr-qr.gps-qrt .qr { width: 19.5vh; }
 #cr .gpr.gps-pod .gpr-st i, body.gps-podon #cr .gpr.gps-pod .gpr-st i { align-items: center; padding: 0; line-height: 1; overflow: visible; }
 body.gps-podon #cr .gpr.gps-pod .gpr-st i { font-size: 3.4vh; }
 body.gps-podon #cr .gpr.gps-pod .gpr-st.p1 i { height: 8.6vh; } body.gps-podon #cr .gpr.gps-pod .gpr-st.p2 i { height: 6.6vh; } body.gps-podon #cr .gpr.gps-pod .gpr-st.p3 i { height: 5.4vh; }
+/* /gps ronda 7 (Code 0, 22 dic): con el celular acostado (844 x 390) nada queda tapado por la barra de arriba: la barra en
+   una sola fila, la configuración y la parrilla caben bajo ella sin bajar la página, y el «Toca aquí» de la vista a bordo
+   (el dibujo de «Bloquea la rotación») parte bajo la barra. --gps-bar-h lo pone gps-ui.js con el alto real de la barra */
+@media (orientation: landscape) and (max-height: 500px) {
+  html.gps-on .gps-bar b { flex: 1 1 auto; }
+  html.gps-on #app { padding-top: calc(var(--gps-bar-h, 48px) + 6px); }
+  html.gps-on .gp-drive .gp-enter { top: var(--gps-bar-h, 48px); padding: 8px 16px; gap: 6px; justify-content: center; }
+  html.gps-on .gp-paso, html.gps-on .gp-enter .gp-paso { min-height: 0; gap: 2px; }
+  html.gps-on .gp-rota { width: 48px; height: 80px; }
+  html.gps-on .gp-paso[data-k="rota"] { display: grid; grid-template-columns: auto auto; column-gap: 14px; align-items: center; justify-content: center; text-align: left; }
+  html.gps-on .gp-paso[data-k="rota"] .gp-rota { grid-row: 1 / span 2; }
+  html.gps-on .gp-pic { font-size: 54px; }
+  html.gps-on .gp-pic svg { width: 54px; height: 54px; }
+  html.gps-on .gp-pt, html.gps-on .gp-enter .gp-pt { font-size: 1.45rem; }
+  html.gps-on .gp-ps, html.gps-on .gp-enter .gp-ps { font-size: 1rem; }
+  html.gps-on .gp-toca { margin-top: 4px; font-size: 1.35rem !important; padding: 10px 16px !important; }
+  html.gps-on .pvote-win.gp-larg { font-size: 1.7rem; padding-top: 4px; padding-bottom: 4px; }
+  html.gps-on .gp-escu { margin-top: 2px; font-size: 1.2rem; }
+}

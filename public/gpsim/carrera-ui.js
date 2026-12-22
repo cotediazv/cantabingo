@@ -3114,11 +3114,23 @@
     const P = 14; const G = 22; let f = 26; let wl = 0; let wr = 0; let wm = 0;
     for (; f >= 12; f -= 1) { x.font = `900 ${f}px Manrope, Arial, sans-serif`; wl = left ? x.measureText(left).width : 0; wr = right ? x.measureText(right).width : 0; wm = x.measureText(mid).width; if (P + wl + (wl ? G : 0) + wm + (wr ? G : 0) + wr + P <= W) break; }
     const a = P + wl + (wl ? G : 0); const b = W - P - wr - (wr ? G : 0); let cx = W / 2; if (cx - wm / 2 < a) cx = a + wm / 2; if (cx + wm / 2 > b) cx = b - wm / 2;
-    x.textAlign = 'left'; if (left) x.fillText(left, P, 23); x.textAlign = 'right'; if (right) x.fillText(right, W - P, 23); const dw = x.measureText('8').width; const n0 = cx - wm / 2 + 3 * dw; const ds = String(txt.kmh == null ? '' : txt.kmh).slice(-3);
+    x.textAlign = 'left'; if (left) x.fillText(left, P, 23); x.textAlign = 'right'; if (right) { const f0 = x.fillStyle; if (/ÚLTIMA/.test(right)) x.fillStyle = '#ffd84d'; x.fillText(right, W - P, 23); x.fillStyle = f0; } /* (ronda 7: la última vuelta, en amarillo y solo aquí) */ const dw = x.measureText('8').width; const n0 = cx - wm / 2 + 3 * dw; const ds = String(txt.kmh == null ? '' : txt.kmh).slice(-3);
     x.textAlign = 'center'; for (let k = 0; k < ds.length; k++) x.fillText(ds[ds.length - 1 - k], n0 - (k + 0.5) * dw, 23); x.textAlign = 'left'; x.fillText(' km/h', n0, 23);
     return { f, a, b, cx, wm, wl, wr, n0, dw };
   };
   window.__gpsBarra = gpsBarra; // (para la prueba: que no se monten)
+  // /gps ronda 7 (Code 0, 22 dic): con la cámara v5 el horizonte queda en y≈100-125 de 390 y el espejo del medio (y 95-137) lo
+  // tapaba, con el auto de adelante y la salida de la curva: ahora más chico, arriba a la izquierda, dentro de la franja del
+  // cielo (abajo de y 60 de 390). En la franja del video el lugar va en la pantallita (no hay nada a la izquierda); sin video
+  // (dom), a la derecha del lugar de la franja HTML
+  const gpsEspejoR = (W, H, dom) => { const k = H / 360; const w = Math.min(W * 0.22, 170 * k); return { x: dom ? W * 0.14 : 12 * k, y: (dom ? 8 : 5) * k, w, h: w / 5 }; };
+  const gpsEsp = { cv: null, q: 1, dom: false };
+  const gpsEspDraw = (x, W, H) => {
+    const e = gpsEsp; const cv = e.cv; e.cv = null; if (!cv) return; const r = gpsEspejoR(W, H, e.dom); const q = e.q;
+    x.save(); x.fillStyle = '#0d0e12'; x.fillRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6);
+    x.translate(r.x + r.w, r.y); x.scale(-1, 1); x.drawImage(cv, 0, 360 * q, 320 * q, 64 * q, 0, 0, r.w, r.h); x.restore();
+  };
+  window.__gpsEspejoR = gpsEspejoR; // (para la prueba: fuera de la franja del horizonte)
   // La vista del piloto en el video: la pista, y encima el lugar, la velocidad, la vuelta, la cuenta y el freno
   const gpVidDraw = (S, others, hs, color, now, M, V, txt) => {
     const t0 = performance.now(); gp3dQ = VQ;
@@ -3127,8 +3139,9 @@
     if (window.__gps) { if (d3) gpsVelFx(x, W, H, S, now); gpsMotor(S, !!(pst && pst.run) && !S.fin); } // /gps ronda 4b: encima de la imagen 3D, debajo del volante y del HUD
     gpExtras(x, W, H, S, others, hs, color, M, V, d3);
     if (now - S.flash < 350) { x.fillStyle = `rgba(255,60,40,${0.45 * (1 - (now - S.flash) / 350)})`; x.fillRect(0, 0, W, H); }
-    x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(0, 0, W, 44); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.font = '900 26px Manrope, Arial, sans-serif';
-    if (window.__gps) gpsBarra(x, W, txt, d3); else { x.textAlign = 'left'; x.fillText(txt.pos, 14, 23); x.textAlign = 'right'; x.fillText(txt.lap, W - 14, 23); x.textAlign = 'center'; x.fillText(`${txt.kmh} km/h`, W / 2, 23); }
+    if (window.__gps) { const gr = x.createLinearGradient(0, 0, 0, 66); gr.addColorStop(0, 'rgba(0,0,0,.56)'); gr.addColorStop(0.45, 'rgba(0,0,0,.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, W, 66); } else { x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(0, 0, W, 44); } // /gps ronda 7: la franja, en degradado (sin el corte a 44)
+    x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.font = '900 26px Manrope, Arial, sans-serif';
+    if (window.__gps) { x.save(); x.shadowColor = 'rgba(0,0,0,.85)'; x.shadowBlur = 6; gpsBarra(x, W, txt, d3); x.restore(); gpsEspDraw(x, W, H); } else { x.textAlign = 'left'; x.fillText(txt.pos, 14, 23); x.textAlign = 'right'; x.fillText(txt.lap, W - 14, 23); x.textAlign = 'center'; x.fillText(`${txt.kmh} km/h`, W / 2, 23); }
     if (txt.cd) { const cy = /^[0-9]+$/.test(txt.cd) ? H * 0.58 : H * 0.42; x.font = '900 64px Manrope, Arial, sans-serif'; x.lineWidth = 8; x.strokeStyle = 'rgba(0,0,0,.6)'; x.strokeText(txt.cd, W / 2, cy); x.fillText(txt.cd, W / 2, cy); } // la cuenta, más abajo: deja ver las luces del pórtico
     if (txt.espera && !gpTilt.cal) { x.font = '900 26px Manrope, Arial, sans-serif'; x.lineWidth = 6; x.lineJoin = 'round'; x.strokeStyle = 'rgba(0,0,0,.75)'; x.strokeText('Espera el ¡YA!', W / 2, H * 0.73); x.fillStyle = '#ffd84d'; x.fillText('Espera el ¡YA!', W / 2, H * 0.73); x.fillStyle = '#fff'; } // que no invite a la salida en falso (consejo, 21 dic)
     if (gpTilt.cal) { x.save(); x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(W / 2 - 150, H * 0.73 - 22, 300, 44); x.fillStyle = '#ffd84d'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 26px Manrope, Arial, sans-serif'; x.fillText('Quédate quieto', W / 2, H * 0.73 + 1); x.restore(); } // mientras centra el volante
@@ -3275,7 +3288,8 @@
     try { cv = gp3dEng.render(Object.assign({}, S, gp3dPerf.lite ? { sinEspejos: true, sinLados: true } : {}, cel ? { pocaGente: true } : {}, window.__gps && espejo ? { velFx: { liv: gpsFx.liv, turbo: gpsTurbo(S, now) } } : {}), others, hs, color, now, M, V, gpNoche(PISTAS[key] || PISTAS.base), key); } catch (e) { gp3dSt = -1; return false; }
     const q = gp3dEng.q || 1; const sw = gp3dEng.gw || 640; const k = Math.max(W / sw, H / 360); const dw = sw * k; const dh = 360 * k;
     ctx.drawImage(cv, 0, 0, sw * q, 360 * q, (W - dw) / 2, (H - dh) / 2, dw, dh);
-    if (espejo && !(window.__gps && gp3dPerf.lite)) { // el espejo (/gps, F1: en el modo liviano no hay espejo, ni su marco): lo que ve una cámara hacia atrás, dado vuelta como un espejo
+    if (espejo && window.__gps && !gp3dPerf.lite) { gpsEsp.cv = cv; gpsEsp.q = q; gpsEsp.dom = !!cel; } // /gps ronda 7: el espejo va arriba a la izquierda, encima de la franja (gpsEspDraw)
+    else if (espejo && !(window.__gps && gp3dPerf.lite)) { // el espejo (/gps, F1: en el modo liviano no hay espejo, ni su marco): lo que ve una cámara hacia atrás, dado vuelta como un espejo
       // solo el del medio, al 25 % del ancho (consejo, 21 dic: sin los dos de los costados, que repetían lo mismo)
       const mw = W * 0.25; const mh = mw / 5; const mx = (W - mw) / 2; const my = Math.max(88, H * 0.245); // bajo la franja de avisos y luces (consejo, 21 dic)
       ctx.save(); ctx.fillStyle = '#0d0e12'; ctx.fillRect(mx - 3, my - 3, mw + 6, mh + 6);
@@ -3351,7 +3365,7 @@
       else { if (ahead) rows.push([`▲ ${nm(ahead.o.horse).n}  +${sec(ahead)} s`, nm(ahead.o.horse).c]); if (behind) rows.push([`▼ ${nm(behind.o.horse).n}  −${sec(behind)} s`, nm(behind.o.horse).c]); }
       if (S.dk > 0.1 && S.v * (S.k || 1) * GP_KMH > 60) rows.push(['REBUFO · detrás de otro auto, vas más rápido', '#9fe3ff']);
       sides.forEach((q) => rows.push([`${q.left ? '◀' : '▶'} Al lado: ${nm(q.o.horse).n}`, nm(q.o.horse).c]));
-      rows.forEach((r, i) => { const bw = W * 0.24; const by = top + 40 + i * 26; x.save(); x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(8, by, bw, 22); x.fillStyle = r[1]; x.fillRect(8, by, 5, 22); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'left'; fit(r[0], bw - 16, 14, 800); x.fillText(r[0], 16, by + 12); x.restore(); });
+      rows.forEach((r, i) => { const bw = W * 0.24; const by = (window.__gps ? top : top + 40) + i * 26; x.save(); x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(8, by, bw, 22); x.fillStyle = r[1]; x.fillRect(8, by, 5, 22); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'left'; fit(r[0], bw - 16, 14, 800); x.fillText(r[0], 16, by + 12); x.restore(); });
     }
     // las luces de la largada (las mismas del GC) y el «¡YA!»
     const ms = pst && pst.run && !pst.run.fin ? (S.ms0 != null ? S.ms0 : myStart() - snow()) : -9999; // (S.ms0: la misma hora del cuadro que «Espera el ¡YA!», así nunca salen juntos)
@@ -3636,7 +3650,7 @@
       const others = raw.map((o) => { const p = sm[o.horse]; let d = o.d; if (p != null && Math.abs(o.d - p) < 8) { d = p + (o.v || 0) * ddt; d += (o.d - d) * 0.12; d = Math.max(p, d); } sm[o.horse] = d; return { horse: o.horse, d, lat: o.lat }; });
       const fs = gpFsReal(); const vfs = gpVid.on && fs; host.classList.toggle('gp-fs', fs);
       if (!fs) gpGuiaSet(guia); // sin pantalla completa no se maneja: el mismo botón «Toca aquí», paso a paso
-      if (!vfs && fs) { const d3 = gp3dDraw(ctx, W, H, S, others, hs, color, now, M, V, null, true, true); if (!d3) gpScene(ctx, W, H, S, others, hs, color, now, M, V); gpExtras(ctx, W, H, S, others, hs, color, M, V, d3); }
+      if (!vfs && fs) { const d3 = gp3dDraw(ctx, W, H, S, others, hs, color, now, M, V, null, true, true); if (!d3) gpScene(ctx, W, H, S, others, hs, color, now, M, V); gpExtras(ctx, W, H, S, others, hs, color, M, V, d3); if (window.__gps) gpsEspDraw(ctx, W, H); }
       if (!vfs && fs && now - S.flash < 350) { ctx.fillStyle = `rgba(255,60,40,${0.45 * (1 - (now - S.flash) / 350)})`; ctx.fillRect(0, 0, W, H); }
       // los datos: lugar, velocidad y vuelta
       const kmh = Math.round(S.v * S.k * GP_KMH); const hsv = (pst && pst.horses) || []; const myd = S.d; // la misma cuenta de km/h que la tele y el GC (velocidad × 15)
@@ -3644,7 +3658,7 @@
       const place = S.fin ? S.fin.pl : S.spos && now - S.sposAt < 1500 ? S.spos : 1 + others.filter((o) => o.d > myd).length; const nA = S.fin && S.fin.of ? S.fin.of : S.sof || 1 + others.length;
       const lap = Math.max(1, Math.min(V, Math.floor((myd / M) * V) + 1)); // la grilla queda antes de la meta: ahí todavía es la vuelta 1
       const fase = (pst && pst.gp && pst.gp.fase) || 'carrera'; // Grand Prix sin tap: práctica, vuelta lanzada o carrera
-      if (go && fase === 'carrera' && V > 1 && lap === V && !S.ultima && !(window.__gps && myd >= M)) { S.ultima = 1; gpAviso(bt, '🏁 ¡ÚLTIMA VUELTA!', 'turbo'); }
+      if (go && fase === 'carrera' && V > 1 && lap === V && !S.ultima && !window.__gps) { S.ultima = 1; gpAviso(bt, '🏁 ¡ÚLTIMA VUELTA!', 'turbo'); } // /gps ronda 7 (Code 0): «ÚLTIMA VUELTA» una sola vez, en la franja de arriba (gpsBarra), sin el cartel encima
       const cruzo = !!(window.__gps && fase === 'carrera' && myd >= M); // (ronda 5: al cruzar la meta lo sabe al tiro, sin esperar la respuesta del servidor)
       const lapT = !run1() ? '' : S.fin || cruzo ? '🏁 Meta' : fase === 'practica' ? (S.tm && S.tm.best ? `Práctica · mejor ${gpMs(S.tm.best)}` : `Práctica · ⏱ ${gpMs(S.tm && S.tm.cur)}`) : fase === 'clas' ? `Vuelta lanzada · ⏱ ${gpMs(S.tm && S.tm.cur)}` : V > 1 && lap === V ? 'ÚLTIMA VUELTA' : `Vuelta ${lap}/${V}`; // las 3 vueltas, y la última se dice (consejo, 21 dic)
       if (window.__gps) { // la pantallita del volante (consejo, 22 dic): en la carrera, lugar y vuelta; en la práctica y la clasificación, su lugar por tiempo y la diferencia
