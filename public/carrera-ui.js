@@ -1652,7 +1652,7 @@
       ctx = sfx.unlock(); if (!ctx) return null;
       // a la salida, un limitador: aunque se junten motores, público, latido y fanfarria, nunca distorsiona
       const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.25; lim.connect(ctx.destination);
-      bus = ctx.createGain(); bus.gain.value = 1.5; bus.connect(lim);
+      bus = ctx.createGain(); bus.gain.value = 1.5; bus.a0 = ctx.createGain(); bus.connect(bus.a0); bus.a0.connect(lim); /* GPSonido (frente D): por aquí al limitador propio, salvo en el Grand Prix */
       mus = ctx.createGain(); mus.gain.value = 0; mus.connect(bus);
       eng = ctx.createGain(); eng.gain.value = 0; eng.connect(bus);
       // el eco de los temas que lo llevan
@@ -1780,7 +1780,7 @@
     let wakeAt = 0; let tbOrd = ''; let tbWhoosh = 0;
     const loop = () => {
       if (!st || !get()) return;
-      const gpm = !!(window.GPSonido && GPSonido.manda(st)); const bv = gpm ? 1.5 * GPSonido.volumen() : 1.5; if (bus.gv !== bv) { bus.gv = bv; setVol(bus, bv, 0.1); } /* GPSonido (frente D): en el Grand Prix la cuenta, los motores, el turbo, los adelantamientos, los roces y el festejo suenan en gp-sonido.js; lo demás sigue, con el volumen del panel */
+      const gpm = !!(window.GPSonido && GPSonido.manda(st)); const bv = gpm ? 1.5 * GPSonido.volumen() : 1.5; if (bus.gv !== bv) { bus.gv = bv; setVol(bus, bv, 0.1); } { const lo = gpm ? GPSonido.limitador(ctx) : null; if (lo && !bus.a1) { bus.a1 = ctx.createGain(); bus.a1.gain.value = 0; bus.connect(bus.a1); bus.a1.connect(lo); } if (bus.a1 && bus.gp !== !!lo) { bus.gp = !!lo; bus.a0.gain.value = lo ? 0 : 1; bus.a1.gain.value = lo ? 1 : 0; } } /* GPSonido (frente D): en el Grand Prix, un solo limitador (el de gp-sonido) */ /* GPSonido (frente D): en el Grand Prix la cuenta, los motores, el turbo, los adelantamientos, los roces y el festejo suenan en gp-sonido.js; lo demás sigue, con el volumen del panel */
       // Si el navegador dejó el sonido en pausa (la tele se apagó o cambió la salida de audio, otra pestaña, el sistema),
       // se vuelve a encender solo; antes quedaba mudo hasta que alguien tocara la pantalla (Cote, 14 dic: «el sonido
       // funciona cuando quiere»)

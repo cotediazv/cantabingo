@@ -99,8 +99,13 @@ test('Tele: semáforo como la cuenta de la pantalla (3 pitidos y la salida, a ho
   assert.equal(G.info().motorBus, 0.9);
   G.estado(st(H([300, 290, 280, 270], 13)), 'tele'); tick(250);
   assert.equal(at('bandera').length, 1, 'bandera a cuadros'); assert.ok(G.info().motorBus < 0.5, 'los motores bajan al cruzar el primero');
+  G.estado(st(H([310, 295, 284, 273], 13)), 'tele'); tick(1000);
+  assert.ok(G.info().motorBus < 0.5, 'al segundo siguen bajos');
+  for (let i = 0; i < 10; i++) { G.estado(st(H([310, 296 + i, 285 + i, 274 + i], 13)), 'tele'); tick(250); }
+  assert.equal(G.info().motorBus, 0.9, 'a los 2,5 s vuelven: quedan autos peleando por no quedar eliminados');
   G.estado(st(H([300, 300, 300, 300], 0), { phase: 'result', last: { race: 1, order: [{ horse: 1 }] } }), 'tele'); tick(250);
   assert.equal(at('festejo').length, 1, 'festejo del ganador');
+  assert.equal(G.info().motorBus, 0, 'en el festejo los motores bajan del todo');
   assert.deepEqual(G.info().errores, []);
   assert.equal(G.manda({ cfg: { modo: 'gp' } }), true, 'en el Grand Prix calla lo que este reemplaza');
   assert.equal(G.manda({ cfg: { modo: 'tap' } }), false, 'el modo clásico sigue con el suyo');
@@ -113,6 +118,7 @@ test('El sonido aprobado sigue en el Grand Prix: crSound solo calla la cuenta, l
   for (const g of ['if (!gpm) champion()', 'if (!gpm) celebrate()', 'const engOn = (racing || tbOn) && !gpm', 'racing && !gpm) {', "ord !== lastOrder && !gpm) whoosh", 'racing && !gpm && st.run.roces']) assert.ok(cr.includes(g), g);
   for (const k of ['stinger();', 'squeal(t + 0.25', 'squeal(t, 0.9', 'roar = noise(', 'rollAt = t + gap']) assert.ok(cr.includes(k), `sigue: ${k}`);
   assert.match(ui, /const gsnd = \/\[\?&\]sonido=1/, 'el GC con ?sonido=1 también lleva el sonido aprobado');
+  assert.ok(cr.includes('GPSonido.limitador(ctx)') && cr.includes('bus.a0.gain.value = lo ? 0 : 1'), 'en el Grand Prix, crSound pasa por el limitador de gp-sonido (uno solo)');
   const car = fs.readFileSync(path.join(__dirname, '..', '..', 'carrera.js'), 'utf8');
   assert.match(car, /\.dk \|\| 0\) \* 100\) \/ 100, \(\(run\.gp \|\| \{\}\)\[r\.token\] \|\| \{\}\)\.hit \|\| 0\]/, 'la lectura de 4 por segundo trae los choques contra el muro');
 });

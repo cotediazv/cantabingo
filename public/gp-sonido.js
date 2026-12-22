@@ -47,7 +47,11 @@
     if (!ctx) return null;
     lim = ctx.createDynamicsCompressor(); nodos++;
     lim.threshold.value = -6; lim.knee.value = 3; lim.ratio.value = 16; lim.attack.value = 0.002; lim.release.value = 0.2;
-    lim.connect(ctx.destination);
+    /* techo a −3 dBFS: el limitador deja pasar picos cortos (y el sonido aprobado de la final es fuerte); una curva suave
+       que nunca pasa de 0,7 */
+    var techo = ctx.createWaveShaper(); nodos++;
+    var cv = new Float32Array(2048); for (var i = 0; i < 2048; i++) { var x = (i / 2047) * 2 - 1; cv[i] = Math.abs(x) < 0.5 ? x : (x > 0 ? 1 : -1) * (0.5 + 0.2 * Math.tanh((Math.abs(x) - 0.5) / 0.2)); }
+    techo.curve = cv; lim.connect(techo); techo.connect(ctx.destination);
     master = ctx.createGain(); nodos++; master.gain.value = 0; master.connect(lim);
     ['motor', 'fx', 'pub'].forEach(function (k) { var g = ctx.createGain(); nodos++; g.gain.value = 1; g.connect(master); buses[k] = g; });
     buses.motor.gain.value = motorBase; buses.pub.gain.value = 0.3;
@@ -357,6 +361,8 @@
     var vivos = (st.horses || []).filter(function (h) { return !h.out; });
     var gk = st.gen + ':' + st.race;
     if (st.phase === 'race' && run && !run.fin && T.flagKey !== gk) motoresA(MOTOR_BASE);
+    /* tras la bandera los motores bajan; a los 2,5 s vuelven si quedan autos corriendo (la pelea por no quedar eliminado) */
+    if (st.phase === 'race' && run && !run.fin && T.flagKey === gk && nowMs() - T.flagAt > 2500 && vivos.some(function (h) { return !h.fin && (h.d || 0) < M; })) motoresA(MOTOR_BASE);
     if (corre && !run.fin) {
       var lead = 0;
       var sinContador = nowMs() - T.hitAt > 3000;
@@ -387,12 +393,12 @@
     /* bandera a cuadros: el primero cruza la meta; los motores bajan */
     if (st.phase === 'race' && run) {
       var llego = run.fin || vivos.some(function (h) { return h.fin || (h.d || 0) >= M; });
-      if (llego && T.flagKey !== gk) { T.flagKey = gk; motoresA(MOTOR_FIN); toca('bandera'); }
+      if (llego && T.flagKey !== gk) { T.flagKey = gk; T.flagAt = nowMs(); motoresA(MOTOR_FIN); toca('bandera'); }
     }
     /* festejo del ganador (con aplausos) y del campeón */
     var wk = st.phase === 'result' && st.last ? 'r' + st.gen + ':' + st.last.race : st.phase === 'done' && st.champion ? 'c' + st.gen : '';
     if (T.winKey === null) T.winKey = wk;
-    else if (wk && wk !== T.winKey) { T.winKey = wk; motoresA(MOTOR_FIN); toca(wk.charAt(0) === 'c' ? 'campeon' : 'festejo', 0.3); }
+    else if (wk && wk !== T.winKey) { T.winKey = wk; motoresA(0); toca(wk.charAt(0) === 'c' ? 'campeon' : 'festejo', 0.3); }
     else if (!wk) T.winKey = '';
   };
 
@@ -506,6 +512,8 @@
     /* en el Grand Prix calla lo que este archivo reemplaza del sonido anterior (la cuenta, los motores, el turbo, los
        adelantamientos, los roces y el festejo); el resto del sonido aprobado sigue */
     manda: function (st) { return esGP(st) && (papel === 'tele' || papel === 'gc'); },
+    /* el limitador de esta mezcla, para que el sonido aprobado (crSound) pase por el mismo en el Grand Prix */
+    limitador: function (c) { return ctx && lim && (!c || c === ctx) ? lim : null; },
     /* el volumen general del panel, para el sonido aprobado que sigue en crSound */
     volumen: function () { return (papel === 'tele' || papel === 'gc') ? volSalida() / 0.9 : 1; },
     piloto: piloto,
