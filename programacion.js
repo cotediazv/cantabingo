@@ -111,7 +111,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
     P.horariosCartelera['2027-01'] = {
       MK: 'Horarios:\n- Viernes: 19:00 Música / 20:30 Previa / 21:00 Especial / 22:00 Karaoke\n- Sábado: 19:00 Música / 20:30 Previa / 21:00 Tributo / 22:00 Karaoke',
       TOB: '"Viernes entretenidos"\n- 18:30 Música / 19:00 Previa / 19:30 Noche de juegos XL / 21:15 Karaoke / 22:30 Cierre',
-      FRIDA: 'Horarios:\n- Viernes: 19:00 Música / 19:30 Previa en vivo + karaoke / 21:00 Dobles / 22:00 Karaoke y Fiesta / 00:00 Cierre\n- Sábado «Canta y Gana»: 19:00 Música / 19:30 Previa en vivo / 20:00 Juegos y despecho / 22:00 Karaoke y Fiesta / 00:00 Cierre\n- Domingo «Tarde de juegos»: 13:30 Música / 14:15 Juegos de Frida / 16:15 Cierre',
+      FRIDA: 'Horarios:\n- Viernes: 19:00 Música / 19:30 Previa en vivo / 20:00 Karaoke / 21:00 Dobles / 22:00 Karaoke interactivo\n- Sábado «Canta y Gana»: 19:00 Música / 19:30 Previa en vivo / 20:00 Juegos y despecho / 22:00 Karaoke y Fiesta / 00:00 Cierre\n- Domingo «Tarde de juegos»: 13:30 Música / 14:15 Juegos de Frida / 16:15 Cierre',
     };
     P.unaVez.horariosEnero27 = true;
   }
@@ -140,6 +140,13 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
     for (const l of Object.keys(P.horarios)) P.horarios[l] = sinDivas(P.horarios[l]);
     showsSinDivas();
     P.unaVez.sinDivas = true;
+  }
+  // Viernes de Frida corregidos (Cote por Code 0, 22 dic: sin cierre y nunca «Karaoke y fiesta», «nos podemos meter en un
+  // problema»): enero ya estaba cargado en el sitio
+  if (!P.unaVez.viernesFrida27) {
+    const fr = (P.horariosCartelera['2027-01'] || {}).FRIDA;
+    if (fr) P.horariosCartelera['2027-01'].FRIDA = fr.split('\n').map((x) => (/^\s*-\s*viernes\b/i.test(x) ? '- Viernes: 19:00 Música / 19:30 Previa en vivo / 20:00 Karaoke / 21:00 Dobles / 22:00 Karaoke interactivo' : x)).join('\n');
+    P.unaVez.viernesFrida27 = true;
   }
   // Una vez (Code 0, 22 dic: «Tributo, show es lo mismo… Déjalo como "21:00 Tributo"»): enero ya se había cargado en el sitio
   if (!P.unaVez.tributoEnero27) {
