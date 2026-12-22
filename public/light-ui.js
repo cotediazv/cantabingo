@@ -191,9 +191,61 @@
     const k = s.match(/^(BANDA TRIBUTO A|TRIBUTO A|DOBLE DE|ESPECIAL)\s+/i);
     return { kind: k ? k[1] : '', name: k ? s.slice(k[0].length) : s, por, by: '' };
   };
-  // La línea del tipo: el tipo a la izquierda y «por <intérprete>» a la derecha (vacía si no hay ninguno de los dos)
-  // Entre el tipo y el «por» va una línea fina dorada que llena el espacio (consejo, 22 dic): el «por» queda siempre al borde derecho
-  const gvFila = (p, cls) => (p.kind || p.por ? `<span class="${cls}">${p.kind ? `<small class="gv-kind">${esc(cap(p.kind))}</small>` : '<small class="gv-kind"></small>'}${p.por ? `<span class="gv-sep" aria-hidden="true"></span><small class="gv-kind gv-por">${esc(p.por)}</small>` : ''}</span>` : '');
+  // La línea del tipo arriba del nombre, sola («Tributo a», «Especial Salsa»), y «por <intérprete>» en su propia línea DEBAJO del
+  // nombre, con la misma letra y el mismo dorado (Cote, 22 dic, sobre el GC de Aerosmith: «Por Crazy debe estar bajo Aerosmith…
+  // esto aplica para todos los GC»; antes iba en la línea del tipo, al lado contrario). Sin tipo o sin intérprete, esa línea no va
+  const gvFila = (p, cls) => (p.kind ? `<span class="${cls}"><small class="gv-kind">${esc(cap(p.kind))}</small></span>` : '');
+  const gvPor = (p, cls) => (p.por ? `<span class="${cls} gv-porl"><small class="gv-kind gv-por">${esc(p.por)}</small></span>` : '');
+  // El tipo arriba y el «por <intérprete>» abajo parten justo donde empieza la tinta de la primera letra del nombre (sin la
+  // sangría del glifo) y quedan a la misma distancia de las mayúsculas del nombre (Cote, 22 dic: «Está bien la distancia que
+  // está por Crazy abajo, pero Tributo A tiene que estar a esa misma distancia. Y pegadito a donde empieza la A superior»).
+  // Mide con la letra real (rango del primer carácter y measureText); en un Chrome sin esas medidas deja el diseño como está
+  function ejeNombre(txt) {
+    var b = txt && txt.querySelector('b'); if (!b) return;
+    // mientras las líneas entran con su animación (se mueven y cambian de tamaño) no se mide: se mide al terminar
+    if (txt.getAnimations) {
+      var an = txt.getAnimations({ subtree: true }).filter(function (a) { var t = a.effect && a.effect.getTiming ? a.effect.getTiming() : {}; return a.playState === 'running' && t.iterations !== Infinity; });
+      if (an.length) {
+        var otra = function () { if (document.body.contains(txt)) ejeNombre(txt); };
+        Promise.all(an.map(function (a) { return a.finished; })).then(otra, otra);
+        return;
+      }
+    }
+    var ls = []; var arr = null; var abj = null; var i;
+    for (i = 0; i < txt.children.length; i++) if (/(^| )(gv-fila|lvg-fila)( |$)/.test(txt.children[i].className)) ls.push(txt.children[i]);
+    for (i = 0; i < ls.length; i++) { ls[i].style.paddingLeft = ''; ls[i].style.marginBottom = ''; if (/(^| )gv-porl( |$)/.test(ls[i].className)) abj = ls[i]; else arr = ls[i]; }
+    if (!ls.length || !document.createRange) return;
+    var cv = ejeNombre.cv || (ejeNombre.cv = document.createElement('canvas').getContext('2d'));
+    if (!cv) return;
+    var med = function (el, t) { var cs = window.getComputedStyle(el); cv.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; return cv.measureText(cs.textTransform === 'uppercase' ? t.toUpperCase() : t); };
+    var izq = function (el) {
+      var n = el; while (n && n.nodeType !== 3) n = n.firstChild;
+      if (!n || !n.data) return null;
+      var k = n.data.search(/\S/); if (k < 0) return null;
+      var r = document.createRange(); r.setStart(n, k); r.setEnd(n, k + 1);
+      var m = med(n.parentNode, n.data.charAt(k));
+      return r.getBoundingClientRect().left - (typeof m.actualBoundingBoxLeft === 'number' ? m.actualBoundingBoxLeft : 0);
+    };
+    var base = function (el) { var s = document.createElement('span'); s.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; el.appendChild(s); var y = s.getBoundingClientRect().bottom; el.removeChild(s); return y; };
+    // a lo ancho: cada línea corre hasta el inicio de la primera letra del nombre (si no cabe, lo que alcance sin salirse)
+    var x0 = izq(b);
+    for (i = 0; i < ls.length && x0 !== null; i++) {
+      var sm = ls[i].firstElementChild || ls[i]; var x1 = izq(sm); if (x1 === null) continue;
+      var d = x0 - x1; if (d <= 0.5) continue;
+      ls[i].style.paddingLeft = d.toFixed(1) + 'px';
+      var sobra = ls[i].scrollWidth - ls[i].clientWidth;
+      if (sobra > 0) ls[i].style.paddingLeft = Math.max(0, d - sobra).toFixed(1) + 'px';
+    }
+    // a lo alto: la distancia de la línea de arriba a las mayúsculas del nombre igual a la del nombre al «por» de abajo
+    if (!arr || !abj) return;
+    var mH = med(b, 'H'); var sa = arr.firstElementChild || arr; var sb = abj.firstElementChild || abj; var pH = med(sb, 'H');
+    if (typeof mH.actualBoundingBoxAscent !== 'number' || typeof pH.actualBoundingBoxAscent !== 'number') return;
+    var yb = base(b);
+    var arriba = (yb - mH.actualBoundingBoxAscent) - base(sa); // de la línea base del tipo al borde de arriba de las mayúsculas
+    var abajo = (base(sb) - pH.actualBoundingBoxAscent) - yb; // de la línea base del nombre al borde de arriba del «por»
+    var mb = parseFloat(window.getComputedStyle(arr).marginBottom) || 0;
+    arr.style.marginBottom = (mb + abajo - arriba).toFixed(1) + 'px';
+  }
   // El nombre del día en la semana cuando no hay show: la actividad principal de la noche, nunca «Música» ni lo que la rodea
   // (consejo, 22 dic): se saltan Música, Previa, Karaoke, Fiesta y Cierre («Especial», «Show», «Dobles», «Juegos y despecho»)
   const GV_RELLENO = /^\s*(m[uú]sica|previa|karaoke|fiesta|cierre)\b/i;
@@ -219,7 +271,7 @@
     }
     const name = p.name ? cap(p.name) : 'KRB Stage';
     return `<div class="lg-card lg-bottom lg-vivo ${cls}"><div class="lg-tag gv-tag">${logo}${fecha}</div>
-      <div class="lg-main gv-main${foto ? ' gv-con-foto' : ''}"><div class="gv-txt">${gvFila(p, 'gv-fila')}<b class="gv-name" style="--n:${name.length}">${esc(name)}</b>${p.by ? `<span class="gv-by">${esc(p.by)}</span>` : ''}</div>${foto}</div></div>`;
+      <div class="lg-main gv-main${foto ? ' gv-con-foto' : ''}"><div class="gv-txt">${gvFila(p, 'gv-fila')}<b class="gv-name" style="--n:${name.length}">${esc(name)}</b>${gvPor(p, 'gv-fila')}${p.by ? `<span class="gv-by">${esc(p.by)}</span>` : ''}</div>${foto}</div></div>`;
   };
   // El nombre va entero en una línea (nunca se corta): si no cabe junto a la foto, se achica la letra
   const gvFit = (root) => {
@@ -229,13 +281,15 @@
     b.style.fontSize = '';
     b.style.letterSpacing = '';
     b.style.marginRight = '';
-    // «Tipo ······ por <intérprete>» siempre en una sola línea (consejo, 21 dic: nombres completos, nunca «…» ni dos líneas):
-    // si no cabe, primero se junta el espaciado de las letras (hasta .12em) y después se achica la letra de esa línea
-    const fila = root.querySelector('.gv-fila');
-    if (fila) {
-      const ks = fila.querySelectorAll('.gv-kind');
+    // La línea del tipo y la del «por <intérprete>» (bajo el nombre) siempre en una sola línea cada una y con la misma letra
+    // (consejo, 21 dic: nombres completos, nunca «…» ni dos líneas): si alguna no cabe, primero se junta el espaciado de las
+    // letras (hasta .12em) y después se achica la letra de las dos
+    const filas = [...root.querySelectorAll('.gv-fila')];
+    filas.forEach((f) => { f.style.paddingLeft = ''; f.style.marginBottom = ''; }); // sin lo que puso ejeNombre: se mide de cero
+    if (filas.length) {
+      const ks = root.querySelectorAll('.gv-fila .gv-kind');
       ks.forEach((k) => { k.style.letterSpacing = ''; k.style.fontSize = ''; });
-      const no = () => fila.scrollWidth > fila.clientWidth;
+      const no = () => filas.some((f) => f.scrollWidth > f.clientWidth);
       if (no() && ks.length) {
         const fs0 = parseFloat(getComputedStyle(ks[0]).fontSize) || 20;
         const min = fs0 * (1.6 / 2.3); // la letra nunca baja de 1,6vh (consejo, 22 dic: el 60 % o más del original, 2,3vh)
@@ -244,7 +298,7 @@
         while (no() && ls > 0.12) { ls = Math.max(0.12, ls - 0.02); pon(); }
         let fs = fs0;
         while (no() && fs > min) { fs = Math.max(min, fs - 0.5); ks.forEach((k) => { k.style.fontSize = `${fs}px`; }); }
-        // con la letra en el mínimo, el espaciado de las letras hasta 0; el «por» sigue en la misma línea
+        // con la letra en el mínimo, el espaciado de las letras hasta 0; cada línea sigue en una sola línea
         while (no() && ls > 0) { ls = Math.max(0, ls - 0.02); pon(); }
       }
     }
@@ -258,6 +312,7 @@
       b.style.marginRight = '-.12em'; // el espacio después de la última letra no cuenta: queda bien centrado
       if (txt.scrollWidth > txt.clientWidth + 1) { b.style.letterSpacing = ''; b.style.marginRight = ''; }
     }
+    ejeNombre(txt);
   };
   // Reparte una lista en láminas de como mucho `per` filas, parejas (8 → 4 + 4; 9 con 7 → 5 + 4): «Próximos shows»
   // (Cote por Code 0, 22 dic: si no caben en una lámina, en varias, sin achicar la letra bajo el mínimo)
@@ -269,7 +324,7 @@
     for (let i = 0; i < list.length; i += k) out.push(list.slice(i, i + k));
     return out;
   };
-  window.gcVivo = { html: gvHTML, fit: gvFit, parts: gvParts, fila: gvFila, principal: gvPrincipal, laminas };
+  window.gcVivo = { html: gvHTML, fit: gvFit, parts: gvParts, fila: gvFila, por: gvPor, eje: ejeNombre, principal: gvPrincipal, laminas };
 
   // Pantallas horizontales de los locales con «GC SHOW» (GC en vivo, 14 dic): la misma franja, de borde a borde, abajo, sobre
   // el fondo oscuro de la marca; la foto del artista grande al centro, parada sobre la franja «como que estuviera ahí», y el
@@ -592,10 +647,10 @@
     const h0 = window.gcVivo.principal(d.hours); // sin show: la actividad principal, nunca «Música»
     const fijo = !p.name && !!h0.fijo; // etiqueta de la tabla de Cote: tal cual, sin cap()
     if (!p.name) p.name = h0.label || '';
-    if (/\/foto\/juegos[._]/.test(d.foto || '') && !p.kind && !p.por) { p.kind = 'Juegos interactivos'; p.por = 'con Gonzalo de Santa María'; } // en la línea de la etiqueta, con la raya, como las demás filas (diseñador, consejo ronda 8)
+    if (/\/foto\/juegos[._]/.test(d.foto || '') && !p.kind && !p.por) { p.kind = 'Juegos interactivos'; p.por = 'con Gonzalo de Santa María'; } // como las demás filas: el tipo arriba y «con Gonzalo…» bajo el nombre, en el lugar del «por» (Cote, 22 dic)
     const recorte = /\.(png|webp)(\?|$)/i.test(d.foto || '');
     const foto = d.foto ? `<span class="lvg-foto">${recorte ? `<img class="lvg-haz" src="/gc-vivo/haz-${esc(ven)}.png" alt="" onerror="this.remove()">` : ''}<img class="lvg-img" src="${esc(d.foto)}" alt="" onerror="this.parentNode.parentNode.classList.remove('lvg-con-foto');this.parentNode.remove()"></span>` : '';
-    return `<li class="lvg${on ? ' on' : ''}${foto ? ' lvg-con-foto' : ''}"><em class="lvg-dia">${esc(fecha).replace(/ (\d+)$/, '<br>$1')}</em><span class="lvg-txt">${window.gcVivo.fila(p, 'lvg-fila')}<b>${esc(fijo ? p.name : cap(p.name))}</b>${p.by ? `<i>${esc(p.by)}</i>` : ''}</span>${foto}</li>`;
+    return `<li class="lvg${on ? ' on' : ''}${foto ? ' lvg-con-foto' : ''}"><em class="lvg-dia">${esc(fecha).replace(/ (\d+)$/, '<br>$1')}</em><span class="lvg-txt">${window.gcVivo.fila(p, 'lvg-fila')}<b>${esc(fijo ? p.name : cap(p.name))}</b>${window.gcVivo.por(p, 'lvg-fila')}${p.by ? `<i>${esc(p.by)}</i>` : ''}</span>${foto}</li>`;
   };
   views['light-v'] = async (local) => {
     const v = NAMES[local] ? local : 'kennedy';
@@ -696,7 +751,8 @@
         const b = li.querySelector('.lvg-txt b');
         const tercera = li.querySelector('.lvg-txt i'); // «con <animador>»: el nombre deja lugar a la tercera línea
         const etq = Math.max(etiqMin(), Math.min(alto * FILA.etiq, FILA.etiqMax * vh));
-        if (b) { b.style.fontSize = `${Math.min(alto * (tercera ? FILA.nombre3 : FILA.nombre), FILA.nombreMax * vh)}px`; b.dataset.base = b.style.fontSize; }
+        const tres = tercera || li.querySelector('.gv-porl'); // con el «por» bajo el nombre la fila lleva tres líneas
+        if (b) { b.style.fontSize = `${Math.min(alto * (tres ? FILA.nombre3 : FILA.nombre), FILA.nombreMax * vh)}px`; b.dataset.base = b.style.fontSize; }
         // la tercera línea va del mismo tamaño y espaciado que la etiqueta de arriba y dentro de la columna del texto, sin que la
         // tape la foto ni el recuadro del día (diseñador, consejo ronda 6; como en pv.html): fitFilas la achica junto con las etiquetas
         if (tercera) { tercera.style.fontSize = `${etq}px`; tercera.style.whiteSpace = 'nowrap'; tercera.style.letterSpacing = ''; tercera.style.display = 'block'; tercera.style.maxWidth = '100%'; }
@@ -706,16 +762,9 @@
     // «Tipo ──── por <intérprete>» en una línea y con un solo tamaño en toda la lista: primero se junta el espaciado (hasta
     // .08em); si sigue sin caber, la letra va de una vez al tamaño que cabe (regla de tres con lo que sobra; investigador del
     // consejo, ronda 5) y luego uno o dos pasos finos; nunca bajo el mínimo; al final el espaciado hasta 0
-    // La raya entre el tipo y el «por»: por lo menos 2 veces la letra de la etiqueta (y 4vmin, como en tema-light.css), con el
-    // mismo aire a cada lado (diseñador, consejo ronda 8)
-    const raya = (f, px) => {
-      const sep = f.querySelector('.gv-sep'); if (!sep) return;
-      const vmin = Math.min(innerWidth, innerHeight) / 100;
-      sep.style.minWidth = `${Math.max(4 * vmin, 2 * px).toFixed(1)}px`;
-    };
     const fitFilas = () => {
       const fs = [...document.querySelectorAll('#lv .lvg-fila')];
-      fs.forEach((f) => f.classList.remove('dos'));
+      fs.forEach((f) => { f.classList.remove('dos'); f.style.paddingLeft = ''; f.style.marginBottom = ''; }); // sin lo que puso ejeNombre: se mide de cero
       const ks = [];
       fs.forEach((f) => ks.push(...f.querySelectorAll('small')));
       const ts = [...document.querySelectorAll('#lv .lvg-txt i')]; // «con <animador>»: mismo tamaño que las etiquetas
@@ -726,7 +775,7 @@
       const min = Math.min(px0, etiqMin());
       let px = px0;
       let ls = (parseFloat(getComputedStyle(ks[0]).letterSpacing) || 0) / px0;
-      const pon = () => { ks.forEach((k) => { k.style.letterSpacing = `${ls.toFixed(2)}em`; k.style.fontSize = `${px.toFixed(2)}px`; }); fs.forEach((f) => raya(f, px)); };
+      const pon = () => { ks.forEach((k) => { k.style.letterSpacing = `${ls.toFixed(2)}em`; k.style.fontSize = `${px.toFixed(2)}px`; }); };
       pon();
       if (!no()) return;
       if (ls > 0.08) { ls = 0.08; pon(); }
@@ -738,9 +787,9 @@
       // La fila de HOY nunca se parte (diseñador, consejo ronda 7: «lo de hoy es lo que más se ve»): su etiqueta queda en una
       // línea, achicando solo esa fila lo justo, y su nombre no se achica
       fs.filter((f) => f.scrollWidth > f.clientWidth && f.closest('.lvg.on')).forEach((f) => {
-        // primero se cierra el espaciado de las letras; si no basta, se achica la letra, con la raya siempre visible (consejo ronda 8)
+        // primero se cierra el espaciado de las letras; si no basta, se achica la letra (consejo ronda 8)
         const sm = [...f.querySelectorAll('small')];
-        const pone = (x) => { sm.forEach((k) => { k.style.letterSpacing = '0em'; k.style.fontSize = `${x.toFixed(2)}px`; }); raya(f, x); };
+        const pone = (x) => { sm.forEach((k) => { k.style.letterSpacing = '0em'; k.style.fontSize = `${x.toFixed(2)}px`; }); };
         let x = px; pone(x);
         if (f.scrollWidth > f.clientWidth) { x = Math.max(6, x * f.clientWidth / f.scrollWidth); pone(x); }
         for (let i = 0; i < 60 && f.scrollWidth > f.clientWidth && x > 6; i++) { x -= 0.25; pone(x); }
@@ -789,6 +838,7 @@
       filas();
       fitFilas();
       fitNombres();
+      document.querySelectorAll('#lv .lvg-txt').forEach(window.gcVivo.eje); // tipo y «por» desde la primera letra del nombre, a la misma distancia
       // la lista de GC chicos corta lo que sobra (overflow: hidden): también cuenta si no cabe (si no, la última fila quedaba cortada)
       const no = () => slide.scrollHeight > slide.clientHeight + 1 || [...slide.querySelectorAll('.lvg-list')].some((l) => l.scrollHeight > l.clientHeight + 1);
       for (let z = 0.95; z > 0.5 && no(); z -= 0.05) slide.style.zoom = z.toFixed(2);

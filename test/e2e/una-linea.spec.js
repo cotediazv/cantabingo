@@ -51,8 +51,9 @@ for (const [nombre, fecha, url, sel, vp] of [
 }
 
 // Consejo, ronda 4 (diseñador, 22 dic): con «Danna Sánchez junto a Kararock Band» (hoy «Danna Sánchez & Kararock Band») la etiqueta del tipo no baja de ~16 px en la
-// vertical (60 % del original) y es del mismo tamaño en todas las filas; cada nombre grande en una línea; en el GC en vivo la
-// línea dorada entre el tipo y el «por» mide al menos 4vh. Y la semana nunca dice «Música» como nombre del día (abogado)
+// vertical (60 % del original) y es del mismo tamaño en todas las filas; cada nombre grande en una línea. Y la semana nunca dice
+// «Música» como nombre del día (abogado). Cote, 22 dic: el tipo arriba y «por …» bajo el nombre (antes, en la misma línea con
+// una línea dorada entre los dos), a la misma distancia del nombre y desde su primera letra
 const mide = (page) => page.evaluate(() => {
   const r = (e) => e.getBoundingClientRect();
   // la fila de HOY queda fuera: su etiqueta se achica sola lo justo para ir en una línea (diseñador, consejo ronda 7; la mide la prueba de abajo)
@@ -60,7 +61,23 @@ const mide = (page) => page.evaluate(() => {
   return {
     etiq: ks.map((k) => Math.round(r(k).height * 10) / 10), // alto de una línea (line-height 1) = letra que se ve
     nombres: [...document.querySelectorAll('.lvg-txt b')].map((b) => ({ txt: b.textContent, alto: r(b).height / parseFloat(globalThis.getComputedStyle(b).fontSize), sale: b.scrollWidth - b.clientWidth })),
-    sep: [...document.querySelectorAll('.gv-sep, .lvg-sep')].filter((x) => x.offsetParent && !x.closest('.dos')).map((x) => r(x).width),
+    // Cote, 22 dic: «por …» bajo el nombre; el tipo arriba a la misma distancia y los dos desde la primera letra del nombre
+    eje: [...document.querySelectorAll('.gv-txt, .lvg-txt')].filter((t) => t.offsetParent).map((t) => {
+      const cv = document.createElement('canvas').getContext('2d');
+      const med = (el, s) => { const cs = globalThis.getComputedStyle(el); cv.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; return cv.measureText(cs.textTransform === 'uppercase' ? s.toUpperCase() : s); };
+      const base = (el) => { const s = document.createElement('span'); s.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; el.appendChild(s); const y = r(s).bottom; s.remove(); return y; };
+      const tinta = (el) => { let n = el; while (n && n.nodeType !== 3) n = n.firstChild; const k = n.data.search(/\S/); const g = document.createRange(); g.setStart(n, k); g.setEnd(n, n.data.length); const q = g.getBoundingClientRect(); return { izq: q.left - med(n.parentNode, n.data.charAt(k)).actualBoundingBoxLeft, der: q.right }; };
+      const b = t.querySelector('b'); const ls = [...t.children].filter((c) => /fila/.test(c.className));
+      const arr = ls.find((c) => !c.classList.contains('gv-porl')); const abj = ls.find((c) => c.classList.contains('gv-porl'));
+      const yb = base(b); const x0 = tinta(b).izq;
+      const linea = (l) => { const s = l.firstElementChild; const ti = tinta(s); return { dx: ti.izq - x0, cabe: x0 + (ti.der - ti.izq) <= r(l).right - 1, dos: l.classList.contains('dos') }; };
+      return {
+        txt: t.textContent.trim(), orden: ls.map((l) => (l.classList.contains('gv-porl') ? 'por' : 'tipo')).join('|') + (ls.length && b.compareDocumentPosition(ls[0]) & 2 ? '' : '!'),
+        arr: arr ? linea(arr) : null, abj: abj ? linea(abj) : null,
+        arriba: arr ? yb - med(b, 'H').actualBoundingBoxAscent - base(arr.firstElementChild) : null,
+        abajo: abj ? base(abj.firstElementChild) - med(abj.firstElementChild, 'H').actualBoundingBoxAscent - yb : null,
+      };
+    }),
     dos: document.querySelectorAll('.lvg-fila.dos').length, // intérprete muy largo: el «por» en una segunda línea, sin línea dorada
     vh: globalThis.innerHeight / 100,
     // espacio libre entre la cabecera y la lista y entre la lista y el pie (puntitos o QR), en vh
@@ -84,7 +101,7 @@ for (const [nombre, fecha, url, vp, min] of [
   ['pv.html vertical, Frida con QR', '2027-01-15T19:40:00-03:00', '/pv.html?p=frida', { width: 1080, height: 1920 }, 16],
   ['pv.html horizontal', '2027-01-15T19:40:00-03:00', '/pv.html?p=frida', { width: 1920, height: 1080 }, 16],
 ]) {
-  test(`etiqueta ≥ mínimo y pareja, nombre en una línea, línea dorada: ${nombre}`, async ({ page }) => {
+  test(`etiqueta ≥ mínimo y pareja, nombre en una línea, tipo arriba y «por» abajo a la misma distancia: ${nombre}`, async ({ page }) => {
     const srv = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/g`, KRB_FECHA: fecha } });
     try {
       const local = url.includes('frida') ? 'frida' : 'kennedy';
@@ -100,10 +117,16 @@ for (const [nombre, fecha, url, vp, min] of [
       expect(m.etiq.length).toBeGreaterThan(0);
       for (const e of m.etiq) expect(e).toBeGreaterThanOrEqual(min - 0.3);
       expect(Math.max(...m.etiq) - Math.min(...m.etiq)).toBeLessThanOrEqual(0.5); // un solo tamaño en toda la lista
-      expect(m.sep.length + m.dos).toBeGreaterThan(0);
-      if (gc) for (const s of m.sep) expect(s).toBeGreaterThanOrEqual(4 * m.vh - 0.5);
-      else {
-        for (const s of m.sep) expect(s).toBeGreaterThanOrEqual(30); // la línea se ve siempre
+      // el tipo arriba del nombre y el «por» debajo; a la misma distancia (±1 px) y desde la primera letra del nombre (±1 px)
+      // cuando la línea cabe desde ahí (una más ancha que el nombre parte lo más a la derecha que alcanza, sin salirse)
+      expect(m.eje.length).toBeGreaterThan(0);
+      for (const e of m.eje) {
+        if (e.arr && e.abj) expect(e.orden, e.txt).toBe('tipo|por');
+        if (e.arr && e.abj && !e.abj.dos) expect(Math.abs(e.arriba - e.abajo), `${e.txt}: arriba ${e.arriba} / abajo ${e.abajo}`).toBeLessThanOrEqual(1);
+        for (const l of [e.arr, e.abj]) if (l && l.cabe && !l.dos) expect(Math.abs(l.dx), `${e.txt}: la línea parte en la primera letra del nombre`).toBeLessThanOrEqual(1);
+      }
+      expect(m.eje.some((e) => e.arr && e.abj)).toBe(true);
+      if (!gc) {
         expect(m.nombres.length).toBeGreaterThan(0);
         for (const n of m.nombres) { expect(n.alto, n.txt).toBeLessThan(1.4); expect(n.sale, n.txt).toBeLessThanOrEqual(1); }
         expect(m.nombres.map((n) => n.txt.toLowerCase())).not.toContain('música'); // sin show: la actividad principal
@@ -150,7 +173,7 @@ for (const [nombre, url, vp] of [
       await page.waitForTimeout(1500);
       const m = await tapados(page);
       expect(m.malos, m.malos.join(' · ')).toEqual([]);
-      expect(m.terceras, 'sin tercera línea: «con Gonzalo de Santa María» va en la línea de la etiqueta (consejo, ronda 8)').toEqual([]);
+      expect(m.terceras, 'sin <i> suelto: «con Gonzalo de Santa María» va bajo el nombre, en la línea del «por» (Cote, 22 dic)').toEqual([]);
     } finally { await srv.stop(); }
   });
 }
@@ -181,9 +204,8 @@ test('pv horizontal: cabecera sobre una línea base; el QR termina con la últim
   } finally { await srv.stop(); }
 });
 
-// Consejo, ronda 8 (diseñador): las filas de «Tarde de juegos» tienen 2 líneas como las demás («JUEGOS INTERACTIVOS ─── CON
-// GONZALO DE SANTA MARÍA» arriba y el nombre abajo, del mismo tamaño que los otros); la raya entre el tipo y el «por» es de por
-// lo menos 2 veces la letra, con el mismo aire a cada lado (también en la fila de HOY, que nunca parte su etiqueta); en las
+// Consejo, ronda 8 (diseñador) y Cote (22 dic): las filas de «Tarde de juegos» van como las demás («JUEGOS INTERACTIVOS» arriba,
+// el nombre y «CON GONZALO DE SANTA MARÍA» abajo, en el lugar del «por»); la etiqueta de HOY nunca se parte; en las
 // verticales todos los nombres de la lista van con un solo tamaño; en las horizontales el QR termina con la última fila
 const filasDe = (page) => page.evaluate(() => {
   const r = (e) => e.getBoundingClientRect();
@@ -191,16 +213,11 @@ const filasDe = (page) => page.evaluate(() => {
   const lis = [...document.querySelectorAll('.lvg-list > .lvg')].filter((li) => li.offsetParent);
   const filas = lis.map((li) => {
     const t = li.querySelector('.lvg-txt'); const b = t.querySelector('b'); const f = t.querySelector('.lvg-fila');
-    const sep = t.querySelector('.lvg-sep, .gv-sep');
-    let raya = null;
-    if (sep && r(sep).width > 0) {
-      const sb = [...sep.parentNode.children]; const a0 = sb[sb.indexOf(sep) - 1]; const a1 = sb[sb.indexOf(sep) + 1];
-      raya = { ancho: r(sep).width, letra: parseFloat(globalThis.getComputedStyle(a1).fontSize), izq: a0 && a0.textContent.trim() ? r(sep).left - rg(a0).right : null, der: rg(a1).left - r(sep).right };
-    }
+    const p = t.querySelector('.gv-porl');
     return {
       txt: t.textContent.trim(), hoy: li.classList.contains('on'), tercera: !!t.querySelector('i'), b: parseFloat(globalThis.getComputedStyle(b).fontSize),
       dos: !!(f && f.classList.contains('dos')), filaAlto: f ? r(f).height / Math.max(...[...f.querySelectorAll('small')].map((x) => parseFloat(globalThis.getComputedStyle(x).fontSize))) : 0,
-      etiqueta: f ? f.textContent.trim() : '', raya, etq: f ? Math.max(...[...f.querySelectorAll('small')].map((x) => parseFloat(globalThis.getComputedStyle(x).fontSize))) : 0,
+      etiqueta: f ? f.textContent.trim() : '', por: p ? p.textContent.trim() : '', etq: f ? Math.max(...[...f.querySelectorAll('small')].map((x) => parseFloat(globalThis.getComputedStyle(x).fontSize))) : 0,
     };
   });
   const q = [...document.querySelectorAll('.lv-qr, #lvfoot')].find((e) => e.offsetParent && r(e).height > 0);
@@ -212,7 +229,7 @@ for (const [nombre, url, vp] of [
   ['pv.html vertical', '/pv.html?p=frida', { width: 1080, height: 1920 }],
   ['pv.html horizontal', '/pv.html?p=frida', { width: 1920, height: 1080 }],
 ]) {
-  test(`«Tarde de juegos» en 2 líneas; raya de 2 letras con aire parejo; hoy en una línea; un solo tamaño de nombre; QR: ${nombre}, Frida`, async ({ page }) => {
+  test(`«Tarde de juegos»: tipo arriba y «con Gonzalo» abajo; hoy en una línea; un solo tamaño de nombre; QR: ${nombre}, Frida`, async ({ page }) => {
     const srv = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/g`, KRB_FECHA: '2027-01-15T19:40:00-03:00' } });
     try {
       await srv.ok('GET', '/api/light/cartelera?local=frida');
@@ -221,15 +238,10 @@ for (const [nombre, url, vp] of [
       await page.waitForFunction(LISTA, null, { timeout: 60000 });
       await page.waitForTimeout(1500);
       const m = await filasDe(page);
-      expect(m.filas.filter((f) => f.tercera).map((f) => f.txt), 'ninguna fila de 3 líneas').toEqual([]);
-      const juegos = m.filas.filter((f) => /gonzalo/i.test(f.etiqueta));
-      expect(juegos.length, '«con Gonzalo de Santa María» en la línea de la etiqueta').toBeGreaterThan(0);
-      for (const f of m.filas) {
-        if (!f.raya || f.dos) continue;
-        expect(f.raya.ancho, `${f.etiqueta}: raya de por lo menos 2 veces la letra`).toBeGreaterThanOrEqual(2 * f.raya.letra - 1);
-        if (f.raya.izq !== null) expect(Math.abs(f.raya.izq - f.raya.der), `${f.etiqueta}: aire ${f.raya.izq}/${f.raya.der}`).toBeLessThanOrEqual(2);
-        expect(f.raya.der, `${f.etiqueta}: la raya con aire`).toBeGreaterThanOrEqual(6);
-      }
+      expect(m.filas.filter((f) => f.tercera).map((f) => f.txt), 'sin <i> suelto: el «con …» va en la línea del «por»').toEqual([]);
+      const juegos = m.filas.filter((f) => /gonzalo/i.test(f.por));
+      expect(juegos.length, '«con Gonzalo de Santa María» bajo el nombre, como el «por» (Cote, 22 dic)').toBeGreaterThan(0);
+      for (const f of juegos) expect(f.etiqueta).toMatch(/juegos interactivos/i);
       const hoy = m.filas.find((f) => f.hoy);
       expect(hoy, 'hay fila de hoy').toBeTruthy();
       expect(hoy.dos, 'la etiqueta de hoy no se parte').toBe(false);

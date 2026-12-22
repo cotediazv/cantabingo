@@ -141,19 +141,28 @@ test('GC en vivo: el especial va con «por» su cantante; «Desde las» del kara
   assert.match(ui, /c\.next\.fijo \? c\.next\.label : cap\(c\.next\.label\)/);
 });
 
-// Cote por Code 2 (21 dic): «por <intérprete>» en la MISMA línea del tipo, al lado contrario, con la misma letra y tamaño
-test('«por» va en la línea del tipo (GC en vivo y GC chicos), sin cap() y sin línea «por» abajo', () => {
+// Cote (22 dic, sobre el GC de Aerosmith): «Por Crazy debe estar bajo Aerosmith… esto aplica para todos los GC» (antes, Cote por
+// Code 2, 21 dic: en la misma línea del tipo). Arriba solo el tipo, el nombre y abajo «por …», misma letra; las dos líneas
+// desde la primera letra del nombre y a la misma distancia (ejeNombre; la medida con navegador, en test/e2e/una-linea.spec.js)
+test('el tipo va arriba del nombre y «por» debajo, en su propia línea (GC en vivo y GC chicos), sin cap()', () => {
   const fs = require('fs');
   const ui = fs.readFileSync(require('path').join(__dirname, '../../public/light-ui.js'), 'utf8');
-  assert.match(ui, /const gvFila = \(p, cls\) =>.*<small class="gv-kind gv-por">\$\{esc\(p\.por\)\}<\/small>/);
-  assert.match(ui, /<div class="gv-txt">\$\{gvFila\(p, 'gv-fila'\)\}<b class="gv-name"/);
-  assert.match(ui, /window\.gcVivo\.fila\(p, 'lvg-fila'\)/);
+  assert.match(ui, /const gvFila = \(p, cls\) => \(p\.kind \? `<span class="\$\{cls\}"><small class="gv-kind">\$\{esc\(cap\(p\.kind\)\)\}<\/small><\/span>` : ''\);/, 'la línea de arriba lleva solo el tipo');
+  assert.match(ui, /const gvPor = \(p, cls\) => \(p\.por \? `<span class="\$\{cls\} gv-porl"><small class="gv-kind gv-por">\$\{esc\(p\.por\)\}<\/small><\/span>` : ''\);/, 'sin intérprete, sin línea');
+  assert.match(ui, /<div class="gv-txt">\$\{gvFila\(p, 'gv-fila'\)\}<b class="gv-name"[^>]*>\$\{esc\(name\)\}<\/b>\$\{gvPor\(p, 'gv-fila'\)\}/, 'GC en vivo: tipo, nombre, por');
+  assert.match(ui, /\$\{window\.gcVivo\.fila\(p, 'lvg-fila'\)\}<b>[^<]*<\/b>\$\{window\.gcVivo\.por\(p, 'lvg-fila'\)\}/, 'GC chicos: tipo, nombre, por');
+  assert.doesNotMatch(ui, /gv-sep/, 'sin la línea dorada entre el tipo y el «por»');
   assert.doesNotMatch(ui, /esc\(cap\(p\.by\)\)/, 'el «por …» no pasa por cap()');
+  assert.match(ui, /function ejeNombre\(txt\)/);
+  assert.match(ui, /ejeNombre\(txt\);\n  \};/, 'gvFit termina alineando el tipo y el «por» con el nombre');
   const css = fs.readFileSync(require('path').join(__dirname, '../../public/tema-light.css'), 'utf8');
-  assert.match(css, /\.gv-fila, html\.t2 #lv \.lvg-fila \{[^}]*justify-content: space-between/);
+  const ult = [...css.matchAll(/html\.t2 #lg \.lg-vivo \.gv-fila, html\.t2 #lv \.lvg-fila \{([^}]*)\}/g)].pop();
+  assert.ok(ult && /justify-content: flex-start/.test(ult[1]), 'las líneas parten a la izquierda (ejeNombre las corre hasta la primera letra)');
+  assert.match(css, /html\.t2 #lg \.lg-vivo \.gv-img \{ top: 2%; height: 118%; \}/, 'la foto del GC en vivo más arriba');
+  assert.match(css, /html\.t2 #lv \.lvg-img \{ top: 3%; height: 125%; \}/, 'la foto de los GC chicos más arriba');
 });
 
-test('pv.html: etiquetas de la tabla sin cap(), ESPECIAL y «por» en la línea del tipo', () => {
+test('pv.html: etiquetas de la tabla sin cap(), ESPECIAL arriba y «por» bajo el nombre', () => {
   const fs = require('fs');
   const pv = fs.readFileSync(require('path').join(__dirname, '../../public/pv.html'), 'utf8');
   assert.match(pv, /function lbl\(b\) \{ return b && b\.fijo \? String\(b\.label \|\| ''\) : cap/);
@@ -161,7 +170,11 @@ test('pv.html: etiquetas de la tabla sin cap(), ESPECIAL y «por» en la línea 
   assert.ok(!/h\(cap\([^)]*\.label\)\)/.test(pv), 'ninguna etiqueta de horario pasa directo por cap()');
   assert.match(pv, /\(BANDA TRIBUTO A\|TRIBUTO A\|DOBLE DE\|ESPECIAL\)/);
   assert.match(pv, /por = 'por ' \+ cap\(/);
-  assert.match(pv, /'<span class="lvg-fila"><small>' \+ h\(cap\(kind\)\) \+ '<\/small>' \+ \(por \? '<span class="lvg-sep"><\/span><small class="lvg-por">' \+ h\(por\) \+ '<\/small>'/);
+  assert.match(pv, /\(kind \? '<span class="lvg-fila"><small>' \+ h\(cap\(kind\)\) \+ '<\/small><\/span>' : ''\) \+ '<b>' \+ h\(fijo \? t : cap\(t\)\) \+ '<\/b>' \+ \(por \? '<span class="lvg-fila gv-porl"><small class="lvg-por">' \+ h\(por\) \+ '<\/small><\/span>' : ''\)/);
+  assert.doesNotMatch(pv, /<span class="lvg-sep">/, 'sin la línea dorada entre el tipo y el «por»');
+  assert.match(pv, /function ejeNombre\(txt\)/);
+  assert.match(pv, /fitBox\(sl\); ejeTodos\(\);/);
+  assert.match(pv, /\.t2 \.lvg-img \{ top: 3%; height: 125%; \}/, 'la foto más arriba');
 });
 
 // Abogado del diablo del consejo (21 dic): en la agenda de los juegos «Cierre» nunca es «Ahora»
@@ -278,7 +291,7 @@ test('fotoDe: un archivo con otro show no pone foto; uno que calza (sin tildes, 
 
 // Consejo, ronda 3 (diseñador y abogado del diablo): «por <intérprete>» siempre en una sola línea, también con el caso largo
 // «DANNA SÁNCHEZ & KARAROCK BAND» (antes «junto a»). La medida con navegador está en test/e2e/una-linea.spec.js; aquí, lo que lo asegura
-test('«por <intérprete>» en una sola línea: nowrap y achicar en GC en vivo, GC chicos (lv y pv) y la cabecera de light-v', () => {
+test('el tipo y el «por <intérprete>» en una sola línea cada uno: nowrap y achicar en GC en vivo, GC chicos (lv y pv) y la cabecera de light-v', () => {
   const fs = require('fs'); const path = require('path');
   const rd = (f) => fs.readFileSync(path.join(__dirname, '../../public', f), 'utf8');
   const css = rd('tema-light.css');
@@ -287,7 +300,7 @@ test('«por <intérprete>» en una sola línea: nowrap y achicar en GC en vivo, 
   assert.match(css, /#lv \.lv-show \{[^}]*white-space: nowrap/);
   assert.match(css, /#lv \.lvg:not\(\.lvg-con-foto\) \.lvg-txt \{ padding-right: calc\(1\.4vh \+ 13vh\)/, 'mismo eje con o sin foto');
   const ui = rd('light-ui.js');
-  assert.match(ui, /const fila = root\.querySelector\('\.gv-fila'\)/, 'gvFit ajusta la línea del tipo');
+  assert.match(ui, /const filas = \[\.\.\.root\.querySelectorAll\('\.gv-fila'\)\]/, 'gvFit ajusta la línea del tipo y la del «por»');
   assert.match(ui, /ls > 0\.12/, 'primero junta el espaciado hasta .12em');
   assert.match(ui, /const fitFilas = \(\) =>/);
   assert.match(ui, /const s = \$\('\.lv-show'\)/, 'fitTop achica la cabecera');

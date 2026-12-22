@@ -447,6 +447,14 @@
   .t2 .lvg-fila.dos { -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-justify-content: center; justify-content: center; }
   .t2 .lvg-fila.dos .lvg-sep { display: none; }
   .t2 .lvg-fila.dos small { margin: 0 .4em; }
+  /* «por <intérprete>» BAJO el nombre, en su propia línea (Cote, 22 dic: «Por Crazy debe estar bajo Aerosmith… esto aplica para
+     todos los GC»), como en tema-light.css: arriba solo el tipo y abajo «por …», misma letra y mismo dorado; las dos parten
+     donde empieza la primera letra del nombre y a la misma distancia de él (ejeNombre) */
+  .t2 .lvg-fila { -webkit-justify-content: flex-start; justify-content: flex-start; }
+  .t2 .lvg-fila .lvg-por { margin-left: 0; }
+  .t2 .lvg-fila.dos small { white-space: normal; text-align: left; margin: 0; }
+  /* la foto más arriba (Cote, 22 dic): la cabeza entera, cerca del borde de arriba, y un poco más de la persona */
+  .t2 .lvg-img { top: 3%; height: 125%; }
 </style>
 </head>
 <body>
@@ -612,7 +620,8 @@
       if (foto) foto.style.width = fotoW.toFixed(1) + 'px';
       if (txt) { txt.style.paddingLeft = pad.toFixed(1) + 'px'; txt.style.paddingRight = (foto ? pad : pad + fotoW).toFixed(1) + 'px'; txt.style.paddingTop = pad.toFixed(1) + 'px'; txt.style.paddingBottom = pad.toFixed(1) + 'px'; }
       var tercera = li.querySelector('.lvg-txt i'); var etq = Math.max(etiqMin(), Math.min(alto * FILA.etiq, FILA.etiqMax * vh));
-      if (b) { b.removeAttribute('data-fs'); b.style.fontSize = Math.min(alto * (tercera ? FILA.nombre3 : FILA.nombre), FILA.nombreMax * vh).toFixed(1) + 'px'; b.setAttribute('data-base', b.style.fontSize); }
+      var tres = tercera || li.querySelector('.gv-porl'); // con el «por» bajo el nombre la fila lleva tres líneas
+      if (b) { b.removeAttribute('data-fs'); b.style.fontSize = Math.min(alto * (tres ? FILA.nombre3 : FILA.nombre), FILA.nombreMax * vh).toFixed(1) + 'px'; b.setAttribute('data-base', b.style.fontSize); }
       if (tercera) { tercera.style.fontSize = etq.toFixed(1) + 'px'; tercera.style.whiteSpace = 'nowrap'; tercera.style.letterSpacing = ''; tercera.style.display = 'block'; tercera.style.maxWidth = '100%'; } // del tamaño de la etiqueta y dentro de la columna (consejo, ronda 6): fitFilas la achica junto con las etiquetas
       var ks = li.getElementsByTagName('small');
       for (var j = 0; j < ks.length; j++) { ks[j].style.letterSpacing = ''; ks[j].style.fontSize = etq.toFixed(1) + 'px'; }
@@ -621,19 +630,10 @@
   // «Tipo ──── por <intérprete>» de los GC chicos en una sola línea y con un solo tamaño en toda la lista: primero se junta el
   // espaciado (hasta .08em); si sigue sin caber, la letra va de una vez al tamaño que cabe (regla de tres con lo que sobra;
   // investigador del consejo, ronda 5) y uno o dos pasos finos; nunca bajo FILA.etiqMin; al final el espaciado hasta 0
-  // La raya entre el tipo y el «por»: por lo menos 2 veces la letra de la etiqueta (y 4vmin), con el mismo aire a cada lado,
-  // como en la lv (diseñador, consejo ronda 8: en la fila de hoy quedaba aplastada, de unos 30 px y con 3 px de aire)
-  function raya(fila, px) {
-    var sep = fila.querySelector('.lvg-sep'); if (!sep) return;
-    var vmin = Math.min(CW, CH) / 100; var aire = (0.9 * vmin).toFixed(1) + 'px';
-    var ant = sep.previousSibling;
-    sep.style.minWidth = Math.max(4 * vmin, 2 * px).toFixed(1) + 'px';
-    sep.style.marginLeft = ant && ant.textContent ? aire : '0'; sep.style.marginRight = aire;
-  }
   function fitFilas() {
     filas();
     var fs = view.querySelectorAll('.lvg-fila'); var ks = []; var i; var j; var g;
-    for (i = 0; i < fs.length; i++) fs[i].className = 'lvg-fila';
+    for (i = 0; i < fs.length; i++) { fs[i].className = fs[i].className.replace(/ dos\b/g, ''); fs[i].style.paddingLeft = ''; fs[i].style.marginBottom = ''; } // sin lo que puso ejeNombre: se mide de cero
     for (i = 0; i < fs.length; i++) { var sm = fs[i].getElementsByTagName('small'); for (j = 0; j < sm.length; j++) ks.push(sm[j]); }
     var ts = view.querySelectorAll('.lvg-txt i'); // «con <animador>»: mismo tamaño que las etiquetas
     for (i = 0; i < ts.length; i++) ks.push(ts[i]);
@@ -642,7 +642,7 @@
     var px0 = parseFloat(window.getComputedStyle(ks[0]).fontSize) || 14;
     var min = Math.min(px0, etiqMin());
     var px = px0; var ls = (parseFloat(window.getComputedStyle(ks[0]).letterSpacing) || 0) / px0;
-    function pon() { for (var n = 0; n < ks.length; n++) { ks[n].style.letterSpacing = ls.toFixed(2) + 'em'; ks[n].style.fontSize = px.toFixed(2) + 'px'; } for (n = 0; n < fs.length; n++) raya(fs[n], px); }
+    function pon() { for (var n = 0; n < ks.length; n++) { ks[n].style.letterSpacing = ls.toFixed(2) + 'em'; ks[n].style.fontSize = px.toFixed(2) + 'px'; } }
     pon();
     if (!no()) return;
     if (ls > 0.08) { ls = 0.08; pon(); }
@@ -657,16 +657,16 @@
     for (i = 0; i < fs.length; i++) {
       var li0 = fs[i].parentNode && fs[i].parentNode.parentNode;
       if (fs[i].scrollWidth <= fs[i].clientWidth || !li0 || !/(^| )on( |$)/.test(li0.className)) continue;
-      // primero se cierra el espaciado de las letras; si no basta, se achica la letra, con la raya siempre visible (consejo ronda 8)
+      // primero se cierra el espaciado de las letras; si no basta, se achica la letra (consejo ronda 8)
       var sm0 = fs[i].getElementsByTagName('small'); var fi = fs[i]; var x = px;
-      var pone = function (v) { for (var q = 0; q < sm0.length; q++) { sm0[q].style.letterSpacing = '0em'; sm0[q].style.fontSize = v.toFixed(2) + 'px'; } raya(fi, v); };
+      var pone = function (v) { for (var q = 0; q < sm0.length; q++) { sm0[q].style.letterSpacing = '0em'; sm0[q].style.fontSize = v.toFixed(2) + 'px'; } };
       pone(x);
       if (fi.scrollWidth > fi.clientWidth) { x = Math.max(6, x * fi.clientWidth / fi.scrollWidth); pone(x); }
       for (g = 0; g < 60 && fi.scrollWidth > fi.clientWidth && x > 6; g++) { x -= 0.25; pone(x); }
     }
     for (i = 0; i < fs.length; i++) {
       if (fs[i].scrollWidth <= fs[i].clientWidth) continue;
-      fs[i].className = 'lvg-fila dos';
+      fs[i].className += ' dos';
       var bb = fs[i].parentNode.getElementsByTagName('b')[0];
       if (bb) bb.style.fontSize = (parseFloat(window.getComputedStyle(bb).fontSize) * 0.72).toFixed(1) + 'px';
     }
@@ -685,6 +685,57 @@
     if (tope === Infinity) return;
     for (i = 0; i < bs.length; i++) if (t[i] > tope) bs[i].style.fontSize = tope + 'px';
   }
+  // El tipo arriba y el «por <intérprete>» abajo parten justo donde empieza la tinta de la primera letra del nombre (sin la
+  // sangría del glifo) y quedan a la misma distancia de las mayúsculas del nombre (Cote, 22 dic: «Está bien la distancia que
+  // está por Crazy abajo, pero Tributo A tiene que estar a esa misma distancia. Y pegadito a donde empieza la A superior»).
+  // Mide con la letra real (rango del primer carácter y measureText); en un Chrome sin esas medidas deja el diseño como está
+  function ejeNombre(txt) {
+    var b = txt && txt.querySelector('b'); if (!b) return;
+    // mientras las líneas entran con su animación (se mueven y cambian de tamaño) no se mide: se mide al terminar
+    if (txt.getAnimations) {
+      var an = txt.getAnimations({ subtree: true }).filter(function (a) { var t = a.effect && a.effect.getTiming ? a.effect.getTiming() : {}; return a.playState === 'running' && t.iterations !== Infinity; });
+      if (an.length) {
+        var otra = function () { if (document.body.contains(txt)) ejeNombre(txt); };
+        Promise.all(an.map(function (a) { return a.finished; })).then(otra, otra);
+        return;
+      }
+    }
+    var ls = []; var arr = null; var abj = null; var i;
+    for (i = 0; i < txt.children.length; i++) if (/(^| )(gv-fila|lvg-fila)( |$)/.test(txt.children[i].className)) ls.push(txt.children[i]);
+    for (i = 0; i < ls.length; i++) { ls[i].style.paddingLeft = ''; ls[i].style.marginBottom = ''; if (/(^| )gv-porl( |$)/.test(ls[i].className)) abj = ls[i]; else arr = ls[i]; }
+    if (!ls.length || !document.createRange) return;
+    var cv = ejeNombre.cv || (ejeNombre.cv = document.createElement('canvas').getContext('2d'));
+    if (!cv) return;
+    var med = function (el, t) { var cs = window.getComputedStyle(el); cv.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; return cv.measureText(cs.textTransform === 'uppercase' ? t.toUpperCase() : t); };
+    var izq = function (el) {
+      var n = el; while (n && n.nodeType !== 3) n = n.firstChild;
+      if (!n || !n.data) return null;
+      var k = n.data.search(/\S/); if (k < 0) return null;
+      var r = document.createRange(); r.setStart(n, k); r.setEnd(n, k + 1);
+      var m = med(n.parentNode, n.data.charAt(k));
+      return r.getBoundingClientRect().left - (typeof m.actualBoundingBoxLeft === 'number' ? m.actualBoundingBoxLeft : 0);
+    };
+    var base = function (el) { var s = document.createElement('span'); s.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; el.appendChild(s); var y = s.getBoundingClientRect().bottom; el.removeChild(s); return y; };
+    // a lo ancho: cada línea corre hasta el inicio de la primera letra del nombre (si no cabe, lo que alcance sin salirse)
+    var x0 = izq(b);
+    for (i = 0; i < ls.length && x0 !== null; i++) {
+      var sm = ls[i].firstElementChild || ls[i]; var x1 = izq(sm); if (x1 === null) continue;
+      var d = x0 - x1; if (d <= 0.5) continue;
+      ls[i].style.paddingLeft = d.toFixed(1) + 'px';
+      var sobra = ls[i].scrollWidth - ls[i].clientWidth;
+      if (sobra > 0) ls[i].style.paddingLeft = Math.max(0, d - sobra).toFixed(1) + 'px';
+    }
+    // a lo alto: la distancia de la línea de arriba a las mayúsculas del nombre igual a la del nombre al «por» de abajo
+    if (!arr || !abj) return;
+    var mH = med(b, 'H'); var sa = arr.firstElementChild || arr; var sb = abj.firstElementChild || abj; var pH = med(sb, 'H');
+    if (typeof mH.actualBoundingBoxAscent !== 'number' || typeof pH.actualBoundingBoxAscent !== 'number') return;
+    var yb = base(b);
+    var arriba = (yb - mH.actualBoundingBoxAscent) - base(sa); // de la línea base del tipo al borde de arriba de las mayúsculas
+    var abajo = (base(sb) - pH.actualBoundingBoxAscent) - yb; // de la línea base del nombre al borde de arriba del «por»
+    var mb = parseFloat(window.getComputedStyle(arr).marginBottom) || 0;
+    arr.style.marginBottom = (mb + abajo - arriba).toFixed(1) + 'px';
+  }
+  function ejeTodos() { var ts = view.querySelectorAll('.lvg-txt'); for (var i = 0; i < ts.length; i++) ejeNombre(ts[i]); }
   function fitNombres() {
     var bs = view.querySelectorAll('.lvg-txt b');
     for (var i = 0; i < bs.length; i++) {
@@ -752,7 +803,7 @@
     var sl = $('lvslide'); var inn = $('lvin');
     if (sl && inn && view.querySelector('.lvg-fila, .lvg-txt b')) {
       sl.style.paddingTop = '0';
-      fitFilas(); fitNombres(); fitBox(sl);
+      fitFilas(); fitNombres(); fitBox(sl); ejeTodos();
       sl.style.paddingTop = Math.max(0, Math.floor((sl.clientHeight - inn.offsetHeight) / 2)) + 'px';
     }
     qrAlto();
@@ -903,10 +954,10 @@
     var fijo = false;
     if (!t) { var pr = principal(d.hours); t = pr.label || ''; fijo = !!pr.fijo; } // sin show: la actividad principal, nunca «Música»
     var foto = d.foto || '';
-    if (/\/foto\/juegos[._]/.test(foto) && !kind && !por) { kind = 'Juegos interactivos'; por = 'con Gonzalo de Santa María'; } // en la línea de la etiqueta, con la raya, como las demás filas (diseñador, consejo ronda 8)
+    if (/\/foto\/juegos[._]/.test(foto) && !kind && !por) { kind = 'Juegos interactivos'; por = 'con Gonzalo de Santa María'; } // como las demás filas: el tipo arriba y «con Gonzalo…» bajo el nombre, en el lugar del «por» (Cote, 22 dic)
     var recorte = /\.(png|webp)(\?|$)/i.test(foto);
     var f = foto ? '<span class="lvg-foto">' + (recorte ? '<img class="lvg-haz" src="/gc-vivo/haz-' + h(VENUE) + '.png" alt="" onerror="this.parentNode.removeChild(this)">' : '') + '<img class="lvg-img" src="' + h(foto) + '" alt="" onerror="var l=this.parentNode.parentNode;l.className=l.className.replace(\' lvg-con-foto\',\'\');l.removeChild(this.parentNode)"></span>' : '';
-    return '<li class="lvg' + (on ? ' on' : '') + (f ? ' lvg-con-foto' : '') + '"><em class="lvg-dia">' + h(fecha).replace(/ (\d+)$/, '<br>$1') + '</em><span class="lvg-txt">' + (kind || por ? '<span class="lvg-fila"><small>' + h(cap(kind)) + '</small>' + (por ? '<span class="lvg-sep"></span><small class="lvg-por">' + h(por) + '</small>' : '') + '</span>' : '') + '<b>' + h(fijo ? t : cap(t)) + '</b>' + (by ? '<i>' + h(by) + '</i>' : '') + '</span>' + f + '</li>';
+    return '<li class="lvg' + (on ? ' on' : '') + (f ? ' lvg-con-foto' : '') + '"><em class="lvg-dia">' + h(fecha).replace(/ (\d+)$/, '<br>$1') + '</em><span class="lvg-txt">' + (kind ? '<span class="lvg-fila"><small>' + h(cap(kind)) + '</small></span>' : '') + '<b>' + h(fijo ? t : cap(t)) + '</b>' + (por ? '<span class="lvg-fila gv-porl"><small class="lvg-por">' + h(por) + '</small></span>' : '') + (by ? '<i>' + h(by) + '</i>' : '') + '</span>' + f + '</li>';
   }
   // Información del local (como el fondo vertical de la sala light): lo de esta noche, un recuadro que va cambiando y el QR
   function viewInfo(focus) {
@@ -1012,7 +1063,7 @@
         };
         if (fly.complete) tall(); else fly.onload = tall;
         fly.onerror = function () { var bad = fly.getAttribute('src'); var keep = []; for (var f = 0; f < flyers.length; f++) if (flyers[f].url !== bad) keep.push(flyers[f]); flyers = keep; idx++; paint(); }; // un flyer que no carga se salta
-      } else { fitFilas(); fitNombres(); fitBox(slide); setTimeout(function () { if (mySeq === viewSeq && $('lvslide') === slide) refit(); }, 500); } // otra vez con las letras ya cargadas
+      } else { fitFilas(); fitNombres(); fitBox(slide); ejeTodos(); setTimeout(function () { if (mySeq === viewSeq && $('lvslide') === slide) refit(); }, 500); } // otra vez con las letras ya cargadas
       center(); qrAlto();
       var dots = '';
       if (all.length > 1) for (var i = 0; i < all.length; i++) dots += '<i class="' + (i === at ? 'on' : '') + '"></i>';

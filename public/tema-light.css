@@ -481,3 +481,17 @@ html.t2 #lv .lvg-txt i { letter-spacing: .26em; line-height: 1; }
    etiqueta bajó a dos líneas centradas, también centrada (diseñador, consejo ronda 7) */
 html.t2 #lv .lvg-txt i { align-self: stretch; text-align: left; }
 html.t2 #lv .lvg-fila.dos ~ i { text-align: center; }
+
+/* «por <intérprete>» BAJO el nombre, en su propia línea (Cote, 22 dic, sobre el GC de Aerosmith: «Por Crazy debe estar bajo
+   Aerosmith, la foto debe estar más arriba, esto aplica para todos los GC»). Reemplaza «Tipo ──── por …» en la línea de arriba:
+   arriba va solo el tipo y abajo «por …», con la misma letra y el mismo dorado. Las dos líneas parten justo donde empieza la
+   primera letra del nombre y van a la misma distancia de él (Cote, 22 dic: «Tributo A tiene que estar a esa misma distancia. Y
+   pegadito a donde empieza la A»): lo mide y lo ajusta ejeNombre() en light-ui.js (y en pv.html). GC en vivo (.gv-fila) y GC
+   chicos de la vertical (.lvg-fila). Sin intérprete, la línea no va */
+html.t2 #lg .lg-vivo .gv-fila, html.t2 #lv .lvg-fila { justify-content: flex-start; }
+html.t2 #lg .lg-vivo .gv-con-foto .gv-fila { padding-right: 0; }
+html.t2 #lv .lvg-fila.dos { justify-content: flex-start; }
+html.t2 #lv .lvg-fila.dos small { white-space: normal; text-align: left; margin: 0; } /* un «por» que ni a la letra mínima cabe: entero en dos líneas */
+/* La foto más arriba (Cote, 22 dic): la cabeza entera, cerca del borde de arriba del recuadro, y un poco más de la persona */
+html.t2 #lg .lg-vivo .gv-img { top: 2%; height: 118%; }
+html.t2 #lv .lvg-img { top: 3%; height: 125%; }
