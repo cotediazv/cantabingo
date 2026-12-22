@@ -3,7 +3,8 @@
 // window.GP_POV (gp3d.js lo lee en cada cuadro). El propio va sin la cabeza ni las orejas del conejo: fuera los triángulos
 // sobre el corte de su color con z > −0,36, medidos con matrixWorld (el GLB va cuantizado: la escala está en el nodo).
 // Lo que baja (consejo, 22 dic: 20 a 40 celulares en el wifi del local): el celular, solo el propio de SU color y los rivales
-// de los otros colores (unos 3,6 MB); la tele del tablero (op.todos), los cinco propios y los cinco rivales.
+// de los otros colores; la tele del tablero (op.todos), los cinco propios y los cinco rivales. Los rivales, recién con el
+// propio ya llegado (ronda 7). estado(): null mientras baja, false (la 2D) o true (la v5), lo que se le avisó a listo().
 // No hay un tope de tiempo total: si la red va lenta, el celular sigue en 2D y pasa a la v5 apenas llega su GLB propio. Si la
 // descarga no avanza en ESPERA_MS, listo(false) (la 2D), y si después llega, listo(true) igual. GP_POV aparece recién con el
 // GLB propio listo (nunca a medias); los rivales se suman al llegar (mientras, el modelo de siempre de ese color).
@@ -121,9 +122,11 @@
         ultimo = Date.now(); vigilar(); var t1 = Date.now();
         var elegir = function () { // el color del piloto (hasta 6 s; si no, el rojo, el del piloto en /gps)
           var c = op.propio ? op.propio() : null; if (!c && !op.todos && Date.now() - t1 < 6000) { setTimeout(elegir, 300); return; }
-          var mios = op.todos ? COLORES.slice() : [nombre(c || 'rojo')]; var faltan = mios.length; var bien = 0;
-          mios.forEach(function (cn) { bajarUno(cn, 'propio', function (b) { if (b) bien++; if (--faltan) return; avisar(bien > 0); }); });
-          COLORES.forEach(function (cn) { if (op.todos || cn !== mios[0]) bajarUno(cn, 'rival'); }); // (el rival de su color no se ve: es él)
+          var mios = op.todos ? COLORES.slice() : [nombre(c || 'rojo')]; var faltan = mios.length; var bien = 0; var riv = false;
+          // ronda 7 (consejo, 22 dic: con 3 Mbps la v5 llegó a los 17,2 s en vez de 22,7 s): los rivales se piden recién cuando llega el
+          // GLB propio (la tele, con el primero de sus cinco propios), así el propio baja solo y con todo el ancho de la red
+          var rivales = function () { if (riv) return; riv = true; COLORES.forEach(function (cn) { if (op.todos || cn !== mios[0]) bajarUno(cn, 'rival'); }); }; // (el rival de su color no se ve: es él)
+          mios.forEach(function (cn) { bajarUno(cn, 'propio', function (b) { if (b) { bien++; rivales(); } if (--faltan) return; avisar(bien > 0); }); });
         };
         elegir();
       };
@@ -138,5 +141,5 @@
   }
   // un propio que no se bajó (el piloto cambió de color): se pide y, al llegar, gp3d.js rearma el auto
   function pedir(col) { var cn = nombre(col); if (!T0 || !dec || (root.GP_POV && root.GP_POV.glb.yo[cn]) || falla[cn + '-propio']) return; bajarUno(cn, 'propio'); }
-  root.GPPov = { cargar: cargar, pedir: pedir, nombre: nombre, CAM: CAM, POR_COLOR: POR_COLOR, EJE: EJE, COLORES: COLORES, sinCabeza: sinCabeza };
+  root.GPPov = { cargar: cargar, pedir: pedir, estado: function () { return ok; }, nombre: nombre, CAM: CAM, POR_COLOR: POR_COLOR, EJE: EJE, COLORES: COLORES, sinCabeza: sinCabeza };
 })(typeof window !== 'undefined' ? window : this);
