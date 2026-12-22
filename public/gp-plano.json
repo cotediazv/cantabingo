@@ -1,29 +1,48 @@
 {
  "nombre": "Grand Prix KRB: plano maestro",
- "version": "2026-12-22",
+ "version": "2026-12-22 v4",
  "unidades": "metros y grados",
  "fuente": "scripts/gp-plano/generar.js (no editar a mano: cambiar el script y volver a generar)",
  "ejes": "x a la derecha (la recta de la meta), y hacia abajo del plano (hacia la tribuna principal; es la z de three.js), alto hacia arriba; el origen es el centro del óvalo",
  "sentido": "los autos doblan a la izquierda (contra el reloj visto desde arriba); la fracción 0 de la vuelta es la meta, abajo al medio, y crece hacia la derecha",
+ "convenciones": {
+  "planta": "x, y y todos los anchos, distancias y off son horizontales (medidos en planta, vistos desde arriba), en metros",
+  "off": "distancia horizontal desde la línea central, de lado: + afuera (hacia las tribunas), − adentro (hacia el pasto); la misma de gp3d.js",
+  "aLoLargo": "metros por la línea central desde la meta (0): + en el sentido de carrera, − antes de la meta",
+  "desdeBorde": "desdeBorde / hastaBorde: metros horizontales desde la línea blanca interior hacia el pasto (en la recta de la meta)",
+  "alto": "alto = vertical, sobre el apoyo de la pieza (el suelo donde se para)",
+  "apoyo": "la altura del suelo donde se para la pieza, sobre el nivel 0 (el pasto de adentro)",
+  "altoAbsoluto": "apoyo + alto: sobre el nivel 0"
+ },
  "ovalo": {
-  "fuente": "public/carrera-ui.js: pointAt(laneRect(geoFor(1600, 900, 'full'), 2), f), el óvalo del tablero, a 0,2715 m por unidad (vuelta de 1.042 m, la del experto y de la vista a bordo)",
+  "fuente": "public/carrera-ui.js: pointAt(laneRect(geoFor(1600, 900, 'full'), 2), f), el óvalo del tablero, a 0,2715 m por unidad (vuelta de 1.042 m, la del experto)",
   "tele": {
-   "nota": "la tele y el GC son vistas de este plano: el tablero de 1600 x 900 es el plano a metrosPorPixel; su pista (T unidades) es la pista entera de 34,7 m",
+   "nota": "la tele, el GC y la vista 3D son vistas de este plano: el tablero de 1600 x 900 es el plano a metrosPorPixel; su pista (T unidades) es la pista entera de 34,7 m",
    "antes": {
     "ancho": 13,
     "vuelta": 390.37,
-    "metrosPorPixel": 0.101721,
     "nota": "la versión 1 del plano (13 m de ancho, 390 m de vuelta); Cote: «Está demasiado flaca»"
    },
-   "vistaABordoHoy": {
-    "vuelta": 1042,
-    "medioAncho": 8.5,
-    "nota": "GP_PISTA_M y medioAnchoAbordo de gp3d.js: la vuelta ya calza; el ancho pasa de 17 a 34,7 m"
-   },
-   "estadioHoy": {
-    "vuelta": 350,
-    "medioAncho": 6.5,
-    "nota": "el estadio 3D de la tele (trackM 350): debe pasar a 1.042 m y medio ancho 17,35"
+   "hoy": {
+    "vuelta": {
+     "valor": 1042,
+     "donde": "public/carrera-ui.js:2727 (GP_PISTA_M, el trackM de la vista 3D)",
+     "cambia": "no: ya calza"
+    },
+    "medioAncho": {
+     "valor": 8.5,
+     "donde": "public/gp3d.js:25 (HW)",
+     "cambia": "pasa a pista.medioAncho (17,35)"
+    },
+    "ojos": {
+     "valor": 1.42,
+     "donde": "public/gp3d.js:28 (EYE_A)",
+     "cambia": "lo decide Cote con el consejo (consejo.ojos)"
+    },
+    "callePits": {
+     "donde": "public/gp3d.js:197-201",
+     "nota": "hoy una pared de 1 m y una franja de asfalto de 11 m junto al apron, de la fracción 0,905 a la 0,095; pasa a pits y barreraInterior.tramos"
+    }
    }
   },
   "lienzo": {
@@ -1538,71 +1557,153 @@
    6.94,
    13.88
   ],
-  "nota": "la pista entera del tablero (Cote: «tiene que tener el ancho completo»); carril 1 por dentro a carril 5 por fuera"
+  "nota": "la pista entera del tablero (Cote: «tiene que tener el ancho completo»); carril 1 por dentro a carril 5 por fuera; anchos horizontales"
  },
  "peralte": {
-  "curva": 15,
-  "recta": 3,
-  "transicion": 12,
-  "nota": "grados; entra de a poco en unos 12 m a cada lado del comienzo de la curva"
+  "curvas": 15,
+  "ladosAngostos": 15,
+  "rectaLarga": 3,
+  "cambio": {
+   "largo": 60,
+   "desde": 120.914,
+   "hasta": 60.914,
+   "nota": "metros desde el centro de cada recta larga: de ±120,9 (15°) a ±60,9 (3°), parejo"
+  },
+  "nota": "15° fijos en las cuatro curvas y en los lados angostos; en las dos rectas largas baja a 3° en 60 m y queda plano en 3° en el medio (entre las líneas amarillas de los pits, ±60 m)"
+ },
+ "alturas": {
+  "nivel0": "el pasto de adentro",
+  "bordeInterior": 0.367,
+  "bordeExterior": {
+   "curvasYLados": 9.665,
+   "rectaPlana": 2.186,
+   "nota": "bordeInterior + ancho × tan(peralte): cambia con el peralte"
+  }
  },
  "pianos": {
   "lado": "adentro, en toda la vuelta",
   "desde": -17.35,
   "hasta": -18.35,
   "ancho": 1,
-  "altoAfuera": 0.09,
-  "altoAdentro": 0.012,
+  "alto": 0,
+  "plano": true,
   "bloque": 3,
-  "colores": [
-   "#e3141c",
-   "#f6f4ee"
-  ],
-  "forma": "plano, con una rampa suave que baja hasta el asfalto (0,09 m junto al pasto a 0,012 m junto a la pista), en degradé hacia la pista"
+  "colores": {
+   "junto_al_pasto": [
+    "#e3141c",
+    "#f6f4ee"
+   ],
+   "junto_a_la_pista": [
+    "#f5a3a7",
+    "#ffffff"
+   ]
+  },
+  "degrade": "en color: el rojo y el blanco se aclaran hacia la pista (sin rampa, a ras del asfalto)"
  },
  "barreraInterior": {
-  "lado": "en el borde interior del apron, en toda la vuelta; en la recta de la meta es el muro de pits (con reja)",
+  "lado": "en el borde interior del apron, en toda la vuelta; en la recta de la meta es el muro de pits",
   "distanciaDelBorde": 7,
   "desde": -24.35,
-  "hasta": -24.950000000000003,
+  "hasta": -24.95,
   "alto": 1,
   "grueso": 0.6,
-  "bloque": 2,
-  "colores": [
-   "#d9161e",
-   "#f2f2f4"
-  ]
+  "apoyo": 0,
+  "color": "#9a9a92",
+  "material": "hormigón",
+  "tramos": [
+   {
+    "tipo": "barrera",
+    "desde": -521,
+    "hasta": -144
+   },
+   {
+    "tipo": "abertura",
+    "nombre": "entrada a pits",
+    "desde": -144,
+    "hasta": -121
+   },
+   {
+    "tipo": "muroPits",
+    "desde": -121,
+    "hasta": 119
+   },
+   {
+    "tipo": "abertura",
+    "nombre": "salida de pits",
+    "desde": 119,
+    "hasta": 131
+   },
+   {
+    "tipo": "barrera",
+    "desde": 131,
+    "hasta": 521
+   }
+  ],
+  "amortiguadores": [
+   {
+    "en": -121,
+    "desde": -121,
+    "hasta": -118,
+    "ancho": 1,
+    "nota": "en la punta del muro de pits, de cara a quien entra"
+   },
+   {
+    "en": 119,
+    "desde": 116,
+    "hasta": 119,
+    "ancho": 1,
+    "nota": "en la punta del muro de pits, de cara a quien sale"
+   }
+  ],
+  "notaTramos": "a lo largo, metros desde la meta (de −media vuelta a +media vuelta); la calle de pits pasa solo por las aberturas"
  },
  "apron": {
   "ancho": 7,
   "desde": -17.35,
   "hasta": -24.35,
   "inclinacion": 3,
-  "nota": "franja de pasto de adentro, desde el borde, con 3° de peralte"
+  "apoyo": 0,
+  "nota": "franja de pasto de adentro, junto a la pista; sube con 3° desde el pasto (0) hasta el borde interior"
  },
  "lineaBlanca": {
-  "desde": 17.400000000000002,
-  "hasta": 17.700000000000003,
+  "desde": 17.4,
+  "hasta": 17.7,
   "ancho": 0.3
  },
  "muroExterior": {
-  "desde": 17.700000000000003,
+  "desde": 17.7,
   "alto": 1.15,
   "grueso": 0.9,
-  "nota": "muro SAFER justo afuera de la pista; arriba, una losa de 0,9 m"
+  "apoyo": {
+   "curvasYLados": 9.665,
+   "rectaPlana": 2.186,
+   "nota": "sobre el borde exterior de la pista que tiene al frente"
+  },
+  "nota": "muro SAFER justo afuera de la pista"
  },
  "reja": {
-  "distancia": 18.500000000000004,
+  "distancia": 18.5,
   "desdeAlto": 1.15,
   "hastaAlto": 5.2,
-  "postesCada": 7
+  "postesCada": 7,
+  "apoyo": {
+   "curvasYLados": 9.665,
+   "rectaPlana": 2.186,
+   "nota": "sobre el borde exterior de la pista que tiene al frente"
+  },
+  "nota": "de seguridad, sobre el muro exterior (los altos, sobre el apoyo del muro)"
  },
  "letreros": {
-  "distancia": 18.000000000000004,
+  "distancia": 18,
   "ancho": 6.2,
   "alto": 1.15,
   "centroAlto": 1.75,
   "cada": 7,
+  "apoyo": {
+   "curvasYLados": 9.665,
+   "rectaPlana": 2.186,
+   "nota": "sobre el borde exterior de la pista que tiene al frente"
+  },
   "deCaraA": "la pista (nunca en espejo)",
   "textos": [
    "KRB",
@@ -1611,11 +1712,11 @@
   ],
   "colores": [
    {
-    "fondo": "#0c0b12",
-    "letra": "#ffffff"
+    "fondo": "#ffffff",
+    "letra": "#0c0b12"
    },
    {
-    "fondo": "#7350c8",
+    "fondo": "{colorLocal}",
     "letra": "#ffffff"
    },
    {
@@ -1623,16 +1724,23 @@
     "letra": "#1a1424"
    }
   ],
+  "colorLocal": {
+   "kennedy": "#7350c8",
+   "frida": "#e0338f",
+   "tobalaba": "#e5413a"
+  },
+  "colorSinLocal": "#7350c8",
+  "fuenteColores": "VCOLOR de public/carrera-ui.js",
   "locales": {
    "frida": "Frida Kahlo",
    "kennedy": "Mercado Kennedy",
    "tobalaba": "Tobalaba"
   },
   "sinLocal": "KRB Stage",
-  "nota": "{local} es el local de la sala abierta (st.venue)"
+  "nota": "{local} es el local de la sala abierta (st.venue), en su color"
  },
  "tribunas": {
-  "desde": 21.700000000000003,
+  "desde": 21.7,
   "profundidadFila": 0.85,
   "subidaFila": 0.5,
   "base": 1.6,
@@ -1645,9 +1753,11 @@
    "rectaOpuesta": 14,
    "resto": 11
   },
+  "publico": "sentado",
   "techo": {
    "alto": 4.2,
-   "vuelo": 9
+   "vuelo": 9,
+   "nota": "solo dato (no lo pidió Cote): no se dibuja en el plano"
   },
   "colores": [
    "#2e52b8",
@@ -1655,86 +1765,103 @@
    "#7350c8",
    "#33383f"
   ],
+  "notaApoyo": "cada tramo se apoya a la altura del borde exterior más alto que tiene al frente (apoyo); base y filas, sobre ese apoyo",
   "tramos": [
    {
     "f0": 0.004,
     "f1": 0.059,
-    "filas": 18
+    "filas": 18,
+    "apoyo": 2.186
    },
    {
     "f0": 0.066,
     "f1": 0.121,
-    "filas": 18
+    "filas": 18,
+    "apoyo": 9.665
    },
    {
     "f0": 0.128,
     "f1": 0.183,
-    "filas": 11
+    "filas": 11,
+    "apoyo": 9.665
    },
    {
     "f0": 0.19,
     "f1": 0.245,
-    "filas": 11
+    "filas": 11,
+    "apoyo": 9.665
    },
    {
     "f0": 0.252,
     "f1": 0.307,
-    "filas": 11
+    "filas": 11,
+    "apoyo": 9.665
    },
    {
     "f0": 0.314,
     "f1": 0.369,
-    "filas": 11
+    "filas": 11,
+    "apoyo": 9.665
    },
    {
     "f0": 0.376,
     "f1": 0.431,
-    "filas": 14
+    "filas": 14,
+    "apoyo": 9.665
    },
    {
     "f0": 0.438,
     "f1": 0.493,
-    "filas": 14
+    "filas": 14,
+    "apoyo": 2.634
    },
    {
     "f0": 0.5,
     "f1": 0.555,
-    "filas": 14
+    "filas": 14,
+    "apoyo": 2.186
    },
    {
     "f0": 0.562,
     "f1": 0.617,
-    "filas": 14
+    "filas": 14,
+    "apoyo": 9.659
    },
    {
     "f0": 0.624,
     "f1": 0.679,
-    "filas": 11
+    "filas": 11,
+    "apoyo": 9.665
    },
    {
     "f0": 0.686,
     "f1": 0.741,
-    "filas": 11
+    "filas": 11,
+    "apoyo": 9.665
    },
    {
     "f0": 0.748,
     "f1": 0.803,
-    "filas": 11
+    "filas": 11,
+    "apoyo": 9.665
    },
    {
     "f0": 0.81,
     "f1": 0.865,
-    "filas": 11
+    "filas": 11,
+    "apoyo": 9.665
    },
    {
     "f0": 0.872,
     "f1": 0.927,
-    "filas": 18
+    "filas": 18,
+    "apoyo": 9.665
    },
    {
     "f0": 0.934,
     "f1": 0.989,
-    "filas": 18
+    "filas": 18,
+    "apoyo": 3.142
    }
   ]
  },
@@ -1745,55 +1872,59 @@
   "cuadros": 0.65
  },
  "parrilla": {
-  "regla": "reglamentaria, como la F1: la pole por dentro, la nariz 8 m antes de la meta; cada puesto 8 m detrás del anterior y del otro lado (16 m entre dos del mismo lado)",
-  "narizPole": 8,
-  "entrePuestos": 8,
+  "regla": "como la F1: la pole por dentro; la nariz de la pole a narizPole m de la meta y cada puesto entrePuestos m detrás del anterior, del otro lado",
+  "factorLargoAuto": 1.43,
+  "narizPole": 3.046,
+  "entrePuestos": 3.046,
+  "notaDistancias": "narizPole = entrePuestos = factorLargoAuto × auto.largo (se recalculan si cambia el auto)",
   "lado": 6.94,
   "notaLado": "al centro de los carriles 2 (adentro) y 4 (afuera)",
+  "marca": "corchete en L detrás de cada auto, pintado en blanco",
+  "tele": "en la tele el auto es un símbolo dibujado a ×9,7 de su tamaño: ahí no se usa la parrilla en metros, solo el orden y el lado",
   "puestos": [
    {
     "puesto": 1,
     "fila": "adentro",
-    "atrasDeLaMeta": 9.065,
-    "f": 0.991,
+    "atrasDeLaMeta": 4.111,
+    "f": 0.996,
     "lateral": -6.94,
-    "x": -9.065,
+    "x": -4.111,
     "y": 91.052
    },
    {
     "puesto": 2,
     "fila": "afuera",
-    "atrasDeLaMeta": 17.065,
-    "f": 0.984,
+    "atrasDeLaMeta": 7.157,
+    "f": 0.993,
     "lateral": 6.94,
-    "x": -17.065,
+    "x": -7.157,
     "y": 104.932
    },
    {
     "puesto": 3,
     "fila": "adentro",
-    "atrasDeLaMeta": 25.065,
-    "f": 0.976,
+    "atrasDeLaMeta": 10.203,
+    "f": 0.99,
     "lateral": -6.94,
-    "x": -25.065,
+    "x": -10.203,
     "y": 91.052
    },
    {
     "puesto": 4,
     "fila": "afuera",
-    "atrasDeLaMeta": 33.065,
-    "f": 0.968,
+    "atrasDeLaMeta": 13.249,
+    "f": 0.987,
     "lateral": 6.94,
-    "x": -33.065,
+    "x": -13.249,
     "y": 104.932
    },
    {
     "puesto": 5,
     "fila": "adentro",
-    "atrasDeLaMeta": 41.065,
-    "f": 0.961,
+    "atrasDeLaMeta": 16.295,
+    "f": 0.984,
     "lateral": -6.94,
-    "x": -41.065,
+    "x": -16.295,
     "y": 91.052
    }
   ]
@@ -1801,56 +1932,81 @@
  "pits": {
   "recta": "la recta larga de la meta; nunca en los lados angostos ni en las curvas (Cote y el experto, 22 dic)",
   "lugar": "en el pasto del centro, en fila y paralelos a la recta de la meta",
-  "rectaLarga": 241.827,
   "fuente": "experto en sim racing (FIA Anexo O, Reglamento Deportivo F1 y F3 2026, NASCAR, IndyCar), por Code 0, 22 dic",
-  "medidoDesde": "a lo ancho, desde la línea blanca interior de la recta de la meta hacia el pasto; off = el de gp3d.js (negativo = adentro)",
+  "rectaLarga": 241.827,
   "apron": {
-   "desde": 0,
-   "hasta": 7,
-   "ancho": 7,
+   "desdeBorde": 0,
+   "hastaBorde": 7,
    "off": [
     -17.35,
     -24.35
-   ]
+   ],
+   "ancho": 7
   },
   "muroPits": {
-   "desde": 7,
-   "hasta": 7.6,
-   "alto": 1,
-   "grueso": 0.6,
-   "reja": true,
+   "desdeBorde": 7,
+   "hastaBorde": 7.6,
    "off": [
     -24.35,
     -24.95
-   ]
+   ],
+   "alto": 1,
+   "grueso": 0.6,
+   "apoyo": 0,
+   "reja": true,
+   "aLoLargo": {
+    "desde": -121,
+    "hasta": 119
+   },
+   "nota": "es la barrera interior en la recta de la meta (barreraInterior.tramos), con un amortiguador en cada punta"
   },
   "viaRapida": {
-   "desde": 7.6,
-   "hasta": 10.9,
-   "ancho": 3.3,
+   "desdeBorde": 7.6,
+   "hastaBorde": 10.9,
    "off": [
     -24.95,
     -28.25
-   ]
+   ],
+   "ancho": 3.3,
+   "centroOff": -26.6
+  },
+  "lineaBlanca": {
+   "off": -28.25,
+   "ancho": 0.15,
+   "aLoLargo": {
+    "desde": -60,
+    "hasta": 60
+   },
+   "nota": "entre la vía rápida y la zona de trabajo"
   },
   "zonaTrabajo": {
-   "desde": 10.9,
-   "hasta": 19.1,
-   "ancho": 8.2,
-   "recuadros": 5,
+   "desdeBorde": 10.9,
+   "hastaBorde": 19.1,
    "off": [
     -28.25,
     -36.45
-   ]
+   ],
+   "ancho": 8.2,
+   "recuadros": 5,
+   "aLoLargo": {
+    "desde": -60,
+    "hasta": 60
+   },
+   "nota": "asfalto entre las líneas amarillas; frente a cada box, su caja de parada pintada del color del equipo"
   },
   "garajes": {
-   "desde": 19.1,
-   "hasta": 25.1,
-   "fondo": 6,
+   "desdeBorde": 19.1,
+   "hastaBorde": 25.1,
    "off": [
     -36.45,
     -42.45
-   ]
+   ],
+   "fondo": 6,
+   "aLoLargo": {
+    "desde": -15,
+    "hasta": 15
+   },
+   "edificio": "un edificio con techo y un portón por box, de cara a la calle de pits"
   },
   "anchoPitLane": 11.5,
   "notaAncho": "vía rápida + zona de trabajo; la FIA pide 12 m como mínimo, aquí × 0,95",
@@ -1861,17 +2017,72 @@
    60
   ],
   "notaLimite": "como en la F3: líneas amarillas a lo ancho de la calle de pits",
-  "entrada": -166,
-  "notaEntrada": "se separa de la pista en la segunda mitad de la curva 4",
-  "salida": 235,
-  "notaSalida": "sigue por el apron durante toda la curva 1 y se reincorpora; línea continua que no se puede cruzar",
-  "boxes": {
+  "entrada": {
+   "separa": -166,
+   "cruzaLaBarrera": [
+    -144,
+    -121
+   ],
+   "nota": "se separa de la pista en la segunda mitad de la curva 4, va por el apron y cruza la línea de la barrera por la abertura"
+  },
+  "salida": {
+   "cruzaLaBarrera": [
+    119,
+    131
+   ],
+   "dentroDelCarril1": 235,
+   "nota": "cruza por la abertura, sigue por el apron toda la curva 1 y termina de entrar al carril 1 en +235 m"
+  },
+  "lineaContinua": {
+   "desde": 119,
+   "hasta": 205,
+   "off": -17.35,
+   "ancho": 0.3,
+   "nota": "entre la salida de pits y la pista: no se cruza"
+  },
+  "filaBoxes": {
    "cantidad": 5,
    "ancho": 6,
    "desde": -15,
    "hasta": 15,
    "nota": "pegados; la meta queda al medio del box 3"
   },
+  "anchoCalle": 3.3,
+  "trazadoNodos": [
+   [
+    -166,
+    -19
+   ],
+   [
+    -144,
+    -22.5
+   ],
+   [
+    -121,
+    -26.6
+   ],
+   [
+    119,
+    -26.6
+   ],
+   [
+    131,
+    -22.5
+   ],
+   [
+    190,
+    -22.5
+   ],
+   [
+    205,
+    -19
+   ],
+   [
+    235,
+    -13.88
+   ]
+  ],
+  "notaTrazado": "trazadoNodos: el centro de la calle de pits [metros desde la meta, off], en línea recta entre nodos; trazado: el mismo cada 5 m con x, y",
   "trazado": [
    [
     -166,
@@ -1881,57 +2092,57 @@
    ],
    [
     -161,
-    -19.843,
-    -148.635,
-    70.326
+    -19.795,
+    -148.66,
+    70.366
    ],
    [
     -156,
-    -20.686,
-    -145.08,
-    71.373
+    -20.591,
+    -145.124,
+    71.457
    ],
    [
     -151,
-    -21.528,
-    -141.514,
-    72.149
+    -21.386,
+    -141.571,
+    72.279
    ],
    [
     -146,
-    -22.371,
-    -137.957,
-    72.658
+    -22.182,
+    -138.021,
+    72.836
    ],
    [
     -141,
-    -23.214,
-    -134.429,
-    72.903
+    -23.035,
+    -134.477,
+    73.076
    ],
    [
     -136,
-    -24.057,
-    -130.947,
-    72.893
+    -23.926,
+    -130.974,
+    73.021
    ],
    [
     -131,
-    -24.9,
-    -127.532,
-    72.633
+    -24.817,
+    -127.544,
+    72.715
    ],
    [
     -126,
-    -25.743,
-    -124.201,
-    72.135
+    -25.709,
+    -124.203,
+    72.168
    ],
    [
     -121,
-    -26.585,
+    -26.6,
     -120.969,
-    71.406
+    71.392
    ],
    [
     -116,
@@ -2223,152 +2434,153 @@
    ],
    [
     124,
-    -25.417,
-    122.923,
-    72.532
+    -24.892,
+    122.945,
+    73.057
    ],
    [
     129,
-    -23.5,
-    126.381,
-    74.188
+    -23.183,
+    126.416,
+    74.503
    ],
    [
     134,
-    -21.584,
-    130.075,
-    75.584
+    -22.5,
+    129.911,
+    74.682
    ],
    [
     139,
-    -20.85,
-    133.693,
-    75.548
+    -22.5,
+    133.288,
+    73.948
    ],
    [
     144,
-    -20.85,
-    137.12,
-    74.553
+    -22.5,
+    136.606,
+    72.985
    ],
    [
     149,
-    -20.85,
-    140.471,
-    73.326
+    -22.5,
+    139.851,
+    71.797
    ],
    [
     154,
-    -20.85,
-    143.73,
-    71.871
+    -22.5,
+    143.006,
+    70.388
    ],
    [
     159,
-    -20.85,
-    146.882,
-    70.197
+    -22.5,
+    146.058,
+    68.767
    ],
    [
     164,
-    -20.85,
-    149.911,
-    68.311
+    -22.5,
+    148.991,
+    66.941
    ],
    [
     169,
-    -20.85,
-    152.804,
-    66.221
+    -22.5,
+    151.792,
+    64.917
    ],
    [
     174,
-    -20.85,
-    155.547,
-    63.938
+    -22.5,
+    154.448,
+    62.707
    ],
    [
     179,
-    -20.85,
-    158.126,
-    61.472
+    -22.5,
+    156.946,
+    60.319
    ],
    [
     184,
-    -20.85,
-    160.531,
-    58.835
+    -22.5,
+    159.274,
+    57.766
    ],
    [
     189,
-    -20.85,
-    162.749,
-    56.04
+    -22.5,
+    161.422,
+    55.059
    ],
    [
     194,
-    -20.85,
-    164.771,
-    53.098
+    -21.567,
+    164.166,
+    52.713
    ],
    [
     199,
-    -20.85,
-    166.586,
-    50.026
+    -20.4,
+    166.981,
+    50.241
    ],
    [
     204,
-    -20.85,
-    168.186,
-    46.836
+    -19.233,
+    169.655,
+    47.511
    ],
    [
     209,
-    -20.85,
-    169.563,
-    43.544
+    -18.317,
+    171.932,
+    44.441
    ],
    [
     214,
-    -20.85,
-    170.712,
-    40.165
+    -17.464,
+    173.953,
+    41.144
    ],
    [
     219,
-    -20.48,
-    171.987,
-    36.798
+    -16.611,
+    175.759,
+    37.66
    ],
    [
     224,
-    -20.018,
-    173.124,
-    33.341
+    -15.757,
+    177.332,
+    34.003
    ],
    [
     229,
-    -19.555,
-    174.025,
-    29.782
+    -14.904,
+    178.659,
+    30.189
    ],
    [
     234,
-    -19.092,
-    174.682,
-    26.139
+    -14.051,
+    179.723,
+    26.234
    ]
-  ],
-  "notaTrazado": "el centro de la calle de pits: [metros desde la meta, off, x, y]"
+  ]
  },
  "boxes": [
   {
    "box": 1,
    "equipo": "Rojo",
    "color": "#e5413a",
-   "desde": -15,
-   "hasta": -9,
+   "aLoLargo": {
+    "desde": -15,
+    "hasta": -9
+   },
    "x": -12,
    "y": 58.542,
    "ancho": 6,
@@ -2377,22 +2589,30 @@
     -36.45,
     -42.45
    ],
-   "recuadro": {
+   "cajaParada": {
     "off": [
      -28.25,
      -36.45
     ],
     "ancho": 6,
-    "largo": 8.2
+    "largo": 8.2,
+    "color": "#e5413a"
    },
-   "mira": "a la recta de la meta (la puerta hacia la calle de pits)"
+   "porton": {
+    "off": -36.45,
+    "ancho": 5,
+    "color": "#e5413a"
+   },
+   "mira": "a la recta de la meta (el portón da a la calle de pits)"
   },
   {
    "box": 2,
    "equipo": "Celeste",
    "color": "#3fb8ea",
-   "desde": -9,
-   "hasta": -3,
+   "aLoLargo": {
+    "desde": -9,
+    "hasta": -3
+   },
    "x": -6,
    "y": 58.542,
    "ancho": 6,
@@ -2401,22 +2621,30 @@
     -36.45,
     -42.45
    ],
-   "recuadro": {
+   "cajaParada": {
     "off": [
      -28.25,
      -36.45
     ],
     "ancho": 6,
-    "largo": 8.2
+    "largo": 8.2,
+    "color": "#3fb8ea"
    },
-   "mira": "a la recta de la meta (la puerta hacia la calle de pits)"
+   "porton": {
+    "off": -36.45,
+    "ancho": 5,
+    "color": "#3fb8ea"
+   },
+   "mira": "a la recta de la meta (el portón da a la calle de pits)"
   },
   {
    "box": 3,
    "equipo": "Verde",
    "color": "#2fb35a",
-   "desde": -3,
-   "hasta": 3,
+   "aLoLargo": {
+    "desde": -3,
+    "hasta": 3
+   },
    "x": 0,
    "y": 58.542,
    "ancho": 6,
@@ -2425,22 +2653,30 @@
     -36.45,
     -42.45
    ],
-   "recuadro": {
+   "cajaParada": {
     "off": [
      -28.25,
      -36.45
     ],
     "ancho": 6,
-    "largo": 8.2
+    "largo": 8.2,
+    "color": "#2fb35a"
    },
-   "mira": "a la recta de la meta (la puerta hacia la calle de pits)"
+   "porton": {
+    "off": -36.45,
+    "ancho": 5,
+    "color": "#2fb35a"
+   },
+   "mira": "a la recta de la meta (el portón da a la calle de pits)"
   },
   {
    "box": 4,
    "equipo": "Amarillo",
    "color": "#f2c12e",
-   "desde": 3,
-   "hasta": 9,
+   "aLoLargo": {
+    "desde": 3,
+    "hasta": 9
+   },
    "x": 6,
    "y": 58.542,
    "ancho": 6,
@@ -2449,22 +2685,30 @@
     -36.45,
     -42.45
    ],
-   "recuadro": {
+   "cajaParada": {
     "off": [
      -28.25,
      -36.45
     ],
     "ancho": 6,
-    "largo": 8.2
+    "largo": 8.2,
+    "color": "#f2c12e"
    },
-   "mira": "a la recta de la meta (la puerta hacia la calle de pits)"
+   "porton": {
+    "off": -36.45,
+    "ancho": 5,
+    "color": "#f2c12e"
+   },
+   "mira": "a la recta de la meta (el portón da a la calle de pits)"
   },
   {
    "box": 5,
    "equipo": "Morado",
    "color": "#9b5de5",
-   "desde": 9,
-   "hasta": 15,
+   "aLoLargo": {
+    "desde": 9,
+    "hasta": 15
+   },
    "x": 12,
    "y": 58.542,
    "ancho": 6,
@@ -2473,15 +2717,21 @@
     -36.45,
     -42.45
    ],
-   "recuadro": {
+   "cajaParada": {
     "off": [
      -28.25,
      -36.45
     ],
     "ancho": 6,
-    "largo": 8.2
+    "largo": 8.2,
+    "color": "#9b5de5"
    },
-   "mira": "a la recta de la meta (la puerta hacia la calle de pits)"
+   "porton": {
+    "off": -36.45,
+    "ancho": 5,
+    "color": "#9b5de5"
+   },
+   "mira": "a la recta de la meta (el portón da a la calle de pits)"
   }
  ],
  "auto": {
@@ -4035,30 +4285,49 @@
     ]
    ]
   },
-  "largoPropuesto": 2.13,
-  "notaPropuesto": "el largo que deja al conejo del GLB en 1,50 m con orejas",
-  "medidoHoy3D": {
-   "largo": 2.76,
-   "ancho": 1.8,
-   "fuente": "el experto en sim racing, sobre el auto 3D de hoy (22 dic)"
-  },
-  "decide": "el consejo (autoLargo propuesto o medido hoy). En una pista de 34,7 m, los dos quedan chicos (Cote: «autos chicos y pista amplia»)"
+  "estado": "largo de trabajo (el propuesto): lo decide Cote con el consejo (consejo.autoLargo); al cambiar, cambian las siluetas y la parrilla"
  },
  "consejo": {
-  "nota": "datos para el consejo: no cambiar sin pasarlo por él (experto en sim racing y Code 1, 22 dic)",
+  "nota": "lo decide Cote con el consejo; las otras pantallas no lo leen de aquí hasta que se decida",
   "autoLargo": {
-   "propuesto": 2.13,
-   "medidoHoy3D": 2.76
+   "opciones": [
+    {
+     "nombre": "propuesto",
+     "largo": 2.13,
+     "ancho": 1.22,
+     "nota": "deja al conejo del GLB en 1,50 m con orejas"
+    },
+    {
+     "nombre": "medidoHoy3D",
+     "largo": 2.76,
+     "ancho": 1.8,
+     "nota": "el auto 3D de hoy, medido por el experto en sim racing"
+    }
+   ]
+  },
+  "ojos": {
+   "opciones": [
+    {
+     "nombre": "conejo del GLB",
+     "alto": 1.053,
+     "nota": "con el auto propuesto"
+    },
+    {
+     "nombre": "gp3d.js hoy",
+     "alto": 1.42,
+     "donde": "public/gp3d.js:28 (EYE_A)"
+    },
+    {
+     "nombre": "pedido",
+     "alto": 0.8,
+     "donde": "public/gp3d.js:27 (EYE, los ojos del piloto)"
+    }
+   ]
   },
   "conejoSobreAuto": {
    "medido": 0.705,
    "pedido": "casi lo mismo que el largo del auto (Cote)",
    "nota": "en el GLB el conejo va sentado: 0,70 largos del auto"
-  },
-  "ojos": {
-   "plano": 1.053,
-   "gp3dHoy": 0.98,
-   "pedido": 0.8
   },
   "curvas": {
    "radio": 72.871,
@@ -4080,10 +4349,6 @@
   "alto": 1.7,
   "sentada": 1.3,
   "ojos": 1.58
- },
- "ojosAbordo": {
-  "alto": 1.053,
-  "atras": 0.223
  },
  "equipos": [
   {
@@ -4122,7 +4387,9 @@
    },
    "fov": 46,
    "sigue": "al líder (solo gira, nunca se traslada; 2,5 s de suavizado)",
-   "nota": "sobre el centro del pasto; el líder queda un poco arriba del centro de la pantalla",
+   "nota": "sobre el centro del pasto",
+   "apoyo": 0,
+   "altoAbsoluto": 48,
    "fovH": 74.08
   },
   {
@@ -4139,7 +4406,9 @@
    },
    "fov": 24,
    "sigue": "a los autos que vienen por la recta de la meta, de frente",
-   "nota": "en un poste detrás de la reja, a la salida de la recta (curva 1)",
+   "nota": "en un poste detrás del muro, en la curva 1 (apoyo: el borde exterior de la curva)",
+   "apoyo": 9.665,
+   "altoAbsoluto": 15.665,
    "fovH": 41.4
   },
   {
@@ -4157,6 +4426,8 @@
    "fov": 34,
    "sigue": "al auto que pasa, de lado",
    "nota": "detrás del muro, al medio de la recta opuesta",
+   "apoyo": 2.186,
+   "altoAbsoluto": 5.686,
    "fovH": 57.05
   },
   {
@@ -4165,6 +4436,7 @@
    "tipo": "va con el auto",
    "atras": 6.2,
    "alto": 1.9,
+   "altoDesde": "la pista bajo el auto",
    "inclinacion": -7,
    "fov": 50,
    "nota": "detrás del auto, un poco más alta que las orejas del conejo",
@@ -4175,10 +4447,12 @@
    "nombre": "A bordo",
    "tipo": "va con el auto",
    "atras": 0.223,
-   "alto": 1.053,
+   "alto": null,
+   "altoDesde": "la pista bajo el auto",
+   "decide": "Cote con el consejo (consejo.ojos)",
    "inclinacion": -1,
    "fov": 52,
-   "nota": "a la altura del casco: en los ojos del conejo (la pantalla de su cara)",
+   "nota": "en el casco del conejo, mirando adelante",
    "fovH": 81.86
   },
   {
@@ -4195,20 +4469,20 @@
    },
    "fov": 30,
    "sigue": "la línea de meta (foto final)",
-   "nota": "en la torre de la meta, afuera del muro, mirando la línea a lo ancho",
+   "nota": "en la torre de la meta, afuera del muro",
+   "apoyo": 2.186,
+   "altoAbsoluto": 6.186,
    "fovH": 50.94
   }
  ],
  "escena": {
   "medioAncho": 17.35,
-  "medioAnchoAbordo": 17.35,
-  "autoLargo": 2.13,
-  "vueltaM": 1042,
+  "vuelta": 1042,
   "carril": 6.94,
   "genteSentada": 1.3,
-  "vuelta": 1042,
+  "peralteCurva": 15,
+  "peralteRecta": 3,
   "pianoAncho": 1,
-  "pianoAlto": 0.09,
   "barreraOff": 7,
   "barreraAlto": 1,
   "barreraGrueso": 0.6,
@@ -4216,13 +4490,11 @@
   "letreroAlto": 1.15,
   "letreroCada": 7,
   "letreroAltura": 1.75,
-  "pitsVia": 26.6,
+  "pitsVia": -26.6,
   "apronAncho": 7,
   "dronAltura": 48,
   "dronLente": 46,
   "dronArriba": 0.12,
-  "dronGiro": 2.5,
-  "ojosAbordo": 1.053,
-  "conejoAlto": 1.501
+  "dronGiro": 2.5
  }
 }
