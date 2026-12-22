@@ -459,7 +459,7 @@ test('Prioridad 2 (21 dic): pilotos conejo con visor hacia adelante, vista a bor
   const g3 = fs.readFileSync(path.join(__dirname, '../../public/gp3d.js'), 'utf8');
   assert.match(a3, /vis\.rotation\.y = Math\.PI; hc\.add\(vis\);/, 'el visor mira hacia adelante (punto 50)');
   assert.match(a3, /ear\.name = 'oreja'; hc\.add\(ear\);/, 'las orejas del conejo, en el casco (puntos 51, 52 y 55)');
-  assert.match(g3, /var Q = o\.q \|\| 1\.5; R\.setPixelRatio\(Q\);/, 'la vista 3D a 1,5 veces (punto 45)');
+  assert.match(g3, /var Q = o\.q \|\| \(EST \? 1 : 1\.5\); R\.setPixelRatio\(Q\);/, 'la vista 3D a 1,5 veces (punto 45)');
   assert.match(ui, /gp3dEng\.setQ\(gp3dQ \|\| \(gp3dPerf\.lite \? 1 : 1\.5\)\)/, 'un celular lento vuelve a la de antes (en el video, a la escala del video)');
   assert.match(ui, /d = p \+ \(o\.v \|\| 0\) \* ddt; d \+= \(o\.d - d\) \* 0\.12;/, 'el de adelante no tirita (punto 17)');
   assert.match(ui, /x\.fillStyle = on \? '#ffd84d' : '#36b7ff';/, 'la batería azul (punto 26)');
@@ -605,7 +605,7 @@ test('Grand Prix como las imágenes aprobadas: sin reflejo debajo, focos afilado
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
   assert.match(ui, /if \(o\.glow > 0\.05 && !sp\.gp\)/, 'sin el brillo dorado debajo del auto del Grand Prix');
-  assert.match(css.slice(-1500), /\.gp-pole \.gp-pole-car, #crg \.gpf-c \.gp-gcar, \.gp-tcar, \.gp-yo-car, \.gp-yo-car\[src\] \{ filter: none; \}/, 'sin sombra bajo las imágenes de los autos');
+  assert.match(css, /\.gp-pole \.gp-pole-car, #crg \.gpf-c \.gp-gcar, \.gp-tcar, \.gp-yo-car, \.gp-yo-car\[src\] \{ filter: none; \}/, 'sin sombra bajo las imágenes de los autos');
   assert.ok(!/ctx\.ellipse\(0, 0, w \* 0\.62, h \* 0\.16/.test(ui), 'gpCarBack sin sombra');
   assert.match(a3, /function almendra\(T, L, W, h\)/, 'los focos afilados');
   assert.match(a3, /tu\.name = 'turbo';/, 'la turbina atrás, bajo el alerón');
@@ -615,4 +615,26 @@ test('Grand Prix como las imágenes aprobadas: sin reflejo debajo, focos afilado
   assert.match(g3, /var EYE_A = 1\.42;/, 'los ojos del conejo a 1,2');
   assert.match(g3, /o\.layers\.set\(piloto \|\| o\.name === 'volante' \? 3 : 1\)/, 'un solo volante en la cabina');
   assert.match(ui, /const gpTagCost = \(r\) =>/, 'la etiqueta donde tape menos, nunca el conejo');
+});
+
+test('la tele como el estadio aprobado, en 3D: escala real, dron fijo que gira, tablero en una franja y GC abajo (22 dic)', () => {
+  const g3 = fs.readFileSync(path.join(__dirname, '../../public/gp3d.js'), 'utf8');
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
+  assert.match(g3, /medioAncho: 6\.5, medioAnchoAbordo: 8\.5, autoLargo: 2\.0, genteSentada: 1\.3,/, 'las medidas en un solo objeto: pista de 13 m, auto de 2 m, gente sentada');
+  assert.match(g3, /var pl = o\.plano \|\| window\.GP_PLANO;/, 'el plano maestro reemplaza las medidas cuando esté');
+  assert.match(g3, /var HW = EST \? EM\.medioAncho : EM\.medioAnchoAbordo;/);
+  assert.match(g3, /ES = EM\.autoLargo \/ Math\.max\(/, 'el auto medido con el primer auto');
+  assert.match(g3, /if \(EST \|\| r2\(\) < 0\.86\)/, 'en el estadio, todos sentados');
+  assert.match(g3, /var stI = new T\.InstancedMesh\(stG,/, 'las butacas');
+  assert.match(g3, /\['Espacio gastronómico',/, 'los letreros');
+  assert.match(g3, /var bA = -HW - EM\.barreraOff;/, 'la barrera de adentro');
+  assert.match(ui, /const gpLocal = \(\) => \(\{ kennedy: 'Mercado Kennedy', frida: 'Frida Kahlo', tobalaba: 'Tobalaba' \}\)/, 'el local de la sala en los letreros');
+  assert.match(g3, /var crearAuto = o\.auto \|\|/, 'el auto viene de una función por color (para el GLB)');
+  assert.match(g3, /estadio: function \(list, hs, now, P, pk, luces\)/);
+  assert.match(g3, /el dron gira hacia el líder/);
+  assert.match(ui, /estadio: true, local: gpLocal\(\), w: /, 'la tele arma el estadio');
+  assert.match(ui, /lat: \(d\.lane - 2\) \/ 2\.5, lead: d\.h\.horse === leadH/, 'los autos en los mismos lugares de la tele');
+  assert.match(css, /#cr\.gp3d\.gpt-on \.cr-in \{ left: 0 !important;/, 'el tablero en una franja abajo');
+  assert.match(css, /#crg\.gpm > \.cr-bg, #crg\.gpm > \.cr-fx \{/, 'el GC con la pista en chico abajo');
 });

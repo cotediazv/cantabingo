@@ -34,15 +34,33 @@
   var APW = 7; var APT = Math.tan(3 * Math.PI / 180); var Y0 = APW * APT; // el apron de adentro: 7 m con 3° de peralte
   var D2R = Math.PI / 180;
 
+  // Las medidas del estadio en UN solo objeto (Cote vía Code 0, 22 dic: «todo sale del plano maestro»): cuando esté el plano
+  // (window.GP_PLANO, rama gp-plano), lo de su `escena` reemplaza estos valores, sin tocar el resto. La línea central (la
+  // forma del óvalo) no está aquí: la da carrera-ui.js con `path` (la misma de la tele 2D), y con el plano, el plano.
+  // Pista de 5 carriles de 2,6 m = 13 m (medio ancho 6,5), auto de 2 m, gente de 1,70 m sentada (1,3 m sobre el escalón).
+  var ESCENA = {
+    medioAncho: 6.5, medioAnchoAbordo: 8.5, autoLargo: 2.0, genteSentada: 1.3,
+    pianoAncho: 1.3, pianoAlto: 0.09, barreraOff: 1.5, barreraAlto: 0.9, barreraGrueso: 0.35,
+    letreroAncho: 6.2, letreroAlto: 1.15, letreroCada: 7, letreroAltura: 1.75,
+    dronAltura: 48, dronLente: 46, dronArriba: 0.12, dronGiro: 2.5,
+  };
+  function escena(o) { var m = {}; var k; for (k in ESCENA) m[k] = ESCENA[k]; var pl = o.plano || window.GP_PLANO; var e = pl && pl.escena; if (e) for (k in e) if (Object.prototype.hasOwnProperty.call(m, k) && typeof e[k] === 'number') m[k] = e[k]; return m; }
+
   function rnd(seed) { var s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
   function create(o) {
     var T = window.THREE; if (!T) throw new Error('sin three.js');
     var TRACK_M = o.trackM || 625;
-    var cv = document.createElement('canvas'); cv.width = GW; cv.height = GH + MH;
+    // La toma de estadio de la tele (ronda 2, 22 dic: «TELE = el óvalo aprobado»): o.estadio con o.w x o.h; una cámara alta y
+    // en ángulo, como la imagen aprobada, con los 5 autos donde los pone la tele (estadio(), más abajo)
+    var EST = !!o.estadio; var CW = EST ? o.w || 1280 : GW; var CH = EST ? o.h || 720 : GH + MH;
+    // Una sola escala realista en el estadio (Cote, 22 dic: auto de unos 2 m, conejo de 1,5 m con orejas, gente de 1,70 m,
+    // pista de 13 m de ancho): las medidas de ESCENA (a bordo, el medio ancho sigue en 8,5)
+    var EM = escena(o); var HW = EST ? EM.medioAncho : EM.medioAnchoAbordo; var WALL = HW + 0.35;
+    var cv = document.createElement('canvas'); cv.width = CW; cv.height = CH;
     var R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     // a 1,5 veces la resolución (Cote, 21 dic: «todo se ve muy pixelado… como los videojuegos de los 80»); un celular lento vuelve a 1 (setQ)
-    var Q = o.q || 1.5; R.setPixelRatio(Q); R.setSize(GW, GH + MH, false); R.autoClear = true;
+    var Q = o.q || (EST ? 1 : 1.5); R.setPixelRatio(Q); R.setSize(CW, CH, false); R.autoClear = true;
     var scene = new T.Scene();
     var FOG = new T.Color('#c4d3e0'); scene.fog = new T.Fog(FOG, 450, 2200); scene.background = FOG;
     var hemi = new T.HemisphereLight(0xdfeeff, 0x4a5a3a, 0.75); scene.add(hemi);
@@ -118,7 +136,7 @@
     // el pasto
     var grassT = rep(cnv(256, 256, function (x, w, h) { var r1 = rnd(3); x.fillStyle = '#3fae3a'; x.fillRect(0, 0, w, h); for (var q = 0; q < 2500; q++) { x.fillStyle = r1() > 0.5 ? 'rgba(20,90,20,.22)' : 'rgba(170,235,110,.20)'; x.fillRect(r1() * w, r1() * h, 2, 2); } })); // verde vivo (Cote, 21 dic: «Me encanta que haya pasto»)
     grassT.repeat.set(220, 220);
-    var ground = add(new T.PlaneGeometry(3000, 3000), lam('#ffffff', { map: grassT })); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.06; ground.updateMatrix();
+    var ground = add(new T.PlaneGeometry(3000, 3000), EST ? lam('#14161d') : lam('#ffffff', { map: grassT })); ground.rotation.x = -Math.PI / 2; ground.position.y = EST ? -0.6 : -0.06; ground.updateMatrix(); // en el estadio de la tele, afuera es la noche (la ciudad oscura)
 
     // ---- la pista ----
     var asphC = document.createElement('canvas'); asphC.width = 256; asphC.height = 512; var asphT = rep(new T.CanvasTexture(asphC)); asphT.anisotropy = ANI;
@@ -161,13 +179,29 @@
     var kerbM = lam('#ffffff', { map: kerbT, polygonOffset: true, polygonOffsetFactor: -2 });
     // la barrera de neumáticos apilados en las curvas, al borde de la franja de pasto (imagen de referencia, 21 dic): una pila
     // de 3 cada 0,9 m, todas en una sola geometría
-    { var tyL = []; var tyG = new T.CylinderGeometry(0.42, 0.42, 0.95, 10, 1, true); var accT = 0; var pvT = null;
+    if (!EST) { var tyL = []; var tyG = new T.CylinderGeometry(0.42, 0.42, 0.95, 10, 1, true); var accT = 0; var pvT = null;
       for (i = 0; i < N; i++) { if (kr[i] <= 0.5) { pvT = null; continue; } var tq = at(i, -HW - APW + 0.6, 0); var tx = tq.x; var ty = tq.y; var tz = tq.z; if (pvT) accT += Math.hypot(tx - pvT[0], tz - pvT[1]); pvT = [tx, tz]; if (accT >= 0.9) { accT = 0; tyL.push(tyG.clone().translate(tx, ty + 0.47, tz)); } }
       tyG.dispose(); if (tyL.length) add(mergeAll(tyL), lam('#16171b')); }
-    runs.forEach(function (r) { add(ribbon(r[0], r[1], 1, function () { return [-HW - 1.2, 0.03]; }, function () { return [-HW + 0.1, 0.03]; }, 6), kerbM); }); // 3 m por color
-    var inner = []; for (i = 0; i < N; i += 6) { var pi0 = at(i, -HW - APW - 22, 0); inner.push(new T.Vector2(pi0.x, -pi0.z)); }
+    if (EST) runs = [[0, N]]; // en el estadio, los pianos rojos y blancos en toda la vuelta, como la imagen aprobada
+    runs.forEach(function (r) { add(ribbon(r[0], r[1], 1, function () { return [EST ? -HW - EM.pianoAncho : -HW - 1.2, EST ? EM.pianoAlto : 0.03]; }, function () { return [-HW + 0.1, EST ? 0.012 : 0.03]; }, 6), kerbM); }); // 3 m por color
+    // En el estadio (Cote, 22 dic: «no tienen que ser así como que fueran una cuneta, sino como en degradé hacia la pista»): el
+    // piano plano con una rampa suave que baja hasta el asfalto (arriba), y la barrera baja roja y blanca en todo el borde de
+    // adentro (Cote: «tiene que haber una barrera en el borde interior de la pista, no puede estar abierto el pasto»)
+    if (EST) {
+      var ibT = rep(cnv(64, 64, function (x) { x.fillStyle = '#f2f2f4'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#d9161e'; x.fillRect(0, 0, 32, 64); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(62, 0, 2, 64); x.fillRect(30, 0, 2, 64); }));
+      var ibM = lam('#ffffff', { map: ibT, side: T.DoubleSide });
+      var bA = -HW - EM.barreraOff; var bB = bA - EM.barreraGrueso; var bH = EM.barreraAlto;
+      add(ribbon(0, N, 1, function () { return [bA, bH]; }, function () { return [bA, -0.1]; }, 4), ibM); // la cara que mira a la pista (bloques de 2 m)
+      add(ribbon(0, N, 1, function () { return [bB, bH]; }, function () { return [bA, bH]; }, 4), lam('#c8ccd2')); // el borde de arriba
+      add(ribbon(0, N, 1, function () { return [bB, -0.1]; }, function () { return [bB, bH]; }, 4), ibM); // la cara del pasto
+    }
+    var inner = []; for (i = 0; i < N; i += 6) { var pi0 = at(i, EST ? -HW - APW + 0.05 : -HW - APW - 22, 0); inner.push(new T.Vector2(pi0.x, -pi0.z)); }
     // el centro del óvalo: pasto (imagen aprobada del estadio, 21 dic; antes morado) con «GRAND PRIX» pintado, leído desde la recta
     var inT = grassT.clone(); inT.needsUpdate = true; inT.repeat.set(1 / 12, 1 / 12); keep.push(inT);
+    if (EST) { // en el estadio, el pasto cortado a franjas claras y oscuras, como la imagen aprobada (franjas de 8 m)
+      inT = rep(cnv(256, 256, function (x, w, h) { var r1 = rnd(4); for (var q = 0; q < 8; q++) { x.fillStyle = q % 2 ? '#3a9e35' : '#49b542'; x.fillRect(q * w / 8, 0, w / 8, h); } for (q = 0; q < 3000; q++) { x.fillStyle = r1() > 0.5 ? 'rgba(20,80,20,.18)' : 'rgba(170,235,110,.14)'; x.fillRect(r1() * w, r1() * h, 2, 2); } }));
+      inT.repeat.set(1 / 64, 1 / 64); keep.push(inT);
+    }
     var inG = new T.ShapeGeometry(new T.Shape(inner)); var inM = add(inG, lam('#ffffff', { map: inT })); inM.rotation.x = -Math.PI / 2; inM.position.y = 0.01; inM.updateMatrix();
     var gpT = cnv(2048, 400, function (x, w, h) {
       x.clearRect(0, 0, w, h); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 300px "Arial Black", Arial, Helvetica, sans-serif';
@@ -175,19 +209,19 @@
     });
     var gpTx = add(new T.PlaneGeometry(64, 12.5), new T.MeshLambertMaterial({ map: gpT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
     { var g0 = at(Math.round(0.035 * N), -HW - APW - 44, 0); var fx0 = HZ[Math.round(0.035 * N)]; var fz0 = -HX[Math.round(0.035 * N)]; // hacia adentro, desde la recta
-      gpTx.rotation.set(-Math.PI / 2, 0, 0, 'YXZ'); gpTx.rotation.y = Math.atan2(-fx0, -fz0); gpTx.position.set(g0.x, 0.03, g0.z); gpTx.updateMatrix(); }
+      gpTx.rotation.set(-Math.PI / 2, 0, 0, 'YXZ'); gpTx.rotation.y = Math.atan2(-fx0, -fz0); gpTx.position.set(g0.x, 0.03, g0.z); gpTx.updateMatrix(); gpTx.visible = !EST; } // en el estadio, el centro solo pasto (como la imagen)
     // la meta a cuadros y el pórtico
     var chkT = rep(cnv(64, 64, function (x) { for (var a = 0; a < 8; a++) for (var b = 0; b < 8; b++) { x.fillStyle = (a + b) % 2 ? '#111' : '#f4f4f4'; x.fillRect(a * 8, b * 8, 8, 8); } }));
     var chkG = ribbon(0, 3, 1, function () { return [-HW, 0.02]; }, function () { return [HW, 0.02]; }, 2); var uvs = chkG.attributes.uv; for (i = 0; i < uvs.count; i++) uvs.setX(i, uvs.getX(i) * 9);
     add(chkG, lam('#ffffff', { map: chkT, polygonOffset: true, polygonOffsetFactor: -3 }));
     var poleM = lam('#3a3d47');
-    [-HW - 1.5, WALL + 1.2].forEach(function (off) { var pp = at(0, off, 0); var pole = add(new T.BoxGeometry(0.5, 9, 0.5), poleM); pole.position.set(pp.x, pp.y + 4.5, pp.z); pole.updateMatrix(); });
+    [-HW - 1.5, WALL + 1.2].forEach(function (off) { var pp = at(0, off, 0); var pole = add(new T.BoxGeometry(0.5, 9, 0.5), poleM); pole.position.set(pp.x, pp.y + 4.5, pp.z); pole.updateMatrix(); pole.visible = !EST; });
     var gA = at(0, -HW - 1.5, 0); var gAx = gA.x; var gAz = gA.z; var gB = at(0, WALL + 1.2, 0); var span = Math.hypot(gB.x - gAx, gB.z - gAz);
-    var beam = add(new T.BoxGeometry(span, 1.6, 0.6), lam('#ffffff', { map: chkT })); beam.position.set((gAx + gB.x) / 2, 8.4, (gAz + gB.z) / 2); beam.rotation.y = -Math.atan2(gB.z - gAz, gB.x - gAx); beam.updateMatrix();
+    var beam = add(new T.BoxGeometry(span, 1.6, 0.6), lam('#ffffff', { map: chkT })); beam.position.set((gAx + gB.x) / 2, 8.4, (gAz + gB.z) / 2); beam.rotation.y = -Math.atan2(gB.z - gAz, gB.x - gAx); beam.updateMatrix(); beam.visible = !EST; // en el estadio, sin pórtico (como la imagen: la meta a cuadros en el piso)
     // las 5 luces rojas de la largada (consejo, 21 dic): un panel negro colgado del pórtico, sobre el medio de la pista; se
     // encienden una por segundo y se apagan juntas en el «¡ya!» (S.luces = cuántas van encendidas, lo da carrera-ui.js)
     var luzOff = new T.MeshBasicMaterial({ color: 0x2a0606 }); var luzOn = new T.MeshBasicMaterial({ color: 0xff2a1a }); keep.push(luzOff, luzOn);
-    var lzG = new T.Group(); var lc = at(0, 0, 0); lzG.position.set(lc.x, 6.1, lc.z); lzG.rotation.y = beam.rotation.y; scene.add(lzG);
+    var lzG = new T.Group(); var lc = at(0, 0, 0); lzG.position.set(lc.x, 6.1, lc.z); lzG.rotation.y = beam.rotation.y; scene.add(lzG); lzG.visible = !EST;
     var lzP = new T.Mesh(new T.BoxGeometry(8, 2, 0.4), lam('#121318')); lzG.add(lzP); keep.push(lzP.geometry);
     var lzH = new T.Mesh(new T.BoxGeometry(0.3, 1.6, 0.3), poleM); lzH.position.set(0, 1.6, 0); lzG.add(lzH); keep.push(lzH.geometry); // la barra que lo cuelga del pórtico
     var lzS = new T.SphereGeometry(0.62, 16, 10); keep.push(lzS); var luces = [];
@@ -196,6 +230,7 @@
     function setLuces(n) { n = Math.max(0, Math.min(5, n || 0)); if (n === lucesN) return; lucesN = n; for (var q = 0; q < 5; q++) luces[q].material = q < n ? luzOn : luzOff; }
     // la calle de boxes en la recta de la meta: pared de 1 m, su asfalto y conos a la entrada y a la salida
     var PIT = -HW - APW - 2; var pA = Math.round(0.905 * N); var pB = Math.round(0.095 * N) + N;
+    if (!EST) { // en la toma de estadio, el centro es todo pasto (como la imagen aprobada): sin boxes
     add(ribbon(pA, pB, 2, function () { return [PIT, 1]; }, function () { return [PIT, 0]; }, 6), lam('#d9d6cf', { side: T.DoubleSide }));
     add(ribbon(pA, pB, 2, function () { return [PIT - 0.4, 1]; }, function () { return [PIT, 1]; }, 6), lam('#c8c4bb'));
     add(ribbon(pA - 25, pB + 25, 2, function () { return [PIT - 11, 0.012]; }, function () { return [-HW - APW, 0.012]; }, 10), lam('#5a5c61'));
@@ -204,6 +239,7 @@
       for (var c = 0; c <= 8; c++) { var t = c / 8; var ci = Math.round((seg[0] + (seg[1] - seg[0]) * t) * N); var cp = at(ci, -HW - APW - 2 * t + 0.3, 0); coneL.push(new T.ConeGeometry(0.18, 0.55, 8).translate(cp.x, cp.y + 0.27, cp.z)); }
     });
     add(mergeAll(coneL), lam('#ff6a1a'));
+    }
 
     // ---- el muro SAFER, la reja y las tribunas con gente ----
     var wallT = rep(cnv(64, 64, function (x) { x.fillStyle = '#f2f2f4'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#d9161e'; x.fillRect(0, 0, 32, 64); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(62, 0, 2, 64); x.fillRect(30, 0, 2, 64); })); // el muro bajo rojo y blanco, bloques de 3 m (imagen de referencia, 21 dic)
@@ -227,13 +263,43 @@
         var cl = []; for (var q = 0; q < pnl.attributes.position.count; q++) cl.push(pc[0], pc[1], pc[2]); pnl.setAttribute('color', new T.Float32BufferAttribute(cl, 3)); panL.push(pnl);
       }
     }
-    add(mergeAll(postL), poleM); add(mergeAll(panL, true), new T.MeshBasicMaterial({ vertexColors: true })); // los letreros LED: con luz propia (imagen de referencia, 21 dic)
+    add(mergeAll(postL), poleM); if (!EST) add(mergeAll(panL, true), new T.MeshBasicMaterial({ vertexColors: true })); // los letreros LED: con luz propia (imagen de referencia, 21 dic)
+    // Los letreros del estadio (Cote, 22 dic): vallas sobre el muro con «KRB», el local de la sala abierta y «Espacio
+    // gastronómico», de cara a la pista (nunca en espejo); el local se cambia con setLocal()
+    var boardC = null; var boardT = null; var boardLocal = null;
+    function drawBoards(nombre) {
+      boardLocal = nombre || ''; var x = boardC.getContext('2d'); var W0 = boardC.width; var H0 = boardC.height / 3;
+      var txt = [['KRB', '#0c0b12', '#ffffff'], [boardLocal || 'KRB Stage', '#7350c8', '#ffffff'], ['Espacio gastronómico', '#f4bf5a', '#1a1424']];
+      for (var b = 0; b < 3; b++) {
+        x.fillStyle = txt[b][1]; x.fillRect(0, b * H0, W0, H0); x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(0, b * H0, W0, 3);
+        var fs = H0 * 0.62; x.font = '900 ' + fs + 'px Manrope, Arial, sans-serif'; while (x.measureText(txt[b][0]).width > W0 * 0.9 && fs > 10) { fs -= 2; x.font = '900 ' + fs + 'px Manrope, Arial, sans-serif'; }
+        x.fillStyle = txt[b][2]; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt[b][0], W0 / 2, b * H0 + H0 / 2 + 2);
+      }
+      boardT.needsUpdate = true;
+    }
+    if (EST) {
+      boardC = document.createElement('canvas'); boardC.width = 1024; boardC.height = 3 * 192; boardT = new T.CanvasTexture(boardC); boardT.anisotropy = ANI; keep.push(boardT);
+      drawBoards(o.local);
+      var bdL = []; var accB = 0; var pvB = null; var nB = 0;
+      for (i = 0; i < N; i++) {
+        var bq = at(i, WALL + 0.3, 0); var bxx = bq.x; var byy = bq.y; var bzz = bq.z; if (pvB) accB += Math.hypot(bxx - pvB[0], bzz - pvB[1]); pvB = [bxx, bzz];
+        if (accB < EM.letreroCada) continue; accB = 0;
+        var nx = -HZ[i], nz = HX[i]; var bry = Math.atan2(-nx, -nz); // la cara (+z del plano) hacia adentro de la pista
+        var bp = new T.PlaneGeometry(EM.letreroAncho, EM.letreroAlto).rotateY(bry).translate(bxx, byy + EM.letreroAltura, bzz); var bu = bp.attributes.uv; var row = nB++ % 3;
+        for (var q2 = 0; q2 < bu.count; q2++) bu.setY(q2, 1 - (row + 1 - bu.getY(q2)) / 3);
+        bdL.push(bp);
+      }
+      var bPos = []; var bUv = []; bdL.forEach(function (g) { var gg = g.toNonIndexed(); Array.prototype.push.apply(bPos, gg.attributes.position.array); Array.prototype.push.apply(bUv, gg.attributes.uv.array); g.dispose(); gg.dispose(); }); // con sus uv (mergeAll no las guarda)
+      var bdG = new T.BufferGeometry(); bdG.setAttribute('position', new T.Float32BufferAttribute(bPos, 3)); bdG.setAttribute('uv', new T.Float32BufferAttribute(bUv, 2));
+      add(bdG, new T.MeshBasicMaterial({ map: boardT, fog: false }));
+    }
     var mm = new T.Matrix4();
 
     // las tribunas: secciones a lo largo de todo el óvalo, más altas en la recta de la meta
     var ST0 = WALL + 4; var DEP = 0.85; var RISE = 0.5; var r2 = rnd(5);
     var seatCols = [[0.18, 0.32, 0.72], [0.75, 0.16, 0.2], [0.45, 0.31, 0.78], [0.2, 0.22, 0.26]];
     var people = []; // [x, y, z, rotY]
+    var seats = []; // las butacas del estadio, detrás de cada persona
     var focoL = []; var hazL = []; var standG = []; // todas las tribunas en una sola geometría (pocas llamadas a la tarjeta de video)
     var sec = 0;
     for (var f0 = 0.004; f0 < 0.99; f0 += 0.062) {
@@ -241,11 +307,12 @@
       var rows = fm < 0.13 || fm > 0.87 ? 18 : fm > 0.37 && fm < 0.63 ? 14 : 11;
       var base = function () { return 1.6; };
       var prof = [[ST0, -2]]; for (var r = 0; r < rows; r++) { prof.push([ST0 + r * DEP, (r + 1) * RISE]); prof.push([ST0 + (r + 1) * DEP, (r + 1) * RISE]); }
-      var topY = rows * RISE; var back = ST0 + rows * DEP; prof.push([back, topY + 4.2]); prof.push([back - 9, topY + 3.6]); prof.push([back - 9, topY + 2.8]);
+      var techo0 = true; // todas con techo: el dron del centro las ve todas de frente
+      var topY = rows * RISE; var back = ST0 + rows * DEP; if (techo0) { prof.push([back, topY + 4.2]); prof.push([back - 9, topY + 3.6]); prof.push([back - 9, topY + 2.8]); } else prof.push([back, topY + 1.2]);
       var sc0 = seatCols[sec % seatCols.length];
       for (r = 0; r < prof.length - 1; r++) {
         var pa1 = prof[r]; var pb1 = prof[r + 1]; var tread = pa1[1] === pb1[1] && r > 0 && r < prof.length - 4;
-        var col0 = tread ? sc0 : r >= prof.length - 3 ? [0.3, 0.22, 0.55] : [0.62, 0.63, 0.66];
+        var col0 = tread ? sc0 : techo0 && r >= prof.length - 3 ? (EST ? [0.22, 0.23, 0.27] : [0.3, 0.22, 0.55]) : [0.62, 0.63, 0.66];
         (function (pa, pb, cc) {
           standG.push(ribbon(a1, a2, 3, function (ii) { return [pa[0], base(ii) + pa[1]]; }, function (ii) { return [pb[0], base(ii) + pb[1]]; }, 5, function () { return cc; }));
         })(pa1, pb1, col0);
@@ -256,10 +323,10 @@
         for (var ii2 = a1; ii2 <= a2; ii2++) {
           var q0 = at(ii2, off, 0); var qx = q0.x; var qz = q0.z;
           if (prev) acc += Math.hypot(qx - prev[0], qz - prev[1]); prev = [qx, qz];
-          while (acc > 0.8) { acc -= 0.8; if (r2() < 0.86) { var kk = ii2 % N; people.push(qx + (r2() - 0.5) * 0.2, q0.y + 1.6 + (r + 1) * RISE, qz, Math.atan2(HZ[kk], -HX[kk])); } }
+          while (acc > 0.8) { acc -= 0.8; if (EST || r2() < 0.86) { var kk = ii2 % N; var jx = EST ? 0 : (r2() - 0.5) * 0.2; people.push(qx + jx, q0.y + 1.6 + (r + 1) * RISE, qz, Math.atan2(HZ[kk], -HX[kk])); if (EST) seats.push(qx - HZ[kk] * 0.3, q0.y + 1.6 + (r + 1) * RISE, qz + HX[kk] * 0.3, Math.atan2(HZ[kk], -HX[kk])); } } // en el estadio, todos sentados en su butaca (Cote, 22 dic)
         }
       }
-      { // los focos rojos bajo el borde del techo, cada ~6 m, y cada 4 uno con su haz que baja hasta la reja (sin teñir los autos) (Cote, 21 dic: «tribuna con focos rojos»)
+      if (techo0) { // los focos rojos bajo el borde del techo, cada ~6 m, y cada 4 uno con su haz que baja hasta la reja (sin teñir los autos) (Cote, 21 dic: «tribuna con focos rojos»)
         var acc3 = 3; var pv3 = null; var nF = 0;
         for (var ii3 = a1; ii3 <= a2; ii3++) {
           var f3 = at(ii3, back - 8.6, 0); var fx3 = f3.x; var fz3 = f3.z; var fy3 = f3.y + 1.6 + topY + 2.5; if (pv3) acc3 += Math.hypot(fx3 - pv3[0], fz3 - pv3[1]); pv3 = [fx3, fz3];
@@ -276,7 +343,7 @@
     if (hazL.length) { var hazM = add(mergeAll(hazL), new T.MeshBasicMaterial({ color: '#ff1a10', transparent: true, opacity: 0.09, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); hazM.layers.set(2); }
     // la gente: un cuerpo y una cabeza en dos rectángulos, de cara a la pista, y algunos saltan
     var pg = new T.BufferGeometry();
-    pg.setAttribute('position', new T.Float32BufferAttribute([-0.24, 0, 0, 0.24, 0, 0, 0.24, 0.62, 0, -0.24, 0.62, 0, -0.12, 0.64, 0, 0.12, 0.64, 0, 0.12, 0.9, 0, -0.12, 0.9, 0], 3));
+    var PY = EST ? EM.genteSentada / 0.9 : 1; pg.setAttribute('position', new T.Float32BufferAttribute([-0.24, 0, 0, 0.24, 0, 0, 0.24, 0.62 * PY, 0, -0.24, 0.62 * PY, 0, -0.12, 0.64 * PY, 0, 0.12, 0.64 * PY, 0, 0.12, 0.9 * PY, 0, -0.12, 0.9 * PY, 0], 3)); // en el estadio, gente de 1,70 m sentada (1,3 m sobre el escalón)
     pg.setAttribute('aHead', new T.Float32BufferAttribute([0, 0, 0, 0, 1, 1, 1, 1], 1)); pg.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
     var nP = people.length / 4; var aCol = new Float32Array(nP * 3); var aPh = new Float32Array(nP);
     var CROWD = ['#e94a5a', '#f4bf5a', '#4fa3ff', '#2fb35a', '#9b5de5', '#ff8a3d', '#f2f2f2', '#ff5fa2', '#1d1f2a', '#7350c8'];
@@ -284,6 +351,11 @@
     for (i = 0; i < nP; i++) {
       e3.set(0, people[i * 4 + 3], 0); qn.setFromEuler(e3); pv.set(people[i * 4], people[i * 4 + 1], people[i * 4 + 2]); mm.compose(pv, qn, one); crowd.setMatrixAt(i, mm);
       var cc1 = new T.Color(CROWD[Math.floor(r2() * CROWD.length)]); aCol[i * 3] = cc1.r; aCol[i * 3 + 1] = cc1.g; aCol[i * 3 + 2] = cc1.b; aPh[i] = r2();
+    }
+    if (seats.length) { // el respaldo de cada butaca, del color de su tribuna, en una sola llamada a la tarjeta de video
+      var stG = new T.BoxGeometry(0.56, 0.75, 0.08).translate(0, 0.37, 0); var stI = new T.InstancedMesh(stG, lam('#2a3a8a'), seats.length / 4);
+      for (i = 0; i < seats.length / 4; i++) { e3.set(0, seats[i * 4 + 3], 0); qn.setFromEuler(e3); pv.set(seats[i * 4], seats[i * 4 + 1], seats[i * 4 + 2]); mm.compose(pv, qn, one); stI.setMatrixAt(i, mm); }
+      stI.frustumCulled = false; scene.add(stI); keep.push(stG, stI.material);
     }
     pg.setAttribute('aCol', new T.InstancedBufferAttribute(aCol, 3)); pg.setAttribute('aPh', new T.InstancedBufferAttribute(aPh, 1));
     var crowdM = new T.ShaderMaterial({
@@ -297,10 +369,11 @@
     });
     crowd.material = crowdM; crowd.frustumCulled = false; crowd.layers.set(2); scene.add(crowd); keep.push(pg, crowdM); // la gente no sale en los espejos de los costados
     // las torres de luz, afuera de las tribunas
-    var towerL = []; var lampL = [];
+    var towerL = []; var lampL = []; var towI = [];
     var rT = rnd(17);
     for (i = 0; i < 12; i++) { // cada 60 a 80 m, por fuera de las tribunas
-      var tp = at(Math.round((i + 0.3 + rT() * 0.4) * N / 12), ST0 + 22, 0);
+      var fT = (i + 0.3 + rT() * 0.4) / 12; 
+      var tp = at(Math.round(fT * N), ST0 + 22, 0); towI.push(i);
       towerL.push(new T.BoxGeometry(0.9, 42, 0.9).translate(tp.x, 21, tp.z));
       lampL.push(new T.BoxGeometry(6, 3.2, 1).rotateY(Math.atan2(tp.x, tp.z)).translate(tp.x, 42, tp.z));
     }
@@ -311,9 +384,9 @@
     var glowM = new T.SpriteMaterial({ map: glowT, color: '#ffffff', transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }); keep.push(glowM);
     var beamL = [];
     lampL.forEach(function (lg, q) { lg.computeBoundingBox(); var c0 = lg.boundingBox.getCenter(new T.Vector3()); var sp = new T.Sprite(glowM); sp.position.copy(c0); sp.scale.set(26, 26, 1); sp.layers.set(2); scene.add(sp);
-      var tg = at(Math.round((q + 0.5) * N / 12), 0, 0); var dx = tg.x - c0.x; var dy = tg.y - c0.y; var dz = tg.z - c0.z; var Lb = Math.hypot(dx, dy, dz);
+      var tg = at(Math.round((towI[q] + 0.5) * N / 12), 0, 0); var dx = tg.x - c0.x; var dy = tg.y - c0.y; var dz = tg.z - c0.z; var Lb = Math.hypot(dx, dy, dz);
       var bm = new T.ConeGeometry(9, Lb, 14, 1, true).translate(0, -Lb / 2, 0); bm.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, -1, 0), new T.Vector3(dx / Lb, dy / Lb, dz / Lb))); beamL.push(bm.translate(c0.x, c0.y, c0.z)); });
-    var beamM = add(mergeAll(beamL), new T.MeshBasicMaterial({ color: '#fff4d8', transparent: true, opacity: 0.05, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); beamM.layers.set(2);
+    var beamM = add(mergeAll(beamL), new T.MeshBasicMaterial({ color: '#fff4d8', transparent: true, opacity: EST ? 0.035 : 0.05, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false })); beamM.layers.set(2);
     // el confeti en el aire (imagen aprobada): papelitos de colores que caen alrededor de la cámara, fijos en el mundo (no se
     // arrastran con el auto); una caja de 80 x 30 x 80 m que se repite
     var CF = 900; var cfP = new Float32Array(CF * 3); var cfC = new Float32Array(CF * 3); var rc = rnd(29);
@@ -321,14 +394,14 @@
     for (i = 0; i < CF; i++) { cfP[i * 3] = rc(); cfP[i * 3 + 1] = rc(); cfP[i * 3 + 2] = rc(); var cc0 = new T.Color(CFC[i % CFC.length]); cfC[i * 3] = cc0.r; cfC[i * 3 + 1] = cc0.g; cfC[i * 3 + 2] = cc0.b; }
     var cfG = new T.BufferGeometry(); cfG.setAttribute('position', new T.Float32BufferAttribute(cfP, 3)); cfG.setAttribute('aCol', new T.Float32BufferAttribute(cfC, 3));
     var cfM = new T.ShaderMaterial({
-      uniforms: { uT: { value: 0 }, uCam: { value: new T.Vector3() }, uPx: { value: 300 } }, transparent: true, depthWrite: false,
-      vertexShader: 'attribute vec3 aCol; uniform float uT; uniform vec3 uCam; uniform float uPx; varying vec3 vC; varying float vA;\n' +
-        'void main(){ vec3 B = vec3(80.0, 30.0, 80.0); vec3 p = position * B; float ph = position.x * 37.0;\n' +
+      uniforms: { uT: { value: 0 }, uCam: { value: new T.Vector3() }, uPx: { value: 300 }, uB: { value: new T.Vector3(80, 30, 80) }, uF: { value: new T.Vector2(40, 25) }, uSz: { value: 0.22 } }, transparent: true, depthWrite: false,
+      vertexShader: 'attribute vec3 aCol; uniform float uT; uniform vec3 uCam; uniform float uPx; uniform vec3 uB; uniform vec2 uF; uniform float uSz; varying vec3 vC; varying float vA;\n' +
+        'void main(){ vec3 B = uB; vec3 p = position * B; float ph = position.x * 37.0;\n' +
         ' p += vec3(sin(uT * 0.7 + ph) * 2.0, -uT * (1.2 + position.z), cos(uT * 0.5 + ph) * 2.0);\n' +
         ' vec3 w = uCam + mod(p - uCam + B * 0.5, B) - B * 0.5; w.y = mod(p.y, B.y) + 1.0;\n' +
         ' vec4 mv = viewMatrix * vec4(w, 1.0); float fl = 0.35 + 0.65 * abs(sin(uT * 4.0 + ph));\n' +
-        ' vC = aCol * (0.75 + 0.25 * fl); vA = smoothstep(40.0, 25.0, -mv.z);\n' +
-        ' gl_PointSize = max(1.0, 0.22 * fl * uPx / max(0.5, -mv.z)); gl_Position = projectionMatrix * mv; }',
+        ' vC = aCol * (0.75 + 0.25 * fl); vA = smoothstep(uF.x, uF.y, -mv.z);\n' +
+        ' gl_PointSize = max(1.0, uSz * fl * uPx / max(0.5, -mv.z)); gl_Position = projectionMatrix * mv; }',
       fragmentShader: 'varying vec3 vC; varying float vA; void main(){ if (vA < 0.01) discard; gl_FragColor = vec4(vC, vA); }',
     });
     var confeti = new T.Points(cfG, cfM); confeti.frustumCulled = false; confeti.layers.set(2); scene.add(confeti); keep.push(cfG, cfM);
@@ -339,7 +412,7 @@
       boxL.push(new T.BoxGeometry(9, 4.5, 6).rotateY(ry).translate(bp.x, 2.25, bp.z));
       var dp = at(bi, PIT - 10.9, 0); doorL.push(new T.BoxGeometry(7, 3.4, 0.2).rotateY(ry).translate(dp.x, 1.7, dp.z));
     }
-    add(mergeAll(boxL), lam('#e6e3dc')); add(mergeAll(doorL), lam('#2b2f3a'));
+    if (!EST) { add(mergeAll(boxL), lam('#e6e3dc')); add(mergeAll(doorL), lam('#2b2f3a')); } else { boxL.forEach(function (x) { x.dispose(); }); doorL.forEach(function (x) { x.dispose(); }); }
 
     // ---- los autos: Fórmula 3 de pocos polígonos (adelante es -Z) ----
     var carbonM = lam('#16171b'); var stripeM = lam('#f4f4f6'); var tyreM = lam('#0d0d0f'); var rimM = lam('#9a9ca3'); var haloM = lam('#22242a');
@@ -380,9 +453,12 @@
     // con el mismo color. En el propio, el piloto (casco y hombros) y el parabrisas no se ven desde la cabina (solo con la
     // cámara de atrás): desde adentro se ve el borde redondeado de goma negra y el capot del color del equipo.
     var AUTO = window.GPAuto3D || null; var AUTO_K = 0.6;
+    // de dónde sale el auto (22 dic: el modelo 3D aprobado lo va a reemplazar): o.auto(T, color) entrega un THREE.Object3D por
+    // color, mirando hacia +X como GPAuto3D.crear; si no viene, el autito de gp-auto3d.js
+    var crearAuto = o.auto || (AUTO ? function (T0, c) { return AUTO.crear(T0, c); } : null); if (crearAuto && !AUTO) AUTO = { turbo: null };
     var hsl0 = {}; function pura(c) { c.getHSL(hsl0); return hsl0.s > 0.35 && hsl0.l > 0.15 && hsl0.l < 0.85; } // un color de equipo (no negro, gris ni blanco)
     function autoModel(col, own) {
-      var m = AUTO.crear(T, col); m.rotation.y = Math.PI / 2; m.scale.setScalar(AUTO_K); var conv = [];
+      var m = crearAuto(T, col); m.rotation.y = Math.PI / 2; m.scale.setScalar(AUTO_K); var conv = [];
       m.traverse(function (o) {
         if (!o.isMesh) return; var mt = o.material; var nm = null;
         for (var q = 0; q < conv.length; q++) if (conv[q][0] === mt) nm = conv[q][1];
@@ -425,11 +501,15 @@
       var gl = []; var arms = [];
       [-1, 1].forEach(function (sd) {
         var a = sd > 0 ? 0.42 : Math.PI - 0.42; var hg = new T.Group(); hg.position.set(VOL_R * Math.cos(a), VOL_R * Math.sin(a), 0); hg.rotation.z = a - (sd > 0 ? 0 : Math.PI); vol.add(hg);
-        var fist = mesh(new T.SphereGeometry(0.038, 18, 12), gM, hg); fist.scale.set(0.95, 1.25, 1.05); // el puño, tomado del volante
-        var th = mesh(new T.CapsuleGeometry(0.014, 0.035, 4, 8), gM, hg); th.position.set(-sd * 0.012, 0.016, 0.038); th.rotation.set(0.4, 0, sd * 0.9); // el pulgar
-        var cuff = mesh(new T.CylinderGeometry(0.033, 0.029, 0.035, 16).rotateX(Math.PI / 2), gM, hg); cuff.position.set(0, -0.012, 0.055); // el puño del guante
-        var wr = new T.Object3D(); wr.position.set(0, -0.012, 0.075); hg.add(wr); gl.push(wr);
-        var arm = mesh(new T.CylinderGeometry(0.021, 0.027, 1, 14).translate(0, 0.5, 0), wM, g); arms.push({ m: arm, sd: sd });
+        // guantes rojos grandes y brazos gruesos de manga blanca con su vivo rojo, como la imagen (ronda 2, 22 dic: «hoy son cilindros blancos»)
+        var fist = mesh(new T.SphereGeometry(0.075, 22, 14), gM, hg); fist.scale.set(1, 1.15, 1.05); fist.position.z = 0.012; // el puño, tomado del volante
+        [-0.026, -0.002, 0.022].forEach(function (u) { var fg = mesh(new T.CapsuleGeometry(0.017, 0.05, 4, 10), gM, hg); fg.rotation.x = Math.PI / 2; fg.position.set(u * 1.3, 0.035, -0.012); }); // los dedos encima del aro
+        var th = mesh(new T.CapsuleGeometry(0.022, 0.05, 4, 10), gM, hg); th.position.set(-sd * 0.02, 0.03, 0.05); th.rotation.set(0.4, 0, sd * 0.9); // el pulgar
+        var cuff = mesh(new T.CylinderGeometry(0.05, 0.047, 0.05, 18).rotateX(Math.PI / 2), gM, hg); cuff.position.set(0, -0.012, 0.095); // el puño ancho del guante
+        var wr = new T.Object3D(); wr.position.set(0, -0.012, 0.12); hg.add(wr); gl.push(wr);
+        var arm = new T.Group(); g.add(arm); arms.push({ m: arm, sd: sd });
+        mesh(new T.CylinderGeometry(0.042, 0.04, 1, 18).translate(0, 0.5, 0), wM, arm); // la manga blanca, gruesa
+        mesh(new T.CylinderGeometry(0.0435, 0.0415, 1, 18, 1, true, sd > 0 ? Math.PI * 0.15 : Math.PI * 1.55, Math.PI * 0.3).translate(0, 0.5, 0), gM, arm); // el vivo rojo de la manga
       });
       return { rig: rig, vol: vol, gl: gl, arms: arms };
     }
@@ -438,7 +518,7 @@
       var h = car.hands; h.rig.updateMatrix(); h.vol.updateMatrix();
       h.arms.forEach(function (ar, q) {
         var w = h.gl[q]; w.updateMatrix(); w.parent.updateMatrix(); vA.set(0, 0, 0).applyMatrix4(w.matrix).applyMatrix4(w.parent.matrix).applyMatrix4(h.vol.matrix).applyMatrix4(h.rig.matrix);
-        vB.set(ar.sd * 0.3, EYE_A - 0.5, 0.02); ar.m.position.copy(vB); vA.sub(vB); var L0 = vA.length();
+        vB.set(ar.sd * 0.34, EYE_A - 0.6, 0.05); ar.m.position.copy(vB); vA.sub(vB); var L0 = vA.length();
         ar.m.quaternion.setFromUnitVectors(vY, vA.multiplyScalar(1 / L0)); ar.m.scale.set(1, L0, 1);
       });
       void mI;
@@ -460,7 +540,7 @@
     var rcam = new T.PerspectiveCamera(22, SW / SH, 0.3, 600); rcam.position.set(0.55, 0.68, -0.3); rcam.rotation.set(-0.03, Math.PI + 12 * D2R, 0); me.g.add(rcam);
 
     var bx = new T.Vector3(); var by = new T.Vector3(); var bz = new T.Vector3(); var up = new T.Vector3(0, 1, 0); var M4 = new T.Matrix4();
-    function place(car, fr, off, yaw, rollExtra) { // poner un auto en la pista: fr = fracción de la vuelta, off = metros a la derecha
+    function place(car, fr, off, yaw, rollExtra, esc) { // poner un auto en la pista: fr = fracción de la vuelta, off = metros a la derecha
       var ii = ((fr % 1) + 1) % 1 * N; var k = Math.floor(ii) % N; var k2 = (k + 1) % N; var t = ii - Math.floor(ii);
       var hx = HX[k] + (HX[k2] - HX[k]) * t; var hz = HZ[k] + (HZ[k2] - HZ[k]) * t; var hl = Math.hypot(hx, hz); hx /= hl; hz /= hl;
       var cy0 = Math.cos(yaw); var sy0 = Math.sin(yaw); var fx = hx * cy0 - hz * sy0; var fz = hz * cy0 + hx * sy0; // el auto apunta un poco hacia donde dobla
@@ -470,10 +550,27 @@
       bx.set(rx, ry, rz); by.set(ux, uy, uz); bz.set(-fx, 0, -fz);
       var px = PX[k] + (PX[k2] - PX[k]) * t; var pz = PZ[k] + (PZ[k2] - PZ[k]) * t; var nx = -hz; var nz = hx;
       var hy = off < -HW - APW ? 0 : off < -HW ? (off + HW + APW) * APT : Y0 + (Math.min(off, WALL) + HW) * tb;
+      if (esc) { bx.multiplyScalar(esc); by.multiplyScalar(esc); bz.multiplyScalar(esc); } // en el estadio, a escala real (unos 2 m de largo)
       M4.makeBasis(bx, by, bz); M4.setPosition(px + nx * off, hy, pz + nz * off);
       car.g.matrix.copy(M4); car.g.matrixWorldNeedsUpdate = true;
     }
 
+    // ---- la toma de estadio de la tele (ronda 2, 22 dic): cámara alta detrás de la recta de la meta, mirando todo el óvalo ----
+    var BX = 0; var BZ = 0; for (i = 0; i < N; i++) { BX = Math.max(BX, Math.abs(PX[i])); BZ = Math.max(BZ, Math.abs(PZ[i])); }
+    var ES = o.autoK || 0; // el porte del auto en el estadio: unos 2 m de largo; se mide con el primer auto, sea cual sea el modelo (o.auto)
+    // La cámara de la tele (Cote, 22 dic: «cámaras fijas que solo giran»; la tele, el dron abierto desde arriba): un dron fijo
+    // sobre el centro del pasto que solo gira siguiendo al líder; no se traslada nunca
+    var ecam = new T.PerspectiveCamera(36, CW / CH, 8, 4000); ecam.layers.enable(1); ecam.layers.enable(2);
+    var ECAM = { h: EM.dronAltura, fov: EM.dronLente, x: 0, z: 0, up: EM.dronArriba }; // h: la altura (m); up: cuánto más arriba de la pantalla queda el líder
+    var eYaw = null; var eDist = 0; var eLast = 0; var vA = new T.Vector3();
+    function setECam(c) { if (c) Object.keys(c).forEach(function (k) { ECAM[k] = c[k]; }); ecam.fov = ECAM.fov; ecam.aspect = CW / CH; ecam.position.set(ECAM.x, ECAM.h, ECAM.z); ecam.updateProjectionMatrix(); aimECam(); }
+    function aimECam() { // gira hacia el rumbo eYaw, con el líder a eDist metros, un poco arriba del centro de la pantalla
+      if (eYaw == null) { eYaw = Math.PI / 2; eDist = BZ; }
+      var tilt = Math.atan2(ECAM.h, eDist) - ECAM.up * ECAM.fov * D2R;
+      vA.set(ECAM.x + Math.cos(eYaw) * Math.cos(tilt), ECAM.h - Math.sin(tilt), ECAM.z + Math.sin(eYaw) * Math.cos(tilt)); ecam.lookAt(vA);
+    }
+    setECam();
+    var vP = new T.Vector3();
     R.compile(scene, cam); // los shaders, antes de la largada
     var LANE = o.lane; var laneLat = o.laneLat;
     var dyn = { t: 0, pitch: 0, fwd: 0, id: null }; var latS = {}; // el movimiento de la cabeza y el carril de cada rival (suavizado)
@@ -542,8 +639,43 @@
         R.setScissorTest(false);
         return cv;
       },
+      // La toma de estadio (solo con o.estadio): list = [{ horse, f, off, yaw, lvl }] con f = la fracción de la vuelta y off =
+      // los metros hacia afuera del centro de la pista (los mismos lugares que dibuja la tele); devuelve el lienzo y, de cada
+      // auto, el punto de la pantalla sobre la cabeza del conejo (para su nombre)
+      estadio: function (list, hs, now, P, pk, luces) {
+        pista(P, pk); me.g.visible = false; var used = 0; var pts = []; var heads = []; var lead = null;
+        list.forEach(function (q) {
+          if (used >= rivals.length) return; var c = rivals[used++]; var h = null; for (var b = 0; b < hs.length; b++) if (hs[b].horse === q.horse) h = hs[b];
+          c.g.visible = true; setCol(c, h ? h.color : '#cccccc');
+          if (!ES && c.cur) { c.g.matrix.identity(); c.g.updateMatrixWorld(true); var bb = new T.Box3().setFromObject(c.cur); ES = EM.autoLargo / Math.max(0.1, bb.max.x - bb.min.x, bb.max.z - bb.min.z); } // 2 m en su lado más largo
+          place(c, q.f, q.lat != null ? q.lat * HW : q.off, q.yaw || 0, 0, ES || 1);
+          if (!lead || q.lead) lead = c;
+          if (c.cur && AUTO && AUTO.turbo) AUTO.turbo(c.cur, q.lvl != null ? q.lvl : turboNivel(h), now);
+          heads.push([q.horse, c]);
+        });
+        if (lead) { // el dron gira hacia el líder (suave; no se traslada)
+          var lp = lead.g.matrix.elements; var ty = Math.atan2(lp[14] - ECAM.z, lp[12] - ECAM.x); var td = Math.hypot(lp[12] - ECAM.x, lp[14] - ECAM.z);
+          var dt = eLast ? Math.min(0.5, Math.max(0, (now - eLast) / 1000)) : 1; eLast = now;
+          if (eYaw == null || dt >= 1) { eYaw = ty; eDist = td; } else { var dy0 = Math.atan2(Math.sin(ty - eYaw), Math.cos(ty - eYaw)); var kk0 = 1 - Math.exp(-dt * EM.dronGiro); eYaw += dy0 * kk0; eDist += (td - eDist) * kk0; }
+          aimECam();
+        }
+        ecam.updateMatrixWorld();
+        heads.forEach(function (hc) { // el nombre sobre la cabeza del conejo, solo de los autos que están en cuadro
+          vP.set(0, 3.1, 0).applyMatrix4(hc[1].g.matrix).project(ecam);
+          if (vP.z < 1 && vP.x > -1.05 && vP.x < 1.05 && vP.y > -1.05 && vP.y < 1.05) pts.push({ horse: hc[0], x: (vP.x + 1) / 2 * CW, y: (1 - vP.y) / 2 * CH });
+        });
+        for (var u = used; u < rivals.length; u++) rivals[u].g.visible = false;
+        crowdM.uniforms.uT.value = (now % 100000) / 1000; setLuces(luces || 0);
+        var cu = cfM.uniforms; cu.uT.value = (now % 600000) / 1000; cu.uCam.value.set(0, 0, 0); cu.uB.value.set(2 * BX + 80, 60, 2 * BZ + 80); cu.uF.value.set(9000, 8000); cu.uSz.value = 0.55;
+        cu.uPx.value = (CH * this.q) / (2 * Math.tan((ecam.fov * D2R) / 2));
+        scene.updateMatrixWorld(); R.setScissorTest(false); R.setViewport(0, 0, CW, CH); R.render(scene, ecam);
+        return { canvas: cv, pts: pts };
+      },
+      resize: function (w, h) { if (w === CW && h === CH) return; CW = w; CH = h; cv.width = w; cv.height = h; R.setSize(w, h, false); setECam(); },
+      cam: setECam,
+      setLocal: function (nombre) { if (boardC && (nombre || '') !== boardLocal) drawBoards(nombre); },
       dispose: function () { keep.forEach(function (x) { try { x.dispose(); } catch (e) { /* sigue */ } }); R.dispose(); },
-      info: function () { return { people: nP, calls: R.info.render.calls, tris: R.info.render.triangles }; },
+      info: function () { return { people: nP, calls: R.info.render.calls, tris: R.info.render.triangles, cam: EST ? ecam.position.toArray().map(Math.round) : null, bx: Math.round(BX), bz: Math.round(BZ) }; },
     };
   }
   window.GP3D = { create: create };

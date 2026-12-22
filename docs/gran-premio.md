@@ -2,6 +2,24 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Grand Prix: la tele como el estadio aprobado, en 3D (22 dic, Code 0 por Cote: «TELE = el óvalo aprobado»)
+
+Lo vigente; reemplaza, para la tele (`#/tablero`, modo `full`), lo que digan más abajo sobre la pista de arriba en 2D.
+- **La toma de estadio** (`gp3d.js` con `estadio: true`, la arma `hippodrome` en `carrera-ui.js`): el estadio de la imagen aprobada (`s-escala`): pasto cortado a franjas en el centro, pianos rojos y blancos en toda la vuelta, muro rojo y blanco, tribunas con techo y público alrededor, torres de luz con su haz, confeti y cielo de noche. Sin boxes, pórtico ni letrero en el pasto.
+- **Una sola escala realista** (Cote, 22 dic, corregida por Code 0): pista de 5 carriles de 2,6 m = 13 m (medio ancho 6,5; a bordo sigue en 8,5), auto de 2 m de largo (se mide con el primer auto, sea cual sea el modelo), gente de 1,70 m sentada en su butaca (1,3 m sobre el escalón), todas las butacas ocupadas.
+- **Las medidas en un solo objeto** (`ESCENA` al comienzo de `gp3d.js`): anchos, alturas, pianos, barrera, letreros y dron. Cuando esté el plano maestro (`window.GP_PLANO`, rama `gp-plano`), su `escena` reemplaza esos valores; la forma del óvalo sigue siendo la de `carrera-ui.js` (`path`).
+- **Pianos en degradé** (Cote: «no como una cuneta, sino como en degradé hacia la pista»): planos, con rampa suave hasta el asfalto.
+- **Barrera en todo el borde de adentro** (Cote: «no puede estar abierto el pasto»): muro bajo rojo y blanco de 0,9 m.
+- **Letreros sobre el muro**: «KRB», el local de la sala abierta («Mercado Kennedy», «Frida Kahlo» o «Tobalaba») y «Espacio gastronómico», de cara a la pista; si cambia el local, se redibujan (`setLocal`).
+- **La cámara: el dron fijo que solo gira** (Cote, 22 dic: «cámaras fijas que solo giran»): a 48 m de altura sobre el centro del pasto, lente de 46°, gira siguiendo al líder (suave), sin moverse de su lugar; el líder queda un poco arriba del centro de la pantalla. Antes de la largada mira la grilla.
+- **Los autos donde los pone la tele**: los mismos lugares de siempre (`gpPlace`: lo que avanzó y su lado de la pista), solo dibujados en 3D. El turbo de cada auto se enciende con la batería de su equipo. Mientras corren, el nombre del piloto sobre su conejo (solo de los autos que están en cuadro).
+- **El modelo del auto se cambia sin tocar la escena**: `GP3D.create({ auto: (THREE, color) => Object3D })` (mirando hacia +X, como `GPAuto3D.crear`, que es el de hoy); el porte en la tele se mide con el primer auto.
+- **El tablero en una franja abajo** (`#cr.gp3d`, en `styles.css`): «Grand Prix», la vuelta, el «Toca tu celular…», los 5 equipos con piloto, apoyos y batería, y el QR con su texto; va sobre las tribunas de adelante, sin tapar la pista ni el pasto. Letra de 3vh en los equipos (se lee a 3 m).
+- **Sin 3D** (sin WebGL, se perdió el contexto, `mon`/`lento`, o el desempate): queda la tele de siempre en 2D.
+- **A 30 cuadros**: la tele en 3D dibuja a 30 cuadros por segundo y sigue viva entre carreras (público y confeti).
+- **El GC de OBS** (`#crg.gpm`): la pista en chico abajo a la derecha (36vw x 30vh) con los autos nuevos, las tarjetas de los pilotos abajo a la izquierda y el centro libre para la cámara.
+- **A bordo**: brazos gruesos de manga blanca con su vivo rojo y guantes rojos grandes con dedos sobre el aro del volante (`manos()`).
+
 ## Grand Prix: el autito, el conejo y el estadio como las imágenes aprobadas (21 dic, Cote: «Respetando las proporciones, las vistas, tiene que ser todo perfecto»)
 
 Lo vigente; reemplaza lo que digan más abajo las secciones del conejo y de los autos de la tele sobre la hoja de 160 px, la cámara a 57°, el borde claro y la sombra.
@@ -361,3 +379,4 @@ Cote por Duet, 19 dic: «que pudieran manejar como que su teléfono fuera un vol
 - GC del final: si los logos o «apoyando» quedan dentro del rectángulo del ganador, se ocultan mientras está : logos, «apoyando», el nombre del juego y el QR (`gpHlLibre`).
 - 20 dic: la clasificación del Grand Prix era «quién llena más rápido una batería» con los toques del público de cada equipo (`barraToques`, `gpBatCarga`; terminaba al llenarse todas). Reemplazada el mismo día por la de 1 minuto de toques de los pilotos.
 - 21 dic: la hoja de la pista del Grand Prix era de cuadros de 160 px con la cámara a 57°, el auto un 28 % más angosto, borde claro del color del equipo y sombra de contacto; los autos de las tablas, el podio y el GC llevaban `drop-shadow`, y en la tele un brillo dorado debajo del auto con la batería. Reemplazado por la hoja HD sin sombra ni halo (sección «el autito, el conejo y el estadio como las imágenes aprobadas»).
+- 22 dic (ronda 2 de gp-visual): la tele del Grand Prix pasa a la toma de estadio en 3D con el tablero en una franja abajo; el GC con la pista en chico abajo a la derecha; a bordo, brazos y guantes como la imagen.

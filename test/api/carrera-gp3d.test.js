@@ -62,7 +62,7 @@ test('consejo, 20 dic: la nariz apunta a donde va, un celular lento queda sin es
   assert.match(ui, /gp3dPerf\.n > 90 && gp3dPerf\.a > 45/);
   assert.match(ui, /big\('Quedaste fuera'/); assert.match(ui, /big\(res\.fin \? '¡CAMPEÓN!' : '¡GANASTE!'/); assert.match(ui, /big\(`Llegaste \$\{res\.pl\}\.º`/); // desde el 21 dic, grande y sin volante
   assert.match(ui, /puntos\$\{me\.pos && me\.of > 1 \? ` · puesto \$\{me\.pos\} de \$\{me\.of\}` : ''\}<\/div>/);
-  assert.match(ui, /if \(t - lastFrame < \(window\.obsstudio \|\| \/tablero-v\|vertical\/\.test\(location\.hash\) \? 24 : 12\)\)/); assert.match(ui, /gpHlLibre\(box, card\)/);
+  assert.match(ui, /if \(t - lastFrame < \(window\.obsstudio \|\| \/tablero-v\|vertical\/\.test\(location\.hash\)( \|\| estOk\(\))? \? 24 : 12\)\)/); assert.match(ui, /gpHlLibre\(box, card\)/);
 });
 test('dique 2, 20 dic: en el Grand Prix el celular del público muestra la batería de su piloto, no la estrella', () => {
   assert.match(ui, /⚡ Batería de tu piloto <b data-mybat>/); assert.match(ui, /bt0\.textContent = `\$\{Math\.round\(r\.sp \* 100\)\} %`/); assert.match(ui, /pst\.cfg\.modo === 'gp' \? '' : `⭐/);
