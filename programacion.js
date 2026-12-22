@@ -117,11 +117,22 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
   }
   // «Noche de Divas» no se pone en ningún lado (Cote por Code 0, 22 dic: los viernes de Frida se nombran por su doble o solo
   // «Viernes»): se quita de todo lo que sale de Programación (horarios, shows) y, una vez, de lo ya guardado
-  const sinDivas = (t) => (typeof t === 'string' ? t.replace(/[ \t]*[«"“]?[ \t]*noche de divas[ \t]*[»"”]?[ \t]*(\+[ \t]*)?/gi, ' ').replace(/ +:/g, ':').replace(/[ \t]{2,}/g, ' ').replace(/^[ \t]*\+[ \t]*|[ \t]*\+[ \t]*$/gm, '').replace(/^ +| +$/gm, '').trim() : t);
+  const sinDivas = (t) => (typeof t === 'string' ? t
+    .replace(/^([ \t]*)(?:[«"“][ \t]*noche de divas[ \t]*[»"”]|noche de divas)[ \t]*[+:\-–]?[ \t]*/gim, '$1') // «Noche de Divas: Doble de Yuri» → «Doble de Yuri»
+    .replace(/[ \t]*(?:[«"“][ \t]*noche de divas[ \t]*[»"”]|noche de divas)[ \t]*(\+[ \t]*)?/gi, ' ')
+    .replace(/ +:/g, ':').replace(/[ \t]{2,}/g, ' ').replace(/[ \t]*\+[ \t]*$/gm, '').replace(/^ +| +$/gm, '').trim() : t);
+  // Lo que se ve nunca dice «Noche de Divas»; si un show se llamaba solo así, sale «Viernes» (Code 0, 22 dic: «o solo "Viernes"»)
+  const verDivas = (t) => (/noche de divas/i.test(t || '') ? (sinDivas(t) || 'Viernes') : t);
   const showsSinDivas = (solo) => {
     for (const [f, d] of Object.entries(P.dias)) for (const [l, c] of Object.entries(d || {})) {
       if (solo && !solo.has(`${f}|${l}`)) continue;
-      if (c && c.show) for (const k of ['nombre', 'artista']) if (/noche de divas/i.test(c.show[k] || '')) c.show[k] = sinDivas(c.show[k]);
+      if (!c || !c.show) continue;
+      for (const k of ['nombre', 'artista']) {
+        if (!/noche de divas/i.test(c.show[k] || '')) continue;
+        const t = sinDivas(c.show[k]);
+        // Si el show se llamaba solo así, no se borra sin avisar (consejo): queda como estaba y se avisa para que Cote ponga el doble
+        if (t || k === 'artista') c.show[k] = t; else console.warn(`Programación: el show del ${f} en ${l} se llama solo «Noche de Divas»; falta el nombre del doble`);
+      }
     }
   };
   if (!P.unaVez.sinDivas) {
@@ -308,7 +319,8 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
   const JUEGOS_DE = { MK: 'Mercado Kennedy', TOB: 'Tobalaba', FRIDA: 'Frida' };
   // Desde el 28 nov (Cote): «Noche de juegos» en Mercado Kennedy y Tobalaba; en Frida, los domingos a las 2 de la tarde, «Tarde de juegos»
   const losJuegos = (local) => (local === 'FRIDA' ? 'Tarde de juegos' : 'Noche de juegos');
-  function showGlosa(s, local) {
+  function showGlosa(s, local) { return verDivas(showGlosa0(s, local)); }
+  function showGlosa0(s, local) {
     if (!s) return '';
     if (s.tipo === 'standup') return `Stand Up: ${plain(s.nombre) ? s.nombre.toUpperCase() : ''}`.trim();
     if (s.tipo === 'piano') return 'Piano Man';
@@ -323,7 +335,8 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
     const per = s && s.persona && plain(s.persona) !== plain(s.artista || '') ? s.persona : '';
     return [showGlosa(s, local), per ? `(${per})` : ''].filter(Boolean).join(' ');
   };
-  function showCartelera(s, local) {
+  function showCartelera(s, local) { return verDivas(showCartelera0(s, local)); }
+  function showCartelera0(s, local) {
     if (!s) return '';
     let t;
     if (s.tipo === 'standup') t = `Stand Up: ${(s.nombre || '').toUpperCase()}`;
@@ -1070,7 +1083,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
       local: l, nombre: NOMBRE_LOCAL[l], instagram: INSTAGRAM[l], horarios: String(HM[l] || '').trim(),
       dias: fechasMes(y, m).filter(({ fecha }) => abierto(fecha, l) && !showVacio(celda(fecha, l).show)).map(({ fecha }) => {
         const sh = celda(fecha, l).show;
-        return { fecha, dia: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][parse(fecha).wd], tipo: TIPOS[sh.tipo] || sh.tipo || '', show: clean(sh.nombre, 120), artista: clean(sh.artista, 120), cartelera: showCartelera(sh, l) };
+        return { fecha, dia: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][parse(fecha).wd], tipo: TIPOS[sh.tipo] || sh.tipo || '', show: clean(verDivas(sh.nombre), 120), artista: clean(verDivas(sh.artista), 120), cartelera: showCartelera(sh, l) };
       }),
     }));
     const texto = req.query.formato === 'texto';
@@ -2035,7 +2048,8 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
   // El show en la tele, corto (Cote, 11 dic: «noche de juego, resúmelo en juegos… Doble o tributo o especial… No, hay que
   // poner el nombre del artista nomás… Juegos con mayúsculas. El artista con mayúsculas»)
   const sinMarcas = (t) => String(t || '').replace(/["“”«»()]/g, ' ').replace(/\s+/g, ' ').trim();
-  function showTv(s, local) {
+  function showTv(s, local) { return verDivas(showTv0(s, local)); }
+  function showTv0(s, local) {
     let t;
     if (s.tipo === 'bingo') t = 'JUEGOS';
     else if (s.tipo === 'piano') t = 'PIANO MAN';
