@@ -12,7 +12,7 @@ const AJUSTE = {
   verde: { px: -0.022, w: 0.95, cz: 0.4 }, // el pecho corrido y el visor más angosto: la placa del tamaño de los demás; el número del capó, delante de la toma de aire
   amarillo: { visor: { x0: -0.15, x1: 0.15, y0: 0.468, y1: 0.655 }, pdy: 0.014, dy: 0.6 }, // el visor alto
 };
-const nombres = (process.argv[2] || 'rojo,celeste,verde,amarillo,morado').split(',');
+const nombres = (process.argv[2] || 'rojo').split(',');
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] });
 const p = await b.newPage(); await p.goto('file://' + DIR + '/medir.html');
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);

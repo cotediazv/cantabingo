@@ -113,7 +113,14 @@ def mide(sub, dentro, k):
 
 
 triangulos(W, H, mide)
-ISLA = set()
+ISLA = set(); BL = set(); RJ = set()
+
+
+def ISLA_arr(st, nn):
+    z = np.zeros(nn, bool); z[list(st)] = True
+    return z
+
+
 if 'q' in m:
     Q = np.array(m['q']).reshape(-1, 3)
     key = {}
@@ -150,6 +157,43 @@ if 'q' in m:
         if area[grupo].sum() < AMAX and borde_p > 2 * borde_o:
             ISLA.update(grupo)
     print('islas', len(ISLA))
+    # ronda 4 (Code 0, 22 dic): el traje del conejo sin manchas rojas y blancas revueltas, y sin vetas blancas sueltas en la
+    # carrocería. En el cuerpo del conejo (entre el asiento y el casco) cada triángulo queda entero de lo que más tiene, blanco
+    # o pintura; después, en todo el auto, los grupos chicos de un color rodeados del otro pasan al de alrededor (una veta
+    # blanca fina no es un foco: los focos están rodeados de su marco negro, no de pintura)
+    cen = Q[I].mean(1)
+    # el cuerpo del conejo: blanco entero (como el traje de la imagen aprobada), salvo los guantes (adelante, a la altura del
+    # volante), que quedan de lo que más tienen
+    conejo = (cen[:, 1] > 0.13) & (cen[:, 1] < 0.43) & (np.abs(cen[:, 0]) < 0.16) & (cen[:, 2] > -0.32) & (cen[:, 2] < 0.26)
+    conejo &= ~((cen[:, 1] < 0.27) & ((cen[:, 2] < -0.15) | (cen[:, 2] > 0.12)))  # sin el borde de la cabina ni el tablero (son del auto)
+    guante = conejo & (cen[:, 2] > 0.06) & (cen[:, 1] > 0.24)
+    traje_ = conejo & ~guante & (fr + fb >= 0.5)
+    esB = fb >= 0.5
+    esP = pint | ISLA_arr(ISLA, len(I))
+    esB = np.where(guante, fb > fr, np.where(traje_, True, esB)); esP = np.where(guante, ~esB & (fr >= 0.3), np.where(traje_, False, esP))
+    for _ in range(2):
+        for cls, otra in ((esB, esP), (esP, esB)):
+            visto = np.zeros(len(I), bool)
+            for k0 in range(len(I)):
+                if visto[k0] or not cls[k0]:
+                    continue
+                grupo = [k0]; visto[k0] = True; i0 = 0; bo = 0; bx = 0
+                while i0 < len(grupo):
+                    k = grupo[i0]; i0 += 1
+                    for j in vec[k]:
+                        if cls[j]:
+                            if not visto[j]:
+                                visto[j] = True; grupo.append(j)
+                        elif otra[j]:
+                            bo += 1
+                        else:
+                            bx += 1
+                lim = 0.003
+                if area[grupo].sum() < lim and bo > 2 * bx:
+                    cls[grupo] = False; otra[grupo] = True
+    BL = set(np.nonzero(esB & (conejo | (fb < 0.5)))[0].tolist())  # fuera del conejo, lo blanco que ya era blanco queda con su textura (los focos)
+    RJ = set(np.nonzero(esP & ~pint)[0].tolist())
+    print('traje blanco', len(BL), 'a pintura', len(RJ))
 
 
 def limpia(sub, dentro, k):
@@ -162,8 +206,10 @@ def limpia(sub, dentro, k):
         o = out[sub]; o[cambia] = col; out[sub] = o; n[0] += int(cambia.sum()); return
     # la carrocería (y el casco y los guantes) de un color plano del equipo (Code 0, 22 dic: la matriz traía vetas, puntos y
     # manchas que no se iban): el triángulo que es casi todo pintura, entero; el del borde, solo su pintura y sus manchas
+    if k in BL:
+        o = out[sub]; o[dentro] = traje; out[sub] = o; n[0] += int(dentro.sum()); return
     fr = Mi.mean()
-    if fr >= 0.5 or k in ISLA or (k in FZ and fr > 0.2):
+    if fr >= 0.5 or k in ISLA or k in RJ or (k in FZ and fr > 0.2):
         cambia = dentro
     elif fr > 0.15:
         cambia = dentro & (M[sub] | ((mx[sub] < 0.45) & ~blanco[sub] & (mx[sub] > 0.12)))

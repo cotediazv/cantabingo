@@ -384,8 +384,12 @@
     // ancho del auto lo marca el carril y el auto se agranda en proporción hasta calzar). GLB_M = metros por unidad del GLB (el
     // modelo mide 1 de largo); la pone el plano maestro (GP_PLANO.auto.escalaGLB) y, sin plano, 2 m (el auto de antes). Dentro de
     // crear(), 4,27 del modelo = 1 unidad del GLB
-    var PLANO = window.GP_PLANO || null;
-    var GLB_M = (PLANO && PLANO.auto && PLANO.auto.escalaGLB) || 2;
+    // (plano v5, 22 dic: escalaGLB = 13,621, el auto a 0,9 del carril de 8,675 m). Si el plano está pero cambió el nombre de la
+    // medida, la saca del ancho del carril; si no hay nada, vuelve a 2 m y lo avisa en la consola
+    var PLANO = window.GP_PLANO || null; var PA = (PLANO && PLANO.auto) || {}; var GLB_ANCHO = 0.573; // el ancho del auto rojo en el GLB
+    var GLB_M = PA.escalaGLB || (PA.anchoEnCarril && PLANO.pista && PLANO.pista.anchoCarril ? PA.anchoEnCarril * PLANO.pista.anchoCarril / GLB_ANCHO : 0);
+    if (!GLB_M) { GLB_M = 2; if (window.console) console.warn('GP3D: sin GP_PLANO.auto.escalaGLB, el auto 3D vuelve a 2 m por unidad del GLB'); }
+    else if (!PA.escalaGLB && window.console) console.warn('GP3D: GP_PLANO.auto.escalaGLB no está; la escala sale de auto.anchoEnCarril × pista.anchoCarril');
     var AUTO_KG = GLB_M / 4.27;
     // a bordo: los ojos van a la altura real de los ojos del conejo con esa escala (ojoA, se mide en cabina()); esc = cuánto
     // más grande o chica queda la cabina que la de EYE_A (el volante, las manos y los brazos se escalan igual)
@@ -410,7 +414,10 @@
       ojoA = AUTO_KG * o.y; esc = ojoA / EYE_A;
       c.userData.kc = 1; c.userData.dz = 0.22 * esc + (o.x - 0.6) * AUTO_KG; return c;
     }
-    function escalaCabina(h) { h.rig.position.set(0, ojoA - (EYE_A - VOL_Y) * esc, VOL_Z * esc); h.rig.scale.setScalar(esc); } // el volante y las manos, con la cabina
+    function escalaCabina(h) { // el volante, las manos y los espejos, con la cabina
+      h.rig.position.set(0, ojoA - (EYE_A - VOL_Y) * esc, VOL_Z * esc); h.rig.scale.setScalar(esc);
+      if (mcam) { mcam.position.set(0, 0.95 * esc, 0.1 * esc); lcam.position.set(-0.55 * esc, 0.68 * esc, -0.3 * esc); rcam.position.set(0.55 * esc, 0.68 * esc, -0.3 * esc); }
+    }
     // capa: 0 = rival (se ve en todas las cámaras); 1 = el propio de siempre; 4 = el propio, solo en la cabina; 3 = solo atrás
     function modelo(col, op, capa) {
       var m = op && op.isObject3D ? op : AUTO.crear(T, col, op); m.rotation.y = Math.PI / 2; m.userData.k = m.userData.glb ? AUTO_KG * (m.userData.kc || 1) : AUTO_K; m.scale.setScalar(m.userData.k); if (m.userData.dz) m.position.z = m.userData.dz; var conv = [];
@@ -460,7 +467,7 @@
       var tx = new T.CanvasTexture(cv); keep.push(tx); mangas[c0] = tx; return tx;
     }
     function manos(g) {
-      var gM = phong(CJ.casco, 70, 0.3); var wM = phong('#ffffff', 40, 0.22); wM.map = manga(CJ.casco); wM.emissiveMap = wM.map; var vM = phong('#17181d', 60, 0); var hM = phong('#2c2e35', 40, 0);
+      var gM = phong(CJ.casco, 70, 0.3); var sM = phong('#000000', 10, 0); sM.transparent = true; sM.opacity = 0.28; var wM = phong('#ffffff', 40, 0.22); wM.map = manga(CJ.casco); wM.emissiveMap = wM.map; var vM = phong('#17181d', 60, 0); var hM = phong('#2c2e35', 40, 0);
       function mesh(geo, m, par) { var me0 = new T.Mesh(geo, m); me0.layers.set(4); keep.push(geo); par.add(me0); return me0; }
       var rig = new T.Group(); rig.position.set(0, VOL_Y, VOL_Z); rig.rotation.x = -0.62; g.add(rig); // inclinado, como el de un autito chocador
       var vol = new T.Group(); rig.add(vol);
@@ -474,8 +481,11 @@
         var a = sd > 0 ? 0.42 : Math.PI - 0.42; var hg = new T.Group(); hg.position.set(VOL_R * Math.cos(a), VOL_R * Math.sin(a), 0); hg.rotation.z = a - (sd > 0 ? 0 : Math.PI); vol.add(hg);
         // el guante tomado del volante (Cote por Code 0, 22 dic: que se lea como guante con dedos, no como bola): el dorso del
         // lado del piloto y cuatro dedos que rodean el aro, cada uno un arco alrededor del tubo del volante
-        var dorso = mesh(new T.SphereGeometry(0.03, 18, 12), gM, hg); dorso.scale.set(1.15, 1.35, 0.7); dorso.position.set(0, 0, 0.024);
-        [-0.027, -0.009, 0.009, 0.027].forEach(function (y, q) { var de = mesh(new T.TorusGeometry(q === 0 || q === 3 ? 0.027 : 0.029, 0.0105, 8, 14, 1.35 * Math.PI).rotateX(Math.PI / 2), gM, hg); de.position.y = y; });
+        // (ronda 4: una mano cerrada, no dedos sueltos) el dorso continuo y una sola banda que envuelve el aro (los dedos unidos),
+        // con tres surcos apenas marcados entre los dedos
+        var dorso = mesh(new T.SphereGeometry(0.031, 18, 12), gM, hg); dorso.scale.set(1.2, 1.45, 0.75); dorso.position.set(0, 0, 0.022);
+        var puno = mesh(new T.TorusGeometry(0.027, 0.0125, 10, 20, 1.45 * Math.PI).rotateX(Math.PI / 2), gM, hg); puno.scale.set(1, 3.1, 1); // los dedos juntos alrededor del aro
+        [-0.0135, 0, 0.0135].forEach(function (y) { var sc = mesh(new T.TorusGeometry(0.0272, 0.0128, 6, 20, 1.2 * Math.PI).rotateX(Math.PI / 2), sM, hg); sc.scale.set(1.004, 0.12, 1.004); sc.position.y = y; }); // los surcos entre los dedos
         var th = mesh(new T.CapsuleGeometry(0.014, 0.035, 4, 8), gM, hg); th.position.set(-sd * 0.012, 0.016, 0.038); th.rotation.set(0.4, 0, sd * 0.9); // el pulgar
         var cuff = mesh(new T.CylinderGeometry(0.033, 0.029, 0.035, 16).rotateX(Math.PI / 2), gM, hg); cuff.position.set(0, -0.012, 0.055); // el puño del guante
         var wr = new T.Object3D(); wr.position.set(0, -0.012, 0.075); hg.add(wr); gl.push(wr);

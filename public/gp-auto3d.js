@@ -304,14 +304,41 @@
   function ruedas(g, dist) { var ang = -(dist || 0) / RR; g.traverse(function (o) { if (o.name === 'rueda') o.rotation.z = ang % (Math.PI * 2); }); }
 
   // ---- Los autos hechos en 3D (GLB) ----
-  // Los cinco autos de la matriz aprobada por Cote (docs/entregas/gp-matriz/, cada uno con su conejo del mismo color; Cote,
-  // 22 dic: «quiero ver el avance que se va logrando con el auto rojo»), en versión liviana: public/img/gp/auto-<color>.glb
-  // (unos 40 a 70 mil triángulos, texturas de 1024, sin compresión de malla: los lee el GLTFLoader de public/vendor).
-  // GPAuto3D.cargarGLB(THREE, listo) los baja una vez (y el GLTFLoader si falta); desde ahí crear(T, color) entrega el GLB
+  // El auto de la matriz aprobada por Cote (docs/entregas/gp-matriz/auto-1-rojo; Cote, 22 dic: «quiero ver el avance que se
+  // va logrando con el auto rojo»), en versión liviana: public/img/gp/auto-rojo.glb (38 mil triángulos, texturas de 1024, sin
+  // compresión de malla: lo lee el GLTFLoader de public/vendor), el mismo para los cinco equipos con el color de cada uno.
+  // GPAuto3D.cargarGLB(THREE, listo) lo baja una vez (y el GLTFLoader si falta); desde ahí crear(T, color) entrega el auto
   // de ese equipo, con la cara de pantalla y la placa KRB dibujadas por nosotros, las ruedas chicas y la turbina del
   // público. Si un GLB no carga, ese color queda con el modelo de siempre (el de crear(), de respaldo).
-  var GLB = { rojo: null, celeste: null, verde: null, amarillo: null, morado: null };
-  var GLB_URL = { rojo: '/img/gp/auto-rojo.glb', celeste: '/img/gp/auto-celeste.glb', verde: '/img/gp/auto-verde.glb', amarillo: '/img/gp/auto-amarillo.glb', morado: '/img/gp/auto-morado.glb' };
+  // Ronda 4 (Code 0, 22 dic): UNA sola geometría, la del rojo (el más limpio), para los cinco; cada equipo cambia solo el color
+  // (tinte(): la pintura roja de la textura pasa a la del equipo, con la misma luz y sombra). Mismo auto y mismo conejo, más
+  // parejo y una sola bajada (~1,1 MB en vez de cinco)
+  var BASE = 'rojo';
+  var GLB = { rojo: null };
+  var GLB_URL = { rojo: '/img/gp/auto-rojo.glb' };
+  // la pintura plana de cada equipo (la medida en la matriz aprobada de cada auto), en 0..255; el rojo es la referencia
+  var PINTURA = { rojo: [169, 33, 42], celeste: [4, 105, 158], verde: [70, 174, 60], amarillo: [182, 158, 26], morado: [65, 36, 146] };
+  var tintes = {};
+  function tinte(T, map, cn) {
+    if (cn === BASE || !map || !map.image || !PINTURA[cn] || typeof document === 'undefined') return map;
+    if (tintes[cn]) return tintes[cn];
+    var im = map.image; var W = im.width; var H = im.height; var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var x = cv.getContext('2d'); x.drawImage(im, 0, 0); var d; try { d = x.getImageData(0, 0, W, H); } catch (e) { return map; } // si el navegador no deja leer la imagen, queda roja
+    // cada píxel rojizo = un gris (su mínimo) + un poco de rojo (lo que pasa del mínimo): el rojo pasa al color del equipo en la
+    // misma cantidad y el gris se ajusta al del equipo en lo oscuro (la pintura) y queda igual en lo claro (los bordes rosados
+    // de los focos y del traje pasan a un blanco teñido del equipo, no quedan rojos)
+    var p = d.data; var C = PINTURA[cn]; var R0 = PINTURA[BASE]; var r0n = Math.min(R0[0], R0[1], R0[2]); var cn0 = Math.min(C[0], C[1], C[2]);
+    var cr = 1 / (R0[0] - r0n); var D0 = C[0] - cn0; var D1 = C[1] - cn0; var D2 = C[2] - cn0; var kb = cn0 / r0n;
+    for (var i = 0; i < p.length; i += 4) {
+      var r = p[i]; var g = p[i + 1]; var b = p[i + 2]; var mn = Math.min(g, b, r);
+      if (r < g || r < b || r - mn < 12) continue; // solo lo rojizo (la pintura, el casco, las orejas, los guantes, los vivos del traje y sus bordes)
+      var hh = (g - b) / (r - mn); if (hh > 0.5 || hh < -0.5) continue; // a menos de 30° del rojo
+      var t = Math.max(0, Math.min(1, (mn - r0n) / (120 - r0n))); var base = mn * (kb * (1 - t) + t); var c = (r - mn) * cr;
+      p[i] = Math.min(255, base + D0 * c); p[i + 1] = Math.min(255, base + D1 * c); p[i + 2] = Math.min(255, base + D2 * c);
+    }
+    x.putImageData(d, 0, 0);
+    var t = map.clone(); if (T.Source) t.source = new T.Source(cv); else t.image = cv; t.needsUpdate = true; tintes[cn] = t; return t; // su propia imagen (el clon comparte la del rojo)
+  }
   // Cada GLB viene normalizado (scripts/gp-autos/glb.js): mirando hacia +Z, con el conejo como en 1 de largo, centrado y con la goma abajo
   // en y = 0. En sus datos (extras de la escena, que el GLTFLoader deja en scene.userData.gp) trae dónde van la cara y la
   // placa del pecho, medidas sobre su superficie: visor { x0, x1, y0, y1, nx, z: profundidad en cada punto, fila por fila
@@ -397,11 +424,12 @@
     if (T.GLTFLoader) bajar();
     else { var s = document.createElement('script'); s.src = '/vendor/GLTFLoader.js'; s.async = true; s.onload = bajar; s.onerror = fin; document.head.appendChild(s); }
   }
-  // el GLB del equipo de ese color: el de tono más cercano (a menos de 30°), entre los que ya cargaron
+  // el equipo de ese color: el de tono más cercano (a menos de 30°), si el GLB ya cargó
   function equipoGLB(T, color) {
+    if (!GLB[BASE] || !GLB[BASE].scene) return null;
     var h0 = {}; new T.Color(color).getHSL(h0); var mejor = null; var dm = 30 / 360;
-    for (var cn in GLB) {
-      if (!GLB[cn] || !GLB[cn].scene) continue; var h = {}; new T.Color(COLORES[cn]).getHSL(h);
+    for (var cn in PINTURA) {
+      var h = {}; new T.Color(COLORES[cn]).getHSL(h);
       var d = Math.abs(h.h - h0.h); d = Math.min(d, 1 - d); if (d < dm) { dm = d; mejor = cn; }
     }
     return mejor;
@@ -409,13 +437,13 @@
   function crearGLB(T, cn, op) {
     var a = new T.Group(); a.name = 'gp-auto'; a.userData.glb = cn;
     // el largo y la posición del anillo de goma del modelo de crear(): de x -2,06 a 2,21 (goma de radio 0,28)
-    var L = 4.27; var k = L; var D = GLB[cn].scene.userData.gp || {};
-    var m = GLB[cn].scene.clone(true); m.name = 'carro';
+    var L = 4.27; var k = L; var D = GLB[BASE].scene.userData.gp || {};
+    var m = GLB[BASE].scene.clone(true); m.name = 'carro';
     var cab = !!(op && op.cabina); // para la vista desde la cabina: sin la cabeza del conejo (la cámara va donde están sus ojos)
     m.traverse(function (o) {
       if (!o.isMesh) return; o.castShadow = false; o.receiveShadow = false;
-      var mt = o.material; if (mt && !mt.userData.gp) o.material = barniz(T, mt);
-      if (cab) o.geometry = sinCabeza(T, cn, o, D);
+      var mt = o.material; if (mt && !mt.userData.gp) o.material = barniz(T, mt, cn);
+      if (cab) o.geometry = sinCabeza(T, BASE, o, D);
     });
     // la cara (ojos y sonrisa cian que brillan como pantalla: sin luz, siempre encendidos) y la placa KRB nítida del pecho
     function capa(geo, tex, nombre) { var c = new T.Mesh(geo, new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); c.name = nombre; c.renderOrder = 2; m.add(c); }
@@ -456,11 +484,11 @@
   // la pintura con barniz brillante, como la imagen aprobada (Cote, 22 dic): la rugosidad viene en su textura (lisa la pintura
   // y lo blanco, mate la goma y el asiento) y encima una capa de barniz. Los colores como el resto (sin gestión de color).
   // Una vez por GLB (los clones comparten el material)
-  function barniz(T, mt) {
-    if (mt.userData.barniz) return mt.userData.barniz;
+  function barniz(T, mt, cn) {
+    var bz = mt.userData.barniz || (mt.userData.barniz = {}); if (bz[cn]) return bz[cn];
     if (mt.map) mt.map.encoding = T.LinearEncoding;
-    var nm = new T.MeshPhysicalMaterial({ map: mt.map || null, color: mt.color ? mt.color.clone() : 0xffffff, roughnessMap: mt.roughnessMap || null, roughness: mt.roughnessMap ? 1 : 0.3, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.16, envMapIntensity: 0.9 }); // el barniz un poco menos espejo (Code 0, 22 dic): sin reflejos manchados en la carrocería lisa
-    nm.userData.gp = 1; mt.userData.barniz = nm; return nm;
+    var nm = new T.MeshPhysicalMaterial({ map: tinte(T, mt.map, cn) || null, color: mt.color ? mt.color.clone() : 0xffffff, roughnessMap: mt.roughnessMap || null, roughness: mt.roughnessMap ? 1 : 0.3, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.16, envMapIntensity: 0.9 }); // el barniz un poco menos espejo (Code 0, 22 dic): sin reflejos manchados en la carrocería lisa
+    nm.userData.gp = 1; bz[cn] = nm; return nm;
   }
 
   // El turbo del público: nivel 0..1 (la batería que cargan los toques; 1 = llena o turbo encendido) y la hora en ms para el

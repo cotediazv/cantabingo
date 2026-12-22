@@ -110,7 +110,14 @@ test('Grand Prix: los autos hechos en 3D (GLB)', () => {
   const a3 = fs.readFileSync(path.join(pub, 'gp-auto3d.js'), 'utf8');
   const g3 = fs.readFileSync(path.join(pub, 'gp3d.js'), 'utf8');
   assert.match(fs.readFileSync(path.join(pub, 'vendor/GLTFLoader.js'), 'utf8'), /THREE\.GLTFLoader = GLTFLoader;/);
-  for (const n of ['rojo', 'celeste', 'verde', 'amarillo', 'morado']) {
+  // ronda 4 (Code 0, 22 dic): una sola geometría, la del rojo, para los cinco; cada equipo cambia solo el color (tinte())
+  for (const n of ['celeste', 'verde', 'amarillo', 'morado']) assert.ok(!fs.existsSync(path.join(pub, `img/gp/auto-${n}.glb`)), `${n}: usa el GLB del rojo`);
+  assert.match(a3, /var GLB_URL = \{ rojo: '\/img\/gp\/auto-rojo\.glb' \};/);
+  assert.match(a3, /var PINTURA = \{ rojo: \[169, 33, 42\], celeste: \[4, 105, 158\], verde: \[70, 174, 60\], amarillo: \[182, 158, 26\], morado: \[65, 36, 146\] \};/);
+  assert.match(a3, /map: tinte\(T, mt\.map, cn\)/);
+  assert.match(g3, /console\.warn\('GP3D: sin GP_PLANO\.auto\.escalaGLB, el auto 3D vuelve a 2 m por unidad del GLB'\)/, 'avisa si vuelve a 2 m');
+  assert.match(g3, /mcam\.position\.set\(0, 0\.95 \* esc, 0\.1 \* esc\)/, 'los espejos, con la cabina');
+  for (const n of ['rojo']) {
     const f = path.join(pub, `img/gp/auto-${n}.glb`); assert.ok(fs.existsSync(f), n);
     const b = fs.readFileSync(f); assert.equal(b.toString('ascii', 0, 4), 'glTF'); assert.ok(b.length < 3.5e6, `${n} liviano`);
     const json = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12)));
@@ -124,7 +131,7 @@ test('Grand Prix: los autos hechos en 3D (GLB)', () => {
   assert.match(a3, /if \(!\(op && op\.procedural\)\) \{ var cn = equipoGLB\(T, color\); if \(cn\) return crearGLB\(T, cn, op\); \}/, 'si no cargó, el de siempre');
   assert.match(a3, /function ruedas\(g, dist\)/); assert.match(a3, /var ALTO = 0\.13;/, 'la goma un poquito levantada sobre las ruedas');
   assert.match(a3, /var tu = turboGrupo\(T, negro, cromo\);/, 'la turbina del público también en el GLB');
-  assert.match(g3, /var GLB_M = \(PLANO && PLANO\.auto && PLANO\.auto\.escalaGLB\) \|\| 2;/, 'una sola escala: la del plano (sin plano, 2 m)'); assert.match(g3, /var AUTO_KG = GLB_M \/ 4\.27;/); assert.match(g3, /AUTO\.ruedas\(c\.cur,/);
+  assert.match(g3, /var GLB_M = PA\.escalaGLB \|\| /, 'una sola escala: la del plano (sin plano, 2 m)'); assert.match(g3, /var AUTO_KG = GLB_M \/ 4\.27;/); assert.match(g3, /AUTO\.ruedas\(c\.cur,/);
   assert.match(ui, /window\.GPAuto3D\.cargarGLB\(window\.THREE, g5\)/);
   // ronda 2 (Cote, 22 dic): el número del capó del 1 al 5, la pintura con barniz, la cabina con el GLB del equipo sin la
   // cabeza del conejo (los ojos a EYE_A) y las mangas del traje con franjas del color del equipo
@@ -136,7 +143,7 @@ test('Grand Prix: los autos hechos en 3D (GLB)', () => {
   assert.match(g3, /ojoA = AUTO_KG \* o\.y; esc = ojoA \/ EYE_A;/); assert.match(g3, /c\.userData\.kc = 1;/);
   assert.match(g3, /cam\.position\.set\(0, \(AUTO \? ojoA : EYE\) \+ noise/);
   assert.match(a3, /var S = 512;/);
-  assert.match(g3, /TorusGeometry\(q === 0 \|\| q === 3 \? 0\.027 : 0\.029, 0\.0105, 8, 14, 1\.35 \* Math\.PI\)/, 'los dedos del guante');
+  assert.match(g3, /var puno = mesh\(new T\.TorusGeometry\(0\.027, 0\.0125, 10, 20, 1\.45 \* Math\.PI\)/, 'el guante: los dedos juntos, una mano cerrada sobre el aro');
   assert.match(g3, /wM\.map = manga\(CJ\.casco\);/);
 });
 
