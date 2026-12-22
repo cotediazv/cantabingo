@@ -122,16 +122,30 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
     .replace(/[ \t]*(?:[«"“][ \t]*noche de divas[ \t]*[»"”]|noche de divas)[ \t]*(\+[ \t]*)?/gi, ' ')
     .replace(/ +:/g, ':').replace(/[ \t]{2,}/g, ' ').replace(/[ \t]*\+[ \t]*$/gm, '').replace(/^ +| +$/gm, '').trim() : t);
   // Lo que se ve nunca dice «Noche de Divas»; si un show se llamaba solo así, sale «Viernes» (Code 0, 22 dic: «o solo "Viernes"»)
-  const verDivas = (t) => (/noche de divas/i.test(t || '') ? (sinDivas(t) || 'Viernes') : t);
+  // y si después de quitarlo queda solo el artista entre comillas o paréntesis, sale el artista sin marcas (consejo)
+  const sinMarcasSolo = (t) => { const m = String(t).match(/^\s*["“«(]\s*([^"”»()]+?)\s*["”»)]\s*$/); return m ? m[1] : t; };
+  const verDivas = (t) => (/noche de divas/i.test(t || '') ? (sinMarcasSolo(sinDivas(t)) || 'Viernes') : t);
   // Un show que se llama solo «Noche de Divas» y no tiene artista: lo visible dice «Viernes» (si tiene artista, sale el artista)
   const soloDivas = (s) => Boolean(s && /noche de divas/i.test(s.nombre || '') && !sinDivas(s.nombre) && !sinDivas(s.artista || ''));
+  // La fiesta no se anuncia (Cote por Code 0, 22 dic: «Prefiero que no se anuncie la fiesta»): en lo que sale de Programación,
+  // los bloques cuya actividad es «Fiesta» (por ejemplo «0:30 Fiesta») no se muestran; la GLOSA no se toca
+  const esFiesta = (x) => /^\s*(?:\d{1,2}[:.]\d{2}\s+)?fiesta\s*(?:\d{1,2}[:.]\d{2})?\s*$/i.test(x);
+  const sinFiesta = (t) => (typeof t === 'string' ? t.split('\n').map((linea) => {
+    if (!/fiesta/i.test(linea)) return linea;
+    const i = linea.search(/\d{1,2}[:.]\d{2}/);
+    if (i < 0) return linea;
+    const partes = linea.slice(i).split(/\s*\/\s*/).filter((x) => !esFiesta(x));
+    return partes.length ? linea.slice(0, i) + partes.join(' / ') : linea.slice(0, i).replace(/[:\s]+$/, '');
+  }).join('\n') : t);
+  // Show «Noche de Divas» con artista (cualquier tipo, también doble): lo visible es solo el artista, sin marcas
+  const divasArtista = (s) => (s && /noche de divas/i.test(s.nombre || '') && !sinDivas(s.nombre) && sinDivas(s.artista || '') ? sinMarcasSolo(sinDivas(s.artista)) : '');
   const showsSinDivas = (solo) => {
     for (const [f, d] of Object.entries(P.dias)) for (const [l, c] of Object.entries(d || {})) {
       if (solo && !solo.has(`${f}|${l}`)) continue;
       if (!c || !c.show) continue;
       for (const k of ['nombre', 'artista']) {
         if (!/noche de divas/i.test(c.show[k] || '')) continue;
-        const t = sinDivas(c.show[k]);
+        const t = sinMarcasSolo(sinDivas(c.show[k]));
         // Si el show se llamaba solo así, no se borra sin avisar (consejo): queda como estaba y se avisa para que Cote ponga el doble
         if (t || k === 'artista') c.show[k] = t; else console.warn(`Programación: el show del ${f} en ${l} se llama solo «Noche de Divas»; falta el nombre del doble`);
       }
@@ -328,7 +342,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
   const JUEGOS_DE = { MK: 'Mercado Kennedy', TOB: 'Tobalaba', FRIDA: 'Frida' };
   // Desde el 28 nov (Cote): «Noche de juegos» en Mercado Kennedy y Tobalaba; en Frida, los domingos a las 2 de la tarde, «Tarde de juegos»
   const losJuegos = (local) => (local === 'FRIDA' ? 'Tarde de juegos' : 'Noche de juegos');
-  function showGlosa(s, local) { return soloDivas(s) ? 'Viernes' : verDivas(showGlosa0(s, local)); }
+  function showGlosa(s, local) { return soloDivas(s) ? 'Viernes' : divasArtista(s) || verDivas(showGlosa0(s, local)); }
   function showGlosa0(s, local) {
     if (!s) return '';
     if (s.tipo === 'standup') return `Stand Up: ${plain(s.nombre) ? s.nombre.toUpperCase() : ''}`.trim();
@@ -344,7 +358,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
     const per = s && s.persona && plain(s.persona) !== plain(s.artista || '') ? s.persona : '';
     return [showGlosa(s, local), per ? `(${per})` : ''].filter(Boolean).join(' ');
   };
-  function showCartelera(s, local) { return soloDivas(s) ? 'Viernes' : verDivas(showCartelera0(s, local)); }
+  function showCartelera(s, local) { return soloDivas(s) ? 'Viernes' : divasArtista(s) || verDivas(showCartelera0(s, local)); }
   function showCartelera0(s, local) {
     if (!s) return '';
     let t;
@@ -452,7 +466,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
       const k = meses[meses.length - 1];
       if (k) { horarios[l] = P.horariosGlosa[k][l]; fuente[l] = k === ym ? 'glosa' : `glosa ${k}`; } else { horarios[l] = P.horarios[l] || ''; fuente[l] = 'nota'; }
     }
-    for (const l of Object.keys(horarios)) horarios[l] = sinDivas(horarios[l]);
+    for (const l of Object.keys(horarios)) horarios[l] = sinFiesta(sinDivas(horarios[l]));
     return { horarios, fuente };
   }
   async function refrescarHorarios(y, m) {
@@ -2057,7 +2071,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
   // El show en la tele, corto (Cote, 11 dic: «noche de juego, resúmelo en juegos… Doble o tributo o especial… No, hay que
   // poner el nombre del artista nomás… Juegos con mayúsculas. El artista con mayúsculas»)
   const sinMarcas = (t) => String(t || '').replace(/["“”«»()]/g, ' ').replace(/\s+/g, ' ').trim();
-  function showTv(s, local) { return (soloDivas(s) ? 'Viernes' : verDivas(showTv0(s, local))).toUpperCase(); } // la tele, en mayúsculas
+  function showTv(s, local) { return (soloDivas(s) ? 'Viernes' : divasArtista(s) || verDivas(showTv0(s, local))).toUpperCase(); } // la tele, en mayúsculas
   function showTv0(s, local) {
     let t;
     if (s.tipo === 'bingo') t = 'JUEGOS';
@@ -2139,7 +2153,8 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
         }).filter(Boolean);
         if (items.length) for (const d of dias) porDia[d] = items;
       }
-      return porDia[dow] && porDia[dow].length ? porDia[dow] : null;
+      const dia = (porDia[dow] || []).filter((x) => !esFiesta(x.label)); // la fiesta no se anuncia (Cote, 22 dic)
+      return dia.length ? dia : null;
     },
     showDe(y, m, d, local) {
       const s = celda(ymd(y, m, d), local).show;
