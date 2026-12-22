@@ -27,6 +27,8 @@ Cuando un show se suma, o Cote pide cambiar algo de uno (nombre, artista, fecha,
 | Miniatura / foto | la misma foto en todo | no va en el repositorio público suelta: solo dentro de las piezas terminadas | Code 2 |
 | Cartelera (vertical y web) | el texto sale de la GLOSA | pantallas y krbstage.cl | Code 3 (GLOSA) |
 
+**Foto de los dobles y tributos (Cote por Code 0, 22 dic):** «si yo te mando la foto del intérprete que hace el show, dejamos el intérprete, y si no, dejamos al artista». La foto del artista original vale y se puede publicar en redes. Cuando Cote mande la foto del intérprete, se cambia en todas las piezas del show (post, historia, GC de redes, GC en vivo y miniaturas). Al 22 dic llevan intérprete: Celia Cruz (Nurys Felizola) y Salsa (Miguel Ángel Caballero). Con el artista original: Marc Anthony, Thalía, Selena y los 5 tributos de Kennedy.
+
 Colores: Mercado Kennedy morado `#7350c8` en todo (Cote, 14 dic); Frida `#e0338f`; Tobalaba `#e5413a`. Guía de la marca: https://claude.ai/artifact/SEUpY6EH8tGqopKCv2zbcS
 
 ## Aviso
