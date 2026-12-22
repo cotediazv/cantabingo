@@ -118,3 +118,56 @@ test('/gps sonido: ?mudo no crea nada; los enganches de carrera-ui.js y sin sint
   assert.doesNotMatch(SRC, /\?\?|\?\.|\|\|=|&&=/);
   assert.doesNotMatch(SRC, /localStorage/, 'sin botón de silencio ni nada guardado');
 });
+
+// «🔁 VOLVER A JUGAR» (gps-ui.js llama GPSonido.reset si existe): motor en ralentí, nada de chirrido ni golpes sonando, el
+// estado de la carrera anterior olvidado y el mismo AudioContext (sin cerrarlo: la carrera nueva suena sin otro toque)
+test('/gps sonido: reset() deja el motor en ralentí, corta chirridos y golpes y no crea otro AudioContext', () => {
+  const { window, G, reg } = cargar();
+  // el simulado anota qué fuentes se detienen y qué nodos se desconectan
+  reg.nodos.length = 0;
+  const AC0 = window.AudioContext; let cerrado = 0;
+  AC0.prototype.close = function () { cerrado++; return Promise.resolve(); };
+  const marca = (n) => { n.stop = function () { this.stopped = true; }; n.disconnect = function () { this.desc = true; }; return n; };
+  ['createOscillator', 'createBufferSource'].forEach((k) => { const f = AC0.prototype[k]; AC0.prototype[k] = function () { return marca(f.call(this)); }; });
+  assert.equal(typeof G.reset, 'function', 'GPSonido.reset existe');
+  G.reset(); // antes del toque: no falla ni crea nada
+  assert.equal(reg.creados, 0);
+  assert.equal(G.iniciar(), true); assert.equal(reg.creados, 1);
+  const ctxNodos = reg.nodos.slice();
+  const motorOsc = ctxNodos.find((n) => n.tipo === 'osc' && n.type === 'sawtooth'); // el primer motor (el propio)
+  const masterOut = ctxNodos.find((n) => n.tipo === 'gain' && Math.abs(n.gain.value - G.K.master) < 1e-9);
+  // a fondo, en curva fuerte (chirrido), con un auto adelante y dos golpes sonando
+  G.cuadro(D(S0({ v: 16, th: 1, kk: 1, steer: 0.8, sl: 0.9, o: [[1, 101, 12, 0.3]] }), { vuelta: 1000 }), null);
+  const st = G.estado();
+  assert.ok(st.chirrido > 0, 'suena el chirrido'); assert.ok(st.adelante > 0, 'suena el de adelante'); assert.ok(st.hz > 300, 'motor a fondo');
+  const antes = reg.nodos.length;
+  G.golpe(0.9); window.dispatchEvent({ type: 'gp-choque', detail: { fuerza: 1 } });
+  const golpeNodos = reg.nodos.slice(antes);
+  const golpeFuentes = golpeNodos.filter((n) => n.tipo === 'osc' || n.tipo === 'buffer');
+  assert.ok(golpeFuentes.length >= 3, 'hay golpes sonando'); assert.ok(G.estado().golpes >= 1);
+  const chirrGain = ctxNodos.filter((n) => n.tipo === 'gain').find((n) => Math.abs(n.gain.value - st.chirrido) < 1e-9);
+  assert.ok(chirrGain, 'la ganancia del chirrido');
+
+  G.reset();
+  const r = G.estado();
+  // no queda ningún golpe sonando: cada fuente detenida y desconectada, y su volumen en 0
+  for (const f of golpeFuentes) { assert.ok(f.stopped, `fuente de golpe (${f.tipo}) detenida`); assert.ok(f.desc, 'y desconectada'); }
+  for (const g of golpeNodos.filter((n) => n.tipo === 'gain')) assert.equal(g.gain.value, 0, 'el volumen del golpe en 0');
+  assert.equal(r.golpes, 0); assert.equal(r.golpeF, 0);
+  // ni chirrido ni auto de adelante
+  assert.equal(r.chirrido, 0); assert.equal(chirrGain.gain.value, 0, 'el chirrido en 0');
+  assert.equal(r.adelante, 0); assert.equal(r.adelanteM, null); assert.equal(r.pan, 0);
+  // el motor vuelve al tono de ralentí; el estado anterior se olvida (velocidad anterior)
+  const ral = G.motorHz(G.rpmDe(0, 0, false));
+  assert.ok(Math.abs(r.hz - ral) < 1e-9, `ralentí ${r.hz}`); assert.ok(Math.abs(motorOsc.frequency.value - ral) < 1e-9, `el oscilador del motor en ralentí: ${motorOsc.frequency.value}`);
+  assert.equal(r.prevV, null, 'sin la velocidad anterior');
+  // un solo AudioContext, sin cerrarlo, y la salida sigue conectada
+  assert.equal(reg.creados, 1); assert.equal(cerrado, 0); assert.equal(G.activo(), true); assert.equal(masterOut.gain.value, G.K.master);
+  // sin la velocidad anterior, el primer cuadro de la carrera nueva (parado en la parrilla) no suena a golpe
+  const n0 = reg.nodos.length; G.cuadro(D(S0({ v: 0, th: 0, hit: 0 })), null);
+  assert.equal(reg.nodos.length, n0, 'ningún golpe falso al partir'); assert.equal(G.estado().golpeF, 0);
+  // y sigue sonando sin otro toque: con el acelerador el motor sube
+  G.cuadro(D(S0({ v: 10, th: 1 })), null); assert.ok(G.estado().motor > 0 && G.estado().hz > ral, 'suena sin otro toque');
+  assert.equal(reg.creados, 1);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'gpsim', 'gps-ui.js'), 'utf8'), /window\.GPSonido\.reset\(\)/, 'gps-ui.js lo llama al volver a jugar');
+});

@@ -14,6 +14,8 @@
 //  3) el golpe al chocar con otro auto o con el muro, más fuerte según el impacto (ver «Contrato de los choques»);
 //  4) el motor del auto de adelante: el mismo motor de karting, más fuerte mientras más cerca va (distancia en la pista, en
 //     metros) y con paneo según el lado en que va.
+// GPSonido.reset() (al tocar «🔁 VOLVER A JUGAR»): motor en ralentí, corta chirridos y golpes en curso y olvida la carrera
+// anterior, sin cerrar el AudioContext (sigue sonando sin otro toque).
 //
 // Contrato de los choques (para quien haga los choques): al chocar, el juego avisa con
 //     window.dispatchEvent(new CustomEvent('gp-choque', { detail: { fuerza } }))
@@ -33,6 +35,7 @@
   };
   let ctx = null; let out = null; let ruido = null; let yo = null; let otro = null; let chirr = null;
   const prev = { v: null, hit: null, t: 0 }; let golpeAt = 0; let golpeF = 0;
+  let golpes = []; // los golpes que pueden estar sonando: { fin (segundos del AudioContext), fuentes, ganancias } (para reset())
   const cl = (x, a, b) => Math.max(a, Math.min(b, x));
   const ahora = () => (ctx ? ctx.currentTime : 0);
   const fija = (p, v, tc) => { try { p.setTargetAtTime(v, ahora(), tc); } catch (e) { p.value = v; } };
@@ -104,13 +107,16 @@
       const o = ctx.createOscillator(); const g = ctx.createGain(); o.type = 'sine';
       o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.22);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+      golpes = golpes.filter((q) => q.fin > t); const gp = { fin: t + 0.3, fuentes: [o], ganancias: [g] }; golpes.push(gp);
       o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.3);
       const nz = fuenteRuido(); const nf = ctx.createBiquadFilter(); const ng = ctx.createGain(); nf.type = 'lowpass'; nf.frequency.value = 500 + 2200 * f;
       ng.gain.setValueAtTime(0.0001, t); ng.gain.exponentialRampToValueAtTime(v * 0.8, t + 0.004); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.12 + 0.12 * f);
+      gp.fuentes.push(nz); gp.ganancias.push(ng);
       nz.connect(nf); nf.connect(ng); ng.connect(out); nz.start(t); nz.stop(t + 0.3);
       if (f > 0.45) {
         const m = ctx.createOscillator(); const mf = ctx.createBiquadFilter(); const mg = ctx.createGain(); m.type = 'square'; m.frequency.setValueAtTime(330, t); m.frequency.exponentialRampToValueAtTime(260, t + 0.1);
         mf.type = 'bandpass'; mf.frequency.value = 1300; mf.Q.value = 3; mg.gain.setValueAtTime(0.0001, t); mg.gain.exponentialRampToValueAtTime(0.25 * f, t + 0.004); mg.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+        gp.fuentes.push(m); gp.ganancias.push(mg);
         m.connect(mf); mf.connect(mg); mg.connect(out); m.start(t); m.stop(t + 0.16);
       }
     } catch (e) { /* sin sonido */ }
@@ -169,11 +175,32 @@
     } catch (e) { /* sin sonido */ }
   };
 
+  // «🔁 VOLVER A JUGAR» (gps-ui.js lo llama al tocarlo): el motor al tono de ralentí y sin volumen hasta el próximo cuadro, el
+  // de adelante, el chirrido y los golpes en curso cortados al tiro, y el estado de la carrera anterior olvidado (la
+  // velocidad anterior, el auto de adelante, el golpe anterior). NO cierra el AudioContext: sigue el mismo, ya desbloqueado
+  // con el toque de «Toca aquí», y la carrera nueva suena sin otro toque (la regla de audio del iPhone).
+  const ya = (p, v) => { try { const t = ahora(); if (p.cancelScheduledValues) p.cancelScheduledValues(t); p.setValueAtTime(v, t); } catch (e) { /* sigue */ } p.value = v; };
+  const reset = () => {
+    prev.v = null; prev.hit = null; prev.t = 0; golpeAt = 0; golpeF = 0;
+    est.motor = 0; est.adelante = 0; est.adelanteM = null; est.pan = 0; est.chirrido = 0;
+    golpes.forEach((q) => {
+      q.ganancias.forEach((g) => ya(g.gain, 0));
+      q.fuentes.forEach((f) => { try { f.stop(); } catch (e) { /* ya paró */ } try { f.disconnect(); } catch (e) { /* sigue */ } });
+    });
+    golpes = [];
+    if (!ctx) return;
+    try {
+      const hz = motorHz(rpmDe(0, 0, false)); est.hz = hz; yo.tono(hz, 0.01); ya(yo.g.gain, 0);
+      ya(otro.g.gain, 0); if (otro.pan) ya(otro.pan.pan, 0); ya(otro.lp.frequency, 3000);
+      ya(chirr.g.gain, 0);
+    } catch (e) { /* sin sonido */ }
+  };
+
   if (window.addEventListener) window.addEventListener('gp-choque', (e) => { const dt = (e && e.detail) || {}; golpe(dt.fuerza != null ? dt.fuerza : dt.dv != null ? Number(dt.dv) / 6 : 0.5); });
 
   window.GPSonido = {
-    iniciar, cuadro, golpe, volAdelante, motorHz, rpmDe, K,
+    iniciar, cuadro, golpe, reset, volAdelante, motorHz, rpmDe, K,
     activo: () => !!ctx && !MUDO,
-    estado: () => ({ ctx: !!ctx, motor: est.motor, hz: est.hz, adelante: est.adelante, adelanteM: est.adelanteM, pan: est.pan, chirrido: est.chirrido, golpeF }),
+    estado: () => ({ ctx: !!ctx, motor: est.motor, hz: est.hz, adelante: est.adelante, adelanteM: est.adelanteM, pan: est.pan, chirrido: est.chirrido, golpeF, golpes: golpes.length, prevV: prev.v }),
   };
 })();
