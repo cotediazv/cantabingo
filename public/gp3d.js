@@ -390,20 +390,27 @@
     function autoModel(col, own) {
       if (!own) return modelo(col, null, 0);
       var gl = AUTO.crear(T, col); var g = new T.Group();
-      if (gl.userData.glb) { g.add(modelo(col, { procedural: true, conejo: { casco: col } }, 4)); g.add(modelo(col, gl, 3)); }
+      if (gl.userData.glb) { g.add(modelo(col, cabina(col), 4)); g.add(modelo(col, gl, 3)); }
       else g.add(modelo(col, gl, 1));
       return g;
     }
+    // la cabina con el GLB del equipo (Cote, 22 dic): el mismo auto sin la cabeza del conejo, agrandado lo justo para que la
+    // cámara (EYE_A) quede en el casco, a la altura de los ojos, y corrido para que quede en la nuca: desde ahí se ven el capó y
+    // la goma delante del volante (desde los ojos mismos, el capó queda bajo la vista). Los rivales siguen a 2 m
+    function cabina(col) {
+      var c = AUTO.crear(T, col, { cabina: true }); var o = c.userData.ojo; if (!o) return c;
+      c.userData.kc = EYE_A / (AUTO_KG * o.y); c.userData.dz = 0.22 + (o.x - 0.6) * AUTO_KG * c.userData.kc; return c;
+    }
     // capa: 0 = rival (se ve en todas las cámaras); 1 = el propio de siempre; 4 = el propio, solo en la cabina; 3 = solo atrás
     function modelo(col, op, capa) {
-      var m = op && op.isObject3D ? op : AUTO.crear(T, col, op); m.rotation.y = Math.PI / 2; m.userData.k = m.userData.glb ? AUTO_KG : AUTO_K; m.scale.setScalar(m.userData.k); var conv = [];
+      var m = op && op.isObject3D ? op : AUTO.crear(T, col, op); m.rotation.y = Math.PI / 2; m.userData.k = m.userData.glb ? AUTO_KG * (m.userData.kc || 1) : AUTO_K; m.scale.setScalar(m.userData.k); if (m.userData.dz) m.position.z = m.userData.dz; var conv = [];
       m.traverse(function (o) {
         if (!o.isMesh) return; var mt = o.material; var nm = null;
-        if (mt.isMeshBasicMaterial) { keep.push(o.geometry); o.castShadow = false; if (capa) o.layers.set(3); return; } // la cara y la placa dibujadas del GLB: tal cual
+        if (mt.isMeshBasicMaterial) { keep.push(o.geometry); o.castShadow = false; if (capa) o.layers.set(capa === 4 ? 4 : 3); return; } // la cara y la placa dibujadas del GLB: tal cual
         for (var q = 0; q < conv.length; q++) if (conv[q][0] === mt) nm = conv[q][1];
         if (!nm) {
           nm = new T.MeshPhongMaterial({ color: mt.color ? mt.color.clone() : 0xffffff, shininess: mt.roughness != null && mt.roughness < 0.25 ? 80 : 25, specular: 0x333333, transparent: !!mt.transparent, opacity: mt.opacity != null ? mt.opacity : 1, map: mt.map || null }); // con su textura (la placa «KRB» del conejo)
-          if (mt.map && mt.userData.gp) { nm.emissive = new T.Color(0xffffff); nm.emissiveMap = mt.map; nm.emissiveIntensity = 0.38; } // el auto hecho en 3D: su textura con el color vivo de noche
+          if (mt.map && mt.userData.gp) { nm.emissive = new T.Color(0xffffff); nm.emissiveMap = mt.map; nm.emissiveIntensity = 0.38; nm.shininess = 110; nm.specular.setHex(0x8a8a8a); if (mt.roughnessMap) nm.specularMap = mt.roughnessMap; } // el auto hecho en 3D: su textura con el color vivo de noche y el brillo del barniz (la goma y el asiento, mates: specularMap)
           else if (mt.emissive && mt.emissive.getHex()) { nm.emissive = mt.emissive.clone(); nm.emissiveIntensity = mt.emissiveIntensity || 1; }
           else if (mt.color && pura(mt.color)) { nm.emissive = mt.color.clone(); nm.emissiveIntensity = 0.42; nm.specular.setHex(0x161616); } // la pintura del equipo con su color puro y saturado (Cote, 21 dic: «un rojo más potente, más rojo»): la luz azulada del cielo y el brillo blanco la apagaban
           conv.push([mt, nm]); keep.push(nm);
@@ -424,15 +431,25 @@
       if (car.col === col) return;
       if (car.cur) car.g.remove(car.cur);
       var mm = car.pool[col] || (car.pool[col] = autoModel(col, car.own)); car.g.add(mm); car.cur = mm; car.col = col;
-      if (car.hands) { car.hands.gM.color.set(col); car.hands.gM.emissive.set(col); } // cada conejo del color de su equipo (Cote, 22 dic): los guantes en la cabina
+      if (car.hands) { car.hands.gM.color.set(col); car.hands.gM.emissive.set(col); car.hands.wM.map = manga(col); car.hands.wM.emissiveMap = car.hands.wM.map; car.hands.wM.needsUpdate = true; } // cada conejo del color de su equipo (Cote, 22 dic): los guantes en la cabina
     }
     // El volante y las manos del conejo, en la cabina (Cote, 21 dic): guantes rojos de robot y brazos blancos, como el conejo
     // oficial (GPAuto3D.CONEJO); el volante gira con la dirección y las manos van con él. Solo en la vista de la cabina (capa 4:
     // no sale en los espejos ni en la cámara de atrás, que ya muestra al conejo entero)
     var CJ = (AUTO && AUTO.CONEJO) || { casco: '#f2121b', traje: '#f4f5f8' };
     function phong(c, sh, em) { var m = new T.MeshPhongMaterial({ color: c, shininess: sh, specular: 0x3a3a3a }); m.emissive = new T.Color(c); m.emissiveIntensity = em; keep.push(m); return m; }
+    // la manga del traje del conejo (Cote, 22 dic: como el traje de la matriz, no un tubo blanco): blanca con franjas del color
+    // del equipo y el puño del color, hacia la muñeca (arriba en la textura)
+    var mangas = {};
+    function manga(col) {
+      var c0 = new T.Color(col).getHexString(); if (mangas[c0]) return mangas[c0];
+      var cv = document.createElement('canvas'); cv.width = 16; cv.height = 128; var x = cv.getContext('2d');
+      x.fillStyle = CJ.traje || '#f4f5f8'; x.fillRect(0, 0, 16, 128); x.fillStyle = '#' + c0;
+      x.fillRect(0, 0, 16, 18); x.fillRect(0, 34, 16, 14); x.fillRect(0, 66, 16, 14); x.fillRect(0, 98, 16, 10);
+      var tx = new T.CanvasTexture(cv); keep.push(tx); mangas[c0] = tx; return tx;
+    }
     function manos(g) {
-      var gM = phong(CJ.casco, 70, 0.3); var wM = phong(CJ.traje, 30, 0.22); var vM = phong('#17181d', 60, 0); var hM = phong('#2c2e35', 40, 0);
+      var gM = phong(CJ.casco, 70, 0.3); var wM = phong('#ffffff', 40, 0.22); wM.map = manga(CJ.casco); wM.emissiveMap = wM.map; var vM = phong('#17181d', 60, 0); var hM = phong('#2c2e35', 40, 0);
       function mesh(geo, m, par) { var me0 = new T.Mesh(geo, m); me0.layers.set(4); keep.push(geo); par.add(me0); return me0; }
       var rig = new T.Group(); rig.position.set(0, VOL_Y, VOL_Z); rig.rotation.x = -0.62; g.add(rig); // inclinado, como el de un autito chocador
       var vol = new T.Group(); rig.add(vol);
@@ -448,9 +465,9 @@
         var th = mesh(new T.CapsuleGeometry(0.014, 0.035, 4, 8), gM, hg); th.position.set(-sd * 0.012, 0.016, 0.038); th.rotation.set(0.4, 0, sd * 0.9); // el pulgar
         var cuff = mesh(new T.CylinderGeometry(0.033, 0.029, 0.035, 16).rotateX(Math.PI / 2), gM, hg); cuff.position.set(0, -0.012, 0.055); // el puño del guante
         var wr = new T.Object3D(); wr.position.set(0, -0.012, 0.075); hg.add(wr); gl.push(wr);
-        var arm = mesh(new T.CylinderGeometry(0.021, 0.027, 1, 14).translate(0, 0.5, 0), wM, g); arms.push({ m: arm, sd: sd });
+        var arm = mesh(new T.CylinderGeometry(0.031, 0.046, 1, 16).translate(0, 0.5, 0), wM, g); arms.push({ m: arm, sd: sd });
       });
-      return { rig: rig, vol: vol, gl: gl, arms: arms, gM: gM };
+      return { rig: rig, vol: vol, gl: gl, arms: arms, gM: gM, wM: wM };
     }
     var vA = new T.Vector3(); var vB = new T.Vector3(); var vY = new T.Vector3(0, 1, 0); var mI = new T.Matrix4();
     function brazos(car) { // cada brazo, del hombro (fuera de la vista) a la muñeca del guante

@@ -312,16 +312,18 @@
   // público. Si un GLB no carga, ese color queda con el modelo de siempre (el de crear(), de respaldo).
   var GLB = { rojo: null, celeste: null, verde: null, amarillo: null, morado: null };
   var GLB_URL = { rojo: '/img/gp/auto-rojo.glb', celeste: '/img/gp/auto-celeste.glb', verde: '/img/gp/auto-verde.glb', amarillo: '/img/gp/auto-amarillo.glb', morado: '/img/gp/auto-morado.glb' };
-  // Cada GLB viene normalizado (scripts/gp-autos/glb.mjs): mirando hacia +Z, de 1 de largo, centrado y con la goma abajo
+  // Cada GLB viene normalizado (scripts/gp-autos/glb.js): mirando hacia +Z, con el conejo como en 1 de largo, centrado y con la goma abajo
   // en y = 0. En sus datos (extras de la escena, que el GLTFLoader deja en scene.userData.gp) trae dónde van la cara y la
   // placa del pecho, medidas sobre su superficie: visor { x0, x1, y0, y1, nx, z: profundidad en cada punto, fila por fila
-  // de arriba hacia abajo } y pecho { nx, p: puntos x, y, z }, más su ancho y alto
+  // de arriba hacia abajo } y pecho { nx, p: puntos x, y, z }, el capó (dónde va el número: { nx, up, p }), su ancho y alto y
+  // dónde empieza y termina (z0, z1: el auto se alargó para que no quede chico al lado del conejo)
   // una malla que sigue la superficie (de arriba hacia abajo, como las filas de z), un poco por delante (sale)
   function cascara(T, m, sale) {
     var nx = m.nx; var ny = (m.p ? m.p.length / 3 : m.z.length) / nx; var pos = []; var uv = []; var idx = [];
     for (var j = 0; j < ny; j++) for (var i = 0; i < nx; i++) {
       var u = i / (nx - 1); var v = 1 - j / (ny - 1); var q = (j * nx + i) * 3;
-      if (m.p) pos.push(m.p[q], m.p[q + 1] + sale * 0.6, m.p[q + 2] + sale);
+      if (m.p && m.up) pos.push(m.p[q], m.p[q + 1] + sale, m.p[q + 2]); // sobre el capó: sale hacia arriba
+      else if (m.p) pos.push(m.p[q], m.p[q + 1] + sale * 0.6, m.p[q + 2] + sale);
       else pos.push(m.x0 + (m.x1 - m.x0) * u, m.y0 + (m.y1 - m.y0) * v, m.z[j * nx + i] + sale);
       uv.push(u, v);
       if (i < nx - 1 && j < ny - 1) { var a = j * nx + i; idx.push(a, a + nx, a + 1, a + 1, a + nx, a + nx + 1); }
@@ -365,6 +367,18 @@
     var tx = new T.CanvasTexture(cv); tx.anisotropy = 4; pechoTex[tinta] = tx;
     return tx;
   }
+  // el número del capó (como la imagen aprobada de los cinco): círculo blanco con el número negro grueso
+  var NUMERO = { rojo: 1, celeste: 2, verde: 3, amarillo: 4, morado: 5 }; var numTex = {};
+  function numeroKRB(T, n) {
+    if (numTex[n] || typeof document === 'undefined') return numTex[n] || null;
+    var S = 256; var cv = document.createElement('canvas'); cv.width = S; cv.height = S; var x = cv.getContext('2d');
+    x.clearRect(0, 0, S, S);
+    x.fillStyle = '#ffffff'; x.beginPath(); x.arc(S / 2, S / 2, S * 0.47, 0, Math.PI * 2); x.fill();
+    x.lineWidth = S * 0.025; x.strokeStyle = 'rgba(0,0,0,0.35)'; x.stroke();
+    x.fillStyle = '#0b0b0d'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 ' + Math.round(S * 0.66) + 'px Arial, Helvetica, sans-serif'; x.fillText(String(n), S / 2, S * 0.53);
+    var tx = new T.CanvasTexture(cv); tx.anisotropy = 4; numTex[n] = tx;
+    return tx;
+  }
   // baja el GLTFLoader (si falta) y los autos hechos en 3D; listo() se llama una sola vez, aunque falle (a los 12 s, igual)
   var glbEstado = 0; var glbEspera = [];
   function cargarGLB(T, listo) {
@@ -397,25 +411,57 @@
     // el largo y la posición del anillo de goma del modelo de crear(): de x -2,06 a 2,21 (goma de radio 0,28)
     var L = 4.27; var k = L; var D = GLB[cn].scene.userData.gp || {};
     var m = GLB[cn].scene.clone(true); m.name = 'carro';
+    var cab = !!(op && op.cabina); // para la vista desde la cabina: sin la cabeza del conejo (la cámara va donde están sus ojos)
     m.traverse(function (o) {
       if (!o.isMesh) return; o.castShadow = false; o.receiveShadow = false;
-      var mt = o.material; if (mt && !mt.userData.gp) { mt.userData.gp = 1; if (mt.map) mt.map.encoding = T.LinearEncoding; mt.metalness = 0.25; mt.envMapIntensity = 0.9; mt.needsUpdate = true; } // los colores como el resto (sin gestión de color)
+      var mt = o.material; if (mt && !mt.userData.gp) o.material = barniz(T, mt);
+      if (cab) o.geometry = sinCabeza(T, cn, o, D);
     });
     // la cara (ojos y sonrisa cian que brillan como pantalla: sin luz, siempre encendidos) y la placa KRB nítida del pecho
     function capa(geo, tex, nombre) { var c = new T.Mesh(geo, new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); c.name = nombre; c.renderOrder = 2; m.add(c); }
-    if (D.visor) capa(cascara(T, D.visor, 0.004), caraKRB(T), 'cara');
-    if (D.pecho) { var tc = new T.Color(COLORES[cn]); var hl = {}; tc.getHSL(hl); tc.setHSL(hl.h, 1, cn === 'amarillo' ? 0.4 : 0.45); capa(cascara(T, D.pecho, 0.0035), pechoKRB(T, '#' + tc.getHexString()), 'pecho'); } // «KRB» del color del equipo (el amarillo, más oscuro para que se lea)
+    if (D.visor && !cab) capa(cascara(T, D.visor, 0.004), caraKRB(T), 'cara');
+    if (D.capo && NUMERO[cn]) capa(cascara(T, D.capo, 0.003), numeroKRB(T, NUMERO[cn]), 'numero');
+    if (D.pecho && !cab) { var tc = new T.Color(COLORES[cn]); var hl = {}; tc.getHSL(hl); tc.setHSL(hl.h, 1, cn === 'amarillo' ? 0.4 : 0.45); capa(cascara(T, D.pecho, 0.0035), pechoKRB(T, '#' + tc.getHexString()), 'pecho'); } // «KRB» del color del equipo (el amarillo, más oscuro para que se lea)
     var piv = new T.Group(); piv.add(m); m.rotation.y = Math.PI / 2; m.scale.setScalar(k); // +Z del modelo pasa a +X
     piv.position.set(0.075, ALTO, 0); a.add(piv);
+    // dónde están los ojos del conejo (en las medidas de este grupo: x hacia adelante, y hacia arriba): el centro del visor,
+    // un poco hacia adentro del casco. La cabina del juego pone ahí la cámara
+    if (D.visor) { var zs = 0; D.visor.z.forEach(function (v) { zs += v; }); a.userData.ojo = { x: 0.075 + (zs / D.visor.z.length - 0.06) * k, y: ALTO + (D.visor.y0 + (D.visor.y1 - D.visor.y0) * 0.4) * k }; }
     // la turbina del público bajo el alerón, mirando hacia atrás
     var negro = new T.MeshPhysicalMaterial({ color: 0x0d0e12, metalness: 0.2, roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 0.6 });
     var cromo = new T.MeshStandardMaterial({ color: 0xc9ced6, metalness: 1, roughness: 0.18 });
-    var tu = turboGrupo(T, negro, cromo); tu.position.set(TURBO_GLB.x, TURBO_GLB.y + ALTO, 0); tu.scale.setScalar(TURBO_GLB.k); a.add(tu);
+    var z0 = D.z0 != null ? D.z0 : -0.5; var z1 = D.z1 != null ? D.z1 : 0.5;
+    var tu = turboGrupo(T, negro, cromo); tu.position.set(z0 * k + TURBO_GLB.x + 0.075, TURBO_GLB.y + ALTO, 0); tu.scale.setScalar(TURBO_GLB.k); a.add(tu);
     turbo(a, 0.35, 0);
-    var rz = (D.ancho || 0.573) / 2 * k * 0.56; ruedasEn(T, a, [[1.0, rz], [1.0, -rz], [-1.0, rz], [-1.0, -rz]]);
+    var rz = (D.ancho || 0.573) / 2 * k * 0.56; var fx = z1 * k * 0.47, bx = z0 * k * 0.47; ruedasEn(T, a, [[fx, rz], [fx, -rz], [bx, rz], [bx, -rz]]);
     return a;
   }
-  var TURBO_GLB = { x: -1.95, y: 1.0, k: 0.8 };
+  // la malla sin la cabeza ni las orejas del conejo (una vez por GLB): fuera los triángulos de más arriba del borde de abajo del
+  // visor, salvo el alerón (atrás)
+  var cortes = {};
+  function sinCabeza(T, cn, o, D) {
+    if (cortes[cn]) return cortes[cn];
+    var geo = o.geometry; o.updateMatrix(); var M = o.matrix; var v = new T.Vector3(); // (la malla cuantizada trae su escala en el nodo)
+    function yz(i) { v.fromBufferAttribute(P, i).applyMatrix4(M); return v; }
+    var yc = D.visor ? D.visor.y0 - 0.035 : 0.4; var P = geo.attributes.position; var I = geo.index; var keep = [];
+    for (var t = 0; t < I.count; t += 3) {
+      var a = I.getX(t), b = I.getX(t + 1), c = I.getX(t + 2); var cy = 0, cz = 0;
+      [a, b, c].forEach(function (q) { yz(q); cy += v.y / 3; cz += v.z / 3; });
+      if (cy > yc && cz > -0.36) continue;
+      keep.push(a, b, c);
+    }
+    var g2 = geo.clone(); g2.setIndex(keep); cortes[cn] = g2; return g2;
+  }
+  var TURBO_GLB = { x: 0.11, y: 1.0, k: 0.8 }; // x: desde la cola del auto (z0 del GLB)
+  // la pintura con barniz brillante, como la imagen aprobada (Cote, 22 dic): la rugosidad viene en su textura (lisa la pintura
+  // y lo blanco, mate la goma y el asiento) y encima una capa de barniz. Los colores como el resto (sin gestión de color).
+  // Una vez por GLB (los clones comparten el material)
+  function barniz(T, mt) {
+    if (mt.userData.barniz) return mt.userData.barniz;
+    if (mt.map) mt.map.encoding = T.LinearEncoding;
+    var nm = new T.MeshPhysicalMaterial({ map: mt.map || null, color: mt.color ? mt.color.clone() : 0xffffff, roughnessMap: mt.roughnessMap || null, roughness: mt.roughnessMap ? 1 : 0.3, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.1 });
+    nm.userData.gp = 1; mt.userData.barniz = nm; return nm;
+  }
 
   // El turbo del público: nivel 0..1 (la batería que cargan los toques; 1 = llena o turbo encendido) y la hora en ms para el
   // giro de las aspas. Sirve también con el modelo convertido a otros materiales (gp3d.js): busca las piezas por su nombre

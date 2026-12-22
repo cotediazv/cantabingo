@@ -97,7 +97,7 @@ test('la vista a bordo: los 5 carriles de la pantalla grande, cada auto en su ca
 test('a bordo: el autito chocador aprobado, siempre en 3D', () => {
   const g3 = fs.readFileSync(path.join(__dirname, '../../public/gp3d.js'), 'utf8');
   assert.ok(fs.existsSync(path.join(__dirname, '../../public/gp-auto3d.js')), 'el autito aprobado está en public');
-  assert.match(g3, /var AUTO = window\.GPAuto3D \|\| null;/); assert.match(g3, /var m = op && op\.isObject3D \? op : AUTO\.crear\(T, col, op\);/); assert.match(g3, /g\.add\(modelo\(col, \{ procedural: true, conejo: \{ casco: col \} \}, 4\)\); g\.add\(modelo\(col, gl, 3\)\);/);
+  assert.match(g3, /var AUTO = window\.GPAuto3D \|\| null;/); assert.match(g3, /var m = op && op\.isObject3D \? op : AUTO\.crear\(T, col, op\);/); assert.match(g3, /g\.add\(modelo\(col, cabina\(col\), 4\)\); g\.add\(modelo\(col, gl, 3\)\);/);
   assert.match(g3, /setCol\(me, color\)/); assert.match(g3, /setCol\(c, h \? h\.color : '#cccccc'\)/);
   assert.match(ui, /add\('\/gp-auto3d\.js', g3\)/, 'se carga antes de la vista 3D');
   assert.doesNotMatch(ui, /else \{ gp3dSt = -1; return false; \}/, 'lento: sin espejos, pero en 3D');
@@ -114,7 +114,10 @@ test('Grand Prix: los autos hechos en 3D (GLB)', () => {
     const f = path.join(pub, `img/gp/auto-${n}.glb`); assert.ok(fs.existsSync(f), n);
     const b = fs.readFileSync(f); assert.equal(b.toString('ascii', 0, 4), 'glTF'); assert.ok(b.length < 3.5e6, `${n} liviano`);
     const json = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12)));
-    assert.ok(json.scenes[0].extras.gp.visor && json.scenes[0].extras.gp.pecho, `${n}: dónde van la cara y la placa`);
+    const gp = json.scenes[0].extras.gp;
+    assert.ok(gp.visor && gp.pecho && gp.capo, `${n}: dónde van la cara, la placa y el número del capó`);
+    assert.ok(gp.z1 - gp.z0 > 1.1, `${n}: el auto alargado al lado del conejo (Cote, 22 dic: «el auto está un poco chico»)`);
+    assert.ok(b.length <= 2.5e6, `${n}: 2,5 MB o menos`);
     assert.ok(!(json.extensionsUsed || []).some((e) => /draco|meshopt/i.test(e)), `${n}: sin compresión que pida decodificador`);
   }
   assert.match(a3, /cargarGLB: cargarGLB/); assert.match(a3, /s\.src = '\/vendor\/GLTFLoader\.js'/);
@@ -123,6 +126,13 @@ test('Grand Prix: los autos hechos en 3D (GLB)', () => {
   assert.match(a3, /var tu = turboGrupo\(T, negro, cromo\);/, 'la turbina del público también en el GLB');
   assert.match(g3, /var AUTO_KG = 2 \/ 4\.27;/, 'auto de 2 m'); assert.match(g3, /AUTO\.ruedas\(c\.cur,/);
   assert.match(ui, /window\.GPAuto3D\.cargarGLB\(window\.THREE, g5\)/);
+  // ronda 2 (Cote, 22 dic): el número del capó del 1 al 5, la pintura con barniz, la cabina con el GLB del equipo sin la
+  // cabeza del conejo (los ojos a EYE_A) y las mangas del traje con franjas del color del equipo
+  assert.match(a3, /var NUMERO = \{ rojo: 1, celeste: 2, verde: 3, amarillo: 4, morado: 5 \};/);
+  assert.match(a3, /clearcoat: 1, clearcoatRoughness: 0\.06/);
+  assert.match(a3, /function sinCabeza\(T, cn, o, D\)/);
+  assert.match(g3, /c\.userData\.kc = EYE_A \/ \(AUTO_KG \* o\.y\);/);
+  assert.match(g3, /wM\.map = manga\(CJ\.casco\);/);
 });
 
 // Cote por Duet, 20 dic: «en 45 grados para estar en neutro… acostado, mirando hacia arriba 100%, está en la aceleración
