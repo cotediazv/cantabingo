@@ -2399,21 +2399,31 @@ const JUEGOS = [
   /* El Grand Prix (Code 0 por orden de Cote, 22 dic: «los momentos de luces del Grand Prix nuevo: semáforo de largada, última
      vuelta, meta y podio»). Colores de Cote para Kennedy (19 dic): sin verde, sin blanco de fondo, todo al máximo. */
   { juego:'Grand Prix', momentos:[
-    // Semáforo (largada de F1): la sala a oscuras, la pared se enciende en rojo en 5 pasos de 1 s y se queda arriba
-    { id:'gp_semaforo', nombre:'Semáforo de largada', detalle:'Pared apagada que se enciende en rojo en 5 pasos de 1 s (como las 5 luces de F1)',
-      g:() => ({...pared('rojo', 100), ...frente(40), ...cab('escenario', 50), mini:{color:'rojo', intensidad:100, posicion:'escenario'}}), semaforo:true },
-    // Se apagan las luces: largan. Todo de golpe en azul intenso y las mini barriendo
-    { id:'gp_largada', nombre:'¡Largan!', detalle:'De golpe: pared azul intenso, mini rojas en movimiento',
-      g:() => ({...BASE(), mini:{color:'rojo', intensidad:100, posicion:'escenario', mover:true}}) },
-    // Última vuelta: la pared cruza rojo y morado sin fundido, medio segundo cada uno
-    { id:'gp_ultima_vuelta', nombre:'Última vuelta', detalle:'Pared rojo / morado cada medio segundo, sin fundido',
-      g:() => ({...BASE(), mini:{color:'morado', intensidad:100, posicion:'escenario', mover:true}}), pared:{colores:['rojo', 'morado'], t:0.5, fx:0} },
-    // Meta: bandera a cuadros con frente y mini destellando en blanco 2 s (la pared en amarillo, nunca blanca) y celebración
-    { id:'gp_meta', nombre:'Meta (bandera a cuadros)', detalle:'2 s de destellos con pared amarilla; luego la celebración',
-      g:() => ({...pared('amarillo', 100), ...frente(100), ...cab('escenario', 50), mini:{color:'blanco', intensidad:100, posicion:'escenario', mover:true}}),
-      estrobo:['frontales', 'mini'], luego:[2, 'celebracion_ganador'] },
-    { id:'gp_podio', nombre:'Podio', igual:'celebracion_ganador' },
-    { id:'gp_premio', nombre:'Entrega del premio', igual:'entrega_premio' } ]},
+    // Semaforo (largada de F1, FIA: 5 rojas de a una cada 1 s y se apagan todas juntas = largada). La pared solo tiene 2 alturas,
+    // asi que las 5 luces son 5 escalones de brillo con corte seco, en ley cuadratica para que cada uno se note (4-16-36-64-100 %).
+    // Mini apagadas para que la sala parta oscura (el frente y las cabezas 1 y 2 siguen en blanco por la regla de Cote: la cara).
+    // El /api/set inicial ya deja la pared en el primer escalon (4 %), sin destello rojo. La Sala lo manda 5 s antes de la largada; a los 5,5 s queda fijo en rojo pleno (sin repetir) hasta «gp_largada».
+    { id:'gp_semaforo', nombre:'Semáforo de largada', detalle:'5 escalones de rojo, 1 por segundo, con la sala oscura; queda fijo en rojo hasta la largada',
+      g:() => ({...pared('rojo', 4), ...cab('escenario', 50), mini:{color:'rojo', intensidad:0, posicion:'escenario'}}), semaforo:[4, 16, 36, 64, 100, 100], luego:[5.5, 'gp_semaforo_fijo'] },
+    { id:'gp_semaforo_fijo', nombre:'Semáforo en rojo (fijo)', detalle:'Rojo pleno, quieto, esperando la largada',
+      g:() => ({...pared('rojo', 100), ...cab('escenario', 50), mini:{color:'rojo', intensidad:0, posicion:'escenario'}}) },
+    // ¡Largan!: como en F1, se apaga todo de golpe (0,3 s) y estalla: azul pleno con mini blancas barriendo rapido 1,2 s; despues la carrera
+    { id:'gp_largada', nombre:'¡Largan! (apagón)', detalle:'0,3 s de pared y mini apagadas, luego el estallido',
+      g:() => ({...pared('azul', 0), ...cab('escenario', 50), mini:{color:'blanco', intensidad:0, posicion:'escenario'}}), luego:[0.3, 'gp_largada_golpe'] },
+    { id:'gp_largada_golpe', nombre:'¡Largan! (estallido)', detalle:'Azul pleno, mini blancas a pleno barriendo rápido; 1,2 s y pasa a la carrera',
+      g:() => ({...pared('azul', 100), ...cab('escenario', 50), mini:{color:'blanco', intensidad:100, posicion:'escenario', mover:2.5}}), luego:[1.2, 'gp_carrera'] },
+    { id:'gp_carrera', nombre:'En carrera', detalle:'Pared azul intenso, mini rojas en movimiento', g:() => ({...BASE(), mini:{color:'rojo', intensidad:100, posicion:'escenario', mover:true}}) },
+    // Ultima vuelta: rojo y azul (la pareja que pidio Cote, 19 dic) sin fundido, cada medio segundo
+    { id:'gp_ultima_vuelta', nombre:'Última vuelta', detalle:'Pared rojo / azul cada medio segundo, sin fundido',
+      g:() => ({...BASE(), mini:{color:'morado', intensidad:100, posicion:'escenario', mover:true}}), pared:{colores:['rojo', 'azul'], t:0.5, fx:0} },
+    // Meta: 2 s de destellos de las mini (quietas: el destello no pisa su posicion) con la pared amarilla; despues queda en tension
+    // (rojo con rayos amarillos) hasta el podio, que trae la celebracion. El frente no destella: queda en blanco por la regla de Cote.
+    { id:'gp_meta', nombre:'Meta (bandera a cuadros)', detalle:'2 s de destellos de las mini con pared amarilla; queda rojo con rayos amarillos hasta el podio',
+      g:() => ({...pared('amarillo', 100), ...cab('escenario', 50), mini:{color:'blanco', intensidad:100, posicion:'escenario'}}), estrobo:['mini'], luego:[2, 'gp_meta_fija'] },
+    { id:'gp_meta_fija', nombre:'Meta (espera el podio)', detalle:'Pared roja, mini amarillas quietas',
+      g:() => ({...pared('rojo', 100), ...cab('escenario', 50), mini:{color:'amarillo', intensidad:100, posicion:'escenario'}}) },
+    // Premio: la Sala manda «premio_entrega» como en los demas juegos (asi el Dell vuelve solo al DJ despues: FIN_JUEGO)
+    { id:'gp_podio', nombre:'Podio', igual:'celebracion_ganador' } ]},
   { juego:'Trivia', momentos:[
     { id:'trivia_ganador', nombre:'Ganador (celebración)', igual:'celebracion_ganador' },
     { id:'trivia_premio', nombre:'Entrega del premio', igual:'entrega_premio' } ]}
@@ -2449,7 +2459,7 @@ function zonasDe(m){
       if (!(POS3D[g.id] || {}).columna || !apuntarModelo(g.id, [p[0], p[1] - ALTURA_CAL, p[2]], z)) apuntarGeo(g.id, p, z); }
     else if (s && s.posicion) fijarPosicion(z, s.posicion, g.id);
     if (s && s.pan != null){ z.pan = s.pan; z.tilt = s.tilt; }
-    z.mover = !!(s && s.mover);
+    z.mover = s && typeof s.mover === 'number' ? s.mover : !!(s && s.mover);   // un numero = periodo propio (largada del Grand Prix)
     out[g.id] = z;
   });
   return out;
@@ -2465,7 +2475,7 @@ function conEdicion(m){
   const base = resolverMomento(m), g0 = base.g || (() => ({}));
   const gr = {}; Object.entries(ed.grupos || {}).forEach(([id, z]) => { const p = POS_EDIT[z.posicion];
     gr[id] = { ...z, posicion: typeof p === 'function' ? p() : p || undefined }; });
-  const sinEf = ed.efectos === false ? { pared: null, estrobo: null, rosco: false, barrido: null, rasante: false, fiesta: null, standby: false } : {};
+  const sinEf = ed.efectos === false ? { pared: null, estrobo: null, rosco: false, barrido: null, rasante: false, fiesta: null, standby: false, semaforo: null } : {};
   return { ...base, ...sinEf, id: m.id, igual: undefined, g: () => ({ ...g0(), ...gr }) };
 }
 function compilarMomento(m){
@@ -2496,7 +2506,7 @@ function compilarMomento(m){
       if (!zs[g.id].mover || !g.canales.pan) return;
       const b = g.direccion - 1, mv = g.mover || {};
       ef('mover:' + g.id, {tipo:'seno', ch:[b + g.canales.pan, b + g.canales.tilt].join(','),
-        centro:[128, mv.tilt_centro != null ? mv.tilt_centro : 30].join(','), amp:[mv.amp_pan || 110, mv.amp_tilt || 18].join(','), periodo:mv.periodo || 8});
+        centro:[128, mv.tilt_centro != null ? mv.tilt_centro : 30].join(','), amp:[mv.amp_pan || 110, mv.amp_tilt || 18].join(','), periodo:(typeof zs[g.id].mover === 'number' ? zs[g.id].mover : mv.periodo || 8)});
     });
     const ids = idsPared().filter(id => grupo(id));
     if (m.pared){                                                               // pared cambiando de color al ritmo
@@ -2509,9 +2519,9 @@ function compilarMomento(m){
         ...(grupo('bateria') ? valoresGrupo(grupo('bateria'), {...zs.bateria, color:abajo}) : {})}));
       ef('alternar', {tipo:'sec', pasos:pasosTxt(pasos), t:6, fx:1});
     }
-    if (m.semaforo){                                                            // 5 pasos de 1 s, del apagado al rojo pleno, y se queda (4 min, hasta que llegue «gp_largada»)
-      const pasos = [0, 20, 40, 60, 80, 100].map(i => { const x = {}; ids.forEach(id => Object.assign(x, valoresGrupo(grupo(id), {...zs[id], intensidad:i}))); return x; });
-      ef('semaforo', {tipo:'sec', pasos:pasosTxt(pasos.concat(Array(240).fill(pasos[5]))), t:1, fx:0});
+    if (m.semaforo){                                                            // escalones de brillo con corte seco (la cadena «luego» lo deja fijo: no se repite)
+      const pasos = m.semaforo.map(i => { const x = {}; ids.forEach(id => Object.assign(x, valoresGrupo(grupo(id), {...zs[id], intensidad:i}))); return x; });
+      ef('semaforo', {tipo:'sec', pasos:pasosTxt(pasos), t:1, fx:0});
     }
     if (m.estrobo){
       const on = {}, off = {};
