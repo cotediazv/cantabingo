@@ -1323,7 +1323,7 @@ require('./simulador.js')({ app, db, save, requireAdmin, fail, port: PORT, place
 require('./youtube.js')({ app }); // últimos videos del canal, para la página web
 require('./twitch.js')({ app }); // videos y transmisiones en vivo de Twitch, para la página web
 require('./instagram-web.js')({ app, db, save, insta }); // últimos videos de Instagram de cada local, para la página web
-require('./historias.js')({ app, ahora: () => ahora() }); // historias de los shows para las pantallas verticales (14 dic)
+require('./historias.js')({ app, ahora: () => ahora(), cerrado: (v, n) => sinShowHoy(v, n) }); // historias de los shows para las pantallas verticales (14 dic)
 
 // Consola general: en qué está cada local (sala principal o sala light), su bloque del horario y su karaoke
 const STAGE_NAMES = { bingo: 'Bingo', rueda: 'El Rosko', sorteo: 'Sorteo', qr: 'QR grande', karaoke: 'Karaoke', show: 'Show', voto: 'Votación', enpie: 'El último en pie', carrera: 'Grand Prix', desafio: '¿Quién quiere ser ganador?', insta: 'Instagram', juego: 'Sorteo de juegos', votojuego: 'Votación del juego', none: 'Nada', cartelera: 'Cartelera de la semana', custom: 'GC personalizable', info: 'Información que va cambiando' };
@@ -1795,21 +1795,24 @@ const AUTO_SALAS = [
 // para que el público siga pidiendo canciones.
 // Juego en curso a la hora de cierre (Code 0, 22 dic, opción 1): si a esa hora hay cualquier juego en curso, la sala espera
 // a que termine esa ronda y se entregue el premio, con tope (`tope`): Frida 17:00, Tobalaba 22:45. Cuenta como juego en curso
-// un bingo empezado y sin ganador confirmado, El Rosko en juego, y El último en pie, el Grand Prix o ¿Quién quiere ser
-// ganador? empezados y sin terminar. Sin juego en curso se cierra a la hora exacta. (Antes solo se esperaba a El Rosko, sin tope.)
+// un bingo empezado y sin ganador confirmado, El Rosko en juego o terminado en empate y sin desempatar, y El último en pie,
+// el Grand Prix o ¿Quién quiere ser ganador? empezados y sin terminar. Sin juego en curso se cierra a la hora exacta. (Antes
+// solo se esperaba a El Rosko, sin tope.) Cada uno va con su identidad (la ronda del bingo, el rosco, la partida): a la hora
+// de cierre se anota lo que estaba en curso y solo eso retiene la sala; una ronda o un juego que empieza después («Iniciar
+// la ronda 2», otro Rosko) ya no la retiene (operación, consejo ronda 8)
 const juegoEnCurso = (s) => {
-  if (bingoStarted(s) && !roundOver(s)) return 'bingo';
-  if (roscoRef && (roscoRef.inPlay() || roscoRef.empate(s.created || 0))) return 'rosco'; // también empatado y sin desempatar (consejo, ronda 7)
+  const out = [];
+  if (bingoStarted(s) && !roundOver(s)) out.push(`bingo:${s.id}:${s.round}`);
+  if (roscoRef) out.push(...roscoRef.enCurso(s.created || 0));
   const e = db.enpie || {};
-  if (e.phase && !['lobby', 'done'].includes(e.phase) && (e.gen || 0) >= (s.created || 0)) return 'enpie';
+  if (e.phase && !['lobby', 'done'].includes(e.phase) && (e.gen || 0) >= (s.created || 0)) out.push(`enpie:${e.gen || 0}`);
   const c = db.carrera || {};
-  if (c.sid === s.id && c.phase && !['lobby', 'done'].includes(c.phase)) return 'carrera';
+  if (c.sid === s.id && c.phase && !['lobby', 'done'].includes(c.phase)) out.push(`carrera:${s.id}:${c.gen || 0}`);
   const d = db.desafio || {};
-  if (d.phase && !['setup', 'end'].includes(d.phase)) return 'desafio';
-  return '';
+  if (d.phase && !['setup', 'end'].includes(d.phase)) out.push(`desafio:${d.gen || 0}`);
+  return out;
 };
-// Margen para entregar el premio (Cote por Code 0, 22 dic: «esperar a que termine la ronda y se entregue el premio»; cómo se
-// cumple, Code 1): después de que termina una ronda (bingo con ganador confirmado, ganador de El Rosko o de su desempate,
+// Margen para entregar el premio (Code 0, 22 dic, opción 1; cómo se cumple, Code 1): después de que termina una ronda (bingo con ganador confirmado, ganador de El Rosko o de su desempate,
 // El Gran Premio, El último en pie o ¿Quién quiere ser ganador? terminados) la sala espera 3 minutos antes de cerrarse por
 // hora, sin pasarse del tope. Cada fin se anota una vez, con la hora del reloj de la sala (db.finJuegos, por sala), y
 // queda guardado aunque el servicio se reinicie. Lo que ya estaba terminado al arrancar se anota sin hora (no espera).
@@ -1855,11 +1858,18 @@ function autoSala() {
     const endKey = `${p.year}-${p.month}-${p.day} ${a.venue}`;
     const open = Object.values(db.sessions)[0];
     if (db.autoEnd === endKey || !open || (open.theme || 'frida') !== a.venue) return;
-    const enCurso = juegoEnCurso(open);
     const tope = a.tope || a.until;
+    // A la hora de cierre se anota lo que estaba en curso (una vez por día y local, guardado aunque el servicio se reinicie);
+    // solo eso retiene la sala. Lo que empieza después (otra ronda, otro juego) no la retiene (operación, consejo ronda 8)
+    if (!db.cierreAuto || db.cierreAuto.key !== endKey || db.cierreAuto.sid !== open.id) { db.cierreAuto = { key: endKey, sid: open.id, retiene: juegoEnCurso(open) }; save(); }
+    const ca = db.cierreAuto;
+    const sigue = juegoEnCurso(open).filter((k) => ca.retiene.includes(k));
+    const enCurso = sigue.length ? sigue[0].split(':')[0] : '';
     if (enCurso && min < tope) return; // se espera a que termine la ronda (hasta el tope)
     vigilaFines();
-    const fin = ultimoFin(open);
+    // el margen se cuenta desde el último fin que hubo hasta que se soltó lo retenido; los fines de lo que empezó después no lo alargan
+    if (!enCurso && ca.fin === undefined) { ca.fin = ultimoFin(open); save(); }
+    const fin = enCurso ? 0 : ca.fin;
     if (!enCurso && fin && +ahora() - fin < MARGEN_PREMIO_MS && min < tope) return; // y 3 minutos para entregar el premio (hasta el tope)
     db.autoEnd = endKey;
     closeSession(open);

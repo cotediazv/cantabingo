@@ -524,7 +524,10 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
   // todavía no tiene ganador (falta «Desempatar» o la tómbola sigue girando) cuenta como juego en curso; y los roscos ya
   // ganados, con la hora en que quedó el ganador (desde ahí corre el margen para entregar el premio)
   api.empate = (since = 0) => Object.values(db.wheels).some((w) => (w.created || 0) >= since && w.players && winnerOf(w) < 0 && leaders(w).length > 1);
-  api.fines = (since = 0) => Object.values(db.wheels).filter((w) => (w.created || 0) >= since && w.winAccepted).map((w) => ({ key: `rosco:${w.id}`, at: w.winAcceptedAt || 0 }));
+  // Los roscos en juego o empatados (sin ganador), por id: el cierre por hora espera solo los que estaban así a la hora de cierre
+  api.enCurso = (since = 0) => Object.values(db.wheels).filter((w) => (w.created || 0) >= since && w.players && winnerOf(w) < 0
+    && ((w.players.some(active) && (w.runningSince || w.players.some((c) => c.status.some((x) => x !== 'pending')))) || leaders(w).length > 1)).map((w) => `rosco:${w.id}`);
+  api.fines = (since = 0) => Object.values(db.wheels).filter((w) => (w.created || 0) >= since && w.winAccepted).map((w) => ({ key: `rosco:${w.id}:${w.winAcceptedAt || 0}`, at: w.winAcceptedAt || 0 })); // cada ganador, también de un rosko reiniciado (consejo ronda 8)
   // Borra roscos: todos, o solo los creados antes de cierta fecha. Corta sus conexiones y relojes.
   api.clear = (before = Infinity) => {
     let removed = 0;

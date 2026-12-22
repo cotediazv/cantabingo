@@ -612,7 +612,7 @@
       if (foto) foto.style.width = fotoW.toFixed(1) + 'px';
       if (txt) { txt.style.paddingLeft = pad.toFixed(1) + 'px'; txt.style.paddingRight = (foto ? pad : pad + fotoW).toFixed(1) + 'px'; txt.style.paddingTop = pad.toFixed(1) + 'px'; txt.style.paddingBottom = pad.toFixed(1) + 'px'; }
       var tercera = li.querySelector('.lvg-txt i'); var etq = Math.max(etiqMin(), Math.min(alto * FILA.etiq, FILA.etiqMax * vh));
-      if (b) { b.style.margin = ''; b.removeAttribute('data-fs'); b.style.fontSize = Math.min(alto * (tercera ? FILA.nombre3 : FILA.nombre), FILA.nombreMax * vh).toFixed(1) + 'px'; }
+      if (b) { b.removeAttribute('data-fs'); b.style.fontSize = Math.min(alto * (tercera ? FILA.nombre3 : FILA.nombre), FILA.nombreMax * vh).toFixed(1) + 'px'; b.setAttribute('data-base', b.style.fontSize); }
       if (tercera) { tercera.style.fontSize = etq.toFixed(1) + 'px'; tercera.style.whiteSpace = 'nowrap'; tercera.style.letterSpacing = ''; tercera.style.display = 'block'; tercera.style.maxWidth = '100%'; } // del tamaño de la etiqueta y dentro de la columna (consejo, ronda 6): fitFilas la achica junto con las etiquetas
       var ks = li.getElementsByTagName('small');
       for (var j = 0; j < ks.length; j++) { ks[j].style.letterSpacing = ''; ks[j].style.fontSize = etq.toFixed(1) + 'px'; }
@@ -621,6 +621,15 @@
   // «Tipo ──── por <intérprete>» de los GC chicos en una sola línea y con un solo tamaño en toda la lista: primero se junta el
   // espaciado (hasta .08em); si sigue sin caber, la letra va de una vez al tamaño que cabe (regla de tres con lo que sobra;
   // investigador del consejo, ronda 5) y uno o dos pasos finos; nunca bajo FILA.etiqMin; al final el espaciado hasta 0
+  // La raya entre el tipo y el «por»: por lo menos 2 veces la letra de la etiqueta (y 4vmin), con el mismo aire a cada lado,
+  // como en la lv (diseñador, consejo ronda 8: en la fila de hoy quedaba aplastada, de unos 30 px y con 3 px de aire)
+  function raya(fila, px) {
+    var sep = fila.querySelector('.lvg-sep'); if (!sep) return;
+    var vmin = Math.min(CW, CH) / 100; var aire = (0.9 * vmin).toFixed(1) + 'px';
+    var ant = sep.previousSibling;
+    sep.style.minWidth = Math.max(4 * vmin, 2 * px).toFixed(1) + 'px';
+    sep.style.marginLeft = ant && ant.textContent ? aire : '0'; sep.style.marginRight = aire;
+  }
   function fitFilas() {
     filas();
     var fs = view.querySelectorAll('.lvg-fila'); var ks = []; var i; var j; var g;
@@ -629,11 +638,13 @@
     var ts = view.querySelectorAll('.lvg-txt i'); // «con <animador>»: mismo tamaño que las etiquetas
     for (i = 0; i < ts.length; i++) ks.push(ts[i]);
     function no() { var n; for (n = 0; n < fs.length; n++) if (fs[n].scrollWidth > fs[n].clientWidth) return true; for (n = 0; n < ts.length; n++) if (ts[n].scrollWidth > ts[n].clientWidth + 1) return true; return false; }
-    if (!ks.length || !no()) return;
+    if (!ks.length) return;
     var px0 = parseFloat(window.getComputedStyle(ks[0]).fontSize) || 14;
     var min = Math.min(px0, etiqMin());
     var px = px0; var ls = (parseFloat(window.getComputedStyle(ks[0]).letterSpacing) || 0) / px0;
-    function pon() { for (var n = 0; n < ks.length; n++) { ks[n].style.letterSpacing = ls.toFixed(2) + 'em'; ks[n].style.fontSize = px.toFixed(2) + 'px'; } }
+    function pon() { for (var n = 0; n < ks.length; n++) { ks[n].style.letterSpacing = ls.toFixed(2) + 'em'; ks[n].style.fontSize = px.toFixed(2) + 'px'; } for (n = 0; n < fs.length; n++) raya(fs[n], px); }
+    pon();
+    if (!no()) return;
     if (ls > 0.08) { ls = 0.08; pon(); }
     if (no()) { var r = 1; for (i = 0; i < fs.length; i++) r = Math.min(r, fs[i].clientWidth / (fs[i].scrollWidth || 1)); px = Math.max(min, px * r); pon(); }
     for (g = 0; g < 2 && no() && px > min; g++) { px = Math.max(min, px - 0.5); pon(); }
@@ -646,10 +657,12 @@
     for (i = 0; i < fs.length; i++) {
       var li0 = fs[i].parentNode && fs[i].parentNode.parentNode;
       if (fs[i].scrollWidth <= fs[i].clientWidth || !li0 || !/(^| )on( |$)/.test(li0.className)) continue;
-      var sm0 = fs[i].getElementsByTagName('small'); var x = Math.max(6, px * fs[i].clientWidth / fs[i].scrollWidth);
-      var pone = function (v) { for (var q = 0; q < sm0.length; q++) { sm0[q].style.letterSpacing = '0em'; sm0[q].style.fontSize = v.toFixed(2) + 'px'; } };
+      // primero se cierra el espaciado de las letras; si no basta, se achica la letra, con la raya siempre visible (consejo ronda 8)
+      var sm0 = fs[i].getElementsByTagName('small'); var fi = fs[i]; var x = px;
+      var pone = function (v) { for (var q = 0; q < sm0.length; q++) { sm0[q].style.letterSpacing = '0em'; sm0[q].style.fontSize = v.toFixed(2) + 'px'; } raya(fi, v); };
       pone(x);
-      for (g = 0; g < 40 && fs[i].scrollWidth > fs[i].clientWidth && x > 6; g++) { x -= 0.25; pone(x); }
+      if (fi.scrollWidth > fi.clientWidth) { x = Math.max(6, x * fi.clientWidth / fi.scrollWidth); pone(x); }
+      for (g = 0; g < 60 && fi.scrollWidth > fi.clientWidth && x > 6; g++) { x -= 0.25; pone(x); }
     }
     for (i = 0; i < fs.length; i++) {
       if (fs[i].scrollWidth <= fs[i].clientWidth) continue;
@@ -660,6 +673,18 @@
   }
   // El nombre grande de cada GC chico en una sola línea (consejo, 22 dic): si no cabe, su letra va de una vez al tamaño que
   // cabe (regla de tres) y uno o dos pasos de 1 px
+  // Todos los nombres de la lista con UN solo tamaño (diseñador, consejo ronda 8: iban de 60 a 87 px): el tope común es el
+  // del nombre que menos cabe; ninguno crece por ser corto. Solo un nombre que ni a 0,55 del tamaño de la fila cabe queda
+  // más chico que los demás (se achica él solo)
+  function unTamano(bs) {
+    var t = []; var base = 0; var i;
+    for (i = 0; i < bs.length; i++) { var v = parseFloat(window.getComputedStyle(bs[i]).fontSize) || 0; t.push(v); var d = parseFloat(bs[i].getAttribute('data-base') || '') || v; if (d > base) base = d; }
+    if (!t.length) return;
+    var piso = base * 0.55; var tope = Infinity;
+    for (i = 0; i < t.length; i++) { var f2 = bs[i].parentNode.querySelector('.lvg-fila'); if (t[i] >= piso && t[i] < tope && !(f2 && /(^| )dos( |$)/.test(f2.className))) tope = t[i]; } // un «por» que bajó a dos líneas no fija el tope
+    if (tope === Infinity) return;
+    for (i = 0; i < bs.length; i++) if (t[i] > tope) bs[i].style.fontSize = tope + 'px';
+  }
   function fitNombres() {
     var bs = view.querySelectorAll('.lvg-txt b');
     for (var i = 0; i < bs.length; i++) {
@@ -667,29 +692,7 @@
       if (b.scrollWidth > b.clientWidth + 1) { px = Math.max(10, Math.floor(px * b.clientWidth / b.scrollWidth)); b.style.fontSize = px + 'px'; }
       for (var g = 0; g < 2 && b.scrollWidth > b.clientWidth + 1 && px > 10; g++) { px -= 1; b.style.fontSize = px + 'px'; }
     }
-  }
-  // Las filas de 3 líneas («Juegos interactivos / Tarde de juegos / con Gonzalo de Santa María») con el mismo aire arriba y
-  // abajo que las demás filas con etiqueta (diseñador, consejo ronda 7): si su texto es más alto, se achica su nombre
-  function aire3() {
-    var lis = view.querySelectorAll('.lvg-list > .lvg'); var i; var meta = 0; var hay = false;
-    function alto(li) {
-      var t = li.querySelector('.lvg-txt'); var top = Infinity; var bot = -Infinity;
-      for (var k = 0; k < t.children.length; k++) { var e = t.children[k]; if (!e.offsetHeight) continue; var r = e.getBoundingClientRect(); if (r.top < top) top = r.top; if (r.bottom > bot) bot = r.bottom; }
-      return bot > top ? bot - top : 0;
-    }
-    for (i = 0; i < lis.length; i++) {
-      var sm = lis[i].querySelector('.lvg-fila small');
-      if (lis[i].querySelector('.lvg-txt i') || !sm || !sm.textContent) continue;
-      hay = true; meta = Math.max(meta, alto(lis[i]));
-    }
-    if (!hay) return;
-    for (i = 0; i < lis.length; i++) {
-      var b = lis[i].querySelector('.lvg-txt b');
-      if (!b || !lis[i].querySelector('.lvg-txt i')) continue;
-      if (alto(lis[i]) > meta + 0.5) b.style.margin = '0'; // primero, sin espacio entre las 3 líneas
-      var px = parseFloat(window.getComputedStyle(b).fontSize) || 30;
-      for (var g = 0; g < 40 && alto(lis[i]) > meta + 0.5 && px > 12; g++) { px -= 1; b.style.fontSize = px + 'px'; }
-    }
+    unTamano(bs);
   }
   function fitAll() {
     var els = view.querySelectorAll('.fit');
@@ -749,7 +752,7 @@
     var sl = $('lvslide'); var inn = $('lvin');
     if (sl && inn && view.querySelector('.lvg-fila, .lvg-txt b')) {
       sl.style.paddingTop = '0';
-      fitFilas(); fitNombres(); aire3(); fitBox(sl);
+      fitFilas(); fitNombres(); fitBox(sl);
       sl.style.paddingTop = Math.max(0, Math.floor((sl.clientHeight - inn.offsetHeight) / 2)) + 'px';
     }
     qrAlto();
@@ -900,7 +903,7 @@
     var fijo = false;
     if (!t) { var pr = principal(d.hours); t = pr.label || ''; fijo = !!pr.fijo; } // sin show: la actividad principal, nunca «Música»
     var foto = d.foto || '';
-    if (/\/foto\/juegos[._]/.test(foto) && !kind && !por) { kind = 'Juegos interactivos'; by = 'con Gonzalo de Santa María'; }
+    if (/\/foto\/juegos[._]/.test(foto) && !kind && !por) { kind = 'Juegos interactivos'; por = 'con Gonzalo de Santa María'; } // en la línea de la etiqueta, con la raya, como las demás filas (diseñador, consejo ronda 8)
     var recorte = /\.(png|webp)(\?|$)/i.test(foto);
     var f = foto ? '<span class="lvg-foto">' + (recorte ? '<img class="lvg-haz" src="/gc-vivo/haz-' + h(VENUE) + '.png" alt="" onerror="this.parentNode.removeChild(this)">' : '') + '<img class="lvg-img" src="' + h(foto) + '" alt="" onerror="var l=this.parentNode.parentNode;l.className=l.className.replace(\' lvg-con-foto\',\'\');l.removeChild(this.parentNode)"></span>' : '';
     return '<li class="lvg' + (on ? ' on' : '') + (f ? ' lvg-con-foto' : '') + '"><em class="lvg-dia">' + h(fecha).replace(/ (\d+)$/, '<br>$1') + '</em><span class="lvg-txt">' + (kind || por ? '<span class="lvg-fila"><small>' + h(cap(kind)) + '</small>' + (por ? '<span class="lvg-sep"></span><small class="lvg-por">' + h(por) + '</small>' : '') + '</span>' : '') + '<b>' + h(fijo ? t : cap(t)) + '</b>' + (by ? '<i>' + h(by) + '</i>' : '') + '</span>' + f + '</li>';
@@ -1009,7 +1012,7 @@
         };
         if (fly.complete) tall(); else fly.onload = tall;
         fly.onerror = function () { var bad = fly.getAttribute('src'); var keep = []; for (var f = 0; f < flyers.length; f++) if (flyers[f].url !== bad) keep.push(flyers[f]); flyers = keep; idx++; paint(); }; // un flyer que no carga se salta
-      } else { fitFilas(); fitNombres(); aire3(); fitBox(slide); setTimeout(function () { if (mySeq === viewSeq && $('lvslide') === slide) refit(); }, 500); } // otra vez con las letras ya cargadas
+      } else { fitFilas(); fitNombres(); fitBox(slide); setTimeout(function () { if (mySeq === viewSeq && $('lvslide') === slide) refit(); }, 500); } // otra vez con las letras ya cargadas
       center(); qrAlto();
       var dots = '';
       if (all.length > 1) for (var i = 0; i < all.length; i++) dots += '<i class="' + (i === at ? 'on' : '') + '"></i>';

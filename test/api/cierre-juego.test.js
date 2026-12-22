@@ -69,3 +69,47 @@ test('Frida, domingo: si la ronda no termina, la sala se cierra igual a las 17:0
   await live.close();
   assert.equal(await until(async () => (await abiertas(srv)) === 0, 40000), true, 'a las 17:00 se cierra aunque el bingo siga');
 });
+
+// Operación (consejo, ronda 8): a la hora de cierre se anota qué ronda estaba en curso y solo esa retiene la sala. En Frida
+// el ganador quedó a las 16:16 y el animador apretó «Iniciar la ronda 2» a las 16:16:10: la sala seguía abierta a las 16:45
+test('Frida, domingo: «Iniciar la ronda 2» dentro del margen no retiene la sala; se cierra pasados los 3 minutos, no a las 17:00', async () => {
+  const { srv, sid, fila, live } = await conBingo('2026-12-27T16:15:50-03:00', 3);
+  await sleep(7000); // revisión de las 16:15:55: se anota la ronda 1 en curso
+  assert.equal(await abiertas(srv), 1, 'a las 16:15 con la ronda 1 en juego, sigue abierta');
+  for (const v of fila.slice(3)) await srv.admin.post(`/api/sessions/${sid}/host/draw`, { value: v });
+  await live.next((m) => m.celebrate);
+  await srv.admin.post(`/api/sessions/${sid}/host/confirmwin`);
+  await live.close();
+  await sleep(6000); // queda anotado el fin de la ronda 1
+  await srv.admin.post(`/api/sessions/${sid}/host/restart`, {}); // «Iniciar la ronda 2», sin sacar bolas
+  assert.equal((await srv.ok('GET', '/api/current')).sessions[0].round, 2, 'empezó la ronda 2');
+  let s2 = await despues(srv, '2026-12-27T16:17:00-03:00');
+  await sleep(7000);
+  assert.equal(await abiertas(s2), 1, 'a las 16:17 sigue abierta: margen para entregar el premio de la ronda 1');
+  s2 = await despues(s2, '2026-12-27T16:19:10-03:00');
+  assert.equal(await until(async () => (await abiertas(s2)) === 0, 15000), true, 'a las 16:19 se cierra, con la ronda 2 empezada después de la hora de cierre');
+});
+
+// Abogado (consejo, ronda 8): el fin de El Rosko se anota cada vez que hay un ganador, también si el rosko se reinicia y se
+// vuelve a ganar, con sus 3 minutos
+test('Frida, domingo: El Rosko reiniciado y vuelto a ganar anota su nuevo fin y la sala espera sus 3 minutos', async () => {
+  const srv = await startServer({ env: { KRB_FECHA: '2026-12-27T16:05:00-03:00' } }); srvs.push(srv);
+  await srv.openRoom({ theme: 'frida', count: 30 });
+  const act = (id, action) => srv.admin.post(`/api/wheels/${id}/act`, { action });
+  const { id } = await srv.admin.post('/api/wheels', { players: ['ana', 'beto'], letters: 'ABCDE', seconds: 60 });
+  const gana = async () => { await act(id, 'start'); for (let i = 0; i < 5; i++) await act(id, 'hit'); assert.ok((await srv.admin.get(`/api/wheels/${id}`)).winner, 'ganó ANA'); };
+  await gana(); // primer ganador a las 16:05
+  await sleep(6000);
+  let s2 = await despues(srv, '2026-12-27T16:14:30-03:00');
+  await s2.admin.post(`/api/wheels/${id}/act`, { action: 'reset' });
+  assert.ok(!(await s2.admin.get(`/api/wheels/${id}`)).winner, 'reiniciado');
+  await s2.admin.post(`/api/wheels/${id}/act`, { action: 'start' });
+  for (let i = 0; i < 5; i++) await s2.admin.post(`/api/wheels/${id}/act`, { action: 'hit' });
+  assert.ok((await s2.admin.get(`/api/wheels/${id}`)).winner, 'ganó otra vez a las 16:14:30');
+  await sleep(6000);
+  s2 = await despues(s2, '2026-12-27T16:16:30-03:00');
+  await sleep(7000);
+  assert.equal(await abiertas(s2), 1, 'a las 16:16 sigue abierta: 3 minutos desde el segundo ganador');
+  s2 = await despues(s2, '2026-12-27T16:17:50-03:00');
+  assert.equal(await until(async () => (await abiertas(s2)) === 0, 15000), true, 'pasados los 3 minutos del segundo ganador, se cierra');
+});

@@ -14,12 +14,16 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const PUB = path.join(__dirname, 'public');
+const PUB0 = path.join(__dirname, 'public');
 const SLUG = { 'mercado-kennedy': 'kennedy', 'frida-kahlo': 'frida', tobalaba: 'tobalaba' };
 const NAME_RE = /^(\d{4}-\d{2}-\d{2})_([a-z-]+?)_(.+)_historia\.jpg$/;
 const MAX = 8;
 
-module.exports = ({ app, ahora }) => {
+// Los días cerrados (sin actividades en la tabla de Cote, como los jueves de enero 2027 en Kennedy, o cerrados en
+// Programación) no tienen historia, aunque alguien copie la carpeta entera (abogado, consejo ronda 8): `cerrado(local, n)`
+module.exports = ({ app, ahora, cerrado = () => false, pub = PUB0 }) => {
+  const PUB = pub; // otra carpeta solo en las pruebas
+  const abierto = (local, d) => { const [y, m, dd] = d.split('-').map(Number); try { return !cerrado(local, { y, m, d: dd }); } catch (e) { return true; } };
   const hashes = new Map(); // archivo → { key: tamaño y fecha, sha }
   const sha = (file) => {
     try {
@@ -83,7 +87,7 @@ module.exports = ({ app, ahora }) => {
       for (const f of files.sort()) {
         const x = NAME_RE.exec(f);
         if (!x || SLUG[x[2]] !== local) continue;
-        const fechas = [x[1], ...(gal[f] || []).filter((d) => d > x[1] && !propios.has(`${d}|${x[2]}|${x[3]}`))].filter((d) => d >= today);
+        const fechas = [x[1], ...(gal[f] || []).filter((d) => d > x[1] && !propios.has(`${d}|${x[2]}|${x[3]}`))].filter((d) => d >= today && abierto(local, d));
         if (!fechas.length) continue;
         const base = `${x[1]}_${x[2]}_${x[3]}`;
         const lite = path.join(PUB, 'historias', mes, `${base}.jpg`);

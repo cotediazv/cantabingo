@@ -45,3 +45,23 @@ test('historias: pasada la última fecha del flyer, ya no sale', async () => {
   const f = (await srv.ok('GET', '/api/historias?local=frida')).historias;
   assert.ok(!f.some((h) => h.show === 'tarde-de-juegos'));
 });
+
+// Abogado (consejo, ronda 8): un día cerrado (sin actividades en la tabla de Cote, como los jueves de enero 2027 en Kennedy,
+// o cerrado en Programación) no tiene historia, aunque alguien copie la carpeta entera del mes
+test('historias: los días cerrados se saltan (jueves 7, 14, 21 y 28 de enero 2027 en Kennedy)', () => {
+  const fs = require('fs'); const os = require('os'); const path = require('path');
+  const { sinActividad } = require('../../cartelera-2027');
+  const pub = fs.mkdtempSync(path.join(os.tmpdir(), 'hist-'));
+  const dir = path.join(pub, 'flyers', '2027-01'); fs.mkdirSync(dir, { recursive: true });
+  const dias = ['07', '08', '09', '14', '15', '21', '28'];
+  for (const d of dias) fs.writeFileSync(path.join(dir, `2027-01-${d}_mercado-kennedy_show-${d}_historia.jpg`), 'x');
+  let rutas = 0; const app = { get: () => { rutas++; } };
+  const ahora = () => new Date('2027-01-05T12:00:00-03:00');
+  const cerradoProg = (v, n) => v === 'kennedy' && n.d === 15; // cerrado en Programación
+  const { lista } = require('../../historias.js')({ app, ahora, pub, cerrado: (v, n) => sinActividad(v, n) || cerradoProg(v, n) });
+  assert.equal(rutas, 1);
+  assert.deepEqual(lista('kennedy').map((h) => h.fecha), ['2027-01-08', '2027-01-09']);
+  const sinFiltro = require('../../historias.js')({ app, ahora, pub }).lista('kennedy');
+  assert.equal(sinFiltro.length, dias.length, 'sin la regla salían todas');
+  fs.rmSync(pub, { recursive: true, force: true });
+});

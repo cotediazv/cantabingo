@@ -150,8 +150,7 @@ for (const [nombre, url, vp] of [
       await page.waitForTimeout(1500);
       const m = await tapados(page);
       expect(m.malos, m.malos.join(' · ')).toEqual([]);
-      expect(m.terceras.length).toBeGreaterThan(0);
-      for (const t of m.terceras) { expect(Math.abs(t.px - t.etiq), t.txt).toBeLessThanOrEqual(0.6); expect(t.alto, t.txt).toBeLessThan(1.6); }
+      expect(m.terceras, 'sin tercera línea: «con Gonzalo de Santa María» va en la línea de la etiqueta (consejo, ronda 8)').toEqual([]);
     } finally { await srv.stop(); }
   });
 }
@@ -182,23 +181,26 @@ test('pv horizontal: cabecera sobre una línea base; el QR termina con la últim
   } finally { await srv.stop(); }
 });
 
-// Consejo, ronda 7 (diseñador): en las filas de 3 líneas (Frida, «Tarde de juegos») la tercera línea va alineada como la
-// etiqueta de arriba y la fila tiene el mismo aire arriba y abajo que las demás filas con etiqueta; la fila de HOY nunca parte
-// su etiqueta en dos líneas y su nombre queda por lo menos del tamaño del de las demás filas; en la lv horizontal el recuadro
-// del QR termina a la altura de la última fila (como en la pv). Lv y pv, de pie y acostadas
+// Consejo, ronda 8 (diseñador): las filas de «Tarde de juegos» tienen 2 líneas como las demás («JUEGOS INTERACTIVOS ─── CON
+// GONZALO DE SANTA MARÍA» arriba y el nombre abajo, del mismo tamaño que los otros); la raya entre el tipo y el «por» es de por
+// lo menos 2 veces la letra, con el mismo aire a cada lado (también en la fila de HOY, que nunca parte su etiqueta); en las
+// verticales todos los nombres de la lista van con un solo tamaño; en las horizontales el QR termina con la última fila
 const filasDe = (page) => page.evaluate(() => {
   const r = (e) => e.getBoundingClientRect();
   const rg = (e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); };
   const lis = [...document.querySelectorAll('.lvg-list > .lvg')].filter((li) => li.offsetParent);
   const filas = lis.map((li) => {
-    const t = li.querySelector('.lvg-txt'); const L = r(li);
-    const els = [...t.querySelectorAll('small, b, i')].filter((e) => e.textContent.trim() && r(e).height > 0);
-    const k = t.querySelector('.lvg-fila small'); const i = t.querySelector('i'); const b = t.querySelector('b'); const f = t.querySelector('.lvg-fila');
+    const t = li.querySelector('.lvg-txt'); const b = t.querySelector('b'); const f = t.querySelector('.lvg-fila');
+    const sep = t.querySelector('.lvg-sep, .gv-sep');
+    let raya = null;
+    if (sep && r(sep).width > 0) {
+      const sb = [...sep.parentNode.children]; const a0 = sb[sb.indexOf(sep) - 1]; const a1 = sb[sb.indexOf(sep) + 1];
+      raya = { ancho: r(sep).width, letra: parseFloat(globalThis.getComputedStyle(a1).fontSize), izq: a0 && a0.textContent.trim() ? r(sep).left - rg(a0).right : null, der: rg(a1).left - r(sep).right };
+    }
     return {
-      txt: t.textContent.trim(), hoy: li.classList.contains('on'), tres: !!i, etiqueta: !!(k && k.textContent.trim()),
-      arriba: Math.min(...els.map((e) => rg(e).top)) - L.top, abajo: L.bottom - Math.max(...els.map((e) => rg(e).bottom)),
-      etqX: k ? rg(k).left : 0, terX: i ? rg(i).left : 0, b: parseFloat(globalThis.getComputedStyle(b).fontSize),
+      txt: t.textContent.trim(), hoy: li.classList.contains('on'), tercera: !!t.querySelector('i'), b: parseFloat(globalThis.getComputedStyle(b).fontSize),
       dos: !!(f && f.classList.contains('dos')), filaAlto: f ? r(f).height / Math.max(...[...f.querySelectorAll('small')].map((x) => parseFloat(globalThis.getComputedStyle(x).fontSize))) : 0,
+      etiqueta: f ? f.textContent.trim() : '', raya, etq: f ? Math.max(...[...f.querySelectorAll('small')].map((x) => parseFloat(globalThis.getComputedStyle(x).fontSize))) : 0,
     };
   });
   const q = [...document.querySelectorAll('.lv-qr, #lvfoot')].find((e) => e.offsetParent && r(e).height > 0);
@@ -210,7 +212,7 @@ for (const [nombre, url, vp] of [
   ['pv.html vertical', '/pv.html?p=frida', { width: 1080, height: 1920 }],
   ['pv.html horizontal', '/pv.html?p=frida', { width: 1920, height: 1080 }],
 ]) {
-  test(`filas de 3 líneas alineadas y con aire; la fila de hoy en una línea; QR hasta la última fila: ${nombre}, Frida`, async ({ page }) => {
+  test(`«Tarde de juegos» en 2 líneas; raya de 2 letras con aire parejo; hoy en una línea; un solo tamaño de nombre; QR: ${nombre}, Frida`, async ({ page }) => {
     const srv = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/g`, KRB_FECHA: '2027-01-15T19:40:00-03:00' } });
     try {
       await srv.ok('GET', '/api/light/cartelera?local=frida');
@@ -219,19 +221,41 @@ for (const [nombre, url, vp] of [
       await page.waitForFunction(LISTA, null, { timeout: 60000 });
       await page.waitForTimeout(1500);
       const m = await filasDe(page);
-      const tres = m.filas.filter((f) => f.tres); const dos = m.filas.filter((f) => !f.tres && f.etiqueta);
-      expect(tres.length).toBeGreaterThan(0); expect(dos.length).toBeGreaterThan(0);
-      const aire = Math.min(...dos.map((f) => Math.min(f.arriba, f.abajo)));
-      for (const f of tres) {
-        expect(Math.abs(f.terX - f.etqX), `${f.txt}: la tercera línea alineada con la etiqueta`).toBeLessThanOrEqual(1);
-        expect(Math.min(f.arriba, f.abajo), `${f.txt}: aire ${f.arriba}/${f.abajo}, el de las demás ${aire}`).toBeGreaterThanOrEqual(aire - 1);
+      expect(m.filas.filter((f) => f.tercera).map((f) => f.txt), 'ninguna fila de 3 líneas').toEqual([]);
+      const juegos = m.filas.filter((f) => /gonzalo/i.test(f.etiqueta));
+      expect(juegos.length, '«con Gonzalo de Santa María» en la línea de la etiqueta').toBeGreaterThan(0);
+      for (const f of m.filas) {
+        if (!f.raya || f.dos) continue;
+        expect(f.raya.ancho, `${f.etiqueta}: raya de por lo menos 2 veces la letra`).toBeGreaterThanOrEqual(2 * f.raya.letra - 1);
+        if (f.raya.izq !== null) expect(Math.abs(f.raya.izq - f.raya.der), `${f.etiqueta}: aire ${f.raya.izq}/${f.raya.der}`).toBeLessThanOrEqual(2);
+        expect(f.raya.der, `${f.etiqueta}: la raya con aire`).toBeGreaterThanOrEqual(6);
       }
       const hoy = m.filas.find((f) => f.hoy);
       expect(hoy, 'hay fila de hoy').toBeTruthy();
       expect(hoy.dos, 'la etiqueta de hoy no se parte').toBe(false);
       expect(hoy.filaAlto, 'la etiqueta de hoy en una línea').toBeLessThan(1.6);
-      expect(hoy.b, 'el nombre de hoy, por lo menos del tamaño de los demás').toBeGreaterThanOrEqual(Math.max(...m.filas.filter((f) => !f.tres && !f.hoy).map((f) => f.b)) - 0.5);
+      const otras = m.filas.filter((f) => !f.hoy && f.etq && !f.dos).map((f) => f.etq);
+      if (hoy.etq && otras.length) expect(hoy.etq, `la etiqueta de hoy no mucho más chica (≥ 90 %): ${hoy.etq} / ${Math.max(...otras)}`).toBeGreaterThanOrEqual(0.9 * Math.max(...otras) - 0.05);
+      const bs = m.filas.filter((f) => !f.dos).map((f) => f.b);
+      expect(Math.max(...bs) - Math.min(...bs), `un solo tamaño de nombre: ${bs.join(', ')}`).toBeLessThanOrEqual(1);
       if (m.acostada) expect(Math.abs(m.finQr - m.finFilas), 'el recuadro del QR termina con la última fila').toBeLessThanOrEqual(2);
+    } finally { await srv.stop(); }
+  });
+}
+// En las verticales de Kennedy (4 filas altas) los nombres también van con un solo tamaño: ninguno crece por ser corto
+for (const [nombre, url] of [['light-v', '/#/light-v/kennedy'], ['pv.html', '/pv.html?p=kennedy']]) {
+  test(`un solo tamaño de nombre en la vertical de Kennedy: ${nombre}`, async ({ page }) => {
+    const srv = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/g`, KRB_FECHA: '2027-01-09T20:40:00-03:00' } });
+    try {
+      await srv.ok('GET', '/api/light/cartelera?local=kennedy');
+      await page.setViewportSize({ width: 1080, height: 1920 });
+      await page.goto(srv.url + url);
+      await page.waitForFunction(LISTA, null, { timeout: 60000 });
+      await page.waitForTimeout(1500);
+      const m = await filasDe(page);
+      const bs = m.filas.filter((f) => !f.dos).map((f) => f.b);
+      expect(bs.length).toBeGreaterThan(1);
+      expect(Math.max(...bs) - Math.min(...bs), `un solo tamaño de nombre: ${bs.join(', ')}`).toBeLessThanOrEqual(1);
     } finally { await srv.stop(); }
   });
 }
