@@ -15,7 +15,7 @@ const dir = path.resolve(process.env.GLB_DIR || '.');
   await p.goto('http://x/');
   await p.addScriptTag({ url: 'http://x/three.min.js' }); await p.addScriptTag({ url: 'http://x/GLTFLoader.js' });
   const lista = trabajos.split(',').map((t) => t.split(':'));
-  const res = await p.evaluate(async ({ glb, PPU, lista }) => {
+  const res = await p.evaluate(async ({ glb, PPU, lista, KARR, KPOS }) => {
     const T = window.THREE;
     // tinte(): copia de public/gp-auto3d.js (gp-glb, ronda 4), con la misma tabla de pinturas
     // la pintura de cada equipo: VIVO de gp-auto3d.js (rama claude/gp-glb, b6ecfe6), aprobado por Cote (22 dic: «¿te gustan así
@@ -27,10 +27,10 @@ const dir = path.resolve(process.env.GLB_DIR || '.');
       x.fillStyle = g; x.fillRect(0, 0, W, H);
       x.fillStyle = 'rgba(255,255,255,0.85)'; x.fillRect(0, H * 0.12, W, H * 0.05); x.fillRect(W * 0.1, H * 0.24, W * 0.3, H * 0.04); x.fillRect(W * 0.6, H * 0.22, W * 0.25, H * 0.04);
       const t = new T.CanvasTexture(cv); t.mapping = T.EquirectangularReflectionMapping; return t; })();
-    const entorno = (renderer) => { const sc = new T.Scene(); sc.background = new T.Color(0x0b0c12);
+    const entorno = (renderer, sinTecho) => { const sc = new T.Scene(); sc.background = new T.Color(0x0b0c12);
       sc.add(new T.Mesh(new T.BoxGeometry(40, 20, 40), new T.MeshBasicMaterial({ color: 0x14151c, side: T.BackSide })));
       const panel = (w, h, x, y, z, rx, ry, c, k) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), side: T.DoubleSide })); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); sc.add(m); };
-      panel(18, 0.9, 0, 9.5, -2.2, Math.PI / 2, 0, 0xffffff, 1.6); panel(18, 0.5, 0, 9.5, 2.6, Math.PI / 2, 0, 0xffffff, 1.0);
+      if (!sinTecho) { panel(18, 0.9, 0, 9.5, -2.2, Math.PI / 2, 0, 0xffffff, 1.6); panel(18, 0.5, 0, 9.5, 2.6, Math.PI / 2, 0, 0xffffff, 1.0); } // desde arriba, el capó y el alerón espejarían de lleno los paneles del techo (manchas blancas): sin ellos
       panel(10, 4, 14, 5, 0, 0, -Math.PI / 2, 0xffffff, 2.2); panel(10, 4, -14, 4, 4, 0, Math.PI / 2, 0xbfd4ff, 1.6);
       panel(30, 1.2, 0, 2, -19, 0, 0, 0xffe2c0, 2.0); panel(30, 1.2, 0, 2, 19, 0, Math.PI, 0xc8b6ff, 1.4);
       const pm = new T.PMREMGenerator(renderer); const tex = pm.fromScene(sc, 0.02).texture; pm.dispose(); return tex; };
@@ -196,14 +196,15 @@ bool elip(vec2 p, vec2 c, vec2 ab, float ang) { vec2 d = p - c; float cs = cos(a
       // como el juego (scripts/gp-autos/g.html y gp-auto3d.js de b6ecfe6): sin curva de tono ni gestión de color, el entorno de
       // estudio y las tres luces aprobadas (Cote, 22 dic)
       r.outputEncoding = T.LinearEncoding; r.toneMapping = T.NoToneMapping; r.physicallyCorrectLights = false;
-      const s = new T.Scene(); s.add(sc); s.environment = entorno(r);
+      const s = new T.Scene(); s.add(sc); s.environment = entorno(r, vista === 'arriba');
       s.add(new T.HemisphereLight('#ffffff', '#3a3a4a', 0.4));
-      const k = new T.DirectionalLight('#ffffff', 1.15); k.position.set(-3, 10, 4); s.add(k);
+      // desde arriba (Code 1, 22 dic, para igualar el dron del juego sin quemar): la principal más baja, (−7, 5, 3), y a 1,15 × 1,33, así su brillo no rebota de lleno a la cámara
+      const k = new T.DirectionalLight('#ffffff', 1.15 * (vista === 'arriba' ? KARR : 1)); if (vista === 'arriba') k.position.set(KPOS[0], KPOS[1], KPOS[2]); else k.position.set(-3, 10, 4); s.add(k); // desde arriba la luz principal da de lleno en el capó: se baja para que no se queme (como el dron del juego)
       const f = new T.DirectionalLight('#dfe6ff', 0.35); f.position.set(6, 4, -6); s.add(f);
       r.render(s, cam); out.push({ vista, cn, W, H, url: r.domElement.toDataURL('image/png') }); r.dispose();
     }
     return { out, min: [mn.x, mn.y, mn.z], max: [mx.x, mx.y, mx.z] };
-  }, { glb, PPU, lista });
+  }, { glb, PPU, lista, KARR: +(process.env.KARR || 1.33), KPOS: (process.env.KPOS || '-7,5,3').split(',').map(Number) });
   for (const o of res.out) { fs.writeFileSync(`${outPre}-${o.vista}-${o.cn}.png`, Buffer.from(o.url.split(',')[1], 'base64')); delete o.url; }
   console.log(JSON.stringify(res)); await b.close();
 })();
