@@ -40,13 +40,13 @@ test('la cámara a bordo: a ras de suelo, vista amplia (52° de alto), autito ch
   assert.match(g3, /0\.0025 \* vv \* vv/); assert.match(g3, /-\(0\.3 \* bank \+ 1 \* D2R \* kk\)/); // el temblor y el horizonte
 });
 
-test('la pista: 1042 m por vuelta (el indicador y lo que se ve van iguales), 5 carriles de 2,6 m, peralte, todo armado antes de largar', () => {
-  assert.match(g3, /var TRACK_M = o\.trackM \|\| 625;/); assert.match(ui, /const GP_PISTA_M = 1042;/);
+test('la pista: 1042 m por vuelta (el indicador y lo que se ve van iguales), 4 carriles de 8,675 m (el ancho del tablero, plano v5), peralte, todo armado antes de largar', () => {
+  assert.match(g3, /var EM = escena\(o\); var EQ = EM\.equipos \|\| EQUIPOS; var TRACK_M = o\.trackM \|\| EM\.vuelta;/); assert.match(ui, /const GP_PISTA_M = 1042;/);
   assert.match(g3, /var HW = 8\.5;/); // autos chicos en una pista amplia (Cote, 21 dic) assert.match(g3, /var BANK_C = 15 \* Math\.PI \/ 180;/);
   assert.match(g3, /scene\.fog = new T\.Fog\(FOG, 450, 2200\)/);
   assert.match(g3, /R\.compile\(scene, cam\);/); // los shaders, antes de la largada
   assert.match(g3, /new T\.InstancedMesh\(pg, null, nP\)/); // la gente de las tribunas, en una sola llamada
-  assert.match(g3, /nextPost = acc0 \+ 7 \* \(0\.7 \+ 0\.6 \* rP\(\)\)/); // los postes cada 7 m ±30 % (sin efecto rueda de carreta)
+  assert.match(g3, /nextPost = acc0 \+ 7 \* EH \* \(0\.7 \+ 0\.6 \* rP\(\)\)/); // los postes cada 7 m ±30 % (sin efecto rueda de carreta)
 });
 
 test('adelantar se nota: el rival al lado, «¡Pasaste a …!», «P3 → P2», los segundos y el empujón de la batería', () => {
@@ -62,7 +62,7 @@ test('consejo, 20 dic: la nariz apunta a donde va, un celular lento queda sin es
   assert.match(ui, /gp3dPerf\.n > 90 && gp3dPerf\.a > 45/);
   assert.match(ui, /big\('Quedaste fuera'/); assert.match(ui, /big\(res\.fin \? '¡CAMPEÓN!' : '¡GANASTE!'/); assert.match(ui, /big\(`Llegaste \$\{res\.pl\}\.º`/); // desde el 21 dic, grande y sin volante
   assert.match(ui, /puntos\$\{me\.pos && me\.of > 1 \? ` · puesto \$\{me\.pos\} de \$\{me\.of\}` : ''\}<\/div>/);
-  assert.match(ui, /if \(t - lastFrame < \(window\.obsstudio \|\| \/tablero-v\|vertical\/\.test\(location\.hash\) \? 24 : 12\)\)/); assert.match(ui, /gpHlLibre\(box, card\)/);
+  assert.match(ui, /if \(t - lastFrame < \(window\.obsstudio \|\| \/tablero-v\|vertical\/\.test\(location\.hash\)( \|\| estOk\(\))? \? 24 : 12\)\)/); assert.match(ui, /gpHlLibre\(box, card\)/);
 });
 test('dique 2, 20 dic: en el Grand Prix el celular del público muestra la batería de su piloto, no la estrella', () => {
   assert.match(ui, /⚡ Batería de tu piloto <b data-mybat>/); assert.match(ui, /bt0\.textContent = `\$\{Math\.round\(r\.sp \* 100\)\} %`/); assert.match(ui, /pst\.cfg\.modo === 'gp' \? '' : `⭐/);
