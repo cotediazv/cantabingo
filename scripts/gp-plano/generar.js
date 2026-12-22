@@ -139,6 +139,8 @@ const EH = (k) => r3(ESCALA_HUMANA.base[k] * ESCALA_HUMANA.factor);
 ESCALA_HUMANA.valores = Object.keys(ESCALA_HUMANA.base).reduce((o, k) => Object.assign(o, { [k]: EH(k) }), {});
 const GENTE = { alto: EH('persona'), sentada: EH('sentada'), ojos: EH('ojos'), escala: ESCALA_HUMANA.factor, nota: 'a la escala humana (escalaHumana.factor × una persona de 1,70 m)' };
 const OJOS_ABORDO = { alto: CONEJO.ojos, atras: r3(-CASCO_Z * SA) };
+// la cámara a bordo (Code 0, 22 dic; Cote: como su Fórmula Ford 1600 de iRacing): más baja que los ojos del conejo y detrás de ellos
+const ABORDO = { alto: 5.35, detrasDeOjos: 1.0, fovH: 90, horizonte: 0.45, decidio: 'Code 0, 22 dic: opción 1, cámara bajo los ojos del conejo, como el FF1600 de Cote; el frente de los autos 3D ajusta la altura y la distancia final para que el cuadro se parezca a su referencia' };
 
 // ---------- 3. Convenciones, peralte y alturas ----------
 const RS = rectaLarga / 2; // la media recta larga
@@ -377,9 +379,9 @@ const CAMARAS = [
   conApoyo({ id: 'frente', nombre: 'Frente', tipo: 'fija que gira', decidio: 'autor (Code 1), por cálculo', x: r3(FR.x), y: r3(FR.y), off: FR.off, alto: FR.alto, mira: miraDe(FR.aim, PERALTE.rectaLarga), fov: FR.lente, sigue: 'a los autos que vienen por la recta de la meta, de frente', nota: 'en un poste entre el muro y la tribuna, en la curva 1 (apoyo: el borde exterior de la curva)', encuadre: 'un auto en el carril 1 y otro en el carril 4 enteros, con orejas, y la pista a lo ancho, de la meta a 100 m (gira siguiéndolos)', veDesde: FR.tramoVe[0], veHasta: FR.tramoVe[FR.tramoVe.length - 1] }, ALTO_CURVA),
   conApoyo({ id: 'costado', nombre: 'Costado', tipo: 'fija que gira', decidio: 'autor (Code 1), por cálculo', x: 0, y: r3(COSTADO.cam[1]), off: COSTADO.off, alto: COSTADO.alto, mira: miraDe(COSTADO.aim, PERALTE.rectaLarga), fov: COSTADO.lente, sigue: 'al auto que pasa, de lado', nota: 'detrás de la tribuna de la recta opuesta, al medio; mira por encima del público', encuadre: 'un auto en el carril 1 y otro en el carril 4 enteros, con orejas, y la pista a lo ancho', ve: 'los autos de los 4 carriles enteros por encima del muro y del público (por su línea del medio, del asfalto a las orejas)' }, ALTO_RECTA),
   { id: 'atras', nombre: 'Por detrás', tipo: 'va con el auto', atras: ATR.atras, alto: ATR.alto, altoDesde: 'la pista bajo el auto', inclinacion: ATR.incl, fov: ATR.lente, nota: 'detrás del auto y más alta que él (sobre las orejas del conejo); escalada con el auto (antes 6,2 m atrás y 1,9 m de alto con el auto de 2,13 m)', encuadre: 'el auto entero, con orejas, y la pista a lo ancho' },
-  { id: 'abordo', nombre: 'A bordo', tipo: 'va con el auto', atras: OJOS_ABORDO.atras, alto: OJOS_ABORDO.alto, altoDesde: 'la pista bajo el auto', decidio: 'los ojos del conejo con la escala del auto (Cote, 22 dic)', inclinacion: -1, fov: 52, nota: 'en el casco del conejo, mirando adelante: es la vista del conejo, por eso va dentro de su auto y bajo las orejas' },
+  { id: 'abordo', nombre: 'A bordo', tipo: 'va con el auto', atras: r3(OJOS_ABORDO.atras + ABORDO.detrasDeOjos), alto: ABORDO.alto, altoDesde: 'la pista bajo el auto', detrasDeOjos: ABORDO.detrasDeOjos, bajoOjos: r3(OJOS_ABORDO.alto - ABORDO.alto), decidio: ABORDO.decidio, inclinacion: -1, fovH: ABORDO.fovH, fov: r2((2 * Math.atan(Math.tan((ABORDO.fovH / 2) * D2R) * 9 / 16)) / D2R), horizonte: ABORDO.horizonte, nota: `bajo los ojos del conejo y ${coma(ABORDO.detrasDeOjos, 1)} m detrás de ellos, mirando adelante, como el Fórmula Ford 1600 de Cote en iRacing (valores iniciales; los ajusta el frente de los autos 3D)` },
   conApoyo({ id: 'meta', nombre: 'Meta', tipo: 'fija', decidio: 'autor (Code 1), por cálculo', x: 0, y: r3(METAC.cam[1]), off: METAC.off, alto: METAC.alto, mira: miraDe(METAC.aim, PERALTE.rectaLarga), fov: METAC.lente, sigue: 'la línea de meta (foto final)', nota: 'detrás de la tribuna principal, sobre la meta; mira por encima del público', encuadre: 'un auto en el carril 1 y otro en el carril 4 enteros sobre la meta, con orejas, y la pista a lo ancho', ve: 'la nariz de los autos de los 4 carriles sobre la línea de meta, del asfalto a las orejas, por encima del muro y del público' }, ALTO_RECTA),
-].map((c) => Object.assign(c, { fovH: fovH(c.fov) }));
+].map((c) => Object.assign(c, { fovH: c.fovH || fovH(c.fov) }));
 const CAMARAS_REGLA = { nota: 'cada cámara fija va 2 m o más sobre el techo de los autos (borde exterior de la pista + auto.alto) y fuera del muro y de las tribunas; el lente es el que hace falta para ver el encuadre más 2°', margenLente: LENTE_MARGEN,
   despeja: 'Meta y Costado: el alto más bajo con el que la línea de vista a cada punto de «ve» pasa por encima del muro exterior (los letreros van pintados en su cara) y de la tribuna con su público; la reja es de malla', veAltos: VE_ALTOS, tribunas: { rectaOpuesta: COSTADO.trib, rectaMeta: METAC.trib } };
 
@@ -403,7 +405,7 @@ const DATOS = {
       hoy: {
         vuelta: { valor: 1042, donde: 'public/carrera-ui.js:2727 (GP_PISTA_M, el trackM de la vista 3D)', cambia: 'no: ya calza' },
         medioAncho: { valor: 8.5, donde: 'public/gp3d.js:25 (HW)', cambia: 'pasa a pista.medioAncho (17,35)' },
-        ojos: { valor: 1.42, donde: 'public/gp3d.js:28 (EYE_A)', cambia: `pasa a escena.ojosAbordo (${coma(OJOS_ABORDO.alto, 2)} m)` },
+        ojos: { valor: 1.42, donde: 'public/gp3d.js:28 (EYE_A)', cambia: `pasa a escena.ojosAbordo (${coma(ABORDO.alto, 2)} m, la cámara a bordo)` },
         carriles: { valor: 5, donde: "public/carrera-ui.js (geoFor: lw = T / 5)", cambia: 'pasa a 4 (pista.carriles)' },
         callePits: { donde: 'public/gp3d.js:197-201', nota: 'hoy una pared de 1 m y una franja de asfalto de 11 m junto al apron, de la fracción 0,905 a la 0,095; pasa a pits y barreraInterior.tramos' },
       },
@@ -436,7 +438,7 @@ const DATOS = {
     medioAncho: HW, vuelta: r3(VUELTA), carril: CW, genteSentada: GENTE.sentada, peralteCurva: PERALTE.curvas, peralteRectaLarga: PERALTE.rectaLarga, peralteNota: 'peralteCurva y peralteRectaLarga son los extremos; el peralte en cada punto (con el cambio de 60 m) es GP_PLANO.peralte(f), y gp3d.js debe usar ese',
     pianoAncho: PIANO.ancho, barreraOff: BARRERA.distanciaDelBorde, barreraAlto: BARRERA.alto, barreraGrueso: BARRERA.grueso,
     letreroAncho: LETREROS.ancho, letreroAlto: LETREROS.alto, letreroCada: LETREROS.cada, letreroAltura: LETREROS.centroAlto, pitsVia: VR, apronAncho: APRON.ancho,
-    ojosAbordo: OJOS_ABORDO.alto, ojosNota: 'los ojos del conejo con la escala del auto (auto.escalaGLB), sobre la pista', dronAltura: DRON_ALTO, dronLente: DRON_LENTE, dronArriba: 0.12, dronMira: 'abajo, fijo (no gira)',
+    ojosAbordo: ABORDO.alto, ojosNota: 'la cámara a bordo sobre la pista: bajo los ojos del conejo y 1,0 m detrás (Code 0, 22 dic; como el FF1600 de Cote); lente de 90° horizontal, horizonte al 45 %', abordoDetrasDeOjos: ABORDO.detrasDeOjos, abordoLenteH: ABORDO.fovH, abordoHorizonte: ABORDO.horizonte, dronAltura: DRON_ALTO, dronLente: DRON_LENTE, dronArriba: 0.12, dronMira: 'abajo, fijo (no gira)',
   },
 };
 
@@ -626,7 +628,7 @@ defsExtra.push(`<clipPath id="sobrePista"><path clip-rule="evenodd" d="M0 0H${W0
   guia(X(ax + ca.atras), Y(ay) + 3, X(x4), Y(yl) - 16); marca(X(x4), Y(yl), camN.atras);
   rotCam(X(x4) + 24, Y(yl) - 2, 'Por detrás'); subCam(X(x4) + 24, Y(yl) + 20, `${coma(ca.atras, 1)} m atrás`); subCam(X(x4) + 24, Y(yl) + 40, `${coma(ca.alto, 1)} m de alto`);
   guia(X(ax), Y(ay) + 3, X(x5), Y(yl) - 16); marca(X(x5), Y(yl), camN.abordo);
-  rotCam(X(x5) - 24, Y(yl) - 2, 'A bordo', 'end'); subCam(X(x5) - 24, Y(yl) + 20, 'en el casco del conejo', 'end'); }
+  rotCam(X(x5) - 24, Y(yl) - 2, 'A bordo', 'end'); subCam(X(x5) - 24, Y(yl) + 20, `${coma(ABORDO.alto, 2)} m, bajo los ojos`, 'end'); subCam(X(x5) - 24, Y(yl) + 40, `${coma(ABORDO.detrasDeOjos, 1)} m detrás de ellos`, 'end'); }
 
 // --- nombres de la pista (una sola letra: la de títulos) ---
 const nom = (x, y, s, o) => t(X(x), Y(y), s, Object.assign({ f: F.titulo, w: 900, a: 'middle', halo: '#101019', hw: 6, ls: 2 }, o || {}));
@@ -834,12 +836,12 @@ const B2 = BY + BH + 20; const B2H = 470;
 { out.push(`<rect x="${PX0}" y="${B2}" width="${PW}" height="${B2H}" rx="14" fill="${C.panel}" stroke="${C.borde}"/>`);
   t(PX0 + 24, B2 + 42, 'CÁMARAS', { f: F.titulo, s: 30, w: 900, c: C.oro, ls: 1 });
   t(PX0 + PW - 24, B2 + 40, 'alto sobre el suelo donde se apoya (en la curva, el borde exterior está a ' + coma(ALTO_CURVA, 1) + ' m del pasto)', { s: 16, w: 500, c: C.suave, a: 'end' });
-  const mira = { dron: 'sobre el centro, fijo mirando abajo: el óvalo entero con los 5 autos', frente: 'poste en la curva 1; ve los autos enteros de la meta a 100 m', costado: 'detrás de la tribuna opuesta; ve los autos enteros, por encima del público', atras: 'con el auto, más alta que él; ve el auto entero y la pista', abordo: 'en los ojos del conejo; mira adelante', meta: 'detrás de la tribuna principal; la meta a lo ancho, con los autos enteros' };
+  const mira = { dron: 'sobre el centro, fijo mirando abajo: el óvalo entero con los 5 autos', frente: 'poste en la curva 1; ve los autos enteros de la meta a 100 m', costado: 'detrás de la tribuna opuesta; ve los autos enteros, por encima del público', atras: 'con el auto, más alta que él; ve el auto entero y la pista', abordo: 'bajo los ojos del conejo y 1,0 m detrás, como el FF1600 de Cote; mira adelante', meta: 'detrás de la tribuna principal; la meta a lo ancho, con los autos enteros' };
   CAMARAS.forEach((c, i) => { const col = i < 3 ? 0 : 1; const x = PX0 + 24 + col * 920; const y = B2 + 100 + (i % 3) * 118;
     out.push(`<circle cx="${x + 18}" cy="${y}" r="17" fill="${C.oro}"/>`); t(x + 18, y + 8, String(i + 1), { f: F.titulo, s: 22, w: 900, c: '#0c0b12', a: 'middle' });
     t(x + 50, y + 8, c.nombre.toUpperCase(), { f: F.titulo, s: 26, w: 900, ls: 1 });
     const alto = c.alto == null ? 'alto: por definir' : c.x != null ? `${coma(c.alto)} m de alto${c.apoyo ? ` (apoyo a ${coma(c.apoyo, 1)} m)` : ''}` : `${coma(c.atras, 1)} m detrás · ${coma(c.alto, 1)} m sobre la pista`;
-    t(x + 50, y + 38, `${alto} · lente ${c.fov}°`, { f: F.mono, s: 16, w: 500 }); t(x + 50, y + 64, mira[c.id], { s: 16, w: 500, c: C.suave }); }); }
+    t(x + 50, y + 38, c.id === 'abordo' ? `${coma(c.alto, 2)} m sobre la pista · lente ${c.fovH}° horizontal · horizonte ${Math.round(c.horizonte * 100)} %` : `${alto} · lente ${c.fov}°`, { f: F.mono, s: 16, w: 500 }); t(x + 50, y + 64, mira[c.id], { s: 16, w: 500, c: C.suave }); }); }
 { const bx0 = SX; const bw = 610; out.push(`<rect x="${bx0}" y="${B2}" width="${bw}" height="${B2H}" rx="14" fill="${C.panel}" stroke="${C.borde}"/>`);
   t(bx0 + 24, B2 + 42, 'ESCALA: AUTO Y PERSONA', { f: F.titulo, s: 30, w: 900, c: C.oro, ls: 1 });
   // el auto aprobado de lado (recorte del GLB, fondo transparente) y una persona a la escala humana, parada junto a él

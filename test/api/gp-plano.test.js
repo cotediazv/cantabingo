@@ -156,7 +156,11 @@ test('el auto lo marca el carril (Cote, 22 dic); el GLB sin deformar; la parrill
   cerca(a.largo / a.ancho, a.glb.largo / a.glb.ancho, 0.001, 'sin deformar');
   cerca(c.altoConOrejas / a.largo, c.relacionConAuto, 0.01);
   // los ojos a bordo: los del conejo, con la misma escala
-  assert.equal(J.escena.ojosAbordo, c.ojos); assert.equal(P.camara('abordo').alto, c.ojos); assert.ok(c.ojos > c.asiento && c.ojos < c.puntaOrejas);
+  assert.ok(c.ojos > c.asiento && c.ojos < c.puntaOrejas);
+  // la cámara a bordo (Code 0, 22 dic: como el FF1600 de Cote): 5,35 m sobre la pista, bajo los ojos del conejo y 1,0 m detrás de ellos
+  const ab = J.camaras.find((k) => k.id === 'abordo'); assert.equal(P.camara('abordo').alto, 5.35); assert.equal(ab.alto, 5.35); assert.equal(J.escena.ojosAbordo, 5.35); assert.ok(ab.alto < c.ojos);
+  assert.equal(ab.detrasDeOjos, 1); assert.ok(ab.atras >= ab.detrasDeOjos);
+  assert.equal(ab.fovH, 90); assert.equal(ab.horizonte, 0.45); assert.match(ab.decidio, /^Code 0, 22 dic: opción 1, cámara bajo los ojos del conejo, como el FF1600 de Cote/);
   // las preguntas resueltas ya no están en el consejo
   assert.deepEqual(J.consejo, {}, 'el plano no tiene nada abierto');
   assert.equal(J.decididos.conejoSobreAuto.decidio, 'Code 0, 22 dic: el conejo queda en la proporción del modelo aprobado (0,705 del largo), porque Cote aprobó ese modelo y esa matriz y pidió escalar "sin deformar el modelo aprobado"');
@@ -237,7 +241,7 @@ test('las cámaras, para el auto de 11 m: sobre los autos, fuera del muro y las 
   for (const id of ['dron', 'frente', 'costado', 'meta']) assert.ok(cam(id).altoAbsoluto >= techo[id] + a.alto + 2 - 1e-9, `${id} bajo los autos: ${cam(id).altoAbsoluto}`);
   assert.ok(a.alto > 11 && a.alto < 11.1);
   // la de por detrás, más alta que el auto; la de a bordo es la vista del conejo (justificado: va en sus ojos, dentro de su auto)
-  assert.ok(cam('atras').alto > a.alto); assert.equal(cam('abordo').alto, J.conejo.ojos); assert.match(cam('abordo').nota, /vista del conejo/);
+  assert.ok(cam('atras').alto > a.alto); assert.ok(cam('abordo').alto < J.conejo.ojos); assert.match(cam('abordo').nota, /bajo los ojos del conejo/);
   // 2) fuera del muro y de las tribunas: frente entre el muro y la tribuna; costado y meta detrás de su tribuna y sobre el público
   const fr = cam('frente'); assert.ok(fr.off > J.muroExterior.desde + J.muroExterior.grueso && fr.off < T.desde, 'frente entre el muro y la tribuna');
   const tr = J.camarasRegla.tribunas;

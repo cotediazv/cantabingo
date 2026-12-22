@@ -38,7 +38,7 @@
     "ojos": {
      "valor": 1.42,
      "donde": "public/gp3d.js:28 (EYE_A)",
-     "cambia": "pasa a escena.ojosAbordo (6,74 m)"
+     "cambia": "pasa a escena.ojosAbordo (5,35 m, la cámara a bordo)"
     },
     "carriles": {
      "valor": 5,
@@ -5551,14 +5551,17 @@
    "id": "abordo",
    "nombre": "A bordo",
    "tipo": "va con el auto",
-   "atras": 1.43,
-   "alto": 6.741,
+   "atras": 2.43,
+   "alto": 5.35,
    "altoDesde": "la pista bajo el auto",
-   "decidio": "los ojos del conejo con la escala del auto (Cote, 22 dic)",
+   "detrasDeOjos": 1,
+   "bajoOjos": 1.391,
+   "decidio": "Code 0, 22 dic: opción 1, cámara bajo los ojos del conejo, como el FF1600 de Cote; el frente de los autos 3D ajusta la altura y la distancia final para que el cuadro se parezca a su referencia",
    "inclinacion": -1,
-   "fov": 52,
-   "nota": "en el casco del conejo, mirando adelante: es la vista del conejo, por eso va dentro de su auto y bajo las orejas",
-   "fovH": 81.86
+   "fovH": 90,
+   "fov": 58.72,
+   "horizonte": 0.45,
+   "nota": "bajo los ojos del conejo y 1,0 m detrás de ellos, mirando adelante, como el Fórmula Ford 1600 de Cote en iRacing (valores iniciales; los ajusta el frente de los autos 3D)"
   },
   {
    "id": "meta",
@@ -5626,8 +5629,11 @@
   "letreroAltura": 1.438,
   "pitsVia": -30.95,
   "apronAncho": 7,
-  "ojosAbordo": 6.741,
-  "ojosNota": "los ojos del conejo con la escala del auto (auto.escalaGLB), sobre la pista",
+  "ojosAbordo": 5.35,
+  "ojosNota": "la cámara a bordo sobre la pista: bajo los ojos del conejo y 1,0 m detrás (Code 0, 22 dic; como el FF1600 de Cote); lente de 90° horizontal, horizonte al 45 %",
+  "abordoDetrasDeOjos": 1,
+  "abordoLenteH": 90,
+  "abordoHorizonte": 0.45,
   "dronAltura": 295,
   "dronLente": 46,
   "dronArriba": 0.12,

@@ -411,7 +411,8 @@
 <circle cx="1024" cy="574.9" r="16" fill="#f4bf5a" stroke="#0c0b12" stroke-width="3"/>
 <text x="1024" y="581.9" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#0c0b12" text-anchor="middle">5</text>
 <text x="1000" y="572.9" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#f4bf5a" text-anchor="end" letter-spacing="1" stroke="#101019" stroke-width="6" paint-order="stroke" stroke-linejoin="round">A bordo</text>
-<text x="1000" y="594.9" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="700" fill="#f3f0fa" text-anchor="end" stroke="#101019" stroke-width="5" paint-order="stroke" stroke-linejoin="round">en el casco del conejo</text>
+<text x="1000" y="594.9" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="700" fill="#f3f0fa" text-anchor="end" stroke="#101019" stroke-width="5" paint-order="stroke" stroke-linejoin="round">5,35 m, bajo los ojos</text>
+<text x="1000" y="614.9" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="700" fill="#f3f0fa" text-anchor="end" stroke="#101019" stroke-width="5" paint-order="stroke" stroke-linejoin="round">1,0 m detrás de ellos</text>
 <text x="672" y="1330.4" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="26" font-weight="900" fill="#f3f0fa" text-anchor="middle" letter-spacing="2" stroke="#101019" stroke-width="6" paint-order="stroke" stroke-linejoin="round">TRIBUNA PRINCIPAL · 18 FILAS</text>
 <circle cx="960" cy="1308" r="16" fill="#f4bf5a" stroke="#0c0b12" stroke-width="3"/>
 <text x="960" y="1315" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#0c0b12" text-anchor="middle">6</text>
@@ -758,8 +759,8 @@
 <circle cx="992" cy="3062" r="17" fill="#f4bf5a"/>
 <text x="992" y="3070" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#0c0b12" text-anchor="middle">5</text>
 <text x="1024" y="3070" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="26" font-weight="900" fill="#f3f0fa" letter-spacing="1">A BORDO</text>
-<text x="1024" y="3100" font-family="'JetBrains Mono','DejaVu Sans Mono',monospace" font-size="16" font-weight="500" fill="#f3f0fa">1,4 m detrás · 6,7 m sobre la pista · lente 52°</text>
-<text x="1024" y="3126" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="500" fill="#b4aec8">en los ojos del conejo; mira adelante</text>
+<text x="1024" y="3100" font-family="'JetBrains Mono','DejaVu Sans Mono',monospace" font-size="16" font-weight="500" fill="#f3f0fa">5,35 m sobre la pista · lente 90° horizontal · horizonte 45 %</text>
+<text x="1024" y="3126" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="500" fill="#b4aec8">bajo los ojos del conejo y 1,0 m detrás, como el FF1600 de Cote; mira adelante</text>
 <circle cx="992" cy="3180" r="17" fill="#f4bf5a"/>
 <text x="992" y="3188" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#0c0b12" text-anchor="middle">6</text>
 <text x="1024" y="3188" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="26" font-weight="900" fill="#f3f0fa" letter-spacing="1">META</text>
