@@ -91,7 +91,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
   ponerTildes();
   if (!P.unaVez.horariosEnero27) {
     P.horariosCartelera['2027-01'] = {
-      MK: 'Horarios:\n- Viernes: 19:00 Música / 20:30 Previa / 21:00 Especial / 22:00 Karaoke\n- Sábado: 19:00 Música / 20:30 Previa / 21:00 Show (Tributo) / 22:00 Karaoke',
+      MK: 'Horarios:\n- Viernes: 19:00 Música / 20:30 Previa / 21:00 Especial / 22:00 Karaoke\n- Sábado: 19:00 Música / 20:30 Previa / 21:00 Tributo / 22:00 Karaoke',
       TOB: '"Viernes entretenidos"\n- 18:30 Música / 19:00 Previa / 19:30 Noche de juegos XL / 21:15 Karaoke / 22:30 Cierre',
       FRIDA: 'Horarios:\n- Viernes «Noche de Divas»: 19:00 Música / 19:30 Previa en vivo + karaoke / 21:00 Dobles / 22:00 Karaoke y Fiesta / 00:00 Cierre\n- Sábado «Canta y Gana»: 19:00 Música / 19:30 Previa en vivo / 20:00 Juegos y despecho / 22:00 Karaoke y Fiesta / 00:00 Cierre\n- Domingo «Tarde de juegos»: 13:30 Música / 14:15 Juegos de Frida / 16:15 Cierre',
     };
