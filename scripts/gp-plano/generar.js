@@ -86,7 +86,7 @@ const AUTO = {
   largo: AUTO_LARGO, ancho: r3(GLB.caja.ancho_x * SA), alto: r3(GLB.caja.alto_y * SA),
   escalaGLB: r3(SA), notaEscala: 'metros por unidad del GLB: ancho = anchoEnCarril × pista.anchoCarril; el largo, el alto y el conejo salen con la misma escala (proporciones del GLB)',
   anchoEnCarril: AUTO_EN_CARRIL, airePorLado: r3((CW - GLB.caja.ancho_x * SA) / 2), alturaCapot: alt(-0.08),
-  decidio: 'Cote, 22 dic (por Code 0): el auto lo marca el carril; resuelve el largo del auto y los ojos a bordo (antes en consejo). El experto en carreras revisa el 0,9',
+  decidio: 'Cote, 22 dic (por Code 0): el auto lo marca el carril; resuelve el largo del auto y los ojos a bordo (antes en consejo). Code 0, 22 dic: 0,9, con aire para que se vea el carril; tope por la curva (el experto: con 0,95 se sale en la curva)',
   glb: {
     archivo: 'docs/entregas/gp-matriz/auto-1-rojo.glb (rama code0/gp-matriz)', medidoCon: 'scripts/gp-plano/medir-glb.js (accessors del GLB con las transformaciones de los nodos)',
     unidades: 'del modelo (normalizado a 1 de largo)', ejes: GLB.ejes, largo: GLB.caja.largo_z, ancho: GLB.caja.ancho_x, alto: GLB.caja.alto_y, min: GLB.min, max: GLB.max,
@@ -207,11 +207,16 @@ const VIA = arriba(PROP.viaAnchos * AUTO.ancho); const TRAB = arriba(PROP.trabaj
 const PB1 = 7.6; const PB2 = r3(PB1 + VIA); const PB3 = r3(PB2 + TRAB); const PB4 = r3(PB3 + GAR); // desde la línea blanca interior
 const VR = r3(-HW - PB1 - VIA / 2); const WP = VIA / 2; // el centro de la vía rápida (off) y la media calle
 const FILA = r3(5 * BOX); const LA = Math.max(60, Math.ceil((FILA / 2 + 10) / 5) * 5); // la fila de boxes y las líneas amarillas
-const MPF = 110; const RAMPA = 40; const SEP = MPF + RAMPA; // el muro de pits (±110) y la rampa de 40 m hasta el carril 1
-const C1 = CENTROS[0]; const PBD = r3(-HW - 7.0); const PBH = r3(-HW - 7.6);
-const enRampa = (o) => (C1 - o) / (C1 - VR); // 0 en el carril 1, 1 en la vía rápida
-const dCruce = RAMPA * enRampa(PBD + WP); const dPista = RAMPA * enRampa(-HW - WP);
-const AB = Math.ceil(SEP - dCruce); // la abertura va de ±AB a ±MPF
+// las rampas (experto en carreras, 22 dic): curva suave de 95 m (giro máximo 15°); la calle sale con el ancho del carril 1
+// y se abre a la vía rápida en el apron. Perfil: el giro crece parejo en los primeros y últimos SUAVE m y es recto al medio.
+const MPF = 110; const RAMPA = 95; const SUAVE = 20; const SEP = MPF + RAMPA; // muro de pits ±110; rampas de ±110 a ±205
+const C1 = CENTROS[0]; const PBD = r3(-HW - 7.0); const PBH = r3(-HW - 7.6); const DESP = C1 - VR; // cuánto se corre la calle
+const PEND = DESP / (RAMPA - SUAVE); // la pendiente del tramo recto (giro máximo)
+const corrida = (u) => (u <= 0 ? 0 : u >= RAMPA ? DESP : u < SUAVE ? (PEND * u * u) / (2 * SUAVE) : u <= RAMPA - SUAVE ? PEND * (u - SUAVE / 2) : DESP - (PEND * (RAMPA - u) * (RAMPA - u)) / (2 * SUAVE));
+const anchoRampa = (u) => CW + (VIA - CW) * (corrida(u) / DESP); // de 8,675 (el carril 1) a 10,2 (la vía rápida)
+const rampaEn = (m) => { const a = Math.abs(m); return a <= MPF ? null : SEP - a; }; // u: metros desde que se separa (0) hasta la vía rápida (RAMPA)
+const AB = 166; // las aberturas (experto en carreras): de ±166 a ±110; la prueba revisa que la calle no pise la barrera fuera de ellas
+let dPista = 0; for (let u = 0; u <= RAMPA; u += 0.05) { if (C1 - corrida(u) + anchoRampa(u) / 2 > -HW + 1e-9) dPista = u; } dPista = r2(dPista); // hasta dónde pisa la pista
 const PITS = {
   recta: 'la recta larga de la meta; nunca en los lados angostos ni en las curvas (Cote y el experto, 22 dic)',
   lugar: 'en el pasto del centro, en fila y paralelos a la recta de la meta',
@@ -227,14 +232,15 @@ const PITS = {
   anchoPitLane: r3(VIA + TRAB), notaAncho: 'vía rápida + zona de trabajo (la FIA pide 12 m como mínimo)',
   fondoTotal: PB4, pastoDisponible: r3(CL.semiY - HW), notaFondo: 'los pits llegan a fondoTotal m de la línea blanca interior; el pasto llega a pastoDisponible m (hasta el centro del óvalo): caben',
   limiteVelocidad: 60, unidadVelocidad: 'km/h', lineasAmarillas: [-LA, LA], notaLimite: 'como en la F3: líneas amarillas a lo ancho de la calle de pits, a 10 m o más de la fila de boxes',
-  entrada: { separa: -SEP, cruzaLaBarrera: [-AB, -MPF], sobreLaPista: [-SEP, r2(-SEP + dPista)], nota: 'sale del carril 1 en la curva 4, cruza el apron y la línea de la barrera por la abertura, y sigue detrás del muro de pits' },
-  salida: { cruzaLaBarrera: [MPF, AB], dentroDelCarril1: SEP, sobreLaPista: [r2(SEP - dPista), SEP], nota: 'cruza por la abertura y el apron y termina de entrar al carril 1 en la curva 1' },
-  lineaContinua: { desde: MPF, hasta: SEP, sigue: 'el borde de afuera de la calle de pits (callePits(m) + anchoCalle / 2)', ancho: 0.3, nota: 'entre la salida de pits y la pista: no se cruza' },
+  rampa: { largo: RAMPA, suave: SUAVE, giroMaximo: r2(Math.atan(PEND) / D2R), anchoAlSepararse: CW, anchoEnLaVia: VIA, nota: 'curva suave (experto en carreras, 22 dic): el giro crece parejo en los primeros y últimos «suave» m; al separarse la calle mide lo mismo que el carril 1 y se abre a la vía rápida en el apron' },
+  entrada: { separa: -SEP, cruzaLaBarrera: [-AB, -MPF], sobreLaPista: [-SEP, r2(-SEP + dPista)], nota: 'sale del carril 1 en la curva 4 con curva suave, cruza el apron y la línea de la barrera por la abertura, y sigue detrás del muro de pits' },
+  salida: { cruzaLaBarrera: [MPF, AB], dentroDelCarril1: SEP, sobreLaPista: [r2(SEP - dPista), SEP], nota: 'cruza por la abertura y el apron y termina de entrar al carril 1 en la curva 1, con curva suave' },
+  lineaContinua: { desde: MPF, hasta: SEP, sigue: 'el borde de afuera de la calle de pits (callePits(m) + anchoCallePits(m) / 2)', ancho: 0.3, nota: 'entre la salida de pits y la pista, en diagonal sobre el carril 1: la respeta solo el auto que sale de pits (no la cruza hasta terminar de entrar al carril 1); los autos de la pista pueden pasar sobre ella' },
   filaBoxes: { cantidad: 5, ancho: BOX, desde: -FILA / 2, hasta: FILA / 2, nota: 'pegados; la meta queda al medio del box 3' },
-  anchoCalle: VIA,
+  anchoCalle: VIA, notaAnchoCalle: 'en la vía rápida; en las rampas, el tercer número de trazadoNodos (anchoCallePits(m))',
   // el centro de la calle de pits (el camino del auto): [metros desde la meta, off]; entre dos nodos va en línea recta
-  trazadoNodos: [[-SEP, C1], [-MPF, VR], [MPF, VR], [SEP, C1]],
-  notaTrazado: 'trazadoNodos: el centro de la calle de pits [metros desde la meta, off], en línea recta entre nodos (empieza y termina al centro del carril 1); trazado: el mismo cada 5 m con x, y',
+  trazadoNodos: (() => { const n = []; for (let u = 0; u <= RAMPA + 1e-9; u += 1) n.push([-SEP + u, r3(C1 - corrida(u)), r3(anchoRampa(u))]); for (let u = RAMPA; u >= -1e-9; u -= 1) n.push([SEP - u, r3(C1 - corrida(u)), r3(anchoRampa(u))]); return n; })(),
+  notaTrazado: 'trazadoNodos: el centro de la calle de pits [metros desde la meta, off, ancho], cada 1 m en las rampas, en línea recta entre nodos (empieza y termina al centro del carril 1, con el ancho del carril); trazado: el mismo cada 5 m con x, y',
 };
 BARRERA.tramos = [
   { tipo: 'barrera', desde: r3(-VUELTA / 2), hasta: -AB },
@@ -254,6 +260,7 @@ const offPit = (d) => {
   for (let i = 1; i < n.length; i++) if (d <= n[i][0] + 1e-9) { const t0 = (d - n[i - 1][0]) / (n[i][0] - n[i - 1][0]); return n[i - 1][1] + (n[i][1] - n[i - 1][1]) * Math.max(0, Math.min(1, t0)); }
   return n[n.length - 1][1];
 };
+const anchoPit = (d) => { const n = PITS.trazadoNodos; if (d < n[0][0] - 1e-9 || d > n[n.length - 1][0] + 1e-9) return null; for (let i = 1; i < n.length; i++) if (d <= n[i][0] + 1e-9) { const t0 = (d - n[i - 1][0]) / (n[i][0] - n[i - 1][0]); return n[i - 1][2] + (n[i][2] - n[i - 1][2]) * Math.max(0, Math.min(1, t0)); } return n[n.length - 1][2]; };
 PITS.trazado = [];
 for (let d = PITS.entrada.separa; d <= PITS.salida.dentroDelCarril1 + 1e-9; d += 5) { const p = punto(fd(d), offPit(d)); PITS.trazado.push([r3(d), r3(offPit(d)), r3(p.x), r3(p.y)]); }
 const G = PITS.garajes; const ZT = PITS.zonaTrabajo;
@@ -312,7 +319,7 @@ const ATR = (() => { const atras = r2((6.2 * AUTO_LARGO) / 2.13); const alto = r
   const aim = centro(pts); const incl = -r2(Math.atan2(alto - aim[2], atras + aim[0]) / D2R); return { atras, alto, incl, lente: Math.max(50, Math.ceil(lenteNecesario(cam, aim, pts) + LENTE_MARGEN)) }; })();
 const miraDe = (aim, deg) => ({ x: r3(aim[0]), y: r3(aim[1]), alto: r3(aim[2] - zPista(0, deg)) });
 const CAMARAS = [
-  conApoyo({ id: 'dron', nombre: 'Dron', tipo: 'fija que gira', x: 0, y: 0, alto: DRON_ALTO, mira: { x: 0, y: 0, alto: 0 }, fov: DRON_LENTE, sigue: 'al líder (solo gira, nunca se traslada; 2,5 s de suavizado)', nota: 'sobre el centro del pasto; mirando hacia abajo muestra el óvalo entero con los 5 autos', encuadre: 'el borde exterior de la pista entero, con 5 % de margen' }, 0),
+  conApoyo({ id: 'dron', nombre: 'Dron', tipo: 'fija', x: 0, y: 0, alto: DRON_ALTO, mira: { x: 0, y: 0, alto: 0 }, fov: DRON_LENTE, nota: 'sobre el centro del pasto, fijo mirando hacia abajo (no gira): muestra el óvalo entero con los 5 autos (experto en carreras y abogado, 22 dic)', encuadre: 'el borde exterior de la pista entero, con 5 % de margen' }, 0),
   conApoyo({ id: 'frente', nombre: 'Frente', tipo: 'fija que gira', x: r3(FR.x), y: r3(FR.y), off: FR.off, alto: FR.alto, mira: miraDe(FR.aim, PERALTE.rectaLarga), fov: FR.lente, sigue: 'a los autos que vienen por la recta de la meta, de frente', nota: 'en un poste entre el muro y la tribuna, en la curva 1 (apoyo: el borde exterior de la curva)', encuadre: 'un auto en el carril 1 y otro en el carril 4 enteros, con orejas, y la pista a lo ancho, de la meta a 100 m (gira siguiéndolos)', veDesde: FR.tramoVe[0], veHasta: FR.tramoVe[FR.tramoVe.length - 1] }, ALTO_CURVA),
   conApoyo({ id: 'costado', nombre: 'Costado', tipo: 'fija que gira', x: 0, y: r3(COSTADO.cam[1]), off: COSTADO.off, alto: COSTADO.alto, mira: miraDe(COSTADO.aim, PERALTE.rectaLarga), fov: COSTADO.lente, sigue: 'al auto que pasa, de lado', nota: 'detrás de la tribuna de la recta opuesta, al medio; mira por encima del público', encuadre: 'un auto en el carril 1 y otro en el carril 4 enteros, con orejas, y la pista a lo ancho' }, ALTO_RECTA),
   { id: 'atras', nombre: 'Por detrás', tipo: 'va con el auto', atras: ATR.atras, alto: ATR.alto, altoDesde: 'la pista bajo el auto', inclinacion: ATR.incl, fov: ATR.lente, nota: 'detrás del auto y más alta que él (sobre las orejas del conejo); escalada con el auto (antes 6,2 m atrás y 1,9 m de alto con el auto de 2,13 m)', encuadre: 'el auto entero, con orejas, y la pista a lo ancho' },
@@ -363,8 +370,8 @@ const DATOS = {
   consejo: {
     nota: 'lo que sigue abierto: lo decide Cote con el consejo. El largo del auto y los ojos a bordo ya los decidió Cote (22 dic: el auto lo marca el carril)',
     conejoSobreAuto: { medido: r3((conejoMod * SA) / AUTO_LARGO), pedido: 'casi lo mismo que el largo del auto (Cote)', nota: 'en el GLB el conejo va sentado: 0,70 largos del auto; el GLB no se deforma' },
-    curvas: { radio: r3(CL.radio), g240: 6.2, notaG: 'a 240 km/h una curva de 72,9 m exige 6,2 g; el IndyCar en Indianápolis anda en 4,2 g (un radio de unos 107 m)' },
   },
+  velocidad: { f3Largo: 4.97, factorMundo: r2(AUTO.largo / 4.97), regla: 'velocidad del mundo = velocidad mostrada × factorMundo (el auto mide factorMundo veces un F3 de 4,97 m; experto en carreras, 22 dic)' },
   conejo: CONEJO, gente: GENTE, equipos: EQUIPOS.map(([n, c]) => ({ nombre: n, color: c })),
   camaras: CAMARAS, camarasRegla: CAMARAS_REGLA,
   // las claves que lee gp3d.js (ESCENA, rama gp-visual): una sola fuente para cada una; el auto, en la clave auto
@@ -372,7 +379,7 @@ const DATOS = {
     medioAncho: HW, vuelta: r3(VUELTA), carril: CW, genteSentada: GENTE.sentada, peralteCurva: PERALTE.curvas, peralteRectaLarga: PERALTE.rectaLarga, peralteNota: 'peralteCurva y peralteRectaLarga son los extremos; el peralte en cada punto (con el cambio de 60 m) es GP_PLANO.peralte(f), y gp3d.js debe usar ese',
     pianoAncho: PIANO.ancho, barreraOff: BARRERA.distanciaDelBorde, barreraAlto: BARRERA.alto, barreraGrueso: BARRERA.grueso,
     letreroAncho: LETREROS.ancho, letreroAlto: LETREROS.alto, letreroCada: LETREROS.cada, letreroAltura: LETREROS.centroAlto, pitsVia: VR, apronAncho: APRON.ancho,
-    ojosAbordo: OJOS_ABORDO.alto, ojosNota: 'los ojos del conejo con la escala del auto (auto.escalaGLB), sobre la pista', dronAltura: DRON_ALTO, dronLente: DRON_LENTE, dronArriba: 0.12, dronGiro: 2.5,
+    ojosAbordo: OJOS_ABORDO.alto, ojosNota: 'los ojos del conejo con la escala del auto (auto.escalaGLB), sobre la pista', dronAltura: DRON_ALTO, dronLente: DRON_LENTE, dronArriba: 0.12, dronMira: 'abajo, fijo (no gira)',
   },
 };
 
@@ -477,7 +484,9 @@ BOXES.forEach((bx) => {
 });
 out.push(`<line x1="${X(PITS.lineaBlanca.aLoLargo.desde)}" y1="${Y(yOff(PITS.lineaBlanca.off))}" x2="${X(PITS.lineaBlanca.aLoLargo.hasta)}" y2="${Y(yOff(PITS.lineaBlanca.off))}" stroke="#fff" stroke-width="1.5"/>`);
 // la calle de pits (del trazado del JSON)
-out.push(`<path d="M${tramoD(PITS.entrada.separa, PITS.salida.dentroDelCarril1, offPit).join('L')}" fill="none" stroke="${C.asfalto}" stroke-width="${L(PITS.anchoCalle)}"/>`);
+{ const a0 = PITS.entrada.separa; const a1 = PITS.salida.dentroDelCarril1; // la calle (con su ancho), solo fuera de la pista
+  const ida = tramoD(a0, a1, (d) => Math.min(-HW, offPit(d) + anchoPit(d) / 2), 1); const vuelta = tramoD(a0, a1, (d) => Math.min(-HW, offPit(d) - anchoPit(d) / 2), 1).reverse();
+  out.push(`<path d="M${ida.join('L')}L${vuelta.join('L')}Z" fill="${C.asfalto}"/>`); }
 PITS.lineasAmarillas.forEach((x) => out.push(`<line x1="${X(x)}" y1="${Y(yOff(PITS.viaRapida.off[0]))}" x2="${X(x)}" y2="${Y(yOff(ZT.off[1]))}" stroke="#ffd400" stroke-width="2.5"/>`));
 // pianos: dos franjas, la de junto a la pista más clara (el degradé en color)
 const pc = PIANO.colores;
@@ -494,7 +503,7 @@ BARRERA.tramos.forEach((tr) => {
 });
 BARRERA.amortiguadores.forEach((a) => out.push(`<path d="M${tramoD(a.desde, a.hasta, oB, 1).join('L')}" fill="none" stroke="#ffd400" stroke-width="${Math.max(5, L(a.ancho))}"/>`));
 // la línea continua de la salida
-out.push(`<path d="M${tramoD(PITS.lineaContinua.desde, PITS.lineaContinua.hasta, (d) => offPit(d) + WP).join('L')}" fill="none" stroke="#fff" stroke-width="2"/>`);
+out.push(`<path d="M${tramoD(PITS.lineaContinua.desde, PITS.lineaContinua.hasta, (d) => offPit(d) + anchoPit(d) / 2).join('L')}" fill="none" stroke="#fff" stroke-width="2"/>`);
 // carriles y bordes
 LINEAS.forEach((o) => out.push(`<path d="${rr(o)}" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.3" stroke-dasharray="${L(3)} ${L(6)}"/>`));
 out.push(`<path d="${rr(-HW + 0.1)}" fill="none" stroke="#fff" stroke-width="1.6"/>`);
@@ -531,7 +540,7 @@ const subCam = (x, y, txt, a) => t(x, y, txt, { s: 16, w: 700, c: C.texto, a: a 
 // 1 · el dron: sobre el centro (entre las dos palabras)
 marca(X(0), Y(0), camN.dron); subCam(X(0), Y(0) + 42, `Dron · ${cam('dron').alto} m`, 'middle');
 // 2, 3 y 6: fijas (la cuña solo con contorno)
-['frente', 'costado', 'meta'].forEach((id) => { const c = cam(id); out.push(cuña(c.x, c.y, c.mira.x, c.mira.y, c.fovH, r2(Math.hypot(c.mira.x - c.x, c.mira.y - c.y) * 1.1), C.oro)); }); // el cono llega hasta lo que mira
+['frente', 'costado', 'meta'].forEach((id) => { const c = cam(id); const alc = id === 'frente' ? Math.hypot(c.veHasta - c.x, CL.semiY - c.y) : Math.hypot(c.mira.x - c.x, c.mira.y - c.y) * 1.1; out.push(cuña(c.x, c.y, c.mira.x, c.mira.y, c.fovH, r2(alc), C.oro)); }); // el cono, hasta su alcance útil (frente: hasta 100 m de la meta)
 { const c = cam('frente'); marca(X(c.x), Y(c.y), camN.frente); rotCam(X(c.x) + 26, Y(c.y) + 8, `Frente · ${coma(c.alto)} m`); }
 // 4 y 5: con el auto; un auto de ejemplo en la recta opuesta (va a la izquierda); rótulos en el pasto, con línea guía
 { const ax = 60; const ay = -CL.semiY - CENTROS[1]; out.push(autoArriba(X(ax), Y(ay), EQUIPOS[1][1], 180));
@@ -539,7 +548,7 @@ marca(X(0), Y(0), camN.dron); subCam(X(0), Y(0) + 42, `Dron · ${cam('dron').alt
   out.push(`<line x1="${X(ax)}" y1="${Y(ay)}" x2="${X(ax + ca.atras)}" y2="${Y(ay)}" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 3"/>`);
   const yl = yLibre0 + 9; const x4 = ax + 34; const x5 = ax - 40;
   guia(X(ax + ca.atras), Y(ay) + 3, X(x4), Y(yl) - 16); marca(X(x4), Y(yl), camN.atras);
-  rotCam(X(x4) + 24, Y(yl) - 2, 'Por detrás'); subCam(X(x4) + 24, Y(yl) + 20, `${coma(ca.atras, 1)} m atrás · ${coma(ca.alto, 1)} m de alto`);
+  rotCam(X(x4) + 24, Y(yl) - 2, 'Por detrás'); subCam(X(x4) + 24, Y(yl) + 20, `${coma(ca.atras, 1)} m atrás`); subCam(X(x4) + 24, Y(yl) + 40, `${coma(ca.alto, 1)} m de alto`);
   guia(X(ax), Y(ay) + 3, X(x5), Y(yl) - 16); marca(X(x5), Y(yl), camN.abordo);
   rotCam(X(x5) - 24, Y(yl) - 2, 'A bordo', 'end'); subCam(X(x5) - 24, Y(yl) + 20, 'en el casco del conejo', 'end'); }
 
@@ -552,11 +561,11 @@ nom(-90, backMeta + 9, 'TRIBUNA PRINCIPAL · 18 FILAS', { s: 26 });
 nom(-12, -backOp - 4.5, 'TRIBUNA DE LA RECTA OPUESTA · 14 FILAS', { s: 22, a: 'end' });
 { const c = cam('costado'); marca(X(c.x), Y(c.y), camN.costado); const lx = X(128); const ly = Y(-backOp - 4.5) - 8; guia(X(c.x) + 12, Y(c.y) - 12, lx - 6, ly); rotCam(lx, ly + 8, `Costado · ${coma(c.alto)} m`); }
 nom(14, CL.semiY + HW - 2.6, 'META', { s: 22, c: '#fff', a: 'start' });
-nom(PARRILLA.puestos[4].x - AUTO.largo - 6, CL.semiY + 1.8, 'PARRILLA', { s: 20, c: C.oro, a: 'end' });
+nom(PARRILLA.puestos[4].x - AUTO.largo - 6, CL.semiY + CENTROS[1] + 1.8, 'PARRILLA', { s: 20, c: C.oro, a: 'end' });
 const curvaN = (k, xs, ys) => nom(xs * (CL.semiX - CL.radio + 36), ys * (CL.semiY - CL.radio + 22), `CURVA ${k}`, { s: 20, c: '#fff', halo: 'rgba(16,40,18,.9)' });
 curvaN(1, 1, 1); curvaN(2, 1, -1); curvaN(3, -1, -1); curvaN(4, -1, 1);
-nom(-128, CL.semiY - HW - 14, 'ENTRADA A PITS', { s: 18, c: '#fff', halo: 'rgba(16,40,18,.9)' });
-nom(128, CL.semiY - HW - 14, 'SALIDA DE PITS', { s: 18, c: '#fff', halo: 'rgba(16,40,18,.9)' });
+nom(-100, CL.semiY - HW - 40, 'ENTRADA A PITS', { s: 18, c: '#fff', halo: 'rgba(16,40,18,.9)' });
+nom(100, CL.semiY - HW - 40, 'SALIDA DE PITS', { s: 18, c: '#fff', halo: 'rgba(16,40,18,.9)' });
 nom(0, CL.semiY + G.off[1] - 3, 'PITS → VER DETALLE', { s: 18, c: '#fff', halo: 'rgba(16,40,18,.9)' });
 t(X(0), Y(0) + 66, 'pasto · aquí van los participantes en la tele', { s: 16, w: 600, c: 'rgba(255,255,255,.75)', a: 'middle' });
 
@@ -595,7 +604,7 @@ const bE = DATOS.ovalo.bordeExterior;
 out.push('</g>');
 
 // --- detalle: la recta de la meta y los pits (desarrollado a lo largo de la línea central) ---
-const D0 = -160; const D1 = 160; const DS = 6.9; const OTOP = -Math.ceil(HW + PITS.fondoTotal + 6); // el detalle: de −160 a +160 m; arriba, hasta detrás de los garajes
+const D0 = -215; const D1 = 215; const DS = 5.1; const OTOP = -Math.ceil(HW + PITS.fondoTotal + 6); // el detalle: de −160 a +160 m; arriba, hasta detrás de los garajes
 const DY0 = PY0 + PH + 20; const DW = 2500; const DH = Math.round(100 + (MURO.desde + MURO.grueso - OTOP) * DS + 110);
 { const UX0 = PX0 + 230 + -D0 * DS;
   out.push(`<rect x="${PX0}" y="${DY0}" width="${DW}" height="${DH}" rx="14" fill="${C.panel}" stroke="${C.borde}"/>`);
@@ -624,12 +633,12 @@ const DY0 = PY0 + PH + 20; const DW = 2500; const DH = Math.round(100 + (MURO.de
     t(ux(bx.x), vy(bx.off[1]) + 22, String(bx.box), { f: F.titulo, s: 22, w: 900, c: '#fff', a: 'middle' });
   });
   // la calle de pits (del trazado), la barrera por tramos, los amortiguadores y la línea continua
-  const lane = []; const lane2 = []; for (let d = PITS.entrada.separa; d <= PITS.salida.dentroDelCarril1 + 1e-9; d += 1) { const o = offPit(d); lane.push(`${ux(d)} ${vy(o - PITS.anchoCalle / 2)}`); lane2.unshift(`${ux(d)} ${vy(o + PITS.anchoCalle / 2)}`); }
+  const lane = []; const lane2 = []; for (let d = Math.max(D0, PITS.entrada.separa); d <= Math.min(D1, PITS.salida.dentroDelCarril1) + 1e-9; d += 1) { const o = offPit(d); const wd = anchoPit(d) / 2; lane.push(`${ux(d)} ${vy(o - wd)}`); lane2.unshift(`${ux(d)} ${vy(Math.min(-HW, o + wd))}`); }
   out.push(`<path d="M${lane.join('L')}L${lane2.join('L')}Z" fill="${C.asfalto}"/>`);
   BARRERA.tramos.forEach((tr) => { if (tr.tipo === 'abertura') return; const a = Math.max(D0, tr.desde); const b = Math.min(D1, tr.hasta); if (b <= a) return;
     const ex = Math.max(0, (7 / DS - BARRERA.grueso) / 2); band(a, b, BARRERA.desde + ex, BARRERA.hasta - ex, tr.tipo === 'muroPits' ? C.muroPits : C.hormigon, ` data-tramo="${tr.tipo}" data-desde="${tr.desde}" data-hasta="${tr.hasta}"${tr.tipo === 'muroPits' ? ' stroke="#55596a" stroke-width="1.2"' : ''}`); });
   BARRERA.amortiguadores.forEach((a) => { band(a.desde, a.hasta, BARRERA.desde + 0.8, BARRERA.hasta - 0.8, '#ffd400', ' stroke="#0c0b12" stroke-width="1"'); });
-  { const lc = []; for (let d = PITS.lineaContinua.desde; d <= PITS.lineaContinua.hasta + 1e-9; d += 1) lc.push(`${ux(d)} ${vy(offPit(d) + WP)}`); out.push(`<path data-medida="lineaContinua" d="M${lc.join('L')}" fill="none" stroke="#fff" stroke-width="4"/>`); }
+  { const lc = []; for (let d = PITS.lineaContinua.desde; d <= PITS.lineaContinua.hasta + 1e-9; d += 1) lc.push(`${ux(d)} ${vy(offPit(d) + anchoPit(d) / 2)}`); out.push(`<path data-medida="lineaContinua" d="M${lc.join('L')}" fill="none" stroke="#fff" stroke-width="4"/>`); }
   PITS.lineasAmarillas.forEach((x) => { out.push(`<line data-linea="${x}" x1="${ux(x)}" y1="${vy(PITS.viaRapida.off[0])}" x2="${ux(x)}" y2="${vy(ZT.off[1])}" stroke="#ffd400" stroke-width="4"/>`);
     t(ux(x) + (x < 0 ? -8 : 8), vy(ZT.off[0]) - 8, x < 0 ? `${PITS.limiteVelocidad} km/h ▸` : `◂ fin ${PITS.limiteVelocidad} km/h`, { f: F.titulo, s: 20, w: 900, c: '#ffd400', a: x < 0 ? 'end' : 'start', halo: '#20222a', hw: 4 }); });
   // la meta y la parrilla
@@ -637,7 +646,7 @@ const DY0 = PY0 + PH + 20; const DW = 2500; const DH = Math.round(100 + (MURO.de
   for (let k = 0; k < Math.floor(PISTA.ancho / 0.65); k++) out.push(`<rect x="${(ux(-0.65) + (k % 2) * 0.65 * DS).toFixed(1)}" y="${(vy(-HW) + k * 0.65 * DS).toFixed(1)}" width="${(0.65 * DS).toFixed(1)}" height="${(0.65 * DS).toFixed(1)}" fill="#111"/>`);
   out.push(`<line x1="${ux(0)}" y1="${vy(-HW)}" x2="${ux(0)}" y2="${vy(G.off[1])}" stroke="${C.oro}" stroke-width="1.5" stroke-dasharray="5 4"/>`);
   PARRILLA.puestos.forEach((p, i) => { out.push(corchete(ux(p.x - AUTO.largo / 2 - 0.4), vy(p.lateral), DS)); out.push(autoArriba(ux(p.x), vy(p.lateral), EQUIPOS[i][1], 0, DS)); });
-  t(ux(PARRILLA.puestos[4].x) - 30, vy(0) + 7, 'PARRILLA ▸', { f: F.titulo, s: 20, w: 900, c: C.oro, a: 'end' });
+  t(ux(PARRILLA.puestos[4].x - AUTO.largo / 2) - 14, vy(CENTROS[1]) + 7, 'PARRILLA ▸', { f: F.titulo, s: 20, w: 900, c: C.oro, a: 'end' });
   // cotas a lo ancho (a la izquierda), con líneas guía para las franjas angostas
   const cx0 = ux(D0) - 14; const lab = []; const vc = (o0, o1, txt, ly) => {
     out.push(`<line x1="${cx0}" y1="${vy(o0)}" x2="${cx0}" y2="${vy(o1)}" stroke="${C.cota}" stroke-width="1.6"/><line x1="${cx0 - 5}" y1="${vy(o1)}" x2="${cx0 + 5}" y2="${vy(o1)}" stroke="${C.cota}" stroke-width="1.6"/><line x1="${cx0 - 5}" y1="${vy(o0)}" x2="${cx0 + 5}" y2="${vy(o0)}" stroke="${C.cota}" stroke-width="1.6"/>`);
@@ -697,8 +706,8 @@ t(PX0 + 1216, BY + 40, 'misma escala a lo ancho y a lo alto · 1 m = 18 px', { s
   cc(-HW, HW, -2.7, `pista ${coma(PISTA.ancho, 1)} m (${PISTA.carriles} × ${coma(CW, 3)}), en planta`, 20);
   cc(PIANO.hasta, PIANO.desde, -0.8, '', 0); lbl(cx(PIANO.desde) + 8, cy(-0.8) + 6, 'piano 1,0', C.cota, 'start');
   cc(APRON.hasta, -HW, -2.1, `apron ${coma(APRON.ancho, 0)} m`, 20);
-  lbl(cx(BARRERA.hasta), cy(3.6), `barrera ${coma(BARRERA.alto, 1)} × ${coma(BARRERA.grueso, 1)}`, C.cota, 'start'); out.push(`<line x1="${cx(BARRERA.hasta) + 5}" y1="${cy(3.6) + 4}" x2="${cx(BARRERA.hasta) + 5}" y2="${cy(BARRERA.alto) - 2}" stroke="${C.cota}" stroke-width="1"/>`);
-  lbl(cx(-HW - 8.3) - 12, cy(GENTE.alto) - 12, 'persona 1,70 m', C.texto, 'start');
+  lbl(cx(BARRERA.desde) + 14, cy(1.9), `barrera ${coma(BARRERA.alto, 1)} × ${coma(BARRERA.grueso, 1)}`, C.cota, 'start'); out.push(`<line x1="${cx(BARRERA.desde) + 12}" y1="${cy(1.9) - 4}" x2="${cx(BARRERA.desde) + 1}" y2="${cy(BARRERA.alto) + 1}" stroke="${C.cota}" stroke-width="1"/>`);
+  lbl(cx(-HW - 8.3) - 12, cy(GENTE.alto) - 40, 'persona 1,70 m', C.texto, 'start');
   t(cx(-HW - 8.8), cy(0) + 22, 'pasto (nivel 0)', { s: 16, w: 600, c: C.suave });
   // las alturas del borde de afuera y del muro
   out.push(`<line x1="${cx(HW)}" y1="${cy(0)}" x2="${cx(HW)}" y2="${cy(ALTO_CURVA)}" stroke="${C.cota}" stroke-width="1.4" stroke-dasharray="4 3"/>`);
@@ -737,7 +746,7 @@ const B2 = BY + BH + 20; const B2H = 470;
 { out.push(`<rect x="${PX0}" y="${B2}" width="${PW}" height="${B2H}" rx="14" fill="${C.panel}" stroke="${C.borde}"/>`);
   t(PX0 + 24, B2 + 42, 'CÁMARAS', { f: F.titulo, s: 30, w: 900, c: C.oro, ls: 1 });
   t(PX0 + PW - 24, B2 + 40, 'alto sobre el suelo donde se apoya (en la curva, el borde exterior está a ' + coma(ALTO_CURVA, 1) + ' m del pasto)', { s: 16, w: 500, c: C.suave, a: 'end' });
-  const mira = { dron: 'sobre el centro; mirando abajo, el óvalo entero; gira siguiendo al líder', frente: 'poste en la curva 1; ve los autos enteros de la meta a 100 m', costado: 'detrás de la tribuna opuesta; ve los autos enteros, por encima del público', atras: 'con el auto, más alta que él; ve el auto entero y la pista', abordo: 'en los ojos del conejo; mira adelante', meta: 'detrás de la tribuna principal; la meta a lo ancho, con los autos enteros' };
+  const mira = { dron: 'sobre el centro, fijo mirando abajo: el óvalo entero con los 5 autos', frente: 'poste en la curva 1; ve los autos enteros de la meta a 100 m', costado: 'detrás de la tribuna opuesta; ve los autos enteros, por encima del público', atras: 'con el auto, más alta que él; ve el auto entero y la pista', abordo: 'en los ojos del conejo; mira adelante', meta: 'detrás de la tribuna principal; la meta a lo ancho, con los autos enteros' };
   CAMARAS.forEach((c, i) => { const col = i < 3 ? 0 : 1; const x = PX0 + 24 + col * 920; const y = B2 + 100 + (i % 3) * 118;
     out.push(`<circle cx="${x + 18}" cy="${y}" r="17" fill="${C.oro}"/>`); t(x + 18, y + 8, String(i + 1), { f: F.titulo, s: 22, w: 900, c: '#0c0b12', a: 'middle' });
     t(x + 50, y + 8, c.nombre.toUpperCase(), { f: F.titulo, s: 26, w: 900, ls: 1 });
@@ -771,9 +780,8 @@ tc(40, 84, 'GRAND PRIX KRB · PARA EL CONSEJO', { f: F.titulo, s: 54, w: 900, c:
 tc(40, 120, 'Solo lo que el plano maestro deja abierto: lo decide Cote con el consejo. Datos en public/gp-plano.json (consejo).', { s: 20, w: 500, c: C.suave });
 { const y0 = 160; const items = [
     ['1 · CONEJO Y AUTO', [`el conejo sentado mide ${coma(DATOS.consejo.conejoSobreAuto.medido, 2)} largos del auto (${coma(CONEJO.altoConOrejas, 2)} m con orejas)`, 'Cote pidió «casi lo mismo» que el largo del auto', 'hoy no se deforma el GLB aprobado']],
-    ['2 · LAS CURVAS', [`radio ${coma(CL.radio, 1)} m: a 240 km/h exige ${coma(DATOS.consejo.curvas.g240, 1)} g`, 'el IndyCar en Indianápolis: 4,2 g (radio de unos 107 m)']],
   ];
-  items.forEach(([tit, lns], i) => { const x0 = 40 + i * 770; oc.push(`<rect x="${x0}" y="${y0}" width="750" height="270" rx="14" fill="${C.panel}" stroke="${C.borde}"/>`);
+  items.forEach(([tit, lns], i) => { const x0 = 40 + i * 770; oc.push(`<rect x="${x0}" y="${y0}" width="${WC - 80}" height="270" rx="14" fill="${C.panel}" stroke="${C.borde}"/>`);
     tc(x0 + 24, y0 + 48, tit, { f: F.titulo, s: 30, w: 900, c: C.oro, ls: 1 }); lns.forEach((s0, j) => tc(x0 + 24, y0 + 100 + j * 38, s0, { s: 18, w: 600 })); }); }
 oc.push('</svg>');
 const SVG_CONSEJO = oc.join('\n') + '\n';
