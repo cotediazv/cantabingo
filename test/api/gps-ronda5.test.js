@@ -81,7 +81,7 @@ test('/gps ronda 5 (simracing, S1): tras la bandera, rampa de 1,5 s, cada uno a 
   // por orden de llegada: el primero se queda con el carril más cercano a donde cruzó
   assert.deepEqual(F.gpRollPlan([{ h: 1, t: 50, lat: 0.8 }, { h: 0, t: 0, lat: 0.3 }], 16), { 0: 0.25, 1: 0.75 });
   assert.deepEqual(F.gpRollPlan([{ h: 1, t: 50, lat: 0.3 }, { h: 0, t: 0, lat: 0.3 }], 16), { 0: 0.25, 1: 0.75 }, 'el segundo, al libre más cercano (afuera si empata)');
-  assert.match(srv, /\(run\.latR \|\|= \{\}\)\[x\.r\.horse\] = latOf\(run, x\.r\); \(run\.vR \|\|= \{\}\)\[x\.r\.horse\] = velOf\(s, x\.r, now\);/);
+  assert.match(srv, /\(run\.latR \|\|= \{\}\)\[x\.r\.horse\] = latOf\(run, x\.r\); \(run\.vR \|\|= \{\}\)\[x\.r\.horse\] = vx;/);
   const dsp = srv.match(/\n {2}const dispOf = [^\n]+/)[0]; assert.doesNotMatch(dsp, /Math\.min\(now, run\.fin\)/, 'lo que se dibuja no se congela en run.fin');
   assert.match(dsp, /run\.fin && now > run\.fin/, 'los que no alcanzaron también siguen rodando');
 });
@@ -161,4 +161,109 @@ test('/gps ronda 5 (diseñador 6, simracing S5 a S7): turbo y bordes en degradad
   assert.match(g3, /var fv = Math\.min\(8 \+ 6 \* u, 0\.45 \* fps\);/);
   // el motor: desde 110 Hz y más fuerte
   assert.match(ui, /motor: \[110, 190\], motorVol: 0\.11 \}/);
+});
+
+test('/gps ronda 5 (diseñador 12, simracing S3, aviso de fin): km/h fijo, «Práctica» una vez y «Meta» al tiro', () => {
+  const src = ui.match(/\n {2}const gpsBarra = \(x, W, txt, d3\) => \{[\s\S]*?\n {2}\};/)[0];
+  const gpsBarra = new Function(`${src}; return gpsBarra;`)();
+  const out = []; const ctx = { font: '', textAlign: '', fillText(t, x0) { out.push([t, x0, this.textAlign]); }, measureText(t) { const f = parseFloat(this.font.split(' ')[1]); return { width: t.length * f * 0.56 }; } };
+  for (const lap of ['', 'Práctica · mejor 0:14.103', 'Vuelta lanzada · ⏱ 0:14.103']) {
+    const pos = new Set(); for (const kmh of [0, 7, 88, 188, 205]) { out.length = 0; const r = gpsBarra(ctx, 779, { pos: 'P3/5', lap, kmh, fase: lap ? 'clas' : 'carrera' }, true); pos.add(Math.round(r.n0 * 100)); const u = out.find((o) => o[0] === ' km/h'); assert.equal(u[1], r.n0); }
+    assert.equal(pos.size, 1, `«${lap}»: «km/h» siempre en el mismo lugar`);
+  }
+  out.length = 0; gpsBarra(ctx, 779, { pos: '', lap: '', kmh: 88, fase: 'carrera' }, true); const c1 = out.filter((o) => /^[0-9]$/.test(o[0])).map((o) => o[1]);
+  out.length = 0; gpsBarra(ctx, 779, { pos: '', lap: '', kmh: 188, fase: 'carrera' }, true); const c2 = out.filter((o) => /^[0-9]$/.test(o[0])).map((o) => o[1]);
+  assert.deepEqual(c1, c2.slice(0, 2), 'cifras de ancho fijo: las unidades y decenas no se mueven');
+  // S3: en la práctica la pantallita no repite «PRÁCTICA» (ya está arriba)
+  assert.match(ui, /else if \(fase === 'practica'\) S\.pant = me1 && me1\.best \? \[`P\$\{me1\.pos\}`, me1\.gap \? `\+\$\{\(me1\.gap \/ 1000\)\.toFixed\(3\)\}` : 'MEJOR'\] : \['—', 'EN PISTA'\];/);
+  // al cruzar la meta: «Meta» con su propia distancia, sin esperar al servidor ni repetir «ÚLTIMA VUELTA»
+  assert.match(ui, /const cruzo = !!\(window\.__gps && fase === 'carrera' && myd >= M\);/);
+  assert.match(ui, /const lapT = !run1\(\) \? '' : S\.fin \|\| cruzo \? '🏁 Meta' :/);
+});
+
+// ---- abogado (A1 a A4): una carrera de verdad del motor de /gps, con el reloj de la prueba (sin servidor ni esperas) ----
+const carreraSim = (fn) => {
+  const realNow = Date.now; let T = 1.8e12; Date.now = () => T;
+  try {
+    const routes = {}; const app = { get: (p, ...h) => { routes[`GET ${p}`] = h[h.length - 1]; }, post: (p, ...h) => { routes[`POST ${p}`] = h[h.length - 1]; }, use: () => {} };
+    const db = { sessions: {}, stage: 'carrera', sim: null, carrera: null }; const players = { a: { name: 'ANA' }, b: { name: 'BETO' }, c: { name: 'CATA' } };
+    require('../../gps/carrera.js')({ unaCarrera: true, app, db, save: () => {}, requireAdmin: (q, r, n) => n(), fail: (res, c, m) => res.json({ err: m, c }), setStage: () => {}, festejo: () => {}, momento: () => {}, sidOf: () => 'S', placeOf: () => '', onlineOf: () => Object.keys(players), findPlayer: (s, t) => players[t] || null, playersOf: () => players, venue: () => 'kennedy', push: () => {}, notify: () => {} });
+    const call = (k, body) => { let out; routes[k]({ body, query: {}, get: () => '' }, { json: (x) => { out = x; return x; }, status() { return this; }, writeHead() {}, end(t) { out = JSON.parse(t); } }); return out; };
+    const host = (action, extra) => call('POST /api/carrera/host', { action, ...(extra || {}) });
+    host('new'); host('cfg', { cfg: { modo: 'gp' } }); host('riders'); const s = db.carrera; for (const r of s.riders) host('confirm', { horse: r.horse }); host('open'); host('go', { forzar: true });
+    const H = (t) => s.riders.find((r) => r.token === t).horse;
+    const drive = (tok, th, lat) => call('POST /api/carrera/drive', { sid: 'S', token: tok, sen: 1, th, br: 0, lat, paso: 'listo' });
+    const pub = () => call('GET /api/carrera', {});
+    try { return fn({ s, H, drive, pub, paso: (ms) => { T += ms; }, ahora: () => T }); } finally { host('new'); }
+  } finally { Date.now = realNow; }
+};
+
+test('/gps ronda 5 (abogado, A1 a A3): la hora del cruce es su paso por la meta; gana el que cruzó primero; la 3.ª vuelta cuenta', () => {
+  carreraSim(({ s, H, drive, pub, paso }) => {
+    // B (lento, 0,3 de acelerador) va adelante en la última vuelta; A (a fondo) lo alcanza justo en la meta
+    let thB = 1; let puesto = false;
+    for (let k = 0; k < 2000 && s.phase === 'race'; k++) {
+      paso(100); drive('a', 1, -0.25); drive('b', thB, 0.25); drive('c', 0.6, 0.75);
+      if (!puesto) { const st = pub(); const ha = st.horses.find((h) => h.horse === H('a')); const hb = st.horses.find((h) => h.horse === H('b')); if (ha.d >= 690) { puesto = true; s.run.dist.b += ha.d + 5 - hb.d; thB = 0.3; } }
+    }
+    const run = s.run; const ta = run.reach[H('a')]; const tb = run.reach[H('b')]; const lzA = run.tm[H('a')].lz[30]; const lzB = run.tm[H('b')].lz[30];
+    assert.equal(ta, Math.round(lzA * 1000) / 1000, 'la hora del cruce de A es su paso por la meta'); assert.equal(tb, Math.round(lzB * 1000) / 1000);
+    assert.ok(tb - ta > 60 && tb - ta < 200, `A cruzó ${(tb - ta).toFixed(0)} ms antes`);
+    const ord = s.results[0].order; assert.equal(ord[0].horse, H('a'), 'gana el que cruzó primero'); assert.equal(ord[1].horse, H('b'));
+    assert.equal(ord[1].t - ord[0].t, Math.round(tb - run.start) - Math.round(ta - run.start), 'la diferencia real, no +0.001');
+    for (const t of ['a', 'b']) { const tm = run.tm[H(t)]; assert.equal(tm.laps, 3, 'las 3 vueltas anotadas'); assert.equal(tm.last, tm.lz[30] - tm.lz[20], '«last» es la 3.ª vuelta'); assert.ok(tm.best <= tm.last); }
+  });
+});
+
+test('/gps ronda 5 (abogado A4, simracing S1): tras la bandera el auto sigue rodando parejo, con velocidad y hacia su carril', () => {
+  carreraSim(({ s, H, drive, pub, paso }) => {
+    let k = 0; while (k++ < 2000 && s.run.reach[H('a')] == null) { paso(100); drive('a', 1, -0.25); drive('b', 0.6, 0.25); drive('c', 0.5, 0.75); }
+    assert.ok(s.run.reach[H('a')] != null && s.phase === 'race', 'A cruzó y los demás siguen');
+    const v = []; const d = []; const lat = [];
+    for (let i = 0; i < 10; i++) { paso(100); drive('b', 0.6, 0.25); drive('c', 0.5, 0.75); paso(100); drive('b', 0.6, 0.25); drive('c', 0.5, 0.75); paso(100); drive('b', 0.6, 0.25); drive('c', 0.5, 0.75); const h = pub().horses.find((x) => x.horse === H('a')); v.push(h.v); d.push(h.d); lat.push(h.lat); }
+    assert.ok(v.every((x) => x > 4), `nunca 0 km/h mientras rueda (${v.slice(0, 5)})`);
+    assert.ok(d.every((x, i) => i === 0 || x > d[i - 1]) && d[0] > 750, `pasa la meta y avanza (${d.slice(0, 6)})`);
+    for (let i = 1; i < d.length; i++) assert.ok(Math.abs((d[i] - d[i - 1]) / 0.3 - (v[i] + v[i - 1]) / 2) < 1.2, 'parejo: lo que avanza es su velocidad');
+    assert.ok(v[0] > 14 && v[9] < v[5] && v[9] > 16 * 0.38, `baja en rampa (${v[0]} → ${v[5]} → ${v[9]})`);
+    assert.ok([0, 1, 2, 3].map(F.gpCarrilLat).includes(lat[9]), `al final, en un carril (${lat[9]})`);
+  });
+});
+
+test('/gps ronda 5 (abogado A4 y A5): el tablero no corta en la meta al que llegó; la diferencia propia con el líder', () => {
+  assert.match(ui, /est = Math\.min\(s\.sd >= M \? \(window\.__gps \? Infinity : M\)/);
+  assert.match(ui, /s\.p = window\.__gps \? np0 : Math\.min\(M, np0\);/);
+  assert.match(ui, /const Mx = window\.__gps \? Infinity : M;/);
+  assert.match(srv, /const own = b\.gap != null && \(i === 1 \|\| a\.gap == null \|\| b\.gap > a\.gap\) && b\.gap > 0 \? b\.gap : null;/);
+});
+
+test('/gps ronda 5 (diseñador 1-3, 7-11; videojuegos V4): parrilla, cuenta, tarjetas y aviso del GC, podio del tablero', () => {
+  // 1: la parrilla con la transmisión y la torre (no la lista vieja); la pole dentro de la torre
+  assert.match(ui, /const e3 = estOk\(\) && \(st\.phase === 'race' \|\| gpsParr\(st\)\);/);
+  assert.match(ui, /if \(window\.__gps && document\.querySelector\('#cr\.gp3dtv'\)\) return '';/, 'sin la tarjeta de la pole encima de la transmisión');
+  // 2 y V4: cada auto sobre su casilla, la pole sin tocar la meta; las casillas debajo de los autos
+  assert.match(ui, /const grid0 = gpsEnGrid\(h, racing\); if \(grid0\) \{ f = gpsGridF\(h, M, V\);/);
+  // 7: la toma de la parrilla y la cuenta, con los 5 autos abajo y el semáforo arriba sin velo
+  assert.match(ui, /parr: !!window\.__gps && !racing && \(st\.phase === 'race' \|\| gpsParr\(st\)\)/);
+  assert.match(g3, /else if \(op\.parr && !\(camFija && camFija\.pos\) && used\) \{ parrilla\(used\); n = 'parrilla'; \}/);
+  assert.match(g3, /ecam\.setViewOffset\(CW, CH, 0, -CH \* P0\.bajo, CW, CH\);/, 'los autos en el tercio de abajo');
+  assert.match(css, /#cr\.gps-comp \.cr-count\.luces \{ align-items: flex-start;/); assert.match(css, /#cr\.gps-comp \.cr-count\.luces\.on \{ background: none; \}/);
+  // 8, 9, 11: la diferencia grande, el aviso en una línea, milésimas en la práctica
+  assert.match(css, /#crg \.cr-rc\.gp \.cr-rc-top \.cr-lapc \{ font-size: 2\.2vh;/);
+  assert.match(css, /#crg \.cr-in > \.crg-top \.crg-say \{ white-space: nowrap; overflow: hidden; \}/);
+  assert.match(ui, /data-fit\$\{window\.__gps \? '' : ' data-lines="2"'\}/);
+  assert.match(ui, /const m1 = window\.__gps \? gpMs : gpMs1;/);
+  // 10: la tarjeta de la parrilla con el diseño de la carrera
+  const gp = ui.match(/\n {2}const gpsParrGap = \(st, h\) => \{[^\n]+/)[0];
+  const f = new Function(`${gp}; return gpsParrGap;`)();
+  const st = { gp: { clas: { order: [3, 1, 0], t: { 3: 15719, 1: 16420, 0: 0 } } } };
+  assert.equal(f(st, { horse: 3 }), 'Pole'); assert.equal(f(st, { horse: 1 }), '+0.701'); assert.equal(f(st, { horse: 0 }), '—');
+  assert.match(ui, /const pp = !!\(window\.__gps && lastModo === 'gp' && lar\); const runL = run \|\| pp;/);
+  // 3: el podio del tablero con 4.º y 5.º de lado a lado y el QR donde está en las otras etapas
+  assert.match(css, /body\.gps-podon #cr \.gpr\.gps-pod ol \{ width: 75vw;/);
+  assert.match(css, /body\.gps-podon #cr \.cr-ft \.cr-qr\.gps-qrt \{ position: fixed; left: 73\.4vw; top: 43\.6vh; width: 19\.5vh;/);
+});
+
+test('/gps ronda 5 (A4, diseñador 10): el que cruzó no se vuelve a dibujar en la meta; la pole chica del GC sin tocar las tarjetas', () => {
+  assert.match(ui, /f = f >= V && !window\.__gps \? 0 : f - Math\.floor\(f\);/);
+  assert.match(css, /#crg \.cr-in > \.gp-pole \{ top: 41\.5%; animation-name: gpPoleGc5; \}/);
 });

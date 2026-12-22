@@ -228,7 +228,7 @@ test('/gps ronda 4 (A1): la copia trae claude/gp-glb hasta 47d9b49 (buzo limpio,
 });
 
 test('/gps ronda 4 (D19): en la carrera, la pantallita del volante dice el lugar de la torre', () => {
-  assert.match(ui, /else S\.pant = S\.fin \? \[`P\$\{place\}`, S\.fin\.meta === false \? 'NO TERMINÓ' : 'META'\] : \[`P\$\{me1 && me1\.pos \? me1\.pos : place\}`, `V \$\{lap\}\/\$\{V\}`\];/); // (ronda 5: al cruzar, «META»)
+  assert.match(ui, /else S\.pant = S\.fin \? \[`P\$\{place\}`, S\.fin\.meta === false \? 'NO TERMINÓ' : 'META'\] : cruzo \? \[`P\$\{me1 && me1\.pos \? me1\.pos : place\}`, 'META'\] : \[`P\$\{me1 && me1\.pos \? me1\.pos : place\}`, `V \$\{lap\}\/\$\{V\}`\];/); // (ronda 5: al cruzar, «META»)
 });
 
 test('/gps ronda 4 (D22): sin cruzar la meta dice «Quedaste N.º · No terminó» (no «Llegaste»)', () => {
@@ -434,4 +434,15 @@ test('/gps ronda 4b: la cabina de claude/gp-glb 922a200 (7k): los antebrazos de 
   assert.equal(Math.max.apply(null, perfil.map((q) => q[0])), ancho, 'lo más ancho del perfil es MANO.codoAncho (la prueba de la tina lo usa)');
   assert.ok(perfil[perfil.length - 1][0] < 0.65 * perfil[0][0], 'mucho más angosto en la muñeca que en el codo');
   assert.ok(perfil.every((q, i) => i === 0 || q[1] > perfil[i - 1][1]), 'el perfil, del codo a la muñeca');
+});
+
+test('/gps ronda 5 (sistemas, Y1): «gps-podon» va después de toda la cadena if / else if del resultado (no la corta)', () => {
+  const i = ui.indexOf("      let over = '';\n      if (st.rstep && st.last && (st.phase === 'result' || st.reveal === 'podio')) over = gpResHTML(st);");
+  assert.ok(i > 0, 'el comienzo de la cadena');
+  const j = ui.indexOf('      const alive = st.horses.filter((h) => !h.out);', i); assert.ok(j > i);
+  const cadena = ui.slice(i, j);
+  const lin = cadena.split('\n'); const t = lin.findIndex((l) => /classList\.toggle\('gps-podon'/.test(l));
+  assert.equal(t, lin.length - 2, 'la línea justo antes de «const alive»');
+  assert.match(lin[2], /^ {6}else if \(st\.phase === 'result' && st\.last\) \{/, 'el else if sigue pegado a su if');
+  assert.equal((cadena.match(/gps-podon/g) || []).length, 1);
 });

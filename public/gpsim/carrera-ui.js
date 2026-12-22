@@ -867,7 +867,7 @@
       const lapOf = {}; const posTab = {}; ((st.gp && st.gp.tab) || []).forEach((x) => { lapOf[x.h] = x.lap; posTab[x.h] = x.pos; }); /* (posTab: el lugar de la torre, el mismo en la pantallita del volante a bordo) */ // la vuelta de cada auto (la cabina a bordo la muestra: «V 2/3»)
       const list = drawn.map((d) => ({ horse: d.h.horse, f: d.f + (racing && lapOf[d.h.horse] ? Math.max(0, Math.min(laps(), lapOf[d.h.horse]) - 1) : 0), lat: (d.lane - 2) / 2.5, pos: null, rank: posTab[d.h.horse] || 0, lead: d.h.horse === leadH, yaw: (cars[d.h.horse] && cars[d.h.horse].yaw) || 0, lvl: st.phase === 'race' ? (d.h.batOn ? 1 : Math.max(0, Math.min(1, (d.h.bat || 0) / 100))) : 0.15 })); // lat: el lado en la pista (-1 adentro, 1 afuera)
       if (est.eng.setLocal) est.eng.setLocal(gpLocal());
-      try { est.eng.estadio(list, st.horses, snow(), P, pista, 0, { racing, fiesta: (st.phase === 'result' || st.phase === 'done') && !!st.last, bajo: 0, vueltas: laps() }); } catch (e) { tvOff(`error: ${e.message}`); }
+      try { est.eng.estadio(list, st.horses, snow(), P, pista, 0, { racing, fiesta: (st.phase === 'result' || st.phase === 'done') && !!st.last, bajo: 0, vueltas: laps(), parr: !!window.__gps && !racing && (st.phase === 'race' || gpsParr(st)) }); } catch (e) { tvOff(`error: ${e.message}`); }
     };
     const size = () => {
       const r = bg.getBoundingClientRect(); if (!r.width || !r.height) return; // el lienzo (en el GC del Grand Prix, la mini pista del tercio de abajo)
@@ -921,11 +921,11 @@
         }
         let est; let vel;
         // sin noticias, sigue a su velocidad solo 1 s y nunca se dibuja cruzando la meta antes de que el servidor diga que llegó (consejo, 20 dic: la carrera 2 de Cote)
-        if (run && s.st) { est = Math.min(s.sd >= M ? M : Math.max(s.sd, M - 0.5), s.sd + s.sv * Math.min(g.gp ? 0.6 : 1, Math.max(0, (now - s.st) / 1000))); vel = s.sv; } else { est = goal[hk]; vel = 0; } // Grand Prix: llegan 4 por segundo, sigue a su velocidad solo 0,6 s (sin pasarse de lo que de verdad avanzó)
+        if (run && s.st) { est = Math.min(s.sd >= M ? (window.__gps ? Infinity : M) /* /gps ronda 5 (A4): el que llegó sigue rodando */ : Math.max(s.sd, M - 0.5), s.sd + s.sv * Math.min(g.gp ? 0.6 : 1, Math.max(0, (now - s.st) / 1000))); vel = s.sv; } else { est = goal[hk]; vel = 0; } // Grand Prix: llegan 4 por segundo, sigue a su velocidad solo 0,6 s (sin pasarse de lo que de verdad avanzó)
         const err = est - s.p;
         // Nunca hacia atrás (Cote, 21 dic: «en ningún momento los autos van a andar para atrás»): si el servidor lo corrige hacia
         // atrás, se queda donde iba hasta que la lectura lo alcance; solo salta hacia adelante (más de media vuelta: se reconectó)
-        if (g.gp && run) { const np0 = Math.abs(err) > (M / laps()) * 0.5 ? (err > 0 ? est : s.p) : Math.max(s.p, s.p + err * Math.min(1, dt * 8)); if (np0 !== s.p) moving = true; s.u = vel; s.p = Math.min(M, np0); continue; } // Grand Prix: donde va de verdad (lo que manda el servidor, con su velocidad de ahora), sin adelantarse ni quedarse atrás
+        if (g.gp && run) { const np0 = Math.abs(err) > (M / laps()) * 0.5 ? (err > 0 ? est : s.p) : Math.max(s.p, s.p + err * Math.min(1, dt * 8)); if (np0 !== s.p) moving = true; s.u = vel; s.p = window.__gps ? np0 : Math.min(M, np0); continue; } // Grand Prix: donde va de verdad (lo que manda el servidor, con su velocidad de ahora), sin adelantarse ni quedarse atrás
         if (Math.abs(err) > (M / laps()) * 0.5 && (err > 0 || !run)) { s.p = est; s.u = vel; moving = true; continue; } // más de media vuelta (se reconectó): salta, pero corriendo nunca hacia atrás (Cote, 19 dic)
         // la velocidad que se ve: la del servidor más una corrección suave de la diferencia; nunca hacia atrás, y corriendo,
         // entre la mitad y 1,5 veces su velocidad real (Code 0, 13 dic: pasaban de casi quietos a 3,5 veces la velocidad)
@@ -966,7 +966,7 @@
       const { h, s } = a; let dp = s.p + (s.gpo || 0);
       if (racing && s.gvd != null && dp < s.gvd && s.gvd - dp < (M / V) * 0.5) dp = s.gvd; // nunca hacia atrás (Cote, 21 dic): ni al quedar detrás de otro
       s.gvd = racing ? dp : null;
-      let f = (dp / M) * V; f = f >= V ? 0 : f - Math.floor(f);
+      let f = (dp / M) * V; f = f >= V && !window.__gps ? 0 : f - Math.floor(f); // (/gps ronda 5, A4: el que llegó sigue más allá de la meta, no vuelve a dibujarse en ella)
       const grid0 = gpsEnGrid(h, racing); if (grid0) { f = gpsGridF(h, M, V); s.gl = h.grid.lat != null ? h.grid.lat : s.gl; } // (/gps: sobre su cuadro)
       const want = racing && s.glat != null ? s.glat : h.grid && h.grid.lat != null ? h.grid.lat : -0.75 + 0.5 * (h.horse % 4); // fuera de la carrera, en su fila de la grilla
       const before = s.gl == null ? want : s.gl; s.gl = before + (want - before) * Math.min(1, dt * 6); // suave entre una lectura y otra (4 por segundo)
@@ -1259,9 +1259,9 @@
           const t = next.now || snow(); const M = next.meta || 400;
           for (const h of next.horses) {
             if (h.out) continue;
-            const s = cars[h.horse] || (cars[h.horse] = { p: Math.min(M, h.d), u: 0 });
+            const Mx = window.__gps ? Infinity : M; const s = cars[h.horse] || (cars[h.horse] = { p: Math.min(Mx, h.d), u: 0 }); // (/gps ronda 5, A4: sin cortar en la meta)
             // dónde va y a qué velocidad, a la hora del servidor (la velocidad, suavizada: los toques llegan a tirones)
-            s.sd = Math.min(M, h.d); s.sv = s.sv == null || gpOf(next) ? h.v || 0 : s.sv + ((h.v || 0) - s.sv) * 0.35; s.st = t; // Grand Prix: la velocidad tal cual (la calcula el servidor, ya viene pareja): al frenar, el auto de arriba frena al mismo tiempo
+            s.sd = Math.min(Mx, h.d); s.sv = s.sv == null || gpOf(next) ? h.v || 0 : s.sv + ((h.v || 0) - s.sv) * 0.35; s.st = t; // Grand Prix: la velocidad tal cual (la calcula el servidor, ya viene pareja): al frenar, el auto de arriba frena al mismo tiempo
             if (h.lat != null) s.glat = h.lat; // Grand Prix: dónde va de lado, lo que manda el celular del piloto
           }
         }
@@ -1280,6 +1280,7 @@
     const x0 = g.mx + g.T; const y0 = g.my + g.T; const x1 = g.W - g.mx - g.T; const y1 = g.H - g.my - g.T;
     for (const q of document.querySelectorAll('.cr-qr')) {
       if (!q.offsetWidth) continue;
+      if (window.__gps && getComputedStyle(q).position === 'fixed') { if (q.style.left) q.style.left = ''; continue; } // /gps ronda 5 (diseñador 3): el QR fijo (podio, bloque de la transmisión) ya tiene su lugar
       const abs = getComputedStyle(q).position === 'absolute'; const prop = abs ? 'marginLeft' : 'left';
       const old = parseFloat(q.style[prop]) || 0; const r = q.getBoundingClientRect();
       const L = r.left - br.left - old; const R2 = r.right - br.left - old; const T = r.top - br.top; const B = r.bottom - br.top;
@@ -1431,6 +1432,7 @@
   // va cargando y, llena, «⚡ 100 %»; en El Gran Premio, la potencia del público (+X %)
   const potTxt = (h) => (lastModo === 'gp' ? (h.batOn ? '⚡ 100 %' : `${h.bat || 0} %`) : `+${h.barra} %`);
   const potPct = (h) => (lastModo === 'gp' ? (h.batOn ? 100 : h.bat || 0) : (h.barra / 25) * 100);
+  const gpsParrGap = (st, h) => { const c = st.gp && st.gp.clas; const o = c && c.order; if (!o || !o.length) return ''; if (o[0] === h.horse) return 'Pole'; const t0 = c.t && c.t[o[0]]; const t1 = c.t && c.t[h.horse]; return t0 && t1 ? `+${((t1 - t0) / 1000).toFixed(3)}` : '—'; };
   const cardHTML = (st, h, rk, small) => {
     const run = st.phase === 'race';
     const won = (st.phase === 'result' || st.phase === 'done') && st.last && st.last.winner === h.horse;
@@ -1439,8 +1441,11 @@
     const lar = st.phase === 'bets' && !h.out && h.lar && !(st.clas && !st.clas.done) && gridYa(st); // en la clasificación, todavía no se sabe // Cote, 13 dic: desde la 2.ª carrera largan en el orden en que llegaron
     const tag = h.out ? '<i class="cr-tag out">Fuera</i>' : pre ? `<i class="cr-tag adv">Parte ${String(st.cfg.ventajaSeg).replace('.', ',')} s antes</i>` : lar ? `<i class="cr-tag ${h.lar === 1 ? 'adv' : 'lar'}">Larga ${h.lar}.º${h.grid && !window.__gps /* /gps: «Larga N.º» entero en la tarjeta */ ? ` · por ${h.grid.fila === 'afuera' ? 'fuera' : 'dentro'}` : ''}</i>` : '';
     const cq = st.phase === 'bets' && !h.out && st.clas ? st.clas : null; // Grand Prix: la clasificación, la batería de cada equipo llenándose (Code 0, 20 dic)
+    // /gps ronda 5 (diseñador 10): en la parrilla, la tarjeta del GC con el mismo diseño y alto que en la carrera (lugar de
+    // largada arriba a la derecha y la diferencia de la clasificación donde va la de la carrera)
+    const pp = !!(window.__gps && lastModo === 'gp' && lar); const runL = run || pp;
     let body = '';
-    if (run && !h.out) {
+    if (runL && !h.out) {
       body = `<div class="cr-tps"><b data-tps="${h.horse}">${spdOf(h)}</b><small>${lastModo === 'gp' ? 'km/h' : 'toques<br>por seg.'}</small></div>
         <span class="cr-meter"><i data-tpsbar="${h.horse}" style="width:${Math.min(100, spdPct(h))}%"></i></span>
         <p class="cr-apoyo" data-sup="${h.horse}">${apoyaHTML(h.sup)}</p><div class="cr-barra"><small>${lastModo === 'gp' ? 'Batería del público' : 'Potencia del público'}</small><b data-barra="${h.horse}">${potTxt(h)}</b></div>
@@ -1448,8 +1453,8 @@
     } else if (cq) { const cp = cq.done ? cq.order.indexOf(h.horse) + 1 : 0; body = `<div class="cr-barra"><small>${cp ? `Clasificación · larga ${cp}.º` : 'Clasificación · toques'}</small><b data-cqb="${h.horse}">${nf(cqN(cq, h.horse))}</b></div><span class="cr-meter gold"><i data-cqbar="${h.horse}" style="width:${cqPct(cq, h.horse)}%"></i></span>`; }
     else if ((st.phase === 'bets' || st.phase === 'lobby') && !h.out) body = `<p class="cr-pool"><span>lo apoyan</span><b>${nf(h.nb)}</b></p>`; // Cote: «Piloto N°1 · lo apoyan 35» (desde el 13 dic, los equipos los reparte la Sala apenas hay pilotos)
     else if (rk && !h.out && (st.phase === 'result' || st.phase === 'done')) { const o = st.last && st.last.order[rk - 1]; body = `<p class="cr-pool"><b>${won ? '¡Ganó!' : `${rk}.º lugar`}</b>${o && o.pts ? `<span>+${nf(o.pts)} puntos</span>` : ''}</p>`; }
-    return `<div class="cr-rc${lastModo === 'gp' ? ' gp' : ''}${run && !h.out ? ' stv' : ''} ${h.out ? 'out' : ''} ${last ? 'last' : ''} ${won ? 'won' : ''} ${h.turbo ? 'turbo' : ''}" style="--c:${h.color}" data-card="${h.horse}">
-      <div class="cr-rc-top"><b>${esc(h.hname)}</b>${!h.out && run ? `<i class="cr-lapc" data-lapc="${h.horse}">${carLap(st, h)}</i>` : ''}${!h.out && run && (rk || gpPrev(st)) ? `<i class="cr-pos" data-pos="${h.horse}">${rk ? `${rk}.º` : ''}</i>` : ''}${tag}</div>
+    return `<div class="cr-rc${lastModo === 'gp' ? ' gp' : ''}${runL && !h.out ? ' stv' : ''} ${h.out ? 'out' : ''} ${last ? 'last' : ''} ${won ? 'won' : ''} ${h.turbo ? 'turbo' : ''}" style="--c:${h.color}" data-card="${h.horse}">
+      <div class="cr-rc-top"><b>${esc(h.hname)}</b>${pp ? `<i class="cr-lapc">${gpsParrGap(st, h)}</i><i class="cr-pos">${h.lar}.º</i>` : ''}${!h.out && run ? `<i class="cr-lapc" data-lapc="${h.horse}">${carLap(st, h)}</i>` : ''}${!h.out && run && (rk || gpPrev(st)) ? `<i class="cr-pos" data-pos="${h.horse}">${rk ? `${rk}.º` : ''}</i>` : ''}${pp ? '' : tag}</div>
       <p class="cr-rc-name">${esc(h.name)}${small ? '' : window.placeTag(h.place, 'cr-place')}</p>${body}${run && !h.out ? `<em class="cr-star ${h.starBy ? 'on' : ''}" data-star="${h.horse}">${h.starBy ? `<small>⭐ Estrella por</small><b>${esc(h.starBy)}</b>` : ''}</em>` : ''}</div>`;
   };
   // Durante la carrera, solo se cambian los números y las barritas (sin rearmar las tarjetas)
@@ -2377,10 +2382,10 @@
         ${st.horses.length && st.phase !== 'done' ? `<p class="cr-pot"><span><b data-pot>${nf(peopleOf(st))}</b> apoyando</span></p>` : ''}${left != null ? `<p class="cr-clock" data-crclock>${mmss(left)}</p>` : ''}${lobby ? qrBox() : ''}</div>`; // en la lámina, el QR arriba a la derecha (Cote, 13 dic)
       let over = '';
       if (st.rstep && st.last && (st.phase === 'result' || st.reveal === 'podio')) over = gpResHTML(st); // Grand Prix: fijo hasta el paso del animador
-      if (window.__gps) document.body.classList.toggle('gps-podon', /gps-pod/.test(over || '')); // /gps (consejo, 22 dic): en el podio, el título alineado con su línea
       else if (st.phase === 'result' && st.last) { // solo quién gana y quién queda fuera, grande (Cote, 19 dic: «La gente está de lejos. O sea, no, eso no lo va a leer nadie»; antes, en letra chica, los puntos de cada público y los 5 primeros)
         const w = st.last.order[0]; const xo = st.last.out != null && !st.last.final ? st.last.order.find((o) => o.horse === st.last.out) : null;
         over = `<div class="cr-res cr-res2${xo ? '' : ' uno'}"><div class="cr-card win" style="--c:${w.color}"><small>Gana</small><b>${esc(w.hname)}</b><span>${esc(w.name)}</span></div>${xo ? `<div class="cr-card fuera" style="--c:${xo.color}"><small>Queda fuera</small><b>${esc(xo.hname)}</b><span>${esc(xo.name)}</span></div>` : ''}</div>`; } else if (st.phase === 'done' && st.champion) over = towerOn(st) ? '<div class="cr-twsp"></div>' : doneHTML(st, false); // la final del público corriendo: la torre a la izquierda y el centro libre
+      if (window.__gps) document.body.classList.toggle('gps-podon', /gps-pod/.test(over || '')); // /gps (consejo, 22 dic): en el podio, el título alineado con su línea (ronda 5, sistemas Y1: después de toda la cadena if / else if)
       const alive = st.horses.filter((h) => !h.out); // el eliminado ya no sale (Cote: «hay que quitar al jugador que ya no está»)
       const cards = alive.length && !over && !lobby ? `<div class="cr-riders n${alive.length}">${alive.map((h) => cardHTML(st, h, rk[h.horse], false)).join('')}</div>` : '';
       const how = lobby ? lamina() : ''; // en la presentación va sola, sin las tarjetas debajo: así se lee de lejos (consejo, 20 dic: con las tarjetas quedaba en unos 5 px)
@@ -2497,7 +2502,7 @@
       else if (st.phase === 'lobby' && !st.horses.length) banner = '<div class="crg-ban"><small>Prepárate</small><b>Escanea el QR: elige a qué piloto apoyas y suma puntos</b><span>5 pilotos · gana el primero que llega a la meta · el último queda fuera</span></div>';
       const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
       const top = `<div class="crg-top"><div class="crg-tag"><b>${nm()}${gpTit()}</b><small>${gpPrev(st) ? '' : `${st.race ? esc(raceName(st)) : 'Nuevo juego'}${st.phase === 'race' ? ' · ' : ''}`}${st.phase === 'race' ? `<span data-lap>${esc(lapTxt(st))}</span>` : ''}</small></div>
-        <p class="crg-say" data-say data-fit data-lines="2" data-t="${esc(sayOf(st))}">${sayHTML(st, sayOf(st))}</p>${st.horses.length && st.phase !== 'done' ? `<p class="crg-pot"><b data-pot>${nf(peopleOf(st))}</b> apoyando${left != null ? ` · <span data-crclock>${mmss(left)}</span>` : ''}</p>` : ''}</div>`;
+        <p class="crg-say" data-say data-fit${window.__gps ? '' : ' data-lines="2"'} data-t="${esc(sayOf(st))}">${sayHTML(st, sayOf(st))}</p>${st.horses.length && st.phase !== 'done' ? `<p class="crg-pot"><b data-pot>${nf(peopleOf(st))}</b> apoyando${left != null ? ` · <span data-crclock>${mmss(left)}</span>` : ''}</p>` : ''}</div>`;
       const alive = st.horses.filter((h) => !h.out); // el eliminado ya no sale
       const cards = alive.length && st.phase !== 'done' ? `<div class="cr-riders n${alive.length}">${alive.map((h) => cardHTML(st, h, rk[h.horse], true)).join('')}</div>` : '';
       const gpS = lastModo === 'gp' && (st.phase === 'lobby' || st.phase === 'bets') && !(window.__gps && st.horses.length); // /gps (consejo, 22 dic): la parrilla con el mismo título y las mismas tarjetas que la carrera // escenas 1 y 2 del GC aprobado; con la pista, dentro del cuadro de la cámara (Code 0, 20 dic: las tarjetas se salían sobre la pista)
@@ -3100,12 +3105,14 @@
   // los pedales a los lados del volante (consejo, 22 dic: la barra del freno y el acelerador no tapan el volante ni su pantallita)
   const gpPedX = (W) => (window.__gps ? { bw: 110, bl: Math.round(W * 0.37) - 110, br: Math.round(W * 0.63) } : { bw: 120, bl: W / 2 - 124, br: W / 2 + 4 });
   const gpsBarra = (x, W, txt, d3) => {
-    const left = d3 ? '' : txt.pos; const right = d3 && txt.fase === 'carrera' && !/Meta|ÚLTIMA/.test(txt.lap) ? '' : txt.lap; const mid = `${txt.kmh} km/h`;
+    // ronda 5 (diseñador, punto 12): el km/h siempre en el mismo lugar, con cifras de ancho fijo (se mide con «888 km/h»)
+    const left = d3 ? '' : txt.pos; const right = d3 && txt.fase === 'carrera' && !/Meta|ÚLTIMA/.test(txt.lap) ? '' : txt.lap; const mid = '888 km/h';
     const P = 14; const G = 22; let f = 26; let wl = 0; let wr = 0; let wm = 0;
     for (; f >= 12; f -= 1) { x.font = `900 ${f}px Manrope, Arial, sans-serif`; wl = left ? x.measureText(left).width : 0; wr = right ? x.measureText(right).width : 0; wm = x.measureText(mid).width; if (P + wl + (wl ? G : 0) + wm + (wr ? G : 0) + wr + P <= W) break; }
     const a = P + wl + (wl ? G : 0); const b = W - P - wr - (wr ? G : 0); let cx = W / 2; if (cx - wm / 2 < a) cx = a + wm / 2; if (cx + wm / 2 > b) cx = b - wm / 2;
-    x.textAlign = 'left'; if (left) x.fillText(left, P, 23); x.textAlign = 'right'; if (right) x.fillText(right, W - P, 23); x.textAlign = 'center'; x.fillText(mid, cx, 23);
-    return { f, a, b, cx, wm, wl, wr };
+    x.textAlign = 'left'; if (left) x.fillText(left, P, 23); x.textAlign = 'right'; if (right) x.fillText(right, W - P, 23); const dw = x.measureText('8').width; const n0 = cx - wm / 2 + 3 * dw; const ds = String(txt.kmh == null ? '' : txt.kmh).slice(-3);
+    x.textAlign = 'center'; for (let k = 0; k < ds.length; k++) x.fillText(ds[ds.length - 1 - k], n0 - (k + 0.5) * dw, 23); x.textAlign = 'left'; x.fillText(' km/h', n0, 23);
+    return { f, a, b, cx, wm, wl, wr, n0, dw };
   };
   window.__gpsBarra = gpsBarra; // (para la prueba: que no se monten)
   // La vista del piloto en el video: la pista, y encima el lugar, la velocidad, la vuelta, la cuenta y el freno
@@ -3621,14 +3628,15 @@
       const place = S.fin ? S.fin.pl : S.spos && now - S.sposAt < 1500 ? S.spos : 1 + others.filter((o) => o.d > myd).length; const nA = S.fin && S.fin.of ? S.fin.of : S.sof || 1 + others.length;
       const lap = Math.max(1, Math.min(V, Math.floor((myd / M) * V) + 1)); // la grilla queda antes de la meta: ahí todavía es la vuelta 1
       const fase = (pst && pst.gp && pst.gp.fase) || 'carrera'; // Grand Prix sin tap: práctica, vuelta lanzada o carrera
-      if (go && fase === 'carrera' && V > 1 && lap === V && !S.ultima) { S.ultima = 1; gpAviso(bt, '🏁 ¡ÚLTIMA VUELTA!', 'turbo'); }
-      const lapT = !run1() ? '' : S.fin ? '🏁 Meta' : fase === 'practica' ? (S.tm && S.tm.best ? `Práctica · mejor ${gpMs(S.tm.best)}` : `Práctica · ⏱ ${gpMs(S.tm && S.tm.cur)}`) : fase === 'clas' ? `Vuelta lanzada · ⏱ ${gpMs(S.tm && S.tm.cur)}` : V > 1 && lap === V ? 'ÚLTIMA VUELTA' : `Vuelta ${lap}/${V}`; // las 3 vueltas, y la última se dice (consejo, 21 dic)
+      if (go && fase === 'carrera' && V > 1 && lap === V && !S.ultima && !(window.__gps && myd >= M)) { S.ultima = 1; gpAviso(bt, '🏁 ¡ÚLTIMA VUELTA!', 'turbo'); }
+      const cruzo = !!(window.__gps && fase === 'carrera' && myd >= M); // (ronda 5: al cruzar la meta lo sabe al tiro, sin esperar la respuesta del servidor)
+      const lapT = !run1() ? '' : S.fin || cruzo ? '🏁 Meta' : fase === 'practica' ? (S.tm && S.tm.best ? `Práctica · mejor ${gpMs(S.tm.best)}` : `Práctica · ⏱ ${gpMs(S.tm && S.tm.cur)}`) : fase === 'clas' ? `Vuelta lanzada · ⏱ ${gpMs(S.tm && S.tm.cur)}` : V > 1 && lap === V ? 'ÚLTIMA VUELTA' : `Vuelta ${lap}/${V}`; // las 3 vueltas, y la última se dice (consejo, 21 dic)
       if (window.__gps) { // la pantallita del volante (consejo, 22 dic): en la carrera, lugar y vuelta; en la práctica y la clasificación, su lugar por tiempo y la diferencia
         const tb = S.gtab || (pst && pst.gp && pst.gp.tab) || []; const me1 = tb.find((x0) => x0.h === S.gh);
         if (!run1()) S.pant = ['—', 'LISTO']; // /gps: antes de una etapa (la configuración, «Otra carrera»), sin el lugar ni la vuelta de la carrera anterior
         else if (fase === 'clas') S.pant = me1 && me1.st === 'listo' ? [`P${me1.pos}`, me1.gap ? `+${(me1.gap / 1000).toFixed(3)}` : 'POLE'] : ['—', 'LANZADA'];
-        else if (fase === 'practica') S.pant = me1 && me1.best ? [`P${me1.pos}`, me1.gap ? `+${(me1.gap / 1000).toFixed(3)}` : 'PRÁCTICA'] : ['—', 'PRÁCTICA'];
-        else S.pant = S.fin ? [`P${place}`, S.fin.meta === false ? 'NO TERMINÓ' : 'META'] : [`P${me1 && me1.pos ? me1.pos : place}`, `V ${lap}/${V}`]; // el lugar de la torre (el mismo que la tele y los ▲/▼)
+        else if (fase === 'practica') S.pant = me1 && me1.best ? [`P${me1.pos}`, me1.gap ? `+${(me1.gap / 1000).toFixed(3)}` : 'MEJOR'] : ['—', 'EN PISTA']; // (ronda 5, S3: «Práctica» una sola vez, arriba)
+        else S.pant = S.fin ? [`P${place}`, S.fin.meta === false ? 'NO TERMINÓ' : 'META'] : cruzo ? [`P${me1 && me1.pos ? me1.pos : place}`, 'META'] : [`P${me1 && me1.pos ? me1.pos : place}`, `V ${lap}/${V}`]; // el lugar de la torre (el mismo que la tele y los ▲/▼)
       }
       const set = (sel, txt) => { const e = host.querySelector(sel); if (e && e.textContent !== txt) e.textContent = txt; };
       set('[data-gpkmh]', String(kmh)); set('[data-gppos]', `P${place}/${nA}`); set('[data-gplap]', lapT);
@@ -3753,7 +3761,7 @@
     return h.grid && gridYa(st) ? `Larga ${h.grid.pos}.º` : '';
   };
   // en el GC, la tarjeta de cada auto en la práctica y la vuelta lanzada: su tiempo (de gp.tab), no «V x/3»
-  const gpCardT = (st, h) => { const g = gpF(st); const r = gpRowOf(st, h.horse); if (!r) return ''; /* en la tarjeta del GC va solo el tiempo (la palabra «en vuelta» no cabe junto al equipo): mejor vuelta, o el reloj de la vuelta en curso */ if (g.fase === 'practica') return r.best ? gpMs(r.best) : r.cur ? gpMs1(r.cur) : '—'; if (g.fase === 'clas') return r.st === 'listo' ? gpMs(r.cur) : r.cur ? gpMs1(r.cur) : '—'; return ''; }; /* el tiempo hecho, con milésimas; la vuelta en curso, el reloj con décimas («0:00,9», nunca «0:00,899», que parecía una vuelta de menos de 1 s) */
+  const gpCardT = (st, h) => { const g = gpF(st); const r = gpRowOf(st, h.horse); if (!r) return ''; /* en la tarjeta del GC va solo el tiempo (la palabra «en vuelta» no cabe junto al equipo): mejor vuelta, o el reloj de la vuelta en curso */ const m1 = window.__gps ? gpMs : gpMs1; /* /gps ronda 5 (diseñador 11): siempre con milésimas */ if (g.fase === 'practica') return r.best ? gpMs(r.best) : r.cur ? m1(r.cur) : '—'; if (g.fase === 'clas') return r.st === 'listo' ? gpMs(r.cur) : r.cur ? m1(r.cur) : '—'; return ''; }; /* el tiempo hecho, con milésimas; la vuelta en curso, el reloj con décimas («0:00,9», nunca «0:00,899», que parecía una vuelta de menos de 1 s) */
   const gpPrev = (st) => { const f = gpF(st).fase; return f === 'practica' || f === 'clas'; };
   const gpBatOf = (st, h) => Math.round((gpF(st).bat || {})[h] || 0);
   // la franja de abajo de la tele y el GC: el desafío en juego, su resultado o el relato

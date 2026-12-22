@@ -121,6 +121,10 @@ const gpRollD = (vmax, vc, ms) => { // toques recorridos ms después de cruzar, 
   const u = t - H; const R = GP_ROLL.ramp;
   return (c * H + v1 * u + (v0 - v1) * GP_ROLL.tau * (1 - Math.exp(-u / GP_ROLL.tau)) + (c - v0) * (u < R ? u - (u * u) / (2 * R) : R / 2)) / 1000;
 };
+const gpRollV = (vmax, vc, ms) => { // la velocidad (toques/s) ms después de cruzar: la derivada de gpRollD
+  const t = Math.max(0, ms || 0); const H = GP_ROLL.hold; const v0 = vmax * GP_ROLL.v0; const v1 = vmax * GP_ROLL.v1; const c = vc > 0 ? vc : vmax;
+  if (t <= H) return c; const u = t - H; return v1 + (v0 - v1) * Math.exp(-u / GP_ROLL.tau) + (c - v0) * Math.max(0, 1 - u / GP_ROLL.ramp);
+};
 const gpRollPlan = (cars, vmax) => { // cars: [{ h, t: hora del cruce (ms), lat: su lat al cruzar }] → { h: carril de destino (lat) }
   const n = GP_M.carriles; const L = []; for (let i = 0; i < n; i++) L.push(gpCarrilLat(i)); const occ = {}; const plan = {};
   for (const c of cars.slice().sort((a, b) => a.t - b.t)) {
@@ -132,4 +136,4 @@ const gpRollPlan = (cars, vmax) => { // cars: [{ h, t: hora del cruce (ms), lat:
 };
 const gpRollLat = (lat0, T, ms) => { const k = Math.max(0, Math.min(1, (ms || 0) / GP_ROLL.hold)); return lat0 + (T - lat0) * k * k * (3 - 2 * k); };
 
-module.exports = { GP_ROLL, gpRollD, gpRollPlan, gpRollLat, GP_M, GP_AUTO, GP_M_BASE, gpMDe, gpAutoDe, gpCarrilLat, GP_LAT_MURO, GP_M_TOQUE, GP_M_LAT, gpStep, gpCurva, gpRebufo, gpTrazada, gpMuro, gpContacto, GP_BASE, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_MURO_LAT, GP_CHOQUE };
+module.exports = { GP_ROLL, gpRollD, gpRollV, gpRollPlan, gpRollLat, GP_M, GP_AUTO, GP_M_BASE, gpMDe, gpAutoDe, gpCarrilLat, GP_LAT_MURO, GP_M_TOQUE, GP_M_LAT, gpStep, gpCurva, gpRebufo, gpTrazada, gpMuro, gpContacto, GP_BASE, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_MURO_LAT, GP_CHOQUE };

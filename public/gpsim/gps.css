@@ -110,8 +110,18 @@ body.gps-podon #cr .gpr.gps-pod .gpr-pod { margin: .6vh 22vh 0 0; }
 body.gps-podon #cr .gpr.gps-pod .gpr-st .gp-pcar { height: 11vh; } body.gps-podon #cr .gpr.gps-pod .gpr-st.p1 .gp-pcar { height: 14vh; }
 body.gps-podon #cr .gpr.gps-pod .gpr-st.p1 i { height: 8vh; } body.gps-podon #cr .gpr.gps-pod .gpr-st.p2 i { height: 5.5vh; } body.gps-podon #cr .gpr.gps-pod .gpr-st.p3 i { height: 4vh; }
 body.gps-podon #cr .gpr.gps-pod .gpr-st b { margin-top: .2vh; font-size: 2.6vh; } body.gps-podon #cr .gpr.gps-pod .gpr-st .gpr-dif { margin: .2vh 0 .5vh; }
-body.gps-podon #cr .gpr.gps-pod ol { width: 100%; margin: 1vh 0 0; padding: 0; box-sizing: border-box; }
+body.gps-podon #cr .gpr.gps-pod ol { width: 75vw; max-width: none; margin: 1vh 0 0; padding: 0; box-sizing: border-box; } /* del título (x 240) al borde derecho del bloque (x 1680) */
 body.gps-podon #cr .gpr.gps-pod li { box-sizing: border-box; width: 100%; min-height: 0; margin: .5vh 0 0; padding: .4vh 1.2vh .4vh 6.4vh; }
 body.gps-podon #cr .gpr.gps-pod li .gp-rcar { right: auto; left: .6vh; height: 4.6vh; }
-body.gps-podon #cr .cr-ft .cr-qr.gps-qrt { position: fixed; left: var(--gps-qx, 73.4vw); top: var(--gps-qy, 43.5vh); width: 19.5vh; margin: 0; }
+body.gps-podon #cr .cr-ft .cr-qr.gps-qrt { position: fixed; left: 73.4vw; top: 43.6vh; width: 19.5vh; margin: 0; } /* donde está en las otras etapas (x 1409, y 471) */
 body.gps-podon #cr .cr-ft .cr-qr.gps-qrt .qr { width: 19.5vh; }
+/* ronda 5 (diseñador, punto 7): en la cuenta, el semáforo arriba de la transmisión y sin velo encima; los autos quedan a la vista abajo */
+#cr.gps-comp .cr-count.luces { align-items: flex-start; padding-top: calc(var(--gps-th) * .05); box-sizing: border-box; }
+#cr.gps-comp .cr-count.luces.on { background: none; }
+/* ronda 5 (diseñador 8 y 9): en el GC, la diferencia (o el tiempo) de cada tarjeta en letra grande, al menos como el nombre del
+   piloto; el aviso de arriba siempre en una línea (se achica para caber) */
+#crg .cr-rc.gp .cr-rc-top .cr-lapc { font-size: 2.2vh; font-weight: 800; opacity: 1; letter-spacing: 0; }
+#crg .cr-in > .crg-top .crg-say { white-space: nowrap; overflow: hidden; }
+/* /gps ronda 5 (diseñador 10): con las tarjetas de la carrera en la parrilla, la pole chica va entre el título y las tarjetas sin tocarlas */
+#crg .cr-in > .gp-pole { top: 41.5%; animation-name: gpPoleGc5; }
+@keyframes gpPoleGc5 { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.36); } 8% { opacity: 1; transform: translate(-50%, -50%) scale(.56); } 12% { transform: translate(-50%, -50%) scale(.52); } 88% { opacity: 1; transform: translate(-50%, -50%) scale(.52); } 100% { opacity: 0; visibility: hidden; transform: translate(-50%, -50%) scale(.52); } }

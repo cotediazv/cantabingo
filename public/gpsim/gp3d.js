@@ -1097,6 +1097,21 @@
       ecam.updateProjectionMatrix(); ecam.lookAt(camS.tgt);
       camS.n = n;
     }
+    // /gps ronda 5 (diseñador, punto 7): la toma de la parrilla y la cuenta: desde adelante y afuera, alta, mirando hacia atrás
+    // los autos en la grilla; los 5 entran en el tercio de abajo del cuadro y arriba queda el cielo para el semáforo
+    var PARR = { adelante: 3, afuera: 0.55, alto: 1.6, bajo: 0.16, margen: 1.35 }; // adelante y alto en largos de auto; afuera en anchos de media pista
+    function parrilla(nv) {
+      var P0 = window.GP_PARR || PARR; var L = EM.autoLargo || 13.6;
+      var cx = 0; var cy = 0; var cz = 0; var q; for (q = 0; q < nv; q++) { var e = rivals[q].g.matrix.elements; cx += e[12]; cy += e[13]; cz += e[14]; } cx /= nv; cy /= nv; cz /= nv;
+      var k = sCerca(cx, cz); var fwd = 0; for (q = 0; q < nv; q++) { var e2 = rivals[q].g.matrix.elements; fwd = Math.max(fwd, (e2[12] - cx) * HX[k] + (e2[14] - cz) * HZ[k]); }
+      var kk = k + Math.round(((fwd + P0.adelante * L) / TRACK_M) * N); var p0 = at(kk, HW * P0.afuera, 0);
+      ecam.up.set(0, 1, 0); ecam.position.set(p0.x, p0.y + P0.alto * L, p0.z); ecam.near = 0.5; ecam.aspect = CW / CH; sinCorrer();
+      vL.set(cx, cy + EM.autoAlto * 0.4, cz); ecam.lookAt(vL); ecam.updateMatrixWorld();
+      var mx = 0; for (q = 0; q < nv; q++) { var e3 = rivals[q].g.matrix.elements; for (var sx = -1; sx <= 1; sx += 2) { tmpV.set(e3[12] + sx * HX[k] * L * 0.5, e3[13] + EM.autoAlto, e3[14] + sx * HZ[k] * L * 0.5).applyMatrix4(ecam.matrixWorldInverse); if (tmpV.z < -1) mx = Math.max(mx, Math.abs(tmpV.x / tmpV.z) / (CW / CH), Math.abs(tmpV.y / tmpV.z)); } }
+      ecam.fov = Math.max(8, Math.min(70, 2 * Math.atan(Math.max(0.05, mx) * P0.margen) / D2R));
+      ecam.setViewOffset(CW, CH, 0, -CH * P0.bajo, CW, CH); ecam.updateProjectionMatrix(); camS.n = 'parrilla'; camS.last = now0;
+    }
+    var tmpV = new T.Vector3(); var now0 = 0;
     function detras(lq, now) { // la cámara que va detrás del auto del líder, más alta que él (plano: «por detrás»)
       var ii = ((lq.f % 1) + 1) % 1 * N; var k = Math.floor(ii) % N; var off0 = lq.lat != null ? lq.lat * HW : lq.off || 0;
       var kb = ((k - Math.round(ATR.atras / DS)) % N + N) % N; var pb = at(kb, off0, 0); var ex = pb.x; var ez = pb.z; var ey = pb.y + ATR.alto;
@@ -1252,7 +1267,7 @@
       // los metros hacia afuera del centro de la pista (los mismos lugares que dibuja la tele); devuelve el lienzo y, de cada
       // auto, el punto de la pantalla sobre la cabeza del conejo (para su nombre)
       estadio: function (list, hs, now, P, pk, luces, op) {
-        op = op || {}; bajoV = Math.max(0, Math.min(0.4, op.bajo || 0)); pista(P, pk); me.g.visible = false; var used = 0; var lead = null; var leadQ = null; medir(now);
+        op = op || {}; now0 = now; bajoV = Math.max(0, Math.min(0.4, op.bajo || 0)); pista(P, pk); me.g.visible = false; var used = 0; var lead = null; var leadQ = null; medir(now);
         var pre = !op.racing && EM.parrilla; // antes de largar: la parrilla del plano (carriles 2 y 3, alternada, cada 19,49 m)
         list.forEach(function (q) {
           if (used >= rivals.length) return; var c = rivals[used++]; var h = null; for (var b = 0; b < hs.length; b++) if (hs[b].horse === q.horse) h = hs[b];
@@ -1286,7 +1301,8 @@
           // comentario de arriba; ahora la pantallita muestra el lugar y la vuelta de ese piloto, como en su celular
           tablero({ d: leadQ.f, pos: posL }, [], op.vueltas || 3, op.vueltas || 3);
           rc = cam; camS.n = 'abordo'; camS.last = now;
-        } else if (n === 'atras' && lead) detras(leadQ, now);
+        } else if (op.parr && !(camFija && camFija.pos) && used) { parrilla(used); n = 'parrilla'; } // (/gps ronda 5, diseñador 7: en la parrilla y la cuenta, los 5 autos)
+        else if (n === 'atras' && lead) detras(leadQ, now);
         else if (camFija && camFija.pos) { // una toma libre, para revisar de cerca (pruebas): { pos: [x, y, z], mira: [x, y, z], fov }
           ecam.up.set(0, 1, 0); ecam.position.fromArray(camFija.pos); ecam.near = 0.2; ecam.fov = camFija.fov || 40; ecam.aspect = CW / CH; sinCorrer(); ecam.updateProjectionMatrix(); vL.fromArray(camFija.mira); ecam.lookAt(vL); n = 'libre';
         } else { if (n === 'abordo' || n === 'atras') n = 'dron'; apuntar(n, lp, now); }
