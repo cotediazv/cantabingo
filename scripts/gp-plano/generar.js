@@ -107,7 +107,7 @@ const RCM = require('../../' + RECORTES_DIR + '/medidas.json');
 const EQUIPO_ARCHIVO = ['rojo', 'celeste', 'verde', 'amarillo', 'morado'];
 AUTO.recortes = {
   carpeta: RECORTES_DIR, glb: RCM.glb, como: RCM.como, fondo: 'transparente (PNG con alfa); revisados a 3× de zoom: sin halos ni manchas',
-  nota: 'los equipos que no son el rojo usan el modelo rojo aprobado pintado de su color: los GLB de los otros colores son más anchos (el celeste mide 0,664 del largo: 9,05 m, más que el carril)',
+  nota: 'un solo GLB (el rojo) para los cinco equipos, como en el juego: cada equipo con tinte() de public/gp-auto3d.js. Pintura limpia solo para el plano: carrocería, casco, orejas, guantes y alerón de la pintura plana del equipo con su barniz; el traje blanco parejo; lo oscuro (visor, goma, asiento, volante) como está',
   vistas: {
     lado: { ancho: r3(RCM.caja.largo_z * SA), alto: r3(RCM.caja.alto_y * SA), nariz: 'a la derecha', archivos: ['auto-lado-rojo.png'] },
     frente: { ancho: r3(RCM.caja.ancho_x * SA), alto: r3(RCM.caja.alto_y * SA), archivos: ['auto-frente-rojo.png', 'auto-frente-celeste.png'] },
