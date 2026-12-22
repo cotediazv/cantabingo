@@ -52,7 +52,7 @@ test('Las cuentas puras: lazos interpolados, orden de la clasificación (cortes,
 });
 
 test('Física sin tap: 4 carriles y el auto de 7,81 × 13,64 m en la pista de 34,7 m, sin el 70 %/100 %, muro sin rebote con pérdida por ángulo y contactos entre autos', () => {
-  assert.equal(F.GP_M.pista, 34.7); assert.equal(F.GP_M.carriles, 4, '4 carriles (Cote, 22 dic)'); assert.equal(F.GP_M.carril, 8.675); assert.equal(F.GP_M.autoAncho, 7.81, '0,9 × el carril'); assert.equal(F.GP_M.auto, 13.64, 'el largo en proporción (2,13 × 1,22)'); assert.equal(F.GP_LARGO, 3.273, 'el largo en toques'); assert.equal(F.GP_ANCHO, 0.45, 'el ancho en lat'); assert.equal(F.GP_LAT_MURO, 0.775, 'el centro del auto toca el muro a 0,775');
+  assert.equal(F.GP_M.pista, 34.7); assert.equal(F.GP_M.carriles, 4, '4 carriles (Cote, 22 dic)'); assert.equal(F.GP_M.carril, 8.675); assert.equal(F.GP_M.autoAncho, 7.808, '0,9 × el carril (el del plano v5, public/gp-plano.json)'); assert.equal(F.GP_M.auto, 13.632, 'el largo del plano v5 (el GLB aprobado sin deformar)'); assert.equal(F.GP_LARGO, 3.271, 'el largo en toques'); assert.equal(F.GP_ANCHO, 0.45, 'el ancho en lat'); assert.equal(F.GP_LAT_MURO, 0.775, 'el centro del auto toca el muro a 0,775');
   assert.deepEqual([0, 1, 2, 3].map(F.gpCarrilLat), [-0.75, -0.25, 0.25, 0.75], 'los centros de los 4 carriles'); assert.equal(F.gpContacto(1, 0.5), '', 'dos autos en carriles vecinos no se tocan de lado'); assert.equal(F.gpContacto(1, 0.4), 'lado', 'medio carril corrido sí'); assert.equal(F.GP_BASE, 1, 'sin batería el auto anda al 100 %');
   assert.equal(F.GP_TURBO, 0.1, 'el turbo: +10 %'); assert.equal(F.GP_TURBO_MS, 3000);
   assert.ok(F.gpMuro(0.1, 4, 16) < 0.15, 'roce suave a poca velocidad: pierde poco'); assert.equal(F.gpMuro(1.5, 16, 16), 0.35, 'de frente y a fondo: 35 %');
@@ -252,7 +252,7 @@ test('Momentos de luces de Kennedy (Code 4, 85d84df): gp_semaforo 5 s antes → 
 
 test('Medidas: 4 carriles y el auto del ancho del carril en una sola constante (0,9 × carril) y GP_M se reemplaza por lo que diga public/gp-plano.json', () => {
   const F = require('../../gp-fisica.js');
-  assert.equal(F.GP_AUTO.margen, 0.9); assert.deepEqual(F.gpAutoDe(8.675), { ancho: 7.81, largo: 13.64 }); assert.equal(F.GP_M.autoAncho, 7.81);
+  assert.equal(F.GP_AUTO.margen, 0.9); assert.deepEqual(F.gpAutoDe(8.675), { ancho: 7.81, largo: 13.64 }); assert.equal(F.GP_M.autoAncho, 7.808, 'con public/gp-plano.json (plano v5), el ancho del plano');
   const m = F.gpMDe({ pista: { ancho: 30, carriles: 4, vuelta: 900 }, auto: { largo: 2.13, ancho: 1.22 }, ovalo: { metrosPorPixel: 0.25 } });
   assert.deepEqual([m.pista, m.carril, m.vuelta, m.autoAncho, m.auto, m.unidad, m.toquesVuelta], [30, 7.5, 900, 6.75, 11.78, 0.25, 250], 'un auto de 1,22 m (plano v4) no calza con el carril: se usa 0,9 × carril');
   const m5 = F.gpMDe({ pista: { ancho: 34.7, carriles: 4 }, auto: { largo: 13, ancho: 7.6 } });

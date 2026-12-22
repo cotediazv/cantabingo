@@ -132,7 +132,7 @@ test('Una carrera de verdad: lecturas de 10 por segundo, cruce al milisegundo, l
     assert.deepEqual(P.mom.filter((x) => x.lb).flatMap((x) => rotuloBien(x.lb)), [], 'rótulos con punto y ¡…!');
     st = await host('momentos'); assert.equal(st.repe.paso, 'momentos'); assert.equal(st.repe.auto, false);
     st = await host('repe'); assert.equal(st.repe.paso, 'repe');
-    st = await host('baterias'); assert.equal(st.repe.paso, null, 'el animador avanza: se corta');
+    st = await host('despausa'); assert.equal(st.repe.paso, null, 'el animador avanza: se corta (sin el ranking de baterías, quitado el 22 dic, cualquier otro paso)'); await host('despausa');
     st = await host('repe'); assert.equal(st.repe.paso, 'repe');
     // la repetición pedida a mano termina sola y vuelve al vivo (en esta prueba, 20 veces más rápido)
     for (let i = 0; i < 60 && st.repe.paso; i++) { await wait(100); st = await srv.admin.get('/api/carrera/host'); }
