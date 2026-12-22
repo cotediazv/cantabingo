@@ -196,3 +196,34 @@ test('Grand Prix ronda 7i: cada antebrazo entra desde abajo de la pantalla hacia
     });
   }
 });
+
+test('Grand Prix ronda 7j: antebrazos gruesos como el guante, que entran por abajo entre el centro y su lado, con el puño negro', () => {
+  const g3 = lee('public/gp3d.js');
+  const num = (re) => { const m = g3.match(re); assert.ok(m, String(re)); return m.slice(1).map(Number); };
+  assert.match(g3, /var wM = phong\('#ffffff', 40, MANO\.mangaLuz\);/, 'el buzo con sombreado (poca luz propia)');
+  assert.ok(num(/mangaLuz: ([0-9.]+),/)[0] <= 0.1, 'sin el blanco plano');
+  assert.match(g3, /x\.fillStyle = GUANTE\.puno; x\.fillRect\(0, 0, 16, MANO\.puno\);/, 'el puño negro en la muñeca de la manga');
+  assert.match(g3, /var tapa = mesh\(new T\.SphereGeometry\(0\.021, 20, 12\), gH, cab\);/, 'la punta redonda, con el negro del puño');
+  const [cs, ch, cd] = num(/codo: \[([0-9.]+), ([0-9.]+), ([0-9.]+)\]/); const [grosor] = num(/grosor: ([0-9.]+),/); const [ancho] = num(/codoAncho: ([0-9.]+),/);
+  const [ang] = num(/ang: ([0-9.]+),/); const [vMax] = num(/volMax: ([0-9.]+),/); const [vAlto] = num(/volAlto: ([0-9.]+),/);
+  const [vd, vh, vr] = num(/var VOLANTE = \[([0-9.]+), ([0-9.]+), ([0-9.]+)\];/); const [mira] = num(/var MIRA = ([0-9.]+);/); const [lente] = num(/var LENTE_V = ([0-9.]+);/);
+  const sv = vr / num(/var VOL_R = ([0-9.]+);/)[0]; const r0 = 0.021 * grosor * sv;
+  const lados = JSON.parse(g3.match(/lados: (\[\[[^\n]*?\]\]),/)[1]); const tina = Math.min.apply(null, lados.map((l) => l[1]));
+  const W = 1920; const H = 1080; const f = (H / 2) / Math.tan(lente / 2 * Math.PI / 180);
+  const rotX = (p, t) => [p[0], p[1] * Math.cos(t) - p[2] * Math.sin(t), p[1] * Math.sin(t) + p[2] * Math.cos(t)];
+  const pant = (p) => { const c = rotX(p, mira * Math.PI / 180); assert.ok(c[2] < 0); return [W / 2 + f * c[0] / -c[2], H / 2 - f * c[1] / -c[2], -c[2]]; };
+  const MU = 0.38; // la muñeca (el puño del guante) queda ~0,38 más afuera que el aro (medido en las capturas a 1920 x 1080)
+  for (let th = -vMax; th <= vMax + 1e-9; th += 0.02) {
+    [-1, 1].forEach((sd) => {
+      const a = (sd > 0 ? ang : Math.PI - ang) + th; const r = vr + MU;
+      const mu = rotX([r * Math.cos(a), r * Math.sin(a), 0], -0.42); mu[1] += -(vh - vAlto); mu[2] += -vd;
+      const co = [sd * cs, -ch, -cd]; const pm = pant(mu); const pc = pant(co);
+      assert.ok(2 * r0 * f / pm[2] >= 130, 'el antebrazo, al menos tan ancho como el guante cerca de la muñeca (giro ' + th.toFixed(2) + ')');
+      assert.ok(pc[1] > H && pc[1] > pm[1], 'el codo, fuera de cuadro por abajo y bajo la muñeca');
+      const x = pm[0] + (H - pm[1]) / (pc[1] - pm[1]) * (pc[0] - pm[0]); // por dónde entra en el borde de abajo
+      if (sd < 0) assert.ok(x >= 500 && x <= 750, 'el izquierdo entra entre x 500 y 750 (giro ' + th.toFixed(2) + '): ' + Math.round(x));
+      else assert.ok(x >= 1150 && x <= 1400, 'el derecho entra entre x 1150 y 1400 (giro ' + th.toFixed(2) + '): ' + Math.round(x));
+      assert.ok(cs + r0 * ancho < tina, 'la tina va por fuera del brazo');
+    });
+  }
+});
