@@ -21,7 +21,7 @@ const DAYS = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'S
 // inmediatamente»). Lo que manda Programación (el atajo del iPhone) se relee al tiro: ver releer()
 const GLOSA_MS = 2 * 60e3;
 
-module.exports = function light({ horasRespaldo = () => [], app, db, save, requireAdmin, requireLocal = requireAdmin, fail, karaoke, insta, aviso = () => {}, salaDe = () => false, salaManda = salaDe, fondoDe = () => '', fondoVid = () => '', alCambiar = () => {}, reloj = () => new Date(), progShow = () => null, cerradoDe = () => false }) {
+module.exports = function light({ horasRespaldo = () => [], app, db, save, requireAdmin, requireLocal = requireAdmin, fail, karaoke, insta, aviso = () => {}, salaDe = () => false, salaManda = salaDe, fondoDe = () => '', fondoVid = () => '', alCambiar = () => {}, reloj = () => new Date(), progShow = () => null, cerradoDe = () => false, progHoras = () => null }) {
   // Una sala light por local (Kennedy, Frida y Tobalaba pueden estar abiertas a la vez)
   db.lights ||= {};
   if (db.light) { db.lights[db.light.venue] = db.light; db.light = null; } // salas guardadas antes de este cambio
@@ -141,10 +141,19 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
   // Horas del mes anterior (orden 9 de Code 0, pedido de Cote, 28 nov: Frida y Tobalaba quedaron sin horarios en la GLOSA;
   // «Usar las mismas horas del mes anterior»): si el GC Show entrega los horarios de esa pestaña TOTALMENTE vacíos, se usan
   // las de la cartelera pegada de noviembre (agenda.js); apenas la GLOSA vuelva a traer horarios, mandan los de la GLOSA
-  const sinHorarios = (data, n) => !!data && !fromGlosa(data, n).length;
+  // Si la cartelera de Programación trae horarios para ese mes, no se usan las horas de respaldo (consejo, 22 dic)
+  const conCartelera = (venue, n) => { const f = n || night(0); try { return [0, 1, 2, 3, 4, 5, 6].some((d) => (progHoras(venue, f.y, f.m, d) || []).length); } catch (e) { return false; } };
+  const sinHorarios = (data, n, venue) => !!data && !fromGlosa(data, n).length && !(venue && conCartelera(venue, n));
   const hoursOf = (data, dow, n, venue) => {
     let list;
-    if (venue && sinHorarios(data, n)) { try { list = horasRespaldo(venue, dow) || []; } catch (e) { list = []; } }
+    // La cartelera manda (Cote, 22 dic: «Lo que está en la cartelera es lo oficial. El resto, todo tiene que cambiar en base a
+    // eso»; Code 0: la Sala, la tele y la web toman los horarios de la cartelera de Programación): si el mes tiene horarios en la
+    // cartelera para ese día, van esos; si no, los de la GLOSA como antes
+    const f = n || night(0);
+    let prog = null;
+    if (venue) { try { prog = progHoras(venue, f.y, f.m, dow); } catch (e) { prog = null; } }
+    if (prog && prog.length) list = prog.map((x) => ({ time: clean(x.time, 10), label: clean(x.label, 60).toUpperCase() })); // en mayúsculas, como los de la GLOSA
+    else if (venue && sinHorarios(data, n)) { try { list = horasRespaldo(venue, dow) || []; } catch (e) { list = []; } }
     else {
       list = fromGlosa(data, n)
         .filter((x) => plain(x.dia).replace(/S$/, '') === DAYS[dow].replace(/S$/, ''))
@@ -243,11 +252,11 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
       .map((r) => ({ ...r, solo: soloShow(r.show), foto: fotoDia(venue, r.show, { y: today.y, m: today.m, d: r.date }) })) : []; // la cartelera del mes como una suma de GC (Cote, 14 dic)
     const showHoy = hoyCerrado ? '' : showOf(data, today, venue);
     // hoy: la fecha de la noche (va en la etiqueta del GC en vivo); foto y circ: la foto del show de hoy (GC en vivo)
-    return { venue, name: VENUES[venue], show: showHoy, showSolo: soloShow(showHoy), hoy: { dow: today.dow, d: today.d, m: today.m }, ...fotoNoche(venue, showHoy, today), blocks, current, next, week, month, at: g.at, error: g.error, horasRespaldo: sinHorarios(data, null) };
+    return { venue, name: VENUES[venue], show: showHoy, showSolo: soloShow(showHoy), hoy: { dow: today.dow, d: today.d, m: today.m }, ...fotoNoche(venue, showHoy, today), blocks, current, next, week, month, at: g.at, error: g.error, horasRespaldo: sinHorarios(data, null, venue) };
   }
 
   // ---------- Estado ----------
-  const respaldoHoras = (v) => { const d = (glosa[v] || {}).data; return sinHorarios(d, null); };
+  const respaldoHoras = (v) => { const d = (glosa[v] || {}).data; return sinHorarios(d, null, v); };
   const pub = (v) => {
     const l = db.lights[v];
     // fondo: con el botón «FONDO KENNEDY», el video horizontal del local en lugar del GC (pedido de Cote, 27 nov)

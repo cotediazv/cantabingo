@@ -54,6 +54,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
   function fotosGlosa() { if (P.glosa.prueba && P.glosa.prueba.activa && P.glosa.prueba.url) return (P.glosa.prueba.enviado ||= {}); return (P.glosa.enviado ||= {}); }
   P.ajustes ||= {}; P.dias ||= {}; P.personas ||= []; P.tarifas ||= []; P.horarios ||= {}; P.glosa ||= {}; P.asist ||= {};
   P.horariosGlosa ||= {}; // 'AAAA-MM' -> { MK, TOB, FRIDA }: los horarios de cada mes como los dice la GLOSA (15 dic)
+  P.horariosCartelera ||= {}; // 'AAAA-MM' -> { MK, TOB, FRIDA }: los de la nota de la cartelera de ese mes, que mandan (22 dic)
   // Semana tipo (criterio de noviembre que dijo Cote, 23 nov): con qué se prellena cada día y local. Cote la confirma o
   // la cambia al empezar cada mes. Solo nombres cortos; los montos nunca van aquí.
   P.plantilla ||= {
@@ -69,6 +70,57 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
   // Una sola vez (orden de Code 0, pedido de Cote, 21 dic): los jueves de enero 2027 en Kennedy van cerrados y ese día no
   // se paga. Se cierran el 7, 14, 21 y 28 en Mercado Kennedy, sin las personas de esos turnos (la GLOSA ya quedó en cero)
   P.unaVez ||= {}; P.cierresFijos ||= [];
+  // Una sola vez (orden de Code 0, regla de Cote, 22 dic: «Lo que está en la cartelera que te envié es lo oficial. El resto,
+  // todo tiene que cambiar en base a eso»): los horarios de enero 2027 de la cartelera oficial de Cote, con el sábado de
+  // Kennedy; la fiesta de las 00:30 de Kennedy se hace, pero no se anuncia
+  // Tildes de los nombres (Code 0, 22 dic: «salvo las tildes: Matías y Miguel Ángel, sí corrígelas»). Se corrigen al partir y
+  // después de cada nota, para que pegar de nuevo la nota sin tildes no las borre; respeta las mayúsculas
+  const TILDES = [[/\bMatias\b/gi, 'Matías'], [/\bMiguel Angel\b/gi, 'Miguel Ángel']];
+  function ponerTildes() {
+    for (const [f, d] of Object.entries(P.dias)) {
+      if (!f.startsWith('2027-01')) continue; // solo los shows de enero 2027, la orden de Code 0
+      for (const c of Object.values(d || {})) {
+        if (!c || !c.show) continue;
+        for (const k of ['nombre', 'artista']) { // `persona` (a quién se paga) no se toca; el pago compara sin tildes
+          if (typeof c.show[k] !== 'string') continue;
+          for (const [re, bien] of TILDES) c.show[k] = c.show[k].replace(re, (m) => (m === m.toUpperCase() ? bien.toUpperCase() : bien));
+        }
+      }
+    }
+  }
+  ponerTildes();
+  // Bandas de los tributos de Kennedy en enero 2027 (Code 0 por Cote, 22 dic: «para que el GC y las pantallas digan lo
+  // mismo que los flyers»). Solo si el tributo es ese y no tiene banda escrita; se pone una vez al partir y en las celdas que reescribe cada nota
+  const BANDAS_ENE27 = { '2027-01-02': ['Aerosmith', 'Crazy'], '2027-01-09': ['Julieta Venegas', 'Danna Sánchez & Kararock Band'], '2027-01-16': ['Creedence', 'Creedence Show'], '2027-01-23': ['Cranberries', 'Frutos Rojos'], '2027-01-30': ['Gipsy Kings', 'Calle Flamenca'] };
+  // `solo`: las celdas que acaba de escribir una nota (así, si Cote la borra a mano en la página, no se vuelve a escribir)
+  function ponerBandas(solo) {
+    for (const [f, [tributo, banda]] of Object.entries(BANDAS_ENE27)) {
+      if (solo && !solo.has(`${f}|MK`)) continue;
+      const sh = ((P.dias[f] || {}).MK || {}).show;
+      if (sh && sh.tipo === 'tributo' && plain(sh.nombre) === plain(tributo) && !sh.artista) sh.artista = banda;
+    }
+  }
+  if (!P.unaVez.bandasEnero27) { ponerBandas(); P.unaVez.bandasEnero27 = true; }
+  // «Danna» con dos N (Cote por Code 0, 22 dic), también en a quién se paga si figura «Dana Sánchez»
+  if (!P.unaVez.dannaEnero27) {
+    const sh = ((P.dias['2027-01-09'] || {}).MK || {}).show;
+    if (sh) for (const k of ['nombre', 'artista', 'persona']) if (typeof sh[k] === 'string') sh[k] = sh[k].replace(/\bDana S[aá]nchez\b/gi, 'Danna Sánchez');
+    P.unaVez.dannaEnero27 = true;
+  }
+  if (!P.unaVez.horariosEnero27) {
+    P.horariosCartelera['2027-01'] = {
+      MK: 'Horarios:\n- Viernes: 19:00 Música / 20:30 Previa / 21:00 Especial / 22:00 Karaoke\n- Sábado: 19:00 Música / 20:30 Previa / 21:00 Tributo / 22:00 Karaoke',
+      TOB: '"Viernes entretenidos"\n- 18:30 Música / 19:00 Previa / 19:30 Noche de juegos XL / 21:15 Karaoke / 22:30 Cierre',
+      FRIDA: 'Horarios:\n- Viernes «Noche de Divas»: 19:00 Música / 19:30 Previa en vivo + karaoke / 21:00 Dobles / 22:00 Karaoke y Fiesta / 00:00 Cierre\n- Sábado «Canta y Gana»: 19:00 Música / 19:30 Previa en vivo / 20:00 Juegos y despecho / 22:00 Karaoke y Fiesta / 00:00 Cierre\n- Domingo «Tarde de juegos»: 13:30 Música / 14:15 Juegos de Frida / 16:15 Cierre',
+    };
+    P.unaVez.horariosEnero27 = true;
+  }
+  // Una vez (Code 0, 22 dic: «Tributo, show es lo mismo… Déjalo como "21:00 Tributo"»): enero ya se había cargado en el sitio
+  if (!P.unaVez.tributoEnero27) {
+    const mk = (P.horariosCartelera['2027-01'] || {}).MK;
+    if (mk) P.horariosCartelera['2027-01'].MK = mk.replace('21:00 Show (Tributo)', '21:00 Tributo');
+    P.unaVez.tributoEnero27 = true;
+  }
   if (!P.unaVez.juevesMkEnero27) {
     for (const f of ['2027-01-07', '2027-01-14', '2027-01-21', '2027-01-28']) { P.dias[f] ||= {}; P.dias[f].MK = { abierto: false }; (P.cierresFijos ||= []).push(`${f}|MK`); }
     P.unaVez.juevesMkEnero27 = true;
@@ -253,7 +305,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
   // En la GLOSA el show lleva entre paréntesis el nombre de la persona a quien se le paga (Cote, 23 nov)
   // En Tobalaba, el nombre entre paréntesis del especial ya es la persona a quien se le paga (Cote, 24 nov): no se repite
   const showGlosaPago = (s, local) => {
-    const per = s && s.persona && s.persona !== s.artista ? s.persona : '';
+    const per = s && s.persona && plain(s.persona) !== plain(s.artista || '') ? s.persona : '';
     return [showGlosa(s, local), per ? `(${per})` : ''].filter(Boolean).join(' ');
   };
   function showCartelera(s, local) {
@@ -266,7 +318,8 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
     else if (s.tipo === 'bingo') t = losJuegos(local);
     else t = [s.nombre, s.artista ? `(${s.artista})` : ''].filter(Boolean).join(' ');
     // Tobalaba: «Noche de juegos +» delante del show del viernes (Cote, 28 nov; antes «BINGO +»); sin «+ Karaoke» (24 nov)
-    return local === 'TOB' ? `Noche de juegos + ${t}` : t;
+    // sin repetir si el show ya empieza con «Noche de juegos» (Code 0, 22 dic: «Noche de juegos + NOCHE DE JUEGOS XL»)
+    return local === 'TOB' && !/^\s*noche de juegos/i.test(t) ? `Noche de juegos + ${t}` : t;
   }
   // «Noche de juegos + Doble de …» no es interno: se paga lo que va después del «+» (Cote, 1 dic)
   const interno = (s) => Boolean(s) && (s.tipo === 'bingo' || (/bingo|juego/i.test(`${s.nombre || ''}`) && !/\+/.test(`${s.nombre || ''}`)));
@@ -356,6 +409,8 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
   function horariosDe(y, m) {
     const ym = `${y}-${pad(m)}`; const horarios = {}; const fuente = {};
     for (const l of LOCALES) {
+      // Manda la cartelera de ese mes (Cote, 22 dic); si no tiene horarios, la GLOSA; si tampoco, los de la nota
+      if ((P.horariosCartelera[ym] || {})[l]) { horarios[l] = P.horariosCartelera[ym][l]; fuente[l] = 'cartelera'; continue; }
       const meses = Object.keys(P.horariosGlosa).filter((k) => k <= ym && P.horariosGlosa[k][l]).sort();
       const k = meses[meses.length - 1];
       if (k) { horarios[l] = P.horariosGlosa[k][l]; fuente[l] = k === ym ? 'glosa' : `glosa ${k}`; } else { horarios[l] = P.horarios[l] || ''; fuente[l] = 'nota'; }
@@ -578,7 +633,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
     // Cartelera: horarios y shows
     if (b.cartelera) {
       let local = ''; let horario = null; let enShows = false;
-      const cerrar = () => { if (local && horario && horario.some(Boolean)) P.horarios[local] = horario.join('\n').trim(); horario = null; };
+      const cerrar = () => { if (local && horario && horario.some(Boolean)) { const t = horario.join('\n').trim(); P.horarios[local] = t; (P.horariosCartelera[`${y}-${pad(m)}`] ||= {})[local] = t; } horario = null; };
       for (const raw0 of String(b.cartelera).split('\n')) {
         const raw = sinCheck(raw0); const s = raw.trim();
         if (/^\d{1,2}\s+CARTELERA/i.test(s)) continue;
@@ -675,6 +730,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
       }
     }
     save();
+    ponerTildes(); ponerBandas(tocadas);
     return { celdas: tocadas.size, tarifas: aprendidas };
   }
 
@@ -1028,11 +1084,11 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
   };
   app.post('/api/prog/importar/previa', auth, (req, res) => {
     const b = req.body || {}; const { y, m } = mesDe(b.mes);
-    const copia = JSON.stringify({ dias: P.dias, horarios: P.horarios, tarifas: P.tarifas, personas: P.personas });
+    const copia = JSON.stringify({ dias: P.dias, horarios: P.horarios, horariosCartelera: P.horariosCartelera, tarifas: P.tarifas, personas: P.personas });
     const antes = fotoCeldas(y, m); const horAntes = JSON.stringify(P.horarios);
     let despues; let horDespues; let r;
     try { r = importar(b); despues = fotoCeldas(y, m); horDespues = JSON.stringify(P.horarios); }
-    finally { const c = JSON.parse(copia); P.dias = c.dias; P.horarios = c.horarios; P.tarifas = c.tarifas; P.personas = c.personas; }
+    finally { const c = JSON.parse(copia); P.dias = c.dias; P.horarios = c.horarios; P.horariosCartelera = c.horariosCartelera; P.tarifas = c.tarifas; P.personas = c.personas; }
     const lista = [];
     for (const k of Object.keys(antes)) {
       const [fecha, l] = k.split('|'); const a0 = antes[k]; const a1 = despues[k];
@@ -1292,8 +1348,27 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
     save();
   }
   const TIPOS_NOTA = { entretencion: 'turnos de entretención', camaras: 'turnos de cámaras', cartelera: 'cartelera' };
+  // Horarios de cada local en una nota de cartelera (los mismos que lee importar): { MK: texto, ... }
+  function horariosDeNota(txt) {
+    const out = {}; let local = ''; let horario = null;
+    const cerrar = () => { if (local && horario && horario.some(Boolean)) out[local] = horario.join('\n').trim(); horario = null; };
+    for (const raw0 of String(txt || '').split('\n')) {
+      const raw = sinCheck(raw0); const s = raw.trim();
+      if (/^\d{1,2}\s+CARTELERA/i.test(s)) continue;
+      const enc = s.match(/^(MERCADO KENNEDY|KENNEDY|TOBALABA|FRIDA KAHLO|FRIDA)\s+([A-ZÉ]+)$/);
+      if (enc && MESES.includes(plain(enc[2]))) { cerrar(); local = LOC_ETQ(enc[1]); horario = []; continue; }
+      if (!local || /^Registros en:/i.test(s)) continue;
+      if (/^(jue|vie|vier|sab|sáb|dom)[a-zé]*\.?\s+(\d{1,2})\s+-\s+(.+)$/i.test(s)) { cerrar(); continue; }
+      if (horario) horario.push(raw.trimEnd());
+    }
+    cerrar();
+    return out;
+  }
   function soloLoCambiado(b) {
     const { y, m } = mesDe(b.mes);
+    // La cartelera manda (Cote, 22 dic; consejo): sus horarios se guardan para ese mes con cada nota que llega, también la
+    // primera y aunque no hayan cambiado
+    if (b.cartelera != null) { const hn = horariosDeNota(b.cartelera); if (Object.keys(hn).length) Object.assign((P.horariosCartelera[b.mes] ||= {}), hn); }
     const prev = { mes: b.mes }; const nuevo = { mes: b.mes }; const sinRef = []; let hay = false;
     for (const t of Object.keys(TIPOS_NOTA)) {
       if (b[t] == null) continue;
@@ -1312,8 +1387,8 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
     }
     if (creado && !hay) { save(); return { sinRef, n: 0, det: [], creado }; }
     if (!hay) { save(); return { sinRef, n: 0, det: [] }; }
-    const copia = JSON.stringify({ dias: P.dias, horarios: P.horarios, tarifas: P.tarifas, personas: P.personas });
-    const volver = () => { const c = JSON.parse(copia); P.dias = c.dias; P.horarios = c.horarios; P.tarifas = c.tarifas; P.personas = c.personas; };
+    const copia = JSON.stringify({ dias: P.dias, horarios: P.horarios, horariosCartelera: P.horariosCartelera, tarifas: P.tarifas, personas: P.personas });
+    const volver = () => { const c = JSON.parse(copia); P.dias = c.dias; P.horarios = c.horarios; P.horariosCartelera = c.horariosCartelera; P.tarifas = c.tarifas; P.personas = c.personas; };
     let fa; let ha; let fb; let hb; let crudo; let pa; let pb;
     try { importar(prev); fa = fotoCeldas(y, m); ha = JSON.parse(JSON.stringify(P.horarios)); pa = fotoMes(y, m); } finally { volver(); }
     try { importar(nuevo); fb = fotoCeldas(y, m); hb = JSON.parse(JSON.stringify(P.horarios)); crudo = JSON.parse(JSON.stringify(P.dias)); pb = fotoMes(y, m); } finally { volver(); }
@@ -1336,7 +1411,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
       setCelda(f, l, c);
     }
     let hor = false;
-    for (const l of LOCALES) if ((ha[l] || '') !== (hb[l] || '')) { hor = true; if (hb[l]) P.horarios[l] = hb[l]; else delete P.horarios[l]; }
+    for (const l of LOCALES) if ((ha[l] || '') !== (hb[l] || '')) { hor = true; if (hb[l]) { P.horarios[l] = hb[l]; (P.horariosCartelera[`${y}-${pad(m)}`] ||= {})[l] = hb[l]; } else { delete P.horarios[l]; if (P.horariosCartelera[`${y}-${pad(m)}`]) delete P.horariosCartelera[`${y}-${pad(m)}`][l]; } }
     save();
     // Lo que Cote cambió es la diferencia entre las dos notas (aunque Programación ya lo tuviera)
     const det = detalleCambios(fa, fb);
@@ -1998,6 +2073,35 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
   // «Tributo a» o «Doble de»). Solo lectura.
   return {
     desdeGlosa,
+    // Horarios de un día de la semana según la cartelera de ese mes (Cote, 22 dic: «Lo que está en la cartelera es lo
+    // oficial. El resto, todo tiene que cambiar en base a eso»; Code 0: la Sala, la tele y la web toman los horarios de la
+    // cartelera de Programación). [{ time, label }] o null si ese mes no tiene horarios en la cartelera o no hay de ese día
+    horasCartelera(local, y, m, dow) {
+      const txt = (P.horariosCartelera[`${y}-${pad(m)}`] || {})[local];
+      if (!txt) return null;
+      // Mismas reglas que el lector de agenda.js (consejo, 22 dic): días abreviados («Vie», «Sáb.»), varios días en una línea
+      // («Viernes y Sábado: …» carga los dos), el día en una línea aparte (Tobalaba) y bloques separados por «/» con o sin espacios
+      const DIA_RE = /^(dom(ingo)?s?|lun(es)?|mar(tes)?|mie(rcoles)?|jue(ves)?|vie(rnes)?|vier|sab(ado)?s?)$/;
+      const DIA_IX = { dom: 0, lun: 1, mar: 2, mie: 3, jue: 4, vie: 5, sab: 6 };
+      const porDia = {}; let dias = [];
+      for (const linea of String(txt).split('\n')) {
+        const t = linea.replace(/^\s*[-*•]\s*/, '').replace(/["“”]/g, '').trim();
+        if (!t) continue;
+        const iHora = t.search(/\b\d{1,2}[:.]\d{2}\b/);
+        const cab = plain(iHora < 0 ? t : t.slice(0, iHora)).toLowerCase().replace(/[«»(].*$/, '');
+        const enCab = cab.split(/[^a-z]+/).filter((w) => DIA_RE.test(w)).map((w) => DIA_IX[w.slice(0, 3)]);
+        if (enCab.length) dias = enCab;
+        if (iHora < 0 || !dias.length) continue;
+        const items = t.slice(iHora).split(/\s*\/\s*/).map((x) => {
+          const h = x.match(/(\d{1,2})[:.](\d{2})/);
+          if (!h) return null;
+          const label = x.replace(h[0], '').replace(/\s+/g, ' ').trim();
+          return label ? { time: `${pad(Number(h[1]))}:${h[2]}`, label } : null;
+        }).filter(Boolean);
+        if (items.length) for (const d of dias) porDia[d] = items;
+      }
+      return porDia[dow] && porDia[dow].length ? porDia[dow] : null;
+    },
     showDe(y, m, d, local) {
       const s = celda(ymd(y, m, d), local).show;
       return s ? { tipo: s.tipo, nombre: s.nombre || '', banda: Boolean(s.banda) } : null;

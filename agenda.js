@@ -86,7 +86,7 @@ function splitShow(text) {
   if (pre) return { kind: pre[1].replace(/^./, (c) => c.toUpperCase()), name: pre[2].trim() };
   return { kind: '', name: t };
 }
-const isShowBlock = (label) => /show|stand up|dobles?|piano/.test(plain(label));
+const isShowBlock = (label) => /show|stand up|dobles?|piano|especial|tributo/.test(plain(label)); // «Especial» y «Tributo» de Kennedy (cartelera de enero 2027; consejo, 22 dic)
 const SILENT = /cierre|musica/; // bloques que no se anuncian como «a continuación»
 
 // Mayúsculas de la GLOSA a como se escribe en las pantallas: «DOBLE DE GEORGE MICHAEL» → «Doble de George Michael»,
