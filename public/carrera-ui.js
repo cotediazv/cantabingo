@@ -2163,9 +2163,10 @@
     const qrT = setInterval(() => keepQR(box, hip.geo()), 700);
     let shell = ''; let st0 = null; let saidAt = 0; let elimKey = '';
     const snd = crSound(() => box._crCars); box._crSnd = snd;
+    const rp = window.GPRepe ? window.GPRepe.mount(box, 'full') : null; // GANCHO REPETICIÓN: a pantalla completa
     const gpo = { set() {}, stop() {} }; /* sin la ventana «A bordo» en la tele (Cote por Code 0, 20 dic: «Ya, dejémoslo sin onboard»); antes gpOnboard(box) */ const fx = gpFx(box, () => []); let fxAt = -1;
     const paint = (st) => {
-      st0 = st; hip.set(st); snd.set(st); gpo.set(st);
+      st0 = st; hip.set(st); snd.set(st); gpo.set(st); if (rp) rp.set(st);
       if (fxAt < 0) fxAt = st.fx || 0; else if ((st.fx || 0) > fxAt) { fxAt = st.fx; fx.run(7000, gpTeamCols(st), 3); } // «🎆 Fuegos artificiales» del animador
       box.className = `th-${st.venue} ph-${st.phase}${gpNoPista(st) ? ' cr-nopista' : ''}`; // Grand Prix: entre carreras la pista sale (decisión 8 de Cote)
       const rk = ranks(st);
@@ -2206,7 +2207,7 @@
     const stopCount = countdown(() => st0, box.querySelector('[data-count]'), true);
     const stopElim = elimTimer(box, () => st0);
     const stop = follow(paint);
-    return () => { stop(); stopCount(); stopElim(); hip.stop(); clearInterval(qrT); snd.stop(); gpo.stop(); fx.stop(); document.body.classList.remove('cr-on', 'cr-tw', 'cr-tw2', 'gpt-on'); };
+    return () => { stop(); stopCount(); stopElim(); hip.stop(); clearInterval(qrT); snd.stop(); gpo.stop(); fx.stop(); if (rp) rp.stop(); document.body.classList.remove('cr-on', 'cr-tw', 'cr-tw2', 'gpt-on'); };
   };
 
   // ---------- GC de OBS: la pista alrededor y el centro libre para la cámara ----------
@@ -2249,6 +2250,7 @@
     app.innerHTML = '<div id="crg"><div class="cr-in"></div><div class="crg-low" data-cgl></div><div class="cr-count" data-count></div></div>';
     const box = $('#crg'); const inf = box.querySelector('.cr-in');
     const hip = hippodrome(box, 'gc', (g) => { setInfield(inf, g); keepQR(box, g); });
+    const rp = window.GPRepe ? window.GPRepe.mount(box, 'gc') : null; // GANCHO REPETICIÓN: a pantalla completa
     const qrT = setInterval(() => keepQR(box, hip.geo()), 700);
     let shell = ''; let st0 = null; let cardKey = ''; const card = box.querySelector('[data-cgl]');
     // Los letreros no tapan las caras (Cote, 14 dic): el podio de cada carrera, el eliminado, el podio final y los ganadores
@@ -2315,9 +2317,9 @@
     const stopCount = countdown(() => st0, box.querySelector('[data-count]'), false);
     // el podio de la carrera y el eliminado salen solos a su hora: se revisa cada medio segundo
     const cardT = setInterval(() => { if (st0) { paintCard(st0); box.classList.toggle('card-on', !!cardKey); } }, 500);
-    const stop = follow((st) => { paint(st); paintCard(st); box.classList.toggle('card-on', !!cardKey); });
+    const stop = follow((st) => { paint(st); paintCard(st); box.classList.toggle('card-on', !!cardKey); if (rp) rp.set(st); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitAll(card)).catch(() => {});
-    return () => { stop(); stopCount(); clearInterval(cardT); fx.stop(); hip.stop(); clearInterval(qrT); document.body.classList.remove('obs', 'gc-screen', 'cr-on', 'cr-tw', 'cr-tw2'); };
+    return () => { stop(); stopCount(); clearInterval(cardT); fx.stop(); hip.stop(); clearInterval(qrT); if (rp) rp.stop(); document.body.classList.remove('obs', 'gc-screen', 'cr-on', 'cr-tw', 'cr-tw2'); };
   };
 
   // ---------- Panel del animador ----------
@@ -2406,6 +2408,7 @@
       } else if (st.phase === 'done') {
         body = window.annHtml(nm(), st.champion ? [`Piloto campeón: ${st.champion.name}`, st.best ? `Ganador del público: ${st.best.name}` : ''].filter(Boolean) : ['Fin del juego'], [st.champion ? `${st.champion.hname}${st.champion.place ? ` · 📍 ${st.champion.place}` : ''}` : '', st.best ? `${st.best.name}: ${nf(st.best.pts)} puntos${st.best.place ? ` · 📍 ${st.best.place}` : ''}` : '', st.best && st.best.why ? st.best.why : ''].filter(Boolean));
       }
+      { const rq = window.GPRepe ? window.GPRepe.panel(st, step) : null; if (rq) { step = rq.step; body = rq.body + body; } } // GANCHO REPETICIÓN: «Repetición», «Mejores momentos» y «Volver al vivo»
       const top = st.top.length ? `<h2>Puntos del público</h2><ol class="cr-top10">${st.top.map((p) => `<li><b>${esc(p.name)}</b><span>${nf(p.pts)}</span></li>`).join('')}</ol>` : '';
       // Cuántos cuadros por segundo dibuja de verdad cada GC de OBS con El Gran Premio (Code 0, 13 dic); bajo 20, en rojo
       const fps = (st.gcFps || []).map((x) => `<p class="cr-fps${x.fps < 20 ? ' bajo' : ''}">GC de OBS${st.gcFps.length > 1 ? ` (${esc(x.p)})` : ''}: <b>${dec(x.fps)}</b> cuadros por segundo${x.fps < 20 ? ' · se ve a tirones: revisar el computador de OBS' : ''}</p>`).join('');
@@ -3545,8 +3548,9 @@
           ${st.best ? `<p class="pep-last">Ganador del público: <b>${esc(st.best.name)}</b> · ${nf(st.best.pts)} puntos${st.best.why ? `<br><small>${esc(gpTxt(st.best.why))}</small>` : ''}</p>` : ''}
           ${st.top.length ? `<h3 class="pep-h">Puntos del público</h3><ol class="cr-top10">${st.top.map((p) => `<li><b>${esc(p.name)}</b><span>${nf(p.pts)}</span></li>`).join('')}</ol>` : ''}`;
       }
+      const rpb = window.GPRepe ? window.GPRepe.phone(st, me) : ''; if (rpb) body = rpb; // GANCHO REPETICIÓN: «¡MIRA LA PANTALLA! Repetición» y, al piloto, su resultado
       const html = `<div class="pvote-head"><b>🏎️ ${nm()}</b></div>${wallet}${body}`;
-      const key = box && st.phase === 'done' && st.reveal === 'tb' ? `tb:${st.gen}:${!!me.tb}:${!!(st.tb && st.tb.wait)}` : st.phase === 'race' && rider && st.cfg.modo === 'gp' ? `gp:${raceKey}:${st.run ? st.run.start : 0}:${rider.horse}` : st.phase === 'race' && st.cfg.modo === 'gp' && cheer ? `gpd:${raceKey}:${st.run ? st.run.start : 0}:${cheer.horse}` : st.phase === 'race' ? `race:${raceKey}:${!!rider}:${(cheer || {}).horse}:${st.run && st.run.last}:${st.horses.map((h) => `${h.turbos}`).join()}` : html;
+      const key = rpb ? `repe:${st.repe.id}:${st.repe.paso}` : box && st.phase === 'done' && st.reveal === 'tb' ? `tb:${st.gen}:${!!me.tb}:${!!(st.tb && st.tb.wait)}` : st.phase === 'race' && rider && st.cfg.modo === 'gp' ? `gp:${raceKey}:${st.run ? st.run.start : 0}:${rider.horse}` : st.phase === 'race' && st.cfg.modo === 'gp' && cheer ? `gpd:${raceKey}:${st.run ? st.run.start : 0}:${cheer.horse}` : st.phase === 'race' ? `race:${raceKey}:${!!rider}:${(cheer || {}).horse}:${st.run && st.run.last}:${st.horses.map((h) => `${h.turbos}`).join()}` : html;
       if (key !== pShown) {
         pShown = key; if (phip) { phip.stop(); phip = null; } if (gpd) { gpd.stop(); gpd = null; } if (gpdes) { gpdes.stop(); gpdes = null; }
         box.innerHTML = html;
@@ -3634,4 +3638,28 @@
       };
     },
   };
+  // GANCHO REPETICIÓN (public/gp-repeticion.js): la pista, los autos y la hora del servidor, para repetir la carrera igual que en vivo
+  // Los carriles y el ancho del auto, del plano maestro (public/gp-plano.json de la rama gp-plano: pista.carriles = 4 y
+  // auto.anchoEnCarril, 0,9. Cote, 22 dic: «el auto lo marca el carril»), aunque la pista dibujada todavía tenga otras líneas.
+  // La repetición pone cada auto en uno de los 4 carriles, del 90 % del ancho del carril, así nunca se encima con otro.
+  const GP_CARRILES = 4; const GP_ANCHO_EN_CARRIL = 0.9;
+  const GP_HOJA_ANCHO = 0.552; // en la hoja (gp-auto-*-hoja.png), el auto de frente mide 0,552 del largo L (106 de 192 px del cuadro)
+  const kitGeoLanes = (g) => Math.max(1, Math.round(g.T / g.lw)); // las líneas de la pista dibujada (para la meta)
+  const kitLanes = () => GP_CARRILES;
+  // el carril k (0 = el de adentro … 3), en la unidad de laneRect (carriles de la pista dibujada)
+  const kitLane = (g, k) => (((k + 0.5) * g.T) / GP_CARRILES) / g.lw - 0.5;
+  // el carril (con decimales) que corresponde a la posición lateral del servidor (-1 adentro, 1 afuera)
+  const kitLaneOf = (lat) => Math.max(0, Math.min(GP_CARRILES - 1, ((Math.max(-1, Math.min(1, lat || 0)) + 1) / 2) * (GP_CARRILES - 1)));
+  const kitCarW = (g) => (GP_ANCHO_EN_CARRIL * g.T) / GP_CARRILES / (GP_HOJA_ANCHO * GP_LW); // el wpx de carSprite
+  const kitMeta = (g) => [-0.45, kitGeoLanes(g) - 0.55];
+  const kitCarL = (g) => kitCarW(g) * GP_LW; // el largo L del auto (la hoja lo dibuja de 0,98 L de largo y 0,552 L de ancho)
+  // el letrero META de drawTrack (mismo lugar y letra), para dibujarlo de nuevo encima de los autos; al cambiarlo allá, cambiarlo aquí
+  const kitMetaSign = (ctx, g) => {
+    const cx = g.W / 2; const sq = Math.max(3, g.lw / 3); const y0 = g.H - g.my - g.T;
+    ctx.save(); ctx.fillStyle = '#f4bf5a'; ctx.fillRect(cx - sq * 1.4, y0 - g.lw * 0.9, sq * 0.5, g.lw * 0.9);
+    ctx.font = `800 ${Math.round(g.lw * 0.82)}px "Big Shoulders Display", "Arial Narrow", Impact, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, g.lw * 0.16); ctx.strokeStyle = 'rgba(8,7,12,.85)';
+    ctx.strokeText('META', cx - sq * 0.6, y0 - g.lw * 0.12); ctx.fillStyle = '#f4bf5a'; ctx.fillText('META', cx - sq * 0.6, y0 - g.lw * 0.12); ctx.restore();
+  };
+  window.GPRepeKit = { geoFor, laneRect, pointAt, drawTrack, drawCar, carSprite, pistaOf, snow, lanes: kitLanes, lane: kitLane, laneOf: kitLaneOf, carW: kitCarW, carL: kitCarL, meta: kitMeta, metaSign: kitMetaSign };
 })();
