@@ -38,7 +38,7 @@
     'Gana quien <b>gana la final</b>. El podio es el orden de llegada de la final.',
   ];
   // En el Grand Prix el piloto no toca: maneja con el celular como volante
-  const GP_PILOTO = 'Manejan con su celular <b>como volante</b>, a pantalla completa: <b>acostado acelera</b>, a medio camino (unos 45°) va en neutro y <b>parado frena</b>; para doblar, se gira el celular.'; // acelerador por inclinación (Cote por Duet, 20 dic); antes, sin pedales y acelerando solo (Cote, 19 dic)
+  const GP_PILOTO = 'Manejan con su celular <b>como volante</b>, a pantalla completa: <b>casi parado: neutro</b>; <b>inclinado a 45°: a fondo</b>; <b>hacia atrás: frena</b>; para doblar, se gira el celular.'; // a fondo a 45° (Cote, 22 dic); antes, acostado acelera y a 45° neutro (Cote por Duet, 20 dic); antes, sin pedales y acelerando solo (Cote, 19 dic)
   const GP_LARGA = 'Antes de la 1ª carrera, <b>1 minuto de práctica</b> y la <b>clasificación</b>: una vuelta lanzada, los cinco a la vez; el más rápido larga primero. Desde la 2ª, largan <b>en el orden en que llegaron</b>.'; // Grand Prix sin tap (22 dic); antes, la clasificación de 1 minuto con tap
   const pilotos = () => (lastModo === 'gp' ? PILOTOS.map((l, i) => (i === 1 ? GP_PILOTO : i === 3 ? GP_LARGA : l)) : PILOTOS);
   // Grand Prix sin tap (22 dic): el público juega desafíos cortos en su celular; cada uno carga la batería de su piloto y, llena,
@@ -2757,7 +2757,9 @@
     // El piloto pasa casi todo el rato entre acostado y parado, así que ese promedio dice el lado «hacia arriba» del sensor,
     // sea iPhone o Android y con la rotación bloqueada o no. Antes se fijaba con la PRIMERA lectura y, si esa venía mal (el
     // celular dado vuelta al cambiar de pantalla), quedaba en freno a fondo toda la carrera (Cote, 20 dic: «no acelera, no frena»)
-    if (Math.abs(g.z) > 3) { const w = st.zn ? 0.02 : 1; st.ze = (st.ze || 0) + (g.z - (st.ze || 0)) * w; st.zn = (st.zn || 0) + 1; }
+    // Desde el 22 dic el freno llega a fondo a −15° (pasado la vertical): solo cuentan las lecturas a más de 30° de la vertical
+    // (antes, más de ~18°), así frenar un rato hacia atrás no da vuelta ese promedio
+    if (Math.abs(g.z) > 0.5 * n) { const w = st.zn ? 0.02 : 1; st.ze = (st.ze || 0) + (g.z - (st.ze || 0)) * w; st.zn = (st.zn || 0) + 1; }
     st.zs = st.ze > 1 ? 1 : st.ze < -1 ? -1 : 0;
     const back = !!st.zs && g.z * st.zs < -0.5; // pasó la vertical hacia atrás: se queda en freno a fondo (parado del todo)
     // Cote, 22 dic, en /gps: «El volante gira al sentido contrario». El lado quedaba fijo con la PRIMERA lectura (con el
@@ -2765,18 +2767,23 @@
     // revés. Ahora se corrige cada vez que el celular está claramente de lado (|x| > 50 % de la gravedad) y con la pantalla
     // hacia el piloto; pasado de la vertical hacia atrás no cambia (lo de Cote, 20 dic).
     if (st.lk && !back && Math.abs(g.x) > 0.5 * n) st.side = g.x > 0 ? 1 : -1;
-    return { r: Math.asin(Math.max(-1, Math.min(1, (st.side * g.y) / n))), p: back ? 0 : Math.asin(Math.min(1, Math.abs(g.z) / n)) }; // r + = a la derecha; p = cuán acostado
+    const pa = Math.asin(Math.min(1, Math.abs(g.z) / n)); // pasado la vertical, p negativo y sin salto en la vertical (el freno sigue de 10° a −15°; Cote, 22 dic)
+    return { r: Math.asin(Math.max(-1, Math.min(1, (st.side * g.y) / n))), p: st.zs && g.z * st.zs < 0 ? -pa : pa }; // r + = a la derecha; p = cuán acostado
   };
   const gpVolDe = (e, zero) => { const v = (e - zero) / (Math.PI / 9); let m = Math.abs(v); if (m < 0.12) return 0; m = Math.min(1, (m - 0.12) / 0.83); return v > 0 ? m : -m; }; // ±2° = recto; ±19° = a fondo
   const gpFrenoDe = (p, p0, on) => { const lim = Math.min(p0, 0.96) + 0.35; return on ? p > lim - 0.14 : p > lim; }; // (ya no se usa en el Grand Prix) 20° más atrás frena; suelta 8° antes
   // El acelerador y el freno por inclinación (Cote por Duet, 20 dic: «el celular tiene que estar, yo creo, en 45 grados para
   // estar en neutro. Y si lo pones hacia acostado, mirando hacia arriba 100%, está en la aceleración absoluta. Y si lo pones en
-  // perpendicular al suelo, está el freno»). p = cuán acostado (0 = parado, π/2 = acostado): de 40° a 50° neutro; de 50° a 80°
+  // perpendicular al suelo, está el freno»). p = cuán acostado (0 = parado, π/2 = acostado). Hasta el 22 dic: de 40° a 50° neutro; de 50° a 65°
   // acelera de 0 a 100 %; de 40° a 10° frena de 0 a 100 %.
+  // Cote, 22 dic: «A fondo con el celular a 45 grados, porque si no uno tiene que ponerlo demasiado inclinado y cuesta verlo».
+  // Ahora (en grados desde parado; negativo = pasado la vertical hacia atrás): neutro de 10° a 20°; acelera de 20° a 45°
+  // (100 % a 45° y más); frena con la misma escala hacia el otro lado, de 10° a −15° (100 % a −15° y más atrás).
+  const GP_PEDAL = { frenoFondo: -15, neutroDesde: 10, neutroHasta: 20, aFondo: 45 };
   const gpPedalDe = (p) => {
-    const g = (p * 180) / Math.PI;
-    return { th: g > 50 ? Math.min(1, (g - 50) / 15) : 0, // el acelerador en la mitad del rango: 100 % a 65° (Cote, 20 dic: «que sea lo mismo, pero a la mitad del rango… necesito que la gente muestre su cara»)
-      br: g < 40 ? Math.min(1, (40 - g) / 30) : 0 };
+    const g = Math.round((p * 1800) / Math.PI) / 10; const P = GP_PEDAL; // a la décima de grado: 45° es 100 %, no 99,99 %
+    return { th: g > P.neutroHasta ? Math.min(1, (g - P.neutroHasta) / (P.aFondo - P.neutroHasta)) : 0,
+      br: g < P.neutroDesde ? Math.min(1, (P.neutroDesde - g) / (P.neutroDesde - P.frenoFondo)) : 0 };
   };
   // Con el candado de rotación la página queda vertical (Cote, 19 dic, en el juego: «no queda en pantalla horizontal»): el
   // video sale vertical con la vista girada hacia el lado en que está acostado el celular, así en la mano se ve horizontal y a
@@ -3052,7 +3059,7 @@
     gpHud(x, W, H, S);
   };
   // Lo que el piloto necesita saber, encima de la vista (consejo del Grand Prix, 20 dic): el acelerador (una barra con la
-  // marca de 45° y el punto de ahora), la batería del público (y «⚡ ¡BATERÍA!» cuando le llega), cuánto le lleva al de
+  // marca del neutro y el punto de ahora), la batería del público (y «⚡ ¡BATERÍA!» cuando le llega), cuánto le lleva al de
   // adelante y al de atrás (en segundos), «¡Pasaste a X!» / «¡Te pasó X!», el aspirado (líneas de viento) y el aviso del muro
   const gpHud = (x, W, H, S) => {
     const now = Date.now(); const u = H / 360;
@@ -3607,7 +3614,7 @@
       const c = cfg(); const run = pst && pst.run; const M = (pst && pst.meta) || 750; const V = Math.max(1, Math.round(c.vueltas || 3));
       if (!S.fin && gpFinOf()) S.fin = gpFinOf();
       const go = run && snow() >= myStart() && !run.fin && !S.fin; // ya cruzó la meta: no acelera más
-      { const pd = gpPedalIn(); S.br = go ? pd.br : 0; S.th = go ? pd.th : 0; } // acostado acelera, a 45° neutro, parado frena (Cote por Duet, 20 dic)
+      { const pd = gpPedalIn(); S.br = go ? pd.br : 0; S.th = go ? pd.th : 0; } // casi parado neutro, a 45° a fondo, hacia atrás frena (GP_PEDAL; Cote, 22 dic)
       if (run && !go && !run.fin && myStart() - snow() < 1200 && now - S.sentAt >= 100) send(true); // la largada: el servidor ve si aceleró antes de «¡YA!» (salida en falso)
       if (S.tuG && tp.size >= 2 && now - S.tuG.at >= 150) { const g1 = S.tuG; S.tuG = { dt: 999, at: Infinity }; if (go) turbo(g1.dt, now - g1.at); } // los dos pulgares 0,15 s: pide el turbo (una vez por gesto)
       S.gtab = pst && pst.gp && pst.gp.fase === 'carrera' ? pst.gp.tab : null; S.gh = myH(); // la tabla única del servidor, para los intervalos de la cabina
