@@ -572,6 +572,10 @@
     '  float m = min(d0, d1); if (m > 0.05) return 0.0;',
     '  return m == d0 ? b0 : b1; }'
   ].join('\n');
+  // /gps ronda 5 (Code 0, 22 dic: «en la transmisión los brazos siguen grises y metálicos; todos los autos con el material mate
+  // nuevo»): el buzo blanco del conejo (y su franja) es tela: sin brillo especular ni el cielo reflejado del barniz (gpT = 1
+  // en lo blanco del conejo, sobre la carrocería); la carrocería conserva su laca aprobada
+  var GP_TELA = 'float gpT = 0.0; { vec3 cT = diffuseColor.rgb; float mT = min(min(cT.r, cT.g), cT.b); if (vGpP.y > 0.2 && mT > 0.3 && max(max(cT.r, cT.g), cT.b) - mT < 0.34) gpT = 1.0; }';
   function buzo(T, nm, cn, nodo) {
     var v = VIVO[cn]; if (!v) return; var col = new T.Vector3(v[0] / 255, v[1] / 255, v[2] / 255);
     var nd = nm.userData.gpNodo = nodo || new T.Vector4(1, 0, 0, 0); // la escala y el centro del nodo del GLB: vGpP queda en las medidas del modelo (largo 1)
@@ -581,7 +585,8 @@
     nm.onBeforeCompile = function (sh) {
       sh.uniforms.uGpBuzo = { value: col }; sh.uniforms.uGpNodo = { value: nd };
       sh.vertexShader = 'varying vec3 vGpP; uniform vec4 uGpNodo;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGpP = position * uGpNodo.x + uGpNodo.yzw;');
-      sh.fragmentShader = BUZO_GLSL + '\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nfloat gpS = 0.0; { vec3 c0 = diffuseColor.rgb; float mn = min(min(c0.r, c0.g), c0.b); if (mn > 0.3 && max(max(c0.r, c0.g), c0.b) - mn < 0.34) { gpS = gpFranja(vGpP); if (gpS < 0.5 && max(max(c0.r, c0.g), c0.b) - mn < 0.25 && gpCuerpo(vGpP)) diffuseColor.rgb = vec3(max(max(c0.r, c0.g), c0.b)); } }\nif (gpS > 0.5) diffuseColor.rgb = uGpBuzo;\nfloat gpO = 0.0; { vec3 c1 = diffuseColor.rgb; float m1 = min(min(c1.r, c1.g), c1.b); if (vGpP.y > 0.58 && m1 > 0.35 && max(max(c1.r, c1.g), c1.b) < 0.85 && max(max(c1.r, c1.g), c1.b) - m1 < 0.12) gpO = 1.0; }')
+      sh.fragmentShader = BUZO_GLSL + '\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + GP_TELA + '\nfloat gpS = 0.0; { vec3 c0 = diffuseColor.rgb; float mn = min(min(c0.r, c0.g), c0.b); if (mn > 0.3 && max(max(c0.r, c0.g), c0.b) - mn < 0.34) { gpS = gpFranja(vGpP); if (gpS < 0.5 && max(max(c0.r, c0.g), c0.b) - mn < 0.25 && gpCuerpo(vGpP)) diffuseColor.rgb = vec3(max(max(c0.r, c0.g), c0.b)); } }\nif (gpS > 0.5) diffuseColor.rgb = uGpBuzo;\nfloat gpO = 0.0; { vec3 c1 = diffuseColor.rgb; float m1 = min(min(c1.r, c1.g), c1.b); if (vGpP.y > 0.58 && m1 > 0.35 && max(max(c1.r, c1.g), c1.b) < 0.85 && max(max(c1.r, c1.g), c1.b) - m1 < 0.12) gpO = 1.0; }')
+        .replace('#include <specularmap_fragment>', '#include <specularmap_fragment>\nspecularStrength *= 1.0 - gpT;')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (gpS > 0.5) totalEmissiveRadiance = emissive * uGpBuzo;')
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nif (gpO > 0.5) material.clearcoat = 0.0;\n#endif');
     };

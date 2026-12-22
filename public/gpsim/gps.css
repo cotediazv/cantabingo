@@ -91,3 +91,12 @@ body.gps-podon #cr .cr-hd { padding-left: 0; }
 /* Code 0 (22 dic): en el podio, el confeti y las serpentinas pasan DETRÁS de los nombres, los tiempos y el QR */
 body.gps-podon #cr .cr-hd, body.gps-podon #cr .cr-mid { position: relative; z-index: 7; }
 body.gps-podon #cr .cr-ft { z-index: 7; }
+/* ronda 5 (Code 0, 22 dic: «en el podio las serpentinas pasan por ENCIMA de los textos; los textos van en una capa sobre todo
+   el confeti y las serpentinas, en el tablero y en el GC»): el lienzo de los fuegos, el confeti y las serpentinas (.gp-fx) va
+   justo sobre el fondo y la pista (.cr-bg, .cr-fx) y debajo de todo lo escrito: el título, el aviso, el podio, las tarjetas,
+   la lista de abajo y el QR con su texto */
+#cr > .gp-fx, #crg > .gp-fx { z-index: 2; }
+#crg .crg-top { z-index: 5; }
+#crg > .cr-qr, #crg .cr-qr.gps-qrt { z-index: 5; }
+#crg .crg-low { z-index: 5; }
+body.gps-podon #cr .cr-qr { z-index: 8; }
