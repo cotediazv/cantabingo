@@ -10,11 +10,12 @@
 "fh": "149px",
 "fr": "14px",
 "tx": "268px",
-"solapa": 0,
+"solapa": -30,
 "ts": 12,
 "lw": 352,
 "debajo": "POR GASPAR MONDACA",
-"ft": "-7px"
+"ft": "-7px",
+"fadeL": 30
 },
 {
 "out": "m_f15.png",

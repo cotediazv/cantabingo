@@ -35,7 +35,7 @@ for(const k of ['fh','fr','tx','tw'])b.style.setProperty('--'+k,J[k]);
 document.getElementById('fecha').innerHTML=J.fecha;
 document.getElementById('t').innerHTML='<span>'+J.tipo+'</span>'+(J.por?'<span'+(J.pls!=null?' style="letter-spacing:'+J.pls+'px"':'')+'>'+J.por+'</span>':'');
 const n=document.getElementById('n');n.textContent=J.nombre;if(J.cyg)n.innerHTML='CANTA <span style="color:#e8379a">Y</span> GANA';if(J.am)n.classList.add('am');
-const f=document.getElementById('fig');if(J.fig){f.src=J.fig;if(J.ft){f.style.bottom='auto';f.style.top=J.ft}}else f.remove();
+const f=document.getElementById('fig');if(J.fig){if(J.fadeL){const m='linear-gradient(90deg,transparent 0,#000 '+J.fadeL+'px)';f.style.webkitMaskImage=m;f.style.maskImage=m;}f.src=J.fig;if(J.ft){f.style.bottom='auto';f.style.top=J.ft}}else f.remove();
 window.lay=()=>{const t=document.getElementById('t');const lim=(J.fig?f.getBoundingClientRect().left+J.solapa:770)-14;
  let ns=J.nsmax||58,ts=J.ts||13.5;const tx=parseFloat(J.tx);
  for(let k=0;k<60;k++){b.style.setProperty('--ns',ns+'px');b.style.setProperty('--ts',ts+'px');
