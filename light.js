@@ -326,8 +326,9 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
       week.push({ day: DAYS[n.dow], date: n.d, month: n.m, today: i === 0, show, hours, solo: soloShow(show), foto: fotoDia(venue, show, n) });
     }
     // Cartelera del mes (lo que queda desde hoy), para la pantalla vertical de la sala light
+    // el día con su tilde («SÁBADO 16», «MIÉRCOLES 13»), aunque la planilla lo escriba sin ella (consejo ronda 6: «Sabado» en la 4ª lámina)
     const tm = tabFor(data, today.m);
-    const month = tm ? (tm.cartelera || []).map((r) => ({ day: clean(r.dia, 20), date: Number((String(r.dia).match(/(\d+)\s*$/) || [])[1]) || 0, show: showName(r.show) })).map((r) => ({ ...r, show: conNoche(venue, { y: today.y, m: today.m, d: r.date }, conJuegos(venue, new Date(Date.UTC(today.y, today.m - 1, r.date || 1)).getUTCDay(), conTipo(venue, { y: today.y, m: today.m, d: r.date }, r.show))).show }))
+    const month = tm ? (tm.cartelera || []).map((r) => ({ day: clean(r.dia, 20).replace(/^S[AÁ]BADO\b/i, 'SÁBADO').replace(/^MI[EÉ]RCOLES\b/i, 'MIÉRCOLES'), date: Number((String(r.dia).match(/(\d+)\s*$/) || [])[1]) || 0, show: showName(r.show) })).map((r) => ({ ...r, show: conNoche(venue, { y: today.y, m: today.m, d: r.date }, conJuegos(venue, new Date(Date.UTC(today.y, today.m - 1, r.date || 1)).getUTCDay(), conTipo(venue, { y: today.y, m: today.m, d: r.date }, r.show))).show }))
       .filter((r) => r.date >= today.d && r.show && !cerr({ y: today.y, m: today.m, d: r.date })).sort((a, b) => a.date - b.date)
       .map((r) => ({ ...r, solo: soloShow(r.show), foto: fotoDia(venue, r.show, { y: today.y, m: today.m, d: r.date }) })) : []; // la cartelera del mes como una suma de GC (Cote, 14 dic)
     const showHoy = hoyCerrado ? '' : showOf(data, today, venue);

@@ -269,6 +269,7 @@ test('fotoDe: un archivo con otro show no pone foto; uno que calza (sin tildes, 
   assert.match(c.foto, /2027-01-08_frida_doble-de-marc-anthony\.png/, 'entre dos archivos del día, el que calza');
   assert.equal(c.week.find((d) => d.date === 9).foto, '', 'sáb 9: el archivo de Bisbal no calza con «Canta y gana»');
   assert.match([...c.week, ...(c.month || [])].find((d) => d.date === 15 && d.foto).foto, /celia-cruz/, 'sin tildes ni mayúsculas, con el intérprete');
+  assert.equal(c.month.find((d) => d.date === 9).day, 'SÁBADO 9', 'la cartelera del mes con la tilde aunque la planilla diga «SABADO 9»');
   c = await at('2027-01-15T20:40:00-03:00', 'kennedy');
   assert.equal(c.foto, '', 'Kennedy vie 15: «especial-salsa» no calza con el show de ese día en esta GLOSA');
   c = await at('2027-01-16T20:40:00-03:00', 'kennedy');
