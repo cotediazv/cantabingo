@@ -89,6 +89,16 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
     }
   }
   ponerTildes();
+  // Bandas de los tributos de Kennedy en enero 2027 (Code 0 por Cote, 22 dic: «para que el GC y las pantallas digan lo
+  // mismo que los flyers»). Solo si el tributo es ese y no tiene banda escrita; se repite al partir y después de cada nota
+  const BANDAS_ENE27 = { '2027-01-02': ['Aerosmith', 'Crazy'], '2027-01-09': ['Julieta Venegas', 'Dana Sánchez & Kararock Band'], '2027-01-16': ['Creedence', 'Creedence Show'], '2027-01-23': ['Cranberries', 'Frutos Rojos'], '2027-01-30': ['Gipsy Kings', 'Calle Flamenca'] };
+  function ponerBandas() {
+    for (const [f, [tributo, banda]] of Object.entries(BANDAS_ENE27)) {
+      const sh = ((P.dias[f] || {}).MK || {}).show;
+      if (sh && sh.tipo === 'tributo' && plain(sh.nombre) === plain(tributo) && !sh.artista) sh.artista = banda;
+    }
+  }
+  ponerBandas();
   if (!P.unaVez.horariosEnero27) {
     P.horariosCartelera['2027-01'] = {
       MK: 'Horarios:\n- Viernes: 19:00 Música / 20:30 Previa / 21:00 Especial / 22:00 Karaoke\n- Sábado: 19:00 Música / 20:30 Previa / 21:00 Tributo / 22:00 Karaoke',
@@ -712,7 +722,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
       }
     }
     save();
-    ponerTildes();
+    ponerTildes(); ponerBandas();
     return { celdas: tocadas.size, tarifas: aprendidas };
   }
 
