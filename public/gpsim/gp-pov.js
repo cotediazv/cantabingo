@@ -3,7 +3,8 @@
 // window.GP_POV (gp3d.js lo lee en cada cuadro). El propio va sin la cabeza ni las orejas del conejo: fuera los triángulos
 // sobre el corte de su color con z > −0,36, medidos con matrixWorld (el GLB va cuantizado: la escala está en el nodo).
 // Lo que baja (consejo, 22 dic: 20 a 40 celulares en el wifi del local): el celular, solo el propio de SU color y los rivales
-// de los otros colores (unos 3,6 MB); la tele del tablero (op.todos), los cinco propios y los cinco rivales.
+// de los otros colores; la tele del tablero (op.todos), los cinco propios y los cinco rivales. Los rivales, recién con el
+// propio ya llegado (ronda 7). estado(): null mientras baja, false (la 2D) o true (la v5), lo que se le avisó a listo().
 // No hay un tope de tiempo total: si la red va lenta, el celular sigue en 2D y pasa a la v5 apenas llega su GLB propio. Si la
 // descarga no avanza en ESPERA_MS, listo(false) (la 2D), y si después llega, listo(true) igual. GP_POV aparece recién con el
 // GLB propio listo (nunca a medias); los rivales se suman al llegar (mientras, el modelo de siempre de ese color).
@@ -18,10 +19,14 @@
   var EJE = [0, 0.69, -0.72];
   // (ronda 6, encuadre parejo: cada cámara movida para que el borde de arriba del aro caiga donde el del rojo; el horizonte es el
   // mismo en los cinco, mira 30°. El aro del celeste es más ancho y queda más cerca: se ve un poco más grande)
+  // (ronda 7, Code 0: verde, la cámara en [0, −0,025, 0,035], con el corte 2 cm bajo ella (−0,045; con −0,025 el cuello quedaba
+  // cruzando la vista a la altura de la cámara); celeste, opción D: la cámara 2 cm más alta y 8 cm más atrás (−0,08; con −0,09 se veía la placa del pecho en la tele), el mismo lente y
+  // la cabeza cortada sobre −0,07: su aro tipo yoke mide 1,77 veces el del rojo y por eso se ve más ancho. pecho: además, lo
+  // que queda bajo la cámara al centro (|x| < 0,03, y > −0,3, z < −0,03: la placa KRB del pecho), que asomaba abajo en la tele)
   var POR_COLOR = {
     rojo: { base: 0.405, p: [0, -0.02, 0], corte: -0.015, vol: { c: [0, -0.15, 0.148], r: 0.09 } },
-    celeste: { base: 0.4547, p: [0, -0.045, 0.01], corte: 0, vol: { c: [0, -0.14, 0.09], r: 0.11 } },
-    verde: { base: 0.4166, p: [0, -0.045, 0.05], corte: -0.025, vol: { c: [0, -0.15, 0.175], r: 0.09 } },
+    celeste: { base: 0.4547, p: [0, 0.02, -0.08], corte: -0.07, vol: { c: [0, -0.14, 0.09], r: 0.11 }, pecho: { x: 0.03, y: -0.3, z: -0.03 } },
+    verde: { base: 0.4166, p: [0, -0.025, 0.035], corte: -0.045, vol: { c: [0, -0.15, 0.175], r: 0.09 } },
     amarillo: { base: 0.4529, p: [0, -0.04, -0.02], corte: -0.02, vol: { c: [0, -0.147, 0.11], r: 0.09 } },
     morado: { base: 0.433, p: [0, -0.036, -0.044], corte: -0.04, vol: { c: [0, -0.155, 0.11], r: 0.09 } }
   };
@@ -33,15 +38,16 @@
     for (var cn in REF) { var h1 = {}; new T.Color(REF[cn]).getHSL(h1); var d = Math.abs(h1.h - h0.h); d = Math.min(d, 1 - d); if (d < dm) { dm = d; mej = cn; } }
     return mej;
   }
-  function sinCabeza(T, sc, yc, zc) {
+  function sinCabeza(T, sc, yc, zc, pe) {
     var out = sc.clone(true); out.updateMatrixWorld(true); var v3 = new T.Vector3();
     out.traverse(function (o) {
       if (!o.isMesh || !o.geometry.index) return; var geo = o.geometry; var P = geo.attributes.position; var I = geo.index; var keep = []; var M = o.matrixWorld;
-      var Y = new Float32Array(P.count), Z = new Float32Array(P.count);
-      for (var k = 0; k < P.count; k++) { v3.fromBufferAttribute(P, k).applyMatrix4(M); Y[k] = v3.y; Z[k] = v3.z; }
+      var X = new Float32Array(P.count), Y = new Float32Array(P.count), Z = new Float32Array(P.count);
+      for (var k = 0; k < P.count; k++) { v3.fromBufferAttribute(P, k).applyMatrix4(M); X[k] = v3.x; Y[k] = v3.y; Z[k] = v3.z; }
       for (var t = 0; t < I.count; t += 3) {
-        var a = I.getX(t), b = I.getX(t + 1), c = I.getX(t + 2);
-        if ((Y[a] + Y[b] + Y[c]) / 3 > yc && (Z[a] + Z[b] + Z[c]) / 3 > zc) continue;
+        var a = I.getX(t), b = I.getX(t + 1), c = I.getX(t + 2); var ym = (Y[a] + Y[b] + Y[c]) / 3; var zm = (Z[a] + Z[b] + Z[c]) / 3;
+        if (ym > yc && zm > zc) continue;
+        if (pe && zm > zc && zm < pe.z && ym > pe.y && Math.abs((X[a] + X[b] + X[c]) / 3) < pe.x) continue; // (el pecho y su placa, bajo la cámara)
         keep.push(a, b, c);
       }
       var g2 = geo.clone(); g2.setIndex(keep); o.geometry = g2;
@@ -88,7 +94,7 @@
   function llego(cn, cl, sc) {
     sc.userData.base = POR_COLOR[cn].base;
     if (cl === 'rival') { if (root.GP_POV) root.GP_POV.glb.riv[cn] = sc; else (esperan.riv = esperan.riv || {})[cn] = sc; return; }
-    var yo = sinCabeza(T0, sc, POR_COLOR[cn].corte, CAM.cortaZ); var vol = volante(T0, yo, cn); // (el original con la cabeza no queda en memoria)
+    var yo = sinCabeza(T0, sc, POR_COLOR[cn].corte, CAM.cortaZ, POR_COLOR[cn].pecho); var vol = volante(T0, yo, cn); // (el original con la cabeza no queda en memoria)
     var P = pov(); P.vol[cn] = vol; P.cams[cn] = { p: POR_COLOR[cn].p }; P.glb.yo[cn] = yo;
     if (esperan.riv) { for (var k in esperan.riv) P.glb.riv[k] = esperan.riv[k]; esperan.riv = null; }
   }
@@ -116,9 +122,11 @@
         ultimo = Date.now(); vigilar(); var t1 = Date.now();
         var elegir = function () { // el color del piloto (hasta 6 s; si no, el rojo, el del piloto en /gps)
           var c = op.propio ? op.propio() : null; if (!c && !op.todos && Date.now() - t1 < 6000) { setTimeout(elegir, 300); return; }
-          var mios = op.todos ? COLORES.slice() : [nombre(c || 'rojo')]; var faltan = mios.length; var bien = 0;
-          mios.forEach(function (cn) { bajarUno(cn, 'propio', function (b) { if (b) bien++; if (--faltan) return; avisar(bien > 0); }); });
-          COLORES.forEach(function (cn) { if (op.todos || cn !== mios[0]) bajarUno(cn, 'rival'); }); // (el rival de su color no se ve: es él)
+          var mios = op.todos ? COLORES.slice() : [nombre(c || 'rojo')]; var faltan = mios.length; var bien = 0; var riv = false;
+          // ronda 7 (consejo, 22 dic: con 3 Mbps la v5 llegó a los 17,2 s en vez de 22,7 s): los rivales se piden recién cuando llega el
+          // GLB propio (la tele, con el primero de sus cinco propios), así el propio baja solo y con todo el ancho de la red
+          var rivales = function () { if (riv) return; riv = true; COLORES.forEach(function (cn) { if (op.todos || cn !== mios[0]) bajarUno(cn, 'rival'); }); }; // (el rival de su color no se ve: es él)
+          mios.forEach(function (cn) { bajarUno(cn, 'propio', function (b) { if (b) { bien++; rivales(); } if (--faltan) return; avisar(bien > 0); }); });
         };
         elegir();
       };
@@ -133,5 +141,5 @@
   }
   // un propio que no se bajó (el piloto cambió de color): se pide y, al llegar, gp3d.js rearma el auto
   function pedir(col) { var cn = nombre(col); if (!T0 || !dec || (root.GP_POV && root.GP_POV.glb.yo[cn]) || falla[cn + '-propio']) return; bajarUno(cn, 'propio'); }
-  root.GPPov = { cargar: cargar, pedir: pedir, nombre: nombre, CAM: CAM, POR_COLOR: POR_COLOR, EJE: EJE, COLORES: COLORES, sinCabeza: sinCabeza };
+  root.GPPov = { cargar: cargar, pedir: pedir, estado: function () { return ok; }, nombre: nombre, CAM: CAM, POR_COLOR: POR_COLOR, EJE: EJE, COLORES: COLORES, sinCabeza: sinCabeza };
 })(typeof window !== 'undefined' ? window : this);

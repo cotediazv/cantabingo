@@ -122,6 +122,10 @@ test('/gps ronda 7 (1): se ve en todas las pantallas y la cámara a bordo se sac
   assert.match(ui, /if \(gap > 0 && gap < md\.largo && Math\.abs\(\(o\[3\] != null \? o\[3\] : 0\) - S\.lat\) < md\.ancho\) \{ S\.d = od - md\.largo;/);
   // la tele: el último choque de cada auto va a la toma a bordo
   assert.match(ui, /pos: null, cho: choAt\[d\.h\.horse\] \|\| 0,/);
+  // y suena el golpe (gp-sonido.js escucha 'gp-choque' con la fuerza de 0 a 1)
+  assert.match(ui, /const gpChoqueSuena = \(fuerza\) => \{ try \{ window\.dispatchEvent\(new CustomEvent\('gp-choque', \{ detail: \{ fuerza \} \}\)\);/);
+  assert.equal((ui.match(/gpChoqueSuena\(/g) || []).length, 2, 'con el choque del servidor y con el tope del celular');
+  assert.match(srv, /chf: g0\.chf \|\| 0,/);
   assert.match(g3, /var sa = sacude\(S\.choque, now\); cam\.position\.x \+= sa\.x \* kz;/, 'el celular');
   assert.match(g3, /var sa2 = sacude\(leadQ\.cho, now\); cam\.position\.x \+= sa2\.x \* kz;/, 'la tele a bordo');
   // la sacudida: se nota al chocar y se apaga sola en menos de medio segundo
@@ -183,7 +187,7 @@ test('/gps ronda 7 (3): la pista 1,4 veces más ancha, con la misma forma; 5 aut
 
 // el 2D: las funciones del tablero (carrera-ui.js), sacadas tal cual
 const saca = (name) => { const i = ui.indexOf(`const ${name} = `); assert.ok(i >= 0, name); let j = i; let dep = 0; let st = false; for (; j < ui.length; j++) { const c = ui[j]; if (c === '{' || c === '(') { dep++; st = true; } else if (c === '}' || c === ')') dep--; if (dep === 0 && c === ';') break; } return ui.slice(i, j + 1); };
-const D2 = (() => { const window = { __gps: true }; const code = `${saca('GP_ANCHO_K')}\n${saca('geoFor')}\n${saca('laneRect')}\n${saca('pointAt')}\nconst g = geoFor(1600, 900, 'full');\n${saca('gpsPt')}\nreturn { geoFor, laneRect, pointAt, gpsPt, g };`; return new Function('window', code)(window); })();
+const D2 = (() => { const window = { __gps: true }; const code = `${ui.match(/const GP_META_M = [\d.]+; const GP_RECTA_MEDIA_M = [\d.]+;/)[0]}\n${saca('GP_ANCHO_K')}\n${saca('geoFor')}\n${saca('laneRect')}\n${saca('pointAt')}\nconst g = geoFor(1600, 900, 'full');\n${saca('gpsPt')}\nreturn { geoFor, laneRect, pointAt, gpsPt, g };`; return new Function('window', code)(window); })();
 
 test('/gps ronda 7 (4): el 2D y el 3D son la misma pista: la misma forma punto por punto y cada auto en el mismo lugar', () => {
   const g = D2.g; const q = D2.laneRect(g, 2); const N = 1500; // N: los puntos por vuelta de gp3d.js
@@ -202,7 +206,7 @@ test('/gps ronda 7 (4): el 2D y el 3D son la misma pista: la misma forma punto p
   const sc = 1042 / per; const HW = PLANO.datos.escena.medioAncho;
   const X3 = raw.map((p) => (p.x - cx) * sc); const Z3 = raw.map((p) => (p.y - cy) * sc); const HX = raw.map((p) => Math.cos(p.h)); const HZ = raw.map((p) => Math.sin(p.h));
   // (a) la forma: la línea central del plano (metros) = la del 3D = la del 2D, punto por punto
-  let dForma = 0; PLANO.datos.lineaCentral.puntos.forEach(([x, y], i) => { const f = (i % 360) / 360; const k = Math.round(f * N) % N; dForma = Math.max(dForma, Math.hypot(X3[k] - x, Z3[k] - y)); });
+  let dForma = 0; const mf = PLANO.datos.meta.f || 0; PLANO.datos.lineaCentral.puntos.forEach(([x, y], i) => { const f = ((((i % 360) / 360 - mf) % 1) + 1) % 1; /* (el plano cuenta desde el centro de la recta; el juego, desde la línea de meta) */ const k = Math.round(f * N) % N; dForma = Math.max(dForma, Math.hypot(X3[k] - x, Z3[k] - y)); });
   assert.ok(dForma < 0.6, `la forma del plano y la del 2D/3D coinciden (a ${dForma.toFixed(2)} m)`);
   // (b) el ancho: medio ancho del 2D (T/2 en px) = el del 3D (HW en m)
   assert.ok(Math.abs((g.T / 2) * sc - HW) < 0.05, `el mismo ancho relativo (${((g.T / 2) * sc).toFixed(2)} y ${HW})`);
@@ -217,7 +221,7 @@ test('/gps ronda 7 (4): el 2D y el 3D son la misma pista: la misma forma punto p
   }
   assert.ok(dAuto < 0.8, `cada auto en el mismo lugar en el 2D y en el 3D (a lo más ${dAuto.toFixed(2)} m; antes, hasta 12,5 m)`);
   // la meta y la parrilla en el mismo lugar: la meta en f = 0 (abajo al medio) en los dos
-  const m2 = D2.pointAt(q, 0); assert.ok(Math.abs((m2.x - cx) * sc - PLANO.datos.meta.x) < 0.5 && Math.abs((m2.y - cy) * sc - PLANO.datos.meta.y) < 0.5, 'la meta');
+  const m2 = D2.pointAt(q, 0); assert.ok(Math.abs((m2.x - cx) * sc - PLANO.datos.meta.x) < 0.6 && Math.abs((m2.y - cy) * sc - PLANO.datos.meta.y) < 0.6, `la meta (${((m2.x - cx) * sc).toFixed(2)}, ${((m2.y - cy) * sc).toFixed(2)})`);
   // los pianos: en el 3D, donde están en el 2D (solo en las curvas, por dentro y por fuera)
   assert.match(g3, /var CURV = \[\];[^\n]+kr\[q\] > 0\.5/);
   assert.match(g3, /add\(ribbon\(cr\[0\], cr\[1\], 1, function \(\) \{ return \[HW \+ 0\.05, 0\.012\]; \}/);

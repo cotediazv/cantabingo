@@ -29,8 +29,15 @@ const gpStep = (v, th, br, off, ms, c, m, sl) => {
   return { v, d };
 };
 
+// La línea de meta (/gps ronda 7, Code 0, 22 dic: «En un circuito real toda la parrilla está en la recta»): GP_META_M metros
+// más adelante del centro de la recta de la meta (de la media recta de GP_RECTA_MEDIA_M), para que los 5 cajones de la
+// parrilla (1,25 + 1,75 largos por puesto) queden en la recta, sin curva ni la rampa del peralte. La fracción 0 de la vuelta
+// (la del servidor, la de la torre y la del celular) es la línea; el plano (gp-plano.json, meta.aLoLargo), el 2D y el 3D
+// (carrera-ui.js `pointAt`: GP_META_M, GP_RECTA_MEDIA_M) la ponen en el mismo lugar
+const GP_META_M = 66; const GP_RECTA_MEDIA_M = 120.914; const GP_META_H = GP_META_M / GP_RECTA_MEDIA_M; // (en medias rectas)
 // La curva de la pista a la fracción f de la vuelta: 0 en la recta, 1 en la curva (con la entrada de a poco). Es el carril
-// del medio del óvalo de la pantalla grande (1600x900; carrera-ui.js `geoFor`, `laneRect`, `pointAt`).
+// del medio del óvalo de la pantalla grande (1600x900; carrera-ui.js `geoFor`, `laneRect`, `pointAt`), desde la línea.
+let GP_META_F = 0; // la línea, en fracción de la vuelta desde el centro de la recta
 const GP_K = (() => {
   const W = 1600; const H = 900; const mx = W * 0.014; const my = H * 0.028; const T = H * 0.142;
   const R = Math.min(T * 2.6, (Math.min(W, H) - 2 * Math.max(mx, my)) / 2);
@@ -38,7 +45,8 @@ const GP_K = (() => {
   const hs = x1 - x0 - 2 * r; const vs = y1 - y0 - 2 * r; const arc = (Math.PI / 2) * r;
   const seg = [hs / 2, arc, vs, arc, hs, arc, vs, arc, hs / 2]; const total = seg.reduce((a, b) => a + b, 0);
   const n = 2000; const raw = [];
-  for (let i = 0; i < n; i++) { let d = ((i + 0.5) / n) * total; let j = 0; while (j < seg.length - 1 && d > seg[j]) { d -= seg[j]; j++; } raw.push(j % 2 ? 1 : 0); }
+  const m0 = GP_META_H * (hs / 2); GP_META_F = m0 / total;
+  for (let i = 0; i < n; i++) { let d = (((i + 0.5) / n) * total + m0) % total; let j = 0; while (j < seg.length - 1 && d > seg[j]) { d -= seg[j]; j++; } raw.push(j % 2 ? 1 : 0); }
   return raw.map((_, i) => { let s0 = 0; for (let k = -12; k <= 12; k++) s0 += raw[(i + k + n) % n]; return s0 / 25; });
 })();
 const gpCurva = (f) => GP_K[Math.floor((((f % 1) + 1) % 1) * GP_K.length) % GP_K.length];
@@ -171,4 +179,4 @@ const gpRollPlan = (cars, vmax) => { // cars: [{ h, t: hora del cruce (ms), lat:
 };
 const gpRollLat = (lat0, T, ms) => { const k = Math.max(0, Math.min(1, (ms || 0) / GP_ROLL.hold)); return lat0 + (T - lat0) * k * k * (3 - 2 * k); };
 
-module.exports = { gpChoque, GP_REBOTE, GP_MURO_CURVA, gpPegado, GP_ROLL, gpRollD, gpRollV, gpRollPlan, gpRollLat, GP_M, GP_AUTO, GP_M_BASE, gpMDe, gpAutoDe, gpCarrilLat, GP_LAT_MURO, GP_M_TOQUE, GP_M_LAT, gpStep, gpCurva, gpRebufo, gpTrazada, gpMuro, gpContacto, GP_BASE, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_MURO_LAT, GP_CHOQUE };
+module.exports = { gpChoque, GP_REBOTE, GP_META_M, GP_RECTA_MEDIA_M, GP_META_H, GP_META_F, GP_MURO_CURVA, gpPegado, GP_ROLL, gpRollD, gpRollV, gpRollPlan, gpRollLat, GP_M, GP_AUTO, GP_M_BASE, gpMDe, gpAutoDe, gpCarrilLat, GP_LAT_MURO, GP_M_TOQUE, GP_M_LAT, gpStep, gpCurva, gpRebufo, gpTrazada, gpMuro, gpContacto, GP_BASE, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_MURO_LAT, GP_CHOQUE };

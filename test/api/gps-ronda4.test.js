@@ -265,7 +265,10 @@ test('/gps ronda 4b: la cámara base, el lente base y el plano no cambian', () =
   // el plano: el mismo que en la ronda 4 (5cf7f53), si el historial está, salvo lo que Cote cambió el 22 dic: la parrilla
   // («nunca pegada a la meta», más espacio entre autos) y las líneas de los carriles sin pintar («como en la Fórmula 1»)
   const { execSync } = require('child_process');
-  const sinCambiosCote = (d) => { const x = JSON.parse(JSON.stringify(d)); delete x.parrilla; if (x.pista) { delete x.pista.lineasPintadas; delete x.pista.notaLineas; } return x; };
+  // (ronda 7, Code 0: «toda la parrilla está en la recta»: la línea de meta a 66 m del centro de la recta, con sus notas y la cámara «meta»)
+  const sinCambiosCote = (d) => { const x = JSON.parse(JSON.stringify(d)); delete x.parrilla; if (x.pista) { delete x.pista.lineasPintadas; delete x.pista.notaLineas; }
+    delete x.meta; delete x.sentido; if (x.convenciones) delete x.convenciones.aLoLargo; if (x.lineaCentral) delete x.lineaCentral.nota; if (x.ovalo && x.ovalo.lineaCentral) delete x.ovalo.lineaCentral.nota; if (x.barreraInterior) delete x.barreraInterior.notaTramos;
+    if (x.pits) { delete x.pits.notaTrazado; if (x.pits.filaBoxes) delete x.pits.filaBoxes.nota; } (x.camaras || []).forEach((c) => { if (c.id === 'meta') { delete c.x; delete c.nota; if (c.mira) delete c.mira.x; } }); return x; };
   const datos = (f, txt) => (f.endsWith('.json') ? JSON.parse(txt) : JSON.parse(txt.match(/var DATOS = (\{.*?\});\n/s)[1]));
   for (const f of ['public/gpsim/gp-plano.js', 'public/gpsim/gp-plano.json']) {
     let orig = null; try { orig = execSync(`git show 5cf7f53:${f}`, { cwd: ROOT, maxBuffer: 1 << 26 }).toString(); } catch (e) { /* sin historial */ }

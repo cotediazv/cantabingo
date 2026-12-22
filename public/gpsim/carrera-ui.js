@@ -38,7 +38,7 @@
     'Gana quien <b>gana la final</b>. El podio es el orden de llegada de la final.',
   ];
   // En el Grand Prix el piloto no toca: maneja con el celular como volante
-  const GP_PILOTO = 'Manejan con su celular <b>como volante</b>, a pantalla completa: <b>acostado acelera</b>, a medio camino (unos 45°) va en neutro y <b>parado frena</b>; para doblar, se gira el celular. Durante el semáforo el acelerador está <b>trabado</b>: al apagarse las luces, el auto arranca. Los autos <b>chocan</b> como autos chocadores: no se atraviesan, se empujan y rebotan.'; // (/gps, Cote 22 dic: sin salida en falso; autos chocadores) acelerador por inclinación (Cote por Duet, 20 dic); antes, sin pedales y acelerando solo (Cote, 19 dic)
+  const GP_PILOTO = 'Manejan con su celular <b>como volante</b>, a pantalla completa: <b>casi parado: neutro</b>; <b>inclinado a 45°: a fondo</b>; <b>hacia atrás: frena</b>; para doblar, se gira el celular. Durante el semáforo el acelerador está <b>trabado</b>: al apagarse las luces, el auto arranca. Los autos <b>chocan</b> como autos chocadores: no se atraviesan, se empujan y rebotan.'; // (/gps, Cote 22 dic: sin salida en falso; autos chocadores) a fondo a 45° (Cote, 22 dic); antes, acostado acelera y a 45° neutro (Cote por Duet, 20 dic); antes, sin pedales y acelerando solo (Cote, 19 dic)
   const GP_LARGA = 'Antes de la 1ª carrera, <b>1 minuto de práctica</b> y la <b>clasificación</b>: una vuelta lanzada, los cinco a la vez; el más rápido larga primero. Desde la 2ª, largan <b>en el orden en que llegaron</b>.'; // Grand Prix sin tap (22 dic); antes, la clasificación de 1 minuto con tap
   const pilotos = () => (lastModo === 'gp' ? PILOTOS.map((l, i) => (i === 1 ? GP_PILOTO : i === 3 ? GP_LARGA : l)) : PILOTOS);
   // Grand Prix sin tap (22 dic): el público juega desafíos cortos en su celular; cada uno carga la batería de su piloto y, llena,
@@ -110,12 +110,16 @@
   };
   // Un punto del carril a la fracción f (0 a 1) de la vuelta: parte en la meta (abajo al medio) y corre hacia la derecha,
   // sube, va por arriba hacia la izquierda, baja y vuelve a la meta. Devuelve la posición y hacia dónde mira.
+  // /gps ronda 7 (Code 0, 22 dic: «En un circuito real toda la parrilla está en la recta»): la fracción 0 es la línea de meta,
+  // GP_META_M m más adelante del centro de la recta de abajo (de su media recta de GP_RECTA_MEDIA_M m), igual que en
+  // gps/gp-fisica.js y en el plano (meta.aLoLargo): así los 5 cajones de la parrilla quedan en la recta
+  const GP_META_M = 66; const GP_RECTA_MEDIA_M = 120.914;
   const pointAt = (q, f) => {
     const { x0, y0, x1, y1, r } = q; const cx = (x0 + x1) / 2;
     const hs = x1 - x0 - 2 * r; const vs = y1 - y0 - 2 * r; const arc = (Math.PI / 2) * r;
     const seg = [hs / 2, arc, vs, arc, hs, arc, vs, arc, hs / 2];
     const total = seg.reduce((a, b) => a + b, 0);
-    let d = (((f % 1) + 1) % 1) * total; let i = 0;
+    let d = ((((f % 1) + 1) % 1) * total + (GP_META_M / GP_RECTA_MEDIA_M) * (hs / 2)) % total; let i = 0;
     while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; }
     const t = seg[i] ? d / seg[i] : 0;
     const corner = (ccx, ccy, a0) => { const a = a0 - t * (Math.PI / 2); return { x: ccx + r * Math.cos(a), y: ccy + r * Math.sin(a), h: a - Math.PI / 2 }; };
@@ -554,7 +558,7 @@
     ctx.lineWidth = Math.max(2, g.lw * 0.1);
     ctx.beginPath(); roundRect(ctx, mx + T, my + T, W - mx - T, H - my - T, ri); ctx.strokeStyle = rgba(vc, 0.95); ctx.stroke();
     // La meta: franja a cuadros que cruza la pista abajo al medio
-    const cx = W / 2; const sq = Math.max(3, g.lw / 3); const y0 = H - my - T;
+    const cx = pointAt(laneRect(g, 2), 0).x; const sq = Math.max(3, g.lw / 3); const y0 = H - my - T; // (/gps ronda 7: en la línea, GP_META_M)
     const mcols = g.gp ? 3 : 2; // Grand Prix: la meta a cuadros más ancha, de 3 columnas (21 dic)
     for (let r = 0; r < Math.ceil(T / sq); r++) for (let c = 0; c < mcols; c++) { ctx.fillStyle = (r + c) % 2 ? '#111' : '#fff'; ctx.fillRect(cx - (sq * mcols) / 2 + c * sq, y0 + r * sq, sq, Math.min(sq, H - my - (y0 + r * sq))); }
     ctx.fillStyle = '#f4bf5a'; ctx.fillRect(cx - sq * 1.4, y0 - g.lw * 0.9, sq * 0.5, g.lw * 0.9);
@@ -2764,7 +2768,9 @@
     // El piloto pasa casi todo el rato entre acostado y parado, así que ese promedio dice el lado «hacia arriba» del sensor,
     // sea iPhone o Android y con la rotación bloqueada o no. Antes se fijaba con la PRIMERA lectura y, si esa venía mal (el
     // celular dado vuelta al cambiar de pantalla), quedaba en freno a fondo toda la carrera (Cote, 20 dic: «no acelera, no frena»)
-    if (Math.abs(g.z) > 3) { const w = st.zn ? 0.02 : 1; st.ze = (st.ze || 0) + (g.z - (st.ze || 0)) * w; st.zn = (st.zn || 0) + 1; }
+    // Desde el 22 dic el freno llega a fondo a −15° (pasado la vertical): solo cuentan las lecturas a más de 30° de la vertical
+    // (antes, más de ~18°), así frenar un rato hacia atrás no da vuelta ese promedio
+    if (Math.abs(g.z) > 0.5 * n) { const w = st.zn ? 0.02 : 1; st.ze = (st.ze || 0) + (g.z - (st.ze || 0)) * w; st.zn = (st.zn || 0) + 1; }
     st.zs = st.ze > 1 ? 1 : st.ze < -1 ? -1 : 0;
     const back = !!st.zs && g.z * st.zs < -0.5; // pasó la vertical hacia atrás: se queda en freno a fondo (parado del todo)
     // Cote, 22 dic, en /gps: «El volante gira al sentido contrario». El lado quedaba fijo con la PRIMERA lectura (con el
@@ -2772,18 +2778,23 @@
     // revés. Ahora se corrige cada vez que el celular está claramente de lado (|x| > 50 % de la gravedad) y con la pantalla
     // hacia el piloto; pasado de la vertical hacia atrás no cambia (lo de Cote, 20 dic).
     if (st.lk && !back && Math.abs(g.x) > 0.5 * n) st.side = g.x > 0 ? 1 : -1;
-    return { r: Math.asin(Math.max(-1, Math.min(1, (st.side * g.y) / n))), p: back ? 0 : Math.asin(Math.min(1, Math.abs(g.z) / n)) }; // r + = a la derecha; p = cuán acostado
+    const pa = Math.asin(Math.min(1, Math.abs(g.z) / n)); // pasado la vertical, p negativo y sin salto en la vertical (el freno sigue de 10° a −15°; Cote, 22 dic)
+    return { r: Math.asin(Math.max(-1, Math.min(1, (st.side * g.y) / n))), p: st.zs && g.z * st.zs < 0 ? -pa : pa }; // r + = a la derecha; p = cuán acostado
   };
   const gpVolDe = (e, zero) => { const v = (e - zero) / (Math.PI / 9); let m = Math.abs(v); if (m < 0.12) return 0; m = Math.min(1, (m - 0.12) / 0.83); return v > 0 ? m : -m; }; // ±2° = recto; ±19° = a fondo
   const gpFrenoDe = (p, p0, on) => { const lim = Math.min(p0, 0.96) + 0.35; return on ? p > lim - 0.14 : p > lim; }; // (ya no se usa en el Grand Prix) 20° más atrás frena; suelta 8° antes
   // El acelerador y el freno por inclinación (Cote por Duet, 20 dic: «el celular tiene que estar, yo creo, en 45 grados para
   // estar en neutro. Y si lo pones hacia acostado, mirando hacia arriba 100%, está en la aceleración absoluta. Y si lo pones en
-  // perpendicular al suelo, está el freno»). p = cuán acostado (0 = parado, π/2 = acostado): de 40° a 50° neutro; de 50° a 80°
+  // perpendicular al suelo, está el freno»). p = cuán acostado (0 = parado, π/2 = acostado). Hasta el 22 dic: de 40° a 50° neutro; de 50° a 65°
   // acelera de 0 a 100 %; de 40° a 10° frena de 0 a 100 %.
+  // Cote, 22 dic: «A fondo con el celular a 45 grados, porque si no uno tiene que ponerlo demasiado inclinado y cuesta verlo».
+  // Ahora (en grados desde parado; negativo = pasado la vertical hacia atrás): neutro de 10° a 20°; acelera de 20° a 45°
+  // (100 % a 45° y más); frena con la misma escala hacia el otro lado, de 10° a −15° (100 % a −15° y más atrás).
+  const GP_PEDAL = { frenoFondo: -15, neutroDesde: 10, neutroHasta: 20, aFondo: 45 };
   const gpPedalDe = (p) => {
-    const g = (p * 180) / Math.PI;
-    return { th: g > 50 ? Math.min(1, (g - 50) / 15) : 0, // el acelerador en la mitad del rango: 100 % a 65° (Cote, 20 dic: «que sea lo mismo, pero a la mitad del rango… necesito que la gente muestre su cara»)
-      br: g < 40 ? Math.min(1, (40 - g) / 30) : 0 };
+    const g = Math.round((p * 1800) / Math.PI) / 10; const P = GP_PEDAL; // a la décima de grado: 45° es 100 %, no 99,99 %
+    return { th: g > P.neutroHasta ? Math.min(1, (g - P.neutroHasta) / (P.aFondo - P.neutroHasta)) : 0,
+      br: g < P.neutroDesde ? Math.min(1, (P.neutroDesde - g) / (P.neutroDesde - P.frenoFondo)) : 0 };
   };
   // Con el candado de rotación la página queda vertical (Cote, 19 dic, en el juego: «no queda en pantalla horizontal»): el
   // video sale vertical con la vista girada hacia el lado en que está acostado el celular, así en la mano se ve horizontal y a
@@ -2851,7 +2862,7 @@
   };
   const gpGuia = () => '<div class="gp-paso" data-gpstep></div><button type="button" class="primary big gp-toca" data-gpon>👆 Toca aquí</button>';
   const gpGuiaSet = (root) => { const e = root && root.querySelector('[data-gpstep]'); if (!e) return; const k = gpPaso(); if (e.getAttribute('data-k') !== k) { e.setAttribute('data-k', k); e.innerHTML = gpPasoIn(k); } };
-  const gpGo = () => { if (gpNeedOn()) { gpPermAt = Date.now(); gpWheelOn(true); gpVidPrep(); return false; } if (!gpVideoOn()) gpWheelOn(); return true; };
+  const gpGo = () => { gpsSonOn(); if (gpNeedOn()) { gpPermAt = Date.now(); gpWheelOn(true); gpVidPrep(); return false; } if (!gpVideoOn()) gpWheelOn(); return true; };
   const gpBrakeIn = () => { if (!gpTilt.on || Date.now() - gpTilt.at > 1500 || gpTilt.cal) return false; gpTilt.br = gpFrenoDe(gpTilt.p, gpTilt.p0, gpTilt.br); return gpTilt.br; };
   // los pedales: sin sensor (o mientras centra) el auto NO acelera (Cote por Duet, 20 dic: «sigue siendo automático»; «que de
   // verdad se compita y no gane quien no mueve el teléfono»). Antes, sin sensor, aceleraba solo a fondo y doblaba solo.
@@ -3059,7 +3070,7 @@
     gpHud(x, W, H, S);
   };
   // Lo que el piloto necesita saber, encima de la vista (consejo del Grand Prix, 20 dic): el acelerador (una barra con la
-  // marca de 45° y el punto de ahora), la batería del público (y «⚡ ¡BATERÍA!» cuando le llega), cuánto le lleva al de
+  // marca del neutro y el punto de ahora), la batería del público (y «⚡ ¡BATERÍA!» cuando le llega), cuánto le lleva al de
   // adelante y al de atrás (en segundos), «¡Pasaste a X!» / «¡Te pasó X!», el aspirado (líneas de viento) y el aviso del muro
   const gpHud = (x, W, H, S) => {
     const now = Date.now(); const u = H / 360;
@@ -3119,17 +3130,37 @@
   const gpsLatTope = (vlat, vms) => { const tope = (Math.max(0, vms) * Math.tan((10 * Math.PI) / 180)) / GPS_MEDIO; return Math.max(-tope, Math.min(tope, vlat)); };
   // los pedales a los lados del volante (consejo, 22 dic: la barra del freno y el acelerador no tapan el volante ni su pantallita)
   const gpPedX = (W) => (window.__gps ? { bw: 110, bl: Math.round(W * 0.37) - 110, br: Math.round(W * 0.63) } : { bw: 120, bl: W / 2 - 124, br: W / 2 + 4 });
-  const gpsBarra = (x, W, txt, d3) => {
+  const gpsBarra = (x, W, txt, d3, esp) => {
     // ronda 5 (diseñador, punto 12): el km/h siempre en el mismo lugar, con cifras de ancho fijo (se mide con «888 km/h»)
+    // ronda 7 (Cote, 22 dic: «No tiene que ir a la izquierda, tiene que ir al centro. Arriba al centro»): el retrovisor va arriba
+    // al centro (esp: su rectángulo, gpsEspejoR; sin esp, el del video de 360 de alto) y los km/h pasan a la izquierda de la
+    // franja (después del lugar, si lo hay), donde antes iba el espejo. Nada se cruza con la caja del espejo: si el texto de la
+    // derecha («ÚLTIMA VUELTA», «Vuelta lanzada · ⏱ …») es largo, se achica su letra, no el espejo
     const left = d3 ? '' : txt.pos; const right = d3 && txt.fase === 'carrera' && !/Meta|ÚLTIMA/.test(txt.lap) ? '' : txt.lap; const mid = '888 km/h';
-    const P = 14; const G = 22; let f = 26; let wl = 0; let wr = 0; let wm = 0;
-    for (; f >= 12; f -= 1) { x.font = `900 ${f}px Manrope, Arial, sans-serif`; wl = left ? x.measureText(left).width : 0; wr = right ? x.measureText(right).width : 0; wm = x.measureText(mid).width; if (P + wl + (wl ? G : 0) + wm + (wr ? G : 0) + wr + P <= W) break; }
-    const a = P + wl + (wl ? G : 0); const b = W - P - wr - (wr ? G : 0); let cx = W / 2; if (cx - wm / 2 < a) cx = a + wm / 2; if (cx + wm / 2 > b) cx = b - wm / 2;
-    x.textAlign = 'left'; if (left) x.fillText(left, P, 23); x.textAlign = 'right'; if (right) x.fillText(right, W - P, 23); const dw = x.measureText('8').width; const n0 = cx - wm / 2 + 3 * dw; const ds = String(txt.kmh == null ? '' : txt.kmh).slice(-3);
+    const P = 14; const G = 22; const M = 12; const ew = (esp ? esp.w : Math.min(W * 0.2, 150)) + 6; const e0 = (W - ew) / 2; const e1 = e0 + ew;
+    let f = 26; let wl = 0; let wr = 0; let wm = 0; let fr = 26;
+    for (; f >= 12; f -= 1) { x.font = `900 ${f}px Manrope, Arial, sans-serif`; wl = left ? x.measureText(left).width : 0; wm = x.measureText(mid).width; if (P + wl + (wl ? G : 0) + wm <= e0 - M) break; }
+    if (right) for (; fr >= 10; fr -= 1) { x.font = `900 ${fr}px Manrope, Arial, sans-serif`; wr = x.measureText(right).width; if (W - P - wr >= e1 + M) break; }
+    const a = P + wl + (wl ? G : 0); const b = e0 - M; const cx = a + wm / 2;
+    x.textAlign = 'right'; if (right) { const f0 = x.fillStyle; if (/ÚLTIMA/.test(right)) x.fillStyle = '#ffd84d'; x.fillText(right, W - P, 23); x.fillStyle = f0; } /* (ronda 7: la última vuelta, en amarillo y solo aquí) */
+    x.font = `900 ${f}px Manrope, Arial, sans-serif`; x.textAlign = 'left'; if (left) x.fillText(left, P, 23);
+    const dw = x.measureText('8').width; const n0 = cx - wm / 2 + 3 * dw; const ds = String(txt.kmh == null ? '' : txt.kmh).slice(-3);
     x.textAlign = 'center'; for (let k = 0; k < ds.length; k++) x.fillText(ds[ds.length - 1 - k], n0 - (k + 0.5) * dw, 23); x.textAlign = 'left'; x.fillText(' km/h', n0, 23);
-    return { f, a, b, cx, wm, wl, wr, n0, dw };
+    return { f, fr, a, b, cx, wm, wl, wr, n0, dw, e0, e1 };
   };
   window.__gpsBarra = gpsBarra; // (para la prueba: que no se monten)
+  // /gps ronda 7, el retrovisor (Cote, 22 dic: «El retrovisor está muy abajo, tapa el campo visual; tiene que estar más arriba»
+  // y después: «No tiene que ir a la izquierda, tiene que ir al centro. Arriba al centro»): arriba al centro, pegado al borde de
+  // arriba como un retrovisor de verdad (su marco parte en y 0), al 20 % del ancho (como mucho 150 x 30 en el video de 360 de
+  // alto). No baja al horizonte (con la cámara v5, y≈100-125 de 390). Los km/h van a la izquierda (gpsBarra; sin video, gps.css)
+  const gpsEspejoR = (W, H) => { const k = H / 360; const w = Math.min(W * 0.2, 150 * k); return { x: (W - w) / 2, y: 3, w, h: w / 5 }; };
+  const gpsEsp = { cv: null, q: 1, dom: false };
+  const gpsEspDraw = (x, W, H) => {
+    const e = gpsEsp; const cv = e.cv; e.cv = null; if (!cv) return; const r = gpsEspejoR(W, H); const q = e.q;
+    x.save(); x.fillStyle = '#0d0e12'; x.fillRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6);
+    x.translate(r.x + r.w, r.y); x.scale(-1, 1); x.drawImage(cv, 0, 360 * q, 320 * q, 64 * q, 0, 0, r.w, r.h); x.restore();
+  };
+  window.__gpsEspejoR = gpsEspejoR; // (para la prueba: fuera de la franja del horizonte)
   // La vista del piloto en el video: la pista, y encima el lugar, la velocidad, la vuelta, la cuenta y el freno
   const gpVidDraw = (S, others, hs, color, now, M, V, txt) => {
     const t0 = performance.now(); gp3dQ = VQ;
@@ -3138,8 +3169,9 @@
     if (window.__gps) { if (d3) gpsVelFx(x, W, H, S, now); gpsMotor(S, !!(pst && pst.run) && !S.fin); } // /gps ronda 4b: encima de la imagen 3D, debajo del volante y del HUD
     gpExtras(x, W, H, S, others, hs, color, M, V, d3);
     if (now - S.flash < 350) { x.fillStyle = `rgba(255,60,40,${0.45 * (1 - (now - S.flash) / 350)})`; x.fillRect(0, 0, W, H); }
-    x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(0, 0, W, 44); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.font = '900 26px Manrope, Arial, sans-serif';
-    if (window.__gps) gpsBarra(x, W, txt, d3); else { x.textAlign = 'left'; x.fillText(txt.pos, 14, 23); x.textAlign = 'right'; x.fillText(txt.lap, W - 14, 23); x.textAlign = 'center'; x.fillText(`${txt.kmh} km/h`, W / 2, 23); }
+    if (window.__gps) { const gr = x.createLinearGradient(0, 0, 0, 66); gr.addColorStop(0, 'rgba(0,0,0,.56)'); gr.addColorStop(0.45, 'rgba(0,0,0,.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, W, 66); } else { x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(0, 0, W, 44); } // /gps ronda 7: la franja, en degradado (sin el corte a 44)
+    x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.font = '900 26px Manrope, Arial, sans-serif';
+    if (window.__gps) { x.save(); x.shadowColor = 'rgba(0,0,0,.85)'; x.shadowBlur = 6; gpsBarra(x, W, txt, d3, gpsEspejoR(W, H)); x.restore(); gpsEspDraw(x, W, H); } else { x.textAlign = 'left'; x.fillText(txt.pos, 14, 23); x.textAlign = 'right'; x.fillText(txt.lap, W - 14, 23); x.textAlign = 'center'; x.fillText(`${txt.kmh} km/h`, W / 2, 23); }
     if (txt.cd) { const cy = /^[0-9]+$/.test(txt.cd) ? H * 0.58 : H * 0.42; x.font = '900 64px Manrope, Arial, sans-serif'; x.lineWidth = 8; x.strokeStyle = 'rgba(0,0,0,.6)'; x.strokeText(txt.cd, W / 2, cy); x.fillText(txt.cd, W / 2, cy); } // la cuenta, más abajo: deja ver las luces del pórtico
     if (gpTilt.cal) { x.save(); x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(W / 2 - 150, H * 0.73 - 22, 300, 44); x.fillStyle = '#ffd84d'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 26px Manrope, Arial, sans-serif'; x.fillText('Quédate quieto', W / 2, H * 0.73 + 1); x.restore(); } // mientras centra el volante
     // (Cote, 22 dic: sin «salida en falso» ni «Espera el ¡YA!»: durante el semáforo el acelerador está trabado y al apagarse las luces se destraba)
@@ -3259,6 +3291,7 @@
   // el motor del celular: sube de tono con la velocidad; solo si el audio ya está encendido (primer toque: gpAudOn) y sin ?mudo
   let gpsMot = null;
   const gpsMotor = (S, on) => {
+    if (window.GPSonido && window.GPSonido.activo()) return; // (ronda 7: con gp-sonido.js suena su motor de karting; este queda de respaldo)
     if (!window.__gps || !gpAC || /[?&]mudo/.test(location.search)) return;
     try {
       const ac = gpAC; const t = ac.currentTime;
@@ -3282,7 +3315,8 @@
     try { cv = gp3dEng.render(Object.assign({}, S, gp3dPerf.lite ? { sinEspejos: true, sinLados: true } : {}, cel ? { pocaGente: true } : {}, window.__gps && espejo ? { velFx: { liv: gpsFx.liv, turbo: gpsTurbo(S, now) } } : {}), others, hs, color, now, M, V, gpNoche(PISTAS[key] || PISTAS.base), key); } catch (e) { gp3dSt = -1; return false; }
     const q = gp3dEng.q || 1; const sw = gp3dEng.gw || 640; const k = Math.max(W / sw, H / 360); const dw = sw * k; const dh = 360 * k;
     ctx.drawImage(cv, 0, 0, sw * q, 360 * q, (W - dw) / 2, (H - dh) / 2, dw, dh);
-    if (espejo && !(window.__gps && gp3dPerf.lite)) { // el espejo (/gps, F1: en el modo liviano no hay espejo, ni su marco): lo que ve una cámara hacia atrás, dado vuelta como un espejo
+    if (espejo && window.__gps && !gp3dPerf.lite) { gpsEsp.cv = cv; gpsEsp.q = q; gpsEsp.dom = !!cel; } // /gps ronda 7: el espejo va arriba a la izquierda, encima de la franja (gpsEspDraw)
+    else if (espejo && !(window.__gps && gp3dPerf.lite)) { // el espejo (/gps, F1: en el modo liviano no hay espejo, ni su marco): lo que ve una cámara hacia atrás, dado vuelta como un espejo
       // solo el del medio, al 25 % del ancho (consejo, 21 dic: sin los dos de los costados, que repetían lo mismo)
       const mw = W * 0.25; const mh = mw / 5; const mx = (W - mw) / 2; const my = Math.max(88, H * 0.245); // bajo la franja de avisos y luces (consejo, 21 dic)
       ctx.save(); ctx.fillStyle = '#0d0e12'; ctx.fillRect(mx - 3, my - 3, mw + 6, mh + 6);
@@ -3295,6 +3329,8 @@
   // y su nombre en ese costado; al pasarlo (o al ser pasado), un cartel grande «¡Pasaste a …!» / «Te pasó …», un zumbido y una
   // vibración corta.
   let gpAC = null;
+  if (window.__gps && !window.GPSonido && document.head) { const el = document.createElement('script'); el.src = '/gpsim/gp-sonido.js'; el.async = true; document.head.appendChild(el); } // /gps ronda 7: el sonido del celular del piloto (gp-sonido.js)
+  const gpsSonOn = () => { if (!window.__gps) return; gpAudOn(); if (window.GPSonido && gpAC) window.GPSonido.iniciar(gpAC); }; // dentro del toque de «Toca aquí» (la regla de audio del iPhone)
   const gpAudOn = () => { try { if (!gpAC) { const A = window.AudioContext || window.webkitAudioContext; if (A) gpAC = new A(); } if (gpAC && gpAC.state === 'suspended') gpAC.resume(); } catch (e) { gpAC = null; } };
   const gpWhoosh = (good) => {
     if (!gpAC) return;
@@ -3358,7 +3394,7 @@
       else { if (ahead) rows.push([`▲ ${nm(ahead.o.horse).n}  +${sec(ahead)} s`, nm(ahead.o.horse).c]); if (behind) rows.push([`▼ ${nm(behind.o.horse).n}  −${sec(behind)} s`, nm(behind.o.horse).c]); }
       if (S.dk > 0.1 && S.v * (S.k || 1) * GP_KMH > 60) rows.push(['REBUFO · detrás de otro auto, vas más rápido', '#9fe3ff']);
       sides.forEach((q) => rows.push([`${q.left ? '◀' : '▶'} Al lado: ${nm(q.o.horse).n}`, nm(q.o.horse).c]));
-      rows.forEach((r, i) => { const bw = W * 0.24; const by = top + 40 + i * 26; x.save(); x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(8, by, bw, 22); x.fillStyle = r[1]; x.fillRect(8, by, 5, 22); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'left'; fit(r[0], bw - 16, 14, 800); x.fillText(r[0], 16, by + 12); x.restore(); });
+      rows.forEach((r, i) => { const bw = W * 0.24; const by = (window.__gps ? top : top + 40) + i * 26; x.save(); x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(8, by, bw, 22); x.fillStyle = r[1]; x.fillRect(8, by, 5, 22); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'left'; fit(r[0], bw - 16, 14, 800); x.fillText(r[0], 16, by + 12); x.restore(); });
     }
     // las luces de la largada (las mismas del GC) y el «¡YA!»
     const ms = pst && pst.run && !pst.run.fin ? (S.ms0 != null ? S.ms0 : myStart() - snow()) : -9999; // (S.ms0: la misma hora del cuadro que el texto de la espera, así nunca salen juntos)
@@ -3380,6 +3416,8 @@
   const GP_LANE = 1; const GP_CARR = 4;
   const gpCarrLat = (i) => -1 + (2 * (((i % GP_CARR) + GP_CARR) % GP_CARR) + 1) / GP_CARR; // el centro del carril i (0 = el de adentro)
   const gpLaneLat = (horse) => (gridLat[horse] != null ? gridLat[horse] : gpCarrLat(horse)); // el carril de cada auto, como en la pantalla grande (el 0 adentro)
+  // el golpe del choque suena (gp-sonido.js escucha 'gp-choque'; fuerza de 0 a 1)
+  const gpChoqueSuena = (fuerza) => { try { window.dispatchEvent(new CustomEvent('gp-choque', { detail: { fuerza } })); } catch (e) { /* sin sonido */ } };
   const gpMed = (st) => (st && st.gp && st.gp.med) || { carriles: 4, ancho: 0.45, largo: 3.27, latMuro: 0.775 };
   const gpScene = (ctx, W, H, S, others, hs, color, now, M, V, pk) => {
       const P = PISTAS[pk || pistaOf(pst)] || PISTAS.base;
@@ -3562,7 +3600,7 @@
         if (r.bat != null) { if (r.bat >= 100 && (S.bat || 0) < 100 && r.kind === 'race') { gpAviso(bt, '🔋 ¡Batería llena! Turbo listo: los dos pulgares', 'turbo'); if (navigator.vibrate) { try { navigator.vibrate([30, 30, 30]); } catch (e) { /* sigue */ } } } S.bat = r.bat; S.batOn = r.batOn || 0; }
         S.tok = r.tok || 0; S.tu = r.tu || null; S.kind = r.kind || 'race'; if (r.tm) S.tm = r.tm;
         if (r.lp) S.lat = Math.max(-1.3, Math.min(gpMed(pst).latMuro - 0.01, S.lat + r.lp)); // el empujón de lado de otro auto (el servidor lo calcula)
-        if (r.cho != null) { if (S.choN != null && r.cho > S.choN && Date.now() - (S.choque || 0) > 300) { S.choque = Date.now(); if (navigator.vibrate) { try { navigator.vibrate(160); } catch (e) { /* sigue */ } } } S.choN = r.cho; } // un choque con otro auto: la cámara a bordo se sacude (gp3d.js sacude)
+        if (r.cho != null) { if (S.choN != null && r.cho > S.choN && Date.now() - (S.choque || 0) > 300) { S.choque = Date.now(); gpChoqueSuena(r.chf || 0.5); if (navigator.vibrate) { try { navigator.vibrate(160); } catch (e) { /* sigue */ } } } S.choN = r.cho; } // un choque con otro auto: la cámara a bordo se sacude (gp3d.js sacude)
         if (S.tm && S.tm.laps > (S.lapsN || 0)) { S.lapsN = S.tm.laps; if (S.kind === 'prac' && S.tm.last) gpAviso(bt, `Vuelta: ${gpMs(S.tm.last)}${S.tm.best === S.tm.last ? ' · ¡tu mejor!' : ''}`, 'ok'); }
         if (r.ord) { // los adelantamientos, del orden del servidor: el mismo segundo en que la tele dice «X pasa a Y» (consejo, 21 dic)
           const me = myH(); const pv = S.ord; S.ord = r.ord; const hs1 = (pst && pst.horses) || [];
@@ -3596,7 +3634,7 @@
       const c = cfg(); const run = pst && pst.run; const M = (pst && pst.meta) || 750; const V = Math.max(1, Math.round(c.vueltas || 3));
       if (!S.fin && gpFinOf()) S.fin = gpFinOf();
       const go = run && snow() >= myStart() && !run.fin && !S.fin; // ya cruzó la meta: no acelera más
-      { const pd = gpPedalIn(); S.br = go ? pd.br : 0; S.th = go ? pd.th : 0; } // acostado acelera, a 45° neutro, parado frena (Cote por Duet, 20 dic)
+      { const pd = gpPedalIn(); S.br = go ? pd.br : 0; S.th = go ? pd.th : 0; } // casi parado neutro, a 45° a fondo, hacia atrás frena (GP_PEDAL; Cote, 22 dic)
       if (run && !go && !run.fin && myStart() - snow() < 1200 && now - S.sentAt >= 100) send(true); // la largada: el lado y, justo al «¡YA!», la salida perfecta (el acelerador está trabado hasta que se apagan las luces)
       if (S.tuG && tp.size >= 2 && now - S.tuG.at >= 150) { const g1 = S.tuG; S.tuG = { dt: 999, at: Infinity }; if (go) turbo(g1.dt, now - g1.at); } // los dos pulgares 0,15 s: pide el turbo (una vez por gesto)
       S.gtab = pst && pst.gp && pst.gp.fase === 'carrera' ? pst.gp.tab : null; S.gh = myH(); // la tabla única del servidor, para los intervalos de la cabina
@@ -3613,7 +3651,7 @@
         const st1 = gpStepL(S.v, S.th, S.br, S.off, dt * 1000, c, peg ? Math.min(S.m == null ? 1 : S.m, 0.52) : S.m, peg ? Math.max(1, S.sl) : S.sl); S.v = st1.v; S.d += st1.d * gpTrazadaL(S.lat, kk) * S.k;
         { // autos chocadores (Cote, 22 dic: «uno pasa por encima»): el auto propio nunca se monta sobre el de adelante, tampoco entre dos avisos del servidor (el choque de verdad lo resuelve el servidor: gpChoques)
           const md = gpMed(pst); const el2 = Math.min(1, (now - S.oAt) / 1000); const Lv = M / V;
-          for (const o of S.o || []) { let od = o[1] + o[2] * el2; od -= Math.round((od - S.d) / Lv) * Lv; const gap = od - S.d; if (gap > 0 && gap < md.largo && Math.abs((o[3] != null ? o[3] : 0) - S.lat) < md.ancho) { S.d = od - md.largo; if (S.v > o[2] + 0.3) { S.v = o[2]; if (now - (S.choque || 0) > 700) { S.choque = now; if (navigator.vibrate) { try { navigator.vibrate(120); } catch (e) { /* sigue */ } } } } } }
+          for (const o of S.o || []) { let od = o[1] + o[2] * el2; od -= Math.round((od - S.d) / Lv) * Lv; const gap = od - S.d; if (gap > 0 && gap < md.largo && Math.abs((o[3] != null ? o[3] : 0) - S.lat) < md.ancho) { S.d = od - md.largo; if (S.v > o[2] + 0.3) { const f0 = Math.min(1, (S.v - o[2]) / 6); S.v = o[2]; if (now - (S.choque || 0) > 700) { S.choque = now; gpChoqueSuena(Math.max(0.2, f0)); if (navigator.vibrate) { try { navigator.vibrate(120); } catch (e) { /* sigue */ } } } } } }
         }
         const tilt = gpSteerIn(); const help = S.steer || 0; // sin sensor más de 1,5 s: mantiene el último giro, sin ayuda (consejo, 20 dic)
         S.steer = tilt == null ? help : tilt; // sin sensor no acelera (gpPedalIn) y no dobla solo: maneja solo el piloto (Cote, 19 y 20 dic: «se maneja solo… no tiene sentido poder jugar»)
@@ -3636,6 +3674,7 @@
         } else if (run && (run.fin || S.fin) && S.v > 0) { S.v = Math.max(0, S.v - 8 * dt); if (S.fin) S.d += S.v * dt * 0.5; } // después de la meta frena de a poco
       }
       gpRace(S, now, M, V); draw(now, c, M, V, go);
+      if (window.__gps && window.GPSonido) window.GPSonido.cuadro({ S, on: !!run, go, vmax: c.gpVmax, freno: c.gpFreno, mpu: GP_PISTA_M / (M / V), vuelta: M / V }, gpAC); // /gps ronda 7: el sonido (gp-sonido.js)
     };
     const draw = (now, c, M, V, go) => {
       const el = (Date.now() - S.oAt) / 1000; const mine = myH(); const hs = (pst && pst.horses) || [];
@@ -3646,7 +3685,7 @@
       const others = raw.map((o) => { const p = sm[o.horse]; let d = o.d; if (p != null && Math.abs(o.d - p) < 8) { d = p + (o.v || 0) * ddt; d += (o.d - d) * 0.12; d = Math.max(p, d); } sm[o.horse] = d; return { horse: o.horse, d, lat: o.lat }; });
       const fs = gpFsReal(); const vfs = gpVid.on && fs; host.classList.toggle('gp-fs', fs);
       if (!fs) gpGuiaSet(guia); // sin pantalla completa no se maneja: el mismo botón «Toca aquí», paso a paso
-      if (!vfs && fs) { const d3 = gp3dDraw(ctx, W, H, S, others, hs, color, now, M, V, null, true, true); if (!d3) gpScene(ctx, W, H, S, others, hs, color, now, M, V); gpExtras(ctx, W, H, S, others, hs, color, M, V, d3); }
+      if (!vfs && fs) { const d3 = gp3dDraw(ctx, W, H, S, others, hs, color, now, M, V, null, true, true); if (!d3) gpScene(ctx, W, H, S, others, hs, color, now, M, V); gpExtras(ctx, W, H, S, others, hs, color, M, V, d3); if (window.__gps) gpsEspDraw(ctx, W, H); }
       if (!vfs && fs && now - S.flash < 350) { ctx.fillStyle = `rgba(255,60,40,${0.45 * (1 - (now - S.flash) / 350)})`; ctx.fillRect(0, 0, W, H); }
       // los datos: lugar, velocidad y vuelta
       const kmh = Math.round(S.v * S.k * GP_KMH); const hsv = (pst && pst.horses) || []; const myd = S.d; // la misma cuenta de km/h que la tele y el GC (velocidad × 15)
@@ -3654,7 +3693,7 @@
       const place = S.fin ? S.fin.pl : S.spos && now - S.sposAt < 1500 ? S.spos : 1 + others.filter((o) => o.d > myd).length; const nA = S.fin && S.fin.of ? S.fin.of : S.sof || 1 + others.length;
       const lap = Math.max(1, Math.min(V, Math.floor((myd / M) * V) + 1)); // la grilla queda antes de la meta: ahí todavía es la vuelta 1
       const fase = (pst && pst.gp && pst.gp.fase) || 'carrera'; // Grand Prix sin tap: práctica, vuelta lanzada o carrera
-      if (go && fase === 'carrera' && V > 1 && lap === V && !S.ultima && !(window.__gps && myd >= M)) { S.ultima = 1; gpAviso(bt, '🏁 ¡ÚLTIMA VUELTA!', 'turbo'); }
+      if (go && fase === 'carrera' && V > 1 && lap === V && !S.ultima && !window.__gps) { S.ultima = 1; gpAviso(bt, '🏁 ¡ÚLTIMA VUELTA!', 'turbo'); } // /gps ronda 7 (Code 0): «ÚLTIMA VUELTA» una sola vez, en la franja de arriba (gpsBarra), sin el cartel encima
       const cruzo = !!(window.__gps && fase === 'carrera' && myd >= M); // (ronda 5: al cruzar la meta lo sabe al tiro, sin esperar la respuesta del servidor)
       const lapT = !run1() ? '' : S.fin || cruzo ? '🏁 Meta' : fase === 'practica' ? (S.tm && S.tm.best ? `Práctica · mejor ${gpMs(S.tm.best)}` : `Práctica · ⏱ ${gpMs(S.tm && S.tm.cur)}`) : fase === 'clas' ? `Vuelta lanzada · ⏱ ${gpMs(S.tm && S.tm.cur)}` : V > 1 && lap === V ? 'ÚLTIMA VUELTA' : `Vuelta ${lap}/${V}`; // las 3 vueltas, y la última se dice (consejo, 21 dic)
       if (window.__gps) { // la pantallita del volante (consejo, 22 dic): en la carrera, lugar y vuelta; en la práctica y la clasificación, su lugar por tiempo y la diferencia
@@ -3666,6 +3705,7 @@
       }
       const set = (sel, txt) => { const e = host.querySelector(sel); if (e && e.textContent !== txt) e.textContent = txt; };
       set('[data-gpkmh]', String(kmh)); set('[data-gppos]', `P${place}/${nA}`); set('[data-gplap]', lapT);
+      if (window.__gps) { const le = host.querySelector('[data-gplap]'); if (le && (le.textContent !== le.dataset.fit || W !== Number(le.dataset.fw))) { le.dataset.fit = le.textContent; le.dataset.fw = String(W); const r = gpsEspejoR(W, H); const mx = Math.max(40, W / 2 - r.w / 2 - 3 - 12 - 12); le.style.maxWidth = `${mx}px`; let fz = 26; le.style.fontSize = `${fz}px`; while (fz > 10 && le.scrollWidth > mx) { fz -= 1; le.style.fontSize = `${fz}px`; } } } // ronda 7: sin video, el texto de la derecha se achica antes de llegar al retrovisor del centro
       const ms = myStart() - snow(); set('[data-gpcd]', fs ? '' : pst && pst.run && pst.run.fin ? '¡Llegaron!' : ms > 0 ? `${Math.ceil(ms / 1000)}` : ''); // a pantalla completa, las luces y los avisos van en la franja de arriba
       if (!vfs && fs) { S.ms0 = null; gpBattle(bt, ctx, W, H, S, others, hs, now, go, place, GP_PISTA_M / (M / V)); if (S.fin) gpResDraw(ctx, W, H, { pl: S.fin.pl, win: S.fin.win, fin: S.fin.final, out: S.fin.out, run: !S.fin.done }, color, now); }
       { const ms3 = run1() && !pst.run.fin ? myStart() - snow() : 0; S.luces = gpLucesN(ms3); } // las 5 luces del pórtico: las mismas del GC y la tele, se apagan en el «¡ya!»

@@ -200,6 +200,7 @@ test('/gps ronda 6: vista a bordo v5 (Cote, 22 dic): la cámara dentro del GLB l
   // la descarga (consejo, 22 dic): el celular, su propio y los rivales; la tele, todos; sin tope de tiempo total
   assert.match(pv, /var mios = op\.todos \? COLORES\.slice\(\) : \[nombre\(c \|\| 'rojo'\)\];/);
   assert.match(pv, /COLORES\.forEach\(function \(cn\) \{ if \(op\.todos \|\| cn !== mios\[0\]\) bajarUno\(cn, 'rival'\); \}\);/);
+  assert.match(pv, /bajarUno\(cn, 'propio', function \(b\) \{ if \(b\) \{ bien\+\+; rivales\(\); \}/, 'ronda 7: los rivales, recién con el propio llegado');
   assert.doesNotMatch(pv, /setTimeout\(function \(\) \{ fin\(false\); \}, 25000\)/);
   assert.match(ui, /window\.GPPov\.cargar\(window\.THREE, \(ok\) => \{ if \(ok\) \{ if \(gpsPovTarde && gp3dSt === -1\) gp3dSt = 1; gpsPovTarde = false; g5\(\); \} else if \(gp3dSt !== 2\) \{ gp3dSt = -1; gpsPovTarde = true; \} \}, \{ propio: gpsPropio \}\)/, 'el celular: 2D mientras baja; si llega tarde, pasa a la v5');
   assert.match(ui, /window\.GPPov\.cargar\(window\.THREE, null, \{ todos: true \}\); g3\(\);/, 'la tele no espera los GLB');
@@ -207,13 +208,13 @@ test('/gps ronda 6: vista a bordo v5 (Cote, 22 dic): la cámara dentro del GLB l
   assert.match(g3, /R\.toneMapping = T\.ACESFilmicToneMapping; R\.toneMappingExposure = POV0\.expo \|\| 1; R\.outputEncoding = T\.sRGBEncoding;/);
   assert.match(g3, /scene\.environment = AUTO\.entorno\(T, R\);/);
   assert.match(g3, /if \(POV && POV\.glb && povCam\(\)\) \{ cam\.rotation\.x \+= \(MIRA - \(POV\.mira \|\| 0\)\) \* D2R; if \(S\.velFx\) cam\.fov \+= dyn\.fovT; \}/, 'el celular: mira, curva, frenada, pianos y peralte');
-  assert.match(g3, /if \(POV && POV\.glb && povCam\(\)\) \{ cam\.aspect = CW \/ CH; cam\.rotation\.x \+= \(MIRA - \(POV\.mira \|\| 0\)\) \* D2R; cam\.updateProjectionMatrix\(\); \}/, 'la tele');
+  assert.match(g3, /var povBien = !!\(POV && POV\.glb && povCam\(\)\); if \(povBien\) \{ cam\.aspect = CW \/ CH; cam\.rotation\.x \+= \(MIRA - \(POV\.mira \|\| 0\)\) \* D2R; cam\.updateProjectionMatrix\(\); \}/, 'la tele (ronda 7: sin la v5 armada, corta al dron; gps-ronda7.test.js)');
   assert.match(g3, /if \(EST && POV\.aspecto\) cam\.fov = 2 \* Math\.atan\(Math\.tan\(\(POV\.fov \|\| 70\) \* D2R \/ 2\) \* POV\.aspecto \/ \(CW \/ CH\)\) \/ D2R;/, 'la tele: el ancho de la v5');
   assert.match(g3, /var prW = n === 'abordo' && POV && POV\.glb && !perf\.bajo \? Math\.max\(prBase, 2\) : prBase;/, 'la toma a bordo de la tele a 2x');
   assert.match(g3, /var pc = POV\.cams && me\.col \? POV\.cams\[povNombre\(me\.col\)\] : null; vPov\.fromArray\(pc \? pc\.p : POV\.p\); ca\.localToWorld\(vPov\);/, 'la cámara de ese color (sin comentario que se trague el código)');
-  // el volante del GLB gira como antes (celular: giroVolante; tele: −yaw × 4)
+  // el volante del GLB gira como antes (celular: giroVolante; tele: giroTele, la curva más el −yaw × 4: ronda 7, gps-volante-r7.test.js)
   assert.match(g3, /if \(POV && POV\.glb\) povGiro\(color, giroVolante\(S\.steer\)\);/);
-  assert.match(g3, /if \(POV && POV\.glb\) povGiro\(lh \? lh\.color : '#cccccc', Math\.max\(-VOL_MAX, Math\.min\(VOL_MAX, -\(leadQ\.yaw \|\| 0\) \* 4\)\)\);/);
+  assert.match(g3, /if \(POV && POV\.glb\) povGiro\(lh \? lh\.color : '#cccccc', giroTele\(leadQ\.yaw, KAP\[ki\]\)\);/);
   assert.match(pv, /pw = uVolC \+ volGira\(pw - uVolC, volPeso\(pw\) \* uVolG\);/);
   // la cabina hecha a mano nunca se ve en /gps; a bordo solo con el GLB v5 de ese color
   assert.match(g3, /POV = window\.GP_POV \|\| null;/);
@@ -235,16 +236,20 @@ test('/gps ronda 6: v5 con los GLB caídos (2D, la tele sin toma a bordo) y con 
     setTimeout(() => {
       const urls = pend.map((x) => x.u);
       if (modo === 'caidos') pend.forEach((x) => x.mal());
-      else pend.forEach((x) => { const sc = { userData: {}, clone() { return { userData: {}, updateMatrixWorld() {}, traverse() {} }; }, updateMatrixWorld() {}, traverse() {} }; x.ok({ scene: sc }); });
-      fin({ urls, vistos, pov: win.GP_POV });
+      else pend.slice().forEach((x) => { const sc = { userData: {}, clone() { return { userData: {}, updateMatrixWorld() {}, traverse() {} }; }, updateMatrixWorld() {}, traverse() {} }; x.ok({ scene: sc }); });
+      fin({ urls, vistos, pov: win.GP_POV, despues: pend.map((x) => x.u) });
     }, 50);
   });
   const pv0 = lee('public/gpsim/gp-pov.js');
   const a = await corre('caidos');
   assert.deepEqual(a.vistos, [[false, false]], 'GLB caídos: la 2D y sin GP_POV');
-  assert.equal(a.urls.length, 5, `el celular baja su propio y los 4 rivales: ${a.urls}`);
-  assert.ok(a.urls.includes('/img/gp/pov/auto-rojo-propio.glb') && !a.urls.includes('/img/gp/pov/auto-rojo-rival.glb'));
+  // ronda 7: los rivales, recién con el propio llegado (con el propio caído, ni se piden)
+  assert.deepEqual(a.urls, ['/img/gp/pov/auto-rojo-propio.glb'], `primero, solo su propio: ${a.urls}`);
+  assert.deepEqual(a.despues, a.urls, 'propio caído: sin rivales');
   const b = await corre('llegan');
+  assert.deepEqual(b.urls, ['/img/gp/pov/auto-rojo-propio.glb']);
+  assert.equal(b.despues.length, 5, `con el propio llegado, su propio y los 4 rivales: ${b.despues}`);
+  assert.ok(!b.despues.includes('/img/gp/pov/auto-rojo-rival.glb'));
   assert.deepEqual(b.vistos, [[true, true]], 'llegan: la v5');
   assert.ok(b.pov.glb.yo.rojo && b.pov.cams.rojo && b.pov.vol, 'GP_POV entero');
   // y la tele, sin GP_POV, no elige la toma a bordo (gp3d.js: camOk) y la cabina hecha a mano queda oculta
@@ -287,8 +292,8 @@ test('/gps: la cabina hecha a mano no existe (ni de respaldo)', () => {
   // sin el GLB v5: la tele nunca a bordo; el propio auto, sin capa de cabina (solo la cámara de atrás)
   assert.match(g3, /function camOk\(n, sv, racing\) \{ if \(n === 'abordo' && window\.GPPov && !\(POV && POV\.glb\)\) return false;/);
   assert.match(g3, /if \(gl\.userData\.glb\) g\.add\(modelo\(col, gl, 3\)\);/);
-  // el volante del GLB gira con giroVolante (tope 0,4 rad: la mano que baja no se sale del cuadro)
-  assert.match(g3, /var VOL_GIRO = 0\.4; var VOL_MAX = 0\.4;/);
+  // el volante del GLB gira con giroVolante (ronda 7: a fondo 0,9 rad, los guantes siguen el aro y no salen del cuadro)
+  assert.match(g3, /var VOL_GIRO = 0\.9; var VOL_MAX = 0\.9;/);
   // con la cámara de atrás (capa 3) el propio se ve entero, con su cabeza (sistemas, 22 dic)
   assert.match(g3, /m3\.traverse\(function \(o\) \{ if \(o\.isMesh\) \{ o\.layers\.set\(3\); o\.castShadow = false; \} \}\);/);
   // un celular lento: primero la sombra (1024, después apagada) y recién después la resolución (sistemas, 22 dic)
@@ -334,4 +339,30 @@ test('/gps: con la parrilla más larga, el cronometraje y la torre cuentan desde
       if (tm.lz[10] != null) assert.ok(tm.best <= tm.lz[10] - tm.lz[0], `${t}: la vuelta 1 se mide desde su cruce de la meta`);
     }
   });
+});
+
+// Code 0 (22 dic): «misma altura de cámara, mismo campo de visión y volante centrado» en los cinco colores. Sin renderizar: el
+// centro del aro (POR_COLOR.vol.c) proyectado con la cámara de cada color (p, mira 30°, el lente de la v5, el mismo ancho de
+// imagen en el celular y en la tele) queda al centro del cuadro (±3 %) y a la altura del del rojo (±12 %)
+test('/gps v5: el volante centrado y a la misma altura en los cinco colores (celular y tele)', () => {
+  const vm = require('vm'); const win = {}; vm.runInNewContext(lee('public/gpsim/gp-pov.js'), { window: win, self: win });
+  const G = win.GPPov; const D2R = Math.PI / 180; const C = G.CAM;
+  const mide = (cn, asp) => {
+    const P = G.POR_COLOR[cn]; const m = C.mira * D2R; const hf = 2 * Math.atan(Math.tan(C.fov * D2R / 2) * C.aspecto); const vf = 2 * Math.atan(Math.tan(hf / 2) / asp);
+    const f = [0, -Math.sin(m), Math.cos(m)], u = [0, Math.cos(m), Math.sin(m)], r = [1, 0, 0]; const d = P.vol.c.map((x, i) => x - P.p[i]);
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; const z = dot(d, f);
+    assert.ok(z > 0, `${cn}: el aro delante de la cámara`);
+    return { x: (1 + dot(d, r) / z / Math.tan(hf / 2)) / 2, y: (1 - dot(d, u) / z / Math.tan(vf / 2)) / 2 };
+  };
+  assert.deepEqual(G.COLORES, ['rojo', 'celeste', 'verde', 'amarillo', 'morado']);
+  for (const [nom, asp] of [['celular', 844 / 390], ['tele', 16 / 9]]) {
+    const R = mide('rojo', asp);
+    for (const cn of G.COLORES) {
+      const M = mide(cn, asp);
+      assert.ok(Math.abs(M.x - 0.5) <= 0.03, `${nom} ${cn}: el volante centrado (${M.x.toFixed(3)})`);
+      assert.ok(Math.abs(M.y / R.y - 1) <= 0.12, `${nom} ${cn}: el centro del volante a la altura del del rojo (${M.y.toFixed(3)} y ${R.y.toFixed(3)})`);
+    }
+  }
+  // el celeste (Code 0, 22 dic): más atrás y más arriba que en bf28835 (z −0,08: con −0,09, la de la rama de la parrilla, el borde de abajo de la tele muestra la placa del pecho), sin el cuello delante de la cámara
+  assert.deepEqual(G.POR_COLOR.celeste.p, [0, 0.02, -0.08]); assert.equal(G.POR_COLOR.celeste.corte, -0.07);
 });

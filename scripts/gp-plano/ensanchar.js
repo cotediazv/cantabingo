@@ -30,7 +30,7 @@ for (const k of ['pianos', 'barreraInterior', 'apron', 'lineaBlanca']) { p[k].de
 p.barreraInterior.amortiguadores.forEach((a) => { a.off = a.off.map(g); });
 p.muroExterior.desde = g(p.muroExterior.desde); p.reja.distancia = g(p.reja.distancia); p.letreros.distancia = g(p.letreros.distancia); p.tribunas.desde = g(p.tribunas.desde);
 // la parrilla (en la recta de la meta: y = meta.y + lateral)
-p.parrilla.puestos.forEach((q) => { q.lateral = g(q.lateral); const pt = plano.punto(q.f, q.lateral); q.x = r3(pt.x); q.y = r3(pt.y); });
+p.parrilla.puestos.forEach((q) => { q.lateral = g(q.lateral); q.y = r3(p.meta.y + q.lateral); }); // (x no cambia: a lo largo de la recta)
 // los pits y los boxes
 const P = p.pits;
 for (const k of ['apron', 'muroPits', 'viaRapida', 'zonaTrabajo', 'garajes']) if (P[k] && P[k].off) P[k].off = P[k].off.map(g);

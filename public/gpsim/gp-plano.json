@@ -4,11 +4,11 @@
  "unidades": "metros y grados",
  "fuente": "scripts/gp-plano/generar.js (no editar a mano: cambiar el script y volver a generar)",
  "ejes": "x a la derecha (la recta de la meta), y hacia abajo del plano (hacia la tribuna principal; es la z de three.js), alto hacia arriba; el origen es el centro del óvalo",
- "sentido": "los autos doblan a la izquierda (contra el reloj visto desde arriba); la fracción 0 de la vuelta es la meta, abajo al medio, y crece hacia la derecha",
+ "sentido": "los autos doblan a la izquierda (contra el reloj visto desde arriba); la fracción 0 del plano es el centro de la recta de la meta (abajo al medio) y crece hacia la derecha; la línea de meta va en meta.aLoLargo (66 m más adelante): la fracción 0 del juego (el servidor, la torre, el celular, el 2D y el 3D) es la línea",
  "convenciones": {
   "planta": "x, y y todos los anchos, distancias y off son horizontales (medidos en planta, vistos desde arriba), en metros",
   "off": "distancia horizontal desde la línea central, de lado: + afuera (hacia las tribunas), − adentro (hacia el pasto); la misma de gp3d.js",
-  "aLoLargo": "metros por la línea central desde la meta (0): + en el sentido de carrera, − antes de la meta",
+  "aLoLargo": "metros por la línea central desde el centro de la recta de la meta (0; hasta la ronda 7 ahí iba la meta): + en el sentido de carrera, − antes; la línea de meta está en meta.aLoLargo",
   "desdeBorde": "desdeBorde / hastaBorde: metros horizontales desde la línea blanca interior hacia el pasto (en la recta de la meta)",
   "alto": "alto = vertical, sobre el apoyo de la pieza (el suelo donde se para)",
   "apoyo": "la altura del suelo donde se para la pieza, sobre el nivel 0 (el pasto de adentro)",
@@ -98,7 +98,7 @@
  "lineaCentral": {
   "cerrada": true,
   "n": 360,
-  "nota": "puntos [x, y] cada 1/360 de la vuelta, desde la meta; el último repite el primero",
+  "nota": "puntos [x, y] cada 1/360 de la vuelta, desde el centro de la recta de la meta (la línea de meta va en meta.aLoLargo); el último repite el primero",
   "puntos": [
    [
     0,
@@ -1698,7 +1698,7 @@
     "nota": "donde empieza la barrera, al terminar la abertura de salida"
    }
   ],
-  "notaTramos": "a lo largo, metros desde la meta (de −media vuelta a +media vuelta); la calle de pits pasa solo por las aberturas",
+  "notaTramos": "a lo largo, metros desde el centro de la recta de la meta (de −media vuelta a +media vuelta); la calle de pits pasa solo por las aberturas",
   "notaAmortiguadores": "off: de dónde a dónde va a lo ancho (desde la línea central; más negativo = más adentro, hacia el pasto); ancho a la escala humana; pegado a la barrera y sobresale solo hacia sobresaleHacia, nunca hacia la calle de pits"
  },
  "apron": {
@@ -1906,10 +1906,12 @@
   ]
  },
  "meta": {
-  "f": 0,
-  "x": 0,
+  "aLoLargo": 66,
+  "f": 0.06334,
+  "x": 66,
   "y": 97.992,
-  "cuadros": 0.65
+  "cuadros": 0.65,
+  "nota": "la línea de meta, 66 m más adelante del centro de la recta (Code 0, 22 dic: «En un circuito real toda la parrilla está en la recta»): así los 5 cajones de la parrilla quedan en la recta, sin curva y en el peralte plano de 3° (antes la línea iba al centro y el cajón del P5 quedaba en la salida de la curva 4, con peralte). f: fracción del plano; la fracción 0 del juego es esta línea. Los mismos números en gps/gp-fisica.js (GP_META_M, GP_RECTA_MEDIA_M) y en carrera-ui.js (pointAt)"
  },
  "parrilla": {
   "regla": "como la F1 y los juegos de karts, en 2 filas en la recta de la meta, antes de la línea: la pole en el carril 2, con su cajón 1,25 largos de auto detrás de la línea (narizPole m; nunca pegada a la meta) y los demás alternando con el carril 3, cada puesto entrePuestos m (1,75 largos) detrás del anterior",
@@ -1932,7 +1934,7 @@
     "atrasDeLaMeta": 23.856,
     "f": 0.9771,
     "lateral": -6.072,
-    "x": -23.862,
+    "x": 42.144,
     "y": 91.92
    },
    {
@@ -1942,7 +1944,7 @@
     "atrasDeLaMeta": 47.712,
     "f": 0.9542,
     "lateral": 6.072,
-    "x": -47.724,
+    "x": 18.288,
     "y": 104.064
    },
    {
@@ -1952,7 +1954,7 @@
     "atrasDeLaMeta": 71.568,
     "f": 0.9313,
     "lateral": -6.072,
-    "x": -71.586,
+    "x": -5.568,
     "y": 91.92
    },
    {
@@ -1962,7 +1964,7 @@
     "atrasDeLaMeta": 95.424,
     "f": 0.9084,
     "lateral": 6.072,
-    "x": -95.447,
+    "x": -29.424,
     "y": 104.064
    },
    {
@@ -1972,10 +1974,12 @@
     "atrasDeLaMeta": 119.28,
     "f": 0.8855,
     "lateral": -6.072,
-    "x": -119.309,
+    "x": -53.28,
     "y": 91.92
    }
-  ]
+  ],
+  "notaRecta": "todos los cajones en la recta: del frente de la pole (meta.aLoLargo − narizPole) a la cola del P5 (meta.aLoLargo − atrasDeLaMeta del P5 − medio largo), dentro del peralte plano de 3° (±peralte.cambio.hasta) y sin curva (ronda 7)",
+  "notaF": "f: la fracción de la vuelta desde la línea de meta (la del juego: 1 − atrasDeLaMeta / vuelta); x: en el plano (meta.aLoLargo − atrasDeLaMeta)"
  },
  "pits": {
   "recta": "la recta larga de la meta; nunca en los lados angostos ni en las curvas (Cote y el experto, 22 dic)",
@@ -2126,7 +2130,7 @@
    "ancho": 17.8,
    "desde": -44.5,
    "hasta": 44.5,
-   "nota": "pegados; la meta queda al medio del box 3"
+   "nota": "pegados; el centro de la recta queda al medio del box 3 (la línea de meta, 66 m más adelante: meta.aLoLargo)"
   },
   "anchoCalle": 10.2,
   "notaAnchoCalle": "en la vía rápida; en las rampas, el tercer número de trazadoNodos (anchoCallePits(m))",
@@ -3092,7 +3096,7 @@
     12.145
    ]
   ],
-  "notaTrazado": "trazadoNodos: el centro de la calle de pits [metros desde la meta, off, ancho], cada 1 m en las rampas, en línea recta entre nodos (empieza y termina al centro del carril 1, con el ancho del carril); trazado: el mismo cada 5 m con x, y",
+  "notaTrazado": "trazadoNodos: el centro de la calle de pits [metros desde el centro de la recta (aLoLargo), off, ancho], cada 1 m en las rampas, en línea recta entre nodos (empieza y termina al centro del carril 1, con el ancho del carril); trazado: el mismo cada 5 m con x, y",
   "trazado": [
    [
     -205,
@@ -5574,18 +5578,18 @@
    "nombre": "Meta",
    "tipo": "fija",
    "decidio": "autor (Code 1), por cálculo",
-   "x": 0,
+   "x": 65.993,
    "y": 172.882,
    "off": 74.89,
    "alto": 36,
    "mira": {
-    "x": 0,
+    "x": 66,
     "y": 97.992,
     "alto": 4.414
    },
    "fov": 22,
    "sigue": "la línea de meta (foto final)",
-   "nota": "detrás de la tribuna principal, sobre la meta; mira por encima del público",
+   "nota": "detrás de la tribuna principal, sobre la meta; mira por encima del público (ronda 7: con la línea, a 66 m del centro de la recta)",
    "encuadre": "un auto en el carril 1 y otro en el carril 4 enteros sobre la meta, con orejas, y la pista a lo ancho",
    "ve": "la nariz de los autos de los 4 carriles sobre la línea de meta, del asfalto a las orejas, por encima del muro y del público",
    "apoyo": 2.913,

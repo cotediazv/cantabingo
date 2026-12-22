@@ -371,12 +371,12 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
         const x = gpChoque(dA, latOf(run, A), ga.v || 0, dB, latOf(run, B), gb.v || 0); if (!x) continue;
         otra = true;
         if (x.da) run.dist[A.token] = (run.dist[A.token] || 0) + x.da; if (x.db) run.dist[B.token] = (run.dist[B.token] || 0) + x.db;
-        ga.v = x.va; gb.v = x.vb;
+        const dv0 = Math.abs((ga.v || 0) - (gb.v || 0)); ga.v = x.va; gb.v = x.vb;
         for (const [g0, dl] of [[ga, x.la], [gb, x.lb]]) if (dl) { g0.lat = Math.round(Math.max(-1.3, Math.min(GP_LAT_MURO, (g0.lat != null ? g0.lat : 0) + dl)) * 1000) / 1000; if (!g0.lb) g0.lp = (g0.lp || 0) + dl; }
         const key = `${Math.min(A.horse, B.horse)}-${Math.max(A.horse, B.horse)}`;
         if (now - (run.roceAt[key] || 0) > 700 && x.golpe) { // un choque nuevo (con fuerza): se cuenta, se avisa y sacude
           run.roceAt[key] = now; const pega = x.pega === 'a' ? A : B; const recibe = pega === A ? B : A;
-          for (const r of [A, B]) { tmOf(run, r.horse).inc += 1; const g1 = run.gp[r.token]; g1.cho = (g1.cho || 0) + 1; }
+          for (const r of [A, B]) { tmOf(run, r.horse).inc += 1; const g1 = run.gp[r.token]; g1.cho = (g1.cho || 0) + 1; g1.chf = Math.round(Math.max(0.2, Math.min(1, dv0 / 6)) * 100) / 100; } // chf: la fuerza del golpe (0 a 1), para el sonido del celular (gp-sonido.js)
           if (x.tipo === 'atras') tmOf(run, pega.horse).ra = (tmOf(run, pega.horse).ra || 0) + 1; else tmOf(run, pega.horse).rl = (tmOf(run, pega.horse).rl || 0) + 1;
           (run.roces ||= []).push({ a: pega.horse, b: recibe.horse, at: now, k: x.tipo });
           if (!run.roceSaid[key] && now - ((run.say || {}).at || 0) > 3000) { run.roceSaid[key] = true; say(s, `¡Choque entre ${HORSES[pega.horse].name} y ${HORSES[recibe.horse].name}!`, now); }
@@ -1260,7 +1260,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       bat: Math.round(bat.c * 100), batOn: bat.on > now ? Math.round((bat.on - now) / 100) / 10 : 0, nt: g0.nt > now ? 1 : 0, pb: g0.pb ? 1 : 0, lp: Math.round(pushLat * 100) / 100,
       tok, tu: tu && now < tu.to + 1500 ? { k: tu.k, to: tu.to, ms: tu.to - tu.from } : null,
       tm: { cur: kind === 'clas' ? (tm.ct != null ? tm.ct : tm.lz[0] != null ? now - tm.lz[0] + tm.cuts * GX.CORTE_PEN : 0) : tm.lap0 != null ? now - tm.lap0 : 0, last: tm.last || 0, best: tm.best || 0, laps: tm.laps, cuts: tm.cuts, ct: tm.ct, lz: tm.li },
-      cho: g0.cho || 0, // los choques de este auto (el celular sacude la cámara cuando sube)
+      cho: g0.cho || 0, chf: g0.chf || 0, // los choques de este auto (el celular sacude la cámara cuando sube)
       o: others.map((o) => [o.r.horse, Math.round(distOf(s, o.r, now) * 10) / 10, Math.round((o.o.v || 0) * 100) / 100, Math.round(latOf(run, o.r) * 100) / 100]) }); // los otros autos: equipo, distancia, velocidad y de lado
   });
   // El turbo del piloto: el gesto de los dos pulgares (dt: diferencia entre los dos, hold: cuánto los mantuvo apretados, en ms)
