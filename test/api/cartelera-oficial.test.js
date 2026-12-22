@@ -17,7 +17,7 @@ const until = async (fn, ms) => { const end = Date.now() + ms; for (;;) { const 
 const ENE = { pestana: 'ENERO27 MASTER TOTAL', horarios: [], cartelera: [
   { dia: 'SABADO 2', show: 'TRIBUTO A AEROSMITH "CRAZY"' },
   { dia: 'VIERNES 8', show: 'KARAOKE NIGHT SHOW + PIANO MAN' },
-  { dia: 'SABADO 9', show: 'TRIBUTO A JULIETA VENEGAS "DANA"' },
+  { dia: 'SABADO 9', show: 'TRIBUTO A JULIETA VENEGAS "DANNA"' },
   { dia: 'VIERNES 15', show: 'ESPECIAL SALSA "MIGUEL ÁNGEL CABALLERO"' },
   { dia: 'SABADO 16', show: 'JUEGOS Y DESPECHO' },
   { dia: 'DOMINGO 17', show: 'EL BINGO DE FRIDA' },
@@ -209,6 +209,9 @@ test('cap(): «Previa en vivo + karaoke» y «Karaoke y Fiesta», no «En Vivo»
     assert.equal(cap('CON GONZALO DE SANTA MARÍA'), 'Con Gonzalo de Santa María', 'al comienzo va con mayúscula');
     assert.equal(cap('ROCK E INDIE'), 'Rock e Indie');
     assert.equal(cap('ANA Y'), 'Ana Y', 'al final no se toca');
+    // nombres de Cote por Code 2 (22 dic): «Creedence Show» (no «Creedence Show Oficial») y «Danna Sánchez & Kararock Band»
+    assert.equal(cap('CREEDENCE SHOW'), 'Creedence Show');
+    assert.equal(cap('DANNA SÁNCHEZ & KARAROCK BAND'), 'Danna Sánchez & Kararock Band');
   }
 });
 
@@ -226,4 +229,21 @@ test('enero: viernes 8 a las 00:00, «A continuación» es la Fiesta; «Próximo
   await srv.openRoom({ theme: 'kennedy' });
   const a = await srv.ok('GET', '/api/agenda');
   assert.match((a.next || {}).label || '', /fiesta/i, `«A continuación» de los juegos: ${a.next && a.next.label}`);
+});
+
+// Cote por Code 2 (22 dic): el sábado 16 de enero en Kennedy la banda es «Creedence Show» (no «Creedence Show Oficial»), y el
+// tributo a Julieta Venegas es «por Danna Sánchez & Kararock Band» (con «&», antes «junto a»). El «&» llega tal cual a las pantallas
+// (light-ui y pv.html lo escapan una sola vez al armar el HTML; la prueba con navegador está en test/e2e/una-linea.spec.js)
+test('enero: «Creedence Show» y «Danna Sánchez & Kararock Band» salen tal cual', async () => {
+  resp = { ...ENE, cartelera: [{ dia: 'SABADO 9', show: 'TRIBUTO A JULIETA VENEGAS "DANNA SÁNCHEZ & KARAROCK BAND"' }, { dia: 'SABADO 16', show: 'TRIBUTO A CREEDENCE "CREEDENCE SHOW"' }] };
+  const srv = await conGlosa('2027-01-09T20:40:00-03:00');
+  const c = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
+  const todo = JSON.stringify([c.show, c.showSolo, c.week.map((d) => d.show)]);
+  assert.match(todo, /DANNA SÁNCHEZ & KARAROCK BAND/i, todo);
+  assert.match(todo, /CREEDENCE SHOW/i, todo);
+  assert.doesNotMatch(todo, /OFICIAL|JUNTO A|&amp;/i, todo);
+  const fs = require('fs'); const path = require('path');
+  const fuentes = ['cartelera-2027.js', 'light.js', 'public/pv.html', 'public/light-ui.js'].map((f) => fs.readFileSync(path.join(__dirname, '../..', f), 'utf8')).join('\n');
+  assert.doesNotMatch(fuentes, /Creedence Show Oficial|junto a Kararock|\bDana Sánchez/i, 'ningún texto viejo en el código');
+  assert.match(todo, /DANNA SÁNCHEZ/i, '«Danna» con dos N (Cote por Code 0, 22 dic)');
 });

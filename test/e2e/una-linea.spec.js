@@ -1,5 +1,5 @@
 // «por <intérprete>» siempre en una sola línea (consejo, 21 dic: nombres completos, nunca «…» ni dos líneas), con el caso
-// largo «DANA SÁNCHEZ JUNTO A KARAROCK BAND»: GC en vivo, GC chicos de la vertical (#/light-v y pv.html) y la cabecera de
+// largo «DANNA SÁNCHEZ & KARAROCK BAND» (Cote por Code 2, 22 dic: con «&», antes «junto a»): GC en vivo, GC chicos de la vertical (#/light-v y pv.html) y la cabecera de
 // light-v. Mide con el navegador (sin capturas de referencia): la línea tiene el alto de una sola línea y no se sale de su ancho.
 const { test, expect } = require('@playwright/test');
 const http = require('http');
@@ -7,7 +7,7 @@ const { startServer } = require('../helpers');
 
 if (process.env.PW_CHROME) test.use({ channel: undefined, launchOptions: { executablePath: process.env.PW_CHROME } }); // otro Chrome (fuera del Mac)
 
-const LARGO = 'DANA SÁNCHEZ JUNTO A KARAROCK BAND';
+const LARGO = 'DANNA SÁNCHEZ & KARAROCK BAND';
 const GLOSA = { pestana: 'ENERO27 MASTER TOTAL', horarios: [], cartelera: [
   { dia: 'SABADO 9', show: `TRIBUTO A JULIETA VENEGAS "${LARGO}"` }, { dia: 'VIERNES 15', show: `DOBLE DE CELIA CRUZ "${LARGO}"` }] };
 let mock;
@@ -26,6 +26,7 @@ const revisa = (filas) => {
   // «dos»: un intérprete que no cabe a la letra mínima baja entero a una segunda línea (consejero de sistemas, ronda 5)
   for (const f of filas) { expect(f.alto, f.txt).toBeLessThan(f.dos ? 3.2 : 1.6); expect(f.sale, f.txt).toBeLessThanOrEqual(1); }
   expect(filas.some((f) => f.txt.toUpperCase().includes(LARGO.toUpperCase()))).toBe(true);
+  for (const f of filas) expect(f.txt, 'el «&» se ve como «&», no como «&amp;»').not.toMatch(/&amp;|&#/);
 };
 
 for (const [nombre, fecha, url, sel, vp] of [
@@ -49,7 +50,7 @@ for (const [nombre, fecha, url, sel, vp] of [
   });
 }
 
-// Consejo, ronda 4 (diseñador, 22 dic): con «Dana Sánchez junto a Kararock Band» la etiqueta del tipo no baja de ~16 px en la
+// Consejo, ronda 4 (diseñador, 22 dic): con «Danna Sánchez junto a Kararock Band» (hoy «Danna Sánchez & Kararock Band») la etiqueta del tipo no baja de ~16 px en la
 // vertical (60 % del original) y es del mismo tamaño en todas las filas; cada nombre grande en una línea; en el GC en vivo la
 // línea dorada entre el tipo y el «por» mide al menos 4vh. Y la semana nunca dice «Música» como nombre del día (abogado)
 const mide = (page) => page.evaluate(() => {

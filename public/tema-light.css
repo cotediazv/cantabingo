@@ -451,7 +451,7 @@ html.t2 #lg .lg-vivo .gv-fila .gv-kind:first-child:empty + .gv-sep, html.t2 #lv 
 /* El nombre grande de cada GC chico en una sola línea (consejo, 22 dic): si no cabe, fitNombres achica la letra */
 html.t2 #lv .lvg-txt b { align-self: stretch; max-width: 100%; white-space: nowrap; }
 /* En la vertical (de pie) la línea del tipo tiene más ancho: la fecha y la foto un poco más angostas (como en pv.html) y menos
-   margen a los lados, para que «Tributo a ── por Dana Sánchez junto a Kararock Band» quepa sin bajar de ~16 px */
+   margen a los lados, para que «Tributo a ── por Danna Sánchez junto a Kararock Band» quepa sin bajar de ~16 px */
 @media (orientation: portrait) {
   html.t2 #lv .lvg-dia { padding: 0 1.7vh 0 .6vh; }
 }

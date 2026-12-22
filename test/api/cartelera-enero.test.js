@@ -276,7 +276,7 @@ test('fotoDe: un archivo con otro show no pone foto; uno que calza (sin tildes, 
 });
 
 // Consejo, ronda 3 (diseñador y abogado del diablo): «por <intérprete>» siempre en una sola línea, también con el caso largo
-// «DANA SÁNCHEZ JUNTO A KARAROCK BAND». La medida con navegador está en test/e2e/una-linea.spec.js; aquí, lo que lo asegura
+// «DANNA SÁNCHEZ & KARAROCK BAND» (antes «junto a»). La medida con navegador está en test/e2e/una-linea.spec.js; aquí, lo que lo asegura
 test('«por <intérprete>» en una sola línea: nowrap y achicar en GC en vivo, GC chicos (lv y pv) y la cabecera de light-v', () => {
   const fs = require('fs'); const path = require('path');
   const rd = (f) => fs.readFileSync(path.join(__dirname, '../../public', f), 'utf8');
