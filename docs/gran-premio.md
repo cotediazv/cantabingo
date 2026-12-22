@@ -45,6 +45,14 @@ pidiendo que cambien el auto. El auto tiene que ser el mismo, el que tiene cada 
   desde 3/4. Reemplaza lo de abajo.
 - **Guantes de la cabina (Code 0, 22 dic: «son del mismo rojo que el auto y se pierden»)**: del color del equipo pero
   bastante más oscuro, de cuero (`GUANTE.tono`), con el puño negro y una costura clara donde el puño se junta con el guante.
+- **Las manos toman el aro a las 9 y a las 3 (Code 0, 22 dic: «parecen un pulgar arriba flotando al lado del aro»)**: los
+  cuatro dedos hacia el centro, cruzando el aro negro por delante, con las puntas que lo rodean por detrás; el dorso hacia el
+  piloto y el pulgar bajo la palma, apoyado contra el aro (no levantado). En la curva la mano de arriba también lo agarra
+  (`MANO`: `ang` 0,1, `ft` [-1, 0, 0], `nt` [0, 0, -1], `curl` [0,4, 1,2, 1,1], `agarre` [0,01, -0,035, 0,012], `giro` 0).
+- **La pierna blanca limpia (Code 0, 22 dic: «restos rojos sueltos en el muslo, la cadera y la pierna de atrás»)**: eran
+  triángulos de la textura a medias entre el cuerpo y el asiento o el tablero. `limpia.py` pasa a blanco lo del color que
+  está pegado al buzo en la cadera y la punta de las rodillas (`cadera`), y en los triángulos oscuros del borde del cuerpo
+  solo su color (`BORDE`; lo oscuro queda). El auto no cambia.
 - *(Reemplazado arriba.)* **El buzo limpio (Code 0, 22 dic)**: las franjas del color corren solo a lo largo de su tramo (hombro-codo, codo-muñeca,
   cadera-rodilla), sin los bloques sueltos que salían en las puntas, y la del costado del torso solo entre la axila y el
   hombro; también cubren las uniones claras de la textura. El casco va entero del color junto al audífono.

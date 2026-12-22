@@ -121,7 +121,7 @@ def mide(sub, dentro, k):
 
 
 triangulos(W, H, mide)
-ISLA = set(); BL = set(); RJ = set()
+ISLA = set(); BL = set(); RJ = set(); BORDE = set()
 
 
 def ISLA_arr(st, nn):
@@ -230,6 +230,26 @@ if 'q' in m:
     # (ronda 7b, Code 0: «la manchita del casco junto al audífono»: la limpieza de grupos chicos devolvía al gris un par de
     # triángulos del casco al lado del audífono; el casco va entero del color)
     esP = esP | casco0; esB = esB & ~casco0
+    # (ronda 7e, Code 0: «restos rojos sueltos en el muslo, la cadera y la pierna de atrás»): eran los triángulos oscuros del
+    # borde del cuerpo (junto al asiento y la punta de la rodilla), que la matriz pintó mitad oscuro y mitad del color. Los que
+    # tocan el buzo y están a la altura de las piernas y la cadera: su color pasa a blanco y lo oscuro queda
+    BORDE = set()
+    zona = ~claro & (np.abs(cen[:, 0]) < 0.17) & (cen[:, 1] > 0.1) & (cen[:, 1] < 0.3) & (cen[:, 2] > -0.25) & (cen[:, 2] < 0.3)
+    toca = traje_.copy()
+    for _ in range(3):  # hasta tres triángulos del buzo
+        nuevo = [k for k in np.nonzero(zona & ~toca)[0] if any(toca[j] for j in vec[k])]
+        toca[nuevo] = True; BORDE.update(int(k) for k in nuevo)
+    # y la cadera junto al asiento y la punta de las rodillas: los triángulos del color pegados al buzo, enteros blancos
+    cadera = esP & claro & ~guante & (np.abs(cen[:, 0]) < 0.18) & (cen[:, 1] > 0.12) & (cen[:, 1] < 0.3) & (cen[:, 2] > -0.27) & ((cen[:, 2] < 0.0) | ((cen[:, 1] < 0.24) & (np.abs(cen[:, 0]) < 0.15) & (cen[:, 2] < 0.3)))
+    cad = []
+    for _ in range(4):  # hasta cuatro triángulos del buzo
+        nuevo = [k for k in np.nonzero(cadera & ~traje_)[0] if any(traje_[j] for j in vec[k])]
+        esB[nuevo] = True; esP[nuevo] = False; traje_[nuevo] = True; cad += nuevo
+    # (el costado de la cadera, entre el cuerpo y el asiento: ahí no llegan los vecinos)
+    lado_ = (np.abs(cen[:, 0]) > 0.04) & (np.abs(cen[:, 0]) < 0.12) & (cen[:, 1] > 0.14) & (cen[:, 1] < 0.2) & (cen[:, 2] > -0.19) & (cen[:, 2] < -0.15)
+    BORDE.update(int(k) for k in np.nonzero(lado_ & ~claro)[0])
+    w_ = np.nonzero(lado_ & claro & esP)[0]; esB[w_] = True; esP[w_] = False; traje_[w_] = True
+    print('borde del cuerpo', len(BORDE), 'cadera', len(cad), 'costado', int(lado_.sum()))
     BL = set(np.nonzero(esB & (conejo | (fb < 0.5)))[0].tolist())  # fuera del conejo, lo blanco que ya era blanco queda con su textura (los focos)
     RJ = set(np.nonzero(esP & ~pint)[0].tolist())
     print('traje blanco', len(BL), 'a pintura', len(RJ))
@@ -237,6 +257,9 @@ if 'q' in m:
 
 def limpia(sub, dentro, k):
     Mi = M[sub][dentro]
+    if k in BORDE:
+        cambia = dentro & M[sub]
+        o = out[sub]; o[cambia] = traje; out[sub] = o; n[0] += int(cambia.sum()); return
     if k in PE and not casco0[k]:  # (el borde de abajo del casco, bajo la visera, no es pecho: va del color, ronda 7)
         cambia = dentro & ~(blanco[sub] & (s[sub] < 0.12)) & (mx[sub] > 0.2)
         o = out[sub]; o[cambia] = traje; out[sub] = o; n[0] += int(cambia.sum()); return

@@ -118,3 +118,12 @@ test('Grand Prix ronda 7d: el buzo blanco limpio con una sola franja por brazo y
   assert.match(g3, /var GUANTE = \{ tono: 0\.45, puno: '#121317', costura: '#e2ddd0' \};/, 'el guante más oscuro, el puño negro y la costura clara');
   assert.match(g3, /new T\.TorusGeometry\(0\.0262, 0\.0019, 6, 36\)/, 'la costura del puño');
 });
+
+test('Grand Prix ronda 7e: las manos toman el aro a las 9 y a las 3 y la pierna va blanca limpia', () => {
+  const g3 = lee('public/gp3d.js');
+  assert.match(g3, /curl: \[0\.4, 1\.2, 1\.1\][^;]*agarre: \[0\.01, -0\.035, 0\.012\][^;]*ft: \[-1, 0, 0\], nt: \[0, 0, -1\][^;]*giro: 0, ang: 0\.1,/, 'los dedos cruzan el aro por delante, a las 9 y a las 3');
+  assert.match(g3, /var a = sd > 0 \? MANO\.ang : Math\.PI - MANO\.ang;/, 'la mano en el ángulo de MANO.ang');
+  const lp = lee('scripts/gp-autos/limpia.py');
+  assert.match(lp, /cadera = esP & claro & ~guante/, 'lo del color pegado al buzo, blanco');
+  assert.match(lp, /if k in BORDE:\n        cambia = dentro & M\[sub\]/, 'en el borde oscuro del cuerpo, solo el color pasa a blanco');
+});

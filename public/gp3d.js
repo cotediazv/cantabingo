@@ -510,7 +510,11 @@
     // dedos que dan la vuelta al aro por detrás y el pulgar por adentro; con el guante del color del equipo. En hg: x hacia
     // afuera del aro, y a lo largo del aro, z hacia el piloto. curl: lo que se dobla cada falange (radianes)
     // (GP_MANO_PRUEBA: solo para probar poses en el banco de pruebas)
-    var MANO = (typeof window !== 'undefined' && window.GP_MANO_PRUEBA) || { curl: [1.35, 1.6, 1.2], pulgar: [0.5, 0.8, 0.7], pEje: 'y', agarre: [-0.016, -0.05, 0.012], esc: 1.08, ft: [0, 0, -1], nt: [-1, 0, 0], antebrazo: 0.4, giro: 0.6, linea: 0.5, grosor: 0.9, sombra: [0.03, 0.75] };
+    // ronda 7e (Code 0, 22 dic: «parecen un pulgar arriba flotando al lado del aro»; «tienen que tomar el aro a las 9 y a las
+    // 3: los dedos envolviendo el aro por delante y el pulgar apoyado por dentro, no levantado»): la mano a las 9 y a las 3
+    // (ang: el ángulo en el aro, justo sobre los rayos), los dedos hacia el centro (ft) cruzando el aro por delante, la palma
+    // contra el aro (nt) y las puntas que lo rodean por detrás (curl); el pulgar queda bajo la palma, contra el aro
+    var MANO = (typeof window !== 'undefined' && window.GP_MANO_PRUEBA) || { curl: [0.4, 1.2, 1.1], pulgar: [0.5, 0.8, 0.7], pEje: 'y', agarre: [0.01, -0.035, 0.012], esc: 1.08, ft: [-1, 0, 0], nt: [0, 0, -1], antebrazo: 0.4, giro: 0, ang: 0.1, linea: 0.5, grosor: 0.9, sombra: [0.03, 0.75] };
     // las sombras suaves del guante (Code 0, 22 dic: «nudillos marcados por el material»): con la mano ya cerrada, cada punto se
     // oscurece según cuánto guante tiene delante (entre los dedos, en los pliegues de los nudillos y en la palma) y queda claro
     // arriba de cada nudillo. Se calcula una vez (1360 puntos) y va en el color de cada punto
@@ -537,8 +541,8 @@
         ['metacarpal', 'phalanx-proximal', 'phalanx-distal'].forEach(function (j, i) { var ej = MANO.pEje || 'x'; B['thumb-' + j].rotation[ej] -= (ej === 'x' ? 1 : sd) * MANO.pulgar[i]; }); // (la izquierda es el espejo: los giros en y y en z, al revés)
         HM.userData.gpPuno = 1; if (SM && SM.isSkinnedMesh) sombraMano(SM);
       }
-      // de la mano (dedos hacia -y, palma hacia -x en la derecha y +x en la izquierda) al aro: dedos hacia adentro (-x), palma
-      // contra el aro (-z), el dorso hacia el piloto
+      // de la mano (dedos hacia -y, palma hacia -x en la derecha y +x en la izquierda) al aro: los dedos y la palma según
+      // MANO.ft y MANO.nt (ronda 7e: dedos hacia el centro, -x, y la palma contra el aro, -z; el dorso hacia el piloto)
       var F = new T.Vector3(0, -1, 0); var N = new T.Vector3(-sd, 0, 0); var Ft = new T.Vector3().fromArray(MANO.ft); var Nt = new T.Vector3().fromArray(MANO.nt);
       var ms = new T.Matrix4().makeBasis(F, N, F.clone().cross(N)); var md = new T.Matrix4().makeBasis(Ft, Nt, Ft.clone().cross(Nt));
       var q = new T.Quaternion().setFromRotationMatrix(md.multiply(ms.transpose()));
@@ -573,7 +577,7 @@
       mesh(new T.CylinderGeometry(0.022, 0.03, 0.34, 12).rotateX(Math.PI / 2).translate(0, 0, -0.17), hM, rig); // la columna, hacia el capó
       var gl = []; var arms = [];
       [-1, 1].forEach(function (sd) {
-        var a = sd > 0 ? 0.42 : Math.PI - 0.42; var hg = new T.Group(); hg.position.set(VOL_R * Math.cos(a), VOL_R * Math.sin(a), 0); hg.rotation.z = a; vol.add(hg);
+        var a = sd > 0 ? MANO.ang : Math.PI - MANO.ang; var hg = new T.Group(); hg.position.set(VOL_R * Math.cos(a), VOL_R * Math.sin(a), 0); hg.rotation.z = a; vol.add(hg);
         // ronda 6 (Code 0: «que se lean como manos con guante, con dedos que agarran el aro»): en hg, x apunta hacia afuera del
         // aro, y va a lo largo del aro y z hacia el piloto. El dorso de la mano del lado del piloto, cuatro dedos que dan la vuelta
         // al aro por afuera y por detrás (con sus nudillos), el pulgar por adentro y el puño del guante, del color del equipo
