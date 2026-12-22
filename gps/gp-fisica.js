@@ -88,6 +88,10 @@ const GP_ANCHO = Math.round((GP_M.autoAncho / GP_M_LAT) * 1000) / 1000; // el an
 const gpCarrilLat = (i) => Math.round((-1 + (2 * (((i % GP_M.carriles) + GP_M.carriles) % GP_M.carriles) + 1) / GP_M.carriles) * 1000) / 1000;
 // Hasta dónde llega el centro del auto antes de tocar el muro de afuera (la mitad del auto adentro de la pista): ≈ 0,775
 const GP_LAT_MURO = Math.round((1 - GP_ANCHO / 2) * 1000) / 1000;
+// Pegado al muro de afuera en la curva (/gps ronda 6, consejo: «sin doblar, a fondo, no puede ganarle a nadie»): no pasa
+// del 52 % de la velocidad máxima (la velocidad de curva del bot más lento: 62 % × 0,84) y el roce frena 2,5 por segundo más
+const GP_MURO_CURVA = 0.52;
+const gpPegado = (lat, kk) => kk > 0.5 && (lat || 0) >= GP_LAT_MURO - 0.03;
 // El turbo del piloto (punto 3): +10 % de velocidad máxima por 3 s (3,5 s el «turbo perfecto»)
 const GP_TURBO = 0.1; const GP_TURBO_MS = 3000; const GP_TURBO_PERF_MS = 3500;
 // El muro sin rebote (punto 1): el auto queda pegado y desliza; pierde del 12 al 35 % según el ángulo por la velocidad.
@@ -136,4 +140,4 @@ const gpRollPlan = (cars, vmax) => { // cars: [{ h, t: hora del cruce (ms), lat:
 };
 const gpRollLat = (lat0, T, ms) => { const k = Math.max(0, Math.min(1, (ms || 0) / GP_ROLL.hold)); return lat0 + (T - lat0) * k * k * (3 - 2 * k); };
 
-module.exports = { GP_ROLL, gpRollD, gpRollV, gpRollPlan, gpRollLat, GP_M, GP_AUTO, GP_M_BASE, gpMDe, gpAutoDe, gpCarrilLat, GP_LAT_MURO, GP_M_TOQUE, GP_M_LAT, gpStep, gpCurva, gpRebufo, gpTrazada, gpMuro, gpContacto, GP_BASE, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_MURO_LAT, GP_CHOQUE };
+module.exports = { GP_MURO_CURVA, gpPegado, GP_ROLL, gpRollD, gpRollV, gpRollPlan, gpRollLat, GP_M, GP_AUTO, GP_M_BASE, gpMDe, gpAutoDe, gpCarrilLat, GP_LAT_MURO, GP_M_TOQUE, GP_M_LAT, gpStep, gpCurva, gpRebufo, gpTrazada, gpMuro, gpContacto, GP_BASE, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_MURO_LAT, GP_CHOQUE };

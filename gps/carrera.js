@@ -110,7 +110,7 @@ const CFG = {
 const GP_FILA_LAT = 0.4;
 const GP_KMH = 15; // 1 toque por segundo = 15 km/h en el Grand Prix (16 ≈ 240 km/h, como un Fórmula 3)
 // La física del Grand Prix (velocidad, freno, curva, aspirado, trazada): gp-fisica.js, la misma del celular del piloto
-const { gpStep, gpCurva, gpRebufo, gpTrazada, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_CHOQUE, gpContacto, gpCarrilLat, GP_LAT_MURO, GP_M, gpRollD, gpRollV, gpRollPlan, gpRollLat } = require('./gp-fisica.js');
+const { GP_MURO_CURVA, gpPegado, gpStep, gpCurva, gpRebufo, gpTrazada, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_CHOQUE, gpContacto, gpCarrilLat, GP_LAT_MURO, GP_M, gpRollD, gpRollV, gpRollPlan, gpRollLat } = require('./gp-fisica.js');
 // Grand Prix sin tap (22 dic, docs/gran-premio-sin-tap.md): las cuentas de la práctica, la vuelta lanzada, la parrilla, los
 // desafíos del público y el turbo
 const GX = require('./gp-sintap.js');
@@ -331,9 +331,10 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   const gpSeg = (s, run, r, g0, t) => {
     const ms = t - g0.at; if (ms <= 0) return { v: g0.v, d: 0 };
     const c = cfgOf(s); const m = gpMult(run, r, g0, g0.at); const th = g0.at < (g0.nt || 0) ? 0 : g0.th;
-    const live = Math.min(ms, 1500); const a = gpStep(g0.v, th, g0.br, g0.off, live, c, m, g0.sl);
-    const z = ms > live ? gpStep(a.v, 0, 0, g0.off, Math.min(3000, ms - live), c, m, 0) : { v: a.v, d: 0 };
     const d0 = (run.adv[r.horse] || 0) + (run.dist[r.token] || 0); const kk = gpCurva((d0 / c.metaToques) * Math.max(1, Math.round(c.vueltas || 1)));
+    const peg = gpPegado(g0.lat, kk); const m1 = peg ? Math.min(m, GP_MURO_CURVA) : m; const sl1 = peg ? Math.max(1, g0.sl || 0) : g0.sl; // pegado al muro en la curva (GP_MURO_CURVA)
+    const live = Math.min(ms, 1500); const a = gpStep(g0.v, th, g0.br, g0.off, live, c, m1, sl1);
+    const z = ms > live ? gpStep(a.v, 0, 0, g0.off, Math.min(3000, ms - live), c, m1, 0) : { v: a.v, d: 0 };
     const pb = g0.pb ? (1.5 * Math.max(0, Math.min(t, g0.pb) - Math.max(g0.at, g0.pb - 1000))) / 1000 : 0; // salida perfecta: +1,5 por 1 s
     return { v: z.v, d: (a.d + z.d) * gpTrazada(g0.lat, kk) + pb };
   };

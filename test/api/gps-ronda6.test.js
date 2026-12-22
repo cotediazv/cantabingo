@@ -42,17 +42,17 @@ test('/gps ronda 6 (Code 0, 1): una sola tela para el buzo y los brazos, la mism
   assert.match(g3, /if \(mt\.map && mt\.userData\.gp\) \{ if \(AUTO\.buzo\) AUTO\.buzo\(T, nm,/, 'el conejo de la tele pasa por la misma tela');
 });
 
-const carreraSim = (fn) => {
+const carreraSim = (fn, solo) => {
   const realNow = Date.now; let T = 1.8e12; Date.now = () => T;
   try {
     const routes = {}; const app = { get: (p, ...h) => { routes[`GET ${p}`] = h[h.length - 1]; }, post: (p, ...h) => { routes[`POST ${p}`] = h[h.length - 1]; }, use: () => {} };
-    const db = { sessions: {}, stage: 'carrera', sim: null, carrera: null }; const players = { a: { name: 'ANA' }, b: { name: 'BETO' }, c: { name: 'CATA' } };
+    const db = { sessions: {}, stage: 'carrera', sim: null, carrera: null }; const players0 = { a: { name: 'ANA' }, b: { name: 'BETO' }, c: { name: 'CATA' } }; const players = solo ? { [solo]: players0[solo] } : players0;
     require('../../gps/carrera.js')({ unaCarrera: true, app, db, save: () => {}, requireAdmin: (q, r, n) => n(), fail: (res, c, m) => res.json({ err: m, c }), setStage: () => {}, festejo: () => {}, momento: () => {}, sidOf: () => 'S', placeOf: () => '', onlineOf: () => Object.keys(players), findPlayer: (s, t) => players[t] || null, playersOf: () => players, venue: () => 'kennedy', push: () => {}, notify: () => {} });
     const call = (k, body) => { let out; routes[k]({ body, query: {}, get: () => '' }, { json: (x) => { out = x; return x; }, status() { return this; }, writeHead() {}, end(t) { out = JSON.parse(t); } }); return out; };
     const host = (action, extra) => call('POST /api/carrera/host', { action, ...(extra || {}) });
     host('new'); host('cfg', { cfg: { modo: 'gp' } }); host('riders'); const s = db.carrera; for (const r of s.riders) host('confirm', { horse: r.horse }); host('open'); host('go', { forzar: true });
     const H = (t) => s.riders.find((r) => r.token === t).horse;
-    const drive = (tok, th, lat) => call('POST /api/carrera/drive', { sid: 'S', token: tok, sen: 1, th, br: 0, lat, paso: 'listo' });
+    const drive = (tok, th, lat, mas) => call('POST /api/carrera/drive', { sid: 'S', token: tok, sen: 1, th, br: 0, lat, paso: 'listo', ...(mas || {}) });
     const pub = () => call('GET /api/carrera', {});
     try { return fn({ s, H, drive, pub, paso: (ms) => { T += ms; }, ahora: () => T }); } finally { host('new'); }
   } finally { Date.now = realNow; }
@@ -78,4 +78,71 @@ test('/gps ronda 6 (Code 0, 2): en la torre, el auto que corre nunca sale con «
   assert.match(srv, /b\.gap = Math\.round\(Math\.min\(Math\.max\(mem\[b\.h\], lo\), hi\)\);/, 'sin romper el orden: la torre siempre crece');
   // la torre: la raya solo con det; sin diferencia aún y corriendo, nada
   assert.match(ui, /else gap = x\.gap == null \? \(x\.det \|\| !window\.__gps \? '—' : ''\) : gpTvFmt\(x\.gap\);/);
+});
+
+// ---------- Simracing 1 y videojuegos 1 (consejo, ronda 5): el volante dobla y la carrera se gana manejando ----------
+// El piloto, con la física del celular (carrera-ui.js: el empuje de la curva, el volante, el tope de 10° de lado, el muro),
+// manda lo mismo que el celular cada 100 ms; los dos bots son los de gps/simulador.js (el más lento, q 0,84, y el mejor,
+// q 0,96), en la carrera de prueba de verdad (gps/carrera.js) con la hora simulada.
+const F = require('../../gps/gp-fisica.js');
+const SIM = require('../../gps/simulador.js');
+const num = (re) => Number((ui.match(re) || [])[1]);
+const GRIP = num(/const GP_GRIP = ([\d.]+);/); const STEER = num(/const GP_STEER = ([\d.]+);/);
+const quieto = () => ({ th: 1, br: 0, steer: 0 }); // acelera a fondo y no mueve el volante
+// maneja bien (sin tocar el muro): va por dentro doblando contra el empuje de la curva y suelta el acelerador solo cuando el
+// volante ya no alcanza y se le va hacia afuera
+const bueno = (S, kk) => {
+  const push = kk * Math.pow(S.v / (16 * GRIP), 2); const steer = Math.max(-1, Math.min(1, (-push - (S.lat + 0.9) * 3) / STEER));
+  return { th: push > STEER * 1.3 && S.lat > -0.6 ? 0 : 1, br: 0, steer };
+};
+const carreraPiloto = (pol, solo) => {
+  let semilla = 11; const rr = Math.random; Math.random = () => { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647; };
+  try {
+    return carreraSim(({ s, H, drive, pub, paso, ahora }) => {
+      const db = { carrera: s }; const bots = [{ token: 'b', skill: 0.45 }, { token: 'c', skill: 0.92 }].filter((b) => !solo || b.token === solo);
+      const post = (p, body) => Promise.resolve(p === '/api/carrera/drive' ? drive(body.token, body.th, body.lat, body) : null);
+      const bot = SIM.gpBotCon(db, post);
+      const c = s.cfg; const M = c.metaToques; const V = Math.max(1, Math.round(c.vueltas || 3)); const LM = F.GP_LAT_MURO;
+      let tBot = 0; const yo = !solo || solo === 'a'; const S = { v: 0, d: 0, lat: yo ? F.gpCarrilLat(H('a')) : 0, hit: 0, hl: 0, wall: -1e9 };
+      for (let k = 0; k < 4000 && s.phase === 'race' && Object.keys(s.run.reach).length < s.riders.length; k++) {
+        if (ahora() - tBot >= 250) { tBot = ahora(); for (const b of bots) bot(b, 'S'); } // (los bots deciden 4 veces por segundo)
+        const go = yo && ahora() >= s.run.start && !s.run.reach[H('a')]; let sl = 0; let th = 0; let br = 0;
+        for (let i = 0; i < 3 && go; i++) { // 30 cuadros por segundo, como el celular
+          const dt = 1 / 30; const kk = F.gpCurva((S.d / M) * V); const p = pol(S, kk); th = p.th; br = p.br;
+          const push = kk * Math.pow(S.v / (c.gpVmax * GRIP), 2); sl = push > STEER * 0.9 ? Math.min(1, (push - STEER * 0.9) / 0.5) : 0;
+          const peg = F.gpPegado(S.lat, kk); const st = F.gpStep(S.v, th, br, 0, dt * 1000, c, peg ? F.GP_MURO_CURVA : 1, peg ? Math.max(1, sl) : sl);
+          S.v = st.v; S.d += st.d * F.gpTrazada(S.lat, kk);
+          let vlat = (push + p.steer * STEER) * 0.9 * Math.min(1, S.v / c.gpVmax); const tope = (S.v * (1042 / (M / V)) * Math.tan(Math.PI / 18)) / 17.35; vlat = Math.max(-tope, Math.min(tope, vlat));
+          S.lat += vlat * dt; if (S.lat > LM) { S.lat = LM - 0.01; if (ahora() - S.wall > 400) { S.hl = F.gpMuro(vlat, S.v, c.gpVmax); S.hit++; S.v *= 1 - S.hl; S.wall = ahora(); } }
+          paso(33.3);
+        }
+        if (!go) paso(100);
+        if (!yo) { paso(0); continue; }
+        { const hs = (pub().horses || []); S.otros = hs.filter((h) => h.horse !== H('a')).map((h) => ({ d: h.d || 0, lat: h.lat || 0 })); }
+        const r = drive('a', th, Math.round(S.lat * 100) / 100, { br, sl: Math.round(sl * 100) / 100, hit: S.hit, hl: S.hl }) || {};
+        if (r.v != null) S.v += (r.v - S.v) * 0.6; if (r.d != null) { if (Math.abs(r.d - S.d) > 4) S.d = r.d; else S.d += (r.d - S.d) * 0.3; }
+      }
+      const t = (tok) => { if (!s.riders.some((r) => r.token === tok)) return null; const h = H(tok); return s.run.reach[h] ? s.run.reach[h] - s.run.start : Infinity; };
+      return { a: t('a'), b: t('b'), c: t('c'), golpes: S.hit };
+    });
+  } finally { Math.random = rr; }
+};
+
+test('/gps ronda 6 (videojuegos 1): quien no dobla pierde con el bot más lento; quien maneja bien le gana al mejor por 1 a 3 s', (ctx) => {
+  // el ritmo de cada uno, solo en la pista (sin tráfico; los bots son los de gps/simulador.js con GP_BOT_CURVA)
+  const t = { quieto: carreraPiloto(quieto, 'a'), bueno: carreraPiloto(bueno, 'a'), lento: carreraPiloto(null, 'b'), mejor: carreraPiloto(null, 'c') };
+  const seg = (x) => `${(x / 1000).toFixed(1)} s`; const txt = Object.keys(t).map((k) => `${k} ${seg(t[k][k === 'lento' ? 'b' : k === 'mejor' ? 'c' : 'a'])}`).join(', ');
+  ctx.diagnostic(txt);
+  assert.ok(t.quieto.golpes > 20, `sin doblar, a fondo, va al muro en cada curva (${t.quieto.golpes} golpes)`);
+  assert.ok(t.quieto.a > t.lento.b + 10000, `sin doblar pierde lejos con el bot más lento (${txt})`);
+  assert.equal(t.bueno.golpes, 0, 'manejando bien no toca el muro');
+  const ventaja = (t.mejor.c - t.bueno.a) / 1000;
+  assert.ok(ventaja >= 1 && ventaja <= 3, `manejando bien le gana al mejor bot por ${ventaja.toFixed(1)} s, no por 15 (${txt})`);
+  assert.ok(t.lento.b - t.bueno.a < 10000, `y el más lento no queda a una vuelta (${txt})`);
+  // y en la carrera con los tres: el que no dobla llega último (o no termina)
+  const r = carreraPiloto(quieto);
+  assert.ok(!(r.a < r.b) && !(r.a < r.c), `en carrera, sin doblar, último: ${JSON.stringify(r)}`);
+  // la velocidad de curva de los bots: la calibrada (no el 62 % de antes)
+  assert.equal(SIM.GP_BOT_CURVA, 0.76);
+  assert.match(lee('gps/simulador.js'), /const vc = vmax \* GP_BOT_CURVA \* G\.q;/);
 });

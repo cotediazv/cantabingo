@@ -3593,8 +3593,10 @@
         const el = (now - S.oAt) / 1000; const dirty = kk > 0.5 && S.o.some((o) => { const z = o[1] + o[2] * Math.min(1, el) - S.d; return z > 0 && z < 3 && Math.abs((o[3] != null ? o[3] : 0) - S.lat) < 0.6; });
         const grip = GP_GRIP * (dirty ? 0.92 : 1);
         const push = kk * Math.pow((S.v * S.k) / (c.gpVmax * grip), 2); // la curva empuja hacia afuera (el peralte ya ayuda)
+        S.kk = kk; S.push = push; S.MV = [M, V]; if (!window.__gpsCurva) window.__gpsCurva = gpCurve; // (/gps: para las pruebas del celular)
         S.sl = push > GP_STEER * 0.9 ? Math.min(1, (push - GP_STEER * 0.9) / 0.5) : 0; // pierde el agarre: patina, frena y se cruza
-        const st1 = gpStepL(S.v, S.th, S.br, S.off, dt * 1000, c, S.m, S.sl); S.v = st1.v; S.d += st1.d * gpTrazadaL(S.lat, kk) * S.k;
+        const peg = window.__gps && kk > 0.5 && S.lat >= gpMed(pst).latMuro - 0.03; // /gps: pegado al muro en la curva, no pasa del 52 % y el roce frena (GP_MURO_CURVA, gp-fisica.js)
+        const st1 = gpStepL(S.v, S.th, S.br, S.off, dt * 1000, c, peg ? Math.min(S.m == null ? 1 : S.m, 0.52) : S.m, peg ? Math.max(1, S.sl) : S.sl); S.v = st1.v; S.d += st1.d * gpTrazadaL(S.lat, kk) * S.k;
         const tilt = gpSteerIn(); const help = S.steer || 0; // sin sensor más de 1,5 s: mantiene el último giro, sin ayuda (consejo, 20 dic)
         S.steer = tilt == null ? help : tilt; // sin sensor no acelera (gpPedalIn) y no dobla solo: maneja solo el piloto (Cote, 19 y 20 dic: «se maneja solo… no tiene sentido poder jugar»)
         const lv = window.__gps ? Math.min(1, Math.max(0, S.v) / c.gpVmax) : 0.25 + 0.75 * Math.min(1, S.v / c.gpVmax); // de lado se mueve según la velocidad (quieto casi no se corre; /gps, consejo 22 dic: quieto, nada)
