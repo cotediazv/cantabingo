@@ -620,11 +620,14 @@
     // el pelo), de 1,70 m (1,3 m sobre su escalón), de cara a la pista; todas en una sola llamada a la tarjeta de video
     var KP = EM.genteSentada / 1.3; var pParts = [ // [ancho, alto, fondo, x, y, z, parte]: 0 polera, 1 piel, 2 pantalón, 3 butaca, 4 pelo
       [0.48, 0.06, 0.42, 0, 0.42, -0.08, 3], [0.48, 0.5, 0.06, 0, 0.68, -0.33, 3], [0.36, 0.15, 0.42, 0, 0.525, 0.08, 2], [0.32, 0.45, 0.13, 0, 0.225, 0.29, 2],
-      [0.5, 0.52, 0.24, 0, 0.84, -0.16, 0], [0.2, 0.2, 0.21, 0, 1.19, -0.15, 1], [0.21, 0.05, 0.22, 0, 1.295, -0.16, 4]];
+      [0.5, 0.52, 0.24, 0, 0.84, -0.16, 0], [0.2, 0.2, 0.21, 0, 1.19, -0.15, 1], [0.21, 0.05, 0.22, 0, 1.295, -0.16, 4],
+      [0.11, 0.42, 0.13, 0.305, 0.8, -0.14, 6], [0.11, 0.42, 0.13, -0.305, 0.8, -0.14, 6], // /gps ronda 8: los brazos (se levantan en el shader)
+      [0.13, 0.13, 0.05, 0.16, 1.42, 0.16, 5]]; // /gps ronda 8: el destello en la mano (cámara o celular): plegado en un punto, salvo cuando destella
+    var FC = [0.16 * KP, 1.42 * KP, 0.16 * KP]; // el centro del destello
     var gPos = []; var gNor = []; var gPart = [];
     pParts.forEach(function (d) {
       var bg0 = new T.BoxGeometry(d[0] * KP, d[1] * KP, d[2] * KP).translate(d[3] * KP, d[4] * KP, d[5] * KP).toNonIndexed(); var ps = bg0.attributes.position.array; var ns = bg0.attributes.normal.array;
-      for (var t0 = 0; t0 < ps.length; t0 += 9) { if (ns[t0 + 1] < -0.5) continue; for (var t1 = 0; t1 < 9; t1++) { gPos.push(ps[t0 + t1]); gNor.push(ns[t0 + t1]); } gPart.push(d[6], d[6], d[6]); } // sin la cara de abajo (no se ve)
+      for (var t0 = 0; t0 < ps.length; t0 += 9) { if (ns[t0 + 1] < -0.5) continue; if (d[6] === 5 && ns[t0 + 2] < 0.5 && ns[t0 + 1] < 0.5) continue; /* (el destello: solo su cara de adelante y la de arriba) */ for (var t1 = 0; t1 < 9; t1++) { gPos.push(ps[t0 + t1]); gNor.push(ns[t0 + t1]); } gPart.push(d[6], d[6], d[6]); } // sin la cara de abajo (no se ve)
       bg0.dispose();
     });
     var pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute(gPos, 3)); pg.setAttribute('normal', new T.Float32BufferAttribute(gNor, 3)); pg.setAttribute('aPart', new T.Float32BufferAttribute(gPart, 1));
@@ -639,16 +642,44 @@
     }
     pg.setAttribute('aCol', new T.InstancedBufferAttribute(aCol, 3)); pg.setAttribute('aPh', new T.InstancedBufferAttribute(aPh, 1)); pg.setAttribute('aSeat', new T.InstancedBufferAttribute(aSeat, 3));
     var crowdM = new T.ShaderMaterial({ // la niebla con el color del cielo de esta carrera (de noche, oscura)
-      uniforms: { uT: { value: 0 }, uFog: { value: scene.fog.color }, uNear: { value: 450 }, uFar: { value: 2200 } },
-      vertexShader: 'attribute float aPart; attribute vec3 aCol; attribute float aPh; attribute vec3 aSeat; uniform float uT; varying vec3 vC; varying float vD;\n' +
+      // /gps ronda 8 (Cote, 22 dic: «destellos de luces… como que la gente se estuviera moviendo»): todo aquí, en la misma malla
+      // (uEmo, la emoción de gp-publico.js; uOn, apagado solo en las pruebas): flashes de cámara y linternas de celular al azar
+      // (la misma fórmula de GPSPublico.destello), la ola que da la vuelta y, con la emoción, gente parada con los brazos arriba
+      uniforms: { uT: { value: 0 }, uFog: { value: scene.fog.color }, uNear: { value: 450 }, uFar: { value: 2200 }, uEmo: { value: 0 }, uOn: { value: 1 }, uKP: { value: KP }, uFC: { value: new T.Vector3(FC[0], FC[1], FC[2]) } },
+      vertexShader: 'attribute float aPart; attribute vec3 aCol; attribute float aPh; attribute vec3 aSeat; uniform float uT; uniform float uEmo; uniform float uOn; uniform float uKP; uniform vec3 uFC; varying vec3 vC; varying float vD; varying float vF;\n' +
+        'float hs(float x){ return fract(sin(x) * 43758.5453); }\n' +
         'void main(){ vec3 p = position; float sit = step(2.5, aPart) * (1.0 - step(3.5, aPart)); float j = pow(max(0.0, sin(uT * 7.0 + aPh * 6.283)), 6.0) * step(0.6, fract(aPh * 7.31)) * 0.07 * (1.0 - sit); p.y += j;\n' +
+        ' float isF = step(4.5, aPart) * (1.0 - step(5.5, aPart)); float isA = step(5.5, aPart); vec3 iw = vec3(instanceMatrix[3]);\n' +
+        ' float a1 = uT / 0.35 + aPh * 53.0; float cam = step(fract(a1), 0.25) * step(hs(floor(a1) * 0.137 + aPh * 91.7), 0.006 + 0.12 * uEmo) * uOn;\n' +
+        ' float b1 = uT / 1.6 + aPh * 17.0; float tel = (1.0 - cam) * step(fract(b1), 0.75) * step(hs(floor(b1) * 0.311 + aPh * 47.3), 0.012 + 0.14 * uEmo) * uOn;\n' +
+        ' vec4 fv = modelViewMatrix * instanceMatrix * vec4(uFC, 1.0); float sz = (cam * 5.0 + tel * 2.6) * max(1.0, -fv.z / 120.0); p = mix(p, uFC + (p - uFC) * sz + vec3(sin(uT * 3.0 + aPh * 30.0) * 0.05 * uKP * tel, 0.0, 0.0), isF);\n' +
+        ' float ola = pow(max(0.0, cos(atan(iw.z, iw.x) - uT * 0.55)), 60.0) * (0.5 + 0.5 * uEmo) * uOn; float se = smoothstep(0.0, 0.15, uEmo * 1.1 - fract(aPh * 5.77)) * step(0.45, fract(aPh * 9.13)) * uOn;\n' +
+        ' float arm = max(ola, se * (0.65 + 0.35 * sin(uT * 5.0 + aPh * 40.0))); p.y += max(ola, se) * 0.3 * uKP * (1.0 - sit) + isA * arm * 0.5 * uKP; p.x += isA * sign(p.x) * arm * 0.06 * uKP;\n' +
+        ' vF = isF * (cam + 0.75 * tel);\n' +
         ' vec4 mv = modelViewMatrix * instanceMatrix * vec4(p, 1.0); vD = -mv.z;\n' +
         ' vec3 skin = vec3(0.93, 0.74, 0.58) * (0.55 + 0.45 * fract(aPh * 13.1)); vec3 pants = mix(vec3(0.12, 0.15, 0.26), vec3(0.32, 0.3, 0.28), fract(aPh * 5.3)); vec3 hair = mix(vec3(0.08, 0.06, 0.05), vec3(0.55, 0.4, 0.2), step(0.8, fract(aPh * 17.7)));\n' +
-        ' vec3 c = aCol * (0.8 + 0.2 * fract(aPh * 3.7)); if (aPart > 0.5) c = skin; if (aPart > 1.5) c = pants; if (aPart > 2.5) c = aSeat; if (aPart > 3.5) c = hair;\n' +
-        ' vec3 n = normalize(mat3(instanceMatrix) * normal); float l = 0.5 + 0.5 * max(0.0, dot(n, normalize(vec3(0.25, 0.9, 0.35)))); vC = c * l; gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'uniform vec3 uFog; uniform float uNear; uniform float uFar; varying vec3 vC; varying float vD;\n' +
-        'void main(){ gl_FragColor = vec4(mix(vC, uFog, smoothstep(uNear, uFar, vD)), 1.0); }',
+        ' vec3 c = aCol * (0.8 + 0.2 * fract(aPh * 3.7)); if (aPart > 0.5) c = skin; if (aPart > 1.5) c = pants; if (aPart > 2.5) c = aSeat; if (aPart > 3.5) c = hair; if (aPart > 4.5) c = mix(vec3(0.84, 0.92, 1.0), vec3(1.0), cam); if (aPart > 5.5) c = aCol * (0.8 + 0.2 * fract(aPh * 3.7));\n' +
+        ' vec3 n = normalize(mat3(instanceMatrix) * normal); float l = mix(0.5 + 0.5 * max(0.0, dot(n, normalize(vec3(0.25, 0.9, 0.35)))), 1.0, isF); vC = c * l; gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform vec3 uFog; uniform float uNear; uniform float uFar; varying vec3 vC; varying float vD; varying float vF;\n' +
+        'void main(){ gl_FragColor = vec4(mix(vC, uFog, smoothstep(uNear, uFar, vD) * (1.0 - vF)), 1.0); }', // (el destello no se apaga con la niebla)
     });
+    // /gps ronda 8: cada cuadro, la emoción del público (gp-publico.js) al shader, sin crear nada. En el celular del piloto los
+    // momentos se leen de lo que ya trae S: las luces que se apagan (la largada), el orden de la torre (S.gtab) y su llegada (S.fin)
+    var pubAnt = { luces: 0, fin: false, ord: '', tab: null, adAt: 0 };
+    function publico(S, now) {
+      var u = crowdM.uniforms; var GP = window.GPSPublico; u.uOn.value = window.GPS_PUBLICO_OFF ? 0 : 1; if (!GP) { u.uEmo.value = 0; return; }
+      if (S) {
+        var lz = S.luces || 0; if (pubAnt.luces > 0 && !lz) GP.emocion('largada'); pubAnt.luces = lz;
+        if (S.gtab !== pubAnt.tab) {
+          pubAnt.tab = S.gtab; var ord = '';
+          if (S.gtab) { var o = S.gtab.slice().sort(function (a, b) { return a.pos - b.pos; }); for (var k = 0; k < o.length; k++) ord += o[k].h + ','; }
+          if (ord && pubAnt.ord && ord !== pubAnt.ord && now - pubAnt.adAt > 1200) { pubAnt.adAt = now; GP.emocion('adelanto'); }
+          pubAnt.ord = ord;
+        }
+        if (S.fin && !pubAnt.fin) GP.emocion('meta'); pubAnt.fin = !!S.fin;
+      }
+      u.uEmo.value = GP.nivel();
+    }
     crowd.material = crowdM; crowd.frustumCulled = false; crowd.layers.set(2); scene.add(crowd); keep.push(pg, crowdM); // la gente no sale en los espejos de los costados
     // las torres de luz, afuera de las tribunas
     var towerL = []; var lampL = []; var towI = [];
@@ -1109,7 +1140,7 @@
           if (c.cur && AUTO && AUTO.ruedas) AUTO.ruedas(c.cur, q.d / lapU * TRACK_M / c.cur.userData.k); // las ruedas chicas giran con lo que avanza
         });
         for (var u = used; u < rivals.length; u++) rivals[u].g.visible = false;
-        crowdM.uniforms.uT.value = (now % 100000) / 1000; crowd.count = S.pocaGente ? nP3 : nP; setLuces(S.luces);
+        crowdM.uniforms.uT.value = (now % 100000) / 1000; crowd.count = S.pocaGente ? nP3 : nP; setLuces(S.luces); publico(S, now);
         confeti.visible = !!S.festejo; // ronda 6 (Code 0): el confeti solo con el festejo, no durante la carrera
         cfM.uniforms.uT.value = (now % 600000) / 1000; me.g.updateMatrixWorld(); cam.getWorldPosition(cfM.uniforms.uCam.value); cfM.uniforms.uPx.value = (GH * this.q) / (2 * Math.tan((cam.fov * D2R) / 2));
         scene.updateMatrixWorld();
@@ -1178,7 +1209,7 @@
           ecam.up.set(0, 1, 0); ecam.position.fromArray(camFija.pos); ecam.near = 0.2; ecam.fov = camFija.fov || 40; ecam.aspect = CW / CH; sinCorrer(); ecam.updateProjectionMatrix(); vL.fromArray(camFija.mira); ecam.lookAt(vL); n = 'libre';
         } else { if (n === 'abordo' || n === 'atras') n = 'dron'; apuntar(n, lp, now); }
         scene.updateMatrixWorld(); rc.updateMatrixWorld();
-        crowdM.uniforms.uT.value = (now % 100000) / 1000; setLuces(luces || 0);
+        crowdM.uniforms.uT.value = (now % 100000) / 1000; setLuces(luces || 0); publico(null, now);
         // el confeti, solo en el festejo del final (antes caía toda la carrera y ensuciaba el cuadro)
         confeti.visible = !!op.fiesta;
         var cu = cfM.uniforms; cu.uT.value = (now % 600000) / 1000; cu.uCam.value.set(0, 0, 0); cu.uB.value.set(2 * BX + 80, 60 * EH, 2 * BZ + 80); cu.uF.value.set(9000, 8000); cu.uSz.value = 0.55 * EH; cu.uMax.value = Math.max(3, CH / 90); // con teleobjetivo, el papelito no crece más que eso
@@ -1211,7 +1242,7 @@
       },
       punto: function (sv, lat, alto) { var q = at(iOf(sv), lat, alto || 0); return [q.x, q.y, q.z]; }, // un punto del estadio: metros desde la meta y hacia afuera
       medidas: { HW: HW, APW: APW, ST0: ST0, DEP: DEP, RISE: RISE, vuelta: TRACK_M, EH: EH, carriles: Math.round(2 * HW / EM.carril) },
-      info: function () { return { people: crowd.count, calls: R.info.render.calls, tris: R.info.render.triangles, cam: EST ? ecam.position.toArray().map(Math.round) : null, bx: Math.round(BX), bz: Math.round(BZ), fps: Math.round(perf.fps * 10) / 10, liviano: perf.lite, escalaHumana: EH, auto: ES ? Math.round(EM.autoLargo * 100) / 100 : 0 }; },
+      info: function () { return { people: crowd.count, emo: Math.round(crowdM.uniforms.uEmo.value * 100) / 100, calls: R.info.render.calls, tris: R.info.render.triangles, cam: EST ? ecam.position.toArray().map(Math.round) : null, bx: Math.round(BX), bz: Math.round(BZ), fps: Math.round(perf.fps * 10) / 10, liviano: perf.lite, escalaHumana: EH, auto: ES ? Math.round(EM.autoLargo * 100) / 100 : 0 }; },
     };
   }
   window.GP3D = { create: create, tapada: tapada, lenteParrilla: lenteParrilla, sacude: sacude };

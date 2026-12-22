@@ -235,6 +235,7 @@
     const skin = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'];
     const hair = ['#2b1d14', '#4a3222', '#111', '#7a5a3a', '#c9a25e'];
     const gap = g.gp ? g.lw * 2.75 : Math.max(6, g.lw * 0.5); const rowH = Math.max(8, R * 0.095); // Grand Prix: detrás del pasto, los neumáticos y el muro (21 dic)
+    const fanL = g.gp && window.GPSPublico ? [] : null; // /gps ronda 8 (Cote, 22 dic: «destellos de luces… como que la gente se estuviera moviendo»): cada persona, una vez, para gp-publico.js
     const quads = [[mx + R, my + R, Math.PI, 0, 0, mx + R, my + R], [W - mx - R, my + R, -Math.PI / 2, W - mx - R, 0, W, my + R], [W - mx - R, H - my - R, 0, W - mx - R, H - my - R, W, H], [mx + R, H - my - R, Math.PI / 2, 0, H - my - R, mx + R, H]];
     for (const [cx, cy, a0, x0, y0, x1, y1] of quads) {
       const r0 = R + gap; const rmax = Math.max(Math.hypot(cx - x0, cy - y0), Math.hypot(cx - x1, cy - y1), Math.hypot(cx - x0, cy - y1), Math.hypot(cx - x1, cy - y0));
@@ -253,6 +254,7 @@
           const x = cx + Math.cos(a) * r; const y = cy + Math.sin(a) * r;
           if (x < x0 - rowH || x > x1 + rowH || y < y0 - rowH || y > y1 + rowH) continue;
           const ox = Math.cos(a); const oy = Math.sin(a); // hacia afuera: la espalda; la cara mira a la pista
+          if (fanL) fanL.push(x, y, ox, oy);
           const sh = shirts[Math.floor(rnd() * shirts.length)];
           ctx.fillStyle = sh; ctx.beginPath(); ctx.ellipse(x + ox * rowH * 0.12, y + oy * rowH * 0.12, rowH * 0.36, rowH * 0.3, a, 0, Math.PI * 2); ctx.fill();
           if (rnd() < 0.3) { ctx.strokeStyle = sh; ctx.lineWidth = rowH * 0.13; ctx.lineCap = 'round'; const px = -oy; const py = ox; ctx.beginPath(); ctx.moveTo(x + px * rowH * 0.25, y + py * rowH * 0.25); ctx.lineTo(x + px * rowH * 0.38 - ox * rowH * 0.5, y + py * rowH * 0.38 - oy * rowH * 0.5); ctx.moveTo(x - px * rowH * 0.25, y - py * rowH * 0.25); ctx.lineTo(x - px * rowH * 0.38 - ox * rowH * 0.5, y - py * rowH * 0.38 - oy * rowH * 0.5); ctx.stroke(); }
@@ -263,6 +265,7 @@
       }
       ctx.restore();
     }
+    if (fanL) window.GPSPublico.prep2D(g, fanL, rowH);
   };
   // Que parezca un estadio (Cote, 19 dic: «Que se vea más bonito, que parezca un estadio»): banderines de colores por fuera
   // de las rectas y una torre de focos en cada esquina, que ilumina la pista
@@ -996,6 +999,7 @@
     const paint = (goal, dt, run) => {
       dt = dt || 0;
       fctx.clearRect(0, 0, g.W, g.H);
+      if (g.fans && window.GPSPublico) { window.GPSPublico.momentos(st, snow()); window.GPSPublico.draw2D(fctx, g); } // /gps ronda 8: destellos y brazos en las tribunas (en lote), más en la largada, los adelantamientos y la llegada
       if (g.gp) estLoad(); const e3 = estOk() && (st.phase === 'race' || gpsParr(st)); if (e3 !== host.classList.contains('gp3dtv')) { host.classList.toggle('gp3dtv', e3); fitAll(host); } // la transmisión, solo durante la carrera
       if (tbMode(st)) return paintTb(goal, dt); // true mientras los autos se acomodan
       const list = st.horses.filter((h) => goal[h.horse] != null);

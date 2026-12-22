@@ -238,7 +238,7 @@ module.exports = function gpPrueba({ app, isAdmin, fail, port, venue = 'kennedy'
         .replace('<title>KRB Stage · Sala de juegos</title>', '<title>Grand Prix de prueba</title>')
         .replace('<head>', `<head>\n  ${PATCH}`)
         .replace('<link rel="stylesheet" href="styles.css">', '<link rel="stylesheet" href="styles.css">\n  <link rel="stylesheet" href="gpsim/gp.css">\n  <link rel="stylesheet" href="gpsim/gps.css">')
-        .replace('<script src="carrera-ui.js"></script>', '<script src="gpsim/gp-desafios.js"></script>\n  <script src="gpsim/carrera-ui.js"></script>\n  <script src="gpsim/gps-ui.js"></script>')
+        .replace('<script src="carrera-ui.js"></script>', '<script src="gpsim/gp-desafios.js"></script>\n  <script src="gpsim/gp-publico.js"></script>\n  <script src="gpsim/carrera-ui.js"></script>\n  <script src="gpsim/gps-ui.js"></script>')
         .replace('<body>', '<body>\n  <script>if (!/^#\\/gps/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search + "#/gps");</script>'));
     });
   });
