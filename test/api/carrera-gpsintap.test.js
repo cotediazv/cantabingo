@@ -275,7 +275,7 @@ test('GC y tele en la práctica y la vuelta lanzada: la fase y los tiempos de gp
   assert.match(ui, /if \(g\.fase === 'clas'\) return r\.st === 'listo' \? gpMs\(r\.cur\) : r\.cur \? gpMs1\(r\.cur\) : '—';/);
   assert.match(ui, /if \(f === 'clas' \? x\.st === 'listo' : f === 'practica' \? x\.best > 0 : true\) r\[x\.h\] = x\.pos;/, 'el lugar del GC: de los tiempos hechos');
   const ctx = {}; new Function('ctx', `${/const gpMs1 = .*?\}; /.exec(ui)[0]} ctx.f = gpMs1;`)(ctx);
-  assert.equal(ctx.f(899), '0:00,8'); assert.equal(ctx.f(8345), '0:08,3'); assert.equal(ctx.f(73456), '1:13,4');
+  assert.equal(ctx.f(899), '0:00.8'); assert.equal(ctx.f(8345), '0:08.3'); assert.equal(ctx.f(73456), '1:13.4');
   assert.match(ui, /t: \/\^🏁\/\.test\(lapTxt\(st\)\) \? '¡Meta!' : gpFaseTxt\(st\)/, 'la tele: «¡Meta!» y la bandera a cuadros al cruzar el 1.º, como el GC');
   assert.match(ui, /<span>Tu equipo:<\/span> <span class="gp-tc"/);
   assert.doesNotMatch(ui, /¡Toca, toca, toca!|cqTaps|CLAS_YA|pst\.clas/);
@@ -332,7 +332,7 @@ test('Con el mismo estado, la tele y el GC dan el mismo orden y los mismos tiemp
     { fase: 'clas', tab: [{ h: 1, pos: 1, st: 'listo', cur: 14100, gap: null }, { h: 0, pos: 2, st: 'listo', cur: 14115, gap: 15 }, { h: 2, pos: 3, st: 'pista', cur: 13200 }, { h: 3, pos: 4, st: 'pista', cur: 899 }, { h: 4, pos: 5, st: 'lanza', cur: 0 }] },
     { fase: 'practica', tab: [{ h: 3, pos: 1, best: 13650, cur: 4100, gap: null }, { h: 4, pos: 2, best: 13990, cur: 2000, gap: 340 }, { h: 0, pos: 3, best: 0, cur: 9100 }, { h: 1, pos: 4, best: 0, cur: 8800 }, { h: 2, pos: 5, best: 0, cur: 700 }] },
   ];
-  const ms = (t) => { const m = /^(\d+):(\d+),(\d+)$/.exec(t); return m ? (Number(m[1]) * 60 + Number(m[2])) * 1000 + Number(m[3].padEnd(3, '0')) : null; };
+  const ms = (t) => { const m = /^(\d+):(\d+)\.(\d+)$/.exec(t); return m ? (Number(m[1]) * 60 + Number(m[2])) * 1000 + Number(m[3].padEnd(3, '0')) : null; };
   for (const c of casos) {
     const st = { phase: 'race', horses, gp: { fase: c.fase, tab: c.tab } };
     const ord = U.gpTabOrder(st); const rk = U.ranks(st);
@@ -340,9 +340,60 @@ test('Con el mismo estado, la tele y el GC dan el mismo orden y los mismos tiemp
     let lead = null;
     ord.forEach((h, i) => {
       const num = U.gpTabNum(st, h, i); const cell = U.gpTabCell(st, h, i); const card = U.carLap(st, h);
-      if (num === '—') { assert.equal(rk[h.horse], undefined, `${c.fase} ${h.hname}: sin tiempo, sin lugar en el GC`); assert.match(cell, /gpt-env/); assert.doesNotMatch(card, /,\d{3}$/, 'la vuelta en curso, con décimas'); return; }
+      if (num === '—') { assert.equal(rk[h.horse], undefined, `${c.fase} ${h.hname}: sin tiempo, sin lugar en el GC`); assert.match(cell, /gpt-env/); assert.doesNotMatch(card, /\.\d{3}$/, 'la vuelta en curso, con décimas'); return; }
       assert.equal(String(rk[h.horse]), num, `${c.fase} ${h.hname}: el mismo lugar en la tele (${num}) y el GC (${rk[h.horse]})`);
-      if (i === 0) { lead = ms(card); assert.equal(cell, card, `${c.fase}: el tiempo del 1.º, igual en la tele y el GC`); } else assert.equal(cell, `+${((ms(card) - lead) / 1000).toFixed(3).replace('.', ',')}`, `${c.fase} ${h.hname}: la diferencia de la tele es la resta de los tiempos del GC`);
+      if (i === 0) { lead = ms(card); assert.equal(cell, card, `${c.fase}: el tiempo del 1.º, igual en la tele y el GC`); } else assert.equal(cell, `+${((ms(card) - lead) / 1000).toFixed(3)}`, `${c.fase} ${h.hname}: la diferencia de la tele es la resta de los tiempos del GC`);
     });
   }
+});
+
+test('GC del Grand Prix: los 5 nombres de equipo del mismo tamaño; tiempo y lugar en su propia línea en todas las tarjetas (Code 0, 22 dic)', () => {
+  const fs = require('fs'); const path = require('path');
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
+  assert.match(ui, /cr-rc\$\{lastModo === 'gp' \? ' gp' : ''\}/);
+  assert.match(ui, /if \(gp\) \{ let m = Infinity;/);
+  assert.match(css, /\.cr-rc\.gp \.cr-rc-top \{ flex-wrap: wrap;/);
+  assert.match(css, /\.cr-rc\.gp \.cr-rc-top b \{ flex: 1 0 100%; \}/);
+});
+
+// Code 0, 22 dic: los tiempos van con PUNTO en todo el Grand Prix («1:23.456», «+0.012», «0:13.6»), como los escribió Cote
+test('Grand Prix: ningún tiempo con coma decimal en la tele, el GC, el celular ni el panel', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  const src = (name) => {
+    const i = ui.indexOf(`\n  const ${name} = `); assert.ok(i >= 0, name);
+    const eol = ui.indexOf('\n', i + 1); const first = ui.slice(i + 1, eol);
+    if (!/\{\s*$/.test(first.replace(/\/\/.*$/, ''))) return first;
+    const end = ui.indexOf('\n  };', eol); return ui.slice(i + 1, end + 5);
+  };
+  const names = ['gpF', 'gpRowOf', 'gpMs', 'gpMs1', 'gpSeg', 'gpGapTxt', 'byPos', 'ranks', 'cqN', 'gridYa', 'gpTabOrder', 'gpTabNum', 'gpTabCell', 'gpCardT', 'gpPrev', 'carLap'];
+  const U = new Function(`const nf = String; const esc = String; const lastModo = 'gp';\n${names.map(src).join('\n')}\nreturn { gpMs, gpMs1, gpSeg, gpGapTxt, gpTabOrder, gpTabCell, carLap };`)();
+  assert.equal(U.gpMs(83456), '1:23.456'); assert.equal(U.gpMs1(13650), '0:13.6'); assert.equal(`+${U.gpSeg(12, 3)}`, '+0.012'); assert.equal(U.gpGapTxt({ gap: 323 }), '+0.323');
+  const horses = ['Equipo Rojo', 'Equipo Celeste', 'Equipo Verde'].map((hname, horse) => ({ horse, hname, out: false, d: 0 }));
+  const tabs = {
+    practica: [{ h: 0, pos: 1, best: 13650, cur: 4100 }, { h: 1, pos: 2, best: 13990, cur: 2000, gap: 340 }, { h: 2, pos: 3, best: 0, cur: 9100 }],
+    clas: [{ h: 1, pos: 1, st: 'listo', cur: 14100 }, { h: 0, pos: 2, st: 'listo', cur: 14115, gap: 15 }, { h: 2, pos: 3, st: 'pista', cur: 13200 }],
+    carrera: [{ h: 2, pos: 1, lap: 2, d: 300 }, { h: 0, pos: 2, lap: 2, d: 290, gap: 1237, int: 1237 }, { h: 1, pos: 3, lap: 2, d: 280, gap: 1531, int: 294 }],
+  };
+  for (const fase of Object.keys(tabs)) {
+    const st = { phase: 'race', horses, gp: { fase, tab: tabs[fase] } };
+    U.gpTabOrder(st).forEach((h, i) => { for (const t of [U.gpTabCell(st, h, i), U.carLap(st, h)]) assert.doesNotMatch(String(t), /\d,\d/, `${fase} ${h.hname}: «${t}» con coma`); });
+  }
+  /* en el código del Grand Prix (tele, GC, celular y «📣 Para anunciar»), ningún tiempo se pasa a coma */
+  ui.split('\n').forEach((l, n) => { if (/\bgp|GP|Grand Prix/.test(l)) assert.doesNotMatch(l, /replace\('\.', ','\)/, `carrera-ui.js:${n + 1} pasa un tiempo del Grand Prix a coma`); });
+  const cc = fs.readFileSync(path.join(__dirname, '../../public/cc.html'), 'utf8');
+  cc.split('\n').forEach((l, n) => { if (/st\.gp\b|Grand Prix/.test(l)) assert.doesNotMatch(l, /replace\('\.', ','\)/, `cc.html:${n + 1} pasa un tiempo del Grand Prix a coma`); });
+  for (const f of ['carrera.js', 'gp-sintap.js']) {
+    const s = fs.readFileSync(path.join(__dirname, '../..', f), 'utf8');
+    s.split('\n').forEach((l, n) => { if (/\bgp|GP|modo === 'gp'/.test(l)) assert.doesNotMatch(l, /replace\('\.', ','\)/, `${f}:${n + 1} pasa un tiempo del Grand Prix a coma`); });
+  }
+});
+
+test('Grand Prix: pista de asfalto (Cote, 22 dic) con el mosaico armado una sola vez y nada en cada cuadro', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  assert.match(ui, /const asfaltoTile = \(\) => \{\n\s*if \(asfTile\) return asfTile;/, 'el mosaico se arma una vez');
+  assert.match(ui, /if \(g\.gp\) drawGpAsfalto\(ctx, g\);/);
+  const dt = ui.slice(ui.indexOf('  const drawTrack = '), ui.indexOf('\n  };', ui.indexOf('  const drawTrack = ')));
+  assert.ok(dt.includes('drawGpAsfalto'), 'el asfalto va en drawTrack (el fondo, que se pinta al cambiar de tamaño)');
+  const calls = ui.split('drawTrack(bctx').length - 1; assert.equal(calls, 3, 'drawTrack solo al cambiar de tamaño, de fuentes o de pista');
 });

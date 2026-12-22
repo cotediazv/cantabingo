@@ -184,7 +184,7 @@
     const { W, H, mx, my, T, R } = g; const lw = g.lw; const ri = Math.max(2, R - T);
     const ringAt = (a, b) => { ctx.beginPath(); roundRect(ctx, mx + a, my + a, W - mx - a, H - my - a, Math.max(2, R - a)); roundRect(ctx, mx + b, my + b, W - mx - b, H - my - b, Math.max(2, R - b)); };
     // grano fino
-    ctx.save(); ctx.globalAlpha = P.brillo ? 0.35 : 0.8; ctx.fillStyle = grainOf(ctx); ctx.fillRect(0, 0, W, H); ctx.restore();
+    if (!g.gp) { ctx.save(); ctx.globalAlpha = P.brillo ? 0.35 : 0.8; ctx.fillStyle = grainOf(ctx); ctx.fillRect(0, 0, W, H); ctx.restore(); } /* Grand Prix: el grano ya viene en el asfalto */
     // la huella de goma: donde pasan los autos el piso es más oscuro y liso
     const rub = P.huellas ? 'rgba(40,22,8,' : 'rgba(10,10,12,';
     for (const [a, b, al] of g.carr ? [] : [[lw * 0.8, lw * 4.2, 0.10], [lw * 1.5, lw * 3.5, 0.10], [lw * 2.1, lw * 2.9, 0.08]]) { ringAt(a, b); ctx.fillStyle = `${rub}${al})`; ctx.fill('evenodd'); }
@@ -206,7 +206,7 @@
     // las líneas blancas que marcan el límite de la pista, por dentro de cada borde
     ctx.lineWidth = Math.max(1.5, lw * 0.1); ctx.strokeStyle = P.huellas ? 'rgba(255,240,215,.55)' : 'rgba(255,255,255,.85)';
     const lb = Math.max(1.5, lw * 0.1) / 2; // Grand Prix: justo en cada borde, así los 5 carriles van de borde a borde (Cote por Duet, 20 dic: «de cada borde, las líneas tienen que ser exactas»)
-    for (const a of g.carr ? [lb, T - lb] : [lw * 0.32, T - lw * 0.32]) { ctx.beginPath(); roundRect(ctx, mx + a, my + a, W - mx - a, H - my - a, Math.max(2, R - a)); ctx.stroke(); }
+    for (const a of g.carr ? [lb, T - lb] : [lw * 0.32, T - lw * 0.32]) { ctx.beginPath(); roundRect(ctx, mx + a, my + a, W - mx - a, H - my - a, Math.max(2, R - a)); ctx.stroke(); if (g.gp) gpGastar(ctx, () => { ctx.beginPath(); roundRect(ctx, mx + a, my + a, W - mx - a, H - my - a, Math.max(2, R - a)); }, ctx.lineWidth); }
   };
   // El pasto por fuera de la pista (debajo de las tribunas)
   const drawGrass = (ctx, g) => {
@@ -373,6 +373,73 @@
     }
     ctx.restore();
   };
+  // Grand Prix: la pista de asfalto de verdad (Cote, 22 dic: «la pista yo creo que tiene que ser como de asfalto»; la
+  // referencia, el asfalto de su iRacing): grano fino de gris oscuro con piedrecitas claras y oscuras y manchas suaves de
+  // otro tono, la goma oscura de la trazada, las líneas blancas gastadas y un leve brillo. El mosaico se arma una sola vez
+  // en un canvas fuera de pantalla (y la pista entera solo al cambiar de tamaño, no en cada cuadro)
+  let asfTile = null;
+  const asfaltoTile = () => {
+    if (asfTile) return asfTile;
+    const S = 256; const c = document.createElement('canvas'); c.width = S; c.height = S; const x = c.getContext('2d');
+    let sd = 1931; const rn = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    x.fillStyle = '#34353a'; x.fillRect(0, 0, S, S);
+    /* manchas suaves de otro tono (repetidas en los 4 lados, así el mosaico no muestra la unión) */
+    for (let i = 0; i < 46; i++) {
+      const cx = rn() * S; const cy = rn() * S; const r = 18 + rn() * 60; const lt = rn() < 0.5;
+      const col = lt ? `rgba(130,132,140,${(0.08 + rn() * 0.1).toFixed(3)})` : `rgba(8,8,12,${(0.12 + rn() * 0.14).toFixed(3)})`;
+      for (let ox = -S; ox <= S; ox += S) for (let oy = -S; oy <= S; oy += S) {
+        const gr = x.createRadialGradient(cx + ox, cy + oy, 0, cx + ox, cy + oy, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = gr; x.fillRect(cx + ox - r, cy + oy - r, r * 2, r * 2);
+      }
+    }
+    /* el grano: cada pixel un poco más claro u oscuro, y piedrecitas sueltas */
+    const im = x.getImageData(0, 0, S, S); const d = im.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = rn(); let k = (rn() + rn() + rn() - 1.5) * 13;
+      if (v < 0.018) k += 26 + rn() * 26; else if (v < 0.04) k -= 20 + rn() * 12;
+      d[i] = Math.max(0, Math.min(255, d[i] + k)); d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + k)); d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + k * 1.05));
+    }
+    x.putImageData(im, 0, 0);
+    asfTile = c; return c;
+  };
+  /* el asfalto dentro de la pista (ya recortada), la goma de la trazada y el brillo */
+  const drawGpAsfalto = (ctx, g) => {
+    const { W, H, mx, my, T, R } = g; const ln = T / 4;
+    ctx.fillStyle = ctx.createPattern(asfaltoTile(), 'repeat'); ctx.fillRect(0, 0, W, H);
+    let sd = 577; const rn = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    const loop = (inset) => { ctx.beginPath(); roundRect(ctx, mx + inset, my + inset, W - mx - inset, H - my - inset, Math.max(2, R - inset)); };
+    /* la goma de la trazada: una banda oscura y suave por carril, en tramos de largo distinto (no una raya pareja), más
+       marcada en los 2 carriles del medio (los de la parrilla) */
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 4; i++) {
+      const mid = i === 1 || i === 2;
+      for (let pss = 0; pss < 4; pss++) {
+        const dash = []; for (let k = 0; k < 8; k++) dash.push(T * (1 + rn() * 4), T * (0.3 + rn() * 2));
+        ctx.setLineDash(dash); ctx.lineDashOffset = rn() * T * 10;
+        ctx.lineWidth = Math.max(2, ln * (0.3 + rn() * 0.3)); ctx.strokeStyle = `rgba(6,6,8,${((mid ? 0.1 : 0.06) + rn() * 0.04).toFixed(3)})`;
+        loop(ln * (i + 0.5 + (rn() - 0.5) * 0.2)); ctx.stroke();
+      }
+    }
+    ctx.setLineDash([]); ctx.lineDashOffset = 0;
+    /* en las curvas la goma se junta: una banda oscura y suave del vértice hacia afuera */
+    const corners = [[W - mx - R, H - my - R, 0], [W - mx - R, my + R, -Math.PI / 2], [mx + R, my + R, Math.PI], [mx + R, H - my - R, Math.PI / 2]];
+    for (const [cx, cy, a0] of corners) {
+      for (let k = 0; k < 5; k++) {
+        const rad = Math.max(2, R - T + ln * (0.6 + k * 0.55)); ctx.lineWidth = ln * (0.9 - k * 0.1); ctx.strokeStyle = `rgba(6,6,8,${(0.07 - k * 0.008).toFixed(3)})`;
+        ctx.beginPath(); ctx.arc(cx, cy, rad, a0 + 0.15, a0 + Math.PI / 2 - 0.15); ctx.stroke();
+      }
+    }
+    /* el leve brillo: una banda de luz en diagonal */
+    const sh = ctx.createLinearGradient(0, 0, W, H * 0.6); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.42, 'rgba(225,232,255,.07)'); sh.addColorStop(0.55, 'rgba(225,232,255,.02)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H);
+  };
+  /* las líneas blancas gastadas: encima de la línea pintada, tramitos cortos del mismo asfalto */
+  const gpGastar = (ctx, path, lw) => {
+    let sd = 911; const rn = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    const dash = []; for (let k = 0; k < 24; k++) dash.push(1 + rn() * 3, 2 + rn() * 9);
+    ctx.save(); ctx.strokeStyle = ctx.createPattern(asfaltoTile(), 'repeat'); ctx.lineWidth = lw * 1.05; ctx.globalAlpha = 0.6; ctx.setLineDash(dash); path(); ctx.stroke();
+    ctx.globalAlpha = 0.3; ctx.lineWidth = lw * 0.5; ctx.setLineDash(dash.slice(3).concat(dash.slice(0, 3))); path(); ctx.stroke(); ctx.restore();
+  };
   const drawTrack = (ctx, g, venue, pista) => {
     const { W, H, mx, my, T, R } = g; const vc = VCOLOR[venue] || '#f4bf5a'; const P = PISTAS[pista] || PISTAS.base;
     const ri = Math.max(2, R - T);
@@ -389,7 +456,8 @@
     // El grano del piso (puntitos fijos; en la tierra, más gruesos)
     let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     const n = Math.round((W * H) / (P.huellas ? 1600 : 3200)); const gz = P.huellas ? 2.4 : 1.5;
-    for (let i = 0; i < n; i++) { ctx.fillStyle = rnd() < 0.5 ? P.grano[0] : P.grano[1]; ctx.fillRect(rnd() * W, rnd() * H, gz, gz); }
+    if (g.gp) drawGpAsfalto(ctx, g); /* Grand Prix: asfalto de verdad (Cote, 22 dic) en vez de los puntitos */
+    else for (let i = 0; i < n; i++) { ctx.fillStyle = rnd() < 0.5 ? P.grano[0] : P.grano[1]; ctx.fillRect(rnd() * W, rnd() * H, gz, gz); }
     // Tierra: manchas más oscuras y huellas de neumáticos a lo largo de la pista
     if (P.huellas) {
       for (let i = 0; i < 26 && !g.carr; i++) { ctx.fillStyle = 'rgba(40,22,8,.16)'; ctx.beginPath(); ctx.ellipse(rnd() * W, rnd() * H, T * (0.4 + rnd() * 0.8), T * (0.15 + rnd() * 0.3), rnd() * Math.PI, 0, Math.PI * 2); ctx.fill(); }
@@ -448,7 +516,7 @@
       // las 2 líneas finas y discretas, sin cortes (Code 0 por Cote, 20 dic: «solo 2, delgadas y discretas», como la ilustración v8)
       ctx.setLineDash([]); ctx.lineWidth = Math.max(1, g.lw * 0.025); ctx.strokeStyle = pista === 'cemento' ? 'rgba(30,32,38,.3)' : pista === 'tierra' ? 'rgba(255,240,210,.25)' : 'rgba(255,255,255,.16)';
       // Grand Prix (decisión 2 de Cote, 20 dic): 3 espacios, con 2 líneas a la misma distancia de cada borde
-      for (let i = 1; i < 4; i++) { const inset = (T * i) / 4; /* 4 carriles (Cote, 22 dic; antes 3 espacios) */ ctx.beginPath(); roundRect(ctx, mx + inset, my + inset, W - mx - inset, H - my - inset, Math.max(2, R - inset)); ctx.stroke(); }
+      for (let i = 1; i < 4; i++) { const inset = (T * i) / 4; /* 4 carriles (Cote, 22 dic; antes 3 espacios) */ ctx.beginPath(); roundRect(ctx, mx + inset, my + inset, W - mx - inset, H - my - inset, Math.max(2, R - inset)); ctx.stroke(); if (g.gp) gpGastar(ctx, () => { ctx.beginPath(); roundRect(ctx, mx + inset, my + inset, W - mx - inset, H - my - inset, Math.max(2, R - inset)); }, ctx.lineWidth); }
     }
     ctx.setLineDash([g.lw * 0.9, g.lw * 0.7]); ctx.lineWidth = Math.max(1, g.lw * (P.hoyos ? 0.07 : 0.04)); ctx.strokeStyle = P.linea; ctx.globalAlpha = P.hoyos ? 1 : 0.35;
     for (let i = 1; i < 5 && !g.carr; i++) { if (P.hoyos && i !== 2 && i !== 3) continue; const inset = g.lw * (P.hoyos ? i * 1 + (i === 2 ? 0.1 : -0.1) : i); ctx.beginPath(); roundRect(ctx, mx + inset, my + inset, W - mx - inset, H - my - inset, Math.max(2, R - inset)); ctx.stroke(); }
@@ -1258,14 +1326,16 @@
     } else if (cq) { const cp = cq.done ? cq.order.indexOf(h.horse) + 1 : 0; body = `<div class="cr-barra"><small>${cp ? `Clasificación · larga ${cp}.º` : 'Clasificación · toques'}</small><b data-cqb="${h.horse}">${nf(cqN(cq, h.horse))}</b></div><span class="cr-meter gold"><i data-cqbar="${h.horse}" style="width:${cqPct(cq, h.horse)}%"></i></span>`; }
     else if ((st.phase === 'bets' || st.phase === 'lobby') && !h.out) body = `<p class="cr-pool"><span>lo apoyan</span><b>${nf(h.nb)}</b></p>`; // Cote: «Piloto N°1 · lo apoyan 35» (desde el 13 dic, los equipos los reparte la Sala apenas hay pilotos)
     else if (rk && !h.out && (st.phase === 'result' || st.phase === 'done')) { const o = st.last && st.last.order[rk - 1]; body = `<p class="cr-pool"><b>${won ? '¡Ganó!' : `${rk}.º lugar`}</b>${o && o.pts ? `<span>+${nf(o.pts)} puntos</span>` : ''}</p>`; }
-    return `<div class="cr-rc${run && !h.out ? ' stv' : ''} ${h.out ? 'out' : ''} ${last ? 'last' : ''} ${won ? 'won' : ''} ${h.turbo ? 'turbo' : ''}" style="--c:${h.color}" data-card="${h.horse}">
+    return `<div class="cr-rc${lastModo === 'gp' ? ' gp' : ''}${run && !h.out ? ' stv' : ''} ${h.out ? 'out' : ''} ${last ? 'last' : ''} ${won ? 'won' : ''} ${h.turbo ? 'turbo' : ''}" style="--c:${h.color}" data-card="${h.horse}">
       <div class="cr-rc-top"><b>${esc(h.hname)}</b>${!h.out && run ? `<i class="cr-lapc" data-lapc="${h.horse}">${carLap(st, h)}</i>` : ''}${!h.out && run && (rk || gpPrev(st)) ? `<i class="cr-pos" data-pos="${h.horse}">${rk ? `${rk}.º` : ''}</i>` : ''}${tag}</div>
       <p class="cr-rc-name">${esc(h.name)}${small ? '' : window.placeTag(h.place, 'cr-place')}</p>${body}${run && !h.out ? `<em class="cr-star ${h.starBy ? 'on' : ''}" data-star="${h.horse}">${h.starBy ? `<small>⭐ Estrella por</small><b>${esc(h.starBy)}</b>` : ''}</em>` : ''}</div>`;
   };
   // Durante la carrera, solo se cambian los números y las barritas (sin rearmar las tarjetas)
   // El nombre del caballo va entero en una línea: si no cabe, se achica la letra (nunca se corta)
   const fitNames = (box) => {
-    box.querySelectorAll('.cr-rc-top b').forEach((b) => {
+    const gp = lastModo === 'gp'; if (gp && box.closest) { const rs = box.closest('.cr-riders'); if (rs) box = rs; } /* Grand Prix: las 5 tarjetas juntas */
+    const bs = box.querySelectorAll('.cr-rc-top b');
+    bs.forEach((b) => {
       b.style.fontSize = '';
       if (b.clientWidth < 10) return;
       if (b.scrollWidth <= b.clientWidth + 1) return;
@@ -1274,6 +1344,8 @@
         b.style.fontSize = `${Math.max(8, Math.floor(fs * (b.clientWidth / b.scrollWidth)) - (k ? 1 : 0))}px`;
       }
     });
+    // Grand Prix (Code 0, 22 dic): los 5 nombres de equipo siempre del mismo tamaño (el del que menos cabe)
+    if (gp) { let m = Infinity; bs.forEach((b) => { if (b.clientWidth >= 10) m = Math.min(m, parseFloat(getComputedStyle(b).fontSize)); }); if (m < Infinity) bs.forEach((b) => { if (b.clientWidth >= 10) b.style.fontSize = `${m}px`; }); }
   };
   // El relato en la pantalla de pie va en una línea: si no cabe, se achica la letra (no se monta sobre las tarjetas)
   const fitSay = (el) => {
@@ -1937,8 +2009,8 @@
   // tiene que… también mostrar los puntajes del primer, segundo, tercer lugar»): 1.º, 2.º… el eliminado al final; después
   // los puntajes del podio (sin el ranking de baterías desde el 22 dic, Code 0: el público suma con sus 8 mejores desafíos)
   const gpStep = (l, pos, horse) => (l.out === horse ? l.order.length - 1 : pos - 1);
-  // la diferencia con el ganador al cruzar la meta: «+1,2 s»
-  const gpGap = (l, i) => { const w = l.order[0]; const o = l.order[i]; return i > 0 && o.t && w && w.t ? `<i class="gp-gap">+${((o.t - w.t) / 1000).toFixed(1).replace('.', ',')} s</i>` : ''; };
+  // la diferencia con el ganador al cruzar la meta: «+1.2 s»
+  const gpGap = (l, i) => { const w = l.order[0]; const o = l.order[i]; return i > 0 && o.t && w && w.t ? `<i class="gp-gap">+${((o.t - w.t) / 1000).toFixed(1)} s</i>` : ''; };
   // Cote, 21 dic: el auto de cada equipo a la izquierda de su color, mirando hacia el borde de la tele (16); el nombre del
   // equipo en su color (38); el eliminado, con la fila de otro color y tachada, sin escribir «eliminado» (39)
   // Los autos fuera de la pista (punto 31 de Cote, 21 dic), del mismo modelo 3D: «frente» (de frente, como el afiche aprobado: podio),
@@ -2913,11 +2985,11 @@
     });
     const rows = [];
     if (go) { // a la izquierda, arriba (fuera de la calzada): los segundos al de adelante y al de atrás, el rebufo y quién va al lado
-      const sec = (q) => (Math.abs(q.dz) / vms).toFixed(1).replace('.', ',');
+      const sec = (q) => (Math.abs(q.dz) / vms).toFixed(1); /* con punto, como todo el Grand Prix (Code 0, 22 dic) */
       // Grand Prix sin tap: en la carrera, los intervalos son los de gp.tab (los mismos de la tele); si no hay, la cuenta local
       const tb = S.gtab; const me0 = tb && tb.find((x) => x.h === S.gh);
       const t1 = me0 && tb.find((x) => x.pos === me0.pos - 1); const t2 = me0 && tb.find((x) => x.pos === me0.pos + 1);
-      const ss = (ms) => (Math.abs(ms) / 1000).toFixed(1).replace('.', ',');
+      const ss = (ms) => (Math.abs(ms) / 1000).toFixed(1);
       if (me0) { if (t1 && me0.int != null) rows.push([`▲ ${nm(t1.h).n}  +${ss(me0.int)} s`, nm(t1.h).c]); if (t2 && t2.int != null) rows.push([`▼ ${nm(t2.h).n}  −${ss(t2.int)} s`, nm(t2.h).c]); }
       else { if (ahead) rows.push([`▲ ${nm(ahead.o.horse).n}  +${sec(ahead)} s`, nm(ahead.o.horse).c]); if (behind) rows.push([`▼ ${nm(behind.o.horse).n}  −${sec(behind)} s`, nm(behind.o.horse).c]); }
       if (S.dk > 0.1 && S.v * (S.k || 1) * GP_KMH > 60) rows.push(['REBUFO · detrás de otro auto, vas más rápido', '#9fe3ff']);
@@ -3298,9 +3370,9 @@
   // Grand Prix sin tap (22 dic; Cote por Code 0: «el TAP es algo que deberíamos quitar»; docs/gran-premio-sin-tap.md). Todo
   // lo que dibujan la tele, el GC, el piloto y el público sale de la tabla única del servidor (st.gp.tab) y de st.gp.
   const gpF = (st) => (st && st.gp) || {};
-  const gpMs1 = (ms) => { const d = Math.floor(ms / 100); const m = Math.floor(d / 600); const s = (d - m * 600) / 10; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1)}`.replace('.', ','); }; /* «0:08,3», con décimas */
-  const gpMs = (ms) => { if (ms == null || !(ms > 0)) return '—'; const s = ms / 1000; const m = Math.floor(s / 60); const r = (s - m * 60).toFixed(3); return `${m}:${r.length < 6 ? `0${r}` : r}`.replace('.', ','); };
-  const gpSeg = (ms, d) => `${(ms / 1000).toFixed(d == null ? 1 : d).replace('.', ',')}`;
+  const gpMs1 = (ms) => { const d = Math.floor(ms / 100); const m = Math.floor(d / 600); const s = (d - m * 600) / 10; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1)}`; }; /* «0:08.3», con décimas; con punto en todo el Grand Prix (Code 0, 22 dic: punto, como lo escribió Cote) */
+  const gpMs = (ms) => { if (ms == null || !(ms > 0)) return '—'; const s = ms / 1000; const m = Math.floor(s / 60); const r = (s - m * 60).toFixed(3); return `${m}:${r.length < 6 ? `0${r}` : r}`; };
+  const gpSeg = (ms, d) => `${(ms / 1000).toFixed(d == null ? 1 : d)}`;
   const gpGapTxt = (row) => (!row ? '' : row.lv ? `+${row.lv} V` : row.gap == null ? '' : `+${gpSeg(row.gap, row.gap < 10000 ? 3 : 1)}`);
   const gpRowOf = (st, h) => { const t = gpF(st).tab; if (!t) return null; for (let i = 0; i < t.length; i++) if (t[i].h === h) return t[i]; return null; };
   const gpLeadLap = (st) => { const t = gpF(st).tab; return t && t.length ? t[0].lap : 1; };

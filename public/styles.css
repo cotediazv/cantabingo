@@ -5230,3 +5230,9 @@ html.pcr-bat-turbo #pcr-bat b { top: 50%; bottom: auto; transform: translateY(-5
 #crg .gpf-c.fuera .gp-fuera-tag { display: block; margin-top: .4vh; font-size: 1.5vh; text-align: center; }
 /* la tarjeta del GC: al menos 8 px entre el nombre del equipo y el tiempo */
 .cr-rc-top .cr-lapc { padding-left: 0; margin-left: 8px; }
+/* Grand Prix (Code 0, 22 dic): en las tarjetas, el nombre del equipo ocupa su línea entera y el tiempo y el lugar van en la
+   línea de abajo, en las 5 tarjetas y en todas las etapas (así los 5 nombres quedan del mismo tamaño y nada se monta) */
+.cr-rc.gp .cr-rc-top { flex-wrap: wrap; row-gap: .25vh; }
+.cr-rc.gp .cr-rc-top b { flex: 1 0 100%; }
+.cr-rc.gp .cr-rc-top .cr-lapc { margin-left: 0; margin-right: 0; padding-left: 0; }
+.cr-rc.gp .cr-rc-top .cr-pos { margin-left: auto; }
