@@ -436,8 +436,37 @@ html.t2 #lv .lv-show { min-width: 0; max-width: 100%; white-space: nowrap; }
    «por …» queda siempre un espacio que se ve */
 html.t2 #lv .lv-slide > .lvg-list, html.t2 #lv .lvg, html.t2 #lv .lvg-fila { min-width: 0; max-width: 100%; }
 html.t2 #lv .lvg-list { overflow: hidden; }
-html.t2 #lg .lg-vivo .gv-fila { gap: 5vh; }
-html.t2 #lv .lvg-fila { gap: 3vh; }
 html.t2 #lv .lv-card, html.t2 #lv .lv-slide { min-width: 0; grid-template-columns: minmax(0, 1fr); }
 html.t2 #lg .lg-vivo .gv-main, html.t2 #lg .lg-vivo .gv-fila { min-width: 0; } /* la franja no se ensancha por el texto largo: lo junta y lo achica gvFit */
 html.t2 #lg .lg-vivo .gv-con-foto .gv-fila { padding-right: 9vh; } /* el «por …» largo no llega a tocar el corte en diagonal de la foto */
+/* Consejo, 22 dic: entre el tipo y el «por» una línea fina dorada (35 %) que llena el espacio, a la altura del centro de las
+   mayúsculas: «TRIBUTO A ──────── POR CRAZY». El «por» queda siempre al borde derecho, corto o largo. La línea mide al menos
+   4vh en el GC en vivo (4vmin en los GC chicos: los mismos ~43 px en la vertical). Reemplaza el gap de 5vh y de 3vh */
+html.t2 #lg .lg-vivo .gv-fila, html.t2 #lv .lvg-fila { gap: 0; justify-content: flex-start; }
+html.t2 #lg .lg-vivo .gv-sep, html.t2 #lv .lvg-fila .gv-sep { flex: 1 1 auto; align-self: center; display: block; min-width: 4vh; height: max(1px, .14vh); margin: 0 1.2vh;
+  background: color-mix(in srgb, var(--t-foco) 35%, transparent); }
+html.t2 #lv .lvg-fila .gv-sep { min-width: 4vmin; margin: 0 .9vmin; }
+/* sin tipo (solo «por …»): la línea parte desde el borde izquierdo */
+html.t2 #lg .lg-vivo .gv-fila .gv-kind:first-child:empty + .gv-sep, html.t2 #lv .lvg-fila .gv-kind:first-child:empty + .gv-sep { margin-left: 0; }
+/* El nombre grande de cada GC chico en una sola línea (consejo, 22 dic): si no cabe, fitNombres achica la letra */
+html.t2 #lv .lvg-txt b { align-self: stretch; max-width: 100%; white-space: nowrap; }
+/* En la vertical (de pie) la línea del tipo tiene más ancho: la fecha y la foto un poco más angostas (como en pv.html) y menos
+   margen a los lados, para que «Tributo a ── por Dana Sánchez junto a Kararock Band» quepa sin bajar de ~16 px */
+@media (orientation: portrait) {
+  html.t2 #lv .lvg-dia { width: 11vh; padding: 0 1.7vh 0 .6vh; font-size: 2.5vh; }
+  html.t2 #lv .lvg-foto { width: 10.5vh; }
+  html.t2 #lv .lvg-txt { padding-left: .7vh; padding-right: .7vh; }
+  html.t2 #lv .lvg:not(.lvg-con-foto) .lvg-txt { padding-right: calc(.7vh + 10.5vh); }
+  /* las 7 filas de la semana caben sin achicar todo el recuadro, también con el QR abajo (Frida): si se achicara, la etiqueta
+     bajaría de ~16 px */
+  html.t2 #lv .lvg-list { gap: .6vh; }
+  html.t2 #lv .lvg { min-height: 6.2vh; }
+  html.t2 #lv .lvg-txt { padding-top: .6vh; padding-bottom: .6vh; }
+  html.t2 #lv .lvg-txt b { font-size: 3.1vh; }
+}
+/* «POR» de la cabecera igual en #/light-v y pv.html (consejo, 22 dic): mayúsculas, JetBrains Mono, espaciado .2em, ~.45em,
+   dorado al 70 %, centrado en la altura de las mayúsculas; el show en crema y el intérprete en dorado */
+html.t2 #lv .lv-show .lv-sh { color: var(--t-texto); }
+html.t2 #lv .lv-show .lv-by { color: var(--t-foco); }
+html.t2 #lv .lv-show .lv-by small { display: inline-block; margin: 0 .2em 0 0; font: 700 .45em/1 var(--t-mono); letter-spacing: .2em; text-transform: uppercase;
+  vertical-align: .42em; color: color-mix(in srgb, var(--t-foco) 70%, transparent); }

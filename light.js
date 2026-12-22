@@ -190,19 +190,17 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     } catch (e) { return []; }
   };
   // Si el archivo trae el nombre del show (AAAA-MM-DD_<local>_<show>.png) y no calza con el show de ese día, no va la foto
-  // (consejo, 21 dic: una foto de un show que cambió no debe salir con el show nuevo). Se compara sin tildes ni mayúsculas,
-  // sin «tributo a / doble de / banda / especial» ni palabras chicas, y tolerante: las palabras del archivo tienen que estar en
-  // el show del día (o al revés), y una palabra calza si es igual o si una empieza con la otra (4 letras o más).
+  // (consejo, 21 dic: una foto de un show que cambió no debe salir con el show nuevo). Se compara sin tildes ni mayúsculas y
+  // sin «tributo a / doble de / banda / especial» ni palabras chicas. Consejo, 22 dic: todas las palabras del archivo tienen
+  // que estar, exactas (no basta con que una empiece con la otra: «juanes» no es «Juan Gabriel»), en el nombre del show sin el
+  // intérprete («doble-de-luis-miguel» no calza con «Doble de Luis Fonsi (Luis Miguel Pérez)»)
   const GCV_CHICAS = new Set(['tributo', 'a', 'doble', 'de', 'del', 'banda', 'especial', 'el', 'la', 'los', 'las', 'the', 'y', 'e', 'en', 'and']);
   const gcvPal = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter((w) => w && !GCV_CHICAS.has(w));
-  const gcvIgual = (a, b) => a === b || (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a)));
   const gcvCalza = (archivo, show) => {
     const f = gcvPal(archivo);
     if (!f.length) return true; // el archivo no trae nombre de show
-    const s = gcvPal(show); // con el intérprete
     const sNom = gcvPal(String(show || '').replace(/\([^()]*\)|"[^"]*"/g, ' ')); // sin el intérprete
-    const en = (w, L) => L.some((x) => gcvIgual(w, x));
-    return (s.length > 0 && f.every((w) => en(w, s))) || (sNom.length > 0 && sNom.every((w) => en(w, f)));
+    return f.every((w) => sNom.includes(w));
   };
   const fotoDe = (venue, n, show) => {
     if (Date.now() - gcv.at > 60e3) gcv = { at: Date.now(), foto: gcvLs('foto'), circ: gcvLs('circ') };

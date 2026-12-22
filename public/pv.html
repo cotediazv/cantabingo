@@ -402,6 +402,22 @@
   .t2 .s-hero .lv-by { margin-top: 1.4rem; font-size: 3.4rem; }
   .t2 .i-tag { top: 30rem !important; } .t2 .i-hero { top: 36rem !important; }
   .t2 .i-hero .big { font-size: 9rem; text-transform: none; }
+  /* Consejo, 22 dic: entre el tipo y el «por» una línea fina dorada (35 %) que llena el espacio, a la altura del centro de las
+     mayúsculas; el «por» siempre al borde derecho (como el GC en vivo y #/light-v). Mínimo 2em (~40 px en la vertical) */
+  .t2 .lvg-fila .lvg-por { margin-left: 0; }
+  .t2 .lvg-sep { display: block; -webkit-flex: 1 1 auto; flex: 1 1 auto; -webkit-align-self: center; align-self: center; min-width: 2em; height: 1px; margin: 0 .3em; background: #f4bf5a; background: rgba(244, 191, 90, .35); }
+  .t2 .lvg-fila small:first-child:empty + .lvg-sep { margin-left: 0; }
+  /* etiqueta del tipo como en #/light-v (1,4 de la letra base: ~27 px en la vertical; nunca baja del 60 %, ~16 px) */
+  .t2 .lvg-txt small { font-size: 1.4em; line-height: 1; letter-spacing: .26em; }
+  .t2 .lvg-txt { padding-left: .4em; padding-right: .4em; } .t2 .lvg .lvg-txt { padding-right: 10.4em; } .t2 .lvg.lvg-con-foto .lvg-txt { padding-right: .4em; }
+  /* el nombre grande en una sola línea (fitNombres achica la letra si no cabe) */
+  .t2 .lvg-txt b { -webkit-align-self: stretch; align-self: stretch; max-width: 100%; white-space: nowrap; }
+  /* «POR» de la cabecera igual que en #/light-v: el show en crema, «POR» chico (mayúsculas, JetBrains Mono, .2em, ~.45em, dorado
+     al 70 %, centrado en la altura de las mayúsculas) y el intérprete en dorado */
+  .t2 #lvshow span, .t2 #lvshow small { display: inline; margin: 0; font-size: 1em; }
+  .t2 #lvshow .cab-sh { color: #f3eee6; }
+  .t2 #lvshow .cab-int { color: #f4bf5a; }
+  .t2 #lvshow .cab-por { display: inline-block; font-family: "JetBrains Mono", Menlo, Consolas, "Courier New", monospace; font-size: .45em; font-weight: 700; line-height: 1; letter-spacing: .2em; text-transform: uppercase; vertical-align: .42em; color: #f4bf5a; color: rgba(244, 191, 90, .7); }
 </style>
 </head>
 <body>
@@ -472,6 +488,20 @@
     var m = String(t || '').match(/^(.*?)\s*\(([^()]+)\)\s*$/);
     return m ? '<span class="lv-sh">' + h(cap(m[1])) + '</span><span class="lv-by"><small>por</small> ' + h(cap(m[2])) + '</span>' : '<span class="lv-sh">' + h(cap(t)) + '</span>';
   }
+  // La cabecera del diseño nuevo, igual que en #/light-v (consejo, 22 dic): el show en crema, «POR» chico en mayúsculas y
+  // dorado tenue, y el intérprete en dorado
+  function showCab(t) {
+    var m = String(t || '').match(/^(.*?)\s*\(([^()]+)\)\s*$/);
+    return m ? '<span class="cab-sh">' + h(cap(m[1])) + '</span> <small class="cab-por">por</small> <span class="cab-int">' + h(cap(m[2])) + '</span>' : '<span class="cab-sh">' + h(cap(t)) + '</span>';
+  }
+  // Sin show, el nombre del día en la semana es la actividad principal de la noche, nunca «Música» (consejo, 22 dic): se
+  // saltan Música, Previa, Karaoke, Fiesta y Cierre («Especial», «Show», «Dobles», «Juegos y despecho»)
+  function principal(hours) {
+    var i; var hs = hours || [];
+    for (i = 0; i < hs.length; i++) if (hs[i] && hs[i].label && !/^\s*(m[uú]sica|previa|karaoke|fiesta|cierre)\b/i.test(hs[i].label)) return hs[i];
+    for (i = 0; i < hs.length; i++) if (hs[i] && hs[i].label && !/^\s*m[uú]sica\b/i.test(hs[i].label)) return hs[i];
+    return { label: '' };
+  }
   function showTxt(t) {
     var m = String(t || '').match(/^(.*?)\s*\(([^()]+)\)\s*$/);
     return m ? cap(m[1]) + ' por ' + cap(m[2]) : cap(t);
@@ -511,17 +541,28 @@
     // Se achica mientras el contenido no quepa en el alto o en el ancho del recuadro (nunca queda cortado)
     for (var i = 0; i < 60 && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) && f > 0.2; i++) { f -= 0.03; el.style.fontSize = (base * f).toFixed(2) + 'px'; }
   }
-  // «Tipo ······ por <intérprete>» de los GC chicos en una sola línea (consejo, 21 dic): si no cabe, se achica la letra de esa línea
+  // «Tipo ──── por <intérprete>» de los GC chicos en una sola línea (consejo, 21 dic) y con un solo tamaño en toda la lista
+  // (consejo, 22 dic): si alguna no cabe, se junta el espaciado de las letras de todas (hasta .08em), después se achica la letra
+  // de todas, nunca bajo el 60 % del original (1.4em de la letra base), y al final el espaciado hasta 0
   function fitFilas() {
-    var fs = view.querySelectorAll('.lvg-fila');
-    for (var i = 0; i < fs.length; i++) {
-      var f = fs[i]; var ks = f.getElementsByTagName('small'); var j;
-      for (j = 0; j < ks.length; j++) ks[j].style.letterSpacing = '';
-      f.style.fontSize = f.getAttribute('data-fs') || '';
-      // primero se junta el espaciado de las letras (hasta .08em) y después se achica la letra (fitLine)
-      for (var ls = 0.22; f.scrollWidth > f.clientWidth && ls >= 0.08; ls -= 0.02) for (j = 0; j < ks.length; j++) ks[j].style.letterSpacing = ls.toFixed(2) + 'em';
-      fitLine(f);
-    }
+    var fs = view.querySelectorAll('.lvg-fila'); var ks = []; var i; var j; var g;
+    for (i = 0; i < fs.length; i++) { var sm = fs[i].getElementsByTagName('small'); for (j = 0; j < sm.length; j++) ks.push(sm[j]); }
+    for (i = 0; i < ks.length; i++) { ks[i].style.fontSize = ''; ks[i].style.letterSpacing = ''; }
+    function no() { for (var n = 0; n < fs.length; n++) if (fs[n].scrollWidth > fs[n].clientWidth) return true; return false; }
+    if (!ks.length || !no()) return;
+    var px0 = parseFloat(window.getComputedStyle(ks[0]).fontSize) || 14;
+    var base = parseFloat(document.documentElement.style.fontSize) || 10;
+    var min = Math.min(px0, 0.6 * 1.4 * base); // 60 % de la etiqueta original (1.4em de la letra base: ~16 px en la vertical)
+    var px = px0; var ls = (parseFloat(window.getComputedStyle(ks[0]).letterSpacing) || 0) / px0;
+    function pon() { for (var n = 0; n < ks.length; n++) { ks[n].style.letterSpacing = ls.toFixed(2) + 'em'; ks[n].style.fontSize = px.toFixed(1) + 'px'; } }
+    for (g = 0; g < 50 && no() && ls > 0.08; g++) { ls = Math.max(0.08, ls - 0.02); pon(); }
+    for (g = 0; g < 400 && no() && px > min; g++) { px = Math.max(min, px - 0.5); pon(); }
+    for (g = 0; g < 50 && no() && ls > 0; g++) { ls = Math.max(0, ls - 0.02); pon(); }
+  }
+  // El nombre grande de cada GC chico en una sola línea (consejo, 22 dic): si no cabe, se achica su letra
+  function fitNombres() {
+    var bs = view.querySelectorAll('.lvg-txt b');
+    for (var i = 0; i < bs.length; i++) { bs[i].removeAttribute('data-fs'); bs[i].style.fontSize = ''; fitLine(bs[i]); }
   }
   function fitAll() {
     var els = view.querySelectorAll('.fit');
@@ -560,7 +601,17 @@
   layout();
   // Las letras del diseño nuevo pueden terminar de cargar después de dibujar: se vuelve a ajustar el tamaño de los textos
   // (solo con el diseño nuevo puesto: el anterior queda tal como estaba)
-  function refit() { if (T2) fitAll(); }
+  function refit() {
+    if (!T2) return;
+    fitAll();
+    // la semana en GC chicos: la línea del tipo y los nombres se miden con la letra ya cargada (consejo, 22 dic)
+    var sl = $('lvslide'); var inn = $('lvin');
+    if (sl && inn && view.querySelector('.lvg-fila, .lvg-txt b')) {
+      sl.style.paddingTop = '0';
+      fitFilas(); fitNombres(); fitBox(sl); fitFilas(); fitNombres();
+      sl.style.paddingTop = Math.max(0, Math.floor((sl.clientHeight - inn.offsetHeight) / 2)) + 'px';
+    }
+  }
   window.addEventListener('load', refit, false);
   try { if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refit, false); } catch (e) { /* nada */ }
   $('marks').innerHTML = '<img src="krb-stage.svg" alt="KRB Stage">' + (VENUE === 'kennedy' ? '<i></i><img src="logo-kennedy.png" alt="Mercado Kennedy">' : VENUE === 'frida' ? '<i></i><img src="logo-frida-h.png" alt="Frida Kahlo">' : '');
@@ -701,12 +752,12 @@
     var kind = ''; var k = t.match(/^(BANDA TRIBUTO A|TRIBUTO A|DOBLE DE|ESPECIAL)\s+/i);
     if (k) { kind = k[1]; t = t.slice(k[0].length); }
     var fijo = false;
-    if (!t) { t = (d.hours && d.hours[0] && d.hours[0].label) || ''; fijo = !!(d.hours && d.hours[0] && d.hours[0].fijo); }
+    if (!t) { var pr = principal(d.hours); t = pr.label || ''; fijo = !!pr.fijo; } // sin show: la actividad principal, nunca «Música»
     var foto = d.foto || '';
     if (/\/foto\/juegos[._]/.test(foto) && !kind && !por) { kind = 'Juegos interactivos'; by = 'con Gonzalo de Santa María'; }
     var recorte = /\.(png|webp)(\?|$)/i.test(foto);
     var f = foto ? '<span class="lvg-foto">' + (recorte ? '<img class="lvg-haz" src="/gc-vivo/haz-' + h(VENUE) + '.png" alt="" onerror="this.parentNode.removeChild(this)">' : '') + '<img class="lvg-img" src="' + h(foto) + '" alt="" onerror="var l=this.parentNode.parentNode;l.className=l.className.replace(\' lvg-con-foto\',\'\');l.removeChild(this.parentNode)"></span>' : '';
-    return '<li class="lvg' + (on ? ' on' : '') + (f ? ' lvg-con-foto' : '') + '"><em class="lvg-dia">' + h(fecha) + '</em><span class="lvg-txt">' + (kind || por ? '<span class="lvg-fila"><small>' + h(cap(kind)) + '</small>' + (por ? '<small class="lvg-por">' + h(por) + '</small>' : '') + '</span>' : '') + '<b>' + h(fijo ? t : cap(t)) + '</b>' + (by ? '<i>' + h(by) + '</i>' : '') + '</span>' + f + '</li>';
+    return '<li class="lvg' + (on ? ' on' : '') + (f ? ' lvg-con-foto' : '') + '"><em class="lvg-dia">' + h(fecha) + '</em><span class="lvg-txt">' + (kind || por ? '<span class="lvg-fila"><small>' + h(cap(kind)) + '</small>' + (por ? '<span class="lvg-sep"></span><small class="lvg-por">' + h(por) + '</small>' : '') + '</span>' : '') + '<b>' + h(fijo ? t : cap(t)) + '</b>' + (by ? '<i>' + h(by) + '</i>' : '') + '</span>' + f + '</li>';
   }
   // Información del local (como el fondo vertical de la sala light): lo de esta noche, un recuadro que va cambiando y el QR
   function viewInfo(focus) {
@@ -761,7 +812,7 @@
         out.push(wg + '</ul>');
       } else if (week.length) {
         var ws = '<h2>📅 Esta semana</h2><ul class="lv-week">';
-        for (i = 0; i < week.length && i < 7; i++) ws += '<li class="' + (week[i].today ? 'on' : '') + '"><em>' + h(day(week[i].day)) + ' ' + h(week[i].date) + '</em><b>' + (week[i].show ? showHtml(week[i].show) : h(lbl((week[i].hours || [])[0]))) + '</b></li>';
+        for (i = 0; i < week.length && i < 7; i++) ws += '<li class="' + (week[i].today ? 'on' : '') + '"><em>' + h(day(week[i].day)) + ' ' + h(week[i].date) + '</em><b>' + (week[i].show ? showHtml(week[i].show) : h(lbl(principal(week[i].hours)))) + '</b></li>';
         out.push(ws + '</ul>');
       }
       if (T2 && month.length) {
@@ -812,13 +863,13 @@
         };
         if (fly.complete) tall(); else fly.onload = tall;
         fly.onerror = function () { var bad = fly.getAttribute('src'); var keep = []; for (var f = 0; f < flyers.length; f++) if (flyers[f].url !== bad) keep.push(flyers[f]); flyers = keep; idx++; paint(); }; // un flyer que no carga se salta
-      } else { fitFilas(); fitBox(slide); fitFilas(); }
+      } else { fitFilas(); fitNombres(); fitBox(slide); fitFilas(); fitNombres(); setTimeout(function () { if (mySeq === viewSeq && $('lvslide') === slide) refit(); }, 500); } // otra vez con las letras ya cargadas
       center();
       var dots = '';
       if (all.length > 1) for (var i = 0; i < all.length; i++) dots += '<i class="' + (i === at ? 'on' : '') + '"></i>';
       $('lvdots').innerHTML = dots;
       var sh = $('lvshow');
-      if (cart && cart.show) { sh.className = 'fit'; sh.innerHTML = tv('⭐ ', '') + h(showTxt(cart.show)); fitLine(sh); } else sh.className = 'fit hide';
+      if (cart && cart.show) { sh.className = 'fit'; sh.innerHTML = T2 ? showCab(cart.show) : '⭐ ' + h(showTxt(cart.show)); fitLine(sh); } else sh.className = 'fit hide';
       fitLine(view.querySelector('.lv-top b'));
     }
     function loadCart() { get('/api/light/cartelera?local=' + VENUE, function (c) { if (c) { cart = c; paint(); } }); }

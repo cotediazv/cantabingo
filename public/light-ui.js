@@ -172,7 +172,15 @@
     return { kind: k ? k[1] : '', name: k ? s.slice(k[0].length) : s, por: art ? `por ${cap(art)}` : '', by: '' };
   };
   // La línea del tipo: el tipo a la izquierda y «por <intérprete>» a la derecha (vacía si no hay ninguno de los dos)
-  const gvFila = (p, cls) => (p.kind || p.por ? `<span class="${cls}">${p.kind ? `<small class="gv-kind">${esc(cap(p.kind))}</small>` : '<small class="gv-kind"></small>'}${p.por ? `<small class="gv-kind gv-por">${esc(p.por)}</small>` : ''}</span>` : '');
+  // Entre el tipo y el «por» va una línea fina dorada que llena el espacio (consejo, 22 dic): el «por» queda siempre al borde derecho
+  const gvFila = (p, cls) => (p.kind || p.por ? `<span class="${cls}">${p.kind ? `<small class="gv-kind">${esc(cap(p.kind))}</small>` : '<small class="gv-kind"></small>'}${p.por ? `<span class="gv-sep" aria-hidden="true"></span><small class="gv-kind gv-por">${esc(p.por)}</small>` : ''}</span>` : '');
+  // El nombre del día en la semana cuando no hay show: la actividad principal de la noche, nunca «Música» ni lo que la rodea
+  // (consejo, 22 dic): se saltan Música, Previa, Karaoke, Fiesta y Cierre («Especial», «Show», «Dobles», «Juegos y despecho»)
+  const GV_RELLENO = /^\s*(m[uú]sica|previa|karaoke|fiesta|cierre)\b/i;
+  const gvPrincipal = (hours) => {
+    const hs = (hours || []).filter((b) => b && b.label);
+    return hs.find((b) => !GV_RELLENO.test(b.label)) || hs.find((b) => !/^\s*m[uú]sica\b/i.test(b.label)) || { label: '' };
+  };
   const gvHTML = (c, venue, cls = '') => {
     const p = gvParts(c && (c.showSolo || c.show));
     const h = (c && c.hoy) || null;
@@ -208,10 +216,14 @@
       const no = () => fila.scrollWidth > fila.clientWidth;
       if (no() && ks.length) {
         const fs0 = parseFloat(getComputedStyle(ks[0]).fontSize) || 20;
+        const min = fs0 * (1.6 / 2.3); // la letra nunca baja de 1,6vh (consejo, 22 dic: el 60 % o más del original, 2,3vh)
         let ls = (parseFloat(getComputedStyle(ks[0]).letterSpacing) || 0) / fs0; // en em
-        while (no() && ls > 0.12) { ls = Math.max(0.12, ls - 0.02); ks.forEach((k) => { k.style.letterSpacing = `${ls.toFixed(2)}em`; }); }
+        const pon = () => ks.forEach((k) => { k.style.letterSpacing = `${ls.toFixed(2)}em`; });
+        while (no() && ls > 0.12) { ls = Math.max(0.12, ls - 0.02); pon(); }
         let fs = fs0;
-        while (no() && fs > 8) { fs -= 0.5; ks.forEach((k) => { k.style.fontSize = `${fs}px`; }); }
+        while (no() && fs > min) { fs = Math.max(min, fs - 0.5); ks.forEach((k) => { k.style.fontSize = `${fs}px`; }); }
+        // con la letra en el mínimo, el espaciado de las letras hasta 0; el «por» sigue en la misma línea
+        while (no() && ls > 0) { ls = Math.max(0, ls - 0.02); pon(); }
       }
     }
     let px = parseFloat(getComputedStyle(b).fontSize) || 40;
@@ -225,7 +237,7 @@
       if (txt.scrollWidth > txt.clientWidth + 1) { b.style.letterSpacing = ''; b.style.marginRight = ''; }
     }
   };
-  window.gcVivo = { html: gvHTML, fit: gvFit, parts: gvParts, fila: gvFila };
+  window.gcVivo = { html: gvHTML, fit: gvFit, parts: gvParts, fila: gvFila, principal: gvPrincipal };
 
   // Pantallas horizontales de los locales con «GC SHOW» (GC en vivo, 14 dic): la misma franja, de borde a borde, abajo, sobre
   // el fondo oscuro de la marca; la foto del artista grande al centro, parada sobre la franja «como que estuviera ahí», y el
@@ -367,7 +379,7 @@
         if (c && c.show) slides.push(['⭐ Show de hoy', `<b style="--n:${String(c.show).length}">${esc(c.show)}</b>`]);
         if (c && c.blocks && c.blocks.length) slides.push(['🕗 Horarios de hoy', `<span class="lg-line">${c.blocks.map((b) => `<em>${esc(b.time)}</em> ${esc(b.fijo ? b.label : cap(b.label))}`).join(' · ')}</span>`]);
         const week = c && c.week ? c.week.filter((d) => d.show || (d.hours && d.hours.length)).slice(0, 4) : [];
-        if (week.length) slides.push(['📅 Esta semana', `<span class="lg-line">${week.map((d) => `<em>${esc(dayName(d.day))} ${d.date}</em> ${esc(d.show ? cap(d.show) : (d.hours[0] || {}).fijo ? d.hours[0].label : cap((d.hours[0] || {}).label || ''))}`).join(' · ')}</span>`]);
+        if (week.length) slides.push(['📅 Esta semana', `<span class="lg-line">${week.map((d) => `<em>${esc(dayName(d.day))} ${d.date}</em> ${esc(d.show ? cap(d.show) : gvPrincipal(d.hours).fijo ? gvPrincipal(d.hours).label : cap(gvPrincipal(d.hours).label))}`).join(' · ')}</span>`]);
         if (c && c.month && c.month.length) slides.push(['🗓️ Cartelera del mes', `<span class="lg-line">${c.month.slice(0, 4).map((d) => `<em>${esc(cap(d.day))}</em> ${esc(cap(d.show))}`).join(' · ')}</span>`]);
         if (!slides.length) slides.push(['🎶 Bienvenidos', '<b style="--n:10">KRB Stage</b><span>Música, shows y karaoke</span>']);
         const [title, main] = slides[Math.floor(Date.now() / 9000) % slides.length];
@@ -539,7 +551,7 @@
   // artista como en el GC en vivo; a la derecha la miniatura del show con su haz (la misma foto del GC; sin foto, sin panel)
   const lvGc = (d, fecha, on, ven) => {
     const p = window.gcVivo.parts(d.solo || d.show || '');
-    const h0 = (d.hours && d.hours[0]) || {};
+    const h0 = window.gcVivo.principal(d.hours); // sin show: la actividad principal, nunca «Música»
     const fijo = !p.name && !!h0.fijo; // etiqueta de la tabla de Cote: tal cual, sin cap()
     if (!p.name) p.name = h0.label || '';
     if (/\/foto\/juegos[._]/.test(d.foto || '') && !p.kind && !p.by) { p.kind = 'Juegos interactivos'; p.by = 'con Gonzalo de Santa María'; }
@@ -596,7 +608,7 @@
       // «la cartelera del mes tiene que verse como una suma de GC»)
       const gcs = document.documentElement.classList.contains('t2') && window.gcVivo;
       if (cart && cart.week && cart.week.length) out.push(gcs ? `<h2>📅 Esta semana</h2><ul class="lvg-list">${cart.week.slice(0, 7).map((d) => lvGc(d, `${day(d.day)} ${d.date}`, d.today, v)).join('')}</ul>`
-        : `<h2>📅 Esta semana</h2><ul class="lv-week">${cart.week.slice(0, 7).map((d) => `<li class="${d.today ? 'on' : ''}"><em>${esc(day(d.day))} ${d.date}</em><b>${d.show ? showHtml(d.show) : esc((d.hours[0] || {}).fijo ? d.hours[0].label : cap((d.hours[0] || {}).label || ''))}</b></li>`).join('')}</ul>`);
+        : `<h2>📅 Esta semana</h2><ul class="lv-week">${cart.week.slice(0, 7).map((d) => `<li class="${d.today ? 'on' : ''}"><em>${esc(day(d.day))} ${d.date}</em><b>${d.show ? showHtml(d.show) : esc(window.gcVivo.principal(d.hours).fijo ? window.gcVivo.principal(d.hours).label : cap(window.gcVivo.principal(d.hours).label))}</b></li>`).join('')}</ul>`);
       if (cart && cart.month && cart.month.length) out.push(gcs ? `<h2>🗓️ Cartelera del mes</h2><ul class="lvg-list">${cart.month.slice(0, 6).map((d) => lvGc(d, cap(d.day), false, v)).join('')}</ul>`
         : `<h2>🗓️ Cartelera del mes</h2><ul class="lv-week">${cart.month.slice(0, 6).map((d) => `<li><em>${esc(cap(d.day))}</em><b>${showHtml(d.show)}</b></li>`).join('')}</ul>`);
       if (focus === 'show') {
@@ -608,20 +620,31 @@
       return out;
     };
     // Si el texto completo no cabe en el recuadro, se achica todo el recuadro (nunca se corta)
-    // «Tipo ······ por <intérprete>» de cada GC chico en una sola línea (consejo, 21 dic): si no cabe, se achica la letra de esa línea
+    // «Tipo ──── por <intérprete>» de cada GC chico en una sola línea (consejo, 21 dic) y con un solo tamaño en toda la lista
+    // (consejo, 22 dic): si alguna no cabe, se junta el espaciado de las letras de todas (hasta .08em), después se achica la
+    // letra de todas, nunca bajo el 60 % del original (1,4vh → ~16 px en la vertical), y al final el espaciado hasta 0
     const fitFilas = () => {
-      for (const f of document.querySelectorAll('#lv .lvg-fila')) {
-        f.style.fontSize = '';
-        const ks = f.querySelectorAll('small');
-        ks.forEach((k) => { k.style.fontSize = ''; });
-        ks.forEach((k) => { k.style.letterSpacing = ''; });
-        const no = () => f.scrollWidth > f.clientWidth;
-        if (!ks.length || !no()) continue;
-        // primero se junta el espaciado de las letras (hasta .08em) y después se achica la letra
-        let px = parseFloat(getComputedStyle(ks[0]).fontSize) || 14;
-        let ls = (parseFloat(getComputedStyle(ks[0]).letterSpacing) || 0) / px;
-        while (no() && ls > 0.08) { ls = Math.max(0.08, ls - 0.02); ks.forEach((k) => { k.style.letterSpacing = `${ls.toFixed(2)}em`; }); }
-        while (no() && px > 6) { px -= 0.5; ks.forEach((k) => { k.style.fontSize = `${px}px`; }); }
+      const fs = [...document.querySelectorAll('#lv .lvg-fila')];
+      const ks = [];
+      fs.forEach((f) => ks.push(...f.querySelectorAll('small')));
+      ks.forEach((k) => { k.style.fontSize = ''; k.style.letterSpacing = ''; });
+      const no = () => fs.some((f) => f.scrollWidth > f.clientWidth);
+      if (!ks.length || !no()) return;
+      const px0 = parseFloat(getComputedStyle(ks[0]).fontSize) || 14;
+      const min = px0 * 0.6;
+      let px = px0;
+      let ls = (parseFloat(getComputedStyle(ks[0]).letterSpacing) || 0) / px0;
+      const pon = () => ks.forEach((k) => { k.style.letterSpacing = `${ls.toFixed(2)}em`; k.style.fontSize = `${px}px`; });
+      while (no() && ls > 0.08) { ls = Math.max(0.08, ls - 0.02); pon(); }
+      while (no() && px > min) { px = Math.max(min, px - 0.5); pon(); }
+      while (no() && ls > 0) { ls = Math.max(0, ls - 0.02); pon(); }
+    };
+    // El nombre grande de cada GC chico en una sola línea (consejo, 22 dic): si no cabe, se achica su letra (como fitTop)
+    const fitNombres = () => {
+      for (const b of document.querySelectorAll('#lv .lvg-txt b')) {
+        b.style.fontSize = '';
+        let px = parseFloat(getComputedStyle(b).fontSize) || 30;
+        while (b.scrollWidth > b.clientWidth + 1 && px > 10) { px -= 1; b.style.fontSize = `${px}px`; }
       }
     };
     const fit = () => {
@@ -629,7 +652,10 @@
       if (!slide) return;
       slide.style.zoom = 1;
       fitFilas();
-      for (let z = 0.95; z > 0.5 && slide.scrollHeight > slide.clientHeight + 1; z -= 0.05) slide.style.zoom = z.toFixed(2);
+      fitNombres();
+      // la lista de GC chicos corta lo que sobra (overflow: hidden): también cuenta si no cabe (si no, la última fila quedaba cortada)
+      const no = () => slide.scrollHeight > slide.clientHeight + 1 || [...slide.querySelectorAll('.lvg-list')].some((l) => l.scrollHeight > l.clientHeight + 1);
+      for (let z = 0.95; z > 0.5 && no(); z -= 0.05) slide.style.zoom = z.toFixed(2);
     };
     // El nombre del local (ej. «Mercado Kennedy») va entero en una línea: si no cabe, se achica la letra
     const fitTop = () => {

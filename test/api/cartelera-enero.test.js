@@ -156,11 +156,11 @@ test('pv.html: etiquetas de la tabla sin cap(), ESPECIAL y «por» en la línea 
   const fs = require('fs');
   const pv = fs.readFileSync(require('path').join(__dirname, '../../public/pv.html'), 'utf8');
   assert.match(pv, /function lbl\(b\) \{ return b && b\.fijo \? String\(b\.label \|\| ''\) : cap/);
-  for (const x of ['h(lbl(cart.current))', 'h(lbl(cart.next))', 'h(lbl(d.hours[j]))', 'h(lbl(blocks[i]))', 'h(lbl((week[i].hours || [])[0]))']) assert.ok(pv.includes(x), x);
+  for (const x of ['h(lbl(cart.current))', 'h(lbl(cart.next))', 'h(lbl(d.hours[j]))', 'h(lbl(blocks[i]))', 'h(lbl(principal(week[i].hours)))']) assert.ok(pv.includes(x), x);
   assert.ok(!/h\(cap\([^)]*\.label\)\)/.test(pv), 'ninguna etiqueta de horario pasa directo por cap()');
   assert.match(pv, /\(BANDA TRIBUTO A\|TRIBUTO A\|DOBLE DE\|ESPECIAL\)/);
   assert.match(pv, /por = 'por ' \+ cap\(/);
-  assert.match(pv, /'<span class="lvg-fila"><small>' \+ h\(cap\(kind\)\) \+ '<\/small>' \+ \(por \? '<small class="lvg-por">' \+ h\(por\) \+ '<\/small>'/);
+  assert.match(pv, /'<span class="lvg-fila"><small>' \+ h\(cap\(kind\)\) \+ '<\/small>' \+ \(por \? '<span class="lvg-sep"><\/span><small class="lvg-por">' \+ h\(por\) \+ '<\/small>'/);
 });
 
 // Abogado del diablo del consejo (21 dic): en la agenda de los juegos «Cierre» nunca es «Ahora»
@@ -291,7 +291,56 @@ test('«por <intérprete>» en una sola línea: nowrap y achicar en GC en vivo, 
   assert.match(ui, /const s = \$\('\.lv-show'\)/, 'fitTop achica la cabecera');
   const pv = rd('pv.html');
   assert.match(pv, /\.t2 \.lvg-fila \.lvg-por \{[^}]*white-space: nowrap/);
-  assert.match(pv, /function fitFilas\(\) \{[^}]*querySelectorAll\('\.lvg-fila'\)[^}]*fitLine/);
+  assert.match(pv, /function fitFilas\(\) \{\n    var fs = view\.querySelectorAll\('\.lvg-fila'\)/);
   assert.match(pv, /\.t2 \.lvg \.lvg-txt \{ padding-right: 11em; \}/);
   assert.match(pv, /sh\.className = 'fit'; [^;]*; fitLine\(sh\)/, 'la cabecera de pv ya va en una línea (.fit)');
+});
+
+// Consejo, ronda 4 (abogado): una foto cuyo archivo trae otro show no sale; solo palabras exactas y todas las del archivo, en el
+// nombre del show sin el intérprete. Las fotos de enero siguen calzando con sus shows
+test('fotoDe: palabras exactas (no prefijos) y todas las del archivo, sin contar al intérprete', async () => {
+  const fs = require('fs'); const os = require('os'); const path = require('path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcv4-'));
+  for (const d of ['foto', 'circ']) fs.mkdirSync(path.join(dir, d));
+  for (const f of ['2027-01-22_frida_tributo-a-juanes.png', '2027-01-23_frida_doble-de-luis-miguel.png', '2027-01-29_frida_doble-de-selena.png',
+    '2027-01-30_kennedy_tributo-a-gipsy-kings.png', '2027-01-23_kennedy_tributo-a-cranberries.png', '2027-01-15_frida_doble-de-celia-cruz.png',
+    '2027-01-30_frida_doble-de-alejandra-guzman.png']) fs.writeFileSync(path.join(dir, 'foto', f), 'x');
+  resp = { pestana: 'ENERO27 MASTER TOTAL', horarios: GLOSA_HORAS, cartelera: [
+    { dia: 'VIERNES 22', show: 'TRIBUTO A JUAN GABRIEL' }, { dia: 'SABADO 23', show: 'DOBLE DE LUIS FONSI "LUIS MIGUEL PÉREZ"' },
+    { dia: 'VIERNES 29', show: 'DOBLE DE SELENA "FRANCISCA CAMPOS"' }, { dia: 'SABADO 30', show: 'DOBLE DE ALEJANDRA GUZMÁN' },
+    { dia: 'VIERNES 15', show: 'DOBLE DE CELIA CRUZ "NURYS FELIZOLA"' }] };
+  const at = async (fecha, local) => {
+    const srv = await startServer({ env: { KRB_FECHA: fecha, GC_VIVO_DIR: dir, GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa` } });
+    srvs.push(srv);
+    return srv.ok('GET', `/api/light/cartelera?local=${local}`);
+  };
+  assert.equal((await at('2027-01-22T20:40:00-03:00', 'frida')).foto, '', '«tributo-a-juanes» no calza con «Tributo a Juan Gabriel»');
+  assert.equal((await at('2027-01-23T20:40:00-03:00', 'frida')).foto, '', '«doble-de-luis-miguel» no calza con «Doble de Luis Fonsi por Luis Miguel Pérez»');
+  assert.match((await at('2027-01-29T20:40:00-03:00', 'frida')).foto, /doble-de-selena/, 'Selena (con intérprete) calza');
+  assert.match((await at('2027-01-15T20:40:00-03:00', 'frida')).foto, /doble-de-celia-cruz/, 'Celia Cruz calza');
+  assert.match((await at('2027-01-30T20:40:00-03:00', 'frida')).foto, /alejandra-guzman/, 'sin tildes: Alejandra Guzmán calza');
+  resp = { pestana: 'ENERO27 MASTER TOTAL', horarios: GLOSA_HORAS, cartelera: [{ dia: 'SABADO 30', show: 'TRIBUTO A GIPSY KINGS "LOS REYES"' }, { dia: 'SABADO 23', show: 'TRIBUTO A THE CRANBERRIES' }] };
+  assert.match((await at('2027-01-30T20:40:00-03:00', 'kennedy')).foto, /gipsy-kings/);
+  assert.match((await at('2027-01-23T20:40:00-03:00', 'kennedy')).foto, /cranberries/, '«the» es palabra chica');
+});
+
+// Consejo, ronda 4 (abogado): la lista de la semana nunca dice «Música» como nombre del día; sin show va la actividad principal
+test('sin show, el nombre del día es la actividad principal (nunca Música, Previa, Karaoke, Fiesta ni Cierre)', () => {
+  const fs = require('fs'); const path = require('path');
+  const rd = (f) => fs.readFileSync(path.join(__dirname, '../../public', f), 'utf8');
+  const ui = rd('light-ui.js');
+  const re = ui.match(/const GV_RELLENO = (\/.*\/i);/)[1];
+  const fn = ui.match(/const gvPrincipal = (\(hours\) => \{[\s\S]*?\n  \});/)[1];
+  const gvPrincipal = Function(`const GV_RELLENO = ${re}; return ${fn}`)();
+  const pvFn = Function(`${rd('pv.html').match(/function principal\(hours\) \{[\s\S]*?\n  \}/)[0]}; return principal;`)();
+  const casos = [['kennedy', 8, 'Especial'], ['kennedy', 9, 'Show'], ['frida', 8, 'Dobles'], ['frida', 9, 'Juegos y despecho'], ['frida', 10, 'Juegos de Frida'], ['tobalaba', 8, 'Noche de Juegos XL']];
+  for (const [v, d, esp] of casos) {
+    const h = horasFijas(v, { y: 2027, m: 1, d });
+    assert.equal(gvPrincipal(h).label, esp, `${v} ${d} (light-ui.js)`);
+    assert.equal(pvFn(h).label, esp, `${v} ${d} (pv.html)`);
+  }
+  assert.equal(gvPrincipal([{ label: 'Música' }, { label: 'Karaoke' }]).label, 'Karaoke', 'sin actividad principal: lo primero que no es Música');
+  assert.equal(gvPrincipal([{ label: 'Música' }]).label, '', 'solo Música: nada');
+  assert.equal(pvFn([{ label: 'MÚSICA' }]).label, '');
+  assert.ok(!/d\.hours\[0\]/.test(ui) && !/hours \|\| \[\]\)\[0\]/.test(rd('pv.html')), 'ninguna lista toma el primer bloque (Música)');
 });
