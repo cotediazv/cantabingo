@@ -28,7 +28,7 @@ const THINGS = ['Un paraguas sin tela', 'Una cuchara doblada', 'Un calcetín sin
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const chance = (p) => Math.random() < p;
-const { gpCurva } = require('./gp-fisica.js'); // la curva de la pista del Grand Prix (0 en la recta, 1 en la curva)
+const { gpCurva, gpCarrilLat, GP_ANCHO, GP_LARGO, GP_LAT_MURO } = require('./gp-fisica.js'); // la curva de la pista del Grand Prix (0 en la recta, 1 en la curva)
 
 module.exports = function simulador({ app, db, save, requireAdmin, fail, port, placesFor, fakeConnect, wheel, carrera = { lastNow: () => null } }) {
   const crTaps = new Map(); // toques de cada persona virtual en la carrera en curso
@@ -232,7 +232,7 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
       const me = (c0.riders || []).find((r) => r.token === b.token && !r.out); if (!me || run.reach[me.horse]) return;
       const cfg = c0.cfg || {}; const vmax = cfg.gpVmax || 16; const M = cfg.metaToques || 750; const V = Math.max(1, Math.round(cfg.vueltas || 5)); const per = M / V;
       const g0 = (run.gp || {})[b.token] || { v: 0 }; const d = (run.adv[me.horse] || 0) + (run.dist[b.token] || 0); const v = g0.v || 0; const now = Date.now();
-      const lane = (-0.8 + 0.4 * (me.horse % 5)) / 0.82;
+      const lane = gpCarrilLat(me.horse); // su carril (4 carriles)
       if (b.gp == null || b.gp.gen !== `${c0.gen}:${c0.race}:${run.start}`) { // cada práctica, vuelta lanzada y carrera parte de cero
         const k = Math.max(0, Math.min(1, (b.skill - 0.45) / 0.47)); // 0 el más torpe, 1 el mejor
         b.gp = { gen: `${c0.gen}:${c0.race}:${run.start}`, q: 0.84 + 0.12 * k + rnd(-0.01, 0.01), err: 0.12 - 0.09 * k, hit: 0, lat: lane, tl: null, curva: '', mal: false, drift: 0, def: 0 };
@@ -248,16 +248,16 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
       // se equivocó: entró pasado, se abre y toca el muro
       if (k0 && G.mal && v > vc * 1.08) { G.drift = Math.min(1, G.drift + 0.3); if (G.drift >= 1) { G.hit += 1; G.drift = 0.3; G.mal = false; } } else G.drift = Math.max(0, G.drift - 0.2);
       // de lado: su carril; en la curva, la cuerda si está libre; pasar al de adelante; defenderse del de atrás
-      const otros = (c0.riders || []).filter((r) => !r.out && r.token !== b.token).map((r) => { const o = (run.gp || {})[r.token] || {}; return { d: (run.adv[r.horse] || 0) + (run.dist[r.token] || 0), v: o.v || 0, lat: o.lat != null ? o.lat : (-0.8 + 0.4 * (r.horse % 5)) / 0.82 }; });
-      const libre = (L) => !otros.some((o) => Math.abs(o.d - d) < 3 && Math.abs(o.lat - L) < 0.45);
+      const otros = (c0.riders || []).filter((r) => !r.out && r.token !== b.token).map((r) => { const o = (run.gp || {})[r.token] || {}; return { d: (run.adv[r.horse] || 0) + (run.dist[r.token] || 0), v: o.v || 0, lat: o.lat != null ? o.lat : gpCarrilLat(r.horse) }; });
+      const libre = (L) => !otros.some((o) => Math.abs(o.d - d) < GP_LARGO + 1.5 && Math.abs(o.lat - L) < GP_ANCHO); // (autos del ancho del carril, Cote 22 dic)
       let tgt = G.tl != null ? G.tl : lane;
-      const tapa = otros.find((o) => o.d > d && o.d - d < 4 && Math.abs(o.lat - G.lat) < 0.45 && v >= o.v);
-      if (tapa) { const opts = [G.lat + 0.49, G.lat - 0.49].filter((L) => L > -1 && L < 0.98 && libre(L)); if (opts.length) G.tl = opts[0]; tgt = G.tl != null ? G.tl : tgt; }
-      else if ((k0 || ahead && ahead < 8) && libre(-0.85)) tgt = -0.85; // la cuerda
+      const tapa = otros.find((o) => o.d > d && o.d - d < GP_LARGO + 2.5 && Math.abs(o.lat - G.lat) < GP_ANCHO && v >= o.v);
+      if (tapa) { const opts = [G.lat + 0.5, G.lat - 0.5].filter((L) => L > -GP_LAT_MURO - 0.01 && L < GP_LAT_MURO && libre(L)); /* un carril al lado */ if (opts.length) G.tl = opts[0]; tgt = G.tl != null ? G.tl : tgt; }
+      else if ((k0 || ahead && ahead < 8) && libre(gpCarrilLat(0))) tgt = gpCarrilLat(0); // la cuerda (el carril de adentro)
       else if (G.tl != null && !otros.some((o) => Math.abs(o.d - d) < 8)) { G.tl = null; tgt = lane; }
       const atras = otros.find((o) => o.d < d && d - o.d < 3 && o.v > v + 0.5);
-      if (atras && now - G.def > 2000 && chance(0.5)) { G.def = now; G.tl = Math.max(-0.95, Math.min(0.95, atras.lat)); tgt = G.tl; } // se defiende
-      if (G.drift > 0) tgt = G.lat + (1 - G.lat) * G.drift;
+      if (atras && now - G.def > 2000 && chance(0.5)) { G.def = now; const L1 = gpCarrilLat(Math.max(0, Math.min(3, Math.round((atras.lat + 0.75) / 0.5)))); if (libre(L1) || Math.abs(L1 - G.lat) < 0.05) { G.tl = L1; tgt = G.tl; } } // se defiende: se pone en el carril del de atrás (si está libre)
+      if (G.drift > 0) tgt = G.lat + (GP_LAT_MURO - G.lat) * G.drift;
       G.lat += (tgt - G.lat) * Math.min(1, 0.25 * (0.4 + v / vmax));
       post('/api/carrera/drive', { sid, token: b.token, th: Math.round(th * 100) / 100, br: Math.round(br * 100) / 100, hit: G.hit, off: 0, lat: Math.round(G.lat * 100) / 100 });
       // El turbo (Grand Prix sin tap): con la batería de su equipo llena, en una recta y a veces justo al salir de la curva, los

@@ -38,8 +38,8 @@ test('Las cuentas puras: lazos interpolados, orden de la clasificación (cortes,
   assert.deepEqual(GX.clasOrden([{ horse: 0, t: 9000, prac: 8100 }, { horse: 1, t: 9000, prac: 8000 }]), [1, 0], 'mismo tiempo y cortes: la mejor vuelta de la práctica');
   assert.equal(GX.clasTope(20000), 40000, 'tope: 2 × la más rápida'); assert.equal(GX.clasTope(0), GX.CLAS_TOPE_MIN, 'con mínimo');
   const p = GX.parrilla([4, 2, 0, 1, 3]);
-  assert.deepEqual(p.map((x) => x.horse), [4, 2, 0, 1, 3]); assert.equal(p[0].adv, -0.33); assert.equal(p[0].lat < 0, true, 'la pole por dentro'); assert.equal(p[1].lat > 0, true);
-  assert.equal(Math.round((p[0].adv - p[2].adv) * 100) / 100, 3.84, 'dos del mismo lado: 16 m (pista de 34,7 m, vuelta de 1.042 m)');
+  assert.deepEqual(p.map((x) => x.horse), [4, 2, 0, 1, 3]); assert.equal(p[0].adv, -1.64, 'la pole con la nariz en la línea (medio auto de 13,64 m)'); assert.equal(p[0].lat, -0.25, 'la pole en el carril 2 (de adentro de los del medio)'); assert.equal(p[1].lat, 0.25);
+  assert.equal(Math.round((p[0].adv - p[2].adv) * 100) / 100, 4.9, 'dos del mismo lado: 1,5 largos de auto (no se tocan)');
   // los desafíos
   assert.equal(GX.mitadMejor([100, 80, 0, 0]), 90, 'el promedio de la mitad mejor');
   assert.equal(GX.mitadMejor([50, 70, 90]), 80, 'impar: la mitad mejor redondeada hacia arriba (2 de 3)');
@@ -51,12 +51,13 @@ test('Las cuentas puras: lazos interpolados, orden de la clasificación (cortes,
   assert.equal(GX.gestoOk(80, 200), true); assert.equal(GX.gestoOk(350, 200), false, 'los dos pulgares a la vez'); assert.equal(GX.gestoOk(20, 60), false, 'apretados 0,15 s');
 });
 
-test('Física sin tap: auto de 2,76 m en la pista de 34,7 m, sin el 70 %/100 %, muro sin rebote con pérdida por ángulo y contactos entre autos', () => {
-  assert.equal(F.GP_M.pista, 34.7); assert.equal(F.GP_M.auto, 2.76); assert.equal(F.GP_LARGO, 0.662, 'el auto de 2,76 m en toques'); assert.equal(F.GP_ANCHO, 0.071, 'su ancho en lat (la pista de 34,7 m)'); assert.equal(F.GP_BASE, 1, 'sin batería el auto anda al 100 %');
+test('Física sin tap: 4 carriles y el auto de 7,81 × 13,64 m en la pista de 34,7 m, sin el 70 %/100 %, muro sin rebote con pérdida por ángulo y contactos entre autos', () => {
+  assert.equal(F.GP_M.pista, 34.7); assert.equal(F.GP_M.carriles, 4, '4 carriles (Cote, 22 dic)'); assert.equal(F.GP_M.carril, 8.675); assert.equal(F.GP_M.autoAncho, 7.81, '0,9 × el carril'); assert.equal(F.GP_M.auto, 13.64, 'el largo en proporción (2,13 × 1,22)'); assert.equal(F.GP_LARGO, 3.273, 'el largo en toques'); assert.equal(F.GP_ANCHO, 0.45, 'el ancho en lat'); assert.equal(F.GP_LAT_MURO, 0.775, 'el centro del auto toca el muro a 0,775');
+  assert.deepEqual([0, 1, 2, 3].map(F.gpCarrilLat), [-0.75, -0.25, 0.25, 0.75], 'los centros de los 4 carriles'); assert.equal(F.gpContacto(1, 0.5), '', 'dos autos en carriles vecinos no se tocan de lado'); assert.equal(F.gpContacto(1, 0.4), 'lado', 'medio carril corrido sí'); assert.equal(F.GP_BASE, 1, 'sin batería el auto anda al 100 %');
   assert.equal(F.GP_TURBO, 0.1, 'el turbo: +10 %'); assert.equal(F.GP_TURBO_MS, 3000);
   assert.ok(F.gpMuro(0.1, 4, 16) < 0.15, 'roce suave a poca velocidad: pierde poco'); assert.equal(F.gpMuro(1.5, 16, 16), 0.35, 'de frente y a fondo: 35 %');
   assert.ok(F.gpMuro(0.6, 12, 16) > F.gpMuro(0.3, 12, 16), 'más ángulo, más pérdida');
-  assert.equal(F.gpContacto(0.5, 0.03), 'atras'); assert.equal(F.gpContacto(-0.5, 0.03), '', 'el de adelante no pega'); assert.equal(F.gpContacto(0.1, 0.05), 'lado'); assert.equal(F.gpContacto(0.3, 0.2), '', 'más de un ancho de lado: no se tocan'); assert.equal(F.gpContacto(0.8, 0), '');
+  assert.equal(F.gpContacto(0.5, 0.03), 'atras'); assert.equal(F.gpContacto(-0.5, 0.03), '', 'el de adelante no pega'); assert.equal(F.gpContacto(0.1, 0.3), 'lado'); assert.equal(F.gpContacto(0.3, 0.5), '', 'un carril de lado (más de un ancho): no se tocan'); assert.equal(F.gpContacto(3.4, 0), '', 'más de un largo (3,27 toques) adelante: no se tocan');
   assert.ok(F.GP_CHOQUE.pega > F.GP_CHOQUE.recibe, 'el que pega pierde más');
   // el celular del piloto: sin rebote (no hay S.rb = 0.6) y manda cuánto perdió (hl)
   const drv = ui.slice(ui.indexOf('const gpDriver'), ui.indexOf('const gpDriver') + 60000);
@@ -247,4 +248,23 @@ test('Momentos de luces de Kennedy (Code 4, 85d84df): gp_semaforo 5 s antes → 
     await carrera();
     assert.deepEqual(await gpNames(m1), want, 'en la carrera siguiente, otra vez una vez cada uno');
   } finally { await srv.stop(); }
+});
+
+test('Medidas: 4 carriles y el auto del ancho del carril en una sola constante (0,9 × carril) y GP_M se reemplaza por lo que diga public/gp-plano.json', () => {
+  const F = require('../../gp-fisica.js');
+  assert.equal(F.GP_AUTO.margen, 0.9); assert.deepEqual(F.gpAutoDe(8.675), { ancho: 7.81, largo: 13.64 }); assert.equal(F.GP_M.autoAncho, 7.81);
+  const m = F.gpMDe({ pista: { ancho: 30, carriles: 4, vuelta: 900 }, auto: { largo: 2.13, ancho: 1.22 }, ovalo: { metrosPorPixel: 0.25 } });
+  assert.deepEqual([m.pista, m.carril, m.vuelta, m.autoAncho, m.auto, m.unidad, m.toquesVuelta], [30, 7.5, 900, 6.75, 11.78, 0.25, 250], 'un auto de 1,22 m (plano v4) no calza con el carril: se usa 0,9 × carril');
+  const m5 = F.gpMDe({ pista: { ancho: 34.7, carriles: 4 }, auto: { largo: 13, ancho: 7.6 } });
+  assert.deepEqual([m5.autoAncho, m5.auto], [7.6, 13], 'el plano v5 manda el ancho y el largo del auto');
+  assert.deepEqual(F.gpMDe(null), F.GP_M_BASE, 'sin plano, las medidas por defecto');
+});
+
+test('GC y tele en la práctica y la vuelta lanzada: la fase y los tiempos de gp.tab, «en vuelta» chico; «Tu equipo: Verde»; sin el tap de la clasificación en el celular', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  assert.match(ui, /if \(gp && st\.gp && st\.gp\.fase && st\.gp\.fase !== 'carrera'\) return gpFaseTxt\(st\);/);
+  assert.match(ui, /const carLap = \(st, h\) => \{ if \(st\.gp && st\.gp\.fase && st\.gp\.fase !== 'carrera'\) return gpCardT\(st, h\);/);
+  assert.match(ui, /<small class="gpt-env">en vuelta/);
+  assert.match(ui, /<span>Tu equipo:<\/span> <span class="gp-tc"/);
+  assert.doesNotMatch(ui, /¡Toca, toca, toca!|cqTaps|CLAS_YA|pst\.clas/);
 });

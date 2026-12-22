@@ -157,9 +157,9 @@ test('Punto 5 y 10: la largada del Grand Prix es en dos filas tipo F1, con la po
     assert.deepEqual(gs.map((x) => x.fila), ['adentro', 'afuera', 'adentro', 'afuera', 'adentro'], 'dos filas, alternando; la pole por dentro');
     assert.ok(gs[0].lat < 0 && gs[1].lat > 0, 'adentro = lat negativo, afuera = positivo');
     for (let i = 1; i < gs.length; i++) assert.ok(gs[i - 1].adv > gs[i].adv, 'cada auto un poco más atrás que el anterior');
-    assert.equal(Math.round((gs[0].adv - gs[2].adv) * 100) / 100, 3.84, 'sin tap (22 dic, pista de 34,7 m y vuelta de 1.042 m): 16 m entre dos del mismo lado');
+    assert.equal(Math.round((gs[0].adv - gs[2].adv) * 100) / 100, 4.9, 'sin tap (22 dic, 4 carriles y el auto del ancho del carril): 1,5 largos entre dos del mismo lado');
     assert.ok(gs.every((x) => x.adv < 0), 'toda la grilla queda ANTES de la meta: los autos la cruzan al partir (Code 0, 20 dic)');
-    assert.equal(gs[0].adv, -0.33, 'la pole con la nariz en la línea'); assert.equal(Math.round((gs[0].adv - gs[1].adv) * 100) / 100, 1.92, '8 m entre un puesto y el siguiente');
+    assert.equal(gs[0].adv, -1.64, 'la pole con la nariz en la línea'); assert.equal(Math.round((gs[0].adv - gs[1].adv) * 100) / 100, 2.45, '0,75 largos entre un puesto y el siguiente');
     const st2 = await host('go', { forzar: 1 });
     const pole = st2.horses.find((h) => h.grid && h.grid.pos === 1);
     assert.equal(pole.adv, gs[0].adv, 'en la carrera parte con su ventaja de la grilla'); assert.equal(pole.lat, gs[0].lat, 'y en su fila');
@@ -210,9 +210,9 @@ test('Bloque C: la pista del Grand Prix es de noche, con 3 carriles (2 líneas a
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(ui, /noche: \{ nombre: 'Circuito nocturno'[^\n]*noche: true \}/, 'la pista de noche');
   assert.match(ui, /if \(st\.cfg && st\.cfg\.modo === 'gp'\) return 'noche';/, 'el Grand Prix corre siempre de noche');
-  assert.match(ui, /for \(let i = 1; i < 3; i\+\+\) \{ const inset = \(T \* i\) \/ 3;/, '2 líneas, a un tercio y dos tercios del ancho');
+  assert.match(ui, /for \(let i = 1; i < 4; i\+\+\) \{ const inset = \(T \* i\) \/ 4;/, '4 carriles (Cote, 22 dic): 3 líneas a un cuarto del ancho (antes 2 líneas, 3 espacios)');
   assert.match(ui, /const carShapeGP = /, 'el autito chocador');
-  assert.match(ui, /g\.gp \? \(\(g\.T \/ 3\) \* 0\.92/, 'grandes, del ancho de un tercio de la pista: caben 3 lado a lado');
+  assert.match(ui, /g\.gp \? \(\(g\.T \/ 4\) \* 0\.9 /, 'del ancho del carril: 0,9 × un cuarto de la pista (Cote, 22 dic)');
   assert.match(ui, /ctx\.setLineDash\(\[\]\); ctx\.lineWidth = Math\.max\(1, g\.lw \* 0\.025\)/, 'las 2 líneas finas y sin cortes (v8)');
   assert.doesNotMatch(ui.slice(ui.indexOf('const carShapeGP'), ui.indexOf('const carSprites')), /strokeStyle = '#fff'/, 'el autito sin contorno blanco');
   assert.match(ui, /const roundRect = /, 'la forma de la pista no cambia (el mismo rectángulo con bordes curvados)');
@@ -290,7 +290,8 @@ test('Flujo de Cote: pantalla del piloto en la clasificación, «Largas N.º» y
   assert.match(ui, /const text = soloNombre\(h\.name\)/, 'las etiquetas de los autos en la pista');
   assert.match(ui, /<b data-fit>\$\{esc\(h\.name\)\}<\/b>/, 'las tarjetas del GC: nombre y apellido (Cote, 20 dic)');
   assert.match(ui, /🏁 Largas \$\{lp\}\.º\$\{t \? `<small>Tu vuelta: \$\{gpMs\(t\)\}<\/small>` : ''\}<\/div>/, '«Largas N.º» y su vuelta lanzada al terminar la clasificación (sin «Así quedaste»)'); assert.doesNotMatch(ui, /Así quedaste en la clasificación/);
-  assert.match(ui, /CLASIFICACIÓN<b data-cd>/); assert.match(ui, /st\.clas && !st\.clas\.done && rider \? body :/, 'en la clasificación, nada más que el botón');
+  // sin tap (22 dic): ya no existe la pantalla del botón de la clasificación (la reemplaza la vuelta lanzada: carrera-gpsintap.test.js)
+  assert.doesNotMatch(ui, /CLASIFICACIÓN<b data-cd>/);
   assert.match(ui, /<li class="\$\{l\.out === o\.horse \? 'gp-fuera' : ''\}"/, 'el 5.º, eliminado: la fila tachada y de otro color (Cote, 21 dic: sin escribir «eliminado»)'); assert.doesNotMatch(ui, /' · eliminado'/);
   // los nombres completos siguen en el panel (la lista de pilotos) y en las tablas de posiciones
   assert.match(ui, /<b>\$\{esc\(h\.hname\)\}<\/b><span>\$\{esc\(h\.name\)\}/);
@@ -409,7 +410,7 @@ test('A bordo, dentro del video del piloto (consejo, 21 dic)', () => {
   assert.match(ui, /'SALIDA EN FALSO · 1 s'/); assert.match(ui, /'Espera el ¡YA!'/); assert.doesNotMatch(ui, /'acuéstalo'/);
   assert.match(ui, /S\.luces = gpLucesN\(ms3\);/, 'las luces: la misma cuenta que la tele y el GC (consejo, 21 dic)');
   assert.match(g3, /setLuces\(S\.luces\)/); assert.match(g3, /if \(!S\.sinLados\)/);
-  assert.match(ui, /if \(on1 && !\(st\.clas && !st\.clas\.done\)\) gp3dLoad\(\);/, 'la vista 3D se precarga');
+  assert.match(ui, /if \(on1\) gp3dLoad\(\);/, 'la vista 3D se precarga');
   assert.match(ui, /'¡CAMPEÓN!' : '¡GANASTE!'/); assert.match(ui, /'Ya puedes salir de la pantalla completa'/); assert.match(ui, /'¡Gracias por correr!'/);
   assert.match(ui, /gpWheelOn\(true\); gpVidPrep\(\); return false;/, 'el video parte en el primer toque');
   assert.match(ui, /if \(gpTilt\.cal\) sub = 'Quédate quieto';/);

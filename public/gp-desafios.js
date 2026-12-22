@@ -29,7 +29,7 @@
   var texto = function (x, t, px, py, size, col, w) { x.font = (w || 900) + ' ' + Math.round(size) + 'px Manrope, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = Math.max(3, size / 6); x.strokeStyle = 'rgba(0,0,0,.6)'; x.strokeText(t, px, py); x.fillStyle = col || '#fff'; x.fillText(t, px, py); };
   var COMO = {
     semaforo: 'Toca apenas se apaguen las 5 luces', rueda: 'Toca las 4 tuercas en orden', curva: 'Sigue la curva con el dedo',
-    marcha: 'Toca cuando la aguja esté en verde', conos: 'Toca el lado libre para esquivar', bandera: 'Atrapa la bandera a cuadros', caravana: 'Arrastra tu auto detrás del conejo',
+    marcha: 'Toca cuando la aguja esté en verde', conos: 'Toca el lado libre para esquivar', bandera: 'Tócala antes de que se escape', caravana: 'Arrastra tu auto detrás del conejo',
   };
 
   // ---------- Los juegos ----------

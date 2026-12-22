@@ -86,7 +86,7 @@ test('la vista a bordo: los 5 carriles de la pantalla grande, cada auto en su ca
   const GP_LANE = Number(/const GP_LANE = ([\d.]+)/.exec(src)[1]);
   const laneLat = (h) => (-0.8 + 0.4 * (h % 5)) / GP_LANE;
   assert.ok(laneLat(0) > -1.1 && laneLat(4) < 1, 'los carriles de las orillas quedan dentro de la pista');
-  assert.match(ui, /for \(let l = 1; l < 5; l\+\+\) band\(a, b, -1 \+ 0\.4 \* l/); // las 4 líneas de los 5 carriles
+  assert.match(ui, /for \(let l = 1; l < 4; l\+\+\) band\(a, b, -1 \+ 0\.5 \* l/); // las 3 líneas de los 4 carriles (Cote, 22 dic; antes 5)
   assert.match(ui, /const P = PISTAS\[pk \|\| pistaOf\(pst\)\] \|\| PISTAS\.base;/); // los colores de la pista de esta carrera
   // sin 3D, el borde del autito chocador (no las ruedas ni la nariz de un fórmula; Cote, 20 dic: «no es un autochocador»)
   assert.match(ui, /el borde del autito chocador, no un fórmula/); assert.doesNotMatch(ui, /wheel\(-1\); wheel\(1\);/);

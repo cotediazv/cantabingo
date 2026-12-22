@@ -24,7 +24,10 @@ const PRACT_BAT_MAX = 50; // lo cargado en la práctica pasa a la carrera hasta 
 const MEJORES = 8; // el puntaje personal: la suma de sus 8 mejores
 
 // Baraja de los 6 sin repetir hasta que salgan todos
+// Solo para las pruebas: CARRERA_DES_ORDEN=rueda,bandera fija el orden de los desafíos (en el show va barajado)
+const DES_ORDEN = String(process.env.CARRERA_DES_ORDEN || '').split(',').filter((t) => DES_TIPOS.indexOf(t) >= 0);
 const baraja = (deck, rnd = Math.random) => {
+  if (!deck.length && DES_ORDEN.length) deck.push(...DES_ORDEN);
   if (!deck.length) { const a = DES_TIPOS.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } deck.push(...a); }
   return deck.shift();
 };
@@ -63,19 +66,20 @@ const clasOrden = (cars) => cars.slice().sort((a, b) => {
   return (b.d - a.d) || (a.horse - b.horse);
 }).map((x) => x.horse);
 const clasTope = (best) => Math.max(CLAS_TOPE_MIN, best ? 2 * best : 0);
-// La parrilla de 2 filas, como la Fórmula 1, a la escala de la pista de 34,7 m (Cote, 22 dic; gp-fisica.js GP_M): la pole
-// adentro (lat −0,4, un carril de 6,9 m) con la nariz en la línea; 8 m (≈ 1,92 toques) entre un puesto y el siguiente y
-// 16 m entre dos del mismo lado
-const { GP_M_TOQUE, GP_LARGO } = require('./gp-fisica.js');
-const PARR_FILA = 0.4; const PARR_POLE = -Math.round((GP_LARGO / 2) * 100) / 100; const PARR_PASO = Math.round((8 / GP_M_TOQUE) * 100) / 100;
-const parrilla = (order) => order.map((h, i) => ({ horse: h, pos: i + 1, adv: Math.round((PARR_POLE - PARR_PASO * i) * 100) / 100, lat: i % 2 ? PARR_FILA : -PARR_FILA }));
+// La parrilla de 2 filas, como la Fórmula 1, en los carriles (Cote, 22 dic: 4 carriles; «se adelanta por carriles»): la pole
+// en el carril 2 (el de adentro de los dos del medio) con la nariz en la línea; el 2.º en el carril 3, y así alternado. Entre
+// un puesto y el siguiente, 0,75 largos de auto (dos del mismo lado quedan a 1,5 largos: no se tocan)
+const { GP_LARGO, gpCarrilLat } = require('./gp-fisica.js');
+const PARR_CARRILES = [1, 2]; // los carriles de las 2 filas (0 = el de adentro)
+const PARR_POLE = -Math.round((GP_LARGO / 2) * 100) / 100; const PARR_PASO = Math.round(GP_LARGO * 0.75 * 100) / 100;
+const parrilla = (order) => order.map((h, i) => ({ horse: h, pos: i + 1, adv: Math.round((PARR_POLE - PARR_PASO * i) * 100) / 100, lat: gpCarrilLat(PARR_CARRILES[i % 2]) }));
 // La vuelta lanzada: largan parados a la salida de la curva 4, un cuarto de vuelta antes de la meta, cada uno en su carril
-const clasSalida = (lap, horse) => ({ adv: -Math.round(lap / 4 * 100) / 100, lat: Math.round(((-0.8 + 0.4 * (horse % 5)) / 0.82) * 100) / 100 });
+const clasSalida = (lap, horse) => ({ adv: -Math.round(lap / 4 * 100) / 100, lat: gpCarrilLat(horse) }); // cada uno en su carril (4 carriles; el 5.º comparte, son fantasmas)
 // El gesto del turbo: los dos pulgares a la vez (menos de 0,2 s de diferencia) y apretados 0,15 s
 const gestoOk = (dt, hold) => Number.isFinite(Number(dt)) && Number.isFinite(Number(hold)) && Math.abs(Number(dt)) <= 200 && Number(hold) >= 150;
 
 module.exports = {
   PRACT_MS, PRUEBA_MS, CLAS_TOPE_MIN, CLAS_MAX, PARRILLA_MS, CORTE_MS, CORTE_PEN, CORTE_LAT, CORTE_K, LAZOS,
   DES_TIPOS, DES_NOMBRE, DES_AVISO, DES_JUEGO, DES_VENTANA, DES_ANTES, DES_CICLO_MS, DES_PCT, CAR_PRACT, CAR_CARRERA, CAR_VALE, PRACT_BAT_MAX, MEJORES,
-  baraja, mitadMejor, cargaDe, sumaMejores, ptsOk, cruce, lazos, clasOrden, clasTope, parrilla, clasSalida, gestoOk, PARR_FILA, PARR_POLE, PARR_PASO,
+  baraja, mitadMejor, cargaDe, sumaMejores, ptsOk, cruce, lazos, clasOrden, clasTope, parrilla, clasSalida, gestoOk, PARR_CARRILES, PARR_POLE, PARR_PASO,
 };
