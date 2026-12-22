@@ -47,46 +47,74 @@ function fakeWorld({ search = '', w = 1280, h = 720, mudo = false } = {}) {
     createBufferSource: () => node('src'), createBuffer: (c, n) => ({ getChannelData: () => new Float32Array(n) }),
   };
   const timers = [];
+  const evs = {};
+  const clk = { t: Date.now() };
   const win = {
+    addEventListener(ev, f) { (evs[ev] = evs[ev] || []).push(f); }, fire(ev, detail) { (evs[ev] || []).forEach((f) => f({ detail })); },
     innerWidth: w, innerHeight: h, localStorage: { d: mudo ? { 'gps-mudo': '1' } : {}, getItem(k) { return this.d[k] || null; }, setItem(k, v) { this.d[k] = String(v); } },
   };
   const doc = { addEventListener(ev, f) { (listeners[ev] = listeners[ev] || []).push(f); }, createElement: () => ({ setAttribute() {}, addEventListener() {}, classList: { toggle() {} }, isConnected: true }), body: { appendChild() {} } };
   const sfx = { ready: () => true, unlock: () => ctx };
   const fetchFn = () => Promise.resolve({ json: () => Promise.resolve({ on: true, vol: 80, prueba: 0 }) });
-  const fn = new Function('window', 'document', 'location', 'sfx', 'fetch', 'setInterval', 'setTimeout', `${SRC}; return window.GPSonido;`);
-  const G = fn(win, doc, { search }, sfx, fetchFn, (f) => { timers.push(f); return timers.length; }, (f, ms) => 0);
-  return { G, ctx, made, timers, listeners };
+  const fn = new Function('window', 'document', 'location', 'sfx', 'fetch', 'setInterval', 'setTimeout', 'Date', `${SRC}; return window.GPSonido;`);
+  const G = fn(win, doc, { search }, sfx, fetchFn, (f) => { timers.push(f); return timers.length; }, (f, ms) => 0, { now: () => clk.t });
+  /* avanza el reloj de mentira corriendo el bucle de 100 ms */
+  const tick = (ms) => { const end = clk.t + ms; while (clk.t < end) { clk.t = Math.min(end, clk.t + 100); timers.forEach((f) => f()); } };
+  return { G, ctx, made, timers, listeners, clk, tick, win };
 }
 const horses = (list) => list.map(([horse, d, v, lat, batOn]) => ({ horse, d, v, lat, batOn, color: '#e5413a' }));
 const stOf = (now, start, hs, extra = {}) => ({ cfg: { modo: 'gp', vueltas: 3, gpVmax: 16 }, meta: 300, gen: 1, race: 1, phase: 'race', now, run: { start, fin: 0, roces: [] }, horses: horses(hs), ...extra });
 
-test('Tele: semáforo (5 pitidos y la salida), motores, turbo, choque, adelantamiento, última vuelta, bandera y festejo', () => {
-  const { G, timers } = fakeWorld();
-  const t0 = Date.now();
-  G.estado(stOf(t0, t0 + 5000, [[0, 0, 0, -0.4], [1, 0, 0, 0.4]]), 'tele');
-  let info = G.info();
-  assert.equal(info.papel, 'tele');
-  assert.equal(info.log.filter((x) => x.k === 'pitido').length, 5, '5 pitidos');
-  assert.equal(info.log.filter((x) => x.k === 'salida').length, 1, 'y la salida');
-  // corriendo: el 1 va adelante; luego el 0 lo pasa con turbo; el 1 se estrella contra el muro
-  G.estado(stOf(t0 + 6000, t0, [[0, 40, 12, -0.4], [1, 45, 12, 0.4]]), 'tele');
-  G.estado(stOf(t0 + 6250, t0, [[0, 48, 13, -0.4, true], [1, 46, 12, 0.95]]), 'tele');
-  G.estado(stOf(t0 + 6500, t0, [[0, 52, 13, -0.4, true], [1, 47, 4, 0.99]]), 'tele');
-  timers.forEach((f) => f()); // el bucle de los motores
-  info = G.info();
-  const ks = info.log.map((x) => x.k);
-  for (const k of ['turbo', 'adelanta', 'muro']) assert.ok(ks.includes(k), `${k}: ${ks}`);
-  assert.equal(info.motores, 2, 'un motor por auto'); assert.ok(info.motorVol.every((v) => v > 0), 'los motores suenan');
+test('Tele: semáforo como la cuenta de la pantalla (3 pitidos y la salida, a hora fija), motores (solo 3), líder, podio, choque, última vuelta, bandera y festejo', () => {
+  const { G, clk, tick, win } = fakeWorld();
+  const t0 = clk.t; const start = t0 + 3600;
+  const st = (hs, extra = {}) => stOf(clk.t, start, hs, extra);
+  const H = (d, v) => [[0, d[0], v, -0.4], [1, d[1], v, 0.4], [2, d[2], v, 0], [3, d[3], v, 0.2]];
+  G.estado(st(H([0, 0, 0, 0], 0)), 'tele');
+  tick(50);
+  const at = (k) => G.info().log.filter((x) => x.k === k).map((x) => x.t - t0);
+  assert.deepEqual(at('pitido'), [50], 'el 3, cuando aparece la cuenta');
+  tick(1500); G.estado(st(H([0, 0, 0, 0], 0)), 'tele'); tick(2200);
+  const p = at('pitido'); const ya = at('salida');
+  assert.equal(p.length, 3, `3 pitidos: ${p}`); assert.equal(ya.length, 1, 'y la salida');
+  assert.ok(Math.abs(p[1] - (start - 2000 - t0)) <= 100 && Math.abs(p[2] - (start - 1000 - t0)) <= 100, `el 2 y el 1 a la hora de la pantalla: ${p}`);
+  assert.ok(Math.abs(ya[0] - (start - t0)) <= 100, `¡YA! en la largada: ${ya}`);
+  tick(2500);
+  G.estado(st(H([50, 48, 46, 44], 12)), 'tele'); tick(250);
+  G.estado(st(H([52, 53, 48, 46], 12)), 'tele'); tick(250);
+  assert.ok(at('lider').length === 1, 'cambio de líder');
+  G.estado(st(H([55, 56, 49, 50], 12)), 'tele'); tick(250);
+  assert.equal(at('adelanta').length, 1, 'el 3 entra al podio');
+  G.estado(st(H([58, 59, 51, 52], 12)), 'tele'); tick(250);
+  assert.equal(at('adelanta').length, 1, 'sin cambios, nada');
+  win.fire('krb-carrera', { k: 'r', h: [[0, 60, 12, 1, 0, 0, 0, '', 0.9, 0, 0, 0, 0]] }); win.fire('krb-carrera', { k: 'r', h: [[0, 61, 5, 1, 0, 0, 0, '', 0.9, 0, 0, 0, 1]] });
+  assert.equal(at('muro').length, 1, 'choque: sube el contador del servidor');
+  G.estado(st([[0, 61, 13, -0.4, true], [1, 62, 12, 0.4], [2, 52, 12, 0], [3, 53, 12, 0.2]]), 'tele'); tick(250);
+  assert.equal(at('turbo').length, 1, 'turbo');
+  const info = G.info();
+  assert.equal(info.motores, 4, 'un motor por auto'); assert.equal(info.motorVol.filter((v) => v > 0).length, 3, 'suenan solo los 3 primeros');
   assert.ok(info.master > 0 && info.salida > 0, 'la salida tiene volumen'); assert.ok(info.nodos > 30);
-  G.estado(stOf(t0 + 7000, t0, [[0, 210, 13, -0.4], [1, 200, 12, 0.4]]), 'tele');
-  assert.ok(G.info().log.some((x) => x.k === 'ultima'), 'última vuelta');
-  G.estado(stOf(t0 + 9000, t0, [[0, 300, 13, -0.4], [1, 290, 12, 0.4]]), 'tele');
-  assert.ok(G.info().log.some((x) => x.k === 'bandera'), 'bandera a cuadros');
-  G.estado(stOf(t0 + 9500, t0, [[0, 300, 0, 0], [1, 300, 0, 0]], { phase: 'result', last: { race: 1, order: [{ horse: 0 }] } }), 'tele');
-  assert.ok(G.info().log.some((x) => x.k === 'festejo'), 'festejo del ganador');
+  G.estado(st(H([210, 200, 190, 180], 13)), 'tele'); tick(250);
+  assert.equal(at('ultima').length, 1, 'última vuelta');
+  assert.equal(G.info().motorBus, 0.9);
+  G.estado(st(H([300, 290, 280, 270], 13)), 'tele'); tick(250);
+  assert.equal(at('bandera').length, 1, 'bandera a cuadros'); assert.ok(G.info().motorBus < 0.5, 'los motores bajan al cruzar el primero');
+  G.estado(st(H([300, 300, 300, 300], 0), { phase: 'result', last: { race: 1, order: [{ horse: 1 }] } }), 'tele'); tick(250);
+  assert.equal(at('festejo').length, 1, 'festejo del ganador');
   assert.deepEqual(G.info().errores, []);
-  assert.equal(G.manda({ cfg: { modo: 'gp' } }), true, 'en el Grand Prix el sonido antiguo calla');
+  assert.equal(G.manda({ cfg: { modo: 'gp' } }), true, 'en el Grand Prix calla lo que este reemplaza');
   assert.equal(G.manda({ cfg: { modo: 'tap' } }), false, 'el modo clásico sigue con el suyo');
+});
+
+test('El sonido aprobado sigue en el Grand Prix: crSound solo calla la cuenta, los motores, el turbo, los adelantamientos, los roces y el festejo', () => {
+  const ui = fs.readFileSync(path.join(PUB, 'carrera-ui.js'), 'utf8');
+  const cr = ui.slice(ui.indexOf('const crSound = '), ui.indexOf('const elimShow = '));
+  assert.ok(!/GPSonido\.manda\(st\)\) return/.test(cr), 'crSound no se apaga entero');
+  for (const g of ['if (!gpm) champion()', 'if (!gpm) celebrate()', 'const engOn = (racing || tbOn) && !gpm', 'racing && !gpm) {', "ord !== lastOrder && !gpm) whoosh", 'racing && !gpm && st.run.roces']) assert.ok(cr.includes(g), g);
+  for (const k of ['stinger();', 'squeal(t + 0.25', 'squeal(t, 0.9', 'roar = noise(', 'rollAt = t + gap']) assert.ok(cr.includes(k), `sigue: ${k}`);
+  assert.match(ui, /const gsnd = \/\[\?&\]sonido=1/, 'el GC con ?sonido=1 también lleva el sonido aprobado');
+  const car = fs.readFileSync(path.join(__dirname, '..', '..', 'carrera.js'), 'utf8');
+  assert.match(car, /\.dk \|\| 0\) \* 100\) \/ 100, \(\(run\.gp \|\| \{\}\)\[r\.token\] \|\| \{\}\)\.hit \|\| 0\]/, 'la lectura de 4 por segundo trae los choques contra el muro');
 });
 
 test('Nunca más de 12 sonidos a la vez, y el mismo sonido no se repite encima', () => {
@@ -100,7 +128,7 @@ test('Nunca más de 12 sonidos a la vez, y el mismo sonido no se repite encima',
 test('GC: sin ?sonido=1 calla (no suena doble); con ?sonido=1 suena la mezcla', () => {
   let w = fakeWorld(); w.G.estado(stOf(Date.now(), Date.now() + 4000, [[0, 0, 0, 0]]), 'gc');
   assert.equal(w.G.info().papel, '', 'sin el parámetro, el GC no suena'); assert.equal(w.G.manda({ cfg: { modo: 'gp' } }), false);
-  w = fakeWorld({ search: '?sonido=1' }); w.G.estado(stOf(Date.now(), Date.now() + 4000, [[0, 0, 0, 0]]), 'gc');
+  w = fakeWorld({ search: '?sonido=1' }); w.G.estado(stOf(w.clk.t, w.clk.t + 4000, [[0, 0, 0, 0]]), 'gc'); w.tick(100);
   assert.equal(w.G.info().papel, 'gc'); assert.ok(w.G.info().log.some((x) => x.k === 'pitido'));
   w = fakeWorld({ search: '?mudo=1' }); w.G.estado(stOf(Date.now(), Date.now() + 4000, [[0, 0, 0, 0]]), 'tele');
   assert.equal(w.G.info().papel, '', 'el tablero ?mudo=1 no suena');
@@ -114,7 +142,7 @@ test('Piloto: su motor, su choque y su turbo; el botón lo silencia. Público: s
   G.piloto(S, pst, 0);
   G.piloto({ ...S, d: 40, wall: t0 + 10, batOn: 2 }, { ...pst, now: t0 + 100 }, 0);
   const info = G.info(); const ks = info.log.map((x) => x.k);
-  assert.equal(info.papel, 'piloto'); assert.ok(ks.includes('muro') && ks.includes('turbo') && ks.includes('adelanta'), String(ks));
+  assert.equal(info.papel, 'piloto'); assert.ok(ks.includes('muro') && ks.includes('turbo') && ks.includes('lider'), String(ks));
   assert.ok(info.motorVol[0] > 0, 'su motor suena'); assert.ok(info.salida > 0);
   assert.equal(G.mudo(), false);
   const muted = fakeWorld({ mudo: true }); muted.G.piloto(S, pst, 0);

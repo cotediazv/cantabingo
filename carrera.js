@@ -774,7 +774,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     if (s.phase === 'race' && s.run && !s.run.done) {
       const run = s.run;
       return { k: 'r', rev: s.rev, gen: s.gen, race: s.race, now, sa: run.say ? run.say.at : 0, last: lastOf(s, now),
-        h: alive(s).map((r) => [r.horse, r1(distOf(s, r, now)), r2(velOf(s, r, now)), r1(rateOf((run.rr || {})[r.token] || run.rw[r.token], now, AVG_MS, startOf(run, r.horse))), Math.round(barraOf(s, r.horse, now)), (run.starN || {})[r.horse] || 0, starOn(run, r.horse, now) ? 1 : 0, starBy(run, r.horse, now)].concat(cfgOf(s).modo === 'gp' ? [latOf(run, r), Math.round(batOf(s, r.horse, now).c * 100), batOn(run, r.horse, now) ? 1 : 0, Math.round((((run.gp || {})[r.token] || {}).dk || 0) * 100) / 100] : [])) }; // Grand Prix: de lado, batería, al 100 % y aspirado
+        h: alive(s).map((r) => [r.horse, r1(distOf(s, r, now)), r2(velOf(s, r, now)), r1(rateOf((run.rr || {})[r.token] || run.rw[r.token], now, AVG_MS, startOf(run, r.horse))), Math.round(barraOf(s, r.horse, now)), (run.starN || {})[r.horse] || 0, starOn(run, r.horse, now) ? 1 : 0, starBy(run, r.horse, now)].concat(cfgOf(s).modo === 'gp' ? [latOf(run, r), Math.round(batOf(s, r.horse, now).c * 100), batOn(run, r.horse, now) ? 1 : 0, Math.round((((run.gp || {})[r.token] || {}).dk || 0) * 100) / 100, ((run.gp || {})[r.token] || {}).hit || 0] : [])) }; // Grand Prix: de lado, batería, al 100 %, aspirado y cuántas veces chocó contra el muro (el sonido del choque en la tele, frente D)
     }
     const tb = s.tb;
     if (revealOf(s) === 'tb' && tb && !tb.wait && !tb.winner) {

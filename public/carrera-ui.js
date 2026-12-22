@@ -1779,8 +1779,8 @@
     let musPause = 0; // tras la fanfarria, la música espera un poco
     let wakeAt = 0; let tbOrd = ''; let tbWhoosh = 0;
     const loop = () => {
-      if (window.GPSonido && GPSonido.manda(st)) return; /* GPSonido (frente D): en el Grand Prix suena public/gp-sonido.js */
       if (!st || !get()) return;
+      const gpm = !!(window.GPSonido && GPSonido.manda(st)); const bv = gpm ? 1.5 * GPSonido.volumen() : 1.5; if (bus.gv !== bv) { bus.gv = bv; setVol(bus, bv, 0.1); } /* GPSonido (frente D): en el Grand Prix la cuenta, los motores, el turbo, los adelantamientos, los roces y el festejo suenan en gp-sonido.js; lo demás sigue, con el volumen del panel */
       // Si el navegador dejó el sonido en pausa (la tele se apagó o cambió la salida de audio, otra pestaña, el sistema),
       // se vuelve a encender solo; antes quedaba mudo hasta que alguien tocara la pantalla (Cote, 14 dic: «el sonido
       // funciona cuando quiere»)
@@ -1794,7 +1794,7 @@
       const tbRun = tbMode(st) && !st.tb.winner;
       // Ganador: fanfarria, aplausos y gritos, una vez por carrera (y por el desempate y el ganador del público)
       const wk = st.phase === 'result' && st.last ? `r${st.gen}:${st.last.race}` : st.phase !== 'done' ? '' : st.reveal === 'tb' ? (st.tb && st.tb.winner ? `t${st.gen}` : '') : `${st.reveal}${st.gen}`;
-      if (winKey === null) winKey = wk; else if (wk && wk !== winKey) { winKey = wk; if (/^podio/.test(wk)) { champion(); musPause = t + 12; } else { celebrate(); musPause = t + 7; } } else if (!wk) winKey = '';
+      if (winKey === null) winKey = wk; else if (wk && wk !== winKey) { winKey = wk; if (/^podio/.test(wk)) { if (!gpm) champion(); musPause = t + 12; } else { if (!gpm) celebrate(); musPause = t + 7; } } else if (!wk) winKey = '';
       const sk = st.phase === 'bets' ? `b${st.gen}:${st.race}` : st.phase === 'lobby' ? `l${st.gen}:${st.horses.length}` : tbMode(st) && st.tb.wait ? `w${st.gen}` : '';
       if (stageKey === null) stageKey = sk; else if (sk && sk !== stageKey) { stageKey = sk; stinger(); } else if (!sk) stageKey = '';
       // La final: redoble durante la cuenta 3-2-1 (cada vez más rápido) y un golpe con platillo al largar
@@ -1823,7 +1823,7 @@
       if (mv > 0) { if (nextAt < t) nextAt = t + 0.05; schedule(); } else nextAt = 0;
       // Motores, curvas y frenadas (también en la final del público, que antes corría en silencio: Cote, 14 dic)
       const tbOn = tbMode(st) && !st.tb.wait && !st.tb.winner && now >= (st.tb.start || 0);
-      const engOn = racing || tbOn;
+      const engOn = (racing || tbOn) && !gpm;
       if (eng.lv !== engOn) { eng.lv = engOn; setVol(eng, engOn ? 1 : 0, engOn ? 0.2 : 0.6); }
       const drive = (c, v, turbo, brake, vol) => {
         // las revoluciones suben mientras acelera y caen al cambiar de marcha (cada 2,5 s más o menos)
@@ -1854,16 +1854,16 @@
         drive(c, v, h.turbo, brake, ENG_VOL[rk.indexOf(h.horse)] || 0); // solo cambia lo que cambió (antes se reprogramaba todo cada 0,1 s aunque el auto fuera igual)
         // Turbo: un silbido que sube
         const tk = `${st.race}:${h.turbos}`;
-        if (h.turbos && turboSeen[h.horse] !== tk) { if (turboSeen[h.horse] != null && racing) { const fl = noise(t, 1.2, 0.35, 600, bus, 2); fl.f.frequency.exponentialRampToValueAtTime(5000, t + 1.1); } turboSeen[h.horse] = tk; }
+        if (h.turbos && turboSeen[h.horse] !== tk) { if (turboSeen[h.horse] != null && racing && !gpm) { const fl = noise(t, 1.2, 0.35, 600, bus, 2); fl.f.frequency.exponentialRampToValueAtTime(5000, t + 1.1); } turboSeen[h.horse] = tk; }
         if (!h.turbos) turboSeen[h.horse] = `${st.race}:0`;
         // La estrella del público: ¡trin! (dos campanitas)
         const sk = `${st.race}:${h.stars || 0}`; if (starSeen[h.horse] !== sk) { if (starSeen[h.horse] != null && racing && h.stars) trin(ctx, bus, t); starSeen[h.horse] = sk; }
       }
       // Adelantamiento: cuando cambia el orden, el soplido de un auto que pasa
       const ord = racing ? st.horses.filter((h) => !h.out).slice().sort((a, b) => (b.d || 0) - (a.d || 0)).map((h) => h.horse).join() : '';
-      if (ord && lastOrder && ord !== lastOrder) whoosh(t); lastOrder = ord;
+      if (ord && lastOrder && ord !== lastOrder && !gpm) whoosh(t); lastOrder = ord;
       // Roce: chirrido de neumáticos y golpe metálico
-      for (const rc of (racing && st.run.roces) || []) if (rc.at > roceSeen) {
+      for (const rc of (racing && !gpm && st.run.roces) || []) if (rc.at > roceSeen) {
         roceSeen = rc.at;
         noise(t, 0.5, 0.3, 2600, bus, 6); noise(t + 0.05, 0.35, 0.2, 3400, bus, 8);
         const o = ctx.createOscillator(); const g = ctx.createGain(); o.type = 'square'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.12);
@@ -2124,6 +2124,7 @@
     app.innerHTML = '<div id="crg"><div class="cr-in"></div><div class="crg-low" data-cgl></div><div class="cr-count" data-count></div></div>';
     const box = $('#crg'); const inf = box.querySelector('.cr-in');
     const hip = hippodrome(box, 'gc', (g) => { setInfield(inf, g); keepQR(box, g); });
+    const gsnd = /[?&]sonido=1\b/.test(location.search) ? crSound(() => box._crCars) : null; /* GPSonido (frente D): el GC de OBS con ?sonido=1 lleva también el sonido aprobado (final, frenadas, etapas) */
     const qrT = setInterval(() => keepQR(box, hip.geo()), 700);
     let shell = ''; let st0 = null; let cardKey = ''; const card = box.querySelector('[data-cgl]');
     // Los letreros no tapan las caras (Cote, 14 dic): el podio de cada carrera, el eliminado, el podio final y los ganadores
@@ -2159,6 +2160,7 @@
     };
     const paint = (st) => {
       if (window.GPSonido) GPSonido.estado(st, 'gc'); /* GPSonido (frente D): solo con ?sonido=1 (OBS) */
+      if (gsnd) gsnd.set(st); /* GPSonido (frente D): el sonido aprobado, solo con ?sonido=1 */
       st0 = st; hip.set(st);
       box.className = `th-${st.venue} on ph-${st.phase}${cardKey ? ' card-on' : ''}${gpNoPista(st) ? ' cr-nopista' : ''}${st.cfg && st.cfg.modo === 'gp' ? ' gpm' : ''}`; // Grand Prix: entre carreras la pista sale y queda el GC (decisión 8 de Cote)
       const rk = ranks(st);
@@ -2193,7 +2195,7 @@
     const cardT = setInterval(() => { if (st0) { paintCard(st0); box.classList.toggle('card-on', !!cardKey); } }, 500);
     const stop = follow((st) => { paint(st); paintCard(st); box.classList.toggle('card-on', !!cardKey); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitAll(card)).catch(() => {});
-    return () => { stop(); stopCount(); clearInterval(cardT); fx.stop(); hip.stop(); clearInterval(qrT); document.body.classList.remove('obs', 'gc-screen', 'cr-on', 'cr-tw', 'cr-tw2'); };
+    return () => { if (gsnd) gsnd.stop(); stop(); stopCount(); clearInterval(cardT); fx.stop(); hip.stop(); clearInterval(qrT); document.body.classList.remove('obs', 'gc-screen', 'cr-on', 'cr-tw', 'cr-tw2'); };
   };
 
   // ---------- Panel del animador ----------
