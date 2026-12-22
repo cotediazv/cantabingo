@@ -20,6 +20,15 @@ Lo aplica Code 1 en la rama `claude/cartelera-enero-2027`. Las carpetas de aquí
 - `krbstage-web/index.html` viene de mi rama, no de esta carpeta: arregla la hora y la fecha de la escena fija de OBS con los GC de enero (commit indicado en el mensaje).
 - `public/gc-vivo/foto/2027-01-15_frida_doble-de-celia-cruz.png`: recorte limpio de Nurys, sin el letrero de neón. Reemplaza al actual.
 
+## Segunda entrega (22 dic, EN REVISIÓN del consejo: no copiar hasta que Code 2 avise con el commit aprobado)
+
+- Viernes de Kennedy con «ESPECIAL …» (pedido de Cote por Code 0): los 4 GC `2701-k08/k15/k22/k29-karaoke-night-show-*` ahora dicen «ESPECIAL BALADA ITALIANA», «ESPECIAL SALSA», «ESPECIAL 90s» y «ESPECIAL 70s & ONDA DISCO». Reemplazan a los de la primera entrega. `meni.html` dice «Karaoke Night Show · Especial …».
+- Historia de Salsa con «ESPECIAL SALSA» (reemplaza).
+- Tributos de los sábados de Kennedy: 5 GC nuevos `2701-k02-tributo-a-aerosmith`, `k09-tributo-a-julieta-venegas`, `k16-tributo-a-creedence`, `k23-tributo-a-cranberries` y `k30-tributo-a-gipsy-kings` (nombre en amarillo, «TRIBUTO A … POR <intérprete>»), y sus 5 historias (reemplazan; tabla con «Tributo 21:00», sin Fiesta).
+- `public/gc-vivo/foto/2027-01-22_frida_doble-de-thalia.png` y `public/gc-vivo/circ/2027-01-22_frida_doble-de-thalia.png`: Thalía original (pedido de Code 1).
+
+Sobran además: los GC de Piano Man de los viernes de Kennedy en `krbstage-web/flyers/gc/g/` y `t/` (ya no hay piano), y los GC de tributo anteriores que no tengan el nombre `2701-kNN-tributo-a-*`.
+
 ## Sobran (borrar en la rama de Code 1)
 
 GC de `krbstage-web/flyers/gc/g/*.gif` y `t/*.png`:
