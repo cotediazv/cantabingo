@@ -277,6 +277,7 @@ function draw(s, value) {
     value = left[crypto.randomInt(left.length)];
   } else if (!(value >= 1 && value <= p.values) || s.drawn.includes(value)) return false;
   s.drawn.push(value);
+  s.movAt = +ahora(); // último movimiento del bingo (cierre por hora: un rosko solo retiene si jugó después; consejo ronda 10)
   require('./momentos.js').emit('bingo_numero');
   if (db.stage === 'qr') setStage('bingo');
   s.bigQr = false; // al salir el primer número se retira el QR grande de la pantalla
@@ -327,6 +328,13 @@ setInterval(() => {
 const app = express();
 app.set('trust proxy', 1); // detrás del proxy del hosting, para ver la IP real
 app.use(express.json({ limit: '1mb' }));
+// Último movimiento de El último en pie, el Grand Prix y ¿Quién quiere ser ganador? (su inicio o su última acción del
+// animador, aceptada): para el cierre por hora, un rosko solo retiene la sala si jugó después (operación, consejo ronda 10)
+app.use((req, res, next) => {
+  const m = req.method === 'POST' && /^\/api\/(enpie|carrera|desafio)\/host$/.exec(req.path);
+  if (m) res.on('finish', () => { if (res.statusCode < 400) { db.movJuegos = db.movJuegos || {}; db.movJuegos[m[1]] = +ahora(); } });
+  next();
+});
 // Paneles sincronizados (pedido de Cote, 26 nov: «en el caso de tener dos paneles de control de animador abiertos, uno
 // para ir supervisando y otro para ir operando… que la otra sesión también vaya avanzando… porque ahí se producen de
 // repente conflictos»): si dos paneles distintos (cabecera x-panel, una marca por página abierta) mandan el mismo paso
@@ -668,6 +676,7 @@ app.post('/api/sessions/:sid/host/:action', (req, res) => {
       break;
     case 'restart':
       stopAuto(s);
+      s.movAt = +ahora(); // inicio de ronda: movimiento del bingo
       Object.assign(s, { round: s.round + 1, figRound: s.round + 1, drawn: [], results: [], marks: {}, finalists: null, tieWinner: null, hideWin: false, confirmedAt: 0, patterns: cleanPatterns(b.patterns) });
       setStage('bingo'); // la ronda nueva devuelve la pantalla a la gráfica del bingo
       evaluate(s);
@@ -1153,7 +1162,7 @@ const placeOf = (name) => {
   for (const s of Object.values(db.sessions)) for (const pl of Object.values(s.players || {})) if (pl.name === n && pl.place) return pl.place;
   return '';
 };
-const wheel = require('./wheel.js')({ placeOf, app, db, save, requireAdmin, fail, setStage, festejo, findPlayer: (sid, token) => ((db.sessions[sid] || {}).players || {})[token] || null });
+const wheel = require('./wheel.js')({ reloj: () => +ahora(), placeOf, app, db, save, requireAdmin, fail, setStage, festejo, findPlayer: (sid, token) => ((db.sessions[sid] || {}).players || {})[token] || null });
 roscoRef = wheel;
 // Tras corregir un nombre, se vuelve a enviar el estado a todas las pantallas abiertas
 const refreshAll = () => { Object.values(db.sessions).forEach((s) => broadcast(s)); wheel.refresh(); };
@@ -1800,10 +1809,17 @@ const AUTO_SALAS = [
 // solo se esperaba a El Rosko, sin tope.) Cada uno va con su identidad (la ronda del bingo, el rosco, la partida): a la hora
 // de cierre se anota lo que estaba en curso y solo eso retiene la sala; una ronda o un juego que empieza después («Iniciar
 // la ronda 2», otro Rosko) ya no la retiene (operación, consejo ronda 8)
-const juegoEnCurso = (s) => {
+const ROSKO_RECIENTE_MS = 10 * 60e3;
+const juegoEnCurso = (s, cierreMs = 0) => {
   const out = [];
   if (bingoStarted(s) && !roundOver(s)) out.push(`bingo:${s.id}:${s.round}`);
-  if (roscoRef) out.push(...roscoRef.enCurso(s.created || 0));
+  if (roscoRef) {
+    // un rosko retiene solo si tuvo una jugada real en los 10 minutos antes de la hora de cierre (o sigue con el reloj
+    // corriendo) y esa jugada es posterior al último movimiento de cualquier otro juego de la sala (operación, consejo ronda 10)
+    const mj = db.movJuegos || {}; const c = db.carrera || {};
+    const otro = Math.max(s.movAt || 0, mj.enpie || 0, mj.desafio || 0, c.sid === s.id ? mj.carrera || 0 : 0);
+    out.push(...roscoRef.enCurso(s.created || 0, { desde: cierreMs ? cierreMs - ROSKO_RECIENTE_MS : 0, otro }));
+  }
   const e = db.enpie || {};
   if (e.phase && !['lobby', 'done'].includes(e.phase) && (e.gen || 0) >= (s.created || 0)) out.push(`enpie:${e.gen || 0}`);
   const c = db.carrera || {};
@@ -1859,11 +1875,12 @@ function autoSala() {
     const open = Object.values(db.sessions)[0];
     if (db.autoEnd === endKey || !open || (open.theme || 'frida') !== a.venue) return;
     const tope = a.tope || a.until;
+    const cierreMs = +ahora() - ((min - a.until) * 60 + ahora().getSeconds()) * 1000 - ahora().getMilliseconds(); // la hora de cierre de hoy
     // A la hora de cierre se anota lo que estaba en curso (una vez por día y local, guardado aunque el servicio se reinicie);
     // solo eso retiene la sala. Lo que empieza después (otra ronda, otro juego) no la retiene (operación, consejo ronda 8)
-    if (!db.cierreAuto || db.cierreAuto.key !== endKey || db.cierreAuto.sid !== open.id) { db.cierreAuto = { key: endKey, sid: open.id, retiene: juegoEnCurso(open) }; save(); }
+    if (!db.cierreAuto || db.cierreAuto.key !== endKey || db.cierreAuto.sid !== open.id) { db.cierreAuto = { key: endKey, sid: open.id, retiene: juegoEnCurso(open, cierreMs) }; save(); }
     const ca = db.cierreAuto;
-    const sigue = juegoEnCurso(open).filter((k) => ca.retiene.includes(k));
+    const sigue = juegoEnCurso(open, cierreMs).filter((k) => ca.retiene.includes(k));
     const enCurso = sigue.length ? sigue[0].split(':')[0] : '';
     if (enCurso && min < tope) return; // se espera a que termine la ronda (hasta el tope)
     vigilaFines();

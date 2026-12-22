@@ -157,3 +157,86 @@ test('Frida, domingo: un empate viejo sin desempatar y después un rosko ganado:
   s2 = await despues(s2, '2026-12-27T16:17:40-03:00');
   assert.equal(await until(async () => (await abiertas(s2)) === 0, 15000), true, 'pasados los 3 minutos se cierra, no a las 17:00: el empate viejo no la retiene');
 });
+
+// Operación (consejo, ronda 10): un rosko retiene la sala solo si (a) tuvo una jugada real en los 10 minutos antes de la
+// hora de cierre (o sigue con el reloj corriendo) y (b) esa jugada es posterior al último movimiento de cualquier otro juego
+// de la sala (bingo: inicio de ronda o bola; El último en pie, Grand Prix, ¿Quién quiere ser ganador?: su inicio o su última
+// acción). Crear el rosko, el ranking, «en pantalla» y las acciones rechazadas no son jugadas
+const salaCon = async (fecha) => {
+  const srv = await startServer({ env: { KRB_FECHA: fecha } }); srvs.push(srv);
+  const { sid } = await srv.openRoom({ theme: 'frida', count: 30 });
+  const ana = await srv.join(sid, 'ana', 'pérez');
+  const bingo = async () => { // una ronda de bingo completa: Ana completa su primera fila y se confirma
+    const live = srv.sse(`/api/sessions/${sid}/events?token=${ana.token}`);
+    await live.next();
+    for (const v of ana.cards[0].cells.slice(0, 5)) await srv.admin.post(`/api/sessions/${sid}/host/draw`, { value: v });
+    await live.next((m) => m.celebrate);
+    await srv.admin.post(`/api/sessions/${sid}/host/confirmwin`);
+    await live.close();
+  };
+  return { srv, sid, bingo, ...roscos(srv) };
+};
+const empata = async (srv, act, id) => {
+  for (let i = 0; i < 10; i++) {
+    if ((await srv.admin.get(`/api/wheels/${id}`)).rankDue) await act(id, 'rank');
+    await act(id, 'start'); await act(id, 'miss');
+  }
+  const w = await srv.admin.get(`/api/wheels/${id}`); assert.ok(w.tie && !w.winner, 'empate sin desempatar');
+};
+
+test('D. Un solo rosko a medio jugar y después una ronda de bingo terminada: se cierra a las 16:15', async () => {
+  const { srv, bingo, act, nuevo } = await salaCon('2026-12-27T16:10:00-03:00');
+  const id = await nuevo();
+  await act(id, 'start'); await act(id, 'hit'); await act(id, 'pause'); // se pasó al bingo
+  await bingo(); // ronda terminada a las 16:10
+  await sleep(6000);
+  const s2 = await despues(srv, '2026-12-27T16:15:10-03:00');
+  assert.equal(await until(async () => (await abiertas(s2)) === 0, 15000), true, 'a las 16:15 se cierra: el bingo se movió después del rosko');
+});
+
+test('E. Un solo rosko empatado sin desempatar y después bingo: se cierra a los 3 minutos del ganador del bingo, no a las 17:00', async () => {
+  const { srv, bingo, act, nuevo } = await salaCon('2026-12-27T16:14:00-03:00');
+  await empata(srv, act, await nuevo());
+  await bingo(); // ganador del bingo confirmado a las 16:14
+  await sleep(6000);
+  const s2 = await despues(srv, '2026-12-27T16:17:30-03:00');
+  assert.equal(await until(async () => (await abiertas(s2)) === 0, 15000), true, 'pasados los 3 minutos del ganador del bingo se cierra');
+});
+
+test('H. El rosko A en juego y el B creado sin jugar: A sigue reteniendo', async () => {
+  const { srv, act, nuevo } = await salaCon('2026-12-27T16:14:40-03:00');
+  const a = await nuevo();
+  await act(a, 'start'); await act(a, 'hit'); // reloj corriendo
+  await sleep(50);
+  await nuevo(); // el productor prepara el B
+  await sleep(40000); // revisión de las 16:15:15
+  assert.equal(await abiertas(srv), 1, 'A retiene la sala');
+  assert.deepEqual(JSON.parse(require('fs').readFileSync(srv.dataFile, 'utf8')).cierreAuto.retiene, [`rosco:${a}`]);
+});
+
+test('I. Tocar «ranking» en un rosko viejo no cambia nada: el B en juego sigue reteniendo', async () => {
+  const s0 = await salaCon('2026-12-27T16:08:00-03:00');
+  const a = await s0.nuevo(); await s0.gana(a); // A ganado a las 16:08 (su margen ya pasó a las 16:15)
+  await sleep(6000);
+  const srv = await despues(s0.srv, '2026-12-27T16:14:40-03:00');
+  const { act, nuevo } = roscos(srv);
+  const b = await nuevo();
+  await act(b, 'start'); await act(b, 'hit');
+  await sleep(40000); // revisión de las 16:15:15
+  assert.equal(await abiertas(srv), 1, 'B retiene la sala');
+  const r = await srv.admin.call('POST', `/api/wheels/${a}/act`, { action: 'rank', on: true }); // a las 16:15:20
+  assert.ok(r.status < 500);
+  await sleep(31000); // revisión de las 16:15:45
+  assert.equal(await abiertas(srv), 1, 'B sigue reteniendo después de tocar «ranking» en A');
+});
+
+test('Un empate reciente sin desempatar, sin otro juego después, retiene la sala hasta el tope', async () => {
+  const { srv, act, nuevo } = await salaCon('2026-12-27T16:14:20-03:00');
+  await empata(srv, act, await nuevo());
+  await sleep(6000);
+  let s2 = await despues(srv, '2026-12-27T16:59:20-03:00');
+  await sleep(7000);
+  assert.equal(await abiertas(s2), 1, 'a las 16:59 sigue abierta');
+  s2 = await despues(s2, '2026-12-27T17:00:05-03:00');
+  assert.equal(await until(async () => (await abiertas(s2)) === 0, 15000), true, 'a las 17:00 se cierra por el tope');
+});

@@ -8,7 +8,7 @@ const LETTERS = 'ABCDEFGHIJLMNÑOPQRSTUVXYZ';
 const OPEN = (st) => st === 'pending' || st === 'pass';
 const REVEAL_MS = 4000; // tiempo que la respuesta acertada queda en pantalla
 
-module.exports = function wheelGame({ placeOf = () => '', app, db, save, requireAdmin, fail, setStage, findPlayer, festejo = () => {} }) {
+module.exports = function wheelGame({ reloj = () => Date.now(), placeOf = () => '', app, db, save, requireAdmin, fail, setStage, findPlayer, festejo = () => {} }) {
   const api = { refresh: () => {} };
   db.wheels ||= {};
   db.bankUsed ||= {}; // cuántas veces se ha usado cada pregunta del banco
@@ -217,8 +217,16 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     return true;
   }
 
+  // Jugadas reales (cierre por hora, consejo ronda 10): iniciar pregunta, acierto, fallo, paso, deshacer, reiniciar y
+  // desempatar, y solo si se aceptaron; con la hora del reloj de la sala (w.lastAct). Crear el rosko, el ranking, «en
+  // pantalla», los resultados del público y las acciones rechazadas no cuentan
+  const JUGADAS = ['start', 'hit', 'miss', 'pass', 'undo', 'reset'];
   function act(w, action, b) {
-    w.lastAct = Date.now(); // el rosko con la última jugada (para el cierre por hora: solo el más reciente retiene la sala)
+    const err = act0(w, action, b);
+    if (!err && JUGADAS.includes(action)) w.lastAct = reloj();
+    return err;
+  }
+  function act0(w, action, b) {
     const c = w.players[w.turn];
     if (winnerOf(w) >= 0 && ['hit', 'miss', 'pass', 'start', 'turn'].includes(action)) return 'La partida terminó: alguien completó el rosko';
     switch (action) {
@@ -482,8 +490,8 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     if (winnerOf(w) >= 0) return fail(res, 400, 'Ya hay un ganador');
     const top = leaders(w);
     if (top.length < 2) return fail(res, 400, 'No hay un empate que resolver');
-    w.lastAct = Date.now();
     if (tieRolling(w)) return fail(res, 400, 'Espera a que termine el sorteo en curso');
+    w.lastAct = reloj(); // desempatar es una jugada real (aceptada)
     const index = top[crypto.randomInt(top.length)];
     const names = top.map((i) => w.players[i].name);
     const parade = [];
@@ -525,25 +533,21 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
   // Para el cierre automático de la sala (Code 0, 22 dic): un rosko de esta sala (creado desde `since`) que terminó en empate y
   // todavía no tiene ganador (falta «Desempatar» o la tómbola sigue girando) cuenta como juego en curso; y los roscos ya
   // ganados, con la hora en que quedó el ganador (desde ahí corre el margen para entregar el premio)
-  // Solo el rosko más reciente de la sala (el último creado o el último con jugadas) puede retener la sala a la hora de
-  // cierre: uno viejo a medio jugar y abandonado, o un empate viejo sin desempatar, no la retiene (operación, consejo ronda 9)
-  const reciente = (since) => {
-    let r = null;
-    for (const w of Object.values(db.wheels)) {
-      if ((w.created || 0) < since || !w.players) continue;
-      const t = Math.max(w.created || 0, w.lastAct || 0);
-      if (!r || t >= r.t) r = { w, t };
-    }
-    return r ? r.w : null;
-  };
-  api.empate = (since = 0) => { const w = reciente(since); return !!w && winnerOf(w) < 0 && leaders(w).length > 1; };
-  // El rosko más reciente, si está en juego o empatado sin ganador, por id: el cierre por hora espera solo lo que estaba así
-  // a la hora de cierre
-  api.enCurso = (since = 0) => {
-    const w = reciente(since);
-    if (!w || winnerOf(w) >= 0) return [];
-    const juega = w.players.some(active) && (w.runningSince || w.players.some((c) => c.status.some((x) => x !== 'pending')));
-    return juega || leaders(w).length > 1 ? [`rosco:${w.id}`] : [];
+  // Cierre por hora (operación, consejo ronda 10): un rosko de la sala sin ganador, en juego o empatado sin desempatar,
+  // retiene la sala solo si (a) tuvo una jugada real desde `desde` (10 minutos antes de la hora de cierre) o sigue con el
+  // reloj corriendo, y (b) esa jugada es posterior a `otro`, el último movimiento de cualquier otro juego de la sala.
+  // Un rosko viejo abandonado o empatado, o uno recién creado sin jugar, no la retiene
+  // (otro rosko de la sala con una jugada posterior también cuenta como otro juego: el viejo abandonado no retiene)
+  api.enCurso = (since = 0, { desde = 0, otro = 0 } = {}) => {
+    const ws = Object.values(db.wheels).filter((w) => (w.created || 0) >= since && w.players);
+    return ws.filter((w) => {
+      if (winnerOf(w) >= 0) return false;
+      const otroR = Math.max(0, ...ws.filter((x) => x !== w).map((x) => x.lastAct || 0));
+      const juega = w.players.some(active) && (w.runningSince || w.players.some((c) => c.status.some((x) => x !== 'pending')));
+      if (!juega && !(leaders(w).length > 1)) return false;
+      const t = w.lastAct || 0;
+      return (!!w.runningSince || (t && t >= desde)) && t > otro && t > otroR;
+    }).map((w) => `rosco:${w.id}`);
   };
   api.fines = (since = 0) => Object.values(db.wheels).filter((w) => (w.created || 0) >= since && w.winAccepted).map((w) => ({ key: `rosco:${w.id}:${w.winAcceptedAt || 0}`, at: w.winAcceptedAt || 0 })); // cada ganador, también de un rosko reiniciado (consejo ronda 8)
   // Borra roscos: todos, o solo los creados antes de cierta fecha. Corta sus conexiones y relojes.
