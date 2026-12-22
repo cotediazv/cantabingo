@@ -29,12 +29,23 @@ Cuando un show se suma, o Cote pide cambiar algo de uno (nombre, artista, fecha,
 
 **Foto de los dobles y tributos (Cote por Code 0, 22 dic):** «si yo te mando la foto del intérprete que hace el show, dejamos el intérprete, y si no, dejamos al artista». La foto del artista original vale y se puede publicar en redes. Cuando Cote mande la foto del intérprete, se cambia en todas las piezas del show (post, historia, GC de redes, GC en vivo y miniaturas). Al 22 dic llevan intérprete: Celia Cruz (Nurys Felizola) y Salsa (Miguel Ángel Caballero). Con el artista original: Marc Anthony, Thalía, Selena y los 5 tributos de Kennedy.
 
-Títulos de los flyers, siempre de lado a lado (Cote por Code 0, 22 dic): «los títulos siempre de lado a lado. A no ser que sea un nombre muy corto, pero en este caso tiene que estar estirado». El título (nombre del show, del doble o del tributo) ocupa todo el ancho del flyer; si es corto, se estira a lo ancho hasta ocuparlo. En los viernes de Kennedy, «KARAOKE NIGHT SHOW» va más grande pero achatado (letra condensada) y el «por <cantante>», «muy pequeñito» a un costado. Los colores son los que ya tenía cada parte en los flyers aprobados; no se inventan colores nuevos.
+Títulos de los flyers, siempre de lado a lado (Cote por Code 0, 22 dic): «los títulos siempre de lado a lado. A no ser que sea un nombre muy corto, pero en este caso tiene que estar estirado». El título (nombre del show, del doble o del tributo) ocupa todo el ancho del flyer; si es corto, se estira a lo ancho hasta ocuparlo. Los colores son los que ya tenía cada parte en los flyers aprobados; no se inventan colores nuevos.
 
-**La estética aprobada no se toca (Cote por Code 0, 22 dic):** «En general los flyers ya tienen una estética definida, no me cambien los colores» y «yo ya había aprobado cosas». Lo que Cote ya aprobó (colores de cada parte, tipografías, estructura y fotos) no se cambia; solo se hacen los cambios que él pide. Para Mercado Kennedy, la referencia de colores es el tributo a Cranberries («Cranberries está con esos colores»): la línea chica de arriba, el título grande y el detalle («+ KARAOKE») en el amarillo `#f4bf5a`.
+**La estética aprobada no se toca (Cote por Code 0, 22 dic):** «En general los flyers ya tienen una estética definida, no me cambien los colores» y «yo ya había aprobado cosas». Lo que Cote ya aprobó (colores de cada parte, tipografías, estructura y fotos) no se cambia; solo se hacen los cambios que él pide. **Estilo morado de Mercado Kennedy (aprobado por Cote, 22 dic: «Sí, me gusta. Se imprime así los flyers», con el tributo a Aerosmith):** título en morado claro `#A68CF0` de lado a lado; número de la fecha en morado claro; línea chica de arriba («TRIBUTO A») en amarillo `#f4bf5a`; «POR <intérprete>» en blanco crema `#f3ece0`, chico, a la derecha de esa línea; «+ KARAOKE» en amarillo; celda destacada de la tabla con raya `#A68CF0`, fondo `#2f2846` y texto en amarillo; haz de luz desde la esquina de arriba a la derecha, cruzando en diagonal por detrás del artista. Se hace desde la fuente (plantilla y foto recortada), nunca recoloreando la imagen. Frida sigue en dorado.
+
+**Viernes de Kennedy (Cote por Code 0, 22 dic):** «una cosa es el especial salsa por Miguel Ángel Caballero, más karaoke. Y la otra es hacer un flyer de karaoke night show los viernes. Aparte». Los flyers de cada viernes son especiales con la misma estructura que los tributos (título «ESPECIAL …», «POR <cantante>», «+ KARAOKE»), sin «KARAOKE NIGHT SHOW». Aparte va un flyer propio «KARAOKE NIGHT SHOW» de los viernes del mes.
+
+**Historias dentro de la zona segura de Instagram (Code 0, 22 dic):** la fecha y el logo del local parten en unos 250 px desde arriba y el logo KRB termina en unos 1660 px (de 1920), sin achicar la foto.
+
+**Recortes limpios (Cote por Code 0, 22 dic):** «Trabajemos siempre con los archivos bien recortados, para eso tienen Photoshop». Todo recorte de foto (artistas, conejos y objetos) se hace limpio, con la herramienta de Adobe/Photoshop (quitar fondo), sin halos ni bordes mal cortados, y se revisa a 3× antes del consejo.
 
 Colores: Mercado Kennedy morado `#7350c8` en todo (Cote, 14 dic); Frida `#e0338f`; Tobalaba `#e5413a`. Guía de la marca: https://claude.ai/artifact/SEUpY6EH8tGqopKCv2zbcS
 
 ## Aviso
 
 Code 0 revisa todos los días a las 16:23 (hora de Chile) los shows de hoy y de los próximos 7 días contra este material. Si algo falta, se lo pide al Code que corresponde y le avisa a Cote en el chat (no en el Centro de control).
+
+## Historia
+
+- 22 dic: en los viernes de Kennedy, «KARAOKE NIGHT SHOW» iba más grande pero achatado y el «por <cantante>», «muy pequeñito» a un costado. Lo reemplazó el mismo día la regla de los viernes como especiales con flyer aparte de «Karaoke Night Show».
+- 22 dic: la referencia de colores de Mercado Kennedy era el tributo a Cranberries en amarillo (línea chica, título y «+ KARAOKE» en `#f4bf5a`). La reemplazó el estilo morado aprobado con Aerosmith.
