@@ -35,7 +35,10 @@
     // tapa «🔁 VOLVER A JUGAR» (el video de la vista a bordo); con la página entera a pantalla completa el botón ya se ve y se toca
     const tapa = () => { const v = document.querySelector('video'); const fe = document.fullscreenElement || document.webkitFullscreenElement; return !!((v && v.webkitDisplayingFullscreen) || (fe && !fe.contains(finEl))); };
     const salir = () => { if (!tapa()) return; try { const v = document.querySelector('video'); if (v && v.webkitDisplayingFullscreen && v.webkitExitFullscreen) v.webkitExitFullscreen(); else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (err) { /* sigue */ } };
-    const paintBar = () => { const h = bar(e); if (h !== shown) { shown = h; barEl.innerHTML = h; } barEl.className = `gps-bar gps-${e.etapa}`; finEl.hidden = e.etapa !== 'final' || armando; document.documentElement.style.setProperty('--gps-bar-h', `${barEl.offsetHeight}px`); }; // (ronda 7: el alto real de la barra, para que nada quede bajo ella; gps.css)
+    // (ronda 7, celular acostado: con el botón a la vista, la página deja abajo su alto (--gps-fin-h) para que el botón no tape
+    // la tarjeta del podio ni «Tu mejor vuelta»; gps.css)
+    const finAlto = () => { const de = document.documentElement; de.classList.toggle('gps-fin-on', !finEl.hidden); if (!finEl.hidden) de.style.setProperty('--gps-fin-h', `${finEl.offsetHeight}px`); };
+    const paintBar = () => { const h = bar(e); if (h !== shown) { shown = h; barEl.innerHTML = h; } barEl.className = `gps-bar gps-${e.etapa}`; finEl.hidden = e.etapa !== 'final' || armando; document.documentElement.style.setProperty('--gps-bar-h', `${barEl.offsetHeight}px`); finAlto(); }; // (ronda 7: el alto real de la barra, para que nada quede bajo ella; gps.css)
     const tick = async () => {
       if (busy || !alive) return; busy = true; const v0 = vez;
       const x = await api('GET', '/gps/api/gps').catch(() => null); busy = false;
@@ -56,7 +59,7 @@
     const onClick = async (ev) => {
       const b = ev.target.closest('button'); if (!b || b.disabled) return;
       const revancha = b.hasAttribute('data-gpsrev'); const otra = b.hasAttribute('data-gpsotra');
-      b.disabled = true; vez += 1; if (revancha || otra) { armando = true; finEl.hidden = true; }
+      b.disabled = true; vez += 1; if (revancha || otra) { armando = true; finEl.hidden = true; finAlto(); }
       try {
         if (revancha) { limpia(); e = await api('POST', '/gps/api/gps/revancha'); toast('¡Otra carrera! A la parrilla'); } else if (otra) { limpia(); e = await api('POST', '/gps/api/gps/otra'); toast('Otra carrera: parte la configuración'); } else if (b.hasAttribute('data-gpssig')) e = await api('POST', '/gps/api/gps/siguiente');
       } catch (err) { fail(err); } finally { b.disabled = false; armando = false; }
@@ -64,7 +67,7 @@
       paintBar(); rev = e.rev || ''; window.phoneCarrera.draw(e.sid, e.token); tick();
     };
     barEl.onclick = onClick; finEl.onclick = onClick;
-    return () => { document.documentElement.style.removeProperty('--gps-bar-h'); alive = false; clearInterval(t1); clearInterval(t2); window.phoneCarrera.stop(); document.documentElement.classList.remove('cel-fija', 'gps-on'); };
+    return () => { document.documentElement.style.removeProperty('--gps-bar-h'); alive = false; clearInterval(t1); clearInterval(t2); window.phoneCarrera.stop(); document.documentElement.classList.remove('cel-fija', 'gps-on', 'gps-fin-on'); };
   };
 
   // «▶ INICIAR CARRERA DE PRUEBA» en el tablero y el GC (Cote, 22 dic): una carrera con los 5 autos manejados por bots, para

@@ -35,7 +35,9 @@ const { gpCurva, gpCarrilLat, GP_ANCHO, GP_LARGO, GP_LAT_MURO } = require('./gp-
 // La velocidad de curva de los bots, en parte de la máxima por su ritmo (/gps ronda 6, consejo, videojuegos 1: con 0,62 el
 // mejor bot quedaba 15 s atrás de una persona que maneja bien). Con 0,76 (test/api/gps-ronda6.test.js): el mejor (q 0,96)
 // queda de 1 a 3 s atrás de una persona que maneja bien y el más lento (q 0,84) le gana a quien no dobla.
-const GP_BOT_CURVA = 0.76;
+// Ronda 7 (pista ×1,4, Cote 22 dic): con el muro más lejos los virtuales tocaban menos el muro y el mejor quedaba a 0,3 s:
+// 0,74 lo deja otra vez a 1,5 s (antes 0,76).
+const GP_BOT_CURVA = 0.74;
 const gpBotCon = (db, post) => (b, sid) => { // (/gps ronda 6: fuera del módulo, para probarlo con la carrera de prueba)
     const c0 = db.carrera; const run = c0 && c0.run; if (!c0 || c0.phase !== 'race' || !run || run.done) return;
     const me = (c0.riders || []).find((r) => r.token === b.token && !r.out); if (!me || run.reach[me.horse]) return;
@@ -46,7 +48,8 @@ const gpBotCon = (db, post) => (b, sid) => { // (/gps ronda 6: fuera del módulo
       const k = Math.max(0, Math.min(1, (b.skill - 0.45) / 0.47)); // 0 el más torpe, 1 el mejor
       b.gp = { gen: `${c0.gen}:${c0.race}:${run.start}`, q: 0.84 + 0.12 * k + rnd(-0.01, 0.01), err: 0.12 - 0.09 * k, hit: 0, lat: lane, tl: null, curva: '', mal: false, drift: 0, def: 0 };
     }
-    const G = b.gp; const top = vmax; // Grand Prix sin tap (22 dic): sin el 70 % sin batería; el turbo lo piden abajo
+    const G = b.gp; const top = vmax;
+    if ((run.gp || {})[b.token] && g0.lat != null && G.env != null && Math.abs(g0.lat - G.env) > 0.02) G.lat = g0.lat; // (autos chocadores, Cote 22 dic: si un choque lo corrió de lado, el virtual sigue desde donde lo dejó el servidor) // Grand Prix sin tap (22 dic): sin el 70 % sin batería; el turbo lo piden abajo
     const vc = vmax * GP_BOT_CURVA * G.q; const f = d / per; const k0 = gpCurva(f);
     // ¿viene una curva? frena lo justo para llegar a su velocidad de curva
     let ahead = 0; for (let a = 1; a <= 30; a += 1) if (gpCurva((d + a) / per)) { ahead = a; break; }
@@ -68,7 +71,8 @@ const gpBotCon = (db, post) => (b, sid) => { // (/gps ronda 6: fuera del módulo
     if (atras && now - G.def > 2000 && chance(0.5)) { G.def = now; const L1 = gpCarrilLat(Math.max(0, Math.min(3, Math.round((atras.lat + 0.75) / 0.5)))); if (libre(L1) || Math.abs(L1 - G.lat) < 0.05) { G.tl = L1; tgt = G.tl; } } // se defiende: se pone en el carril del de atrás (si está libre)
     if (G.drift > 0) tgt = G.lat + (GP_LAT_MURO - G.lat) * G.drift;
     G.lat += (tgt - G.lat) * Math.min(1, 0.25 * (0.4 + v / vmax));
-    post('/api/carrera/drive', { sid, token: b.token, th: Math.round(th * 100) / 100, br: Math.round(br * 100) / 100, hit: G.hit, off: 0, lat: Math.round(G.lat * 100) / 100 });
+    G.env = Math.round(G.lat * 100) / 100;
+    post('/api/carrera/drive', { sid, token: b.token, th: Math.round(th * 100) / 100, br: Math.round(br * 100) / 100, hit: G.hit, off: 0, lat: G.env, lb: 1 });
     // El turbo (Grand Prix sin tap): con la batería de su equipo llena, en una recta y a veces justo al salir de la curva, los
     // dos pulgares (en la práctica, el de prueba desde los 30 s); en la vuelta lanzada, no
     const G2 = c0.gpx || {}; const kind = run.kind || 'race'; const llena = kind === 'race' ? ((G2.bat || {})[me.horse] || 0) >= 100 : kind === 'prac' && now - run.start > 30000 && !(run.prueba || {})[me.horse];

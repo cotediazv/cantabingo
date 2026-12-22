@@ -181,3 +181,20 @@ body.gps-podon #cr .gpr.gps-pod .gpr-st.p1 i { height: 8.6vh; } body.gps-podon #
    ancho máximo y achica su letra para que no llegue al retrovisor) */
 html.gps-on .gp-hud { justify-content: flex-start; gap: 12px; }
 html.gps-on .gp-hud > b[data-gplap] { margin-left: auto; white-space: nowrap; overflow: hidden; }
+/* /gps ronda 7 (Code 0, 22 dic): con el celular acostado (844 x 390, 932 x 430, 667 x 375), en el podio «🔁 VOLVER A JUGAR»
+   tapaba «Tu mejor vuelta» y el final de la tarjeta. Acostado: el botón (igual de grande y verde) y «Desde el principio» van
+   en una fila abajo, la tarjeta del podio es más compacta y la página deja abajo el alto del botón (--gps-fin-h, lo pone
+   gps-ui.js), así nada queda debajo del botón (si no cabe, la página baja con el dedo). De pie, todo sigue igual. */
+@media (orientation: landscape) and (max-height: 500px) {
+  html.gps-on.gps-fin-on #app { padding-bottom: calc(var(--gps-fin-h, 72px) + 8px); }
+  html.gps-on.gps-fin-on #pcarrera { margin-top: 2px; padding-top: 8px; padding-bottom: 10px; }
+  html.gps-on.gps-fin-on #pcarrera .pvote-head b { font-size: 1rem; }
+  html.gps-on.gps-fin-on #pcarrera .pvote-head img { max-height: 28px; }
+  html.gps-on.gps-fin-on #pcarrera .pvote-win { margin: 6px 0 2px; font-size: 1.8rem; line-height: 1.1; }
+  html.gps-on.gps-fin-on #pcarrera .pvote-win small { font-size: .95rem; margin-top: 4px; }
+  html.gps-on.gps-fin-on #pcarrera .pep-res { margin: 8px 0 2px; padding: 6px 12px; font-size: 1.25rem; line-height: 1.2; }
+  html.gps-on.gps-fin-on #pcarrera .pep-res small { font-size: 1rem; margin-top: 4px; }
+  html.gps-on.gps-fin-on #pcarrera .pvote-wait { margin: 6px 0 0; font-size: 1rem; line-height: 1.3; }
+  html.gps-on .gps-fin { flex-direction: row; justify-content: center; gap: 14px; padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 14px rgba(10, 8, 30, .85); }
+  html.gps-on .gps-fin button.gps-otra-si { width: min(62%, 460px); }
+}

@@ -15,7 +15,7 @@ const ui = lee('public/gpsim/carrera-ui.js');
 const grab = (n) => { const i = ui.indexOf(`const ${n} = `); assert.ok(i >= 0, n); return ui.slice(i, ui.indexOf('\n  };', i) + 5); };
 const metaLinea = ui.slice(ui.indexOf('const GP_META_M = '), ui.indexOf('\n', ui.indexOf('const GP_META_M = ')));
 // el 2D del tablero (y el 3D, que toma su forma de aquí): pointAt y la curva del celular (gpCurve)
-const UI = new Function(`${metaLinea}\n${grab('geoFor')}${grab('laneRect')}${grab('pointAt')}\nlet gpK = null;\n${grab('gpCurve')}
+const UI = new Function(`${metaLinea}\n${ui.match(/const GP_ANCHO_K = [\d.]+;/)[0]}\n${grab('geoFor')}${grab('laneRect')}${grab('pointAt')}\nlet gpK = null;\n${grab('gpCurve')}
   return { pointAt, laneRect, geoFor, gpCurve, GP_META_M, GP_RECTA_MEDIA_M };`)();
 const pl = JSON.parse(lee('public/gpsim/gp-plano.json'));
 // el peralte del plano (gp-plano.js) a la fracción del plano
