@@ -17,7 +17,8 @@ const dir = path.resolve(process.env.GLB_DIR || '.');
   const lista = trabajos.split(',').map((t) => t.split(':'));
   const res = await p.evaluate(async ({ glb, PPU, lista, KARR, KPOS }) => {
     const T = window.THREE;
-    // tinte(): copia de public/gp-auto3d.js (gp-glb, ronda 4), con la misma tabla de pinturas
+    // tinte(): como el de public/gp-auto3d.js (gp-glb b6ecfe6), pero con PINTURA = los VIVO de b6ecfe6 como base y destino (la
+    // textura se repinta antes con el rojo VIVO; el juego parte del rojo de la textura del GLB, 169,33,42)
     // la pintura de cada equipo: VIVO de gp-auto3d.js (rama claude/gp-glb, b6ecfe6), aprobado por Cote (22 dic: «¿te gustan así
     // los colores?» «Sí»); valen para todo el Grand Prix. Sin gestión de color, como el juego (textura y salida lineales)
     const PINTURA = { rojo: [196, 6, 14], celeste: [0, 104, 196], verde: [16, 162, 30], amarillo: [214, 162, 0], morado: [86, 22, 186] };
@@ -35,19 +36,20 @@ const dir = path.resolve(process.env.GLB_DIR || '.');
       panel(30, 1.2, 0, 2, -19, 0, 0, 0xffe2c0, 2.0); panel(30, 1.2, 0, 2, 19, 0, Math.PI, 0xc8b6ff, 1.4);
       const pm = new T.PMREMGenerator(renderer); const tex = pm.fromScene(sc, 0.02).texture; pm.dispose(); return tex; };
     const lin = (c) => c.map((v) => (v / 255).toFixed(4)).join(', ');
-    const luces = (m) => { m.onBeforeCompile = (sh) => {
+    const luces = (m, vista) => { const nTope = vista === 'arriba' ? '0.5' : '2.0'; const nzMin = vista === 'lado' ? '2.0' : '-2.0'; /* de lado el foco delantero se ve de canto (una mancha irregular): no se pinta; de lado queda el foco trasero */ m.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPw; varying vec3 vNw;')
         .replace('#include <fog_vertex>', '#include <fog_vertex>\nvPw = (modelMatrix * vec4(transformed, 1.0)).xyz; vNw = normalize(mat3(modelMatrix) * objectNormal);');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vPw; varying vec3 vNw;
+varying vec3 vPw; varying vec3 vNw; vec3 colorLuz = vec3(-1.0);
 bool elip(vec2 p, vec2 c, vec2 ab, float ang) { vec2 d = p - c; float cs = cos(ang), sn = sin(ang); vec2 q = vec2(d.x * cs + d.y * sn, -d.x * sn + d.y * cs) / ab; return dot(q, q) < 1.0; }`)
         .replace('#include <map_fragment>', `#include <map_fragment>
 { vec3 P = vPw; vec3 N = normalize(vNw); float ax = abs(P.x);
-  bool fd = P.z > 0.28 && N.y < 0.5 && elip(vec2(ax, P.y), vec2(0.128, 0.177), vec2(0.046, 0.014), -0.349);
+  bool fd = P.z > 0.28 && N.y < ${nTope} && N.z > ${nzMin} && elip(vec2(ax, P.y), vec2(0.128, 0.177), vec2(0.046, 0.014), -0.349);
   bool em = P.z > 0.28 && N.z > 0.3 && P.y > 0.19 && P.y < 0.221 && abs(P.x + 0.002) < 0.021 * (P.y - 0.19) / 0.031;
   bool ft = P.z < -0.29 && abs(N.x) > 0.45 && ax > 0.14 && pow(abs(P.z + 0.357) / 0.056, 2.5) + pow(abs(P.y - 0.16) / 0.049, 2.5) < 1.0;
-  if (P.y < 0.092) diffuseColor.rgb = vec3(${lin([30, 30, 34])}); else if (fd || em) diffuseColor.rgb = vec3(${lin([218, 221, 227])}); else if (ft) diffuseColor.rgb = vec3(${lin([150, 154, 163])}); }`);
-    }; m.customProgramCacheKey = () => 'luces'; };
+  if (P.y < 0.092) diffuseColor.rgb = vec3(${lin([30, 30, 34])}); else if (fd || em) colorLuz = vec3(${lin([226, 230, 236])}); else if (ft) colorLuz = vec3(${lin([150, 154, 163])}); }`)
+        .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif (colorLuz.r >= 0.0) gl_FragColor.rgb = colorLuz; // los focos, el emblema y el foco trasero: un color plano parejo, sin sombras');
+    }; m.customProgramCacheKey = () => 'luces' + nTope; };
     // el número del capó (numeroKRB() de gp-auto3d.js): círculo blanco con el número negro grueso, sin luz (nítido)
     const NUMERO = { rojo: 1, celeste: 2, verde: 3, amarillo: 4, morado: 5 };
     const numeroKRB = (n) => { const S = 512; const cv = document.createElement('canvas'); cv.width = S; cv.height = S; const x = cv.getContext('2d');
@@ -132,7 +134,7 @@ bool elip(vec2 p, vec2 c, vec2 ab, float ang) { vec2 d = p - c; float cs = cos(a
         for (let o0 = 0; o0 < TW * TH; o0++) { if (vis[o0] || !tiene[o0] || cl[o0] !== 0) continue; let n = 0, h = 0; q[n++] = o0; vis[o0] = 1;
           while (h < n) { const o = q[h++]; const xx = o % TW, yy = (o - xx) / TW;
             for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = xx + dx, Y = yy + dy; if (X < 0 || Y < 0 || X >= TW || Y >= TH) continue; const r = Y * TW + X; if (!vis[r] && tiene[r] && cl[r] === 0) { vis[r] = 1; q[n++] = r; } } }
-          if (n < 600) { let sx = 0, sy = 0, sz = 0; for (let i = 0; i < n; i++) { sx += pos[3 * q[i]]; sy += pos[3 * q[i] + 1]; sz += pos[3 * q[i] + 2]; } sx /= n; sy /= n; sz /= n;
+          if (n < 2500) { let sx = 0, sy = 0, sz = 0; for (let i = 0; i < n; i++) { sx += pos[3 * q[i]]; sy += pos[3 * q[i] + 1]; sz += pos[3 * q[i] + 2]; } sx /= n; sy /= n; sz /= n;
             if (sy > 0.092 && !asiento(sx, sy, sz) && (!volante(sx, sy, sz) || n < 80) && !traje(sx, sy, sz) && !(casco(sx, sy, sz) && sz > -0.04)) { for (let i = 0; i < n; i++) cl[q[i]] = 1; islas++; } } }
         console.log('[limpia] islas oscuras: ' + islas); }
       // el blanco del traje: la mediana de lo claro dentro del traje
@@ -182,7 +184,7 @@ bool elip(vec2 p, vec2 c, vec2 ab, float ang) { vec2 d = p - c; float cs = cos(a
       for (const [o, mt] of mallas) { if (mt.map) mt.map.encoding = T.LinearEncoding; o.material = new T.MeshPhysicalMaterial({ map: mt.map ? tinte(mt.map, cn) : null, color: 0xffffff, roughnessMap: o.userData.rugosidad || null, clearcoatMap: o.userData.rugosidad || null, roughness: 1, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08, envMap: cieloTex, envMapIntensity: 0.45 }); }
       // los focos, el emblema y el foco trasero: se pintan por píxel en el sombreador (la textura comparte texeles entre partes
       // del modelo y por texel quedaban manchas); mismas zonas que arriba, con la posición y la normal de cada píxel
-      for (const [o] of mallas) luces(o.material);
+      for (const [o] of mallas) luces(o.material, vista);
       if (numero) { numero.material.map = numeroKRB(NUMERO[cn]); numero.visible = vista !== 'lado'; } // de lado el círculo se vería de canto
       let W, H, cam;
       if (vista === 'frente') { W = mx.x - mn.x; H = mx.y - mn.y; cam = new T.OrthographicCamera(mn.x, mx.x, mx.y, mn.y, 0.01, 100); cam.position.set(0, 0, mx.z + 10); cam.lookAt(0, 0, -100); }

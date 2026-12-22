@@ -5320,9 +5320,9 @@
   "recortes": {
    "carpeta": "docs/gran-premio-plano-recortes",
    "glb": "public/img/gp/auto-rojo.glb (rama claude/gp-glb, commit d27cf9e, ronda 4: traje blanco parejo con limpia.py; un solo GLB para los cinco equipos)",
-   "como": "scripts/gp-plano/recortes/render.js (cámara ortográfica, fondo transparente; pintura limpia por zonas solo para el plano, sin tocar el GLB; cada equipo con tinte() y el barniz del juego, public/gp-auto3d.js) y recortar.py (baja la resolución con alfa premultiplicado)",
+   "como": "scripts/gp-plano/recortes/render.js: el GLB rojo (claude/gp-glb d27cf9e) con cámara ortográfica y fondo transparente, y recortar.py (baja la resolución con alfa premultiplicado). Pintura: los VIVO de gp-auto3d.js (gp-glb b6ecfe6; rojo 196,6,14 · celeste 0,104,196 · verde 16,162,30 · amarillo 214,162,0 · morado 86,22,186), con tinte() para cada equipo. Laca: la de barniz() de b6ecfe6 (clearcoat 1, clearcoatRoughness 0,08, cielo() reflejado a 0,45, metalness 0,05) y rugosidad 0,24 (la goma 0,59). Luces: las de scripts/gp-autos/g.html de b6ecfe6 (entorno() de estudio; hemisférica #ffffff/#3a3a4a a 0,4; principal #ffffff a 1,15 desde (−3, 10, 4); relleno #dfe6ff a 0,35 desde (6, 4, −6)), sin curva de tono ni gestión de color. En la vista desde arriba la luz es DISTINTA a la del juego (autor, Code 1): la principal desde (−7, 5, 3) a 1,15 × 1,33 y el entorno sin los dos paneles del techo, para igualar el color del dron sin quemar.",
    "fondo": "transparente (PNG con alfa); revisados a 3× de zoom: sin halos ni manchas",
-   "nota": "un solo GLB (el rojo) para los cinco equipos, como en el juego: cada equipo con tinte() de public/gp-auto3d.js. Pintura limpia solo para el plano: carrocería, casco, orejas, guantes y alerón de la pintura plana del equipo con su barniz; el traje blanco parejo; lo oscuro (visor, goma, asiento, volante) como está",
+   "nota": "un solo GLB (el rojo) para los cinco equipos, como en el juego. Repintado solo para el plano (el GLB no se toca; autor, Code 1): la textura por zonas (carrocería, casco, orejas, guantes y alerón del color del equipo; traje blanco parejo; goma, asiento y volante oscuros); el visor oscuro entero; los focos delanteros y el emblema del capó en un claro parejo y el foco trasero en un gris parejo, pintados por píxel y sin sombra (un solo color plano; el foco delantero no va en la vista de lado, donde se ve de canto); el número del capó (como numeroKRB() del juego; no va en la vista de lado). Distinto de gp-auto3d.js (el juego tiene que igualarlo si se quiere el mismo auto): el juego pone la cara con ojos cian sobre el visor (caraKRB) y aquí el visor va oscuro; el juego dibuja los focos como piezas encendidas y aquí van pintados planos; el juego usa la rugosidad de la textura del GLB (0,8 de base) y aquí una rugosidad pareja de 0,24; la luz de la vista desde arriba (ver «como»).",
    "vistas": {
     "lado": {
      "ancho": 13.621,
@@ -5538,6 +5538,7 @@
    "id": "atras",
    "nombre": "Por detrás",
    "tipo": "va con el auto",
+   "decidio": "autor (Code 1), por cálculo",
    "atras": 39.68,
    "alto": 12.16,
    "altoDesde": "la pista bajo el auto",
@@ -5561,7 +5562,8 @@
    "fovH": 90,
    "fov": 58.72,
    "horizonte": 0.45,
-   "nota": "bajo los ojos del conejo y 1,0 m detrás de ellos, mirando adelante, como el Fórmula Ford 1600 de Cote en iRacing (valores iniciales; los ajusta el frente de los autos 3D)"
+   "nota": "bajo los ojos del conejo y 1,0 m detrás de ellos, mirando adelante, como el Fórmula Ford 1600 de Cote en iRacing (valores iniciales; los ajusta el frente de los autos 3D)",
+   "ojo": "a 5,35 m y 1,0 m detrás de los ojos, la cámara queda dentro del cuerpo del conejo: solo funciona porque gp3d.js esconde el piloto del propio auto en la vista a bordo; si eso cambia, hay que mover la cámara"
   },
   {
    "id": "meta",
