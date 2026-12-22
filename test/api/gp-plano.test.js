@@ -158,7 +158,9 @@ test('el auto lo marca el carril (Cote, 22 dic); el GLB sin deformar; la parrill
   // los ojos a bordo: los del conejo, con la misma escala
   assert.equal(J.escena.ojosAbordo, c.ojos); assert.equal(P.camara('abordo').alto, c.ojos); assert.ok(c.ojos > c.asiento && c.ojos < c.puntaOrejas);
   // las preguntas resueltas ya no están en el consejo
-  const k = J.consejo; assert.equal('autoLargo' in k, false); assert.equal('ojos' in k, false); assert.ok(k.conejoSobreAuto); assert.equal('curvas' in k, false, 'los 6,2 g quedaron viejos');
+  assert.deepEqual(J.consejo, {}, 'el plano no tiene nada abierto');
+  assert.equal(J.decididos.conejoSobreAuto.decidio, 'Code 0, 22 dic: el conejo queda en la proporción del modelo aprobado (0,705 del largo), porque Cote aprobó ese modelo y esa matriz y pidió escalar "sin deformar el modelo aprobado"');
+  cerca(J.decididos.conejoSobreAuto.medido, 0.705, 0.001, 'la proporción del modelo');
   assert.match(a.decidio, /Code 0, 22 dic: 0,9, con aire para que se vea el carril; tope por la curva/);
   // la velocidad del mundo (experto en carreras): × largo del auto / largo de un F3
   assert.equal(J.velocidad.factorMundo, 2.74); cerca(J.velocidad.factorMundo, a.largo / J.velocidad.f3Largo, 0.005); assert.match(J.velocidad.regla, /velocidad del mundo = velocidad mostrada × factorMundo/);
@@ -199,7 +201,7 @@ test('el plano dibujado calza con el JSON (A6)', () => {
   assert.match(SVG, /1042,0 m/); assert.match(SVG, /GRAND/); assert.match(SVG, /PRIX/); assert.match(SVG, /PLANO MAESTRO/);
   // nada de lo que decide el consejo en el plano para Cote (D18); va aparte
   assert.doesNotMatch(SVG, /PARA EL CONSEJO|decide el consejo|casi lo mismo|ojos a 1,05/);
-  const SC = fs.readFileSync(path.join(RAIZ, 'docs/gran-premio-plano-consejo.svg'), 'utf8'); assert.match(SC, /PARA EL CONSEJO/); assert.match(SC, /CONEJO Y AUTO/); assert.doesNotMatch(SC, /CURVAS|6,2 g/);
+  const SC = fs.readFileSync(path.join(RAIZ, 'docs/gran-premio-plano-consejo.svg'), 'utf8'); assert.match(SC, /PARA EL CONSEJO/); assert.match(SC, /Nada abierto/); assert.match(SC, /DECIDIDO · CONEJO Y AUTO/); assert.doesNotMatch(SC, /CURVAS|6,2 g/);
   assert.doesNotMatch(SC, /LARGO DEL AUTO|OJOS A BORDO|2,76|Propuesto/, 'nada de lo que ya decidió Cote');
   // letra mínima (D19): 16 px a 2560 de ancho = unos 11,5 px en un portátil de 1843
   for (const m of SVG.matchAll(/font-size="([\d.]+)"/g)) assert.ok(+m[1] >= 16, `letra de ${m[1]} px`);
@@ -272,9 +274,9 @@ test('la escala humana (Cote, 22 dic: punto medio, ×2,5): la gente y lo constru
   const R = J.reja; assert.equal(R.hastaAlto, x('rejaAlto')); assert.equal(R.desdeAlto, M.alto); assert.equal(R.postesCada, x('rejaPostes')); cerca(R.distancia, M.desde + x('rejaDistancia'), 1e-9);
   assert.ok(R.distancia > M.desde && R.distancia < M.desde + M.grueso, 'la reja va sobre el muro');
   const L = J.letreros; assert.equal(L.ancho, x('letreroAncho')); assert.equal(L.alto, x('letreroAlto')); assert.equal(L.centroAlto, x('letreroCentro')); assert.equal(L.cada, x('letreroCada'));
-  assert.ok(L.centroAlto - L.alto / 2 >= M.alto, 'el letrero, sobre el muro'); assert.equal(J.escena.letreroAncho, L.ancho); assert.equal(J.escena.letreroAltura, L.centroAlto);
+  cerca(L.distancia, M.desde, 1e-9, 'el letrero, en la cara del muro'); assert.ok(L.centroAlto - L.alto / 2 >= -1e-9 && L.centroAlto + L.alto / 2 <= M.alto + 1e-3, 'el letrero, pintado en el muro (no sube sobre él)'); assert.equal(J.escena.letreroAncho, L.ancho); assert.equal(J.escena.letreroAltura, L.centroAlto);
   const B = J.barreraInterior; assert.equal(B.alto, x('barreraAlto')); assert.equal(B.grueso, x('barreraGrueso')); assert.equal(J.escena.barreraAlto, B.alto); assert.equal(J.escena.barreraGrueso, B.grueso);
-  for (const a of B.amortiguadores) { assert.equal(a.ancho, x('amortiguadorAncho')); cerca(a.hasta - a.desde, x('amortiguadorLargo'), 1e-9); }
+  for (const a of B.amortiguadores) { assert.equal(a.ancho, x('amortiguadorAncho')); cerca(a.hasta - a.desde, x('amortiguadorLargo'), 1e-9); cerca(a.off[1] - a.off[0], a.ancho, 1e-9, 'su ancho'); }
   assert.equal(J.pits.garajes.alto, Math.max(x('garajeAlto'), Math.ceil((J.auto.alto + 1.5) * 10 - 1e-9) / 10));
   // la pista, los carriles y el auto no cambian
   assert.equal(J.pista.ancho, 34.7); assert.equal(J.pista.anchoCarril, 8.675); cerca(J.auto.ancho, 0.9 * 8.675, 0.01); cerca(J.auto.alto, 11.036, 0.01);
@@ -285,4 +287,37 @@ test('la escala humana (Cote, 22 dic: punto medio, ×2,5): la gente y lo constru
   for (const v of Object.keys(rc.vistas)) for (const f of rc.vistas[v].archivos) { const png = fs.readFileSync(path.join(RAIZ, rc.carpeta, f)); assert.equal(png.readUInt32BE(0), 0x89504e47); assert.equal(png[25], 6, `${f}: RGBA con alfa`); }
   cerca(rc.vistas.lado.ancho, J.auto.largo, 0.05); cerca(rc.vistas.lado.alto, J.auto.alto, 0.05); cerca(rc.vistas.frente.ancho, J.auto.ancho, 0.05); cerca(rc.vistas.arriba.alto, J.auto.ancho, 0.05);
   assert.doesNotMatch(SVG, /siluetaLado|data-silueta/);
+});
+
+test('los amortiguadores (experto en carreras, 22 dic): de qué lado de la barrera van, con su ancho, y ninguno toca la calle de pits', () => {
+  const B = J.barreraInterior; const pi = J.pits; const MPF = pi.muroPits.aLoLargo.hasta;
+  assert.equal(B.amortiguadores.length, 4);
+  for (const a of B.amortiguadores) {
+    assert.equal(a.ancho, 2.5); assert.ok(a.off[0] < a.off[1]);
+    if (Math.abs(a.en) === MPF) { assert.equal(a.sobresaleHacia, 'el apron'); assert.equal(a.off[0], B.hasta, 'pegado a la cara de la vía rápida, sobresale al apron'); }
+    else { assert.equal(a.sobresaleHacia, 'el pasto'); assert.equal(a.off[1], B.desde, 'pegado a la cara del apron, sobresale al pasto'); }
+    // ninguno toca la calle de pits (vía rápida ni rampas)
+    for (let m = a.desde; m <= a.hasta + 1e-9; m += 0.1) { const o = P.callePits(m); if (o == null) continue; const w = P.anchoCallePits(m) / 2;
+      assert.ok(o + w <= a.off[0] + 1e-6 || o - w >= a.off[1] - 1e-6, `el amortiguador en ${a.en} toca la calle en ${m.toFixed(1)}`); }
+  }
+  // el dibujo usa el ancho del JSON
+  const d = /<g id="amortiguadores"[^>]*data-ancho="([\d.]+)"/.exec(SVG); assert.ok(d, 'los amortiguadores en el plano'); assert.equal(+d[1], B.amortiguadores[0].ancho);
+});
+
+test('Meta y Costado (experto en carreras, 22 dic): ven por encima del muro (letreros pintados en su cara) y del público', () => {
+  const HW = J.pista.medioAncho; const M = J.muroExterior; const T = J.tribunas; const tr = J.camarasRegla.tribunas; const cs = J.pista.centrosCarriles; const a = J.auto;
+  const Y0 = J.alturas.bordeInterior; const zP = (o) => Y0 + (o + HW) * Math.tan((J.peralte.rectaLarga * Math.PI) / 180); const apoyo = J.alturas.bordeExterior.rectaPlana;
+  const tapa = (o, z, t) => { if (o >= M.desde && o <= M.desde + M.grueso && z <= apoyo + M.alto) return true;
+    if (o >= t.desde && o <= t.hasta) { const fila = Math.min(t.hasta, o) - t.desde; if (z <= apoyo + T.base + (Math.floor(fila / T.profundidadFila) + 1) * T.subidaFila + J.gente.sentada) return true; } return false; };
+  const ve = (c, t, o, z) => { for (let k = 1; k < 400; k++) { const s = k / 400; if (tapa(c.off + (o - c.off) * s, c.altoAbsoluto + (z - c.altoAbsoluto) * s, t)) return false; } return true; };
+  const meta = J.camaras.find((c) => c.id === 'meta'); const cost = J.camaras.find((c) => c.id === 'costado');
+  // los letreros no suben sobre el muro: el muro es lo más alto del borde
+  assert.ok(J.letreros.centroAlto + J.letreros.alto / 2 <= M.alto + 1e-3);
+  // Meta: la nariz de los autos de los 4 carriles sobre la línea de meta, del asfalto a las orejas
+  for (const c of cs) for (let h = 0; h <= 1.0001; h += 0.05) assert.ok(ve(meta, tr.rectaMeta, c, zP(c) + h * a.alto), `Meta no ve la nariz del carril ${cs.indexOf(c) + 1} a ${h.toFixed(2)} del alto`);
+  // Costado: los autos de los 4 carriles enteros (la cámara mira de lado: la línea de vista es la misma a lo largo del auto)
+  for (const c of cs) for (let h = 0; h <= 1.0001; h += 0.05) assert.ok(ve(cost, tr.rectaOpuesta, c, zP(c) + h * a.alto), `Costado no ve el carril ${cs.indexOf(c) + 1} a ${h.toFixed(2)} del alto`);
+  // y las tres cámaras fijas calculadas dicen quién las decidió
+  for (const id of ['frente', 'costado', 'meta']) assert.equal(J.camaras.find((c) => c.id === id).decidio, 'autor (Code 1), por cálculo', id);
+  assert.equal(J.pits.entrada.decidio, 'autor (Code 1), por cálculo'); assert.equal(J.pits.salida.decidio, 'autor (Code 1), por cálculo');
 });

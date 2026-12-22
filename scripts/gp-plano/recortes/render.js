@@ -15,10 +15,38 @@ const dir = path.resolve(process.env.GLB_DIR || '.');
   await p.goto('http://x/');
   await p.addScriptTag({ url: 'http://x/three.min.js' }); await p.addScriptTag({ url: 'http://x/GLTFLoader.js' });
   const lista = trabajos.split(',').map((t) => t.split(':'));
-  const res = await p.evaluate(async ({ glb, PPU, lista }) => {
+  const res = await p.evaluate(async ({ glb, PPU, lista, LUZ0, ENV0 }) => {
     const T = window.THREE;
     // tinte(): copia de public/gp-auto3d.js (gp-glb, ronda 4), con la misma tabla de pinturas
-    const PINTURA = { rojo: [169, 33, 42], celeste: [4, 105, 158], verde: [70, 174, 60], amarillo: [182, 158, 26], morado: [65, 36, 146] };
+    // la pintura de cada equipo: la de la matriz aprobada (docs: 5-autos.png), lo vivo de la carrocería bajo los focos; LUZ calibra la
+    // luz para que el color promedio de la carrocería en el render quede como el de la matriz (o más vivo)
+    const PINTURA = { rojo: [228, 18, 24], celeste: [52, 160, 222], verde: [40, 186, 46], amarillo: [248, 200, 12], morado: [124, 44, 200] };
+    const LUZ = LUZ0; const ENV = ENV0;
+    const lin = (c) => c.map((v) => Math.pow(v / 255, 2.2).toFixed(4)).join(', ');
+    const luces = (m) => { m.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPw; varying vec3 vNw;')
+        .replace('#include <fog_vertex>', '#include <fog_vertex>\nvPw = (modelMatrix * vec4(transformed, 1.0)).xyz; vNw = normalize(mat3(modelMatrix) * objectNormal);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vPw; varying vec3 vNw;
+bool elip(vec2 p, vec2 c, vec2 ab, float ang) { vec2 d = p - c; float cs = cos(ang), sn = sin(ang); vec2 q = vec2(d.x * cs + d.y * sn, -d.x * sn + d.y * cs) / ab; return dot(q, q) < 1.0; }`)
+        .replace('#include <map_fragment>', `#include <map_fragment>
+{ vec3 P = vPw; vec3 N = normalize(vNw); float ax = abs(P.x);
+  bool fd = P.z > 0.28 && N.y < 0.5 && elip(vec2(ax, P.y), vec2(0.128, 0.177), vec2(0.046, 0.014), -0.349);
+  bool em = P.z > 0.28 && N.z > 0.3 && P.y > 0.19 && P.y < 0.221 && abs(P.x + 0.002) < 0.021 * (P.y - 0.19) / 0.031;
+  bool ft = P.z < -0.29 && abs(N.x) > 0.45 && ax > 0.14 && pow(abs(P.z + 0.357) / 0.056, 2.5) + pow(abs(P.y - 0.16) / 0.049, 2.5) < 1.0;
+  if (P.y < 0.092) diffuseColor.rgb = vec3(${lin([30, 30, 34])}); else if (fd || em) diffuseColor.rgb = vec3(${lin([218, 221, 227])}); else if (ft) diffuseColor.rgb = vec3(${lin([150, 154, 163])}); }`);
+    }; m.customProgramCacheKey = () => 'luces'; };
+    // el número del capó (numeroKRB() de gp-auto3d.js): círculo blanco con el número negro grueso, sin luz (nítido)
+    const NUMERO = { rojo: 1, celeste: 2, verde: 3, amarillo: 4, morado: 5 };
+    const numeroKRB = (n) => { const S = 512; const cv = document.createElement('canvas'); cv.width = S; cv.height = S; const x = cv.getContext('2d');
+      x.fillStyle = '#ffffff'; x.beginPath(); x.arc(S / 2, S / 2, S * 0.47, 0, Math.PI * 2); x.fill(); x.lineWidth = S * 0.025; x.strokeStyle = 'rgba(0,0,0,0.35)'; x.stroke();
+      x.fillStyle = '#0b0b0d'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 ' + Math.round(S * 0.66) + 'px Arial, Helvetica, sans-serif'; x.fillText(String(n), S / 2, S * 0.53);
+      const tx = new T.CanvasTexture(cv); tx.anisotropy = 8; tx.encoding = T.sRGBEncoding; return tx; };
+    // cascara() de gp-auto3d.js: una malla que sigue el capó (los puntos de scene.userData.gp.capo), un poco más arriba
+    const cascara = (m, sale) => { const nx = m.nx; const ny = m.p.length / 3 / nx; const pos = [], uv = [], idx = [];
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const q = (j * nx + i) * 3; pos.push(m.p[q], m.p[q + 1] + sale, m.p[q + 2]); uv.push(i / (nx - 1), 1 - j / (ny - 1));
+        if (i < nx - 1 && j < ny - 1) { const a = j * nx + i; idx.push(a, a + nx, a + 1, a + 1, a + nx, a + nx + 1); } }
+      const g = new T.BufferGeometry(); g.setIndex(idx); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); return g; };
     function tinte(map, cn) {
       if (cn === 'rojo') return map;
       const im = map.image; const W = im.width, H = im.height; const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -49,17 +77,19 @@ const dir = path.resolve(process.env.GLB_DIR || '.');
       const nV = P.count; const wp = new Float32Array(nV * 3);
       for (let i = 0; i < nV; i++) { v3.set(P.getX(i), P.getY(i), P.getZ(i)).applyMatrix4(M); wp[3 * i] = v3.x; wp[3 * i + 1] = v3.y; wp[3 * i + 2] = v3.z; }
       const nT = ix ? ix.count / 3 : nV / 3; const vid = (t, j) => (ix ? ix.getX(3 * t + j) : 3 * t + j);
-      const pos = new Float32Array(TW * TH * 3); const tiene = new Uint8Array(TW * TH);
+      const pos = new Float32Array(TW * TH * 3); const nor = new Float32Array(TW * TH * 3); const tiene = new Uint8Array(TW * TH);
       for (let t = 0; t < nT; t++) {
         const a = [vid(t, 0), vid(t, 1), vid(t, 2)]; const u = a.map((k) => UV.getX(k) * TW - 0.5); const v = a.map((k) => UV.getY(k) * TH - 0.5);
         const d = (u[1] - u[0]) * (v[2] - v[0]) - (u[2] - u[0]) * (v[1] - v[0]); if (Math.abs(d) < 1e-9) continue;
+        const e1 = [0, 1, 2].map((q) => wp[3 * a[1] + q] - wp[3 * a[0] + q]); const e2 = [0, 1, 2].map((q) => wp[3 * a[2] + q] - wp[3 * a[0] + q]);
+        const fn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; const fl = Math.hypot(fn[0], fn[1], fn[2]) || 1;
         const x0 = Math.max(0, Math.floor(Math.min(u[0], u[1], u[2])) - 1), x1 = Math.min(TW - 1, Math.ceil(Math.max(u[0], u[1], u[2])) + 1);
         const y0 = Math.max(0, Math.floor(Math.min(v[0], v[1], v[2])) - 1), y1 = Math.min(TH - 1, Math.ceil(Math.max(v[0], v[1], v[2])) + 1);
         for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) {
           const l1 = ((xx - u[0]) * (v[2] - v[0]) - (u[2] - u[0]) * (yy - v[0])) / d; const l2 = ((u[1] - u[0]) * (yy - v[0]) - (xx - u[0]) * (v[1] - v[0])) / d; const l0 = 1 - l1 - l2;
           const e = -0.6 / Math.sqrt(Math.abs(d)); if (l0 < e || l1 < e || l2 < e) continue;
           const o = yy * TW + xx; tiene[o] = 1;
-          for (let q = 0; q < 3; q++) pos[o * 3 + q] = l0 * wp[3 * a[0] + q] + l1 * wp[3 * a[1] + q] + l2 * wp[3 * a[2] + q];
+          for (let q = 0; q < 3; q++) { pos[o * 3 + q] = l0 * wp[3 * a[0] + q] + l1 * wp[3 * a[1] + q] + l2 * wp[3 * a[2] + q]; nor[o * 3 + q] = fn[q] / fl; }
         }
       }
       // clase de la textura: 0 oscuro, 1 pintura (rojiza), 2 claro
@@ -67,15 +97,22 @@ const dir = path.resolve(process.env.GLB_DIR || '.');
       for (let o = 0; o < TW * TH; o++) { const r = px[4 * o], gg = px[4 * o + 1], b = px[4 * o + 2]; const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
         c0[o] = mx < 70 ? 0 : (r > gg && r > b && (mx - mn) / mx > 0.35 ? 1 : 2); }
       let cl = c0;
-      for (let pas = 0; pas < 2; pas++) { const c2 = new Uint8Array(cl);
+      for (let pas = 0; pas < 3; pas++) { const c2 = new Uint8Array(cl);
         for (let yy = 0; yy < TH; yy++) for (let xx = 0; xx < TW; xx++) { const o = yy * TW + xx; if (!tiene[o]) continue; const k = [0, 0, 0];
-          for (let dy = -2; dy <= 2; dy++) { const Y = yy + dy; if (Y < 0 || Y >= TH) continue; for (let dx = -2; dx <= 2; dx++) { const X = xx + dx; if (X < 0 || X >= TW) continue; const q = Y * TW + X; if (tiene[q]) k[cl[q]]++; } }
+          for (let dy = -3; dy <= 3; dy++) { const Y = yy + dy; if (Y < 0 || Y >= TH) continue; for (let dx = -3; dx <= 3; dx++) { const X = xx + dx; if (X < 0 || X >= TW) continue; const q = Y * TW + X; if (tiene[q]) k[cl[q]]++; } }
           c2[o] = k[0] >= k[1] && k[0] >= k[2] ? 0 : k[1] >= k[2] ? 1 : 2; }
         cl = c2; }
       const traje = (x, y, z) => y > 0.1 && y < 0.378 && Math.abs(x) < 0.2 && z > -0.19 && z < 0.095;
       const audif = (x, y, z) => Math.abs(x) > 0.14 && Math.hypot(y - 0.493, z + 0.095) < 0.062;
       const oreja = (x, y, z) => y > 0.6;
-      const asiento = (x, y, z) => z > -0.3 && z < -0.1 && y > 0.15 && y < 0.36 && Math.abs(x) < 0.21;
+      const asiento = (x, y, z) => z > -0.29 && z < -0.1 && y > 0.15 && y < 0.36 && Math.abs(x) < 0.15; // solo el asiento: el borde de la carrocería detrás queda fuera
+      // el visor (las medidas del GLB: x de −0,13 a 0,13, y de 0,425 a 0,575): todo lo de adentro, oscuro
+      const visor = (x, y, z) => z > -0.07 && Math.pow(Math.abs(x) / 0.131, 4) + Math.pow(Math.abs(y - 0.5) / 0.076, 4) < 1;
+      // los focos delanteros, el emblema del capó y el foco trasero: un color plano parejo (medidos en las vistas de frente y de lado)
+      const elipse = (u, v, cu, cv, a, b, ang) => { const c = Math.cos(ang), s0 = Math.sin(ang); const du = u - cu, dv = v - cv; const p = (du * c + dv * s0) / a, q = (-du * s0 + dv * c) / b; return p * p + q * q < 1; };
+      const focoDel = (x, y, z, n) => z > 0.28 && n[1] < 0.5 && elipse(Math.abs(x), y, 0.128, 0.177, 0.046, 0.014, (-20 * Math.PI) / 180); // solo la cara que mira adelante
+      const emblema = (x, y, z, n) => z > 0.28 && n[2] > 0.3 && y > 0.19 && y < 0.221 && Math.abs(x + 0.002) < (0.021 * (y - 0.19)) / 0.031;
+      const focoTras = (x, y, z, n) => z < -0.29 && Math.abs(n[0]) > 0.45 && Math.abs(x) > 0.14 && Math.pow(Math.abs(z + 0.357) / 0.056, 2.5) + Math.pow(Math.abs(y - 0.16) / 0.049, 2.5) < 1;
       const casco = (x, y, z) => y >= 0.378;
       const volante = (x, y, z) => z > 0.08 && z < 0.33 && y > 0.12 && y < 0.34 && Math.abs(x) < 0.12;
       // islas oscuras chicas (puntos, rayas sueltas) fuera de la goma, el asiento, el volante y el visor: pasan a pintura
@@ -89,11 +126,13 @@ const dir = path.resolve(process.env.GLB_DIR || '.');
       // el blanco del traje: la mediana de lo claro dentro del traje
       const bl = []; for (let o = 0; o < TW * TH; o += 3) if (tiene[o] && cl[o] === 2 && traje(pos[3 * o], pos[3 * o + 1], pos[3 * o + 2])) bl.push(px[4 * o] + px[4 * o + 1] + px[4 * o + 2]);
       bl.sort((a, b) => a - b); const vb = Math.round((bl.length ? bl[bl.length >> 1] : 720) / 3); const BLANCO = [vb, vb, Math.min(255, vb + 3)];
-      const ROJO = PINTURA.rojo; const GOMA = [30, 30, 34]; const OSCURO = [32, 32, 36];
+      const ROJO = PINTURA.rojo; const GOMA = [30, 30, 34]; const OSCURO = [32, 32, 36]; const VISOR = [16, 16, 20]; const LUZ = [218, 221, 227]; const LUZ_TRAS = [150, 154, 163];
       const cuenta = { pintura: 0, blanco: 0, oscuro: 0, goma: 0 };
-      for (let o = 0; o < TW * TH; o++) { if (!tiene[o]) continue; const x = pos[3 * o], y = pos[3 * o + 1], z = pos[3 * o + 2]; let col = null; const k = cl[o];
+      for (let o = 0; o < TW * TH; o++) { if (!tiene[o]) continue; const x = pos[3 * o], y = pos[3 * o + 1], z = pos[3 * o + 2]; const nn = [nor[3 * o], nor[3 * o + 1], nor[3 * o + 2]]; let col = null; const k = cl[o];
         if (y < 0.092) { col = GOMA; cuenta.goma++; }
-        else if (traje(x, y, z)) { col = k === 0 ? null : BLANCO; }
+        else if (visor(x, y, z)) { col = c0[o] === 0 ? null : VISOR; }
+        else if (focoDel(x, y, z, nn) || emblema(x, y, z, nn) || focoTras(x, y, z, nn)) { col = ROJO; } // pintura debajo: el foco lo pinta luces() por píxel
+        else if (traje(x, y, z)) { col = k === 0 && (asiento(x, y, z) || volante(x, y, z)) ? null : BLANCO; } // el traje entero blanco (lo oscuro, solo el asiento y el volante que caen en su caja)
         else if (audif(x, y, z) || oreja(x, y, z)) { col = k === 0 ? null : k === 1 ? ROJO : BLANCO; }
         else if (asiento(x, y, z) || volante(x, y, z)) { col = k === 1 ? ROJO : k === 2 ? OSCURO : null; }
         else if (casco(x, y, z)) { col = k === 0 && z > -0.04 ? null : ROJO; } // en el casco, lo oscuro solo en el visor (adelante)
@@ -120,11 +159,18 @@ const dir = path.resolve(process.env.GLB_DIR || '.');
     const sc = gl.scene; sc.updateMatrixWorld(true);
     const box = new T.Box3().setFromObject(sc); const mn = box.min, mx = box.max;
     const mallas = []; sc.traverse((o) => { if (o.isMesh) mallas.push([o, o.material]); });
+    const D = (gl.scene.userData && gl.scene.userData.gp) || null; let numero = null;
+    if (D && D.capo) { numero = new T.Mesh(cascara(D.capo, 0.006), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: false })); numero.renderOrder = 2; sc.add(numero); }
     for (const m of mallas) if (m[1].map) { m[1] = m[1].clone(); m[1].map = limpiaTextura(m[0]); }
     const out = [];
     for (const [vista, cn] of lista) {
-      // el barniz del juego (barniz() de gp-auto3d.js): la rugosidad de la textura y una capa de barniz encima
-      for (const [o, mt] of mallas) o.material = new T.MeshPhysicalMaterial({ map: mt.map ? tinte(mt.map, cn) : null, color: mt.color ? mt.color.clone() : 0xffffff, roughnessMap: o.userData.rugosidad || null, clearcoatMap: o.userData.rugosidad || null, roughness: o.userData.rugosidad ? 1 : 0.3, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.16, envMapIntensity: 0.9 });
+      // pintura de laca (Cote, 22 dic: «mucho más brillantes, mucho más como son en la realidad»; «más fuertes los colores»):
+      // el color plano del equipo (el de la matriz aprobada, PINTURA) con barniz liso; brillo y reflejos del cielo en el barniz
+      for (const [o, mt] of mallas) o.material = new T.MeshPhysicalMaterial({ map: mt.map ? tinte(mt.map, cn) : null, color: 0xffffff, roughnessMap: o.userData.rugosidad || null, clearcoatMap: o.userData.rugosidad || null, roughness: o.userData.rugosidad ? 1 : 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: ENV });
+      // los focos, el emblema y el foco trasero: se pintan por píxel en el sombreador (la textura comparte texeles entre partes
+      // del modelo y por texel quedaban manchas); mismas zonas que arriba, con la posición y la normal de cada píxel
+      for (const [o] of mallas) luces(o.material);
+      if (numero) { numero.material.map = numeroKRB(NUMERO[cn]); numero.visible = vista !== 'lado'; } // de lado el círculo se vería de canto
       let W, H, cam;
       if (vista === 'frente') { W = mx.x - mn.x; H = mx.y - mn.y; cam = new T.OrthographicCamera(mn.x, mx.x, mx.y, mn.y, 0.01, 100); cam.position.set(0, 0, mx.z + 10); cam.lookAt(0, 0, -100); }
       else if (vista === 'arriba') { W = mx.z - mn.z; H = mx.x - mn.x; cam = new T.OrthographicCamera(mn.z, mx.z, mx.x, mn.x, 0.01, 100); cam.position.set(0, mx.y + 10, 0); cam.up.set(1, 0, 0); cam.lookAt(0, -100, 0); }
@@ -134,20 +180,27 @@ const dir = path.resolve(process.env.GLB_DIR || '.');
       const pw = Math.round(W * PPU), ph = Math.round(H * PPU);
       const r = new T.WebGLRenderer({ alpha: true, antialias: false, preserveDrawingBuffer: true, premultipliedAlpha: false });
       r.setPixelRatio(1); r.setSize(pw, ph); r.setClearColor(0x000000, 0); r.outputEncoding = T.sRGBEncoding;
-      r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.physicallyCorrectLights = true;
+      // sin curva de tono (ACES apaga los colores): el color de la pintura sale como es; luces sin unidades físicas
+      r.toneMapping = T.NoToneMapping; r.physicallyCorrectLights = false;
       const s = new T.Scene(); s.add(sc);
-      s.add(new T.HemisphereLight(0xffffff, 0x3a3440, 1.6));
-      const d1 = new T.DirectionalLight(0xffffff, 2.6); d1.position.set(vista === 'frente' ? 0.6 : -1, vista === 'arriba' ? 2.2 : 1.4, vista === 'frente' ? 1.2 : 0.7); s.add(d1);
-      const d2 = new T.DirectionalLight(0xfff2ea, 1.0); d2.position.set(vista === 'frente' ? -1 : -0.4, 0.3, vista === 'frente' ? 0.4 : -1); s.add(d2);
-      const d3 = new T.DirectionalLight(0xffffff, 0.8); d3.position.set(0, 1, 0); s.add(d3);
-      // reflejos: un entorno de estudio simple
-      const pm = new T.PMREMGenerator(r); const es = new T.Scene(); es.background = new T.Color(0x8a8a96);
-      const lz = new T.Mesh(new T.PlaneGeometry(4, 1), new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide })); lz.position.set(0, 3, 0); lz.rotation.x = Math.PI / 2; es.add(lz);
-      s.environment = pm.fromScene(es, 0.04).texture;
+      // luz de estudio: clave fuerte desde la cámara, relleno parejo (nada queda en sombra) y focos que dejan su brillo en el barniz
+      const dir = vista === 'frente' ? [0, 0, 1] : vista === 'arriba' ? [0, 1, 0] : [-1, 0, 0];
+      s.add(new T.HemisphereLight(0xffffff, 0xb9b9c4, 0.42 * LUZ));
+      const clave = new T.DirectionalLight(0xffffff, 0.62 * LUZ); clave.position.set(dir[0] * 2 - 0.5, dir[1] * 2 + 1.2, dir[2] * 2 + 0.6); s.add(clave);
+      const relleno = new T.DirectionalLight(0xfff6ee, 0.25 * LUZ); relleno.position.set(dir[0] * 2 + 0.8, dir[1] * 2 + 0.4, dir[2] * 2 - 0.9); s.add(relleno);
+      const foco1 = new T.DirectionalLight(0xffffff, 0.22 * LUZ); foco1.position.set(-0.6, 2, 1.2); s.add(foco1);
+      const foco2 = new T.DirectionalLight(0xffffff, 0.18 * LUZ); foco2.position.set(0.7, 2, -1); s.add(foco2);
+      // el cielo que se refleja en el capó: degradé de celeste claro arriba a gris abajo, con dos paneles de luz (softbox)
+      const pm = new T.PMREMGenerator(r); const es = new T.Scene();
+      const cielo = new T.SphereGeometry(10, 32, 16); const cc = []; const cp = cielo.attributes.position;
+      for (let i = 0; i < cp.count; i++) { const h = cp.getY(i) / 10; const c = new T.Color().lerpColors(new T.Color(0x1c1d22), new T.Color(0x5a6472), Math.max(0, Math.min(1, h * 0.8 + 0.45))); cc.push(c.r, c.g, c.b); }
+      cielo.setAttribute('color', new T.Float32BufferAttribute(cc, 3)); es.add(new T.Mesh(cielo, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })));
+      [[-2.5, 6, 2.5, 1], [3, 4, -3, 0.6], [-6, 2, -1, 0.5]].forEach(([x0, y0, z0, k0]) => { const lz = new T.Mesh(new T.PlaneGeometry(3, 1.2), new T.MeshBasicMaterial({ color: new T.Color(1, 1, 1).multiplyScalar(1 + k0 * 4), side: T.DoubleSide })); lz.position.set(x0, y0, z0); lz.lookAt(0, 0, 0); es.add(lz); });
+      s.environment = pm.fromScene(es, 0.02).texture;
       r.render(s, cam); out.push({ vista, cn, W, H, url: r.domElement.toDataURL('image/png') }); r.dispose();
     }
     return { out, min: [mn.x, mn.y, mn.z], max: [mx.x, mx.y, mx.z] };
-  }, { glb, PPU, lista });
+  }, { glb, PPU, lista, LUZ0: +(process.env.LUZ || 0.5), ENV0: +(process.env.ENV || 1) });
   for (const o of res.out) { fs.writeFileSync(`${outPre}-${o.vista}-${o.cn}.png`, Buffer.from(o.url.split(',')[1], 'base64')); delete o.url; }
   console.log(JSON.stringify(res)); await b.close();
 })();
