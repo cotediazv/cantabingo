@@ -70,12 +70,12 @@ test('viernes 8 en Kennedy a las 20:45: «A continuación · Especial Balada Ita
   assert.equal(a.current.label, 'Previa');
 });
 
-test('a las 00:45 del sábado 9 sigue la noche del viernes 8 (la cartelera de Programación no trae Fiesta: sigue el Karaoke)', async () => {
+test('a las 00:45 del sábado 9 sigue la noche del viernes 8: «Fiesta» ahora (de la tabla de enero, aunque Programación no la traiga)', async () => {
   resp = { ...ENE2 };
   const srv = await conGlosa('2027-01-09T00:45:00-03:00');
   const c = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
   assert.equal(c.hoy.d, 8);
-  assert.equal(c.current.label.toLowerCase(), 'karaoke');
+  assert.equal(c.current.label.toLowerCase(), 'fiesta');
   assert.equal(c.next, null);
 });
 

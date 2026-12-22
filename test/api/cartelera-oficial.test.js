@@ -211,3 +211,19 @@ test('cap(): «Previa en vivo + karaoke» y «Karaoke y Fiesta», no «En Vivo»
     assert.equal(cap('ANA Y'), 'Ana Y', 'al final no se toca');
   }
 });
+
+// La Fiesta de enero en Kennedy: la cartelera de Programación de Code 3 no la trae; esa misma noche sale igual (de la tabla de
+// enero) en el GC en vivo y el «A continuación», y nunca en «Próximos shows» (Code 0, 22 dic)
+test('enero: viernes 8 a las 00:00, «A continuación» es la Fiesta; «Próximos shows» no la muestra', async () => {
+  resp = ENE;
+  const srv = await conGlosa('2027-01-09T00:00:00-03:00');
+  const c = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
+  assert.equal(c.hoy.d, 8);
+  assert.match((c.next || {}).label || '', /^fiesta$/i, `a continuación: ${c.next && c.next.label}`);
+  assert.equal(c.next.time, '00:30');
+  for (const d of c.week) assert.ok(!d.hours.some((b) => /^fiesta/i.test(b.label)), `${d.day} ${d.date} sin Fiesta`);
+  assert.ok(!c.blocks.some((b) => /^fiesta/i.test(b.label)), 'Horarios de hoy sin Fiesta antes de la hora');
+  await srv.openRoom({ theme: 'kennedy' });
+  const a = await srv.ok('GET', '/api/agenda');
+  assert.match((a.next || {}).label || '', /fiesta/i, `«A continuación» de los juegos: ${a.next && a.next.label}`);
+});

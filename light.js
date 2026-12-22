@@ -195,6 +195,16 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
   // último leído; si está viejo, se relee por detrás. null si todavía no se ha podido leer nunca. Lo usa el «A continuación»
   // de los juegos y la vista «Show» (agenda.js), para que digan lo mismo que la sala light (Cote, 3 dic: «es necesario que
   // todos los juegos siempre vayan leyendo lo que viene en la cartelera, en el show»)
+  // La Fiesta de las 00:30 de Kennedy (viernes y sábados) esa misma noche (Cote por Code 0, 22 dic: no se anuncia antes, pero esa
+  // noche sí sale en el GC en vivo y el «A continuación»): si los horarios que mandan (la cartelera de Programación de Code 3)
+  // no la traen, se toma de la tabla de enero (cartelera-2027.js) solo para la noche en curso; el orden de las fuentes no cambia
+  const conFiestaNoche = (venue, n, hs) => {
+    if (venue !== 'kennedy' || !(n.dow === 5 || n.dow === 6) || hs.some((b) => /^FIESTA\b/.test(plain(b.label)))) return hs;
+    const f = (horasFijas(venue, n) || []).find((b) => /^FIESTA\b/.test(plain(b.label)));
+    if (!f || !hs.length) return hs;
+    const mayus = hs.every((b) => b.label === b.label.toUpperCase());
+    return [...hs, { time: f.time, label: mayus ? f.label.toUpperCase() : f.label }];
+  };
   const hoyOf = (venue) => {
     const c = glosa[venue];
     if (!c || Date.now() - c.at >= GLOSA_MS) readGlosa(venue).catch(() => {});
@@ -203,10 +213,10 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     const fijas = horasDe(venue, today, today.dow);
     // enero 2027: la tabla de Cote manda aunque la GLOSA no se haya leído (y un día sin actividades queda vacío, sin caer
     // al texto pegado de noviembre: `fijo` le dice a agenda.js que use esto)
-    if (!data && fijas) { const no = conNoche(venue, today, ''); return { blocks: fijas, show: no.show, showSolo: no.sub, showFoto: '', fijo: true }; }
+    if (!data && fijas) { const no = conNoche(venue, today, ''); return { blocks: conFiestaNoche(venue, today, fijas), show: no.show, showSolo: no.sub, showFoto: '', fijo: true }; }
     if (!data) return null;
     const { show, sub } = nocheOf(data, today, venue);
-    return { blocks: hoursOf(data, today.dow, null, venue), show, showSolo: sub, showFoto: fotoDe(venue, today, show).foto, fijo: !!fijas }; // la misma foto del GC (Cote, 14 dic: «tal cual sale en el GC. Sin círculo»)
+    return { blocks: conFiestaNoche(venue, today, hoursOf(data, today.dow, null, venue)), show, showSolo: sub, showFoto: fotoDe(venue, today, show).foto, fijo: !!fijas }; // la misma foto del GC (Cote, 14 dic: «tal cual sale en el GC. Sin círculo»)
   };
   // GC en vivo (aprobado por Cote, 14 dic): la foto de cada show sale de los flyers de Rodrigo (la recorta Code 2) y el GC la
   // elige por la fecha de la noche y el local. Archivos en public/gc-vivo/foto/ (la foto del GC, con el haz de luz ya
@@ -280,7 +290,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     // no dijera cerrado, que no saliera simplemente. El local funciona en la mañana. En la tarde. Pero no funciona en la noche»)
     const cerr = (n) => { if (sinActividad(venue, n)) return true; try { return !!cerradoDe(venue, n); } catch (e) { return false; } };
     const hoyCerrado = cerr(today);
-    const blocks = hoyCerrado ? [] : hoursOf(data, today.dow, null, venue);
+    const blocks = hoyCerrado ? [] : conFiestaNoche(venue, today, hoursOf(data, today.dow, null, venue));
     const nowMin = minutesNow();
     // «Cierre» queda en la lista de horarios, pero nunca se anuncia como «Ahora» ni «A continuación»; «Música» tampoco
     // como «A continuación» (igual que SILENT en agenda.js; consejo, 21 dic)

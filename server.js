@@ -1260,7 +1260,10 @@ const progCerrado = (v, n) => {
   if (!P || !cod) return fijo;
   const f = `${n.y}-${String(n.m).padStart(2, '0')}-${String(n.d).padStart(2, '0')}`;
   // como el tablero de la tele: solo cuenta como cerrado un día en que el local abre siempre (jueves a sábado en Kennedy, etc.)
-  if (!PROG_ABRE[cod].includes(new Date(Date.UTC(n.y, n.m - 1, n.d)).getUTCDay())) return false;
+  // (los cerrados fijos, 24 y 25 de diciembre, 31 de diciembre y 1 de enero, siguen cerrados aunque caigan en un día en que el
+  // local no abre siempre: antes, con los datos de Programación ya guardados, el jueves 24 salía en Tobalaba y Frida, y la prueba
+  // fallaba solo a veces, según si programacion.json alcanzaba a guardarse antes de la primera consulta; Code 1, 22 dic)
+  if (!PROG_ABRE[cod].includes(new Date(Date.UTC(n.y, n.m - 1, n.d)).getUTCDay())) return fijo;
   const c = ((P.dias || {})[f] || {})[cod] || {};
   if (typeof c.abierto === 'boolean') return !c.abierto;
   const a = (P.asist || {})[f.slice(0, 7)];

@@ -17,7 +17,10 @@ test('el 24 y el 25 de diciembre no salen: ni en la semana (ni «CERRADO») ni e
   await new Promise((r) => mock.listen(0, r));
   resp = { pestana: 'DICIEMBRE26 MASTER TOTAL', horarios, cartelera: [{ dia: 'JUEVES 24', show: 'SHOW DE NAVIDAD' }, { dia: 'SABADO 26', show: 'DOBLE DE LUIS MIGUEL' }] };
   srv = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2026-12-22T15:00:00-03:00' } });
-  for (const v of ['kennedy', 'tobalaba', 'frida']) {
+  // dos veces: recién arrancado (programacion.json todavía sin guardar) y después de que Programación guarda sus datos (300 ms
+  // después de arrancar); antes fallaba solo a veces, según cuál de los dos casos tocaba (el jueves 24 salía en Tobalaba y Frida)
+  for (const espera of [0, 1500]) for (const v of ['kennedy', 'tobalaba', 'frida']) {
+    if (espera && v === 'kennedy') await new Promise((r) => setTimeout(r, espera));
     const c = await srv.ok('GET', `/api/light/cartelera?local=${v}`);
     const dia = (n) => c.week.find((d) => d.date === n && d.month === 12);
     assert.ok(!dia(24) && !dia(25), `${v}: el 24 y el 25 no salen en la semana`);

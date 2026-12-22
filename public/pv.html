@@ -418,17 +418,19 @@
   .t2 #lvshow .cab-sh { color: #f3eee6; }
   .t2 #lvshow .cab-int { color: #f4bf5a; }
   .t2 #lvshow .cab-por { display: inline-block; font-family: "JetBrains Mono", Menlo, Consolas, "Courier New", monospace; font-size: .45em; font-weight: 700; line-height: 1; letter-spacing: .2em; text-transform: uppercase; vertical-align: .42em; color: #f4bf5a; color: rgba(244, 191, 90, .7); }
+  /* El día de los GC chicos va siempre en dos líneas («Viernes» y abajo «15»; lvGc), de pie y horizontal; en horizontal la
+     cabecera baja para dejar aire bajo los logos (consejo, ronda 6) */
   /* Consejo, ronda 5 (22 dic): en una pantalla horizontal la información del local usa la composición del #/light-v horizontal
      (no una columna de 540 px): la cabecera en una línea («Esta noche en» · local · show), la lista de borde a borde a la
      izquierda y el QR en su columna a la derecha. Medidas en rem (1rem ≈ 1 % del alto) */
   #cv.wide #view.lvw { left: 0; width: 100%; margin-left: 0; }
-  .t2 .lvw .lv-top { top: 4.5rem !important; left: 5rem; right: 5rem; text-align: left; white-space: nowrap; }
+  .t2 .lvw .lv-top { top: 8rem !important; left: 5rem; right: 5rem; text-align: left; white-space: nowrap; }
   .t2 .lvw .lv-top small { display: inline-block; vertical-align: baseline; margin: 0 2.4rem 0 0; font-size: 1.9rem; letter-spacing: .2em; }
   .t2 .lvw .lv-top b { display: inline-block; vertical-align: baseline; max-width: 40%; margin: 0; font-size: 7.6rem; }
   .t2 .lvw .lv-top #lvshow { display: inline-block; vertical-align: baseline; max-width: 46%; margin: 0 0 0 2rem; font-size: 4rem; }
-  .t2 .lvw .lv-card { top: 17.5rem; bottom: 7rem; left: 5rem; right: 42rem; padding-bottom: 3rem; }
+  .t2 .lvw .lv-card { top: 21rem; bottom: 7rem; left: 5rem; right: 42rem; padding-bottom: 3rem; }
   .t2 .lvw .lv-card.noqr { right: 5rem; bottom: 7rem !important; }
-  .t2 .lvw .lv-qr { left: auto; right: 5rem; top: 17.5rem; bottom: 7rem; width: 34rem; padding: 3rem 2rem; text-align: center; white-space: normal; }
+  .t2 .lvw .lv-qr { left: auto; right: 5rem; top: 21rem; bottom: 7rem; width: 34rem; padding: 3rem 2rem; text-align: center; white-space: normal; }
   .t2 .lvw .lv-qr .qrw { display: block; width: 28rem; margin: 2rem auto 0; }
   .t2 .lvw .lv-qrtext { display: block; width: auto; margin: 2.4rem 0 0; text-align: center; }
   .t2 .lvw .lv-qrtext b { font-size: 4.6rem; }
@@ -844,7 +846,7 @@
     if (/\/foto\/juegos[._]/.test(foto) && !kind && !por) { kind = 'Juegos interactivos'; by = 'con Gonzalo de Santa María'; }
     var recorte = /\.(png|webp)(\?|$)/i.test(foto);
     var f = foto ? '<span class="lvg-foto">' + (recorte ? '<img class="lvg-haz" src="/gc-vivo/haz-' + h(VENUE) + '.png" alt="" onerror="this.parentNode.removeChild(this)">' : '') + '<img class="lvg-img" src="' + h(foto) + '" alt="" onerror="var l=this.parentNode.parentNode;l.className=l.className.replace(\' lvg-con-foto\',\'\');l.removeChild(this.parentNode)"></span>' : '';
-    return '<li class="lvg' + (on ? ' on' : '') + (f ? ' lvg-con-foto' : '') + '"><em class="lvg-dia">' + h(fecha) + '</em><span class="lvg-txt">' + (kind || por ? '<span class="lvg-fila"><small>' + h(cap(kind)) + '</small>' + (por ? '<span class="lvg-sep"></span><small class="lvg-por">' + h(por) + '</small>' : '') + '</span>' : '') + '<b>' + h(fijo ? t : cap(t)) + '</b>' + (by ? '<i>' + h(by) + '</i>' : '') + '</span>' + f + '</li>';
+    return '<li class="lvg' + (on ? ' on' : '') + (f ? ' lvg-con-foto' : '') + '"><em class="lvg-dia">' + h(fecha).replace(/ (\d+)$/, '<br>$1') + '</em><span class="lvg-txt">' + (kind || por ? '<span class="lvg-fila"><small>' + h(cap(kind)) + '</small>' + (por ? '<span class="lvg-sep"></span><small class="lvg-por">' + h(por) + '</small>' : '') + '</span>' : '') + '<b>' + h(fijo ? t : cap(t)) + '</b>' + (by ? '<i>' + h(by) + '</i>' : '') + '</span>' + f + '</li>';
   }
   // Información del local (como el fondo vertical de la sala light): lo de esta noche, un recuadro que va cambiando y el QR
   function viewInfo(focus) {

@@ -400,7 +400,7 @@
         box.innerHTML = `<div class="lg-card lg-bottom">
           <div class="lg-tag"><small>${esc(c ? c.name : '')}</small><b>${c && c.show ? se('⭐ Show de hoy') : 'Esta noche'}</b></div>
           <div class="lg-main">${c && c.show ? `<b style="--n:${c.show.length}">${esc(c.show)}</b>` : `<b style="--n:12">KRB Stage</b>`}
-          ${c && c.next ? `<span>A continuación · <em>${esc(c.next.time)}</em> ${esc(c.next.label)}</span>` : ''}</div></div>`;
+          ${c && c.next ? `<span>A continuación · <em>${esc(c.next.time)}</em> ${esc(c.next.fijo ? c.next.label : cap(c.next.label))}</span>` : ''}</div></div>`;
       } else if (stage === 'info') {
         // La información que va cambiando (pedido de Cote: lo que se ve por defecto en el GC), en una franja abajo para no
         // tapar la transmisión; cambia cada 9 segundos
@@ -506,7 +506,7 @@
         if (sig === shown) return;
         shown = sig;
         body.innerHTML = `${c.show ? `<div class="lm-today"><small>⭐ Show de hoy</small><b>${esc(c.show)}</b></div>` : ''}
-          ${c.next ? `<p class="lm-next">A continuación: <b>${esc(c.next.time)}</b> ${esc(c.next.label)}</p>` : ''}
+          ${c.next ? `<p class="lm-next">A continuación: <b>${esc(c.next.time)}</b> ${esc(c.next.fijo ? c.next.label : cap(c.next.label))}</p>` : ''}
           <h3>Próximos shows</h3>${c.week.length ? c.week.map((d) => `<div class="lm-day ${d.today ? 'today' : ''}"><b>${esc(dayName(d.day))} ${d.date}${d.today ? ' · hoy' : ''}</b>
             ${d.show ? `<span>⭐ ${esc(d.show)}</span>` : ''}${d.hours.map((h) => `<small>${esc(h.time)} ${esc(h.label)}</small>`).join('')}</div>`).join('') : '<p class="muted">Pronto los próximos shows.</p>'}`;
         return;
@@ -595,7 +595,7 @@
     if (/\/foto\/juegos[._]/.test(d.foto || '') && !p.kind && !p.by) { p.kind = 'Juegos interactivos'; p.by = 'con Gonzalo de Santa María'; }
     const recorte = /\.(png|webp)(\?|$)/i.test(d.foto || '');
     const foto = d.foto ? `<span class="lvg-foto">${recorte ? `<img class="lvg-haz" src="/gc-vivo/haz-${esc(ven)}.png" alt="" onerror="this.remove()">` : ''}<img class="lvg-img" src="${esc(d.foto)}" alt="" onerror="this.parentNode.parentNode.classList.remove('lvg-con-foto');this.parentNode.remove()"></span>` : '';
-    return `<li class="lvg${on ? ' on' : ''}${foto ? ' lvg-con-foto' : ''}"><em class="lvg-dia">${esc(fecha)}</em><span class="lvg-txt">${window.gcVivo.fila(p, 'lvg-fila')}<b>${esc(fijo ? p.name : cap(p.name))}</b>${p.by ? `<i>${esc(p.by)}</i>` : ''}</span>${foto}</li>`;
+    return `<li class="lvg${on ? ' on' : ''}${foto ? ' lvg-con-foto' : ''}"><em class="lvg-dia">${esc(fecha).replace(/ (\d+)$/, '<br>$1')}</em><span class="lvg-txt">${window.gcVivo.fila(p, 'lvg-fila')}<b>${esc(fijo ? p.name : cap(p.name))}</b>${p.by ? `<i>${esc(p.by)}</i>` : ''}</span>${foto}</li>`;
   };
   views['light-v'] = async (local) => {
     const v = NAMES[local] ? local : 'kennedy';
