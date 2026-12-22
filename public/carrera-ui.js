@@ -2670,6 +2670,11 @@
     if (Math.abs(g.z) > 3) { const w = st.zn ? 0.02 : 1; st.ze = (st.ze || 0) + (g.z - (st.ze || 0)) * w; st.zn = (st.zn || 0) + 1; }
     st.zs = st.ze > 1 ? 1 : st.ze < -1 ? -1 : 0;
     const back = !!st.zs && g.z * st.zs < -0.5; // pasó la vertical hacia atrás: se queda en freno a fondo (parado del todo)
+    // Cote, 22 dic, en /gps: «El volante gira al sentido contrario». El lado quedaba fijo con la PRIMERA lectura (con el
+    // celular todavía en la mano, inclinado hacia el otro lado, al tocar «Activar volante») y, al acostarlo, el volante iba al
+    // revés. Ahora se corrige cada vez que el celular está claramente de lado (|x| > 50 % de la gravedad) y con la pantalla
+    // hacia el piloto; pasado de la vertical hacia atrás no cambia (lo de Cote, 20 dic).
+    if (st.lk && !back && Math.abs(g.x) > 0.5 * n) st.side = g.x > 0 ? 1 : -1;
     return { r: Math.asin(Math.max(-1, Math.min(1, (st.side * g.y) / n))), p: back ? 0 : Math.asin(Math.min(1, Math.abs(g.z) / n)) }; // r + = a la derecha; p = cuán acostado
   };
   const gpVolDe = (e, zero) => { const v = (e - zero) / (Math.PI / 9); let m = Math.abs(v); if (m < 0.12) return 0; m = Math.min(1, (m - 0.12) / 0.83); return v > 0 ? m : -m; }; // ±2° = recto; ±19° = a fondo
