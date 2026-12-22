@@ -1561,7 +1561,9 @@
    4.337,
    13.013
   ],
-  "nota": "la pista entera del tablero (Cote: «tiene que tener el ancho completo»), en 4 carriles que marcan el ancho del auto (Cote, 22 dic); carril 1 por dentro a carril 4 por fuera; anchos horizontales"
+  "nota": "la pista entera del tablero (Cote: «tiene que tener el ancho completo»), en 4 carriles que marcan el ancho del auto (Cote, 22 dic); carril 1 por dentro a carril 4 por fuera; anchos horizontales",
+  "lineasPintadas": false,
+  "notaLineas": "Cote, 22 dic: «sin líneas de la pista. Como en la Fórmula 1»: las líneas de los carriles NO se pintan (ni en el 2D, ni en el 3D, ni en el celular ni en la tele); los carriles siguen en la física y en la parrilla. Pintados quedan los bordes, los pianos, la meta y los cajones de la parrilla"
  },
  "peralte": {
   "curvas": 15,
@@ -1908,67 +1910,67 @@
   "cuadros": 0.65
  },
  "parrilla": {
-  "regla": "como la F1, en 2 filas: la pole en el carril 2 y los demás alternando con el carril 3; la nariz de la pole a narizPole m de la meta y cada puesto entrePuestos m detrás del anterior",
-  "factorLargoAuto": 1.43,
-  "narizPole": 19.494,
-  "entrePuestos": 19.494,
-  "notaDistancias": "narizPole = entrePuestos = factorLargoAuto × auto.largo (se recalculan si cambia el auto)",
+  "regla": "como la F1 y los juegos de karts, en 2 filas en la recta de la meta, antes de la línea: la pole en el carril 2, con su cajón 1,25 largos de auto detrás de la línea (narizPole m; nunca pegada a la meta) y los demás alternando con el carril 3, cada puesto entrePuestos m (1,75 largos) detrás del anterior",
+  "factorLargoAuto": 1.75,
+  "narizPole": 17.04,
+  "entrePuestos": 23.856,
+  "notaDistancias": "narizPole = 1,25 × auto.largo; entrePuestos = 1,75 × auto.largo (los del mismo lado a 3,5 largos). Cote por Code 0, 22 dic: «la grilla de largada nunca está sobre la meta; tiene que estar. Y tiene que haber más espacio entre los autos» y «¿Por qué pegada a la meta? Nunca es pegada a la meta». Los mismos números que gps/gp-sintap.js (PARR_HUECO, PARR_ENTRE)",
   "carriles": [
    2,
    3
   ],
   "notaLado": "al centro de los carriles 2 (adentro: puestos 1, 3 y 5) y 3 (afuera: puestos 2 y 4)",
-  "marca": "corchete en L detrás de cada auto, pintado en blanco",
+  "marca": "cajón abierto pintado en blanco (la raya de adelante y los dos costados) y el número de la posición al lado, en el asfalto",
   "tele": "en la tele el auto es un símbolo (antes ×9,7 del auto de 2,13 m; con este auto, ×1,52): ahí no se usa la parrilla en metros, solo el orden y el lado",
   "puestos": [
    {
     "puesto": 1,
     "fila": "adentro",
     "carril": 2,
-    "atrasDeLaMeta": 26.31,
-    "f": 0.975,
+    "atrasDeLaMeta": 23.856,
+    "f": 0.9771,
     "lateral": -4.337,
-    "x": -26.31,
+    "x": -23.856,
     "y": 93.655
    },
    {
     "puesto": 2,
     "fila": "afuera",
     "carril": 3,
-    "atrasDeLaMeta": 45.804,
-    "f": 0.956,
+    "atrasDeLaMeta": 47.712,
+    "f": 0.9542,
     "lateral": 4.337,
-    "x": -45.804,
+    "x": -47.712,
     "y": 102.329
    },
    {
     "puesto": 3,
     "fila": "adentro",
     "carril": 2,
-    "atrasDeLaMeta": 65.298,
-    "f": 0.937,
+    "atrasDeLaMeta": 71.568,
+    "f": 0.9313,
     "lateral": -4.337,
-    "x": -65.298,
+    "x": -71.568,
     "y": 93.655
    },
    {
     "puesto": 4,
     "fila": "afuera",
     "carril": 3,
-    "atrasDeLaMeta": 84.792,
-    "f": 0.919,
+    "atrasDeLaMeta": 95.424,
+    "f": 0.9084,
     "lateral": 4.337,
-    "x": -84.792,
+    "x": -95.424,
     "y": 102.329
    },
    {
     "puesto": 5,
     "fila": "adentro",
     "carril": 2,
-    "atrasDeLaMeta": 104.286,
-    "f": 0.9,
+    "atrasDeLaMeta": 119.28,
+    "f": 0.8855,
     "lateral": -4.337,
-    "x": -104.286,
+    "x": -119.28,
     "y": 93.655
    }
   ]

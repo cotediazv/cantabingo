@@ -68,11 +68,16 @@ const clasOrden = (cars) => cars.slice().sort((a, b) => {
 }).map((x) => x.horse);
 const clasTope = (best) => Math.max(CLAS_TOPE_MIN, best ? 2 * best : 0);
 // La parrilla de 2 filas, como la Fórmula 1, en los carriles (Cote, 22 dic: 4 carriles; «se adelanta por carriles»): la pole
-// en el carril 2 (el de adentro de los dos del medio) con la nariz en la línea; el 2.º en el carril 3, y así alternado. Entre
-// un puesto y el siguiente, 0,75 largos de auto (dos del mismo lado quedan a 1,5 largos: no se tocan)
+// en el carril 2 (el de adentro de los dos del medio); el 2.º en el carril 3, y así alternado.
+// /gps (Cote por Code 0, 22 dic: «la grilla de largada nunca está sobre la meta; tiene que estar. Y tiene que haber más
+// espacio entre los autos… Guíense con Mario Kart»; y después: «¿Por qué pegada a la meta? Nunca es pegada a la meta»): la
+// parrilla en la recta de la meta, antes de la línea, con el cajón de la pole 1,25 largos detrás de ella (PARR_HUECO), como
+// en un circuito, y cada puesto 1,75 largos detrás del anterior (los del mismo lado, a 3,5 largos). Los mismos números en el
+// plano (gp-plano.json, parrilla) y en el tablero 2D: es la misma parrilla
 const { GP_LARGO, gpCarrilLat } = require('./gp-fisica.js');
 const PARR_CARRILES = [1, 2]; // los carriles de las 2 filas (0 = el de adentro)
-const PARR_POLE = -Math.round((GP_LARGO / 2) * 100) / 100; const PARR_PASO = Math.round(GP_LARGO * 0.75 * 100) / 100;
+const PARR_HUECO = 1.25; const PARR_ENTRE = 1.75; // en largos de auto
+const PARR_POLE = -Math.round(GP_LARGO * (0.5 + PARR_HUECO) * 100) / 100; const PARR_PASO = Math.round(GP_LARGO * PARR_ENTRE * 100) / 100;
 const parrilla = (order) => order.map((h, i) => ({ horse: h, pos: i + 1, adv: Math.round((PARR_POLE - PARR_PASO * i) * 100) / 100, lat: gpCarrilLat(PARR_CARRILES[i % 2]) }));
 // La vuelta lanzada: largan parados a la salida de la curva 4, un cuarto de vuelta antes de la meta, cada uno en su carril
 // cada uno en su carril (4 carriles; el 5.º comparte, son fantasmas) y uno detrás de otro, clasSep toques (en la vuelta de
@@ -86,5 +91,5 @@ const gestoOk = (dt, hold) => Number.isFinite(Number(dt)) && Number.isFinite(Num
 module.exports = {
   PRACT_MS, PRUEBA_MS, CLAS_TOPE_MIN, CLAS_MAX, PARRILLA_MS, CORTE_MS, CORTE_PEN, CORTE_LAT, CORTE_K, LAZOS,
   DES_TIPOS, DES_NOMBRE, DES_AVISO, DES_JUEGO, DES_VENTANA, DES_ANTES, DES_CICLO_MS, DES_PCT, CAR_PRACT, CAR_CARRERA, CAR_VALE, PRACT_BAT_MAX, MEJORES,
-  baraja, mitadMejor, cargaDe, sumaMejores, ptsOk, cruce, lazos, clasOrden, clasTope, parrilla, clasSalida, clasSep, gestoOk, PARR_CARRILES, PARR_POLE, PARR_PASO,
+  baraja, mitadMejor, cargaDe, sumaMejores, ptsOk, cruce, lazos, clasOrden, clasTope, parrilla, clasSalida, clasSep, gestoOk, PARR_CARRILES, PARR_POLE, PARR_PASO, PARR_HUECO, PARR_ENTRE,
 };

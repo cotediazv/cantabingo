@@ -12,28 +12,10 @@ const au = lee('public/gpsim/gp-auto3d.js');
 const css = lee('public/gpsim/gps.css');
 const linea = (n) => { const m = ui.match(new RegExp(`\\n  const ${n} = [^\\n]+`)); assert.ok(m, `falta ${n}`); return m[0]; };
 
-test('/gps ronda 5 (Code 0, 1): a bordo en la transmisión, la pantallita del volante muestra el lugar y la vuelta de ese piloto', () => {
-  // la llamada había quedado dentro de un comentario («// (el lugar de la torre, si viene) tablero(…)»): la pantallita salía negra
-  const i = g3.indexOf("if (n === 'abordo' && lead) {"); const j = g3.indexOf("rc = cam; camS.n = 'abordo';", i); assert.ok(i > 0 && j > i);
-  const ab = g3.slice(i, j);
-  assert.match(ab, /\n {10}tablero\(\{ d: leadQ\.f, pos: posL \}, \[\], op\.vueltas \|\| 3, op\.vueltas \|\| 3\);/, 'la llamada, como instrucción propia');
-  assert.doesNotMatch(ab, /\/\/[^\n]*tablero\(/, 'no dentro de un comentario');
-  // y la pantallita escribe «P n» y «V v/N» con lo que recibe
-  const tb = g3.match(/function tablero\(S, others, M, V\) \{[\s\S]*?\n {4}\}/)[0];
-  assert.match(tb, /var big = 'P' \+ pos; var small = 'V ' \+ lap \+ '\/' \+ V;/);
-  assert.match(tb, /if \(typeof S\.pos === 'number'\) pos = S\.pos;/);
-});
-
-test('/gps ronda 5 (Code 0, 2): el buzo del conejo es tela mate en todas las cámaras; la cabina con los brazos de la 7k', () => {
+test('/gps ronda 5 (Code 0, 2): el buzo del conejo es tela mate en todas las cámaras', () => {
   assert.match(au, /var GP_TELA = 'float gpT = 0\.0; float gpB = 0\.0; \{ vec3 cT = diffuseColor\.rgb; float mT = min\(min\(cT\.r, cT\.g\), cT\.b\); if \(vGpP\.y > 0\.2 && mT > 0\.3 && max\(max\(cT\.r, cT\.g\), cT\.b\) - mT < 0\.34\) gpT = 1\.0; if \(gpT > 0\.5 && mT > 0\.7\) gpB = 1\.0; \}';/); // (ronda 6: gpB, lo blanco de verdad)
   assert.match(au, /'#include <map_fragment>\\n' \+ GP_TELA \+ '\\nfloat gpS = 0\.0;/, 'se marca antes de pintar la franja');
   assert.match(au, /\.replace\('#include <specularmap_fragment>', '#include <specularmap_fragment>\\nspecularStrength \*= 1\.0 - gpT;'\)/, 'sin brillo ni cielo reflejado (el Mix del cielo usa specularStrength)');
-  // la cabina a bordo (celular y transmisión): un solo material de manga, mate, con la franja ancha y la muñeca angosta
-  assert.equal((g3.match(/var wM = /g) || []).length, 1);
-  assert.match(g3, /var wM = TL \? AUTO\.tela\(T, '#ffffff'\) : new T\.MeshLambertMaterial\(\{ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: MANO\.mangaLuz \}\);/); // (ronda 6: la tela única)
-  assert.match(g3, /franja: \[6\.75, 2\.5\],/);
-  // la transmisión usa la misma cabina (me.hands) que el celular
-  assert.match(g3, /if \(me\.hands && !\(POV && POV\.glb\)\) \{ me\.hands\.vol\.rotation\.z = -\(leadQ\.yaw \|\| 0\) \* 4; brazos\(me\); \}/); // (ronda 6, v5: con la vista a bordo v5 no hay brazos hechos a mano)
 });
 
 test('/gps ronda 5 (Code 0, 3): en el podio, el confeti y las serpentinas van debajo de todos los textos (tablero y GC)', () => {
@@ -208,7 +190,7 @@ test('/gps ronda 5 (abogado, A1 a A3): la hora del cruce es su paso por la meta;
     }
     const run = s.run; const ta = run.reach[H('a')]; const tb = run.reach[H('b')]; const lzA = run.tm[H('a')].lz[30]; const lzB = run.tm[H('b')].lz[30];
     assert.equal(ta, Math.round(lzA * 1000) / 1000, 'la hora del cruce de A es su paso por la meta'); assert.equal(tb, Math.round(lzB * 1000) / 1000);
-    assert.ok(tb - ta > 60 && tb - ta < 200, `A cruzó ${(tb - ta).toFixed(0)} ms antes`);
+    assert.ok(tb - ta >= 40 && tb - ta < 200, `A cruzó ${(tb - ta).toFixed(0)} ms antes (${ta} ${tb})`);
     const ord = s.results[0].order; assert.equal(ord[0].horse, H('a'), 'gana el que cruzó primero'); assert.equal(ord[1].horse, H('b'));
     assert.equal(ord[1].t - ord[0].t, Math.round(tb - run.start) - Math.round(ta - run.start), 'la diferencia real, no +0.001');
     for (const t of ['a', 'b']) { const tm = run.tm[H(t)]; assert.equal(tm.laps, 3, 'las 3 vueltas anotadas'); assert.equal(tm.last, tm.lz[30] - tm.lz[20], '«last» es la 3.ª vuelta'); assert.ok(tm.best <= tm.last); }

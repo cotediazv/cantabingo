@@ -22,7 +22,7 @@ const A = (() => { const root = {}; vm.runInNewContext(au, { window: root, docum
 const FRAG = ['#include <map_fragment>', '#include <specularmap_fragment>', '#include <emissivemap_fragment>', '#include <lights_physical_fragment>', '#include <output_fragment>'].join('\n');
 const compila = (m) => { const sh = { uniforms: {}, vertexShader: '#include <begin_vertex>', fragmentShader: FRAG }; m.onBeforeCompile(sh); return sh; };
 
-test('/gps ronda 6 (Code 0, 1): una sola tela para el buzo y los brazos, la misma en la cabina (celular y tele) y en el conejo de la tele', () => {
+test('/gps ronda 6 (Code 0, 1): una sola tela para el buzo y los brazos del conejo (la cabina hecha a mano se quitó)', () => {
   assert.ok(A && A.tela && A.TELA && A.TELA_GLSL, 'gp-auto3d.js da la tela del buzo');
   // la tela de la cabina (mangas, su vivo, piernas, franja y rodillera): Lambert sin brillo, con la luz de la tela
   const m = A.tela(T, '#ffffff'); assert.equal(m.tipo, 'lambert'); assert.equal(m.customProgramCacheKey(), 'gpTela');
@@ -33,16 +33,10 @@ test('/gps ronda 6 (Code 0, 1): una sola tela para el buzo y los brazos, la mism
   assert.ok(s2.fragmentShader.includes(A.TELA_GLSL), 'la misma función de la tela'); assert.match(s2.fragmentShader, /if \(gpT > 0\.5\) outgoingLight = gpTela\(gpS > 0\.5 \|\| gpB < 0\.5 \? diffuseColor\.rgb : uGpTela, normal\);/);
   const tc = s2.uniforms.uGpTela.value.a; const tb = new T.Color(A.TELA.blanco); assert.deepEqual(tc, [tb.r, tb.g, tb.b], 'el blanco de la tela, el mismo');
   assert.match(A.TELA_GLSL, /^vec3 gpTela\(vec3 c, vec3 n\) \{ vec3 L = normalize\(vec3\(0\.3, 0\.75, 0\.6\)\); return c \* min\(1\.0, 0\.88 \+ 0\.14 \* max/, 'mate: sin especular ni cielo; la luz va con la cámara (no cambia con el rumbo)');
-  // en gp3d.js (el mismo archivo hace la cabina del celular y la de la tele): todo el buzo sale de AUTO.tela
-  assert.match(g3, /var TL = AUTO && AUTO\.tela; var wM = TL \? AUTO\.tela\(T, '#ffffff'\)/, 'las mangas');
-  assert.match(g3, /var sT = TL \? AUTO\.tela\(T, CJ\.casco\) : gM;/, 'el vivo de la manga'); assert.match(g3, /Math\.PI \* 0\.1\)\.translate\(0, 0\.5, 0\), sT, par\);/);
-  assert.match(g3, /var fL = AUTO && AUTO\.tela \? AUTO\.tela\(T, CJ\.casco\) : fM;/, 'la franja y la rodillera de la pierna');
-  assert.match(g3, /var bla = AUTO && AUTO\.tela \? AUTO\.tela\(T\) : phong\('#f4f5f8', 40, 0\.22\);/, 'la pierna');
-  assert.match(g3, /if \(car\.hands\.sT !== car\.hands\.gM\) car\.hands\.sT\.color\.set\(cV\); if \(car\.hands\.fL !== car\.hands\.fM\) car\.hands\.fL\.color\.set\(cV\);/, 'del color de cada equipo');
   assert.match(g3, /if \(mt\.map && mt\.userData\.gp\) \{ if \(AUTO\.buzo\) AUTO\.buzo\(T, nm,/, 'el conejo de la tele pasa por la misma tela');
 });
 
-const carreraSim = (fn, solo) => {
+const carreraSim = (fn, solo, cfg0) => {
   const realNow = Date.now; let T = 1.8e12; Date.now = () => T;
   try {
     const routes = {}; const app = { get: (p, ...h) => { routes[`GET ${p}`] = h[h.length - 1]; }, post: (p, ...h) => { routes[`POST ${p}`] = h[h.length - 1]; }, use: () => {} };
@@ -50,7 +44,7 @@ const carreraSim = (fn, solo) => {
     require('../../gps/carrera.js')({ unaCarrera: true, app, db, save: () => {}, requireAdmin: (q, r, n) => n(), fail: (res, c, m) => res.json({ err: m, c }), setStage: () => {}, festejo: () => {}, momento: () => {}, sidOf: () => 'S', placeOf: () => '', onlineOf: () => Object.keys(players), findPlayer: (s, t) => players[t] || null, playersOf: () => players, venue: () => 'kennedy', push: () => {}, notify: () => {} });
     const call = (k, body) => { let out; routes[k]({ body, query: {}, get: () => '' }, { json: (x) => { out = x; return x; }, status() { return this; }, writeHead() {}, end(t) { out = JSON.parse(t); } }); return out; };
     const host = (action, extra) => call('POST /api/carrera/host', { action, ...(extra || {}) });
-    host('new'); host('cfg', { cfg: { modo: 'gp' } }); host('riders'); const s = db.carrera; for (const r of s.riders) host('confirm', { horse: r.horse }); host('open'); host('go', { forzar: true });
+    host('new'); host('cfg', { cfg: { modo: 'gp', ...(cfg0 || {}) } }); host('riders'); const s = db.carrera; for (const r of s.riders) host('confirm', { horse: r.horse }); host('open'); host('go', { forzar: true });
     const H = (t) => s.riders.find((r) => r.token === t).horse;
     const drive = (tok, th, lat, mas) => call('POST /api/carrera/drive', { sid: 'S', token: tok, sen: 1, th, br: 0, lat, paso: 'listo', ...(mas || {}) });
     const pub = () => call('GET /api/carrera', {});
@@ -82,10 +76,13 @@ test('/gps ronda 6 (Code 0, 2): en la torre, el auto que corre nunca sale con «
 
 test('/gps ronda 6 (Code 0, torre): con 3 autos a ritmos distintos, cada uno muestra SU diferencia con el líder (nunca la misma)', () => {
   carreraSim(({ s, H, drive, pub, paso }) => {
-    let tres = 0; let iguales = 0; let cambios = 0; let prev = '';
+    let tres = 0; let iguales = 0; let cambios = 0; let prev = ''; let rapido = 'b';
     for (let k = 0; k < 2000 && s.phase === 'race' && !s.run.reach[H('a')]; k++) {
-      // B y C se pasan una y otra vez (uno acelera más 7 s, después el otro), los dos detrás de A
-      const t = k / 10; paso(100); drive('a', 1, -0.25); const fase = Math.floor(t / 7) % 2; drive('b', fase ? 0.85 : 0.5, 0.25); drive('c', fase ? 0.5 : 0.85, 0.75);
+      // B y C se pasan una y otra vez: cada 7 s, el que va atrás acelera más (sin depender del orden de la parrilla, que es al
+      // azar: antes, si C largaba adelante, a veces no se pasaban nunca y la prueba fallaba 1 de cada 3 veces)
+      const t = k / 10; paso(100); drive('a', 1, -0.25);
+      if (k % 70 === 0) { const t0 = (pub().gp || {}).tab || []; const ib = t0.findIndex((x) => x.h === H('b')); const ic = t0.findIndex((x) => x.h === H('c')); rapido = ib > ic ? 'b' : 'c'; }
+      drive('b', rapido === 'b' ? 0.9 : 0.45, 0.25); drive('c', rapido === 'c' ? 0.9 : 0.45, 0.75);
       if (k % 2) continue; const tab = (pub().gp || {}).tab || [];
       const g = tab.slice(1).filter((x) => !x.lv).map((x) => x.gap);
       const o2 = tab.map((x) => x.h).join(''); if (o2 !== prev) { cambios++; prev = o2; }
@@ -139,9 +136,11 @@ const carreraPiloto = (pol, solo) => {
         const r = drive('a', th, Math.round(S.lat * 100) / 100, { br, sl: Math.round(sl * 100) / 100, hit: S.hit, hl: S.hl }) || {};
         if (r.v != null) S.v += (r.v - S.v) * 0.6; if (r.d != null) { if (Math.abs(r.d - S.d) > 4) S.d = r.d; else S.d += (r.d - S.d) * 0.3; }
       }
-      const t = (tok) => { if (!s.riders.some((r) => r.token === tok)) return null; const h = H(tok); return s.run.reach[h] ? s.run.reach[h] - s.run.start : Infinity; };
+      // (el tiempo desde su cruce de la meta: con la parrilla de 1,75 largos por puesto, cada uno larga a otra distancia de la
+      // línea; desde la línea, la comparación del ritmo es pareja)
+      const t = (tok) => { if (!s.riders.some((r) => r.token === tok)) return null; const h = H(tok); const z = s.run.tm && s.run.tm[h] ? s.run.tm[h].lz[0] : null; return s.run.reach[h] ? s.run.reach[h] - (z != null ? z : s.run.start) : Infinity; };
       return { a: t('a'), b: t('b'), c: t('c'), golpes: S.hit };
-    });
+    }, null, { largadaToques: 0 }); // (el ritmo: todos parten en la línea, sin la ventaja ni la desventaja del puesto en la parrilla)
   } finally { Math.random = rr; }
 };
 
@@ -184,16 +183,11 @@ test('/gps ronda 6: tras la meta el celular rueda como la tele; la vuelta de atr
 
 test('/gps ronda 6: vista a bordo v5 (Cote, 22 dic): la cámara dentro del GLB liviano, en el celular y en la tele, sin la cabina hecha a mano', () => {
   const pv = lee('public/gpsim/gp-pov.js');
-  // la cámara aprobada (pov-v5.png), en unidades del GLB, y la luz
-  assert.match(pv, /var CAM = \{ p: \[0, -0\.02, 0\], mira: 30, fov: 104, near: 0\.02, corte: -0\.015, cortaZ: -0\.36, expo: 0\.8, llave: 3, env: 1 \};/);
+  // la cámara aprobada (pov-v5.png) y la luz; una cámara por color, con el encuadre parejo (el borde de arriba del aro donde el del rojo)
+  assert.match(pv, /var CAM = \{ mira: 30, fov: 104, near: 0\.02, cortaZ: -0\.36, expo: 0\.8, llave: 3, env: 1, aspecto: 844 \/ 390 \};/);
   assert.match(pv, /var DIR = '\/img\/gp\/pov\/';/);
-  // una cámara por color (cada GLB tiene su base y su cámara; Code 0, 22 dic)
-  assert.match(pv, /rojo: \{ base: 0\.405, p: \[0, -0\.02, 0\], corte: -0\.015 \}/);
-  assert.match(pv, /celeste: \{ base: 0\.4547, p: \[0, 0\.01, 0\], corte: 0 \}/);
-  assert.match(pv, /verde: \{ base: 0\.4166, p: \[0, -0\.035, 0\.05\], corte: -0\.025 \}/);
-  assert.match(pv, /amarillo: \{ base: 0\.4529, p: \[0, -0\.03, -0\.02\], corte: -0\.02 \}/);
-  assert.match(pv, /morado: \{ base: 0\.433, p: \[0, -0\.036, -0\.044\], corte: -0\.04 \}/);
-  assert.match(g3, /var pc = POV\.cams && me\.col \? POV\.cams\[povNombre\(me\.col\)\] : null; vPov\.fromArray\(pc \? pc\.p : POV\.p\); ca\.localToWorld\(vPov\);/, 'la cámara de ese color (sin comentario que se trague el código)');
+  assert.match(pv, /rojo: \{ base: 0\.405, p: \[0, -0\.02, 0\], corte: -0\.015,/);
+  ['celeste', 'verde', 'amarillo', 'morado'].forEach((c) => assert.match(pv, new RegExp(`${c}: \\{ base: [\\d.]+, p: \\[0, -?[\\d.]+, -?[\\d.]+\\], corte: -?[\\d.]+, vol: \\{ c: \\[`)));
   assert.match(pv, /L\.setMeshoptDecoder\(dec\)/);
   assert.match(pv, /applyMatrix4\(M\)/, 'la cabeza se mide con matrixWorld (el GLB va cuantizado)');
   // los GLB livianos: aparte de los del juego en vivo, y nunca el de 12 MB
@@ -202,14 +196,141 @@ test('/gps ronda 6: vista a bordo v5 (Cote, 22 dic): la cámara dentro del GLB l
   assert.ok(glb.length === 10, glb.join(', '));
   glb.forEach((f) => { assert.match(f, /^auto-(rojo|celeste|verde|amarillo|morado)-(propio|rival)\.glb$/); assert.ok(fs.statSync(path.join(dir, f)).size < 3e6, `${f} liviano`); });
   assert.ok(fs.existsSync(path.join(ROOT, 'public/vendor/meshopt_decoder.js')));
-  // el celular: sin decodificador o sin el GLB, la vista 2D; la tele lo carga antes de crear su vista 3D
-  assert.match(ui, /window\.GPPov\.cargar\(window\.THREE, \(ok\) => \{ if \(ok\) g5\(\); else gp3dSt = -1; \}\)/);
-  assert.match(ui, /const gpv = \(\) => \{ const pv = \(\) => window\.GPPov\.cargar\(window\.THREE, \(\) => g3\(\)\);/);
-  // gp3d.js: ACES, sRGB, sombras y el entorno; la cámara dentro del GLB en el celular y en la toma a bordo de la tele
+  // la descarga (consejo, 22 dic): el celular, su propio y los rivales; la tele, todos; sin tope de tiempo total
+  assert.match(pv, /var mios = op\.todos \? COLORES\.slice\(\) : \[nombre\(c \|\| 'rojo'\)\];/);
+  assert.match(pv, /COLORES\.forEach\(function \(cn\) \{ if \(op\.todos \|\| cn !== mios\[0\]\) bajarUno\(cn, 'rival'\); \}\);/);
+  assert.doesNotMatch(pv, /setTimeout\(function \(\) \{ fin\(false\); \}, 25000\)/);
+  assert.match(ui, /window\.GPPov\.cargar\(window\.THREE, \(ok\) => \{ if \(ok\) \{ if \(gpsPovTarde && gp3dSt === -1\) gp3dSt = 1; gpsPovTarde = false; g5\(\); \} else if \(gp3dSt !== 2\) \{ gp3dSt = -1; gpsPovTarde = true; \} \}, \{ propio: gpsPropio \}\)/, 'el celular: 2D mientras baja; si llega tarde, pasa a la v5');
+  assert.match(ui, /window\.GPPov\.cargar\(window\.THREE, null, \{ todos: true \}\); g3\(\);/, 'la tele no espera los GLB');
+  // gp3d.js: ACES, sRGB, sombras y el entorno; la cámara dentro del GLB en el celular y en la tele, con la cabeza de antes sumada
   assert.match(g3, /R\.toneMapping = T\.ACESFilmicToneMapping; R\.toneMappingExposure = POV0\.expo \|\| 1; R\.outputEncoding = T\.sRGBEncoding;/);
   assert.match(g3, /scene\.environment = AUTO\.entorno\(T, R\);/);
-  assert.match(g3, /if \(POV && povCam\(\)\) \{ if \(me\.hands\) me\.hands\.cab\.visible = false;/, 'el celular');
-  assert.match(g3, /if \(POV && POV\.glb && povCam\(\)\) \{ if \(me\.hands\) me\.hands\.cab\.visible = false; cam\.aspect = CW \/ CH;/, 'la tele');
-  assert.match(g3, /if \(!\(POV && POV\.glb\)\) espejos\(S\);/, 'sin los espejos de la cabina');
-  assert.match(g3, /if \(me\.hands && !\(POV && POV\.glb\)\) \{ me\.hands\.vol\.rotation\.z/, 'sin los brazos de la tele');
+  assert.match(g3, /if \(POV && POV\.glb && povCam\(\)\) \{ cam\.rotation\.x \+= \(MIRA - \(POV\.mira \|\| 0\)\) \* D2R; if \(S\.velFx\) cam\.fov \+= dyn\.fovT; \}/, 'el celular: mira, curva, frenada, pianos y peralte');
+  assert.match(g3, /if \(POV && POV\.glb && povCam\(\)\) \{ cam\.aspect = CW \/ CH; cam\.rotation\.x \+= \(MIRA - \(POV\.mira \|\| 0\)\) \* D2R; cam\.updateProjectionMatrix\(\); \}/, 'la tele');
+  assert.match(g3, /if \(EST && POV\.aspecto\) cam\.fov = 2 \* Math\.atan\(Math\.tan\(\(POV\.fov \|\| 70\) \* D2R \/ 2\) \* POV\.aspecto \/ \(CW \/ CH\)\) \/ D2R;/, 'la tele: el ancho de la v5');
+  assert.match(g3, /var prW = n === 'abordo' && POV && POV\.glb && !perf\.bajo \? Math\.max\(prBase, 2\) : prBase;/, 'la toma a bordo de la tele a 2x');
+  assert.match(g3, /var pc = POV\.cams && me\.col \? POV\.cams\[povNombre\(me\.col\)\] : null; vPov\.fromArray\(pc \? pc\.p : POV\.p\); ca\.localToWorld\(vPov\);/, 'la cámara de ese color (sin comentario que se trague el código)');
+  // el volante del GLB gira como antes (celular: giroVolante; tele: −yaw × 4)
+  assert.match(g3, /if \(POV && POV\.glb\) povGiro\(color, giroVolante\(S\.steer\)\);/);
+  assert.match(g3, /if \(POV && POV\.glb\) povGiro\(lh \? lh\.color : '#cccccc', Math\.max\(-VOL_MAX, Math\.min\(VOL_MAX, -\(leadQ\.yaw \|\| 0\) \* 4\)\)\);/);
+  assert.match(pv, /pw = uVolC \+ volGira\(pw - uVolC, volPeso\(pw\) \* uVolG\);/);
+  // la cabina hecha a mano nunca se ve en /gps; a bordo solo con el GLB v5 de ese color
+  assert.match(g3, /POV = window\.GP_POV \|\| null;/);
+  assert.match(g3, /function camOk\(n, sv, racing\) \{ if \(n === 'abordo' && window\.GPPov && !\(POV && POV\.glb\)\) return false;/);
+  assert.match(g3, /if \(!povYo\(lc0\)\) \{ n = 'dron'; camS\.n = ''; \}/);
+  assert.match(g3, /var quiero = cfA && cfA\.abordo != null \? q\.horse === cfA\.abordo/, 'el auto 0 (el rojo) también se puede elegir');
+});
+
+// gp-pov.js en un navegador de mentira: con los GLB caídos, listo(false) y sin GP_POV; si llegan tarde, listo(true) y GP_POV
+// entero (el consejo, 22 dic: «que no quede a medias»)
+test('/gps ronda 6: v5 con los GLB caídos (2D, la tele sin toma a bordo) y con los GLB tarde (pasa a la v5)', async () => {
+  const corre = (modo) => new Promise((fin) => {
+    const pend = []; const T = { Vector3: class { fromArray() { return this; } normalize() { return this; } }, Vector2: class {}, GLTFLoader: class { setMeshoptDecoder() {} load(u, ok, prog, mal) { pend.push({ u, ok, mal }); } } };
+    const win = { THREE: T, MeshoptDecoder: {}, console };
+    const ctx = vm.createContext({ window: win, document: {}, setTimeout, setInterval, clearInterval, Date, Math, Float32Array, console });
+    vm.runInContext(pv0, ctx);
+    const vistos = [];
+    win.GPPov.cargar(T, (ok) => vistos.push([ok, !!win.GP_POV]), { propio: () => 'rojo' });
+    setTimeout(() => {
+      const urls = pend.map((x) => x.u);
+      if (modo === 'caidos') pend.forEach((x) => x.mal());
+      else pend.forEach((x) => { const sc = { userData: {}, clone() { return { userData: {}, updateMatrixWorld() {}, traverse() {} }; }, updateMatrixWorld() {}, traverse() {} }; x.ok({ scene: sc }); });
+      fin({ urls, vistos, pov: win.GP_POV });
+    }, 50);
+  });
+  const pv0 = lee('public/gpsim/gp-pov.js');
+  const a = await corre('caidos');
+  assert.deepEqual(a.vistos, [[false, false]], 'GLB caídos: la 2D y sin GP_POV');
+  assert.equal(a.urls.length, 5, `el celular baja su propio y los 4 rivales: ${a.urls}`);
+  assert.ok(a.urls.includes('/img/gp/pov/auto-rojo-propio.glb') && !a.urls.includes('/img/gp/pov/auto-rojo-rival.glb'));
+  const b = await corre('llegan');
+  assert.deepEqual(b.vistos, [[true, true]], 'llegan: la v5');
+  assert.ok(b.pov.glb.yo.rojo && b.pov.cams.rojo && b.pov.vol, 'GP_POV entero');
+  // y la tele, sin GP_POV, no elige la toma a bordo (gp3d.js: camOk) y la cabina hecha a mano queda oculta
+  assert.match(g3, /if \(n === 'abordo' && window\.GPPov && !\(POV && POV\.glb\)\) return false;/);
+});
+
+// Code 0 (22 dic, probando 262ef90): el aviso dijo «MATÍAS PASA A MATÍAS». Los 4 pilotos virtuales de /gps, con nombres de
+// pila distintos entre sí y de los pilotos de verdad (con 40 personas en el público los nombres se repiten: 16 nombres)
+test('/gps ronda 6: los pilotos con nombres de pila distintos (nunca «MATÍAS PASA A MATÍAS»)', { timeout: 120000 }, async () => {
+  const { startServer } = require('../helpers');
+  const srv = await startServer({ env: { GPS_PUBLICO: '40', GPS_PAUSA_MS: '60000' } });
+  try {
+    const prim = (n) => String(n || '').trim().split(/\s+/)[0];
+    let vistas = 0;
+    for (let k = 0; k < 12; k++) {
+      await srv.admin.post('/gps/api/gps/otra');
+      const st = await srv.admin.get('/gps/api/carrera/host');
+      const nombres = (st.horses || []).filter((h) => h.name).map((h) => prim(h.name));
+      assert.equal(nombres.length, 5, JSON.stringify(st.horses));
+      assert.equal(new Set(nombres).size, 5, `nombres de pila repetidos: ${nombres.join(', ')}`);
+      assert.ok(nombres.includes('COTE')); vistas++;
+    }
+    assert.equal(vistas, 12);
+  } finally { await srv.stop(); }
+  assert.match(lee('gp-prueba.js'), /await host\('riders'\);\n {6}pilotosDistintos\(\);/);
+});
+
+// Code 0 (22 dic): «la cabina hecha a mano no puede aparecer NUNCA en /gps, tampoco como respaldo, porque Cote la rechazó».
+// Si el GLB v5 no carga: el celular en 2D y la tele con el dron o la aérea, nunca a bordo. Esta prueba falla si vuelve el
+// código de esa cabina (las manos, los brazos, los espejos de los lados, el tablero con la pantallita, el capó y la tina)
+test('/gps: la cabina hecha a mano no existe (ni de respaldo)', () => {
+  const dir = path.join(ROOT, 'public/gpsim');
+  const js = fs.readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => [f, lee(`public/gpsim/${f}`)]);
+  const prohibido = [/function manos\(/, /function brazos\(/, /function cabinaAutito\(/, /function cabina\(/, /function escalaCabina\(/, /function tablero\(/, /function espejos\(/,
+    /function manoGLB\(/, /function manga\(/, /function sombraMano\(/, /var MANO_LADO/, /var GUANTE/, /var MANO = /, /\bme\.hands\b/, /\.hands\./, /mano-(der|izq)\.glb/,
+    /op\.cabina/, /\{ cabina: true \}/, /var lcam = /, /var rcam = /, /var FF = \{ capot/];
+  for (const [f, src] of js) for (const re of prohibido) assert.doesNotMatch(src, re, `${f}: ${re}`);
+  assert.doesNotMatch(lee('public/gpsim/gp-auto3d.js'), /function sinCabeza\(/, 'sin el auto sin cabeza de la cabina hecha a mano (el de la v5 está en gp-pov.js)');
+  for (const f of ['mano-der.glb', 'mano-izq.glb']) assert.ok(!fs.existsSync(path.join(dir, 'img', f)), `sin ${f}`);
+  // sin el GLB v5: la tele nunca a bordo; el propio auto, sin capa de cabina (solo la cámara de atrás)
+  assert.match(g3, /function camOk\(n, sv, racing\) \{ if \(n === 'abordo' && window\.GPPov && !\(POV && POV\.glb\)\) return false;/);
+  assert.match(g3, /if \(gl\.userData\.glb\) g\.add\(modelo\(col, gl, 3\)\);/);
+  // el volante del GLB gira con giroVolante (tope 0,4 rad: la mano que baja no se sale del cuadro)
+  assert.match(g3, /var VOL_GIRO = 0\.4; var VOL_MAX = 0\.4;/);
+  // con la cámara de atrás (capa 3) el propio se ve entero, con su cabeza (sistemas, 22 dic)
+  assert.match(g3, /m3\.traverse\(function \(o\) \{ if \(o\.isMesh\) \{ o\.layers\.set\(3\); o\.castShadow = false; \} \}\);/);
+  // un celular lento: primero la sombra (1024, después apagada) y recién después la resolución (sistemas, 22 dic)
+  assert.match(g3, /setQ: function \(q\) \{ if \(q === this\.q\) return; if \(q < this\.q && sombraBaja\(\)\) return;/);
+});
+
+// Cote (22 dic, por Code 0): «la grilla de largada nunca está sobre la meta; tiene que estar. Y tiene que haber más espacio
+// entre los autos… Guíense con Mario Kart»; «¿Por qué pegada a la meta? Nunca es pegada a la meta»; «sin líneas de la pista.
+// Como en la Fórmula 1»
+test('/gps: la parrilla en la recta, 1,25 largos detrás de la meta, 2 filas, 1,75 largos entre puestos; el asfalto sin líneas', () => {
+  const X = require('../../gps/gp-sintap.js'); const L = F.GP_LARGO;
+  const p = X.parrilla([4, 2, 0, 1, 3]);
+  assert.deepEqual(p.map((x) => x.pos), [1, 2, 3, 4, 5]);
+  assert.ok(Math.abs(-p[0].adv - L * 1.75) < 0.02, `el centro de la pole a 1,25 + 0,5 largos de la meta (${p[0].adv})`);
+  for (let i = 1; i < 5; i++) assert.ok(Math.abs(p[i - 1].adv - p[i].adv - L * 1.75) < 0.02, `1,75 largos entre P${i} y P${i + 1}`);
+  assert.ok(p.every((x, i) => x.lat === F.gpCarrilLat(i % 2 ? 2 : 1)), '2 filas: los impares adentro, los pares afuera');
+  // el plano: los mismos puestos en metros
+  const pl = JSON.parse(lee('public/gpsim/gp-plano.json')); const par = pl.parrilla; const La = pl.auto.largo;
+  assert.ok(Math.abs(par.narizPole - 1.25 * La) < 0.01 && Math.abs(par.entrePuestos - 1.75 * La) < 0.01);
+  par.puestos.forEach((x, i) => { assert.ok(Math.abs(x.atrasDeLaMeta - (1.25 * La + La / 2 + i * 1.75 * La)) < 0.01); assert.ok(Math.abs(x.f - (1 - x.atrasDeLaMeta / pl.pista.vuelta)) < 1e-3); });
+  const m = (lee('public/gpsim/gp-plano.js').match(/var DATOS = (\{.*?\});\n/s) || [])[1]; assert.deepEqual(JSON.parse(m).parrilla, par, 'gp-plano.js igual al .json');
+  const metros = (x) => x * (pl.pista.vuelta / 250);
+  assert.ok(Math.abs(metros(-p[0].adv) - par.puestos[0].atrasDeLaMeta) < 0.2, 'servidor y plano: el mismo lugar');
+  // los cajones y los números pintados en el 3D; sin líneas de carriles en el 3D, el tablero y el celular
+  assert.match(g3, /add\(mergeAll\(cajG\), cajM\)\.name = 'parrCajones';/);
+  assert.match(g3, /nMe\.name = 'parrNum';/);
+  assert.match(g3, /var SIN_LINEAS = true;/); assert.match(g3, /for \(var l = 1; l < nC && !SIN_LINEAS; l\+\+\) \{/); assert.match(g3, /for \(q = 0; q < nH && !SIN_LINEAS; q\+\+\) \{/);
+  assert.match(ui, /for \(let i = 1; i < 4 && !window\.__gps; i\+\+\) \{ const inset = \(T \* i\) \/ 4;/);
+  assert.doesNotMatch(ui, /band\(a, b, -1 \+ 0\.5 \* l - 0\.012/, 'el celular 2D sin las rayas');
+  assert.equal(pl.pista.lineasPintadas, false);
+});
+
+// La largada escalonada no regala tiempo (Cote por Code 0): la vuelta y la torre cuentan desde la línea de meta, no desde
+// la parrilla: el primer lazo de cada uno es su cruce de la meta y la vuelta 1 se mide desde ahí
+test('/gps: con la parrilla más larga, el cronometraje y la torre cuentan desde la línea', () => {
+  carreraSim(({ s, H, drive, paso }) => {
+    for (let k = 0; k < 900 && s.phase === 'race'; k++) { paso(100); drive('a', 1, -0.25); drive('b', 1, 0.25); drive('c', 1, 0.75); }
+    const run = s.run;
+    for (const t of ['a', 'b', 'c']) {
+      const h = H(t); const tm = run.tm[h]; const adv = run.adv[h] || 0;
+      assert.ok(adv < 0, `${t} larga detrás de la meta (${adv})`);
+      assert.ok(tm.lz[0] > run.start, `${t}: el lazo 0 es su cruce de la meta, después de la largada`);
+      if (tm.lz[10] != null) assert.ok(tm.best <= tm.lz[10] - tm.lz[0], `${t}: la vuelta 1 se mide desde su cruce de la meta`);
+    }
+  });
 });

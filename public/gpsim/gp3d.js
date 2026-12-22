@@ -26,9 +26,6 @@
   var N = 1500; // puntos por vuelta
   var EYE = 0.80; // la altura de los ojos del piloto sobre el asfalto (m)
   var EYE_A = 1.42; // en el autito chocador aprobado (gp-auto3d.js, achicado a 0,6, con el conejo a 1,2): los ojos del conejo (0,95 + 1,2 × 1,21 = 2,4 del modelo × 0,6)
-  // El volante y las manos del conejo (Cote, 21 dic: «la vista que tiene el conejo con sus manitos sobre el manubrio»): el
-  // volante a 0,66 m de los ojos, 0,24 m más abajo (cae en el cuarto de abajo de la vista, sin tapar la pista ni las luces)
-  var VOL_Y = EYE_A - 0.24; var VOL_Z = -0.44; var VOL_R = 0.125;
   var BANK_C = 15 * Math.PI / 180; var BANK_R = 3 * Math.PI / 180; // el peralte en la curva y en la recta
   var WALL = HW + 0.35; // el muro SAFER, justo afuera de la pista
   var APW = 7; var APT = Math.tan(3 * Math.PI / 180); var Y0 = APW * APT; // el apron de adentro: 7 m con 3° de peralte
@@ -40,8 +37,6 @@
   var OJO_PLANO = 6.741; // la altura de los ojos del conejo en el plano (m)
   var OJO_ABORDO = 5.35; // la cámara a bordo: altura sobre la pista (m del plano; Code 0 la confirma con Cote)
   var ATRAS_ABORDO = 1.0; // y cuánto detrás de los ojos del conejo, centrada (m del plano)
-  // desde la cámara (m del plano): el volante [adelante, abajo, radio] y los espejos [adelante, al costado, abajo, ancho, alto]
-  var VOLANTE = [2.4, 1.65, 0.4]; var ESPEJO = [4.0, 2.3, 1.5, 0.62, 0.42];
   var LENTE_V = 66; // el lente vertical, fijo (98° horizontal en 16:9, sin ojo de pez)
   // /gps ronda 4b (Code 0, 22 dic, punto 28, opción 3: el plano y el encuadre aprobados NO se tocan): la sensación de
   // velocidad sube con efectos, solo cuando el celular de /gps los pide (S.velFx). La vibración: alto y cabeceo como mucho
@@ -137,9 +132,9 @@
     if (o.ojoAbordo) OJO_ABORDO = o.ojoAbordo; if (o.atrasAbordo != null) ATRAS_ABORDO = o.atrasAbordo; // (para probar la toma; el juego usa las constantes)
     var R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     // a 1,5 veces la resolución (Cote, 21 dic: «todo se ve muy pixelado… como los videojuegos de los 80»); un celular lento vuelve a 1 (setQ)
-    var Q = o.q || (EST ? 1 : 1.5); R.setPixelRatio(Q); R.setSize(CW, CH, false); R.autoClear = true;
+    var Q = o.q || (EST ? 1 : 1.5); var prBase = Q; R.setPixelRatio(Q); R.setSize(CW, CH, false); R.autoClear = true;
     var scene = new T.Scene();
-    var POV0 = window.GP_POV || null; // (prueba POV realista: ACES, sRGB, sombras suaves y el entorno para la laca)
+    var POV0 = window.GP_POV || (window.GPPov ? { real: true, expo: window.GPPov.CAM.expo, llave: window.GPPov.CAM.llave, env: window.GPPov.CAM.env } : null); // (/gps v5: ACES, sRGB, sombras suaves y el entorno para la laca, desde que se crea; los GLB pueden llegar después)
     if (POV0 && POV0.real) { R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = POV0.expo || 1; R.outputEncoding = T.sRGBEncoding; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; }
     var FOG = new T.Color('#c4d3e0'); scene.fog = new T.Fog(FOG, 450, 2200); scene.background = FOG;
     // la luz que Cote aprobó para los autos («Sí», 22 dic), fija para todo el Grand Prix: hemisférica, una principal y un relleno
@@ -230,7 +225,7 @@
     // manchas suaves, la goma oscura donde pisan las ruedas y las rayas pintadas y gastadas; encima, el grano fino cada 2 m y
     // manchas grandes cada 47 m (dos escalas que no coinciden: no se ve el patrón repetido). Un mapa de rugosidad da un brillo
     // leve bajo los focos (la goma y la pintura, un poco más lisas)
-    var RAYA_L = 8.2; var RAYA_E = 24.7; var RAYA = RAYA_L / (RAYA_L + RAYA_E); var GP_ASFALTO_NOCHE = 0.55; // de noche (gp-glb 33395f5)
+    var SIN_LINEAS = true; var RAYA_L = 8.2; var RAYA_E = 24.7; var RAYA = RAYA_L / (RAYA_L + RAYA_E); var GP_ASFALTO_NOCHE = 0.55; // de noche (gp-glb 33395f5)
     var AW = 512; var AH = 1024;
     var asphC = document.createElement('canvas'); asphC.width = AW; asphC.height = AH; var asphT = rep(new T.CanvasTexture(asphC)); asphT.anisotropy = ANI;
     var rugC = document.createElement('canvas'); rugC.width = AW; rugC.height = AH; var rugT = rep(new T.CanvasTexture(rugC)); rugT.anisotropy = ANI;
@@ -251,7 +246,7 @@
         x.fillStyle = rg; x.save(); x.translate(mx, my); x.scale(1, 1.6 + r1() * 1.5); x.translate(-mx, -my); x.fillRect(mx - mr, my - mr, mr * 2, mr * 2); x.restore();
       }
       var nH = Math.max(1, Math.round(2 * HW / EM.carril));
-      for (q = 0; q < nH; q++) { // la goma: dos huellas por carril (las ruedas) y el centro algo más oscuro, con estrías a lo largo
+      for (q = 0; q < nH && !SIN_LINEAS; q++) { /* (/gps, Cote 22 dic: el asfalto limpio y parejo, sin las huellas por carril que se veían como vetas) */ // la goma: dos huellas por carril (las ruedas) y el centro algo más oscuro, con estrías a lo largo
         var c0 = w * (q + 0.5) / nH; var lw = w / nH;
         [-0.3, 0.3].forEach(function (sd) {
           var tx = c0 + sd * lw; var tg = x.createLinearGradient(tx - lw * 0.16, 0, tx + lw * 0.16, 0);
@@ -268,7 +263,9 @@
       var rid = y2.getImageData(0, 0, w, h); var rd = rid.data; for (q = 0; q < rd.length; q += 4) { var rz = Math.max(120, Math.min(250, rgd[q] + (r1() - 0.5) * 40)); rd[q] = rd[q + 1] = rd[q + 2] = rz; } y2.putImageData(rid, 0, 0);
       // las rayas de los carriles, a trazos (8,2 m de raya y 24,7 de espacio), pintadas y gastadas
       var lc = P.hoyos ? P.linea : 'rgba(244,244,240,.9)'; var nC = nH; var lpx = 6; var lh = h * RAYA;
-      for (var l = 1; l < nC; l++) {
+      // /gps (Cote, 22 dic: «sin líneas de la pista. Como en la Fórmula 1»): el asfalto limpio, sin las rayas de los carriles (los
+      // carriles siguen en la física y en la parrilla, sin pintar); quedan los bordes, los pianos, la meta y los cajones
+      for (var l = 1; l < nC && !SIN_LINEAS; l++) {
         var lx = (w * l) / nC - lpx / 2; x.fillStyle = lc; x.fillRect(lx, 0, lpx, lh); y2.fillStyle = 'rgb(150,150,150)'; y2.fillRect(lx, 0, lpx, lh);
         for (q = 0; q < 900; q++) { x.fillStyle = 'rgba(40,41,45,' + (0.25 + r1() * 0.6) + ')'; x.fillRect(lx + r1() * lpx, r1() * lh, 1 + r1() * 1.5, 1 + r1() * 2.5); } // el desgaste: el asfalto asoma por la pintura
         for (q = 0; q < 6; q++) { x.fillStyle = 'rgba(30,31,35,' + (0.15 + r1() * 0.25) + ')'; x.fillRect(lx, r1() * lh, lpx, 8 + r1() * 40); } // tramos más gastados (donde pisan al cambiar de carril)
@@ -383,6 +380,26 @@
     var chkT = rep(cnv(64, 64, function (x) { for (var a = 0; a < 8; a++) for (var b = 0; b < 8; b++) { x.fillStyle = (a + b) % 2 ? '#111' : '#f4f4f4'; x.fillRect(a * 8, b * 8, 8, 8); } }));
     var chkG = ribbon(0, 3, 1, function () { return [-HW, 0.02]; }, function () { return [HW, 0.02]; }, 4); var uvs = chkG.attributes.uv; for (i = 0; i < uvs.count; i++) uvs.setX(i, uvs.getX(i) * HW / 2); // cuadros de 0,5 m
     add(chkG, lam('#ffffff', { map: chkT, polygonOffset: true, polygonOffsetFactor: -3 }));
+    // /gps (Cote por Code 0, 22 dic: «la grilla de largada nunca está sobre la meta; tiene que estar… guíense con Mario Kart»): los
+    // cajones de la parrilla pintados en el asfalto, en los puestos del plano (gp-plano.json, parrilla: la nariz de la pole justo
+    // 1,25 largos detrás de la línea, nunca pegada, y cada puesto 1,75 largos detrás del anterior): la raya de adelante y los dos costados en blanco, y el
+    // número del puesto grande al lado del cajón, para que se lea desde el dron y desde la tele
+    if (EM.parrilla && EM.parrilla.length) {
+      var cajM = lam('#f4f4f4', { polygonOffset: true, polygonOffsetFactor: -3 }); var DSg = TRACK_M / N; var Lg = EM.autoLargo || 13.6; var Wg = (EM.carril || 8.675) * 0.49;
+      var cajG = []; var RAYA_P = 1.0; /* (no RAYA: esa es la de los carriles) */
+      EM.parrilla.forEach(function (pp) {
+        var sN = -(pp.atrasDeLaMeta - Lg / 2) + 0.04 * Lg; var la = pp.lateral; // la raya de adelante, justo delante de la nariz
+        var i1 = Math.round(sN / DSg); var i0 = i1 - Math.max(1, Math.round(RAYA_P / DSg)); var ib = Math.round((sN - 0.5 * Lg) / DSg); /* (at() va de muestra en muestra: 0,69 m) */
+        cajG.push(ribbon(i0, i1, 1, function () { return [la - Wg, 0.03]; }, function () { return [la + Wg, 0.03]; }, 4));
+        [-1, 1].forEach(function (sd) { var x0 = la + sd * Wg; cajG.push(ribbon(ib, i1, 1, function () { return [x0 - RAYA_P / 2, 0.03]; }, function () { return [x0 + RAYA_P / 2, 0.03]; }, 4)); });
+        var nT = cnv(256, 256, function (x, w, h) { x.fillStyle = '#ffffff'; x.font = '900 220px Arial, Helvetica, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(pp.puesto), w / 2, h * 0.54); });
+        var nS = Lg * 0.62; var nM = new T.MeshLambertMaterial({ map: nT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
+        var nMe = add(new T.PlaneGeometry(nS, nS), nM); var ic = (sN - 0.3 * Lg) / DSg; var kk0 = ((Math.round(ic) % N) + N) % N;
+        var off = la + (la < 0 ? -1 : 1) * (Wg + nS * 0.55); var pn = at(ic, off, 0.45); /* (sobre el peralte: el número es plano) */
+        nMe.rotation.set(-Math.PI / 2, 0, 0, 'YXZ'); nMe.rotation.y = Math.atan2(-HZ[kk0], HX[kk0]) + (window.GP_NUM_GIRO || 0); nMe.position.set(pn.x, pn.y, pn.z); nMe.updateMatrix(); nMe.name = 'parrNum';
+      });
+      add(mergeAll(cajG), cajM).name = 'parrCajones';
+    }
     var poleM = lam('#3a3d47');
     [-HW - 1.5, WALL + 1.2].forEach(function (off) { var pp = at(0, off, 0); var pole = add(new T.BoxGeometry(0.5, 9, 0.5), poleM); pole.position.set(pp.x, pp.y + 4.5, pp.z); pole.updateMatrix(); pole.visible = !EST; });
     var gA = at(0, -HW - 1.5, 0); var gAx = gA.x; var gAz = gA.z; var gB = at(0, WALL + 1.2, 0); var span = Math.hypot(gB.x - gAx, gB.z - gAz);
@@ -686,15 +703,15 @@
     if (!GLB_M) { GLB_M = 2; if (window.console) console.warn('GP3D: sin GP_PLANO.auto.escalaGLB, el auto 3D vuelve a 2 m por unidad del GLB'); }
     else if (!PA.escalaGLB && window.console) console.warn('GP3D: GP_PLANO.auto.escalaGLB no está; la escala sale de auto.anchoEnCarril × pista.anchoCarril');
     var AUTO_KG = GLB_M / 4.27;
-    // a bordo: los ojos van a la altura real de los ojos del conejo con esa escala (ojoA, se mide en cabina()); esc = cuánto
+    // a bordo: los ojos van a la altura real de los ojos del conejo con esa escala (ojoA); esc = cuánto
     // más grande o chica queda la cabina que la de EYE_A (el volante, las manos y los brazos se escalan igual)
-    var POV = window.GP_POV || null; // prueba (22 dic, Cote por Code 0: «desde el modelo que tenemos digitalizado»): { p: [x, y, z] en unidades del GLB (+Z adelante), fov, mira (grados abajo), near (unidades del GLB) }
+    var POV = window.GP_POV || null; // (/gps v5: se vuelve a leer en cada cuadro, render() y estadio(): los GLB pueden llegar después) prueba (22 dic, Cote por Code 0: «desde el modelo que tenemos digitalizado»): { p: [x, y, z] en unidades del GLB (+Z adelante), fov, mira (grados abajo), near (unidades del GLB) }
     var vPov = new T.Vector3();
     function povCam() { // la cámara dentro del GLB del propio auto (/gps v5: la de ese color): de unidades del GLB a las del grupo del auto
       var cb = me.cur && me.cur.children[0]; var ca = cb && cb.getObjectByName('carro'); if (!ca) return false;
       me.g.updateMatrixWorld(true); var pc = POV.cams && me.col ? POV.cams[povNombre(me.col)] : null; vPov.fromArray(pc ? pc.p : POV.p); ca.localToWorld(vPov); me.g.worldToLocal(vPov); cam.position.copy(vPov);
       var k = vPov.set(0, 0, 0); ca.localToWorld(k); var k0 = k.clone(); vPov.set(0, 0, 1); ca.localToWorld(vPov); var u = vPov.distanceTo(k0); // metros por unidad del GLB
-      cam.near = (POV.near || 0.08) * u; cam.fov = POV.fov || 70;
+      cam.near = (POV.near || 0.08) * u; cam.fov = POV.fov || 70; if (EST && POV.aspecto) cam.fov = 2 * Math.atan(Math.tan((POV.fov || 70) * D2R / 2) * POV.aspecto / (CW / CH)) / D2R; // (la tele: el mismo ancho de la v5 aprobada, 844 x 390)
       if (povKey) { var c0 = new T.Vector3(0, 0.3, 0); ca.localToWorld(c0); var lp = new T.Vector3(-0.9, 2.2, 1.4); ca.localToWorld(lp); povKey.position.copy(lp); povKey.target.position.copy(c0); povKey.target.updateMatrixWorld();
         var sc0 = povKey.shadow.camera; sc0.left = -0.9 * u; sc0.right = 0.9 * u; sc0.top = 0.9 * u; sc0.bottom = -0.9 * u; sc0.near = 0.5 * u; sc0.far = 5 * u; sc0.updateProjectionMatrix(); }
       return true;
@@ -709,38 +726,24 @@
     // (prueba POV, v3: el GLB digitalizado completo, sus materiales PBR tal cual; GP_POV.glb = { '#hex': escena GLTF, yo: escena sin cabeza })
     // /gps (vista a bordo v5, Cote 22 dic): el GLB liviano de cada color; el propio, sin la cabeza ni las orejas del conejo
     function povNombre(col) { var h0 = {}; new T.Color(col).getHSL(h0); var mej = 'rojo'; var dm = 9; for (var cn in AUTO.COLORES) { var h1 = {}; new T.Color(AUTO.COLORES[cn]).getHSL(h1); var d = Math.abs(h1.h - h0.h); d = Math.min(d, 1 - d); if (d < dm) { dm = d; mej = cn; } } return mej; }
+    function povGiro(col, a) { var u = POV && POV.vol ? POV.vol[povNombre(col)] : null; if (u) u.uVolG.value = a; } // el aro, los guantes y los antebrazos del GLB (gp-pov.js)
     function povYo(col) { return POV && POV.glb && POV.glb.yo ? POV.glb.yo[povNombre(col)] || null : null; }
     function povAuto(col, own) {
-      var src = own ? povYo(col) || POV.glb.yo.rojo : POV.glb.riv[povNombre(col)]; var g = new T.Group(); var w = new T.Group(); w.userData.povW = 1;
+      var src = own ? povYo(col) : POV.glb.riv[povNombre(col)]; var g = new T.Group(); var w = new T.Group(); w.userData.povW = 1;
       var m = src.clone(true); m.name = 'carro'; var M = POV.glbM || GLB_M; m.scale.setScalar(M); m.rotation.y = Math.PI; m.position.y = (src.userData.base || 0) * M;
       m.traverse(function (o) { if (!o.isMesh) return; o.castShadow = !!own; o.receiveShadow = !!own; o.frustumCulled = !own; if (own) o.layers.set(4); });
-      w.add(m); g.add(w); return g;
+      w.add(m);
+      if (own && POV.glb.riv[povNombre(col)]) { var src3 = POV.glb.riv[povNombre(col)]; var m3 = src3.clone(true); m3.scale.setScalar(M); m3.rotation.y = Math.PI; m3.position.y = (src3.userData.base || 0) * M; m3.traverse(function (o) { if (o.isMesh) { o.layers.set(3); o.castShadow = false; } }); w.add(m3); } /* (sistemas, 22 dic: con la cámara de atrás, capa 3, el propio entero, con su cabeza) */
+      g.add(w); return g;
     }
     function autoModel(col, own) {
-      if (POV && POV.glb && (own ? povYo(col) || POV.glb.yo.rojo : POV.glb.riv[povNombre(col)])) return povAuto(col, own); // (/gps v5: el rival de un color sin su GLB liviano todavía, el modelo de siempre de ese color)
+      if (POV && POV.glb && (own ? povYo(col) : POV.glb.riv[povNombre(col)])) { var pa = povAuto(col, own); pa.userData.povOk = 1; return pa; } // (/gps v5: el rival de un color sin su GLB liviano todavía, el modelo de siempre de ese color)
       if (!own) return modelo(col, { sombra: true }, 0);
       var gl = AUTO.crear(T, col, { sombra: true }); var g = new T.Group();
       if (gl.userData.glb && POV) { var pv = AUTO.crear(T, col, { pov: true }); pv.userData.kc = 1; g.add(modelo(col, pv, 4)); g.add(modelo(col, gl, 3)); return g; } // (prueba POV: a bordo, el GLB aprobado entero, con su conejo y su volante)
-      if (gl.userData.glb) { var cb = modelo(col, cabina(col), 4); cb.visible = false; g.add(cb); g.add(modelo(col, gl, 3)); } // (ronda 6: a bordo va la cabina propia del autito, cabinaAutito(), con el encuadre que aprobó Cote; el borde del GLB visto de tan cerca sale en dientes de sierra; el GLB mide los ojos)
+      if (gl.userData.glb) g.add(modelo(col, gl, 3)); // (/gps: sin el GLB v5, el propio solo con la cámara de atrás; la cabina hecha a mano se quitó: Cote la rechazó)
       else g.add(modelo(col, gl, 1));
       return g;
-    }
-    // la cabina con el GLB del equipo (Cote, 22 dic): el mismo auto sin la cabeza del conejo, a la misma escala que los demás.
-    // La cámara va a la altura real de los ojos del conejo (ojoA) y corrida hacia la nuca: desde ahí se ven el capó y la goma
-    // delante del volante (desde los ojos mismos, el capó queda bajo la vista)
-    function cabina(col) {
-      var c = AUTO.crear(T, col, { cabina: true }); var o = c.userData.ojo; if (!o) return c;
-      ojoA = AUTO_KG * o.y; esc = ojoA / EYE_A; zOjo = -o.x * AUTO_KG;
-      c.userData.kc = 1; return c; // (ronda 5: el auto en su lugar; la cámara va detrás de los ojos)
-    }
-    // el volante, las manos, el tablero y los espejos cuelgan de la cámara (experto en carreras, 22 dic; medidas del plano × k):
-    // el volante 1,76 m delante del ojo, con el centro 1,03 m más abajo y 0,59 m de radio; el tablero, 2,2 m delante y 0,87 m
-    // abajo, de 0,66 x 0,31 m; los espejos, 2,8 m delante, 2,1 m al costado y 0,57 m abajo, de 0,45 x 0,44 m
-    function escalaCabina(h) {
-      var k = kP(); var sv = VOLANTE[2] * k / VOL_R; h.sv = sv;
-      h.rig.position.set(0, -(VOLANTE[1] - MANO.volAlto) * k, -VOLANTE[0] * k); h.rig.scale.setScalar(sv);
-      if (h.ff) { h.ff.position.set(0, OJO_ABORDO * k, zOjo + ATRAS_ABORDO * k); h.ff.scale.setScalar(k); }
-      if (mcam) { mcam.position.set(0, 0.95 * esc, 0.1 * esc); lcam.position.set(-0.55 * esc, 0.68 * esc, -0.3 * esc); rcam.position.set(0.55 * esc, 0.68 * esc, -0.3 * esc); }
     }
     // capa: 0 = rival (se ve en todas las cámaras); 1 = el propio de siempre; 4 = el propio, solo en la cabina; 3 = solo atrás
     function modelo(col, op, capa) {
@@ -777,260 +780,18 @@
       // /gps (Code 0, 22 dic: «la transmisión muestra un fórmula»): si el auto se armó antes de que bajara el GLB (o venció la
       // espera de 12 s), queda el modelo de respaldo; apenas el GLB está, se rearma con el autito chocador del monito
       var glbYa = !!(AUTO && AUTO.numero && AUTO.numero(T, col));
-      if (car.col === col && !(glbYa && car.cur && !car.cur.userData.glbOk)) return;
+      var povYa = !!(POV && POV.glb && (car.own ? povYo(col) : POV.glb.riv[povNombre(col)])); if (car.own && POV && POV.glb && !povYo(col) && window.GPPov) window.GPPov.pedir(col); // (/gps v5: el GLB llegó después: se rearma)
+      if (car.col === col && !(glbYa && car.cur && !car.cur.userData.glbOk) && !(povYa && car.cur && !car.cur.userData.povOk)) return;
       if (car.cur) car.g.remove(car.cur);
-      var mm = car.pool[col]; if (mm && glbYa && !mm.userData.glbOk) mm = null;
+      var mm = car.pool[col]; if (mm && glbYa && !mm.userData.glbOk) mm = null; if (mm && povYa && !mm.userData.povOk) mm = null;
       if (!mm) { mm = car.pool[col] = autoModel(col, car.own); mm.userData.glbOk = glbYa; }
       car.g.add(mm); car.cur = mm; car.col = col;
-      if (car.hands && car.own) { var cb = mm.children[0]; if (cb && cb.userData.kc && cb.userData.ojo) { ojoA = AUTO_KG * cb.userData.ojo.y; esc = ojoA / EYE_A; zOjo = -cb.userData.ojo.x * AUTO_KG; } else { ojoA = EYE_A; esc = 1; zOjo = 0; } escalaCabina(car.hands); } // los ojos del conejo de este equipo
-      var vv = AUTO && AUTO.vivo ? AUTO.vivo(T, col) : null; var cV = vv ? '#' + new T.Color(vv[0] / 255, vv[1] / 255, vv[2] / 255).getHexString() : col; // (ronda 6: la cabina, los guantes y los espejos con el color vivo aprobado, el de la carrocería)
-      if (car.hands) { car.hands.gM.color.set(cV); car.hands.gM.emissive.set(cV); var cG = new T.Color(cV).multiplyScalar(GUANTE.tono); car.hands.gV.color.copy(cG); car.hands.gV.emissive.copy(cG); if (car.hands.gO) { car.hands.gO.color.set(cV).multiplyScalar(0.7); car.hands.gO.emissive.set(cV).multiplyScalar(0.7); } car.hands.fM.color.set(cV); car.hands.fM.emissive.set(cV); if (car.hands.sT !== car.hands.gM) car.hands.sT.color.set(cV); if (car.hands.fL !== car.hands.fM) car.hands.fL.color.set(cV); if (car.hands.pintaFF) car.hands.pintaFF(cV, col); car.hands.wM.map = manga(cV); car.hands.wM.emissiveMap = car.hands.wM.map; car.hands.wM.needsUpdate = true; } // cada conejo del color de su equipo (Cote, 22 dic): los guantes en la cabina
     }
-    // El volante y las manos del conejo, en la cabina (Cote, 21 dic); el volante gira con la dirección y las manos van con él.
-    // Solo en la vista de la cabina (capa 4: no sale en los espejos ni en la cámara de atrás, que ya muestra al conejo entero).
-    // Brazos con mangas y guantes del color del equipo (Cote por Code 0, 22 dic: «no tubos blancos»): brazo y antebrazo con su
-    // codo, un vivo más oscuro a lo largo de la manga, el puño del guante con su franja blanca y los dedos sobre el aro
-    var CJ = (AUTO && AUTO.CONEJO) || { casco: '#f2121b', traje: '#f4f5f8' };
-    function phong(c, sh, em) { var m = new T.MeshPhongMaterial({ color: c, shininess: sh, specular: 0x3a3a3a }); m.emissive = new T.Color(c); m.emissiveIntensity = em; keep.push(m); return m; }
-    // la manga del traje del conejo (Cote, 22 dic: como el traje de la matriz, no un tubo blanco): blanca con franjas del color
-    // del equipo y el puño del color, hacia la muñeca (arriba en la textura)
-    var mangas = {};
-    function manga(col) {
-      var c0 = new T.Color(col).getHexString(); if (mangas[c0]) return mangas[c0];
-      // ronda 7k (Code 0: «tienen que verse como tela del buzo»): blanca, con dos pliegues suaves a lo largo (sombras leves, no
-      // anillos), la franja del equipo a lo largo (MANO.franja, en 16 avos de la vuelta) y el puño negro arriba, hacia la muñeca
-      var cv = document.createElement('canvas'); cv.width = 64; cv.height = 128; var x = cv.getContext('2d');
-      x.fillStyle = CJ.traje || '#f4f5f8'; x.fillRect(0, 0, 64, 128);
-      MANO.pliegues.forEach(function (u) { var g = x.createLinearGradient((u - 0.09) * 64, 0, (u + 0.09) * 64, 0); g.addColorStop(0, 'rgba(70,74,90,0)'); g.addColorStop(0.5, 'rgba(70,74,90,' + MANO.pliegue + ')'); g.addColorStop(1, 'rgba(70,74,90,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 128); });
-      x.fillStyle = '#' + c0; x.fillRect(MANO.franja[0] * 4, 0, MANO.franja[1] * 4, 128);
-      x.fillStyle = GUANTE.puno; x.fillRect(0, 0, 64, MANO.puno);
-      var tx = new T.CanvasTexture(cv); keep.push(tx); mangas[c0] = tx; return tx;
-    }
-    // ronda 6 (Cote, 22 dic, viendo la vista a bordo: «Las manos se ven raras, no. Por favor, mándame una wea buena»): manos de
-    // verdad. El modelo de mano de WebXR Input Profiles (licencia MIT, Amazon 2019; public/gpsim/img/mano-der.glb y mano-izq.glb)
-    // trae sus huesos: se encadenan y se cierra el puño alrededor del aro, con el dorso y los nudillos hacia el piloto, los
-    // dedos que dan la vuelta al aro por detrás y el pulgar por adentro; con el guante del color del equipo. En hg: x hacia
-    // afuera del aro, y a lo largo del aro, z hacia el piloto. curl: lo que se dobla cada falange (radianes)
-    // (GP_MANO_PRUEBA: solo para probar poses en el banco de pruebas)
-    // ronda 7e (Code 0, 22 dic: «parecen un pulgar arriba flotando al lado del aro»; «tienen que tomar el aro a las 9 y a las
-    // 3: los dedos envolviendo el aro por delante y el pulgar apoyado por dentro, no levantado»): la mano a las 9 y a las 3
-    // (ang: el ángulo en el aro, justo sobre los rayos), los dedos hacia el centro (ft) cruzando el aro por delante, la palma
-    // contra el aro (nt) y las puntas que lo rodean por detrás (curl); el pulgar queda bajo la palma, contra el aro
-    var MANO = (typeof window !== 'undefined' && window.GP_MANO_PRUEBA) || { curl: [0.4, 1.2, 1.1], pulgar: [0.5, 0.8, 0.7], pEje: 'y', agarre: [0.01, -0.035, 0.012], esc: 1.08, ft: [-1, 0, 0], nt: [0, 0, -1], antebrazo: 0.4, giro: 0, ang: 0.1, linea: 0.05, codo: [1.4, 2.6, 0.8], mangaLuz: 0.06, pliegues: [0.3, 0.72], pliegue: 0.16, perfil: [[1.15, 0], [1.1, 0.3], [1.14, 0.55], [1, 0.8], [0.68, 0.93], [0.58, 1]], puno: 7, codoAncho: 1.15, entra: 0.012, franja: [6.75, 2.5], franjaGiro: 0.8, volGiro: 0.4, volMax: 0.4, volAlto: 0.3, grosor: 3.1, sombra: [0.03, 0.75] };
-    // las sombras suaves del guante (Code 0, 22 dic: «nudillos marcados por el material»): con la mano ya cerrada, cada punto se
-    // oscurece según cuánto guante tiene delante (entre los dedos, en los pliegues de los nudillos y en la palma) y queda claro
-    // arriba de cada nudillo. Se calcula una vez (1360 puntos) y va en el color de cada punto
-    function sombraMano(sm) {
-      var geo = sm.geometry; var n = geo.attributes.position.count; var P = new Float32Array(n * 3); var v = new T.Vector3();
-      sm.updateMatrixWorld(true); for (var i = 0; i < n; i++) { sm.boneTransform(i, v); P[3 * i] = v.x; P[3 * i + 1] = v.y; P[3 * i + 2] = v.z; }
-      var g2 = new T.BufferGeometry(); g2.setAttribute('position', new T.BufferAttribute(P, 3)); g2.setIndex(geo.index); g2.computeVertexNormals(); var N = g2.attributes.normal.array;
-      var oc = new Float32Array(n); var R = MANO.sombra[0]; var mx = 0;
-      for (i = 0; i < n; i++) { var o = 0; for (var j = 0; j < n; j++) { var dx = P[3 * j] - P[3 * i]; var dy = P[3 * j + 1] - P[3 * i + 1]; var dz = P[3 * j + 2] - P[3 * i + 2]; var d2 = dx * dx + dy * dy + dz * dz;
-        if (d2 > R * R || d2 < 1e-10) continue; var dn = (dx * N[3 * i] + dy * N[3 * i + 1] + dz * N[3 * i + 2]) / Math.sqrt(d2); if (dn > 0.25) o += dn * (1 - Math.sqrt(d2) / R); } oc[i] = o; if (o > mx) mx = o; }
-      var c = new Float32Array(n * 3); for (i = 0; i < n; i++) { var k = 1 - MANO.sombra[1] * Math.min(1, oc[i] / (mx * 0.6 || 1)); c[3 * i] = c[3 * i + 1] = c[3 * i + 2] = k; }
-      geo.setAttribute('color', new T.BufferAttribute(c, 3)); g2.dispose();
-    }
-    // ronda 7d (Code 0, 22 dic: «los guantes son del mismo rojo que el auto y se pierden»): del color del equipo pero bastante
-    // más oscuro, de cuero (tono), con el puño negro y una costura clara donde el puño se junta con el guante
-    var GUANTE = { tono: 0.45, puno: '#121317', costura: '#e2ddd0' };
-    function manoGLB(HM, sd, hg, gM, gl, gV, gC) {
-      var B = {}; var SM = null; HM.traverse(function (o) { if (o.isBone) B[o.name] = o; if (o.isMesh) { SM = o; o.material = gV; o.layers.set(4); o.frustumCulled = false; } });
-      if (!HM.userData.gpPuno) { // los huesos vienen sueltos (todos hijos del esqueleto): en cadena, para que al doblar uno se lleve los de la punta
-        HM.updateMatrixWorld(true);
-        ['metacarpal', 'phalanx-proximal', 'phalanx-distal', 'tip'].reduce(function (pa, j) { var b = B['thumb-' + j]; pa.attach(b); return b; }, B.wrist);
-        ['index', 'middle', 'ring', 'pinky'].forEach(function (f) { ['metacarpal', 'phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'].reduce(function (pa, j) { var b = B[f + '-finger-' + j]; pa.attach(b); return b; }, B.wrist); });
-        ['index', 'middle', 'ring', 'pinky'].forEach(function (f) { ['phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal'].forEach(function (j, i) { B[f + '-finger-' + j].rotation.x -= MANO.curl[i]; }); });
-        ['metacarpal', 'phalanx-proximal', 'phalanx-distal'].forEach(function (j, i) { var ej = MANO.pEje || 'x'; B['thumb-' + j].rotation[ej] -= (ej === 'x' ? 1 : sd) * MANO.pulgar[i]; }); // (la izquierda es el espejo: los giros en y y en z, al revés)
-        HM.userData.gpPuno = 1; if (SM && SM.isSkinnedMesh) sombraMano(SM);
-      }
-      // de la mano (dedos hacia -y, palma hacia -x en la derecha y +x en la izquierda) al aro: los dedos y la palma según
-      // MANO.ft y MANO.nt (ronda 7e: dedos hacia el centro, -x, y la palma contra el aro, -z; el dorso hacia el piloto)
-      var F = new T.Vector3(0, -1, 0); var N = new T.Vector3(-sd, 0, 0); var Ft = new T.Vector3().fromArray(MANO.ft); var Nt = new T.Vector3().fromArray(MANO.nt);
-      var ms = new T.Matrix4().makeBasis(F, N, F.clone().cross(N)); var md = new T.Matrix4().makeBasis(Ft, Nt, Ft.clone().cross(Nt));
-      var q = new T.Quaternion().setFromRotationMatrix(md.multiply(ms.transpose()));
-      q.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), sd * MANO.giro)); // la mano en diagonal sobre el aro: el antebrazo llega desde abajo, no desde el centro
-      var c = new T.Group(); c.quaternion.copy(q); c.scale.setScalar(MANO.esc); hg.add(c);
-      var ag = new T.Vector3(sd * MANO.agarre[0], MANO.agarre[1], MANO.agarre[2]); HM.position.copy(ag).negate(); c.add(HM);
-      // el puño del guante: sigue la mano desde la muñeca (un poco ovalado, como la muñeca) y la manga termina adentro
-      var pu = new T.Mesh(new T.CylinderGeometry(0.031, 0.026, 0.05, 28, 1, true).translate(0, 0.076, 0), gM); pu.material.side = T.DoubleSide; pu.position.set(sd * 0.036, 0, 0.012); pu.scale.set(0.9, 1, 1); pu.layers.set(4); pu.frustumCulled = false; HM.add(pu);
-      var cs = new T.Mesh(new T.TorusGeometry(0.0262, 0.0019, 6, 36).rotateX(Math.PI / 2).translate(0, 0.0525, 0), gC); cs.position.copy(pu.position); cs.scale.set(0.9, 1, 1); cs.layers.set(4); cs.frustumCulled = false; HM.add(cs);
-      var wr = new T.Object3D(); wr.position.set(sd * 0.036, 0.096, 0.012).sub(ag).multiplyScalar(MANO.esc).applyQuaternion(q); wr.userData.eje = new T.Vector3(0, 1, 0).applyQuaternion(q); hg.add(wr); gl.push(wr); // el final del puño: ahí llega la manga, en la línea de la mano (eje: hacia el codo)
-    }
-    // el vidrio de los espejos cuando no hay imagen de atrás (modo liviano o pocos cuadros por segundo): vidrio oscuro con un
-    // brillo suave, sin dibujos (Code 0, 22 dic: «muestran un dibujo de cielo y tribuna»; la imagen de verdad: espejos())
-    function reflejo() {
-      var cv = document.createElement('canvas'); cv.width = 64; cv.height = 32; var x = cv.getContext('2d');
-      var g0 = x.createLinearGradient(0, 0, 0, 32); g0.addColorStop(0, '#20283a'); g0.addColorStop(1, '#0c0f16'); x.fillStyle = g0; x.fillRect(0, 0, 64, 32);
-      var g1 = x.createLinearGradient(0, 0, 64, 32); g1.addColorStop(0, 'rgba(255,255,255,0.18)'); g1.addColorStop(0.35, 'rgba(255,255,255,0)'); g1.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g1; x.fillRect(0, 0, 64, 32);
-      var t = new T.CanvasTexture(cv); keep.push(t); return t;
-    }
-    function manos(g) {
-      // (gH: el puño del guante; gV: el guante con sus sombras en el color de cada punto)
-      var gM = phong(CJ.casco, 70, 0.3); var gH = phong(GUANTE.puno, 20, 0.05); var gC = phong(GUANTE.costura, 10, 0.35); var gV = phong(CJ.casco, 34, 0.1); gV.vertexColors = true; var TL = AUTO && AUTO.tela; var wM = TL ? AUTO.tela(T, '#ffffff') : new T.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: MANO.mangaLuz }); keep.push(wM); // ronda 7k: tela, blanco mate (sin brillo especular ni gris metálico); /gps ronda 6: la tela única del buzo (gp-auto3d.js), la misma en el celular y en la tele
-      var sT = TL ? AUTO.tela(T, CJ.casco) : gM; if (TL) keep.push(sT); // el vivo de la manga, de la misma tela (antes, del plástico brillante del guante)
-      wM.map = manga(CJ.casco); wM.emissiveMap = wM.map; var vM = phong('#17181d', 60, 0); var hM = phong('#2c2e35', 40, 0);
-      var gO = phong(CJ.casco, 40, 0.16); // los pliegues del guante, un poco más oscuros
-      function mesh(geo, m, par) { var me0 = new T.Mesh(geo, m); me0.layers.set(4); keep.push(geo); par.add(me0); return me0; }
-      var cab = new T.Group(); cab.rotation.x = MIRA * D2R; g.add(cab); // la cabina cuelga de la cámara (va en ella al crear la cámara), sin la inclinación de la mirada
-      var rig = new T.Group(); rig.position.set(0, VOL_Y, VOL_Z); rig.rotation.x = -0.42; cab.add(rig); // inclinado, mirando al piloto
-      var vol = new T.Group(); rig.add(vol);
-      mesh(new T.TorusGeometry(VOL_R, 0.021, 10, 44), vM, vol);
-      // ronda 6 (Code 0: «el círculo rojo no se entiende»): el centro del volante, oscuro y chico, como uno de verdad
-      mesh(new T.CylinderGeometry(0.03, 0.034, 0.03, 20).rotateX(Math.PI / 2), hM, vol);
-      [[-1, 0], [1, 0], [0, -1]].forEach(function (d) { var sp = mesh(new T.BoxGeometry(VOL_R * 0.9, 0.02, 0.012), vM, vol); sp.position.set(d[0] * VOL_R * 0.5, d[1] * VOL_R * 0.5, 0); if (!d[0]) sp.rotation.z = Math.PI / 2; });
-      mesh(new T.CylinderGeometry(0.022, 0.03, 0.34, 12).rotateX(Math.PI / 2).translate(0, 0, -0.17), hM, rig); // la columna, hacia el capó
-      var gl = []; var arms = [];
-      function seg(r0, r1, sd, par) { // un tramo de manga de 1 de largo (se estira con scale.y), con su vivo más oscuro
-        mesh(new T.CylinderGeometry(r1, r0, 1, 18).translate(0, 0.5, 0), wM, par);
-        mesh(new T.CylinderGeometry(r1 * 1.04, r0 * 1.04, 1, 18, 1, true, sd > 0 ? Math.PI * 0.25 : Math.PI * 1.65, Math.PI * 0.1).translate(0, 0.5, 0), sT, par);
-      }
-      [-1, 1].forEach(function (sd) {
-        var a = sd > 0 ? MANO.ang : Math.PI - MANO.ang; var hg = new T.Group(); hg.position.set(VOL_R * Math.cos(a), VOL_R * Math.sin(a), 0); hg.rotation.z = a; vol.add(hg);
-        // ronda 6 (Code 0: «que se lean como manos con guante, con dedos que agarran el aro»): en hg, x apunta hacia afuera del
-        // aro, y va a lo largo del aro y z hacia el piloto. El dorso de la mano del lado del piloto, cuatro dedos que dan la vuelta
-        // al aro por afuera y por detrás (con sus nudillos), el pulgar por adentro y el puño del guante, del color del equipo
-        var HM = AUTO && AUTO.mano ? AUTO.mano(sd) : null;
-        if (HM) manoGLB(HM, sd, hg, gH, gl, gV, gC); // (el guante, de cuero: menos brillo y más sombra que el plástico)
-        else { // sin el modelo de la mano (no cargó): el guante hecho con formas
-          var dorso = mesh(new T.SphereGeometry(1, 20, 14), gM, hg); dorso.scale.set(0.026, 0.037, 0.014); dorso.position.set(0.008, -0.003 * sd, 0.03); // el dorso, sobre el aro, del lado del piloto
-          [-0.0225, -0.0075, 0.0075, 0.0225].forEach(function (y, q) {
-            var dd = mesh(new T.TorusGeometry(0.0272, 0.0078, 8, 18, 1.72 * Math.PI).rotateX(Math.PI / 2).rotateY(1.25 * Math.PI), q % 2 ? gO : gM, hg); dd.position.y = y; // el dedo: del dorso por afuera, por detrás del aro y la punta por adentro, hacia el piloto
-            var nu = mesh(new T.SphereGeometry(0.0095, 10, 8), gM, hg); nu.position.set(0.026, y, 0.02); // el nudillo
-          });
-          var pu = mesh(new T.CapsuleGeometry(0.0085, 0.028, 4, 10), gM, hg); pu.position.set(-0.014, 0.016 * sd, 0.024); pu.rotation.set(0, 0, 0.5 * sd); // el pulgar, por adentro, hacia arriba
-          var cuff = mesh(new T.CylinderGeometry(0.03, 0.026, 0.05, 18).rotateX(Math.PI / 2), gM, hg); cuff.position.set(0.026, -0.028 * sd, 0.058); // el puño del guante (la muñeca), hacia el piloto
-          var wr = new T.Object3D(); wr.position.set(0.026, -0.03 * sd, 0.082); hg.add(wr); gl.push(wr);
-        }
-        // ronda 7i (Code 0: «más grueso, con forma de brazo, un poco más ancho cerca del codo»): el antebrazo, de la muñeca
-        // (arriba, entra en el puño negro del guante) al codo (abajo, MANO.codoAncho veces más ancho)
-        // ronda 7k: la forma del antebrazo (MANO.perfil, [radio en 0,021, altura de 0 = codo a 1 = muñeca]): ancho cerca del codo,
-        // un leve abultamiento y angosto en la muñeca, donde entra el puño del guante (lo más ancho: MANO.codoAncho)
-        var arm = mesh(new T.LatheGeometry(MANO.perfil.map(function (q) { return new T.Vector2(0.021 * q[0], q[1]); }), 24), wM, cab);
-        // ronda 7j: la punta de la manga, redonda (sin la tapa plana del cilindro), con el puño negro del guante (también
-        // en la textura de la manga, MANO.puno filas arriba, hacia la muñeca)
-        var tapa = mesh(new T.SphereGeometry(0.021, 20, 12), gH, cab);
-        arms.push({ m: arm, sd: sd, mano: !!HM, tapa: tapa });
-      });
-      // el tablero digital (como el del FF1600, Code 0: «que se lea en 1920 x 1080»): pantalla oscura con borde, la posición
-      // grande y la vuelta debajo, también grande
-      var tcv = document.createElement('canvas'); tcv.width = 320; tcv.height = 180; var tTx = new T.CanvasTexture(tcv); tTx.anisotropy = 4; keep.push(tTx);
-      var tab = mesh(new T.PlaneGeometry(VOL_R * 1.02, VOL_R * 0.574), new T.MeshBasicMaterial({ map: tTx, fog: false }), vol); tab.position.set(0, VOL_R * 0.36, 0.024); tab.userData.cv = tcv; tab.userData.tx = tTx; tab.userData.txt = ''; // en el volante, sobre el centro
-      var fM = phong(CJ.casco, 60, 0.3); var fL = AUTO && AUTO.tela ? AUTO.tela(T, CJ.casco) : fM; if (fL !== fM) keep.push(fL); // (/gps ronda 6: fL, la franja y la rodillera de la pierna, de la tela del buzo; fM sigue en los espejos)
-      var vG = new T.MeshBasicMaterial({ map: reflejo(), fog: false }); keep.push(vG); // el vidrio de los espejos: el reflejo de la noche
-      var F = cabinaAutito(g, mesh, fM, vG, fL);
-      return { cab: cab, rig: rig, vol: vol, gl: gl, arms: arms, gM: gM, gH: gH, gV: gV, gO: gO, wM: wM, sT: sT, fM: fM, fL: fL, tab: tab, esp: F.esp, vG: vG, sv: 1, ff: F.ff, pintaFF: F.pinta };
-    }
-    // Ronda 6 (Cote por Code 0, 22 dic: «que se parezca a la foto del FF1600»): a bordo, una cabina propia con las proporciones
-    // del FF1600, solo para esta cámara (capa 4): los costados de la cabina en V del color del equipo con su acolchado negro, la
-    // nariz que baja hacia adelante con el número, las dos gomas delanteras con su llanta y la suspensión, los espejos sobre las
-    // gomas (vidrio oscuro) y las piernas del conejo bajo el volante (buzo blanco con los detalles del equipo y botas hacia los
-    // pedales). Medidas en metros del plano desde la cámara: s al costado, h hacia abajo, d hacia adelante (× k en escalaCabina)
-    // Cote, 22 dic, mirando recta.png: «No estoy pidiendo que cambien el auto. El auto tiene que ser el mismo, el que tiene
-    // cada monito. Pero la vista tiene que ser esta.»: el mismo encuadre (cámara baja tras el volante, el frente al centro con
-    // el número, los costados a los lados, los espejos encima, el horizonte cerca del 45 %), con el autito chocador aprobado:
-    // su capó ancho y redondo del color del equipo, su cabina con el borde negro y su anillo de goma negro
-    // alrededor (sin ruedas a la vista)
-    // ronda 7f (Code 0, 22 dic: «desde adentro la cabina todavía se lee como un fórmula»; «capó corto y redondo»; «el anillo
-    // de goma negro, grueso, por delante y a los dos costados»; «los costados más altos y más cerca»; «espejos pegados a la
-    // carrocería, sin palitos»): el capó es un domo ancho y bajo que termina pronto, el anillo de goma grueso lo rodea justo
-    // delante y a los costados, los costados de la tina suben y se acercan, y los espejos van pegados al borde
-    var FF = { capot: [[3.6, 2.2, 1.85, 4.2], [4.6, 3, 1.55, 4.3], [5.9, 3.3, 1.4, 4.4], [7.1, 3.1, 1.65, 4.45], [8, 2.5, 2.15, 4.5], [8.6, 1.5, 2.7, 4.5]],
-      lados: [[-1.6, 1.7, 3.9, 2.3], [1, 2, 4.1, 2.35], [3, 2.7, 4.4, 2.4], [4.4, 3.4, 4.7, 2.45], [5.4, 4, 5, 2.5]], bajo: 4.4,
-      goma: { r: 0.95, h: 3.5, pts: [[4.4, -3, 2.3], [4.5, 3, 2.3], [4.3, 6.5, 2.6], [3.7, 8.3, 2.8], [2.2, 9.2, 2.75], [0, 9.45, 2.75]] },
-      espejo: { d: 4.6, s: 2.2, h: 1.05, w: 0.95, al: 0.5, pie: 0.35 }, numero: 5.2, numEsc: 1.6 };
-    // ronda 7g (Code 0: «tienen que verse como el borde de la tina del autito chocador: más bajos, redondeados y abiertos
-    // hacia los lados, sin converger»): FF.lados más abajo (h 2,3 a 2,5) y su borde interior se abre hacia adelante (s 1,7 a 4)
-    var MANO_LADO = { pw: 2.3, borde: 0.3, tina: 0.55 }; // los costados: redondeados (supelipse), el borde de arriba y la tina
-    function cabinaAutito(g, mesh, fM, vG, fL) {
-      var ff = new T.Group(); g.add(ff);
-      var pin = phong(CJ.casco, 110, 0.36); pin.specular.setHex(0xb4b4b4); pin.side = T.DoubleSide; if (AUTO && AUTO.cielo && AUTO.cielo(T)) { pin.envMap = AUTO.cielo(T); pin.combine = T.MixOperation; pin.reflectivity = 0.14; }
-      var neg = phong('#121317', 30, 0); var gom = phong('#0d0d0f', 14, 0); var lla = phong('#a7adb6', 90, 0.12); var cro = phong('#2b2e35', 60, 0);
-      var bla = AUTO && AUTO.tela ? AUTO.tela(T) : phong('#f4f5f8', 40, 0.22); if (AUTO && AUTO.tela) keep.push(bla); /* (/gps ronda 6: la pierna, de la tela del buzo) */ var tin = phong('#2a2c33', 30, 0.06); var bota = phong('#18191d', 50, 0); // (tin: la tina de adentro, gris oscuro con sombra, no negro plano)
-      function P(sv, h, d) { return [sv, -h, -d]; }
-      // un cuerpo de secciones (supelipses): cada sección [d, medio ancho, h de arriba, h de abajo], centrado en sc
-      function cuerpo(secs, sc, n, pw) {
-        var pos = []; var idx = []; n = n || 28; pw = pw || 3;
-        secs.forEach(function (c) { for (var i = 0; i < n; i++) { var f = i / n * 2 * Math.PI; var cx = Math.cos(f); var sy = Math.sin(f); var e = 2 / pw;
-          var hc = (c[2] + c[3]) / 2; var hh = (c[3] - c[2]) / 2; pos.push.apply(pos, P(sc + c[1] * (cx < 0 ? -1 : 1) * Math.pow(Math.abs(cx), e), hc - hh * (sy < 0 ? -1 : 1) * Math.pow(Math.abs(sy), e), c[0])); } });
-        for (var r = 0; r < secs.length - 1; r++) for (var i = 0; i < n; i++) { var a0 = r * n + i, a1 = r * n + (i + 1) % n, b0 = a0 + n, b1 = a1 + n; idx.push(a0, a1, b0, a1, b1, b0); }
-        var L = secs.length - 1; var tip = pos.length / 3; var c0 = secs[L]; pos.push.apply(pos, P(sc, (c0[2] + c0[3]) / 2, c0[0] + 0.15)); for (i = 0; i < n; i++) idx.push(L * n + i, L * n + (i + 1) % n, tip);
-        var c1 = secs[0]; var cola = pos.length / 3; pos.push.apply(pos, P(sc, (c1[2] + c1[3]) / 2, c1[0])); for (i = 0; i < n; i++) idx.push((i + 1) % n, i, cola); // la tapa de atrás (sin ella, por la abertura se veía adentro)
-        var geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); return geo;
-      }
-      mesh(cuerpo(FF.capot, 0, 36, 3.2), pin, ff); // el capó
-      // el anillo de goma negro alrededor del autito, como el de la pista
-      var gp0 = FF.goma.pts; var anillo = gp0.map(function (p) { return new T.Vector3(p[0], -p[2], -p[1]); }).concat(gp0.slice(0, -1).reverse().map(function (p) { return new T.Vector3(-p[0], -p[2], -p[1]); })).concat([new T.Vector3(0, -2.9, 3.6)]); // (a los costados más arriba: asoma por fuera del costado, como el del autito)
-      mesh(new T.TubeGeometry(new T.CatmullRomCurve3(anillo, true), 160, FF.goma.r, 14, true), gom, ff);
-      // los costados de la cabina: del borde de adentro (que se cierra en V hacia la nariz) hacia afuera y abajo
-      [-1, 1].forEach(function (sd) {
-        var secs = FF.lados.map(function (l) { var si = l[1]; var so = l[2]; return [l[0], (so - si) / 2, l[3], FF.bajo]; });
-        var sc = FF.lados.map(function (l) { return (l[1] + l[2]) / 2; });
-        var geo = cuerpo(secs, 0, 24, MANO_LADO.pw); var pa = geo.attributes.position; for (var i = 0; i < pa.count; i++) { var r = Math.min(secs.length - 1, Math.floor(i / 24)); pa.setX(i, sd * (pa.getX(i) + sc[r])); } geo.computeVertexNormals();
-        if (sd < 0) geo.index.array.reverse(); mesh(geo, pin, ff);
-        // el acolchado negro del borde de adentro y la pared de adentro, negra
-        var LD = FF.lados.slice(0, 4); var pts = LD.map(function (l) { return new T.Vector3(sd * (l[1] - 0.02), -(l[3] - 0.03), -l[0]); });
-        mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 40, MANO_LADO.borde, 14, false), pin, ff); // el borde de arriba, redondeado y del color (como el autito por fuera)
-        // la tina de adentro se abre hacia afuera, bajo el borde (no es una placa de frente a la cámara)
-        var pw = []; var iw = []; LD.forEach(function (l, q) { pw.push(sd * (l[1] - 0.03), -(l[3] + 0.02), -l[0], sd * (l[1] + MANO_LADO.tina), -3.6, -l[0]); if (q) iw.push(2 * q - 2, 2 * q, 2 * q - 1, 2 * q, 2 * q + 1, 2 * q - 1); });
-        var gw = new T.BufferGeometry(); gw.setAttribute('position', new T.Float32BufferAttribute(pw, 3)); gw.setIndex(iw); gw.computeVertexNormals(); var pared = mesh(gw, tin, ff); tin.side = T.DoubleSide;
-        // la pierna del conejo: el muslo y la canilla (buzo blanco con la franja y la rodillera del equipo) y la bota
-        var hip = new T.Vector3(sd * 0.48, -3.2, -0.6); var knee = new T.Vector3(sd * 0.56, -2.45, -3.25); var tob = new T.Vector3(sd * 0.38, -3.45, -5.3);
-        [[hip, knee, 0.34, 0.3], [knee, tob, 0.29, 0.22]].forEach(function (t) { var L = t[0].distanceTo(t[1]); var q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), t[1].clone().sub(t[0]).normalize());
-          var m0 = mesh(new T.CylinderGeometry(t[3], t[2], L, 18).translate(0, L / 2, 0), bla, ff); m0.position.copy(t[0]); m0.quaternion.copy(q);
-          var fr = mesh(new T.CylinderGeometry(t[3] * 1.02, t[2] * 1.02, L * 0.9, 18, 1, true, Math.PI / 2 + sd * 0.55 - 0.3, 0.6).translate(0, L * 0.5, 0), fL || fM, ff); fr.position.copy(t[0]); fr.quaternion.copy(q); });
-        var rod = mesh(new T.SphereGeometry(0.34, 18, 12), fL || fM, ff); rod.position.copy(knee); rod.scale.set(1, 0.75, 1.05); // la rodillera
-        var bo = mesh(new T.CapsuleGeometry(0.2, 0.5, 4, 12), bota, ff); bo.position.copy(tob).add(new T.Vector3(0, -0.1, -0.2)); bo.rotation.x = Math.PI / 2 + 0.25; // la bota, hacia el pedal
-      });
-      // el piso de la cabina, negro
-      var pi0 = mesh(new T.PlaneGeometry(2.4, 7).rotateX(-Math.PI / 2), tin, ff); pi0.position.set(0, -3.7, -2.2);
-      // el número en la nariz, en un disco blanco, inclinado como la nariz
-      var cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; var nTx = new T.CanvasTexture(cv); keep.push(nTx);
-      var nd = mesh(new T.CircleGeometry(0.62, 40), new T.MeshBasicMaterial({ map: nTx, transparent: true, fog: false }), ff);
-      var hN = 0; var aN = 0; for (var q = 0; q < FF.capot.length - 1; q++) { var A = FF.capot[q]; var B = FF.capot[q + 1]; if (FF.numero >= A[0] && FF.numero <= B[0]) { var t = (FF.numero - A[0]) / (B[0] - A[0]); hN = A[2] + (B[2] - A[2]) * t; aN = Math.atan2(B[2] - A[2], B[0] - A[0]); } }
-      nd.position.set(0, -hN + 0.035, -FF.numero); nd.rotation.x = -(Math.PI / 2 + aN); nd.scale.set(1, FF.numEsc, 1); // (un poco alargado: así se ve redondo desde la cabina)
-      // los espejos de verdad (Code 0, 22 dic: «carcasa del color del equipo, vidrio que refleje y un brazo fino»): la carcasa
-      // redonda, el vidrio con el reflejo de la noche (o la imagen de atrás, si el equipo da: espejos()) y un brazo fino
-      var E = FF.espejo; var esp = [-1, 1].map(function (sd) {
-        var e = new T.Group(); e.userData.sd = sd; e.position.set(sd * E.s, -E.h, -E.d); e.rotation.set(0.06, sd * 0.3, 0); ff.add(e);
-        var mar = mesh(new T.SphereGeometry(1, 28, 16), fM, e); mar.scale.set(E.w * 0.56, E.al * 0.62, 0.2); mar.position.z = -0.1;
-        var v0 = mesh(new T.CircleGeometry(1, 40), vG, e); v0.scale.set(E.w * 0.5, E.al * 0.52, 1); v0.position.z = 0.1; e.userData.vidrio = v0;
-        var pie = mesh(new T.CylinderGeometry(0.12, 0.2, E.pie, 12), fM, e); pie.position.set(0, -E.al * 0.3 - E.pie / 2, -0.1); // (ronda 7f) el pie, corto y grueso: pegado al borde del costado
-        return e;
-      });
-      function numero(col) { var cn = { '#e5413a': 1, '#3fb8ea': 2, '#2fb35a': 3, '#f2c12e': 4, '#9b5de5': 5 }; var x = cv.getContext('2d'); x.clearRect(0, 0, 256, 256);
-        var n0 = AUTO && AUTO.numero ? AUTO.numero(T, col) : cn[String(col).toLowerCase()]; x.fillStyle = '#ffffff'; x.beginPath(); x.arc(128, 128, 120, 0, 2 * Math.PI); x.fill(); x.lineWidth = 8; x.strokeStyle = '#111'; x.stroke();
-        if (n0) { x.fillStyle = '#111'; x.font = '900 170px Arial, Helvetica, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(n0), 128, 138); } nTx.needsUpdate = true; nd.visible = !!n0; }
-      function pinta(col, eq) { pin.color.set(col); pin.emissive.set(col); numero(eq || col); }
-      pinta(CJ.casco);
-      return { ff: ff, esp: esp, pinta: pinta };
-    }
-    var vA = new T.Vector3(); var vB = new T.Vector3(); var vC = new T.Vector3(); var vF = new T.Vector3(); var vG0 = new T.Vector3(); var vH = new T.Vector3(); var qF = new T.Quaternion(); var vY = new T.Vector3(0, 1, 0); var mI = new T.Matrix4();
-    // ronda 7h (Code 0: «las DOS manos toman siempre el aro y giran con él, a las 9 y a las 3 del aro girado, como un piloto
-    // real»): las manos van dentro del aro (vol), así que giran con él; el giro del aro tiene un tope (MANO.volMax) para que la
-    // mano que baja no se salga del cuadro, y el aro va un poco más arriba (MANO.volAlto) para que quepa entera con el giro máximo
-    function giroVolante(st) { var r = (st || 0) * MANO.volGiro; return -Math.max(-MANO.volMax, Math.min(MANO.volMax, r)); }
-    function brazos(car) { // cada antebrazo, del codo (fuera de la vista, abajo) a la muñeca del guante
-      var h = car.hands; h.rig.updateMatrix(); h.vol.updateMatrix();
-      h.arms.forEach(function (ar, q) {
-        var w = h.gl[q]; w.updateMatrix(); w.parent.updateMatrix(); vA.set(0, 0, 0).applyMatrix4(w.matrix).applyMatrix4(w.parent.matrix).applyMatrix4(h.vol.matrix).applyMatrix4(h.rig.matrix);
-        var k = kP();
-        // ronda 7i (Code 0: «el brazo viene del cuerpo del piloto, que está DEBAJO y detrás de la cámara. Cada antebrazo entra
-        // desde el borde de abajo de la pantalla, en diagonal hacia su mano. El codo queda doblado fuera de cuadro»): el codo, abajo
-        // y cerca del cuerpo (s, h, d como en FF), por dentro de la tina (FF.lados) y siempre por debajo de la muñeca en la pantalla
-        vB.set(ar.sd * MANO.codo[0] * k, -MANO.codo[1] * k, -MANO.codo[2] * k);
-        if (ar.mano) vC.copy(w.userData.eje).transformDirection(w.parent.matrix).transformDirection(h.vol.matrix).transformDirection(h.rig.matrix).multiplyScalar(MANO.antebrazo * h.sv).add(vA);
-        if (ar.mano) vB.lerp(vC, MANO.linea); // con las manos de verdad: el antebrazo, entre la línea de la mano y el hombro (la muñeca apenas doblada)
-        ar.m.position.copy(vB); vA.sub(vB); var L0 = vA.length();
-        ar.m.quaternion.setFromUnitVectors(vY, vA.multiplyScalar(1 / L0));
-        // ronda 7g (Code 0: «que se vean los antebrazos, con el buzo blanco y la franja del color del equipo»): la manga gira
-        // sobre su eje para que la franja (al medio de la textura, el lado -z del cilindro) quede hacia la cámara y hacia afuera
-        if (ar.mano) { vF.copy(vA).multiplyScalar(L0 * 0.5).add(vB).negate().normalize(); vF.x += ar.sd * MANO.franjaGiro; vF.addScaledVector(vA, -vF.dot(vA)).normalize();
-          vG0.set(0, 0, -1).applyQuaternion(ar.m.quaternion); qF.setFromAxisAngle(vA, Math.atan2(vA.dot(vH.crossVectors(vG0, vF)), vG0.dot(vF))); ar.m.quaternion.premultiply(qF); } var ga = ar.mano ? MANO.grosor : 1.2; var Lm = ar.mano ? L0 - MANO.entra * h.sv : L0; ar.m.scale.set(h.sv * ga, Lm, h.sv * ga); // (la manga entra en el puño del guante, en su mismo eje: sin cortes)
-        if (ar.tapa) { ar.tapa.position.copy(vA).multiplyScalar(Lm).add(vB); ar.tapa.quaternion.copy(ar.m.quaternion); var rt = MANO.perfil[MANO.perfil.length - 1][0]; ar.tapa.scale.set(h.sv * ga * rt, h.sv * ga * rt * 0.6, h.sv * ga * rt); }
-      });
-    }
+    // el giro del volante (ronda 7h): giro × 0,4, con tope de 0,4 rad (/gps v5: el aro, los guantes y los antebrazos del GLB)
+    var VOL_GIRO = 0.4; var VOL_MAX = 0.4;
+    function giroVolante(st) { var r = (st || 0) * VOL_GIRO; return -Math.max(-VOL_MAX, Math.min(VOL_MAX, r)); }
     function makeCar(own) {
-      if (AUTO) { var ga = new T.Group(); ga.matrixAutoUpdate = false; scene.add(ga); return { g: ga, auto: true, own: own, pool: {}, cur: null, col: '', fw: [], sw: null, hands: own ? manos(ga) : null }; }
+      if (AUTO) { var ga = new T.Group(); ga.matrixAutoUpdate = false; scene.add(ga); return { g: ga, auto: true, own: own, pool: {}, cur: null, col: '', fw: [], sw: null }; }
       var g = new T.Group(); g.matrixAutoUpdate = false; var bodyM = lam('#d8262d'); keep.push(bodyM);
       var parts = [[G.body, bodyM], [G.carbon, carbonM], [G.tyreR, tyreM], [G.rimR, rimM], [G.stripe, stripeM]]; // sin halo ni espejos (decisión 5 de Cote)
       parts.push([G.helmet, bodyM, 3], [G.shadow, shadowM, 3]); // el casco y la sombra del propio auto solo se ven con la cámara de atrás (capa 3)
@@ -1045,13 +806,9 @@
     if (POV0 && POV0.real) { var vistos = []; scene.traverse(function (ob) { var m0 = ob.material; if (!m0) return; (Array.isArray(m0) ? m0 : [m0]).forEach(function (mm) { if (vistos.indexOf(mm) >= 0) return; vistos.push(mm); if (mm.color && !mm.isShaderMaterial) mm.color.convertSRGBToLinear(); if (mm.map) { mm.map.encoding = T.sRGBEncoding; mm.map.needsUpdate = true; } if (mm.emissive) mm.emissive.convertSRGBToLinear(); mm.needsUpdate = true; }); }); } // (prueba POV realista: los colores del estadio pasan a lineal, con salida sRGB)
     var me = makeCar(true); var rivals = []; for (i = 0; i < 8; i++) { var rv = makeCar(false); rv.g.visible = false; rivals.push(rv); }
     var cam = new T.PerspectiveCamera(LENTE_V, GW / GH, 0.05, 3200); cam.layers.enable(1); cam.layers.enable(2); cam.layers.enable(5); cam.rotation.order = 'YXZ'; cam.position.set(0, EYE, 0.1); cam.rotation.x = -1 * D2R; me.g.add(cam);
-    if (me.hands) { me.g.remove(me.hands.cab); cam.add(me.hands.cab); escalaCabina(me.hands); }
     // los espejos con imagen (solo si el equipo va a 50 cuadros por segundo o más y no se piden sin lados): a ¼ de la
     // resolución y 15 veces por segundo
-    var espRT = null; var espT = 0;
     var mcam = new T.PerspectiveCamera(16, MW / MH, 0.5, 900); mcam.layers.enable(2); mcam.position.set(0, 0.95, 0.1); mcam.rotation.set(-0.02, Math.PI, 0); me.g.add(mcam); // el espejo del medio, mirando hacia atrás (solo los otros)
-    var lcam = new T.PerspectiveCamera(22, 2, 0.3, 600); lcam.position.set(-0.55, 0.68, -0.3); lcam.rotation.set(-0.03, Math.PI - 12 * D2R, 0); me.g.add(lcam); // los espejos de los costados, girados 12° hacia afuera
-    var rcam = new T.PerspectiveCamera(22, 2, 0.3, 600); rcam.position.set(0.55, 0.68, -0.3); rcam.rotation.set(-0.03, Math.PI + 12 * D2R, 0); me.g.add(rcam);
 
     var bx = new T.Vector3(); var by = new T.Vector3(); var bz = new T.Vector3(); var up = new T.Vector3(0, 1, 0); var M4 = new T.Matrix4();
     function place(car, fr, off, yaw, rollExtra, esc) { // poner un auto en la pista: fr = fracción de la vuelta, off = metros a la derecha
@@ -1110,9 +867,9 @@
     }
     var camS = { n: '', hasta: 0, k: 0, tgt: new T.Vector3(), last: 0 }; var camFija = null;
     var vL = new T.Vector3(); var vF = new T.Vector3();
-    function camOk(n, sv, racing) { if (n === 'abordo' || n === 'atras') return !!racing; return !!CAMS[n] && enRango(n, sv); }
+    function camOk(n, sv, racing) { if (n === 'abordo' && window.GPPov && !(POV && POV.glb)) return false; if (n === 'abordo' || n === 'atras') return !!racing; /* (/gps: a bordo solo con la v5, nunca con la cabina hecha a mano) */ return !!CAMS[n] && enRango(n, sv); }
     function elegir(now, sv, racing) { // el director: corta cada EM.corte s, y antes si la cámara perdió al líder
-      var f = camFija || window.GP_CAM; if (f && f.abordo != null) return 'abordo'; if (f && (f === 'abordo' || f === 'atras' || CAMS[f] || f.pos)) return f; // { abordo: n }: a bordo del auto n (pruebas)
+      var f = camFija || window.GP_CAM; if (f && f.abordo != null && camOk('abordo', sv, true)) return 'abordo'; if (f && (f === 'abordo' || f === 'atras' || CAMS[f] || f.pos)) return f; // { abordo: n }: a bordo del auto n (pruebas)
       if (camS.n && now < camS.hasta && camOk(camS.n, sv, racing)) return camS.n;
       var seq = racing ? ['frente', 'atras', 'costado', 'abordo', 'dron', 'atras', 'meta'] : ['dron', 'frente', 'meta'];
       for (var t = 0; t < seq.length; t++) { camS.k++; var n = seq[camS.k % seq.length]; if (n !== camS.n && camOk(n, sv, racing)) { camS.hasta = now + EM.corte * 1000; return n; } }
@@ -1165,55 +922,32 @@
       if (!perf.auto && now - perf.t0 > 3000 && perf.n >= 8) { perf.auto = true; if (perf.fps < 26 && !window.GP_COMPLETO) liviano(true); } // a 30 cuadros (el tope de la tele), con margen para los saltos del navegador
     }
     var vP = new T.Vector3();
-    // el tablero: la posición grande al medio y la vuelta chica (se dibuja solo si cambia)
-    function tablero(S, others, M, V) {
-      var t = me.hands && me.hands.tab; if (!t) return;
-      // (S.pos del celular es la memoria de los adelantamientos, un objeto: salía «[object Object]» en la pantallita del volante)
-      var pos = 1; others.forEach(function (q) { if (q.d > S.d) pos++; }); if (typeof S.pos === 'number') pos = S.pos;
-      var lap = Math.max(1, Math.min(V, Math.floor(S.d / (M / V)) + 1)); var big = 'P' + pos; var small = 'V ' + lap + '/' + V;
-      if (S.pant) { big = S.pant[0]; small = S.pant[1]; } // /gps (consejo, 22 dic): en la práctica y la clasificación, su lugar por tiempo y la diferencia (sin «V 1/3»)
-      var txt = big + '|' + small;
-      if (txt === t.userData.txt) return; t.userData.txt = txt;
-      var x = t.userData.cv.getContext('2d'); var w = t.userData.cv.width; var h = t.userData.cv.height; // (ronda 6: que «V 1/3» se lea en 1920 x 1080)
-      x.fillStyle = '#05070a'; x.fillRect(0, 0, w, h); x.strokeStyle = '#59606c'; x.lineWidth = 10; x.strokeRect(5, 5, w - 10, h - 10); x.strokeStyle = '#1c2027'; x.lineWidth = 4; x.strokeRect(14, 14, w - 28, h - 28);
-      x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#ffffff'; x.font = '900 104px Arial, Helvetica, sans-serif'; x.fillText(big, w / 2, h * 0.38, w * 0.9);
-      x.fillStyle = '#8af0ff'; x.font = '900 52px Arial, Helvetica, sans-serif'; x.fillText(small, w / 2, h * 0.79, w * 0.9);
-      t.userData.tx.needsUpdate = true;
-    }
-    // los espejos de los costados con la pista de verdad (Code 0, 22 dic: «que muestren de verdad la pista de atrás de cada
-    // lado, con los autos que vienen»): una cámara por lado, desde el vidrio del espejo mirando hacia atrás y un poco hacia
-    // afuera, en una imagen chica (ESP_RT, 128 x 64) que se dibuja cada ESP_CADA cuadros. Se apagan (vidrio oscuro) con
-    // S.sinLados (modo liviano) o si los cuadros por segundo bajan de ESP_FPS[0]; vuelven sobre ESP_FPS[1]. El respaldo 2D no
-    // los tiene. Sin la gente (capa 2) ni la cabina (capa 4)
-    var ESP_RT = [128, 64]; var ESP_CADA = 3; var ESP_FPS = [24, 28]; var espOn = false; var espN = 0; var vEsp = new T.Vector3();
-    function espejos(S) {
-      var h = me.hands; if (!h || !h.esp) return; var f = dyn.fps || 0;
-      espOn = !S.sinLados && S.cam !== 'atras' && f > 0 && (espOn ? f >= ESP_FPS[0] : f >= ESP_FPS[1]);
-      if (!espOn) { if (espRT) { h.esp.forEach(function (e) { e.userData.vidrio.material = h.vG; e.userData.vidrio.scale.x = Math.abs(e.userData.vidrio.scale.x); }); espRT.forEach(function (r) { r.dispose(); }); espRT = null; } return; }
-      if (!espRT) {
-        espRT = [0, 1].map(function () { return new T.WebGLRenderTarget(ESP_RT[0], ESP_RT[1]); }); espN = 0;
-        h.esp.forEach(function (e, q) { var m = new T.MeshBasicMaterial({ map: espRT[q].texture, fog: false }); keep.push(m); e.userData.vidrio.material = m; e.userData.vidrio.scale.x = -Math.abs(e.userData.vidrio.scale.x); });
-      }
-      if (espN++ % ESP_CADA) return;
-      [lcam, rcam].forEach(function (c, q) { var e = h.esp[q]; e.userData.vidrio.getWorldPosition(vEsp); me.g.worldToLocal(vEsp); c.position.copy(vEsp); c.updateMatrixWorld(); R.setRenderTarget(espRT[q]); R.render(scene, c); });
-      R.setRenderTarget(null);
-    }
     var povKey = null;
-    if (POV && POV.real) {
+    if (POV0 && POV0.real) {
       scene.environment = AUTO.entorno(T, R); // el estudio oscuro con cajas de luz (gp-auto3d.js): reflejos en la laca
-      povKey = new T.DirectionalLight(0xfff4e6, POV.llave || 3); povKey.castShadow = true; povKey.shadow.mapSize.set(2048, 2048); povKey.shadow.radius = 4; povKey.shadow.bias = -0.0004; povKey.shadow.normalBias = 0.02;
+      povKey = new T.DirectionalLight(0xfff4e6, POV0.llave || 3); povKey.castShadow = true; povKey.shadow.mapSize.set(2048, 2048); povKey.shadow.radius = 4; povKey.shadow.bias = -0.0004; povKey.shadow.normalBias = 0.02;
       scene.add(povKey); scene.add(povKey.target); povKey.layers.enableAll();
+    }
+    // un celular lento (sistemas, 22 dic): primero la sombra del auto propio baja a 1024, 2 s después se apaga, y recién después
+    // baja la resolución (setQ)
+    var sombraP = 0; var sombraT = 0;
+    function sombraBaja() {
+      if (!povKey || sombraP >= 2) return false; var t = Date.now(); if (t - sombraT < 2000) return true; sombraT = t; sombraP++;
+      if (sombraP === 1) povKey.shadow.mapSize.set(1024, 1024); else povKey.castShadow = false;
+      if (povKey.shadow.map) { povKey.shadow.map.dispose(); povKey.shadow.map = null; }
+      return true;
     }
     R.compile(scene, cam); // los shaders, antes de la largada
     var LANE = o.lane; var laneLat = o.laneLat;
     var dyn = { t: 0, pitch: 0, fwd: 0, id: null }; var latS = {}; // el movimiento de la cabeza y el carril de cada rival (suavizado)
     return {
-      canvas: cv, q: Q, setQ: function (q) { if (q === this.q) return; this.q = q; R.setPixelRatio(q); R.setSize(GW, GH + MH, false); }, gw: GW, setW: function (w) { w = Math.round(w); if (w === GW || EST) return; GW = w; this.gw = w; this.main = [0, 0, GW, GH]; cam.aspect = GW / GH; cam.updateProjectionMatrix(); R.setSize(GW, GH + MH, false); }, // /gps (consejo, 22 dic): el ancho de la pantalla del celular (19,5:9), sin bandas negras main: [0, 0, GW, GH], mirror: [0, GH, MW, MH], left: [MW, GH + MH - SH, SW, SH], right: [MW + SW, GH + MH - SH, SW, SH], trackM: TRACK_M,
+      canvas: cv, q: Q, setQ: function (q) { if (q === this.q) return; if (q < this.q && sombraBaja()) return; this.q = q; R.setPixelRatio(q); R.setSize(GW, GH + MH, false); }, gw: GW, setW: function (w) { w = Math.round(w); if (w === GW || EST) return; GW = w; this.gw = w; this.main = [0, 0, GW, GH]; cam.aspect = GW / GH; cam.updateProjectionMatrix(); R.setSize(GW, GH + MH, false); }, // /gps (consejo, 22 dic): el ancho de la pantalla del celular (19,5:9), sin bandas negras main: [0, 0, GW, GH], mirror: [0, GH, MW, MH], left: [MW, GH + MH - SH, SW, SH], right: [MW + SW, GH + MH - SH, SW, SH], trackM: TRACK_M,
       // S = { d, lat, steer, v, th, br, id, cam, kick }: id = de quién es la vista (si cambia, es un corte limpio, como en la tele:
       // el escenario ya está armado y no se arrastra nada de la toma anterior); cam = 'atras' para la cámara detrás del auto;
       // kick = la hora en que el público llenó la batería (la cámara se va un poco hacia atrás por el empuje).
       // others = [{ horse, d, lat? }], hs = los caballos (color), M = meta, V = vueltas, P = la pista
       render: function (S, others, hs, color, now, M, V, P, pk) {
+        POV = window.GP_POV || null;
         pista(P, pk);
         var id = S.id == null ? '' : String(S.id) + (S.cam || '');
         if (id !== dyn.id) { dyn = { t: 0, pitch: 0, fwd: 0, id: id }; latS = {}; } // el corte
@@ -1229,7 +963,7 @@
         if (me.cur && AUTO && AUTO.ruedas) me.cur.children.forEach(function (ch) { if (ch.userData.k) AUTO.ruedas(ch, fMe * TRACK_M / ch.userData.k); }); // las ruedas chicas (se ven con la cámara de atrás)
         me.fw.forEach(function (w) { w.rotation.y = -(S.steer || 0) * 0.12; }); // las ruedas: giro × 0,12 rad
         if (me.sw) me.sw.rotation.z = -(S.steer || 0) * 0.5; // el volante: giro × 0,5 rad
-        if (me.hands) { me.hands.vol.rotation.z = giroVolante(S.steer); brazos(me); } // el volante del conejo, con sus dos manos
+        if (POV && POV.glb) povGiro(color, giroVolante(S.steer)); // (/gps v5: el volante del GLB, con el mismo giro)
         // la cabeza del piloto (experto en simracing, 20 dic): ruido de 2 a 3 mm entre 18 y 25 Hz según v², cabeceo de 0,2° a
         // 1,5 Hz, al frenar el morro baja 0,8° en 150 ms y la cabeza va 2 cm adelante, al acelerar sube 0,3°; en la curva la
         // cabeza se inclina 1° hacia afuera y la mirada gira 4° hacia el ápice; el horizonte compensa el 30 % del peralte
@@ -1264,7 +998,7 @@
         if (S.cam === 'atras') { cam.layers.enable(3); cam.layers.disable(4); } else { cam.layers.disable(3); cam.layers.enable(4); }
         if (S.cam === 'atras') { // la cámara de atrás (la del que ataca, en la pantalla grande)
           cam.fov = 50; cam.near = 0.05; cam.position.set(0, 1.9 + noise, 6.2 + kick * 0.3); cam.rotation.set(-7 * D2R, 2 * D2R * kk, -0.5 * bank);
-        } else if (!AUTO || !me.hands) {
+        } else if (!AUTO || !(POV && POV.glb)) { // (/gps: sin el GLB v5 el celular va en 2D; esto queda solo por si acaso)
           cam.fov = 52; cam.near = 0.05; cam.position.set(0, EYE + noise, 0.1 - dyn.fwd + kick * 0.05);
           cam.rotation.set(-1 * D2R + dyn.pitch + kick * 0.6 * D2R, 4 * D2R * kk, -(0.3 * bank + 1 * D2R * kk));
         } else { // a bordo: la cámara pegada al auto, OJO_ABORDO sobre la pista y ATRAS_ABORDO detrás de los ojos del conejo
@@ -1274,8 +1008,7 @@
           // afuera con la carga y con el roce, y nunca pasa de 12° en total
           var roll = (1 - COMPENSA) * betaP - dyn.lean + piano - ro * 1.2 * D2R * lado; roll = Math.max(-12 * D2R, Math.min(12 * D2R, roll));
           cam.rotation.set(-MIRA * D2R + dyn.pitch + vibP + (S.velFx ? 0.5 * piano : 0) + kick * 0.6 * D2R, dyn.look - ro * 0.5 * D2R * lado, roll - bank);
-          tablero(S, others, M, V);
-          if (POV && povCam()) { if (me.hands) me.hands.cab.visible = false; cam.rotation.set(-(POV.mira || 0) * D2R, POV.giro ? POV.giro * D2R : 0, 0); } // /gps v5: la cámara dentro del GLB (sin la cabina hecha a mano)
+          if (POV && POV.glb && povCam()) { cam.rotation.x += (MIRA - (POV.mira || 0)) * D2R; if (S.velFx) cam.fov += dyn.fovT; } // /gps v5: la cámara dentro del GLB, con la mirada de la v5; la cabeza (hacia la curva, la frenada, los pianos, el peralte) y el turbo, sumados como antes
         }
         cam.updateProjectionMatrix();
         // los rivales: el carril que da la pista (o el suyo de siempre); al cambiar de carril se mueven en un segundo, girando un poco
@@ -1300,13 +1033,13 @@
           R.setViewport(0, 0, MW, MH); R.setScissor(0, 0, MW, MH); R.render(scene, mcam);
         }
         R.setScissorTest(false);
-        if (!(POV && POV.glb)) espejos(S); // (/gps v5, Cote 22 dic: sin la cabina hecha a mano, sin sus espejos de los lados)
         return cv;
       },
       // La toma de estadio (solo con o.estadio): list = [{ horse, f, off, yaw, lvl }] con f = la fracción de la vuelta y off =
       // los metros hacia afuera del centro de la pista (los mismos lugares que dibuja la tele); devuelve el lienzo y, de cada
       // auto, el punto de la pantalla sobre la cabeza del conejo (para su nombre)
       estadio: function (list, hs, now, P, pk, luces, op) {
+        POV = window.GP_POV || null;
         op = op || {}; now0 = now; bajoV = Math.max(0, Math.min(0.4, op.bajo || 0)); pista(P, pk); me.g.visible = false; var used = 0; var lead = null; var leadQ = null; medir(now);
         var pre = !op.racing && EM.parrilla; // antes de largar: la parrilla del plano (carriles 2 y 3, alternada, cada 19,49 m)
         list.forEach(function (q) {
@@ -1316,7 +1049,7 @@
           var gp = pre && q.pos ? EM.parrilla[q.pos - 1] : null;
           if (gp) place(c, gp.f != null ? gp.f : 1 - gp.atrasDeLaMeta / TRACK_M, gp.lateral, 0, 0, ES || 1);
           else place(c, q.f, q.lat != null ? q.lat * HW : q.off, q.yaw || 0, 0, ES || 1);
-          var cfA = camFija || window.GP_CAM; var quiero = cfA && cfA.abordo ? q.horse === cfA.abordo : !lead || q.lead; // (pruebas: { abordo: n } a bordo del auto n; 0, el líder)
+          var cfA = camFija || window.GP_CAM; var quiero = cfA && cfA.abordo != null ? q.horse === cfA.abordo : !lead || q.lead; // (pruebas: { abordo: n }, a bordo del auto n; el 0 es el rojo)
           if (quiero) { lead = c; leadQ = gp ? { horse: q.horse, f: gp.f, lat: gp.lateral / HW } : q; }
           if (c.cur && AUTO && AUTO.turbo) AUTO.turbo(c.cur, q.lvl != null ? q.lvl : turboNivel(h), now);
         });
@@ -1324,6 +1057,7 @@
         var lp = new T.Vector3(); if (lead) { var le = lead.g.matrix.elements; lp.set(le[12], le[13], le[14]); } else { at(0, 0, 0); lp.set(tmp.x, tmp.y, tmp.z); }
         var sv0 = leadQ ? sOf(Math.round(((leadQ.f % 1) + 1) % 1 * N) % N) : 0;
         var n = elegir(now, sv0, op.racing && !!lead); var rc = ecam; beamM.visible = !perf.lite && n !== 'abordo'; if (glowS) glowS.forEach(function (g0) { g0.visible = n !== 'abordo'; }); // a bordo, sin los haces ni los halos de los focos: de cerca tapan el cielo de blanco
+        if (n === 'abordo' && lead && window.GPPov) { var lc0 = ''; for (var b1 = 0; b1 < hs.length; b1++) if (hs[b1].horse === leadQ.horse) lc0 = hs[b1].color; if (!povYo(lc0)) { n = 'dron'; camS.n = ''; } } // (/gps: sin el GLB v5 de ese color, no hay toma a bordo)
         if (n === 'abordo' && lead) { // a bordo del líder: su auto pasa a ser el propio (con las manos del conejo en el volante)
           lead.g.visible = false; me.g.visible = true; var lh = null; for (var b2 = 0; b2 < hs.length; b2++) if (hs[b2].horse === leadQ.horse) lh = hs[b2];
           setCol(me, lh ? lh.color : '#cccccc'); place(me, leadQ.f, leadQ.lat != null ? leadQ.lat * HW : leadQ.off, leadQ.yaw || 0, 0, ES || 1);
@@ -1332,16 +1066,18 @@
           var kz = kP(); var fr0 = ((leadQ.f % 1) + 1) % 1; var ki = Math.floor(fr0 * N) % N; var bank = Math.atan(TB[ki]);
           var betaP = PLANO && PLANO.peralte ? PLANO.peralte(fr0) * D2R : bank;
           var kA = KAP[(ki + 40) % N]; var lk = Math.max(-7, Math.min(7, 6 * kA / KAPM)) * D2R;
-          if (me.hands && !(POV && POV.glb)) { me.hands.vol.rotation.z = -(leadQ.yaw || 0) * 4; brazos(me); }
+          if (POV && POV.glb) povGiro(lh ? lh.color : '#cccccc', Math.max(-VOL_MAX, Math.min(VOL_MAX, -(leadQ.yaw || 0) * 4))); /* (con el mismo tope que el celular: más allá, el guante se sale del aro) */ // (/gps v5: el volante del GLB)
           cam.layers.disable(3); cam.layers.enable(4); cam.fov = LENTE_V; cam.aspect = CW / CH; cam.near = 0.2 * kz;
           cam.position.set(0, OJO_ABORDO * kz, zOjo + ATRAS_ABORDO * kz);
           var roll = Math.max(-12 * D2R, Math.min(12 * D2R, (1 - COMPENSA) * betaP)); cam.rotation.set(-MIRA * D2R, lk, roll - bank); cam.updateProjectionMatrix();
-          if (POV && POV.glb && povCam()) { if (me.hands) me.hands.cab.visible = false; cam.aspect = CW / CH; cam.rotation.set(-(POV.mira || 0) * D2R, 0, 0); cam.updateProjectionMatrix(); } // /gps v5 (Cote, 22 dic): la toma a bordo, la misma cámara del celular dentro del GLB del auto que muestra la tele
+          if (POV && POV.glb && povCam()) { cam.aspect = CW / CH; cam.rotation.x += (MIRA - (POV.mira || 0)) * D2R; cam.updateProjectionMatrix(); } // /gps v5 (Cote, 22 dic): la toma a bordo, la misma cámara del celular dentro del GLB del auto que muestra la tele
           var posL = 1; list.forEach(function (q) { if (q.f > leadQ.f) posL++; }); if (leadQ.rank) posL = leadQ.rank; // (el lugar de la torre, si viene)
           // ronda 5 (Code 0, 22 dic: «en la transmisión la pantallita del volante sale negra»): la llamada había quedado dentro del
           // comentario de arriba; ahora la pantallita muestra el lugar y la vuelta de ese piloto, como en su celular
-          tablero({ d: leadQ.f, pos: posL }, [], op.vueltas || 3, op.vueltas || 3);
           rc = cam; camS.n = 'abordo'; camS.last = now;
+        } else if (window.GP_CAM && window.GP_CAM.arriba && EM.parrilla) { // (pruebas, /gps: la parrilla desde arriba, con la meta)
+          var ga0 = window.GP_CAM.arriba; var DSa = TRACK_M / N; var ia = Math.round(-(ga0.centro != null ? ga0.centro : 50) / DSa); var ka = ((ia % N) + N) % N; var pa = at(ia, 0, 0); vL.set(pa.x, pa.y, pa.z);
+          ecam.up.set(HZ[ka], 0, -HX[ka]); ecam.position.set(pa.x, pa.y + (ga0.alto || 160), pa.z); ecam.near = 1; ecam.fov = ga0.fov || 40; ecam.aspect = CW / CH; sinCorrer(); ecam.updateProjectionMatrix(); ecam.lookAt(vL); n = 'arriba';
         } else if (window.GP_CAM && window.GP_CAM.cerca != null && used) { // (pruebas, /gps ronda 6: de cerca y de frente al auto n, para revisar el conejo)
           var gc0 = window.GP_CAM; var cc = null; list.forEach(function (q, i) { if (q.horse === gc0.cerca && i < used) cc = rivals[i]; }); cc = cc || rivals[0];
           var me0 = cc.g.matrix.elements; var Lc = EM.autoLargo || 1; vL.set(me0[12], me0[13], me0[14]); vF.set(-me0[8], -me0[9], -me0[10]).normalize();
@@ -1358,12 +1094,13 @@
         confeti.visible = !!op.fiesta;
         var cu = cfM.uniforms; cu.uT.value = (now % 600000) / 1000; cu.uCam.value.set(0, 0, 0); cu.uB.value.set(2 * BX + 80, 60 * EH, 2 * BZ + 80); cu.uF.value.set(9000, 8000); cu.uSz.value = 0.55 * EH; cu.uMax.value = Math.max(3, CH / 90); // con teleobjetivo, el papelito no crece más que eso
         cu.uPx.value = (CH * this.q) / (2 * Math.tan((rc.fov * D2R) / 2));
+        var prW = n === 'abordo' && POV && POV.glb && !perf.bajo ? Math.max(prBase, 2) : prBase; if (R.getPixelRatio() !== prW) { R.setPixelRatio(prW); R.setSize(CW, CH, false); } // (/gps v5: la toma a bordo de la tele a 2x, nítida)
         R.setScissorTest(false); R.setViewport(0, 0, CW, CH); R.render(scene, rc);
         return { canvas: cv, cam: n };
       },
       camara: function (n) { camFija = n || null; },
       liviano: function (b) { perf.auto = true; liviano(b); },
-      bajar: function () { perf.auto = true; liviano(true); R.setPixelRatio(Math.min(R.getPixelRatio(), 0.6)); R.setSize(CW, CH, false); }, // la transmisión del tablero baja la calidad antes de apagarse (menos píxeles, menos público, sin haces)
+      bajar: function () { perf.auto = true; perf.bajo = true; liviano(true); prBase = Math.min(prBase, 0.6); R.setPixelRatio(Math.min(R.getPixelRatio(), 0.6)); R.setSize(CW, CH, false); }, // la transmisión del tablero baja la calidad antes de apagarse (menos píxeles, menos público, sin haces)
       resize: function (w, h) { if (w === CW && h === CH) return; CW = w; CH = h; cv.width = w; cv.height = h; R.setSize(w, h, false); setECam(); },
       cam: setECam,
       setLocal: function (nombre) { if (boardC && (nombre || '') !== boardLocal) drawBoards(nombre); },

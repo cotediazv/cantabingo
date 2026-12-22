@@ -19,6 +19,7 @@ const APELLIDOS = ['ROJAS', 'MUÑOZ', 'SOTO', 'CONTRERAS', 'SILVA', 'MARTÍNEZ',
 const NOMBRES = ['MATÍAS', 'VALENTINA', 'JAVIERA', 'TOMÁS', 'CATALINA', 'BENJAMÍN', 'ANTONIA', 'VICENTE', 'ISIDORA', 'JOAQUÍN', 'SOFÍA', 'AGUSTÍN', 'MARTINA', 'DIEGO', 'JOSEFA', 'FELIPE'];
 
 // el i-ésimo nombre: cada par nombre y apellido sale una sola vez (16 x 16 = 256 personas distintas)
+const primerNombre = (n) => String(n || '').trim().split(/\s+/)[0].toLocaleUpperCase('es');
 const nombreBot = (i) => `${NOMBRES[i % NOMBRES.length]} ${APELLIDOS[(i + Math.floor(i / NOMBRES.length) * 5) % APELLIDOS.length]}`;
 
 module.exports = function gpPrueba({ app, isAdmin, fail, port, venue = 'kennedy' }) {
@@ -68,10 +69,27 @@ module.exports = function gpPrueba({ app, isAdmin, fail, port, venue = 'kennedy'
       await host('new'); await host('cfg', { cfg: { modo: 'gp' } });
       db.carrera.vols = { [human]: true }; // el humano primero (antes que los virtuales)
       await host('riders');
+      pilotosDistintos();
       for (const x of db.carrera.riders) await host('confirm', { horse: x.horse });
       await host('open');
     } finally { armando = false; }
     paso = { k: '', at: Date.now() };
+  };
+  // los pilotos virtuales con nombres distintos entre sí y de los pilotos de verdad (Code 0, 22 dic: el aviso decía «MATÍAS
+  // PASA A MATÍAS»; las pantallas muestran el nombre de pila): al que repite un nombre se le da uno de NOMBRES que no está
+  const pilotosDistintos = () => {
+    const rs = (db.carrera && db.carrera.riders) || []; const bots = new Map(((db.sim && db.sim.bots) || []).map((b) => [b.token, b]));
+    const usados = new Set(rs.filter((x) => !bots.has(x.token)).map((x) => primerNombre(x.name)));
+    for (const x of rs) {
+      const b = bots.get(x.token); if (!b) continue;
+      let n = primerNombre(x.name);
+      if (usados.has(n)) {
+        const libre = NOMBRES.find((q) => !usados.has(q)); if (!libre) continue;
+        const nombre = `${libre} ${String(x.name).trim().split(/\s+/).slice(1).join(' ')}`.trim();
+        x.name = nombre; b.name = nombre; const pl = db.sessions[sid] && db.sessions[sid].players[x.token]; if (pl) pl.name = nombre; n = libre;
+      }
+      usados.add(n);
+    }
   };
   const nuevaSala = () => {
     sid = `gps-${crypto.randomBytes(4).toString('hex')}`; human = crypto.randomBytes(12).toString('hex'); online.clear();
@@ -151,4 +169,4 @@ module.exports = function gpPrueba({ app, isAdmin, fail, port, venue = 'kennedy'
   app.use('/gps', r); // después de la página: /gps abre sin clave (el ingreso lo pide la propia página)
   return { estado, db };
 };
-module.exports.nombreBot = nombreBot; // (para las pruebas)
+module.exports.nombreBot = nombreBot; module.exports.primerNombre = primerNombre; // (para las pruebas)

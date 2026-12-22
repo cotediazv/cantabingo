@@ -413,7 +413,7 @@
     /* la goma de la trazada: una banda oscura y suave por carril, en tramos de largo distinto (no una raya pareja), más
        marcada en los 2 carriles del medio (los de la parrilla) */
     ctx.lineCap = 'round';
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 4 && !window.__gps; i++) { /* (/gps, Cote 22 dic: el asfalto limpio, sin la goma por carril) */
       const mid = i === 1 || i === 2;
       for (let pss = 0; pss < 4; pss++) {
         const dash = []; for (let k = 0; k < 8; k++) dash.push(T * (1 + rn() * 4), T * (0.3 + rn() * 2));
@@ -518,7 +518,7 @@
       // las 2 líneas finas y discretas, sin cortes (Code 0 por Cote, 20 dic: «solo 2, delgadas y discretas», como la ilustración v8)
       ctx.setLineDash([]); ctx.lineWidth = Math.max(1, g.lw * 0.025); ctx.strokeStyle = pista === 'cemento' ? 'rgba(30,32,38,.3)' : pista === 'tierra' ? 'rgba(255,240,210,.25)' : 'rgba(255,255,255,.16)';
       // Grand Prix (decisión 2 de Cote, 20 dic): 3 espacios, con 2 líneas a la misma distancia de cada borde
-      for (let i = 1; i < 4; i++) { const inset = (T * i) / 4; /* 4 carriles (Cote, 22 dic; antes 3 espacios) */ ctx.beginPath(); roundRect(ctx, mx + inset, my + inset, W - mx - inset, H - my - inset, Math.max(2, R - inset)); ctx.stroke(); if (g.gp) gpGastar(ctx, () => { ctx.beginPath(); roundRect(ctx, mx + inset, my + inset, W - mx - inset, H - my - inset, Math.max(2, R - inset)); }, ctx.lineWidth); }
+      for (let i = 1; i < 4 && !window.__gps; i++) { const inset = (T * i) / 4; /* (/gps, Cote 22 dic: «sin líneas de la pista. Como en la Fórmula 1»: el asfalto limpio) */ /* 4 carriles (Cote, 22 dic; antes 3 espacios) */ ctx.beginPath(); roundRect(ctx, mx + inset, my + inset, W - mx - inset, H - my - inset, Math.max(2, R - inset)); ctx.stroke(); if (g.gp) gpGastar(ctx, () => { ctx.beginPath(); roundRect(ctx, mx + inset, my + inset, W - mx - inset, H - my - inset, Math.max(2, R - inset)); }, ctx.lineWidth); }
     }
     ctx.setLineDash([g.lw * 0.9, g.lw * 0.7]); ctx.lineWidth = Math.max(1, g.lw * (P.hoyos ? 0.07 : 0.04)); ctx.strokeStyle = P.linea; ctx.globalAlpha = P.hoyos ? 1 : 0.35;
     for (let i = 1; i < 5 && !g.carr; i++) { if (P.hoyos && i !== 2 && i !== 3) continue; const inset = g.lw * (P.hoyos ? i * 1 + (i === 2 ? 0.1 : -0.1) : i); ctx.beginPath(); roundRect(ctx, mx + inset, my + inset, W - mx - inset, H - my - inset, Math.max(2, R - inset)); ctx.stroke(); }
@@ -788,7 +788,7 @@
           est.st = 2; kick();
         } catch (e) { est.st = -1; est.why = `sin 3D: ${e.message}`; }
       };
-      const g3 = () => (window.GP3D ? make() : add('/gpsim/gp3d.js', make)); const gpv = () => { const pv = () => window.GPPov.cargar(window.THREE, () => g3()); if (window.GPPov) pv(); else add('/gpsim/gp-pov.js', pv); }; const g3g = () => (window.GPAuto3D && window.GPAuto3D.cargarGLB ? window.GPAuto3D.cargarGLB(window.THREE, gpv) : gpv()); const gpl = () => (window.GP_PLANO ? g3g() : gpPlanoAdd(g3g)); const ga = () => (window.GPAuto3D ? gpl() : add('/gpsim/gp-auto3d.js', gpl)); // el plano maestro antes del estadio (sus medidas) // los autos GLB (rama gp-glb) también en el estadio
+      const g3 = () => (window.GP3D ? make() : add('/gpsim/gp3d.js', make)); const gpv = () => { const pv = () => { window.GPPov.cargar(window.THREE, null, { todos: true }); g3(); }; if (window.GPPov) pv(); else { const el = document.createElement('script'); el.src = '/gpsim/gp-pov.js'; el.async = true; el.onload = pv; el.onerror = () => { window.GPPov = { CAM: { expo: 0.8, llave: 3, env: 1 }, cargar() {}, pedir() {} }; g3(); }; document.head.appendChild(el); } }; /* (sin gp-pov.js, igual sin la cabina hecha a mano) (/gps v5: la tele se arma sin esperar los GLB; la toma a bordo, solo cuando llegan) */ const g3g = () => (window.GPAuto3D && window.GPAuto3D.cargarGLB ? window.GPAuto3D.cargarGLB(window.THREE, gpv) : gpv()); const gpl = () => (window.GP_PLANO ? g3g() : gpPlanoAdd(g3g)); const ga = () => (window.GPAuto3D ? gpl() : add('/gpsim/gp-auto3d.js', gpl)); // el plano maestro antes del estadio (sus medidas) // los autos GLB (rama gp-glb) también en el estadio
       if (window.THREE) ga(); else add('/vendor/three.min.js', ga);
     };
     const gpLocal = () => ({ kennedy: 'Mercado Kennedy', frida: 'Frida Kahlo', tobalaba: 'Tobalaba' })[st && st.venue] || ''; // el local de la sala abierta, para los letreros del estadio
@@ -1092,9 +1092,11 @@
           fctx.strokeStyle = 'rgba(255,255,255,.72)'; fctx.lineWidth = Math.max(2, g.lw * 0.06);
           fctx.beginPath(); fctx.moveTo(fx - arm, -hw); fctx.lineTo(fx, -hw); fctx.lineTo(fx, hw); fctx.lineTo(fx - arm, hw); fctx.stroke();
           const lbl = h.grid.pos === 1 ? 'POLE' : String(h.grid.pos);
-          fctx.translate(fx - arm - Lp * 0.08, 0); if (Math.cos(q.h) < -0.1) fctx.rotate(Math.PI); // el texto siempre derecho
-          fctx.fillStyle = 'rgba(255,255,255,.62)'; fctx.font = `800 ${Math.max(9, Math.round(Wp * 0.34))}px Manrope, Arial, sans-serif`;
-          fctx.textAlign = Math.cos(q.h) < -0.1 ? 'left' : 'right'; fctx.textBaseline = 'middle'; fctx.fillText(lbl, 0, 0);
+          // (/gps, Cote 22 dic: los números de la parrilla se leen: al lado del cajón, hacia el carril vacío, no bajo el auto)
+          const sdN = window.__gps ? ((h.grid.lat || 0) < 0 ? -1 : 1) : 0;
+          fctx.translate(window.__gps ? fx - Lp * 0.3 : fx - arm - Lp * 0.08, sdN * (hw + Wp * 0.45)); if (Math.cos(q.h) < -0.1) fctx.rotate(Math.PI); // el texto siempre derecho
+          fctx.fillStyle = window.__gps ? 'rgba(255,255,255,.9)' : 'rgba(255,255,255,.62)'; fctx.font = `800 ${Math.max(9, Math.round(Wp * (window.__gps ? 0.6 : 0.34)))}px Manrope, Arial, sans-serif`;
+          fctx.textAlign = window.__gps ? 'center' : Math.cos(q.h) < -0.1 ? 'left' : 'right'; fctx.textBaseline = 'middle'; fctx.fillText(window.__gps && h.grid.pos === 1 ? '1' : lbl, 0, 0);
           fctx.restore();
         }
         fctx.restore();
@@ -3207,10 +3209,12 @@
     // primero el autito chocador aprobado (Cote, 20 dic) y el rojo hecho en 3D (GLB; Cote, 22 dic): si no carga, sigue sin él;
     // el plano maestro (gp-plano.js) antes de la vista 3D
     const g5 = () => { if (window.GP3D) make(); else add('/gpsim/gp3d.js', make); };
-    // la vista a bordo v5 (Cote, 22 dic): antes de crear la vista 3D, el decodificador y los GLB livianos (gp-pov.js); si no
-    // bajan, el celular queda en la vista 2D (gpScene)
-    const gPov = () => { const pv = () => window.GPPov.cargar(window.THREE, (ok) => { if (ok) g5(); else gp3dSt = -1; }); if (window.GPPov) pv(); else add('/gpsim/gp-pov.js', pv); };
-    const g4 = () => { if (window.GPAuto3D && window.GPAuto3D.cargarGLB) window.GPAuto3D.cargarGLB(window.THREE, gPov); else gPov(); };
+    // la vista a bordo v5 (Cote, 22 dic): antes de crear la vista 3D, el decodificador y los GLB livianos de SU color (gp-pov.js);
+    // mientras bajan, o si la descarga se detiene, la vista 2D (gpScene); si llegan tarde, pasa a la v5 igual (consejo, 22 dic)
+    const gpsPropio = () => { const mh = pst && pst.me && pst.me.rider ? pst.me.rider.horse : -1; const h = ((pst && pst.horses) || []).find((x) => x && x.horse === mh); return h ? h.color : null; };
+    let gpsPovTarde = false;
+    const gPov = () => { const pv = () => window.GPPov.cargar(window.THREE, (ok) => { if (ok) { if (gpsPovTarde && gp3dSt === -1) gp3dSt = 1; gpsPovTarde = false; g5(); } else if (gp3dSt !== 2) { gp3dSt = -1; gpsPovTarde = true; } }, { propio: gpsPropio }); if (window.GPPov) pv(); else add('/gpsim/gp-pov.js', pv); };
+    const g4 = () => gPov(); // (/gps v5: el celular ya no baja el GLB rojo de antes ni las manos: 1,3 MB menos; los autos son los GLB livianos)
     const then3 = () => { const g3 = () => (window.GP_PLANO ? g4() : gpPlanoAdd(g4)); if (window.GPAuto3D) g3(); else add('/gpsim/gp-auto3d.js', g3); };
     if (window.THREE) then3(); else add('/vendor/three.min.js', then3);
   };
@@ -3393,13 +3397,12 @@
       }
       const quad = (x1, x2, x3, x4, y1, y2, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y1); ctx.lineTo(x4, y2); ctx.lineTo(x3, y2); ctx.closePath(); ctx.fill(); };
       const band = (a, b, f1, f2, col) => quad(a.sx + a.w * f1, a.sx + a.w * f2, b.sx + b.w * f1, b.sx + b.w * f2, a.sy, b.sy, col); // una franja entre f1 y f2 (en medios anchos)
-      const lineCol = P.hoyos ? P.linea : 'rgba(255,255,255,.5)';
       for (let i = GP_N; i > 0; i--) {
         const a = pts[i]; const b = pts[i - 1]; const seg = Math.floor((S.d + a.z) / GP_SEG); const odd = Math.floor((S.d + a.z) / 1.2) % 2; const curve = a.k > 0.2;
         band(a, b, -1, 1, odd ? P.a[0] : P.a[1]); // el piso de la pista, con los colores de esta carrera
         band(a, b, -1.04, -1, P.borde); // los bordes, como en la pantalla grande
         band(a, b, 1, 1.04, P.borde);
-        if (odd) for (let l = 1; l < 4; l++) band(a, b, -1 + 0.5 * l - 0.012, -1 + 0.5 * l + 0.012, lineCol); // los 4 carriles (Cote, 22 dic)
+        /* /gps (Cote, 22 dic: «sin líneas de la pista. Como en la Fórmula 1»): sin las rayas de los 4 carriles (siguen en la física) */
         if (curve) { const pc = seg % 2 ? P.piano[1] : P.piano[0]; band(a, b, -1.13, -1.04, pc); band(a, b, 1.04, 1.13, pc); } // los pianos de las curvas
         band(a, b, 1.13, 1.3, odd ? '#1f6b35' : '#1c6230'); // el pasto de afuera
         // el muro de afuera, bajito, con banderines; en las curvas, encima, la gradería con gente pegada a la pista

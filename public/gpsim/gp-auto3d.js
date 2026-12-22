@@ -315,7 +315,7 @@
   // parejo y una sola bajada (~1,1 MB en vez de cinco)
   var BASE = 'rojo';
   var GLB = { rojo: null };
-  var GLB_URL = { rojo: '/gpsim/img/auto-rojo.glb', manoD: '/gpsim/img/mano-der.glb', manoI: '/gpsim/img/mano-izq.glb' }; // /gps: el GLB liviano de gp-glb 68becf1 (1,2 MB) y las manos de WebXR Input Profiles (MIT, Amazon 2019; gpsim/img/mano-LICENCIA.txt), de gp-glb 33395f5
+  var GLB_URL = { rojo: '/gpsim/img/auto-rojo.glb' }; /* (/gps, Code 0 22 dic: sin las manos de la cabina hecha a mano, que Cote rechazó) */ // /gps: el GLB liviano de gp-glb 68becf1 (1,2 MB) y las manos de WebXR Input Profiles (MIT, Amazon 2019; gpsim/img/mano-LICENCIA.txt), de gp-glb 33395f5
   // la pintura plana de cada equipo (la medida en la matriz aprobada de cada auto), en 0..255; el rojo es la referencia
   var PINTURA = { rojo: [169, 33, 42], celeste: [4, 105, 158], verde: [70, 174, 60], amarillo: [182, 158, 26], morado: [65, 36, 146] };
   // Los colores del juego (Cote, 22 dic: «los autos desde arriba se tienen que ver mucho más brillantes… son mucho más, más
@@ -470,21 +470,19 @@
     // el largo y la posición del anillo de goma del modelo de crear(): de x -2,06 a 2,21 (goma de radio 0,28)
     var L = 4.27; var k = L; var D = GLB[BASE].scene.userData.gp || {};
     var m = GLB[BASE].scene.clone(true); m.name = 'carro';
-    var cab = !!(op && op.cabina); // para la vista desde la cabina: sin la cabeza del conejo (la cámara va donde están sus ojos)
     m.traverse(function (o) {
       if (!o.isMesh) return; o.castShadow = false; o.receiveShadow = false;
       var mt = o.material; if (mt && !mt.userData.gp) o.material = barniz(T, mt, cn);
       if (o.material.userData.gpNodo) o.material.userData.gpNodo.set(o.scale.x, o.position.x, o.position.y, o.position.z); // (el GLB va cuantizado: el nodo lleva la escala y el centro)
-      if (cab) o.geometry = sinCabeza(T, BASE, o, D);
-      else if (op && op.pov) o.geometry = soloSinCabeza(T, o, D); // (prueba POV: el GLB entero, sin la cabeza ni las orejas del conejo; la cámara va en sus ojos)
+      if (op && op.pov) o.geometry = soloSinCabeza(T, o, D); // (prueba POV: el GLB entero, sin la cabeza ni las orejas del conejo; la cámara va en sus ojos)
     });
     // la cara (ojos y sonrisa cian que brillan como pantalla: sin luz, siempre encendidos) y la placa KRB nítida del pecho
     function capa(geo, tex, nombre) { var c = new T.Mesh(geo, new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); c.name = nombre; c.renderOrder = 2; m.add(c); }
-    if (D.visor && !cab && !(op && op.pov)) capa(cascara(T, D.visor, 0.004), caraKRB(T), 'cara');
+    if (D.visor && !(op && op.pov)) capa(cascara(T, D.visor, 0.004), caraKRB(T), 'cara');
     if (D.focos) D.focos.forEach(function (f, q) { capa(cascara(T, f, 0.018), focoKRB(T, q ? 1 : -1), 'foco'); });
     if (D.cola && LUZ_COLA) D.cola.forEach(function (f) { capa(cascara(T, f, 0.008), colaKRB(T), 'luzCola'); });
     if (D.capo && NUMERO[cn] && !(op && op.pov && root.GP_POV && root.GP_POV.sinNumero)) capa(cascara(T, D.capo, 0.006), numeroKRB(T, NUMERO[cn]), 'numero'); // la malla fina (21 x 21) y un poco más arriba: el círculo liso, sin que el capó lo corte en dientes
-    if (D.pecho && !cab) { var tc = new T.Color(COLORES[cn]); var hl = {}; tc.getHSL(hl); tc.setHSL(hl.h, 1, cn === 'amarillo' ? 0.4 : 0.45); capa(cascara(T, D.pecho, 0.0035), pechoKRB(T, '#' + tc.getHexString()), 'pecho'); } // «KRB» del color del equipo (el amarillo, más oscuro para que se lea)
+    if (D.pecho) { var tc = new T.Color(COLORES[cn]); var hl = {}; tc.getHSL(hl); tc.setHSL(hl.h, 1, cn === 'amarillo' ? 0.4 : 0.45); capa(cascara(T, D.pecho, 0.0035), pechoKRB(T, '#' + tc.getHexString()), 'pecho'); } // «KRB» del color del equipo (el amarillo, más oscuro para que se lea)
     var piv = new T.Group(); piv.add(m); m.rotation.y = Math.PI / 2; m.scale.setScalar(k); // +Z del modelo pasa a +X
     piv.position.set(0.075, ALTO, 0); a.add(piv);
     // dónde están los ojos del conejo (en las medidas de este grupo: x hacia adelante, y hacia arriba): el centro del visor,
@@ -515,23 +513,6 @@
       keep.push(a, b, c);
     }
     var g2 = geo.clone(); g2.setIndex(keep); cortePov = g2; return g2;
-  }
-  var cuerpo = true;
-  var cortes = {};
-  function sinCabeza(T, cn, o, D) {
-    if (cortes[cn]) return cortes[cn];
-    var geo = o.geometry; o.updateMatrix(); var M = o.matrix; var v = new T.Vector3(); // (la malla cuantizada trae su escala en el nodo)
-    function yz(i) { v.fromBufferAttribute(P, i).applyMatrix4(M); return v; }
-    var yc = D.visor ? D.visor.y0 - 0.035 : 0.4; var P = geo.attributes.position; var I = geo.index; var keep = [];
-    for (var t = 0; t < I.count; t += 3) {
-      var a = I.getX(t), b = I.getX(t + 1), c = I.getX(t + 2); var cx = 0, cy = 0, cz = 0;
-      [a, b, c].forEach(function (q) { yz(q); cx += v.x / 3; cy += v.y / 3; cz += v.z / 3; });
-      if (cy > yc && cz > -0.36) continue;
-      if (cuerpo && cz > -0.3 && ((Math.abs(cx) < 0.3 && cy > 0.31 && cz < 0.34) || (Math.abs(cx) < 0.2 && cy > 0.14 && (cz < 0.225 || (cz < 0.3 && cy > 0.262))))) continue; // el conejo entero y el volante del modelo (gp3d.js pone el volante, los guantes y las piernas)
-      if (cuerpo && Math.abs(cx) < 0.2 && cy > 0.15 && cz <= -0.3 && cz > -0.36) continue; // el respaldo del asiento (la cámara va detrás)
-      keep.push(a, b, c);
-    }
-    var g2 = geo.clone(); g2.setIndex(keep); cortes[cn] = g2; return g2;
   }
   // El cielo que se refleja en la laca (Cote, 22 dic): un gradiente dibujado (sin archivos), azul arriba, blanco en el horizonte
   // con dos franjas de luz de los focos y el suelo oscuro abajo; sirve como envMap para MeshPhysical y para MeshPhong
@@ -649,5 +630,5 @@
     return tex;
   }
 
-  root.GPAuto3D = { luzCola: function (v) { LUZ_COLA = !!v; }, numero: function (T, col) { var cn = equipoGLB(T, col); return cn ? NUMERO[cn] : 0; }, buzo: buzo, tela: tela, TELA: TELA, TELA_GLSL: TELA_GLSL, mano: function (sd) { var g = GLB[sd > 0 ? 'manoD' : 'manoI']; return g && g.scene ? g.scene : null; }, vivo: function (T, col) { var cn = equipoGLB(T, col); return cn ? VIVO[cn] : null; }, cielo: cielo, VIVO: VIVO, crear: crear, cargarGLB: cargarGLB, GLB_URL: GLB_URL, ruedas: ruedas, entorno: entorno, conejo: conejo, turbo: turbo, COLORES: COLORES, CONEJO: { casco: CONEJO_ROJO, traje: CONEJO_BLANCO, ojo: CONEJO_OJO } };
+  root.GPAuto3D = { luzCola: function (v) { LUZ_COLA = !!v; }, numero: function (T, col) { var cn = equipoGLB(T, col); return cn ? NUMERO[cn] : 0; }, buzo: buzo, tela: tela, TELA: TELA, TELA_GLSL: TELA_GLSL, vivo: function (T, col) { var cn = equipoGLB(T, col); return cn ? VIVO[cn] : null; }, cielo: cielo, VIVO: VIVO, crear: crear, cargarGLB: cargarGLB, GLB_URL: GLB_URL, ruedas: ruedas, entorno: entorno, conejo: conejo, turbo: turbo, COLORES: COLORES, CONEJO: { casco: CONEJO_ROJO, traje: CONEJO_BLANCO, ojo: CONEJO_OJO } };
 })(typeof window !== 'undefined' ? window : this);
