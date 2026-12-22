@@ -13,7 +13,7 @@ test('/gps: Grand Prix ronda 6: a bordo, el autito chocador de cada monito con e
   assert.doesNotMatch(g3, /function ff1600|FF\.nariz|la goma delantera con su llanta/, 'sin ruedas de fórmula a la vista');
   assert.match(g3, /new T\.TubeGeometry\(new T\.CatmullRomCurve3\(anillo, true\)/, 'el anillo de goma negro alrededor, como el de la pista');
   assert.match(g3, /var vG = new T\.MeshBasicMaterial\(\{ map: reflejo\(\), fog: false \}\)/, 'espejos de verdad: el vidrio con reflejo');
-  assert.match(g3, /new T\.CylinderGeometry\(0\.035, 0\.045, 1\.5, 10\)/, 'el brazo fino del espejo');
+  assert.match(g3, /new T\.CylinderGeometry\(0\.12, 0\.2, E\.pie, 12\)/, 'el pie corto del espejo, pegado a la carrocería (claude/gp-glb c6df6f0)');
   assert.match(g3, /pin\.envMap = AUTO\.cielo\(T\); pin\.combine = T\.MixOperation; pin\.reflectivity = 0\.14;/, 'a bordo, el mismo cielo reflejado aprobado');
   assert.match(g3, /var vv = AUTO && AUTO\.vivo \? AUTO\.vivo\(T, col\) : null;/, 'a bordo, los mismos colores vivos aprobados');
   assert.match(g3, /confeti\.visible = !!S\.festejo;/, 'el confeti solo con el festejo');

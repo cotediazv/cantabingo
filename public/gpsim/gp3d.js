@@ -875,10 +875,14 @@
     // el número, los costados a los lados, los espejos encima, el horizonte cerca del 45 %), con el autito chocador aprobado:
     // su capó ancho y redondo del color del equipo, su cabina con el borde negro y su anillo de goma negro
     // alrededor (sin ruedas a la vista)
-    var FF = { capot: [[4.9, 1.05, 1.9, 4.2], [6.5, 2.1, 2.15, 4.3], [9, 2.55, 2.6, 4.4], [11.3, 2.45, 3.15, 4.45], [12.9, 1.9, 3.7, 4.5]],
-      lados: [[-1.6, 1.5, 3.1, 1.55], [1, 1.35, 3.2, 1.65], [3, 1.2, 3.1, 1.75], [4.9, 1.05, 2.9, 1.9], [6.3, 0.95, 2.6, 2.1]], bajo: 4.4,
-      goma: { r: 0.55, h: 3.5, pts: [[3.75, -3, 2.9], [3.85, 3, 2.9], [3.7, 8, 3.1], [3.2, 11.8, 3.4], [1.9, 13.7, 3.5], [0, 14.15, 3.5]] },
-      espejo: { d: 5.2, s: 2.55, h: 1.05, w: 0.95, al: 0.55 }, numero: 7.8 };
+    // ronda 7f (Code 0, 22 dic: «desde adentro la cabina todavía se lee como un fórmula»; «capó corto y redondo»; «el anillo
+    // de goma negro, grueso, por delante y a los dos costados»; «los costados más altos y más cerca»; «espejos pegados a la
+    // carrocería, sin palitos»): el capó es un domo ancho y bajo que termina pronto, el anillo de goma grueso lo rodea justo
+    // delante y a los costados, los costados de la tina suben y se acercan, y los espejos van pegados al borde
+    var FF = { capot: [[3.6, 2.2, 1.85, 4.2], [4.6, 3, 1.55, 4.3], [5.9, 3.3, 1.4, 4.4], [7.1, 3.1, 1.65, 4.45], [8, 2.5, 2.15, 4.5], [8.6, 1.5, 2.7, 4.5]],
+      lados: [[-1.6, 1.35, 3.6, 1.2], [1, 1.25, 3.7, 1.25], [3, 1.15, 3.7, 1.35], [4.6, 1.1, 3.5, 1.55], [5.6, 1.3, 3.3, 1.75]], bajo: 4.4,
+      goma: { r: 0.95, h: 3.5, pts: [[4.4, -3, 2.3], [4.5, 3, 2.3], [4.3, 6.5, 2.6], [3.7, 8.3, 2.8], [2.2, 9.2, 2.75], [0, 9.45, 2.75]] },
+      espejo: { d: 4.6, s: 2.2, h: 1.05, w: 0.95, al: 0.5, pie: 0.35 }, numero: 5.2, numEsc: 1.6 };
     var MANO_LADO = { pw: 2.3, borde: 0.2, tina: 0.55 }; // los costados: redondeados (supelipse), el borde de arriba y la tina
     function cabinaAutito(g, mesh, fM, vG) {
       var ff = new T.Group(); g.add(ff);
@@ -926,14 +930,14 @@
       var cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; var nTx = new T.CanvasTexture(cv); keep.push(nTx);
       var nd = mesh(new T.CircleGeometry(0.62, 40), new T.MeshBasicMaterial({ map: nTx, transparent: true, fog: false }), ff);
       var hN = 0; var aN = 0; for (var q = 0; q < FF.capot.length - 1; q++) { var A = FF.capot[q]; var B = FF.capot[q + 1]; if (FF.numero >= A[0] && FF.numero <= B[0]) { var t = (FF.numero - A[0]) / (B[0] - A[0]); hN = A[2] + (B[2] - A[2]) * t; aN = Math.atan2(B[2] - A[2], B[0] - A[0]); } }
-      nd.position.set(0, -hN + 0.035, -FF.numero); nd.rotation.x = -(Math.PI / 2 + aN); nd.scale.set(1, 2.3, 1); // (un poco alargado: así se ve redondo desde la cabina)
+      nd.position.set(0, -hN + 0.035, -FF.numero); nd.rotation.x = -(Math.PI / 2 + aN); nd.scale.set(1, FF.numEsc, 1); // (un poco alargado: así se ve redondo desde la cabina)
       // los espejos de verdad (Code 0, 22 dic: «carcasa del color del equipo, vidrio que refleje y un brazo fino»): la carcasa
       // redonda, el vidrio con el reflejo de la noche (o la imagen de atrás, si el equipo da: espejos()) y un brazo fino
       var E = FF.espejo; var esp = [-1, 1].map(function (sd) {
         var e = new T.Group(); e.userData.sd = sd; e.position.set(sd * E.s, -E.h, -E.d); e.rotation.set(0.06, sd * 0.3, 0); ff.add(e);
         var mar = mesh(new T.SphereGeometry(1, 28, 16), fM, e); mar.scale.set(E.w * 0.56, E.al * 0.62, 0.2); mar.position.z = -0.1;
         var v0 = mesh(new T.CircleGeometry(1, 40), vG, e); v0.scale.set(E.w * 0.5, E.al * 0.52, 1); v0.position.z = 0.1; e.userData.vidrio = v0;
-        var pie = mesh(new T.CylinderGeometry(0.035, 0.045, 1.5, 10), fM, e); pie.position.set(-sd * 0.175, -0.975, -0.12); pie.rotation.z = -sd * 0.237; // el brazo, fino, hacia el costado
+        var pie = mesh(new T.CylinderGeometry(0.12, 0.2, E.pie, 12), fM, e); pie.position.set(0, -E.al * 0.3 - E.pie / 2, -0.1); // (ronda 7f) el pie, corto y grueso: pegado al borde del costado
         return e;
       });
       function numero(col) { var cn = { '#e5413a': 1, '#3fb8ea': 2, '#2fb35a': 3, '#f2c12e': 4, '#9b5de5': 5 }; var x = cv.getContext('2d'); x.clearRect(0, 0, 256, 256);

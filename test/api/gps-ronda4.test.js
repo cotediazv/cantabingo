@@ -253,3 +253,13 @@ test('/gps ronda 4 (Code 0, 22 dic): podio con «No terminó», confeti detrás 
   assert.match(ui, /<p>Escanea el código QR <br>con tu celular<\/p>/);
   assert.match(css, /#cr \.cr-qr\.gps-qrt p, #cr\.ph-result \.cr-ft \.cr-qr\.gps-qrt p, #cr\.ph-done \.cr-ft \.cr-qr\.gps-qrt p \{ white-space: nowrap;/);
 });
+
+test('/gps ronda 4 (A1): la cabina de claude/gp-glb c6df6f0 (capó corto, anillo de goma grueso, tina y espejos pegados)', () => {
+  const g3 = lee('public/gpsim/gp3d.js');
+  assert.match(g3, /goma: \{ r: 0\.95, h: 3\.5, pts: \[\[4\.4, -3, 2\.3\]/, 'el anillo grueso y a los costados');
+  assert.match(g3, /capot: \[\[3\.6, 2\.2, 1\.85, 4\.2\][^\n]*\[8\.6, 1\.5, 2\.7, 4\.5\]\]/, 'el capó: un domo ancho que termina a 8,6');
+  assert.match(g3, /\[0, 9\.45, 2\.75\]\] \}/, 'el anillo de goma justo delante del capó');
+  assert.match(g3, /lados: \[\[-1\.6, 1\.35, 3\.6, 1\.2\]/, 'los costados más altos y más cerca');
+  assert.match(g3, /espejo: \{ d: 4\.6, s: 2\.2, h: 1\.05, w: 0\.95, al: 0\.5, pie: 0\.35 \}, numero: 5\.2, numEsc: 1\.6 \}/, 'los espejos pegados y el número en el domo');
+  assert.doesNotMatch(g3, /CylinderGeometry\(0\.035, 0\.045, 1\.5, 10\)/, 'sin los palitos largos de los espejos');
+});
