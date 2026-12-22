@@ -39,7 +39,13 @@ pidiendo que cambien el auto. El auto tiene que ser el mismo, el que tiene cada 
   hacia afuera, dibuja una imagen chica (128 x 64) cada 3 cuadros (`espejos()`, `ESP_RT`, `ESP_CADA`). Se apagan y queda
   vidrio oscuro, sin dibujos, en el modo liviano o si la vista baja de 24 cuadros por segundo (vuelven sobre 28,
   `ESP_FPS`); el respaldo 2D no los tiene. Sin la gente de las tribunas ni la cabina. Reemplaza el dibujo de cielo y tribuna.
-- **El buzo limpio (Code 0, 22 dic)**: las franjas del color corren solo a lo largo de su tramo (hombro-codo, codo-muñeca,
+- **El buzo, simple (Code 0, 22 dic: «mejor menos franja que manchas»)**: blanco parejo (sin las líneas teñidas de las
+  uniones de la textura, `gpCuerpo`) y una sola franja del color por el costado de afuera de cada brazo, del hombro a la
+  muñeca, más el puño de la manga. Sin las franjas del torso ni de las piernas, que con la malla irregular salían en trozos
+  desde 3/4. Reemplaza lo de abajo.
+- **Guantes de la cabina (Code 0, 22 dic: «son del mismo rojo que el auto y se pierden»)**: del color del equipo pero
+  bastante más oscuro, de cuero (`GUANTE.tono`), con el puño negro y una costura clara donde el puño se junta con el guante.
+- *(Reemplazado arriba.)* **El buzo limpio (Code 0, 22 dic)**: las franjas del color corren solo a lo largo de su tramo (hombro-codo, codo-muñeca,
   cadera-rodilla), sin los bloques sueltos que salían en las puntas, y la del costado del torso solo entre la axila y el
   hombro; también cubren las uniones claras de la textura. El casco va entero del color junto al audífono.
 - **Espejos de verdad** (Code 0: «carcasa del color del equipo, vidrio que refleje y un brazo fino»): carcasa redonda

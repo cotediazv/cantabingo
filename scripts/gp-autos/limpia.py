@@ -173,7 +173,7 @@ if 'q' in m:
     # el cuerpo del conejo: blanco entero (como el traje de la imagen aprobada), salvo los guantes (adelante, a la altura del
     # volante), que quedan de lo que más tienen
     conejo = (cen[:, 1] > 0.13) & (cen[:, 1] < 0.43) & (np.abs(cen[:, 0]) < 0.16) & (cen[:, 2] > -0.32) & (cen[:, 2] < 0.26)
-    conejo &= ~((cen[:, 1] < 0.27) & ((cen[:, 2] < -0.15) | (cen[:, 2] > 0.12)))  # sin el borde de la cabina ni el tablero (son del auto)
+    conejo &= ~((cen[:, 1] < 0.27) & ((cen[:, 2] < -0.15) | (cen[:, 2] > 0.12)) & ~((np.abs(cen[:, 0]) < 0.1) & (cen[:, 1] > 0.195) & (cen[:, 2] > -0.18) & (cen[:, 2] < -0.14)))  # sin el borde de la cabina ni el tablero (son del auto); la espalda baja del conejo sí (ronda 7d: quedaba una mancha del color)
     # ronda 5 (Code 0, 22 dic): el guante entero del color del equipo y la manga blanca con un corte limpio (el corte es el
     # plano z = 0,1 a la altura del volante)
     guante = conejo & (cen[:, 2] > 0.1) & (cen[:, 1] > 0.24)
