@@ -73,9 +73,9 @@ test('/gps ronda 4 (B4, D23): el servidor no inventa intervalos y calcula la hor
   assert.equal(crucePreciso(10000, 99, 16, {}), 9750, 'como mucho la revisión (250 ms)');
   assert.equal(crucePreciso(10000, 0.1, 16, { 0: 9999.5 }), 10000.5, 'siempre después de los que ya cruzaron');
   // las diferencias con milésimas, como en la torre; y «+N V» o «No terminó»
-  const gpGapCel = new Function(`${linea('gpGapCel')}\nreturn gpGapCel;`)();
+  const gpGapCel = new Function('window', `${linea('gpGapCel')}\nreturn gpGapCel;`)({ __gps: true });
   const l = { order: [{ t: 60000 }, { t: 60050 }, { t: 0, lv: 1 }, { t: 0, lv: 0 }] };
-  assert.equal(gpGapCel(l, 1), '+0.050 s'); assert.equal(gpGapCel(l, 2), '+1 V'); assert.equal(gpGapCel(l, 3), 'No terminó');
+  assert.equal(gpGapCel(l, 1), '+0.050 s'); assert.equal(gpGapCel(l, 2), 'No terminó', 'sin cruzar la meta, «No terminó» aunque vaya a vueltas (Code 0)'); assert.equal(gpGapCel(l, 3), 'No terminó');
   const gpGapTxt = new Function(`${linea('gpSeg')}\n${linea('gpGapTxt')}\nreturn gpGapTxt;`)();
   assert.equal(gpGapTxt({ gap: null }), '—'); assert.equal(gpGapTxt({ gap: 12345 }), '+12.345'); assert.equal(gpGapTxt({ lv: 2, gap: 5 }), '+2 V');
 });
@@ -100,7 +100,7 @@ test('/gps ronda 4 (B8, C15): el podio del tablero y del GC', () => {
   assert.match(ui, /return `<div class="gpr fin gps-pod"><small>Podio<\/small>/, '«Podio» sin repetir Grand Prix');
   assert.match(ui, /const resto = gpRows\(l\)\.split\('<\/li>'\)\.slice\(3\)/, 'la lista de abajo, solo del 4.º en adelante');
   assert.match(css, /#cr \.gpr\.gps-pod \.gpr-st\.p1 i \{ height: 12vh; \} #cr \.gpr\.gps-pod \.gpr-st\.p2 i \{ height: 8vh; \} #cr \.gpr\.gps-pod \.gpr-st\.p3 i \{ height: 6vh; \}/, 'escalones bien distintos');
-  assert.match(ui, /const qrBox = \(\) => \(window\.__gps \? `<div class="cr-qr gps-qrt">\$\{qr\(joinUrl\(\)\)\}<p>Escanea el código QR con tu celular<\/p><\/div>`/, 'el QR con su texto');
+  assert.match(ui, /const qrBox = \(\) => \(window\.__gps \? `<div class="cr-qr gps-qrt">\$\{qr\(joinUrl\(\)\)\}<p>Escanea el código QR <br>con tu celular<\/p><\/div>`/, 'el QR con su texto');
   // GC: confeti detrás del QR y el título, sin oscurecer, y el «1.º» grande sin el bloque vacío
   assert.match(css, /#crg\.gpf-on \.cr-in \{ z-index: 7; \}/);
   assert.match(css, /#crg \.gpf-hl \{ box-shadow: 0 0 3vh var\(--c\); height: calc\(25vh \+ 14vh \+ var\(--h, 3\) \* var\(--gpf-u\)\); \}/);
@@ -146,9 +146,9 @@ test('/gps ronda 4 (D21, D22, D24, D25): diferencias medidas, el resultado del p
   assert.match(ui, /else if \(gpsF !== null\) \{ \/\* sin la tabla, nada/, 'nunca una cuenta a ojo');
   // «Llegaste N.º · a +X.XXX s de <ganador>» y su mejor vuelta
   const pst = { me: { rider: { horse: 3 } }, horses: [], last: { order: [{ horse: 0, hname: 'Equipo Rojo', t: 60000 }, { horse: 1, t: 60100 }, { horse: 2, t: 60200 }, { horse: 3, t: 61234, best: 14103 }, { horse: 4, t: 0, lv: 1, best: 0 }] }, gp: {} };
-  const det = new Function('pst', `${linea('gpMs')}\n${linea('gpGapCel')}\n${bloque('  const gpsDet = ', '  // Llegaste N.º')}\nreturn gpsDet;`)(pst);
+  const det = new Function('pst', 'window', `${linea('gpMs')}\n${linea('gpGapCel')}\n${bloque('  const gpsDet = ', '  // Llegaste N.º')}\nreturn gpsDet;`)(pst, { __gps: true });
   assert.deepEqual(det(4), ['a +1.234 s de Equipo Rojo', 'Tu mejor vuelta: 0:14.103']);
-  pst.me.rider.horse = 4; assert.equal(det(5)[0], 'a 1 vuelta de Equipo Rojo');
+  pst.me.rider.horse = 4; assert.equal(det(5)[0], 'No terminó');
   // «¡YA!» y «Espera el ¡YA!» con la misma hora del cuadro
   assert.match(ui, /else if \(vfs\) \{ const ms2 = myStart\(\) - snow\(\); S\.ms0 = ms2;/);
   assert.match(ui, /\(S\.ms0 != null \? S\.ms0 : myStart\(\) - snow\(\)\)/);
@@ -241,4 +241,15 @@ test('/gps ronda 4 (C11): en la parrilla del GC, «Larga N.º» entero (sin «po
 
 test('/gps ronda 4 (B7, C11): en la parrilla, el GC también dice el aviso de la parrilla', () => {
   assert.match(ui, /const sayOf = \(st\) => \(window\.__gps && st\.phase === 'bets' && st\.gp && st\.gp\.clas && st\.gp\.clas\.order \? '¡Parrilla! Largan en el orden de la clasificación'/);
+});
+
+test('/gps ronda 4 (D20): esperando la largada, la pantallita no dice «V 1/3»', () => {
+  assert.match(ui, /if \(window\.__gps\) S0\.pant = h0 && h0\.grid && h0\.grid\.pos \? \[`P\$\{h0\.grid\.pos\}`, 'LARGA'\] : \['—', 'LISTO'\];/);
+});
+
+test('/gps ronda 4 (Code 0, 22 dic): podio con «No terminó», confeti detrás de los textos y el texto del QR en 2 líneas', () => {
+  assert.match(ui, /return !window\.__gps && o\.lv >= 1 \? `\+\$\{o\.lv\} V` : 'No terminó'; \};/);
+  assert.match(css, /body\.gps-podon #cr \.cr-hd, body\.gps-podon #cr \.cr-mid \{ position: relative; z-index: 7; \}/);
+  assert.match(ui, /<p>Escanea el código QR <br>con tu celular<\/p>/);
+  assert.match(css, /#cr \.cr-qr\.gps-qrt p, #cr\.ph-result \.cr-ft \.cr-qr\.gps-qrt p, #cr\.ph-done \.cr-ft \.cr-qr\.gps-qrt p \{ white-space: nowrap;/);
 });

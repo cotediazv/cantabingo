@@ -1576,7 +1576,7 @@
       ${topHTML(st, 10, 'Puntos del público')}</div>`;
   };
   // El QR para entrar a la sala, dentro de la pista
-  const qrBox = () => (window.__gps ? `<div class="cr-qr gps-qrt">${qr(joinUrl())}<p>Escanea el código QR con tu celular</p></div>` : `<div class="cr-qr">${qr(joinUrl())}</div>`); // /gps (consejo, 22 dic): el QR siempre con su texto // sin «Escanea el código QR» (Cote, 13 dic: «ya jugó un bingo, ya jugó rosco… No es necesario decirle que escanee»)
+  const qrBox = () => (window.__gps ? `<div class="cr-qr gps-qrt">${qr(joinUrl())}<p>Escanea el código QR <br>con tu celular</p></div>` : `<div class="cr-qr">${qr(joinUrl())}</div>`); // /gps (consejo, 22 dic): el QR siempre con su texto // sin «Escanea el código QR» (Cote, 13 dic: «ya jugó un bingo, ya jugó rosco… No es necesario decirle que escanee»)
   // ---------- Al terminar cada carrera: el eliminado a pantalla completa (Cote, 12 dic: «al terminar cada carrera tiene
   // que mostrar cuál es el piloto en pantalla completa que va a ser eliminado»); después desaparece de la pista y las tarjetas ----------
   // Antes del eliminado, el podio de la carrera (Cote por Duet, 13 dic: «Al momento de terminar la carrera, tenemos que
@@ -2181,7 +2181,7 @@
   // la diferencia con el ganador al cruzar la meta: «+1.2 s»
   // la diferencia con el ganador con milésimas, como la torre (consejo, 22 dic: el 2.º decía «+0.0 s»); el que no llegó:
   // «+N V» si iba con vueltas de atraso, si no «No terminó»
-  const gpGapCel = (l, i) => { const w = l.order[0]; const o = l.order[i]; if (!(i > 0) || !o || !w) return ''; if (o.t && w.t) return `+${((o.t - w.t) / 1000).toFixed(3)} s`; return o.lv >= 1 ? `+${o.lv} V` : 'No terminó'; };
+  const gpGapCel = (l, i) => { const w = l.order[0]; const o = l.order[i]; if (!(i > 0) || !o || !w) return ''; if (o.t && w.t) return `+${((o.t - w.t) / 1000).toFixed(3)} s`; return !window.__gps && o.lv >= 1 ? `+${o.lv} V` : 'No terminó'; }; // /gps (Code 0, 22 dic): sin cruzar la meta, «No terminó» (no «+N V»)
   const gpGap = (l, i) => { const t = gpGapCel(l, i); return t ? `<i class="gp-gap">${t}</i>` : ''; };
   // Cote, 21 dic: el auto de cada equipo a la izquierda de su color, mirando hacia el borde de la tele (16); el nombre del
   // equipo en su color (38); el eliminado, con la fila de otro color y tachada, sin escribir «eliminado» (39)
@@ -2913,6 +2913,7 @@
     { // de fondo, la cabina en 3D desde su casilla de largada: el escenario ya está cargado antes de largar (Cote, 20 dic: «que ya esté precargado»)
       const hs0 = (pst && pst.horses) || []; const mh = pst && pst.me && pst.me.rider ? pst.me.rider.horse : -1; const h0 = hs0.find((h) => h.horse === mh); const c0 = (pst && pst.cfg) || {};
       const S0 = { d: h0 ? h0.d || 0 : 0, lat: mh >= 0 ? gpLaneLat(mh) : 0, steer: gpSteerIn() || 0, v: 0, id: mh, luces: 0 };
+      if (window.__gps) S0.pant = h0 && h0.grid && h0.grid.pos ? [`P${h0.grid.pos}`, 'LARGA'] : ['—', 'LISTO']; // /gps: esperando, sin «V 1/3» (en la parrilla, su lugar de largada)
       gp3dDraw(x, W, H, S0, hs0.filter((h) => !h.out && h.horse !== mh).map((h) => ({ horse: h.horse, d: h.d || 0 })), hs0, col, now, (pst && pst.meta) || 750, Math.max(1, Math.round(c0.vueltas || 3)), null, false);
     }
     const ms = pst && pst.run ? myStart() - snow() : 0;

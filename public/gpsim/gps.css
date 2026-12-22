@@ -85,3 +85,9 @@ body.gps-podon #cr .cr-hd { padding-left: 0; }
 #cr .gpr.gps-pod .gpr-st.p1 i { height: 12vh; } #cr .gpr.gps-pod .gpr-st.p2 i { height: 8vh; } #cr .gpr.gps-pod .gpr-st.p3 i { height: 6vh; } #cr .gpr.gps-pod .gpr-st i { font-size: 3.6vh; line-height: 1; }
 #crg .cr-qr.gps-qrt { width: 8.6vh; box-sizing: border-box; }
 .pvote-head .gps-hcar { height: 1.6em; width: auto; vertical-align: middle; margin-right: .15em; }
+/* Code 0 (22 dic): en el tablero, «Escanea el código QR / con tu celular» en 2 líneas centradas bajo el QR (en el podio se cortaba en 3) */
+#cr .cr-qr.gps-qrt p, #cr.ph-result .cr-ft .cr-qr.gps-qrt p, #cr.ph-done .cr-ft .cr-qr.gps-qrt p { white-space: nowrap; width: -webkit-max-content; width: max-content; position: relative; left: 50%; -webkit-transform: translateX(-50%); transform: translateX(-50%); font-size: 1.8vh; line-height: 1.25; text-align: center; }
+#crg .cr-qr.gps-qrt p br { display: none; }
+/* Code 0 (22 dic): en el podio, el confeti y las serpentinas pasan DETRÁS de los nombres, los tiempos y el QR */
+body.gps-podon #cr .cr-hd, body.gps-podon #cr .cr-mid { position: relative; z-index: 7; }
+body.gps-podon #cr .cr-ft { z-index: 7; }
