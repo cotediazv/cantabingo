@@ -34,6 +34,14 @@ pidiendo que cambien el auto. El auto tiene que ser el mismo, el que tiene cada 
   ya no se ven vetas blancas; `limpia.py` y `gpO` en `buzo()` de `public/gp-auto3d.js`); la franja del color del muslo
   entera, de la cadera a la rodilla (`gpFranja`); el borde de abajo del casco, bajo la visera y a los costados, del color
   del equipo (sin el anillo gris ni manchas blancas; `casco0` en `limpia.py`). Las 20 imágenes de los autos, rehechas.
+- **Espejos de los costados con la pista de verdad (Code 0, 22 dic: «que muestren de verdad la pista de atrás de cada
+  lado, con los autos que vienen»)**: una cámara por lado, puesta en el vidrio de cada espejo y mirando hacia atrás y un poco
+  hacia afuera, dibuja una imagen chica (128 x 64) cada 3 cuadros (`espejos()`, `ESP_RT`, `ESP_CADA`). Se apagan y queda
+  vidrio oscuro, sin dibujos, en el modo liviano o si la vista baja de 24 cuadros por segundo (vuelven sobre 28,
+  `ESP_FPS`); el respaldo 2D no los tiene. Sin la gente de las tribunas ni la cabina. Reemplaza el dibujo de cielo y tribuna.
+- **El buzo limpio (Code 0, 22 dic)**: las franjas del color corren solo a lo largo de su tramo (hombro-codo, codo-muñeca,
+  cadera-rodilla), sin los bloques sueltos que salían en las puntas, y la del costado del torso solo entre la axila y el
+  hombro; también cubren las uniones claras de la textura. El casco va entero del color junto al audífono.
 - **Espejos de verdad** (Code 0: «carcasa del color del equipo, vidrio que refleje y un brazo fino»): carcasa redonda
   del color, vidrio con el reflejo de la noche (cielo, tribunas encendidas y pista; con imagen de atrás si el equipo
   da) y un brazo fino hacia el costado.

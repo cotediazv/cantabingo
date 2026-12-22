@@ -546,14 +546,12 @@
       var pu = new T.Mesh(new T.CylinderGeometry(0.031, 0.026, 0.05, 28, 1, true).translate(0, 0.076, 0), gM); pu.material.side = T.DoubleSide; pu.position.set(sd * 0.036, 0, 0.012); pu.scale.set(0.9, 1, 1); pu.layers.set(4); pu.frustumCulled = false; HM.add(pu);
       var wr = new T.Object3D(); wr.position.set(sd * 0.036, 0.096, 0.012).sub(ag).multiplyScalar(MANO.esc).applyQuaternion(q); wr.userData.eje = new T.Vector3(0, 1, 0).applyQuaternion(q); hg.add(wr); gl.push(wr); // el final del puño: ahí llega la manga, en la línea de la mano (eje: hacia el codo)
     }
-    // el reflejo de los espejos sin imagen de atrás: el cielo de noche, las tribunas encendidas, la pista y un brillo
+    // el vidrio de los espejos cuando no hay imagen de atrás (modo liviano o pocos cuadros por segundo): vidrio oscuro con un
+    // brillo suave, sin dibujos (Code 0, 22 dic: «muestran un dibujo de cielo y tribuna»; la imagen de verdad: espejos())
     function reflejo() {
-      var cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; var x = cv.getContext('2d');
-      var g0 = x.createLinearGradient(0, 0, 0, 64); g0.addColorStop(0, '#0b1026'); g0.addColorStop(0.42, '#26305a'); g0.addColorStop(0.5, '#59607e'); g0.addColorStop(0.56, '#3e4048'); g0.addColorStop(1, '#24252b'); x.fillStyle = g0; x.fillRect(0, 0, 128, 64);
-      var cs = ['#e94a5a', '#f4bf5a', '#4fa3ff', '#2fb35a', '#9b5de5', '#f2f2f2']; for (var i = 0; i < 160; i++) { x.fillStyle = cs[i % cs.length]; x.globalAlpha = 0.7; x.fillRect((i * 37) % 128, 24 + ((i * 13) % 8), 2, 2); }
-      x.globalAlpha = 1; x.fillStyle = '#fff6dc'; [18, 64, 110].forEach(function (u) { x.beginPath(); x.arc(u, 12, 2.5, 0, 7); x.fill(); });
-      x.fillStyle = 'rgba(255,255,255,0.8)'; x.fillRect(0, 40, 128, 1); x.fillRect(60, 46, 8, 1); x.fillRect(58, 54, 12, 2);
-      var g1 = x.createLinearGradient(0, 0, 128, 64); g1.addColorStop(0, 'rgba(255,255,255,0.22)'); g1.addColorStop(0.3, 'rgba(255,255,255,0)'); g1.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g1; x.fillRect(0, 0, 128, 64);
+      var cv = document.createElement('canvas'); cv.width = 64; cv.height = 32; var x = cv.getContext('2d');
+      var g0 = x.createLinearGradient(0, 0, 0, 32); g0.addColorStop(0, '#20283a'); g0.addColorStop(1, '#0c0f16'); x.fillStyle = g0; x.fillRect(0, 0, 64, 32);
+      var g1 = x.createLinearGradient(0, 0, 64, 32); g1.addColorStop(0, 'rgba(255,255,255,0.18)'); g1.addColorStop(0.35, 'rgba(255,255,255,0)'); g1.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g1; x.fillRect(0, 0, 64, 32);
       var t = new T.CanvasTexture(cv); keep.push(t); return t;
     }
     function manos(g) {
@@ -707,8 +705,8 @@
     // resolución y 15 veces por segundo
     var espRT = null; var espT = 0;
     var mcam = new T.PerspectiveCamera(16, MW / MH, 0.5, 900); mcam.layers.enable(2); mcam.position.set(0, 0.95, 0.1); mcam.rotation.set(-0.02, Math.PI, 0); me.g.add(mcam); // el espejo del medio, mirando hacia atrás (solo los otros)
-    var lcam = new T.PerspectiveCamera(22, SW / SH, 0.3, 600); lcam.position.set(-0.55, 0.68, -0.3); lcam.rotation.set(-0.03, Math.PI - 12 * D2R, 0); me.g.add(lcam); // los espejos de los costados, girados 12° hacia afuera
-    var rcam = new T.PerspectiveCamera(22, SW / SH, 0.3, 600); rcam.position.set(0.55, 0.68, -0.3); rcam.rotation.set(-0.03, Math.PI + 12 * D2R, 0); me.g.add(rcam);
+    var lcam = new T.PerspectiveCamera(22, 2, 0.3, 600); lcam.position.set(-0.55, 0.68, -0.3); lcam.rotation.set(-0.03, Math.PI - 12 * D2R, 0); me.g.add(lcam); // los espejos de los costados, girados 12° hacia afuera
+    var rcam = new T.PerspectiveCamera(22, 2, 0.3, 600); rcam.position.set(0.55, 0.68, -0.3); rcam.rotation.set(-0.03, Math.PI + 12 * D2R, 0); me.g.add(rcam);
 
     var bx = new T.Vector3(); var by = new T.Vector3(); var bz = new T.Vector3(); var up = new T.Vector3(0, 1, 0); var M4 = new T.Matrix4();
     function place(car, fr, off, yaw, rollExtra) { // poner un auto en la pista: fr = fracción de la vuelta, off = metros a la derecha
@@ -738,14 +736,22 @@
       x.fillStyle = '#8af0ff'; x.font = '900 52px Arial, Helvetica, sans-serif'; x.fillText('V ' + lap + '/' + V, w / 2, h * 0.79);
       t.userData.tx.needsUpdate = true;
     }
-    // los espejos: con imagen solo si se pide (sin S.sinLados) y el equipo va a 50 cuadros por segundo o más; si no, vidrio oscuro
-    function espejos(S, now) {
-      var h = me.hands; if (!h) return; var vivo = !S.sinLados && S.cam !== 'atras' && (dyn.fps || 0) >= 50;
-      if (!vivo) { if (espRT) { h.esp.forEach(function (e) { e.userData.vidrio.material = h.vG; }); espRT.forEach(function (r) { r.dispose(); }); espRT = null; } return; }
-      if (!espRT) { espRT = [0, 1].map(function () { return new T.WebGLRenderTarget(Math.round(GW * R.getPixelRatio() / 4 / 3), Math.round(GW * R.getPixelRatio() / 4 / 3)); });
-        h.esp.forEach(function (e, q) { var m = new T.MeshBasicMaterial({ map: espRT[q].texture, fog: false }); keep.push(m); e.userData.vidrio.material = m; e.userData.vidrio.scale.x = -1; }); }
-      if (now - espT < 66) return; espT = now;
-      [lcam, rcam].forEach(function (c, q) { var k = kP(); var e = h.esp[q]; c.position.set(e.userData.sd * ESPEJO[1] * k, (OJO_ABORDO - ESPEJO[2]) * k, zOjo + (ATRAS_ABORDO - ESPEJO[0]) * k); R.setRenderTarget(espRT[q]); R.render(scene, c); });
+    // los espejos de los costados con la pista de verdad (Code 0, 22 dic: «que muestren de verdad la pista de atrás de cada
+    // lado, con los autos que vienen»): una cámara por lado, desde el vidrio del espejo mirando hacia atrás y un poco hacia
+    // afuera, en una imagen chica (ESP_RT, 128 x 64) que se dibuja cada ESP_CADA cuadros. Se apagan (vidrio oscuro) con
+    // S.sinLados (modo liviano) o si los cuadros por segundo bajan de ESP_FPS[0]; vuelven sobre ESP_FPS[1]. El respaldo 2D no
+    // los tiene. Sin la gente (capa 2) ni la cabina (capa 4)
+    var ESP_RT = [128, 64]; var ESP_CADA = 3; var ESP_FPS = [24, 28]; var espOn = false; var espN = 0; var vEsp = new T.Vector3();
+    function espejos(S) {
+      var h = me.hands; if (!h || !h.esp) return; var f = dyn.fps || 0;
+      espOn = !S.sinLados && S.cam !== 'atras' && f > 0 && (espOn ? f >= ESP_FPS[0] : f >= ESP_FPS[1]);
+      if (!espOn) { if (espRT) { h.esp.forEach(function (e) { e.userData.vidrio.material = h.vG; e.userData.vidrio.scale.x = Math.abs(e.userData.vidrio.scale.x); }); espRT.forEach(function (r) { r.dispose(); }); espRT = null; } return; }
+      if (!espRT) {
+        espRT = [0, 1].map(function () { return new T.WebGLRenderTarget(ESP_RT[0], ESP_RT[1]); }); espN = 0;
+        h.esp.forEach(function (e, q) { var m = new T.MeshBasicMaterial({ map: espRT[q].texture, fog: false }); keep.push(m); e.userData.vidrio.material = m; e.userData.vidrio.scale.x = -Math.abs(e.userData.vidrio.scale.x); });
+      }
+      if (espN++ % ESP_CADA) return;
+      [lcam, rcam].forEach(function (c, q) { var e = h.esp[q]; e.userData.vidrio.getWorldPosition(vEsp); me.g.worldToLocal(vEsp); c.position.copy(vEsp); c.updateMatrixWorld(); R.setRenderTarget(espRT[q]); R.render(scene, c); });
       R.setRenderTarget(null);
     }
     R.compile(scene, cam); // los shaders, antes de la largada
@@ -843,7 +849,7 @@
           R.setViewport(0, 0, MW, MH); R.setScissor(0, 0, MW, MH); R.render(scene, mcam);
         }
         R.setScissorTest(false);
-        espejos(S, now);
+        espejos(S);
         return cv;
       },
       dispose: function () { keep.forEach(function (x) { try { x.dispose(); } catch (e) { /* sigue */ } }); R.dispose(); },

@@ -189,7 +189,8 @@ if 'q' in m:
     # ronda 7 (Code 0, 22 dic: «el anillo gris bajo la visera» y las manchas blancas de abajo del casco): también el borde de
     # abajo del casco, por delante bajo la visera y por los costados, hasta el cuello (el borde baja hasta y = 0,37; los hombros
     # quedan más abajo); los audífonos quedan grises (su disco)
-    audif0 = (np.abs(cen[:, 0]) > 0.11) & (np.hypot(cen[:, 1] - 0.5, cen[:, 2] + 0.09) < 0.058)  # (el audífono que se ve: más chico que el disco de abajo)
+    rA = np.hypot(cen[:, 1] - 0.5, cen[:, 2] + 0.09)
+    audif0 = (np.abs(cen[:, 0]) > 0.11) & (rA < 0.058)
     casco0 = ((cen[:, 1] > 0.43) | ((dC < 0.175) & (cen[:, 1] > 0.375)) | ((dC < 0.185) & (cen[:, 1] > 0.395) & (cen[:, 2] > -0.06)) | ((dC < 0.21) & (cen[:, 1] > 0.37))) & claro & ~oreja0 & ~audif0 & (np.abs(cen[:, 0]) < 0.17) & (cen[:, 2] > -0.3) & (cen[:, 2] < 0.1)
     esB = np.where(casco0, False, esB); esP = np.where(casco0, True, esP)
     # la pintura entera (sin la mancha gris de atrás de cada costado, sin las motas de la punta y sin los focos rotos: los
@@ -226,6 +227,9 @@ if 'q' in m:
                 lim = 0.003
                 if area[grupo].sum() < lim and bo > 2 * bx:
                     cls[grupo] = False; otra[grupo] = True
+    # (ronda 7b, Code 0: «la manchita del casco junto al audífono»: la limpieza de grupos chicos devolvía al gris un par de
+    # triángulos del casco al lado del audífono; el casco va entero del color)
+    esP = esP | casco0; esB = esB & ~casco0
     BL = set(np.nonzero(esB & (conejo | (fb < 0.5)))[0].tolist())  # fuera del conejo, lo blanco que ya era blanco queda con su textura (los focos)
     RJ = set(np.nonzero(esP & ~pint)[0].tolist())
     print('traje blanco', len(BL), 'a pintura', len(RJ))

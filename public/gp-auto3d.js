@@ -556,16 +556,19 @@
   // la manga, solo sobre lo blanco del buzo y del color vivo del equipo. Sirve con la laca y con el Phong del juego (gp3d.js)
   var BUZO_GLSL = [
     'varying vec3 vGpP; uniform vec3 uGpBuzo;',
-    'float gpBanda(vec3 p, vec3 a, vec3 b, out float d) { vec3 D = b - a; float t = clamp(dot(p - a, D) / dot(D, D), 0.0, 1.0); vec3 R = p - (a + t * D); d = length(R);',
-    '  vec3 n = normalize(cross(D, vec3(1.0, 0.0, 0.0))); return (abs(dot(R, n)) < 0.01 && R.x > 0.3 * d) ? 1.0 : 0.0; }',
+    '#define GP_FRANJA 0.011',
+    // (ronda 7b, Code 0: «franjas nítidas y continuas, sin manchas al azar»): cada franja solo a lo largo de su tramo (sin el
+    // bloque que salía en la punta de cada tramo), por el lado de afuera, y la del costado del torso solo entre la axila y el hombro
+    'float gpBanda(vec3 p, vec3 a, vec3 b, float w, out float d) { vec3 D = b - a; float t = dot(p - a, D) / dot(D, D); vec3 R = p - (a + t * D); d = (t < -0.03 || t > 1.03) ? 9.0 : length(R);',
+    '  vec3 n = normalize(cross(D, vec3(1.0, 0.0, 0.0))); return (abs(dot(R, n)) < w && R.x > 0.5 * length(R)) ? 1.0 : 0.0; }',
     'float gpFranja(vec3 q) { vec3 p = vec3(abs(q.x), q.y, q.z); float ax = p.x;',
     '  if (q.y < 0.13 || q.y > 0.43 || ax > 0.16 || q.z < -0.32 || q.z > 0.26) return 0.0;',
     '  if (q.z > 0.088 && q.z < 0.1 && q.y > 0.255 && ax > 0.075) return 1.0;',
-    '  if (abs(ax - 0.078) < 0.007 && q.y > 0.25 && q.z < -0.03) return 1.0;',
-    '  float d0; float d1; float d2; float b2 = gpBanda(p, vec3(0.085, 0.19, -0.1), vec3(0.096, 0.158, 0.16), d2);', // (el muslo, de la cadera a la rodilla: la franja llega entera hasta la rodilla)
-    '  if (ax < 0.085) return d2 < 0.055 ? b2 : 0.0;',
-    '  float b0 = gpBanda(p, vec3(0.118, 0.35, -0.075), vec3(0.12, 0.275, -0.04), d0);',
-    '  float b1 = gpBanda(p, vec3(0.12, 0.275, -0.04), vec3(0.112, 0.272, 0.1), d1);',
+    '  if (abs(ax - 0.078) < 0.007 && q.y > 0.3 && q.z < -0.03 && q.z > -0.12) return 1.0;',
+    '  float d0; float d1; float d2; float b2 = gpBanda(p, vec3(0.085, 0.19, -0.1), vec3(0.096, 0.158, 0.16), 0.009, d2);',
+    '  if (ax < 0.085) return d2 < 0.05 ? b2 : 0.0;',
+    '  float b0 = gpBanda(p, vec3(0.118, 0.35, -0.075), vec3(0.12, 0.275, -0.04), GP_FRANJA, d0);',
+    '  float b1 = gpBanda(p, vec3(0.12, 0.275, -0.04), vec3(0.112, 0.272, 0.1), GP_FRANJA, d1);',
     '  float m = min(d0, min(d1, d2)); if (m > 0.055) return 0.0;',
     '  return m == d0 ? b0 : m == d1 ? b1 : b2; }'
   ].join('\n');
@@ -578,7 +581,7 @@
     nm.onBeforeCompile = function (sh) {
       sh.uniforms.uGpBuzo = { value: col }; sh.uniforms.uGpNodo = { value: nd };
       sh.vertexShader = 'varying vec3 vGpP; uniform vec4 uGpNodo;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGpP = position * uGpNodo.x + uGpNodo.yzw;');
-      sh.fragmentShader = BUZO_GLSL + '\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nfloat gpS = 0.0; { vec3 c0 = diffuseColor.rgb; float mn = min(min(c0.r, c0.g), c0.b); if (mn > 0.3 && max(max(c0.r, c0.g), c0.b) - mn < 0.16) gpS = gpFranja(vGpP); }\nif (gpS > 0.5) diffuseColor.rgb = uGpBuzo;\nfloat gpO = 0.0; { vec3 c1 = diffuseColor.rgb; float m1 = min(min(c1.r, c1.g), c1.b); if (vGpP.y > 0.58 && m1 > 0.35 && max(max(c1.r, c1.g), c1.b) < 0.85 && max(max(c1.r, c1.g), c1.b) - m1 < 0.12) gpO = 1.0; }')
+      sh.fragmentShader = BUZO_GLSL + '\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nfloat gpS = 0.0; { vec3 c0 = diffuseColor.rgb; float mn = min(min(c0.r, c0.g), c0.b); if (mn > 0.3 && max(max(c0.r, c0.g), c0.b) - mn < 0.34) gpS = gpFranja(vGpP); }\nif (gpS > 0.5) diffuseColor.rgb = uGpBuzo;\nfloat gpO = 0.0; { vec3 c1 = diffuseColor.rgb; float m1 = min(min(c1.r, c1.g), c1.b); if (vGpP.y > 0.58 && m1 > 0.35 && max(max(c1.r, c1.g), c1.b) < 0.85 && max(max(c1.r, c1.g), c1.b) - m1 < 0.12) gpO = 1.0; }')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (gpS > 0.5) totalEmissiveRadiance = emissive * uGpBuzo;')
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nif (gpO > 0.5) material.clearcoat = 0.0;\n#endif');
     };

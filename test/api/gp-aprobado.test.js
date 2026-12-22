@@ -86,11 +86,26 @@ test('Grand Prix ronda 7b: el anillo de goma asoma a los costados y el conejo li
   assert.match(g3, /goma: \{ r: 0\.55, h: 3\.5, pts: \[\[3\.75, -3, 2\.9\]/, 'el anillo con su altura en cada punto');
   assert.match(g3, /new T\.Vector3\(p\[0\], -p\[2\], -p\[1\]\)/, 'la altura de cada punto del anillo');
   const a3 = lee('public/gp-auto3d.js');
-  assert.match(a3, /gpBanda\(p, vec3\(0\.085, 0\.19, -0\.1\), vec3\(0\.096, 0\.158, 0\.16\), d2\)/, 'la franja del muslo hasta la rodilla');
-  assert.match(a3, /if \(ax < 0\.085\) return d2 < 0\.055 \? b2 : 0\.0;/, 'la franja del muslo sin cortarse');
+  assert.match(a3, /gpBanda\(p, vec3\(0\.085, 0\.19, -0\.1\), vec3\(0\.096, 0\.158, 0\.16\), 0\.009, d2\)/, 'la franja del muslo hasta la rodilla');
+  assert.match(a3, /if \(ax < 0\.085\) return d2 < 0\.05 \? b2 : 0\.0;/, 'la franja del muslo sin cortarse');
   assert.match(a3, /if \(gpO > 0\.5\) material\.clearcoat = 0\.0;/, 'el interior gris de las orejas, sin barniz');
   const lp = lee('scripts/gp-autos/limpia.py');
   assert.match(lp, /if k in PE and not casco0\[k\]:/, 'el borde del casco bajo la visera, del color (sin anillo gris)');
   assert.match(lp, /buzo = traje_ & ~casco0/, 'el borde del casco no es buzo');
   assert.match(lp, /rug = np\.where\(OG, 0\.75, rug\)/, 'el gris de las orejas, mate');
+});
+
+test('Grand Prix ronda 7c: los espejos de los costados muestran la pista de atrás (cámara chica, cada 3 cuadros, se apagan si va lento)', () => {
+  const g3 = lee('public/gp3d.js');
+  assert.match(g3, /var ESP_RT = \[128, 64\]; var ESP_CADA = 3; var ESP_FPS = \[24, 28\];/, 'imagen de 128 x 64, cada 3 cuadros, se apaga bajo 24 cuadros por segundo');
+  assert.match(g3, /espOn = !S\.sinLados && S\.cam !== 'atras' && f > 0 && \(espOn \? f >= ESP_FPS\[0\] : f >= ESP_FPS\[1\]\);/, 'con histéresis');
+  assert.match(g3, /if \(espN\+\+ % ESP_CADA\) return;/, 'cada 3 cuadros');
+  assert.match(g3, /e\.userData\.vidrio\.getWorldPosition\(vEsp\); me\.g\.worldToLocal\(vEsp\); c\.position\.copy\(vEsp\);/, 'la cámara en el vidrio de cada espejo');
+  assert.doesNotMatch(g3, /var cs = \['#e94a5a'/, 'sin el dibujo de tribunas en el vidrio');
+  const ui = lee('public/carrera-ui.js');
+  assert.match(ui, /gp3dPerf\.lite \? \{ sinEspejos: true, sinLados: true \} : \{\}/, 'solo el modo liviano los apaga (el respaldo 2D no los tiene)');
+  const a3 = lee('public/gp-auto3d.js');
+  assert.match(a3, /'#define GP_FRANJA 0\.011',/, 'las franjas del buzo con su ancho');
+  assert.match(a3, /d = \(t < -0\.03 \|\| t > 1\.03\) \? 9\.0 : length\(R\);/, 'cada franja solo a lo largo de su tramo (sin bloques en las puntas)');
+  assert.match(lee('scripts/gp-autos/limpia.py'), /esP = esP \| casco0; esB = esB & ~casco0/, 'el casco entero del color junto al audífono');
 });
