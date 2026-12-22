@@ -93,6 +93,10 @@ test('/gps: el celular tiene «🔁 VOLVER A JUGAR» en la pantalla del podio y 
   assert.match(ui, /const salir = \(\) => \{ if \(!tapa\(\)\) return;/, 'a pantalla completa con la página, no sale: el botón se ve');
   assert.match(css, /\.gps-fin \{ position: fixed;[^}]*z-index: 2147483000;/);
   assert.match(css, /\.gps-fin button\.gps-otra-si \{[^}]*background: #16a34a;/, 'el verde del botón «paso»');
+  // acostado: la página deja abajo el alto del botón (--gps-fin-h, de gps-ui.js) y el botón va en una fila con «Desde el principio»
+  assert.match(ui, /de\.classList\.toggle\('gps-fin-on', !finEl\.hidden\); if \(!finEl\.hidden\) de\.style\.setProperty\('--gps-fin-h'/);
+  assert.match(css, /@media \(orientation: landscape\) and \(max-height: 500px\) \{\n  html\.gps-on\.gps-fin-on #app \{ padding-bottom: calc\(var\(--gps-fin-h, 72px\) \+ 8px\); \}/);
+  assert.doesNotMatch(css + ui, /\?\?|\?\.|\|\|=|&&=|inset:/);
 });
 
 // ---------- en el navegador (lento sin GPU): solo con GPS_NAVEGADOR=1 ----------
@@ -146,6 +150,34 @@ test('/gps en el navegador: «VOLVER A JUGAR» se ve y se toca (también a panta
     const verde = await p.evaluate(() => getComputedStyle(document.querySelector('[data-gpsrev]')).backgroundColor); assert.equal(verde, 'rgb(22, 163, 74)', 'el verde del botón «paso»');
     assert.ok(await p.evaluate(() => { const d = document.querySelector('[data-gpsotra].gps-desde'); return !!d && d.getBoundingClientRect().height > 0; }), '«Desde el principio» debajo');
     await foto('1-podio-volver-a-jugar');
+    // con el celular acostado (Code 0, 22 dic): el botón no tapa ninguna línea de texto de la tarjeta del podio (ni «Tu mejor
+    // vuelta»), sigue grande, verde y tocable, y la tarjeta se ve entera; con el texto real y con el más largo
+    const cruces = () => p.evaluate(() => {
+      const fin = document.getElementById('gpsfin').getBoundingClientRect(); const b = document.querySelector('[data-gpsrev]').getBoundingClientRect();
+      const lineas = []; const tw = document.createTreeWalker(document.getElementById('pcarrera'), 4 /* NodeFilter.SHOW_TEXT */); let n;
+      while ((n = tw.nextNode())) { if (!n.textContent.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(n); for (const q of rg.getClientRects()) if (q.width > 0 && q.height > 0) lineas.push({ t: n.textContent.trim().slice(0, 40), top: q.top + window.scrollY, bottom: q.bottom + window.scrollY, left: q.left, right: q.right }); }
+      // la página bajada hasta el final (si hace falta): ninguna línea queda bajo el botón ni bajo su franja
+      window.scrollTo(0, document.scrollingElement.scrollHeight); const sy = window.scrollY;
+      const malas = lineas.map((q) => ({ ...q, top: q.top - sy, bottom: q.bottom - sy })).filter((q) => q.bottom > fin.top && q.top < fin.bottom && q.right > fin.left && q.left < fin.right);
+      const card = document.getElementById('pcarrera').getBoundingClientRect(); window.scrollTo(0, 0);
+      return { malas: malas.map((q) => q.t), lineas: lineas.length, mejor: lineas.some((q) => /Tu mejor vuelta/.test(q.t)), btn: { w: b.width, h: b.height }, cardFin: card.bottom, finTop: fin.top };
+    });
+    const largo = (gana) => `<div class="pep-res gps-mires">Llegaste 2.º · a +3 vueltas de ${gana}<small>Tu mejor vuelta: 1:02.345</small></div>`;
+    for (const [w, h] of [[844, 390], [932, 430], [667, 375]]) {
+      await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(1000);
+      const a = await cruces(); t.diagnostic(`${w}x${h} real: ${JSON.stringify(a)}`);
+      assert.deepEqual(a.malas, [], `${w}x${h}: el botón no tapa texto de la tarjeta`); assert.ok(a.lineas >= 3);
+      assert.ok(a.cardFin <= a.finTop + 0.5, `${w}x${h}: la tarjeta termina sobre el botón (${a.cardFin} > ${a.finTop})`);
+      assert.ok(a.btn.w >= 300 && a.btn.h >= 52, `${w}x${h}: el botón sigue grande (${a.btn.w}x${a.btn.h})`);
+      assert.equal(await tocable(), 'ok', `${w}x${h}: el botón se toca`);
+      if (w === 844) await foto('1b-podio-acostado-844x390');
+      // el caso más largo: «Llegaste 2.º · a +3 vueltas de …» y «Tu mejor vuelta» (la tarjeta no se vuelve a dibujar en el podio)
+      await p.evaluate((f) => { const w = document.querySelector('#pcarrera .pvote-win'); const gana = ((w && w.firstChild && w.firstChild.textContent) || '').replace(/^\W+/, '').trim().toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()); const x = f.replace('%G%', gana || 'Matías Rojas'); const m = document.querySelector('#pcarrera .gps-mires'); if (m) m.outerHTML = x; else w.insertAdjacentHTML('afterend', x); }, largo('%G%'));
+      await p.waitForTimeout(300); const b2 = await cruces(); t.diagnostic(`${w}x${h} largo: ${JSON.stringify(b2)}`);
+      assert.ok(b2.mejor, '«Tu mejor vuelta» está'); assert.deepEqual(b2.malas, [], `${w}x${h}: tampoco con «Tu mejor vuelta»`);
+      assert.ok(b2.cardFin <= b2.finTop + 0.5, `${w}x${h}: la tarjeta entera sobre el botón (${b2.cardFin} > ${b2.finTop})`);
+    }
+    await p.setViewportSize({ width: 851, height: 393 }); await p.waitForTimeout(800);
     const cuenta = () => p.evaluate(() => ({ canvas: document.querySelectorAll('canvas').length, gl: window.__gl, heap: (performance.memory && performance.memory.usedJSHeapSize) || 0 }));
     const c0 = await cuenta(); const vistas = [];
     for (let n = 1; n <= 4; n++) {
