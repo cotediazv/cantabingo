@@ -5224,3 +5224,9 @@ html.pcr-bat-turbo #pcr-bat b { top: 50%; bottom: auto; transform: translateY(-5
 .gpt.nobat .gpt-b { visibility: hidden; }
 /* el tiempo de la tarjeta no se pega al nombre del equipo (Code 0, 22 dic) */
 .cr-lapc { padding-left: .5em; }
+/* Grand Prix sin tap (Code 0, 22 dic): el que queda fuera, con el rótulo de por qué (sin tachar el rótulo; sin la palabra «eliminado») */
+.gp-fuera-tag { display: inline-block; font-style: normal; font-weight: 800; color: #ff8a80; text-decoration: none; white-space: nowrap; }
+#cr .gpr li.gp-fuera .gp-fuera-tag { margin-left: 1.2vw; font-size: 1.9vh; }
+#crg .gpf-c.fuera .gp-fuera-tag { display: block; margin-top: .4vh; font-size: 1.5vh; text-align: center; }
+/* la tarjeta del GC: al menos 8 px entre el nombre del equipo y el tiempo */
+.cr-rc-top .cr-lapc { padding-left: 0; margin-left: 8px; }

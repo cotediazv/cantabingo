@@ -1269,8 +1269,10 @@
       b.style.fontSize = '';
       if (b.clientWidth < 10) return;
       if (b.scrollWidth <= b.clientWidth + 1) return;
-      const fs = parseFloat(getComputedStyle(b).fontSize);
-      b.style.fontSize = `${Math.max(8, Math.floor(fs * (b.clientWidth / b.scrollWidth)))}px`;
+      for (let k = 0; k < 4 && b.scrollWidth > b.clientWidth + 1; k++) { /* hasta 4 pasadas: el ancho de la letra no baja parejo (Code 0, 22 dic: «EQUIPO CELESTE0:14,100») */
+        const fs = parseFloat(getComputedStyle(b).fontSize);
+        b.style.fontSize = `${Math.max(8, Math.floor(fs * (b.clientWidth / b.scrollWidth)) - (k ? 1 : 0))}px`;
+      }
     });
   };
   // El relato en la pantalla de pie va en una línea: si no cabe, se achica la letra (no se monta sobre las tarjetas)
@@ -1285,13 +1287,15 @@
   const patchCards = (box, st) => {
     const rk = ranks(st);
     for (const h of st.horses) {
+      let refit = false;
       const set = (sel, v) => { const el = box.querySelector(sel); if (el && el.textContent !== v) el.textContent = v; };
       const w = (sel, v) => { const el = box.querySelector(sel); const s = `${Math.min(100, v).toFixed(1)}%`; if (el && el.style.width !== s) el.style.width = s; };
       if (st.clas) { set(`[data-cqb="${h.horse}"]`, nf(cqN(st.clas, h.horse))); w(`[data-cqbar="${h.horse}"]`, cqPct(st.clas, h.horse)); }
       set(`[data-tps="${h.horse}"]`, spdOf(h)); w(`[data-tpsbar="${h.horse}"]`, spdPct(h));
       set(`[data-barra="${h.horse}"]`, potTxt(h)); w(`[data-barrabar="${h.horse}"]`, potPct(h)); { const cd = box.querySelector(`[data-card="${h.horse}"]`); if (cd) cd.classList.toggle('bat-on', lastModo === 'gp' && !!h.batOn); }
-      { const e = box.querySelector(`[data-sup="${h.horse}"]`); const t = apoyaHTML(h.sup); if (e && e.innerHTML !== t) e.innerHTML = t; } /* «Lo apoya 1», «Lo apoyan 5», «Nadie lo apoya aún» */ if (st.phase === 'race' && !h.out) { const lc = box.querySelector(`[data-lapc="${h.horse}"]`); const v = carLap(st, h); if (lc && lc.textContent !== v) { const n0 = lc.textContent.length; lc.textContent = v; const top = lc.parentNode; if (v.length !== n0 && top) fitNames(top); } } /* si el tiempo de la tarjeta cambia de largo («0:13,2» → «0:14,016»), el nombre del equipo se vuelve a achicar para no montarse (Code 0, 22 dic) */
-      if (rk[h.horse] || gpPrev(st)) set(`[data-pos="${h.horse}"]`, rk[h.horse] ? `${rk[h.horse]}.º` : '');
+      { const e = box.querySelector(`[data-sup="${h.horse}"]`); const t = apoyaHTML(h.sup); if (e && e.innerHTML !== t) e.innerHTML = t; } /* «Lo apoya 1», «Lo apoyan 5», «Nadie lo apoya aún» */ if (st.phase === 'race' && !h.out) { const lc = box.querySelector(`[data-lapc="${h.horse}"]`); const v = carLap(st, h); if (lc && lc.textContent !== v) { const n0 = lc.textContent.length; lc.textContent = v; if (v.length !== n0) refit = true; } } /* si el tiempo de la tarjeta cambia de largo («0:13,2» → «0:14,016»), el nombre del equipo se vuelve a achicar para no montarse (Code 0, 22 dic) */
+      if (rk[h.horse] || gpPrev(st)) { const pe = box.querySelector(`[data-pos="${h.horse}"]`); const pv = rk[h.horse] ? `${rk[h.horse]}.º` : ''; if (pe && pe.textContent !== pv) { pe.textContent = pv; refit = true; } }
+      if (refit) { const lc = box.querySelector(`[data-lapc="${h.horse}"]`); if (lc && lc.parentNode) fitNames(lc.parentNode); } /* el nombre se vuelve a achicar cuando cambia el largo del tiempo o del lugar: al menos 8 px entre el nombre y el tiempo */
       // «Estrella por <nombre>» sobre la tarjeta del piloto (Cote, 19 dic); el nombre entero, si no cabe se achica la letra
       const se = box.querySelector(`[data-star="${h.horse}"]`);
       if (se) {
@@ -1933,10 +1937,6 @@
   // tiene que… también mostrar los puntajes del primer, segundo, tercer lugar»): 1.º, 2.º… el eliminado al final; después
   // los puntajes del podio (sin el ranking de baterías desde el 22 dic, Code 0: el público suma con sus 8 mejores desafíos)
   const gpStep = (l, pos, horse) => (l.out === horse ? l.order.length - 1 : pos - 1);
-  const gpPtsD = (l, pos) => l.order.length + (pos - 1) * 0.6; // los puntajes, después de todos los lugares
-  // los puntos de cada lugar (también «0 puntos» del 4.º; el eliminado, sin puntos) y en la final «de la final» (consejo, 21 dic)
-  const gpPtsW = (l, o) => `${nf(o.pts)} ${o.pts === 1 ? 'punto' : 'puntos'}${l.final ? ' de la final' : ''}`;
-  const gpPts = (l, pos, o) => (l.out !== o.horse ? `<em class="gp-pts" style="--d2:${gpPtsD(l, pos)}"> · ${gpPtsW(l, o)}</em>` : '');
   // la diferencia con el ganador al cruzar la meta: «+1,2 s»
   const gpGap = (l, i) => { const w = l.order[0]; const o = l.order[i]; return i > 0 && o.t && w && w.t ? `<i class="gp-gap">+${((o.t - w.t) / 1000).toFixed(1).replace('.', ',')} s</i>` : ''; };
   // Cote, 21 dic: el auto de cada equipo a la izquierda de su color, mirando hacia el borde de la tele (16); el nombre del
@@ -1945,7 +1945,8 @@
   // «lado» (tres cuartos mirando a la izquierda: tabla de resultados) y «heroe» (tres cuartos de frente: piloto y título)
   const gpAutoImg = (o, cls, v) => { const n = GP_SPR[String(o.color).toLowerCase()]; return n ? `<img class="${cls}" src="/img/gp-auto-${n}-${v || 'frente'}.png" alt="">` : ''; };
   const gpTeamC = (o) => `<span class="gp-tc" style="color:${o.color}">${esc(o.hname)}</span>`;
-  const gpRows = (l) => l.order.map((o, i) => `<li class="${l.out === o.horse ? 'gp-fuera' : ''}" style="--c:${o.color};--d:${gpStep(l, i + 1, o.horse)}">${gpAutoImg(o, 'gp-rcar', 'lado')}<b>${i + 1}.º lugar · ${gpTeamC(o)}${gpPts(l, i + 1, o)}</b><span data-fit>${esc(o.name)}${gpGap(l, i)}</span></li>`).join('');
+  const gpRows = (l) => l.order.map((o, i) => `<li class="${l.out === o.horse ? 'gp-fuera' : ''}" style="--c:${o.color};--d:${gpStep(l, i + 1, o.horse)}">${gpAutoImg(o, 'gp-rcar', 'lado')}<b>${i + 1}.º lugar · ${gpTeamC(o)}</b>${l.out === o.horse ? `<em class="gp-fuera-tag">${GP_FUERA_TXT}</em>` : ''}<span data-fit>${esc(o.name)}${gpGap(l, i)}</span></li>`).join(''); /* sin «N puntos»: en el Grand Prix sin tap no hay puntos por el lugar */
+  const GP_FUERA_TXT = 'Queda fuera: llegó último'; /* por qué está tachado (Code 0, 22 dic); en las dos primeras carreras se elimina al último */
   // La pantalla grande: el podio, fijo hasta el paso del animador
   const gpResHTML = (st) => {
     const l = st.last; if (!l || !st.rstep) return '';
@@ -1957,15 +1958,14 @@
   // --gpf-hl en styles.css). En la final, el podio clásico: el 1.º al medio y más alto, el 2.º y el 3.º a los lados.
   const gpGcHTML = (st) => {
     const l = st.last; if (!l || !st.rstep) return '';
-    const bat = false; /* sin el ranking de baterías (Code 0, 22 dic) */
-    const seats = l.final && !bat ? [1, 0, 2].filter((i) => l.order[i]).map((i) => ({ horse: l.order[i].horse, pos: i + 1, h: 3 - i, o: l.order[i] })) : gpSeats(l.order);
+    // sin puntos por el lugar (sin tap, 22 dic: el público suma solo con sus 8 mejores desafíos; «0 puntos» al ganador era un error,
+    // Code 0); el que queda fuera, tachado y con el rótulo de por qué, sin la palabra «eliminado» (Cote, 21 dic)
+    const seats = l.final ? [1, 0, 2].filter((i) => l.order[i]).map((i) => ({ horse: l.order[i].horse, pos: i + 1, h: 3 - i, o: l.order[i] })) : gpSeats(l.order);
     const cols = seats.map((x) => {
-      const o = x.o; const b = bat ? (l.bats || []).find((y) => y.horse === o.horse) : null; const bi = b ? l.bats.indexOf(b) : -1;
-      const txt = bat ? `${nf(b ? b.n : 0)} ${b && b.n === 1 ? 'batería' : 'baterías'}${b && b.pts ? ` · +${nf(b.pts)}` : ''}` : l.out !== o.horse ? `<em class="gp-pts" style="--d2:${gpPtsD(l, x.pos)}">${gpPtsW(l, o)}</em>` : `${x.pos}.º lugar`; // el eliminado: tachado y de otro color (clase fuera), sin la palabra (Cote, 21 dic)
-      const win = !bat && x.pos === 1;
-      return `<div class="gpf-c${win ? ' win' : ''}${!bat && l.out === o.horse ? ' fuera' : ''}" style="--c:${o.color};--h:${bat ? 1 : x.h};--d:${bat ? 0 : gpStep(l, x.pos, o.horse)}" data-capa-libre>${win ? '<div class="gpf-hl" data-capa-libre></div>' : ''}${!bat && (win || (l.final && x.pos <= 3)) ? gpAutoImg(o, `gp-gcar p${x.pos}`, 'frente') : ''}<div class="gpf-gc"><small data-fit>${gpTeamC(o)}</small><b data-fit>${esc(o.name)}</b><span data-fit>${txt}</span></div><div class="gpf-bar"><i>${bat ? `${b ? gpBatRk(l, b) : bi + 1}.º` : `${x.pos}.º`}</i></div></div>`;
+      const o = x.o; const fuera = l.out === o.horse; const win = x.pos === 1;
+      return `<div class="gpf-c${win ? ' win' : ''}${fuera ? ' fuera' : ''}" style="--c:${o.color};--h:${x.h};--d:${gpStep(l, x.pos, o.horse)}" data-capa-libre>${win ? '<div class="gpf-hl" data-capa-libre></div>' : ''}${win || (l.final && x.pos <= 3) ? gpAutoImg(o, `gp-gcar p${x.pos}`, 'frente') : ''}<div class="gpf-gc"><small data-fit>${gpTeamC(o)}</small><b data-fit>${esc(o.name)}</b>${fuera ? `<em class="gp-fuera-tag">${GP_FUERA_TXT}</em>` : ''}</div><div class="gpf-bar"><i>${x.pos}.º</i></div></div>`;
     }).join('');
-    return `<div class="gpf n${seats.length}${bat ? ' bat' : ''}">${cols}</div>`;
+    return `<div class="gpf n${seats.length}">${cols}</div>`;
   };
   // Fuegos artificiales, chaya y serpentinas en los colores de los equipos, en un solo lienzo liviano (Cote, 20 dic). No
   // tapa el rectángulo del ganador ni los textos: `keep()` da los rectángulos que se dejan libres.
@@ -2309,7 +2309,7 @@
         const l = st.last;
         const fuegos = l.final ? FUEGOS : ''; // Grand Prix: el champán, solo en el podio final (consejo, 21 dic)
         step = st.phase === 'done' ? `<button class="primary big paso" data-cr="publico">🎉 Mostrar al ganador del público</button>${fuegos}` : `<button class="primary big paso" data-cr="open">▶ Abrir ${st.race + 1 === st.races ? 'la final' : `la carrera ${st.race + 1}`}</button>`;
-        body = window.annHtml(l.final ? `Podio · ${nm()}` : `${raceName(st, l.race)} · resultado`, [`Gana ${l.order[0].hname} · ${l.order[0].name}`], l.order.map((o, i) => `${i + 1}.º lugar · ${o.hname} · ${o.pts} ${o.pts === 1 ? 'punto' : 'puntos'}${l.out === o.horse ? ' · queda fuera' : ''}`));
+        body = window.annHtml(l.final ? `Podio · ${nm()}` : `${raceName(st, l.race)} · resultado`, [`Gana ${l.order[0].hname} · ${l.order[0].name}`], l.order.map((o, i) => `${i + 1}.º lugar · ${o.hname} · ${o.name}${l.out === o.horse ? ' · queda fuera: llegó último' : ''}`)); /* sin puntos por el lugar (sin tap) */
       } else if (st.phase === 'result' && st.last) {
         const w = st.last.order[0];
         step = `<button class="primary big paso" data-cr="open">▶ Abrir ${st.race + 1 === st.races ? 'la final' : `la carrera ${st.race + 1}`}</button>${FUEGOS}`;

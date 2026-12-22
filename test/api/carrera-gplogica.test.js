@@ -127,7 +127,7 @@ test('Textos y avisos del consejo (21 dic)', () => {
   assert.match(ui, /const fuegos = l\.final \? FUEGOS : '';/, 'el champán, solo en el podio final'); assert.match(cc, /!\(st\.cfg && st\.cfg\.modo === 'gp' && !st\.last\.final\)/);
   assert.doesNotMatch(ui, /const gpBatRk = /, 'sin el ranking de baterías (Code 0, 22 dic)');
   assert.match(ui, /class="gp-gap">\+/, '«+1,2 s» con el ganador');
-  assert.match(ui, / de la final' : ''/, 'en la final, «puntos de la final»');
+  assert.doesNotMatch(ui, / de la final' : ''/, 'sin puntos por el lugar en el Grand Prix sin tap (Code 0, 22 dic)');
   assert.match(css, /#pcarrera \.pcr-cd3\.on, #pcarrera \.pcr-cd3\.on\.ya \{ background: rgba\(8, 6, 16, \.94\)/, '«¡YA! TOCA» sobre fondo opaco');
   assert.match(css, /#pcarrera \.gp-larga b, \.gp-pole small, \.gp-pole b \{ font-family: var\(--t-disp/);
 });

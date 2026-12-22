@@ -242,8 +242,9 @@ test('Física: aunque pase más de un largo de auto entre dos avisos, el de atr�
 test('Punto 13: al terminar, primero los lugares (1.º al 4.º y el 5.º eliminado al final), después los puntajes del 1.º, 2.º y 3.º', () => {
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(ui, /const gpStep = \(l, pos, horse\) => \(l\.out === horse \? l\.order\.length - 1 : pos - 1\);/, 'los lugares en orden y el eliminado al final');
-  assert.match(ui, /const gpPtsD = \(l, pos\) => l\.order\.length \+/, 'los puntajes, después de todos los lugares');
-  assert.match(ui, /const gpPts = \(l, pos, o\) => \(l\.out !== o\.horse \?/, 'los puntajes de todos (también «0 puntos» del 4.º), menos el eliminado (consejo, 21 dic)');
+  // sin tap (Code 0, 22 dic): sin puntos por el lugar («0 puntos» al ganador era un error); el que queda fuera, con su rótulo
+  assert.doesNotMatch(ui, /const gpPts(D|W)? = /, 'sin «N puntos» en el resultado del Grand Prix');
+  assert.match(ui, /const GP_FUERA_TXT = 'Queda fuera: llegó último';/);
 });
 
 // ---------- Puntos 9 y 10 (Code 0 por Cote, 20 dic: «te da medio segundo para poder aceptar el permiso») ----------

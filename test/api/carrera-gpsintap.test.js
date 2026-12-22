@@ -313,3 +313,36 @@ test('Sin nombres sobre los autos en el Grand Prix (tele y GC, todas las etapas)
   assert.deepEqual(a.map((x) => x.lat), [-0.75, -0.25, 0.25, 0.75, -0.75]);
   assert.ok(GX.clasSep(60) <= 3, 'en una vuelta corta (pruebas), la separación se achica');
 });
+
+// Code 0, 22 dic: «la tele y el GC no cuadran en la misma escena». Con el mismo estado, la tabla de la tele y las tarjetas del
+// GC tienen que dar el mismo orden y los mismos tiempos (las funciones reales de carrera-ui.js, con un gp.tab fijo)
+test('Con el mismo estado, la tele y el GC dan el mismo orden y los mismos tiempos (práctica y vuelta lanzada)', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  const src = (name) => {
+    const i = ui.indexOf(`\n  const ${name} = `); assert.ok(i >= 0, name);
+    const eol = ui.indexOf('\n', i + 1); const first = ui.slice(i + 1, eol);
+    if (!/\{\s*$/.test(first.replace(/\/\/.*$/, ''))) return first;
+    const end = ui.indexOf('\n  };', eol); return ui.slice(i + 1, end + 5);
+  };
+  const names = ['gpF', 'gpRowOf', 'gpMs', 'gpMs1', 'gpSeg', 'gpGapTxt', 'byPos', 'ranks', 'cqN', 'gridYa', 'gpTabOrder', 'gpTabNum', 'gpTabCell', 'gpCardT', 'gpPrev', 'carLap'];
+  const body = `const nf = String; const esc = String; const lastModo = 'gp';\n${names.map(src).join('\n')}\nreturn { ranks, gpTabOrder, gpTabNum, gpTabCell, carLap };`;
+  const U = new Function(body)();
+  const horses = ['Equipo Rojo', 'Equipo Celeste', 'Equipo Verde', 'Equipo Amarillo', 'Equipo Morado'].map((hname, horse) => ({ horse, hname, out: false, d: 0 }));
+  const casos = [
+    { fase: 'clas', tab: [{ h: 1, pos: 1, st: 'listo', cur: 14100, gap: null }, { h: 0, pos: 2, st: 'listo', cur: 14115, gap: 15 }, { h: 2, pos: 3, st: 'pista', cur: 13200 }, { h: 3, pos: 4, st: 'pista', cur: 899 }, { h: 4, pos: 5, st: 'lanza', cur: 0 }] },
+    { fase: 'practica', tab: [{ h: 3, pos: 1, best: 13650, cur: 4100, gap: null }, { h: 4, pos: 2, best: 13990, cur: 2000, gap: 340 }, { h: 0, pos: 3, best: 0, cur: 9100 }, { h: 1, pos: 4, best: 0, cur: 8800 }, { h: 2, pos: 5, best: 0, cur: 700 }] },
+  ];
+  const ms = (t) => { const m = /^(\d+):(\d+),(\d+)$/.exec(t); return m ? (Number(m[1]) * 60 + Number(m[2])) * 1000 + Number(m[3].padEnd(3, '0')) : null; };
+  for (const c of casos) {
+    const st = { phase: 'race', horses, gp: { fase: c.fase, tab: c.tab } };
+    const ord = U.gpTabOrder(st); const rk = U.ranks(st);
+    assert.deepEqual(ord.map((h) => h.horse), c.tab.map((x) => x.h), `${c.fase}: la tele en el orden de gp.tab`);
+    let lead = null;
+    ord.forEach((h, i) => {
+      const num = U.gpTabNum(st, h, i); const cell = U.gpTabCell(st, h, i); const card = U.carLap(st, h);
+      if (num === '—') { assert.equal(rk[h.horse], undefined, `${c.fase} ${h.hname}: sin tiempo, sin lugar en el GC`); assert.match(cell, /gpt-env/); assert.doesNotMatch(card, /,\d{3}$/, 'la vuelta en curso, con décimas'); return; }
+      assert.equal(String(rk[h.horse]), num, `${c.fase} ${h.hname}: el mismo lugar en la tele (${num}) y el GC (${rk[h.horse]})`);
+      if (i === 0) { lead = ms(card); assert.equal(cell, card, `${c.fase}: el tiempo del 1.º, igual en la tele y el GC`); } else assert.equal(cell, `+${((ms(card) - lead) / 1000).toFixed(3).replace('.', ',')}`, `${c.fase} ${h.hname}: la diferencia de la tele es la resta de los tiempos del GC`);
+    });
+  }
+});
