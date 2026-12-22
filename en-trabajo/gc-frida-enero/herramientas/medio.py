@@ -13,11 +13,12 @@ P=[('../fuente/aerosmith.png',700,0,'serie/2027-01-02_mercado-kennedy_tributo-a-
    ('../fuente/creedence.png',700,0,'serie/2027-01-16_mercado-kennedy_tributo-a-creedence_historia.jpg','c_creedence_h.png'),
    ('../fuente/cranberries.png',1340,0,'serie/2027-01-23_mercado-kennedy_tributo-a-cranberries_historia.jpg','c_cranberries_h.png'),
    ('../fuente/gipsy-kings.png',1700,0,'serie/2027-01-30_mercado-kennedy_tributo-a-gipsy-kings_historia.jpg','c_gipsy-kings_h.png'),
-   ('salsa_fig.png',2400,0,'serie/vie_2027-01-15_salsa_historia.jpg','v_15_h.png')]
+   ('salsa_fig.png',2400,40,'serie/vie_2027-01-15_salsa_historia.jpg','v_15_h.png')]
 def placa(out,y_a,y_b,ramp,k):
   y=np.arange(out.shape[0],dtype=np.float32)[:,None]
   t=np.clip((y-(y_a-ramp))/ramp,0,1); t=t*t*(3-2*t); t=np.where(y>y_b,np.clip(1-(y-y_b)/40,0,1),t)
   return out*(1-k*t)[...,None]
+CARA={'../fuente/cranberries.png':0.86}
 rng=np.random.default_rng(7); info=[]
 for f,wst,dx,dst,capa in P:
   if TIPO=='p': dst=dst.replace('_historia','_post'); capa=capa.replace('_h.png','_p.png')
@@ -25,12 +26,14 @@ for f,wst,dx,dst,capa in P:
   top=int(np.where((a>128).sum(1)>8)[0][0]); s=(WY-HY)/(wst-top)
   bot_src=int(np.where((a>128).sum(1)>8)[0][-1]); need=WY+(16 if TIPO=='h' else 12)
   if HY+(bot_src-top)*s<need: s=(need-HY)/(bot_src-top)   # foto corta: se agranda lo justo para tocar el título
+  s*=CARA.get(f,1.0)   # misma proporción medida por el tamaño de la cara
+  baja=max(0,int(round(need-(HY+(bot_src-top)*s))))   # si la foto no llega al título, baja entera hasta tocarlo
   r=cv2.resize(im,None,fx=s,fy=s,interpolation=cv2.INTER_AREA if s<1 else cv2.INTER_LANCZOS4)
   rgb=r[...,:3]; al=np.clip(r[...,3]/255,0,1)
   if s>1:  # grano fino para que la ampliación no se vea lisa
     rgb=rgb+rng.normal(0,2.2+1.2*(s-1),rgb.shape[:2])[...,None]
   ys=slice(int(top*s),int(wst*s)); cols=al[ys].sum(0); cx=(cols*np.arange(cols.size)).sum()/cols.sum()
-  X0=int(round(540-cx))+dx; Y0=int(round(HY-top*s))
+  X0=int(round(540-cx))+dx; Y0=int(round(HY-top*s))+baja
   out=FH.copy(); h,w=al.shape
   y0=max(0,Y0); y1=min(HH,Y0+h,BOT); x0=max(0,X0); x1=min(1080,X0+w)
   yy=np.arange(y0,y1,dtype=np.float32)[:,None]; fe=Y0+h-2; fade=np.clip((BOT-yy)/20,0,1)*np.clip((fe-yy)/4,0,1)
@@ -39,4 +42,4 @@ for f,wst,dx,dst,capa in P:
   out=placa(out,*PL)
   o=Image.fromarray(np.clip(out,0,255).astype(np.uint8)[:,:,::-1])
   c=Image.open(capa).resize((1080,HH),Image.LANCZOS); o.paste(c,(0,0),c); o.convert('RGB').save(dst,quality=95)
-  info.append((dst.split('_')[-2] if 'vie' not in dst else 'salsa',round(s,3),X0,X0+w)); print(info[-1])
+  info.append((dst.split('_')[-2] if 'vie' not in dst else 'salsa',round(s,3),X0,X0+w)); print(info[-1],'baja',baja)
