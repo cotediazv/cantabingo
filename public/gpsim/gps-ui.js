@@ -95,17 +95,34 @@
   // Si el tablero se abre en un celular (Cote, 22 dic: en su iPhone el enlace del piloto caía en la pestaña del tablero),
   // avisa y ofrece ir al piloto en vez de mostrar el tablero
   const enCelular = () => Math.min(window.innerWidth, window.innerHeight) < 600 && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+  // El tablero y el GC no suenan nunca (Cote, 22 dic: «En el GC hay ruido, hay sonido. No debería haber sonido.»): el
+  // sonido va solo en el celular del piloto. Mientras se ve el tablero o el GC no existe AudioContext (nadie lo puede
+  // crear: el motor, los chirridos, los golpes, los efectos del tablero) ni la voz; al salir de la vista vuelve todo.
+  const gpsSinAudio = () => {
+    const A = window.AudioContext; const W = window.webkitAudioContext; let habla = null;
+    window.__gpsSinAudio = true;
+    try { window.AudioContext = undefined; window.webkitAudioContext = undefined; } catch (e) { /* sigue */ }
+    try { if (window.speechSynthesis) { habla = window.speechSynthesis.speak; window.speechSynthesis.cancel(); window.speechSynthesis.speak = function () {}; } } catch (e) { /* sigue */ }
+    try { if (window.GPSonido && window.GPSonido.reset) window.GPSonido.reset(); } catch (e) { /* sigue */ }
+    return () => {
+      window.__gpsSinAudio = false;
+      try { window.AudioContext = A; window.webkitAudioContext = W; } catch (e) { /* sigue */ }
+      try { if (habla) window.speechSynthesis.speak = habla; } catch (e) { /* sigue */ }
+    };
+  };
+  window.gpsSinAudio = gpsSinAudio;
   const pantalla = (cls, view) => async () => {
+    const conAudio = gpsSinAudio();
     if (cls === 'full' && enCelular() && !/[?&]tablero=1/.test(location.search)) {
       app.innerHTML = '<div class="panel gps-aviso"><h1>📺 Esto es el tablero</h1><p>El tablero va en una pantalla grande. Para manejar, abre el celular del piloto.</p><a class="btn primary" href="/gps#/gps">🏎️ Ir al piloto</a></div>';
-      return () => {};
+      return () => { conAudio(); };
     }
     const e = await api('GET', '/gps/api/gps');
     document.body.dataset.venue = e.venue || 'kennedy';
     document.body.classList.add(cls, 'gps-pant'); // gps.css: sin el logo chico de la esquina (quedaba sobre el borde de la pista)
     const stop = await views[view]();
     const dStop = gpsDemoBtn(cls === 'obs');
-    return () => { dStop(); if (typeof stop === 'function') stop(); document.body.classList.remove(cls, 'gps-pant', 'cr-on', 'gc-screen'); };
+    return () => { conAudio(); dStop(); if (typeof stop === 'function') stop(); document.body.classList.remove(cls, 'gps-pant', 'cr-on', 'gc-screen'); };
   };
   views['gps-tablero'] = pantalla('full', 'carreraFull');
   views['gps-gc'] = pantalla('obs', 'carreraGC');

@@ -10,7 +10,10 @@
 // Lo que suena:
 //  1) el motor propio, de karting (2 tiempos, agudo y que zumba): sierra + cuadrada a la octava + un poco de ruido, saturado
 //     suave; ~95 Hz en ralentí y ~430 Hz a fondo; sube rápido con el acelerador y baja más lento al soltar;
-//  2) el chirrido de los neumáticos en las curvas fuertes (curva × velocidad × giro), al patinar y al frenar fuerte;
+//  2) el chirrido de los neumáticos (ronda 8, Cote: «que se sienta que las ruedas están forzándose; si estoy frenando muy
+//     cerrado, que suene un poquito el neumático chirriando»): suave, bajo el motor, crece con la fuerza lateral (curva cerrada
+//     al límite del agarre) y con la frenada fuerte, sobre todo juntas (gpsFuerzaRuedas); en recta y en curva suave, nada;
+//     y una vibración leve (GPSonido.vibrar) mientras las ruedas se fuerzan;
 //  3) el golpe al chocar con otro auto o con el muro, más fuerte según el impacto (ver «Contrato de los choques»);
 //  4) el motor del auto de adelante: el mismo motor de karting, más fuerte mientras más cerca va (distancia en la pista, en
 //     metros) y con paneo según el lado en que va.
@@ -31,7 +34,8 @@
     motorVol: 0.12, motorHz: [95, 430], // el motor de karting: ralentí → a fondo
     subida: 0.035, bajada: 0.14, // la respuesta: sube rápido con el acelerador, baja más lento
     adelanteVol: 0.16, adelanteMax: 60, adelanteRef: 10, // el de adelante: a 10 m suena a la mitad; a 60 m o más, nada
-    chirrVol: 0.09, golpeMin: 150,
+    chirrVol: 0.035, golpeMin: 150, // el chirrido, «un poquito»: a lo más 0,035, bajo el motor (0,09 a 0,12)
+    vibraMs: 250, vibraMin: 0.25, // la vibración: un pulso de 10 a 20 ms, no más de uno cada 250 ms, desde un 25 % de fuerza
   };
   let ctx = null; let out = null; let ruido = null; let yo = null; let otro = null; let chirr = null;
   const prev = { v: null, hit: null, t: 0 }; let golpeAt = 0; let golpeF = 0;
@@ -48,6 +52,32 @@
   const volAdelante = (m) => {
     if (m == null || !(m >= 0) || m >= K.adelanteMax) return 0;
     const r = m / K.adelanteRef; return (1 / (1 + r * r)) * cl((K.adelanteMax - m) / 20, 0, 1);
+  };
+
+  // las ruedas forzándose (ronda 8): { lat, freno, f } de 0 a 1. Si la física publica d.fLat y d.fFreno (0..1) se usan tal
+  // cual; si no, se calculan: lat con el empuje de la curva sobre el límite del agarre (S.push / d.lim; sin S.push, con la
+  // curva × la velocidad al cuadrado), más lo que patina (S.sl); freno con el pedal de freno sobre el 50 % y algo de velocidad.
+  // f junta las dos y crece más cuando van juntas (frenar en una curva cerrada).
+  const gpsFuerzaRuedas = (d) => {
+    const S = (d && d.S) || {}; const vmax = (d && d.vmax) || 16; const u = cl(((S.v || 0) * (S.k || 1)) / vmax, 0, 1);
+    let lat = d && d.fLat != null ? cl(Number(d.fLat) || 0, 0, 1) : null; let fr = d && d.fFreno != null ? cl(Number(d.fFreno) || 0, 0, 1) : null;
+    if (lat == null) {
+      const lim = (d && d.lim) || 1.98; // GP_STEER × 0,9 de carrera-ui.js: desde ahí patina
+      const push = typeof S.push === 'number' ? S.push : Math.abs(S.kk || 0) * Math.pow(u / 0.44, 2); // 0,44 = GP_GRIP
+      lat = u > 0.25 ? Math.max(cl((push / lim - 0.6) / 0.5, 0, 1), cl(S.sl || 0, 0, 1)) : 0; // bajo el 60 % del límite, nada
+    }
+    if (fr == null) fr = (S.br || 0) > 0.5 && u > 0.3 ? cl(((S.br || 0) - 0.5) / 0.4, 0, 1) * cl(u / 0.7, 0, 1) : 0;
+    return { lat, freno: fr, f: cl(0.7 * lat + 0.45 * fr + 0.8 * lat * fr, 0, 1) };
+  };
+  // la vibración leve (ronda 8): un pulso corto mientras se fuerzan las ruedas (o pegado al muro / al pasto: d.muro), no más de
+  // uno cada K.vibraMs; nada sin navigator.vibrate (iPhone), quieto, en el semáforo ni sin carrera (d.go falso)
+  let vibraAt = 0;
+  const vibrar = (d, ahoraMs) => {
+    const nav = window.navigator; if (!nav || typeof nav.vibrate !== 'function' || !d || !d.go || !d.S) return 0;
+    if (!((d.S.v || 0) > 0.3)) return 0;
+    const f = Math.max(gpsFuerzaRuedas(d).f, d.muro ? 0.3 : 0); if (f < K.vibraMin) return 0;
+    const tn = ahoraMs != null ? ahoraMs : Date.now(); if (tn - vibraAt < K.vibraMs) return 0;
+    const ms = Math.round(10 + 10 * f); vibraAt = tn; try { nav.vibrate(ms); } catch (e) { return 0; } return ms;
   };
 
   const curva = (k) => { // la saturación suave del escape
@@ -124,7 +154,7 @@
 
   // con el toque de «Toca aquí»: crea (o usa el que ya se creó en ese mismo toque) y reanuda el AudioContext
   const iniciar = (ac) => {
-    if (MUDO) return false;
+    if (MUDO || window.__gpsSinAudio) return false; // el tablero y el GC no suenan (gps-ui.js)
     try {
       if (!ctx) {
         if (ac) ctx = ac; else { const A = window.AudioContext || window.webkitAudioContext; if (!A) return false; ctx = new A(); }
@@ -137,9 +167,9 @@
 
   // cada cuadro de la cabina. d = { S (el estado del piloto), on (hay carrera), go (puede acelerar), vmax, freno, mpu (metros
   // por unidad de pista), vuelta (unidades por vuelta) }. ac: el AudioContext de la página si ya se creó con el toque (si GPSonido cargó después del toque)
-  const est = { motor: 0, hz: 0, adelante: 0, adelanteM: null, pan: 0, chirrido: 0 };
+  const est = { motor: 0, hz: 0, adelante: 0, adelanteM: null, pan: 0, chirrido: 0, fuerza: 0 };
   const cuadro = (d, ac) => {
-    if (MUDO || !d || !d.S) return;
+    if (MUDO || window.__gpsSinAudio || !d || !d.S) return;
     if (!ctx) { if (!ac) return; iniciar(ac); if (!ctx) return; }
     const S = d.S; const vmax = d.vmax || 16; const on = !!d.on;
     const v = (S.v || 0) * (S.k || 1); const u = cl(v / vmax, 0, 1); const th = d.go ? S.th || 0 : 0;
@@ -160,12 +190,9 @@
         fija(otro.lp.frequency, 900 + 4000 * va, 0.1); // de lejos, más apagado
         est.pan = cl(((best.lat || 0) - (S.lat || 0)) * 1.6, -0.85, 0.85); if (otro.pan) fija(otro.pan.pan, est.pan, 0.08);
       }
-      // 3) el chirrido: curva fuerte (curva × velocidad × giro), patinando (S.sl) o frenando fuerte
-      const kk = Math.abs(S.kk || 0); const giro = cl(Math.abs(S.steer || 0) * 1.6, 0, 1);
-      const enCurva = kk > 0.3 && u > 0.5 ? cl((u - 0.5) / 0.35, 0, 1) * cl(kk, 0, 1) * (0.35 + 0.65 * giro) : 0;
-      const frena = (S.br || 0) > 0.55 && u > 0.3 ? cl(((S.br || 0) - 0.55) / 0.35, 0, 1) * cl(u / 0.7, 0, 1) : 0;
-      const ch = on ? Math.max(cl(S.sl || 0, 0, 1), cl((enCurva - 0.3) / 0.7, 0, 1), frena) : 0;
-      est.chirrido = K.chirrVol * ch; fija(chirr.g.gain, est.chirrido, ch > 0 ? 0.04 : 0.09);
+      // 3) el chirrido (ronda 8): las ruedas forzándose (gpsFuerzaRuedas), suave y bajo el motor; en recta o curva suave, 0
+      const fz = gpsFuerzaRuedas(d); const ch = on && fz.f > 0.08 ? Math.pow(fz.f, 1.5) : 0;
+      est.chirrido = K.chirrVol * ch; est.fuerza = fz.f; fija(chirr.g.gain, est.chirrido, ch > 0 ? 0.06 : 0.09);
       fija(chirr.b1.frequency, 2000 + 700 * u, 0.1); fija(chirr.sq.frequency, 1100 + 300 * u, 0.1);
       // 4) el golpe de respaldo: sube el contador de muros, o la velocidad cae más de lo que frena el freno
       const tn = Date.now(); const dt = prev.t ? Math.min(0.25, (tn - prev.t) / 1000) : 0;
@@ -182,7 +209,7 @@
   const ya = (p, v) => { try { const t = ahora(); if (p.cancelScheduledValues) p.cancelScheduledValues(t); p.setValueAtTime(v, t); } catch (e) { /* sigue */ } p.value = v; };
   const reset = () => {
     prev.v = null; prev.hit = null; prev.t = 0; golpeAt = 0; golpeF = 0;
-    est.motor = 0; est.adelante = 0; est.adelanteM = null; est.pan = 0; est.chirrido = 0;
+    est.motor = 0; est.adelante = 0; est.adelanteM = null; est.pan = 0; est.chirrido = 0; est.fuerza = 0; vibraAt = 0;
     golpes.forEach((q) => {
       q.ganancias.forEach((g) => ya(g.gain, 0));
       q.fuentes.forEach((f) => { try { f.stop(); } catch (e) { /* ya paró */ } try { f.disconnect(); } catch (e) { /* sigue */ } });
@@ -199,8 +226,8 @@
   if (window.addEventListener) window.addEventListener('gp-choque', (e) => { const dt = (e && e.detail) || {}; golpe(dt.fuerza != null ? dt.fuerza : dt.dv != null ? Number(dt.dv) / 6 : 0.5); });
 
   window.GPSonido = {
-    iniciar, cuadro, golpe, reset, volAdelante, motorHz, rpmDe, K,
+    iniciar, cuadro, golpe, reset, volAdelante, motorHz, rpmDe, K, gpsFuerzaRuedas, vibrar,
     activo: () => !!ctx && !MUDO,
-    estado: () => ({ ctx: !!ctx, motor: est.motor, hz: est.hz, adelante: est.adelante, adelanteM: est.adelanteM, pan: est.pan, chirrido: est.chirrido, golpeF, golpes: golpes.length, prevV: prev.v }),
+    estado: () => ({ ctx: !!ctx, motor: est.motor, hz: est.hz, adelante: est.adelante, adelanteM: est.adelanteM, pan: est.pan, chirrido: est.chirrido, fuerza: est.fuerza, golpeF, golpes: golpes.length, prevV: prev.v }),
   };
 })();

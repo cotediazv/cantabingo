@@ -167,13 +167,14 @@ test('/gps ronda 7 (2): sin salida en falso: durante el semáforo el acelerador 
   assert.match(ui, /Durante el semáforo el acelerador está <b>trabado<\/b>: al apagarse las luces, el auto arranca\./, 'las instrucciones');
 });
 
-test('/gps ronda 7 (3): la pista 1,4 veces más ancha, con la misma forma; 5 autos caben lado a lado en la curva más cerrada', () => {
+test('/gps ronda 7 (3) y 8 (1): la pista 1,4 × 1,15 veces más ancha, con la misma forma; 5 autos caben lado a lado en la curva más cerrada', () => {
   const p = PLANO.datos; const antes = 34.7;
   assert.ok(p.pista.ancho >= 1.3 * antes, `el asfalto mide ${p.pista.ancho} m (antes ${antes})`);
-  assert.ok(p.pista.ancho <= 1.4 * antes + 0.01, 'entre 30 y 40 % más');
+  // ronda 8 (Cote, 22 dic: «aún un poquito más ancha… Pero un poquito más»): otro 15 % sobre la de ×1,4 (48,58 → 55,867 m)
+  assert.equal(p.pista.ancho, 55.867, '×1,4 × 1,15 = ×1,61');
   assert.equal(p.ovalo.lineaCentral.radio, 72.871, 'la misma línea central (la misma forma)'); assert.equal(p.ovalo.vuelta, 1042);
   assert.equal(F.GP_M.pista, p.pista.ancho, 'la física lee el ancho del plano'); assert.equal(F.GP_M.autoAncho, 7.808, 'el auto no cambia');
-  assert.equal(p.escena.medioAncho, p.pista.ancho / 2, 'la tele 3D'); assert.equal(p.escena.medioAnchoAbordo, p.pista.ancho / 2, 'a bordo (celular)');
+  assert.ok(Math.abs(p.escena.medioAncho - p.pista.ancho / 2) < 0.001, 'la tele 3D'); assert.ok(Math.abs(p.escena.medioAnchoAbordo - p.pista.ancho / 2) < 0.001, 'a bordo (celular)'); // (redondeado a mm)
   // 5 autos lado a lado en la curva (todas tienen el mismo radio: la más cerrada), del borde de adentro hacia afuera, con
   // 0,3 m de aire entre uno y otro: cada auto es un rectángulo recto, así que su esquina de afuera llega más lejos del centro
   const w = p.auto.ancho; const l = p.auto.largo; const rIn = p.ovalo.bordeInterior.radio; const rOut = p.ovalo.bordeExterior.radio;
@@ -181,7 +182,7 @@ test('/gps ronda 7 (3): la pista 1,4 veces más ancha, con la misma forma; 5 aut
   const hoy = cabe(rIn, rOut); assert.ok(hoy.sobra > 2, `caben los 5 con aire (sobran ${hoy.sobra.toFixed(1)} m)`);
   const v = cabe(72.871 - antes / 2, 72.871 + antes / 2); assert.ok(v.sobra < 0, 'con la pista de antes no cabían');
   // el tablero 2D: la misma línea central, más ancha y todo un poco más chico para caber
-  assert.match(ui, /const GP_ANCHO_K = 1\.4;/);
+  assert.match(ui, /const GP_ANCHO_K = 1\.61;/);
   assert.match(ui, /const wpx = \(\(g\.T0 \/ 4\) \* 0\.9 \* 32\) \/ 34;/, 'el auto del 2D no crece con la pista');
 });
 

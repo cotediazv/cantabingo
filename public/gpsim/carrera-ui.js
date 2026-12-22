@@ -85,8 +85,9 @@
 
   // ---------- El hipódromo: medidas y recorrido ----------
   // La pista ocupa los bordes; `mode`: 'full' (tablero, horizontal o de pie), 'gc' (OBS), 'phone' o 'mini' (la mini pista del GC liviano)
-  // /gps (Cote, 22 dic): el ancho del asfalto, 1,4 veces el de antes (34,7 m → 48,58 m); el auto no cambia (7,81 m de ancho)
-  const GP_ANCHO_K = 1.4;
+  // /gps (Cote, 22 dic): el ancho del asfalto, 1,4 veces el de antes (34,7 m → 48,58 m) y en la ronda 8 otro 15 % («aún un
+  // poquito más ancha»): 1,61 veces (55,867 m, el plano de scripts/gp-plano/ensanchar.js); el auto no cambia (7,81 m de ancho)
+  const GP_ANCHO_K = 1.61;
   const geoFor = (W, H, mode) => {
     const portrait = H > W;
     let mx; let my; let T;
@@ -2717,10 +2718,13 @@
   const gpPreLarga = (st, h) => { const g = (st.horses[h.horse] || {}).grid; const G = st.gp || {}; const lp = g && (st.race > 1 || (G.clas && G.clas.order)) ? g.pos : st.race > 1 ? h.lar : 0; // /gps (Code 0, 22 dic): antes de la clasificación, ninguna posición
     const t = G.clas && G.clas.t ? G.clas.t[h.horse] : 0; const nx = G.next === 'practica' ? (window.__gps ? '' : 'Primero, 1 minuto de práctica: prueba el volante') : G.next === 'clas' ? 'Ahora, la clasificación: una vuelta lanzada' : ''; // Grand Prix sin tap: qué sigue y su tiempo de la vuelta lanzada
     return `${lp ? `<div class="pvote-win gp-larg" style="--c:${h.color}">🏁 Largas ${lp}.º${t ? `<small>Tu vuelta: ${gpMs(t)}</small>` : ''}</div>` : ''}${nx ? `<p class="pvote-ask">${esc(nx)}</p>` : ''}<p class="gp-escu">Tu escudería es el ${gpTeam(h)}</p>${gpGuia()}`; };
-  const GP_KMH = 15; const GP_GRIP = 0.44; const GP_STEER = 2.2; const GP_SEG = 0.45; const GP_N = 90;
+  const GP_KMH = 15; const GP_GRIP = 0.74; const GP_STEER = 2.2; const GP_SEG = 0.45; const GP_N = 90;
   // (GP_GRIP y GP_STEER; 20 dic, consejo del Grand Prix: con 0,72 la curva se tomaba a fondo; con 0,44, doblando a fondo
   // aguanta un 65 % de la velocidad completa y sin perder el agarre un 62 %: al 70 % hay que soltar un poco en la curva y
   // con la batería, mucho)
+  // /gps ronda 8 (Cote, 22 dic: «En las curvas el auto debería tener un poquito más de agarre. Como tiene peralte, uno no
+  // debería frenar para las curvas»): GP_GRIP 0,74 (antes 0,44): a la máxima el empuje de la curva es 1,83 < 0,9 × GP_STEER,
+  // así que a fondo y doblando por dentro no patina ni se sale; muy abierto, pegado al muro, sigue en el 52 %; con turbo, patina un poco
   // GP FISICA: la misma cuenta del servidor (gp-fisica.js, gpStep); test/api/carrera-gpfisica.test.js revisa que den lo mismo
   const gpStepL = (v, th, br, off, ms, c, m, sl) => {
     let d = 0; let left = Math.max(0, ms); const vm = c.gpVmax; const k = m == null ? 1 : m;
@@ -3096,8 +3100,8 @@
     // (el «⚡ ¡TURBO!» va como aviso en la franja de arriba, no sobre la calzada: gpAviso; consejo, 21 dic)
     // (al de adelante y al de atrás, y «¡Pasaste!»: una sola vez, con nombre y color, en gpBattle; consejo, 21 dic)
     // (el rebufo va escrito arriba a la izquierda, sin líneas de viento sobre las tribunas ni el pasto: gpBattle; consejo, 21 dic)
-    // el muro o el pasto cerca: destello rojo en el borde de ese lado
-    if (now - (S.warn || 0) < 150 && Math.floor(now / 120) % 2) { x.fillStyle = 'rgba(255,40,20,.45)'; if (S.lat > 0) x.fillRect(W * 0.94, 0, W * 0.06, H); else x.fillRect(0, 0, W * 0.06, H); }
+    // el muro o el pasto cerca: destello rojo en el borde de ese lado (/gps ronda 8, Cote: «Que no aparezcan esas barras rojas a los costados cuando estás derrapando»: en /gps no se dibujan; las ruedas forzándose se oyen y vibran, gp-sonido.js)
+    if (!window.__gps && now - (S.warn || 0) < 150 && Math.floor(now / 120) % 2) { x.fillStyle = 'rgba(255,40,20,.45)'; if (S.lat > 0) x.fillRect(W * 0.94, 0, W * 0.06, H); else x.fillRect(0, 0, W * 0.06, H); }
     gpVolOff(x, W, H, u);
     x.restore();
   };
@@ -3669,7 +3673,8 @@
         if (S.lat < -1.3) S.lat = -1.3;
         { const off0 = S.off; S.off = S.lat < -1.1 ? 1 : 0; if (S.off && !off0) gpAviso(bt, 'Fuera de la pista', 'mal'); } // el centro del óvalo (fuera de la pista, por adentro)
         const warn = S.lat > LM - 0.12 || S.lat < -0.95 || S.sl > 0; S.warn = warn ? now : S.warn || 0;
-        rrrr(warn); if (warn && navigator.vibrate && now - (S.vibAt || 0) > 120) { S.vibAt = now; navigator.vibrate(15); }
+        rrrr(warn); if (!window.__gps && warn && navigator.vibrate && now - (S.vibAt || 0) > 120) { S.vibAt = now; navigator.vibrate(15); }
+        if (window.__gps && window.GPSonido && window.GPSonido.vibrar) window.GPSonido.vibrar({ S, go, vmax: c.gpVmax, lim: GP_STEER * 0.9, muro: S.lat > LM - 0.12 || S.lat < -0.95 }); // /gps ronda 8: vibración leve, un pulso cada 250 ms como mucho
         if (now - S.sentAt >= 100) send();
       } else {
         rrrr(false); const h9 = window.__gps && S.fin ? ((pst && pst.horses) || []).find((h) => h.horse === myH()) : null;
@@ -3678,7 +3683,7 @@
         } else if (run && (run.fin || S.fin) && S.v > 0) { S.v = Math.max(0, S.v - 8 * dt); if (S.fin) S.d += S.v * dt * 0.5; } // después de la meta frena de a poco
       }
       gpRace(S, now, M, V); draw(now, c, M, V, go);
-      if (window.__gps && window.GPSonido) window.GPSonido.cuadro({ S, on: !!run, go, vmax: c.gpVmax, freno: c.gpFreno, mpu: GP_PISTA_M / (M / V), vuelta: M / V }, gpAC); // /gps ronda 7: el sonido (gp-sonido.js)
+      if (window.__gps && window.GPSonido) window.GPSonido.cuadro({ S, on: !!run, go, vmax: c.gpVmax, freno: c.gpFreno, mpu: GP_PISTA_M / (M / V), vuelta: M / V, lim: GP_STEER * 0.9 }, gpAC); // /gps ronda 7: el sonido (gp-sonido.js)
     };
     const draw = (now, c, M, V, go) => {
       const el = (Date.now() - S.oAt) / 1000; const mine = myH(); const hs = (pst && pst.horses) || [];

@@ -171,3 +171,64 @@ test('/gps sonido: reset() deja el motor en ralentí, corta chirridos y golpes y
   assert.equal(reg.creados, 1);
   assert.match(fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'gpsim', 'gps-ui.js'), 'utf8'), /window\.GPSonido\.reset\(\)/, 'gps-ui.js lo llama al volver a jugar');
 });
+
+// ronda 8 (Cote, 22 dic: «Que no aparezcan esas barras rojas a los costados cuando estás derrapando»; «que se sienta que las
+// ruedas están forzándose; si estoy frenando muy cerrado, que suene un poquito el neumático chirriando»)
+test('/gps ronda 8: el chirrido sube con la fuerza lateral y la frenada, 0 en recta y curva suave, bajo el motor y se calla con reset', () => {
+  const { G } = cargar(); G.iniciar();
+  const ch = (S, o) => { G.cuadro(D(S, o), null); return G.estado().chirrido; };
+  assert.equal(ch(S0({ v: 16, kk: 0 })), 0, 'recta a fondo: nada');
+  assert.equal(ch(S0({ v: 16, kk: 0.15 })), 0, 'curva suave: nada');
+  assert.equal(ch(S0({ v: 10, kk: 1, push: 0.8 }), { lim: 1.98 }), 0, 'curva cerrada lejos del límite: nada');
+  const l1 = ch(S0({ v: 14, kk: 1, push: 1.5 }), { lim: 1.98 }); const l2 = ch(S0({ v: 15, kk: 1, push: 1.9 }), { lim: 1.98 });
+  assert.ok(l1 > 0 && l2 > l1, `sube con la fuerza lateral (${l1} < ${l2})`);
+  const f1 = ch(S0({ v: 14, br: 0.7, th: 0 })); const f2 = ch(S0({ v: 14, br: 1, th: 0 }));
+  assert.ok(f1 > 0 && f2 > f1, `sube con la frenada (${f1} < ${f2})`);
+  const juntas = ch(S0({ v: 14, kk: 1, push: 1.5, br: 1, th: 0 }), { lim: 1.98 });
+  assert.ok(juntas > l1 + f2 * 0.5 && juntas > f2, `juntas, más (${juntas})`);
+  // a lo más, bajo el motor
+  const max = ch(S0({ v: 16, kk: 1, push: 5, sl: 1, br: 1, th: 0 }), { lim: 1.98 }); const st = G.estado();
+  assert.ok(max <= 0.035 + 1e-9 && max < st.motor * 0.5, `«un poquito»: ${max} bajo el motor ${st.motor}`);
+  // la física puede mandar fLat y fFreno directo
+  assert.equal(G.gpsFuerzaRuedas({ S: S0(), fLat: 0, fFreno: 0 }).f, 0);
+  assert.ok(G.gpsFuerzaRuedas({ S: S0(), fLat: 1, fFreno: 1 }).f === 1);
+  G.reset(); assert.equal(G.estado().chirrido, 0, 'reset lo calla');
+});
+
+test('/gps ronda 8: vibración leve con tope de frecuencia; nada quieto, en el semáforo ni sin vibrate', () => {
+  const { G, window } = cargar(); const pulsos = [];
+  const forz = D(S0({ v: 15, kk: 1, push: 1.9, br: 1, th: 0 }), { lim: 1.98 });
+  assert.equal(G.vibrar(forz, 1000), 0, 'sin navigator.vibrate (iPhone): nada, sin error');
+  window.navigator = { vibrate: (ms) => { pulsos.push(ms); return true; } };
+  for (let t = 0; t <= 2000; t += 16) G.vibrar(forz, 10000 + t);
+  assert.ok(pulsos.length >= 7 && pulsos.length <= 9, `un pulso cada 250 ms como mucho (${pulsos.length} en 2 s)`);
+  assert.ok(pulsos.every((ms) => ms >= 10 && ms <= 20), `pulsos cortos: ${pulsos}`);
+  pulsos.length = 0;
+  for (let t = 0; t <= 2000; t += 16) {
+    G.vibrar(D(S0({ v: 0, kk: 1, push: 3, br: 1 }), { lim: 1.98 }), 20000 + t); // quieto
+    G.vibrar(Object.assign({}, forz, { go: false }), 30000 + t); // semáforo
+    G.vibrar(D(S0({ v: 16, kk: 0 })), 40000 + t); // recta a fondo
+  }
+  assert.equal(pulsos.length, 0, 'quieto, en el semáforo o en recta: ninguno');
+});
+
+test('/gps ronda 8: sin las barras rojas de los costados en ningún estado de derrape', () => {
+  // el destello de los costados (S.warn, que incluye S.sl > 0) no se dibuja en /gps
+  const linea = UI.split('\n').find((l) => l.includes("'rgba(255,40,20,.45)'"));
+  assert.ok(linea && /if \(!window\.__gps && now - \(S\.warn/.test(linea), 'el destello solo fuera de /gps');
+  // dibujando gpExtras con un lienzo simulado, derrapando a cada lado: ningún rectángulo rojo en los bordes
+  const m = UI.indexOf("'rgba(255,40,20,.45)'"); assert.ok(m > 0);
+  const cuerpo = linea.trim();
+  const rects = [];
+  const x = { fillRect: (a, b, w) => rects.push([a, w]), set fillStyle(v) { this._f = v; }, get fillStyle() { return this._f; } };
+  for (const lat of [-0.8, 0.8]) for (const sl of [0.2, 1]) {
+    const S = { warn: 1000, lat, sl }; // recién avisado
+    vm.runInNewContext(cuerpo, { window: { __gps: true }, S, now: 1120, x, W: 844, H: 390, Math });
+  }
+  assert.equal(rects.length, 0, 'en /gps nunca se dibujan');
+  vm.runInNewContext(cuerpo, { window: {}, S: { warn: 1000, lat: 0.8, sl: 1 }, now: 1120, x, W: 844, H: 390, Math });
+  assert.equal(rects.length, 1, '(la prueba sí detecta la barra fuera de /gps)');
+  // y la vibración de /gps es la de gp-sonido.js (con tope), no la de cada 120 ms
+  assert.ok(/if \(!window\.__gps && warn && navigator\.vibrate/.test(UI));
+  assert.ok(/GPSonido\.vibrar\(\{ S, go,/.test(UI));
+});

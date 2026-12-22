@@ -160,7 +160,7 @@ test('/gps ronda 6 (videojuegos 1): quien no dobla pierde con el bot más lento;
   const r = carreraPiloto(quieto);
   assert.ok(!(r.a < r.b) && !(r.a < r.c), `en carrera, sin doblar, último: ${JSON.stringify(r)}`);
   // la velocidad de curva de los bots: la calibrada (no el 62 % de antes)
-  assert.equal(SIM.GP_BOT_CURVA, 0.74); // (0,76 hasta la ronda 7: con la pista ×1,4, 0,74)
+  assert.equal(SIM.GP_BOT_CURVA, 1); // (0,76 hasta la ronda 7; 0,74 con la pista ×1,4; ronda 8, con más agarre en curva: 1)
   assert.match(lee('gps/simulador.js'), /const vc = vmax \* GP_BOT_CURVA \* G\.q;/);
 });
 
