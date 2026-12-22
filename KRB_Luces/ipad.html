@@ -2400,16 +2400,16 @@ const JUEGOS = [
      vuelta, meta y podio»). Colores de Cote para Kennedy (19 dic): sin verde, sin blanco de fondo, todo al máximo. */
   { juego:'Grand Prix', momentos:[
     // Semaforo (largada de F1, FIA: 5 rojas de a una cada 1 s y se apagan todas juntas = largada). La pared solo tiene 2 alturas,
-    // asi que las 5 luces son 5 escalones de brillo con corte seco, en ley cuadratica para que cada uno se note (4-16-36-64-100 %).
+    // asi que las 5 luces son 5 escalones de brillo con corte seco, en ley cuadratica para que cada uno se note (9-25-49-81-100 %; el primero en 9 % para que se vea en camara).
     // Mini apagadas para que la sala parta oscura (el frente y las cabezas 1 y 2 siguen en blanco por la regla de Cote: la cara).
-    // El /api/set inicial ya deja la pared en el primer escalon (4 %), sin destello rojo. La Sala lo manda 5 s antes de la largada; a los 5,5 s queda fijo en rojo pleno (sin repetir) hasta «gp_largada».
+    // El /api/set inicial ya deja la pared en el primer escalon (9 %), sin destello rojo. La Sala lo manda 5 s antes de la largada; a los 5,5 s queda fijo en rojo pleno (sin repetir) hasta «gp_largada».
     { id:'gp_semaforo', nombre:'Semáforo de largada', detalle:'5 escalones de rojo, 1 por segundo, con la sala oscura; queda fijo en rojo hasta la largada',
-      g:() => ({...pared('rojo', 4), ...cab('escenario', 50), mini:{color:'rojo', intensidad:0, posicion:'escenario'}}), semaforo:[4, 16, 36, 64, 100, 100, 100, 100], luego:[5.5, 'gp_semaforo_fijo'] },
+      g:() => ({...pared('rojo', 9), ...cab('escenario', 50), mini:{color:'rojo', intensidad:0, posicion:'escenario'}}), semaforo:[9, 25, 49, 81, 100, 100, 100, 100], luego:[5.5, 'gp_semaforo_fijo'] },
     { id:'gp_semaforo_fijo', nombre:'Semáforo en rojo (fijo)', detalle:'Rojo pleno, quieto, esperando la largada',
       g:() => ({...pared('rojo', 100), ...cab('escenario', 50), mini:{color:'rojo', intensidad:0, posicion:'escenario'}}) },
-    // ¡Largan!: como en F1, se apaga todo de golpe (0,3 s) y estalla: azul pleno con mini blancas barriendo rapido 1,2 s; despues la carrera
+    // ¡Largan!: como en F1, se apaga todo de golpe (0,3 s; las mini ya se mueven a oscuras para no verlas viajar) y estalla: azul pleno con mini blancas barriendo rapido 1,2 s; despues la carrera
     { id:'gp_largada', nombre:'¡Largan! (apagón)', detalle:'0,3 s de pared y mini apagadas, luego el estallido',
-      g:() => ({...pared('azul', 0), ...cab('escenario', 50), mini:{color:'blanco', intensidad:0, posicion:'escenario'}}), luego:[0.3, 'gp_largada_golpe'] },
+      g:() => ({...pared('azul', 0), ...cab('escenario', 50), mini:{color:'blanco', intensidad:0, posicion:'escenario', mover:2.5}}), luego:[0.3, 'gp_largada_golpe'] },
     { id:'gp_largada_golpe', nombre:'¡Largan! (estallido)', detalle:'Azul pleno, mini blancas a pleno barriendo rápido; 1,2 s y pasa a la carrera',
       g:() => ({...pared('azul', 100), ...cab('escenario', 50), mini:{color:'blanco', intensidad:100, posicion:'escenario', mover:2.5}}), luego:[1.2, 'gp_carrera'] },
     { id:'gp_carrera', nombre:'En carrera', detalle:'Pared azul intenso, mini rojas en movimiento', g:() => ({...BASE(), mini:{color:'rojo', intensidad:100, posicion:'escenario', mover:true}}) },
