@@ -277,9 +277,107 @@ namespace KRB {
     }
   }
 
+  // ---------- Dias cerrados segun Programacion (Code 0 por Cote, 22 dic: «las luces de Kennedy para enero: viernes y sabado»)
+  // Programacion (la plataforma de Code 3) marca cada dia si un local esta cerrado (enero: Kennedy cerrado los jueves; tambien
+  // 24, 25 y 31 de diciembre y 1 de enero). Se lee de la Sala (/api/prog/tv/datos, publica, solo lectura, 4 semanas desde este
+  // lunes) cada 30 minutos y se guarda en prog-cerrados.txt para que valga aunque no haya internet al partir. En un dia cerrado
+  // no hay noche: OBS no PARTE solo (una transmision que ya esta al aire no se corta), no llega el aviso de cable al celular y
+  // no hay Standby de las 19:00. Las actualizaciones siguen bloqueadas en el horario de siempre (por si es un error de Programacion).
+  // Fuera de esas 4 semanas o si nunca se pudo leer: los cerrados fijos de Programacion (24-12, 25-12, 31-12, 1-1), como la Sala.
+  public static class Prog {
+    static readonly object PL = new object();
+    static HashSet<string> cerr = new HashSet<string>(); static string desde = "", hasta = ""; static bool ok = false;
+    public static string Estado = "todav\u00eda no se ha le\u00eddo Programaci\u00f3n";
+    static string error = "", notaNoche = "";
+    static readonly string[] DIAS = { "domingo", "lunes", "martes", "mi\u00e9rcoles", "jueves", "viernes", "s\u00e1bado" };
+    static readonly string[] MESES = { "ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic" };
+    public static string Fecha(DateTime d) { return DIAS[(int)d.DayOfWeek] + " " + d.Day + " " + MESES[d.Month - 1]; }
+    public static string Local() { return Web.Sala == "frida" ? "Frida Kahlo" : Web.Sala == "tobalaba" ? "Tobalaba" : "Mercado Kennedy"; }
+    static DateTime Dia(string f) { return DateTime.ParseExact(f, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
+    public static DateTime NocheDe(DateTime t) { return t.AddHours(-6).Date; }
+    public static bool CerradoHoy() { return Cerrado(NocheDe(DateTime.Now)); }
+    static string Archivo { get { return Path.Combine(Web.Root ?? ".", "prog-cerrados.txt"); } }
+    static string Cod() { return Web.Sala == "frida" ? "FRIDA" : Web.Sala == "tobalaba" ? "TOB" : "MK"; }
+    // dia de la noche (lo de despues de medianoche es de la noche anterior)
+    public static bool Cerrado(DateTime noche) {
+      string f = noche.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+      lock (PL) { if (ok && string.CompareOrdinal(f, desde) >= 0 && string.CompareOrdinal(f, hasta) <= 0) return cerr.Contains(f); }
+      int d = noche.Day, m = noche.Month;
+      return (m == 12 && (d == 24 || d == 25 || d == 31)) || (m == 1 && d == 1);
+    }
+    // texto guardado: "desde|hasta" y despues una fecha cerrada por linea
+    static void Aplicar(string txt, bool anotar) {
+      string[] ls = txt.Replace("\r", "").Split('\n');
+      if (ls.Length < 1 || ls[0].IndexOf('|') != 10) return;
+      HashSet<string> c = new HashSet<string>();
+      for (int i = 1; i < ls.Length; i++) if (ls[i].Trim().Length == 10) c.Add(ls[i].Trim());
+      bool cambio;
+      lock (PL) { cambio = !ok || !c.SetEquals(cerr); desde = ls[0].Substring(0, 10); hasta = ls[0].Substring(11, 10); cerr = c; ok = true; }
+      List<string> l = new List<string>(c); l.Sort();
+      List<string> bon = new List<string>(); foreach (string f in l) bon.Add(Fecha(Dia(f)));
+      Estado = Local() + " cerrado seg\u00fan Programaci\u00f3n (del " + Fecha(Dia(desde)) + " al " + Fecha(Dia(hasta)) + "): " + (bon.Count == 0 ? "ning\u00fan d\u00eda" : string.Join(", ", bon.ToArray()));
+      if (anotar && cambio) Bitacora.Anotar("D\u00edas cerrados: " + Estado);
+    }
+    public static string Convertir(string json) {
+      var dias = System.Text.RegularExpressions.Regex.Split(json, "\"fecha\"\\s*:\\s*\"");
+      List<string> fs = new List<string>(); List<string> cs = new List<string>();
+      string cod = Cod();
+      for (int i = 1; i < dias.Length; i++) {
+        string ch = dias[i]; if (ch.Length < 10) continue;
+        string f = ch.Substring(0, 10);
+        if (!System.Text.RegularExpressions.Regex.IsMatch(f, "^\\d{4}-\\d{2}-\\d{2}$")) continue;
+        fs.Add(f);
+        int li = ch.IndexOf("\"locales\"");
+        string cab = li >= 0 ? ch.Substring(0, li) : ch;
+        bool todo = System.Text.RegularExpressions.Regex.IsMatch(cab, "\"cerrado\"\\s*:\\s*true");
+        bool local = false;
+        if (li >= 0) foreach (System.Text.RegularExpressions.Match mm in System.Text.RegularExpressions.Regex.Matches(ch.Substring(li), "\\{[^{}]*\"local\"\\s*:\\s*\"" + cod + "\"[^{}]*\\}"))
+          if (System.Text.RegularExpressions.Regex.IsMatch(mm.Value, "\"cerrado\"\\s*:\\s*true")) local = true;
+        if (todo || local) cs.Add(f);
+      }
+      if (fs.Count < 7) return null;                    // respuesta rara: no se cambia nada
+      fs.Sort();
+      return fs[0] + "|" + fs[fs.Count - 1] + "\n" + string.Join("\n", cs.ToArray());
+    }
+    public static void Leer() {
+      ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;   // TLS 1.2
+      HttpWebRequest r = (HttpWebRequest)WebRequest.Create(Web.SalaUrl.TrimEnd('/') + "/api/prog/tv/datos");
+      r.Timeout = 15000; r.ReadWriteTimeout = 15000;
+      string json;
+      using (WebResponse w = r.GetResponse()) using (StreamReader rd = new StreamReader(w.GetResponseStream(), Encoding.UTF8)) json = rd.ReadToEnd();
+      string t = Convertir(json);
+      if (t == null) return;
+      try { File.WriteAllText(Archivo, t, new UTF8Encoding(false)); } catch {}
+      Aplicar(t, true);
+    }
+    public static void Iniciar() {
+      try { if (File.Exists(Archivo)) Aplicar(File.ReadAllText(Archivo), false); } catch {}
+      new Thread(() => {
+        Thread.Sleep(15000); DateTime ult = DateTime.MinValue;
+        while (true) {
+          if ((DateTime.UtcNow - ult).TotalMinutes >= 30) {
+            ult = DateTime.UtcNow;
+            try { Leer(); if (error != "") { error = ""; Bitacora.Anotar("Programaci\u00f3n: se volvi\u00f3 a leer bien"); } }
+            catch (Exception e) { string m = e.InnerException != null ? e.InnerException.Message : e.Message;
+              if (error != m) { error = m; Bitacora.Anotar("Programaci\u00f3n: no se pudo leer (" + m + "); se usan los d\u00edas guardados"); } }
+          }
+          NotaNoche();
+          Thread.Sleep(300000);
+        }
+      }) { IsBackground = true }.Start();
+    }
+    // Una linea por noche cerrada, para que se sepa por que OBS no salio (consejo, 22 dic)
+    static void NotaNoche() {
+      DateTime t = DateTime.Now, d = NocheDe(t); double m = (t - d).TotalMinutes; string n = d.ToString("yyyy-MM-dd");
+      if (m < 18 * 60 || m >= 24 * 60 + 30 || notaNoche == n || !Cerrado(d)) return;
+      notaNoche = n;
+      Bitacora.Anotar("Hoy " + Fecha(d) + " " + Local() + " est\u00e1 cerrado seg\u00fan Programaci\u00f3n: OBS no parte solo, no llega el aviso del cable ni se pone el Standby de las 19:00");
+    }
+  }
+
   // ---------- Aviso al celular (Cote, 25 nov): si se desconecta el cable DMX en horario de funcionamiento ----------
   // Llega como notificacion de la app ntfy (gratis, sin cuenta). El tema (como una clave) se crea al azar en el Dell
-  // y queda en aviso-celular.txt, nunca en el repositorio. Horario: jueves, viernes y sabado de 18:30 a 00:30.
+  // y queda en aviso-celular.txt, nunca en el repositorio. Horario: jueves, viernes y sabado de 18:30 a 00:30, salvo los dias cerrados en Programacion (clase Prog).
   public static class Aviso {
     public static string Tema = "";
     public static int[] Dias = new int[] { 4, 5, 6 };          // dia en que empieza la noche: 4 jueves, 5 viernes, 6 sabado
@@ -287,10 +385,15 @@ namespace KRB {
     public static bool EnHorario(DateTime t) {
       DateTime d = t.AddHours(-6).Date;                        // lo de despues de medianoche es de la noche anterior
       double m = (t - d).TotalMinutes;
+      return Array.IndexOf(Dias, (int)d.DayOfWeek) >= 0 && m >= Desde && m < Hasta && !Prog.Cerrado(d);   // dia cerrado: no hay aviso
+    }
+    static bool HorarioFijo(DateTime t) {                       // el de siempre, sin mirar Programacion
+      DateTime d = t.AddHours(-6).Date; double m = (t - d).TotalMinutes;
       return Array.IndexOf(Dias, (int)d.DayOfWeek) >= 0 && m >= Desde && m < Hasta;
     }
     // Horario de actividades con margen (media hora antes, una hora despues): ahi el Dell no busca actualizaciones ni se reinicia
-    public static bool EnActividad(DateTime t) { return EnHorario(t.AddMinutes(30)) || EnHorario(t.AddMinutes(-60)); }
+    // (no mira Programacion: si un dia se marco cerrado por error y hay show, igual no se actualiza ni se reinicia)
+    public static bool EnActividad(DateTime t) { return HorarioFijo(t.AddMinutes(30)) || HorarioFijo(t.AddMinutes(-60)); }
     public static void Mandar(string texto, bool urgente) {
       if (Tema == "") return;
       string tema = Tema;
@@ -322,15 +425,20 @@ namespace KRB {
   public static class Obs {
     public static string Clave = "", Archivo = "", Estado = "sin configurar";
     public static bool Transmitiendo = false;
-    public const string Horario = "jueves, viernes y sabado de 20:00 a 00:30";
+    public const string Horario = "jueves, viernes y sabado de 20:00 a 00:30, salvo dias cerrados en Programacion";
     static int previo = -1;             // -1: no se sabe; 0: fuera del horario; 1: dentro
     static bool caido = true;           // la ultima vez OBS no respondio
     static bool transmitiaAlCaer = false;
     static readonly object OL = new object();
     public static bool EnHorario(DateTime t) {
       DateTime d = t.AddHours(-6).Date; double m = (t - d).TotalMinutes; int dw = (int)d.DayOfWeek;
+      return HorarioFijo(t) && !Prog.Cerrado(d);   // dia cerrado en Programacion: no parte sola
+    }
+    public static bool HorarioFijo(DateTime t) {
+      DateTime d = t.AddHours(-6).Date; double m = (t - d).TotalMinutes; int dw = (int)d.DayOfWeek;
       return (dw == 4 || dw == 5 || dw == 6) && m >= 20 * 60 && m < 24 * 60 + 30;
     }
+    static int previoFijo = -1;
     static string B64Sha(string x) { using (System.Security.Cryptography.SHA256 h = System.Security.Cryptography.SHA256.Create()) return Convert.ToBase64String(h.ComputeHash(Encoding.UTF8.GetBytes(x))); }
     static string Recibir(System.Net.WebSockets.ClientWebSocket ws) {
       byte[] buf = new byte[65536]; StringBuilder sb = new StringBuilder();
@@ -381,7 +489,10 @@ namespace KRB {
           string r = Pedir("GetStreamStatus");
           Transmitiendo = System.Text.RegularExpressions.Regex.IsMatch(r, "\"outputActive\"\\s*:\\s*true");
           if (debe && previo != 1) { porPartir = true; porParar = false; intentos = 0; }          // entro al horario (o el programa partio dentro)
-          if (!debe && previo == 1) { porParar = true; porPartir = false; intentos = 0; }        // termino el horario
+          // para solo cuando termina el horario de siempre: si Programacion marca el dia cerrado con la transmision al aire, no se corta
+          bool fijo = HorarioFijo(Reloj ?? DateTime.Now);
+          if (!fijo && previoFijo == 1) { porParar = true; porPartir = false; intentos = 0; }    // termino el horario
+          previoFijo = fijo ? 1 : 0;
           // «si se cierra OBS y se vuelve a abrir, que se ponga a transmitir de nuevo»
           if (caido && !Transmitiendo && (debe || transmitiaAlCaer)) { porPartir = true; intentos = 0; Bitacora.Anotar("OBS: se volvio a abrir; se retoma la transmision"); }
           if (porPartir) {
@@ -456,7 +567,7 @@ namespace KRB {
       if (standbyNoche == null) { try { standbyNoche = File.Exists(marca) ? File.ReadAllText(marca).Trim() : ""; } catch { standbyNoche = ""; } }
       if ((dw == 4 || dw == 5 || dw == 6) && m >= 19 * 60 && m < 24 * 60 + 30 && standbyNoche != noche) {
         standbyNoche = noche; try { File.WriteAllText(marca, noche); } catch {}
-        string porque = Web.StandbyNoVa();
+        string porque = Prog.Cerrado(d) ? "hoy " + Prog.Local() + " est\u00e1 cerrado seg\u00fan Programaci\u00f3n" : Web.StandbyNoVa();
         if (porque != "") Bitacora.Anotar("Luces: el Standby automatico de las 19:00 no se puso (" + porque + ")");
         else if (Web.MomentoProgramado("standby_inicio")) Bitacora.Anotar("Luces: Standby automatico de las 19:00");
       }
@@ -1031,6 +1142,7 @@ namespace KRB {
       });
       t.IsBackground = true; t.Start();
       VigilarDesfase();
+      Prog.Iniciar();                                   // dias cerrados segun Programacion
     }
 
     static void Atender(object o) {
@@ -1283,7 +1395,7 @@ namespace KRB {
         string c = Arg(query, "clave"); if (c != null) Obs.GuardarClave(c);
         if (c != null || Arg(query, "probar") != null) Obs.Revisar();
         Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes("{\"clave\":" + (Obs.Clave != "" ? "true" : "false") + ",\"estado\":\"" + Esc(Obs.Estado) +
-          "\",\"transmitiendo\":" + (Obs.Transmitiendo ? "true" : "false") + ",\"enHorario\":" + (Obs.EnHorario(DateTime.Now) ? "true" : "false") + ",\"horario\":\"" + Obs.Horario + "\"}"));
+          "\",\"transmitiendo\":" + (Obs.Transmitiendo ? "true" : "false") + ",\"enHorario\":" + (Obs.EnHorario(DateTime.Now) ? "true" : "false") + ",\"horario\":\"" + Obs.Horario + "\",\"cerradoHoy\":" + (Prog.CerradoHoy() ? "true" : "false") + ",\"prog\":\"" + Esc(Prog.Estado) + "\"}"));
         return; }
       if (ruta == "/api/aviso-prueba") { Aviso.Mandar("Aviso de prueba de las luces KRB. Si te lleg\u00f3, qued\u00f3 listo.", false);
         Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes("{\"ok\":" + (Aviso.Tema != "" ? "true" : "false") + "}")); return; }
