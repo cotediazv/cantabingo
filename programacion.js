@@ -97,6 +97,12 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
     };
     P.unaVez.horariosEnero27 = true;
   }
+  // Una vez (Code 0, 22 dic: «Tributo, show es lo mismo… Déjalo como "21:00 Tributo"»): enero ya se había cargado en el sitio
+  if (!P.unaVez.tributoEnero27) {
+    const mk = (P.horariosCartelera['2027-01'] || {}).MK;
+    if (mk) P.horariosCartelera['2027-01'].MK = mk.replace('21:00 Show (Tributo)', '21:00 Tributo');
+    P.unaVez.tributoEnero27 = true;
+  }
   if (!P.unaVez.juevesMkEnero27) {
     for (const f of ['2027-01-07', '2027-01-14', '2027-01-21', '2027-01-28']) { P.dias[f] ||= {}; P.dias[f].MK = { abierto: false }; (P.cierresFijos ||= []).push(`${f}|MK`); }
     P.unaVez.juevesMkEnero27 = true;

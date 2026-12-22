@@ -139,3 +139,13 @@ test('horarios de la cartelera: días abreviados, varios días en una línea y �
   const d = JSON.parse(fs.readFileSync(file, 'utf8')).dias['2027-01-08'].MK.show;
   assert.equal(d.persona, 'Matias Soto'); // a quién se paga, sin cambios
 });
+
+test('enero ya cargado con «Show (Tributo)» pasa a «21:00 Tributo» (Code 0, 22 dic)', async () => {
+  const fs = require('fs'); const os = require('os'); const path = require('path');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'krb-prog-')), 'programacion.json');
+  fs.writeFileSync(file, JSON.stringify({ unaVez: { horariosEnero27: true }, horariosCartelera: { '2027-01': { MK: 'Horarios:\n- Sábado: 19:00 Música / 20:30 Previa / 21:00 Show (Tributo) / 22:00 Karaoke' } } }));
+  const srv = await startServer({ env: { PROG_FILE: file, KRB_FECHA: '2027-01-05T15:00:00-03:00' } });
+  srvs.push(srv);
+  const mk = (await (await fetch(`${srv.url}/api/prog/cartelera?m=2027-01`)).json()).locales.find((l) => l.local === 'MK').horarios;
+  assert.equal(mk, 'Horarios:\n- Sábado: 19:00 Música / 20:30 Previa / 21:00 Tributo / 22:00 Karaoke');
+});
