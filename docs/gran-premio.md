@@ -2,6 +2,19 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Grand Prix: los cinco autos de la matriz aprobada, hechos en 3D (22 dic, Cote: «quiero ver el avance que se va logrando con el auto rojo que ya está listo»)
+
+Lo vigente; reemplaza el modelo procedural de `GPAuto3D.crear` (queda solo de respaldo si un GLB no carga) y «el conejo siempre rojo»: cada auto lleva su conejo del color del equipo, como la matriz.
+- **Los modelos**: la matriz de Code 0 (rama `code0/gp-matriz`, `docs/entregas/gp-matriz/auto-N-color.glb`, ~290 mil triángulos y texturas de 4096; no se suben a `public/`) pasa a versión liviana en `public/img/gp/auto-<color>.glb` con `scripts/gp-autos/glb.js`: 38 a 70 mil triángulos (meshoptimizer, sin romper las costuras de la textura), textura de color de 1024 y de metal/rugosidad de 512 en webp, cuantizada (KHR_mesh_quantization: sin decodificador) y normalizada (mirando hacia +Z, 1 de largo, centrada, la goma en y = 0). Al verde se le quita la pieza rara bajo la cola (un enganche con dos rueditas).
+- **La cara y el logo** (los GLB traen el visor negro sin ojos y el logo borroso): `scripts/gp-autos/medir.js` (con `medir.html`) mide sobre cada modelo dónde va la pantalla del visor y la placa del pecho y lo guarda en el GLB (extras de la escena → `scene.userData.gp`). `GPAuto3D` dibuja encima, pegadas a la superficie (`cascara()`): la pantalla negra brillante con los ojos y la sonrisa cian que brillan (sin luz, siempre encendidos: `caraKRB()`) y la placa blanca con «KRB» nítido del color del equipo (`pechoKRB()`).
+- **Las ruedas chicas** (Cote, 22 dic: «Bajo la gomita deberían igual verse unas ruedas… No mucho, pero sí debería quedar sobre el suelo un poquito»): cuatro ruedas bajas bajo la goma, apoyadas en y = 0, y la goma un poquito levantada (`ALTO`); giran con lo que avanza el auto (`GPAuto3D.ruedas(auto, distancia)`, en `gp3d.js`). También en el modelo de respaldo.
+- **La turbina del público** (`turboGrupo()`): la misma de antes, agregada atrás bajo el alerón de cada GLB.
+- **Cómo se cargan**: `public/vendor/GLTFLoader.js` (el de three r149, pasado a script común, sin CDN). `GPAuto3D.cargarGLB(THREE, listo)` baja el cargador y los cinco GLB (listo se llama una vez, aunque fallen, a los 12 s como máximo); desde ahí `GPAuto3D.crear(T, color)` entrega el GLB del equipo de tono más cercano. `carrera-ui.js` lo llama antes de armar la vista a bordo.
+- **A bordo** (`gp3d.js`): los rivales son los GLB a escala real, 2 m de largo (`AUTO_KG`; regla de Cote: auto de unos 2 m, conejo de unos 1,5 m con orejas). El propio lleva dos modelos: en la cabina (capa 4) el de respaldo sin su conejo (los ojos siguen en `EYE_A`), y con la cámara de atrás (capa 3) su GLB entero. Los guantes del conejo en la cabina van del color del equipo.
+- **La tele, el GC y el celular**: las PNG (`gp-auto-<color>-{hoja,lado,frente,heroe}.png`) se dibujan desde los GLB con `scripts/gp-autos/` (`gen.js` espera a que carguen; luego `fin.py`).
+- Pendiente: el número del capó (1 a 5 de la matriz) no está dibujado (las texturas traen marcas borrosas); la pista de la tele y la de a bordo siguen con su ancho de antes (17 m), no los ~10 m de la regla de escala.
+- Pruebas: `test/api/carrera-gpvideo.test.js` («los autos hechos en 3D (GLB)»).
+
 ## Grand Prix: el autito, el conejo y el estadio como las imágenes aprobadas (21 dic, Cote: «Respetando las proporciones, las vistas, tiene que ser todo perfecto»)
 
 Lo vigente; reemplaza lo que digan más abajo las secciones del conejo y de los autos de la tele sobre la hoja de 160 px, la cámara a 57°, el borde claro y la sombra.

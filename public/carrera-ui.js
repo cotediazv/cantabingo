@@ -2736,7 +2736,9 @@
         gp3dSt = 2;
       } catch (e) { gp3dSt = -1; }
     };
-    const then3 = () => { const g3 = () => { if (window.GP3D) make(); else add('/gp3d.js', make); }; if (window.GPAuto3D) g3(); else add('/gp-auto3d.js', g3); }; // primero el autito chocador aprobado (Cote, 20 dic)
+    // primero el autito chocador aprobado (Cote, 20 dic) y el rojo hecho en 3D (GLB; Cote, 22 dic): si no carga, sigue sin él
+    const g5 = () => { if (window.GP3D) make(); else add('/gp3d.js', make); };
+    const then3 = () => { const g3 = () => { if (window.GPAuto3D && window.GPAuto3D.cargarGLB) window.GPAuto3D.cargarGLB(window.THREE, g5); else g5(); }; if (window.GPAuto3D) g3(); else add('/gp-auto3d.js', g3); };
     if (window.THREE) then3(); else add('/vendor/three.min.js', then3);
   };
   // dibuja la vista 3D en ctx (cubriendo W x H) y, si se pide, el espejo de verdad arriba al medio; false si todavía no hay 3D

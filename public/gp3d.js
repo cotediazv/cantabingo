@@ -380,21 +380,39 @@
     // con el mismo color. En el propio, el piloto (casco y hombros) y el parabrisas no se ven desde la cabina (solo con la
     // cámara de atrás): desde adentro se ve el borde redondeado de goma negra y el capot del color del equipo.
     var AUTO = window.GPAuto3D || null; var AUTO_K = 0.6;
+    // los autos hechos en 3D (GLB) a escala real (Cote, 22 dic: «auto de unos 2 m, conejo de unos 1,5 m con orejas»): 4,27 del modelo = 2 m
+    var AUTO_KG = 2 / 4.27;
     var hsl0 = {}; function pura(c) { c.getHSL(hsl0); return hsl0.s > 0.35 && hsl0.l > 0.15 && hsl0.l < 0.85; } // un color de equipo (no negro, gris ni blanco)
+    function enPiloto(o) { for (var p = o.parent; p; p = p.parent) if (p.name === 'piloto') return true; return false; } // el conejo (o una pieza de su grupo)
+    // Los autos hechos en 3D (GLB, Cote, 22 dic: los cinco de la matriz, cada uno con su conejo del color del equipo), a 2 m. El
+    // propio lleva dos: en la cabina (capa 4), el modelo de crear() sin su conejo (desde adentro se ven la goma y el capó, los
+    // ojos a EYE_A); con la cámara de atrás (capa 3), el GLB entero. Si el GLB no cargó, el de siempre, como antes.
     function autoModel(col, own) {
-      var m = AUTO.crear(T, col); m.rotation.y = Math.PI / 2; m.scale.setScalar(AUTO_K); var conv = [];
+      if (!own) return modelo(col, null, 0);
+      var gl = AUTO.crear(T, col); var g = new T.Group();
+      if (gl.userData.glb) { g.add(modelo(col, { procedural: true, conejo: { casco: col } }, 4)); g.add(modelo(col, gl, 3)); }
+      else g.add(modelo(col, gl, 1));
+      return g;
+    }
+    // capa: 0 = rival (se ve en todas las cámaras); 1 = el propio de siempre; 4 = el propio, solo en la cabina; 3 = solo atrás
+    function modelo(col, op, capa) {
+      var m = op && op.isObject3D ? op : AUTO.crear(T, col, op); m.rotation.y = Math.PI / 2; m.userData.k = m.userData.glb ? AUTO_KG : AUTO_K; m.scale.setScalar(m.userData.k); var conv = [];
       m.traverse(function (o) {
         if (!o.isMesh) return; var mt = o.material; var nm = null;
+        if (mt.isMeshBasicMaterial) { keep.push(o.geometry); o.castShadow = false; if (capa) o.layers.set(3); return; } // la cara y la placa dibujadas del GLB: tal cual
         for (var q = 0; q < conv.length; q++) if (conv[q][0] === mt) nm = conv[q][1];
         if (!nm) {
           nm = new T.MeshPhongMaterial({ color: mt.color ? mt.color.clone() : 0xffffff, shininess: mt.roughness != null && mt.roughness < 0.25 ? 80 : 25, specular: 0x333333, transparent: !!mt.transparent, opacity: mt.opacity != null ? mt.opacity : 1, map: mt.map || null }); // con su textura (la placa «KRB» del conejo)
-          if (mt.emissive && mt.emissive.getHex()) { nm.emissive = mt.emissive.clone(); nm.emissiveIntensity = mt.emissiveIntensity || 1; }
+          if (mt.map && mt.userData.gp) { nm.emissive = new T.Color(0xffffff); nm.emissiveMap = mt.map; nm.emissiveIntensity = 0.38; } // el auto hecho en 3D: su textura con el color vivo de noche
+          else if (mt.emissive && mt.emissive.getHex()) { nm.emissive = mt.emissive.clone(); nm.emissiveIntensity = mt.emissiveIntensity || 1; }
           else if (mt.color && pura(mt.color)) { nm.emissive = mt.color.clone(); nm.emissiveIntensity = 0.42; nm.specular.setHex(0x161616); } // la pintura del equipo con su color puro y saturado (Cote, 21 dic: «un rojo más potente, más rojo»): la luz azulada del cielo y el brillo blanco la apagaban
           conv.push([mt, nm]); keep.push(nm);
         }
-        var piloto = o.parent !== m || mt.transparent || mt.roughness === 0.55; // el casco (va en su grupo), el parabrisas y los hombros
+        var piloto = enPiloto(o) || mt.transparent || mt.roughness === 0.55; // el casco (va en su grupo), el parabrisas y los hombros
         o.material = nm; keep.push(o.geometry); o.castShadow = false; o.receiveShadow = false;
-        if (own) o.layers.set(piloto || o.name === 'volante' ? 3 : 1); // el volante del modelo, solo con la cámara de atrás: en la cabina va el de las manos del conejo
+        if (capa === 1) o.layers.set(piloto || o.name === 'volante' ? 3 : 1); // el volante del modelo, solo con la cámara de atrás: en la cabina va el de las manos del conejo
+        else if (capa === 4) { if (piloto || o.name === 'volante') o.visible = false; else o.layers.set(4); } // en la cabina, sin el conejo
+        else if (capa === 3) o.layers.set(3);
       });
       conv.forEach(function (c) { try { c[0].dispose(); } catch (e) { /* sigue */ } });
       m.updateMatrix(); return m;
@@ -406,6 +424,7 @@
       if (car.col === col) return;
       if (car.cur) car.g.remove(car.cur);
       var mm = car.pool[col] || (car.pool[col] = autoModel(col, car.own)); car.g.add(mm); car.cur = mm; car.col = col;
+      if (car.hands) { car.hands.gM.color.set(col); car.hands.gM.emissive.set(col); } // cada conejo del color de su equipo (Cote, 22 dic): los guantes en la cabina
     }
     // El volante y las manos del conejo, en la cabina (Cote, 21 dic): guantes rojos de robot y brazos blancos, como el conejo
     // oficial (GPAuto3D.CONEJO); el volante gira con la dirección y las manos van con él. Solo en la vista de la cabina (capa 4:
@@ -431,7 +450,7 @@
         var wr = new T.Object3D(); wr.position.set(0, -0.012, 0.075); hg.add(wr); gl.push(wr);
         var arm = mesh(new T.CylinderGeometry(0.021, 0.027, 1, 14).translate(0, 0.5, 0), wM, g); arms.push({ m: arm, sd: sd });
       });
-      return { rig: rig, vol: vol, gl: gl, arms: arms };
+      return { rig: rig, vol: vol, gl: gl, arms: arms, gM: gM };
     }
     var vA = new T.Vector3(); var vB = new T.Vector3(); var vY = new T.Vector3(0, 1, 0); var mI = new T.Matrix4();
     function brazos(car) { // cada brazo, del hombro (fuera de la vista) a la muñeca del guante
@@ -496,6 +515,7 @@
         dyn.pd = S.d; dyn.pl = latM; yw = Math.max(-10 * D2R, Math.min(10 * D2R, yw + (S.yaw || 0)));
         dyn.yw = dyn.yw == null || !dt ? yw : dyn.yw + (yw - dyn.yw) * (1 - Math.exp(-dt / 0.15));
         place(me, fMe, latM, dyn.yw, 0);
+        if (me.cur && AUTO && AUTO.ruedas) me.cur.children.forEach(function (ch) { if (ch.userData.k) AUTO.ruedas(ch, fMe * TRACK_M / ch.userData.k); }); // las ruedas chicas (se ven con la cámara de atrás)
         me.fw.forEach(function (w) { w.rotation.y = -(S.steer || 0) * 0.12; }); // las ruedas: giro × 0,12 rad
         if (me.sw) me.sw.rotation.z = -(S.steer || 0) * 0.5; // el volante: giro × 0,5 rad
         if (me.hands) { me.hands.vol.rotation.z = -(S.steer || 0) * 1.2; brazos(me); } // el volante del conejo: giro × 1,2 rad, con sus manos
@@ -525,6 +545,7 @@
           var yaw = Math.max(-4 * D2R, Math.min(4 * D2R, vl * 0.03));
           c.g.visible = true; setCol(c, h ? h.color : '#cccccc'); place(c, q.d / lapU, nx, yaw, 0);
           if (c.cur && AUTO && AUTO.turbo) AUTO.turbo(c.cur, turboNivel(h), now); // el turbo del público, con la batería de su equipo
+          if (c.cur && AUTO && AUTO.ruedas) AUTO.ruedas(c.cur, q.d / lapU * TRACK_M / c.cur.userData.k); // las ruedas chicas giran con lo que avanza
         });
         for (var u = used; u < rivals.length; u++) rivals[u].g.visible = false;
         crowdM.uniforms.uT.value = (now % 100000) / 1000; setLuces(S.luces);

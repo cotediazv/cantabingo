@@ -581,7 +581,7 @@ test('El conejo oficial del Grand Prix: rojo, pantalla negra, ojos y sonrisa cia
   assert.match(a3, /emissive: new T\.Color\(CONEJO_OJO\), emissiveIntensity: 2\.2/, 'ojos y sonrisa encendidos');
   assert.match(a3, /x\.fillText\('KRB', 128, 70\);/, 'la placa KRB en el pecho');
   assert.match(a3, /p\.name = 'piloto';/, 'el conejo en su grupo: el del propio auto no se ve desde la cabina');
-  assert.match(g3, /var piloto = o\.parent !== m \|\|/, 'la vista a bordo esconde el piloto del propio auto');
+  assert.match(g3, /var piloto = enPiloto\(o\) \|\|/, 'la vista a bordo esconde el piloto del propio auto');
   assert.match(g3, /map: mt\.map \|\| null \}\);/, 'la vista a bordo conserva la placa KRB');
   for (const c of ['rojo', 'celeste', 'verde', 'amarillo', 'morado']) for (const v of ['hoja', 'lado', 'frente', 'heroe']) assert.ok(fs.statSync(path.join(__dirname, `../../public/img/gp-auto-${c}-${v}.png`)).size > 5000, `${c} ${v}`);
 });

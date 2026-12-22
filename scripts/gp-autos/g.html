@@ -1,9 +1,12 @@
-<!doctype html><html><body style="margin:0;background:transparent"><script src="../../public/vendor/three.min.js"></script><script src="../../public/gp-auto3d.js"></script><script>
+<!doctype html><html><body style="margin:0;background:transparent"><script src="../../public/vendor/three.min.js"></script><script src="../../public/vendor/GLTFLoader.js"></script><script src="../../public/gp-auto3d.js"></script><script>
 var T = THREE;
 var R = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 R.setPixelRatio(1); R.setClearColor(0x000000, 0);
 
 var ENV = null; try { ENV = GPAuto3D.entorno(T, R); } catch (e) {}
+// los cinco autos hechos en 3D (public/img/gp/auto-<color>.glb; Cote, 22 dic): gen.js espera window.listo antes de dibujar
+Object.keys(GPAuto3D.GLB_URL).forEach(function (n) { GPAuto3D.GLB_URL[n] = '../../public/img/gp/auto-' + n + '.glb'; });
+GPAuto3D.cargarGLB(T, function () { window.listo = 1; });
 
 
 // El auto aprobado (el autito chocador de la referencia, 21 dic), con las orejas hacia atrás para la tele

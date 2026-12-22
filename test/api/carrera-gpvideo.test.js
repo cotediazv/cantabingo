@@ -97,10 +97,32 @@ test('la vista a bordo: los 5 carriles de la pantalla grande, cada auto en su ca
 test('a bordo: el autito chocador aprobado, siempre en 3D', () => {
   const g3 = fs.readFileSync(path.join(__dirname, '../../public/gp3d.js'), 'utf8');
   assert.ok(fs.existsSync(path.join(__dirname, '../../public/gp-auto3d.js')), 'el autito aprobado está en public');
-  assert.match(g3, /var AUTO = window\.GPAuto3D \|\| null;/); assert.match(g3, /var m = AUTO\.crear\(T, col\);/);
+  assert.match(g3, /var AUTO = window\.GPAuto3D \|\| null;/); assert.match(g3, /var m = op && op\.isObject3D \? op : AUTO\.crear\(T, col, op\);/); assert.match(g3, /g\.add\(modelo\(col, \{ procedural: true, conejo: \{ casco: col \} \}, 4\)\); g\.add\(modelo\(col, gl, 3\)\);/);
   assert.match(g3, /setCol\(me, color\)/); assert.match(g3, /setCol\(c, h \? h\.color : '#cccccc'\)/);
   assert.match(ui, /add\('\/gp-auto3d\.js', g3\)/, 'se carga antes de la vista 3D');
   assert.doesNotMatch(ui, /else \{ gp3dSt = -1; return false; \}/, 'lento: sin espejos, pero en 3D');
+});
+
+// Los cinco autos de la matriz aprobada (Cote, 22 dic), en versión liviana: el GLTFLoader local (sin CDN), un GLB por color,
+// la cara y la placa dibujadas por nosotros, las ruedas chicas que giran y la turbina; si no cargan, el modelo de siempre
+test('Grand Prix: los autos hechos en 3D (GLB)', () => {
+  const pub = path.join(__dirname, '../../public');
+  const a3 = fs.readFileSync(path.join(pub, 'gp-auto3d.js'), 'utf8');
+  const g3 = fs.readFileSync(path.join(pub, 'gp3d.js'), 'utf8');
+  assert.match(fs.readFileSync(path.join(pub, 'vendor/GLTFLoader.js'), 'utf8'), /THREE\.GLTFLoader = GLTFLoader;/);
+  for (const n of ['rojo', 'celeste', 'verde', 'amarillo', 'morado']) {
+    const f = path.join(pub, `img/gp/auto-${n}.glb`); assert.ok(fs.existsSync(f), n);
+    const b = fs.readFileSync(f); assert.equal(b.toString('ascii', 0, 4), 'glTF'); assert.ok(b.length < 3.5e6, `${n} liviano`);
+    const json = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12)));
+    assert.ok(json.scenes[0].extras.gp.visor && json.scenes[0].extras.gp.pecho, `${n}: dónde van la cara y la placa`);
+    assert.ok(!(json.extensionsUsed || []).some((e) => /draco|meshopt/i.test(e)), `${n}: sin compresión que pida decodificador`);
+  }
+  assert.match(a3, /cargarGLB: cargarGLB/); assert.match(a3, /s\.src = '\/vendor\/GLTFLoader\.js'/);
+  assert.match(a3, /if \(!\(op && op\.procedural\)\) \{ var cn = equipoGLB\(T, color\); if \(cn\) return crearGLB\(T, cn, op\); \}/, 'si no cargó, el de siempre');
+  assert.match(a3, /function ruedas\(g, dist\)/); assert.match(a3, /var ALTO = 0\.13;/, 'la goma un poquito levantada sobre las ruedas');
+  assert.match(a3, /var tu = turboGrupo\(T, negro, cromo\);/, 'la turbina del público también en el GLB');
+  assert.match(g3, /var AUTO_KG = 2 \/ 4\.27;/, 'auto de 2 m'); assert.match(g3, /AUTO\.ruedas\(c\.cur,/);
+  assert.match(ui, /window\.GPAuto3D\.cargarGLB\(window\.THREE, g5\)/);
 });
 
 // Cote por Duet, 20 dic: «en 45 grados para estar en neutro… acostado, mirando hacia arriba 100%, está en la aceleración
