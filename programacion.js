@@ -73,6 +73,22 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
   // Una sola vez (orden de Code 0, regla de Cote, 22 dic: «Lo que está en la cartelera que te envié es lo oficial. El resto,
   // todo tiene que cambiar en base a eso»): los horarios de enero 2027 de la cartelera oficial de Cote, con el sábado de
   // Kennedy; la fiesta de las 00:30 de Kennedy se hace, pero no se anuncia
+  // Tildes de los nombres (Code 0, 22 dic: «salvo las tildes: Matías y Miguel Ángel, sí corrígelas»). Se corrigen al partir y
+  // después de cada nota, para que pegar de nuevo la nota sin tildes no las borre; respeta las mayúsculas
+  const TILDES = [[/\bMatias\b/gi, 'Matías'], [/\bMiguel Angel\b/gi, 'Miguel Ángel']];
+  function ponerTildes() {
+    for (const [f, d] of Object.entries(P.dias)) {
+      if (!f.startsWith('2027-01')) continue; // solo los shows de enero 2027, la orden de Code 0
+      for (const c of Object.values(d || {})) {
+        if (!c || !c.show) continue;
+        for (const k of ['nombre', 'artista']) { // `persona` (a quién se paga) no se toca; el pago compara sin tildes
+          if (typeof c.show[k] !== 'string') continue;
+          for (const [re, bien] of TILDES) c.show[k] = c.show[k].replace(re, (m) => (m === m.toUpperCase() ? bien.toUpperCase() : bien));
+        }
+      }
+    }
+  }
+  ponerTildes();
   if (!P.unaVez.horariosEnero27) {
     P.horariosCartelera['2027-01'] = {
       MK: 'Horarios:\n- Viernes: 19:00 Música / 20:30 Previa / 21:00 Especial / 22:00 Karaoke\n- Sábado: 19:00 Música / 20:30 Previa / 21:00 Show (Tributo) / 22:00 Karaoke',
@@ -265,7 +281,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
   // En la GLOSA el show lleva entre paréntesis el nombre de la persona a quien se le paga (Cote, 23 nov)
   // En Tobalaba, el nombre entre paréntesis del especial ya es la persona a quien se le paga (Cote, 24 nov): no se repite
   const showGlosaPago = (s, local) => {
-    const per = s && s.persona && s.persona !== s.artista ? s.persona : '';
+    const per = s && s.persona && plain(s.persona) !== plain(s.artista || '') ? s.persona : '';
     return [showGlosa(s, local), per ? `(${per})` : ''].filter(Boolean).join(' ');
   };
   function showCartelera(s, local) {
@@ -690,6 +706,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
       }
     }
     save();
+    ponerTildes();
     return { celdas: tocadas.size, tarifas: aprendidas };
   }
 
@@ -2032,6 +2049,35 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
   // «Tributo a» o «Doble de»). Solo lectura.
   return {
     desdeGlosa,
+    // Horarios de un día de la semana según la cartelera de ese mes (Cote, 22 dic: «Lo que está en la cartelera es lo
+    // oficial. El resto, todo tiene que cambiar en base a eso»; Code 0: la Sala, la tele y la web toman los horarios de la
+    // cartelera de Programación). [{ time, label }] o null si ese mes no tiene horarios en la cartelera o no hay de ese día
+    horasCartelera(local, y, m, dow) {
+      const txt = (P.horariosCartelera[`${y}-${pad(m)}`] || {})[local];
+      if (!txt) return null;
+      // Mismas reglas que el lector de agenda.js (consejo, 22 dic): días abreviados («Vie», «Sáb.»), varios días en una línea
+      // («Viernes y Sábado: …» carga los dos), el día en una línea aparte (Tobalaba) y bloques separados por «/» con o sin espacios
+      const DIA_RE = /^(dom(ingo)?s?|lun(es)?|mar(tes)?|mie(rcoles)?|jue(ves)?|vie(rnes)?|vier|sab(ado)?s?)$/;
+      const DIA_IX = { dom: 0, lun: 1, mar: 2, mie: 3, jue: 4, vie: 5, sab: 6 };
+      const porDia = {}; let dias = [];
+      for (const linea of String(txt).split('\n')) {
+        const t = linea.replace(/^\s*[-*•]\s*/, '').replace(/["“”]/g, '').trim();
+        if (!t) continue;
+        const iHora = t.search(/\b\d{1,2}[:.]\d{2}\b/);
+        const cab = plain(iHora < 0 ? t : t.slice(0, iHora)).toLowerCase().replace(/[«»(].*$/, '');
+        const enCab = cab.split(/[^a-z]+/).filter((w) => DIA_RE.test(w)).map((w) => DIA_IX[w.slice(0, 3)]);
+        if (enCab.length) dias = enCab;
+        if (iHora < 0 || !dias.length) continue;
+        const items = t.slice(iHora).split(/\s*\/\s*/).map((x) => {
+          const h = x.match(/(\d{1,2})[:.](\d{2})/);
+          if (!h) return null;
+          const label = x.replace(h[0], '').replace(/\s+/g, ' ').trim();
+          return label ? { time: `${pad(Number(h[1]))}:${h[2]}`, label } : null;
+        }).filter(Boolean);
+        if (items.length) for (const d of dias) porDia[d] = items;
+      }
+      return porDia[dow] && porDia[dow].length ? porDia[dow] : null;
+    },
     showDe(y, m, d, local) {
       const s = celda(ymd(y, m, d), local).show;
       return s ? { tipo: s.tipo, nombre: s.nombre || '', banda: Boolean(s.banda) } : null;

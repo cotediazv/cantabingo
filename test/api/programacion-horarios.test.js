@@ -98,3 +98,44 @@ test('programación: el atajo guarda los horarios de la cartelera con la primera
     assert.equal(await mk(), 'Horarios:\n- Viernes: 19:00 Música / 21:00 Especial');
   } finally { glosa.close(); }
 });
+
+test('la Sala toma los horarios de la cartelera de Programación (Cote, 22 dic: «la cartelera es lo oficial»); tildes de enero', async () => {
+  const fs = require('fs'); const os = require('os'); const path = require('path');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'krb-prog-')), 'programacion.json');
+  fs.writeFileSync(file, JSON.stringify({ dias: { '2027-01-08': { MK: { abierto: true, show: { tipo: 'otro', nombre: 'Especial Balada Italiana por Matias Fajardo' } } }, '2027-01-15': { MK: { abierto: true, show: { tipo: 'otro', nombre: 'Especial Salsa', artista: 'Miguel Angel Caballero' } } } } }));
+  // la GLOSA dice otra cosa para el sábado (y no trae el viernes): manda la cartelera
+  const ENEg = { pestana: 'ENERO27 MASTER TOTAL', cartelera: [{ dia: 'SABADO 9', show: 'JULIETA VENEGAS' }], horarios: [{ dia: 'SABADO', hora: '20:00', actividad: 'OTRA COSA' }, { dia: 'JUEVES', hora: '20:20', actividad: 'BINGO' }] };
+  resp = { ...ENEg, meses: [ENEg] };
+  const srv = await startServer({ env: { PROG_FILE: file, GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2027-01-07T15:00:00-03:00' } });
+  srvs.push(srv);
+  const c = await (await fetch(`${srv.url}/api/light/cartelera?local=kennedy`)).json();
+  const dia = (d) => c.week.find((w) => w.date === d);
+  assert.deepEqual(dia(8).hours.map((h) => `${h.time} ${h.label}`), ['19:00 MÚSICA', '20:30 PREVIA', '21:00 ESPECIAL', '22:00 KARAOKE']);
+  assert.deepEqual(dia(9).hours.map((h) => `${h.time} ${h.label}`), ['19:00 MÚSICA', '20:30 PREVIA', '21:00 SHOW (TRIBUTO)', '22:00 KARAOKE']);
+  const t = await (await fetch(`${srv.url}/api/light/cartelera?local=tobalaba`)).json();
+  assert.deepEqual(t.week.find((w) => w.date === 8).hours.map((h) => h.time), ['18:30', '19:00', '19:30', '21:15', '22:30']);
+  // tildes (Code 0, 22 dic)
+  const p = (await (await fetch(`${srv.url}/api/prog/cartelera?m=2027-01`)).json()).locales.find((l) => l.local === 'MK').dias;
+  assert.match(p.find((x) => x.fecha === '2027-01-08').cartelera, /Matías Fajardo/);
+  assert.equal(p.find((x) => x.fecha === '2027-01-15').artista, 'Miguel Ángel Caballero');
+});
+
+test('horarios de la cartelera: días abreviados, varios días en una línea y «/» sin espacios; tildes en mayúsculas y al volver a pegar', async () => {
+  const fs = require('fs'); const os = require('os'); const path = require('path');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'krb-prog-')), 'programacion.json');
+  fs.writeFileSync(file, JSON.stringify({ unaVez: { horariosEnero27: true }, horariosCartelera: { '2027-03': { MK: 'Horarios:\n- Vie: 19:00 Música/20:00 Previa\n- Sáb. 18:00 Música / 21:00 Show\n- Jueves y Domingo: 13:30 Música / 15:00 Karaoke' } }, dias: { '2027-01-08': { MK: { abierto: true, show: { tipo: 'otro', nombre: 'ESPECIAL POR MATIAS SOTO', persona: 'Matias Soto', artista: 'Matias Soto' } } }, '2026-12-04': { MK: { abierto: true, show: { tipo: 'otro', nombre: 'ESPECIAL POR MATIAS SOTO' } } } } }));
+  const srv = await startServer({ env: { PROG_FILE: file, KRB_FECHA: '2027-03-03T15:00:00-03:00' } });
+  srvs.push(srv);
+  const c = await (await fetch(`${srv.url}/api/light/cartelera?local=kennedy`)).json();
+  const h = (d) => (c.week.find((w) => w.date === d) || {}).hours.map((x) => `${x.time} ${x.label}`);
+  assert.deepEqual(h(4), ['13:30 MÚSICA', '15:00 KARAOKE']); // jueves
+  assert.deepEqual(h(5), ['19:00 MÚSICA', '20:00 PREVIA']); // vie abreviado, «/» sin espacios
+  assert.deepEqual(h(6), ['18:00 MÚSICA', '21:00 SHOW']); // «Sáb.» abreviado
+  assert.deepEqual(h(7), ['13:30 MÚSICA', '15:00 KARAOKE']); // domingo, en la misma línea que el jueves
+  assert.equal(c.horasRespaldo, false);
+  const dia = async (m, f) => (await (await fetch(`${srv.url}/api/prog/cartelera?m=${m}`)).json()).locales.find((l) => l.local === 'MK').dias.find((x) => x.fecha === f);
+  assert.match((await dia('2027-01', '2027-01-08')).cartelera, /MATÍAS SOTO/);
+  assert.match((await dia('2026-12', '2026-12-04')).cartelera, /MATIAS SOTO/); // otros meses no se tocan (consejo)
+  const d = JSON.parse(fs.readFileSync(file, 'utf8')).dias['2027-01-08'].MK.show;
+  assert.equal(d.persona, 'Matias Soto'); // a quién se paga, sin cambios
+});
