@@ -319,7 +319,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
   const JUEGOS_DE = { MK: 'Mercado Kennedy', TOB: 'Tobalaba', FRIDA: 'Frida' };
   // Desde el 28 nov (Cote): «Noche de juegos» en Mercado Kennedy y Tobalaba; en Frida, los domingos a las 2 de la tarde, «Tarde de juegos»
   const losJuegos = (local) => (local === 'FRIDA' ? 'Tarde de juegos' : 'Noche de juegos');
-  function showGlosa(s, local) { return verDivas(showGlosa0(s, local)); }
+  function showGlosa(s, local) { return s && /noche de divas/i.test(s.nombre || '') && !sinDivas(s.nombre) ? 'Viernes' : verDivas(showGlosa0(s, local)); }
   function showGlosa0(s, local) {
     if (!s) return '';
     if (s.tipo === 'standup') return `Stand Up: ${plain(s.nombre) ? s.nombre.toUpperCase() : ''}`.trim();
@@ -335,7 +335,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
     const per = s && s.persona && plain(s.persona) !== plain(s.artista || '') ? s.persona : '';
     return [showGlosa(s, local), per ? `(${per})` : ''].filter(Boolean).join(' ');
   };
-  function showCartelera(s, local) { return verDivas(showCartelera0(s, local)); }
+  function showCartelera(s, local) { return s && /noche de divas/i.test(s.nombre || '') && !sinDivas(s.nombre) ? 'Viernes' : verDivas(showCartelera0(s, local)); }
   function showCartelera0(s, local) {
     if (!s) return '';
     let t;
@@ -2048,7 +2048,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
   // El show en la tele, corto (Cote, 11 dic: «noche de juego, resúmelo en juegos… Doble o tributo o especial… No, hay que
   // poner el nombre del artista nomás… Juegos con mayúsculas. El artista con mayúsculas»)
   const sinMarcas = (t) => String(t || '').replace(/["“”«»()]/g, ' ').replace(/\s+/g, ' ').trim();
-  function showTv(s, local) { return verDivas(showTv0(s, local)); }
+  function showTv(s, local) { return (s && /noche de divas/i.test(s.nombre || '') && !sinDivas(s.nombre) ? 'Viernes' : verDivas(showTv0(s, local))).toUpperCase(); } // la tele, en mayúsculas
   function showTv0(s, local) {
     let t;
     if (s.tipo === 'bingo') t = 'JUEGOS';
