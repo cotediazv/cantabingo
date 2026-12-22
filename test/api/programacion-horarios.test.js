@@ -170,7 +170,7 @@ test('bandas de los tributos de Kennedy en enero 2027 (Code 0 por Cote, 22 dic)'
 test('«Noche de Divas» no sale en ningún lado (Cote por Code 0, 22 dic)', async () => {
   const fs = require('fs'); const os = require('os'); const path = require('path');
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'krb-prog-')), 'programacion.json');
-  fs.writeFileSync(file, JSON.stringify({ unaVez: { horariosEnero27: true, viernesFrida27: true }, horariosCartelera: { '2027-01': { FRIDA: 'Horarios:\n- Viernes «Noche de Divas»: 19:00 Música / 21:00 Dobles\n- Sábado «Canta y Gana»: 19:00 Música' } }, dias: { '2027-01-08': { FRIDA: { abierto: true, show: { tipo: 'otro', nombre: 'NOCHE DE DIVAS + Doble de Celia Cruz' } } }, '2027-01-15': { FRIDA: { abierto: true, show: { tipo: 'otro', nombre: 'Noche de Divas: Doble de Yuri' } } }, '2027-01-22': { FRIDA: { abierto: true, show: { tipo: 'otro', nombre: 'Noche de Divas', persona: 'Pago Y', monto: 1000 } } }, '2027-01-29': { FRIDA: { abierto: true, show: { tipo: 'otro', nombre: 'NOCHE DE DIVAS "ANA"' } } }, '2027-01-01': { FRIDA: { abierto: true, show: { tipo: 'doble', nombre: 'Noche de Divas' } } } } }));
+  fs.writeFileSync(file, JSON.stringify({ unaVez: { horariosEnero27: true, viernesFrida27: true }, horariosCartelera: { '2027-01': { FRIDA: 'Horarios:\n- Viernes «Noche de Divas»: 19:00 Música / 21:00 Dobles\n- Sábado «Canta y Gana»: 19:00 Música' } }, dias: { '2027-01-08': { FRIDA: { abierto: true, show: { tipo: 'otro', nombre: 'NOCHE DE DIVAS + Doble de Celia Cruz' } } }, '2027-01-15': { FRIDA: { abierto: true, show: { tipo: 'otro', nombre: 'Noche de Divas: Doble de Yuri' } } }, '2027-01-22': { FRIDA: { abierto: true, show: { tipo: 'otro', nombre: 'Noche de Divas', persona: 'Pago Y', monto: 1000 } } }, '2027-01-29': { FRIDA: { abierto: true, show: { tipo: 'otro', nombre: 'NOCHE DE DIVAS "ANA"' } } }, '2027-01-01': { FRIDA: { abierto: true, show: { tipo: 'doble', nombre: 'Noche de Divas' } } }, '2027-01-02': { FRIDA: { abierto: true, show: { tipo: 'otro', nombre: 'Noche de Divas', artista: 'Ana' } } } } }));
   const srv = await startServer({ env: { PROG_FILE: file, KRB_FECHA: '2027-01-05T15:00:00-03:00' } });
   srvs.push(srv);
   const r = await (await fetch(`${srv.url}/api/prog/cartelera?m=2027-01`)).text();
@@ -181,7 +181,8 @@ test('«Noche de Divas» no sale en ningún lado (Cote por Code 0, 22 dic)', asy
   assert.equal(fr.dias.find((x) => x.fecha === '2027-01-15').cartelera, 'Doble de Yuri');
   assert.equal(fr.dias.find((x) => x.fecha === '2027-01-29').cartelera, '"ANA"'); // no se come la comilla del artista
   assert.equal(fr.dias.find((x) => x.fecha === '2027-01-22').cartelera, 'Viernes');
-  assert.equal(fr.dias.find((x) => x.fecha === '2027-01-01').cartelera, 'Viernes'); // también si se guardó como doble // se llamaba solo así: se ve «Viernes»
+  assert.equal(fr.dias.find((x) => x.fecha === '2027-01-01').cartelera, 'Viernes'); // también si se guardó como doble
+  assert.equal(fr.dias.find((x) => x.fecha === '2027-01-02').cartelera, '(Ana)'); // con artista, sale el artista (consejo) // se llamaba solo así: se ve «Viernes»
   await new Promise((r) => setTimeout(r, 600));
   const g = JSON.parse(fs.readFileSync(file, 'utf8')).dias['2027-01-22'].FRIDA.show; // y no se borra: sigue su pago
   assert.equal(g.persona, 'Pago Y'); assert.equal(g.monto, 1000); assert.ok(g.nombre);
@@ -192,11 +193,11 @@ test('«Noche de Divas» no sale en ningún lado (Cote por Code 0, 22 dic)', asy
 test('viernes de Frida en enero 2027: sin cierre ni «Karaoke y fiesta» (Cote por Code 0, 22 dic)', async () => {
   const fs = require('fs'); const os = require('os'); const path = require('path');
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'krb-prog-')), 'programacion.json');
-  fs.writeFileSync(file, JSON.stringify({ unaVez: { horariosEnero27: true }, horariosCartelera: { '2027-01': { FRIDA: 'Horarios:\n- Viernes «Noche de Divas»: 19:00 Música / 19:30 Previa en vivo + karaoke / 21:00 Dobles / 22:00 Karaoke y Fiesta / 00:00 Cierre\n- Domingo «Tarde de juegos»: 13:30 Música' } } }));
+  fs.writeFileSync(file, JSON.stringify({ unaVez: { horariosEnero27: true }, horariosCartelera: { '2027-01': { FRIDA: 'Horarios:\n- Viernes «Noche de Divas»: 19:00 Música / 19:30 Previa en vivo + karaoke / 21:00 Dobles / 22:00 Karaoke y Fiesta / 00:00 Cierre\n- Sábado «Canta y Gana»: 19:00 Música / 19:30 Previa en vivo / 20:00 Juegos y despecho / 22:00 Karaoke y Fiesta / 00:00 Cierre\n- Domingo «Tarde de juegos»: 13:30 Música' } } }));
   const srv = await startServer({ env: { PROG_FILE: file, KRB_FECHA: '2027-01-05T15:00:00-03:00' } });
   srvs.push(srv);
   const fr = (await (await fetch(`${srv.url}/api/prog/cartelera?m=2027-01`)).json()).locales.find((l) => l.local === 'FRIDA');
-  assert.equal(fr.horarios, 'Horarios:\n- Viernes: 19:00 Música / 19:30 Previa en vivo / 20:00 Karaoke / 21:00 Dobles / 22:00 Karaoke interactivo\n- Domingo «Tarde de juegos»: 13:30 Música');
+  assert.equal(fr.horarios, 'Horarios:\n- Viernes: 19:00 Música / 19:30 Previa en vivo / 20:00 Karaoke / 21:00 Dobles / 22:00 Karaoke interactivo\n- Sábado «Canta y Gana»: 19:00 Música / 19:30 Previa en vivo / 20:00 Juegos y despecho / 22:00 Karaoke interactivo\n- Domingo «Tarde de juegos»: 13:30 Música');
   const sala = await (await fetch(`${srv.url}/api/light/cartelera?local=frida`)).json();
   const vie = sala.week.find((w) => w.date === 8);
   assert.deepEqual(vie.hours.map((h) => `${h.time} ${h.label}`), ['19:00 MÚSICA', '19:30 PREVIA EN VIVO', '20:00 KARAOKE', '21:00 DOBLES', '22:00 KARAOKE INTERACTIVO']);

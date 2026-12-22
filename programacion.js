@@ -111,7 +111,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
     P.horariosCartelera['2027-01'] = {
       MK: 'Horarios:\n- Viernes: 19:00 Música / 20:30 Previa / 21:00 Especial / 22:00 Karaoke\n- Sábado: 19:00 Música / 20:30 Previa / 21:00 Tributo / 22:00 Karaoke',
       TOB: '"Viernes entretenidos"\n- 18:30 Música / 19:00 Previa / 19:30 Noche de juegos XL / 21:15 Karaoke / 22:30 Cierre',
-      FRIDA: 'Horarios:\n- Viernes: 19:00 Música / 19:30 Previa en vivo / 20:00 Karaoke / 21:00 Dobles / 22:00 Karaoke interactivo\n- Sábado «Canta y Gana»: 19:00 Música / 19:30 Previa en vivo / 20:00 Juegos y despecho / 22:00 Karaoke y Fiesta / 00:00 Cierre\n- Domingo «Tarde de juegos»: 13:30 Música / 14:15 Juegos de Frida / 16:15 Cierre',
+      FRIDA: 'Horarios:\n- Viernes: 19:00 Música / 19:30 Previa en vivo / 20:00 Karaoke / 21:00 Dobles / 22:00 Karaoke interactivo\n- Sábado «Canta y Gana»: 19:00 Música / 19:30 Previa en vivo / 20:00 Juegos y despecho / 22:00 Karaoke interactivo\n- Domingo «Tarde de juegos»: 13:30 Música / 14:15 Juegos de Frida / 16:15 Cierre',
     };
     P.unaVez.horariosEnero27 = true;
   }
@@ -123,6 +123,8 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
     .replace(/ +:/g, ':').replace(/[ \t]{2,}/g, ' ').replace(/[ \t]*\+[ \t]*$/gm, '').replace(/^ +| +$/gm, '').trim() : t);
   // Lo que se ve nunca dice «Noche de Divas»; si un show se llamaba solo así, sale «Viernes» (Code 0, 22 dic: «o solo "Viernes"»)
   const verDivas = (t) => (/noche de divas/i.test(t || '') ? (sinDivas(t) || 'Viernes') : t);
+  // Un show que se llama solo «Noche de Divas» y no tiene artista: lo visible dice «Viernes» (si tiene artista, sale el artista)
+  const soloDivas = (s) => Boolean(s && /noche de divas/i.test(s.nombre || '') && !sinDivas(s.nombre) && !sinDivas(s.artista || ''));
   const showsSinDivas = (solo) => {
     for (const [f, d] of Object.entries(P.dias)) for (const [l, c] of Object.entries(d || {})) {
       if (solo && !solo.has(`${f}|${l}`)) continue;
@@ -141,11 +143,11 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
     showsSinDivas();
     P.unaVez.sinDivas = true;
   }
-  // Viernes de Frida corregidos (Cote por Code 0, 22 dic: sin cierre y nunca «Karaoke y fiesta», «nos podemos meter en un
+  // Viernes y sábados de Frida corregidos (Cote por Code 0, 22 dic: sin cierre y nunca «Karaoke y fiesta», «nos podemos meter en un
   // problema»): enero ya estaba cargado en el sitio
   if (!P.unaVez.viernesFrida27) {
     const fr = (P.horariosCartelera['2027-01'] || {}).FRIDA;
-    if (fr) P.horariosCartelera['2027-01'].FRIDA = fr.split('\n').map((x) => (/^\s*-\s*viernes\b/i.test(x) ? '- Viernes: 19:00 Música / 19:30 Previa en vivo / 20:00 Karaoke / 21:00 Dobles / 22:00 Karaoke interactivo' : x)).join('\n');
+    if (fr) P.horariosCartelera['2027-01'].FRIDA = fr.split('\n').map((x) => (/^\s*-\s*s[aá]bado\b/i.test(x) ? x.replace(/\s*\/\s*22:00 Karaoke y Fiesta\s*\/\s*00:00 Cierre\s*$/i, ' / 22:00 Karaoke interactivo') : x)).map((x) => (/^\s*-\s*viernes\b/i.test(x) ? '- Viernes: 19:00 Música / 19:30 Previa en vivo / 20:00 Karaoke / 21:00 Dobles / 22:00 Karaoke interactivo' : x)).join('\n');
     P.unaVez.viernesFrida27 = true;
   }
   // Una vez (Code 0, 22 dic: «Tributo, show es lo mismo… Déjalo como "21:00 Tributo"»): enero ya se había cargado en el sitio
@@ -326,7 +328,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
   const JUEGOS_DE = { MK: 'Mercado Kennedy', TOB: 'Tobalaba', FRIDA: 'Frida' };
   // Desde el 28 nov (Cote): «Noche de juegos» en Mercado Kennedy y Tobalaba; en Frida, los domingos a las 2 de la tarde, «Tarde de juegos»
   const losJuegos = (local) => (local === 'FRIDA' ? 'Tarde de juegos' : 'Noche de juegos');
-  function showGlosa(s, local) { return s && /noche de divas/i.test(s.nombre || '') && !sinDivas(s.nombre) ? 'Viernes' : verDivas(showGlosa0(s, local)); }
+  function showGlosa(s, local) { return soloDivas(s) ? 'Viernes' : verDivas(showGlosa0(s, local)); }
   function showGlosa0(s, local) {
     if (!s) return '';
     if (s.tipo === 'standup') return `Stand Up: ${plain(s.nombre) ? s.nombre.toUpperCase() : ''}`.trim();
@@ -342,7 +344,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
     const per = s && s.persona && plain(s.persona) !== plain(s.artista || '') ? s.persona : '';
     return [showGlosa(s, local), per ? `(${per})` : ''].filter(Boolean).join(' ');
   };
-  function showCartelera(s, local) { return s && /noche de divas/i.test(s.nombre || '') && !sinDivas(s.nombre) ? 'Viernes' : verDivas(showCartelera0(s, local)); }
+  function showCartelera(s, local) { return soloDivas(s) ? 'Viernes' : verDivas(showCartelera0(s, local)); }
   function showCartelera0(s, local) {
     if (!s) return '';
     let t;
@@ -2055,7 +2057,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
   // El show en la tele, corto (Cote, 11 dic: «noche de juego, resúmelo en juegos… Doble o tributo o especial… No, hay que
   // poner el nombre del artista nomás… Juegos con mayúsculas. El artista con mayúsculas»)
   const sinMarcas = (t) => String(t || '').replace(/["“”«»()]/g, ' ').replace(/\s+/g, ' ').trim();
-  function showTv(s, local) { return (s && /noche de divas/i.test(s.nombre || '') && !sinDivas(s.nombre) ? 'Viernes' : verDivas(showTv0(s, local))).toUpperCase(); } // la tele, en mayúsculas
+  function showTv(s, local) { return (soloDivas(s) ? 'Viernes' : verDivas(showTv0(s, local))).toUpperCase(); } // la tele, en mayúsculas
   function showTv0(s, local) {
     let t;
     if (s.tipo === 'bingo') t = 'JUEGOS';
