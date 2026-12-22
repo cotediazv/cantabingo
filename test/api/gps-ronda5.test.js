@@ -25,12 +25,12 @@ test('/gps ronda 5 (Code 0, 1): a bordo en la transmisión, la pantallita del vo
 });
 
 test('/gps ronda 5 (Code 0, 2): el buzo del conejo es tela mate en todas las cámaras; la cabina con los brazos de la 7k', () => {
-  assert.match(au, /var GP_TELA = 'float gpT = 0\.0; \{ vec3 cT = diffuseColor\.rgb; float mT = min\(min\(cT\.r, cT\.g\), cT\.b\); if \(vGpP\.y > 0\.2 && mT > 0\.3 && max\(max\(cT\.r, cT\.g\), cT\.b\) - mT < 0\.34\) gpT = 1\.0; \}';/);
+  assert.match(au, /var GP_TELA = 'float gpT = 0\.0; float gpB = 0\.0; \{ vec3 cT = diffuseColor\.rgb; float mT = min\(min\(cT\.r, cT\.g\), cT\.b\); if \(vGpP\.y > 0\.2 && mT > 0\.3 && max\(max\(cT\.r, cT\.g\), cT\.b\) - mT < 0\.34\) gpT = 1\.0; if \(gpT > 0\.5 && mT > 0\.7\) gpB = 1\.0; \}';/); // (ronda 6: gpB, lo blanco de verdad)
   assert.match(au, /'#include <map_fragment>\\n' \+ GP_TELA \+ '\\nfloat gpS = 0\.0;/, 'se marca antes de pintar la franja');
   assert.match(au, /\.replace\('#include <specularmap_fragment>', '#include <specularmap_fragment>\\nspecularStrength \*= 1\.0 - gpT;'\)/, 'sin brillo ni cielo reflejado (el Mix del cielo usa specularStrength)');
   // la cabina a bordo (celular y transmisión): un solo material de manga, mate, con la franja ancha y la muñeca angosta
   assert.equal((g3.match(/var wM = /g) || []).length, 1);
-  assert.match(g3, /var wM = new T\.MeshLambertMaterial\(\{ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: MANO\.mangaLuz \}\);/);
+  assert.match(g3, /var wM = TL \? AUTO\.tela\(T, '#ffffff'\) : new T\.MeshLambertMaterial\(\{ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: MANO\.mangaLuz \}\);/); // (ronda 6: la tela única)
   assert.match(g3, /franja: \[6\.75, 2\.5\],/);
   // la transmisión usa la misma cabina (me.hands) que el celular
   assert.match(g3, /if \(me\.hands\) \{ me\.hands\.vol\.rotation\.z = -\(leadQ\.yaw \|\| 0\) \* 4; brazos\(me\); \}/);

@@ -9,7 +9,7 @@ const lee = (f) => fs.readFileSync(path.join(__dirname, '..', '..', f), 'utf8');
 test('/gps: Grand Prix ronda 6: a bordo, el autito chocador de cada monito con el encuadre aprobado y confeti solo con el festejo', () => {
   const g3 = lee('public/gpsim/gp3d.js');
   // Cote, 22 dic: «El auto tiene que ser el mismo, el que tiene cada monito. Pero la vista tiene que ser esta.»
-  assert.match(g3, /function cabinaAutito\(g, mesh, fM, vG\)/, 'la cabina del autito chocador (capó, costados, anillo de goma, espejos y piernas)');
+  assert.match(g3, /function cabinaAutito\(g, mesh, fM, vG(, fL)?\)/, 'la cabina del autito chocador (capó, costados, anillo de goma, espejos y piernas)');
   assert.doesNotMatch(g3, /function ff1600|FF\.nariz|la goma delantera con su llanta/, 'sin ruedas de fórmula a la vista');
   assert.match(g3, /new T\.TubeGeometry\(new T\.CatmullRomCurve3\(anillo, true\)/, 'el anillo de goma negro alrededor, como el de la pista');
   assert.match(g3, /var vG = new T\.MeshBasicMaterial\(\{ map: reflejo\(\), fog: false \}\)/, 'espejos de verdad: el vidrio con reflejo');

@@ -575,9 +575,22 @@
   // /gps ronda 5 (Code 0, 22 dic: «en la transmisión los brazos siguen grises y metálicos; todos los autos con el material mate
   // nuevo»): el buzo blanco del conejo (y su franja) es tela: sin brillo especular ni el cielo reflejado del barniz (gpT = 1
   // en lo blanco del conejo, sobre la carrocería); la carrocería conserva su laca aprobada
-  var GP_TELA = 'float gpT = 0.0; { vec3 cT = diffuseColor.rgb; float mT = min(min(cT.r, cT.g), cT.b); if (vGpP.y > 0.2 && mT > 0.3 && max(max(cT.r, cT.g), cT.b) - mT < 0.34) gpT = 1.0; }';
+  var GP_TELA = 'float gpT = 0.0; float gpB = 0.0; { vec3 cT = diffuseColor.rgb; float mT = min(min(cT.r, cT.g), cT.b); if (vGpP.y > 0.2 && mT > 0.3 && max(max(cT.r, cT.g), cT.b) - mT < 0.34) gpT = 1.0; if (gpT > 0.5 && mT > 0.7) gpB = 1.0; }';
+  // /gps ronda 6 (Code 0, 22 dic: «en la transmisión los brazos todavía se ven grises y brillantes, con una banda oscura; el
+  // material de la tele tiene que ser IDÉNTICO al de la cabina del celular»): UNA sola tela para todo el buzo del conejo, en
+  // todas las vistas: las mangas y las piernas de la cabina (gp3d.js, celular y tele a bordo), sus franjas y la rodillera, y lo
+  // blanco del conejo del GLB (por fuera, en la tele y los espejos). Blanco mate, sin brillo ni reflejo, y con una luz que va con
+  // la cámara (no con el sol): no cambia con el rumbo del auto, así no sale gris ni con la banda oscura del lado sin sol
+  var TELA = { blanco: CONEJO_BLANCO, piso: 0.72, luz: 0.32, dir: [0.3, 0.75, 0.6] };
+  var TELA_GLSL = 'vec3 gpTela(vec3 c, vec3 n) { vec3 L = normalize(vec3(' + TELA.dir.join(', ') + ')); return c * min(1.0, ' + TELA.piso.toFixed(2) + ' + ' + TELA.luz.toFixed(2) + ' * max(dot(normalize(n), L), 0.0)); }';
+  function tela(T, col, map) { // la tela de la cabina: col (blanco o el color del equipo) y, si va, su textura (la manga, con su franja)
+    var m = new T.MeshLambertMaterial({ color: col || TELA.blanco, map: map || null }); m.userData.tela = 1;
+    m.customProgramCacheKey = function () { return 'gpTela'; };
+    m.onBeforeCompile = function (sh) { sh.fragmentShader = TELA_GLSL + '\n' + sh.fragmentShader.replace('#include <output_fragment>', 'outgoingLight = gpTela(diffuseColor.rgb, normal);\n#include <output_fragment>'); };
+    return m;
+  }
   function buzo(T, nm, cn, nodo) {
-    var v = VIVO[cn]; if (!v) return; var col = new T.Vector3(v[0] / 255, v[1] / 255, v[2] / 255);
+    var v = VIVO[cn]; if (!v) return; var col = new T.Vector3(v[0] / 255, v[1] / 255, v[2] / 255); var tc = new T.Color(TELA.blanco); var telaCol = new T.Vector3(tc.r, tc.g, tc.b);
     var nd = nm.userData.gpNodo = nodo || new T.Vector4(1, 0, 0, 0); // la escala y el centro del nodo del GLB: vGpP queda en las medidas del modelo (largo 1)
     nm.customProgramCacheKey = function () { return 'gpBuzo'; };
     // (ronda 7, Code 0, 22 dic: «las vetas blancas de las orejas de frente»: el interior gris de las orejas va sin barniz, mate;
@@ -585,10 +598,12 @@
     nm.onBeforeCompile = function (sh) {
       sh.uniforms.uGpBuzo = { value: col }; sh.uniforms.uGpNodo = { value: nd };
       sh.vertexShader = 'varying vec3 vGpP; uniform vec4 uGpNodo;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGpP = position * uGpNodo.x + uGpNodo.yzw;');
-      sh.fragmentShader = BUZO_GLSL + '\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + GP_TELA + '\nfloat gpS = 0.0; { vec3 c0 = diffuseColor.rgb; float mn = min(min(c0.r, c0.g), c0.b); if (mn > 0.3 && max(max(c0.r, c0.g), c0.b) - mn < 0.34) { gpS = gpFranja(vGpP); if (gpS < 0.5 && max(max(c0.r, c0.g), c0.b) - mn < 0.25 && gpCuerpo(vGpP)) diffuseColor.rgb = vec3(max(max(c0.r, c0.g), c0.b)); } }\nif (gpS > 0.5) diffuseColor.rgb = uGpBuzo;\nfloat gpO = 0.0; { vec3 c1 = diffuseColor.rgb; float m1 = min(min(c1.r, c1.g), c1.b); if (vGpP.y > 0.58 && m1 > 0.35 && max(max(c1.r, c1.g), c1.b) < 0.85 && max(max(c1.r, c1.g), c1.b) - m1 < 0.12) gpO = 1.0; }')
+      sh.uniforms.uGpTela = { value: telaCol };
+      sh.fragmentShader = BUZO_GLSL + '\nuniform vec3 uGpTela;\n' + TELA_GLSL + '\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + GP_TELA + '\nfloat gpS = 0.0; { vec3 c0 = diffuseColor.rgb; float mn = min(min(c0.r, c0.g), c0.b); if (mn > 0.3 && max(max(c0.r, c0.g), c0.b) - mn < 0.34) { gpS = gpFranja(vGpP); if (gpS < 0.5 && max(max(c0.r, c0.g), c0.b) - mn < 0.25 && gpCuerpo(vGpP)) diffuseColor.rgb = vec3(max(max(c0.r, c0.g), c0.b)); } }\nif (gpS > 0.5) diffuseColor.rgb = uGpBuzo;\nfloat gpO = 0.0; { vec3 c1 = diffuseColor.rgb; float m1 = min(min(c1.r, c1.g), c1.b); if (vGpP.y > 0.58 && m1 > 0.35 && max(max(c1.r, c1.g), c1.b) < 0.85 && max(max(c1.r, c1.g), c1.b) - m1 < 0.12) gpO = 1.0; }')
         .replace('#include <specularmap_fragment>', '#include <specularmap_fragment>\nspecularStrength *= 1.0 - gpT;')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (gpS > 0.5) totalEmissiveRadiance = emissive * uGpBuzo;')
-        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nif (gpO > 0.5) material.clearcoat = 0.0;\n#endif');
+        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nif (gpO > 0.5) material.clearcoat = 0.0;\n#endif')
+        .replace('#include <output_fragment>', 'if (gpT > 0.5) outgoingLight = gpTela(gpS > 0.5 || gpB < 0.5 ? diffuseColor.rgb : uGpTela, normal); // (/gps ronda 6: la misma tela que la cabina)\n#include <output_fragment>');
     };
   }
 
@@ -620,5 +635,5 @@
     return tex;
   }
 
-  root.GPAuto3D = { luzCola: function (v) { LUZ_COLA = !!v; }, numero: function (T, col) { var cn = equipoGLB(T, col); return cn ? NUMERO[cn] : 0; }, buzo: buzo, mano: function (sd) { var g = GLB[sd > 0 ? 'manoD' : 'manoI']; return g && g.scene ? g.scene : null; }, vivo: function (T, col) { var cn = equipoGLB(T, col); return cn ? VIVO[cn] : null; }, cielo: cielo, VIVO: VIVO, crear: crear, cargarGLB: cargarGLB, GLB_URL: GLB_URL, ruedas: ruedas, entorno: entorno, conejo: conejo, turbo: turbo, COLORES: COLORES, CONEJO: { casco: CONEJO_ROJO, traje: CONEJO_BLANCO, ojo: CONEJO_OJO } };
+  root.GPAuto3D = { luzCola: function (v) { LUZ_COLA = !!v; }, numero: function (T, col) { var cn = equipoGLB(T, col); return cn ? NUMERO[cn] : 0; }, buzo: buzo, tela: tela, TELA: TELA, TELA_GLSL: TELA_GLSL, mano: function (sd) { var g = GLB[sd > 0 ? 'manoD' : 'manoI']; return g && g.scene ? g.scene : null; }, vivo: function (T, col) { var cn = equipoGLB(T, col); return cn ? VIVO[cn] : null; }, cielo: cielo, VIVO: VIVO, crear: crear, cargarGLB: cargarGLB, GLB_URL: GLB_URL, ruedas: ruedas, entorno: entorno, conejo: conejo, turbo: turbo, COLORES: COLORES, CONEJO: { casco: CONEJO_ROJO, traje: CONEJO_BLANCO, ojo: CONEJO_OJO } };
 })(typeof window !== 'undefined' ? window : this);

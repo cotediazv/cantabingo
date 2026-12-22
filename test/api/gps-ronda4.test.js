@@ -389,7 +389,7 @@ test('/gps ronda 4b: la cabina de claude/gp-glb 922a200 (7i): cada antebrazo ent
 test('/gps ronda 4b: la cabina de claude/gp-glb 922a200 (7j): antebrazos gruesos como el guante, que entran por abajo entre el centro y su lado, con el puño negro', () => {
   const g3 = lee('public/gpsim/gp3d.js');
   const num = (re) => { const m = g3.match(re); assert.ok(m, String(re)); return m.slice(1).map(Number); };
-  assert.match(g3, /var wM = new T\.MeshLambertMaterial\(\{ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: MANO\.mangaLuz \}\);/, 'el buzo con sombreado (poca luz propia), mate (ronda 7k)');
+  assert.match(g3, /var wM = TL \? AUTO\.tela\(T, '#ffffff'\) : new T\.MeshLambertMaterial\(\{ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: MANO\.mangaLuz \}\);/, 'el buzo mate, de la tela única (ronda 7k; /gps ronda 6)');
   assert.ok(num(/mangaLuz: ([0-9.]+),/)[0] <= 0.1, 'sin el blanco plano');
   assert.match(g3, /x\.fillStyle = GUANTE\.puno; x\.fillRect\(0, 0, 64, MANO\.puno\);/, 'el puño negro en la muñeca de la manga');
   assert.match(g3, /var tapa = mesh\(new T\.SphereGeometry\(0\.021, 20, 12\), gH, cab\);/, 'la punta redonda, con el negro del puño');
@@ -424,7 +424,7 @@ test('/gps ronda 4b: la cabina de claude/gp-glb 922a200 (7j): antebrazos gruesos
 
 test('/gps ronda 4b: la cabina de claude/gp-glb 922a200 (7k): los antebrazos de tela (blanco mate, pliegues suaves, franja ancha) y angostos en la muñeca', () => {
   const g3 = lee('public/gpsim/gp3d.js');
-  assert.match(g3, /var wM = new T\.MeshLambertMaterial\(/, 'mate: sin brillo especular ni gris metálico');
+  assert.match(g3, /var wM = TL \? AUTO\.tela\(T, '#ffffff'\) : new T\.MeshLambertMaterial\(/, 'mate: sin brillo especular ni gris metálico');
   assert.doesNotMatch(g3, /var wM = phong\(/, 'sin el material con brillo');
   assert.match(g3, /pliegues: \[0\.3, 0\.72\], pliegue: 0\.16,/, 'dos pliegues suaves a lo largo');
   assert.match(g3, /MANO\.pliegues\.forEach\(function \(u\) \{ var g = x\.createLinearGradient\(/, 'los pliegues, sombras degradadas a lo largo (no anillos)');

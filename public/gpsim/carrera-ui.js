@@ -1794,7 +1794,7 @@
       let gap;
       if (i === 0) gap = x.st === 'meta' ? 'Meta' : 'Líder';
       else if (x.lv >= 1) gap = `+${x.lv} V`;
-      else gap = x.gap == null ? '—' : gpTvFmt(x.gap);
+      else gap = x.gap == null ? (x.det || !window.__gps ? '—' : '') : gpTvFmt(x.gap); // (/gps ronda 6: la raya, solo detenido o sin partir; el servidor ya manda la última diferencia conocida)
       return row(x.h, x.pos, gap);
     });
   };
@@ -3599,7 +3599,8 @@
         S.steer = tilt == null ? help : tilt; // sin sensor no acelera (gpPedalIn) y no dobla solo: maneja solo el piloto (Cote, 19 y 20 dic: «se maneja solo… no tiene sentido poder jugar»)
         const lv = window.__gps ? Math.min(1, Math.max(0, S.v) / c.gpVmax) : 0.25 + 0.75 * Math.min(1, S.v / c.gpVmax); // de lado se mueve según la velocidad (quieto casi no se corre; /gps, consejo 22 dic: quieto, nada)
         let vlat = (push + S.steer * GP_STEER) * 0.9 * lv;
-        if (window.__gps) vlat = gpsLatTope(vlat, S.v * S.k * (GP_PISTA_M / (M / V))); // /gps: nunca más de v · tan(10°) hacia el lado S.lat += vlat * dt; S.yaw = S.sl ? Math.min(0.3, (S.yaw || 0) + 0.06 * (push - GP_STEER * 0.9) * dt * 10) : (S.yaw || 0) * 0.9;
+        if (window.__gps) vlat = gpsLatTope(vlat, S.v * S.k * (GP_PISTA_M / (M / V))); // /gps: nunca más de v · tan(10°) hacia el lado
+        S.lat += vlat * dt; S.yaw = S.sl ? Math.min(0.3, (S.yaw || 0) + 0.06 * (push - GP_STEER * 0.9) * dt * 10) : (S.yaw || 0) * 0.9;
         // el muro sin rebote (sim racing, 22 dic): se queda pegado al muro y pierde del 12 al 35 % según el ángulo y la velocidad
         const LM = gpMed(pst).latMuro; // el muro de afuera: la mitad del auto adentro de la pista
         if (S.lat > LM) { S.lat = LM - 0.01; if (now - (S.wall || 0) > 400) { S.hl = gpMuroL(vlat, S.v, c.gpVmax); S.hit++; S.v *= 1 - S.hl; S.flash = now; S.wall = now; gpAviso(bt, S.hl > 0.25 ? '¡Al muro!' : 'Rozaste el muro', 'mal'); if (navigator.vibrate) navigator.vibrate(S.hl > 0.25 ? 220 : 80); send(); } }

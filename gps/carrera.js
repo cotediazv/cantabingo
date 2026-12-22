@@ -464,6 +464,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   // La tabla única (sim racing, punto 5): lo único que dibujan la tele, el GC, el piloto y el público. Por auto: h, pos, lap
   // (de laps), d, cur (la vuelta que corre, ms), last, best, gap e int (ms contra el líder y el de adelante, en el último lazo
   // común), lv (vueltas de diferencia: «+1 V»), tur (turbos usados, encendido, tipo), inc (incidentes), cuts y st.
+  const GAP_DET = 0.5; // (/gps ronda 6) bajo esta velocidad (toques por segundo; a fondo, unos 16) el auto está detenido: en la torre, «—»
   const tabOf = (s, now) => {
     const run = s.run && s.phase === 'race' ? s.run : null; if (!run || !isGp(s)) return null;
     const L = lapOf(s); const V = Math.max(1, Math.round(cfgOf(s).vueltas || 1)); const kind = kindOf(run); const G = gx(s);
@@ -499,6 +500,22 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       const sum = iv != null && (i === 1 || a.gap != null) ? (i === 1 ? 0 : a.gap) + iv : null;
       const own = b.gap != null && (i === 1 || a.gap == null || b.gap > a.gap) && b.gap > 0 ? b.gap : null; // (ronda 5, A5: sin la del de adelante, la propia ya medida con el líder)
       b.gap = sum != null ? Math.max(sum, own || 0) : own;
+    }
+    // /gps ronda 6 (Code 0, 22 dic: «el 3.º sale con "—" mientras corre; la raya es solo para el auto detenido o que no
+    // partió»): un auto que corre y todavía no tiene intervalo nuevo muestra la última diferencia conocida (run.gapK); det = 1
+    // solo para el que está detenido o no partió (ahí va la raya)
+    if (kind === 'race') {
+      const mem = run.gapK || (run.gapK = {});
+      rows.forEach((b, i) => {
+        const x = by[b.h]; const det = now < startOf(run, b.h) || (!run.reach[b.h] && velOf(s, x.r, now) < GAP_DET); b.det = det ? 1 : 0;
+        if (i === 0 || b.lv >= 1) return;
+        if (b.gap != null) { mem[b.h] = b.gap; return; }
+        if (det || mem[b.h] == null) return;
+        // entre las diferencias de los de adelante y de atrás (la torre siempre crece del 2.º al último)
+        let lo = 0; for (let j = i - 1; j > 0; j--) if (rows[j].gap != null) { lo = rows[j].gap; break; }
+        let hi = Infinity; for (let j = i + 1; j < rows.length; j++) if (rows[j].gap != null) { hi = rows[j].gap; break; }
+        b.gap = Math.round(Math.min(Math.max(mem[b.h], lo), hi));
+      });
     }
     return rows;
   };
@@ -1192,7 +1209,8 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
         g0.v = Math.min(g0.v, o.v + 0.3);
       } else if (nuevo) {
         run.roceAt[key] = now; g0.v *= 1 - GP_CHOQUE.lado; o.o.v *= 1 - GP_CHOQUE.lado; o.v = o.o.v;
-        const dir = lat <= o.lat ? -1 : 1; const half = Math.max(GP_CHOQUE.sep, GP_ANCHO - Math.abs(o.lat - lat) + 0.02) / 2; // se separan hasta dejar de tocarse (autos del ancho del carril: si no, se rozan todo el rato) pushLat += dir * half; o.o.lp = (o.o.lp || 0) - dir * half;
+        const dir = lat <= o.lat ? -1 : 1; const half = Math.max(GP_CHOQUE.sep, GP_ANCHO - Math.abs(o.lat - lat) + 0.02) / 2; // se separan hasta dejar de tocarse (autos del ancho del carril: si no, se rozan todo el rato)
+        pushLat += dir * half; o.o.lp = (o.o.lp || 0) - dir * half; // (/gps ronda 6: esta línea había quedado dentro del comentario: el empujón no llegaba a los celulares)
         g0.lat = Math.round(Math.max(-1.3, Math.min(1.2, lat + dir * half)) * 100) / 100; o.o.lat = Math.round(Math.max(-1.3, Math.min(1.2, o.lat - dir * half)) * 100) / 100;
         (run.roces ||= []).push({ a: rider.horse, b: o.r.horse, at: now, k: 'lado' }); tmOf(run, rider.horse).inc += 1; tmOf(run, o.r.horse).inc += 1; tmOf(run, rider.horse).rl = (tmOf(run, rider.horse).rl || 0) + 1; // gp.tab: los incidentes (muro, corte o roce)
       } else continue;
