@@ -31,6 +31,8 @@ Cuando un show se suma, o Cote pide cambiar algo de uno (nombre, artista, fecha,
 
 Títulos de los flyers, siempre de lado a lado (Cote por Code 0, 22 dic): «los títulos siempre de lado a lado. A no ser que sea un nombre muy corto, pero en este caso tiene que estar estirado». El título (nombre del show, del doble o del tributo) ocupa todo el ancho del flyer; si es corto, se estira a lo ancho hasta ocuparlo. En los viernes de Kennedy, «KARAOKE NIGHT SHOW» va más grande pero achatado (letra condensada) y el «por <cantante>», «muy pequeñito» a un costado. Los colores son los que ya tenía cada parte en los flyers aprobados; no se inventan colores nuevos.
 
+**La estética aprobada no se toca (Cote por Code 0, 22 dic):** «En general los flyers ya tienen una estética definida, no me cambien los colores» y «yo ya había aprobado cosas». Lo que Cote ya aprobó (colores de cada parte, tipografías, estructura y fotos) no se cambia; solo se hacen los cambios que él pide. Para Mercado Kennedy, la referencia de colores es el tributo a Cranberries («Cranberries está con esos colores»): la línea chica de arriba, el título grande y el detalle («+ KARAOKE») en el amarillo `#f4bf5a`.
+
 Colores: Mercado Kennedy morado `#7350c8` en todo (Cote, 14 dic); Frida `#e0338f`; Tobalaba `#e5413a`. Guía de la marca: https://claude.ai/artifact/SEUpY6EH8tGqopKCv2zbcS
 
 ## Aviso
