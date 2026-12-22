@@ -679,6 +679,9 @@
   // saltos ni retrocesos. Se dibuja a la velocidad de la pantalla mientras corren; fuera de la carrera, una vez y queda quieto.
   // la pista se ve también los 7 s después de la clasificación: los autos llegan a la grilla (Cote, 20 dic)
   const gpNoPista = (st) => st.pista === false && !(st.clas && st.clas.done && st.clas.fin && snow() - st.clas.fin < 7000);
+  // el plano maestro del Grand Prix (window.GP_PLANO, public/gp-plano.js): sus medidas mandan en la vista 3D; si no carga, la
+  // vista sigue con las de gp3d.js
+  const gpPlanoAdd = (then) => { const el = document.createElement('script'); el.src = '/gp-plano.js'; el.async = true; el.onload = then; el.onerror = then; document.head.appendChild(el); };
   const hippodrome = (host, mode, onGeo) => {
     let gpClasSeen = ''; // la clasificación que se vio corriendo (para animar la llegada a la grilla al terminar)
     host.insertAdjacentHTML('afterbegin', '<canvas class="cr-bg"></canvas><canvas class="cr-fx"></canvas>');
@@ -686,6 +689,7 @@
     const bctx = bg.getContext('2d'); const fctx = fx.getContext('2d');
     let g = null; let st = null; let venue = ''; let pista = 'base'; let raf = 0; let lastFrame = 0; let fdpr = 1; const cars = {}; const tbTag = {}; // de qué lado va el nombre de cada auto en el desempate
     host._crCars = cars; // para medir la fluidez en las pruebas
+    const est = { st: 0, eng: null }; host._crEst = est; // el estadio en 3D (las pruebas revisan sus cámaras)
     const lite = document.documentElement.classList.contains('mon') || document.documentElement.classList.contains('lento');
     const gpOf = (x) => !!(x && x.cfg && x.cfg.modo === 'gp') && mode !== 'mini'; // Grand Prix: carriles marcados y cada auto donde va de verdad
     const tele = mode === 'gc' && !window.obsstudio && !lite && !!new URLSearchParams(location.search).get('fondo');
@@ -693,22 +697,21 @@
     // estadio en 3D (gp3d.js con o.estadio), con cámara alta y en ángulo, pasto en el centro, pianos, tribunas con público
     // alrededor, torres de luz, confeti y cielo de noche. Los autos van exactamente donde los pone la tele de siempre (gpPlace:
     // lo que avanzó y su lado), solo que dibujados en 3D. Sin WebGL (o en un decodificador lento) queda la tele de siempre en 2D.
-    const est = { st: 0, eng: null };
     const estOk = () => est.st === 2 && !!g && !!g.gp && !!st && !tbMode(st);
     const estLoad = () => {
-      if (est.st || mode !== 'full' || lite) return; est.st = 1;
+      if (est.st || (mode !== 'full' && mode !== 'gc') || lite) return; est.st = 1; // la tele y el GC de OBS (su pista en chico, abajo a la derecha)
       const fail = () => { est.st = -1; };
       const add = (src, then) => { const el = document.createElement('script'); el.src = src; el.async = true; el.onload = then; el.onerror = fail; document.head.appendChild(el); };
       const make = () => {
         try {
-          const q = laneRect(geoFor(1600, 900, 'full'), 2); const r = host.getBoundingClientRect();
-          est.eng = window.GP3D.create({ path: (f) => pointAt(q, f), curve: gpCurve, lane: GP_LANE, laneLat: gpLaneLat, trackM: 350, estadio: true, local: gpLocal(), w: Math.round(r.width) || 1920, h: Math.round(r.height) || 1080 });
+          const q = laneRect(geoFor(1600, 900, 'full'), 2); const r = bg.getBoundingClientRect();
+          est.eng = window.GP3D.create({ path: (f) => pointAt(q, f), curve: gpCurve, lane: GP_LANE, laneLat: gpLaneLat, trackM: GP_PISTA_M, estadio: true, local: gpLocal(), w: Math.round(r.width) || 1920, h: Math.round(r.height) || 1080 });
           est.eng.canvas.className = 'cr-3d'; host.insertBefore(est.eng.canvas, fx);
           est.eng.canvas.addEventListener('webglcontextlost', () => { est.st = -1; host.classList.remove('gp3d'); kick(); });
           est.st = 2; kick();
         } catch (e) { est.st = -1; }
       };
-      const g3 = () => (window.GP3D ? make() : add('/gp3d.js', make)); const ga = () => (window.GPAuto3D ? g3() : add('/gp-auto3d.js', g3));
+      const g3 = () => (window.GP3D ? make() : add('/gp3d.js', make)); const gpl = () => (window.GP_PLANO ? g3() : gpPlanoAdd(g3)); const ga = () => (window.GPAuto3D ? gpl() : add('/gp-auto3d.js', gpl)); // el plano maestro antes del estadio (sus medidas)
       if (window.THREE) ga(); else add('/vendor/three.min.js', ga);
     };
     // los autos de la tele en 3D y, mientras corren, el nombre de cada piloto sobre su conejo
@@ -717,7 +720,7 @@
       const P = Object.assign({}, PISTAS[pista] || PISTAS.base, { noche: true }); // el estadio, siempre de noche (como la imagen)
       const list = drawn.map((d) => ({ horse: d.h.horse, f: d.f, lat: (d.lane - 2) / 2.5, lead: d.h.horse === leadH, yaw: (cars[d.h.horse] && cars[d.h.horse].yaw) || 0, lvl: st.phase === 'race' ? (d.h.batOn ? 1 : Math.max(0, Math.min(1, (d.h.bat || 0) / 100))) : 0.15 })); // lat: el lado en la pista (-1 adentro, 1 afuera); el dron gira hacia el líder
       if (est.eng.setLocal) est.eng.setLocal(gpLocal());
-      let r = null; try { r = est.eng.estadio(list, st.horses, snow(), P, pista); } catch (e) { est.st = -1; host.classList.remove('gp3d'); return; }
+      let r = null; try { r = est.eng.estadio(list, st.horses, snow(), P, pista, 0, { racing }); } catch (e) { est.st = -1; host.classList.remove('gp3d'); return; }
       if (!racing) return;
       const k = g.W / (est.eng.canvas.width || g.W); const px = Math.max(16, g.H * 0.024);
       for (const q of r.pts) {
@@ -2078,7 +2081,7 @@
     const paint = (st) => {
       st0 = st; hip.set(st); snd.set(st); gpo.set(st);
       if (fxAt < 0) fxAt = st.fx || 0; else if ((st.fx || 0) > fxAt) { fxAt = st.fx; fx.run(7000, gpTeamCols(st), 3); } // «🎆 Fuegos artificiales» del animador
-      box.className = `th-${st.venue} ph-${st.phase}${gpNoPista(st) ? ' cr-nopista' : ''}`; // Grand Prix: entre carreras la pista sale (decisión 8 de Cote)
+      box.className = `th-${st.venue} ph-${st.phase}${gpNoPista(st) ? ' cr-nopista' : ''}${box.classList.contains('gp3d') ? ' gp3d' : ''}`; // Grand Prix: entre carreras la pista sale (decisión 8 de Cote)
       const rk = ranks(st);
       const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : null;
       const lobby = st.phase === 'lobby';
@@ -2195,7 +2198,7 @@
     };
     const paint = (st) => {
       st0 = st; hip.set(st);
-      box.className = `th-${st.venue} on ph-${st.phase}${cardKey ? ' card-on' : ''}${gpNoPista(st) ? ' cr-nopista' : ''}${st.cfg && st.cfg.modo === 'gp' ? ' gpm' : ''}`; // Grand Prix: entre carreras la pista sale y queda el GC (decisión 8 de Cote)
+      box.className = `th-${st.venue} on ph-${st.phase}${cardKey ? ' card-on' : ''}${gpNoPista(st) ? ' cr-nopista' : ''}${st.cfg && st.cfg.modo === 'gp' ? ' gpm' : ''}${box.classList.contains('gp3d') ? ' gp3d' : ''}`; // Grand Prix: entre carreras la pista sale y queda el GC (decisión 8 de Cote)
       const rk = ranks(st);
       let banner = '';
       if ((st.phase === 'done' || st.rstep) && cardHTMLOf(st)) banner = ''; // Grand Prix: el resultado va solo en los GC de los pilotos (sin información duplicada)
@@ -2775,7 +2778,7 @@
         gp3dSt = 2;
       } catch (e) { gp3dSt = -1; }
     };
-    const then3 = () => { const g3 = () => { if (window.GP3D) make(); else add('/gp3d.js', make); }; if (window.GPAuto3D) g3(); else add('/gp-auto3d.js', g3); }; // primero el autito chocador aprobado (Cote, 20 dic)
+    const then3 = () => { const g4 = () => { if (window.GP3D) make(); else add('/gp3d.js', make); }; const g3 = () => (window.GP_PLANO ? g4() : gpPlanoAdd(g4)); if (window.GPAuto3D) g3(); else add('/gp-auto3d.js', g3); }; // el plano maestro (gp-plano.js) antes de la vista 3D // primero el autito chocador aprobado (Cote, 20 dic)
     if (window.THREE) then3(); else add('/vendor/three.min.js', then3);
   };
   // dibuja la vista 3D en ctx (cubriendo W x H) y, si se pide, el espejo de verdad arriba al medio; false si todavía no hay 3D

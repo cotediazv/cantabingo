@@ -5187,3 +5187,10 @@ body.cr-on .venue-mark.vm-alto i { height: 3.6vh; }
 #crg.gpm .cr-in { left: 1.2vw !important; right: 1.2vw !important; top: 2vh !important; bottom: 1.6vh !important; }
 #crg.gpm .cr-riders { margin-right: 38.5vw; } /* las tarjetas a la izquierda de la mini pista */
 #cr.gp3d .gp-pole { position: fixed; top: 41vh; } /* la pole, sobre el estadio y no dentro de la franja */
+
+/* Grand Prix, el GC de OBS también en 3D (Cote y Code 0, 22 dic: «la tele y el GC de OBS como estadio 3D»): el estadio
+   (lienzo .cr-3d de carrera-ui.js) en la ventana de la pista en chico, abajo a la derecha, con las mismas cámaras de la tele */
+#crg > .cr-3d { position: absolute; display: none; pointer-events: none; transition: opacity .6s; }
+#crg.gpm.gp3d > .cr-3d { display: block; left: auto; top: auto; right: 1.2vw; bottom: 1.6vh; width: 37vw; height: 33vh; border-radius: 1.2vh; }
+#crg.gpm.gp3d > .cr-bg { visibility: hidden; }
+#crg.cr-nopista > .cr-3d { opacity: 0; }

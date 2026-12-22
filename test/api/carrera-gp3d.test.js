@@ -40,8 +40,8 @@ test('la cámara a bordo: a ras de suelo, vista amplia (52° de alto), autito ch
   assert.match(g3, /0\.0025 \* vv \* vv/); assert.match(g3, /-\(0\.3 \* bank \+ 1 \* D2R \* kk\)/); // el temblor y el horizonte
 });
 
-test('la pista: 1042 m por vuelta (el indicador y lo que se ve van iguales), 5 carriles de 2,6 m, peralte, todo armado antes de largar', () => {
-  assert.match(g3, /var TRACK_M = o\.trackM \|\| 625;/); assert.match(ui, /const GP_PISTA_M = 1042;/);
+test('la pista: 1042 m por vuelta (el indicador y lo que se ve van iguales), 5 carriles de 6,94 m (el ancho del tablero), peralte, todo armado antes de largar', () => {
+  assert.match(g3, /var EM = escena\(o\); var EQ = EM\.equipos \|\| EQUIPOS; var TRACK_M = o\.trackM \|\| EM\.vuelta;/); assert.match(ui, /const GP_PISTA_M = 1042;/);
   assert.match(g3, /var HW = 8\.5;/); // autos chicos en una pista amplia (Cote, 21 dic) assert.match(g3, /var BANK_C = 15 \* Math\.PI \/ 180;/);
   assert.match(g3, /scene\.fog = new T\.Fog\(FOG, 450, 2200\)/);
   assert.match(g3, /R\.compile\(scene, cam\);/); // los shaders, antes de la largada
