@@ -8,7 +8,7 @@ HY,WY,HH,BOT,PL=((548,1248,1920,1607,(1248,1602,260,0.72)) if TIPO=='h' else (36
 bg=cv2.resize(cv2.imread('../ken/bg6_h.png' if TIPO=='h' else '../ken/bg4_p.png')[:,:,:3],(1080,HH),interpolation=cv2.INTER_AREA)
 I=haz(1920,1080,(1130,-60),(-80,1250),26,0.20,900,1220) if TIPO=='h' else haz(1350,1080,(1130,-60),(-80,880),24,0.20,620,820); FH=aplicar(bg,I,(150,108,236),0.66).astype(np.float32)
 # (archivo, cintura en px de la fuente, corrimiento x, salida, capa de texto)
-P=[('../fuente/carlos-cleaver.png',1115,0,'serie/vie_2027-01-22_90s_historia.jpg','v_22_h.png')]
+P=[('../fuente/carlos-cleaver-alta.png',4349,0,'serie/vie_2027-01-22_90s_historia.jpg','v_22_h.png')]
 def placa(out,y_a,y_b,ramp,k):
   y=np.arange(out.shape[0],dtype=np.float32)[:,None]
   t=np.clip((y-(y_a-ramp))/ramp,0,1); t=t*t*(3-2*t); t=np.where(y>y_b,np.clip(1-(y-y_b)/40,0,1),t)
@@ -26,7 +26,7 @@ for f,wst,dx,dst,capa in P:
   bot_src=int(np.where((a>128).sum(1)>8)[0][-1])
   if HY+(bot_src-top)*s<WY+6: s=(WY+6-HY)/(bot_src-top)   # foto corta: se agranda hasta tocar el título
   baja=0
-  if TIPO=='p': s=float(_s.argv[2]) if len(_s.argv)>2 else 0.64; HY=int(_s.argv[3]) if len(_s.argv)>3 else 164
+  if TIPO=='p': s=float(_s.argv[2]) if len(_s.argv)>2 else 0.1641; HY=int(_s.argv[3]) if len(_s.argv)>3 else 164
   r=cv2.resize(im,None,fx=s,fy=s,interpolation=cv2.INTER_AREA if s<1 else cv2.INTER_LANCZOS4)
   rgb=r[...,:3]; al=np.clip(r[...,3]/255,0,1)
   if s>1:  # grano fino para que la ampliación no se vea lisa
