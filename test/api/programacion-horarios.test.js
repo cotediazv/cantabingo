@@ -153,7 +153,7 @@ test('enero ya cargado con «Show (Tributo)» pasa a «21:00 Tributo» (Code 0, 
 test('bandas de los tributos de Kennedy en enero 2027 (Code 0 por Cote, 22 dic)', async () => {
   const fs = require('fs'); const os = require('os'); const path = require('path');
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'krb-prog-')), 'programacion.json');
-  fs.writeFileSync(file, JSON.stringify({ dias: { '2027-01-16': { MK: { abierto: true, show: { tipo: 'tributo', nombre: 'Creedence', persona: 'Pago X' } } }, '2027-01-09': { MK: { abierto: true, show: { tipo: 'tributo', nombre: 'Otro', artista: '' } } } } }));
+  fs.writeFileSync(file, JSON.stringify({ dias: { '2027-01-16': { MK: { abierto: true, show: { tipo: 'tributo', nombre: 'Creedence', persona: 'Pago X' } } }, '2027-01-09': { MK: { abierto: true, show: { tipo: 'tributo', nombre: 'Otro', artista: '', persona: 'Dana Sanchez' } } }, '2027-01-02': { MK: { abierto: true, show: { tipo: 'tributo', nombre: 'Aerosmith' } } } } }));
   const srv = await startServer({ env: { PROG_FILE: file, KRB_FECHA: '2027-01-05T15:00:00-03:00' } });
   srvs.push(srv);
   const dias = (await (await fetch(`${srv.url}/api/prog/cartelera?m=2027-01`)).json()).locales.find((l) => l.local === 'MK').dias;
@@ -161,5 +161,8 @@ test('bandas de los tributos de Kennedy en enero 2027 (Code 0 por Cote, 22 dic)'
   assert.equal(d('2027-01-16').artista, 'Creedence Show');
   assert.equal(d('2027-01-16').cartelera, 'Tributo a Creedence'); // la cartelera pública no cambia
   assert.equal(d('2027-01-09').artista, ''); // si el tributo no es el de la lista, no se toca
+  assert.equal(d('2027-01-02').artista, 'Crazy');
+  await new Promise((r) => setTimeout(r, 600)); // el guardado espera 300 ms
+  assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).dias['2027-01-09'].MK.show.persona, 'Danna Sánchez'); // «Danna» con dos N (Cote, 22 dic)
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).dias['2027-01-16'].MK.show.persona, 'Pago X'); // a quién se paga, igual
 });
