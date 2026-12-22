@@ -474,3 +474,6 @@ html.t2 #lv .lv-show .lv-by small { display: inline-block; margin: 0 .2em 0 0; f
 html.t2 #lv .lvg-fila.dos { flex-wrap: wrap; justify-content: center; }
 html.t2 #lv .lvg-fila.dos .gv-sep { display: none; }
 html.t2 #lv .lvg-fila.dos small { margin: 0 .6vh; }
+/* «con <animador>» (tercera línea de los GC chicos de lv): mismo espaciado y alto de línea que la etiqueta de arriba, completa y
+   dentro de la columna del texto (diseñador, consejo ronda 6; light-ui.js la achica junto con las etiquetas) */
+html.t2 #lv .lvg-txt i { letter-spacing: .26em; line-height: 1; }

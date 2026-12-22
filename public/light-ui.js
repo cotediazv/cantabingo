@@ -697,7 +697,9 @@
         const tercera = li.querySelector('.lvg-txt i'); // «con <animador>»: el nombre deja lugar a la tercera línea
         const etq = Math.max(etiqMin(), Math.min(alto * FILA.etiq, FILA.etiqMax * vh));
         if (b) b.style.fontSize = `${Math.min(alto * (tercera ? FILA.nombre3 : FILA.nombre), FILA.nombreMax * vh)}px`;
-        if (tercera) { tercera.style.fontSize = `${etq}px`; tercera.style.whiteSpace = 'nowrap'; tercera.style.letterSpacing = '.12em'; }
+        // la tercera línea va del mismo tamaño y espaciado que la etiqueta de arriba y dentro de la columna del texto, sin que la
+        // tape la foto ni el recuadro del día (diseñador, consejo ronda 6; como en pv.html): fitFilas la achica junto con las etiquetas
+        if (tercera) { tercera.style.fontSize = `${etq}px`; tercera.style.whiteSpace = 'nowrap'; tercera.style.letterSpacing = ''; tercera.style.display = 'block'; tercera.style.maxWidth = '100%'; }
         li.querySelectorAll('.lvg-fila small').forEach((k) => { k.style.letterSpacing = ''; k.style.fontSize = `${etq}px`; });
       }
     };
@@ -709,7 +711,9 @@
       fs.forEach((f) => f.classList.remove('dos'));
       const ks = [];
       fs.forEach((f) => ks.push(...f.querySelectorAll('small')));
-      const no = () => fs.some((f) => f.scrollWidth > f.clientWidth);
+      const ts = [...document.querySelectorAll('#lv .lvg-txt i')]; // «con <animador>»: mismo tamaño que las etiquetas
+      ks.push(...ts);
+      const no = () => fs.some((f) => f.scrollWidth > f.clientWidth) || ts.some((t) => t.scrollWidth > t.clientWidth + 1);
       if (!ks.length || !no()) return;
       const px0 = parseFloat(getComputedStyle(ks[0]).fontSize) || 14;
       const min = Math.min(px0, etiqMin());

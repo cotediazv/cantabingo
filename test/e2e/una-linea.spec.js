@@ -111,3 +111,72 @@ for (const [nombre, fecha, url, vp, min] of [
     } finally { await srv.stop(); }
   });
 }
+
+// Consejo, ronda 6 (diseñador, 22 dic): en los GC chicos con foto, ningún texto queda bajo la foto ni bajo el recuadro del día,
+// y la tercera línea («con Gonzalo de Santa María», Frida domingo) va completa, dentro de la columna y del mismo tamaño que la
+// etiqueta de arriba (lv y pv, de pie). En pv horizontal, «Esta noche en», el local y el show van sobre la misma línea base, y
+// el recuadro del QR termina a la altura de la última fila con el QR centrado en alto
+const tapados = (page) => page.evaluate(() => {
+  const r = (e) => e.getBoundingClientRect();
+  const out = { malos: [], terceras: [] };
+  for (const li of document.querySelectorAll('.lvg')) {
+    if (!li.offsetParent) continue;
+    const dia = li.querySelector('.lvg-dia'); const foto = li.querySelector('.lvg-foto');
+    const izq = dia ? r(dia).right : r(li).left; const der = foto ? r(foto).left : r(li).right;
+    for (const t of li.querySelectorAll('.lvg-txt small, .lvg-txt b, .lvg-txt i, .lvg-por')) {
+      if (!t.textContent.trim()) continue;
+      // el ancho real del texto (un rango sobre su contenido), no el de la caja
+      const rg = document.createRange(); rg.selectNodeContents(t); const q = rg.getBoundingClientRect();
+      if (q.left < izq - 1 || q.right > der + 1) out.malos.push(`${t.textContent.trim()} [${Math.round(q.left)}-${Math.round(q.right)} fuera de ${Math.round(izq)}-${Math.round(der)}]`);
+    }
+    const i = li.querySelector('.lvg-txt i');
+    const k = li.querySelector('.lvg-fila small, .lvg-txt small');
+    if (i && i.textContent.trim() && k) out.terceras.push({ txt: i.textContent.trim(), px: parseFloat(getComputedStyle(i).fontSize), etiq: parseFloat(getComputedStyle(k).fontSize), alto: r(i).height / parseFloat(getComputedStyle(i).fontSize) });
+  }
+  return out;
+});
+for (const [nombre, url, vp] of [
+  ['light-v vertical, Frida', '/#/light-v/frida', { width: 1080, height: 1920 }],
+  ['pv.html vertical, Frida', '/pv.html?p=frida', { width: 1080, height: 1920 }],
+]) {
+  test(`la foto y el día no tapan el texto; tercera línea completa y del tamaño de la etiqueta: ${nombre}`, async ({ page }) => {
+    const srv = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/g`, KRB_FECHA: '2027-01-15T19:40:00-03:00' } });
+    try {
+      await srv.ok('GET', '/api/light/cartelera?local=frida');
+      await page.setViewportSize(vp);
+      await page.goto(srv.url + url);
+      await page.waitForFunction(LISTA, null, { timeout: 60000 });
+      await page.waitForTimeout(1500);
+      const m = await tapados(page);
+      expect(m.malos, m.malos.join(' · ')).toEqual([]);
+      expect(m.terceras.length).toBeGreaterThan(0);
+      for (const t of m.terceras) { expect(Math.abs(t.px - t.etiq), t.txt).toBeLessThanOrEqual(0.6); expect(t.alto, t.txt).toBeLessThan(1.6); }
+    } finally { await srv.stop(); }
+  });
+}
+test('pv horizontal: cabecera sobre una línea base; el QR termina con la última fila y va centrado en alto', async ({ page }) => {
+  const srv = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/g`, KRB_FECHA: '2027-01-15T19:40:00-03:00' } });
+  try {
+    await srv.ok('GET', '/api/light/cartelera?local=frida');
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto(srv.url + '/pv.html?p=frida');
+    await page.waitForFunction(LISTA, null, { timeout: 60000 });
+    await page.waitForTimeout(1500);
+    const m = await page.evaluate(() => {
+      const r = (e) => e.getBoundingClientRect();
+      // línea base de cada pieza: el borde de abajo de un punto invisible puesto al final de su texto (con line-height 0)
+      const base = (e) => { const s = document.createElement('span'); s.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; e.appendChild(s); const y = r(s).bottom; s.remove(); return y; };
+      const top = document.querySelector('.lv-top');
+      const sh = document.getElementById('lvshow');
+      const bases = [top.querySelector('small'), top.querySelector('b'), sh && !/hide/.test(sh.className) ? sh : null].filter(Boolean).map(base);
+      const lis = [...document.querySelectorAll('.lvg-list > li')];
+      const foot = document.getElementById('lvfoot'); const qr = foot.querySelector('.qrw'); const tx = foot.querySelector('.lv-qrtext');
+      const f = r(foot); const arriba = r(qr).top - f.top; const abajo = f.bottom - r(tx).bottom;
+      return { bases, finFilas: r(lis[lis.length - 1]).bottom, finQr: f.bottom, arriba, abajo };
+    });
+    expect(m.bases.length).toBe(3);
+    expect(Math.max(...m.bases) - Math.min(...m.bases)).toBeLessThanOrEqual(2);
+    expect(Math.abs(m.finQr - m.finFilas)).toBeLessThanOrEqual(2);
+    expect(Math.abs(m.arriba - m.abajo)).toBeLessThanOrEqual(4);
+  } finally { await srv.stop(); }
+});

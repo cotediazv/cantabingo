@@ -1787,12 +1787,27 @@ setInterval(() => {
 const AUTO_SALAS_FROM = '2026-11-21'; // la creación automática empieza el sábado 21 de noviembre (pedido de Cote)
 const AUTO_SALAS = [
   { dow: 'Thu', from: 18 * 60 + 30, venue: 'kennedy', name: salaNombre('kennedy') }, // el local se llama Mercado Kennedy (pedido de Cote, 21 nov)
-  { dow: 'Fri', from: 18 * 60, until: 22 * 60 + 30, venue: 'tobalaba', name: salaNombre('tobalaba') }, // cierre 22:30, como la cartelera (Code 0 por Cote, 21 dic; antes 22:45)
-  { dow: 'Sun', from: 13 * 60, until: 16 * 60 + 15, venue: 'frida', name: salaNombre('frida') }, // cierre 16:15, como la cartelera oficial (Cote por Code 0, 22 dic; antes 17:00)
+  { dow: 'Fri', from: 18 * 60, until: 22 * 60 + 30, tope: 22 * 60 + 45, venue: 'tobalaba', name: salaNombre('tobalaba') }, // cierre 22:30, como la cartelera (Code 0 por Cote, 21 dic; antes 22:45)
+  { dow: 'Sun', from: 13 * 60, until: 16 * 60 + 15, tope: 17 * 60, venue: 'frida', name: salaNombre('frida') }, // cierre 16:15, como la cartelera oficial (Cote por Code 0, 22 dic; antes 17:00)
 ];
 // Fin de los juegos (pedido de Cote, 20 nov): Tobalaba a las 22:30 (antes 22:45) y Frida (domingo) a las 16:15 (antes 17:00) la sala del local se
 // cierra sola, aunque se haya creado a mano. Kennedy (21:30) no se cierra: los jueves a las 21:45 pasa sola a Karaoke
-// para que el público siga pidiendo canciones. Si a esa hora hay un rosko en juego, se espera a que termine.
+// para que el público siga pidiendo canciones.
+// Juego en curso a la hora de cierre (Code 0, 22 dic, opción 1): si a esa hora hay cualquier juego en curso, la sala espera
+// a que termine esa ronda y se entregue el premio, con tope (`tope`): Frida 17:00, Tobalaba 22:45. Cuenta como juego en curso
+// un bingo empezado y sin ganador confirmado, El Rosko en juego, y El último en pie, el Grand Prix o ¿Quién quiere ser
+// ganador? empezados y sin terminar. Sin juego en curso se cierra a la hora exacta. (Antes solo se esperaba a El Rosko, sin tope.)
+const juegoEnCurso = (s) => {
+  if (bingoStarted(s) && !roundOver(s)) return 'bingo';
+  if (roscoRef && roscoRef.inPlay()) return 'rosco';
+  const e = db.enpie || {};
+  if (e.phase && !['lobby', 'done'].includes(e.phase) && (e.gen || 0) >= (s.created || 0)) return 'enpie';
+  const c = db.carrera || {};
+  if (c.sid === s.id && c.phase && !['lobby', 'done'].includes(c.phase)) return 'carrera';
+  const d = db.desafio || {};
+  if (d.phase && !['setup', 'end'].includes(d.phase)) return 'desafio';
+  return '';
+};
 function autoSala() {
   if (EVENTO) return; // la copia de eventos no abre ni cierra salas de los locales
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
@@ -1803,10 +1818,12 @@ function autoSala() {
   if (a.until && min >= a.until) {
     const endKey = `${p.year}-${p.month}-${p.day} ${a.venue}`;
     const open = Object.values(db.sessions)[0];
-    if (db.autoEnd === endKey || !open || (open.theme || 'frida') !== a.venue || roscoLock('none')) return;
+    if (db.autoEnd === endKey || !open || (open.theme || 'frida') !== a.venue) return;
+    const enCurso = juegoEnCurso(open);
+    if (enCurso && min < (a.tope || a.until)) return; // se espera a que termine la ronda (hasta el tope)
     db.autoEnd = endKey;
     closeSession(open);
-    console.log(`Fin de los juegos: se cerró ${open.name}`);
+    console.log(`Fin de los juegos: se cerró ${open.name}${enCurso ? ` (tope de las ${Math.floor(a.tope / 60)}:${String(a.tope % 60).padStart(2, '0')}, con ${enCurso} en curso)` : ''}`);
     return;
   }
   const key = `${p.year}-${p.month}-${p.day} ${a.venue}`;

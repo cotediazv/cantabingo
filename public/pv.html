@@ -435,6 +435,14 @@
   .t2 .lvw .lv-qrtext { display: block; width: auto; margin: 2.4rem 0 0; text-align: center; }
   .t2 .lvw .lv-qrtext b { font-size: 4.6rem; }
   .t2 .lvw .lv-qrtext span { display: block; font-size: 2.4rem; }
+  /* Consejo, ronda 6 (diseñador): «Esta noche en», el local y el show sobre la misma línea base, como en el #lv horizontal (con
+     overflow oculto, un inline-block se alinea por su borde de abajo y no por la letra); el QR y su texto centrados en alto en
+     su recuadro, que termina a la altura de la última fila (qrAlto) */
+  .t2 .lvw .lv-top b, .t2 .lvw .lv-top #lvshow { overflow: visible; }
+  .t2 .lvg-txt i { letter-spacing: .26em; line-height: 1; } /* la tercera línea con el espaciado de la etiqueta (consejo, ronda 6) */
+  .t2 .lvw .lv-qr { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; -webkit-box-align: center; -webkit-align-items: center; align-items: center; padding-top: 0; padding-bottom: 0; }
+  .t2 .lvw .lv-qr.hide { display: none; }
+  .t2 .lvw .lv-qr .qrw { margin: 0 auto; }
   .t2 .lvg-fila.dos { -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-justify-content: center; justify-content: center; }
   .t2 .lvg-fila.dos .lvg-sep { display: none; }
   .t2 .lvg-fila.dos small { margin: 0 .4em; }
@@ -604,7 +612,7 @@
       if (txt) { txt.style.paddingLeft = pad.toFixed(1) + 'px'; txt.style.paddingRight = (foto ? pad : pad + fotoW).toFixed(1) + 'px'; txt.style.paddingTop = pad.toFixed(1) + 'px'; txt.style.paddingBottom = pad.toFixed(1) + 'px'; }
       var tercera = li.querySelector('.lvg-txt i'); var etq = Math.max(etiqMin(), Math.min(alto * FILA.etiq, FILA.etiqMax * vh));
       if (b) { b.removeAttribute('data-fs'); b.style.fontSize = Math.min(alto * (tercera ? FILA.nombre3 : FILA.nombre), FILA.nombreMax * vh).toFixed(1) + 'px'; }
-      if (tercera) { tercera.style.fontSize = etq.toFixed(1) + 'px'; tercera.style.whiteSpace = 'nowrap'; tercera.style.letterSpacing = '.12em'; }
+      if (tercera) { tercera.style.fontSize = etq.toFixed(1) + 'px'; tercera.style.whiteSpace = 'nowrap'; tercera.style.letterSpacing = ''; tercera.style.display = 'block'; tercera.style.maxWidth = '100%'; } // del tamaño de la etiqueta y dentro de la columna (consejo, ronda 6): fitFilas la achica junto con las etiquetas
       var ks = li.getElementsByTagName('small');
       for (var j = 0; j < ks.length; j++) { ks[j].style.letterSpacing = ''; ks[j].style.fontSize = etq.toFixed(1) + 'px'; }
     }
@@ -617,7 +625,9 @@
     var fs = view.querySelectorAll('.lvg-fila'); var ks = []; var i; var j; var g;
     for (i = 0; i < fs.length; i++) fs[i].className = 'lvg-fila';
     for (i = 0; i < fs.length; i++) { var sm = fs[i].getElementsByTagName('small'); for (j = 0; j < sm.length; j++) ks.push(sm[j]); }
-    function no() { for (var n = 0; n < fs.length; n++) if (fs[n].scrollWidth > fs[n].clientWidth) return true; return false; }
+    var ts = view.querySelectorAll('.lvg-txt i'); // «con <animador>»: mismo tamaño que las etiquetas
+    for (i = 0; i < ts.length; i++) ks.push(ts[i]);
+    function no() { var n; for (n = 0; n < fs.length; n++) if (fs[n].scrollWidth > fs[n].clientWidth) return true; for (n = 0; n < ts.length; n++) if (ts[n].scrollWidth > ts[n].clientWidth + 1) return true; return false; }
     if (!ks.length || !no()) return;
     var px0 = parseFloat(window.getComputedStyle(ks[0]).fontSize) || 14;
     var min = Math.min(px0, etiqMin());
@@ -686,6 +696,18 @@
   layout();
   // Las letras del diseño nuevo pueden terminar de cargar después de dibujar: se vuelve a ajustar el tamaño de los textos
   // (solo con el diseño nuevo puesto: el anterior queda tal como estaba)
+  // pv horizontal: el recuadro del QR termina a la altura de la última fila de la lista (consejo, ronda 6)
+  function qrAlto() {
+    var foot = $('lvfoot');
+    if (!foot) return;
+    foot.style.bottom = '';
+    if (!/(^| )lvw( |$)/.test(view.className) || /(^| )hide( |$)/.test(foot.className)) return;
+    var lis = view.querySelectorAll('.lvg-list > li');
+    if (!lis.length) return;
+    var last = lis[lis.length - 1]; var y = last.offsetHeight; var e = last;
+    while (e && e !== view) { y += e.offsetTop; e = e.offsetParent; }
+    if (e === view) foot.style.bottom = Math.max(0, view.clientHeight - y).toFixed(1) + 'px';
+  }
   function refit() {
     if (!T2) return;
     fitAll();
@@ -696,6 +718,7 @@
       fitFilas(); fitNombres(); fitBox(sl);
       sl.style.paddingTop = Math.max(0, Math.floor((sl.clientHeight - inn.offsetHeight) / 2)) + 'px';
     }
+    qrAlto();
   }
   window.addEventListener('load', refit, false);
   try { if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refit, false); } catch (e) { /* nada */ }
@@ -935,7 +958,7 @@
       var all = slides();
       // Flyers del local (pedido de Cote, 21 nov; solo en la pantalla vertical): al final de cada vuelta pasan todos, uno
       // tras otro (Cote, 14 dic: «debería verse un flyer tras otro»; antes pasaba uno solo por vuelta)
-      if (focus !== 'qr' && !/(^| )wide( |$)/.test(cv.className)) for (var fi = 0; fi < flyers.length; fi++) all.push('<div class="lv-flyer"><img id="lvfly" alt="" src="' + h(flyers[fi].url) + '"></div>');
+      if (focus !== 'qr' && !/(^| )wide( |$)/.test(cv.className)) for (var fi = 0; fi < flyers.length; fi++) if (flyers[fi].ok) all.push('<div class="lv-flyer"><img id="lvfly" alt="" src="' + h(flyers[fi].url) + '"></div>');
       var at = idx % all.length;
       slide.style.paddingTop = '0';
       slide.innerHTML = '<div id="lvin">' + (T2 ? all[at].replace(/(<h2[^>]*>)([^<]*)(<\/h2>)/g, function (m, a, t, z) { return a + se(t) + z; }) : all[at]) + '</div>'; // diseño nuevo: títulos sin emoji
@@ -953,7 +976,7 @@
         if (fly.complete) tall(); else fly.onload = tall;
         fly.onerror = function () { var bad = fly.getAttribute('src'); var keep = []; for (var f = 0; f < flyers.length; f++) if (flyers[f].url !== bad) keep.push(flyers[f]); flyers = keep; idx++; paint(); }; // un flyer que no carga se salta
       } else { fitFilas(); fitNombres(); fitBox(slide); setTimeout(function () { if (mySeq === viewSeq && $('lvslide') === slide) refit(); }, 500); } // otra vez con las letras ya cargadas
-      center();
+      center(); qrAlto();
       var dots = '';
       if (all.length > 1) for (var i = 0; i < all.length; i++) dots += '<i class="' + (i === at ? 'on' : '') + '"></i>';
       $('lvdots').innerHTML = dots;
@@ -964,7 +987,15 @@
     function loadCart() { get('/api/light/cartelera?local=' + VENUE, function (c) { if (c) { cart = c; paint(); } }); }
     function loadKar() { get('/api/karaoke?local=' + VENUE, function (k) { if (k) kar = k; }); }
     // primero las historias de los shows de hoy y los próximos días (a pantalla completa; Cote, 14 dic); si no hay, los del Instagram
-    function loadFly() { get('/api/historias?local=' + VENUE, function (hh) { if (hh && hh.historias && hh.historias.length) { flyers = hh.historias; return; } get('/api/web/flyers?local=' + VENUE, function (r) { if (r && r.flyers) flyers = r.flyers; }); }); }
+    // Cada flyer entra en la rotación recién cuando su imagen terminó de bajar (consejo, ronda 6: una lámina salió vacía en la
+    // vertical de Kennedy, con la historia todavía bajando); uno que no baja no entra
+    function listos(fs) {
+      var out = []; var n = 0;
+      function una(f) { var im = new Image(); im.onload = function () { f.ok = true; }; im.src = f.url; }
+      for (n = 0; n < fs.length; n++) { out.push(fs[n]); una(fs[n]); }
+      return out;
+    }
+    function loadFly() { get('/api/historias?local=' + VENUE, function (hh) { if (hh && hh.historias && hh.historias.length) { flyers = listos(hh.historias); return; } get('/api/web/flyers?local=' + VENUE, function (r) { if (r && r.flyers) flyers = listos(r.flyers); }); }); }
     loadCart(); loadKar(); loadFly(); paint(); cartNow = loadCart;
     every(viewTimers, 10 * 60000, loadFly);
     every(viewTimers, Q.vtest ? 1500 : 9000, function () { idx++; paint(); });
