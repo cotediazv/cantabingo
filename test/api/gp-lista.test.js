@@ -525,7 +525,7 @@ test('A bordo, dentro del video del piloto (consejo, 21 dic)', () => {
 test('A bordo: la pista de show y los colores puros de los autos (Cote, 21 dic)', () => {
   const g3 = require('fs').readFileSync(require('path').join(__dirname, '../../public/gp3d.js'), 'utf8');
   assert.match(g3, /x\.fillStyle = '#3fae3a';/, 'pasto verde vivo');
-  assert.match(g3, /k\.fillStyle = '#f6f4ee'; k\.fillRect\(0, 0, 8, 64\); k\.fillStyle = '#e3141c';/, 'pianos rojo y blanco');
+  assert.match(g3, /\[\['#e3141c', '#f5a3a7', 0\], \['#f6f4ee', '#ffffff', 32\]\]/, 'pianos rojo y blanco, que se aclaran hacia la pista (plano v5)');
   assert.match(g3, /x\.fillStyle = '#d9161e'; x\.fillRect\(0, 0, 32, 64\);/, 'muro rojo y blanco');
   assert.match(g3, /var wu = wg\.attributes\.uv; for/, 'el código del muro ya no queda dentro de un comentario');
   assert.match(g3, /add\(mergeAll\(focoL\), new T\.MeshBasicMaterial\(\{ color: '#ff2418' \}\)\);/, 'focos rojos');
@@ -617,40 +617,55 @@ test('Grand Prix como las imágenes aprobadas: sin reflejo debajo, focos afilado
   assert.match(ui, /const gpTagCost = \(r\) =>/, 'la etiqueta donde tape menos, nunca el conejo');
 });
 
-test('la tele como el estadio aprobado, en 3D: escala real, dron fijo que gira, tablero en una franja y GC abajo (22 dic)', () => {
+test('la tele como el estadio 3D del plano v5: escala del auto, escala humana, cámaras del plano, sin nombres sobre los autos (22 dic)', () => {
   const g3 = fs.readFileSync(path.join(__dirname, '../../public/gp3d.js'), 'utf8');
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
-  assert.match(g3, /vuelta: 1042, medioAncho: 17\.35, medioAnchoAbordo: 17\.35, carril: 6\.94, autoLargo: 2\.76, genteSentada: 1\.3,/, 'las medidas en un solo objeto: el ancho del tablero (34,7 m), auto de 2,76 m, gente sentada');
-  assert.match(g3, /var pl = o\.plano \|\| window\.GP_PLANO;/, 'el plano maestro reemplaza las medidas cuando esté');
+  assert.match(g3, /vuelta: 1042, medioAncho: 17\.35, medioAnchoAbordo: 17\.35, carril: 8\.675, autoLargo: 13\.632, autoAlto: 11\.036, ojosAbordo: 6\.741,/, 'las medidas en un solo objeto: 4 carriles de 8,675 m y el auto del plano v5');
+  assert.match(g3, /var pl = o\.plano \|\| window\.GP_PLANO;/, 'el plano maestro manda');
+  assert.doesNotMatch(g3, /NO_PLANO/, 'todo sale del plano, también el auto');
+  assert.match(g3, /escalaHumana: 2\.5,/, 'la escala humana de Cote (×2,5), si el plano no la trae');
+  assert.match(g3, /m\.escalaHumana = num\(dd\.escalaHumana/, 'la escala humana del plano');
+  assert.match(g3, /var ST0 = WALL \+ 4 \* EH; var DEP = 0\.85 \* EH; var RISE = 0\.5 \* EH;/, 'las tribunas a la escala humana');
+  assert.match(g3, /var one = new T\.Vector3\(EH, EH, EH\);/, 'la gente a la escala humana');
   assert.match(g3, /var HW = EST \? EM\.medioAncho : EM\.medioAnchoAbordo;/);
   assert.match(g3, /ES = EM\.autoLargo \/ Math\.max\(/, 'el auto medido con el primer auto');
-  assert.match(g3, /if \(EST \|\| r2\(\) < 0\.86\)/, 'en el estadio, todos sentados');
   assert.match(g3, /\[0\.48, 0\.5, 0\.06, 0, 0\.68, -0\.33, 3\]/, 'la butaca con respaldo, en el modelito de cada persona sentada');
-  assert.doesNotMatch(g3, /aHead/, 'sin la gente plana de dos rectángulos');
   assert.match(g3, /\['Espacio gastronómico',/, 'los letreros');
-  assert.match(g3, /var bA = -HW - EM\.barreraOff; var bB = bA - EM\.barreraGrueso; var bH = EM\.barreraAlto;/, 'la barrera en el borde de adentro del apron');
-  assert.match(g3, /var cPit = -EM\.pitsVia;/, 'el centro de la vía rápida del plano');
+  assert.match(g3, /EM\.peralteF \? Math\.tan\(EM\.peralteF\(i \/ N\) \* D2R\)/, 'el peralte del plano');
+  assert.match(g3, /var seq = racing \? \['frente', 'atras', 'costado', 'abordo', 'dron', 'atras', 'meta'\] : \['dron', 'frente', 'meta'\];/, 'el director con las cámaras del plano');
+  assert.match(g3, /if \(n === 'dron'\) ecam\.up\.set\(0, 0, -1\);/, 'el dron fijo mirando abajo');
+  assert.match(g3, /var gp = pre && q\.pos \? EM\.parrilla\[q\.pos - 1\] : null;/, 'la parrilla del plano antes de largar');
+  assert.match(g3, /AUTO\.crear\(T0, c, \{ conejo: \{ casco: c \} \}\)/, 'cada conejo del color de su auto');
+  assert.match(g3, /var crearAuto = o\.auto \|\| window\.GP_AUTO3D \|\|/, 'el enchufe del auto del frente C');
+  assert.match(g3, /confeti\.visible = !!op\.fiesta;/, 'el confeti solo en el festejo');
+  assert.match(g3, /if \(perf\.fps < 26 && !window\.GP_COMPLETO\) liviano\(true\);/, 'el modo liviano solo, bajo 30 cuadros');
+  assert.match(ui, /fiesta: \(st\.phase === 'result' \|\| st\.phase === 'done'\) && !!st\.last/);
+  assert.doesNotMatch(ui, /for \(const q of r\.pts\)/, 'sin el nombre sobre los autos en 3D (Cote, 22 dic)');
   assert.match(ui, /gpPlanoAdd\(g4\)/, 'el plano maestro antes del estadio');
   assert.match(ui, /const gpLocal = \(\) => \(\{ kennedy: 'Mercado Kennedy', frida: 'Frida Kahlo', tobalaba: 'Tobalaba' \}\)/, 'el local de la sala en los letreros');
-  assert.match(g3, /var crearAuto = o\.auto \|\|/, 'el auto viene de una función por color (para el GLB)');
   assert.match(g3, /estadio: function \(list, hs, now, P, pk, luces, op\)/);
-  assert.match(g3, /var seq = racing \? \['dron', 'tribuna', 'curva', 'abordo', 'tribuna', 'curva'\] : \['dron', 'tribuna'\];/, 'el director corta entre las cámaras fijas');
   assert.match(ui, /trackM: GP_PISTA_M, estadio: true, local: gpLocal\(\), w: /, 'la tele arma el estadio, en la escala de la vista a bordo');
   assert.match(ui, /mode !== 'full' && mode !== 'gc'/, 'también el GC de OBS');
-  assert.match(ui, /lat: \(d\.lane - 2\) \/ 2\.5, lead: d\.h\.horse === leadH/, 'los autos en los mismos lugares de la tele');
+  assert.match(ui, /lat: \(d\.lane - 2\) \/ 2\.5, pos: d\.h\.grid \? d\.h\.grid\.pos : null, lead: d\.h\.horse === leadH/, 'los autos en los mismos lugares de la tele');
   assert.match(css, /#cr\.gp3d\.gpt-on \.cr-in \{ left: 0 !important;/, 'el tablero en una franja abajo');
   assert.match(css, /#crg\.gpm > \.cr-bg, #crg\.gpm > \.cr-fx \{/, 'el GC con la pista en chico abajo');
 });
 
-test('pits paralelos a la recta de la meta, pianos, barrera, gente sentada y brazos del equipo (medidas reglamentarias, 22 dic)', () => {
+test('pits del plano v5: rampas suaves, muro de -110 a +110, 5 garajes de 17,8 m con portón abierto, «60» bien leído (22 dic)', () => {
   const g3 = fs.readFileSync(path.join(__dirname, '../../public/gp3d.js'), 'utf8');
-  assert.match(g3, /pianoAncho: 1\.0, pianoAlto: 0\.09, apronAncho: 7\.0, barreraOff: 7\.0, barreraAlto: 1\.0, barreraGrueso: 0\.6, pitsVia: 26\.6,/, 'pianos de 1,0 m y barrera de 1,0 x 0,6 m');
-  assert.match(g3, /viaRapida: 3\.3, zonaTrabajo: 8\.2, garajeFondo: 6, garajeAncho: 6,/, 'vía rápida, zona de trabajo y garajes');
-  assert.match(g3, /boxesDesde: -15, pitLimite: 60, pitEntrada: -166, pitSalida: 235,/, 'boxes de -15 a +15, 60 km/h a ±60 m, entrada y salida');
+  assert.match(g3, /pianoAncho: 1\.0, pianoAlto: 0\.09, apronAncho: 7\.0, barreraOff: 7\.0, barreraAlto: 1\.0, barreraGrueso: 0\.6, pitsVia: 30\.95,/, 'pianos de 1,0 m y barrera de 1,0 x 0,6 m de base (×2,5: 2,5 x 1,5)');
+  assert.match(g3, /if \(ehO && ehO\.base\) \{/, 'del plano v5 final, las medidas de base (gp3d.js las multiplica por escalaHumana una sola vez)');
+  assert.match(g3, /var bA = EM\.barreraDesde != null \? EM\.barreraDesde : -HW - EM\.barreraOff;/, 'la barrera desde la cara del apron hacia el pasto');
+  assert.match(g3, /viaRapida: 10\.2, zonaTrabajo: 10\.2, garajeFondo: 16\.4, garajeAncho: 17\.8,/, 'vía rápida, zona de trabajo y garajes en proporción al auto');
+  assert.match(g3, /boxesDesde: -44\.5, pitLimite: 60, pitEntrada: -205, pitSalida: 205, muroDesde: -110, muroHasta: 110,/, 'boxes, 60 km/h, rampas y muro de pits');
+  assert.match(g3, /if \(pt\.trazadoNodos && pt\.trazadoNodos\.length > 1\) m\.nodos = pt\.trazadoNodos;/, 'el trazado de la calle de pits (centro y ancho)');
+  assert.match(g3, /if \(EM\.tramos\) \{/, 'la barrera se abre en las aberturas del plano');
+  assert.match(g3, /var dH = Math\.max\(EM\.portonAlto \* EH, EM\.autoAlto \+ 0\.3\); var gH = Math\.max\(EM\.garajeAlto \* EH, dH \+ 1\);/, 'portón de 11,5 m y techo de 13 m: el auto entra al garaje con las orejas (11,04 m)');
+  assert.match(g3, /if \(c\.apoyo != null\) alto = c\.alto \+ at\(k, HW, 0\)\.y;/, 'las cámaras del plano v5 final, sobre su apoyo');
+  assert.match(g3, /\/\/ el portón enrollado arriba/); assert.match(g3, /\/\/ el fondo, oscuro/);
+  assert.match(g3, /add\(plano\(q, cPit, 6\.4, 3\.2, 0\.05, -Math\.PI \/ 2, -Math\.PI \/ 2\), t60M\);/, '«60» leído en el sentido de carrera');
   assert.match(g3, /var EQUIPOS = \[\['Rojo', '#e5413a'\], \['Celeste', '#3fb8ea'\], \['Verde', '#2fb35a'\], \['Amarillo', '#f2c12e'\], \['Morado', '#9b5de5'\]\];/, 'los 5 garajes');
-  assert.doesNotMatch(g3, /for \(i = -6; i <= 6; i\+\+\)/, 'sin los 13 garajes de 9 m');
-  assert.match(g3, /if \(sv <= sX0\) return cPit; \/\/ la vía rápida, paralela a la recta de la meta/);
   assert.match(g3, /fillText\('GRAND PRIX'/, '«GRAND PRIX» en el pasto');
   assert.match(g3, /function manosColor\(h, col\)/, 'mangas y guantes del color del equipo');
   assert.match(g3, /if \(car\.hands\) manosColor\(car\.hands, col\);/);

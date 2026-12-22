@@ -714,19 +714,15 @@
       const g3 = () => (window.GP3D ? make() : add('/gp3d.js', make)); const gpl = () => (window.GP_PLANO ? g3() : gpPlanoAdd(g3)); const ga = () => (window.GPAuto3D ? gpl() : add('/gp-auto3d.js', gpl)); // el plano maestro antes del estadio (sus medidas)
       if (window.THREE) ga(); else add('/vendor/three.min.js', ga);
     };
-    // los autos de la tele en 3D y, mientras corren, el nombre de cada piloto sobre su conejo
     const gpLocal = () => ({ kennedy: 'Mercado Kennedy', frida: 'Frida Kahlo', tobalaba: 'Tobalaba' })[st && st.venue] || ''; // el local de la sala abierta, para los letreros del estadio
+    // Los autos de la tele en 3D van sin el nombre encima (Cote, 22 dic: «que no salgan los nombres de los participantes en los
+    // autos… que se vean los autos»): el auto se reconoce por su color; los nombres quedan en la columna de posiciones y en las
+    // tarjetas. Antes de largar, cada auto en su puesto de la parrilla (pos); al final, el confeti del festejo. bajo: lo que tapa la franja del tablero (el dron encuadra el óvalo arriba de ella)
     const paint3d = (drawn, racing, leadH) => {
       const P = Object.assign({}, PISTAS[pista] || PISTAS.base, { noche: true }); // el estadio, siempre de noche (como la imagen)
-      const list = drawn.map((d) => ({ horse: d.h.horse, f: d.f, lat: (d.lane - 2) / 2.5, lead: d.h.horse === leadH, yaw: (cars[d.h.horse] && cars[d.h.horse].yaw) || 0, lvl: st.phase === 'race' ? (d.h.batOn ? 1 : Math.max(0, Math.min(1, (d.h.bat || 0) / 100))) : 0.15 })); // lat: el lado en la pista (-1 adentro, 1 afuera); el dron gira hacia el líder
+      const list = drawn.map((d) => ({ horse: d.h.horse, f: d.f, lat: (d.lane - 2) / 2.5, pos: d.h.grid ? d.h.grid.pos : null, lead: d.h.horse === leadH, yaw: (cars[d.h.horse] && cars[d.h.horse].yaw) || 0, lvl: st.phase === 'race' ? (d.h.batOn ? 1 : Math.max(0, Math.min(1, (d.h.bat || 0) / 100))) : 0.15 })); // lat: el lado en la pista (-1 adentro, 1 afuera)
       if (est.eng.setLocal) est.eng.setLocal(gpLocal());
-      let r = null; try { r = est.eng.estadio(list, st.horses, snow(), P, pista, 0, { racing }); } catch (e) { est.st = -1; host.classList.remove('gp3d'); return; }
-      if (!racing) return;
-      const k = g.W / (est.eng.canvas.width || g.W); const px = Math.max(16, g.H * 0.024);
-      for (const q of r.pts) {
-        const h = st.horses.find((x) => x.horse === q.horse); if (!h) continue;
-        drawTag(fctx, q.x * k, q.y * k - px * 0.5, soloNombre(h.name) || String(h.hname).replace(/^Equipo /, ''), h.color, px, { last: st.run && st.run.last === h.horse, lead: leadH === h.horse });
-      }
+      try { est.eng.estadio(list, st.horses, snow(), P, pista, 0, { racing, fiesta: (st.phase === 'result' || st.phase === 'done') && !!st.last, bajo: mode === 'full' ? 0.18 : 0 }); } catch (e) { est.st = -1; host.classList.remove('gp3d'); }
     };
     const size = () => {
       const r = bg.getBoundingClientRect(); if (!r.width || !r.height) return; // el lienzo (en el GC del Grand Prix, la mini pista del tercio de abajo)
