@@ -29,8 +29,6 @@ const colorDe = (hname) => String(hname || '').replace(/^Equipo /, '');
 // 83456 → «1:23.456»; 12 → «+0.012»
 const tiempo = (ms) => { const t = Math.max(0, Math.round(ms)); const m = Math.floor(t / 60000); const s = (t % 60000) / 1000; return `${m}:${s.toFixed(3).padStart(6, '0')}`; };
 const brecha = (ms) => `+${(Math.max(0, Math.round(ms)) / 1000).toFixed(3)}`;
-// en los rótulos de los momentos, los decimales con coma, como en español (Code 0, 22 dic): «0:08,668», «por 0,077 s»
-const coma = (x) => String(x).replace(/(\d)\.(\d)/g, '$1,$2');
 
 // La hora (interpolada) en que la serie [{t, d}] pasa por la distancia `x`; null si no pasa
 const pasoPor = (fr, h, x, desde) => {
@@ -106,14 +104,14 @@ const momentos = ({ fr, meta, laps, reach, roces, names, fin }) => {
       prev = tk; while (from < fr.length && fr[from].t < tk) from++;
     }
   }
-  if (best) out.push({ k: 'rapida', t: best.t, h: [best.h], lap: best.k, sc: 6, ms: Math.round(best.ms), lb: `Vuelta rápida de ${names[best.h]} · ${coma(tiempo(best.ms))}`, w: [best.t - 4500, best.t + 1000] });
+  if (best) out.push({ k: 'rapida', t: best.t, h: [best.h], lap: best.k, sc: 6, ms: Math.round(best.ms), lb: `Vuelta rápida de ${names[best.h]} · ${tiempo(best.ms)}`, w: [best.t - 4500, best.t + 1000] });
   // 5) La llegada (siempre, la última)
   const fins = Object.keys(reach).map(Number).sort((a, b) => reach[a] - reach[b]);
   if (fins.length) {
     const w = fins[0]; const t = reach[w]; const g2 = fins[1] != null ? reach[fins[1]] - t : null;
     // empieza cuando el ganador ya entró a la recta de la meta (con la META en el cuadro desde el primer momento)
     const enRecta = (fr.find((f) => f.t <= t && f.c[w] && f.c[w][0] >= meta - RECTA * per) || { t: t - 2500 }).t;
-    const gana = `gana${g2 != null && g2 < 1000 ? ` por ${coma((g2 / 1000).toFixed(3))} s` : ''}`; // sin los signos: así se arma también «¡Rojo pasa a Celeste y gana por 0,012 s!»
+    const gana = `gana${g2 != null && g2 < 1000 ? ` por ${(g2 / 1000).toFixed(3)} s` : ''}`; // sin los signos: así se arma también «¡Rojo pasa a Celeste y gana por 0.012 s!»
     out.push({ k: 'llegada', t, h: fins.slice(0, 2), lap: laps, sc: 1e9, gana, lb: `¡${names[w]} ${gana}!`, w: [Math.max(t - 4500, Math.min(enRecta, t - 300)), Math.min(t + 2000, (fin || t) + 1500)] });
   }
   return out;

@@ -53,28 +53,29 @@ test('Los mejores momentos: adelantamientos, turbo, choque, vuelta rápida y la 
   assert.ok(dur >= 18000 && dur <= 40000, `dura ${dur} ms`);
 });
 
-// Los rótulos de los momentos, en español (Code 0, 22 dic): decimales con coma («0:08,668», «por 0,077 s») y, si exclama,
+// Los rótulos de los momentos (Code 0, 22 dic): los tiempos con punto, como los escribió Cote («0:08.668», «por 0.077 s»), nunca
+// con coma; y, si exclama,
 // con los dos signos («¡…!»), también cuando la llegada junta un adelantamiento
 const rotuloBien = (lb) => {
   const mal = [];
-  if (/\d\.\d/.test(lb)) mal.push(`número con punto: ${lb}`);
+  if (/\d,\d/.test(lb)) mal.push(`número con coma: ${lb}`);
   if (/!/.test(lb) !== /¡/.test(lb) || (/¡/.test(lb) && !/¡[^¡!]+!$/.test(lb))) mal.push(`signos ¡…! descalzados: ${lb}`);
   return mal;
 };
-test('Los rótulos de los momentos: coma decimal y ¡…! completos', () => {
-  assert.deepEqual(rotuloBien('Vuelta 2 · Vuelta rápida de Rojo · 0.08.668'), ['número con punto: Vuelta 2 · Vuelta rápida de Rojo · 0.08.668'], 'la revisión detecta el punto');
+test('Los rótulos de los momentos: tiempos con punto y ¡…! completos', () => {
+  assert.deepEqual(rotuloBien('Vuelta 2 · Vuelta rápida de Rojo · 0:08,668'), ['número con coma: Vuelta 2 · Vuelta rápida de Rojo · 0:08,668'], 'la revisión detecta la coma');
   const { fr, meta, reach } = carrera();
   const names = { 0: 'Rojo', 1: 'Celeste', 2: 'Verde' };
   const todos = R.momentos({ fr, meta, laps: 3, reach, roces: [], names, fin: Math.max(...Object.values(reach)) });
-  const rap = todos.find((x) => x.k === 'rapida'); assert.match(rap.lb, /^Vuelta rápida de (Rojo|Celeste|Verde) · \d:\d\d,\d{3}$/);
-  const lle = todos.find((x) => x.k === 'llegada'); assert.match(lle.lb, /^¡Celeste gana por 0,\d{3} s!$/);
+  const rap = todos.find((x) => x.k === 'rapida'); assert.match(rap.lb, /^Vuelta rápida de (Rojo|Celeste|Verde) · \d:\d\d\.\d{3}$/);
+  const lle = todos.find((x) => x.k === 'llegada'); assert.match(lle.lb, /^¡Celeste gana por 0\.\d{3} s!$/);
   const sel = R.elegir(todos, -500, 32000);
   assert.deepEqual([...todos, ...sel].flatMap((x) => rotuloBien(x.lb)), []);
   // la llegada que junta el adelantamiento, con un nombre de dos palabras
   const t2 = [{ k: 'pasa', t: 20000, h: [0, 1], lap: 3, sc: 5, lb: 'Rojo Fuego pasa a Celeste', w: [17000, 22000] },
-    { k: 'llegada', t: 21000, h: [0, 1], lap: 3, sc: 1e9, gana: 'gana por 0,077 s', lb: '¡Rojo Fuego gana por 0,077 s!', w: [19000, 23000] }];
+    { k: 'llegada', t: 21000, h: [0, 1], lap: 3, sc: 1e9, gana: 'gana por 0.077 s', lb: '¡Rojo Fuego gana por 0.077 s!', w: [19000, 23000] }];
   const l2 = R.elegir(t2, 0, 30000).find((x) => x.k === 'llegada');
-  assert.equal(l2.lb, '¡Rojo Fuego pasa a Celeste y gana por 0,077 s!');
+  assert.equal(l2.lb, '¡Rojo Fuego pasa a Celeste y gana por 0.077 s!');
 });
 
 test('Una carrera de verdad: lecturas de 10 por segundo, cruce al milisegundo, los dos videos y los botones', async () => {
@@ -128,7 +129,7 @@ test('Una carrera de verdad: lecturas de 10 por segundo, cruce al milisegundo, l
     const pub = await srv.ok('GET', `/api/carrera?token=${ps[6].token}`); assert.equal(pub.repe.paso, 'repe');
     // los botones: Volver al vivo, Repetición, Mejores momentos; cualquier otro paso la corta
     st = await host('vivo'); assert.equal(st.repe.paso, null);
-    assert.deepEqual(P.mom.filter((x) => x.lb).flatMap((x) => rotuloBien(x.lb)), [], 'rótulos con coma y ¡…!');
+    assert.deepEqual(P.mom.filter((x) => x.lb).flatMap((x) => rotuloBien(x.lb)), [], 'rótulos con punto y ¡…!');
     st = await host('momentos'); assert.equal(st.repe.paso, 'momentos'); assert.equal(st.repe.auto, false);
     st = await host('repe'); assert.equal(st.repe.paso, 'repe');
     st = await host('baterias'); assert.equal(st.repe.paso, null, 'el animador avanza: se corta');
