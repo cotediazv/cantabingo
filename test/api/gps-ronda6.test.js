@@ -146,3 +146,21 @@ test('/gps ronda 6 (videojuegos 1): quien no dobla pierde con el bot más lento;
   assert.equal(SIM.GP_BOT_CURVA, 0.76);
   assert.match(lee('gps/simulador.js'), /const vc = vmax \* GP_BOT_CURVA \* G\.q;/);
 });
+
+test('/gps ronda 6: tras la meta el celular rueda como la tele; la vuelta de atraso escrita igual en todas las pantallas; podio y turbo', () => {
+  const u = lee('public/gpsim/carrera-ui.js');
+  // simracing 3: después de la meta, la velocidad y la distancia del servidor (gpRollV/gpRollD con la velocidad del cruce, vR)
+  assert.match(u, /const h9 = window\.__gps && S\.fin \? \(\(pst && pst\.horses\) \|\| \[\]\)\.find\(\(h\) => h\.horse === myH\(\)\) : null;/);
+  assert.match(u, /if \(h9\.v != null\) S\.v = h9\.v; S\.d \+= S\.v \* dt; S\.d \+= \(h9\.d - S\.d\)/);
+  assert.match(lee('gps/carrera.js'), /return Math\.round\(gpRollV\(c\.gpVmax \|\| 16, \(run\.vR \|\| \{\}\)\[r\.horse\]/, 'el servidor publica la velocidad del rodaje');
+  // diseñador 1: «+1 vuelta» (torre, GC, celular) y, en el podio, para quien no cruzó, «No terminó · +1 vuelta»
+  assert.match(u, /else if \(x\.lv >= 1\) gap = window\.__gps \? \(x\.lv === 1 \? '\+1 vuelta' : `\+\$\{x\.lv\} vueltas`\) : `\+\$\{x\.lv\} V`;/, 'la torre');
+  assert.match(u, /row\.lv \? \(window\.__gps \? \(row\.lv === 1 \? '\+1 vuelta' : `\+\$\{row\.lv\} vueltas`\) : `\+\$\{row\.lv\} V`\)/, 'el GC y el celular');
+  assert.match(u, /window\.__gps && o\.lv >= 1 \? `No terminó · \$\{o\.lv === 1 \? '\+1 vuelta' : `\+\$\{o\.lv\} vueltas`\}` : 'No terminó'/, 'el podio');
+  assert.doesNotMatch(u, /=== 'No terminó'/, 'también «No terminó · +1 vuelta»');
+  // diseñador 5: el número del escalón entero
+  assert.match(lee('public/gpsim/gps.css'), /\.cr-step\.p3 \.cr-blk b, \.cr-rpod \.cr-step\.p3 \.cr-blk b \{ font-size: 6\.4vh; \}/);
+  // diseñador 6: «TURBO LISTO» solo con la batería llena
+  assert.match(u, /const listo = S\.tok && \(!window\.__gps \|\| \(S\.bat \|\| 0\) >= 100\);/);
+  assert.match(u, /const bt0 = on \? '⚡ TURBO' : listo \? 'TURBO LISTO' : `\$\{S\.bat \|\| 0\} %`;/);
+});

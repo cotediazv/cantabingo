@@ -1793,7 +1793,7 @@
     return rows.map((x, i) => {
       let gap;
       if (i === 0) gap = x.st === 'meta' ? 'Meta' : 'Líder';
-      else if (x.lv >= 1) gap = `+${x.lv} V`;
+      else if (x.lv >= 1) gap = window.__gps ? (x.lv === 1 ? '+1 vuelta' : `+${x.lv} vueltas`) : `+${x.lv} V`;
       else gap = x.gap == null ? (x.det || !window.__gps ? '—' : '') : gpTvFmt(x.gap); // (/gps ronda 6: la raya, solo detenido o sin partir; el servidor ya manda la última diferencia conocida)
       return row(x.h, x.pos, gap);
     });
@@ -2200,7 +2200,7 @@
   // la diferencia con el ganador al cruzar la meta: «+1.2 s»
   // la diferencia con el ganador con milésimas, como la torre (consejo, 22 dic: el 2.º decía «+0.0 s»); el que no llegó:
   // «+N V» si iba con vueltas de atraso, si no «No terminó»
-  const gpGapCel = (l, i) => { const w = l.order[0]; const o = l.order[i]; if (!(i > 0) || !o || !w) return ''; if (o.t && w.t) return `+${((o.t - w.t) / 1000).toFixed(3)} s`; return !window.__gps && o.lv >= 1 ? `+${o.lv} V` : 'No terminó'; }; // /gps (Code 0, 22 dic): sin cruzar la meta, «No terminó» (no «+N V»)
+  const gpGapCel = (l, i) => { const w = l.order[0]; const o = l.order[i]; if (!(i > 0) || !o || !w) return ''; if (o.t && w.t) return `+${((o.t - w.t) / 1000).toFixed(3)} s`; return !window.__gps && o.lv >= 1 ? `+${o.lv} V` : window.__gps && o.lv >= 1 ? `No terminó · ${o.lv === 1 ? '+1 vuelta' : `+${o.lv} vueltas`}` : 'No terminó'; }; // /gps ronda 6 (diseñador 1, Code 0): «No terminó · +1 vuelta» // /gps (Code 0, 22 dic): sin cruzar la meta, «No terminó» (no «+N V»)
   const gpGap = (l, i) => { const t = gpGapCel(l, i); return t ? `<i class="gp-gap">${t}</i>` : ''; };
   // Cote, 21 dic: el auto de cada equipo a la izquierda de su color, mirando hacia el borde de la tele (16); el nombre del
   // equipo en su color (38); el eliminado, con la fila de otro color y tachada, sin escribir «eliminado» (39)
@@ -2896,7 +2896,7 @@
     const i = l.order.findIndex((o) => o.horse === h); if (i < 0) return ''; const o = l.order[i];
     const gap = i ? gpGapCel(l, i) : ''; const best = o.best ? `Tu mejor vuelta: ${gpMs(o.best)}` : '';
     if (!i) return `<div class="pep-res ok gps-mires">🏆 ¡Ganaste!${best ? `<small>${best}</small>` : ''}</div>`;
-    return `<div class="pep-res gps-mires">${gap === 'No terminó' ? 'Quedaste' : 'Llegaste'} ${i + 1}.º · ${esc(gap)}${best ? `<small>${best}</small>` : ''}</div>`;
+    return `<div class="pep-res gps-mires">${/^No terminó/.test(gap) ? 'Quedaste' : 'Llegaste'} ${i + 1}.º · ${esc(gap)}${best ? `<small>${best}</small>` : ''}</div>`;
   };
   // /gps ronda 5 (diseñador, punto 6; simracing, S5): el brillo del turbo, un degradado suave desde los cuatro bordes hacia
   // adentro, sin ningún rectángulo de borde duro (col: 'rgba(r,g,b,'; a: la intensidad en el borde; d: hasta dónde llega)
@@ -2911,7 +2911,7 @@
     const tb = (pst && pst.gp && pst.gp.tab) || []; const r = tb.find((q) => q.h === h); const lead = tb.find((q) => q.pos === 1);
     const w = i > 0 ? o[0] : null; const wn = w ? w.hname : lead ? ((((pst && pst.horses) || []).find((q) => q.horse === lead.h)) || {}).hname : '';
     let a = '';
-    if (i > 0) { const g = gpGapCel(l, i); a = /V$/.test(g) ? `a ${g.replace(/^\+| V$/g, '')} ${g === '+1 V' ? 'vuelta' : 'vueltas'} de ${wn}` : g === 'No terminó' ? 'No terminó' : `a ${g} de ${wn}`; } else if (i < 0 && gpsNoMeta()) a = 'No terminó'; else if (i < 0 && pl > 1 && r && r.gap != null && wn) a = `a +${(r.gap / 1000).toFixed(3)} s de ${wn}`; // (ronda 5, V2: sin cruzar la meta, nunca la diferencia en vivo)
+    if (i > 0) { const g = gpGapCel(l, i); a = /V$/.test(g) ? `a ${g.replace(/^\+| V$/g, '')} ${g === '+1 V' ? 'vuelta' : 'vueltas'} de ${wn}` : /^No terminó/.test(g) ? g : `a ${g} de ${wn}`; } else if (i < 0 && gpsNoMeta()) a = 'No terminó'; else if (i < 0 && pl > 1 && r && r.gap != null && wn) a = `a +${(r.gap / 1000).toFixed(3)} s de ${wn}`; // (ronda 5, V2: sin cruzar la meta, nunca la diferencia en vivo)
     const best = (i >= 0 && o[i].best) || (r && r.best) || 0;
     return [a, best ? `Tu mejor vuelta: ${gpMs(best)}` : ''];
   };
@@ -2940,7 +2940,7 @@
         big('Quedaste fuera', H * 0.34, 64); big('¡Gracias por correr!', H * 0.54, 34, '#ffd84d');
       } else {
         x.fillStyle = 'rgba(8,10,24,.6)'; x.fillRect(0, 0, W, H); x.fillStyle = col; x.fillRect(0, 0, W, 10);
-        big(`${window.__gps && gpsDet(res.pl)[0] === 'No terminó' ? 'Quedaste' : 'Llegaste'} ${res.pl}.º`, H * 0.42, 88); // /gps: sin cruzar la meta no «llegó»
+        big(`${window.__gps && /^No terminó/.test(gpsDet(res.pl)[0]) ? 'Quedaste' : 'Llegaste'} ${res.pl}.º`, H * 0.42, 88); // /gps: sin cruzar la meta no «llegó»
       }
       if (window.__gps) { const dt = gpsDet(res.pl); const y0 = res.win ? 0.73 : res.fin && res.pl > 1 && res.pl <= 3 ? 0.7 : 0.6; if (dt[0]) big(dt[0], H * y0, 26, '#ffd84d'); if (dt[1]) big(dt[1], H * (y0 + (dt[0] ? 0.09 : 0)), 22); } // /gps (consejo, 22 dic): a cuánto llegó del ganador y su mejor vuelta
       x.font = '800 20px Manrope, Arial, sans-serif'; const sb = res.run ? 'Los demás siguen corriendo: mira la pantalla' : res.fin ? 'Ya puedes salir de la pantalla completa' : res.out ? 'Tu gente pasa a los equipos que siguen' : 'Espera la próxima carrera';
@@ -2950,7 +2950,7 @@
   // /gps ronda 5 (diseñador, punto 5): la pantallita del volante después de la meta: su lugar y «META» o «NO TERMINÓ»
   const gpsPantFin = (h0) => {
     const mh = h0 ? h0.horse : -1; const l = pst && pst.last;
-    if (l && l.order && pst.phase !== 'race' && pst.phase !== 'bets') { const i = l.order.findIndex((o) => o.horse === mh); if (i >= 0) return [`P${i + 1}`, i && gpGapCel(l, i) === 'No terminó' ? 'NO TERMINÓ' : 'META']; }
+    if (l && l.order && pst.phase !== 'race' && pst.phase !== 'bets') { const i = l.order.findIndex((o) => o.horse === mh); if (i >= 0) return [`P${i + 1}`, i && /^No terminó/.test(gpGapCel(l, i)) ? 'NO TERMINÓ' : 'META']; }
     const f = gpFinOf(); if (f && f.pl) return [`P${f.pl}`, f.meta === false ? 'NO TERMINÓ' : 'META'];
     return null;
   };
@@ -3057,10 +3057,12 @@
     x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(cx - cw / 2 - 4 * u, cy - ch / 2 - 4 * u, cw + 8 * u, ch + 8 * u);
     x.strokeStyle = '#fff'; x.lineWidth = 2 * u; x.strokeRect(cx - cw / 2, cy - ch / 2, cw, ch); x.fillStyle = '#fff'; x.fillRect(cx + cw / 2, cy - ch / 4, 4 * u, ch / 2);
     x.fillStyle = on ? '#ffd84d' : '#36b7ff'; x.fillRect(cx - cw / 2 + 2 * u, cy - ch / 2 + 2 * u, (cw - 4 * u) * (on ? 1 : Math.min(1, (S.bat || 0) / 100)), ch - 4 * u);
-    { const bt0 = on ? '⚡ TURBO' : S.tok ? 'TURBO LISTO' : `${S.bat || 0} %`; x.font = `900 ${13 * u}px Manrope, Arial, sans-serif`; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 4 * u; x.strokeStyle = 'rgba(0,0,0,.9)'; x.strokeText(bt0, cx, cy + 1); x.fillStyle = '#fff'; x.fillText(bt0, cx, cy + 1); } // en blanco con contorno: se lee también en 0 % (consejo, 21 dic)
+    const listo = S.tok && (!window.__gps || (S.bat || 0) >= 100); // /gps ronda 6 (diseñador 6): «TURBO LISTO» solo con la batería llena; cargando, el %
+    { const bt0 = on ? '⚡ TURBO' : listo ? 'TURBO LISTO' : `${S.bat || 0} %`; x.font = `900 ${(window.__gps && bt0.length > 6 ? 10.5 : 13) * u}px Manrope, Arial, sans-serif`; // (con margen dentro del marco)
+      x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 4 * u; x.strokeStyle = 'rgba(0,0,0,.9)'; x.strokeText(bt0, cx, cy + 1); x.fillStyle = '#fff'; x.fillText(bt0, cx, cy + 1); } // en blanco con contorno: se lee también en 0 % (consejo, 21 dic)
     // Grand Prix sin tap: con el turbo listo, debajo de la batería «los dos pulgares» (parpadea); con el turbo encendido, los
     // bordes de la pantalla brillan del color del turbo y se achican a medida que se acaba
-    if (S.tok && !on) { const k = 0.6 + 0.4 * Math.abs(Math.sin(now / 220)); x.font = `900 ${11 * u}px Manrope, Arial, sans-serif`; x.textAlign = 'center'; x.lineWidth = 4 * u; x.strokeStyle = 'rgba(0,0,0,.9)'; x.strokeText('👍👍 los dos pulgares', cx, cy + ch); x.fillStyle = `rgba(255,216,77,${k})`; x.fillText('👍👍 los dos pulgares', cx, cy + ch); }
+    if (listo && !on) { const k = 0.6 + 0.4 * Math.abs(Math.sin(now / 220)); x.font = `900 ${11 * u}px Manrope, Arial, sans-serif`; x.textAlign = 'center'; x.lineWidth = 4 * u; x.strokeStyle = 'rgba(0,0,0,.9)'; x.strokeText('👍👍 los dos pulgares', cx, cy + ch); x.fillStyle = `rgba(255,216,77,${k})`; x.fillText('👍👍 los dos pulgares', cx, cy + ch); }
     if (S.tu && now < S.tu.to) { const left = Math.max(0, (S.tu.to - now) / (S.tu.ms || 3000)); const bw = (8 + 10 * left) * u; const col = S.tu.k === 'perdido' ? 'rgba(160,160,160,' : S.tu.k === 'perfecto' ? 'rgba(255,216,77,' : 'rgba(54,183,255,'; const a = 0.35 + 0.25 * Math.abs(Math.sin(now / 90));
       if (window.__gps) gpsBordeSuave(x, W, H, col, a, bw * 4); else { x.fillStyle = `${col}${a})`; x.fillRect(0, 0, W, bw); x.fillRect(0, H - bw, W, bw); x.fillRect(0, 0, bw, H); x.fillRect(W - bw, 0, bw, H); } }
     // (el «⚡ ¡TURBO!» va como aviso en la franja de arriba, no sobre la calzada: gpAviso; consejo, 21 dic)
@@ -3611,7 +3613,12 @@
         const warn = S.lat > LM - 0.12 || S.lat < -0.95 || S.sl > 0; S.warn = warn ? now : S.warn || 0;
         rrrr(warn); if (warn && navigator.vibrate && now - (S.vibAt || 0) > 120) { S.vibAt = now; navigator.vibrate(15); }
         if (now - S.sentAt >= 100) send();
-      } else { rrrr(false); if (run && (run.fin || S.fin) && S.v > 0) { S.v = Math.max(0, S.v - 8 * dt); if (S.fin) S.d += S.v * dt * 0.5; } } // después de la meta frena de a poco
+      } else {
+        rrrr(false); const h9 = window.__gps && S.fin ? ((pst && pst.horses) || []).find((h) => h.horse === myH()) : null;
+        if (h9 && h9.d != null) { // /gps (ronda 6, simracing 3): tras la meta rueda como en la tele (gpRollV/gpRollD del servidor, con la velocidad con que cruzó)
+          if (h9.v != null) S.v = h9.v; S.d += S.v * dt; S.d += (h9.d - S.d) * Math.min(1, dt * 2); if (h9.lat != null) S.lat += (h9.lat - S.lat) * Math.min(1, dt * 2);
+        } else if (run && (run.fin || S.fin) && S.v > 0) { S.v = Math.max(0, S.v - 8 * dt); if (S.fin) S.d += S.v * dt * 0.5; } // después de la meta frena de a poco
+      }
       gpRace(S, now, M, V); draw(now, c, M, V, go);
     };
     const draw = (now, c, M, V, go) => {
@@ -3736,7 +3743,7 @@
   const gpMs1 = (ms) => { const d = Math.floor(ms / 100); const m = Math.floor(d / 600); const s = (d - m * 600) / 10; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1)}`; }; /* «0:08.3», con décimas; con punto en todo el Grand Prix (Code 0, 22 dic: punto, como lo escribió Cote) */
   const gpMs = (ms) => { if (ms == null || !(ms > 0)) return '—'; const s = ms / 1000; const m = Math.floor(s / 60); const r = (s - m * 60).toFixed(3); return `${m}:${r.length < 6 ? `0${r}` : r}`; };
   const gpSeg = (ms, d) => `${(ms / 1000).toFixed(d == null ? 1 : d)}`;
-  const gpGapTxt = (row) => (!row ? '' : row.lv ? `+${row.lv} V` : row.gap == null ? '—' : `+${gpSeg(row.gap, 3)}`); // (consejo, 22 dic) sin medir, «—» (nunca +0.0); siempre con milésimas
+  const gpGapTxt = (row) => (!row ? '' : row.lv ? (window.__gps ? (row.lv === 1 ? '+1 vuelta' : `+${row.lv} vueltas`) : `+${row.lv} V`) : row.gap == null ? '—' : `+${gpSeg(row.gap, 3)}`); // (consejo, 22 dic) sin medir, «—» (nunca +0.0); siempre con milésimas
   const gpRowOf = (st, h) => { const t = gpF(st).tab; if (!t) return null; for (let i = 0; i < t.length; i++) if (t[i].h === h) return t[i]; return null; };
   const gpLeadLap = (st) => { const t = ((st && st.gp && st.gp.tab) || []).slice().sort((a, b) => a.pos - b.pos); return t.length ? Math.max(1, t[0].lap || 1) : 1; }; // la vuelta del líder: la misma fuente (st.gp.tab) para el tablero, la torre, el GC y el celular
   const gpUltima = (st) => { const g = gpF(st); return g.fase === 'carrera' && g.laps > 1 && gpLeadLap(st) >= g.laps; };

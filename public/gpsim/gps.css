@@ -125,3 +125,9 @@ body.gps-podon #cr .cr-ft .cr-qr.gps-qrt .qr { width: 19.5vh; }
 /* /gps ronda 5 (diseñador 10): con las tarjetas de la carrera en la parrilla, la pole chica va entre el título y las tarjetas sin tocarlas */
 #crg .cr-in > .gp-pole { top: 41.5%; animation-name: gpPoleGc5; }
 @keyframes gpPoleGc5 { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.36); } 8% { opacity: 1; transform: translate(-50%, -50%) scale(.56); } 12% { transform: translate(-50%, -50%) scale(.52); } 88% { opacity: 1; transform: translate(-50%, -50%) scale(.52); } 100% { opacity: 0; visibility: hidden; transform: translate(-50%, -50%) scale(.52); } }
+/* /gps ronda 6 (diseñador 5): el número de cada escalón del podio, entero y al centro, con aire arriba y abajo (el «3» se cortaba:
+   el escalón 3 mide 10vh y el número 9vh) */
+.cr-step .cr-blk { display: flex; align-items: center; justify-content: center; overflow: visible; }
+.cr-step .cr-blk b { line-height: 1; margin: 0; padding: 0; }
+.cr-step.p3 .cr-blk b, .cr-rpod .cr-step.p3 .cr-blk b { font-size: 6.4vh; }
+.cr-podio.sm .cr-step.p3 .cr-blk b { font-size: 2.8vh; } .cr-podio.sm .cr-step.p2 .cr-blk b { font-size: 4.2vh; }

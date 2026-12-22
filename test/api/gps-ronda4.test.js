@@ -79,9 +79,9 @@ test('/gps ronda 4 (B4, D23): el servidor no inventa intervalos y calcula la hor
   // las diferencias con milésimas, como en la torre; y «+N V» o «No terminó»
   const gpGapCel = new Function('window', `${linea('gpGapCel')}\nreturn gpGapCel;`)({ __gps: true });
   const l = { order: [{ t: 60000 }, { t: 60050 }, { t: 0, lv: 1 }, { t: 0, lv: 0 }] };
-  assert.equal(gpGapCel(l, 1), '+0.050 s'); assert.equal(gpGapCel(l, 2), 'No terminó', 'sin cruzar la meta, «No terminó» aunque vaya a vueltas (Code 0)'); assert.equal(gpGapCel(l, 3), 'No terminó');
-  const gpGapTxt = new Function(`${linea('gpSeg')}\n${linea('gpGapTxt')}\nreturn gpGapTxt;`)();
-  assert.equal(gpGapTxt({ gap: null }), '—'); assert.equal(gpGapTxt({ gap: 12345 }), '+12.345'); assert.equal(gpGapTxt({ lv: 2, gap: 5 }), '+2 V');
+  assert.equal(gpGapCel(l, 1), '+0.050 s'); assert.equal(gpGapCel(l, 2), 'No terminó · +1 vuelta', 'sin cruzar la meta, «No terminó» y la vuelta de atraso (Code 0, ronda 6)'); assert.equal(gpGapCel(l, 3), 'No terminó');
+  const gpGapTxt = new Function('window', `${linea('gpSeg')}\n${linea('gpGapTxt')}\nreturn gpGapTxt;`)({ __gps: true });
+  assert.equal(gpGapTxt({ gap: null }), '—'); assert.equal(gpGapTxt({ gap: 12345 }), '+12.345'); assert.equal(gpGapTxt({ lv: 2, gap: 5 }), '+2 vueltas'); assert.equal(gpGapTxt({ lv: 1 }), '+1 vuelta'); // (ronda 6, diseñador 1)
 });
 
 test('/gps ronda 4 (B2, B5, B6, B7, B9, E33): la composición del tablero', () => {
@@ -152,7 +152,7 @@ test('/gps ronda 4 (D21, D22, D24, D25): diferencias medidas, el resultado del p
   const pst = { me: { rider: { horse: 3 } }, horses: [], last: { order: [{ horse: 0, hname: 'Equipo Rojo', t: 60000 }, { horse: 1, t: 60100 }, { horse: 2, t: 60200 }, { horse: 3, t: 61234, best: 14103 }, { horse: 4, t: 0, lv: 1, best: 0 }] }, gp: {} };
   const det = new Function('pst', 'window', `${linea('gpMs')}\n${linea('gpGapCel')}\n${bloque('  const gpsDet = ', '  // Llegaste N.º')}\nreturn gpsDet;`)(pst, { __gps: true });
   assert.deepEqual(det(4), ['a +1.234 s de Equipo Rojo', 'Tu mejor vuelta: 0:14.103']);
-  pst.me.rider.horse = 4; assert.equal(det(5)[0], 'No terminó');
+  pst.me.rider.horse = 4; assert.equal(det(5)[0], 'No terminó · +1 vuelta'); // (ronda 6, Code 0)
   // «¡YA!» y «Espera el ¡YA!» con la misma hora del cuadro
   assert.match(ui, /else if \(vfs\) \{ const ms2 = myStart\(\) - snow\(\); S\.ms0 = ms2;/);
   assert.match(ui, /\(S\.ms0 != null \? S\.ms0 : myStart\(\) - snow\(\)\)/);
@@ -232,7 +232,7 @@ test('/gps ronda 4 (D19): en la carrera, la pantallita del volante dice el lugar
 });
 
 test('/gps ronda 4 (D22): sin cruzar la meta dice «Quedaste N.º · No terminó» (no «Llegaste»)', () => {
-  assert.match(ui, /big\(`\$\{window\.__gps && gpsDet\(res\.pl\)\[0\] === 'No terminó' \? 'Quedaste' : 'Llegaste'\} \$\{res\.pl\}\.º`, H \* 0\.42, 88\);/);
+  assert.match(ui, /big\(`\$\{window\.__gps && \/\^No terminó\/\.test\(gpsDet\(res\.pl\)\[0\]\) \? 'Quedaste' : 'Llegaste'\} \$\{res\.pl\}\.º`, H \* 0\.42, 88\);/);
 });
 
 test('/gps ronda 4 (D21, D25): tras «Otra carrera», la pantallita del volante no repite el lugar ni la vuelta anterior', () => {
@@ -252,7 +252,7 @@ test('/gps ronda 4 (D20): esperando la largada, la pantallita no dice «V 1/3»'
 });
 
 test('/gps ronda 4 (Code 0, 22 dic): podio con «No terminó», confeti detrás de los textos y el texto del QR en 2 líneas', () => {
-  assert.match(ui, /return !window\.__gps && o\.lv >= 1 \? `\+\$\{o\.lv\} V` : 'No terminó'; \};/);
+  assert.match(ui, /return !window\.__gps && o\.lv >= 1 \? `\+\$\{o\.lv\} V` : window\.__gps && o\.lv >= 1 \? `No terminó · [^`]*`[^`]*`[^`]*` : 'No terminó'; \};/);
   assert.match(css, /body\.gps-podon #cr \.cr-hd, body\.gps-podon #cr \.cr-mid \{ position: relative; z-index: 7; \}/);
   assert.match(ui, /<p>Escanea el código QR <br>con tu celular<\/p>/);
   assert.match(css, /#cr \.cr-qr\.gps-qrt p, #cr\.ph-result \.cr-ft \.cr-qr\.gps-qrt p, #cr\.ph-done \.cr-ft \.cr-qr\.gps-qrt p \{ white-space: nowrap;/);
