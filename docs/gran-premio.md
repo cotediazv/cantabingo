@@ -2,6 +2,21 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Grand Prix: el tablero con la transmisión como una televisión y el GC de sintap (23 dic, Cote) — VIGENTE
+
+Cote, 23 dic: «Hay dos pantallas. La de arriba se llama tablero. En el tablero quiero que se vea la pista completa. Desde arriba. Y dentro de la pista quiero que se vea la transmisión como una televisión. Y en esa transmisión, también al lado izquierdo, tiene que aparecer las posiciones como en la Fórmula 1, el número de vuelta, y la distancia en tiempo.» «En el GC necesito que se vea la pista alrededor, que abajo salga el GC de cada participante como lo hacemos actualmente.» Y: «No tenemos decodificador, pues recuerda que lo tengo en la pantalla.»
+Reemplaza, en la sección de abajo («la tele y el GC como estadio 3D»), lo del GC con la pista en chico, la franja del tablero y el estadio a pantalla completa.
+- **Tablero** (`#/tablero`, modo `full`): la pista 2D completa desde arriba, la de gp-sintap, con sus autos, pianos, QR y título. Al centro, durante la carrera, va un **recuadro 16:9** (`.cr-tv`, carrera-ui.js `tvBox`/`tvRect`) con el estadio en 3D y su director de cámaras: dron, frente, costado, atrás y a bordo FF1600. El recuadro queda entre el título y el borde de abajo del centro, a la izquierda del QR. Mientras corre la transmisión quedan ocultos la columna grande de posiciones, el relato y la vuelta del título, para no duplicar información; el título queda solo «GRAND PRIX».
+- **Torre F1** dentro de la transmisión, a la izquierda (`.cr-tvt`): arriba «VUELTA n/N» (al final, «¡META!»). Luego una fila por auto con el lugar, un cuadrito del color del equipo con su número, el nombre del equipo y la diferencia con el líder, con punto («Líder», «+0.153», «+1.204»). Sale de `gp.tab` del servidor, así que se reordena con cada adelantamiento (`gpTvRows`, `gpTvHead`).
+- **La misma carrera** en la pista 2D, la torre y el 3D: el 3D usa los mismos lugares que la 2D (`gpPlace`) con las vueltas ya hechas, así que la cabina a bordo dice la vuelta real («V 2/3»).
+- **El tablero corre en el equipo de la pantalla, no en un decodificador**: la transmisión se ve siempre. El respaldo 2D es solo un seguro:
+  - sin WebGL, si se pierde el contexto o si el 3D da error, entra de inmediato;
+  - con 3 s seguidos bajo 10 cuadros por segundo, primero baja la calidad (`eng.bajar()`: pixelRatio 0,6 y modo liviano);
+  - solo con 8 s seguidos bajo 10 cps se apaga (`gpTvLento`, `GP_TV_BAJA`/`GP_TV_APAGA`). Un segundo bueno corta la cuenta.
+  - El motivo queda en `#cr._crEst.why`.
+- **GC de OBS** (`#/escena`, `#crg.gpm`): como en gp-sintap. La pista va alrededor de toda la pantalla; el título, el QR, «N apoyando» y los logos arriba; las tarjetas de cada participante abajo, dentro del óvalo. El centro queda libre para la cámara y **sin 3D** (el estadio carga solo en el tablero).
+- Prueba: `test/api/gp-tv.test.js`.
+
 ## Grand Prix sin tap: cómo quedó hecho (22 dic, rama `claude/gp-sintap`, sin publicar) — VIGENTE
 
 Implementa el diseño único `docs/gran-premio-sin-tap.md` (y las reglas de abajo). Donde las propuestas del consejo se contradecían, manda el diseño.
@@ -149,6 +164,8 @@ Lo vigente; reemplaza, para la tele (`#/tablero`, modo `full`) y la pista en chi
 - **Confeti solo en el festejo** del final (antes caía toda la carrera).
 - **Modo liviano automático**: si la toma va a menos de 30 cuadros (mide los primeros 3 s; tope de la tele, 30), queda el 35 % de la gente (repartida en todas las tribunas) y sin los haces de luz. `window.GP_COMPLETO` lo impide.
 - **El auto se cambia sin tocar la escena**: `GP3D.create({ auto: (THREE, color) => Object3D })` o `window.GP_AUTO3D` (mirando hacia +X); se mide solo y queda del largo del plano. Probado con el GLB rojo del frente C.
+- ~~**El GC de OBS** (`#crg.gpm`): la pista en chico abajo a la derecha (37vw x 33vh) es el mismo estadio en 3D.~~ Reemplazado el 23 dic (arriba).
+- ~~**El tablero en una franja abajo** (`#cr.gp3d`).~~ Reemplazado el 23 dic: la transmisión en un recuadro al centro de la pista (arriba). **Sin 3D** (sin WebGL, `mon`/`lento` o el desempate): la tele de siempre en 2D.
 - **El GC de OBS** (`#crg.gpm`): la pista en chico abajo a la derecha (37vw x 33vh) es el mismo estadio en 3D.
 - **El tablero en una franja abajo** (`#cr.gp3d`). **Sin 3D** (sin WebGL, `mon`/`lento` o el desempate): la tele de siempre en 2D.
 

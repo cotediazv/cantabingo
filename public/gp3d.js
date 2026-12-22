@@ -865,7 +865,6 @@
     }
     var vA = new T.Vector3(); var vB = new T.Vector3(); var vE = new T.Vector3(); var vD0 = new T.Vector3(); var vPo = new T.Vector3(); var vY = new T.Vector3(0, 1, 0);
     var ARM_A = 0.36; var ARM_B = 0.34; // el brazo y el antebrazo (m)
-    var eyeA = EYE_A; // los ojos del conejo (en el estadio, a 6,74 m sobre la pista: estadio())
     function tramo(m, a, b) { vD0.copy(b).sub(a); var L0 = vD0.length(); m.position.copy(a); m.quaternion.setFromUnitVectors(vY, vD0.multiplyScalar(1 / L0)); m.scale.set(1, L0, 1); }
     function brazos(car) { // cada brazo, del hombro (fuera de la vista) al codo y a la muñeca del guante
       var h = car.hands; h.rig.updateMatrix(); h.vol.updateMatrix();
@@ -1139,10 +1138,16 @@
         if (n === 'abordo' && lead) { // a bordo del líder: su auto pasa a ser el propio (con las manos del conejo en el volante)
           lead.g.visible = false; me.g.visible = true; var lh = null; for (var b2 = 0; b2 < hs.length; b2++) if (hs[b2].horse === leadQ.horse) lh = hs[b2];
           setCol(me, lh ? lh.color : '#cccccc'); place(me, leadQ.f, leadQ.lat != null ? leadQ.lat * HW : leadQ.off, leadQ.yaw || 0, 0, ES || 1);
-          var k1 = ES || 1; eyeA = (ABO.alto || EM.ojosAbordo) / k1; // los ojos del conejo, a 6,74 m sobre la pista (en las medidas del modelo)
-          if (me.hands) { me.hands.vol.rotation.z = -(leadQ.yaw || 0) * 4; brazos(me); } // la cabina de gp-glb cuelga de la cámara (escalaCabina)
-          var kz2 = kP(); var cab2 = !!(AUTO && me.hands); // a bordo como el FF1600 (gp-glb): OJO_ABORDO sobre la pista y ATRAS_ABORDO detrás de los ojos, lente LENTE_V y el horizonte con MIRA
-          cam.layers.disable(3); cam.layers.enable(4); cam.fov = cab2 ? LENTE_V : ABO.fov || 52; cam.aspect = CW / CH; cam.near = cab2 ? 0.2 * kz2 : 0.05; cam.position.set(0, cab2 ? OJO_ABORDO * kz2 : EYE, cab2 ? zOjo + ATRAS_ABORDO * kz2 : 0.1); cam.rotation.set(cab2 ? -MIRA * D2R : (ABO.inclinacion || -1) * D2R, 0, 0); cam.updateProjectionMatrix();
+          // a bordo como el FF1600 (rama gp-glb): la cámara OJO_ABORDO sobre la pista y ATRAS_ABORDO detrás de los ojos del
+          // conejo, lente de LENTE_V, mirada MIRA° abajo, la cabeza deja el (1 − COMPENSA) del peralte y mira hacia el vértice
+          var kz = kP(); var fr0 = ((leadQ.f % 1) + 1) % 1; var ki = Math.floor(fr0 * N) % N; var bank = Math.atan(TB[ki]);
+          var betaP = PLANO && PLANO.peralte ? PLANO.peralte(fr0) * D2R : bank;
+          var kA = KAP[(ki + 40) % N]; var lk = Math.max(-7, Math.min(7, 6 * kA / KAPM)) * D2R;
+          if (me.hands) { me.hands.vol.rotation.z = -(leadQ.yaw || 0) * 4; brazos(me); }
+          cam.layers.disable(3); cam.layers.enable(4); cam.fov = LENTE_V; cam.aspect = CW / CH; cam.near = 0.2 * kz;
+          cam.position.set(0, OJO_ABORDO * kz, zOjo + ATRAS_ABORDO * kz);
+          var roll = Math.max(-12 * D2R, Math.min(12 * D2R, (1 - COMPENSA) * betaP)); cam.rotation.set(-MIRA * D2R, lk, roll - bank); cam.updateProjectionMatrix();
+          var posL = 1; list.forEach(function (q) { if (q.f > leadQ.f) posL++; }); tablero({ d: leadQ.f, pos: posL }, [], op.vueltas || 3, op.vueltas || 3);
           rc = cam; camS.n = 'abordo'; camS.last = now;
         } else if (n === 'atras' && lead) detras(leadQ, now);
         else if (camFija && camFija.pos) { // una toma libre, para revisar de cerca (pruebas): { pos: [x, y, z], mira: [x, y, z], fov }
@@ -1159,6 +1164,7 @@
       },
       camara: function (n) { camFija = n || null; },
       liviano: function (b) { perf.auto = true; liviano(b); },
+      bajar: function () { perf.auto = true; liviano(true); R.setPixelRatio(Math.min(R.getPixelRatio(), 0.6)); R.setSize(CW, CH, false); }, // la transmisión del tablero baja la calidad antes de apagarse (menos píxeles, menos público, sin haces)
       resize: function (w, h) { if (w === CW && h === CH) return; CW = w; CH = h; cv.width = w; cv.height = h; R.setSize(w, h, false); setECam(); },
       cam: setECam,
       setLocal: function (nombre) { if (boardC && (nombre || '') !== boardLocal) drawBoards(nombre); },
