@@ -49,6 +49,11 @@ pidiendo que cambien el auto. El auto tiene que ser el mismo, el que tiene cada 
   cuatro dedos hacia el centro, cruzando el aro negro por delante, con las puntas que lo rodean por detrás; el dorso hacia el
   piloto y el pulgar bajo la palma, apoyado contra el aro (no levantado). En la curva la mano de arriba también lo agarra
   (`MANO`: `ang` 0,1, `ft` [-1, 0, 0], `nt` [0, 0, -1], `curl` [0,4, 1,2, 1,1], `agarre` [0,01, -0,035, 0,012], `giro` 0).
+- **Desde adentro, el autito chocador (Code 0, 22 dic: «desde adentro la cabina todavía se lee como un fórmula»)**: el mismo
+  encuadre aprobado (cámara baja tras el volante, horizonte cerca del 45 %, «P · V» en el volante), con el capó corto y
+  redondo (un domo ancho y bajo con el número que termina pronto, `FF.capot`), el anillo de goma negro grueso que se ve por
+  delante y a los dos costados (`FF.goma`), los costados de la tina más altos y más cerca (`FF.lados`) y los espejos pegados
+  al borde de la carrocería con un pie corto, sin palitos (`FF.espejo`). Sin las orejas del conejo arriba (no eran obligatorias).
 - **La pierna blanca limpia (Code 0, 22 dic: «restos rojos sueltos en el muslo, la cadera y la pierna de atrás»)**: eran
   triángulos de la textura a medias entre el cuerpo y el asiento o el tablero. `limpia.py` pasa a blanco lo del color que
   está pegado al buzo en la cadera y la punta de las rodillas (`cadera`), y en los triángulos oscuros del borde del cuerpo

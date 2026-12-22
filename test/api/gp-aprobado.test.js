@@ -26,7 +26,7 @@ test('Grand Prix ronda 6: a bordo, el autito chocador de cada monito con el encu
   assert.doesNotMatch(g3, /function ff1600|FF\.nariz|la goma delantera con su llanta/, 'sin ruedas de fórmula a la vista');
   assert.match(g3, /new T\.TubeGeometry\(new T\.CatmullRomCurve3\(anillo, true\)/, 'el anillo de goma negro alrededor, como el de la pista');
   assert.match(g3, /var vG = new T\.MeshBasicMaterial\(\{ map: reflejo\(\), fog: false \}\)/, 'espejos de verdad: el vidrio con reflejo');
-  assert.match(g3, /new T\.CylinderGeometry\(0\.035, 0\.045, 1\.5, 10\)/, 'el brazo fino del espejo');
+  assert.match(g3, /new T\.CylinderGeometry\(0\.12, 0\.2, E\.pie, 12\)/, 'el pie corto del espejo, pegado a la carrocería (ronda 7f)');
   assert.match(g3, /pin\.envMap = AUTO\.cielo\(T\); pin\.combine = T\.MixOperation; pin\.reflectivity = 0\.14;/, 'a bordo, el mismo cielo reflejado aprobado');
   assert.match(g3, /var vv = AUTO && AUTO\.vivo \? AUTO\.vivo\(T, col\) : null;/, 'a bordo, los mismos colores vivos aprobados');
   assert.match(g3, /confeti\.visible = !!S\.festejo;/, 'el confeti solo con el festejo');
@@ -83,7 +83,7 @@ test('Grand Prix: la pantallita del volante muestra el lugar (no «[object Objec
 
 test('Grand Prix ronda 7b: el anillo de goma asoma a los costados y el conejo limpio (orejas, muslo, borde del casco)', () => {
   const g3 = lee('public/gp3d.js');
-  assert.match(g3, /goma: \{ r: 0\.55, h: 3\.5, pts: \[\[3\.75, -3, 2\.9\]/, 'el anillo con su altura en cada punto');
+  assert.match(g3, /goma: \{ r: 0\.95, h: 3\.5, pts: \[\[4\.4, -3, 2\.3\]/, 'el anillo con su altura en cada punto (ronda 7f: grueso y a los costados)');
   assert.match(g3, /new T\.Vector3\(p\[0\], -p\[2\], -p\[1\]\)/, 'la altura de cada punto del anillo');
   const a3 = lee('public/gp-auto3d.js');
   assert.match(a3, /if \(gpO > 0\.5\) material\.clearcoat = 0\.0;/, 'el interior gris de las orejas, sin barniz');
@@ -126,4 +126,13 @@ test('Grand Prix ronda 7e: las manos toman el aro a las 9 y a las 3 y la pierna 
   const lp = lee('scripts/gp-autos/limpia.py');
   assert.match(lp, /cadera = esP & claro & ~guante/, 'lo del color pegado al buzo, blanco');
   assert.match(lp, /if k in BORDE:\n        cambia = dentro & M\[sub\]/, 'en el borde oscuro del cuerpo, solo el color pasa a blanco');
+});
+
+test('Grand Prix ronda 7f: desde adentro se lee el autito chocador (capó corto, anillo de goma grueso, tina y espejos pegados)', () => {
+  const g3 = lee('public/gp3d.js');
+  assert.match(g3, /capot: \[\[3\.6, 2\.2, 1\.85, 4\.2\][^\n]*\[8\.6, 1\.5, 2\.7, 4\.5\]\]/, 'el capó: un domo ancho que termina a 8,6');
+  assert.match(g3, /\[0, 9\.45, 2\.75\]\] \}/, 'el anillo de goma justo delante del capó');
+  assert.match(g3, /lados: \[\[-1\.6, 1\.35, 3\.6, 1\.2\]/, 'los costados más altos y más cerca');
+  assert.match(g3, /espejo: \{ d: 4\.6, s: 2\.2, h: 1\.05, w: 0\.95, al: 0\.5, pie: 0\.35 \}, numero: 5\.2, numEsc: 1\.6 \}/, 'los espejos pegados al borde y el número en el domo');
+  assert.doesNotMatch(g3, /CylinderGeometry\(0\.035, 0\.045, 1\.5, 10\)/, 'sin los palitos largos de los espejos');
 });
