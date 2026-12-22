@@ -15,7 +15,9 @@ const nextUpHTML = (cls = '') => {
   // luz y sin círculo, y más grande (Cote, 14 dic: «tal cual sale en el GC. Sin círculo» y «más grandecitas»)
   const haz = /\.(png|webp)(\?|$)/i.test(a.showFoto || '') && a.venue ? `<img class="nu-haz" src="/gc-vivo/haz-${esc(a.venue)}.png" alt="" onerror="this.remove()">` : '';
   const mini = a.next.isShow && a.showFoto && window.t2 && window.t2() ? `<i class="nu-mini">${haz}<img class="nu-img" src="${esc(a.showFoto)}" alt="" onerror="this.parentNode.remove()"></i>` : '';
-  return `<div class="next-up ${cls}${mini ? ' nu-con-mini' : ''}">${mini}<small>A continuación</small><b>${a.next.time}</b><span style="--n:${a.next.label.length}">${esc(a.next.label)}</span></div>`;
+  // Si hay artista, el artista va grande y el tipo chico arriba («Doble de» · CELIA CRUZ; Cote, 22 dic: «Siempre el artista»)
+  const txt = a.next.artista ? `<span class="nu-art" style="--n:${a.next.artista.length}"><i class="nu-tipo">${esc(a.next.tipo)}</i>${esc(a.next.artista)}${a.next.interprete ? `<i class="nu-int">${esc(a.next.interprete)}</i>` : ''}</span>` : `<span style="--n:${a.next.label.length}">${esc(a.next.label)}</span>`;
+  return `<div class="next-up ${cls}${mini ? ' nu-con-mini' : ''}">${mini}<small>A continuación</small><b>${a.next.time}</b>${txt}</div>`;
 };
 
 (() => {

@@ -29,8 +29,8 @@ Vier 06 - Especial Salsa (Miguel Angel Caballero)
 Vier 13 - Especial 80's (Marcelo Durán)
 Vier 20 - Especial México (Verónica Yañez)
 Vier 27 - Especial Balada Italiana (Matias Fajardo)`,
-  frida: `Viernes: 19:00 Música / 19:30 Previa en vivo + karaoke / 21:00 Dobles / 22:00 Karaoke y Fiesta / 00:00 Cierre
-Sábado: 19:00 Música / 19:30 Previa en vivo + karaoke / 21:00 Dobles / 22:00 Karaoke y Fiesta / 00:00 Cierre
+  frida: `Viernes: 19:00 Música / 19:30 Previa en vivo / 20:00 Karaoke / 21:00 Dobles / 22:00 Karaoke interactivo
+Sábado: 19:00 Música / 19:30 Previa en vivo + karaoke / 21:00 Dobles / 22:00 Karaoke interactivo
 Domingo: 13:30 Música / 14:00 Bingo / 16:00 Cierre
 Dom 1 - El Bingo de Frida
 Vie 6 - Doble de Lucero
@@ -109,6 +109,13 @@ module.exports = function agenda({ app, db, save, requireAdmin, fail, currentVen
   db.agenda.month ||= DEFAULTS.month;
   db.agenda.text ||= {};
   for (const v of Object.keys(VENUES)) if (db.agenda.text[v] == null) db.agenda.text[v] = DEFAULTS[v];
+  // Horarios de respaldo de Frida (Cote por Code 0, 22 dic): «Karaoke y fiesta» no aparece nunca en nada que se vea y los
+  // viernes y sábados van sin cierre. El texto ya guardado en los datos se corrige una vez, solo en esas dos líneas
+  if (typeof db.agenda.text.frida === 'string') {
+    db.agenda.text.frida = db.agenda.text.frida
+      .replace(/^Viernes: 19:00 Música \/ 19:30 Previa en vivo \+ karaoke \/ 21:00 Dobles \/ 22:00 Karaoke y Fiesta \/ 00:00 Cierre$/m, 'Viernes: 19:00 Música / 19:30 Previa en vivo / 20:00 Karaoke / 21:00 Dobles / 22:00 Karaoke interactivo')
+      .replace(/^(S[aá]bado: .*?)\s*\/\s*22:00 Karaoke y Fiesta(\s*\/\s*00:00 Cierre)?\s*$/im, '$1 / 22:00 Karaoke interactivo');
+  }
 
   // Fecha y hora de Chile de la «noche» en curso
   function nightNow() {
@@ -139,7 +146,8 @@ module.exports = function agenda({ app, db, save, requireAdmin, fail, currentVen
       source = g.fijo ? 'tabla' : 'glosa';
     } else {
       const { blocks, shows } = parse(db.agenda.text[venue]);
-      today = blocks[n.weekday] || [];
+      // la fiesta no se anuncia; «Karaoke y fiesta» es «Karaoke interactivo» (Cote por Code 0, 22 dic), como en light.js
+      today = (blocks[n.weekday] || []).map((b) => (/^\s*karaoke y fiesta\s*$/i.test(b.label) ? { ...b, label: 'Karaoke interactivo' } : b)).filter((b) => !/fiesta/i.test(b.label));
       show = n.month === db.agenda.month ? splitShow(shows[n.day]) : null;
       source = 'texto';
     }
@@ -147,14 +155,20 @@ module.exports = function agenda({ app, db, save, requireAdmin, fail, currentVen
       const s = isShowBlock(b.label) && show ? show : null;
       // «Stand up: KURT CARRERA», «Doble de Selena», «Especial Salsa»…
       const title = !s ? b.label : /^por /i.test(s.kind) && /^especial\b/i.test(s.name) ? `${s.name} por ${s.kind.slice(4)}` /* «Especial Balada Italiana por Matias Fajardo» (Cote por Code 2, 21 dic: son los cantantes) */ : !s.kind || /^por /i.test(s.kind) ? s.name : /^stand up$/i.test(s.kind) ? `${s.kind}: ${s.name}` : `${s.kind} ${s.name}`;
-      return { time: b.time, min: b.min, label: title, isShow: isShowBlock(b.label) };
+      // Si hay artista, el artista es el título grande (Cote, 22 dic: «Doble de Celia Cruz en grande. Siempre el artista: si hay
+      // un artista, ese artista es el que manda»): tipo y artista aparte para la pastilla «A continuación» («Doble de» chico
+      // arriba y «Celia Cruz» grande)
+      const ta = s ? (s.name.match(/^(banda tributo a|tributo a|doble de)\s+(.+)$/i) || (/^(banda tributo a|tributo a|doble de)$/i.test(s.kind) ? [null, s.kind, s.name] : null)) : null;
+      // el intérprete bajo el artista (Cote, 22 dic): en los dobles solo su nombre; en los tributos, «por …»
+      const quien = s && ta && /^por /i.test(s.kind) ? s.kind.slice(4).trim() : '';
+      return { time: b.time, min: b.min, label: title, isShow: isShowBlock(b.label), tipo: ta ? ta[1] : '', artista: ta ? ta[2] : '', interprete: quien ? (/^doble/i.test(ta[1]) ? quien : `por ${quien}`) : '' };
     });
     // «Cierre» nunca es «Ahora» (igual que la cartelera de light.js; abogado del diablo del consejo, 21 dic): pasada la hora
     // del cierre no hay nada «ahora»
     const lastIn = [...withShow].reverse().find((b) => b.min <= n.min) || null;
     const current = lastIn && !/^cierre\b/.test(plain(lastIn.label)) ? lastIn : null;
     const next = withShow.find((b) => b.min > n.min && !SILENT.test(plain(b.label))) || null;
-    const strip = (b) => (b ? { time: b.time, label: b.label, isShow: b.isShow, upcoming: b.min > n.min } : null);
+    const strip = (b) => (b ? { time: b.time, label: b.label, isShow: b.isShow, upcoming: b.min > n.min, ...(b.artista ? { tipo: b.tipo, artista: b.artista, ...(b.interprete ? { interprete: b.interprete } : {}) } : {}) } : null);
     // Fecha de la noche en curso, como «VIERNES 20/11/26»
     const date = `${['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][n.weekday]} ${String(n.day).padStart(2, '0')}/${n.month.slice(5)}/${n.month.slice(2, 4)}`;
     // showFoto: la miniatura del show de hoy (GC en vivo, 14 dic), para la pastilla «A continuación» cuando lo que viene es el show

@@ -95,17 +95,17 @@ test('sin horarios en la GLOSA: se usan las horas del mes anterior y vuelven las
   if (!mock.listening) await new Promise((r) => mock.listen(0, r));
   const VACIO = { pestana: 'NOVIEMBRE26 MASTER TOTAL', cartelera: [{ dia: 'SABADO 28', show: 'DOBLE DE RICKY MARTIN' }, { dia: 'DOMINGO 29', show: 'LOS JUEGOS DE FRIDA' }], horarios: [] };
   resp = { ...VACIO, meses: [VACIO, { pestana: 'DICIEMBRE26 MASTER TOTAL', cartelera: [{ dia: 'VIERNES 4', show: 'DOBLE DE KAROL G' }], horarios: [] }] };
-  // sábado 28 a las 20:10: en la cartelera de noviembre de Frida, 19:00 Música, 19:30 Previa, 21:00 Dobles, 22:00 Karaoke y Fiesta
+  // sábado 28 a las 20:10: en la cartelera de respaldo de Frida, 19:00 Música, 19:30 Previa, 21:00 Dobles, 22:00 Karaoke interactivo (Cote, 22 dic)
   const srv = await startServer({ env: { CARTELERA_MES_SIGUIENTE: '1', GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2026-11-28T20:10:00-03:00' } });
   srvs.push(srv);
   let c = await srv.ok('GET', '/api/light/cartelera?local=frida');
-  assert.deepEqual(c.blocks.map((b) => `${b.time} ${b.label}`), ['19:00 MÚSICA', '19:30 PREVIA EN VIVO + KARAOKE', '21:00 DOBLES', '22:00 KARAOKE Y FIESTA']);
+  assert.deepEqual(c.blocks.map((b) => `${b.time} ${b.label}`), ['19:00 MÚSICA', '19:30 PREVIA EN VIVO + KARAOKE', '21:00 DOBLES', '22:00 KARAOKE INTERACTIVO']);
   assert.equal(c.current.label, 'PREVIA EN VIVO + KARAOKE');
   assert.equal(c.next.time, '21:00');
   assert.equal(c.horasRespaldo, true);
   assert.ok(!c.blocks.some((b) => /CIERRE/.test(b.label))); // el cierre no se muestra al público
   assert.deepEqual(c.week.find((d) => d.date === 29).hours.map((h) => h.time), ['13:30', '14:00']); // domingo
-  assert.deepEqual(c.week.find((d) => d.date === 4 && d.month === 12).hours.map((h) => h.time), ['19:00', '19:30', '21:00', '22:00']);
+  assert.deepEqual(c.week.find((d) => d.date === 4 && d.month === 12).hours.map((h) => h.time), ['19:00', '19:30', '20:00', '21:00', '22:00']); // viernes de Frida (Cote, 22 dic)
   assert.equal((await srv.ok('GET', '/api/light?local=frida')).horasRespaldo, true); // el panel del local lo avisa
   // Tobalaba (viernes): las suyas
   c = await srv.ok('GET', '/api/light/cartelera?local=tobalaba');

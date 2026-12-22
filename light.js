@@ -21,7 +21,7 @@ const DAYS = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'S
 // inmediatamente»). Lo que manda Programación (el atajo del iPhone) se relee al tiro: ver releer()
 const GLOSA_MS = 2 * 60e3;
 
-const { horasFijas, sinActividad, nocheDe, nombreNoche } = require('./cartelera-2027'); // nombreNoche: solo con la tabla de enero
+const { horasFijas, manda, sinActividad, nocheDe, nombreNoche, visible, OCULTO } = require('./cartelera-2027'); // nombreNoche: solo con la tabla de enero
 module.exports = function light({ horasRespaldo = () => [], app, db, save, requireAdmin, requireLocal = requireAdmin, fail, karaoke, insta, aviso = () => {}, salaDe = () => false, salaManda = salaDe, fondoDe = () => '', fondoVid = () => '', alCambiar = () => {}, reloj = () => new Date(), progShow = () => null, cerradoDe = () => false, progHoras = () => null }) {
   // Una sala light por local (Kennedy, Frida y Tobalaba pueden estar abiertas a la vez)
   db.lights ||= {};
@@ -134,14 +134,17 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
   // bloque suelto («Show», «Especial», «Dobles»). sub: solo el show del bloque (el «A continuación» de ese bloque, agenda.js)
   const NOCHE_GEN = /^((NOCHE|TARDE) DE JUEGOS|KARAOKE|CANTA Y GANA|NOCHE DE DIVAS|VIERNES ENTRETENIDOS|JUEGOS|PIANO|FIESTA|MUSICA|PREVIA|CIERRE)\b/;
   const TIPO_RE = /^(BANDA TRIBUTO A|TRIBUTO A|DOBLE DE|ESPECIAL)\b/;
-  const conNoche = (venue, n, show) => {
+  // «Noche de Divas» es solo un dato interno: nunca sale en lo que se ve, ni de la tabla de enero ni escrita en la GLOSA (Cote,
+  // 22 dic); los viernes de Frida se nombran solo por su doble
+  const conNoche = (venue, n, show0) => {
+    const show = String(show0 || '').split(/\s*\+\s*/).filter((p) => p && !OCULTO.test(p)).join(' + ');
     const no = nocheDe(venue, n);
     if (!no) return { show, sub: soloShow(show) };
     const partes = String(show || '').split(/\s*\+\s*/).map((p) => clean(p, 160)).filter(Boolean);
     let sub = '';
     if (no.bloque) sub = partes.find((p) => TIPO_RE.test(up(p))) || partes.find((p) => !NOCHE_GEN.test(up(p))) || '';
     if (no.bloque === 'Especial' && !TIPO_RE.test(up(sub))) sub = sub ? `ESPECIAL ${sub}` : 'ESPECIAL';
-    const full = [no.nombre, sub].filter(Boolean).join(' + ') || (/^(Show|Tributo)$/.test(no.bloque) ? 'TRIBUTO' : '');
+    const full = [visible(no.nombre), sub].filter(Boolean).join(' + ') || (/^(Show|Tributo)$/.test(no.bloque) ? 'TRIBUTO' : '');
     return { show: full, sub };
   };
   const nocheOf = (data, n, venue) => {
@@ -172,11 +175,21 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
   // de la GLOSA; 2) la tabla de enero 2027 (cartelera-2027.js); 3) la GLOSA (o las horas de respaldo si la GLOSA viene vacía)
   const horasDe = (venue, n, dow) => {
     if (!venue) return null;
+    // los viernes de Frida de enero 2027: la tabla de Cote manda también sobre Programación (Cote por Code 0, 22 dic: sin cierre
+    // y sin «Karaoke y fiesta»)
+    if (manda(venue, n)) return horasFijas(venue, n);
     let p = null;
     try { p = progHoras(venue, n.y, n.m, dow); } catch (e) { p = null; }
     if (Array.isArray(p) && p.length) return p.filter((x) => x && x.time && x.label).map((x) => ({ time: clean(x.time, 10), label: clean(x.label, 60).toUpperCase() }));
     return horasFijas(venue, n); // enero 2027: los horarios de la cartelera mandan (Cote por Code 0, 21 dic)
   };
+  // La fiesta no se anuncia (Cote por Code 0, 22 dic: «Prefiero que no se anuncie la fiesta»): ningún bloque del horario cuya
+  // actividad diga «fiesta» se muestra en nada (Sala, pantallas, GC en vivo, «A continuación», cartelera, pv.html), venga de
+  // Programación, de la tabla de enero, de la GLOSA o del respaldo (la GLOSA no se toca). «Karaoke y fiesta» pasa a «Karaoke
+  // interactivo», como Cote lo dejó en el respaldo de Frida (22 dic)
+  const sinFiestas = (hs) => hs
+    .map((x) => (/^\s*karaoke y fiesta\s*$/i.test(x.label) ? { ...x, label: x.label === x.label.toUpperCase() ? 'KARAOKE INTERACTIVO' : 'Karaoke interactivo' } : x))
+    .filter((x) => !/fiesta/i.test(x.label));
   const hoursOf = (data, dow, n, venue) => {
     let list = horasDe(venue, n || night(0), dow);
     if (list) { /* listo */ } else if (venue && sinHorarios(data, n, venue)) { try { list = horasRespaldo(venue, dow) || []; } catch (e) { list = []; } }
@@ -186,7 +199,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
         .map((x) => ({ time: clean(x.hora, 10), label: clean(x.actividad, 60) }))
         .filter((x) => x.time && x.label);
     }
-    return list.map((x) => ({ ...x, label: conJuegos(venue, dow, x.label) })); // «Noche/Tarde de juegos» (Cote, 28 nov)
+    return sinFiestas(list.map((x) => ({ ...x, label: conJuegos(venue, dow, x.label) }))); // «Noche/Tarde de juegos» (Cote, 28 nov)
   };
   // El show sin «Noche/Tarde de juegos» ni «Karaoke» (ej. «NOCHE DE JUEGOS + DOBLE DE GEORGE MICHAEL» → «DOBLE DE GEORGE
   // MICHAEL»): es lo que se anuncia como show en los juegos (orden de Code 0, pedido de Cote, 3 dic)
@@ -198,13 +211,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
   // La Fiesta de las 00:30 de Kennedy (viernes y sábados) esa misma noche (Cote por Code 0, 22 dic: no se anuncia antes, pero esa
   // noche sí sale en el GC en vivo y el «A continuación»): si los horarios que mandan (la cartelera de Programación de Code 3)
   // no la traen, se toma de la tabla de enero (cartelera-2027.js) solo para la noche en curso; el orden de las fuentes no cambia
-  const conFiestaNoche = (venue, n, hs) => {
-    if (venue !== 'kennedy' || !(n.dow === 5 || n.dow === 6) || hs.some((b) => /^FIESTA\b/.test(plain(b.label)))) return hs;
-    const f = (horasFijas(venue, n) || []).find((b) => /^FIESTA\b/.test(plain(b.label)));
-    if (!f || !hs.length) return hs;
-    const mayus = hs.every((b) => b.label === b.label.toUpperCase());
-    return [...hs, { time: f.time, label: mayus ? f.label.toUpperCase() : f.label }];
-  };
+  const conFiestaNoche = (venue, n, hs) => hs; // ya no se agrega (Cote por Code 0, 22 dic: «Prefiero que no se anuncie la fiesta»)
   const hoyOf = (venue) => {
     const c = glosa[venue];
     if (!c || Date.now() - c.at >= GLOSA_MS) readGlosa(venue).catch(() => {});

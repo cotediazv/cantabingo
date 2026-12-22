@@ -21,8 +21,8 @@ test('la tabla de enero 2027: los días y horas de cada local', () => {
   assert.deepEqual(horasFijas('kennedy', { y: 2027, m: 1, d: 1 }), [], 'el viernes 1 está cerrado');
   assert.equal(lbl(horasFijas('tobalaba', { y: 2027, m: 1, d: 15 })), 'Música 18:30 · Previa 19:00 · Noche de Juegos XL 19:30 · Karaoke 21:15 · Cierre 22:30');
   assert.deepEqual(horasFijas('tobalaba', { y: 2027, m: 1, d: 1 }), []);
-  assert.equal(lbl(horasFijas('frida', { y: 2027, m: 1, d: 22 })), 'Música 19:00 · Previa en vivo + karaoke 19:30 · Dobles 21:00 · Karaoke y Fiesta 22:00 · Cierre 00:00');
-  assert.equal(lbl(horasFijas('frida', { y: 2027, m: 1, d: 30 })), 'Música 19:00 · Previa en vivo 19:30 · Juegos y despecho 20:00 · Karaoke y Fiesta 22:00 · Cierre 00:00');
+  assert.equal(lbl(horasFijas('frida', { y: 2027, m: 1, d: 22 })), 'Música 19:00 · Previa en vivo 19:30 · Karaoke 20:00 · Dobles 21:00 · Karaoke interactivo 22:00', 'viernes de Frida (Cote por Code 0, 22 dic): sin cierre');
+  assert.equal(lbl(horasFijas('frida', { y: 2027, m: 1, d: 30 })), 'Música 19:00 · Previa en vivo 19:30 · Juegos y despecho 20:00 · Karaoke interactivo 22:00');
   assert.equal(lbl(horasFijas('frida', { y: 2027, m: 1, d: 31 })), 'Música 13:30 · Juegos de Frida 14:15 · Cierre 16:15');
   assert.equal(horasFijas('kennedy', { y: 2026, m: 12, d: 26 }), null, 'fuera de enero 2027 manda la GLOSA');
   assert.equal(horasFijas('kennedy', { y: 2027, m: 2, d: 5 }), null);
@@ -70,12 +70,13 @@ test('viernes 8 en Kennedy a las 20:45: «A continuación · Especial Balada Ita
   assert.equal(a.current.label, 'Previa');
 });
 
-test('a las 00:45 del sábado 9 sigue la noche del viernes 8: «Fiesta» ahora (de la tabla de enero, aunque Programación no la traiga)', async () => {
+// La fiesta no se anuncia (Cote por Code 0, 22 dic: «Prefiero que no se anuncie la fiesta»): a las 00:45 sigue el karaoke
+test('a las 00:45 del sábado 9 sigue la noche del viernes 8: «Karaoke» ahora, nunca «Fiesta»', async () => {
   resp = { ...ENE2 };
   const srv = await conGlosa('2027-01-09T00:45:00-03:00');
   const c = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
   assert.equal(c.hoy.d, 8);
-  assert.equal(c.current.label.toLowerCase(), 'fiesta');
+  assert.equal(c.current.label.toLowerCase(), 'karaoke');
   assert.equal(c.next, null);
 });
 
@@ -132,49 +133,135 @@ test('salas automáticas: no se abren el jueves 7 en Kennedy ni el viernes 1 en 
   assert.equal(s[0].theme, 'tobalaba');
 });
 
-test('GC en vivo: el especial va con «por» su cantante; «Desde las» del karaoke usa el bloque que empieza con Karaoke; etiquetas fijas sin cap()', () => {
-  const fs = require('fs');
-  const ui = fs.readFileSync(require('path').join(__dirname, '../../public/light-ui.js'), 'utf8');
-  assert.match(ui, /\(BANDA TRIBUTO A\|TRIBUTO A\|DOBLE DE\|ESPECIAL\)/);
-  assert.match(ui, /const por = art \? `por \$\{cap\(art\)\}` : '';/, '«por» en minúscula, sin pasar por cap()');
+// Cote (22 dic, por Code 0, mirando los GC en vivo y la vertical): «Nunca ha sido ese el formato. El formato es igual que los GC
+// aprobados de diciembre». GC en vivo y GC chicos con el formato de diciembre: el tipo chico arriba («Tributo a», «Doble de»),
+// el artista grande y el intérprete en dorado abajo; la foto donde estaba. Solo tres cambios: sin la línea diagonal dorada, sin
+// «Noche de Divas» y, si hay artista, el artista grande
+const leer = (f) => require('fs').readFileSync(require('path').join(__dirname, '../../public', f), 'utf8');
+const gvDe = () => {
+  const ui = leer('light-ui.js');
+  const trozo = (re) => { const m = ui.match(re); assert.ok(m, String(re)); return m[0]; };
+  const src = [trozo(/const GV_DIAS = [^\n]*\n/), trozo(/const GV_MESES = [^\n]*\n/), trozo(/const cap = [^\n]*\n/), trozo(/const GV_TIPO = [^\n]*\n/), trozo(/const GV_OCULTO = [^\n]*\n/),
+    trozo(/const gvParts = \(t\) => \{[\s\S]*?\n {2}\};\n/), trozo(/const gvPor = [^\n]*\n/), trozo(/const gvHTML = \(c, venue, cls = ''\) => \{[\s\S]*?\n {2}\};\n/)].join('');
+  const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return Function('esc', `const GV_LOGO = {}; ${src}; return { gvParts, gvHTML, gvPor };`)(esc);
+};
+const pvGcDe = () => {
+  const pv = leer('pv.html');
+  const fn = (re) => { const m = pv.match(re); assert.ok(m, String(re)); return m[0]; };
+  const h = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return Function('h', `var VENUE = 'frida'; ${fn(/function cap\(t\) \{[^\n]*\n/)} ${fn(/function porDe\(kind, by\) \{[^\n]*\n/)} ${fn(/function principal\(hours\) \{[\s\S]*?\n {2}\}\n/)} ${fn(/function lvGc\(d, fecha, on\) \{[\s\S]*?\n {2}\}\n/)} return lvGc;`)(h);
+};
+
+test('formato de diciembre: el tipo chico, el artista grande y el intérprete abajo; si hay artista, el artista manda', () => {
+  const { gvParts } = gvDe();
+  assert.deepEqual(gvParts('TRIBUTO A AEROSMITH (CRAZY)'), { kind: 'TRIBUTO A', name: 'AEROSMITH', by: 'CRAZY' });
+  assert.deepEqual(gvParts('DOBLE DE CELIA CRUZ (NURYS FELIZOLA)'), { kind: 'DOBLE DE', name: 'CELIA CRUZ', by: 'NURYS FELIZOLA' });
+  assert.deepEqual(gvParts('NOCHE DE DIVAS + DOBLE DE CELIA CRUZ (NURYS FELIZOLA)'), { kind: 'DOBLE DE', name: 'CELIA CRUZ', by: 'NURYS FELIZOLA' }, 'nunca «Noche de Divas» grande');
+  assert.deepEqual(gvParts('TRIBUTO A JULIETA VENEGAS (DANNA SÁNCHEZ & KARAROCK BAND)'), { kind: 'TRIBUTO A', name: 'JULIETA VENEGAS', by: 'DANNA SÁNCHEZ & KARAROCK BAND' });
+  assert.deepEqual(gvParts('KARAOKE NIGHT SHOW + ESPECIAL SALSA (MIGUEL ÁNGEL CABALLERO)'), { kind: '', name: 'ESPECIAL SALSA', by: 'MIGUEL ÁNGEL CABALLERO' }, 'como «Especial Divas» de diciembre');
+  assert.deepEqual(gvParts('KARAOKE NIGHT SHOW + ESPECIAL'), { kind: '', name: 'KARAOKE NIGHT SHOW', by: '' }, 'sin show en el bloque: el nombre de la noche');
+  const lvGc = pvGcDe();
+  const li = lvGc({ show: 'TRIBUTO A AEROSMITH (CRAZY)', hours: [] }, 'Sábado 2', false);
+  assert.match(li, /<em class="lvg-dia">Sábado 2<\/em><span class="lvg-txt"><small>Tributo A<\/small><b>Aerosmith<\/b><i>por Crazy<\/i><\/span>/, 'GC chico de pv.html como en diciembre (en los tributos, «por …»)');
+  assert.match(lvGc({ show: 'NOCHE DE DIVAS + DOBLE DE CELIA CRUZ (NURYS FELIZOLA)', hours: [] }, 'Viernes 15', false), /<small>Doble de<\/small><b>Celia Cruz<\/b><i>Nurys Felizola<\/i>/i); // el tipo va en mayúsculas en pantalla (CSS)
+});
+
+// Cote (22 dic): en los dobles no va «por», solo el nombre del intérprete; en los tributos y especiales sigue «por …»; y el
+// nombre del artista (lo grande) va en blanco en todos (GC en vivo, GC chicos y «A continuación»)
+test('dobles sin «por», tributos y especiales con «por»; el artista en blanco', () => {
+  const { gvHTML, gvPor } = gvDe();
+  const hoy = { dow: 5, d: 15, m: 1 };
+  const vivo = (show) => gvHTML({ show, hoy }, 'kennedy');
+  assert.match(vivo('DOBLE DE CELIA CRUZ (NURYS FELIZOLA)'), /<span class="gv-by">NURYS FELIZOLA<\/span>/);
+  assert.doesNotMatch(vivo('DOBLE DE CELIA CRUZ (NURYS FELIZOLA)'), /\bpor\b/i);
+  assert.match(vivo('TRIBUTO A AEROSMITH (CRAZY)'), /<span class="gv-by">por CRAZY<\/span>/);
+  assert.match(vivo('KARAOKE NIGHT SHOW + ESPECIAL SALSA (MIGUEL ÁNGEL CABALLERO)'), /<span class="gv-by">por MIGUEL ÁNGEL CABALLERO<\/span>/);
+  assert.equal(gvPor('', 'con Gonzalo de Santa María'), 'con Gonzalo de Santa María');
+  assert.equal(gvPor('', 'Desde las 22:00'), 'Desde las 22:00');
+  const lvGc = pvGcDe();
+  assert.match(lvGc({ show: 'DOBLE DE CELIA CRUZ (NURYS FELIZOLA)', hours: [] }, 'Viernes 15', false), /<b>Celia Cruz<\/b><i>Nurys Felizola<\/i>/i);
+  assert.match(lvGc({ show: 'TRIBUTO A AEROSMITH (CRAZY)', hours: [] }, 'Sábado 2', false), /<b>Aerosmith<\/b><i>por Crazy<\/i>/);
+  assert.match(lvGc({ show: 'ESPECIAL SALSA (MIGUEL ÁNGEL CABALLERO)', hours: [] }, 'Viernes 15', false), /<i>por Miguel Ángel Caballero<\/i>/i);
+  // el artista en blanco
+  const css = leer('tema-light.css'); const pv = leer('pv.html'); const st = leer('styles.css');
+  assert.match(css, /html\.t2 #lg \.lg-vivo \.gv-main \.gv-name, html\.t2 #lv \.lvg-txt b, html\.t2 \.next-up \.nu-art \{ color: #fff; \}/);
+  assert.match(pv, /\.t2 \.lvg-txt b \{ color: #fff; \}/);
+  assert.match(st, /\.next-up \.nu-art \{ color: #fff; \}/);
+});
+
+test('formato de diciembre en el código: sin «por» en otra línea, sin línea fina, sin ejeNombre, la foto donde estaba y sin la diagonal', () => {
+  const ui = leer('light-ui.js'); const css = leer('tema-light.css'); const pv = leer('pv.html');
+  assert.match(ui, /<div class="gv-txt">\$\{p\.kind \? `<small class="gv-kind">\$\{esc\(cap\(p\.kind\)\)\}<\/small>` : ''\}<b class="gv-name" style="--n:\$\{name\.length\}">\$\{esc\(name\)\}<\/b>\$\{p\.by \? `<span class="gv-by">\$\{esc\(gvPor\(p\.kind, p\.by\)\)\}<\/span>` : ''\}<\/div>/, 'GC en vivo de diciembre');
+  assert.match(ui, /<span class="lvg-txt">\$\{p\.kind \? `<small>\$\{esc\(cap\(p\.kind\)\)\}<\/small>` : ''\}<b>\$\{esc\(fijo \? p\.name : cap\(p\.name\)\)\}<\/b>\$\{p\.by \? `<i>\$\{esc\(window\.gcVivo\.por\(p\.kind, cap\(p\.by\)\)\)\}<\/i>` : ''\}<\/span>/, 'GC chico de diciembre (#/light-v)');
+  assert.match(ui, /<em class="lvg-dia">\$\{esc\(fecha\)\}<\/em>/, 'el día en una línea');
+  for (const [n, t] of [['light-ui.js', ui], ['tema-light.css', css], ['pv.html', pv]]) {
+    assert.doesNotMatch(t, /gv-fila|lvg-fila|gv-porl|gv-sep|lvg-sep|lvg-por|ejeNombre|fitFilas|fitNombres/, `${n}: nada del formato que no se aprobó`);
+  }
+  assert.doesNotMatch(css, /\.gv-img \{ top: 2%|\.lvg-img \{ top: 3%/, 'la foto del GC en vivo y de los GC chicos donde estaba');
+  assert.doesNotMatch(pv, /\.lvg-img \{ top: 3%/);
+  assert.match(css, /html\.t2 #lg \.lg-vivo \.gv-img \{ position: absolute; left: 54%; top: 7%;[^}]*height: 132%/);
+  assert.equal([...css.matchAll(/\.gv-img \{/g)].length, 1, 'una sola regla para la foto del GC en vivo');
+  assert.match(css, /html\.t2 #lg \.lg-vivo \.gv-foto::before, html\.t2 #lv \.lvg-foto::before \{ display: none; \}/, 'sin la línea diagonal dorada');
+  assert.match(pv, /\.t2 \.lvg-foto:before \{ display: none; \}/);
+  assert.match(pv, /\(kind \? '<small>' \+ h\(cap\(kind\)\) \+ '<\/small>' : ''\) \+ '<b>' \+ h\(fijo \? t : cap\(t\)\) \+ '<\/b>' \+ \(by \? '<i>' \+ h\(porDe\(kind, by\)\) \+ '<\/i>' : ''\)/);
+  // etiquetas de la tabla de Cote tal cual (sin cap()) y «Desde las» del bloque que empieza con «Karaoke»
   assert.match(ui, /\/\^\\s\*karaoke\/i\.test\(b\.label/);
   assert.match(ui, /c\.next\.fijo \? c\.next\.label : cap\(c\.next\.label\)/);
-});
-
-// Cote (22 dic, sobre el GC de Aerosmith): «Por Crazy debe estar bajo Aerosmith… esto aplica para todos los GC» (antes, Cote por
-// Code 2, 21 dic: en la misma línea del tipo). Arriba solo el tipo, el nombre y abajo «por …», misma letra; las dos líneas
-// desde la primera letra del nombre y a la misma distancia (ejeNombre; la medida con navegador, en test/e2e/una-linea.spec.js)
-test('el tipo va arriba del nombre y «por» debajo, en su propia línea (GC en vivo y GC chicos), sin cap()', () => {
-  const fs = require('fs');
-  const ui = fs.readFileSync(require('path').join(__dirname, '../../public/light-ui.js'), 'utf8');
-  assert.match(ui, /const gvFila = \(p, cls\) => \(p\.kind \? `<span class="\$\{cls\}"><small class="gv-kind">\$\{esc\(cap\(p\.kind\)\)\}<\/small><\/span>` : ''\);/, 'la línea de arriba lleva solo el tipo');
-  assert.match(ui, /const gvPor = \(p, cls\) => \(p\.por \? `<span class="\$\{cls\} gv-porl"><small class="gv-kind gv-por">\$\{esc\(p\.por\)\}<\/small><\/span>` : ''\);/, 'sin intérprete, sin línea');
-  assert.match(ui, /<div class="gv-txt">\$\{gvFila\(p, 'gv-fila'\)\}<b class="gv-name"[^>]*>\$\{esc\(name\)\}<\/b>\$\{gvPor\(p, 'gv-fila'\)\}/, 'GC en vivo: tipo, nombre, por');
-  assert.match(ui, /\$\{window\.gcVivo\.fila\(p, 'lvg-fila'\)\}<b>[^<]*<\/b>\$\{window\.gcVivo\.por\(p, 'lvg-fila'\)\}/, 'GC chicos: tipo, nombre, por');
-  assert.doesNotMatch(ui, /gv-sep/, 'sin la línea dorada entre el tipo y el «por»');
-  assert.doesNotMatch(ui, /esc\(cap\(p\.by\)\)/, 'el «por …» no pasa por cap()');
-  assert.match(ui, /function ejeNombre\(txt\)/);
-  assert.match(ui, /ejeNombre\(txt\);\n  \};/, 'gvFit termina alineando el tipo y el «por» con el nombre');
-  const css = fs.readFileSync(require('path').join(__dirname, '../../public/tema-light.css'), 'utf8');
-  const ult = [...css.matchAll(/html\.t2 #lg \.lg-vivo \.gv-fila, html\.t2 #lv \.lvg-fila \{([^}]*)\}/g)].pop();
-  assert.ok(ult && /justify-content: flex-start/.test(ult[1]), 'las líneas parten a la izquierda (ejeNombre las corre hasta la primera letra)');
-  assert.match(css, /html\.t2 #lg \.lg-vivo \.gv-img \{ top: 2%; height: 118%; \}/, 'la foto del GC en vivo más arriba');
-  assert.match(css, /html\.t2 #lv \.lvg-img \{ top: 3%; height: 125%; \}/, 'la foto de los GC chicos más arriba');
-});
-
-test('pv.html: etiquetas de la tabla sin cap(), ESPECIAL arriba y «por» bajo el nombre', () => {
-  const fs = require('fs');
-  const pv = fs.readFileSync(require('path').join(__dirname, '../../public/pv.html'), 'utf8');
   assert.match(pv, /function lbl\(b\) \{ return b && b\.fijo \? String\(b\.label \|\| ''\) : cap/);
   for (const x of ['h(lbl(cart.current))', 'h(lbl(cart.next))', 'h(lbl(d.hours[j]))', 'h(lbl(blocks[i]))', 'h(lbl(principal(w[i].hours)))']) assert.ok(pv.includes(x), x);
   assert.ok(!/h\(cap\([^)]*\.label\)\)/.test(pv), 'ninguna etiqueta de horario pasa directo por cap()');
-  assert.match(pv, /\(BANDA TRIBUTO A\|TRIBUTO A\|DOBLE DE\|ESPECIAL\)/);
-  assert.match(pv, /por = 'por ' \+ cap\(/);
-  assert.match(pv, /\(kind \? '<span class="lvg-fila"><small>' \+ h\(cap\(kind\)\) \+ '<\/small><\/span>' : ''\) \+ '<b>' \+ h\(fijo \? t : cap\(t\)\) \+ '<\/b>' \+ \(por \? '<span class="lvg-fila gv-porl"><small class="lvg-por">' \+ h\(por\) \+ '<\/small><\/span>' : ''\)/);
-  assert.doesNotMatch(pv, /<span class="lvg-sep">/, 'sin la línea dorada entre el tipo y el «por»');
-  assert.match(pv, /function ejeNombre\(txt\)/);
-  assert.match(pv, /fitBox\(sl\); ejeTodos\(\);/);
-  assert.match(pv, /\.t2 \.lvg-img \{ top: 3%; height: 125%; \}/, 'la foto más arriba');
+});
+
+// Cote (22 dic): «Noche de Divas» no aparece NUNCA en nada que se vea, y «Karaoke y fiesta» tampoco; los viernes de Frida: 19:00
+// Música · 19:30 Previa en vivo · 20:00 Karaoke · 21:00 Dobles · 22:00 Karaoke interactivo, sin cierre (la tabla manda también
+// sobre la cartelera de Programación, que todavía trae «Karaoke y Fiesta»)
+test('viernes 15 de Frida: ni «Noche de Divas» ni «Karaoke y fiesta» en la cartelera, el GC en vivo, los GC chicos, pv.html y el «A continuación»', async () => {
+  resp = { pestana: 'ENERO27 MASTER TOTAL', horarios: GLOSA_HORAS, cartelera: [{ dia: 'VIERNES 15', show: 'NOCHE DE DIVAS + DOBLE DE CELIA CRUZ "NURYS FELIZOLA"' }, { dia: 'SABADO 16', show: 'CANTA Y GANA' }] };
+  const prohibido = /noche de divas|karaoke y fiesta/i;
+  const srv = await conGlosa('2027-01-15T20:30:00-03:00');
+  const c = await srv.ok('GET', '/api/light/cartelera?local=frida');
+  assert.equal(c.blocks.map((b) => `${b.time} ${b.label}`).join(' · '), '19:00 Música · 19:30 Previa en vivo · 20:00 Karaoke · 21:00 Dobles · 22:00 Karaoke interactivo');
+  assert.equal(c.show, 'DOBLE DE CELIA CRUZ (NURYS FELIZOLA)');
+  const viernes = c.week.filter((d) => d.day === 'VIERNES');
+  for (const d of viernes) assert.ok(!d.hours.some((b) => /^cierre$/i.test(b.label)), `viernes ${d.date}: sin cierre`);
+  const { gvHTML } = gvDe();
+  const gc = gvHTML(c, 'frida');
+  assert.match(gc, /<small class="gv-kind">Doble de<\/small><b class="gv-name"[^>]*>Celia Cruz<\/b><span class="gv-by">NURYS FELIZOLA<\/span>/i, 'CELIA CRUZ grande, «Doble de» chico arriba');
+  const lvGc = pvGcDe();
+  const chicos = c.week.map((d) => lvGc(d, `${d.day} ${d.date}`, d.today)).join('');
+  await srv.openRoom({ theme: 'frida' });
+  const a = await srv.ok('GET', '/api/agenda');
+  assert.equal(a.next.time, '21:00');
+  assert.equal(a.next.tipo, 'Doble de'); assert.equal(a.next.artista, 'Celia Cruz'); assert.match(a.next.interprete, /^Nurys Felizola$/i);
+  // la pastilla «A continuación» (agenda-ui.js): «Doble de» chico arriba y «Celia Cruz» grande
+  const ag = leer('agenda-ui.js');
+  const nextUpHTML = Function('agendaState', 'esc', 'window', `${ag.match(/const nextUpHTML = \(cls = ''\) => \{[\s\S]*?\n\};/)[0]}; return nextUpHTML;`)(a, (t) => String(t), { t2: () => true });
+  const pastilla = nextUpHTML();
+  assert.match(pastilla, /<span class="nu-art"[^>]*><i class="nu-tipo">Doble de<\/i>Celia Cruz<i class="nu-int">Nurys Felizola<\/i><\/span>/i, 'en los dobles, el intérprete sin «por»');
+  const pvHtml = await (await fetch(`${srv.url}/pv.html?p=frida`)).text();
+  for (const [n, t] of [['cartelera del viernes', JSON.stringify({ ...c, week: viernes, month: c.month.filter((d) => /^VIERNES/.test(d.day)) })], ['Próximos shows', JSON.stringify(c.week.map((d) => d.show))], ['GC en vivo', gc], ['GC chicos', chicos], ['agenda (horario del viernes)', JSON.stringify(a)], ['A continuación', pastilla], ['pv.html', pvHtml]]) {
+    assert.doesNotMatch(t, prohibido, `${n}: sin «Noche de Divas» ni «Karaoke y fiesta»`);
+  }
+});
+
+// Los horarios de respaldo de Frida (agenda.js) tampoco dicen «Karaoke y fiesta» y van sin cierre los viernes y sábados (Cote
+// por Code 0, 22 dic); el texto ya guardado en los datos del sitio se corrige al partir
+test('respaldo de Frida: sin «Karaoke y fiesta» ni cierre los viernes y sábados, también en los datos ya guardados', async () => {
+  const nuevo = await startServer();
+  srvs.push(nuevo);
+  const d = (await nuevo.admin.get('/api/agenda/config')).text.frida; // el respaldo de fábrica
+  assert.doesNotMatch(d, /karaoke y fiesta/i);
+  assert.match(d, /^Viernes: 19:00 Música \/ 19:30 Previa en vivo \/ 20:00 Karaoke \/ 21:00 Dobles \/ 22:00 Karaoke interactivo$/m);
+  const viejo = 'Viernes: 19:00 Música / 19:30 Previa en vivo + karaoke / 21:00 Dobles / 22:00 Karaoke y Fiesta / 00:00 Cierre\nSábado: 19:00 Música / 19:30 Previa en vivo + karaoke / 21:00 Dobles / 22:00 Karaoke y Fiesta / 00:00 Cierre\nDomingo: 13:30 Música / 14:00 Bingo / 16:00 Cierre\nVie 6 - Doble de Lucero';
+  const srv = await startServer({ data: { sessions: {}, agenda: { month: '2026-11', text: { frida: viejo } } } });
+  srvs.push(srv);
+  const t = (await srv.admin.get('/api/agenda/config')).text.frida;
+  assert.doesNotMatch(t, /karaoke y fiesta/i);
+  assert.match(t, /^Viernes: 19:00 Música \/ 19:30 Previa en vivo \/ 20:00 Karaoke \/ 21:00 Dobles \/ 22:00 Karaoke interactivo$/m);
+  assert.match(t, /^Sábado: 19:00 Música \/ 19:30 Previa en vivo \+ karaoke \/ 21:00 Dobles \/ 22:00 Karaoke interactivo$/m);
+  assert.match(t, /^Domingo: 13:30 Música \/ 14:00 Bingo \/ 16:00 Cierre$/m, 'el domingo no cambia');
+  assert.match(t, /Vie 6 - Doble de Lucero/);
 });
 
 // Abogado del diablo del consejo (21 dic): en la agenda de los juegos «Cierre» nunca es «Ahora»
@@ -289,26 +376,11 @@ test('fotoDe: un archivo con otro show no pone foto; uno que calza (sin tildes, 
   assert.match(c.foto, /2027-01-16_kennedy\.png/, 'un archivo sin nombre de show vale para ese día');
 });
 
-// Consejo, ronda 3 (diseñador y abogado del diablo): «por <intérprete>» siempre en una sola línea, también con el caso largo
-// «DANNA SÁNCHEZ & KARAROCK BAND» (antes «junto a»). La medida con navegador está en test/e2e/una-linea.spec.js; aquí, lo que lo asegura
-test('el tipo y el «por <intérprete>» en una sola línea cada uno: nowrap y achicar en GC en vivo, GC chicos (lv y pv) y la cabecera de light-v', () => {
-  const fs = require('fs'); const path = require('path');
-  const rd = (f) => fs.readFileSync(path.join(__dirname, '../../public', f), 'utf8');
-  const css = rd('tema-light.css');
-  const ult = [...css.matchAll(/([^{}]*\.gv-por[^{}]*)\{([^}]*)\}/g)].pop();
-  assert.ok(ult && /white-space: nowrap/.test(ult[2]) && /#lg \.lg-vivo/.test(ult[1]) && /#lv \.lvg-fila/.test(ult[1]), 'la última regla de .gv-por es nowrap (GC en vivo y lv)');
-  assert.match(css, /#lv \.lv-show \{[^}]*white-space: nowrap/);
-  assert.match(css, /#lv \.lvg:not\(\.lvg-con-foto\) \.lvg-txt \{ padding-right: calc\(1\.4vh \+ 13vh\)/, 'mismo eje con o sin foto');
-  const ui = rd('light-ui.js');
-  assert.match(ui, /const filas = \[\.\.\.root\.querySelectorAll\('\.gv-fila'\)\]/, 'gvFit ajusta la línea del tipo y la del «por»');
-  assert.match(ui, /ls > 0\.12/, 'primero junta el espaciado hasta .12em');
-  assert.match(ui, /const fitFilas = \(\) =>/);
-  assert.match(ui, /const s = \$\('\.lv-show'\)/, 'fitTop achica la cabecera');
-  const pv = rd('pv.html');
-  assert.match(pv, /\.t2 \.lvg-fila \.lvg-por \{[^}]*white-space: nowrap/);
-  assert.match(pv, /function fitFilas\(\) \{\n    filas\(\);\n    var fs = view\.querySelectorAll\('\.lvg-fila'\)/);
-  assert.match(pv, /\.t2 \.lvg \.lvg-txt \{ padding-right: 11em; \}/);
-  assert.match(pv, /sh\.className = 'fit'; [^;]*; fitLine\(sh\)/, 'la cabecera de pv ya va en una línea (.fit)');
+// La cabecera de #/light-v y pv.html («⭐ Tributo a … por …») en una sola línea
+test('la cabecera de light-v y pv.html en una sola línea', () => {
+  assert.match(leer('tema-light.css'), /#lv \.lv-show \{[^}]*white-space: nowrap/);
+  assert.match(leer('light-ui.js'), /const s = \$\('\.lv-show'\)/, 'fitTop achica la cabecera');
+  assert.match(leer('pv.html'), /sh\.className = 'fit'; [^;]*; fitLine\(sh\)/, 'la cabecera de pv ya va en una línea (.fit)');
 });
 
 // Consejo, ronda 4 (abogado): una foto cuyo archivo trae otro show no sale; solo palabras exactas y todas las del archivo, en el

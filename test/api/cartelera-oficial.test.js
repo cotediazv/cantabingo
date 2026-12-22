@@ -44,10 +44,10 @@ test('el nombre de la noche manda sobre la GLOSA; nunca queda «Show», «Especi
   assert.equal(dia(k, 16).show, 'TRIBUTO', 'sábado de Kennedy: la GLOSA trae «Juegos y despecho» (no es un tributo): sin show, «Tributo»');
   assert.equal(dia(k, 22).show, 'KARAOKE NIGHT SHOW + ESPECIAL SALSA BRAVA (LOS DEL BARRIO)', 'sin «Especial» en la GLOSA, se antepone');
   const f = await srv.ok('GET', '/api/light/cartelera?local=frida');
-  assert.equal(f.show, 'NOCHE DE DIVAS + ESPECIAL SALSA (MIGUEL ÁNGEL CABALLERO)');
+  assert.equal(f.show, 'ESPECIAL SALSA (MIGUEL ÁNGEL CABALLERO)', 'viernes de Frida: nunca «Noche de Divas» (Cote, 22 dic)');
   assert.equal(dia(f, 16).show, 'CANTA Y GANA');
   assert.equal(dia(f, 17).show, 'TARDE DE JUEGOS');
-  assert.equal(dia(f, 22).show, 'NOCHE DE DIVAS + SALSA BRAVA (LOS DEL BARRIO)', 'viernes de Frida: el show de la GLOSA va como el del bloque Dobles');
+  assert.equal(dia(f, 22).show, 'SALSA BRAVA (LOS DEL BARRIO)', 'viernes de Frida: el show de la GLOSA va como el del bloque Dobles, sin «Noche de Divas»');
   const t = await srv.ok('GET', '/api/light/cartelera?local=tobalaba');
   assert.equal(t.show, 'VIERNES ENTRETENIDOS');
   for (const c of [k, f, t]) for (const d of c.week) assert.ok(!/^(SHOW|ESPECIAL|DOBLES)$/i.test(d.show), `${c.venue} ${d.date}: ${d.show}`);
@@ -130,32 +130,30 @@ test('GC a mano: si cambia el bloque del horario antes de los 3 minutos, vuelve 
   assert.equal(vuelto, true);
 });
 
-test('viernes y sábados de Kennedy: la Fiesta de las 00:30 no se anuncia antes; esa noche, el GC en vivo la muestra cuando toca', async () => {
-  // en enero la cartelera de Programación no trae Fiesta en Kennedy; la regla vale igual cuando un horario la trae (aquí, la GLOSA
-  // de diciembre)
-  const H = (dia) => [['19:00', 'Música'], ['21:00', 'Show'], ['22:00', 'Karaoke'], ['00:30', 'Fiesta']].map(([hora, actividad]) => ({ dia, hora, actividad }));
-  resp = { pestana: 'DICIEMBRE26 MASTER TOTAL', horarios: [...H('VIERNES'), ...H('SABADO')], cartelera: [{ dia: 'VIERNES 11', show: 'ESPECIAL SALSA' }, { dia: 'SABADO 12', show: 'TRIBUTO A QUEEN' }, { dia: 'VIERNES 18', show: 'ESPECIAL 90S' }, { dia: 'SABADO 19', show: 'TRIBUTO A ABBA' }] };
-  const esFiesta = (b) => /^fiesta/i.test((b && b.label) || '');
-  let srv = await conGlosa('2026-12-11T20:40:00-03:00');
-  let c = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
-  assert.ok(c.week.length >= 4, 'viernes y sábados en «Próximos shows»');
-  for (const d of c.week) assert.ok(d.hours.length && !d.hours.some(esFiesta), `${d.day} ${d.date} sin Fiesta: ${d.hours.map((b) => b.label)}`);
-  assert.ok(!c.blocks.some(esFiesta), 'viernes: Horarios de hoy sin Fiesta');
-  // la misma regla para el viernes 11 y el sábado 12: antes de la hora no sale; «A continuación» sí; ya en la Fiesta, «Ahora»
-  for (const [antes, durante] of [['2026-12-11T23:10:00-03:00', '2026-12-12T00:40:00-03:00'], ['2026-12-12T23:10:00-03:00', '2026-12-13T00:40:00-03:00']]) {
-    srv = await conGlosa(antes);
-    c = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
-    assert.ok(!c.blocks.some(esFiesta), `${antes}: Horarios de hoy sin Fiesta`);
-    assert.ok(!c.week[0].hours.some(esFiesta));
-    assert.ok(esFiesta(c.next), `${antes}: a continuación ${c.next && c.next.label}`);
-    srv = await conGlosa(durante);
-    c = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
-    assert.ok(esFiesta(c.current), `${durante}: ahora ${c.current && c.current.label}`);
-    assert.ok(!c.blocks.some(esFiesta), 'ya en la Fiesta, tampoco sale en los horarios de hoy (Code 0, 22 dic)');
+// La fiesta no se anuncia nunca (Cote por Code 0, 22 dic: «Prefiero que no se anuncie la fiesta»; antes salía esa misma noche
+// en «A continuación» y el GC en vivo): ningún horario visible dice «fiesta», en ningún local, venga de donde venga (aquí, una
+// GLOSA de diciembre con «00:30 Fiesta» y «22:00 Karaoke y Fiesta»); la GLOSA no se toca. Los nombres de los shows no cambian
+test('la fiesta no se anuncia: ningún horario visible dice «fiesta» (GLOSA, Próximos shows, Ahora, A continuación, agenda)', async () => {
+  const H = (dia) => [['19:00', 'Música'], ['21:00', 'Show'], ['22:00', 'Karaoke'], ['00:30', 'Fiesta'], ['00:40', 'FIESTA 80s']].map(([hora, actividad]) => ({ dia, hora, actividad }));
+  resp = { pestana: 'DICIEMBRE26 MASTER TOTAL', horarios: [...H('VIERNES'), ...H('SABADO'), { dia: 'DOMINGO', hora: '13:30', actividad: 'Música' }, { dia: 'DOMINGO', hora: '14:00', actividad: 'Karaoke y Fiesta' }], cartelera: [{ dia: 'VIERNES 11', show: 'FIESTA DE LOS 90 + ESPECIAL SALSA' }, { dia: 'SABADO 12', show: 'TRIBUTO A QUEEN' }, { dia: 'VIERNES 18', show: 'ESPECIAL 90S' }, { dia: 'SABADO 19', show: 'TRIBUTO A ABBA' }] };
+  const horas = (c) => [...c.blocks, ...c.week.flatMap((d) => d.hours), c.current, c.next].filter(Boolean).map((b) => `${b.time} ${b.label}`);
+  for (const [fecha, local] of [['2026-12-11T20:40:00-03:00', 'kennedy'], ['2026-12-11T23:10:00-03:00', 'kennedy'], ['2026-12-12T00:45:00-03:00', 'kennedy'], ['2026-12-12T23:10:00-03:00', 'tobalaba'], ['2026-12-13T14:10:00-03:00', 'frida']]) {
+    const srv = await conGlosa(fecha);
+    const c = await srv.ok('GET', `/api/light/cartelera?local=${local}`);
+    const h = horas(c);
+    assert.ok(h.length, `${fecha} ${local}: hay horarios`);
+    for (const x of h) assert.doesNotMatch(x, /fiesta/i, `${fecha} ${local}: ${x}`);
+    if (/T00:45/.test(fecha)) assert.match(c.current.label, /^karaoke$/i, 'pasada la hora, sigue el karaoke');
+    if (/T23:10/.test(fecha)) assert.equal(c.next, null, 'después del karaoke no viene nada anunciado');
+    if (local === 'frida') assert.ok(h.some((x) => /^14:00 KARAOKE INTERACTIVO$/i.test(x)), `«Karaoke y fiesta» pasa a «Karaoke interactivo»: ${h}`);
+    await srv.openRoom({ theme: local });
+    const a = await srv.ok('GET', '/api/agenda');
+    for (const b of [...a.blocks, a.current, a.next].filter((x) => x && !x.isShow)) assert.doesNotMatch(b.label, /fiesta/i, `agenda ${fecha} ${local}`); // el bloque del show lleva el nombre del show
   }
-  // Tobalaba (mismos horarios) no cambia
-  const t = await srv.ok('GET', '/api/light/cartelera?local=tobalaba');
-  assert.ok(t.week.some((d) => d.hours.some(esFiesta)));
+  // el nombre de un show que dice «fiesta» no es un horario: no se toca
+  const srv = await conGlosa('2026-12-11T20:40:00-03:00');
+  const c = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
+  assert.match(c.show, /FIESTA DE LOS 90/);
 });
 
 // Consejero de sistemas (ronda 5): un día sin show nunca sale vacío, «Cierre» ni con un bloque suelto
@@ -215,20 +213,47 @@ test('cap(): «Previa en vivo + karaoke» y «Karaoke y Fiesta», no «En Vivo»
   }
 });
 
-// La Fiesta de enero en Kennedy: la cartelera de Programación de Code 3 no la trae; esa misma noche sale igual (de la tabla de
-// enero) en el GC en vivo y el «A continuación», y nunca en «Próximos shows» (Code 0, 22 dic)
-test('enero: viernes 8 a las 00:00, «A continuación» es la Fiesta; «Próximos shows» no la muestra', async () => {
+// Datos de Code 3 (22 dic): la GLOSA de Kennedy trae «0:30 FIESTA» los viernes y sábados de enero y febrero, y el respaldo
+// (agenda.js) «00:30 fiesta»; ninguno se muestra (Cote por Code 0, 22 dic: «Prefiero que no se anuncie la fiesta»)
+test('febrero en Kennedy: el «0:30 FIESTA» de la GLOSA no se muestra, ni de día ni a esa hora', async () => {
+  const H = (dia) => [['19:00', 'MÚSICA'], ['20:30', 'PREVIA'], ['21:00', 'SHOW'], ['22:00', 'KARAOKE'], ['0:30', 'FIESTA']].map(([hora, actividad]) => ({ dia, hora, actividad }));
+  resp = { pestana: 'FEBRERO27 MASTER TOTAL', horarios: [...H('VIERNES'), ...H('SABADO')], cartelera: [{ dia: 'VIERNES 5', show: 'ESPECIAL SALSA' }, { dia: 'SABADO 6', show: 'TRIBUTO A QUEEN' }] };
+  for (const fecha of ['2027-02-05T20:40:00-03:00', '2027-02-05T23:10:00-03:00', '2027-02-06T00:45:00-03:00']) {
+    const srv = await conGlosa(fecha);
+    const c = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
+    const h = [...c.blocks, ...c.week.flatMap((d) => d.hours), c.current, c.next].filter(Boolean).map((b) => `${b.time} ${b.label}`);
+    assert.ok(h.some((x) => /^22:00 KARAOKE$/.test(x)), `${fecha}: se leyó la GLOSA (${h})`);
+    for (const x of h) assert.doesNotMatch(x, /fiesta/i, `${fecha}: ${x}`);
+  }
+});
+
+test('respaldo de Kennedy (sin horarios en la GLOSA): el «00:30 fiesta» del respaldo no se muestra', async () => {
+  resp = { pestana: 'FEBRERO27 MASTER TOTAL', horarios: [], cartelera: [{ dia: 'VIERNES 5', show: 'ESPECIAL SALSA' }] };
+  for (const fecha of ['2027-02-05T20:40:00-03:00', '2027-02-06T00:45:00-03:00']) {
+    const srv = await conGlosa(fecha);
+    const c = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
+    const h = [...c.blocks, ...c.week.flatMap((d) => d.hours), c.current, c.next].filter(Boolean).map((b) => `${b.time} ${b.label}`);
+    assert.ok(h.length, `${fecha}: hay horarios`);
+    for (const x of h) assert.doesNotMatch(x, /fiesta/i, `${fecha}: ${x}`);
+    await srv.openRoom({ theme: 'kennedy' });
+    const a = await srv.ok('GET', '/api/agenda');
+    for (const b of [...a.blocks, a.current, a.next].filter((x) => x && !x.isShow)) assert.doesNotMatch(b.label, /fiesta/i, `agenda ${fecha}`);
+  }
+});
+
+// Enero en Kennedy (la tabla trae «Fiesta 00:30»): tampoco sale esa noche (Cote por Code 0, 22 dic: «Prefiero que no se anuncie
+// la fiesta»)
+test('enero: viernes 8 a las 00:00, la Fiesta no sale en «A continuación», «Próximos shows» ni la agenda de los juegos', async () => {
   resp = ENE;
   const srv = await conGlosa('2027-01-09T00:00:00-03:00');
   const c = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
   assert.equal(c.hoy.d, 8);
-  assert.match((c.next || {}).label || '', /^fiesta$/i, `a continuación: ${c.next && c.next.label}`);
-  assert.equal(c.next.time, '00:30');
-  for (const d of c.week) assert.ok(!d.hours.some((b) => /^fiesta/i.test(b.label)), `${d.day} ${d.date} sin Fiesta`);
-  assert.ok(!c.blocks.some((b) => /^fiesta/i.test(b.label)), 'Horarios de hoy sin Fiesta antes de la hora');
+  assert.equal(c.next, null, `a continuación: ${c.next && c.next.label}`);
+  for (const d of c.week) assert.ok(!d.hours.some((b) => /fiesta/i.test(b.label)), `${d.day} ${d.date} sin Fiesta`);
+  assert.ok(!c.blocks.some((b) => /fiesta/i.test(b.label)), 'Horarios de hoy sin Fiesta');
   await srv.openRoom({ theme: 'kennedy' });
   const a = await srv.ok('GET', '/api/agenda');
-  assert.match((a.next || {}).label || '', /fiesta/i, `«A continuación» de los juegos: ${a.next && a.next.label}`);
+  assert.ok(!a.next || !/fiesta/i.test(a.next.label), `«A continuación» de los juegos: ${a.next && a.next.label}`);
   assert.ok(!a.blocks.some((b) => /fiesta/i.test(b.label)), 'el horario del día de los juegos tampoco la muestra');
 });
 
@@ -247,14 +272,15 @@ test('enero, Fiesta de Kennedy: de día no sale en ninguna parte; de noche solo 
     const a = await srv.ok('GET', '/api/agenda');
     assert.ok(!fiesta(a.next) && !a.blocks.some(fiesta), `${hora}: los juegos tampoco`);
   }
-  // esa noche, ya en la Fiesta (sábado 9, 00:45): «Ahora» sí (GC en vivo); el horario y «Próximos shows», no
+  // esa noche, a la hora de la Fiesta (sábado 9, 00:45): tampoco (Cote por Code 0, 22 dic: «Prefiero que no se anuncie la
+  // fiesta»); sigue el karaoke
   const srv = await conGlosa('2027-01-09T00:45:00-03:00');
   const c = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
-  assert.ok(fiesta(c.current), `ahora: ${c.current && c.current.label}`);
+  assert.ok(!fiesta(c.current), `ahora: ${c.current && c.current.label}`);
   assert.ok(!c.blocks.some(fiesta) && !c.week.some((d) => d.hours.some(fiesta)));
   await srv.openRoom({ theme: 'kennedy' });
   const a = await srv.ok('GET', '/api/agenda');
-  assert.ok(fiesta(a.current), `los juegos, ahora: ${a.current && a.current.label}`);
+  assert.ok(!fiesta(a.current), `los juegos, ahora: ${a.current && a.current.label}`);
   assert.ok(!a.blocks.some(fiesta));
 });
 

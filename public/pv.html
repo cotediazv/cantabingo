@@ -232,14 +232,13 @@
   .t2 .lvg-txt { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; -webkit-align-items: center; align-items: center; text-align: center; padding: .6em 1em; }
   .t2 .lvg-txt small { font-family: "JetBrains Mono", Menlo, Consolas, "Courier New", monospace; font-size: 1.1em; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: #f4bf5a; }
   .t2 .lvg-txt b { display: block; margin: .08em 0; font-family: "Big Shoulders Display", "Arial Narrow", "HelveticaNeue-CondensedBold", "Roboto Condensed", sans-serif-condensed, Impact, sans-serif; font-size: 2.8em; font-weight: 900; line-height: 1; text-transform: uppercase; color: #f3eee6; }
-  .t2 .lvg-fila { -webkit-align-self: stretch; align-self: stretch; display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: baseline; align-items: baseline; min-width: 0; }
-  .t2 .lvg-fila .lvg-por { -webkit-flex: none; flex: none; margin-left: 2.5em; text-align: right; white-space: nowrap; } /* «por <intérprete>» en una sola línea (consejo, 21 dic): fitFilas achica la letra si no cabe */
-  .t2 .lvg .lvg-txt { padding-right: 11em; } .t2 .lvg.lvg-con-foto .lvg-txt { padding-right: 1em; } /* mismo eje y mismo borde derecho con o sin foto (sin foto deja libre el ancho de .lvg-foto) */
-  .t2 .lvg-fila small:first-child { -webkit-flex: none; flex: none; white-space: nowrap; }
+  .t2 .lvg-txt b { color: #fff; } /* el artista en blanco (Cote, 22 dic) */
   .t2 .lvg-txt i { font-family: "JetBrains Mono", Menlo, Consolas, "Courier New", monospace; font-size: 1em; font-weight: 700; font-style: normal; letter-spacing: .2em; text-transform: uppercase; color: #f4bf5a; }
   .t2 .lvg-foto { position: relative; -webkit-flex: none; flex: none; width: 10em; overflow: hidden; -webkit-clip-path: polygon(2em 0, 100% 0, 100% 100%, 0 100%); clip-path: polygon(2em 0, 100% 0, 100% 100%, 0 100%); background: #2a2636; }
   .t2 .th-kennedy .lvg-foto { background: linear-gradient(100deg, #4a357f, #1c1530 70%); } .t2 .th-frida .lvg-foto { background: linear-gradient(100deg, #8a2462, #2a0f22 70%); } .t2 .th-tobalaba .lvg-foto { background: linear-gradient(100deg, #8c2a28, #2a1112 70%); }
   .t2 .lvg-foto:before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: .45em; margin-left: 1.75em; background: #f4bf5a; -webkit-transform: skewX(-17deg); transform: skewX(-17deg); -webkit-transform-origin: 0 100%; transform-origin: 0 100%; z-index: 2; }
+  /* Sin la línea diagonal dorada entre el fondo y la foto, en ningún GC (Cote, 22 dic: «Sin la línea diagonal en ningún GC») */
+  .t2 .lvg-foto:before { display: none; }
   .t2 .lvg-img { position: absolute; left: 56%; top: 8%; height: 140%; width: auto; max-width: none; -webkit-transform: translateX(-50%); transform: translateX(-50%); z-index: 1; }
   .t2 .lvg-haz { position: absolute; top: -10%; left: 18%; width: 130%; height: 150%; opacity: .85; }
   .t2 .lv-now { margin: 0 0 1.2em; padding: 1.5em 1.7em 1.7em; text-align: left; background: #15131e; background: rgba(21, 19, 30, .88); border-left: .5em solid #2a2636; }
@@ -402,24 +401,12 @@
   .t2 .s-hero .lv-by { margin-top: 1.4rem; font-size: 3.4rem; }
   .t2 .i-tag { top: 30rem !important; } .t2 .i-hero { top: 36rem !important; }
   .t2 .i-hero .big { font-size: 9rem; text-transform: none; }
-  /* Consejo, 22 dic: entre el tipo y el «por» una línea fina dorada (35 %) que llena el espacio, a la altura del centro de las
-     mayúsculas; el «por» siempre al borde derecho (como el GC en vivo y #/light-v). Mínimo 2em (~40 px en la vertical) */
-  .t2 .lvg-fila .lvg-por { margin-left: 0; }
-  .t2 .lvg-sep { display: block; -webkit-flex: 1 1 auto; flex: 1 1 auto; -webkit-align-self: center; align-self: center; min-width: 2em; height: 1px; margin: 0 .3em; background: #f4bf5a; background: rgba(244, 191, 90, .35); }
-  .t2 .lvg-fila small:first-child:empty + .lvg-sep { margin-left: 0; }
-  /* etiqueta del tipo como en #/light-v (1,4 de la letra base: ~27 px en la vertical; nunca baja del 60 %, ~16 px) */
-  .t2 .lvg-txt small { font-size: 1.4em; line-height: 1; letter-spacing: .26em; }
-  .t2 .lvg-txt { padding-left: .4em; padding-right: .4em; } .t2 .lvg .lvg-txt { padding-right: 10.4em; } .t2 .lvg.lvg-con-foto .lvg-txt { padding-right: .4em; }
-  /* el nombre grande en una sola línea (fitNombres achica la letra si no cabe) */
-  .t2 .lvg-txt b { -webkit-align-self: stretch; align-self: stretch; max-width: 100%; white-space: nowrap; }
   /* «POR» de la cabecera igual que en #/light-v: el show en crema, «POR» chico (mayúsculas, JetBrains Mono, .2em, ~.45em, dorado
      al 70 %, centrado en la altura de las mayúsculas) y el intérprete en dorado */
   .t2 #lvshow span, .t2 #lvshow small { display: inline; margin: 0; font-size: 1em; }
   .t2 #lvshow .cab-sh { color: #f3eee6; }
   .t2 #lvshow .cab-int { color: #f4bf5a; }
   .t2 #lvshow .cab-por { display: inline-block; font-family: "JetBrains Mono", Menlo, Consolas, "Courier New", monospace; font-size: .45em; font-weight: 700; line-height: 1; letter-spacing: .2em; text-transform: uppercase; vertical-align: .42em; color: #f4bf5a; color: rgba(244, 191, 90, .7); }
-  /* El día de los GC chicos va siempre en dos líneas («Viernes» y abajo «15»; lvGc), de pie y horizontal; en horizontal la
-     cabecera baja para dejar aire bajo los logos (consejo, ronda 6) */
   /* Consejo, ronda 5 (22 dic): en una pantalla horizontal la información del local usa la composición del #/light-v horizontal
      (no una columna de 540 px): la cabecera en una línea («Esta noche en» · local · show), la lista de borde a borde a la
      izquierda y el QR en su columna a la derecha. Medidas en rem (1rem ≈ 1 % del alto) */
@@ -439,22 +426,9 @@
      overflow oculto, un inline-block se alinea por su borde de abajo y no por la letra); el QR y su texto centrados en alto en
      su recuadro, que termina a la altura de la última fila (qrAlto) */
   .t2 .lvw .lv-top b, .t2 .lvw .lv-top #lvshow { overflow: visible; }
-  .t2 .lvg-txt i { letter-spacing: .26em; line-height: 1; } /* la tercera línea con el espaciado de la etiqueta (consejo, ronda 6) */
-  .t2 .lvg-txt i { -webkit-align-self: stretch; align-self: stretch; text-align: left; } .t2 .lvg-fila.dos ~ i { text-align: center; } /* alineada como la etiqueta de arriba (diseñador, consejo ronda 7) */
   .t2 .lvw .lv-qr { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; -webkit-box-align: center; -webkit-align-items: center; align-items: center; padding-top: 0; padding-bottom: 0; }
   .t2 .lvw .lv-qr.hide { display: none; }
   .t2 .lvw .lv-qr .qrw { margin: 0 auto; }
-  .t2 .lvg-fila.dos { -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-justify-content: center; justify-content: center; }
-  .t2 .lvg-fila.dos .lvg-sep { display: none; }
-  .t2 .lvg-fila.dos small { margin: 0 .4em; }
-  /* «por <intérprete>» BAJO el nombre, en su propia línea (Cote, 22 dic: «Por Crazy debe estar bajo Aerosmith… esto aplica para
-     todos los GC»), como en tema-light.css: arriba solo el tipo y abajo «por …», misma letra y mismo dorado; las dos parten
-     donde empieza la primera letra del nombre y a la misma distancia de él (ejeNombre) */
-  .t2 .lvg-fila { -webkit-justify-content: flex-start; justify-content: flex-start; }
-  .t2 .lvg-fila .lvg-por { margin-left: 0; }
-  .t2 .lvg-fila.dos small { white-space: normal; text-align: left; margin: 0; }
-  /* la foto más arriba (Cote, 22 dic): la cabeza entera, cerca del borde de arriba, y un poco más de la persona */
-  .t2 .lvg-img { top: 3%; height: 125%; }
 </style>
 </head>
 <body>
@@ -580,170 +554,13 @@
     // Se achica mientras el contenido no quepa en el alto o en el ancho del recuadro (nunca queda cortado)
     for (var i = 0; i < 60 && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) && f > 0.2; i++) { f -= 0.03; el.style.fontSize = (base * f).toFixed(2) + 'px'; }
   }
-  // «Tipo ──── por <intérprete>» de los GC chicos en una sola línea (consejo, 21 dic) y con un solo tamaño en toda la lista
-  // (consejo, 22 dic): si alguna no cabe, se junta el espaciado de las letras de todas (hasta .08em), después se achica la letra
-  // de todas, nunca bajo el 60 % del original (1.4em de la letra base), y al final el espaciado hasta 0
-  // Medidas de los GC chicos de «Próximos shows» (consejo, ronda 5: pv.html y #/light-v son la misma pieza; aquí y en FILA de
-  // light-ui.js, con los mismos valores). En «vh» del alto de la pantalla: alto de fila entre el piso y max (pisoQr: de pie con
-  // el QR abajo), espacio entre filas, ancho de la fecha y de la foto (v: de pie, h: horizontal) y margen interior; nombre,
-  // fecha y etiqueta como fracción del alto de la fila, con su tope; etiqMin en % del lado corto (1,5 → 16 px a 1080), fijo
-  var FILA = { porLamina: 7, max: 15, piso: 8.6, pisoQr: 6.2, gap: 0.6, pad: 0.7, diaAncho: { v: 11, h: 14 }, fotoAncho: { v: 10.5, h: 13 }, nombre: 0.5, nombre3: 0.36, nombreMax: 5.6, dia: 0.4, diaMax: 2.7, etiq: 0.22, etiqMax: 2.2, etiqMin: 1.5 };
-  var CW = 0; var CH = 0; // tamaño de la pantalla (sin girar), lo pone layout()
-  function etiqMin() { return FILA.etiqMin * Math.min(CW, CH) / 100; }
+  var POR_LAMINA = 7; // «Próximos shows»: como mucho 7 días por lámina (los mismos 7 GC chicos de diciembre)
   // Reparte una lista en láminas de como mucho `per` filas, parejas (8 → 4 + 4)
   function laminas(list, per) {
     var out = []; var n = Math.ceil((list || []).length / per); if (!n) return out;
     var k = Math.ceil(list.length / n);
     for (var i = 0; i < list.length; i += k) out.push(list.slice(i, i + k));
     return out;
-  }
-  // Consejo, ronda 5 (22 dic): la lista llena el alto que queda entre la cabecera y el pie, sin huecos: cada fila crece hasta
-  // FILA.max (pisoQr: solo el piso con el QR de Frida); el nombre, la fecha y la etiqueta siguen el alto real de la fila
-  function filas() {
-    var ul = view.querySelector('.lvg-list'); var sl = $('lvslide'); var inn = $('lvin');
-    if (!ul || !sl || !inn || !ul.children.length) return;
-    var vh = CH / 100; var o = CH > CW ? 'v' : 'h'; var lis = ul.children; var n = lis.length; var i;
-    var card = view.querySelector('.lv-card');
-    var conQr = !(card && /(^| )noqr( |$)/.test(card.className));
-    var gap = FILA.gap * vh; var fotoW = FILA.fotoAncho[o] * vh; var pad = FILA.pad * vh;
-    var filasAlto = 0;
-    for (i = 0; i < n; i++) { lis[i].style.height = '0px'; lis[i].style.minHeight = '0'; lis[i].style.marginBottom = '0'; }
-    for (i = 0; i < n; i++) filasAlto += lis[i].offsetHeight;
-    var otros = inn.offsetHeight - filasAlto; // todo lo que no es la lista (el rótulo), con las filas en 0
-    var avail = sl.clientHeight - otros - gap * (n - 1);
-    var alto = Math.min(FILA.max * vh, Math.max((o === 'v' && conQr ? FILA.pisoQr : FILA.piso) * vh, avail / n));
-    for (i = 0; i < n; i++) {
-      var li = lis[i];
-      li.style.height = alto.toFixed(1) + 'px'; li.style.marginBottom = (i < n - 1 ? gap : 0).toFixed(1) + 'px';
-      var dia = li.querySelector('.lvg-dia'); var foto = li.querySelector('.lvg-foto'); var txt = li.querySelector('.lvg-txt'); var b = li.querySelector('.lvg-txt b');
-      if (dia) { dia.style.width = (FILA.diaAncho[o] * vh).toFixed(1) + 'px'; dia.style.fontSize = Math.min(alto * FILA.dia, FILA.diaMax * vh).toFixed(1) + 'px'; }
-      if (foto) foto.style.width = fotoW.toFixed(1) + 'px';
-      if (txt) { txt.style.paddingLeft = pad.toFixed(1) + 'px'; txt.style.paddingRight = (foto ? pad : pad + fotoW).toFixed(1) + 'px'; txt.style.paddingTop = pad.toFixed(1) + 'px'; txt.style.paddingBottom = pad.toFixed(1) + 'px'; }
-      var tercera = li.querySelector('.lvg-txt i'); var etq = Math.max(etiqMin(), Math.min(alto * FILA.etiq, FILA.etiqMax * vh));
-      var tres = tercera || li.querySelector('.gv-porl'); // con el «por» bajo el nombre la fila lleva tres líneas
-      if (b) { b.removeAttribute('data-fs'); b.style.fontSize = Math.min(alto * (tres ? FILA.nombre3 : FILA.nombre), FILA.nombreMax * vh).toFixed(1) + 'px'; b.setAttribute('data-base', b.style.fontSize); }
-      if (tercera) { tercera.style.fontSize = etq.toFixed(1) + 'px'; tercera.style.whiteSpace = 'nowrap'; tercera.style.letterSpacing = ''; tercera.style.display = 'block'; tercera.style.maxWidth = '100%'; } // del tamaño de la etiqueta y dentro de la columna (consejo, ronda 6): fitFilas la achica junto con las etiquetas
-      var ks = li.getElementsByTagName('small');
-      for (var j = 0; j < ks.length; j++) { ks[j].style.letterSpacing = ''; ks[j].style.fontSize = etq.toFixed(1) + 'px'; }
-    }
-  }
-  // «Tipo ──── por <intérprete>» de los GC chicos en una sola línea y con un solo tamaño en toda la lista: primero se junta el
-  // espaciado (hasta .08em); si sigue sin caber, la letra va de una vez al tamaño que cabe (regla de tres con lo que sobra;
-  // investigador del consejo, ronda 5) y uno o dos pasos finos; nunca bajo FILA.etiqMin; al final el espaciado hasta 0
-  function fitFilas() {
-    filas();
-    var fs = view.querySelectorAll('.lvg-fila'); var ks = []; var i; var j; var g;
-    for (i = 0; i < fs.length; i++) { fs[i].className = fs[i].className.replace(/ dos\b/g, ''); fs[i].style.paddingLeft = ''; fs[i].style.marginBottom = ''; } // sin lo que puso ejeNombre: se mide de cero
-    for (i = 0; i < fs.length; i++) { var sm = fs[i].getElementsByTagName('small'); for (j = 0; j < sm.length; j++) ks.push(sm[j]); }
-    var ts = view.querySelectorAll('.lvg-txt i'); // «con <animador>»: mismo tamaño que las etiquetas
-    for (i = 0; i < ts.length; i++) ks.push(ts[i]);
-    function no() { var n; for (n = 0; n < fs.length; n++) if (fs[n].scrollWidth > fs[n].clientWidth) return true; for (n = 0; n < ts.length; n++) if (ts[n].scrollWidth > ts[n].clientWidth + 1) return true; return false; }
-    if (!ks.length) return;
-    var px0 = parseFloat(window.getComputedStyle(ks[0]).fontSize) || 14;
-    var min = Math.min(px0, etiqMin());
-    var px = px0; var ls = (parseFloat(window.getComputedStyle(ks[0]).letterSpacing) || 0) / px0;
-    function pon() { for (var n = 0; n < ks.length; n++) { ks[n].style.letterSpacing = ls.toFixed(2) + 'em'; ks[n].style.fontSize = px.toFixed(2) + 'px'; } }
-    pon();
-    if (!no()) return;
-    if (ls > 0.08) { ls = 0.08; pon(); }
-    if (no()) { var r = 1; for (i = 0; i < fs.length; i++) r = Math.min(r, fs[i].clientWidth / (fs[i].scrollWidth || 1)); px = Math.max(min, px * r); pon(); }
-    for (g = 0; g < 2 && no() && px > min; g++) { px = Math.max(min, px - 0.5); pon(); }
-    if (no()) { ls = 0; pon(); }
-    // Con un intérprete muy largo que ni así cabe a la letra mínima (medida en px reales de la pantalla, no con la letra del
-    // recuadro), el «por» baja a una segunda línea, entero (nunca cortado; consejero de sistemas, ronda 5) y el nombre de esa
-    // fila se achica para dejarle lugar
-    // La fila de HOY nunca se parte (diseñador, consejo ronda 7: «lo de hoy es lo que más se ve»): su etiqueta queda en una
-    // línea, achicando solo esa fila lo justo, y su nombre no se achica
-    for (i = 0; i < fs.length; i++) {
-      var li0 = fs[i].parentNode && fs[i].parentNode.parentNode;
-      if (fs[i].scrollWidth <= fs[i].clientWidth || !li0 || !/(^| )on( |$)/.test(li0.className)) continue;
-      // primero se cierra el espaciado de las letras; si no basta, se achica la letra (consejo ronda 8)
-      var sm0 = fs[i].getElementsByTagName('small'); var fi = fs[i]; var x = px;
-      var pone = function (v) { for (var q = 0; q < sm0.length; q++) { sm0[q].style.letterSpacing = '0em'; sm0[q].style.fontSize = v.toFixed(2) + 'px'; } };
-      pone(x);
-      if (fi.scrollWidth > fi.clientWidth) { x = Math.max(6, x * fi.clientWidth / fi.scrollWidth); pone(x); }
-      for (g = 0; g < 60 && fi.scrollWidth > fi.clientWidth && x > 6; g++) { x -= 0.25; pone(x); }
-    }
-    for (i = 0; i < fs.length; i++) {
-      if (fs[i].scrollWidth <= fs[i].clientWidth) continue;
-      fs[i].className += ' dos';
-      var bb = fs[i].parentNode.getElementsByTagName('b')[0];
-      if (bb) bb.style.fontSize = (parseFloat(window.getComputedStyle(bb).fontSize) * 0.72).toFixed(1) + 'px';
-    }
-  }
-  // El nombre grande de cada GC chico en una sola línea (consejo, 22 dic): si no cabe, su letra va de una vez al tamaño que
-  // cabe (regla de tres) y uno o dos pasos de 1 px
-  // Todos los nombres de la lista con UN solo tamaño (diseñador, consejo ronda 8: iban de 60 a 87 px): el tope común es el
-  // del nombre que menos cabe; ninguno crece por ser corto. Solo un nombre que ni a 0,55 del tamaño de la fila cabe queda
-  // más chico que los demás (se achica él solo)
-  function unTamano(bs) {
-    var t = []; var base = 0; var i;
-    for (i = 0; i < bs.length; i++) { var v = parseFloat(window.getComputedStyle(bs[i]).fontSize) || 0; t.push(v); var d = parseFloat(bs[i].getAttribute('data-base') || '') || v; if (d > base) base = d; }
-    if (!t.length) return;
-    var piso = base * 0.55; var tope = Infinity;
-    for (i = 0; i < t.length; i++) { var f2 = bs[i].parentNode.querySelector('.lvg-fila'); if (t[i] >= piso && t[i] < tope && !(f2 && /(^| )dos( |$)/.test(f2.className))) tope = t[i]; } // un «por» que bajó a dos líneas no fija el tope
-    if (tope === Infinity) return;
-    for (i = 0; i < bs.length; i++) if (t[i] > tope) bs[i].style.fontSize = tope + 'px';
-  }
-  // El tipo arriba y el «por <intérprete>» abajo parten justo donde empieza la tinta de la primera letra del nombre (sin la
-  // sangría del glifo) y quedan a la misma distancia de las mayúsculas del nombre (Cote, 22 dic: «Está bien la distancia que
-  // está por Crazy abajo, pero Tributo A tiene que estar a esa misma distancia. Y pegadito a donde empieza la A superior»).
-  // Mide con la letra real (rango del primer carácter y measureText); en un Chrome sin esas medidas deja el diseño como está
-  function ejeNombre(txt) {
-    var b = txt && txt.querySelector('b'); if (!b) return;
-    // mientras las líneas entran con su animación (se mueven y cambian de tamaño) no se mide: se mide al terminar
-    if (txt.getAnimations) {
-      var an = txt.getAnimations({ subtree: true }).filter(function (a) { var t = a.effect && a.effect.getTiming ? a.effect.getTiming() : {}; return a.playState === 'running' && t.iterations !== Infinity; });
-      if (an.length) {
-        var otra = function () { if (document.body.contains(txt)) ejeNombre(txt); };
-        Promise.all(an.map(function (a) { return a.finished; })).then(otra, otra);
-        return;
-      }
-    }
-    var ls = []; var arr = null; var abj = null; var i;
-    for (i = 0; i < txt.children.length; i++) if (/(^| )(gv-fila|lvg-fila)( |$)/.test(txt.children[i].className)) ls.push(txt.children[i]);
-    for (i = 0; i < ls.length; i++) { ls[i].style.paddingLeft = ''; ls[i].style.marginBottom = ''; if (/(^| )gv-porl( |$)/.test(ls[i].className)) abj = ls[i]; else arr = ls[i]; }
-    if (!ls.length || !document.createRange) return;
-    var cv = ejeNombre.cv || (ejeNombre.cv = document.createElement('canvas').getContext('2d'));
-    if (!cv) return;
-    var med = function (el, t) { var cs = window.getComputedStyle(el); cv.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; return cv.measureText(cs.textTransform === 'uppercase' ? t.toUpperCase() : t); };
-    var izq = function (el) {
-      var n = el; while (n && n.nodeType !== 3) n = n.firstChild;
-      if (!n || !n.data) return null;
-      var k = n.data.search(/\S/); if (k < 0) return null;
-      var r = document.createRange(); r.setStart(n, k); r.setEnd(n, k + 1);
-      var m = med(n.parentNode, n.data.charAt(k));
-      return r.getBoundingClientRect().left - (typeof m.actualBoundingBoxLeft === 'number' ? m.actualBoundingBoxLeft : 0);
-    };
-    var base = function (el) { var s = document.createElement('span'); s.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; el.appendChild(s); var y = s.getBoundingClientRect().bottom; el.removeChild(s); return y; };
-    // a lo ancho: cada línea corre hasta el inicio de la primera letra del nombre (si no cabe, lo que alcance sin salirse)
-    var x0 = izq(b);
-    for (i = 0; i < ls.length && x0 !== null; i++) {
-      var sm = ls[i].firstElementChild || ls[i]; var x1 = izq(sm); if (x1 === null) continue;
-      var d = x0 - x1; if (d <= 0.5) continue;
-      ls[i].style.paddingLeft = d.toFixed(1) + 'px';
-      var sobra = ls[i].scrollWidth - ls[i].clientWidth;
-      if (sobra > 0) ls[i].style.paddingLeft = Math.max(0, d - sobra).toFixed(1) + 'px';
-    }
-    // a lo alto: la distancia de la línea de arriba a las mayúsculas del nombre igual a la del nombre al «por» de abajo
-    if (!arr || !abj) return;
-    var mH = med(b, 'H'); var sa = arr.firstElementChild || arr; var sb = abj.firstElementChild || abj; var pH = med(sb, 'H');
-    if (typeof mH.actualBoundingBoxAscent !== 'number' || typeof pH.actualBoundingBoxAscent !== 'number') return;
-    var yb = base(b);
-    var arriba = (yb - mH.actualBoundingBoxAscent) - base(sa); // de la línea base del tipo al borde de arriba de las mayúsculas
-    var abajo = (base(sb) - pH.actualBoundingBoxAscent) - yb; // de la línea base del nombre al borde de arriba del «por»
-    var mb = parseFloat(window.getComputedStyle(arr).marginBottom) || 0;
-    arr.style.marginBottom = (mb + abajo - arriba).toFixed(1) + 'px';
-  }
-  function ejeTodos() { var ts = view.querySelectorAll('.lvg-txt'); for (var i = 0; i < ts.length; i++) ejeNombre(ts[i]); }
-  function fitNombres() {
-    var bs = view.querySelectorAll('.lvg-txt b');
-    for (var i = 0; i < bs.length; i++) {
-      var b = bs[i]; var px = parseFloat(window.getComputedStyle(b).fontSize) || 30;
-      if (b.scrollWidth > b.clientWidth + 1) { px = Math.max(10, Math.floor(px * b.clientWidth / b.scrollWidth)); b.style.fontSize = px + 'px'; }
-      for (var g = 0; g < 2 && b.scrollWidth > b.clientWidth + 1 && px > 10; g++) { px -= 1; b.style.fontSize = px + 'px'; }
-    }
-    unTamano(bs);
   }
   function fitAll() {
     var els = view.querySelectorAll('.fit');
@@ -767,7 +584,6 @@
     var W = window.innerWidth; var H = window.innerHeight;
     var rot = Q.girar === '1' && W > H;
     var cw = rot ? H : W; var ch = rot ? W : H;
-    CW = cw; CH = ch;
     cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
     // conserva la transmisión y el plan B puestos (26 nov: al cambiar el tamaño, p. ej. con «Pantalla completa», se perdían)
     var keep = (/ emi-on\b/.test(cv.className) ? ' emi-on' : '') + (/ emi-warm\b/.test(cv.className) ? ' emi-warm' : '') + (/ emf-on\b/.test(cv.className) ? ' emf-on' : '');
@@ -778,7 +594,7 @@
     if (ef) { ef.style.width = cw + 'px'; ef.style.height = ch + 'px'; }
     document.documentElement.style.fontSize = Math.min(ch / 100, cw / 56.25).toFixed(3) + 'px';
     fitAll();
-    if (typeof refit === 'function') refit(); // al cambiar el tamaño, también las filas y los nombres (investigador, ronda 5)
+    if (typeof refit === 'function') refit(); // al cambiar el tamaño, también el recuadro del QR (consejo, ronda 6)
   }
   window.onresize = layout;
   layout();
@@ -796,18 +612,7 @@
     while (e && e !== view) { y += e.offsetTop; e = e.offsetParent; }
     if (e === view) foot.style.bottom = Math.max(0, view.clientHeight - y).toFixed(1) + 'px';
   }
-  function refit() {
-    if (!T2) return;
-    fitAll();
-    // la semana en GC chicos: la línea del tipo y los nombres se miden con la letra ya cargada (consejo, 22 dic)
-    var sl = $('lvslide'); var inn = $('lvin');
-    if (sl && inn && view.querySelector('.lvg-fila, .lvg-txt b')) {
-      sl.style.paddingTop = '0';
-      fitFilas(); fitNombres(); fitBox(sl); ejeTodos();
-      sl.style.paddingTop = Math.max(0, Math.floor((sl.clientHeight - inn.offsetHeight) / 2)) + 'px';
-    }
-    qrAlto();
-  }
+  function refit() { if (!T2) return; fitAll(); qrAlto(); }
   window.addEventListener('load', refit, false);
   try { if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refit, false); } catch (e) { /* nada */ }
   $('marks').innerHTML = '<img src="krb-stage.svg" alt="KRB Stage">' + (VENUE === 'kennedy' ? '<i></i><img src="logo-kennedy.png" alt="Mercado Kennedy">' : VENUE === 'frida' ? '<i></i><img src="logo-frida-h.png" alt="Frida Kahlo">' : '');
@@ -941,23 +746,28 @@
 
   // Un día como GC chico (Cote, 14 dic), como el GC en vivo: la fecha en la etiqueta del color del local; «Tributo a / Doble
   // de», el nombre y el artista; a la derecha la miniatura del show con su haz (la misma foto del GC; sin foto, sin panel)
+  // El intérprete bajo el artista (Cote, 22 dic): en los dobles solo su nombre («Nurys Felizola»); en los tributos y especiales,
+  // «por …» («por Crazy»); «con Gonzalo…» y «Desde las…» quedan como están. Igual que gvPor en light-ui.js
+  function porDe(kind, by) { return /^doble\b/i.test(kind) || /^(con|desde|por)\s/i.test(by) ? cap(by) : 'por ' + cap(by); }
   function lvGc(d, fecha, on) {
     var t = String(d.solo || d.show || '').replace(/^\s+|\s+$/g, '');
-    var by = ''; var por = ''; var m = t.match(/\(([^()]+)\)\s*$/);
-    if (m) { por = 'por ' + cap(m[1].replace(/^\s+|\s+$/g, '')); t = t.slice(0, t.lastIndexOf('(')).replace(/\s+$/, ''); }
-    var kind = ''; var k = t.match(/^(BANDA TRIBUTO A|TRIBUTO A|DOBLE DE|ESPECIAL)\s+/i);
-    // «NOCHE + SHOW DEL BLOQUE» (cartelera oficial de enero 2027, Cote por Code 0, 22 dic), como gvParts de light-ui.js: el
-    // nombre grande es el de la noche y el show del bloque va en la línea del tipo («KARAOKE NIGHT SHOW + ESPECIAL SALSA»)
-    var tipo = /^(BANDA TRIBUTO A|TRIBUTO A|DOBLE DE|ESPECIAL)\b/i; var pl = t.split(/\s*\+\s*/);
-    if (pl.length === 2 && pl[0] && !tipo.test(pl[0]) && tipo.test(pl[1])) { kind = pl[1]; t = pl[0]; k = null; }
+    // «NOCHE + SHOW DEL BLOQUE» (cartelera oficial de enero 2027), como gvParts de light-ui.js: va el show del bloque con el
+    // formato de diciembre (el artista grande); sin show (solo «ESPECIAL»), el nombre de la noche. El nombre interno de los viernes de Frida nunca se ve (Cote, 22 dic)
+    var tipo = /^(BANDA TRIBUTO A|TRIBUTO A|DOBLE DE|ESPECIAL)\b/i; var pl0 = t.split(/\s*\+\s*/); var pl = []; var q;
+    for (q = 0; q < pl0.length; q++) if (pl0[q] && !/^\s*NOCHE\s+DE\s+DIVAS\s*$/i.test(pl0[q])) pl.push(pl0[q]);
+    if (pl.length === 2 && !tipo.test(pl[0]) && tipo.test(pl[1])) pl = /^\s*(ESPECIAL|TRIBUTO A|DOBLE DE)\s*$/i.test(pl[1]) ? [pl[0]] : [pl[1]];
+    t = pl.join(' + ');
+    var by = ''; var m = t.match(/\(([^()]+)\)\s*$/);
+    if (m) { by = m[1]; t = t.slice(0, t.lastIndexOf('(')).replace(/\s+$/, ''); }
+    var kind = ''; var k = t.match(/^(BANDA TRIBUTO A|TRIBUTO A|DOBLE DE)\s+/i);
     if (k) { kind = k[1]; t = t.slice(k[0].length); }
     var fijo = false;
     if (!t) { var pr = principal(d.hours); t = pr.label || ''; fijo = !!pr.fijo; } // sin show: la actividad principal, nunca «Música»
     var foto = d.foto || '';
-    if (/\/foto\/juegos[._]/.test(foto) && !kind && !por) { kind = 'Juegos interactivos'; por = 'con Gonzalo de Santa María'; } // como las demás filas: el tipo arriba y «con Gonzalo…» bajo el nombre, en el lugar del «por» (Cote, 22 dic)
+    if (/\/foto\/juegos[._]/.test(foto) && !kind && !by) { kind = 'Juegos interactivos'; by = 'con Gonzalo de Santa María'; }
     var recorte = /\.(png|webp)(\?|$)/i.test(foto);
     var f = foto ? '<span class="lvg-foto">' + (recorte ? '<img class="lvg-haz" src="/gc-vivo/haz-' + h(VENUE) + '.png" alt="" onerror="this.parentNode.removeChild(this)">' : '') + '<img class="lvg-img" src="' + h(foto) + '" alt="" onerror="var l=this.parentNode.parentNode;l.className=l.className.replace(\' lvg-con-foto\',\'\');l.removeChild(this.parentNode)"></span>' : '';
-    return '<li class="lvg' + (on ? ' on' : '') + (f ? ' lvg-con-foto' : '') + '"><em class="lvg-dia">' + h(fecha).replace(/ (\d+)$/, '<br>$1') + '</em><span class="lvg-txt">' + (kind ? '<span class="lvg-fila"><small>' + h(cap(kind)) + '</small></span>' : '') + '<b>' + h(fijo ? t : cap(t)) + '</b>' + (por ? '<span class="lvg-fila gv-porl"><small class="lvg-por">' + h(por) + '</small></span>' : '') + (by ? '<i>' + h(by) + '</i>' : '') + '</span>' + f + '</li>';
+    return '<li class="lvg' + (on ? ' on' : '') + (f ? ' lvg-con-foto' : '') + '"><em class="lvg-dia">' + h(fecha) + '</em><span class="lvg-txt">' + (kind ? '<small>' + h(cap(kind)) + '</small>' : '') + '<b>' + h(fijo ? t : cap(t)) + '</b>' + (by ? '<i>' + h(porDe(kind, by)) + '</i>' : '') + '</span>' + f + '</li>';
   }
   // Información del local (como el fondo vertical de la sala light): lo de esta noche, un recuadro que va cambiando y el QR
   function viewInfo(focus) {
@@ -1006,9 +816,9 @@
       // Con el diseño nuevo, la semana y la cartelera del mes van como una suma de GC: cada día un GC chico con su miniatura
       // y el color del local (Cote, 14 dic: «debería aparecer como el GC… con la miniatura, ponerle más color» y «la
       // cartelera del mes tiene que verse como una suma de GC»)
-      // «Próximos shows» (Cote por Code 0, 22 dic; antes «Esta semana»): las próximas 2 semanas; si son más de FILA.porLamina
-      // días, en varias láminas parejas (con los puntitos), nunca con la letra bajo el mínimo
-      var lams = laminas(week, FILA.porLamina);
+      // «Próximos shows» (Cote por Code 0, 22 dic; antes «Esta semana»): las próximas 2 semanas; si son más de POR_LAMINA
+      // días, en varias láminas parejas (con los puntitos)
+      var lams = laminas(week, POR_LAMINA);
       for (var li2 = 0; li2 < lams.length; li2++) {
         var w = lams[li2];
         var wg = '<h2>📅 Próximos shows</h2><ul class="' + (T2 ? 'lvg-list' : 'lv-week') + '">';
@@ -1063,7 +873,7 @@
         };
         if (fly.complete) tall(); else fly.onload = tall;
         fly.onerror = function () { var bad = fly.getAttribute('src'); var keep = []; for (var f = 0; f < flyers.length; f++) if (flyers[f].url !== bad) keep.push(flyers[f]); flyers = keep; idx++; paint(); }; // un flyer que no carga se salta
-      } else { fitFilas(); fitNombres(); fitBox(slide); ejeTodos(); setTimeout(function () { if (mySeq === viewSeq && $('lvslide') === slide) refit(); }, 500); } // otra vez con las letras ya cargadas
+      } else fitBox(slide);
       center(); qrAlto();
       var dots = '';
       if (all.length > 1) for (var i = 0; i < all.length; i++) dots += '<i class="' + (i === at ? 'on' : '') + '"></i>';

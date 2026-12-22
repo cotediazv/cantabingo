@@ -416,82 +416,27 @@ html.t2 #lv .lvg-haz { position: absolute; top: -10%; left: 18%; width: 130%; he
 /* Los GC de abajo, un poco más abajo (Cote por Duet, 19 dic, mirando la transmisión de Frida: «Los GC quisiera que estuvieran
    un pelito más abajo»): de 6vh a 3.5vh del borde; el resto del diseño igual */
 html.t2 #lg .lg-bottom { bottom: 3.5vh; }
-/* «por <intérprete>» en la misma línea del tipo, al lado contrario y alineado al final, con la misma letra y el mismo tamaño
-   (Cote por Code 2, 21 dic): «Tributo a ······ por Crazy», «Especial ······ por Matías Fajardo». GC en vivo y GC chicos */
-html.t2 #lg .lg-vivo .gv-fila, html.t2 #lv .lvg-fila { align-self: stretch; display: flex; justify-content: space-between; align-items: baseline; gap: 2vh; min-width: 0; }
-html.t2 #lg .lg-vivo .gv-fila .gv-kind:first-child, html.t2 #lv .lvg-fila .gv-kind:first-child { flex: none; white-space: nowrap; }
-html.t2 #lg .lg-vivo .gv-fila .gv-por, html.t2 #lv .lvg-fila .gv-por { min-width: 0; text-align: right; white-space: normal; }
-/* con foto, la línea no llega al corte en diagonal del panel de la foto */
-html.t2 #lg .lg-vivo .gv-con-foto .gv-fila { padding-right: 7vh; }
-/* «Tipo ······ por <intérprete>» siempre en una sola línea (consejo, 21 dic; regla de nombres completos: nunca «…» ni dos
-   líneas). Si no cabe, gvFit (GC en vivo) junta primero el espaciado de las letras y después achica la letra; en los GC chicos
-   de la vertical (fitFilas) se achica la letra. Reemplaza el white-space: normal de arriba */
-html.t2 #lg .lg-vivo .gv-fila .gv-por, html.t2 #lv .lvg-fila .gv-por { flex: none; white-space: nowrap; }
-/* La semana y el mes: el mismo eje de centrado y el mismo borde derecho en todas las filas, con o sin foto (sin foto, el
-   texto deja libre el ancho del panel de la foto) */
-html.t2 #lv .lvg:not(.lvg-con-foto) .lvg-txt { padding-right: calc(1.4vh + 13vh); }
+
+/* Franja del GC light: de borde a borde, a la misma altura (Cote, 22 dic). Solo cambia la posición y el ancho; el contenido es el show de cada noche. */
+html.t2 #lg .lg-bottom { left: 0; right: 0; }
+html.t2 #lg .lg-bottom .lg-main, html.t2 #lg .lg-vivo .gv-main { clip-path: polygon(var(--t-corte) 0, 100% 0, 100% 100%, 0 100%); }
+@media (orientation: landscape) { html.t2 #gcper #lg .lg-main { clip-path: polygon(var(--t-corte) 0, 100% 0, calc(100% - var(--t-corte)) 100%, 0 100%); } }
 /* El show de hoy arriba («⭐ Tributo a … por …») en una sola línea: si no cabe, fitTop achica la letra */
 html.t2 #lv .lv-show { min-width: 0; max-width: 100%; white-space: nowrap; }
-/* Con la línea del tipo sin cortar, la lista no se ensancha por el texto largo (lo achica fitFilas); y entre el tipo y el
-   «por …» queda siempre un espacio que se ve */
-html.t2 #lv .lv-slide > .lvg-list, html.t2 #lv .lvg, html.t2 #lv .lvg-fila { min-width: 0; max-width: 100%; }
-html.t2 #lv .lvg-list { overflow: hidden; }
-html.t2 #lv .lv-card, html.t2 #lv .lv-slide { min-width: 0; grid-template-columns: minmax(0, 1fr); }
-html.t2 #lg .lg-vivo .gv-main, html.t2 #lg .lg-vivo .gv-fila { min-width: 0; } /* la franja no se ensancha por el texto largo: lo junta y lo achica gvFit */
-html.t2 #lg .lg-vivo .gv-con-foto .gv-fila { padding-right: 9vh; } /* el «por …» largo no llega a tocar el corte en diagonal de la foto */
-/* Consejo, 22 dic: entre el tipo y el «por» una línea fina dorada (35 %) que llena el espacio, a la altura del centro de las
-   mayúsculas: «TRIBUTO A ──────── POR CRAZY». El «por» queda siempre al borde derecho, corto o largo. La línea mide al menos
-   4vh en el GC en vivo (4vmin en los GC chicos: los mismos ~43 px en la vertical). Reemplaza el gap de 5vh y de 3vh */
-html.t2 #lg .lg-vivo .gv-fila, html.t2 #lv .lvg-fila { gap: 0; justify-content: flex-start; }
-html.t2 #lg .lg-vivo .gv-sep, html.t2 #lv .lvg-fila .gv-sep { flex: 1 1 auto; align-self: center; display: block; min-width: 4vh; height: max(1px, .14vh); margin: 0 1.2vh;
-  background: color-mix(in srgb, var(--t-foco) 35%, transparent); }
-html.t2 #lv .lvg-fila .gv-sep { min-width: 4vmin; margin: 0 .9vmin; }
-/* sin tipo (solo «por …»): la línea parte desde el borde izquierdo */
-html.t2 #lg .lg-vivo .gv-fila .gv-kind:first-child:empty + .gv-sep, html.t2 #lv .lvg-fila .gv-kind:first-child:empty + .gv-sep { margin-left: 0; }
-/* El nombre grande de cada GC chico en una sola línea (consejo, 22 dic): si no cabe, fitNombres achica la letra */
-html.t2 #lv .lvg-txt b { align-self: stretch; max-width: 100%; white-space: nowrap; }
-/* En la vertical (de pie) la línea del tipo tiene más ancho: la fecha y la foto un poco más angostas (como en pv.html) y menos
-   margen a los lados, para que «Tributo a ── por Danna Sánchez junto a Kararock Band» quepa sin bajar de ~16 px */
-@media (orientation: portrait) {
-  html.t2 #lv .lvg-dia { padding: 0 1.7vh 0 .6vh; }
-}
-/* Consejo, ronda 5 (22 dic): el alto de cada fila, el ancho de la fecha y de la foto, los márgenes y el tamaño del nombre, la
-   fecha y la etiqueta de los GC chicos los pone filas() en light-ui.js (FILA, las mismas medidas de pv.html): la lista llena el
-   alto entre la cabecera y el pie. La lámina con la lista: el rótulo arriba y la lista con el resto del alto */
-html.t2 #lv .lv-slide.lv-lista { align-content: stretch; grid-template-rows: auto minmax(0, 1fr); }
-html.t2 #lv .lv-slide.lv-lista > .lvg-list { justify-content: center; }
-/* El rótulo «Próximos shows» en dorado, igual que en pv.html (en el morado de Kennedy se perdía) */
-html.t2 #lv .lv-slide.lv-lista h2 { background: var(--t-foco); color: #1a1407; }
 /* «POR» de la cabecera igual en #/light-v y pv.html (consejo, 22 dic): mayúsculas, JetBrains Mono, espaciado .2em, ~.45em,
    dorado al 70 %, centrado en la altura de las mayúsculas; el show en crema y el intérprete en dorado */
 html.t2 #lv .lv-show .lv-sh { color: var(--t-texto); }
 html.t2 #lv .lv-show .lv-by { color: var(--t-foco); }
 html.t2 #lv .lv-show .lv-by small { display: inline-block; margin: 0 .2em 0 0; font: 700 .45em/1 var(--t-mono); letter-spacing: .2em; text-transform: uppercase;
   vertical-align: .42em; color: color-mix(in srgb, var(--t-foco) 70%, transparent); }
-
-/* Consejero de sistemas, ronda 5 (22 dic): un intérprete muy largo que no cabe a la letra mínima baja a una segunda línea, entero
-   (nunca cortado); fitFilas() en light-ui.js pone la clase «dos» */
-html.t2 #lv .lvg-fila.dos { flex-wrap: wrap; justify-content: center; }
-html.t2 #lv .lvg-fila.dos .gv-sep { display: none; }
-html.t2 #lv .lvg-fila.dos small { margin: 0 .6vh; }
-/* «con <animador>» (tercera línea de los GC chicos de lv): mismo espaciado y alto de línea que la etiqueta de arriba, completa y
-   dentro de la columna del texto (diseñador, consejo ronda 6; light-ui.js la achica junto con las etiquetas) */
-html.t2 #lv .lvg-txt i { letter-spacing: .26em; line-height: 1; }
-/* La tercera línea de las filas («con Gonzalo de Santa María») alineada como la etiqueta de arriba, a la izquierda; si la
-   etiqueta bajó a dos líneas centradas, también centrada (diseñador, consejo ronda 7) */
-html.t2 #lv .lvg-txt i { align-self: stretch; text-align: left; }
-html.t2 #lv .lvg-fila.dos ~ i { text-align: center; }
-
-/* «por <intérprete>» BAJO el nombre, en su propia línea (Cote, 22 dic, sobre el GC de Aerosmith: «Por Crazy debe estar bajo
-   Aerosmith, la foto debe estar más arriba, esto aplica para todos los GC»). Reemplaza «Tipo ──── por …» en la línea de arriba:
-   arriba va solo el tipo y abajo «por …», con la misma letra y el mismo dorado. Las dos líneas parten justo donde empieza la
-   primera letra del nombre y van a la misma distancia de él (Cote, 22 dic: «Tributo A tiene que estar a esa misma distancia. Y
-   pegadito a donde empieza la A»): lo mide y lo ajusta ejeNombre() en light-ui.js (y en pv.html). GC en vivo (.gv-fila) y GC
-   chicos de la vertical (.lvg-fila). Sin intérprete, la línea no va */
-html.t2 #lg .lg-vivo .gv-fila, html.t2 #lv .lvg-fila { justify-content: flex-start; }
-html.t2 #lg .lg-vivo .gv-con-foto .gv-fila { padding-right: 0; }
-html.t2 #lv .lvg-fila.dos { justify-content: flex-start; }
-html.t2 #lv .lvg-fila.dos small { white-space: normal; text-align: left; margin: 0; } /* un «por» que ni a la letra mínima cabe: entero en dos líneas */
-/* La foto más arriba (Cote, 22 dic): la cabeza entera, cerca del borde de arriba del recuadro, y un poco más de la persona */
-html.t2 #lg .lg-vivo .gv-img { top: 2%; height: 118%; }
-html.t2 #lv .lvg-img { top: 3%; height: 125%; }
+/* GC en vivo y GC chicos: el formato aprobado de diciembre (Cote, 22 dic: «El formato es igual que los GC aprobados de
+   diciembre»), con un solo cambio de diseño: sin la línea diagonal dorada entre el fondo y la foto (Cote, 22 dic: «Sin la
+   línea diagonal en ningún GC») */
+html.t2 #lg .lg-vivo .gv-foto::before, html.t2 #lv .lvg-foto::before { display: none; }
+/* «A continuación» con artista (Cote, 22 dic: «Siempre el artista»): «Doble de» chico arriba y «CELIA CRUZ» grande */
+html.t2 .next-up .nu-art { font: 900 min(3.4vh, calc(70vh / (var(--n, 8) * .5)))/1 var(--t-disp); }
+html.t2 .next-up .nu-tipo { display: block; margin-bottom: .3vh; font: 700 1.4vh/1 var(--t-mono); letter-spacing: .18em; color: var(--t-foco); }
+/* Bajo el artista del «A continuación», el intérprete (Cote, 22 dic: en los dobles solo el nombre; en los tributos «por …») */
+html.t2 .next-up .nu-int { display: block; margin-top: .4vh; font: 700 1.3vh/1.1 var(--t-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--t-foco); }
+/* El nombre del artista (lo grande) en blanco en todos los GC y en el «A continuación» (Cote, 22 dic) */
+html.t2 #lg .lg-vivo .gv-main .gv-name, html.t2 #lv .lvg-txt b, html.t2 .next-up .nu-art { color: #fff; }

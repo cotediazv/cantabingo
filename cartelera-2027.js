@@ -5,8 +5,9 @@ const H = (t) => t.split(' · ').map((x) => { const m = x.match(/^(.*) (\d{1,2}:
 const KEN_VIE = H('Música 19:00 · Previa 20:30 · Especial 21:00 · Karaoke 22:00 · Fiesta 00:30');
 const KEN_SAB = H('Música 19:00 · Previa 20:30 · Tributo 21:00 · Karaoke 22:00 · Fiesta 00:30'); // «Tributo» (Code 0, 22 dic: «Tributo, show es lo mismo»)
 const TOB_VIE = H('Música 18:30 · Previa 19:00 · Noche de Juegos XL 19:30 · Karaoke 21:15 · Cierre 22:30');
-const FRI_VIE = H('Música 19:00 · Previa en vivo + karaoke 19:30 · Dobles 21:00 · Karaoke y Fiesta 22:00 · Cierre 00:00');
-const FRI_SAB = H('Música 19:00 · Previa en vivo 19:30 · Juegos y despecho 20:00 · Karaoke y Fiesta 22:00 · Cierre 00:00');
+// Viernes de Frida (Cote por Code 0, 22 dic): sin cierre; «Karaoke y fiesta» no aparece nunca en nada que se vea
+const FRI_VIE = H('Música 19:00 · Previa en vivo 19:30 · Karaoke 20:00 · Dobles 21:00 · Karaoke interactivo 22:00');
+const FRI_SAB = H('Música 19:00 · Previa en vivo 19:30 · Juegos y despecho 20:00 · Karaoke interactivo 22:00'); // sin «Karaoke y fiesta» ni cierre (Cote por Code 0, 22 dic)
 const FRI_DOM = H('Música 13:30 · Juegos de Frida 14:15 · Cierre 16:15');
 // por local: día del mes → bloques
 const ENERO_2027 = {
@@ -19,6 +20,10 @@ const horasFijas = (venue, n) => {
   if (!n || n.y !== 2027 || n.m !== 1 || !ENERO_2027[venue]) return null;
   return (ENERO_2027[venue][n.d] || []).map((b) => ({ ...b, fijo: true })); // fijo: escrito como lo escribió Cote (sin cambiar mayúsculas)
 };
+// Días en que esta tabla manda también sobre la cartelera de Programación (orden directa de Cote por Code 0, 22 dic, para los
+// viernes de Frida): local → días de la semana (0 = domingo)
+const MANDA = { frida: [5] };
+const manda = (venue, n) => { if (!horasFijas(venue, n)) return false; const dow = new Date(Date.UTC(n.y, n.m - 1, n.d)).getUTCDay(); return (MANDA[venue] || []).includes(dow); };
 // Un día de enero 2027 sin actividades en la tabla (jueves en Kennedy, viernes 1): se trata como cerrado en todo
 const sinActividad = (venue, n) => { const h = horasFijas(venue, n); return !!h && !h.length; };
 // Nombre oficial de cada noche (Cote por Code 0, 22 dic: «Lo que está en la cartelera que te envié es lo oficial. El resto,
@@ -39,6 +44,11 @@ const nocheDe = (venue, n) => {
   const dow = new Date(Date.UTC(n.y, n.m - 1, n.d)).getUTCDay();
   return { nombre: (NOCHE[venue] || {})[dow] || '', bloque: (h.find((b) => SLOT_RE.test(b.label)) || {}).label || '' };
 };
-// El nombre oficial de la noche de ese día de la semana (cualquier mes), para un día sin show (consejero de sistemas, ronda 5)
-const nombreNoche = (venue, dow) => (NOCHE[venue] || {})[dow] || '';
-module.exports = { horasFijas, sinActividad, nocheDe, nombreNoche, ENERO_2027, NOCHE };
+// Nombres de noche que son solo un dato interno y NUNCA se muestran (Cote, 22 dic: «Noche de Divas» no aparece en nada que se
+// vea; los viernes de Frida se nombran solo por su doble, «Doble de Celia Cruz» y el intérprete)
+const OCULTO = /^\s*NOCHE DE DIVAS\s*$/i;
+const visible = (nombre) => (OCULTO.test(String(nombre || '')) ? '' : nombre || '');
+// El nombre oficial de la noche de ese día de la semana (cualquier mes), para un día sin show (consejero de sistemas, ronda 5);
+// sin los nombres internos
+const nombreNoche = (venue, dow) => visible((NOCHE[venue] || {})[dow] || '');
+module.exports = { horasFijas, manda, sinActividad, nocheDe, nombreNoche, visible, OCULTO, ENERO_2027, NOCHE };
