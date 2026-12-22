@@ -139,8 +139,7 @@ test('Grand Prix ronda 7f: desde adentro se lee el autito chocador (capó corto,
 test('Grand Prix ronda 7g: el borde de la tina bajo y abierto hacia los lados, y los antebrazos con el buzo blanco y la franja', () => {
   const g3 = lee('public/gp3d.js');
   assert.match(g3, /lados: \[\[-1\.6, 1\.7, 3\.9, 2\.3\], \[1, 2, 4\.1, 2\.35\], \[3, 2\.7, 4\.4, 2\.4\], \[4\.4, 3\.4, 4\.7, 2\.45\], \[5\.4, 4, 5, 2\.5\]\]/, 'el borde más bajo y abriéndose hacia adelante, sin converger al volante');
-  assert.match(g3, /linea: 0\.15, hombro: \[2\.6, 2, 1\.3\], franja: \[7, 2\], franjaGiro: 0\.8,/, 'el antebrazo sube desde abajo hasta el guante, con la franja a la vista');
-  assert.match(g3, /vB\.set\(ar\.sd \* MANO\.hombro\[0\] \* k, -\(VOLANTE\[1\] \+ MANO\.hombro\[1\]\) \* k, -\(VOLANTE\[0\] - MANO\.hombro\[2\]\) \* k\);/, 'el hombro, fuera del cuadro por abajo');
+  assert.match(g3, /franja: \[7, 2\], franjaGiro: 0\.8,/, 'la franja a la vista');
   assert.match(g3, /x\.fillRect\(MANO\.franja\[0\], 0, MANO\.franja\[1\], 128\);/, 'la franja del color del equipo en la manga');
   assert.match(g3, /qF\.setFromAxisAngle\(vA, /, 'la manga gira para mostrar la franja');
 });
@@ -167,4 +166,33 @@ test('Grand Prix ronda 7h: las dos manos quedan sobre el aro y giran con él, co
     });
   }
   assert.ok(giroVolante(1) < 0 && giroVolante(-1) > 0, 'a la derecha, el aro gira como el reloj; a la izquierda, al revés');
+});
+
+test('Grand Prix ronda 7i: cada antebrazo entra desde abajo de la pantalla hacia su mano, sin subir sobre la mano ni tocar la tina', () => {
+  const g3 = lee('public/gp3d.js');
+  assert.match(g3, /vB\.set\(ar\.sd \* MANO\.codo\[0\] \* k, -MANO\.codo\[1\] \* k, -MANO\.codo\[2\] \* k\);/, 'el codo, abajo y cerca del cuerpo');
+  assert.match(g3, /new T\.CylinderGeometry\(0\.021, 0\.021 \* MANO\.codoAncho, 1, 20\)\.translate\(0, 0\.5, 0\), wM, cab\)/, 'más ancho cerca del codo, con el buzo (wM: blanco con la franja)');
+  assert.match(g3, /L0 - MANO\.entra \* h\.sv/, 'el antebrazo entra en el puño negro del guante');
+  assert.doesNotMatch(g3, /hombro: \[/, 'sin el hombro de antes, que llevaba el brazo hacia el borde de la tina');
+  const num = (re) => { const m = g3.match(re); assert.ok(m, String(re)); return m.slice(1).map(Number); };
+  const [cs, ch, cd] = num(/codo: \[([0-9.]+), ([0-9.]+), ([0-9.]+)\]/); const [grosor] = num(/grosor: ([0-9.]+),/); const [ancho] = num(/codoAncho: ([0-9.]+),/);
+  const [ang] = num(/ang: ([0-9.]+),/); const [vMax] = num(/volMax: ([0-9.]+),/); const [vAlto] = num(/volAlto: ([0-9.]+),/);
+  const [vd, vh, vr] = num(/var VOLANTE = \[([0-9.]+), ([0-9.]+), ([0-9.]+)\];/); const [mira] = num(/var MIRA = ([0-9.]+);/);
+  const lados = JSON.parse(g3.match(/lados: (\[\[[^\n]*?\]\]),/)[1]); const tina = Math.min.apply(null, lados.map((l) => l[1]));
+  const sv = vr / Number(g3.match(/var VOL_R = ([0-9.]+);/)[1]);
+  const rotX = (p, t) => [p[0], p[1] * Math.cos(t) - p[2] * Math.sin(t), p[1] * Math.sin(t) + p[2] * Math.cos(t)];
+  const cam = (p) => rotX(p, mira * Math.PI / 180); // de la cabina a la cámara (la cabina cuelga de la cámara sin su inclinación)
+  const pant = (p) => { const c = cam(p); assert.ok(c[2] < 0, 'delante de la cámara'); return [c[0] / -c[2], c[1] / -c[2]]; };
+  const rCodo = 0.021 * ancho * grosor * sv;
+  for (let th = -vMax; th <= vMax + 1e-9; th += 0.02) {
+    [-1, 1].forEach((sd) => {
+      const a = (sd > 0 ? ang : Math.PI - ang) + th;
+      const mu = rotX([vr * Math.cos(a), vr * Math.sin(a), 0], -0.42); mu[1] += -(vh - vAlto); mu[2] += -vd; // la muñeca, en el aro
+      const co = [sd * cs, -ch, -cd]; // el codo
+      const pm = pant(mu); const pc = pant(co);
+      assert.ok(pc[1] < pm[1] - 0.2, 'el codo, siempre por debajo de la muñeca en la pantalla (giro ' + th.toFixed(2) + ')');
+      assert.ok(Math.abs(co[0]) + rCodo < tina && Math.abs(mu[0]) < tina, 'el antebrazo no cruza la tina (giro ' + th.toFixed(2) + ')');
+      assert.ok(sd * co[0] > 0, 'cada codo de su lado');
+    });
+  }
 });

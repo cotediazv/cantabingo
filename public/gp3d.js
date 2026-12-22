@@ -514,7 +514,7 @@
     // 3: los dedos envolviendo el aro por delante y el pulgar apoyado por dentro, no levantado»): la mano a las 9 y a las 3
     // (ang: el ángulo en el aro, justo sobre los rayos), los dedos hacia el centro (ft) cruzando el aro por delante, la palma
     // contra el aro (nt) y las puntas que lo rodean por detrás (curl); el pulgar queda bajo la palma, contra el aro
-    var MANO = (typeof window !== 'undefined' && window.GP_MANO_PRUEBA) || { curl: [0.4, 1.2, 1.1], pulgar: [0.5, 0.8, 0.7], pEje: 'y', agarre: [0.01, -0.035, 0.012], esc: 1.08, ft: [-1, 0, 0], nt: [0, 0, -1], antebrazo: 0.4, giro: 0, ang: 0.1, linea: 0.15, hombro: [2.6, 2, 1.3], franja: [7, 2], franjaGiro: 0.8, volGiro: 0.4, volMax: 0.4, volAlto: 0.3, grosor: 0.9, sombra: [0.03, 0.75] };
+    var MANO = (typeof window !== 'undefined' && window.GP_MANO_PRUEBA) || { curl: [0.4, 1.2, 1.1], pulgar: [0.5, 0.8, 0.7], pEje: 'y', agarre: [0.01, -0.035, 0.012], esc: 1.08, ft: [-1, 0, 0], nt: [0, 0, -1], antebrazo: 0.4, giro: 0, ang: 0.1, linea: 0.05, codo: [1.5, 3.4, 1.1], codoAncho: 2.1, entra: 0.012, franja: [7, 2], franjaGiro: 0.8, volGiro: 0.4, volMax: 0.4, volAlto: 0.3, grosor: 1.25, sombra: [0.03, 0.75] };
     // las sombras suaves del guante (Code 0, 22 dic: «nudillos marcados por el material»): con la mano ya cerrada, cada punto se
     // oscurece según cuánto guante tiene delante (entre los dedos, en los pliegues de los nudillos y en la palma) y queda claro
     // arriba de cada nudillo. Se calcula una vez (1360 puntos) y va en el color de cada punto
@@ -593,7 +593,9 @@
           var cuff = mesh(new T.CylinderGeometry(0.03, 0.026, 0.05, 18).rotateX(Math.PI / 2), gM, hg); cuff.position.set(0.026, -0.028 * sd, 0.058); // el puño del guante (la muñeca), hacia el piloto
           var wr = new T.Object3D(); wr.position.set(0.026, -0.03 * sd, 0.082); hg.add(wr); gl.push(wr);
         }
-        var arm = mesh(new T.CylinderGeometry(0.029, 0.04, 1, 16).translate(0, 0.5, 0), wM, cab);
+        // ronda 7i (Code 0: «más grueso, con forma de brazo, un poco más ancho cerca del codo»): el antebrazo, de la muñeca
+        // (arriba, entra en el puño negro del guante) al codo (abajo, MANO.codoAncho veces más ancho)
+        var arm = mesh(new T.CylinderGeometry(0.021, 0.021 * MANO.codoAncho, 1, 20).translate(0, 0.5, 0), wM, cab);
         arms.push({ m: arm, sd: sd, mano: !!HM });
       });
       // el tablero digital (como el del FF1600, Code 0: «que se lea en 1920 x 1080»): pantalla oscura con borde, la posición
@@ -693,12 +695,15 @@
     // real»): las manos van dentro del aro (vol), así que giran con él; el giro del aro tiene un tope (MANO.volMax) para que la
     // mano que baja no se salga del cuadro, y el aro va un poco más arriba (MANO.volAlto) para que quepa entera con el giro máximo
     function giroVolante(st) { var r = (st || 0) * MANO.volGiro; return -Math.max(-MANO.volMax, Math.min(MANO.volMax, r)); }
-    function brazos(car) { // cada brazo, del hombro (fuera de la vista) a la muñeca del guante
+    function brazos(car) { // cada antebrazo, del codo (fuera de la vista, abajo) a la muñeca del guante
       var h = car.hands; h.rig.updateMatrix(); h.vol.updateMatrix();
       h.arms.forEach(function (ar, q) {
         var w = h.gl[q]; w.updateMatrix(); w.parent.updateMatrix(); vA.set(0, 0, 0).applyMatrix4(w.matrix).applyMatrix4(w.parent.matrix).applyMatrix4(h.vol.matrix).applyMatrix4(h.rig.matrix);
         var k = kP();
-        vB.set(ar.sd * MANO.hombro[0] * k, -(VOLANTE[1] + MANO.hombro[1]) * k, -(VOLANTE[0] - MANO.hombro[2]) * k); // el hombro, fuera del cuadro (abajo)
+        // ronda 7i (Code 0: «el brazo viene del cuerpo del piloto, que está DEBAJO y detrás de la cámara. Cada antebrazo entra
+        // desde el borde de abajo de la pantalla, en diagonal hacia su mano. El codo queda doblado fuera de cuadro»): el codo, abajo
+        // y cerca del cuerpo (s, h, d como en FF), por dentro de la tina (FF.lados) y siempre por debajo de la muñeca en la pantalla
+        vB.set(ar.sd * MANO.codo[0] * k, -MANO.codo[1] * k, -MANO.codo[2] * k);
         if (ar.mano) vC.copy(w.userData.eje).transformDirection(w.parent.matrix).transformDirection(h.vol.matrix).transformDirection(h.rig.matrix).multiplyScalar(MANO.antebrazo * h.sv).add(vA);
         if (ar.mano) vB.lerp(vC, MANO.linea); // con las manos de verdad: el antebrazo, entre la línea de la mano y el hombro (la muñeca apenas doblada)
         ar.m.position.copy(vB); vA.sub(vB); var L0 = vA.length();
@@ -706,7 +711,7 @@
         // ronda 7g (Code 0: «que se vean los antebrazos, con el buzo blanco y la franja del color del equipo»): la manga gira
         // sobre su eje para que la franja (al medio de la textura, el lado -z del cilindro) quede hacia la cámara y hacia afuera
         if (ar.mano) { vF.copy(vA).multiplyScalar(L0 * 0.5).add(vB).negate().normalize(); vF.x += ar.sd * MANO.franjaGiro; vF.addScaledVector(vA, -vF.dot(vA)).normalize();
-          vG0.set(0, 0, -1).applyQuaternion(ar.m.quaternion); qF.setFromAxisAngle(vA, Math.atan2(vA.dot(vH.crossVectors(vG0, vF)), vG0.dot(vF))); ar.m.quaternion.premultiply(qF); } var ga = ar.mano ? MANO.grosor : 1.2; ar.m.scale.set(h.sv * ga, ar.mano ? L0 + 0.012 * h.sv * MANO.esc : L0, h.sv * ga); // (la manga entra en el puño del guante, en su mismo eje: sin cortes)
+          vG0.set(0, 0, -1).applyQuaternion(ar.m.quaternion); qF.setFromAxisAngle(vA, Math.atan2(vA.dot(vH.crossVectors(vG0, vF)), vG0.dot(vF))); ar.m.quaternion.premultiply(qF); } var ga = ar.mano ? MANO.grosor : 1.2; ar.m.scale.set(h.sv * ga, ar.mano ? L0 - MANO.entra * h.sv : L0, h.sv * ga); // (la manga entra en el puño del guante, en su mismo eje: sin cortes)
       });
       void mI;
     }
