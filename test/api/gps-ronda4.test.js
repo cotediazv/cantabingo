@@ -274,8 +274,8 @@ test('/gps ronda 4b: la cámara base, el lente base y el plano no cambian', () =
     let orig = null; try { orig = execSync(`git show 5cf7f53:${f}`, { cwd: ROOT, maxBuffer: 1 << 26 }).toString(); } catch (e) { /* sin historial */ }
     if (orig == null) continue;
     // y la pista ancha (Cote, 22 dic: «Siento que la pista está un poco angosta»): exactamente lo que hace scripts/gp-plano/ensanchar.js
-    const { ensanchar } = require('../../scripts/gp-plano/ensanchar.js');
-    assert.deepEqual(sinCambiosCote(datos(f, lee(f))), sinCambiosCote(ensanchar(datos(f, orig))), `${f}: solo cambian la parrilla, las líneas y el ancho de la pista`);
+    const { ensanchar, K, K2 } = require('../../scripts/gp-plano/ensanchar.js'); // (y la ronda 8: otro 15 %, «aún un poquito más ancha»)
+    assert.deepEqual(sinCambiosCote(datos(f, lee(f))), sinCambiosCote(ensanchar(ensanchar(datos(f, orig), K), K2)), `${f}: solo cambian la parrilla, las líneas y el ancho de la pista`);
     const escala = (t) => t.replace(/function escalaLienzo\(W, H\) \{ var T = [^;]*; (\/\*[^*]*\*\/ )?/, 'function escalaLienzo(W, H) { var T = ESCALA; '); // (la escala del lienzo, del lienzo ancho del plano)
     if (f.endsWith('.js')) assert.equal(escala(lee(f).replace(/var DATOS = \{.*?\};\n/s, '')), escala(orig.replace(/var DATOS = \{.*?\};\n/s, '')), `${f}: el código sin cambios`);
   }

@@ -85,8 +85,9 @@
 
   // ---------- El hipódromo: medidas y recorrido ----------
   // La pista ocupa los bordes; `mode`: 'full' (tablero, horizontal o de pie), 'gc' (OBS), 'phone' o 'mini' (la mini pista del GC liviano)
-  // /gps (Cote, 22 dic): el ancho del asfalto, 1,4 veces el de antes (34,7 m → 48,58 m); el auto no cambia (7,81 m de ancho)
-  const GP_ANCHO_K = 1.4;
+  // /gps (Cote, 22 dic): el ancho del asfalto, 1,4 veces el de antes (34,7 m → 48,58 m) y en la ronda 8 otro 15 % («aún un
+  // poquito más ancha»): 1,61 veces (55,867 m, el plano de scripts/gp-plano/ensanchar.js); el auto no cambia (7,81 m de ancho)
+  const GP_ANCHO_K = 1.61;
   const geoFor = (W, H, mode) => {
     const portrait = H > W;
     let mx; let my; let T;
@@ -2713,10 +2714,13 @@
   const gpPreLarga = (st, h) => { const g = (st.horses[h.horse] || {}).grid; const G = st.gp || {}; const lp = g && (st.race > 1 || (G.clas && G.clas.order)) ? g.pos : st.race > 1 ? h.lar : 0; // /gps (Code 0, 22 dic): antes de la clasificación, ninguna posición
     const t = G.clas && G.clas.t ? G.clas.t[h.horse] : 0; const nx = G.next === 'practica' ? (window.__gps ? '' : 'Primero, 1 minuto de práctica: prueba el volante') : G.next === 'clas' ? 'Ahora, la clasificación: una vuelta lanzada' : ''; // Grand Prix sin tap: qué sigue y su tiempo de la vuelta lanzada
     return `${lp ? `<div class="pvote-win gp-larg" style="--c:${h.color}">🏁 Largas ${lp}.º${t ? `<small>Tu vuelta: ${gpMs(t)}</small>` : ''}</div>` : ''}${nx ? `<p class="pvote-ask">${esc(nx)}</p>` : ''}<p class="gp-escu">Tu escudería es el ${gpTeam(h)}</p>${gpGuia()}`; };
-  const GP_KMH = 15; const GP_GRIP = 0.44; const GP_STEER = 2.2; const GP_SEG = 0.45; const GP_N = 90;
+  const GP_KMH = 15; const GP_GRIP = 0.74; const GP_STEER = 2.2; const GP_SEG = 0.45; const GP_N = 90;
   // (GP_GRIP y GP_STEER; 20 dic, consejo del Grand Prix: con 0,72 la curva se tomaba a fondo; con 0,44, doblando a fondo
   // aguanta un 65 % de la velocidad completa y sin perder el agarre un 62 %: al 70 % hay que soltar un poco en la curva y
   // con la batería, mucho)
+  // /gps ronda 8 (Cote, 22 dic: «En las curvas el auto debería tener un poquito más de agarre. Como tiene peralte, uno no
+  // debería frenar para las curvas»): GP_GRIP 0,74 (antes 0,44): a la máxima el empuje de la curva es 1,83 < 0,9 × GP_STEER,
+  // así que a fondo y doblando por dentro no patina ni se sale; muy abierto, pegado al muro, sigue en el 52 %; con turbo, patina un poco
   // GP FISICA: la misma cuenta del servidor (gp-fisica.js, gpStep); test/api/carrera-gpfisica.test.js revisa que den lo mismo
   const gpStepL = (v, th, br, off, ms, c, m, sl) => {
     let d = 0; let left = Math.max(0, ms); const vm = c.gpVmax; const k = m == null ? 1 : m;

@@ -37,7 +37,10 @@ const { gpCurva, gpCarrilLat, GP_ANCHO, GP_LARGO, GP_LAT_MURO } = require('./gp-
 // queda de 1 a 3 s atrás de una persona que maneja bien y el más lento (q 0,84) le gana a quien no dobla.
 // Ronda 7 (pista ×1,4, Cote 22 dic): con el muro más lejos los virtuales tocaban menos el muro y el mejor quedaba a 0,3 s:
 // 0,74 lo deja otra vez a 1,5 s (antes 0,76).
-const GP_BOT_CURVA = 0.74;
+// Ronda 8 (Cote 22 dic: «uno no debería frenar para las curvas»): con más agarre (GP_GRIP 0,74 en el celular) quien maneja
+// bien pasa las curvas a fondo (48,2 s); los virtuales tampoco frenan más para la curva que su ritmo (1): el mejor queda a 2,7 s
+// y el más lento a 8,8 s (0,74 los dejaba a 12,9 s).
+const GP_BOT_CURVA = 1;
 const gpBotCon = (db, post) => (b, sid) => { // (/gps ronda 6: fuera del módulo, para probarlo con la carrera de prueba)
     const c0 = db.carrera; const run = c0 && c0.run; if (!c0 || c0.phase !== 'race' || !run || run.done) return;
     const me = (c0.riders || []).find((r) => r.token === b.token && !r.out); if (!me || run.reach[me.horse]) return;
