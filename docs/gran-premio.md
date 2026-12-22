@@ -2,6 +2,15 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Grand Prix: sin tap; práctica, vuelta rápida y desafíos del público (22 dic, decisiones de Cote por Code 0) — VIGENTE
+
+- **Se quita el tap** (Cote: «el TAP es algo que deberíamos quitar… una niña dijo que no le había gustado el juego, que le había dolido el brazo»). Nada de tocar repetido en ninguna etapa.
+- **Orden del juego:** vuelta libre de práctica → clasificación → parrilla → carreras.
+- **Clasificación:** «una vuelta rápida simultánea de los 5 pilotos»; la parrilla sale de los tiempos. Se larga de forma que no se estorben (lo propone el consejo). El público mira; no toca.
+- **Desafíos del público** desde la práctica («desde la práctica también tiene que haber juegos para las personas, pero que tengan que ver con automovilismo o con los conejos»): cada ~15 s, en todos los celulares, un desafío corto de 3 a 5 s, con temática de carreras o de los conejos (semáforo de largada, cambio de neumáticos en boxes, elegir la trazada, atrapar la bandera, ayudar al conejo, toca justo cuando la luz pase a verde, los conos, seguir la curva con el dedo). Cada persona juega por su equipo; los mejores resultados del equipo cargan la batería; con la batería llena el piloto activa un **TURBO** de unos segundos (no va siempre más rápido). La carrera la gana sobre todo el piloto que maneja bien; el público ayuda con turbos. Cada celular manda solo su resultado.
+- **Minijuego tipo «la víbora»** (Cote: «de repente un juego más simple, tipo la víbora, que aparezcan los conejos»; diseño propio): el conejo del equipo en su autito recoge cosas en una pista chica (zanahorias, tuercas, bidones de turbo) y se le suman autitos detrás como un tren; lo que junta carga la batería del equipo; se maneja deslizando el dedo.
+- El diseño detallado pasa por el consejo (fiesta, videojuegos, sim racing) y va en el storyboard.
+
 ## Grand Prix: reglas de los personajes (22 dic, Cote por KRB Design y Code 0) — VIGENTE
 
 1. **Personaje único:** el conejo de la matriz aprobada (rama `code0/gp-matriz`, `docs/entregas/gp-matriz/`: `auto-1-rojo`, `auto-2-celeste`, `auto-3-verde`, `auto-4-amarillo`, `auto-5-morado`). Cualquier otro conejo o auto se rechaza. Va en TODAS las piezas: pista de la tele, grilla, podio, resultados, «Eres el piloto del Equipo…», a bordo, video de llegada, logo junto a «Grand Prix» y afiche.
