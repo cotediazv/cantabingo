@@ -9,8 +9,11 @@
 // - 1 piloto (quien abre /gps) + 4 pilotos virtuales + público virtual (gps/simulador.js, el mismo de la sala simulada).
 // - Avanza solo, como lo haría el panel: configuración → práctica → clasificación (vuelta lanzada) → parrilla → carrera →
 //   podio con fuegos. «Siguiente» apura la etapa; «Otra carrera» parte de nuevo.
+// - «🔁 VOLVER A JUGAR» (Cote, 22 dic: «Que uno pueda volver a jugar el juego»): /api/gps/revancha reinicia solo la carrera,
+//   con los mismos pilotos en sus autos y la parrilla de la clasificación anterior (sin ella, una parrilla por sorteo).
 const crypto = require('crypto');
 const express = require('express');
+const GX = require('./gps/gp-sintap.js');
 
 const PAUSA = Number(process.env.GPS_PAUSA_MS) || 6000; // entre una etapa y la siguiente (más corta solo en las pruebas)
 const PUBLICO = Number(process.env.GPS_PUBLICO) || 30; // personas virtuales en el público
@@ -94,6 +97,44 @@ module.exports = function gpPrueba({ app, isAdmin, fail, port, venue = 'kennedy'
       usados.add(n);
     }
   };
+  // «🔁 VOLVER A JUGAR»: otra carrera al tiro, directo a la parrilla. Un juego en blanco (el motor suelta su reloj de la
+  // carrera anterior), los mismos 5 pilotos en el mismo auto, la clasificación anterior como parrilla y el volante que ya
+  // estaba encendido. Nada se suma: la misma sala, los mismos virtuales y un solo reloj del «panel» automático.
+  let rapida = false;
+  const revancha = async () => {
+    const old = db.carrera || {}; const G0 = old.gpx || {};
+    const prev = (old.riders || []).map((x) => ({ horse: x.horse, token: x.token, name: x.name }));
+    armando = true; gen += 1;
+    try {
+      await host('new'); await host('cfg', { cfg: { modo: 'gp' } });
+      const s = db.carrera;
+      s.vols = { [human]: true }; for (const p of prev) s.vols[p.token] = true; // los mismos pilotos (el humano primero)
+      await host('riders');
+      const mismos = prev.length === s.riders.length && prev.every((p) => s.riders.some((x) => x.token === p.token));
+      if (mismos) for (const x of s.riders) { const p = prev.find((q) => q.horse === x.horse); if (p) { x.token = p.token; x.name = p.name; } } // cada uno en su mismo auto
+      pilotosDistintos();
+      for (const x of s.riders) await host('confirm', { horse: x.horse });
+      await host('open');
+      const horses = s.riders.map((x) => x.horse); const now = Date.now();
+      const G = s.gpx || (s.gpx = {});
+      let order = mismos && G0.clas && G0.clas.done && Array.isArray(G0.clas.order) ? G0.clas.order.filter((h) => horses.includes(h)) : [];
+      if (order.length === horses.length) G.clas = { ...G0.clas, done: true }; // la clasificación anterior
+      else { // sin clasificación: la parrilla por sorteo
+        order = horses.slice(); for (let i = order.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [order[i], order[j]] = [order[j], order[i]]; }
+        G.clas = { done: true, at: now, order, t: {}, cuts: {}, best: 0, sorteo: true };
+      }
+      G.prac = G0.prac && mismos ? { ...G0.prac } : { done: true, at: now, best: {} };
+      G.pole = { horse: order[0], t: (G.clas.t || {})[order[0]] || 0, at: (G0.pole && mismos && G0.pole.horse === order[0] && G0.pole.at) || now };
+      // la parrilla de dos filas, como gridSet de gps/carrera.js
+      const step = Number((s.cfg || {}).largadaToques) || 0;
+      for (const x of s.riders) { x.lar = 0; x.adv = 0; x.gl = null; }
+      for (const p of GX.parrilla(order)) { const x = s.riders.find((q) => q.horse === p.horse); if (x) { x.lar = p.pos; x.adv = step ? p.adv : 0; x.gl = p.lat; } }
+      G.fase = 'parrilla'; G.parrAt = now; s.pista = true;
+      if (mismos && old.vol) s.vol = { ...old.vol }; // el volante que ya estaba encendido (mismo auto)
+      s.rev = (s.rev || 0) + 1;
+    } finally { armando = false; }
+    paso = { k: '', at: Date.now() }; rapida = true;
+  };
   const nuevaSala = () => {
     sid = `gps-${crypto.randomBytes(4).toString('hex')}`; human = crypto.randomBytes(12).toString('hex'); online.clear();
     const players = { [human]: { name: 'COTE', surname: '', place: '' } };
@@ -117,7 +158,7 @@ module.exports = function gpPrueba({ app, isAdmin, fail, port, venue = 'kennedy'
     const ya = now - paso.at;
     if (e === 'config' && volOn() && ya > PAUSA / 2) await host('practica');
     else if (e === 'trasPractica' && ya > PAUSA) await host('clasif', { forzar: !volOn() && ya > PAUSA * 3 });
-    else if (e === 'parrilla' && ya > PAUSA * 1.5) await host('go', { forzar: !volOn() && ya > PAUSA * 3 });
+    else if (e === 'parrilla' && ya > PAUSA * (rapida ? 0.5 : 1.5) && (volOn() || ya > PAUSA * 3)) { rapida = false; await host('go', { forzar: !volOn() }); } // tras «Volver a jugar», larga al tiro
     else if (e === 'final' && ya > PAUSA / 2 && fuegos !== `${gen}:${db.carrera.race}`) { fuegos = `${gen}:${db.carrera.race}`; await host('fuegos'); }
   };
   const autoT = setInterval(() => { auto().catch(() => {}); }, 500); if (autoT.unref) autoT.unref();
@@ -125,7 +166,7 @@ module.exports = function gpPrueba({ app, isAdmin, fail, port, venue = 'kennedy'
   const estado = () => { const s = db.carrera || {}; return { demo: demoOn, on: !!sid, sid, token: human, etapa: etapa(), volante: volOn(), rev: `${gen}:${s.phase || ''}:${s.race || 0}:${s.rstep || ''}:${s.reveal || ''}:${((s.gpx || {}).clas || {}).done ? 'c' : ''}:${((s.gpx || {}).prac || {}).done ? 'p' : ''}`, venue }; };
   r.get('/api/gps', (_req, res) => res.json(estado()));
   r.post('/api/gps/start', async (_req, res) => { if (!sid) { demoOn = false; nuevaSala(); await armar(); } res.json(estado()); });
-  r.post('/api/gps/otra', async (_req, res) => { demoOn = false; if (!sid) nuevaSala(); await armar(); aviso(); res.json(estado()); });
+  r.post('/api/gps/otra', async (_req, res) => { demoOn = false; if (!sid) nuevaSala(); rapida = false; await armar(); aviso(); res.json(estado()); });
   // «▶ INICIAR CARRERA DE PRUEBA» y «🔁 OTRA» del tablero y del GC (Cote, 22 dic: «poder iniciar una carrera y verla desde
   // arriba… para ver qué está pasando, cómo va la transmisión»): sala nueva, directo a la parrilla y la carrera de 3 vueltas
   // con los 5 autos manejados por bots. El auto del piloto (COTE) lo maneja un bot, salvo que su celular esté manejando.
@@ -143,13 +184,21 @@ module.exports = function gpPrueba({ app, isAdmin, fail, port, venue = 'kennedy'
     if (demoArmando || armando) return fail(res, 409, 'Ya se está armando la carrera de prueba');
     demoArmando = true;
     try {
-      nuevaSala(); demoOn = true; demoBot.gp = null; await armar();
+      nuevaSala(); demoOn = true; demoBot.gp = null; rapida = false; await armar();
       if (Number(process.env.GPS_DEMO_META) > 0) await host('cfg', { cfg: { metaToques: Number(process.env.GPS_DEMO_META) } }); // (solo las pruebas: carrera corta)
       const x = await host('go', { forzar: true }); if (!x.ok) return fail(res, 409, x.body.error || 'No se pudo largar');
       aviso(); return res.json({ ...estado(), demo: true });
     } finally { demoArmando = false; }
   });
   r.get('/api/gps/demo-n', (_req, res) => res.json({ on: demoOn, bots: ((db.sim && db.sim.bots) || []).length, timers: (process.getActiveResourcesInfo ? process.getActiveResourcesInfo() : []).filter((x) => x === 'Timeout').length })); // (para la prueba)
+  // «🔁 VOLVER A JUGAR» del podio del celular: otra carrera al tiro con los mismos pilotos. Si venía de una carrera de prueba,
+  // la apaga (el auto del piloto lo vuelve a manejar su celular, no el bot del demo)
+  r.post('/api/gps/revancha', async (_req, res) => {
+    if (armando || demoArmando) return fail(res, 409, 'Ya se está armando la carrera');
+    demoOn = false;
+    if (!sid) { nuevaSala(); await armar(); } else await revancha();
+    aviso(); return res.json(estado());
+  });
   r.post('/api/gps/siguiente', async (_req, res) => {
     const e = etapa();
     const act = { config: ['practica', { forzar: true }], practica: ['practicastop'], trasPractica: ['clasif', { forzar: true }], clas: ['clasifstop'], parrilla: ['go', { forzar: true }] }[e];
