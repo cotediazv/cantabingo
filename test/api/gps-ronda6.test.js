@@ -32,7 +32,7 @@ test('/gps ronda 6 (Code 0, 1): una sola tela para el buzo y los brazos, la mism
   const nm = new T.MeshPhongMaterial({ color: '#ffffff' }); A.buzo(T, nm, 'rojo'); const s2 = compila(nm);
   assert.ok(s2.fragmentShader.includes(A.TELA_GLSL), 'la misma función de la tela'); assert.match(s2.fragmentShader, /if \(gpT > 0\.5\) outgoingLight = gpTela\(gpS > 0\.5 \|\| gpB < 0\.5 \? diffuseColor\.rgb : uGpTela, normal\);/);
   const tc = s2.uniforms.uGpTela.value.a; const tb = new T.Color(A.TELA.blanco); assert.deepEqual(tc, [tb.r, tb.g, tb.b], 'el blanco de la tela, el mismo');
-  assert.match(A.TELA_GLSL, /^vec3 gpTela\(vec3 c, vec3 n\) \{ vec3 L = normalize\(vec3\(0\.3, 0\.75, 0\.6\)\); return c \* min\(1\.0, 0\.72 \+ 0\.32 \* max/, 'mate: sin especular ni cielo; la luz va con la cámara (no cambia con el rumbo)');
+  assert.match(A.TELA_GLSL, /^vec3 gpTela\(vec3 c, vec3 n\) \{ vec3 L = normalize\(vec3\(0\.3, 0\.75, 0\.6\)\); return c \* min\(1\.0, 0\.88 \+ 0\.14 \* max/, 'mate: sin especular ni cielo; la luz va con la cámara (no cambia con el rumbo)');
   // en gp3d.js (el mismo archivo hace la cabina del celular y la de la tele): todo el buzo sale de AUTO.tela
   assert.match(g3, /var TL = AUTO && AUTO\.tela; var wM = TL \? AUTO\.tela\(T, '#ffffff'\)/, 'las mangas');
   assert.match(g3, /var sT = TL \? AUTO\.tela\(T, CJ\.casco\) : gM;/, 'el vivo de la manga'); assert.match(g3, /Math\.PI \* 0\.1\)\.translate\(0, 0\.5, 0\), sT, par\);/);
@@ -65,7 +65,7 @@ test('/gps ronda 6 (Code 0, 2): en la torre, el auto que corre nunca sale con «
     for (let k = 0; k < 2000 && s.phase === 'race' && !s.run.reach[H('a')]; k++) {
       paso(100); drive('a', 1, -0.25); drive('b', 0.55, 0.25); drive('c', 0.75, 0.75);
       if (k % 3) continue; const st = pub(); const tab = st.gp.tab || [];
-      let g0 = 0; tab.slice(1).forEach((x) => { if (x.gap == null) return; assert.ok(x.gap >= g0, `la torre crece: ${tab.map((y) => y.gap)}`); g0 = x.gap; });
+      let g0 = 0; tab.slice(1).forEach((x) => { if (x.gap == null) return; assert.ok(x.gap > g0, `la torre crece y cada uno tiene SU diferencia (nunca la misma del de adelante): ${tab.map((y) => y.gap)}`); g0 = x.gap; });
       tab.forEach((x, i) => { if (!i || x.lv >= 1) return; if (x.gap != null) medidos++; if (x.gap == null && !x.det && medidos > 0 && s.run.gapK && s.run.gapK[x.h] != null) nulos++; if (x.det === 0) vistos++; });
     }
     assert.ok(medidos > 10 && vistos > 10, `hubo diferencias medidas (${medidos})`);
@@ -74,10 +74,27 @@ test('/gps ronda 6 (Code 0, 2): en la torre, el auto que corre nunca sale con «
   // y la regla del servidor, directo: sin intervalo nuevo, la última conocida; detenido o sin partir, nada (la raya)
   const srv = lee('gps/carrera.js');
   assert.match(srv, /const det = now < startOf\(run, b\.h\) \|\| \(!run\.reach\[b\.h\] && velOf\(s, x\.r, now\) < GAP_DET\); b\.det = det \? 1 : 0;/);
-  assert.match(srv, /if \(b\.gap != null\) \{ mem\[b\.h\] = b\.gap; return; \}\n {8}if \(det \|\| mem\[b\.h\] == null\) return;/);
-  assert.match(srv, /b\.gap = Math\.round\(Math\.min\(Math\.max\(mem\[b\.h\], lo\), hi\)\);/, 'sin romper el orden: la torre siempre crece');
+  assert.match(srv, /if \(b\.gap != null\) \{ mem\[b\.h\] = b\.gap; return; \}\n {8}if \(det\) return;/);
+  assert.match(srv, /const own = mem\[b\.h\] != null && mem\[b\.h\] > lo \? mem\[b\.h\] : est;/, 'su propia diferencia, no la del de adelante');
   // la torre: la raya solo con det; sin diferencia aún y corriendo, nada
   assert.match(ui, /else gap = x\.gap == null \? \(x\.det \|\| !window\.__gps \? '—' : ''\) : gpTvFmt\(x\.gap\);/);
+});
+
+test('/gps ronda 6 (Code 0, torre): con 3 autos a ritmos distintos, cada uno muestra SU diferencia con el líder (nunca la misma)', () => {
+  carreraSim(({ s, H, drive, pub, paso }) => {
+    let tres = 0; let iguales = 0; let cambios = 0; let prev = '';
+    for (let k = 0; k < 2000 && s.phase === 'race' && !s.run.reach[H('a')]; k++) {
+      // B y C se pasan una y otra vez (uno acelera más 7 s, después el otro), los dos detrás de A
+      const t = k / 10; paso(100); drive('a', 1, -0.25); const fase = Math.floor(t / 7) % 2; drive('b', fase ? 0.85 : 0.5, 0.25); drive('c', fase ? 0.5 : 0.85, 0.75);
+      if (k % 2) continue; const tab = (pub().gp || {}).tab || [];
+      const g = tab.slice(1).filter((x) => !x.lv).map((x) => x.gap);
+      const o2 = tab.map((x) => x.h).join(''); if (o2 !== prev) { cambios++; prev = o2; }
+      if (g.length === 2 && g[0] != null && g[1] != null) { tres++; if (g[0] === g[1]) iguales++; assert.ok(g[1] > g[0], `el 3.º más atrás que el 2.º: ${g}`); }
+    }
+    assert.ok(tres > 50, `hubo diferencias de los tres (${tres})`);
+    assert.ok(cambios >= 2, `B y C se pasaron (${cambios} cambios de orden)`);
+    assert.equal(iguales, 0, 'el 2.º y el 3.º nunca con la misma diferencia');
+  });
 });
 
 // ---------- Simracing 1 y videojuegos 1 (consejo, ronda 5): el volante dobla y la carrera se gana manejando ----------

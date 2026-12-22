@@ -511,11 +511,16 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
         const x = by[b.h]; const det = now < startOf(run, b.h) || (!run.reach[b.h] && velOf(s, x.r, now) < GAP_DET); b.det = det ? 1 : 0;
         if (i === 0 || b.lv >= 1) return;
         if (b.gap != null) { mem[b.h] = b.gap; return; }
-        if (det || mem[b.h] == null) return;
-        // entre las diferencias de los de adelante y de atrás (la torre siempre crece del 2.º al último)
+        if (det) return;
+        // SU propia diferencia (Code 0, ronda 6: «el 2.º y el 3.º salían los dos con +0.357»: antes se copiaba la del de
+        // adelante): la última medida si sigue detrás de la del de adelante; si no (lo pasaron o la medida quedó vieja), la del
+        // de adelante más lo que tarda en recorrer la distancia que los separa a su velocidad. Siempre crece del 2.º al último
         let lo = 0; for (let j = i - 1; j > 0; j--) if (rows[j].gap != null) { lo = rows[j].gap; break; }
         let hi = Infinity; for (let j = i + 1; j < rows.length; j++) if (rows[j].gap != null) { hi = rows[j].gap; break; }
-        b.gap = Math.round(Math.min(Math.max(mem[b.h], lo), hi));
+        const a = rows[i - 1]; const base = i === 1 ? 0 : a.gap; const v = Math.max(1, velOf(s, x.r, now));
+        const est = base != null ? base + Math.max(1, ((a.d - b.d) / v) * 1000) : null;
+        const own = mem[b.h] != null && mem[b.h] > lo ? mem[b.h] : est; if (own == null) return;
+        b.gap = Math.round(own); if (b.gap >= hi) b.gap = Math.max(lo + 1, hi - 1);
       });
     }
     return rows;

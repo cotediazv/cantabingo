@@ -131,3 +131,12 @@ body.gps-podon #cr .cr-ft .cr-qr.gps-qrt .qr { width: 19.5vh; }
 .cr-step .cr-blk b { line-height: 1; margin: 0; padding: 0; }
 .cr-step.p3 .cr-blk b, .cr-rpod .cr-step.p3 .cr-blk b { font-size: 6.4vh; }
 .cr-podio.sm .cr-step.p3 .cr-blk b { font-size: 2.8vh; } .cr-podio.sm .cr-step.p2 .cr-blk b { font-size: 4.2vh; }
+/* /gps ronda 6 (Code 0): en el podio del tablero el título «GRAND PRIX · LA CARRERA» también va sobre el confeti y las
+   serpentinas (en cualquier podio: el de la carrera y el final, con o sin gps-podon) */
+#cr.ph-result .cr-hd, #cr.ph-done .cr-hd, body.gps-podon #cr .cr-hd { position: relative; z-index: 9; }
+#cr.ph-result > .gp-fx, #cr.ph-done > .gp-fx, #cr.ph-result > .cr-fx, #cr.ph-done > .cr-fx { z-index: 2; }
+/* (diseñador 5, el podio del tablero de /gps: el «3» quedaba cortado por la fila del 4.º: el escalón medía 4vh con el número de
+   3,6vh y 1vh arriba) el número al centro del escalón, entero y con aire arriba y abajo */
+#cr .gpr.gps-pod .gpr-st i, body.gps-podon #cr .gpr.gps-pod .gpr-st i { align-items: center; padding: 0; line-height: 1; overflow: visible; }
+body.gps-podon #cr .gpr.gps-pod .gpr-st i { font-size: 3.4vh; }
+body.gps-podon #cr .gpr.gps-pod .gpr-st.p1 i { height: 8.6vh; } body.gps-podon #cr .gpr.gps-pod .gpr-st.p2 i { height: 6.6vh; } body.gps-podon #cr .gpr.gps-pod .gpr-st.p3 i { height: 5.4vh; }

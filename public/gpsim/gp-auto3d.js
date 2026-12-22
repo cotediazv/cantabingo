@@ -581,7 +581,7 @@
   // todas las vistas: las mangas y las piernas de la cabina (gp3d.js, celular y tele a bordo), sus franjas y la rodillera, y lo
   // blanco del conejo del GLB (por fuera, en la tele y los espejos). Blanco mate, sin brillo ni reflejo, y con una luz que va con
   // la cámara (no con el sol): no cambia con el rumbo del auto, así no sale gris ni con la banda oscura del lado sin sol
-  var TELA = { blanco: CONEJO_BLANCO, piso: 0.72, luz: 0.32, dir: [0.3, 0.75, 0.6] };
+  var TELA = { blanco: CONEJO_BLANCO, piso: 0.88, luz: 0.14, dir: [0.3, 0.75, 0.6] };
   var TELA_GLSL = 'vec3 gpTela(vec3 c, vec3 n) { vec3 L = normalize(vec3(' + TELA.dir.join(', ') + ')); return c * min(1.0, ' + TELA.piso.toFixed(2) + ' + ' + TELA.luz.toFixed(2) + ' * max(dot(normalize(n), L), 0.0)); }';
   function tela(T, col, map) { // la tela de la cabina: col (blanco o el color del equipo) y, si va, su textura (la manga, con su franja)
     var m = new T.MeshLambertMaterial({ color: col || TELA.blanco, map: map || null }); m.userData.tela = 1;
