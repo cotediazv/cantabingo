@@ -154,7 +154,7 @@
 
   // con el toque de «Toca aquí»: crea (o usa el que ya se creó en ese mismo toque) y reanuda el AudioContext
   const iniciar = (ac) => {
-    if (MUDO) return false;
+    if (MUDO || window.__gpsSinAudio) return false; // el tablero y el GC no suenan (gps-ui.js)
     try {
       if (!ctx) {
         if (ac) ctx = ac; else { const A = window.AudioContext || window.webkitAudioContext; if (!A) return false; ctx = new A(); }
@@ -169,7 +169,7 @@
   // por unidad de pista), vuelta (unidades por vuelta) }. ac: el AudioContext de la página si ya se creó con el toque (si GPSonido cargó después del toque)
   const est = { motor: 0, hz: 0, adelante: 0, adelanteM: null, pan: 0, chirrido: 0, fuerza: 0 };
   const cuadro = (d, ac) => {
-    if (MUDO || !d || !d.S) return;
+    if (MUDO || window.__gpsSinAudio || !d || !d.S) return;
     if (!ctx) { if (!ac) return; iniciar(ac); if (!ctx) return; }
     const S = d.S; const vmax = d.vmax || 16; const on = !!d.on;
     const v = (S.v || 0) * (S.k || 1); const u = cl(v / vmax, 0, 1); const th = d.go ? S.th || 0 : 0;
