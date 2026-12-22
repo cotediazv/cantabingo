@@ -31,7 +31,7 @@ if (cut) { // la pieza rara bajo la cola del verde (un enganche con dos rueditas
 }
 await MeshoptSimplifier.ready;
 const tris0 = prim.getIndices().getCount() / 3;
-await d.transform(simplify({ simplifier: MeshoptSimplifier, ratio: 38000 / tris0, error: +(process.env.ERR || 0.003) }));
+await d.transform(simplify({ simplifier: MeshoptSimplifier, ratio: +(process.env.TRIS || 38000) / tris0, error: +(process.env.ERR || 0.003) }));
 // normales torcidas: algunos pedacitos diminutos traen la normal al revés y se ven como puntos negros (el capó del amarillo);
 // donde la normal del vértice no se parece a la de sus triángulos, se usa la de sus triángulos
 { const Pn = prim.getAttribute('POSITION').getArray(); const Na = prim.getAttribute('NORMAL'); const Nn = Na.getArray(); const In = prim.getIndices().getArray();
@@ -97,7 +97,7 @@ for (const t of d.getRoot().listTextures().sort((a, b) => (a === colT ? -1 : b =
     }
     fs.writeFileSync(path.join(tmp, 'm.json'), JSON.stringify({ uv, i: Array.from(Ix), f, pe, q: Array.from(Q, (x) => +x.toFixed(5)) }));
     execFileSync('python3', [path.join(__dirname, 'limpia.py'), path.join(tmp, 'a.png'), path.join(tmp, 'm.json'), path.join(tmp, 'b.png'), String(matiz), String(z)], { stdio: 'inherit' });
-    src = fs.readFileSync(path.join(tmp, 'b.png')); mrNueva = fs.readFileSync(path.join(tmp, 'b-mr.png')); fs.rmSync(tmp, { recursive: true });
+    src = fs.readFileSync(path.join(tmp, 'b.png')); mrNueva = fs.readFileSync(path.join(tmp, 'b-mr.png')); if (process.env.GUARDA) fs.cpSync(tmp, process.env.GUARDA, { recursive: true }); fs.rmSync(tmp, { recursive: true });
   }
   if (t === mrT && mrNueva) src = mrNueva;
   const im = await sharp(src).resize(z, z).webp({ quality: +(t === mrT ? process.env.QMR || process.env.Q || 85 : process.env.Q || 85) }).toBuffer(); t.setImage(im);
