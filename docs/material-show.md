@@ -29,6 +29,8 @@ Cuando un show se suma, o Cote pide cambiar algo de uno (nombre, artista, fecha,
 
 **Foto de los dobles y tributos (Cote por Code 0, 22 dic):** «si yo te mando la foto del intérprete que hace el show, dejamos el intérprete, y si no, dejamos al artista». La foto del artista original vale y se puede publicar en redes. Cuando Cote mande la foto del intérprete, se cambia en todas las piezas del show (post, historia, GC de redes, GC en vivo y miniaturas). Al 22 dic llevan intérprete: Celia Cruz (Nurys Felizola) y Salsa (Miguel Ángel Caballero). Con el artista original: Marc Anthony, Thalía, Selena y los 5 tributos de Kennedy.
 
+Títulos de los flyers, siempre de lado a lado (Cote por Code 0, 22 dic): «los títulos siempre de lado a lado. A no ser que sea un nombre muy corto, pero en este caso tiene que estar estirado». El título (nombre del show, del doble o del tributo) ocupa todo el ancho del flyer; si es corto, se estira a lo ancho hasta ocuparlo. En los viernes de Kennedy, «KARAOKE NIGHT SHOW» va más grande pero achatado (letra condensada) y el «por <cantante>», «muy pequeñito» a un costado. Los colores son los que ya tenía cada parte en los flyers aprobados; no se inventan colores nuevos.
+
 Colores: Mercado Kennedy morado `#7350c8` en todo (Cote, 14 dic); Frida `#e0338f`; Tobalaba `#e5413a`. Guía de la marca: https://claude.ai/artifact/SEUpY6EH8tGqopKCv2zbcS
 
 ## Aviso
