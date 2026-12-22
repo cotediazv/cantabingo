@@ -2,6 +2,15 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## /gps: el Grand Prix nuevo de prueba desde el celular (22 dic, Cote por Code 0) — VIGENTE
+
+Pedido de Cote: «Quisiera que existiera la forma de entrar al juego desde mi celular directo y correr unas carreras de simulación»; y después: «que incluya todo el proceso, desde la configuración de la pantalla, después la práctica, o sea, una vuelta de reconocimiento, luego la clasificación y luego la carrera». Publicar: «Publica /gps».
+
+- **Enlace:** `cantabingo.onrender.com/gps` (con la clave del moderador, la misma de `/cc`). Quien lo abre es el piloto del Equipo Rojo; los otros 4 autos los manejan pilotos virtuales y hay público virtual que juega los desafíos y carga la batería y el turbo.
+- **Etapas, solas como lo haría el panel:** 1 configuración (activar el volante, bloquear la rotación, pantalla completa: las mismas pantallas del juego) → 2 reconocimiento (la práctica libre) → 3 clasificación (vuelta lanzada de los 5) y la parrilla → 4 carrera de 3 vueltas → llegada, podio y fuegos. Arriba, una barra con la etapa, «⏭ Siguiente» para apurar (no en la carrera) y los enlaces «📺 Tablero» (`/gps#/gps-tablero`) y «🎬 GC» (`/gps#/gps-gc`) de esa misma carrera. Al final, «🔁 Otra carrera» parte de nuevo.
+- **Aparte del juego en vivo:** el motor y la pantalla son los de la rama `claude/gp-sintap`, copiados en archivos propios (`gps/carrera.js`, `gps/gp-fisica.js`, `gps/gp-sintap.js`, `gps/simulador.js`; `public/gpsim/`), con su propia instancia en `gp-prueba.js` y los datos en memoria. No toca `db.sessions`, `db.stage`, las salas light, `data.json`, puntos, registros ni las luces. La página `/gps` es la misma plataforma con esos archivos y sus llamadas a `/api/carrera`, `/api/live` y `/api/stage` van a `/gps/api/…`. En `server.js` solo se agregó el bloque de `/gps`. Lo revisa `test/api/gp-simulacion.test.js` (sin clave no entra; la carrera pasa por cada etapa y llega a la meta; «Otra carrera» y «Siguiente»; la sala en vivo y `data.json` no cambian; los archivos del juego en vivo no cambian).
+- Al unir el Grand Prix nuevo al juego en vivo, las copias de `gps/` y `public/gpsim/` se ponen al día con él (o `/gps` pasa a usar los archivos de la raíz).
+
 ## Grand Prix: el tablero con la transmisión como una televisión y el GC de sintap (23 dic, Cote) — VIGENTE
 
 Cote, 23 dic: «Hay dos pantallas. La de arriba se llama tablero. En el tablero quiero que se vea la pista completa. Desde arriba. Y dentro de la pista quiero que se vea la transmisión como una televisión. Y en esa transmisión, también al lado izquierdo, tiene que aparecer las posiciones como en la Fórmula 1, el número de vuelta, y la distancia en tiempo.» «En el GC necesito que se vea la pista alrededor, que abajo salga el GC de cada participante como lo hacemos actualmente.» Y: «No tenemos decodificador, pues recuerda que lo tengo en la pantalla.»

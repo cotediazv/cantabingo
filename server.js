@@ -1309,6 +1309,10 @@ const fakeConnect = (sid, token) => {
 };
 require('./gp-sonido-api.js')({ app, db, save, requireAdmin, aviso }); // Grand Prix: volumen y encendido del sonido de la transmisión (frente D, 22 dic)
 require('./simulador.js')({ app, db, save, requireAdmin, fail, port: PORT, placesFor: (v) => karaoke.placesFor(v), fakeConnect, wheel, carrera: carreraApi });
+// ---------- /gps: el Grand Prix nuevo de prueba desde el celular (Cote por Code 0, 22 dic) ----------
+// Instancia aparte del motor nuevo, con datos en memoria: no toca la sala en vivo, el escenario, las salas light ni data.json
+require('./gp-prueba.js')({ app, isAdmin: (req) => validToken(req.get('x-admin')), fail, port: PORT });
+// ---------- fin de /gps ----------
 require('./youtube.js')({ app }); // últimos videos del canal, para la página web
 require('./twitch.js')({ app }); // videos y transmisiones en vivo de Twitch, para la página web
 require('./instagram-web.js')({ app, db, save, insta }); // últimos videos de Instagram de cada local, para la página web
