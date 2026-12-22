@@ -6,14 +6,14 @@ import sys as _s
 TIPO=_s.argv[1] if len(_s.argv)>1 else 'h'
 HY,WY,HH,BOT,PL=((548,1248,1920,1607,(1248,1602,260,0.72)) if TIPO=='h' else (368,753,1350,1045,(753,1040,190,0.72)))
 bg=cv2.resize(cv2.imread('../ken/bg6_h.png' if TIPO=='h' else '../ken/bg4_p.png')[:,:,:3],(1080,HH),interpolation=cv2.INTER_AREA)
-I=haz(1920,1080,(1130,-60),(-80,1250),26,0.20,900,1220) if TIPO=='h' else haz(1350,1080,(1130,-60),(-80,880),24,0.20,620,820); FH=aplicar(bg,I,(208,194,255),0.50).astype(np.float32)
+I=haz(1920,1080,(1130,-60),(-80,1250),26,0.20,900,1220) if TIPO=='h' else haz(1350,1080,(1130,-60),(-80,880),24,0.20,620,820); FH=aplicar(bg,I,(150,108,236),0.66).astype(np.float32)
 # (archivo, cintura en px de la fuente, corrimiento x, salida, capa de texto)
 P=[('../fuente/aerosmith.png',700,0,'serie/2027-01-02_mercado-kennedy_tributo-a-aerosmith_historia.jpg','c_aerosmith_h.png'),
    ('../fuente/julieta-venegas.png',680,0,'serie/2027-01-09_mercado-kennedy_tributo-a-julieta-venegas_historia.jpg','c_julieta-venegas_h.png'),
    ('../fuente/creedence.png',700,0,'serie/2027-01-16_mercado-kennedy_tributo-a-creedence_historia.jpg','c_creedence_h.png'),
    ('../fuente/cranberries.png',1340,0,'serie/2027-01-23_mercado-kennedy_tributo-a-cranberries_historia.jpg','c_cranberries_h.png'),
    ('../fuente/gipsy-kings.png',1700,0,'serie/2027-01-30_mercado-kennedy_tributo-a-gipsy-kings_historia.jpg','c_gipsy-kings_h.png'),
-   ('salsa_fig.png',2400,40,'serie/vie_2027-01-15_salsa_historia.jpg','v_15_h.png')]
+   ('salsa_fig_color.png',2400,40,'serie/vie_2027-01-15_salsa_historia.jpg','v_15_h.png')]
 def placa(out,y_a,y_b,ramp,k):
   y=np.arange(out.shape[0],dtype=np.float32)[:,None]
   t=np.clip((y-(y_a-ramp))/ramp,0,1); t=t*t*(3-2*t); t=np.where(y>y_b,np.clip(1-(y-y_b)/40,0,1),t)
