@@ -55,7 +55,8 @@ for (const [nombre, fecha, url, sel, vp] of [
 // línea dorada entre el tipo y el «por» mide al menos 4vh. Y la semana nunca dice «Música» como nombre del día (abogado)
 const mide = (page) => page.evaluate(() => {
   const r = (e) => e.getBoundingClientRect();
-  const ks = [...document.querySelectorAll('.lvg-fila small, .gv-fila small')].filter((k) => k.textContent.trim());
+  // la fila de HOY queda fuera: su etiqueta se achica sola lo justo para ir en una línea (diseñador, consejo ronda 7; la mide la prueba de abajo)
+  const ks = [...document.querySelectorAll('.lvg-fila small, .gv-fila small')].filter((k) => k.textContent.trim() && !k.closest('.lvg.on'));
   return {
     etiq: ks.map((k) => Math.round(r(k).height * 10) / 10), // alto de una línea (line-height 1) = letra que se ve
     nombres: [...document.querySelectorAll('.lvg-txt b')].map((b) => ({ txt: b.textContent, alto: r(b).height / parseFloat(globalThis.getComputedStyle(b).fontSize), sale: b.scrollWidth - b.clientWidth })),
@@ -180,3 +181,57 @@ test('pv horizontal: cabecera sobre una línea base; el QR termina con la últim
     expect(Math.abs(m.arriba - m.abajo)).toBeLessThanOrEqual(4);
   } finally { await srv.stop(); }
 });
+
+// Consejo, ronda 7 (diseñador): en las filas de 3 líneas (Frida, «Tarde de juegos») la tercera línea va alineada como la
+// etiqueta de arriba y la fila tiene el mismo aire arriba y abajo que las demás filas con etiqueta; la fila de HOY nunca parte
+// su etiqueta en dos líneas y su nombre queda por lo menos del tamaño del de las demás filas; en la lv horizontal el recuadro
+// del QR termina a la altura de la última fila (como en la pv). Lv y pv, de pie y acostadas
+const filasDe = (page) => page.evaluate(() => {
+  const r = (e) => e.getBoundingClientRect();
+  const rg = (e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); };
+  const lis = [...document.querySelectorAll('.lvg-list > .lvg')].filter((li) => li.offsetParent);
+  const filas = lis.map((li) => {
+    const t = li.querySelector('.lvg-txt'); const L = r(li);
+    const els = [...t.querySelectorAll('small, b, i')].filter((e) => e.textContent.trim() && r(e).height > 0);
+    const k = t.querySelector('.lvg-fila small'); const i = t.querySelector('i'); const b = t.querySelector('b'); const f = t.querySelector('.lvg-fila');
+    return {
+      txt: t.textContent.trim(), hoy: li.classList.contains('on'), tres: !!i, etiqueta: !!(k && k.textContent.trim()),
+      arriba: Math.min(...els.map((e) => rg(e).top)) - L.top, abajo: L.bottom - Math.max(...els.map((e) => rg(e).bottom)),
+      etqX: k ? rg(k).left : 0, terX: i ? rg(i).left : 0, b: parseFloat(globalThis.getComputedStyle(b).fontSize),
+      dos: !!(f && f.classList.contains('dos')), filaAlto: f ? r(f).height / Math.max(...[...f.querySelectorAll('small')].map((x) => parseFloat(globalThis.getComputedStyle(x).fontSize))) : 0,
+    };
+  });
+  const q = [...document.querySelectorAll('.lv-qr, #lvfoot')].find((e) => e.offsetParent && r(e).height > 0);
+  return { filas, finQr: q ? r(q).bottom : 0, finFilas: lis.length ? r(lis[lis.length - 1]).bottom : 0, acostada: globalThis.innerWidth > globalThis.innerHeight };
+});
+for (const [nombre, url, vp] of [
+  ['light-v vertical', '/#/light-v/frida', { width: 1080, height: 1920 }],
+  ['light-v horizontal', '/#/light-v/frida', { width: 1920, height: 1080 }],
+  ['pv.html vertical', '/pv.html?p=frida', { width: 1080, height: 1920 }],
+  ['pv.html horizontal', '/pv.html?p=frida', { width: 1920, height: 1080 }],
+]) {
+  test(`filas de 3 líneas alineadas y con aire; la fila de hoy en una línea; QR hasta la última fila: ${nombre}, Frida`, async ({ page }) => {
+    const srv = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/g`, KRB_FECHA: '2027-01-15T19:40:00-03:00' } });
+    try {
+      await srv.ok('GET', '/api/light/cartelera?local=frida');
+      await page.setViewportSize(vp);
+      await page.goto(srv.url + url);
+      await page.waitForFunction(LISTA, null, { timeout: 60000 });
+      await page.waitForTimeout(1500);
+      const m = await filasDe(page);
+      const tres = m.filas.filter((f) => f.tres); const dos = m.filas.filter((f) => !f.tres && f.etiqueta);
+      expect(tres.length).toBeGreaterThan(0); expect(dos.length).toBeGreaterThan(0);
+      const aire = Math.min(...dos.map((f) => Math.min(f.arriba, f.abajo)));
+      for (const f of tres) {
+        expect(Math.abs(f.terX - f.etqX), `${f.txt}: la tercera línea alineada con la etiqueta`).toBeLessThanOrEqual(1);
+        expect(Math.min(f.arriba, f.abajo), `${f.txt}: aire ${f.arriba}/${f.abajo}, el de las demás ${aire}`).toBeGreaterThanOrEqual(aire - 1);
+      }
+      const hoy = m.filas.find((f) => f.hoy);
+      expect(hoy, 'hay fila de hoy').toBeTruthy();
+      expect(hoy.dos, 'la etiqueta de hoy no se parte').toBe(false);
+      expect(hoy.filaAlto, 'la etiqueta de hoy en una línea').toBeLessThan(1.6);
+      expect(hoy.b, 'el nombre de hoy, por lo menos del tamaño de los demás').toBeGreaterThanOrEqual(Math.max(...m.filas.filter((f) => !f.tres && !f.hoy).map((f) => f.b)) - 0.5);
+      if (m.acostada) expect(Math.abs(m.finQr - m.finFilas), 'el recuadro del QR termina con la última fila').toBeLessThanOrEqual(2);
+    } finally { await srv.stop(); }
+  });
+}

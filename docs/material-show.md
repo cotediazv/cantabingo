@@ -27,6 +27,8 @@ Cuando un show se suma, o Cote pide cambiar algo de uno (nombre, artista, fecha,
 | Miniatura / foto | la misma foto en todo | no va en el repositorio público suelta: solo dentro de las piezas terminadas | Code 2 |
 | Cartelera (vertical y web) | el texto sale de la GLOSA | pantallas y krbstage.cl | Code 3 (GLOSA) |
 
+**Kennedy, enero 2027, en morado** (Cote por Code 0, 22 dic: «En todos los flyers de Kennedy»; «Sí, me gusta. Se imprime así los flyers»): las 9 fechas de Code 2 (GC `krbstage-web/flyers/gc/t/` y `g/` de af784473, con solo el número de la fecha en amarillo; historias y posts de 8cc6984d, en `en-trabajo/flyers-enero/entrega/`). Los viernes 8, 22 y 29 todavía llevan el recuadro «FOTO DE …» sin foto en la historia y el post: esas dos piezas no van a ninguna pantalla (las pantallas usan la foto de `public/gc-vivo/foto/`, y esas fechas no tienen, así que su fila sale sin foto; `meni.html` usa los GC, que no tienen recuadro). Antes de pasar las historias de enero a `public/flyers/2027-01/` (pantallas verticales), cambiar esas tres por la versión con foto.
+
 Colores: Mercado Kennedy morado `#7350c8` en todo (Cote, 14 dic); Frida `#e0338f`; Tobalaba `#e5413a`. Guía de la marca: https://claude.ai/artifact/SEUpY6EH8tGqopKCv2zbcS
 
 ## Aviso

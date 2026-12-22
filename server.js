@@ -1799,7 +1799,7 @@ const AUTO_SALAS = [
 // ganador? empezados y sin terminar. Sin juego en curso se cierra a la hora exacta. (Antes solo se esperaba a El Rosko, sin tope.)
 const juegoEnCurso = (s) => {
   if (bingoStarted(s) && !roundOver(s)) return 'bingo';
-  if (roscoRef && roscoRef.inPlay()) return 'rosco';
+  if (roscoRef && (roscoRef.inPlay() || roscoRef.empate(s.created || 0))) return 'rosco'; // también empatado y sin desempatar (consejo, ronda 7)
   const e = db.enpie || {};
   if (e.phase && !['lobby', 'done'].includes(e.phase) && (e.gen || 0) >= (s.created || 0)) return 'enpie';
   const c = db.carrera || {};
@@ -1808,6 +1808,42 @@ const juegoEnCurso = (s) => {
   if (d.phase && !['setup', 'end'].includes(d.phase)) return 'desafio';
   return '';
 };
+// Margen para entregar el premio (Cote por Code 0, 22 dic: «esperar a que termine la ronda y se entregue el premio»; cómo se
+// cumple, Code 1): después de que termina una ronda (bingo con ganador confirmado, ganador de El Rosko o de su desempate,
+// El Gran Premio, El último en pie o ¿Quién quiere ser ganador? terminados) la sala espera 3 minutos antes de cerrarse por
+// hora, sin pasarse del tope. Cada fin se anota una vez, con la hora del reloj de la sala (db.finJuegos, por sala), y
+// queda guardado aunque el servicio se reinicie. Lo que ya estaba terminado al arrancar se anota sin hora (no espera).
+const MARGEN_PREMIO_MS = 3 * 60e3;
+const aReloj = (t) => (Number.isNaN(RELOJ_BASE) ? t : RELOJ_BASE + (t - RELOJ_DESDE)); // una hora de Date.now() en el reloj de la sala
+const finesDe = (s) => {
+  const out = [];
+  if (roundOver(s)) out.push({ key: `bingo:${s.id}:${s.round}`, at: s.confirmedAt || 0 });
+  if (roscoRef) out.push(...roscoRef.fines(s.created || 0));
+  const e = db.enpie || {};
+  if (e.phase === 'done' && (e.gen || 0) >= (s.created || 0)) out.push({ key: `enpie:${e.gen || 0}`, at: 0 });
+  const c = db.carrera || {};
+  if (c.sid === s.id && c.phase === 'done') out.push({ key: `carrera:${s.id}:${c.gen || 0}`, at: 0 });
+  const d = db.desafio || {};
+  if (d.phase === 'end') out.push({ key: `desafio:${d.gen || 0}`, at: 0 });
+  return out;
+};
+let finesVistos = false;
+function vigilaFines() {
+  const open = Object.values(db.sessions)[0];
+  if (!open) return;
+  if (!db.finJuegos || db.finJuegos.sid !== open.id) db.finJuegos = { sid: open.id, at: {} };
+  const f = db.finJuegos.at;
+  let nuevo = false;
+  for (const x of finesDe(open)) {
+    if (x.key in f) continue;
+    f[x.key] = x.at ? aReloj(x.at) : finesVistos ? +ahora() : 0;
+    nuevo = true;
+  }
+  finesVistos = true;
+  if (nuevo) save();
+}
+setInterval(vigilaFines, 5e3);
+const ultimoFin = (s) => (db.finJuegos && db.finJuegos.sid === s.id ? Math.max(0, ...Object.values(db.finJuegos.at)) : 0);
 function autoSala() {
   if (EVENTO) return; // la copia de eventos no abre ni cierra salas de los locales
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
@@ -1820,10 +1856,14 @@ function autoSala() {
     const open = Object.values(db.sessions)[0];
     if (db.autoEnd === endKey || !open || (open.theme || 'frida') !== a.venue) return;
     const enCurso = juegoEnCurso(open);
-    if (enCurso && min < (a.tope || a.until)) return; // se espera a que termine la ronda (hasta el tope)
+    const tope = a.tope || a.until;
+    if (enCurso && min < tope) return; // se espera a que termine la ronda (hasta el tope)
+    vigilaFines();
+    const fin = ultimoFin(open);
+    if (!enCurso && fin && +ahora() - fin < MARGEN_PREMIO_MS && min < tope) return; // y 3 minutos para entregar el premio (hasta el tope)
     db.autoEnd = endKey;
     closeSession(open);
-    console.log(`Fin de los juegos: se cerró ${open.name}${enCurso ? ` (tope de las ${Math.floor(a.tope / 60)}:${String(a.tope % 60).padStart(2, '0')}, con ${enCurso} en curso)` : ''}`);
+    console.log(`Fin de los juegos: se cerró ${open.name}${enCurso ? ` (tope de las ${Math.floor(tope / 60)}:${String(tope % 60).padStart(2, '0')}, con ${enCurso} en curso)` : ''}`);
     return;
   }
   const key = `${p.year}-${p.month}-${p.day} ${a.venue}`;

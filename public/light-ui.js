@@ -693,6 +693,7 @@
         if (foto) foto.style.width = `${fotoW}px`;
         const txt = li.querySelector('.lvg-txt');
         if (txt) { txt.style.paddingLeft = `${pad}px`; txt.style.paddingRight = `${foto ? pad : pad + fotoW}px`; txt.style.paddingTop = `${pad}px`; txt.style.paddingBottom = `${pad}px`; }
+        if (txt) txt.style.rowGap = '';
         const b = li.querySelector('.lvg-txt b');
         const tercera = li.querySelector('.lvg-txt i'); // «con <animador>»: el nombre deja lugar a la tercera línea
         const etq = Math.max(etiqMin(), Math.min(alto * FILA.etiq, FILA.etiqMax * vh));
@@ -726,6 +727,14 @@
       if (no()) { ls = 0; pon(); }
       // Con un intérprete muy largo que ni así cabe a la letra mínima, el «por» baja a una segunda línea, entero (nunca cortado;
       // consejero de sistemas, ronda 5) y el nombre de esa fila se achica para dejarle lugar
+      // La fila de HOY nunca se parte (diseñador, consejo ronda 7: «lo de hoy es lo que más se ve»): su etiqueta queda en una
+      // línea, achicando solo esa fila lo justo, y su nombre no se achica
+      fs.filter((f) => f.scrollWidth > f.clientWidth && f.closest('.lvg.on')).forEach((f) => {
+        const sm = [...f.querySelectorAll('small')];
+        const pone = (x) => sm.forEach((k) => { k.style.letterSpacing = '0em'; k.style.fontSize = `${x.toFixed(2)}px`; });
+        let x = Math.max(6, px * f.clientWidth / f.scrollWidth); pone(x);
+        for (let i = 0; i < 40 && f.scrollWidth > f.clientWidth && x > 6; i++) { x -= 0.25; pone(x); }
+      });
       fs.filter((f) => f.scrollWidth > f.clientWidth).forEach((f) => {
         f.classList.add('dos');
         const b = f.parentNode.querySelector('b');
@@ -741,16 +750,44 @@
         for (let i = 0; i < 2 && b.scrollWidth > b.clientWidth + 1 && px > 10; i++) { px -= 1; b.style.fontSize = `${px}px`; }
       }
     };
+    // Las filas de 3 líneas («Juegos interactivos / Tarde de juegos / con Gonzalo de Santa María») con el mismo aire arriba y
+    // abajo que las demás filas con etiqueta (diseñador, consejo ronda 7): si su texto es más alto, se achica su nombre
+    const aire3 = () => {
+      const alto = (li) => { const t = li.querySelector('.lvg-txt'); const r = [...t.children].filter((e) => e.offsetHeight).map((e) => e.getBoundingClientRect()); return r.length ? Math.max(...r.map((x) => x.bottom)) - Math.min(...r.map((x) => x.top)) : 0; };
+      const lis = [...document.querySelectorAll('#lv .lvg-list > .lvg')];
+      const dos = lis.filter((li) => !li.querySelector('.lvg-txt i') && li.querySelector('.lvg-fila small:not(:empty)'));
+      if (!dos.length) return;
+      const meta = Math.max(...dos.map(alto));
+      for (const li of lis.filter((x) => x.querySelector('.lvg-txt i'))) {
+        const b = li.querySelector('.lvg-txt b'); if (!b) continue;
+        if (alto(li) > meta + 0.5) li.querySelector('.lvg-txt').style.rowGap = '0px'; // primero, sin espacio entre las 3 líneas
+        let px = parseFloat(getComputedStyle(b).fontSize) || 30;
+        for (let i = 0; i < 40 && alto(li) > meta + 0.5 && px > 12; i++) { px -= 1; b.style.fontSize = `${px}px`; }
+      }
+    };
+    // Con la pantalla acostada, el recuadro del QR termina a la altura de la última fila de la lista (diseñador, consejo
+    // ronda 7; como qrAlto en pv.html)
+    const qrAlto = () => {
+      const q = $('.lv-qr'); if (!q) return;
+      q.style.height = ''; q.style.alignSelf = '';
+      const lis = document.querySelectorAll('#lv .lvg-list > .lvg');
+      if (innerHeight > innerWidth || !lis.length || !q.offsetHeight) return;
+      const fin = lis[lis.length - 1].getBoundingClientRect().bottom; const r = q.getBoundingClientRect();
+      if (fin > r.top + 40 && fin < r.bottom) { q.style.alignSelf = 'start'; q.style.height = `${(fin - r.top).toFixed(1)}px`; }
+    };
     const fit = () => {
       const slide = $('.lv-slide');
       if (!slide) return;
       slide.style.zoom = 1;
+      const q0 = $('.lv-qr'); if (q0) { q0.style.height = ''; q0.style.alignSelf = ''; }
       filas();
       fitFilas();
       fitNombres();
+      aire3();
       // la lista de GC chicos corta lo que sobra (overflow: hidden): también cuenta si no cabe (si no, la última fila quedaba cortada)
       const no = () => slide.scrollHeight > slide.clientHeight + 1 || [...slide.querySelectorAll('.lvg-list')].some((l) => l.scrollHeight > l.clientHeight + 1);
       for (let z = 0.95; z > 0.5 && no(); z -= 0.05) slide.style.zoom = z.toFixed(2);
+      qrAlto();
     };
     // El nombre del local (ej. «Mercado Kennedy») va entero en una línea: si no cabe, se achica la letra
     const fitTop = () => {
@@ -788,6 +825,7 @@
       lv.classList.toggle('lv-fly', !!fly);
       lv.classList.remove('lv-fly-alto'); document.body.classList.remove('lv-alto');
       if (fly) {
+        { const q = $('.lv-qr'); if (q) { q.style.height = ''; q.style.alignSelf = ''; } } // el QR vuelve a su alto normal con el flyer
         fly.style.maxHeight = `${Math.floor(slide.clientHeight)}px`;
         const tall = () => { if (fly.naturalWidth && fly.naturalHeight / fly.naturalWidth >= 1.5 && fly.isConnected) { lv.classList.add('lv-fly-alto'); document.body.classList.add('lv-alto'); } };
         if (fly.complete) tall(); else fly.onload = tall;

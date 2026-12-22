@@ -440,6 +440,7 @@
      su recuadro, que termina a la altura de la última fila (qrAlto) */
   .t2 .lvw .lv-top b, .t2 .lvw .lv-top #lvshow { overflow: visible; }
   .t2 .lvg-txt i { letter-spacing: .26em; line-height: 1; } /* la tercera línea con el espaciado de la etiqueta (consejo, ronda 6) */
+  .t2 .lvg-txt i { -webkit-align-self: stretch; align-self: stretch; text-align: left; } .t2 .lvg-fila.dos ~ i { text-align: center; } /* alineada como la etiqueta de arriba (diseñador, consejo ronda 7) */
   .t2 .lvw .lv-qr { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-orient: vertical; -webkit-flex-direction: column; flex-direction: column; -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center; -webkit-box-align: center; -webkit-align-items: center; align-items: center; padding-top: 0; padding-bottom: 0; }
   .t2 .lvw .lv-qr.hide { display: none; }
   .t2 .lvw .lv-qr .qrw { margin: 0 auto; }
@@ -611,7 +612,7 @@
       if (foto) foto.style.width = fotoW.toFixed(1) + 'px';
       if (txt) { txt.style.paddingLeft = pad.toFixed(1) + 'px'; txt.style.paddingRight = (foto ? pad : pad + fotoW).toFixed(1) + 'px'; txt.style.paddingTop = pad.toFixed(1) + 'px'; txt.style.paddingBottom = pad.toFixed(1) + 'px'; }
       var tercera = li.querySelector('.lvg-txt i'); var etq = Math.max(etiqMin(), Math.min(alto * FILA.etiq, FILA.etiqMax * vh));
-      if (b) { b.removeAttribute('data-fs'); b.style.fontSize = Math.min(alto * (tercera ? FILA.nombre3 : FILA.nombre), FILA.nombreMax * vh).toFixed(1) + 'px'; }
+      if (b) { b.style.margin = ''; b.removeAttribute('data-fs'); b.style.fontSize = Math.min(alto * (tercera ? FILA.nombre3 : FILA.nombre), FILA.nombreMax * vh).toFixed(1) + 'px'; }
       if (tercera) { tercera.style.fontSize = etq.toFixed(1) + 'px'; tercera.style.whiteSpace = 'nowrap'; tercera.style.letterSpacing = ''; tercera.style.display = 'block'; tercera.style.maxWidth = '100%'; } // del tamaño de la etiqueta y dentro de la columna (consejo, ronda 6): fitFilas la achica junto con las etiquetas
       var ks = li.getElementsByTagName('small');
       for (var j = 0; j < ks.length; j++) { ks[j].style.letterSpacing = ''; ks[j].style.fontSize = etq.toFixed(1) + 'px'; }
@@ -640,6 +641,16 @@
     // Con un intérprete muy largo que ni así cabe a la letra mínima (medida en px reales de la pantalla, no con la letra del
     // recuadro), el «por» baja a una segunda línea, entero (nunca cortado; consejero de sistemas, ronda 5) y el nombre de esa
     // fila se achica para dejarle lugar
+    // La fila de HOY nunca se parte (diseñador, consejo ronda 7: «lo de hoy es lo que más se ve»): su etiqueta queda en una
+    // línea, achicando solo esa fila lo justo, y su nombre no se achica
+    for (i = 0; i < fs.length; i++) {
+      var li0 = fs[i].parentNode && fs[i].parentNode.parentNode;
+      if (fs[i].scrollWidth <= fs[i].clientWidth || !li0 || !/(^| )on( |$)/.test(li0.className)) continue;
+      var sm0 = fs[i].getElementsByTagName('small'); var x = Math.max(6, px * fs[i].clientWidth / fs[i].scrollWidth);
+      var pone = function (v) { for (var q = 0; q < sm0.length; q++) { sm0[q].style.letterSpacing = '0em'; sm0[q].style.fontSize = v.toFixed(2) + 'px'; } };
+      pone(x);
+      for (g = 0; g < 40 && fs[i].scrollWidth > fs[i].clientWidth && x > 6; g++) { x -= 0.25; pone(x); }
+    }
     for (i = 0; i < fs.length; i++) {
       if (fs[i].scrollWidth <= fs[i].clientWidth) continue;
       fs[i].className = 'lvg-fila dos';
@@ -655,6 +666,29 @@
       var b = bs[i]; var px = parseFloat(window.getComputedStyle(b).fontSize) || 30;
       if (b.scrollWidth > b.clientWidth + 1) { px = Math.max(10, Math.floor(px * b.clientWidth / b.scrollWidth)); b.style.fontSize = px + 'px'; }
       for (var g = 0; g < 2 && b.scrollWidth > b.clientWidth + 1 && px > 10; g++) { px -= 1; b.style.fontSize = px + 'px'; }
+    }
+  }
+  // Las filas de 3 líneas («Juegos interactivos / Tarde de juegos / con Gonzalo de Santa María») con el mismo aire arriba y
+  // abajo que las demás filas con etiqueta (diseñador, consejo ronda 7): si su texto es más alto, se achica su nombre
+  function aire3() {
+    var lis = view.querySelectorAll('.lvg-list > .lvg'); var i; var meta = 0; var hay = false;
+    function alto(li) {
+      var t = li.querySelector('.lvg-txt'); var top = Infinity; var bot = -Infinity;
+      for (var k = 0; k < t.children.length; k++) { var e = t.children[k]; if (!e.offsetHeight) continue; var r = e.getBoundingClientRect(); if (r.top < top) top = r.top; if (r.bottom > bot) bot = r.bottom; }
+      return bot > top ? bot - top : 0;
+    }
+    for (i = 0; i < lis.length; i++) {
+      var sm = lis[i].querySelector('.lvg-fila small');
+      if (lis[i].querySelector('.lvg-txt i') || !sm || !sm.textContent) continue;
+      hay = true; meta = Math.max(meta, alto(lis[i]));
+    }
+    if (!hay) return;
+    for (i = 0; i < lis.length; i++) {
+      var b = lis[i].querySelector('.lvg-txt b');
+      if (!b || !lis[i].querySelector('.lvg-txt i')) continue;
+      if (alto(lis[i]) > meta + 0.5) b.style.margin = '0'; // primero, sin espacio entre las 3 líneas
+      var px = parseFloat(window.getComputedStyle(b).fontSize) || 30;
+      for (var g = 0; g < 40 && alto(lis[i]) > meta + 0.5 && px > 12; g++) { px -= 1; b.style.fontSize = px + 'px'; }
     }
   }
   function fitAll() {
@@ -715,7 +749,7 @@
     var sl = $('lvslide'); var inn = $('lvin');
     if (sl && inn && view.querySelector('.lvg-fila, .lvg-txt b')) {
       sl.style.paddingTop = '0';
-      fitFilas(); fitNombres(); fitBox(sl);
+      fitFilas(); fitNombres(); aire3(); fitBox(sl);
       sl.style.paddingTop = Math.max(0, Math.floor((sl.clientHeight - inn.offsetHeight) / 2)) + 'px';
     }
     qrAlto();
@@ -975,7 +1009,7 @@
         };
         if (fly.complete) tall(); else fly.onload = tall;
         fly.onerror = function () { var bad = fly.getAttribute('src'); var keep = []; for (var f = 0; f < flyers.length; f++) if (flyers[f].url !== bad) keep.push(flyers[f]); flyers = keep; idx++; paint(); }; // un flyer que no carga se salta
-      } else { fitFilas(); fitNombres(); fitBox(slide); setTimeout(function () { if (mySeq === viewSeq && $('lvslide') === slide) refit(); }, 500); } // otra vez con las letras ya cargadas
+      } else { fitFilas(); fitNombres(); aire3(); fitBox(slide); setTimeout(function () { if (mySeq === viewSeq && $('lvslide') === slide) refit(); }, 500); } // otra vez con las letras ya cargadas
       center(); qrAlto();
       var dots = '';
       if (all.length > 1) for (var i = 0; i < all.length; i++) dots += '<i class="' + (i === at ? 'on' : '') + '"></i>';

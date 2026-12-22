@@ -22,16 +22,44 @@ const conBingo = async (fecha, cuantos) => {
   return { srv, sid, fila, live };
 };
 
-test('Frida, domingo 16:15 con un bingo en juego: la sala sigue abierta y se cierra al terminar la ronda', async () => {
-  const { srv, sid, fila, live } = await conBingo('2026-12-27T16:14:56-03:00', 3);
-  await sleep(8000); // ya pasó la revisión de las 16:15:01
+// Un servidor nuevo con los datos con que quedó el anterior, a otra hora (como si el reloj hubiera avanzado)
+const despues = async (srv, fecha) => { const data = await srv.stop(); srvs.splice(srvs.indexOf(srv), 1); const s2 = await startServer({ env: { KRB_FECHA: fecha }, data }); srvs.push(s2); return s2; };
+
+test('Frida, domingo 16:15 con un bingo en juego: sigue abierta; ganador confirmado a las 16:16 → abierta a las 16:17, se cierra a las 16:19', async () => {
+  const { srv, sid, fila, live } = await conBingo('2026-12-27T16:15:50-03:00', 3);
+  await sleep(7000); // ya pasó la revisión de las 16:15:55
   assert.equal(await abiertas(srv), 1, 'a las 16:15 con el bingo en juego, la sala sigue abierta');
-  // Termina la ronda: sale el resto de la fila, gana Ana y se confirma (se entrega el premio)
+  // Termina la ronda: sale el resto de la fila, gana Ana y se confirma (a las 16:16)
   for (const v of fila.slice(3)) await srv.admin.post(`/api/sessions/${sid}/host/draw`, { value: v });
   await live.next((m) => m.celebrate);
   await srv.admin.post(`/api/sessions/${sid}/host/confirmwin`);
   await live.close();
-  assert.equal(await until(async () => (await abiertas(srv)) === 0, 40000), true, 'se cierra en la revisión siguiente');
+  await sleep(6000); // queda anotado el fin de la ronda
+  let s2 = await despues(srv, '2026-12-27T16:17:00-03:00');
+  await sleep(7000); // revisión de las 16:17:05
+  assert.equal(await abiertas(s2), 1, 'a las 16:17 sigue abierta: margen de 3 minutos para entregar el premio');
+  s2 = await despues(s2, '2026-12-27T16:19:10-03:00');
+  assert.equal(await until(async () => (await abiertas(s2)) === 0, 15000), true, 'a las 16:19, pasados los 3 minutos, se cierra');
+});
+
+test('Frida, domingo 16:15 con El Rosko empatado y sin desempatar: sigue abierta; ya desempatado, se cierra', async () => {
+  const srv = await startServer({ env: { KRB_FECHA: '2026-12-27T16:14:40-03:00' } }); srvs.push(srv);
+  await srv.openRoom({ theme: 'frida', count: 30 });
+  const act = (id, action) => srv.admin.post(`/api/wheels/${id}/act`, { action });
+  const { id } = await srv.admin.post('/api/wheels', { players: ['ana', 'beto'], letters: 'ABCDE', seconds: 60 });
+  for (let i = 0; i < 10; i++) { // los dos fallan todo: empate
+    if ((await srv.admin.get(`/api/wheels/${id}`)).rankDue) await act(id, 'rank');
+    await act(id, 'start'); await act(id, 'miss');
+  }
+  const w = await srv.admin.get(`/api/wheels/${id}`);
+  assert.equal(w.finished, true); assert.ok(w.tie && !w.winner, 'terminó en empate, sin ganador');
+  await sleep(40000); // revisión de las 16:15:15
+  assert.equal(await abiertas(srv), 1, 'a las 16:15 con el empate sin resolver, la sala sigue abierta');
+  await srv.admin.post(`/api/wheels/${id}/tiebreak`);
+  await sleep(13000); // la tómbola termina, queda el ganador y se anota el fin de la ronda
+  assert.ok((await srv.admin.get(`/api/wheels/${id}`)).winner, 'desempatado');
+  const s2 = await despues(srv, '2026-12-27T16:19:30-03:00');
+  assert.equal(await until(async () => (await abiertas(s2)) === 0, 15000), true, 'ya desempatado (y pasado el margen del premio), se cierra');
 });
 
 test('Frida, domingo: si la ronda no termina, la sala se cierra igual a las 17:00 (tope)', async () => {

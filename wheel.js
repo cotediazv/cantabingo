@@ -520,6 +520,11 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
   // queda en El Rosko aunque se apriete otra cosa (pedido de Cote, tras sacarlo de pantalla sin querer con un botón del bingo)
   api.inPlay = () => Object.values(db.wheels).some((w) => w.players && w.players.some(active) && winnerOf(w) < 0
     && (w.runningSince || w.players.some((c) => c.status.some((x) => x !== 'pending'))));
+  // Para el cierre automático de la sala (Code 0, 22 dic): un rosko de esta sala (creado desde `since`) que terminó en empate y
+  // todavía no tiene ganador (falta «Desempatar» o la tómbola sigue girando) cuenta como juego en curso; y los roscos ya
+  // ganados, con la hora en que quedó el ganador (desde ahí corre el margen para entregar el premio)
+  api.empate = (since = 0) => Object.values(db.wheels).some((w) => (w.created || 0) >= since && w.players && winnerOf(w) < 0 && leaders(w).length > 1);
+  api.fines = (since = 0) => Object.values(db.wheels).filter((w) => (w.created || 0) >= since && w.winAccepted).map((w) => ({ key: `rosco:${w.id}`, at: w.winAcceptedAt || 0 }));
   // Borra roscos: todos, o solo los creados antes de cierta fecha. Corta sus conexiones y relojes.
   api.clear = (before = Infinity) => {
     let removed = 0;
