@@ -220,3 +220,78 @@ test('jueves con Kennedy cerrado en Programación (7 ene y 4 feb 2027): sin sala
   resp = { ...ENE2 };
   await Promise.all([caso('2027-01-07', true, 1), caso('2027-02-04', true, 2), caso('2027-02-11', false, 3)]);
 });
+
+// Consejo, ronda 3 (21 dic): investigador y sistemas. Días cerrados de Programación leídos por server.js (progCerrado)
+// con los cerrados del mes en «Prellenar» (asist[mes].cerrados) y una celda abierto:true que reabre un cerrado fijo (31 dic)
+test('progCerrado: cerrados del mes en Prellenar (vie 5 feb 2027) y celda abierto:true el 31 dic (Kennedy, karaoke por horario)', async () => {
+  const fs = require('fs'); const os = require('os'); const path = require('path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'krb-prog3-'));
+  const prog = (n, P) => { const f = path.join(dir, `p-${n}.json`); fs.writeFileSync(f, JSON.stringify(P)); return f; };
+  const PRE = { dias: {}, asist: { '2027-02': { cerrados: ['2027-02-05'] } } };
+  const casos = [
+    ['2027-02-05T22:00:00-03:00', prog(1, PRE), false, 'vie 5 feb, cerrado en Prellenar'],
+    ['2027-02-12T22:00:00-03:00', prog(2, PRE), true, 'vie 12 feb, no está en los cerrados del mes'],
+    ['2026-12-31T22:00:00-03:00', prog(3, { dias: {} }), false, 'jue 31 dic, cerrado fijo'],
+    ['2026-12-31T22:00:00-03:00', prog(4, { dias: { '2026-12-31': { MK: { abierto: true } } } }), true, 'jue 31 dic con la celda abierta: manda la celda'],
+  ];
+  resp = { ...ENE2 };
+  for (const [fecha, file, abierto, msg] of casos) {
+    const srv = await startServer({ env: { KRB_FECHA: fecha, PROG_FILE: file, GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa` } });
+    srvs.push(srv);
+    assert.equal((await srv.ok('GET', '/api/karaoke?local=kennedy')).phone, abierto, msg);
+  }
+});
+
+test('PROG_ABRE de server.js es igual a ABRE de programacion.js (se lee como texto; programacion.js no se toca)', () => {
+  const fs = require('fs'); const path = require('path');
+  const lee = (f, re) => { const m = fs.readFileSync(path.join(__dirname, '../../', f), 'utf8').match(re); assert.ok(m, `${f}: ${re}`); return Function(`return (${m[1]});`)(); };
+  assert.deepEqual(lee('server.js', /const PROG_ABRE = (\{[^}]*\})/), lee('programacion.js', /const ABRE = (\{[^}]*\})/));
+});
+
+// Operación (consejo, 21 dic): la foto se elige por fecha y local, pero si el archivo trae el nombre del show y no calza con el
+// show de ese día, no va (comparación sin tildes ni mayúsculas, tolerante)
+test('fotoDe: un archivo con otro show no pone foto; uno que calza (sin tildes, con el intérprete) sí', async () => {
+  const fs = require('fs'); const os = require('os'); const path = require('path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcv3-'));
+  for (const d of ['foto', 'circ']) fs.mkdirSync(path.join(dir, d));
+  for (const f of ['2027-01-09_frida_doble-de-david-bisbal.png', '2027-01-08_frida_doble-de-julieta-venegas.png', '2027-01-08_frida_doble-de-marc-anthony.png',
+    '2027-01-15_frida_doble-de-celia-cruz.png', '2027-01-15_kennedy_especial-salsa.png', '2027-01-16_kennedy.png']) fs.writeFileSync(path.join(dir, 'foto', f), 'x');
+  resp = { pestana: 'ENERO27 MASTER TOTAL', horarios: GLOSA_HORAS, cartelera: [
+    { dia: 'VIERNES 8', show: 'DOBLE DE MARC ANTHONY "GASPAR MONDACA"' }, { dia: 'SABADO 9', show: 'CANTA Y GANA' },
+    { dia: 'VIERNES 15', show: 'DOBLE DE CÉLIA CRUZ "NURYS FELIZOLA"' }, { dia: 'SABADO 16', show: 'TRIBUTO A CREEDENCE' }] };
+  const at = async (fecha, local) => {
+    const srv = await startServer({ env: { KRB_FECHA: fecha, GC_VIVO_DIR: dir, GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa` } });
+    srvs.push(srv);
+    return srv.ok('GET', `/api/light/cartelera?local=${local}`);
+  };
+  let c = await at('2027-01-08T20:40:00-03:00', 'frida');
+  assert.match(c.foto, /2027-01-08_frida_doble-de-marc-anthony\.png/, 'entre dos archivos del día, el que calza');
+  assert.equal(c.week.find((d) => d.date === 9).foto, '', 'sáb 9: el archivo de Bisbal no calza con «Canta y gana»');
+  assert.match([...c.week, ...(c.month || [])].find((d) => d.date === 15 && d.foto).foto, /celia-cruz/, 'sin tildes ni mayúsculas, con el intérprete');
+  c = await at('2027-01-15T20:40:00-03:00', 'kennedy');
+  assert.equal(c.foto, '', 'Kennedy vie 15: «especial-salsa» no calza con el show de ese día en esta GLOSA');
+  c = await at('2027-01-16T20:40:00-03:00', 'kennedy');
+  assert.match(c.foto, /2027-01-16_kennedy\.png/, 'un archivo sin nombre de show vale para ese día');
+});
+
+// Consejo, ronda 3 (diseñador y abogado del diablo): «por <intérprete>» siempre en una sola línea, también con el caso largo
+// «DANA SÁNCHEZ JUNTO A KARAROCK BAND». La medida con navegador está en test/e2e/una-linea.spec.js; aquí, lo que lo asegura
+test('«por <intérprete>» en una sola línea: nowrap y achicar en GC en vivo, GC chicos (lv y pv) y la cabecera de light-v', () => {
+  const fs = require('fs'); const path = require('path');
+  const rd = (f) => fs.readFileSync(path.join(__dirname, '../../public', f), 'utf8');
+  const css = rd('tema-light.css');
+  const ult = [...css.matchAll(/([^{}]*\.gv-por[^{}]*)\{([^}]*)\}/g)].pop();
+  assert.ok(ult && /white-space: nowrap/.test(ult[2]) && /#lg \.lg-vivo/.test(ult[1]) && /#lv \.lvg-fila/.test(ult[1]), 'la última regla de .gv-por es nowrap (GC en vivo y lv)');
+  assert.match(css, /#lv \.lv-show \{[^}]*white-space: nowrap/);
+  assert.match(css, /#lv \.lvg:not\(\.lvg-con-foto\) \.lvg-txt \{ padding-right: calc\(1\.4vh \+ 13vh\)/, 'mismo eje con o sin foto');
+  const ui = rd('light-ui.js');
+  assert.match(ui, /const fila = root\.querySelector\('\.gv-fila'\)/, 'gvFit ajusta la línea del tipo');
+  assert.match(ui, /ls > 0\.12/, 'primero junta el espaciado hasta .12em');
+  assert.match(ui, /const fitFilas = \(\) =>/);
+  assert.match(ui, /const s = \$\('\.lv-show'\)/, 'fitTop achica la cabecera');
+  const pv = rd('pv.html');
+  assert.match(pv, /\.t2 \.lvg-fila \.lvg-por \{[^}]*white-space: nowrap/);
+  assert.match(pv, /function fitFilas\(\) \{[^}]*querySelectorAll\('\.lvg-fila'\)[^}]*fitLine/);
+  assert.match(pv, /\.t2 \.lvg \.lvg-txt \{ padding-right: 11em; \}/);
+  assert.match(pv, /sh\.className = 'fit'; [^;]*; fitLine\(sh\)/, 'la cabecera de pv ya va en una línea (.fit)');
+});

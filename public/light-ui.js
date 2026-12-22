@@ -199,6 +199,21 @@
     b.style.fontSize = '';
     b.style.letterSpacing = '';
     b.style.marginRight = '';
+    // «Tipo ······ por <intérprete>» siempre en una sola línea (consejo, 21 dic: nombres completos, nunca «…» ni dos líneas):
+    // si no cabe, primero se junta el espaciado de las letras (hasta .12em) y después se achica la letra de esa línea
+    const fila = root.querySelector('.gv-fila');
+    if (fila) {
+      const ks = fila.querySelectorAll('.gv-kind');
+      ks.forEach((k) => { k.style.letterSpacing = ''; k.style.fontSize = ''; });
+      const no = () => fila.scrollWidth > fila.clientWidth;
+      if (no() && ks.length) {
+        const fs0 = parseFloat(getComputedStyle(ks[0]).fontSize) || 20;
+        let ls = (parseFloat(getComputedStyle(ks[0]).letterSpacing) || 0) / fs0; // en em
+        while (no() && ls > 0.12) { ls = Math.max(0.12, ls - 0.02); ks.forEach((k) => { k.style.letterSpacing = `${ls.toFixed(2)}em`; }); }
+        let fs = fs0;
+        while (no() && fs > 8) { fs -= 0.5; ks.forEach((k) => { k.style.fontSize = `${fs}px`; }); }
+      }
+    }
     let px = parseFloat(getComputedStyle(b).fontSize) || 40;
     while (txt.scrollWidth > txt.clientWidth + 1 && px > 10) { px -= 1; b.style.fontSize = `${px}px`; }
     // nombres cortos un poco más estirados (Cote, 14 dic: «Un poco. No mucho, pero para los que lo requieran. Por ejemplo,
@@ -529,7 +544,7 @@
     if (!p.name) p.name = h0.label || '';
     if (/\/foto\/juegos[._]/.test(d.foto || '') && !p.kind && !p.by) { p.kind = 'Juegos interactivos'; p.by = 'con Gonzalo de Santa María'; }
     const recorte = /\.(png|webp)(\?|$)/i.test(d.foto || '');
-    const foto = d.foto ? `<span class="lvg-foto">${recorte ? '<img class="lvg-haz" src="/gc-vivo/haz-${esc(ven)}.png" alt="" onerror="this.remove()">' : ''}<img class="lvg-img" src="${esc(d.foto)}" alt="" onerror="this.parentNode.remove()"></span>` : '';
+    const foto = d.foto ? `<span class="lvg-foto">${recorte ? `<img class="lvg-haz" src="/gc-vivo/haz-${esc(ven)}.png" alt="" onerror="this.remove()">` : ''}<img class="lvg-img" src="${esc(d.foto)}" alt="" onerror="this.parentNode.parentNode.classList.remove('lvg-con-foto');this.parentNode.remove()"></span>` : '';
     return `<li class="lvg${on ? ' on' : ''}${foto ? ' lvg-con-foto' : ''}"><em class="lvg-dia">${esc(fecha)}</em><span class="lvg-txt">${window.gcVivo.fila(p, 'lvg-fila')}<b>${esc(fijo ? p.name : cap(p.name))}</b>${p.by ? `<i>${esc(p.by)}</i>` : ''}</span>${foto}</li>`;
   };
   views['light-v'] = async (local) => {
@@ -593,10 +608,27 @@
       return out;
     };
     // Si el texto completo no cabe en el recuadro, se achica todo el recuadro (nunca se corta)
+    // «Tipo ······ por <intérprete>» de cada GC chico en una sola línea (consejo, 21 dic): si no cabe, se achica la letra de esa línea
+    const fitFilas = () => {
+      for (const f of document.querySelectorAll('#lv .lvg-fila')) {
+        f.style.fontSize = '';
+        const ks = f.querySelectorAll('small');
+        ks.forEach((k) => { k.style.fontSize = ''; });
+        ks.forEach((k) => { k.style.letterSpacing = ''; });
+        const no = () => f.scrollWidth > f.clientWidth;
+        if (!ks.length || !no()) continue;
+        // primero se junta el espaciado de las letras (hasta .08em) y después se achica la letra
+        let px = parseFloat(getComputedStyle(ks[0]).fontSize) || 14;
+        let ls = (parseFloat(getComputedStyle(ks[0]).letterSpacing) || 0) / px;
+        while (no() && ls > 0.08) { ls = Math.max(0.08, ls - 0.02); ks.forEach((k) => { k.style.letterSpacing = `${ls.toFixed(2)}em`; }); }
+        while (no() && px > 6) { px -= 0.5; ks.forEach((k) => { k.style.fontSize = `${px}px`; }); }
+      }
+    };
     const fit = () => {
       const slide = $('.lv-slide');
       if (!slide) return;
       slide.style.zoom = 1;
+      fitFilas();
       for (let z = 0.95; z > 0.5 && slide.scrollHeight > slide.clientHeight + 1; z -= 0.05) slide.style.zoom = z.toFixed(2);
     };
     // El nombre del local (ej. «Mercado Kennedy») va entero en una línea: si no cabe, se achica la letra
@@ -606,6 +638,12 @@
       b.style.fontSize = ''; b.style.whiteSpace = 'nowrap';
       let px = parseFloat(getComputedStyle(b).fontSize) || 40;
       while (b.scrollWidth > b.clientWidth + 1 && px > 12) { px -= 1; b.style.fontSize = `${px}px`; }
+      // el show de hoy («⭐ Tributo a … por …») también en una sola línea (consejo, 21 dic): si no cabe, se achica la letra
+      const s = $('.lv-show');
+      if (!s || s.hidden) return;
+      s.style.fontSize = '';
+      let sx = parseFloat(getComputedStyle(s).fontSize) || 30;
+      while (s.scrollWidth > s.clientWidth + 1 && sx > 8) { sx -= 0.5; s.style.fontSize = `${sx}px`; }
     };
     fitTop();
     window.addEventListener('resize', fitTop);
@@ -637,6 +675,7 @@
       const show = $('.lv-show');
       show.hidden = !(cart && cart.show);
       if (cart && cart.show) show.innerHTML = `${se('⭐')} ${showHtml(cart.show)}`;
+      fitTop();
     };
     const loadCart = async () => { const c = await api('GET', `/api/light/cartelera?local=${v}`).catch(() => null); if (c) cart = c; };
     const loadKar = async () => { const k = await api('GET', `/api/karaoke?local=${v}`).catch(() => null); if (k) kar = k; };

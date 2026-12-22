@@ -423,3 +423,21 @@ html.t2 #lg .lg-vivo .gv-fila .gv-kind:first-child, html.t2 #lv .lvg-fila .gv-ki
 html.t2 #lg .lg-vivo .gv-fila .gv-por, html.t2 #lv .lvg-fila .gv-por { min-width: 0; text-align: right; white-space: normal; }
 /* con foto, la línea no llega al corte en diagonal del panel de la foto */
 html.t2 #lg .lg-vivo .gv-con-foto .gv-fila { padding-right: 7vh; }
+/* «Tipo ······ por <intérprete>» siempre en una sola línea (consejo, 21 dic; regla de nombres completos: nunca «…» ni dos
+   líneas). Si no cabe, gvFit (GC en vivo) junta primero el espaciado de las letras y después achica la letra; en los GC chicos
+   de la vertical (fitFilas) se achica la letra. Reemplaza el white-space: normal de arriba */
+html.t2 #lg .lg-vivo .gv-fila .gv-por, html.t2 #lv .lvg-fila .gv-por { flex: none; white-space: nowrap; }
+/* La semana y el mes: el mismo eje de centrado y el mismo borde derecho en todas las filas, con o sin foto (sin foto, el
+   texto deja libre el ancho del panel de la foto) */
+html.t2 #lv .lvg:not(.lvg-con-foto) .lvg-txt { padding-right: calc(1.4vh + 13vh); }
+/* El show de hoy arriba («⭐ Tributo a … por …») en una sola línea: si no cabe, fitTop achica la letra */
+html.t2 #lv .lv-show { min-width: 0; max-width: 100%; white-space: nowrap; }
+/* Con la línea del tipo sin cortar, la lista no se ensancha por el texto largo (lo achica fitFilas); y entre el tipo y el
+   «por …» queda siempre un espacio que se ve */
+html.t2 #lv .lv-slide > .lvg-list, html.t2 #lv .lvg, html.t2 #lv .lvg-fila { min-width: 0; max-width: 100%; }
+html.t2 #lv .lvg-list { overflow: hidden; }
+html.t2 #lg .lg-vivo .gv-fila { gap: 5vh; }
+html.t2 #lv .lvg-fila { gap: 3vh; }
+html.t2 #lv .lv-card, html.t2 #lv .lv-slide { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+html.t2 #lg .lg-vivo .gv-main, html.t2 #lg .lg-vivo .gv-fila { min-width: 0; } /* la franja no se ensancha por el texto largo: lo junta y lo achica gvFit */
+html.t2 #lg .lg-vivo .gv-con-foto .gv-fila { padding-right: 9vh; } /* el «por …» largo no llega a tocar el corte en diagonal de la foto */

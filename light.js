@@ -172,7 +172,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     // al texto pegado de noviembre: `fijo` le dice a agenda.js que use esto)
     if (!data) return fijas ? { blocks: fijas, show: '', showSolo: '', showFoto: '', fijo: true } : null;
     const show = showOf(data, today, venue);
-    return { blocks: hoursOf(data, today.dow, null, venue), show, showSolo: soloShow(show), showFoto: fotoDe(venue, today).foto, fijo: !!fijas }; // la misma foto del GC (Cote, 14 dic: «tal cual sale en el GC. Sin círculo»)
+    return { blocks: hoursOf(data, today.dow, null, venue), show, showSolo: soloShow(show), showFoto: fotoDe(venue, today, show).foto, fijo: !!fijas }; // la misma foto del GC (Cote, 14 dic: «tal cual sale en el GC. Sin círculo»)
   };
   // GC en vivo (aprobado por Cote, 14 dic): la foto de cada show sale de los flyers de Rodrigo (la recorta Code 2) y el GC la
   // elige por la fecha de la noche y el local. Archivos en public/gc-vivo/foto/ (la foto del GC, con el haz de luz ya
@@ -189,10 +189,25 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
         .map((f) => ({ f, v: Math.floor(fs.statSync(path.join(GCV_DIR, d, f)).mtimeMs / 1000) }));
     } catch (e) { return []; }
   };
-  const fotoDe = (venue, n) => {
+  // Si el archivo trae el nombre del show (AAAA-MM-DD_<local>_<show>.png) y no calza con el show de ese día, no va la foto
+  // (consejo, 21 dic: una foto de un show que cambió no debe salir con el show nuevo). Se compara sin tildes ni mayúsculas,
+  // sin «tributo a / doble de / banda / especial» ni palabras chicas, y tolerante: las palabras del archivo tienen que estar en
+  // el show del día (o al revés), y una palabra calza si es igual o si una empieza con la otra (4 letras o más).
+  const GCV_CHICAS = new Set(['tributo', 'a', 'doble', 'de', 'del', 'banda', 'especial', 'el', 'la', 'los', 'las', 'the', 'y', 'e', 'en', 'and']);
+  const gcvPal = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter((w) => w && !GCV_CHICAS.has(w));
+  const gcvIgual = (a, b) => a === b || (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a)));
+  const gcvCalza = (archivo, show) => {
+    const f = gcvPal(archivo);
+    if (!f.length) return true; // el archivo no trae nombre de show
+    const s = gcvPal(show); // con el intérprete
+    const sNom = gcvPal(String(show || '').replace(/\([^()]*\)|"[^"]*"/g, ' ')); // sin el intérprete
+    const en = (w, L) => L.some((x) => gcvIgual(w, x));
+    return (s.length > 0 && f.every((w) => en(w, s))) || (sNom.length > 0 && sNom.every((w) => en(w, f)));
+  };
+  const fotoDe = (venue, n, show) => {
     if (Date.now() - gcv.at > 60e3) gcv = { at: Date.now(), foto: gcvLs('foto'), circ: gcvLs('circ') };
     const fecha = `${n.y}-${String(n.m).padStart(2, '0')}-${String(n.d).padStart(2, '0')}`;
-    const ok = (x) => (GCV_ALIAS[venue] || []).some((a) => x.f.startsWith(`${fecha}_${a}.`) || x.f.startsWith(`${fecha}_${a}_`));
+    const ok = (x) => (GCV_ALIAS[venue] || []).some((a) => x.f.startsWith(`${fecha}_${a}.`) || (x.f.startsWith(`${fecha}_${a}_`) && gcvCalza(x.f.slice(`${fecha}_${a}_`.length).replace(/\.[a-z]+$/i, ''), show)));
     const url = (d, x) => (x ? `/gc-vivo/${d}/${encodeURIComponent(x.f)}?v=${x.v}` : '');
     const foto = url('foto', gcv.foto.find(ok));
     return { foto, circ: url('circ', gcv.circ.find(ok)) || foto };
@@ -201,7 +216,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
   // que aparecer el Gonzalo») y la de karaoke el micrófono («el GC del karaoke tiene que tener el microfonito también»).
   // Archivos foto/juegos.png y foto/karaoke.png (o juegos_<local>.png, karaoke_<local>.png para uno solo); los recorta Code 2
   const fotoNoche = (venue, show, n) => {
-    const f = fotoDe(venue, n);
+    const f = fotoDe(venue, n, show);
     if (f.foto || soloShow(show)) return f;
     const tipo = /JUEGOS/.test(up(show)) ? 'juegos' : /KARAOKE/.test(up(show)) ? 'karaoke' : '';
     if (!tipo) return f;

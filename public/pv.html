@@ -233,7 +233,8 @@
   .t2 .lvg-txt small { font-family: "JetBrains Mono", Menlo, Consolas, "Courier New", monospace; font-size: 1.1em; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: #f4bf5a; }
   .t2 .lvg-txt b { display: block; margin: .08em 0; font-family: "Big Shoulders Display", "Arial Narrow", "HelveticaNeue-CondensedBold", "Roboto Condensed", sans-serif-condensed, Impact, sans-serif; font-size: 2.8em; font-weight: 900; line-height: 1; text-transform: uppercase; color: #f3eee6; }
   .t2 .lvg-fila { -webkit-align-self: stretch; align-self: stretch; display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: baseline; align-items: baseline; min-width: 0; }
-  .t2 .lvg-fila .lvg-por { min-width: 0; margin-left: 1em; text-align: right; }
+  .t2 .lvg-fila .lvg-por { -webkit-flex: none; flex: none; margin-left: 2.5em; text-align: right; white-space: nowrap; } /* «por <intérprete>» en una sola línea (consejo, 21 dic): fitFilas achica la letra si no cabe */
+  .t2 .lvg .lvg-txt { padding-right: 11em; } .t2 .lvg.lvg-con-foto .lvg-txt { padding-right: 1em; } /* mismo eje y mismo borde derecho con o sin foto (sin foto deja libre el ancho de .lvg-foto) */
   .t2 .lvg-fila small:first-child { -webkit-flex: none; flex: none; white-space: nowrap; }
   .t2 .lvg-txt i { font-family: "JetBrains Mono", Menlo, Consolas, "Courier New", monospace; font-size: 1em; font-weight: 700; font-style: normal; letter-spacing: .2em; text-transform: uppercase; color: #f4bf5a; }
   .t2 .lvg-foto { position: relative; -webkit-flex: none; flex: none; width: 10em; overflow: hidden; -webkit-clip-path: polygon(2em 0, 100% 0, 100% 100%, 0 100%); clip-path: polygon(2em 0, 100% 0, 100% 100%, 0 100%); background: #2a2636; }
@@ -510,6 +511,18 @@
     // Se achica mientras el contenido no quepa en el alto o en el ancho del recuadro (nunca queda cortado)
     for (var i = 0; i < 60 && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) && f > 0.2; i++) { f -= 0.03; el.style.fontSize = (base * f).toFixed(2) + 'px'; }
   }
+  // «Tipo ······ por <intérprete>» de los GC chicos en una sola línea (consejo, 21 dic): si no cabe, se achica la letra de esa línea
+  function fitFilas() {
+    var fs = view.querySelectorAll('.lvg-fila');
+    for (var i = 0; i < fs.length; i++) {
+      var f = fs[i]; var ks = f.getElementsByTagName('small'); var j;
+      for (j = 0; j < ks.length; j++) ks[j].style.letterSpacing = '';
+      f.style.fontSize = f.getAttribute('data-fs') || '';
+      // primero se junta el espaciado de las letras (hasta .08em) y después se achica la letra (fitLine)
+      for (var ls = 0.22; f.scrollWidth > f.clientWidth && ls >= 0.08; ls -= 0.02) for (j = 0; j < ks.length; j++) ks[j].style.letterSpacing = ls.toFixed(2) + 'em';
+      fitLine(f);
+    }
+  }
   function fitAll() {
     var els = view.querySelectorAll('.fit');
     for (var i = 0; i < els.length; i++) fitLine(els[i]);
@@ -692,7 +705,7 @@
     var foto = d.foto || '';
     if (/\/foto\/juegos[._]/.test(foto) && !kind && !por) { kind = 'Juegos interactivos'; by = 'con Gonzalo de Santa María'; }
     var recorte = /\.(png|webp)(\?|$)/i.test(foto);
-    var f = foto ? '<span class="lvg-foto">' + (recorte ? '<img class="lvg-haz" src="/gc-vivo/haz-' + h(VENUE) + '.png" alt="" onerror="this.parentNode.removeChild(this)">' : '') + '<img class="lvg-img" src="' + h(foto) + '" alt="" onerror="this.parentNode.parentNode.removeChild(this.parentNode)"></span>' : '';
+    var f = foto ? '<span class="lvg-foto">' + (recorte ? '<img class="lvg-haz" src="/gc-vivo/haz-' + h(VENUE) + '.png" alt="" onerror="this.parentNode.removeChild(this)">' : '') + '<img class="lvg-img" src="' + h(foto) + '" alt="" onerror="var l=this.parentNode.parentNode;l.className=l.className.replace(\' lvg-con-foto\',\'\');l.removeChild(this.parentNode)"></span>' : '';
     return '<li class="lvg' + (on ? ' on' : '') + (f ? ' lvg-con-foto' : '') + '"><em class="lvg-dia">' + h(fecha) + '</em><span class="lvg-txt">' + (kind || por ? '<span class="lvg-fila"><small>' + h(cap(kind)) + '</small>' + (por ? '<small class="lvg-por">' + h(por) + '</small>' : '') + '</span>' : '') + '<b>' + h(fijo ? t : cap(t)) + '</b>' + (by ? '<i>' + h(by) + '</i>' : '') + '</span>' + f + '</li>';
   }
   // Información del local (como el fondo vertical de la sala light): lo de esta noche, un recuadro que va cambiando y el QR
@@ -799,7 +812,7 @@
         };
         if (fly.complete) tall(); else fly.onload = tall;
         fly.onerror = function () { var bad = fly.getAttribute('src'); var keep = []; for (var f = 0; f < flyers.length; f++) if (flyers[f].url !== bad) keep.push(flyers[f]); flyers = keep; idx++; paint(); }; // un flyer que no carga se salta
-      } else fitBox(slide);
+      } else { fitFilas(); fitBox(slide); fitFilas(); }
       center();
       var dots = '';
       if (all.length > 1) for (var i = 0; i < all.length; i++) dots += '<i class="' + (i === at ? 'on' : '') + '"></i>';
