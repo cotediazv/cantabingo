@@ -14,7 +14,12 @@ const express = require('express');
 
 const PAUSA = Number(process.env.GPS_PAUSA_MS) || 6000; // entre una etapa y la siguiente (más corta solo en las pruebas)
 const PUBLICO = Number(process.env.GPS_PUBLICO) || 30; // personas virtuales en el público
+// nombres distintos, sin número y con apellido (consejo, 22 dic: «Isidora Rojas», no «Isidora 2»)
+const APELLIDOS = ['ROJAS', 'MUÑOZ', 'SOTO', 'CONTRERAS', 'SILVA', 'MARTÍNEZ', 'SEPÚLVEDA', 'MORALES', 'FUENTES', 'VALENZUELA', 'ARAYA', 'TAPIA', 'REYES', 'CASTILLO', 'PIZARRO', 'VERGARA'];
 const NOMBRES = ['MATÍAS', 'VALENTINA', 'JAVIERA', 'TOMÁS', 'CATALINA', 'BENJAMÍN', 'ANTONIA', 'VICENTE', 'ISIDORA', 'JOAQUÍN', 'SOFÍA', 'AGUSTÍN', 'MARTINA', 'DIEGO', 'JOSEFA', 'FELIPE'];
+
+// el i-ésimo nombre: cada par nombre y apellido sale una sola vez (16 x 16 = 256 personas distintas)
+const nombreBot = (i) => `${NOMBRES[i % NOMBRES.length]} ${APELLIDOS[(i + Math.floor(i / NOMBRES.length) * 5) % APELLIDOS.length]}`;
 
 module.exports = function gpPrueba({ app, isAdmin, fail, port, venue = 'kennedy' }) {
   const secreto = crypto.randomBytes(16).toString('hex'); // las llamadas internas (el «panel» automático)
@@ -36,7 +41,7 @@ module.exports = function gpPrueba({ app, isAdmin, fail, port, venue = 'kennedy'
   const push = (p) => { if (!live.size) return; const m = `event: carrera\ndata: ${JSON.stringify(p)}\n\n`; for (const res of live) res.write(m); };
   const carrera = require('./gps/carrera.js')({ unaCarrera: true, // /gps es UNA carrera (consejo, 22 dic)
     dir: '', app: r, db, save: () => {}, requireAdmin, fail, setStage: (st) => { db.stage = st; }, festejo: () => {}, momento: () => {},
-    sidOf: () => sid, placeOf: () => '', onlineOf: () => [...online], findPlayer: (s, t) => (s === sid && (db.sessions[sid] || {}).players[t]) || null,
+    sidOf: () => sid, placeOf: () => '', onlineOf: () => [...online], findPlayer: (s, t) => (s === sid && ((db.sessions[sid] || {}).players || {})[t]) || null, // (sin sala, p. ej. tras un reinicio: null, no un error 500)
     playersOf: () => (db.sessions[sid] || {}).players || {}, venue: () => venue, push, notify: aviso,
   });
   require('./gps/simulador.js')({ app: r, db, save: () => {}, requireAdmin, fail, port, base, placesFor: () => [], fakeConnect: (_s, t) => online.add(t), wheel: null, carrera });
@@ -73,7 +78,7 @@ module.exports = function gpPrueba({ app, isAdmin, fail, port, venue = 'kennedy'
     const players = { [human]: { name: 'COTE', surname: '', place: '' } };
     const bots = [];
     for (let i = 0; i < 4 + PUBLICO; i++) {
-      const t = crypto.randomBytes(12).toString('hex'); const name = `${NOMBRES[i % NOMBRES.length]}${i >= NOMBRES.length ? ` ${Math.floor(i / NOMBRES.length) + 1}` : ''}`;
+      const t = crypto.randomBytes(12).toString('hex'); const name = nombreBot(i);
       players[t] = { name, surname: '', place: '' };
       bots.push({ token: t, name, skill: 0.45 + Math.random() * 0.47, speed: 0.6 + Math.random(), active: 0.85 + Math.random() * 0.14 });
     }
@@ -146,3 +151,4 @@ module.exports = function gpPrueba({ app, isAdmin, fail, port, venue = 'kennedy'
   app.use('/gps', r); // después de la página: /gps abre sin clave (el ingreso lo pide la propia página)
   return { estado, db };
 };
+module.exports.nombreBot = nombreBot; // (para las pruebas)

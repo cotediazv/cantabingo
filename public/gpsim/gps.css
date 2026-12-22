@@ -18,3 +18,70 @@ html.gps-on #app { padding-top: 92px; }
 #crg .cr-riders { margin-left: var(--cr-cx, 0px); margin-right: var(--cr-cx, 0px); }
 /* /gps: el logo chico «KRB» de la esquina quedaba sobre el borde de la pista (Code 0, 22 dic): fuera del tablero y del GC */
 body.gps-pant .krb-mark { display: none; }
+/* /gps ronda 4 (consejo, 22 dic): el bloque es torre · transmisión · QR (carrera-ui.js, gpsComp). La torre va fuera de la
+   imagen, a la izquierda (no tapa asfalto ni autos); el aviso es una franja de UNA línea con letra grande y pareja, centrada
+   en el alto del título (gpsFit ajusta la letra); el semáforo va centrado dentro de la transmisión y no oscurece el QR */
+#cr.gps-comp > .cr-tv { overflow: visible; }
+#cr.gps-comp > .cr-tv > .cr-3d { border-radius: 1.2vh; }
+#cr.gps-comp > .cr-tv .cr-tvt { left: auto; right: calc(100% + var(--gps-gap, 2vh)); top: 0; }
+#cr.gp3dtv.gps-comp .gpt-st { display: block; white-space: nowrap; overflow: hidden; height: var(--gps-sth); line-height: var(--gps-sth); top: calc(var(--gps-y) + (var(--gps-hh) - var(--gps-sth)) / 2); padding: 0 1.4em; border-radius: .6vh; letter-spacing: .02em; }
+#cr.gp3dtv.gps-comp .gpt-st * { display: inline !important; white-space: nowrap; line-height: inherit; }
+#cr.gp3dtv.gps-comp .gpt-st > b:first-child { margin-right: .35em; }
+#cr.gps-comp .cr-count { position: fixed; left: var(--gps-tx); top: var(--gps-ty); width: var(--gps-tw); height: var(--gps-th); right: auto; bottom: auto; z-index: 5; font-size: calc(var(--gps-th) * .42); border-radius: 1.2vh; }
+#cr.gps-comp .cr-count.on { background: rgba(8, 6, 16, .38); }
+#cr.gps-comp .cr-count .gp-luces { gap: calc(var(--gps-th) * .035); padding: calc(var(--gps-th) * .035) calc(var(--gps-th) * .05); border-radius: calc(var(--gps-th) * .03); }
+#cr.gps-comp .cr-count .gp-luces i { width: calc(var(--gps-th) * .13); height: calc(var(--gps-th) * .13); }
+/* la torre en la práctica y la clasificación: el tiempo y, más chica, la diferencia con el primero */
+#cr .cr-tvt li q { flex: none; quotes: none; font-family: var(--t-mono, monospace); font-weight: 700; font-size: 2.5em; color: #b9b4c8; font-variant-numeric: tabular-nums; }
+#cr .cr-tvt li q::before, #cr .cr-tvt li q::after { content: none; }
+#cr.gps-comp .cr-tvt { width: 74em; }
+#cr.gps-comp .cr-tvt li b { overflow: hidden; }
+/* GC (consejo, 22 dic): el borde de color de la tarjeta (rojo del último, amarillo del más rápido) se confundía con el color
+   de otro equipo: se quita; el lugar y la diferencia ya van escritos en la tarjeta */
+.cr-rc.gp.fast, .cr-rc.gp.last, .cr-rc.gp.won, .cr-rc.gp.turbo, #crg .cr-rc.gp.fast, #crg .cr-rc.gp.last, #crg .cr-rc.gp.won, #crg .cr-rc.gp.turbo { box-shadow: none !important; }
+/* la fila de arriba del GC llega al mismo borde derecho que las tarjetas */
+#crg .cr-in > .crg-top .crg-say { flex: 1 1 auto; min-width: 0; }
+#crg .cr-in > .crg-top .crg-pot { margin-left: auto; margin-right: 0; }
+/* la pole, entre el título y las tarjetas, sin taparlos */
+#crg .cr-in > .gp-pole { position: absolute; top: 47%; transform: translate(-50%, -50%) scale(.6); }
+#crg .cr-in > .gp-pole { animation-name: gpPoleGc; }
+@keyframes gpPoleGc { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.4); } 8% { opacity: 1; transform: translate(-50%, -50%) scale(.64); } 12% { transform: translate(-50%, -50%) scale(.6); } 88% { opacity: 1; transform: translate(-50%, -50%) scale(.6); } 100% { opacity: 0; visibility: hidden; transform: translate(-50%, -50%) scale(.6); } }
+/* el podio final del tablero (consejo, 22 dic): «Podio» sin repetir Grand Prix, escalones de alto bien distinto (1.º, 2.º, 3.º),
+   el nombre y la diferencia sobre el escalón, y la lista de abajo solo con los que no subieron al podio */
+#cr .gpr.gps-pod .gpr-pod { display: flex; align-items: flex-end; justify-content: center; gap: 1.2vw; margin-top: 1vh; }
+#cr .gpr.gps-pod .gpr-st { display: flex; flex-direction: column; align-items: center; width: 17vw; }
+#cr .gpr.gps-pod .gpr-st .gp-pcar { order: 0; }
+#cr .gpr.gps-pod .gpr-st b { order: 1; margin-top: .4vh; font-size: 2.8vh; }
+#cr .gpr.gps-pod .gpr-st span { order: 2; font-size: 2.1vh; }
+#cr .gpr.gps-pod .gpr-st .gpr-dif { order: 3; margin: .4vh 0 .8vh; font-style: normal; font-family: var(--t-mono, monospace); font-weight: 700; font-size: 2.2vh; color: #f4bf5a; }
+#cr .gpr.gps-pod .gpr-st i { order: 4; align-self: stretch; display: flex; align-items: flex-start; justify-content: center; padding-top: 1vh; box-sizing: border-box; border-radius: 1vh 1vh 0 0; background: var(--c); color: #fff; font-style: normal; font-weight: 900; font-size: 5vh; line-height: 1; text-shadow: 0 .3vh .6vh rgba(0, 0, 0, .45); }
+#cr .gpr.gps-pod .gpr-st.p1 i { height: 15vh; } #cr .gpr.gps-pod .gpr-st.p2 i { height: 10vh; } #cr .gpr.gps-pod .gpr-st.p3 i { height: 6vh; }
+#cr .gpr.gps-pod ol { margin: 1.6vh auto 0; }
+/* el QR del podio, con el mismo marco y el mismo texto que en las otras etapas */
+#cr .cr-qr.gps-qrt, #cr.ph-result .cr-ft .cr-qr.gps-qrt, #cr.ph-done .cr-ft .cr-qr.gps-qrt { padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; width: 15.5vh; text-align: center; }
+#cr .cr-qr.gps-qrt .qr, #cr.ph-result .cr-ft .cr-qr.gps-qrt .qr, #cr.ph-done .cr-ft .cr-qr.gps-qrt .qr { display: block; width: 15.5vh; height: auto; box-sizing: border-box; padding: .6vh; background: #fff; border-radius: .8vh; }
+#cr .cr-qr.gps-qrt p { margin: 1vh 0 0; font-size: 1.8vh; font-weight: 700; line-height: 1.25; color: #fff; }
+#crg .cr-qr.gps-qrt p { margin: .3vh 0 0; font-size: 1.05vh; font-weight: 800; line-height: 1.15; color: #0c0b12; text-align: center; }
+#crg .cr-qr.gps-qrt { height: auto; }
+/* el podio del GC (consejo, 22 dic): el QR (con su texto) y el título sobre el confeti y sin oscurecer; el 2.º y el 3.º sin
+   oscurecer; el rectángulo del ganador del alto justo (sin el bloque vacío) y el «1.º» grande */
+#crg.gpf-on .cr-in { z-index: 7; }
+#crg.gpf-on .crg-low { z-index: 5; }
+#crg .gpf-hl { box-shadow: 0 0 3vh var(--c); height: calc(25vh + 14vh + var(--h, 3) * var(--gpf-u)); }
+#crg { --gpf-u: 4.4vh; }
+#crg .gpf-bar i { font-size: 3.6vh; line-height: 4.4vh; font-weight: 900; }
+#crg .gpf-c.win .gpf-bar i { font-size: 6vh; line-height: 1.1; color: #fff; text-shadow: 0 .3vh .6vh rgba(0, 0, 0, .45); }
+#crg .gpf-gc b { font-size: 3vh; } #crg .gpf-gc small { font-size: 2vh; }
+/* el semáforo del GC (consejo, 22 dic): dentro del centro de la pista, entre la fila de arriba y las tarjetas, sin tocar el
+   asfalto ni el aviso */
+#crg.gpm .cr-count.luces { top: 33vh; height: 16vh; }
+#crg.gpm .cr-count.gp-cd { top: 32vh; height: 18vh; }
+#crg.gpm .cr-count { top: 30vh; height: 24vh; font-size: 20vh; }
+/* el aviso de KRB Kids en el tablero de /gps (consejo, 22 dic): dentro del pasto, bajo la torre, sin tapar la recta */
+body.gps-comp-on #kids-ad { left: var(--gps-kx); top: var(--gps-ky); bottom: auto; --ka-s: .62; }
+/* el título del podio alineado con su línea, y todo dentro de la pantalla (los autos un poco más chicos) */
+body.gps-podon #cr .cr-hd { padding-left: 0; }
+#cr .gpr.gps-pod .gpr-st .gp-pcar { height: 16vh; } #cr .gpr.gps-pod .gpr-st.p1 .gp-pcar { height: 20vh; }
+#cr .gpr.gps-pod .gpr-st.p1 i { height: 12vh; } #cr .gpr.gps-pod .gpr-st.p2 i { height: 8vh; } #cr .gpr.gps-pod .gpr-st.p3 i { height: 6vh; } #cr .gpr.gps-pod .gpr-st i { font-size: 3.6vh; line-height: 1; }
+#crg .cr-qr.gps-qrt { width: 8.6vh; box-sizing: border-box; }
+.pvote-head .gps-hcar { height: 1.6em; width: auto; vertical-align: middle; margin-right: .15em; }

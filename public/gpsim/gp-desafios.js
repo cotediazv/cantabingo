@@ -10,7 +10,7 @@
   var rndOf = function (seed) { var a = (seed >>> 0) || 1; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   var SPR = { '#e5413a': 'rojo', '#3fb8ea': 'celeste', '#2fb35a': 'verde', '#f2c12e': 'amarillo', '#9b5de5': 'morado' };
   var hojas = {};
-  var hoja = function (color) { var n = SPR[String(color || '').toLowerCase()] || 'rojo'; if (!hojas[n]) { var im = new Image(); im.src = '/img/gp-auto-' + n + '-hoja.png'; hojas[n] = im; } return hojas[n]; };
+  var hoja = function (color) { var n = SPR[String(color || '').toLowerCase()] || 'rojo'; if (!hojas[n]) { var im = new Image(); im.src = '/gpsim/img/gp-auto-' + n + '-hoja.png'; hojas[n] = im; } return hojas[n]; };
   // la hoja: 8 × 4 cuadros de 320 px; el cuadro i mira a i·360/32 grados (0 = a la derecha, en el sentido del reloj)
   var autoHoja = function (x, color, px, py, ang, L) {
     var im = hoja(color); var a = ((ang % TAU) + TAU) % TAU; var i = Math.round(a / (TAU / 32)) % 32;

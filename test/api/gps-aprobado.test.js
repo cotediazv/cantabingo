@@ -39,10 +39,10 @@ test('/gps: Grand Prix ronda 6: manos de verdad (modelo con licencia MIT) con el
   const g3 = lee('public/gpsim/gp3d.js'); const a = lee('public/gpsim/gp-auto3d.js');
   assert.match(a, /manoD: '\/gpsim\/img\/mano-der\.glb', manoI: '\/gpsim\/img\/mano-izq\.glb'/, 'los dos modelos de mano');
   assert.ok(fs.existsSync(path.join(__dirname, '..', '..', 'public/gpsim/img/mano-der.glb')) && fs.existsSync(path.join(__dirname, '..', '..', 'public/gpsim/img/mano-izq.glb')), 'los archivos de las manos');
-  assert.match(g3, /function manoGLB\(HM, sd, hg, gM, gl, gV\)/, 'la mano del modelo en el aro');
+  assert.match(g3, /function manoGLB\(HM, sd, hg, gM, gl, gV, gC\)/, 'la mano del modelo en el aro');
   assert.match(g3, /rotation\.x -= MANO\.curl\[i\];/, 'los dedos se cierran');
-  assert.match(g3, /if \(HM\) manoGLB\(HM, sd, hg, gH, gl, gV\);/, 'con el guante del color del equipo');
-  assert.match(g3, /car\.hands\.gH\.color\.set\(cV\);[^\n]*car\.hands\.gV\.color\.set\(cV\);/, 'el guante cambia con el equipo');
+  assert.match(g3, /if \(HM\) manoGLB\(HM, sd, hg, gH, gl, gV, gC\);/, 'con el guante del color del equipo');
+  assert.match(g3, /var cG = new T\.Color\(cV\)\.multiplyScalar\(GUANTE\.tono\); car\.hands\.gV\.color\.copy\(cG\);/, 'el guante cambia con el equipo (más oscuro, de cuero; claude/gp-glb ba47a1a)');
   assert.match(g3, /function sombraMano\(sm\)/, 'los nudillos marcados: las sombras suaves del guante');
   assert.match(g3, /gV\.vertexColors = true;/, 'las sombras en el color de cada punto');
   assert.match(lee('docs/gran-premio.md'), /WebXR Input Profiles[\s\S]{0,200}licencia MIT/, 'la licencia anotada');
