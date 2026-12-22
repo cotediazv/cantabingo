@@ -181,3 +181,35 @@ test('/gps ronda 6: tras la meta el celular rueda como la tele; la vuelta de atr
   assert.match(u, /const listo = S\.tok && \(!window\.__gps \|\| \(S\.bat \|\| 0\) >= 100\);/);
   assert.match(u, /const bt0 = on \? '⚡ TURBO' : listo \? 'TURBO LISTO' : `\$\{S\.bat \|\| 0\} %`;/);
 });
+
+test('/gps ronda 6: vista a bordo v5 (Cote, 22 dic): la cámara dentro del GLB liviano, en el celular y en la tele, sin la cabina hecha a mano', () => {
+  const pv = lee('public/gpsim/gp-pov.js');
+  // la cámara aprobada (pov-v5.png), en unidades del GLB, y la luz
+  assert.match(pv, /var CAM = \{ p: \[0, -0\.02, 0\], mira: 30, fov: 104, near: 0\.02, corte: -0\.015, cortaZ: -0\.36, expo: 0\.8, llave: 3, env: 1 \};/);
+  assert.match(pv, /var DIR = '\/img\/gp\/pov\/';/);
+  // una cámara por color (cada GLB tiene su base y su cámara; Code 0, 22 dic)
+  assert.match(pv, /rojo: \{ base: 0\.405, p: \[0, -0\.02, 0\], corte: -0\.015 \}/);
+  assert.match(pv, /celeste: \{ base: 0\.4547, p: \[0, 0\.01, 0\], corte: 0 \}/);
+  assert.match(pv, /verde: \{ base: 0\.4166, p: \[0, -0\.035, 0\.05\], corte: -0\.025 \}/);
+  assert.match(pv, /amarillo: \{ base: 0\.4529, p: \[0, -0\.03, -0\.02\], corte: -0\.02 \}/);
+  assert.match(pv, /morado: \{ base: 0\.433, p: \[0, -0\.036, -0\.044\], corte: -0\.04 \}/);
+  assert.match(g3, /var pc = POV\.cams && me\.col \? POV\.cams\[povNombre\(me\.col\)\] : null; vPov\.fromArray\(pc \? pc\.p : POV\.p\); ca\.localToWorld\(vPov\);/, 'la cámara de ese color (sin comentario que se trague el código)');
+  assert.match(pv, /L\.setMeshoptDecoder\(dec\)/);
+  assert.match(pv, /applyMatrix4\(M\)/, 'la cabeza se mide con matrixWorld (el GLB va cuantizado)');
+  // los GLB livianos: aparte de los del juego en vivo, y nunca el de 12 MB
+  const dir = path.join(ROOT, 'public/img/gp/pov');
+  const glb = fs.readdirSync(dir).filter((f) => f.endsWith('.glb'));
+  assert.ok(glb.length === 10, glb.join(', '));
+  glb.forEach((f) => { assert.match(f, /^auto-(rojo|celeste|verde|amarillo|morado)-(propio|rival)\.glb$/); assert.ok(fs.statSync(path.join(dir, f)).size < 3e6, `${f} liviano`); });
+  assert.ok(fs.existsSync(path.join(ROOT, 'public/vendor/meshopt_decoder.js')));
+  // el celular: sin decodificador o sin el GLB, la vista 2D; la tele lo carga antes de crear su vista 3D
+  assert.match(ui, /window\.GPPov\.cargar\(window\.THREE, \(ok\) => \{ if \(ok\) g5\(\); else gp3dSt = -1; \}\)/);
+  assert.match(ui, /const gpv = \(\) => \{ const pv = \(\) => window\.GPPov\.cargar\(window\.THREE, \(\) => g3\(\)\);/);
+  // gp3d.js: ACES, sRGB, sombras y el entorno; la cámara dentro del GLB en el celular y en la toma a bordo de la tele
+  assert.match(g3, /R\.toneMapping = T\.ACESFilmicToneMapping; R\.toneMappingExposure = POV0\.expo \|\| 1; R\.outputEncoding = T\.sRGBEncoding;/);
+  assert.match(g3, /scene\.environment = AUTO\.entorno\(T, R\);/);
+  assert.match(g3, /if \(POV && povCam\(\)\) \{ if \(me\.hands\) me\.hands\.cab\.visible = false;/, 'el celular');
+  assert.match(g3, /if \(POV && POV\.glb && povCam\(\)\) \{ if \(me\.hands\) me\.hands\.cab\.visible = false; cam\.aspect = CW \/ CH;/, 'la tele');
+  assert.match(g3, /if \(!\(POV && POV\.glb\)\) espejos\(S\);/, 'sin los espejos de la cabina');
+  assert.match(g3, /if \(me\.hands && !\(POV && POV\.glb\)\) \{ me\.hands\.vol\.rotation\.z/, 'sin los brazos de la tele');
+});

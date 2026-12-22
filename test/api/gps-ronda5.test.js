@@ -33,7 +33,7 @@ test('/gps ronda 5 (Code 0, 2): el buzo del conejo es tela mate en todas las cá
   assert.match(g3, /var wM = TL \? AUTO\.tela\(T, '#ffffff'\) : new T\.MeshLambertMaterial\(\{ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: MANO\.mangaLuz \}\);/); // (ronda 6: la tela única)
   assert.match(g3, /franja: \[6\.75, 2\.5\],/);
   // la transmisión usa la misma cabina (me.hands) que el celular
-  assert.match(g3, /if \(me\.hands\) \{ me\.hands\.vol\.rotation\.z = -\(leadQ\.yaw \|\| 0\) \* 4; brazos\(me\); \}/);
+  assert.match(g3, /if \(me\.hands && !\(POV && POV\.glb\)\) \{ me\.hands\.vol\.rotation\.z = -\(leadQ\.yaw \|\| 0\) \* 4; brazos\(me\); \}/); // (ronda 6, v5: con la vista a bordo v5 no hay brazos hechos a mano)
 });
 
 test('/gps ronda 5 (Code 0, 3): en el podio, el confeti y las serpentinas van debajo de todos los textos (tablero y GC)', () => {

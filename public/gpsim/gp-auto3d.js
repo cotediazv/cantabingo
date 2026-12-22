@@ -476,13 +476,14 @@
       var mt = o.material; if (mt && !mt.userData.gp) o.material = barniz(T, mt, cn);
       if (o.material.userData.gpNodo) o.material.userData.gpNodo.set(o.scale.x, o.position.x, o.position.y, o.position.z); // (el GLB va cuantizado: el nodo lleva la escala y el centro)
       if (cab) o.geometry = sinCabeza(T, BASE, o, D);
+      else if (op && op.pov) o.geometry = soloSinCabeza(T, o, D); // (prueba POV: el GLB entero, sin la cabeza ni las orejas del conejo; la cámara va en sus ojos)
     });
     // la cara (ojos y sonrisa cian que brillan como pantalla: sin luz, siempre encendidos) y la placa KRB nítida del pecho
     function capa(geo, tex, nombre) { var c = new T.Mesh(geo, new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); c.name = nombre; c.renderOrder = 2; m.add(c); }
-    if (D.visor && !cab) capa(cascara(T, D.visor, 0.004), caraKRB(T), 'cara');
+    if (D.visor && !cab && !(op && op.pov)) capa(cascara(T, D.visor, 0.004), caraKRB(T), 'cara');
     if (D.focos) D.focos.forEach(function (f, q) { capa(cascara(T, f, 0.018), focoKRB(T, q ? 1 : -1), 'foco'); });
     if (D.cola && LUZ_COLA) D.cola.forEach(function (f) { capa(cascara(T, f, 0.008), colaKRB(T), 'luzCola'); });
-    if (D.capo && NUMERO[cn]) capa(cascara(T, D.capo, 0.006), numeroKRB(T, NUMERO[cn]), 'numero'); // la malla fina (21 x 21) y un poco más arriba: el círculo liso, sin que el capó lo corte en dientes
+    if (D.capo && NUMERO[cn] && !(op && op.pov && root.GP_POV && root.GP_POV.sinNumero)) capa(cascara(T, D.capo, 0.006), numeroKRB(T, NUMERO[cn]), 'numero'); // la malla fina (21 x 21) y un poco más arriba: el círculo liso, sin que el capó lo corte en dientes
     if (D.pecho && !cab) { var tc = new T.Color(COLORES[cn]); var hl = {}; tc.getHSL(hl); tc.setHSL(hl.h, 1, cn === 'amarillo' ? 0.4 : 0.45); capa(cascara(T, D.pecho, 0.0035), pechoKRB(T, '#' + tc.getHexString()), 'pecho'); } // «KRB» del color del equipo (el amarillo, más oscuro para que se lea)
     var piv = new T.Group(); piv.add(m); m.rotation.y = Math.PI / 2; m.scale.setScalar(k); // +Z del modelo pasa a +X
     piv.position.set(0.075, ALTO, 0); a.add(piv);
@@ -502,6 +503,19 @@
   // la malla sin la cabeza ni las orejas del conejo (una vez por GLB): fuera los triángulos de más arriba del borde de abajo del
   // visor, salvo el alerón (atrás). Ronda 5 (la vista a bordo como la del FF1600: la cámara va detrás de los ojos): también
   // sin el cuerpo, los brazos y el volante del conejo; desde la cámara se ven sus piernas y los guantes y el volante de gp3d.js
+  var cortePov = null;
+  function soloSinCabeza(T, o, D) { // fuera solo los triángulos de la cabeza (sobre el borde de abajo del visor, salvo el alerón de atrás)
+    if (cortePov) return cortePov;
+    var geo = o.geometry; o.updateMatrix(); var M = o.matrix; var v = new T.Vector3(); var P = geo.attributes.position; var I = geo.index; var keep = [];
+    var yc = root.GP_POV && root.GP_POV.corte != null ? root.GP_POV.corte : (D.visor ? D.visor.y0 - 0.035 : 0.4);
+    for (var t = 0; t < I.count; t += 3) {
+      var a = I.getX(t), b = I.getX(t + 1), c = I.getX(t + 2); var cy = 0, cz = 0;
+      [a, b, c].forEach(function (q) { v.fromBufferAttribute(P, q).applyMatrix4(M); cy += v.y / 3; cz += v.z / 3; });
+      if (cy > yc && cz > -0.36) continue;
+      keep.push(a, b, c);
+    }
+    var g2 = geo.clone(); g2.setIndex(keep); cortePov = g2; return g2;
+  }
   var cuerpo = true;
   var cortes = {};
   function sinCabeza(T, cn, o, D) {

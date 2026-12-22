@@ -788,7 +788,7 @@
           est.st = 2; kick();
         } catch (e) { est.st = -1; est.why = `sin 3D: ${e.message}`; }
       };
-      const g3 = () => (window.GP3D ? make() : add('/gpsim/gp3d.js', make)); const g3g = () => (window.GPAuto3D && window.GPAuto3D.cargarGLB ? window.GPAuto3D.cargarGLB(window.THREE, g3) : g3()); const gpl = () => (window.GP_PLANO ? g3g() : gpPlanoAdd(g3g)); const ga = () => (window.GPAuto3D ? gpl() : add('/gpsim/gp-auto3d.js', gpl)); // el plano maestro antes del estadio (sus medidas) // los autos GLB (rama gp-glb) también en el estadio
+      const g3 = () => (window.GP3D ? make() : add('/gpsim/gp3d.js', make)); const gpv = () => { const pv = () => window.GPPov.cargar(window.THREE, () => g3()); if (window.GPPov) pv(); else add('/gpsim/gp-pov.js', pv); }; const g3g = () => (window.GPAuto3D && window.GPAuto3D.cargarGLB ? window.GPAuto3D.cargarGLB(window.THREE, gpv) : gpv()); const gpl = () => (window.GP_PLANO ? g3g() : gpPlanoAdd(g3g)); const ga = () => (window.GPAuto3D ? gpl() : add('/gpsim/gp-auto3d.js', gpl)); // el plano maestro antes del estadio (sus medidas) // los autos GLB (rama gp-glb) también en el estadio
       if (window.THREE) ga(); else add('/vendor/three.min.js', ga);
     };
     const gpLocal = () => ({ kennedy: 'Mercado Kennedy', frida: 'Frida Kahlo', tobalaba: 'Tobalaba' })[st && st.venue] || ''; // el local de la sala abierta, para los letreros del estadio
@@ -3207,7 +3207,10 @@
     // primero el autito chocador aprobado (Cote, 20 dic) y el rojo hecho en 3D (GLB; Cote, 22 dic): si no carga, sigue sin él;
     // el plano maestro (gp-plano.js) antes de la vista 3D
     const g5 = () => { if (window.GP3D) make(); else add('/gpsim/gp3d.js', make); };
-    const g4 = () => { if (window.GPAuto3D && window.GPAuto3D.cargarGLB) window.GPAuto3D.cargarGLB(window.THREE, g5); else g5(); };
+    // la vista a bordo v5 (Cote, 22 dic): antes de crear la vista 3D, el decodificador y los GLB livianos (gp-pov.js); si no
+    // bajan, el celular queda en la vista 2D (gpScene)
+    const gPov = () => { const pv = () => window.GPPov.cargar(window.THREE, (ok) => { if (ok) g5(); else gp3dSt = -1; }); if (window.GPPov) pv(); else add('/gpsim/gp-pov.js', pv); };
+    const g4 = () => { if (window.GPAuto3D && window.GPAuto3D.cargarGLB) window.GPAuto3D.cargarGLB(window.THREE, gPov); else gPov(); };
     const then3 = () => { const g3 = () => (window.GP_PLANO ? g4() : gpPlanoAdd(g4)); if (window.GPAuto3D) g3(); else add('/gpsim/gp-auto3d.js', g3); };
     if (window.THREE) then3(); else add('/vendor/three.min.js', then3);
   };

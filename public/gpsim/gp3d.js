@@ -139,6 +139,8 @@
     // a 1,5 veces la resolución (Cote, 21 dic: «todo se ve muy pixelado… como los videojuegos de los 80»); un celular lento vuelve a 1 (setQ)
     var Q = o.q || (EST ? 1 : 1.5); R.setPixelRatio(Q); R.setSize(CW, CH, false); R.autoClear = true;
     var scene = new T.Scene();
+    var POV0 = window.GP_POV || null; // (prueba POV realista: ACES, sRGB, sombras suaves y el entorno para la laca)
+    if (POV0 && POV0.real) { R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = POV0.expo || 1; R.outputEncoding = T.sRGBEncoding; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; }
     var FOG = new T.Color('#c4d3e0'); scene.fog = new T.Fog(FOG, 450, 2200); scene.background = FOG;
     // la luz que Cote aprobó para los autos («Sí», 22 dic), fija para todo el Grand Prix: hemisférica, una principal y un relleno
     var hemi = new T.HemisphereLight(0xffffff, 0x3a3a4a, 0.4); scene.add(hemi);
@@ -686,6 +688,17 @@
     var AUTO_KG = GLB_M / 4.27;
     // a bordo: los ojos van a la altura real de los ojos del conejo con esa escala (ojoA, se mide en cabina()); esc = cuánto
     // más grande o chica queda la cabina que la de EYE_A (el volante, las manos y los brazos se escalan igual)
+    var POV = window.GP_POV || null; // prueba (22 dic, Cote por Code 0: «desde el modelo que tenemos digitalizado»): { p: [x, y, z] en unidades del GLB (+Z adelante), fov, mira (grados abajo), near (unidades del GLB) }
+    var vPov = new T.Vector3();
+    function povCam() { // la cámara dentro del GLB del propio auto (/gps v5: la de ese color): de unidades del GLB a las del grupo del auto
+      var cb = me.cur && me.cur.children[0]; var ca = cb && cb.getObjectByName('carro'); if (!ca) return false;
+      me.g.updateMatrixWorld(true); var pc = POV.cams && me.col ? POV.cams[povNombre(me.col)] : null; vPov.fromArray(pc ? pc.p : POV.p); ca.localToWorld(vPov); me.g.worldToLocal(vPov); cam.position.copy(vPov);
+      var k = vPov.set(0, 0, 0); ca.localToWorld(k); var k0 = k.clone(); vPov.set(0, 0, 1); ca.localToWorld(vPov); var u = vPov.distanceTo(k0); // metros por unidad del GLB
+      cam.near = (POV.near || 0.08) * u; cam.fov = POV.fov || 70;
+      if (povKey) { var c0 = new T.Vector3(0, 0.3, 0); ca.localToWorld(c0); var lp = new T.Vector3(-0.9, 2.2, 1.4); ca.localToWorld(lp); povKey.position.copy(lp); povKey.target.position.copy(c0); povKey.target.updateMatrixWorld();
+        var sc0 = povKey.shadow.camera; sc0.left = -0.9 * u; sc0.right = 0.9 * u; sc0.top = 0.9 * u; sc0.bottom = -0.9 * u; sc0.near = 0.5 * u; sc0.far = 5 * u; sc0.updateProjectionMatrix(); }
+      return true;
+    }
     var ojoA = EYE_A; var esc = 1; var zOjo = 0; // zOjo: dónde están los ojos del conejo, a lo largo del auto (- adelante)
     function kP() { return ojoA / OJO_PLANO; } // metros del juego por metro del plano
     var hsl0 = {}; function pura(c) { c.getHSL(hsl0); return hsl0.s > 0.35 && hsl0.l > 0.15 && hsl0.l < 0.85; } // un color de equipo (no negro, gris ni blanco)
@@ -693,9 +706,21 @@
     // Los autos hechos en 3D (GLB, Cote, 22 dic: los cinco de la matriz, cada uno con su conejo del color del equipo), a 2 m. El
     // propio lleva dos: en la cabina (capa 4), el modelo de crear() sin su conejo (desde adentro se ven la goma y el capó, los
     // ojos a EYE_A); con la cámara de atrás (capa 3), el GLB entero. Si el GLB no cargó, el de siempre, como antes.
+    // (prueba POV, v3: el GLB digitalizado completo, sus materiales PBR tal cual; GP_POV.glb = { '#hex': escena GLTF, yo: escena sin cabeza })
+    // /gps (vista a bordo v5, Cote 22 dic): el GLB liviano de cada color; el propio, sin la cabeza ni las orejas del conejo
+    function povNombre(col) { var h0 = {}; new T.Color(col).getHSL(h0); var mej = 'rojo'; var dm = 9; for (var cn in AUTO.COLORES) { var h1 = {}; new T.Color(AUTO.COLORES[cn]).getHSL(h1); var d = Math.abs(h1.h - h0.h); d = Math.min(d, 1 - d); if (d < dm) { dm = d; mej = cn; } } return mej; }
+    function povYo(col) { return POV && POV.glb && POV.glb.yo ? POV.glb.yo[povNombre(col)] || null : null; }
+    function povAuto(col, own) {
+      var src = own ? povYo(col) || POV.glb.yo.rojo : POV.glb.riv[povNombre(col)]; var g = new T.Group(); var w = new T.Group(); w.userData.povW = 1;
+      var m = src.clone(true); m.name = 'carro'; var M = POV.glbM || GLB_M; m.scale.setScalar(M); m.rotation.y = Math.PI; m.position.y = (src.userData.base || 0) * M;
+      m.traverse(function (o) { if (!o.isMesh) return; o.castShadow = !!own; o.receiveShadow = !!own; o.frustumCulled = !own; if (own) o.layers.set(4); });
+      w.add(m); g.add(w); return g;
+    }
     function autoModel(col, own) {
+      if (POV && POV.glb && (own ? povYo(col) || POV.glb.yo.rojo : POV.glb.riv[povNombre(col)])) return povAuto(col, own); // (/gps v5: el rival de un color sin su GLB liviano todavía, el modelo de siempre de ese color)
       if (!own) return modelo(col, { sombra: true }, 0);
       var gl = AUTO.crear(T, col, { sombra: true }); var g = new T.Group();
+      if (gl.userData.glb && POV) { var pv = AUTO.crear(T, col, { pov: true }); pv.userData.kc = 1; g.add(modelo(col, pv, 4)); g.add(modelo(col, gl, 3)); return g; } // (prueba POV: a bordo, el GLB aprobado entero, con su conejo y su volante)
       if (gl.userData.glb) { var cb = modelo(col, cabina(col), 4); cb.visible = false; g.add(cb); g.add(modelo(col, gl, 3)); } // (ronda 6: a bordo va la cabina propia del autito, cabinaAutito(), con el encuadre que aprobó Cote; el borde del GLB visto de tan cerca sale en dientes de sierra; el GLB mide los ojos)
       else g.add(modelo(col, gl, 1));
       return g;
@@ -720,6 +745,11 @@
     // capa: 0 = rival (se ve en todas las cámaras); 1 = el propio de siempre; 4 = el propio, solo en la cabina; 3 = solo atrás
     function modelo(col, op, capa) {
       var m = op && op.isObject3D ? op : AUTO.crear(T, col, op); m.rotation.y = Math.PI / 2; m.userData.k = m.userData.glb ? AUTO_KG * (m.userData.kc || 1) : AUTO_K; m.scale.setScalar(m.userData.k); if (m.userData.dz) m.position.z = m.userData.dz; var conv = [];
+      if (POV && POV.real && m.userData.glb) { m.traverse(function (o) {
+          if (!o.isMesh) return; keep.push(o.geometry); var mt = o.material;
+          if (!mt.isMeshBasicMaterial) { if (mt.map) mt.map.encoding = T.sRGBEncoding; mt.envMap = null; mt.envMapIntensity = POV.env != null ? POV.env : 1; mt.needsUpdate = true; o.castShadow = true; o.receiveShadow = true; }
+          if (capa === 4) o.layers.set(4); else if (capa === 3) o.layers.set(3);
+        }); m.updateMatrix(); return m; }
       m.traverse(function (o) {
         if (!o.isMesh) return; var mt = o.material; var nm = null;
         if (mt.isMeshBasicMaterial) { keep.push(o.geometry); o.castShadow = false; if (capa) o.layers.set(capa === 4 ? 4 : 3); return; } // la cara y la placa dibujadas del GLB: tal cual
@@ -1012,6 +1042,7 @@
     // la luz de los autos (aprobada por Cote) es más fuerte que la de antes: el estadio (todo lo que se arma antes de los autos)
     // la recibe con sus colores bajados, para que siga de noche y los autos sean lo más vivo de la toma
     scene.traverse(function (ob) { var m0 = ob.material; if (!m0 || !m0.color || m0.userData.amb || !(m0.isMeshLambertMaterial || m0.isMeshStandardMaterial || m0.isMeshPhongMaterial)) return; m0.userData.amb = 1; if (m0 !== edgeM) m0.color.multiplyScalar(m0 === asphM ? AMB_PISTA : AMB); });
+    if (POV0 && POV0.real) { var vistos = []; scene.traverse(function (ob) { var m0 = ob.material; if (!m0) return; (Array.isArray(m0) ? m0 : [m0]).forEach(function (mm) { if (vistos.indexOf(mm) >= 0) return; vistos.push(mm); if (mm.color && !mm.isShaderMaterial) mm.color.convertSRGBToLinear(); if (mm.map) { mm.map.encoding = T.sRGBEncoding; mm.map.needsUpdate = true; } if (mm.emissive) mm.emissive.convertSRGBToLinear(); mm.needsUpdate = true; }); }); } // (prueba POV realista: los colores del estadio pasan a lineal, con salida sRGB)
     var me = makeCar(true); var rivals = []; for (i = 0; i < 8; i++) { var rv = makeCar(false); rv.g.visible = false; rivals.push(rv); }
     var cam = new T.PerspectiveCamera(LENTE_V, GW / GH, 0.05, 3200); cam.layers.enable(1); cam.layers.enable(2); cam.layers.enable(5); cam.rotation.order = 'YXZ'; cam.position.set(0, EYE, 0.1); cam.rotation.x = -1 * D2R; me.g.add(cam);
     if (me.hands) { me.g.remove(me.hands.cab); cam.add(me.hands.cab); escalaCabina(me.hands); }
@@ -1167,6 +1198,12 @@
       [lcam, rcam].forEach(function (c, q) { var e = h.esp[q]; e.userData.vidrio.getWorldPosition(vEsp); me.g.worldToLocal(vEsp); c.position.copy(vEsp); c.updateMatrixWorld(); R.setRenderTarget(espRT[q]); R.render(scene, c); });
       R.setRenderTarget(null);
     }
+    var povKey = null;
+    if (POV && POV.real) {
+      scene.environment = AUTO.entorno(T, R); // el estudio oscuro con cajas de luz (gp-auto3d.js): reflejos en la laca
+      povKey = new T.DirectionalLight(0xfff4e6, POV.llave || 3); povKey.castShadow = true; povKey.shadow.mapSize.set(2048, 2048); povKey.shadow.radius = 4; povKey.shadow.bias = -0.0004; povKey.shadow.normalBias = 0.02;
+      scene.add(povKey); scene.add(povKey.target); povKey.layers.enableAll();
+    }
     R.compile(scene, cam); // los shaders, antes de la largada
     var LANE = o.lane; var laneLat = o.laneLat;
     var dyn = { t: 0, pitch: 0, fwd: 0, id: null }; var latS = {}; // el movimiento de la cabeza y el carril de cada rival (suavizado)
@@ -1238,6 +1275,7 @@
           var roll = (1 - COMPENSA) * betaP - dyn.lean + piano - ro * 1.2 * D2R * lado; roll = Math.max(-12 * D2R, Math.min(12 * D2R, roll));
           cam.rotation.set(-MIRA * D2R + dyn.pitch + vibP + (S.velFx ? 0.5 * piano : 0) + kick * 0.6 * D2R, dyn.look - ro * 0.5 * D2R * lado, roll - bank);
           tablero(S, others, M, V);
+          if (POV && povCam()) { if (me.hands) me.hands.cab.visible = false; cam.rotation.set(-(POV.mira || 0) * D2R, POV.giro ? POV.giro * D2R : 0, 0); } // /gps v5: la cámara dentro del GLB (sin la cabina hecha a mano)
         }
         cam.updateProjectionMatrix();
         // los rivales: el carril que da la pista (o el suyo de siempre); al cambiar de carril se mueven en un segundo, girando un poco
@@ -1262,7 +1300,7 @@
           R.setViewport(0, 0, MW, MH); R.setScissor(0, 0, MW, MH); R.render(scene, mcam);
         }
         R.setScissorTest(false);
-        espejos(S);
+        if (!(POV && POV.glb)) espejos(S); // (/gps v5, Cote 22 dic: sin la cabina hecha a mano, sin sus espejos de los lados)
         return cv;
       },
       // La toma de estadio (solo con o.estadio): list = [{ horse, f, off, yaw, lvl }] con f = la fracción de la vuelta y off =
@@ -1278,7 +1316,7 @@
           var gp = pre && q.pos ? EM.parrilla[q.pos - 1] : null;
           if (gp) place(c, gp.f != null ? gp.f : 1 - gp.atrasDeLaMeta / TRACK_M, gp.lateral, 0, 0, ES || 1);
           else place(c, q.f, q.lat != null ? q.lat * HW : q.off, q.yaw || 0, 0, ES || 1);
-          var quiero = camFija && camFija.abordo != null ? q.horse === camFija.abordo : !lead || q.lead;
+          var cfA = camFija || window.GP_CAM; var quiero = cfA && cfA.abordo ? q.horse === cfA.abordo : !lead || q.lead; // (pruebas: { abordo: n } a bordo del auto n; 0, el líder)
           if (quiero) { lead = c; leadQ = gp ? { horse: q.horse, f: gp.f, lat: gp.lateral / HW } : q; }
           if (c.cur && AUTO && AUTO.turbo) AUTO.turbo(c.cur, q.lvl != null ? q.lvl : turboNivel(h), now);
         });
@@ -1294,10 +1332,11 @@
           var kz = kP(); var fr0 = ((leadQ.f % 1) + 1) % 1; var ki = Math.floor(fr0 * N) % N; var bank = Math.atan(TB[ki]);
           var betaP = PLANO && PLANO.peralte ? PLANO.peralte(fr0) * D2R : bank;
           var kA = KAP[(ki + 40) % N]; var lk = Math.max(-7, Math.min(7, 6 * kA / KAPM)) * D2R;
-          if (me.hands) { me.hands.vol.rotation.z = -(leadQ.yaw || 0) * 4; brazos(me); }
+          if (me.hands && !(POV && POV.glb)) { me.hands.vol.rotation.z = -(leadQ.yaw || 0) * 4; brazos(me); }
           cam.layers.disable(3); cam.layers.enable(4); cam.fov = LENTE_V; cam.aspect = CW / CH; cam.near = 0.2 * kz;
           cam.position.set(0, OJO_ABORDO * kz, zOjo + ATRAS_ABORDO * kz);
           var roll = Math.max(-12 * D2R, Math.min(12 * D2R, (1 - COMPENSA) * betaP)); cam.rotation.set(-MIRA * D2R, lk, roll - bank); cam.updateProjectionMatrix();
+          if (POV && POV.glb && povCam()) { if (me.hands) me.hands.cab.visible = false; cam.aspect = CW / CH; cam.rotation.set(-(POV.mira || 0) * D2R, 0, 0); cam.updateProjectionMatrix(); } // /gps v5 (Cote, 22 dic): la toma a bordo, la misma cámara del celular dentro del GLB del auto que muestra la tele
           var posL = 1; list.forEach(function (q) { if (q.f > leadQ.f) posL++; }); if (leadQ.rank) posL = leadQ.rank; // (el lugar de la torre, si viene)
           // ronda 5 (Code 0, 22 dic: «en la transmisión la pantallita del volante sale negra»): la llamada había quedado dentro del
           // comentario de arriba; ahora la pantallita muestra el lugar y la vuelta de ese piloto, como en su celular
