@@ -2404,7 +2404,7 @@ const JUEGOS = [
     // Mini apagadas para que la sala parta oscura (el frente y las cabezas 1 y 2 siguen en blanco por la regla de Cote: la cara).
     // El /api/set inicial ya deja la pared en el primer escalon (4 %), sin destello rojo. La Sala lo manda 5 s antes de la largada; a los 5,5 s queda fijo en rojo pleno (sin repetir) hasta «gp_largada».
     { id:'gp_semaforo', nombre:'Semáforo de largada', detalle:'5 escalones de rojo, 1 por segundo, con la sala oscura; queda fijo en rojo hasta la largada',
-      g:() => ({...pared('rojo', 4), ...cab('escenario', 50), mini:{color:'rojo', intensidad:0, posicion:'escenario'}}), semaforo:[4, 16, 36, 64, 100, 100], luego:[5.5, 'gp_semaforo_fijo'] },
+      g:() => ({...pared('rojo', 4), ...cab('escenario', 50), mini:{color:'rojo', intensidad:0, posicion:'escenario'}}), semaforo:[4, 16, 36, 64, 100, 100, 100, 100], luego:[5.5, 'gp_semaforo_fijo'] },
     { id:'gp_semaforo_fijo', nombre:'Semáforo en rojo (fijo)', detalle:'Rojo pleno, quieto, esperando la largada',
       g:() => ({...pared('rojo', 100), ...cab('escenario', 50), mini:{color:'rojo', intensidad:0, posicion:'escenario'}}) },
     // ¡Largan!: como en F1, se apaga todo de golpe (0,3 s) y estalla: azul pleno con mini blancas barriendo rapido 1,2 s; despues la carrera
