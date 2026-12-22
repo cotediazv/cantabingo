@@ -69,3 +69,28 @@ test('Grand Prix ronda 7: costados redondos del autito (sin placas negras) y asf
   assert.match(g3, /var GP_ASFALTO_NOCHE = 0\.55;/, 'el asfalto de noche');
   assert.match(g3, /asphM\.emissive\.setHex\(night \? 0xffffff : 0x000000\); asphM\.emissiveIntensity = night \? GP_ASFALTO_NOCHE : 0;/, 'con sus propios colores (los de la pista del tablero), sin pasarlos');
 });
+
+test('Grand Prix: la pantallita del volante muestra el lugar (no «[object Object]») cuando S.pos es un objeto', () => {
+  const g3 = lee('public/gp3d.js');
+  const m = g3.match(/var pos = 1; others\.forEach\(function \(q\) \{ if \(q\.d > S\.d\) pos\+\+; \}\);[^\n]*/);
+  assert.ok(m, 'el cálculo del lugar');
+  assert.doesNotMatch(m[0], /if \(S\.pos\) pos = S\.pos;/, 'sin usar S.pos tal cual');
+  const lugar = (S, others) => new Function('S', 'others', m[0] + ' return pos;')(S, others);
+  assert.equal(lugar({ d: 5, pos: { ultimo: 2 } }, [{ d: 9 }, { d: 1 }]), 2, 'S.pos objeto (el celular): se calcula con las distancias');
+  assert.equal(String(lugar({ d: 5, pos: { ultimo: 2 } }, [])), '1');
+  assert.equal(lugar({ d: 5, pos: 4 }, [{ d: 9 }]), 4, 'S.pos número: se usa');
+});
+
+test('Grand Prix ronda 7b: el anillo de goma asoma a los costados y el conejo limpio (orejas, muslo, borde del casco)', () => {
+  const g3 = lee('public/gp3d.js');
+  assert.match(g3, /goma: \{ r: 0\.55, h: 3\.5, pts: \[\[3\.75, -3, 2\.9\]/, 'el anillo con su altura en cada punto');
+  assert.match(g3, /new T\.Vector3\(p\[0\], -p\[2\], -p\[1\]\)/, 'la altura de cada punto del anillo');
+  const a3 = lee('public/gp-auto3d.js');
+  assert.match(a3, /gpBanda\(p, vec3\(0\.085, 0\.19, -0\.1\), vec3\(0\.096, 0\.158, 0\.16\), d2\)/, 'la franja del muslo hasta la rodilla');
+  assert.match(a3, /if \(ax < 0\.085\) return d2 < 0\.055 \? b2 : 0\.0;/, 'la franja del muslo sin cortarse');
+  assert.match(a3, /if \(gpO > 0\.5\) material\.clearcoat = 0\.0;/, 'el interior gris de las orejas, sin barniz');
+  const lp = lee('scripts/gp-autos/limpia.py');
+  assert.match(lp, /if k in PE and not casco0\[k\]:/, 'el borde del casco bajo la visera, del color (sin anillo gris)');
+  assert.match(lp, /buzo = traje_ & ~casco0/, 'el borde del casco no es buzo');
+  assert.match(lp, /rug = np\.where\(OG, 0\.75, rug\)/, 'el gris de las orejas, mate');
+});

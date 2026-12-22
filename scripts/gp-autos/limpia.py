@@ -186,7 +186,11 @@ if 'q' in m:
     # equipo (es una esfera de centro (0; 0,53; -0,096) y radio 0,133), salvo los audífonos grises (una bolita a cada lado) y las orejas
     dC = np.linalg.norm(cen - np.array([0, 0.53, -0.096]), axis=1)
     oreja0 = (cen[:, 1] > 0.6) & (dC > 0.146)
-    casco0 = ((cen[:, 1] > 0.43) | ((dC < 0.16) & (cen[:, 1] > 0.385))) & claro & ~oreja0 & ~(np.linalg.norm(np.c_[np.abs(cen[:, 0]), cen[:, 1], cen[:, 2]] - [0.14, 0.53, -0.085], axis=1) < 0.06) & (np.abs(cen[:, 0]) < 0.17) & (cen[:, 2] > -0.3) & (cen[:, 2] < 0.1)
+    # ronda 7 (Code 0, 22 dic: «el anillo gris bajo la visera» y las manchas blancas de abajo del casco): también el borde de
+    # abajo del casco, por delante bajo la visera y por los costados, hasta el cuello (el borde baja hasta y = 0,37; los hombros
+    # quedan más abajo); los audífonos quedan grises (su disco)
+    audif0 = (np.abs(cen[:, 0]) > 0.11) & (np.hypot(cen[:, 1] - 0.5, cen[:, 2] + 0.09) < 0.058)  # (el audífono que se ve: más chico que el disco de abajo)
+    casco0 = ((cen[:, 1] > 0.43) | ((dC < 0.175) & (cen[:, 1] > 0.375)) | ((dC < 0.185) & (cen[:, 1] > 0.395) & (cen[:, 2] > -0.06)) | ((dC < 0.21) & (cen[:, 1] > 0.37))) & claro & ~oreja0 & ~audif0 & (np.abs(cen[:, 0]) < 0.17) & (cen[:, 2] > -0.3) & (cen[:, 2] < 0.1)
     esB = np.where(casco0, False, esB); esP = np.where(casco0, True, esP)
     # la pintura entera (sin la mancha gris de atrás de cada costado, sin las motas de la punta y sin los focos rotos: los
     # focos van dibujados encima, en gp-auto3d.js): atrás a los costados y adelante, todo lo que no es negro
@@ -199,7 +203,7 @@ if 'q' in m:
     auto_ = ((cola | punta | aleron | nuca) & claro) | focoR
     esP = esP | auto_; esB = esB & ~auto_
     # el casco: cada triángulo entero de lo que más tiene (blanco o pintura), para que el borde de la nuca quede parejo
-    casco = (cen[:, 1] >= 0.43) & claro & ~conejo & ~nuca & ~audif & (fr + fb >= 0.3)  # (sin los audífonos ni el interior gris de las orejas)
+    casco = (cen[:, 1] >= 0.43) & claro & ~conejo & ~nuca & ~audif & ~casco0 & (fr + fb >= 0.3)  # (sin los audífonos ni el interior gris de las orejas)
     esB = np.where(casco, fb > fr, esB); esP = np.where(casco, fr >= fb, esP)
     print('cola', int(cola.sum()), 'punta', int(punta.sum()), 'alerón', int(aleron.sum()), 'nuca', int(nuca.sum()), 'casco', int(casco.sum()))
     for _ in range(2):
@@ -229,7 +233,7 @@ if 'q' in m:
 
 def limpia(sub, dentro, k):
     Mi = M[sub][dentro]
-    if k in PE:
+    if k in PE and not casco0[k]:  # (el borde de abajo del casco, bajo la visera, no es pecho: va del color, ronda 7)
         cambia = dentro & ~(blanco[sub] & (s[sub] < 0.12)) & (mx[sub] > 0.2)
         o = out[sub]; o[cambia] = traje; out[sub] = o; n[0] += int(cambia.sum()); return
     if k in pintar:
@@ -268,9 +272,9 @@ if 'q' in m:
     for j in range(3):
         np.add.at(NV, T3[:, j], fn)
     NV /= np.linalg.norm(NV, axis=1, keepdims=True) + 1e-12
-    GRIS = np.array([0.66, 0.675, 0.71]); cuenta = [0, 0, 0]
+    GRIS = np.array([0.6, 0.615, 0.65]); cuenta = [0, 0, 0]
     oreja = oreja0
-    buzo = traje_
+    buzo = traje_ & ~casco0  # (el borde de abajo del casco no es buzo: queda del color)
     def maxf(A, r):  # el máximo en una ventana de (2r+1)^2 (solo numpy)
         B = A.copy()
         for dy in range(-r, r + 1):
@@ -316,10 +320,16 @@ if 'q' in m:
             c &= dentro; o[c] = med; o[dentro & ~c] = traje; cuenta[0] += int(c.sum())
         elif oreja[k]:
             Nn = l1[..., None] * NV[t[0]] + l2[..., None] * NV[t[1]] + l3[..., None] * NV[t[2]]
-            gris = dentro & (mapa(EM, ax, P[..., 1], x0e, y0e) > 0.5) & (Nn[..., 2] > -0.15)  # el interior, que mira hacia adelante, con el borde del color
-            o[gris] = GRIS; o[dentro & ~gris] = med; cuenta[1] += int(gris.sum())
+            # ronda 7 (Code 0, 22 dic: «las vetas blancas de las orejas de frente»): el borde del gris, suave (mezclado con el color
+            # según la máscara desenfocada, no en escalera de píxeles), y nada blanco dentro de la oreja
+            al = np.clip((mapa(EM, ax, P[..., 1], x0e, y0e) - 0.36) / 0.28, 0, 1) * np.clip((Nn[..., 2] + 0.25) / 0.2, 0, 1)
+            gris = dentro & (al > 0.5)
+            a_ = al[dentro][:, None]  # (la mezcla, un poco más oscura en el medio: si no, el teñido del equipo la deja como un halo blanco)
+            o[dentro] = (a_ * GRIS + (1 - a_) * med) * (1 - 0.5 * a_ * (1 - a_)); cuenta[1] += int(gris.sum())
+            OG[sub] = OG[sub] | (dentro & (al > 0.05))
         out[sub] = o
 
+    OG = np.zeros(out.shape[:2], bool)  # (lo gris de las orejas: mate, sin brillo blanco)
     triangulos(W, H, detalles)
     print('buzo del equipo', cuenta[0], 'orejas grises', cuenta[1], 'casco limpio', cuenta[2])
 Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).save(dst)
@@ -327,6 +337,8 @@ Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).save(dst)
 # aprobada, lo oscuro (goma, asiento) mate. La de la matriz traía las mismas manchas del borde del atlas (puntos negros)
 o2 = np.clip(out, 0, 1); mx2 = o2.max(2); s2 = (mx2 - o2.min(2)) / (mx2 + 1e-6)
 rug = np.where((mx2 < 0.3) & (s2 < 0.4), 0.72, 0.28)
+if 'q' in m:
+    rug = np.where(OG, 0.75, rug)  # el interior gris de las orejas, mate (de frente se veía como vetas blancas por el brillo)
 # (el rojo, que glTF no usa, guarda el brillo para la vista del juego: specularMap de Phong en gp3d.js)
 mr = np.stack([np.where(rug > 0.5, 0.15, 1.0), rug, np.zeros_like(rug)], 2)
 Image.fromarray((mr * 255).astype(np.uint8)).resize((LADO // 2, LADO // 2), Image.BOX).save(dst[:-4] + '-mr.png')

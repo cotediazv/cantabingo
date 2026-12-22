@@ -26,6 +26,14 @@ pidiendo que cambien el auto. El auto tiene que ser el mismo, el que tiene cada 
   van marcados con sombras suaves calculadas una vez sobre la mano cerrada (`sombraMano()`, en el color de cada punto).
   De noche el asfalto se ve con sus propios colores, los de la pista del tablero (`GP_ASFALTO_NOCHE`), sin pasarlos:
   se leen la textura y las líneas.
+- **Segundos ajustes de Code 0 (22 dic, sobre 33395f5)**: en la curva la mano izquierda de arriba también envuelve el aro
+  (el puño más cerrado, `MANO.curl` y `MANO.agarre`). El anillo de goma negro asoma también a los costados, no solo
+  adelante (cada punto de `FF.goma.pts` lleva su altura). La pantallita del volante usa `S.pos` solo si es un número (en el
+  celular es un objeto y salía «[object Object]»).
+- **El conejo, limpio (Code 0, 22 dic)**: el interior gris de las orejas con el borde suave y mate, sin barniz (de frente
+  ya no se ven vetas blancas; `limpia.py` y `gpO` en `buzo()` de `public/gp-auto3d.js`); la franja del color del muslo
+  entera, de la cadera a la rodilla (`gpFranja`); el borde de abajo del casco, bajo la visera y a los costados, del color
+  del equipo (sin el anillo gris ni manchas blancas; `casco0` en `limpia.py`). Las 20 imágenes de los autos, rehechas.
 - **Espejos de verdad** (Code 0: «carcasa del color del equipo, vidrio que refleje y un brazo fino»): carcasa redonda
   del color, vidrio con el reflejo de la noche (cielo, tribunas encendidas y pista; con imagen de atrás si el equipo
   da) y un brazo fino hacia el costado.

@@ -510,7 +510,7 @@
     // dedos que dan la vuelta al aro por detrás y el pulgar por adentro; con el guante del color del equipo. En hg: x hacia
     // afuera del aro, y a lo largo del aro, z hacia el piloto. curl: lo que se dobla cada falange (radianes)
     // (GP_MANO_PRUEBA: solo para probar poses en el banco de pruebas)
-    var MANO = (typeof window !== 'undefined' && window.GP_MANO_PRUEBA) || { curl: [1.2, 1.4, 1.0], pulgar: [0.5, 0.8, 0.7], pEje: 'y', agarre: [-0.012, -0.05, 0.012], esc: 1.08, ft: [0, 0, -1], nt: [-1, 0, 0], antebrazo: 0.4, giro: 0.6, linea: 0.5, grosor: 0.9, sombra: [0.03, 0.75] };
+    var MANO = (typeof window !== 'undefined' && window.GP_MANO_PRUEBA) || { curl: [1.35, 1.6, 1.2], pulgar: [0.5, 0.8, 0.7], pEje: 'y', agarre: [-0.016, -0.05, 0.012], esc: 1.08, ft: [0, 0, -1], nt: [-1, 0, 0], antebrazo: 0.4, giro: 0.6, linea: 0.5, grosor: 0.9, sombra: [0.03, 0.75] };
     // las sombras suaves del guante (Code 0, 22 dic: «nudillos marcados por el material»): con la mano ya cerrada, cada punto se
     // oscurece según cuánto guante tiene delante (entre los dedos, en los pliegues de los nudillos y en la palma) y queda claro
     // arriba de cada nudillo. Se calcula una vez (1360 puntos) y va en el color de cada punto
@@ -610,7 +610,7 @@
     // alrededor (sin ruedas a la vista)
     var FF = { capot: [[4.9, 1.05, 1.9, 4.2], [6.5, 2.1, 2.15, 4.3], [9, 2.55, 2.6, 4.4], [11.3, 2.45, 3.15, 4.45], [12.9, 1.9, 3.7, 4.5]],
       lados: [[-1.6, 1.5, 3.1, 1.55], [1, 1.35, 3.2, 1.65], [3, 1.2, 3.1, 1.75], [4.9, 1.05, 2.9, 1.9], [6.3, 0.95, 2.6, 2.1]], bajo: 4.4,
-      goma: { r: 0.55, h: 3.5, pts: [[3.75, -3], [3.85, 3], [3.7, 8], [3.2, 11.8], [1.9, 13.7], [0, 14.15]] },
+      goma: { r: 0.55, h: 3.5, pts: [[3.75, -3, 2.9], [3.85, 3, 2.9], [3.7, 8, 3.1], [3.2, 11.8, 3.4], [1.9, 13.7, 3.5], [0, 14.15, 3.5]] },
       espejo: { d: 5.2, s: 2.55, h: 1.05, w: 0.95, al: 0.55 }, numero: 7.8 };
     var MANO_LADO = { pw: 2.3, borde: 0.2, tina: 0.55 }; // los costados: redondeados (supelipse), el borde de arriba y la tina
     function cabinaAutito(g, mesh, fM, vG) {
@@ -631,7 +631,7 @@
       }
       mesh(cuerpo(FF.capot, 0, 36, 3.2), pin, ff); // el capó
       // el anillo de goma negro alrededor del autito, como el de la pista
-      var gp0 = FF.goma.pts; var anillo = gp0.map(function (p) { return new T.Vector3(p[0], -FF.goma.h, -p[1]); }).concat(gp0.slice(0, -1).reverse().map(function (p) { return new T.Vector3(-p[0], -FF.goma.h, -p[1]); })).concat([new T.Vector3(0, -FF.goma.h, 3.6)]);
+      var gp0 = FF.goma.pts; var anillo = gp0.map(function (p) { return new T.Vector3(p[0], -p[2], -p[1]); }).concat(gp0.slice(0, -1).reverse().map(function (p) { return new T.Vector3(-p[0], -p[2], -p[1]); })).concat([new T.Vector3(0, -2.9, 3.6)]); // (a los costados más arriba: asoma por fuera del costado, como el del autito)
       mesh(new T.TubeGeometry(new T.CatmullRomCurve3(anillo, true), 160, FF.goma.r, 14, true), gom, ff);
       // los costados de la cabina: del borde de adentro (que se cierra en V hacia la nariz) hacia afuera y abajo
       [-1, 1].forEach(function (sd) {
@@ -728,7 +728,8 @@
     // el tablero: la posición grande al medio y la vuelta chica (se dibuja solo si cambia)
     function tablero(S, others, M, V) {
       var t = me.hands && me.hands.tab; if (!t) return;
-      var pos = 1; others.forEach(function (q) { if (q.d > S.d) pos++; }); if (S.pos) pos = S.pos;
+      // (S.pos del celular es la memoria de los adelantamientos, un objeto: salía «[object Object]» en la pantallita del volante)
+      var pos = 1; others.forEach(function (q) { if (q.d > S.d) pos++; }); if (typeof S.pos === 'number') pos = S.pos;
       var lap = Math.max(1, Math.min(V, Math.floor(S.d / (M / V)) + 1)); var txt = 'P' + pos + '|V ' + lap + '/' + V;
       if (txt === t.userData.txt) return; t.userData.txt = txt;
       var x = t.userData.cv.getContext('2d'); var w = t.userData.cv.width; var h = t.userData.cv.height; // (ronda 6: que «V 1/3» se lea en 1920 x 1080)
