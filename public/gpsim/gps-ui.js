@@ -1,0 +1,63 @@
+// /gps: el Grand Prix nuevo de prueba desde el celular (pedido de Cote por Code 0, 22 dic). Servidor: gp-prueba.js.
+// #/gps = el celular del piloto (el mismo del juego: carrera-ui.js de public/gpsim), con una barra arriba: la etapa,
+// «⏭ Siguiente» para apurar, y los enlaces al tablero y al GC de esta misma carrera; al final, «🔁 Otra carrera».
+// #/gps-tablero y #/gps-gc = el tablero y el GC de esta carrera de prueba (las mismas vistas del juego).
+(() => {
+  const ETAPA = {
+    nada: 'Preparando…', preparando: 'Preparando…',
+    config: '1 · Configura tu celular: activa el volante',
+    practica: '2 · Reconocimiento (práctica libre)',
+    trasPractica: '2 · Reconocimiento terminado',
+    clas: '3 · Clasificación: vuelta lanzada',
+    parrilla: '3 · La parrilla',
+    carrera: '4 · Carrera · 3 vueltas',
+    final: '🏁 Llegada y podio',
+  };
+  const bar = (e) => {
+    const corre = e.etapa === 'practica' || e.etapa === 'clas' || e.etapa === 'carrera';
+    return `<b data-gpse>${esc(ETAPA[e.etapa] || '')}</b>
+      ${e.etapa === 'final' ? '<button type="button" class="primary gps-sig" data-gpsotra>🔁 Otra carrera</button>' : e.etapa !== 'carrera' && e.etapa !== 'nada' && e.etapa !== 'preparando' ? '<button type="button" class="primary gps-sig" data-gpssig>⏭ Siguiente</button>' : ''}
+      ${corre ? '' : '<a class="btn" href="/gps#/gps-tablero" target="_blank" rel="noopener">📺 Tablero</a><a class="btn" href="/gps#/gps-gc" target="_blank" rel="noopener">🎬 GC</a>'}`;
+  };
+
+  views.gps = async () => {
+    let e = await api('GET', '/gps/api/gps'); // sin la clave del moderador: 401 → ingreso
+    if (!e.on) e = await api('POST', '/gps/api/gps/start');
+    document.body.dataset.view = 'jugar'; document.body.dataset.venue = e.venue || 'kennedy';
+    document.documentElement.classList.add('cel-fija', 'gps-on');
+    app.innerHTML = '<div class="gps-bar" id="gpsbar"></div><div class="pvote pcarrera" id="pcarrera"></div>';
+    const barEl = $('#gpsbar');
+    let rev = ''; let shown = ''; let alive = true; let busy = false;
+    const paintBar = () => { const h = bar(e); if (h !== shown) { shown = h; barEl.innerHTML = h; } barEl.className = `gps-bar gps-${e.etapa}`; };
+    const tick = async () => {
+      if (busy || !alive) return; busy = true;
+      const x = await api('GET', '/gps/api/gps').catch(() => null); busy = false;
+      if (!x || !alive) return;
+      e = x; paintBar();
+      if (x.rev !== rev) { rev = x.rev; window.phoneCarrera.draw(e.sid, e.token); } // como la sala: sin rehacer (la vista a bordo sigue a pantalla completa)
+    };
+    paintBar(); window.phoneCarrera.reset(); rev = e.rev; window.phoneCarrera.draw(e.sid, e.token);
+    const t1 = setInterval(tick, 800);
+    const t2 = setInterval(() => window.phoneCarrera.poll(e.sid, e.token), 5000);
+    barEl.onclick = async (ev) => {
+      const b = ev.target.closest('button'); if (!b) return;
+      b.disabled = true;
+      try {
+        if (b.hasAttribute('data-gpsotra')) { e = await api('POST', '/gps/api/gps/otra'); toast('Otra carrera: parte la configuración'); } else if (b.hasAttribute('data-gpssig')) e = await api('POST', '/gps/api/gps/siguiente');
+        rev = ''; tick();
+      } catch (err) { fail(err); } finally { b.disabled = false; }
+    };
+    return () => { alive = false; clearInterval(t1); clearInterval(t2); window.phoneCarrera.stop(); document.documentElement.classList.remove('cel-fija', 'gps-on'); };
+  };
+
+  // El tablero y el GC de esta carrera de prueba (las mismas vistas del juego, leyendo /gps)
+  const pantalla = (cls, view) => async () => {
+    const e = await api('GET', '/gps/api/gps');
+    document.body.dataset.venue = e.venue || 'kennedy';
+    document.body.classList.add(cls);
+    const stop = await views[view]();
+    return () => { if (typeof stop === 'function') stop(); document.body.classList.remove(cls, 'cr-on', 'gc-screen'); };
+  };
+  views['gps-tablero'] = pantalla('full', 'carreraFull');
+  views['gps-gc'] = pantalla('obs', 'carreraGC');
+})();

@@ -1,0 +1,9 @@
+/* /gps: la barra de la carrera de prueba, arriba del celular del piloto (gps-ui.js). Solo la carga la página /gps. */
+.gps-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 9000; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px; padding-top: calc(6px + env(safe-area-inset-top)); background: rgba(10, 8, 30, .82); color: #fff; font-size: .9rem; }
+.gps-bar b { flex: 1 1 100%; font-size: 1rem; line-height: 1.2; }
+.gps-bar .btn, .gps-bar button { padding: 6px 10px; font-size: .9rem; min-height: 0; margin: 0; }
+.gps-bar.gps-practica, .gps-bar.gps-clas, .gps-bar.gps-carrera { background: rgba(10, 8, 30, .45); padding-top: 2px; padding-bottom: 2px; }
+.gps-bar.gps-practica b, .gps-bar.gps-clas b, .gps-bar.gps-carrera b { flex: 1 1 auto; font-size: .8rem; opacity: .85; }
+html.gps-on #app { padding-top: 92px; }
+.gps-bar.gps-final button[data-gpsotra] { font-size: 1.1rem; padding: 10px 16px; }
+.gps-bar button.gps-sig { background: #1aa64b; color: #fff; border: 0; border-radius: 10px; font-weight: 800; }
