@@ -5150,3 +5150,14 @@ body.cr-on .venue-mark.vm-alto i { height: 3.6vh; }
 #pcarrera .pcr-cd3.on { text-align: center; }
 /* Grand Prix (Cote, 21 dic: «ese reflejo abajo no tiene ningún sentido», «quítale esa cueva»): los autos sin sombra, halo ni reflejo debajo, en todas las vistas */
 #cr .gpr li .gp-rcar, #cr .gpr-st .gp-pcar, #cr .gpr.fin .gpr-st .gp-pcar, .gp-pole .gp-pole-car, #crg .gpf-c .gp-gcar, .gp-tcar, .gp-yo-car, .gp-yo-car[src] { filter: none; }
+
+/* Grand Prix: el sonido (frente D, 22 dic). Botón para silenciar en el celular del piloto y el control del panel */
+button.gps-mudo { position: fixed; top: 10px; right: 10px; z-index: 9999; width: 46px; height: 46px; border-radius: 50%; border: 2px solid rgba(255,255,255,.7); background: rgba(10,10,20,.72); color: #fff; font-size: 22px; line-height: 1; padding: 0; cursor: pointer; }
+button.gps-mudo.off { background: rgba(200,16,26,.85); }
+.gps-panel h2 { margin: 0 0 .4em; font-size: 1.1em; }
+.gps-fila { display: flex; flex-wrap: wrap; align-items: center; gap: .6em; margin: 0; }
+.gps-vol { display: flex; align-items: center; gap: .5em; flex: 1 1 220px; }
+.gps-vol input { flex: 1; }
+.gps-on { background: #1f8a43; color: #fff; }
+.gps-off { background: #c8101a; color: #fff; }
+.gps-nota { font-size: .85em; opacity: .8; margin: .5em 0 0; }

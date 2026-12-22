@@ -2,6 +2,17 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Grand Prix: los sonidos (22 dic, frente D) — VIGENTE
+
+Todo sintetizado con WebAudio, sin archivos (`public/gp-sonido.js`; en `carrera-ui.js` solo ganchos de una línea marcados «GPSonido»). En el Grand Prix el sonido anterior de la tele (`crSound`, la cuenta 3-2-1 con `sfx`, la campanita del turbo) calla y suena este; el modo clásico sigue igual.
+- **Transmisión** (tablero de la tele y GC de OBS): mezcla completa. Motor de cada auto según su velocidad (`v / gpVmax`; más fuerte el que va adelante, más agudo con turbo), **semáforo de largada** (5 pitidos repartidos antes de `run.start` y la salida; también al largar la clasificación), **choque** contra el muro (pierde de golpe un cuarto de la velocidad o más pegado al borde, `lat` ≥ 0,88) y **entre autos** (`run.roces` del servidor, o la misma caída con otro auto al lado), **turbo** (la batería o el turbo se encienden), **adelantamiento** (cambia el orden, no en los 2 primeros segundos), **última vuelta** (campana doble cuando el líder entra a ella), **bandera a cuadros** (el primero cruza la meta) y **festejo del ganador** (fanfarria y aplausos en el resultado de cada carrera y con el campeón). Sale de lo que manda el servidor (las lecturas de 4 por segundo).
+- **Celular del piloto**: su motor (su velocidad), el semáforo, su choque contra el muro, sus roces, su turbo, «pasaste» y «te pasaron», la última vuelta, la bandera y su festejo si gana. Botón 🔊/🔇 arriba a la derecha (`.gps-mudo`, queda guardado en el celular); también calla el aviso «rrrr» del muro. Con el video a pantalla completa el botón no se ve: se usa antes de entrar.
+- **Celular del público**: solo los toques de sus desafíos, bajito: `GPSonido.desafio('aviso' | 'toque' | 'bien' | 'mal' | 'fin')`, para que lo llamen los desafíos (frente B).
+- **Habilitar**: el tablero suena después de su botón «🔊 Activar sonido» (o de inmediato en modo quiosco), como siempre; el tablero `?mudo=1` o de pie no suena. El GC suena **solo con `?sonido=1`** en su dirección (la URL de OBS), para que el mismo local no suene doble. Los celulares, con el primer toque.
+- **Volumen general y encendido** en el panel del juego («🔊 Sonido de la transmisión»: Encendido/Apagado, barra de volumen y «🔔 Probar», que hace sonar una campanita en la tele y el GC) y en `/cc` (➖ ➕, de a 10 %). `GET /api/gp-sonido` → `{ on, vol, prueba }`; `POST /api/gp-sonido` (moderador) guarda y avisa a las pantallas (`gp-sonido-api.js`, `db.gpSonido`). Por defecto encendido al 80 %.
+- **Sin saturar**: un limitador a la salida, a lo más 12 sonidos sueltos a la vez y cada tipo con su pausa mínima (el muro 0,25 s, el adelantamiento 0,7 s, la última vuelta y la bandera una vez por carrera, el festejo cada 6 s). Los motores son 5 que siguen sonando y solo cambian de tono y volumen.
+- Para las pruebas: `GPSonido.info()` (contexto, nodos creados, volumen de salida, sucesos) y `GPSonido.nivel()` (cuánto suena a la salida). Pruebas en `test/api/gp-sonido.test.js`.
+
 ## Grand Prix: los cinco autos de la matriz aprobada, hechos en 3D (22 dic, Cote: «quiero ver el avance que se va logrando con el auto rojo que ya está listo»)
 
 Lo vigente; reemplaza el modelo procedural de `GPAuto3D.crear` (queda solo de respaldo si un GLB no carga) y «el conejo siempre rojo»: cada auto lleva su conejo del color del equipo, como la matriz.

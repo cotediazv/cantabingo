@@ -1307,6 +1307,7 @@ const fakeConnect = (sid, token) => {
   const r = { fake: true, playerToken: token, isAdmin: false, write() {}, end() {} };
   fakeConns.set(k, r); set.add(r);
 };
+require('./gp-sonido-api.js')({ app, db, save, requireAdmin, aviso }); // Grand Prix: volumen y encendido del sonido de la transmisión (frente D, 22 dic)
 require('./simulador.js')({ app, db, save, requireAdmin, fail, port: PORT, placesFor: (v) => karaoke.placesFor(v), fakeConnect, wheel, carrera: carreraApi });
 require('./youtube.js')({ app }); // últimos videos del canal, para la página web
 require('./twitch.js')({ app }); // videos y transmisiones en vivo de Twitch, para la página web

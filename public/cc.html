@@ -895,12 +895,26 @@ views.carrera = function () {
       else gp += st.pista ? btn('🏁 Iniciar ' + (st.race === st.races ? 'la final' : 'la carrera ' + st.race), 'crAct', d('x', 'go'), 'big primary paso') : btn('🛣️ Pista en pantalla', 'crAct', d('x', 'pista'), 'big primary paso');
       gp += off.length ? '<p style="background:#c8101a;color:#fff;font-weight:900;font-size:1.3em;padding:.6em .8em;border-radius:10px">⚠ Volante apagado: ' + off.join(', ') + '. Que toque «Toca aquí» en su celular hasta quedar a pantalla completa</p>' : '<p style="background:#1f8a43;color:#fff;font-weight:800;padding:.45em .8em;border-radius:10px">✅ Todos los volantes encendidos</p>';
     }
-    render(topBar(['#/juegos', 'Juegos']) + '<h1>' + (st && st.cfg && st.cfg.modo === 'gp' ? '🏁 Grand Prix' : '🏎️ El Gran Premio') + '</h1><div class="panel">' + (gp ? '<div class="row">' + gp + '</div>' : '') + '<p>El Gran Premio se maneja desde el teléfono del animador (<b>cantabingo.onrender.com/animador</b>) o desde la plataforma, en el panel del juego.</p>' +
+    render(topBar(['#/juegos', 'Juegos']) + '<h1>' + (st && st.cfg && st.cfg.modo === 'gp' ? '🏁 Grand Prix' : '🏎️ El Gran Premio') + '</h1><div class="panel">' + (gp ? '<div class="row">' + gp + '</div>' : '') + gpsHtml() + '<p>El Gran Premio se maneja desde el teléfono del animador (<b>cantabingo.onrender.com/animador</b>) o desde la plataforma, en el panel del juego.</p>' +
       btn('📺 Poner ' + (st && st.cfg && st.cfg.modo === 'gp' ? 'el Grand Prix' : 'El Gran Premio') + ' en pantalla', 'stage', d('s', 'carrera'), '') + (st && !(st.horses || []).length ? (st.cfg && st.cfg.modo === 'gp' ? btn('🧪 El Gran Premio (prueba)', 'crModo', d('m', 'tap'), 'small') : btn('🏁 Volver al Grand Prix', 'crModo', d('m', 'gp'), 'small')) : '') + '</div>' + nav('carrera', true) + foot());
   };
   var key = '-';
-  var load = function () { api('GET', '/api/carrera/host', null, function (err, st) { var k = st ? [st.phase, st.rstep, st.reveal, st.pista, st.clas ? [st.clas.live, st.clas.done, JSON.stringify(st.clas.c)].join('/') : '', (st.horses || []).map(function (h) { return h.vol ? 1 : 0; }).join('')].join(':') : ''; if (k === key) return; key = k; draw(err ? null : st); }); };
+  var load = function () { gpsLoad(); api('GET', '/api/carrera/host', null, function (err, st) { var k = st ? [gpsKey(), st.phase, st.rstep, st.reveal, st.pista, st.clas ? [st.clas.live, st.clas.done, JSON.stringify(st.clas.c)].join('/') : '', (st.horses || []).map(function (h) { return h.vol ? 1 : 0; }).join('')].join(':') : ''; if (k === key) return; key = k; draw(err ? null : st); }); };
   draw(null); load(); poll = setInterval(load, 1500);
+};
+// Grand Prix: el sonido de la transmisión (frente D, 22 dic): encendido y volumen general, como en el panel del animador
+var gpsSt = null;
+function gpsKey() { return gpsSt ? (gpsSt.on ? 1 : 0) + '/' + gpsSt.vol : ''; }
+function gpsLoad() { api('GET', '/api/gp-sonido', null, function (err, j) { if (!err && j) gpsSt = j; }); }
+function gpsHtml() {
+  if (!gpsSt) return '';
+  return '<div class="row"><b>🔊 Sonido de la transmisión:</b> ' + btn(gpsSt.on ? '🔊 Encendido' : '🔇 Apagado', 'gps', d('x', 'on'), gpsSt.on ? '' : 'small') +
+    btn('➖', 'gps', d('x', 'menos'), 'small') + ' <b>' + gpsSt.vol + ' %</b> ' + btn('➕', 'gps', d('x', 'mas'), 'small') + btn('🔔 Probar', 'gps', d('x', 'prueba'), 'small') + '</div>';
+}
+A.gps = function (el) {
+  var x = el.getAttribute('data-x'); if (!gpsSt) return;
+  var body = x === 'on' ? { on: !gpsSt.on } : x === 'menos' ? { vol: Math.max(0, gpsSt.vol - 10) } : x === 'mas' ? { vol: Math.min(100, gpsSt.vol + 10) } : { prueba: true };
+  api('POST', '/api/gp-sonido', body, function (err, j) { if (err) { toast(err); return; } gpsSt = j; toast(x === 'prueba' ? '🔔 Probando el sonido' : '🔊 Volumen ' + j.vol + ' %' + (j.on ? '' : ' (apagado)')); });
 };
 // El Gran Premio clásico, chico, como juego de prueba (Cote por Code 0, 20 dic); el Grand Prix es el principal
 A.crModo = function (el) { var m = el.getAttribute('data-m'); api('POST', '/api/carrera/host', { action: 'cfg', cfg: { modo: m } }, function (err) { if (err) { toast(err); return; } toast(m === 'gp' ? '🏁 Grand Prix' : '🧪 El Gran Premio (prueba)'); }); };
