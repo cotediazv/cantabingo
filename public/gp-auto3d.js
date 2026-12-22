@@ -318,16 +318,20 @@
   var GLB_URL = { rojo: '/img/gp/auto-rojo.glb' };
   // la pintura plana de cada equipo (la medida en la matriz aprobada de cada auto), en 0..255; el rojo es la referencia
   var PINTURA = { rojo: [169, 33, 42], celeste: [4, 105, 158], verde: [70, 174, 60], amarillo: [182, 158, 26], morado: [65, 36, 146] };
+  // Los colores del juego (Cote, 22 dic: «los autos desde arriba se tienen que ver mucho más brillantes… son mucho más, más
+  // fuertes los colores, más realistas»): pintura de auto de carrera bajo los focos, intensa y saturada, más viva que la
+  // matriz (que se medía apagada). PINTURA.rojo sigue siendo el rojo que trae la textura del GLB (la referencia del tinte)
+  var VIVO = { rojo: [196, 6, 14], celeste: [0, 104, 196], verde: [16, 162, 30], amarillo: [214, 162, 0], morado: [86, 22, 186] };
   var tintes = {};
   function tinte(T, map, cn) {
-    if (cn === BASE || !map || !map.image || !PINTURA[cn] || typeof document === 'undefined') return map;
+    if (!map || !map.image || !VIVO[cn] || typeof document === 'undefined') return map;
     if (tintes[cn]) return tintes[cn];
     var im = map.image; var W = im.width; var H = im.height; var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     var x = cv.getContext('2d'); x.drawImage(im, 0, 0); var d; try { d = x.getImageData(0, 0, W, H); } catch (e) { return map; } // si el navegador no deja leer la imagen, queda roja
     // cada píxel rojizo = un gris (su mínimo) + un poco de rojo (lo que pasa del mínimo): el rojo pasa al color del equipo en la
     // misma cantidad y el gris se ajusta al del equipo en lo oscuro (la pintura) y queda igual en lo claro (los bordes rosados
     // de los focos y del traje pasan a un blanco teñido del equipo, no quedan rojos)
-    var p = d.data; var C = PINTURA[cn]; var R0 = PINTURA[BASE]; var r0n = Math.min(R0[0], R0[1], R0[2]); var cn0 = Math.min(C[0], C[1], C[2]);
+    var p = d.data; var C = VIVO[cn]; var R0 = PINTURA[BASE]; var r0n = Math.min(R0[0], R0[1], R0[2]); var cn0 = Math.min(C[0], C[1], C[2]);
     var cr = 1 / (R0[0] - r0n); var D0 = C[0] - cn0; var D1 = C[1] - cn0; var D2 = C[2] - cn0; var kb = cn0 / r0n;
     for (var i = 0; i < p.length; i += 4) {
       var r = p[i]; var g = p[i + 1]; var b = p[i + 2]; var mn = Math.min(g, b, r);
@@ -349,7 +353,8 @@
     var nx = m.nx; var ny = (m.p ? m.p.length / 3 : m.z.length) / nx; var pos = []; var uv = []; var idx = [];
     for (var j = 0; j < ny; j++) for (var i = 0; i < nx; i++) {
       var u = i / (nx - 1); var v = 1 - j / (ny - 1); var q = (j * nx + i) * 3;
-      if (m.p && m.up) pos.push(m.p[q], m.p[q + 1] + sale, m.p[q + 2]); // sobre el capó: sale hacia arriba
+      if (m.p && m.d) pos.push(m.p[q] + m.d[0] * sale, m.p[q + 1] + m.d[1] * sale, m.p[q + 2] + m.d[2] * sale); // los focos y las luces de atrás: sale hacia afuera del auto
+      else if (m.p && m.up) pos.push(m.p[q], m.p[q + 1] + sale, m.p[q + 2]); // sobre el capó: sale hacia arriba
       else if (m.p) pos.push(m.p[q], m.p[q + 1] + sale * 0.6, m.p[q + 2] + sale);
       else pos.push(m.x0 + (m.x1 - m.x0) * u, m.y0 + (m.y1 - m.y0) * v, m.z[j * nx + i] + sale);
       uv.push(u, v);
@@ -406,6 +411,32 @@
     var tx = new T.CanvasTexture(cv); tx.anisotropy = 8; numTex[n] = tx;
     return tx;
   }
+  // Ronda 5 (Code 0, 22 dic): los focos delanteros dibujados encima, nítidos (los del modelo venían rotos), como los de la
+  // imagen aprobada: una almendra con marco negro, vidrio blanco azulado y una tira de luz; y la luz trasera de cada costado,
+  // un óvalo rojo anaranjado con brillo. lado: -1 / 1 (la almendra se da vuelta para el otro lado)
+  var focoTex = {}; var colaTex = null;
+  function focoKRB(T, lado) {
+    if (focoTex[lado] || typeof document === 'undefined') return focoTex[lado] || null;
+    var W = 512; var H = 352; var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var x = cv.getContext('2d');
+    x.clearRect(0, 0, W, H); if (lado > 0) { x.translate(W, 0); x.scale(-1, 1); }
+    function almendra(k) { x.beginPath(); x.moveTo(W * (0.06 + k), H * (0.62 - k * 0.3)); x.quadraticCurveTo(W * 0.4, H * (0.12 + k), W * (0.95 - k), H * (0.3 + k * 0.5)); x.quadraticCurveTo(W * 0.62, H * (0.86 - k), W * (0.06 + k), H * (0.62 - k * 0.3)); x.closePath(); }
+    almendra(0); x.fillStyle = '#0b0c10'; x.fill();
+    almendra(0.05); var g = x.createLinearGradient(0, H * 0.2, W, H * 0.8); g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, '#e4f2ff'); g.addColorStop(1, '#9fc8ff'); x.fillStyle = g; x.fill();
+    x.lineCap = 'round'; x.strokeStyle = 'rgba(120,230,255,0.9)'; x.lineWidth = H * 0.06; x.beginPath(); x.moveTo(W * 0.2, H * 0.6); x.quadraticCurveTo(W * 0.5, H * 0.38, W * 0.84, H * 0.36); x.stroke(); // la tira de luz
+    x.fillStyle = 'rgba(255,255,255,0.95)'; x.beginPath(); x.arc(W * 0.42, H * 0.46, H * 0.09, 0, Math.PI * 2); x.fill(); x.beginPath(); x.arc(W * 0.64, H * 0.42, H * 0.07, 0, Math.PI * 2); x.fill(); // las dos lupas
+    var tx = new T.CanvasTexture(cv); tx.anisotropy = 8; focoTex[lado] = tx; return tx;
+  }
+  function colaKRB(T) {
+    if (colaTex || typeof document === 'undefined') return colaTex;
+    var W = 384; var H = 256; var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var x = cv.getContext('2d');
+    x.clearRect(0, 0, W, H);
+    x.save(); x.translate(W / 2, H / 2); x.scale(1, 0.62); x.beginPath(); x.arc(0, 0, W * 0.46, 0, Math.PI * 2); x.restore(); x.fillStyle = '#0b0c10'; x.fill();
+    x.save(); x.translate(W / 2, H / 2); x.scale(1, 0.58); var g = x.createRadialGradient(0, 0, 4, 0, 0, W * 0.4); g.addColorStop(0, '#fff1c8'); g.addColorStop(0.3, '#ff7a1a'); g.addColorStop(1, '#d0141a');
+    x.beginPath(); x.arc(0, 0, W * 0.4, 0, Math.PI * 2); x.fillStyle = g; x.fill(); x.restore();
+    x.fillStyle = 'rgba(255,255,255,0.75)'; x.beginPath(); x.ellipse(W * 0.38, H * 0.38, W * 0.09, H * 0.05, -0.3, 0, Math.PI * 2); x.fill(); // el brillo
+    colaTex = new T.CanvasTexture(cv); colaTex.anisotropy = 8; return colaTex;
+  }
+  var LUZ_COLA = true; // la luz trasera dibujada (false: el costado de atrás queda solo pintado del color del equipo)
   // baja el GLTFLoader (si falta) y los autos hechos en 3D; listo() se llama una sola vez, aunque falle (a los 12 s, igual)
   var glbEstado = 0; var glbEspera = [];
   function cargarGLB(T, listo) {
@@ -446,8 +477,10 @@
       if (cab) o.geometry = sinCabeza(T, BASE, o, D);
     });
     // la cara (ojos y sonrisa cian que brillan como pantalla: sin luz, siempre encendidos) y la placa KRB nítida del pecho
-    function capa(geo, tex, nombre) { var c = new T.Mesh(geo, new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); c.name = nombre; c.renderOrder = 2; m.add(c); }
+    function capa(geo, tex, nombre) { var c = new T.Mesh(geo, new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); c.name = nombre; c.renderOrder = 2; m.add(c); }
     if (D.visor && !cab) capa(cascara(T, D.visor, 0.004), caraKRB(T), 'cara');
+    if (D.focos) D.focos.forEach(function (f, q) { capa(cascara(T, f, 0.018), focoKRB(T, q ? 1 : -1), 'foco'); });
+    if (D.cola && LUZ_COLA) D.cola.forEach(function (f) { capa(cascara(T, f, 0.008), colaKRB(T), 'luzCola'); });
     if (D.capo && NUMERO[cn]) capa(cascara(T, D.capo, 0.006), numeroKRB(T, NUMERO[cn]), 'numero'); // la malla fina (21 x 21) y un poco más arriba: el círculo liso, sin que el capó lo corte en dientes
     if (D.pecho && !cab) { var tc = new T.Color(COLORES[cn]); var hl = {}; tc.getHSL(hl); tc.setHSL(hl.h, 1, cn === 'amarillo' ? 0.4 : 0.45); capa(cascara(T, D.pecho, 0.0035), pechoKRB(T, '#' + tc.getHexString()), 'pecho'); } // «KRB» del color del equipo (el amarillo, más oscuro para que se lea)
     var piv = new T.Group(); piv.add(m); m.rotation.y = Math.PI / 2; m.scale.setScalar(k); // +Z del modelo pasa a +X
@@ -461,11 +494,14 @@
     var z0 = D.z0 != null ? D.z0 : -0.5; var z1 = D.z1 != null ? D.z1 : 0.5;
     var tu = turboGrupo(T, negro, cromo); tu.position.set(z0 * k + TURBO_GLB.x + 0.075, TURBO_GLB.y + ALTO, 0); tu.scale.setScalar(TURBO_GLB.k); a.add(tu);
     turbo(a, 0.35, 0);
+    if (op && op.sombra && sombraKRB(T)) { var so = new T.Mesh(new T.PlaneGeometry(((D.z1 || 0.5) - (D.z0 || -0.5)) * k * 1.12, (D.ancho || 0.573) * k * 1.25), new T.MeshBasicMaterial({ map: sombraKRB(T), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 })); so.rotation.x = -Math.PI / 2; so.position.set(0.075, 0.02, 0); so.name = 'sombra'; so.renderOrder = 1; a.add(so); }
     var rz = (D.ancho || 0.573) / 2 * k * 0.56; var fx = z1 * k * 0.47, bx = z0 * k * 0.47; ruedasEn(T, a, [[fx, rz], [fx, -rz], [bx, rz], [bx, -rz]]);
     return a;
   }
   // la malla sin la cabeza ni las orejas del conejo (una vez por GLB): fuera los triángulos de más arriba del borde de abajo del
-  // visor, salvo el alerón (atrás)
+  // visor, salvo el alerón (atrás). Ronda 5 (la vista a bordo como la del FF1600: la cámara va detrás de los ojos): también
+  // sin el cuerpo, los brazos y el volante del conejo; desde la cámara se ven sus piernas y los guantes y el volante de gp3d.js
+  var cuerpo = true;
   var cortes = {};
   function sinCabeza(T, cn, o, D) {
     if (cortes[cn]) return cortes[cn];
@@ -473,12 +509,34 @@
     function yz(i) { v.fromBufferAttribute(P, i).applyMatrix4(M); return v; }
     var yc = D.visor ? D.visor.y0 - 0.035 : 0.4; var P = geo.attributes.position; var I = geo.index; var keep = [];
     for (var t = 0; t < I.count; t += 3) {
-      var a = I.getX(t), b = I.getX(t + 1), c = I.getX(t + 2); var cy = 0, cz = 0;
-      [a, b, c].forEach(function (q) { yz(q); cy += v.y / 3; cz += v.z / 3; });
+      var a = I.getX(t), b = I.getX(t + 1), c = I.getX(t + 2); var cx = 0, cy = 0, cz = 0;
+      [a, b, c].forEach(function (q) { yz(q); cx += v.x / 3; cy += v.y / 3; cz += v.z / 3; });
       if (cy > yc && cz > -0.36) continue;
+      if (cuerpo && cz > -0.3 && ((Math.abs(cx) < 0.3 && cy > 0.31 && cz < 0.34) || (Math.abs(cx) < 0.2 && cy > 0.14 && (cz < 0.225 || (cz < 0.3 && cy > 0.262))))) continue; // el conejo entero y el volante del modelo (gp3d.js pone el volante, los guantes y las piernas)
+      if (cuerpo && Math.abs(cx) < 0.2 && cy > 0.15 && cz <= -0.3 && cz > -0.36) continue; // el respaldo del asiento (la cámara va detrás)
       keep.push(a, b, c);
     }
     var g2 = geo.clone(); g2.setIndex(keep); cortes[cn] = g2; return g2;
+  }
+  // El cielo que se refleja en la laca (Cote, 22 dic): un gradiente dibujado (sin archivos), azul arriba, blanco en el horizonte
+  // con dos franjas de luz de los focos y el suelo oscuro abajo; sirve como envMap para MeshPhysical y para MeshPhong
+  var cieloTex = null;
+  function cielo(T) {
+    if (cieloTex || typeof document === 'undefined') return cieloTex;
+    var W = 256; var H = 128; var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var x = cv.getContext('2d');
+    var g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3d7fd6'); g.addColorStop(0.32, '#8fc0ee'); g.addColorStop(0.48, '#f4f7fb'); g.addColorStop(0.52, '#6b6f78'); g.addColorStop(1, '#1b1c21');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = 'rgba(255,255,255,0.85)'; x.fillRect(0, H * 0.12, W, H * 0.05); x.fillRect(W * 0.1, H * 0.24, W * 0.3, H * 0.04); x.fillRect(W * 0.6, H * 0.22, W * 0.25, H * 0.04); // las franjas de luz
+    cieloTex = new T.CanvasTexture(cv); cieloTex.mapping = T.EquirectangularReflectionMapping; return cieloTex;
+  }
+  // La sombra de contacto (Cote, 22 dic): un plano con un gradiente radial bajo el auto, sin mapa de sombras. Solo si se pide
+  // (op.sombra): las hojas PNG van sin nada debajo (Cote, 21 dic)
+  var sombraTex = null;
+  function sombraKRB(T) {
+    if (sombraTex || typeof document === 'undefined') return sombraTex;
+    var cv = document.createElement('canvas'); cv.width = 128; cv.height = 128; var x = cv.getContext('2d');
+    var g = x.createRadialGradient(64, 64, 6, 64, 64, 64); g.addColorStop(0, 'rgba(0,0,0,0.62)'); g.addColorStop(0.55, 'rgba(0,0,0,0.4)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128); sombraTex = new T.CanvasTexture(cv); return sombraTex;
   }
   var TURBO_GLB = { x: 0.11, y: 1.0, k: 0.8 }; // x: desde la cola del auto (z0 del GLB)
   // la pintura con barniz brillante, como la imagen aprobada (Cote, 22 dic): la rugosidad viene en su textura (lisa la pintura
@@ -487,7 +545,8 @@
   function barniz(T, mt, cn) {
     var bz = mt.userData.barniz || (mt.userData.barniz = {}); if (bz[cn]) return bz[cn];
     if (mt.map) mt.map.encoding = T.LinearEncoding;
-    var nm = new T.MeshPhysicalMaterial({ map: tinte(T, mt.map, cn) || null, color: mt.color ? mt.color.clone() : 0xffffff, roughnessMap: mt.roughnessMap || null, roughness: mt.roughnessMap ? 1 : 0.3, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.16, envMapIntensity: 0.9 }); // el barniz un poco menos espejo (Code 0, 22 dic): sin reflejos manchados en la carrocería lisa
+    var nm = new T.MeshPhysicalMaterial({ map: tinte(T, mt.map, cn) || null, color: mt.color ? mt.color.clone() : 0xffffff, roughnessMap: mt.roughnessMap || null, roughness: mt.roughnessMap ? 0.8 : 0.24, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08, envMap: cielo(T), envMapIntensity: 0.45 }); // laca (Cote, 22 dic): el barniz brillante con el cielo reflejado en el capó
+    if (nm.map) nm.map.anisotropy = 8;
     nm.userData.gp = 1; bz[cn] = nm; return nm;
   }
 
@@ -519,5 +578,5 @@
     return tex;
   }
 
-  root.GPAuto3D = { crear: crear, cargarGLB: cargarGLB, GLB_URL: GLB_URL, ruedas: ruedas, entorno: entorno, conejo: conejo, turbo: turbo, COLORES: COLORES, CONEJO: { casco: CONEJO_ROJO, traje: CONEJO_BLANCO, ojo: CONEJO_OJO } };
+  root.GPAuto3D = { luzCola: function (v) { LUZ_COLA = !!v; }, cielo: cielo, VIVO: VIVO, crear: crear, cargarGLB: cargarGLB, GLB_URL: GLB_URL, ruedas: ruedas, entorno: entorno, conejo: conejo, turbo: turbo, COLORES: COLORES, CONEJO: { casco: CONEJO_ROJO, traje: CONEJO_BLANCO, ojo: CONEJO_OJO } };
 })(typeof window !== 'undefined' ? window : this);

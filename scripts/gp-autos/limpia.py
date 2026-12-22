@@ -108,8 +108,11 @@ traje = np.median(np.concatenate(bl), axis=0) if bl and sum(len(b) for b in bl) 
 fr = np.zeros(len(I)); fb = np.zeros(len(I))
 
 
+fo = np.zeros(len(I))
+
+
 def mide(sub, dentro, k):
-    fr[k] = M[sub][dentro].mean(); fb[k] = blanco[sub][dentro].mean()
+    fr[k] = M[sub][dentro].mean(); fb[k] = blanco[sub][dentro].mean(); fo[k] = (mx[sub][dentro] < 0.25).mean()
 
 
 triangulos(W, H, mide)
@@ -166,11 +169,28 @@ if 'q' in m:
     # volante), que quedan de lo que más tienen
     conejo = (cen[:, 1] > 0.13) & (cen[:, 1] < 0.43) & (np.abs(cen[:, 0]) < 0.16) & (cen[:, 2] > -0.32) & (cen[:, 2] < 0.26)
     conejo &= ~((cen[:, 1] < 0.27) & ((cen[:, 2] < -0.15) | (cen[:, 2] > 0.12)))  # sin el borde de la cabina ni el tablero (son del auto)
-    guante = conejo & (cen[:, 2] > 0.06) & (cen[:, 1] > 0.24)
-    traje_ = conejo & ~guante & (fr + fb >= 0.5)
+    # ronda 5 (Code 0, 22 dic): el guante entero del color del equipo y la manga blanca con un corte limpio (el corte es el
+    # plano z = 0,1 a la altura del volante)
+    guante = conejo & (cen[:, 2] > 0.1) & (cen[:, 1] > 0.24)
+    claro = fo < 0.5  # lo que no es negro (la goma, el asiento, el visor, la rejilla quedan)
+    traje_ = conejo & ~guante & claro
     esB = fb >= 0.5
     esP = pint | ISLA_arr(ISLA, len(I))
-    esB = np.where(guante, fb > fr, np.where(traje_, True, esB)); esP = np.where(guante, ~esB & (fr >= 0.3), np.where(traje_, False, esP))
+    esB = np.where(guante, False, np.where(traje_, True, esB)); esP = np.where(guante & claro, True, np.where(traje_, False, esP))
+    # la pintura entera (sin la mancha gris de atrás de cada costado, sin las motas de la punta y sin los focos rotos: los
+    # focos van dibujados encima, en gp-auto3d.js): atrás a los costados y adelante, todo lo que no es negro
+    cola = (cen[:, 2] < -0.3) & ((np.abs(cen[:, 0]) > 0.11) | (cen[:, 2] < -0.42)) & (cen[:, 1] > 0.1) & (cen[:, 1] < 0.26)
+    punta = (cen[:, 2] > 0.3) & (cen[:, 1] > 0.12) & (cen[:, 1] < 0.3)
+    aleron = (cen[:, 2] < -0.36) & (cen[:, 1] > 0.21) & (cen[:, 1] < 0.4)
+    audif = (np.abs(cen[:, 0]) > 0.11) & (np.hypot(cen[:, 1] - 0.5, cen[:, 2] + 0.09) < 0.085)  # los audífonos del casco (un disco a cada lado)
+    nuca = (cen[:, 1] >= 0.38) & (cen[:, 1] < 0.6) & (cen[:, 2] < 0.0) & (fr + fb >= 0.3) & ~audif  # el casco por detrás, hasta el cuello: entero del color
+    focoR = (np.abs(cen[:, 0]) > 0.1) & (cen[:, 2] > 0.3) & (cen[:, 1] > 0.12) & (cen[:, 1] < 0.23)  # los focos rotos, con su marco negro: van dibujados encima
+    auto_ = ((cola | punta | aleron | nuca) & claro) | focoR
+    esP = esP | auto_; esB = esB & ~auto_
+    # el casco: cada triángulo entero de lo que más tiene (blanco o pintura), para que el borde de la nuca quede parejo
+    casco = (cen[:, 1] >= 0.43) & claro & ~conejo & ~nuca & ~audif & (fr + fb >= 0.3)  # (sin los audífonos ni el interior gris de las orejas)
+    esB = np.where(casco, fb > fr, esB); esP = np.where(casco, fr >= fb, esP)
+    print('cola', int(cola.sum()), 'punta', int(punta.sum()), 'alerón', int(aleron.sum()), 'nuca', int(nuca.sum()), 'casco', int(casco.sum()))
     for _ in range(2):
         for cls, otra in ((esB, esP), (esP, esB)):
             visto = np.zeros(len(I), bool)

@@ -33,12 +33,25 @@
   var WALL = HW + 0.35; // el muro SAFER, justo afuera de la pista
   var APW = 7; var APT = Math.tan(3 * Math.PI / 180); var Y0 = APW * APT; // el apron de adentro: 7 m con 3° de peralte
   var D2R = Math.PI / 180;
+  // La vista a bordo como la del FF1600 de iRacing (Cote, 22 dic, con la foto de su configuración; experto en carreras): la
+  // cámara un poco más baja que los ojos del conejo y detrás de ellos, con la trompa, la goma delantera a los dos lados, el
+  // volante con los guantes a las 10 y a las 2, el tablero, los espejos y las piernas del conejo. Las medidas van en metros
+  // del plano (el conejo con los ojos a OJO_PLANO) y en el juego se multiplican por k = ojoA / OJO_PLANO
+  var OJO_PLANO = 6.741; // la altura de los ojos del conejo en el plano (m)
+  var OJO_ABORDO = 5.35; // la cámara a bordo: altura sobre la pista (m del plano; Code 0 la confirma con Cote)
+  var ATRAS_ABORDO = 1.0; // y cuánto detrás de los ojos del conejo, centrada (m del plano)
+  // desde la cámara (m del plano): el volante [adelante, abajo, radio] y los espejos [adelante, al costado, abajo, ancho, alto]
+  var VOLANTE = [2.4, 1.65, 0.4]; var ESPEJO = [4.0, 2.3, 1.5, 0.62, 0.42];
+  var LENTE_V = 66; // el lente vertical, fijo (98° horizontal en 16:9, sin ojo de pez)
+  var MIRA = 3.7; // grados hacia abajo: el horizonte al 45 % desde arriba
+  var COMPENSA = 0.4; // la cabeza compensa el 40 % del peralte (se ve 9° en la curva de 15° y 1,8° en la recta de 3°)
 
   function rnd(seed) { var s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
   function create(o) {
     var T = window.THREE; if (!T) throw new Error('sin three.js');
     var TRACK_M = o.trackM || 625;
+    if (o.ojoAbordo) OJO_ABORDO = o.ojoAbordo; if (o.atrasAbordo != null) ATRAS_ABORDO = o.atrasAbordo; // (para probar la toma; el juego usa las constantes)
     var cv = document.createElement('canvas'); cv.width = GW; cv.height = GH + MH;
     var R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     // a 1,5 veces la resolución (Cote, 21 dic: «todo se ve muy pixelado… como los videojuegos de los 80»); un celular lento vuelve a 1 (setQ)
@@ -57,6 +70,10 @@
     var kr = []; for (i = 0; i < N; i++) kr.push(o.curve(i / N));
     var K = []; for (i = 0; i < N; i++) { var s0 = 0; for (j = -45; j <= 45; j++) s0 += kr[(i + j + N) % N]; K.push(s0 / 91); } // el peralte entra de a poco
     var PX = []; var PZ = []; var HX = []; var HZ = []; var TB = [];
+    // la curvatura de la pista (1/m, + a la izquierda), suavizada: para la carga lateral y la mirada hacia el vértice
+    var KAP = []; var KAPM = 1e-6;
+    (function () { var ds = TRACK_M / N; var k0 = []; for (var q = 0; q < N; q++) { var h0 = raw[q].h; var h1 = raw[(q + 1) % N].h; var dh = h1 - h0; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI; k0.push(-dh / ds); }
+      for (q = 0; q < N; q++) { var s1 = 0; for (var r = -8; r <= 8; r++) s1 += k0[(q + r + N) % N]; KAP.push(s1 / 17); KAPM = Math.max(KAPM, Math.abs(s1 / 17)); } })();
     for (i = 0; i < N; i++) { var p = raw[i]; PX.push((p.x - cx) * sc); PZ.push((p.y - cy) * sc); HX.push(Math.cos(p.h)); HZ.push(Math.sin(p.h)); TB.push(Math.tan(BANK_R + (BANK_C - BANK_R) * K[i])); }
     // un punto de la pista: i = muestra (puede ser fraccionaria), off = metros a la derecha del centro (afuera +)
     var tmp = { x: 0, y: 0, z: 0 };
@@ -121,6 +138,7 @@
     var ground = add(new T.PlaneGeometry(3000, 3000), lam('#ffffff', { map: grassT })); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.06; ground.updateMatrix();
 
     // ---- la pista ----
+    var RAYA = 8.2 / (8.2 + 24.7);
     var asphC = document.createElement('canvas'); asphC.width = 256; asphC.height = 512; var asphT = rep(new T.CanvasTexture(asphC)); asphT.anisotropy = ANI;
     var kerbC = document.createElement('canvas'); kerbC.width = 8; kerbC.height = 64; var kerbT = rep(new T.CanvasTexture(kerbC));
     var pistaKey = '';
@@ -131,7 +149,7 @@
       for (var q = 0; q < 9000; q++) { x.fillStyle = P.grano[q % 2]; x.fillRect(r1() * w, r1() * h, 1 + r1() * 1.5, 1 + r1() * 1.5); }
       for (q = 0; q < 5; q++) { x.fillStyle = 'rgba(0,0,0,.10)'; x.fillRect(w * (0.1 + 0.2 * q) - 9, 0, 18, h); } // la huella de goma de cada carril
       var lc = P.hoyos ? P.linea : 'rgba(255,255,255,.85)';
-      x.fillStyle = lc; if (P.noche) { for (var l3 = 1; l3 < 3; l3++) x.fillRect((w * l3) / 3 - 2, 0, 4, h * 0.5); } else for (var l = 1; l < 5; l++) x.fillRect(w * 0.2 * l - 2, 0, 4, h * 0.5); // los 5 carriles, a trazos (Grand Prix de noche: 3 carriles, decisión 2 de Cote)
+      x.fillStyle = lc; if (P.noche) { for (var l3 = 1; l3 < 3; l3++) x.fillRect((w * l3) / 3 - 2, 0, 4, h * RAYA); } else for (var l = 1; l < 5; l++) x.fillRect(w * 0.2 * l - 2, 0, 4, h * RAYA); // los 5 carriles, a trazos (Grand Prix de noche: 3 carriles, decisión 2 de Cote)
       // Grand Prix (decisión 4 de Cote, 20 dic): de noche, con el cielo oscuro y la pista bajo los focos
       var night = !!P.noche; var sky0 = night ? '#0b0f22' : '#c4d3e0'; scene.fog.color.set(sky0); scene.background = scene.fog.color;
       skyM.color.set(night ? '#20263f' : '#ffffff'); hor.material.color.set(night ? '#2a3150' : '#ffffff'); hemi.intensity = night ? 0.5 : 0.75; sun.intensity = night ? 0.55 : 0.75; sun.color.set(night ? 0xfff6e0 : 0xfff1d6);
@@ -142,7 +160,7 @@
       edgeM.color.set(P.a[1]);
     }
     var edgeM = lam('#383a41');
-    add(ribbon(0, N, 1, function () { return [-HW, 0]; }, function () { return [HW, 0]; }, 24), lam('#ffffff', { map: asphT })); // los trazos: 12 m y 12 m
+    add(ribbon(0, N, 1, function () { return [-HW, 0]; }, function () { return [HW, 0]; }, 8.2 + 24.7), lam('#ffffff', { map: asphT })); // los trazos: 8,2 m de raya y 24,7 m de espacio (experto en carreras, 22 dic: la velocidad se lee en las rayas)
     add(ribbon(0, N, 2, function () { return [HW, 0]; }, function () { return [WALL - 0.3, 0]; }, 24), edgeM);
     add(ribbon(0, N, 2, function () { return [WALL - 0.3, 0.005]; }, function () { return [WALL, 0.005]; }, 24), lam('#f4f4f4')); // la línea blanca de 0,3 m pegada al muro
     // el detalle del asfalto: grano y manchas de goma, que se repite cada 2 m (encima, multiplicando)
@@ -219,7 +237,7 @@
     for (i = 0; i <= N; i++) {
       var w0 = at(i, WALL + 0.85, 0); var wx = w0.x; var wy = w0.y; var wz = w0.z;
       if (prev0) acc0 += Math.hypot(wx - prev0[0], wz - prev0[1]); prev0 = [wx, wz];
-      if (acc0 >= nextPost) { nextPost = acc0 + 7 * (0.7 + 0.6 * rP()); postL.push(new T.BoxGeometry(0.12, 4.2, 0.12).translate(wx, wy + 3.2, wz)); }
+      if (acc0 >= nextPost) { nextPost = acc0 + 17.5; postL.push(new T.BoxGeometry(0.12, 4.2, 0.12).translate(wx, wy + 3.2, wz)); }
       if (acc0 >= nextPan) {
         if (inGroup <= 0) { if (rP() < 0.5) { nextPan = acc0 + 8 + rP() * 14; inGroup = 5 + Math.floor(rP() * 8); continue; } inGroup = 5 + Math.floor(rP() * 8); }
         inGroup--; nextPan = acc0 + 2.05; var ry2 = -Math.atan2(HZ[i % N], HX[i % N]); var pc = PANC[Math.floor(rP() * PANC.length)];
@@ -228,6 +246,12 @@
       }
     }
     add(mergeAll(postL), poleM); add(mergeAll(panL, true), new T.MeshBasicMaterial({ vertexColors: true })); // los letreros LED: con luz propia (imagen de referencia, 21 dic)
+    // los postes de la reja cada 17,5 m (experto en carreras, 22 dic) y, adentro, al borde del apron, un poste blanco con su
+    // letrero rojo cada 17,5 m (corrido media distancia): pasan a los dos lados y se lee la velocidad
+    { var mkL = []; var mkS = []; var acc2 = 0; var nx2 = 8.75; var pv2 = null;
+      for (i = 0; i <= N; i++) { var m0 = at(i, -HW - 2.2, 0); var mx0 = m0.x; var my0 = m0.y; var mz0 = m0.z; if (pv2) acc2 += Math.hypot(mx0 - pv2[0], mz0 - pv2[1]); pv2 = [mx0, mz0];
+        if (acc2 >= nx2) { nx2 = acc2 + 17.5; var ry3 = -Math.atan2(HZ[i % N], HX[i % N]); mkL.push(new T.BoxGeometry(0.14, 1.3, 0.14).translate(mx0, my0 + 0.65, mz0)); mkS.push(new T.BoxGeometry(0.9, 0.45, 0.06).rotateY(ry3).translate(mx0, my0 + 1.45, mz0)); } }
+      add(mergeAll(mkL), lam('#f4f4f4')); add(mergeAll(mkS), lam('#e3141c')); }
     var mm = new T.Matrix4();
 
     // las tribunas: secciones a lo largo de todo el óvalo, más altas en la recta de la meta
@@ -393,15 +417,16 @@
     var AUTO_KG = GLB_M / 4.27;
     // a bordo: los ojos van a la altura real de los ojos del conejo con esa escala (ojoA, se mide en cabina()); esc = cuánto
     // más grande o chica queda la cabina que la de EYE_A (el volante, las manos y los brazos se escalan igual)
-    var ojoA = EYE_A; var esc = 1;
+    var ojoA = EYE_A; var esc = 1; var zOjo = 0; // zOjo: dónde están los ojos del conejo, a lo largo del auto (- adelante)
+    function kP() { return ojoA / OJO_PLANO; } // metros del juego por metro del plano
     var hsl0 = {}; function pura(c) { c.getHSL(hsl0); return hsl0.s > 0.35 && hsl0.l > 0.15 && hsl0.l < 0.85; } // un color de equipo (no negro, gris ni blanco)
     function enPiloto(o) { for (var p = o.parent; p; p = p.parent) if (p.name === 'piloto') return true; return false; } // el conejo (o una pieza de su grupo)
     // Los autos hechos en 3D (GLB, Cote, 22 dic: los cinco de la matriz, cada uno con su conejo del color del equipo), a 2 m. El
     // propio lleva dos: en la cabina (capa 4), el modelo de crear() sin su conejo (desde adentro se ven la goma y el capó, los
     // ojos a EYE_A); con la cámara de atrás (capa 3), el GLB entero. Si el GLB no cargó, el de siempre, como antes.
     function autoModel(col, own) {
-      if (!own) return modelo(col, null, 0);
-      var gl = AUTO.crear(T, col); var g = new T.Group();
+      if (!own) return modelo(col, { sombra: true }, 0);
+      var gl = AUTO.crear(T, col, { sombra: true }); var g = new T.Group();
       if (gl.userData.glb) { g.add(modelo(col, cabina(col), 4)); g.add(modelo(col, gl, 3)); }
       else g.add(modelo(col, gl, 1));
       return g;
@@ -411,11 +436,16 @@
     // delante del volante (desde los ojos mismos, el capó queda bajo la vista)
     function cabina(col) {
       var c = AUTO.crear(T, col, { cabina: true }); var o = c.userData.ojo; if (!o) return c;
-      ojoA = AUTO_KG * o.y; esc = ojoA / EYE_A;
-      c.userData.kc = 1; c.userData.dz = 0.22 * esc + (o.x - 0.6) * AUTO_KG; return c;
+      ojoA = AUTO_KG * o.y; esc = ojoA / EYE_A; zOjo = -o.x * AUTO_KG;
+      c.userData.kc = 1; return c; // (ronda 5: el auto en su lugar; la cámara va detrás de los ojos)
     }
-    function escalaCabina(h) { // el volante, las manos y los espejos, con la cabina
-      h.rig.position.set(0, ojoA - (EYE_A - VOL_Y) * esc, VOL_Z * esc); h.rig.scale.setScalar(esc);
+    // el volante, las manos, el tablero y los espejos cuelgan de la cámara (experto en carreras, 22 dic; medidas del plano × k):
+    // el volante 1,76 m delante del ojo, con el centro 1,03 m más abajo y 0,59 m de radio; el tablero, 2,2 m delante y 0,87 m
+    // abajo, de 0,66 x 0,31 m; los espejos, 2,8 m delante, 2,1 m al costado y 0,57 m abajo, de 0,45 x 0,44 m
+    function escalaCabina(h) {
+      var k = kP(); var sv = VOLANTE[2] * k / VOL_R; h.sv = sv;
+      h.rig.position.set(0, -VOLANTE[1] * k, -VOLANTE[0] * k); h.rig.scale.setScalar(sv);
+      h.esp.forEach(function (e) { e.position.set(e.userData.sd * ESPEJO[1] * k, -ESPEJO[2] * k, -ESPEJO[0] * k); e.scale.set(ESPEJO[3] * k, ESPEJO[4] * k, ESPEJO[3] * k); });
       if (mcam) { mcam.position.set(0, 0.95 * esc, 0.1 * esc); lcam.position.set(-0.55 * esc, 0.68 * esc, -0.3 * esc); rcam.position.set(0.55 * esc, 0.68 * esc, -0.3 * esc); }
     }
     // capa: 0 = rival (se ve en todas las cámaras); 1 = el propio de siempre; 4 = el propio, solo en la cabina; 3 = solo atrás
@@ -427,7 +457,7 @@
         for (var q = 0; q < conv.length; q++) if (conv[q][0] === mt) nm = conv[q][1];
         if (!nm) {
           nm = new T.MeshPhongMaterial({ color: mt.color ? mt.color.clone() : 0xffffff, shininess: mt.roughness != null && mt.roughness < 0.25 ? 80 : 25, specular: 0x333333, transparent: !!mt.transparent, opacity: mt.opacity != null ? mt.opacity : 1, map: mt.map || null }); // con su textura (la placa «KRB» del conejo)
-          if (mt.map && mt.userData.gp) { nm.emissive = new T.Color(0xffffff); nm.emissiveMap = mt.map; nm.emissiveIntensity = 0.38; nm.shininess = 110; nm.specular.setHex(0x8a8a8a); if (mt.roughnessMap) nm.specularMap = mt.roughnessMap; } // el auto hecho en 3D: su textura con el color vivo de noche y el brillo del barniz (la goma y el asiento, mates: specularMap)
+          if (mt.map && mt.userData.gp) { nm.emissive = new T.Color(0xffffff); nm.emissiveMap = mt.map; nm.emissiveIntensity = 0.5; nm.shininess = 120; nm.specular.setHex(0xb4b4b4); if (mt.roughnessMap) nm.specularMap = mt.roughnessMap; if (AUTO.cielo && AUTO.cielo(T)) { nm.envMap = AUTO.cielo(T); nm.combine = T.MixOperation; nm.reflectivity = 0.14; } } // laca (Cote, 22 dic: «mucho más brillantes»): el color entero aun en la sombra, especular fuerte y el cielo reflejado // el auto hecho en 3D: su textura con el color vivo de noche y el brillo del barniz (la goma y el asiento, mates: specularMap)
           else if (mt.emissive && mt.emissive.getHex()) { nm.emissive = mt.emissive.clone(); nm.emissiveIntensity = mt.emissiveIntensity || 1; }
           else if (mt.color && pura(mt.color)) { nm.emissive = mt.color.clone(); nm.emissiveIntensity = 0.42; nm.specular.setHex(0x161616); } // la pintura del equipo con su color puro y saturado (Cote, 21 dic: «un rojo más potente, más rojo»): la luz azulada del cielo y el brillo blanco la apagaban
           conv.push([mt, nm]); keep.push(nm);
@@ -448,8 +478,8 @@
       if (car.col === col) return;
       if (car.cur) car.g.remove(car.cur);
       var mm = car.pool[col] || (car.pool[col] = autoModel(col, car.own)); car.g.add(mm); car.cur = mm; car.col = col;
-      if (car.hands && car.own) { var cb = mm.children[0]; if (cb && cb.userData.kc && cb.userData.ojo) { ojoA = AUTO_KG * cb.userData.ojo.y; esc = ojoA / EYE_A; } else { ojoA = EYE_A; esc = 1; } escalaCabina(car.hands); } // los ojos del conejo de este equipo
-      if (car.hands) { car.hands.gM.color.set(col); car.hands.gM.emissive.set(col); car.hands.wM.map = manga(col); car.hands.wM.emissiveMap = car.hands.wM.map; car.hands.wM.needsUpdate = true; } // cada conejo del color de su equipo (Cote, 22 dic): los guantes en la cabina
+      if (car.hands && car.own) { var cb = mm.children[0]; if (cb && cb.userData.kc && cb.userData.ojo) { ojoA = AUTO_KG * cb.userData.ojo.y; esc = ojoA / EYE_A; zOjo = -cb.userData.ojo.x * AUTO_KG; } else { ojoA = EYE_A; esc = 1; zOjo = 0; } escalaCabina(car.hands); } // los ojos del conejo de este equipo
+      if (car.hands) { car.hands.gM.color.set(col); car.hands.gM.emissive.set(col); car.hands.fM.color.set(col); car.hands.fM.emissive.set(col); car.hands.wM.map = manga(col); car.hands.wM.emissiveMap = car.hands.wM.map; car.hands.wM.needsUpdate = true; } // cada conejo del color de su equipo (Cote, 22 dic): los guantes en la cabina
     }
     // El volante y las manos del conejo, en la cabina (Cote, 21 dic): guantes rojos de robot y brazos blancos, como el conejo
     // oficial (GPAuto3D.CONEJO); el volante gira con la dirección y las manos van con él. Solo en la vista de la cabina (capa 4:
@@ -469,7 +499,8 @@
     function manos(g) {
       var gM = phong(CJ.casco, 70, 0.3); var sM = phong('#000000', 10, 0); sM.transparent = true; sM.opacity = 0.28; var wM = phong('#ffffff', 40, 0.22); wM.map = manga(CJ.casco); wM.emissiveMap = wM.map; var vM = phong('#17181d', 60, 0); var hM = phong('#2c2e35', 40, 0);
       function mesh(geo, m, par) { var me0 = new T.Mesh(geo, m); me0.layers.set(4); keep.push(geo); par.add(me0); return me0; }
-      var rig = new T.Group(); rig.position.set(0, VOL_Y, VOL_Z); rig.rotation.x = -0.62; g.add(rig); // inclinado, como el de un autito chocador
+      var cab = new T.Group(); cab.rotation.x = MIRA * D2R; g.add(cab); // la cabina cuelga de la cámara (va en ella al crear la cámara), sin la inclinación de la mirada
+      var rig = new T.Group(); rig.position.set(0, VOL_Y, VOL_Z); rig.rotation.x = -0.42; cab.add(rig); // inclinado, mirando al piloto
       var vol = new T.Group(); rig.add(vol);
       mesh(new T.TorusGeometry(VOL_R, 0.021, 10, 44), vM, vol);
       mesh(new T.CylinderGeometry(0.048, 0.048, 0.04, 20).rotateX(Math.PI / 2), hM, vol);
@@ -489,17 +520,29 @@
         var th = mesh(new T.CapsuleGeometry(0.014, 0.035, 4, 8), gM, hg); th.position.set(-sd * 0.012, 0.016, 0.038); th.rotation.set(0.4, 0, sd * 0.9); // el pulgar
         var cuff = mesh(new T.CylinderGeometry(0.033, 0.029, 0.035, 16).rotateX(Math.PI / 2), gM, hg); cuff.position.set(0, -0.012, 0.055); // el puño del guante
         var wr = new T.Object3D(); wr.position.set(0, -0.012, 0.075); hg.add(wr); gl.push(wr);
-        var arm = mesh(new T.CylinderGeometry(0.031, 0.046, 1, 16).translate(0, 0.5, 0), wM, g); arms.push({ m: arm, sd: sd });
+        var arm = mesh(new T.CylinderGeometry(0.031, 0.046, 1, 16).translate(0, 0.5, 0), wM, cab); arms.push({ m: arm, sd: sd });
       });
-      return { rig: rig, vol: vol, gl: gl, arms: arms, gM: gM, wM: wM };
+      // el tablero digital (como el del FF1600): pantalla oscura con la posición grande («P2») y la vuelta chica
+      var tcv = document.createElement('canvas'); tcv.width = 256; tcv.height = 120; var tTx = new T.CanvasTexture(tcv); keep.push(tTx);
+      var tab = mesh(new T.PlaneGeometry(VOL_R * 0.82, VOL_R * 0.385), new T.MeshBasicMaterial({ map: tTx, fog: false }), vol); tab.position.set(0, VOL_R * 0.47, 0.03); tab.userData.cv = tcv; tab.userData.tx = tTx; tab.userData.txt = ''; // en el volante, sobre el centro (como el del FF1600)
+      // los dos espejos: marco del color del equipo y vidrio oscuro (o la imagen de atrás, si el equipo aguanta; ver render)
+      var fM = phong(CJ.casco, 60, 0.3); var vG = new T.MeshBasicMaterial({ color: 0x14171e, fog: false }); keep.push(vG);
+      var esp = [-1, 1].map(function (sd) {
+        var e = new T.Group(); e.userData.sd = sd; e.rotation.set(-0.2, -sd * 0.55, 0); cab.add(e);
+        mesh(new T.BoxGeometry(1, 1, 0.18), fM, e);
+        var gl0 = mesh(new T.PlaneGeometry(0.84, 0.82), vG, e); gl0.position.z = 0.1; e.userData.vidrio = gl0;
+        var pie = mesh(new T.CylinderGeometry(0.08, 0.1, 0.9, 8), fM, e); pie.position.set(-sd * 0.15, -0.85, -0.1); pie.rotation.z = sd * 0.25; // el brazo del espejo, hacia el borde de la cabina
+        return e;
+      });
+      return { cab: cab, rig: rig, vol: vol, gl: gl, arms: arms, gM: gM, wM: wM, fM: fM, tab: tab, esp: esp, vG: vG, sv: 1 };
     }
     var vA = new T.Vector3(); var vB = new T.Vector3(); var vY = new T.Vector3(0, 1, 0); var mI = new T.Matrix4();
     function brazos(car) { // cada brazo, del hombro (fuera de la vista) a la muñeca del guante
       var h = car.hands; h.rig.updateMatrix(); h.vol.updateMatrix();
       h.arms.forEach(function (ar, q) {
         var w = h.gl[q]; w.updateMatrix(); w.parent.updateMatrix(); vA.set(0, 0, 0).applyMatrix4(w.matrix).applyMatrix4(w.parent.matrix).applyMatrix4(h.vol.matrix).applyMatrix4(h.rig.matrix);
-        vB.set(ar.sd * 0.3 * esc, ojoA - 0.5 * esc, 0.02 * esc); ar.m.position.copy(vB); vA.sub(vB); var L0 = vA.length();
-        ar.m.quaternion.setFromUnitVectors(vY, vA.multiplyScalar(1 / L0)); ar.m.scale.set(esc, L0, esc);
+        var k = kP(); vB.set(ar.sd * 1.25 * k, -(VOLANTE[1] + 1.6) * k, -(VOLANTE[0] - 1.6) * k); ar.m.position.copy(vB); vA.sub(vB); var L0 = vA.length(); // el hombro, fuera del cuadro (abajo)
+        ar.m.quaternion.setFromUnitVectors(vY, vA.multiplyScalar(1 / L0)); ar.m.scale.set(h.sv * 1.3, L0, h.sv * 1.3);
       });
       void mI;
     }
@@ -514,7 +557,11 @@
       scene.add(g); return { g: g, m: bodyM, fw: fw, sw: sw };
     }
     var me = makeCar(true); var rivals = []; for (i = 0; i < 8; i++) { var rv = makeCar(false); rv.g.visible = false; rivals.push(rv); }
-    var cam = new T.PerspectiveCamera(42, GW / GH, 0.05, 3200); cam.layers.enable(1); cam.layers.enable(2); cam.rotation.order = 'YXZ'; cam.position.set(0, EYE, 0.1); cam.rotation.x = -1 * D2R; me.g.add(cam);
+    var cam = new T.PerspectiveCamera(LENTE_V, GW / GH, 0.05, 3200); cam.layers.enable(1); cam.layers.enable(2); cam.rotation.order = 'YXZ'; cam.position.set(0, EYE, 0.1); cam.rotation.x = -1 * D2R; me.g.add(cam);
+    if (me.hands) { me.g.remove(me.hands.cab); cam.add(me.hands.cab); escalaCabina(me.hands); }
+    // los espejos con imagen (solo si el equipo va a 50 cuadros por segundo o más y no se piden sin lados): a ¼ de la
+    // resolución y 15 veces por segundo
+    var espRT = null; var espT = 0;
     var mcam = new T.PerspectiveCamera(16, MW / MH, 0.5, 900); mcam.layers.enable(2); mcam.position.set(0, 0.95, 0.1); mcam.rotation.set(-0.02, Math.PI, 0); me.g.add(mcam); // el espejo del medio, mirando hacia atrás (solo los otros)
     var lcam = new T.PerspectiveCamera(22, SW / SH, 0.3, 600); lcam.position.set(-0.55, 0.68, -0.3); lcam.rotation.set(-0.03, Math.PI - 12 * D2R, 0); me.g.add(lcam); // los espejos de los costados, girados 12° hacia afuera
     var rcam = new T.PerspectiveCamera(22, SW / SH, 0.3, 600); rcam.position.set(0.55, 0.68, -0.3); rcam.rotation.set(-0.03, Math.PI + 12 * D2R, 0); me.g.add(rcam);
@@ -534,6 +581,28 @@
       car.g.matrix.copy(M4); car.g.matrixWorldNeedsUpdate = true;
     }
 
+    // el tablero: la posición grande al medio y la vuelta chica (se dibuja solo si cambia)
+    function tablero(S, others, M, V) {
+      var t = me.hands && me.hands.tab; if (!t) return;
+      var pos = 1; others.forEach(function (q) { if (q.d > S.d) pos++; }); if (S.pos) pos = S.pos;
+      var lap = Math.max(1, Math.min(V, Math.floor(S.d / (M / V)) + 1)); var txt = 'P' + pos + '|V ' + lap + '/' + V;
+      if (txt === t.userData.txt) return; t.userData.txt = txt;
+      var x = t.userData.cv.getContext('2d'); var w = 256; var h = 120;
+      x.fillStyle = '#07090c'; x.fillRect(0, 0, w, h); x.strokeStyle = '#2a2f38'; x.lineWidth = 6; x.strokeRect(3, 3, w - 6, h - 6);
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#f4f6f8'; x.font = '900 76px Arial, Helvetica, sans-serif'; x.fillText('P' + pos, w / 2, h * 0.43);
+      x.fillStyle = '#7fe7ff'; x.font = '700 24px Arial, Helvetica, sans-serif'; x.fillText('V ' + lap + '/' + V, w / 2, h * 0.84);
+      t.userData.tx.needsUpdate = true;
+    }
+    // los espejos: con imagen solo si se pide (sin S.sinLados) y el equipo va a 50 cuadros por segundo o más; si no, vidrio oscuro
+    function espejos(S, now) {
+      var h = me.hands; if (!h) return; var vivo = !S.sinLados && S.cam !== 'atras' && (dyn.fps || 0) >= 50;
+      if (!vivo) { if (espRT) { h.esp.forEach(function (e) { e.userData.vidrio.material = h.vG; }); espRT.forEach(function (r) { r.dispose(); }); espRT = null; } return; }
+      if (!espRT) { espRT = [0, 1].map(function () { return new T.WebGLRenderTarget(Math.round(GW * R.getPixelRatio() / 4 / 3), Math.round(GW * R.getPixelRatio() / 4 / 3)); });
+        h.esp.forEach(function (e, q) { var m = new T.MeshBasicMaterial({ map: espRT[q].texture, fog: false }); keep.push(m); e.userData.vidrio.material = m; e.userData.vidrio.scale.x = -1; }); }
+      if (now - espT < 66) return; espT = now;
+      [lcam, rcam].forEach(function (c, q) { var k = kP(); var e = h.esp[q]; c.position.set(e.userData.sd * ESPEJO[1] * k, (OJO_ABORDO - ESPEJO[2]) * k, zOjo + (ATRAS_ABORDO - ESPEJO[0]) * k); R.setRenderTarget(espRT[q]); R.render(scene, c); });
+      R.setRenderTarget(null);
+    }
     R.compile(scene, cam); // los shaders, antes de la largada
     var LANE = o.lane; var laneLat = o.laneLat;
     var dyn = { t: 0, pitch: 0, fwd: 0, id: null }; var latS = {}; // el movimiento de la cabeza y el carril de cada rival (suavizado)
@@ -568,13 +637,43 @@
         dyn.pitch += ((-0.8 * br + 0.3 * th * (1 - br)) * D2R - dyn.pitch) * a; dyn.fwd += (0.02 * br - dyn.fwd) * a;
         var ka0 = S.kick ? (now - S.kick) / 1000 : 9; var kick = ka0 >= 0 && ka0 < 1.2 ? Math.sin(Math.min(1, ka0 / 0.12) * Math.PI / 2) * Math.exp(-ka0 / 0.35) : 0; // el empuje de la batería
         var ki = Math.floor(((fMe % 1) + 1) % 1 * N) % N; var kk = K[ki]; var bank = Math.atan(TB[ki]);
-        var noise = 0.0025 * vv * vv * (0.6 * Math.sin(2 * Math.PI * 19 * ts) + 0.4 * Math.sin(2 * Math.PI * 23.7 * ts + 1.3));
+        // ---- la cabeza a bordo (experto en carreras, 22 dic) ----
+        // los cuadros por segundo reales (la vibración siempre bajo 0,45 de ellos)
+        if (dt > 0) dyn.fps = dyn.fps ? dyn.fps * 0.9 + 0.1 / dt : 1 / dt; var fps = dyn.fps || 30;
+        var u = Math.min(1, (S.v || 0) * (S.k || 1) / 16); var kmh = (S.v || 0) * (S.k || 1) * 15; var kz = kP();
+        // el peralte del plano (GP_PLANO.peralte(f), en grados) y, sin plano, el de la pista
+        var fr0 = ((fMe % 1) + 1) % 1; var betaP = PLANO && PLANO.peralte ? PLANO.peralte(fr0) * D2R : bank;
+        // la carga lateral: n = (v² κ cos β − g sin β) / g, con la velocidad del mundo = la mostrada × 2,74; L = n / n máx
+        var vw = kmh * 2.74 / 3.6; var nL = (vw * vw * KAP[ki] * Math.cos(betaP) - 9.81 * Math.sin(betaP)) / 9.81;
+        var vwM = 240 * 2.74 / 3.6; var nMax = Math.max(0.5, (vwM * vwM * KAPM * Math.cos(BANK_C) - 9.81 * Math.sin(BANK_C)) / 9.81);
+        var L = Math.max(-1, Math.min(1, nL / nMax));
+        var al = 1 - Math.exp(-dt / 0.18); dyn.lean = (dyn.lean || 0) + (Math.max(-2.5, Math.min(2.5, 2.0 * L)) * D2R - (dyn.lean || 0)) * al; dyn.sh = (dyn.sh || 0) + (0.25 * L - (dyn.sh || 0)) * al;
+        // la mirada hacia el vértice: 6° × (κ medio segundo adelante / κ de la curva), con tope de 7°
+        var kA = KAP[(ki + Math.round((S.v || 0) * (TRACK_M / lapU) * 0.5 / (TRACK_M / N))) % N]; var lk = Math.max(-7, Math.min(7, 6 * kA / KAPM)) * D2R;
+        dyn.look = (dyn.look || 0) + (lk - (dyn.look || 0)) * (1 - Math.exp(-dt / 0.3));
+        // la vibración: ruido suavizado a 8 + 6u Hz (bajo 0,45 × los cuadros por segundo), 7 mm × u² de alto y 0,06° × u² de cabeceo
+        var fv = Math.min(8 + 6 * u, 0.45 * fps); dyn.ph = ((dyn.ph || 0) + 2 * Math.PI * fv * dt) % 6283.2;
+        var nz1 = 0.62 * Math.sin(dyn.ph) + 0.38 * Math.sin(1.618 * dyn.ph + 1.3); var nz2 = 0.6 * Math.sin(1.27 * dyn.ph + 0.4) + 0.4 * Math.sin(2.13 * dyn.ph + 2.1);
+        var noise = 0.007 * kz * u * u * nz1; var vibP = 0.06 * D2R * u * u * nz2;
+        // los pianos (por dentro, en las curvas): 0,25° a 10u Hz (5 Hz como mínimo)
+        var piano = 0; var latM0 = S.lat * LANE * HW; if (kr[ki] > 0.5 && latM0 < -HW + 1.0) { var fp = Math.min(Math.max(5, 10 * u), 0.45 * fps); dyn.pp = ((dyn.pp || 0) + 2 * Math.PI * fp * dt) % 6283.2; piano = (Math.sin(dyn.pp) > 0 ? 1 : -1) * 0.25 * D2R; }
+        // el roce con el muro: 1,2° de inclinación, 0,15 m y 0,5° de giro hacia el lado del choque, 0,12 s, máximo un golpe cada 0,3 s
+        if (S.wall && S.wall !== dyn.wallT && now - S.wall < 300 && (!dyn.golpe || now - dyn.golpe > 300)) { dyn.wallT = S.wall; dyn.golpe = now; dyn.lado = latM0 >= 0 ? 1 : -1; }
+        var ro = dyn.golpe ? Math.exp(-(now - dyn.golpe) / 120) : 0; if (ro < 0.01) ro = 0; var lado = dyn.lado || 0;
         if (S.cam === 'atras') { cam.layers.enable(3); cam.layers.disable(4); } else { cam.layers.disable(3); cam.layers.enable(4); }
         if (S.cam === 'atras') { // la cámara de atrás (la del que ataca, en la pantalla grande)
-          cam.fov = 50; cam.position.set(0, 1.9 + noise, 6.2 + kick * 0.3); cam.rotation.set(-7 * D2R, 2 * D2R * kk, -0.5 * bank);
-        } else {
-          cam.fov = 52; cam.position.set(0, (AUTO ? ojoA : EYE) + noise, (AUTO ? 0.22 * esc : 0.1) - dyn.fwd + kick * 0.05); // con el autito aprobado, los ojos en el casco del piloto
-          cam.rotation.set(-1 * D2R + 0.2 * D2R * Math.sin(2 * Math.PI * 1.5 * ts) + dyn.pitch + kick * 0.6 * D2R, 4 * D2R * kk, -(0.3 * bank + 1 * D2R * kk));
+          cam.fov = 50; cam.near = 0.05; cam.position.set(0, 1.9 + noise, 6.2 + kick * 0.3); cam.rotation.set(-7 * D2R, 2 * D2R * kk, -0.5 * bank);
+        } else if (!AUTO || !me.hands) {
+          cam.fov = 52; cam.near = 0.05; cam.position.set(0, EYE + noise, 0.1 - dyn.fwd + kick * 0.05);
+          cam.rotation.set(-1 * D2R + dyn.pitch + kick * 0.6 * D2R, 4 * D2R * kk, -(0.3 * bank + 1 * D2R * kk));
+        } else { // a bordo: la cámara pegada al auto, OJO_ABORDO sobre la pista y ATRAS_ABORDO detrás de los ojos del conejo
+          cam.fov = LENTE_V; cam.near = 0.2 * kz;
+          cam.position.set(dyn.sh * kz + ro * 0.15 * kz * lado, OJO_ABORDO * kz + noise, zOjo + ATRAS_ABORDO * kz - dyn.fwd * esc + kick * 0.05 * esc);
+          // el horizonte: el auto va con el peralte de la pista; la cabeza deja el 60 % del peralte del plano, se inclina hacia
+          // afuera con la carga y con el roce, y nunca pasa de 12° en total
+          var roll = (1 - COMPENSA) * betaP - dyn.lean + piano - ro * 1.2 * D2R * lado; roll = Math.max(-12 * D2R, Math.min(12 * D2R, roll));
+          cam.rotation.set(-MIRA * D2R + dyn.pitch + vibP + kick * 0.6 * D2R, dyn.look - ro * 0.5 * D2R * lado, roll - bank);
+          tablero(S, others, M, V);
         }
         cam.updateProjectionMatrix();
         // los rivales: el carril que da la pista (o el suyo de siempre); al cambiar de carril se mueven en un segundo, girando un poco
@@ -596,12 +695,9 @@
         R.setViewport(0, MH, GW, GH); R.setScissor(0, MH, GW, GH); R.render(scene, cam);
         if (S.cam !== 'atras' && !S.sinEspejos) {
           R.setViewport(0, 0, MW, MH); R.setScissor(0, 0, MW, MH); R.render(scene, mcam);
-          if (!S.sinLados) { // los espejos de los costados: el celular del piloto ya no los usa (consejo, 21 dic)
-            R.setViewport(MW, 0, SW, SH); R.setScissor(MW, 0, SW, SH); R.render(scene, lcam);
-            R.setViewport(MW + SW, 0, SW, SH); R.setScissor(MW + SW, 0, SW, SH); R.render(scene, rcam);
-          }
         }
         R.setScissorTest(false);
+        espejos(S, now);
         return cv;
       },
       dispose: function () { keep.forEach(function (x) { try { x.dispose(); } catch (e) { /* sigue */ } }); R.dispose(); },

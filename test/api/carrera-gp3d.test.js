@@ -32,12 +32,12 @@ test('sin WebGL queda la vista de antes; con 3D, el espejo de verdad (y los de l
 // Desde el 20 dic (decisión 5 de Cote): adentro de un autito chocador competitivo, capot plano, ruedas afuera, sin halo y
 // vista más amplia (antes: el halo con su pilar de 5 cm y 42° de alto)
 test('la cámara a bordo: a ras de suelo, vista amplia (52° de alto), autito chocador sin halo, capot plano y ruedas afuera', () => {
-  assert.match(g3, /var EYE = 0\.80;/); assert.match(g3, /new T\.PerspectiveCamera\(42, GW \/ GH/); assert.match(g3, /cam\.fov = 52;/);
+  assert.match(g3, /var EYE = 0\.80;/); assert.match(g3, /new T\.PerspectiveCamera\(LENTE_V, GW \/ GH/); assert.match(g3, /cam\.fov = 52;/);
   assert.doesNotMatch(g3, /\[G\.halo, haloM\]/); // sin halo
   assert.match(g3, /box\(1\.4, 0\.1, 1\.5, 0, 0\.6, -0\.95\)/); // el capot plano
   assert.match(g3, /\[1\.08, -1\.08\]\.forEach/); // las ruedas de adelante, salidas hacia afuera
   assert.match(g3, /w\.rotation\.y = -\(S\.steer \|\| 0\) \* 0\.12;/); assert.match(g3, /me\.sw\.rotation\.z = -\(S\.steer \|\| 0\) \* 0\.5;/);
-  assert.match(g3, /0\.0025 \* vv \* vv/); assert.match(g3, /-\(0\.3 \* bank \+ 1 \* D2R \* kk\)/); // el temblor y el horizonte
+  assert.match(g3, /var fv = Math\.min\(8 \+ 6 \* u, 0\.45 \* fps\);/); assert.match(g3, /var noise = 0\.007 \* kz \* u \* u \* nz1;/); assert.doesNotMatch(g3, /19 \* ts/); assert.match(g3, /-\(0\.3 \* bank \+ 1 \* D2R \* kk\)/); // el temblor y el horizonte
 });
 
 test('la pista: 1042 m por vuelta (el indicador y lo que se ve van iguales), 5 carriles de 2,6 m, peralte, todo armado antes de largar', () => {
@@ -46,7 +46,7 @@ test('la pista: 1042 m por vuelta (el indicador y lo que se ve van iguales), 5 c
   assert.match(g3, /scene\.fog = new T\.Fog\(FOG, 450, 2200\)/);
   assert.match(g3, /R\.compile\(scene, cam\);/); // los shaders, antes de la largada
   assert.match(g3, /new T\.InstancedMesh\(pg, null, nP\)/); // la gente de las tribunas, en una sola llamada
-  assert.match(g3, /nextPost = acc0 \+ 7 \* \(0\.7 \+ 0\.6 \* rP\(\)\)/); // los postes cada 7 m ±30 % (sin efecto rueda de carreta)
+  assert.match(g3, /nextPost = acc0 \+ 17\.5;/); // ronda 5 (a bordo tipo iRacing): postes y letreros cada 17,5 m, parejos
 });
 
 test('adelantar se nota: el rival al lado, «¡Pasaste a …!», «P3 → P2», los segundos y el empujón de la batería', () => {

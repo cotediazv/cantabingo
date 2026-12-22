@@ -51,7 +51,7 @@ await d.transform(simplify({ simplifier: MeshoptSimplifier, ratio: 38000 / tris0
   // normales suavizadas (Code 0, 22 dic: con el barniz, los bultitos que deja la simplificación se veían como manchas en el
   // capó y los costados): cada normal se promedia con las de sus vecinos que miran casi igual (los cantos vivos quedan).
   // SUAVE = cuántas vueltas (0 = nada)
-  const vueltas = +(process.env.SUAVE || 3); const kp = (v) => Math.round(Pn[v] * 4000) + ',' + Math.round(Pn[v + 1] * 4000) + ',' + Math.round(Pn[v + 2] * 4000);
+  const vueltas = +(process.env.SUAVE || 12); /* (ronda 5: 12 vueltas; la carrocería se veía facetada) */ const kp = (v) => Math.round(Pn[v] * 4000) + ',' + Math.round(Pn[v + 1] * 4000) + ',' + Math.round(Pn[v + 2] * 4000);
   const grupo = new Map(); const gid = new Int32Array(Nn.length / 3);
   for (let v = 0; v < Nn.length; v += 3) { const k = kp(v); if (!grupo.has(k)) grupo.set(k, grupo.size); gid[v / 3] = grupo.get(k); }
   const vec = Array.from({ length: grupo.size }, () => new Set());
