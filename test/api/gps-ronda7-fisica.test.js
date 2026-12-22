@@ -119,7 +119,7 @@ test('/gps ronda 7 (1): se ve en todas las pantallas y la cámara a bordo se sac
   assert.match(srv, /cho: g0\.cho \|\| 0,/, 'el celular recibe cuántos choques lleva');
   // el celular: no se monta entre dos avisos y, con un choque nuevo, sacude la cámara (S.choque)
   assert.match(ui, /if \(r\.cho != null\) \{ if \(S\.choN != null && r\.cho > S\.choN && Date\.now\(\) - \(S\.choque \|\| 0\) > 300\) \{ S\.choque = Date\.now\(\);/);
-  assert.match(ui, /if \(gap > 0 && gap < md\.largo && Math\.abs\(\(o\[3\] != null \? o\[3\] : 0\) - S\.lat\) < md\.ancho\) \{ S\.d = od - md\.largo;/);
+  assert.match(ui, /else if \(gap > 0\) \{ d \+= gap - md\.largo; hit = o; \}/); // (ronda 8: el tope del celular, en gpsEstorbo: gps-ronda8-fisica.test.js)
   // la tele: el último choque de cada auto va a la toma a bordo
   assert.match(ui, /pos: null, cho: choAt\[d\.h\.horse\] \|\| 0,/);
   // y suena el golpe (gp-sonido.js escucha 'gp-choque' con la fuerza de 0 a 1)

@@ -152,6 +152,45 @@ const gpChoque = (dA, latA, vA, dB, latB, vB) => {
   return o;
 };
 
+// /gps ronda 8 (Cote, 22 dic: «A veces uno choca con el otro auto y funciona, pero otras veces pasa como por encima. La idea es
+// que el auto siempre sea un estorbo, que uno tenga que pasar por el lado»). La causa: gpChoque mira solo dónde quedaron los
+// dos autos al final del paso y elige el lado por donde menos se montan. (1) Si el de atrás llega con el carril corrido (se
+// montan menos de lado que de largo, desde un 15 % del ancho), el choque por detrás se resolvía como un roce de lado; el
+// celular volvía a mandar su lado en el aviso siguiente y el auto avanzaba otro poco, otra vez «de lado»… hasta quedar
+// adelante, pasando por encima. (2) Con un paso largo (aviso tardío, 150-250 ms) el de atrás podía quedar con su centro
+// adelante del otro y gpChoque lo daba por el de adelante. Ahora el choque es CONTINUO (barrido): con dónde estaban los dos en
+// el choque anterior (a0, b0) y dónde están ahora (a1, b1), se busca el primer instante en que se tocan, y el lado del choque
+// es el que se cerró al último: si ya iban a la par (se tocaban de largo) es de lado y cada uno vuelve a SU lado de antes;
+// si no, es por detrás y el que venía atrás queda detrás, a un largo, aunque en el paso lo haya atravesado.
+// a0, a1, b0, b1: { d (toques; b ya en la misma vuelta que a), lat, v }. Devuelve lo mismo que gpChoque, o null.
+const gpTramo = (x0, x1, H) => { // los instantes t de 0 a 1 en que |x0 + t (x1 − x0)| < H
+  const dx = x1 - x0; if (Math.abs(dx) < 1e-12) return Math.abs(x0) < H ? [0, 1] : null;
+  const ta = (-H - x0) / dx; const tb = (H - x0) / dx; const lo = Math.max(0, Math.min(ta, tb)); const hi = Math.min(1, Math.max(ta, tb));
+  return lo < hi ? [lo, hi] : null;
+};
+const gpChoqueBarrido = (a0, a1, b0, b1) => {
+  if (!a0 || !b0) return gpChoque(a1.d, a1.lat, a1.v, b1.d, b1.lat, b1.v);
+  const g0 = b0.d - a0.d; const g1 = b1.d - a1.d; const l0 = b0.lat - a0.lat; const l1 = b1.lat - a1.lat;
+  const ix = gpTramo(g0, g1, GP_LARGO - 1e-6); const iy = gpTramo(l0, l1, GP_ANCHO - 1e-6); if (!ix || !iy) return null;
+  if (!(Math.max(ix[0], iy[0]) < Math.min(ix[1], iy[1]))) return null; // nunca se tocaron en el paso
+  if (ix[0] === 0 && iy[0] === 0) return gpChoque(a1.d, a1.lat, a1.v, b1.d, b1.lat, b1.v); // ya estaban montados (no debería pasar)
+  const o = { da: 0, db: 0, la: 0, lb: 0, va: a1.v, vb: b1.v, tipo: '', pega: '', golpe: false };
+  if (ix[0] > iy[0]) { // se tocaron al último de largo: por detrás. Atrás queda el que venía atrás
+    const aAtras = g0 > 0; const sep = GP_LARGO * 1.002 - (aAtras ? g1 : -g1); // lo que hay que correr al de atrás
+    if (aAtras) o.da = -sep; else o.db = -sep;
+    const vr = aAtras ? a1.v : b1.v; const vf = aAtras ? b1.v : a1.v;
+    if (vr > vf) { const k = ((vr - vf) * (1 + GP_REBOTE)) / 2; if (aAtras) { o.va = vr - k; o.vb = vf + k; } else { o.vb = vr - k; o.va = vf + k; } o.golpe = vr - vf > 0.3; }
+    o.tipo = 'atras'; o.pega = aAtras ? 'a' : 'b';
+  } else { // ya iban a la par: de lado; cada uno a su lado de antes (nadie atraviesa al otro de lado)
+    const dir = l0 > 0 ? -1 : 1; const falta = GP_ANCHO + 0.004 + dir * l1; const m = Math.max(0, falta) / 2; // A hacia dir, B al otro
+    const cl = (lat, mv) => Math.max(-1.3, Math.min(GP_LAT_MURO, lat + mv)) - lat;
+    let ra = cl(a1.lat, dir * m); const rb = cl(b1.lat, -dir * (m + (m - Math.abs(ra)))); ra = cl(a1.lat, dir * (m + (m - Math.abs(rb))));
+    o.la = ra; o.lb = rb; o.va = a1.v * (1 - GP_CHOQUE.lado); o.vb = b1.v * (1 - GP_CHOQUE.lado);
+    o.tipo = 'lado'; o.pega = Math.abs(a1.lat - a0.lat) >= Math.abs(b1.lat - b0.lat) ? 'a' : 'b'; o.golpe = true;
+  }
+  return o;
+};
+
 // /gps ronda 5 (simracing, S1): después de la bandera (solo lo que se dibuja; el orden y los tiempos salen de la hora del cruce).
 // Cada auto sigue 0,8 s a la velocidad con que cruzó mientras se abre a su carril, y después baja en rampa (1,5 s) al 45 % de la
 // máxima y de a poco al 30 %; sigue rodando hasta el podio. Cada uno, en el orden de llegada, toma el carril libre más cercano
@@ -179,4 +218,4 @@ const gpRollPlan = (cars, vmax) => { // cars: [{ h, t: hora del cruce (ms), lat:
 };
 const gpRollLat = (lat0, T, ms) => { const k = Math.max(0, Math.min(1, (ms || 0) / GP_ROLL.hold)); return lat0 + (T - lat0) * k * k * (3 - 2 * k); };
 
-module.exports = { gpChoque, GP_REBOTE, GP_META_M, GP_RECTA_MEDIA_M, GP_META_H, GP_META_F, GP_MURO_CURVA, gpPegado, GP_ROLL, gpRollD, gpRollV, gpRollPlan, gpRollLat, GP_M, GP_AUTO, GP_M_BASE, gpMDe, gpAutoDe, gpCarrilLat, GP_LAT_MURO, GP_M_TOQUE, GP_M_LAT, gpStep, gpCurva, gpRebufo, gpTrazada, gpMuro, gpContacto, GP_BASE, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_MURO_LAT, GP_CHOQUE };
+module.exports = { gpChoque, gpChoqueBarrido, gpTramo, GP_REBOTE, GP_META_M, GP_RECTA_MEDIA_M, GP_META_H, GP_META_F, GP_MURO_CURVA, gpPegado, GP_ROLL, gpRollD, gpRollV, gpRollPlan, gpRollLat, GP_M, GP_AUTO, GP_M_BASE, gpMDe, gpAutoDe, gpCarrilLat, GP_LAT_MURO, GP_M_TOQUE, GP_M_LAT, gpStep, gpCurva, gpRebufo, gpTrazada, gpMuro, gpContacto, GP_BASE, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_MURO_LAT, GP_CHOQUE };

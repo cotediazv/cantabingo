@@ -110,7 +110,7 @@ const CFG = {
 const GP_FILA_LAT = 0.4;
 const GP_KMH = 15; // 1 toque por segundo = 15 km/h en el Grand Prix (16 ≈ 240 km/h, como un Fórmula 3)
 // La física del Grand Prix (velocidad, freno, curva, aspirado, trazada): gp-fisica.js, la misma del celular del piloto
-const { GP_MURO_CURVA, gpPegado, gpStep, gpCurva, gpRebufo, gpTrazada, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_CHOQUE, gpContacto, gpChoque, gpCarrilLat, GP_LAT_MURO, GP_M, gpRollD, gpRollV, gpRollPlan, gpRollLat } = require('./gp-fisica.js');
+const { GP_MURO_CURVA, gpPegado, gpStep, gpCurva, gpRebufo, gpTrazada, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_CHOQUE, gpContacto, gpChoque, gpChoqueBarrido, gpCarrilLat, GP_LAT_MURO, GP_M, gpRollD, gpRollV, gpRollPlan, gpRollLat } = require('./gp-fisica.js');
 // Grand Prix sin tap (22 dic, docs/gran-premio-sin-tap.md): las cuentas de la práctica, la vuelta lanzada, la parrilla, los
 // desafíos del público y el turbo
 const GX = require('./gp-sintap.js');
@@ -362,13 +362,18 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     for (const r of alive(s)) if (!gp[r.token] && !run.reach[r.horse] && now >= startOf(run, r.horse)) gp[r.token] = { v: 0, at: now, th: 0, br: 0, off: 0, hit: 0, dk: 0, lat: latOf(run, r) }; // (sin aviso de su celular: quieto, pero también choca)
     const lv = alive(s).filter((r) => !run.reach[r.horse] && gp[r.token]); if (lv.length < 2) return;
     const com = (r) => (run.adv[r.horse] || 0) + (run.dist[r.token] || 0);
-    run.roceAt ||= {}; run.roceSaid ||= {};
-    for (let it = 0; it < 4; it++) {
+    run.roceAt ||= {}; run.roceSaid ||= {}; run.cpv ||= {};
+    for (let it = 0; it < 6; it++) {
       let otra = false;
       for (let i = 0; i < lv.length; i++) for (let j = i + 1; j < lv.length; j++) {
         const A = lv[i]; const B = lv[j]; const ga = run.gp[A.token]; const gb = run.gp[B.token];
         const L = lapOf(s); const dA = com(A); let dB = com(B); dB = dA + (dB - dA) - Math.round((dB - dA) / L) * L; // (en la misma vuelta: el doblado también choca)
-        const x = gpChoque(dA, latOf(run, A), ga.v || 0, dB, latOf(run, B), gb.v || 0); if (!x) continue;
+        // ronda 8: el choque continuo (gpChoqueBarrido): desde dónde estaban los dos en el choque anterior (cpv) hasta ahora
+        const pA = run.cpv[A.token]; const pB = run.cpv[B.token]; let x;
+        if (pA && pB) { const g0 = (pB.d - pA.d) - Math.round((pB.d - pA.d) / L) * L; const g1 = g0 + (com(B) - pB.d) - (dA - pA.d);
+          x = gpChoqueBarrido({ d: pA.d, lat: pA.lat }, { d: dA, lat: latOf(run, A), v: ga.v || 0 }, { d: pA.d + g0, lat: pB.lat }, { d: dA + g1, lat: latOf(run, B), v: gb.v || 0 }); }
+        else x = gpChoque(dA, latOf(run, A), ga.v || 0, dB, latOf(run, B), gb.v || 0);
+        if (!x) continue;
         otra = true;
         if (x.da) run.dist[A.token] = (run.dist[A.token] || 0) + x.da; if (x.db) run.dist[B.token] = (run.dist[B.token] || 0) + x.db;
         const dv0 = Math.abs((ga.v || 0) - (gb.v || 0)); ga.v = x.va; gb.v = x.vb;
@@ -384,6 +389,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       }
       if (!otra) break;
     }
+    for (const r of lv) run.cpv[r.token] = { d: com(r), lat: latOf(run, r) }; // dónde quedó cada uno: el comienzo del próximo barrido
     if (run.roces && run.roces.length > 40) run.roces.splice(0, 20);
   };
   const ghostOn = (run, r, now) => { const at = (run.hb || {})[r.token]; return !!at && now - at > GAP_MS && now - at < GAP_MS + GHOST_MS && !!(run.r5 || {})[r.token]; };

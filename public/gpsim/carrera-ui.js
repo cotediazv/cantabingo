@@ -3131,6 +3131,20 @@
   // cada texto y, si no cabe, se achica la letra); con la vista 3D, el lugar y la vuelta van solo en la pantallita del volante
   // /gps (consejo, 22 dic): el movimiento de lado, como mucho v · tan(10°) (v en m/s; lat en medios anchos de pista)
   const GPS_MEDIO = (window.GP_PLANO && window.GP_PLANO.datos && window.GP_PLANO.datos.pista && window.GP_PLANO.datos.pista.medioAncho) || 17.35;
+  // /gps ronda 8 (Cote, 22 dic: «que el auto siempre sea un estorbo, que uno tenga que pasar por el lado»): en el celular, el
+  // auto propio contra los otros (os: { d, lat, v } ya adelantados a esta hora; md: largo y ancho del auto; Lv: la vuelta).
+  // Si lat0 (el lado antes de doblar) ya estaba libre del otro y ahora lo toca de lado, se queda a SU lado, pegado (no lo
+  // atraviesa de lado); si lo toca por detrás, queda a un largo detrás (hit: el de adelante). El de atrás lo resuelve el servidor.
+  const gpsEstorbo = (d, lat, lat0, os, md, Lv) => {
+    let hit = null;
+    for (let i = 0; i < os.length; i++) {
+      const o = os[i]; let gap = o.d - d; gap -= Math.round(gap / Lv) * Lv;
+      if (Math.abs(gap) >= md.largo || Math.abs(o.lat - lat) >= md.ancho) continue;
+      if (Math.abs(o.lat - lat0) >= md.ancho - 1e-6) lat = o.lat + (lat0 > o.lat ? 1 : -1) * md.ancho;
+      else if (gap > 0) { d += gap - md.largo; hit = o; }
+    }
+    return { d, lat, hit };
+  };
   const gpsLatTope = (vlat, vms) => { const tope = (Math.max(0, vms) * Math.tan((10 * Math.PI) / 180)) / GPS_MEDIO; return Math.max(-tope, Math.min(tope, vlat)); };
   // los pedales a los lados del volante (consejo, 22 dic: la barra del freno y el acelerador no tapan el volante ni su pantallita)
   const gpPedX = (W) => (window.__gps ? { bw: 110, bl: Math.round(W * 0.37) - 110, br: Math.round(W * 0.63) } : { bw: 120, bl: W / 2 - 124, br: W / 2 + 4 });
@@ -3653,16 +3667,16 @@
         S.sl = push > GP_STEER * 0.9 ? Math.min(1, (push - GP_STEER * 0.9) / 0.5) : 0; // pierde el agarre: patina, frena y se cruza
         const peg = window.__gps && kk > 0.5 && S.lat >= gpMed(pst).latMuro - 0.03; // /gps: pegado al muro en la curva, no pasa del 52 % y el roce frena (GP_MURO_CURVA, gp-fisica.js)
         const st1 = gpStepL(S.v, S.th, S.br, S.off, dt * 1000, c, peg ? Math.min(S.m == null ? 1 : S.m, 0.52) : S.m, peg ? Math.max(1, S.sl) : S.sl); S.v = st1.v; S.d += st1.d * gpTrazadaL(S.lat, kk) * S.k;
-        { // autos chocadores (Cote, 22 dic: «uno pasa por encima»): el auto propio nunca se monta sobre el de adelante, tampoco entre dos avisos del servidor (el choque de verdad lo resuelve el servidor: gpChoques)
-          const md = gpMed(pst); const el2 = Math.min(1, (now - S.oAt) / 1000); const Lv = M / V;
-          for (const o of S.o || []) { let od = o[1] + o[2] * el2; od -= Math.round((od - S.d) / Lv) * Lv; const gap = od - S.d; if (gap > 0 && gap < md.largo && Math.abs((o[3] != null ? o[3] : 0) - S.lat) < md.ancho) { S.d = od - md.largo; if (S.v > o[2] + 0.3) { const f0 = Math.min(1, (S.v - o[2]) / 6); S.v = o[2]; if (now - (S.choque || 0) > 700) { S.choque = now; gpChoqueSuena(Math.max(0.2, f0)); if (navigator.vibrate) { try { navigator.vibrate(120); } catch (e) { /* sigue */ } } } } } }
-        }
+        // autos chocadores (Cote, 22 dic: «uno pasa por encima»; ronda 8: «que el auto siempre sea un estorbo»): el auto propio nunca se monta sobre otro, tampoco entre dos avisos del servidor (el choque de verdad lo resuelve el servidor: gpChoques, continuo)
+        const md = gpMed(pst); const el2 = Math.min(1, (now - S.oAt) / 1000); const Lv = M / V;
+        const oss = (S.o || []).map((o) => ({ d: o[1] + o[2] * el2, lat: o[3] != null ? o[3] : 0, v: o[2] }));
+        { const e = gpsEstorbo(S.d, S.lat, S.lat, oss, md, Lv); S.d = e.d; const o = e.hit; if (o && S.v > o.v + 0.3) { const f0 = Math.min(1, (S.v - o.v) / 6); S.v = o.v; if (now - (S.choque || 0) > 700) { S.choque = now; gpChoqueSuena(Math.max(0.2, f0)); if (navigator.vibrate) { try { navigator.vibrate(120); } catch (e1) { /* sigue */ } } } } }
         const tilt = gpSteerIn(); const help = S.steer || 0; // sin sensor más de 1,5 s: mantiene el último giro, sin ayuda (consejo, 20 dic)
         S.steer = tilt == null ? help : tilt; // sin sensor no acelera (gpPedalIn) y no dobla solo: maneja solo el piloto (Cote, 19 y 20 dic: «se maneja solo… no tiene sentido poder jugar»)
         const lv = window.__gps ? Math.min(1, Math.max(0, S.v) / c.gpVmax) : 0.25 + 0.75 * Math.min(1, S.v / c.gpVmax); // de lado se mueve según la velocidad (quieto casi no se corre; /gps, consejo 22 dic: quieto, nada)
         let vlat = (push + S.steer * GP_STEER) * 0.9 * lv;
         if (window.__gps) vlat = gpsLatTope(vlat, S.v * S.k * (GP_PISTA_M / (M / V))); // /gps: nunca más de v · tan(10°) hacia el lado
-        S.lat += vlat * dt; S.yaw = S.sl ? Math.min(0.3, (S.yaw || 0) + 0.06 * (push - GP_STEER * 0.9) * dt * 10) : (S.yaw || 0) * 0.9;
+        { const lat0 = S.lat; S.lat += vlat * dt; if (window.__gps) S.lat = gpsEstorbo(S.d, S.lat, lat0, oss, md, Lv).lat; } S.yaw = S.sl ? Math.min(0.3, (S.yaw || 0) + 0.06 * (push - GP_STEER * 0.9) * dt * 10) : (S.yaw || 0) * 0.9;
         // el muro sin rebote (sim racing, 22 dic): se queda pegado al muro y pierde del 12 al 35 % según el ángulo y la velocidad
         const LM = gpMed(pst).latMuro; // el muro de afuera: la mitad del auto adentro de la pista
         if (S.lat > LM) { S.lat = LM - 0.01; if (now - (S.wall || 0) > 400) { S.hl = gpMuroL(vlat, S.v, c.gpVmax); S.hit++; S.v *= 1 - S.hl; S.flash = now; S.wall = now; gpAviso(bt, S.hl > 0.25 ? '¡Al muro!' : 'Rozaste el muro', 'mal'); if (navigator.vibrate) navigator.vibrate(S.hl > 0.25 ? 220 : 80); send(); } }
