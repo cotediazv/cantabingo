@@ -20,6 +20,12 @@ pidiendo que cambien el auto. El auto tiene que ser el mismo, el que tiene cada 
   los dedos dan la vuelta al aro, el pulgar arriba sobre el aro y el dorso hacia el piloto. El guante es del color del
   equipo, de cuero (menos brillo que el plástico), con el puño del guante sobre la manga blanca del buzo. La manga
   termina dentro del puño: sin cortes dentados. Si el modelo no carga, queda el guante hecho con formas de antes.
+- **Ajustes de Code 0 (22 dic, sobre 900a5a0)**: los costados son la carrocería redonda del autito (supelipse, `MANO_LADO`)
+  con el borde de arriba redondeado y del color, y la tina de adentro gris oscura abierta hacia afuera bajo el borde (sin
+  placas negras planas). Los dedos envuelven el aro por adentro y se ven en las dos manos; los nudillos y los pliegues
+  van marcados con sombras suaves calculadas una vez sobre la mano cerrada (`sombraMano()`, en el color de cada punto).
+  De noche el asfalto se ve con sus propios colores, los de la pista del tablero (`GP_ASFALTO_NOCHE`), sin pasarlos:
+  se leen la textura y las líneas.
 - **Espejos de verdad** (Code 0: «carcasa del color del equipo, vidrio que refleje y un brazo fino»): carcasa redonda
   del color, vidrio con el reflejo de la noche (cielo, tribunas encendidas y pista; con imagen de atrás si el equipo
   da) y un brazo fino hacia el costado.
