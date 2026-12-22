@@ -3092,8 +3092,8 @@
     // (el «⚡ ¡TURBO!» va como aviso en la franja de arriba, no sobre la calzada: gpAviso; consejo, 21 dic)
     // (al de adelante y al de atrás, y «¡Pasaste!»: una sola vez, con nombre y color, en gpBattle; consejo, 21 dic)
     // (el rebufo va escrito arriba a la izquierda, sin líneas de viento sobre las tribunas ni el pasto: gpBattle; consejo, 21 dic)
-    // el muro o el pasto cerca: destello rojo en el borde de ese lado
-    if (now - (S.warn || 0) < 150 && Math.floor(now / 120) % 2) { x.fillStyle = 'rgba(255,40,20,.45)'; if (S.lat > 0) x.fillRect(W * 0.94, 0, W * 0.06, H); else x.fillRect(0, 0, W * 0.06, H); }
+    // el muro o el pasto cerca: destello rojo en el borde de ese lado (/gps ronda 8, Cote: «Que no aparezcan esas barras rojas a los costados cuando estás derrapando»: en /gps no se dibujan; las ruedas forzándose se oyen y vibran, gp-sonido.js)
+    if (!window.__gps && now - (S.warn || 0) < 150 && Math.floor(now / 120) % 2) { x.fillStyle = 'rgba(255,40,20,.45)'; if (S.lat > 0) x.fillRect(W * 0.94, 0, W * 0.06, H); else x.fillRect(0, 0, W * 0.06, H); }
     gpVolOff(x, W, H, u);
     x.restore();
   };
@@ -3665,7 +3665,8 @@
         if (S.lat < -1.3) S.lat = -1.3;
         { const off0 = S.off; S.off = S.lat < -1.1 ? 1 : 0; if (S.off && !off0) gpAviso(bt, 'Fuera de la pista', 'mal'); } // el centro del óvalo (fuera de la pista, por adentro)
         const warn = S.lat > LM - 0.12 || S.lat < -0.95 || S.sl > 0; S.warn = warn ? now : S.warn || 0;
-        rrrr(warn); if (warn && navigator.vibrate && now - (S.vibAt || 0) > 120) { S.vibAt = now; navigator.vibrate(15); }
+        rrrr(warn); if (!window.__gps && warn && navigator.vibrate && now - (S.vibAt || 0) > 120) { S.vibAt = now; navigator.vibrate(15); }
+        if (window.__gps && window.GPSonido && window.GPSonido.vibrar) window.GPSonido.vibrar({ S, go, vmax: c.gpVmax, lim: GP_STEER * 0.9, muro: S.lat > LM - 0.12 || S.lat < -0.95 }); // /gps ronda 8: vibración leve, un pulso cada 250 ms como mucho
         if (now - S.sentAt >= 100) send();
       } else {
         rrrr(false); const h9 = window.__gps && S.fin ? ((pst && pst.horses) || []).find((h) => h.horse === myH()) : null;
@@ -3674,7 +3675,7 @@
         } else if (run && (run.fin || S.fin) && S.v > 0) { S.v = Math.max(0, S.v - 8 * dt); if (S.fin) S.d += S.v * dt * 0.5; } // después de la meta frena de a poco
       }
       gpRace(S, now, M, V); draw(now, c, M, V, go);
-      if (window.__gps && window.GPSonido) window.GPSonido.cuadro({ S, on: !!run, go, vmax: c.gpVmax, freno: c.gpFreno, mpu: GP_PISTA_M / (M / V), vuelta: M / V }, gpAC); // /gps ronda 7: el sonido (gp-sonido.js)
+      if (window.__gps && window.GPSonido) window.GPSonido.cuadro({ S, on: !!run, go, vmax: c.gpVmax, freno: c.gpFreno, mpu: GP_PISTA_M / (M / V), vuelta: M / V, lim: GP_STEER * 0.9 }, gpAC); // /gps ronda 7: el sonido (gp-sonido.js)
     };
     const draw = (now, c, M, V, go) => {
       const el = (Date.now() - S.oAt) / 1000; const mine = myH(); const hs = (pst && pst.horses) || [];
