@@ -2765,6 +2765,8 @@
     if (window.THREE) then3(); else add('/vendor/three.min.js', then3);
   };
   // dibuja la vista 3D en ctx (cubriendo W x H) y, si se pide, el espejo de verdad arriba al medio; false si todavía no hay 3D
+  // la misma hora y la misma luz en todas las vistas del Grand Prix (Code 0, 22 dic): a bordo siempre de noche, como el tablero
+  const gpNoche = (P) => (P.noche ? P : Object.assign({}, P, { noche: true }));
   const gp3dDraw = (ctx, W, H, S, others, hs, color, now, M, V, pk, espejo, cel) => {
     if (gp3dSt !== 2) return false;
     const key = pk || pistaOf(pst); let cv = null;
@@ -2773,7 +2775,7 @@
     if (cel) { const paso = gpCpsMide(gp3dCps, gap); if (paso === '2d') { gp3dSt = -1; return false; } gp3dPerf.lite = paso === 'liviana'; } // el celular del piloto: 3D, liviana o 2D (GP VISTA CEL)
     else if (gap > 0 && gap < 250) { gp3dPerf.a = gp3dPerf.a ? gp3dPerf.a * 0.95 + gap * 0.05 : gap; gp3dPerf.n += 1; if (gp3dPerf.n > 90 && gp3dPerf.a > 45) { if (!gp3dPerf.lite) { gp3dPerf.lite = true; gp3dPerf.n = 0; gp3dPerf.a = 0; } } /* lento: sin espejos, pero siempre en 3D (Cote, 20 dic: la vista sin 3D era un fórmula, «no es un autochocador») */ }
     if (gp3dEng.setQ) gp3dEng.setQ(gp3dQ || (gp3dPerf.lite ? 1 : 1.5)); // en el video, a la escala del video (1280 x 720 o más; 640 x 360 solo en el modo liviano); si no, lento: a la resolución de antes
-    try { cv = gp3dEng.render(Object.assign({}, S, gp3dPerf.lite ? { sinEspejos: true, sinLados: true } : { sinLados: true }, cel ? { pocaGente: true } : {}), others, hs, color, now, M, V, PISTAS[key] || PISTAS.base, key); } catch (e) { gp3dSt = -1; return false; }
+    try { cv = gp3dEng.render(Object.assign({}, S, gp3dPerf.lite ? { sinEspejos: true, sinLados: true } : { sinLados: true }, cel ? { pocaGente: true } : {}), others, hs, color, now, M, V, gpNoche(PISTAS[key] || PISTAS.base), key); } catch (e) { gp3dSt = -1; return false; }
     const q = gp3dEng.q || 1; const k = Math.max(W / 640, H / 360); const dw = 640 * k; const dh = 360 * k;
     ctx.drawImage(cv, 0, 0, 640 * q, 360 * q, (W - dw) / 2, (H - dh) / 2, dw, dh);
     if (espejo) { // el espejo: lo que ve una cámara hacia atrás, dado vuelta como un espejo

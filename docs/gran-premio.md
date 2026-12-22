@@ -2,6 +2,31 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Grand Prix: ronda 7 de la vista a bordo: el autito de cada monito, manos de verdad, espejos y noche (22 dic, rama `claude/gp-glb`)
+
+Cote, mirando la vista a bordo: «Las manos se ven raras, no. Por favor, mándame una wea buena». Code 0: la vista a bordo
+mostraba un fórmula con ruedas descubiertas, cuando en la pista van los autitos chocadores. Cote lo aclaró: «No estoy
+pidiendo que cambien el auto. El auto tiene que ser el mismo, el que tiene cada monito. Pero la vista tiene que ser esta.»
+
+- **Lo vigente: el mismo encuadre aprobado, con el autito chocador** (`cabinaAutito()` y `FF` en `public/gp3d.js`; reemplaza
+  la cabina del FF1600 de la ronda 6). Cámara baja detrás del volante, el horizonte cerca del 45 %, el frente al centro
+  con el número, los costados a los lados y los espejos encima. El auto es el autito de la pista: capó ancho y redondo
+  del color del equipo (los colores vivos y el cielo reflejado aprobados), la cabina con su borde
+  negro y el **anillo de goma negro** alrededor. Sin ruedas a la vista. La malla del GLB sigue sin verse desde adentro
+  (su borde sale en dientes de sierra a esa distancia); se usa para medir los ojos y en la tele, el dron y el estadio.
+- **Manos de verdad**: el modelo de mano **WebXR Input Profiles «generic-hand»** (paquete `@webxr-input-profiles/assets` 1.0.20; texto de la licencia en `public/img/gp/mano-LICENCIA.txt`;
+  © 2019 Amazon.com, Inc., **licencia MIT**; `public/img/gp/mano-der.glb` y `mano-izq.glb`, 94 KB cada uno), con
+  dedos, nudillos y muñeca. Sus huesos se encadenan y se cierra el puño alrededor del aro (`MANO` y `manoGLB()`):
+  los dedos dan la vuelta al aro, el pulgar arriba sobre el aro y el dorso hacia el piloto. El guante es del color del
+  equipo, de cuero (menos brillo que el plástico), con el puño del guante sobre la manga blanca del buzo. La manga
+  termina dentro del puño: sin cortes dentados. Si el modelo no carga, queda el guante hecho con formas de antes.
+- **Espejos de verdad** (Code 0: «carcasa del color del equipo, vidrio que refleje y un brazo fino»): carcasa redonda
+  del color, vidrio con el reflejo de la noche (cielo, tribunas encendidas y pista; con imagen de atrás si el equipo
+  da) y un brazo fino hacia el costado.
+- **La misma hora y la misma luz en todas las vistas** (Code 0): el Grand Prix se dibuja siempre de noche, también en
+  el celular del piloto y antes de la largada (`gpNoche()` en `carrera-ui.js`), con los colores, la laca y el cielo
+  aprobados. Lo revisa `test/api/gp-aprobado.test.js`.
+
 ## Grand Prix: el celular del piloto con la vista a bordo 3D nueva (22 dic, rama `claude/gp-glb`)
 
 Decisión de Code 0 (22 dic): «Cote la quiere como iRacing y la va a probar desde su celular»: el celular del piloto lleva
@@ -37,7 +62,7 @@ revisa `test/api/gp-aprobado.test.js`: si cambia un valor, la prueba falla.
 Cote vio la vista a bordo en un video de avance: «un aro grueso y blando delante del volante», no como su foto del
 FF1600. Code 0: «Lo que manda es que se parezca a la foto de Cote.»
 
-- **Cabina propia del FF1600, solo para la cámara a bordo** (`ff1600()` y `FF` en `public/gp3d.js`). El borde de la
+- *(Reemplazado en la ronda 7 por el autito de cada monito.)* **Cabina propia del FF1600, solo para la cámara a bordo** (`ff1600()` y `FF` en `public/gp3d.js`). El borde de la
   cabina del GLB viene en dientes de sierra en la malla misma (también a 90 000 triángulos), así que desde adentro ese
   modelo no se ve y en su lugar va una cabina hecha con formas lisas. Lleva los bordes en V del color del equipo con
   acolchado negro, la nariz que baja hacia adelante con el número y las dos gomas delanteras con llanta y suspensión.
@@ -45,7 +70,7 @@ FF1600. Code 0: «Lo que manda es que se parezca a la foto de Cote.»
   medir los ojos y en la tele, el dron y el estadio, que no cambian.
 - **Piernas del conejo bajo el volante** (Code 0: las piernas están en la referencia de Cote): buzo blanco con franja y
   rodillera del equipo, y botas oscuras hacia los pedales.
-- **Guantes como manos** a las 10 y a las 2, del color del equipo: dorso, cuatro dedos que rodean el aro, nudillos y
+- *(Reemplazado en la ronda 7 por las manos del modelo.)* **Guantes como manos** a las 10 y a las 2, del color del equipo: dorso, cuatro dedos que rodean el aro, nudillos y
   pulgar. La manga es blanca con una franja del equipo, y el centro del volante es oscuro y chico.
 - **Tablero** digital del FF1600 sobre pantalla oscura con borde: «P#» grande y «V vuelta/total» con la vuelta real de
   la carrera (la misma cuenta que `carLap` de `carrera-ui.js`).

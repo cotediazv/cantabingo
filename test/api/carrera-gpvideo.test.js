@@ -112,7 +112,7 @@ test('Grand Prix: los autos hechos en 3D (GLB)', () => {
   assert.match(fs.readFileSync(path.join(pub, 'vendor/GLTFLoader.js'), 'utf8'), /THREE\.GLTFLoader = GLTFLoader;/);
   // ronda 4 (Code 0, 22 dic): una sola geometría, la del rojo, para los cinco; cada equipo cambia solo el color (tinte())
   for (const n of ['celeste', 'verde', 'amarillo', 'morado']) assert.ok(!fs.existsSync(path.join(pub, `img/gp/auto-${n}.glb`)), `${n}: usa el GLB del rojo`);
-  assert.match(a3, /var GLB_URL = \{ rojo: '\/img\/gp\/auto-rojo\.glb' \};/);
+  assert.match(a3, /var GLB_URL = \{ rojo: '\/img\/gp\/auto-rojo\.glb', manoD: '\/img\/gp\/mano-der\.glb', manoI: '\/img\/gp\/mano-izq\.glb' \};/);
   assert.match(a3, /var PINTURA = \{ rojo: \[169, 33, 42\], celeste: \[4, 105, 158\], verde: \[70, 174, 60\], amarillo: \[182, 158, 26\], morado: \[65, 36, 146\] \};/);
   assert.match(a3, /map: tinte\(T, mt\.map, cn\)/);
   assert.match(g3, /console\.warn\('GP3D: sin GP_PLANO\.auto\.escalaGLB, el auto 3D vuelve a 2 m por unidad del GLB'\)/, 'avisa si vuelve a 2 m');

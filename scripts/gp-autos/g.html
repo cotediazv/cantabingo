@@ -5,7 +5,7 @@ R.setPixelRatio(1); R.setClearColor(0x000000, 0);
 
 var ENV = null; try { ENV = GPAuto3D.entorno(T, R); } catch (e) {}
 // los cinco autos hechos en 3D (public/img/gp/auto-<color>.glb; Cote, 22 dic): gen.js espera window.listo antes de dibujar
-Object.keys(GPAuto3D.GLB_URL).forEach(function (n) { GPAuto3D.GLB_URL[n] = '../../public/img/gp/auto-' + n + '.glb'; });
+Object.keys(GPAuto3D.GLB_URL).forEach(function (n) { GPAuto3D.GLB_URL[n] = '../../public' + GPAuto3D.GLB_URL[n]; }); // (los autos y las manos)
 GPAuto3D.cargarGLB(T, function () { window.listo = 1; });
 
 

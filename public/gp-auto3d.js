@@ -315,7 +315,7 @@
   // parejo y una sola bajada (~1,1 MB en vez de cinco)
   var BASE = 'rojo';
   var GLB = { rojo: null };
-  var GLB_URL = { rojo: '/img/gp/auto-rojo.glb' };
+  var GLB_URL = { rojo: '/img/gp/auto-rojo.glb', manoD: '/img/gp/mano-der.glb', manoI: '/img/gp/mano-izq.glb' }; // las manos: el modelo de mano de WebXR Input Profiles (MIT, Amazon 2019), con sus huesos para cerrarlas sobre el aro
   // la pintura plana de cada equipo (la medida en la matriz aprobada de cada auto), en 0..255; el rojo es la referencia
   var PINTURA = { rojo: [169, 33, 42], celeste: [4, 105, 158], verde: [70, 174, 60], amarillo: [182, 158, 26], morado: [65, 36, 146] };
   // Los colores del juego (Cote, 22 dic: «los autos desde arriba se tienen que ver mucho más brillantes… son mucho más, más
@@ -609,5 +609,5 @@
     return tex;
   }
 
-  root.GPAuto3D = { luzCola: function (v) { LUZ_COLA = !!v; }, numero: function (T, col) { var cn = equipoGLB(T, col); return cn ? NUMERO[cn] : 0; }, buzo: buzo, vivo: function (T, col) { var cn = equipoGLB(T, col); return cn ? VIVO[cn] : null; }, cielo: cielo, VIVO: VIVO, crear: crear, cargarGLB: cargarGLB, GLB_URL: GLB_URL, ruedas: ruedas, entorno: entorno, conejo: conejo, turbo: turbo, COLORES: COLORES, CONEJO: { casco: CONEJO_ROJO, traje: CONEJO_BLANCO, ojo: CONEJO_OJO } };
+  root.GPAuto3D = { luzCola: function (v) { LUZ_COLA = !!v; }, numero: function (T, col) { var cn = equipoGLB(T, col); return cn ? NUMERO[cn] : 0; }, buzo: buzo, mano: function (sd) { var g = GLB[sd > 0 ? 'manoD' : 'manoI']; return g && g.scene ? g.scene : null; }, vivo: function (T, col) { var cn = equipoGLB(T, col); return cn ? VIVO[cn] : null; }, cielo: cielo, VIVO: VIVO, crear: crear, cargarGLB: cargarGLB, GLB_URL: GLB_URL, ruedas: ruedas, entorno: entorno, conejo: conejo, turbo: turbo, COLORES: COLORES, CONEJO: { casco: CONEJO_ROJO, traje: CONEJO_BLANCO, ojo: CONEJO_OJO } };
 })(typeof window !== 'undefined' ? window : this);
