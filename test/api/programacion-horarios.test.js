@@ -54,7 +54,7 @@ test('programación: los horarios de la cartelera salen solos de la GLOSA, mes a
   srvs.push(srv2);
   const h2 = (await (await fetch(`${srv2.url}/api/prog/cartelera?m=2027-01`)).json()).locales;
   // enero: manda la cartelera oficial de Cote (22 dic), aunque la GLOSA diga otra cosa
-  assert.equal(h2.find((l) => l.local === 'MK').horarios, 'Horarios:\n- Viernes: 19:00 Música / 20:30 Previa / 21:00 Especial / 22:00 Karaoke\n- Sábado: 19:00 Música / 20:30 Previa / 21:00 Show (Tributo) / 22:00 Karaoke');
+  assert.equal(h2.find((l) => l.local === 'MK').horarios, 'Horarios:\n- Viernes: 19:00 Música / 20:30 Previa / 21:00 Especial / 22:00 Karaoke\n- Sábado: 19:00 Música / 20:30 Previa / 21:00 Tributo / 22:00 Karaoke');
   assert.match(h2.find((l) => l.local === 'TOB').horarios, /19:30 Noche de juegos XL \/ 21:15 Karaoke \/ 22:30 Cierre/);
   assert.match(h2.find((l) => l.local === 'FRIDA').horarios, /Domingo «Tarde de juegos»: 13:30 Música \/ 14:15 Juegos de Frida \/ 16:15 Cierre/);
   // febrero, sin cartelera propia: los de la GLOSA de enero
@@ -111,7 +111,7 @@ test('la Sala toma los horarios de la cartelera de Programación (Cote, 22 dic: 
   const c = await (await fetch(`${srv.url}/api/light/cartelera?local=kennedy`)).json();
   const dia = (d) => c.week.find((w) => w.date === d);
   assert.deepEqual(dia(8).hours.map((h) => `${h.time} ${h.label}`), ['19:00 MÚSICA', '20:30 PREVIA', '21:00 ESPECIAL', '22:00 KARAOKE']);
-  assert.deepEqual(dia(9).hours.map((h) => `${h.time} ${h.label}`), ['19:00 MÚSICA', '20:30 PREVIA', '21:00 SHOW (TRIBUTO)', '22:00 KARAOKE']);
+  assert.deepEqual(dia(9).hours.map((h) => `${h.time} ${h.label}`), ['19:00 MÚSICA', '20:30 PREVIA', '21:00 TRIBUTO', '22:00 KARAOKE']);
   const t = await (await fetch(`${srv.url}/api/light/cartelera?local=tobalaba`)).json();
   assert.deepEqual(t.week.find((w) => w.date === 8).hours.map((h) => h.time), ['18:30', '19:00', '19:30', '21:15', '22:30']);
   // tildes (Code 0, 22 dic)
