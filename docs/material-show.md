@@ -31,7 +31,17 @@ Cuando un show se suma, o Cote pide cambiar algo de uno (nombre, artista, fecha,
 
 Títulos de los flyers, siempre de lado a lado (Cote por Code 0, 22 dic): «los títulos siempre de lado a lado. A no ser que sea un nombre muy corto, pero en este caso tiene que estar estirado». El título (nombre del show, del doble o del tributo) ocupa todo el ancho del flyer; si es corto, se estira a lo ancho hasta ocuparlo. Los colores son los que ya tenía cada parte en los flyers aprobados; no se inventan colores nuevos.
 
-**La estética aprobada no se toca (Cote por Code 0, 22 dic):** «En general los flyers ya tienen una estética definida, no me cambien los colores» y «yo ya había aprobado cosas». Lo que Cote ya aprobó (colores de cada parte, tipografías, estructura y fotos) no se cambia; solo se hacen los cambios que él pide. **Estilo morado de Mercado Kennedy (aprobado por Cote, 22 dic: «Sí, me gusta. Se imprime así los flyers», con el tributo a Aerosmith):** título en morado claro `#A68CF0` de lado a lado; número de la fecha en morado claro; línea chica de arriba («TRIBUTO A») en amarillo `#f4bf5a`; «POR <intérprete>» en blanco crema `#f3ece0`, chico, a la derecha de esa línea; «+ KARAOKE» en amarillo; celda destacada de la tabla con raya `#A68CF0`, fondo `#2f2846` y texto en amarillo; haz de luz desde la esquina de arriba a la derecha, cruzando en diagonal por detrás del artista. Se hace desde la fuente (plantilla y foto recortada), nunca recoloreando la imagen. Frida sigue en dorado.
+**La estética aprobada no se toca (Cote por Code 0, 22 dic):** «En general los flyers ya tienen una estética definida, no me cambien los colores» y «yo ya había aprobado cosas». Lo que Cote ya aprobó (colores de cada parte, tipografías, estructura y fotos) no se cambia; solo se hacen los cambios que él pide. **Estilo morado de Mercado Kennedy (aprobado por Cote, 22 dic: «Sí, me gusta. Se imprime así los flyers», con el tributo a Aerosmith):** título en morado claro `#A68CF0` de lado a lado; número de la fecha en amarillo `#f4bf5a` (Cote eligió «La B», 22 dic); línea chica de arriba («TRIBUTO A») en amarillo `#f4bf5a`; «POR <intérprete>» en blanco crema `#f3ece0`, chico, a la derecha de esa línea; «+ KARAOKE» en amarillo; celda destacada de la tabla con raya `#A68CF0`, fondo `#2f2846` y texto en amarillo; haz de luz desde la esquina de arriba a la derecha, cruzando en diagonal por detrás del artista. Se hace desde la fuente (plantilla y foto recortada), nunca recoloreando la imagen. Frida sigue en dorado.
+
+**Referencia oficial de paleta y orden de los flyers de Mercado Kennedy (Cote por Code 0, 22 dic):** «En todos los flyers de Kennedy». «Esa es la configuración de la paleta de colores y más o menos cómo se tienen que ir poniendo cada cosa». Vale para tributos, especiales, Karaoke Night Show, posts, historias y GC:
+- número de la fecha en amarillo `#f4bf5a` (en Karaoke Night Show, también los números 08, 15, 22 y 29 de la agenda);
+- «TRIBUTO A» en amarillo;
+- «POR <cantante>» pequeño y blanco; en los especiales va a la izquierda («por Miguel Ángel Caballero debería estar a la izquierda») y a la derecha no va nada;
+- título grande en el color del local (Kennedy: morado claro `#A68CF0`), de lado a lado;
+- «+ KARAOKE» en amarillo;
+- celda destacada de la tabla con fondo del color del local y texto amarillo;
+- haz de luz desde la esquina;
+- cuerpo nítido, sin efecto fantasma: «sin cortarle el cuerpo, déjaselo lo que más se pueda ver. O sea, sin esa borrosidad. No quiero que sea fantasmita». La foto no se desvanece hacia abajo; el borde queda escondido bajo la tabla y el texto va sobre una franja oscura detrás, con sombra en las letras.
 
 **Viernes de Kennedy (Cote por Code 0, 22 dic):** «una cosa es el especial salsa por Miguel Ángel Caballero, más karaoke. Y la otra es hacer un flyer de karaoke night show los viernes. Aparte». Los flyers de cada viernes son especiales con la misma estructura que los tributos (título «ESPECIAL …», «POR <cantante>», «+ KARAOKE»), sin «KARAOKE NIGHT SHOW». Aparte va un flyer propio «KARAOKE NIGHT SHOW» de los viernes del mes.
 
@@ -48,4 +58,5 @@ Code 0 revisa todos los días a las 16:23 (hora de Chile) los shows de hoy y de 
 ## Historia
 
 - 22 dic: en los viernes de Kennedy, «KARAOKE NIGHT SHOW» iba más grande pero achatado y el «por <cantante>», «muy pequeñito» a un costado. Lo reemplazó el mismo día la regla de los viernes como especiales con flyer aparte de «Karaoke Night Show».
+- 22 dic: en el estilo morado, el número de la fecha iba en morado claro y en los especiales «POR <cantante>» iba a la derecha; la foto se desvanecía hacia abajo detrás del título. Lo reemplazó la referencia oficial de Kennedy (fecha amarilla, «POR» a la izquierda, cuerpo nítido).
 - 22 dic: la referencia de colores de Mercado Kennedy era el tributo a Cranberries en amarillo (línea chica, título y «+ KARAOKE» en `#f4bf5a`). La reemplazó el estilo morado aprobado con Aerosmith.
