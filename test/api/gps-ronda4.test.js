@@ -260,8 +260,8 @@ test('/gps ronda 4 (A1): la cabina de claude/gp-glb hasta a66c79e (capó corto, 
   assert.match(g3, /capot: \[\[3\.6, 2\.2, 1\.85, 4\.2\][^\n]*\[8\.6, 1\.5, 2\.7, 4\.5\]\]/, 'el capó: un domo ancho que termina a 8,6');
   assert.match(g3, /\[0, 9\.45, 2\.75\]\] \}/, 'el anillo de goma justo delante del capó');
   assert.match(g3, /lados: \[\[-1\.6, 1\.7, 3\.9, 2\.3\], \[1, 2, 4\.1, 2\.35\], \[3, 2\.7, 4\.4, 2\.4\], \[4\.4, 3\.4, 4\.7, 2\.45\], \[5\.4, 4, 5, 2\.5\]\]/, 'el borde de la tina bajo y abriéndose (7g)');
-  assert.match(g3, /linea: 0\.15, hombro: \[2\.6, 2, 1\.3\], franja: \[7, 2\], franjaGiro: 0\.8,/, 'el antebrazo con la franja (7g)');
-  assert.match(g3, /x\.fillRect\(MANO\.franja\[0\], 0, MANO\.franja\[1\], 128\);/, 'la franja del color del equipo en la manga');
+  assert.match(g3, /franjaGiro: 0\.8,/, 'el antebrazo con la franja (7g; su ancho, en la 7k)');
+  assert.match(g3, /x\.fillRect\(MANO\.franja\[0\] \* 4, 0, MANO\.franja\[1\] \* 4, 128\);/, 'la franja del color del equipo en la manga');
   assert.match(g3, /var MANO_LADO = \{ pw: 2\.3, borde: 0\.3, tina: 0\.55 \};/);
   assert.match(g3, /espejo: \{ d: 4\.6, s: 2\.2, h: 1\.05, w: 0\.95, al: 0\.5, pie: 0\.35 \}, numero: 5\.2, numEsc: 1\.6 \}/, 'los espejos pegados y el número en el domo');
   assert.doesNotMatch(g3, /CylinderGeometry\(0\.035, 0\.045, 1\.5, 10\)/, 'sin los palitos largos de los espejos');
@@ -289,4 +289,145 @@ test('/gps ronda 4 (A1): la cabina de claude/gp-glb a66c79e (7h): las dos manos 
     });
   }
   assert.ok(giroVolante(1) < 0 && giroVolante(-1) > 0, 'a la derecha, el aro gira como el reloj; a la izquierda, al revés');
+});
+
+// ---- Ronda 4b (Code 0, 22 dic, punto 28, opción 3): la sensación de velocidad con efectos, sin tocar el plano ni el encuadre ----
+test('/gps ronda 4b: la cámara base, el lente base y el plano no cambian', () => {
+  const g3 = lee('public/gpsim/gp3d.js');
+  assert.match(g3, /var OJO_ABORDO = 5\.35;/, 'los ojos a 5,35 m');
+  assert.match(g3, /var ATRAS_ABORDO = 1\.0;/, 'la cámara 1 m detrás de los ojos');
+  assert.match(g3, /var LENTE_V = 66;/, 'el lente vertical aprobado');
+  assert.match(g3, /var MIRA = 3\.7;/, 'el horizonte al 45 %');
+  assert.match(g3, /var COMPENSA = 0\.4;/);
+  assert.match(g3, /dyn\.fovT = S\.velFx \? velFov\(dyn\.fovT \|\| 0, !!S\.velFx\.turbo, dt\) : 0; cam\.fov = LENTE_V \+ dyn\.fovT;/, 'el lente es el aprobado + el del turbo (0 sin turbo)');
+  assert.match(g3, /cam\.position\.set\(dyn\.sh \* kz \+ ro \* 0\.15 \* kz \* lado, OJO_ABORDO \* kz \+ noise, zOjo \+ ATRAS_ABORDO \* kz - dyn\.fwd \* esc \+ kick \* 0\.05 \* esc\);/, 'la cámara en el mismo lugar');
+  // el plano: los mismos archivos que en la ronda 4 (5cf7f53), si el historial está
+  const { execSync } = require('child_process');
+  for (const f of ['public/gpsim/gp-plano.js', 'public/gpsim/gp-plano.json']) {
+    let orig = null; try { orig = execSync(`git show 5cf7f53:${f}`, { cwd: ROOT, maxBuffer: 1 << 26 }).toString(); } catch (e) { /* sin historial */ }
+    if (orig != null) assert.equal(lee(f), orig, `${f} sin cambios`);
+  }
+});
+
+test('/gps ronda 4b: la vibración es chica, de media cero y se apaga en el modo liviano o bajo 24 cps', () => {
+  const g3 = lee('public/gpsim/gp3d.js');
+  const vel = g3.match(/var VEL = (\{[^}]+\});/); assert.ok(vel); const VEL = new Function(`return ${vel[1]};`)();
+  assert.deepEqual(VEL, { vibAlto: 0.012, vibCab: 0.08, fovTurbo: 6, fovTau: 0.35, minCps: 24 });
+  const fV = g3.match(/function velVib\(u, fps, liv\) \{[^\n]+\}/)[0]; const velVib = new Function('VEL', `${fV}; return velVib;`)(VEL);
+  let mx = 0; for (let u = 0; u <= 1.5; u += 0.05) for (const fps of [24, 30, 60]) mx = Math.max(mx, velVib(u, fps, false));
+  assert.equal(mx, 1, 'a lo más 1 × (12 mm × k de alto y 0,08° de cabeceo)');
+  assert.ok(velVib(0.5, 30, false) < velVib(1, 30, false), 'mayor a más velocidad');
+  assert.equal(velVib(1, 23, false), 0, 'bajo 24 cps, sin vibración'); assert.equal(velVib(1, 60, true), 0, 'en el modo liviano, sin vibración');
+  // el ruido: suma de senos (media cero, |n| ≤ 1): el horizonte medio no cambia
+  assert.match(g3, /var nz1 = 0\.62 \* Math\.sin\(dyn\.ph\) \+ 0\.38 \* Math\.sin\(1\.618 \* dyn\.ph \+ 1\.3\); var nz2 = 0\.6 \* Math\.sin\(1\.27 \* dyn\.ph \+ 0\.4\) \+ 0\.4 \* Math\.sin\(2\.13 \* dyn\.ph \+ 2\.1\);/);
+  assert.match(g3, /var vk = S\.velFx \? velVib\(u, fps, S\.velFx\.liv\) : u \* u; var noise = \(S\.velFx \? VEL\.vibAlto : 0\.007\) \* kz \* vk \* nz1; var vibP = \(S\.velFx \? VEL\.vibCab : 0\.06\) \* D2R \* vk \* nz2;/);
+  // en el celular: liviano = el modo liviano o bajo 24 cps; también apaga las rayas de los bordes
+  assert.match(ui, /gpsFx\.liv = !!gp3dPerf\.lite \|\| gpsFx\.fps < GPS_VEL\.cpsMin;/);
+  assert.match(ui, /if \(!gpsFx\.liv\) \{\n      const R = Math\.hypot/);
+});
+
+test('/gps ronda 4b: con el turbo el lente se abre +6° y al terminar vuelve justo al lente aprobado', () => {
+  const g3 = lee('public/gpsim/gp3d.js');
+  const VEL = new Function(`return ${g3.match(/var VEL = (\{[^}]+\});/)[1]};`)();
+  const velFov = new Function('VEL', `${g3.match(/function velFov\(f, turbo, dt\) \{[^\n]+\}/)[0]}; return velFov;`)(VEL);
+  let f = 0; const dt = 1 / 30; let paso = 0;
+  for (let t = 0; t < 3; t += dt) { const n = velFov(f, true, dt); paso = Math.max(paso, n - f); f = n; }
+  assert.ok(f > 5.9 && f <= 6, `con el turbo, unos +6° (${f.toFixed(2)})`); assert.ok(paso < 0.6, 'suave: menos de 0,6° por cuadro');
+  for (let t = 0; t < 3; t += dt) f = velFov(f, false, dt);
+  assert.equal(f, 0, 'al terminar el turbo, de vuelta al lente aprobado (66°)');
+  assert.equal(velFov(0, false, 0.016), 0, 'sin turbo, nada');
+  // el turbo es el que ya existe (S.tu, los dos pulgares); «Turbo perdido» no abre el lente
+  assert.match(ui, /const gpsTurbo = \(S, now\) => !!\(S && S\.tu && now < S\.tu\.to && S\.tu\.k !== 'perdido'\);/);
+  assert.match(ui, /window\.__gps && espejo \? \{ velFx: \{ liv: gpsFx\.liv, turbo: gpsTurbo\(S, now\) \} \} : \{\}/, 'solo la vista a bordo de /gps');
+});
+
+test('/gps ronda 4b: rayas y motor según la velocidad; nada sobre el volante ni el HUD', () => {
+  assert.match(ui, /if \(window\.__gps\) \{ if \(d3\) gpsVelFx\(x, W, H, S, now\); gpsMotor\(S, !!\(pst && pst\.run\) && !S\.fin\); \}[^\n]*\n    gpExtras\(x, W, H, S, others, hs, color, M, V, d3\);/, 'antes del volante dibujado y del HUD');
+  assert.match(ui, /if \(y0 < H \* 0\.46 \|\| y0 > H \* 0\.8 \|\| Math\.abs\(x0 - vx\) < W \* 0\.24 \|\| \(x0 > W \* 0\.76 && y0 > H \* 0\.55\)\) continue;/, 'las rayas del asfalto solo a los lados, bajo el horizonte');
+  assert.match(ui, /if \(sa > 0\.2 && \(Math\.abs\(ca\) < 0\.75 \|\| ca > 0\)\) continue;/, 'sin rayas abajo al medio ni sobre la batería y el mapa');
+  const src = [linea('GPS_VEL'), linea('gpsMotorHz')].join('\n');
+  const hz = new Function(`${src}\nreturn gpsMotorHz;`)();
+  assert.equal(hz(0, false), 46); assert.equal(hz(1, false), 120); assert.ok(hz(0.5, false) > hz(0.2, false), 'el tono sube con v'); assert.equal(hz(1, true), 134);
+  assert.match(ui, /if \(!window\.__gps \|\| !gpAC \|\| \/\[\?&\]mudo\/\.test\(location\.search\)\) return;/, 'solo con el audio ya encendido (primer toque) y sin ?mudo');
+  assert.match(ui, /const gpVidWait = \(\) => \{[^\n]*\n    gpsMotor\(null, false\);/, 'sin carrera, el motor se apaga');
+  assert.match(ui, /const gpVideoOff = \(\) => \{ gpVid\.on = false; gpsMotor\(null, false\);/);
+});
+
+test('/gps ronda 4b: la cabina de claude/gp-glb 922a200 (7i): cada antebrazo entra desde abajo de la pantalla hacia su mano, sin subir sobre la mano ni tocar la tina', () => {
+  const g3 = lee('public/gpsim/gp3d.js');
+  assert.match(g3, /vB\.set\(ar\.sd \* MANO\.codo\[0\] \* k, -MANO\.codo\[1\] \* k, -MANO\.codo\[2\] \* k\);/, 'el codo, abajo y cerca del cuerpo');
+  assert.match(g3, /new T\.LatheGeometry\(MANO\.perfil\.map\(function \(q\) \{ return new T\.Vector2\(0\.021 \* q\[0\], q\[1\]\); \}\), 24\), wM, cab\)/, 'más ancho cerca del codo, con el buzo (wM: blanco con la franja; forma de la ronda 7k)');
+  assert.match(g3, /L0 - MANO\.entra \* h\.sv/, 'el antebrazo entra en el puño negro del guante');
+  assert.doesNotMatch(g3, /hombro: \[/, 'sin el hombro de antes, que llevaba el brazo hacia el borde de la tina');
+  const num = (re) => { const m = g3.match(re); assert.ok(m, String(re)); return m.slice(1).map(Number); };
+  const [cs, ch, cd] = num(/codo: \[([0-9.]+), ([0-9.]+), ([0-9.]+)\]/); const [grosor] = num(/grosor: ([0-9.]+),/); const [ancho] = num(/codoAncho: ([0-9.]+),/);
+  const [ang] = num(/ang: ([0-9.]+),/); const [vMax] = num(/volMax: ([0-9.]+),/); const [vAlto] = num(/volAlto: ([0-9.]+),/);
+  const [vd, vh, vr] = num(/var VOLANTE = \[([0-9.]+), ([0-9.]+), ([0-9.]+)\];/); const [mira] = num(/var MIRA = ([0-9.]+);/);
+  const lados = JSON.parse(g3.match(/lados: (\[\[[^\n]*?\]\]),/)[1]); const tina = Math.min.apply(null, lados.map((l) => l[1]));
+  const sv = vr / Number(g3.match(/var VOL_R = ([0-9.]+);/)[1]);
+  const rotX = (p, t) => [p[0], p[1] * Math.cos(t) - p[2] * Math.sin(t), p[1] * Math.sin(t) + p[2] * Math.cos(t)];
+  const cam = (p) => rotX(p, mira * Math.PI / 180); // de la cabina a la cámara (la cabina cuelga de la cámara sin su inclinación)
+  const pant = (p) => { const c = cam(p); assert.ok(c[2] < 0, 'delante de la cámara'); return [c[0] / -c[2], c[1] / -c[2]]; };
+  const rCodo = 0.021 * ancho * grosor * sv;
+  for (let th = -vMax; th <= vMax + 1e-9; th += 0.02) {
+    [-1, 1].forEach((sd) => {
+      const a = (sd > 0 ? ang : Math.PI - ang) + th;
+      const mu = rotX([vr * Math.cos(a), vr * Math.sin(a), 0], -0.42); mu[1] += -(vh - vAlto); mu[2] += -vd; // la muñeca, en el aro
+      const co = [sd * cs, -ch, -cd]; // el codo
+      const pm = pant(mu); const pc = pant(co);
+      assert.ok(pc[1] < pm[1] - 0.2, 'el codo, siempre por debajo de la muñeca en la pantalla (giro ' + th.toFixed(2) + ')');
+      assert.ok(Math.abs(co[0]) + rCodo < tina && Math.abs(mu[0]) < tina, 'el antebrazo no cruza la tina (giro ' + th.toFixed(2) + ')');
+      assert.ok(sd * co[0] > 0, 'cada codo de su lado');
+    });
+  }
+});
+
+test('/gps ronda 4b: la cabina de claude/gp-glb 922a200 (7j): antebrazos gruesos como el guante, que entran por abajo entre el centro y su lado, con el puño negro', () => {
+  const g3 = lee('public/gpsim/gp3d.js');
+  const num = (re) => { const m = g3.match(re); assert.ok(m, String(re)); return m.slice(1).map(Number); };
+  assert.match(g3, /var wM = new T\.MeshLambertMaterial\(\{ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: MANO\.mangaLuz \}\);/, 'el buzo con sombreado (poca luz propia), mate (ronda 7k)');
+  assert.ok(num(/mangaLuz: ([0-9.]+),/)[0] <= 0.1, 'sin el blanco plano');
+  assert.match(g3, /x\.fillStyle = GUANTE\.puno; x\.fillRect\(0, 0, 64, MANO\.puno\);/, 'el puño negro en la muñeca de la manga');
+  assert.match(g3, /var tapa = mesh\(new T\.SphereGeometry\(0\.021, 20, 12\), gH, cab\);/, 'la punta redonda, con el negro del puño');
+  const [cs, ch, cd] = num(/codo: \[([0-9.]+), ([0-9.]+), ([0-9.]+)\]/); const [grosor] = num(/grosor: ([0-9.]+),/); const [ancho] = num(/codoAncho: ([0-9.]+),/);
+  const [ang] = num(/ang: ([0-9.]+),/); const [vMax] = num(/volMax: ([0-9.]+),/); const [vAlto] = num(/volAlto: ([0-9.]+),/);
+  const [vd, vh, vr] = num(/var VOLANTE = \[([0-9.]+), ([0-9.]+), ([0-9.]+)\];/); const [mira] = num(/var MIRA = ([0-9.]+);/); const [lente] = num(/var LENTE_V = ([0-9.]+);/);
+  const sv = vr / num(/var VOL_R = ([0-9.]+);/)[0]; const r0 = 0.021 * grosor * sv;
+  const lados = JSON.parse(g3.match(/lados: (\[\[[^\n]*?\]\]),/)[1]); const tina = Math.min.apply(null, lados.map((l) => l[1]));
+  const W = 1920; const H = 1080; const f = (H / 2) / Math.tan(lente / 2 * Math.PI / 180);
+  const rotX = (p, t) => [p[0], p[1] * Math.cos(t) - p[2] * Math.sin(t), p[1] * Math.sin(t) + p[2] * Math.cos(t)];
+  const pant = (p) => { const c = rotX(p, mira * Math.PI / 180); assert.ok(c[2] < 0); return [W / 2 + f * c[0] / -c[2], H / 2 - f * c[1] / -c[2], -c[2]]; };
+  const MU = 0.38; // la muñeca (el puño del guante) queda ~0,38 más afuera que el aro (medido en las capturas a 1920 x 1080)
+  for (let th = -vMax; th <= vMax + 1e-9; th += 0.02) {
+    [-1, 1].forEach((sd) => {
+      const a = (sd > 0 ? ang : Math.PI - ang) + th; const r = vr + MU;
+      const mu = rotX([r * Math.cos(a), r * Math.sin(a), 0], -0.42); mu[1] += -(vh - vAlto); mu[2] += -vd;
+      const co = [sd * cs, -ch, -cd]; const pm = pant(mu); const pc = pant(co);
+      // ronda 7k (Code 0: «más angostos en la muñeca, donde entra el puño del guante»): en la muñeca misma, del ancho del puño
+      // (≥ 75 px); justo antes del puño (a 0,8 del perfil), al menos tan ancho como el guante (≥ 130 px)
+      const perfil = JSON.parse(g3.match(/perfil: (\[\[[^\n]*?\]\]),/)[1]); const rM = perfil[perfil.length - 1][0]; const r8 = perfil.find((q) => q[1] === 0.8)[0];
+      assert.ok(2 * r0 * rM * f / pm[2] >= 75, 'en la muñeca, del ancho del puño (giro ' + th.toFixed(2) + ')');
+      const p8 = pant([co[0] + 0.8 * (mu[0] - co[0]), co[1] + 0.8 * (mu[1] - co[1]), co[2] + 0.8 * (mu[2] - co[2])]);
+      assert.ok(2 * r0 * r8 * f / p8[2] >= 130, 'el antebrazo, al menos tan ancho como el guante cerca de la muñeca (giro ' + th.toFixed(2) + ')');
+      assert.ok(pc[1] > H && pc[1] > pm[1], 'el codo, fuera de cuadro por abajo y bajo la muñeca');
+      const x = pm[0] + (H - pm[1]) / (pc[1] - pm[1]) * (pc[0] - pm[0]); // por dónde entra en el borde de abajo
+      if (sd < 0) assert.ok(x >= 500 && x <= 750, 'el izquierdo entra entre x 500 y 750 (giro ' + th.toFixed(2) + '): ' + Math.round(x));
+      else assert.ok(x >= 1150 && x <= 1400, 'el derecho entra entre x 1150 y 1400 (giro ' + th.toFixed(2) + '): ' + Math.round(x));
+      assert.ok(cs + r0 * ancho < tina, 'la tina va por fuera del brazo');
+    });
+  }
+});
+
+test('/gps ronda 4b: la cabina de claude/gp-glb 922a200 (7k): los antebrazos de tela (blanco mate, pliegues suaves, franja ancha) y angostos en la muñeca', () => {
+  const g3 = lee('public/gpsim/gp3d.js');
+  assert.match(g3, /var wM = new T\.MeshLambertMaterial\(/, 'mate: sin brillo especular ni gris metálico');
+  assert.doesNotMatch(g3, /var wM = phong\(/, 'sin el material con brillo');
+  assert.match(g3, /pliegues: \[0\.3, 0\.72\], pliegue: 0\.16,/, 'dos pliegues suaves a lo largo');
+  assert.match(g3, /MANO\.pliegues\.forEach\(function \(u\) \{ var g = x\.createLinearGradient\(/, 'los pliegues, sombras degradadas a lo largo (no anillos)');
+  assert.match(g3, /franja: \[6\.75, 2\.5\],/, 'la franja del equipo, más ancha');
+  assert.match(g3, /x\.fillStyle = '#' \+ c0; x\.fillRect\(MANO\.franja\[0\] \* 4, 0, MANO\.franja\[1\] \* 4, 128\);/, 'la franja a lo largo, del color del equipo');
+  const perfil = JSON.parse(g3.match(/perfil: (\[\[[^\n]*?\]\]),/)[1]); const ancho = Number(g3.match(/codoAncho: ([0-9.]+),/)[1]);
+  assert.equal(Math.max.apply(null, perfil.map((q) => q[0])), ancho, 'lo más ancho del perfil es MANO.codoAncho (la prueba de la tina lo usa)');
+  assert.ok(perfil[perfil.length - 1][0] < 0.65 * perfil[0][0], 'mucho más angosto en la muñeca que en el codo');
+  assert.ok(perfil.every((q, i) => i === 0 || q[1] > perfil[i - 1][1]), 'el perfil, del codo a la muñeca');
 });

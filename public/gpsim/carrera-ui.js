@@ -2861,7 +2861,7 @@
     const cw = (vert ? 360 : GVW) * VQ; const ch = (vert ? GVW : 360) * VQ; const cv = gpVid.cv; if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
     const c2 = cv.getContext('2d'); c2.setTransform(1, 0, 0, 1, 0, 0); c2.translate(cw / 2, ch / 2); c2.rotate((rot * Math.PI) / 180); c2.drawImage(gpVid.sc, -gpVid.sc.width / 2, -gpVid.sc.height / 2); c2.setTransform(1, 0, 0, 1, 0, 0);
   };
-  const gpVideoOff = () => { gpVid.on = false; clearTimeout(gpVid.tmo); if (gpVid.pace) gpVid.pace.stop(); try { gpVid.v.pause(); gpVid.v.srcObject = null; } catch (e) { /* sigue */ } document.documentElement.classList.remove('gp-vid'); };
+  const gpVideoOff = () => { gpVid.on = false; gpsMotor(null, false); clearTimeout(gpVid.tmo); if (gpVid.pace) gpVid.pace.stop(); try { gpVid.v.pause(); gpVid.v.srcObject = null; } catch (e) { /* sigue */ } document.documentElement.classList.remove('gp-vid'); };
   const gpVidSalir = () => { try { if (gpVid.v && gpVid.v.webkitExitFullscreen) gpVid.v.webkitExitFullscreen(); else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (e) { /* sigue */ } gpVideoOff(); };
   // El resultado del piloto a pantalla completa (video o cabina): ¡GANASTE! / ¡CAMPEÓN!, ¡PODIO! N.º del Grand Prix,
   // /gps (consejo, 22 dic): «a +X.XXX s de <ganador>» (o «a N vueltas de <ganador>») y su mejor vuelta, del resultado del
@@ -2908,6 +2908,7 @@
     x.restore();
   };
   const gpVidWait = () => { // mientras no corre: la cabina 3D desde su casilla, y encima lo que pasa (espera, resultado, final)
+    gpsMotor(null, false); // /gps: sin carrera, el motor se apaga suave
     const x = gpVid.x; const W = GVW; const H = 360; const col = (pst && pst.me && pst.me.rider && pst.me.rider.color) || '#d8262d'; const now = Date.now();
     const t0 = performance.now(); gp3dQ = VQ; x.setTransform(VQ, 0, 0, VQ, 0, 0); x.fillStyle = '#0b1026'; x.fillRect(0, 0, W, H);
     { // de fondo, la cabina en 3D desde su casilla de largada: el escenario ya está cargado antes de largar (Cote, 20 dic: «que ya esté precargado»)
@@ -3069,7 +3070,9 @@
   const gpVidDraw = (S, others, hs, color, now, M, V, txt) => {
     const t0 = performance.now(); gp3dQ = VQ;
     const x = gpVid.x; const W = GVW; const H = 360; x.setTransform(VQ, 0, 0, VQ, 0, 0);
-    const d3 = gp3dDraw(x, W, H, S, others, hs, color, now, M, V, null, true); if (!d3) gpScene(x, W, H, S, others, hs, color, now, M, V); x.setTransform(VQ, 0, 0, VQ, 0, 0); gpExtras(x, W, H, S, others, hs, color, M, V, d3);
+    const d3 = gp3dDraw(x, W, H, S, others, hs, color, now, M, V, null, true); if (!d3) gpScene(x, W, H, S, others, hs, color, now, M, V); x.setTransform(VQ, 0, 0, VQ, 0, 0);
+    if (window.__gps) { if (d3) gpsVelFx(x, W, H, S, now); gpsMotor(S, !!(pst && pst.run) && !S.fin); } // /gps ronda 4b: encima de la imagen 3D, debajo del volante y del HUD
+    gpExtras(x, W, H, S, others, hs, color, M, V, d3);
     if (now - S.flash < 350) { x.fillStyle = `rgba(255,60,40,${0.45 * (1 - (now - S.flash) / 350)})`; x.fillRect(0, 0, W, H); }
     x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(0, 0, W, 44); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.font = '900 26px Manrope, Arial, sans-serif';
     if (window.__gps) gpsBarra(x, W, txt, d3); else { x.textAlign = 'left'; x.fillText(txt.pos, 14, 23); x.textAlign = 'right'; x.fillText(txt.lap, W - 14, 23); x.textAlign = 'center'; x.fillText(`${txt.kmh} km/h`, W / 2, 23); }
@@ -3160,6 +3163,62 @@
   // dibuja la vista 3D en ctx (cubriendo W x H) y, si se pide, el espejo de verdad arriba al medio; false si todavía no hay 3D
   // la misma hora y la misma luz en todas las vistas del Grand Prix (Code 0, 22 dic): a bordo siempre de noche, como el tablero
   const gpNoche = (P) => (P.noche ? P : Object.assign({}, P, { noche: true }));
+  // /gps ronda 4b (Code 0, 22 dic, punto 28, opción 3: el plano y el encuadre aprobados NO se tocan): la sensación de
+  // velocidad sube con efectos en la vista a bordo: la vibración y el lente del turbo en gp3d.js (S.velFx); aquí, encima de la
+  // imagen 3D y debajo del volante dibujado y del HUD, las rayas del asfalto a los lados, las rayas de velocidad solo en los
+  // bordes, la estela y el brillo del turbo, y el motor que sube de tono con la velocidad. En el modo liviano o bajo 24 cps se
+  // apagan la vibración y las rayas de los bordes.
+  const GPS_VEL = { cpsMin: 24, asfalto: 16, borde: 0.8, bordeN: 40, sinAbajo: [0.32, 0.68], motor: [46, 120], motorVol: 0.045 };
+  const gpsFx = { fps: 30, t: 0, ph: 0, liv: false };
+  const gpsTurbo = (S, now) => !!(S && S.tu && now < S.tu.to && S.tu.k !== 'perdido');
+  const gpsU = (S) => Math.max(0, Math.min(1, ((S && S.v) || 0) * ((S && S.k) || 1) / 16)); // la misma u de gp3d.js (velocidad / tope)
+  const gpsVelFx = (x, W, H, S, now) => {
+    const u = gpsU(S); const tur = gpsTurbo(S, now); const dt = gpsFx.t ? Math.min(0.1, Math.max(0, (now - gpsFx.t) / 1000)) : 0; gpsFx.t = now;
+    gpsFx.ph = (gpsFx.ph + dt * (0.4 + 3.6 * u) * (tur ? 1.4 : 1)) % 1; if (u < 0.03 && !tur) return;
+    const vx = W / 2; const vy = H * 0.4; x.save(); x.lineCap = 'round';
+    // las rayas del asfalto: marcas y juntas que pasan a los lados del auto (bajo el horizonte, nunca sobre el capó ni el volante)
+    for (let i = 0; i < GPS_VEL.asfalto; i++) {
+      const sd = i % 2 ? 1 : -1; const ang = 0.22 + 0.5 * ((i * 0.618) % 1); const s0 = (gpsFx.ph + i / GPS_VEL.asfalto) % 1;
+      const r0 = H * (0.12 + 0.9 * s0 * s0); const len = H * (0.03 + 0.22 * u) * (0.4 + s0);
+      const dx = sd * Math.cos(ang); const dy = Math.sin(ang); const x0 = vx + dx * r0 * 1.9; const y0 = vy + dy * r0;
+      if (y0 < H * 0.46 || y0 > H * 0.8 || Math.abs(x0 - vx) < W * 0.24 || (x0 > W * 0.76 && y0 > H * 0.55)) continue; // (ni sobre la batería ni el mapa)
+      x.strokeStyle = `rgba(235,235,240,${(0.05 + 0.16 * u) * (0.3 + s0)})`; x.lineWidth = 1 + 2.5 * s0;
+      x.beginPath(); x.moveTo(x0, y0); x.lineTo(x0 + dx * len * 1.9, y0 + dy * len); x.stroke();
+    }
+    // las rayas de velocidad solo en los bordes (nunca en el centro, ni abajo al medio donde van el volante y el HUD)
+    if (!gpsFx.liv) {
+      const R = Math.hypot(W / 2, H * 0.6); const a = 0.06 + 0.3 * u * u + (tur ? 0.18 : 0);
+      const g = x.createRadialGradient(vx, vy, R * GPS_VEL.borde * 0.85, vx, vy, R * 1.05); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${0.35 * u})`); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      for (let i = 0; i < GPS_VEL.bordeN; i++) {
+        const t = (i * 0.381966 + gpsFx.ph * 0.17) % 1; const ang = t * Math.PI * 2; const ca = Math.cos(ang); const sa = Math.sin(ang);
+        if (sa > 0.2 && (Math.abs(ca) < 0.75 || ca > 0)) continue; // abajo al medio (el volante y los pedales) y abajo a la derecha (la batería y el mapa): sin rayas
+        const s0 = (gpsFx.ph * 2 + i * 0.137) % 1; const r0 = R * (GPS_VEL.borde + 0.25 * s0); const len = R * (0.06 + 0.2 * u);
+        x.strokeStyle = tur ? `rgba(255,216,77,${a * 1.3})` : `rgba(255,255,255,${a})`; x.lineWidth = 1 + 1.5 * u;
+        x.beginPath(); x.moveTo(vx + ca * r0, vy + sa * r0); x.lineTo(vx + ca * (r0 + len), vy + sa * (r0 + len)); x.stroke();
+      }
+    }
+    // el turbo: estela de luz a los costados y brillo desde los bordes (el empujón es el de siempre: S.kick)
+    if (tur) {
+      const k = Math.max(0, Math.min(1, (S.tu.to - now) / (S.tu.ms || 3000))); x.globalCompositeOperation = 'lighter';
+      const col = S.tu.k === 'perfecto' ? '255,216,77' : '54,183,255';
+      for (const sd of [-1, 1]) { const g = x.createLinearGradient(sd < 0 ? 0 : W, 0, sd < 0 ? W * 0.22 : W * 0.78, 0); g.addColorStop(0, `rgba(${col},${0.28 * k + 0.08})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.fillRect(sd < 0 ? 0 : W * 0.78, 0, W * 0.22, H * 0.58); }
+      for (let i = 0; i < 10; i++) { const s0 = (gpsFx.ph * 3 + i / 10) % 1; const sd = i % 2 ? 1 : -1; const y0 = H * (0.14 + 0.36 * s0); const x0 = sd < 0 ? W * (0.16 - 0.14 * s0) : W * (0.84 + 0.14 * s0); x.strokeStyle = `rgba(${col},${0.35 * k})`; x.lineWidth = 2 + 4 * s0; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x0 + sd * W * 0.05, y0 - H * 0.06); x.stroke(); }
+    }
+    x.restore();
+  };
+  // el motor del celular: sube de tono con la velocidad; solo si el audio ya está encendido (primer toque: gpAudOn) y sin ?mudo
+  let gpsMot = null;
+  const gpsMotor = (S, on) => {
+    if (!window.__gps || !gpAC || /[?&]mudo/.test(location.search)) return;
+    try {
+      const ac = gpAC; const t = ac.currentTime;
+      if (!gpsMot) { if (!on) return; const o1 = ac.createOscillator(); const o2 = ac.createOscillator(); const f = ac.createBiquadFilter(); const g = ac.createGain(); o1.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 700; g.gain.value = 0; o1.connect(f); o2.connect(f); f.connect(g); g.connect(ac.destination); o1.start(); o2.start(); gpsMot = { o1, o2, f, g }; }
+      const hz = gpsMotorHz(gpsU(S), gpsTurbo(S, Date.now()));
+      gpsMot.o1.frequency.setTargetAtTime(hz, t, 0.08); gpsMot.o2.frequency.setTargetAtTime(hz * 0.5, t, 0.08); gpsMot.f.frequency.setTargetAtTime(500 + hz * 6, t, 0.1);
+      gpsMot.g.gain.setTargetAtTime(on ? GPS_VEL.motorVol : 0, t, on ? 0.12 : 0.25);
+    } catch (e) { gpsMot = null; }
+  };
+  const gpsMotorHz = (u, tur) => GPS_VEL.motor[0] + (GPS_VEL.motor[1] - GPS_VEL.motor[0]) * Math.max(0, Math.min(1, u)) + (tur ? 14 : 0); // el tono sigue a v
   const gp3dDraw = (ctx, W, H, S, others, hs, color, now, M, V, pk, espejo, cel) => {
     if (gp3dSt !== 2) return false;
     const key = pk || pistaOf(pst); let cv = null;
@@ -3169,7 +3228,8 @@
     else if (gap > 0 && gap < 250) { gp3dPerf.a = gp3dPerf.a ? gp3dPerf.a * 0.95 + gap * 0.05 : gap; gp3dPerf.n += 1; if (gp3dPerf.n > 90 && gp3dPerf.a > 45) { if (!gp3dPerf.lite) { gp3dPerf.lite = true; gp3dPerf.n = 0; gp3dPerf.a = 0; } } /* lento: sin espejos, pero siempre en 3D */ }
     if (gp3dEng.setW && window.__gps) gp3dEng.setW(Math.max(640, Math.min(880, (360 * W) / H))); // /gps: la vista 3D del ancho de la pantalla
     if (gp3dEng.setQ) gp3dEng.setQ(gp3dQ || (gp3dPerf.lite ? 1 : 1.5)); // en el video, a la escala del video (1280 x 720 o más; 640 x 360 solo en el modo liviano); si no, lento: a la resolución de antes
-    try { cv = gp3dEng.render(Object.assign({}, S, gp3dPerf.lite ? { sinEspejos: true, sinLados: true } : {}, cel ? { pocaGente: true } : {}), others, hs, color, now, M, V, gpNoche(PISTAS[key] || PISTAS.base), key); } catch (e) { gp3dSt = -1; return false; }
+    if (window.__gps && espejo) { if (gap > 0 && gap < 1000) gpsFx.fps = gpsFx.fps * 0.9 + 100 / gap; gpsFx.liv = !!gp3dPerf.lite || gpsFx.fps < GPS_VEL.cpsMin; } // /gps: los cps de la vista a bordo
+    try { cv = gp3dEng.render(Object.assign({}, S, gp3dPerf.lite ? { sinEspejos: true, sinLados: true } : {}, cel ? { pocaGente: true } : {}, window.__gps && espejo ? { velFx: { liv: gpsFx.liv, turbo: gpsTurbo(S, now) } } : {}), others, hs, color, now, M, V, gpNoche(PISTAS[key] || PISTAS.base), key); } catch (e) { gp3dSt = -1; return false; }
     const q = gp3dEng.q || 1; const sw = gp3dEng.gw || 640; const k = Math.max(W / sw, H / 360); const dw = sw * k; const dh = 360 * k;
     ctx.drawImage(cv, 0, 0, sw * q, 360 * q, (W - dw) / 2, (H - dh) / 2, dw, dh);
     if (espejo) { // el espejo: lo que ve una cámara hacia atrás, dado vuelta como un espejo
@@ -3411,6 +3471,7 @@
   const gpDriver = (host, sid, token, me0, color) => {
     const cv = host.querySelector('canvas'); const ctx = cv.getContext('2d'); let W = 0; let H = 0; let raf = 0; let tmo = 0; let alive1 = true;
     const S = { v: 0, d: 0, lat: 0, hit: 0, hl: 0, off: 0, th: 0, br: 0, k: 1, m: 1, sl: 0, dk: 0, bat: 0, batOn: 0, tok: 0, tu: null, tm: null, kind: 'race', steer: 0, o: [], oAt: Date.now(), flash: 0, lastT: 0, sentAt: 0, busy: false, wall: 0, msg: null, gaps: null };
+    if (window.__gps) window.__gpsS = S; // /gps: el estado del piloto, para las capturas de prueba (velocidad y turbo)
     if (me0 && me0.gp) { S.v = me0.gp.v || 0; S.hit = me0.gp.hit || 0; }
     { const h0 = ((pst && pst.horses) || []).find((h) => me0 && h.horse === me0.horse); if (h0) S.d = h0.d || 0; } // se recargó la página a mitad de carrera
     if (me0 && me0.horse != null) { S.lat = gpLaneLat(me0.horse); S.id = me0.horse; } // larga en su carril, como en la pantalla grande

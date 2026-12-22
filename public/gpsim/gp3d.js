@@ -43,6 +43,13 @@
   // desde la cámara (m del plano): el volante [adelante, abajo, radio] y los espejos [adelante, al costado, abajo, ancho, alto]
   var VOLANTE = [2.4, 1.65, 0.4]; var ESPEJO = [4.0, 2.3, 1.5, 0.62, 0.42];
   var LENTE_V = 66; // el lente vertical, fijo (98° horizontal en 16:9, sin ojo de pez)
+  // /gps ronda 4b (Code 0, 22 dic, punto 28, opción 3: el plano y el encuadre aprobados NO se tocan): la sensación de
+  // velocidad sube con efectos, solo cuando el celular de /gps los pide (S.velFx). La vibración: alto y cabeceo como mucho
+  // (× u², u = velocidad / tope), de media cero (el horizonte medio no cambia), apagada en el modo liviano o bajo 24 cps.
+  // El turbo: el lente se abre hasta +6° y vuelve suave (τ = 0,35 s) al lente aprobado.
+  var VEL = { vibAlto: 0.012, vibCab: 0.08, fovTurbo: 6, fovTau: 0.35, minCps: 24 };
+  function velVib(u, fps, liv) { u = Math.max(0, Math.min(1, u || 0)); return liv || !(fps >= VEL.minCps) ? 0 : u * u; }
+  function velFov(f, turbo, dt) { var obj = turbo ? VEL.fovTurbo : 0; var n = f + (obj - f) * (1 - Math.exp(-Math.max(0, dt || 0) / VEL.fovTau)); return !turbo && n < 0.01 ? 0 : n; }
   var MIRA = 3.7; // grados hacia abajo: el horizonte al 45 % desde arriba
   var COMPENSA = 0.4; // la cabeza compensa el 40 % del peralte (se ve 9° en la curva de 15° y 1,8° en la recta de 3°)
 
@@ -756,9 +763,13 @@
     var mangas = {};
     function manga(col) {
       var c0 = new T.Color(col).getHexString(); if (mangas[c0]) return mangas[c0];
-      var cv = document.createElement('canvas'); cv.width = 16; cv.height = 128; var x = cv.getContext('2d');
-      x.fillStyle = CJ.traje || '#f4f5f8'; x.fillRect(0, 0, 16, 128); x.fillStyle = '#' + c0;
-      x.fillRect(MANO.franja[0], 0, MANO.franja[1], 128); // ronda 6 (Code 0: «la manga blanca del buzo KRB»): blanca, con una franja fina del equipo a lo largo
+      // ronda 7k (Code 0: «tienen que verse como tela del buzo»): blanca, con dos pliegues suaves a lo largo (sombras leves, no
+      // anillos), la franja del equipo a lo largo (MANO.franja, en 16 avos de la vuelta) y el puño negro arriba, hacia la muñeca
+      var cv = document.createElement('canvas'); cv.width = 64; cv.height = 128; var x = cv.getContext('2d');
+      x.fillStyle = CJ.traje || '#f4f5f8'; x.fillRect(0, 0, 64, 128);
+      MANO.pliegues.forEach(function (u) { var g = x.createLinearGradient((u - 0.09) * 64, 0, (u + 0.09) * 64, 0); g.addColorStop(0, 'rgba(70,74,90,0)'); g.addColorStop(0.5, 'rgba(70,74,90,' + MANO.pliegue + ')'); g.addColorStop(1, 'rgba(70,74,90,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 128); });
+      x.fillStyle = '#' + c0; x.fillRect(MANO.franja[0] * 4, 0, MANO.franja[1] * 4, 128);
+      x.fillStyle = GUANTE.puno; x.fillRect(0, 0, 64, MANO.puno);
       var tx = new T.CanvasTexture(cv); keep.push(tx); mangas[c0] = tx; return tx;
     }
     // ronda 6 (Cote, 22 dic, viendo la vista a bordo: «Las manos se ven raras, no. Por favor, mándame una wea buena»): manos de
@@ -771,7 +782,7 @@
     // 3: los dedos envolviendo el aro por delante y el pulgar apoyado por dentro, no levantado»): la mano a las 9 y a las 3
     // (ang: el ángulo en el aro, justo sobre los rayos), los dedos hacia el centro (ft) cruzando el aro por delante, la palma
     // contra el aro (nt) y las puntas que lo rodean por detrás (curl); el pulgar queda bajo la palma, contra el aro
-    var MANO = (typeof window !== 'undefined' && window.GP_MANO_PRUEBA) || { curl: [0.4, 1.2, 1.1], pulgar: [0.5, 0.8, 0.7], pEje: 'y', agarre: [0.01, -0.035, 0.012], esc: 1.08, ft: [-1, 0, 0], nt: [0, 0, -1], antebrazo: 0.4, giro: 0, ang: 0.1, linea: 0.15, hombro: [2.6, 2, 1.3], franja: [7, 2], franjaGiro: 0.8, volGiro: 0.4, volMax: 0.4, volAlto: 0.3, grosor: 0.9, sombra: [0.03, 0.75] };
+    var MANO = (typeof window !== 'undefined' && window.GP_MANO_PRUEBA) || { curl: [0.4, 1.2, 1.1], pulgar: [0.5, 0.8, 0.7], pEje: 'y', agarre: [0.01, -0.035, 0.012], esc: 1.08, ft: [-1, 0, 0], nt: [0, 0, -1], antebrazo: 0.4, giro: 0, ang: 0.1, linea: 0.05, codo: [1.4, 2.6, 0.8], mangaLuz: 0.06, pliegues: [0.3, 0.72], pliegue: 0.16, perfil: [[1.15, 0], [1.1, 0.3], [1.14, 0.55], [1, 0.8], [0.68, 0.93], [0.58, 1]], puno: 7, codoAncho: 1.15, entra: 0.012, franja: [6.75, 2.5], franjaGiro: 0.8, volGiro: 0.4, volMax: 0.4, volAlto: 0.3, grosor: 3.1, sombra: [0.03, 0.75] };
     // las sombras suaves del guante (Code 0, 22 dic: «nudillos marcados por el material»): con la mano ya cerrada, cada punto se
     // oscurece según cuánto guante tiene delante (entre los dedos, en los pliegues de los nudillos y en la palma) y queda claro
     // arriba de cada nudillo. Se calcula una vez (1360 puntos) y va en el color de cada punto
@@ -821,7 +832,8 @@
     }
     function manos(g) {
       // (gH: el puño del guante; gV: el guante con sus sombras en el color de cada punto)
-      var gM = phong(CJ.casco, 70, 0.3); var gH = phong(GUANTE.puno, 20, 0.05); var gC = phong(GUANTE.costura, 10, 0.35); var gV = phong(CJ.casco, 34, 0.1); gV.vertexColors = true; var wM = phong('#ffffff', 40, 0.22); wM.map = manga(CJ.casco); wM.emissiveMap = wM.map; var vM = phong('#17181d', 60, 0); var hM = phong('#2c2e35', 40, 0);
+      var gM = phong(CJ.casco, 70, 0.3); var gH = phong(GUANTE.puno, 20, 0.05); var gC = phong(GUANTE.costura, 10, 0.35); var gV = phong(CJ.casco, 34, 0.1); gV.vertexColors = true; var wM = new T.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: MANO.mangaLuz }); keep.push(wM); // ronda 7k: tela, blanco mate (sin brillo especular ni gris metálico)
+      wM.map = manga(CJ.casco); wM.emissiveMap = wM.map; var vM = phong('#17181d', 60, 0); var hM = phong('#2c2e35', 40, 0);
       var gO = phong(CJ.casco, 40, 0.16); // los pliegues del guante, un poco más oscuros
       function mesh(geo, m, par) { var me0 = new T.Mesh(geo, m); me0.layers.set(4); keep.push(geo); par.add(me0); return me0; }
       var cab = new T.Group(); cab.rotation.x = MIRA * D2R; g.add(cab); // la cabina cuelga de la cámara (va en ella al crear la cámara), sin la inclinación de la mirada
@@ -854,8 +866,15 @@
           var cuff = mesh(new T.CylinderGeometry(0.03, 0.026, 0.05, 18).rotateX(Math.PI / 2), gM, hg); cuff.position.set(0.026, -0.028 * sd, 0.058); // el puño del guante (la muñeca), hacia el piloto
           var wr = new T.Object3D(); wr.position.set(0.026, -0.03 * sd, 0.082); hg.add(wr); gl.push(wr);
         }
-        var arm = mesh(new T.CylinderGeometry(0.029, 0.04, 1, 16).translate(0, 0.5, 0), wM, cab);
-        arms.push({ m: arm, sd: sd, mano: !!HM });
+        // ronda 7i (Code 0: «más grueso, con forma de brazo, un poco más ancho cerca del codo»): el antebrazo, de la muñeca
+        // (arriba, entra en el puño negro del guante) al codo (abajo, MANO.codoAncho veces más ancho)
+        // ronda 7k: la forma del antebrazo (MANO.perfil, [radio en 0,021, altura de 0 = codo a 1 = muñeca]): ancho cerca del codo,
+        // un leve abultamiento y angosto en la muñeca, donde entra el puño del guante (lo más ancho: MANO.codoAncho)
+        var arm = mesh(new T.LatheGeometry(MANO.perfil.map(function (q) { return new T.Vector2(0.021 * q[0], q[1]); }), 24), wM, cab);
+        // ronda 7j: la punta de la manga, redonda (sin la tapa plana del cilindro), con el puño negro del guante (también
+        // en la textura de la manga, MANO.puno filas arriba, hacia la muñeca)
+        var tapa = mesh(new T.SphereGeometry(0.021, 20, 12), gH, cab);
+        arms.push({ m: arm, sd: sd, mano: !!HM, tapa: tapa });
       });
       // el tablero digital (como el del FF1600, Code 0: «que se lea en 1920 x 1080»): pantalla oscura con borde, la posición
       // grande y la vuelta debajo, también grande
@@ -954,12 +973,15 @@
     // real»): las manos van dentro del aro (vol), así que giran con él; el giro del aro tiene un tope (MANO.volMax) para que la
     // mano que baja no se salga del cuadro, y el aro va un poco más arriba (MANO.volAlto) para que quepa entera con el giro máximo
     function giroVolante(st) { var r = (st || 0) * MANO.volGiro; return -Math.max(-MANO.volMax, Math.min(MANO.volMax, r)); }
-    function brazos(car) { // cada brazo, del hombro (fuera de la vista) a la muñeca del guante
+    function brazos(car) { // cada antebrazo, del codo (fuera de la vista, abajo) a la muñeca del guante
       var h = car.hands; h.rig.updateMatrix(); h.vol.updateMatrix();
       h.arms.forEach(function (ar, q) {
         var w = h.gl[q]; w.updateMatrix(); w.parent.updateMatrix(); vA.set(0, 0, 0).applyMatrix4(w.matrix).applyMatrix4(w.parent.matrix).applyMatrix4(h.vol.matrix).applyMatrix4(h.rig.matrix);
         var k = kP();
-        vB.set(ar.sd * MANO.hombro[0] * k, -(VOLANTE[1] + MANO.hombro[1]) * k, -(VOLANTE[0] - MANO.hombro[2]) * k); // el hombro, fuera del cuadro (abajo)
+        // ronda 7i (Code 0: «el brazo viene del cuerpo del piloto, que está DEBAJO y detrás de la cámara. Cada antebrazo entra
+        // desde el borde de abajo de la pantalla, en diagonal hacia su mano. El codo queda doblado fuera de cuadro»): el codo, abajo
+        // y cerca del cuerpo (s, h, d como en FF), por dentro de la tina (FF.lados) y siempre por debajo de la muñeca en la pantalla
+        vB.set(ar.sd * MANO.codo[0] * k, -MANO.codo[1] * k, -MANO.codo[2] * k);
         if (ar.mano) vC.copy(w.userData.eje).transformDirection(w.parent.matrix).transformDirection(h.vol.matrix).transformDirection(h.rig.matrix).multiplyScalar(MANO.antebrazo * h.sv).add(vA);
         if (ar.mano) vB.lerp(vC, MANO.linea); // con las manos de verdad: el antebrazo, entre la línea de la mano y el hombro (la muñeca apenas doblada)
         ar.m.position.copy(vB); vA.sub(vB); var L0 = vA.length();
@@ -967,7 +989,8 @@
         // ronda 7g (Code 0: «que se vean los antebrazos, con el buzo blanco y la franja del color del equipo»): la manga gira
         // sobre su eje para que la franja (al medio de la textura, el lado -z del cilindro) quede hacia la cámara y hacia afuera
         if (ar.mano) { vF.copy(vA).multiplyScalar(L0 * 0.5).add(vB).negate().normalize(); vF.x += ar.sd * MANO.franjaGiro; vF.addScaledVector(vA, -vF.dot(vA)).normalize();
-          vG0.set(0, 0, -1).applyQuaternion(ar.m.quaternion); qF.setFromAxisAngle(vA, Math.atan2(vA.dot(vH.crossVectors(vG0, vF)), vG0.dot(vF))); ar.m.quaternion.premultiply(qF); } var ga = ar.mano ? MANO.grosor : 1.2; ar.m.scale.set(h.sv * ga, ar.mano ? L0 + 0.012 * h.sv * MANO.esc : L0, h.sv * ga); // (la manga entra en el puño del guante, en su mismo eje: sin cortes)
+          vG0.set(0, 0, -1).applyQuaternion(ar.m.quaternion); qF.setFromAxisAngle(vA, Math.atan2(vA.dot(vH.crossVectors(vG0, vF)), vG0.dot(vF))); ar.m.quaternion.premultiply(qF); } var ga = ar.mano ? MANO.grosor : 1.2; var Lm = ar.mano ? L0 - MANO.entra * h.sv : L0; ar.m.scale.set(h.sv * ga, Lm, h.sv * ga); // (la manga entra en el puño del guante, en su mismo eje: sin cortes)
+        if (ar.tapa) { ar.tapa.position.copy(vA).multiplyScalar(Lm).add(vB); ar.tapa.quaternion.copy(ar.m.quaternion); var rt = MANO.perfil[MANO.perfil.length - 1][0]; ar.tapa.scale.set(h.sv * ga * rt, h.sv * ga * rt * 0.6, h.sv * ga * rt); }
       });
     }
     function makeCar(own) {
@@ -1174,7 +1197,7 @@
         // la vibración: ruido suavizado a 8 + 6u Hz (bajo 0,45 × los cuadros por segundo), 7 mm × u² de alto y 0,06° × u² de cabeceo
         var fv = Math.min(8 + 6 * u, 0.45 * fps); dyn.ph = ((dyn.ph || 0) + 2 * Math.PI * fv * dt) % 6283.2;
         var nz1 = 0.62 * Math.sin(dyn.ph) + 0.38 * Math.sin(1.618 * dyn.ph + 1.3); var nz2 = 0.6 * Math.sin(1.27 * dyn.ph + 0.4) + 0.4 * Math.sin(2.13 * dyn.ph + 2.1);
-        var noise = 0.007 * kz * u * u * nz1; var vibP = 0.06 * D2R * u * u * nz2;
+        var vk = S.velFx ? velVib(u, fps, S.velFx.liv) : u * u; var noise = (S.velFx ? VEL.vibAlto : 0.007) * kz * vk * nz1; var vibP = (S.velFx ? VEL.vibCab : 0.06) * D2R * vk * nz2; // (/gps: VEL)
         // los pianos (por dentro, en las curvas): 0,25° a 10u Hz (5 Hz como mínimo)
         var piano = 0; var latM0 = S.lat * LANE * HW; if (kr[ki] > 0.5 && latM0 < -HW + 1.0) { var fp = Math.min(Math.max(5, 10 * u), 0.45 * fps); dyn.pp = ((dyn.pp || 0) + 2 * Math.PI * fp * dt) % 6283.2; piano = (Math.sin(dyn.pp) > 0 ? 1 : -1) * 0.25 * D2R; }
         // el roce con el muro: 1,2° de inclinación, 0,15 m y 0,5° de giro hacia el lado del choque, 0,12 s, máximo un golpe cada 0,3 s
@@ -1187,7 +1210,7 @@
           cam.fov = 52; cam.near = 0.05; cam.position.set(0, EYE + noise, 0.1 - dyn.fwd + kick * 0.05);
           cam.rotation.set(-1 * D2R + dyn.pitch + kick * 0.6 * D2R, 4 * D2R * kk, -(0.3 * bank + 1 * D2R * kk));
         } else { // a bordo: la cámara pegada al auto, OJO_ABORDO sobre la pista y ATRAS_ABORDO detrás de los ojos del conejo
-          cam.fov = LENTE_V; cam.near = 0.2 * kz;
+          dyn.fovT = S.velFx ? velFov(dyn.fovT || 0, !!S.velFx.turbo, dt) : 0; cam.fov = LENTE_V + dyn.fovT; cam.near = 0.2 * kz; // (/gps: +6° con el turbo, de vuelta al lente aprobado)
           cam.position.set(dyn.sh * kz + ro * 0.15 * kz * lado, OJO_ABORDO * kz + noise, zOjo + ATRAS_ABORDO * kz - dyn.fwd * esc + kick * 0.05 * esc);
           // el horizonte: el auto va con el peralte de la pista; la cabeza deja el 60 % del peralte del plano, se inclina hacia
           // afuera con la carga y con el roce, y nunca pasa de 12° en total
