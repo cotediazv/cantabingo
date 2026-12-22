@@ -1164,6 +1164,7 @@
       },
       camara: function (n) { camFija = n || null; },
       liviano: function (b) { perf.auto = true; liviano(b); },
+      bajar: function () { perf.auto = true; liviano(true); R.setPixelRatio(Math.min(R.getPixelRatio(), 0.6)); R.setSize(CW, CH, false); }, // la transmisión del tablero baja la calidad antes de apagarse (menos píxeles, menos público, sin haces)
       resize: function (w, h) { if (w === CW && h === CH) return; CW = w; CH = h; cv.width = w; cv.height = h; R.setSize(w, h, false); setECam(); },
       cam: setECam,
       setLocal: function (nombre) { if (boardC && (nombre || '') !== boardLocal) drawBoards(nombre); },

@@ -5180,19 +5180,15 @@ body.cr-on .venue-mark.vm-alto i { height: 3.6vh; }
 #cr.gp3d .gpt-qr .qr { width: 15.5vh; padding: .5vh; }
 #cr.gp3d .gpt-qr p { margin: 0; width: 6.4vw; font-size: 1.8vh; text-align: right; }
 
-/* Grand Prix, el GC de OBS (ronda 2, 22 dic: «no tapar el centro de cámara; mini pista y ranking en el tercio inferior»):
-   la pista en chico abajo a la derecha, con los autos nuevos, y las tarjetas de los pilotos abajo a la izquierda; el centro
-   queda libre para la cámara. */
-#crg.gpm > .cr-bg, #crg.gpm > .cr-fx { left: auto; top: auto; right: 1.2vw; bottom: 1.6vh; width: 37vw; height: 33vh; }
-#crg.gpm .cr-in { left: 1.2vw !important; right: 1.2vw !important; top: 2vh !important; bottom: 1.6vh !important; }
-#crg.gpm .cr-riders { margin-right: 38.5vw; } /* las tarjetas a la izquierda de la mini pista */
+/* Grand Prix, el GC de OBS: vuelve a ser el de gp-sintap (Cote, 23 dic: «En el GC necesito que se vea la pista alrededor, que
+   abajo salga el GC de cada participante como lo hacemos actualmente»): la pista alrededor de toda la pantalla, título y QR
+   arriba, las tarjetas abajo dentro del óvalo y el centro libre para la cámara, sin 3D. (Antes, ronda 2 del 22 dic: la pista en
+   chico abajo a la derecha y el estadio 3D en esa ventana.) */
 #cr.gp3d .gp-pole { position: fixed; top: 41vh; } /* la pole, sobre el estadio y no dentro de la franja */
 
 /* Grand Prix, el GC de OBS también en 3D (Cote y Code 0, 22 dic: «la tele y el GC de OBS como estadio 3D»): el estadio
    (lienzo .cr-3d de carrera-ui.js) en la ventana de la pista en chico, abajo a la derecha, con las mismas cámaras de la tele */
 #crg > .cr-3d { position: absolute; display: none; pointer-events: none; transition: opacity .6s; }
-#crg.gpm.gp3d > .cr-3d { display: block; left: auto; top: auto; right: 1.2vw; bottom: 1.6vh; width: 37vw; height: 33vh; border-radius: 1.2vh; }
-#crg.gpm.gp3d > .cr-bg { visibility: hidden; }
 #crg.cr-nopista > .cr-3d { opacity: 0; }
 /* Grand Prix, lógica y avisos (consejo, 21 dic) */
 /* la largada en la tele y el GC: las 5 luces rojas que se encienden de a una y se apagan en el «¡YA!» (las mismas del pórtico de la cabina) */
@@ -5285,3 +5281,21 @@ html.pcr-bat-turbo #pcr-bat b { top: 50%; bottom: auto; transform: translateY(-5
 .cr-rc.gp .cr-rc-name { white-space: nowrap; overflow-wrap: normal; overflow: hidden; min-width: 0; }
 /* la línea del tiempo y el lugar, siempre del mismo alto (con o sin «1.º»), para que km/h y batería no se muevan */
 .cr-rc.gp .cr-rc-top .cr-lapc, .cr-rc.gp .cr-rc-top .cr-pos { line-height: 1.15; min-height: 1.15em; }
+
+/* GP: la transmisión del tablero como una televisión (Cote, 23 dic): un recuadro 16:9 al centro de la pista 2D, con el estadio
+   en 3D (carrera-ui.js, .cr-tv) y la torre F1 a la izquierda (VUELTA n/N, lugar, número del equipo, nombre y diferencia con
+   punto). Mientras se ve la transmisión, la columna de posiciones del centro queda debajo (la torre la reemplaza). */
+#cr > .cr-tv { position: absolute; z-index: 3; overflow: hidden; border-radius: 1.2vh; background: #07080c; box-shadow: 0 0 0 .4vh #0c0b12, 0 0 0 .75vh #f4bf5a, 0 1.6vh 4vh rgba(0, 0, 0, .6); pointer-events: none; display: none; }
+#cr.gp3dtv > .cr-tv { display: block; }
+#cr.gp3dtv .cr-mid, #cr.gp3dtv .gpt-rows, #cr.gp3dtv .gpt-st, #cr.gp3dtv .gpt-lap { visibility: hidden; } /* la vuelta ya va en la torre: el título queda solo «GRAND PRIX» (sin información duplicada) */
+#cr > .cr-tv > .cr-3d { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.cr-tvt { position: absolute; left: 2.4em; top: 2.8em; width: 56em; font-family: var(--t-disp, 'Big Shoulders Display', sans-serif); }
+.cr-tvt > b { display: block; padding: .5em .8em .4em; background: #0c0b12; border-top: .55em solid #f4bf5a; color: #fff; font-size: 5.2em; font-weight: 900; line-height: 1; letter-spacing: .04em; }
+.cr-tvt ol { margin: 0; padding: 0; list-style: none; }
+.cr-tvt li { display: flex; align-items: center; gap: .9em; height: 7.4em; margin-top: .35em; padding-right: 1.1em; background: rgba(12, 11, 18, .86); font-size: 1em; }
+.cr-tvt li i { flex: none; align-self: stretch; display: flex; align-items: center; justify-content: center; width: 6.2em; background: #f4f1ea; color: #0c0b12; font-style: normal; font-weight: 900; font-size: 4.6em; width: 1.4em; }
+.cr-tvt li:first-child i { background: #f4bf5a; }
+.cr-tvt li s { flex: none; display: flex; align-items: center; justify-content: center; width: 1.5em; height: 1.5em; border-radius: .25em; background: var(--c); color: #fff; text-decoration: none; font-weight: 900; font-size: 3.6em; text-shadow: 0 .05em .1em rgba(0, 0, 0, .6); }
+.cr-tvt li b { flex: 1; min-width: 0; color: #fff; font-weight: 900; font-size: 3.6em; text-transform: uppercase; white-space: nowrap; line-height: 1; }
+.cr-tvt li em { flex: none; margin-left: .3em; font-style: normal; font-family: var(--t-mono, monospace); font-weight: 700; font-size: 3.2em; color: #f4f1ea; font-variant-numeric: tabular-nums; }
+.cr-tvt li:first-child em { color: #f4bf5a; text-transform: uppercase; }
