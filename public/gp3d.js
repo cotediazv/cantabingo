@@ -678,8 +678,8 @@
     // propio lleva dos: en la cabina (capa 4), el modelo de crear() sin su conejo (desde adentro se ven la goma y el capó, los
     // ojos a EYE_A); con la cámara de atrás (capa 3), el GLB entero. Si el GLB no cargó, el de siempre, como antes.
     function autoModel(col, own) {
-      if (!own) return modelo(col, { sombra: true }, 0);
-      var gl = AUTO.crear(T, col, { sombra: true }); var g = new T.Group();
+      if (!own) return modelo(col, { sombra: true, conejo: { casco: col } }, 0);
+      var gl = AUTO.crear(T, col, { sombra: true, conejo: { casco: col } }); var g = new T.Group();
       if (gl.userData.glb) { var cb = modelo(col, cabina(col), 4); cb.visible = false; g.add(cb); g.add(modelo(col, gl, 3)); } // (ronda 6: a bordo va la cabina del FF1600, ff1600(); el GLB solo mide los ojos)
       else g.add(modelo(col, gl, 1));
       return g;

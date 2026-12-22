@@ -787,7 +787,7 @@
           est.st = 2; kick();
         } catch (e) { est.st = -1; }
       };
-      const g3 = () => (window.GP3D ? make() : add('/gp3d.js', make)); const gpl = () => (window.GP_PLANO ? g3() : gpPlanoAdd(g3)); const ga = () => (window.GPAuto3D ? gpl() : add('/gp-auto3d.js', gpl)); // el plano maestro antes del estadio (sus medidas)
+      const g3 = () => (window.GP3D ? make() : add('/gp3d.js', make)); const gpl = () => (window.GP_PLANO ? g3() : gpPlanoAdd(g3)); const glb = () => (window.GPAuto3D && window.GPAuto3D.cargarGLB ? window.GPAuto3D.cargarGLB(window.THREE, gpl) : gpl()); const ga = () => (window.GPAuto3D ? glb() : add('/gp-auto3d.js', glb)); // el plano maestro antes del estadio (sus medidas) y los autos GLB aprobados (gp-glb), como a bordo
       if (window.THREE) ga(); else add('/vendor/three.min.js', ga);
     };
     const gpLocal = () => ({ kennedy: 'Mercado Kennedy', frida: 'Frida Kahlo', tobalaba: 'Tobalaba' })[st && st.venue] || ''; // el local de la sala abierta, para los letreros del estadio
@@ -2417,7 +2417,7 @@
         const G = st.gp; const tb = G.tab || [];
         step = G.fase === 'practica' ? '<button class="primary big paso" data-cr="practicastop">⏹ Terminar la práctica</button>' : '<button class="primary big paso" data-cr="clasifstop">⏹ Terminar la clasificación</button>';
         body = `<div class="cr-now"><small>${esc(gpFaseTxt(st))}${G.fase === 'clas' ? ' · termina sola cuando todos completan su vuelta' : ' · termina sola al minuto'}</small><b>${G.fase === 'practica' ? 'Práctica libre' : 'Vuelta lanzada'}</b></div>
-          <div class="cr-plist">${tb.map((r) => { const h = st.horses.find((x) => x.horse === r.h) || {}; return `<p style="--c:${h.color}"><em>${r.pos}.º</em><b>${esc(h.hname || '')}</b><span>${esc(h.name || '')}</span><i>${esc(gpTabCell(st, h, r.pos - 1))}</i></p>`; }).join('')}</div>
+          <div class="cr-plist">${tb.map((r) => { const h = st.horses.find((x) => x.horse === r.h) || {}; return `<p style="--c:${h.color}"><em>${r.pos}.º</em><b>${esc(h.hname || '')}</b><span>${esc(h.name || '')}</span><i>${gpTabCell(st, h, r.pos - 1)}</i></p>`; }).join('')}</div>
           ${G.fase === 'practica' ? `<p class="muted">Desafíos del público: ${G.pausa ? 'en pausa' : 'en juego'}</p><button type="button" data-cr="despausa">${G.pausa ? '▶ Seguir con los desafíos' : '⏸ Pausar los desafíos'}</button>` : ''}`;
       } else if (st.phase === 'race' && st.run) {
         const order = alive.slice().sort(byPos);

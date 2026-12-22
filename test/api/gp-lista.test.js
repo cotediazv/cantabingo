@@ -533,8 +533,7 @@ test('la tele como el estadio 3D del plano v5: escala del auto, escala humana, c
   assert.match(g3, /var seq = racing \? \['frente', 'atras', 'costado', 'abordo', 'dron', 'atras', 'meta'\] : \['dron', 'frente', 'meta'\];/, 'el director con las cámaras del plano');
   assert.match(g3, /if \(n === 'dron'\) ecam\.up\.set\(0, 0, -1\);/, 'el dron fijo mirando abajo');
   assert.match(g3, /var gp = pre && q\.pos \? EM\.parrilla\[q\.pos - 1\] : null;/, 'la parrilla del plano antes de largar');
-  assert.match(g3, /AUTO\.crear\(T0, c, \{ conejo: \{ casco: c \} \}\)/, 'cada conejo del color de su auto');
-  assert.match(g3, /var crearAuto = o\.auto \|\| window\.GP_AUTO3D \|\|/, 'el enchufe del auto del frente C');
+  assert.match(g3, /modelo\(col, \{ sombra: true, conejo: \{ casco: col \} \}, 0\)/, 'cada conejo del color de su auto (el GLB lo tiñe con tinte(); sin GLB, el casco del color)');
   assert.match(g3, /confeti\.visible = !!op\.fiesta;/, 'el confeti solo en el festejo');
   assert.match(g3, /if \(perf\.fps < 26 && !window\.GP_COMPLETO\) liviano\(true\);/, 'el modo liviano solo, bajo 30 cuadros');
   assert.match(ui, /fiesta: \(st\.phase === 'result' \|\| st\.phase === 'done'\) && !!st\.last/);
@@ -564,8 +563,7 @@ test('pits del plano v5: rampas suaves, muro de -110 a +110, 5 garajes de 17,8 m
   assert.match(g3, /add\(plano\(q, cPit, 6\.4, 3\.2, 0\.05, -Math\.PI \/ 2, -Math\.PI \/ 2\), t60M\);/, '«60» leído en el sentido de carrera');
   assert.match(g3, /var EQUIPOS = \[\['Rojo', '#e5413a'\], \['Celeste', '#3fb8ea'\], \['Verde', '#2fb35a'\], \['Amarillo', '#f2c12e'\], \['Morado', '#9b5de5'\]\];/, 'los 5 garajes');
   assert.match(g3, /fillText\('GRAND PRIX'/, '«GRAND PRIX» en el pasto');
-  assert.match(g3, /function manosColor\(h, col\)/, 'mangas y guantes del color del equipo');
-  assert.match(g3, /if \(car\.hands\) manosColor\(car\.hands, col\);/);
+  assert.match(g3, /car\.hands\.gM\.color\.set\(col\);/, 'los guantes del color del equipo (cabina de gp-glb)'); assert.match(g3, /car\.hands\.wM\.map = manga\(col\);/, 'las mangas con franjas del color del equipo');
 });
 
 test('la pista de asfalto y la luz de los autos (Cote, 22 dic)', () => {
