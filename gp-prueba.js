@@ -32,6 +32,9 @@ module.exports = function gpPrueba({ app, isAdmin, fail, port, venue = 'kennedy'
   // Lo que manda un celular (el piloto o una persona virtual): se valida con su ficha, como en la sala
   const DEL_CEL = /^\/api\/carrera\/(drive|turbo|des|vol|ok|tap|team|fps)$/;
   r.use((req, res, next) => (req.method === 'POST' && DEL_CEL.test(req.path) ? next() : requireAdmin(req, res, next)));
+  // Carrera de prueba (demo, Cote 22 dic): cuándo manejó el celular del piloto de verdad (no el bot del demo)
+  let demoHumAt = 0;
+  r.use((req, _res, next) => { if (req.method === 'POST' && req.path === '/api/carrera/drive' && req.get('x-gps-demo') !== secreto && req.body && String(req.body.token || '') === human) demoHumAt = Date.now(); next(); });
 
   // ---------- Los datos de /gps, solo en memoria ----------
   const db = { sessions: {}, stage: 'carrera', sim: null, carrera: null };
@@ -119,10 +122,34 @@ module.exports = function gpPrueba({ app, isAdmin, fail, port, venue = 'kennedy'
   };
   const autoT = setInterval(() => { auto().catch(() => {}); }, 500); if (autoT.unref) autoT.unref();
 
-  const estado = () => { const s = db.carrera || {}; return { on: !!sid, sid, token: human, etapa: etapa(), volante: volOn(), rev: `${gen}:${s.phase || ''}:${s.race || 0}:${s.rstep || ''}:${s.reveal || ''}:${((s.gpx || {}).clas || {}).done ? 'c' : ''}:${((s.gpx || {}).prac || {}).done ? 'p' : ''}`, venue }; };
+  const estado = () => { const s = db.carrera || {}; return { demo: demoOn, on: !!sid, sid, token: human, etapa: etapa(), volante: volOn(), rev: `${gen}:${s.phase || ''}:${s.race || 0}:${s.rstep || ''}:${s.reveal || ''}:${((s.gpx || {}).clas || {}).done ? 'c' : ''}:${((s.gpx || {}).prac || {}).done ? 'p' : ''}`, venue }; };
   r.get('/api/gps', (_req, res) => res.json(estado()));
-  r.post('/api/gps/start', async (_req, res) => { if (!sid) { nuevaSala(); await armar(); } res.json(estado()); });
-  r.post('/api/gps/otra', async (_req, res) => { if (!sid) nuevaSala(); await armar(); aviso(); res.json(estado()); });
+  r.post('/api/gps/start', async (_req, res) => { if (!sid) { demoOn = false; nuevaSala(); await armar(); } res.json(estado()); });
+  r.post('/api/gps/otra', async (_req, res) => { demoOn = false; if (!sid) nuevaSala(); await armar(); aviso(); res.json(estado()); });
+  // «▶ INICIAR CARRERA DE PRUEBA» y «🔁 OTRA» del tablero y del GC (Cote, 22 dic: «poder iniciar una carrera y verla desde
+  // arriba… para ver qué está pasando, cómo va la transmisión»): sala nueva, directo a la parrilla y la carrera de 3 vueltas
+  // con los 5 autos manejados por bots. El auto del piloto (COTE) lo maneja un bot, salvo que su celular esté manejando.
+  // Un solo intervalo fijo (demoT, abajo): repetir el demo no suma timers ni bots (nuevaSala reemplaza todos los bots).
+  let demoOn = false; const demoBot = { token: '', skill: 0.8 };
+  const demoPost = (p, body) => fetch(base + p, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-gps-demo': secreto }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) }).then((x) => x.json()).catch(() => null);
+  const demoDrive = require('./gps/simulador.js').gpBotCon(db, demoPost);
+  const demoT = setInterval(() => {
+    const s = db.carrera; if (!demoOn || !sid || !s || s.phase !== 'race' || Date.now() - demoHumAt < 1500) return;
+    if (demoBot.token !== human) { demoBot.token = human; demoBot.gp = null; }
+    try { demoDrive(demoBot, sid); } catch (err) { /* sigue */ }
+  }, 250); if (demoT.unref) demoT.unref();
+  let demoArmando = false;
+  r.post('/api/gps/demo', async (_req, res) => {
+    if (demoArmando || armando) return fail(res, 409, 'Ya se está armando la carrera de prueba');
+    demoArmando = true;
+    try {
+      nuevaSala(); demoOn = true; demoBot.gp = null; await armar();
+      if (Number(process.env.GPS_DEMO_META) > 0) await host('cfg', { cfg: { metaToques: Number(process.env.GPS_DEMO_META) } }); // (solo las pruebas: carrera corta)
+      const x = await host('go', { forzar: true }); if (!x.ok) return fail(res, 409, x.body.error || 'No se pudo largar');
+      aviso(); return res.json({ ...estado(), demo: true });
+    } finally { demoArmando = false; }
+  });
+  r.get('/api/gps/demo-n', (_req, res) => res.json({ on: demoOn, bots: ((db.sim && db.sim.bots) || []).length, timers: (process.getActiveResourcesInfo ? process.getActiveResourcesInfo() : []).filter((x) => x === 'Timeout').length })); // (para la prueba)
   r.post('/api/gps/siguiente', async (_req, res) => {
     const e = etapa();
     const act = { config: ['practica', { forzar: true }], practica: ['practicastop'], trasPractica: ['clasif', { forzar: true }], clas: ['clasifstop'], parrilla: ['go', { forzar: true }] }[e];
@@ -167,6 +194,6 @@ module.exports = function gpPrueba({ app, isAdmin, fail, port, venue = 'kennedy'
     });
   });
   app.use('/gps', r); // después de la página: /gps abre sin clave (el ingreso lo pide la propia página)
-  return { estado, db };
+  return { estado, db, demo: () => ({ on: demoOn, bots: ((db.sim && db.sim.bots) || []).length }) };
 };
 module.exports.nombreBot = nombreBot; module.exports.primerNombre = primerNombre; // (para las pruebas)

@@ -53,13 +53,35 @@
     return () => { alive = false; clearInterval(t1); clearInterval(t2); window.phoneCarrera.stop(); document.documentElement.classList.remove('cel-fija', 'gps-on'); };
   };
 
+  // «▶ INICIAR CARRERA DE PRUEBA» en el tablero y el GC (Cote, 22 dic): una carrera con los 5 autos manejados por bots, para
+  // verla desde arriba. En una esquina; se oculta durante la carrera (el GC va en OBS). Al final, «🔁 OTRA».
+  const gpsDemoBtn = (gc) => {
+    const el = document.createElement('div'); el.className = `gps-demo${gc ? ' gps-demo-gc' : ''}`; document.body.appendChild(el);
+    let alive = true; let busy = false; let shown = '';
+    const paint = (e) => {
+      const corre = e && (e.etapa === 'carrera' || e.etapa === 'practica' || e.etapa === 'clas');
+      const h = !e || corre || busy ? '' : e.demo && e.etapa === 'final' ? '<button type="button" class="primary" data-gpsdemo>🔁 OTRA</button>' : '<button type="button" class="primary" data-gpsdemo>▶ INICIAR CARRERA DE PRUEBA</button>';
+      if (h !== shown) { shown = h; el.innerHTML = h; }
+      el.style.display = h ? '' : 'none';
+    };
+    const tick = async () => { if (!alive) return; const e = await api('GET', '/gps/api/gps').catch(() => null); if (alive) paint(e); };
+    el.onclick = async (ev) => {
+      const b = ev.target.closest('button'); if (!b || busy) return;
+      busy = true; paint(null);
+      try { await api('POST', '/gps/api/gps/demo'); } catch (err) { fail(err); } finally { busy = false; tick(); }
+    };
+    tick(); const t = setInterval(tick, 1000);
+    return () => { alive = false; clearInterval(t); el.remove(); };
+  };
+
   // El tablero y el GC de esta carrera de prueba (las mismas vistas del juego, leyendo /gps)
   const pantalla = (cls, view) => async () => {
     const e = await api('GET', '/gps/api/gps');
     document.body.dataset.venue = e.venue || 'kennedy';
     document.body.classList.add(cls, 'gps-pant'); // gps.css: sin el logo chico de la esquina (quedaba sobre el borde de la pista)
     const stop = await views[view]();
-    return () => { if (typeof stop === 'function') stop(); document.body.classList.remove(cls, 'gps-pant', 'cr-on', 'gc-screen'); };
+    const dStop = gpsDemoBtn(cls === 'obs');
+    return () => { dStop(); if (typeof stop === 'function') stop(); document.body.classList.remove(cls, 'gps-pant', 'cr-on', 'gc-screen'); };
   };
   views['gps-tablero'] = pantalla('full', 'carreraFull');
   views['gps-gc'] = pantalla('obs', 'carreraGC');

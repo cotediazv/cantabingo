@@ -140,3 +140,8 @@ body.gps-podon #cr .cr-ft .cr-qr.gps-qrt .qr { width: 19.5vh; }
 #cr .gpr.gps-pod .gpr-st i, body.gps-podon #cr .gpr.gps-pod .gpr-st i { align-items: center; padding: 0; line-height: 1; overflow: visible; }
 body.gps-podon #cr .gpr.gps-pod .gpr-st i { font-size: 3.4vh; }
 body.gps-podon #cr .gpr.gps-pod .gpr-st.p1 i { height: 8.6vh; } body.gps-podon #cr .gpr.gps-pod .gpr-st.p2 i { height: 6.6vh; } body.gps-podon #cr .gpr.gps-pod .gpr-st.p3 i { height: 5.4vh; }
+
+/* «▶ INICIAR CARRERA DE PRUEBA» / «🔁 OTRA» del tablero y del GC de /gps (Cote, 22 dic): en una esquina, sobre todo */
+.gps-demo { position: fixed; right: 1.2vh; bottom: 1.2vh; z-index: 9999; }
+.gps-demo button { font-size: 2.2vh; padding: 1vh 2vh; background: #1f9d55; color: #fff; border: 0; border-radius: 1vh; box-shadow: 0 0.4vh 1.2vh rgba(0,0,0,.45); cursor: pointer; }
+.gps-demo-gc { right: 0.8vh; bottom: auto; top: 0.8vh; }
