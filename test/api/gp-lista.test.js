@@ -157,79 +157,17 @@ test('Punto 5 y 10: la largada del Grand Prix es en dos filas tipo F1, con la po
     assert.deepEqual(gs.map((x) => x.fila), ['adentro', 'afuera', 'adentro', 'afuera', 'adentro'], 'dos filas, alternando; la pole por dentro');
     assert.ok(gs[0].lat < 0 && gs[1].lat > 0, 'adentro = lat negativo, afuera = positivo');
     for (let i = 1; i < gs.length; i++) assert.ok(gs[i - 1].adv > gs[i].adv, 'cada auto un poco más atrás que el anterior');
-    assert.equal(Math.round((gs[0].adv - gs[2].adv) * 10) / 10, 14.2, '16 m entre dos del mismo lado');
+    assert.equal(Math.round((gs[0].adv - gs[2].adv) * 100) / 100, 4.9, 'sin tap (22 dic, 4 carriles y el auto del ancho del carril): 1,5 largos entre dos del mismo lado');
     assert.ok(gs.every((x) => x.adv < 0), 'toda la grilla queda ANTES de la meta: los autos la cruzan al partir (Code 0, 20 dic)');
-    assert.equal(gs[0].adv, -9.6, 'grilla reglamentaria: la nariz de la pole 8 m antes de la meta'); assert.equal(gs[0].adv - gs[1].adv, 7.1, '8 m (1,43 largos) entre un puesto y el siguiente');
+    assert.equal(gs[0].adv, -1.64, 'la pole con la nariz en la línea'); assert.equal(Math.round((gs[0].adv - gs[1].adv) * 100) / 100, 2.45, '0,75 largos entre un puesto y el siguiente');
     const st2 = await host('go', { forzar: 1 });
     const pole = st2.horses.find((h) => h.grid && h.grid.pos === 1);
     assert.equal(pole.adv, gs[0].adv, 'en la carrera parte con su ventaja de la grilla'); assert.equal(pole.lat, gs[0].lat, 'y en su fila');
     assert.ok(pole.d < 0, 'al largar todavía está detrás de la meta');
   } finally { await srv.stop(); }
 });
-test('Punto 5: la clasificación es de 1 minuto, solo tocan los pilotos y la grilla va por cantidad de toques', async () => {
-  // Cote por Code 0 (20 dic): «Primero, clasificación… los cinco pilotos… apretaban el botón en la pantalla»; «de un minuto
-  // con un contador en pantalla… el que haga más tap queda en primer lugar»
-  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10', CARRERA_CLAS_MS: '2500' } });
-  try {
-    const { sid } = await srv.openRoom({ theme: 'kennedy', count: 30 });
-    const tok = {};
-    for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI']) tok[n] = (await srv.join(sid, n, 'PILOTO')).token;
-    const host = (action, x = {}) => srv.admin.post('/api/carrera/host', { action, ...x });
-    await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp', metaToques: 2000 } });
-    let st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
-    const pub = (await srv.join(sid, 'PUB0', 'X')).token;
-    st = await host('open');
-    assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'clasif' })).status, 200);
-    st = await srv.admin.get('/api/carrera/host'); assert.ok(st.clas && !st.clas.done);
-    assert.equal(st.clas.end - st.clas.start, 2500, 'dura lo fijado (1 minuto en el sitio)');
-    assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'go' })).status, 409, '«go» espera la clasificación');
-    await wait(250);
-    const riders = st.riders || []; const tkOf = (h) => h.token;
-    const hs = st.horses.filter((h) => !h.out); assert.equal(hs.length, 5);
-    // el público no suma
-    const rp = await srv.ok('POST', '/api/carrera/tap', { sid, token: pub, n: 30 }); assert.equal(rp.ok, false); assert.equal(rp.clas, true);
-    // cada piloto toca una cantidad distinta: el 3.º auto, el que más; el 1.º, el que menos
-    const plan = [1, 4, 7, 3, 2]; await wait(300); // creíble: hasta 16 toques por segundo
-    for (let k = 1; k <= 3; k++) {
-      for (let i = 0; i < 5; i++) { const r = await srv.ok('POST', '/api/carrera/tap', { sid, token: tkOf(hs[i]), n: plan[i] * k }); assert.equal(r.ok, true, 'el piloto suma'); assert.equal(r.c, plan[i] * k); }
-      await wait(500);
-    }
-    st = await srv.admin.get('/api/carrera/host');
-    assert.equal(st.clas.live, true); assert.equal(st.clas.c[hs[2].horse], 21, 'el conteo de toques de cada piloto, en vivo');
-    assert.equal(st.clas.c[hs[0].horse], 3); assert.ok(Object.values(st.clas.c).reduce((a, v) => a + v, 0) === 17 * 3, 'el toque del público no cuenta');
-    await wait(Math.max(0, st.clas.end - st.now) + 1200); // termina sola al minuto
-    st = await srv.admin.get('/api/carrera/host');
-    assert.equal(st.clas.done, true, 'terminó sola');
-    const want = [2, 1, 3, 4, 0].map((i) => hs[i].horse);
-    assert.deepEqual(st.clas.order, want, 'la grilla por cantidad de toques');
-    const pole = st.horses.find((h) => h.grid && h.grid.pos === 1);
-    assert.equal(pole.horse, hs[2].horse); assert.equal(pole.grid.fila, 'adentro');
-    assert.equal(st.horses.find((h) => h.horse === hs[0].horse).grid.pos, 5);
-    const late = await srv.ok('POST', '/api/carrera/tap', { sid, token: tkOf(hs[0]), n: 999 }); assert.notEqual(late.c, 999, 'después del minuto no suma');
-    st = await host('go', { forzar: 1 }); assert.equal(st.phase, 'race');
-  } finally { await srv.stop(); }
-});
-
-test('Punto 5: «Terminar clasificación» la corta antes y ordena por los toques que llevan', async () => {
-  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
-  try {
-    const { sid } = await srv.openRoom({ theme: 'kennedy', count: 30 });
-    const tok = {};
-    for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI']) tok[n] = (await srv.join(sid, n, 'PILOTO')).token;
-    const host = (action, x = {}) => srv.admin.post('/api/carrera/host', { action, ...x });
-    await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp', metaToques: 2000 } });
-    let st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
-    st = await host('open'); st = await host('clasif');
-    assert.equal(st.clas.end - st.clas.start, 60000, '1 minuto');
-    await wait(250);
-    const riders = st.riders || []; const hs = st.horses.filter((h) => !h.out); const tkOf = (h) => h.token;
-    await srv.ok('POST', '/api/carrera/tap', { sid, token: tkOf(hs[4]), n: 5 });
-    await srv.ok('POST', '/api/carrera/tap', { sid, token: tkOf(hs[1]), n: 3 });
-    st = await host('clasifstop');
-    assert.equal(st.clas.done, true); assert.equal(st.clas.order[0], hs[4].horse); assert.equal(st.clas.order[1], hs[1].horse);
-  } finally { await srv.stop(); }
-});
-
+// (Quitada el 22 dic con el Grand Prix sin tap —Cote por Code 0: «el TAP es algo que deberíamos quitar»—: «Punto 5: la clasificación es de 1 minuto, solo tocan los pilotos y la grilla va por cantidad de toques». La reemplazan las pruebas de test/api/carrera-gpsintap.test.js: fases, clasificación, turbo y desafíos.)
+// (Quitada el 22 dic con el Grand Prix sin tap —Cote por Code 0: «el TAP es algo que deberíamos quitar»—: «Punto 5: «Terminar clasificación» la corta antes y ordena por los toques que llevan». La reemplazan las pruebas de test/api/carrera-gpsintap.test.js: fases, clasificación, turbo y desafíos.)
 test('Punto 5 (estructura): el Grand Prix tiene la misma estructura que El Gran Premio (mismas carreras y final de máximo 8)', async () => {
   const { tbPlan } = require('../../carrera.js');
   for (const n of [9, 16, 17, 30]) for (const k of tbPlan(n).sizes) assert.ok(k <= 8, 'carreras de clasificación de máximo 8');
@@ -272,9 +210,9 @@ test('Bloque C: la pista del Grand Prix es de noche, con 3 carriles (2 líneas a
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(ui, /noche: \{ nombre: 'Circuito nocturno'[^\n]*noche: true \}/, 'la pista de noche');
   assert.match(ui, /if \(st\.cfg && st\.cfg\.modo === 'gp'\) return 'noche';/, 'el Grand Prix corre siempre de noche');
-  assert.match(ui, /for \(let i = 1; i < 3; i\+\+\) \{ const inset = \(T \* i\) \/ 3;/, '2 líneas, a un tercio y dos tercios del ancho');
+  assert.match(ui, /for \(let i = 1; i < 4; i\+\+\) \{ const inset = \(T \* i\) \/ 4;/, '4 carriles (Cote, 22 dic): 3 líneas a un cuarto del ancho (antes 2 líneas, 3 espacios)');
   assert.match(ui, /const carShapeGP = /, 'el autito chocador');
-  assert.match(ui, /g\.gp \? \(\(g\.T \/ 3\) \* 0\.92/, 'grandes, del ancho de un tercio de la pista: caben 3 lado a lado');
+  assert.match(ui, /g\.gp \? \(\(g\.T \/ 4\) \* 0\.9 /, 'del ancho del carril: 0,9 × un cuarto de la pista (Cote, 22 dic)');
   assert.match(ui, /ctx\.setLineDash\(\[\]\); ctx\.lineWidth = Math\.max\(1, g\.lw \* 0\.025\)/, 'las 2 líneas finas y sin cortes (v8)');
   assert.doesNotMatch(ui.slice(ui.indexOf('const carShapeGP'), ui.indexOf('const carSprites')), /strokeStyle = '#fff'/, 'el autito sin contorno blanco');
   assert.match(ui, /const roundRect = /, 'la forma de la pista no cambia (el mismo rectángulo con bordes curvados)');
@@ -300,26 +238,13 @@ test('Física: aunque pase más de un largo de auto entre dos avisos, el de atr�
 });
 
 // ---------- Punto 13 (Cote, 20 dic): la estrella y el final de cada carrera ----------
-test('Punto 13: cada batería (la estrella del Grand Prix) da +30 % de potencia por 2 s; el equipo con más, +200 y el 2.º, +100', async () => {
-  const fis = fs.readFileSync(path.join(__dirname, '../../gp-fisica.js'), 'utf8');
-  assert.match(fis, /const GP_BASE = 0\.7;/, 'sin batería, el auto anda al 70 %; con la batería llena, al 100 % (+30 %)');
-  const srv = await startServer(ENV);
-  try {
-    const { host } = await setup(srv, { apuestaSeg: 0, modo: 'gp', metaToques: 2000 });
-    let st = await srv.admin.get('/api/carrera/host');
-    assert.equal(st.cfg.gpBatSeg, 2, 'la batería llena dura 2 s');
-    await host('open'); st = await host('go', { forzar: 1 }); await wait(Math.max(0, st.run.start - st.now) + 100);
-    st = await host('stop');
-    assert.ok(Array.isArray(st.last.bats), 'al final de la carrera, el ranking de baterías');
-    for (const b of st.last.bats) assert.ok([0, 100, 200].includes(b.pts), 'solo +200 (el que más) y +100 (el 2.º)');
-  } finally { await srv.stop(); }
-});
-
+// (Quitada el 22 dic con el Grand Prix sin tap —Cote por Code 0: «el TAP es algo que deberíamos quitar»—: «Punto 13: cada batería (la estrella del Grand Prix) da +30 % de potencia por 2 s; el equipo con más, +200 y el 2.º, +100». La reemplazan las pruebas de test/api/carrera-gpsintap.test.js: fases, clasificación, turbo y desafíos.)
 test('Punto 13: al terminar, primero los lugares (1.º al 4.º y el 5.º eliminado al final), después los puntajes del 1.º, 2.º y 3.º', () => {
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(ui, /const gpStep = \(l, pos, horse\) => \(l\.out === horse \? l\.order\.length - 1 : pos - 1\);/, 'los lugares en orden y el eliminado al final');
-  assert.match(ui, /const gpPtsD = \(l, pos\) => l\.order\.length \+/, 'los puntajes, después de todos los lugares');
-  assert.match(ui, /pos <= 3 \?/, 'solo los puntajes del podio');
+  // sin tap (Code 0, 22 dic): sin puntos por el lugar («0 puntos» al ganador era un error); el que queda fuera, con su rótulo
+  assert.doesNotMatch(ui, /const gpPts(D|W)? = /, 'sin «N puntos» en el resultado del Grand Prix');
+  assert.match(ui, /const GP_FUERA_TXT = 'Queda fuera: llegó último';/);
 });
 
 // ---------- Puntos 9 y 10 (Code 0 por Cote, 20 dic: «te da medio segundo para poder aceptar el permiso») ----------
@@ -349,7 +274,7 @@ test('Tablero v8: «GRAND PRIX», la vuelta con segmentos, filas ordenadas con b
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(ui, /const gpTabOn = \(st\) => lastModo === 'gp' && \(st\.phase === 'bets' \|\| st\.phase === 'race'\)/);
   assert.match(ui, /<b class="gpt-t">Grand Prix<\/b>/); assert.match(ui, /class="gpt-ls" data-gtls/);
-  assert.match(ui, /Toca tu celular y llena la batería <em>= Turbo<\/em>/);
+  assert.match(ui, /Desafíos en tu celular: cargan la batería <em>= Turbo<\/em>/); // sin tap (22 dic): antes «Toca tu celular y llena la batería»
   assert.match(ui, /<p>Escanea el código QR con tu celular<\/p>/);
   assert.match(ui, /const lbl = h\.grid\.pos === 1 \? 'POLE' : String\(h\.grid\.pos\);/, 'la grilla pintada, con POLE');
   assert.match(ui, /box\.classList\.toggle\('gps-in', gpS && !gpNoPista\(st\) && st\.phase === 'bets'\);/, 'en el GC, las tarjetas dentro del cuadro');
@@ -357,27 +282,7 @@ test('Tablero v8: «GRAND PRIX», la vuelta con segmentos, filas ordenadas con b
 
 // Prueba de Cote en el sitio (20 dic) y su corrección (Cote por Code 0, 20 dic): en la sala simulada, en la clasificación
 // tocan los pilotos virtuales, cada uno a su ritmo
-test('Sala simulada: en la clasificación los pilotos virtuales tocan, cada uno a su ritmo', async () => {
-  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10', CARRERA_MODO: 'gp' } });
-  try {
-    const { sid } = await srv.openRoom({ theme: 'frida', count: 60 });
-    await srv.admin.post('/api/sim/start', { sid, n: 30 });
-    const host = (action, extra = {}) => srv.admin.post('/api/carrera/host', { action, ...extra });
-    await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp' } });
-    await srv.admin.post(`/api/sessions/${sid}/stage`, { s: 'carrera' }).catch(() => {});
-    let st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
-    await host('open'); st = await host('clasif');
-    await wait(Math.max(0, st.clas.start - st.now) + 4500);
-    st = await srv.admin.get('/api/carrera/host');
-    const vals = Object.values(st.clas.c);
-    assert.ok(vals.filter((v) => v > 0).length >= 3, `tocan: ${JSON.stringify(st.clas.c)}`);
-    assert.ok(new Set(vals).size > 1, 'cada uno a su ritmo');
-    await srv.admin.post('/api/sim/stop').catch(() => {});
-  } finally { await srv.stop(); }
-});
-
-// El flujo completo de Cote (por Code 0, 20 dic): en la clasificación el piloto ve solo «CLASIFICACIÓN» y su botón; al
-// terminar, «Largas N.º»; nombres completos al llamarlos y en las tablas, solo el nombre en los autos y en el GC en carrera
+// (Quitada el 22 dic con el Grand Prix sin tap —Cote por Code 0: «el TAP es algo que deberíamos quitar»—: «Sala simulada: en la clasificación los pilotos virtuales tocan, cada uno a su ritmo». La reemplazan las pruebas de test/api/carrera-gpsintap.test.js: fases, clasificación, turbo y desafíos.)
 test('Flujo de Cote: pantalla del piloto en la clasificación, «Largas N.º» y solo el nombre en los autos y el GC', () => {
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   const m = ui.match(/const soloNombre = (\(n\) => \{.*?\});\n/); assert.ok(m, 'soloNombre');
@@ -385,8 +290,9 @@ test('Flujo de Cote: pantalla del piloto en la clasificación, «Largas N.º» y
   assert.equal(soloNombre('JOSÉ MIGUEL DÍAZ'), 'JOSÉ'); assert.equal(soloNombre('ANA PÉREZ'), 'ANA'); assert.equal(soloNombre('BETO'), 'BETO');
   assert.match(ui, /const text = soloNombre\(h\.name\)/, 'las etiquetas de los autos en la pista');
   assert.match(ui, /<b data-fit>\$\{esc\(h\.name\)\}<\/b>/, 'las tarjetas del GC: nombre y apellido (Cote, 20 dic)');
-  assert.match(ui, /🏁 Largas \$\{lp\}\.º<\/div>/, '«Largas N.º» al terminar la clasificación (sin «Así quedaste»)'); assert.doesNotMatch(ui, /Así quedaste en la clasificación/);
-  assert.match(ui, /CLASIFICACIÓN<b data-cd>/); assert.match(ui, /st\.clas && !st\.clas\.done && rider \? body :/, 'en la clasificación, nada más que el botón');
+  assert.match(ui, /🏁 Largas \$\{lp\}\.º\$\{t \? `<small>Tu vuelta: \$\{gpMs\(t\)\}<\/small>` : ''\}<\/div>/, '«Largas N.º» y su vuelta lanzada al terminar la clasificación (sin «Así quedaste»)'); assert.doesNotMatch(ui, /Así quedaste en la clasificación/);
+  // sin tap (22 dic): ya no existe la pantalla del botón de la clasificación (la reemplaza la vuelta lanzada: carrera-gpsintap.test.js)
+  assert.doesNotMatch(ui, /CLASIFICACIÓN<b data-cd>/);
   assert.match(ui, /<li class="\$\{l\.out === o\.horse \? 'gp-fuera' : ''\}"/, 'el 5.º, eliminado: la fila tachada y de otro color (Cote, 21 dic: sin escribir «eliminado»)'); assert.doesNotMatch(ui, /' · eliminado'/);
   // los nombres completos siguen en el panel (la lista de pilotos) y en las tablas de posiciones
   assert.match(ui, /<b>\$\{esc\(h\.hname\)\}<\/b><span>\$\{esc\(h\.name\)\}/);
@@ -416,16 +322,7 @@ test('Grand Prix: el volante no se apaga entre carreras', () => {
 // Cote (20 dic): «cuando diga lista la grilla, así largan en dos filas, tienes que mostrarme una animación de cómo llegan…
 // solamente a sus lugares en la grilla de largada». Al terminar la clasificación, la pista se ve unos segundos y los autos
 // entran manejando desde atrás hasta su casilla, en el orden de la clasificación (la pole primero).
-test('Grand Prix: al terminar la clasificación, los autos llegan manejando a su lugar en la grilla', () => {
-  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
-  const srv = fs.readFileSync(path.join(__dirname, '../../carrera.js'), 'utf8');
-  assert.match(srv, /fin: s\.clas\.fin \|\| 0, live: clasLive\(s, now\)/, 'el servidor dice cuándo terminó');
-  assert.match(ui, /const gpNoPista = \(st\) => st\.pista === false && !\(st\.clas && st\.clas\.done && st\.clas\.fin && snow\(\) - st\.clas\.fin < 7000\);/);
-  assert.match(ui, /s\.ent = \{ t0: now \+ i \* 500, from: goal\[hk\] - D, dur: 2600 \}/, 'uno tras otro, en el orden de la clasificación');
-  assert.match(ui, /else if \(gpClasSeen === ck\)/, 'solo si se vio la clasificación corriendo');
-});
-
-// ---------- Lista del 21 dic, prioridad 1: las fallas del volante y del video, y la pantalla del piloto «menos es más» ----------
+// (Quitada el 22 dic con el Grand Prix sin tap —Cote por Code 0: «el TAP es algo que deberíamos quitar»—: «Grand Prix: al terminar la clasificación, los autos llegan manejando a su lugar en la grilla». La reemplazan las pruebas de test/api/carrera-gpsintap.test.js: fases, clasificación, turbo y desafíos.)
 test('Fallas 28, 29, 36 y 21 y regla 37: la pantalla completa de verdad, el video sigue andando, la pantalla no se apaga y el dibujo no se congela', () => {
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(ui, /const gpFsReal = \(\) => !!\(document\.fullscreenElement \|\| document\.webkitFullscreenElement \|\| \(gpVid\.v && gpVid\.v\.webkitDisplayingFullscreen\)\);/, 'se mira si de verdad está a pantalla completa');
@@ -450,8 +347,8 @@ test('Puntos 24, 25, 30, 34 y 35: un solo botón «Toca aquí» paso a paso; ant
   const ip = new Function(...Object.keys(ctx), `${src}; return { gpPaso, setPerm: (t) => { gpPermAt = t; } };`)(...Object.values({ ...ctx, gpNeedOn: () => true }));
   assert.equal(ip.gpPaso(), 'activa'); ip.setPerm(Date.now()); assert.equal(ip.gpPaso(), 'dale', 'después del toque: «Dale permiso»');
   assert.doesNotMatch(ui, /GP_CORTO|GP_PASOS|data-gpvol|Volante encendido · 🔒/, 'sin textos de más');
-  assert.match(ui, /Ahora tu pantalla se vuelve un botón<\/b><span>Tócala lo más rápido posible durante 60 segundos/, 'lo que viene, con letras grandes');
-  assert.match(ui, /: st\.cfg\.modo === 'gp' && st\.phase === 'bets' && st\.race === 1 && !\(st\.clas && st\.clas\.done\) && !st\.pista \? gpPreClas\(rider\)/);
+  // sin tap (22 dic): la pantalla del toque de la clasificación ya no existe; el piloto ve lo que viene y entra al volante
+  assert.match(ui, /'Primero, 1 minuto de práctica: prueba el volante'/, 'lo que viene, con letras grandes'); assert.doesNotMatch(ui, /gpPreClas|gpClasBox/);
 });
 test('Prioridad 2 (21 dic): pilotos conejo con visor hacia adelante, vista a bordo más nítida, el de adelante sin tiritar, batería azul y pedales al centro', () => {
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
@@ -506,7 +403,7 @@ test('A bordo, dentro del video del piloto (consejo, 21 dic)', () => {
   assert.match(ui, /if \(VQ > 2 && gpVid\.nc >= 10 && gpVid\.cost > 28\) gpVidQ\(2\); if \(gp3dPerf\.lite && VQ !== 1\) gpVidQ\(1\);/, 'baja a 1280 x 720 y, liviano, a 640 x 360');
   assert.match(ui, /tmo = setTimeout\(run, Math\.max\(0, next - t\)\); raf = requestAnimationFrame\(rf\);/, 'requestAnimationFrame con respaldo de setTimeout');
   assert.doesNotMatch(ui, /setTimeout\((frame|gpVidLoop), 1000 \/ 30 - 2\)/, 'sin el setTimeout de antes');
-  assert.match(ui, /if \(S\.dk > 0\.1 && adv && S\.v \* \(S\.k \|\| 1\) \* GP_KMH > 60\)/, 'aspirado solo andando sobre 60 km/h');
+  assert.match(ui, /if \(S\.dk > 0\.1 && S\.v \* \(S\.k \|\| 1\) \* GP_KMH > 60\) rows\.push\(\['REBUFO/, 'el rebufo, escrito arriba y solo sobre 60 km/h (sin líneas de viento; consejo, 21 dic)');
   assert.doesNotMatch(ui, /gp3dEng\.left, W \* 0\.02/, 'sin los espejos de los costados');
   assert.match(ui, /const mw = W \* 0\.25; const mh = mw \/ 5;/, 'el espejo del medio al 25 %');
   assert.doesNotMatch(ui, /const gp = S\.gaps;/, 'una sola indicación de diferencias');
@@ -515,6 +412,9 @@ test('A bordo, dentro del video del piloto (consejo, 21 dic)', () => {
   assert.match(ui, /S\.luces = ms3 > 0 \? Math\.max\(0, 5 - Math\.floor\(\(ms3 - 1\) \/ 1000\)\) : 0;/, 'las luces, una por segundo');
   assert.match(g3, /setLuces\(S\.luces\)/); assert.match(g3, /var vivo = !S\.sinLados/);
   assert.match(ui, /if \(on1 && !\(st\.clas && !st\.clas\.done\)\) gp3dLoad\(\);/, 'la vista 3D se precarga');
+  assert.match(ui, /S\.luces = gpLucesN\(ms3\);/, 'las luces: la misma cuenta que la tele y el GC (consejo, 21 dic)');
+  assert.match(g3, /setLuces\(S\.luces\)/); assert.match(g3, /if \(!S\.sinLados\)/);
+  assert.match(ui, /if \(on1\) gp3dLoad\(\);/, 'la vista 3D se precarga');
   assert.match(ui, /'¡CAMPEÓN!' : '¡GANASTE!'/); assert.match(ui, /'Ya puedes salir de la pantalla completa'/); assert.match(ui, /'¡Gracias por correr!'/);
   assert.match(ui, /gpWheelOn\(true\); gpVidPrep\(\); return false;/, 'el video parte en el primer toque');
   assert.match(ui, /if \(gpTilt\.cal\) sub = 'Quédate quieto';/);

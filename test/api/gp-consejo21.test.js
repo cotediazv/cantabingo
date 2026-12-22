@@ -38,11 +38,10 @@ test('mismos puntos, mismo puesto; sin «puesto 1 de 1»', () => {
 test('textos del consejo: baterías, largada por la clasificación, «Larga» solo con la grilla lista', () => {
   assert.match(srvTxt, /¡Largan en el orden de la clasificación!/);
   assert.match(ui, /const gridYa = \(st\) =>/);
-  assert.match(ui, /Ranking de baterías/);
-  assert.match(ui, /Ningún equipo llenó una batería: no hay puntos extra/);
+  assert.doesNotMatch(ui, /Ranking de baterías|Ningún equipo llenó una batería/, 'sin el ranking de baterías (Code 0, 22 dic)');
   assert.match(ui, /¡Tienes nuevo equipo!/);
   assert.match(ui, /Tu equipo larga <b>/);
-  assert.match(ui, /CLASIFICACIÓN<b>Espera que empiece<\/b>/);
+  assert.match(ui, /Ahora, la clasificación: una vuelta lanzada/); // sin tap (22 dic): antes «CLASIFICACIÓN · Espera que empiece» (la de toques)
   assert.match(ui, /screen\.height\) <= 736 \? \['abajo'/, 'iPhone con botón de inicio: desliza desde abajo');
 });
 

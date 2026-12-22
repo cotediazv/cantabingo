@@ -76,7 +76,7 @@ test('con el celular maneja el piloto, sin ayuda; y en su celular se ven los otr
 });
 test('girar el celular a la derecha lleva el auto a la derecha; sin pedales: sin pantalla completa, solo el botón para entrar', () => {
   // Cote, 19 dic: «me apareció una versión en vertical… Donde tenía que apretar el acelerador desde la pantalla»
-  assert.match(ui, /S\.lat \+= \(push \+ S\.steer \* GP_STEER\) \* dt \* 0\.9 \* lv - \(S\.rb \|\| 0\) \* dt;/); // S.steer + = a la derecha, como gpVolDe; lat + = hacia el muro de afuera (derecha)
+  assert.match(ui, /const vlat = \(push \+ S\.steer \* GP_STEER\) \* 0\.9 \* lv; S\.lat \+= vlat \* dt;/); // sin tap (22 dic): sin el rebote del muro (S.rb) // S.steer + = a la derecha, como gpVolDe; lat + = hacia el muro de afuera (derecha)
   assert.doesNotMatch(ui, /gp-ped/); assert.doesNotMatch(ui, /Pon el celular acostado/);
   assert.match(ui, /<div class="gp-enter">\$\{gpGuia\(\)\}<\/div>/);
   assert.match(ui, /\{ const pd = gpPedalIn\(\); S\.br = go \? pd\.br : 0; S\.th = go \? pd\.th : 0; \}/); // acelerador por inclinación (Cote por Duet, 20 dic)
@@ -86,7 +86,7 @@ test('la vista a bordo: los 5 carriles de la pantalla grande, cada auto en su ca
   const GP_LANE = Number(/const GP_LANE = ([\d.]+)/.exec(src)[1]);
   const laneLat = (h) => (-0.8 + 0.4 * (h % 5)) / GP_LANE;
   assert.ok(laneLat(0) > -1.1 && laneLat(4) < 1, 'los carriles de las orillas quedan dentro de la pista');
-  assert.match(ui, /for \(let l = 1; l < 5; l\+\+\) band\(a, b, -1 \+ 0\.4 \* l/); // las 4 líneas de los 5 carriles
+  assert.match(ui, /for \(let l = 1; l < 4; l\+\+\) band\(a, b, -1 \+ 0\.5 \* l/); // las 3 líneas de los 4 carriles (Cote, 22 dic; antes 5)
   assert.match(ui, /const P = PISTAS\[pk \|\| pistaOf\(pst\)\] \|\| PISTAS\.base;/); // los colores de la pista de esta carrera
   // sin 3D, el borde del autito chocador (no las ruedas ni la nariz de un fórmula; Cote, 20 dic: «no es un autochocador»)
   assert.match(ui, /el borde del autito chocador, no un fórmula/); assert.doesNotMatch(ui, /wheel\(-1\); wheel\(1\);/);
