@@ -186,7 +186,7 @@ test('/gps ronda 5 (abogado, A1 a A3): la hora del cruce es su paso por la meta;
     let thB = 1; let puesto = false;
     for (let k = 0; k < 2000 && s.phase === 'race'; k++) {
       paso(100); drive('a', 1, -0.25); drive('b', thB, 0.25); drive('c', 0.6, 0.75);
-      if (!puesto) { const st = pub(); const ha = st.horses.find((h) => h.horse === H('a')); const hb = st.horses.find((h) => h.horse === H('b')); if (ha.d >= 690) { puesto = true; s.run.dist.b += ha.d + 5 - hb.d; thB = 0.3; } }
+      if (!puesto) { const st = pub(); const ha = st.horses.find((h) => h.horse === H('a')); const hb = st.horses.find((h) => h.horse === H('b')); if (ha.d >= 690) { puesto = true; s.run.dist.b += ha.d + 4.5 - hb.d; thB = 0.3; /* (ronda 7: con la línea a 66 m del centro de la recta, la última parte es otra: 4,5 toques en vez de 5) */ } }
     }
     const run = s.run; const ta = run.reach[H('a')]; const tb = run.reach[H('b')]; const lzA = run.tm[H('a')].lz[30]; const lzB = run.tm[H('b')].lz[30];
     assert.equal(ta, Math.round(lzA * 1000) / 1000, 'la hora del cruce de A es su paso por la meta'); assert.equal(tb, Math.round(lzB * 1000) / 1000);

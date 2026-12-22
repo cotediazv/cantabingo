@@ -334,3 +334,29 @@ test('/gps: con la parrilla más larga, el cronometraje y la torre cuentan desde
     }
   });
 });
+
+// Code 0 (22 dic): «misma altura de cámara, mismo campo de visión y volante centrado» en los cinco colores. Sin renderizar: el
+// centro del aro (POR_COLOR.vol.c) proyectado con la cámara de cada color (p, mira 30°, el lente de la v5, el mismo ancho de
+// imagen en el celular y en la tele) queda al centro del cuadro (±3 %) y a la altura del del rojo (±12 %)
+test('/gps v5: el volante centrado y a la misma altura en los cinco colores (celular y tele)', () => {
+  const vm = require('vm'); const win = {}; vm.runInNewContext(lee('public/gpsim/gp-pov.js'), { window: win, self: win });
+  const G = win.GPPov; const D2R = Math.PI / 180; const C = G.CAM;
+  const mide = (cn, asp) => {
+    const P = G.POR_COLOR[cn]; const m = C.mira * D2R; const hf = 2 * Math.atan(Math.tan(C.fov * D2R / 2) * C.aspecto); const vf = 2 * Math.atan(Math.tan(hf / 2) / asp);
+    const f = [0, -Math.sin(m), Math.cos(m)], u = [0, Math.cos(m), Math.sin(m)], r = [1, 0, 0]; const d = P.vol.c.map((x, i) => x - P.p[i]);
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; const z = dot(d, f);
+    assert.ok(z > 0, `${cn}: el aro delante de la cámara`);
+    return { x: (1 + dot(d, r) / z / Math.tan(hf / 2)) / 2, y: (1 - dot(d, u) / z / Math.tan(vf / 2)) / 2 };
+  };
+  assert.deepEqual(G.COLORES, ['rojo', 'celeste', 'verde', 'amarillo', 'morado']);
+  for (const [nom, asp] of [['celular', 844 / 390], ['tele', 16 / 9]]) {
+    const R = mide('rojo', asp);
+    for (const cn of G.COLORES) {
+      const M = mide(cn, asp);
+      assert.ok(Math.abs(M.x - 0.5) <= 0.03, `${nom} ${cn}: el volante centrado (${M.x.toFixed(3)})`);
+      assert.ok(Math.abs(M.y / R.y - 1) <= 0.12, `${nom} ${cn}: el centro del volante a la altura del del rojo (${M.y.toFixed(3)} y ${R.y.toFixed(3)})`);
+    }
+  }
+  // el celeste (Code 0, 22 dic): más atrás y más arriba que en bf28835 (z −0,08: con −0,09, la de la rama de la parrilla, el borde de abajo de la tele muestra la placa del pecho), sin el cuello delante de la cámara
+  assert.deepEqual(G.POR_COLOR.celeste.p, [0, 0.02, -0.08]); assert.equal(G.POR_COLOR.celeste.corte, -0.07);
+});
