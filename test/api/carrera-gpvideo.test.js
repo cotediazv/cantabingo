@@ -153,3 +153,78 @@ for (const lado of [90, 270]) for (const signo of [1, -1]) {
     assert.equal(gpPedalDe(lee(0).p).br, 1); assert.equal(gpPedalDe(lee(-40).p).br, 1);
   });
 }
+
+// /gps (Cote, 22 dic, opción 2): «A fondo con el celular a 45 grados, porque si no uno tiene que ponerlo demasiado inclinado y
+// cuesta verlo». En /gps (public/gpsim/carrera-ui.js): neutro de 10° a 20°; acelera de 20° a 45° (100 % a 45° y más); frena de
+// 10° a −15° (100 % a −15° y más atrás). El juego en vivo (public/carrera-ui.js, lo de arriba) sigue con el neutro a 45°.
+// El volante de /gps lee igual que el del juego en vivo en todos los ángulos.
+{
+  const uiS = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'gpsim', 'carrera-ui.js'), 'utf8');
+  const srcS = uiS.slice(uiS.indexOf('// VOLANTE GP'), uiS.indexOf('// FIN VOLANTE GP'));
+  const S = new Function(`${srcS}; return { gpVolLee, gpVolDe, gpPedalDe, GP_PEDAL };`)();
+  test('/gps: las constantes del pedal en un solo lugar', () => {
+    assert.deepEqual(S.GP_PEDAL, { frenoFondo: -15, neutroDesde: 10, neutroHasta: 20, aFondo: 45 });
+    assert.match(uiS, /<b>casi parado: neutro<\/b>; <b>inclinado a 45°: a fondo<\/b>; <b>hacia atrás: frena<\/b>/);
+    assert.doesNotMatch(uiS, /unos 45°\) va en neutro/);
+  });
+  // El sentido no cambia (Cote, 22 dic: «Uno acelera hacia adelante y hacia atrás frena. Así estaba el juego»): solo la escala
+  test('/gps pedal: el sentido: de −30° a 90° el freno nunca sube y el acelerador nunca baja; a 45°, acelerador 100 % y freno 0', () => {
+    let th0 = -1; let br0 = 2;
+    for (let d = -30; d <= 90; d += 0.5) {
+      const x = S.gpPedalDe(d * D); assert.ok(x.th >= th0, `a ${d}° el acelerador bajó`); assert.ok(x.br <= br0, `a ${d}° el freno subió`);
+      assert.ok(!(x.th > 0 && x.br > 0), `a ${d}° acelera y frena a la vez`); th0 = x.th; br0 = x.br;
+    }
+    assert.deepEqual(S.gpPedalDe(45 * D), { th: 1, br: 0 }); assert.deepEqual(S.gpPedalDe(-30 * D), { th: 0, br: 1 }); assert.deepEqual(S.gpPedalDe(90 * D), { th: 1, br: 0 });
+    for (const lado of [90, 270]) for (const signo of [1, -1]) { // y con el sensor, del celular pasado la vertical hasta acostado
+      const st = { side: 0, ori: 0 }; const lee = (parado) => S.gpPedalDe(S.gpVolLee(sensor(lado, parado, 0, 'adelante', signo, 0), st).p);
+      lee(60); let t1 = -1; let b1 = 2;
+      for (let d = -30; d <= 90; d += 1) { const x = lee(d); assert.ok(x.th >= t1 && x.br <= b1, `sensor ${lado}/${signo}, ${d}°: ${JSON.stringify(x)}`); t1 = x.th; b1 = x.br; }
+    }
+  });
+  const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 0.02, `${msg}: ${a} (se esperaba ${b})`);
+  for (const lado of [90, 270]) for (const signo of [1, -1]) {
+    const nom = `${lado === 90 ? 'izquierda' : 'derecha'}, sensor ${signo > 0 ? 'normal' : 'al revés'}`;
+    test(`/gps pedal: 15° neutro, 32° a medias, 45° a fondo, 0° freno a medias, −15° freno a fondo (${nom})`, () => {
+      const st = { side: 0, ori: 0 }; const lee = (parado) => S.gpPedalDe(S.gpVolLee(sensor(lado, parado, 0, 'adelante', signo, 0), st).p);
+      assert.equal(lee(60).th, 1, 'acostado de más: a fondo'); // la primera lectura, con la pantalla hacia arriba
+      assert.deepEqual(lee(15), { th: 0, br: 0 }, '15°: neutro'); assert.deepEqual(lee(11), { th: 0, br: 0 }, '11°: neutro'); assert.deepEqual(lee(19), { th: 0, br: 0 }, '19°: neutro');
+      const a = lee(45); assert.equal(a.th, 1, '45°: a fondo'); assert.equal(a.br, 0); assert.equal(lee(70).th, 1, '70°: a fondo'); assert.equal(lee(90).th, 1, 'acostado: a fondo');
+      const m = lee(32); near(m.th, 12 / 25, '32°: acelera a medias'); assert.equal(m.br, 0);
+      near(lee(26).th, 6 / 25, '26°: un poco');
+      const f = lee(0); near(f.br, 10 / 25, '0°: freno a medias'); assert.equal(f.th, 0);
+      near(lee(5).br, 5 / 25, '5°: frena un poco');
+      const b = lee(-8); near(b.br, 18 / 25, '−8°: frena más'); assert.equal(b.th, 0);
+      const ff = lee(-15); assert.ok(ff.br > 0.99, `−15°: freno a fondo (${ff.br})`); assert.equal(ff.th, 0);
+      for (const atras of [-20, -30, -45, -90, -120]) { const x = lee(atras); assert.equal(x.br, 1, `${atras}°: freno a fondo`); assert.equal(x.th, 0); }
+      assert.deepEqual(lee(15), { th: 0, br: 0 }, 'vuelve a neutro'); assert.equal(lee(45).th, 1, 'y vuelve a acelerar');
+    });
+    test(`/gps pedal: frenar un rato hacia atrás (−25°) no da vuelta el lado de la pantalla (${nom})`, () => {
+      const st = { side: 0, ori: 0 }; const lee = (parado) => S.gpPedalDe(S.gpVolLee(sensor(lado, parado, 0, 'adelante', signo, 0.2), st).p);
+      for (let i = 0; i < 120; i++) lee(35 + (i % 15)); // 2 s acelerando
+      for (let i = 0; i < 300; i++) assert.equal(lee(-25).br, 1); // 5 s frenando hacia atrás
+      assert.equal(lee(50).th, 1, 'vuelve a acelerar'); assert.deepEqual(lee(15), { th: 0, br: 0 }, 'neutro'); // (50°: con el ruido del sensor)
+    });
+    test(`/gps pedal: aunque la primera lectura venga dada vuelta, acelera y frena (${nom})`, () => {
+      const st = { side: 0, ori: 0 }; const lee = (parado) => S.gpPedalDe(S.gpVolLee(sensor(lado, parado, 0, 'adelante', signo, 0.2), st).p);
+      lee(-120); lee(-120);
+      for (let i = 0; i < 180; i++) lee(30 + (i % 40));
+      assert.equal(lee(50).th, 1); assert.deepEqual(lee(15), { th: 0, br: 0 }); assert.equal(lee(-20).br, 1); assert.equal(lee(88).th, 1);
+    });
+    // (en /gps el lado además se corrige con el celular claramente de lado, gp-volante-lado.test.js; partiendo acostado, es lo mismo)
+    test(`/gps volante: gira igual que el del juego en vivo en todos los ángulos, también pasado la vertical sin invertirse (${nom})`, () => {
+      for (const eje of ['adelante', 'pantalla']) {
+        const a = { side: 0, ori: lado }; const b = { side: 0, ori: lado };
+        const pasos = []; for (const parado of [45, 80, 60, 30, 15, 10, 0, -10, -15, -30, -45, -90, -100, -150, 20, 45, 90]) for (const giro of [0, 20, -20, 8, -8, 45, -45]) pasos.push([parado, giro]);
+        let z1 = null; let z2 = null;
+        for (const [parado, giro] of pasos) {
+          if (eje === 'pantalla' && Math.abs(parado) > 45) continue;
+          const s0 = sensor(lado, parado, giro, eje, signo, 0);
+          const v1 = gpVolLee(s0, a); const v2 = S.gpVolLee(s0, b);
+          if (z1 === null) { z1 = v1.r; z2 = v2.r; }
+          assert.equal(v2.r, v1.r, `giro igual a ${parado}° / ${giro}°`); assert.equal(b.side, a.side, `lado igual a ${parado}°`);
+          assert.equal(S.gpVolDe(v2.r, z2), gpVolDe(v1.r, z1), `volante igual a ${parado}° / ${giro}°`);
+        }
+      }
+    });
+  }
+}
