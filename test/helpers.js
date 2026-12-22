@@ -71,10 +71,15 @@ async function startServer({ env = {}, data, port: fixedPort } = {}) {
   adminToken = (await ok('POST', '/api/login', ADMIN)).token;
 
   // Lee los mensajes de un flujo SSE. Devuelve { messages, next(pred, ms), close() }.
+  // Todos los mensajes quedan guardados desde que se conecta. next() busca primero en los que llegaron después del
+  // último que entregó (y que todavía nadie leyó) y, si ninguno sirve, espera los que vengan. Así no se pierde el
+  // mensaje que el servidor manda durante la acción (broadcast antes de responder): antes, next() solo miraba los
+  // que llegaban después de llamarlo y, con la máquina cargada, el mensaje ya había llegado → «Sin mensaje SSE esperado».
   function sse(p) {
     const ctrl = new AbortController();
     const messages = [];
     const waiters = [];
+    let seen = 0; // índice del primer mensaje que next() todavía no entregó
     const done = (async () => {
       try {
         const r = await fetch(url + p, { signal: ctrl.signal });
@@ -95,7 +100,7 @@ async function startServer({ env = {}, data, port: fixedPort } = {}) {
             let msg = data; // los avisos simples (/api/live) son texto, no JSON
             try { msg = JSON.parse(data); } catch { /* texto */ }
             messages.push(msg);
-            for (const w of [...waiters]) if (w.pred(msg)) { waiters.splice(waiters.indexOf(w), 1); w.resolve(msg); }
+            for (const w of [...waiters]) if (w.pred(msg)) { waiters.splice(waiters.indexOf(w), 1); seen = Math.max(seen, messages.length); w.resolve(msg); }
           }
         }
       } catch { /* cerrado */ }
@@ -103,6 +108,9 @@ async function startServer({ env = {}, data, port: fixedPort } = {}) {
     return {
       messages,
       next(pred = () => true, ms = 4000) {
+        for (let i = seen; i < messages.length; i++) {
+          if (pred(messages[i])) { seen = i + 1; return Promise.resolve(messages[i]); }
+        }
         return new Promise((resolve, reject) => {
           const w = { pred, resolve: (m) => { clearTimeout(t); resolve(m); } };
           const t = setTimeout(() => { waiters.splice(waiters.indexOf(w), 1); reject(new Error(`Sin mensaje SSE esperado en ${p}`)); }, ms);
