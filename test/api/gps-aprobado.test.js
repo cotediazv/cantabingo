@@ -50,7 +50,7 @@ test('/gps: Grand Prix ronda 6: manos de verdad (modelo con licencia MIT) con el
 
 test('/gps: Grand Prix ronda 7: costados redondos del autito (sin placas negras) y asfalto de noche iluminado', () => {
   const g3 = lee('public/gpsim/gp3d.js');
-  assert.match(g3, /var MANO_LADO = \{ pw: 2\.3, borde: 0\.2, tina: 0\.55 \};/, 'los costados redondeados, el borde y la tina');
+  assert.match(g3, /var MANO_LADO = \{ pw: 2\.3, borde: 0\.3, tina: 0\.55 \};/, 'los costados redondeados, el borde y la tina');
   assert.match(g3, /new T\.TubeGeometry\(new T\.CatmullRomCurve3\(pts\), 40, MANO_LADO\.borde, 14, false\), pin, ff\)/, 'el borde de arriba, del color del equipo');
   assert.match(g3, /var pared = mesh\(gw, tin, ff\);/, 'la tina gris oscura, abierta hacia afuera');
   assert.match(g3, /var GP_ASFALTO_NOCHE = 0\.55;/, 'el asfalto de noche');

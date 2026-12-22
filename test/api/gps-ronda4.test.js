@@ -254,12 +254,15 @@ test('/gps ronda 4 (Code 0, 22 dic): podio con «No terminó», confeti detrás 
   assert.match(css, /#cr \.cr-qr\.gps-qrt p, #cr\.ph-result \.cr-ft \.cr-qr\.gps-qrt p, #cr\.ph-done \.cr-ft \.cr-qr\.gps-qrt p \{ white-space: nowrap;/);
 });
 
-test('/gps ronda 4 (A1): la cabina de claude/gp-glb c6df6f0 (capó corto, anillo de goma grueso, tina y espejos pegados)', () => {
+test('/gps ronda 4 (A1): la cabina de claude/gp-glb hasta 03aafe6 (capó corto, anillo de goma grueso, espejos pegados; borde de la tina bajo y abierto, antebrazos con la franja)', () => {
   const g3 = lee('public/gpsim/gp3d.js');
   assert.match(g3, /goma: \{ r: 0\.95, h: 3\.5, pts: \[\[4\.4, -3, 2\.3\]/, 'el anillo grueso y a los costados');
   assert.match(g3, /capot: \[\[3\.6, 2\.2, 1\.85, 4\.2\][^\n]*\[8\.6, 1\.5, 2\.7, 4\.5\]\]/, 'el capó: un domo ancho que termina a 8,6');
   assert.match(g3, /\[0, 9\.45, 2\.75\]\] \}/, 'el anillo de goma justo delante del capó');
-  assert.match(g3, /lados: \[\[-1\.6, 1\.35, 3\.6, 1\.2\]/, 'los costados más altos y más cerca');
+  assert.match(g3, /lados: \[\[-1\.6, 1\.7, 3\.9, 2\.3\], \[1, 2, 4\.1, 2\.35\], \[3, 2\.7, 4\.4, 2\.4\], \[4\.4, 3\.4, 4\.7, 2\.45\], \[5\.4, 4, 5, 2\.5\]\]/, 'el borde de la tina bajo y abriéndose (7g)');
+  assert.match(g3, /linea: 0\.15, hombro: \[2\.6, 2, 1\.3\], franja: \[7, 2\], franjaGiro: 0\.8,/, 'el antebrazo con la franja (7g)');
+  assert.match(g3, /x\.fillRect\(MANO\.franja\[0\], 0, MANO\.franja\[1\], 128\);/, 'la franja del color del equipo en la manga');
+  assert.match(g3, /var MANO_LADO = \{ pw: 2\.3, borde: 0\.3, tina: 0\.55 \};/);
   assert.match(g3, /espejo: \{ d: 4\.6, s: 2\.2, h: 1\.05, w: 0\.95, al: 0\.5, pie: 0\.35 \}, numero: 5\.2, numEsc: 1\.6 \}/, 'los espejos pegados y el número en el domo');
   assert.doesNotMatch(g3, /CylinderGeometry\(0\.035, 0\.045, 1\.5, 10\)/, 'sin los palitos largos de los espejos');
 });
