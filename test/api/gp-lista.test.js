@@ -542,10 +542,10 @@ test('la tele como el estadio 3D del plano v5: escala del auto, escala humana, c
   assert.match(ui, /const gpLocal = \(\) => \(\{ kennedy: 'Mercado Kennedy', frida: 'Frida Kahlo', tobalaba: 'Tobalaba' \}\)/, 'el local de la sala en los letreros');
   assert.match(g3, /estadio: function \(list, hs, now, P, pk, luces, op\)/);
   assert.match(ui, /trackM: GP_PISTA_M, estadio: true, local: gpLocal\(\), w: /, 'la tele arma el estadio, en la escala de la vista a bordo');
-  assert.match(ui, /mode !== 'full' && mode !== 'gc'/, 'también el GC de OBS');
-  assert.match(ui, /lat: \(d\.lane - 2\) \/ 2\.5, pos: d\.h\.grid \? d\.h\.grid\.pos : null, lead: d\.h\.horse === leadH/, 'los autos en los mismos lugares de la tele');
+  assert.match(ui, /if \(est\.st \|\| mode !== 'full' \|\| lite\) return;/, 'solo el tablero: el GC de OBS queda sin 3D (Cote, 23 dic: el centro es la cámara de OBS)');
+  assert.match(ui, /lat: \(d\.lane - 2\) \/ 2\.5, pos: null, lead: d\.h\.horse === leadH/, 'los autos en los mismos lugares de la tele (también en la parrilla: gp-video-avance, cb90498)');
   assert.match(css, /#cr\.gp3d\.gpt-on \.cr-in \{ left: 0 !important;/, 'el tablero en una franja abajo');
-  assert.match(css, /#crg\.gpm > \.cr-bg, #crg\.gpm > \.cr-fx \{/, 'el GC con la pista en chico abajo');
+  assert.doesNotMatch(css, /#crg\.gpm > \.cr-bg, #crg\.gpm > \.cr-fx \{/, 'el GC con la pista alrededor, como en gp-sintap (Cote, 23 dic), no en chico abajo');
 });
 
 test('pits del plano v5: rampas suaves, muro de -110 a +110, 5 garajes de 17,8 m con portón abierto, «60» bien leído (22 dic)', () => {
@@ -563,7 +563,7 @@ test('pits del plano v5: rampas suaves, muro de -110 a +110, 5 garajes de 17,8 m
   assert.match(g3, /add\(plano\(q, cPit, 6\.4, 3\.2, 0\.05, -Math\.PI \/ 2, -Math\.PI \/ 2\), t60M\);/, '«60» leído en el sentido de carrera');
   assert.match(g3, /var EQUIPOS = \[\['Rojo', '#e5413a'\], \['Celeste', '#3fb8ea'\], \['Verde', '#2fb35a'\], \['Amarillo', '#f2c12e'\], \['Morado', '#9b5de5'\]\];/, 'los 5 garajes');
   assert.match(g3, /fillText\('GRAND PRIX'/, '«GRAND PRIX» en el pasto');
-  assert.match(g3, /car\.hands\.gM\.color\.set\(col\);/, 'los guantes del color del equipo (cabina de gp-glb)'); assert.match(g3, /car\.hands\.wM\.map = manga\(col\);/, 'las mangas con franjas del color del equipo');
+  assert.match(g3, /car\.hands\.gM\.color\.set\(cV\);/, 'los guantes del color del equipo (cabina de gp-glb, color VIVO)'); assert.match(g3, /car\.hands\.wM\.map = manga\(cV\);/, 'las mangas con franjas del color del equipo');
 });
 
 test('la pista de asfalto y la luz de los autos (Cote, 22 dic)', () => {
