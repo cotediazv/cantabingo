@@ -175,7 +175,7 @@ module.exports = function agenda({ app, db, save, requireAdmin, fail, currentVen
     // La Fiesta de las 00:30 de Kennedy (viernes y sábados) no sale en el horario del día, ni de día ni esa noche; sí en
     // «Ahora» y «A continuación» cuando llega su momento (Code 0, 22 dic; igual que la cartelera de light.js)
     const oculta = (b) => venue === 'kennedy' && (n.weekday === 5 || n.weekday === 6) && /^fiesta\b/.test(plain(b.label));
-    return { venue, name: VENUES[venue], date, source, notice: db.agenda.notice, show, showFoto: foto, current: strip(current), next: strip(next), blocks: withShow.filter((b) => !oculta(b)).map(strip) };
+    return { venue, name: VENUES[venue], date, source, notice: db.agenda.notice, show: show && /^doble de\s/i.test(show.name) && /^por /i.test(show.kind) ? { ...show, kind: show.kind.slice(4).trim() } : show /* en los dobles, solo el intérprete, sin «por» (Cote, 22 dic) */, showFoto: foto, current: strip(current), next: strip(next), blocks: withShow.filter((b) => !oculta(b)).map(strip) };
   }
 
   app.get('/api/agenda', (_req, res) => res.json(state()));

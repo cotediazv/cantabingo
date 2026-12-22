@@ -26,6 +26,11 @@ const MANDA = { frida: [5] };
 const manda = (venue, n) => { if (!horasFijas(venue, n)) return false; const dow = new Date(Date.UTC(n.y, n.m - 1, n.d)).getUTCDay(); return (MANDA[venue] || []).includes(dow); };
 // Un día de enero 2027 sin actividades en la tabla (jueves en Kennedy, viernes 1): se trata como cerrado en todo
 const sinActividad = (venue, n) => { const h = horasFijas(venue, n); return !!h && !h.length; };
+// En pausa (Cote por Code 0, 22 dic): desde enero 2027, «Canta y gana» (sábados de Frida), «Tarde de juegos» (domingos de
+// Frida) y los shows de Tobalaba (Noche de juegos XL) no se publican en nada que se vea (cartelera, GC en vivo, «A continuación»,
+// Próximos shows, light-v, pv.html). Un solo filtro: local → días de la semana (0 = domingo). Diciembre no cambia
+const PAUSA = { frida: [6, 0], tobalaba: [0, 1, 2, 3, 4, 5, 6] }; // KRB_SIN_PAUSA=1 la apaga, solo en las pruebas de lo demás
+const pausa = (venue, n) => process.env.KRB_SIN_PAUSA !== '1' && !!n && n.y * 12 + n.m >= 2027 * 12 + 1 && (PAUSA[venue] || []).includes(new Date(Date.UTC(n.y, n.m - 1, n.d)).getUTCDay());
 // Nombre oficial de cada noche (Cote por Code 0, 22 dic: «Lo que está en la cartelera que te envié es lo oficial. El resto,
 // todo tiene que cambiar en base a eso»), por local y día de la semana (0 = domingo). Manda sobre el nombre que traiga la
 // GLOSA. Los sábados de Kennedy no tienen nombre propio: la noche es el tributo de la GLOSA («Show (Tributo)»).
@@ -51,4 +56,4 @@ const visible = (nombre) => (OCULTO.test(String(nombre || '')) ? '' : nombre || 
 // El nombre oficial de la noche de ese día de la semana (cualquier mes), para un día sin show (consejero de sistemas, ronda 5);
 // sin los nombres internos
 const nombreNoche = (venue, dow) => visible((NOCHE[venue] || {})[dow] || '');
-module.exports = { horasFijas, manda, sinActividad, nocheDe, nombreNoche, visible, OCULTO, ENERO_2027, NOCHE };
+module.exports = { horasFijas, manda, pausa, PAUSA, sinActividad, nocheDe, nombreNoche, visible, OCULTO, ENERO_2027, NOCHE };

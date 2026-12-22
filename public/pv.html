@@ -495,15 +495,17 @@
   var DAYS = { LUNES: 'Lunes', MARTES: 'Martes', MIERCOLES: 'Miércoles', 'MIÉRCOLES': 'Miércoles', JUEVES: 'Jueves', VIERNES: 'Viernes', SABADO: 'Sábado', 'SÁBADO': 'Sábado', DOMINGO: 'Domingo' };
   function lbl(b) { return b && b.fijo ? String(b.label || '') : cap((b && b.label) || ''); }
   function day(d) { return DAYS[String(d || '').toUpperCase()] || String(d || ''); }
+  // en los dobles, sin «por»: «Doble de Celia Cruz · Nurys Felizola» (Cote, 22 dic); tributos y especiales siguen con «por»
+  function porO(show) { return /^\s*doble de\s/i.test(show) ? '\u00b7' : 'por'; }
   function showHtml(t) {
     var m = String(t || '').match(/^(.*?)\s*\(([^()]+)\)\s*$/);
-    return m ? '<span class="lv-sh">' + h(cap(m[1])) + '</span><span class="lv-by"><small>por</small> ' + h(cap(m[2])) + '</span>' : '<span class="lv-sh">' + h(cap(t)) + '</span>';
+    return m ? '<span class="lv-sh">' + h(cap(m[1])) + '</span><span class="lv-by"><small>' + porO(m[1]) + '</small> ' + h(cap(m[2])) + '</span>' : '<span class="lv-sh">' + h(cap(t)) + '</span>';
   }
   // La cabecera del diseño nuevo, igual que en #/light-v (consejo, 22 dic): el show en crema, «POR» chico en mayúsculas y
   // dorado tenue, y el intérprete en dorado
   function showCab(t) {
     var m = String(t || '').match(/^(.*?)\s*\(([^()]+)\)\s*$/);
-    return m ? '<span class="cab-sh">' + h(cap(m[1])) + '</span> <small class="cab-por">por</small> <span class="cab-int">' + h(cap(m[2])) + '</span>' : '<span class="cab-sh">' + h(cap(t)) + '</span>';
+    return m ? '<span class="cab-sh">' + h(cap(m[1])) + '</span> <small class="cab-por">' + porO(m[1]) + '</small> <span class="cab-int">' + h(cap(m[2])) + '</span>' : '<span class="cab-sh">' + h(cap(t)) + '</span>';
   }
   // Sin show, el nombre del día en la semana es la actividad principal de la noche, nunca «Música» (consejo, 22 dic): se
   // saltan Música, Previa, Karaoke, Fiesta y Cierre («Especial», «Show», «Dobles», «Juegos y despecho»)
@@ -517,7 +519,7 @@
   }
   function showTxt(t) {
     var m = String(t || '').match(/^(.*?)\s*\(([^()]+)\)\s*$/);
-    return m ? cap(m[1]) + ' por ' + cap(m[2]) : cap(t);
+    return m ? cap(m[1]) + ' ' + porO(m[1]) + ' ' + cap(m[2]) : cap(t);
   }
   function votos(n) { return n + (n === 1 ? ' voto' : ' votos'); }
   function pct(n, t) { return t ? (n * 100) / t : 0; }

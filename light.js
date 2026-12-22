@@ -21,7 +21,7 @@ const DAYS = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'S
 // inmediatamente»). Lo que manda Programación (el atajo del iPhone) se relee al tiro: ver releer()
 const GLOSA_MS = 2 * 60e3;
 
-const { horasFijas, manda, sinActividad, nocheDe, nombreNoche, visible, OCULTO } = require('./cartelera-2027'); // nombreNoche: solo con la tabla de enero
+const { horasFijas, manda, pausa, sinActividad, nocheDe, nombreNoche, visible, OCULTO } = require('./cartelera-2027'); // nombreNoche: solo con la tabla de enero
 module.exports = function light({ horasRespaldo = () => [], app, db, save, requireAdmin, requireLocal = requireAdmin, fail, karaoke, insta, aviso = () => {}, salaDe = () => false, salaManda = salaDe, fondoDe = () => '', fondoVid = () => '', alCambiar = () => {}, reloj = () => new Date(), progShow = () => null, cerradoDe = () => false, progHoras = () => null }) {
   // Una sala light por local (Kennedy, Frida y Tobalaba pueden estar abiertas a la vez)
   db.lights ||= {};
@@ -148,7 +148,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     return { show: full, sub };
   };
   const nocheOf = (data, n, venue) => {
-    if (sinActividad(venue, n)) return { show: '', sub: '' }; // enero 2027: día sin actividades en la tabla de Cote, sin show
+    if (sinActividad(venue, n) || pausa(venue, n)) return { show: '', sub: '' }; // en pausa (Cote, 22 dic) o enero 2027: día sin actividades en la tabla de Cote, sin show
     const t = tabFor(data, n.m);
     const row = t ? (t.cartelera || []).find((x) => Number((String(x.dia).match(/(\d+)\s*$/) || [])[1]) === n.d) : null;
     return conNoche(venue, n, row ? conJuegos(venue, n.dow, conTipo(venue, n, showName(row.show))) : '');
@@ -217,6 +217,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     if (!c || Date.now() - c.at >= GLOSA_MS) readGlosa(venue).catch(() => {});
     const data = c && c.data;
     const today = night(0);
+    if (pausa(venue, today)) return { blocks: [], show: '', showSolo: '', showFoto: '', fijo: true }; // en pausa: nada (Cote, 22 dic)
     const fijas = horasDe(venue, today, today.dow);
     // enero 2027: la tabla de Cote manda aunque la GLOSA no se haya leído (y un día sin actividades queda vacío, sin caer
     // al texto pegado de noviembre: `fijo` le dice a agenda.js que use esto)
@@ -295,7 +296,8 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     const today = night(0);
     // Un día cerrado (Programación) no sale en la cartelera: ni «CERRADO», ni horarios, ni show (Cote por Duet, 19 dic: «te dije que
     // no dijera cerrado, que no saliera simplemente. El local funciona en la mañana. En la tarde. Pero no funciona en la noche»)
-    const cerr = (n) => { if (sinActividad(venue, n)) return true; try { return !!cerradoDe(venue, n); } catch (e) { return false; } };
+    const cerr = (n) => { if (sinActividad(venue, n) || pausa(venue, n)) return true; // en pausa: no se publica (Cote, 22 dic)
+      try { return !!cerradoDe(venue, n); } catch (e) { return false; } };
     const hoyCerrado = cerr(today);
     const blocks = hoyCerrado ? [] : conFiestaNoche(venue, today, hoursOf(data, today.dow, null, venue));
     const nowMin = minutesNow();
@@ -352,7 +354,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
   const bloqueDe = (v) => {
     try {
       const today = night(0);
-      const blocks = (sinActividad(v, today) || cerradoDe(v, today)) ? [] : hoursOf((glosa[v] || {}).data || null, today.dow, null, v);
+      const blocks = (sinActividad(v, today) || pausa(v, today) || cerradoDe(v, today)) ? [] : hoursOf((glosa[v] || {}).data || null, today.dow, null, v);
       const nowMin = minutesNow();
       const b = [...blocks].reverse().find((x) => { const t = toMin(x.time); return t != null && t <= nowMin; });
       return b ? `${b.time} ${b.label}` : '';

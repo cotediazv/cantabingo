@@ -12,7 +12,7 @@ const mock = http.createServer((req, res) => { res.setHeader('content-type', 'ap
 const srvs = [];
 after(async () => { for (const s of srvs) await s.stop(); mock.close(); });
 const listo = new Promise((r) => mock.listen(0, r));
-const conGlosa = async (fecha, extra = {}) => { await listo; const s = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: fecha, ...extra } }); srvs.push(s); return s; };
+const conGlosa = async (fecha, extra = {}) => { await listo; const s = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: fecha, KRB_SIN_PAUSA: '1', ...extra } }); srvs.push(s); return s; }; // KRB_SIN_PAUSA=1: la pausa (Cote, 22 dic) tiene su prueba en cartelera-enero
 const until = async (fn, ms) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v || Date.now() > end) return v; await sleep(250); } };
 const ENE = { pestana: 'ENERO27 MASTER TOTAL', horarios: [], cartelera: [
   { dia: 'SABADO 2', show: 'TRIBUTO A AEROSMITH "CRAZY"' },
@@ -180,6 +180,7 @@ test('«Próximos shows»: un día sin show lleva el nombre oficial de la noche;
 test('horarios: progHoras (Programación) manda sobre la tabla de enero; sin él, la tabla', async () => {
   await listo;
   process.env.GLOSA_TEST_URL = `http://localhost:${mock.address().port}/glosa`;
+  process.env.KRB_SIN_PAUSA = '1'; // la pausa (Cote, 22 dic) tiene su prueba en cartelera-enero
   resp = ENE;
   const light = require('../../light');
   const stub = { get() {}, post() {}, put() {}, delete() {}, use() {} };

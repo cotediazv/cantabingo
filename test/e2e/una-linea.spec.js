@@ -67,7 +67,7 @@ for (const [nombre, fecha, url, vp] of [
         expect(e.txt, 'el «&» se ve como «&»').not.toMatch(/&amp;|&#/);
         if (e.fotoArriba !== null) expect(e.fotoArriba, `${e.txt}: la foto donde estaba en diciembre (no más arriba)`).toBeGreaterThan(0.05);
       }
-      if (gc) expect(m[0].txt.toUpperCase()).toMatch(local === 'frida' ? /^DOBLE DE\s*CELIA CRUZ\s*NURYS FELIZOLA$/ : /^TRIBUTO A\s*JULIETA VENEGAS\s*DANNA SÁNCHEZ & KARAROCK BAND$/);
+      if (gc) expect(m[0].txt.toUpperCase()).toMatch(local === 'frida' ? /^DOBLE DE\s*CELIA CRUZ\s*NURYS FELIZOLA$/ : /^TRIBUTO A\s*JULIETA VENEGAS\s*POR DANNA SÁNCHEZ & KARAROCK BAND$/); // el doble sin «por»; el tributo con «por» (Cote, 22 dic)
     } finally { await srv.stop(); }
   });
 }

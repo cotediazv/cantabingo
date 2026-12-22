@@ -38,7 +38,7 @@ test('«A continuación» de los juegos: lee la cartelera de la GLOSA (show de h
   assert.equal(a.source, 'glosa');
   assert.deepEqual(a.current, { time: '20:20', label: 'Noche de juegos', isShow: false, upcoming: false });
   assert.deepEqual(a.next, { time: '21:00', label: 'Doble de George Michael', isShow: true, upcoming: true, tipo: 'Doble de', artista: 'George Michael', interprete: 'Rafa Damián' }); // el intérprete sin «por» en los dobles (Cote, 22 dic); el artista aparte: va grande en la pastilla (Cote, 22 dic)
-  assert.deepEqual(a.show, { kind: 'Por Rafa Damián', name: 'Doble de George Michael' });
+  assert.deepEqual(a.show, { kind: 'Rafa Damián', name: 'Doble de George Michael' });
   assert.deepEqual(a.blocks.map((b) => b.label), ['Música y Videos', 'Previa', 'Noche de juegos', 'Doble de George Michael', 'Karaoke']);
   assert.ok(!JSON.stringify(a).includes('Stand'), 'no queda nada del texto pegado de noviembre');
   // La pantalla liviana (show de la sala) recibe el show sin «Noche de juegos»

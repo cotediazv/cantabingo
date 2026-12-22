@@ -556,7 +556,8 @@
   // nombre del artista en grande y en color (pedido de Cote)
   const showHtml = (t) => {
     const m = String(t || '').match(/^(.*?)\s*\(([^()]+)\)\s*$/);
-    return m ? `<span class="lv-sh">${esc(cap(m[1]))}</span><span class="lv-by"><small>por</small> ${esc(cap(m[2]))}</span>` : `<span class="lv-sh">${esc(cap(t))}</span>`;
+    // en los dobles, sin «por»: «Doble de Celia Cruz · Nurys Felizola» (Cote, 22 dic); tributos y especiales siguen con «por»
+    return m ? `<span class="lv-sh">${esc(cap(m[1]))}</span><span class="lv-by"><small>${/^\s*doble de\s/i.test(m[1]) ? '·' : 'por'}</small> ${esc(cap(m[2]))}</span>` : `<span class="lv-sh">${esc(cap(t))}</span>`;
   };
   // Pedido de Cote (21 nov): en la pantalla vertical de Kennedy el QR es solo para pedir canciones. Se ve solo con los botones
   // del karaoke de la sala light (Karaoke: #/light-v/<local>/karaoke, y QR grande y lista: /qr); con los demás botones

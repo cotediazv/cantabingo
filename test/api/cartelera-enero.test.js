@@ -55,7 +55,8 @@ const ENE2 = { pestana: 'ENERO27 MASTER TOTAL', horarios: GLOSA_HORAS, cartelera
   { dia: 'JUEVES 7', show: 'DOBLE DE MARC ANTHONY' },
   { dia: 'VIERNES 8', show: 'ESPECIAL BALADA ITALIANA MATIAS FAJARDO "MATIAS FAJARDO"' },
 ] };
-const conGlosa = (fecha, extra = {}) => startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: fecha, ...extra } }).then((s) => { srvs.push(s); return s; });
+// KRB_SIN_PAUSA=1: estas pruebas miran los horarios y nombres de enero de cada local; la pausa (Cote, 22 dic) tiene su prueba
+const conGlosa = (fecha, extra = {}) => startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: fecha, KRB_SIN_PAUSA: '1', ...extra } }).then((s) => { srvs.push(s); return s; });
 
 test('viernes 8 en Kennedy a las 20:45: «A continuación · Especial Balada Italiana por Matias Fajardo», como show', async () => {
   resp = { ...ENE2 };
@@ -361,7 +362,7 @@ test('fotoDe: un archivo con otro show no pone foto; uno que calza (sin tildes, 
     { dia: 'VIERNES 8', show: 'DOBLE DE MARC ANTHONY "GASPAR MONDACA"' }, { dia: 'SABADO 9', show: 'CANTA Y GANA' },
     { dia: 'VIERNES 15', show: 'DOBLE DE CÉLIA CRUZ "NURYS FELIZOLA"' }, { dia: 'SABADO 16', show: 'TRIBUTO A CREEDENCE' }] };
   const at = async (fecha, local) => {
-    const srv = await startServer({ env: { KRB_FECHA: fecha, GC_VIVO_DIR: dir, GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa` } });
+    const srv = await startServer({ env: { KRB_SIN_PAUSA: '1', KRB_FECHA: fecha, GC_VIVO_DIR: dir, GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa` } });
     srvs.push(srv);
     return srv.ok('GET', `/api/light/cartelera?local=${local}`);
   };
@@ -397,7 +398,7 @@ test('fotoDe: palabras exactas (no prefijos) y todas las del archivo, sin contar
     { dia: 'VIERNES 29', show: 'DOBLE DE SELENA "FRANCISCA CAMPOS"' }, { dia: 'SABADO 30', show: 'DOBLE DE ALEJANDRA GUZMÁN' }, { dia: 'VIERNES 8', show: 'DOBLE DE ALEJANDRA GUZMÁN' },
     { dia: 'VIERNES 15', show: 'DOBLE DE CELIA CRUZ "NURYS FELIZOLA"' }] };
   const at = async (fecha, local) => {
-    const srv = await startServer({ env: { KRB_FECHA: fecha, GC_VIVO_DIR: dir, GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa` } });
+    const srv = await startServer({ env: { KRB_SIN_PAUSA: '1', KRB_FECHA: fecha, GC_VIVO_DIR: dir, GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa` } });
     srvs.push(srv);
     return srv.ok('GET', `/api/light/cartelera?local=${local}`);
   };
@@ -445,4 +446,60 @@ test('sin show, el nombre del día es la actividad principal (nunca Música, Pre
   assert.equal(gvPrincipal([{ label: 'Música' }]).label, '', 'solo Música: nada');
   assert.equal(pvFn([{ label: 'MÚSICA' }]).label, '');
   assert.ok(!/d\.hours\[0\]/.test(ui) && !/hours \|\| \[\]\)\[0\]/.test(rd('pv.html')), 'ninguna lista toma el primer bloque (Música)');
+});
+
+// En pausa (Cote por Code 0, 22 dic): desde enero 2027, «Canta y gana» (sábados de Frida), «Tarde de juegos» (domingos de
+// Frida) y los shows de Tobalaba no se publican en nada visible (cartelera, Próximos shows, mes, GC en vivo, «A continuación»).
+// Diciembre no cambia
+test('en pausa desde enero 2027: ni «Canta y gana», ni «Tarde de juegos», ni los shows de Tobalaba en nada visible', async () => {
+  resp = { pestana: 'ENERO27 MASTER TOTAL', horarios: [], cartelera: [{ dia: 'VIERNES 15', show: 'NOCHE DE DIVAS + DOBLE DE CELIA CRUZ "NURYS FELIZOLA"' }, { dia: 'SABADO 16', show: 'CANTA Y GANA' }, { dia: 'DOMINGO 17', show: 'TARDE DE JUEGOS' }, { dia: 'VIERNES 22', show: 'NOCHE DE JUEGOS XL' }] };
+  const pausa = /canta y gana|tarde de juegos|juegos xl|viernes entretenidos/i;
+  for (const fecha of ['2027-01-15T20:40:00-03:00', '2027-01-16T21:10:00-03:00', '2027-01-17T14:10:00-03:00', '2027-01-22T20:10:00-03:00']) {
+    for (const local of ['frida', 'tobalaba']) {
+      const srv = await conGlosa(fecha, { KRB_SIN_PAUSA: '0' });
+      const c = await srv.ok('GET', `/api/light/cartelera?local=${local}`);
+      assert.doesNotMatch(JSON.stringify({ show: c.show, showSolo: c.showSolo, week: c.week, month: c.month, current: c.current, next: c.next }), pausa, `${fecha} ${local}`);
+      if (local === 'tobalaba') assert.ok(!c.week.length && !c.month.length && !c.show && !c.blocks.length, `${fecha}: Tobalaba no publica nada`);
+      const hoyDow = new Date(fecha).getDay();
+      if (local === 'frida' && (hoyDow === 6 || hoyDow === 0)) assert.ok(!c.show && !c.blocks.length && !c.next, `${fecha}: el día en pausa no publica nada`);
+      await srv.openRoom({ theme: local });
+      const a = await srv.ok('GET', '/api/agenda');
+      assert.doesNotMatch(JSON.stringify({ show: a.show, next: a.next, current: a.current }), pausa, `«A continuación» ${fecha} ${local}`);
+    }
+    const f = await (await conGlosa(fecha, { KRB_SIN_PAUSA: '0' })).ok('GET', '/api/light/cartelera?local=frida');
+    if (/01-15/.test(fecha)) assert.ok(f.week.some((d) => /CELIA CRUZ/.test(d.show)), 'los viernes de Frida siguen');
+  }
+  // diciembre no cambia: el domingo de Frida sigue en la cartelera
+  resp = { pestana: 'DICIEMBRE26 MASTER TOTAL', horarios: [{ dia: 'DOMINGO', hora: '13:30', actividad: 'MÚSICA' }, { dia: 'DOMINGO', hora: '14:00', actividad: 'BINGO' }], cartelera: [{ dia: 'DOMINGO 27', show: 'TARDE DE JUEGOS' }] };
+  const dic = await conGlosa('2026-12-27T14:10:00-03:00', { KRB_SIN_PAUSA: '0' });
+  const c = await dic.ok('GET', '/api/light/cartelera?local=frida');
+  assert.ok(c.blocks.length, 'diciembre: el domingo de Frida sigue con sus horarios');
+});
+
+// Dobles sin «por» en todas las salidas (Cote, 22 dic: «que no diga "por", simplemente su nombre»): cabecera de las
+// verticales (light-v y pv.html), listas, textos y el show de los juegos. Tributos y especiales siguen con «por»
+test('dobles sin «por» en todas las salidas; tributos y especiales con «por»', async () => {
+  const ui = leer('light-ui.js'); const pv = leer('pv.html');
+  const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const cap = Function(`${ui.match(/const cap = [^\n]*\n/)[0]}; return cap;`)();
+  const showHtml = Function('esc', 'cap', `${ui.match(/const showHtml = \(t\) => \{[\s\S]*?\n {2}\};/)[0]}; return showHtml;`)(esc, cap);
+  const f = (n) => pv.match(new RegExp(`function ${n}\\([^)]*\\) \\{[\\s\\S]*?\\n {2}\\}\\n`))[0];
+  const P = Function('h', `${f('cap')}${f('porO')}${f('showHtml')}${f('showCab')}${f('showTxt')} return { showHtml, showCab, showTxt };`)(esc);
+  const DOBLE = 'DOBLE DE CELIA CRUZ (NURYS FELIZOLA)'; const TRIB = 'TRIBUTO A AEROSMITH (CRAZY)';
+  const texto = (x) => String(x).replace(/<[^>]*>/g, ' '); // lo que se ve, sin las etiquetas
+  for (const [n, fn0] of [['light-v', showHtml], ['pv showHtml', P.showHtml], ['pv cabecera', P.showCab], ['pv texto', P.showTxt]]) {
+    const fn = (t) => texto(fn0(t));
+    assert.doesNotMatch(fn(DOBLE), /\bpor\b/i, `${n}: el doble sin «por»`);
+    assert.match(fn(DOBLE), /·/, `${n}: «Doble de Celia Cruz · Nurys Felizola»`);
+    assert.match(fn(DOBLE), /Nurys Felizola/i);
+    assert.match(fn(TRIB), /\bpor\b/i, `${n}: el tributo con «por»`);
+  }
+  // el show de los juegos (agenda.js): el intérprete del doble sin «Por»
+  resp = { pestana: 'ENERO27 MASTER TOTAL', horarios: [], cartelera: [{ dia: 'VIERNES 15', show: 'NOCHE DE DIVAS + DOBLE DE CELIA CRUZ "NURYS FELIZOLA"' }] };
+  const srv = await conGlosa('2027-01-15T20:40:00-03:00', { KRB_SIN_PAUSA: '0' });
+  await srv.ok('GET', '/api/light/cartelera?local=frida');
+  await srv.openRoom({ theme: 'frida' });
+  const a = await srv.ok('GET', '/api/agenda');
+  assert.ok(a.show && !/\bpor\b/i.test(JSON.stringify(a.show)) && /nurys felizola/i.test(a.show.kind), `show de los juegos: ${JSON.stringify(a.show)}`);
+  assert.doesNotMatch(JSON.stringify(a.next), /\bpor\b/i);
 });

@@ -106,7 +106,7 @@ test('la Sala toma los horarios de la cartelera de Programación (Cote, 22 dic: 
   // la GLOSA dice otra cosa para el sábado (y no trae el viernes): manda la cartelera
   const ENEg = { pestana: 'ENERO27 MASTER TOTAL', cartelera: [{ dia: 'SABADO 9', show: 'JULIETA VENEGAS' }], horarios: [{ dia: 'SABADO', hora: '20:00', actividad: 'OTRA COSA' }, { dia: 'JUEVES', hora: '20:20', actividad: 'BINGO' }] };
   resp = { ...ENEg, meses: [ENEg] };
-  const srv = await startServer({ env: { PROG_FILE: file, GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2027-01-07T15:00:00-03:00' } });
+  const srv = await startServer({ env: { PROG_FILE: file, GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2027-01-07T15:00:00-03:00', KRB_SIN_PAUSA: '1' } }); // Tobalaba de enero está en pausa (Cote, 22 dic): aquí se miran sus horarios
   srvs.push(srv);
   const c = await (await fetch(`${srv.url}/api/light/cartelera?local=kennedy`)).json();
   const dia = (d) => c.week.find((w) => w.date === d);
