@@ -416,3 +416,7 @@ html.t2 #lv .lvg-haz { position: absolute; top: -10%; left: 18%; width: 130%; he
 /* Los GC de abajo, un poco más abajo (Cote por Duet, 19 dic, mirando la transmisión de Frida: «Los GC quisiera que estuvieran
    un pelito más abajo»): de 6vh a 3.5vh del borde; el resto del diseño igual */
 html.t2 #lg .lg-bottom { bottom: 3.5vh; }
+
+/* GC light: la franja de abajo de borde a borde, a la misma altura (Cote, 22 dic: «igual como está en Chayanne, de borde a borde, pero más abajo»). */
+html.t2 #lg .lg-bottom { left: 0; right: 0; }
+html.t2 #lg .lg-bottom .lg-main, html.t2 #lg .lg-vivo .gv-main { clip-path: polygon(var(--t-corte) 0, 100% 0, 100% 100%, 0 100%); }
