@@ -210,9 +210,9 @@ test('/gps ronda 6: vista a bordo v5 (Cote, 22 dic): la cámara dentro del GLB l
   assert.match(g3, /if \(EST && POV\.aspecto\) cam\.fov = 2 \* Math\.atan\(Math\.tan\(\(POV\.fov \|\| 70\) \* D2R \/ 2\) \* POV\.aspecto \/ \(CW \/ CH\)\) \/ D2R;/, 'la tele: el ancho de la v5');
   assert.match(g3, /var prW = n === 'abordo' && POV && POV\.glb && !perf\.bajo \? Math\.max\(prBase, 2\) : prBase;/, 'la toma a bordo de la tele a 2x');
   assert.match(g3, /var pc = POV\.cams && me\.col \? POV\.cams\[povNombre\(me\.col\)\] : null; vPov\.fromArray\(pc \? pc\.p : POV\.p\); ca\.localToWorld\(vPov\);/, 'la cámara de ese color (sin comentario que se trague el código)');
-  // el volante del GLB gira como antes (celular: giroVolante; tele: −yaw × 4)
+  // el volante del GLB gira como antes (celular: giroVolante; tele: giroTele, la curva más el −yaw × 4: ronda 7, gps-volante-r7.test.js)
   assert.match(g3, /if \(POV && POV\.glb\) povGiro\(color, giroVolante\(S\.steer\)\);/);
-  assert.match(g3, /if \(POV && POV\.glb\) povGiro\(lh \? lh\.color : '#cccccc', Math\.max\(-VOL_MAX, Math\.min\(VOL_MAX, -\(leadQ\.yaw \|\| 0\) \* 4\)\)\);/);
+  assert.match(g3, /if \(POV && POV\.glb\) povGiro\(lh \? lh\.color : '#cccccc', giroTele\(leadQ\.yaw, KAP\[ki\]\)\);/);
   assert.match(pv, /pw = uVolC \+ volGira\(pw - uVolC, volPeso\(pw\) \* uVolG\);/);
   // la cabina hecha a mano nunca se ve en /gps; a bordo solo con el GLB v5 de ese color
   assert.match(g3, /POV = window\.GP_POV \|\| null;/);
@@ -286,8 +286,8 @@ test('/gps: la cabina hecha a mano no existe (ni de respaldo)', () => {
   // sin el GLB v5: la tele nunca a bordo; el propio auto, sin capa de cabina (solo la cámara de atrás)
   assert.match(g3, /function camOk\(n, sv, racing\) \{ if \(n === 'abordo' && window\.GPPov && !\(POV && POV\.glb\)\) return false;/);
   assert.match(g3, /if \(gl\.userData\.glb\) g\.add\(modelo\(col, gl, 3\)\);/);
-  // el volante del GLB gira con giroVolante (tope 0,4 rad: la mano que baja no se sale del cuadro)
-  assert.match(g3, /var VOL_GIRO = 0\.4; var VOL_MAX = 0\.4;/);
+  // el volante del GLB gira con giroVolante (ronda 7: a fondo 0,9 rad, los guantes siguen el aro y no salen del cuadro)
+  assert.match(g3, /var VOL_GIRO = 0\.9; var VOL_MAX = 0\.9;/);
   // con la cámara de atrás (capa 3) el propio se ve entero, con su cabeza (sistemas, 22 dic)
   assert.match(g3, /m3\.traverse\(function \(o\) \{ if \(o\.isMesh\) \{ o\.layers\.set\(3\); o\.castShadow = false; \} \}\);/);
   // un celular lento: primero la sombra (1024, después apagada) y recién después la resolución (sistemas, 22 dic)

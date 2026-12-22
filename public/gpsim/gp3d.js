@@ -787,9 +787,13 @@
       if (!mm) { mm = car.pool[col] = autoModel(col, car.own); mm.userData.glbOk = glbYa; }
       car.g.add(mm); car.cur = mm; car.col = col;
     }
-    // el giro del volante (ronda 7h): giro × 0,4, con tope de 0,4 rad (/gps v5: el aro, los guantes y los antebrazos del GLB)
-    var VOL_GIRO = 0.4; var VOL_MAX = 0.4;
+    // el giro del volante (/gps v5: el aro, los guantes y los antebrazos del GLB). Ronda 7 de /gps (22 dic): a fondo, 0,9 rad
+    // (antes 0,4): el máximo con los dos guantes en el aro (con 1 rad el guante de abajo ya se corre; con 1,1, fuera del aro).
+    // El ángulo + es a la izquierda (como KAP). En la tele (giroTele), la curva gira el aro VOL_CURVA × KAP/KAPM hacia el mismo
+    // lado y encima va el −yaw × 4 (el cambio de carril); los dos con el tope.
+    var VOL_GIRO = 0.9; var VOL_MAX = 0.9; var VOL_CURVA = 0.25;
     function giroVolante(st) { var r = (st || 0) * VOL_GIRO; return -Math.max(-VOL_MAX, Math.min(VOL_MAX, r)); }
+    function giroTele(yaw, kap) { var r = VOL_CURVA * (kap || 0) / KAPM - (yaw || 0) * 4; return Math.max(-VOL_MAX, Math.min(VOL_MAX, r)); }
     function makeCar(own) {
       if (AUTO) { var ga = new T.Group(); ga.matrixAutoUpdate = false; scene.add(ga); return { g: ga, auto: true, own: own, pool: {}, cur: null, col: '', fw: [], sw: null }; }
       var g = new T.Group(); g.matrixAutoUpdate = false; var bodyM = lam('#d8262d'); keep.push(bodyM);
@@ -1066,7 +1070,7 @@
           var kz = kP(); var fr0 = ((leadQ.f % 1) + 1) % 1; var ki = Math.floor(fr0 * N) % N; var bank = Math.atan(TB[ki]);
           var betaP = PLANO && PLANO.peralte ? PLANO.peralte(fr0) * D2R : bank;
           var kA = KAP[(ki + 40) % N]; var lk = Math.max(-7, Math.min(7, 6 * kA / KAPM)) * D2R;
-          if (POV && POV.glb) povGiro(lh ? lh.color : '#cccccc', Math.max(-VOL_MAX, Math.min(VOL_MAX, -(leadQ.yaw || 0) * 4))); /* (con el mismo tope que el celular: más allá, el guante se sale del aro) */ // (/gps v5: el volante del GLB)
+          if (POV && POV.glb) povGiro(lh ? lh.color : '#cccccc', giroTele(leadQ.yaw, KAP[ki])); // (/gps v5: el volante del GLB; ronda 7: la curva y el cambio de carril, con el tope del celular)
           cam.layers.disable(3); cam.layers.enable(4); cam.fov = LENTE_V; cam.aspect = CW / CH; cam.near = 0.2 * kz;
           cam.position.set(0, OJO_ABORDO * kz, zOjo + ATRAS_ABORDO * kz);
           var roll = Math.max(-12 * D2R, Math.min(12 * D2R, (1 - COMPENSA) * betaP)); cam.rotation.set(-MIRA * D2R, lk, roll - bank); cam.updateProjectionMatrix();
