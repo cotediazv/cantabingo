@@ -140,3 +140,6 @@ body.gps-podon #cr .cr-ft .cr-qr.gps-qrt .qr { width: 19.5vh; }
 #cr .gpr.gps-pod .gpr-st i, body.gps-podon #cr .gpr.gps-pod .gpr-st i { align-items: center; padding: 0; line-height: 1; overflow: visible; }
 body.gps-podon #cr .gpr.gps-pod .gpr-st i { font-size: 3.4vh; }
 body.gps-podon #cr .gpr.gps-pod .gpr-st.p1 i { height: 8.6vh; } body.gps-podon #cr .gpr.gps-pod .gpr-st.p2 i { height: 6.6vh; } body.gps-podon #cr .gpr.gps-pod .gpr-st.p3 i { height: 5.4vh; }
+/* aviso cuando el tablero se abre en un celular (22 dic) */
+.gps-aviso { max-width: 520px; margin: 18vh auto 0; text-align: center; }
+.gps-aviso .btn { font-size: 1.3em; margin-top: 12px; }

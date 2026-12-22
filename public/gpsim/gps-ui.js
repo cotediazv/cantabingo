@@ -54,7 +54,14 @@
   };
 
   // El tablero y el GC de esta carrera de prueba (las mismas vistas del juego, leyendo /gps)
+  // Si el tablero se abre en un celular (Cote, 22 dic: en su iPhone el enlace del piloto caía en la pestaña del tablero),
+  // avisa y ofrece ir al piloto en vez de mostrar el tablero
+  const enCelular = () => Math.min(window.innerWidth, window.innerHeight) < 600 && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
   const pantalla = (cls, view) => async () => {
+    if (cls === 'full' && enCelular() && !/[?&]tablero=1/.test(location.search)) {
+      app.innerHTML = '<div class="panel gps-aviso"><h1>📺 Esto es el tablero</h1><p>El tablero va en una pantalla grande. Para manejar, abre el celular del piloto.</p><a class="btn primary" href="/gps#/gps">🏎️ Ir al piloto</a></div>';
+      return () => {};
+    }
     const e = await api('GET', '/gps/api/gps');
     document.body.dataset.venue = e.venue || 'kennedy';
     document.body.classList.add(cls, 'gps-pant'); // gps.css: sin el logo chico de la esquina (quedaba sobre el borde de la pista)
