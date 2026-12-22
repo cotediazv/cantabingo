@@ -18,6 +18,9 @@ FZ = {int(f[0]): k for k, f in enumerate(FZL)}
 PE = set(m.get('pe', []))  # triángulos del pecho del conejo: los restos del logo borroso se pintan del blanco del traje
 
 
+BAR = [None]
+
+
 def triangulos(W, H, cada):
     # recorre los píxeles de cada triángulo en la textura (un poco más grande, medio píxel, por el filtrado)
     P = uv * [W, H]
@@ -32,6 +35,7 @@ def triangulos(W, H, cada):
             # triángulo diminuto o aplastado en la textura (pasa al simplificar): se toma el píxel de su centro y los de al lado
             cx = int((a[0] + b2[0] + c[0]) / 3); cy = int((a[1] + b2[1] + c[1]) / 3)
             ys0, ys1, xs0, xs1 = max(0, cy - 1), min(H - 1, cy + 1), max(0, cx - 1), min(W - 1, cx + 1)
+            BAR[0] = None
             cada((slice(ys0, ys1 + 1), slice(xs0, xs1 + 1)), np.ones((ys1 - ys0 + 1, xs1 - xs0 + 1), bool), k)
             continue
         X, Y = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
@@ -42,6 +46,7 @@ def triangulos(W, H, cada):
         la = np.hypot(b2[0] - c[0], b2[1] - c[1]); lb = np.hypot(c[0] - a[0], c[1] - a[1]); lc = np.hypot(a[0] - b2[0], a[1] - b2[1])
         ar = abs(den) / 2
         dentro = (l1 * 2 * ar / max(la, 1e-9) >= -0.7) & (l2 * 2 * ar / max(lb, 1e-9) >= -0.7) & (l3 * 2 * ar / max(lc, 1e-9) >= -0.7)
+        BAR[0] = (l1, l2, l3)  # (las coordenadas baricéntricas de cada píxel: el buzo y las orejas se pintan por píxel)
         if dentro.any():
             cada((slice(y0, y1 + 1), slice(x0, x1 + 1)), dentro, k)
 
@@ -240,6 +245,43 @@ def limpia(sub, dentro, k):
 
 triangulos(W, H, limpia)
 print('pintados', n)
+# ronda 6 (Code 0, 22 dic: «el buzo sale blanco plano»; «las orejas, chatas y sin el interior gris»): como la imagen aprobada,
+# el buzo lleva franjas del color del equipo a los costados (torso, brazos y piernas), los hombros y las rodillas del color, y
+# las orejas el interior gris claro. Se pinta por píxel con la posición y la normal suavizada de cada punto del modelo: los
+# límites siguen la forma del cuerpo, lisos (no triángulo por triángulo)
+if 'q' in m:
+    NV = np.zeros((len(key), 3))
+    fn = np.cross(Q[I[:, 1]] - Q[I[:, 0]], Q[I[:, 2]] - Q[I[:, 0]])
+    for j in range(3):
+        np.add.at(NV, T3[:, j], fn)
+    NV /= np.linalg.norm(NV, axis=1, keepdims=True) + 1e-12
+    GRIS = np.array([0.62, 0.635, 0.67]); cuenta = [0, 0]
+    oreja = (cen[:, 1] > 0.63) & (np.abs(cen[:, 0]) > 0.035) & claro
+    buzo = traje_
+
+    def detalles(sub, dentro, k):
+        if BAR[0] is None or not (buzo[k] or oreja[k]):
+            return
+        l1, l2, l3 = BAR[0]; t = T3[k]; v = I[k]
+        P = l1[..., None] * Q[v[0]] + l2[..., None] * Q[v[1]] + l3[..., None] * Q[v[2]]
+        Nn = l1[..., None] * NV[t[0]] + l2[..., None] * NV[t[1]] + l3[..., None] * NV[t[2]]
+        Nn /= np.linalg.norm(Nn, axis=2, keepdims=True) + 1e-12
+        o = out[sub]; ax = np.abs(P[..., 0]); lat = Nn[..., 0] * np.sign(P[..., 0])
+        if buzo[k]:
+            sg = np.sign(P[..., 0]); c = np.zeros(dentro.shape, bool)
+            lat = Nn[..., 0] * sg
+            c |= (lat > 0.92) & (ax > 0.112) & (P[..., 1] > 0.27)  # la franja por afuera del brazo
+            c |= (lat > 0.92) & (ax > 0.112) & (P[..., 1] < 0.25) & (P[..., 2] > -0.06)  # la franja por afuera de la pierna
+            c |= (P[..., 2] > 0.085) & (P[..., 1] > 0.26) & (ax > 0.06)  # el puño de la manga, junto al guante
+            c |= (np.abs(ax - 0.078) < 0.008) & (P[..., 1] > 0.24) & (P[..., 2] < -0.02)  # las franjas a los costados del torso
+            c &= dentro; o[c] = med; o[dentro & ~c] = traje; cuenta[0] += int(c.sum())
+        else:
+            gris = dentro & (Nn[..., 2] > 0.5) & (P[..., 1] > 0.645)  # el interior de la oreja mira hacia adelante
+            o[gris] = GRIS; o[dentro & ~gris] = med; cuenta[1] += int(gris.sum())
+        out[sub] = o
+
+    triangulos(W, H, detalles)
+    print('buzo del equipo', cuenta[0], 'orejas grises', cuenta[1])
 Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).save(dst)
 # la rugosidad nueva (textura de metal/rugosidad, sin metal): la pintura y lo blanco lisos y brillantes como la imagen
 # aprobada, lo oscuro (goma, asiento) mate. La de la matriz traía las mismas manchas del borde del atlas (puntos negros)
