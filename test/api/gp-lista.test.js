@@ -410,7 +410,7 @@ test('A bordo, dentro del video del piloto (consejo, 21 dic)', () => {
   assert.doesNotMatch(ui, /x\.fillText\('45°'/, 'sin la barra de inclinación');
   assert.match(ui, /'SALIDA EN FALSO · 1 s'/); assert.match(ui, /'Espera el ¡YA!'/); assert.doesNotMatch(ui, /'acuéstalo'/);
   assert.match(ui, /S\.luces = gpLucesN\(ms3\);/, 'las luces: la misma cuenta que la tele y el GC (consejo, 21 dic)');
-  assert.match(g3, /setLuces\(S\.luces\)/); assert.match(g3, /if \(!S\.sinLados\)/);
+  assert.match(g3, /setLuces\(S\.luces\)/); assert.match(g3, /var vivo = !S\.sinLados/);
   assert.match(ui, /if \(on1\) gp3dLoad\(\);/, 'la vista 3D se precarga');
   assert.match(ui, /'¡CAMPEÓN!' : '¡GANASTE!'/); assert.match(ui, /'Ya puedes salir de la pantalla completa'/); assert.match(ui, /'¡Gracias por correr!'/);
   assert.match(ui, /gpWheelOn\(true\); gpVidPrep\(\); return false;/, 'el video parte en el primer toque');

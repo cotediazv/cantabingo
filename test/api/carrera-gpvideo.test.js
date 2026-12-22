@@ -97,7 +97,7 @@ test('la vista a bordo: los 5 carriles de la pantalla grande, cada auto en su ca
 test('a bordo: el autito chocador aprobado, siempre en 3D', () => {
   const g3 = fs.readFileSync(path.join(__dirname, '../../public/gp3d.js'), 'utf8');
   assert.ok(fs.existsSync(path.join(__dirname, '../../public/gp-auto3d.js')), 'el autito aprobado está en public');
-  assert.match(g3, /var AUTO = window\.GPAuto3D \|\| null;/); assert.match(g3, /var m = op && op\.isObject3D \? op : AUTO\.crear\(T, col, op\);/); assert.match(g3, /g\.add\(modelo\(col, \{ procedural: true, conejo: \{ casco: col \} \}, 4\)\); g\.add\(modelo\(col, gl, 3\)\);/);
+  assert.match(g3, /var AUTO = window\.GPAuto3D \|\| null;/); assert.match(g3, /var m = op && op\.isObject3D \? op : AUTO\.crear\(T, col, op\);/); assert.match(g3, /g\.add\(modelo\(col, cabina\(col\), 4\)\); g\.add\(modelo\(col, gl, 3\)\);/);
   assert.match(g3, /setCol\(me, color\)/); assert.match(g3, /setCol\(c, h \? h\.color : '#cccccc'\)/);
   assert.match(ui, /add\('\/gp-auto3d\.js', g3\)/, 'se carga antes de la vista 3D');
   assert.doesNotMatch(ui, /else \{ gp3dSt = -1; return false; \}/, 'lento: sin espejos, pero en 3D');
@@ -110,19 +110,47 @@ test('Grand Prix: los autos hechos en 3D (GLB)', () => {
   const a3 = fs.readFileSync(path.join(pub, 'gp-auto3d.js'), 'utf8');
   const g3 = fs.readFileSync(path.join(pub, 'gp3d.js'), 'utf8');
   assert.match(fs.readFileSync(path.join(pub, 'vendor/GLTFLoader.js'), 'utf8'), /THREE\.GLTFLoader = GLTFLoader;/);
-  for (const n of ['rojo', 'celeste', 'verde', 'amarillo', 'morado']) {
+  // ronda 4 (Code 0, 22 dic): una sola geometría, la del rojo, para los cinco; cada equipo cambia solo el color (tinte())
+  for (const n of ['celeste', 'verde', 'amarillo', 'morado']) assert.ok(!fs.existsSync(path.join(pub, `img/gp/auto-${n}.glb`)), `${n}: usa el GLB del rojo`);
+  assert.match(a3, /var GLB_URL = \{ rojo: '\/img\/gp\/auto-rojo\.glb' \};/);
+  assert.match(a3, /var PINTURA = \{ rojo: \[169, 33, 42\], celeste: \[4, 105, 158\], verde: \[70, 174, 60\], amarillo: \[182, 158, 26\], morado: \[65, 36, 146\] \};/);
+  assert.match(a3, /map: tinte\(T, mt\.map, cn\)/);
+  assert.match(g3, /console\.warn\('GP3D: sin GP_PLANO\.auto\.escalaGLB, el auto 3D vuelve a 2 m por unidad del GLB'\)/, 'avisa si vuelve a 2 m');
+  assert.match(g3, /mcam\.position\.set\(0, 0\.95 \* esc, 0\.1 \* esc\)/, 'los espejos, con la cabina');
+  for (const n of ['rojo']) {
     const f = path.join(pub, `img/gp/auto-${n}.glb`); assert.ok(fs.existsSync(f), n);
     const b = fs.readFileSync(f); assert.equal(b.toString('ascii', 0, 4), 'glTF'); assert.ok(b.length < 3.5e6, `${n} liviano`);
     const json = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12)));
-    assert.ok(json.scenes[0].extras.gp.visor && json.scenes[0].extras.gp.pecho, `${n}: dónde van la cara y la placa`);
+    const gp = json.scenes[0].extras.gp;
+    assert.ok(gp.visor && gp.pecho && gp.capo, `${n}: dónde van la cara, la placa y el número del capó`);
+    assert.ok(Math.abs(gp.z1 - gp.z0 - 1) < 0.02, `${n}: el modelo aprobado sin deformar, de 1 de largo (Cote, 22 dic: la escala la da el carril)`);
+    assert.ok(b.length <= 2.5e6, `${n}: 2,5 MB o menos`);
     assert.ok(!(json.extensionsUsed || []).some((e) => /draco|meshopt/i.test(e)), `${n}: sin compresión que pida decodificador`);
   }
   assert.match(a3, /cargarGLB: cargarGLB/); assert.match(a3, /s\.src = '\/vendor\/GLTFLoader\.js'/);
   assert.match(a3, /if \(!\(op && op\.procedural\)\) \{ var cn = equipoGLB\(T, color\); if \(cn\) return crearGLB\(T, cn, op\); \}/, 'si no cargó, el de siempre');
   assert.match(a3, /function ruedas\(g, dist\)/); assert.match(a3, /var ALTO = 0\.13;/, 'la goma un poquito levantada sobre las ruedas');
   assert.match(a3, /var tu = turboGrupo\(T, negro, cromo\);/, 'la turbina del público también en el GLB');
-  assert.match(g3, /var AUTO_KG = 2 \/ 4\.27;/, 'auto de 2 m'); assert.match(g3, /AUTO\.ruedas\(c\.cur,/);
+  assert.match(g3, /var GLB_M = PA\.escalaGLB \|\| /, 'una sola escala: la del plano (sin plano, 2 m)'); assert.match(g3, /var AUTO_KG = GLB_M \/ 4\.27;/); assert.match(g3, /AUTO\.ruedas\(c\.cur,/);
   assert.match(ui, /window\.GPAuto3D\.cargarGLB\(window\.THREE, g5\)/);
+  // ronda 2 (Cote, 22 dic): el número del capó del 1 al 5, la pintura con barniz, la cabina con el GLB del equipo sin la
+  // cabeza del conejo (los ojos a EYE_A) y las mangas del traje con franjas del color del equipo
+  assert.match(a3, /var NUMERO = \{ rojo: 1, celeste: 2, verde: 3, amarillo: 4, morado: 5 \};/);
+  assert.match(a3, /clearcoat: 1, clearcoatRoughness: 0\.08/);
+  assert.match(a3, /function sinCabeza\(T, cn, o, D\)/);
+  // ronda 3 (Cote por Code 0, 22 dic): sin alargar el modelo (auto y conejo a la misma escala) y los ojos a bordo a la altura
+  // real de los ojos del conejo; el número en un disco fino (512 px); guantes con dedos
+  assert.match(g3, /ojoA = AUTO_KG \* o\.y; esc = ojoA \/ EYE_A;/); assert.match(g3, /c\.userData\.kc = 1;/);
+  assert.match(g3, /OJO_ABORDO \* kz \+ noise/); assert.match(g3, /var OJO_ABORDO = 5\.35;/); assert.match(g3, /var ATRAS_ABORDO = 1\.0;/); assert.match(g3, /var LENTE_V = 66;/); assert.match(g3, /var COMPENSA = 0\.4;/);
+  assert.match(a3, /var S = 512;/);
+  assert.match(g3, /var puno = mesh\(new T\.TorusGeometry\(0\.027, 0\.0125, 10, 20, 1\.45 \* Math\.PI\)/, 'el guante: los dedos juntos, una mano cerrada sobre el aro');
+  assert.match(g3, /wM\.map = manga\(CJ\.casco\);/);
+  // ronda 5 (Code 0, 22 dic): colores vivos y laca con el cielo reflejado, focos y luz trasera dibujados, sombra suave;
+  // a bordo como el FF1600 de iRacing (lente 66°, peralte compensado 40 %, volante y espejos colgados de la cámara)
+  assert.match(a3, /var VIVO = \{ rojo: \[196, 6, 14\],/); assert.match(a3, /var LUZ_COLA = true;/);
+  assert.match(a3, /if \(D\.focos\) D\.focos\.forEach/); assert.match(a3, /function cielo\(T\)/); assert.match(a3, /function sombraKRB\(T\)/);
+  assert.match(g3, /var roll = \(1 - COMPENSA\) \* betaP/); assert.doesNotMatch(g3, /__gpdbg/);
+  for (const n of ['rojo']) { const b = fs.readFileSync(path.join(pub, `img/gp/auto-${n}.glb`)); const gp = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))).scenes[0].extras.gp; assert.ok(gp.focos && gp.focos.length === 2 && gp.cola && gp.cola.length === 2, 'los focos y la luz trasera, medidos'); }
 });
 
 // Cote por Duet, 20 dic: «en 45 grados para estar en neutro… acostado, mirando hacia arriba 100%, está en la aceleración
