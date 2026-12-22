@@ -11,13 +11,19 @@ const { startServer } = require('../helpers');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const ROOT = path.join(__dirname, '../..');
 
+// Se compara contra main justo antes de /gps (1e0a05d), un commit fijo, para que la prueba siga sirviendo después de unir a main.
+// El único cambio autorizado después en esos archivos es el del volante (Cote, 22 dic: «Giro a la derecha y dobla a la
+// izquierda»), que vale también en el juego en vivo: se quita ese bloque antes de comparar.
+const BASE_GPS = '1e0a05d';
+const sinVolante = (txt) => txt.replace(/    \/\/ Cote, 22 dic, en \/gps: «El volante gira al sentido contrario»[\s\S]*?if \(st\.lk && !back && Math\.abs\(g\.x\) > 0\.5 \* n\) st\.side = g\.x > 0 \? 1 : -1;\n/, '');
 test('/gps: los archivos del Grand Prix en vivo no cambian (esta rama solo agrega)', (t) => {
   let base = '';
-  try { base = execFileSync('git', ['merge-base', 'HEAD', 'origin/main'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch (e) { base = ''; }
-  if (!base) { t.skip('sin origin/main a mano (copia sin historia)'); return; }
+  try { base = execFileSync('git', ['rev-parse', '--verify', `${BASE_GPS}^{commit}`], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch (e) { base = ''; }
+  if (!base) { t.skip('sin la historia de git a mano (copia de un solo commit)'); return; }
   const vivos = ['carrera.js', 'gp-fisica.js', 'simulador.js', 'momentos.js', 'public/carrera-ui.js', 'public/app.js', 'public/styles.css', 'public/index.html', 'public/cc.html', 'public/gp3d.js', 'public/gp-auto3d.js', 'public/gameintro.js', 'public/tema-juegos.css', 'public/tema-celular.css'];
-  const cambiados = execFileSync('git', ['diff', '--name-only', base, '--', ...vivos], { cwd: ROOT, encoding: 'utf8' }).trim();
-  assert.equal(cambiados, '', `archivos del juego en vivo cambiados: ${cambiados}`);
+  const cambiados = execFileSync('git', ['diff', '--name-only', base, '--', ...vivos], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').filter(Boolean)
+    .filter((f) => !(f === 'public/carrera-ui.js' && sinVolante(fs.readFileSync(path.join(ROOT, f), 'utf8')) === execFileSync('git', ['show', `${base}:${f}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 })));
+  assert.deepEqual(cambiados, [], `archivos del juego en vivo cambiados: ${cambiados.join(', ')}`);
   const borrados = execFileSync('git', ['diff', '--name-only', '--diff-filter=DMR', base, '--', 'public/img', 'public/vendor'], { cwd: ROOT, encoding: 'utf8' }).trim();
   assert.equal(borrados, '', `imágenes o librerías del juego en vivo cambiadas: ${borrados}`);
   const srv = execFileSync('git', ['diff', '-U0', base, '--', 'server.js'], { cwd: ROOT, encoding: 'utf8' });
