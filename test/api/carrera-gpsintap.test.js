@@ -397,3 +397,39 @@ test('Grand Prix: pista de asfalto (Cote, 22 dic) con el mosaico armado una sola
   assert.ok(dt.includes('drawGpAsfalto'), 'el asfalto va en drawTrack (el fondo, que se pinta al cambiar de tamaño)');
   const calls = ui.split('drawTrack(bctx').length - 1; assert.equal(calls, 3, 'drawTrack solo al cambiar de tamaño, de fuentes o de pista');
 });
+
+// Code 0, 22 dic: la columna de la tele en la carrera es la diferencia con el líder (como la tabla de iRacing): crece
+// siempre del 2.º al último, aunque cada auto vaya en otro lazo y a otra velocidad
+test('Carrera: la diferencia con el líder de gp.tab crece siempre del 2.º al último', async () => {
+  const srv = await startServer(ENV);
+  try {
+    const { sid, host, pil } = await setup(srv, { metaToques: 60, vueltas: 3, largadaToques: 0 });
+    await host('open'); const st = await host('go', { forzar: 1 });
+    await wait(Math.max(0, st.run.start - st.now) + 30);
+    const ths = [1, 0.7, 0.95, 0.6, 0.85]; const lats = [-0.75, -0.25, 0.25, 0.75, -0.25];
+    let vistos = 0;
+    for (let k = 0; k < 40; k++) {
+      for (const [i, t] of pil.entries()) await srv.ok('POST', '/api/carrera/drive', { sid, token: t, th: k % 7 === i ? 0.3 : ths[i], br: 0, hit: 0, lat: lats[i] });
+      await wait(80);
+      const g = await srv.ok('GET', '/api/carrera'); const t = (g.gp && g.gp.tab) || [];
+      const gaps = t.slice(1).filter((x) => !x.lv && x.gap != null).map((x) => x.gap);
+      if (gaps.length > 1) vistos++;
+      for (let i = 1; i < gaps.length; i++) assert.ok(gaps[i] >= gaps[i - 1], `diferencias con el líder: ${gaps.join(', ')}`);
+      for (const x of t.slice(1)) if (x.int != null) assert.ok(x.int >= 0, 'el intervalo nunca negativo');
+    }
+    assert.ok(vistos > 5, `se midieron diferencias (${vistos})`);
+  } finally { await srv.stop(); }
+});
+
+test('Grand Prix: nombres de pilotos en 1 línea y parejos; confeti solo en el festejo del ganador; brillo sin rayos (Code 0, 22 dic)', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
+  const srvJs = fs.readFileSync(path.join(__dirname, '../../carrera.js'), 'utf8');
+  assert.match(ui, /for \(const sel of gp \? \['\.cr-rc-top b', '\.cr-rc\.gp \.cr-rc-name'\]/, 'el nombre del piloto, con la misma regla que el equipo');
+  assert.match(css, /\.cr-rc\.gp \.cr-rc-name \{ white-space: nowrap;/);
+  assert.doesNotMatch(css.slice(css.indexOf('.cr-rc.gp .cr-rc-name')), /text-overflow: ellipsis/, 'nunca cortado con «…»');
+  assert.match(ui, /gpConfeti\(fctx, g, now\)/); assert.match(ui, /\(st\.phase === 'result' \|\| st\.phase === 'done'\)\) gpConfeti/, 'el confeti del estadio, solo en el resultado y el podio');
+  const pole = srvJs.slice(srvJs.indexOf('G.pole = { horse'), srvJs.indexOf('changed();', srvJs.indexOf('G.pole = { horse')));
+  assert.doesNotMatch(pole.replace(/\/\/.*$/gm, ''), /festejo\(/, 'la pole sin confeti');
+  assert.match(ui, /if \(false\) for \(const \[x, y\] of towersOf\(g\)\)/, 'sin los haces de los focos sobre la pista');
+});

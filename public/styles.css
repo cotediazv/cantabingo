@@ -5280,3 +5280,8 @@ html.pcr-bat-turbo #pcr-bat b { top: 50%; bottom: auto; transform: translateY(-5
 .cr-rc.gp .cr-rc-top b { flex: 1 0 100%; }
 .cr-rc.gp .cr-rc-top .cr-lapc { margin-left: 0; margin-right: 0; padding-left: 0; }
 .cr-rc.gp .cr-rc-top .cr-pos { margin-left: auto; }
+/* Grand Prix (Code 0, 22 dic): el nombre del piloto en la tarjeta, siempre en 1 línea (nunca cortado: si no cabe, los 5 se
+   achican igual desde fitNames), así las filas de km/h y de batería quedan a la misma altura en las 5 tarjetas */
+.cr-rc.gp .cr-rc-name { white-space: nowrap; overflow-wrap: normal; overflow: hidden; min-width: 0; }
+/* la línea del tiempo y el lugar, siempre del mismo alto (con o sin «1.º»), para que km/h y batería no se muevan */
+.cr-rc.gp .cr-rc-top .cr-lapc, .cr-rc.gp .cr-rc-top .cr-pos { line-height: 1.15; min-height: 1.15em; }
