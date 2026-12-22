@@ -1,4 +1,4 @@
-# GC e historias de Frida, enero 2027 (GLOSA real)
+# GC e historias de Frida y GC de los viernes de Kennedy, enero 2027 (GLOSA real)
 
 Lo armó Code 2 por pedido de Code 0. Lo aprobó el consejo por unanimidad (diseñador, abogado, marketing y público) el 22 dic, en la segunda vuelta.
 Lo aplica Code 1 en la rama `claude/cartelera-enero-2027`. Las carpetas de aquí siguen las mismas rutas de esa rama.
@@ -8,7 +8,11 @@ Lo aplica Code 1 en la rama `claude/cartelera-enero-2027`. Las carpetas de aquí
 - `krbstage-web/flyers/gc/g/` y `t/`: 9 GC nuevos:
   - 2701-f08-marc-anthony, 2701-f15-celia-cruz, 2701-f22-thalia y 2701-f29-selena (este reemplaza al anterior).
   - 2701-f02, f09, f16, f23 y f30-canta-y-gana.
-- `krbstage-web/flyers/gc/meni.html` (32 GC), `vero.html` (11 GC) e `index.html` (con los conteos al día).
+- 4 GC nuevos de los viernes de Kennedy, como Karaoke Night Show con su especial (pedido de Code 0, regla de toda la cadena). Los aprobó el consejo por unanimidad el 22 dic:
+  - 2701-k08-karaoke-night-show-balada-italiana, 2701-k15-karaoke-night-show-salsa, 2701-k22-karaoke-night-show-90s y 2701-k29-karaoke-night-show-70s-onda-disco.
+  - Solo Salsa lleva foto; los otros 3 van sin foto, como pidió Code 0.
+- Las miniaturas `t/` de los 13 GC nuevos son la franja completa, con el logo KRB.
+- `krbstage-web/flyers/gc/meni.html` (32 GC, con los viernes de Kennedy como «Karaoke Night Show · <especial>»), `vero.html` (11 GC) e `index.html` (con los conteos al día).
 - `historias-1080/` → `en-trabajo/flyers-enero/entrega/historias-1080/`: 6 historias de Frida:
   - 01-02 Canta y Gana; 01-03 Tarde de juegos (reemplaza); 01-08 Marc Anthony; 01-15 Celia Cruz; 01-22 Thalía; 01-29 Selena (reemplaza).
 - `public/gc-vivo/foto/2027-01-15_frida_doble-de-celia-cruz.png`: recorte limpio de Nurys, sin el letrero de neón. Reemplaza al actual.
@@ -17,6 +21,7 @@ Lo aplica Code 1 en la rama `claude/cartelera-enero-2027`. Las carpetas de aquí
 
 GC de `krbstage-web/flyers/gc/g/*.gif` y `t/*.png`:
 - 2701-f02-marc-anthony, 2701-f08-julieta-venegas, 2701-f09-david-bisbal, 2701-f15-natalia-jimenez, 2701-f23-luis-fonsi, 2701-f30-alejandra-guzman.
+- Viernes de Kennedy viejos: 2701-k08-karaoke-night, 2701-k15-karaoke-night, 2701-k22-karaoke-night, 2701-k29-karaoke-night.
 - Jueves de Kennedy: 2701-k07-marc-anthony, 2701-k07-noche-de-juegos, 2701-k14-dua-lipa, 2701-k14-noche-de-juegos, 2701-k21-ricardo-arjona, 2701-k21-noche-de-juegos, 2701-k28-michael-jackson, 2701-k28-noche-de-juegos. Ya no salen en las listas.
 
 Historias de `en-trabajo/flyers-enero/entrega/historias-1080/`:
@@ -29,5 +34,6 @@ Historias de `en-trabajo/flyers-enero/entrega/historias-1080/`:
 ## Pendiente (fuera de este pedido)
 
 - Marc Anthony, Thalía y Selena llevan la foto del artista famoso, igual que sus flyers. Code 0 le va a preguntar a Cote qué foto va.
-- En Meni, los viernes de Kennedy siguen como «Karaoke Night · desde las 22:00». Los flyers aprobados ya son Karaoke Night Show con especial. Lo decide Code 0.
+- En Meni, los sábados de Kennedy (tributos) siguen con el GC viejo: sin «por» y con el nombre en crema. Lo decide Code 0.
+- Faltan las fotos de los cantantes del 8, 22 y 29 de Kennedy. Cuando lleguen, se cambian en el GC y en el flyer al mismo tiempo.
 - Al publicar, comprobar que cada «Descargar» baja el GIF nuevo.
