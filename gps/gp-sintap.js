@@ -74,17 +74,21 @@ const clasTope = (best) => Math.max(CLAS_TOPE_MIN, best ? 2 * best : 0);
 // parrilla en la recta de la meta, antes de la línea, con el cajón de la pole 1,25 largos detrás de ella (PARR_HUECO), como
 // en un circuito, y cada puesto 1,75 largos detrás del anterior (los del mismo lado, a 3,5 largos). Los mismos números en el
 // plano (gp-plano.json, parrilla) y en el tablero 2D: es la misma parrilla
-const { GP_LARGO, gpCarrilLat } = require('./gp-fisica.js');
+const { GP_LARGO, gpCarrilLat, GP_META_F } = require('./gp-fisica.js');
 const PARR_CARRILES = [1, 2]; // los carriles de las 2 filas (0 = el de adentro)
 const PARR_HUECO = 1.25; const PARR_ENTRE = 1.75; // en largos de auto
 const PARR_POLE = -Math.round(GP_LARGO * (0.5 + PARR_HUECO) * 100) / 100; const PARR_PASO = Math.round(GP_LARGO * PARR_ENTRE * 100) / 100;
 const parrilla = (order) => order.map((h, i) => ({ horse: h, pos: i + 1, adv: Math.round((PARR_POLE - PARR_PASO * i) * 100) / 100, lat: gpCarrilLat(PARR_CARRILES[i % 2]) }));
-// La vuelta lanzada: largan parados a la salida de la curva 4, un cuarto de vuelta antes de la meta, cada uno en su carril
+// /gps ronda 7 (Code 0, 22 dic: «En un circuito real toda la parrilla está en la recta»): la línea va GP_META_M (66 m) más
+// adelante del centro de la recta (gp-fisica.js) y los 5 cajones, de la pole (1,25 largos detrás) al P5, quedan en la recta,
+// sin curva y en el peralte plano de 3° (antes el P5 quedaba en la salida de la curva 4, con peralte)
+// La vuelta lanzada: largan parados en el lado angosto, antes de la curva 4, un cuarto de vuelta antes del centro de la recta
+// (el mismo lugar de antes de correr la línea: un cuarto de vuelta más lo que se corrió la meta), cada uno en su carril
 // cada uno en su carril (4 carriles; el 5.º comparte, son fantasmas) y uno detrás de otro, clasSep toques (en la vuelta de
 // 250 toques, 12,5: casi 4 largos de auto, unos 0,8 s a fondo) para que se vean los 5 y no larguen encimados (Code 0, 22 dic).
 // El tiempo corre desde que cada uno cruza la meta, así que la separación no cambia la vuelta lanzada.
 const clasSep = (lap) => Math.round(Math.min(GP_LARGO * 5, lap / 20) * 100) / 100;
-const clasSalida = (lap, horse, i) => ({ adv: -Math.round((lap / 4 + (i || 0) * clasSep(lap)) * 100) / 100, lat: gpCarrilLat(horse) });
+const clasSalida = (lap, horse, i) => ({ adv: -Math.round((lap / 4 + lap * GP_META_F + (i || 0) * clasSep(lap)) * 100) / 100, lat: gpCarrilLat(horse) });
 // El gesto del turbo: los dos pulgares a la vez (menos de 0,2 s de diferencia) y apretados 0,15 s
 const gestoOk = (dt, hold) => Number.isFinite(Number(dt)) && Number.isFinite(Number(hold)) && Math.abs(Number(dt)) <= 200 && Number(hold) >= 150;
 

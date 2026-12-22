@@ -18,10 +18,14 @@
   var EJE = [0, 0.69, -0.72];
   // (ronda 6, encuadre parejo: cada cámara movida para que el borde de arriba del aro caiga donde el del rojo; el horizonte es el
   // mismo en los cinco, mira 30°. El aro del celeste es más ancho y queda más cerca: se ve un poco más grande)
+  // (ronda 7, Code 0: verde, la cámara en [0, −0,025, 0,035], con el corte 2 cm bajo ella (−0,045; con −0,025 el cuello quedaba
+  // cruzando la vista a la altura de la cámara); celeste, opción D: la cámara 2 cm más alta y 9 cm más atrás, el mismo lente y
+  // la cabeza cortada sobre −0,07: su aro tipo yoke mide 1,77 veces el del rojo y por eso se ve más ancho. pecho: además, lo
+  // que queda bajo la cámara al centro (|x| < 0,03, y > −0,3, z < −0,03: la placa KRB del pecho), que asomaba abajo en la tele)
   var POR_COLOR = {
     rojo: { base: 0.405, p: [0, -0.02, 0], corte: -0.015, vol: { c: [0, -0.15, 0.148], r: 0.09 } },
-    celeste: { base: 0.4547, p: [0, -0.045, 0.01], corte: 0, vol: { c: [0, -0.14, 0.09], r: 0.11 } },
-    verde: { base: 0.4166, p: [0, -0.045, 0.05], corte: -0.025, vol: { c: [0, -0.15, 0.175], r: 0.09 } },
+    celeste: { base: 0.4547, p: [0, 0.02, -0.09], corte: -0.07, vol: { c: [0, -0.14, 0.09], r: 0.11 }, pecho: { x: 0.03, y: -0.3, z: -0.03 } },
+    verde: { base: 0.4166, p: [0, -0.025, 0.035], corte: -0.045, vol: { c: [0, -0.15, 0.175], r: 0.09 } },
     amarillo: { base: 0.4529, p: [0, -0.04, -0.02], corte: -0.02, vol: { c: [0, -0.147, 0.11], r: 0.09 } },
     morado: { base: 0.433, p: [0, -0.036, -0.044], corte: -0.04, vol: { c: [0, -0.155, 0.11], r: 0.09 } }
   };
@@ -33,15 +37,16 @@
     for (var cn in REF) { var h1 = {}; new T.Color(REF[cn]).getHSL(h1); var d = Math.abs(h1.h - h0.h); d = Math.min(d, 1 - d); if (d < dm) { dm = d; mej = cn; } }
     return mej;
   }
-  function sinCabeza(T, sc, yc, zc) {
+  function sinCabeza(T, sc, yc, zc, pe) {
     var out = sc.clone(true); out.updateMatrixWorld(true); var v3 = new T.Vector3();
     out.traverse(function (o) {
       if (!o.isMesh || !o.geometry.index) return; var geo = o.geometry; var P = geo.attributes.position; var I = geo.index; var keep = []; var M = o.matrixWorld;
-      var Y = new Float32Array(P.count), Z = new Float32Array(P.count);
-      for (var k = 0; k < P.count; k++) { v3.fromBufferAttribute(P, k).applyMatrix4(M); Y[k] = v3.y; Z[k] = v3.z; }
+      var X = new Float32Array(P.count), Y = new Float32Array(P.count), Z = new Float32Array(P.count);
+      for (var k = 0; k < P.count; k++) { v3.fromBufferAttribute(P, k).applyMatrix4(M); X[k] = v3.x; Y[k] = v3.y; Z[k] = v3.z; }
       for (var t = 0; t < I.count; t += 3) {
-        var a = I.getX(t), b = I.getX(t + 1), c = I.getX(t + 2);
-        if ((Y[a] + Y[b] + Y[c]) / 3 > yc && (Z[a] + Z[b] + Z[c]) / 3 > zc) continue;
+        var a = I.getX(t), b = I.getX(t + 1), c = I.getX(t + 2); var ym = (Y[a] + Y[b] + Y[c]) / 3; var zm = (Z[a] + Z[b] + Z[c]) / 3;
+        if (ym > yc && zm > zc) continue;
+        if (pe && zm > zc && zm < pe.z && ym > pe.y && Math.abs((X[a] + X[b] + X[c]) / 3) < pe.x) continue; // (el pecho y su placa, bajo la cámara)
         keep.push(a, b, c);
       }
       var g2 = geo.clone(); g2.setIndex(keep); o.geometry = g2;
@@ -88,7 +93,7 @@
   function llego(cn, cl, sc) {
     sc.userData.base = POR_COLOR[cn].base;
     if (cl === 'rival') { if (root.GP_POV) root.GP_POV.glb.riv[cn] = sc; else (esperan.riv = esperan.riv || {})[cn] = sc; return; }
-    var yo = sinCabeza(T0, sc, POR_COLOR[cn].corte, CAM.cortaZ); var vol = volante(T0, yo, cn); // (el original con la cabeza no queda en memoria)
+    var yo = sinCabeza(T0, sc, POR_COLOR[cn].corte, CAM.cortaZ, POR_COLOR[cn].pecho); var vol = volante(T0, yo, cn); // (el original con la cabeza no queda en memoria)
     var P = pov(); P.vol[cn] = vol; P.cams[cn] = { p: POR_COLOR[cn].p }; P.glb.yo[cn] = yo;
     if (esperan.riv) { for (var k in esperan.riv) P.glb.riv[k] = esperan.riv[k]; esperan.riv = null; }
   }

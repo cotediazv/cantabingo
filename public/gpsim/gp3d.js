@@ -104,6 +104,7 @@
     if (pl && pl.boxes && pl.boxes.length) m.equipos = pl.boxes.map(function (b) { return [b.equipo, b.color]; });
     if (pl && pl.camaras) m.camaras = pl.camaras;
     if (pl && pl.parrilla && pl.parrilla.puestos) m.parrilla = pl.parrilla.puestos;
+    m.metaM = pl && pl.meta && typeof pl.meta.aLoLargo === 'number' ? pl.meta.aLoLargo : 66; // /gps ronda 7: la línea, a 66 m del centro de la recta (la muestra 0 de la pista es la línea: carrera-ui.js, pointAt)
     if (ehO && ehO.base) { // el plano v5 final trae la gente y lo construido ya multiplicado por el factor: aquí van las medidas de base (gp3d.js las multiplica por escalaHumana)
       var bs = ehO.base; m.genteSentada = num(bs.sentada, m.genteSentada); m.butacaCada = num(bs.butaca, m.butacaCada); m.barreraAlto = num(bs.barreraAlto, m.barreraAlto); m.barreraGrueso = num(bs.barreraGrueso, m.barreraGrueso);
       m.muroPitsAlto = m.barreraAlto; m.letreroAncho = num(bs.letreroAncho, m.letreroAncho); m.letreroAlto = num(bs.letreroAlto, m.letreroAlto); m.letreroCada = num(bs.letreroCada, m.letreroCada); m.letreroAltura = num(bs.letreroCentro, m.letreroAltura);
@@ -121,6 +122,9 @@
   function create(o) {
     var T = window.THREE; if (!T) throw new Error('sin three.js');
     var EM = escena(o); var EQ = EM.equipos || EQUIPOS; var TRACK_M = o.trackM || EM.vuelta;
+    // /gps ronda 7 (Code 0, 22 dic: «toda la parrilla está en la recta»): la muestra 0 de la pista es la línea de meta, MO m más
+    // adelante del centro de la recta (el origen del plano); lo del plano (pits, barrera, tribunas, peralte) va desde el centro
+    var MO = EM.metaM || 0; var MF = MO / TRACK_M;
     // La toma de estadio de la tele (ronda 2, 22 dic: «TELE = el óvalo aprobado»): o.estadio con o.w x o.h; una cámara alta y
     // en ángulo, como la imagen aprobada, con los 5 autos donde los pone la tele (estadio(), más abajo)
     var EST = !!o.estadio; var CW = EST ? o.w || 1280 : GW; var CH = EST ? o.h || 720 : GH + MH;
@@ -156,7 +160,7 @@
     var KAP = []; var KAPM = 1e-6;
     (function () { var ds = TRACK_M / N; var k0 = []; for (var q = 0; q < N; q++) { var h0 = raw[q].h; var h1 = raw[(q + 1) % N].h; var dh = h1 - h0; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI; k0.push(-dh / ds); }
       for (q = 0; q < N; q++) { var s1 = 0; for (var r = -8; r <= 8; r++) s1 += k0[(q + r + N) % N]; KAP.push(s1 / 17); KAPM = Math.max(KAPM, Math.abs(s1 / 17)); } })();
-    for (i = 0; i < N; i++) { var p = raw[i]; PX.push((p.x - cx) * sc); PZ.push((p.y - cy) * sc); HX.push(Math.cos(p.h)); HZ.push(Math.sin(p.h)); TB.push(EM.peralteF ? Math.tan(EM.peralteF(i / N) * D2R) : Math.tan(BANK_R + (BANK_C - BANK_R) * K[i])); } // el peralte del plano (15° en curvas y lados angostos, 3° en las rectas largas)
+    for (i = 0; i < N; i++) { var p = raw[i]; PX.push((p.x - cx) * sc); PZ.push((p.y - cy) * sc); HX.push(Math.cos(p.h)); HZ.push(Math.sin(p.h)); TB.push(EM.peralteF ? Math.tan(EM.peralteF(i / N + MF) * D2R) : Math.tan(BANK_R + (BANK_C - BANK_R) * K[i])); } // el peralte del plano (15° en curvas y lados angostos, 3° en las rectas largas)
     // un punto de la pista: i = muestra (puede ser fraccionaria), off = metros a la derecha del centro (afuera +)
     var tmp = { x: 0, y: 0, z: 0 };
     function hAt(ii, off) { // la altura del piso: el pasto a 0, el apron sube 3° y la pista sube con su peralte
@@ -306,9 +310,9 @@
     var apT = grassT.clone(); apT.needsUpdate = true; apT.repeat.set(1, 1); keep.push(apT);
     add(uScale(ribbon(0, N, 2, function () { return [-HW - APW, 0.01]; }, function () { return [-HW, 0.0]; }, 6), 1.2), lam('#ffffff', { map: apT }));
     // ---- el borde de adentro: pianos, apron, barrera y el camino de los pits (medidas reglamentarias, 22 dic) ----
-    var DS = TRACK_M / N; // metros por muestra; la muestra 0 es la meta y crece en el sentido de carrera
-    function sOf(ii) { var sv = ii * DS; return sv > TRACK_M / 2 ? sv - TRACK_M : sv; } // metros desde la meta (-L/2 a +L/2)
-    function iOf(sv) { return Math.round(sv / DS); }
+    var DS = TRACK_M / N; // metros por muestra; la muestra 0 es la línea de meta y crece en el sentido de carrera
+    function sOf(ii) { var sv = (((ii * DS + MO) % TRACK_M) + TRACK_M) % TRACK_M; return sv > TRACK_M / 2 ? sv - TRACK_M : sv; } // metros desde el centro de la recta (-L/2 a +L/2; el «aLoLargo» del plano)
+    function iOf(sv) { return Math.round((sv - MO) / DS); }
     function smo(a, b, t) { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); }
     var PW = EM.viaRapida; var bA = EM.barreraDesde != null ? EM.barreraDesde : -HW - EM.barreraOff; var bB = EM.barreraHasta != null ? EM.barreraHasta : bA - EM.barreraGrueso * EH; var bH = EM.barreraAlto * EH; // la barrera (y el muro de pits) en el borde de adentro del apron: desde la cara del apron (a 7 m del borde) hacia el pasto, como el plano v5 final (la calle de pits ya viene corrida 0,9 m)
     var cPit = -EM.pitsVia; var cTrk = -HW + EM.carril / 2; var cAp = -HW - EM.pianoAncho - 0.3 - PW / 2; // el centro de la vía rápida, el del carril 1 y el del apron
@@ -541,7 +545,7 @@
     var focoL = []; var hazL = []; var standG = []; // todas las tribunas en una sola geometría (pocas llamadas a la tarjeta de video)
     var sec = 0;
     for (var f0 = 0.004; f0 < 0.99; f0 += 0.062) {
-      var a1 = Math.round(f0 * N); var a2 = Math.min(N - 1, Math.round((f0 + 0.055) * N)); var fm = (a1 + a2) / 2 / N;
+      var a1 = ((Math.round((f0 - MF) * N) % N) + N) % N; var a2 = a1 + Math.round(0.055 * N); var fm = f0 + 0.0275; // (f0: desde el centro de la recta)
       var rows = fm < 0.13 || fm > 0.87 ? 18 : fm > 0.37 && fm < 0.63 ? 14 : 11;
       var base = function () { return 1.6 * EH; };
       var prof = [[ST0, -2]]; for (var r = 0; r < rows; r++) { prof.push([ST0 + r * DEP, (r + 1) * RISE]); prof.push([ST0 + (r + 1) * DEP, (r + 1) * RISE]); }
@@ -841,7 +845,7 @@
       { id: 'atras', atras: 39.68, alto: 12.16, inclinacion: -11.05, fov: 50 }, { id: 'abordo', atras: 1.43, alto: 6.741, inclinacion: -1, fov: 52 }];
     function camPl(id) { var L = EM.camaras || CAM_DEF; for (var q = 0; q < L.length; q++) if (L[q].id === id) return L[q]; for (q = 0; q < CAM_DEF.length; q++) if (CAM_DEF[q].id === id) return CAM_DEF[q]; return null; }
     function sCerca(x, z) { var b = 0; var bd = 1e18; for (var q = 0; q < N; q++) { var d = (PX[q] - x) * (PX[q] - x) + (PZ[q] - z) * (PZ[q] - z); if (d < bd) { bd = d; b = q; } } return b; }
-    function filasEn(k) { var fq = k / N; return fq < 0.13 || fq > 0.87 ? 18 : fq > 0.37 && fq < 0.63 ? 14 : 11; } // las filas de la tribuna (las mismas de más abajo)
+    function filasEn(k) { var fq = (k / N + MF) % 1; return fq < 0.13 || fq > 0.87 ? 18 : fq > 0.37 && fq < 0.63 ? 14 : 11; } // las filas de la tribuna (las mismas de más abajo)
     function fija(id) { // una cámara fija del plano en este estadio: con la escala humana, la que va detrás de una tribuna se corre detrás de la tribuna crecida
       var c = camPl(id); var k = sCerca(c.x, c.y); var nx = -HZ[k]; var nz = HX[k]; var off0 = c.off != null ? c.off : (c.x - PX[k]) * nx + (c.y - PZ[k]) * nz; var alto = c.alto;
       if (c.apoyo != null) alto = c.alto + at(k, HW, 0).y; // plano v5 final: ya para la escala humana; alto sobre su apoyo (el borde exterior de la pista al frente)
@@ -859,10 +863,10 @@
     var CAMS = { dron: fija('dron'), frente: fija('frente'), costado: fija('costado'), meta: fija('meta') };
     CAMS.dron.pos.set(0, camPl('dron').alto, 0); CAMS.dron.mira = new T.Vector3(0, 0, 0); CAMS.dron.near = 20; // fijo sobre el centro del pasto, mirando abajo
     var ATR = camPl('atras'); var ABO = camPl('abordo');
-    function enRango(id, sv) { // ¿la cámara tiene al líder? (sv: metros desde la meta)
+    function enRango(id, sv) { // ¿la cámara tiene al líder? (sv: metros desde el centro de la recta; la línea, en MO)
       if (id === 'frente') return sv > -60 && sv < 115; // los que vienen por la recta de la meta, de frente
       if (id === 'costado') return Math.abs(sv) > TRACK_M / 2 - 110; // por la recta opuesta
-      if (id === 'meta') return sv > -100 && sv < 30; // llegando a la meta
+      if (id === 'meta') return sv - MO > -100 && sv - MO < 30; // llegando a la meta (sv: desde el centro de la recta)
       return true;
     }
     var camS = { n: '', hasta: 0, k: 0, tgt: new T.Vector3(), last: 0 }; var camFija = null;
@@ -977,7 +981,7 @@
         if (dt > 0) dyn.fps = dyn.fps ? dyn.fps * 0.9 + 0.1 / dt : 1 / dt; var fps = dyn.fps || 30;
         var u = Math.min(1, (S.v || 0) * (S.k || 1) / 16); var kmh = (S.v || 0) * (S.k || 1) * 15; var kz = kP();
         // el peralte del plano (GP_PLANO.peralte(f), en grados) y, sin plano, el de la pista
-        var fr0 = ((fMe % 1) + 1) % 1; var betaP = PLANO && PLANO.peralte ? PLANO.peralte(fr0) * D2R : bank;
+        var fr0 = ((fMe % 1) + 1) % 1; var betaP = PLANO && PLANO.peralte ? PLANO.peralte(fr0 + MF) * D2R : bank;
         // la carga lateral: n = (v² κ cos β − g sin β) / g, con la velocidad del mundo = la mostrada × 2,74; L = n / n máx
         var vw = kmh * 2.74 / 3.6; var nL = (vw * vw * KAP[ki] * Math.cos(betaP) - 9.81 * Math.sin(betaP)) / 9.81;
         var vwM = 240 * 2.74 / 3.6; var nMax = Math.max(0.5, (vwM * vwM * KAPM * Math.cos(BANK_C) - 9.81 * Math.sin(BANK_C)) / 9.81);
@@ -1064,7 +1068,7 @@
           // a bordo como el FF1600 (rama gp-glb): la cámara OJO_ABORDO sobre la pista y ATRAS_ABORDO detrás de los ojos del
           // conejo, lente de LENTE_V, mirada MIRA° abajo, la cabeza deja el (1 − COMPENSA) del peralte y mira hacia el vértice
           var kz = kP(); var fr0 = ((leadQ.f % 1) + 1) % 1; var ki = Math.floor(fr0 * N) % N; var bank = Math.atan(TB[ki]);
-          var betaP = PLANO && PLANO.peralte ? PLANO.peralte(fr0) * D2R : bank;
+          var betaP = PLANO && PLANO.peralte ? PLANO.peralte(fr0 + MF) * D2R : bank;
           var kA = KAP[(ki + 40) % N]; var lk = Math.max(-7, Math.min(7, 6 * kA / KAPM)) * D2R;
           if (POV && POV.glb) povGiro(lh ? lh.color : '#cccccc', Math.max(-VOL_MAX, Math.min(VOL_MAX, -(leadQ.yaw || 0) * 4))); /* (con el mismo tope que el celular: más allá, el guante se sale del aro) */ // (/gps v5: el volante del GLB)
           cam.layers.disable(3); cam.layers.enable(4); cam.fov = LENTE_V; cam.aspect = CW / CH; cam.near = 0.2 * kz;

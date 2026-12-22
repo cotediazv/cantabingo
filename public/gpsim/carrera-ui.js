@@ -105,12 +105,16 @@
   };
   // Un punto del carril a la fracción f (0 a 1) de la vuelta: parte en la meta (abajo al medio) y corre hacia la derecha,
   // sube, va por arriba hacia la izquierda, baja y vuelve a la meta. Devuelve la posición y hacia dónde mira.
+  // /gps ronda 7 (Code 0, 22 dic: «En un circuito real toda la parrilla está en la recta»): la fracción 0 es la línea de meta,
+  // GP_META_M m más adelante del centro de la recta de abajo (de su media recta de GP_RECTA_MEDIA_M m), igual que en
+  // gps/gp-fisica.js y en el plano (meta.aLoLargo): así los 5 cajones de la parrilla quedan en la recta
+  const GP_META_M = 66; const GP_RECTA_MEDIA_M = 120.914;
   const pointAt = (q, f) => {
     const { x0, y0, x1, y1, r } = q; const cx = (x0 + x1) / 2;
     const hs = x1 - x0 - 2 * r; const vs = y1 - y0 - 2 * r; const arc = (Math.PI / 2) * r;
     const seg = [hs / 2, arc, vs, arc, hs, arc, vs, arc, hs / 2];
     const total = seg.reduce((a, b) => a + b, 0);
-    let d = (((f % 1) + 1) % 1) * total; let i = 0;
+    let d = ((((f % 1) + 1) % 1) * total + (GP_META_M / GP_RECTA_MEDIA_M) * (hs / 2)) % total; let i = 0;
     while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; }
     const t = seg[i] ? d / seg[i] : 0;
     const corner = (ccx, ccy, a0) => { const a = a0 - t * (Math.PI / 2); return { x: ccx + r * Math.cos(a), y: ccy + r * Math.sin(a), h: a - Math.PI / 2 }; };
@@ -549,7 +553,7 @@
     ctx.lineWidth = Math.max(2, g.lw * 0.1);
     ctx.beginPath(); roundRect(ctx, mx + T, my + T, W - mx - T, H - my - T, ri); ctx.strokeStyle = rgba(vc, 0.95); ctx.stroke();
     // La meta: franja a cuadros que cruza la pista abajo al medio
-    const cx = W / 2; const sq = Math.max(3, g.lw / 3); const y0 = H - my - T;
+    const cx = pointAt(laneRect(g, 2), 0).x; const sq = Math.max(3, g.lw / 3); const y0 = H - my - T; // (/gps ronda 7: en la línea, GP_META_M)
     const mcols = g.gp ? 3 : 2; // Grand Prix: la meta a cuadros más ancha, de 3 columnas (21 dic)
     for (let r = 0; r < Math.ceil(T / sq); r++) for (let c = 0; c < mcols; c++) { ctx.fillStyle = (r + c) % 2 ? '#111' : '#fff'; ctx.fillRect(cx - (sq * mcols) / 2 + c * sq, y0 + r * sq, sq, Math.min(sq, H - my - (y0 + r * sq))); }
     ctx.fillStyle = '#f4bf5a'; ctx.fillRect(cx - sq * 1.4, y0 - g.lw * 0.9, sq * 0.5, g.lw * 0.9);
