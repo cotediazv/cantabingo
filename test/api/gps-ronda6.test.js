@@ -113,6 +113,7 @@ const carreraPiloto = (pol, solo) => {
   let semilla = 11; const rr = Math.random; Math.random = () => { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647; };
   try {
     return carreraSim(({ s, H, drive, pub, paso, ahora }) => {
+      if (solo) for (const r of s.riders) if (r.token !== solo) r.out = true; // (ronda 7: solo en la pista de verdad; los autos quietos ahora chocan)
       const db = { carrera: s }; const bots = [{ token: 'b', skill: 0.45 }, { token: 'c', skill: 0.92 }].filter((b) => !solo || b.token === solo);
       const post = (p, body) => Promise.resolve(p === '/api/carrera/drive' ? drive(body.token, body.th, body.lat, body) : null);
       const bot = SIM.gpBotCon(db, post);
@@ -159,7 +160,7 @@ test('/gps ronda 6 (videojuegos 1): quien no dobla pierde con el bot más lento;
   const r = carreraPiloto(quieto);
   assert.ok(!(r.a < r.b) && !(r.a < r.c), `en carrera, sin doblar, último: ${JSON.stringify(r)}`);
   // la velocidad de curva de los bots: la calibrada (no el 62 % de antes)
-  assert.equal(SIM.GP_BOT_CURVA, 0.76);
+  assert.equal(SIM.GP_BOT_CURVA, 0.74); // (0,76 hasta la ronda 7: con la pista ×1,4, 0,74)
   assert.match(lee('gps/simulador.js'), /const vc = vmax \* GP_BOT_CURVA \* G\.q;/);
 });
 

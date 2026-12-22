@@ -43,6 +43,10 @@
   // (× u², u = velocidad / tope), de media cero (el horizonte medio no cambia), apagada en el modo liviano o bajo 24 cps.
   // El turbo: el lente se abre hasta +6° y vuelve suave (τ = 0,35 s) al lente aprobado.
   var VEL_DET = { asfalto: 0.5, piano: 1 }; // (ronda 5, S6: el detalle a bordo)
+  // /gps (Cote, 22 dic: «Los autos no se chocan, uno pasa por encima»; autos chocadores): al chocar con otro auto, la cámara
+  // a bordo (la del celular y la de la tele) se sacude un momento: 0,45 s, hasta 0,22 m de lado y 1,6° de giro, y se apaga sola
+  var CHOQUE_SACUDE = { ms: 450, m: 0.22, grados: 1.6 };
+  function sacude(t0, now) { var e = t0 ? now - t0 : 1e9; if (!(e >= 0 && e < CHOQUE_SACUDE.ms)) return { x: 0, y: 0, r: 0, p: 0 }; var a = Math.exp(-e / 150); var w = e * 0.045; return { x: CHOQUE_SACUDE.m * a * Math.sin(w * 1.7), y: 0.6 * CHOQUE_SACUDE.m * a * Math.sin(w * 2.3 + 1), r: CHOQUE_SACUDE.grados * (Math.PI / 180) * a * Math.sin(w * 1.3 + 0.5), p: 0.5 * CHOQUE_SACUDE.grados * (Math.PI / 180) * a * Math.sin(w * 2.9) }; }
   var VEL = { vibAlto: 0.012, vibCab: 0.3, piano: 0.55, fovTurbo: 6, fovTau: 0.35, minCps: 24 }; // (ronda 5, S4: cabeceo de 0,3° a fondo; el piano, un golpe de 0,55°)
   function velVib(u, liv) { u = Math.max(0, Math.min(1, u || 0)); return liv ? 0 : u * u; } // (ronda 5, F2: el margen 24/28 lo decide el celular: S.velFx.liv)
   function velFov(f, turbo, dt) { var obj = turbo ? VEL.fovTurbo : 0; var n = f + (obj - f) * (1 - Math.exp(-Math.max(0, dt || 0) / VEL.fovTau)); return !turbo && n < 0.01 ? 0 : n; }
@@ -330,8 +334,14 @@
     function pitW(sv) { var w = EM.nodos ? nodo(sv, 2) : null; return w == null ? PW : w; } // el ancho de la calle de pits (anchoCallePits del plano)
     // los pianos rojos y blancos en toda la vuelta: 1,0 m, a ras del asfalto, con el color que se aclara hacia la pista (plano v5)
     var kerbM = lam('#ffffff', { map: kerbT, polygonOffset: true, polygonOffsetFactor: -2 });
-    add(ribbon(0, N, 1, function () { return [-HW - EM.pianoAncho, EM.pianoAlto]; }, function () { return [-HW + 0.05, 0.012]; }, EST ? 6 : 2 * VEL_DET.piano), kerbM); // 3 m por color (a bordo, VEL_DET.piano m)
-    if (EM.pianoAlto > 0.02) add(ribbon(0, N, 2, function () { return [-HW - EM.pianoAncho, 0]; }, function () { return [-HW - EM.pianoAncho, EM.pianoAlto]; }, 6), lam('#cfc9c0', { side: T.DoubleSide }));
+    // /gps (Cote, 22 dic: «la pista que se ve desde el auto no tiene mucha relación con la pista que se ve desde arriba»): los
+    // pianos donde están en el tablero 2D: solo en las cuatro curvas, por dentro y por fuera (antes, por dentro en toda la vuelta)
+    var CURV = []; (function () { var a = -1; for (var q = 0; q <= N; q++) { var en = q < N && kr[q] > 0.5; if (en && a < 0) a = q; if (!en && a >= 0) { CURV.push([a, q - 1]); a = -1; } } })();
+    CURV.forEach(function (cr) {
+      add(ribbon(cr[0], cr[1], 1, function () { return [-HW - EM.pianoAncho, EM.pianoAlto]; }, function () { return [-HW + 0.05, 0.012]; }, EST ? 6 : 2 * VEL_DET.piano), kerbM); // 3 m por color (a bordo, VEL_DET.piano m)
+      add(ribbon(cr[0], cr[1], 1, function () { return [HW + 0.05, 0.012]; }, function () { return [HW - EM.pianoAncho, 0.012]; }, EST ? 6 : 2 * VEL_DET.piano), kerbM); // el de afuera, a ras del asfalto, junto a la línea blanca
+      if (EM.pianoAlto > 0.02) add(ribbon(cr[0], cr[1], 2, function () { return [-HW - EM.pianoAncho, 0]; }, function () { return [-HW - EM.pianoAncho, EM.pianoAlto]; }, 6), lam('#cfc9c0', { side: T.DoubleSide }));
+    });
     // la barrera baja de hormigón en todo el borde de adentro del apron (Cote: «no puede estar abierto el pasto»); en la recta de
     // la meta es el muro de pits, y se abre solo en las aberturas de la entrada y la salida de los pits (tramos del plano)
     var ibT = rep(cnv(64, 64, function (x) { x.fillStyle = '#f2f2f4'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#d9161e'; x.fillRect(0, 0, 32, 64); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(62, 0, 2, 64); x.fillRect(30, 0, 2, 64); }));
@@ -1008,6 +1018,7 @@
           // afuera con la carga y con el roce, y nunca pasa de 12° en total
           var roll = (1 - COMPENSA) * betaP - dyn.lean + piano - ro * 1.2 * D2R * lado; roll = Math.max(-12 * D2R, Math.min(12 * D2R, roll));
           cam.rotation.set(-MIRA * D2R + dyn.pitch + vibP + (S.velFx ? 0.5 * piano : 0) + kick * 0.6 * D2R, dyn.look - ro * 0.5 * D2R * lado, roll - bank);
+          var sa = sacude(S.choque, now); cam.position.x += sa.x * kz; cam.position.y += sa.y * kz; cam.rotation.z += sa.r; cam.rotation.x += sa.p; // /gps: el choque con otro auto sacude la cabeza
           if (POV && POV.glb && povCam()) { cam.rotation.x += (MIRA - (POV.mira || 0)) * D2R; if (S.velFx) cam.fov += dyn.fovT; } // /gps v5: la cámara dentro del GLB, con la mirada de la v5; la cabeza (hacia la curva, la frenada, los pianos, el peralte) y el turbo, sumados como antes
         }
         cam.updateProjectionMatrix();
@@ -1070,6 +1081,7 @@
           cam.layers.disable(3); cam.layers.enable(4); cam.fov = LENTE_V; cam.aspect = CW / CH; cam.near = 0.2 * kz;
           cam.position.set(0, OJO_ABORDO * kz, zOjo + ATRAS_ABORDO * kz);
           var roll = Math.max(-12 * D2R, Math.min(12 * D2R, (1 - COMPENSA) * betaP)); cam.rotation.set(-MIRA * D2R, lk, roll - bank); cam.updateProjectionMatrix();
+          var sa2 = sacude(leadQ.cho, now); cam.position.x += sa2.x * kz; cam.position.y += sa2.y * kz; cam.rotation.z += sa2.r; cam.rotation.x += sa2.p; // /gps: si choca, la toma a bordo de la tele también se sacude
           if (POV && POV.glb && povCam()) { cam.aspect = CW / CH; cam.rotation.x += (MIRA - (POV.mira || 0)) * D2R; cam.updateProjectionMatrix(); } // /gps v5 (Cote, 22 dic): la toma a bordo, la misma cámara del celular dentro del GLB del auto que muestra la tele
           var posL = 1; list.forEach(function (q) { if (q.f > leadQ.f) posL++; }); if (leadQ.rank) posL = leadQ.rank; // (el lugar de la torre, si viene)
           // ronda 5 (Code 0, 22 dic: «en la transmisión la pantallita del volante sale negra»): la llamada había quedado dentro del
@@ -1110,5 +1122,5 @@
       info: function () { return { people: crowd.count, calls: R.info.render.calls, tris: R.info.render.triangles, cam: EST ? ecam.position.toArray().map(Math.round) : null, bx: Math.round(BX), bz: Math.round(BZ), fps: Math.round(perf.fps * 10) / 10, liviano: perf.lite, escalaHumana: EH, auto: ES ? Math.round(EM.autoLargo * 100) / 100 : 0 }; },
     };
   }
-  window.GP3D = { create: create };
+  window.GP3D = { create: create, sacude: sacude };
 })();

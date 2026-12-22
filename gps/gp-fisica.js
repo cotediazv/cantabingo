@@ -113,6 +113,37 @@ const gpContacto = (gap, dlat) => {
   return 'lado'; // corridos de lado y a la par: se tocan de lado
 };
 
+// Autos chocadores (Cote, 22 dic: «Los autos no se chocan, uno pasa por encima. Hay que arreglar esa física»): el choque entre
+// dos autos A y B, cada uno un rectángulo de GP_LARGO (toques, a lo largo) por GP_ANCHO (lat, de lado). d: lo que avanzó
+// (toques, B ya en la misma vuelta que A), lat: de lado, v: velocidad. Si no se montan, null. Si se montan, se separan por
+// donde menos se montan:
+//  - por detrás: el de atrás queda a un largo del de adelante; si venía más rápido se cambian velocidad con rebote
+//    (GP_REBOTE): el de atrás pierde y el de adelante recibe el empujón (como dos autos chocadores);
+//  - de lado: cada uno se corre la mitad hacia su lado hasta dejar de tocarse (si uno está contra el muro de afuera, se
+//    corre el otro) y los dos pierden GP_CHOQUE.lado.
+// Devuelve { da, db: toques que se corre cada uno (−: hacia atrás), la, lb: lat que se corre cada uno, va, vb: velocidades
+// nuevas, tipo: 'atras' | 'lado', pega: 'a' | 'b' (el que pegó), golpe: si fue con fuerza (para contarlo y avisarlo) }.
+const GP_REBOTE = 0.35;
+const gpChoque = (dA, latA, vA, dB, latB, vB) => {
+  const gap = dB - dA; const dl = latB - latA; const px = GP_LARGO - Math.abs(gap); const py = GP_ANCHO - Math.abs(dl);
+  if (!(px > 1e-6) || !(py > 1e-6)) return null;
+  const o = { da: 0, db: 0, la: 0, lb: 0, va: vA, vb: vB, tipo: '', pega: '', golpe: false };
+  if (px / GP_LARGO <= py / GP_ANCHO) { // se montan menos a lo largo: el choque es por detrás
+    const aAtras = gap > 0 || (gap === 0 && vA >= vB); const sep = px + GP_LARGO * 0.002;
+    if (aAtras) o.da = -sep; else o.db = -sep;
+    const vr = aAtras ? vA : vB; const vf = aAtras ? vB : vA;
+    if (vr > vf) { const k = ((vr - vf) * (1 + GP_REBOTE)) / 2; if (aAtras) { o.va = vr - k; o.vb = vf + k; } else { o.vb = vr - k; o.va = vf + k; } o.golpe = vr - vf > 0.3; }
+    o.tipo = 'atras'; o.pega = aAtras ? 'a' : 'b';
+  } else { // de lado: se separan de carril
+    const dir = dl > 0 || (dl === 0 && dA <= dB) ? -1 : 1; const m = (py + 0.004) / 2; // A hacia dir, B hacia el otro lado
+    const cl = (lat, mv) => Math.max(-1.3, Math.min(GP_LAT_MURO, lat + mv)) - lat; // sin pasar el muro de afuera
+    let ra = cl(latA, dir * m); let rb = cl(latB, -dir * (m + (m - Math.abs(ra)))); ra = cl(latA, dir * (m + (m - Math.abs(rb))));
+    o.la = ra; o.lb = rb; o.va = vA * (1 - GP_CHOQUE.lado); o.vb = vB * (1 - GP_CHOQUE.lado);
+    o.tipo = 'lado'; o.pega = dA <= dB ? 'a' : 'b'; o.golpe = true;
+  }
+  return o;
+};
+
 // /gps ronda 5 (simracing, S1): después de la bandera (solo lo que se dibuja; el orden y los tiempos salen de la hora del cruce).
 // Cada auto sigue 0,8 s a la velocidad con que cruzó mientras se abre a su carril, y después baja en rampa (1,5 s) al 45 % de la
 // máxima y de a poco al 30 %; sigue rodando hasta el podio. Cada uno, en el orden de llegada, toma el carril libre más cercano
@@ -140,4 +171,4 @@ const gpRollPlan = (cars, vmax) => { // cars: [{ h, t: hora del cruce (ms), lat:
 };
 const gpRollLat = (lat0, T, ms) => { const k = Math.max(0, Math.min(1, (ms || 0) / GP_ROLL.hold)); return lat0 + (T - lat0) * k * k * (3 - 2 * k); };
 
-module.exports = { GP_MURO_CURVA, gpPegado, GP_ROLL, gpRollD, gpRollV, gpRollPlan, gpRollLat, GP_M, GP_AUTO, GP_M_BASE, gpMDe, gpAutoDe, gpCarrilLat, GP_LAT_MURO, GP_M_TOQUE, GP_M_LAT, gpStep, gpCurva, gpRebufo, gpTrazada, gpMuro, gpContacto, GP_BASE, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_MURO_LAT, GP_CHOQUE };
+module.exports = { gpChoque, GP_REBOTE, GP_MURO_CURVA, gpPegado, GP_ROLL, gpRollD, gpRollV, gpRollPlan, gpRollLat, GP_M, GP_AUTO, GP_M_BASE, gpMDe, gpAutoDe, gpCarrilLat, GP_LAT_MURO, GP_M_TOQUE, GP_M_LAT, gpStep, gpCurva, gpRebufo, gpTrazada, gpMuro, gpContacto, GP_BASE, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_MURO_LAT, GP_CHOQUE };
