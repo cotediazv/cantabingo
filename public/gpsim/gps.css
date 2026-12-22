@@ -173,3 +173,6 @@ body.gps-podon #cr .gpr.gps-pod .gpr-st.p1 i { height: 8.6vh; } body.gps-podon #
 .gps-fin button.gps-otra-si { box-sizing: border-box; width: min(100%, 520px); min-height: 56px; padding: 8px 18px; background: #16a34a; border: 0; color: #fff; font-weight: 800; font-size: 1.5rem; line-height: 1.1; border-radius: 14px; box-shadow: 0 6px 18px rgba(0, 0, 0, .5); }
 .gps-fin button.gps-otra-si:active { background: #15803d; }
 .gps-fin button.gps-desde { background: transparent; border: 0; box-shadow: none; color: #e6e2f5; font-size: .95rem; font-weight: 600; text-decoration: underline; padding: 6px 12px; min-height: 0; }
+/* aviso cuando el tablero se abre en un celular (22 dic) */
+.gps-aviso { max-width: 520px; margin: 18vh auto 0; text-align: center; }
+.gps-aviso .btn { font-size: 1.3em; margin-top: 12px; }
