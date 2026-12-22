@@ -203,6 +203,41 @@ test('el óvalo del plano es el mismo que rodea a los participantes en la tele (
 });
 
 
+test('las cámaras, para el auto de 11 m: sobre los autos, fuera del muro y las tribunas, y ven los autos enteros', () => {
+  const a = J.auto; const HW = J.pista.medioAncho; const C = J.pista.centrosCarriles; const T = J.tribunas; const cam = (id) => P.camara(id);
+  const Y0A = J.alturas.bordeInterior; const zP = (o, g) => Y0A + (o + HW) * Math.tan((g * Math.PI) / 180);
+  const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]]; const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  const cr = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]]; const n = (p) => { const l = Math.sqrt(dot(p, p)); return p.map((v) => v / l); };
+  // ¿se ven todos los puntos desde «c» mirando a «m», con lente vertical v y horizontal h (grados)?
+  const ve = (c, m, pts, v, h) => { const f = n(sub(m, c)); const r = n(cr(f, [0, 0, 1])); const u = cr(r, f);
+    return pts.every((q) => { const d = sub(q, c); const z = dot(d, f); return z > 0 && Math.abs(Math.atan2(dot(d, r), z)) <= (h * Math.PI) / 360 && Math.abs(Math.atan2(dot(d, u), z)) <= (v * Math.PI) / 360; }); };
+  const caja = (sy, x, o) => { const pts = []; [-1, 1].forEach((i) => [-1, 1].forEach((j) => [0, a.alto].forEach((h) => pts.push([x + (i * a.largo) / 2, sy * (J.ovalo.lineaCentral.semiY + o + (j * a.ancho) / 2), zP(o, 3) + h])))); return pts; };
+  const encuadre = (sy, x) => caja(sy, x, C[0]).concat(caja(sy, x, C[3]), [-1, 1].map((i) => [x + (i * a.largo) / 2, sy * (J.ovalo.lineaCentral.semiY - HW), zP(-HW, 3)]), [-1, 1].map((i) => [x + (i * a.largo) / 2, sy * (J.ovalo.lineaCentral.semiY + HW), zP(HW, 3)]));
+  const pos = (c) => [c.x, c.y, c.altoAbsoluto]; const mira = (c) => [c.mira.x, c.mira.y, zP(0, 3) + c.mira.alto];
+  // 1) cada cámara fija va 2 m o más sobre el techo de los autos (el borde exterior de la pista donde está + el alto del auto)
+  const techo = { frente: J.alturas.bordeExterior.curvasYLados, costado: J.alturas.bordeExterior.rectaPlana, meta: J.alturas.bordeExterior.rectaPlana, dron: J.alturas.bordeExterior.curvasYLados };
+  for (const id of ['dron', 'frente', 'costado', 'meta']) assert.ok(cam(id).altoAbsoluto >= techo[id] + a.alto + 2 - 1e-9, `${id} bajo los autos: ${cam(id).altoAbsoluto}`);
+  assert.ok(a.alto > 11 && a.alto < 11.1);
+  // la de por detrás, más alta que el auto; la de a bordo es la vista del conejo (justificado: va en sus ojos, dentro de su auto)
+  assert.ok(cam('atras').alto > a.alto); assert.equal(cam('abordo').alto, J.conejo.ojos); assert.match(cam('abordo').nota, /vista del conejo/);
+  // 2) fuera del muro y de las tribunas: frente entre el muro y la tribuna; costado y meta detrás de su tribuna y sobre el público
+  const fr = cam('frente'); assert.ok(fr.off > J.muroExterior.desde + J.muroExterior.grueso && fr.off < T.desde, 'frente entre el muro y la tribuna');
+  const tr = J.camarasRegla.tribunas;
+  for (const [id, t] of [['costado', tr.rectaOpuesta], ['meta', tr.rectaMeta]]) { const c = cam(id); assert.ok(c.off > t.hasta, `${id} detrás de la tribuna`); assert.ok(c.altoAbsoluto > t.arriba, `${id} sobre el público`); }
+  cerca(tr.rectaOpuesta.hasta - tr.rectaOpuesta.desde, T.filas.rectaOpuesta * T.profundidadFila, 1e-6); cerca(tr.rectaMeta.hasta - tr.rectaMeta.desde, T.filas.rectaMeta * T.profundidadFila, 1e-6);
+  // 3) cada una ve los autos enteros (carril 1 y carril 4, con orejas) y la pista a lo ancho
+  assert.ok(ve(pos(cam('costado')), mira(cam('costado')), encuadre(-1, 0), cam('costado').fov, cam('costado').fovH), 'costado');
+  assert.ok(ve(pos(cam('meta')), mira(cam('meta')), encuadre(1, 0), cam('meta').fov, cam('meta').fovH), 'meta');
+  for (let x = fr.veDesde; x <= fr.veHasta; x += 5) { const pts = encuadre(1, x); const m = [0, 1, 2].map((k) => pts.reduce((s0, q) => s0 + q[k], 0) / pts.length); assert.ok(ve(pos(fr), m, pts, fr.fov, fr.fovH), `frente en ${x}`); }
+  // por detrás: el auto entero y la pista a lo ancho
+  const at = cam('atras'); const pa = caja(0, 0, 0).map((q) => [q[0], q[1], q[2] - zP(0, 3)]).concat([[0, -HW, 0], [0, HW, 0]]);
+  const inc = (at.inclinacion * Math.PI) / 180; assert.ok(ve([-at.atras, 0, at.alto], [-at.atras + Math.cos(inc), 0, at.alto + Math.sin(inc)], pa, at.fov, at.fovH), 'por detrás');
+  // el dron, mirando abajo: el óvalo entero (borde exterior) con los 5 autos
+  const d = cam('dron'); const bx = J.ovalo.bordeExterior;
+  assert.ok(bx.semiX <= d.alto * Math.tan((d.fovH * Math.PI) / 360) && bx.semiY <= d.alto * Math.tan((d.fov * Math.PI) / 360), 'el dron ve el óvalo entero');
+  assert.equal(J.escena.dronAltura, d.alto);
+});
+
 test('normal y cámaras', () => {
   const n = P.normal(0); assert.ok(Math.abs(n.x) < 1e-9 && Math.abs(n.y - 1) < 1e-9);
   assert.deepEqual(J.camaras.map((c) => c.id), ['dron', 'frente', 'costado', 'atras', 'abordo', 'meta']);

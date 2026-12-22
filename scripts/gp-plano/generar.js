@@ -267,18 +267,59 @@ const BOXES = EQUIPOS.map(([n, c], i) => {
   };
 });
 
-// ---------- 6. Las cámaras (alto sobre su apoyo) ----------
-const ESQ1 = { x: CL.semiX - CL.radio, y: CL.semiY - CL.radio }; const RC = CL.radio + HW + 0.35 + 0.9 + 0.6; const AN1 = 30 * D2R;
+// ---------- 6. Las cámaras (alto sobre su apoyo), para el auto de 11 m con el conejo ----------
+// Cada cámara se calcula para ver los autos enteros (con orejas) y la pista: se proyectan las cajas de un auto en el carril 1 y
+// otro en el carril 4 (y los bordes de la pista) y el lente es el ángulo que hace falta, más 2° de margen. 3D: x, y del plano y
+// z = alto sobre el nivel 0 (el pasto de adentro).
+const ESQ1 = { x: CL.semiX - CL.radio, y: CL.semiY - CL.radio }; const AN1 = 30 * D2R;
 const fovH = (v) => r2((2 * Math.atan(Math.tan((v * D2R) / 2) * (16 / 9))) / D2R);
 const conApoyo = (c, ap) => Object.assign(c, { apoyo: ap, altoAbsoluto: r3(ap + c.alto) });
+const zPista = (o, deg) => Y0A + (o + HW) * Math.tan(deg * D2R); // la superficie de la pista a «off» o
+const enRecta = (lado, x, o, z) => [x, lado === 'meta' ? CL.semiY + o : -(CL.semiY + o), z]; // un punto de la recta de la meta o de la opuesta
+const cajaAuto = (lado, x, o, deg) => { const z0 = zPista(o, deg); const pts = []; [-1, 1].forEach((a) => [-1, 1].forEach((b) => [0, AUTO.alto].forEach((h) => pts.push(enRecta(lado, x + (a * AUTO.largo) / 2, o + (b * AUTO.ancho) / 2, z0 + h))))); return pts; };
+const objetivos = (lado, x, deg) => cajaAuto(lado, x, CENTROS[0], deg).concat(cajaAuto(lado, x, CENTROS[3], deg),
+  [-1, 1].reduce((acc, a) => acc.concat([enRecta(lado, x + (a * AUTO.largo) / 2, -HW, zPista(-HW, deg)), enRecta(lado, x + (a * AUTO.largo) / 2, HW, zPista(HW, deg))]), []));
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; const nrm = (a) => { const l = Math.sqrt(dot(a, a)); return [a[0] / l, a[1] / l, a[2] / l]; };
+const centro = (pts) => [0, 1, 2].map((k) => pts.reduce((sm, q) => sm + q[k], 0) / pts.length);
+// el lente vertical (grados) que hace falta para ver todos los puntos desde «cam» mirando a «aim» (16:9)
+const lenteNecesario = (cam, aim, pts) => { const f = nrm(sub(aim, cam)); const r = nrm(cross(f, [0, 0, 1])); const u = cross(r, f); let mh = 0; let mv = 0;
+  pts.forEach((q) => { const d = sub(q, cam); const z = dot(d, f); mh = Math.max(mh, Math.abs(Math.atan2(dot(d, r), z))); mv = Math.max(mv, Math.abs(Math.atan2(dot(d, u), z))); });
+  return Math.max(2 * mv, 2 * Math.atan(Math.tan(mh) * (9 / 16))) / D2R; };
+const LENTE_MARGEN = 2;
+// las tribunas en corte: de «desde» a «desde + filas × profundidad», el alto de arriba de cada fila (más una persona sentada)
+const tribunaCorte = (filas, apoyo) => ({ desde: TRIBUNAS.desde, hasta: r3(TRIBUNAS.desde + filas * TRIBUNAS.profundidadFila), arriba: r3(apoyo + TRIBUNAS.base + filas * TRIBUNAS.subidaFila + GENTE.sentada) });
+const despeja = (cam, offCam, pts, offDe, trib, apoyo) => pts.every((q) => { const oq = offDe(q); for (let k = 1; k < 60; k++) { const t0 = k / 60; const o = offCam + (oq - offCam) * t0; const z = cam[2] + (q[2] - cam[2]) * t0;
+  if (o >= trib.desde && o <= trib.hasta) { const fila = Math.min(trib.hasta, o) - trib.desde; const alto = apoyo + TRIBUNAS.base + (Math.floor(fila / TRIBUNAS.profundidadFila) + 1) * TRIBUNAS.subidaFila + GENTE.sentada; if (z <= alto) return false; } } return true; });
+// una cámara fija detrás de la tribuna de una recta: el alto más bajo que queda 2 m o más sobre los autos y ve por encima del público
+const detrasDeTribuna = (lado, filas) => { const trib = tribunaCorte(filas, ALTO_RECTA); const off = r3(trib.hasta + 2); const pts = objetivos(lado, 0, PERALTE.rectaLarga);
+  const offDe = (q) => (lado === 'meta' ? q[1] - CL.semiY : -q[1] - CL.semiY); const techoAutos = zPista(HW, PERALTE.rectaLarga) + AUTO.alto;
+  let alto = Math.ceil(techoAutos + 2 - ALTO_RECTA); while (!despeja(enRecta(lado, 0, off, ALTO_RECTA + alto), off, pts, offDe, trib, ALTO_RECTA)) alto += 1;
+  const cam = enRecta(lado, 0, off, ALTO_RECTA + alto); const aim = centro(pts); return { off, alto, cam, aim, trib, lente: Math.ceil(lenteNecesario(cam, aim, pts) + LENTE_MARGEN) }; };
+const COSTADO = detrasDeTribuna('opuesta', TRIBUNAS.filas.rectaOpuesta); const METAC = detrasDeTribuna('meta', TRIBUNAS.filas.rectaMeta);
+// frente: en un poste entre el muro y la tribuna de la curva 1, sobre el borde exterior de la curva; mira a la meta
+const FR = (() => { const offPoste = r3(HW + 1.85); const RC = CL.radio + offPoste; const x = ESQ1.x + RC * Math.cos(AN1); const y = ESQ1.y + RC * Math.sin(AN1);
+  const techo = zPista(HW, PERALTE.curvas) + AUTO.alto; const alto = Math.ceil(techo + 2 - ALTO_CURVA); const cam = [x, y, ALTO_CURVA + alto];
+  // gira siguiendo a los autos por la recta de la meta: el lente alcanza desde la meta hasta 100 m (antes de la curva 1)
+  const tramoVe = [5, 60, 100]; const lentes = tramoVe.map((xv) => { const pts = objetivos('meta', xv, PERALTE.rectaLarga); return lenteNecesario(cam, centro(pts), pts); });
+  const aim = centro(objetivos('meta', 5, PERALTE.rectaLarga)); return { off: offPoste, x, y, alto, cam, aim, tramoVe, lente: Math.ceil(Math.max(...lentes) + LENTE_MARGEN) }; })();
+// dron: sobre el centro del óvalo; mirando hacia abajo, el lente de 46° muestra el borde exterior entero (+5 %)
+const DRON_LENTE = 46; const DRON_ALTO = Math.ceil((1.05 * Math.max((CL.semiX + HW) / Math.tan((fovH(DRON_LENTE) / 2) * D2R), (CL.semiY + HW) / Math.tan((DRON_LENTE / 2) * D2R))) / 5) * 5;
+// por detrás: va con el auto, más alta que el auto; inclinada hacia el centro del auto; el lente ve el auto entero y la pista
+const ATR = (() => { const atras = r2((6.2 * AUTO_LARGO) / 2.13); const alto = r2((1.9 * AUTO_LARGO) / 2.13); const cam = [-atras, 0, alto];
+  const pts = []; [-1, 1].forEach((a) => [-1, 1].forEach((b) => [0, AUTO.alto].forEach((h) => pts.push([(a * AUTO.largo) / 2, (b * AUTO.ancho) / 2, h]))));
+  [-1, 1].forEach((b) => pts.push([0, b * HW, 0])); // la pista a lo ancho, a la altura del auto (el auto al centro)
+  const aim = centro(pts); const incl = -r2(Math.atan2(alto - aim[2], atras + aim[0]) / D2R); return { atras, alto, incl, lente: Math.max(50, Math.ceil(lenteNecesario(cam, aim, pts) + LENTE_MARGEN)) }; })();
+const miraDe = (aim, deg) => ({ x: r3(aim[0]), y: r3(aim[1]), alto: r3(aim[2] - zPista(0, deg)) });
 const CAMARAS = [
-  conApoyo({ id: 'dron', nombre: 'Dron', tipo: 'fija que gira', x: 0, y: 0, alto: 48, mira: { x: 0, y: r3(CL.semiY), alto: 0 }, fov: 46, sigue: 'al líder (solo gira, nunca se traslada; 2,5 s de suavizado)', nota: 'sobre el centro del pasto' }, 0),
-  conApoyo({ id: 'frente', nombre: 'Frente', tipo: 'fija que gira', x: r3(ESQ1.x + RC * Math.cos(AN1)), y: r3(ESQ1.y + RC * Math.sin(AN1)), alto: 6, mira: { x: 5, y: r3(CL.semiY), alto: 0.8 }, fov: 24, sigue: 'a los autos que vienen por la recta de la meta, de frente', nota: 'en un poste detrás del muro, en la curva 1 (apoyo: el borde exterior de la curva)' }, ALTO_CURVA),
-  conApoyo({ id: 'costado', nombre: 'Costado', tipo: 'fija que gira', x: 0, y: r3(-(CL.semiY + HW + 0.35 + 0.9 + 0.6)), alto: 3.5, mira: { x: 0, y: r3(-CL.semiY), alto: 0.8 }, fov: 34, sigue: 'al auto que pasa, de lado', nota: 'detrás del muro, al medio de la recta opuesta' }, ALTO_RECTA),
-  { id: 'atras', nombre: 'Por detrás', tipo: 'va con el auto', atras: r2(6.2 * AUTO_LARGO / 2.13), alto: r2(1.9 * AUTO_LARGO / 2.13), altoDesde: 'la pista bajo el auto', inclinacion: -7, fov: 50, nota: 'detrás del auto, un poco más alta que las orejas del conejo; escalada con el auto (antes 6,2 m atrás y 1,9 m de alto con el auto de 2,13 m)' },
-  { id: 'abordo', nombre: 'A bordo', tipo: 'va con el auto', atras: OJOS_ABORDO.atras, alto: OJOS_ABORDO.alto, altoDesde: 'la pista bajo el auto', decidio: 'los ojos del conejo con la escala del auto (Cote, 22 dic)', inclinacion: -1, fov: 52, nota: 'en el casco del conejo, mirando adelante' },
-  conApoyo({ id: 'meta', nombre: 'Meta', tipo: 'fija', x: 0, y: r3(CL.semiY + HW + 0.35 + 0.9 + 0.8), alto: 4, mira: { x: 0, y: r3(CL.semiY - HW), alto: 0.5 }, fov: 30, sigue: 'la línea de meta (foto final)', nota: 'en la torre de la meta, afuera del muro' }, ALTO_RECTA),
+  conApoyo({ id: 'dron', nombre: 'Dron', tipo: 'fija que gira', x: 0, y: 0, alto: DRON_ALTO, mira: { x: 0, y: 0, alto: 0 }, fov: DRON_LENTE, sigue: 'al líder (solo gira, nunca se traslada; 2,5 s de suavizado)', nota: 'sobre el centro del pasto; mirando hacia abajo muestra el óvalo entero con los 5 autos', encuadre: 'el borde exterior de la pista entero, con 5 % de margen' }, 0),
+  conApoyo({ id: 'frente', nombre: 'Frente', tipo: 'fija que gira', x: r3(FR.x), y: r3(FR.y), off: FR.off, alto: FR.alto, mira: miraDe(FR.aim, PERALTE.rectaLarga), fov: FR.lente, sigue: 'a los autos que vienen por la recta de la meta, de frente', nota: 'en un poste entre el muro y la tribuna, en la curva 1 (apoyo: el borde exterior de la curva)', encuadre: 'un auto en el carril 1 y otro en el carril 4 enteros, con orejas, y la pista a lo ancho, de la meta a 100 m (gira siguiéndolos)', veDesde: FR.tramoVe[0], veHasta: FR.tramoVe[FR.tramoVe.length - 1] }, ALTO_CURVA),
+  conApoyo({ id: 'costado', nombre: 'Costado', tipo: 'fija que gira', x: 0, y: r3(COSTADO.cam[1]), off: COSTADO.off, alto: COSTADO.alto, mira: miraDe(COSTADO.aim, PERALTE.rectaLarga), fov: COSTADO.lente, sigue: 'al auto que pasa, de lado', nota: 'detrás de la tribuna de la recta opuesta, al medio; mira por encima del público', encuadre: 'un auto en el carril 1 y otro en el carril 4 enteros, con orejas, y la pista a lo ancho' }, ALTO_RECTA),
+  { id: 'atras', nombre: 'Por detrás', tipo: 'va con el auto', atras: ATR.atras, alto: ATR.alto, altoDesde: 'la pista bajo el auto', inclinacion: ATR.incl, fov: ATR.lente, nota: 'detrás del auto y más alta que él (sobre las orejas del conejo); escalada con el auto (antes 6,2 m atrás y 1,9 m de alto con el auto de 2,13 m)', encuadre: 'el auto entero, con orejas, y la pista a lo ancho' },
+  { id: 'abordo', nombre: 'A bordo', tipo: 'va con el auto', atras: OJOS_ABORDO.atras, alto: OJOS_ABORDO.alto, altoDesde: 'la pista bajo el auto', decidio: 'los ojos del conejo con la escala del auto (Cote, 22 dic)', inclinacion: -1, fov: 52, nota: 'en el casco del conejo, mirando adelante: es la vista del conejo, por eso va dentro de su auto y bajo las orejas' },
+  conApoyo({ id: 'meta', nombre: 'Meta', tipo: 'fija', x: 0, y: r3(METAC.cam[1]), off: METAC.off, alto: METAC.alto, mira: miraDe(METAC.aim, PERALTE.rectaLarga), fov: METAC.lente, sigue: 'la línea de meta (foto final)', nota: 'detrás de la tribuna principal, sobre la meta; mira por encima del público', encuadre: 'un auto en el carril 1 y otro en el carril 4 enteros sobre la meta, con orejas, y la pista a lo ancho' }, ALTO_RECTA),
 ].map((c) => Object.assign(c, { fovH: fovH(c.fov) }));
+const CAMARAS_REGLA = { nota: 'cada cámara fija va 2 m o más sobre el techo de los autos (borde exterior de la pista + auto.alto) y fuera del muro y de las tribunas; el lente es el que hace falta para ver el encuadre más 2°', margenLente: LENTE_MARGEN, tribunas: { rectaOpuesta: COSTADO.trib, rectaMeta: METAC.trib } };
 
 // ---------- 7. La línea central como puntos, y los datos ----------
 const NPTS = 360;
@@ -325,13 +366,13 @@ const DATOS = {
     curvas: { radio: r3(CL.radio), g240: 6.2, notaG: 'a 240 km/h una curva de 72,9 m exige 6,2 g; el IndyCar en Indianápolis anda en 4,2 g (un radio de unos 107 m)' },
   },
   conejo: CONEJO, gente: GENTE, equipos: EQUIPOS.map(([n, c]) => ({ nombre: n, color: c })),
-  camaras: CAMARAS,
+  camaras: CAMARAS, camarasRegla: CAMARAS_REGLA,
   // las claves que lee gp3d.js (ESCENA, rama gp-visual): una sola fuente para cada una; el auto, en la clave auto
   escena: {
     medioAncho: HW, vuelta: r3(VUELTA), carril: CW, genteSentada: GENTE.sentada, peralteCurva: PERALTE.curvas, peralteRectaLarga: PERALTE.rectaLarga, peralteNota: 'peralteCurva y peralteRectaLarga son los extremos; el peralte en cada punto (con el cambio de 60 m) es GP_PLANO.peralte(f), y gp3d.js debe usar ese',
     pianoAncho: PIANO.ancho, barreraOff: BARRERA.distanciaDelBorde, barreraAlto: BARRERA.alto, barreraGrueso: BARRERA.grueso,
     letreroAncho: LETREROS.ancho, letreroAlto: LETREROS.alto, letreroCada: LETREROS.cada, letreroAltura: LETREROS.centroAlto, pitsVia: VR, apronAncho: APRON.ancho,
-    ojosAbordo: OJOS_ABORDO.alto, ojosNota: 'los ojos del conejo con la escala del auto (auto.escalaGLB), sobre la pista', dronAltura: 48, dronLente: 46, dronArriba: 0.12, dronGiro: 2.5,
+    ojosAbordo: OJOS_ABORDO.alto, ojosNota: 'los ojos del conejo con la escala del auto (auto.escalaGLB), sobre la pista', dronAltura: DRON_ALTO, dronLente: DRON_LENTE, dronArriba: 0.12, dronGiro: 2.5,
   },
 };
 
@@ -490,11 +531,11 @@ const subCam = (x, y, txt, a) => t(x, y, txt, { s: 16, w: 700, c: C.texto, a: a 
 // 1 · el dron: sobre el centro (entre las dos palabras)
 marca(X(0), Y(0), camN.dron); subCam(X(0), Y(0) + 42, `Dron · ${cam('dron').alto} m`, 'middle');
 // 2, 3 y 6: fijas (la cuña solo con contorno)
-['frente', 'costado', 'meta'].forEach((id) => { const c = cam(id); out.push(cuña(c.x, c.y, c.mira.x, c.mira.y, c.fovH, id === 'frente' ? 90 : 40, C.oro)); });
+['frente', 'costado', 'meta'].forEach((id) => { const c = cam(id); out.push(cuña(c.x, c.y, c.mira.x, c.mira.y, c.fovH, r2(Math.hypot(c.mira.x - c.x, c.mira.y - c.y) * 1.1), C.oro)); }); // el cono llega hasta lo que mira
 { const c = cam('frente'); marca(X(c.x), Y(c.y), camN.frente); rotCam(X(c.x) + 26, Y(c.y) + 8, `Frente · ${coma(c.alto)} m`); }
 // 4 y 5: con el auto; un auto de ejemplo en la recta opuesta (va a la izquierda); rótulos en el pasto, con línea guía
 { const ax = 60; const ay = -CL.semiY - CENTROS[1]; out.push(autoArriba(X(ax), Y(ay), EQUIPOS[1][1], 180));
-  const ca = cam('atras'); out.push(cuña(ax + ca.atras, ay, ax - 20, ay, ca.fovH, 22, '#ffffff'));
+  const ca = cam('atras'); out.push(cuña(ax + ca.atras, ay, ax - 20, ay, ca.fovH, r2(ca.atras + AUTO.largo), '#ffffff'));
   out.push(`<line x1="${X(ax)}" y1="${Y(ay)}" x2="${X(ax + ca.atras)}" y2="${Y(ay)}" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 3"/>`);
   const yl = yLibre0 + 9; const x4 = ax + 34; const x5 = ax - 40;
   guia(X(ax + ca.atras), Y(ay) + 3, X(x4), Y(yl) - 16); marca(X(x4), Y(yl), camN.atras);
@@ -508,7 +549,7 @@ const backMeta = CL.semiY + T0 + TRIBUNAS.filas.rectaMeta * TRIBUNAS.profundidad
 const backOp = CL.semiY + T0 + TRIBUNAS.filas.rectaOpuesta * TRIBUNAS.profundidadFila;
 nom(-90, backMeta + 9, 'TRIBUNA PRINCIPAL · 18 FILAS', { s: 26 });
 { const c = cam('meta'); marca(X(c.x), Y(c.y), camN.meta); const lx = X(30); const ly = Y(backMeta + 9) - 8; guia(X(c.x) + 12, Y(c.y) + 12, lx - 6, ly); rotCam(lx, ly + 8, `Meta · ${coma(c.alto)} m`); }
-nom(-60, -backOp - 4.5, 'TRIBUNA DE LA RECTA OPUESTA · 14 FILAS', { s: 22 });
+nom(-12, -backOp - 4.5, 'TRIBUNA DE LA RECTA OPUESTA · 14 FILAS', { s: 22, a: 'end' });
 { const c = cam('costado'); marca(X(c.x), Y(c.y), camN.costado); const lx = X(128); const ly = Y(-backOp - 4.5) - 8; guia(X(c.x) + 12, Y(c.y) - 12, lx - 6, ly); rotCam(lx, ly + 8, `Costado · ${coma(c.alto)} m`); }
 nom(14, CL.semiY + HW - 2.6, 'META', { s: 22, c: '#fff', a: 'start' });
 nom(PARRILLA.puestos[4].x - AUTO.largo - 6, CL.semiY + 1.8, 'PARRILLA', { s: 20, c: C.oro, a: 'end' });
@@ -696,7 +737,7 @@ const B2 = BY + BH + 20; const B2H = 470;
 { out.push(`<rect x="${PX0}" y="${B2}" width="${PW}" height="${B2H}" rx="14" fill="${C.panel}" stroke="${C.borde}"/>`);
   t(PX0 + 24, B2 + 42, 'CÁMARAS', { f: F.titulo, s: 30, w: 900, c: C.oro, ls: 1 });
   t(PX0 + PW - 24, B2 + 40, 'alto sobre el suelo donde se apoya (en la curva, el borde exterior está a ' + coma(ALTO_CURVA, 1) + ' m del pasto)', { s: 16, w: 500, c: C.suave, a: 'end' });
-  const mira = { dron: 'sobre el centro del pasto; solo gira, sigue al líder', frente: 'en la curva 1; mira a los que vienen por la recta', costado: 'recta opuesta; mira de lado a la pista', atras: 'con el auto; mira hacia adelante', abordo: 'en el casco del conejo; mira adelante', meta: 'torre de la meta; mira la línea a lo ancho' };
+  const mira = { dron: 'sobre el centro; mirando abajo, el óvalo entero; gira siguiendo al líder', frente: 'poste en la curva 1; ve los autos enteros de la meta a 100 m', costado: 'detrás de la tribuna opuesta; ve los autos enteros, por encima del público', atras: 'con el auto, más alta que él; ve el auto entero y la pista', abordo: 'en los ojos del conejo; mira adelante', meta: 'detrás de la tribuna principal; la meta a lo ancho, con los autos enteros' };
   CAMARAS.forEach((c, i) => { const col = i < 3 ? 0 : 1; const x = PX0 + 24 + col * 920; const y = B2 + 100 + (i % 3) * 118;
     out.push(`<circle cx="${x + 18}" cy="${y}" r="17" fill="${C.oro}"/>`); t(x + 18, y + 8, String(i + 1), { f: F.titulo, s: 22, w: 900, c: '#0c0b12', a: 'middle' });
     t(x + 50, y + 8, c.nombre.toUpperCase(), { f: F.titulo, s: 26, w: 900, ls: 1 });

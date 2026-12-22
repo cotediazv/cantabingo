@@ -375,15 +375,15 @@
 <path d="M1647.9 805.4V748.6" stroke="#fff" stroke-width="3" marker-end="url(#flechaB)" opacity=".9"/>
 <circle cx="960" cy="777" r="16" fill="#f4bf5a" stroke="#0c0b12" stroke-width="3"/>
 <text x="960" y="784" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#0c0b12" text-anchor="middle">1</text>
-<text x="960" y="819" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="700" fill="#f3f0fa" text-anchor="middle" stroke="#101019" stroke-width="5" paint-order="stroke" stroke-linejoin="round">Dron · 48 m</text>
-<path d="M1672.3 1029.6L1391.5 1182.1A319.5 319.5 0 0 1 1360.9 958.3Z" fill="#f4bf5a" fill-opacity=".04" stroke="#f4bf5a" stroke-opacity=".85" stroke-width="1.5" stroke-dasharray="6 4"/>
-<path d="M960 361L1027.8 485.7A142 142 0 0 1 892.2 485.7Z" fill="#f4bf5a" fill-opacity=".04" stroke="#f4bf5a" stroke-opacity=".85" stroke-width="1.5" stroke-dasharray="6 4"/>
-<path d="M960 1193.7L898.9 1065.5A142 142 0 0 1 1021.1 1065.5Z" fill="#f4bf5a" fill-opacity=".04" stroke="#f4bf5a" stroke-opacity=".85" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="960" y="819" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="700" fill="#f3f0fa" text-anchor="middle" stroke="#101019" stroke-width="5" paint-order="stroke" stroke-linejoin="round">Dron · 295 m</text>
+<path d="M1672.3 1029.6L948.2 1294.9A771.17 771.17 0 0 1 903.5 969Z" fill="#f4bf5a" fill-opacity=".04" stroke="#f4bf5a" stroke-opacity=".85" stroke-width="1.5" stroke-dasharray="6 4"/>
+<path d="M960 302.7L1042.4 414.7A139.02 139.02 0 0 1 877.6 414.7Z" fill="#f4bf5a" fill-opacity=".04" stroke="#f4bf5a" stroke-opacity=".85" stroke-width="1.5" stroke-dasharray="6 4"/>
+<path d="M960 1263.3L875.7 1136.5A152.29 152.29 0 0 1 1044.3 1136.5Z" fill="#f4bf5a" fill-opacity=".04" stroke="#f4bf5a" stroke-opacity=".85" stroke-width="1.5" stroke-dasharray="6 4"/>
 <circle cx="1672.3" cy="1029.6" r="16" fill="#f4bf5a" stroke="#0c0b12" stroke-width="3"/>
 <text x="1672.3" y="1036.6" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#0c0b12" text-anchor="middle">2</text>
-<text x="1698.3" y="1037.6" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#f4bf5a" text-anchor="start" letter-spacing="1" stroke="#101019" stroke-width="6" paint-order="stroke" stroke-linejoin="round">Frente · 6 m</text>
+<text x="1698.3" y="1037.6" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#f4bf5a" text-anchor="start" letter-spacing="1" stroke="#101019" stroke-width="6" paint-order="stroke" stroke-linejoin="round">Frente · 14 m</text>
 <path d="M-9.9 -13.9L-2.5 -13.9L-2.5 -13.7L1.5 -13.7L1.5 -13.5L5.8 -13.5L5.8 -13.3L8.9 -13.3L8.9 -13.1L10.8 -13.1L10.8 -12.9L14.3 -12.5L14.9 -12.1L16.2 -11.9L17.0 -11.3L17.6 -11.3L17.8 -11.0L19.7 -10.0L21.5 -8.3L21.5 -7.9L22.6 -6.5L23.0 -5.2L23.4 -4.8L23.8 -2.4L24.0 -2.4L24.2 1.4L24.0 1.4L24.0 2.6L23.8 2.6L23.8 3.5L23.6 3.5L23.2 5.3L22.6 6.5L22.2 6.6L22.0 7.4L21.7 7.6L21.7 8.0L19.5 10.1L19.1 10.1L18.4 10.9L16.8 11.7L16.2 11.7L15.9 12.1L12.6 12.6L12.6 12.8L11.4 12.8L11.4 13.0L5.8 13.4L-1.2 13.6L-1.2 13.8L-10.4 13.8L-10.4 13.6L-12.0 13.6L-12.0 13.4L-13.0 13.4L-13.0 13.2L-14.9 12.8L-16.4 12.1L-17.2 11.3L-17.6 11.3L-19.1 9.5L-24.2 9.7L-24.0 9.2L-22.4 9.0L-22.4 7.8L-22.2 7.8L-22.4 7.6L-22.4 7.0L-22.2 7.0L-22.2 6.1L-22.4 6.1L-22.4 4.5L-22.2 4.5L-22.2 3.4L-22.4 3.4L-22.4 0.6L-22.2 0.6L-22.2 -0.1L-22.4 -0.1L-22.4 -0.7L-22.2 -0.7L-22.4 -7.3L-22.2 -7.7L-22.4 -7.7L-22.4 -9.0L-23.6 -9.0L-23.6 -9.2L-24.2 -9.2L-24.2 -9.6L-24.0 -9.8L-19.1 -9.6L-17.2 -11.5L-16.8 -11.5L-16.6 -11.9L-14.7 -12.9L-12.8 -13.3L-12.8 -13.5L-9.9 -13.7Z" transform="translate(1173 444.5) rotate(180)" fill="#3fb8ea" stroke="#0c0b12" stroke-width="1"/>
-<path d="M1313.9 444.5L1253.7 494.4A78.1 78.1 0 0 1 1253.7 394.7Z" fill="#ffffff" fill-opacity=".04" stroke="#ffffff" stroke-opacity=".85" stroke-width="1.5" stroke-dasharray="6 4"/>
+<path d="M1313.9 444.5L1168.2 565.3A189.25 189.25 0 0 1 1168.2 323.7Z" fill="#ffffff" fill-opacity=".04" stroke="#ffffff" stroke-opacity=".85" stroke-width="1.5" stroke-dasharray="6 4"/>
 <line x1="1173" y1="444.5" x2="1313.9" y2="444.5" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 3"/>
 <line x1="1313.9" y1="447.5" x2="1293.7" y2="533.7" stroke="#f4bf5a" stroke-width="1.5"/>
 <circle cx="1293.7" cy="549.7" r="16" fill="#f4bf5a" stroke="#0c0b12" stroke-width="3"/>
@@ -396,15 +396,15 @@
 <text x="1007" y="547.7" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#f4bf5a" text-anchor="end" letter-spacing="1" stroke="#101019" stroke-width="6" paint-order="stroke" stroke-linejoin="round">A bordo</text>
 <text x="1007" y="569.7" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="700" fill="#f3f0fa" text-anchor="end" stroke="#101019" stroke-width="5" paint-order="stroke" stroke-linejoin="round">en el casco del conejo</text>
 <text x="640.5" y="1288.2" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="26" font-weight="900" fill="#f3f0fa" text-anchor="middle" letter-spacing="2" stroke="#101019" stroke-width="6" paint-order="stroke" stroke-linejoin="round">TRIBUNA PRINCIPAL · 18 FILAS</text>
-<circle cx="960" cy="1193.7" r="16" fill="#f4bf5a" stroke="#0c0b12" stroke-width="3"/>
-<text x="960" y="1200.7" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#0c0b12" text-anchor="middle">6</text>
-<line x1="972" y1="1205.7" x2="1060.5" y2="1280.2" stroke="#f4bf5a" stroke-width="1.5"/>
-<text x="1066.5" y="1288.2" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#f4bf5a" text-anchor="start" letter-spacing="1" stroke="#101019" stroke-width="6" paint-order="stroke" stroke-linejoin="round">Meta · 4 m</text>
-<text x="747" y="293.9" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#f3f0fa" text-anchor="middle" letter-spacing="2" stroke="#101019" stroke-width="6" paint-order="stroke" stroke-linejoin="round">TRIBUNA DE LA RECTA OPUESTA · 14 FILAS</text>
-<circle cx="960" cy="361" r="16" fill="#f4bf5a" stroke="#0c0b12" stroke-width="3"/>
-<text x="960" y="368" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#0c0b12" text-anchor="middle">3</text>
-<line x1="972" y1="349" x2="1408.4" y2="285.9" stroke="#f4bf5a" stroke-width="1.5"/>
-<text x="1414.4" y="293.9" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#f4bf5a" text-anchor="start" letter-spacing="1" stroke="#101019" stroke-width="6" paint-order="stroke" stroke-linejoin="round">Costado · 3,5 m</text>
+<circle cx="960" cy="1263.3" r="16" fill="#f4bf5a" stroke="#0c0b12" stroke-width="3"/>
+<text x="960" y="1270.3" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#0c0b12" text-anchor="middle">6</text>
+<line x1="972" y1="1275.3" x2="1060.5" y2="1280.2" stroke="#f4bf5a" stroke-width="1.5"/>
+<text x="1066.5" y="1288.2" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#f4bf5a" text-anchor="start" letter-spacing="1" stroke="#101019" stroke-width="6" paint-order="stroke" stroke-linejoin="round">Meta · 17 m</text>
+<text x="917.4" y="293.9" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#f3f0fa" text-anchor="end" letter-spacing="2" stroke="#101019" stroke-width="6" paint-order="stroke" stroke-linejoin="round">TRIBUNA DE LA RECTA OPUESTA · 14 FILAS</text>
+<circle cx="960" cy="302.7" r="16" fill="#f4bf5a" stroke="#0c0b12" stroke-width="3"/>
+<text x="960" y="309.7" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#0c0b12" text-anchor="middle">3</text>
+<line x1="972" y1="290.7" x2="1408.4" y2="285.9" stroke="#f4bf5a" stroke-width="1.5"/>
+<text x="1414.4" y="293.9" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#f4bf5a" text-anchor="start" letter-spacing="1" stroke="#101019" stroke-width="6" paint-order="stroke" stroke-linejoin="round">Costado · 14 m</text>
 <text x="1009.7" y="1177.2" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#fff" text-anchor="start" letter-spacing="2" stroke="#101019" stroke-width="6" paint-order="stroke" stroke-linejoin="round">META</text>
 <text x="520.1" y="1131.3" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="20" font-weight="900" fill="#f4bf5a" text-anchor="end" letter-spacing="2" stroke="#101019" stroke-width="6" paint-order="stroke" stroke-linejoin="round">PARRILLA</text>
 <text x="1517" y="944.3" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="20" font-weight="900" fill="#fff" text-anchor="middle" letter-spacing="2" stroke="rgba(16,40,18,.9)" stroke-width="6" paint-order="stroke" stroke-linejoin="round">CURVA 1</text>
@@ -715,33 +715,33 @@
 <circle cx="72" cy="2956" r="17" fill="#f4bf5a"/>
 <text x="72" y="2964" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#0c0b12" text-anchor="middle">1</text>
 <text x="104" y="2964" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="26" font-weight="900" fill="#f3f0fa" letter-spacing="1">DRON</text>
-<text x="104" y="2994" font-family="'JetBrains Mono','DejaVu Sans Mono',monospace" font-size="16" font-weight="500" fill="#f3f0fa">48 m de alto · lente 46°</text>
-<text x="104" y="3020" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="500" fill="#b4aec8">sobre el centro del pasto; solo gira, sigue al líder</text>
+<text x="104" y="2994" font-family="'JetBrains Mono','DejaVu Sans Mono',monospace" font-size="16" font-weight="500" fill="#f3f0fa">295 m de alto · lente 46°</text>
+<text x="104" y="3020" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="500" fill="#b4aec8">sobre el centro; mirando abajo, el óvalo entero; gira siguiendo al líder</text>
 <circle cx="72" cy="3074" r="17" fill="#f4bf5a"/>
 <text x="72" y="3082" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#0c0b12" text-anchor="middle">2</text>
 <text x="104" y="3082" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="26" font-weight="900" fill="#f3f0fa" letter-spacing="1">FRENTE</text>
-<text x="104" y="3112" font-family="'JetBrains Mono','DejaVu Sans Mono',monospace" font-size="16" font-weight="500" fill="#f3f0fa">6 m de alto (apoyo a 9,7 m) · lente 24°</text>
-<text x="104" y="3138" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="500" fill="#b4aec8">en la curva 1; mira a los que vienen por la recta</text>
+<text x="104" y="3112" font-family="'JetBrains Mono','DejaVu Sans Mono',monospace" font-size="16" font-weight="500" fill="#f3f0fa">14 m de alto (apoyo a 9,7 m) · lente 14°</text>
+<text x="104" y="3138" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="500" fill="#b4aec8">poste en la curva 1; ve los autos enteros de la meta a 100 m</text>
 <circle cx="72" cy="3192" r="17" fill="#f4bf5a"/>
 <text x="72" y="3200" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#0c0b12" text-anchor="middle">3</text>
 <text x="104" y="3200" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="26" font-weight="900" fill="#f3f0fa" letter-spacing="1">COSTADO</text>
-<text x="104" y="3230" font-family="'JetBrains Mono','DejaVu Sans Mono',monospace" font-size="16" font-weight="500" fill="#f3f0fa">3,5 m de alto (apoyo a 2,2 m) · lente 34°</text>
-<text x="104" y="3256" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="500" fill="#b4aec8">recta opuesta; mira de lado a la pista</text>
+<text x="104" y="3230" font-family="'JetBrains Mono','DejaVu Sans Mono',monospace" font-size="16" font-weight="500" fill="#f3f0fa">14 m de alto (apoyo a 2,2 m) · lente 45°</text>
+<text x="104" y="3256" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="500" fill="#b4aec8">detrás de la tribuna opuesta; ve los autos enteros, por encima del público</text>
 <circle cx="992" cy="2956" r="17" fill="#f4bf5a"/>
 <text x="992" y="2964" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#0c0b12" text-anchor="middle">4</text>
 <text x="1024" y="2964" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="26" font-weight="900" fill="#f3f0fa" letter-spacing="1">POR DETRÁS</text>
 <text x="1024" y="2994" font-family="'JetBrains Mono','DejaVu Sans Mono',monospace" font-size="16" font-weight="500" fill="#f3f0fa">39,7 m detrás · 12,2 m sobre la pista · lente 50°</text>
-<text x="1024" y="3020" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="500" fill="#b4aec8">con el auto; mira hacia adelante</text>
+<text x="1024" y="3020" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="500" fill="#b4aec8">con el auto, más alta que él; ve el auto entero y la pista</text>
 <circle cx="992" cy="3074" r="17" fill="#f4bf5a"/>
 <text x="992" y="3082" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#0c0b12" text-anchor="middle">5</text>
 <text x="1024" y="3082" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="26" font-weight="900" fill="#f3f0fa" letter-spacing="1">A BORDO</text>
 <text x="1024" y="3112" font-family="'JetBrains Mono','DejaVu Sans Mono',monospace" font-size="16" font-weight="500" fill="#f3f0fa">1,4 m detrás · 6,7 m sobre la pista · lente 52°</text>
-<text x="1024" y="3138" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="500" fill="#b4aec8">en el casco del conejo; mira adelante</text>
+<text x="1024" y="3138" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="500" fill="#b4aec8">en los ojos del conejo; mira adelante</text>
 <circle cx="992" cy="3192" r="17" fill="#f4bf5a"/>
 <text x="992" y="3200" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="22" font-weight="900" fill="#0c0b12" text-anchor="middle">6</text>
 <text x="1024" y="3200" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="26" font-weight="900" fill="#f3f0fa" letter-spacing="1">META</text>
-<text x="1024" y="3230" font-family="'JetBrains Mono','DejaVu Sans Mono',monospace" font-size="16" font-weight="500" fill="#f3f0fa">4 m de alto (apoyo a 2,2 m) · lente 30°</text>
-<text x="1024" y="3256" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="500" fill="#b4aec8">torre de la meta; mira la línea a lo ancho</text>
+<text x="1024" y="3230" font-family="'JetBrains Mono','DejaVu Sans Mono',monospace" font-size="16" font-weight="500" fill="#f3f0fa">17 m de alto (apoyo a 2,2 m) · lente 41°</text>
+<text x="1024" y="3256" font-family="Manrope,'Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="500" fill="#b4aec8">detrás de la tribuna principal; la meta a lo ancho, con los autos enteros</text>
 <rect x="1920" y="2856" width="610" height="470" rx="14" fill="#15131f" stroke="#2b2740"/>
 <text x="1944" y="2898" font-family="'Big Shoulders Display','Arial Narrow',Arial,sans-serif" font-size="30" font-weight="900" fill="#f4bf5a" letter-spacing="1">ESCALA: AUTO Y PERSONA</text>
 <line x1="1944" y1="3186" x2="2506" y2="3186" stroke="#5d606b" stroke-width="3"/>
