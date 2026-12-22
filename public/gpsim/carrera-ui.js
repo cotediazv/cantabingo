@@ -3128,6 +3128,7 @@
     gpExtras(x, W, H, S, others, hs, color, M, V, d3);
     if (now - S.flash < 350) { x.fillStyle = `rgba(255,60,40,${0.45 * (1 - (now - S.flash) / 350)})`; x.fillRect(0, 0, W, H); }
     x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(0, 0, W, 44); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.font = '900 26px Manrope, Arial, sans-serif';
+    if (window.__gps && d3 && gpsEspR) { x.setTransform(VQ, 0, 0, VQ, 0, 0); gpsEspR.dib(x); } gpsEspR = null;
     if (window.__gps) gpsBarra(x, W, txt, d3); else { x.textAlign = 'left'; x.fillText(txt.pos, 14, 23); x.textAlign = 'right'; x.fillText(txt.lap, W - 14, 23); x.textAlign = 'center'; x.fillText(`${txt.kmh} km/h`, W / 2, 23); }
     if (txt.cd) { const cy = /^[0-9]+$/.test(txt.cd) ? H * 0.58 : H * 0.42; x.font = '900 64px Manrope, Arial, sans-serif'; x.lineWidth = 8; x.strokeStyle = 'rgba(0,0,0,.6)'; x.strokeText(txt.cd, W / 2, cy); x.fillText(txt.cd, W / 2, cy); } // la cuenta, más abajo: deja ver las luces del pórtico
     if (txt.espera && !gpTilt.cal) { x.font = '900 26px Manrope, Arial, sans-serif'; x.lineWidth = 6; x.lineJoin = 'round'; x.strokeStyle = 'rgba(0,0,0,.75)'; x.strokeText('Espera el ¡YA!', W / 2, H * 0.73); x.fillStyle = '#ffd84d'; x.fillText('Espera el ¡YA!', W / 2, H * 0.73); x.fillStyle = '#fff'; } // que no invite a la salida en falso (consejo, 21 dic)
@@ -3262,6 +3263,7 @@
     } catch (e) { gpsMot = null; }
   };
   const gpsMotorHz = (u, tur) => GPS_VEL.motor[0] + (GPS_VEL.motor[1] - GPS_VEL.motor[0]) * Math.max(0, Math.min(1, u)) + (tur ? 14 : 0); // el tono sigue a v
+  let gpsEspR = null; // /gps: el retrovisor arriba (lo redibuja la vista del piloto encima de la franja)
   const gp3dDraw = (ctx, W, H, S, others, hs, color, now, M, V, pk, espejo, cel) => {
     if (gp3dSt !== 2) return false;
     const key = pk || pistaOf(pst); let cv = null;
@@ -3277,9 +3279,11 @@
     ctx.drawImage(cv, 0, 0, sw * q, 360 * q, (W - dw) / 2, (H - dh) / 2, dw, dh);
     if (espejo && !(window.__gps && gp3dPerf.lite)) { // el espejo (/gps, F1: en el modo liviano no hay espejo, ni su marco): lo que ve una cámara hacia atrás, dado vuelta como un espejo
       // solo el del medio, al 25 % del ancho (consejo, 21 dic: sin los dos de los costados, que repetían lo mismo)
-      const mw = W * 0.25; const mh = mw / 5; const mx = (W - mw) / 2; const my = Math.max(88, H * 0.245); // bajo la franja de avisos y luces (consejo, 21 dic)
-      ctx.save(); ctx.fillStyle = '#0d0e12'; ctx.fillRect(mx - 3, my - 3, mw + 6, mh + 6);
-      ctx.translate(mx + mw, my); ctx.scale(-1, 1); ctx.drawImage(cv, 0, 360 * q, 320 * q, 64 * q, 0, 0, mw, mh); ctx.restore();
+      // /gps (Cote, 22 dic: «El retrovisor está muy abajo, tapa el campo visual; tiene que estar más arriba»): pegado al borde de
+      // arriba, a la izquierda (al medio va la velocidad), más angosto; no tapa la pista ni el horizonte
+      const gpsE = !!window.__gps; const mw = W * (gpsE ? 0.2 : 0.25); const mh = mw / 5; const mx = gpsE ? 6 : (W - mw) / 2; const my = gpsE ? 4 : Math.max(88, H * 0.245); // bajo la franja de avisos y luces (consejo, 21 dic)
+      const espDib = (c) => { c.save(); c.fillStyle = '#0d0e12'; c.fillRect(mx - 3, my - 3, mw + 6, mh + 6); c.translate(mx + mw, my); c.scale(-1, 1); c.drawImage(cv, 0, 360 * q, 320 * q, 64 * q, 0, 0, mw, mh); c.restore(); };
+      espDib(ctx); if (gpsE) gpsEspR = { dib: espDib, x: mx - 3, w: mw + 6, h: my + mh + 3 }; // se vuelve a dibujar encima de la franja oscura de arriba
     }
     return true;
   };
