@@ -140,7 +140,8 @@ test('Por defecto: repetición → mejores momentos → el podio, solos', async 
 test('Los ganchos en las pantallas, el celular, el panel y /cc', () => {
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(ui, /window\.GPRepeKit = \{/);
-  assert.match(ui, /lane: kitLane, carW: kitCarW, carL: kitCarL, meta: kitMeta/, 'los carriles y el auto, desde la pista');
+  assert.match(ui, /lane: kitLane, laneOf: kitLaneOf, carW: kitCarW, carL: kitCarL, meta: kitMeta/, 'los carriles y el auto, desde el plano');
+  assert.match(ui, /const GP_CARRILES = 4; const GP_ANCHO_EN_CARRIL = 0\.9;/, 'gp-plano.json: 4 carriles, el auto del 90 % del carril');
   assert.equal((ui.match(/window\.GPRepe\.mount\(box, '(full|gc)'\)/g) || []).length, 2, 'la tele y el GC');
   assert.match(ui, /window\.GPRepe\.phone\(st, me\)/); assert.match(ui, /window\.GPRepe\.panel\(st, step\)/);
   const cl = fs.readFileSync(path.join(__dirname, '../../public/gp-repeticion.js'), 'utf8');
@@ -152,66 +153,107 @@ test('Los ganchos en las pantallas, el celular, el panel y /cc', () => {
   const html = fs.readFileSync(path.join(__dirname, '../../public/index.html'), 'utf8'); assert.match(html, /<script src="gp-repeticion\.js"><\/script>/);
 });
 
-// La cámara de verdad, en un navegador (si no hay, la prueba se salta): en cada momento, el centro de los autos del suceso
-// queda en el 20 % central de la pantalla, fotograma a fotograma; en la llegada, el ganador y la bandera de la META siempre
-// en el cuadro (Code 0, ronda 3).
+// La cámara de verdad, medida en los PÍXELES de la pantalla (Code 0, ronda 4), en un navegador (si no hay, se salta). Para cada
+// fotograma se toman dos capturas del cuadro quieto (GPRepe.ultimo.congela): una sin autos y otra solo con los autos del suceso;
+// lo que cambia entre las dos es el dibujo de esos autos. Su caja: el centro en el 20 % central de la pantalla, sin tocar ningún
+// borde (aire de 4 % del alto como mínimo, así se ven enteros) y, en la llegada, la bandera de META en el cuadro. Además, dos
+// autos nunca se dibujan encimados (cada uno solo, píxel a píxel): a lo más se tocan las orejas con el del carril de al lado
+// (la cámara mira inclinada), menos del 15 % del auto. `pixeles` también la usa la captura de revisión.
+const pixeles = {
+  // captura del cuadro w con solo los autos `solo` ([] = ninguno; null = todos), sin los letreros de encima
+  async foto(pg, paso, w, solo, letreros) {
+    await pg.evaluate(([p, x, s, l]) => {
+      let e = document.getElementById('px-css'); if (!e) { e = document.createElement('style'); e.id = 'px-css'; document.head.appendChild(e); }
+      e.textContent = l ? '' : 'body > :not(.gpre), .gpre > :not(canvas){visibility:hidden !important} html, body{background:#000 !important}';
+      globalThis.GPRepe.ultimo.congela(p, x, s);
+    }, [paso, w, solo, !!letreros]);
+    await pg.evaluate(() => new Promise((r) => globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(() => setTimeout(r, 30)))));
+    return (await pg.screenshot()).toString('base64');
+  },
+  // las cajas de lo que cambia entre la captura `base` y cada una de `otras` (y cuántos píxeles se pisan entre ellas)
+  cajas(pg, base, otras) {
+    return pg.evaluate(async ([base, otras]) => {
+      const lee = (s) => new Promise((r) => { const im = new globalThis.Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); r(x.getImageData(0, 0, im.width, im.height)); }; im.src = 'data:image/png;base64,' + s; });
+      const B = await lee(base); const W = B.width; const H = B.height; const masks = [];
+      const out = [];
+      for (const o of otras) {
+        const A = await lee(o); const m = new Uint8Array(W * H); let n = 0; let x0 = 1e9; let x1 = -1; let y0 = 1e9; let y1 = -1;
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (Math.abs(A.data[i] - B.data[i]) + Math.abs(A.data[i + 1] - B.data[i + 1]) + Math.abs(A.data[i + 2] - B.data[i + 2]) > 60) { m[y * W + x] = 1; n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+        masks.push(m); out.push({ W, H, n, x0, x1, y0, y1 });
+      }
+      let pisa = 0; // el mayor % de un auto tapado por otro
+      for (let a = 0; a < masks.length; a++) for (let b = a + 1; b < masks.length; b++) { let k = 0; for (let i = 0; i < W * H; i++) if (masks[a][i] && masks[b][i]) k++; if (k) pisa = Math.max(pisa, k / Math.max(1, Math.min(out[a].n, out[b].n))); }
+      return { cajas: out, pisa };
+    }, [base, otras]);
+  },
+  // revisa una caja: centro en el 20 % central y aire de 4 % del alto en cada borde
+  revisa(c) {
+    const cx = (c.x0 + c.x1) / 2 / c.W; const cy = (c.y0 + c.y1) / 2 / c.H; const aire = 0.04 * c.H; const mal = [];
+    if (!c.n) return ['no se ve ningún auto'];
+    if (Math.abs(cx - 0.5) > 0.1 || Math.abs(cy - 0.5) > 0.1) mal.push(`centro ${cx.toFixed(2)},${cy.toFixed(2)}`);
+    if (c.x0 < aire || c.y0 < aire || c.x1 > c.W - aire || c.y1 > c.H - aire) mal.push(`toca el borde (${c.x0},${c.y0})-(${c.x1},${c.y1})`);
+    return mal;
+  },
+};
 let chromium = null;
 try { ({ chromium } = require('playwright')); } catch (e) { chromium = null; }
-test('La cámara de los mejores momentos: la acción al centro y la META en la llegada', async (t) => {
-  if (!chromium) { t.skip('sin navegador'); return; }
-  let browser = null;
-  try { browser = await chromium.launch(); } catch (e) {
-    try { browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium' }); } catch (e2) { t.skip('sin navegador'); return; }
+const lanza = async () => {
+  if (!chromium) return null;
+  try { return await chromium.launch(); } catch (e) { /* sin el navegador de Playwright: el de este equipo */ }
+  try { return await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }); } catch (e) { return null; }
+};
+// una carrera corta con 5 pilotos que se adelantan (cada uno pierde ritmo un rato) y las pantallas abiertas
+const carreraCorta = async (srv, browser, vistas) => {
+  const { sid } = await srv.openRoom({ theme: 'kennedy', count: 12 });
+  for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FELI']) await srv.join(sid, n, 'REPE');
+  const host = (action, x = {}) => srv.admin.post('/api/carrera/host', { action, ...x });
+  await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp', metaToques: 150, largadaToques: 0, vueltas: 3 } });
+  let st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
+  await host('open');
+  const pages = []; const errores = [];
+  for (const [w, h, ruta] of vistas) { const pg = await browser.newPage({ viewport: { width: w, height: h } }); pg.on('pageerror', (e) => errores.push(e.message)); await pg.goto(`${srv.url}/?mudo=1#/${ruta}`); pages.push(pg); }
+  await wait(1500);
+  st = await host('go', { forzar: 1 }); await wait(Math.max(0, st.run.start - st.now) + 50);
+  const t0 = Date.now();
+  for (let i = 0; i < 600 && st.phase === 'race'; i++) {
+    const tt = (Date.now() - t0) / 1000;
+    await Promise.all(st.horses.map((x, k) => srv.call('POST', '/api/carrera/drive', { sid, token: x.token, th: tt > 2 + 3 * k && tt < 3.5 + 3 * k ? 0.5 : 1 - k * 0.02, br: 0, hit: 0, lat: Math.round(((-0.8 + 0.4 * k) / 0.82) * 100) / 100 })));
+    await wait(90); if (i % 5 === 4) st = await srv.admin.get('/api/carrera/host');
   }
+  for (let i = 0; i < 60; i++) { const ok = await pages[0].evaluate(() => !!(globalThis.GPRepe.ultimo && globalThis.GPRepe.ultimo.datos())); if (ok) break; await wait(250); }
+  return { st, pages, errores };
+};
+test('La cámara de los mejores momentos, medida en píxeles: los autos del suceso al centro, enteros y sin encimarse', async (t) => {
+  const browser = await lanza(); if (!browser) { t.skip('sin navegador'); return; }
   const srv = await startServer({ env: { CARRERA_COUNT_MS: '300', CARRERA_MIN_META: '10', CARRERA_REPE_PAUSA_MS: '500' } });
   try {
-    const { sid } = await srv.openRoom({ theme: 'kennedy', count: 12 });
-    for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FELI']) await srv.join(sid, n, 'REPE');
-    const host = (action, x = {}) => srv.admin.post('/api/carrera/host', { action, ...x });
-    await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp', metaToques: 150, largadaToques: 0, vueltas: 3 } });
-    let st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
-    await host('open');
-    const errores = [];
-    for (const [w, h] of [[1920, 1080], [1280, 720]]) {
-      const pg = await browser.newPage({ viewport: { width: w, height: h } }); pg.on('pageerror', (e) => errores.push(e.message));
-      await pg.goto(`${srv.url}/?mudo=1#/${w === 1920 ? 'tablero' : 'escena'}`);
-    }
-    await wait(1500);
-    st = await host('go', { forzar: 1 }); await wait(Math.max(0, st.run.start - st.now) + 50);
-    const t0 = Date.now();
-    for (let i = 0; i < 600 && st.phase === 'race'; i++) { // cada uno pierde ritmo un rato: hay adelantamientos
-      const tt = (Date.now() - t0) / 1000;
-      await Promise.all(st.horses.map((x, k) => srv.call('POST', '/api/carrera/drive', { sid, token: x.token, th: tt > 2 + 3 * k && tt < 3.5 + 3 * k ? 0.5 : 1 - k * 0.02, br: 0, hit: 0, lat: Math.round(((-0.8 + 0.4 * k) / 0.82) * 100) / 100 })));
-      await wait(90); if (i % 5 === 4) st = await srv.admin.get('/api/carrera/host');
-    }
+    const { st, pages, errores } = await carreraCorta(srv, browser, [[1920, 1080, 'tablero'], [1280, 720, 'escena']]);
     assert.notEqual(st.phase, 'race');
-    await wait(6000); // la repetición ya corre en las pantallas: sin errores al dibujarla
-    for (const pg of browser.contexts().flatMap((c) => c.pages())) {
-      const r = await pg.evaluate(() => {
-        const G = globalThis.GPRepe && globalThis.GPRepe.ultimo; const P = G && G.datos(); if (!P) return { err: 'sin datos' };
-        const malos = []; let n = 0;
-        P.mom.forEach((s, i) => {
-          if (s.k === 'tabla' || !s.h) return;
-          const prev = P.mom[i - 1]; const w0 = s.w0 + (prev && prev.lb === s.lb ? 700 : 0); // al pasar de un tramo a otro del mismo momento, 0,7 s de movimiento
-          for (let j = 0; j <= 8; j++) {
-            const w = w0 + (s.w1 - 1 - w0) * (j / 8); const m = G.mide('momentos', w); if (!m || !m.v) { malos.push(`${s.lb}: sin cuadro`); continue; }
-            const v = m.v; n++;
-            const hs = s.cam === 'foco' ? s.h : [s.h[0]]; const pts = v.pts.filter((p) => hs.indexOf(p.h) >= 0);
-            if (s.cam === 'foco') {
-              const cx = (Math.min(...pts.map((p) => p.x)) + Math.max(...pts.map((p) => p.x))) / 2 / v.W; const cy = (Math.min(...pts.map((p) => p.y)) + Math.max(...pts.map((p) => p.y))) / 2 / v.H;
-              if (Math.abs(cx - 0.5) > 0.1 || Math.abs(cy - 0.5) > 0.1) malos.push(`${s.lb} (${s.k}) a ${Math.round(w - s.w0)} ms: centro ${cx.toFixed(2)},${cy.toFixed(2)}`);
-            } else {
-              const dentro = (p) => p.x >= 0 && p.x <= v.W && p.y >= 0 && p.y <= v.H;
-              if (!dentro(v.metaA) || !dentro(v.metaB) || !pts.every(dentro)) malos.push(`${s.lb} (${s.k}) a ${Math.round(w - s.w0)} ms: falta la META o el ganador`);
-            }
+    const malos = []; let n = 0;
+    for (const pg of pages) {
+      const P = await pg.evaluate(() => globalThis.GPRepe.ultimo.datos()); assert.ok(P, 'la pantalla tiene la repetición');
+      for (const s of P.mom) {
+        if (s.k === 'tabla' || !s.h) continue;
+        for (let j = 0; j <= 4; j++) {
+          const w = Math.round(s.w0 + (s.w1 - 1 - s.w0) * (j / 4)); n++;
+          const nada = await pixeles.foto(pg, 'momentos', w, []); const suceso = await pixeles.foto(pg, 'momentos', w, s.h);
+          const { cajas: [c] } = await pixeles.cajas(pg, nada, [suceso]);
+          for (const m of pixeles.revisa(c)) malos.push(`${c.W}x${c.H} ${s.lb} (${s.k}) a ${w - s.w0} ms: ${m}`);
+          if (s.cam === 'meta' || s.cam === 'llega') { // la bandera, hasta que cruza el ganador (y 0,6 s más)
+            const { v, r } = await pg.evaluate((x) => { const m = globalThis.GPRepe.ultimo.mide('momentos', x); return { v: m.v, r: m.r }; }, w);
+            if (r <= P.tabla[0].ms + 600) { if (![v.metaA, v.metaB].every((p) => p.x >= 0 && p.x <= v.W && p.y >= 0 && p.y <= v.H)) malos.push(`${s.lb} a ${w - s.w0} ms: falta la META`); }
           }
-        });
-        const ll = P.mom.filter((s) => s.k2 === 'llegada' && s.k === 'play')[0];
-        return { n, malos, llega: ll && ll.cam };
-      });
-      assert.ok(!r.err, r.err); assert.ok(r.n >= 10, `fotogramas medidos: ${r.n}`);
-      assert.deepEqual(r.malos, [], r.malos.join('\n'));
+          if (j === 2 || (s.k2 === 'llegada' && j === 4)) { // sin encimarse: cada auto solo
+            const solos = []; for (const x of P.cars) solos.push(await pixeles.foto(pg, 'momentos', w, [x.h]));
+            const { pisa } = await pixeles.cajas(pg, nada, solos);
+            if (pisa > 0.15) malos.push(`${s.lb} a ${w - s.w0} ms: dos autos encimados (${Math.round(pisa * 100)} % tapado)`);
+          }
+        }
+      }
+      await pg.evaluate(() => globalThis.GPRepe.ultimo.congela(null));
     }
+    assert.ok(n >= 20, `fotogramas medidos: ${n}`);
+    assert.deepEqual(malos, [], malos.join('\n'));
     assert.deepEqual(errores.filter((e) => !/getLayoutMap/.test(e)), [], 'sin errores en las pantallas');
     // la llegada parte cuando el ganador ya está en la recta de la meta (le falta menos del 10 % de la vuelta)
     const P = await srv.ok('GET', `/api/carrera/repe?id=${encodeURIComponent(st.repe.id)}`);

@@ -29,8 +29,62 @@
     var a = fr[lo]; var b = fr[hi]; var k = b[0] > a[0] ? Math.max(0, Math.min(1, (r - a[0]) / (b[0] - a[0]))) : 0;
     if (b[0] - a[0] > 600) k = 0; // un salto entre ventanas: sin inventar el medio
     var out = [];
-    for (var i = 0; i < n; i++) { var j = 1 + i * 4; out.push({ h: P.cars[i].h, d: a[j] + (b[j] - a[j]) * k, lat: a[j + 1] + (b[j + 1] - a[j + 1]) * k, v: a[j + 2] + (b[j + 2] - a[j + 2]) * k, tb: !!(k < 0.5 ? a[j + 3] : b[j + 3]) }); }
+    for (var i = 0; i < n; i++) { var j = 1 + i * 4; out.push({ h: P.cars[i].h, d: a[j] + (b[j] - a[j]) * k, lat: a[j + 1] + (b[j + 1] - a[j + 1]) * k, v: a[j + 2] + (b[j + 2] - a[j + 2]) * k, tb: !!(k < 0.5 ? a[j + 3] : b[j + 3]) });
+      var o = out[i]; o.ln = ((Math.max(-1, Math.min(1, o.lat)) + 1) / 2) * 3; o.dv = o.d; if (P._cr) { var A = lo * n + i; var B = hi * n + i; o.ln = P._cr.ln[A] + (P._cr.ln[B] - P._cr.ln[A]) * k; o.dv = o.d + P._cr.off[A] + (P._cr.off[B] - P._cr.off[A]) * k; }
+    }
     return out;
+  };
+  // Los carriles de la repetición (Cote, 22 dic: 4 carriles, el auto del 90 % del carril; nunca encimados): en cada lectura, de
+  // adelante hacia atrás, cada auto se queda en su carril si sigue cerca de su posición lateral, o toma el carril libre más
+  // cercano; si los 4 están ocupados a su altura, se dibuja justo detrás del de su carril (pasa en la largada y al llegar, cuando
+  // el servidor deja a todos en la misma distancia). Después se suaviza (0,5 s) para que el cambio de carril se vea como un giro.
+  var carriles = function (P, K, geo, CL) {
+    var fr = P.fr; var n = P.cars.length; var N = fr.length; var per = P.meta / P.laps;
+    var nl = K.lanes(); var mid = K.laneRect(geo, K.lane(geo, (nl - 1) / 2)); var perim = 0; var q0 = K.pointAt(mid, 0);
+    for (var f = 1; f <= 100; f++) { var q = K.pointAt(mid, f / 100); perim += Math.sqrt((q.x - q0.x) * (q.x - q0.x) + (q.y - q0.y) * (q.y - q0.y)); q0 = q; }
+    var lenD = ((CL * 1.02) / Math.max(1, perim)) * per;
+    var ln = new Float32Array(N * n); var off = new Float32Array(N * n); var prev = null;
+    // después de cruzar la meta el servidor deja a cada auto quieto en la línea: en la repetición sigue de largo y frena (1,5 s),
+    // así los que llegan no quedan en un montón sobre la meta
+    var dx = new Float32Array(N * n);
+    for (var c0 = 0; c0 < n; c0++) {
+      var tf = -1; var vf = 0;
+      for (var i0 = 0; i0 < N; i0++) {
+        var d0 = fr[i0][1 + c0 * 4]; dx[i0 * n + c0] = d0;
+        if (d0 < P.meta) { tf = -1; continue; }
+        if (tf < 0) { tf = fr[i0][0]; var i1 = Math.max(0, i0 - 5); vf = fr[i0][0] > fr[i1][0] ? Math.max(0, (d0 - fr[i1][1 + c0 * 4]) / ((fr[i0][0] - fr[i1][0]) / 1000)) : 0; }
+        dx[i0 * n + c0] = d0 + vf * 1.5 * (1 - Math.exp(-(fr[i0][0] - tf) / 1500));
+      }
+    }
+    var cerca = function (d1, d2) { var c = ((d1 - d2) % per + per) % per; return Math.min(c, per - c) < lenD; };
+    for (var i = 0; i < N; i++) {
+      if (prev && fr[i][0] - fr[i - 1][0] > 600) prev = null;
+      var orden = []; for (var c = 0; c < n; c++) orden.push(c);
+      orden.sort(function (a, b) { return dx[i * n + b] - dx[i * n + a]; });
+      var puestos = []; var cur = [];
+      orden.forEach(function (c) {
+        var d = dx[i * n + c]; var cont = K.laneOf(fr[i][2 + c * 4]);
+        var pref = prev && Math.abs(cont - prev[c]) < 0.85 ? prev[c] : Math.round(cont);
+        var cands = [pref]; for (var k = 0; k < nl; k++) if (k !== pref) cands.push(k);
+        cands = [pref].concat(cands.slice(1).sort(function (a, b) { return Math.abs(a - cont) - Math.abs(b - cont); }));
+        var libre = function (k, dv) { return !puestos.some(function (p) { return p.k === k && cerca(p.dv, dv); }); };
+        var lane = -1; for (var x = 0; x < cands.length; x++) if (libre(cands[x], d)) { lane = cands[x]; break; }
+        var dv = d;
+        if (lane < 0) { lane = pref; for (var t = 0; t < n && !libre(lane, dv); t++) { var mn = dv; puestos.forEach(function (p) { if (p.k === lane && cerca(p.dv, dv)) mn = Math.min(mn, p.dv); }); dv = mn - lenD; } }
+        puestos.push({ k: lane, dv: dv }); cur[c] = lane; ln[i * n + c] = lane; off[i * n + c] = dv - fr[i][1 + c * 4];
+      });
+      prev = cur;
+    }
+    // suavizado: promedio de las lecturas vecinas (±2) de la misma ventana
+    var sl = new Float32Array(N * n); var so = new Float32Array(N * n);
+    for (var i2 = 0; i2 < N; i2++) {
+      for (var c2 = 0; c2 < n; c2++) {
+        var sa = 0; var sb = 0; var m = 0;
+        for (var j = -2; j <= 2; j++) { var u = i2 + j; if (u < 0 || u >= N || Math.abs(fr[u][0] - fr[i2][0]) > 450) continue; sa += ln[u * n + c2]; sb += off[u * n + c2]; m++; }
+        sl[i2 * n + c2] = sa / m; so[i2 * n + c2] = Math.min(off[i2 * n + c2], sb / m);
+      }
+    }
+    P._cr = { ln: sl, off: so };
   };
   // El tramo del guion a la hora w (ms desde `at`) y la hora de la carrera que muestra
   var tramo = function (segs, w) {
@@ -98,51 +152,57 @@
       bctx.setTransform(1, 0, 0, 1, 0, 0); bctx.drawImage(tk, 0, 0); bctx.setTransform(Q, 0, 0, Q, 0, 0);
     }
     var geo = M.geo; var dpr = M.dpr; var CL = K.carL(geo);
-    var place = function (x) { var f = (x.d / P.meta) * P.laps; f -= Math.floor(f); return K.pointAt(K.laneRect(geo, K.lane(geo, x.lat)), f); };
+    // cada auto en uno de los 4 carriles, sin encimarse (se calcula una vez por carrera; E.autos se vuelve a leer con los carriles)
+    if (!P._cr) { carriles(P, K, geo, CL); E.autos = E.en(E.r) || []; }
+    var place = function (x) { var f = (x.dv / P.meta) * P.laps; f -= Math.floor(f); return K.pointAt(K.laneRect(geo, K.lane(geo, x.ln)), f); };
     var meta = function () { var ml = K.meta(geo); var a = K.pointAt(K.laneRect(geo, ml[0]), 0); var b = K.pointAt(K.laneRect(geo, ml[1]), 0); return { a: a, b: b, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
-    // los autos `hs` (o los dos primeros) a la hora r: el cuadro que los encierra y hacia dónde van
+    // lo que ocupa un auto dibujado alrededor de su punto (la hoja: 0,98 L de largo, las orejas hacia arriba)
+    var EX = { l: CL * 0.52, r: CL * 0.52, u: CL * 0.7, d: CL * 0.38 };
+    // el cuadro (en la pista) que encierra a los autos `hs` a la hora r, con todo su dibujo
     var cuadro = function (r, hs) {
-      var e = E.en(r); var e2 = E.en(r + 400); if (!e || !e2) return null;
-      var idx = []; for (var i = 0; i < e.length; i++) idx.push(i);
-      if (hs && hs.length) idx = idx.filter(function (i) { return hs.indexOf(e[i].h) >= 0; });
-      else idx = idx.sort(function (a, b) { return e[b].d - e[a].d; }).slice(0, 2);
-      if (!idx.length) return null;
-      var b = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, ax: 0, ay: 0 };
-      idx.forEach(function (i) { var p = place(e[i]); var q = place(e2[i]); b.x0 = Math.min(b.x0, p.x); b.x1 = Math.max(b.x1, p.x); b.y0 = Math.min(b.y0, p.y); b.y1 = Math.max(b.y1, p.y); b.ax += (q.x - p.x) / idx.length; b.ay += (q.y - p.y) / idx.length; });
-      b.x = (b.x0 + b.x1) / 2; b.y = (b.y0 + b.y1) / 2; return b;
+      var e = E.en(r); if (!e) return null; var b = null;
+      e.forEach(function (x) {
+        if (hs.indexOf(x.h) < 0) return; var p = place(x);
+        if (!b) b = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
+        b.x0 = Math.min(b.x0, p.x - EX.l); b.x1 = Math.max(b.x1, p.x + EX.r); b.y0 = Math.min(b.y0, p.y - EX.u); b.y1 = Math.max(b.y1, p.y + EX.d);
+      });
+      if (b) { b.x = (b.x0 + b.x1) / 2; b.y = (b.y0 + b.y1) / 2; }
+      return b;
     };
-    // la cámara sigue el centro del cuadro de los autos (promedio corto de 0,4 s, sin saltos), con un margen fijo (el auto con
-    // sus orejas) y apenas adelantada hacia donde van (a lo más 5 % del ancho); después se asegura que el centro
-    // de los autos quede en el 16 % central de la pantalla (la prueba pide el 20 %)
-    var sigue = function (r, hs, zmin, zmax) {
-      var now = cuadro(r, hs); if (!now) return { x: W / 2, y: H / 2, z: 1 };
-      var sx = 0; var sy = 0; var n = 0;
-      for (var k = -1; k <= 1; k++) { var b = k ? cuadro(r + k * 200, hs) : now; if (b) { sx += b.x; sy += b.y; n++; } }
-      var mg = CL * 0.9; var bw = now.x1 - now.x0 + 2 * mg; var bh = now.y1 - now.y0 + 2 * mg + CL * 0.4;
-      var z = Math.max(zmin, Math.min(zmax, (W * 0.62) / bw, (H * 0.62) / bh));
-      var am = Math.sqrt(now.ax * now.ax + now.ay * now.ay); var lk = am > 0.5 ? Math.min(am, (W * 0.05) / z) / am : 0;
-      var c = { x: sx / n + now.ax * lk, y: sy / n + now.ay * lk, z: z };
-      var lx = (W * 0.08) / z; var ly = (H * 0.08) / z;
-      c.x = Math.max(now.x - lx, Math.min(now.x + lx, c.x)); c.y = Math.max(now.y - ly, Math.min(now.y + ly, c.y));
-      return c;
-    };
+    var lideres = function (r) { var e = E.en(r) || []; return e.slice().sort(function (a, b) { return b.d - a.d; }).slice(0, 2).map(function (x) { return x.h; }); };
+    // La cámara: el centro, justo en el centro del cuadro de los autos del suceso (promedio corto de 0,2 s, sin adelantarse); el
+    // acercamiento, el que deja ese cuadro entero con aire (8 % arriba y abajo, 10 % a los lados), más chico si hace falta: mejor
+    // pequeño y completo que cortado. Con la meta (llegada y cámara lenta) se aleja hasta que también entre la bandera, sin mover
+    // el centro (después del cruce la suelta de a poco). Si los demás autos del grupo caben con un acercamiento de 1,8 o más, también entran (sin moverse del centro).
+    var ZMAX = mode === 'gc' ? 2.9 : 3.2; // (el auto del 90 % del carril es chico: se puede acercar más)
+    var ajusta = function (c, x0, x1, y0, y1) { var hw = Math.max(c.x - x0, x1 - c.x, 1); var hh = Math.max(c.y - y0, y1 - c.y, 1); return Math.min((W * 0.4) / hw, (H * 0.42) / hh); };
     var camOf = function (s, r) {
       if (s.k === 'tabla') return { x: geo.W / 2, y: geo.H / 2, z: 1 };
-      var m;
-      if (s.cam === 'llega' || s.cam === 'meta') {
-        // el ganador y la bandera de la meta en el cuadro, siempre (en la cámara lenta, más cerca)
-        var gw = s.h ? s.h[0] : P.tabla[0] && P.tabla[0].h; var g = cuadro(r, [gw]); m = meta(); if (!g) return { x: m.x, y: m.y, z: 1.6 };
-        var mg = CL * 1.2; var x0 = Math.min(g.x0, m.a.x, m.b.x) - mg; var x1 = Math.max(g.x1, m.a.x, m.b.x) + mg; var y0 = Math.min(g.y0, m.a.y, m.b.y) - mg - CL * 0.6; var y1 = Math.max(g.y1, m.a.y, m.b.y) + mg;
-        return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: Math.max(0.9, Math.min(s.cam === 'meta' ? 2.1 : 1.8, (W * 0.85) / (x1 - x0), (H * 0.8) / (y1 - y0))) };
+      var hs = s.h && s.h.length ? s.h : lideres(r);
+      var b = cuadro(r, hs); if (!b) return { x: geo.W / 2, y: geo.H / 2, z: 1 };
+      var sx = 0; var sy = 0; var n = 0;
+      [-100, 0, 100].forEach(function (k) { var q = k ? cuadro(r + k, hs) : b; if (q) { sx += q.x; sy += q.y; n++; } });
+      var c = { x: sx / n, y: sy / n };
+      c.x = Math.max(b.x - W * 0.03, Math.min(b.x + W * 0.03, c.x)); c.y = Math.max(b.y - H * 0.03, Math.min(b.y + H * 0.03, c.y));
+      var z = ajusta(c, b.x0, b.x1, b.y0, b.y1);
+      if (s.cam === 'meta' || s.cam === 'llega') {
+        var m = meta(); var mg = CL * 0.5;
+        var zm = Math.min(z, ajusta(c, Math.min(m.a.x, m.b.x) - mg, Math.max(m.a.x, m.b.x) + mg, Math.min(m.a.y, m.b.y) - CL * 0.9, Math.max(m.a.y, m.b.y) + mg));
+        // ya cruzado el ganador, la cámara suelta la bandera de a poco (1,2 s) y vuelve a acercarse a los autos
+        var tW = P.tabla[0] && P.tabla[0].ms != null ? P.tabla[0].ms : Infinity; var u = Math.max(0, Math.min(1, (r - tW - 600) / 1200));
+        z = zm + (Math.min(z, ZMAX) - zm) * (u * u * (3 - 2 * u));
+      } else {
+        var todos = (E.en(r) || []).map(function (x) { return x.h; }); var g = cuadro(r, todos);
+        var zg = g ? ajusta(c, g.x0, g.x1, g.y0, g.y1) : 0; if (zg >= 1.8) z = Math.min(z, zg);
       }
-      if (s.cam === 'foco' && s.h) return sigue(r, s.h, 1.4, 2.0);
-      return sigue(r, null, mode === 'gc' ? 1.25 : 1.35, 1.8);
+      c.z = Math.max(0.5, Math.min(ZMAX, z));
+      return c;
     };
     var ease = function (t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
     var T = E.T; var s = E.s; var r = E.r;
     var c = camOf(s, r);
     // dentro de un mismo momento (o de la repetición), la cámara pasa de un tramo a otro en 0,7 s; entre momentos distintos, corte
-    if (T.i) { var pv = E.segs[T.i - 1]; var t = (T.s.w1 - T.s.w0) * T.k / 700; if (t < 1 && (pv.lb || '') === (s.lb || '') && s.k !== 'tabla') { var c0 = camOf(pv, pv.r1); var ee = ease(Math.max(0, t)); c = { x: c0.x + (c.x - c0.x) * ee, y: c0.y + (c.y - c0.y) * ee, z: c0.z + (c.z - c0.z) * ee }; } }
+    if (T.i) { var pv = E.segs[T.i - 1]; var t = (T.s.w1 - T.s.w0) * T.k / 700; if (t < 1 && (pv.lb || '') === (s.lb || '') && s.k !== 'tabla') { var c0 = camOf(pv, r); /* la cámara del tramo anterior, pero con los autos de ahora: el centro no se queda atrás */ var ee = ease(Math.max(0, t)); c = { x: c0.x + (c.x - c0.x) * ee, y: c0.y + (c.y - c0.y) * ee, z: c0.z + (c.z - c0.z) * ee }; } }
     // para la prueba (GPRepe mide): dónde quedan en la pantalla los autos y la meta, sin dibujar
     if (E.mide) { var scr = function (p) { return { x: (p.x - c.x) * c.z + W / 2, y: (p.y - c.y) * c.z + H / 2 }; }; return { c: c, W: W, H: H, meta: scr(meta()), metaA: scr(meta().a), metaB: scr(meta().b), pts: E.autos.map(function (x) { var q = scr(place(x)); q.h = x.h; return q; }) }; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
@@ -162,7 +222,8 @@
       if (dx * dx + dy * dy > 0.25) { var hh = Math.atan2(dy, dx); var dd = Math.atan2(Math.sin(hh - p.h), Math.cos(hh - p.h)); h = p.h + Math.max(-0.5, Math.min(0.5, dd)); }
       return { x: x, p: p, h: h, car: x.car };
     });
-    drawn.slice().sort(function (a, b) { return a.x.d - b.x.d; }).forEach(function (o) {
+    drawn.slice().sort(function (a, b) { return a.p.y - b.p.y; }).forEach(function (o) { // de atrás hacia adelante en la pantalla (la cámara mira inclinada)
+      if (E.solo && E.solo.indexOf(o.x.h) < 0) return; // (solo en la prueba: dibuja únicamente esos autos)
       K.drawCar(ctx, o.p.x, o.p.y, o.h, K.carSprite(o.car.color, 0, wpx, Math.max(2, dpr), true), { glow: o.x.tb ? 1 : 0, turbo: o.x.tb });
     });
     if (K.metaSign) K.metaSign(ctx, geo); // el letrero META, encima de los autos: siempre se lee
@@ -180,7 +241,7 @@
     document.body.appendChild(root); // encima de todo (el logo del local y el aviso de KRB Kids quedan debajo mientras dura)
     var cv = root.querySelector('canvas');
     var lienzo = { cv: cv, ctx: cv.getContext('2d'), root: root, mode: mode, mem: {} };
-    var st = null; var P = null; var pid = ''; var raf = 0; var shown = false;
+    var st = null; var P = null; var pid = ''; var raf = 0; var shown = false; var fijo = null;
     var txt = { t: '', lb: '', ts: '', foto: '', tab: '', slow: false, c: '' };
     var set1 = function (sel, key, html) { if (txt[key] === html) return; txt[key] = html; root.querySelector(sel).innerHTML = html; };
     var tabHTML = function () {
@@ -200,11 +261,11 @@
       return { P: P, st: st, paso: paso, s: T.s, T: T, segs: segs, r: r, w: w, autos: conAuto(estado(P, r)) || [], en: function (t) { return conAuto(estado(P, t)); } };
     };
     var frame = function () {
-      raf = 0; var K = KIT(); if (!on(st) || !P || P.id !== st.repe.id || !K) { hide(); return; }
-      var w = K.snow() - st.repe.at; var paso = st.repe.paso; var segs = paso === 'repe' ? P.repe : P.mom;
+      raf = 0; var K = KIT(); if (!K || !P || (!fijo && (!on(st) || P.id !== st.repe.id))) { hide(); return; }
+      var w = fijo ? fijo.w : K.snow() - st.repe.at; var paso = fijo ? fijo.paso : st.repe.paso; var segs = paso === 'repe' ? P.repe : P.mom;
       if (w < 0 || !segs.length || w > segs[segs.length - 1].w1 + 400) { if (shown) hide(); raf = requestAnimationFrame(frame); return; }
       if (!shown) { shown = true; root.classList.add('on'); lienzo.mem.key = ''; }
-      var E = armaE(paso, w); var s = E.s; var r = E.r;
+      var E = armaE(paso, w); if (fijo && fijo.solo) E.solo = fijo.solo; var s = E.s; var r = E.r;
       if (!(window.GPRepe.dibujaRepe || dibujaRepe)(lienzo, E)) { raf = requestAnimationFrame(frame); return; }
       // la foto: un destello al congelarse
       var fl = root.querySelector('.gpre-flash'); fl.style.opacity = s.k === 'foto' ? String(Math.max(0, 0.85 - (w - s.w0) / 350)) : '0';
@@ -228,7 +289,7 @@
     var api = {
       set: function (next) {
         st = next;
-        if (!on(st)) { hide(); return; }
+        if (!on(st)) { if (!fijo) hide(); return; }
         if (pid !== st.repe.id) { pid = st.repe.id; P = null; bajar(pid).then(function (d) { if (d && st && st.repe && d.id === st.repe.id) { P = d; lienzo.mem.key = ''; if (!raf) raf = requestAnimationFrame(frame); } }); }
         if (P && !raf) raf = requestAnimationFrame(frame);
       },
@@ -237,6 +298,9 @@
       // para la prueba: la cámara en el instante w (ms desde que empezó) de la repetición o de los mejores momentos
       mide: function (paso, w) { if (!P) return null; var E = armaE(paso, w); E.mide = true; var was = root.classList.contains('on'); root.classList.add('on'); var v = dibujaRepe(lienzo, E); if (!was) root.classList.remove('on'); return { s: E.s, r: E.r, v: v }; },
       datos: function () { return P; },
+      ahora: function () { var K = KIT(); return fijo ? { paso: fijo.paso, w: fijo.w } : st && st.repe && K ? { paso: st.repe.paso, w: K.snow() - st.repe.at } : null; },
+      // para la prueba y las capturas de revisión: deja quieto el cuadro w (null lo suelta)
+      congela: function (paso, w, solo) { fijo = paso ? { paso: paso, w: w, solo: solo || null } : null; if (P && !raf) raf = requestAnimationFrame(frame); },
     };
     window.GPRepe.ultimo = api; // la última pantalla montada (para la prueba)
     return api;

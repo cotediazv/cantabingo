@@ -3326,13 +3326,20 @@
     },
   };
   // GANCHO REPETICIÓN (public/gp-repeticion.js): la pista, los autos y la hora del servidor, para repetir la carrera igual que en vivo
-  // Los carriles y el ancho del auto salen de la pista (g.T / g.lw): si la pista cambia de carriles (Cote, 22 dic: 4 carriles con
-  // autos del ancho del carril), la repetición sigue igual que en vivo. Al cambiar gpPlace o el ancho del auto, cambiar también aquí.
-  const kitLanes = (g) => Math.max(1, Math.round(g.T / g.lw));
-  const kitLane = (g, lat) => { const n = kitLanes(g); return (n - 1) / 2 + Math.max(-1.05, Math.min(1.05, lat || 0)) * (n / 2 - (0.8 * n) / 6 - 0.05); };
-  const kitCarW = (g) => ((g.T / 3) * 0.92 * 32) / 34;
-  const kitMeta = (g) => [-0.45, kitLanes(g) - 0.55];
-  const kitCarL = (g) => kitCarW(g) * GP_LW; // el largo del auto en pantalla
+  // Los carriles y el ancho del auto, del plano maestro (public/gp-plano.json de la rama gp-plano: pista.carriles = 4 y
+  // auto.anchoEnCarril, 0,9. Cote, 22 dic: «el auto lo marca el carril»), aunque la pista dibujada todavía tenga otras líneas.
+  // La repetición pone cada auto en uno de los 4 carriles, del 90 % del ancho del carril, así nunca se encima con otro.
+  const GP_CARRILES = 4; const GP_ANCHO_EN_CARRIL = 0.9;
+  const GP_HOJA_ANCHO = 0.552; // en la hoja (gp-auto-*-hoja.png), el auto de frente mide 0,552 del largo L (106 de 192 px del cuadro)
+  const kitGeoLanes = (g) => Math.max(1, Math.round(g.T / g.lw)); // las líneas de la pista dibujada (para la meta)
+  const kitLanes = () => GP_CARRILES;
+  // el carril k (0 = el de adentro … 3), en la unidad de laneRect (carriles de la pista dibujada)
+  const kitLane = (g, k) => (((k + 0.5) * g.T) / GP_CARRILES) / g.lw - 0.5;
+  // el carril (con decimales) que corresponde a la posición lateral del servidor (-1 adentro, 1 afuera)
+  const kitLaneOf = (lat) => Math.max(0, Math.min(GP_CARRILES - 1, ((Math.max(-1, Math.min(1, lat || 0)) + 1) / 2) * (GP_CARRILES - 1)));
+  const kitCarW = (g) => (GP_ANCHO_EN_CARRIL * g.T) / GP_CARRILES / (GP_HOJA_ANCHO * GP_LW); // el wpx de carSprite
+  const kitMeta = (g) => [-0.45, kitGeoLanes(g) - 0.55];
+  const kitCarL = (g) => kitCarW(g) * GP_LW; // el largo L del auto (la hoja lo dibuja de 0,98 L de largo y 0,552 L de ancho)
   // el letrero META de drawTrack (mismo lugar y letra), para dibujarlo de nuevo encima de los autos; al cambiarlo allá, cambiarlo aquí
   const kitMetaSign = (ctx, g) => {
     const cx = g.W / 2; const sq = Math.max(3, g.lw / 3); const y0 = g.H - g.my - g.T;
@@ -3341,5 +3348,5 @@
     ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, g.lw * 0.16); ctx.strokeStyle = 'rgba(8,7,12,.85)';
     ctx.strokeText('META', cx - sq * 0.6, y0 - g.lw * 0.12); ctx.fillStyle = '#f4bf5a'; ctx.fillText('META', cx - sq * 0.6, y0 - g.lw * 0.12); ctx.restore();
   };
-  window.GPRepeKit = { geoFor, laneRect, pointAt, drawTrack, drawCar, carSprite, pistaOf, snow, lanes: kitLanes, lane: kitLane, carW: kitCarW, carL: kitCarL, meta: kitMeta, metaSign: kitMetaSign };
+  window.GPRepeKit = { geoFor, laneRect, pointAt, drawTrack, drawCar, carSprite, pistaOf, snow, lanes: kitLanes, lane: kitLane, laneOf: kitLaneOf, carW: kitCarW, carL: kitCarL, meta: kitMeta, metaSign: kitMetaSign };
 })();
