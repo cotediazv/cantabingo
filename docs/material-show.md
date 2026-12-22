@@ -34,12 +34,12 @@ Títulos de los flyers, siempre de lado a lado (Cote por Code 0, 22 dic): «los 
 **La estética aprobada no se toca (Cote por Code 0, 22 dic):** «En general los flyers ya tienen una estética definida, no me cambien los colores» y «yo ya había aprobado cosas». Lo que Cote ya aprobó (colores de cada parte, tipografías, estructura y fotos) no se cambia; solo se hacen los cambios que él pide. **Estilo morado de Mercado Kennedy (aprobado por Cote, 22 dic: «Sí, me gusta. Se imprime así los flyers», con el tributo a Aerosmith):** título en morado claro `#A68CF0` de lado a lado; número de la fecha en amarillo `#f4bf5a` (Cote eligió «La B», 22 dic); línea chica de arriba («TRIBUTO A») en amarillo `#f4bf5a`; «POR <intérprete>» en blanco crema `#f3ece0`, chico, a la derecha de esa línea; «+ KARAOKE» en amarillo; celda destacada de la tabla con raya `#A68CF0`, fondo `#2f2846` y texto en amarillo; haz de luz desde la esquina de arriba a la derecha, cruzando en diagonal por detrás del artista. Se hace desde la fuente (plantilla y foto recortada), nunca recoloreando la imagen. Frida sigue en dorado.
 
 **Referencia oficial de paleta y orden de los flyers de Mercado Kennedy (Cote por Code 0, 22 dic):** «En todos los flyers de Kennedy». «Esa es la configuración de la paleta de colores y más o menos cómo se tienen que ir poniendo cada cosa». Vale para tributos, especiales, Karaoke Night Show, posts, historias y GC:
-- número de la fecha en amarillo `#f4bf5a` (en Karaoke Night Show, también los números 08, 15, 22 y 29 de la agenda);
+- número de la fecha en amarillo `#f4bf5a` (en Karaoke Night Show, que no tiene número de fecha, van en amarillo «ENERO» y los números 08, 15, 22 y 29 de la agenda);
 - «TRIBUTO A» en amarillo;
 - «POR <cantante>» pequeño y blanco; en los especiales va a la izquierda («por Miguel Ángel Caballero debería estar a la izquierda») y a la derecha no va nada;
 - título grande en el color del local (Kennedy: morado claro `#A68CF0`), de lado a lado;
 - «+ KARAOKE» en amarillo;
-- celda destacada de la tabla con fondo del color del local y texto amarillo;
+- celda destacada de la tabla con fondo del color del local y texto amarillo (Kennedy: raya `#A68CF0` y fondo `#2f2846`, el morado oscuro aprobado; no el `#7350c8`);
 - haz de luz desde la esquina;
 - cuerpo nítido, sin efecto fantasma: «sin cortarle el cuerpo, déjaselo lo que más se pueda ver. O sea, sin esa borrosidad. No quiero que sea fantasmita». La foto no se desvanece hacia abajo; el borde queda escondido bajo la tabla y el texto va sobre una franja oscura detrás, con sombra en las letras.
 
