@@ -436,7 +436,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const lead = by[ord[0]]; const bestCt = Math.min(...cars.map((x) => (x.tm.ct != null ? x.tm.ct : Infinity)));
     const bestP = Math.min(...cars.map((x) => x.tm.best || Infinity));
     const gapAt = (a, b) => { if (!a || !b || a === b) return null; const i = a.tm.li; if (i < 0 || b.tm.lz[i] == null || a.tm.lz[i] == null) return null; return a.tm.lz[i] - b.tm.lz[i]; };
-    return ord.map((h, i) => {
+    const rows = ord.map((h, i) => {
       const x = by[h]; const tm = x.tm; const tu = turOf(run, h);
       let cur = 0; let gap = null; let int = null;
       if (kind === 'clas') { cur = tm.ct != null ? tm.ct : tm.lz[0] != null ? now - tm.lz[0] + tm.cuts * GX.CORTE_PEN : 0; gap = tm.ct != null && Number.isFinite(bestCt) && i > 0 ? tm.ct - bestCt : null; }
@@ -447,6 +447,15 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
         tur: { n: (run.tun || {})[h] || 0, on: batOn(run, h, now) ? 1 : 0, k: tu && now < tu.to + 1500 ? tu.k : '', to: tu ? tu.to : 0 }, inc: tm.inc || 0, ra: tm.ra || 0, rl: tm.rl || 0, cuts: tm.cuts || 0, // ra/rl: los roces que causó (por detrás / de lado)
         st: run.reach[h] ? 'meta' : kind === 'clas' && tm.ct != null ? 'listo' : kind === 'clas' && tm.lz[0] == null ? 'lanza' : 'pista' };
     });
+    // En la carrera, la diferencia con el líder es la suma de los intervalos (como la tabla de iRacing): siempre crece del 2.º
+    // al último (Code 0, 22 dic: «+1.405, +1.337, +1.310» salía al medir a cada uno en su propio lazo). Un intervalo que no
+    // se puede medir o queda negativo (justo después de un adelantamiento) cuenta 0
+    if (kind === 'race') for (let i = 1; i < rows.length; i++) {
+      const a = rows[i - 1]; const b = rows[i]; if (b.gap == null && b.int == null && a.gap == null) continue; /* todavía sin medir (antes del primer lazo) */
+      const iv = b.int != null && b.int > 0 ? b.int : 0; b.int = iv;
+      b.gap = Math.max(b.gap != null ? b.gap : 0, (a.gap || 0) + iv);
+    }
+    return rows;
   };
   // Una carrera, práctica o vuelta lanzada nueva: cada persona alienta a su equipo; la largada con la cuenta regresiva
   const runNew = (s, now, kind) => {
@@ -533,7 +542,8 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     G.pole = { horse: order[0], t: G.clas.t[order[0]] || 0, at: now };
     gridSet(s, order.map((h) => s.riders.find((r) => r.horse === h)).filter(Boolean));
     G.fase = 'parrilla'; G.parrAt = now; s.phase = 'bets'; s.run = null; s.pista = true;
-    festejo(); // la pole: el festejo chico (consejo, 22 dic) y «📣 Para anunciar» en el panel
+    // la pole: «📣 Para anunciar» en el panel, sin confeti (Code 0, 22 dic: el confeti va solo en el festejo del ganador, nunca en la
+    // práctica, la clasificación ni la carrera; antes, el festejo chico del consejo del 22 dic)
     changed();
   };
   // La práctica termina a los 60 s; la vuelta lanzada, cuando todos la completaron o pasaron el tope (2 × la más rápida, mínimo 25 s)

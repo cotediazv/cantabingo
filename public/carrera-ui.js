@@ -344,8 +344,9 @@
     const { W, H } = g; const rr = Math.max(W, H) * 0.42;
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (const [x, y] of towersOf(g)) { const gl = ctx.createRadialGradient(x, y, 0, x, y, rr); gl.addColorStop(0, 'rgba(255,246,220,.13)'); gl.addColorStop(1, 'rgba(255,246,220,0)'); ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H); }
-    // Grand Prix de noche (imagen aprobada del estadio, 21 dic): el haz de cada torre de focos que baja sobre la pista
-    if (g.gp) for (const [x, y] of towersOf(g)) {
+    // Grand Prix de noche (imagen aprobada del estadio, 21 dic): el haz de cada torre de focos que baja sobre la pista.
+    // Desde el 22 dic (Code 0) no va: en las curvas se veían como rayos que salían del centro; queda solo la luz suave de arriba
+    if (false) for (const [x, y] of towersOf(g)) {
       const a = Math.atan2(H / 2 - y, W / 2 - x); const L = Math.hypot(W / 2 - x, H / 2 - y) * 1.1;
       for (const [da, k] of [[-0.3, 0.8], [0, 1], [0.3, 0.8]]) {
         const b = a + da; const sp = 0.09; const ex = x + Math.cos(b) * L; const ey = y + Math.sin(b) * L;
@@ -429,8 +430,8 @@
         ctx.beginPath(); ctx.arc(cx, cy, rad, a0 + 0.15, a0 + Math.PI / 2 - 0.15); ctx.stroke();
       }
     }
-    /* el leve brillo: una banda de luz en diagonal */
-    const sh = ctx.createLinearGradient(0, 0, W, H * 0.6); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.42, 'rgba(225,232,255,.07)'); sh.addColorStop(0.55, 'rgba(225,232,255,.02)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+    /* el leve brillo: un degradé suave y continuo de arriba a la izquierda hacia abajo a la derecha */
+    const sh = ctx.createLinearGradient(0, 0, W, H * 0.6); sh.addColorStop(0, 'rgba(225,232,255,.05)'); sh.addColorStop(0.5, 'rgba(225,232,255,.025)'); sh.addColorStop(1, 'rgba(225,232,255,0)'); /* un degradé amplio, sin bordes */
     ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H);
   };
   /* las líneas blancas gastadas: encima de la línea pintada, tramitos cortos del mismo asfalto */
@@ -992,7 +993,7 @@
         if (!g.carr) { A.p = { ...A.p, x: A.p.x + dx * k, y: A.p.y + dy * k }; B.p = { ...B.p, x: B.p.x - dx * k, y: B.p.y - dy * k }; } // con los carriles marcados, el roce no los saca de su carril (dique 2, 20 dic): solo las chispas
         sparks.push({ x: (A.p.x + B.p.x) / 2, y: (A.p.y + B.p.y) / 2, age, seed: rc.at % 997 });
       }
-      if (g.gp && mode !== 'phone' && mode !== 'mini') gpConfeti(fctx, g, now); // el confeti del estadio (imagen aprobada, 21 dic)
+      if (g.gp && mode !== 'phone' && mode !== 'mini' && st && (st.phase === 'result' || st.phase === 'done')) gpConfeti(fctx, g, now); /* el confeti del estadio (imagen aprobada, 21 dic): solo en el festejo del ganador, nunca en la práctica, la vuelta lanzada ni la carrera (Code 0, 22 dic) */
       // La grilla pintada en la pista, detrás de la meta (Code 0 por Cote, 20 dic: como la ilustración v8, «5 ] 3 ] POLE ]» y
       // «4 ] 2 ]»): cada lugar con su ángulo delante del auto y su número (el 1.º dice POLE); los autos la dejan al partir
       if (g.gp && (st.phase === 'bets' || st.phase === 'race')) {
@@ -1372,7 +1373,9 @@
   // El nombre del caballo va entero en una línea: si no cabe, se achica la letra (nunca se corta)
   const fitNames = (box) => {
     const gp = lastModo === 'gp'; if (gp && box.closest) { const rs = box.closest('.cr-riders'); if (rs) box = rs; } /* Grand Prix: las 5 tarjetas juntas */
-    const bs = box.querySelectorAll('.cr-rc-top b');
+    /* Grand Prix (Code 0, 22 dic): también el nombre del piloto, en 1 línea y los 5 del mismo tamaño */
+    for (const sel of gp ? ['.cr-rc-top b', '.cr-rc.gp .cr-rc-name'] : ['.cr-rc-top b']) {
+    const bs = box.querySelectorAll(sel);
     bs.forEach((b) => {
       b.style.fontSize = '';
       if (b.clientWidth < 10) return;
@@ -1384,6 +1387,7 @@
     });
     // Grand Prix (Code 0, 22 dic): los 5 nombres de equipo siempre del mismo tamaño (el del que menos cabe)
     if (gp) { let m = Infinity; bs.forEach((b) => { if (b.clientWidth >= 10) m = Math.min(m, parseFloat(getComputedStyle(b).fontSize)); }); if (m < Infinity) bs.forEach((b) => { if (b.clientWidth >= 10) b.style.fontSize = `${m}px`; }); }
+    }
   };
   // El relato en la pantalla de pie va en una línea: si no cabe, se achica la letra (no se monta sobre las tarjetas)
   const fitSay = (el) => {
