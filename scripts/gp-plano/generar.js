@@ -100,13 +100,44 @@ const AUTO = {
     arriba: GLB.siluetas.arriba.map(([z, x]) => [r3(z * SA), r3(x * SA)]),
   },
 };
+// Las vistas del auto para dibujar (Cote, 22 dic: «Trabajemos siempre con los archivos bien recortados»): el GLB rojo aprobado
+// renderizado con cámara ortográfica y fondo transparente (scripts/gp-plano/recortes); los otros equipos, el mismo modelo pintado de su color.
+const RECORTES_DIR = 'docs/gran-premio-plano-recortes';
+const RCM = require('../../' + RECORTES_DIR + '/medidas.json');
+const EQUIPO_ARCHIVO = ['rojo', 'celeste', 'verde', 'amarillo', 'morado'];
+AUTO.recortes = {
+  carpeta: RECORTES_DIR, glb: RCM.glb, como: RCM.como, fondo: 'transparente (PNG con alfa); revisados a 3× de zoom: sin halos ni manchas',
+  nota: 'los equipos que no son el rojo usan el modelo rojo aprobado pintado de su color: los GLB de los otros colores son más anchos (el celeste mide 0,664 del largo: 9,05 m, más que el carril)',
+  vistas: {
+    lado: { ancho: r3(RCM.caja.largo_z * SA), alto: r3(RCM.caja.alto_y * SA), nariz: 'a la derecha', archivos: ['auto-lado-rojo.png'] },
+    frente: { ancho: r3(RCM.caja.ancho_x * SA), alto: r3(RCM.caja.alto_y * SA), archivos: ['auto-frente-rojo.png', 'auto-frente-celeste.png'] },
+    arriba: { ancho: r3(RCM.caja.largo_z * SA), alto: r3(RCM.caja.ancho_x * SA), nariz: 'a la derecha', archivos: EQUIPO_ARCHIVO.map((c) => `auto-arriba-${c}.png`) },
+  },
+};
 const CONEJO = {
   altoConOrejas: r3(conejoMod * SA), medido: 'sentado, del asiento a la punta de las orejas',
   asiento: alt(ASIENTO_Y), puntaOrejas: alt(GLB.max[1]), casco: alt(CASCO_Y), ojos: alt(VISOR_Y),
   relacionConAuto: r3((conejoMod * SA) / AUTO_LARGO),
   nota: 'En el GLB el conejo va sentado; parado (con piernas) mediría cerca de 0,9 largos del auto.',
 };
-const GENTE = { alto: 1.7, sentada: 1.3, ojos: 1.58 };
+// La escala humana (Cote, 22 dic: «Hasta un punto que se vea interesante»; vio tres escalas y eligió el punto medio, ×2,5).
+// La gente y todo lo construido para la gente se agranda por un solo factor, para que se vea bien junto al auto grande:
+// persona, butacas, filas, tribunas, muro exterior, reja, letreros, barrera interior, muro de pits y garajes.
+// La pista, los carriles y el auto NO cambian (los marca el carril). Cada medida = base (la de una persona real) × factor.
+const ESCALA_HUMANA = {
+  factor: 2.5, decidio: 'Cote, 22 dic: punto medio (×2,5)',
+  regla: 'cada medida de gente y de lo construido para la gente = base × factor; la pista, los carriles y el auto no cambian',
+  base: {
+    persona: 1.7, sentada: 1.3, ojos: 1.58, butaca: 0.8, filaProfundidad: 0.85, filaSubida: 0.5, tribunaBase: 1.6, pasilloTribuna: 4,
+    muroAlto: 1.15, muroGrueso: 0.9, rejaDistancia: 0.8, rejaAlto: 5.2, rejaPostes: 7,
+    letreroDistancia: 0.3, letreroAncho: 6.2, letreroAlto: 1.15, letreroCentro: 1.75, letreroCada: 7,
+    barreraAlto: 1.0, barreraGrueso: 0.6, amortiguadorLargo: 3, amortiguadorAncho: 1.0, garajeAlto: 5.2, portonAlto: 4.6,
+  },
+  notaBase: 'las bases son las medidas reales para una persona de 1,70 m (en metros); garajeAlto es el techo del garaje y portonAlto el alto libre del portón',
+};
+const EH = (k) => r3(ESCALA_HUMANA.base[k] * ESCALA_HUMANA.factor);
+ESCALA_HUMANA.valores = Object.keys(ESCALA_HUMANA.base).reduce((o, k) => Object.assign(o, { [k]: EH(k) }), {});
+const GENTE = { alto: EH('persona'), sentada: EH('sentada'), ojos: EH('ojos'), escala: ESCALA_HUMANA.factor, nota: 'a la escala humana (escalaHumana.factor × una persona de 1,70 m)' };
 const OJOS_ABORDO = { alto: CONEJO.ojos, atras: r3(-CASCO_Z * SA) };
 
 // ---------- 3. Convenciones, peralte y alturas ----------
@@ -151,18 +182,19 @@ const PIANO = {
 };
 const BARRERA = {
   lado: 'en el borde interior del apron, en toda la vuelta; en la recta de la meta es el muro de pits', distanciaDelBorde: 7.0,
-  desde: r3(-HW - 7.0), hasta: r3(-HW - 7.6), alto: 1.0, grueso: 0.6, apoyo: 0, color: '#9a9a92', material: 'hormigón',
+  desde: r3(-HW - 7.0), hasta: r3(-HW - 7.0 - EH('barreraGrueso')), alto: EH('barreraAlto'), grueso: EH('barreraGrueso'), apoyo: 0,
+  notaEscala: 'alto y grueso a la escala humana; sigue a 7 m del borde (el apron no cambia): con 1,5 de grueso cabe igual, y la calle de pits se corre 0,9 m hacia el pasto', color: '#9a9a92', material: 'hormigón',
   tramos: [
   ],
   amortiguadores: [],
   notaTramos: 'a lo largo, metros desde la meta (de −media vuelta a +media vuelta); la calle de pits pasa solo por las aberturas',
 };
 const LINEA_BLANCA = { desde: r3(HW + 0.05), hasta: r3(HW + 0.35), ancho: 0.3 };
-const MURO = { desde: r3(HW + 0.35), alto: 1.15, grueso: 0.9, apoyo: { curvasYLados: ALTO_CURVA, rectaPlana: ALTO_RECTA, nota: 'sobre el borde exterior de la pista que tiene al frente' }, nota: 'muro SAFER justo afuera de la pista' };
-const REJA = { distancia: r3(HW + 0.35 + 0.8), desdeAlto: 1.15, hastaAlto: 5.2, postesCada: 7, apoyo: MURO.apoyo, nota: 'de seguridad, sobre el muro exterior (los altos, sobre el apoyo del muro)' };
+const MURO = { desde: r3(HW + 0.35), alto: EH('muroAlto'), grueso: EH('muroGrueso'), apoyo: { curvasYLados: ALTO_CURVA, rectaPlana: ALTO_RECTA, nota: 'sobre el borde exterior de la pista que tiene al frente' }, nota: 'muro SAFER justo afuera de la pista' };
+const REJA = { distancia: r3(HW + 0.35 + EH('rejaDistancia')), desdeAlto: EH('muroAlto'), hastaAlto: EH('rejaAlto'), postesCada: EH('rejaPostes'), apoyo: MURO.apoyo, nota: 'de seguridad, sobre el muro exterior (los altos, sobre el apoyo del muro)' };
 const COLOR_LOCAL = { kennedy: '#7350c8', frida: '#e0338f', tobalaba: '#e5413a' }; // = VCOLOR de public/carrera-ui.js
 const LETREROS = {
-  distancia: r3(HW + 0.35 + 0.3), ancho: 6.2, alto: 1.15, centroAlto: 1.75, cada: 7, apoyo: MURO.apoyo, deCaraA: 'la pista (nunca en espejo)',
+  distancia: r3(HW + 0.35 + EH('letreroDistancia')), ancho: EH('letreroAncho'), alto: EH('letreroAlto'), centroAlto: EH('letreroCentro'), cada: EH('letreroCada'), apoyo: MURO.apoyo, deCaraA: 'la pista (nunca en espejo)',
   textos: ['KRB', '{local}', 'Espacio gastronómico'],
   colores: [{ fondo: '#ffffff', letra: '#0c0b12' }, { fondo: '{colorLocal}', letra: '#ffffff' }, { fondo: '#f4bf5a', letra: '#1a1424' }],
   colorLocal: COLOR_LOCAL, colorSinLocal: '#7350c8', fuenteColores: 'VCOLOR de public/carrera-ui.js',
@@ -170,7 +202,7 @@ const LETREROS = {
   nota: '{local} es el local de la sala abierta (st.venue), en su color',
 };
 const TRIBUNAS = {
-  desde: r3(HW + 0.35 + 4), profundidadFila: 0.85, subidaFila: 0.5, base: 1.6, butacaCada: 0.8, tramo: 0.055, cada: 0.062, primera: 0.004,
+  desde: r3(HW + 0.35 + EH('pasilloTribuna')), profundidadFila: EH('filaProfundidad'), subidaFila: EH('filaSubida'), base: EH('tribunaBase'), butacaCada: EH('butaca'), tramo: 0.055, cada: 0.062, primera: 0.004,
   filas: { rectaMeta: 18, rectaOpuesta: 14, resto: 11 }, publico: 'sentado',
   colores: ['#2e52b8', '#bf2933', '#7350c8', '#33383f'],
   notaApoyo: 'cada tramo se apoya a la altura del borde exterior más alto que tiene al frente (apoyo); base y filas, sobre ese apoyo',
@@ -204,18 +236,21 @@ const franja = (desde, hasta, extra) => Object.assign({ desdeBorde: r3(desde), h
 const arriba = (x) => Math.ceil(x * 10 - 1e-9) / 10;
 const PROP = { boxLargos: 1.3, viaAnchos: 1.3, trabajoAnchos: 1.3, garajeLargos: 1.2 };
 const VIA = arriba(PROP.viaAnchos * AUTO.ancho); const TRAB = arriba(PROP.trabajoAnchos * AUTO.ancho); const GAR = arriba(PROP.garajeLargos * AUTO.largo); const BOX = arriba(PROP.boxLargos * AUTO.largo);
-const PB1 = 7.6; const PB2 = r3(PB1 + VIA); const PB3 = r3(PB2 + TRAB); const PB4 = r3(PB3 + GAR); // desde la línea blanca interior
+const PB1 = r3(7 + BARRERA.grueso); const PB2 = r3(PB1 + VIA); const PB3 = r3(PB2 + TRAB); const PB4 = r3(PB3 + GAR); // desde la línea blanca interior
 const VR = r3(-HW - PB1 - VIA / 2); const WP = VIA / 2; // el centro de la vía rápida (off) y la media calle
 const FILA = r3(5 * BOX); const LA = Math.max(60, Math.ceil((FILA / 2 + 10) / 5) * 5); // la fila de boxes y las líneas amarillas
 // las rampas (experto en carreras, 22 dic): curva suave de 95 m (giro máximo 15°); la calle sale con el ancho del carril 1
 // y se abre a la vía rápida en el apron. Perfil: el giro crece parejo en los primeros y últimos SUAVE m y es recto al medio.
 const MPF = 110; const RAMPA = 95; const SUAVE = 20; const SEP = MPF + RAMPA; // muro de pits ±110; rampas de ±110 a ±205
-const C1 = CENTROS[0]; const PBD = r3(-HW - 7.0); const PBH = r3(-HW - 7.6); const DESP = C1 - VR; // cuánto se corre la calle
+const C1 = CENTROS[0]; const PBD = BARRERA.desde; const PBH = BARRERA.hasta; const DESP = C1 - VR; // cuánto se corre la calle
 const PEND = DESP / (RAMPA - SUAVE); // la pendiente del tramo recto (giro máximo)
 const corrida = (u) => (u <= 0 ? 0 : u >= RAMPA ? DESP : u < SUAVE ? (PEND * u * u) / (2 * SUAVE) : u <= RAMPA - SUAVE ? PEND * (u - SUAVE / 2) : DESP - (PEND * (RAMPA - u) * (RAMPA - u)) / (2 * SUAVE));
 const anchoRampa = (u) => CW + (VIA - CW) * (corrida(u) / DESP); // de 8,675 (el carril 1) a 10,2 (la vía rápida)
 const rampaEn = (m) => { const a = Math.abs(m); return a <= MPF ? null : SEP - a; }; // u: metros desde que se separa (0) hasta la vía rápida (RAMPA)
-const AB = 166; // las aberturas (experto en carreras): de ±166 a ±110; la prueba revisa que la calle no pise la barrera fuera de ellas
+// las aberturas (experto en carreras): de ±166 a ±110; la prueba revisa que la calle no pise la barrera fuera de ellas.
+// Con la barrera a la escala humana (1,5 de grueso) la calle la toca desde 166,75: la abertura se alarga al metro entero que la contiene (167).
+let pisaDesde = 0; for (let u = 0; u <= RAMPA; u += 0.05) { const o = C1 - corrida(u); const w = anchoRampa(u) / 2; if (o - w < BARRERA.desde - 1e-6 && o + w > BARRERA.hasta + 1e-6) { pisaDesde = SEP - u; break; } }
+const AB_EXPERTO = 166; const AB = Math.max(AB_EXPERTO, Math.ceil(pisaDesde));
 let dPista = 0; for (let u = 0; u <= RAMPA; u += 0.05) { if (C1 - corrida(u) + anchoRampa(u) / 2 > -HW + 1e-9) dPista = u; } dPista = r2(dPista); // hasta dónde pisa la pista
 const PITS = {
   recta: 'la recta larga de la meta; nunca en los lados angostos ni en las curvas (Cote y el experto, 22 dic)',
@@ -224,16 +259,16 @@ const PITS = {
   proporcion: Object.assign({ nota: 'mínimos en largos o anchos del auto; cada medida, redondeada hacia arriba al decímetro' }, PROP),
   rectaLarga: r3(rectaLarga),
   apron: franja(0, 7, { ancho: 7 }),
-  muroPits: franja(7, PB1, { alto: 1.0, grueso: 0.6, apoyo: 0, reja: true, aLoLargo: { desde: -MPF, hasta: MPF }, nota: 'es la barrera interior en la recta de la meta (barreraInterior.tramos), con un amortiguador en cada punta' }),
+  muroPits: franja(7, PB1, { alto: BARRERA.alto, grueso: BARRERA.grueso, apoyo: 0, reja: true, aLoLargo: { desde: -MPF, hasta: MPF }, nota: 'es la barrera interior en la recta de la meta (barreraInterior.tramos), con un amortiguador en cada punta' }),
   viaRapida: franja(PB1, PB2, { ancho: VIA, centroOff: VR }),
   lineaBlanca: { off: r3(-HW - PB2), ancho: 0.15, aLoLargo: { desde: -LA, hasta: LA }, nota: 'entre la vía rápida y la zona de trabajo' },
   zonaTrabajo: franja(PB2, PB3, { ancho: TRAB, recuadros: 5, aLoLargo: { desde: -LA, hasta: LA }, nota: 'asfalto entre las líneas amarillas; frente a cada box, su caja de parada pintada del color del equipo; fuera de las cajas, el asfalto de la zona de trabajo no lleva marcas propias' }),
-  garajes: franja(PB3, PB4, { fondo: GAR, aLoLargo: { desde: -FILA / 2, hasta: FILA / 2 }, edificio: 'un edificio con techo y un portón por box, de cara a la calle de pits' }),
+  garajes: franja(PB3, PB4, { fondo: GAR, alto: Math.max(EH('garajeAlto'), arriba(AUTO.alto + 1.5)), portonAlto: Math.max(EH('portonAlto'), arriba(AUTO.alto + 0.4)), notaAlto: 'alto = el techo del garaje; portonAlto = el alto libre del portón: a la escala humana, y siempre más que el auto con el conejo y sus orejas (auto.alto)', aLoLargo: { desde: -FILA / 2, hasta: FILA / 2 }, edificio: 'un edificio con techo y un portón por box, de cara a la calle de pits' }),
   anchoPitLane: r3(VIA + TRAB), notaAncho: 'vía rápida + zona de trabajo (la FIA pide 12 m como mínimo)',
   fondoTotal: PB4, pastoDisponible: r3(CL.semiY - HW), notaFondo: 'los pits llegan a fondoTotal m de la línea blanca interior; el pasto llega a pastoDisponible m (hasta el centro del óvalo): caben',
   limiteVelocidad: 60, unidadVelocidad: 'km/h', lineasAmarillas: [-LA, LA], notaLimite: 'como en la F3: líneas amarillas a lo ancho de la calle de pits, a 10 m o más de la fila de boxes',
   rampa: { largo: RAMPA, suave: SUAVE, giroMaximo: r2(Math.atan(PEND) / D2R), anchoAlSepararse: CW, anchoEnLaVia: VIA, nota: 'curva suave (experto en carreras, 22 dic): el giro crece parejo en los primeros y últimos «suave» m; al separarse la calle mide lo mismo que el carril 1 y se abre a la vía rápida en el apron' },
-  entrada: { separa: -SEP, cruzaLaBarrera: [-AB, -MPF], sobreLaPista: [-SEP, r2(-SEP + dPista)], nota: 'sale del carril 1 en la curva 4 con curva suave, cruza el apron y la línea de la barrera por la abertura, y sigue detrás del muro de pits' },
+  entrada: { separa: -SEP, cruzaLaBarrera: [-AB, -MPF], aberturaExperto: AB_EXPERTO, notaAbertura: AB > AB_EXPERTO ? `el experto dio ±${AB_EXPERTO}; con la barrera a la escala humana la calle la toca desde ±${coma(r2(pisaDesde), 2)}, por eso la abertura va de ±${AB} a ±${MPF}` : 'la del experto', sobreLaPista: [-SEP, r2(-SEP + dPista)], nota: 'sale del carril 1 en la curva 4 con curva suave, cruza el apron y la línea de la barrera por la abertura, y sigue detrás del muro de pits' },
   salida: { cruzaLaBarrera: [MPF, AB], dentroDelCarril1: SEP, sobreLaPista: [r2(SEP - dPista), SEP], nota: 'cruza por la abertura y el apron y termina de entrar al carril 1 en la curva 1, con curva suave' },
   lineaContinua: { desde: MPF, hasta: SEP, sigue: 'el borde de afuera de la calle de pits (callePits(m) + anchoCallePits(m) / 2)', ancho: 0.3, nota: 'entre la salida de pits y la pista, en diagonal sobre el carril 1: la respeta solo el auto que sale de pits (no la cruza hasta terminar de entrar al carril 1); los autos de la pista pueden pasar sobre ella' },
   filaBoxes: { cantidad: 5, ancho: BOX, desde: -FILA / 2, hasta: FILA / 2, nota: 'pegados; la meta queda al medio del box 3' },
@@ -249,11 +284,12 @@ BARRERA.tramos = [
   { tipo: 'abertura', nombre: 'salida de pits', desde: MPF, hasta: AB },
   { tipo: 'barrera', desde: AB, hasta: r3(VUELTA / 2) },
 ];
+const AML = EH('amortiguadorLargo');
 BARRERA.amortiguadores = [
-  { en: -AB, desde: -AB - 3, hasta: -AB, ancho: 1.0, nota: 'donde termina la barrera, al empezar la abertura de entrada' },
-  { en: -MPF, desde: -MPF, hasta: -MPF + 3, ancho: 1.0, nota: 'en la punta del muro de pits, de cara a quien entra' },
-  { en: MPF, desde: MPF - 3, hasta: MPF, ancho: 1.0, nota: 'en la punta del muro de pits, de cara a quien sale' },
-  { en: AB, desde: AB, hasta: AB + 3, ancho: 1.0, nota: 'donde empieza la barrera, al terminar la abertura de salida' },
+  { en: -AB, desde: -AB - AML, hasta: -AB, ancho: EH('amortiguadorAncho'), nota: 'donde termina la barrera, al empezar la abertura de entrada' },
+  { en: -MPF, desde: -MPF, hasta: -MPF + AML, ancho: EH('amortiguadorAncho'), nota: 'en la punta del muro de pits, de cara a quien entra' },
+  { en: MPF, desde: MPF - AML, hasta: MPF, ancho: EH('amortiguadorAncho'), nota: 'en la punta del muro de pits, de cara a quien sale' },
+  { en: AB, desde: AB, hasta: AB + AML, ancho: EH('amortiguadorAncho'), nota: 'donde empieza la barrera, al terminar la abertura de salida' },
 ];
 const offPit = (d) => {
   const n = PITS.trazadoNodos; if (d < n[0][0] - 1e-9 || d > n[n.length - 1][0] + 1e-9) return null;
@@ -269,7 +305,7 @@ const BOXES = EQUIPOS.map(([n, c], i) => {
   return {
     box: i + 1, equipo: n, color: c, aLoLargo: { desde: d0, hasta: d1 }, x: r3(d0 + PITS.filaBoxes.ancho / 2) || 0, y: r3(CL.semiY + (G.off[0] + G.off[1]) / 2),
     ancho: PITS.filaBoxes.ancho, fondo: G.fondo, off: G.off,
-    cajaParada: { off: ZT.off, ancho: PITS.filaBoxes.ancho, largo: ZT.ancho, color: c }, porton: { off: G.off[0], ancho: r3(PITS.filaBoxes.ancho - 1), color: c },
+    cajaParada: { off: ZT.off, ancho: PITS.filaBoxes.ancho, largo: ZT.ancho, color: c }, porton: { off: G.off[0], ancho: r3(PITS.filaBoxes.ancho - 1), alto: G.portonAlto, color: c }, techo: G.alto,
     mira: 'a la recta de la meta (el portón da a la calle de pits)',
   };
 });
@@ -305,7 +341,7 @@ const detrasDeTribuna = (lado, filas) => { const trib = tribunaCorte(filas, ALTO
   const cam = enRecta(lado, 0, off, ALTO_RECTA + alto); const aim = centro(pts); return { off, alto, cam, aim, trib, lente: Math.ceil(lenteNecesario(cam, aim, pts) + LENTE_MARGEN) }; };
 const COSTADO = detrasDeTribuna('opuesta', TRIBUNAS.filas.rectaOpuesta); const METAC = detrasDeTribuna('meta', TRIBUNAS.filas.rectaMeta);
 // frente: en un poste entre el muro y la tribuna de la curva 1, sobre el borde exterior de la curva; mira a la meta
-const FR = (() => { const offPoste = r3(HW + 1.85); const RC = CL.radio + offPoste; const x = ESQ1.x + RC * Math.cos(AN1); const y = ESQ1.y + RC * Math.sin(AN1);
+const FR = (() => { const offPoste = r3((MURO.desde + MURO.grueso + TRIBUNAS.desde) / 2); const RC = CL.radio + offPoste; const x = ESQ1.x + RC * Math.cos(AN1); const y = ESQ1.y + RC * Math.sin(AN1);
   const techo = zPista(HW, PERALTE.curvas) + AUTO.alto; const alto = Math.ceil(techo + 2 - ALTO_CURVA); const cam = [x, y, ALTO_CURVA + alto];
   // gira siguiendo a los autos por la recta de la meta: el lente alcanza desde la meta hasta 100 m (antes de la curva 1)
   const tramoVe = [5, 60, 100]; const lentes = tramoVe.map((xv) => { const pts = objetivos('meta', xv, PERALTE.rectaLarga); return lenteNecesario(cam, centro(pts), pts); });
@@ -372,7 +408,7 @@ const DATOS = {
     conejoSobreAuto: { medido: r3((conejoMod * SA) / AUTO_LARGO), pedido: 'casi lo mismo que el largo del auto (Cote)', nota: 'en el GLB el conejo va sentado: 0,70 largos del auto; el GLB no se deforma' },
   },
   velocidad: { f3Largo: 4.97, factorMundo: r2(AUTO.largo / 4.97), regla: 'velocidad del mundo = velocidad mostrada × factorMundo (el auto mide factorMundo veces un F3 de 4,97 m; experto en carreras, 22 dic)' },
-  conejo: CONEJO, gente: GENTE, equipos: EQUIPOS.map(([n, c]) => ({ nombre: n, color: c })),
+  escalaHumana: ESCALA_HUMANA, conejo: CONEJO, gente: GENTE, equipos: EQUIPOS.map(([n, c]) => ({ nombre: n, color: c })),
   camaras: CAMARAS, camarasRegla: CAMARAS_REGLA,
   // las claves que lee gp3d.js (ESCENA, rama gp-visual): una sola fuente para cada una; el auto, en la clave auto
   escena: {
@@ -384,7 +420,7 @@ const DATOS = {
 };
 
 // ---------- 8. El plano en SVG ----------
-const S = 3.55; const OX = 960; // px por metro y el centro del óvalo en el dibujo (OY se fija con el alto del panel)
+let S = 3.55; const OX = 960; // px por metro y el centro del óvalo en el dibujo (S y OY se fijan con el alto del panel: que quepan las tribunas)
 let OY = 712;
 const X = (x) => +(OX + x * S).toFixed(1); const Y = (y) => +(OY + y * S).toFixed(1); const L = (m) => +(m * S).toFixed(2);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -413,6 +449,17 @@ out.push('@@DEFS@@');
 out.push('</defs>');
 out.push('@@FONDO@@');
 const defsExtra = [];
+// las vistas del auto: el PNG recortado (fondo transparente) va una sola vez como símbolo, y cada auto es un <use> a su tamaño en metros
+const simbolos = new Set();
+const simbolo = (f) => { const id = 'auto-' + f.replace(/^auto-|\.png$/g, ''); if (!simbolos.has(id)) { simbolos.add(id); const b = fs.readFileSync(path.join(RAIZ, RECORTES_DIR, f));
+  const w = b.readUInt32BE(16); const h = b.readUInt32BE(20); defsExtra.push(`<symbol id="${id}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><image href="data:image/png;base64,${b.toString('base64')}" width="${w}" height="${h}"/></symbol>`); } return id; };
+// vista: lado | frente | arriba. (x, y): el centro (arriba) o el medio de la base (lado y frente); esc: px por metro; ang: grados
+const autoVista = (vista, f, x, y, esc, ang, extra) => { const v = AUTO.recortes.vistas[vista]; const w = v.ancho * esc; const h = v.alto * esc; const dy = vista === 'arriba' ? -h / 2 : -h;
+  return `<use href="#${simbolo(f)}" x="${(-w / 2).toFixed(2)}" y="${dy.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" transform="translate(${(+x).toFixed(1)} ${(+y).toFixed(1)})${ang ? ` rotate(${ang})` : ''}"${extra || ''}/>`; };
+// la gente: silueta limpia en vector (alto 100 = la persona), parada de frente o sentada de lado mirando a la pista
+const PERSONA_PARADA = 'M-4-82L4-82L5.5-79L15-76.5Q19.5-75 20-70L21.5-47Q21.5-42.5 18.5-42.5L17.5-42.5Q15-42.5 15-46L13.5-65L12.5-65L12.5-46L13-2.5Q13 0 10.5 0L3.5 0Q1.5 0 1.5-2.5L1-40L-1-40L-1.5-2.5Q-1.5 0-3.5 0L-10.5 0Q-13 0-13-2.5L-12.5-46L-12.5-65L-13.5-65L-15-46Q-15-42.5-17.5-42.5L-18.5-42.5Q-21.5-42.5-21.5-47L-20-70Q-19.5-75-15-76.5L-5.5-79Z';
+const PERSONA_SENTADA = 'M0-79Q12-79 12-67L12-35Q12-27 4-27L-15-27L-15-2.5Q-15 0-17.5 0L-25.5 0Q-28 0-28-2.5L-28-31Q-28-37-22-37L-5-37L-6.5-67Q-6.5-79 0-79Z';
+const persona = (x, y, alto, col, sentada) => { const k = alto / 100; return `<g transform="translate(${(+x).toFixed(1)} ${(+y).toFixed(1)}) scale(${k.toFixed(4)})" fill="${col}"><circle cx="${sentada ? 1 : 0}" cy="${sentada ? -90 : -91}" r="${sentada ? 10.5 : 8.5}"/><path d="${sentada ? PERSONA_SENTADA : PERSONA_PARADA}"/></g>`; };
 
 // --- título ---
 out.push(`<rect x="0" y="0" width="${W0}" height="8" fill="${C.oro}"/>`);
@@ -433,8 +480,9 @@ const caja = (titulo) => { const i = out.length; out.push(''); t(SX + 24, sy + 4
   fila('Pianos / barrera interior', `${coma(PIANO.ancho, 1)} m / ${coma(BARRERA.alto, 1)} × ${coma(BARRERA.grueso, 1)} m`);
   fila('Auto (ancho × largo)', `${coma(AUTO.ancho, 2)} × ${coma(AUTO.largo, 2)} m`); fila('Conejo con orejas / ojos', `${coma(CONEJO.altoConOrejas, 2)} / ${coma(CONEJO.ojos, 2)} m`);
   fila('Pits: vía + trabajo + garajes', `${coma(pi.viaRapida.ancho, 1)} + ${coma(pi.zonaTrabajo.ancho, 1)} + ${coma(pi.garajes.fondo, 1)} m`);
+  fila('Garajes: techo / portón', `${coma(pi.garajes.alto, 1)} / ${coma(pi.garajes.portonAlto, 1)} m`);
   fila('Boxes', `${pi.filaBoxes.cantidad} × ${coma(pi.filaBoxes.ancho, 1)} m, de −${coma(-pi.filaBoxes.desde, 1)} a +${coma(pi.filaBoxes.hasta, 1)}`);
-  fila('Gente', `${coma(GENTE.alto, 2)} m (sentada ${coma(GENTE.sentada, 2)})`); fila('1 unidad del tablero (1600 × 900)', `${coma(K, 4)} m`);
+  fila(`Gente (escala humana ×${coma(ESCALA_HUMANA.factor, 1)})`, `${coma(GENTE.alto, 2)} m (sentada ${coma(GENTE.sentada, 2)})`); fila('1 unidad del tablero (1600 × 900)', `${coma(K, 4)} m`);
   c.cerrar(y); }
 { const c = caja('LEYENDA'); let y = c.y + 4; const sw = (dib, txt, sub) => { y += 40; out.push(dib(SX + 24, y - 20)); t(SX + 92, y - 2, txt, { s: 18, w: 700 }); if (sub) { t(SX + 92, y + 19, sub, { s: 16, w: 500, c: C.suave }); y += 16; } };
   const r = (c0, extra) => (x, yy) => `<rect x="${x}" y="${yy}" width="52" height="24" rx="3" fill="${c0}"${extra || ''}/>`;
@@ -444,14 +492,16 @@ const caja = (titulo) => { const i = out.length; out.push(''); t(SX + 24, sy + 4
   sw((x, yy) => `<rect x="${x}" y="${yy + 6}" width="52" height="12" fill="${C.muroPits}" stroke="#55596a" stroke-width="1.5"/><rect x="${x}" y="${yy + 6}" width="8" height="12" fill="#ffd400"/>`, 'Muro de pits y amortiguadores', 'la barrera en la recta de la meta');
   sw((x, yy) => `<rect x="${x}" y="${yy + 6}" width="52" height="12" fill="#c8ccd2"/><rect x="${x + 4}" y="${yy + 8}" width="14" height="8" fill="#fff" stroke="#0c0b12"/><rect x="${x + 19}" y="${yy + 8}" width="14" height="8" fill="${C.morado}"/><rect x="${x + 34}" y="${yy + 8}" width="14" height="8" fill="${C.oro}"/>`, `Muro exterior (${coma(MURO.alto, 2)} m) con letreros`, 'KRB · el local · Espacio gastronómico');
   sw((x, yy) => `<line x1="${x}" y1="${yy + 12}" x2="${x + 52}" y2="${yy + 12}" stroke="#8a8f99" stroke-width="2" stroke-dasharray="3 3"/>`, 'Reja de seguridad');
-  sw((x, yy) => `<rect x="${x}" y="${yy}" width="52" height="24" fill="#22202c"/><line x1="${x + 3}" y1="${yy + 7}" x2="${x + 49}" y2="${yy + 7}" stroke="#2e52b8" stroke-width="4" stroke-dasharray="4 3"/><line x1="${x + 3}" y1="${yy + 16}" x2="${x + 49}" y2="${yy + 16}" stroke="#2e52b8" stroke-width="4" stroke-dasharray="4 3"/>`, 'Tribunas con público sentado', 'una butaca cada 0,8 m · fila de 0,85 m');
+  sw((x, yy) => `<rect x="${x}" y="${yy}" width="52" height="24" fill="#22202c"/><line x1="${x + 3}" y1="${yy + 7}" x2="${x + 49}" y2="${yy + 7}" stroke="#2e52b8" stroke-width="4" stroke-dasharray="4 3"/><line x1="${x + 3}" y1="${yy + 16}" x2="${x + 49}" y2="${yy + 16}" stroke="#2e52b8" stroke-width="4" stroke-dasharray="4 3"/>`, 'Tribunas con público sentado', `una butaca cada ${coma(TRIBUNAS.butacaCada, 1)} m · fila de ${coma(TRIBUNAS.profundidadFila, 3)} m`);
   sw((x, yy) => `<rect x="${x}" y="${yy}" width="52" height="24" fill="url(#cuadros)"/>`, 'Meta y parrilla de 5 autos', `${coma(GRID_F, 2)} largos de auto entre puestos`);
   sw((x, yy) => `<rect x="${x}" y="${yy}" width="52" height="24" fill="#4b4f5c"/><rect x="${x + 6}" y="${yy + 18}" width="40" height="6" fill="${EQUIPOS[0][1]}"/>`, 'Pits: garajes con techo y portón', 'y la caja de parada de cada equipo');
   sw((x, yy) => `<rect x="${x}" y="${yy + 4}" width="52" height="16" fill="${C.asfalto}"/><line x1="${x}" y1="${yy + 21}" x2="${x + 52}" y2="${yy + 21}" stroke="#fff" stroke-width="2"/>`, 'Calle de pits y línea continua', 'la línea continua no se cruza');
   sw((x, yy) => `<circle cx="${x + 26}" cy="${yy + 12}" r="13" fill="${C.oro}"/><path d="M${x + 26} ${yy + 12}l26 -12v24z" fill="none" stroke="${C.oro}" stroke-width="1.5"/>`, 'Cámara y lo que ve (su lente)');
   c.cerrar(y + 8); }
 const PX0 = 30; const PY0 = 150; const PW = 1860; const PH = sy - 18 - PY0; // las dos columnas terminan a la misma altura
-OY = PY0 + PH / 2 + 8;
+{ const prof = TRIBUNAS.profundidadFila; const arribaM = CL.semiY + TRIBUNAS.desde + TRIBUNAS.filas.rectaOpuesta * prof + 16; const abajoM = CL.semiY + TRIBUNAS.desde + TRIBUNAS.filas.rectaMeta * prof + 14;
+  const ladoM = CL.semiX + TRIBUNAS.desde + TRIBUNAS.filas.resto * prof + 14;
+  S = Math.floor(Math.min((PH - 150) / (arribaM + abajoM), (PW - 90) / (2 * ladoM)) * 100) / 100; OY = Math.round(PY0 + 78 + arribaM * S); }
 
 // --- el plano ---
 out.push(`<rect x="${PX0}" y="${PY0}" width="${PW}" height="${PH}" rx="14" fill="#101019" stroke="${C.borde}"/>`);
@@ -516,7 +566,7 @@ out.push(`<path d="${rr(REJA.distancia)}" fill="none" stroke="#8a8f99" stroke-wi
 // meta
 out.push(`<rect x="${X(-0.65)}" y="${Y(CL.semiY - HW)}" width="${L(1.3)}" height="${L(PISTA.ancho)}" fill="url(#cuadros)"/>`);
 // parrilla: el auto (silueta del GLB desde arriba) y su corchete en L detrás
-const autoArriba = (x, y, col, ang, esc0) => `<path d="M${AUTO.siluetas.arriba.map(([u, v]) => `${(u * (esc0 || S)).toFixed(1)} ${(v * (esc0 || S)).toFixed(1)}`).join('L')}Z" transform="translate(${x} ${y}) rotate(${ang || 0})" fill="${col}" stroke="#0c0b12" stroke-width="1"/>`;
+const autoArriba = (x, y, col, ang, esc0) => autoVista('arriba', `auto-arriba-${EQUIPO_ARCHIVO[EQUIPOS.findIndex((e) => e[1] === col)]}.png`, x, y, esc0 || S, ang || 0);
 const corchete = (xr, yc, e) => `<path d="M${(xr + 0.9 * e).toFixed(1)} ${(yc - 1.0 * e).toFixed(1)}H${xr.toFixed(1)}V${(yc + 1.0 * e).toFixed(1)}H${(xr + 0.9 * e).toFixed(1)}" fill="none" stroke="#fff" stroke-width="2"/>`;
 PARRILLA.puestos.forEach((p, i) => {
   out.push(corchete(X(p.x - AUTO.largo / 2 - 0.4), Y(p.y), S));
@@ -667,65 +717,73 @@ const DY0 = PY0 + PH + 20; const DW = 2500; const DH = Math.round(100 + (MURO.de
   nt(ux(PITS.entrada.separa) + 4, vy(OTOP + 4.4), `entrada: se separa en ${PITS.entrada.separa} m y cruza por la abertura (${PITS.entrada.cruzaLaBarrera.join(' a ')} m)`);
   nt(ux(D1) - 18, vy(OTOP + 4.4), `salida: abertura (+${PITS.salida.cruzaLaBarrera.join(' a +')} m), apron de la curva 1, carril 1 en +${PITS.salida.dentroDelCarril1} m`, 'end');
   nt(ux(PITS.lineaContinua.desde) - 12, vy(-HW) + 24, 'línea continua: no se cruza ▸', 'end');
-  nt(ux(0), vy(G.off[1]) - 10, `${PITS.filaBoxes.cantidad} boxes de ${coma(PITS.filaBoxes.ancho)} m (${coma(PITS.proporcion.boxLargos)} largos del auto) · la meta al medio del box 3`, 'middle');
+  nt(ux(0), vy(G.off[1]) - 10, `${PITS.filaBoxes.cantidad} boxes de ${coma(PITS.filaBoxes.ancho)} m (${coma(PITS.proporcion.boxLargos)} largos del auto) · techo de ${coma(G.alto, 1)} m, portón de ${coma(G.portonAlto, 1)} m · la meta al medio del box 3`, 'middle');
   nt(ux(PITS.muroPits.aLoLargo.desde) + 6, vy(BARRERA.hasta) - 6, 'muro de pits ▸');
   out.push('</g>'); }
 
 // --- abajo, fila 1: el corte en la curva y el muro ampliado ---
-const BY = DY0 + DH + 20; const BH = 600;
-out.push(`<rect x="${PX0}" y="${BY}" width="1240" height="${BH}" rx="14" fill="${C.panel}" stroke="${C.borde}"/>`);
+const BY = DY0 + DH + 20; const BH = 700; const CW2 = 1500; // el corte (ancho) y, a su lado, el muro ampliado
+out.push(`<rect x="${PX0}" y="${BY}" width="${CW2}" height="${BH}" rx="14" fill="${C.panel}" stroke="${C.borde}"/>`);
 t(PX0 + 24, BY + 42, `CORTE EN LA CURVA · PERALTE ${PERALTE.curvas}°`, { f: F.titulo, s: 30, w: 900, c: C.oro, ls: 1 });
-t(PX0 + 1216, BY + 40, 'misma escala a lo ancho y a lo alto · 1 m = 18 px', { s: 16, w: 500, c: C.suave, a: 'end' });
-{ const s2 = 18; const ox = PX0 + 40 + (HW + 9) * s2; const oy = BY + BH - 110; const cx = (o) => +(ox + o * s2).toFixed(1); const cy = (h) => +(oy - h * s2).toFixed(1);
+{ const rows = TRIBUNAS.filas.resto; const back = T0 + rows * TRIBUNAS.profundidadFila; const oIzq = -HW - 13; const oDer = back + 3;
+  const arribaTrib = ALTO_CURVA + TRIBUNAS.base + rows * TRIBUNAS.subidaFila + GENTE.sentada;
+  const s2 = Math.floor(Math.min((CW2 - 150) / (oDer - oIzq), (BH - 190) / arribaTrib) * 10) / 10; // misma escala a lo ancho y a lo alto, la que cabe
+  t(PX0 + CW2 - 24, BY + 40, `misma escala a lo ancho y a lo alto · 1 m = ${coma(s2, 1)} px`, { s: 16, w: 500, c: C.suave, a: 'end' });
+  const ox = PX0 + 40 - oIzq * s2; const oy = BY + BH - 92; const cx = (o) => +(ox + o * s2).toFixed(1); const cy = (h) => +(oy - h * s2).toFixed(1);
   const tb = Math.tan(PERALTE.curvas * D2R); const ta = Math.tan(APRON.inclinacion * D2R);
   const hAt = (o) => (o < APRON.hasta ? 0 : o < -HW ? (o - APRON.hasta) * ta : Y0A + (Math.min(o, MURO.desde) + HW) * tb);
-  out.push(`<path d="M${cx(-HW - 9)} ${cy(0)}L${cx(APRON.hasta)} ${cy(0)}L${cx(-HW)} ${cy(Y0A)}L${cx(MURO.desde)} ${cy(hAt(MURO.desde))}L${cx(MURO.desde)} ${cy(-0.6)}L${cx(-HW - 9)} ${cy(-0.6)}Z" fill="#2a2633"/>`);
-  out.push(`<path d="M${cx(-HW - 9)} ${cy(0)}L${cx(APRON.hasta)} ${cy(0)}L${cx(-HW)} ${cy(Y0A)}" fill="none" stroke="${C.pasto2}" stroke-width="5"/>`);
+  out.push(`<path d="M${cx(oIzq)} ${cy(0)}L${cx(APRON.hasta)} ${cy(0)}L${cx(-HW)} ${cy(Y0A)}L${cx(MURO.desde)} ${cy(hAt(MURO.desde))}L${cx(MURO.desde)} ${cy(-0.6)}L${cx(oIzq)} ${cy(-0.6)}Z" fill="#2a2633"/>`);
+  out.push(`<path d="M${cx(oIzq)} ${cy(0)}L${cx(APRON.hasta)} ${cy(0)}L${cx(-HW)} ${cy(Y0A)}" fill="none" stroke="${C.pasto2}" stroke-width="5"/>`);
   out.push(`<path d="M${cx(-HW)} ${cy(Y0A)}L${cx(MURO.desde)} ${cy(hAt(MURO.desde))}" fill="none" stroke="#5d606b" stroke-width="6"/>`);
   // piano plano, en degradé de color (rojo junto al pasto, más claro junto a la pista)
   defsExtra.push(`<linearGradient id="pianoCorte" gradientUnits="userSpaceOnUse" x1="${cx(PIANO.hasta)}" y1="0" x2="${cx(PIANO.desde)}" y2="0"><stop offset="0" stop-color="${pc.junto_al_pasto[0]}"/><stop offset="1" stop-color="${pc.junto_a_la_pista[0]}"/></linearGradient>`);
-  out.push(`<path d="M${cx(PIANO.hasta)} ${cy(hAt(PIANO.hasta))}L${cx(PIANO.desde)} ${cy(hAt(PIANO.desde))}" stroke="url(#pianoCorte)" stroke-width="8"/>`);
+  out.push(`<path d="M${cx(PIANO.hasta)} ${cy(hAt(PIANO.hasta))}L${cx(PIANO.desde)} ${cy(hAt(PIANO.desde))}" stroke="url(#pianoCorte)" stroke-width="7"/>`);
   out.push(`<rect x="${cx(BARRERA.hasta)}" y="${cy(BARRERA.apoyo + BARRERA.alto)}" width="${(BARRERA.grueso * s2).toFixed(1)}" height="${(BARRERA.alto * s2).toFixed(1)}" fill="${C.hormigon}" stroke="#c9c9c2" stroke-width="1"/>`);
   for (let i = 0; i <= PISTA.carriles; i++) { const o = -HW + i * CW; out.push(`<line x1="${cx(o)}" y1="${cy(hAt(o)) - 5}" x2="${cx(o)}" y2="${cy(hAt(o)) + 5}" stroke="#fff" stroke-width="1.5"/>`); }
-  const hw0 = hAt(MURO.desde); out.push(`<rect x="${cx(MURO.desde)}" y="${cy(hw0 + MURO.alto)}" width="${(MURO.grueso * s2).toFixed(1)}" height="${(MURO.alto * s2).toFixed(1)}" fill="#c8ccd2"/>`);
-  out.push(`<rect x="${cx(LETREROS.distancia) - 2}" y="${cy(hw0 + LETREROS.centroAlto + LETREROS.alto / 2)}" width="4" height="${(LETREROS.alto * s2).toFixed(1)}" fill="${C.morado}"/>`);
-  out.push(`<line x1="${cx(REJA.distancia)}" y1="${cy(hw0 + REJA.desdeAlto)}" x2="${cx(REJA.distancia)}" y2="${cy(hw0 + REJA.hastaAlto)}" stroke="#8a8f99" stroke-width="2" stroke-dasharray="4 3"/>`);
-  const rows = TRIBUNAS.filas.resto; const base = hw0 + TRIBUNAS.base; let d = `M${cx(MURO.desde + MURO.grueso)} ${cy(hw0)}L${cx(T0)} ${cy(hw0)}L${cx(T0)} ${cy(base)}`;
+  const hw0 = hAt(MURO.desde);
+  const base = hw0 + TRIBUNAS.base; let d = `M${cx(MURO.desde + MURO.grueso)} ${cy(hw0)}L${cx(T0)} ${cy(hw0)}L${cx(T0)} ${cy(base)}`;
   for (let r = 0; r < rows; r++) d += `L${cx(T0 + r * TRIBUNAS.profundidadFila)} ${cy(base + (r + 1) * TRIBUNAS.subidaFila)}L${cx(T0 + (r + 1) * TRIBUNAS.profundidadFila)} ${cy(base + (r + 1) * TRIBUNAS.subidaFila)}`;
-  const back = T0 + rows * TRIBUNAS.profundidadFila;
   d += `L${cx(back)} ${cy(hw0)}Z`; out.push(`<path d="${d}" fill="#4a4658" stroke="#8f89a8" stroke-width="1"/>`);
-  const persona = (o, h, alto, sentada, col) => { const k = alto * s2; const x = cx(o); const y = cy(h); return sentada
-    ? `<g fill="${col}"><circle cx="${x}" cy="${(y - k * 0.86).toFixed(1)}" r="${(k * 0.085).toFixed(1)}"/><rect x="${(x - k * 0.09).toFixed(1)}" y="${(y - k * 0.76).toFixed(1)}" width="${(k * 0.18).toFixed(1)}" height="${(k * 0.42).toFixed(1)}" rx="3"/></g>`
-    : `<g fill="${col}"><circle cx="${x}" cy="${(y - k * 0.93).toFixed(1)}" r="${(k * 0.07).toFixed(1)}"/><rect x="${(x - k * 0.08).toFixed(1)}" y="${(y - k * 0.85).toFixed(1)}" width="${(k * 0.16).toFixed(1)}" height="${(k * 0.42).toFixed(1)}" rx="3"/><rect x="${(x - k * 0.07).toFixed(1)}" y="${(y - k * 0.45).toFixed(1)}" width="${(k * 0.14).toFixed(1)}" height="${(k * 0.45).toFixed(1)}" rx="2"/></g>`; };
-  for (let r = 0; r < rows; r += 2) out.push(persona(T0 + (r + 0.55) * TRIBUNAS.profundidadFila, base + (r + 1) * TRIBUNAS.subidaFila - 0.42, GENTE.alto * 0.95, true, '#d9d4ea'));
-  const autoFrente = (o, col) => { const h = hAt(o); return `<path d="M${AUTO.siluetas.frente.map(([u, v]) => `${(u * s2).toFixed(1)} ${(-v * s2).toFixed(1)}`).join('L')}Z" transform="translate(${cx(o)} ${cy(h)}) rotate(${-PERALTE.curvas})" fill="${col}" stroke="#0c0b12" stroke-width="1"/>`; };
-  [[CENTROS[1], EQUIPOS[0][1]], [CENTROS[2], EQUIPOS[1][1]]].forEach(([o, c]) => out.push(autoFrente(o, c)));
-  out.push(persona(-HW - 8.3, 0, GENTE.alto, false, '#f3f0fa'));
+  // el público, sentado en cada fila y mirando a la pista
+  for (let r = 0; r < rows; r++) out.push(persona(cx(T0 + (r + 0.62) * TRIBUNAS.profundidadFila), cy(base + (r + 1) * TRIBUNAS.subidaFila), GENTE.sentada * s2, r % 2 ? '#cfc8e6' : '#e9e4f7', true));
+  // el muro, el letrero y la reja (sobre el apoyo del muro)
+  out.push(`<rect x="${cx(MURO.desde)}" y="${cy(hw0 + MURO.alto)}" width="${(MURO.grueso * s2).toFixed(1)}" height="${(MURO.alto * s2).toFixed(1)}" fill="#c8ccd2"/>`);
+  out.push(`<rect x="${cx(LETREROS.distancia) - 2.5}" y="${cy(hw0 + LETREROS.centroAlto + LETREROS.alto / 2)}" width="5" height="${(LETREROS.alto * s2).toFixed(1)}" fill="${C.morado}"/>`);
+  out.push(`<line x1="${cx(REJA.distancia)}" y1="${cy(hw0 + REJA.desdeAlto)}" x2="${cx(REJA.distancia)}" y2="${cy(hw0 + REJA.hastaAlto)}" stroke="#8a8f99" stroke-width="2" stroke-dasharray="4 3"/>`);
+  // los autos de frente (recorte del GLB), inclinados con el peralte: el rojo en el carril 1, junto a la persona, y el celeste en el 2
+  [[CENTROS[0], 'auto-frente-rojo.png'], [CENTROS[1], 'auto-frente-celeste.png']].forEach(([o, f]) => out.push(autoVista('frente', f, cx(o), cy(hAt(o)), s2, -PERALTE.curvas)));
+  // la persona, parada en el apron junto al auto del carril 1
+  const oP = -HW - 3.2; out.push(persona(cx(oP), cy(hAt(oP)), GENTE.alto * s2, '#f3f0fa'));
   const cc = (o1, o2, h, txt, dy) => { out.push(`<line x1="${cx(o1)}" y1="${cy(h)}" x2="${cx(o2)}" y2="${cy(h)}" stroke="${C.cota}" stroke-width="1.6" marker-start="url(#flecha)" marker-end="url(#flecha)"/>`); if (txt) t((cx(o1) + cx(o2)) / 2, cy(h) + (dy || -8), txt, { f: F.mono, s: 16, w: 500, c: C.cota, a: 'middle' }); };
   const lbl = (x, y, s0, c0, a) => t(x, y, s0, { f: F.mono, s: 16, w: 500, c: c0 || C.texto, a: a || 'middle' });
-  cc(-HW, HW, -2.7, `pista ${coma(PISTA.ancho, 1)} m (${PISTA.carriles} × ${coma(CW, 3)}), en planta`, 20);
-  cc(PIANO.hasta, PIANO.desde, -0.8, '', 0); lbl(cx(PIANO.desde) + 8, cy(-0.8) + 6, 'piano 1,0', C.cota, 'start');
-  cc(APRON.hasta, -HW, -2.1, `apron ${coma(APRON.ancho, 0)} m`, 20);
-  lbl(cx(BARRERA.desde) + 14, cy(1.9), `barrera ${coma(BARRERA.alto, 1)} × ${coma(BARRERA.grueso, 1)}`, C.cota, 'start'); out.push(`<line x1="${cx(BARRERA.desde) + 12}" y1="${cy(1.9) - 4}" x2="${cx(BARRERA.desde) + 1}" y2="${cy(BARRERA.alto) + 1}" stroke="${C.cota}" stroke-width="1"/>`);
-  lbl(cx(-HW - 8.3) - 12, cy(GENTE.alto) - 40, 'persona 1,70 m', C.texto, 'start');
-  t(cx(-HW - 8.8), cy(0) + 22, 'pasto (nivel 0)', { s: 16, w: 600, c: C.suave });
-  // las alturas del borde de afuera y del muro
+  const guia = (x1, y1, x2, y2, c0) => out.push(`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${c0 || C.texto}" stroke-width="1"/>`);
+  cc(-HW, HW, -3.4, `pista ${coma(PISTA.ancho, 1)} m (${PISTA.carriles} × ${coma(CW, 3)}), en planta`, 20);
+  cc(APRON.hasta, -HW, -3.4, `apron ${coma(APRON.ancho, 0)} m`, 20);
+  // la persona y la barrera: rótulos a la izquierda, con su guía
+  { const hP = 16.5; const hB = 9.6; const yP = cy(hAt(oP) + GENTE.alto);
+    guia(cx(oP), yP - 4, cx(oP), cy(hP) + 8); lbl(cx(oP) - 6, cy(hP), `persona ${coma(GENTE.alto, 2)} m (×${coma(ESCALA_HUMANA.factor, 1)})`, C.texto, 'start');
+    // la barrera: rótulo en dos líneas a la izquierda de la guía de la persona (sin cruzarse)
+    guia(cx((BARRERA.desde + BARRERA.hasta) / 2), cy(BARRERA.alto) - 3, cx((BARRERA.desde + BARRERA.hasta) / 2), cy(hB - 1.4) + 8, C.cota);
+    lbl(cx(oP) - 12, cy(hB + 0.2), 'barrera', C.cota, 'end'); lbl(cx(oP) - 12, cy(hB - 1.4), `${coma(BARRERA.alto, 1)} × ${coma(BARRERA.grueso, 1)} m`, C.cota, 'end'); }
+  t(cx(oIzq) + 4, cy(0) + 24, 'pasto (nivel 0)', { s: 16, w: 600, c: C.suave });
+  // las alturas del borde de afuera, del muro, el letrero y la reja
   out.push(`<line x1="${cx(HW)}" y1="${cy(0)}" x2="${cx(HW)}" y2="${cy(ALTO_CURVA)}" stroke="${C.cota}" stroke-width="1.4" stroke-dasharray="4 3"/>`);
-  lbl(cx(MURO.desde) + 12, cy(ALTO_CURVA / 2) - 4, `borde exterior: ${coma(ALTO_CURVA, 1)} m`, C.cota, 'start'); lbl(cx(MURO.desde) + 12, cy(ALTO_CURVA / 2) + 18, 'sobre el pasto (apoyo del muro)', C.cota, 'start');
-  lbl(cx(REJA.distancia) + 8, cy(hw0 + REJA.hastaAlto) - 10, `reja ${coma(REJA.hastaAlto, 1)} m`);
-  out.push(`<path d="M${cx(LETREROS.distancia) - 4} ${cy(hw0 + LETREROS.centroAlto)}L${cx(MURO.desde) - 60} ${cy(hw0 + 3.4)}" stroke="${C.moradoClaro}" stroke-width="1"/>`); lbl(cx(MURO.desde) - 64, cy(hw0 + 3.4) - 4, 'letrero', C.moradoClaro, 'end');
-  out.push(`<path d="M${cx(MURO.desde)} ${cy(hw0 + MURO.alto / 2)}L${cx(MURO.desde) - 60} ${cy(hw0 + 2.2)}" stroke="${C.texto}" stroke-width="1"/>`); lbl(cx(MURO.desde) - 64, cy(hw0 + 2.2) - 4, `muro ${coma(MURO.alto, 2)} m`, C.texto, 'end');
-  cc(T0, back, hw0 - 1, `tribuna: ${rows} filas (18 en la meta)`, 22);
-  t(cx(back) + 16, cy(hw0) - 6, 'afuera ▸', { s: 16, w: 600, c: C.suave }); }
+  lbl(cx(HW) + 10, cy(ALTO_CURVA / 2) - 4, `borde exterior: ${coma(ALTO_CURVA, 1)} m`, C.cota, 'start'); lbl(cx(HW) + 10, cy(ALTO_CURVA / 2) + 18, 'sobre el pasto (apoyo del muro)', C.cota, 'start');
+  const xr = cx(MURO.desde) - 70;
+  guia(cx(REJA.distancia) - 2, cy(hw0 + REJA.hastaAlto) + 2, xr + 4, cy(hw0 + REJA.hastaAlto + 2) + 6, '#c9cdd6'); lbl(xr, cy(hw0 + REJA.hastaAlto + 2), `reja ${coma(REJA.hastaAlto, 1)} m`, '#c9cdd6', 'end');
+  guia(cx(LETREROS.distancia) - 3, cy(hw0 + LETREROS.centroAlto), xr + 4, cy(hw0 + LETREROS.centroAlto + 4.2) + 6, C.moradoClaro); lbl(xr, cy(hw0 + LETREROS.centroAlto + 4.2), `letrero ${coma(LETREROS.alto, 2)} m`, C.moradoClaro, 'end');
+  guia(cx(MURO.desde), cy(hw0 + MURO.alto / 2), xr + 4, cy(hw0 + MURO.alto + 2.6) + 6); lbl(xr, cy(hw0 + MURO.alto + 2.6), `muro ${coma(MURO.alto, 2)} × ${coma(MURO.grueso, 2)} m`, C.texto, 'end');
+  cc(T0, back, hw0 - 1.4, `tribuna: ${rows} filas de ${coma(TRIBUNAS.profundidadFila, 3)} m (${TRIBUNAS.filas.rectaMeta} en la meta)`, 22);
+  t(cx(back) - 4, cy(arribaTrib) - 14, `público sentado ${coma(GENTE.sentada, 2)} m`, { s: 16, w: 600, c: C.suave, a: 'end' }); }
 // el muro ampliado, a escala
-{ const MX0 = PX0 + 1260; const MW = DW - 1260; out.push(`<rect x="${MX0}" y="${BY}" width="${MW}" height="${BH}" rx="14" fill="${C.panel}" stroke="${C.borde}"/>`);
+{ const MX0 = PX0 + CW2 + 20; const MW = DW - CW2 - 20; out.push(`<rect x="${MX0}" y="${BY}" width="${MW}" height="${BH}" rx="14" fill="${C.panel}" stroke="${C.borde}"/>`);
   t(MX0 + 24, BY + 42, 'EL MURO EXTERIOR, AMPLIADO', { f: F.titulo, s: 30, w: 900, c: C.oro, ls: 1 });
-  const s4 = 46; t(MX0 + MW - 24, BY + 40, `a escala · 1 m = ${s4} px · desde la pista`, { s: 16, w: 500, c: C.suave, a: 'end' });
+  const s4 = Math.floor(Math.min((MW - 230) / (3 * LETREROS.cada + 1), 300 / REJA.hastaAlto) * 10) / 10; t(MX0 + MW - 24, BY + 40, `a escala · 1 m = ${coma(s4, 1)} px · desde la pista`, { s: 16, w: 500, c: C.suave, a: 'end' });
   const x0 = MX0 + 40; const gy = BY + 380; const mx = (m) => +(x0 + m * s4).toFixed(1); const my = (h) => +(gy - h * s4).toFixed(1); const largo = 3 * LETREROS.cada + 1;
   out.push(`<rect x="${mx(0)}" y="${gy}" width="${largo * s4}" height="10" fill="#5d606b"/>`);
   out.push(`<rect x="${mx(0)}" y="${my(MURO.alto)}" width="${largo * s4}" height="${MURO.alto * s4}" fill="#c8ccd2"/>`);
   for (let p = 0; p <= largo; p += REJA.postesCada) out.push(`<rect x="${mx(p) - 3}" y="${my(REJA.hastaAlto)}" width="6" height="${(REJA.hastaAlto - MURO.alto) * s4}" fill="#8a8f99"/>`);
-  for (let h = MURO.alto + 0.5; h < REJA.hastaAlto; h += 0.5) out.push(`<line x1="${mx(0)}" y1="${my(h)}" x2="${mx(largo)}" y2="${my(h)}" stroke="#8a8f99" stroke-width="1" stroke-dasharray="3 5" opacity=".6"/>`);
+  for (let h = MURO.alto + 0.5 * ESCALA_HUMANA.factor; h < REJA.hastaAlto - 0.01; h += 0.5 * ESCALA_HUMANA.factor) out.push(`<line x1="${mx(0)}" y1="${my(h)}" x2="${mx(largo)}" y2="${my(h)}" stroke="#8a8f99" stroke-width="1" stroke-dasharray="3 5" opacity=".6"/>`);
   out.push(`<line x1="${mx(0)}" y1="${my(REJA.hastaAlto)}" x2="${mx(largo)}" y2="${my(REJA.hastaAlto)}" stroke="#8a8f99" stroke-width="3"/>`);
   LETREROS.textos.forEach((tx, i) => { const a = 0.4 + i * LETREROS.cada; const c = LETREROS.colores[i]; const fondo = colLet(i, 'kennedy');
     out.push(`<rect x="${mx(a)}" y="${my(LETREROS.centroAlto + LETREROS.alto / 2)}" width="${LETREROS.ancho * s4}" height="${LETREROS.alto * s4}" fill="${fondo}" stroke="#0c0b12" stroke-width="2"/>`);
@@ -736,9 +794,9 @@ t(PX0 + 1216, BY + 40, 'misma escala a lo ancho y a lo alto · 1 m = 18 px', { s
   out.push(`<line x1="${mx(0.4)}" y1="${gy + 30}" x2="${mx(0.4 + LETREROS.ancho)}" y2="${gy + 30}" stroke="${C.cota}" stroke-width="1.6" marker-start="url(#flecha)" marker-end="url(#flecha)"/>`);
   t(mx(0.4 + LETREROS.ancho / 2), gy + 54, `letrero ${coma(LETREROS.ancho, 1)} × ${coma(LETREROS.alto, 2)} m`, { f: F.mono, s: 16, w: 500, c: C.cota, a: 'middle' });
   out.push(`<line x1="${mx(0.4)}" y1="${gy + 70}" x2="${mx(0.4 + LETREROS.cada)}" y2="${gy + 70}" stroke="${C.cota}" stroke-width="1.6" marker-start="url(#flecha)" marker-end="url(#flecha)"/>`);
-  t(mx(0.4 + LETREROS.cada / 2), gy + 94, `uno cada ${LETREROS.cada} m`, { f: F.mono, s: 16, w: 500, c: C.cota, a: 'middle' });
+  t(mx(0.4 + LETREROS.cada / 2), gy + 94, `uno cada ${coma(LETREROS.cada, 1)} m`, { f: F.mono, s: 16, w: 500, c: C.cota, a: 'middle' });
   // el letrero del local, según el local
-  { const x = mx(9.2); const y = gy + 40; t(x, y - 2, 'El del medio dice el local de la sala abierta, en su color:', { s: 16, w: 600, c: C.suave });
+  { const x = mx(0.4 + LETREROS.cada) + 60; const y = gy + 40; t(x, y - 2, 'El del medio dice el local de la sala abierta, en su color:', { s: 16, w: 600, c: C.suave });
     Object.keys(COLOR_LOCAL).forEach((k, i) => { const xx = x + i * 200; out.push(`<rect x="${xx}" y="${y + 14}" width="188" height="40" fill="${COLOR_LOCAL[k]}" stroke="#0c0b12"/>`); t(xx + 94, y + 42, LETREROS.locales[k].toUpperCase(), { f: F.titulo, s: 20, w: 900, c: '#fff', a: 'middle' }); }); } }
 
 // --- abajo, fila 2: cámaras y escala ---
@@ -754,14 +812,19 @@ const B2 = BY + BH + 20; const B2H = 470;
     t(x + 50, y + 38, `${alto} · lente ${c.fov}°`, { f: F.mono, s: 16, w: 500 }); t(x + 50, y + 64, mira[c.id], { s: 16, w: 500, c: C.suave }); }); }
 { const bx0 = SX; const bw = 610; out.push(`<rect x="${bx0}" y="${B2}" width="${bw}" height="${B2H}" rx="14" fill="${C.panel}" stroke="${C.borde}"/>`);
   t(bx0 + 24, B2 + 42, 'ESCALA: AUTO Y PERSONA', { f: F.titulo, s: 30, w: 900, c: C.oro, ls: 1 });
-  const s3 = Math.min(118, (bw - 230) / AUTO.largo, 215 / AUTO.alto); const gy = B2 + 330; const ax = bx0 + 50 + (AUTO.largo / 2) * s3;
+  // el auto aprobado de lado (recorte del GLB, fondo transparente) y una persona a la escala humana, parada junto a él
+  const s3 = Math.floor(Math.min((bw - 250) / AUTO.largo, 290 / AUTO.alto) * 10) / 10; const gy = B2 + 405; const ax = bx0 + 44 + (AUTO.recortes.vistas.lado.ancho / 2) * s3;
   out.push(`<line x1="${bx0 + 24}" y1="${gy}" x2="${bx0 + bw - 24}" y2="${gy}" stroke="#5d606b" stroke-width="3"/>`);
-  out.push(`<path d="M${AUTO.siluetas.lado.map(([u, v]) => `${(ax + u * s3).toFixed(1)} ${(gy - v * s3).toFixed(1)}`).join('L')}Z" fill="${EQUIPOS[0][1]}" stroke="#0c0b12" stroke-width="1.2"/>`);
-  const px = bx0 + bw - 110; const k = GENTE.alto * s3;
-  out.push(`<g fill="#f3f0fa"><circle cx="${px}" cy="${(gy - k * 0.93).toFixed(1)}" r="${(k * 0.07).toFixed(1)}"/><rect x="${(px - k * 0.085).toFixed(1)}" y="${(gy - k * 0.85).toFixed(1)}" width="${(k * 0.17).toFixed(1)}" height="${(k * 0.42).toFixed(1)}" rx="5"/><rect x="${(px - k * 0.07).toFixed(1)}" y="${(gy - k * 0.45).toFixed(1)}" width="${(k * 0.14).toFixed(1)}" height="${(k * 0.45).toFixed(1)}" rx="4"/></g>`);
-  t(ax, gy + 36, `auto ${coma(AUTO.largo, 2)} × ${coma(AUTO.ancho, 2)} m · conejo ${coma(CONEJO.altoConOrejas, 2)} m`, { s: 16, w: 600, c: C.suave, a: 'middle' });
-  t(px, gy + 36, `persona ${coma(GENTE.alto, 2)} m`, { s: 16, w: 600, c: C.suave, a: 'middle' });
-  t(bx0 + 24, B2 + 80, `El auto aprobado (GLB) a ${coma(AUTO.anchoEnCarril, 1)} carril de ancho, junto a una persona.`, { s: 16, w: 500, c: C.suave }); }
+  out.push(autoVista('lado', 'auto-lado-rojo.png', ax, gy, s3));
+  const px = ax + (AUTO.recortes.vistas.lado.ancho / 2) * s3 + 2.6 * s3; out.push(persona(px, gy, GENTE.alto * s3, '#f3f0fa'));
+  // las alturas, con su cota
+  const ch3 = (x, h, txt, a) => { out.push(`<line x1="${x}" y1="${gy}" x2="${x}" y2="${(gy - h * s3).toFixed(1)}" stroke="${C.cota}" stroke-width="1.6" marker-start="url(#flecha)" marker-end="url(#flecha)"/>`);
+    t(x + (a === 'end' ? -8 : 8), gy - (h * s3) / 2 + 6, txt, { f: F.mono, s: 16, w: 500, c: C.cota, a: a || 'start' }); };
+  ch3(px + 0.32 * GENTE.alto * s3 + 6, GENTE.alto, `${coma(GENTE.alto, 2)} m`); ch3(bx0 + 30, AUTO.alto, `${coma(AUTO.alto, 2)} m`, "start");
+  t(ax, gy + 34, `auto ${coma(AUTO.largo, 2)} × ${coma(AUTO.ancho, 2)} m · conejo ${coma(CONEJO.altoConOrejas, 2)} m`, { s: 16, w: 600, c: C.suave, a: 'middle' });
+  t(px, gy + 34, `persona ×${coma(ESCALA_HUMANA.factor, 1)}`, { s: 16, w: 600, c: C.suave, a: 'middle' });
+  t(bx0 + 24, B2 + 78, `El auto aprobado (GLB) a ${coma(AUTO.anchoEnCarril, 1)} carril de ancho, junto a una persona a la escala`, { s: 16, w: 500, c: C.suave });
+  t(bx0 + 24, B2 + 100, `humana (×${coma(ESCALA_HUMANA.factor, 1)}: ${coma(GENTE.alto, 2)} m; Cote, 22 dic: el punto medio). 1 m = ${coma(s3, 1)} px.`, { s: 16, w: 500, c: C.suave }); }
 const H0 = B2 + B2H + 30;
 out[out.indexOf('@@SVG@@')] = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W0} ${H0}" width="${W0}" height="${H0}">`;
 out[out.indexOf('@@PASTO@@')] = `<pattern id="pasto" patternUnits="userSpaceOnUse" x="${X(0)}" y="0" width="${L(16)}" height="10"><rect width="${L(8)}" height="10" fill="${C.pasto1}"/><rect x="${L(8)}" width="${L(8)}" height="10" fill="${C.pasto2}"/></pattern>`;

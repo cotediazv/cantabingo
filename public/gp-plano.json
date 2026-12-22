@@ -1608,22 +1608,23 @@
   "lado": "en el borde interior del apron, en toda la vuelta; en la recta de la meta es el muro de pits",
   "distanciaDelBorde": 7,
   "desde": -24.35,
-  "hasta": -24.95,
-  "alto": 1,
-  "grueso": 0.6,
+  "hasta": -25.85,
+  "alto": 2.5,
+  "grueso": 1.5,
   "apoyo": 0,
+  "notaEscala": "alto y grueso a la escala humana; sigue a 7 m del borde (el apron no cambia): con 1,5 de grueso cabe igual, y la calle de pits se corre 0,9 m hacia el pasto",
   "color": "#9a9a92",
   "material": "hormigón",
   "tramos": [
    {
     "tipo": "barrera",
     "desde": -521,
-    "hasta": -166
+    "hasta": -167
    },
    {
     "tipo": "abertura",
     "nombre": "entrada a pits",
-    "desde": -166,
+    "desde": -167,
     "hasta": -110
    },
    {
@@ -1635,41 +1636,41 @@
     "tipo": "abertura",
     "nombre": "salida de pits",
     "desde": 110,
-    "hasta": 166
+    "hasta": 167
    },
    {
     "tipo": "barrera",
-    "desde": 166,
+    "desde": 167,
     "hasta": 521
    }
   ],
   "amortiguadores": [
    {
-    "en": -166,
-    "desde": -169,
-    "hasta": -166,
-    "ancho": 1,
+    "en": -167,
+    "desde": -174.5,
+    "hasta": -167,
+    "ancho": 2.5,
     "nota": "donde termina la barrera, al empezar la abertura de entrada"
    },
    {
     "en": -110,
     "desde": -110,
-    "hasta": -107,
-    "ancho": 1,
+    "hasta": -102.5,
+    "ancho": 2.5,
     "nota": "en la punta del muro de pits, de cara a quien entra"
    },
    {
     "en": 110,
-    "desde": 107,
+    "desde": 102.5,
     "hasta": 110,
-    "ancho": 1,
+    "ancho": 2.5,
     "nota": "en la punta del muro de pits, de cara a quien sale"
    },
    {
-    "en": 166,
-    "desde": 166,
-    "hasta": 169,
-    "ancho": 1,
+    "en": 167,
+    "desde": 167,
+    "hasta": 174.5,
+    "ancho": 2.5,
     "nota": "donde empieza la barrera, al terminar la abertura de salida"
    }
   ],
@@ -1690,8 +1691,8 @@
  },
  "muroExterior": {
   "desde": 17.7,
-  "alto": 1.15,
-  "grueso": 0.9,
+  "alto": 2.875,
+  "grueso": 2.25,
   "apoyo": {
    "curvasYLados": 9.665,
    "rectaPlana": 2.186,
@@ -1700,10 +1701,10 @@
   "nota": "muro SAFER justo afuera de la pista"
  },
  "reja": {
-  "distancia": 18.5,
-  "desdeAlto": 1.15,
-  "hastaAlto": 5.2,
-  "postesCada": 7,
+  "distancia": 19.7,
+  "desdeAlto": 2.875,
+  "hastaAlto": 13,
+  "postesCada": 17.5,
   "apoyo": {
    "curvasYLados": 9.665,
    "rectaPlana": 2.186,
@@ -1712,11 +1713,11 @@
   "nota": "de seguridad, sobre el muro exterior (los altos, sobre el apoyo del muro)"
  },
  "letreros": {
-  "distancia": 18,
-  "ancho": 6.2,
-  "alto": 1.15,
-  "centroAlto": 1.75,
-  "cada": 7,
+  "distancia": 18.45,
+  "ancho": 15.5,
+  "alto": 2.875,
+  "centroAlto": 4.375,
+  "cada": 17.5,
   "apoyo": {
    "curvasYLados": 9.665,
    "rectaPlana": 2.186,
@@ -1758,11 +1759,11 @@
   "nota": "{local} es el local de la sala abierta (st.venue), en su color"
  },
  "tribunas": {
-  "desde": 21.7,
-  "profundidadFila": 0.85,
-  "subidaFila": 0.5,
-  "base": 1.6,
-  "butacaCada": 0.8,
+  "desde": 27.7,
+  "profundidadFila": 2.125,
+  "subidaFila": 1.25,
+  "base": 4,
+  "butacaCada": 2,
   "tramo": 0.055,
   "cada": 0.062,
   "primera": 0.004,
@@ -1973,13 +1974,13 @@
   },
   "muroPits": {
    "desdeBorde": 7,
-   "hastaBorde": 7.6,
+   "hastaBorde": 8.5,
    "off": [
     -24.35,
-    -24.95
+    -25.85
    ],
-   "alto": 1,
-   "grueso": 0.6,
+   "alto": 2.5,
+   "grueso": 1.5,
    "apoyo": 0,
    "reja": true,
    "aLoLargo": {
@@ -1989,17 +1990,17 @@
    "nota": "es la barrera interior en la recta de la meta (barreraInterior.tramos), con un amortiguador en cada punta"
   },
   "viaRapida": {
-   "desdeBorde": 7.6,
-   "hastaBorde": 17.8,
+   "desdeBorde": 8.5,
+   "hastaBorde": 18.7,
    "off": [
-    -24.95,
-    -35.15
+    -25.85,
+    -36.05
    ],
    "ancho": 10.2,
-   "centroOff": -30.05
+   "centroOff": -30.95
   },
   "lineaBlanca": {
-   "off": -35.15,
+   "off": -36.05,
    "ancho": 0.15,
    "aLoLargo": {
     "desde": -60,
@@ -2008,11 +2009,11 @@
    "nota": "entre la vía rápida y la zona de trabajo"
   },
   "zonaTrabajo": {
-   "desdeBorde": 17.8,
-   "hastaBorde": 28,
+   "desdeBorde": 18.7,
+   "hastaBorde": 28.9,
    "off": [
-    -35.15,
-    -45.35
+    -36.05,
+    -46.25
    ],
    "ancho": 10.2,
    "recuadros": 5,
@@ -2023,13 +2024,16 @@
    "nota": "asfalto entre las líneas amarillas; frente a cada box, su caja de parada pintada del color del equipo; fuera de las cajas, el asfalto de la zona de trabajo no lleva marcas propias"
   },
   "garajes": {
-   "desdeBorde": 28,
-   "hastaBorde": 44.4,
+   "desdeBorde": 28.9,
+   "hastaBorde": 45.3,
    "off": [
-    -45.35,
-    -61.75
+    -46.25,
+    -62.65
    ],
    "fondo": 16.4,
+   "alto": 13,
+   "portonAlto": 11.5,
+   "notaAlto": "alto = el techo del garaje; portonAlto = el alto libre del portón: a la escala humana, y siempre más que el auto con el conejo y sus orejas (auto.alto)",
    "aLoLargo": {
     "desde": -44.5,
     "hasta": 44.5
@@ -2038,7 +2042,7 @@
   },
   "anchoPitLane": 20.4,
   "notaAncho": "vía rápida + zona de trabajo (la FIA pide 12 m como mínimo)",
-  "fondoTotal": 44.4,
+  "fondoTotal": 45.3,
   "pastoDisponible": 80.642,
   "notaFondo": "los pits llegan a fondoTotal m de la línea blanca interior; el pasto llega a pastoDisponible m (hasta el centro del óvalo): caben",
   "limiteVelocidad": 60,
@@ -2051,7 +2055,7 @@
   "rampa": {
    "largo": 95,
    "suave": 20,
-   "giroMaximo": 12.8,
+   "giroMaximo": 13.45,
    "anchoAlSepararse": 8.675,
    "anchoEnLaVia": 10.2,
    "nota": "curva suave (experto en carreras, 22 dic): el giro crece parejo en los primeros y últimos «suave» m; al separarse la calle mide lo mismo que el carril 1 y se abre a la vía rápida en el apron"
@@ -2059,23 +2063,25 @@
   "entrada": {
    "separa": -205,
    "cruzaLaBarrera": [
-    -166,
+    -167,
     -110
    ],
+   "aberturaExperto": 166,
+   "notaAbertura": "el experto dio ±166; con la barrera a la escala humana la calle la toca desde ±166,90, por eso la abertura va de ±167 a ±110",
    "sobreLaPista": [
     -205,
-    -155.05
+    -157.15
    ],
    "nota": "sale del carril 1 en la curva 4 con curva suave, cruza el apron y la línea de la barrera por la abertura, y sigue detrás del muro de pits"
   },
   "salida": {
    "cruzaLaBarrera": [
     110,
-    166
+    167
    ],
    "dentroDelCarril1": 205,
    "sobreLaPista": [
-    155.05,
+    157.15,
     205
    ],
    "nota": "cruza por la abertura y el apron y termina de entrar al carril 1 en la curva 1, con curva suave"
@@ -2109,942 +2115,942 @@
    ],
    [
     -203,
-    -13.036,
+    -13.037,
     8.677
    ],
    [
     -202,
-    -13.064,
+    -13.067,
     8.68
    ],
    [
     -201,
-    -13.104,
+    -13.109,
     8.683
    ],
    [
     -200,
-    -13.155,
+    -13.162,
     8.688
    ],
    [
     -199,
-    -13.217,
+    -13.228,
     8.693
    ],
    [
     -198,
-    -13.291,
+    -13.306,
     8.7
    ],
    [
     -197,
-    -13.376,
+    -13.396,
     8.708
    ],
    [
     -196,
-    -13.473,
+    -13.497,
     8.716
    ],
    [
     -195,
-    -13.581,
+    -13.611,
     8.726
    ],
    [
     -194,
-    -13.7,
+    -13.736,
     8.737
    ],
    [
     -193,
-    -13.831,
+    -13.874,
     8.748
    ],
    [
     -192,
-    -13.973,
+    -14.023,
     8.761
    ],
    [
     -191,
-    -14.126,
+    -14.185,
     8.775
    ],
    [
     -190,
-    -14.291,
+    -14.358,
     8.789
    ],
    [
     -189,
-    -14.467,
+    -14.544,
     8.805
    ],
    [
     -188,
-    -14.654,
+    -14.741,
     8.822
    ],
    [
     -187,
-    -14.853,
+    -14.95,
     8.84
    ],
    [
     -186,
-    -15.063,
+    -15.171,
     8.859
    ],
    [
     -185,
-    -15.285,
+    -15.405,
     8.878
    ],
    [
     -184,
-    -15.512,
+    -15.644,
     8.899
    ],
    [
     -183,
-    -15.739,
+    -15.883,
     8.919
    ],
    [
     -182,
-    -15.966,
+    -16.122,
     8.939
    ],
    [
     -181,
-    -16.193,
+    -16.361,
     8.96
    ],
    [
     -180,
-    -16.42,
+    -16.6,
     8.98
    ],
    [
     -179,
-    -16.648,
+    -16.84,
     9
    ],
    [
     -178,
-    -16.875,
+    -17.079,
     9.021
    ],
    [
     -177,
-    -17.102,
+    -17.318,
     9.041
    ],
    [
     -176,
-    -17.329,
+    -17.557,
     9.061
    ],
    [
     -175,
-    -17.556,
+    -17.796,
     9.082
    ],
    [
     -174,
-    -17.783,
+    -18.035,
     9.102
    ],
    [
     -173,
-    -18.011,
+    -18.275,
     9.122
    ],
    [
     -172,
-    -18.238,
+    -18.514,
     9.143
    ],
    [
     -171,
-    -18.465,
+    -18.753,
     9.163
    ],
    [
     -170,
-    -18.692,
+    -18.992,
     9.183
    ],
    [
     -169,
-    -18.919,
+    -19.231,
     9.204
    ],
    [
     -168,
-    -19.146,
+    -19.47,
     9.224
    ],
    [
     -167,
-    -19.373,
+    -19.709,
     9.244
    ],
    [
     -166,
-    -19.601,
+    -19.949,
     9.265
    ],
    [
     -165,
-    -19.828,
+    -20.188,
     9.285
    ],
    [
     -164,
-    -20.055,
+    -20.427,
     9.305
    ],
    [
     -163,
-    -20.282,
+    -20.666,
     9.326
    ],
    [
     -162,
-    -20.509,
+    -20.905,
     9.346
    ],
    [
     -161,
-    -20.736,
+    -21.144,
     9.366
    ],
    [
     -160,
-    -20.964,
+    -21.384,
     9.387
    ],
    [
     -159,
-    -21.191,
+    -21.623,
     9.407
    ],
    [
     -158,
-    -21.418,
+    -21.862,
     9.427
    ],
    [
     -157,
-    -21.645,
+    -22.101,
     9.448
    ],
    [
     -156,
-    -21.872,
+    -22.34,
     9.468
    ],
    [
     -155,
-    -22.099,
+    -22.579,
     9.488
    ],
    [
     -154,
-    -22.327,
+    -22.819,
     9.509
    ],
    [
     -153,
-    -22.554,
+    -23.058,
     9.529
    ],
    [
     -152,
-    -22.781,
+    -23.297,
     9.549
    ],
    [
     -151,
-    -23.008,
+    -23.536,
     9.57
    ],
    [
     -150,
-    -23.235,
+    -23.775,
     9.59
    ],
    [
     -149,
-    -23.462,
+    -24.014,
     9.61
    ],
    [
     -148,
-    -23.69,
+    -24.254,
     9.631
    ],
    [
     -147,
-    -23.917,
+    -24.493,
     9.651
    ],
    [
     -146,
-    -24.144,
+    -24.732,
     9.671
    ],
    [
     -145,
-    -24.371,
+    -24.971,
     9.692
    ],
    [
     -144,
-    -24.598,
+    -25.21,
     9.712
    ],
    [
     -143,
-    -24.825,
+    -25.449,
     9.732
    ],
    [
     -142,
-    -25.052,
+    -25.688,
     9.753
    ],
    [
     -141,
-    -25.28,
+    -25.928,
     9.773
    ],
    [
     -140,
-    -25.507,
+    -26.167,
     9.793
    ],
    [
     -139,
-    -25.734,
+    -26.406,
     9.814
    ],
    [
     -138,
-    -25.961,
+    -26.645,
     9.834
    ],
    [
     -137,
-    -26.188,
+    -26.884,
     9.854
    ],
    [
     -136,
-    -26.415,
+    -27.123,
     9.875
    ],
    [
     -135,
-    -26.643,
+    -27.363,
     9.895
    ],
    [
     -134,
-    -26.87,
+    -27.602,
     9.915
    ],
    [
     -133,
-    -27.097,
+    -27.841,
     9.936
    ],
    [
     -132,
-    -27.324,
+    -28.08,
     9.956
    ],
    [
     -131,
-    -27.551,
+    -28.319,
     9.976
    ],
    [
     -130,
-    -27.778,
+    -28.558,
     9.997
    ],
    [
     -129,
-    -28,
+    -28.792,
     10.016
    ],
    [
     -128,
-    -28.21,
+    -29.013,
     10.035
    ],
    [
     -127,
-    -28.409,
+    -29.222,
     10.053
    ],
    [
     -126,
-    -28.596,
+    -29.419,
     10.07
    ],
    [
     -125,
-    -28.772,
+    -29.605,
     10.086
    ],
    [
     -124,
-    -28.937,
+    -29.778,
     10.1
    ],
    [
     -123,
-    -29.09,
+    -29.94,
     10.114
    ],
    [
     -122,
-    -29.232,
+    -30.089,
     10.127
    ],
    [
     -121,
-    -29.363,
+    -30.227,
     10.138
    ],
    [
     -120,
-    -29.482,
+    -30.352,
     10.149
    ],
    [
     -119,
-    -29.59,
+    -30.466,
     10.159
    ],
    [
     -118,
-    -29.687,
+    -30.567,
     10.167
    ],
    [
     -117,
-    -29.772,
+    -30.657,
     10.175
    ],
    [
     -116,
-    -29.846,
+    -30.735,
     10.182
    ],
    [
     -115,
-    -29.908,
+    -30.801,
     10.187
    ],
    [
     -114,
-    -29.959,
+    -30.854,
     10.192
    ],
    [
     -113,
-    -29.999,
+    -30.896,
     10.195
    ],
    [
     -112,
-    -30.027,
+    -30.926,
     10.198
    ],
    [
     -111,
-    -30.044,
+    -30.944,
     10.199
    ],
    [
     -110,
-    -30.05,
+    -30.95,
     10.2
    ],
    [
     110,
-    -30.05,
+    -30.95,
     10.2
    ],
    [
     111,
-    -30.044,
+    -30.944,
     10.199
    ],
    [
     112,
-    -30.027,
+    -30.926,
     10.198
    ],
    [
     113,
-    -29.999,
+    -30.896,
     10.195
    ],
    [
     114,
-    -29.959,
+    -30.854,
     10.192
    ],
    [
     115,
-    -29.908,
+    -30.801,
     10.187
    ],
    [
     116,
-    -29.846,
+    -30.735,
     10.182
    ],
    [
     117,
-    -29.772,
+    -30.657,
     10.175
    ],
    [
     118,
-    -29.687,
+    -30.567,
     10.167
    ],
    [
     119,
-    -29.59,
+    -30.466,
     10.159
    ],
    [
     120,
-    -29.482,
+    -30.352,
     10.149
    ],
    [
     121,
-    -29.363,
+    -30.227,
     10.138
    ],
    [
     122,
-    -29.232,
+    -30.089,
     10.127
    ],
    [
     123,
-    -29.09,
+    -29.94,
     10.114
    ],
    [
     124,
-    -28.937,
+    -29.778,
     10.1
    ],
    [
     125,
-    -28.772,
+    -29.605,
     10.086
    ],
    [
     126,
-    -28.596,
+    -29.419,
     10.07
    ],
    [
     127,
-    -28.409,
+    -29.222,
     10.053
    ],
    [
     128,
-    -28.21,
+    -29.013,
     10.035
    ],
    [
     129,
-    -28,
+    -28.792,
     10.016
    ],
    [
     130,
-    -27.778,
+    -28.558,
     9.997
    ],
    [
     131,
-    -27.551,
+    -28.319,
     9.976
    ],
    [
     132,
-    -27.324,
+    -28.08,
     9.956
    ],
    [
     133,
-    -27.097,
+    -27.841,
     9.936
    ],
    [
     134,
-    -26.87,
+    -27.602,
     9.915
    ],
    [
     135,
-    -26.643,
+    -27.363,
     9.895
    ],
    [
     136,
-    -26.415,
+    -27.123,
     9.875
    ],
    [
     137,
-    -26.188,
+    -26.884,
     9.854
    ],
    [
     138,
-    -25.961,
+    -26.645,
     9.834
    ],
    [
     139,
-    -25.734,
+    -26.406,
     9.814
    ],
    [
     140,
-    -25.507,
+    -26.167,
     9.793
    ],
    [
     141,
-    -25.28,
+    -25.928,
     9.773
    ],
    [
     142,
-    -25.052,
+    -25.688,
     9.753
    ],
    [
     143,
-    -24.825,
+    -25.449,
     9.732
    ],
    [
     144,
-    -24.598,
+    -25.21,
     9.712
    ],
    [
     145,
-    -24.371,
+    -24.971,
     9.692
    ],
    [
     146,
-    -24.144,
+    -24.732,
     9.671
    ],
    [
     147,
-    -23.917,
+    -24.493,
     9.651
    ],
    [
     148,
-    -23.69,
+    -24.254,
     9.631
    ],
    [
     149,
-    -23.462,
+    -24.014,
     9.61
    ],
    [
     150,
-    -23.235,
+    -23.775,
     9.59
    ],
    [
     151,
-    -23.008,
+    -23.536,
     9.57
    ],
    [
     152,
-    -22.781,
+    -23.297,
     9.549
    ],
    [
     153,
-    -22.554,
+    -23.058,
     9.529
    ],
    [
     154,
-    -22.327,
+    -22.819,
     9.509
    ],
    [
     155,
-    -22.099,
+    -22.579,
     9.488
    ],
    [
     156,
-    -21.872,
+    -22.34,
     9.468
    ],
    [
     157,
-    -21.645,
+    -22.101,
     9.448
    ],
    [
     158,
-    -21.418,
+    -21.862,
     9.427
    ],
    [
     159,
-    -21.191,
+    -21.623,
     9.407
    ],
    [
     160,
-    -20.964,
+    -21.384,
     9.387
    ],
    [
     161,
-    -20.736,
+    -21.144,
     9.366
    ],
    [
     162,
-    -20.509,
+    -20.905,
     9.346
    ],
    [
     163,
-    -20.282,
+    -20.666,
     9.326
    ],
    [
     164,
-    -20.055,
+    -20.427,
     9.305
    ],
    [
     165,
-    -19.828,
+    -20.188,
     9.285
    ],
    [
     166,
-    -19.601,
+    -19.949,
     9.265
    ],
    [
     167,
-    -19.373,
+    -19.709,
     9.244
    ],
    [
     168,
-    -19.146,
+    -19.47,
     9.224
    ],
    [
     169,
-    -18.919,
+    -19.231,
     9.204
    ],
    [
     170,
-    -18.692,
+    -18.992,
     9.183
    ],
    [
     171,
-    -18.465,
+    -18.753,
     9.163
    ],
    [
     172,
-    -18.238,
+    -18.514,
     9.143
    ],
    [
     173,
-    -18.011,
+    -18.275,
     9.122
    ],
    [
     174,
-    -17.783,
+    -18.035,
     9.102
    ],
    [
     175,
-    -17.556,
+    -17.796,
     9.082
    ],
    [
     176,
-    -17.329,
+    -17.557,
     9.061
    ],
    [
     177,
-    -17.102,
+    -17.318,
     9.041
    ],
    [
     178,
-    -16.875,
+    -17.079,
     9.021
    ],
    [
     179,
-    -16.648,
+    -16.84,
     9
    ],
    [
     180,
-    -16.42,
+    -16.6,
     8.98
    ],
    [
     181,
-    -16.193,
+    -16.361,
     8.96
    ],
    [
     182,
-    -15.966,
+    -16.122,
     8.939
    ],
    [
     183,
-    -15.739,
+    -15.883,
     8.919
    ],
    [
     184,
-    -15.512,
+    -15.644,
     8.899
    ],
    [
     185,
-    -15.285,
+    -15.405,
     8.878
    ],
    [
     186,
-    -15.063,
+    -15.171,
     8.859
    ],
    [
     187,
-    -14.853,
+    -14.95,
     8.84
    ],
    [
     188,
-    -14.654,
+    -14.741,
     8.822
    ],
    [
     189,
-    -14.467,
+    -14.544,
     8.805
    ],
    [
     190,
-    -14.291,
+    -14.358,
     8.789
    ],
    [
     191,
-    -14.126,
+    -14.185,
     8.775
    ],
    [
     192,
-    -13.973,
+    -14.023,
     8.761
    ],
    [
     193,
-    -13.831,
+    -13.874,
     8.748
    ],
    [
     194,
-    -13.7,
+    -13.736,
     8.737
    ],
    [
     195,
-    -13.581,
+    -13.611,
     8.726
    ],
    [
     196,
-    -13.473,
+    -13.497,
     8.716
    ],
    [
     197,
-    -13.376,
+    -13.396,
     8.708
    ],
    [
     198,
-    -13.291,
+    -13.306,
     8.7
    ],
    [
     199,
-    -13.217,
+    -13.228,
     8.693
    ],
    [
     200,
-    -13.155,
+    -13.162,
     8.688
    ],
    [
     201,
-    -13.104,
+    -13.109,
     8.683
    ],
    [
     202,
-    -13.064,
+    -13.067,
     8.68
    ],
    [
     203,
-    -13.036,
+    -13.037,
     8.677
    ],
    [
@@ -3068,489 +3074,489 @@
    ],
    [
     -200,
-    -13.155,
-    -173.729,
-    52.988
+    -13.162,
+    -173.723,
+    52.984
    ],
    [
     -195,
-    -13.581,
-    -171.332,
-    56.319
+    -13.611,
+    -171.306,
+    56.303
    ],
    [
     -190,
-    -14.291,
-    -168.497,
-    59.288
+    -14.358,
+    -168.443,
+    59.249
    ],
    [
     -185,
-    -15.285,
-    -165.277,
-    61.836
+    -15.405,
+    -165.185,
+    61.76
    ],
    [
     -180,
-    -16.42,
-    -161.833,
-    64.01
+    -16.6,
+    -161.702,
+    63.886
    ],
    [
     -175,
-    -17.556,
-    -158.302,
-    65.886
+    -17.796,
+    -158.14,
+    65.71
    ],
    [
     -170,
-    -18.692,
-    -154.711,
-    67.466
+    -18.992,
+    -154.524,
+    67.232
    ],
    [
     -165,
-    -19.828,
-    -151.082,
-    68.749
+    -20.188,
+    -150.877,
+    68.453
    ],
    [
     -160,
-    -20.964,
-    -147.439,
-    69.738
+    -21.384,
+    -147.225,
+    69.377
    ],
    [
     -155,
-    -22.099,
-    -143.806,
-    70.439
+    -22.579,
+    -143.59,
+    70.011
    ],
    [
     -150,
-    -23.235,
-    -140.204,
-    70.855
+    -23.775,
+    -139.994,
+    70.358
    ],
    [
     -145,
-    -24.371,
-    -136.654,
-    70.996
+    -24.971,
+    -136.46,
+    70.428
    ],
    [
     -140,
-    -25.507,
-    -133.178,
-    70.87
+    -26.167,
+    -133.007,
+    70.232
    ],
    [
     -135,
-    -26.643,
-    -129.794,
-    70.488
+    -27.363,
+    -129.656,
+    69.781
    ],
    [
     -130,
-    -27.778,
-    -126.522,
-    69.864
+    -28.558,
+    -126.425,
+    69.09
    ],
    [
     -125,
-    -28.772,
-    -123.385,
-    69.151
+    -29.605,
+    -123.339,
+    68.319
    ],
    [
     -120,
-    -29.482,
+    -30.352,
     -120,
-    68.51
+    67.64
    ],
    [
     -115,
-    -29.908,
+    -30.801,
     -115,
-    68.084
+    67.191
    ],
    [
     -110,
-    -30.05,
+    -30.95,
     -110,
-    67.942
+    67.042
    ],
    [
     -105,
-    -30.05,
+    -30.95,
     -105,
-    67.942
+    67.042
    ],
    [
     -100,
-    -30.05,
+    -30.95,
     -100,
-    67.942
+    67.042
    ],
    [
     -95,
-    -30.05,
+    -30.95,
     -95,
-    67.942
+    67.042
    ],
    [
     -90,
-    -30.05,
+    -30.95,
     -90,
-    67.942
+    67.042
    ],
    [
     -85,
-    -30.05,
+    -30.95,
     -85,
-    67.942
+    67.042
    ],
    [
     -80,
-    -30.05,
+    -30.95,
     -80,
-    67.942
+    67.042
    ],
    [
     -75,
-    -30.05,
+    -30.95,
     -75,
-    67.942
+    67.042
    ],
    [
     -70,
-    -30.05,
+    -30.95,
     -70,
-    67.942
+    67.042
    ],
    [
     -65,
-    -30.05,
+    -30.95,
     -65,
-    67.942
+    67.042
    ],
    [
     -60,
-    -30.05,
+    -30.95,
     -60,
-    67.942
+    67.042
    ],
    [
     -55,
-    -30.05,
+    -30.95,
     -55,
-    67.942
+    67.042
    ],
    [
     -50,
-    -30.05,
+    -30.95,
     -50,
-    67.942
+    67.042
    ],
    [
     -45,
-    -30.05,
+    -30.95,
     -45,
-    67.942
+    67.042
    ],
    [
     -40,
-    -30.05,
+    -30.95,
     -40,
-    67.942
+    67.042
    ],
    [
     -35,
-    -30.05,
+    -30.95,
     -35,
-    67.942
+    67.042
    ],
    [
     -30,
-    -30.05,
+    -30.95,
     -30,
-    67.942
+    67.042
    ],
    [
     -25,
-    -30.05,
+    -30.95,
     -25,
-    67.942
+    67.042
    ],
    [
     -20,
-    -30.05,
+    -30.95,
     -20,
-    67.942
+    67.042
    ],
    [
     -15,
-    -30.05,
+    -30.95,
     -15,
-    67.942
+    67.042
    ],
    [
     -10,
-    -30.05,
+    -30.95,
     -10,
-    67.942
+    67.042
    ],
    [
     -5,
-    -30.05,
+    -30.95,
     -5,
-    67.942
+    67.042
    ],
    [
     0,
-    -30.05,
+    -30.95,
     0,
-    67.942
+    67.042
    ],
    [
     5,
-    -30.05,
+    -30.95,
     5,
-    67.942
+    67.042
    ],
    [
     10,
-    -30.05,
+    -30.95,
     10,
-    67.942
+    67.042
    ],
    [
     15,
-    -30.05,
+    -30.95,
     15,
-    67.942
+    67.042
    ],
    [
     20,
-    -30.05,
+    -30.95,
     20,
-    67.942
+    67.042
    ],
    [
     25,
-    -30.05,
+    -30.95,
     25,
-    67.942
+    67.042
    ],
    [
     30,
-    -30.05,
+    -30.95,
     30,
-    67.942
+    67.042
    ],
    [
     35,
-    -30.05,
+    -30.95,
     35,
-    67.942
+    67.042
    ],
    [
     40,
-    -30.05,
+    -30.95,
     40,
-    67.942
+    67.042
    ],
    [
     45,
-    -30.05,
+    -30.95,
     45,
-    67.942
+    67.042
    ],
    [
     50,
-    -30.05,
+    -30.95,
     50,
-    67.942
+    67.042
    ],
    [
     55,
-    -30.05,
+    -30.95,
     55,
-    67.942
+    67.042
    ],
    [
     60,
-    -30.05,
+    -30.95,
     60,
-    67.942
+    67.042
    ],
    [
     65,
-    -30.05,
+    -30.95,
     65,
-    67.942
+    67.042
    ],
    [
     70,
-    -30.05,
+    -30.95,
     70,
-    67.942
+    67.042
    ],
    [
     75,
-    -30.05,
+    -30.95,
     75,
-    67.942
+    67.042
    ],
    [
     80,
-    -30.05,
+    -30.95,
     80,
-    67.942
+    67.042
    ],
    [
     85,
-    -30.05,
+    -30.95,
     85,
-    67.942
+    67.042
    ],
    [
     90,
-    -30.05,
+    -30.95,
     90,
-    67.942
+    67.042
    ],
    [
     95,
-    -30.05,
+    -30.95,
     95,
-    67.942
+    67.042
    ],
    [
     100,
-    -30.05,
+    -30.95,
     100,
-    67.942
+    67.042
    ],
    [
     105,
-    -30.05,
+    -30.95,
     105,
-    67.942
+    67.042
    ],
    [
     110,
-    -30.05,
+    -30.95,
     110,
-    67.942
+    67.042
    ],
    [
     115,
-    -29.908,
+    -30.801,
     115,
-    68.084
+    67.191
    ],
    [
     120,
-    -29.482,
+    -30.352,
     120,
-    68.51
+    67.64
    ],
    [
     125,
-    -28.772,
-    123.385,
-    69.151
+    -29.605,
+    123.339,
+    68.319
    ],
    [
     130,
-    -27.778,
-    126.522,
-    69.864
+    -28.558,
+    126.425,
+    69.09
    ],
    [
     135,
-    -26.643,
-    129.794,
-    70.488
+    -27.363,
+    129.656,
+    69.781
    ],
    [
     140,
-    -25.507,
-    133.178,
-    70.87
+    -26.167,
+    133.007,
+    70.232
    ],
    [
     145,
-    -24.371,
-    136.654,
-    70.996
+    -24.971,
+    136.46,
+    70.428
    ],
    [
     150,
-    -23.235,
-    140.204,
-    70.855
+    -23.775,
+    139.994,
+    70.358
    ],
    [
     155,
-    -22.099,
-    143.806,
-    70.439
+    -22.579,
+    143.59,
+    70.011
    ],
    [
     160,
-    -20.964,
-    147.439,
-    69.738
+    -21.384,
+    147.225,
+    69.377
    ],
    [
     165,
-    -19.828,
-    151.082,
-    68.749
+    -20.188,
+    150.877,
+    68.453
    ],
    [
     170,
-    -18.692,
-    154.711,
-    67.466
+    -18.992,
+    154.524,
+    67.232
    ],
    [
     175,
-    -17.556,
-    158.302,
-    65.886
+    -17.796,
+    158.14,
+    65.71
    ],
    [
     180,
-    -16.42,
-    161.833,
-    64.01
+    -16.6,
+    161.702,
+    63.886
    ],
    [
     185,
-    -15.285,
-    165.277,
-    61.836
+    -15.405,
+    165.185,
+    61.76
    ],
    [
     190,
-    -14.291,
-    168.497,
-    59.288
+    -14.358,
+    168.443,
+    59.249
    ],
    [
     195,
-    -13.581,
-    171.332,
-    56.319
+    -13.611,
+    171.306,
+    56.303
    ],
    [
     200,
-    -13.155,
-    173.729,
-    52.988
+    -13.162,
+    173.723,
+    52.984
    ],
    [
     205,
@@ -3570,27 +3576,29 @@
     "hasta": -26.7
    },
    "x": -35.6,
-   "y": 44.442,
+   "y": 43.542,
    "ancho": 17.8,
    "fondo": 16.4,
    "off": [
-    -45.35,
-    -61.75
+    -46.25,
+    -62.65
    ],
    "cajaParada": {
     "off": [
-     -35.15,
-     -45.35
+     -36.05,
+     -46.25
     ],
     "ancho": 17.8,
     "largo": 10.2,
     "color": "#e5413a"
    },
    "porton": {
-    "off": -45.35,
+    "off": -46.25,
     "ancho": 16.8,
+    "alto": 11.5,
     "color": "#e5413a"
    },
+   "techo": 13,
    "mira": "a la recta de la meta (el portón da a la calle de pits)"
   },
   {
@@ -3602,27 +3610,29 @@
     "hasta": -8.9
    },
    "x": -17.8,
-   "y": 44.442,
+   "y": 43.542,
    "ancho": 17.8,
    "fondo": 16.4,
    "off": [
-    -45.35,
-    -61.75
+    -46.25,
+    -62.65
    ],
    "cajaParada": {
     "off": [
-     -35.15,
-     -45.35
+     -36.05,
+     -46.25
     ],
     "ancho": 17.8,
     "largo": 10.2,
     "color": "#3fb8ea"
    },
    "porton": {
-    "off": -45.35,
+    "off": -46.25,
     "ancho": 16.8,
+    "alto": 11.5,
     "color": "#3fb8ea"
    },
+   "techo": 13,
    "mira": "a la recta de la meta (el portón da a la calle de pits)"
   },
   {
@@ -3634,27 +3644,29 @@
     "hasta": 8.9
    },
    "x": 0,
-   "y": 44.442,
+   "y": 43.542,
    "ancho": 17.8,
    "fondo": 16.4,
    "off": [
-    -45.35,
-    -61.75
+    -46.25,
+    -62.65
    ],
    "cajaParada": {
     "off": [
-     -35.15,
-     -45.35
+     -36.05,
+     -46.25
     ],
     "ancho": 17.8,
     "largo": 10.2,
     "color": "#2fb35a"
    },
    "porton": {
-    "off": -45.35,
+    "off": -46.25,
     "ancho": 16.8,
+    "alto": 11.5,
     "color": "#2fb35a"
    },
+   "techo": 13,
    "mira": "a la recta de la meta (el portón da a la calle de pits)"
   },
   {
@@ -3666,27 +3678,29 @@
     "hasta": 26.7
    },
    "x": 17.8,
-   "y": 44.442,
+   "y": 43.542,
    "ancho": 17.8,
    "fondo": 16.4,
    "off": [
-    -45.35,
-    -61.75
+    -46.25,
+    -62.65
    ],
    "cajaParada": {
     "off": [
-     -35.15,
-     -45.35
+     -36.05,
+     -46.25
     ],
     "ancho": 17.8,
     "largo": 10.2,
     "color": "#f2c12e"
    },
    "porton": {
-    "off": -45.35,
+    "off": -46.25,
     "ancho": 16.8,
+    "alto": 11.5,
     "color": "#f2c12e"
    },
+   "techo": 13,
    "mira": "a la recta de la meta (el portón da a la calle de pits)"
   },
   {
@@ -3698,27 +3712,29 @@
     "hasta": 44.5
    },
    "x": 35.6,
-   "y": 44.442,
+   "y": 43.542,
    "ancho": 17.8,
    "fondo": 16.4,
    "off": [
-    -45.35,
-    -61.75
+    -46.25,
+    -62.65
    ],
    "cajaParada": {
     "off": [
-     -35.15,
-     -45.35
+     -36.05,
+     -46.25
     ],
     "ancho": 17.8,
     "largo": 10.2,
     "color": "#9b5de5"
    },
    "porton": {
-    "off": -45.35,
+    "off": -46.25,
     "ancho": 16.8,
+    "alto": 11.5,
     "color": "#9b5de5"
    },
+   "techo": 13,
    "mira": "a la recta de la meta (el portón da a la calle de pits)"
   }
  ],
@@ -5276,6 +5292,43 @@
      -3.849
     ]
    ]
+  },
+  "recortes": {
+   "carpeta": "docs/gran-premio-plano-recortes",
+   "glb": "public/img/gp/auto-rojo.glb (rama claude/gp-glb, commit 9ad2dd0, el aprobado)",
+   "como": "scripts/gp-plano/recortes/render.js (cámara ortográfica, fondo transparente) y recortar.py (baja la resolución con alfa premultiplicado; pinta el modelo rojo del color de cada equipo)",
+   "fondo": "transparente (PNG con alfa); revisados a 3× de zoom: sin halos ni manchas",
+   "nota": "los equipos que no son el rojo usan el modelo rojo aprobado pintado de su color: los GLB de los otros colores son más anchos (el celeste mide 0,664 del largo: 9,05 m, más que el carril)",
+   "vistas": {
+    "lado": {
+     "ancho": 13.621,
+     "alto": 11.035,
+     "nariz": "a la derecha",
+     "archivos": [
+      "auto-lado-rojo.png"
+     ]
+    },
+    "frente": {
+     "ancho": 7.806,
+     "alto": 11.035,
+     "archivos": [
+      "auto-frente-rojo.png",
+      "auto-frente-celeste.png"
+     ]
+    },
+    "arriba": {
+     "ancho": 13.621,
+     "alto": 7.806,
+     "nariz": "a la derecha",
+     "archivos": [
+      "auto-arriba-rojo.png",
+      "auto-arriba-celeste.png",
+      "auto-arriba-verde.png",
+      "auto-arriba-amarillo.png",
+      "auto-arriba-morado.png"
+     ]
+    }
+   }
   }
  },
  "consejo": {
@@ -5291,6 +5344,64 @@
   "factorMundo": 2.74,
   "regla": "velocidad del mundo = velocidad mostrada × factorMundo (el auto mide factorMundo veces un F3 de 4,97 m; experto en carreras, 22 dic)"
  },
+ "escalaHumana": {
+  "factor": 2.5,
+  "decidio": "Cote, 22 dic: punto medio (×2,5)",
+  "regla": "cada medida de gente y de lo construido para la gente = base × factor; la pista, los carriles y el auto no cambian",
+  "base": {
+   "persona": 1.7,
+   "sentada": 1.3,
+   "ojos": 1.58,
+   "butaca": 0.8,
+   "filaProfundidad": 0.85,
+   "filaSubida": 0.5,
+   "tribunaBase": 1.6,
+   "pasilloTribuna": 4,
+   "muroAlto": 1.15,
+   "muroGrueso": 0.9,
+   "rejaDistancia": 0.8,
+   "rejaAlto": 5.2,
+   "rejaPostes": 7,
+   "letreroDistancia": 0.3,
+   "letreroAncho": 6.2,
+   "letreroAlto": 1.15,
+   "letreroCentro": 1.75,
+   "letreroCada": 7,
+   "barreraAlto": 1,
+   "barreraGrueso": 0.6,
+   "amortiguadorLargo": 3,
+   "amortiguadorAncho": 1,
+   "garajeAlto": 5.2,
+   "portonAlto": 4.6
+  },
+  "notaBase": "las bases son las medidas reales para una persona de 1,70 m (en metros); garajeAlto es el techo del garaje y portonAlto el alto libre del portón",
+  "valores": {
+   "persona": 4.25,
+   "sentada": 3.25,
+   "ojos": 3.95,
+   "butaca": 2,
+   "filaProfundidad": 2.125,
+   "filaSubida": 1.25,
+   "tribunaBase": 4,
+   "pasilloTribuna": 10,
+   "muroAlto": 2.875,
+   "muroGrueso": 2.25,
+   "rejaDistancia": 2,
+   "rejaAlto": 13,
+   "rejaPostes": 17.5,
+   "letreroDistancia": 0.75,
+   "letreroAncho": 15.5,
+   "letreroAlto": 2.875,
+   "letreroCentro": 4.375,
+   "letreroCada": 17.5,
+   "barreraAlto": 2.5,
+   "barreraGrueso": 1.5,
+   "amortiguadorLargo": 7.5,
+   "amortiguadorAncho": 2.5,
+   "garajeAlto": 13,
+   "portonAlto": 11.5
+  }
+ },
  "conejo": {
   "altoConOrejas": 9.607,
   "medido": "sentado, del asiento a la punta de las orejas",
@@ -5302,9 +5413,11 @@
   "nota": "En el GLB el conejo va sentado; parado (con piernas) mediría cerca de 0,9 largos del auto."
  },
  "gente": {
-  "alto": 1.7,
-  "sentada": 1.3,
-  "ojos": 1.58
+  "alto": 4.25,
+  "sentada": 3.25,
+  "ojos": 3.95,
+  "escala": 2.5,
+  "nota": "a la escala humana (escalaHumana.factor × una persona de 1,70 m)"
  },
  "equipos": [
   {
@@ -5352,9 +5465,9 @@
    "id": "frente",
    "nombre": "Frente",
    "tipo": "fija que gira",
-   "x": 200.649,
-   "y": 71.157,
-   "off": 19.2,
+   "x": 204.655,
+   "y": 73.469,
+   "off": 23.825,
    "alto": 14,
    "mira": {
     "x": 5,
@@ -5376,21 +5489,21 @@
    "nombre": "Costado",
    "tipo": "fija que gira",
    "x": 0,
-   "y": -133.592,
-   "off": 35.6,
-   "alto": 14,
+   "y": -157.442,
+   "off": 59.45,
+   "alto": 35,
    "mira": {
     "x": 0,
     "y": -97.992,
     "alto": 4.414
    },
-   "fov": 45,
+   "fov": 26,
    "sigue": "al auto que pasa, de lado",
    "nota": "detrás de la tribuna de la recta opuesta, al medio; mira por encima del público",
    "encuadre": "un auto en el carril 1 y otro en el carril 4 enteros, con orejas, y la pista a lo ancho",
    "apoyo": 2.186,
-   "altoAbsoluto": 16.186,
-   "fovH": 72.73
+   "altoAbsoluto": 37.186,
+   "fovH": 44.63
   },
   {
    "id": "atras",
@@ -5423,21 +5536,21 @@
    "nombre": "Meta",
    "tipo": "fija",
    "x": 0,
-   "y": 136.992,
-   "off": 39,
-   "alto": 17,
+   "y": 165.942,
+   "off": 67.95,
+   "alto": 41,
    "mira": {
     "x": 0,
     "y": 97.992,
     "alto": 4.414
    },
-   "fov": 41,
+   "fov": 23,
    "sigue": "la línea de meta (foto final)",
    "nota": "detrás de la tribuna principal, sobre la meta; mira por encima del público",
    "encuadre": "un auto en el carril 1 y otro en el carril 4 enteros sobre la meta, con orejas, y la pista a lo ancho",
    "apoyo": 2.186,
-   "altoAbsoluto": 19.186,
-   "fovH": 67.22
+   "altoAbsoluto": 43.186,
+   "fovH": 39.77
   }
  ],
  "camarasRegla": {
@@ -5445,14 +5558,14 @@
   "margenLente": 2,
   "tribunas": {
    "rectaOpuesta": {
-    "desde": 21.7,
-    "hasta": 33.6,
-    "arriba": 12.086
+    "desde": 27.7,
+    "hasta": 57.45,
+    "arriba": 26.936
    },
    "rectaMeta": {
-    "desde": 21.7,
-    "hasta": 37,
-    "arriba": 14.086
+    "desde": 27.7,
+    "hasta": 65.95,
+    "arriba": 31.936
    }
   }
  },
@@ -5460,19 +5573,19 @@
   "medioAncho": 17.35,
   "vuelta": 1042,
   "carril": 8.675,
-  "genteSentada": 1.3,
+  "genteSentada": 3.25,
   "peralteCurva": 15,
   "peralteRectaLarga": 3,
   "peralteNota": "peralteCurva y peralteRectaLarga son los extremos; el peralte en cada punto (con el cambio de 60 m) es GP_PLANO.peralte(f), y gp3d.js debe usar ese",
   "pianoAncho": 1,
   "barreraOff": 7,
-  "barreraAlto": 1,
-  "barreraGrueso": 0.6,
-  "letreroAncho": 6.2,
-  "letreroAlto": 1.15,
-  "letreroCada": 7,
-  "letreroAltura": 1.75,
-  "pitsVia": -30.05,
+  "barreraAlto": 2.5,
+  "barreraGrueso": 1.5,
+  "letreroAncho": 15.5,
+  "letreroAlto": 2.875,
+  "letreroCada": 17.5,
+  "letreroAltura": 4.375,
+  "pitsVia": -30.95,
   "apronAncho": 7,
   "ojosAbordo": 6.741,
   "ojosNota": "los ojos del conejo con la escala del auto (auto.escalaGLB), sobre la pista",
