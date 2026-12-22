@@ -77,6 +77,8 @@ test('Una carrera de verdad: lecturas de 10 por segundo, cruce al milisegundo, l
     assert.match(tb[0].t, /^\d+:\d\d\.\d{3}$/, `1.º con su tiempo: ${tb[0].t}`); assert.match(tb[1].t, /^\+\d+\.\d{3}$/, `2.º con la diferencia: ${tb[1].t}`);
     assert.equal(tb[0].h, st.last.order[0].horse, 'la tabla es el orden oficial');
     for (let i = 1; i < tb.length; i++) if (tb[i].ms != null) assert.ok(tb[i].ms >= tb[i - 1].ms, 'los tiempos van en orden');
+    for (const x of tb.filter((y) => y.ms == null)) assert.match(x.t, /^(no llegó|\+\d+ vueltas?)$/, `el que no cruzó no se lee como error: ${x.t}`);
+    assert.equal(st.repe.foto, tb[1].ms != null && tb[1].ms - tb[0].ms < 1500, 'photo finish solo si el 2.º llega a menos de 1,5 s');
     // lo que bajan las pantallas
     const P = await srv.ok('GET', `/api/carrera/repe?id=${encodeURIComponent(st.repe.id)}`);
     const dts = []; for (let i = 1; i < P.fr.length; i++) dts.push(P.fr[i][0] - P.fr[i - 1][0]);
@@ -94,6 +96,8 @@ test('Una carrera de verdad: lecturas de 10 por segundo, cruce al milisegundo, l
     const foto = P.repe.find((x) => x.k === 'foto'); assert.ok(foto && foto.r0 === tW, 'la foto, justo cuando cruza el ganador');
     assert.equal(P.repe[P.repe.length - 1].k, 'tabla'); assert.equal(P.mom[P.mom.length - 1].k, 'tabla', 'al final, la tabla con milisegundos');
     const span = P.repe.filter((x) => x.k !== 'tabla'); assert.ok(span[span.length - 1].r1 - span[0].r0 <= 22500, 'los últimos ~20 s');
+    assert.equal(P.foto, st.repe.foto);
+    assert.ok(P.mom.filter((x) => x.k2 === 'llegada' && x.k === 'play').every((x) => x.cam === 'llega'), 'la llegada muestra al ganador y la meta');
     const lbs = P.mom.filter((x) => x.lb).map((x) => x.lb); assert.ok(lbs.every((l) => /^Vuelta \d · /.test(l)), lbs.join(' | '));
     assert.ok(/gana/.test(lbs[lbs.length - 1]), 'el último momento es la llegada');
     // el celular del público y el del piloto también lo saben
@@ -136,10 +140,12 @@ test('Por defecto: repetición → mejores momentos → el podio, solos', async 
 test('Los ganchos en las pantallas, el celular, el panel y /cc', () => {
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(ui, /window\.GPRepeKit = \{/);
+  assert.match(ui, /lane: kitLane, carW: kitCarW, carL: kitCarL, meta: kitMeta/, 'los carriles y el auto, desde la pista');
   assert.equal((ui.match(/window\.GPRepe\.mount\(box, '(full|gc)'\)/g) || []).length, 2, 'la tele y el GC');
   assert.match(ui, /window\.GPRepe\.phone\(st, me\)/); assert.match(ui, /window\.GPRepe\.panel\(st, step\)/);
   const cl = fs.readFileSync(path.join(__dirname, '../../public/gp-repeticion.js'), 'utf8');
-  assert.match(cl, /REPETICIÓN · PHOTO FINISH/); assert.match(cl, /¡MIRA LA PANTALLA!/); assert.match(cl, /data-cr="' \+ x/);
+  assert.match(cl, /REPETICIÓN · PHOTO FINISH/); assert.match(cl, /REPETICIÓN · LLEGADA/);
+  assert.match(cl, /dibujaRepe: dibujaRepe/, 'el dibujo, cambiable por la vista 3D'); assert.match(cl, /¡MIRA LA PANTALLA!/); assert.match(cl, /data-cr="' \+ x/);
   const cc = fs.readFileSync(path.join(__dirname, '../../public/cc.html'), 'utf8');
   assert.match(cc, /'⏭ Mejores momentos', 'crAct', d\('x', 'momentos'\), 'big primary paso'/); assert.match(cc, /'📺 Volver al vivo'/); assert.match(cc, /'🔁 Repetición'/);
   const html = fs.readFileSync(path.join(__dirname, '../../public/index.html'), 'utf8'); assert.match(html, /<script src="gp-repeticion\.js"><\/script>/);

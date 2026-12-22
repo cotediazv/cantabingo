@@ -208,8 +208,11 @@ module.exports = function repeticion({ app, db, changed, snap, cfgOf, HORSES }) 
     for (const h of order) { let prev = 0; for (let k = 1; k <= laps; k++) { const tk = k === laps && reach[h] != null ? reach[h] : pasoPor(fr, h, k * per); if (tk == null) break; if (k > 1 && (!vr[h] || tk - prev < vr[h])) vr[h] = Math.round(tk - prev); prev = tk; } }
     const fins = order.filter((h) => reach[h] != null).sort((a, b) => reach[a] - reach[b]);
     const w = fins[0]; const tW = w != null ? reach[w] : tEnd; const t2 = fins[1] != null ? reach[fins[1]] : null;
+    // el que no cruzó: «no llegó» o, si le faltaba una vuelta o más cuando terminó la carrera, «+N vuelta(s)»
+    const falta = (h) => { let d = null; for (const f of fr) { if (f.t > tEnd) break; if (f.c[h]) d = f.c[h][0]; } const n = d == null ? 0 : Math.floor((M - d) / (M / laps)); return n >= 1 ? `+${n} vuelta${n > 1 ? 's' : ''}` : 'no llegó'; };
     const tabla = order.map((h, i) => ({ pos: i + 1, h, hname: HORSES[h].name, color: HORSES[h].color, name: (last.order[i] || {}).name || '', ms: reach[h] != null ? Math.round(reach[h]) : null,
-      gap: reach[h] != null && w != null ? Math.round(reach[h] - tW) : null, vr: vr[h] || null, out: last.out === h, t: reach[h] != null ? (i ? brecha(reach[h] - tW) : tiempo(reach[h])) : 'sin tiempo' }));
+      gap: reach[h] != null && w != null ? Math.round(reach[h] - tW) : null, vr: vr[h] || null, out: last.out === h, t: reach[h] != null ? (i ? brecha(reach[h] - tW) : tiempo(reach[h])) : falta(h) }));
+    const foto = t2 != null && t2 - tW < 1500; // photo finish de verdad: el 2.º a menos de 1,5 s
     // 1) La repetición del photo finish: los últimos 20 s; lenta desde 1,2 s antes de que cruce el ganador hasta que cruza el 2.º (si viene pegado)
     let re = tEnd + 1200; let rs = re - ULTIMOS_MS;
     if (tW < rs + 4000) { rs = tW - 15000; re = tW + 5000; }
@@ -228,7 +231,7 @@ module.exports = function repeticion({ app, db, changed, snap, cfgOf, HORSES }) 
     const sel = elegir(todos, -500, tEnd + 1500);
     const tr = [];
     for (const m of sel) {
-      const base = { h: m.h, k2: m.k, lb: `Vuelta ${m.lap} · ${m.lb}`, cam: 'foco' };
+      const base = { h: m.h, k2: m.k, lb: `Vuelta ${m.lap} · ${m.lb}`, cam: m.k === 'llegada' ? 'llega' : 'foco' }; // la llegada: el ganador y la meta en el cuadro
       if (m.k === 'llegada' && m.w[0] < tW - 800 && m.w[1] > tW + 600) { tr.push({ ...base, k: 'play', r0: m.w[0], r1: tW - 800, v: 1 }, { ...base, k: 'lento', r0: tW - 800, r1: tW + 600, v: 0.4, cam: 'meta' }, { ...base, k: 'play', r0: tW + 600, r1: m.w[1], v: 1 }); } else tr.push({ ...base, k: 'play', r0: m.w[0], r1: m.w[1], v: 1 });
     }
     tr.push({ k: 'tabla', r0: tEnd, r1: tEnd, ms: TABLA_MS, cam: 'lider' });
@@ -239,10 +242,10 @@ module.exports = function repeticion({ app, db, changed, snap, cfgOf, HORSES }) 
     const id = `${s.gen}-${s.race}-${T0}`;
     const payload = { id, meta: M, laps, race: s.race, final: !!last.final, venue: '', cars: order.map((h) => ({ h, hname: HORSES[h].name, color: HORSES[h].color, name: (last.order.find((o) => o.horse === h) || {}).name || '' })),
       reach, fr: use.map((f) => [Math.round(f.t)].concat(...order.map((h) => { const x = f.c[h] || [0, 0, 0, 0, 0]; return [x[0], x[1], x[2], x[3]]; }))),
-      repe: segR, mom: segM, tabla, momentos: sel.map((m) => ({ k: m.k, t: Math.round(m.t), lb: `Vuelta ${m.lap} · ${m.lb}` })) };
+      repe: segR, mom: segM, tabla, foto, momentos: sel.map((m) => ({ k: m.k, t: Math.round(m.t), lb: `Vuelta ${m.lap} · ${m.lb}` })) };
     const dr = segR.length ? segR[segR.length - 1].w1 : 0; const dm = segM.length ? segM[segM.length - 1].w1 : 0;
     built = { id, json: JSON.stringify(payload), dr, dm, payload };
-    return { id, dr, dm, tabla: tabla.map((x) => ({ pos: x.pos, h: x.h, ms: x.ms, gap: x.gap, t: x.t, vr: x.vr, out: x.out })), momentos: payload.momentos };
+    return { id, dr, dm, foto, tabla: tabla.map((x) => ({ pos: x.pos, h: x.h, ms: x.ms, gap: x.gap, t: x.t, vr: x.vr, out: x.out })), momentos: payload.momentos };
   };
   // GANCHO REPETICIÓN (finish): arma la repetición y la deja corriendo: después de la bandera a cuadros, repetición →
   // mejores momentos → el podio (lo de siempre)
@@ -250,7 +253,7 @@ module.exports = function repeticion({ app, db, changed, snap, cfgOf, HORSES }) 
     if (!gpOn(s)) { s.repe = null; return; }
     const last = s.results[s.results.length - 1]; if (!last) return;
     let r = null; try { r = armar(s, run, end, last); } catch (err) { console.error('repetición:', err); r = null; }
-    s.repe = r ? { id: r.id, dr: r.dr, dm: r.dm, tabla: r.tabla, momentos: r.momentos, paso: 'repe', at: end + PAUSA_MS, auto: true } : null;
+    s.repe = r ? { id: r.id, dr: r.dr, dm: r.dm, foto: r.foto, tabla: r.tabla, momentos: r.momentos, paso: 'repe', at: end + PAUSA_MS, auto: true } : null;
   };
   const durOf = (r) => (r.paso === 'repe' ? r.dr : r.paso === 'momentos' ? r.dm : 0) / RAPIDO;
   const listo = (s) => !!(s && s.repe && built && built.id === s.repe.id && (s.phase === 'result' || s.phase === 'done'));
@@ -258,7 +261,7 @@ module.exports = function repeticion({ app, db, changed, snap, cfgOf, HORSES }) 
   const pub = (s, now) => {
     if (!s || !s.repe || (s.phase !== 'result' && s.phase !== 'done')) return null;
     const r = s.repe; const ok = listo(s);
-    return { id: r.id, ok, paso: ok ? r.paso || null : null, at: r.at || 0, dur: ok ? durOf(r) : 0, auto: !!r.auto, dr: r.dr, dm: r.dm, tabla: r.tabla || [], momentos: r.momentos || [], now };
+    return { id: r.id, ok, paso: ok ? r.paso || null : null, at: r.at || 0, dur: ok ? durOf(r) : 0, auto: !!r.auto, foto: !!r.foto, dr: r.dr, dm: r.dm, tabla: r.tabla || [], momentos: r.momentos || [], now };
   };
   // GANCHO REPETICIÓN (acciones del panel): 'repe', 'momentos' y 'vivo'; cualquier otro paso del animador la corta
   const accion = (s, action, now) => {

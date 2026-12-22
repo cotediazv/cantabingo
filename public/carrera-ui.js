@@ -3326,5 +3326,12 @@
     },
   };
   // GANCHO REPETICIÓN (public/gp-repeticion.js): la pista, los autos y la hora del servidor, para repetir la carrera igual que en vivo
-  window.GPRepeKit = { geoFor, laneRect, pointAt, drawTrack, drawCar, carSprite, drawTag, pistaOf, soloNombre, snow };
+  // Los carriles y el ancho del auto salen de la pista (g.T / g.lw): si la pista cambia de carriles (Cote, 22 dic: 4 carriles con
+  // autos del ancho del carril), la repetición sigue igual que en vivo. Al cambiar gpPlace o el ancho del auto, cambiar también aquí.
+  const kitLanes = (g) => Math.max(1, Math.round(g.T / g.lw));
+  const kitLane = (g, lat) => { const n = kitLanes(g); return (n - 1) / 2 + Math.max(-1.05, Math.min(1.05, lat || 0)) * (n / 2 - (0.8 * n) / 6 - 0.05); };
+  const kitCarW = (g) => ((g.T / 3) * 0.92 * 32) / 34;
+  const kitMeta = (g) => [-0.45, kitLanes(g) - 0.55];
+  const kitCarL = (g) => kitCarW(g) * GP_LW; // el largo del auto en pantalla
+  window.GPRepeKit = { geoFor, laneRect, pointAt, drawTrack, drawCar, carSprite, drawTag, pistaOf, soloNombre, snow, lanes: kitLanes, lane: kitLane, carW: kitCarW, carL: kitCarL, meta: kitMeta };
 })();
