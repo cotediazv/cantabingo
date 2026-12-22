@@ -99,6 +99,10 @@
 - Cote por Duet: «Todavía no hay que mostrar enero.»
 - La cartelera de la semana se queda en el mes en curso (antes, desde el 27 nov, seguía con los primeros días del mes siguiente). Cuando Cote diga, se vuelve a encender con la variable `CARTELERA_MES_SIGUIENTE=1` en Render (o se quita el corte en `light.js`).
 
+## GC de abajo de borde a borde (22 dic)
+
+- Cote, por Code 0: «tiene que ser igual como está en Chayanne, de borde a borde, pero más abajo, nada más. No se pongan creativos en ese tema». Los GC de abajo del GC Light (`.lg-bottom`: información, show, GC en vivo, personalizado) van de borde a borde (left/right 0), con el extremo derecho recto para tocar el borde, a la misma altura de hoy (borde de arriba al 80,5 %). Solo cambian la posición y el ancho de la franja: el contenido sigue siendo el show de cada noche según la cartelera (Cote: «hay que ser específico con las palabras»; se le dice «franja del GC light»). El GC PER (`#gcper`) y las pantallas horizontales (`#lh`) no cambian. En OBS, la fuente del navegador debe ir a 1920x1080 sin transformación.
+
 ## GC de abajo un poco más bajos (19 dic)
 
 - Cote por Duet, mirando la transmisión de Frida: «Los GC quisiera que estuvieran un pelito más abajo.» Los GC de abajo del GC Light (`.lg-bottom`: información, show, GC en vivo) pasan de 6vh a 3.5vh del borde (al final de `tema-light.css`); el resto del diseño igual.
