@@ -18,7 +18,11 @@ test('/gps: los archivos del Grand Prix en vivo no cambian (los commits de /gps 
   const vivos = ['carrera.js', 'gp-fisica.js', 'simulador.js', 'momentos.js', 'public/carrera-ui.js', 'public/app.js', 'public/styles.css', 'public/index.html', 'public/cc.html', 'public/gp3d.js', 'public/gp-auto3d.js', 'public/gameintro.js', 'public/tema-juegos.css', 'public/tema-celular.css'];
   // solo los commits del trabajo de /gps (los que tocan gp-prueba.js, gps/ o public/gpsim/): en la rama del Grand Prix
   // en vivo (claude/gp-entrega) los archivos del juego cambian a propósito, pero ningún commit de /gps los toca
-  const propios = execFileSync('git', ['log', '--no-merges', '--format=%H', `${base}..HEAD`, '--', 'gp-prueba.js', 'gps', 'public/gpsim'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').filter(Boolean);
+  // (Cote por Code 0, 22 dic: «armen el juego completo»): los arreglos que van a propósito a /gps y al juego en vivo a la vez
+  // (como el volante de 7da4146) no son de la rama de /gps; si está a mano, solo cuentan los commits de claude/gp-simulacion
+  let sim = ''; try { sim = execFileSync('git', ['rev-parse', '--verify', '-q', 'origin/claude/gp-simulacion'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch (e) { sim = ''; }
+  const deSim = (c) => { if (!sim) return true; try { execFileSync('git', ['merge-base', '--is-ancestor', c, sim], { cwd: ROOT, stdio: 'ignore' }); return true; } catch (e) { return false; } };
+  const propios = execFileSync('git', ['log', '--no-merges', '--format=%H', `${base}..HEAD`, '--', 'gp-prueba.js', 'gps', 'public/gpsim'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').filter(Boolean).filter(deSim);
   for (const c of propios) {
     const cambiados = execFileSync('git', ['diff-tree', '--no-commit-id', '--name-only', '-r', c, '--', ...vivos], { cwd: ROOT, encoding: 'utf8' }).trim();
     assert.equal(cambiados, '', `archivos del juego en vivo cambiados por ${c.slice(0, 7)}: ${cambiados}`);

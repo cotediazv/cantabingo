@@ -111,7 +111,8 @@ test('Grand Prix: los autos hechos en 3D (GLB)', () => {
   const g3 = fs.readFileSync(path.join(pub, 'gp3d.js'), 'utf8');
   assert.match(fs.readFileSync(path.join(pub, 'vendor/GLTFLoader.js'), 'utf8'), /THREE\.GLTFLoader = GLTFLoader;/);
   // ronda 4 (Code 0, 22 dic): una sola geometría, la del rojo, para los cinco; cada equipo cambia solo el color (tinte())
-  for (const n of ['celeste', 'verde', 'amarillo', 'morado']) assert.ok(!fs.existsSync(path.join(pub, `img/gp/auto-${n}.glb`)), `${n}: usa el GLB del rojo`);
+  // (los otros cuatro GLB existen por /gps, que vino de main con su copia vieja en public/gpsim/; el juego en vivo no los baja)
+  { const a3 = fs.readFileSync(path.join(pub, 'gp-auto3d.js'), 'utf8'); for (const n of ['celeste', 'verde', 'amarillo', 'morado']) assert.ok(!a3.includes(`auto-${n}.glb`), `${n}: usa el GLB del rojo`); }
   assert.match(a3, /var GLB_URL = \{ rojo: '\/img\/gp\/auto-rojo\.glb' \};/);
   assert.match(a3, /var PINTURA = \{ rojo: \[169, 33, 42\], celeste: \[4, 105, 158\], verde: \[70, 174, 60\], amarillo: \[182, 158, 26\], morado: \[65, 36, 146\] \};/);
   assert.match(a3, /map: tinte\(T, mt\.map, cn\)/);
