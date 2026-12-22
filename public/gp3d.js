@@ -25,7 +25,7 @@
   var HW = 8.5; // el medio ancho de la pista
   var N = 1500; // puntos por vuelta
   var EYE = 0.80; // la altura de los ojos del piloto sobre el asfalto (m)
-  var EYE_A = 1.12; // en el autito chocador aprobado (gp-auto3d.js, achicado a 0,6): los ojos del conejo, sobre el capó
+  var EYE_A = 1.42; // en el autito chocador aprobado (gp-auto3d.js, achicado a 0,6, con el conejo a 1,2): los ojos del conejo (0,95 + 1,2 × 1,21 = 2,4 del modelo × 0,6)
   // El volante y las manos del conejo (Cote, 21 dic: «la vista que tiene el conejo con sus manitos sobre el manubrio»): el
   // volante a 0,66 m de los ojos, 0,24 m más abajo (cae en el cuarto de abajo de la vista, sin tapar la pista ni las luces)
   var VOL_Y = EYE_A - 0.24; var VOL_Z = -0.44; var VOL_R = 0.125;
@@ -394,11 +394,13 @@
         }
         var piloto = o.parent !== m || mt.transparent || mt.roughness === 0.55; // el casco (va en su grupo), el parabrisas y los hombros
         o.material = nm; keep.push(o.geometry); o.castShadow = false; o.receiveShadow = false;
-        if (own) o.layers.set(piloto ? 3 : 1);
+        if (own) o.layers.set(piloto || o.name === 'volante' ? 3 : 1); // el volante del modelo, solo con la cámara de atrás: en la cabina va el de las manos del conejo
       });
       conv.forEach(function (c) { try { c[0].dispose(); } catch (e) { /* sigue */ } });
       m.updateMatrix(); return m;
     }
+    // la batería del público de un equipo, 0..1 (la misma lectura que la tele: llena o con el turbo encendido, 1)
+    function turboNivel(h) { return !h ? 0 : h.batOn ? 1 : Math.max(0, Math.min(1, (h.bat || 0) / 100)); } // bat: el % de la batería
     function setCol(car, col) { // el color del equipo: con el autito aprobado, el modelo de ese color (se arma una vez por color)
       if (!car.auto) { car.m.color.set(col); return; }
       if (car.col === col) return;
@@ -522,6 +524,7 @@
           var nx = cur + (tgt - cur) * ka; var vl = dt ? (nx - cur) / dt : 0; latS[q.horse] = nx;
           var yaw = Math.max(-4 * D2R, Math.min(4 * D2R, vl * 0.03));
           c.g.visible = true; setCol(c, h ? h.color : '#cccccc'); place(c, q.d / lapU, nx, yaw, 0);
+          if (c.cur && AUTO && AUTO.turbo) AUTO.turbo(c.cur, turboNivel(h), now); // el turbo del público, con la batería de su equipo
         });
         for (var u = used; u < rivals.length; u++) rivals[u].g.visible = false;
         crowdM.uniforms.uT.value = (now % 100000) / 1000; setLuces(S.luces);

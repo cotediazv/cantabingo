@@ -398,7 +398,7 @@ test('Grand Prix en la tele: los autos nunca se dibujan uno encima del otro', ()
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(ui, /const q = hg\.find\(\(o\) => Math\.abs\(o\.p - p\) < Lc && Math\.abs\(o\.gl - gl\) < Wl\); if \(!q\) break; p = q\.p - Lc \* 1\.001;/);
   assert.match(ui, /if \(s\.gpo > want\) s\.gpo = want;/, 'ni mientras vuelve a su lugar');
-  assert.match(ui, /let f = \(\(s\.p \+ \(s\.gpo \|\| 0\)\) \/ M\) \* V;/, 'se dibuja donde quedó');
+  assert.match(ui, /let dp = s\.p \+ \(s\.gpo \|\| 0\);/, 'se dibuja donde quedó'); assert.match(ui, /let f = \(dp \/ M\) \* V;/);
 });
 
 // Falla en vivo (Cote, 20 dic): en la carrera 2 el volante quedó apagado y el auto no avanzó. Entre carreras el volante no se
@@ -540,12 +540,12 @@ test('Punto 31 (21 dic): los autos del modelo 3D en 32 rumbos, de frente en el p
   const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
   for (const c of ['rojo', 'celeste', 'verde', 'amarillo', 'morado']) {
     const png = fs.readFileSync(path.join(__dirname, `../../public/img/gp-auto-${c}-hoja.png`));
-    assert.equal(png.readUInt32BE(16), 1280, `la hoja ${c}: 8 cuadros de 160 de ancho`); assert.equal(png.readUInt32BE(20), 640, `la hoja ${c}: 4 filas`);
+    assert.equal(png.readUInt32BE(16), 2560, `la hoja ${c}: 8 cuadros de 320 de ancho (HD)`); assert.equal(png.readUInt32BE(20), 1280, `la hoja ${c}: 4 filas`);
     for (const v of ['frente', 'lado', 'heroe']) assert.ok(fs.statSync(path.join(__dirname, `../../public/img/gp-auto-${c}-${v}.png`)).size > 4000, `${c} ${v}`);
   }
   assert.match(ui, /let i = Math\.round\(\(h \/ \(Math\.PI \* 2\)\) \* 32\) % 32; if \(i < 0\) i \+= 32;/, 'el cuadro según el rumbo');
-  assert.match(ui, /if \(sp\.gp\) \{ ctx\.rotate\(-h\); carShapeGP\(ctx, sp\.color, h, sp\.L\); \}/, 'el auto no se gira');
-  assert.match(ui, /const GP_FR = 160; const GP_FRL = 96; const GP_LW = 2\.5;/, '60 px de largo con wpx ≈ 24 (tele de 720)');
+  assert.match(ui, /if \(sp\.gp\) \{ ctx\.rotate\(-h\); carShapeGP\(ctx, sp\.color, h, sp\.L\); gpTurboLuz\(ctx, h, sp\.L, /, 'el auto no se gira (y encima, la luz del turbo)');
+  assert.match(ui, /const GP_FR = 320; const GP_FRL = 192; const GP_LW = 2\.5;/, '60 px de largo con wpx ≈ 24 (tele de 720), en HD');
   assert.doesNotMatch(ui, /o\.wind > 0\.15/, 'sin las rayas de viento');
   assert.match(ui, /gpAutoImg\(o, `gp-gcar p\$\{x\.pos\}`, 'frente'\)/, 'el GC: el auto de frente bajo la ventana del ganador');
   assert.match(ui, /gp-auto-\$\{n\}-heroe\.png" alt="">` : ''; \}; \/\/ el auto héroe/, 'el piloto: el auto héroe');
@@ -562,7 +562,7 @@ test('Autos al máximo de saturación y el borde de la pista del Grand Prix (21 
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(a3, /c\.setHSL\(hsl\.h, 1, Math\.max\(0\.45, Math\.min\(0\.52, hsl\.l\)\)\)/, 'el color del equipo, saturación 100 %');
   assert.match(a3, /var color = puro\(T, colorHex \|\| COLORES\.rojo\);/, 'también con el color del GC');
-  assert.match(a3, /metalness: 0\.08, roughness: 0\.32, clearcoat: 0\.55/, 'sin el reflejo que lava el color');
+  assert.match(a3, /metalness: 0\.1, roughness: 0\.24, clearcoat: 1, clearcoatRoughness: 0\.05, envMapIntensity: 0\.38/, 'brillante, sin el reflejo que lava el color');
   assert.match(ui, /if \(g\.gp && g\.mode !== 'phone' && g\.mode !== 'mini'\) drawGpBorde\(ctx, g\);/, 'el borde de la pista, solo en el Grand Prix');
   assert.match(ui, /band\(0, lw \* 0\.5, 0, lw \* 1\.95, '#1d9e3a'\);/, 'el pasto verde vivo');
   assert.match(ui, /'#e3121c', \[lw \* 0\.9, lw \* 0\.9\]\);/, 'el muro rojo y blanco');
@@ -575,8 +575,8 @@ test('Autos al máximo de saturación y el borde de la pista del Grand Prix (21 
 test('El conejo oficial del Grand Prix: rojo, pantalla negra, ojos y sonrisa cian, placa KRB (21 dic)', () => {
   const a3 = fs.readFileSync(path.join(__dirname, '../../public/gp-auto3d.js'), 'utf8');
   const g3 = fs.readFileSync(path.join(__dirname, '../../public/gp3d.js'), 'utf8');
-  assert.match(a3, /var CONEJO_ROJO = '#f2121b'; var CONEJO_OJO = '#3ff0ff';/, 'rojo fijo y ojos cian');
-  assert.match(a3, /var pil = conejo\(T\); g\.add\(pil\);/, 'el mismo conejo en todos los autos');
+  assert.match(a3, /var CONEJO_ROJO = '#f2121b'; var CONEJO_BLANCO = '#f4f5f8'; var CONEJO_OJO = '#3ff0ff';/, 'rojo fijo y ojos cian');
+  assert.match(a3, /var pil = conejo\(T, op && op\.conejo\); var PK = 1\.2;/, 'el mismo conejo en todos los autos');
   assert.doesNotMatch(a3, /cascoM|orejaM/, 'sin casco ni orejas del color del equipo');
   assert.match(a3, /emissive: new T\.Color\(CONEJO_OJO\), emissiveIntensity: 2\.2/, 'ojos y sonrisa encendidos');
   assert.match(a3, /x\.fillText\('KRB', 128, 70\);/, 'la placa KRB en el pecho');
@@ -594,4 +594,25 @@ test('Storyboard 21 dic: el cierre de la tele sin hueco al medio y «¡YA! TOCA�
   const tail = css.slice(css.lastIndexOf('storyboard 21 dic'));
   assert.match(tail, /orientation: landscape\) \{ \.cr-final \{ grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1\.1fr\); \} \.cr-final \.cr-top:not\(\.cr-pil\) \{ grid-column: 2; \}/);
   assert.match(tail, /#pcarrera \.pcr-cd3\.on \{ text-align: center; \}/);
+});
+
+// Cote (21 dic): «Respetando las proporciones, las vistas, tiene que ser todo perfecto»; «ese reflejo abajo no tiene ningún
+// sentido», «quítale esa cueva»; y por Code 0: «debajo, detrás del alerón, debería tener una especie de turbo circular el cual
+// le dirá la potencia de la gente cuando hace tap».
+test('Grand Prix como las imágenes aprobadas: sin reflejo debajo, focos afilados, turbo del público y a bordo (21 dic)', () => {
+  const a3 = fs.readFileSync(path.join(__dirname, '../../public/gp-auto3d.js'), 'utf8');
+  const g3 = fs.readFileSync(path.join(__dirname, '../../public/gp3d.js'), 'utf8');
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '../../public/styles.css'), 'utf8');
+  assert.match(ui, /if \(o\.glow > 0\.05 && !sp\.gp\)/, 'sin el brillo dorado debajo del auto del Grand Prix');
+  assert.match(css.slice(-1500), /\.gp-pole \.gp-pole-car, #crg \.gpf-c \.gp-gcar, \.gp-tcar, \.gp-yo-car, \.gp-yo-car\[src\] \{ filter: none; \}/, 'sin sombra bajo las imágenes de los autos');
+  assert.ok(!/ctx\.ellipse\(0, 0, w \* 0\.62, h \* 0\.16/.test(ui), 'gpCarBack sin sombra');
+  assert.match(a3, /function almendra\(T, L, W, h\)/, 'los focos afilados');
+  assert.match(a3, /tu\.name = 'turbo';/, 'la turbina atrás, bajo el alerón');
+  assert.match(a3, /function turbo\(g, nivel, ms\)/); assert.match(a3, /turbo: turbo,/);
+  assert.match(g3, /AUTO\.turbo\(c\.cur, turboNivel\(h\), now\)/, 'a bordo, cada rival con la batería de su equipo');
+  assert.match(ui, /const gpTurboLuz = \(x, h, L, lvl\) =>/, 'en la tele, la luz del turbo según la batería');
+  assert.match(g3, /var EYE_A = 1\.42;/, 'los ojos del conejo a 1,2');
+  assert.match(g3, /o\.layers\.set\(piloto \|\| o\.name === 'volante' \? 3 : 1\)/, 'un solo volante en la cabina');
+  assert.match(ui, /const gpTagCost = \(r\) =>/, 'la etiqueta donde tape menos, nunca el conejo');
 });

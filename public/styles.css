@@ -5148,3 +5148,5 @@ body.cr-on .venue-mark.vm-alto i { height: 3.6vh; }
 /* Grand Prix (storyboard 21 dic): el cierre en la tele sin el hueco al medio (la columna de los pilotos ya no existe) y el «¡YA! TOCA» del público centrado */
 @media (orientation: landscape) { .cr-final { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } .cr-final .cr-top:not(.cr-pil) { grid-column: 2; } }
 #pcarrera .pcr-cd3.on { text-align: center; }
+/* Grand Prix (Cote, 21 dic: «ese reflejo abajo no tiene ningún sentido», «quítale esa cueva»): los autos sin sombra, halo ni reflejo debajo, en todas las vistas */
+#cr .gpr li .gp-rcar, #cr .gpr-st .gp-pcar, #cr .gpr.fin .gpr-st .gp-pcar, .gp-pole .gp-pole-car, #crg .gpf-c .gp-gcar, .gp-tcar, .gp-yo-car, .gp-yo-car[src] { filter: none; }

@@ -57,6 +57,11 @@
     logoTex = new T.CanvasTexture(cv); logoTex.anisotropy = 4;
     return logoTex;
   }
+  // un brazo (cápsula de radio r) del punto a al punto b
+  function entre(T, r, a, b, mat) {
+    var d = new T.Vector3().subVectors(b, a); var m = new T.Mesh(new T.CapsuleGeometry(r, Math.max(0.01, d.length()), 8, 16), mat);
+    m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); m.position.addVectors(a, b).multiplyScalar(0.5); return m;
+  }
   function conejo(T, op) {
     op = op || {}; var cCasco = op.casco || CONEJO_ROJO; var cTraje = op.traje || CONEJO_BLANCO;
     var p = new T.Group(); p.name = 'piloto';
@@ -68,13 +73,19 @@
     var luz = new T.MeshStandardMaterial({ color: new T.Color(CONEJO_OJO), emissive: new T.Color(CONEJO_OJO), emissiveIntensity: 2.2, roughness: 0.3 });
     var orejaIn = new T.MeshStandardMaterial({ color: '#c3c7cf', metalness: 0.6, roughness: 0.3 }); // por dentro gris plateado, como la imagen de referencia
     function pon(m, x, y, z) { m.position.set(x || 0, y || 0, z || 0); p.add(m); return m; }
-    // cuerpo: traje blanco, cuello gris, hombros y guantes rojos, brazos hacia el borde de la cabina
+    // cuerpo: traje blanco de piloto con vivos rojos, cuello gris, hombros rojos y brazos gruesos de manga blanca con guantes
+    // rojos grandes de robot (Cote, 21 dic: los brazos y guantes como la imagen), apoyados en el volante
     var torso = pon(new T.Mesh(new T.CapsuleGeometry(0.22, 0.26, 8, 20), blanco), -0.42, 1.52, 0); torso.scale.set(0.85, 1, 1.3);
     pon(new T.Mesh(new T.CylinderGeometry(0.1, 0.12, 0.14, 20), gris), -0.4, 1.9, 0);
+    var cuello = pon(new T.Mesh(new T.TorusGeometry(0.115, 0.028, 10, 28), rojo), -0.4, 1.83, 0); cuello.rotation.x = Math.PI / 2; cuello.scale.set(1, 1.25, 1);
     [-1, 1].forEach(function (sd) {
-      pon(new T.Mesh(new T.SphereGeometry(0.125, 24, 16), rojo), -0.42, 1.7, sd * 0.29);
-      var br = pon(new T.Mesh(new T.CapsuleGeometry(0.065, 0.42, 6, 12), blanco), -0.2, 1.6, sd * 0.31); br.rotation.z = -1.92;
-      pon(new T.Mesh(new T.SphereGeometry(0.085, 20, 14), rojo), 0.03, 1.51, sd * 0.31);
+      var vivo = pon(new T.Mesh(new T.CapsuleGeometry(0.022, 0.3, 4, 10), rojo), -0.4, 1.5, sd * 0.27); vivo.scale.set(1, 1, 0.6); // el vivo rojo del costado del traje
+      pon(new T.Mesh(new T.SphereGeometry(0.13, 24, 16), rojo), -0.42, 1.7, sd * 0.29);
+      var hom = new T.Vector3(-0.4, 1.68, sd * 0.31); var mun = new T.Vector3(0.0, 1.47, sd * 0.19); // del hombro a la muñeca
+      var br = entre(T, 0.085, hom, mun, blanco); p.add(br);
+      var pu = new T.Mesh(new T.CylinderGeometry(0.098, 0.09, 0.08, 20), rojo); pu.position.copy(mun); pu.quaternion.copy(br.quaternion); p.add(pu); // el puño del guante
+      var gu = pon(new T.Mesh(new T.SphereGeometry(0.11, 24, 16), rojo), 0.07, 1.43, sd * 0.155); gu.scale.set(1.1, 0.95, 1.05); // la mano, tomada del volante
+      var pul = pon(new T.Mesh(new T.CapsuleGeometry(0.035, 0.07, 4, 10), rojo), 0.1, 1.52, sd * 0.12); pul.rotation.x = sd * 0.5; // el pulgar
     });
     var tex = logoKRB(T);
     var placa = pon(new T.Mesh(new T.PlaneGeometry(0.24, 0.15), new T.MeshStandardMaterial({ color: 0xffffff, map: tex, roughness: 0.4 })), -0.225, 1.64, 0);
@@ -82,10 +93,10 @@
     // cabeza: casco rojo con la pantalla negra, ojos y sonrisa cian y los audífonos
     var hc = new T.Group(); hc.position.set(-0.38, 2.12, 0); hc.name = 'cabeza'; p.add(hc);
     hc.add(new T.Mesh(new T.SphereGeometry(0.34, 48, 32), rojo));
-    var vis = new T.Mesh(new T.SphereGeometry(0.347, 48, 24, -Math.PI / 3.4, Math.PI / 1.7, Math.PI * 0.3, Math.PI * 0.4), visor); vis.rotation.y = Math.PI; hc.add(vis);
+    var vis = new T.Mesh(new T.SphereGeometry(0.347, 48, 24, -Math.PI / 2.7, Math.PI / 1.35, Math.PI * 0.27, Math.PI * 0.48), visor); vis.rotation.y = Math.PI; hc.add(vis); // la pantalla negra grande de la cara
     [-1, 1].forEach(function (sd) {
-      var az = sd * 0.3; var el = 0.12; var r = 0.345;
-      var ojo = new T.Mesh(new T.SphereGeometry(0.056, 18, 14), luz); ojo.scale.set(0.55, 1.12, 0.95); // ojos redondos y alegres (Cote, 21 dic: «quiero que los conejos vayan sonrientes, no enojados»)
+      var az = sd * 0.32; var el = 0.12; var r = 0.348;
+      var ojo = new T.Mesh(new T.SphereGeometry(0.068, 20, 16), luz); ojo.scale.set(0.5, 1.08, 1); // ojos redondos y alegres (Cote, 21 dic: «quiero que los conejos vayan sonrientes, no enojados»)
       ojo.position.set(r * Math.cos(el) * Math.cos(az), r * Math.sin(el), r * Math.cos(el) * Math.sin(az)); ojo.rotation.y = -az; ojo.name = 'ojo'; hc.add(ojo);
       var au = new T.Mesh(new T.CylinderGeometry(0.125, 0.125, 0.1, 28), gris); au.rotation.x = Math.PI / 2; au.position.set(-0.01, -0.02, sd * 0.32); hc.add(au);
       var ai = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 0.03, 24), grisClaro); ai.rotation.x = Math.PI / 2; ai.position.set(-0.01, -0.02, sd * 0.375); hc.add(ai);
@@ -160,6 +171,16 @@
     var g = new T.TubeGeometry(new T.CatmullRomCurve3(pts, true, 'centripetal'), 220, r, 24, true);
     g.scale(1, 0.82, 1); return g;
   }
+  // la almendra de un foco (vista de arriba): largo L hacia -x terminado en punta, ancho W, espesor h; acostada en el plano XZ
+  function almendra(T, L, W, h) {
+    var sh = new T.Shape(); sh.moveTo(L * 0.3, -W * 0.1);
+    sh.bezierCurveTo(L * 0.34, W * 0.3, L * 0.15, W * 0.5, -L * 0.1, W * 0.45);
+    sh.quadraticCurveTo(-L * 0.4, W * 0.38, -L * 0.7, W * 0.12);
+    sh.quadraticCurveTo(-L * 0.4, -W * 0.25, -L * 0.05, -W * 0.45);
+    sh.bezierCurveTo(L * 0.15, -W * 0.52, L * 0.27, -W * 0.4, L * 0.3, -W * 0.1);
+    var g = new T.ExtrudeGeometry(sh, { depth: h, bevelEnabled: true, bevelThickness: h * 0.4, bevelSize: h * 0.3, bevelSegments: 3, curveSegments: 20 });
+    g.rotateX(-Math.PI / 2); g.translate(0, -h * 0.5, 0); g.computeVertexNormals(); return g;
+  }
   // pone una pieza apoyada sobre la carrocería en (x, z), un poco hundida (k)
   function sobre(m, x, z, k) { m.position.set(x, cuerpoY(x, z) - (k || 0), z); return m; }
   // pega una pieza a la carrocería en (x, z): su eje Y sigue la curva de la pintura y se gira yaw (radianes) sobre ese eje
@@ -180,6 +201,7 @@
     var cuero = new T.MeshPhysicalMaterial({ color: 0x1b1c21, metalness: 0.05, roughness: 0.38, clearcoat: 0.7, clearcoatRoughness: 0.18, envMapIntensity: 0.7 });
     var cromo = new T.MeshStandardMaterial({ color: 0xc9ced6, metalness: 1, roughness: 0.18 });
     var foco = new T.MeshPhysicalMaterial({ color: 0xffffff, emissive: 0xeaf6ff, emissiveIntensity: 1.9, roughness: 0.08, clearcoat: 1 });
+    var vidrio = new T.MeshPhysicalMaterial({ color: 0xdfe8f2, metalness: 0.2, roughness: 0.05, clearcoat: 1, emissive: 0x9fb4cc, emissiveIntensity: 0.35, envMapIntensity: 1.4 });
     var stop = new T.MeshStandardMaterial({ color: 0xff2a3a, emissive: 0xff1030, emissiveIntensity: 1.6, roughness: 0.3 });
 
     function add(mesh, x, y, z) { if (x != null) mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh); return mesh; }
@@ -202,8 +224,15 @@
     var tm = new T.Mesh(new T.SphereGeometry(1, 32, 16), pintura); tm.scale.set(0.34, 0.08, 0.2); add(pegar(T, tm, 0.85, 0, 0, 0.0));
     var tr0 = new T.Mesh(new T.SphereGeometry(1, 24, 12), negro); tr0.scale.set(0.05, 0.045, 0.13); add(pegar(T, tr0, 1.08, 0, 0, -0.02));
     [-1, 1].forEach(function (sd) {
-      var mf = new T.Mesh(new T.SphereGeometry(1, 32, 16), negro); mf.scale.set(0.3, 0.05, 0.085); add(pegar(T, mf, 1.34, sd * 0.52, sd * 1.1, 0.012));
-      var fo = new T.Mesh(new T.SphereGeometry(1, 32, 16), foco); fo.scale.set(0.26, 0.06, 0.058); add(pegar(T, fo, 1.35, sd * 0.52, sd * 1.1, 0.0));
+      // el foco afilado de auto deportivo (como la imagen): una almendra con la punta hacia atrás y hacia afuera, marco negro,
+      // vidrio claro y dos lupas encendidas adentro
+      var fy = sd * 0.75; var fx = 1.5; var fz = sd * 0.56;
+      var mf = new T.Mesh(almendra(T, 0.56, 0.17, 0.03), negro); if (sd < 0) mf.scale.z = -1; add(pegar(T, mf, fx, fz, fy, 0.012));
+      var vi = new T.Mesh(almendra(T, 0.49, 0.125, 0.03), vidrio); if (sd < 0) vi.scale.z = -1; add(pegar(T, vi, fx + 0.01, fz, fy, -0.01));
+      [0.08, -0.04].forEach(function (u, q) {
+        var lu = new T.Mesh(new T.SphereGeometry(0.045 - q * 0.006, 20, 12), foco); lu.scale.set(1, 0.5, 1);
+        add(pegar(T, lu, fx + 0.01 + u * Math.cos(fy), fz - u * Math.sin(fy), 0, -0.04));
+      });
       // las luces traseras
       var tl = new T.Mesh(new T.SphereGeometry(1, 24, 12), stop); tl.scale.set(0.08, 0.05, 0.26); add(pegar(T, tl, -1.58, sd * 0.52, sd * 0.45, 0.0));
     });
@@ -217,10 +246,37 @@
     var ala = new T.Mesh(new T.CapsuleGeometry(0.05, 0.95, 6, 16), pintura); ala.rotation.x = Math.PI / 2; ala.scale.set(3.2, 1, 0.9); ala.rotation.z = 0.1; add(ala, -1.46, yAla, 0);
     [-0.55, 0.55].forEach(function (z) { var pl = new T.Mesh(new T.BoxGeometry(0.38, 0.2, 0.04), negro); add(pl, -1.47, yAla - 0.03, z); });
 
+    // 5 b) El turbo del público (Cote por Code 0, 21 dic: «debajo, detrás del alerón, debería tener una especie de turbo circular
+    // el cual le dirá la potencia de la gente cuando hace tap»): una turbina redonda mirando hacia atrás, bajo el alerón, con
+    // su carcasa negra, el aro de cromo, las aspas y la luz cian del fondo y del núcleo. Se enciende y gira con la batería del
+    // público: GPAuto3D.turbo(auto, nivel 0..1, ms)
+    var tu = new T.Group(); tu.name = 'turbo'; tu.position.set(-1.58, 1.02, 0); g.add(tu);
+    var luzT = new T.MeshStandardMaterial({ color: 0x0b3a40, emissive: new T.Color(CONEJO_OJO), emissiveIntensity: 0.9, roughness: 0.4 });
+    function pt(m, x) { m.position.x = x; m.castShadow = true; tu.add(m); return m; }
+    var negro2 = negro.clone(); negro2.side = T.DoubleSide;
+    var cas = pt(new T.Mesh(new T.CylinderGeometry(0.25, 0.29, 0.36, 40, 1, true), negro2), -0.02); cas.rotation.z = Math.PI / 2;
+    var aro = pt(new T.Mesh(new T.TorusGeometry(0.255, 0.04, 14, 48), cromo), -0.2); aro.rotation.y = Math.PI / 2;
+    var fon = pt(new T.Mesh(new T.CircleGeometry(0.25, 40), luzT), -0.04); fon.rotation.y = -Math.PI / 2; fon.name = 'turboLuz';
+    var ani = pt(new T.Mesh(new T.TorusGeometry(0.205, 0.016, 10, 48), luzT), -0.19); ani.rotation.y = Math.PI / 2; ani.name = 'turboLuz';
+    var asp = new T.Group(); asp.name = 'aspas'; asp.position.x = -0.12; tu.add(asp);
+    for (var ai = 0; ai < 7; ai++) { var bl = new T.Mesh(new T.BoxGeometry(0.012, 0.19, 0.055), cromo); bl.position.y = 0.105; var bg0 = new T.Group(); bg0.rotation.x = ai / 7 * Math.PI * 2; bl.rotation.y = 0.45; bg0.add(bl); asp.add(bg0); }
+    var nuc = pt(new T.Mesh(new T.SphereGeometry(0.065, 20, 14), luzT), -0.14); nuc.scale.x = 0.7; nuc.name = 'turboLuz';
+    turbo(g, 0.35, 0);
+
     // 6) Piloto: el conejo oficial del Grand Prix (conejo(), más arriba), igual en todos los autos, sentado en la cabina
     // (un poco más grande que antes, para que se lea desde arriba en la tele: 1,2 veces, crece desde el asiento)
     var pil = conejo(T, op && op.conejo); var PK = 1.2; pil.scale.setScalar(PK); pil.position.set(-0.42 * (1 - PK), 0.95 * (1 - PK), 0); g.add(pil);
     return g;
+  }
+
+  // El turbo del público: nivel 0..1 (la batería que cargan los toques; 1 = llena o turbo encendido) y la hora en ms para el
+  // giro de las aspas. Sirve también con el modelo convertido a otros materiales (gp3d.js): busca las piezas por su nombre
+  function turbo(g, nivel, ms) {
+    var n = Math.max(0, Math.min(1, nivel || 0));
+    g.traverse(function (o) {
+      if (o.name === 'turboLuz' && o.material && o.material.emissive) { o.material.emissiveIntensity = 0.12 + 2.4 * n; if (o.material.emissive.setRGB) { if (n >= 1) o.material.emissive.setRGB(0.75, 1, 1); else o.material.emissive.set(CONEJO_OJO); } }
+      else if (o.name === 'aspas') { var u = o.userData; var dt = u.ms != null && ms != null ? Math.max(0, Math.min(0.2, (ms - u.ms) / 1000)) : 0; u.ms = ms; o.rotation.x = (o.rotation.x + dt * (1.5 + 30 * n * n)) % (Math.PI * 2); } // gira más rápido con más batería
+    });
   }
 
   // Entorno de estudio para los reflejos (luces de caja suave sobre fondo oscuro), sin archivos externos
@@ -241,5 +297,5 @@
     return tex;
   }
 
-  root.GPAuto3D = { crear: crear, entorno: entorno, conejo: conejo, COLORES: COLORES, CONEJO: { casco: CONEJO_ROJO, traje: CONEJO_BLANCO, ojo: CONEJO_OJO } };
+  root.GPAuto3D = { crear: crear, entorno: entorno, conejo: conejo, turbo: turbo, COLORES: COLORES, CONEJO: { casco: CONEJO_ROJO, traje: CONEJO_BLANCO, ojo: CONEJO_OJO } };
 })(typeof window !== 'undefined' ? window : this);

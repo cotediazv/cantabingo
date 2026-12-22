@@ -337,6 +337,33 @@
     const { W, H } = g; const rr = Math.max(W, H) * 0.42;
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (const [x, y] of towersOf(g)) { const gl = ctx.createRadialGradient(x, y, 0, x, y, rr); gl.addColorStop(0, 'rgba(255,246,220,.13)'); gl.addColorStop(1, 'rgba(255,246,220,0)'); ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H); }
+    // Grand Prix de noche (imagen aprobada del estadio, 21 dic): el haz de cada torre de focos que baja sobre la pista
+    if (g.gp) for (const [x, y] of towersOf(g)) {
+      const a = Math.atan2(H / 2 - y, W / 2 - x); const L = Math.hypot(W / 2 - x, H / 2 - y) * 1.1;
+      for (const [da, k] of [[-0.3, 0.8], [0, 1], [0.3, 0.8]]) {
+        const b = a + da; const sp = 0.09; const ex = x + Math.cos(b) * L; const ey = y + Math.sin(b) * L;
+        const lg = ctx.createLinearGradient(x, y, ex, ey); lg.addColorStop(0, `rgba(255,248,228,${(0.16 * k).toFixed(3)})`); lg.addColorStop(0.55, `rgba(255,248,228,${(0.05 * k).toFixed(3)})`); lg.addColorStop(1, 'rgba(255,248,228,0)');
+        ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(b - sp) * L, y + Math.sin(b - sp) * L); ctx.lineTo(x + Math.cos(b + sp) * L, y + Math.sin(b + sp) * L); ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.restore();
+  };
+  // Grand Prix (imagen aprobada del estadio, 21 dic): papelitos de colores que caen sobre el estadio y la pista, livianos y sin
+  // tapar el centro (la tabla y el QR); se dibujan debajo de los autos
+  const GP_CF = ['#ff2a55', '#ffd23f', '#3fb8ff', '#2fe07a', '#b45cff', '#ffffff', '#ff8a3d'];
+  let gpCfP = null;
+  const gpConfeti = (ctx, g, now) => {
+    const { W, H, mx, my, T } = g;
+    if (!gpCfP) { let sd = 71; const rn = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }; gpCfP = []; for (let i = 0; i < 120; i++) gpCfP.push({ x: rn(), y: rn(), v: 0.04 + rn() * 0.05, w: 0.6 + rn() * 1.4, ph: rn() * 6.3, r: rn() * 6.3, c: GP_CF[i % GP_CF.length] }); }
+    const t = (now % 1000000) / 1000; const u = Math.max(4, g.lw * 0.34);
+    ctx.save();
+    for (const q of gpCfP) {
+      const y = (((q.y + t * q.v) % 1) * (H + u * 4)) - u * 2; const x = q.x * W + Math.sin(t * q.w + q.ph) * u * 3;
+      if (x > mx + T && x < W - mx - T && y > my + T && y < H - my - T) continue; // el centro, libre
+      const fl = Math.cos(t * q.w * 3 + q.ph); // el papelito gira y brilla
+      ctx.save(); ctx.translate(x, y); ctx.rotate(q.r + t * q.w); ctx.globalAlpha = 0.65 + 0.35 * Math.abs(fl); ctx.fillStyle = q.c;
+      ctx.fillRect(-u * 0.5, (-u * 0.3) * Math.abs(fl), u, u * 0.6 * Math.max(0.15, Math.abs(fl))); ctx.restore();
+    }
     ctx.restore();
   };
   const drawTrack = (ctx, g, venue, pista) => {
@@ -532,6 +559,23 @@
     x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; // al achicar el cuadro HD, sin serrucho
     x.drawImage(im, (i % 8) * GP_FR, Math.floor(i / 8) * GP_FR, GP_FR, GP_FR, -sz / 2, -sz / 2, sz, sz);
   };
+  // El turbo del público, encendido sobre el dibujo (Cote por Code 0, 21 dic: «un turbo circular… le dirá la potencia de la
+  // gente cuando hace tap»): la luz cian de la turbina de atrás, bajo el alerón, según la batería (0..1; 1 = llena o turbo).
+  // Va donde está la turbina en el dibujo de ese rumbo (cámara a 50°, 43 px por unidad del modelo en el cuadro de 320): atrás y
+  // a la altura del alerón, nunca debajo del auto. Se ve entera cuando el auto se aleja y de canto cuando va de lado; cuando
+  // viene hacia la cámara la tapa la carrocería
+  const gpTurboLuz = (x, h, L, lvl) => {
+    const vis = Math.max(0, Math.min(1, 0.3 - Math.sin(h))); if (vis <= 0) return;
+    const k = (43 * L) / GP_FRL; const d = 1.8; const yT = 1.02; const e = (50 * Math.PI) / 180;
+    const tx = -d * Math.cos(h) * k; const ty = -(yT * Math.cos(e) + d * Math.sin(h) * Math.sin(e)) * k;
+    const n = Math.max(0, Math.min(1, lvl)); const pu = n >= 1 ? 0.85 + 0.15 * Math.sin(Date.now() / 70) : 1;
+    const r = 0.26 * k * (1 + 0.7 * n) * pu; const a = vis * (0.18 + 0.72 * n);
+    x.save(); x.globalCompositeOperation = 'lighter';
+    const gl = x.createRadialGradient(tx, ty, 0, tx, ty, r * 1.9); gl.addColorStop(0, `rgba(200,255,255,${a.toFixed(3)})`); gl.addColorStop(0.35, `rgba(63,240,255,${(a * 0.8).toFixed(3)})`); gl.addColorStop(1, 'rgba(63,240,255,0)');
+    x.fillStyle = gl; x.beginPath(); x.arc(tx, ty, r * 1.9, 0, Math.PI * 2); x.fill();
+    if (n > 0.05) { x.lineWidth = Math.max(1, k * 0.05); x.strokeStyle = `rgba(160,250,255,${(a * 0.9).toFixed(3)})`; x.beginPath(); x.arc(tx, ty, r * 0.75, 0, Math.PI * 2 * n); x.stroke(); } // el aro se llena con la batería
+    x.restore();
+  };
   const carSprites = {};
   const carSprite = (color, n, wpx, dpr, gp) => {
     if (gp) { const L = wpx * GP_LW; return { gp: true, color, L, Wd: L * 0.53, cw: L, ch: L }; } // Grand Prix: el dibujo sale de la hoja en cada cuadro
@@ -556,8 +600,9 @@
   const drawCar = (ctx, px, py, h, sp, o) => {
     ctx.save(); ctx.translate(px, py); ctx.rotate(h);
     // con la barra, un brillo dorado debajo; con el turbo, el escape encendido (sin estela)
-    if (o.glow > 0.05) { ctx.beginPath(); ctx.ellipse(0, 0, sp.L * 0.55, sp.Wd * 0.62, 0, 0, Math.PI * 2); ctx.fillStyle = `rgba(255,196,64,${(0.45 * o.glow).toFixed(2)})`; ctx.fill(); }
-    if (o.turbo && !o.star) { ctx.beginPath(); ctx.ellipse(-sp.L * 0.5, 0, sp.L * 0.12, sp.Wd * 0.18, 0, 0, Math.PI * 2); ctx.fillStyle = '#ffb020'; ctx.fill(); }
+    // (Grand Prix: sin brillo, reflejo ni sombra debajo del auto: Cote, 21 dic, «ese reflejo abajo no tiene ningún sentido»)
+    if (o.glow > 0.05 && !sp.gp) { ctx.beginPath(); ctx.ellipse(0, 0, sp.L * 0.55, sp.Wd * 0.62, 0, 0, Math.PI * 2); ctx.fillStyle = `rgba(255,196,64,${(0.45 * o.glow).toFixed(2)})`; ctx.fill(); }
+    if (o.turbo && !o.star) { ctx.beginPath(); ctx.ellipse(-sp.L * (sp.gp ? 0.56 : 0.5), 0, sp.L * 0.12, sp.Wd * 0.18, 0, 0, Math.PI * 2); ctx.fillStyle = '#ffb020'; ctx.fill(); }
     // (Grand Prix: sin las rayas de «viento» del aspirado debajo de cada auto: Cote, 21 dic, punto 31)
     // con la estrella del público, fuego por el escape (Cote, 19 dic: «¡Trin! Y luego sale fuego y anda más rápido»)
     if (o.star) {
@@ -568,7 +613,7 @@
     }
     // En el GC el auto se dibuja directo, con sus bordes nítidos en cualquier ángulo (Cote, 14 dic: «los autos del GC se
     // ven un poco borrosos»): la imagen guardada, al girarla y achicarla en cada cuadro, quedaba suave. Son pocos trazos
-    if (sp.gp) { ctx.rotate(-h); carShapeGP(ctx, sp.color, h, sp.L); } // Grand Prix: el dibujo de su rumbo, sin girarlo (la luz y la cámara quedan fijas)
+    if (sp.gp) { ctx.rotate(-h); carShapeGP(ctx, sp.color, h, sp.L); gpTurboLuz(ctx, h, sp.L, o.glow >= 1 ? 1 : Math.min(1, (o.glow || 0) * 2)); } // la batería (glow llega como % / 200; 1 = llena o turbo) // Grand Prix: el dibujo de su rumbo, sin girarlo (la luz y la cámara quedan fijas)
     else if (o.vec) { const k = sp.L / 66; ctx.scale(k, k); carShape(ctx, o.vec.color, o.vec.n); } else ctx.drawImage(sp.c, -sp.cw / 2, -sp.ch / 2, sp.cw, sp.ch);
     ctx.restore();
     if (o.star) { // y la estrella sobre el auto
@@ -834,6 +879,7 @@
         if (!g.carr) { A.p = { ...A.p, x: A.p.x + dx * k, y: A.p.y + dy * k }; B.p = { ...B.p, x: B.p.x - dx * k, y: B.p.y - dy * k }; } // con los carriles marcados, el roce no los saca de su carril (dique 2, 20 dic): solo las chispas
         sparks.push({ x: (A.p.x + B.p.x) / 2, y: (A.p.y + B.p.y) / 2, age, seed: rc.at % 997 });
       }
+      if (g.gp && mode !== 'phone' && mode !== 'mini') gpConfeti(fctx, g, now); // el confeti del estadio (imagen aprobada, 21 dic)
       // La grilla pintada en la pista, detrás de la meta (Code 0 por Cote, 20 dic: como la ilustración v8, «5 ] 3 ] POLE ]» y
       // «4 ] 2 ]»): cada lugar con su ángulo delante del auto y su número (el 1.º dice POLE); los autos la dejan al partir
       if (g.gp && (st.phase === 'bets' || st.phase === 'race')) {
@@ -958,7 +1004,16 @@
       const hit = (r) => r.x < 2 || r.y < 2 || r.x + r.w > g.W - 2 || r.y + r.h > g.H - 2 // que no se salga de la pantalla
         || (ins > 0 && r.x + r.w > g.mx + ins && r.x < g.W - g.mx - ins && r.y + r.h > g.my + ins && r.y < g.H - g.my - ins)
         || placed.some((q) => r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h)
-        || drawn.some((d) => d.p.x > r.x - g.lw * 0.4 && d.p.x < r.x + r.w + g.lw * 0.4 && d.p.y > r.y - g.lw * 0.3 && d.p.y < r.y + r.h + g.lw * 0.3);
+        || (g.gp ? drawn.some((d) => r.x < d.p.x + gL * 0.5 && d.p.x - gL * 0.5 < r.x + r.w && r.y < d.p.y + gL * 0.36 && d.p.y - gL * 0.8 < r.y + r.h) // Grand Prix: ni sobre el auto ni sobre el conejo y sus orejas
+          : drawn.some((d) => d.p.x > r.x - g.lw * 0.4 && d.p.x < r.x + r.w + g.lw * 0.4 && d.p.y > r.y - g.lw * 0.3 && d.p.y < r.y + r.h + g.lw * 0.3));
+      const gL = g.gp ? (((g.T / 3) * 0.92 * 32) / 34) * (26 / 32) * GP_LW : 0; // Grand Prix: el largo del auto en pantalla
+      const ov = (r, x0, y0, x1, y1) => Math.max(0, Math.min(r.x + r.w, x1) - Math.max(r.x, x0)) * Math.max(0, Math.min(r.y + r.h, y1) - Math.max(r.y, y0));
+      const gpTagCost = (r) => { // lo que tapa una etiqueta: un auto o su conejo (lo peor), fuera de la pantalla, otra etiqueta, el centro
+        let c = 0; for (const d of drawn) c += 100 * ov(r, d.p.x - gL * 0.5, d.p.y - gL * 0.8, d.p.x + gL * 0.5, d.p.y + gL * 0.36);
+        c += 60 * (r.w * r.h - ov(r, 2, 2, g.W - 2, g.H - 2)); for (const q of placed) c += 10 * ov(r, q.x, q.y, q.x + q.w, q.y + q.h);
+        if (ins > 0) c += ov(r, g.mx + ins, g.my + ins, g.W - g.mx - ins, g.H - g.my - ins);
+        return c;
+      };
       for (const { h, p } of drawn) {
         const nx = Math.sin(p.h); const ny = -Math.cos(p.h); // hacia adentro de la pista
         const text = soloNombre(h.name) || String(h.hname).replace(/^Equipo /, ''); // sin apellidos (Cote, 20 dic)
@@ -966,11 +1021,14 @@
         const sp = tagSprite(text, h.color, px, o, tagDpr(fctx)); const tw = sp.w; const th = sp.hh;
         let best = null;
         // Grand Prix (Cote, 21 dic: «tiene que verse como el conejo real compitiendo»): la etiqueta, debajo del auto en la pantalla
-        // (o arriba, pasadas las orejas), nunca encima del conejo
-        const gL = g.gp ? (((g.T / 3) * 0.92 * 32) / 34) * (26 / 32) * GP_LW : 0; const gx = g.gp ? 0 : nx; const gy = g.gp ? 1 : ny;
-        const ks = g.gp ? [gL * 0.4 + th * 0.5, -(gL * 0.78 + th * 0.5), gL * 0.4 + th * 1.65, -(gL * 0.78 + th * 1.65)] : [off, -off, off + th * 1.15, -(off + th * 1.15), off + th * 2.3, -(off + th * 2.3), -(off + th * 3.45), -(off + th * 4.6)];
-        for (const k of ks) {
-          const r = { x: p.x + gx * k - tw / 2, y: p.y + gy * k - th / 2, w: tw, h: th };
+        // (o arriba, pasadas las orejas, o a un lado), nunca encima del conejo ni de otro auto
+        const sx = gL * 0.5 + tw / 2 + g.lw * 0.15; const dn = gL * 0.36 + th * 0.62; const up = gL * 0.8 + th * 0.62;
+        const ks = g.gp ? [[0, dn], [0, -up], [sx, 0], [-sx, 0], [0, dn + th * 1.15], [0, -(up + th * 1.15)], [sx, -gL * 0.3], [-sx, -gL * 0.3], [sx, gL * 0.3], [-sx, gL * 0.3]]
+          : [off, -off, off + th * 1.15, -(off + th * 1.15), off + th * 2.3, -(off + th * 2.3), -(off + th * 3.45), -(off + th * 4.6)].map((k) => [nx * k, ny * k]);
+        let bestS = Infinity;
+        for (const [kx, ky] of ks) {
+          const r = { x: p.x + kx - tw / 2, y: p.y + ky - th / 2, w: tw, h: th };
+          if (g.gp) { const sc = gpTagCost(r); if (sc < bestS) { bestS = sc; best = r; } if (!sc) break; continue; } // Grand Prix: si ninguno queda libre, donde tape menos (primero, nunca un conejo)
           if (!best || (best.x < 2 || best.y < 2 || best.x + best.w > g.W - 2 || best.y + best.h > g.H - 2)) best = r; // si ninguno queda libre, por lo menos dentro de la pantalla
           if (!hit(r)) { best = r; break; }
         }
@@ -2644,7 +2702,6 @@
   // Un auto de Fórmula 3 visto desde atrás (los de adelante en la pista): alerón, ruedas, motor y el color del equipo
   const gpCarBack = (ctx, x, y, w, col) => {
     const h = w * 0.5; ctx.save(); ctx.translate(x, y);
-    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(0, 0, w * 0.62, h * 0.16, 0, 0, 2 * Math.PI); ctx.fill();
     ctx.fillStyle = '#111'; ctx.fillRect(-w * 0.5, -h * 0.62, w * 0.22, h * 0.62); ctx.fillRect(w * 0.28, -h * 0.62, w * 0.22, h * 0.62); // ruedas
     ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-w * 0.26, 0); ctx.lineTo(-w * 0.2, -h * 0.75); ctx.lineTo(w * 0.2, -h * 0.75); ctx.lineTo(w * 0.26, 0); ctx.closePath(); ctx.fill(); // motor
     ctx.fillStyle = '#1b1b1f'; ctx.fillRect(-w * 0.05, -h * 1.02, w * 0.1, h * 0.3); // casco

@@ -18,9 +18,9 @@ const save = (f, u) => fs.writeFileSync(path.join(OUT, f), Buffer.from(u.split('
   for (const [n, c] of Object.entries(COL)) {
     if (only && !only.includes(n)) continue;
     // la hoja de la pista en HD (Cote, 21 dic: «tiene que verse como el conejo real compitiendo… en alta definición»): cuadros
-    // de 320 px (40 px por unidad, el mismo porte en pantalla que la hoja de 160 a 20 px por unidad), dibujados al cuádruple y
+    // de 320 px (43 px por unidad: el auto mide de punta a cola lo mismo en pantalla que el de antes en la hoja de 160 a 20 px por unidad), dibujados al cuádruple y
     // achicados; cámara a 50°, el auto con sus proporciones y el conejo 1,25 veces más grande para que se reconozca desde arriba
-    if (vistas.includes('hoja')) save(`gp-auto-${n}-hoja.png`, await p.evaluate(([c]) => window.hoja(c, 320, 40, 50, 0, 0, 1.25, 0.35), [c]));
+    if (vistas.includes('hoja')) save(`gp-auto-${n}-hoja.png`, await p.evaluate(([c]) => window.hoja(c, 320, 43, 50, 0, 0, 1.25, 0.12), [c]));
     if (vistas.includes('frente')) save(`gp-auto-${n}-frente.png`, await p.evaluate(([c]) => window.vista(c, 1040, 840, 0, 13, 24), [c]));
     if (vistas.includes('lado')) save(`gp-auto-${n}-lado.png`, await p.evaluate(([c]) => window.vista(c, 1120, 720, -62, 16, 24), [c]));
     if (vistas.includes('heroe')) save(`gp-auto-${n}-heroe.png`, await p.evaluate(([c]) => window.vista(c, 1600, 1260, 28, 15, 24), [c]));
