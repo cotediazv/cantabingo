@@ -32,7 +32,8 @@ test('(Antes del sin tap) Sin batería el auto llega al 70 %; con batería al 10
   assert.ok(F.gpStep(16, 1, 0, 0, 1000, C, 0.7).v < 16 && F.gpStep(16, 1, 0, 0, 1000, C, 0.7).v > 12, 'se acaba la batería: baja de a poco, sin golpe');
   const grip = Number(/const GP_GRIP = ([\d.]+);/.exec(ui)[1]); const steer = Number(/const GP_STEER = ([\d.]+);/.exec(ui)[1]);
   const vc = grip * Math.sqrt(steer); assert.ok(vc > 0.62 && vc < 0.68, `la curva a fondo: ${Math.round(vc * 100)} % de la máxima`);
-  assert.equal(F.gpRebufo(4, 0.2), 1); assert.equal(F.gpRebufo(18, 0.2), 0); assert.ok(F.gpRebufo(12, 0.2) > 0.4 && F.gpRebufo(12, 0.2) < 0.6); assert.equal(F.gpRebufo(4, 0.7), 0); assert.equal(F.gpRebufo(1, 0), 0);
+  // 4 carriles (Cote, 22 dic): el aspirado empieza pegado al de adelante (0,9 largos de 3,27 toques) y llega 16 toques más atrás; de lado, dentro del carril (menos de un ancho, 0,45)
+  const L0 = 0.9 * F.GP_LARGO; assert.equal(F.gpRebufo(L0 + 3, 0.2), 1); assert.equal(F.gpRebufo(L0 + 16.5, 0.2), 0); assert.ok(F.gpRebufo(L0 + 10, 0.2) > 0.4 && F.gpRebufo(L0 + 10, 0.2) < 0.6); assert.equal(F.gpRebufo(L0 + 3, 0.5), 0, 'en el carril de al lado, no'); assert.equal(F.gpRebufo(1, 0), 0, 'dentro del auto de adelante, no');
   assert.ok(F.gpTrazada(-1, 1) > 1.05 && F.gpTrazada(1, 1) < 0.95 && F.gpTrazada(1, 0) === 1, 'por adentro en la curva avanza más');
 });
 
@@ -58,7 +59,7 @@ test('En la pista: el que maneja le gana al que no; el de atrás aspira y no atr
     // B adelante en el mismo carril, A lo alcanza: A no lo atraviesa mientras siga en su carril
     for (let i = 0; i < 40; i++) { rb = await drive(B, { th: 0.15, lat: 0 }); ra = await drive(A, { th: 1, lat: 0 }); await wait(100); }
     assert.ok(ra.d < rb.d, `A queda detrás de B (A ${ra.d}, B ${rb.d})`);
-    assert.ok(ra.dk > 0.3, `detrás de otro, aspira: ${ra.dk}`);
+    assert.ok(ra.dk > 0.2, `detrás de otro, aspira: ${ra.dk}`); // (con el auto de 13,6 m, pegado atrás aspira algo menos: el roce de atrás le quita velocidad)
     // A sale al lado y lo pasa
     for (let i = 0; i < 40; i++) { rb = await drive(B, { th: 0.15, lat: 0 }); ra = await drive(A, { th: 1, lat: 0.5 }); await wait(100); }
     assert.ok(ra.d > rb.d + 1, `por el lado lo pasa (A ${ra.d}, B ${rb.d})`);

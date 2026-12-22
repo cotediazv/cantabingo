@@ -265,6 +265,28 @@ test('GC y tele en la práctica y la vuelta lanzada: la fase y los tiempos de gp
   assert.match(ui, /if \(gp && st\.gp && st\.gp\.fase && st\.gp\.fase !== 'carrera'\) return gpFaseTxt\(st\);/);
   assert.match(ui, /const carLap = \(st, h\) => \{ if \(st\.gp && st\.gp\.fase && st\.gp\.fase !== 'carrera'\) return gpCardT\(st, h\);/);
   assert.match(ui, /<small class="gpt-env">en vuelta/);
+  assert.match(ui, /if \(g\.fase === 'practica'\) return gpMs\(r\.best \|\| r\.cur\);/, 'la tarjeta del GC: solo el tiempo (con «en vuelta» se montaba sobre el equipo)');
+  assert.match(ui, /t: \/\^🏁\/\.test\(lapTxt\(st\)\) \? '¡Meta!' : gpFaseTxt\(st\)/, 'la tele: «¡Meta!» y la bandera a cuadros al cruzar el 1.º, como el GC');
   assert.match(ui, /<span>Tu equipo:<\/span> <span class="gp-tc"/);
   assert.doesNotMatch(ui, /¡Toca, toca, toca!|cqTaps|CLAS_YA|pst\.clas/);
+});
+
+// Cote quitó el tap (22 dic, por Code 0): en el modo gp ninguna pantalla dice que hay que tocar el celular para cargar la
+// batería o el turbo (la franja del estadio decía «⚡ Toca tu celular y llena la batería = Turbo»). La batería la cargan los
+// desafíos; el modo «tap» (El Gran Premio de prueba) sigue con sus textos.
+test('Sin tap en el modo gp: ningún texto de tocar para cargar la batería o el turbo (tele, GC, celular, panel, /cc, presentación, instrucciones)', () => {
+  const dir = path.join(__dirname, '../../public');
+  const prohibido = /toca tu celular y llena|llena la bater[ií]a\s*(<em>)?\s*=\s*turbo|cargas su bater[ií]a|haciendo tap en su celular|tocando tu celular|toques? (del p[uú]blico )?(cargan?|llenan?) la bater/i;
+  for (const f of fs.readdirSync(dir).filter((x) => /\.(js|html)$/.test(x))) {
+    const m = prohibido.exec(fs.readFileSync(path.join(dir, f), 'utf8'));
+    assert.equal(m, null, `${f}: «${m && m[0]}»`);
+  }
+  for (const f of ['../../server.js', '../../carrera.js']) assert.doesNotMatch(fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, ''), prohibido, f);
+  // la presentación del juego y lo que el animador lee en el Grand Prix: sin tocar ni tap
+  const intro = /key: 'carrera'[^\n]*/.exec(fs.readFileSync(path.join(dir, 'gameintro.js'), 'utf8'))[0];
+  assert.doesNotMatch(intro, /\btap\b|toca|toques/i, 'gameintro: El Gran Premio');
+  const ui = fs.readFileSync(path.join(dir, 'carrera-ui.js'), 'utf8');
+  for (const k of ['GP_PILOTO', 'GP_LARGA', 'GP_PUB']) { const v = new RegExp(`const ${k} = ([^\\n]*)`).exec(ui)[1]; assert.doesNotMatch(v.replace(/\/\/.*$/, ''), /\btap\b|toca|toques/i, k); }
+  assert.match(ui, /const publico = \(\) => \(lastModo === 'gp' \? \[PUBLICO\[0\], GP_PUB\[0\], GP_PUB\[1\]\] : PUBLICO\);/, 'el público en el gp: sin «haz tap» (PUBLICO[1])');
+  assert.match(ui, /const gpTabStrip = \(st\) => gpDesStrip\(st\) \|\| esc\(sayOf\(st\)\) \|\| '<b>🎮<\/b> Desafíos en tu celular: cargan la batería/, 'la franja de la tele y el estadio');
 });

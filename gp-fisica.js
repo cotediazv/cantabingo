@@ -45,7 +45,7 @@ const gpCurva = (f) => GP_K[Math.floor((((f % 1) + 1) % 1) * GP_K.length) % GP_K
 // El aspirado (rebufo): detrás de otro auto, entre 2 y 18 toques (8 a 75 m) y a menos de 0,6 de lado: fuerza 1 entre 2 y 6
 // toques, que baja en línea recta hasta 0 a los 18. Con fuerza 1, la velocidad máxima sube un 6 %.
 // (4 carriles, Cote 22 dic: el aspirado empieza detrás del auto de adelante, a un largo; de lado, dentro del mismo carril)
-const gpRebufo = (gap, dlat) => { const L0 = typeof GP_LARGO === 'number' ? GP_LARGO : 0.66; const W0 = typeof GP_ANCHO === 'number' ? GP_ANCHO : 0.6; return gap < L0 || gap > L0 + 16 || dlat >= W0 ? 0 : gap <= L0 + 4 ? 1 : (L0 + 16 - gap) / 12; };
+const gpRebufo = (gap, dlat) => { const L0 = 0.9 * (typeof GP_LARGO === 'number' ? GP_LARGO : 0.66); /* pegado atrás (el bloqueo lo deja a 0,95 largos) también aspira */ const W0 = typeof GP_ANCHO === 'number' ? GP_ANCHO : 0.6; return gap < L0 || gap > L0 + 16 || dlat >= W0 ? 0 : gap <= L0 + 4 ? 1 : (L0 + 16 - gap) / 12; };
 // La trazada: en la curva, por adentro se avanza hasta 6 % más y por afuera hasta 6 % menos (lat -1 adentro, +1 afuera)
 const gpTrazada = (lat, kk) => 1 - 0.06 * Math.max(-1.1, Math.min(1.1, lat || 0)) * kk;
 
