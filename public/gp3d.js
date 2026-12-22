@@ -499,9 +499,13 @@
     var mangas = {};
     function manga(col) {
       var c0 = new T.Color(col).getHexString(); if (mangas[c0]) return mangas[c0];
-      var cv = document.createElement('canvas'); cv.width = 16; cv.height = 128; var x = cv.getContext('2d');
-      x.fillStyle = CJ.traje || '#f4f5f8'; x.fillRect(0, 0, 16, 128); x.fillStyle = '#' + c0;
-      x.fillRect(MANO.franja[0], 0, MANO.franja[1], 128); x.fillStyle = GUANTE.puno; x.fillRect(0, 0, 16, MANO.puno); // ronda 6 (Code 0: «la manga blanca del buzo KRB»): blanca, con una franja fina del equipo a lo largo
+      // ronda 7k (Code 0: «tienen que verse como tela del buzo»): blanca, con dos pliegues suaves a lo largo (sombras leves, no
+      // anillos), la franja del equipo a lo largo (MANO.franja, en 16 avos de la vuelta) y el puño negro arriba, hacia la muñeca
+      var cv = document.createElement('canvas'); cv.width = 64; cv.height = 128; var x = cv.getContext('2d');
+      x.fillStyle = CJ.traje || '#f4f5f8'; x.fillRect(0, 0, 64, 128);
+      MANO.pliegues.forEach(function (u) { var g = x.createLinearGradient((u - 0.09) * 64, 0, (u + 0.09) * 64, 0); g.addColorStop(0, 'rgba(70,74,90,0)'); g.addColorStop(0.5, 'rgba(70,74,90,' + MANO.pliegue + ')'); g.addColorStop(1, 'rgba(70,74,90,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 128); });
+      x.fillStyle = '#' + c0; x.fillRect(MANO.franja[0] * 4, 0, MANO.franja[1] * 4, 128);
+      x.fillStyle = GUANTE.puno; x.fillRect(0, 0, 64, MANO.puno);
       var tx = new T.CanvasTexture(cv); keep.push(tx); mangas[c0] = tx; return tx;
     }
     // ronda 6 (Cote, 22 dic, viendo la vista a bordo: «Las manos se ven raras, no. Por favor, mándame una wea buena»): manos de
@@ -514,7 +518,7 @@
     // 3: los dedos envolviendo el aro por delante y el pulgar apoyado por dentro, no levantado»): la mano a las 9 y a las 3
     // (ang: el ángulo en el aro, justo sobre los rayos), los dedos hacia el centro (ft) cruzando el aro por delante, la palma
     // contra el aro (nt) y las puntas que lo rodean por detrás (curl); el pulgar queda bajo la palma, contra el aro
-    var MANO = (typeof window !== 'undefined' && window.GP_MANO_PRUEBA) || { curl: [0.4, 1.2, 1.1], pulgar: [0.5, 0.8, 0.7], pEje: 'y', agarre: [0.01, -0.035, 0.012], esc: 1.08, ft: [-1, 0, 0], nt: [0, 0, -1], antebrazo: 0.4, giro: 0, ang: 0.1, linea: 0.05, codo: [1.4, 2.6, 0.8], mangaLuz: 0.06, puno: 7, codoAncho: 1.15, entra: 0.012, franja: [7, 2], franjaGiro: 0.8, volGiro: 0.4, volMax: 0.4, volAlto: 0.3, grosor: 3.1, sombra: [0.03, 0.75] };
+    var MANO = (typeof window !== 'undefined' && window.GP_MANO_PRUEBA) || { curl: [0.4, 1.2, 1.1], pulgar: [0.5, 0.8, 0.7], pEje: 'y', agarre: [0.01, -0.035, 0.012], esc: 1.08, ft: [-1, 0, 0], nt: [0, 0, -1], antebrazo: 0.4, giro: 0, ang: 0.1, linea: 0.05, codo: [1.4, 2.6, 0.8], mangaLuz: 0.06, pliegues: [0.3, 0.72], pliegue: 0.16, perfil: [[1.15, 0], [1.1, 0.3], [1.14, 0.55], [1, 0.8], [0.68, 0.93], [0.58, 1]], puno: 7, codoAncho: 1.15, entra: 0.012, franja: [6.75, 2.5], franjaGiro: 0.8, volGiro: 0.4, volMax: 0.4, volAlto: 0.3, grosor: 3.1, sombra: [0.03, 0.75] };
     // las sombras suaves del guante (Code 0, 22 dic: «nudillos marcados por el material»): con la mano ya cerrada, cada punto se
     // oscurece según cuánto guante tiene delante (entre los dedos, en los pliegues de los nudillos y en la palma) y queda claro
     // arriba de cada nudillo. Se calcula una vez (1360 puntos) y va en el color de cada punto
@@ -564,7 +568,8 @@
     }
     function manos(g) {
       // (gH: el puño del guante; gV: el guante con sus sombras en el color de cada punto)
-      var gM = phong(CJ.casco, 70, 0.3); var gH = phong(GUANTE.puno, 20, 0.05); var gC = phong(GUANTE.costura, 10, 0.35); var gV = phong(CJ.casco, 34, 0.1); gV.vertexColors = true; var wM = phong('#ffffff', 40, MANO.mangaLuz); wM.map = manga(CJ.casco); wM.emissiveMap = wM.map; var vM = phong('#17181d', 60, 0); var hM = phong('#2c2e35', 40, 0);
+      var gM = phong(CJ.casco, 70, 0.3); var gH = phong(GUANTE.puno, 20, 0.05); var gC = phong(GUANTE.costura, 10, 0.35); var gV = phong(CJ.casco, 34, 0.1); gV.vertexColors = true; var wM = new T.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: MANO.mangaLuz }); keep.push(wM); // ronda 7k: tela, blanco mate (sin brillo especular ni gris metálico)
+      wM.map = manga(CJ.casco); wM.emissiveMap = wM.map; var vM = phong('#17181d', 60, 0); var hM = phong('#2c2e35', 40, 0);
       var gO = phong(CJ.casco, 40, 0.16); // los pliegues del guante, un poco más oscuros
       function mesh(geo, m, par) { var me0 = new T.Mesh(geo, m); me0.layers.set(4); keep.push(geo); par.add(me0); return me0; }
       var cab = new T.Group(); cab.rotation.x = MIRA * D2R; g.add(cab); // la cabina cuelga de la cámara (va en ella al crear la cámara), sin la inclinación de la mirada
@@ -595,7 +600,9 @@
         }
         // ronda 7i (Code 0: «más grueso, con forma de brazo, un poco más ancho cerca del codo»): el antebrazo, de la muñeca
         // (arriba, entra en el puño negro del guante) al codo (abajo, MANO.codoAncho veces más ancho)
-        var arm = mesh(new T.CylinderGeometry(0.021, 0.021 * MANO.codoAncho, 1, 20).translate(0, 0.5, 0), wM, cab);
+        // ronda 7k: la forma del antebrazo (MANO.perfil, [radio en 0,021, altura de 0 = codo a 1 = muñeca]): ancho cerca del codo,
+        // un leve abultamiento y angosto en la muñeca, donde entra el puño del guante (lo más ancho: MANO.codoAncho)
+        var arm = mesh(new T.LatheGeometry(MANO.perfil.map(function (q) { return new T.Vector2(0.021 * q[0], q[1]); }), 24), wM, cab);
         // ronda 7j: la punta de la manga, redonda (sin la tapa plana del cilindro), con el puño negro del guante (también
         // en la textura de la manga, MANO.puno filas arriba, hacia la muñeca)
         var tapa = mesh(new T.SphereGeometry(0.021, 20, 12), gH, cab);
@@ -715,7 +722,7 @@
         // sobre su eje para que la franja (al medio de la textura, el lado -z del cilindro) quede hacia la cámara y hacia afuera
         if (ar.mano) { vF.copy(vA).multiplyScalar(L0 * 0.5).add(vB).negate().normalize(); vF.x += ar.sd * MANO.franjaGiro; vF.addScaledVector(vA, -vF.dot(vA)).normalize();
           vG0.set(0, 0, -1).applyQuaternion(ar.m.quaternion); qF.setFromAxisAngle(vA, Math.atan2(vA.dot(vH.crossVectors(vG0, vF)), vG0.dot(vF))); ar.m.quaternion.premultiply(qF); } var ga = ar.mano ? MANO.grosor : 1.2; var Lm = ar.mano ? L0 - MANO.entra * h.sv : L0; ar.m.scale.set(h.sv * ga, Lm, h.sv * ga); // (la manga entra en el puño del guante, en su mismo eje: sin cortes)
-        if (ar.tapa) { ar.tapa.position.copy(vA).multiplyScalar(Lm).add(vB); ar.tapa.quaternion.copy(ar.m.quaternion); ar.tapa.scale.set(h.sv * ga, h.sv * ga * 0.6, h.sv * ga); }
+        if (ar.tapa) { ar.tapa.position.copy(vA).multiplyScalar(Lm).add(vB); ar.tapa.quaternion.copy(ar.m.quaternion); var rt = MANO.perfil[MANO.perfil.length - 1][0]; ar.tapa.scale.set(h.sv * ga * rt, h.sv * ga * rt * 0.6, h.sv * ga * rt); }
       });
       void mI;
     }

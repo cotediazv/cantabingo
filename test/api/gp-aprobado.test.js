@@ -139,8 +139,8 @@ test('Grand Prix ronda 7f: desde adentro se lee el autito chocador (capó corto,
 test('Grand Prix ronda 7g: el borde de la tina bajo y abierto hacia los lados, y los antebrazos con el buzo blanco y la franja', () => {
   const g3 = lee('public/gp3d.js');
   assert.match(g3, /lados: \[\[-1\.6, 1\.7, 3\.9, 2\.3\], \[1, 2, 4\.1, 2\.35\], \[3, 2\.7, 4\.4, 2\.4\], \[4\.4, 3\.4, 4\.7, 2\.45\], \[5\.4, 4, 5, 2\.5\]\]/, 'el borde más bajo y abriéndose hacia adelante, sin converger al volante');
-  assert.match(g3, /franja: \[7, 2\], franjaGiro: 0\.8,/, 'la franja a la vista');
-  assert.match(g3, /x\.fillRect\(MANO\.franja\[0\], 0, MANO\.franja\[1\], 128\);/, 'la franja del color del equipo en la manga');
+  assert.match(g3, /franjaGiro: 0\.8,/, 'la franja a la vista (su ancho, en la ronda 7k)');
+  assert.match(g3, /x\.fillRect\(MANO\.franja\[0\] \* 4, 0, MANO\.franja\[1\] \* 4, 128\);/, 'la franja del color del equipo en la manga');
   assert.match(g3, /qF\.setFromAxisAngle\(vA, /, 'la manga gira para mostrar la franja');
 });
 
@@ -171,7 +171,7 @@ test('Grand Prix ronda 7h: las dos manos quedan sobre el aro y giran con él, co
 test('Grand Prix ronda 7i: cada antebrazo entra desde abajo de la pantalla hacia su mano, sin subir sobre la mano ni tocar la tina', () => {
   const g3 = lee('public/gp3d.js');
   assert.match(g3, /vB\.set\(ar\.sd \* MANO\.codo\[0\] \* k, -MANO\.codo\[1\] \* k, -MANO\.codo\[2\] \* k\);/, 'el codo, abajo y cerca del cuerpo');
-  assert.match(g3, /new T\.CylinderGeometry\(0\.021, 0\.021 \* MANO\.codoAncho, 1, 20\)\.translate\(0, 0\.5, 0\), wM, cab\)/, 'más ancho cerca del codo, con el buzo (wM: blanco con la franja)');
+  assert.match(g3, /new T\.LatheGeometry\(MANO\.perfil\.map\(function \(q\) \{ return new T\.Vector2\(0\.021 \* q\[0\], q\[1\]\); \}\), 24\), wM, cab\)/, 'más ancho cerca del codo, con el buzo (wM: blanco con la franja; forma de la ronda 7k)');
   assert.match(g3, /L0 - MANO\.entra \* h\.sv/, 'el antebrazo entra en el puño negro del guante');
   assert.doesNotMatch(g3, /hombro: \[/, 'sin el hombro de antes, que llevaba el brazo hacia el borde de la tina');
   const num = (re) => { const m = g3.match(re); assert.ok(m, String(re)); return m.slice(1).map(Number); };
@@ -200,9 +200,9 @@ test('Grand Prix ronda 7i: cada antebrazo entra desde abajo de la pantalla hacia
 test('Grand Prix ronda 7j: antebrazos gruesos como el guante, que entran por abajo entre el centro y su lado, con el puño negro', () => {
   const g3 = lee('public/gp3d.js');
   const num = (re) => { const m = g3.match(re); assert.ok(m, String(re)); return m.slice(1).map(Number); };
-  assert.match(g3, /var wM = phong\('#ffffff', 40, MANO\.mangaLuz\);/, 'el buzo con sombreado (poca luz propia)');
+  assert.match(g3, /var wM = new T\.MeshLambertMaterial\(\{ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: MANO\.mangaLuz \}\);/, 'el buzo con sombreado (poca luz propia), mate (ronda 7k)');
   assert.ok(num(/mangaLuz: ([0-9.]+),/)[0] <= 0.1, 'sin el blanco plano');
-  assert.match(g3, /x\.fillStyle = GUANTE\.puno; x\.fillRect\(0, 0, 16, MANO\.puno\);/, 'el puño negro en la muñeca de la manga');
+  assert.match(g3, /x\.fillStyle = GUANTE\.puno; x\.fillRect\(0, 0, 64, MANO\.puno\);/, 'el puño negro en la muñeca de la manga');
   assert.match(g3, /var tapa = mesh\(new T\.SphereGeometry\(0\.021, 20, 12\), gH, cab\);/, 'la punta redonda, con el negro del puño');
   const [cs, ch, cd] = num(/codo: \[([0-9.]+), ([0-9.]+), ([0-9.]+)\]/); const [grosor] = num(/grosor: ([0-9.]+),/); const [ancho] = num(/codoAncho: ([0-9.]+),/);
   const [ang] = num(/ang: ([0-9.]+),/); const [vMax] = num(/volMax: ([0-9.]+),/); const [vAlto] = num(/volAlto: ([0-9.]+),/);
@@ -218,7 +218,12 @@ test('Grand Prix ronda 7j: antebrazos gruesos como el guante, que entran por aba
       const a = (sd > 0 ? ang : Math.PI - ang) + th; const r = vr + MU;
       const mu = rotX([r * Math.cos(a), r * Math.sin(a), 0], -0.42); mu[1] += -(vh - vAlto); mu[2] += -vd;
       const co = [sd * cs, -ch, -cd]; const pm = pant(mu); const pc = pant(co);
-      assert.ok(2 * r0 * f / pm[2] >= 130, 'el antebrazo, al menos tan ancho como el guante cerca de la muñeca (giro ' + th.toFixed(2) + ')');
+      // ronda 7k (Code 0: «más angostos en la muñeca, donde entra el puño del guante»): en la muñeca misma, del ancho del puño
+      // (≥ 75 px); justo antes del puño (a 0,8 del perfil), al menos tan ancho como el guante (≥ 130 px)
+      const perfil = JSON.parse(g3.match(/perfil: (\[\[[^\n]*?\]\]),/)[1]); const rM = perfil[perfil.length - 1][0]; const r8 = perfil.find((q) => q[1] === 0.8)[0];
+      assert.ok(2 * r0 * rM * f / pm[2] >= 75, 'en la muñeca, del ancho del puño (giro ' + th.toFixed(2) + ')');
+      const p8 = pant([co[0] + 0.8 * (mu[0] - co[0]), co[1] + 0.8 * (mu[1] - co[1]), co[2] + 0.8 * (mu[2] - co[2])]);
+      assert.ok(2 * r0 * r8 * f / p8[2] >= 130, 'el antebrazo, al menos tan ancho como el guante cerca de la muñeca (giro ' + th.toFixed(2) + ')');
       assert.ok(pc[1] > H && pc[1] > pm[1], 'el codo, fuera de cuadro por abajo y bajo la muñeca');
       const x = pm[0] + (H - pm[1]) / (pc[1] - pm[1]) * (pc[0] - pm[0]); // por dónde entra en el borde de abajo
       if (sd < 0) assert.ok(x >= 500 && x <= 750, 'el izquierdo entra entre x 500 y 750 (giro ' + th.toFixed(2) + '): ' + Math.round(x));
@@ -226,4 +231,18 @@ test('Grand Prix ronda 7j: antebrazos gruesos como el guante, que entran por aba
       assert.ok(cs + r0 * ancho < tina, 'la tina va por fuera del brazo');
     });
   }
+});
+
+test('Grand Prix ronda 7k: los antebrazos de tela (blanco mate, pliegues suaves, franja ancha) y angostos en la muñeca', () => {
+  const g3 = lee('public/gp3d.js');
+  assert.match(g3, /var wM = new T\.MeshLambertMaterial\(/, 'mate: sin brillo especular ni gris metálico');
+  assert.doesNotMatch(g3, /var wM = phong\(/, 'sin el material con brillo');
+  assert.match(g3, /pliegues: \[0\.3, 0\.72\], pliegue: 0\.16,/, 'dos pliegues suaves a lo largo');
+  assert.match(g3, /MANO\.pliegues\.forEach\(function \(u\) \{ var g = x\.createLinearGradient\(/, 'los pliegues, sombras degradadas a lo largo (no anillos)');
+  assert.match(g3, /franja: \[6\.75, 2\.5\],/, 'la franja del equipo, más ancha');
+  assert.match(g3, /x\.fillStyle = '#' \+ c0; x\.fillRect\(MANO\.franja\[0\] \* 4, 0, MANO\.franja\[1\] \* 4, 128\);/, 'la franja a lo largo, del color del equipo');
+  const perfil = JSON.parse(g3.match(/perfil: (\[\[[^\n]*?\]\]),/)[1]); const ancho = Number(g3.match(/codoAncho: ([0-9.]+),/)[1]);
+  assert.equal(Math.max.apply(null, perfil.map((q) => q[0])), ancho, 'lo más ancho del perfil es MANO.codoAncho (la prueba de la tina lo usa)');
+  assert.ok(perfil[perfil.length - 1][0] < 0.65 * perfil[0][0], 'mucho más angosto en la muñeca que en el codo');
+  assert.ok(perfil.every((q, i) => i === 0 || q[1] > perfil[i - 1][1]), 'el perfil, del codo a la muñeca');
 });
