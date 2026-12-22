@@ -199,6 +199,7 @@ test('/gps ronda 6: vista a bordo v5 (Cote, 22 dic): la cámara dentro del GLB l
   // la descarga (consejo, 22 dic): el celular, su propio y los rivales; la tele, todos; sin tope de tiempo total
   assert.match(pv, /var mios = op\.todos \? COLORES\.slice\(\) : \[nombre\(c \|\| 'rojo'\)\];/);
   assert.match(pv, /COLORES\.forEach\(function \(cn\) \{ if \(op\.todos \|\| cn !== mios\[0\]\) bajarUno\(cn, 'rival'\); \}\);/);
+  assert.match(pv, /bajarUno\(cn, 'propio', function \(b\) \{ if \(b\) \{ bien\+\+; rivales\(\); \}/, 'ronda 7: los rivales, recién con el propio llegado');
   assert.doesNotMatch(pv, /setTimeout\(function \(\) \{ fin\(false\); \}, 25000\)/);
   assert.match(ui, /window\.GPPov\.cargar\(window\.THREE, \(ok\) => \{ if \(ok\) \{ if \(gpsPovTarde && gp3dSt === -1\) gp3dSt = 1; gpsPovTarde = false; g5\(\); \} else if \(gp3dSt !== 2\) \{ gp3dSt = -1; gpsPovTarde = true; \} \}, \{ propio: gpsPropio \}\)/, 'el celular: 2D mientras baja; si llega tarde, pasa a la v5');
   assert.match(ui, /window\.GPPov\.cargar\(window\.THREE, null, \{ todos: true \}\); g3\(\);/, 'la tele no espera los GLB');
@@ -234,16 +235,20 @@ test('/gps ronda 6: v5 con los GLB caídos (2D, la tele sin toma a bordo) y con 
     setTimeout(() => {
       const urls = pend.map((x) => x.u);
       if (modo === 'caidos') pend.forEach((x) => x.mal());
-      else pend.forEach((x) => { const sc = { userData: {}, clone() { return { userData: {}, updateMatrixWorld() {}, traverse() {} }; }, updateMatrixWorld() {}, traverse() {} }; x.ok({ scene: sc }); });
-      fin({ urls, vistos, pov: win.GP_POV });
+      else pend.slice().forEach((x) => { const sc = { userData: {}, clone() { return { userData: {}, updateMatrixWorld() {}, traverse() {} }; }, updateMatrixWorld() {}, traverse() {} }; x.ok({ scene: sc }); });
+      fin({ urls, vistos, pov: win.GP_POV, despues: pend.map((x) => x.u) });
     }, 50);
   });
   const pv0 = lee('public/gpsim/gp-pov.js');
   const a = await corre('caidos');
   assert.deepEqual(a.vistos, [[false, false]], 'GLB caídos: la 2D y sin GP_POV');
-  assert.equal(a.urls.length, 5, `el celular baja su propio y los 4 rivales: ${a.urls}`);
-  assert.ok(a.urls.includes('/img/gp/pov/auto-rojo-propio.glb') && !a.urls.includes('/img/gp/pov/auto-rojo-rival.glb'));
+  // ronda 7: los rivales, recién con el propio llegado (con el propio caído, ni se piden)
+  assert.deepEqual(a.urls, ['/img/gp/pov/auto-rojo-propio.glb'], `primero, solo su propio: ${a.urls}`);
+  assert.deepEqual(a.despues, a.urls, 'propio caído: sin rivales');
   const b = await corre('llegan');
+  assert.deepEqual(b.urls, ['/img/gp/pov/auto-rojo-propio.glb']);
+  assert.equal(b.despues.length, 5, `con el propio llegado, su propio y los 4 rivales: ${b.despues}`);
+  assert.ok(!b.despues.includes('/img/gp/pov/auto-rojo-rival.glb'));
   assert.deepEqual(b.vistos, [[true, true]], 'llegan: la v5');
   assert.ok(b.pov.glb.yo.rojo && b.pov.cams.rojo && b.pov.vol, 'GP_POV entero');
   // y la tele, sin GP_POV, no elige la toma a bordo (gp3d.js: camOk) y la cabina hecha a mano queda oculta

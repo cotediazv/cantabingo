@@ -703,9 +703,8 @@
     if (!GLB_M) { GLB_M = 2; if (window.console) console.warn('GP3D: sin GP_PLANO.auto.escalaGLB, el auto 3D vuelve a 2 m por unidad del GLB'); }
     else if (!PA.escalaGLB && window.console) console.warn('GP3D: GP_PLANO.auto.escalaGLB no está; la escala sale de auto.anchoEnCarril × pista.anchoCarril');
     var AUTO_KG = GLB_M / 4.27;
-    // a bordo: los ojos van a la altura real de los ojos del conejo con esa escala (ojoA); esc = cuánto
-    // más grande o chica queda la cabina que la de EYE_A (el volante, las manos y los brazos se escalan igual)
-    var POV = window.GP_POV || null; // (/gps v5: se vuelve a leer en cada cuadro, render() y estadio(): los GLB pueden llegar después) prueba (22 dic, Cote por Code 0: «desde el modelo que tenemos digitalizado»): { p: [x, y, z] en unidades del GLB (+Z adelante), fov, mira (grados abajo), near (unidades del GLB) }
+    // a bordo: los ojos a la altura de los ojos del conejo con esa escala (ojoA; esc = 1)
+    var POV = window.GP_POV || null; // la vista a bordo v5 (gp-pov.js): se vuelve a leer en cada cuadro, render() y estadio(), porque los GLB pueden llegar después. { glb: { yo, riv }, cams: { color: { p } }, vol, fov, mira (grados abajo), near (unidades del GLB) }
     var vPov = new T.Vector3();
     function povCam() { // la cámara dentro del GLB del propio auto (/gps v5: la de ese color): de unidades del GLB a las del grupo del auto
       var cb = me.cur && me.cur.children[0]; var ca = cb && cb.getObjectByName('carro'); if (!ca) return false;
@@ -720,11 +719,9 @@
     function kP() { return ojoA / OJO_PLANO; } // metros del juego por metro del plano
     var hsl0 = {}; function pura(c) { c.getHSL(hsl0); return hsl0.s > 0.35 && hsl0.l > 0.15 && hsl0.l < 0.85; } // un color de equipo (no negro, gris ni blanco)
     function enPiloto(o) { for (var p = o.parent; p; p = p.parent) if (p.name === 'piloto') return true; return false; } // el conejo (o una pieza de su grupo)
-    // Los autos hechos en 3D (GLB, Cote, 22 dic: los cinco de la matriz, cada uno con su conejo del color del equipo), a 2 m. El
-    // propio lleva dos: en la cabina (capa 4), el modelo de crear() sin su conejo (desde adentro se ven la goma y el capó, los
-    // ojos a EYE_A); con la cámara de atrás (capa 3), el GLB entero. Si el GLB no cargó, el de siempre, como antes.
-    // (prueba POV, v3: el GLB digitalizado completo, sus materiales PBR tal cual; GP_POV.glb = { '#hex': escena GLTF, yo: escena sin cabeza })
-    // /gps (vista a bordo v5, Cote 22 dic): el GLB liviano de cada color; el propio, sin la cabeza ni las orejas del conejo
+    // Los autos (/gps, vista a bordo v5, Cote 22 dic): el GLB liviano de cada color (gp-pov.js; GP_POV.glb = { yo, riv }). El
+    // propio lleva dos: en la cabina (capa 4), el GLB sin la cabeza ni las orejas del conejo; con la cámara de atrás (capa 3), el
+    // rival de su color, entero. Sin el GLB v5 de ese color, el autito de gp-auto3d.js (el propio, solo con la cámara de atrás).
     function povNombre(col) { var h0 = {}; new T.Color(col).getHSL(h0); var mej = 'rojo'; var dm = 9; for (var cn in AUTO.COLORES) { var h1 = {}; new T.Color(AUTO.COLORES[cn]).getHSL(h1); var d = Math.abs(h1.h - h0.h); d = Math.min(d, 1 - d); if (d < dm) { dm = d; mej = cn; } } return mej; }
     function povGiro(col, a) { var u = POV && POV.vol ? POV.vol[povNombre(col)] : null; if (u) u.uVolG.value = a; } // el aro, los guantes y los antebrazos del GLB (gp-pov.js)
     function povYo(col) { return POV && POV.glb && POV.glb.yo ? POV.glb.yo[povNombre(col)] || null : null; }
@@ -740,7 +737,6 @@
       if (POV && POV.glb && (own ? povYo(col) : POV.glb.riv[povNombre(col)])) { var pa = povAuto(col, own); pa.userData.povOk = 1; return pa; } // (/gps v5: el rival de un color sin su GLB liviano todavía, el modelo de siempre de ese color)
       if (!own) return modelo(col, { sombra: true }, 0);
       var gl = AUTO.crear(T, col, { sombra: true }); var g = new T.Group();
-      if (gl.userData.glb && POV) { var pv = AUTO.crear(T, col, { pov: true }); pv.userData.kc = 1; g.add(modelo(col, pv, 4)); g.add(modelo(col, gl, 3)); return g; } // (prueba POV: a bordo, el GLB aprobado entero, con su conejo y su volante)
       if (gl.userData.glb) g.add(modelo(col, gl, 3)); // (/gps: sin el GLB v5, el propio solo con la cámara de atrás; la cabina hecha a mano se quitó: Cote la rechazó)
       else g.add(modelo(col, gl, 1));
       return g;
@@ -941,7 +937,7 @@
     var LANE = o.lane; var laneLat = o.laneLat;
     var dyn = { t: 0, pitch: 0, fwd: 0, id: null }; var latS = {}; // el movimiento de la cabeza y el carril de cada rival (suavizado)
     return {
-      canvas: cv, q: Q, setQ: function (q) { if (q === this.q) return; if (q < this.q && sombraBaja()) return; this.q = q; R.setPixelRatio(q); R.setSize(GW, GH + MH, false); }, gw: GW, setW: function (w) { w = Math.round(w); if (w === GW || EST) return; GW = w; this.gw = w; this.main = [0, 0, GW, GH]; cam.aspect = GW / GH; cam.updateProjectionMatrix(); R.setSize(GW, GH + MH, false); }, // /gps (consejo, 22 dic): el ancho de la pantalla del celular (19,5:9), sin bandas negras main: [0, 0, GW, GH], mirror: [0, GH, MW, MH], left: [MW, GH + MH - SH, SW, SH], right: [MW + SW, GH + MH - SH, SW, SH], trackM: TRACK_M,
+      canvas: cv, q: Q, setQ: function (q) { if (q === this.q) return; if (q < this.q && sombraBaja()) return; this.q = q; R.setPixelRatio(q); R.setSize(GW, GH + MH, false); }, gw: GW, setW: function (w) { w = Math.round(w); if (w === GW || EST) return; GW = w; this.gw = w; this.main = [0, 0, GW, GH]; cam.aspect = GW / GH; cam.updateProjectionMatrix(); R.setSize(GW, GH + MH, false); }, /* /gps (consejo, 22 dic): el ancho de la pantalla del celular (19,5:9), sin bandas negras */ main: [0, 0, GW, GH], mirror: [0, GH, MW, MH], left: [MW, GH + MH - SH, SW, SH], right: [MW + SW, GH + MH - SH, SW, SH], trackM: TRACK_M,
       // S = { d, lat, steer, v, th, br, id, cam, kick }: id = de quién es la vista (si cambia, es un corte limpio, como en la tele:
       // el escenario ya está armado y no se arrastra nada de la toma anterior); cam = 'atras' para la cámara detrás del auto;
       // kick = la hora en que el público llenó la batería (la cámara se va un poco hacia atrás por el empuje).
@@ -1058,7 +1054,7 @@
         var sv0 = leadQ ? sOf(Math.round(((leadQ.f % 1) + 1) % 1 * N) % N) : 0;
         var n = elegir(now, sv0, op.racing && !!lead); var rc = ecam; beamM.visible = !perf.lite && n !== 'abordo'; if (glowS) glowS.forEach(function (g0) { g0.visible = n !== 'abordo'; }); // a bordo, sin los haces ni los halos de los focos: de cerca tapan el cielo de blanco
         if (n === 'abordo' && lead && window.GPPov) { var lc0 = ''; for (var b1 = 0; b1 < hs.length; b1++) if (hs[b1].horse === leadQ.horse) lc0 = hs[b1].color; if (!povYo(lc0)) { n = 'dron'; camS.n = ''; } } // (/gps: sin el GLB v5 de ese color, no hay toma a bordo)
-        if (n === 'abordo' && lead) { // a bordo del líder: su auto pasa a ser el propio (con las manos del conejo en el volante)
+        if (n === 'abordo' && lead) { // a bordo del líder: su auto pasa a ser el propio (el GLB v5 de su color, con su volante)
           lead.g.visible = false; me.g.visible = true; var lh = null; for (var b2 = 0; b2 < hs.length; b2++) if (hs[b2].horse === leadQ.horse) lh = hs[b2];
           setCol(me, lh ? lh.color : '#cccccc'); place(me, leadQ.f, leadQ.lat != null ? leadQ.lat * HW : leadQ.off, leadQ.yaw || 0, 0, ES || 1);
           // a bordo como el FF1600 (rama gp-glb): la cámara OJO_ABORDO sobre la pista y ATRAS_ABORDO detrás de los ojos del
@@ -1104,7 +1100,20 @@
       resize: function (w, h) { if (w === CW && h === CH) return; CW = w; CH = h; cv.width = w; cv.height = h; R.setSize(w, h, false); setECam(); },
       cam: setECam,
       setLocal: function (nombre) { if (boardC && (nombre || '') !== boardLocal) drawBoards(nombre); },
-      dispose: function () { keep.forEach(function (x) { try { x.dispose(); } catch (e) { /* sigue */ } }); R.dispose(); },
+      // al apagar la tele (tvOff: 'lenta', error) no queda nada vivo (ronda 7, memoria): las copias de los autos (povAuto y las
+      // de siempre, con sus materiales y texturas), el entorno PMREM, el mapa de sombra de povKey y, al final, el contexto WebGL
+      dispose: function () {
+        keep.forEach(function (x) { try { x.dispose(); } catch (e) { /* sigue */ } });
+        var vistos = []; var suelta = function (x) { if (x && x.dispose && vistos.indexOf(x) < 0) { vistos.push(x); try { x.dispose(); } catch (e) { /* sigue */ } } };
+        [me].concat(rivals).forEach(function (car) { if (!car || !car.pool) return; Object.keys(car.pool).forEach(function (k) { car.pool[k].traverse(function (o) {
+          if (!o.isMesh) return; suelta(o.geometry); (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (mt) { if (!mt) return; for (var t in mt) if (mt[t] && mt[t].isTexture) suelta(mt[t]); suelta(mt); });
+        }); }); car.pool = {}; car.cur = null; });
+        if (scene.environment) { suelta(scene.environment); scene.environment = null; }
+        if (povKey && povKey.shadow && povKey.shadow.map) { povKey.shadow.map.dispose(); povKey.shadow.map = null; }
+        R.dispose();
+        cv.addEventListener('webglcontextlost', function (e) { e.stopImmediatePropagation(); }, true); // (el contexto se suelta a propósito: no es «sin WebGL»)
+        try { R.forceContextLoss(); } catch (e) { /* sigue */ }
+      },
       punto: function (sv, lat, alto) { var q = at(iOf(sv), lat, alto || 0); return [q.x, q.y, q.z]; }, // un punto del estadio: metros desde la meta y hacia afuera
       medidas: { HW: HW, APW: APW, ST0: ST0, DEP: DEP, RISE: RISE, vuelta: TRACK_M, EH: EH, carriles: Math.round(2 * HW / EM.carril) },
       info: function () { return { people: crowd.count, calls: R.info.render.calls, tris: R.info.render.triangles, cam: EST ? ecam.position.toArray().map(Math.round) : null, bx: Math.round(BX), bz: Math.round(BZ), fps: Math.round(perf.fps * 10) / 10, liviano: perf.lite, escalaHumana: EH, auto: ES ? Math.round(EM.autoLargo * 100) / 100 : 0 }; },
