@@ -50,6 +50,7 @@ pidiendo que cambien el auto. El auto tiene que ser el mismo, el que tiene cada 
   piloto y el pulgar bajo la palma, apoyado contra el aro (no levantado). En la curva la mano de arriba también lo agarra
   (`MANO`: `ang` 0,1, `ft` [-1, 0, 0], `nt` [0, 0, -1], `curl` [0,4, 1,2, 1,1], `agarre` [0,01, -0,035, 0,012], `giro` 0).
 - **Desde adentro, el autito chocador (Code 0, 22 dic: «desde adentro la cabina todavía se lee como un fórmula»)**: el mismo
+- **El borde de la tina y los antebrazos (Code 0, ronda 7g):** «Tienen que verse como el borde de la tina del autito chocador: más bajos, redondeados y abiertos hacia los lados, sin converger» y «que se vean también los antebrazos, con el buzo blanco y la franja del color del equipo». Los costados (`FF.lados`) van más abajo y su borde interior se abre hacia adelante; el antebrazo sube desde abajo de la pantalla hasta el guante (`MANO.hombro`, `MANO.linea`), blanco con una franja fina del color del equipo (`MANO.franja`) girada hacia la cámara (`MANO.franjaGiro`). Encuadre, manos, guantes y espejos, sin cambios.
   encuadre aprobado (cámara baja tras el volante, horizonte cerca del 45 %, «P · V» en el volante), con el capó corto y
   redondo (un domo ancho y bajo con el número que termina pronto, `FF.capot`), el anillo de goma negro grueso que se ve por
   delante y a los dos costados (`FF.goma`), los costados de la tina más altos y más cerca (`FF.lados`) y los espejos pegados

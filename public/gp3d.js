@@ -501,7 +501,7 @@
       var c0 = new T.Color(col).getHexString(); if (mangas[c0]) return mangas[c0];
       var cv = document.createElement('canvas'); cv.width = 16; cv.height = 128; var x = cv.getContext('2d');
       x.fillStyle = CJ.traje || '#f4f5f8'; x.fillRect(0, 0, 16, 128); x.fillStyle = '#' + c0;
-      x.fillRect(6, 0, 3, 128); // ronda 6 (Code 0: «la manga blanca del buzo KRB»): blanca, con una franja fina del equipo a lo largo
+      x.fillRect(MANO.franja[0], 0, MANO.franja[1], 128); // ronda 6 (Code 0: «la manga blanca del buzo KRB»): blanca, con una franja fina del equipo a lo largo
       var tx = new T.CanvasTexture(cv); keep.push(tx); mangas[c0] = tx; return tx;
     }
     // ronda 6 (Cote, 22 dic, viendo la vista a bordo: «Las manos se ven raras, no. Por favor, mándame una wea buena»): manos de
@@ -514,7 +514,7 @@
     // 3: los dedos envolviendo el aro por delante y el pulgar apoyado por dentro, no levantado»): la mano a las 9 y a las 3
     // (ang: el ángulo en el aro, justo sobre los rayos), los dedos hacia el centro (ft) cruzando el aro por delante, la palma
     // contra el aro (nt) y las puntas que lo rodean por detrás (curl); el pulgar queda bajo la palma, contra el aro
-    var MANO = (typeof window !== 'undefined' && window.GP_MANO_PRUEBA) || { curl: [0.4, 1.2, 1.1], pulgar: [0.5, 0.8, 0.7], pEje: 'y', agarre: [0.01, -0.035, 0.012], esc: 1.08, ft: [-1, 0, 0], nt: [0, 0, -1], antebrazo: 0.4, giro: 0, ang: 0.1, linea: 0.5, grosor: 0.9, sombra: [0.03, 0.75] };
+    var MANO = (typeof window !== 'undefined' && window.GP_MANO_PRUEBA) || { curl: [0.4, 1.2, 1.1], pulgar: [0.5, 0.8, 0.7], pEje: 'y', agarre: [0.01, -0.035, 0.012], esc: 1.08, ft: [-1, 0, 0], nt: [0, 0, -1], antebrazo: 0.4, giro: 0, ang: 0.1, linea: 0.15, hombro: [2.6, 2, 1.3], franja: [7, 2], franjaGiro: 0.8, grosor: 0.9, sombra: [0.03, 0.75] };
     // las sombras suaves del guante (Code 0, 22 dic: «nudillos marcados por el material»): con la mano ya cerrada, cada punto se
     // oscurece según cuánto guante tiene delante (entre los dedos, en los pliegues de los nudillos y en la palma) y queda claro
     // arriba de cada nudillo. Se calcula una vez (1360 puntos) y va en el color de cada punto
@@ -619,10 +619,12 @@
     // carrocería, sin palitos»): el capó es un domo ancho y bajo que termina pronto, el anillo de goma grueso lo rodea justo
     // delante y a los costados, los costados de la tina suben y se acercan, y los espejos van pegados al borde
     var FF = { capot: [[3.6, 2.2, 1.85, 4.2], [4.6, 3, 1.55, 4.3], [5.9, 3.3, 1.4, 4.4], [7.1, 3.1, 1.65, 4.45], [8, 2.5, 2.15, 4.5], [8.6, 1.5, 2.7, 4.5]],
-      lados: [[-1.6, 1.35, 3.6, 1.2], [1, 1.25, 3.7, 1.25], [3, 1.15, 3.7, 1.35], [4.6, 1.1, 3.5, 1.55], [5.6, 1.3, 3.3, 1.75]], bajo: 4.4,
+      lados: [[-1.6, 1.7, 3.9, 2.3], [1, 2, 4.1, 2.35], [3, 2.7, 4.4, 2.4], [4.4, 3.4, 4.7, 2.45], [5.4, 4, 5, 2.5]], bajo: 4.4,
       goma: { r: 0.95, h: 3.5, pts: [[4.4, -3, 2.3], [4.5, 3, 2.3], [4.3, 6.5, 2.6], [3.7, 8.3, 2.8], [2.2, 9.2, 2.75], [0, 9.45, 2.75]] },
       espejo: { d: 4.6, s: 2.2, h: 1.05, w: 0.95, al: 0.5, pie: 0.35 }, numero: 5.2, numEsc: 1.6 };
-    var MANO_LADO = { pw: 2.3, borde: 0.2, tina: 0.55 }; // los costados: redondeados (supelipse), el borde de arriba y la tina
+    // ronda 7g (Code 0: «tienen que verse como el borde de la tina del autito chocador: más bajos, redondeados y abiertos
+    // hacia los lados, sin converger»): FF.lados más abajo (h 2,3 a 2,5) y su borde interior se abre hacia adelante (s 1,7 a 4)
+    var MANO_LADO = { pw: 2.3, borde: 0.3, tina: 0.55 }; // los costados: redondeados (supelipse), el borde de arriba y la tina
     function cabinaAutito(g, mesh, fM, vG) {
       var ff = new T.Group(); g.add(ff);
       var pin = phong(CJ.casco, 110, 0.36); pin.specular.setHex(0xb4b4b4); pin.side = T.DoubleSide; if (AUTO && AUTO.cielo && AUTO.cielo(T)) { pin.envMap = AUTO.cielo(T); pin.combine = T.MixOperation; pin.reflectivity = 0.14; }
@@ -686,17 +688,21 @@
       pinta(CJ.casco);
       return { ff: ff, esp: esp, pinta: pinta };
     }
-    var vA = new T.Vector3(); var vB = new T.Vector3(); var vC = new T.Vector3(); var vY = new T.Vector3(0, 1, 0); var mI = new T.Matrix4();
+    var vA = new T.Vector3(); var vB = new T.Vector3(); var vC = new T.Vector3(); var vF = new T.Vector3(); var vG0 = new T.Vector3(); var vH = new T.Vector3(); var qF = new T.Quaternion(); var vY = new T.Vector3(0, 1, 0); var mI = new T.Matrix4();
     function brazos(car) { // cada brazo, del hombro (fuera de la vista) a la muñeca del guante
       var h = car.hands; h.rig.updateMatrix(); h.vol.updateMatrix();
       h.arms.forEach(function (ar, q) {
         var w = h.gl[q]; w.updateMatrix(); w.parent.updateMatrix(); vA.set(0, 0, 0).applyMatrix4(w.matrix).applyMatrix4(w.parent.matrix).applyMatrix4(h.vol.matrix).applyMatrix4(h.rig.matrix);
         var k = kP();
-        vB.set(ar.sd * 1.7 * k, -(VOLANTE[1] + 1.15) * k, -(VOLANTE[0] - 1.7) * k); // el hombro, fuera del cuadro (abajo)
+        vB.set(ar.sd * MANO.hombro[0] * k, -(VOLANTE[1] + MANO.hombro[1]) * k, -(VOLANTE[0] - MANO.hombro[2]) * k); // el hombro, fuera del cuadro (abajo)
         if (ar.mano) vC.copy(w.userData.eje).transformDirection(w.parent.matrix).transformDirection(h.vol.matrix).transformDirection(h.rig.matrix).multiplyScalar(MANO.antebrazo * h.sv).add(vA);
         if (ar.mano) vB.lerp(vC, MANO.linea); // con las manos de verdad: el antebrazo, entre la línea de la mano y el hombro (la muñeca apenas doblada)
         ar.m.position.copy(vB); vA.sub(vB); var L0 = vA.length();
-        ar.m.quaternion.setFromUnitVectors(vY, vA.multiplyScalar(1 / L0)); var ga = ar.mano ? MANO.grosor : 1.2; ar.m.scale.set(h.sv * ga, ar.mano ? L0 + 0.012 * h.sv * MANO.esc : L0, h.sv * ga); // (la manga entra en el puño del guante, en su mismo eje: sin cortes)
+        ar.m.quaternion.setFromUnitVectors(vY, vA.multiplyScalar(1 / L0));
+        // ronda 7g (Code 0: «que se vean los antebrazos, con el buzo blanco y la franja del color del equipo»): la manga gira
+        // sobre su eje para que la franja (al medio de la textura, el lado -z del cilindro) quede hacia la cámara y hacia afuera
+        if (ar.mano) { vF.copy(vA).multiplyScalar(L0 * 0.5).add(vB).negate().normalize(); vF.x += ar.sd * MANO.franjaGiro; vF.addScaledVector(vA, -vF.dot(vA)).normalize();
+          vG0.set(0, 0, -1).applyQuaternion(ar.m.quaternion); qF.setFromAxisAngle(vA, Math.atan2(vA.dot(vH.crossVectors(vG0, vF)), vG0.dot(vF))); ar.m.quaternion.premultiply(qF); } var ga = ar.mano ? MANO.grosor : 1.2; ar.m.scale.set(h.sv * ga, ar.mano ? L0 + 0.012 * h.sv * MANO.esc : L0, h.sv * ga); // (la manga entra en el puño del guante, en su mismo eje: sin cortes)
       });
       void mI;
     }

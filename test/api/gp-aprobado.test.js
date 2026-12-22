@@ -63,7 +63,7 @@ test('Grand Prix ronda 6: manos de verdad (modelo con licencia MIT) con el puño
 
 test('Grand Prix ronda 7: costados redondos del autito (sin placas negras) y asfalto de noche iluminado', () => {
   const g3 = lee('public/gp3d.js');
-  assert.match(g3, /var MANO_LADO = \{ pw: 2\.3, borde: 0\.2, tina: 0\.55 \};/, 'los costados redondeados, el borde y la tina');
+  assert.match(g3, /var MANO_LADO = \{ pw: 2\.3, borde: 0\.3, tina: 0\.55 \};/, 'los costados redondeados, el borde y la tina');
   assert.match(g3, /new T\.TubeGeometry\(new T\.CatmullRomCurve3\(pts\), 40, MANO_LADO\.borde, 14, false\), pin, ff\)/, 'el borde de arriba, del color del equipo');
   assert.match(g3, /var pared = mesh\(gw, tin, ff\);/, 'la tina gris oscura, abierta hacia afuera');
   assert.match(g3, /var GP_ASFALTO_NOCHE = 0\.55;/, 'el asfalto de noche');
@@ -132,7 +132,15 @@ test('Grand Prix ronda 7f: desde adentro se lee el autito chocador (capó corto,
   const g3 = lee('public/gp3d.js');
   assert.match(g3, /capot: \[\[3\.6, 2\.2, 1\.85, 4\.2\][^\n]*\[8\.6, 1\.5, 2\.7, 4\.5\]\]/, 'el capó: un domo ancho que termina a 8,6');
   assert.match(g3, /\[0, 9\.45, 2\.75\]\] \}/, 'el anillo de goma justo delante del capó');
-  assert.match(g3, /lados: \[\[-1\.6, 1\.35, 3\.6, 1\.2\]/, 'los costados más altos y más cerca');
   assert.match(g3, /espejo: \{ d: 4\.6, s: 2\.2, h: 1\.05, w: 0\.95, al: 0\.5, pie: 0\.35 \}, numero: 5\.2, numEsc: 1\.6 \}/, 'los espejos pegados al borde y el número en el domo');
   assert.doesNotMatch(g3, /CylinderGeometry\(0\.035, 0\.045, 1\.5, 10\)/, 'sin los palitos largos de los espejos');
+});
+
+test('Grand Prix ronda 7g: el borde de la tina bajo y abierto hacia los lados, y los antebrazos con el buzo blanco y la franja', () => {
+  const g3 = lee('public/gp3d.js');
+  assert.match(g3, /lados: \[\[-1\.6, 1\.7, 3\.9, 2\.3\], \[1, 2, 4\.1, 2\.35\], \[3, 2\.7, 4\.4, 2\.4\], \[4\.4, 3\.4, 4\.7, 2\.45\], \[5\.4, 4, 5, 2\.5\]\]/, 'el borde más bajo y abriéndose hacia adelante, sin converger al volante');
+  assert.match(g3, /linea: 0\.15, hombro: \[2\.6, 2, 1\.3\], franja: \[7, 2\], franjaGiro: 0\.8,/, 'el antebrazo sube desde abajo hasta el guante, con la franja a la vista');
+  assert.match(g3, /vB\.set\(ar\.sd \* MANO\.hombro\[0\] \* k, -\(VOLANTE\[1\] \+ MANO\.hombro\[1\]\) \* k, -\(VOLANTE\[0\] - MANO\.hombro\[2\]\) \* k\);/, 'el hombro, fuera del cuadro por abajo');
+  assert.match(g3, /x\.fillRect\(MANO\.franja\[0\], 0, MANO\.franja\[1\], 128\);/, 'la franja del color del equipo en la manga');
+  assert.match(g3, /qF\.setFromAxisAngle\(vA, /, 'la manga gira para mostrar la franja');
 });
