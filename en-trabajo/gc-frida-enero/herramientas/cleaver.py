@@ -26,6 +26,7 @@ for f,wst,dx,dst,capa in P:
   bot_src=int(np.where((a>128).sum(1)>8)[0][-1])
   if HY+(bot_src-top)*s<WY+6: s=(WY+6-HY)/(bot_src-top)   # foto corta: se agranda hasta tocar el título
   baja=0
+  if TIPO=='p': s=float(_s.argv[2]) if len(_s.argv)>2 else 0.64; HY=int(_s.argv[3]) if len(_s.argv)>3 else 164
   r=cv2.resize(im,None,fx=s,fy=s,interpolation=cv2.INTER_AREA if s<1 else cv2.INTER_LANCZOS4)
   rgb=r[...,:3]; al=np.clip(r[...,3]/255,0,1)
   if s>1:  # grano fino para que la ampliación no se vea lisa
