@@ -110,7 +110,7 @@ const CFG = {
 const GP_FILA_LAT = 0.4;
 const GP_KMH = 15; // 1 toque por segundo = 15 km/h en el Grand Prix (16 ≈ 240 km/h, como un Fórmula 3)
 // La física del Grand Prix (velocidad, freno, curva, aspirado, trazada): gp-fisica.js, la misma del celular del piloto
-const { gpStep, gpCurva, gpRebufo, gpTrazada, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_CHOQUE, gpContacto, gpCarrilLat, GP_LAT_MURO, GP_M } = require('./gp-fisica.js');
+const { gpStep, gpCurva, gpRebufo, gpTrazada, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_CHOQUE, gpContacto, gpCarrilLat, GP_LAT_MURO, GP_M, gpRollD, gpRollPlan, gpRollLat } = require('./gp-fisica.js');
 // Grand Prix sin tap (22 dic, docs/gran-premio-sin-tap.md): las cuentas de la práctica, la vuelta lanzada, la parrilla, los
 // desafíos del público y el turbo
 const GX = require('./gp-sintap.js');
@@ -351,10 +351,31 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   // /gps (consejo, 22 dic): pasada la bandera el auto sigue rodando más lento (45 % de la máxima, frenando de a poco hasta el
   // 30 %) y se va hacia afuera de la trazada, sin quedar parado en la recta ni chocar a nadie (ya no cuenta para los choques).
   // Solo para lo que se dibuja: el orden y los tiempos siguen saliendo de la hora en que cruzó (distOf)
-  const ROLL_V0 = 0.45; const ROLL_V1 = 0.3; const ROLL_TAU = 6000; const ROLL_LAT = 0.78;
-  const rollD = (vmax, ms) => { const v0 = vmax * ROLL_V0; const v1 = vmax * ROLL_V1; const t = Math.max(0, ms); return (v1 * t + (v0 - v1) * ROLL_TAU * (1 - Math.exp(-t / ROLL_TAU))) / 1000; };
-  const dispOf = (s, r, now) => { const run = s.run; const c = cfgOf(s); if (!run || c.modo !== 'gp' || !run.reach[r.horse]) return distOf(s, r, now); const t = run.fin ? Math.min(now, run.fin) : now; return c.metaToques + rollD(c.gpVmax || 16, t - run.reach[r.horse]); };
-  const dispLat = (s, run, r, now) => { const l0 = latOf(run, r); if (!run.reach[r.horse] || cfgOf(s).modo !== 'gp') return l0; const k = Math.min(1, (now - run.reach[r.horse]) / 2500); return Math.round((l0 + (ROLL_LAT - l0) * k * k * (3 - 2 * k)) * 100) / 100; };
+  // ronda 5 (simracing, S1): los que ya cruzaron, juntos: cada uno a su carril (gpRollPlan, por orden de llegada), en rampa y
+  // sin congelarse en run.fin; si aun así uno quedara a menos de un largo detrás de otro en su mismo carril, va detrás de él
+  const rollAll = (s, run, now) => {
+    const c = cfgOf(s); const vm = c.gpVmax || 16; const fin = run.fin && now > run.fin ? run.fin : 0;
+    // los que cruzaron (desde la meta, a la hora del cruce) y, terminada la carrera, los que no alcanzaron (desde donde iban)
+    const nt = fin ? alive(s).filter((r) => run.reach[r.horse] == null) : [];
+    const t0 = Object.assign({}, run.reach); for (const r of nt) t0[r.horse] = fin + r.horse * 0.001;
+    const hs = Object.keys(t0).map(Number).sort((a, b) => t0[a] - t0[b]); const l0 = (h) => ((run.latR || {})[h] != null ? run.latR[h] : gpCarrilLat(h));
+    if (!run.rollP || run.rollP.n !== hs.length) {
+      for (const r of nt) { (run.latR ||= {})[r.horse] = latOf(run, r); (run.d0 ||= {})[r.horse] = distOf(s, r, fin); }
+      run.rollP = { n: hs.length, plan: gpRollPlan(hs.map((h) => ({ h, t: t0[h], lat: l0(h) })), vm) };
+    }
+    if (run.rollC && run.rollC.now === now && run.rollC.n === hs.length) return run.rollC.x;
+    const x = {}; const done = [];
+    for (const h of hs) {
+      const ms = now - t0[h]; const d0 = run.reach[h] != null ? c.metaToques : (run.d0 || {})[h] || 0;
+      let d = d0 + gpRollD(vm, (run.vR || {})[h], ms); const lat = Math.round(gpRollLat(l0(h), run.rollP.plan[h], ms) * 100) / 100;
+      for (const o of done) if (Math.abs(o.lat - lat) < GP_ANCHO && d <= o.d && o.d - d < GP_LARGO) d = o.d - GP_LARGO;
+      x[h] = { d, lat }; done.push(x[h]);
+    }
+    run.rollC = { now, n: hs.length, x }; return x;
+  };
+
+  const dispOf = (s, r, now) => { const run = s.run; const c = cfgOf(s); if (!run || c.modo !== 'gp' || (run.reach[r.horse] == null && !(run.fin && now > run.fin))) return distOf(s, r, now); const x = rollAll(s, run, now)[r.horse]; return x ? x.d : distOf(s, r, now); };
+  const dispLat = (s, run, r, now) => { const l0 = latOf(run, r); if ((run.reach[r.horse] == null && !(run.fin && now > run.fin)) || cfgOf(s).modo !== 'gp') return l0; const x = rollAll(s, run, now)[r.horse]; return x ? x.lat : l0; };
   // Distancia de cada caballo, en toques: ventaja + toques del jinete + turbos del público (cada turbo avanza de a poco)
   // (con la potencia de la barra ya sumada a cada toque del jinete)
   const distOf = (s, r, now) => {
@@ -837,6 +858,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       // la hora real del cruce dentro de esta revisión de 250 ms (consejo, 22 dic: el 2.º salía «+0.0 s»): cuánto pasó de la
       // meta y a qué velocidad iba; nunca antes de la revisión anterior ni dos autos a la misma hora
       const first = !Object.keys(run.reach).length; run.reach[x.r.horse] = crucePreciso(now, x.d - c.metaToques, velOf(s, x.r, now), run.reach) + (k++) * 0.001;
+      (run.latR ||= {})[x.r.horse] = latOf(run, x.r); (run.vR ||= {})[x.r.horse] = velOf(s, x.r, now); // (ronda 5, S1: dónde y a qué velocidad cruzó)
       if (first && st.length > 2) say(s, `¡${HORSES[x.r.horse].name} cruza la meta primero! Siguen corriendo los demás`, now);
       if (first && c.modo === 'gp') gpMom(run, 'gp_meta'); // las luces: cruza el primero
     }
@@ -1109,7 +1131,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     if (c.modo === 'gp' && s.phase !== 'race') { const r0 = alive(s).find((r) => r.token === token); if (r0) { (s.vol || (s.vol = {}))[r0.horse] = { at: now, on: (b.sen || Number(b.th) > 0) && (!b.paso || b.paso === 'listo') ? 1 : 0, paso: ['activa', 'dale', 'nopermiso', 'rota', 'volver', 'listo'].includes(b.paso) ? b.paso : '' }; } }
     // La llegada del piloto (consejo, 21 dic: «sigue en carrera tras la meta»): si ya cruzó, el celular recibe `fin` con su
     // lugar (pl), si ganó y si era la final, también cuando su cruce terminó la carrera
-    const finOf = (r) => { const res0 = s.results[s.results.length - 1]; const done0 = !!(run && run.done && res0 && res0.race === s.race); const pl = done0 ? res0.order.findIndex((o) => o.horse === r.horse) + 1 : posMap(s, now)[r.horse] || 0; const n0 = done0 ? res0.order.length : alive(s).length; return { ok: false, v: 0, fin: true, pl, of: n0, win: pl === 1, final: isFinalOf(n0), out: done0 && res0.out === r.horse, done: done0 }; };
+    const finOf = (r) => { const res0 = s.results[s.results.length - 1]; const done0 = !!(run && run.done && res0 && res0.race === s.race); const pl = done0 ? res0.order.findIndex((o) => o.horse === r.horse) + 1 : posMap(s, now)[r.horse] || 0; const n0 = done0 ? res0.order.length : alive(s).length; return { ok: false, v: 0, fin: true, pl, of: n0, win: pl === 1, final: isFinalOf(n0), out: done0 && res0.out === r.horse, done: done0, meta: !!(run && run.reach && run.reach[r.horse] != null) }; }; // meta: si cruzó la meta (/gps ronda 5, V2: el que no la cruzó ve «No terminó»)
     if (c.modo === 'gp' && run && run.done && s.results.length) { const r0 = s.riders.find((r) => r.token === token); if (r0 && s.results[s.results.length - 1].race === s.race) return res.json(finOf(r0)); }
     if (s.phase !== 'race' || !run || run.done || c.modo !== 'gp') return res.json({ ok: false, phase: s.phase });
     const rider = alive(s).find((r) => r.token === token); if (!rider) return res.json({ ok: false });

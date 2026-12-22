@@ -36,7 +36,7 @@ test('/gps ronda 4 (A1): la tele del tablero lleva el autito chocador de cada mo
 
 test('/gps ronda 4 (B3, B4): la torre según la etapa y sin diferencias inventadas', () => {
   const src = [linea('gpMs'), linea('gpSeg'), linea('gpLeadLap'), linea('gpTvFmt'), linea('gpGapCel'), bloque('  const gpTvFase = ', '  // ts: las horas')].join('\n');
-  const { gpTvRows, gpTvHead } = new Function('esc', `${src}; return { gpTvRows, gpTvHead };`)((x) => x);
+  const { gpTvRows, gpTvHead } = new Function('esc', 'window', `${src}; return { gpTvRows, gpTvHead };`)((x) => x, { __gps: false });
   const horses = [0, 1, 2, 3, 4].map((h) => ({ horse: h, hname: `Equipo ${h}`, color: '#fff' }));
   // práctica: «PRÁCTICA», el mejor tiempo de cada uno y la diferencia con el primero
   let st = { phase: 'race', horses, gp: { fase: 'practica', tab: [{ h: 2, pos: 1, best: 14103 }, { h: 0, pos: 2, best: 14250 }, { h: 1, pos: 3, best: 0 }] } };
@@ -50,6 +50,10 @@ test('/gps ronda 4 (B3, B4): la torre según la etapa y sin diferencias inventad
   st = { phase: 'bets', horses, gp: { fase: 'parrilla', clas: { order: [3, 4, 0, 1, 2] } } };
   assert.equal(gpTvHead(st), 'PARRILLA');
   r = gpTvRows(st); assert.deepEqual(r.map((x) => x.h), [3, 4, 0, 1, 2]); assert.ok(r.every((x) => !x.gap && !x.dif));
+  // /gps ronda 5 (diseñador, punto 1): en /gps la pole va en la torre con su tiempo y el resto con la diferencia de la clasificación
+  const gps = new Function('esc', 'window', `${src}; return { gpTvRows };`)((x) => x, { __gps: true });
+  st = { phase: 'bets', horses, gp: { fase: 'parrilla', clas: { order: [3, 4, 0, 1, 2], t: { 3: 15719, 4: 16420, 0: 16954, 1: 0, 2: 18083 } } } };
+  r = gps.gpTvRows(st); assert.deepEqual(r.map((x) => x.gap), ['POLE', '+0.701', '+1.235', '—', '+2.364']); assert.equal(r[0].dif, '0:15.719');
   // antes de la largada, nada de «VUELTA 1/3» ni «LÍDER»
   for (const s0 of [{ phase: 'bets', horses, gp: { fase: '' } }, { phase: 'lobby', horses, gp: {} }]) { assert.doesNotMatch(gpTvHead(s0), /VUELTA/); assert.ok(gpTvRows(s0).every((x) => !/Líder/.test(x.gap))); }
   // la carrera: «VUELTA n/3», «+N V» con vueltas de atraso y «—» si el intervalo no se midió (nunca +0.000)
@@ -224,7 +228,7 @@ test('/gps ronda 4 (A1): la copia trae claude/gp-glb hasta 47d9b49 (buzo limpio,
 });
 
 test('/gps ronda 4 (D19): en la carrera, la pantallita del volante dice el lugar de la torre', () => {
-  assert.match(ui, /else S\.pant = \[`P\$\{!S\.fin && me1 && me1\.pos \? me1\.pos : place\}`, `V \$\{lap\}\/\$\{V\}`\];/);
+  assert.match(ui, /else S\.pant = S\.fin \? \[`P\$\{place\}`, S\.fin\.meta === false \? 'NO TERMINÓ' : 'META'\] : \[`P\$\{me1 && me1\.pos \? me1\.pos : place\}`, `V \$\{lap\}\/\$\{V\}`\];/); // (ronda 5: al cruzar, «META»)
 });
 
 test('/gps ronda 4 (D22): sin cruzar la meta dice «Quedaste N.º · No terminó» (no «Llegaste»)', () => {
@@ -244,7 +248,7 @@ test('/gps ronda 4 (B7, C11): en la parrilla, el GC también dice el aviso de la
 });
 
 test('/gps ronda 4 (D20): esperando la largada, la pantallita no dice «V 1/3»', () => {
-  assert.match(ui, /if \(window\.__gps\) S0\.pant = h0 && h0\.grid && h0\.grid\.pos \? \[`P\$\{h0\.grid\.pos\}`, 'LARGA'\] : \['—', 'LISTO'\];/);
+  assert.match(ui, /if \(window\.__gps\) S0\.pant = gpsPantFin\(h0\) \|\| \(pst && pst\.phase === 'bets' && h0 && h0\.grid && h0\.grid\.pos \? \[`P\$\{h0\.grid\.pos\}`, 'LARGA'\] : \['—', 'LISTO'\]\);/); // (ronda 5: «LARGA» solo en la parrilla)
 });
 
 test('/gps ronda 4 (Code 0, 22 dic): podio con «No terminó», confeti detrás de los textos y el texto del QR en 2 líneas', () => {
@@ -312,18 +316,18 @@ test('/gps ronda 4b: la cámara base, el lente base y el plano no cambian', () =
 test('/gps ronda 4b: la vibración es chica, de media cero y se apaga en el modo liviano o bajo 24 cps', () => {
   const g3 = lee('public/gpsim/gp3d.js');
   const vel = g3.match(/var VEL = (\{[^}]+\});/); assert.ok(vel); const VEL = new Function(`return ${vel[1]};`)();
-  assert.deepEqual(VEL, { vibAlto: 0.012, vibCab: 0.08, fovTurbo: 6, fovTau: 0.35, minCps: 24 });
-  const fV = g3.match(/function velVib\(u, fps, liv\) \{[^\n]+\}/)[0]; const velVib = new Function('VEL', `${fV}; return velVib;`)(VEL);
-  let mx = 0; for (let u = 0; u <= 1.5; u += 0.05) for (const fps of [24, 30, 60]) mx = Math.max(mx, velVib(u, fps, false));
+  assert.deepEqual(VEL, { vibAlto: 0.012, vibCab: 0.3, piano: 0.55, fovTurbo: 6, fovTau: 0.35, minCps: 24 }); // (ronda 5, S4)
+  const fV = g3.match(/function velVib\(u, liv\) \{[^\n]+\}/)[0]; const velVib = new Function('VEL', `${fV}; return velVib;`)(VEL);
+  let mx = 0; for (let u = 0; u <= 1.5; u += 0.05) for (const fps of [24, 30, 60]) mx = Math.max(mx, velVib(u, false));
   assert.equal(mx, 1, 'a lo más 1 × (12 mm × k de alto y 0,08° de cabeceo)');
-  assert.ok(velVib(0.5, 30, false) < velVib(1, 30, false), 'mayor a más velocidad');
-  assert.equal(velVib(1, 23, false), 0, 'bajo 24 cps, sin vibración'); assert.equal(velVib(1, 60, true), 0, 'en el modo liviano, sin vibración');
+  assert.ok(velVib(0.5, false) < velVib(1, false), 'mayor a más velocidad');
+  assert.equal(velVib(1, true), 0, 'liviano o bajo 24 cps (lo decide el celular, ronda 5): sin vibración');
   // el ruido: suma de senos (media cero, |n| ≤ 1): el horizonte medio no cambia
   assert.match(g3, /var nz1 = 0\.62 \* Math\.sin\(dyn\.ph\) \+ 0\.38 \* Math\.sin\(1\.618 \* dyn\.ph \+ 1\.3\); var nz2 = 0\.6 \* Math\.sin\(1\.27 \* dyn\.ph \+ 0\.4\) \+ 0\.4 \* Math\.sin\(2\.13 \* dyn\.ph \+ 2\.1\);/);
-  assert.match(g3, /var vk = S\.velFx \? velVib\(u, fps, S\.velFx\.liv\) : u \* u; var noise = \(S\.velFx \? VEL\.vibAlto : 0\.007\) \* kz \* vk \* nz1; var vibP = \(S\.velFx \? VEL\.vibCab : 0\.06\) \* D2R \* vk \* nz2;/);
+  assert.match(g3, /var vk = S\.velFx \? velVib\(u, S\.velFx\.liv\) : u \* u; var noise = \(S\.velFx \? VEL\.vibAlto : 0\.007\) \* kz \* vk \* nz1; var vibP = \(S\.velFx \? VEL\.vibCab : 0\.06\) \* D2R \* vk \* nz2;/);
   // en el celular: liviano = el modo liviano o bajo 24 cps; también apaga las rayas de los bordes
-  assert.match(ui, /gpsFx\.liv = !!gp3dPerf\.lite \|\| gpsFx\.fps < GPS_VEL\.cpsMin;/);
-  assert.match(ui, /if \(!gpsFx\.liv\) \{\n      const R = Math\.hypot/);
+  assert.match(ui, /gpsFx\.liv = !gpsFxPaso\(gpsFx\.e, gpsFx\.fps, Date\.now\(\), gp3dPerf\.lite\);/);
+  assert.match(ui, /const u = gpsU\(S\); if \(gpsFx\.liv \|\| u < 0\.05\) return;/, 'en liviano, sin el oscurecido de los bordes');
 });
 
 test('/gps ronda 4b: con el turbo el lente se abre +6° y al terminar vuelve justo al lente aprobado', () => {
@@ -343,11 +347,11 @@ test('/gps ronda 4b: con el turbo el lente se abre +6° y al terminar vuelve jus
 
 test('/gps ronda 4b: rayas y motor según la velocidad; nada sobre el volante ni el HUD', () => {
   assert.match(ui, /if \(window\.__gps\) \{ if \(d3\) gpsVelFx\(x, W, H, S, now\); gpsMotor\(S, !!\(pst && pst\.run\) && !S\.fin\); \}[^\n]*\n    gpExtras\(x, W, H, S, others, hs, color, M, V, d3\);/, 'antes del volante dibujado y del HUD');
-  assert.match(ui, /if \(y0 < H \* 0\.46 \|\| y0 > H \* 0\.8 \|\| Math\.abs\(x0 - vx\) < W \* 0\.24 \|\| \(x0 > W \* 0\.76 && y0 > H \* 0\.55\)\) continue;/, 'las rayas del asfalto solo a los lados, bajo el horizonte');
-  assert.match(ui, /if \(sa > 0\.2 && \(Math\.abs\(ca\) < 0\.75 \|\| ca > 0\)\) continue;/, 'sin rayas abajo al medio ni sobre la batería y el mapa');
+  // (ronda 5, S5: sin las rayas dibujadas encima; la velocidad la da la textura de la pista 3D, más seguida a bordo)
+  assert.doesNotMatch(ui, /GPS_VEL\.asfalto|GPS_VEL\.bordeN/);
   const src = [linea('GPS_VEL'), linea('gpsMotorHz')].join('\n');
   const hz = new Function(`${src}\nreturn gpsMotorHz;`)();
-  assert.equal(hz(0, false), 46); assert.equal(hz(1, false), 120); assert.ok(hz(0.5, false) > hz(0.2, false), 'el tono sube con v'); assert.equal(hz(1, true), 134);
+  assert.equal(hz(0, false), 110); assert.equal(hz(1, false), 190); assert.ok(hz(0.5, false) > hz(0.2, false), 'el tono sube con v'); assert.equal(hz(1, true), 204); // (ronda 5, S7: desde 110 Hz)
   assert.match(ui, /if \(!window\.__gps \|\| !gpAC \|\| \/\[\?&\]mudo\/\.test\(location\.search\)\) return;/, 'solo con el audio ya encendido (primer toque) y sin ?mudo');
   assert.match(ui, /const gpVidWait = \(\) => \{[^\n]*\n    gpsMotor\(null, false\);/, 'sin carrera, el motor se apaga');
   assert.match(ui, /const gpVideoOff = \(\) => \{ gpVid\.on = false; gpsMotor\(null, false\);/);

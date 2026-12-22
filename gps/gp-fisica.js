@@ -109,4 +109,27 @@ const gpContacto = (gap, dlat) => {
   return 'lado'; // corridos de lado y a la par: se tocan de lado
 };
 
-module.exports = { GP_M, GP_AUTO, GP_M_BASE, gpMDe, gpAutoDe, gpCarrilLat, GP_LAT_MURO, GP_M_TOQUE, GP_M_LAT, gpStep, gpCurva, gpRebufo, gpTrazada, gpMuro, gpContacto, GP_BASE, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_MURO_LAT, GP_CHOQUE };
+// /gps ronda 5 (simracing, S1): después de la bandera (solo lo que se dibuja; el orden y los tiempos salen de la hora del cruce).
+// Cada auto sigue 0,8 s a la velocidad con que cruzó mientras se abre a su carril, y después baja en rampa (1,5 s) al 45 % de la
+// máxima y de a poco al 30 %; sigue rodando hasta el podio. Cada uno, en el orden de llegada, toma el carril libre más cercano
+// (libre: sin otro que haya llegado tan cerca que, ya lento, quede a menos de dos largos) y nunca quedan dos autos a menos de un
+// largo en el mismo carril.
+const GP_ROLL = { hold: 800, ramp: 1500, v0: 0.45, v1: 0.3, tau: 6000 };
+const gpRollD = (vmax, vc, ms) => { // toques recorridos ms después de cruzar, con vmax la máxima y vc la velocidad al cruzar (toques/s)
+  const t = Math.max(0, ms || 0); const H = GP_ROLL.hold; const v0 = vmax * GP_ROLL.v0; const v1 = vmax * GP_ROLL.v1; const c = vc > 0 ? vc : vmax;
+  if (t <= H) return (c * t) / 1000;
+  const u = t - H; const R = GP_ROLL.ramp;
+  return (c * H + v1 * u + (v0 - v1) * GP_ROLL.tau * (1 - Math.exp(-u / GP_ROLL.tau)) + (c - v0) * (u < R ? u - (u * u) / (2 * R) : R / 2)) / 1000;
+};
+const gpRollPlan = (cars, vmax) => { // cars: [{ h, t: hora del cruce (ms), lat: su lat al cruzar }] → { h: carril de destino (lat) }
+  const n = GP_M.carriles; const L = []; for (let i = 0; i < n; i++) L.push(gpCarrilLat(i)); const occ = {}; const plan = {};
+  for (const c of cars.slice().sort((a, b) => a.t - b.t)) {
+    const libre = (x) => occ[x] == null || ((vmax * GP_ROLL.v1) * (c.t - occ[x])) / 1000 >= 2 * GP_LARGO;
+    let pool = L.filter(libre); if (!pool.length) pool = [L.slice().sort((a, b) => occ[a] - occ[b])[0]];
+    const T = pool.slice().sort((a, b) => Math.abs(a - c.lat) - Math.abs(b - c.lat) || b - a)[0]; occ[T] = c.t; plan[c.h] = T;
+  }
+  return plan;
+};
+const gpRollLat = (lat0, T, ms) => { const k = Math.max(0, Math.min(1, (ms || 0) / GP_ROLL.hold)); return lat0 + (T - lat0) * k * k * (3 - 2 * k); };
+
+module.exports = { GP_ROLL, gpRollD, gpRollPlan, gpRollLat, GP_M, GP_AUTO, GP_M_BASE, gpMDe, gpAutoDe, gpCarrilLat, GP_LAT_MURO, GP_M_TOQUE, GP_M_LAT, gpStep, gpCurva, gpRebufo, gpTrazada, gpMuro, gpContacto, GP_BASE, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_MURO_LAT, GP_CHOQUE };

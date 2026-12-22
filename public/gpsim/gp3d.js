@@ -47,8 +47,9 @@
   // velocidad sube con efectos, solo cuando el celular de /gps los pide (S.velFx). La vibración: alto y cabeceo como mucho
   // (× u², u = velocidad / tope), de media cero (el horizonte medio no cambia), apagada en el modo liviano o bajo 24 cps.
   // El turbo: el lente se abre hasta +6° y vuelve suave (τ = 0,35 s) al lente aprobado.
-  var VEL = { vibAlto: 0.012, vibCab: 0.08, fovTurbo: 6, fovTau: 0.35, minCps: 24 };
-  function velVib(u, fps, liv) { u = Math.max(0, Math.min(1, u || 0)); return liv || !(fps >= VEL.minCps) ? 0 : u * u; }
+  var VEL_DET = { asfalto: 0.5, piano: 1 }; // (ronda 5, S6: el detalle a bordo)
+  var VEL = { vibAlto: 0.012, vibCab: 0.3, piano: 0.55, fovTurbo: 6, fovTau: 0.35, minCps: 24 }; // (ronda 5, S4: cabeceo de 0,3° a fondo; el piano, un golpe de 0,55°)
+  function velVib(u, liv) { u = Math.max(0, Math.min(1, u || 0)); return liv ? 0 : u * u; } // (ronda 5, F2: el margen 24/28 lo decide el celular: S.velFx.liv)
   function velFov(f, turbo, dt) { var obj = turbo ? VEL.fovTurbo : 0; var n = f + (obj - f) * (1 - Math.exp(-Math.max(0, dt || 0) / VEL.fovTau)); return !turbo && n < 0.01 ? 0 : n; }
   var MIRA = 3.7; // grados hacia abajo: el horizonte al 45 % desde arriba
   var COMPENSA = 0.4; // la cabeza compensa el 40 % del peralte (se ve 9° en la curva de 15° y 1,8° en la recta de 3°)
@@ -282,7 +283,10 @@
     }
     var edgeM = lam('#383a41');
     var asphM = new T.MeshStandardMaterial({ color: 0xffffff, map: asphT, roughnessMap: rugT, roughness: 1, metalness: 0, emissiveMap: asphT, emissive: new T.Color(0x000000) }); keep.push(asphM);
-    add(ribbon(0, N, 1, function () { return [-HW, 0]; }, function () { return [HW, 0]; }, RAYA_L + RAYA_E), asphM); // una raya y su espacio por cada vuelta de la textura
+    // ronda 5 (simracing, S6): a bordo (no en el estadio de la tele) más detalle cerca del auto: la textura del asfalto (rayas
+    // del carril y grano) cada la mitad del largo, y los pianos de 1 m por color (en el estadio siguen como el plano)
+    var DET = EST ? 1 : VEL_DET.asfalto;
+    add(ribbon(0, N, 1, function () { return [-HW, 0]; }, function () { return [HW, 0]; }, (RAYA_L + RAYA_E) * DET), asphM); // una raya y su espacio por cada vuelta de la textura
     add(ribbon(0, N, 2, function () { return [HW, 0]; }, function () { return [WALL - 0.3, 0]; }, 24), edgeM);
     add(ribbon(0, N, 2, function () { return [WALL - 0.3, 0.005]; }, function () { return [WALL, 0.005]; }, 24), lam('#f4f4f4')); // la línea blanca de 0,3 m pegada al muro
     // el grano fino del asfalto, cada 2 m (encima, multiplicando: de cerca, a bordo), y manchas grandes cada 47 m (de lejos, el dron)
@@ -327,7 +331,7 @@
     function pitW(sv) { var w = EM.nodos ? nodo(sv, 2) : null; return w == null ? PW : w; } // el ancho de la calle de pits (anchoCallePits del plano)
     // los pianos rojos y blancos en toda la vuelta: 1,0 m, a ras del asfalto, con el color que se aclara hacia la pista (plano v5)
     var kerbM = lam('#ffffff', { map: kerbT, polygonOffset: true, polygonOffsetFactor: -2 });
-    add(ribbon(0, N, 1, function () { return [-HW - EM.pianoAncho, EM.pianoAlto]; }, function () { return [-HW + 0.05, 0.012]; }, 6), kerbM); // 3 m por color
+    add(ribbon(0, N, 1, function () { return [-HW - EM.pianoAncho, EM.pianoAlto]; }, function () { return [-HW + 0.05, 0.012]; }, EST ? 6 : 2 * VEL_DET.piano), kerbM); // 3 m por color (a bordo, VEL_DET.piano m)
     if (EM.pianoAlto > 0.02) add(ribbon(0, N, 2, function () { return [-HW - EM.pianoAncho, 0]; }, function () { return [-HW - EM.pianoAncho, EM.pianoAlto]; }, 6), lam('#cfc9c0', { side: T.DoubleSide }));
     // la barrera baja de hormigón en todo el borde de adentro del apron (Cote: «no puede estar abierto el pasto»); en la recta de
     // la meta es el muro de pits, y se abre solo en las aberturas de la entrada y la salida de los pits (tramos del plano)
@@ -1197,9 +1201,9 @@
         // la vibración: ruido suavizado a 8 + 6u Hz (bajo 0,45 × los cuadros por segundo), 7 mm × u² de alto y 0,06° × u² de cabeceo
         var fv = Math.min(8 + 6 * u, 0.45 * fps); dyn.ph = ((dyn.ph || 0) + 2 * Math.PI * fv * dt) % 6283.2;
         var nz1 = 0.62 * Math.sin(dyn.ph) + 0.38 * Math.sin(1.618 * dyn.ph + 1.3); var nz2 = 0.6 * Math.sin(1.27 * dyn.ph + 0.4) + 0.4 * Math.sin(2.13 * dyn.ph + 2.1);
-        var vk = S.velFx ? velVib(u, fps, S.velFx.liv) : u * u; var noise = (S.velFx ? VEL.vibAlto : 0.007) * kz * vk * nz1; var vibP = (S.velFx ? VEL.vibCab : 0.06) * D2R * vk * nz2; // (/gps: VEL)
+        var vk = S.velFx ? velVib(u, S.velFx.liv) : u * u; var noise = (S.velFx ? VEL.vibAlto : 0.007) * kz * vk * nz1; var vibP = (S.velFx ? VEL.vibCab : 0.06) * D2R * vk * nz2; // (/gps: VEL)
         // los pianos (por dentro, en las curvas): 0,25° a 10u Hz (5 Hz como mínimo)
-        var piano = 0; var latM0 = S.lat * LANE * HW; if (kr[ki] > 0.5 && latM0 < -HW + 1.0) { var fp = Math.min(Math.max(5, 10 * u), 0.45 * fps); dyn.pp = ((dyn.pp || 0) + 2 * Math.PI * fp * dt) % 6283.2; piano = (Math.sin(dyn.pp) > 0 ? 1 : -1) * 0.25 * D2R; }
+        var piano = 0; var latM0 = S.lat * LANE * HW; if (kr[ki] > 0.5 && latM0 < -HW + 1.0) { var fp = Math.min(Math.max(5, 10 * u), 0.45 * fps); dyn.pp = ((dyn.pp || 0) + 2 * Math.PI * fp * dt) % 6283.2; piano = (Math.sin(dyn.pp) > 0 ? 1 : -1) * (S.velFx && !S.velFx.liv ? VEL.piano : 0.25) * D2R; }
         // el roce con el muro: 1,2° de inclinación, 0,15 m y 0,5° de giro hacia el lado del choque, 0,12 s, máximo un golpe cada 0,3 s
         if (S.wall && S.wall !== dyn.wallT && now - S.wall < 300 && (!dyn.golpe || now - dyn.golpe > 300)) { dyn.wallT = S.wall; dyn.golpe = now; dyn.lado = latM0 >= 0 ? 1 : -1; }
         var ro = dyn.golpe ? Math.exp(-(now - dyn.golpe) / 120) : 0; if (ro < 0.01) ro = 0; var lado = dyn.lado || 0;
@@ -1215,7 +1219,7 @@
           // el horizonte: el auto va con el peralte de la pista; la cabeza deja el 60 % del peralte del plano, se inclina hacia
           // afuera con la carga y con el roce, y nunca pasa de 12° en total
           var roll = (1 - COMPENSA) * betaP - dyn.lean + piano - ro * 1.2 * D2R * lado; roll = Math.max(-12 * D2R, Math.min(12 * D2R, roll));
-          cam.rotation.set(-MIRA * D2R + dyn.pitch + vibP + kick * 0.6 * D2R, dyn.look - ro * 0.5 * D2R * lado, roll - bank);
+          cam.rotation.set(-MIRA * D2R + dyn.pitch + vibP + (S.velFx ? 0.5 * piano : 0) + kick * 0.6 * D2R, dyn.look - ro * 0.5 * D2R * lado, roll - bank);
           tablero(S, others, M, V);
         }
         cam.updateProjectionMatrix();

@@ -30,7 +30,7 @@ test('celular del piloto: sin WebGL o con menos de 24 cps, la vista 2D', () => {
 
 test('celular del piloto: conectado a la vista (sin WebGL no carga three.js; el 2D toma el lugar)', () => {
   assert.match(ui, /if \(!gpHayWebGL\(document\)\) \{ gp3dSt = -1; return; \}/);
-  assert.match(ui, /if \(cel\) \{ const paso = gpCpsMide\(gp3dCps, gap\); if \(paso === '2d'\) \{ gp3dSt = -1; return false; \}/);
+  assert.match(ui, /if \(cel && !\(window\.__gps && !gpsFx\.liv\)\) \{ const paso = gpCpsMide\(gp3dCps, gap\); if \(paso === '2d'\) \{ gp3dSt = -1; return false; \}/); // (ronda 5, F3: con los efectos ya apagados)
   assert.match(ui, /gp3dDraw\(ctx, W, H, S, others, hs, color, now, M, V, null, true, true\); if \(!d3\) gpScene\(/);
   assert.match(ui, /cel \? \{ pocaGente: true \} : \{\}/, 'sin público 3D denso en el celular');
   const g3 = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'gpsim', 'gp3d.js'), 'utf8');

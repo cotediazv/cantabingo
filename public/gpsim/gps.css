@@ -100,3 +100,18 @@ body.gps-podon #cr .cr-ft { z-index: 7; }
 #crg > .cr-qr, #crg .cr-qr.gps-qrt { z-index: 5; }
 #crg .crg-low { z-index: 5; }
 body.gps-podon #cr .cr-qr { z-index: 8; }
+/* ronda 5 (diseñador, punto 3): el podio del tablero cabe entero en el centro de la pista (el 4.º y el 5.º a la vista, con su
+   diferencia o «No terminó»); la lista de abajo va alineada con el título (x 240) y con el borde derecho del bloque, con el
+   autito dentro de la fila; el QR, del mismo tamaño (19,5vh = 210 px) y en el mismo lugar que en las otras etapas (las
+   variables --gps-qx/--gps-qy del bloque torre · transmisión · QR) */
+body.gps-podon #cr .gpr.gps-pod { width: 100%; max-width: none; margin: 0; }
+body.gps-podon #cr .gpr.gps-pod > small { display: block; margin-right: 22vh; }
+body.gps-podon #cr .gpr.gps-pod .gpr-pod { margin: .6vh 22vh 0 0; }
+body.gps-podon #cr .gpr.gps-pod .gpr-st .gp-pcar { height: 11vh; } body.gps-podon #cr .gpr.gps-pod .gpr-st.p1 .gp-pcar { height: 14vh; }
+body.gps-podon #cr .gpr.gps-pod .gpr-st.p1 i { height: 8vh; } body.gps-podon #cr .gpr.gps-pod .gpr-st.p2 i { height: 5.5vh; } body.gps-podon #cr .gpr.gps-pod .gpr-st.p3 i { height: 4vh; }
+body.gps-podon #cr .gpr.gps-pod .gpr-st b { margin-top: .2vh; font-size: 2.6vh; } body.gps-podon #cr .gpr.gps-pod .gpr-st .gpr-dif { margin: .2vh 0 .5vh; }
+body.gps-podon #cr .gpr.gps-pod ol { width: 100%; margin: 1vh 0 0; padding: 0; box-sizing: border-box; }
+body.gps-podon #cr .gpr.gps-pod li { box-sizing: border-box; width: 100%; min-height: 0; margin: .5vh 0 0; padding: .4vh 1.2vh .4vh 6.4vh; }
+body.gps-podon #cr .gpr.gps-pod li .gp-rcar { right: auto; left: .6vh; height: 4.6vh; }
+body.gps-podon #cr .cr-ft .cr-qr.gps-qrt { position: fixed; left: var(--gps-qx, 73.4vw); top: var(--gps-qy, 43.5vh); width: 19.5vh; margin: 0; }
+body.gps-podon #cr .cr-ft .cr-qr.gps-qrt .qr { width: 19.5vh; }
