@@ -35,6 +35,8 @@
 
 ## GC en vivo (GC SHOW)
 
+- **Foto de dobles y tributos (Cote, 22 dic, por Code 0):** si Cote mandó la foto del intérprete, va el intérprete; si no, va el artista original. Ej.: Thalía (Frida, vie 22 de enero) va con la foto de Thalía original.
+
 - **GC en vivo** (aprobado por Cote el 14 dic con las muestras del artifact «GC en vivo»; pedido por Duet, construido por Code 1, lo publica Code 0 antes del jueves 17 a las 18:30). Con el diseño nuevo, el botón «GC SHOW» de la sala light (y de «En pantalla») muestra en `#/light-gc/<local>` la misma franja de abajo de siempre, en el mismo lugar y del mismo alto, con la energía de los GC de redes:
 - **«por <intérprete>» en la línea del tipo** (Cote por Code 2, 21 dic): «Tributo a / Doble de / Especial» a la izquierda y «por <intérprete>» a la derecha en la misma línea, misma letra y tamaño; sin intérprete, nada. Detalle en `docs/datos-externos.md` (enero 2027).
 - **Línea dorada entre el tipo y el «por», letra mínima** (consejo KRB, ronda 4, 22 dic): entre «Tributo a» y «por <intérprete>» va una línea fina dorada al 35 % (`.gv-sep`, `flex: 1`, mínimo 4vh, al centro de las mayúsculas) y el «por» queda siempre al borde derecho, corto o largo (reemplaza el espacio de 5vh). Si la línea `.gv-fila` no cabe, `gvFit` (`light-ui.js`) junta primero el espaciado de las letras (de .3em hasta .12em), después achica la letra **sin bajar de 1,6vh** y, si aún no cabe, deja el espaciado en 0; el «por» sigue en la misma línea (Cote lo pidió así: no se baja a otra línea). Caso de prueba: «Tributo a Julieta Venegas por Dana Sánchez junto a Kararock Band» (`test/e2e/una-linea.spec.js`, con `PW_CHROME=<ruta del Chrome>` en este entorno: una línea, letra ≥ 1,6vh, línea ≥ 4vh; y `test/api/cartelera-enero.test.js`).
