@@ -169,6 +169,45 @@ Lo vigente; reemplaza, para la tele (`#/tablero`, modo `full`) y la pista en chi
 - **El GC de OBS** (`#crg.gpm`): la pista en chico abajo a la derecha (37vw x 33vh) es el mismo estadio en 3D.
 - **El tablero en una franja abajo** (`#cr.gp3d`). **Sin 3D** (sin WebGL, `mon`/`lento` o el desempate): la tele de siempre en 2D.
 
+## Grand Prix: colores y laca aprobados (Cote, 22 dic: aprobado)
+
+Cote aprobó los colores y la laca del commit b6ecfe6 («Sí»). Quedan fijos y el plano y el estadio usan los mismos. Los
+revisa `test/api/gp-aprobado.test.js`: si cambia un valor, la prueba falla.
+
+- **Colores vivos** (`VIVO` en `public/gp-auto3d.js`): rojo [196,6,14], celeste [0,104,196], verde [16,162,30],
+  amarillo [214,162,0], morado [86,22,186].
+- **Laca** (la carrocería del GLB): roughness 0.24, clearcoat 1, clearcoatRoughness 0.08, envMapIntensity 0.45.
+- **Cielo reflejado** (`cielo()`): degradado #3d7fd6 en 0, #8fc0ee en 0.32, #f4f7fb en 0.48, #6b6f78 en 0.52 y
+  #1b1c21 en 1, con franjas blancas de luz.
+- **Luces de prueba** (`scripts/gp-autos/g.html`): Hemisphere #ffffff/#3a3a4a a 0.4; Directional #ffffff a 1.15 desde
+  (−3, 10, 4); relleno #dfe6ff a 0.35 desde (6, 4, −6); más `GPAuto3D.entorno`.
+- **En el juego** (Phong, `public/gp3d.js`): emissiveIntensity 0.5, shininess 120, specular 0xb4b4b4 y reflectivity
+  0.14 con el cielo.
+
+## Grand Prix: ronda 6 de la vista a bordo, el buzo y las orejas (22 dic, rama `claude/gp-glb`)
+
+Cote vio la vista a bordo en un video de avance: «un aro grueso y blando delante del volante», no como su foto del
+FF1600. Code 0: «Lo que manda es que se parezca a la foto de Cote.»
+
+- **Cabina propia del FF1600, solo para la cámara a bordo** (`ff1600()` y `FF` en `public/gp3d.js`). El borde de la
+  cabina del GLB viene en dientes de sierra en la malla misma (también a 90 000 triángulos), así que desde adentro ese
+  modelo no se ve y en su lugar va una cabina hecha con formas lisas. Lleva los bordes en V del color del equipo con
+  acolchado negro, la nariz que baja hacia adelante con el número y las dos gomas delanteras con llanta y suspensión.
+  Los espejos van sobre las gomas, con vidrio oscuro. El horizonte queda cerca del 45 %. El GLB se sigue usando para
+  medir los ojos y en la tele, el dron y el estadio, que no cambian.
+- **Piernas del conejo bajo el volante** (Code 0: las piernas están en la referencia de Cote): buzo blanco con franja y
+  rodillera del equipo, y botas oscuras hacia los pedales.
+- **Guantes como manos** a las 10 y a las 2, del color del equipo: dorso, cuatro dedos que rodean el aro, nudillos y
+  pulgar. La manga es blanca con una franja del equipo, y el centro del volante es oscuro y chico.
+- **Tablero** digital del FF1600 sobre pantalla oscura con borde: «P#» grande y «V vuelta/total» con la vuelta real de
+  la carrera (la misma cuenta que `carLap` de `carrera-ui.js`).
+- **Confeti** solo con el festejo (`S.festejo`), nunca durante la carrera.
+- **Buzo del conejo** (Code 0: «el buzo sale blanco plano»): como la matriz, `limpia.py` pinta del color del equipo
+  las franjas por afuera de los brazos, las piernas y los costados del torso, y los puños junto a los guantes. Lo pinta
+  por píxel con la posición y la normal suavizada del modelo, y `tinte()` le pone el color de cada equipo en todas las
+  vistas. El «KRB» del pecho es más grande.
+- **Orejas**: el interior, que mira hacia adelante, va gris claro con brillo, como la matriz.
+
 ## Grand Prix: los cinco autos de la matriz aprobada, hechos en 3D (22 dic, Cote: «quiero ver el avance que se va logrando con el auto rojo que ya está listo»)
 
 Lo vigente; reemplaza el modelo procedural de `GPAuto3D.crear` (queda solo de respaldo si un GLB no carga) y «el conejo siempre rojo»: cada auto lleva su conejo del color del equipo, como la matriz.
