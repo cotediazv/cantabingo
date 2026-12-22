@@ -131,7 +131,7 @@ const tapados = (page) => page.evaluate(() => {
     }
     const i = li.querySelector('.lvg-txt i');
     const k = li.querySelector('.lvg-fila small, .lvg-txt small');
-    if (i && i.textContent.trim() && k) out.terceras.push({ txt: i.textContent.trim(), px: parseFloat(getComputedStyle(i).fontSize), etiq: parseFloat(getComputedStyle(k).fontSize), alto: r(i).height / parseFloat(getComputedStyle(i).fontSize) });
+    if (i && i.textContent.trim() && k) out.terceras.push({ txt: i.textContent.trim(), px: parseFloat(globalThis.getComputedStyle(i).fontSize), etiq: parseFloat(globalThis.getComputedStyle(k).fontSize), alto: r(i).height / parseFloat(globalThis.getComputedStyle(i).fontSize) });
   }
   return out;
 });
