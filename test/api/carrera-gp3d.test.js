@@ -24,7 +24,7 @@ test('three.js va dentro del repositorio (sin red) y solo se carga con el Grand 
 
 test('sin WebGL queda la vista de antes; con 3D, el espejo de verdad (y los de los costados)', () => {
   assert.match(ui, /const d3 = gp3dDraw\(x, W, H, S, others, hs, color, now, M, V, null, true\); if \(!d3\) gpScene\(x,/); // el video
-  assert.match(ui, /const d3 = gp3dDraw\(ctx, W, H, S, others, hs, color, now, M, V, null, true\); if \(!d3\) gpScene\(ctx,/); // pantalla completa
+  assert.match(ui, /const d3 = gp3dDraw\(ctx, W, H, S, others, hs, color, now, M, V, null, true, true\); if \(!d3\) gpScene\(ctx,/); // pantalla completa del celular del piloto (con su regla de 3D o 2D: GP VISTA CEL)
   assert.match(ui, /catch \(e\) \{ gp3dSt = -1; \}/); assert.match(ui, /webglcontextlost/);
   assert.match(ui, /const mw = W \* 0\.25; const mh = mw \/ 5;/); // desde el 21 dic, solo el espejo del medio (consejo: sin los de los costados)
 });

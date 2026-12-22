@@ -178,6 +178,21 @@ Lo vigente; reemplaza, para la tele (`#/tablero`, modo `full`) y la pista en chi
 - **El GC de OBS** (`#crg.gpm`): la pista en chico abajo a la derecha (37vw x 33vh) es el mismo estadio en 3D.
 - **El tablero en una franja abajo** (`#cr.gp3d`). **Sin 3D** (sin WebGL, `mon`/`lento` o el desempate): la tele de siempre en 2D.
 
+## Grand Prix: el celular del piloto con la vista a bordo 3D nueva (22 dic, rama `claude/gp-glb`)
+
+Decisión de Code 0 (22 dic): «Cote la quiere como iRacing y la va a probar desde su celular»: el celular del piloto lleva
+la vista a bordo 3D nueva (FF1600) si el celular puede. «Si no hay WebGL, o da menos de unos 24 cps durante unos segundos,
+pasa sola a la vista a bordo 2D de hoy (gpScene), sin avisar al jugador y sin romper nada.»
+
+- Al cargar (`gp3dLoad`) se mira si hay WebGL (`gpHayWebGL`); sin WebGL no se carga three.js y queda la vista 2D.
+- Después se miden los cuadros por segundo en ventanas de 3 s (`gpCpsMide`, bloque `GP VISTA CEL` de `carrera-ui.js`); la
+  primera ventana no cuenta (ahí se arma la escena) y las pausas largas (pestaña oculta) tampoco. Con menos de 24 cps pasa
+  primero a la vista liviana (a 1x, sin espejos) y, si sigue lento, a la 2D (`gpScene`).
+- Liviano para celulares: el render va a 1,5x (1x en la liviana), sin sombras, y en el celular solo un tercio del público
+  de las tribunas (`S.pocaGente`, repartido parejo).
+- El volante, la clasificación por toques y los botones del piloto siguen igual encima.
+- Lo revisa `test/api/gp-celular.test.js` (con WebGL y buenos cps, 3D; sin WebGL o con cps bajos, 2D).
+
 ## Grand Prix: colores y laca aprobados (Cote, 22 dic: aprobado)
 
 Cote aprobó los colores y la laca del commit b6ecfe6 («Sí»). Quedan fijos y el plano y el estadio usan los mismos. Los
@@ -211,11 +226,16 @@ FF1600. Code 0: «Lo que manda es que se parezca a la foto de Cote.»
 - **Tablero** digital del FF1600 sobre pantalla oscura con borde: «P#» grande y «V vuelta/total» con la vuelta real de
   la carrera (la misma cuenta que `carLap` de `carrera-ui.js`).
 - **Confeti** solo con el festejo (`S.festejo`), nunca durante la carrera.
-- **Buzo del conejo** (Code 0: «el buzo sale blanco plano»): como la matriz, `limpia.py` pinta del color del equipo
-  las franjas por afuera de los brazos, las piernas y los costados del torso, y los puños junto a los guantes. Lo pinta
-  por píxel con la posición y la normal suavizada del modelo, y `tinte()` le pone el color de cada equipo en todas las
-  vistas. El «KRB» del pecho es más grande.
-- **Orejas**: el interior, que mira hacia adelante, va gris claro con brillo, como la matriz.
+- **Buzo del conejo** (Code 0: «el buzo sale blanco plano»; después: «en la matriz son bandas limpias y continuas, de borde
+  recto»): las franjas del color del equipo van por afuera de cada brazo (hombro-codo-muñeca) y de cada pierna, a los
+  costados del torso y en el puño de la manga. Se dibujan en el sombreador (`buzo()` en `public/gp-auto3d.js`, también en el
+  Phong del juego), punto por punto con la posición en el modelo: borde recto a cualquier distancia (pintadas en la
+  textura salían en parches dentados). El GLB va cuantizado: el nodo lleva la escala y el centro (`gpNodo`). El «KRB» del
+  pecho es más grande.
+- **Casco** entero del color del equipo, sin las salpicaduras blancas (en `limpia.py`: una esfera de centro
+  (0; 0,53; -0,096) y radio 0,133), salvo los audífonos grises.
+- **Orejas** del color del equipo por afuera, con el interior gris claro y el borde del color, como la matriz (en
+  `limpia.py`: la silueta de la oreja de frente, achicada).
 
 ## Grand Prix: los cinco autos de la matriz aprobada, hechos en 3D (22 dic, Cote: «quiero ver el avance que se va logrando con el auto rojo que ya está listo»)
 

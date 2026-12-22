@@ -11,17 +11,22 @@ const { startServer } = require('../helpers');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const ROOT = path.join(__dirname, '../..');
 
-test('/gps: los archivos del Grand Prix en vivo no cambian (esta rama solo agrega)', (t) => {
+test('/gps: los archivos del Grand Prix en vivo no cambian (los commits de /gps solo agregan)', (t) => {
   let base = '';
   try { base = execFileSync('git', ['merge-base', 'HEAD', 'origin/main'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch (e) { base = ''; }
   if (!base) { t.skip('sin origin/main a mano (copia sin historia)'); return; }
   const vivos = ['carrera.js', 'gp-fisica.js', 'simulador.js', 'momentos.js', 'public/carrera-ui.js', 'public/app.js', 'public/styles.css', 'public/index.html', 'public/cc.html', 'public/gp3d.js', 'public/gp-auto3d.js', 'public/gameintro.js', 'public/tema-juegos.css', 'public/tema-celular.css'];
-  const cambiados = execFileSync('git', ['diff', '--name-only', base, '--', ...vivos], { cwd: ROOT, encoding: 'utf8' }).trim();
-  assert.equal(cambiados, '', `archivos del juego en vivo cambiados: ${cambiados}`);
-  const borrados = execFileSync('git', ['diff', '--name-only', '--diff-filter=DMR', base, '--', 'public/img', 'public/vendor'], { cwd: ROOT, encoding: 'utf8' }).trim();
-  assert.equal(borrados, '', `imágenes o librerías del juego en vivo cambiadas: ${borrados}`);
-  const srv = execFileSync('git', ['diff', '-U0', base, '--', 'server.js'], { cwd: ROOT, encoding: 'utf8' });
-  assert.ok(!srv.split('\n').some((l) => /^-[^-]/.test(l)), 'server.js: no se quita ni cambia nada, solo se agrega el bloque de /gps');
+  // solo los commits del trabajo de /gps (los que tocan gp-prueba.js, gps/ o public/gpsim/): en la rama del Grand Prix
+  // en vivo (claude/gp-entrega) los archivos del juego cambian a propósito, pero ningún commit de /gps los toca
+  const propios = execFileSync('git', ['log', '--no-merges', '--format=%H', `${base}..HEAD`, '--', 'gp-prueba.js', 'gps', 'public/gpsim'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').filter(Boolean);
+  for (const c of propios) {
+    const cambiados = execFileSync('git', ['diff-tree', '--no-commit-id', '--name-only', '-r', c, '--', ...vivos], { cwd: ROOT, encoding: 'utf8' }).trim();
+    assert.equal(cambiados, '', `archivos del juego en vivo cambiados por ${c.slice(0, 7)}: ${cambiados}`);
+    const borrados = execFileSync('git', ['diff-tree', '--no-commit-id', '--name-only', '-r', '--diff-filter=DMR', c, '--', 'public/img', 'public/vendor'], { cwd: ROOT, encoding: 'utf8' }).trim();
+    assert.equal(borrados, '', `imágenes o librerías del juego en vivo cambiadas por ${c.slice(0, 7)}: ${borrados}`);
+    const srv = execFileSync('git', ['show', '-U0', '--format=', c, '--', 'server.js'], { cwd: ROOT, encoding: 'utf8' });
+    assert.ok(!srv.split('\n').some((l) => /^-[^-]/.test(l)), 'server.js: no se quita ni cambia nada, solo se agrega el bloque de /gps');
+  }
 });
 
 test('/gps: sin clave no entra; con clave, la carrera de prueba completa (configuración, reconocimiento, clasificación, carrera) y «Otra carrera», sin tocar la sala en vivo', { timeout: 120000 }, async () => {

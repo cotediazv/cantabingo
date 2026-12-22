@@ -24,4 +24,7 @@ test('Grand Prix ronda 6: cabina propia del FF1600 a bordo y confeti solo con el
   assert.match(g3, /function ff1600\(g, mesh, fM, vG\)/, 'la cabina, la nariz, las gomas, los espejos y las piernas del FF1600');
   assert.match(g3, /confeti\.visible = !!S\.festejo;/, 'el confeti solo con el festejo');
   assert.match(g3, /cb\.visible = false;/, 'el borde en dientes de sierra del GLB no se ve a bordo');
+  const a = lee('public/gp-auto3d.js');
+  assert.match(a, /function buzo\(T, nm, cn, nodo\)/, 'las franjas del buzo en el sombreador, de borde recto');
+  assert.match(g3, /AUTO\.buzo\(T, nm, mt\.userData\.cn, mt\.userData\.gpNodo\)/, 'también en el Phong del juego');
 });

@@ -474,6 +474,7 @@
     m.traverse(function (o) {
       if (!o.isMesh) return; o.castShadow = false; o.receiveShadow = false;
       var mt = o.material; if (mt && !mt.userData.gp) o.material = barniz(T, mt, cn);
+      if (o.material.userData.gpNodo) o.material.userData.gpNodo.set(o.scale.x, o.position.x, o.position.y, o.position.z); // (el GLB va cuantizado: el nodo lleva la escala y el centro)
       if (cab) o.geometry = sinCabeza(T, BASE, o, D);
     });
     // la cara (ojos y sonrisa cian que brillan como pantalla: sin luz, siempre encendidos) y la placa KRB nítida del pecho
@@ -547,7 +548,37 @@
     if (mt.map) mt.map.encoding = T.LinearEncoding;
     var nm = new T.MeshPhysicalMaterial({ map: tinte(T, mt.map, cn) || null, color: mt.color ? mt.color.clone() : 0xffffff, roughnessMap: mt.roughnessMap || null, roughness: mt.roughnessMap ? 0.8 : 0.24, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08, envMap: cielo(T), envMapIntensity: 0.45 }); // laca (Cote, 22 dic): el barniz brillante con el cielo reflejado en el capó
     if (nm.map) nm.map.anisotropy = 8;
-    nm.userData.gp = 1; bz[cn] = nm; return nm;
+    nm.userData.gp = 1; nm.userData.cn = cn; buzo(T, nm, cn); bz[cn] = nm; return nm;
+  }
+  // ronda 6 (Code 0, 22 dic: «en la matriz son bandas limpias y continuas, de borde recto»): las franjas del buzo del conejo
+  // se dibujan en el sombreador, punto por punto con la posición en el modelo (no en la textura): borde recto a cualquier
+  // distancia. Van por afuera de cada brazo (hombro-codo-muñeca) y de cada pierna, a los costados del torso y en el puño de
+  // la manga, solo sobre lo blanco del buzo y del color vivo del equipo. Sirve con la laca y con el Phong del juego (gp3d.js)
+  var BUZO_GLSL = [
+    'varying vec3 vGpP; uniform vec3 uGpBuzo;',
+    'float gpBanda(vec3 p, vec3 a, vec3 b, out float d) { vec3 D = b - a; float t = clamp(dot(p - a, D) / dot(D, D), 0.0, 1.0); vec3 R = p - (a + t * D); d = length(R);',
+    '  vec3 n = normalize(cross(D, vec3(1.0, 0.0, 0.0))); return (abs(dot(R, n)) < 0.01 && R.x > 0.3 * d) ? 1.0 : 0.0; }',
+    'float gpFranja(vec3 q) { vec3 p = vec3(abs(q.x), q.y, q.z); float ax = p.x;',
+    '  if (q.y < 0.13 || q.y > 0.43 || ax > 0.16 || q.z < -0.32 || q.z > 0.26) return 0.0;',
+    '  if (q.z > 0.088 && q.z < 0.1 && q.y > 0.255 && ax > 0.075) return 1.0;',
+    '  if (abs(ax - 0.078) < 0.007 && q.y > 0.25 && q.z < -0.03) return 1.0;',
+    '  if (ax < 0.085) return 0.0; float d0; float d1; float d2;',
+    '  float b0 = gpBanda(p, vec3(0.118, 0.35, -0.075), vec3(0.12, 0.275, -0.04), d0);',
+    '  float b1 = gpBanda(p, vec3(0.12, 0.275, -0.04), vec3(0.112, 0.272, 0.1), d1);',
+    '  float b2 = gpBanda(p, vec3(0.085, 0.19, -0.1), vec3(0.1, 0.185, 0.1), d2);',
+    '  float m = min(d0, min(d1, d2)); if (m > 0.055) return 0.0;',
+    '  return m == d0 ? b0 : m == d1 ? b1 : b2; }'
+  ].join('\n');
+  function buzo(T, nm, cn, nodo) {
+    var v = VIVO[cn]; if (!v) return; var col = new T.Vector3(v[0] / 255, v[1] / 255, v[2] / 255);
+    var nd = nm.userData.gpNodo = nodo || new T.Vector4(1, 0, 0, 0); // la escala y el centro del nodo del GLB: vGpP queda en las medidas del modelo (largo 1)
+    nm.customProgramCacheKey = function () { return 'gpBuzo'; };
+    nm.onBeforeCompile = function (sh) {
+      sh.uniforms.uGpBuzo = { value: col }; sh.uniforms.uGpNodo = { value: nd };
+      sh.vertexShader = 'varying vec3 vGpP; uniform vec4 uGpNodo;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGpP = position * uGpNodo.x + uGpNodo.yzw;');
+      sh.fragmentShader = BUZO_GLSL + '\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nfloat gpS = 0.0; { vec3 c0 = diffuseColor.rgb; float mn = min(min(c0.r, c0.g), c0.b); if (mn > 0.3 && max(max(c0.r, c0.g), c0.b) - mn < 0.16) gpS = gpFranja(vGpP); }\nif (gpS > 0.5) diffuseColor.rgb = uGpBuzo;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (gpS > 0.5) totalEmissiveRadiance = emissive * uGpBuzo;');
+    };
   }
 
   // El turbo del público: nivel 0..1 (la batería que cargan los toques; 1 = llena o turbo encendido) y la hora en ms para el
@@ -578,5 +609,5 @@
     return tex;
   }
 
-  root.GPAuto3D = { luzCola: function (v) { LUZ_COLA = !!v; }, numero: function (T, col) { var cn = equipoGLB(T, col); return cn ? NUMERO[cn] : 0; }, vivo: function (T, col) { var cn = equipoGLB(T, col); return cn ? VIVO[cn] : null; }, cielo: cielo, VIVO: VIVO, crear: crear, cargarGLB: cargarGLB, GLB_URL: GLB_URL, ruedas: ruedas, entorno: entorno, conejo: conejo, turbo: turbo, COLORES: COLORES, CONEJO: { casco: CONEJO_ROJO, traje: CONEJO_BLANCO, ojo: CONEJO_OJO } };
+  root.GPAuto3D = { luzCola: function (v) { LUZ_COLA = !!v; }, numero: function (T, col) { var cn = equipoGLB(T, col); return cn ? NUMERO[cn] : 0; }, buzo: buzo, vivo: function (T, col) { var cn = equipoGLB(T, col); return cn ? VIVO[cn] : null; }, cielo: cielo, VIVO: VIVO, crear: crear, cargarGLB: cargarGLB, GLB_URL: GLB_URL, ruedas: ruedas, entorno: entorno, conejo: conejo, turbo: turbo, COLORES: COLORES, CONEJO: { casco: CONEJO_ROJO, traje: CONEJO_BLANCO, ojo: CONEJO_OJO } };
 })(typeof window !== 'undefined' ? window : this);

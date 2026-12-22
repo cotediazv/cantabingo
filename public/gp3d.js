@@ -562,6 +562,10 @@
     var ord = []; for (i = 0; i < nP; i++) ord.push(i); for (i = nP - 1; i > 0; i--) { var jq = Math.floor(r2() * (i + 1)); var tq = ord[i]; ord[i] = ord[jq]; ord[jq] = tq; } // en orden revuelto: el modo liviano deja menos gente pareja en todas las tribunas
     var CROWD = ['#e94a5a', '#f4bf5a', '#4fa3ff', '#2fb35a', '#9b5de5', '#ff8a3d', '#f2f2f2', '#ff5fa2', '#1d1f2a', '#7350c8'];
     var crowd = new T.InstancedMesh(pg, null, nP); var e3 = new T.Euler(); var qn = new T.Quaternion(); var one = new T.Vector3(EH, EH, EH); var pv = new T.Vector3();
+    // el orden: primero uno de cada tres (repartidos por todas las tribunas) y después el resto, así el celular del piloto
+    // puede dibujar solo un tercio (S.pocaGente) sin dejar tribunas vacías (Code 0, 22 dic: «sin público 3D denso»)
+    var ord = []; for (i = 0; i < nP; i++) if (i % 3 === 0) ord.push(i); for (i = 0; i < nP; i++) if (i % 3) ord.push(i);
+    var nP3 = Math.ceil(nP / 3); var people0 = people.slice(); for (i = 0; i < nP; i++) for (var c4 = 0; c4 < 4; c4++) people[i * 4 + c4] = people0[ord[i] * 4 + c4];
     for (i = 0; i < nP; i++) {
       var pi = ord[i]; e3.set(0, people[pi * 4 + 3], 0); qn.setFromEuler(e3); pv.set(people[pi * 4], people[pi * 4 + 1], people[pi * 4 + 2]); mm.compose(pv, qn, one); crowd.setMatrixAt(i, mm); aSeat[i * 3] = seats[pi * 3]; aSeat[i * 3 + 1] = seats[pi * 3 + 1]; aSeat[i * 3 + 2] = seats[pi * 3 + 2];
       var cc1 = new T.Color(CROWD[Math.floor(r2() * CROWD.length)]); aCol[i * 3] = cc1.r; aCol[i * 3 + 1] = cc1.g; aCol[i * 3 + 2] = cc1.b; aPh[i] = r2();
@@ -710,7 +714,7 @@
         for (var q = 0; q < conv.length; q++) if (conv[q][0] === mt) nm = conv[q][1];
         if (!nm) {
           nm = new T.MeshPhongMaterial({ color: mt.color ? mt.color.clone() : 0xffffff, shininess: mt.roughness != null && mt.roughness < 0.25 ? 80 : 25, specular: 0x333333, transparent: !!mt.transparent, opacity: mt.opacity != null ? mt.opacity : 1, map: mt.map || null }); // con su textura (la placa «KRB» del conejo)
-          if (mt.map && mt.userData.gp) { nm.emissive = new T.Color(0xffffff); nm.emissiveMap = mt.map; nm.emissiveIntensity = 0.5; nm.shininess = 120; nm.specular.setHex(0xb4b4b4); if (mt.roughnessMap) nm.specularMap = mt.roughnessMap; if (AUTO.cielo && AUTO.cielo(T)) { nm.envMap = AUTO.cielo(T); nm.combine = T.MixOperation; nm.reflectivity = 0.14; } } // laca (Cote, 22 dic: «mucho más brillantes»): el color entero aun en la sombra, especular fuerte y el cielo reflejado // el auto hecho en 3D: su textura con el color vivo de noche y el brillo del barniz (la goma y el asiento, mates: specularMap)
+          if (mt.map && mt.userData.gp) { if (AUTO.buzo) AUTO.buzo(T, nm, mt.userData.cn, mt.userData.gpNodo); nm.emissive = new T.Color(0xffffff); nm.emissiveMap = mt.map; nm.emissiveIntensity = 0.5; nm.shininess = 120; nm.specular.setHex(0xb4b4b4); if (mt.roughnessMap) nm.specularMap = mt.roughnessMap; if (AUTO.cielo && AUTO.cielo(T)) { nm.envMap = AUTO.cielo(T); nm.combine = T.MixOperation; nm.reflectivity = 0.14; } } // laca (Cote, 22 dic: «mucho más brillantes»): el color entero aun en la sombra, especular fuerte y el cielo reflejado // el auto hecho en 3D: su textura con el color vivo de noche y el brillo del barniz (la goma y el asiento, mates: specularMap)
           else if (mt.emissive && mt.emissive.getHex()) { nm.emissive = mt.emissive.clone(); nm.emissiveIntensity = mt.emissiveIntensity || 1; }
           else if (mt.color && pura(mt.color)) { nm.emissive = mt.color.clone(); nm.emissiveIntensity = 0.42; nm.specular.setHex(0x161616); } // la pintura del equipo con su color puro y saturado (Cote, 21 dic: «un rojo más potente, más rojo»): la luz azulada del cielo y el brillo blanco la apagaban
           conv.push([mt, nm]); keep.push(nm);
@@ -1101,7 +1105,7 @@
           if (c.cur && AUTO && AUTO.ruedas) AUTO.ruedas(c.cur, q.d / lapU * TRACK_M / c.cur.userData.k); // las ruedas chicas giran con lo que avanza
         });
         for (var u = used; u < rivals.length; u++) rivals[u].g.visible = false;
-        crowdM.uniforms.uT.value = (now % 100000) / 1000; setLuces(S.luces);
+        crowdM.uniforms.uT.value = (now % 100000) / 1000; crowd.count = S.pocaGente ? nP3 : nP; setLuces(S.luces);
         confeti.visible = !!S.festejo; // ronda 6 (Code 0): el confeti solo con el festejo, no durante la carrera
         cfM.uniforms.uT.value = (now % 600000) / 1000; me.g.updateMatrixWorld(); cam.getWorldPosition(cfM.uniforms.uCam.value); cfM.uniforms.uPx.value = (GH * this.q) / (2 * Math.tan((cam.fov * D2R) / 2));
         scene.updateMatrixWorld();

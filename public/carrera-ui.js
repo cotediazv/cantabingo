@@ -3014,11 +3014,34 @@
   // parece más a un juego de los años 70 o 80.» / «Pero prefiero aspirar más lejos.» Se carga solo con el modo Grand Prix (el
   // celular del piloto y el recuadro «a bordo» de la pantalla grande), y todo el escenario se arma de una vez antes de la
   // largada. Si el celular no tiene WebGL (o falla), queda la vista de antes (gpScene).
+  // GP VISTA CEL
+  // El celular del piloto (Code 0, 22 dic: «Cote la quiere como iRacing y la va a probar desde su celular»): la vista a
+  // bordo 3D nueva (la cabina del FF1600) si el celular puede. Al cargar se mira si hay WebGL; después se miden los cuadros
+  // por segundo en ventanas de 3 s (la primera no cuenta: ahí se arma la escena). Con menos de 24 cps primero pasa a la vista
+  // liviana (a 1x, sin espejos) y, si sigue lento, a la vista a bordo 2D de siempre (gpScene), sin avisar y sin cortar nada:
+  // el volante, la clasificación por toques y los botones siguen encima
+  const GP_CPS_MIN = 24; const GP_CPS_VENTANA = 3000;
+  const gpHayWebGL = (doc) => {
+    try {
+      const c = doc.createElement('canvas'); const g = c.getContext('webgl') || c.getContext('experimental-webgl'); if (!g) return false;
+      const x = g.getExtension ? g.getExtension('WEBGL_lose_context') : null; if (x) x.loseContext(); return true;
+    } catch (e) { return false; }
+  };
+  const gpCpsMide = (e, gap) => { // e: { w, k, n, paso }; paso: '3d', 'liviana' o '2d'
+    if (e.paso === '2d' || !(gap > 0 && gap < 250)) return e.paso;
+    e.w += gap; e.k += 1; if (e.w < GP_CPS_VENTANA) return e.paso;
+    const cps = (e.k * 1000) / e.w; e.w = 0; e.k = 0; e.n += 1;
+    if (e.n === 1 || cps >= GP_CPS_MIN) return e.paso;
+    e.paso = e.paso === '3d' ? 'liviana' : '2d'; return e.paso;
+  };
+  // FIN GP VISTA CEL
+  const gp3dCps = { w: 0, k: 0, n: 0, paso: '3d' };
   let gp3dEng = null; const gp3dPerf = { t: 0, a: 0, n: 0, lite: false }; let gp3dSt = 0; // 0 sin cargar, 1 cargando, 2 lista, -1 sin 3D
   let gp3dQ = 0; // la escala de la vista 3D que pide el video del piloto (la de su lienzo, VQ); 0 = la de siempre (1,5)
   const GP_PISTA_M = 1042; // el largo de la vuelta en la vista 3D: 1 unidad = 4,17 m con 250 por vuelta (750 en 3 vueltas), así la velocidad que se ve es la del indicador (GP_KMH 15; consejo, 20 dic: con 625 m se veía al 60 %)
   const gp3dLoad = () => {
     if (gp3dSt) return; gp3dSt = 1;
+    if (!gpHayWebGL(document)) { gp3dSt = -1; return; } // sin WebGL: la vista a bordo 2D (gpScene)
     const add = (src, then) => { const el = document.createElement('script'); el.src = src; el.async = true; el.onload = then; el.onerror = () => { gp3dSt = -1; }; document.head.appendChild(el); };
     const make = () => {
       try {
@@ -3035,14 +3058,15 @@
     if (window.THREE) then3(); else add('/vendor/three.min.js', then3);
   };
   // dibuja la vista 3D en ctx (cubriendo W x H) y, si se pide, el espejo de verdad arriba al medio; false si todavía no hay 3D
-  const gp3dDraw = (ctx, W, H, S, others, hs, color, now, M, V, pk, espejo) => {
+  const gp3dDraw = (ctx, W, H, S, others, hs, color, now, M, V, pk, espejo, cel) => {
     if (gp3dSt !== 2) return false;
     const key = pk || pistaOf(pst); let cv = null;
-    // un celular lento (consejo, 20 dic): si dibuja a menos de ~22 cuadros por segundo, sin espejos (ya no pasa a la vista sin 3D)
+    // lento (consejo, 20 dic): a menos de ~22 cuadros por segundo, sin espejos; el celular del piloto sigue su propia regla (GP VISTA CEL: 3D, liviana o 2D)
     const tn = performance.now(); const gap = gp3dPerf.t ? tn - gp3dPerf.t : 0; gp3dPerf.t = tn;
-    if (gap > 0 && gap < 250) { gp3dPerf.a = gp3dPerf.a ? gp3dPerf.a * 0.95 + gap * 0.05 : gap; gp3dPerf.n += 1; if (gp3dPerf.n > 90 && gp3dPerf.a > 45) { if (!gp3dPerf.lite) { gp3dPerf.lite = true; gp3dPerf.n = 0; gp3dPerf.a = 0; } } /* lento: sin espejos, pero siempre en 3D (Cote, 20 dic: la vista sin 3D era un fórmula, «no es un autochocador») */ }
+    if (cel) { const paso = gpCpsMide(gp3dCps, gap); if (paso === '2d') { gp3dSt = -1; return false; } gp3dPerf.lite = paso === 'liviana'; } // el celular del piloto: 3D, liviana o 2D (GP VISTA CEL)
+    else if (gap > 0 && gap < 250) { gp3dPerf.a = gp3dPerf.a ? gp3dPerf.a * 0.95 + gap * 0.05 : gap; gp3dPerf.n += 1; if (gp3dPerf.n > 90 && gp3dPerf.a > 45) { if (!gp3dPerf.lite) { gp3dPerf.lite = true; gp3dPerf.n = 0; gp3dPerf.a = 0; } } /* lento: sin espejos, pero siempre en 3D (Cote, 20 dic: la vista sin 3D era un fórmula, «no es un autochocador») */ }
     if (gp3dEng.setQ) gp3dEng.setQ(gp3dQ || (gp3dPerf.lite ? 1 : 1.5)); // en el video, a la escala del video (1280 x 720 o más; 640 x 360 solo en el modo liviano); si no, lento: a la resolución de antes
-    try { cv = gp3dEng.render(Object.assign({}, S, gp3dPerf.lite ? { sinEspejos: true, sinLados: true } : { sinLados: true }), others, hs, color, now, M, V, PISTAS[key] || PISTAS.base, key); } catch (e) { gp3dSt = -1; return false; }
+    try { cv = gp3dEng.render(Object.assign({}, S, gp3dPerf.lite ? { sinEspejos: true, sinLados: true } : { sinLados: true }, cel ? { pocaGente: true } : {}), others, hs, color, now, M, V, PISTAS[key] || PISTAS.base, key); } catch (e) { gp3dSt = -1; return false; }
     const q = gp3dEng.q || 1; const k = Math.max(W / 640, H / 360); const dw = 640 * k; const dh = 360 * k;
     ctx.drawImage(cv, 0, 0, 640 * q, 360 * q, (W - dw) / 2, (H - dh) / 2, dw, dh);
     if (espejo) { // el espejo: lo que ve una cámara hacia atrás, dado vuelta como un espejo
@@ -3394,7 +3418,7 @@
       const others = raw.map((o) => { const p = sm[o.horse]; let d = o.d; if (p != null && Math.abs(o.d - p) < 8) { d = p + (o.v || 0) * ddt; d += (o.d - d) * 0.12; d = Math.max(p, d); } sm[o.horse] = d; return { horse: o.horse, d, lat: o.lat }; });
       const fs = gpFsReal(); const vfs = gpVid.on && fs; host.classList.toggle('gp-fs', fs);
       if (!fs) gpGuiaSet(guia); // sin pantalla completa no se maneja: el mismo botón «Toca aquí», paso a paso
-      if (!vfs && fs) { const d3 = gp3dDraw(ctx, W, H, S, others, hs, color, now, M, V, null, true); if (!d3) gpScene(ctx, W, H, S, others, hs, color, now, M, V); gpExtras(ctx, W, H, S, others, hs, color, M, V, d3); }
+      if (!vfs && fs) { const d3 = gp3dDraw(ctx, W, H, S, others, hs, color, now, M, V, null, true, true); if (!d3) gpScene(ctx, W, H, S, others, hs, color, now, M, V); gpExtras(ctx, W, H, S, others, hs, color, M, V, d3); }
       if (!vfs && fs && now - S.flash < 350) { ctx.fillStyle = `rgba(255,60,40,${0.45 * (1 - (now - S.flash) / 350)})`; ctx.fillRect(0, 0, W, H); }
       // los datos: lugar, velocidad y vuelta
       const kmh = Math.round(S.v * S.k * GP_KMH); const hsv = (pst && pst.horses) || []; const myd = S.d; // la misma cuenta de km/h que la tele y el GC (velocidad × 15)
