@@ -98,10 +98,11 @@ test('Sin pasar por el ranking, el bono de baterías se suma al abrir la carrera
 });
 
 test('Textos y avisos del consejo (21 dic)', () => {
-  assert.match(srvTxt, /⚡ ¡Turbo para \$\{HORSES\[horse\]\.name\.replace/, '«¡TURBO PARA X!» en vez de «¡X a fondo!»');
+  // sin tap (22 dic): el turbo lo activa el piloto: «¡Rojo activa el turbo!» y «¡Rojo pasa a Celeste con turbo!» (antes, «¡Turbo para X!» automático)
+  assert.match(srvTxt, /activa el turbo\$\{perfecto \? ' perfecto' : ''\}!/, '«¡Rojo activa el turbo!»'); assert.match(srvTxt, /pasa a \$\{corto\(p\)\} con turbo!/);
   assert.doesNotMatch(srvTxt, /a fondo!`, now\)/);
-  assert.match(ui, /'⚡ ¡TU EQUIPO VA CON TURBO!'/, 'el titular del público habla de su equipo');
-  assert.match(ui, /class="gp-otros" data-say/, 'los avisos de otros equipos, abajo');
+  assert.match(ui, /'¡Tu piloto usó el turbo que cargaste!'/, 'el titular del público habla de su equipo (sin tap: el turbo que cargó con los desafíos)');
+  assert.match(ui, /gpDesStrip/, 'la franja de los desafíos y los avisos en la tele y el GC');
   assert.match(ui, /🏁 ¡Cruzaron la meta!<small>Mira la pantalla<\/small>/, 'en la llegada el público solo mira la pantalla');
   assert.match(ui, /eres \$\{me\.pos\}\.º del público/);
   assert.match(ui, /const apoyaTxt = \(n\) => \(!n \? 'Nadie lo apoya aún' : n === 1 \? 'Lo apoya 1' : `Lo apoyan \$\{nf\(n\)\}`\);/);
@@ -124,7 +125,7 @@ test('Textos y avisos del consejo (21 dic)', () => {
   assert.match(css, /#pcarrera \.gp-larga b, \.gp-pole small, \.gp-pole b \{ font-family: var\(--t-disp/);
 });
 
-test('Las 5 luces: se encienden de a una en la cuenta de 4 s y se apagan en el ¡YA!', () => {
+test('Las 5 luces: se encienden de a una, 1 s cada una, en los 5 s antes de la largada (con las luces de Kennedy, Code 4) y se apagan en el ¡YA!', () => {
   const f = new Function(`${ui.match(/const gpLucesN = [^;]+;/)[0]}; return gpLucesN;`)();
-  assert.equal(f(4000), 1); assert.equal(f(3100), 2); assert.equal(f(2000), 3); assert.equal(f(1200), 4); assert.equal(f(300), 5); assert.equal(f(0), 0); assert.equal(f(-200), 0);
+  assert.equal(f(5000), 1); assert.equal(f(3900), 2); assert.equal(f(2500), 3); assert.equal(f(1500), 4); assert.equal(f(300), 5); assert.equal(f(0), 0); assert.equal(f(-200), 0);
 });

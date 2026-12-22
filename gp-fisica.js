@@ -6,7 +6,7 @@
 // Las medidas, en toques (150 toques = una vuelta del óvalo) y toques por segundo (16 ≈ 240 km/h).
 
 // Un tramo: la velocidad con el acelerador (th) y el freno (br) de 0 a 1 durante `ms`, en pasos de 50 ms.
-//  - m: cuánto de la velocidad máxima puede usar (0,7 sin batería, 1 con batería; el aspirado suma hasta 6 %);
+//  - m: cuánto de la velocidad máxima puede usar (1; el turbo suma 10 % y el aspirado hasta 6 %);
 //  - off: fuera de la pista no pasa de la mitad; sl: el auto patina (pierde el agarre en la curva): frena 2,5 más.
 //  - freno = 4 + 4·(v/vmax)² y roce al soltar = 0,3 + 1,5·(v/vmax)² (más fuerte a más velocidad, como un auto de verdad).
 //  - si va más rápido que su tope (se acabó la batería), baja de a poco (3 por segundo), sin golpe.
@@ -48,9 +48,39 @@ const gpRebufo = (gap, dlat) => (gap < 2 || gap > 18 || dlat >= 0.6 ? 0 : gap <=
 // La trazada: en la curva, por adentro se avanza hasta 6 % más y por afuera hasta 6 % menos (lat -1 adentro, +1 afuera)
 const gpTrazada = (lat, kk) => 1 - 0.06 * Math.max(-1.1, Math.min(1.1, lat || 0)) * kk;
 
-const GP_BASE = 0.7; // sin batería, el 70 % de la máxima (Cote, 20 dic)
-const GP_REBUFO = 0.06; // el aspirado: hasta 6 % más de velocidad máxima
-const GP_LARGO = 1.5; // un auto mide 1,5 toques (en la pantalla grande, el auto dibujado mide eso)
-const GP_ANCHO = 0.35; // dos autos se tocan si van a menos de 0,35 de lado (el ancho de un auto, en unidades de lat)
+// Grand Prix sin tap (22 dic, diseño único de Cote y el consejo, docs/gran-premio-sin-tap.md, punto 1): el auto anda al 100 %
+// de lo que maneje el piloto; se acabó el «70 % sin batería / 100 % con batería». GP_BASE queda en 1 solo por compatibilidad.
+const GP_BASE = 1;
+const GP_REBUFO = 0.06; // el aspirado: hasta 6 % más de velocidad máxima (queda)
+// La escala (sim racing): un toque ≈ 4 m; el auto mide 2 m = 0,5 toques (antes 1,5 = 6 m) y 0,35 de lado (lat)
+// La escala de la pista (Cote, 22 dic: «ya no vale la pista de 13 m»): ocupa el ancho completo del tablero, 34,7 m en 5
+// carriles de 6,9 m (0,2715 m por unidad del tablero) y la vuelta mide unos 1.042 m. El auto mide 2,76 m: chico en una pista
+// amplia. En la física, el lado (lat) va de −1 a 1 sobre el ancho de la pista y la distancia en toques (250 por vuelta con la
+// meta de 750 en 3 vueltas). El plano (gp-plano) tendrá estas medidas en public/gp-plano.json; hasta entonces, aquí.
+const GP_M = { pista: 34.7, carril: 6.9, unidad: 0.2715, vuelta: 1042, auto: 2.76, autoAncho: 1.24, toquesVuelta: 250 };
+const GP_M_TOQUE = GP_M.vuelta / GP_M.toquesVuelta; // ≈ 4,17 m por toque
+const GP_M_LAT = GP_M.pista / 2; // 17,35 m por unidad de lat
+const GP_LARGO = Math.round((GP_M.auto / GP_M_TOQUE) * 1000) / 1000; // el largo del auto en toques (≈ 0,662)
+const GP_ANCHO = Math.round((GP_M.autoAncho / GP_M_LAT) * 1000) / 1000; // el ancho del auto en lat (≈ 0,071): dos autos se tocan de lado a menos de esto
+// El turbo del piloto (punto 3): +10 % de velocidad máxima por 3 s (3,5 s el «turbo perfecto»)
+const GP_TURBO = 0.1; const GP_TURBO_MS = 3000; const GP_TURBO_PERF_MS = 3500;
+// El muro sin rebote (punto 1): el auto queda pegado y desliza; pierde del 12 al 35 % según el ángulo por la velocidad.
+// vlat: lo que se movía de lado al tocarlo (lat por segundo, + hacia el muro); v: su velocidad; vm: la máxima.
+// Corta el acelerador 0,3 s solo si perdió más del 25 %.
+const gpMuro = (vlat, v, vm) => {
+  const ang = Math.max(0, Math.min(1, Math.abs(+vlat || 0) / 1.2)); const vel = Math.max(0, Math.min(1, (+v || 0) / (vm || 16)));
+  const p = 0.12 + 0.23 * Math.min(1, ang * vel * 1.6);
+  return Math.round(p * 1000) / 1000;
+};
+const GP_MURO_CORTE = 0.25; const GP_MURO_CORTE_MS = 300; const GP_MURO_LAT = 0.98;
+// Entre autos (punto 1): por detrás pierde 15 % el que pega y 4 % el que recibe; de lado se separan 0,12 de lat y pierden 3 %.
+// Nunca giran ni salen de la pista. tipo: 'atras' | 'lado' | '' según la distancia a lo largo (gap = el otro menos yo) y de lado.
+const GP_CHOQUE = { pega: 0.15, recibe: 0.04, lado: 0.03, sep: Math.round((2 / GP_M_LAT) * 1000) / 1000 }; // de lado se separan 2 m
+const gpContacto = (gap, dlat) => {
+  const a = Math.abs(+dlat || 0); if (a >= GP_ANCHO) return '';
+  if (Math.abs(gap) >= GP_LARGO) return '';
+  if (a < GP_ANCHO / 2) return gap > 0 ? 'atras' : ''; // casi en la misma línea: el de atrás le pega por detrás (el de adelante no hace nada)
+  return 'lado'; // corridos de lado y a la par: se tocan de lado
+};
 
-module.exports = { gpStep, gpCurva, gpRebufo, gpTrazada, GP_BASE, GP_REBUFO, GP_LARGO, GP_ANCHO };
+module.exports = { GP_M, GP_M_TOQUE, GP_M_LAT, gpStep, gpCurva, gpRebufo, gpTrazada, gpMuro, gpContacto, GP_BASE, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_MURO_LAT, GP_CHOQUE };

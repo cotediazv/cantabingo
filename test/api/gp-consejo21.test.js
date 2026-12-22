@@ -42,7 +42,7 @@ test('textos del consejo: baterías, largada por la clasificación, «Larga» so
   assert.match(ui, /Ningún equipo llenó una batería: no hay puntos extra/);
   assert.match(ui, /¡Tienes nuevo equipo!/);
   assert.match(ui, /Tu equipo larga <b>/);
-  assert.match(ui, /CLASIFICACIÓN<b>Espera que empiece<\/b>/);
+  assert.match(ui, /Ahora, la clasificación: una vuelta lanzada/); // sin tap (22 dic): antes «CLASIFICACIÓN · Espera que empiece» (la de toques)
   assert.match(ui, /screen\.height\) <= 736 \? \['abajo'/, 'iPhone con botón de inicio: desliza desde abajo');
 });
 

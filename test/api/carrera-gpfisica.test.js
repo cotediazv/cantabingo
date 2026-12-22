@@ -25,7 +25,7 @@ test('La física del celular del piloto es la misma del servidor (velocidad, cur
   assert.ok(bad < 20, `la curva del servidor es la de la pista dibujada (${bad} puntos distintos)`);
 });
 
-test('Sin batería el auto llega al 70 %; con batería al 100 %; el aspirado suma hasta 6 %; la curva a fondo aguanta un 65 %', () => {
+test('(Antes del sin tap) Sin batería el auto llega al 70 %; con batería al 100 % (la cuenta de gpStep con el multiplicador sigue igual); el aspirado suma hasta 6 %; la curva a fondo aguanta un 65 %', () => {
   const top = (m) => { let v = 0; for (let i = 0; i < 300; i++) v = F.gpStep(v, 1, 0, 0, 100, C, m).v; return v; };
   assert.ok(Math.abs(top(0.7) - 11.2) < 0.3, `70 %: ${top(0.7)}`); assert.ok(Math.abs(top(1) - 16) < 0.3, `100 %: ${top(1)}`);
   assert.ok(top(0.7 * 1.06) > top(0.7) * 1.04, 'el aspirado');
@@ -62,8 +62,8 @@ test('En la pista: el que maneja le gana al que no; el de atrás aspira y no atr
     // A sale al lado y lo pasa
     for (let i = 0; i < 40; i++) { rb = await drive(B, { th: 0.15, lat: 0 }); ra = await drive(A, { th: 1, lat: 0.5 }); await wait(100); }
     assert.ok(ra.d > rb.d + 1, `por el lado lo pasa (A ${ra.d}, B ${rb.d})`);
-    // chocar contra el muro: pierde el 40 % y 0,4 s sin acelerador
-    const v0 = (await drive(A, { th: 1, lat: 0.5 })).v; const hit = await drive(A, { th: 1, lat: 1, hit: 1 }); assert.ok(hit.v < v0 * 0.65, `el choque: ${v0} → ${hit.v}`); assert.equal(hit.nt, 1, 'sin acelerador un momento');
+    // chocar contra el muro (sin tap, 22 dic): sin rebote; de frente y a fondo pierde 35 % (lo que dice el celular, hl) y 0,3 s sin acelerador
+    const v0 = (await drive(A, { th: 1, lat: 0.5 })).v; const hit = await drive(A, { th: 1, lat: 1, hit: 1, hl: 0.35 }); assert.ok(hit.v < v0 * 0.7, `el choque: ${v0} → ${hit.v}`); assert.equal(hit.nt, 1, 'sin acelerador un momento');
     for (const c of conns) await c.close();
   } finally { await srv.stop(); }
 });

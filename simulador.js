@@ -233,11 +233,11 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
       const cfg = c0.cfg || {}; const vmax = cfg.gpVmax || 16; const M = cfg.metaToques || 750; const V = Math.max(1, Math.round(cfg.vueltas || 5)); const per = M / V;
       const g0 = (run.gp || {})[b.token] || { v: 0 }; const d = (run.adv[me.horse] || 0) + (run.dist[b.token] || 0); const v = g0.v || 0; const now = Date.now();
       const lane = (-0.8 + 0.4 * (me.horse % 5)) / 0.82;
-      if (b.gp == null || b.gp.gen !== `${c0.gen}:${c0.race}`) {
+      if (b.gp == null || b.gp.gen !== `${c0.gen}:${c0.race}:${run.start}`) { // cada práctica, vuelta lanzada y carrera parte de cero
         const k = Math.max(0, Math.min(1, (b.skill - 0.45) / 0.47)); // 0 el más torpe, 1 el mejor
-        b.gp = { gen: `${c0.gen}:${c0.race}`, q: 0.84 + 0.12 * k + rnd(-0.01, 0.01), err: 0.12 - 0.09 * k, hit: 0, lat: lane, tl: null, curva: '', mal: false, drift: 0, def: 0 };
+        b.gp = { gen: `${c0.gen}:${c0.race}:${run.start}`, q: 0.84 + 0.12 * k + rnd(-0.01, 0.01), err: 0.12 - 0.09 * k, hit: 0, lat: lane, tl: null, curva: '', mal: false, drift: 0, def: 0 };
       }
-      const G = b.gp; const bat = ((run.bat || {})[me.horse] || {}).on > now; const top = vmax * (bat ? 1 : 0.7);
+      const G = b.gp; const top = vmax; // Grand Prix sin tap (22 dic): sin el 70 % sin batería; el turbo lo piden abajo
       const vc = vmax * 0.62 * G.q; const f = d / per; const k0 = gpCurva(f);
       // ¿viene una curva? frena lo justo para llegar a su velocidad de curva
       let ahead = 0; for (let a = 1; a <= 30; a += 1) if (gpCurva((d + a) / per)) { ahead = a; break; }
@@ -260,6 +260,20 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
       if (G.drift > 0) tgt = G.lat + (1 - G.lat) * G.drift;
       G.lat += (tgt - G.lat) * Math.min(1, 0.25 * (0.4 + v / vmax));
       post('/api/carrera/drive', { sid, token: b.token, th: Math.round(th * 100) / 100, br: Math.round(br * 100) / 100, hit: G.hit, off: 0, lat: Math.round(G.lat * 100) / 100 });
+      // El turbo (Grand Prix sin tap): con la batería de su equipo llena, en una recta y a veces justo al salir de la curva, los
+      // dos pulgares (en la práctica, el de prueba desde los 30 s); en la vuelta lanzada, no
+      const G2 = c0.gpx || {}; const kind = run.kind || 'race'; const llena = kind === 'race' ? ((G2.bat || {})[me.horse] || 0) >= 100 : kind === 'prac' && now - run.start > 30000 && !(run.prueba || {})[me.horse];
+      const lapI = Math.max(0, Math.floor(d / per));
+      if (llena && kind !== 'clas' && !k0 && !(run.tul || {})[`${me.horse}:${lapI}`] && now - (G.tuAt || 0) > 1500 && chance(G.salio ? 0.6 : 0.08)) { G.tuAt = now; post('/api/carrera/turbo', { sid, token: b.token, dt: Math.round(rnd(20, 150)), hold: Math.round(rnd(160, 260)) }); }
+      G.salio = !k0 && G.k0 > 0; G.k0 = k0;
+    };
+    // Los desafíos del público (Grand Prix sin tap): casi todos juegan, con 30 a 95 puntos; a veces alguno no responde
+    const desBot = (b, sid) => {
+      const c0 = db.carrera; const G2 = c0 && c0.gpx; const d0 = G2 && G2.des; if (!d0 || d0.closed || Date.now() < d0.at - 1000) return;
+      if (!once(`des:${c0.gen}:${d0.n}:${b.token}`) || !chance(Math.max(0.6, b.active || 0.85))) return;
+      const pts = Math.round(rnd(30, 95) * (0.7 + 0.3 * (b.skill || 0.6))); const raw = Math.round(pts / 4);
+      const fin = d0.tipo === 'caravana' ? d0.dur : 4000; const at = d0.at + fin + rnd(0, 600) - Date.now();
+      later(Math.max(0, at), () => post('/api/carrera/des', { sid, token: b.token, n: d0.n, pts, ms: d0.tipo === 'semaforo' ? Math.round(rnd(180, 600)) : undefined, raw: d0.tipo === 'caravana' ? raw : undefined }));
     };
     if (stage === 'carrera' && cr && cr.team) {
       const riders = new Set((cr.riders || []).filter((r) => !r.out).map((r) => r.token));
@@ -282,6 +296,7 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
           // Grand Prix: los pilotos virtuales manejan (acelerador casi siempre a fondo; a ratos frenan o levantan el pie)
           if (riders.has(b.token) && (cr.cfg || {}).modo === 'gp') { for (const ms of [0, 250, 500, 750]) later(ms, () => gpBot(b, sid)); continue; }
           if (riders.has(b.token)) { n[b.token] = (n[b.token] || 0) + tapsNow(b, (Date.now() - t0((cr.riders.find((r) => r.token === b.token) || {}).horse)) / 1000, true); post('/api/carrera/tap', { sid, token: b.token, n: n[b.token] }); continue; }
+          if ((cr.cfg || {}).modo === 'gp') { desBot(b, sid); continue; } // Grand Prix sin tap: el público no toca; juega los desafíos
           // La barra: cada persona alienta a su equipo (más si va último); quien todavía no tiene, queda en uno al tocar
           const horse = cr.run.sup[b.token];
           if ((horse != null && Date.now() < t0(horse)) || !chance(last === horse ? 0.9 : 0.75)) continue; // a ratos descansan

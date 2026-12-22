@@ -53,7 +53,7 @@ test('adelantar se nota: el rival al lado, «¡Pasaste a …!», «P3 → P2», 
   // desde el 21 dic (consejo): quién pasó a quién sale del orden del servidor (el mismo de la tele), un aviso a la vez arriba
   assert.match(ui, /gpAviso\(bt, `¡Pasaste a \$\{nmOf\(won\[0\]\)\}! · \$\{r\.ord\.indexOf\(me\) \+ 1\}\.º`/); assert.match(ui, /`Te pasó \$\{nmOf\(lost\[0\]\)\}/);
   assert.match(ui, /if \(Math\.abs\(dz\) < 5 && Math\.abs\(dl\) < 0\.75/); // al lado: a menos de 5 m, en el carril vecino
-  assert.match(ui, /'⚡ ¡TURBO! Tu público llenó la batería'/); assert.match(g3, /kick \* 0\.05/);
+  assert.match(ui, /'⚡ ¡TURBO!'/); // sin tap (22 dic): el turbo lo pide el piloto (antes «Tu público llenó la batería», automático) assert.match(g3, /kick \* 0\.05/);
   // la pantalla grande puede cambiar de piloto con un corte limpio y usar la cámara de atrás
   assert.match(g3, /if \(id !== dyn\.id\) \{ dyn = \{ t: 0, pitch: 0, fwd: 0, id: id \}; latS = \{\}; \}/); assert.match(g3, /S\.cam === 'atras'/);
 });

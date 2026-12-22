@@ -885,13 +885,24 @@ views.carrera = function () {
     }
     if (st && st.last && (st.phase === 'result' || st.phase === 'done') && !(st.cfg && st.cfg.modo === 'gp' && !st.last.final)) gp += btn('🍾 Champán: fuegos artificiales, serpentinas y chaya', 'crAct', d('x', 'fuegos'), 'big'); // también en el modo clásico (Cote por Duet, 20 dic)
     // Grand Prix: el aviso de volante apagado antes de largar (Code 0 por Cote, 20 dic), también aquí
+    // Grand Prix sin tap: en la práctica y la vuelta lanzada, terminar ahora; en la carrera, pausar o seguir los desafíos del público
+    if (st && st.cfg && st.cfg.modo === 'gp' && st.phase === 'race' && st.gp) {
+      if (st.gp.fase === 'practica') gp += btn('⏹ Terminar la práctica', 'crAct', d('x', 'practicastop'), 'big primary paso');
+      if (st.gp.fase === 'clas') gp += btn('⏹ Terminar la clasificación', 'crAct', d('x', 'clasifstop'), 'big primary paso');
+      if (st.gp.fase !== 'clas') gp += btn(st.gp.pausa ? '▶ Seguir con los desafíos' : '⏸ Pausar los desafíos', 'crAct', d('x', 'despausa'), '');
+      gp += '<p><b>' + h(st.gp.fase === 'practica' ? 'Práctica libre' : st.gp.fase === 'clas' ? 'Clasificación · vuelta lanzada' : 'Carrera') + '</b>' + (st.gp.des ? ' · desafío: ' + h(st.gp.des.nombre || '') : '') + '</p>';
+    }
+    // la pole: «📣 Para anunciar»
+    if (st && st.gp && st.gp.pole && st.gp.fase === 'parrilla' && st.phase === 'bets' && st.race === 1) { var ph = (st.horses || []).filter(function (x) { return x.horse === st.gp.pole.horse; })[0]; if (ph) gp += '<p style="background:#222;color:#fff;padding:.6em .8em;border-radius:10px"><b>📣 Para anunciar:</b> pole position para ' + h(ph.hname) + ' · ' + h(ph.name) + '</p>'; }
     if (st && st.cfg && st.cfg.modo === 'gp' && st.phase === 'bets') {
       var PASO = { activa: 'falta tocar «Toca aquí»', dale: 'falta tocar «Permitir»', nopermiso: 'tocó «No permitir»: que cierre la pestaña y vuelva a escanear el QR', rota: 'falta la pantalla completa', volver: 'salió de la pantalla completa' };
       var off = (st.horses || []).filter(function (x) { return !x.out && !x.vol && !x.bot; }).map(function (x) { return h(x.hname) + (x.paso && PASO[x.paso] ? ' (' + PASO[x.paso] + ')' : ''); });
       // primero «Pista en pantalla» y después «Iniciar carrera» (decisión 8 de Cote, 20 dic)
-      var cq = st.clas; // la clasificación: 1 minuto, solo los pilotos tocan; la grilla por cantidad de toques (Cote por Code 0, 20 dic)
-      if (cq && !cq.done) gp += btn('⏹ Terminar clasificación', 'crAct', d('x', 'clasifstop'), 'big primary paso') + '<p><b>⏱ Clasificación' + (cq.live ? ' · quedan ' + Math.max(0, Math.ceil(((cq.end || 0) - Date.now()) / 1000)) + ' s:' : ' (parte en segundos, dura 1 minuto):') + '</b> ' + (st.horses || []).filter(function (x) { return !x.out; }).map(function (x) { return h(x.hname) + ' ' + (cq.c[x.horse] || 0) + ' toques'; }).join(' · ') + '</p>';
-      else if (!cq && st.race === 1 && !st.pista) gp += btn('⏱ Clasificación · 1 minuto', 'crAct', d('x', 'clasif'), 'big primary paso');
+      // Grand Prix sin tap (22 dic): Práctica (60 s) → Clasificación (vuelta lanzada) → Pista en pantalla → Iniciar carrera
+      var G = st.gp || {};
+      if (G.next === 'practica') gp += btn('🏎️ Práctica · 1 minuto', 'crAct', d('x', 'practica'), 'big primary paso') + btn('Saltar la práctica: clasificación', 'crAct', d('x', 'clasif'), '');
+      else if (G.next === 'clas') gp += btn('⏱ Clasificación · vuelta lanzada', 'crAct', d('x', 'clasif'), 'big primary paso');
+      else if (G.pole && G.fase === 'parrilla' && st.race === 1 && !st.pista) gp += btn('🛣️ Pista en pantalla', 'crAct', d('x', 'pista'), 'big primary paso');
       else gp += st.pista ? btn('🏁 Iniciar ' + (st.race === st.races ? 'la final' : 'la carrera ' + st.race), 'crAct', d('x', 'go'), 'big primary paso') : btn('🛣️ Pista en pantalla', 'crAct', d('x', 'pista'), 'big primary paso');
       gp += off.length ? '<p style="background:#c8101a;color:#fff;font-weight:900;font-size:1.3em;padding:.6em .8em;border-radius:10px">⚠ Volante apagado: ' + off.join(', ') + '. Que toque «Toca aquí» en su celular hasta quedar a pantalla completa</p>' : '<p style="background:#1f8a43;color:#fff;font-weight:800;padding:.45em .8em;border-radius:10px">✅ Todos los volantes encendidos</p>';
     }
@@ -899,7 +910,7 @@ views.carrera = function () {
       btn('📺 Poner ' + (st && st.cfg && st.cfg.modo === 'gp' ? 'el Grand Prix' : 'El Gran Premio') + ' en pantalla', 'stage', d('s', 'carrera'), '') + (st && !(st.horses || []).length ? (st.cfg && st.cfg.modo === 'gp' ? btn('🧪 El Gran Premio (prueba)', 'crModo', d('m', 'tap'), 'small') : btn('🏁 Volver al Grand Prix', 'crModo', d('m', 'gp'), 'small')) : '') + '</div>' + nav('carrera', true) + foot());
   };
   var key = '-';
-  var load = function () { api('GET', '/api/carrera/host', null, function (err, st) { var k = st ? [st.phase, st.rstep, st.reveal, st.pista, st.clas ? [st.clas.live, st.clas.done, JSON.stringify(st.clas.c)].join('/') : '', (st.horses || []).map(function (h) { return h.vol ? 1 : 0; }).join('')].join(':') : ''; if (k === key) return; key = k; draw(err ? null : st); }); };
+  var load = function () { api('GET', '/api/carrera/host', null, function (err, st) { var k = st ? [st.phase, st.rstep, st.reveal, st.pista, st.clas ? [st.clas.live, st.clas.done, JSON.stringify(st.clas.c)].join('/') : '', (st.horses || []).map(function (h) { return h.vol ? 1 : 0; }).join(''), st.gp ? [st.gp.fase, st.gp.next, st.gp.pausa, st.gp.des ? st.gp.des.n : 0, st.gp.pole ? st.gp.pole.horse : ''].join('/') : ''].join(':') : ''; if (k === key) return; key = k; draw(err ? null : st); }); }; // Grand Prix sin tap: también la fase, lo que sigue, la pausa y el desafío
   draw(null); load(); poll = setInterval(load, 1500);
 };
 // El Gran Premio clásico, chico, como juego de prueba (Cote por Code 0, 20 dic); el Grand Prix es el principal
