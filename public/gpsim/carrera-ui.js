@@ -3119,30 +3119,33 @@
   const gpsLatTope = (vlat, vms) => { const tope = (Math.max(0, vms) * Math.tan((10 * Math.PI) / 180)) / GPS_MEDIO; return Math.max(-tope, Math.min(tope, vlat)); };
   // los pedales a los lados del volante (consejo, 22 dic: la barra del freno y el acelerador no tapan el volante ni su pantallita)
   const gpPedX = (W) => (window.__gps ? { bw: 110, bl: Math.round(W * 0.37) - 110, br: Math.round(W * 0.63) } : { bw: 120, bl: W / 2 - 124, br: W / 2 + 4 });
-  const gpsBarra = (x, W, txt, d3) => {
+  const gpsBarra = (x, W, txt, d3, esp) => {
     // ronda 5 (diseñador, punto 12): el km/h siempre en el mismo lugar, con cifras de ancho fijo (se mide con «888 km/h»)
+    // ronda 7 (Cote, 22 dic: «No tiene que ir a la izquierda, tiene que ir al centro. Arriba al centro»): el retrovisor va arriba
+    // al centro (esp: su rectángulo, gpsEspejoR; sin esp, el del video de 360 de alto) y los km/h pasan a la izquierda de la
+    // franja (después del lugar, si lo hay), donde antes iba el espejo. Nada se cruza con la caja del espejo: si el texto de la
+    // derecha («ÚLTIMA VUELTA», «Vuelta lanzada · ⏱ …») es largo, se achica su letra, no el espejo
     const left = d3 ? '' : txt.pos; const right = d3 && txt.fase === 'carrera' && !/Meta|ÚLTIMA/.test(txt.lap) ? '' : txt.lap; const mid = '888 km/h';
-    const P = 14; const G = 22; let f = 26; let wl = 0; let wr = 0; let wm = 0;
-    for (; f >= 12; f -= 1) { x.font = `900 ${f}px Manrope, Arial, sans-serif`; wl = left ? x.measureText(left).width : 0; wr = right ? x.measureText(right).width : 0; wm = x.measureText(mid).width; if (P + wl + (wl ? G : 0) + wm + (wr ? G : 0) + wr + P <= W) break; }
-    const a = P + wl + (wl ? G : 0); const b = W - P - wr - (wr ? G : 0); let cx = W / 2; if (cx - wm / 2 < a) cx = a + wm / 2; if (cx + wm / 2 > b) cx = b - wm / 2;
-    x.textAlign = 'left'; if (left) x.fillText(left, P, 23); x.textAlign = 'right'; if (right) { const f0 = x.fillStyle; if (/ÚLTIMA/.test(right)) x.fillStyle = '#ffd84d'; x.fillText(right, W - P, 23); x.fillStyle = f0; } /* (ronda 7: la última vuelta, en amarillo y solo aquí) */ const dw = x.measureText('8').width; const n0 = cx - wm / 2 + 3 * dw; const ds = String(txt.kmh == null ? '' : txt.kmh).slice(-3);
+    const P = 14; const G = 22; const M = 12; const ew = (esp ? esp.w : Math.min(W * 0.2, 150)) + 6; const e0 = (W - ew) / 2; const e1 = e0 + ew;
+    let f = 26; let wl = 0; let wr = 0; let wm = 0; let fr = 26;
+    for (; f >= 12; f -= 1) { x.font = `900 ${f}px Manrope, Arial, sans-serif`; wl = left ? x.measureText(left).width : 0; wm = x.measureText(mid).width; if (P + wl + (wl ? G : 0) + wm <= e0 - M) break; }
+    if (right) for (; fr >= 10; fr -= 1) { x.font = `900 ${fr}px Manrope, Arial, sans-serif`; wr = x.measureText(right).width; if (W - P - wr >= e1 + M) break; }
+    const a = P + wl + (wl ? G : 0); const b = e0 - M; const cx = a + wm / 2;
+    x.textAlign = 'right'; if (right) { const f0 = x.fillStyle; if (/ÚLTIMA/.test(right)) x.fillStyle = '#ffd84d'; x.fillText(right, W - P, 23); x.fillStyle = f0; } /* (ronda 7: la última vuelta, en amarillo y solo aquí) */
+    x.font = `900 ${f}px Manrope, Arial, sans-serif`; x.textAlign = 'left'; if (left) x.fillText(left, P, 23);
+    const dw = x.measureText('8').width; const n0 = cx - wm / 2 + 3 * dw; const ds = String(txt.kmh == null ? '' : txt.kmh).slice(-3);
     x.textAlign = 'center'; for (let k = 0; k < ds.length; k++) x.fillText(ds[ds.length - 1 - k], n0 - (k + 0.5) * dw, 23); x.textAlign = 'left'; x.fillText(' km/h', n0, 23);
-    return { f, a, b, cx, wm, wl, wr, n0, dw };
+    return { f, fr, a, b, cx, wm, wl, wr, n0, dw, e0, e1 };
   };
   window.__gpsBarra = gpsBarra; // (para la prueba: que no se monten)
-  // /gps ronda 7 (Code 0, 22 dic): con la cámara v5 el horizonte queda en y≈100-125 de 390 y el espejo del medio (y 95-137) lo
-  // tapaba, con el auto de adelante y la salida de la curva: ahora más chico, arriba a la izquierda, dentro de la franja del
-  // cielo (abajo de y 60 de 390). En la franja del video el lugar va en la pantallita (no hay nada a la izquierda); sin video
-  // (dom), a la derecha del lugar de la franja HTML
-  // Cote (22 dic, jugando: «El retrovisor está muy abajo, tapa el campo visual; tiene que estar más arriba»): pegado al techo
-  // como un retrovisor de verdad (su marco parte en y 0), un poco más angosto (20 % del ancho, como mucho 150 x 30 en el video
-  // de 360 de alto) y siempre a la izquierda de los km/h (lim: el borde izquierdo de los km/h de la franja; con un texto largo a
-  // la derecha, como «Vuelta lanzada · ⏱ …» en 16:9, se angosta en vez de montarse). Al medio no cabe: ahí van los km/h
-  // Sin video (dom) los datos son la franja HTML: el lugar a la izquierda (hasta ~110 px) y los km/h al medio (46 px de letra)
-  const gpsEspejoR = (W, H, dom, lim) => { const k = H / 360; const x0 = dom ? Math.max(W * 0.14, 124 * k) : 12 * k; if (dom) lim = W / 2 - 56 * k; let w = Math.min(W * 0.2, 150 * k); if (lim) w = Math.max(60 * k, Math.min(w, lim - 10 * k - x0)); return { x: x0, y: 3, w, h: w / 5 }; };
+  // /gps ronda 7, el retrovisor (Cote, 22 dic: «El retrovisor está muy abajo, tapa el campo visual; tiene que estar más arriba»
+  // y después: «No tiene que ir a la izquierda, tiene que ir al centro. Arriba al centro»): arriba al centro, pegado al borde de
+  // arriba como un retrovisor de verdad (su marco parte en y 0), al 20 % del ancho (como mucho 150 x 30 en el video de 360 de
+  // alto). No baja al horizonte (con la cámara v5, y≈100-125 de 390). Los km/h van a la izquierda (gpsBarra; sin video, gps.css)
+  const gpsEspejoR = (W, H) => { const k = H / 360; const w = Math.min(W * 0.2, 150 * k); return { x: (W - w) / 2, y: 3, w, h: w / 5 }; };
   const gpsEsp = { cv: null, q: 1, dom: false };
-  const gpsEspDraw = (x, W, H, lim) => {
-    const e = gpsEsp; const cv = e.cv; e.cv = null; if (!cv) return; const r = gpsEspejoR(W, H, e.dom, lim); const q = e.q;
+  const gpsEspDraw = (x, W, H) => {
+    const e = gpsEsp; const cv = e.cv; e.cv = null; if (!cv) return; const r = gpsEspejoR(W, H); const q = e.q;
     x.save(); x.fillStyle = '#0d0e12'; x.fillRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6);
     x.translate(r.x + r.w, r.y); x.scale(-1, 1); x.drawImage(cv, 0, 360 * q, 320 * q, 64 * q, 0, 0, r.w, r.h); x.restore();
   };
@@ -3157,7 +3160,7 @@
     if (now - S.flash < 350) { x.fillStyle = `rgba(255,60,40,${0.45 * (1 - (now - S.flash) / 350)})`; x.fillRect(0, 0, W, H); }
     if (window.__gps) { const gr = x.createLinearGradient(0, 0, 0, 66); gr.addColorStop(0, 'rgba(0,0,0,.56)'); gr.addColorStop(0.45, 'rgba(0,0,0,.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, W, 66); } else { x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(0, 0, W, 44); } // /gps ronda 7: la franja, en degradado (sin el corte a 44)
     x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.font = '900 26px Manrope, Arial, sans-serif';
-    if (window.__gps) { x.save(); x.shadowColor = 'rgba(0,0,0,.85)'; x.shadowBlur = 6; const gb = gpsBarra(x, W, txt, d3); x.restore(); gpsEspDraw(x, W, H, gb.cx - gb.wm / 2); } else { x.textAlign = 'left'; x.fillText(txt.pos, 14, 23); x.textAlign = 'right'; x.fillText(txt.lap, W - 14, 23); x.textAlign = 'center'; x.fillText(`${txt.kmh} km/h`, W / 2, 23); }
+    if (window.__gps) { x.save(); x.shadowColor = 'rgba(0,0,0,.85)'; x.shadowBlur = 6; gpsBarra(x, W, txt, d3, gpsEspejoR(W, H)); x.restore(); gpsEspDraw(x, W, H); } else { x.textAlign = 'left'; x.fillText(txt.pos, 14, 23); x.textAlign = 'right'; x.fillText(txt.lap, W - 14, 23); x.textAlign = 'center'; x.fillText(`${txt.kmh} km/h`, W / 2, 23); }
     if (txt.cd) { const cy = /^[0-9]+$/.test(txt.cd) ? H * 0.58 : H * 0.42; x.font = '900 64px Manrope, Arial, sans-serif'; x.lineWidth = 8; x.strokeStyle = 'rgba(0,0,0,.6)'; x.strokeText(txt.cd, W / 2, cy); x.fillText(txt.cd, W / 2, cy); } // la cuenta, más abajo: deja ver las luces del pórtico
     if (txt.espera && !gpTilt.cal) { x.font = '900 26px Manrope, Arial, sans-serif'; x.lineWidth = 6; x.lineJoin = 'round'; x.strokeStyle = 'rgba(0,0,0,.75)'; x.strokeText('Espera el ¡YA!', W / 2, H * 0.73); x.fillStyle = '#ffd84d'; x.fillText('Espera el ¡YA!', W / 2, H * 0.73); x.fillStyle = '#fff'; } // que no invite a la salida en falso (consejo, 21 dic)
     if (gpTilt.cal) { x.save(); x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(W / 2 - 150, H * 0.73 - 22, 300, 44); x.fillStyle = '#ffd84d'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 26px Manrope, Arial, sans-serif'; x.fillText('Quédate quieto', W / 2, H * 0.73 + 1); x.restore(); } // mientras centra el volante
@@ -3690,6 +3693,7 @@
       }
       const set = (sel, txt) => { const e = host.querySelector(sel); if (e && e.textContent !== txt) e.textContent = txt; };
       set('[data-gpkmh]', String(kmh)); set('[data-gppos]', `P${place}/${nA}`); set('[data-gplap]', lapT);
+      if (window.__gps) { const le = host.querySelector('[data-gplap]'); if (le && (le.textContent !== le.dataset.fit || W !== Number(le.dataset.fw))) { le.dataset.fit = le.textContent; le.dataset.fw = String(W); const r = gpsEspejoR(W, H); const mx = Math.max(40, W / 2 - r.w / 2 - 3 - 12 - 12); le.style.maxWidth = `${mx}px`; let fz = 26; le.style.fontSize = `${fz}px`; while (fz > 10 && le.scrollWidth > mx) { fz -= 1; le.style.fontSize = `${fz}px`; } } } // ronda 7: sin video, el texto de la derecha se achica antes de llegar al retrovisor del centro
       const ms = myStart() - snow(); set('[data-gpcd]', fs ? '' : pst && pst.run && pst.run.fin ? '¡Llegaron!' : ms > 0 ? `${Math.ceil(ms / 1000)}` : ''); // a pantalla completa, las luces y los avisos van en la franja de arriba
       if (!vfs && fs) { S.ms0 = null; gpBattle(bt, ctx, W, H, S, others, hs, now, go, place, GP_PISTA_M / (M / V)); if (S.fin) gpResDraw(ctx, W, H, { pl: S.fin.pl, win: S.fin.win, fin: S.fin.final, out: S.fin.out, run: !S.fin.done }, color, now); }
       { const ms3 = run1() && !pst.run.fin ? myStart() - snow() : 0; S.luces = gpLucesN(ms3); } // las 5 luces del pórtico: las mismas del GC y la tele, se apagan en el «¡ya!»

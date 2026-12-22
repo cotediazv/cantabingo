@@ -146,7 +146,7 @@ test('/gps ronda 5 (diseñador 6, simracing S5 a S7): turbo y bordes en degradad
 });
 
 test('/gps ronda 5 (diseñador 12, simracing S3, aviso de fin): km/h fijo, «Práctica» una vez y «Meta» al tiro', () => {
-  const src = ui.match(/\n {2}const gpsBarra = \(x, W, txt, d3\) => \{[\s\S]*?\n {2}\};/)[0];
+  const src = ui.match(/\n {2}const gpsBarra = \(x, W, txt, d3, esp\) => \{[\s\S]*?\n {2}\};/)[0];
   const gpsBarra = new Function(`${src}; return gpsBarra;`)();
   const out = []; const ctx = { font: '', textAlign: '', fillText(t, x0) { out.push([t, x0, this.textAlign]); }, measureText(t) { const f = parseFloat(this.font.split(' ')[1]); return { width: t.length * f * 0.56 }; } };
   for (const lap of ['', 'Práctica · mejor 0:14.103', 'Vuelta lanzada · ⏱ 0:14.103']) {

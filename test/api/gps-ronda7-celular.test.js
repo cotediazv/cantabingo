@@ -17,7 +17,7 @@ const bloque = (a, b) => { const i = ui.indexOf(a); const j = ui.indexOf(b, i); 
 const HORIZONTE = [100 / 390, 125 / 390];
 const CIELO = 60 / 390;
 
-test('/gps ronda 7: el espejo va en la franja del cielo, nunca sobre el horizonte ni sobre los km/h', () => {
+test('/gps ronda 7: el espejo va arriba al centro, en la franja del cielo, nunca sobre el horizonte ni sobre los km/h', () => {
   const window = { __gps: true };
   const { gpsEspejoR, gpsBarra } = new Function('window', `${linea('gpsEspejoR')}\n${bloque('  const gpPedX = ', '  window.__gpsBarra')}\nreturn { gpsEspejoR, gpsBarra };`)(window);
   const ctx = { font: '', textAlign: '', fillStyle: '#fff', fillText() {}, measureText(t) { const f = parseFloat(this.font.split(' ')[1]); return { width: t.length * f * 0.56 }; } };
@@ -28,13 +28,13 @@ test('/gps ronda 7: el espejo va en la franja del cielo, nunca sobre el horizont
       const r = gpsEspejoR(w, h, dom); const abajo = r.y + r.h + 3; const arriba = r.y - 3;
       assert.ok(arriba >= 0 && abajo <= CIELO * h, `${sw}x${sh}${dom ? ' sin video' : ''}: el espejo en el cielo (y ${arriba.toFixed(1)}-${abajo.toFixed(1)} de ${h})`);
       assert.ok(abajo < HORIZONTE[0] * h, `${sw}x${sh}: el espejo no baja a la franja del horizonte`);
-      assert.ok(r.x >= 0 && r.x + r.w <= w * 0.4, `${sw}x${sh}: a la izquierda, lejos del centro (el auto de adelante y la salida de la curva)`);
-      if (!dom) { const b = gpsBarra(ctx, w, { pos: '', lap: 'ÚLTIMA VUELTA', kmh: 188, fase: 'carrera' }, true); assert.ok(r.x + r.w + 3 < b.cx - b.wm / 2, `${sw}x${sh}: el espejo no se monta con los km/h`); }
+      assert.ok(Math.abs(r.x + r.w / 2 - w / 2) < 0.02 * w, `${sw}x${sh}: arriba al centro (Cote, 22 dic)`);
+      if (!dom) { const b = gpsBarra(ctx, w, { pos: '', lap: 'ÚLTIMA VUELTA', kmh: 188, fase: 'carrera' }, true, r); assert.ok(b.cx + b.wm / 2 < r.x - 3, `${sw}x${sh}: los km/h a la izquierda del espejo, sin montarse`); }
     }
   }
   // la v5 de /gps no dibuja el espejo de antes (al medio, y ≥ 88); se dibuja después de la franja, para que no lo oscurezca
   assert.match(ui, /if \(espejo && window\.__gps && !gp3dPerf\.lite\) \{ gpsEsp\.cv = cv; gpsEsp\.q = q; gpsEsp\.dom = !!cel; \}[^\n]*\n {4}else if \(espejo && !\(window\.__gps && gp3dPerf\.lite\)\) \{/);
-  assert.match(ui, /const gb = gpsBarra\(x, W, txt, d3\); x\.restore\(\); gpsEspDraw\(x, W, H, gb\.cx - gb\.wm \/ 2\); \}/, 'en el video, encima de la franja (ronda 7, espejo: a la izquierda de los km/h)');
+  assert.match(ui, /gpsBarra\(x, W, txt, d3, gpsEspejoR\(W, H\)\); x\.restore\(\); gpsEspDraw\(x, W, H\); \}/, 'en el video, encima de la franja, con la caja del espejo reservada al centro');
   assert.match(ui, /gpExtras\(ctx, W, H, S, others, hs, color, M, V, d3\); if \(window\.__gps\) gpsEspDraw\(ctx, W, H\); \}/, 'sin video, después de la vista');
 });
 

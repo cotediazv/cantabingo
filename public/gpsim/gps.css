@@ -176,3 +176,8 @@ body.gps-podon #cr .gpr.gps-pod .gpr-st.p1 i { height: 8.6vh; } body.gps-podon #
 /* aviso cuando el tablero se abre en un celular (22 dic) */
 .gps-aviso { max-width: 520px; margin: 18vh auto 0; text-align: center; }
 .gps-aviso .btn { font-size: 1.3em; margin-top: 12px; }
+/* /gps ronda 7, el retrovisor arriba al centro (Cote, 22 dic: «tiene que ir al centro. Arriba al centro»): sin video, en la franja
+   HTML los km/h pasan a la izquierda, después del lugar, y el texto de la derecha queda a la derecha (carrera-ui.js le pone el
+   ancho máximo y achica su letra para que no llegue al retrovisor) */
+html.gps-on .gp-hud { justify-content: flex-start; gap: 12px; }
+html.gps-on .gp-hud > b[data-gplap] { margin-left: auto; white-space: nowrap; overflow: hidden; }
