@@ -519,6 +519,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     for (const r of alive(s)) gpAdv(s, run, r, now);
     G.prac = { done: true, at: now, best: Object.fromEntries(alive(s).map((r) => [r.horse, tmOf(run, r.horse).best || 0])) };
     G.fase = ''; s.phase = 'bets'; s.run = null; s.pista = true; G.des = null;
+    for (const h of Object.keys(G.bat || {})) G.bat[h] = Math.min(G.bat[h], GX.PRACT_BAT_MAX); // lo de la práctica pasa a la carrera hasta 50 %
     changed();
   };
   const clasFin = (s, now) => {

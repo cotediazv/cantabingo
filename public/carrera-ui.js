@@ -2074,7 +2074,7 @@
     const r0 = new Map(rows.map((r) => [r, r.getBoundingClientRect().top]));
     rows.forEach((r, i) => { ol.appendChild(r); const p = r.querySelector('.gpt-p'); if (p) p.textContent = String(i + 1); });
     rows.forEach((r) => { const dy = r0.get(r) - r.getBoundingClientRect().top; if (!dy) return; r.style.transition = 'none'; r.style.transform = `translateY(${dy}px)`; void r.offsetWidth; r.style.transition = 'transform .6s cubic-bezier(.2,.8,.2,1)'; r.style.transform = ''; });
-    if (!prev || prev.length !== ord.length) return;
+    if (!prev || prev.length !== ord.length || gpF(st).fase !== 'carrera') return; // «X pasa a Y» solo en la carrera (en la práctica y la vuelta lanzada son fantasmas)
     const up = ord.find((h, i) => prev.indexOf(h) > i); if (up == null) return;
     const i1 = ord.indexOf(up); const passed = ord.slice(i1 + 1).find((h) => prev.indexOf(h) < prev.indexOf(up));
     const ru = ol.querySelector(`[data-card="${up}"]`); if (ru) { ru.classList.remove('sube'); void ru.offsetWidth; ru.classList.add('sube'); setTimeout(() => ru.classList.remove('sube'), 2000); }
@@ -2752,7 +2752,7 @@
   // Volante apagado (Cote por Duet, 20 dic: «No se mueve mi auto», «No toma ningún control de mi teléfono»): sin sensor el
   // auto no se mueve, así que se avisa en grande, encima de todo
   const gpVolOff = (x, W, H, u) => {
-    if (gpSteerIn() != null) return;
+    if (gpSteerIn() != null || gpEspejo()) return; // (en el espejo de las capturas no hay sensor)
     x.save(); x.fillStyle = 'rgba(200,16,24,.92)'; x.fillRect(0, H * 0.3, W, H * 0.4);
     x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = `900 ${Math.round(34 * u)}px Manrope, Arial, sans-serif`; x.fillText('⚠ VOLANTE APAGADO', W / 2, H * 0.44);
@@ -2918,7 +2918,12 @@
     const rows = [];
     if (go) { // a la izquierda, arriba (fuera de la calzada): los segundos al de adelante y al de atrás, el rebufo y quién va al lado
       const sec = (q) => (Math.abs(q.dz) / vms).toFixed(1).replace('.', ',');
-      if (ahead) rows.push([`▲ ${nm(ahead.o.horse).n}  +${sec(ahead)} s`, nm(ahead.o.horse).c]); if (behind) rows.push([`▼ ${nm(behind.o.horse).n}  −${sec(behind)} s`, nm(behind.o.horse).c]);
+      // Grand Prix sin tap: en la carrera, los intervalos son los de gp.tab (los mismos de la tele); si no hay, la cuenta local
+      const tb = S.gtab; const me0 = tb && tb.find((x) => x.h === S.gh);
+      const t1 = me0 && tb.find((x) => x.pos === me0.pos - 1); const t2 = me0 && tb.find((x) => x.pos === me0.pos + 1);
+      const ss = (ms) => (Math.abs(ms) / 1000).toFixed(1).replace('.', ',');
+      if (me0) { if (t1 && me0.int != null) rows.push([`▲ ${nm(t1.h).n}  +${ss(me0.int)} s`, nm(t1.h).c]); if (t2 && t2.int != null) rows.push([`▼ ${nm(t2.h).n}  −${ss(t2.int)} s`, nm(t2.h).c]); }
+      else { if (ahead) rows.push([`▲ ${nm(ahead.o.horse).n}  +${sec(ahead)} s`, nm(ahead.o.horse).c]); if (behind) rows.push([`▼ ${nm(behind.o.horse).n}  −${sec(behind)} s`, nm(behind.o.horse).c]); }
       if (S.dk > 0.1 && S.v * (S.k || 1) * GP_KMH > 60) rows.push(['REBUFO · detrás de otro auto, vas más rápido', '#9fe3ff']);
       sides.forEach((q) => rows.push([`${q.left ? '◀' : '▶'} Al lado: ${nm(q.o.horse).n}`, nm(q.o.horse).c]));
       rows.forEach((r, i) => { const bw = W * 0.24; const by = top + 40 + i * 26; x.save(); x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(8, by, bw, 22); x.fillStyle = r[1]; x.fillRect(8, by, 5, 22); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'left'; fit(r[0], bw - 16, 14, 800); x.fillText(r[0], 16, by + 12); x.restore(); });
@@ -3156,6 +3161,7 @@
       { const pd = gpPedalIn(); S.br = go ? pd.br : 0; S.th = go ? pd.th : 0; } // acostado acelera, a 45° neutro, parado frena (Cote por Duet, 20 dic)
       if (run && !go && !run.fin && myStart() - snow() < 1200 && now - S.sentAt >= 100) send(true); // la largada: el servidor ve si aceleró antes de «¡YA!» (salida en falso)
       if (S.tuG && tp.size >= 2 && now - S.tuG.at >= 150) { const g1 = S.tuG; S.tuG = { dt: 999, at: Infinity }; if (go) turbo(g1.dt, now - g1.at); } // los dos pulgares 0,15 s: pide el turbo (una vez por gesto)
+      S.gtab = pst && pst.gp && pst.gp.fase === 'carrera' ? pst.gp.tab : null; S.gh = myH(); // la tabla única del servidor, para los intervalos de la cabina
       if (gpEspejo() && run) { const h0 = ((pst && pst.horses) || []).find((h) => h.horse === myH()); if (h0) { S.d += ((h0.d || 0) - S.d) * 0.25; S.v = h0.v || 0; if (h0.lat != null) S.lat += (h0.lat - S.lat) * 0.25; S.bat = h0.bat || 0; S.batOn = h0.batOn ? 1 : 0; const r0 = gpRowOf(pst, myH()); if (r0) { S.spos = r0.pos; S.sposAt = now; S.tm = { cur: r0.cur, last: r0.last, best: r0.best, laps: r0.lap - 1 }; } } } // solo para las capturas de prueba: el auto de un piloto virtual
       else if (go) {
         if (S.fs && snow() < myStart() + 1000) { S.th = 0; } // salida en falso: 1 s detenido
@@ -3357,7 +3363,7 @@
       idle: (x, W, H) => gpPubIdle(x, W, H, pst, cheerOf()),
       text: (msg, sub) => {
         set('[data-gpdmsg]', msg); set('[data-gpdsub]', sub || ''); set('[data-gpdfase]', gpFaseTxt(pst));
-        const c = cheerOf(); if (!c) return; const b = gpBatOf(pst, c.horse); const bi = el.querySelector('[data-gpdbat]'); if (bi && bi.style.width !== `${b}%`) bi.style.width = `${b}%`; set('[data-gpdbatt]', b >= 100 ? 'Batería llena: ¡tu piloto puede usar el turbo!' : `Batería ${b} %`);
+        const c = cheerOf(); if (!c) return; const b = gpBatOf(pst, c.horse); const bi = el.querySelector('[data-gpdbat]'); if (bi && bi.style.width !== `${b}%`) bi.style.width = `${b}%`; set('[data-gpdbatt]', b >= 100 ? (gpF(pst).fase === 'carrera' ? '¡Batería llena = turbo!' : 'Batería llena para la carrera') : `Batería ${b} %`);
         const r = gpRowOf(pst, c.horse); set('[data-gpdpos]', r ? `${r.pos}.º` : ''); set('[data-gpdpts]', nf(((pst && pst.me) || {}).dp || 0));
       },
     });

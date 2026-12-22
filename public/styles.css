@@ -5212,3 +5212,5 @@ html.pcr-bat-turbo #pcr-bat b { top: 50%; bottom: auto; transform: translateY(-5
 .gpd-bat span { position: relative; display: block; text-align: center; line-height: 26px; font-weight: 900; text-shadow: 0 1px 2px #000; }
 .gpd-me { margin: 0; text-align: center; font-size: .95rem; }
 .gpd-me b { font-size: 1.2rem; }
+/* Grand Prix sin tap (22 dic): el nombre del equipo, en su color, se lee sobre la franja magenta de la tele */
+.gpt-st .gp-tc { background: rgba(12, 10, 20, .88); padding: 0 .35em; border-radius: .25em; }

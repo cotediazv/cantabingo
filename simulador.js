@@ -304,18 +304,8 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
           post('/api/carrera/tap', { sid, token: b.token, n: n[b.token] });
         }
       }
-      // Grand Prix, la clasificación (Cote por Code 0, 20 dic): 1 minuto, solo los pilotos virtuales tocan, cada uno a su ritmo
-      const q = cr.clas;
-      if (cr.phase === 'bets' && q && !q.done && Date.now() >= q.start) {
-        const key = `clas:${cr.gen}:${q.start}`;
-        if (!crTaps.has(key)) { crTaps.clear(); const f = {}; for (const r of cr.riders || []) f[r.token] = rnd(0.7, 1.15); crTaps.set(key, { n: {}, f }); }
-        const Q = crTaps.get(key); const secs = (Date.now() - q.start) / 1000;
-        for (const b of m.bots) {
-          if (!riders.has(b.token) || !chance(0.9)) continue; // solo los pilotos; a ratos descansan
-          Q.n[b.token] = (Q.n[b.token] || 0) + Math.round(tapsNow(b, secs, true) * (Q.f[b.token] || 1));
-          post('/api/carrera/tap', { sid, token: b.token, n: Q.n[b.token] });
-        }
-      }
+      // (La clasificación de toques de los pilotos virtuales se quitó el 22 dic con el Grand Prix sin tap: ahora manejan la
+      // práctica y la vuelta lanzada con gpBot, y el público juega los desafíos con desBot)
       // La carrera de desempate del público (si empataron en el primer lugar): los empatados tocan hasta la meta
       if (cr.phase === 'done' && cr.reveal === 'tb' && cr.tb && !cr.tb.wait && !cr.tb.winner && Date.now() >= cr.tb.start) {
         const key = `tb:${cr.gen}`;
