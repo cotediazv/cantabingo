@@ -45,7 +45,9 @@ Títulos de los flyers, siempre de lado a lado (Cote por Code 0, 22 dic): «los 
 
 **Viernes de Kennedy (Cote por Code 0, 22 dic):** «una cosa es el especial salsa por Miguel Ángel Caballero, más karaoke. Y la otra es hacer un flyer de karaoke night show los viernes. Aparte». Los flyers de cada viernes son especiales con la misma estructura que los tributos (título «ESPECIAL …», «POR <cantante>», «+ KARAOKE»), sin «KARAOKE NIGHT SHOW». Aparte va un flyer propio «KARAOKE NIGHT SHOW» de los viernes del mes.
 
-**Historias dentro de la zona segura de Instagram (Code 0, 22 dic):** la fecha y el logo del local parten en unos 250 px desde arriba y el logo KRB termina en unos 1660 px (de 1920), sin achicar la foto.
+**Historias de Kennedy (Cote por Code 0, 22 dic):** «Mercado Kennedy tiene que estar casi arriba. Y el artista tiene que verse casi de cuerpo entero»; «No sé por qué bajaron lo de arriba, o sea, los títulos»; «El formato historia tiene que ser más arriba». La fecha y MERCADO KENNEDY van casi en el borde de arriba (logo desde y 62, de 1920); el artista usa el alto extra para verse lo más entero posible, sin cortarle el cuerpo; el bloque de abajo (línea chica, título, «+ KARAOKE», tabla, dirección y KRB) llena hasta abajo (KRB termina en y 1862), sin espacio vacío.
+
+**Título centrado al píxel (Cote por Code 0, 22 dic):** «Cranberries tiene que estar a la misma distancia de Karaoke como de Frutos Rojos. Siempre centrado eso». El título grande va centrado en vertical entre la línea chica de arriba («TRIBUTO A … / POR …») y «+ KARAOKE»: el espacio de arriba es igual al de abajo, medido en la tinta de las letras, no a ojo (`aero2/centro.py` mide y corrige la línea chica hasta que queden iguales).
 
 **Recortes limpios (Cote por Code 0, 22 dic):** «Trabajemos siempre con los archivos bien recortados, para eso tienen Photoshop». Todo recorte de foto (artistas, conejos y objetos) se hace limpio, con la herramienta de Adobe/Photoshop (quitar fondo), sin halos ni bordes mal cortados, y se revisa a 3× antes del consejo.
 
@@ -56,6 +58,8 @@ Colores: Mercado Kennedy morado `#7350c8` en todo (Cote, 14 dic); Frida `#e0338f
 Code 0 revisa todos los días a las 16:23 (hora de Chile) los shows de hoy y de los próximos 7 días contra este material. Si algo falta, se lo pide al Code que corresponde y le avisa a Cote en el chat (no en el Centro de control).
 
 ## Historia
+
+- 22 dic: las historias iban dentro de la zona segura de Instagram (fecha y logo desde unos 250 px, KRB hasta unos 1660 px). Cote lo anuló: arriba va casi en el borde y sin espacio vacío abajo.
 
 - 22 dic: en los viernes de Kennedy, «KARAOKE NIGHT SHOW» iba más grande pero achatado y el «por <cantante>», «muy pequeñito» a un costado. Lo reemplazó el mismo día la regla de los viernes como especiales con flyer aparte de «Karaoke Night Show».
 - 22 dic: en el estilo morado, el número de la fecha iba en morado claro y en los especiales «POR <cantante>» iba a la derecha; la foto se desvanecía hacia abajo detrás del título. Lo reemplazó la referencia oficial de Kennedy (fecha amarilla, «POR» a la izquierda, cuerpo nítido).
