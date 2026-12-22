@@ -12,7 +12,8 @@
   "desdeBorde": "desdeBorde / hastaBorde: metros horizontales desde la línea blanca interior hacia el pasto (en la recta de la meta)",
   "alto": "alto = vertical, sobre el apoyo de la pieza (el suelo donde se para)",
   "apoyo": "la altura del suelo donde se para la pieza, sobre el nivel 0 (el pasto de adentro)",
-  "altoAbsoluto": "apoyo + alto: sobre el nivel 0"
+  "altoAbsoluto": "apoyo + alto: sobre el nivel 0",
+  "miraAlto": "en las cámaras, mira.alto se mide sobre la superficie de la pista en el punto (x, y) al que miran"
  },
  "ovalo": {
   "fuente": "public/carrera-ui.js: pointAt(laneRect(geoFor(1600, 900, 'full'), 2), f), el óvalo del tablero, a 0,2715 m por unidad (vuelta de 1.042 m, la del experto)",
@@ -1631,15 +1632,22 @@
     "tipo": "abertura",
     "nombre": "salida de pits",
     "desde": 119,
-    "hasta": 131
+    "hasta": 133
    },
    {
     "tipo": "barrera",
-    "desde": 131,
+    "desde": 133,
     "hasta": 521
    }
   ],
   "amortiguadores": [
+   {
+    "en": -144,
+    "desde": -147,
+    "hasta": -144,
+    "ancho": 1,
+    "nota": "donde termina la barrera, al empezar la abertura de entrada"
+   },
    {
     "en": -121,
     "desde": -121,
@@ -1653,6 +1661,13 @@
     "hasta": 119,
     "ancho": 1,
     "nota": "en la punta del muro de pits, de cara a quien sale"
+   },
+   {
+    "en": 133,
+    "desde": 133,
+    "hasta": 136,
+    "ancho": 1,
+    "nota": "donde empieza la barrera, al terminar la abertura de salida"
    }
   ],
   "notaTramos": "a lo largo, metros desde la meta (de −media vuelta a +media vuelta); la calle de pits pasa solo por las aberturas"
@@ -1754,11 +1769,6 @@
    "resto": 11
   },
   "publico": "sentado",
-  "techo": {
-   "alto": 4.2,
-   "vuelo": 9,
-   "nota": "solo dato (no lo pidió Cote): no se dibuja en el plano"
-  },
   "colores": [
    "#2e52b8",
    "#bf2933",
@@ -1992,7 +2002,7 @@
     "desde": -60,
     "hasta": 60
    },
-   "nota": "asfalto entre las líneas amarillas; frente a cada box, su caja de parada pintada del color del equipo"
+   "nota": "asfalto entre las líneas amarillas; frente a cada box, su caja de parada pintada del color del equipo; fuera de las cajas, el asfalto de la zona de trabajo no lleva marcas propias"
   },
   "garajes": {
    "desdeBorde": 19.1,
@@ -2028,7 +2038,7 @@
   "salida": {
    "cruzaLaBarrera": [
     119,
-    131
+    133
    ],
    "dentroDelCarril1": 235,
    "nota": "cruza por la abertura, sigue por el apron toda la curva 1 y termina de entrar al carril 1 en +235 m"
@@ -4481,7 +4491,8 @@
   "carril": 6.94,
   "genteSentada": 1.3,
   "peralteCurva": 15,
-  "peralteRecta": 3,
+  "peralteRectaLarga": 3,
+  "peralteNota": "peralteCurva y peralteRectaLarga son los extremos; el peralte en cada punto (con el cambio de 60 m) es GP_PLANO.peralte(f), y gp3d.js debe usar ese",
   "pianoAncho": 1,
   "barreraOff": 7,
   "barreraAlto": 1,

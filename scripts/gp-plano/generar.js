@@ -115,6 +115,7 @@ const CONVENCIONES = {
   alto: 'alto = vertical, sobre el apoyo de la pieza (el suelo donde se para)',
   apoyo: 'la altura del suelo donde se para la pieza, sobre el nivel 0 (el pasto de adentro)',
   altoAbsoluto: 'apoyo + alto: sobre el nivel 0',
+  miraAlto: 'en las cámaras, mira.alto se mide sobre la superficie de la pista en el punto (x, y) al que miran',
 };
 const APRON = { ancho: 7, desde: r3(-HW), hasta: r3(-HW - 7), inclinacion: 3, apoyo: 0, nota: 'franja de pasto de adentro, junto a la pista; sube con 3° desde el pasto (0) hasta el borde interior' };
 const Y0A = r3(APRON.ancho * Math.tan(APRON.inclinacion * D2R)); // la altura del borde interior de la pista
@@ -150,12 +151,14 @@ const BARRERA = {
     { tipo: 'barrera', desde: r3(-VUELTA / 2), hasta: -144 },
     { tipo: 'abertura', nombre: 'entrada a pits', desde: -144, hasta: -121 },
     { tipo: 'muroPits', desde: -121, hasta: 119 },
-    { tipo: 'abertura', nombre: 'salida de pits', desde: 119, hasta: 131 },
-    { tipo: 'barrera', desde: 131, hasta: r3(VUELTA / 2) },
+    { tipo: 'abertura', nombre: 'salida de pits', desde: 119, hasta: 133 },
+    { tipo: 'barrera', desde: 133, hasta: r3(VUELTA / 2) },
   ],
   amortiguadores: [
+    { en: -144, desde: -147, hasta: -144, ancho: 1.0, nota: 'donde termina la barrera, al empezar la abertura de entrada' },
     { en: -121, desde: -121, hasta: -118, ancho: 1.0, nota: 'en la punta del muro de pits, de cara a quien entra' },
     { en: 119, desde: 116, hasta: 119, ancho: 1.0, nota: 'en la punta del muro de pits, de cara a quien sale' },
+    { en: 133, desde: 133, hasta: 136, ancho: 1.0, nota: 'donde empieza la barrera, al terminar la abertura de salida' },
   ],
   notaTramos: 'a lo largo, metros desde la meta (de −media vuelta a +media vuelta); la calle de pits pasa solo por las aberturas',
 };
@@ -174,7 +177,6 @@ const LETREROS = {
 const TRIBUNAS = {
   desde: r3(HW + 0.35 + 4), profundidadFila: 0.85, subidaFila: 0.5, base: 1.6, butacaCada: 0.8, tramo: 0.055, cada: 0.062, primera: 0.004,
   filas: { rectaMeta: 18, rectaOpuesta: 14, resto: 11 }, publico: 'sentado',
-  techo: { alto: 4.2, vuelo: 9, nota: 'solo dato (no lo pidió Cote): no se dibuja en el plano' },
   colores: ['#2e52b8', '#bf2933', '#7350c8', '#33383f'],
   notaApoyo: 'cada tramo se apoya a la altura del borde exterior más alto que tiene al frente (apoyo); base y filas, sobre ese apoyo',
 };
@@ -213,12 +215,12 @@ const PITS = {
   muroPits: franja(7, 7.6, { alto: 1.0, grueso: 0.6, apoyo: 0, reja: true, aLoLargo: { desde: -121, hasta: 119 }, nota: 'es la barrera interior en la recta de la meta (barreraInterior.tramos), con un amortiguador en cada punta' }),
   viaRapida: franja(7.6, 10.9, { ancho: 3.3, centroOff: VR }),
   lineaBlanca: { off: r3(-HW - 10.9), ancho: 0.15, aLoLargo: { desde: -60, hasta: 60 }, nota: 'entre la vía rápida y la zona de trabajo' },
-  zonaTrabajo: franja(10.9, 19.1, { ancho: 8.2, recuadros: 5, aLoLargo: { desde: -60, hasta: 60 }, nota: 'asfalto entre las líneas amarillas; frente a cada box, su caja de parada pintada del color del equipo' }),
+  zonaTrabajo: franja(10.9, 19.1, { ancho: 8.2, recuadros: 5, aLoLargo: { desde: -60, hasta: 60 }, nota: 'asfalto entre las líneas amarillas; frente a cada box, su caja de parada pintada del color del equipo; fuera de las cajas, el asfalto de la zona de trabajo no lleva marcas propias' }),
   garajes: franja(19.1, 25.1, { fondo: 6.0, aLoLargo: { desde: -15, hasta: 15 }, edificio: 'un edificio con techo y un portón por box, de cara a la calle de pits' }),
   anchoPitLane: 11.5, notaAncho: 'vía rápida + zona de trabajo; la FIA pide 12 m como mínimo, aquí × 0,95',
   limiteVelocidad: 60, unidadVelocidad: 'km/h', lineasAmarillas: [-60, 60], notaLimite: 'como en la F3: líneas amarillas a lo ancho de la calle de pits',
   entrada: { separa: -166, cruzaLaBarrera: [-144, -121], nota: 'se separa de la pista en la segunda mitad de la curva 4, va por el apron y cruza la línea de la barrera por la abertura' },
-  salida: { cruzaLaBarrera: [119, 131], dentroDelCarril1: 235, nota: 'cruza por la abertura, sigue por el apron toda la curva 1 y termina de entrar al carril 1 en +235 m' },
+  salida: { cruzaLaBarrera: [119, 133], dentroDelCarril1: 235, nota: 'cruza por la abertura, sigue por el apron toda la curva 1 y termina de entrar al carril 1 en +235 m' },
   lineaContinua: { desde: 119, hasta: 205, off: r3(-HW), ancho: 0.3, nota: 'entre la salida de pits y la pista: no se cruza' },
   filaBoxes: { cantidad: 5, ancho: 6, desde: -15, hasta: 15, nota: 'pegados; la meta queda al medio del box 3' },
   anchoCalle: 3.3,
@@ -306,7 +308,7 @@ const DATOS = {
   camaras: CAMARAS,
   // las claves que lee gp3d.js (ESCENA, rama gp-visual): una sola fuente para cada una; sin el auto ni los ojos (los decide el consejo)
   escena: {
-    medioAncho: HW, vuelta: r3(VUELTA), carril: CW, genteSentada: GENTE.sentada, peralteCurva: PERALTE.curvas, peralteRecta: PERALTE.rectaLarga,
+    medioAncho: HW, vuelta: r3(VUELTA), carril: CW, genteSentada: GENTE.sentada, peralteCurva: PERALTE.curvas, peralteRectaLarga: PERALTE.rectaLarga, peralteNota: 'peralteCurva y peralteRectaLarga son los extremos; el peralte en cada punto (con el cambio de 60 m) es GP_PLANO.peralte(f), y gp3d.js debe usar ese',
     pianoAncho: PIANO.ancho, barreraOff: BARRERA.distanciaDelBorde, barreraAlto: BARRERA.alto, barreraGrueso: BARRERA.grueso,
     letreroAncho: LETREROS.ancho, letreroAlto: LETREROS.alto, letreroCada: LETREROS.cada, letreroAltura: LETREROS.centroAlto, pitsVia: VR, apronAncho: APRON.ancho,
     dronAltura: 48, dronLente: 46, dronArriba: 0.12, dronGiro: 2.5,
@@ -385,7 +387,7 @@ OY = PY0 + PH / 2 + 8;
 // --- el plano ---
 out.push(`<rect x="${PX0}" y="${PY0}" width="${PW}" height="${PH}" rx="14" fill="#101019" stroke="${C.borde}"/>`);
 out.push(`<g id="plano" data-ox="${OX}" data-oy="${OY}" data-escala="${S}">`);
-// tribunas (sin techo: solo dato)
+// tribunas
 const T0 = TRIBUNAS.desde;
 tramos.forEach((tr, k) => {
   const back = T0 + tr.filas * TRIBUNAS.profundidadFila; const col = TRIBUNAS.colores[k % TRIBUNAS.colores.length];
@@ -532,12 +534,13 @@ out.push('</g>');
 
 // --- detalle: la recta de la meta y los pits (desarrollado a lo largo de la línea central) ---
 const DY0 = PY0 + PH + 20; const DW = 2500; const DH = 540;
-{ const D0 = -172; const D1 = 242; const DS = 5.5; const UX0 = PX0 + 230 + -D0 * DS;
+{ const D0 = -172; const D1 = 240; const DS = 5.4; const UX0 = PX0 + 230 + -D0 * DS;
   out.push(`<rect x="${PX0}" y="${DY0}" width="${DW}" height="${DH}" rx="14" fill="${C.panel}" stroke="${C.borde}"/>`);
   t(PX0 + 24, DY0 + 42, 'DETALLE: RECTA DE LA META Y PITS', { f: F.titulo, s: 30, w: 900, c: C.oro, ls: 1 });
   t(PX0 + DW - 24, DY0 + 40, `medidas reglamentarias (FIA, F1, F3) · 1 m = ${coma(DS, 1)} px · a lo largo: metros desde la meta por la línea central`, { s: 16, w: 500, c: C.suave, a: 'end' });
   const ux = (d) => +(UX0 + d * DS).toFixed(1); const vy = (o) => +(DY0 + 100 + (o + 44) * DS).toFixed(1);
-  out.push(`<g id="detalle" data-ux0="${UX0}" data-vy0="${DY0 + 100 + 44 * DS}" data-escala="${DS}">`);
+  out.push(`<clipPath id="corteDetalle"><rect x="${PX0 + 1}" y="${DY0 + 1}" width="${DW - 2}" height="${DH - 2}" rx="13"/></clipPath>`);
+  out.push(`<g id="detalle" clip-path="url(#corteDetalle)" data-d0="${D0}" data-d1="${D1}" data-ux0="${UX0}" data-vy0="${DY0 + 100 + 44 * DS}" data-escala="${DS}">`);
   const band = (d0, d1, o0, o1, fill, extra) => out.push(`<rect x="${ux(d0)}" y="${vy(Math.min(o0, o1))}" width="${(ux(d1) - ux(d0)).toFixed(1)}" height="${(Math.abs(o1 - o0) * DS).toFixed(1)}" fill="${fill}"${extra || ''}/>`);
   band(D0, D1, -44, APRON.hasta, C.pasto1); band(D0, D1, APRON.hasta, -HW, C.apron);
   band(D0, D1, -HW, MURO.desde, C.asfalto); band(D0, D1, MURO.desde, MURO.desde + MURO.grueso, '#c8ccd2');
@@ -589,8 +592,8 @@ const DY0 = PY0 + PH + 20; const DW = 2500; const DH = 540;
   t(ux(-RS) - 8, ry + 52, `◂ curva 4 (−${coma(RS, 1)})`, { s: 16, w: 600, c: C.suave, a: 'end' }); t(ux(RS) + 8, ry + 52, `curva 1 (+${coma(RS, 1)}) ▸`, { s: 16, w: 600, c: C.suave });
   // notas
   const nt = (x, y, s0, a) => t(x, y, s0, { s: 16, w: 700, c: '#fff', a: a || 'start', halo: 'rgba(16,40,18,.95)', hw: 5 });
-  nt(ux(PITS.entrada.separa) + 4, vy(-41), `entrada: se separa en ${PITS.entrada.separa} m y cruza por la abertura (${PITS.entrada.cruzaLaBarrera.join(' a ')} m)`);
-  nt(ux(D1) - 6, vy(-41), `salida: abertura (+${PITS.salida.cruzaLaBarrera.join(' a +')} m), apron de la curva 1, carril 1 en +${PITS.salida.dentroDelCarril1} m`, 'end');
+  nt(ux(PITS.entrada.separa) + 4, vy(-39.6), `entrada: se separa en ${PITS.entrada.separa} m y cruza por la abertura (${PITS.entrada.cruzaLaBarrera.join(' a ')} m)`);
+  nt(ux(D1) - 18, vy(-39.6), `salida: abertura (+${PITS.salida.cruzaLaBarrera.join(' a +')} m), apron de la curva 1, carril 1 en +${PITS.salida.dentroDelCarril1} m`, 'end');
   nt(ux(PITS.lineaContinua.hasta) - 4, vy(-HW) + 24, 'línea continua: no se cruza', 'end');
   nt(ux(0), vy(G.off[1]) - 10, `${PITS.filaBoxes.cantidad} boxes de ${PITS.filaBoxes.ancho} m · la meta al medio del box 3`, 'middle');
   nt(ux(PITS.muroPits.aLoLargo.desde) + 6, vy(BARRERA.hasta) - 6, 'muro de pits ▸');

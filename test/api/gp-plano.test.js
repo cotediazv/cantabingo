@@ -82,7 +82,7 @@ test('alturas con el peralte: nada enterrado (A2)', () => {
   // las cámaras fijas, sobre su apoyo (la de frente, en la curva)
   const fr = P.camara('frente'); assert.equal(fr.apoyo, al.bordeExterior.curvasYLados); cerca(fr.altoAbsoluto, fr.apoyo + fr.alto, 0.002);
   for (const c of J.camaras) if (c.x != null && c.id !== 'dron') { const dd = Math.hypot(c.x, c.y); assert.ok(c.apoyo >= al.bordeExterior.rectaPlana, `${c.id} enterrada`); assert.ok(dd > 0); }
-  assert.equal(J.barreraInterior.apoyo, 0); assert.equal(J.pianos.alto, 0); assert.equal('altoAfuera' in J.pianos, false, 'sin rampa (A7)');
+  assert.equal(J.barreraInterior.apoyo, 0); assert.equal(J.pianos.alto, 0); assert.equal('techo' in J.tribunas, false); assert.equal('peralteRecta' in J.escena, false); assert.equal(J.escena.peralteRectaLarga, 3); assert.match(J.convenciones.miraAlto, /pista/); assert.equal('altoAfuera' in J.pianos, false, 'sin rampa (A7)');
 });
 
 test('pits reglamentarios en la recta de la meta, todo con nombre en el JSON (A3, A4)', () => {
@@ -106,10 +106,10 @@ test('la barrera por tramos y la calle de pits: no se cruzan, y la salida entra 
   const B = J.barreraInterior; const tr = B.tramos; const half = J.ovalo.vuelta / 2;
   cerca(tr[0].desde, -half, 0.01); cerca(tr[tr.length - 1].hasta, half, 0.01);
   for (let i = 1; i < tr.length; i++) assert.equal(tr[i].desde, tr[i - 1].hasta, 'tramos pegados');
-  const ab = tr.filter((x) => x.tipo === 'abertura'); assert.deepEqual(ab.map((x) => [x.desde, x.hasta]), [[-144, -121], [119, 131]]);
+  const ab = tr.filter((x) => x.tipo === 'abertura'); assert.deepEqual(ab.map((x) => [x.desde, x.hasta]), [[-144, -121], [119, 133]]);
   const mp = tr.find((x) => x.tipo === 'muroPits'); assert.deepEqual([mp.desde, mp.hasta], [-121, 119]); assert.deepEqual([J.pits.muroPits.aLoLargo.desde, J.pits.muroPits.aLoLargo.hasta], [-121, 119]);
-  assert.deepEqual(B.amortiguadores.map((a) => a.en), [-121, 119]);
-  assert.deepEqual(J.pits.entrada.cruzaLaBarrera, [-144, -121]); assert.deepEqual(J.pits.salida.cruzaLaBarrera, [119, 131]);
+  assert.deepEqual(B.amortiguadores.map((a) => a.en), [-144, -121, 119, 133]);
+  assert.deepEqual(J.pits.entrada.cruzaLaBarrera, [-144, -121]); assert.deepEqual(J.pits.salida.cruzaLaBarrera, [119, 133]);
   // la calle de pits (3,3 m) nunca pisa la barrera fuera de las aberturas, y va siempre adentro de la pista hasta reincorporarse
   const w = J.pits.anchoCalle / 2; const pi = J.pits;
   for (let m = pi.entrada.separa; m <= pi.salida.dentroDelCarril1; m += 0.25) {
@@ -149,15 +149,18 @@ test('letreros: el del local, en el color del local del sitio (A5)', () => {
 test('el plano dibujado calza con el JSON (A6)', () => {
   const num = (s, a) => { const r = new RegExp(`${a}="(-?[\\d.]+)"`).exec(s); return r ? +r[1] : NaN; };
   // el detalle: cada box, cada tramo de la barrera y las líneas amarillas, a su escala
-  const g = /<g id="detalle" data-ux0="([\d.]+)" data-vy0="([\d.]+)" data-escala="([\d.]+)">/.exec(SVG); assert.ok(g, 'grupo del detalle');
-  const ux0 = +g[1]; const ds = +g[3]; const dM = (px) => (px - ux0) / ds;
+  const g = /<g id="detalle" clip-path="url\(#corteDetalle\)" data-d0="-?[\d.]+" data-d1="-?[\d.]+" data-ux0="([\d.]+)" data-vy0="([\d.]+)" data-escala="([\d.]+)">/.exec(SVG); assert.ok(g, 'grupo del detalle');
+  const ux0 = +g[1]; const ds = +g[3]; const dd0 = +/data-d0="(-?[\d.]+)"/.exec(g[0])[1]; const dd1 = +/data-d1="(-?[\d.]+)"/.exec(g[0])[1]; const dM = (px) => (px - ux0) / ds;
   for (const b of J.boxes) { const r = new RegExp(`<rect [^>]*data-box="${b.box}"[^>]*>`).exec(SVG) || []; const el = r[0] || ''; const re = /<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/.exec(el);
     assert.ok(re, `box ${b.box}`); cerca(dM(+re[1]), b.aLoLargo.desde, 0.05, `box ${b.box} desde`); cerca(+re[2] / ds, b.ancho, 0.05, `box ${b.box} ancho`); }
   const tramos = [...SVG.matchAll(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)"[^>]*data-tramo="(\w+)" data-desde="(-?[\d.]+)" data-hasta="(-?[\d.]+)"/g)];
   assert.ok(tramos.length >= 3);
   for (const t of tramos) { const tr = J.barreraInterior.tramos.find((x) => x.tipo === t[3] && x.desde === +t[4]); assert.ok(tr, t[3]);
-    cerca(dM(+t[1]), Math.max(tr.desde, -172), 0.05, `${t[3]} desde`); cerca(dM(+t[1] + +t[2]), Math.min(tr.hasta, 242), 0.05, `${t[3]} hasta`); }
+    cerca(dM(+t[1]), Math.max(tr.desde, dd0), 0.05, `${t[3]} desde`); cerca(dM(+t[1] + +t[2]), Math.min(tr.hasta, dd1), 0.05, `${t[3]} hasta`); }
   for (const x of J.pits.lineasAmarillas) { const r = new RegExp(`data-linea="${x}" x1="([\\d.]+)"`).exec(SVG); assert.ok(r); cerca(dM(+r[1]), x, 0.05, `línea ${x}`); }
+  // el dibujo del detalle termina dentro de su tarjeta (diseñador)
+  const card = /<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)" height="[\d.]+" rx="14"[^>]*\/>\s*<text[^>]*>DETALLE/.exec(SVG) || /<clipPath id="corteDetalle"><rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/.exec(SVG);
+  assert.ok(card); assert.ok(ux0 + dd1 * ds < +card[1] + +card[2] - 20, 'el detalle se sale de su tarjeta');
   // el plano: su escala y el centro
   const p = /<g id="plano" data-ox="([\d.]+)" data-oy="([\d.]+)" data-escala="([\d.]+)">/.exec(SVG); assert.ok(p); assert.ok(num(p[0], 'data-escala') > 0);
   assert.match(SVG, /1042,0 m/); assert.match(SVG, /GRAND/); assert.match(SVG, /PRIX/); assert.match(SVG, /PLANO MAESTRO/);
