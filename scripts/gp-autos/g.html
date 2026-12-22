@@ -1,9 +1,12 @@
-<!doctype html><html><body style="margin:0;background:transparent"><script src="../../public/vendor/three.min.js"></script><script src="../../public/gp-auto3d.js"></script><script>
+<!doctype html><html><body style="margin:0;background:transparent"><script src="../../public/vendor/three.min.js"></script><script src="../../public/vendor/GLTFLoader.js"></script><script src="../../public/gp-auto3d.js"></script><script>
 var T = THREE;
 var R = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 R.setPixelRatio(1); R.setClearColor(0x000000, 0);
 
 var ENV = null; try { ENV = GPAuto3D.entorno(T, R); } catch (e) {}
+// los cinco autos hechos en 3D (public/img/gp/auto-<color>.glb; Cote, 22 dic): gen.js espera window.listo antes de dibujar
+Object.keys(GPAuto3D.GLB_URL).forEach(function (n) { GPAuto3D.GLB_URL[n] = '../../public/img/gp/auto-' + n + '.glb'; });
+GPAuto3D.cargarGLB(T, function () { window.listo = 1; });
 
 
 // El auto aprobado (el autito chocador de la referencia, 21 dic), con las orejas hacia atrás para la tele
@@ -49,12 +52,12 @@ window.hoja = function (col, F, S, elev, rad, zk, pk, orej) {
   return out.toDataURL('image/png');
 };
 // Vista suelta con cámara en perspectiva: az = hacia dónde apunta la trompa (0 = a la cámara; + = a la derecha de la pantalla), elev grados
-window.vista = function (col, W, H, az, elev, fov, pk) {
+window.vista = function (col, W, H, az, elev, fov, pk, ty) { // ty: la altura a la que mira la cámara (más arriba deja aire sobre las orejas)
   R.setSize(W, H);
   var s = new T.Scene(); luces(s);
   var piv = auto(col, 0, pk, null, 1); piv.rotation.y = -Math.PI / 2 + az * Math.PI / 180; s.add(piv);
   var cam = new T.PerspectiveCamera(fov, W / H, 0.1, 200); var e = elev * Math.PI / 180; var d = 16;
-  var tgt = new T.Vector3(0, 1.0, 0);
+  var tgt = new T.Vector3(0, ty == null ? 1.0 : ty, 0);
   cam.position.set(0, tgt.y + Math.sin(e) * d, Math.cos(e) * d); cam.lookAt(tgt);
   R.render(s, cam);
   return copia(W, H).toDataURL('image/png');

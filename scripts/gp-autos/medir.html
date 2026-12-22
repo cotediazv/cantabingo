@@ -1,0 +1,46 @@
+<!doctype html><html><body><script src="../../public/vendor/three.min.js"></script><script src="../../public/vendor/GLTFLoader.js"></script><script>
+<!-- Mide en cada GLB liviano dónde van la cara de pantalla (el visor negro: rayos de frente sobre la textura), la placa KRB del pecho (rayos desde adelante y arriba, bajo el visor) y el número del capó (rayos desde arriba, donde estaba el círculo blanco). Lo usa medir.js. -->
+var T=THREE;
+window.analiza=function(url,op){ op=op||{}; return new Promise(function(res,rej){ new T.GLTFLoader().load(url,function(g){
+  var G=g.scene; G.updateMatrixWorld(true); var mesh=null; G.traverse(function(o){if(o.isMesh)mesh=o;});
+  var img=mesh.material.map.image; var cv=document.createElement('canvas'); cv.width=img.width; cv.height=img.height; var cx=cv.getContext('2d'); cx.drawImage(img,0,0);
+  var px=cx.getImageData(0,0,cv.width,cv.height).data;
+  function col(uv){ var x=Math.min(cv.width-1,Math.floor(uv.x*cv.width)), y=Math.min(cv.height-1,Math.floor(uv.y*cv.height)); var i=(y*cv.width+x)*4; return [px[i],px[i+1],px[i+2]]; }
+  var box=new T.Box3().setFromObject(G); var H=box.max.y; var rc=new T.Raycaster();
+  function hit(o,d){ rc.set(o,d); var h=rc.intersectObject(mesh,false)[0]; return h; }
+  // 1) el visor: rayos de frente, celdas oscuras en la mitad de arriba
+  var st=0.01, xs=[], ys=[]; for(var x=-0.25;x<=0.2501;x+=st) xs.push(+x.toFixed(3)); for(var y=H;y>=H*0.45;y-=st) ys.push(+y.toFixed(3));
+  var D=[]; ys.forEach(function(y,j){ D.push(xs.map(function(x){ var h=hit(new T.Vector3(x,y,3),new T.Vector3(0,0,-1)); if(!h) return 0; var c=col(h.uv); return Math.max(c[0],c[1],c[2])<75 ? 1:0; })); });
+  // la región oscura más grande que toca la columna del centro
+  var seen={}, best=null; for(var j=0;j<ys.length;j++) for(var i=0;i<xs.length;i++){ if(!D[j][i]||seen[j+','+i]) continue; var q=[[j,i]], cells=[]; seen[j+','+i]=1;
+    while(q.length){ var c=q.pop(); cells.push(c); [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(d){ var a=c[0]+d[0], b=c[1]+d[1]; if(a<0||b<0||a>=ys.length||b>=xs.length||!D[a][b]||seen[a+','+b]) return; seen[a+','+b]=1; q.push([a,b]); }); }
+    if(!best||cells.length>best.length) best=cells; }
+  var j0=1e9,j1=-1,i0=1e9,i1=-1; best.forEach(function(c){ j0=Math.min(j0,c[0]); j1=Math.max(j1,c[0]); i0=Math.min(i0,c[1]); i1=Math.max(i1,c[1]); });
+  var ic=xs.indexOf(0); var jm=Math.round((j0+j1)/2); var in2={}; best.forEach(function(c){in2[c[0]+','+c[1]]=1;});
+  function run(j,i,dj,di){ var n=0; while(in2[(j+dj*(n+1))+','+(i+di*(n+1))]) n++; return n; }
+  var half=0; for(var jj=j0;jj<=j1;jj++){ if(!in2[jj+','+ic]) continue; half=Math.max(half,Math.min(run(jj,ic,0,-1),run(jj,ic,0,1))); }
+  var up=0,dn=0; [-3,-2,-1,0,1,2,3].forEach(function(o){ if(!in2[jm+','+(ic+o)]) return; up=Math.max(up,run(jm,ic+o,-1,0)); dn=Math.max(dn,run(jm,ic+o,1,0)); });
+  var V={x0:-(half)*st,x1:half*st,y0:ys[jm+dn]+st*0.5,y1:ys[jm-up]-st*0.5};
+  if(op.visor) for(var kk in op.visor) V[kk]=op.visor[kk];
+  var nx=Math.round((V.x1-V.x0)/st)+1, ny=Math.round((V.y1-V.y0)/st)+1; V.nx=nx; V.z=[]; var zsum=0,zn=0;
+  for(var b=0;b<ny;b++) for(var a=0;a<nx;a++){ var xx=V.x0+(V.x1-V.x0)*a/(nx-1), yy=V.y1-(V.y1-V.y0)*b/(ny-1); var h=hit(new T.Vector3(xx,yy,3),new T.Vector3(0,0,-1)); var z=h?h.point.z:0; V.z.push(+z.toFixed(4)); if(h&&Math.abs(xx)<0.03){zsum+=z;zn++;} }
+  var vz=zsum/zn; var w=op.w||(V.x1-V.x0)/0.27;
+  // 2) la placa del pecho: bajo el visor, con rayos desde adelante y arriba (las manos tapan de frente)
+  var P={nx:12,p:[]}; var dd=new T.Vector3(0,-(op.dy!=null?op.dy:1.2),-1).normalize();
+  var py0=V.y0-0.09*w+(op.pdy||0), py1=V.y0-0.15*w+(op.pdy||0), hx=0.055*w, pz=vz-0.045*w, pcx=op.px||0;
+  for(var b2=0;b2<10;b2++) for(var a2=0;a2<12;a2++){ var t=new T.Vector3(pcx-hx+2*hx*a2/11, py0+(py1-py0)*b2/9, pz); var h2=hit(t.clone().addScaledVector(dd,-3),dd); var p=h2?h2.point:t; P.p.push(+p.x.toFixed(4),+p.y.toFixed(4),+p.z.toFixed(4)); }
+  // 3) el número del capó: rayos desde arriba; donde estaba el círculo blanco borroso del modelo (en la línea del centro)
+  var sx=0,sz=0,sn=0; for(var x3=-0.09;x3<=0.0901;x3+=0.005) for(var z3=0.28;z3<=0.7;z3+=0.005){ var h3=hit(new T.Vector3(x3,2,z3),new T.Vector3(0,-1,0)); if(!h3||h3.point.y<0.12||h3.point.y>0.32) continue; var c3=col(h3.uv); if(Math.min(c3[0],c3[1],c3[2])>165){ sx+=h3.point.x; sz+=h3.point.z; sn++; } }
+  var cx3=op.cx!=null?op.cx:0, /* en el eje del auto (Code 0, 22 dic: el «1» se veía torcido) */ cz3=op.cz!=null?op.cz:(sn?sz/sn:0.37) /* sin mancha blanca que medir: el medio del capó (el auto ya no se alarga) */, r3=op.r||0.062; var K={nx:21,up:1,p:[],r:r3};
+  for(var b3=0;b3<21;b3++) for(var a3=0;a3<21;a3++){ var x4=cx3-r3+2*r3*a3/20, z4=cz3-r3+2*r3*b3/20; var h4=hit(new T.Vector3(x4,2,z4),new T.Vector3(0,-1,0)); var y4=h4&&h4.point.y<0.32?h4.point.y:0.22; K.p.push(+x4.toFixed(4),+y4.toFixed(4),+z4.toFixed(4)); }
+  // 4) ronda 5: los focos delanteros (dibujados encima, nítidos) sobre cada guardabarros, con rayos desde arriba y adelante;
+  // y la luz trasera de cada costado, con rayos de lado. Cada uno: { nx, p: puntos, d: hacia dónde sale del auto }
+  function parche(c0,c1,c2,eje,h0,h1,v0,v1,dir,nx,ny){ var R={nx:nx,p:[],d:[-dir.x,-dir.y,-dir.z]}; for(var b=0;b<ny;b++) for(var a=0;a<nx;a++){ var u=h0+(h1-h0)*a/(nx-1), v=v1-(v1-v0)*b/(ny-1); var o=eje(u,v); var h=hit(o.clone().addScaledVector(dir,-3),dir); var q=h?h.point:o; if(R.c&&Math.abs(q.y-R.c.y)>0.04) q=R.c; if(a===0&&b===0){ var hc=hit(eje((h0+h1)/2,(v0+v1)/2).addScaledVector(dir,-3),dir); R.c=hc?hc.point:null; if(R.c&&Math.abs(q.y-R.c.y)>0.04) q=R.c; } R.p.push(+q.x.toFixed(4),+q.y.toFixed(4),+q.z.toFixed(4)); } return R; }
+  var df=new T.Vector3(0,-1,-0.55).normalize(), FO=op.focos||{x:0.16,z:0.365,w:0.05,h:0.045};
+  var focos=[-1,1].map(function(sd){ return parche(0,0,0,function(u,v){ return new T.Vector3(sd*FO.x+u, 0.2, FO.z+v); }, -FO.w, FO.w, -FO.h, FO.h, df, 31, 25); });
+  var CO=op.cola||{z:-0.37,y:0.152,w:0.045,h:0.03};
+  var cola=[-1,1].map(function(sd){ var dl=new T.Vector3(-sd,0,0); return parche(0,0,0,function(u,v){ return new T.Vector3(sd*0.3, CO.y+v, CO.z+u); }, -CO.w, CO.w, -CO.h, CO.h, dl, 21, 15); });
+  res({focos:focos,cola:cola,visor:V,pecho:P,capo:K,blancos:sn,alto:+H.toFixed(4),ancho:+(box.max.x-box.min.x).toFixed(4),z0:+box.min.z.toFixed(4),z1:+box.max.z.toFixed(4),vz:vz,w:w});
+ },null,function(e){rej(String(e));}); }); };
+window.ready=1;
+</script></body></html>

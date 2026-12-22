@@ -11,10 +11,11 @@ const vistas = process.argv[4] ? process.argv[4].split(',') : ['hoja', 'frente',
 const COL = { rojo: '#ff0a12', celeste: '#00a6ff', verde: '#00d23c', amarillo: '#ffc400', morado: '#8a1fff' }; // los de GPAuto3D.COLORES (al máximo de saturación)
 const save = (f, u) => fs.writeFileSync(path.join(OUT, f), Buffer.from(u.split(',')[1], 'base64'));
 (async () => {
-  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--allow-file-access-from-files'] });
   const p = await b.newPage({ viewport: { width: 1700, height: 1300 } });
   p.on('console', (m) => console.log('C', m.text())); p.on('pageerror', (e) => console.log('E', e.message));
   await p.goto('file://' + __dirname + '/g.html');
+  await p.waitForFunction('window.listo', null, { timeout: 30000 }); // el rojo hecho en 3D (GLB) cargado
   for (const [n, c] of Object.entries(COL)) {
     if (only && !only.includes(n)) continue;
     // la hoja de la pista en HD (Cote, 21 dic: «tiene que verse como el conejo real compitiendo… en alta definición»): cuadros
