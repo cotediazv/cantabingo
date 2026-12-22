@@ -3333,5 +3333,13 @@
   const kitCarW = (g) => ((g.T / 3) * 0.92 * 32) / 34;
   const kitMeta = (g) => [-0.45, kitLanes(g) - 0.55];
   const kitCarL = (g) => kitCarW(g) * GP_LW; // el largo del auto en pantalla
-  window.GPRepeKit = { geoFor, laneRect, pointAt, drawTrack, drawCar, carSprite, drawTag, pistaOf, soloNombre, snow, lanes: kitLanes, lane: kitLane, carW: kitCarW, carL: kitCarL, meta: kitMeta };
+  // el letrero META de drawTrack (mismo lugar y letra), para dibujarlo de nuevo encima de los autos; al cambiarlo allá, cambiarlo aquí
+  const kitMetaSign = (ctx, g) => {
+    const cx = g.W / 2; const sq = Math.max(3, g.lw / 3); const y0 = g.H - g.my - g.T;
+    ctx.save(); ctx.fillStyle = '#f4bf5a'; ctx.fillRect(cx - sq * 1.4, y0 - g.lw * 0.9, sq * 0.5, g.lw * 0.9);
+    ctx.font = `800 ${Math.round(g.lw * 0.82)}px "Big Shoulders Display", "Arial Narrow", Impact, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, g.lw * 0.16); ctx.strokeStyle = 'rgba(8,7,12,.85)';
+    ctx.strokeText('META', cx - sq * 0.6, y0 - g.lw * 0.12); ctx.fillStyle = '#f4bf5a'; ctx.fillText('META', cx - sq * 0.6, y0 - g.lw * 0.12); ctx.restore();
+  };
+  window.GPRepeKit = { geoFor, laneRect, pointAt, drawTrack, drawCar, carSprite, pistaOf, snow, lanes: kitLanes, lane: kitLane, carW: kitCarW, carL: kitCarL, meta: kitMeta, metaSign: kitMetaSign };
 })();

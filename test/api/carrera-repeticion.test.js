@@ -146,7 +146,76 @@ test('Los ganchos en las pantallas, el celular, el panel y /cc', () => {
   const cl = fs.readFileSync(path.join(__dirname, '../../public/gp-repeticion.js'), 'utf8');
   assert.match(cl, /REPETICIÓN · PHOTO FINISH/); assert.match(cl, /REPETICIÓN · LLEGADA/);
   assert.match(cl, /dibujaRepe: dibujaRepe/, 'el dibujo, cambiable por la vista 3D'); assert.match(cl, /¡MIRA LA PANTALLA!/); assert.match(cl, /data-cr="' \+ x/);
+  assert.doesNotMatch(cl, /K\.drawTag/, 'sin nombres sobre los autos (Cote, 22 dic): solo color y número');
   const cc = fs.readFileSync(path.join(__dirname, '../../public/cc.html'), 'utf8');
   assert.match(cc, /'⏭ Mejores momentos', 'crAct', d\('x', 'momentos'\), 'big primary paso'/); assert.match(cc, /'📺 Volver al vivo'/); assert.match(cc, /'🔁 Repetición'/);
   const html = fs.readFileSync(path.join(__dirname, '../../public/index.html'), 'utf8'); assert.match(html, /<script src="gp-repeticion\.js"><\/script>/);
+});
+
+// La cámara de verdad, en un navegador (si no hay, la prueba se salta): en cada momento, el centro de los autos del suceso
+// queda en el 20 % central de la pantalla, fotograma a fotograma; en la llegada, el ganador y la bandera de la META siempre
+// en el cuadro (Code 0, ronda 3).
+let chromium = null;
+try { ({ chromium } = require('playwright')); } catch (e) { chromium = null; }
+test('La cámara de los mejores momentos: la acción al centro y la META en la llegada', async (t) => {
+  if (!chromium) { t.skip('sin navegador'); return; }
+  let browser = null;
+  try { browser = await chromium.launch(); } catch (e) {
+    try { browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium' }); } catch (e2) { t.skip('sin navegador'); return; }
+  }
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '300', CARRERA_MIN_META: '10', CARRERA_REPE_PAUSA_MS: '500' } });
+  try {
+    const { sid } = await srv.openRoom({ theme: 'kennedy', count: 12 });
+    for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FELI']) await srv.join(sid, n, 'REPE');
+    const host = (action, x = {}) => srv.admin.post('/api/carrera/host', { action, ...x });
+    await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp', metaToques: 150, largadaToques: 0, vueltas: 3 } });
+    let st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
+    await host('open');
+    const errores = [];
+    for (const [w, h] of [[1920, 1080], [1280, 720]]) {
+      const pg = await browser.newPage({ viewport: { width: w, height: h } }); pg.on('pageerror', (e) => errores.push(e.message));
+      await pg.goto(`${srv.url}/?mudo=1#/${w === 1920 ? 'tablero' : 'escena'}`);
+    }
+    await wait(1500);
+    st = await host('go', { forzar: 1 }); await wait(Math.max(0, st.run.start - st.now) + 50);
+    const t0 = Date.now();
+    for (let i = 0; i < 600 && st.phase === 'race'; i++) { // cada uno pierde ritmo un rato: hay adelantamientos
+      const tt = (Date.now() - t0) / 1000;
+      await Promise.all(st.horses.map((x, k) => srv.call('POST', '/api/carrera/drive', { sid, token: x.token, th: tt > 2 + 3 * k && tt < 3.5 + 3 * k ? 0.5 : 1 - k * 0.02, br: 0, hit: 0, lat: Math.round(((-0.8 + 0.4 * k) / 0.82) * 100) / 100 })));
+      await wait(90); if (i % 5 === 4) st = await srv.admin.get('/api/carrera/host');
+    }
+    assert.notEqual(st.phase, 'race');
+    await wait(6000); // la repetición ya corre en las pantallas: sin errores al dibujarla
+    for (const pg of browser.contexts().flatMap((c) => c.pages())) {
+      const r = await pg.evaluate(() => {
+        const G = globalThis.GPRepe && globalThis.GPRepe.ultimo; const P = G && G.datos(); if (!P) return { err: 'sin datos' };
+        const malos = []; let n = 0;
+        P.mom.forEach((s, i) => {
+          if (s.k === 'tabla' || !s.h) return;
+          const prev = P.mom[i - 1]; const w0 = s.w0 + (prev && prev.lb === s.lb ? 700 : 0); // al pasar de un tramo a otro del mismo momento, 0,7 s de movimiento
+          for (let j = 0; j <= 8; j++) {
+            const w = w0 + (s.w1 - 1 - w0) * (j / 8); const m = G.mide('momentos', w); if (!m || !m.v) { malos.push(`${s.lb}: sin cuadro`); continue; }
+            const v = m.v; n++;
+            const hs = s.cam === 'foco' ? s.h : [s.h[0]]; const pts = v.pts.filter((p) => hs.indexOf(p.h) >= 0);
+            if (s.cam === 'foco') {
+              const cx = (Math.min(...pts.map((p) => p.x)) + Math.max(...pts.map((p) => p.x))) / 2 / v.W; const cy = (Math.min(...pts.map((p) => p.y)) + Math.max(...pts.map((p) => p.y))) / 2 / v.H;
+              if (Math.abs(cx - 0.5) > 0.1 || Math.abs(cy - 0.5) > 0.1) malos.push(`${s.lb} (${s.k}) a ${Math.round(w - s.w0)} ms: centro ${cx.toFixed(2)},${cy.toFixed(2)}`);
+            } else {
+              const dentro = (p) => p.x >= 0 && p.x <= v.W && p.y >= 0 && p.y <= v.H;
+              if (!dentro(v.metaA) || !dentro(v.metaB) || !pts.every(dentro)) malos.push(`${s.lb} (${s.k}) a ${Math.round(w - s.w0)} ms: falta la META o el ganador`);
+            }
+          }
+        });
+        const ll = P.mom.filter((s) => s.k2 === 'llegada' && s.k === 'play')[0];
+        return { n, malos, llega: ll && ll.cam };
+      });
+      assert.ok(!r.err, r.err); assert.ok(r.n >= 10, `fotogramas medidos: ${r.n}`);
+      assert.deepEqual(r.malos, [], r.malos.join('\n'));
+    }
+    assert.deepEqual(errores.filter((e) => !/getLayoutMap/.test(e)), [], 'sin errores en las pantallas');
+    // la llegada parte cuando el ganador ya está en la recta de la meta (le falta menos del 10 % de la vuelta)
+    const P = await srv.ok('GET', `/api/carrera/repe?id=${encodeURIComponent(st.repe.id)}`);
+    const w = P.tabla[0].h; const j = 1 + P.cars.findIndex((c) => c.h === w) * 4; const ll = P.mom.filter((s) => s.k2 === 'llegada')[0];
+    const f = P.fr.filter((x) => x[0] >= ll.r0)[0]; assert.ok(f[j] >= P.meta - 0.1 * (P.meta / P.laps), `al empezar la llegada al ganador le faltan ${(P.meta - f[j]).toFixed(1)} de ${P.meta / P.laps}`);
+  } finally { await browser.close(); await srv.stop(); }
 });

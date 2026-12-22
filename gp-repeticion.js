@@ -16,6 +16,7 @@ const KEEP_MS = 12 * 60 * 1000; // una carrera nunca dura tanto
 const PAUSA_MS = Number(process.env.CARRERA_REPE_PAUSA_MS) || 2500; // la bandera a cuadros en vivo, antes de la repetición
 const ULTIMOS_MS = 20000; // los últimos 20 s
 const LENTO = 0.3; // la cámara lenta en el cruce de la meta
+const RECTA = 0.09; // la recta de la meta: la última parte de la vuelta antes de cruzar (la meta va al medio de la recta de abajo)
 const FOTO_MS = 2500; // la foto (el cuadro congelado) cuando el ganador cruza la meta
 const TABLA_MS = 5500; // la tabla con milisegundos al final de cada una
 const MOM_MIN = 20000; const MOM_MAX = 40000; // el resumen dura de 20 a 40 s
@@ -108,7 +109,9 @@ const momentos = ({ fr, meta, laps, reach, roces, names, fin }) => {
   const fins = Object.keys(reach).map(Number).sort((a, b) => reach[a] - reach[b]);
   if (fins.length) {
     const w = fins[0]; const t = reach[w]; const g2 = fins[1] != null ? reach[fins[1]] - t : null;
-    out.push({ k: 'llegada', t, h: fins.slice(0, 2), lap: laps, sc: 1e9, lb: `¡${names[w]} gana${g2 != null && g2 < 1000 ? ` por ${(g2 / 1000).toFixed(3)} s` : ''}!`, w: [t - 4500, Math.min(t + 2000, (fin || t) + 1500)] });
+    // empieza cuando el ganador ya entró a la recta de la meta (con la META en el cuadro desde el primer momento)
+    const enRecta = (fr.find((f) => f.t <= t && f.c[w] && f.c[w][0] >= meta - RECTA * per) || { t: t - 2500 }).t;
+    out.push({ k: 'llegada', t, h: fins.slice(0, 2), lap: laps, sc: 1e9, lb: `¡${names[w]} gana${g2 != null && g2 < 1000 ? ` por ${(g2 / 1000).toFixed(3)} s` : ''}!`, w: [Math.max(t - 4500, Math.min(enRecta, t - 300)), Math.min(t + 2000, (fin || t) + 1500)] });
   }
   return out;
 };
@@ -117,7 +120,7 @@ const momentos = ({ fr, meta, laps, reach, roces, names, fin }) => {
 // Si dos se pisan, se corta entre los dos mientras cada uno conserve su centro (1,5 s antes y 0,8 s después; la llegada 2 s antes)
 const elegir = (todos, lo, hi) => {
   const lleg = todos.find((x) => x.k === 'llegada');
-  const core = (x) => (x === lleg ? [x.t - 2000, x.t + 1200] : [x.t - 1500, x.t + 800]);
+  const core = (x) => (x === lleg ? [Math.max(x.w[0], x.t - 2000), x.t + 1200] : [x.t - 1500, x.t + 800]); // la llegada parte en la recta de la meta
   const sel = lleg ? [lleg] : [];
   const cabe = (x) => { // ¿cabe x entre los elegidos? devuelve los cortes, o null
     const cuts = [];
@@ -133,7 +136,7 @@ const elegir = (todos, lo, hi) => {
     if (sel.length >= 6) break;
     x.w = x.w.slice(); const cuts = cabe(x);
     if (!cuts && lleg && x.k === 'pasa' && x.h[0] === lleg.h[0] && x.t < lleg.t && lleg.lb.indexOf(' pasa a ') < 0) { // pasó justo antes de la meta: va en la llegada
-      lleg.lb = `¡${x.lb.replace(' y toma la punta', '')} y ${lleg.lb.replace(/^¡\S+ /, '')}`; lleg.w = [Math.min(lleg.w[0], x.w[0]), lleg.w[1]]; lleg.h = [x.h[0], x.h[1]]; continue;
+      lleg.lb = `¡${x.lb.replace(' y toma la punta', '')} y ${lleg.lb.replace(/^¡\S+ /, '')}`; lleg.w = [lleg.w[0], lleg.w[1]]; lleg.h = [x.h[0], x.h[1]]; continue;
     }
     if (!cuts) { if (lleg && x.k === 'rapida' && x.h[0] === lleg.h[0] && Math.abs(x.t - lleg.t) < 3000 && lleg.lb.indexOf('vuelta rápida') < 0) lleg.lb = `${lleg.lb.replace(/!$/, '')} con vuelta rápida!`; continue; }
     for (const [a, b, m] of cuts) { a.w = [a.w[0], Math.min(a.w[1], m)]; b.w = [Math.max(b.w[0], m), b.w[1]]; }
@@ -143,11 +146,11 @@ const elegir = (todos, lo, hi) => {
   const dur = () => sel.reduce((a, x) => a + (x.w[1] - x.w[0]), 0) + (lleg ? (1400 / 0.4 - 1400) : 0);
   while (dur() > MOM_MAX && sel.length > 4) { const low = sel.filter((x) => x !== lleg).sort((a, b) => a.sc - b.sc)[0]; sel.splice(sel.indexOf(low), 1); }
   sel.sort((a, b) => a.t - b.t);
-  for (let k = 0; k < 8 && dur() < MOM_MIN && sel.length; k++) { // muy pocos momentos: cada uno un poco más largo, sin pisarse
+  for (let k = 0; k < 24 && dur() < MOM_MIN && sel.length; k++) { // muy pocos momentos: cada uno un poco más largo, sin pisarse
     const extra = (MOM_MIN - dur()) / sel.length / 2 + 50;
     sel.forEach((x, i) => {
       const prev = sel[i - 1]; const next = sel[i + 1];
-      x.w = [Math.max(lo, prev ? prev.w[1] : lo, x.w[0] - extra), Math.min(hi, next ? next.w[0] : hi, x.w[1] + extra)];
+      x.w = [x === lleg ? x.w[0] : Math.max(lo, prev ? prev.w[1] : lo, x.w[0] - extra), Math.min(hi, next ? next.w[0] : hi, x.w[1] + extra)];
     });
   }
   return sel;
@@ -232,7 +235,7 @@ module.exports = function repeticion({ app, db, changed, snap, cfgOf, HORSES }) 
     const tr = [];
     for (const m of sel) {
       const base = { h: m.h, k2: m.k, lb: `Vuelta ${m.lap} · ${m.lb}`, cam: m.k === 'llegada' ? 'llega' : 'foco' }; // la llegada: el ganador y la meta en el cuadro
-      if (m.k === 'llegada' && m.w[0] < tW - 800 && m.w[1] > tW + 600) { tr.push({ ...base, k: 'play', r0: m.w[0], r1: tW - 800, v: 1 }, { ...base, k: 'lento', r0: tW - 800, r1: tW + 600, v: 0.4, cam: 'meta' }, { ...base, k: 'play', r0: tW + 600, r1: m.w[1], v: 1 }); } else tr.push({ ...base, k: 'play', r0: m.w[0], r1: m.w[1], v: 1 });
+      if (m.k === 'llegada' && m.w[0] < tW && m.w[1] > tW + 600) { const l0 = Math.max(m.w[0], tW - 800); tr.push({ ...base, k: 'play', r0: m.w[0], r1: l0, v: 1 }, { ...base, k: 'lento', r0: l0, r1: tW + 600, v: 0.4, cam: 'meta' }, { ...base, k: 'play', r0: tW + 600, r1: m.w[1], v: 1 }); } else tr.push({ ...base, k: 'play', r0: m.w[0], r1: m.w[1], v: 1 });
     }
     tr.push({ k: 'tabla', r0: tEnd, r1: tEnd, ms: TABLA_MS, cam: 'lider' });
     const segM = guion(tr.filter((x) => x.k === 'tabla' || x.r1 > x.r0 + 50));

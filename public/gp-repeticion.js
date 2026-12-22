@@ -94,57 +94,63 @@
       var tk = document.createElement('canvas'); tk.width = bg.width; tk.height = bg.height; var tctx = tk.getContext('2d'); tctx.setTransform(Q, 0, 0, Q, 0, 0);
       K.drawTrack(tctx, g0, (st && st.venue) || 'kennedy', pista);
       bctx.fillStyle = '#17491f'; bctx.fillRect(0, 0, W, H);
-      var sw = Math.max(30, W / 24); for (var i = 0; i * sw < W; i += 2) { bctx.fillStyle = 'rgba(255,255,255,.045)'; bctx.fillRect(i * sw, 0, sw, H); }
+      var sw = Math.max(30, W / 24); M.sw = sw; for (var i = 0; i * sw < W; i += 2) { bctx.fillStyle = 'rgba(255,255,255,.045)'; bctx.fillRect(i * sw, 0, sw, H); }
       bctx.setTransform(1, 0, 0, 1, 0, 0); bctx.drawImage(tk, 0, 0); bctx.setTransform(Q, 0, 0, Q, 0, 0);
-      // fuera del dibujo de la pista (cuando la cámara sigue un auto cerca del borde) sigue el pasto
-      M.mx = W * 0.45; M.my = H * 0.45;
     }
-    var geo = M.geo; var dpr = M.dpr;
+    var geo = M.geo; var dpr = M.dpr; var CL = K.carL(geo);
     var place = function (x) { var f = (x.d / P.meta) * P.laps; f -= Math.floor(f); return K.pointAt(K.laneRect(geo, K.lane(geo, x.lat)), f); };
     var meta = function () { var ml = K.meta(geo); var a = K.pointAt(K.laneRect(geo, ml[0]), 0); var b = K.pointAt(K.laneRect(geo, ml[1]), 0); return { a: a, b: b, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
-    // los autos `hs` (o los dos primeros) cerca de la hora r: centro, hacia dónde van (0,6 s) y cuánto se separan; promedio de 0,8 s
-    var grupo = function (r, hs) {
-      var sx = 0; var sy = 0; var ax = 0; var ay = 0; var bw = 0; var bh = 0; var n = 0;
-      for (var k = -2; k <= 2; k++) {
-        var e = E.en(r + k * 200); var e2 = E.en(r + k * 200 + 600); if (!e || !e2) continue;
-        var idx = []; for (var i = 0; i < e.length; i++) idx.push(i);
-        if (hs && hs.length) idx = idx.filter(function (i) { return hs.indexOf(e[i].h) >= 0; });
-        else idx = idx.sort(function (a, b) { return e[b].d - e[a].d; }).slice(0, 2);
-        if (!idx.length) continue;
-        var x0 = 1e9; var x1 = -1e9; var y0 = 1e9; var y1 = -1e9; var cx = 0; var cy = 0; var fx = 0; var fy = 0;
-        idx.forEach(function (i) { var p = place(e[i]); var q = place(e2[i]); cx += p.x; cy += p.y; fx += q.x - p.x; fy += q.y - p.y; x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); });
-        sx += cx / idx.length; sy += cy / idx.length; ax += fx / idx.length; ay += fy / idx.length; bw += x1 - x0; bh += y1 - y0; n++;
-      }
-      return n ? { x: sx / n, y: sy / n, ax: ax / n, ay: ay / n, bw: bw / n, bh: bh / n } : { x: geo.W / 2, y: geo.H / 2, ax: 0, ay: 0, bw: 0, bh: 0 };
+    // los autos `hs` (o los dos primeros) a la hora r: el cuadro que los encierra y hacia dónde van
+    var cuadro = function (r, hs) {
+      var e = E.en(r); var e2 = E.en(r + 400); if (!e || !e2) return null;
+      var idx = []; for (var i = 0; i < e.length; i++) idx.push(i);
+      if (hs && hs.length) idx = idx.filter(function (i) { return hs.indexOf(e[i].h) >= 0; });
+      else idx = idx.sort(function (a, b) { return e[b].d - e[a].d; }).slice(0, 2);
+      if (!idx.length) return null;
+      var b = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, ax: 0, ay: 0 };
+      idx.forEach(function (i) { var p = place(e[i]); var q = place(e2[i]); b.x0 = Math.min(b.x0, p.x); b.x1 = Math.max(b.x1, p.x); b.y0 = Math.min(b.y0, p.y); b.y1 = Math.max(b.y1, p.y); b.ax += (q.x - p.x) / idx.length; b.ay += (q.y - p.y) / idx.length; });
+      b.x = (b.x0 + b.x1) / 2; b.y = (b.y0 + b.y1) / 2; return b;
     };
-    // la cámara: centra la acción y deja ver la pista de adelante; con el acercamiento justo para que quepan los autos del momento
+    // la cámara sigue el centro del cuadro de los autos (promedio corto de 0,4 s, sin saltos), con un margen fijo (el auto con
+    // sus orejas) y apenas adelantada hacia donde van (a lo más 5 % del ancho); después se asegura que el centro
+    // de los autos quede en el 16 % central de la pantalla (la prueba pide el 20 %)
+    var sigue = function (r, hs, zmin, zmax) {
+      var now = cuadro(r, hs); if (!now) return { x: W / 2, y: H / 2, z: 1 };
+      var sx = 0; var sy = 0; var n = 0;
+      for (var k = -1; k <= 1; k++) { var b = k ? cuadro(r + k * 200, hs) : now; if (b) { sx += b.x; sy += b.y; n++; } }
+      var mg = CL * 0.9; var bw = now.x1 - now.x0 + 2 * mg; var bh = now.y1 - now.y0 + 2 * mg + CL * 0.4;
+      var z = Math.max(zmin, Math.min(zmax, (W * 0.62) / bw, (H * 0.62) / bh));
+      var am = Math.sqrt(now.ax * now.ax + now.ay * now.ay); var lk = am > 0.5 ? Math.min(am, (W * 0.05) / z) / am : 0;
+      var c = { x: sx / n + now.ax * lk, y: sy / n + now.ay * lk, z: z };
+      var lx = (W * 0.08) / z; var ly = (H * 0.08) / z;
+      c.x = Math.max(now.x - lx, Math.min(now.x + lx, c.x)); c.y = Math.max(now.y - ly, Math.min(now.y + ly, c.y));
+      return c;
+    };
     var camOf = function (s, r) {
       if (s.k === 'tabla') return { x: geo.W / 2, y: geo.H / 2, z: 1 };
       var m;
-      if (s.cam === 'meta') { m = meta(); return { x: m.x, y: m.y - geo.T * 0.2, z: 2.1 }; }
-      if (s.cam === 'llega' && s.h) {
-        // el ganador y la meta a la vez (la bandera siempre en el cuadro)
-        // lejos de la meta sigue al ganador; al acercarse abre el cuadro hasta que entran él y la bandera
-        var g = grupo(r, [s.h[0]]); m = meta();
-        var zl = Math.min(2.1, W / (Math.abs(g.x - m.x) + W * 0.32), H / (Math.abs(g.y - m.y) + H * 0.42));
-        var a = Math.max(0, Math.min(1, (zl - 1.0) / 0.5)); var gz = 1.6;
-        var ll = { x: (g.x + m.x) / 2, y: (g.y + m.y) / 2 - geo.T * 0.2, z: Math.max(1, zl) };
-        return { x: g.x + (ll.x - g.x) * a, y: g.y + (ll.y - g.y) * a, z: gz + (ll.z - gz) * a };
+      if (s.cam === 'llega' || s.cam === 'meta') {
+        // el ganador y la bandera de la meta en el cuadro, siempre (en la cámara lenta, más cerca)
+        var gw = s.h ? s.h[0] : P.tabla[0] && P.tabla[0].h; var g = cuadro(r, [gw]); m = meta(); if (!g) return { x: m.x, y: m.y, z: 1.6 };
+        var mg = CL * 1.2; var x0 = Math.min(g.x0, m.a.x, m.b.x) - mg; var x1 = Math.max(g.x1, m.a.x, m.b.x) + mg; var y0 = Math.min(g.y0, m.a.y, m.b.y) - mg - CL * 0.6; var y1 = Math.max(g.y1, m.a.y, m.b.y) + mg;
+        return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: Math.max(0.9, Math.min(s.cam === 'meta' ? 2.1 : 1.8, (W * 0.85) / (x1 - x0), (H * 0.8) / (y1 - y0))) };
       }
-      var foc = s.cam === 'foco' && s.h; var G = grupo(r, foc ? s.h : null);
-      var z = foc ? Math.max(1.5, Math.min(2.0, (W * 0.5) / (G.bw + 1), (H * 0.45) / (G.bh + 1))) : (mode === 'gc' ? 1.25 : 1.35);
-      // la acción un poco atrás del centro: se ve la pista que viene
-      var am = Math.sqrt(G.ax * G.ax + G.ay * G.ay); var lk = am > 0.5 ? Math.min(am * 0.15, W * 0.05 / z) / am : 0;
-      return { x: G.x + G.ax * lk, y: G.y + G.ay * lk, z: z };
+      if (s.cam === 'foco' && s.h) return sigue(r, s.h, 1.4, 2.0);
+      return sigue(r, null, mode === 'gc' ? 1.25 : 1.35, 1.8);
     };
-    var clamp = function (c) { var hw = W / (2 * c.z); var hh = H / (2 * c.z); return { x: Math.max(hw - M.mx, Math.min(W - hw + M.mx, c.x)), y: Math.max(hh - M.my, Math.min(H - hh + M.my, c.y)), z: c.z }; };
     var ease = function (t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
     var T = E.T; var s = E.s; var r = E.r;
-    var c = clamp(camOf(s, r));
-    if (T.i) { var t = (T.s.w1 - T.s.w0) * T.k / 700; if (t < 1) { var pv = E.segs[T.i - 1]; var c0 = clamp(camOf(pv, pv.r1)); var ee = ease(Math.max(0, t)); c = { x: c0.x + (c.x - c0.x) * ee, y: c0.y + (c.y - c0.y) * ee, z: c0.z + (c.z - c0.z) * ee }; } }
+    var c = camOf(s, r);
+    // dentro de un mismo momento (o de la repetición), la cámara pasa de un tramo a otro en 0,7 s; entre momentos distintos, corte
+    if (T.i) { var pv = E.segs[T.i - 1]; var t = (T.s.w1 - T.s.w0) * T.k / 700; if (t < 1 && (pv.lb || '') === (s.lb || '') && s.k !== 'tabla') { var c0 = camOf(pv, pv.r1); var ee = ease(Math.max(0, t)); c = { x: c0.x + (c.x - c0.x) * ee, y: c0.y + (c.y - c0.y) * ee, z: c0.z + (c.z - c0.z) * ee }; } }
+    // para la prueba (GPRepe mide): dónde quedan en la pantalla los autos y la meta, sin dibujar
+    if (E.mide) { var scr = function (p) { return { x: (p.x - c.x) * c.z + W / 2, y: (p.y - c.y) * c.z + H / 2 }; }; return { c: c, W: W, H: H, meta: scr(meta()), metaA: scr(meta().a), metaB: scr(meta().b), pts: E.autos.map(function (x) { var q = scr(place(x)); q.h = x.h; return q; }) }; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(c.z, c.z); ctx.translate(-c.x, -c.y);
-    ctx.fillStyle = '#17491f'; ctx.fillRect(-M.mx, -M.my, W + 2 * M.mx, H + 2 * M.my);
+    // el pasto sigue más allá del dibujo de la pista, con las mismas franjas
+    var vx0 = c.x - W / (2 * c.z) - 2; var vx1 = c.x + W / (2 * c.z) + 2; var vy0 = c.y - H / (2 * c.z) - 2; var vy1 = c.y + H / (2 * c.z) + 2;
+    ctx.fillStyle = '#17491f'; ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
+    ctx.fillStyle = 'rgba(255,255,255,.045)'; for (var si = Math.floor(vx0 / M.sw); si * M.sw < vx1; si++) if (((si % 2) + 2) % 2 === 0) ctx.fillRect(si * M.sw, vy0, M.sw, vy1 - vy0);
     ctx.drawImage(M.bg, 0, 0, W, H);
     // la línea de la meta, encendida en la cámara lenta y en la foto
     if (s.cam === 'meta' || s.cam === 'llega') { var mm = meta(); ctx.save(); ctx.strokeStyle = s.k === 'foto' ? '#3ff0ff' : 'rgba(63,240,255,.8)'; ctx.shadowColor = '#3ff0ff'; ctx.shadowBlur = 12; ctx.lineWidth = Math.max(1.5, geo.lw * 0.05); ctx.beginPath(); ctx.moveTo(mm.a.x, mm.a.y); ctx.lineTo(mm.b.x, mm.b.y); ctx.stroke(); ctx.restore(); }
@@ -159,25 +165,9 @@
     drawn.slice().sort(function (a, b) { return a.x.d - b.x.d; }).forEach(function (o) {
       K.drawCar(ctx, o.p.x, o.p.y, o.h, K.carSprite(o.car.color, 0, wpx, Math.max(2, dpr), true), { glow: o.x.tb ? 1 : 0, turbo: o.x.tb });
     });
+    if (K.metaSign) K.metaSign(ctx, geo); // el letrero META, encima de los autos: siempre se lee
     ctx.restore();
-    // los nombres, en la pantalla (sin agrandarse con la cámara). Si dos autos van juntos, los nombres no se tapan:
-    // el primero va bajo su auto; los demás, en el primer lugar libre (abajo, arriba o corridos a un lado)
-    var px = Math.max(12, geo.lw * 0.62 * Math.min(1.5, c.z)); var Lc = K.carL(geo) * c.z; var usados = [];
-    ctx.font = '800 ' + px + 'px "Big Shoulders Display","Arial Narrow",Impact,sans-serif';
-    drawn.slice().sort(function (a, b) { return b.x.d - a.x.d; }).forEach(function (o) {
-      var sx = (o.p.x - c.x) * c.z + W / 2; var sy = (o.p.y - c.y) * c.z + H / 2; if (sx < -80 || sy < -80 || sx > W + 80 || sy > H + 80) return;
-      var name = K.soloNombre(o.car.name) || colorDe(o.car.hname); var tw = ctx.measureText(name).width + px * 1.1; var th = px * 1.45;
-      var abajo = sy + Lc * 0.45 + px * 0.7; var arriba = sy - Lc * 0.5 - px * 0.4;
-      var cands = [[0, abajo], [0, arriba], [tw * 0.75, abajo], [-tw * 0.75, abajo], [tw * 0.75, arriba], [-tw * 0.75, arriba], [0, abajo + th * 1.1], [0, arriba - th * 1.1]];
-      var pick = cands[0];
-      for (var i = 0; i < cands.length; i++) {
-        var x = sx + cands[i][0]; var y = cands[i][1]; var libre = true;
-        for (var j = 0; j < usados.length; j++) { var u = usados[j]; if (Math.abs(u.x - x) < (u.w + tw) / 2 + 4 && Math.abs(u.y - y) < (u.h + th) / 2 + 2) { libre = false; break; } }
-        if (libre) { pick = cands[i]; break; }
-      }
-      usados.push({ x: sx + pick[0], y: pick[1], w: tw, h: th });
-      K.drawTag(ctx, sx + pick[0], pick[1], name, o.car.color, px, {});
-    });
+    // sin nombres sobre los autos (Cote, 22 dic): se reconocen por su color y su número; los nombres van solo en las tablas
     if (s.k === 'foto') { ctx.fillStyle = 'rgba(30,20,0,.12)'; ctx.fillRect(0, 0, W, H); }
     return true;
   };
@@ -204,14 +194,17 @@
       // lo que estaba debajo (el resultado y el podio) vuelve a animarse desde el principio
       try { if (host.getAnimations) host.getAnimations({ subtree: true }).forEach(function (a) { if (!root.contains(a.effect && a.effect.target)) { a.cancel(); a.play(); } }); } catch (e) { /* navegadores antiguos: queda como estaba */ }
     };
+    var armaE = function (paso, w) {
+      var segs = paso === 'repe' ? P.repe : P.mom; var T = tramo(segs, w); var r = T.r;
+      var conAuto = function (e) { if (e) e.forEach(function (x, i) { x.car = P.cars[i]; }); return e; };
+      return { P: P, st: st, paso: paso, s: T.s, T: T, segs: segs, r: r, w: w, autos: conAuto(estado(P, r)) || [], en: function (t) { return conAuto(estado(P, t)); } };
+    };
     var frame = function () {
       raf = 0; var K = KIT(); if (!on(st) || !P || P.id !== st.repe.id || !K) { hide(); return; }
       var w = K.snow() - st.repe.at; var paso = st.repe.paso; var segs = paso === 'repe' ? P.repe : P.mom;
       if (w < 0 || !segs.length || w > segs[segs.length - 1].w1 + 400) { if (shown) hide(); raf = requestAnimationFrame(frame); return; }
       if (!shown) { shown = true; root.classList.add('on'); lienzo.mem.key = ''; }
-      var T = tramo(segs, w); var s = T.s; var r = T.r;
-      var conAuto = function (e) { if (e) e.forEach(function (x, i) { x.car = P.cars[i]; }); return e; };
-      var E = { P: P, st: st, paso: paso, s: s, T: T, segs: segs, r: r, w: w, autos: conAuto(estado(P, r)) || [], en: function (t) { return conAuto(estado(P, t)); } };
+      var E = armaE(paso, w); var s = E.s; var r = E.r;
       if (!(window.GPRepe.dibujaRepe || dibujaRepe)(lienzo, E)) { raf = requestAnimationFrame(frame); return; }
       // la foto: un destello al congelarse
       var fl = root.querySelector('.gpre-flash'); fl.style.opacity = s.k === 'foto' ? String(Math.max(0, 0.85 - (w - s.w0) / 350)) : '0';
@@ -232,7 +225,7 @@
       root.querySelector('[data-bar]').style.width = (Math.min(1, w / segs[segs.length - 1].w1) * 100).toFixed(2) + '%';
       raf = requestAnimationFrame(frame);
     };
-    return {
+    var api = {
       set: function (next) {
         st = next;
         if (!on(st)) { hide(); return; }
@@ -241,7 +234,12 @@
       },
       stop: function () { cancelAnimationFrame(raf); raf = 0; if (root.parentNode) root.parentNode.removeChild(root); },
       el: root,
+      // para la prueba: la cámara en el instante w (ms desde que empezó) de la repetición o de los mejores momentos
+      mide: function (paso, w) { if (!P) return null; var E = armaE(paso, w); E.mide = true; var was = root.classList.contains('on'); root.classList.add('on'); var v = dibujaRepe(lienzo, E); if (!was) root.classList.remove('on'); return { s: E.s, r: E.r, v: v }; },
+      datos: function () { return P; },
     };
+    window.GPRepe.ultimo = api; // la última pantalla montada (para la prueba)
+    return api;
   };
 
   // ---------- Celular: el público mira la pantalla; el piloto ve su resultado ----------
