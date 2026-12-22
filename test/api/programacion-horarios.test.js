@@ -166,3 +166,18 @@ test('bandas de los tributos de Kennedy en enero 2027 (Code 0 por Cote, 22 dic)'
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).dias['2027-01-09'].MK.show.persona, 'Danna Sánchez'); // «Danna» con dos N (Cote, 22 dic)
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).dias['2027-01-16'].MK.show.persona, 'Pago X'); // a quién se paga, igual
 });
+
+test('«Noche de Divas» no sale en ningún lado (Cote por Code 0, 22 dic)', async () => {
+  const fs = require('fs'); const os = require('os'); const path = require('path');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'krb-prog-')), 'programacion.json');
+  fs.writeFileSync(file, JSON.stringify({ unaVez: { horariosEnero27: true }, horariosCartelera: { '2027-01': { FRIDA: 'Horarios:\n- Viernes «Noche de Divas»: 19:00 Música / 21:00 Dobles\n- Sábado «Canta y Gana»: 19:00 Música' } }, dias: { '2027-01-08': { FRIDA: { abierto: true, show: { tipo: 'otro', nombre: 'NOCHE DE DIVAS + Doble de Celia Cruz' } } } } }));
+  const srv = await startServer({ env: { PROG_FILE: file, KRB_FECHA: '2027-01-05T15:00:00-03:00' } });
+  srvs.push(srv);
+  const r = await (await fetch(`${srv.url}/api/prog/cartelera?m=2027-01`)).text();
+  assert.doesNotMatch(r, /divas/i);
+  const fr = JSON.parse(r).locales.find((l) => l.local === 'FRIDA');
+  assert.equal(fr.horarios, 'Horarios:\n- Viernes: 19:00 Música / 21:00 Dobles\n- Sábado «Canta y Gana»: 19:00 Música');
+  assert.equal(fr.dias.find((x) => x.fecha === '2027-01-08').cartelera, 'Doble de Celia Cruz');
+  const sala = await (await fetch(`${srv.url}/api/light/cartelera?local=frida`)).text();
+  assert.doesNotMatch(sala, /divas/i);
+});

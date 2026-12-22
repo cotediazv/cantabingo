@@ -18,3 +18,4 @@
   - Servidor: `programacion.js`
   - Interfaz: `public/programacion.html`
 - **Tildes de enero 2027** (Code 0, 22 dic): «Matías» y «Miguel Ángel» en el nombre y el artista de los shows de enero 2027 (`ponerTildes`, al partir y después de cada nota). `persona` (a quién se paga) no se toca; el pago compara sin tildes (`plain`).
+- **«Noche de Divas» no se pone en ningún lado** (Cote por Code 0, 22 dic): los viernes de Frida se nombran por su doble o solo «Viernes». `sinDivas` lo quita de los horarios (al guardarlos, al mostrarlos y en `horasCartelera`) y de los shows de cada nota (`showsSinDivas`); una vez (`P.unaVez.sinDivas`), de lo ya guardado.

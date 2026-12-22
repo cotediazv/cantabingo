@@ -111,9 +111,24 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
     P.horariosCartelera['2027-01'] = {
       MK: 'Horarios:\n- Viernes: 19:00 Música / 20:30 Previa / 21:00 Especial / 22:00 Karaoke\n- Sábado: 19:00 Música / 20:30 Previa / 21:00 Tributo / 22:00 Karaoke',
       TOB: '"Viernes entretenidos"\n- 18:30 Música / 19:00 Previa / 19:30 Noche de juegos XL / 21:15 Karaoke / 22:30 Cierre',
-      FRIDA: 'Horarios:\n- Viernes «Noche de Divas»: 19:00 Música / 19:30 Previa en vivo + karaoke / 21:00 Dobles / 22:00 Karaoke y Fiesta / 00:00 Cierre\n- Sábado «Canta y Gana»: 19:00 Música / 19:30 Previa en vivo / 20:00 Juegos y despecho / 22:00 Karaoke y Fiesta / 00:00 Cierre\n- Domingo «Tarde de juegos»: 13:30 Música / 14:15 Juegos de Frida / 16:15 Cierre',
+      FRIDA: 'Horarios:\n- Viernes: 19:00 Música / 19:30 Previa en vivo + karaoke / 21:00 Dobles / 22:00 Karaoke y Fiesta / 00:00 Cierre\n- Sábado «Canta y Gana»: 19:00 Música / 19:30 Previa en vivo / 20:00 Juegos y despecho / 22:00 Karaoke y Fiesta / 00:00 Cierre\n- Domingo «Tarde de juegos»: 13:30 Música / 14:15 Juegos de Frida / 16:15 Cierre',
     };
     P.unaVez.horariosEnero27 = true;
+  }
+  // «Noche de Divas» no se pone en ningún lado (Cote por Code 0, 22 dic: los viernes de Frida se nombran por su doble o solo
+  // «Viernes»): se quita de todo lo que sale de Programación (horarios, shows) y, una vez, de lo ya guardado
+  const sinDivas = (t) => (typeof t === 'string' ? t.replace(/[ \t]*[«"“]?[ \t]*noche de divas[ \t]*[»"”]?[ \t]*(\+[ \t]*)?/gi, ' ').replace(/ +:/g, ':').replace(/[ \t]{2,}/g, ' ').replace(/^[ \t]*\+[ \t]*|[ \t]*\+[ \t]*$/gm, '').replace(/^ +| +$/gm, '').trim() : t);
+  const showsSinDivas = (solo) => {
+    for (const [f, d] of Object.entries(P.dias)) for (const [l, c] of Object.entries(d || {})) {
+      if (solo && !solo.has(`${f}|${l}`)) continue;
+      if (c && c.show) for (const k of ['nombre', 'artista']) if (/noche de divas/i.test(c.show[k] || '')) c.show[k] = sinDivas(c.show[k]);
+    }
+  };
+  if (!P.unaVez.sinDivas) {
+    for (const grupo of [P.horariosCartelera, P.horariosGlosa]) for (const mes of Object.values(grupo)) for (const l of Object.keys(mes)) mes[l] = sinDivas(mes[l]);
+    for (const l of Object.keys(P.horarios)) P.horarios[l] = sinDivas(P.horarios[l]);
+    showsSinDivas();
+    P.unaVez.sinDivas = true;
   }
   // Una vez (Code 0, 22 dic: «Tributo, show es lo mismo… Déjalo como "21:00 Tributo"»): enero ya se había cargado en el sitio
   if (!P.unaVez.tributoEnero27) {
@@ -415,6 +430,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
       const k = meses[meses.length - 1];
       if (k) { horarios[l] = P.horariosGlosa[k][l]; fuente[l] = k === ym ? 'glosa' : `glosa ${k}`; } else { horarios[l] = P.horarios[l] || ''; fuente[l] = 'nota'; }
     }
+    for (const l of Object.keys(horarios)) horarios[l] = sinDivas(horarios[l]);
     return { horarios, fuente };
   }
   async function refrescarHorarios(y, m) {
@@ -730,7 +746,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
       }
     }
     save();
-    ponerTildes(); ponerBandas(tocadas);
+    ponerTildes(); ponerBandas(tocadas); showsSinDivas(tocadas);
     return { celdas: tocadas.size, tarifas: aprendidas };
   }
 
@@ -2077,7 +2093,7 @@ module.exports = function programacion({ app, dir, glosaShows = null, glosaHorar
     // oficial. El resto, todo tiene que cambiar en base a eso»; Code 0: la Sala, la tele y la web toman los horarios de la
     // cartelera de Programación). [{ time, label }] o null si ese mes no tiene horarios en la cartelera o no hay de ese día
     horasCartelera(local, y, m, dow) {
-      const txt = (P.horariosCartelera[`${y}-${pad(m)}`] || {})[local];
+      const txt = sinDivas((P.horariosCartelera[`${y}-${pad(m)}`] || {})[local]);
       if (!txt) return null;
       // Mismas reglas que el lector de agenda.js (consejo, 22 dic): días abreviados («Vie», «Sáb.»), varios días en una línea
       // («Viernes y Sábado: …» carga los dos), el día en una línea aparte (Tobalaba) y bloques separados por «/» con o sin espacios
