@@ -24,6 +24,7 @@ def placa(out,y_a,y_b,ramp,k):
   return out*(1-k*t)[...,None]
 rng=np.random.default_rng(7); info=[]
 for f,wst,dx,dst,capa in P:
+  if TIPO=='h' and 'balada' in dst: dx=-40
   if TIPO=='p': dst=dst.replace('_historia','_post'); capa=capa.replace('_h.png','_p.png')
   ca=np.asarray(Image.open(capa))[...,3]; rr=np.where((ca>100).sum(1)>3)[0]
   HY=int(rr[rr<ca.shape[0]*0.2].max()/2)+(40 if TIPO=='h' else 34)   # cabeza casi arriba, justo bajo la fecha y MERCADO
