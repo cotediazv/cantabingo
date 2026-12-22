@@ -529,6 +529,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       // que no pasa sobre los GC ni el rectángulo del ganador (data-capa-libre). El clásico sigue con cortina y confeti.
       festejo(c.modo === 'gp' ? undefined : 'final');
     } else { s.phase = 'result'; festejo(); }
+    repe.fin(s, run, end); // GANCHO REPETICIÓN: después de la bandera a cuadros, la repetición y los mejores momentos
     changed();
   };
   // El ganador del público (Cote, 12 dic): después del podio, con el botón del animador. La persona con más puntos; si
@@ -597,9 +598,10 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const c = cfgOf(s); const st = standings(s, now);
     let k = 0; // si cruzan varios en la misma revisión, va primero el que pasó más allá de la meta (consejo, 20 dic: antes quedaban con la misma hora y ganaba el equipo de número más bajo)
     for (const x of cruzan(st, c.metaToques, run.reach)) { // la hora en que cruzó la meta da su lugar (igual en el Grand Prix)
-      const first = !Object.keys(run.reach).length; run.reach[x.r.horse] = now + (k++) * 0.001;
+      const first = !Object.keys(run.reach).length; run.reach[x.r.horse] = c.modo === 'gp' ? repe.cruce(s, x.r.horse, x.d, now, k++) : now + (k++) * 0.001; // GANCHO REPETICIÓN: en el Grand Prix, el cruce interpolado al milisegundo
       if (first && st.length > 2) say(s, `¡${HORSES[x.r.horse].name} cruza la meta primero! Siguen corriendo los demás`, now);
     }
+    repe.visto(s, st, now); // GANCHO REPETICIÓN
     const need = Math.max(1, st.length - 1);
     // El tope de segundos solo cuenta después de que alguien cruzó la meta: nunca decide al ganador (Cote, 19 dic, en la sala de
     // prueba: «acabo de ganar, pero no crucé la meta», «El ganador tiene que hacer las tres vueltas. Independiente de los toques
@@ -609,6 +611,9 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     return false;
   };
   const tick = (s) => { checkEnd(s, Date.now()); };
+  // GANCHO REPETICIÓN (gp-repeticion.js): las lecturas de cada auto para la repetición y los mejores momentos
+  const repe = require('./gp-repeticion.js')({ app, db, changed: () => changed(), cfgOf, HORSES,
+    snap: (s, now) => alive(s).map((r) => ({ h: r.horse, d: distOf(s, r, now), lat: latOf(s.run, r), v: velOf(s, r, now), tb: batOn(s.run, r.horse, now) || (s.run.turbo[r.horse] || []).some((at) => now >= at && now - at < cfgOf(s).turboSeg * 1000), hit: ((s.run.gp || {})[r.token] || {}).hit || 0 })) });
 
   // ---------- Lo que ven las pantallas, el panel y los celulares ----------
   const teamSize = (s, horse) => Object.values(s.team).filter((h) => h === horse).length;
@@ -698,6 +703,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       volList: host ? Object.keys(s.vols).filter((t) => !s.riders.some((r) => r.token === t)).map((t) => ({ token: t, name: s.vols[t] })) : undefined,
       gcFps: host ? gcFps() : undefined, // cuadros por segundo de cada GC de OBS con El Gran Premio (los últimos 30 s)
       clas: s.clas && s.phase === 'bets' ? { start: s.clas.start, end: s.clas.end, fin: s.clas.fin || 0, live: clasLive(s, now), done: !!s.clas.done, c: Object.fromEntries(alive(s).map((r) => [r.horse, s.clas.c[r.horse] || 0])), order: s.clas.order } : null, // Grand Prix: la clasificación (toques de cada piloto en 1 minuto)
+      repe: repe.pub(s, now), // GANCHO REPETICIÓN
       me: null, // lo de cada celular va aparte (meOf), siempre al final
     };
     return { out, players };
@@ -1191,7 +1197,9 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       if (s.phase !== 'race' || !s.run || s.run.done) return fail(res, 409, 'No hay una carrera corriendo');
       if (now < s.run.start) return fail(res, 409, 'Espera que larguen');
       finish(s, now);
+    } else if (action === 'repe' || action === 'momentos' || action === 'vivo') { const e = repe.accion(s, action, now); if (e) return fail(res, 409, e); // GANCHO REPETICIÓN
     } else return fail(res, 400, 'Acción desconocida');
+    repe.corta(s, action); // GANCHO REPETICIÓN: si el animador avanza, la repetición se corta
     if (db.stage !== 'carrera') setStage('carrera'); // cualquier paso del juego lo pone en pantalla
     changed();
     return res.json(pub('', true));

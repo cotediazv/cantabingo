@@ -883,6 +883,7 @@ views.carrera = function () {
     if (st && st.rstep && st.last && (st.phase === 'result' || st.reveal === 'podio')) {
       if (st.rstep === 'podio') gp += btn('🔋 Mostrar el ranking de baterías', 'crAct', d('x', 'baterias'), 'big primary paso');
     }
+    gp = crRepe(st, gp); // GANCHO REPETICIÓN (gp-repeticion.js): «Repetición», «Mejores momentos» y «Volver al vivo»
     if (st && st.last && (st.phase === 'result' || st.phase === 'done')) gp += btn('🍾 Champán: fuegos artificiales, serpentinas y chaya', 'crAct', d('x', 'fuegos'), 'big'); // también en el modo clásico (Cote por Duet, 20 dic)
     // Grand Prix: el aviso de volante apagado antes de largar (Code 0 por Cote, 20 dic), también aquí
     if (st && st.cfg && st.cfg.modo === 'gp' && st.phase === 'bets') {
@@ -899,12 +900,21 @@ views.carrera = function () {
       btn('📺 Poner ' + (st && st.cfg && st.cfg.modo === 'gp' ? 'el Grand Prix' : 'El Gran Premio') + ' en pantalla', 'stage', d('s', 'carrera'), '') + (st && !(st.horses || []).length ? (st.cfg && st.cfg.modo === 'gp' ? btn('🧪 El Gran Premio (prueba)', 'crModo', d('m', 'tap'), 'small') : btn('🏁 Volver al Grand Prix', 'crModo', d('m', 'gp'), 'small')) : '') + '</div>' + nav('carrera', true) + foot());
   };
   var key = '-';
-  var load = function () { api('GET', '/api/carrera/host', null, function (err, st) { var k = st ? [st.phase, st.rstep, st.reveal, st.pista, st.clas ? [st.clas.live, st.clas.done, JSON.stringify(st.clas.c)].join('/') : '', (st.horses || []).map(function (h) { return h.vol ? 1 : 0; }).join('')].join(':') : ''; if (k === key) return; key = k; draw(err ? null : st); }); };
+  var load = function () { api('GET', '/api/carrera/host', null, function (err, st) { var k = st ? [st.phase, st.rstep, st.reveal, st.pista, st.repe ? [st.repe.ok, st.repe.paso].join('/') : '', st.clas ? [st.clas.live, st.clas.done, JSON.stringify(st.clas.c)].join('/') : '', (st.horses || []).map(function (h) { return h.vol ? 1 : 0; }).join('')].join(':') : ''; if (k === key) return; key = k; draw(err ? null : st); }); };
   draw(null); load(); poll = setInterval(load, 1500);
 };
 // El Gran Premio clásico, chico, como juego de prueba (Cote por Code 0, 20 dic); el Grand Prix es el principal
 A.crModo = function (el) { var m = el.getAttribute('data-m'); api('POST', '/api/carrera/host', { action: 'cfg', cfg: { modo: m } }, function (err) { if (err) { toast(err); return; } toast(m === 'gp' ? '🏁 Grand Prix' : '🧪 El Gran Premio (prueba)'); }); };
-A.crAct = function (el) { var x = el.getAttribute('data-x'); api('POST', '/api/carrera/host', { action: x }, function (err) { if (err) { toast(err); return; } toast(x === 'fuegos' ? '🍾 ¡Champán! Fuegos, serpentinas y chaya' : x === 'pista' ? '🛣️ Pista en pantalla' : x === 'clasif' ? '🔋 Clasificación' : x === 'clasifstop' ? '⏹ Clasificación terminada' : x === 'go' ? '🏁 ¡Largaron!' : '🔋 Ranking de baterías en pantalla'); }); };
+// Grand Prix: la repetición del photo finish y los mejores momentos (Cote, 22 dic). Durante la repetición, el paso que sigue es
+// «Mejores momentos»; durante los momentos, «Volver al vivo» (el podio); el paso de siempre queda debajo, sin verde
+function crRepe(st, gp) {
+  var r = st && st.repe; if (!r || !r.ok || (st.phase !== 'result' && st.phase !== 'done')) return gp;
+  var sin = gp.replace(/big primary paso/g, 'big');
+  if (r.paso === 'repe') return btn('⏭ Mejores momentos', 'crAct', d('x', 'momentos'), 'big primary paso') + btn('📺 Volver al vivo', 'crAct', d('x', 'vivo'), 'big') + sin;
+  if (r.paso === 'momentos') return btn('📺 Volver al vivo', 'crAct', d('x', 'vivo'), 'big primary paso') + btn('🔁 Repetición', 'crAct', d('x', 'repe'), 'big') + sin;
+  return gp + btn('🔁 Repetición', 'crAct', d('x', 'repe'), 'big') + btn('⭐ Mejores momentos', 'crAct', d('x', 'momentos'), 'big');
+}
+A.crAct = function (el) { var x = el.getAttribute('data-x'); api('POST', '/api/carrera/host', { action: x }, function (err) { if (err) { toast(err); return; } toast(x === 'repe' ? '🔁 Repetición en pantalla' : x === 'momentos' ? '⭐ Mejores momentos en pantalla' : x === 'vivo' ? '📺 De vuelta al vivo' : x === 'fuegos' ? '🍾 ¡Champán! Fuegos, serpentinas y chaya' : x === 'pista' ? '🛣️ Pista en pantalla' : x === 'clasif' ? '🔋 Clasificación' : x === 'clasifstop' ? '⏹ Clasificación terminada' : x === 'go' ? '🏁 ¡Largaron!' : '🔋 Ranking de baterías en pantalla'); }); };
 views.desafio = function () {
   var load = function () {
     if (desBusy) return;
