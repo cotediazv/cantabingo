@@ -223,7 +223,8 @@ module.exports = function wheelGame({ reloj = () => Date.now(), placeOf = () => 
   const JUGADAS = ['start', 'hit', 'miss', 'pass', 'undo', 'reset'];
   function act(w, action, b) {
     const err = act0(w, action, b);
-    if (!err && JUGADAS.includes(action)) w.lastAct = reloj();
+    // «start» cuenta solo si el reloj de verdad partió (un start sin efecto en un empate viejo no es jugada; consejo ronda 11)
+    if (!err && JUGADAS.includes(action) && (action !== 'start' || w.runningSince)) w.lastAct = reloj();
     return err;
   }
   function act0(w, action, b) {
@@ -538,14 +539,19 @@ module.exports = function wheelGame({ reloj = () => Date.now(), placeOf = () => 
   // reloj corriendo, y (b) esa jugada es posterior a `otro`, el último movimiento de cualquier otro juego de la sala.
   // Un rosko viejo abandonado o empatado, o uno recién creado sin jugar, no la retiene
   // (otro rosko de la sala con una jugada posterior también cuenta como otro juego: el viejo abandonado no retiene)
-  api.enCurso = (since = 0, { desde = 0, otro = 0 } = {}) => {
+  // `todos`: sin (a) ni (b), todo rosko sin ganador en juego o empatado (para ver si sigue lo retenido a la hora de cierre)
+  api.enCurso = (since = 0, { desde = 0, otro = 0, todos = false } = {}) => {
     const ws = Object.values(db.wheels).filter((w) => (w.created || 0) >= since && w.players);
     return ws.filter((w) => {
       if (winnerOf(w) >= 0) return false;
-      const otroR = Math.max(0, ...ws.filter((x) => x !== w).map((x) => x.lastAct || 0));
+      // solo otros roscos con juego real (alguna letra jugada, o con ganador): «Reiniciar» o «Preguntas nuevas» en un rosko
+      // sin jugar no suelta al que está en juego (operación, consejo ronda 11)
+      const real = (x) => winnerOf(x) >= 0 || x.players.some((c) => c.status.some((y) => y !== 'pending'));
+      const otroR = Math.max(0, ...ws.filter((x) => x !== w && real(x)).map((x) => x.lastAct || 0));
       const juega = w.players.some(active) && (w.runningSince || w.players.some((c) => c.status.some((x) => x !== 'pending')));
       if (!juega && !(leaders(w).length > 1)) return false;
       const t = w.lastAct || 0;
+      if (todos) return true;
       return (!!w.runningSince || (t && t >= desde)) && t > otro && t > otroR;
     }).map((w) => `rosco:${w.id}`);
   };

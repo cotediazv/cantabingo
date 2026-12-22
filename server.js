@@ -332,7 +332,8 @@ app.use(express.json({ limit: '1mb' }));
 // animador, aceptada): para el cierre por hora, un rosko solo retiene la sala si jugó después (operación, consejo ronda 10)
 app.use((req, res, next) => {
   const m = req.method === 'POST' && /^\/api\/(enpie|carrera|desafio)\/host$/.exec(req.path);
-  if (m) res.on('finish', () => { if (res.statusCode < 400) { db.movJuegos = db.movJuegos || {}; db.movJuegos[m[1]] = +ahora(); } });
+  // con El Rosko en juego no se anota nada (operación, consejo ronda 11: un «reset» de ¿Quién quiere ser ganador? no suelta al rosko)
+  if (m && !(roscoRef && roscoRef.inPlay())) res.on('finish', () => { if (res.statusCode < 400) { db.movJuegos = db.movJuegos || {}; db.movJuegos[m[1]] = +ahora(); } });
   next();
 });
 // Paneles sincronizados (pedido de Cote, 26 nov: «en el caso de tener dos paneles de control de animador abiertos, uno
@@ -1818,7 +1819,9 @@ const juegoEnCurso = (s, cierreMs = 0) => {
     // corriendo) y esa jugada es posterior al último movimiento de cualquier otro juego de la sala (operación, consejo ronda 10)
     const mj = db.movJuegos || {}; const c = db.carrera || {};
     const otro = Math.max(s.movAt || 0, mj.enpie || 0, mj.desafio || 0, c.sid === s.id ? mj.carrera || 0 : 0);
-    out.push(...roscoRef.enCurso(s.created || 0, { desde: cierreMs ? cierreMs - ROSKO_RECIENTE_MS : 0, otro }));
+    // (a) y (b) valen solo para la foto de la hora de cierre (con `cierreMs`); después, un rosko retenido sigue reteniendo
+    // mientras no tenga ganador, hasta el tope, aunque se mueva otro juego (abogado, consejo ronda 11)
+    out.push(...roscoRef.enCurso(s.created || 0, cierreMs ? { desde: cierreMs - ROSKO_RECIENTE_MS, otro } : { todos: true }));
   }
   const e = db.enpie || {};
   if (e.phase && !['lobby', 'done'].includes(e.phase) && (e.gen || 0) >= (s.created || 0)) out.push(`enpie:${e.gen || 0}`);
@@ -1880,7 +1883,7 @@ function autoSala() {
     // solo eso retiene la sala. Lo que empieza después (otra ronda, otro juego) no la retiene (operación, consejo ronda 8)
     if (!db.cierreAuto || db.cierreAuto.key !== endKey || db.cierreAuto.sid !== open.id) { db.cierreAuto = { key: endKey, sid: open.id, retiene: juegoEnCurso(open, cierreMs) }; save(); }
     const ca = db.cierreAuto;
-    const sigue = juegoEnCurso(open, cierreMs).filter((k) => ca.retiene.includes(k));
+    const sigue = juegoEnCurso(open).filter((k) => ca.retiene.includes(k));
     const enCurso = sigue.length ? sigue[0].split(':')[0] : '';
     if (enCurso && min < tope) return; // se espera a que termine la ronda (hasta el tope)
     vigilaFines();
