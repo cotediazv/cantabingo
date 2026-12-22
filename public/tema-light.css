@@ -420,3 +420,4 @@ html.t2 #lg .lg-bottom { bottom: 3.5vh; }
 /* GC light: la franja de abajo de borde a borde, a la misma altura (Cote, 22 dic: «igual como está en Chayanne, de borde a borde, pero más abajo»). */
 html.t2 #lg .lg-bottom { left: 0; right: 0; }
 html.t2 #lg .lg-bottom .lg-main, html.t2 #lg .lg-vivo .gv-main { clip-path: polygon(var(--t-corte) 0, 100% 0, 100% 100%, 0 100%); }
+@media (orientation: landscape) { html.t2 #gcper #lg .lg-main { clip-path: polygon(var(--t-corte) 0, 100% 0, calc(100% - var(--t-corte)) 100%, 0 100%); } }
