@@ -27,9 +27,9 @@ test('el JSON es válido y el lector trae los mismos datos', () => {
   assert.equal(J.unidades, 'metros y grados');
   assert.ok(P && typeof P.punto === 'function');
   assert.deepEqual(P.datos, J, 'los datos de public/gp-plano.js son los del JSON (volver a correr scripts/gp-plano/generar.js)');
-  for (const k of ['medioAncho', 'vuelta', 'pianoAncho', 'barreraOff', 'barreraAlto', 'barreraGrueso', 'letreroAncho', 'pitsVia', 'dronAltura']) assert.equal(typeof J.escena[k], 'number', k); // lo que lee gp3d.js
-  // una sola fuente por clave, y sin lo que decide el consejo (A1, A4)
-  for (const k of ['autoLargo', 'ojosAbordo', 'conejoAlto', 'medioAnchoAbordo', 'vueltaM', 'pianoAlto']) assert.equal(k in J.escena, false, `escena.${k} no va`);
+  for (const k of ['medioAncho', 'vuelta', 'pianoAncho', 'barreraOff', 'barreraAlto', 'barreraGrueso', 'letreroAncho', 'pitsVia', 'ojosAbordo', 'dronAltura']) assert.equal(typeof J.escena[k], 'number', k); // lo que lee gp3d.js
+  // una sola fuente por clave: el auto solo en la clave auto (A1, A4)
+  for (const k of ['autoLargo', 'autoAncho', 'conejoAlto', 'medioAnchoAbordo', 'vueltaM', 'pianoAlto']) assert.equal(k in J.escena, false, `escena.${k} no va`);
   assert.equal('ojosAbordo' in J, false); assert.ok(J.convenciones && /horizontal/.test(J.convenciones.planta) && /apoyo/.test(J.convenciones.alto));
 });
 
@@ -49,14 +49,15 @@ test('la escala del experto: vuelta de 1.042 m, rectas de 241,8 y 50,2, curvas d
   cerca(o.lineaCentral.radio, 72.9, 0.1, 'radio'); cerca(o.metrosPorPixel, 0.2715, 0.0001, 'metros por unidad');
   assert.equal(J.escena.vuelta, o.vuelta);
   // los valores de hoy, tal como están en el código de esta rama (A1)
-  const h = o.tele.hoy; assert.equal(h.ojos.valor, 1.42); assert.match(fs.readFileSync(path.join(PUB, 'gp3d.js'), 'utf8'), /var EYE_A = 1\.42;/);
+  const h = o.tele.hoy; assert.equal(h.ojos.valor, 1.42); assert.equal(h.carriles.valor, 5); assert.match(fs.readFileSync(path.join(PUB, 'gp3d.js'), 'utf8'), /var EYE_A = 1\.42;/);
   assert.match(ui, /const GP_PISTA_M = 1042;/); assert.equal(h.vuelta.valor, 1042); assert.equal('estadioHoy' in o.tele, false);
 });
 
-test('la pista entera del tablero: 34,7 m en planta, 5 carriles de 6,94', () => {
-  const o = J.ovalo; assert.equal(J.pista.carriles, 5);
-  cerca(J.pista.ancho, o.lienzo.T * o.metrosPorPixel, 0.01, 'la pista del tablero'); cerca(J.pista.ancho, 34.7, 0.05); cerca(J.pista.anchoCarril, 6.94, 0.01);
+test('la pista entera del tablero: 34,7 m en planta, 4 carriles de 8,675 que marcan el ancho del auto (Cote, 22 dic)', () => {
+  const o = J.ovalo; assert.equal(J.pista.carriles, 4);
+  cerca(J.pista.ancho, o.lienzo.T * o.metrosPorPixel, 0.01, 'la pista del tablero'); cerca(J.pista.ancho, 34.7, 0.05); cerca(J.pista.anchoCarril, 8.675, 0.001);
   cerca(J.pista.carriles * J.pista.anchoCarril, J.pista.ancho, 0.01); assert.equal(P.ancho(0.37), J.pista.ancho);
+  assert.equal(J.pista.lineasCarriles.length, 3); assert.equal(J.pista.centrosCarriles.length, 4);
   assert.equal(J.escena.medioAncho, J.pista.ancho / 2); cerca(o.bordeExterior.semiX - o.bordeInterior.semiX, J.pista.ancho, 0.01);
 });
 
@@ -85,56 +86,72 @@ test('alturas con el peralte: nada enterrado (A2)', () => {
   assert.equal(J.barreraInterior.apoyo, 0); assert.equal(J.pianos.alto, 0); assert.equal('techo' in J.tribunas, false); assert.equal('peralteRecta' in J.escena, false); assert.equal(J.escena.peralteRectaLarga, 3); assert.match(J.convenciones.miraAlto, /pista/); assert.equal('altoAfuera' in J.pianos, false, 'sin rampa (A7)');
 });
 
-test('pits reglamentarios en la recta de la meta, todo con nombre en el JSON (A3, A4)', () => {
-  const pi = J.pits; const HW = J.pista.medioAncho;
+test('pits en proporción al auto, todo con nombre en el JSON', () => {
+  const pi = J.pits; const HW = J.pista.medioAncho; const a = J.auto; const pr = pi.proporcion;
   assert.equal(pi.apron.ancho, 7); assert.equal(pi.muroPits.alto, 1); assert.equal(pi.muroPits.grueso, 0.6); assert.equal(pi.muroPits.reja, true);
-  assert.equal(pi.viaRapida.ancho, 3.3); assert.equal(pi.zonaTrabajo.ancho, 8.2); assert.equal(pi.zonaTrabajo.recuadros, 5); assert.equal(pi.garajes.fondo, 6); assert.equal(pi.anchoPitLane, 11.5);
+  // los mínimos en largos o anchos del auto
+  assert.ok(pi.filaBoxes.ancho >= pr.boxLargos * a.largo - 1e-9, 'box ≥ 1,3 largos'); assert.equal(pr.boxLargos, 1.3);
+  assert.ok(pi.viaRapida.ancho >= pr.viaAnchos * a.ancho - 1e-9, 'vía rápida ≥ 1,3 anchos'); assert.equal(pr.viaAnchos, 1.3);
+  assert.ok(pi.zonaTrabajo.ancho >= pr.trabajoAnchos * a.ancho - 1e-9, 'zona de trabajo ≥ 1,3 anchos'); assert.equal(pr.trabajoAnchos, 1.3);
+  assert.ok(pi.garajes.fondo >= pr.garajeLargos * a.largo - 1e-9, 'garajes ≥ 1,2 largos'); assert.equal(pr.garajeLargos, 1.2);
   const fr = [pi.apron, pi.muroPits, pi.viaRapida, pi.zonaTrabajo, pi.garajes];
-  for (let i = 1; i < fr.length; i++) assert.equal(fr[i].desdeBorde, fr[i - 1].hastaBorde);
+  for (let i = 1; i < fr.length; i++) cerca(fr[i].desdeBorde, fr[i - 1].hastaBorde, 1e-9);
   for (const f of fr) { cerca(f.off[0], -HW - f.desdeBorde, 0.01); cerca(f.off[1], -HW - f.hastaBorde, 0.01); }
+  // caben en el pasto de adentro
+  cerca(pi.fondoTotal, pi.garajes.hastaBorde, 1e-9); assert.ok(pi.fondoTotal < pi.pastoDisponible, 'los pits caben en el pasto');
   for (const k of ['muroPits', 'zonaTrabajo', 'garajes']) assert.ok(pi[k].aLoLargo && pi[k].aLoLargo.hasta > pi[k].aLoLargo.desde, `${k}.aLoLargo`);
-  assert.equal(pi.limiteVelocidad, 60); assert.deepEqual(pi.lineasAmarillas, [-60, 60]); assert.equal(pi.entrada.separa, -166); assert.equal(pi.salida.dentroDelCarril1, 235);
+  // la fila de boxes: 5 pegados, la meta al medio del box 3; las líneas amarillas, 10 m o más afuera
+  const fb = pi.filaBoxes; cerca(fb.hasta - fb.desde, 5 * fb.ancho, 1e-6); cerca(fb.desde, -fb.hasta, 1e-9);
+  assert.ok(pi.lineasAmarillas[1] >= fb.hasta + 10 && pi.lineasAmarillas[0] <= fb.desde - 10);
+  assert.ok(pi.muroPits.aLoLargo.hasta > pi.lineasAmarillas[1]);
+  assert.equal(pi.limiteVelocidad, 60);
   assert.equal(J.escena.pitsVia, pi.viaRapida.centroOff); assert.ok(J.escena.pitsVia < -HW, 'pitsVia: off, negativo = adentro');
-  assert.equal('boxes' in pi, false); assert.equal(pi.filaBoxes.desde, -15); assert.equal(pi.filaBoxes.hasta, 15);
-  assert.equal(J.boxes.length, 5);
-  for (let i = 0; i < 5; i++) { const b = J.boxes[i]; assert.equal(b.aLoLargo.hasta - b.aLoLargo.desde, 6); if (i) assert.equal(b.aLoLargo.desde, J.boxes[i - 1].aLoLargo.hasta); assert.deepEqual(b.off, pi.garajes.off); assert.equal(b.cajaParada.color, b.color); }
+  assert.equal('boxes' in pi, false); assert.equal(J.boxes.length, 5);
+  for (let i = 0; i < 5; i++) { const b = J.boxes[i]; cerca(b.aLoLargo.hasta - b.aLoLargo.desde, fb.ancho, 1e-9); if (i) cerca(b.aLoLargo.desde, J.boxes[i - 1].aLoLargo.hasta, 1e-9); assert.deepEqual(b.off, pi.garajes.off); assert.equal(b.cajaParada.color, b.color); }
   assert.equal(J.boxes[2].x, 0); assert.equal(new Set(J.boxes.map((b) => b.y)).size, 1);
   assert.equal(J.pianos.ancho, 1); assert.equal(J.barreraInterior.alto, 1); assert.equal(J.barreraInterior.grueso, 0.6); assert.equal(J.barreraInterior.distanciaDelBorde, 7);
 });
 
-test('la barrera por tramos y la calle de pits: no se cruzan, y la salida entra al carril 1 (S1, S4)', () => {
-  const B = J.barreraInterior; const tr = B.tramos; const half = J.ovalo.vuelta / 2;
+test('la barrera por tramos y la calle de pits: no se cruzan, y la calle sale y vuelve al carril 1', () => {
+  const B = J.barreraInterior; const tr = B.tramos; const half = J.ovalo.vuelta / 2; const pi = J.pits;
   cerca(tr[0].desde, -half, 0.01); cerca(tr[tr.length - 1].hasta, half, 0.01);
   for (let i = 1; i < tr.length; i++) assert.equal(tr[i].desde, tr[i - 1].hasta, 'tramos pegados');
-  const ab = tr.filter((x) => x.tipo === 'abertura'); assert.deepEqual(ab.map((x) => [x.desde, x.hasta]), [[-144, -121], [119, 133]]);
-  const mp = tr.find((x) => x.tipo === 'muroPits'); assert.deepEqual([mp.desde, mp.hasta], [-121, 119]); assert.deepEqual([J.pits.muroPits.aLoLargo.desde, J.pits.muroPits.aLoLargo.hasta], [-121, 119]);
-  assert.deepEqual(B.amortiguadores.map((a) => a.en), [-144, -121, 119, 133]);
-  assert.deepEqual(J.pits.entrada.cruzaLaBarrera, [-144, -121]); assert.deepEqual(J.pits.salida.cruzaLaBarrera, [119, 133]);
-  // la calle de pits (3,3 m) nunca pisa la barrera fuera de las aberturas, y va siempre adentro de la pista hasta reincorporarse
-  const w = J.pits.anchoCalle / 2; const pi = J.pits;
+  const ab = tr.filter((x) => x.tipo === 'abertura'); assert.equal(ab.length, 2);
+  assert.deepEqual([ab[0].desde, ab[0].hasta], pi.entrada.cruzaLaBarrera); assert.deepEqual([ab[1].desde, ab[1].hasta], pi.salida.cruzaLaBarrera);
+  const mp = tr.find((x) => x.tipo === 'muroPits'); assert.deepEqual([mp.desde, mp.hasta], [pi.muroPits.aLoLargo.desde, pi.muroPits.aLoLargo.hasta]);
+  assert.deepEqual(B.amortiguadores.map((a) => a.en), [ab[0].desde, mp.desde, mp.hasta, ab[1].hasta], 'en las puntas del muro y donde empieza la barrera');
+  // la calle de pits nunca pisa la barrera fuera de las aberturas, y pisa la pista solo en sus rampas
+  const w = pi.anchoCalle / 2; const sobre = (m) => (m >= pi.entrada.sobreLaPista[0] - 1e-9 && m <= pi.entrada.sobreLaPista[1] + 1e-9) || (m >= pi.salida.sobreLaPista[0] - 1e-9 && m <= pi.salida.sobreLaPista[1] + 1e-9);
   for (let m = pi.entrada.separa; m <= pi.salida.dentroDelCarril1; m += 0.25) {
     const o = P.callePits(m); assert.ok(o != null, `calle en ${m}`);
-    const pisa = o + w > B.hasta && o - w < B.desde; if (pisa) assert.equal(P.barreraEn(m).tipo, 'abertura', `choca con la barrera en ${m}`);
-    if (m < pi.lineaContinua.hasta) assert.ok(o + w <= -J.pista.medioAncho + 1e-6, `pisa la pista en ${m}`);
+    const pisa = o + w > B.hasta + 1e-6 && o - w < B.desde - 1e-6; if (pisa) assert.equal(P.barreraEn(m).tipo, 'abertura', `choca con la barrera en ${m}`);
+    if (!sobre(m)) assert.ok(o + w <= -J.pista.medioAncho + 1e-6, `pisa la pista en ${m}`);
   }
   assert.equal(P.callePits(pi.entrada.separa - 1), null);
-  cerca(P.callePits(pi.salida.dentroDelCarril1), J.pista.centrosCarriles[0], 0.01, 'termina en el carril 1');
-  cerca(P.callePits(pi.entrada.separa) + w, -J.pista.medioAncho, 0.01, 'se separa junto a la pista');
-  assert.ok(pi.lineaContinua.desde === pi.salida.cruzaLaBarrera[0] && pi.lineaContinua.hasta < pi.salida.dentroDelCarril1);
-  const nd = pi.trazadoNodos; assert.ok(nd[0][0] === -166 && nd[nd.length - 1][0] === 235 && pi.trazado[0][0] === -166 && pi.trazado.length > 40);
+  cerca(P.callePits(pi.entrada.separa), J.pista.centrosCarriles[0], 0.001, 'sale del centro del carril 1');
+  cerca(P.callePits(pi.salida.dentroDelCarril1), J.pista.centrosCarriles[0], 0.001, 'termina al centro del carril 1');
+  assert.equal(pi.lineaContinua.desde, pi.salida.cruzaLaBarrera[0]); assert.equal(pi.lineaContinua.hasta, pi.salida.dentroDelCarril1);
+  const nd = pi.trazadoNodos; assert.ok(nd[0][0] === pi.entrada.separa && nd[nd.length - 1][0] === pi.salida.dentroDelCarril1 && pi.trazado.length > 40);
 });
 
-test('el auto y los ojos los decide el consejo; la parrilla sale del largo del auto (A1, S3)', () => {
-  const a = J.auto; const c = J.conejo; const k = J.consejo;
-  assert.ok(a.largo > 0 && /consejo/.test(a.estado));
-  cerca(c.altoConOrejas / a.largo, c.relacionConAuto, 0.01); cerca(a.largo / a.glb.largo * a.glb.alto, a.alto, 0.01);
-  assert.deepEqual(k.autoLargo.opciones.map((o) => o.largo), [a.largo, 2.76]); assert.equal(k.autoLargo.opciones[1].ancho, 1.8);
-  assert.deepEqual(k.ojos.opciones.map((o) => o.alto).slice(1), [1.42, 0.8]); cerca(k.conejoSobreAuto.medido, 0.705, 0.01); assert.equal(k.curvas.g240, 6.2);
-  assert.equal(P.camara('abordo').alto, null);
+test('el auto lo marca el carril (Cote, 22 dic); el GLB sin deformar; la parrilla en 2 filas desde la clave auto', () => {
+  const a = J.auto; const c = J.conejo; const CW = J.pista.anchoCarril;
+  assert.equal(a.anchoEnCarril, 0.9); cerca(a.ancho, 0.9 * CW, 0.002); assert.ok(a.ancho < CW - 0.5, 'el auto cabe en su carril con aire');
+  cerca(a.airePorLado, (CW - a.ancho) / 2, 0.002); assert.ok(a.airePorLado > 0.3);
+  // una sola escala desde el GLB: largo, ancho y alto en la proporción del modelo
+  cerca(a.ancho, a.glb.ancho * a.escalaGLB, 0.01); cerca(a.largo, a.glb.largo * a.escalaGLB, 0.01); cerca(a.alto, a.glb.alto * a.escalaGLB, 0.01);
+  cerca(a.largo / a.ancho, a.glb.largo / a.glb.ancho, 0.001, 'sin deformar');
+  cerca(c.altoConOrejas / a.largo, c.relacionConAuto, 0.01);
+  // los ojos a bordo: los del conejo, con la misma escala
+  assert.equal(J.escena.ojosAbordo, c.ojos); assert.equal(P.camara('abordo').alto, c.ojos); assert.ok(c.ojos > c.asiento && c.ojos < c.puntaOrejas);
+  // las preguntas resueltas ya no están en el consejo
+  const k = J.consejo; assert.equal('autoLargo' in k, false); assert.equal('ojos' in k, false); assert.ok(k.conejoSobreAuto && k.curvas);
+  assert.equal('autoLargo' in J.escena, false);
+  // la parrilla: 2 filas como en la F1, al centro de los carriles 2 y 3, alternando, a 1,43 largos
   const g = J.parrilla; assert.equal(g.factorLargoAuto, 1.43); cerca(g.narizPole, 1.43 * a.largo, 0.001); cerca(g.entrePuestos, 1.43 * a.largo, 0.001);
   cerca(-g.puestos[0].x - a.largo / 2, g.narizPole, 0.001);
-  for (let i = 1; i < 5; i++) cerca(g.puestos[i - 1].x - g.puestos[i].x, g.entrePuestos, 0.002);
-  assert.match(g.tele, /×9,7/);
+  g.puestos.forEach((p, i) => { assert.equal(p.carril, i % 2 ? 3 : 2); assert.equal(p.lateral, J.pista.centrosCarriles[p.carril - 1]); if (i) cerca(g.puestos[i - 1].x - p.x, g.entrePuestos, 0.002); });
+  assert.ok(-g.puestos[4].x + a.largo / 2 < J.ovalo.rectaLarga / 2, 'la parrilla cabe en la recta');
   assert.equal(J.gente.alto, 1.7); for (const s of ['lado', 'frente', 'arriba']) assert.ok(a.siluetas[s].length > 20, s);
 });
 
@@ -166,7 +183,8 @@ test('el plano dibujado calza con el JSON (A6)', () => {
   assert.match(SVG, /1042,0 m/); assert.match(SVG, /GRAND/); assert.match(SVG, /PRIX/); assert.match(SVG, /PLANO MAESTRO/);
   // nada de lo que decide el consejo en el plano para Cote (D18); va aparte
   assert.doesNotMatch(SVG, /PARA EL CONSEJO|decide el consejo|casi lo mismo|ojos a 1,05/);
-  const SC = fs.readFileSync(path.join(RAIZ, 'docs/gran-premio-plano-consejo.svg'), 'utf8'); assert.match(SC, /PARA EL CONSEJO/); assert.match(SC, /2,76/);
+  const SC = fs.readFileSync(path.join(RAIZ, 'docs/gran-premio-plano-consejo.svg'), 'utf8'); assert.match(SC, /PARA EL CONSEJO/); assert.match(SC, /CONEJO Y AUTO/); assert.match(SC, /CURVAS/);
+  assert.doesNotMatch(SC, /LARGO DEL AUTO|OJOS A BORDO|2,76|Propuesto/, 'nada de lo que ya decidió Cote');
   // letra mínima (D19): 16 px a 2560 de ancho = unos 11,5 px en un portátil de 1843
   for (const m of SVG.matchAll(/font-size="([\d.]+)"/g)) assert.ok(+m[1] >= 16, `letra de ${m[1]} px`);
 });
