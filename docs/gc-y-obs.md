@@ -35,6 +35,8 @@
 
 ## GC en vivo (GC SHOW)
 
+- **Franja del GC light (22 dic):** de borde a borde, a la misma altura (80,5 %), sin otro cambio de diseño. Detalle en `docs/sala-light-karaoke.md`.
+
 - **GC en vivo** (aprobado por Cote el 14 dic con las muestras del artifact «GC en vivo»; pedido por Duet, construido por Code 1, lo publica Code 0 antes del jueves 17 a las 18:30). Con el diseño nuevo, el botón «GC SHOW» de la sala light (y de «En pantalla») muestra en `#/light-gc/<local>` la misma franja de abajo de siempre, en el mismo lugar y del mismo alto, con la energía de los GC de redes:
   - **Etiqueta del local**: el color del local, su logo blanco (`/logo-kennedy.png`, `/logo-frida-h.png`, `/logo-tobalaba.png`) y la fecha de la noche en dorado («Jueves 17 / Diciembre»; `hoy` en `/api/light/cartelera`). Si el logo no está, la etiqueta queda solo con la fecha. **Falta el logo blanco aprobado de Tobalaba** (`public/logo-tobalaba.png`): lo tiene que entregar Code 2 o Cote.
   - **Texto**: «Tributo a / Doble de / Banda tributo a» chico en dorado, el nombre grande y el artista (lo que va entre comillas en la GLOSA) en dorado; sale de `showSolo` (sin «Noche de juegos»). El nombre va entero en una línea: si no cabe junto a la foto, se achica (`gcVivo.fit`).
