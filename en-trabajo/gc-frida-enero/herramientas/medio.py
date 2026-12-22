@@ -4,7 +4,7 @@ sys.path.insert(0,'../foco'); from foco import haz,aplicar
 from PIL import Image
 import sys as _s
 TIPO=_s.argv[1] if len(_s.argv)>1 else 'h'
-HY,WY,HH,BOT,PL=((260,960,1920,1607,(1232,1602,330,0.72)) if TIPO=='h' else (215,600,1350,1045,(737,1040,250,0.72)))
+HY,WY,HH,BOT,PL=((370,1150,1920,1607,(1232,1602,330,0.72)) if TIPO=='h' else (270,720,1350,1045,(737,1040,250,0.72)))
 bg=cv2.resize(cv2.imread('../ken/bg6_h.png' if TIPO=='h' else '../ken/bg4_p.png')[:,:,:3],(1080,HH),interpolation=cv2.INTER_AREA)
 I=haz(1920,1080,(1130,-60),(-80,1250),26,0.20,900,1220) if TIPO=='h' else haz(1350,1080,(1130,-60),(-80,880),24,0.20,620,820); FH=aplicar(bg,I,(208,194,255),0.50).astype(np.float32)
 # (archivo, cintura en px de la fuente, corrimiento x, salida, capa de texto)
@@ -31,7 +31,7 @@ for f,wst,dx,dst,capa in P:
   X0=int(round(540-cx))+dx; Y0=int(round(HY-top*s))
   out=FH.copy(); h,w=al.shape
   y0=max(0,Y0); y1=min(HH,Y0+h,BOT); x0=max(0,X0); x1=min(1080,X0+w)
-  yy=np.arange(y0,y1,dtype=np.float32)[:,None]; fe=Y0+h-4; fade=np.clip((BOT-yy)/20,0,1)*np.clip((fe-yy)/(150 if TIPO=='h' else 110),0,1)**1.3
+  yy=np.arange(y0,y1,dtype=np.float32)[:,None]; fe=min(Y0+h-4,WY+(70 if TIPO=='h' else 45)); fade=np.clip((BOT-yy)/20,0,1)*np.clip((fe-yy)/(150 if TIPO=='h' else 110),0,1)**1.3
   A=al[y0-Y0:y1-Y0,x0-X0:x1-X0][...,None]*fade[...,None]
   out[y0:y1,x0:x1]=out[y0:y1,x0:x1]*(1-A)+rgb[y0-Y0:y1-Y0,x0-X0:x1-X0][:,:,::-1]*A
   out=placa(out,*PL)
