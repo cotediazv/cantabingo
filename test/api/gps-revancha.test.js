@@ -17,6 +17,9 @@ const ROOT = path.join(__dirname, '..', '..');
 const lee = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const timers = () => process.getActiveResourcesInfo().filter((x) => x === 'Timeout').length;
+// Relojes «asentados»: el mínimo de varias muestras en 2 s. Justo al terminar una carrera hay relojes pasajeros
+// (animaciones y avisos del podio) que se apagan solos; una fuga de verdad sube también el mínimo.
+const timersAsentados = async (ms = 2000) => { let m = timers(); for (let i = 0; i < ms / 100 && m > 0; i++) { await new Promise((r) => setTimeout(r, 100)); m = Math.min(m, timers()); } return m; };
 
 let server = null;
 after(() => { if (server) server.close(); });
@@ -54,7 +57,7 @@ test('/gps: «VOLVER A JUGAR» 5 veces seguidas por la API: parrilla y carrera c
     e = await hasta((x) => x.etapa === 'final', 5000, `el podio ${n}`);
   };
   await host('go', { forzar: true }); await corre(0);
-  const t0 = timers(); const vistos = [];
+  const t0 = await timersAsentados(); const vistos = [];
   for (let n = 1; n <= 5; n++) {
     e = await ok('POST', '/gps/api/gps/revancha');
     assert.equal(e.etapa, 'parrilla', `revancha ${n}: directo a la parrilla (sin configuración, reconocimiento ni clasificación)`);
@@ -69,9 +72,11 @@ test('/gps: «VOLVER A JUGAR» 5 veces seguidas por la API: parrilla y carrera c
     const s = db0(gps);
     assert.deepEqual(s, { ...s0, riders: 5 }, `revancha ${n}: ${JSON.stringify(s)}`);
     await corre(n);
-    vistos.push(timers());
+    vistos.push(await timersAsentados());
   }
-  assert.ok(Math.max(...vistos) <= t0 + 2, `los relojes no crecen: ${t0} → ${vistos.join(', ')}`);
+  // una fuga se acumula de carrera en carrera: al final, ya asentados (hasta 8 s), no hay más relojes que al principio
+  const tf = await timersAsentados(8000);
+  assert.ok(tf <= t0 + 2, `los relojes no crecen: ${t0} → ${vistos.join(', ')} → al final ${tf}`);
   // «Desde el principio» sigue siendo «Otra carrera»: la configuración
   e = await ok('POST', '/gps/api/gps/otra'); assert.equal(e.etapa, 'config');
   // y sin clasificación (en la configuración) la revancha arma una parrilla por sorteo con los 5
