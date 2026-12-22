@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset=utf-8>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+html,body{margin:0;background:transparent}
+body{width:1080px;height:1350px;position:relative;overflow:hidden}
+.bg{position:absolute;left:52px;top:1031px;width:976px;height:139px;background:#0a0810}
+.tab{position:absolute;left:60px;top:1036px;width:960px;height:129px;background:#29263a;padding-top:3px;box-sizing:border-box;display:flex;gap:3px;font-family:'JetBrains Mono',monospace;clip-path:polygon(0 0,100% 0,100% 82%,calc(100% - 22px) 100%,0 100%)}
+.tab div{flex:1;background:#15131e;padding:16px 18px 0;position:relative}
+.tab small{display:block;font-size:15px;letter-spacing:1px;color:#a09caa;text-transform:uppercase;line-height:1.4;height:42px;white-space:nowrap}
+.tab b{display:block;font-family:'Big Shoulders Display';font-weight:800;font-size:53px;line-height:.9;color:#f3ece0;margin-top:2px}
+.tab .on{background:#342b26}
+.tab .on:before{content:'';position:absolute;left:0;right:0;top:0;height:4px;background:#f4bc5b}
+.tab .on b{color:#f4bc5b}
+</style></head><body><div class=bg></div>
+<div class=tab>
+<div><small>Música</small><b>19:00</b></div>
+<div><small>Previa<br>en vivo</small><b>19:30</b></div>
+<div><small>Karaoke</small><b>20:00</b></div>
+<div class=on><small>Dobles</small><b>21:00</b></div>
+<div><small>Karaoke<br>interactivo</small><b>22:00</b></div></div>
+<script>document.fonts.ready.then(()=>{document.querySelectorAll('.tab small').forEach(s=>{let f=15;while(s.scrollWidth>s.clientWidth&&f>11){f-=.5;s.style.fontSize=f+'px'}});document.body.setAttribute('data-listo',1)})</script>
+</body></html>

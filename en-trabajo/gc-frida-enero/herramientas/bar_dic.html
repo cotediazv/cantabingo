@@ -81,4 +81,16 @@ window.medir=()=>{const c=document.createElement('canvas').getContext('2d');
  t.style.top=(parseFloat(getComputedStyle(t).top)+dy)+'px';
  const N2=m(n,n.textContent);const inkN=parseFloat(getComputedStyle(n).left)-N2.bl;t.style.left=(inkN+Tl.bl)+'px';
  return {r,gap:+gap.toFixed(1),dy:+dy.toFixed(1),inkN:+inkN.toFixed(1)}};}
+</script><script>
+{const L2=window.lay;window.lay=()=>{const r=L2();const J=JSON.parse(decodeURIComponent(location.hash.slice(1)));
+ const t=document.getElementById('t'),n=document.getElementById('n'),p=document.getElementById('por'),f=document.getElementById('fig');
+ const R=e=>e&&e.textContent.trim()?e.getBoundingClientRect():null;
+ const rn=R(n),rp=R(p);const sp=t.querySelector('span');const rt=sp&&sp.textContent.trim()?sp.getBoundingClientRect():null;
+ const els=[rn,rp,rt].filter(Boolean);const L=Math.min(...els.map(e=>e.left)),Rr=Math.max(...els.map(e=>e.right));
+ const lim=(J.fig&&f?f.getBoundingClientRect().left+J.solapa:770)-14;
+ const minL=J.loc==='k'?268:247;const axis=J.loc==='k'?440:432;
+ let dx=axis-(L+Rr)/2;dx=Math.max(dx,minL-L);dx=Math.min(dx,lim-Rr);
+ const mv=e=>{if(e)e.style.left=(parseFloat(getComputedStyle(e).left)+dx)+'px'};mv(t);mv(n);mv(p);
+ let dn=0;if(rp&&rn&&rp.width>rn.width+2){dn=(rp.width-rn.width)/2;n.style.left=(parseFloat(getComputedStyle(n).left)+dn)+'px';t.style.left=(parseFloat(getComputedStyle(t).left)+dn)+'px';}
+ return {r,dx:Math.round(dx),dn:Math.round(dn),L:Math.round(L+dx),R:Math.round(Rr+dx)}};}
 </script></body></html>

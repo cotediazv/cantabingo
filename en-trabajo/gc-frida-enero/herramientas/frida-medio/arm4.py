@@ -6,7 +6,7 @@ SF=float(os.environ.get('SF','0.7'))
 import sys,json,subprocess,numpy as np,cv2
 sys.path.insert(0,'../foco'); from foco import haz,aplicar
 from PIL import Image
-tab=Image.open('../tabfri/tab.png')
+tab=Image.open('../tab2/tab.png')
 # clave: fondo, fuente, cintura px fuente, corrimiento x, texto, día, por, nf(1x), alto de cabeza/manos (1x, post / historia)
 C={'f2':('../celia/bg_p.png','../celia/celia2.png',1500,0,'Celia Cruz','15','../foco/por_f2.png',300,145,200),
    'f3':('../tha/bg_p.png','thalia_pie.png',1700,-40,'Thalía','22','../foco/por_f3.png',423,160,215)}
