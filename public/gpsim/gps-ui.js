@@ -30,7 +30,7 @@
     let rev = ''; let shown = ''; let alive = true; let busy = false; let finAt = 0;
     // al final, después de ver la llegada y el podio, sale de la pantalla completa para que se vea «🔁 Otra carrera»
     const salir = () => { try { const v = document.querySelector('video'); if (v && v.webkitDisplayingFullscreen && v.webkitExitFullscreen) v.webkitExitFullscreen(); else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (err) { /* sigue */ } };
-    const paintBar = () => { const h = bar(e); if (h !== shown) { shown = h; barEl.innerHTML = h; } barEl.className = `gps-bar gps-${e.etapa}`; };
+    const paintBar = () => { const h = bar(e); if (h !== shown) { shown = h; barEl.innerHTML = h; } barEl.className = `gps-bar gps-${e.etapa}`; document.documentElement.style.setProperty('--gps-bar-h', `${barEl.offsetHeight}px`); }; // (ronda 7: el alto real de la barra, para que nada quede bajo ella; gps.css)
     const tick = async () => {
       if (busy || !alive) return; busy = true;
       const x = await api('GET', '/gps/api/gps').catch(() => null); busy = false;
@@ -50,7 +50,7 @@
         rev = ''; tick();
       } catch (err) { fail(err); } finally { b.disabled = false; }
     };
-    return () => { alive = false; clearInterval(t1); clearInterval(t2); window.phoneCarrera.stop(); document.documentElement.classList.remove('cel-fija', 'gps-on'); };
+    return () => { document.documentElement.style.removeProperty('--gps-bar-h'); alive = false; clearInterval(t1); clearInterval(t2); window.phoneCarrera.stop(); document.documentElement.classList.remove('cel-fija', 'gps-on'); };
   };
 
   // «▶ INICIAR CARRERA DE PRUEBA» en el tablero y el GC (Cote, 22 dic): una carrera con los 5 autos manejados por bots, para
