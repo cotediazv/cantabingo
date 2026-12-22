@@ -2,6 +2,20 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Grand Prix: reglas de los personajes (22 dic, Cote por KRB Design y Code 0) — VIGENTE
+
+1. **Personaje único:** el conejo de la matriz aprobada (rama `code0/gp-matriz`, `docs/entregas/gp-matriz/`: `auto-1-rojo`, `auto-2-celeste`, `auto-3-verde`, `auto-4-amarillo`, `auto-5-morado`). Cualquier otro conejo o auto se rechaza. Va en TODAS las piezas: pista de la tele, grilla, podio, resultados, «Eres el piloto del Equipo…», a bordo, video de llegada, logo junto a «Grand Prix» y afiche.
+2. **Cada auto lleva su conejo del mismo color.**
+3. A los modelos de la matriz se les pone la cara: **ojos y sonrisa cian que brillan como pantalla**, y el logo KRB nítido (en los modelos salieron negros y borrosos).
+4. **Proporciones** (Cote: «todo súper realista y proporcionado según los portes»; «el auto está un poco chico versus el porte del conejo»): el conejo con orejas mide casi lo mismo que el largo del auto y va sentado bien adentro. Si hace falta, se agranda el auto, no se achica el conejo. Una sola escala: auto de unos 2 m, conejo de unos 1,5 m con orejas, gente de 1,70 m, pista de unos 10 m de ancho.
+5. **Transmisión:** cámaras fijas que solo giran (dron abierto desde arriba, tribuna con lente largo, a ras de piso en la curva, a bordo). Cada cámara con su fondo realista hecho una sola vez antes del show (punto 48) y, encima, en vivo, solo los monos en 3D. En el storyboard, cada cuadro dice qué cámara es, a qué altura está y qué se mueve.
+6. **Un solo color por equipo en todo**, igual al del juego.
+7. **Ruedas** (Cote, 22 dic: «Bajo la gomita deberían igual verse unas ruedas»; «No mucho, pero sí debería quedar sobre el suelo un poquito»): ruedas CHICAS que asoman apenas bajo el anillo de goma, que giran al avanzar; el auto queda un poquito levantado del suelo. Esto reemplaza el «sin ruedas a la vista» anterior.
+8. **Turbo del público** (Cote, 21 dic): atrás, bajo el alerón, una turbina circular que se ilumina y gira según la batería que carga el público con sus toques.
+9. **Sin reflejo, halo ni sombra bajo el auto** en ninguna vista (Cote, 21 dic: «ese reflejo abajo no tiene ningún sentido»).
+
+Lo de abajo («el conejo oficial… siempre rojo», el modelo procedural) queda reemplazado por estas reglas donde se contradigan.
+
 ## Grand Prix: el conejo oficial (21 dic, aprobado por Cote con la imagen de referencia)
 
 El piloto de todos los autos es el conejo oficial del Grand Prix, un robotito **siempre rojo** (el color del equipo queda en el auto, que no cambia): casco rojo brillante con dos orejas largas rojas (por dentro blanco rosado), la cara una pantalla negra brillante con dos ojos cian encendidos (#3ff0ff) y una sonrisa cian, audífonos gris oscuro a los lados, traje blanco con hombros y guantes rojos y, en el pecho, una placa blanca con «KRB» y «STAGE» en rojo (textura dibujada en un canvas).
