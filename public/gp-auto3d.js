@@ -578,5 +578,5 @@
     return tex;
   }
 
-  root.GPAuto3D = { luzCola: function (v) { LUZ_COLA = !!v; }, cielo: cielo, VIVO: VIVO, crear: crear, cargarGLB: cargarGLB, GLB_URL: GLB_URL, ruedas: ruedas, entorno: entorno, conejo: conejo, turbo: turbo, COLORES: COLORES, CONEJO: { casco: CONEJO_ROJO, traje: CONEJO_BLANCO, ojo: CONEJO_OJO } };
+  root.GPAuto3D = { luzCola: function (v) { LUZ_COLA = !!v; }, numero: function (T, col) { var cn = equipoGLB(T, col); return cn ? NUMERO[cn] : 0; }, vivo: function (T, col) { var cn = equipoGLB(T, col); return cn ? VIVO[cn] : null; }, cielo: cielo, VIVO: VIVO, crear: crear, cargarGLB: cargarGLB, GLB_URL: GLB_URL, ruedas: ruedas, entorno: entorno, conejo: conejo, turbo: turbo, COLORES: COLORES, CONEJO: { casco: CONEJO_ROJO, traje: CONEJO_BLANCO, ojo: CONEJO_OJO } };
 })(typeof window !== 'undefined' ? window : this);

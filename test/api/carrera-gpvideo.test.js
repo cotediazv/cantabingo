@@ -97,7 +97,7 @@ test('la vista a bordo: los 5 carriles de la pantalla grande, cada auto en su ca
 test('a bordo: el autito chocador aprobado, siempre en 3D', () => {
   const g3 = fs.readFileSync(path.join(__dirname, '../../public/gp3d.js'), 'utf8');
   assert.ok(fs.existsSync(path.join(__dirname, '../../public/gp-auto3d.js')), 'el autito aprobado está en public');
-  assert.match(g3, /var AUTO = window\.GPAuto3D \|\| null;/); assert.match(g3, /var m = op && op\.isObject3D \? op : AUTO\.crear\(T, col, op\);/); assert.match(g3, /g\.add\(modelo\(col, cabina\(col\), 4\)\); g\.add\(modelo\(col, gl, 3\)\);/);
+  assert.match(g3, /var AUTO = window\.GPAuto3D \|\| null;/); assert.match(g3, /var m = op && op\.isObject3D \? op : AUTO\.crear\(T, col, op\);/); assert.match(g3, /var cb = modelo\(col, cabina\(col\), 4\); cb\.visible = false; g\.add\(cb\); g\.add\(modelo\(col, gl, 3\)\);/);
   assert.match(g3, /setCol\(me, color\)/); assert.match(g3, /setCol\(c, h \? h\.color : '#cccccc'\)/);
   assert.match(ui, /add\('\/gp-auto3d\.js', g3\)/, 'se carga antes de la vista 3D');
   assert.doesNotMatch(ui, /else \{ gp3dSt = -1; return false; \}/, 'lento: sin espejos, pero en 3D');
@@ -143,7 +143,7 @@ test('Grand Prix: los autos hechos en 3D (GLB)', () => {
   assert.match(g3, /ojoA = AUTO_KG \* o\.y; esc = ojoA \/ EYE_A;/); assert.match(g3, /c\.userData\.kc = 1;/);
   assert.match(g3, /OJO_ABORDO \* kz \+ noise/); assert.match(g3, /var OJO_ABORDO = 5\.35;/); assert.match(g3, /var ATRAS_ABORDO = 1\.0;/); assert.match(g3, /var LENTE_V = 66;/); assert.match(g3, /var COMPENSA = 0\.4;/);
   assert.match(a3, /var S = 512;/);
-  assert.match(g3, /var puno = mesh\(new T\.TorusGeometry\(0\.027, 0\.0125, 10, 20, 1\.45 \* Math\.PI\)/, 'el guante: los dedos juntos, una mano cerrada sobre el aro');
+  assert.match(g3, /new T\.TorusGeometry\(0\.0272, 0\.0078, 8, 18, 1\.72 \* Math\.PI\)/, 'ronda 6: el guante como mano, cuatro dedos que dan la vuelta al aro');
   assert.match(g3, /wM\.map = manga\(CJ\.casco\);/);
   // ronda 5 (Code 0, 22 dic): colores vivos y laca con el cielo reflejado, focos y luz trasera dibujados, sombra suave;
   // a bordo como el FF1600 de iRacing (lente 66°, peralte compensado 40 %, volante y espejos colgados de la cámara)
