@@ -451,7 +451,7 @@
     // abajo, de 0,66 x 0,31 m; los espejos, 2,8 m delante, 2,1 m al costado y 0,57 m abajo, de 0,45 x 0,44 m
     function escalaCabina(h) {
       var k = kP(); var sv = VOLANTE[2] * k / VOL_R; h.sv = sv;
-      h.rig.position.set(0, -VOLANTE[1] * k, -VOLANTE[0] * k); h.rig.scale.setScalar(sv);
+      h.rig.position.set(0, -(VOLANTE[1] - MANO.volAlto) * k, -VOLANTE[0] * k); h.rig.scale.setScalar(sv);
       if (h.ff) { h.ff.position.set(0, OJO_ABORDO * k, zOjo + ATRAS_ABORDO * k); h.ff.scale.setScalar(k); }
       if (mcam) { mcam.position.set(0, 0.95 * esc, 0.1 * esc); lcam.position.set(-0.55 * esc, 0.68 * esc, -0.3 * esc); rcam.position.set(0.55 * esc, 0.68 * esc, -0.3 * esc); }
     }
@@ -514,7 +514,7 @@
     // 3: los dedos envolviendo el aro por delante y el pulgar apoyado por dentro, no levantado»): la mano a las 9 y a las 3
     // (ang: el ángulo en el aro, justo sobre los rayos), los dedos hacia el centro (ft) cruzando el aro por delante, la palma
     // contra el aro (nt) y las puntas que lo rodean por detrás (curl); el pulgar queda bajo la palma, contra el aro
-    var MANO = (typeof window !== 'undefined' && window.GP_MANO_PRUEBA) || { curl: [0.4, 1.2, 1.1], pulgar: [0.5, 0.8, 0.7], pEje: 'y', agarre: [0.01, -0.035, 0.012], esc: 1.08, ft: [-1, 0, 0], nt: [0, 0, -1], antebrazo: 0.4, giro: 0, ang: 0.1, linea: 0.15, hombro: [2.6, 2, 1.3], franja: [7, 2], franjaGiro: 0.8, grosor: 0.9, sombra: [0.03, 0.75] };
+    var MANO = (typeof window !== 'undefined' && window.GP_MANO_PRUEBA) || { curl: [0.4, 1.2, 1.1], pulgar: [0.5, 0.8, 0.7], pEje: 'y', agarre: [0.01, -0.035, 0.012], esc: 1.08, ft: [-1, 0, 0], nt: [0, 0, -1], antebrazo: 0.4, giro: 0, ang: 0.1, linea: 0.15, hombro: [2.6, 2, 1.3], franja: [7, 2], franjaGiro: 0.8, volGiro: 0.4, volMax: 0.4, volAlto: 0.3, grosor: 0.9, sombra: [0.03, 0.75] };
     // las sombras suaves del guante (Code 0, 22 dic: «nudillos marcados por el material»): con la mano ya cerrada, cada punto se
     // oscurece según cuánto guante tiene delante (entre los dedos, en los pliegues de los nudillos y en la palma) y queda claro
     // arriba de cada nudillo. Se calcula una vez (1360 puntos) y va en el color de cada punto
@@ -689,6 +689,10 @@
       return { ff: ff, esp: esp, pinta: pinta };
     }
     var vA = new T.Vector3(); var vB = new T.Vector3(); var vC = new T.Vector3(); var vF = new T.Vector3(); var vG0 = new T.Vector3(); var vH = new T.Vector3(); var qF = new T.Quaternion(); var vY = new T.Vector3(0, 1, 0); var mI = new T.Matrix4();
+    // ronda 7h (Code 0: «las DOS manos toman siempre el aro y giran con él, a las 9 y a las 3 del aro girado, como un piloto
+    // real»): las manos van dentro del aro (vol), así que giran con él; el giro del aro tiene un tope (MANO.volMax) para que la
+    // mano que baja no se salga del cuadro, y el aro va un poco más arriba (MANO.volAlto) para que quepa entera con el giro máximo
+    function giroVolante(st) { var r = (st || 0) * MANO.volGiro; return -Math.max(-MANO.volMax, Math.min(MANO.volMax, r)); }
     function brazos(car) { // cada brazo, del hombro (fuera de la vista) a la muñeca del guante
       var h = car.hands; h.rig.updateMatrix(); h.vol.updateMatrix();
       h.arms.forEach(function (ar, q) {
@@ -797,7 +801,7 @@
         if (me.cur && AUTO && AUTO.ruedas) me.cur.children.forEach(function (ch) { if (ch.userData.k) AUTO.ruedas(ch, fMe * TRACK_M / ch.userData.k); }); // las ruedas chicas (se ven con la cámara de atrás)
         me.fw.forEach(function (w) { w.rotation.y = -(S.steer || 0) * 0.12; }); // las ruedas: giro × 0,12 rad
         if (me.sw) me.sw.rotation.z = -(S.steer || 0) * 0.5; // el volante: giro × 0,5 rad
-        if (me.hands) { me.hands.vol.rotation.z = -(S.steer || 0) * 1.2; brazos(me); } // el volante del conejo: giro × 1,2 rad, con sus manos
+        if (me.hands) { me.hands.vol.rotation.z = giroVolante(S.steer); brazos(me); } // el volante del conejo, con sus dos manos
         // la cabeza del piloto (experto en simracing, 20 dic): ruido de 2 a 3 mm entre 18 y 25 Hz según v², cabeceo de 0,2° a
         // 1,5 Hz, al frenar el morro baja 0,8° en 150 ms y la cabeza va 2 cm adelante, al acelerar sube 0,3°; en la curva la
         // cabeza se inclina 1° hacia afuera y la mirada gira 4° hacia el ápice; el horizonte compensa el 30 % del peralte

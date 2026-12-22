@@ -144,3 +144,27 @@ test('Grand Prix ronda 7g: el borde de la tina bajo y abierto hacia los lados, y
   assert.match(g3, /x\.fillRect\(MANO\.franja\[0\], 0, MANO\.franja\[1\], 128\);/, 'la franja del color del equipo en la manga');
   assert.match(g3, /qF\.setFromAxisAngle\(vA, /, 'la manga gira para mostrar la franja');
 });
+
+test('Grand Prix ronda 7h: las dos manos quedan sobre el aro y giran con él, con cualquier giro del volante', () => {
+  const g3 = lee('public/gp3d.js');
+  // las dos manos cuelgan del aro (vol), en su borde (radio VOL_R), a las 9 y a las 3 (MANO.ang); los antebrazos se recalculan
+  // en cada cuadro desde la muñeca de cada mano
+  assert.match(g3, /hg\.position\.set\(VOL_R \* Math\.cos\(a\), VOL_R \* Math\.sin\(a\), 0\); hg\.rotation\.z = a; vol\.add\(hg\);/, 'cada mano en el borde del aro, dentro del aro');
+  assert.match(g3, /me\.hands\.vol\.rotation\.z = giroVolante\(S\.steer\); brazos\(me\);/, 'el aro gira con las manos y los antebrazos las siguen');
+  assert.doesNotMatch(g3, /vol\.rotation\.z = -\(S\.steer \|\| 0\) \* 1\.2/, 'sin el giro de 1,2 rad que dejaba una mano fuera del cuadro');
+  const fn = g3.match(/function giroVolante\(st\) \{[^\n]*\}/); assert.ok(fn, 'giroVolante');
+  const M = {}; ['ang', 'volGiro', 'volMax', 'volAlto'].forEach((k) => { const m = g3.match(new RegExp(k + ': ([0-9.]+)')); assert.ok(m, k); M[k] = Number(m[1]); });
+  assert.deepEqual([M.volGiro, M.volMax, M.volAlto], [0.4, 0.4, 0.3], 'el giro, su tope y la altura del aro');
+  const giroVolante = new Function('MANO', fn[0] + '; return giroVolante;')(M);
+  const R = Number(g3.match(/var VOL_R = ([0-9.]+);/)[1]);
+  for (let st = -3; st <= 3; st += 0.05) {
+    const th = giroVolante(st); assert.ok(Math.abs(th) <= M.volMax + 1e-9, 'el giro con tope en ' + st);
+    [-1, 1].forEach((sd) => {
+      const a = (sd > 0 ? M.ang : Math.PI - M.ang) + th; const x = R * Math.cos(a); const y = R * Math.sin(a);
+      assert.ok(Math.abs(Math.hypot(x, y) - R) < 1e-9, 'la mano sobre el aro');
+      assert.ok(y > -R * 0.45, 'la mano que baja no pasa de las 4 (ni de las 8) y queda en el cuadro: ' + st);
+      assert.ok(sd * x > 0, 'cada mano en su lado del aro: ' + st);
+    });
+  }
+  assert.ok(giroVolante(1) < 0 && giroVolante(-1) > 0, 'a la derecha, el aro gira como el reloj; a la izquierda, al revés');
+});
