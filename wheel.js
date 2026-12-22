@@ -218,6 +218,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
   }
 
   function act(w, action, b) {
+    w.lastAct = Date.now(); // el rosko con la última jugada (para el cierre por hora: solo el más reciente retiene la sala)
     const c = w.players[w.turn];
     if (winnerOf(w) >= 0 && ['hit', 'miss', 'pass', 'start', 'turn'].includes(action)) return 'La partida terminó: alguien completó el rosko';
     switch (action) {
@@ -481,6 +482,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     if (winnerOf(w) >= 0) return fail(res, 400, 'Ya hay un ganador');
     const top = leaders(w);
     if (top.length < 2) return fail(res, 400, 'No hay un empate que resolver');
+    w.lastAct = Date.now();
     if (tieRolling(w)) return fail(res, 400, 'Espera a que termine el sorteo en curso');
     const index = top[crypto.randomInt(top.length)];
     const names = top.map((i) => w.players[i].name);
@@ -523,10 +525,26 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
   // Para el cierre automático de la sala (Code 0, 22 dic): un rosko de esta sala (creado desde `since`) que terminó en empate y
   // todavía no tiene ganador (falta «Desempatar» o la tómbola sigue girando) cuenta como juego en curso; y los roscos ya
   // ganados, con la hora en que quedó el ganador (desde ahí corre el margen para entregar el premio)
-  api.empate = (since = 0) => Object.values(db.wheels).some((w) => (w.created || 0) >= since && w.players && winnerOf(w) < 0 && leaders(w).length > 1);
-  // Los roscos en juego o empatados (sin ganador), por id: el cierre por hora espera solo los que estaban así a la hora de cierre
-  api.enCurso = (since = 0) => Object.values(db.wheels).filter((w) => (w.created || 0) >= since && w.players && winnerOf(w) < 0
-    && ((w.players.some(active) && (w.runningSince || w.players.some((c) => c.status.some((x) => x !== 'pending')))) || leaders(w).length > 1)).map((w) => `rosco:${w.id}`);
+  // Solo el rosko más reciente de la sala (el último creado o el último con jugadas) puede retener la sala a la hora de
+  // cierre: uno viejo a medio jugar y abandonado, o un empate viejo sin desempatar, no la retiene (operación, consejo ronda 9)
+  const reciente = (since) => {
+    let r = null;
+    for (const w of Object.values(db.wheels)) {
+      if ((w.created || 0) < since || !w.players) continue;
+      const t = Math.max(w.created || 0, w.lastAct || 0);
+      if (!r || t >= r.t) r = { w, t };
+    }
+    return r ? r.w : null;
+  };
+  api.empate = (since = 0) => { const w = reciente(since); return !!w && winnerOf(w) < 0 && leaders(w).length > 1; };
+  // El rosko más reciente, si está en juego o empatado sin ganador, por id: el cierre por hora espera solo lo que estaba así
+  // a la hora de cierre
+  api.enCurso = (since = 0) => {
+    const w = reciente(since);
+    if (!w || winnerOf(w) >= 0) return [];
+    const juega = w.players.some(active) && (w.runningSince || w.players.some((c) => c.status.some((x) => x !== 'pending')));
+    return juega || leaders(w).length > 1 ? [`rosco:${w.id}`] : [];
+  };
   api.fines = (since = 0) => Object.values(db.wheels).filter((w) => (w.created || 0) >= since && w.winAccepted).map((w) => ({ key: `rosco:${w.id}:${w.winAcceptedAt || 0}`, at: w.winAcceptedAt || 0 })); // cada ganador, también de un rosko reiniciado (consejo ronda 8)
   // Borra roscos: todos, o solo los creados antes de cierta fecha. Corta sus conexiones y relojes.
   api.clear = (before = Infinity) => {

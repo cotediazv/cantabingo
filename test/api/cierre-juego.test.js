@@ -70,8 +70,9 @@ test('Frida, domingo: si la ronda no termina, la sala se cierra igual a las 17:0
   assert.equal(await until(async () => (await abiertas(srv)) === 0, 40000), true, 'a las 17:00 se cierra aunque el bingo siga');
 });
 
-// Operación (consejo, ronda 8): a la hora de cierre se anota qué ronda estaba en curso y solo esa retiene la sala. En Frida
-// el ganador quedó a las 16:16 y el animador apretó «Iniciar la ronda 2» a las 16:16:10: la sala seguía abierta a las 16:45
+// Operación (consejo, ronda 8): a la hora de cierre se anota qué ronda estaba en curso y solo esa retiene la sala. En la
+// prueba del consejo (simulada, Frida domingo; no pasó en el local), con el ganador a las 16:16 y «Iniciar la ronda 2» a las
+// 16:16:10, la sala seguía abierta a las 16:45
 test('Frida, domingo: «Iniciar la ronda 2» dentro del margen no retiene la sala; se cierra pasados los 3 minutos, no a las 17:00', async () => {
   const { srv, sid, fila, live } = await conBingo('2026-12-27T16:15:50-03:00', 3);
   await sleep(7000); // revisión de las 16:15:55: se anota la ronda 1 en curso
@@ -112,4 +113,47 @@ test('Frida, domingo: El Rosko reiniciado y vuelto a ganar anota su nuevo fin y 
   assert.equal(await abiertas(s2), 1, 'a las 16:16 sigue abierta: 3 minutos desde el segundo ganador');
   s2 = await despues(s2, '2026-12-27T16:17:50-03:00');
   assert.equal(await until(async () => (await abiertas(s2)) === 0, 15000), true, 'pasados los 3 minutos del segundo ganador, se cierra');
+});
+
+// Operación (consejo, ronda 9): solo el rosko más reciente de la sala (el último creado o el último con jugadas) puede
+// retenerla. Uno viejo a medio jugar y abandonado, o un empate viejo sin desempatar, no la retiene hasta las 17:00
+const roscos = (srv) => {
+  const act = (id, action) => srv.admin.post(`/api/wheels/${id}/act`, { action });
+  const nuevo = async () => (await srv.admin.post('/api/wheels', { players: ['ana', 'beto'], letters: 'ABCDE', seconds: 60 })).id;
+  const gana = async (id) => { await act(id, 'start'); for (let i = 0; i < 5; i++) await act(id, 'hit'); assert.ok((await srv.admin.get(`/api/wheels/${id}`)).winner, 'ganó ANA'); };
+  return { act, nuevo, gana };
+};
+
+test('Frida, domingo: un rosko viejo abandonado (una letra y un fallo) y después uno nuevo ya ganado: se cierra a la hora, no a las 17:00', async () => {
+  const srv = await startServer({ env: { KRB_FECHA: '2026-12-27T16:05:00-03:00' } }); srvs.push(srv);
+  await srv.openRoom({ theme: 'frida', count: 30 });
+  const { act, nuevo, gana } = roscos(srv);
+  const viejo = await nuevo();
+  await act(viejo, 'start'); await act(viejo, 'hit'); await act(viejo, 'miss'); // queda a medio jugar
+  const w = await srv.admin.get(`/api/wheels/${viejo}`);
+  assert.ok(!w.winner && !w.finished, 'el viejo quedó a medio jugar');
+  await gana(await nuevo()); // ganado a las 16:05
+  await sleep(6000);
+  const s2 = await despues(srv, '2026-12-27T16:15:10-03:00');
+  assert.equal(await until(async () => (await abiertas(s2)) === 0, 15000), true, 'a las 16:15 se cierra: el rosko viejo abandonado no la retiene');
+});
+
+test('Frida, domingo: un empate viejo sin desempatar y después un rosko ganado: se cierra al terminar los 3 minutos del último ganador', async () => {
+  const srv = await startServer({ env: { KRB_FECHA: '2026-12-27T16:14:20-03:00' } }); srvs.push(srv);
+  await srv.openRoom({ theme: 'frida', count: 30 });
+  const { act, nuevo, gana } = roscos(srv);
+  const viejo = await nuevo();
+  for (let i = 0; i < 10; i++) { // los dos fallan todo: empate, que nadie desempata
+    if ((await srv.admin.get(`/api/wheels/${viejo}`)).rankDue) await act(viejo, 'rank');
+    await act(viejo, 'start'); await act(viejo, 'miss');
+  }
+  const w = await srv.admin.get(`/api/wheels/${viejo}`);
+  assert.ok(w.tie && !w.winner, 'empate sin desempatar');
+  await gana(await nuevo()); // ganado a las 16:14:20
+  await sleep(6000);
+  let s2 = await despues(srv, '2026-12-27T16:16:40-03:00');
+  await sleep(7000);
+  assert.equal(await abiertas(s2), 1, 'a las 16:16 sigue abierta: margen del premio del rosko ganado');
+  s2 = await despues(s2, '2026-12-27T16:17:40-03:00');
+  assert.equal(await until(async () => (await abiertas(s2)) === 0, 15000), true, 'pasados los 3 minutos se cierra, no a las 17:00: el empate viejo no la retiene');
 });
