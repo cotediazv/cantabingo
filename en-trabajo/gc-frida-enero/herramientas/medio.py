@@ -24,6 +24,7 @@ for f,wst,dx,dst,capa in P:
   ca=np.asarray(Image.open(capa))[...,3]; rr=np.where((ca>100).sum(1)>3)[0]
   HY=int(rr[rr<ca.shape[0]*0.2].max()/2)+(40 if TIPO=='h' else 34)   # cabeza casi arriba, justo bajo la fecha y MERCADO
   WY=int(rr[rr>ca.shape[0]*0.5].min()/2)-3                            # cintura pegada a la línea chica del título
+  HY=WY-int(round(0.95*(WY-HY)))   # Cote: «un pelito» más chicas (5 %), cintura fija en el título
   PL=(WY,1602 if TIPO=='h' else 1040,200 if TIPO=='h' else 150,0.72)
   im=np.asarray(Image.open(f).convert('RGBA')).astype(np.float32); a=im[...,3]
   top=int(np.where((a>128).sum(1)>8)[0][0]); s=(WY-HY)/(wst-top)
