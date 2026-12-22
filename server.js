@@ -1266,7 +1266,7 @@ const progCerrado = (v, n) => {
   const a = (P.asist || {})[f.slice(0, 7)];
   return a && Array.isArray(a.cerrados) ? a.cerrados.includes(f) : fijo;
 };
-lightApi = require('./light.js')({ horasRespaldo: (v, dow) => (agendaApi ? agendaApi.horasDe(v, dow) : []), app, db, save, requireAdmin, requireLocal, fail, karaoke, insta, aviso, salaDe, salaManda, fondoDe, fondoVid, alCambiar: () => { for (const s of Object.values(db.sessions)) broadcast(s); }, reloj: () => ahora(), progShow: (v, n) => prog.showDe(n.y, n.m, n.d, { kennedy: 'MK', frida: 'FRIDA', tobalaba: 'TOB' }[v]), cerradoDe: (v, n) => progCerrado(v, n) });
+lightApi = require('./light.js')({ horasRespaldo: (v, dow) => (agendaApi ? agendaApi.horasDe(v, dow) : []), app, db, save, requireAdmin, requireLocal, fail, karaoke, insta, aviso, salaDe, salaManda, fondoDe, fondoVid, alCambiar: () => { for (const s of Object.values(db.sessions)) broadcast(s); }, reloj: () => ahora(), progShow: (v, n) => prog.showDe(n.y, n.m, n.d, { kennedy: 'MK', frida: 'FRIDA', tobalaba: 'TOB' }[v]), cerradoDe: (v, n) => progCerrado(v, n), progHoras: (v, y, m, dow) => prog.horasCartelera({ kennedy: 'MK', frida: 'FRIDA', tobalaba: 'TOB' }[v], y, m, dow) });
 setTimeout(fondoAuto, 2000); setInterval(fondoAuto, 20e3);
 // «El último en pie», versión de prueba (pedido de Cote, 23 nov)
 require('./enpie.js')({ placeOf, roscoBusy: () => roscoLock('enpie'), app, db, save, requireAdmin, fail, setStage, festejo,

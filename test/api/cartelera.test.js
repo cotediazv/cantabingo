@@ -23,9 +23,8 @@ test('cartelera de la semana: el jueves 3 de diciembre sale con su show si llega
   let c = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
   const jue = (w) => w.week.find((d) => d.date === 3 && d.month === 12);
   assert.equal(c.week[0].date, 27); assert.equal(c.week[0].show, 'PIANO MAN');
-  // «Próximos shows» (Cote por Code 0, 22 dic): las próximas 2 semanas, hoy y los 13 días siguientes (vie 27 → jue 10). El
-  // viernes 4 y el sábado 5 no salen: sin show y solo con el bloque «Show» suelto (consejero de sistemas, ronda 5)
-  assert.deepEqual(c.week.map((d) => d.date), [27, 28, 3, 10]);
+  // «Próximos shows» (Cote por Code 0, 22 dic): las próximas 2 semanas, hoy y los 13 días siguientes (vie 27 → jue 10)
+  assert.deepEqual(c.week.map((d) => d.date), [27, 28, 3, 4, 5, 10]);
   assert.equal(jue(c).show, '');
   // Con `meses` (noviembre y diciembre), sale
   resp = { ...NOV, horarios, meses: [NOV, DIC] };

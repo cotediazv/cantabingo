@@ -141,7 +141,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     let sub = '';
     if (no.bloque) sub = partes.find((p) => TIPO_RE.test(up(p))) || partes.find((p) => !NOCHE_GEN.test(up(p))) || '';
     if (no.bloque === 'Especial' && !TIPO_RE.test(up(sub))) sub = sub ? `ESPECIAL ${sub}` : 'ESPECIAL';
-    const full = [no.nombre, sub].filter(Boolean).join(' + ') || (/^Show\b/.test(no.bloque) ? 'TRIBUTO' : '');
+    const full = [no.nombre, sub].filter(Boolean).join(' + ') || (/^(Show|Tributo)$/.test(no.bloque) ? 'TRIBUTO' : '');
     return { show: full, sub };
   };
   const nocheOf = (data, n, venue) => {
@@ -163,19 +163,23 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
   // Horas del mes anterior (orden 9 de Code 0, pedido de Cote, 28 nov: Frida y Tobalaba quedaron sin horarios en la GLOSA;
   // «Usar las mismas horas del mes anterior»): si el GC Show entrega los horarios de esa pestaña TOTALMENTE vacíos, se usan
   // las de la cartelera pegada de noviembre (agenda.js); apenas la GLOSA vuelva a traer horarios, mandan los de la GLOSA
-  const sinHorarios = (data, n) => !!data && !fromGlosa(data, n).length;
-  // Fuentes de horarios, en orden (acordado con Code 3, 22 dic): 1) Programación (`progHoras(venue, y, m, dow)` de Code 3,
-  // [{ time, label }] o null; hoy puede no venir), 2) la tabla de enero 2027 (cartelera-2027.js), 3) la GLOSA
+  // Si la cartelera trae horarios para ese mes (Programación de Code 3 o la tabla de enero 2027), no se usan las horas de respaldo
+  // (consejo, 22 dic)
+  const conCartelera = (venue, n) => { const f = n || night(0); try { return [0, 1, 2, 3, 4, 5, 6].some((d) => (progHoras(venue, f.y, f.m, d) || []).length) || !!horasFijas(venue, f); } catch (e) { return false; } };
+  const sinHorarios = (data, n, venue) => !!data && !fromGlosa(data, n).length && !(venue && conCartelera(venue, n));
+  // Fuentes de horarios, en orden (acordado con Code 3, 22 dic; Cote, 22 dic: «Lo que está en la cartelera es lo oficial»):
+  // 1) la cartelera de Programación (`progHoras(venue, y, m, dow)` de Code 3, [{ time, label }] o null), en mayúsculas como los
+  // de la GLOSA; 2) la tabla de enero 2027 (cartelera-2027.js); 3) la GLOSA (o las horas de respaldo si la GLOSA viene vacía)
   const horasDe = (venue, n, dow) => {
     if (!venue) return null;
     let p = null;
     try { p = progHoras(venue, n.y, n.m, dow); } catch (e) { p = null; }
-    if (Array.isArray(p) && p.length) return p.filter((x) => x && x.time && x.label).map((x) => ({ time: clean(x.time, 10), label: clean(x.label, 60), fijo: true }));
+    if (Array.isArray(p) && p.length) return p.filter((x) => x && x.time && x.label).map((x) => ({ time: clean(x.time, 10), label: clean(x.label, 60).toUpperCase() }));
     return horasFijas(venue, n); // enero 2027: los horarios de la cartelera mandan (Cote por Code 0, 21 dic)
   };
   const hoursOf = (data, dow, n, venue) => {
     let list = horasDe(venue, n || night(0), dow);
-    if (list) { /* listo */ } else if (venue && sinHorarios(data, n)) { try { list = horasRespaldo(venue, dow) || []; } catch (e) { list = []; } }
+    if (list) { /* listo */ } else if (venue && sinHorarios(data, n, venue)) { try { list = horasRespaldo(venue, dow) || []; } catch (e) { list = []; } }
     else {
       list = fromGlosa(data, n)
         .filter((x) => plain(x.dia).replace(/S$/, '') === DAYS[dow].replace(/S$/, ''))
@@ -302,10 +306,11 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
       let show = showOf(data, n, venue);
       // Nunca un día sin nombre, con «Cierre» ni con un bloque suelto (consejero de sistemas, ronda 5): sin show y sin una
       // actividad principal (solo Música, Previa, Karaoke, Fiesta, Cierre o «Show»/«Especial»/«Dobles»), va el nombre oficial de
-      // la noche (cartelera-2027.js); si tampoco hay y solo queda Música o Cierre, el día no sale en «Próximos shows»
+      // la noche (cartelera-2027.js, enero 2027); si solo hay Música y Cierre, el día no sale en «Próximos shows». Fuera de enero, un
+      // día sin show con solo un bloque «Show» sigue saliendo con ese nombre (no hay nombre oficial de la noche)
       const hay = (re) => hours.some((b) => !re.test(plain(b.label)));
-      if (!show && !hay(/^(MUSICA|PREVIA|KARAOKE|FIESTA|CIERRE|SHOW|ESPECIAL|DOBLES)$|^(MUSICA|PREVIA|KARAOKE|FIESTA|CIERRE)\b/)) show = nocheDe(venue, n) ? nombreNoche(venue, n.dow) : '';
-      if (!show && !hay(/^(MUSICA|CIERRE|SHOW|ESPECIAL|DOBLES)$|^(MUSICA|CIERRE)\b/)) continue;
+      if (!show && !hay(/^(MUSICA|PREVIA|KARAOKE|FIESTA|CIERRE|SHOW|TRIBUTO|ESPECIAL|DOBLES)$|^(MUSICA|PREVIA|KARAOKE|FIESTA|CIERRE)\b/)) show = nocheDe(venue, n) ? nombreNoche(venue, n.dow) : '';
+      if (!show && !hay(/^(MUSICA|CIERRE)\b/)) continue;
       // solo y foto: el show sin «Noche de juegos +» y su foto del GC en vivo, para la semana como GC en la vertical (Cote, 14 dic)
       week.push({ day: DAYS[n.dow], date: n.d, month: n.m, today: i === 0, show, hours, solo: soloShow(show), foto: fotoDia(venue, show, n) });
     }
@@ -316,7 +321,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
       .map((r) => ({ ...r, solo: soloShow(r.show), foto: fotoDia(venue, r.show, { y: today.y, m: today.m, d: r.date }) })) : []; // la cartelera del mes como una suma de GC (Cote, 14 dic)
     const showHoy = hoyCerrado ? '' : showOf(data, today, venue);
     // hoy: la fecha de la noche (va en la etiqueta del GC en vivo); foto y circ: la foto del show de hoy (GC en vivo)
-    return { venue, name: VENUES[venue], show: showHoy, showSolo: soloShow(showHoy), hoy: { dow: today.dow, d: today.d, m: today.m }, ...fotoNoche(venue, showHoy, today), blocks: sinFiesta(today, blocks), current, next, week, month, at: g.at, error: g.error, horasRespaldo: sinHorarios(data, null) };
+    return { venue, name: VENUES[venue], show: showHoy, showSolo: soloShow(showHoy), hoy: { dow: today.dow, d: today.d, m: today.m }, ...fotoNoche(venue, showHoy, today), blocks: sinFiesta(today, blocks), current, next, week, month, at: g.at, error: g.error, horasRespaldo: sinHorarios(data, null, venue) };
   }
 
   // ---------- GC a mano: como mucho 3 minutos (Cote por Code 0, 22 dic: «tiene que durar máximo 3 minutos») ----------
@@ -350,7 +355,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
   setInterval(vencerManual, Math.min(5000, Math.max(250, MANUAL_MS / 4))).unref();
 
   // ---------- Estado ----------
-  const respaldoHoras = (v) => { const d = (glosa[v] || {}).data; return sinHorarios(d, null); };
+  const respaldoHoras = (v) => { const d = (glosa[v] || {}).data; return sinHorarios(d, null, v); };
   const pub = (v) => {
     const l = db.lights[v];
     // fondo: con el botón «FONDO KENNEDY», el video horizontal del local en lugar del GC (pedido de Cote, 27 nov)

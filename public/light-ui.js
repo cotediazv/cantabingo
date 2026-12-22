@@ -172,7 +172,7 @@
   const GV_LOGO = { kennedy: '/logo-kennedy.png', frida: '/logo-frida-h.png', tobalaba: '/logo-tobalaba.png' };
   const GV_DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   const GV_MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-  const cap = (t) => String(t || '').toLocaleLowerCase('es').replace(/(^|[\s:(«"-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('es')).replace(/ (Y|E|En|De|A|Con)(?= )/g, (m, w) => ` ${w.toLowerCase()}`); // «y», «e», «en», «de», «a» y «con» en medio, en minúscula (diseñador, ronda 5)
+  const cap = (t) => String(t || '').toLocaleLowerCase('es').replace(/(^|[\s:(«"-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('es')).replace(/ (Y|E|En|De|A|Con)(?= )/g, (m, w) => ` ${w.toLowerCase()}`).replace(/\bXl\b/g, 'XL'); // «y», «e», «en», «de», «a» y «con» en medio, en minúscula (diseñador, ronda 5); «XL» (Tobalaba)
   // «TRIBUTO A BEE GEES (BG'S FEVER)» → tipo «Tributo a», nombre «Bee Gees», por «por BG's Fever». El intérprete (el
   // artista entre comillas en la GLOSA) va en la misma línea del tipo, al lado contrario, con la misma letra y el mismo tamaño
   // (Cote por Code 2, 21 dic): «Tributo a ······ por Crazy», «Especial ······ por Matías Fajardo». Sin intérprete, nada.
@@ -200,8 +200,8 @@
   const gvPrincipal = (hours) => {
     const hs = (hours || []).filter((b) => b && b.label);
     // nunca «Cierre» ni un bloque suelto («Show», «Especial», «Dobles»); el servidor pone el nombre de la noche si no queda nada
-    const suelto = (b) => /^\s*(show|especial|dobles)\s*$/i.test(b.label);
-    return hs.find((b) => !GV_RELLENO.test(b.label) && !suelto(b)) || hs.find((b) => !/^\s*(m[uú]sica|cierre)\b/i.test(b.label) && !suelto(b)) || { label: '' };
+    const suelto = (b) => /^\s*(show|tributo|especial|dobles)\s*$/i.test(b.label);
+    return hs.find((b) => !GV_RELLENO.test(b.label) && !suelto(b)) || hs.find((b) => !/^\s*(m[uú]sica|cierre)\b/i.test(b.label) && !suelto(b)) || hs.find((b) => !/^\s*(m[uú]sica|cierre)\b/i.test(b.label)) || { label: '' };
   };
   const gvHTML = (c, venue, cls = '') => {
     const p = gvParts(c && (c.showSolo || c.show));
@@ -404,7 +404,7 @@
       } else if (stage === 'info') {
         // La información que va cambiando (pedido de Cote: lo que se ve por defecto en el GC), en una franja abajo para no
         // tapar la transmisión; cambia cada 9 segundos
-        const cap = (t) => String(t || '').toLocaleLowerCase('es').replace(/(^|[\s:(«"-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('es')).replace(/ (Y|E|En|De|A|Con)(?= )/g, (m, w) => ` ${w.toLowerCase()}`); // «y», «e», «en», «de», «a» y «con» en medio, en minúscula (diseñador, ronda 5)
+        const cap = (t) => String(t || '').toLocaleLowerCase('es').replace(/(^|[\s:(«"-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('es')).replace(/ (Y|E|En|De|A|Con)(?= )/g, (m, w) => ` ${w.toLowerCase()}`).replace(/\bXl\b/g, 'XL'); // «y», «e», «en», «de», «a» y «con» en medio, en minúscula (diseñador, ronda 5); «XL» (Tobalaba)
         const slides = [];
         if (c && c.current) slides.push(['⏱️ Esta noche', `<b style="--n:${String(c.current.label).length}">${esc(c.current.fijo ? c.current.label : cap(c.current.label))}</b><span>Ahora · desde las <em>${esc(c.current.time)}</em></span>${c.next ? `<span>A continuación · <em>${esc(c.next.time)}</em> ${esc(c.next.fijo ? c.next.label : cap(c.next.label))}</span>` : ''}`]);
         else if (c && c.next) slides.push(['⏱️ Esta noche', `<b style="--n:${String(c.next.label).length}">${esc(c.next.fijo ? c.next.label : cap(c.next.label))}</b><span>Desde las <em>${esc(c.next.time)}</em></span>`]);
@@ -566,7 +566,7 @@
   const NAMES = { kennedy: 'Mercado Kennedy', frida: 'Frida Kahlo', tobalaba: 'Tobalaba' };
   const DAYS = { LUNES: 'Lunes', MARTES: 'Martes', MIERCOLES: 'Miércoles', JUEVES: 'Jueves', VIERNES: 'Viernes', SABADO: 'Sábado', DOMINGO: 'Domingo' };
   const day = (d) => DAYS[String(d || '').toUpperCase()] || String(d || '');
-  const cap = (t) => String(t || '').toLocaleLowerCase('es').replace(/(^|[\s:(«"-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('es')).replace(/ (Y|E|En|De|A|Con)(?= )/g, (m, w) => ` ${w.toLowerCase()}`); // «y», «e», «en», «de», «a» y «con» en medio, en minúscula (diseñador, ronda 5)
+  const cap = (t) => String(t || '').toLocaleLowerCase('es').replace(/(^|[\s:(«"-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('es')).replace(/ (Y|E|En|De|A|Con)(?= )/g, (m, w) => ` ${w.toLowerCase()}`).replace(/\bXl\b/g, 'XL'); // «y», «e», «en», «de», «a» y «con» en medio, en minúscula (diseñador, ronda 5); «XL» (Tobalaba)
   const SLIDE_MS = 9000;
   // Diseño nuevo (tema.js): los títulos de la pantalla van sin emojis; con el diseño anterior quedan como siempre
   const se = (s) => (window.sinEmoji ? window.sinEmoji(s) : s);

@@ -86,7 +86,7 @@ function splitShow(text) {
   if (pre) return { kind: pre[1].replace(/^./, (c) => c.toUpperCase()), name: pre[2].trim() };
   return { kind: '', name: t };
 }
-const isShowBlock = (label) => /show|stand up|dobles?|piano|especial/.test(plain(label)); // «Especial» (viernes de Kennedy, enero 2027)
+const isShowBlock = (label) => /show|stand up|dobles?|piano|especial/.test(plain(label)); // «Especial» de los viernes de Kennedy (cartelera de enero 2027; consejo, 22 dic)
 const SILENT = /cierre|musica/; // bloques que no se anuncian como «a continuación»
 
 // Mayúsculas de la GLOSA a como se escribe en las pantallas: «DOBLE DE GEORGE MICHAEL» → «Doble de George Michael»,
@@ -94,7 +94,8 @@ const SILENT = /cierre|musica/; // bloques que no se anuncian como «a continuac
 const MENOR = new Set(['de', 'del', 'y', 'e', 'a', 'la', 'el', 'los', 'las', 'en', 'con', 'o', 'u', 'al']);
 const cap = (t) => String(t || '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('es').split(' ')
   .map((w, i) => (i > 0 && MENOR.has(w) ? w : w.replace(/^([(«"“'-]?)(\p{L})/u, (m, a, b) => a + b.toLocaleUpperCase('es')))).join(' ')
-  .replace(/\b(Noche|Tarde) de Juegos\b/g, '$1 de juegos'); // como se llama la sala: «Noche de juegos» (Cote, 28 nov)
+  .replace(/\b(Noche|Tarde) de Juegos\b/g, '$1 de juegos') // como se llama la sala: «Noche de juegos» (Cote, 28 nov)
+  .replace(/\bXl\b/g, 'XL'); // «Noche de juegos XL» de Tobalaba (cartelera de Programación en mayúsculas, 22 dic)
 const toMin = (hora) => { const m = String(hora || '').match(/(\d{1,2})[:.](\d{2})/); if (!m) return null; const h = Number(m[1]); return { min: (h < NIGHT_STARTS ? h + 24 : h) * 60 + Number(m[2]), time: `${String(h).padStart(2, '0')}:${m[2]}` }; };
 
 // glosaHoy(local): bloques y show de hoy desde la cartelera de la GLOSA (light.js), o null si nunca se pudo leer.

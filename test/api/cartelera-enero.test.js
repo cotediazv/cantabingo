@@ -16,7 +16,7 @@ const lbl = (l) => l.map((b) => `${b.label} ${b.time}`).join(' · ');
 
 test('la tabla de enero 2027: los días y horas de cada local', () => {
   assert.equal(lbl(horasFijas('kennedy', { y: 2027, m: 1, d: 8 })), 'Música 19:00 · Previa 20:30 · Especial 21:00 · Karaoke 22:00 · Fiesta 00:30');
-  assert.equal(lbl(horasFijas('kennedy', { y: 2027, m: 1, d: 2 })), 'Música 19:00 · Previa 20:30 · Show (Tributo) 21:00 · Karaoke 22:00 · Fiesta 00:30');
+  assert.equal(lbl(horasFijas('kennedy', { y: 2027, m: 1, d: 2 })), 'Música 19:00 · Previa 20:30 · Tributo 21:00 · Karaoke 22:00 · Fiesta 00:30');
   assert.deepEqual(horasFijas('kennedy', { y: 2027, m: 1, d: 7 }), [], 'en enero no hay jueves de juegos en Kennedy');
   assert.deepEqual(horasFijas('kennedy', { y: 2027, m: 1, d: 1 }), [], 'el viernes 1 está cerrado');
   assert.equal(lbl(horasFijas('tobalaba', { y: 2027, m: 1, d: 15 })), 'Música 18:30 · Previa 19:00 · Noche de Juegos XL 19:30 · Karaoke 21:15 · Cierre 22:30');
@@ -34,10 +34,10 @@ test('en enero 2027 la cartelera y el «A continuación» usan esos horarios, no
   const srv = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2027-01-08T20:45:00-03:00' } });
   srvs.push(srv);
   const c = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
-  // la Fiesta de las 00:30 de Kennedy no se anuncia antes (Cote por Code 0, 22 dic; prueba en cartelera-oficial.test.js)
-  assert.equal(lbl(c.blocks), 'Música 19:00 · Previa 20:30 · Especial 21:00 · Karaoke 22:00');
-  assert.equal(c.current.label, 'Previa');
-  assert.equal(c.next.label, 'Especial');
+  // la cartelera de Programación (Code 3) manda, en mayúsculas; la Fiesta de las 00:30 de Kennedy no se anuncia antes
+  assert.equal(lbl(c.blocks).toLowerCase(), 'música 19:00 · previa 20:30 · especial 21:00 · karaoke 22:00');
+  assert.equal(c.current.label.toLowerCase(), 'previa');
+  assert.equal(c.next.label.toLowerCase(), 'especial');
   assert.equal(c.next.time, '21:00');
   assert.ok(!c.week.some((d) => d.month === 1 && d.date === 14 && d.hours.length), 'el jueves 14 no tiene horarios');
 });
@@ -70,12 +70,12 @@ test('viernes 8 en Kennedy a las 20:45: «A continuación · Especial Balada Ita
   assert.equal(a.current.label, 'Previa');
 });
 
-test('a las 00:45 del sábado 9 sigue la noche del viernes 8: «Fiesta» ahora', async () => {
+test('a las 00:45 del sábado 9 sigue la noche del viernes 8 (la cartelera de Programación no trae Fiesta: sigue el Karaoke)', async () => {
   resp = { ...ENE2 };
   const srv = await conGlosa('2027-01-09T00:45:00-03:00');
   const c = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
   assert.equal(c.hoy.d, 8);
-  assert.equal(c.current.label, 'Fiesta');
+  assert.equal(c.current.label.toLowerCase(), 'karaoke');
   assert.equal(c.next, null);
 });
 
@@ -83,17 +83,17 @@ test('Tobalaba: «Cierre» nunca es «A continuación» ni «Ahora»; «Noche de
   resp = { ...ENE2 };
   let srv = await conGlosa('2027-01-08T22:10:00-03:00');
   let c = await srv.ok('GET', '/api/light/cartelera?local=tobalaba');
-  assert.equal(c.current.label, 'Karaoke');
+  assert.equal(c.current.label.toLowerCase(), 'karaoke');
   assert.equal(c.next, null);
-  assert.ok(c.blocks.some((b) => b.label === 'Cierre'), 'el Cierre sigue en la lista de horarios');
+  assert.ok(c.blocks.some((b) => /^cierre$/i.test(b.label)), 'el Cierre sigue en la lista de horarios');
   const xl = c.blocks.find((b) => b.time === '19:30');
-  assert.equal(xl.label, 'Noche de Juegos XL'); assert.equal(xl.fijo, true);
+  assert.match(xl.label, /^noche de juegos XL$/i, 'la cartelera de Programación (en mayúsculas)');
   srv = await conGlosa('2027-01-08T23:30:00-03:00');
   c = await srv.ok('GET', '/api/light/cartelera?local=tobalaba');
   assert.equal(c.current, null);
   await srv.openRoom({ theme: 'tobalaba' });
   const a = await srv.ok('GET', '/api/agenda');
-  assert.ok(a.blocks.some((b) => b.label === 'Noche de Juegos XL'), 'en los juegos también, sin cambiar las mayúsculas');
+  assert.ok(a.blocks.some((b) => /^noche de juegos XL$/i.test(b.label)), 'en los juegos también, con «XL»');
 });
 
 test('jueves 7 en Kennedy: sin horarios, sin show y sin el texto pegado de noviembre', async () => {
