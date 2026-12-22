@@ -206,7 +206,7 @@ test('/gps ronda 6: vista a bordo v5 (Cote, 22 dic): la cámara dentro del GLB l
   assert.match(g3, /R\.toneMapping = T\.ACESFilmicToneMapping; R\.toneMappingExposure = POV0\.expo \|\| 1; R\.outputEncoding = T\.sRGBEncoding;/);
   assert.match(g3, /scene\.environment = AUTO\.entorno\(T, R\);/);
   assert.match(g3, /if \(POV && POV\.glb && povCam\(\)\) \{ cam\.rotation\.x \+= \(MIRA - \(POV\.mira \|\| 0\)\) \* D2R; if \(S\.velFx\) cam\.fov \+= dyn\.fovT; \}/, 'el celular: mira, curva, frenada, pianos y peralte');
-  assert.match(g3, /if \(POV && POV\.glb && povCam\(\)\) \{ cam\.aspect = CW \/ CH; cam\.rotation\.x \+= \(MIRA - \(POV\.mira \|\| 0\)\) \* D2R; cam\.updateProjectionMatrix\(\); \}/, 'la tele');
+  assert.match(g3, /var povBien = !!\(POV && POV\.glb && povCam\(\)\); if \(povBien\) \{ cam\.aspect = CW \/ CH; cam\.rotation\.x \+= \(MIRA - \(POV\.mira \|\| 0\)\) \* D2R; cam\.updateProjectionMatrix\(\); \}/, 'la tele (ronda 7: sin la v5 armada, corta al dron; gps-ronda7.test.js)');
   assert.match(g3, /if \(EST && POV\.aspecto\) cam\.fov = 2 \* Math\.atan\(Math\.tan\(\(POV\.fov \|\| 70\) \* D2R \/ 2\) \* POV\.aspecto \/ \(CW \/ CH\)\) \/ D2R;/, 'la tele: el ancho de la v5');
   assert.match(g3, /var prW = n === 'abordo' && POV && POV\.glb && !perf\.bajo \? Math\.max\(prBase, 2\) : prBase;/, 'la toma a bordo de la tele a 2x');
   assert.match(g3, /var pc = POV\.cams && me\.col \? POV\.cams\[povNombre\(me\.col\)\] : null; vPov\.fromArray\(pc \? pc\.p : POV\.p\); ca\.localToWorld\(vPov\);/, 'la cámara de ese color (sin comentario que se trague el código)');
