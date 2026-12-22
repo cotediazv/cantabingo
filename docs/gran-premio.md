@@ -2,6 +2,21 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Grand Prix: el celular del piloto con la vista a bordo 3D nueva (22 dic, rama `claude/gp-glb`)
+
+Decisión de Code 0 (22 dic): «Cote la quiere como iRacing y la va a probar desde su celular»: el celular del piloto lleva
+la vista a bordo 3D nueva (FF1600) si el celular puede. «Si no hay WebGL, o da menos de unos 24 cps durante unos segundos,
+pasa sola a la vista a bordo 2D de hoy (gpScene), sin avisar al jugador y sin romper nada.»
+
+- Al cargar (`gp3dLoad`) se mira si hay WebGL (`gpHayWebGL`); sin WebGL no se carga three.js y queda la vista 2D.
+- Después se miden los cuadros por segundo en ventanas de 3 s (`gpCpsMide`, bloque `GP VISTA CEL` de `carrera-ui.js`); la
+  primera ventana no cuenta (ahí se arma la escena) y las pausas largas (pestaña oculta) tampoco. Con menos de 24 cps pasa
+  primero a la vista liviana (a 1x, sin espejos) y, si sigue lento, a la 2D (`gpScene`).
+- Liviano para celulares: el render va a 1,5x (1x en la liviana), sin sombras, y en el celular solo un tercio del público
+  de las tribunas (`S.pocaGente`, repartido parejo).
+- El volante, la clasificación por toques y los botones del piloto siguen igual encima.
+- Lo revisa `test/api/gp-celular.test.js` (con WebGL y buenos cps, 3D; sin WebGL o con cps bajos, 2D).
+
 ## Grand Prix: colores y laca aprobados (Cote, 22 dic: aprobado)
 
 Cote aprobó los colores y la laca del commit b6ecfe6 («Sí»). Quedan fijos y el plano y el estadio usan los mismos. Los

@@ -305,6 +305,10 @@
     var nP = people.length / 4; var aCol = new Float32Array(nP * 3); var aPh = new Float32Array(nP);
     var CROWD = ['#e94a5a', '#f4bf5a', '#4fa3ff', '#2fb35a', '#9b5de5', '#ff8a3d', '#f2f2f2', '#ff5fa2', '#1d1f2a', '#7350c8'];
     var crowd = new T.InstancedMesh(pg, null, nP); var e3 = new T.Euler(); var qn = new T.Quaternion(); var one = new T.Vector3(1, 1, 1); var pv = new T.Vector3();
+    // el orden: primero uno de cada tres (repartidos por todas las tribunas) y después el resto, así el celular del piloto
+    // puede dibujar solo un tercio (S.pocaGente) sin dejar tribunas vacías (Code 0, 22 dic: «sin público 3D denso»)
+    var ord = []; for (i = 0; i < nP; i++) if (i % 3 === 0) ord.push(i); for (i = 0; i < nP; i++) if (i % 3) ord.push(i);
+    var nP3 = Math.ceil(nP / 3); var people0 = people.slice(); for (i = 0; i < nP; i++) for (var c4 = 0; c4 < 4; c4++) people[i * 4 + c4] = people0[ord[i] * 4 + c4];
     for (i = 0; i < nP; i++) {
       e3.set(0, people[i * 4 + 3], 0); qn.setFromEuler(e3); pv.set(people[i * 4], people[i * 4 + 1], people[i * 4 + 2]); mm.compose(pv, qn, one); crowd.setMatrixAt(i, mm);
       var cc1 = new T.Color(CROWD[Math.floor(r2() * CROWD.length)]); aCol[i * 3] = cc1.r; aCol[i * 3 + 1] = cc1.g; aCol[i * 3 + 2] = cc1.b; aPh[i] = r2();
@@ -757,7 +761,7 @@
           if (c.cur && AUTO && AUTO.ruedas) AUTO.ruedas(c.cur, q.d / lapU * TRACK_M / c.cur.userData.k); // las ruedas chicas giran con lo que avanza
         });
         for (var u = used; u < rivals.length; u++) rivals[u].g.visible = false;
-        crowdM.uniforms.uT.value = (now % 100000) / 1000; setLuces(S.luces);
+        crowdM.uniforms.uT.value = (now % 100000) / 1000; crowd.count = S.pocaGente ? nP3 : nP; setLuces(S.luces);
         confeti.visible = !!S.festejo; // ronda 6 (Code 0): el confeti solo con el festejo, no durante la carrera
         cfM.uniforms.uT.value = (now % 600000) / 1000; me.g.updateMatrixWorld(); cam.getWorldPosition(cfM.uniforms.uCam.value); cfM.uniforms.uPx.value = (GH * this.q) / (2 * Math.tan((cam.fov * D2R) / 2));
         scene.updateMatrixWorld();
