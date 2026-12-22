@@ -1231,7 +1231,7 @@ const fondoAuto = () => {
     for (const at of [60, 19 * 60]) { // 01:00 y 19:00 (si el servicio se estaba reiniciando justo ahí, hasta 15 minutos después)
       const k = `${v}:${at}`;
       // A la 01:00 el fondo le gana a la sala de juegos que siga abierta (cuenta como un toque); a las 19:00 no: si hay sala, manda la sala
-      if (min >= at && min < at + 15 && db.fondoAuto[k] !== day) { db.fondoAuto[k] = day; l.stage = 'fondo'; l.video = false; if (at === 60) l.stageAt = Date.now(); save(); aviso(); }
+      if (min >= at && min < at + 15 && db.fondoAuto[k] !== day) { db.fondoAuto[k] = day; l.stage = 'fondo'; l.video = false; l.manual = null; if (at === 60) l.stageAt = Date.now(); save(); aviso(); }
     }
   }
 };
@@ -1323,7 +1323,7 @@ require('./instagram-web.js')({ app, db, save, insta }); // últimos videos de I
 require('./historias.js')({ app, ahora: () => ahora() }); // historias de los shows para las pantallas verticales (14 dic)
 
 // Consola general: en qué está cada local (sala principal o sala light), su bloque del horario y su karaoke
-const STAGE_NAMES = { bingo: 'Bingo', rueda: 'El Rosko', sorteo: 'Sorteo', qr: 'QR grande', karaoke: 'Karaoke', show: 'Show', voto: 'Votación', enpie: 'El último en pie', carrera: 'El Gran Premio', desafio: '¿Quién quiere ser ganador?', insta: 'Instagram', juego: 'Sorteo de juegos', votojuego: 'Votación del juego', none: 'Nada', cartelera: 'Cartelera de la semana', custom: 'GC personalizable', info: 'Información que va cambiando' };
+const STAGE_NAMES = { bingo: 'Bingo', rueda: 'El Rosko', sorteo: 'Sorteo', qr: 'QR grande', karaoke: 'Karaoke', show: 'Show', voto: 'Votación', enpie: 'El último en pie', carrera: 'Grand Prix', desafio: '¿Quién quiere ser ganador?', insta: 'Instagram', juego: 'Sorteo de juegos', votojuego: 'Votación del juego', none: 'Nada', cartelera: 'Cartelera de la semana', custom: 'GC personalizable', info: 'Información que va cambiando' };
 app.get('/api/consola', requireAdmin, async (_req, res) => {
   const main = Object.values(db.sessions)[0] || null;
   const out = await Promise.all(['kennedy', 'frida', 'tobalaba'].map(async (v) => {
@@ -1706,7 +1706,7 @@ const cartonInfo = () => {
     out.lines.push(`${pl.length - up} en la banca`);
   } else if (st === 'carrera') {
     const c = db.carrera || {};
-    out.title = 'El Gran Premio';
+    out.title = (c.cfg || {}).modo === 'tap' ? 'El Gran Premio' : 'Grand Prix'; // «Grand Prix» en la lista de juegos (Cote por Code 0, 22 dic); el de toques sigue como prueba
     const left = (c.riders || []).filter((r) => !r.out);
     out.big = c.champion ? c.champion.name : c.race ? `Carrera ${c.race}` : '¡Elegimos a los pilotos!'; out.small = c.champion ? 'Campeón' : c.phase === 'bets' ? 'El público elige a qué piloto apoyar' : '';
     if (left.length) out.lines.push(`${left.length} ${left.length === 1 ? 'piloto' : 'pilotos'} en carrera: ${left.map((r) => r.name).join(' · ')}`);
@@ -1785,9 +1785,9 @@ const AUTO_SALAS_FROM = '2026-11-21'; // la creación automática empieza el sá
 const AUTO_SALAS = [
   { dow: 'Thu', from: 18 * 60 + 30, venue: 'kennedy', name: salaNombre('kennedy') }, // el local se llama Mercado Kennedy (pedido de Cote, 21 nov)
   { dow: 'Fri', from: 18 * 60, until: 22 * 60 + 30, venue: 'tobalaba', name: salaNombre('tobalaba') }, // cierre 22:30, como la cartelera (Code 0 por Cote, 21 dic; antes 22:45)
-  { dow: 'Sun', from: 13 * 60, until: 17 * 60, venue: 'frida', name: salaNombre('frida') },
+  { dow: 'Sun', from: 13 * 60, until: 16 * 60 + 15, venue: 'frida', name: salaNombre('frida') }, // cierre 16:15, como la cartelera oficial (Cote por Code 0, 22 dic; antes 17:00)
 ];
-// Fin de los juegos (pedido de Cote, 20 nov): Tobalaba a las 22:30 (antes 22:45) y Frida (domingo) a las 17:00 la sala del local se
+// Fin de los juegos (pedido de Cote, 20 nov): Tobalaba a las 22:30 (antes 22:45) y Frida (domingo) a las 16:15 (antes 17:00) la sala del local se
 // cierra sola, aunque se haya creado a mano. Kennedy (21:30) no se cierra: los jueves a las 21:45 pasa sola a Karaoke
 // para que el público siga pidiendo canciones. Si a esa hora hay un rosko en juego, se espera a que termine.
 function autoSala() {

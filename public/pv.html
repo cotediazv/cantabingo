@@ -418,6 +418,24 @@
   .t2 #lvshow .cab-sh { color: #f3eee6; }
   .t2 #lvshow .cab-int { color: #f4bf5a; }
   .t2 #lvshow .cab-por { display: inline-block; font-family: "JetBrains Mono", Menlo, Consolas, "Courier New", monospace; font-size: .45em; font-weight: 700; line-height: 1; letter-spacing: .2em; text-transform: uppercase; vertical-align: .42em; color: #f4bf5a; color: rgba(244, 191, 90, .7); }
+  /* Consejo, ronda 5 (22 dic): en una pantalla horizontal la información del local usa la composición del #/light-v horizontal
+     (no una columna de 540 px): la cabecera en una línea («Esta noche en» · local · show), la lista de borde a borde a la
+     izquierda y el QR en su columna a la derecha. Medidas en rem (1rem ≈ 1 % del alto) */
+  #cv.wide #view.lvw { left: 0; width: 100%; margin-left: 0; }
+  .t2 .lvw .lv-top { top: 4.5rem !important; left: 5rem; right: 5rem; text-align: left; white-space: nowrap; }
+  .t2 .lvw .lv-top small { display: inline-block; vertical-align: baseline; margin: 0 2.4rem 0 0; font-size: 1.9rem; letter-spacing: .2em; }
+  .t2 .lvw .lv-top b { display: inline-block; vertical-align: baseline; max-width: 40%; margin: 0; font-size: 7.6rem; }
+  .t2 .lvw .lv-top #lvshow { display: inline-block; vertical-align: baseline; max-width: 46%; margin: 0 0 0 2rem; font-size: 4rem; }
+  .t2 .lvw .lv-card { top: 17.5rem; bottom: 7rem; left: 5rem; right: 42rem; padding-bottom: 3rem; }
+  .t2 .lvw .lv-card.noqr { right: 5rem; bottom: 7rem !important; }
+  .t2 .lvw .lv-qr { left: auto; right: 5rem; top: 17.5rem; bottom: 7rem; width: 34rem; padding: 3rem 2rem; text-align: center; white-space: normal; }
+  .t2 .lvw .lv-qr .qrw { display: block; width: 28rem; margin: 2rem auto 0; }
+  .t2 .lvw .lv-qrtext { display: block; width: auto; margin: 2.4rem 0 0; text-align: center; }
+  .t2 .lvw .lv-qrtext b { font-size: 4.6rem; }
+  .t2 .lvw .lv-qrtext span { display: block; font-size: 2.4rem; }
+  .t2 .lvg-fila.dos { -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-justify-content: center; justify-content: center; }
+  .t2 .lvg-fila.dos .lvg-sep { display: none; }
+  .t2 .lvg-fila.dos small { margin: 0 .4em; }
 </style>
 </head>
 <body>
@@ -451,7 +469,7 @@
   // Casillas de cada figura (las mismas de cc.html), para mostrar la figura en grande al elegirla (Cote, 24 nov)
   var FIGMASK = {"linea":31,"horizontal":31,"vertical":1082401,"diagonal":17043521,"dos-lineas":1023,"esquinas":17825809,"sello":99,"cruz":4357252,"marco":33080895,"cuadro":469440,"diamante":4539716,"piramide":32968704,"piramide-inv":4575,"reloj":32969183,"corazon":4685802,"estrella":18168804,"lleno":33554431,"a":18415150,"b":16301615,"c":32539711,"d":16303663,"e":32554047,"f":1096767,"g":33092671,"h":18415153,"i":32641183,"j":6594847,"k":18128177,"l":32539681,"m":18405233,"n":18667121,"o":15255086,"p":1097263,"q":23385646,"r":18136623,"s":33061951,"t":4329631,"u":33080881,"v":4539953,"w":18732593,"x":18157905,"y":4329809,"z":32575775};
   var FIG = { linea: 'Línea (cualquiera)', horizontal: 'Línea horizontal', vertical: 'Línea vertical', diagonal: 'Diagonal', 'dos-lineas': 'Dos líneas', esquinas: 'Cuatro esquinas', sello: 'Sello (2×2 en una esquina)', cruz: 'Cruz', marco: 'Marco', cuadro: 'Cuadro central', diamante: 'Diamante', piramide: 'Pirámide', 'piramide-inv': 'Pirámide invertida', reloj: 'Reloj de arena', corazon: 'Corazón', estrella: 'Estrella', lleno: 'Cartón lleno' };
-  var GAMES = { bingo: ['🎱', 'Bingo'], rosco: ['🎡', 'El Rosko'], festival: ['🎤', 'El Festival de ' + SHORT[VENUE]], objeto: ['🗳️', 'El objeto más extraño'], desafio: ['🏆', '¿Quién quiere ser ganador?'], carrera: ['🏎️', 'El Gran Premio'] };
+  var GAMES = { bingo: ['🎱', 'Bingo'], rosco: ['🎡', 'El Rosko'], festival: ['🎤', 'El Festival de ' + SHORT[VENUE]], objeto: ['🗳️', 'El objeto más extraño'], desafio: ['🏆', '¿Quién quiere ser ganador?'], carrera: ['🏎️', 'Grand Prix'] }; /* «Grand Prix» en la lista de juegos (Cote por Code 0, 22 dic) */
   var GVC = { bingo: '#ff2e93', rosco: '#9b6bff', festival: '#ffc400', objeto: '#19d6b0', desafio: '#ff7a1a', carrera: '#e5413a' };
   var offset = 0;
   var cv = $('cv'); var view = $('view'); var vid = $('vid'); var tap = $('tap'); var perShown = ''; // texto del GC PER que está puesto
@@ -480,7 +498,7 @@
     for (i = 0; i < nu.length; i++) { var s2 = nu[i].getAttribute('src') || ''; var o = old[s2]; if (o && o !== nu[i] && nu[i].parentNode) { nu[i].parentNode.replaceChild(o, nu[i]); delete old[s2]; } }
   }
   function clock(ms) { var s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
-  function cap(t) { return String(t || '').toLowerCase().replace(/(^|[\s:(«"\-])([a-záéíóúñü])/g, function (m, a, b) { return a + b.toUpperCase(); }).replace(/\b(Tributo|Doble) (A|De) /g, function (m, a, b) { return a + ' ' + b.toLowerCase() + ' '; }); }
+  function cap(t) { return String(t || '').toLowerCase().replace(/(^|[\s:(«"\-])([a-záéíóúñü])/g, function (m, a, b) { return a + b.toUpperCase(); }).replace(/ (Y|E|En|De|A|Con)(?= )/g, function (m, w) { return ' ' + w.toLowerCase(); }); } /* «y», «e», «en», «de», «a» y «con» en medio, en minúscula (diseñador, ronda 5) */
   var DAYS = { LUNES: 'Lunes', MARTES: 'Martes', MIERCOLES: 'Miércoles', 'MIÉRCOLES': 'Miércoles', JUEVES: 'Jueves', VIERNES: 'Viernes', SABADO: 'Sábado', 'SÁBADO': 'Sábado', DOMINGO: 'Domingo' };
   function lbl(b) { return b && b.fijo ? String(b.label || '') : cap((b && b.label) || ''); }
   function day(d) { return DAYS[String(d || '').toUpperCase()] || String(d || ''); }
@@ -498,8 +516,9 @@
   // saltan Música, Previa, Karaoke, Fiesta y Cierre («Especial», «Show», «Dobles», «Juegos y despecho»)
   function principal(hours) {
     var i; var hs = hours || [];
-    for (i = 0; i < hs.length; i++) if (hs[i] && hs[i].label && !/^\s*(m[uú]sica|previa|karaoke|fiesta|cierre)\b/i.test(hs[i].label)) return hs[i];
-    for (i = 0; i < hs.length; i++) if (hs[i] && hs[i].label && !/^\s*m[uú]sica\b/i.test(hs[i].label)) return hs[i];
+    var suelto = /^\s*(show|especial|dobles)\s*$/i; /* nunca «Cierre» ni un bloque suelto (consejero de sistemas, ronda 5) */
+    for (i = 0; i < hs.length; i++) if (hs[i] && hs[i].label && !suelto.test(hs[i].label) && !/^\s*(m[uú]sica|previa|karaoke|fiesta|cierre)\b/i.test(hs[i].label)) return hs[i];
+    for (i = 0; i < hs.length; i++) if (hs[i] && hs[i].label && !suelto.test(hs[i].label) && !/^\s*(m[uú]sica|cierre)\b/i.test(hs[i].label)) return hs[i];
     return { label: '' };
   }
   function showTxt(t) {
@@ -544,25 +563,86 @@
   // «Tipo ──── por <intérprete>» de los GC chicos en una sola línea (consejo, 21 dic) y con un solo tamaño en toda la lista
   // (consejo, 22 dic): si alguna no cabe, se junta el espaciado de las letras de todas (hasta .08em), después se achica la letra
   // de todas, nunca bajo el 60 % del original (1.4em de la letra base), y al final el espaciado hasta 0
+  // Medidas de los GC chicos de «Próximos shows» (consejo, ronda 5: pv.html y #/light-v son la misma pieza; aquí y en FILA de
+  // light-ui.js, con los mismos valores). En «vh» del alto de la pantalla: alto de fila entre el piso y max (pisoQr: de pie con
+  // el QR abajo), espacio entre filas, ancho de la fecha y de la foto (v: de pie, h: horizontal) y margen interior; nombre,
+  // fecha y etiqueta como fracción del alto de la fila, con su tope; etiqMin en % del lado corto (1,5 → 16 px a 1080), fijo
+  var FILA = { porLamina: 7, max: 15, piso: 8.6, pisoQr: 6.2, gap: 0.6, pad: 0.7, diaAncho: { v: 11, h: 14 }, fotoAncho: { v: 10.5, h: 13 }, nombre: 0.5, nombre3: 0.36, nombreMax: 5.6, dia: 0.4, diaMax: 2.7, etiq: 0.22, etiqMax: 2.2, etiqMin: 1.5 };
+  var CW = 0; var CH = 0; // tamaño de la pantalla (sin girar), lo pone layout()
+  function etiqMin() { return FILA.etiqMin * Math.min(CW, CH) / 100; }
+  // Reparte una lista en láminas de como mucho `per` filas, parejas (8 → 4 + 4)
+  function laminas(list, per) {
+    var out = []; var n = Math.ceil((list || []).length / per); if (!n) return out;
+    var k = Math.ceil(list.length / n);
+    for (var i = 0; i < list.length; i += k) out.push(list.slice(i, i + k));
+    return out;
+  }
+  // Consejo, ronda 5 (22 dic): la lista llena el alto que queda entre la cabecera y el pie, sin huecos: cada fila crece hasta
+  // FILA.max (pisoQr: solo el piso con el QR de Frida); el nombre, la fecha y la etiqueta siguen el alto real de la fila
+  function filas() {
+    var ul = view.querySelector('.lvg-list'); var sl = $('lvslide'); var inn = $('lvin');
+    if (!ul || !sl || !inn || !ul.children.length) return;
+    var vh = CH / 100; var o = CH > CW ? 'v' : 'h'; var lis = ul.children; var n = lis.length; var i;
+    var card = view.querySelector('.lv-card');
+    var conQr = !(card && /(^| )noqr( |$)/.test(card.className));
+    var gap = FILA.gap * vh; var fotoW = FILA.fotoAncho[o] * vh; var pad = FILA.pad * vh;
+    var filasAlto = 0;
+    for (i = 0; i < n; i++) { lis[i].style.height = '0px'; lis[i].style.minHeight = '0'; lis[i].style.marginBottom = '0'; }
+    for (i = 0; i < n; i++) filasAlto += lis[i].offsetHeight;
+    var otros = inn.offsetHeight - filasAlto; // todo lo que no es la lista (el rótulo), con las filas en 0
+    var avail = sl.clientHeight - otros - gap * (n - 1);
+    var alto = Math.min(FILA.max * vh, Math.max((o === 'v' && conQr ? FILA.pisoQr : FILA.piso) * vh, avail / n));
+    for (i = 0; i < n; i++) {
+      var li = lis[i];
+      li.style.height = alto.toFixed(1) + 'px'; li.style.marginBottom = (i < n - 1 ? gap : 0).toFixed(1) + 'px';
+      var dia = li.querySelector('.lvg-dia'); var foto = li.querySelector('.lvg-foto'); var txt = li.querySelector('.lvg-txt'); var b = li.querySelector('.lvg-txt b');
+      if (dia) { dia.style.width = (FILA.diaAncho[o] * vh).toFixed(1) + 'px'; dia.style.fontSize = Math.min(alto * FILA.dia, FILA.diaMax * vh).toFixed(1) + 'px'; }
+      if (foto) foto.style.width = fotoW.toFixed(1) + 'px';
+      if (txt) { txt.style.paddingLeft = pad.toFixed(1) + 'px'; txt.style.paddingRight = (foto ? pad : pad + fotoW).toFixed(1) + 'px'; txt.style.paddingTop = pad.toFixed(1) + 'px'; txt.style.paddingBottom = pad.toFixed(1) + 'px'; }
+      var tercera = li.querySelector('.lvg-txt i'); var etq = Math.max(etiqMin(), Math.min(alto * FILA.etiq, FILA.etiqMax * vh));
+      if (b) { b.removeAttribute('data-fs'); b.style.fontSize = Math.min(alto * (tercera ? FILA.nombre3 : FILA.nombre), FILA.nombreMax * vh).toFixed(1) + 'px'; }
+      if (tercera) { tercera.style.fontSize = etq.toFixed(1) + 'px'; tercera.style.whiteSpace = 'nowrap'; tercera.style.letterSpacing = '.12em'; }
+      var ks = li.getElementsByTagName('small');
+      for (var j = 0; j < ks.length; j++) { ks[j].style.letterSpacing = ''; ks[j].style.fontSize = etq.toFixed(1) + 'px'; }
+    }
+  }
+  // «Tipo ──── por <intérprete>» de los GC chicos en una sola línea y con un solo tamaño en toda la lista: primero se junta el
+  // espaciado (hasta .08em); si sigue sin caber, la letra va de una vez al tamaño que cabe (regla de tres con lo que sobra;
+  // investigador del consejo, ronda 5) y uno o dos pasos finos; nunca bajo FILA.etiqMin; al final el espaciado hasta 0
   function fitFilas() {
+    filas();
     var fs = view.querySelectorAll('.lvg-fila'); var ks = []; var i; var j; var g;
+    for (i = 0; i < fs.length; i++) fs[i].className = 'lvg-fila';
     for (i = 0; i < fs.length; i++) { var sm = fs[i].getElementsByTagName('small'); for (j = 0; j < sm.length; j++) ks.push(sm[j]); }
-    for (i = 0; i < ks.length; i++) { ks[i].style.fontSize = ''; ks[i].style.letterSpacing = ''; }
     function no() { for (var n = 0; n < fs.length; n++) if (fs[n].scrollWidth > fs[n].clientWidth) return true; return false; }
     if (!ks.length || !no()) return;
     var px0 = parseFloat(window.getComputedStyle(ks[0]).fontSize) || 14;
-    var base = parseFloat(document.documentElement.style.fontSize) || 10;
-    var min = Math.min(px0, 0.6 * 1.4 * base); // 60 % de la etiqueta original (1.4em de la letra base: ~16 px en la vertical)
+    var min = Math.min(px0, etiqMin());
     var px = px0; var ls = (parseFloat(window.getComputedStyle(ks[0]).letterSpacing) || 0) / px0;
-    function pon() { for (var n = 0; n < ks.length; n++) { ks[n].style.letterSpacing = ls.toFixed(2) + 'em'; ks[n].style.fontSize = px.toFixed(1) + 'px'; } }
-    for (g = 0; g < 50 && no() && ls > 0.08; g++) { ls = Math.max(0.08, ls - 0.02); pon(); }
-    for (g = 0; g < 400 && no() && px > min; g++) { px = Math.max(min, px - 0.5); pon(); }
-    for (g = 0; g < 50 && no() && ls > 0; g++) { ls = Math.max(0, ls - 0.02); pon(); }
+    function pon() { for (var n = 0; n < ks.length; n++) { ks[n].style.letterSpacing = ls.toFixed(2) + 'em'; ks[n].style.fontSize = px.toFixed(2) + 'px'; } }
+    if (ls > 0.08) { ls = 0.08; pon(); }
+    if (no()) { var r = 1; for (i = 0; i < fs.length; i++) r = Math.min(r, fs[i].clientWidth / (fs[i].scrollWidth || 1)); px = Math.max(min, px * r); pon(); }
+    for (g = 0; g < 2 && no() && px > min; g++) { px = Math.max(min, px - 0.5); pon(); }
+    if (no()) { ls = 0; pon(); }
+    // Con un intérprete muy largo que ni así cabe a la letra mínima (medida en px reales de la pantalla, no con la letra del
+    // recuadro), el «por» baja a una segunda línea, entero (nunca cortado; consejero de sistemas, ronda 5) y el nombre de esa
+    // fila se achica para dejarle lugar
+    for (i = 0; i < fs.length; i++) {
+      if (fs[i].scrollWidth <= fs[i].clientWidth) continue;
+      fs[i].className = 'lvg-fila dos';
+      var bb = fs[i].parentNode.getElementsByTagName('b')[0];
+      if (bb) bb.style.fontSize = (parseFloat(window.getComputedStyle(bb).fontSize) * 0.72).toFixed(1) + 'px';
+    }
   }
-  // El nombre grande de cada GC chico en una sola línea (consejo, 22 dic): si no cabe, se achica su letra
+  // El nombre grande de cada GC chico en una sola línea (consejo, 22 dic): si no cabe, su letra va de una vez al tamaño que
+  // cabe (regla de tres) y uno o dos pasos de 1 px
   function fitNombres() {
     var bs = view.querySelectorAll('.lvg-txt b');
-    for (var i = 0; i < bs.length; i++) { bs[i].removeAttribute('data-fs'); bs[i].style.fontSize = ''; fitLine(bs[i]); }
+    for (var i = 0; i < bs.length; i++) {
+      var b = bs[i]; var px = parseFloat(window.getComputedStyle(b).fontSize) || 30;
+      if (b.scrollWidth > b.clientWidth + 1) { px = Math.max(10, Math.floor(px * b.clientWidth / b.scrollWidth)); b.style.fontSize = px + 'px'; }
+      for (var g = 0; g < 2 && b.scrollWidth > b.clientWidth + 1 && px > 10; g++) { px -= 1; b.style.fontSize = px + 'px'; }
+    }
   }
   function fitAll() {
     var els = view.querySelectorAll('.fit');
@@ -586,6 +666,7 @@
     var W = window.innerWidth; var H = window.innerHeight;
     var rot = Q.girar === '1' && W > H;
     var cw = rot ? H : W; var ch = rot ? W : H;
+    CW = cw; CH = ch;
     cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
     // conserva la transmisión y el plan B puestos (26 nov: al cambiar el tamaño, p. ej. con «Pantalla completa», se perdían)
     var keep = (/ emi-on\b/.test(cv.className) ? ' emi-on' : '') + (/ emi-warm\b/.test(cv.className) ? ' emi-warm' : '') + (/ emf-on\b/.test(cv.className) ? ' emf-on' : '');
@@ -596,6 +677,7 @@
     if (ef) { ef.style.width = cw + 'px'; ef.style.height = ch + 'px'; }
     document.documentElement.style.fontSize = Math.min(ch / 100, cw / 56.25).toFixed(3) + 'px';
     fitAll();
+    if (typeof refit === 'function') refit(); // al cambiar el tamaño, también las filas y los nombres (investigador, ronda 5)
   }
   window.onresize = layout;
   layout();
@@ -608,7 +690,7 @@
     var sl = $('lvslide'); var inn = $('lvin');
     if (sl && inn && view.querySelector('.lvg-fila, .lvg-txt b')) {
       sl.style.paddingTop = '0';
-      fitFilas(); fitNombres(); fitBox(sl); fitFilas(); fitNombres();
+      fitFilas(); fitNombres(); fitBox(sl);
       sl.style.paddingTop = Math.max(0, Math.floor((sl.clientHeight - inn.offsetHeight) / 2)) + 'px';
     }
   }
@@ -750,6 +832,10 @@
     var by = ''; var por = ''; var m = t.match(/\(([^()]+)\)\s*$/);
     if (m) { por = 'por ' + cap(m[1].replace(/^\s+|\s+$/g, '')); t = t.slice(0, t.lastIndexOf('(')).replace(/\s+$/, ''); }
     var kind = ''; var k = t.match(/^(BANDA TRIBUTO A|TRIBUTO A|DOBLE DE|ESPECIAL)\s+/i);
+    // «NOCHE + SHOW DEL BLOQUE» (cartelera oficial de enero 2027, Cote por Code 0, 22 dic), como gvParts de light-ui.js: el
+    // nombre grande es el de la noche y el show del bloque va en la línea del tipo («KARAOKE NIGHT SHOW + ESPECIAL SALSA»)
+    var tipo = /^(BANDA TRIBUTO A|TRIBUTO A|DOBLE DE|ESPECIAL)\b/i; var pl = t.split(/\s*\+\s*/);
+    if (pl.length === 2 && pl[0] && !tipo.test(pl[0]) && tipo.test(pl[1])) { kind = pl[1]; t = pl[0]; k = null; }
     if (k) { kind = k[1]; t = t.slice(k[0].length); }
     var fijo = false;
     if (!t) { var pr = principal(d.hours); t = pr.label || ''; fijo = !!pr.fijo; } // sin show: la actividad principal, nunca «Música»
@@ -806,14 +892,14 @@
       // Con el diseño nuevo, la semana y la cartelera del mes van como una suma de GC: cada día un GC chico con su miniatura
       // y el color del local (Cote, 14 dic: «debería aparecer como el GC… con la miniatura, ponerle más color» y «la
       // cartelera del mes tiene que verse como una suma de GC»)
-      if (T2 && week.length) {
-        var wg = '<h2>📅 Esta semana</h2><ul class="lvg-list">';
-        for (i = 0; i < week.length && i < 7; i++) wg += lvGc(week[i], day(week[i].day) + ' ' + week[i].date, week[i].today);
+      // «Próximos shows» (Cote por Code 0, 22 dic; antes «Esta semana»): las próximas 2 semanas; si son más de FILA.porLamina
+      // días, en varias láminas parejas (con los puntitos), nunca con la letra bajo el mínimo
+      var lams = laminas(week, FILA.porLamina);
+      for (var li2 = 0; li2 < lams.length; li2++) {
+        var w = lams[li2];
+        var wg = '<h2>📅 Próximos shows</h2><ul class="' + (T2 ? 'lvg-list' : 'lv-week') + '">';
+        for (i = 0; i < w.length; i++) wg += T2 ? lvGc(w[i], day(w[i].day) + ' ' + w[i].date, w[i].today) : '<li class="' + (w[i].today ? 'on' : '') + '"><em>' + h(day(w[i].day)) + ' ' + h(w[i].date) + '</em><b>' + (w[i].show ? showHtml(w[i].show) : h(lbl(principal(w[i].hours)))) + '</b></li>';
         out.push(wg + '</ul>');
-      } else if (week.length) {
-        var ws = '<h2>📅 Esta semana</h2><ul class="lv-week">';
-        for (i = 0; i < week.length && i < 7; i++) ws += '<li class="' + (week[i].today ? 'on' : '') + '"><em>' + h(day(week[i].day)) + ' ' + h(week[i].date) + '</em><b>' + (week[i].show ? showHtml(week[i].show) : h(lbl(principal(week[i].hours)))) + '</b></li>';
-        out.push(ws + '</ul>');
       }
       if (T2 && month.length) {
         var mg = '<h2>🗓️ Cartelera del mes</h2><ul class="lvg-list">';
@@ -853,7 +939,7 @@
       var fly = $('lvfly');
       // Flyer grande (pedido de Cote, 14 dic: «poner los flyers más grandes»): sin el título de arriba ni los puntitos, el
       // flyer ocupa todo el ancho; una historia (alta, 9:16) va a pantalla completa con el QR chico en la esquina
-      view.className = fly ? 'lvfly' : '';
+      view.className = (fly ? 'lvfly' : '') + (/(^| )wide( |$)/.test(cv.className) ? ' lvw' : ''); // lvw: horizontal, como el #lv horizontal (consejo, ronda 5)
       $('marks').className = marksBase;
       if (fly) {
         fly.style.maxHeight = slide.clientHeight + 'px';
@@ -863,7 +949,7 @@
         };
         if (fly.complete) tall(); else fly.onload = tall;
         fly.onerror = function () { var bad = fly.getAttribute('src'); var keep = []; for (var f = 0; f < flyers.length; f++) if (flyers[f].url !== bad) keep.push(flyers[f]); flyers = keep; idx++; paint(); }; // un flyer que no carga se salta
-      } else { fitFilas(); fitNombres(); fitBox(slide); fitFilas(); fitNombres(); setTimeout(function () { if (mySeq === viewSeq && $('lvslide') === slide) refit(); }, 500); } // otra vez con las letras ya cargadas
+      } else { fitFilas(); fitNombres(); fitBox(slide); setTimeout(function () { if (mySeq === viewSeq && $('lvslide') === slide) refit(); }, 500); } // otra vez con las letras ya cargadas
       center();
       var dots = '';
       if (all.length > 1) for (var i = 0; i < all.length; i++) dots += '<i class="' + (i === at ? 'on' : '') + '"></i>';

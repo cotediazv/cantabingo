@@ -21,8 +21,8 @@ const DAYS = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'S
 // inmediatamente»). Lo que manda Programación (el atajo del iPhone) se relee al tiro: ver releer()
 const GLOSA_MS = 2 * 60e3;
 
-const { horasFijas, sinActividad } = require('./cartelera-2027');
-module.exports = function light({ horasRespaldo = () => [], app, db, save, requireAdmin, requireLocal = requireAdmin, fail, karaoke, insta, aviso = () => {}, salaDe = () => false, salaManda = salaDe, fondoDe = () => '', fondoVid = () => '', alCambiar = () => {}, reloj = () => new Date(), progShow = () => null, cerradoDe = () => false }) {
+const { horasFijas, sinActividad, nocheDe, nombreNoche } = require('./cartelera-2027'); // nombreNoche: solo con la tabla de enero
+module.exports = function light({ horasRespaldo = () => [], app, db, save, requireAdmin, requireLocal = requireAdmin, fail, karaoke, insta, aviso = () => {}, salaDe = () => false, salaManda = salaDe, fondoDe = () => '', fondoVid = () => '', alCambiar = () => {}, reloj = () => new Date(), progShow = () => null, cerradoDe = () => false, progHoras = () => null }) {
   // Una sala light por local (Kennedy, Frida y Tobalaba pueden estar abiertas a la vez)
   db.lights ||= {};
   if (db.light) { db.lights[db.light.venue] = db.light; db.light = null; } // salas guardadas antes de este cambio
@@ -125,12 +125,32 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     const nombre = venue === 'frida' && dow === 0 ? 'TARDE DE JUEGOS' : 'NOCHE DE JUEGOS';
     return String(txt).split(/\s*\+\s*/).map((p) => (JUEGO_RE.test(up(p)) ? nombre : p)).join(' + ');
   };
-  const showOf = (data, n, venue) => {
-    if (sinActividad(venue, n)) return ''; // enero 2027: día sin actividades en la tabla de Cote, sin show
+  // Cartelera oficial de enero 2027 (Cote por Code 0, 22 dic: «Lo que está en la cartelera que te envié es lo oficial. El
+  // resto, todo tiene que cambiar en base a eso»): el nombre de la noche es el de la cartelera (`nocheDe`), aunque la GLOSA
+  // diga otro. De la GLOSA solo se toma el show del bloque que lo lleva: el especial de los viernes de Kennedy (sin «Especial»
+  // en la GLOSA se le antepone; sin nada, «Especial» de la tabla; nunca el piano), el tributo de los sábados de Kennedy y el
+  // doble de los viernes de Frida. Ej.: «KARAOKE NIGHT SHOW + ESPECIAL SALSA (MIGUEL ÁNGEL CABALLERO)», «NOCHE DE DIVAS + DOBLE
+  // DE CELIA CRUZ (…)», «CANTA Y GANA», «TARDE DE JUEGOS», «VIERNES ENTRETENIDOS». El nombre de la noche nunca queda como un
+  // bloque suelto («Show», «Especial», «Dobles»). sub: solo el show del bloque (el «A continuación» de ese bloque, agenda.js)
+  const NOCHE_GEN = /^((NOCHE|TARDE) DE JUEGOS|KARAOKE|CANTA Y GANA|NOCHE DE DIVAS|VIERNES ENTRETENIDOS|JUEGOS|PIANO|FIESTA|MUSICA|PREVIA|CIERRE)\b/;
+  const TIPO_RE = /^(BANDA TRIBUTO A|TRIBUTO A|DOBLE DE|ESPECIAL)\b/;
+  const conNoche = (venue, n, show) => {
+    const no = nocheDe(venue, n);
+    if (!no) return { show, sub: soloShow(show) };
+    const partes = String(show || '').split(/\s*\+\s*/).map((p) => clean(p, 160)).filter(Boolean);
+    let sub = '';
+    if (no.bloque) sub = partes.find((p) => TIPO_RE.test(up(p))) || partes.find((p) => !NOCHE_GEN.test(up(p))) || '';
+    if (no.bloque === 'Especial' && !TIPO_RE.test(up(sub))) sub = sub ? `ESPECIAL ${sub}` : 'ESPECIAL';
+    const full = [no.nombre, sub].filter(Boolean).join(' + ') || (/^Show\b/.test(no.bloque) ? 'TRIBUTO' : '');
+    return { show: full, sub };
+  };
+  const nocheOf = (data, n, venue) => {
+    if (sinActividad(venue, n)) return { show: '', sub: '' }; // enero 2027: día sin actividades en la tabla de Cote, sin show
     const t = tabFor(data, n.m);
     const row = t ? (t.cartelera || []).find((x) => Number((String(x.dia).match(/(\d+)\s*$/) || [])[1]) === n.d) : null;
-    return row ? conJuegos(venue, n.dow, conTipo(venue, n, showName(row.show))) : '';
+    return conNoche(venue, n, row ? conJuegos(venue, n.dow, conTipo(venue, n, showName(row.show))) : '');
   };
+  const showOf = (data, n, venue) => nocheOf(data, n, venue).show;
   // Mes de la pestaña leída, ej. «NOVIEMBRE26 MASTER TOTAL» → 11
   const MONTHS = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
   const monthOf = (data) => { const t = plain(data.pestana || ''); const i = MONTHS.findIndex((m) => t.startsWith(m)); return i + 1; };
@@ -144,8 +164,17 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
   // «Usar las mismas horas del mes anterior»): si el GC Show entrega los horarios de esa pestaña TOTALMENTE vacíos, se usan
   // las de la cartelera pegada de noviembre (agenda.js); apenas la GLOSA vuelva a traer horarios, mandan los de la GLOSA
   const sinHorarios = (data, n) => !!data && !fromGlosa(data, n).length;
+  // Fuentes de horarios, en orden (acordado con Code 3, 22 dic): 1) Programación (`progHoras(venue, y, m, dow)` de Code 3,
+  // [{ time, label }] o null; hoy puede no venir), 2) la tabla de enero 2027 (cartelera-2027.js), 3) la GLOSA
+  const horasDe = (venue, n, dow) => {
+    if (!venue) return null;
+    let p = null;
+    try { p = progHoras(venue, n.y, n.m, dow); } catch (e) { p = null; }
+    if (Array.isArray(p) && p.length) return p.filter((x) => x && x.time && x.label).map((x) => ({ time: clean(x.time, 10), label: clean(x.label, 60), fijo: true }));
+    return horasFijas(venue, n); // enero 2027: los horarios de la cartelera mandan (Cote por Code 0, 21 dic)
+  };
   const hoursOf = (data, dow, n, venue) => {
-    let list = venue ? horasFijas(venue, n || night(0)) : null; // enero 2027: los horarios de la cartelera mandan (Cote por Code 0, 21 dic)
+    let list = horasDe(venue, n || night(0), dow);
     if (list) { /* listo */ } else if (venue && sinHorarios(data, n)) { try { list = horasRespaldo(venue, dow) || []; } catch (e) { list = []; } }
     else {
       list = fromGlosa(data, n)
@@ -167,12 +196,13 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     if (!c || Date.now() - c.at >= GLOSA_MS) readGlosa(venue).catch(() => {});
     const data = c && c.data;
     const today = night(0);
-    const fijas = horasFijas(venue, today);
+    const fijas = horasDe(venue, today, today.dow);
     // enero 2027: la tabla de Cote manda aunque la GLOSA no se haya leído (y un día sin actividades queda vacío, sin caer
     // al texto pegado de noviembre: `fijo` le dice a agenda.js que use esto)
-    if (!data) return fijas ? { blocks: fijas, show: '', showSolo: '', showFoto: '', fijo: true } : null;
-    const show = showOf(data, today, venue);
-    return { blocks: hoursOf(data, today.dow, null, venue), show, showSolo: soloShow(show), showFoto: fotoDe(venue, today, show).foto, fijo: !!fijas }; // la misma foto del GC (Cote, 14 dic: «tal cual sale en el GC. Sin círculo»)
+    if (!data && fijas) { const no = conNoche(venue, today, ''); return { blocks: fijas, show: no.show, showSolo: no.sub, showFoto: '', fijo: true }; }
+    if (!data) return null;
+    const { show, sub } = nocheOf(data, today, venue);
+    return { blocks: hoursOf(data, today.dow, null, venue), show, showSolo: sub, showFoto: fotoDe(venue, today, show).foto, fijo: !!fijas }; // la misma foto del GC (Cote, 14 dic: «tal cual sale en el GC. Sin círculo»)
   };
   // GC en vivo (aprobado por Cote, 14 dic): la foto de cada show sale de los flyers de Rodrigo (la recorta Code 2) y el GC la
   // elige por la fecha de la noche y el local. Archivos en public/gc-vivo/foto/ (la foto del GC, con el haz de luz ya
@@ -200,14 +230,27 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     const f = gcvPal(archivo);
     if (!f.length) return true; // el archivo no trae nombre de show
     const sNom = gcvPal(String(show || '').replace(/\([^()]*\)|"[^"]*"/g, ' ')); // sin el intérprete
-    return f.every((w) => sNom.includes(w));
+    // Tolerancia chica para un error de tipeo de la GLOSA entre «i» e «y» («GYPSY» por «GIPSY»; consejero de sistemas, ronda
+    // 5): solo en palabras de 4 letras o más y con la palabra entera igual
+    const iy = (w) => w.replace(/y/g, 'i');
+    const sTol = sNom.map(iy);
+    return f.every((w) => sNom.includes(w) || (w.length >= 4 && sTol.includes(iy(w))));
   };
+  const gcvAvisado = new Set();
   const fotoDe = (venue, n, show) => {
     if (Date.now() - gcv.at > 60e3) gcv = { at: Date.now(), foto: gcvLs('foto'), circ: gcvLs('circ') };
     const fecha = `${n.y}-${String(n.m).padStart(2, '0')}-${String(n.d).padStart(2, '0')}`;
     const ok = (x) => (GCV_ALIAS[venue] || []).some((a) => x.f.startsWith(`${fecha}_${a}.`) || (x.f.startsWith(`${fecha}_${a}_`) && gcvCalza(x.f.slice(`${fecha}_${a}_`.length).replace(/\.[a-z]+$/i, ''), show)));
     const url = (d, x) => (x ? `/gc-vivo/${d}/${encodeURIComponent(x.f)}?v=${x.v}` : '');
     const foto = url('foto', gcv.foto.find(ok));
+    // Hay foto de ese día y local, pero no calza con el show: aviso en el registro del servidor (una vez por show y archivo)
+    if (!foto && show) {
+      for (const x of gcv.foto) {
+        const a = (GCV_ALIAS[venue] || []).find((y) => x.f.startsWith(`${fecha}_${y}_`));
+        const k = `${x.f}|${show}`;
+        if (a && !gcvAvisado.has(k)) { gcvAvisado.add(k); console.warn(`[gc-vivo] ${x.f} no calza con el show «${show}» (${venue} ${fecha}); revisar el nombre en la GLOSA o en el archivo`); }
+      }
+    }
     return { foto, circ: url('circ', gcv.circ.find(ok)) || foto };
   };
   // Noches sin show (Cote, 14 dic): la noche de juegos lleva a Gonzalo («en el GC de noche de juegos o tarde de juegos tiene
@@ -241,32 +284,70 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     const next = blocks.find((b) => { const t = toMin(b.time); return t != null && t > nowMin && !callado(b, /^(CIERRE|MUSICA)\b/); }) || null;
     const lastIn = [...blocks].reverse().find((b) => { const t = toMin(b.time); return t != null && t <= nowMin; }) || null;
     const current = lastIn && !callado(lastIn, /^CIERRE\b/) ? lastIn : null;
-    // Hoy y los próximos SEIS DÍAS CON ACTIVIDADES (pedido de Cote, 27 nov: «son los próximos seis días de actividades»),
-    // no seis días de calendario: se avanza hasta juntarlos (como mucho 45 días), aunque crucen de mes
+    // La Fiesta de las 00:30 de los viernes y sábados de Kennedy no se anuncia antes (Cote y Code 2 por Code 0, 22 dic): no sale en
+    // «Próximos shows» ni en los horarios de la información (GC light, pv, lv). Esa misma noche, el GC en vivo y el
+    // «A continuación» sí la muestran cuando toca (current y next se calculan con todos los bloques)
+    const yaEs = (b) => !!current && b.time === current.time && b.label === current.label;
+    const sinFiesta = (n, hs, hoy = true) => (venue === 'kennedy' && (n.dow === 5 || n.dow === 6) ? hs.filter((b) => !/^FIESTA\b/.test(plain(b.label)) || (hoy && yaEs(b))) : hs);
+    // «Próximos shows» (Cote por Code 0, 22 dic; antes «Esta semana»): las PRÓXIMAS 2 SEMANAS, hoy y los 13 días siguientes
+    // (14 días de calendario), con los días que tienen actividades. Antes (27 nov) eran los próximos seis días con actividades
     const week = [];
-    let more = 0;
-    for (let i = 0; i < 45 && more < 6; i++) {
+    for (let i = 0; i < 14; i++) {
       const n = night(i);
       // Solo el mes en curso, hasta que Cote diga (Cote por Duet, 19 dic: «Todavía no hay que mostrar enero»); antes (27 nov)
       // la semana seguía con los primeros días del mes siguiente
       if (n.m !== today.m && process.env.CARTELERA_MES_SIGUIENTE !== '1') break; // CARTELERA_MES_SIGUIENTE=1 (en Render) lo vuelve a mostrar
-      if (cerr(n)) continue; // el día cerrado no sale (antes, 19 dic, salía «CERRADO»); no cuenta entre los 6 días con actividades
-      const hours = hoursOf(data, n.dow, n, venue);
-      const show = showOf(data, n, venue);
-      if (!hours.length && !show) continue;
+      if (cerr(n)) continue; // el día cerrado no sale (antes, 19 dic, salía «CERRADO»)
+      const hours = sinFiesta(n, hoursOf(data, n.dow, n, venue), i === 0);
+      let show = showOf(data, n, venue);
+      // Nunca un día sin nombre, con «Cierre» ni con un bloque suelto (consejero de sistemas, ronda 5): sin show y sin una
+      // actividad principal (solo Música, Previa, Karaoke, Fiesta, Cierre o «Show»/«Especial»/«Dobles»), va el nombre oficial de
+      // la noche (cartelera-2027.js); si tampoco hay y solo queda Música o Cierre, el día no sale en «Próximos shows»
+      const hay = (re) => hours.some((b) => !re.test(plain(b.label)));
+      if (!show && !hay(/^(MUSICA|PREVIA|KARAOKE|FIESTA|CIERRE|SHOW|ESPECIAL|DOBLES)$|^(MUSICA|PREVIA|KARAOKE|FIESTA|CIERRE)\b/)) show = nocheDe(venue, n) ? nombreNoche(venue, n.dow) : '';
+      if (!show && !hay(/^(MUSICA|CIERRE|SHOW|ESPECIAL|DOBLES)$|^(MUSICA|CIERRE)\b/)) continue;
       // solo y foto: el show sin «Noche de juegos +» y su foto del GC en vivo, para la semana como GC en la vertical (Cote, 14 dic)
       week.push({ day: DAYS[n.dow], date: n.d, month: n.m, today: i === 0, show, hours, solo: soloShow(show), foto: fotoDia(venue, show, n) });
-      if (i > 0) more++;
     }
     // Cartelera del mes (lo que queda desde hoy), para la pantalla vertical de la sala light
     const tm = tabFor(data, today.m);
-    const month = tm ? (tm.cartelera || []).map((r) => ({ day: clean(r.dia, 20), date: Number((String(r.dia).match(/(\d+)\s*$/) || [])[1]) || 0, show: showName(r.show) })).map((r) => ({ ...r, show: conJuegos(venue, new Date(Date.UTC(today.y, today.m - 1, r.date || 1)).getUTCDay(), conTipo(venue, { y: today.y, m: today.m, d: r.date }, r.show)) }))
+    const month = tm ? (tm.cartelera || []).map((r) => ({ day: clean(r.dia, 20), date: Number((String(r.dia).match(/(\d+)\s*$/) || [])[1]) || 0, show: showName(r.show) })).map((r) => ({ ...r, show: conNoche(venue, { y: today.y, m: today.m, d: r.date }, conJuegos(venue, new Date(Date.UTC(today.y, today.m - 1, r.date || 1)).getUTCDay(), conTipo(venue, { y: today.y, m: today.m, d: r.date }, r.show))).show }))
       .filter((r) => r.date >= today.d && r.show && !cerr({ y: today.y, m: today.m, d: r.date })).sort((a, b) => a.date - b.date)
       .map((r) => ({ ...r, solo: soloShow(r.show), foto: fotoDia(venue, r.show, { y: today.y, m: today.m, d: r.date }) })) : []; // la cartelera del mes como una suma de GC (Cote, 14 dic)
     const showHoy = hoyCerrado ? '' : showOf(data, today, venue);
     // hoy: la fecha de la noche (va en la etiqueta del GC en vivo); foto y circ: la foto del show de hoy (GC en vivo)
-    return { venue, name: VENUES[venue], show: showHoy, showSolo: soloShow(showHoy), hoy: { dow: today.dow, d: today.d, m: today.m }, ...fotoNoche(venue, showHoy, today), blocks, current, next, week, month, at: g.at, error: g.error, horasRespaldo: sinHorarios(data, null) };
+    return { venue, name: VENUES[venue], show: showHoy, showSolo: soloShow(showHoy), hoy: { dow: today.dow, d: today.d, m: today.m }, ...fotoNoche(venue, showHoy, today), blocks: sinFiesta(today, blocks), current, next, week, month, at: g.at, error: g.error, horasRespaldo: sinHorarios(data, null) };
   }
+
+  // ---------- GC a mano: como mucho 3 minutos (Cote por Code 0, 22 dic: «tiene que durar máximo 3 minutos») ----------
+  // Lo que se pone a mano en el GC de la sala light (panel del local, /cc o la consola) queda como mucho MANUAL_MS; después, o
+  // antes si cambia el bloque del horario de esa noche, vuelve solo al GC automático (la información que va cambiando, y la
+  // sala de juegos los días que hay). Lo hace el servidor (cada 5 s) y avisa a las pantallas. LIGHT_MANUAL_MS: solo pruebas
+  const MANUAL_MS = Number(process.env.LIGHT_MANUAL_MS) > 0 ? Number(process.env.LIGHT_MANUAL_MS) : 3 * 60e3;
+  // El bloque del horario en curso (hora de inicio y nombre), con lo último leído de la GLOSA (o la tabla de enero)
+  const bloqueDe = (v) => {
+    try {
+      const today = night(0);
+      const blocks = (sinActividad(v, today) || cerradoDe(v, today)) ? [] : hoursOf((glosa[v] || {}).data || null, today.dow, null, v);
+      const nowMin = minutesNow();
+      const b = [...blocks].reverse().find((x) => { const t = toMin(x.time); return t != null && t <= nowMin; });
+      return b ? `${b.time} ${b.label}` : '';
+    } catch (e) { return ''; }
+  };
+  const ponManual = (v) => { db.lights[v].manual = { at: Date.now(), bloque: bloqueDe(v) }; };
+  const restaManual = (l) => (l && l.manual ? Math.max(0, l.manual.at + MANUAL_MS - Date.now()) : 0);
+  function vencerManual() {
+    let cambio = false;
+    for (const v of Object.keys(db.lights || {})) {
+      const l = db.lights[v];
+      if (!l || !l.manual) continue;
+      if (Date.now() - l.manual.at < MANUAL_MS && bloqueDe(v) === l.manual.bloque) continue;
+      l.manual = null; l.stage = 'info'; l.stageAt = 0; l.video = false;
+      cambio = true;
+    }
+    if (cambio) { save(); aviso(); alCambiar(); }
+  }
+  setInterval(vencerManual, Math.min(5000, Math.max(250, MANUAL_MS / 4))).unref();
 
   // ---------- Estado ----------
   const respaldoHoras = (v) => { const d = (glosa[v] || {}).data; return sinHorarios(d, null); };
@@ -275,7 +356,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     // fondo: con el botón «FONDO KENNEDY», el video horizontal del local en lugar del GC (pedido de Cote, 27 nov)
     // sala: hoy hay sala de juegos (no simulada) de este local; el GC Light muestra el GC de la sala de juegos toda la
     // noche, enganchado a su QR (pedido de Cote, 27 nov: «tener que cambiarlo en OBS es una lata»)
-    return l ? { open: true, id: l.id, venue: v, name: VENUES[v], title: `Sala light · ${VENUES[v]}`, stage: l.stage, text: l.text || '', video: !!l.video, players: Object.keys(l.players).length, sala: !!salaManda(v), salaHoy: !!salaDe(v), fondo: fondoDe(v), fondoVideo: fondoVid(v), horasRespaldo: respaldoHoras(v) } : { open: false, venue: v, name: VENUES[v], sala: !!salaManda(v), salaHoy: !!salaDe(v), fondo: fondoDe(v) };
+    return l ? { open: true, id: l.id, venue: v, name: VENUES[v], title: `Sala light · ${VENUES[v]}`, stage: l.stage, text: l.text || '', video: !!l.video, players: Object.keys(l.players).length, sala: !!salaManda(v), salaHoy: !!salaDe(v), fondo: fondoDe(v), fondoVideo: fondoVid(v), horasRespaldo: respaldoHoras(v), manualMs: restaManual(l) } : { open: false, venue: v, name: VENUES[v], sala: !!salaManda(v), salaHoy: !!salaDe(v), fondo: fondoDe(v) };
   };
   // Sin ?local= devuelve la lista de las salas light abiertas (y, por compatibilidad, la primera)
   app.get('/api/light', (req, res) => {
@@ -305,7 +386,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     const show = String(b.show || '');
     if (!db.lights[v]) return fail(res, 404, 'No hay una sala light abierta en este local');
     // «Sala de juegos» (días con sala de juegos en el local): el GC Light vuelve a mostrar la sala de juegos
-    if (show === 'sala') { db.lights[v].stageAt = 0; save(); aviso(); alCambiar(); return res.json(pub(v)); }
+    if (show === 'sala') { db.lights[v].stageAt = 0; db.lights[v].manual = null; save(); aviso(); alCambiar(); return res.json(pub(v)); }
     if (!STAGES.includes(show)) return fail(res, 400, 'Opción no válida');
     // Los días con sala de juegos, el botón que se toca manda en el GC (gana lo último que se tocó; ver salaManda en server.js)
     db.lights[v].stageAt = Date.now();
@@ -313,6 +394,8 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     if (b.text != null) db.lights[v].text = clean(b.text, 120);
     if (show === 'custom' && !db.lights[v].text) return fail(res, 400, 'Escribe el texto del GC personalizable');
     db.lights[v].stage = show;
+    if (show === 'info') db.lights[v].manual = null; // el automático no vence
+    else ponManual(v); // a mano: como mucho 3 minutos (Cote por Code 0, 22 dic)
     db.lights[v].video = false; // cambiar el GC apaga el switch «Video cartelera» (pedido de Cote, 21 nov)
     save();
     if (show === 'karaoke' || show === 'qr') karaoke.refreshVenue(v);

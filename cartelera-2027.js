@@ -3,7 +3,7 @@
 // en Kennedy, el viernes 1 en los tres locales) queda sin actividades. Fuera de enero 2027 no cambia nada (null).
 const H = (t) => t.split(' · ').map((x) => { const m = x.match(/^(.*) (\d{1,2}:\d{2})$/); return { time: m[2], label: m[1] }; });
 const KEN_VIE = H('Música 19:00 · Previa 20:30 · Especial 21:00 · Karaoke 22:00 · Fiesta 00:30');
-const KEN_SAB = H('Música 19:00 · Previa 20:30 · Show 21:00 · Karaoke 22:00 · Fiesta 00:30');
+const KEN_SAB = H('Música 19:00 · Previa 20:30 · Show (Tributo) 21:00 · Karaoke 22:00 · Fiesta 00:30'); // «Show (Tributo)»: texto literal de Cote
 const TOB_VIE = H('Música 18:30 · Previa 19:00 · Noche de Juegos XL 19:30 · Karaoke 21:15 · Cierre 22:30');
 const FRI_VIE = H('Música 19:00 · Previa en vivo + karaoke 19:30 · Dobles 21:00 · Karaoke y Fiesta 22:00 · Cierre 00:00');
 const FRI_SAB = H('Música 19:00 · Previa en vivo 19:30 · Juegos y despecho 20:00 · Karaoke y Fiesta 22:00 · Cierre 00:00');
@@ -21,4 +21,24 @@ const horasFijas = (venue, n) => {
 };
 // Un día de enero 2027 sin actividades en la tabla (jueves en Kennedy, viernes 1): se trata como cerrado en todo
 const sinActividad = (venue, n) => { const h = horasFijas(venue, n); return !!h && !h.length; };
-module.exports = { horasFijas, sinActividad, ENERO_2027 };
+// Nombre oficial de cada noche (Cote por Code 0, 22 dic: «Lo que está en la cartelera que te envié es lo oficial. El resto,
+// todo tiene que cambiar en base a eso»), por local y día de la semana (0 = domingo). Manda sobre el nombre que traiga la
+// GLOSA. Los sábados de Kennedy no tienen nombre propio: la noche es el tributo de la GLOSA («Show (Tributo)»).
+const NOCHE = {
+  kennedy: { 5: 'KARAOKE NIGHT SHOW' },
+  frida: { 5: 'NOCHE DE DIVAS', 6: 'CANTA Y GANA', 0: 'TARDE DE JUEGOS' },
+  tobalaba: { 5: 'VIERNES ENTRETENIDOS' },
+};
+// El bloque donde va el show de la GLOSA esa noche: «Especial» (viernes de Kennedy), «Show» (sábados de Kennedy, el tributo)
+// y «Dobles» (viernes de Frida). Las demás noches (Canta y Gana, Tarde de juegos, Viernes entretenidos) no llevan show.
+const SLOT_RE = /^(Especial|Show|Show \(Tributo\)|Dobles)$/;
+// { nombre, bloque } de una noche de enero 2027 con actividades; null fuera de enero 2027 o en un día sin actividades
+const nocheDe = (venue, n) => {
+  const h = horasFijas(venue, n);
+  if (!h || !h.length) return null;
+  const dow = new Date(Date.UTC(n.y, n.m - 1, n.d)).getUTCDay();
+  return { nombre: (NOCHE[venue] || {})[dow] || '', bloque: (h.find((b) => SLOT_RE.test(b.label)) || {}).label || '' };
+};
+// El nombre oficial de la noche de ese día de la semana (cualquier mes), para un día sin show (consejero de sistemas, ronda 5)
+const nombreNoche = (venue, dow) => (NOCHE[venue] || {})[dow] || '';
+module.exports = { horasFijas, sinActividad, nocheDe, nombreNoche, ENERO_2027, NOCHE };

@@ -11,17 +11,20 @@ const LARGO = 'DANA SÁNCHEZ JUNTO A KARAROCK BAND';
 const GLOSA = { pestana: 'ENERO27 MASTER TOTAL', horarios: [], cartelera: [
   { dia: 'SABADO 9', show: `TRIBUTO A JULIETA VENEGAS "${LARGO}"` }, { dia: 'VIERNES 15', show: `DOBLE DE CELIA CRUZ "${LARGO}"` }] };
 let mock;
+// la lámina de «Próximos shows» en pantalla (antes «Esta semana»; Cote por Code 0, 22 dic)
+const LISTA = () => [...document.querySelectorAll('.lv-slide h2, #lvslide h2')].some((h) => /pr[óo]ximos shows/i.test(h.textContent) && h.getBoundingClientRect().height > 0);
 test.beforeAll(async () => { mock = http.createServer((q, r) => { r.setHeader('content-type', 'application/json'); r.end(JSON.stringify(GLOSA)); }); await new Promise((r) => mock.listen(0, r)); });
 test.afterAll(() => mock.close());
 
 // cada línea: alto de una línea (menos de 1,6 veces su letra) y nada se sale a lo ancho
 const unaLinea = (page, sel) => page.evaluate((s) => [...document.querySelectorAll(s)].map((e) => {
   const fs = Math.max(...[...e.querySelectorAll('*')].concat([e]).map((x) => parseFloat(globalThis.getComputedStyle(x).fontSize) || 0));
-  return { txt: e.textContent.trim(), alto: e.getBoundingClientRect().height / fs, sale: e.scrollWidth - e.clientWidth };
+  return { txt: e.textContent.trim(), alto: e.getBoundingClientRect().height / fs, sale: e.scrollWidth - e.clientWidth, dos: e.classList.contains('dos') };
 }), sel);
 const revisa = (filas) => {
   expect(filas.length).toBeGreaterThan(0);
-  for (const f of filas) { expect(f.alto, f.txt).toBeLessThan(1.6); expect(f.sale, f.txt).toBeLessThanOrEqual(1); }
+  // «dos»: un intérprete que no cabe a la letra mínima baja entero a una segunda línea (consejero de sistemas, ronda 5)
+  for (const f of filas) { expect(f.alto, f.txt).toBeLessThan(f.dos ? 3.2 : 1.6); expect(f.sale, f.txt).toBeLessThanOrEqual(1); }
   expect(filas.some((f) => f.txt.toUpperCase().includes(LARGO.toUpperCase()))).toBe(true);
 };
 
@@ -39,7 +42,7 @@ for (const [nombre, fecha, url, sel, vp] of [
       await page.setViewportSize(vp);
       await page.goto(srv.url + url);
       if (sel === '.gv-fila') await page.waitForSelector('.gv-fila', { timeout: 20000 });
-      else await page.waitForFunction(() => /esta semana/i.test(document.body.innerText), null, { timeout: 60000 });
+      else await page.waitForFunction(LISTA, null, { timeout: 60000 });
       await page.waitForTimeout(1500);
       revisa(await unaLinea(page, sel));
     } finally { await srv.stop(); }
@@ -55,14 +58,29 @@ const mide = (page) => page.evaluate(() => {
   return {
     etiq: ks.map((k) => Math.round(r(k).height * 10) / 10), // alto de una línea (line-height 1) = letra que se ve
     nombres: [...document.querySelectorAll('.lvg-txt b')].map((b) => ({ txt: b.textContent, alto: r(b).height / parseFloat(globalThis.getComputedStyle(b).fontSize), sale: b.scrollWidth - b.clientWidth })),
-    sep: [...document.querySelectorAll('.gv-sep, .lvg-sep')].map((s) => r(s).width),
+    sep: [...document.querySelectorAll('.gv-sep, .lvg-sep')].filter((x) => x.offsetParent && !x.closest('.dos')).map((x) => r(x).width),
+    dos: document.querySelectorAll('.lvg-fila.dos').length, // intérprete muy largo: el «por» en una segunda línea, sin línea dorada
     vh: globalThis.innerHeight / 100,
+    // espacio libre entre la cabecera y la lista y entre la lista y el pie (puntitos o QR), en vh
+    libre: (() => {
+      const lis = [...document.querySelectorAll('.lvg')].filter((x) => x.offsetParent);
+      const h2 = document.querySelector('.lv-slide h2, #lvslide h2');
+      const top = document.querySelector('.lv-top');
+      if (!lis.length || !h2 || !top) return null;
+      const fin = r(lis[lis.length - 1]).bottom;
+      const pie = [...document.querySelectorAll('.lv-qr, .lv-dots, #lvdots, .lv-foot, #lvfoot')].filter((x) => x.offsetParent && r(x).height > 0 && r(x).top >= fin - 1).map((x) => r(x).top);
+      return { arriba: (r(h2).top - r(top).bottom) / (globalThis.innerHeight / 100), abajo: ((pie.length ? Math.min(...pie) : globalThis.innerHeight) - fin) / (globalThis.innerHeight / 100) };
+    })(),
   };
 });
+// Consejo, ronda 5 (22 dic): la etiqueta ≥ 16 px (1,5 % del lado corto a 1080) en las 4 variantes (#/light-v y pv.html, de pie
+// y horizontal; Kennedy sin QR y Frida con QR) y, de pie, a lo más 6vh libres entre la cabecera, la lista y el pie
 for (const [nombre, fecha, url, vp, min] of [
   ['GC en vivo', '2027-01-09T20:40:00-03:00', '/#/light-gc/kennedy', { width: 1920, height: 1080 }, 1.6 * 10.8],
-  ['light-v vertical', '2027-01-09T20:40:00-03:00', '/#/light-v/kennedy', { width: 1080, height: 1920 }, 16],
-  ['pv.html vertical', '2027-01-15T19:40:00-03:00', '/pv.html?p=frida', { width: 1080, height: 1920 }, 16],
+  ['light-v vertical, Kennedy sin QR', '2027-01-09T20:40:00-03:00', '/#/light-v/kennedy', { width: 1080, height: 1920 }, 16],
+  ['light-v horizontal', '2027-01-09T20:40:00-03:00', '/#/light-v/kennedy', { width: 1920, height: 1080 }, 16],
+  ['pv.html vertical, Frida con QR', '2027-01-15T19:40:00-03:00', '/pv.html?p=frida', { width: 1080, height: 1920 }, 16],
+  ['pv.html horizontal', '2027-01-15T19:40:00-03:00', '/pv.html?p=frida', { width: 1920, height: 1080 }, 16],
 ]) {
   test(`etiqueta ≥ mínimo y pareja, nombre en una línea, línea dorada: ${nombre}`, async ({ page }) => {
     const srv = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/g`, KRB_FECHA: fecha } });
@@ -74,19 +92,20 @@ for (const [nombre, fecha, url, vp, min] of [
       await page.setViewportSize(vp);
       await page.goto(srv.url + url);
       if (gc) await page.waitForSelector('.gv-fila', { timeout: 20000 });
-      else await page.waitForFunction(() => /esta semana/i.test(document.body.innerText), null, { timeout: 60000 });
+      else await page.waitForFunction(LISTA, null, { timeout: 60000 });
       await page.waitForTimeout(1500);
       const m = await mide(page);
       expect(m.etiq.length).toBeGreaterThan(0);
       for (const e of m.etiq) expect(e).toBeGreaterThanOrEqual(min - 0.3);
       expect(Math.max(...m.etiq) - Math.min(...m.etiq)).toBeLessThanOrEqual(0.5); // un solo tamaño en toda la lista
-      expect(m.sep.length).toBeGreaterThan(0);
+      expect(m.sep.length + m.dos).toBeGreaterThan(0);
       if (gc) for (const s of m.sep) expect(s).toBeGreaterThanOrEqual(4 * m.vh - 0.5);
       else {
         for (const s of m.sep) expect(s).toBeGreaterThanOrEqual(30); // la línea se ve siempre
         expect(m.nombres.length).toBeGreaterThan(0);
         for (const n of m.nombres) { expect(n.alto, n.txt).toBeLessThan(1.4); expect(n.sale, n.txt).toBeLessThanOrEqual(1); }
         expect(m.nombres.map((n) => n.txt.toLowerCase())).not.toContain('música'); // sin show: la actividad principal
+        if (vp.height > vp.width) { expect(m.libre).not.toBeNull(); expect(m.libre.arriba).toBeLessThanOrEqual(6); expect(m.libre.abajo).toBeLessThanOrEqual(6); }
       }
     } finally { await srv.stop(); }
   });

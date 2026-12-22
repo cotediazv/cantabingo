@@ -76,17 +76,29 @@
   // Botones del GC (arriba) y direcciones (abajo) de la sala light, dentro del panel del karaoke de su local
   views.lightBar = (top, bottom, v, staff = false) => {
     let last = '';
+    let manualHasta = 0;
+    // «⏱️ Vuelve al automático en 2:10» mientras dura el GC puesto a mano
+    const cuenta = () => {
+      const p = top.querySelector('[data-manual]');
+      if (!p) return;
+      const ms = manualHasta - Date.now();
+      p.hidden = !(ms > 0);
+      if (ms > 0) { const sg = Math.ceil(ms / 1000); p.textContent = `⏱️ GC puesto a mano: vuelve al automático en ${Math.floor(sg / 60)}:${String(sg % 60).padStart(2, '0')}`; }
+    };
     const paint = async () => {
       const st = await api('GET', `/api/light?local=${v}`).catch(() => null);
       if (!st || !top.isConnected) return;
-      const sig = JSON.stringify(st);
+      // GC a mano: como mucho 3 minutos (Cote por Code 0, 22 dic); el servidor lo devuelve solo al automático
+      manualHasta = st.manualMs ? Date.now() + st.manualMs : 0;
+      cuenta();
+      const sig = JSON.stringify({ ...st, manualMs: !!st.manualMs });
       if (sig === last) return;
       // Mientras se escribe el texto del GC personalizable no se redibuja (se perdería lo escrito)
       if (document.activeElement && document.activeElement.name === 'text' && bottom.contains(document.activeElement)) return;
       last = sig;
       // Titulo chico y en una linea, sin el numero de personas (pedido de Cote, 27 nov: «no es relevante»)
       // Los botones del GC lo mas arriba posible (Cote, 27 nov): sin el subtitulo «En pantalla (GC)» (los botones ya dicen GC)
-      top.innerHTML = `<h1 class="lp-title">${esc(st.title)}</h1>
+      top.innerHTML = `<h1 class="lp-title">${esc(st.title)}</h1><p class="lp-sala" data-manual hidden></p>
         ${st.horasRespaldo ? '<p class="lp-sala">🕒 <b>La GLOSA no trae horarios de este local:</b> se usan las horas del mes anterior (cartelera de noviembre). Cuando la GLOSA vuelva a traer horarios, se usan esos solos.</p>' : ''}
         ${st.salaHoy ? `<p class="lp-sala">🎮 <b>Hoy hay sala de juegos en este local.</b> ${st.sala ? 'Ahora el GC muestra la sala de juegos. Toca cualquier botón para poner ese GC.' : 'Ahora el GC muestra el botón que tocaste.'} Cuando el animador cambie de juego, el GC vuelve solo a la sala de juegos.</p>` : ''}
         <div class="lp-stages">${st.salaHoy ? `<button type="button" data-st="sala" class="${st.sala ? 'on' : ''}"><span>🎮</span>SALA DE JUEGOS</button>` : ''}${stagesOf(v).map(([k, i, t]) => `<button type="button" data-st="${k}" class="${st.stage === k && !st.sala ? 'on' : ''}"><span>${i}</span>${t}</button>`).join('')}</div>
@@ -106,7 +118,8 @@
     };
     paint();
     const timer = setInterval(paint, 4000);
-    return () => clearInterval(timer);
+    const tCuenta = setInterval(cuenta, 1000);
+    return () => { clearInterval(timer); clearInterval(tCuenta); };
   };
 
   // ---------- Consola general: los 3 locales en una sola pantalla (solo el moderador) ----------
@@ -159,17 +172,24 @@
   const GV_LOGO = { kennedy: '/logo-kennedy.png', frida: '/logo-frida-h.png', tobalaba: '/logo-tobalaba.png' };
   const GV_DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   const GV_MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-  const cap = (t) => String(t || '').toLocaleLowerCase('es').replace(/(^|[\s:(«"-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('es')).replace(/\b(Tributo|Doble) (A|De) /g, (m, a, b) => `${a} ${b.toLowerCase()} `);
+  const cap = (t) => String(t || '').toLocaleLowerCase('es').replace(/(^|[\s:(«"-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('es')).replace(/ (Y|E|En|De|A|Con)(?= )/g, (m, w) => ` ${w.toLowerCase()}`); // «y», «e», «en», «de», «a» y «con» en medio, en minúscula (diseñador, ronda 5)
   // «TRIBUTO A BEE GEES (BG'S FEVER)» → tipo «Tributo a», nombre «Bee Gees», por «por BG's Fever». El intérprete (el
   // artista entre comillas en la GLOSA) va en la misma línea del tipo, al lado contrario, con la misma letra y el mismo tamaño
   // (Cote por Code 2, 21 dic): «Tributo a ······ por Crazy», «Especial ······ por Matías Fajardo». Sin intérprete, nada.
   // by: la línea de abajo, solo para las noches sin show («con Gonzalo de Santa María», «Desde las 22:00»)
+  const GV_TIPO = /^(BANDA TRIBUTO A|TRIBUTO A|DOBLE DE|ESPECIAL)\b/i;
   const gvParts = (t) => {
     let s = String(t || '').trim();
     const art = ((s.match(/\(([^()]+)\)\s*$/) || [])[1] || '').trim();
     if (art) s = s.slice(0, s.lastIndexOf('(')).trim();
+    const por = art ? `por ${cap(art)}` : '';
+    // «NOCHE + SHOW DEL BLOQUE» (cartelera oficial de enero 2027, Cote por Code 0, 22 dic): el nombre grande es el de la noche
+    // y en la línea del tipo va el show del bloque: «KARAOKE NIGHT SHOW + ESPECIAL SALSA (MIGUEL ÁNGEL CABALLERO)» → tipo
+    // «Especial Salsa», nombre «Karaoke Night Show», «por Miguel Ángel Caballero»
+    const pl = s.split(/\s*\+\s*/);
+    if (pl.length === 2 && pl[0] && !GV_TIPO.test(pl[0]) && GV_TIPO.test(pl[1])) return { kind: pl[1], name: pl[0], por, by: '' };
     const k = s.match(/^(BANDA TRIBUTO A|TRIBUTO A|DOBLE DE|ESPECIAL)\s+/i);
-    return { kind: k ? k[1] : '', name: k ? s.slice(k[0].length) : s, por: art ? `por ${cap(art)}` : '', by: '' };
+    return { kind: k ? k[1] : '', name: k ? s.slice(k[0].length) : s, por, by: '' };
   };
   // La línea del tipo: el tipo a la izquierda y «por <intérprete>» a la derecha (vacía si no hay ninguno de los dos)
   // Entre el tipo y el «por» va una línea fina dorada que llena el espacio (consejo, 22 dic): el «por» queda siempre al borde derecho
@@ -179,7 +199,9 @@
   const GV_RELLENO = /^\s*(m[uú]sica|previa|karaoke|fiesta|cierre)\b/i;
   const gvPrincipal = (hours) => {
     const hs = (hours || []).filter((b) => b && b.label);
-    return hs.find((b) => !GV_RELLENO.test(b.label)) || hs.find((b) => !/^\s*m[uú]sica\b/i.test(b.label)) || { label: '' };
+    // nunca «Cierre» ni un bloque suelto («Show», «Especial», «Dobles»); el servidor pone el nombre de la noche si no queda nada
+    const suelto = (b) => /^\s*(show|especial|dobles)\s*$/i.test(b.label);
+    return hs.find((b) => !GV_RELLENO.test(b.label) && !suelto(b)) || hs.find((b) => !/^\s*(m[uú]sica|cierre)\b/i.test(b.label) && !suelto(b)) || { label: '' };
   };
   const gvHTML = (c, venue, cls = '') => {
     const p = gvParts(c && (c.showSolo || c.show));
@@ -237,7 +259,17 @@
       if (txt.scrollWidth > txt.clientWidth + 1) { b.style.letterSpacing = ''; b.style.marginRight = ''; }
     }
   };
-  window.gcVivo = { html: gvHTML, fit: gvFit, parts: gvParts, fila: gvFila, principal: gvPrincipal };
+  // Reparte una lista en láminas de como mucho `per` filas, parejas (8 → 4 + 4; 9 con 7 → 5 + 4): «Próximos shows»
+  // (Cote por Code 0, 22 dic: si no caben en una lámina, en varias, sin achicar la letra bajo el mínimo)
+  const laminas = (list, per) => {
+    const n = Math.ceil((list || []).length / per);
+    if (!n) return [];
+    const k = Math.ceil(list.length / n);
+    const out = [];
+    for (let i = 0; i < list.length; i += k) out.push(list.slice(i, i + k));
+    return out;
+  };
+  window.gcVivo = { html: gvHTML, fit: gvFit, parts: gvParts, fila: gvFila, principal: gvPrincipal, laminas };
 
   // Pantallas horizontales de los locales con «GC SHOW» (GC en vivo, 14 dic): la misma franja, de borde a borde, abajo, sobre
   // el fondo oscuro de la marca; la foto del artista grande al centro, parada sobre la franja «como que estuviera ahí», y el
@@ -372,14 +404,15 @@
       } else if (stage === 'info') {
         // La información que va cambiando (pedido de Cote: lo que se ve por defecto en el GC), en una franja abajo para no
         // tapar la transmisión; cambia cada 9 segundos
-        const cap = (t) => String(t || '').toLocaleLowerCase('es').replace(/(^|[\s:(«"-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('es')).replace(/\b(Tributo|Doble) (A|De) /g, (m, a, b) => `${a} ${b.toLowerCase()} `);
+        const cap = (t) => String(t || '').toLocaleLowerCase('es').replace(/(^|[\s:(«"-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('es')).replace(/ (Y|E|En|De|A|Con)(?= )/g, (m, w) => ` ${w.toLowerCase()}`); // «y», «e», «en», «de», «a» y «con» en medio, en minúscula (diseñador, ronda 5)
         const slides = [];
         if (c && c.current) slides.push(['⏱️ Esta noche', `<b style="--n:${String(c.current.label).length}">${esc(c.current.fijo ? c.current.label : cap(c.current.label))}</b><span>Ahora · desde las <em>${esc(c.current.time)}</em></span>${c.next ? `<span>A continuación · <em>${esc(c.next.time)}</em> ${esc(c.next.fijo ? c.next.label : cap(c.next.label))}</span>` : ''}`]);
         else if (c && c.next) slides.push(['⏱️ Esta noche', `<b style="--n:${String(c.next.label).length}">${esc(c.next.fijo ? c.next.label : cap(c.next.label))}</b><span>Desde las <em>${esc(c.next.time)}</em></span>`]);
         if (c && c.show) slides.push(['⭐ Show de hoy', `<b style="--n:${String(c.show).length}">${esc(c.show)}</b>`]);
         if (c && c.blocks && c.blocks.length) slides.push(['🕗 Horarios de hoy', `<span class="lg-line">${c.blocks.map((b) => `<em>${esc(b.time)}</em> ${esc(b.fijo ? b.label : cap(b.label))}`).join(' · ')}</span>`]);
-        const week = c && c.week ? c.week.filter((d) => d.show || (d.hours && d.hours.length)).slice(0, 4) : [];
-        if (week.length) slides.push(['📅 Esta semana', `<span class="lg-line">${week.map((d) => `<em>${esc(dayName(d.day))} ${d.date}</em> ${esc(d.show ? cap(d.show) : gvPrincipal(d.hours).fijo ? gvPrincipal(d.hours).label : cap(gvPrincipal(d.hours).label))}`).join(' · ')}</span>`]);
+        // «Próximos shows» (Cote por Code 0, 22 dic; antes «Esta semana»): las próximas 2 semanas; de a 4 días por lámina
+        const week = c && c.week ? c.week.filter((d) => d.show || (d.hours && d.hours.length)) : [];
+        for (const w of laminas(week, 4)) slides.push(['📅 Próximos shows', `<span class="lg-line">${w.map((d) => `<em>${esc(dayName(d.day))} ${d.date}</em> ${esc(d.show ? cap(d.show) : gvPrincipal(d.hours).fijo ? gvPrincipal(d.hours).label : cap(gvPrincipal(d.hours).label))}`).join(' · ')}</span>`]);
         if (c && c.month && c.month.length) slides.push(['🗓️ Cartelera del mes', `<span class="lg-line">${c.month.slice(0, 4).map((d) => `<em>${esc(cap(d.day))}</em> ${esc(cap(d.show))}`).join(' · ')}</span>`]);
         if (!slides.length) slides.push(['🎶 Bienvenidos', '<b style="--n:10">KRB Stage</b><span>Música, shows y karaoke</span>']);
         const [title, main] = slides[Math.floor(Date.now() / 9000) % slides.length];
@@ -474,8 +507,8 @@
         shown = sig;
         body.innerHTML = `${c.show ? `<div class="lm-today"><small>⭐ Show de hoy</small><b>${esc(c.show)}</b></div>` : ''}
           ${c.next ? `<p class="lm-next">A continuación: <b>${esc(c.next.time)}</b> ${esc(c.next.label)}</p>` : ''}
-          <h3>Esta semana</h3>${c.week.length ? c.week.map((d) => `<div class="lm-day ${d.today ? 'today' : ''}"><b>${esc(dayName(d.day))} ${d.date}${d.today ? ' · hoy' : ''}</b>
-            ${d.show ? `<span>⭐ ${esc(d.show)}</span>` : ''}${d.hours.map((h) => `<small>${esc(h.time)} ${esc(h.label)}</small>`).join('')}</div>`).join('') : '<p class="muted">Pronto la cartelera de la semana.</p>'}`;
+          <h3>Próximos shows</h3>${c.week.length ? c.week.map((d) => `<div class="lm-day ${d.today ? 'today' : ''}"><b>${esc(dayName(d.day))} ${d.date}${d.today ? ' · hoy' : ''}</b>
+            ${d.show ? `<span>⭐ ${esc(d.show)}</span>` : ''}${d.hours.map((h) => `<small>${esc(h.time)} ${esc(h.label)}</small>`).join('')}</div>`).join('') : '<p class="muted">Pronto los próximos shows.</p>'}`;
         return;
       }
       const k = await api('GET', `/api/karaoke?sid=${encodeURIComponent(id)}&token=${encodeURIComponent(me.token)}`).catch(() => null);
@@ -533,7 +566,7 @@
   const NAMES = { kennedy: 'Mercado Kennedy', frida: 'Frida Kahlo', tobalaba: 'Tobalaba' };
   const DAYS = { LUNES: 'Lunes', MARTES: 'Martes', MIERCOLES: 'Miércoles', JUEVES: 'Jueves', VIERNES: 'Viernes', SABADO: 'Sábado', DOMINGO: 'Domingo' };
   const day = (d) => DAYS[String(d || '').toUpperCase()] || String(d || '');
-  const cap = (t) => String(t || '').toLocaleLowerCase('es').replace(/(^|[\s:(«"-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('es')).replace(/\b(Tributo|Doble) (A|De) /g, (m, a, b) => `${a} ${b.toLowerCase()} `);
+  const cap = (t) => String(t || '').toLocaleLowerCase('es').replace(/(^|[\s:(«"-])(\p{L})/gu, (m, a, b) => a + b.toLocaleUpperCase('es')).replace(/ (Y|E|En|De|A|Con)(?= )/g, (m, w) => ` ${w.toLowerCase()}`); // «y», «e», «en», «de», «a» y «con» en medio, en minúscula (diseñador, ronda 5)
   const SLIDE_MS = 9000;
   // Diseño nuevo (tema.js): los títulos de la pantalla van sin emojis; con el diseño anterior quedan como siempre
   const se = (s) => (window.sinEmoji ? window.sinEmoji(s) : s);
@@ -547,6 +580,11 @@
   // del karaoke de la sala light (Karaoke: #/light-v/<local>/karaoke, y QR grande y lista: /qr); con los demás botones
   // (Información que va cambiando, Show, Cartelera, Nada) no hay QR. (La frase de krbstage.cl va en el celular, no aquí.)
   const QR_ONLY_KAR = { kennedy: true };
+  // Medidas de los GC chicos de «Próximos shows» (consejo, ronda 5: #/light-v y pv.html son la misma pieza; aquí y en FILA de
+  // pv.html, con los mismos valores). En «vh» del alto de la pantalla: alto de fila entre el piso y max (pisoQr: de pie con el
+  // QR abajo), espacio entre filas, ancho de la fecha y de la foto (v: de pie, h: horizontal) y margen interior; nombre, fecha y
+  // etiqueta como fracción del alto de la fila, con su tope; etiqMin en % del lado corto (1,5 → 16 px a 1080)
+  const FILA = { porLamina: 7, max: 15, piso: 8.6, pisoQr: 6.2, gap: 0.6, pad: 0.7, diaAncho: { v: 11, h: 14 }, fotoAncho: { v: 10.5, h: 13 }, nombre: 0.5, nombre3: 0.36, nombreMax: 5.6, dia: 0.4, diaMax: 2.7, etiq: 0.22, etiqMax: 2.2, etiqMin: 1.5 };
   // Un día como GC chico (Cote, 14 dic): la fecha en la etiqueta del color del local; «Tributo a / Doble de», el nombre y el
   // artista como en el GC en vivo; a la derecha la miniatura del show con su haz (la misma foto del GC; sin foto, sin panel)
   const lvGc = (d, fecha, on, ven) => {
@@ -607,8 +645,12 @@
       // miniatura y el color del local (Cote, 14 dic: «debería aparecer como el GC… con la miniatura, ponerle más color» y
       // «la cartelera del mes tiene que verse como una suma de GC»)
       const gcs = document.documentElement.classList.contains('t2') && window.gcVivo;
-      if (cart && cart.week && cart.week.length) out.push(gcs ? `<h2>📅 Esta semana</h2><ul class="lvg-list">${cart.week.slice(0, 7).map((d) => lvGc(d, `${day(d.day)} ${d.date}`, d.today, v)).join('')}</ul>`
-        : `<h2>📅 Esta semana</h2><ul class="lv-week">${cart.week.slice(0, 7).map((d) => `<li class="${d.today ? 'on' : ''}"><em>${esc(day(d.day))} ${d.date}</em><b>${d.show ? showHtml(d.show) : esc(window.gcVivo.principal(d.hours).fijo ? window.gcVivo.principal(d.hours).label : cap(window.gcVivo.principal(d.hours).label))}</b></li>`).join('')}</ul>`);
+      // «Próximos shows» (Cote por Code 0, 22 dic; antes «Esta semana»): las próximas 2 semanas; si son más de FILA.porLamina
+      // días, en varias láminas (con los puntitos), nunca con la letra bajo el mínimo
+      for (const w of (cart && cart.week ? window.gcVivo.laminas(cart.week, FILA.porLamina) : [])) {
+        out.push(gcs ? `<h2>📅 Próximos shows</h2><ul class="lvg-list">${w.map((d) => lvGc(d, `${day(d.day)} ${d.date}`, d.today, v)).join('')}</ul>`
+          : `<h2>📅 Próximos shows</h2><ul class="lv-week">${w.map((d) => `<li class="${d.today ? 'on' : ''}"><em>${esc(day(d.day))} ${d.date}</em><b>${d.show ? showHtml(d.show) : esc(window.gcVivo.principal(d.hours).fijo ? window.gcVivo.principal(d.hours).label : cap(window.gcVivo.principal(d.hours).label))}</b></li>`).join('')}</ul>`);
+      }
       if (cart && cart.month && cart.month.length) out.push(gcs ? `<h2>🗓️ Cartelera del mes</h2><ul class="lvg-list">${cart.month.slice(0, 6).map((d) => lvGc(d, cap(d.day), false, v)).join('')}</ul>`
         : `<h2>🗓️ Cartelera del mes</h2><ul class="lv-week">${cart.month.slice(0, 6).map((d) => `<li><em>${esc(cap(d.day))}</em><b>${showHtml(d.show)}</b></li>`).join('')}</ul>`);
       if (focus === 'show') {
@@ -623,34 +665,83 @@
     // «Tipo ──── por <intérprete>» de cada GC chico en una sola línea (consejo, 21 dic) y con un solo tamaño en toda la lista
     // (consejo, 22 dic): si alguna no cabe, se junta el espaciado de las letras de todas (hasta .08em), después se achica la
     // letra de todas, nunca bajo el 60 % del original (1,4vh → ~16 px en la vertical), y al final el espaciado hasta 0
+    // Consejo, ronda 5 (22 dic): la lista de «Próximos shows» llena el alto que queda entre la cabecera y el pie, sin huecos:
+    // cada fila crece hasta FILA.max; FILA.pisoQr es solo el piso con el QR abajo (Frida). El nombre, la fecha y la etiqueta
+    // siguen el alto real de la fila. Todas las medidas de los GC chicos están en FILA (las mismas de pv.html)
+    const etiqMin = () => FILA.etiqMin * Math.min(innerWidth, innerHeight) / 100;
+    const filas = () => {
+      const slide = $('.lv-slide');
+      const ul = slide && slide.querySelector('.lvg-list');
+      if (slide) slide.classList.toggle('lv-lista', !!ul);
+      if (!ul || !ul.children.length) return;
+      const vh = innerHeight / 100;
+      const o = innerHeight > innerWidth ? 'v' : 'h';
+      const lis = [...ul.children];
+      const h2 = slide.querySelector('h2');
+      const gap = FILA.gap * vh;
+      const piso = (o === 'v' && withQr ? FILA.pisoQr : FILA.piso) * vh;
+      const avail = slide.clientHeight - (h2 ? h2.offsetHeight + (parseFloat(getComputedStyle(slide).rowGap) || 0) : 0);
+      const alto = Math.min(FILA.max * vh, Math.max(piso, (avail - gap * (lis.length - 1)) / lis.length));
+      ul.style.gap = `${gap}px`;
+      const fotoW = FILA.fotoAncho[o] * vh;
+      const pad = FILA.pad * vh;
+      for (const li of lis) {
+        li.style.minHeight = '0'; li.style.height = `${alto}px`;
+        const dia = li.querySelector('.lvg-dia');
+        if (dia) { dia.style.width = `${FILA.diaAncho[o] * vh}px`; dia.style.fontSize = `${Math.min(alto * FILA.dia, FILA.diaMax * vh)}px`; }
+        const foto = li.querySelector('.lvg-foto');
+        if (foto) foto.style.width = `${fotoW}px`;
+        const txt = li.querySelector('.lvg-txt');
+        if (txt) { txt.style.paddingLeft = `${pad}px`; txt.style.paddingRight = `${foto ? pad : pad + fotoW}px`; txt.style.paddingTop = `${pad}px`; txt.style.paddingBottom = `${pad}px`; }
+        const b = li.querySelector('.lvg-txt b');
+        const tercera = li.querySelector('.lvg-txt i'); // «con <animador>»: el nombre deja lugar a la tercera línea
+        const etq = Math.max(etiqMin(), Math.min(alto * FILA.etiq, FILA.etiqMax * vh));
+        if (b) b.style.fontSize = `${Math.min(alto * (tercera ? FILA.nombre3 : FILA.nombre), FILA.nombreMax * vh)}px`;
+        if (tercera) { tercera.style.fontSize = `${etq}px`; tercera.style.whiteSpace = 'nowrap'; tercera.style.letterSpacing = '.12em'; }
+        li.querySelectorAll('.lvg-fila small').forEach((k) => { k.style.letterSpacing = ''; k.style.fontSize = `${etq}px`; });
+      }
+    };
+    // «Tipo ──── por <intérprete>» en una línea y con un solo tamaño en toda la lista: primero se junta el espaciado (hasta
+    // .08em); si sigue sin caber, la letra va de una vez al tamaño que cabe (regla de tres con lo que sobra; investigador del
+    // consejo, ronda 5) y luego uno o dos pasos finos; nunca bajo el mínimo; al final el espaciado hasta 0
     const fitFilas = () => {
       const fs = [...document.querySelectorAll('#lv .lvg-fila')];
+      fs.forEach((f) => f.classList.remove('dos'));
       const ks = [];
       fs.forEach((f) => ks.push(...f.querySelectorAll('small')));
-      ks.forEach((k) => { k.style.fontSize = ''; k.style.letterSpacing = ''; });
       const no = () => fs.some((f) => f.scrollWidth > f.clientWidth);
       if (!ks.length || !no()) return;
       const px0 = parseFloat(getComputedStyle(ks[0]).fontSize) || 14;
-      const min = px0 * 0.6;
+      const min = Math.min(px0, etiqMin());
       let px = px0;
       let ls = (parseFloat(getComputedStyle(ks[0]).letterSpacing) || 0) / px0;
-      const pon = () => ks.forEach((k) => { k.style.letterSpacing = `${ls.toFixed(2)}em`; k.style.fontSize = `${px}px`; });
-      while (no() && ls > 0.08) { ls = Math.max(0.08, ls - 0.02); pon(); }
-      while (no() && px > min) { px = Math.max(min, px - 0.5); pon(); }
-      while (no() && ls > 0) { ls = Math.max(0, ls - 0.02); pon(); }
+      const pon = () => ks.forEach((k) => { k.style.letterSpacing = `${ls.toFixed(2)}em`; k.style.fontSize = `${px.toFixed(2)}px`; });
+      if (ls > 0.08) { ls = 0.08; pon(); }
+      if (no()) { px = Math.max(min, px * Math.min(...fs.map((f) => f.clientWidth / (f.scrollWidth || 1)))); pon(); }
+      for (let i = 0; i < 2 && no() && px > min; i++) { px = Math.max(min, px - 0.5); pon(); }
+      if (no()) { ls = 0; pon(); }
+      // Con un intérprete muy largo que ni así cabe a la letra mínima, el «por» baja a una segunda línea, entero (nunca cortado;
+      // consejero de sistemas, ronda 5) y el nombre de esa fila se achica para dejarle lugar
+      fs.filter((f) => f.scrollWidth > f.clientWidth).forEach((f) => {
+        f.classList.add('dos');
+        const b = f.parentNode.querySelector('b');
+        if (b) b.style.fontSize = `${(parseFloat(getComputedStyle(b).fontSize) * 0.72).toFixed(1)}px`;
+      });
     };
-    // El nombre grande de cada GC chico en una sola línea (consejo, 22 dic): si no cabe, se achica su letra (como fitTop)
+    // El nombre grande de cada GC chico en una sola línea (consejo, 22 dic): si no cabe, su letra va de una vez al tamaño que
+    // cabe (regla de tres) y uno o dos pasos de 1 px
     const fitNombres = () => {
       for (const b of document.querySelectorAll('#lv .lvg-txt b')) {
-        b.style.fontSize = '';
         let px = parseFloat(getComputedStyle(b).fontSize) || 30;
-        while (b.scrollWidth > b.clientWidth + 1 && px > 10) { px -= 1; b.style.fontSize = `${px}px`; }
+        if (b.scrollWidth > b.clientWidth + 1) { px = Math.max(10, Math.floor(px * b.clientWidth / b.scrollWidth)); b.style.fontSize = `${px}px`; }
+        for (let i = 0; i < 2 && b.scrollWidth > b.clientWidth + 1 && px > 10; i++) { px -= 1; b.style.fontSize = `${px}px`; }
       }
     };
     const fit = () => {
       const slide = $('.lv-slide');
       if (!slide) return;
       slide.style.zoom = 1;
+      filas();
       fitFilas();
       fitNombres();
       // la lista de GC chicos corta lo que sobra (overflow: hidden): también cuenta si no cabe (si no, la última fila quedaba cortada)
@@ -672,7 +763,8 @@
       while (s.scrollWidth > s.clientWidth + 1 && sx > 8) { sx -= 0.5; s.style.fontSize = `${sx}px`; }
     };
     fitTop();
-    window.addEventListener('resize', fitTop);
+    const alCambiarTamano = () => { fitTop(); if (!$('#lv.lv-fly')) fit(); }; // también las filas y los nombres (investigador, ronda 5)
+    window.addEventListener('resize', alCambiarTamano);
     if (document.fonts) document.fonts.ready.then(() => { fit(); fitTop(); });
     const paint = () => {
       if (!alive || !$('#lv') || location.hash !== mine) return;
@@ -714,13 +806,13 @@
     loadFly(); // sin esperar: si Instagram demora, la pantalla parte igual
     const tFly = setInterval(loadFly, 10 * 60000);
     await Promise.all([loadCart(), loadKar()]);
-    if (location.hash !== mine) { window.removeEventListener('resize', fitTop); clearInterval(tFly); return () => {}; }
+    if (location.hash !== mine) { window.removeEventListener('resize', alCambiarTamano); clearInterval(tFly); return () => {}; }
     paint();
     const tSlide = setInterval(() => { idx++; paint(); }, SLIDE_MS);
     const tCart = setInterval(loadCart, 60000);
     // con el aviso del servidor (la GLOSA recién releída) la cartelera se pide al tiro (Cote, 13 dic)
     const offAv = window.onAviso ? window.onAviso(loadCart) : () => {};
     const tKar = setInterval(loadKar, 5000);
-    return () => { alive = false; offAv(); clearInterval(tSlide); clearInterval(tCart); clearInterval(tKar); clearInterval(tFly); window.removeEventListener('resize', fitTop); document.body.classList.remove('full', 'lv-alto'); };
+    return () => { alive = false; offAv(); clearInterval(tSlide); clearInterval(tCart); clearInterval(tKar); clearInterval(tFly); window.removeEventListener('resize', alCambiarTamano); document.body.classList.remove('full', 'lv-alto'); };
   };
 })();

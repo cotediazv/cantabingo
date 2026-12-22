@@ -16,7 +16,7 @@ const lbl = (l) => l.map((b) => `${b.label} ${b.time}`).join(' · ');
 
 test('la tabla de enero 2027: los días y horas de cada local', () => {
   assert.equal(lbl(horasFijas('kennedy', { y: 2027, m: 1, d: 8 })), 'Música 19:00 · Previa 20:30 · Especial 21:00 · Karaoke 22:00 · Fiesta 00:30');
-  assert.equal(lbl(horasFijas('kennedy', { y: 2027, m: 1, d: 2 })), 'Música 19:00 · Previa 20:30 · Show 21:00 · Karaoke 22:00 · Fiesta 00:30');
+  assert.equal(lbl(horasFijas('kennedy', { y: 2027, m: 1, d: 2 })), 'Música 19:00 · Previa 20:30 · Show (Tributo) 21:00 · Karaoke 22:00 · Fiesta 00:30');
   assert.deepEqual(horasFijas('kennedy', { y: 2027, m: 1, d: 7 }), [], 'en enero no hay jueves de juegos en Kennedy');
   assert.deepEqual(horasFijas('kennedy', { y: 2027, m: 1, d: 1 }), [], 'el viernes 1 está cerrado');
   assert.equal(lbl(horasFijas('tobalaba', { y: 2027, m: 1, d: 15 })), 'Música 18:30 · Previa 19:00 · Noche de Juegos XL 19:30 · Karaoke 21:15 · Cierre 22:30');
@@ -34,7 +34,8 @@ test('en enero 2027 la cartelera y el «A continuación» usan esos horarios, no
   const srv = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2027-01-08T20:45:00-03:00' } });
   srvs.push(srv);
   const c = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
-  assert.equal(lbl(c.blocks), 'Música 19:00 · Previa 20:30 · Especial 21:00 · Karaoke 22:00 · Fiesta 00:30');
+  // la Fiesta de las 00:30 de Kennedy no se anuncia antes (Cote por Code 0, 22 dic; prueba en cartelera-oficial.test.js)
+  assert.equal(lbl(c.blocks), 'Música 19:00 · Previa 20:30 · Especial 21:00 · Karaoke 22:00');
   assert.equal(c.current.label, 'Previa');
   assert.equal(c.next.label, 'Especial');
   assert.equal(c.next.time, '21:00');
@@ -135,7 +136,7 @@ test('GC en vivo: el especial va con «por» su cantante; «Desde las» del kara
   const fs = require('fs');
   const ui = fs.readFileSync(require('path').join(__dirname, '../../public/light-ui.js'), 'utf8');
   assert.match(ui, /\(BANDA TRIBUTO A\|TRIBUTO A\|DOBLE DE\|ESPECIAL\)/);
-  assert.match(ui, /por: art \? `por \$\{cap\(art\)\}` : ''/, '«por» en minúscula, sin pasar por cap()');
+  assert.match(ui, /const por = art \? `por \$\{cap\(art\)\}` : '';/, '«por» en minúscula, sin pasar por cap()');
   assert.match(ui, /\/\^\\s\*karaoke\/i\.test\(b\.label/);
   assert.match(ui, /c\.next\.fijo \? c\.next\.label : cap\(c\.next\.label\)/);
 });
@@ -156,7 +157,7 @@ test('pv.html: etiquetas de la tabla sin cap(), ESPECIAL y «por» en la línea 
   const fs = require('fs');
   const pv = fs.readFileSync(require('path').join(__dirname, '../../public/pv.html'), 'utf8');
   assert.match(pv, /function lbl\(b\) \{ return b && b\.fijo \? String\(b\.label \|\| ''\) : cap/);
-  for (const x of ['h(lbl(cart.current))', 'h(lbl(cart.next))', 'h(lbl(d.hours[j]))', 'h(lbl(blocks[i]))', 'h(lbl(principal(week[i].hours)))']) assert.ok(pv.includes(x), x);
+  for (const x of ['h(lbl(cart.current))', 'h(lbl(cart.next))', 'h(lbl(d.hours[j]))', 'h(lbl(blocks[i]))', 'h(lbl(principal(w[i].hours)))']) assert.ok(pv.includes(x), x);
   assert.ok(!/h\(cap\([^)]*\.label\)\)/.test(pv), 'ninguna etiqueta de horario pasa directo por cap()');
   assert.match(pv, /\(BANDA TRIBUTO A\|TRIBUTO A\|DOBLE DE\|ESPECIAL\)/);
   assert.match(pv, /por = 'por ' \+ cap\(/);
@@ -291,7 +292,7 @@ test('«por <intérprete>» en una sola línea: nowrap y achicar en GC en vivo, 
   assert.match(ui, /const s = \$\('\.lv-show'\)/, 'fitTop achica la cabecera');
   const pv = rd('pv.html');
   assert.match(pv, /\.t2 \.lvg-fila \.lvg-por \{[^}]*white-space: nowrap/);
-  assert.match(pv, /function fitFilas\(\) \{\n    var fs = view\.querySelectorAll\('\.lvg-fila'\)/);
+  assert.match(pv, /function fitFilas\(\) \{\n    filas\(\);\n    var fs = view\.querySelectorAll\('\.lvg-fila'\)/);
   assert.match(pv, /\.t2 \.lvg \.lvg-txt \{ padding-right: 11em; \}/);
   assert.match(pv, /sh\.className = 'fit'; [^;]*; fitLine\(sh\)/, 'la cabecera de pv ya va en una línea (.fit)');
 });
@@ -304,10 +305,10 @@ test('fotoDe: palabras exactas (no prefijos) y todas las del archivo, sin contar
   for (const d of ['foto', 'circ']) fs.mkdirSync(path.join(dir, d));
   for (const f of ['2027-01-22_frida_tributo-a-juanes.png', '2027-01-23_frida_doble-de-luis-miguel.png', '2027-01-29_frida_doble-de-selena.png',
     '2027-01-30_kennedy_tributo-a-gipsy-kings.png', '2027-01-23_kennedy_tributo-a-cranberries.png', '2027-01-15_frida_doble-de-celia-cruz.png',
-    '2027-01-30_frida_doble-de-alejandra-guzman.png']) fs.writeFileSync(path.join(dir, 'foto', f), 'x');
+    '2027-01-08_frida_doble-de-alejandra-guzman.png', '2027-01-30_frida_doble-de-alejandra-guzman.png']) fs.writeFileSync(path.join(dir, 'foto', f), 'x');
   resp = { pestana: 'ENERO27 MASTER TOTAL', horarios: GLOSA_HORAS, cartelera: [
     { dia: 'VIERNES 22', show: 'TRIBUTO A JUAN GABRIEL' }, { dia: 'SABADO 23', show: 'DOBLE DE LUIS FONSI "LUIS MIGUEL PÉREZ"' },
-    { dia: 'VIERNES 29', show: 'DOBLE DE SELENA "FRANCISCA CAMPOS"' }, { dia: 'SABADO 30', show: 'DOBLE DE ALEJANDRA GUZMÁN' },
+    { dia: 'VIERNES 29', show: 'DOBLE DE SELENA "FRANCISCA CAMPOS"' }, { dia: 'SABADO 30', show: 'DOBLE DE ALEJANDRA GUZMÁN' }, { dia: 'VIERNES 8', show: 'DOBLE DE ALEJANDRA GUZMÁN' },
     { dia: 'VIERNES 15', show: 'DOBLE DE CELIA CRUZ "NURYS FELIZOLA"' }] };
   const at = async (fecha, local) => {
     const srv = await startServer({ env: { KRB_FECHA: fecha, GC_VIVO_DIR: dir, GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa` } });
@@ -318,10 +319,17 @@ test('fotoDe: palabras exactas (no prefijos) y todas las del archivo, sin contar
   assert.equal((await at('2027-01-23T20:40:00-03:00', 'frida')).foto, '', '«doble-de-luis-miguel» no calza con «Doble de Luis Fonsi por Luis Miguel Pérez»');
   assert.match((await at('2027-01-29T20:40:00-03:00', 'frida')).foto, /doble-de-selena/, 'Selena (con intérprete) calza');
   assert.match((await at('2027-01-15T20:40:00-03:00', 'frida')).foto, /doble-de-celia-cruz/, 'Celia Cruz calza');
-  assert.match((await at('2027-01-30T20:40:00-03:00', 'frida')).foto, /alejandra-guzman/, 'sin tildes: Alejandra Guzmán calza');
+  assert.match((await at('2027-01-08T20:40:00-03:00', 'frida')).foto, /alejandra-guzman/, 'sin tildes: Alejandra Guzmán calza');
+  // sábado de Frida: la cartelera oficial manda (Canta y Gana, sin doble): la foto del doble que trae la GLOSA no sale
+  const sab = await at('2027-01-30T20:40:00-03:00', 'frida');
+  assert.equal(sab.show, 'CANTA Y GANA'); assert.equal(sab.foto, '');
   resp = { pestana: 'ENERO27 MASTER TOTAL', horarios: GLOSA_HORAS, cartelera: [{ dia: 'SABADO 30', show: 'TRIBUTO A GIPSY KINGS "LOS REYES"' }, { dia: 'SABADO 23', show: 'TRIBUTO A THE CRANBERRIES' }] };
   assert.match((await at('2027-01-30T20:40:00-03:00', 'kennedy')).foto, /gipsy-kings/);
   assert.match((await at('2027-01-23T20:40:00-03:00', 'kennedy')).foto, /cranberries/, '«the» es palabra chica');
+  // tolerancia i/y para un error de tipeo de la GLOSA (consejero de sistemas, ronda 5), sin falsos positivos
+  resp = { pestana: 'ENERO27 MASTER TOTAL', horarios: GLOSA_HORAS, cartelera: [{ dia: 'SABADO 30', show: 'TRIBUTO A GYPSY KINGS' }, { dia: 'SABADO 23', show: 'TRIBUTO A THE CRANBERYS' }] };
+  assert.match((await at('2027-01-30T20:40:00-03:00', 'kennedy')).foto, /gipsy-kings/, '«GYPSY» calza con gipsy-kings');
+  assert.equal((await at('2027-01-23T20:40:00-03:00', 'kennedy')).foto, '', 'otro error (no i/y) no calza');
 });
 
 // Consejo, ronda 4 (abogado): la lista de la semana nunca dice «Música» como nombre del día; sin show va la actividad principal
@@ -333,12 +341,20 @@ test('sin show, el nombre del día es la actividad principal (nunca Música, Pre
   const fn = ui.match(/const gvPrincipal = (\(hours\) => \{[\s\S]*?\n  \});/)[1];
   const gvPrincipal = Function(`const GV_RELLENO = ${re}; return ${fn}`)();
   const pvFn = Function(`${rd('pv.html').match(/function principal\(hours\) \{[\s\S]*?\n  \}/)[0]}; return principal;`)();
-  const casos = [['kennedy', 8, 'Especial'], ['kennedy', 9, 'Show'], ['frida', 8, 'Dobles'], ['frida', 9, 'Juegos y despecho'], ['frida', 10, 'Juegos de Frida'], ['tobalaba', 8, 'Noche de Juegos XL']];
+  // nunca un bloque suelto («Especial», «Show», «Dobles») ni «Cierre» (consejero de sistemas, ronda 5); esos días el servidor
+  // pone el nombre oficial de la noche (prueba en cartelera-oficial.test.js)
+  const casos = [['frida', 9, 'Juegos y despecho'], ['frida', 10, 'Juegos de Frida'], ['tobalaba', 8, 'Noche de Juegos XL']];
   for (const [v, d, esp] of casos) {
     const h = horasFijas(v, { y: 2027, m: 1, d });
     assert.equal(gvPrincipal(h).label, esp, `${v} ${d} (light-ui.js)`);
     assert.equal(pvFn(h).label, esp, `${v} ${d} (pv.html)`);
   }
+  for (const [v, d] of [['kennedy', 8], ['kennedy', 9], ['frida', 8]]) {
+    const h = horasFijas(v, { y: 2027, m: 1, d });
+    for (const f of [gvPrincipal, pvFn]) assert.ok(!/^(especial|show|dobles|cierre|m[uú]sica)$/i.test(f(h).label), `${v} ${d}: ${f(h).label}`);
+  }
+  assert.equal(gvPrincipal([{ label: 'Música' }, { label: 'Cierre' }]).label, '', 'Música y Cierre: nunca «Cierre»');
+  assert.equal(pvFn([{ label: 'Música' }, { label: 'Cierre' }]).label, '');
   assert.equal(gvPrincipal([{ label: 'Música' }, { label: 'Karaoke' }]).label, 'Karaoke', 'sin actividad principal: lo primero que no es Música');
   assert.equal(gvPrincipal([{ label: 'Música' }]).label, '', 'solo Música: nada');
   assert.equal(pvFn([{ label: 'MÚSICA' }]).label, '');

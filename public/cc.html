@@ -1016,7 +1016,7 @@ views.control = function () {
           o += '</div><div class="panel"><h2>En pantalla</h2>';
           if (!v || !l || !l.open) o += '<p class="muted">' + (v ? 'La sala light de este local no está disponible.' : 'No hay sala de juegos abierta. Los botones del GC de cada local están en su sala light.') + '</p>';
           else {
-            o += '<p class="muted">' + h(l.name) + ': ' + (l.sala ? 'ahora el GC muestra el juego en vivo.' : 'ahora el GC muestra el botón que tocaste; «Juego en vivo» lo devuelve al juego.') + ' Los juegos cargan sus escenas solos.</p><div class="row">';
+            o += '<p class="muted">' + h(l.name) + ': ' + (l.sala ? 'ahora el GC muestra el juego en vivo.' : 'ahora el GC muestra el botón que tocaste; «Juego en vivo» lo devuelve al juego.') + ' Los juegos cargan sus escenas solos.</p>' + (l.manualMs > 0 ? '<p class="muted">⏱️ GC puesto a mano: vuelve al automático en ' + Math.floor(Math.ceil(l.manualMs / 1000) / 60) + ':' + ('0' + (Math.ceil(l.manualMs / 1000) % 60)).slice(-2) + '</p>' : '') + '<div class="row">';
             var keys = luzKeys(v); var insta = !!(l.sala && show === 'insta');
             for (var k = 0; k < keys.length; k++) { var kk = keys[k][0]; o += btn(keys[k][1], kk === 'insta' ? 'stage' : 'luz', d('s', kk) + d('v', v), 'half' + ((kk === 'sala' ? l.sala && !insta : kk === 'insta' ? insta : !l.sala && l.stage === kk) ? ' on' : '')); }
             o += '</div><p><input id="luztext" maxlength="120" placeholder="Escribe aquí el texto del GC" value="' + h(l.text || '') + '"> ' + btn('✏️ GC personalizable', 'luzText', d('v', v), (!l.sala && l.stage === 'custom') ? 'on' : '') + '</p>';
