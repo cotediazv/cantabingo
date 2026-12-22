@@ -3134,10 +3134,15 @@
   // tapaba, con el auto de adelante y la salida de la curva: ahora más chico, arriba a la izquierda, dentro de la franja del
   // cielo (abajo de y 60 de 390). En la franja del video el lugar va en la pantallita (no hay nada a la izquierda); sin video
   // (dom), a la derecha del lugar de la franja HTML
-  const gpsEspejoR = (W, H, dom) => { const k = H / 360; const w = Math.min(W * 0.22, 170 * k); return { x: dom ? W * 0.14 : 12 * k, y: (dom ? 8 : 5) * k, w, h: w / 5 }; };
+  // Cote (22 dic, jugando: «El retrovisor está muy abajo, tapa el campo visual; tiene que estar más arriba»): pegado al techo
+  // como un retrovisor de verdad (su marco parte en y 0), un poco más angosto (20 % del ancho, como mucho 150 x 30 en el video
+  // de 360 de alto) y siempre a la izquierda de los km/h (lim: el borde izquierdo de los km/h de la franja; con un texto largo a
+  // la derecha, como «Vuelta lanzada · ⏱ …» en 16:9, se angosta en vez de montarse). Al medio no cabe: ahí van los km/h
+  // Sin video (dom) los datos son la franja HTML: el lugar a la izquierda (hasta ~110 px) y los km/h al medio (46 px de letra)
+  const gpsEspejoR = (W, H, dom, lim) => { const k = H / 360; const x0 = dom ? Math.max(W * 0.14, 124 * k) : 12 * k; if (dom) lim = W / 2 - 56 * k; let w = Math.min(W * 0.2, 150 * k); if (lim) w = Math.max(60 * k, Math.min(w, lim - 10 * k - x0)); return { x: x0, y: 3, w, h: w / 5 }; };
   const gpsEsp = { cv: null, q: 1, dom: false };
-  const gpsEspDraw = (x, W, H) => {
-    const e = gpsEsp; const cv = e.cv; e.cv = null; if (!cv) return; const r = gpsEspejoR(W, H, e.dom); const q = e.q;
+  const gpsEspDraw = (x, W, H, lim) => {
+    const e = gpsEsp; const cv = e.cv; e.cv = null; if (!cv) return; const r = gpsEspejoR(W, H, e.dom, lim); const q = e.q;
     x.save(); x.fillStyle = '#0d0e12'; x.fillRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6);
     x.translate(r.x + r.w, r.y); x.scale(-1, 1); x.drawImage(cv, 0, 360 * q, 320 * q, 64 * q, 0, 0, r.w, r.h); x.restore();
   };
@@ -3152,7 +3157,7 @@
     if (now - S.flash < 350) { x.fillStyle = `rgba(255,60,40,${0.45 * (1 - (now - S.flash) / 350)})`; x.fillRect(0, 0, W, H); }
     if (window.__gps) { const gr = x.createLinearGradient(0, 0, 0, 66); gr.addColorStop(0, 'rgba(0,0,0,.56)'); gr.addColorStop(0.45, 'rgba(0,0,0,.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, W, 66); } else { x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(0, 0, W, 44); } // /gps ronda 7: la franja, en degradado (sin el corte a 44)
     x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.font = '900 26px Manrope, Arial, sans-serif';
-    if (window.__gps) { x.save(); x.shadowColor = 'rgba(0,0,0,.85)'; x.shadowBlur = 6; gpsBarra(x, W, txt, d3); x.restore(); gpsEspDraw(x, W, H); } else { x.textAlign = 'left'; x.fillText(txt.pos, 14, 23); x.textAlign = 'right'; x.fillText(txt.lap, W - 14, 23); x.textAlign = 'center'; x.fillText(`${txt.kmh} km/h`, W / 2, 23); }
+    if (window.__gps) { x.save(); x.shadowColor = 'rgba(0,0,0,.85)'; x.shadowBlur = 6; const gb = gpsBarra(x, W, txt, d3); x.restore(); gpsEspDraw(x, W, H, gb.cx - gb.wm / 2); } else { x.textAlign = 'left'; x.fillText(txt.pos, 14, 23); x.textAlign = 'right'; x.fillText(txt.lap, W - 14, 23); x.textAlign = 'center'; x.fillText(`${txt.kmh} km/h`, W / 2, 23); }
     if (txt.cd) { const cy = /^[0-9]+$/.test(txt.cd) ? H * 0.58 : H * 0.42; x.font = '900 64px Manrope, Arial, sans-serif'; x.lineWidth = 8; x.strokeStyle = 'rgba(0,0,0,.6)'; x.strokeText(txt.cd, W / 2, cy); x.fillText(txt.cd, W / 2, cy); } // la cuenta, más abajo: deja ver las luces del pórtico
     if (txt.espera && !gpTilt.cal) { x.font = '900 26px Manrope, Arial, sans-serif'; x.lineWidth = 6; x.lineJoin = 'round'; x.strokeStyle = 'rgba(0,0,0,.75)'; x.strokeText('Espera el ¡YA!', W / 2, H * 0.73); x.fillStyle = '#ffd84d'; x.fillText('Espera el ¡YA!', W / 2, H * 0.73); x.fillStyle = '#fff'; } // que no invite a la salida en falso (consejo, 21 dic)
     if (gpTilt.cal) { x.save(); x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(W / 2 - 150, H * 0.73 - 22, 300, 44); x.fillStyle = '#ffd84d'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 26px Manrope, Arial, sans-serif'; x.fillText('Quédate quieto', W / 2, H * 0.73 + 1); x.restore(); } // mientras centra el volante

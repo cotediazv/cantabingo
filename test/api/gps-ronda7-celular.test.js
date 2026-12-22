@@ -34,7 +34,7 @@ test('/gps ronda 7: el espejo va en la franja del cielo, nunca sobre el horizont
   }
   // la v5 de /gps no dibuja el espejo de antes (al medio, y ≥ 88); se dibuja después de la franja, para que no lo oscurezca
   assert.match(ui, /if \(espejo && window\.__gps && !gp3dPerf\.lite\) \{ gpsEsp\.cv = cv; gpsEsp\.q = q; gpsEsp\.dom = !!cel; \}[^\n]*\n {4}else if \(espejo && !\(window\.__gps && gp3dPerf\.lite\)\) \{/);
-  assert.match(ui, /gpsBarra\(x, W, txt, d3\); x\.restore\(\); gpsEspDraw\(x, W, H\); \}/, 'en el video, encima de la franja');
+  assert.match(ui, /const gb = gpsBarra\(x, W, txt, d3\); x\.restore\(\); gpsEspDraw\(x, W, H, gb\.cx - gb\.wm \/ 2\); \}/, 'en el video, encima de la franja (ronda 7, espejo: a la izquierda de los km/h)');
   assert.match(ui, /gpExtras\(ctx, W, H, S, others, hs, color, M, V, d3\); if \(window\.__gps\) gpsEspDraw\(ctx, W, H\); \}/, 'sin video, después de la vista');
 });
 
