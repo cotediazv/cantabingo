@@ -100,7 +100,11 @@ test('/gps: sin clave no entra; con clave, la carrera de prueba completa (config
     // Sin clave no entra (la página sí abre: pide el ingreso)
     assert.equal((await srv.call('GET', '/gps')).status, 200, 'la página abre');
     assert.match(String((await srv.call('GET', '/gps')).body), /gpsim\/carrera-ui\.js/, 'con el Grand Prix nuevo de /gps');
-    for (const [m, p] of [['GET', '/gps/api/gps'], ['POST', '/gps/api/gps/start'], ['POST', '/gps/api/gps/otra'], ['POST', '/gps/api/gps/siguiente'], ['GET', '/gps/api/carrera'], ['GET', '/gps/api/carrera/host'], ['POST', '/gps/api/carrera/host'], ['GET', '/gps/api/live'], ['GET', '/gps/api/stage']]) {
+    // Ver sí, sin clave (Cote, 22 dic: la tele de su casa abre el tablero y no debe pedir clave); cambiar algo, no
+    for (const p of ['/gps/api/gps', '/gps/api/carrera', '/gps/api/stage']) {
+      assert.equal((await srv.call('GET', p)).status, 200, `GET ${p} se puede ver sin clave`);
+    }
+    for (const [m, p] of [['POST', '/gps/api/gps/start'], ['POST', '/gps/api/gps/otra'], ['POST', '/gps/api/gps/siguiente'], ['GET', '/gps/api/carrera/host'], ['POST', '/gps/api/carrera/host']]) {
       assert.equal((await srv.call(m, p, m === 'POST' ? {} : undefined)).status, 401, `${m} ${p} sin clave`);
     }
     assert.equal((await srv.call('POST', '/gps/api/carrera/drive', { sid: 'x', token: 'y', th: 1 })).status, 403, 'el volante solo con la ficha de /gps');
