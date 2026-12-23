@@ -98,7 +98,7 @@ Festejo común de la marca (imitable en la mesa): **dos topones del auto + oreja
 
 ## Cómo entra y sale la capa (corrección del consejo, 23 dic)
 - **Momento del juego** (las viñetas de cada juego): la capa entra cuando el juego llega a ese momento, porque el servidor la manda. Quien le da voz dice la frase manteniendo «🎙 Hablar» en su celular. El conejo sale solo 4 s después de soltar, o 4 s después de entrar si no habla.
-- **Conversación** (las escenas con el animador): quien le da voz activa «💬 Conversación» en su celular. El conejo se queda en pantalla entre línea y línea y sale con «Terminar» o con la palabra de corte («¡Gracias, Turbo!»).
+- **Conversación** (las escenas con el animador): quien le da voz activa «💬 Conversación» en su celular. El conejo se queda en pantalla entre línea y línea y sale con «Terminar» o con la palabra de corte («¡Gracias, Brisa!», con el apodo del conejo que habla).
 - **Sin texto escrito:** la tarjeta del conejo en pantalla lleva solo el número, el equipo, el apodo y «HABLA EN VIVO», nunca la frase, porque la voz puede improvisar. Las frases del storyboard son subtítulos del guion.
 - **En OBS** la capa es otra fuente de navegador encima de todo.
 - **En la tele de los locales** (decos con `pv.html` y tableros) no se puede poner una segunda fuente encima: la capa va dentro de la misma página, en un recuadro transparente que no recibe toques.

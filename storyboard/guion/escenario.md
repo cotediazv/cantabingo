@@ -33,7 +33,7 @@ El Rosko y el Karaoke: solo el puente al juego siguiente. En el Karaoke, solo en
 ## Reglas
 1. Una conversación por juego, como máximo: 12 s, 4 o 5 líneas, cada línea del conejo de menos de 1,5 s. Es la única excepción a los 4 s.
 2. La última palabra es del animador, y con ella vuelve al público.
-3. Palabra de corte: «¡Gracias, Turbo!». La voz suelta el botón y la capa sale.
+3. Palabra de corte: «¡Gracias, <apodo del conejo que habla>!» (por ejemplo «¡Gracias, Brisa!»). La voz suelta el botón y la capa sale.
 4. Nunca durante los números, las preguntas, la llamada, la definitiva, los lugares, los votos ni el suspenso.
 5. El conejo no dice nombres ni premios, no anuncia al ganador y no le habla a una persona del público: solo al equipo o a todos.
 6. El DJ tiene el fader de la voz y el animador tiene «🔇 Silenciar voz».
