@@ -13,8 +13,8 @@ Cote: «Incluso puede interactuar con el animador, como integrado al escenario.�
 **A. Bingo: desafía al animador (El Turbo).** Activa: la voz, antes del primer número. Entra derrapando por la derecha y sale acelerando antes de `bingo_numero`. Luces: `conejo_entra` rojo.
 ANIMADOR: ¿Listos para el bingo? / EL TURBO: ¡Cante más rápido, oiga! / ANIMADOR: Los números se cantan con calma. / EL TURBO: ¡Ya po, que me aburro! / ANIMADOR: Silencio, que viene el primero.
 
-**B. Elegir el juego: responde (La Brisa).** Activa: el juego, al abrir la votación. Sube desde abajo y sale antes del cierre. Luces: barrido celeste sobre `juego_siguiente`.
-ANIMADOR: Brisa, ¿tú votaste? / LA BRISA: Yo calculo, no voto. / ANIMADOR: ¿Y qué calculaste? / LA BRISA: Que el público manda.
+**B. Elegir el juego: responde (La Brisa).** Activa: la voz, en la lámina «¡A votar!», ANTES de «🗳️ Iniciar votación (30 s)». Sube desde abajo y sale antes de que parta la votación (durante los votos el conejo calla). Luces: barrido celeste sobre `juego_siguiente`.
+ANIMADOR: Brisa, ¿tú vas a votar? / LA BRISA: Yo calculo, no voto. / ANIMADOR: ¿Y qué calculaste? / LA BRISA: Que el público manda. / ANIMADOR: ¡Entonces, a votar!
 
 **C. El Festival: se pica con otro conejo (La Chispa y El Conde).** Activa: la voz, antes de `festival_canta`. El Conde asoma solo para su línea.
 ANIMADOR: Chispa, ¿tú cantarías? / LA CHISPA: ¡Yo nací para esto! / EL CONDE: Con clase, por favor. / LA CHISPA: ¡Uy, el delicado! / ANIMADOR: Tranquilos, que aquí canta el público.
