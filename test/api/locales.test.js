@@ -124,7 +124,12 @@ test('Instagram, programación y pantallas de los locales responden', async () =
 test('enlaces cortos y QR', async () => {
   const r = await fetch(`${srv.url}/vk?diag=1`, { redirect: 'manual' });
   assert.ok([301, 302, 307, 308].includes(r.status));
-  assert.match(r.headers.get('location'), /vertical\/kennedy.*diag=1|diag=1.*vertical\/kennedy/);
+  // /vk abre la versión liviana con el video ya girado (Cote, 23 dic) y conserva lo que va después de «?»
+  assert.equal(r.headers.get('location'), '/pv.html?p=kennedy&girar=1&diag=1');
+  const r2 = await fetch(`${srv.url}/VK`, { redirect: 'manual' });
+  assert.equal(r2.headers.get('location'), '/pv.html?p=kennedy&girar=1');
+  const cc = await fetch(`${srv.url}/cc`, { redirect: 'manual' });
+  assert.equal(cc.headers.get('location'), '/cc.html');
   const qr = await fetch(`${srv.url}/api/qr?text=${encodeURIComponent('https://ejemplo.cl/#/jugar')}`);
   assert.equal(qr.status, 200);
   const page = await fetch(`${srv.url}/`);

@@ -58,10 +58,10 @@
     // reglas. Escrito en JavaScript antiguo para que corra en cualquier navegador.
     (function () {
       // Los enlaces cortos escritos con «#» (ej. cantabingo.onrender.com/#/vk) llevan al mismo lugar que sin «#»
-      var SHORT = { '#/vk': '#/vertical/kennedy', '#/cc': '/cc.html' };
+      var SHORT = { '#/vk': '/pv.html?p=kennedy&girar=1', '#/cc': '/cc.html' };
       var hash = location.hash || '';
       var to = SHORT[hash.toLowerCase().replace(/\/+$/, '')];
-      if (to && to.charAt(0) === '/') { location.replace(to + location.search); return; }
+      if (to && to.charAt(0) === '/') { location.replace(to + (location.search ? (to.indexOf('?') >= 0 ? '&' : '?') + location.search.slice(1) : '')); return; }
       if (to) hash = to;
       var m = /^#\/(vertical|vertical-in|pantalla)\/([a-z-]+)/.exec(hash);
       var old = false;
