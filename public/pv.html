@@ -576,6 +576,21 @@
     clearTimeout(playCheck);
     playCheck = setTimeout(function () { if (cur === 'video' && vid.paused) tap.className = ''; }, 3000); // iPad antiguo: hay que tocar
   }
+  // Todas las pantallas que muestran el mismo video van en el mismo punto (Cote, 23 dic: las dos verticales de Kennedy, una
+  // al lado de la otra, «ya no cargan al mismo tiempo»). El punto sale de la hora del servidor (now()): segundo actual
+  // módulo el largo del video. Solo corrige si se desvía más de 0,25 s (un salto corto), para no hacer saltos de más.
+  var sincroN = 0;
+  function sincro() {
+    if (cur !== 'video' || vid.paused || !vid.getAttribute('src')) return;
+    var d = vid.duration;
+    if (!d || !isFinite(d) || d < 2 || vid.readyState < 2) return;
+    var meta = (now() / 1000) % d;
+    var dif = vid.currentTime - meta;
+    if (dif > d / 2) dif -= d; else if (dif < -d / 2) dif += d;
+    if (Math.abs(dif) > 0.25) { try { vid.currentTime = meta + 0.05; sincroN++; } catch (e) { /* nada */ } }
+  }
+  vid.addEventListener('playing', function () { setTimeout(sincro, 300); }, false);
+  setInterval(sincro, 5000);
   function onTouch() { if (cur === 'video') { tap.className = 'hide'; play(); } }
   document.addEventListener('click', onTouch, false);
   document.addEventListener('touchend', onTouch, false);
@@ -1349,7 +1364,7 @@
     try {
       x.open('POST', '/api/deco', true); x.setRequestHeader('Content-Type', 'application/json'); x.timeout = 10000;
       x.send(JSON.stringify({ p: P, vista: cur, emi: !!(eOn && (cur === 'sala' || eTest)), cuadros: !!fOn, emiUrl: !!eUrl, intentando: !!(epc && !eOn), rtc: !!window.RTCPeerConnection, fallos: eFails, err: eErr, ice: epc ? (epc.iceConnectionState || '') : eIce, codecs: eCodecs, saltos: eSaltos, vw: emi.videoWidth || 0, vh: emi.videoHeight || 0, soloA: stSoloA, ver: myTag || '', ua: String(navigator.userAgent || '').slice(0, 160), w: window.innerWidth, h: window.innerHeight,
-        cvw: vid.videoWidth || 0, cvh: vid.videoHeight || 0, ct: Math.round(vid.currentTime || 0), cerr: vid.error ? vid.error.code || 1 : 0, crs: vid.readyState || 0, arreglos: vFixes,
+        cvw: vid.videoWidth || 0, cvh: vid.videoHeight || 0, ct: Math.round(vid.currentTime || 0), cerr: vid.error ? vid.error.code || 1 : 0, sincro: sincroN, crs: vid.readyState || 0, arreglos: vFixes,
         mem: memMb(), memMax: memMaxMb(), min: Math.round((t - pvT0) / 60000), giro: vidGiro(), antes: pvAntes, caidas: pvCaidas }));
     } catch (e) { /* nada */ }
   }
