@@ -40,7 +40,4 @@ test('pv.html: usa el video girado solo con la pantalla girada, y avisa la salud
   assert.match(t, /vidGirado = st\.girado \|\| ''; vidPlace\(\);/);
   assert.match(t, /pvVida\(false\); setInterval/);
   assert.match(t, /cvw: vid\.videoWidth/);
-  // las pantallas del mismo video van en el mismo punto, por la hora del servidor (Cote, 23 dic)
-  assert.match(t, /var meta = \(now\(\) \/ 1000\) % d;/);
-  assert.match(t, /setInterval\(sincro, 5000\)/);
 });

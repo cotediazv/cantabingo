@@ -1046,7 +1046,7 @@ app.post('/api/deco', (req, res) => {
   if (!p) return res.json({ ok: false });
   decos[p] = { at: Date.now(), vista: String(b.vista || '').slice(0, 20), emi: !!b.emi, cuadros: !!b.cuadros, emiUrl: !!b.emiUrl, intentando: !!b.intentando, rtc: !!b.rtc, fallos: Number(b.fallos) || 0, err: String(b.err || '').slice(0, 120), ice: String(b.ice || '').slice(0, 20), codecs: String(b.codecs || '').slice(0, 80), saltos: Number(b.saltos) || 0, vw: Number(b.vw) || 0, vh: Number(b.vh) || 0, soloA: !!b.soloA, ver: String(b.ver || '').slice(0, 60), ua: String(b.ua || '').slice(0, 160), w: Number(b.w) || 0, h: Number(b.h) || 0,
     // Video de la cartelera y salud de la página (Cote por Code 0, 23 dic: el Chrome del deco de Kennedy se cerraba a los pocos minutos)
-    cvw: Number(b.cvw) || 0, cvh: Number(b.cvh) || 0, ct: Number(b.ct) || 0, cerr: Number(b.cerr) || 0, crs: Number(b.crs) || 0, arreglos: Number(b.arreglos) || 0, sincro: Number(b.sincro) || 0,
+    cvw: Number(b.cvw) || 0, cvh: Number(b.cvh) || 0, ct: Number(b.ct) || 0, cerr: Number(b.cerr) || 0, crs: Number(b.crs) || 0, arreglos: Number(b.arreglos) || 0,
     mem: Number(b.mem) || 0, memMax: Number(b.memMax) || 0, min: Number(b.min) || 0, giro: String(b.giro || '').slice(0, 10),
     antes: b.antes && typeof b.antes === 'object' ? { min: Number(b.antes.min) || 0, hace: Number(b.antes.hace) || 0, mem: Number(b.antes.mem) || 0, vista: String(b.antes.vista || '').slice(0, 20) } : null,
     caidas: Number(b.caidas) || 0 };
