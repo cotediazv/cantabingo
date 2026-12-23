@@ -40,6 +40,11 @@
     // la tarjeta del podio ni «Tu mejor vuelta»; gps.css)
     const finAlto = () => { const de = document.documentElement; de.classList.toggle('gps-fin-on', !finEl.hidden); if (!finEl.hidden) de.style.setProperty('--gps-fin-h', `${finEl.offsetHeight}px`); };
     const paintBar = () => { const h = bar(e); if (h !== shown) { shown = h; barEl.innerHTML = h; } barEl.className = `gps-bar gps-${e.etapa}`; finEl.hidden = e.etapa !== 'final' || armando; document.documentElement.style.setProperty('--gps-bar-h', `${barEl.offsetHeight}px`); finAlto(); }; // (ronda 7: el alto real de la barra, para que nada quede bajo ella; gps.css)
+    // ronda 8 (Cote, 23 dic: «Un retrovisor que esté arriba, pero pegado al borde»): con la página entera a pantalla completa
+    // (sin el video), mientras se maneja la barra de etapa no queda encima de la vista a bordo (tapaba el borde de arriba del
+    // espejo); con el video a pantalla completa ya no se ve. gps.css: html.gps-fs
+    const fsMira = () => { const fe = document.fullscreenElement || document.webkitFullscreenElement; document.documentElement.classList.toggle('gps-fs', !!(alive && fe && fe.contains(barEl))); };
+    document.addEventListener('fullscreenchange', fsMira); document.addEventListener('webkitfullscreenchange', fsMira);
     const tick = async () => {
       if (busy || !alive) return; busy = true; const v0 = vez;
       const x = await api('GET', '/gps/api/gps').catch(() => null); busy = false;
@@ -68,7 +73,7 @@
       paintBar(); rev = e.rev || ''; window.phoneCarrera.draw(e.sid, e.token); tick();
     };
     barEl.onclick = onClick; finEl.onclick = onClick;
-    return () => { document.documentElement.style.removeProperty('--gps-bar-h'); alive = false; clearInterval(t1); clearInterval(t2); window.phoneCarrera.stop(); document.documentElement.classList.remove('cel-fija', 'gps-on', 'gps-fin-on'); };
+    return () => { document.removeEventListener('fullscreenchange', fsMira); document.removeEventListener('webkitfullscreenchange', fsMira); document.documentElement.classList.remove('gps-fs'); document.documentElement.style.removeProperty('--gps-bar-h'); alive = false; clearInterval(t1); clearInterval(t2); window.phoneCarrera.stop(); document.documentElement.classList.remove('cel-fija', 'gps-on', 'gps-fin-on'); };
   };
 
   // «▶ INICIAR CARRERA DE PRUEBA» en el tablero y el GC (Cote, 22 dic): una carrera con los 5 autos manejados por bots, para

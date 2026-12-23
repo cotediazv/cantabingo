@@ -207,3 +207,8 @@ html.gps-on .gp-hud > b[data-gplap] { margin-left: auto; white-space: nowrap; ov
 #cr.gp3dtv.gps-comp .gpt-st { padding: 0 calc(var(--gps-sth) * .5); }
 #cr.gp3dtv.gps-comp .gpt-st.gps-dos { white-space: normal; height: auto; max-height: var(--gps-hh); line-height: 1.12; top: calc(var(--gps-y) + var(--gps-hh) / 2); transform: translateY(-50%); padding: calc(var(--gps-hh) * .08) calc(var(--gps-sth) * .5); }
 #cr.gp3dtv.gps-comp .gpt-st.gps-dos * { white-space: normal; }
+/* /gps ronda 8 (Cote, 23 dic, en su iPhone: «Un retrovisor que esté arriba, pero pegado al borde»): con la página entera a
+   pantalla completa, durante la carrera la barra de etapa se oculta: tapaba el borde de arriba de la vista a bordo y el
+   espejo quedaba bajo ella. En la práctica y la clasificación sigue (lleva «⏭ Siguiente») y al final vuelve (el podio,
+   «Otra carrera»). html.gps-fs lo pone gps-ui.js */
+html.gps-fs .gps-bar.gps-carrera { display: none; }
