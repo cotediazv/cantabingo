@@ -631,12 +631,12 @@
     </ol>
     <div class="fila"><button class="chip" id="avisoCopiar">Copiar el tema</button><button class="chip" id="avisoProbar">Mandar aviso de prueba</button></div>
     <h3>OBS: transmisión automática</h3>
-    <p>El Dell hace partir y parar la transmisión de OBS solo: <b>jueves, viernes y sábado de 20:00 a 00:30</b>, salvo los días que Programación marca cerrados (ahí no parte sola; si ya está al aire, no se corta). Si OBS se cierra (o Windows se reinicia), el Dell lo vuelve a abrir solo en menos de un minuto, a cualquier hora: en el horario de show transmitiendo, y fuera de él sin transmitir, solo con el fondo en las pantallas (para eso OBS tiene que tener marcado «Guardar proyectores al salir»). Para cerrar OBS a propósito (actualizarlo o cambiar algo) toca <b>Pausar OBS 30 min</b>: el Dell no lo reabre en ese rato (la pausa no vale en el horario de show). Si alguien la detiene a mano dentro del horario, no se vuelve a prender. Las luces, además, se encienden solas en Standby a las 19:00 (jueves a sábado).</p>
+    <p>El Dell hace partir y parar la transmisión de OBS solo: <b>jueves, viernes y sábado de 20:00 a 00:30</b>, salvo los días que Programación marca cerrados (ahí no parte sola; si ya está al aire, no se corta). Si OBS se cierra (o Windows se reinicia), el Dell lo vuelve a abrir solo en menos de un minuto, a cualquier hora: en el horario de show transmitiendo, y fuera de él sin transmitir, solo con el fondo en las pantallas (para eso OBS tiene que tener marcado «Guardar proyectores al salir»). Para cerrar OBS a propósito (actualizarlo o cambiar algo) toca <b>Pausar OBS 30 min</b>: el Dell no lo reabre en ese rato (la pausa no vale en el horario de show). El Dell recuerda cuántas pantallas tenían fondo y avisa si al volver OBS hay menos; si se quita una pantalla a propósito, toca <b>Contar las pantallas de nuevo</b>. Si alguien la detiene a mano dentro del horario, no se vuelve a prender. Las luces, además, se encienden solas en Standby a las 19:00 (jueves a sábado).</p>
     <p>Estado: <b id="obsEstado">—</b></p>
     <p class="help" id="obsProg"></p>
     <div class="fila"><input type="password" id="obsClave" placeholder="Clave del servidor WebSocket de OBS" autocomplete="off" style="flex:1;min-width:180px;background:#121419;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px">
       <button class="chip" id="obsGuardar">Guardar clave</button><button class="chip" id="obsProbar">Probar</button></div>
-    <div class="fila"><button class="chip" id="obsPausa">Pausar OBS 30 min</button><button class="chip" id="obsSinPausa">Quitar la pausa</button></div>
+    <div class="fila"><button class="chip" id="obsPausa">Pausar OBS 30 min</button><button class="chip" id="obsSinPausa">Quitar la pausa</button><button class="chip" id="obsProy">Contar las pantallas de nuevo</button></div>
     <h3>Diagnóstico del Dell</h3>
     <p>Qué está gastando el Dell, su memoria, OBS, Windows Update, antivirus y errores de las últimas 24 horas. Solo mira, no cambia nada. Toca «Copiar» y pégalo en el registro para Code 4.</p>
     <div class="fila"><button class="chip" id="diagVer">🩺 Ver diagnóstico</button><button class="chip" id="diagCopiar" hidden>Copiar</button></div>
@@ -4731,13 +4731,14 @@ function pintarObs(r){ $('obsEstado').textContent = !r ? '—' : (r.clave ? '' :
   (r.estado === 'conectado' ? (r.transmitiendo ? ' · transmitiendo' : ' · sin transmitir') : '') + (r.enHorario ? ' · ahora es horario de transmisión' : '') +
   (r.cerradoHoy ? ' · hoy el local está cerrado según Programación: no parte sola' : '') +
   (r.pausa ? ' · en pausa de mantención hasta las ' + r.pausa + ' (no se reabre)' : '') +
-  (r.proyectores >= 0 && r.estado === 'conectado' ? ' · proyectores de OBS abiertos: ' + r.proyectores : '');
+  (r.proyectores >= 0 && /^conectado/.test(r.estado || '') ? ' · pantallas con fondo (proyectores a pantalla completa): ' + r.proyectores : '');
   $('obsProg').textContent = r && r.prog ? r.prog : ''; }
 async function verObs(q){ if (DEMO) { $('obsEstado').textContent = 'en la versión de prueba no hay OBS'; return; }
   try { pintarObs(q ? await postApi('/api/obs', q) : await api('/api/obs')); } catch(e){ $('obsEstado').textContent = 'no se pudo preguntar al Dell'; } }
 $('obsGuardar').onclick = () => { const c = $('obsClave').value.trim(); if (!c) return toast('Escribe la clave de OBS'); $('obsEstado').textContent = 'Probando…'; verObs({ clave: c }).then(() => { $('obsClave').value = ''; }); };
 $('obsPausa').onclick = () => verObs({ pausa: '30' });
 $('obsSinPausa').onclick = () => verObs({ pausa: '0' });
+$('obsProy').onclick = () => verObs({ proyectores: '1' });
 $('obsProbar').onclick = () => { $('obsEstado').textContent = 'Probando…'; verObs({ probar: '1' }); };
 // Diagnostico del Dell (Cote, 28 nov): lo arma el Dell (tarda unos segundos) y aqui se ve y se copia
 $('diagVer').onclick = async () => {

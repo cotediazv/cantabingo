@@ -550,7 +550,7 @@ namespace KRB {
     // las luces. Vence sola y nunca vale en el horario de show.
     public static DateTime PausaHasta = DateTime.MinValue;
     static int aperturas = 0; static bool avisoBucle = false, avisoShow = false;
-    public static string Pausa() { return DateTime.Now < PausaHasta ? PausaHasta.ToString("HH:mm") : ""; }
+    public static string Pausa() { return DateTime.Now < PausaHasta ? PausaHasta.ToString("HH:mm") + (HorarioFijo(DateTime.Now) ? " (no vale en el horario de show)" : "") : ""; }
     static bool Instalando() {
       foreach (Process p in Process.GetProcesses()) {
         string n = p.ProcessName.ToLowerInvariant();
@@ -583,14 +583,33 @@ namespace KRB {
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, StringBuilder b, int n);
+    [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
+    [StructLayout(LayoutKind.Sequential)] struct MONINFO { public int cbSize; public RECT mon, work; public uint flags; }
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint f);
+    [DllImport("user32.dll")] static extern bool GetMonitorInfoW(IntPtr m, ref MONINFO i);
+    // proyector a pantalla completa en una pantalla que no es la principal del Dell (consejo, operacion: los proyectores en
+    // ventana, para mirar, no cuentan)
+    static bool PantallaCompletaExterna(IntPtr h) {
+      RECT w; if (!GetWindowRect(h, out w)) return false;
+      IntPtr m = MonitorFromWindow(h, 2); MONINFO i = new MONINFO(); i.cbSize = Marshal.SizeOf(typeof(MONINFO));
+      if (m == IntPtr.Zero || !GetMonitorInfoW(m, ref i)) return false;
+      if ((i.flags & 1) != 0) return false;                                 // MONITORINFOF_PRIMARY
+      return w.L <= i.mon.L && w.T <= i.mon.T && w.R >= i.mon.R && w.B >= i.mon.B;
+    }
     static DateTime despuesDeAbrir = DateTime.MinValue, ultimaCuenta = DateTime.MinValue; static int proyMax = -1;
     public static int Proyectores = -1;
+    public static void OlvidarProyectores() {                  // desde el panel: si se quito una pantalla a proposito
+      int n = ContarProyectores(); proyMax = n; Proyectores = n;
+      try { File.WriteAllText(Path.Combine(Path.GetDirectoryName(Archivo) ?? ".", "obs-proyectores.txt"), n.ToString()); } catch {}
+      Bitacora.Anotar("OBS: se fijo la cuenta de proyectores en " + n + " (desde el panel)");
+    }
     static int ContarProyectores() {
       HashSet<uint> pids = new HashSet<uint>(); foreach (Process p in Process.GetProcessesByName("obs64")) pids.Add((uint)p.Id);
       if (pids.Count == 0) return 0; int n = 0;
       EnumWindows((h, x) => { uint pid; GetWindowThreadProcessId(h, out pid);
         if (pids.Contains(pid) && IsWindowVisible(h)) { StringBuilder b = new StringBuilder(256); GetWindowTextW(h, b, 256);
-          string t = b.ToString().ToLowerInvariant(); if (t.Contains("royect") || t.Contains("rojector")) n++; }
+          string t = b.ToString().ToLowerInvariant(); if (!t.StartsWith("obs ") && (t.Contains("royect") || t.Contains("rojector")) && PantallaCompletaExterna(h)) n++; }   // la ventana principal («OBS 32… - Perfil…») no cuenta
         return true; }, IntPtr.Zero);
       return n;
     }
@@ -636,10 +655,12 @@ namespace KRB {
         Bitacora.Anotar("OBS: se abrio 3 veces y no quedo funcionando; ahora se intenta cada 10 min");
         Aviso.Mandar("OBS no queda funcionando: el Dell lo abri\u00f3 3 veces y se vuelve a cerrar (" + DateTime.Now.ToString("HH:mm") + "). Hay que revisarlo en el Dell.", true); }
       try {
-        ProcessStartInfo pi = new ProcessStartInfo(ruta, transmitir ? "--startstreaming" : "");
+        // (consejo, 23 dic) sin --startstreaming: la transmision la parte Revisar con StartStream al reconectar, siempre bajo la
+        // regla del horario, para que la parada de las 00:30 gane siempre (con la opcion podia partir sola despues de la parada)
+        ProcessStartInfo pi = new ProcessStartInfo(ruta, "");
         pi.WorkingDirectory = Path.GetDirectoryName(ruta); pi.UseShellExecute = true; Process.Start(pi);
         if (transmitir) {
-          Bitacora.Anotar("OBS estaba cerrado: el Dell lo abrio de nuevo y pidio transmitir");
+          Bitacora.Anotar("OBS estaba cerrado: el Dell lo abrio de nuevo; al conectar se retoma la transmision");
           if (!avisoShow) { avisoShow = true; Aviso.Mandar("OBS se hab\u00eda cerrado en el show. El Dell lo abri\u00f3 de nuevo (" + DateTime.Now.ToString("HH:mm") + ").", true); }
         } else {
           Bitacora.Anotar("OBS estaba cerrado: el Dell lo abrio de nuevo, sin transmitir (fuera del horario de show)");
@@ -1496,6 +1517,7 @@ namespace KRB {
       if (ruta == "/api/obs") {
         string c = Arg(query, "clave"); if (c != null) Obs.GuardarClave(c);
         if (c != null || Arg(query, "probar") != null) Obs.Revisar();
+        if (Arg(query, "proyectores") != null) Obs.OlvidarProyectores();
         string pz = Arg(query, "pausa"); int pm;
         if (pz != null && int.TryParse(pz, out pm)) { pm = Math.Max(0, Math.Min(60, pm)); Obs.PausaHasta = pm == 0 ? DateTime.MinValue : DateTime.Now.AddMinutes(pm);
           Bitacora.Anotar(pm == 0 ? "OBS: se quito la pausa de mantencion" : "OBS: pausa de mantencion por " + pm + " min (el Dell no lo reabre)"); }
