@@ -198,3 +198,6 @@ html.gps-on .gp-hud > b[data-gplap] { margin-left: auto; white-space: nowrap; ov
   html.gps-on .gps-fin { flex-direction: row; justify-content: center; gap: 14px; padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 14px rgba(10, 8, 30, .85); }
   html.gps-on .gps-fin button.gps-otra-si { width: min(62%, 460px); }
 }
+
+/* /gps ronda 8b: el aviso del tablero en el celular con sus dos botones, uno bajo el otro */
+.gps-aviso .btn { display: block; width: 100%; box-sizing: border-box; }

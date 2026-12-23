@@ -3312,6 +3312,7 @@
   };
   // el motor del celular: sube de tono con la velocidad; solo si el audio ya está encendido (primer toque: gpAudOn) y sin ?mudo
   let gpsMot = null;
+  const GPS_FIN_FRENA_S = 3; // /gps ronda 8b: tras la meta, de la máxima a 0 en 3 s (frena suave)
   const gpsMotor = (S, on) => {
     if (window.GPSonido && window.GPSonido.activo()) return; // (ronda 7: con gp-sonido.js suena su motor de karting; este queda de respaldo)
     if (!window.__gps || !gpAC || /[?&]mudo/.test(location.search)) return;
@@ -3692,8 +3693,9 @@
         if (now - S.sentAt >= 100) send();
       } else {
         rrrr(false); const h9 = window.__gps && S.fin ? ((pst && pst.horses) || []).find((h) => h.horse === myH()) : null;
-        if (h9 && h9.d != null) { // /gps (ronda 6, simracing 3): tras la meta rueda como en la tele (gpRollV/gpRollD del servidor, con la velocidad con que cruzó)
-          if (h9.v != null) S.v = h9.v; S.d += S.v * dt; S.d += (h9.d - S.d) * Math.min(1, dt * 2); if (h9.lat != null) S.lat += (h9.lat - S.lat) * Math.min(1, dt * 2);
+        if (h9 && h9.d != null) { // /gps: tras la meta el acelerador queda trabado y el auto frena suave hasta detenerse (ronda 8b, Cote, 22 dic:
+          // «Después de que se acaba el juego, sigue acelerado, como al máximo»; antes rodaba al 30-45 % como en la tele); se abre a su carril como en la tele
+          S.th = 0; S.br = 0; S.v = Math.max(0, S.v - (c.gpVmax / GPS_FIN_FRENA_S) * dt); S.d += S.v * dt * S.k; if (h9.lat != null) S.lat += (h9.lat - S.lat) * Math.min(1, dt * 2);
         } else if (run && (run.fin || S.fin) && S.v > 0) { S.v = Math.max(0, S.v - 8 * dt); if (S.fin) S.d += S.v * dt * 0.5; } // después de la meta frena de a poco
       }
       gpRace(S, now, M, V); draw(now, c, M, V, go);

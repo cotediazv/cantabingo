@@ -188,7 +188,7 @@ test('/gps ronda 8: el chirrido sube con la fuerza lateral y la frenada, 0 en re
   assert.ok(juntas > l1 + f2 * 0.5 && juntas > f2, `juntas, más (${juntas})`);
   // a lo más, bajo el motor
   const max = ch(S0({ v: 16, kk: 1, push: 5, sl: 1, br: 1, th: 0 }), { lim: 1.98 }); const st = G.estado();
-  assert.ok(max <= 0.035 + 1e-9 && max < st.motor * 0.5, `«un poquito»: ${max} bajo el motor ${st.motor}`);
+  assert.ok(max <= 0.08 + 1e-9 && max < st.motor, `a lo más 0,08, bajo el motor: ${max} (motor ${st.motor})`); // ronda 8b: «No escucho el chirrido»
   // la física puede mandar fLat y fFreno directo
   assert.equal(G.gpsFuerzaRuedas({ S: S0(), fLat: 0, fFreno: 0 }).f, 0);
   assert.ok(G.gpsFuerzaRuedas({ S: S0(), fLat: 1, fFreno: 1 }).f === 1);
@@ -231,4 +231,37 @@ test('/gps ronda 8: sin las barras rojas de los costados en ningún estado de de
   // y la vibración de /gps es la de gp-sonido.js (con tope), no la de cada 120 ms
   assert.ok(/if \(!window\.__gps && warn && navigator\.vibrate/.test(UI));
   assert.ok(/GPSonido\.vibrar\(\{ S, go,/.test(UI));
+});
+
+// Ronda 8b (Cote, 22 dic): «No escucho el chirrido de los neumáticos cuando hay giros» y «Después de que se acaba el juego,
+// sigue acelerado, como al máximo»
+test('/gps ronda 8b: el chirrido se oye en una curva a fondo con el agarre 0,74, y tras la meta el motor baja a ralentí y se apaga', () => {
+  const { G } = cargar(); G.iniciar();
+  const ch = (S, o) => { G.cuadro(D(S, o), null); return G.estado().chirrido; };
+  // curva a fondo, por dentro, con GP_GRIP 0,74: push = kk · (1/0,74)² = 1,83 (lim 1,98), sin patinar
+  const fondo = ch(S0({ v: 16, kk: 1, push: 1.83, sl: 0 }), { lim: 1.98 });
+  assert.ok(fondo >= 0.04, `curva a fondo: se oye (${fondo} ≥ 0,04)`);
+  const media = ch(S0({ v: 13, kk: 1, push: 1.83 * Math.pow(13 / 16, 2) }), { lim: 1.98 });
+  assert.ok(media > 0 && media < fondo, `curva fuerte a 80 %: menos (${media})`);
+  assert.equal(ch(S0({ v: 16, kk: 0.15, push: 0.27 }), { lim: 1.98 }), 0, 'curva suave: nada');
+  assert.ok(ch(S0({ v: 14, br: 1, th: 0 })) >= 0.03, 'frenada cerrada: se oye');
+  // tras la meta (go falso, S.fin): sin chirrido, el motor baja con la velocidad y en 0 se apaga
+  const fin = { pl: 1 };
+  assert.equal(ch(S0({ v: 16, kk: 1, push: 1.83, fin }), { go: false, lim: 1.98 }), 0, 'tras la meta: sin chirrido');
+  G.cuadro(D(S0({ v: 16, th: 1, fin }), { go: false }), null); const m1 = G.estado();
+  G.cuadro(D(S0({ v: 2, th: 1, fin }), { go: false }), null); const m2 = G.estado();
+  G.cuadro(D(S0({ v: 0, th: 1, fin }), { go: false }), null); const m3 = G.estado();
+  assert.ok(m2.motor < m1.motor, `baja con la velocidad (${m1.motor} → ${m2.motor})`);
+  assert.equal(m3.motor, 0, 'detenido: apagado');
+  assert.ok(m3.hz <= 95 + 0.1 * (430 - 95) + 1e-6, `en ralentí, sin acelerador (${m3.hz} Hz)`);
+});
+
+test('/gps ronda 8b: tras la meta el celular traba el acelerador y frena suave hasta 0', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/gpsim/carrera-ui.js'), 'utf8');
+  assert.match(ui, /const GPS_FIN_FRENA_S = 3;/);
+  assert.match(ui, /S\.th = 0; S\.br = 0; S\.v = Math\.max\(0, S\.v - \(c\.gpVmax \/ GPS_FIN_FRENA_S\) \* dt\);/);
+  assert.match(ui, /const go = run && snow\(\) >= myStart\(\) && !run\.fin && !S\.fin;/, 'tras la meta go es falso: sin vibración ni acelerador');
+  // simulación de la frenada: de la máxima a 0 en 3 s, cuadros de 1/30 s
+  let v = 16; let t = 0; while (v > 0 && t < 10) { v = Math.max(0, v - (16 / 3) * (1 / 30)); t += 1 / 30; }
+  assert.ok(Math.abs(t - 3) < 0.1, `se detiene en ~3 s (${t.toFixed(2)})`);
 });

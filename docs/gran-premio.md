@@ -4,6 +4,12 @@
 
 ## /gps: el Grand Prix nuevo de prueba desde el celular (22 dic, Cote por Code 0) — VIGENTE
 
+**Ronda 8b (22 dic, Cote por Code 0):**
+- **Tras la meta, el auto frena** («Después de que se acaba el juego, sigue acelerado, como al máximo»). En el celular del piloto, después de cruzar, el acelerador queda trabado y el auto frena suave de la máxima a 0 en 3 s (`GPS_FIN_FRENA_S`); ya no rueda al 30-45 % como la tele. El motor baja a ralentí con la velocidad y se apaga al detenerse. Sin chirrido, sin el auto de adelante y sin vibración. La tele y el tablero siguen rodando como antes (`gpRollV`), sin sonido.
+- **El chirrido se oye** («No escucho el chirrido de los neumáticos cuando hay giros»). Con el agarre 0,74, una curva a fondo llega al 92 % del límite y antes el chirrido quedaba en ~0,01. Ahora empieza desde el 45 % del límite, con `f = 0,95·lat + 0,6·freno + 0,5·lat·freno`, volumen `0,08·f^1,2` (tope 0,08, bajo el motor). En una curva a fondo suena a ~0,06; en curva suave y recta, nada.
+- **«📺 VER EL TABLERO AQUÍ»**: el aviso «Esto es el tablero» en un celular lleva un segundo botón que muestra el tablero igual, ajustado a la pantalla. Se recuerda en esa pestaña (`sessionStorage gpsTableroAqui`).
+
+
 Pedido de Cote: «Quisiera que existiera la forma de entrar al juego desde mi celular directo y correr unas carreras de simulación»; y después: «que incluya todo el proceso, desde la configuración de la pantalla, después la práctica, o sea, una vuelta de reconocimiento, luego la clasificación y luego la carrera». Publicar: «Publica /gps».
 
 - **Enlace:** `cantabingo.onrender.com/gps` (con la clave del moderador, la misma de `/cc`). Quien lo abre es el piloto del Equipo Rojo; los otros 4 autos los manejan pilotos virtuales y hay público virtual que juega los desafíos y carga la batería y el turbo.

@@ -168,7 +168,8 @@ test('/gps ronda 6: tras la meta el celular rueda como la tele; la vuelta de atr
   const u = lee('public/gpsim/carrera-ui.js');
   // simracing 3: después de la meta, la velocidad y la distancia del servidor (gpRollV/gpRollD con la velocidad del cruce, vR)
   assert.match(u, /const h9 = window\.__gps && S\.fin \? \(\(pst && pst\.horses\) \|\| \[\]\)\.find\(\(h\) => h\.horse === myH\(\)\) : null;/);
-  assert.match(u, /if \(h9\.v != null\) S\.v = h9\.v; S\.d \+= S\.v \* dt; S\.d \+= \(h9\.d - S\.d\)/);
+  // ronda 8b (Cote, 22 dic: «Después de que se acaba el juego, sigue acelerado»): el celular ya no rueda como la tele, frena suave hasta 0 (gps-sonido.test.js)
+  assert.match(u, /S\.th = 0; S\.br = 0; S\.v = Math\.max\(0, S\.v - \(c\.gpVmax \/ GPS_FIN_FRENA_S\) \* dt\);/);
   assert.match(lee('gps/carrera.js'), /return Math\.round\(gpRollV\(c\.gpVmax \|\| 16, \(run\.vR \|\| \{\}\)\[r\.horse\]/, 'el servidor publica la velocidad del rodaje');
   // diseñador 1: «+1 vuelta» (torre, GC, celular) y, en el podio, para quien no cruzó, «No terminó · +1 vuelta»
   assert.match(u, /else if \(x\.lv >= 1\) gap = window\.__gps \? \(x\.lv === 1 \? '\+1 vuelta' : `\+\$\{x\.lv\} vueltas`\) : `\+\$\{x\.lv\} V`;/, 'la torre');

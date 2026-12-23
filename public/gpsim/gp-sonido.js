@@ -34,7 +34,7 @@
     motorVol: 0.12, motorHz: [95, 430], // el motor de karting: ralentí → a fondo
     subida: 0.035, bajada: 0.14, // la respuesta: sube rápido con el acelerador, baja más lento
     adelanteVol: 0.16, adelanteMax: 60, adelanteRef: 10, // el de adelante: a 10 m suena a la mitad; a 60 m o más, nada
-    chirrVol: 0.035, golpeMin: 150, // el chirrido, «un poquito»: a lo más 0,035, bajo el motor (0,09 a 0,12)
+    chirrVol: 0.08, golpeMin: 150, // el chirrido: a lo más 0,08, junto al motor (0,09 a 0,12). Ronda 8b (Cote, 22 dic: «No escucho el chirrido de los neumáticos cuando hay giros»): con 0,035 no se oía
     vibraMs: 250, vibraMin: 0.25, // la vibración: un pulso de 10 a 20 ms, no más de uno cada 250 ms, desde un 25 % de fuerza
   };
   let ctx = null; let out = null; let ruido = null; let yo = null; let otro = null; let chirr = null;
@@ -63,11 +63,11 @@
     let lat = d && d.fLat != null ? cl(Number(d.fLat) || 0, 0, 1) : null; let fr = d && d.fFreno != null ? cl(Number(d.fFreno) || 0, 0, 1) : null;
     if (lat == null) {
       const lim = (d && d.lim) || 1.98; // GP_STEER × 0,9 de carrera-ui.js: desde ahí patina
-      const push = typeof S.push === 'number' ? S.push : Math.abs(S.kk || 0) * Math.pow(u / 0.44, 2); // 0,44 = GP_GRIP
-      lat = u > 0.25 ? Math.max(cl((push / lim - 0.6) / 0.5, 0, 1), cl(S.sl || 0, 0, 1)) : 0; // bajo el 60 % del límite, nada
+      const push = typeof S.push === 'number' ? S.push : Math.abs(S.kk || 0) * Math.pow(u / 0.74, 2); // 0,74 = GP_GRIP (ronda 8)
+      lat = u > 0.25 ? Math.max(cl((push / lim - 0.45) / 0.4, 0, 1), cl(S.sl || 0, 0, 1)) : 0; // bajo el 45 % del límite, nada (ronda 8b: con el agarre 0,74 una curva a fondo llega al 92 % y ya suena fuerte)
     }
     if (fr == null) fr = (S.br || 0) > 0.5 && u > 0.3 ? cl(((S.br || 0) - 0.5) / 0.4, 0, 1) * cl(u / 0.7, 0, 1) : 0;
-    return { lat, freno: fr, f: cl(0.7 * lat + 0.45 * fr + 0.8 * lat * fr, 0, 1) };
+    return { lat, freno: fr, f: cl(0.95 * lat + 0.6 * fr + 0.5 * lat * fr, 0, 1) };
   };
   // la vibración leve (ronda 8): un pulso corto mientras se fuerzan las ruedas (o pegado al muro / al pasto: d.muro), no más de
   // uno cada K.vibraMs; nada sin navigator.vibrate (iPhone), quieto, en el semáforo ni sin carrera (d.go falso)
@@ -178,12 +178,13 @@
       // 1) el motor propio
       const hz = motorHz(rpmDe(u, th, tur)); const sube = hz > est.hz;
       yo.tono(hz, sube ? K.subida : K.bajada); est.hz = hz;
-      est.motor = on ? K.motorVol * (0.75 + 0.25 * u) : 0; fija(yo.g.gain, est.motor, on ? 0.08 : 0.35);
+      const fin = !!S.fin; // ronda 8b (Cote, 22 dic: «Después de que se acaba el juego, sigue acelerado, como al máximo»): tras la meta, a ralentí y apagándose con el auto
+      est.motor = !on ? 0 : fin ? K.motorVol * 0.75 * cl(u / 0.25, 0, 1) : K.motorVol * (0.75 + 0.25 * u); fija(yo.g.gain, est.motor, on && !fin ? 0.08 : 0.35);
       // 2) el de adelante: el más cercano por delante en la pista (S.o: [auto, d, v, lat], de la última lectura del servidor)
       let best = null; const el = cl((Date.now() - (S.oAt || Date.now())) / 1000, 0, 1); const mpu = d.mpu || 4.17;
       const L = d.vuelta || 0; // el largo de una vuelta (unidades): la distancia es en la pista, no en vueltas sumadas
       (S.o || []).forEach((o) => { let dz = o[1] + (o[2] || 0) * el - (S.d || 0); if (L > 0) { dz = ((dz % L) + L) % L; if (dz > L / 2) dz -= L; } const z = dz * mpu; if (z > 0 && (!best || z < best.m)) best = { m: z, v: o[2] || 0, lat: o[3] != null ? o[3] : 0 }; });
-      const va = on && best ? volAdelante(best.m) : 0; est.adelante = K.adelanteVol * va; est.adelanteM = best ? best.m : null;
+      const va = on && !S.fin && best ? volAdelante(best.m) : 0; est.adelante = K.adelanteVol * va; est.adelanteM = best ? best.m : null;
       fija(otro.g.gain, est.adelante, 0.1);
       if (best) {
         otro.tono(motorHz(rpmDe(cl(best.v / vmax, 0, 1), 0.7, false)) * 1.03, 0.08); // un poco más agudo: no se confunde con el propio
@@ -191,7 +192,7 @@
         est.pan = cl(((best.lat || 0) - (S.lat || 0)) * 1.6, -0.85, 0.85); if (otro.pan) fija(otro.pan.pan, est.pan, 0.08);
       }
       // 3) el chirrido (ronda 8): las ruedas forzándose (gpsFuerzaRuedas), suave y bajo el motor; en recta o curva suave, 0
-      const fz = gpsFuerzaRuedas(d); const ch = on && fz.f > 0.08 ? Math.pow(fz.f, 1.5) : 0;
+      const fz = gpsFuerzaRuedas(d); const ch = on && d.go && fz.f > 0.08 ? Math.pow(fz.f, 1.2) : 0; // después de la meta (go falso), nada
       est.chirrido = K.chirrVol * ch; est.fuerza = fz.f; fija(chirr.g.gain, est.chirrido, ch > 0 ? 0.06 : 0.09);
       fija(chirr.b1.frequency, 2000 + 700 * u, 0.1); fija(chirr.sq.frequency, 1100 + 300 * u, 0.1);
       // 4) el golpe de respaldo: sube el contador de muros, o la velocidad cae más de lo que frena el freno
