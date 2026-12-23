@@ -110,7 +110,7 @@ const CFG = {
 const GP_FILA_LAT = 0.4;
 const GP_KMH = 15; // 1 toque por segundo = 15 km/h en el Grand Prix (16 ≈ 240 km/h, como un Fórmula 3)
 // La física del Grand Prix (velocidad, freno, curva, aspirado, trazada): gp-fisica.js, la misma del celular del piloto
-const { GP_MURO_CURVA, gpPegado, gpStep, gpCurva, gpRebufo, gpTrazada, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_CHOQUE, gpContacto, gpChoque, gpChoqueBarrido, gpCarrilLat, GP_LAT_MURO, GP_M, gpRollD, gpRollV, gpRollPlan, gpRollLat } = require('./gp-fisica.js');
+const { GP_MURO_CURVA, gpPegado, gpStep, gpCurva, gpRebufo, gpTrazada, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_CHOQUE, gpContacto, gpChoque, gpChoqueBarrido, gpCarrilLat, GP_LAT_MURO, GP_LAT_MIN, GP_M, gpRollD, gpRollV, gpRollPlan, gpRollLat } = require('./gp-fisica.js');
 // Grand Prix sin tap (22 dic, docs/gran-premio-sin-tap.md): las cuentas de la práctica, la vuelta lanzada, la parrilla, los
 // desafíos del público y el turbo
 const GX = require('./gp-sintap.js');
@@ -377,7 +377,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
         otra = true;
         if (x.da) run.dist[A.token] = (run.dist[A.token] || 0) + x.da; if (x.db) run.dist[B.token] = (run.dist[B.token] || 0) + x.db;
         const dv0 = Math.abs((ga.v || 0) - (gb.v || 0)); ga.v = x.va; gb.v = x.vb;
-        for (const [g0, dl] of [[ga, x.la], [gb, x.lb]]) if (dl) { g0.lat = Math.round(Math.max(-1.3, Math.min(GP_LAT_MURO, (g0.lat != null ? g0.lat : 0) + dl)) * 1000) / 1000; if (!g0.lb) g0.lp = (g0.lp || 0) + dl; }
+        for (const [g0, dl] of [[ga, x.la], [gb, x.lb]]) if (dl) { g0.lat = Math.round(Math.max(GP_LAT_MIN, Math.min(GP_LAT_MURO, (g0.lat != null ? g0.lat : 0) + dl)) * 1000) / 1000; if (!g0.lb) g0.lp = (g0.lp || 0) + dl; }
         const key = `${Math.min(A.horse, B.horse)}-${Math.max(A.horse, B.horse)}`;
         if (now - (run.roceAt[key] || 0) > 700 && x.golpe) { // un choque nuevo (con fuerza): se cuenta, se avisa y sacude
           run.roceAt[key] = now; const pega = x.pega === 'a' ? A : B; const recibe = pega === A ? B : A;
@@ -1221,7 +1221,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const pedal = (x) => (x === true ? 1 : Math.max(0, Math.min(1, Number(x) || 0))); // de 0 a 1 (antes solo 0 o 1)
     const lane0 = (h) => gpCarrilLat(h); // el carril de largada (el `gpLaneLat` del celular)
     const gp = run.gp || (run.gp = {}); const g0 = gp[token] || (gp[token] = { v: 0, at: t0, th: 0, br: 0, off: 0, hit: 0, dk: 0, lat: run.lat0 && run.lat0[rider.horse] != null ? run.lat0[rider.horse] : rider.gl != null ? rider.gl : undefined }); // parte en su fila de la grilla
-    const setLat = () => { if (b.lat != null && Number.isFinite(Number(b.lat))) g0.lat = Math.round(Math.max(-1.3, Math.min(1.2, Number(b.lat))) * 100) / 100; }; // dónde va de lado
+    const setLat = () => { if (b.lat != null && Number.isFinite(Number(b.lat))) g0.lat = Math.round(Math.max(GP_LAT_MIN, Math.min(GP_LAT_MURO, Number(b.lat))) * 100) / 100; }; // dónde va de lado (el auto entero en el asfalto: /gps, Cote 23 dic)
     // La largada (Cote, 22 dic: «No es necesario penalizar ni decir que uno tuvo una partida en falso. Simplemente, cuando
     // empieza, se destraba el acelerador nomás»): durante el semáforo el acelerador está trabado (apretarlo no hace nada, sin
     // castigo ni aviso) y al apagarse las luces se destraba. Acelerar dentro de los 300 ms después es la salida perfecta (+1,5 por 1 s)
@@ -1237,7 +1237,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     if (hit > g0.hit) { const hl = Math.max(0.12, Math.min(0.35, Number(b.hl) || 0.2)); g0.v *= Math.pow(1 - hl, Math.min(3, hit - g0.hit)); g0.hit = hit; if (hl > GP_MURO_CORTE) g0.nt = Math.max(g0.nt || 0, now + GP_MURO_CORTE_MS); tmOf(run, rider.horse).inc += 1; }
     g0.lb = b.lb ? 1 : 0; // (los pilotos virtuales leen su lat del servidor: el empujón de lado no se les suma dos veces)
     g0.th = pedal(b.th); g0.br = pedal(b.br); g0.off = b.off ? 1 : 0; g0.sl = Math.max(0, Math.min(1, Number(b.sl) || 0)); setLat();
-    if (g0.lp) { g0.lat = Math.round(Math.max(-1.3, Math.min(1.2, (g0.lat || 0) + g0.lp)) * 100) / 100; } // el empujón de lado que le dio otro auto (se lo cuenta al celular abajo)
+    if (g0.lp) { g0.lat = Math.round(Math.max(GP_LAT_MIN, Math.min(GP_LAT_MURO, (g0.lat || 0) + g0.lp)) * 100) / 100; } // el empujón de lado que le dio otro auto (se lo cuenta al celular abajo)
     const lp = g0.lp || 0; g0.lp = 0;
     const lat = g0.lat != null ? g0.lat : lane0(rider.horse);
     const others = alive(s).filter((r) => r !== rider && !run.reach[r.horse]).map((r) => { const o = gp[r.token] || {}; return { r, o, d: distOf(s, r, now), v: o.v || 0, lat: o.lat != null ? o.lat : latOf(run, r) }; });

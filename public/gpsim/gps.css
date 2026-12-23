@@ -201,3 +201,9 @@ html.gps-on .gp-hud > b[data-gplap] { margin-left: auto; white-space: nowrap; ov
 
 /* /gps ronda 8b: el aviso del tablero en el celular con sus dos botones, uno bajo el otro */
 .gps-aviso .btn { display: block; width: 100%; box-sizing: border-box; }
+/* /gps (Cote, 23 dic: «DESAFÍO 1: ATRAPA LA BANDERA A CUADROS · ¡A JUGA…» cortado; «…CLASIFICACIÓN» tocando el borde): el
+   cartel siempre entero y con margen interior fijo (no se achica con la letra). Si en una línea la letra quedaría chica, el
+   cartel crece hasta el alto del título, centrado en él, y va en 2 líneas (gpsFit en carrera-ui.js, clase gps-dos) */
+#cr.gp3dtv.gps-comp .gpt-st { padding: 0 calc(var(--gps-sth) * .5); }
+#cr.gp3dtv.gps-comp .gpt-st.gps-dos { white-space: normal; height: auto; max-height: var(--gps-hh); line-height: 1.12; top: calc(var(--gps-y) + var(--gps-hh) / 2); transform: translateY(-50%); padding: calc(var(--gps-hh) * .08) calc(var(--gps-sth) * .5); }
+#cr.gp3dtv.gps-comp .gpt-st.gps-dos * { white-space: normal; }
