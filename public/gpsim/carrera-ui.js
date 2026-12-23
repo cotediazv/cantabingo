@@ -918,7 +918,7 @@
       g = geoFor(r.width, r.height, mode); g.dpr = dpr; g.gp = gpOf(st);
       bctx.setTransform(dpr, 0, 0, dpr, 0, 0); fctx.setTransform(fdpr, 0, 0, fdpr, 0, 0); fctx.imageSmoothingQuality = 'high'; // al achicar los autos, el filtro más fino
       drawTrack(bctx, g, venue, pista);
-      if (est.eng) est.eng.resize(Math.round(r.width), Math.round(r.height));
+      if (est.eng && tvEl) tvEl.dataset.k = ''; // (/gps, la tele nítida: la transmisión vuelve a medir SU recuadro en el próximo cuadro, tvLayout; antes quedaba con el tamaño de todo el tablero)
       if (onGeo) onGeo(g);
       kick();
     };

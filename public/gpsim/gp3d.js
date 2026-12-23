@@ -162,7 +162,7 @@
     if (o.ojoAbordo) OJO_ABORDO = o.ojoAbordo; if (o.atrasAbordo != null) ATRAS_ABORDO = o.atrasAbordo; // (para probar la toma; el juego usa las constantes)
     var R = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     // a 1,5 veces la resolución (Cote, 21 dic: «todo se ve muy pixelado… como los videojuegos de los 80»); un celular lento vuelve a 1 (setQ)
-    var Q = o.q || (EST ? 1 : 1.5); var prBase = Q; R.setPixelRatio(Q); R.setSize(CW, CH, false); R.autoClear = true;
+    var Q = o.q || (EST ? 1 : 1.5); R.setPixelRatio(Q); R.setSize(CW, CH, false); R.autoClear = true;
     var scene = new T.Scene();
     var POV0 = window.GP_POV || (window.GPPov ? { real: true, expo: window.GPPov.CAM.expo, llave: window.GPPov.CAM.llave, env: window.GPPov.CAM.env } : null); // (/gps v5: ACES, sRGB, sombras suaves y el entorno para la laca, desde que se crea; los GLB pueden llegar después)
     if (POV0 && POV0.real) { R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = POV0.expo || 1; R.outputEncoding = T.sRGBEncoding; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; }
@@ -1035,8 +1035,43 @@
     function medir(now) {
       var tl = perf.tl; tl.push(now); if (tl.length > 40) tl.shift(); if (tl.length > 4) perf.fps = (tl.length - 1) * 1000 / Math.max(1, tl[tl.length - 1] - tl[0]);
       if (!perf.t0) perf.t0 = now; perf.n++;
-      if (!perf.auto && now - perf.t0 > 3000 && perf.n >= 8) { perf.auto = true; if (perf.fps < 26 && !window.GP_COMPLETO) liviano(true); } // a 30 cuadros (el tope de la tele), con margen para los saltos del navegador
+      if (!perf.auto && !EST && now - perf.t0 > 3000 && perf.n >= 8) { perf.auto = true; if (perf.fps < 26 && !window.GP_COMPLETO) liviano(true); } // a 30 cuadros (el tope de la tele), con margen para los saltos del navegador
     }
+    // /gps, la tele nítida (Cote, 23 dic, mirando el tablero en su tele grande: «la transmisión que se ve en el centro se ve
+    // súper pixelada»): la toma de estadio se dibuja con antialias, a lo más a TELE_TOPE (1920 x 1080) y arranca ahí (más
+    // píxeles que el recuadro: el navegador los achica suavizados); el piso es el recuadro x devicePixelRatio. Se mide de a
+    // TELE_VENT (2 s): si los cuadros por segundo caen de 30 (bajo TELE_CPS_BAJA), baja escalones de TELE_ESC (tantos como
+    // pida la caída: a la mitad de cuadros, unos 2); en el tamaño real y aún lenta, primero el modo liviano (menos gente, sin
+    // haces) y recién después bajo el tamaño real (hasta 0,6). Si se recupera (TELE_CPS_SUBE, `sube` ventanas seguidas: 6 s),
+    // sube de a un escalón; si al subir vuelve a caer, espera el doble antes de probar otra vez (hasta 32 s). Solo la tele del
+    // tablero (o.estadio); el celular del piloto no cambia. window.GP_TELE_FIJA (pruebas, SwiftShader): sin lo adaptativo.
+    var TELE_TOPE = [1920, 1080]; var TELE_VENT = 2000; var TELE_CPS_BAJA = 27; var TELE_CPS_SUBE = 28.5; var TELE_ESC = 0.8;
+    var tele = { pasos: [], i: 0, nat: 0, t0: 0, n: 0, ult: 0, desde: 0, ok: 0, sube: 3, subio: 0, cps: 0 };
+    function telePasos() { // los escalones (la escala de píxeles): del tope al tamaño real, de a TELE_ESC; después 0,8 y 0,6 del real
+      var pr0 = tele.pasos.length ? tele.pasos[tele.i] : 0; var dpr = Math.max(1, window.devicePixelRatio || 1);
+      var top = Math.min(TELE_TOPE[0] / CW, TELE_TOPE[1] / CH); var nat = Math.min(dpr, top); var p = [];
+      for (var q = top; q > nat * 1.02; q *= TELE_ESC) p.push(q);
+      p.push(nat); tele.nat = p.length - 1; p.push(nat * 0.8); p.push(nat * 0.6); tele.pasos = p; tele.i = 0;
+      if (pr0) { tele.i = p.length - 1; for (var k = 0; k < p.length; k++) if (p[k] <= pr0 * 1.001) { tele.i = k; break; } } // (al cambiar el recuadro, el mismo escalón o el de abajo)
+    }
+    function teleAplica() { var pr = tele.pasos[tele.i]; if (R.getPixelRatio() !== pr) { R.setPixelRatio(pr); R.setSize(CW, CH, false); tele.t0 = 0; } }
+    function teleMide(now) {
+      if (window.GP_TELE_FIJA) return;
+      if (!tele.desde) tele.desde = now + 1000; if (now < tele.desde) return; // (el primer segundo no cuenta: shaders y modelos)
+      if (!tele.t0 || now - tele.ult > 1000) { tele.t0 = now; tele.ult = now; tele.n = 0; return; } // (recién cambiada o tras una pausa del navegador: se vuelve a contar)
+      tele.ult = now; tele.n++; if (now - tele.t0 < TELE_VENT) return;
+      var cps = (tele.n * 1000) / (now - tele.t0); tele.cps = Math.round(cps * 10) / 10; tele.t0 = now; tele.n = 0;
+      if (cps < TELE_CPS_BAJA) {
+        tele.ok = 0; if (tele.subio) { tele.sube = Math.min(16, tele.sube * 2); tele.subio = 0; }
+        if (tele.i >= tele.nat && !perf.lite && !window.GP_COMPLETO) { perf.auto = true; liviano(true); tele.t0 = 0; return; }
+        var k = Math.max(1, Math.ceil(Math.log(Math.max(0.05, cps / 30)) / Math.log(TELE_ESC * TELE_ESC))); // (lo que cuesta va con los píxeles: TELE_ESC² por escalón)
+        var i1 = Math.min(tele.pasos.length - 1, tele.i + k); if (tele.i < tele.nat) i1 = Math.min(i1, tele.nat);
+        if (i1 !== tele.i) { tele.i = i1; teleAplica(); }
+      } else if (cps >= TELE_CPS_SUBE) {
+        tele.subio = 0; if (tele.i > 0 && ++tele.ok >= tele.sube) { tele.ok = 0; tele.i--; tele.subio = 1; teleAplica(); }
+      } else tele.ok = 0;
+    }
+    if (EST) { telePasos(); teleAplica(); }
     var vP = new T.Vector3();
     var povKey = null;
     if (POV0 && POV0.real) {
@@ -1213,8 +1248,8 @@
         // el confeti, solo en el festejo del final (antes caía toda la carrera y ensuciaba el cuadro)
         confeti.visible = !!op.fiesta;
         var cu = cfM.uniforms; cu.uT.value = (now % 600000) / 1000; cu.uCam.value.set(0, 0, 0); cu.uB.value.set(2 * BX + 80, 60 * EH, 2 * BZ + 80); cu.uF.value.set(9000, 8000); cu.uSz.value = 0.55 * EH; cu.uMax.value = Math.max(3, CH / 90); // con teleobjetivo, el papelito no crece más que eso
-        cu.uPx.value = (CH * this.q) / (2 * Math.tan((rc.fov * D2R) / 2));
-        var prW = n === 'abordo' && POV && POV.glb && !perf.bajo ? Math.max(prBase, 2) : prBase; if (R.getPixelRatio() !== prW) { R.setPixelRatio(prW); R.setSize(CW, CH, false); } // (/gps v5: la toma a bordo de la tele a 2x, nítida)
+        teleMide(now); teleAplica(); var prT = R.getPixelRatio(); cu.uMax.value = Math.max(3, (CH * prT) / 90); // (/gps: la tele nítida, con los mismos escalones en todas las tomas, también a bordo)
+        cu.uPx.value = (CH * prT) / (2 * Math.tan((rc.fov * D2R) / 2));
         R.setScissorTest(false); R.setViewport(0, 0, CW, CH); R.render(scene, rc);
         return { canvas: cv, cam: n };
       },
@@ -1222,8 +1257,9 @@
       subio: function () { return { frente: CAMS.frente.subio || 0, costado: CAMS.costado.subio || 0, meta: CAMS.meta.subio || 0 }; }, // (ronda 7, pruebas: cuánto subió cada cámara fija para ver la pista)
       tomaLibre: function (n) { var sv = OCL.lq ? sOf(Math.round(((OCL.lq.f % 1) + 1) % 1 * N) % N) : 0; return n === 'atras' ? detrasPos(OCL.lq || { f: 0 }) != null : !fijaTapada(n, sv); }, // (ronda 7, pruebas: ¿la toma n tiene al líder a la vista?)
       liviano: function (b) { perf.auto = true; liviano(b); },
-      bajar: function () { perf.auto = true; perf.bajo = true; liviano(true); prBase = Math.min(prBase, 0.6); R.setPixelRatio(Math.min(R.getPixelRatio(), 0.6)); R.setSize(CW, CH, false); }, // la transmisión del tablero baja la calidad antes de apagarse (menos píxeles, menos público, sin haces)
-      resize: function (w, h) { if (w === CW && h === CH) return; CW = w; CH = h; cv.width = w; cv.height = h; R.setSize(w, h, false); setECam(); },
+      bajar: function () { perf.auto = true; perf.bajo = true; liviano(true); if (EST && !window.GP_TELE_FIJA && tele.i < tele.nat) { tele.i = tele.nat; teleAplica(); } }, // la transmisión del tablero baja la calidad antes de apagarse (menos píxeles, menos público, sin haces); /gps: de una al tamaño real (desde ahí los escalones siguen solos, hacia abajo o hacia arriba)
+      resize: function (w, h) { if (w === CW && h === CH) return; CW = w; CH = h; cv.width = w; cv.height = h; if (EST) { telePasos(); R.setPixelRatio(tele.pasos[tele.i]); } R.setSize(w, h, false); setECam(); },
+      tele: function () { return { w: cv.width, h: cv.height, recuadro: [CW, CH], escala: Math.round(R.getPixelRatio() * 1000) / 1000, paso: tele.i, pasos: tele.pasos.length, real: tele.nat, cps: tele.cps, fija: !!window.GP_TELE_FIJA, antialias: !!R.getContextAttributes().antialias }; }, // (/gps: la tele nítida, para las pruebas)
       cam: setECam,
       setLocal: function (nombre) { if (boardC && (nombre || '') !== boardLocal) drawBoards(nombre); },
       // al apagar la tele (tvOff: 'lenta', error) no queda nada vivo (ronda 7, memoria): las copias de los autos (povAuto y las
