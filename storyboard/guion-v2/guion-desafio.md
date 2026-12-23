@@ -2,6 +2,8 @@
 
 La escalera de premios es la pista: el auto del concursante sube un escalón con cada acierto, deja una bandera de su color en cada premio que gana y, si pierde, el que lo reemplaza toma el volante en ese mismo escalón (carrera de relevos).
 
+**Corrección del consejo (23 dic):** el boceto de la viñeta 4 muestra el caso **sin relevo**: Camila (Rojo) gana los 3 premios y festeja El Turbo. El relevo sigue igual en la regla, pero no se dibuja en esa viñeta.
+
 Reglas de la mecánica (valen en todas las viñetas):
 - **Qué conejo es de cada concursante:** el de su equipo (regla de equipos). Sin esa regla, por orden de relevo, en el orden fijo de asientos: el 1.º concursante Rojo, el 1.º reemplazo Celeste, el 2.º Verde y el 3.º Amarillo (hasta 4, `MAX_TEAM`). Morado queda libre para el ganador de la Trivia del público.
 - **El auto solo se mueve con el estado del servidor**, nunca antes: sube al revelar una correcta (`reveal`), se queda quieto en `question` y `locked`, y nunca se acerca a una alternativa. Así nadie puede leer en el conejo la respuesta.

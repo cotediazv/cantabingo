@@ -2,6 +2,8 @@
 
 Cada rueda es una pista y cada concursante maneja un conejo: el auto es el cursor que avanza letra por letra, deja una estela de su color y cruza la meta cuando se completa el Rosko.
 
+**Corrección del consejo (23 dic):** la estela es **dorada y neutra** (punteada en los «pasa»), no del color del conejo, porque en la rueda el rojo significa «error». El color del equipo va solo en el auto.
+
 **Qué cambia respecto de la idea de Code 0 y por qué:**
 - **El conejo no pinta la letra de su color.** Hoy el verde, el rojo y el amarillo de las letras significan acierto, error y «pasa», y eso es lo que el público lee desde lejos. Si el Rojo pintara de rojo una letra acertada, desde 6 m se leería como error, y lo mismo pasaría con el Amarillo y un «pasa». Por eso la letra mantiene su color y lo que va del color del equipo es la **estela** que deja el auto por el carril de adentro.
 - **El auto corre por el carril de adentro de la rueda, no por fuera.** En el tablero hay 3 ruedas juntas y la de afuera choca con la rueda del lado y con el logo. En OBS, por fuera, chocaría con la tarjeta de la pregunta, que está pegada a la G. Adentro hay espacio libre entre las letras y el reloj con el nombre (lo medí en las capturas).

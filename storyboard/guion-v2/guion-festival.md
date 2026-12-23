@@ -2,6 +2,8 @@
 
 Los 5 conejos son **el jurado que levanta las 5 notas del público** y, en los resultados, **los autos de cada participante en una pista de puntaje del 1 al 10**. Ya no son una cortina que entra y sale: son el marcador del juego.
 
+**Corrección del consejo (23 dic):** los 5 conejos son **solo el jurado**. Para que ningún conejo parezca votarse a sí mismo, en la pista de puntaje y en el ganador cada participante es una **ficha dorada con su número**, no un auto de color; los 5 conejos miran la pista desde abajo y festejan juntos al ganador. Donde abajo dice «el auto del participante», léase «la ficha dorada».
+
 Por qué calza con lo que ya existe:
 - El juego ya muestra **exactamente 5 notas al azar** al cerrar cada votación (`s.sample` en la acción `close` de `vote.js`, 8 s, `SAMPLE_MS`). Hay 5 conejos. Cada nota se vuelve la paleta de un conejo.
 - El objeto más extraño tiene **5 cupos** (`O_MAX`) y El Festival tiene 3 (`K_MAX`). Cada participante ya tiene su número (1 a 5, el cuadro amarillo junto al nombre). Ese número es el número del auto: el 1 maneja Rojo, el 2 Celeste, el 3 Verde, el 4 Amarillo y el 5 Morado, que es el orden fijo del GC.

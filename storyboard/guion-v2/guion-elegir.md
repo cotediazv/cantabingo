@@ -2,6 +2,8 @@
 
 Idea central: en «Por votación», cada juego es un carril y los votos empujan su auto. La meta está pintada en el 50 %, que es la regla real para ganar, y la bandera solo baja cuando el reloj llega a 0:00. En «Por sorteo», la tómbola es una fila de autos estacionados con una luz que salta de uno en uno.
 
+**Corrección del consejo (23 dic):** la etiqueta dorada del ganador va solo del ancho de su columna y no tapa a los juegos vecinos. Ese defecto también se está corrigiendo en el juego real.
+
 Qué cambia respecto de la idea de Code 0 («gana el que llega primero»):
 1. **La meta va en el 50 %, no al final del carril.** Así la regla de «más de la mitad de los votos» se ve sin leerla: si un auto cruza la línea, ese juego gana; si ninguno la cruza, hay segunda vuelta. Además, el carril va de 0 a 50 % y no de 0 a 100 %, así que con 6 juegos los autos no quedan amontonados en la salida. La distancia entre ellos se ve el doble de grande.
 2. **La meta se cierra hasta 0:00.** El voto se puede cambiar mientras la votación está abierta, así que un auto puede pasar la línea y volver atrás. Si cruzar la línea fuera ganar, la pantalla estaría mintiendo. Por eso la línea es una barrera dorada y la bandera a cuadros baja solo cuando se decide el ganador (`phase: 'done'`). Eso da tensión de verdad: «¡El Objeto está pasado, pero todavía lo pueden bajar!».
