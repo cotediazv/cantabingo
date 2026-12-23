@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Prueba: el conejo que habla</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0c0b12; color: #f3eee6; font-family: -apple-system, system-ui, sans-serif;
+               -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  body { display: flex; flex-direction: column; min-height: 100%; }
+  header { padding: 12px 14px 4px; text-align: center; }
+  h1 { margin: 0; font-size: 18px; letter-spacing: 1px; text-transform: uppercase; color: #f4bf5a; }
+  #conejos { display: flex; justify-content: center; gap: 10px; padding: 10px 0 0; }
+  #conejos button { width: 50px; height: 50px; border-radius: 50%; border: 3px solid transparent; padding: 0; cursor: pointer; font-size: 0; }
+  #conejos button.si { border-color: #fff; box-shadow: 0 0 12px rgba(255,255,255,.6); }
+  #nombre { text-align: center; font-size: 15px; letter-spacing: 2px; margin-top: 8px; text-transform: uppercase; }
+  #escena { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; position: relative; }
+  #c { display: block; max-width: 100%; max-height: 100%; }
+  #controles { padding: 8px 14px calc(14px + env(safe-area-inset-bottom)); }
+  .fila { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 15px; }
+  .fila label { flex: 1; }
+  .interruptor { min-width: 78px; padding: 9px 12px; border-radius: 22px; border: 0; font-size: 15px; font-weight: 700; background: #333; color: #ccc; }
+  .interruptor.on { background: #1fae4b; color: #fff; }
+  #umbral { flex: 1; }
+  #medidor { position: relative; height: 12px; background: #26232f; border-radius: 6px; overflow: hidden; margin: 2px 0 6px; }
+  #nivel { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #777; }
+  #raya { position: absolute; top: 0; bottom: 0; width: 3px; background: #f4bf5a; }
+  #estado { font-size: 13px; color: #a7a2b3; text-align: center; min-height: 18px; }
+  #hablar { display: block; width: 100%; padding: 26px 0; margin-top: 8px; border: 0; border-radius: 18px; font-size: 24px; font-weight: 800;
+            background: #f4bf5a; color: #0c0b12; touch-action: none; }
+  #hablar.activo { background: #ff5a5a; color: #fff; }
+  #portada { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(12,11,18,.96); display: flex; flex-direction: column;
+             align-items: center; justify-content: center; padding: 24px; text-align: center; z-index: 5; }
+  #portada button { font-size: 22px; font-weight: 800; padding: 20px 28px; border-radius: 16px; border: 0; background: #1fae4b; color: #fff; }
+  #portada p { color: #a7a2b3; font-size: 15px; max-width: 320px; line-height: 1.4; }
+</style>
+</head>
+<body>
+<div id="portada">
+  <p style="color:#f4bf5a;font-size:18px;font-weight:700">PRUEBA: EL CONEJO QUE HABLA</p>
+  <button id="empezar">🎙 Tocar para empezar</button>
+  <p>El celular va a pedir permiso para usar el micrófono: toca «Permitir».<br>Para hablar, mantén apretado el botón amarillo.</p>
+</div>
+<header><h1>El conejo que habla · prueba</h1>
+  <div id="conejos"></div>
+  <div id="nombre"></div>
+</header>
+<div id="escena"><canvas id="c"></canvas></div>
+<div id="controles">
+  <div class="fila"><label>Efecto de voz</label><button class="interruptor on" id="efecto">SÍ</button></div>
+  <div class="fila"><label>Sonido por el parlante <small style="color:#a7a2b3">(apágalo si hay eco)</small></label><button class="interruptor on" id="sonido">SÍ</button></div>
+  <div class="fila"><label style="flex:none">Puerta de ruido</label><input type="range" id="umbral" min="-75" max="-20" step="1"><span id="umbralTxt" style="width:62px;text-align:right"></span></div>
+  <div id="medidor"><div id="nivel"></div><div id="raya"></div></div>
+  <div id="estado"></div>
+  <button id="hablar">🎙 Mantener para hablar</button>
+</div>
+<script>
+var CONEJOS = [
+  { id: 'rojo', nombre: '1 · Rojo · El Turbo', color: '#e53935' },
+  { id: 'celeste', nombre: '2 · Celeste · La Brisa', color: '#1e88e5' },
+  { id: 'verde', nombre: '3 · Verde · El Chasquilla', color: '#2fbf3f' },
+  { id: 'amarillo', nombre: '4 · Amarillo · La Chispa', color: '#f6c022' },
+  { id: 'morado', nombre: '5 · Morado · El Conde', color: '#7a3cf0' }
+];
+// Geometría de la cara en píxeles de la imagen del conejo (382x480)
+var CARA = { boca: { x: 191.5, y: 179.5, ancho: 10 }, ojos: [{ x: 170, y: 161, r: 8 }, { x: 212, y: 157.5, r: 7 }], pantalla: 'rgb(15,17,22)' };
+var IW = 382, IH = 480;
+
+function guardado(k, d) { try { var v = localStorage.getItem('conejo-prueba-' + k); return v === null ? d : v; } catch (e) { return d; } }
+function guardar(k, v) { try { localStorage.setItem('conejo-prueba-' + k, v); } catch (e) {} }
+
+var imgs = {}, actual = guardado('conejo', 'rojo');
+CONEJOS.forEach(function (k) { var im = new Image(); im.src = k.id + '.png'; imgs[k.id] = im; });
+var cont = document.getElementById('conejos');
+CONEJOS.forEach(function (k) {
+  var b = document.createElement('button'); b.style.background = k.color; b.textContent = k.nombre; b.setAttribute('data-id', k.id);
+  b.onclick = function () { elegir(k.id); }; cont.appendChild(b);
+});
+function elegir(id) {
+  actual = id; guardar('conejo', id);
+  var bs = cont.querySelectorAll('button');
+  for (var i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute('data-id') === id ? 'si' : '';
+  for (var j = 0; j < CONEJOS.length; j++) if (CONEJOS[j].id === id) document.getElementById('nombre').textContent = CONEJOS[j].nombre;
+}
+elegir(actual);
+
+// ---------- Controles ----------
+var UMBRAL = parseFloat(guardado('umbral', '-45')), EFECTO = guardado('efecto', '1') === '1', SONIDO = guardado('sonido', '1') === '1';
+var elU = document.getElementById('umbral'); elU.value = UMBRAL; document.getElementById('umbralTxt').textContent = UMBRAL + ' dB';
+elU.oninput = function () { UMBRAL = parseFloat(elU.value); guardar('umbral', UMBRAL); document.getElementById('umbralTxt').textContent = UMBRAL + ' dB'; if (nodo) nodo.port.postMessage({ umbral: UMBRAL }); };
+function pintarInterruptor(id, on) { var b = document.getElementById(id); b.className = 'interruptor' + (on ? ' on' : ''); b.textContent = on ? 'SÍ' : 'NO'; }
+pintarInterruptor('efecto', EFECTO); pintarInterruptor('sonido', SONIDO);
+document.getElementById('efecto').onclick = function () { EFECTO = !EFECTO; guardar('efecto', EFECTO ? '1' : '0'); pintarInterruptor('efecto', EFECTO); if (nodo) nodo.port.postMessage({ efecto: EFECTO }); };
+document.getElementById('sonido').onclick = function () { SONIDO = !SONIDO; guardar('sonido', SONIDO ? '1' : '0'); pintarInterruptor('sonido', SONIDO); if (salida) salida.gain.value = SONIDO ? 1 : 0; };
+
+// ---------- Audio ----------
+var ctx = null, nodo = null, salida = null, analizador = null, datosT = null, datosF = null, puerta = { db: -100, abierta: false }, hablando = false;
+function estado(t) { document.getElementById('estado').textContent = t; }
+document.getElementById('empezar').onclick = function () {
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { estado('Este navegador no permite usar el micrófono. Prueba con Safari o Chrome.'); document.getElementById('portada').style.display = 'none'; return; }
+  ctx = new AC();
+  if (ctx.resume) ctx.resume(); // iPhone: el audio se activa con este toque
+  document.getElementById('portada').style.display = 'none';
+  estado('Pidiendo el micrófono…');
+  var mic = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false } });
+  if (!ctx.audioWorklet) { estado('Este navegador es muy antiguo para el efecto de voz (iPhone: actualiza iOS).'); return; }
+  Promise.all([mic, ctx.audioWorklet.addModule('voz-worklet.js')]).then(function (r) {
+    nodo = new AudioWorkletNode(ctx, 'voz', { processorOptions: { semitonos: 5, umbral: UMBRAL }, outputChannelCount: [1] });
+    nodo.port.postMessage({ efecto: EFECTO });
+    nodo.port.onmessage = function (m) { puerta = m.data; };
+    analizador = ctx.createAnalyser(); analizador.fftSize = 1024; analizador.smoothingTimeConstant = 0;
+    datosT = new Float32Array(analizador.fftSize); datosF = new Float32Array(analizador.frequencyBinCount);
+    salida = ctx.createGain(); salida.gain.value = SONIDO ? 1 : 0;
+    nodo.connect(analizador); nodo.connect(salida); salida.connect(ctx.destination);
+    ctx.createMediaStreamSource(r[0]).connect(nodo);
+    estado('Listo. Mantén apretado el botón y habla.');
+  }).catch(function (e) {
+    estado(e && e.name === 'NotAllowedError' ? 'Sin permiso para el micrófono. Actívalo en los ajustes del navegador y recarga.' : 'No se pudo abrir el micrófono: ' + (e && e.message ? e.message : e));
+  });
+};
+
+var btn = document.getElementById('hablar');
+function apretar(e) { if (e) e.preventDefault(); if (ctx && ctx.resume) ctx.resume(); hablando = true; btn.className = 'activo'; btn.textContent = '🔴 Hablando… (suelta para callar)'; if (nodo) nodo.port.postMessage({ hablando: true }); }
+function soltar(e) { if (e) e.preventDefault(); if (!hablando) return; hablando = false; btn.className = ''; btn.textContent = '🎙 Mantener para hablar'; if (nodo) nodo.port.postMessage({ hablando: false }); }
+btn.addEventListener('touchstart', apretar, { passive: false });
+btn.addEventListener('touchend', soltar, { passive: false });
+btn.addEventListener('touchcancel', soltar, { passive: false });
+btn.addEventListener('mousedown', apretar);
+window.addEventListener('mouseup', soltar);
+btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+// ---------- Boca según la voz ----------
+var env = 0, pico = -40, ancho = 0.5;
+function medir() {
+  if (!analizador) { env *= 0.8; return; }
+  analizador.getFloatTimeDomainData(datosT);
+  var s = 0; for (var i = 0; i < datosT.length; i++) s += datosT[i] * datosT[i];
+  var db = 10 * Math.log10(s / datosT.length + 1e-12);
+  pico = Math.max(db, pico - 0.1, -40);
+  var piso = Math.max(-52, pico - 28);
+  var nivel = Math.pow(Math.max(0, Math.min(1, (db - piso) / 28)), 1.8);
+  if (!puerta.abierta && db < -60) nivel = 0;
+  env += (nivel - env) * (nivel > env ? 0.65 : 0.3);
+  analizador.getFloatFrequencyData(datosF);
+  var hz = ctx.sampleRate / analizador.fftSize, bajos = 0, altos = 0;
+  for (var k = 0; k < datosF.length; k++) {
+    var en = Math.pow(10, datosF[k] / 10), f = k * hz;
+    if (f > 150 && f < 1200) bajos += en; else if (f > 2000 && f < 7000) altos += en;
+  }
+  var a2 = Math.max(0, Math.min(1, 0.5 + 0.35 * Math.log10((altos + 1e-12) / (bajos + 1e-12) * 4)));
+  if (nivel > 0.05) ancho += (a2 - ancho) * 0.4;
+}
+
+var c = document.getElementById('c'), g = c.getContext('2d'), ESC = 1, parpadeo = 0, proxParpadeo = 2.5, t0 = Date.now(), antes = Date.now();
+function medidas() {
+  var esc = document.getElementById('escena'), dpr = window.devicePixelRatio || 1;
+  var h = Math.max(160, esc.clientHeight - 8), w = esc.clientWidth;
+  var css = Math.min(h / IH, w / IW);
+  c.style.width = Math.round(IW * css) + 'px'; c.style.height = Math.round(IH * css) + 'px';
+  c.width = Math.round(IW * css * dpr); c.height = Math.round(IH * css * dpr); ESC = c.width / IW;
+}
+window.addEventListener('resize', medidas); medidas();
+
+function dibujarCara(p, abierto) {
+  var b = CARA.boca;
+  p.save(); p.scale(ESC, ESC);
+  var gr = p.createRadialGradient(b.x, b.y + 0.5, 0, b.x, b.y + 0.5, 17);
+  gr.addColorStop(0, CARA.pantalla); gr.addColorStop(0.72, CARA.pantalla); gr.addColorStop(1, 'rgba(15,17,22,0)');
+  p.fillStyle = gr; p.beginPath(); p.ellipse(b.x, b.y + 0.5, 17, 11, 0, 0, Math.PI * 2); p.fill();
+  var w = b.ancho * (1 + abierto * (ancho - 0.45) * 0.5), alto = abierto * 11 * (1.15 - ancho * 0.4);
+  p.shadowColor = 'rgba(64,240,255,0.95)'; p.shadowBlur = 7 * ESC / 2;
+  p.strokeStyle = '#46f2ff'; p.lineWidth = 2.4; p.lineCap = 'round'; p.lineJoin = 'round';
+  p.beginPath(); p.moveTo(b.x - w, b.y - 3); p.quadraticCurveTo(b.x, b.y + 6 - abierto * 4, b.x + w, b.y - 3);
+  if (abierto > 0.06) { p.quadraticCurveTo(b.x, b.y + 6 + alto * 1.6, b.x - w, b.y - 3); p.closePath(); p.fillStyle = 'rgba(70,242,255,0.38)'; p.fill(); }
+  p.stroke();
+  if (parpadeo > 0) {
+    CARA.ojos.forEach(function (o) {
+      p.shadowBlur = 0; p.fillStyle = CARA.pantalla; p.beginPath(); p.ellipse(o.x, o.y, o.r + 5, o.r + 5, 0, 0, Math.PI * 2); p.fill();
+      p.shadowBlur = 6 * ESC / 2; p.strokeStyle = '#46f2ff'; p.lineWidth = 2.4;
+      p.beginPath(); p.moveTo(o.x - o.r, o.y + 1); p.quadraticCurveTo(o.x, o.y - 4, o.x + o.r, o.y + 1); p.stroke();
+    });
+  }
+  p.restore();
+}
+
+function cuadro() {
+  var ahora = Date.now(), t = (ahora - t0) / 1000, dt = Math.min(0.1, (ahora - antes) / 1000); antes = ahora;
+  medir();
+  if (t > proxParpadeo) { parpadeo = 0.13; proxParpadeo = t + 2.5 + Math.random() * 2; }
+  parpadeo = Math.max(0, parpadeo - dt);
+  g.clearRect(0, 0, c.width, c.height);
+  var im = imgs[actual];
+  if (im.complete && im.naturalWidth) {
+    g.save(); g.translate(0, -env * 4 * ESC); g.drawImage(im, 0, 0, c.width, c.height); dibujarCara(g, env); g.restore();
+  }
+  var pct = function (db) { return Math.max(0, Math.min(100, (db + 80) / 80 * 100)); };
+  var nv = document.getElementById('nivel');
+  nv.style.width = pct(hablando ? puerta.db : -100) + '%'; nv.style.background = puerta.abierta ? '#1fae4b' : '#777';
+  document.getElementById('raya').style.left = pct(UMBRAL) + '%';
+  requestAnimationFrame(cuadro);
+}
+requestAnimationFrame(cuadro);
+</script>
+</body>
+</html>
