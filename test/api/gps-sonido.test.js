@@ -94,13 +94,17 @@ test('/gps sonido: el motor del auto de adelante baja con la distancia y tiene s
 });
 
 test('/gps sonido: chirrido en la curva fuerte y al frenar; golpe por evento y de respaldo', () => {
-  const { G, window } = cargar(); G.iniciar();
+  const { G } = cargar(); G.iniciar();
   G.cuadro(D(S0({ kk: 0, steer: 0 })), null); assert.equal(G.estado().chirrido, 0, 'en la recta no chirría');
   G.cuadro(D(S0({ v: 15, kk: 1, steer: 0.5 })), null); assert.ok(G.estado().chirrido > 0, 'curva fuerte');
   G.cuadro(D(S0({ v: 6, kk: 1, steer: 0.5 })), null); assert.equal(G.estado().chirrido, 0, 'curva lenta: nada');
   G.cuadro(D(S0({ v: 14, br: 1, th: 0 })), null); assert.ok(G.estado().chirrido > 0, 'frenada fuerte');
   // el contrato: window.dispatchEvent(new CustomEvent('gp-choque', { detail: { fuerza } }))
-  window.dispatchEvent({ type: 'gp-choque', detail: { fuerza: 0.8 } }); assert.ok(Math.abs(G.estado().golpeF - 0.8) < 1e-9);
+  // (en una instancia nueva: arriba la velocidad cae de 15 a 6 entre dos cuadros y, si pasó algún milisegundo entre ellos
+  // —con el computador cargado—, eso ya suena como golpe de respaldo con fuerza 1, y en los 150 ms siguientes un golpe más
+  // suave no lo reemplaza: era la falla intermitente de la suite completa)
+  const e = cargar(); e.G.iniciar();
+  e.window.dispatchEvent({ type: 'gp-choque', detail: { fuerza: 0.8 } }); assert.ok(Math.abs(e.G.estado().golpeF - 0.8) < 1e-9, `golpe por evento: ${e.G.estado().golpeF}`);
   // respaldo: la velocidad cae de golpe (más de lo que frena el freno)
   const b = cargar(); b.G.iniciar(); b.G.cuadro(D(S0({ v: 15 })), null);
   const t0 = Date.now(); while (Date.now() - t0 < 30) { /* espera un poco */ }
