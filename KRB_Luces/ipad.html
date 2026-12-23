@@ -631,7 +631,7 @@
     </ol>
     <div class="fila"><button class="chip" id="avisoCopiar">Copiar el tema</button><button class="chip" id="avisoProbar">Mandar aviso de prueba</button></div>
     <h3>OBS: transmisión automática</h3>
-    <p>El Dell hace partir y parar la transmisión de OBS solo: <b>jueves, viernes y sábado de 20:00 a 00:30</b>, salvo los días que Programación marca cerrados (ahí no parte sola; si ya está al aire, no se corta). Si OBS se cierra y se vuelve a abrir, retoma la transmisión al tiro (si estaba transmitiendo o si es su horario). Si alguien la detiene a mano dentro del horario, no se vuelve a prender. Las luces, además, se encienden solas en Standby a las 19:00 (jueves a sábado).</p>
+    <p>El Dell hace partir y parar la transmisión de OBS solo: <b>jueves, viernes y sábado de 20:00 a 00:30</b>, salvo los días que Programación marca cerrados (ahí no parte sola; si ya está al aire, no se corta). Si OBS se cierra (o Windows se reinicia), el Dell lo vuelve a abrir solo a los 20 segundos, a cualquier hora: en el horario de show transmitiendo, y fuera de él sin transmitir, solo con el fondo en las pantallas (para eso OBS tiene que tener marcado «Guardar proyectores al salir»). Si alguien la detiene a mano dentro del horario, no se vuelve a prender. Las luces, además, se encienden solas en Standby a las 19:00 (jueves a sábado).</p>
     <p>Estado: <b id="obsEstado">—</b></p>
     <p class="help" id="obsProg"></p>
     <div class="fila"><input type="password" id="obsClave" placeholder="Clave del servidor WebSocket de OBS" autocomplete="off" style="flex:1;min-width:180px;background:#121419;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px">

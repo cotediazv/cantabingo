@@ -532,17 +532,21 @@ namespace KRB {
     public static void Vigilar() {
       if (!caido) { caidoDesde = DateTime.MinValue; return; }
       if (caidoDesde == DateTime.MinValue) caidoDesde = DateTime.Now;
-      bool debe = EnHorario(Reloj ?? DateTime.Now);
-      if (!(debe || transmitiaAlCaer) || Clave == "") return;
+      // Cote (23 dic): «apenas OBS se cierre, se tiene que volver a abrir solo, a toda hora, con el fondo puesto en todas las
+      // pantallas y sin transmitir; en el horario de show sigue transmitiendo». Fuera del horario (y en los dias cerrados) se abre
+      // sin transmitir; el fondo vuelve si OBS tiene marcado «Guardar proyectores al salir».
+      bool debe = EnHorario(Reloj ?? DateTime.Now), transmitir = debe || transmitiaAlCaer;
       if ((DateTime.Now - caidoDesde).TotalSeconds < 20 || (DateTime.Now - ultimoAbrir).TotalSeconds < 60) return;
       if (Process.GetProcessesByName("obs64").Length > 0) return;          // esta abierto (quizas cargando): no se toca
       string ruta = RutaObs(); if (ruta == null) { Estado = "OBS cerrado y no se encontro obs64.exe para abrirlo"; return; }
       ultimoAbrir = DateTime.Now;
       try {
-        ProcessStartInfo pi = new ProcessStartInfo(ruta, "--disable-shutdown-check --startstreaming");
+        ProcessStartInfo pi = new ProcessStartInfo(ruta, "--disable-shutdown-check" + (transmitir ? " --startstreaming" : ""));
         pi.WorkingDirectory = Path.GetDirectoryName(ruta); pi.UseShellExecute = true; Process.Start(pi);
-        Bitacora.Anotar("OBS estaba cerrado: el Dell lo abrio de nuevo y pidio transmitir");
-        Aviso.Mandar("OBS se habia cerrado en el show. El Dell lo abrio de nuevo (" + DateTime.Now.ToString("HH:mm") + ").", true);
+        if (transmitir) {
+          Bitacora.Anotar("OBS estaba cerrado: el Dell lo abrio de nuevo y pidio transmitir");
+          Aviso.Mandar("OBS se habia cerrado en el show. El Dell lo abrio de nuevo (" + DateTime.Now.ToString("HH:mm") + ").", true);
+        } else Bitacora.Anotar("OBS estaba cerrado: el Dell lo abrio de nuevo, sin transmitir (fuera del horario de show)");
       } catch (Exception e) { Bitacora.Anotar("OBS: no se pudo abrir (" + e.Message + ")"); }
     }
     public static void Iniciar(string carpeta) {
