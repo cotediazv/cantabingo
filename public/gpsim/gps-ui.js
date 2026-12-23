@@ -23,7 +23,8 @@
   };
 
   views.gps = async () => {
-    let e = await api('GET', '/gps/api/gps'); // sin la clave del moderador: 401 → ingreso
+    let e = await api('GET', '/gps/api/gps'); // sin la clave del moderador: 401 → ingreso (ver el estado no pide clave: el piloto sí)
+    if (e && e.admin === false) { const er = new Error('Inicia sesión como moderador'); er.status = 401; throw er; }
     if (!e.on) e = await api('POST', '/gps/api/gps/start');
     document.body.dataset.view = 'jugar'; document.body.dataset.venue = e.venue || 'kennedy';
     document.documentElement.classList.add('cel-fija', 'gps-on');
@@ -77,7 +78,8 @@
     let alive = true; let busy = false; let shown = '';
     const paint = (e) => {
       const corre = e && (e.etapa === 'carrera' || e.etapa === 'practica' || e.etapa === 'clas');
-      const h = !e || corre || busy ? '' : e.demo && e.etapa === 'final' ? '<button type="button" class="primary" data-gpsdemo>🔁 OTRA</button>' : '<button type="button" class="primary" data-gpsdemo>▶ INICIAR CARRERA DE PRUEBA</button>';
+      const h = !e || !e.admin || corre || busy ? '' : // sin sesión de moderador, solo se mira (sin botón)
+        e.demo && e.etapa === 'final' ? '<button type="button" class="primary" data-gpsdemo>🔁 OTRA</button>' : '<button type="button" class="primary" data-gpsdemo>▶ INICIAR CARRERA DE PRUEBA</button>';
       if (h !== shown) { shown = h; el.innerHTML = h; }
       el.style.display = h ? '' : 'none';
     };
