@@ -43,7 +43,7 @@ Festejo común de la marca (imitable en la mesa): **dos topones del auto + oreja
 - **Vertical (9:16):** franja de abajo, siempre el mismo lugar.
 - **OBS/GC:** tercio de abajo o esquina, fuera de la franja del QR.
 - **Celular del público:** arriba (la transmisión va abajo). PNG chico, sin sonido, solo en la espera, en «¡Saliste sorteado!» y en el festejo de su equipo (1,5 s). Nunca encima de los 2 s de instrucciones.
-- **Celular del piloto (Gran Premio):** su conejo en el espejo y en la parrilla.
+- **Celular del piloto (Gran Premio):** su conejo arriba y chico en la parrilla; nunca en el espejo ni sobre la vista a bordo.
 - **Panel del animador:** sin conejo. Solo «qué dice el conejo», el disparador, «Conejos sí/no» y «🔇 Silenciar voz».
 
 ## Color y marca
@@ -95,3 +95,12 @@ Festejo común de la marca (imitable en la mesa): **dos topones del auto + oreja
   - la frase sugerida del momento;
   - «🔇 Silenciar» y el aviso de «en vivo».
 - El audio va por WebRTC con un servicio externo, sin pasar por nuestro servidor. Lo investiga Code 2.
+
+## Cómo entra y sale la capa (corrección del consejo, 23 dic)
+- **Momento del juego** (las viñetas de cada juego): la capa entra cuando el juego llega a ese momento, porque el servidor la manda. Quien le da voz dice la frase manteniendo «🎙 Hablar» en su celular. El conejo sale solo 4 s después de soltar, o 4 s después de entrar si no habla.
+- **Conversación** (las escenas con el animador): quien le da voz activa «💬 Conversación» en su celular. El conejo se queda en pantalla entre línea y línea y sale con «Terminar» o con la palabra de corte («¡Gracias, Turbo!»).
+- **Sin texto escrito:** la tarjeta del conejo en pantalla lleva solo el número, el equipo, el apodo y «HABLA EN VIVO», nunca la frase, porque la voz puede improvisar. Las frases del storyboard son subtítulos del guion.
+- **En OBS** la capa es otra fuente de navegador encima de todo.
+- **En la tele de los locales** (decos con `pv.html` y tableros) no se puede poner una segunda fuente encima: la capa va dentro de la misma página, en un recuadro transparente que no recibe toques.
+- **El audio no pasa por nuestro servidor:** va del celular a OBS y a la mesa del DJ por WebRTC, con un servicio externo. Nuestro servidor solo manda avisos chicos: qué conejo, si habla y 3 niveles de boca. Así la boca LED se mueve también en la tele, sin sonido.
+- La bajada automática de la voz del conejo cuando habla el animador (sidechain) necesita una mesa que la tenga, o se hace en OBS.

@@ -46,17 +46,17 @@ El Gran Premio es el juego natural de los conejos: tiene los mismos 5 equipos (R
 
 ---
 
-## Viñeta 4 · ¡SE PICÓ! (ganador de la carrera)
+## Viñeta 4 · ¡VAMOS, VERDE! (ganador de la carrera)
 
 - **Momento del juego:** final de cada carrera, fijo hasta el botón verde: marcador del tablero («1.º lugar · Equipo <Color> · 400 puntos») y en el GC de OBS el GC por piloto con el rectángulo del ganador; después de «📣 Para anunciar».
 - **Pantalla:** tele/tablero 16:9 y OBS/GC.
-- **Conejo:** el del equipo ganador. El boceto usa a Amarillo «La Chispa», la showman, porque su festejo se ve de lejos. En el podio final (5 → 4 → 3 y «🎆 Fuegos artificiales») salen los 5 juntos con el festejo común.
-- **Qué hace:** entra en auto después de que el animador anuncia; pose «festeja», ojos «feliz»; festejo propio (salta tres veces con orejas arriba), luego pose «habla». Sale en auto. 4 s. En el podio final: los 5 con dos topones del auto y orejas arriba, 2 s.
-- **Dónde va:** tele, esquina inferior derecha, fuera del QR y del marcador. GC, esquina de arriba del lado contrario al QR, fuera de los GC de los pilotos y del rectángulo del ganador. No tapa nombres, puntos, escalones ni el botón verde.
-- **Voz:** Animador primero, con «📣 Para anunciar»: «¡Gana el Equipo Amarillo!». Luego 🎙 HABLA EN VIVO (Amarillo): "¡AMARILLO SE PICÓ!". El conejo nunca dice nombres ni puntos.
-- **Luces (Code 4):** el destello del ganador es de la persona, no del conejo. Se propone `gp_ganador` (nuevo, propuesta) para el anuncio y, 9 s después, `premio_entrega` (existente; hoy el Gran Premio en vivo no lo manda), y recién ahí el conejo con `conejo_grito` (nuevo, propuesta: el local de amarillo 3 s). Para los fuegos del podio final, `gp_fuegos` (nuevo, propuesta).
+- **Conejo:** el del equipo ganador. El boceto usa a Verde «El Chasquilla», porque en la captura real ganó el Equipo Verde. En el podio final (5 → 4 → 3 y «🎆 Fuegos artificiales») salen los 5 juntos con el festejo común.
+- **Qué hace:** entra en auto después de que el animador anuncia; pose «festeja», ojos «feliz»; festejo propio (doble topón de costado), luego pose «habla». Sale en auto. 4 s. En el podio final: los 5 con dos topones del auto y orejas arriba, 2 s.
+- **Dónde va:** tele, esquina inferior derecha, fuera del QR y del marcador. GC, esquina inferior derecha, igual que en la tele, fuera de los GC de los pilotos y del rectángulo del ganador. No tapa nombres, puntos, escalones ni el botón verde.
+- **Voz:** Animador primero, con «📣 Para anunciar»: «¡Gana el Equipo Verde!». Luego 🎙 HABLA EN VIVO (Verde): "¡VAMOS, VERDE!". Si gana el Amarillo, La Chispa dice su "¡SE PICÓ!". El conejo nunca dice nombres ni puntos.
+- **Luces (Code 4):** el destello del ganador es de la persona, no del conejo. Se propone `gp_ganador` (nuevo, propuesta) para el anuncio y, 9 s después, `premio_entrega` (existente; hoy el Gran Premio en vivo no lo manda), y recién ahí el conejo con `conejo_grito` (nuevo, propuesta: el local del color del ganador 3 s). Para los fuegos del podio final, `gp_fuegos` (nuevo, propuesta).
 - **Celular del público:** el equipo ganador ve 1,5 s arriba su conejo festejando sobre su color; los demás, su lugar y puntos sin conejo.
-- **Boceto:** captura real del GC de OBS con los GC de los pilotos en orden de asientos y el rectángulo amarillo del ganador; el Amarillo saltando en la esquina de arriba, lejos del QR y del confeti, con la boca LED encendida.
+- **Boceto:** captura real del GC de OBS con los GC de los pilotos en orden de asientos y el rectángulo verde del ganador; el Verde con su doble topón en la esquina inferior derecha, lejos del QR y del confeti, con la boca LED encendida.
 
 ---
 
