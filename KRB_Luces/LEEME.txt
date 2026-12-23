@@ -112,5 +112,9 @@ OBS: TRANSMISION AUTOMATICA (27 nov)
   modo seguro y pide transmitir (un intento por minuto). Aviso al celular cuando pasa y cuando la memoria pasa el 90 %.
 - (28 nov) Si OBS graba mientras transmite, el programa detiene la grabacion (Cote: no grabar al transmitir).
 - (28 nov) El Automatico no sale del grupo que eligio el DJ (el Dell rechaza cambios a otro grupo); la fuerza de la musica elige la escena dentro del grupo. El fader del DJ es la intensidad general del Dell.
+- (23 dic, pedido de Cote) Si OBS se cierra o Windows se reinicia, el Dell lo abre de nuevo en menos de un minuto, A TODA
+  HORA: en el horario de show transmitiendo; fuera de el (y en los dias cerrados) sin transmitir, solo para el fondo de las
+  pantallas (OBS debe tener marcado "Guardar proyectores al salir"). Para cerrarlo a proposito: panel "?" > OBS > "Pausar OBS
+  30 min" (no vale en el horario de show). Si OBS no queda funcionando tras 3 aperturas, avisa al celular y reintenta cada 10 min.
 - (28 nov) El registro de la noche y el diagnostico se suben solos cada 10 min a la Sala (Centro de control > Registro de las luces del Dell).
 - (28 nov) Vigilante del tunel: cada 5 min el Dell prueba luces.krbstage.cl; si falla 2 veces lo vuelve a abrir y avisa al celular.
