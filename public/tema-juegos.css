@@ -437,3 +437,10 @@ html.t2 #si .si-games span { padding: .9vh 1.8vh; border-radius: 0; background: 
 html.t2 #si .si-games span:nth-child(even) { background: var(--t-c); color: var(--t-onc); }
 @keyframes t2si-entra { from { opacity: 0; transform: translateY(3vh); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { html.t2 #si .si-qr, html.t2 #si .si-band { animation: none; } }
+
+/* Resultado de la votación del juego: cada nombre y la etiqueta dorada del ganador quedan dentro de su columna
+   (antes «EL OBJETO MÁS EXTRAÑO» tapaba el «DE» de «EL FESTIVAL DE…» y el «¿Q» de «¿QUIÉN QUIERE…»; Code 2, 23 dic).
+   El nombre no se corta: si no cabe, pasa a la línea siguiente. */
+html.t2 #gv .gv-name, html.t2 #gv .gv-rings.n2 .gv-name { max-width: 100%; box-sizing: border-box; overflow-wrap: break-word; }
+html.t2 #gv .gv-opt { width: 100%; grid-template-columns: minmax(0, 1fr); }
+html.t2 #gv .gv-ring, html.t2 #gv .gv-rings.n2 .gv-ring { max-width: 100%; }
