@@ -27,6 +27,7 @@
   #cv.th-frida { background: #3a0b3f; background: -webkit-linear-gradient(290deg, #2a0a3a, #8a1f6b 55%, #2a0a3a); background: linear-gradient(160deg, #2a0a3a, #8a1f6b 55%, #2a0a3a); }
   #cv.th-tobalaba { background: #3b0508; background: -webkit-linear-gradient(290deg, #2a0406, #8f1d1d 55%, #2a0406); background: linear-gradient(160deg, #2a0406, #8f1d1d 55%, #2a0406); }
   .hide { display: none !important; }
+  #cv.vpre { background: transparent !important; } /* el video ya girado va detrás de la página (vidPlace) */
   /* «GC PER» (pedido de Cote, 22 nov): el texto escrito en el GC Master, como una franja abajo, sobre lo que se esté mostrando; lo que va entre comillas sale en amarillo */
   #per { position: absolute; left: 2.5rem; right: 2.5rem; bottom: 2.2rem; z-index: 40; padding: 1.3rem 2.2rem 1.1rem; border-top: .45rem solid #f4bf5a; background: #0c0b12; background: rgba(12, 11, 18, .96); color: #fff; font-size: 2.6rem; font-weight: 900; line-height: 1.2; text-align: center; }
   #per b { color: #f4bf5a; font-weight: 900; }
@@ -533,6 +534,7 @@
     if (em) { em.style.width = cw + 'px'; em.style.height = ch + 'px'; }
     if (ef) { ef.style.width = cw + 'px'; ef.style.height = ch + 'px'; }
     document.documentElement.style.fontSize = Math.min(ch / 100, cw / 56.25).toFixed(3) + 'px';
+    if (typeof vidPlace === 'function' && vid) vidPlace();
     fitAll();
   }
   window.onresize = layout;
@@ -552,6 +554,21 @@
 
   // ---------- Video de la cartelera ----------
   var ver = 0; var playCheck = null;
+  // Con la pantalla girada y el video ya girado en el servidor (st.girado), el video va fuera de la página girada, a lo ancho
+  // de la ventana, y el deco no gira cada cuadro (Cote por Code 0, 23 dic: el Chrome del deco de Kennedy se cerraba solo)
+  var vidGirado = ''; var vidPre = false; var vidUrl = '';
+  function vidPlace() {
+    var pre = !!(ver && vidGirado && /(^|\s)rot(\s|$)/.test(cv.className));
+    var url = !ver ? '' : pre ? vidGirado : Q.liviano && Q.lver === String(ver) ? Q.liviano : '/vertical/' + P + '.mp4?v=' + ver;
+    if (pre !== vidPre) {
+      vidPre = pre;
+      if (pre) { document.body.insertBefore(vid, cv); vid.style.position = 'absolute'; vid.style.left = '0'; vid.style.top = '0'; }
+      else { cv.insertBefore(vid, cv.firstChild); vid.style.position = ''; vid.style.left = ''; vid.style.top = ''; vid.style.width = ''; vid.style.height = ''; }
+    }
+    if (pre) { vid.style.width = window.innerWidth + 'px'; vid.style.height = window.innerHeight + 'px'; }
+    cv.className = cv.className.replace(/ vpre\b/, '') + (pre && cur === 'video' ? ' vpre' : '');
+    if (url && url !== vidUrl) { vidUrl = url; vid.src = url; if (cur === 'video') play(); }
+  }
   var vTicks = 0; var vStuck = 0; var vFixes = 0; var lastGesture = 0; var autoOk = false; var lastOk = 0; // vigilante del video (más abajo)
   function play() {
     var clean = !lastGesture; // todavía nadie tocó ni apretó nada: si parte, es que aquí el video parte solo
@@ -654,6 +671,7 @@
     if (fsFirst) { fsFirst = false; fsShow(); } // al abrir la página, el botón se ve unos segundos
     $('marks').className = want === 'video' || want === 'logo' ? 'hide' : ''; // sobre el video no van los logos
     marksBase = $('marks').className;
+    vidPlace();
     if (want === 'video') { view.innerHTML = ''; vid.className = ''; play(); return; }
     vid.className = 'hide';
     try { vid.pause(); } catch (e) { /* nada */ }
@@ -1191,8 +1209,9 @@
       if (pt !== perShown) { perShown = pt; perEl.className = pt ? '' : 'hide'; perEl.innerHTML = perHtml(pt); cv.className = cv.className.replace(/ per\b/, '') + (pt ? ' per' : ''); }
       if (st.video !== ver) {
         ver = st.video;
-        if (ver) { vid.src = Q.liviano && Q.lver === String(ver) ? Q.liviano : '/vertical/' + P + '.mp4?v=' + ver; if (cur === 'video') play(); } else vid.removeAttribute('src');
+        if (!ver) { vid.removeAttribute('src'); vidUrl = ''; }
       }
+      vidGirado = st.girado || ''; vidPlace();
       var show = st.show;
       if (show === 'light') show = { karaoke: st.karaokeNow ? 'karaoke' : 'light-kar', qr: 'light-qr', show: 'light-show' }[st.lightStage] || 'light';
       var want = show === 'video' ? (ver ? 'video' : 'logo') : show === 'light' ? 'info' : show === 'light-qr' ? 'info-qr' : show === 'light-show' || show === 'light-h' ? 'info-show' : show === 'light-kar' ? 'info-kar' : show === 'karaoke' ? 'karaoke' : !st.activity ? (ver ? 'video' : 'logo') : 'sala';
@@ -1308,12 +1327,30 @@
   // Aviso al Centro de control de qué está mostrando esta pantalla (pedido de Cote, 25 nov: «que la página del deco avise
   // en el Centro de control qué está mostrando, para verlo desde la casa sin depender de nadie»). Cada 30 s.
   var repAt = 0; var recFirst = null;
+  // ¿Se cayó la vez anterior? (Cote por Code 0, 23 dic: «carga unos minutos y luego se sale y vuelve a las carpetas»). La página
+  // anota cada 30 s que sigue viva; si al abrirse encuentra la anotación anterior sin cierre limpio, Chrome se cerró de golpe:
+  // se avisa cuánto alcanzó a durar, qué mostraba y cuánta memoria usaba, para verlo en el Centro de control.
+  var pvT0 = new Date().getTime(); var pvAntes = null; var pvCaidas = 0;
+  function memMb() { try { return performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : 0; } catch (e) { return 0; } }
+  function memMaxMb() { try { return performance.memory ? Math.round(performance.memory.jsHeapSizeLimit / 1048576) : 0; } catch (e) { return 0; } }
+  function vidGiro() { return /(^|\s)rot(\s|$)/.test(cv.className) ? (vidPre ? 'archivo' : 'css') : 'no'; }
+  try {
+    var pvPrev = JSON.parse(window.localStorage.getItem('pvVida') || 'null');
+    pvCaidas = +window.localStorage.getItem('pvCaidas') || 0;
+    if (pvPrev && !pvPrev.ok && pvPrev.t0 && pvPrev.at) { pvCaidas++; window.localStorage.setItem('pvCaidas', String(pvCaidas)); pvAntes = { min: Math.round((pvPrev.at - pvPrev.t0) / 60000), hace: Math.round((pvT0 - pvPrev.at) / 60000), mem: pvPrev.mem || 0, vista: pvPrev.vista || '' }; }
+  } catch (e) { /* sin almacenamiento: sin este dato */ }
+  function pvVida(ok) { try { window.localStorage.setItem('pvVida', JSON.stringify({ t0: pvT0, at: new Date().getTime(), ok: !!ok, mem: memMb(), vista: cur })); } catch (e) { /* nada */ } }
+  pvVida(false); setInterval(function () { pvVida(false); }, 30000);
+  window.addEventListener('pagehide', function () { pvVida(true); }, false);
+  window.addEventListener('beforeunload', function () { pvVida(true); }, false);
   function report() {
     var t = new Date().getTime(); if (t - repAt < 30000) return; repAt = t;
     var x = new XMLHttpRequest();
     try {
       x.open('POST', '/api/deco', true); x.setRequestHeader('Content-Type', 'application/json'); x.timeout = 10000;
-      x.send(JSON.stringify({ p: P, vista: cur, emi: !!(eOn && (cur === 'sala' || eTest)), cuadros: !!fOn, emiUrl: !!eUrl, intentando: !!(epc && !eOn), rtc: !!window.RTCPeerConnection, fallos: eFails, err: eErr, ice: epc ? (epc.iceConnectionState || '') : eIce, codecs: eCodecs, saltos: eSaltos, vw: emi.videoWidth || 0, vh: emi.videoHeight || 0, soloA: stSoloA, ver: myTag || '', ua: String(navigator.userAgent || '').slice(0, 160), w: window.innerWidth, h: window.innerHeight }));
+      x.send(JSON.stringify({ p: P, vista: cur, emi: !!(eOn && (cur === 'sala' || eTest)), cuadros: !!fOn, emiUrl: !!eUrl, intentando: !!(epc && !eOn), rtc: !!window.RTCPeerConnection, fallos: eFails, err: eErr, ice: epc ? (epc.iceConnectionState || '') : eIce, codecs: eCodecs, saltos: eSaltos, vw: emi.videoWidth || 0, vh: emi.videoHeight || 0, soloA: stSoloA, ver: myTag || '', ua: String(navigator.userAgent || '').slice(0, 160), w: window.innerWidth, h: window.innerHeight,
+        cvw: vid.videoWidth || 0, cvh: vid.videoHeight || 0, ct: Math.round(vid.currentTime || 0), cerr: vid.error ? vid.error.code || 1 : 0, crs: vid.readyState || 0, arreglos: vFixes,
+        mem: memMb(), memMax: memMaxMb(), min: Math.round((t - pvT0) / 60000), giro: vidGiro(), antes: pvAntes, caidas: pvCaidas }));
     } catch (e) { /* nada */ }
   }
   function pubLoad() { get('/api/tema', function (r) { if (r && typeof r.pub === 'string') PUB = r.pub; }); }

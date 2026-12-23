@@ -161,6 +161,11 @@ module.exports = function vertical({ cuadroOf = () => 0, planB = () => false, so
     }
   }, 20e3);
 
+  // Video ya girado para las pantallas de pie que reciben la imagen acostada (pv.html?girar=1): así el deco no tiene que girar
+  // cada cuadro (Cote por Code 0, 23 dic: el Chrome del deco de Kennedy se cerraba a los pocos minutos). Es el mismo video,
+  // girado 90° y guardado como semillas/girado/<pantalla>-<bytes del video>.mp4: solo sirve mientras siga puesto ese mismo
+  // video (si se sube otro, la pantalla vuelve sola a girarlo como antes).
+  const giradoFile = (v, size) => path.join(SEMILLAS, 'girado', `${v}-${Number(size) || 0}.mp4`);
   const stateOf = (v) => {
     const c = conf(v);
     const venue = SCREENS[v];
@@ -183,7 +188,7 @@ module.exports = function vertical({ cuadroOf = () => 0, planB = () => false, so
     // Cloudflare, en la variable de entorno EMISION_<PANTALLA> de Render (ej. EMISION_KENNEDY). Con ella, durante los
     // juegos la pantalla liviana (pv.html) muestra la emisión en tiempo real que manda emisor/emisor.js
     const emi = String(process.env[`EMISION_${v.toUpperCase().replace(/-/g, '_')}`] || '');
-    return { cuadro: cuadroOf(v), planB: planB(), soloA: soloA(), emisorVivo: emisorVivo(), recargar: (db.decoReload || {})[v] || 0, emision: /^(https:\/\/|http:\/\/localhost[:/])[^\s"'<>]+$/.test(emi) ? emi : '', screen: v, venue: SCREENS[v], name: VENUES[SCREENS[v]], per: perOf(venue), lightVideo: lightVideo && hasVideo, opt: c.opt || null, optimiza: !!FFMPEG, lightStage: ((db.lights || {})[venue] || {}).stage || 'cartelera', karaokeNow: !!karaoke.nowOf(venue).now, mode: c.mode, activity: act, show, video: hasVideo ? c.video : 0, size: hasVideo ? c.size : 0 };
+    return { cuadro: cuadroOf(v), planB: planB(), soloA: soloA(), emisorVivo: emisorVivo(), recargar: (db.decoReload || {})[v] || 0, emision: /^(https:\/\/|http:\/\/localhost[:/])[^\s"'<>]+$/.test(emi) ? emi : '', screen: v, venue: SCREENS[v], name: VENUES[SCREENS[v]], per: perOf(venue), lightVideo: lightVideo && hasVideo, opt: c.opt || null, optimiza: !!FFMPEG, lightStage: ((db.lights || {})[venue] || {}).stage || 'cartelera', karaokeNow: !!karaoke.nowOf(venue).now, mode: c.mode, activity: act, show, video: hasVideo ? c.video : 0, size: hasVideo ? c.size : 0, girado: hasVideo && fs.existsSync(giradoFile(v, c.size)) ? `/vertical-girado/${v}.mp4?v=${c.video}` : '' };
   };
 
   app.get('/api/vertical/:local', (req, res) => {
@@ -238,6 +243,13 @@ module.exports = function vertical({ cuadroOf = () => 0, planB = () => false, so
     Object.assign(conf(v), { video: 0, size: 0, opt: null });
     save();
     res.json(stateOf(v));
+  });
+  app.get('/vertical-girado/:local.mp4', (req, res) => {
+    const v = req.params.local; const c = SCREENS[v] ? conf(v) : null;
+    const g = c && c.video ? giradoFile(v, c.size) : '';
+    if (!g || !fs.existsSync(g)) return res.status(404).end();
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    res.sendFile(g);
   });
   // El video en sí (con avance por partes, para que el navegador lo reproduzca sin bajarlo entero)
   app.get('/vertical/:local.mp4', (req, res) => {

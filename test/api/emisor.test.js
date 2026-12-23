@@ -117,6 +117,11 @@ test('plan B: el emisor manda imágenes con su clave y la pantalla vertical lo s
     await s.admin.post('/api/emisor/codec', { codec: 'h264' });
     assert.equal((await s.ok('GET', '/api/emisor/estado')).codec, 'h264');
     assert.equal(d.fallos, 2); assert.equal(d.err, 'en 25 s no llegó imagen'); assert.equal(d.ice, 'checking');
+    // salud del deco (23 dic): el video de la cartelera, la memoria y si Chrome se cerró solo la vez anterior
+    await s.ok('POST', '/api/deco', { p: 'kennedy', vista: 'video', cvw: 1280, cvh: 720, ct: 12, giro: 'archivo', mem: 18, memMax: 512, min: 7, caidas: 2, antes: { min: 4, hace: 1, mem: 40, vista: 'video' } });
+    const d2 = (await s.admin.get('/api/deco')).kennedy;
+    assert.equal(d2.cvw, 1280); assert.equal(d2.giro, 'archivo'); assert.equal(d2.mem, 18); assert.equal(d2.caidas, 2);
+    assert.deepEqual(d2.antes, { min: 4, hace: 1, mem: 40, vista: 'video' });
   } finally { await s.stop(); }
 });
 
