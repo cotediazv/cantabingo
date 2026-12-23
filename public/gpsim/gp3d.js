@@ -1146,6 +1146,7 @@
         scene.updateMatrixWorld();
         R.setScissorTest(true);
         R.setViewport(0, MH, GW, GH); R.setScissor(0, MH, GW, GH); R.render(scene, cam);
+        if (window.__gps) { var hzP = cam.getWorldPosition(new T.Vector3()); var hzD = cam.getWorldDirection(new T.Vector3()); hzD.y = 0; if (hzD.lengthSq() > 1e-6) { hzD.normalize(); hzP.addScaledVector(hzD, 2000).project(cam); window.__gpsHz = { y: ((1 - hzP.y) / 2) * GH, gh: GH, gw: GW }; } } // /gps ronda 8: el horizonte (en y de la vista de 360 de alto), para la prueba del espejo
         if (S.cam !== 'atras' && !S.sinEspejos) {
           R.setViewport(0, 0, MW, MH); R.setScissor(0, 0, MW, MH); R.render(scene, mcam);
         }

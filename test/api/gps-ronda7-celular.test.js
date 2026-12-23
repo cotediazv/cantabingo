@@ -23,9 +23,9 @@ test('/gps ronda 7: el espejo va arriba al centro, en la franja del cielo, nunca
   const ctx = { font: '', textAlign: '', fillStyle: '#fff', fillText() {}, measureText(t) { const f = parseFloat(this.font.split(' ')[1]); return { width: t.length * f * 0.56 }; } };
   // el video del celular: 360 de alto y el ancho de la pantalla (gpVidAsp); también sin video (la vista del ancho real)
   for (const [sw, sh] of [[844, 390], [932, 430], [667, 375], [780, 360], [915, 412]]) {
-    const W = Math.round(360 * Math.min(2.4, Math.max(16 / 9, sw / sh)));
+    const W = Math.floor(360 * Math.min(2.4, Math.max(1.5, sw / sh)));
     for (const [w, h, dom] of [[W, 360, false], [sw, sh, true]]) {
-      const r = gpsEspejoR(w, h, dom); const abajo = r.y + r.h + 3; const arriba = r.y - 3;
+      const r = gpsEspejoR(w, h, dom); const abajo = r.y + r.h + r.m; const arriba = r.y; // (ronda 8: la imagen parte en y 0; el marco solo a los lados y abajo)
       assert.ok(arriba >= 0 && abajo <= CIELO * h, `${sw}x${sh}${dom ? ' sin video' : ''}: el espejo en el cielo (y ${arriba.toFixed(1)}-${abajo.toFixed(1)} de ${h})`);
       assert.ok(abajo < HORIZONTE[0] * h, `${sw}x${sh}: el espejo no baja a la franja del horizonte`);
       assert.ok(Math.abs(r.x + r.w / 2 - w / 2) < 0.02 * w, `${sw}x${sh}: arriba al centro (Cote, 22 dic)`);

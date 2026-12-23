@@ -2892,7 +2892,7 @@
   const gpVid = { on: false, cv: null, x: null, sc: null, v: null, drew: 0, tmo: 0, cost: 0, nc: 0 };
   // /gps (consejo, 22 dic): el video del ancho de la pantalla del celular (19,5:9 en un iPhone), sin bandas negras a los lados
   let GVW = 640;
-  const gpVidAsp = () => { let a = 16 / 9; try { const sw = window.screen.width; const sh = window.screen.height; if (sw && sh) a = Math.max(sw, sh) / Math.min(sw, sh); } catch (e) { /* sigue */ } return window.__gps ? Math.round(360 * Math.min(2.4, Math.max(16 / 9, a))) : 640; };
+  const gpVidAsp = () => { let a = 16 / 9; try { const sw = window.screen.width; const sh = window.screen.height; if (sw && sh) a = Math.max(sw, sh) / Math.min(sw, sh); } catch (e) { /* sigue */ } return window.__gps ? Math.floor(360 * Math.min(2.4, Math.max(1.5, a))) : 640; }; // (ronda 8: hacia abajo y desde 3:2, así el video nunca es más ancho que la pantalla y no deja franja arriba; la vista 3D sigue de 640 como mínimo)
   if (window.__gps) window.__gpsVid = gpVid; // /gps: el cuadro de la vista a bordo, para las capturas de prueba
   const gpVidQ = (q) => { if (q === VQ) return; VQ = q; if (gpVid.sc) { gpVid.sc.width = GVW * VQ; gpVid.sc.height = 360 * VQ; } };
   const gpVidCost = (ms) => { gpVid.cost = gpVid.nc ? gpVid.cost * 0.9 + ms * 0.1 : ms; gpVid.nc += 1; if (VQ > 2 && gpVid.nc >= 10 && gpVid.cost > 28) gpVidQ(2); if (gp3dPerf.lite && VQ !== 1) gpVidQ(1); };
@@ -3175,12 +3175,16 @@
   // y después: «No tiene que ir a la izquierda, tiene que ir al centro. Arriba al centro»): arriba al centro, pegado al borde de
   // arriba como un retrovisor de verdad (su marco parte en y 0), al 20 % del ancho (como mucho 150 x 30 en el video de 360 de
   // alto). No baja al horizonte (con la cámara v5, y≈100-125 de 390). Los km/h van a la izquierda (gpsBarra; sin video, gps.css)
-  const gpsEspejoR = (W, H) => { const k = H / 360; const w = Math.min(W * 0.2, 150 * k); return { x: (W - w) / 2, y: 3, w, h: w / 5 }; };
+  // ronda 8 (Cote, 23 dic, jugando en su iPhone: «Un retrovisor que esté arriba, pero pegado al borde» y «Para que no tape el
+  // campo visual»): la imagen del espejo parte en y 0, sin el marco de arriba (el marco de 3 px y la franja oscura dejaban un
+  // espacio entre el borde de la pantalla y el espejo), y más delgado: 8 a 1 (antes 5 a 1), con el centro de lo que ve la
+  // cámara de atrás (sin estirar). Su borde de abajo (con el marco) queda sobre el horizonte de la recta (window.__gpsHz)
+  const gpsEspejoR = (W, H) => { const k = H / 360; const w = Math.min(W * 0.2, 150 * k); return { x: (W - w) / 2, y: 0, w, h: w / 8, m: 3 }; };
   const gpsEsp = { cv: null, q: 1, dom: false };
   const gpsEspDraw = (x, W, H) => {
-    const e = gpsEsp; const cv = e.cv; e.cv = null; if (!cv) return; const r = gpsEspejoR(W, H); const q = e.q;
-    x.save(); x.fillStyle = '#0d0e12'; x.fillRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6);
-    x.translate(r.x + r.w, r.y); x.scale(-1, 1); x.drawImage(cv, 0, 360 * q, 320 * q, 64 * q, 0, 0, r.w, r.h); x.restore();
+    const e = gpsEsp; const cv = e.cv; e.cv = null; if (!cv) return; const r = gpsEspejoR(W, H); const q = e.q; const sh = (320 * r.h) / r.w;
+    x.save(); x.fillStyle = '#0d0e12'; x.fillRect(r.x - r.m, 0, r.w + 2 * r.m, r.h + r.m); // el marco: a los lados y abajo (arriba, el borde de la pantalla)
+    x.translate(r.x + r.w, r.y); x.scale(-1, 1); x.drawImage(cv, 0, (360 + (64 - sh) / 2) * q, 320 * q, sh * q, 0, 0, r.w, r.h); x.restore();
   };
   window.__gpsEspejoR = gpsEspejoR; // (para la prueba: fuera de la franja del horizonte)
   // La vista del piloto en el video: la pista, y encima el lugar, la velocidad, la vuelta, la cuenta y el freno

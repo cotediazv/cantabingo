@@ -22,25 +22,25 @@ const DERECHA = ['', 'ÚLTIMA VUELTA', '🏁 Meta', 'Vuelta lanzada · ⏱ 0:14.
 
 test('/gps ronda 7, espejo: arriba al centro, pegado al borde de arriba, sin bajar al horizonte', () => {
   for (const [sw, sh] of TAM) {
-    const W = Math.round(360 * Math.min(2.4, Math.max(16 / 9, sw / sh)));
+    const W = Math.floor(360 * Math.min(2.4, Math.max(1.5, sw / sh)));
     for (const [w, h, dom] of [[W, 360, false], [sw, sh, true]]) {
-      const r = gpsEspejoR(w, h, dom); const caja = { x: r.x - 3, y: r.y - 3, w: r.w + 6, h: r.h + 6 };
+      const r = gpsEspejoR(w, h, dom); const caja = { x: r.x - r.m, y: r.y, w: r.w + 2 * r.m, h: r.h + r.m }; // (ronda 8: el marco a los lados y abajo)
       const t = `${sw}x${sh}${dom ? ' sin video' : ''}`;
       assert.ok(Math.abs(r.x + r.w / 2 - w / 2) < 0.02 * w, `${t}: centrado (centro en x ${(r.x + r.w / 2).toFixed(1)} de ${w})`);
       assert.ok(caja.y >= 0 && caja.y <= 0.02 * h, `${t}: la caja del espejo parte en el borde de arriba (y ${caja.y} de ${h})`);
       assert.ok(caja.y + caja.h < HORIZONTE * h, `${t}: no baja al horizonte (abajo en ${(caja.y + caja.h).toFixed(1)} de ${h})`);
       assert.ok(caja.y + caja.h <= 0.11 * h, `${t}: un retrovisor angosto de arriba`);
-      assert.ok(Math.abs(r.w - Math.min(w * 0.2, 150 * h / 360)) < 0.01, `${t}: 20 % del ancho, como mucho 150 x 30 en 360 de alto (${r.w.toFixed(0)} de ${w})`);
-      assert.ok(Math.abs(r.h - r.w / 5) < 0.01, `${t}: 5 a 1`);
+      assert.ok(Math.abs(r.w - Math.min(w * 0.2, 150 * h / 360)) < 0.01, `${t}: 20 % del ancho, como mucho 150 de ancho en 360 de alto (${r.w.toFixed(0)} de ${w})`);
+      assert.ok(Math.abs(r.h - r.w / 8) < 0.01, `${t}: 8 a 1 (ronda 8: más delgado; antes 5 a 1)`);
     }
   }
 });
 
 test('/gps ronda 7, espejo: no se cruza con los km/h, el texto de la derecha ni las otras cajas del HUD (con video)', () => {
   for (const [sw, sh] of TAM) {
-    const W = Math.round(360 * Math.min(2.4, Math.max(16 / 9, sw / sh))); const H = 360; const u = H / 360;
+    const W = Math.floor(360 * Math.min(2.4, Math.max(1.5, sw / sh))); const H = 360; const u = H / 360;
     for (const der of DERECHA) {
-      const r = gpsEspejoR(W, H, false); const caja = { x: r.x - 3, y: r.y - 3, w: r.w + 6, h: r.h + 6 };
+      const r = gpsEspejoR(W, H, false); const caja = { x: r.x - r.m, y: r.y, w: r.w + 2 * r.m, h: r.h + r.m }; // (ronda 8: el marco a los lados y abajo)
       const b = gpsBarra(ctx, W, { pos: 'P3/5', lap: der, kmh: 188, fase: der && /Práctica|lanzada/.test(der) ? 'practica' : 'carrera' }, true, r);
       const km = { x: b.cx - b.wm / 2, y: 0, w: b.wm, h: 46 };
       const t = `${sw}x${sh} «${der}»`;
@@ -73,7 +73,7 @@ test('/gps ronda 7, espejo: sin video, el lugar y los km/h de la franja HTML a l
   assert.match(css, /html\.gps-on \.gp-hud > b\[data-gplap\] \{ margin-left: auto; white-space: nowrap; overflow: hidden; \}/, 'el texto de la derecha, a la derecha');
   assert.match(ui, /const r = gpsEspejoR\(W, H\); const mx = Math\.max\(40, W \/ 2 - r\.w \/ 2 - 3 - 12 - 12\); le\.style\.maxWidth = `\$\{mx\}px`;[^\n]*while \(fz > 10 && le\.scrollWidth > mx\)/, 'su ancho máximo llega hasta antes del espejo y achica la letra');
   for (const [sw, sh] of TAM) {
-    const r = gpsEspejoR(sw, sh, true); const caja = { x: r.x - 3, y: r.y - 3, w: r.w + 6, h: r.h + 6 };
+    const r = gpsEspejoR(sw, sh, true); const caja = { x: r.x - r.m, y: r.y, w: r.w + 2 * r.m, h: r.h + r.m }; // (ronda 8: el marco a los lados y abajo)
     // la franja HTML (styles.css .gp-hud, desde x 12): el lugar «P3/5» (26 px y 10 px de margen a cada lado, hasta ~110 px),
     // 12 px y los km/h (46 px de letra: «888» ≈ 3 × 0,6 × 46), del lado seguro
     const finKm = 12 + 110 + 12 + 3 * 0.6 * 46;

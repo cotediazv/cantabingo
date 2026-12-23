@@ -135,7 +135,7 @@ test('/gps ronda 4 (D18, D19, D26): la franja de arriba del celular no se monta 
   const p = gpPedX(779); assert.ok(p.bl + p.bw <= 779 * 0.38 && p.br >= 779 * 0.62, 'los pedales a los lados del volante');
   assert.match(ui, /x\.fillRect\(bl - 2, by - 2, bw \+ 4, bh \+ 4\); x\.fillRect\(br - 2, by - 2, bw \+ 4, bh \+ 4\);/, 'sin franja oscura sobre el volante');
   // 19,5:9 sin bandas negras: el video y la vista 3D del ancho de la pantalla
-  assert.match(ui, /return window\.__gps \? Math\.round\(360 \* Math\.min\(2\.4, Math\.max\(16 \/ 9, a\)\)\) : 640;/);
+  assert.match(ui, /return window\.__gps \? Math\.floor\(360 \* Math\.min\(2\.4, Math\.max\(1\.5, a\)\)\) : 640;/);
   assert.match(g3, /setW: function \(w\) \{ w = Math\.round\(w\); if \(w === GW \|\| EST\) return; GW = w;/);
   assert.equal(Math.round(360 * (844 / 390)), 779);
   // en la clasificación, su lugar por tiempo y la diferencia (la pantallita del volante se quitó con la cabina hecha a mano)
