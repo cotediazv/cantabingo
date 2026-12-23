@@ -34,7 +34,11 @@ module.exports = function gpPrueba({ app, isAdmin, fail, port, venue = 'kennedy'
   const r = express.Router();
   // Lo que manda un celular (el piloto o una persona virtual): se valida con su ficha, como en la sala
   const DEL_CEL = /^\/api\/carrera\/(drive|turbo|des|vol|ok|tap|team|fps)$/;
-  r.use((req, res, next) => (req.method === 'POST' && DEL_CEL.test(req.path) ? next() : requireAdmin(req, res, next)));
+  // Ver no pide clave (Cote, 22 dic: en su tele «/gps?tablero=1#/gps-tablero» le pedía iniciar sesión; es simulación): el
+  // tablero y el GC leen sin clave el estado, la carrera y los avisos (solo lectura, sin fichas). Todo lo que cambia algo
+  // (iniciar, siguiente, otra, configurar, el panel) sigue con la clave del moderador.
+  const VER = /^\/api\/(gps|carrera|carrera\/telemetria|stage|live|sim)$/;
+  r.use((req, res, next) => ((req.method === 'POST' && DEL_CEL.test(req.path)) || (req.method === 'GET' && VER.test(req.path)) ? next() : requireAdmin(req, res, next)));
   // Carrera de prueba (demo, Cote 22 dic): cuándo manejó el celular del piloto de verdad (no el bot del demo)
   let demoHumAt = 0;
   r.use((req, _res, next) => { if (req.method === 'POST' && req.path === '/api/carrera/drive' && req.get('x-gps-demo') !== secreto && req.body && String(req.body.token || '') === human) demoHumAt = Date.now(); next(); });
@@ -164,7 +168,7 @@ module.exports = function gpPrueba({ app, isAdmin, fail, port, venue = 'kennedy'
   const autoT = setInterval(() => { auto().catch(() => {}); }, 500); if (autoT.unref) autoT.unref();
 
   const estado = () => { const s = db.carrera || {}; return { demo: demoOn, on: !!sid, sid, token: human, etapa: etapa(), volante: volOn(), rev: `${gen}:${s.phase || ''}:${s.race || 0}:${s.rstep || ''}:${s.reveal || ''}:${((s.gpx || {}).clas || {}).done ? 'c' : ''}:${((s.gpx || {}).prac || {}).done ? 'p' : ''}`, venue }; };
-  r.get('/api/gps', (_req, res) => res.json(estado()));
+  r.get('/api/gps', (req, res) => { const e = estado(); if (admin(req)) return res.json(Object.assign(e, { admin: true })); delete e.token; delete e.sid; return res.json(Object.assign(e, { admin: false })); }); // sin clave: sin la ficha del piloto
   r.post('/api/gps/start', async (_req, res) => { if (!sid) { demoOn = false; nuevaSala(); await armar(); } res.json(estado()); });
   r.post('/api/gps/otra', async (_req, res) => { demoOn = false; if (!sid) nuevaSala(); rapida = false; await armar(); aviso(); res.json(estado()); });
   // «▶ INICIAR CARRERA DE PRUEBA» y «🔁 OTRA» del tablero y del GC (Cote, 22 dic: «poder iniciar una carrera y verla desde
