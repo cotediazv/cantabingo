@@ -5,7 +5,7 @@ Cote: «Incluso puede interactuar con el animador, como integrado al escenario.�
 - **Voz:** un operador fijo («la voz») habla desde SU CELULAR, manteniendo apretado «🎙 Hablar». Así hay diálogo real: el conejo interrumpe, se pica y sorprende, y el animador reacciona. El DJ no sirve, porque mezcla justo en las transiciones. Respaldo sin operador: el animador hace de ventrílocuo a la vista («el conejo me robó el micrófono»), solo para «responde» y «da paso al juego».
 - **Efecto por conejo:** cada uno tiene su ajuste de tono y timbre, para que dos conejos no suenen igual.
 - **Quién habla:** solo el que habla tiene el visor encendido. La boca LED sigue el audio ya pasado por el efecto, en 3 niveles gruesos, así no se nota el retraso. En el panel del animador se enciende «CONEJO AL AIRE» mientras se mantiene «🎙 Hablar».
-- **Sin hablar encima:** en la mesa del DJ, la voz del animador baja 10 dB la del conejo (sidechain), así que gana el animador. Turnos: el conejo habla después de una pregunta del animador o cuando el animador lo mira.
+- **Sin hablar encima:** la voz del animador baja 10 dB la del conejo (sidechain, en OBS o en una mesa que lo tenga), así que gana el animador. Turnos: el conejo habla después de una pregunta del animador o cuando el animador lo mira.
 - **Mirada:** el conejo va abajo a la derecha. El animador se para a la izquierda del cuadro, con una marca en el piso, girado 3/4 hacia la tele. Mira al conejo, reacciona y vuelve al público para el remate.
 - **Ensayo:** lectura en mesa, pasada técnica (botón, sidechain, boca y salida de la capa) y pasada con cronómetro. Cada noche, 2 min de prueba de voz antes de abrir la sala.
 

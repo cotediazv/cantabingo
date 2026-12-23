@@ -58,6 +58,6 @@ Pantallas reales: GC Light de OBS (`#/light-gc/<local>`) con sus botones **GC KA
 
 ## Notas del juego
 
-1. La voz del conejo sale por la mesa del DJ, que en el karaoke es quien manda: hay que decidir si el disparador va en el panel de la sala light (hoy sin conejo) o solo en el del animador; el DJ siempre puede bajarla.
+1. La voz del conejo sale por el tablero hacia los parlantes del local, y en el karaoke el que manda es el DJ. Hay que decidir si el disparador va en el panel de la sala light, que hoy no tiene conejo, o solo en el del animador. Con «Silenciar», el DJ y el animador siempre pueden cortarla.
 2. En la sala light no hay equipos (no se reparte color al entrar): aquí el conejo es solo personaje, sin barra de 5 colores ni «Momento grito». Decide Cote si se suman.
 3. El karaoke no tiene hoy ningún momento de luces: los cuatro (`karaoke_abre`, `karaoke_qr`, `karaoke_aplauso`, `karaoke_cierra`) son propuestas nuevas para acordar con Code 4, y solo valen en Mercado Kennedy.

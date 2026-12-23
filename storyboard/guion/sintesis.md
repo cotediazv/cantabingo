@@ -57,7 +57,7 @@ Festejo común de la marca (imitable en la mesa): **dos topones del auto + oreja
 
 ## Voz en vivo (marcar en cada viñeta: 🎙 HABLA EN VIVO)
 - La voz es la del animador, por su micrófono en el computador, con efecto de personaje. No es voz generada.
-- Sale por la mesa del DJ, en una salida aparte de OBS, y el DJ puede bajarla.
+- Sale por el tablero principal hacia los parlantes del local, igual que hoy suena el tablero. En OBS va solo para la transmisión y no suena dos veces. El DJ y el animador pueden cortarla con «Silenciar».
 - La boca LED del visor se mueve con el volumen, en la tele y en OBS.
 - El animador elige qué conejo habla: el panel muestra la frase sugerida y el botón del conejo.
 - Nunca habla a la vez que el animador sin efecto ni encima de una canción.
@@ -102,5 +102,5 @@ Festejo común de la marca (imitable en la mesa): **dos topones del auto + oreja
 - **Sin texto escrito:** la tarjeta del conejo en pantalla lleva solo el número, el equipo, el apodo y «HABLA EN VIVO», nunca la frase, porque la voz puede improvisar. Las frases del storyboard son subtítulos del guion.
 - **En OBS** la capa es otra fuente de navegador encima de todo.
 - **En la tele de los locales** (decos con `pv.html` y tableros) no se puede poner una segunda fuente encima: la capa va dentro de la misma página, en un recuadro transparente que no recibe toques.
-- **El audio no pasa por nuestro servidor:** va del celular a OBS y a la mesa del DJ por WebRTC, con un servicio externo. Nuestro servidor solo manda avisos chicos: qué conejo, si habla y 3 niveles de boca. Así la boca LED se mueve también en la tele, sin sonido.
+- **El audio no pasa por nuestro servidor:** va del celular a la capa (alojada en Cloudflare Pages) por Cloudflare Stream (WHIP/WHEP). La boca LED se mueve en la misma capa con el audio que le llega. Como opción, el servidor podría mandar un aviso mínimo de qué conejo está activo, unos pocos bytes por entrada y salida.
 - La bajada automática de la voz del conejo cuando habla el animador (sidechain) necesita una mesa que la tenga, o se hace en OBS.
