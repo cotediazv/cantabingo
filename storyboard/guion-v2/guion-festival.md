@@ -80,7 +80,7 @@ Imágenes de base de los conejos: `gp-auto-<color>-heroe.png` (382x480, vista de
   - A la izquierda de cada carril, el número del participante en el cuadro amarillo real, a 60 px, y el nombre completo a 40 px, que se achica si no cabe y nunca se corta con «…».
   - El auto va a 130 px de alto (103x130), parado en la partida, x≈180.
   - En la viñeta, dibujar el estado tras revelar el 3.er lugar: Verde, auto 3, frenado sobre la marca 7,6, con «7,6» en 56 px encima. Rojo y Celeste siguen en la partida.
-  - **Tablero, sobre `festival-redoble.png`:** «NICOLÁS MARTÍNEZ FLORES vs GONZALO CONTRERAS ÁLVAREZ» sigue arriba (y≈470 a 600). Debajo, de y=760 a 960, van solo los 2 carriles de los finalistas, con Rojo y Verde en la partida y líneas de movimiento iguales detrás de los dos. «¡Redoble de tambores!» y «¿QUIÉN GANARÁ?» suben a y≈650 y 700.
+  - **Tablero, sobre `festival-redoble.png`:** «NICOLÁS MARTÍNEZ FLORES vs GONZALO CONTRERAS ÁLVAREZ» sigue arriba (y≈470 a 600). Debajo, de y=760 a 960, van solo los 2 carriles de los finalistas, con 2 fichas doradas iguales (1 y 2) en la partida y líneas de movimiento iguales detrás de las dos. «¡Redoble de tambores!» y «¿QUIÉN GANARÁ?» suben a y≈650 y 700.
   - **OBS, sobre `festival-redoble-obs.png`:** en el espacio vacío de la franja, de x=1110 a 1490 y de y=850 a 1005, los 2 autos a 140 px de alto, de frente, en paralelo. No se toca el QR de la derecha (x=1680 a 1850) ni los nombres.
   - Nada tapa el QR, su frase, la lista RESULTADOS ni el logo KRB.
 
