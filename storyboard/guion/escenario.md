@@ -17,7 +17,7 @@ ANIMADOR: ¿Listos para el bingo? / EL TURBO: ¡Cante más rápido, oiga! / ANIM
 ANIMADOR: Brisa, ¿tú votaste? / LA BRISA: Yo calculo, no voto. / ANIMADOR: ¿Y qué calculaste? / LA BRISA: Que el público manda.
 
 **C. El Festival: se pica con otro conejo (La Chispa y El Conde).** Activa: la voz, antes de `festival_canta`. El Conde asoma solo para su línea.
-ANIMADOR: Chispa, ¿tú cantarías? / LA CHISPA: ¡Yo nací para esto! / EL CONDE: Con clase, por favor. / LA CHISPA: ¡Se picó! / ANIMADOR: Tranquilos, que aquí canta el público.
+ANIMADOR: Chispa, ¿tú cantarías? / LA CHISPA: ¡Yo nací para esto! / EL CONDE: Con clase, por favor. / LA CHISPA: ¡Uy, el delicado! / ANIMADOR: Tranquilos, que aquí canta el público.
 
 **D. ¿Quién quiere ser ganador?: da paso al juego (El Conde).** Después de los 15 s de `desafio_inicio`. Hace la reverencia y sale antes de `desafio_presenta`.
 EL CONDE: Con permiso, maestro. / ANIMADOR: Adelante, Conde. / EL CONDE: Que suba el valiente. / ANIMADOR: ¡Un aplauso para…! (el nombre lo dice el animador)

@@ -25,7 +25,7 @@ El Gran Premio es el juego natural de los conejos: tiene los mismos 5 equipos (R
 - **Conejo:** Celeste «La Brisa», la calculadora tranquila: es la que cuenta la parte del público, que es pensar en equipo (tocar para cargar la batería del piloto).
 - **Qué hace:** entra en auto, gira la cabeza (giro del auto, de la hoja de 32 ángulos) hacia la lámina; pose «piensa» con ojos «confiado» y después pose «habla». Sale en auto. 4 s en total.
 - **Dónde va:** esquina inferior derecha, debajo del QR y sin tocar su frase; no tapa el texto de la lámina ni el aviso de KRB Kids.
-- **Voz:** Animador antes explica los pilotos y el premio (el texto de «📢 Instrucciones»). Luego 🎙 HABLA EN VIVO (Celeste): "¡CELESTE: TOCA Y CARGA!". Animador después: «¿Quién quiere ser piloto?».
+- **Voz:** Animador antes explica los pilotos y el premio (el texto de «📢 Instrucciones»). Luego 🎙 HABLA EN VIVO (Celeste): "¡CELESTE: TODOS SUMAN!". Animador después: «¿Quién quiere ser piloto?».
 - **Luces (Code 4):** `conejo_entra` (nuevo, propuesta) en celeste; no hay momento del Gran Premio para las reglas hoy, por eso se propone `gp_reglas` (nuevo, propuesta), base tranquila.
 - **Celular del público:** «¿Quieres ser piloto?». Sin conejo (no está en espera ni sorteado). Al piloto sorteado: «¡Saliste sorteado para ser piloto!» con «✅ Sí, quiero» / «🙅 No, gracias» y arriba el conejo de su equipo en pose «acierta», 1,5 s, sin tapar los botones.
 - **Boceto:** captura real de la lámina con el QR a la derecha; el Celeste de perfil, mirando hacia el texto, chico en la esquina inferior derecha; línea dorada abajo.

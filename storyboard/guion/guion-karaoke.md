@@ -37,7 +37,7 @@ Pantallas reales: GC Light de OBS (`#/light-gc/<local>`) con sus botones **GC KA
 - **Conejo(s):** La Chispa (Amarillo, n.º 4), porque es la showman: pide el aplauso para quien cantó.
 - **Qué hace:** entra en auto, rebote saltarín; pose «festeja», ojos felices; salta tres veces con orejas arriba (su festejo, 2 s). Sale antes de que empiece la pista.
 - **Dónde va:** OBS: tercio de abajo a la derecha, encima de la franja, sin tapar «Ahora canta», «Sigue» (nombre, canción y artista completos) ni el QR chico. Vertical: franja de abajo.
-- **Voz:** antes, el animador: «¡Un aplauso para quien acaba de cantar!». Después: 🎙 HABLA EN VIVO (La Chispa): "¡SE PICÓ!". Si la canción no salió bien, igual sin burla: "¡BIEN AHÍ!". Nunca dice el nombre de quien cantó ni del que sigue. Calla si la pista ya empezó.
+- **Voz:** antes, el animador: «¡Un aplauso para quien acaba de cantar!». Después: 🎙 HABLA EN VIVO (La Chispa): "¡ESO, ESO!". Si la canción no salió bien, igual sin burla: "¡BIEN AHÍ!". Nunca dice el nombre de quien cantó ni del que sigue. Calla si la pista ya empezó.
 - **Luces (idea para Code 4):** `karaoke_aplauso` (nuevo, propuesta): destello corto de 2 s, que vuelve solo al estado del karaoke antes de la canción siguiente.
 - **Celular del público:** a quien le toca (el «Sigue»), nada nuevo del conejo; el resto, sin cambios. Sin equipos en la sala light, no hay festejo de equipo en el celular.
 - **Boceto:** captura real del GC KARAOKE con «Ahora canta» y «Sigue» con nombres largos; La Chispa en el aire (tercer salto) arriba de la franja, a la derecha.

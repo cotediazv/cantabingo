@@ -45,7 +45,7 @@ Dos partes que corren juntas: la partida del concursante (12 preguntas, 3 etapas
 - **Conejo(s):** el conejo del equipo del concursante (con la regla de equipos) o el que le tocó al concursante. En el boceto: Amarillo «La Chispa», la showman, porque es el festejo más grande.
 - **Qué hace:** entra en auto, pose «festeja», ojos felices: festejo común (dos topones y orejas arriba) más su variante (salta tres veces). 4 s y sale.
 - **Dónde va:** esquina inferior derecha. No tapa los 3 premios con su ganador (`prizeWinners`), el nombre del ganador ni el QR.
-- **Voz:** Calla mientras suena la música del cierre. Si la música ya terminó: 🎙 HABLA EN VIVO: "¡AMARILLO: SE PICÓ!". Antes, el animador anuncia al ganador y cada premio con quien lo pasó; el conejo solo remata después.
+- **Voz:** Calla mientras suena la música del cierre. Si la música ya terminó: 🎙 HABLA EN VIVO: "¡AMARILLO: QUÉ NIVEL!". Antes, el animador anuncia al ganador y cada premio con quien lo pasó; el conejo solo remata después.
 - **Luces (Code 4):** el remate va después de `premio_entrega` (9 s), nunca encima de `desafio_ganador`; luego `conejo_sale` (nuevo, propuesta). Si se retiró: después de `desafio_retiro`. Si perdió el cuarto: no hay festejo; Morado o el del equipo con ojos tristes y "¡LA PRÓXIMA!".
 - **Celular del público:** cada premio con su ganador; el conejo del equipo del ganador 1,5 s arriba en los celulares de ese equipo.
 - **Boceto:** captura real del tablero con la pantalla final de premios y ganadores; Amarillo en el aire en la esquina inferior derecha, orejas arriba, con confeti real del `festejo()` detrás.

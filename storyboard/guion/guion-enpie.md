@@ -61,7 +61,7 @@ Hoy este juego no manda ningún momento de luces (no está en el sorteo ni en el
 - **Conejo(s):** festejo final: los 5. Con la regla de equipos, adelante el conejo del equipo del ganador; sin ella, La Chispa (Amarillo, 4), la showman.
 - **Qué hace:** entran en auto; festejo común (dos topones + orejas arriba, 2 s) y el de adelante suma su festejo propio (La Chispa: salta tres veces con orejas arriba); ojos «feliz»; el de adelante en «festeja» y luego «habla». Salen en auto. 4 s.
 - **Dónde va:** tablero: franja baja derecha, sin tapar el nombre completo del ganador ni su lugar. Vertical: franja de abajo. OBS/GC: tercio de abajo, fuera de la franja del QR.
-- **Voz:** el animador anuncia primero: «¡El último en pie es…!» con el nombre completo. Después del confeti: 🎙 HABLA EN VIVO: "¡SE PICÓ! ¡QUEDÓ EN PIE!" (o la frase típica del equipo del ganador, con su color primero). Luego el animador: «Un aplauso».
+- **Voz:** el animador anuncia primero: «¡El último en pie es…!» con el nombre completo. Después del confeti: 🎙 HABLA EN VIVO: "¡FIRME HASTA EL FINAL!" (o la frase típica del equipo del ganador, con su color primero). Luego el animador: «Un aplauso».
 - **Luces (idea para Code 4):** `enpie_ganador` (nuevo, propuesta) es el destello de la persona; `premio_entrega` (existe, pero hoy este juego no lo manda: nuevo aquí, propuesta) a los 9 s; el remate del conejo va después de `premio_entrega`, nunca encima de `enpie_ganador`.
 - **Celular del público:** quién ganó y que viene el próximo juego; arriba, 1,5 s el PNG del conejo de su equipo festejando (solo si la regla de equipos está).
 - **Boceto:** captura de `#ep` en `done` con el nombre del ganador al centro y el confeti; los 5 autos en la franja baja derecha, el Amarillo adelante en el aire.

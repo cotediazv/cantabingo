@@ -12,7 +12,7 @@ Regla usada para elegir conejo: sin la regla de equipos, sale el conejo del equi
 - **Conejos:** los 5 juntos, porque es una presentación. Habla la Amarilla, «La Chispa», porque es la showman y abre el juego.
 - **Qué hace:** los 5 entran en auto de izquierda a derecha, en el orden fijo (Rojo, Celeste, Verde, Amarillo, Morado), y frenan en fila. Pose «espera» y ojos «feliz». La Amarilla pasa a la pose «habla», con la barra LED del visor encendida, y da un rebote saltarín. Después salen todos en auto por la derecha. En total, 4 s como máximo.
 - **Dónde va:** en la esquina inferior derecha del tablero, en fila chica. No tapa el título del juego, el QR con «Escanea el código QR con tu celular» ni el aviso de KRB Kids.
-- **Voz:** 🎙 HABLA EN VIVO: "¡AMARILLO, SE VIENE EL ROSKO!"
+- **Voz:** 🎙 HABLA EN VIVO: "¡QUE GIRE LA RUEDA!"
   - Antes, el animador (con su voz normal): «Ahora sí, llegó el momento de El Rosko».
   - Después, el animador: «Dos minutos por participante, ¡atentos!».
 - **Luces (idea para Code 4):** `juego_siguiente`, y encima `conejo_entra` (nuevo, propuesta: un barrido con los 5 colores en el orden de los asientos) y `conejo_sale` (nuevo, propuesta).
@@ -52,7 +52,7 @@ Regla usada para elegir conejo: sin la regla de equipos, sale el conejo del equi
 - **Conejo:** la Amarilla, «La Chispa», porque es la showman y el ranking es del público.
 - **Qué hace:** entra en auto y da un rebote saltarín. Pose «acierta» y ojos «feliz». Sale en auto a los 3 s.
 - **Dónde va:** en la esquina inferior derecha, debajo del ranking. No tapa los nombres completos, los puntajes ni el QR.
-- **Voz:** 🎙 HABLA EN VIVO: "¡AMARILLO: SE PICÓ!"
+- **Voz:** 🎙 HABLA EN VIVO: "¡OJO, QUE SE APRIETA!"
   - Antes, el animador lee los primeros lugares del ranking.
   - Después, el animador: «Sigue respondiendo en tu celular, que todavía se puede dar vuelta».
 - **Luces (idea para Code 4):** `rosko_ranking`, con `rosko_ranking_fin` al recogerlo. El conejo no agrega luz.

@@ -10,7 +10,7 @@ Orden fijo de asientos, igual que el GC: Rojo, Celeste, Verde, Amarillo, Morado.
 | 1 | Rojo | «El Turbo» | el chocón, impaciente | acelera en el lugar (rebote hacia adelante) | choca de frente contra la meta o el borde y rebota | «¡ROJO, ARRIBA!» |
 | 2 | Celeste | «La Brisa» | la calculadora, tranquila | gira la cabeza (giro del auto) y ojos entrecerrados «confiado» | trompo limpio de 360 | «¡LIMPIECITO!» |
 | 3 | Verde | «El Chasquilla» | el despistado, simpático | derrapa de lado al llegar | doble topón de costado | «¡VAMOS, VERDE!» |
-| 4 | Amarillo | «La Chispa» | la showman | rebote saltarín | salta tres veces con orejas arriba | «¡SE PICÓ!» |
+| 4 | Amarillo | «La Chispa» | la showman | rebote saltarín | salta tres veces con orejas arriba | «¡SE PICÓ!» (solo en su festejo del Gran Premio) |
 | 5 | Morado | «El Conde» | el elegante, leal | frena en seco, perfecto | reverencia: inclina el auto hacia adelante | «¡CON CLASE!» |
 
 Festejo común de la marca (imitable en la mesa): **dos topones del auto + orejas arriba**, 2 s, con sonido propio y original. Cada equipo le suma su variante.
@@ -33,7 +33,7 @@ Festejo común de la marca (imitable en la mesa): **dos topones del auto + oreja
 8. Nunca se burla: el que pierde recibe «¡CASI!» o «¡LA PRÓXIMA!», con ojos tristes del conejo, nunca de la persona.
 
 ## Equipos (PROPUESTA PARA COTE: cambia reglas, se decide aparte)
-- Cada persona recibe su equipo al entrar a la sala, con la regla de hoy del Grand Prix (va al equipo con menos gente), y lo mantiene toda la noche. El celular se pinta con su color.
+- Cada persona recibe su equipo al entrar a la sala, con la regla de hoy de El Gran Premio (va al equipo con menos gente), y lo mantiene toda la noche. El celular se pinta con su color.
 - Cada juego suma a su equipo en una **barra de 5 colores**. Se muestra 3 s en los intermedios, y el conejo que va primero se adelanta en su auto. El Gran Premio es la final de la noche.
 - «Momento grito»: el animador dice «¡Que grite el Verde!» y los celulares de ese equipo se llenan de su color 3 s. Code 4 pone ese color en las luces.
 - Sin esa regla: en los juegos individuales sale el conejo del equipo que le tocó al concursante.

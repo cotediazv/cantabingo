@@ -12,7 +12,7 @@ En «👆 Manual» no aparece conejo: el animador toca el juego y empieza de una
 - **Conejo(s):** los 5 juntos (es presentación), en el orden fijo Rojo, Celeste, Verde, Amarillo, Morado, con su número en el auto.
 - **Qué hace:** entran en fila en auto desde la derecha y frenan en su lugar; pose «espera», ojos «feliz». Al frenar, cada uno hace su gesto de 1 tiempo (Rojo acelera en el lugar, Celeste gira la cabeza, Verde derrapa de lado, Amarillo rebote saltarín, Morado frena en seco). Salen en auto a los 4 s.
 - **Dónde va:** tele, esquina inferior derecha, en fila chica; no tapa el título de la lámina, el dibujo del juego, el QR ni el aviso de KRB Kids. Vertical: franja de abajo.
-- **Voz:** 🎙 HABLA EN VIVO: "¡AMARILLO: A ELEGIR EL JUEGO!" (habla el Amarillo, «La Chispa», la showman; boca LED del visor encendida).
+- **Voz:** 🎙 HABLA EN VIVO: "¡USTEDES MANDAN!" (habla el Amarillo, «La Chispa», la showman; boca LED del visor encendida).
   Animador antes, con su voz: «Ahora ustedes eligen qué jugamos». Animador después: lee las reglas de la lámina para el público.
 - **Luces (Code 4):** `juego_siguiente` (existe). Encima, `conejo_entra` (nuevo, propuesta): barrido de los 5 colores en orden.
 - **Celular del público:** la lámina de la presentación (sale también en los celulares). Sin conejo en el celular.
@@ -57,7 +57,7 @@ En «👆 Manual» no aparece conejo: el animador toca el juego y empieza de una
 - **Conejo protagonista:** el Amarillo, «La Chispa», la showman: es la que contagia ganas de jugar. (Si se usan los equipos, el conejo del equipo que va primero en la barra de 5 colores.)
 - **Qué hace:** entra en auto, rebote saltarín; pose «festeja», ojos «feliz». Hace el festejo común: dos topones del auto + orejas arriba (2 s). Sale en auto hacia el lado del juego, como si se fuera a jugarlo. 4 s en total.
 - **Dónde va:** tele, esquina inferior derecha; no tapa el nombre del juego que salió, su ícono, los casilleros de la noche ni el QR. Vertical: franja de abajo. OBS: tercio de abajo, fuera de la franja del QR.
-- **Voz:** 🎙 HABLA EN VIVO: "¡AMARILLO: SE PICÓ!" (no dice el nombre del juego: ya lo dijo el animador y lo muestra la pantalla).
+- **Voz:** 🎙 HABLA EN VIVO: "¡BUENA ELECCIÓN!" (no dice el nombre del juego: ya lo dijo el animador y lo muestra la pantalla).
   Animador antes: «¡Salió El Rosko!» (o el juego que sea, nombre completo). Animador después: «¡Vamos con El Rosko!» y pasa al juego.
 - **Luces (Code 4):** `tombola_resultado` (existe) con el nombre del juego; el conejo entra 1 s después, con `conejo_entra` (nuevo, propuesta) en amarillo y `conejo_sale` (nuevo, propuesta). En la votación: `juegovoto_ganador` (nuevo, propuesta). Luego `juego_siguiente` (existe) al cargar el juego.
 - **Celular del público:** cuál juego salió y «qué viene» (`syncAct()`). Si se usan los equipos, el PNG chico del conejo de su equipo arriba, 1,5 s, solo si su equipo va primero. Nunca encima de los 2 s de instrucciones del juego que empieza.
