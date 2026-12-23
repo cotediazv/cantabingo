@@ -429,10 +429,19 @@ namespace KRB {
     static int previo = -1;             // -1: no se sabe; 0: fuera del horario; 1: dentro
     static bool caido = true;           // la ultima vez OBS no respondio
     static bool transmitiaAlCaer = false;
+    // (consejo, 23 dic) la transmision que habia al caer solo se retoma si es el horario de siempre y la caida fue hace poco:
+    // asi un OBS colgado en el show y cerrado el domingo de dia no vuelve a transmitir
+    static bool Retomar(DateTime t) {
+      return transmitiaAlCaer && HorarioFijo(t) && (caidoDesde == DateTime.MinValue || (DateTime.Now - caidoDesde).TotalMinutes < 10);
+    }
     static readonly object OL = new object();
     public static bool EnHorario(DateTime t) {
       DateTime d = t.AddHours(-6).Date; double m = (t - d).TotalMinutes; int dw = (int)d.DayOfWeek;
       return HorarioFijo(t) && !Prog.Cerrado(d);   // dia cerrado en Programacion: no parte sola
+    }
+    public static bool TrasShow(DateTime t) {                  // de 00:30 a 02:30 despues de una noche de show
+      DateTime d = t.AddHours(-6).Date; double m = (t - d).TotalMinutes; int dw = (int)d.DayOfWeek;
+      return (dw == 4 || dw == 5 || dw == 6) && m >= 24 * 60 + 30 && m < 26 * 60 + 30;
     }
     public static bool HorarioFijo(DateTime t) {
       DateTime d = t.AddHours(-6).Date; double m = (t - d).TotalMinutes; int dw = (int)d.DayOfWeek;
@@ -492,9 +501,12 @@ namespace KRB {
           // para solo cuando termina el horario de siempre: si Programacion marca el dia cerrado con la transmision al aire, no se corta
           bool fijo = HorarioFijo(Reloj ?? DateTime.Now);
           if (!fijo && previoFijo == 1) { porParar = true; porPartir = false; intentos = 0; }    // termino el horario
+          // (consejo, 23 dic) el programa partio hasta 2 h despues del cierre con OBS transmitiendo (se reinicio en la noche): se para
+          if (previoFijo == -1 && Transmitiendo && TrasShow(Reloj ?? DateTime.Now)) { porParar = true; porPartir = false; intentos = 0;
+            Bitacora.Anotar("OBS seguia transmitiendo despues del cierre del show (el programa se reinicio): se detiene"); }
           previoFijo = fijo ? 1 : 0;
           // «si se cierra OBS y se vuelve a abrir, que se ponga a transmitir de nuevo»
-          if (caido && !Transmitiendo && (debe || transmitiaAlCaer)) { porPartir = true; intentos = 0; Bitacora.Anotar("OBS: se volvio a abrir; se retoma la transmision"); }
+          if (caido && !Transmitiendo && !porParar && (debe || Retomar(Reloj ?? DateTime.Now))) { porPartir = true; intentos = 0; Bitacora.Anotar("OBS: se volvio a abrir; se retoma la transmision"); }
           if (porPartir) {
             if (Transmitiendo) { porPartir = false; Bitacora.Anotar("OBS: transmitiendo (confirmado por OBS)"); }
             else { intentos++; string no = Resultado(Pedir("StartStream"));
@@ -509,7 +521,7 @@ namespace KRB {
           // Cote (28 nov): «que OBS no grabe cuando transmite» (llenaba el disco). Si esta grabando mientras transmite, se detiene
           if (Transmitiendo) { string rg = Pedir("GetRecordStatus");
             if (System.Text.RegularExpressions.Regex.IsMatch(rg, "\"outputActive\"\\s*:\\s*true")) { Pedir("StopRecord"); Bitacora.Anotar("OBS estaba grabando mientras transmitia: se detuvo la grabacion (para no llenar el disco)"); } }
-          if (caido) Bitacora.Anotar("OBS: conectado con el programa de luces");
+          if (caido) { Bitacora.Anotar("OBS: conectado con el programa de luces"); aperturas = 0; avisoBucle = false; avisoShow = false; avisoColgado = false; despuesDeAbrir = DateTime.Now; }
           caido = false; previo = ahora;
           Estado = "conectado" + (porPartir ? " (intentando partir: " + intentos + " intentos)" : "");
         } catch (Exception e) {
@@ -519,9 +531,14 @@ namespace KRB {
         }
       }
     }
-    // OBS se abre solo si se cerro (Cote, 28 nov: «que todo funcione en el show… que el Dell no se caiga»): si en su horario (o
-    // si estaba transmitiendo) OBS lleva 20 s sin responder y no esta abierto, el Dell lo abre de nuevo, sin la pantalla de
-    // «modo seguro» que OBS muestra despues de caerse, y pide transmitir. Como mucho un intento por minuto. Avisa al celular.
+    // OBS se abre solo si se cerro (Cote, 28 nov y 23 dic): si OBS lleva 20 s sin responder y no esta abierto, el Dell lo abre de
+    // nuevo (transmitiendo solo en el horario de show). Como mucho un intento por minuto (cada 10 min tras 3 fallidos).
+    // Aviso de «modo seguro»: en OBS 32 la opcion --disable-shutdown-check ya no existe (consejo, investigador: obs-studio
+    // release/32.0, frontend/utility/CrashHandler.cpp). OBS 32 marca cada arranque con un archivo en
+    // %APPDATA%\obs-studio\.sentinel\run_<uuid> que borra al cerrar bien; si al abrir encuentra uno viejo, pregunta por el modo seguro
+    // y espera un clic (sin WebSocket, sin proyectores ni transmision). Por eso, justo antes de abrirlo, y solo si no hay ningun
+    // obs64 abierto, se borran esas marcas. Es un detalle interno de OBS 32: si cambia, el aviso de abajo (OBS abierto sin
+    // responder) lo deja a la vista.
     static DateTime caidoDesde = DateTime.MinValue, ultimoAbrir = DateTime.MinValue;
     static string RutaObs() {
       string[] c = { @"C:\Program Files\obs-studio\bin\64bit\obs64.exe", @"C:\Program Files (x86)\obs-studio\bin\64bit\obs64.exe" };
@@ -529,20 +546,126 @@ namespace KRB {
       try { using (RegistryKey k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\OBS Studio")) { string d = k == null ? null : k.GetValue("") as string; if (d != null && File.Exists(Path.Combine(d, @"bin\64bit\obs64.exe"))) return Path.Combine(d, @"bin\64bit\obs64.exe"); } } catch {}
       return null;
     }
-    public static void Vigilar() {
-      if (!caido) { caidoDesde = DateTime.MinValue; return; }
-      if (caidoDesde == DateTime.MinValue) caidoDesde = DateTime.Now;
-      bool debe = EnHorario(Reloj ?? DateTime.Now);
-      if (!(debe || transmitiaAlCaer) || Clave == "") return;
-      if ((DateTime.Now - caidoDesde).TotalSeconds < 20 || (DateTime.Now - ultimoAbrir).TotalSeconds < 60) return;
-      if (Process.GetProcessesByName("obs64").Length > 0) return;          // esta abierto (quizas cargando): no se toca
-      string ruta = RutaObs(); if (ruta == null) { Estado = "OBS cerrado y no se encontro obs64.exe para abrirlo"; return; }
-      ultimoAbrir = DateTime.Now;
+    // Pausa de mantencion (consejo, 23 dic): para cerrar OBS a proposito (actualizarlo, cambiar la configuracion) sin detener
+    // las luces. Vence sola y nunca vale en el horario de show.
+    public static DateTime PausaHasta = DateTime.MinValue;
+    static int aperturas = 0; static bool avisoBucle = false, avisoShow = false;
+    public static string Pausa() { return DateTime.Now < PausaHasta ? PausaHasta.ToString("HH:mm") + (HorarioFijo(DateTime.Now) ? " (no vale en el horario de show)" : "") : ""; }
+    static bool Instalando() {
+      foreach (Process p in Process.GetProcesses()) {
+        string n = p.ProcessName.ToLowerInvariant();
+        if (n.StartsWith("obs-studio") || n.Contains("obs-studio-") || (n == "updater" && EnCarpetaObs(p))) return true;
+      }
+      return false;
+    }
+    static bool EnCarpetaObs(Process p) { try { return p.MainModule.FileName.ToLowerInvariant().Contains("obs-studio"); } catch { return true; } }
+    static void BorrarMarcasCaida() {
       try {
-        ProcessStartInfo pi = new ProcessStartInfo(ruta, "--disable-shutdown-check --startstreaming");
+        string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"obs-studio\.sentinel");
+        if (!Directory.Exists(dir)) return; int n = 0;
+        foreach (string f in Directory.GetFiles(dir, "run_*")) { try { File.Delete(f); n++; } catch {} }
+        if (n > 0) Bitacora.Anotar("OBS: se borro la marca de cierre anterior (" + n + ") para que no pregunte por el modo seguro");
+      } catch (Exception e) { Bitacora.Anotar("OBS: no se pudo revisar la marca de cierre (" + e.Message + ")"); }
+    }
+    // OBS abierto pero sin responder (aviso de modo seguro, colgado): se avisa una vez por vez que pasa, a toda hora
+    static bool avisoColgado = false;
+    static void RevisarColgado() {
+      if (avisoColgado || caidoDesde == DateTime.MinValue || (DateTime.Now - caidoDesde).TotalSeconds < 150) return;
+      avisoColgado = true;
+      Bitacora.Anotar("OBS esta abierto pero no responde hace mas de 2 min (puede estar esperando un clic o colgado)");
+      Aviso.Mandar("OBS est\u00e1 abierto pero no responde (" + DateTime.Now.ToString("HH:mm") + "): puede estar esperando un clic o colgado. Las pantallas pueden estar sin fondo. Hay que revisarlo en el Dell.", true);
+    }
+    // Fondo en las pantallas (consejo, 23 dic): se cuentan las ventanas de proyector de OBS («Proyector…» / «…Projector…»).
+    // El Dell recuerda cuantas habia con OBS funcionando (obs-proyectores.txt) y, 90 s despues de reabrir OBS, avisa si hay menos.
+    // No supone en que pantalla va cada una: solo compara con lo que habia.
+    delegate bool EnumVentanas(IntPtr h, IntPtr p);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumVentanas f, IntPtr p);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, StringBuilder b, int n);
+    [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
+    [StructLayout(LayoutKind.Sequential)] struct MONINFO { public int cbSize; public RECT mon, work; public uint flags; }
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint f);
+    [DllImport("user32.dll")] static extern bool GetMonitorInfoW(IntPtr m, ref MONINFO i);
+    // proyector a pantalla completa en una pantalla que no es la principal del Dell (consejo, operacion: los proyectores en
+    // ventana, para mirar, no cuentan)
+    static bool PantallaCompletaExterna(IntPtr h) {
+      RECT w; if (!GetWindowRect(h, out w)) return false;
+      IntPtr m = MonitorFromWindow(h, 2); MONINFO i = new MONINFO(); i.cbSize = Marshal.SizeOf(typeof(MONINFO));
+      if (m == IntPtr.Zero || !GetMonitorInfoW(m, ref i)) return false;
+      if ((i.flags & 1) != 0) return false;                                 // MONITORINFOF_PRIMARY
+      return w.L <= i.mon.L && w.T <= i.mon.T && w.R >= i.mon.R && w.B >= i.mon.B;
+    }
+    static DateTime despuesDeAbrir = DateTime.MinValue, ultimaCuenta = DateTime.MinValue; static int proyMax = -1;
+    public static int Proyectores = -1;
+    public static void OlvidarProyectores() {                  // desde el panel: si se quito una pantalla a proposito
+      int n = ContarProyectores(); proyMax = n; Proyectores = n;
+      try { File.WriteAllText(Path.Combine(Path.GetDirectoryName(Archivo) ?? ".", "obs-proyectores.txt"), n.ToString()); } catch {}
+      Bitacora.Anotar("OBS: se fijo la cuenta de proyectores en " + n + " (desde el panel)");
+    }
+    static int ContarProyectores() {
+      HashSet<uint> pids = new HashSet<uint>(); foreach (Process p in Process.GetProcessesByName("obs64")) pids.Add((uint)p.Id);
+      if (pids.Count == 0) return 0; int n = 0;
+      EnumWindows((h, x) => { uint pid; GetWindowThreadProcessId(h, out pid);
+        if (pids.Contains(pid) && IsWindowVisible(h)) { StringBuilder b = new StringBuilder(256); GetWindowTextW(h, b, 256);
+          string t = b.ToString().ToLowerInvariant(); if (!t.StartsWith("obs ") && (t.Contains("royect") || t.Contains("rojector")) && PantallaCompletaExterna(h)) n++; }   // la ventana principal («OBS 32… - Perfil…») no cuenta
+        return true; }, IntPtr.Zero);
+      return n;
+    }
+    static void RevisarProyectores() {
+      if ((DateTime.Now - ultimaCuenta).TotalSeconds < 60) return; ultimaCuenta = DateTime.Now;
+      string f = Path.Combine(Path.GetDirectoryName(Archivo) ?? ".", "obs-proyectores.txt");
+      if (proyMax < 0) { try { proyMax = File.Exists(f) ? int.Parse(File.ReadAllText(f).Trim()) : 0; } catch { proyMax = 0; } }
+      int n = ContarProyectores(); Proyectores = n;
+      bool reabierto = despuesDeAbrir != DateTime.MinValue && (DateTime.Now - despuesDeAbrir).TotalSeconds >= 90;
+      if (reabierto) {
+        despuesDeAbrir = DateTime.MinValue;
+        if (n < proyMax) { Bitacora.Anotar("OBS volvio con " + n + " proyector(es) de " + proyMax + ": falta el fondo en alguna pantalla");
+          Aviso.Mandar("OBS volvi\u00f3, pero con " + n + " de " + proyMax + " pantallas con fondo (" + DateTime.Now.ToString("HH:mm") + "). Revisa los proyectores de OBS en el Dell (pantallas apagadas o \u00abGuardar proyectores al salir\u00bb sin marcar).", true); }
+        else Bitacora.Anotar("OBS volvio con " + n + " proyector(es) abiertos (fondo en las pantallas)");
+      } else if (despuesDeAbrir == DateTime.MinValue && n > proyMax) {
+        proyMax = n; try { File.WriteAllText(f, n.ToString()); } catch {}
+        Bitacora.Anotar("OBS: " + n + " proyector(es) abiertos; se recuerda ese numero para revisar el fondo cuando OBS se reabra");
+      }
+    }
+    public static void Vigilar() {
+      if (!caido) { caidoDesde = DateTime.MinValue; avisoColgado = false; try { RevisarProyectores(); } catch {} return; }
+      if (caidoDesde == DateTime.MinValue) caidoDesde = DateTime.Now;
+      // Cote (23 dic): «apenas OBS se cierre, se tiene que volver a abrir solo, a toda hora, con el fondo puesto en todas las
+      // pantallas y sin transmitir; en el horario de show sigue transmitiendo». Fuera del horario (y en los dias cerrados) se abre
+      // sin transmitir; el fondo vuelve si OBS tiene marcado «Guardar proyectores al salir».
+      DateTime ahora = Reloj ?? DateTime.Now;
+      bool debe = EnHorario(ahora), transmitir = debe || Retomar(ahora), show = HorarioFijo(ahora);
+      if (!show && DateTime.Now < PausaHasta) return;                      // pausa de mantencion
+      if (Process.GetProcessesByName("obs64").Length > 0) { RevisarColgado(); return; }
+      // despues de 3 aperturas sin que OBS conecte, se espacia a una cada 10 min (se cae al abrir)
+      double espera = aperturas >= 3 ? 600 : 60;
+      if ((DateTime.Now - caidoDesde).TotalSeconds < 20 || (DateTime.Now - ultimoAbrir).TotalSeconds < espera) return;
+      if (Process.GetProcessesByName("obs64").Length > 0) { RevisarColgado(); return; }   // esta abierto (quizas cargando): no se toca
+      if (Instalando()) { Estado = "OBS cerrado: se esta instalando o actualizando; no se abre"; return; }
+      string ruta = RutaObs();
+      if (ruta == null) { Estado = "OBS cerrado y no se encontro obs64.exe para abrirlo";
+        if (!avisoBucle) { avisoBucle = true; Bitacora.Anotar("OBS cerrado y no se encontro obs64.exe para abrirlo");
+          Aviso.Mandar("OBS est\u00e1 cerrado y el Dell no encuentra el programa para abrirlo. Las pantallas del local quedan sin fondo.", true); }
+        return; }
+      ultimoAbrir = DateTime.Now; aperturas++;
+      BorrarMarcasCaida();
+      if (aperturas == 4 && !avisoBucle) { avisoBucle = true;
+        Bitacora.Anotar("OBS: se abrio 3 veces y no quedo funcionando; ahora se intenta cada 10 min");
+        Aviso.Mandar("OBS no queda funcionando: el Dell lo abri\u00f3 3 veces y se vuelve a cerrar (" + DateTime.Now.ToString("HH:mm") + "). Hay que revisarlo en el Dell.", true); }
+      try {
+        // (consejo, 23 dic) sin --startstreaming: la transmision la parte Revisar con StartStream al reconectar, siempre bajo la
+        // regla del horario, para que la parada de las 00:30 gane siempre (con la opcion podia partir sola despues de la parada)
+        ProcessStartInfo pi = new ProcessStartInfo(ruta, "");
         pi.WorkingDirectory = Path.GetDirectoryName(ruta); pi.UseShellExecute = true; Process.Start(pi);
-        Bitacora.Anotar("OBS estaba cerrado: el Dell lo abrio de nuevo y pidio transmitir");
-        Aviso.Mandar("OBS se habia cerrado en el show. El Dell lo abrio de nuevo (" + DateTime.Now.ToString("HH:mm") + ").", true);
+        if (transmitir) {
+          Bitacora.Anotar("OBS estaba cerrado: el Dell lo abrio de nuevo; al conectar se retoma la transmision");
+          if (!avisoShow) { avisoShow = true; Aviso.Mandar("OBS se hab\u00eda cerrado en el show. El Dell lo abri\u00f3 de nuevo (" + DateTime.Now.ToString("HH:mm") + ").", true); }
+        } else {
+          Bitacora.Anotar("OBS estaba cerrado: el Dell lo abrio de nuevo, sin transmitir (fuera del horario de show)");
+          if (aperturas == 1) Aviso.Mandar("OBS se hab\u00eda cerrado. El Dell lo abri\u00f3 de nuevo sin transmitir, para el fondo de las pantallas (" + DateTime.Now.ToString("HH:mm") + ").", false);
+        }
       } catch (Exception e) { Bitacora.Anotar("OBS: no se pudo abrir (" + e.Message + ")"); }
     }
     public static void Iniciar(string carpeta) {
@@ -1394,8 +1517,12 @@ namespace KRB {
       if (ruta == "/api/obs") {
         string c = Arg(query, "clave"); if (c != null) Obs.GuardarClave(c);
         if (c != null || Arg(query, "probar") != null) Obs.Revisar();
+        if (Arg(query, "proyectores") != null) Obs.OlvidarProyectores();
+        string pz = Arg(query, "pausa"); int pm;
+        if (pz != null && int.TryParse(pz, out pm)) { pm = Math.Max(0, Math.Min(60, pm)); Obs.PausaHasta = pm == 0 ? DateTime.MinValue : DateTime.Now.AddMinutes(pm);
+          Bitacora.Anotar(pm == 0 ? "OBS: se quito la pausa de mantencion" : "OBS: pausa de mantencion por " + pm + " min (el Dell no lo reabre)"); }
         Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes("{\"clave\":" + (Obs.Clave != "" ? "true" : "false") + ",\"estado\":\"" + Esc(Obs.Estado) +
-          "\",\"transmitiendo\":" + (Obs.Transmitiendo ? "true" : "false") + ",\"enHorario\":" + (Obs.EnHorario(DateTime.Now) ? "true" : "false") + ",\"horario\":\"" + Obs.Horario + "\",\"cerradoHoy\":" + (Prog.CerradoHoy() ? "true" : "false") + ",\"prog\":\"" + Esc(Prog.Estado) + "\"}"));
+          "\",\"transmitiendo\":" + (Obs.Transmitiendo ? "true" : "false") + ",\"enHorario\":" + (Obs.EnHorario(DateTime.Now) ? "true" : "false") + ",\"horario\":\"" + Obs.Horario + "\",\"pausa\":\"" + Obs.Pausa() + "\",\"proyectores\":" + Obs.Proyectores + ",\"cerradoHoy\":" + (Prog.CerradoHoy() ? "true" : "false") + ",\"prog\":\"" + Esc(Prog.Estado) + "\"}"));
         return; }
       if (ruta == "/api/aviso-prueba") { Aviso.Mandar("Aviso de prueba de las luces KRB. Si te lleg\u00f3, qued\u00f3 listo.", false);
         Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes("{\"ok\":" + (Aviso.Tema != "" ? "true" : "false") + "}")); return; }
