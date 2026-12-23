@@ -96,6 +96,9 @@ const GP_ANCHO = Math.round((GP_M.autoAncho / GP_M_LAT) * 1000) / 1000; // el an
 const gpCarrilLat = (i) => Math.round((-1 + (2 * (((i % GP_M.carriles) + GP_M.carriles) % GP_M.carriles) + 1) / GP_M.carriles) * 1000) / 1000;
 // Hasta dónde llega el centro del auto antes de tocar el muro de afuera (la mitad del auto adentro de la pista): ≈ 0,775
 const GP_LAT_MURO = Math.round((1 - GP_ANCHO / 2) * 1000) / 1000;
+// /gps (Cote, 23 dic: «el auto morado va montado sobre el borde interior»; «ningún auto puede ir sobre el borde ni sobre el
+// pasto»): por dentro, lo mismo que por fuera: el auto entero en el asfalto (antes llegaba a −1,3, sobre el pasto del centro)
+const GP_LAT_MIN = -GP_LAT_MURO;
 // Pegado al muro de afuera en la curva (/gps ronda 6, consejo: «sin doblar, a fondo, no puede ganarle a nadie»): no pasa
 // del 52 % de la velocidad máxima (la velocidad de curva del bot más lento: 62 % × 0,84) y el roce frena 2,5 por segundo más
 const GP_MURO_CURVA = 0.52;
@@ -144,7 +147,7 @@ const gpChoque = (dA, latA, vA, dB, latB, vB) => {
     o.tipo = 'atras'; o.pega = aAtras ? 'a' : 'b';
   } else { // de lado: se separan de carril
     const dir = dl > 0 || (dl === 0 && dA <= dB) ? -1 : 1; const m = (py + 0.004) / 2; // A hacia dir, B hacia el otro lado
-    const cl = (lat, mv) => Math.max(-1.3, Math.min(GP_LAT_MURO, lat + mv)) - lat; // sin pasar el muro de afuera
+    const cl = (lat, mv) => Math.max(GP_LAT_MIN, Math.min(GP_LAT_MURO, lat + mv)) - lat; // sin pasar el muro de afuera ni el borde de adentro
     let ra = cl(latA, dir * m); let rb = cl(latB, -dir * (m + (m - Math.abs(ra)))); ra = cl(latA, dir * (m + (m - Math.abs(rb))));
     o.la = ra; o.lb = rb; o.va = vA * (1 - GP_CHOQUE.lado); o.vb = vB * (1 - GP_CHOQUE.lado);
     o.tipo = 'lado'; o.pega = dA <= dB ? 'a' : 'b'; o.golpe = true;
@@ -183,7 +186,7 @@ const gpChoqueBarrido = (a0, a1, b0, b1) => {
     o.tipo = 'atras'; o.pega = aAtras ? 'a' : 'b';
   } else { // ya iban a la par: de lado; cada uno a su lado de antes (nadie atraviesa al otro de lado)
     const dir = l0 > 0 ? -1 : 1; const falta = GP_ANCHO + 0.004 + dir * l1; const m = Math.max(0, falta) / 2; // A hacia dir, B al otro
-    const cl = (lat, mv) => Math.max(-1.3, Math.min(GP_LAT_MURO, lat + mv)) - lat;
+    const cl = (lat, mv) => Math.max(GP_LAT_MIN, Math.min(GP_LAT_MURO, lat + mv)) - lat;
     let ra = cl(a1.lat, dir * m); const rb = cl(b1.lat, -dir * (m + (m - Math.abs(ra)))); ra = cl(a1.lat, dir * (m + (m - Math.abs(rb))));
     o.la = ra; o.lb = rb; o.va = a1.v * (1 - GP_CHOQUE.lado); o.vb = b1.v * (1 - GP_CHOQUE.lado);
     o.tipo = 'lado'; o.pega = Math.abs(a1.lat - a0.lat) >= Math.abs(b1.lat - b0.lat) ? 'a' : 'b'; o.golpe = true;
@@ -218,4 +221,4 @@ const gpRollPlan = (cars, vmax) => { // cars: [{ h, t: hora del cruce (ms), lat:
 };
 const gpRollLat = (lat0, T, ms) => { const k = Math.max(0, Math.min(1, (ms || 0) / GP_ROLL.hold)); return lat0 + (T - lat0) * k * k * (3 - 2 * k); };
 
-module.exports = { gpChoque, gpChoqueBarrido, gpTramo, GP_REBOTE, GP_META_M, GP_RECTA_MEDIA_M, GP_META_H, GP_META_F, GP_MURO_CURVA, gpPegado, GP_ROLL, gpRollD, gpRollV, gpRollPlan, gpRollLat, GP_M, GP_AUTO, GP_M_BASE, gpMDe, gpAutoDe, gpCarrilLat, GP_LAT_MURO, GP_M_TOQUE, GP_M_LAT, gpStep, gpCurva, gpRebufo, gpTrazada, gpMuro, gpContacto, GP_BASE, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_MURO_LAT, GP_CHOQUE };
+module.exports = { gpChoque, gpChoqueBarrido, gpTramo, GP_REBOTE, GP_META_M, GP_RECTA_MEDIA_M, GP_META_H, GP_META_F, GP_MURO_CURVA, gpPegado, GP_ROLL, gpRollD, gpRollV, gpRollPlan, gpRollLat, GP_M, GP_AUTO, GP_M_BASE, gpMDe, gpAutoDe, gpCarrilLat, GP_LAT_MURO, GP_LAT_MIN, GP_M_TOQUE, GP_M_LAT, gpStep, gpCurva, gpRebufo, gpTrazada, gpMuro, gpContacto, GP_BASE, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_MURO_LAT, GP_CHOQUE };
