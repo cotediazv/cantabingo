@@ -17,6 +17,8 @@
   const qTag = (st) => (st.direct ? `Recta final · pregunta ${st.n}` : `Ronda ${st.round} de ${st.rounds} · pregunta ${st.inRound} de ${st.perRound}`);
   // En la final cuentan los finalistas que siguen en el escenario (el 3.º puede venir de los que cayeron en la última pregunta;
   // simulación del 26 nov: arriba decía «2 en pie» con 3 finalistas)
+  // «1 PERSONA DE PIE», no «1 PERSONAS» (Code 2, 23 dic, en las capturas del storyboard)
+  const pieTxt = (n) => (n === 1 ? 'persona de pie' : 'personas de pie');
   const upOf = (st) => (st.phase === 'final' && st.fin && st.fin.players ? st.fin.players.filter((p) => !p.out).length : st.standing);
   const counters = (st) => `<span class="ep-c up"><b>${upOf(st)}</b> en pie</span><span class="ep-c"><b>${st.standing + st.bench - upOf(st)}</b> ${st.direct || st.phase === 'final' || st.phase === 'done' ? 'fuera' : 'en la banca'}</span>`;
   // Reloj: cuenta local, sincronizada con la hora del servidor
@@ -125,6 +127,7 @@
         const fd = Math.min(1, Math.max(0, (t - T1 - 250) / (FALL + 450))); const rd = back ? Math.min(1, Math.max(0, (t - T3 - 100) / (RISE + 400))) : 0;
         const up = Math.round(spec.up - fell * fd + back * rd); const be = Math.round(spec.bench + fell * fd - back * rd);
         if (nUp && nUp.textContent !== String(up)) nUp.textContent = String(up);
+        if (nUp && nUp.nextElementSibling && nUp.nextElementSibling.textContent !== pieTxt(up)) nUp.nextElementSibling.textContent = pieTxt(up);
         if (nBe && nBe.textContent !== String(be)) nBe.textContent = String(be);
         if (sum && t >= END && !sum.dataset.on) { sum.dataset.on = '1'; sum.textContent = spec.sum || ''; }
       };
