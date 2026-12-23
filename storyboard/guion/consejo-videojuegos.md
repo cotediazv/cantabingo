@@ -1,0 +1,11 @@
+# Videojuegos (consulta previa) — APRUEBO
+- Equipos solo existen en el GP; los demás juegos son individuales. Propuesta: cada persona recibe su conejo/equipo al entrar a la sala, el mismo toda la noche; el celular se pinta con su color; cada juego suma a su conejo; el GP es la final de la noche.
+- Marcador de equipos entre juegos (~3 s, en intermedios) → adelantamientos toda la noche.
+- Conejo siempre en los márgenes: antes (presenta), después (reacciona), intermedios. Nunca sobre letra del Rosko, cartón, pregunta ni temporizador.
+- Cara = visor con ojos LED: expresiones por la forma de los ojos (felices, sorpresa, espiral, corazones). No hace falta boca ni textos largos.
+- El auto chocador es su forma de expresarse: choca para festejar, trompo cuando pierde, retrocede cuando duda. En todos los juegos.
+- Reacciona al mismo tiempo que el resultado, nunca después.
+- Festejo grande solo para ganador y para adelantamiento en el marcador.
+- En El último en pie y la Trivia: conejos de eliminados se apagan (ojos en X) y siguen visibles.
+- Una sola característica por conejo: el chocón, el calculador, el showman, el despistado, el leal.
+- Evitar: hablar sobre el animador; animaciones largas; un solo conejo siempre igual en juegos sin equipos; un color favorito del local (morado de Kennedy).
