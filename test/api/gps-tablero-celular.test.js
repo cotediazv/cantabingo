@@ -21,3 +21,8 @@ test('gps: el aviso del tablero en el celular deja verlo aquí y lo recuerda en 
   assert.match(ui, /sessionStorage\.setItem\('gpsTableroAqui', '1'\)/);
   assert.match(ui, /!\/\[\?&\]tablero=1\/\.test\(location\.search\) && !gpsAquiOk\(\)/);
 });
+test('gps: dentro de un iframe (la tele) nunca sale el aviso; el botón va a ?tablero=1', () => {
+  assert.match(ui, /const enCelular = \(\) => !enIframe\(\) &&/);
+  assert.match(ui, /window\.self !== window\.top/);
+  assert.match(ui, /location\.href = '\/gps\?tablero=1#\/gps-tablero'/);
+});

@@ -97,7 +97,9 @@
   // Si el tablero se abre en un celular (Cote, 22 dic: en su iPhone el enlace del piloto caía en la pestaña del tablero),
   // avisa y ofrece ir al piloto en vez de mostrar el tablero
   let gpsAquiMem = false; const gpsAquiOk = () => { if (gpsAquiMem) return true; try { return sessionStorage.getItem('gpsTableroAqui') === '1'; } catch (e) { return false; } };
-  const enCelular = () => Math.min(window.innerWidth, window.innerHeight) < 600 && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
+  // dentro de un iframe (la tele de Cote: /tv, «Pantalla Cote») nunca es el celular: sin aviso (Code 0, 22 dic)
+  const enIframe = () => { try { return window.self !== window.top; } catch (e) { return true; } };
+  const enCelular = () => !enIframe() && Math.min(window.innerWidth, window.innerHeight) < 600 && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
   // El tablero y el GC no suenan nunca (Cote, 22 dic: «En el GC hay ruido, hay sonido. No debería haber sonido.»): el
   // sonido va solo en el celular del piloto. Mientras se ve el tablero o el GC no existe AudioContext (nadie lo puede
   // crear: el motor, los chirridos, los golpes, los efectos del tablero) ni la voz; al salir de la vista vuelve todo.
@@ -121,7 +123,7 @@
     if (cls === 'full' && enCelular() && !/[?&]tablero=1/.test(location.search) && !gpsAquiOk()) {
       app.innerHTML = '<div class="panel gps-aviso"><h1>📺 Esto es el tablero</h1><p>El tablero va en una pantalla grande. Para manejar, abre el celular del piloto.</p><a class="btn primary" href="/gps#/gps">🏎️ Ir al piloto</a><button type="button" class="btn primary gps-aqui" data-gpsaqui>📺 VER EL TABLERO AQUÍ</button></div>';
       const bt = app.querySelector('[data-gpsaqui]');
-      if (bt) bt.addEventListener('click', () => { try { sessionStorage.setItem('gpsTableroAqui', '1'); } catch (e) { /* sigue */ } gpsAquiMem = true; if (typeof route === 'function') route(); else location.reload(); });
+      if (bt) bt.addEventListener('click', () => { try { sessionStorage.setItem('gpsTableroAqui', '1'); } catch (e) { /* sigue */ } gpsAquiMem = true; location.href = '/gps?tablero=1#/gps-tablero'; }); // con ?tablero=1: el enlace que queda sirve también en la tele
       return () => { conAudio(); };
     }
     const e = await api('GET', '/gps/api/gps');
