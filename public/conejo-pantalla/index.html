@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>El conejo en la pantalla · prueba</title>
+<!--
+  El conejo que habla, de cuerpo completo al costado del animador (Cote por Code 0, 24 dic). Prueba rápida:
+  el celular (/conejo-prueba/, con «📺 Mandar a la pantalla») manda solo el movimiento de la boca y esta página lo dibuja.
+  Aparece mientras el celular habla y se va al callar. La voz se oye en el celular.
+  Opciones: ?lado=izq (por defecto al lado derecho) · ?fondo=transparente (para usarla como capa en OBS; por defecto negro)
+  · ?alto=0.9 (alto del conejo, parte de la pantalla) · ?siempre=1 (se queda a la vista aunque no hable, para acomodarlo).
+  Dibujo (Code 2, 24 dic): img/cuerpo.png (El Turbo parado, sin auto, con la boca cerrada) y encima, del mismo tamaño y
+  alineadas, img/boca-1.png, boca-2.png o boca-3.png (de menos a más abierta) según la voz, e img/parpadeo.png unos 130 ms
+  cada 3 a 5 s. Si no carga, el conejo de la prueba (../conejo-prueba/<color>.png) con la boca dibujada.
+-->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+  html.transparente, html.transparente body { background: transparent; }
+  #c { position: absolute; left: 0; top: 0; }
+  #espera { position: absolute; left: 2vw; bottom: 2vh; font: 600 1.6vh/1.3 -apple-system, system-ui, sans-serif; color: #55525e; }
+  html.transparente #espera { display: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="espera">Conejo en la pantalla · esperando que hable el celular (/conejo-prueba/ → «📺 Mandar a la pantalla»)</div>
+<script>
+(function () {
+  function q(k) { var m = new RegExp('[?&]' + k + '=([^&#]*)').exec(location.search); return m ? decodeURIComponent(m[1]) : ''; }
+  var LADO = q('lado') === 'izq' ? 'izq' : 'der', ALTO = Math.max(0.3, Math.min(1, parseFloat(q('alto')) || 0.88)), SIEMPRE = q('siempre') === '1';
+  if (q('fondo') === 'transparente') document.documentElement.className = 'transparente';
+  // Cara del conejo de la prueba (382x480), igual que en /conejo-prueba/
+  var CARA = { boca: { x: 191.5, y: 179.5, ancho: 10 }, ojos: [{ x: 170, y: 161, r: 8 }, { x: 212, y: 157.5, r: 7 }], pantalla: 'rgb(15,17,22)' };
+  var prueba = {}, propio = {};
+  function cargar(src, ok) { var im = new Image(); im.onload = function () { ok(im); }; im.src = src; return im; }
+  var CAPAS = ['cuerpo', 'boca-1', 'boca-2', 'boca-3', 'parpadeo'];
+  for (var i = 0; i < CAPAS.length; i++) (function (k) { cargar('img/' + k + '.png', function (im) { propio[k] = im; }); })(CAPAS[i]);
+  // Brazos en capas (Cote por Code 0, 24 dic: «que también mueva un poco el cuerpo y las manos»): img/brazos.json dice el
+  // cuerpo sin brazos y cada brazo con el pivote de su hombro, en píxeles de la imagen; mientras no esté, se mueve el conejo entero
+  var BRAZOS = null;
+  (function () {
+    var x = new XMLHttpRequest(); x.open('GET', 'img/brazos.json', true);
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4 || x.status !== 200) return;
+      var j; try { j = JSON.parse(x.responseText); } catch (e) { return; }
+      if (!j || !j.cuerpo || !j.brazos || !j.brazos.length) return;
+      var b = { cuerpo: null, brazos: [] }, faltan = 1 + j.brazos.length;
+      var listo = function () { if (--faltan === 0) BRAZOS = b; };
+      cargar('img/' + j.cuerpo, function (im) { b.cuerpo = im; listo(); });
+      for (var i = 0; i < j.brazos.length; i++) (function (d, k) {
+        var br = { pivote: d.pivote || [0, 0], img: null, gesto: null, sem: k * 7.3 + 1.1, lado: k ? 1 : -1 };
+        b.brazos.push(br);
+        cargar('img/' + d.src, function (im) { br.img = im; listo(); });
+        if (d.gesto) cargar('img/' + d.gesto, function (im) { br.gesto = im; });
+      })(j.brazos[i], i);
+    };
+    x.send();
+  })();
+  // Movimiento que no se repite: suma de senos de periodos que no calzan entre sí
+  function ruido(t, s) { return Math.sin(t * 1.31 + s) * 0.5 + Math.sin(t * 2.17 + s * 1.7) * 0.3 + Math.sin(t * 3.73 + s * 2.9) * 0.2; }
+  function imgPrueba(c) { if (!prueba[c]) prueba[c] = cargar('../conejo-prueba/' + c + '.png', function () {}); return prueba[c]; }
+  imgPrueba('rojo');
+
+  // ---------- Lo que llega del celular ----------
+  var meta = { h: 0, n: 0, a: 0.5, c: 'rojo' }, llegoAt = 0, espera = document.getElementById('espera');
+  function conectar() {
+    if (!window.EventSource) { espera.textContent = 'Este navegador no puede recibir al conejo (sin EventSource)'; return; }
+    var es = new EventSource('/api/conejo/vivo');
+    es.onmessage = function (e) { try { meta = JSON.parse(e.data); llegoAt = Date.now(); imgPrueba(meta.c || 'rojo'); } catch (x) {} };
+    es.onerror = function () { meta.h = 0; }; // el navegador vuelve a conectar solo
+  }
+  conectar();
+
+  // ---------- Dibujo ----------
+  var c = document.getElementById('c'), g = c.getContext('2d'), W = 0, H = 0, dpr = 1;
+  function medidas() { dpr = window.devicePixelRatio || 1; W = window.innerWidth; H = window.innerHeight; c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px'; }
+  window.addEventListener('resize', medidas); medidas();
+  var vis = 0, env = 0, energia = 0, gesto = 0, gestoBrazo = 1, proxGesto = 4, ancho = 0.5, parpadeo = 0, proxParpadeo = 2, t0 = Date.now(), antes = Date.now();
+  function boca(p, abierto, esc) {
+    var b = CARA.boca;
+    p.save(); p.scale(esc, esc);
+    var gr = p.createRadialGradient(b.x, b.y + 0.5, 0, b.x, b.y + 0.5, 17);
+    gr.addColorStop(0, CARA.pantalla); gr.addColorStop(0.72, CARA.pantalla); gr.addColorStop(1, 'rgba(15,17,22,0)');
+    p.fillStyle = gr; p.beginPath(); p.ellipse(b.x, b.y + 0.5, 17, 11, 0, 0, Math.PI * 2); p.fill();
+    var w = b.ancho * (1 + abierto * (ancho - 0.45) * 0.5), alto = abierto * 11 * (1.15 - ancho * 0.4);
+    p.shadowColor = 'rgba(64,240,255,0.95)'; p.shadowBlur = 3.5 * esc;
+    p.strokeStyle = '#46f2ff'; p.lineWidth = 2.4; p.lineCap = 'round'; p.lineJoin = 'round';
+    p.beginPath(); p.moveTo(b.x - w, b.y - 3); p.quadraticCurveTo(b.x, b.y + 6 - abierto * 4, b.x + w, b.y - 3);
+    if (abierto > 0.06) { p.quadraticCurveTo(b.x, b.y + 6 + alto * 1.6, b.x - w, b.y - 3); p.closePath(); p.fillStyle = 'rgba(70,242,255,0.38)'; p.fill(); }
+    p.stroke();
+    if (parpadeo > 0) {
+      for (var i = 0; i < CARA.ojos.length; i++) {
+        var o = CARA.ojos[i];
+        p.shadowBlur = 0; p.fillStyle = CARA.pantalla; p.beginPath(); p.ellipse(o.x, o.y, o.r + 5, o.r + 5, 0, 0, Math.PI * 2); p.fill();
+        p.shadowBlur = 3 * esc; p.strokeStyle = '#46f2ff'; p.lineWidth = 2.4;
+        p.beginPath(); p.moveTo(o.x - o.r, o.y + 1); p.quadraticCurveTo(o.x, o.y - 4, o.x + o.r, o.y + 1); p.stroke();
+      }
+    }
+    p.restore();
+  }
+  function cuadro() {
+    var ahora = Date.now(), t = (ahora - t0) / 1000, dt = Math.min(0.1, (ahora - antes) / 1000); antes = ahora;
+    var habla = meta.h && ahora - llegoAt < 1500;
+    vis += ((habla || SIEMPRE ? 1 : 0) - vis) * Math.min(1, dt * (habla ? 9 : 4)); // entra rápido y se va suave
+    var objetivo = habla ? meta.n || 0 : 0;
+    env += (objetivo - env) * Math.min(1, dt * (objetivo > env ? 22 : 12)); // entre dato y dato, la boca se mueve suave
+    ancho += ((meta.a || 0.5) - ancho) * Math.min(1, dt * 8);
+    energia += ((habla ? Math.min(1, 0.35 + env) : 0) - energia) * Math.min(1, dt * (habla ? 3 : 1.5)); // sube al hablar, baja suave
+    if (habla && t > proxGesto && env > 0.3) { gesto = 0.001; gestoBrazo = Math.random() < 0.6 ? 1 : 0; proxGesto = t + 4 + Math.random() * 5; }
+    if (gesto > 0) { gesto += dt / 1.4; if (gesto >= 1) gesto = 0; } // gesto grande: sube y baja en 1,4 s
+    var gestoV = gesto > 0 ? Math.sin(gesto * Math.PI) : 0;
+    if (t > proxParpadeo) { parpadeo = 0.13; proxParpadeo = t + 2.5 + Math.random() * 2; }
+    parpadeo = Math.max(0, parpadeo - dt);
+    espera.style.display = vis > 0.02 ? 'none' : '';
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
+    if (vis > 0.01) {
+      var cuerpo = propio.cuerpo || imgPrueba(meta.c || 'rojo');
+      if (cuerpo.complete && cuerpo.naturalWidth) {
+        var iw = cuerpo.naturalWidth, ih = cuerpo.naturalHeight, alto = H * ALTO, esc = alto / ih * dpr, ancho2 = iw * alto / ih;
+        var x = LADO === 'der' ? W - ancho2 - W * 0.03 : W * 0.03, y = H - alto + (1 - vis) * H * 0.12; // sube desde abajo al aparecer
+        // Cuerpo: respira siempre (sube y baja 1,5 %) y se mece ±1,5°; al hablar, un balanceo que sigue el volumen de la voz
+        var respiro = (Math.sin(t * 1.9) * 0.5 + 0.5) * 0.015;
+        var mece = (Math.sin(t * 0.9) * 1.5 + ruido(t * 1.6, 3) * energia * 3.2) * Math.PI / 180;
+        var sube = -energia * 0.012 * Math.sin(t * 7.1);
+        g.globalAlpha = vis;
+        var pieX = (x + ancho2 / 2) * dpr, pieY = (y + alto) * dpr; // gira y respira desde los pies
+        g.translate(pieX, pieY); g.rotate(mece); g.scale(1, 1 + respiro + sube); g.translate(-iw * esc / 2, -ih * esc);
+        var sinBrazos = BRAZOS && propio.cuerpo ? BRAZOS : null;
+        g.drawImage(sinBrazos ? sinBrazos.cuerpo : cuerpo, 0, 0, iw * esc, ih * esc);
+        if (sinBrazos) {
+          // Brazos: quietos y relajados en silencio; al hablar giran ±8 a 15° según el volumen, cada uno distinto,
+          // y de vez en cuando un gesto más grande (abrir la mano o señalar)
+          for (var bi = 0; bi < sinBrazos.brazos.length; bi++) {
+            var br = sinBrazos.brazos[bi]; if (!br.img) continue;
+            var grande = gestoBrazo === bi ? gestoV : 0;
+            var ang = (Math.sin(t * 1.3 + br.sem) * 1.2 + ruido(t * 2.4, br.sem) * (8 + 7 * env) * energia + grande * 32) * br.lado * Math.PI / 180;
+            g.save(); g.translate(br.pivote[0] * esc, br.pivote[1] * esc); g.rotate(-ang); g.translate(-br.pivote[0] * esc, -br.pivote[1] * esc);
+            g.drawImage(grande > 0.5 && br.gesto ? br.gesto : br.img, 0, 0, iw * esc, ih * esc);
+            g.restore();
+          }
+        }
+        if (propio.cuerpo) {
+          var capa = env > 0.45 ? propio['boca-3'] : env > 0.22 ? propio['boca-2'] : env > 0.08 ? propio['boca-1'] : null; // cerrada: la de cuerpo.png
+          if (capa) g.drawImage(capa, 0, 0, iw * esc, ih * esc);
+          if (parpadeo > 0 && propio.parpadeo) g.drawImage(propio.parpadeo, 0, 0, iw * esc, ih * esc);
+        } else boca(g, env, esc);
+        g.globalAlpha = 1;
+      }
+    }
+    requestAnimationFrame(cuadro);
+  }
+  requestAnimationFrame(cuadro);
+})();
+</script>
+</body>
+</html>
