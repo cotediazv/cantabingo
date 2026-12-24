@@ -29,7 +29,7 @@ const PALABRAS = ['evento', 'show', 'espectáculo', 'artista', 'artístico', 'ar
 // Frases que no son del rubro aunque tengan una palabra de arriba: se quitan del texto antes de comparar
 const EXCLUIR = ['doble cabina', 'doble tracción', 'banda ancha', 'banda elástica', 'iluminación pública', 'iluminación vial', 'alumbrado',
   'luminaria', 'luces de emergencia', 'luces led', 'semáforo', 'juegos infantiles', 'juego infantil', 'juegos modulares', 'juegos de plaza',
-  'juegos de agua', 'sonido ambiental', 'transmisión de datos', 'transmisión eléctrica'];
+  'juegos de agua', 'juegos de mesa', 'banda de rodadura', 'iluminación led', 'sonido ambiental', 'transmisión de datos', 'transmisión eléctrica'];
 // Ya revisadas por Duet el 24 dic (documento «Licitaciones de Mercado Público para KRB»): no se repiten (quedan en «Ocultas»)
 const YA_VISTAS = ['3997-73-LE26', '1213301-19-LE26', '2462-54-LE26', '2273-72-LE26', '2345-215-LR26', '3181-65-LE26', '2401-132-LE26', '2564-48-LE26', '3598-28-LP26'];
 const TRAMOS = { L1: 'Licitación pública menor a 100 UTM', LE: 'Licitación pública de 100 a 1.000 UTM', LP: 'Licitación pública de 1.000 a 2.000 UTM', LQ: 'Licitación pública de 2.000 a 5.000 UTM', LR: 'Licitación pública mayor a 5.000 UTM', LS: 'Licitación de servicios personales especializados', E2: 'Licitación privada menor a 100 UTM', CO: 'Licitación privada de 100 a 1.000 UTM', B2: 'Licitación privada mayor a 1.000 UTM' };
@@ -321,7 +321,7 @@ ${grupo('Licitaciones', lista.filter((x) => x.it.tipo === 'licitacion'))}${grupo
 ${verOcultas ? '' : `<p><a class="ver" href="/licitaciones?ocultas=1">Ver las ocultas (${nOcultas})</a></p>
 <h2>Palabras que se buscan</h2><form method="post" action="/licitaciones/palabras"><textarea name="palabras">${esc(L.palabras.join(', '))}</textarea>
 <h2>Frases que no son del rubro</h2><textarea name="excluir">${esc(L.excluir.join(', '))}</textarea><p><button class="sec">Guardar palabras</button></p></form>
-<p class="muted">Se busca solo una vez al día, temprano en la mañana. Lo nuevo va arriba, en verde, hasta 12 horas después de que lo ves. Los montos son los de la ficha: el IVA y las garantías se confirman en las bases.</p>`}</body></html>`;
+<p class="muted">Se busca solo una vez al día, temprano en la mañana. Lo nuevo va arriba, en verde, hasta 12 horas después de que lo ves. Los montos son los de la ficha; las garantías también se confirman en las bases.</p>`}</body></html>`;
   }
 
   const form = express.urlencoded({ extended: false, limit: '20kb' });
