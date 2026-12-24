@@ -21,14 +21,23 @@
   #c { position: absolute; left: 0; top: 0; }
   #espera { position: absolute; left: 2vw; bottom: 2vh; font: 600 1.6vh/1.3 -apple-system, system-ui, sans-serif; color: #55525e; }
   html.transparente #espera { display: none; }
+  #sonido { position: absolute; left: 2vw; top: 2vh; padding: .8vh 1.4vw; border-radius: 1vh; background: rgba(255,255,255,.12); color: #ddd; font: 600 1.8vh/1.3 -apple-system, system-ui, sans-serif; cursor: pointer; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="sonido" style="display:none">🔊 Tocar para activar el sonido</div>
+<audio id="voz" autoplay playsinline></audio>
 <div id="espera">Conejo en la pantalla · esperando que hable el celular (/conejo-prueba/ → «📺 Mandar a la pantalla»)</div>
 <script>
 (function () {
   function q(k) { var m = new RegExp('[?&]' + k + '=([^&#]*)').exec(location.search); return m ? decodeURIComponent(m[1]) : ''; }
+  // La voz suena en UNA pantalla (consejo, 24 dic): la abierta con el enlace de la voz (en la tele, /tv).
+  // Una pestaña olvidada o la capa de OBS no se llevan la voz.
+  // Con permiso (consejo, 24 dic): la dirección lleva ?voz=<permiso> (el enlace que da el celular del animador); sin él, mueve la boca
+  var VOZ = (q('voz') || '').length > 20 ? q('voz') : '';
+  var PANT_ID = 'p' + Math.random().toString(36).slice(2, 10);
+  var MEDIR = q('medir') === '1', medir = { sube: 0, boca: 0, lista: [] };
   var LADO = q('lado') === 'izq' ? 'izq' : 'der', ALTO = Math.max(0.3, Math.min(1, parseFloat(q('alto')) || 0.88)), SIEMPRE = q('siempre') === '1';
   if (q('fondo') === 'transparente') document.documentElement.className = 'transparente';
   // Cara del conejo de la prueba (382x480), igual que en /conejo-prueba/
@@ -45,13 +54,23 @@
     x.onreadystatechange = function () {
       if (x.readyState !== 4 || x.status !== 200) return;
       var j; try { j = JSON.parse(x.responseText); } catch (e) { return; }
+      // Forma de Code 2 (24 dic): orden_de_capas y pivote_hombro; el brazo derecho tiene su versión saludando
+      if (j && j.pivote_hombro && !j.brazos) {
+        var ph = j.pivote_hombro;
+        j = { cuerpo: 'cuerpo-sin-brazos.png', boca: 'rojo-boca-cerrada.png', brazos: [] };
+        if (ph['brazo-izq.png']) j.brazos.push({ src: 'brazo-izq.png', pivote: ph['brazo-izq.png'] });
+        if (ph['brazo-der.png']) j.brazos.push({ src: 'brazo-der.png', pivote: ph['brazo-der.png'], gesto: ph['brazo-der-saludo.png'] ? 'brazo-der-saludo.png' : '' });
+      }
       if (!j || !j.cuerpo || !j.brazos || !j.brazos.length) return;
       var b = { cuerpo: null, brazos: [] }, faltan = 1 + j.brazos.length;
       var listo = function () { if (--faltan === 0) BRAZOS = b; };
       cargar('img/' + j.cuerpo, function (im) { b.cuerpo = im; listo(); });
+      if (!j.boca && j.cuerpo !== 'cuerpo.png') j.boca = 'rojo-boca-cerrada.png'; // cuerpo-sin-brazos no trae la sonrisa (Code 2)
+      if (j.boca) cargar('img/' + j.boca, function (im) { b.boca = im; }); // la sonrisa cerrada (cuerpo-sin-brazos no la trae)
       for (var i = 0; i < j.brazos.length; i++) (function (d, k) {
         var br = { pivote: d.pivote || [0, 0], img: null, gesto: null, sem: k * 7.3 + 1.1, lado: k ? 1 : -1 };
         b.brazos.push(br);
+        if (d.gesto) b.gestoDe = k; // el brazo que saluda
         cargar('img/' + d.src, function (im) { br.img = im; listo(); });
         if (d.gesto) cargar('img/' + d.gesto, function (im) { br.gesto = im; });
       })(j.brazos[i], i);
@@ -67,9 +86,74 @@
   var meta = { h: 0, n: 0, a: 0.5, c: 'rojo' }, llegoAt = 0, espera = document.getElementById('espera');
   function conectar() {
     if (!window.EventSource) { espera.textContent = 'Este navegador no puede recibir al conejo (sin EventSource)'; return; }
-    var es = new EventSource('/api/conejo/vivo');
-    es.onmessage = function (e) { try { meta = JSON.parse(e.data); llegoAt = Date.now(); imgPrueba(meta.c || 'rojo'); } catch (x) {} };
+    var es = new EventSource('/api/conejo/vivo' + (VOZ ? '?voz=' + encodeURIComponent(VOZ) + '&p=' + PANT_ID : ''));
+    es.onmessage = function (e) { var d; try { d = JSON.parse(e.data); } catch (x) { return; } if (d.s === 'oferta') { vozResponder(d); return; } meta = d; llegoAt = Date.now(); imgPrueba(meta.c || 'rojo'); };
     es.onerror = function () { meta.h = 0; }; // el navegador vuelve a conectar solo
+  }
+  // ---------- La voz (Cote por Code 0, 24 dic: «No suena en la tele»; «Y tiene que ser sincronizado con su boca») ----------
+  // Llega por WebRTC directo desde el celular; el servidor solo pasa el saludo. La boca se mide AQUÍ, sobre el audio que suena,
+  // para que vaya al mismo tiempo que se oye; si no llega audio, la boca sigue al canal del celular.
+  var voz = document.getElementById('voz'), avisoSonido = document.getElementById('sonido'), vozPc = null, vozVive = false;
+  var vozN = 0, vozAvisado = null, vozAvisoAt = 0;
+  var actx = null, anal = null, datosT = null, vozPico = -40, vozNivel = 0, vozAt = 0, sonidoAvisado = false;
+  function pedir(m, u, cuerpo, cb) {
+    var x = new XMLHttpRequest(); x.open(m, u, true); x.timeout = 8000;
+    if (cuerpo) x.setRequestHeader('Content-Type', 'application/json');
+    x.onreadystatechange = function () { if (x.readyState !== 4) return; var r = null; try { r = JSON.parse(x.responseText); } catch (e) {} cb(x.status, r || {}); };
+    x.send(cuerpo ? JSON.stringify(cuerpo) : null);
+  }
+  function activarSonido() {
+    try { if (actx && actx.resume) actx.resume(); } catch (e) {}
+    var p = voz.play(); if (p && p.then) p.then(function () { avisoSonido.style.display = 'none'; })['catch'](function () {}); else avisoSonido.style.display = 'none';
+  }
+  avisoSonido.onclick = activarSonido;
+  document.addEventListener('click', activarSonido); document.addEventListener('keydown', activarSonido); document.addEventListener('touchstart', activarSonido);
+  function vozSonar(stream) {
+    if ('srcObject' in voz) voz.srcObject = stream; else voz.src = URL.createObjectURL(stream);
+    var p = voz.play();
+    if (p && p['catch']) p['catch'](function () { if (!sonidoAvisado) { sonidoAvisado = true; avisoSonido.style.display = ''; } });
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!actx && AC) actx = new AC();
+      if (actx) {
+        if (actx.resume) actx.resume();
+        anal = actx.createAnalyser(); anal.fftSize = 512; anal.smoothingTimeConstant = 0; datosT = new Float32Array(anal.fftSize);
+        actx.createMediaStreamSource(stream).connect(anal); // solo para medir: el sonido sale por el elemento de audio
+      }
+    } catch (e) { anal = null; }
+  }
+  function vozResponder(d) {
+    if (vozPc) { try { vozPc.close(); } catch (e) {} vozPc = null; }
+    vozVive = false;
+    if (!window.RTCPeerConnection) return;
+    pedir('GET', '/api/conejo/ice', null, function (s, r) {
+      var pc; try { pc = new RTCPeerConnection({ iceServers: r.iceServers || [{ urls: 'stun:stun.l.google.com:19302' }] }); } catch (e) { return; }
+      vozPc = pc;
+      pc.ontrack = function (e) { vozSonar(e.streams && e.streams[0] ? e.streams[0] : new MediaStream([e.track])); };
+      pc.oniceconnectionstatechange = function () { var c = pc.iceConnectionState; vozVive = c === 'connected' || c === 'completed'; };
+      pc.setRemoteDescription({ type: 'offer', sdp: d.sdp }).then(function () { return pc.createAnswer(); }).then(function (a) { return pc.setLocalDescription(a); }).then(function () {
+        return new Promise(function (ok) {
+          if (pc.iceGatheringState === 'complete') return ok();
+          var lim = setTimeout(ok, 3000);
+          pc.onicegatheringstatechange = function () { if (pc.iceGatheringState === 'complete') { clearTimeout(lim); ok(); } };
+        });
+      }).then(function () {
+        if (vozPc !== pc) return;
+        vozN = d.n; vozAvisado = null;
+        pedir('POST', '/api/conejo/respuesta', { n: d.n, p: PANT_ID, v: VOZ, sdp: pc.localDescription.sdp }, function (s2) { if (s2 !== 200 && vozPc === pc) { try { pc.close(); } catch (e) {} vozPc = null; } });
+      })['catch'](function () { if (vozPc === pc) { try { pc.close(); } catch (e) {} vozPc = null; } });
+    });
+  }
+  // Nivel de la voz que suena, como en el celular (0 a 1)
+  function vozMedir() {
+    if (!anal || !vozVive || (actx && actx.state !== 'running')) return -1;
+    anal.getFloatTimeDomainData(datosT);
+    var s = 0; for (var i = 0; i < datosT.length; i++) s += datosT[i] * datosT[i];
+    var db = 10 * Math.log10(s / datosT.length + 1e-12);
+    if (db > -70) vozAt = Date.now();
+    vozPico = Math.max(db, vozPico - 0.1, -40);
+    var piso = Math.max(-52, vozPico - 28);
+    return db < -60 ? 0 : Math.pow(Math.max(0, Math.min(1, (db - piso) / 28)), 1.8);
   }
   conectar();
 
@@ -104,12 +188,25 @@
     var ahora = Date.now(), t = (ahora - t0) / 1000, dt = Math.min(0.1, (ahora - antes) / 1000); antes = ahora;
     var habla = meta.h && ahora - llegoAt < 1500;
     vis += ((habla || SIEMPRE ? 1 : 0) - vis) * Math.min(1, dt * (habla ? 9 : 4)); // entra rápido y se va suave
-    var objetivo = habla ? meta.n || 0 : 0;
-    env += (objetivo - env) * Math.min(1, dt * (objetivo > env ? 22 : 12)); // entre dato y dato, la boca se mueve suave
+    var medido = vozMedir(); var conVoz = medido >= 0;
+    if (conVoz && ahora - vozAt < 400) habla = true; // con la voz sonando, el conejo está aunque el aviso del canal llegue después
+    var objetivo = conVoz ? medido : habla ? meta.n || 0 : 0;
+    // con la voz medida aquí, la boca sigue al sonido casi al instante (sin esperar el canal); si no, se suaviza entre dato y dato
+    env += (objetivo - env) * (conVoz ? (objetivo > env ? 0.75 : 0.35) : Math.min(1, dt * (objetivo > env ? 22 : 12)));
+    vozNivel = medido;
+    // Avisar al celular si la voz de verdad suena aquí (así se calla él); si no suena (bloqueada sin un toque), que siga sonando él
+    var suena = !!(vozPc && vozVive && !voz.paused && (!actx || actx.state === 'running'));
+    if (vozN && (suena !== vozAvisado || ahora - vozAvisoAt > 5000)) { vozAvisado = suena; vozAvisoAt = ahora; pedir('POST', '/api/conejo/sonando', { n: vozN, p: PANT_ID, v: VOZ, sonando: suena }, function () {}); }
+    if (MEDIR) { // ?medir=1: cuánto tarda la boca en abrirse desde que la voz sube (para la prueba de sincronía)
+      if (medido > 0.3 && !medir.sube) medir.sube = ahora;
+      if (medir.sube && env > 0.3 && !medir.boca) { medir.lista.push(ahora - medir.sube); medir.boca = ahora; }
+      if (medido >= 0 && medido < 0.05 && env < 0.1) { medir.sube = 0; medir.boca = 0; }
+      window.conejoMedir = { retrasos: medir.lista, vozVive: vozVive, sonando: !voz.paused && voz.currentTime > 0, ctx: actx ? actx.state : '' };
+    }
     ancho += ((meta.a || 0.5) - ancho) * Math.min(1, dt * 8);
     energia += ((habla ? Math.min(1, 0.35 + env) : 0) - energia) * Math.min(1, dt * (habla ? 3 : 1.5)); // sube al hablar, baja suave
-    if (habla && t > proxGesto && env > 0.3) { gesto = 0.001; gestoBrazo = Math.random() < 0.6 ? 1 : 0; proxGesto = t + 4 + Math.random() * 5; }
-    if (gesto > 0) { gesto += dt / 1.4; if (gesto >= 1) gesto = 0; } // gesto grande: sube y baja en 1,4 s
+    if (habla && t > proxGesto && env > 0.3) { gesto = 0.001; gestoBrazo = BRAZOS && BRAZOS.gestoDe != null ? BRAZOS.gestoDe : 1; proxGesto = t + 6 + Math.random() * 6; } // el saludo, de vez en cuando
+    if (gesto > 0) { gesto += dt / 2.2; if (gesto >= 1) gesto = 0; } // gesto grande (saludo): sube y baja en 2,2 s
     var gestoV = gesto > 0 ? Math.sin(gesto * Math.PI) : 0;
     if (t > proxParpadeo) { parpadeo = 0.13; proxParpadeo = t + 2.5 + Math.random() * 2; }
     parpadeo = Math.max(0, parpadeo - dt);
@@ -135,14 +232,16 @@
           for (var bi = 0; bi < sinBrazos.brazos.length; bi++) {
             var br = sinBrazos.brazos[bi]; if (!br.img) continue;
             var grande = gestoBrazo === bi ? gestoV : 0;
-            var ang = (Math.sin(t * 1.3 + br.sem) * 1.2 + ruido(t * 2.4, br.sem) * (8 + 7 * env) * energia + grande * 32) * br.lado * Math.PI / 180;
+            var saluda = grande > 0.12 && br.gesto;
+            var ang = (saluda ? Math.sin(t * 7) * 10 * grande : Math.sin(t * 1.3 + br.sem) * 1.2 + ruido(t * 2.4, br.sem) * (8 + 4 * env) * energia) * br.lado * Math.PI / 180; // hasta ±12° (Code 2)
             g.save(); g.translate(br.pivote[0] * esc, br.pivote[1] * esc); g.rotate(-ang); g.translate(-br.pivote[0] * esc, -br.pivote[1] * esc);
-            g.drawImage(grande > 0.5 && br.gesto ? br.gesto : br.img, 0, 0, iw * esc, ih * esc);
+            g.drawImage(saluda ? br.gesto : br.img, 0, 0, iw * esc, ih * esc);
             g.restore();
           }
         }
         if (propio.cuerpo) {
           var capa = env > 0.45 ? propio['boca-3'] : env > 0.22 ? propio['boca-2'] : env > 0.08 ? propio['boca-1'] : null; // cerrada: la de cuerpo.png
+          if (!capa && sinBrazos && sinBrazos.boca) capa = sinBrazos.boca; // en silencio, la sonrisa cerrada
           if (capa) g.drawImage(capa, 0, 0, iw * esc, ih * esc);
           if (parpadeo > 0 && propio.parpadeo) g.drawImage(propio.parpadeo, 0, 0, iw * esc, ih * esc);
         } else boca(g, env, esc);

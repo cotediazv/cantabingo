@@ -14,23 +14,25 @@ test('conejo: la boca llega a la pantalla, un celular a la vez, y calla solo', a
   const vivo = srv.sse('/api/conejo/vivo');
   const inicio = await vivo.next();
   assert.equal(inicio.h, 0);
-  let r = await srv.ok('POST', '/api/conejo/boca', { id: 'cel1', conejo: 'rojo', habla: true, nivel: 0.7, ancho: 0.4 });
+  let r = await srv.admin.post('/api/conejo/boca', { id: 'cel1', conejo: 'rojo', habla: true, nivel: 0.7, ancho: 0.4 });
   assert.equal(r.pantallas, 1);
   const m = await vivo.next((x) => x.h === 1);
   assert.deepEqual(m, { h: 1, n: 0.7, a: 0.4, c: 'rojo' });
   // otro celular mientras el primero habla: no puede
-  r = await srv.call('POST', '/api/conejo/boca', { id: 'cel2', habla: true, nivel: 0.5 });
+  r = await srv.admin.call('POST', '/api/conejo/boca', { id: 'cel2', habla: true, nivel: 0.5 });
   assert.equal(r.status, 409);
   // valores fuera de rango y conejo desconocido
   await espera(60);
-  await srv.ok('POST', '/api/conejo/boca', { id: 'cel1', conejo: 'nada', habla: true, nivel: 9, ancho: -3 });
+  await srv.admin.post('/api/conejo/boca', { id: 'cel1', conejo: 'nada', habla: true, nivel: 9, ancho: -3 });
   const m2 = await vivo.next((x) => x.n === 1);
   assert.equal(m2.c, 'rojo'); assert.equal(m2.a, 0);
   // sin datos por 1,2 s: la pantalla da por terminado el habla
   const calla = await vivo.next((x) => x.h === 0, 3000);
   assert.equal(calla.n, 0);
   // sin celular: error
-  assert.equal((await srv.call('POST', '/api/conejo/boca', { habla: true })).status, 400);
+  assert.equal((await srv.admin.call('POST', '/api/conejo/boca', { habla: true })).status, 400);
+  // sin la clave del animador, nadie hace hablar al conejo (consejo, 24 dic)
+  assert.equal((await srv.call('POST', '/api/conejo/boca', { id: 'x9', habla: true, nivel: 0.5 })).status, 401);
   await vivo.close();
   // nada queda guardado en los datos
   await espera(300);
@@ -39,9 +41,9 @@ test('conejo: la boca llega a la pantalla, un celular a la vez, y calla solo', a
 });
 
 test('conejo: al soltar el botón, otro celular puede tomar la pantalla', async () => {
-  await srv.ok('POST', '/api/conejo/boca', { id: 'a1', habla: true, nivel: 0.2 });
-  assert.equal((await srv.call('POST', '/api/conejo/boca', { id: 'b1', habla: true })).status, 409);
-  await srv.ok('POST', '/api/conejo/boca', { id: 'a1', habla: false });
-  const r = await srv.call('POST', '/api/conejo/boca', { id: 'b1', habla: true, nivel: 0.3 });
+  await srv.admin.post('/api/conejo/boca', { id: 'a1', habla: true, nivel: 0.2 });
+  assert.equal((await srv.admin.call('POST', '/api/conejo/boca', { id: 'b1', habla: true })).status, 409);
+  await srv.admin.post('/api/conejo/boca', { id: 'a1', habla: false });
+  const r = await srv.admin.call('POST', '/api/conejo/boca', { id: 'b1', habla: true, nivel: 0.3 });
   assert.equal(r.status, 200);
 });

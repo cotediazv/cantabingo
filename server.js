@@ -1291,7 +1291,8 @@ app.get('/api/vertical/:local', (req, _res, next) => {
   for (const k of Object.keys(L)) if (Date.now() - L[k].at > 10 * 60000) delete L[k];
   next();
 });
-require('./conejo.js')(app); // el conejo que habla en la pantalla (prueba, 24 dic)
+// El permiso de la tele lleva una firma PROPIA (consejo, 24 dic): nunca sirve como sesión de moderador
+require('./conejo.js')(app, { validToken, firma: (s) => (AUTH_READY ? crypto.createHmac('sha256', AUTH_KEY).update(`conejo-voz:${s}`).digest('hex') : '') }); // el conejo que habla en la pantalla (24 dic)
 require('./vertical.js')({ cuadroOf: (v) => (emisorCuadro && emisorCuadro.p === v && Date.now() - emisorCuadro.at < 8000 ? emisorCuadro.at : 0), planB: () => emisorModo() === 'b', soloA: () => emisorModo() === 'a', emisorVivo: () => Date.now() - emisor.latido < 90000, app, db, save, requireAdmin, fail, karaoke, perOf, luzManda: (v) => salaDe(v) && !salaManda(v), dir: path.dirname(DATA_FILE) }); // pantalla vertical: video del mes y actividades
 // Conectados (pedido de Cote, 22 nov): números en vivo por local, gráfico de las últimas 3 horas y registro por jornada
 require('./conectados.js')({ app, db, save, requireAdmin, port: process.env.PORT || 3000,

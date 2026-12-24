@@ -51,6 +51,9 @@
   <div class="fila"><label>Efecto de voz</label><button class="interruptor on" id="efecto">SÍ</button></div>
   <div class="fila"><label>Sonido por el parlante <small style="color:#a7a2b3">(apágalo si hay eco)</small></label><button class="interruptor on" id="sonido">SÍ</button></div>
   <div class="fila"><label>📺 Mandar a la pantalla <small id="pantTxt" style="color:#a7a2b3"></small></label><button class="interruptor" id="pantalla">NO</button></div>
+  <form class="fila" id="claveF" style="display:none"><label>🔑 Clave del animador</label><input id="claveK" type="password" autocomplete="current-password" style="font-size:16px;width:9em"><button type="submit">Entrar</button></form>
+  <div class="fila" id="enlaceF" style="display:none"><label>📋 Enlace de la tele (con la voz)</label><button id="enlaceB" type="button">Ver</button></div>
+  <div id="enlaceTxt" style="display:none;overflow-wrap:anywhere;font-size:13px;color:#a7a2b3;padding:0 4px 8px"></div>
   <div class="fila"><label style="flex:none">Puerta de ruido</label><input type="range" id="umbral" min="-75" max="-20" step="1"><span id="umbralTxt" style="width:62px;text-align:right"></span></div>
   <div id="medidor"><div id="nivel"></div><div id="raya"></div></div>
   <div id="estado"></div>
@@ -93,7 +96,7 @@ elU.oninput = function () { UMBRAL = parseFloat(elU.value); guardar('umbral', UM
 function pintarInterruptor(id, on) { var b = document.getElementById(id); b.className = 'interruptor' + (on ? ' on' : ''); b.textContent = on ? 'SÍ' : 'NO'; }
 pintarInterruptor('efecto', EFECTO); pintarInterruptor('sonido', SONIDO);
 document.getElementById('efecto').onclick = function () { EFECTO = !EFECTO; guardar('efecto', EFECTO ? '1' : '0'); pintarInterruptor('efecto', EFECTO); if (nodo) nodo.port.postMessage({ efecto: EFECTO }); };
-document.getElementById('sonido').onclick = function () { SONIDO = !SONIDO; guardar('sonido', SONIDO ? '1' : '0'); pintarInterruptor('sonido', SONIDO); if (salida) salida.gain.value = SONIDO ? 1 : 0; };
+document.getElementById('sonido').onclick = function () { SONIDO = !SONIDO; guardar('sonido', SONIDO ? '1' : '0'); pintarInterruptor('sonido', SONIDO); vozSalida(); };
 
 // ---------- Mandar a la pantalla (Cote por Code 0, 24 dic: «Quiero probarlo con la pantalla») ----------
 // Solo el movimiento de la boca, unas 12 veces por segundo, mientras se mantiene apretado el botón; la voz se oye aquí.
@@ -102,21 +105,120 @@ var PANT = guardado('pantalla', '0') === '1', pantId = guardado('id', ''), pantO
 if (!pantId) { pantId = 'c' + Math.random().toString(36).slice(2, 10); guardar('id', pantId); }
 function pantTxt(t) { document.getElementById('pantTxt').textContent = t; }
 pintarInterruptor('pantalla', PANT); pantTxt(PANT ? '(encendido)' : '');
-document.getElementById('pantalla').onclick = function () { PANT = !PANT; guardar('pantalla', PANT ? '1' : '0'); pintarInterruptor('pantalla', PANT); pantTxt(PANT ? '(encendido)' : ''); if (!PANT) pantMandar(false, true); };
+document.getElementById('pantalla').onclick = function () { PANT = !PANT; guardar('pantalla', PANT ? '1' : '0'); pintarInterruptor('pantalla', PANT); pantTxt(PANT ? '(encendido)' : ''); if (PANT) { if (token()) conClave(); else sinClave(); } else { document.getElementById('claveF').style.display = 'none'; document.getElementById('enlaceF').style.display = 'none'; } if (!PANT) { pantMandar(false, true); vozPedir('POST', '/api/conejo/soltar', { id: pantId }, function () {}); } vozRevisar(); };
+// Con clave (consejo, 24 dic): hacer hablar al conejo pide la sesión del animador (o del moderador) de este sitio.
+// Si ya entraste al panel en este celular, sirve esa; si no, se pide aquí la clave del animador una sola vez.
+function token() { try { return localStorage.getItem('adminToken') || ''; } catch (e) { return ''; } }
+function sinClave() {
+  try { localStorage.removeItem('adminToken'); } catch (e) {}
+  document.getElementById('claveF').style.display = ''; document.getElementById('enlaceF').style.display = 'none';
+  pantTxt('(falta la clave del animador)');
+}
+function conClave() { document.getElementById('claveF').style.display = 'none'; document.getElementById('enlaceF').style.display = ''; }
+if (PANT) { if (token()) conClave(); else sinClave(); }
+document.getElementById('claveF').onsubmit = function (e) {
+  e.preventDefault();
+  vozPedir('POST', '/api/animador/login', { clave: document.getElementById('claveK').value }, function (s, r) {
+    if (s === 200 && r.token) { try { localStorage.setItem('adminToken', r.token); } catch (x) {} document.getElementById('claveK').value = ''; conClave(); pantTxt('(listo)'); vozRevisar(); }
+    else pantTxt('(' + (r.error || 'clave incorrecta') + ')');
+  });
+};
+// El enlace para poner en la tele (/tv): lleva el permiso para que SOLO esa pantalla reciba la voz
+document.getElementById('enlaceB').onclick = function () {
+  vozPedir('GET', '/api/conejo/enlace', null, function (s, r) {
+    var el = document.getElementById('enlaceTxt'); el.style.display = '';
+    if (s === 401) { sinClave(); return; }
+    el.textContent = s === 200 && r.v ? location.origin + '/conejo-pantalla/?voz=' + r.v : 'No se pudo pedir el enlace';
+  });
+};
 function pantMandar(habla, forzar) {
   var ahora = Date.now();
   if (!forzar && (pantOcupado || ahora - pantUlt < 80)) return;
   pantOcupado = true; pantUlt = ahora;
   var x = new XMLHttpRequest();
-  x.open('POST', '/api/conejo/boca', true); x.setRequestHeader('Content-Type', 'application/json'); x.timeout = 4000;
+  x.open('POST', '/api/conejo/boca', true); x.setRequestHeader('Content-Type', 'application/json'); x.setRequestHeader('x-admin', token()); x.timeout = 4000;
   x.onreadystatechange = function () {
     if (x.readyState !== 4) return; pantOcupado = false;
     if (!PANT) return;
-    if (x.status === 409) pantTxt('(otro celular está mandando)');
+    if (x.status === 401) sinClave();
+    else if (x.status === 409) pantTxt('(otro celular está mandando)');
+    else if (x.status === 200 && vozOk) { /* el estado de la voz manda */ }
     else if (x.status === 200) { var r = {}; try { r = JSON.parse(x.responseText); } catch (e) {} pantTxt(r.pantallas ? '(llega a ' + r.pantallas + ' pantalla' + (r.pantallas === 1 ? '' : 's') + ')' : '(no hay ninguna pantalla abierta)'); }
     else pantTxt('(sin conexión con la pantalla)');
   };
   x.send(JSON.stringify({ id: pantId, conejo: actual, habla: !!habla, nivel: Math.round(env * 100) / 100, ancho: Math.round(ancho * 100) / 100 }));
+}
+// ---------- La voz por la pantalla (Cote por Code 0, 24 dic: «No suena en la tele»; «que por el sistema salga mi voz,
+// independiente de dónde yo esté y de con qué red esté conectado») ----------
+// WebRTC directo del celular a la pantalla: el servidor solo pasa el saludo (oferta y respuesta) y da los servidores para
+// conectar (/api/conejo/ice: STUN y, si está configurado, el TURN de Cloudflare para cualquier red). El audio no pasa por el
+// servidor. Mientras la voz llega a la pantalla, este celular deja de sonar (sin eco ni voz doble).
+var vozDest = null, vozPc = null, vozN = 0, vozOk = false, vozSuena = false, vozT = null, vozIntento = 0;
+function vozPedir(m, u, cuerpo, cb) {
+  var x = new XMLHttpRequest(); x.open(m, u, true); x.timeout = 8000;
+  if (cuerpo) x.setRequestHeader('Content-Type', 'application/json');
+  x.setRequestHeader('x-admin', token());
+  x.onreadystatechange = function () { if (x.readyState !== 4) return; var r = null; try { r = JSON.parse(x.responseText); } catch (e) {} cb(x.status, r || {}); };
+  x.send(cuerpo ? JSON.stringify(cuerpo) : null);
+}
+// El celular se calla solo cuando la pantalla avisa que la voz de verdad suena allá (consejo, 24 dic)
+function vozSalida() { if (salida) salida.gain.value = SONIDO && !(PANT && vozOk && vozSuena) ? 1 : 0; }
+function vozCerrar() { clearTimeout(vozT); vozT = null; if (vozPc) { try { vozPc.close(); } catch (e) {} } vozPc = null; vozOk = false; vozSuena = false; vozSalida(); }
+function vozLuego(ms) { clearTimeout(vozT); vozT = setTimeout(function () { vozT = null; vozRevisar(); }, ms); }
+function vozRevisar() {
+  if (!PANT || !vozDest || !window.RTCPeerConnection) { vozCerrar(); return; }
+  if (vozPc) return;
+  var mio = ++vozIntento;
+  vozPedir('GET', '/api/conejo/ice', null, function (s, r) {
+    if (mio !== vozIntento || !PANT) return;
+    var pc; try { pc = new RTCPeerConnection({ iceServers: r.iceServers || [{ urls: 'stun:stun.l.google.com:19302' }] }); } catch (e) { pantTxt('(este celular no puede mandar la voz)'); return; }
+    vozPc = pc;
+    var tr = vozDest.stream.getAudioTracks()[0]; pc.addTrack(tr, vozDest.stream);
+    pc.oniceconnectionstatechange = function () {
+      var c = pc.iceConnectionState;
+      if (c === 'connected' || c === 'completed') { vozOk = true; vozSalida(); if (!vozSuena) pantTxt('(conectado: esperando que suene la pantalla…)'); }
+      else if (c === 'failed' || c === 'disconnected' || c === 'closed') { if (vozPc === pc) { vozCerrar(); pantTxt('(se cortó la voz: reconectando…)'); vozLuego(2000); } }
+    };
+    pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () {
+      return new Promise(function (ok) { // sin trickle: los candidatos van dentro de la oferta (como máximo 3 s juntándolos)
+        if (pc.iceGatheringState === 'complete') return ok();
+        var lim = setTimeout(ok, 3000);
+        pc.onicegatheringstatechange = function () { if (pc.iceGatheringState === 'complete') { clearTimeout(lim); ok(); } };
+      });
+    }).then(function () {
+      if (vozPc !== pc) return;
+      vozPedir('POST', '/api/conejo/oferta', { id: pantId, sdp: pc.localDescription.sdp }, function (s2, r2) {
+        if (vozPc !== pc) return;
+        if (s2 === 401) { vozCerrar(); sinClave(); return; }
+        if (s2 !== 200) { vozCerrar(); pantTxt(s2 === 409 ? (r2.sinPantalla ? '(no hay ninguna pantalla para la voz)' : '(otro celular tiene la voz de la pantalla)') : '(no se pudo conectar la voz)'); vozLuego(4000); return; }
+        vozN = r2.n; var hasta = Date.now() + 20000;
+        (function esperar() {
+          if (vozPc !== pc) return;
+          vozPedir('GET', '/api/conejo/respuesta?id=' + encodeURIComponent(pantId) + '&n=' + vozN, null, function (s3, r3) {
+            if (vozPc !== pc) return;
+            if (r3.sdp) { pc.setRemoteDescription({ type: 'answer', sdp: r3.sdp })['catch'](function () { vozCerrar(); vozLuego(3000); }); vozVigilar(pc); return; }
+            if (Date.now() > hasta) { vozCerrar(); pantTxt(r3.pantallas ? '(la pantalla no respondió: reintentando)' : '(no hay ninguna pantalla abierta)'); vozLuego(3000); return; }
+            setTimeout(esperar, 600);
+          });
+        })();
+      });
+    })['catch'](function () { vozCerrar(); vozLuego(4000); });
+  });
+}
+// Si se abre (o se recarga) la pantalla, hay que volver a conectar con ella
+function vozVigilar(pc) {
+  setTimeout(function () {
+    if (vozPc !== pc || !PANT) return;
+    vozPedir('GET', '/api/conejo/respuesta?id=' + encodeURIComponent(pantId) + '&n=' + vozN, null, function (s, r) {
+      if (vozPc !== pc) return;
+      if (r.pide || !r.vigente) { vozCerrar(); pantTxt('(reconectando la voz…)'); vozLuego(r.vigente ? 300 : 3000); return; }
+      if (!!r.sonando !== vozSuena) {
+        vozSuena = !!r.sonando; vozSalida();
+        pantTxt(vozSuena ? '(la voz sale por la pantalla ✓)' : '(la pantalla no suena: tócala una vez; mientras, suena aquí)');
+      }
+      vozVigilar(pc);
+    });
+  }, 2500);
 }
 function pantCuadro() {
   if (!PANT) return;
@@ -148,6 +250,8 @@ document.getElementById('empezar').onclick = function () {
     nodo.connect(analizador); nodo.connect(salida); salida.connect(ctx.destination);
     ctx.createMediaStreamSource(r[0]).connect(nodo);
     estado('Listo. Mantén apretado el botón y habla.');
+    vozDest = ctx.createMediaStreamDestination(); nodo.connect(vozDest); // la voz ya con la puerta y el efecto, para mandarla a la pantalla
+    vozRevisar();
   }).catch(function (e) {
     estado(e && e.name === 'NotAllowedError' ? 'Sin permiso para el micrófono. Actívalo en los ajustes del navegador y recarga.' : 'No se pudo abrir el micrófono: ' + (e && e.message ? e.message : e));
   });
