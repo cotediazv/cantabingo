@@ -1,28 +1,7 @@
-{
- "lienzo": {
-  "ancho": 572,
-  "alto": 1000
- },
- "orden_de_capas": [
-  "cuerpo-sin-brazos.png",
-  "brazo-izq.png",
-  "brazo-der.png o brazo-der-saludo.png",
-  "boca-1/2/3.png",
-  "parpadeo.png"
- ],
- "pivote_hombro": {
-  "brazo-izq.png": [
-   184.2,
-   565.8
-  ],
-  "brazo-der.png": [
-   388.2,
-   565.8
-  ],
-  "brazo-der-saludo.png": [
-   388.2,
-   565.8
-  ]
- },
- "nota": "izq/der = como se ve en la pantalla. Giro recomendado: hasta ±12 grados; el saludo puede oscilar ±10 grados."
-}
+{"cuerpo":"cuerpo-sin-brazos.png",
+ "lienzo":[572,1000],
+ "nota":"Izquierdo y derecho del conejo, mirándolo de frente: brazo-izq queda a la derecha de la pantalla. La mano abierta saludando es del brazo izquierdo del conejo (derecha de la pantalla).",
+ "brazos":[
+  {"src":"brazo-izq.png","pivote":[388.2,565.8],"gesto":"brazo-izq-abierta.png"},
+  {"src":"brazo-der.png","pivote":[184.2,565.8]}
+ ]}
