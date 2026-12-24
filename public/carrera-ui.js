@@ -2260,10 +2260,28 @@
     try { window.removeEventListener('devicemotion', gpMotion); window.addEventListener('devicemotion', gpMotion); } catch (e) { /* sigue */ }
   };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { gpRevAt = 0; gpRevive(); } });
+  // Android y los demás celulares (Cote, 24 dic: en un Xiaomi «no entraba a pantalla completa y se veía muy cortado»; «que
+  // funcione igual en prácticamente todos los teléfonos»): la página misma va a pantalla completa y se dibuja directo, sin
+  // pasar por un video (pasar cada cuadro a video traba a los celulares medianos y algunos navegadores no dejan poner el video
+  // a pantalla completa). El video queda solo para el iPhone, que no deja poner la página a pantalla completa. Si el navegador
+  // no deja la pantalla completa, se juega igual dentro de la página (gpFsFalso); si no deja girar la pantalla y la página
+  // queda vertical, la vista se gira hacia el lado en que está acostado el celular (como el video del iPhone).
+  const gpPagFsOk = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  const gpUsaVideo = () => !gpPagFsOk();
+  let gpFsFalso = false;
+  const gpFsPag = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const gpPagFs = () => {
+    const de = document.documentElement; const lock = () => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e2) { /* sigue */ } };
+    if (gpFsPag()) { lock(); return; }
+    try {
+      const rq = de.requestFullscreen || de.webkitRequestFullscreen; if (!rq) { gpFsFalso = true; return; }
+      const p = rq.call(de); if (p && p.then) { p.then(() => { gpFsFalso = false; lock(); }).catch(() => { gpFsFalso = true; }); setTimeout(() => { if (!gpFsPag()) gpFsFalso = true; }, 1500); } else setTimeout(() => { if (gpFsPag()) lock(); else gpFsFalso = true; }, 600);
+    } catch (e) { gpFsFalso = true; }
+  };
   const gpWheelOn = (noFs) => { // al tocar «Entrar» (el iPhone pide permiso con un toque)
     const go = () => { if (!gpListen) { gpListen = true; window.addEventListener('devicemotion', gpMotion); } };
     try { if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') DeviceMotionEvent.requestPermission().then((r) => { if (r === 'granted') go(); }).catch(() => {}); else go(); } catch (e) { go(); }
-    if (!noFs) try { const de = document.documentElement; if (de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e2) { /* sigue */ } }).catch(() => {}); } catch (e) { /* sigue */ }
+    if (!noFs) gpPagFs();
     gpCenter();
   };
   const gpSteerIn = () => (!gpTilt.on || Date.now() - gpTilt.at > 1500 ? null : gpVolDe(gpTilt.a, gpTilt.zero));
@@ -2321,6 +2339,7 @@
   const gpVidLoop = () => { clearTimeout(gpVid.tmo); if (!gpVid.on) return; gpVid.tmo = setTimeout(gpVidLoop, 1000 / 30 - 2); if (Date.now() - gpVid.drew > 600) gpVidWait(); }; // (600 ms: un celular lento que dibuja la carrera no vuelve a la pantalla de espera)
   const gpVideoOn = () => {
     gpWheelOn(true); gpAudOn();
+    if (!gpUsaVideo()) return false; // con pantalla completa de la página (Android y otros), sin video
     if (!gpVid.cv) {
       gpVid.cv = document.createElement('canvas'); gpVid.cv.width = 640; gpVid.cv.height = 360; gpVid.sc = document.createElement('canvas'); gpVid.sc.width = 640; gpVid.sc.height = 360; gpVid.x = gpVid.sc.getContext('2d');
       const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.className = 'gp-video';
@@ -2723,13 +2742,13 @@
     const bt = { rel: {}, at: {}, msg: null }; // los adelantamientos
     const cfg = () => (pst && pst.cfg) || { gpVmax: 16, gpAcel: 4, gpFreno: 12, gpRoce: 1.5, vueltas: 3 };
     const myH = () => (pst && pst.me && pst.me.rider ? pst.me.rider.horse : -1);
-    const size = () => { const r = host.getBoundingClientRect(); const k = Math.min(2, window.devicePixelRatio || 1); W = Math.max(1, r.width); H = Math.max(1, r.height); cv.width = Math.round(W * k); cv.height = Math.round(H * k); ctx.setTransform(k, 0, 0, k, 0, 0); };
+    const size = () => { const r = host.getBoundingClientRect(); W = Math.max(1, host.offsetWidth || r.width); H = Math.max(1, host.offsetHeight || r.height); const k = Math.min(2, window.devicePixelRatio || 1, 1280 / Math.max(W, H)); cv.width = Math.round(W * k); cv.height = Math.round(H * k); ctx.setTransform(k, 0, 0, k, 0, 0); }; // (hasta 1280 puntos de ancho: fluido también en celulares medianos)
     size(); window.addEventListener('resize', size);
     // Sin pedales en la pantalla (Cote, 19 dic: «me apareció una versión en vertical… Donde tenía que apretar el acelerador desde
     // la pantalla»): el auto acelera solo y se frena inclinando el celular hacia atrás; sin pantalla completa, solo el botón para entrar
     host.onpointerdown = (e) => { if (!e.target.closest('[data-gpc]')) e.preventDefault(); };
     host.addEventListener('pointerdown', () => { if (gpNeedOn()) gpWheelOn(true); else gpRevive(); }); // en la carrera, con el volante apagado: tocar la pantalla lo vuelve a encender
-    const cbtn = host.querySelector('[data-gpc]'); if (cbtn) cbtn.onclick = (e) => { e.stopPropagation(); if (gpNeedOn()) { gpWheelOn(true); return; } if (!gpVid.on && gpVideoOn()) return; if (!gpListen) gpWheelOn(); else gpCenter(); }; // a pantalla completa (si se salió), o centrar de nuevo
+    const cbtn = host.querySelector('[data-gpc]'); if (cbtn) cbtn.onclick = (e) => { e.stopPropagation(); if (gpNeedOn()) { gpWheelOn(true); return; } if (!gpVid.on && gpVideoOn()) return; if (!gpListen || !(gpFsPag() || gpFsFalso)) gpWheelOn(); else gpCenter(); }; // a pantalla completa (si se salió), o centrar de nuevo
     const send = (pre) => { gpRevive(); // en carrera también: si el sensor calla, se vuelve a escuchar
       if (S.busy) return; S.busy = true; S.sentAt = Date.now();
       api('POST', '/api/carrera/drive', { sid, token, th: pre ? gpPedalIn().th : S.th, br: S.br, hit: S.hit, off: S.off, sl: Math.round(S.sl * 100) / 100, lat: Math.round(S.lat * 100) / 100 }).then((r) => {
@@ -2783,7 +2802,9 @@
     const draw = (now, c, M, V, go) => {
       const el = (Date.now() - S.oAt) / 1000; const mine = myH(); const hs = (pst && pst.horses) || [];
       const others = S.o.length ? S.o.map((o) => ({ horse: o[0], d: o[1] + o[2] * Math.min(1, el), lat: o[3] })) : hs.filter((h) => !h.out && h.horse !== mine).map((h) => ({ horse: h.horse, d: h.d, lat: h.lat })); // lat: el carril, si la pista lo manda
-      const fs = gpVid.on || !!document.fullscreenElement; host.classList.toggle('gp-fs', fs);
+      const fs = gpVid.on || gpFsPag() || gpFsFalso; host.classList.toggle('gp-fs', fs);
+      { const gi = !gpVid.on && fs && window.innerHeight > window.innerWidth ? gpVidGiro(gpOri(), (gpTilt.st.side || 1) * (gpTilt.conv || 1)) : 0; // la página quedó vertical: se gira la vista
+        if ((host._gi || 0) !== gi) { host._gi = gi; host.classList.toggle('gp-g90', gi === 90); host.classList.toggle('gp-g270', gi === 270); size(); } }
       if (cbtn && !fs && cbtn.textContent !== gpBtnTxt()) cbtn.textContent = gpBtnTxt(); // primero el permiso, después la pantalla completa // sin pantalla completa no se maneja: solo el botón para entrar
       if (!gpVid.on && fs) { const d3 = gp3dDraw(ctx, W, H, S, others, hs, color, now, M, V, null, true); if (!d3) gpScene(ctx, W, H, S, others, hs, color, now, M, V); gpExtras(ctx, W, H, S, others, hs, color, M, V, d3); }
       if (!gpVid.on && fs && now - S.flash < 350) { ctx.fillStyle = `rgba(255,60,40,${0.45 * (1 - (now - S.flash) / 350)})`; ctx.fillRect(0, 0, W, H); }

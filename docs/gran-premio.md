@@ -2,6 +2,16 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Pantalla completa en Android y otros celulares (24 dic, Cote; rama `claude/gp-android`, sin publicar)
+
+Cote: en un Xiaomi («Redmi 14, algo así»), en el Grand Prix de prueba (/gps), «no entraba a pantalla completa y se veía muy cortado»; en el iPhone anda fluido. «Tiene que ser un arreglo universal.»
+
+- Causa: Android también usaba el truco del iPhone (la vista pasada a un video en vivo y ese video a pantalla completa). Traba a los celulares medianos y algunos navegadores no dejan el video a pantalla completa.
+- Ahora el video queda solo donde la página no puede ir a pantalla completa (`document.fullscreenEnabled` falso: el iPhone). Los demás (Android, iPad) ponen la página a pantalla completa (`requestFullscreen` o `webkitRequestFullscreen`), bloquean en horizontal y dibujan directo.
+- Si el navegador rechaza la pantalla completa o no contesta en 1,5 s, se juega igual dentro de la página (`gpFsFalso`). Si la página queda vertical, la vista se gira con CSS (`gp-g90`/`gp-g270`) hacia el lado en que está acostado el celular, con la misma regla `gpVidGiro` del video del iPhone.
+- El lienzo tiene un tope de 1280 puntos de ancho. En /gps, el lugar y la velocidad van bajo la barra de la prueba.
+- Se aplica igual en `public/carrera-ui.js` (en vivo, con su resumen en `test/api/gp-simulacion.vivos.json`) y `public/gpsim/carrera-ui.js` (/gps).
+
 ## /gps: el Grand Prix nuevo de prueba desde el celular (22 dic, Cote por Code 0) — VIGENTE
 
 **Fotos de Cote (23 dic, mirando el tablero de /gps en su tele de 1920×1080; prueba `test/api/gps-fotos-cote.test.js`, lo medido en pantalla con `GPS_NAVEGADOR=1`):**

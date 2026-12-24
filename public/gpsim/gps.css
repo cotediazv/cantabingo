@@ -212,3 +212,11 @@ html.gps-on .gp-hud > b[data-gplap] { margin-left: auto; white-space: nowrap; ov
    espejo quedaba bajo ella. En la práctica y la clasificación sigue (lleva «⏭ Siguiente») y al final vuelve (el podio,
    «Otra carrera»). html.gps-fs lo pone gps-ui.js */
 html.gps-fs .gps-bar.gps-carrera { display: none; }
+
+/* Android y otros celulares (Cote, 24 dic): la página misma va a pantalla completa (sin video), así que la barra de /gps
+   queda encima en la práctica y la clasificación; el lugar y la velocidad van debajo de ella (--gps-bar-h es 0 si no se ve) */
+html.gps-on .gp-drive.gp-fs:not(.gp-g90):not(.gp-g270) .gp-hud { top: calc(var(--gps-bar-h, 0px) + 6px); }
+html.gps-on .gp-drive.gp-fs:not(.gp-g90):not(.gp-g270) .gp-cd { top: calc(34% + var(--gps-bar-h, 0px) / 2); }
+/* con la vista girada (la página quedó vertical), la vista empieza bajo la barra */
+html.gps-on .gp-drive.gp-g90, html.gps-on .gp-drive.gp-g270 { width: calc(100vh - var(--gps-bar-h, 0px)); width: calc(100dvh - var(--gps-bar-h, 0px)); }
+html.gps-on .gp-drive.gp-g90 { transform: translate(100vw, var(--gps-bar-h, 0px)) rotate(90deg); }

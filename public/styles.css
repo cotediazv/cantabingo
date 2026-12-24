@@ -5042,3 +5042,10 @@ body.cr-on .venue-mark.vm-alto i { height: 3.6vh; }
 .gp-clasT b { display: block; font-size: 2.4rem; font-variant-numeric: tabular-nums; }
 .pvote-win.gp-larg { font-size: 2.6rem; font-weight: 900; color: var(--c); border: 3px solid var(--c); }
 .pvote-win.gp-larg small { display: block; font-size: 1rem; font-weight: 600; color: inherit; opacity: .85; }
+
+/* Grand Prix en Android y otros celulares (Cote, 24 dic: «que funcione igual en prácticamente todos los teléfonos»): si la
+   página quedó vertical (el navegador no deja girar la pantalla), la vista del piloto se gira hacia el lado en que está
+   acostado el celular, a pantalla entera */
+.gp-drive.gp-g90, .gp-drive.gp-g270 { right: auto; bottom: auto; width: 100vh; width: 100dvh; height: 100vw; transform-origin: 0 0; }
+.gp-drive.gp-g90 { transform: translateX(100vw) rotate(90deg); }
+.gp-drive.gp-g270 { transform: translateY(100vh) rotate(-90deg); transform: translateY(100dvh) rotate(-90deg); }

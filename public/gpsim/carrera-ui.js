@@ -2910,10 +2910,28 @@
   // celular se bloquea solo a los 30 s y, bloqueado, no manda el volante)
   let gpWake = null;
   const gpWakeOn = () => { try { if (navigator.wakeLock && !gpWake) navigator.wakeLock.request('screen').then((w) => { gpWake = w; w.addEventListener('release', () => { gpWake = null; }); }).catch(() => {}); } catch (e) { /* sigue */ } };
+  // Android y los demás celulares (Cote, 24 dic: en un Xiaomi «no entraba a pantalla completa y se veía muy cortado»; «que
+  // funcione igual en prácticamente todos los teléfonos»): la página misma va a pantalla completa y se dibuja directo, sin
+  // pasar por un video (pasar cada cuadro de 1600 x 900 a video traba a los celulares medianos y algunos navegadores no dejan
+  // poner el video a pantalla completa). El video queda solo para el iPhone, que no deja poner la página a pantalla completa.
+  // Si el navegador no deja la pantalla completa, se juega igual dentro de la página (gpFsFalso); si no deja girar la pantalla
+  // y la página queda vertical, la vista se gira hacia el lado en que está acostado el celular (como el video del iPhone).
+  const gpPagFsOk = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  const gpUsaVideo = () => !gpPagFsOk();
+  let gpFsFalso = false;
+  const gpFsPag = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const gpPagFs = () => {
+    const de = document.documentElement; const lock = () => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e2) { /* sigue */ } };
+    if (gpFsPag()) { lock(); return; }
+    try {
+      const rq = de.requestFullscreen || de.webkitRequestFullscreen; if (!rq) { gpFsFalso = true; return; }
+      const p = rq.call(de); if (p && p.then) { p.then(() => { gpFsFalso = false; lock(); }).catch(() => { gpFsFalso = true; }); setTimeout(() => { if (!gpFsPag()) gpFsFalso = true; }, 1500); } else setTimeout(() => { if (gpFsPag()) lock(); else gpFsFalso = true; }, 600);
+    } catch (e) { gpFsFalso = true; }
+  };
   const gpWheelOn = (noFs) => { // al tocar «Entrar» (el iPhone pide permiso con un toque)
     const go = () => { if (!gpListen) { gpListen = true; window.addEventListener('devicemotion', gpMotion); } };
     try { if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') DeviceMotionEvent.requestPermission().then((r) => { if (r === 'granted') { gpPermNo = false; go(); } else { gpPermNo = true; gpGuiaSet(document.getElementById('pcarrera')); } }).catch(() => {}); else go(); } catch (e) { go(); }
-    if (!noFs) try { const de = document.documentElement; if (de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e2) { /* sigue */ } }).catch(() => {}); } catch (e) { /* sigue */ }
+    if (!noFs) gpPagFs();
     gpCenter(); gpWakeOn();
   };
   const gpSteerIn = () => (!gpTilt.on || Date.now() - gpTilt.at > 1500 ? null : gpVolDe(gpTilt.a, gpTilt.zero));
@@ -2924,7 +2942,7 @@
   const gpNeedOn = () => gpAsk() && gpSteerIn() == null;
   // ¿está de verdad a pantalla completa? (el video del iPhone o la página): antes se creía que sí apenas partía el video y, si el
   // iPhone no lo dejaba entrar, el piloto quedaba sin vista y sin botón (fallas 28 y 29, Cote, 20 dic)
-  const gpFsReal = () => !!(document.fullscreenElement || document.webkitFullscreenElement || (gpVid.v && gpVid.v.webkitDisplayingFullscreen));
+  const gpFsReal = () => !!(document.fullscreenElement || document.webkitFullscreenElement || (gpVid.v && gpVid.v.webkitDisplayingFullscreen) || gpFsFalso); // (gpFsFalso: el navegador no dejó la pantalla completa y se juega dentro de la página)
   // Un solo botón grande, siempre en el mismo lugar, que guía paso a paso (Cote, 20 dic: «menos es más»; «Activa» → permiso →
   // «Dale permiso» → cómo bloquear la rotación → «Toca aquí» → pantalla completa; si se sale, el mismo botón para volver)
   let gpPermAt = 0; let gpPermNo = false; // gpPermNo: el iPhone respondió «No permitir» (consejo, 21 dic: el piloto quedaba trabado sin salida)
@@ -3112,9 +3130,10 @@
   };
   // al primer toque en «Activa» (consejo, sistemas, 21 dic): el video ya parte (play) dentro de ese mismo toque, así en el
   // toque siguiente la pantalla completa entra de inmediato, dentro del gesto
-  const gpVidPrep = () => { try { if (!gpVidMake()) return; if (!gpVid.on) gpVidWait(); const pl = gpVid.v.play(); if (pl && pl.catch) pl.catch(() => {}); } catch (e) { /* sigue */ } };
+  const gpVidPrep = () => { try { if (!gpUsaVideo() || !gpVidMake()) return; if (!gpVid.on) gpVidWait(); const pl = gpVid.v.play(); if (pl && pl.catch) pl.catch(() => {}); } catch (e) { /* sigue */ } };
   const gpVideoOn = () => {
     gpWheelOn(true); gpAudOn();
+    if (!gpUsaVideo()) return false; // con pantalla completa de la página (Android y otros), sin video
     if (!gpVidMake()) return false;
     gpVid.on = true; gpVid.drew = 0; gpVidWait(); gpVidLoop(); document.documentElement.classList.add('gp-vid');
     const v = gpVid.v;
@@ -3668,7 +3687,7 @@
     const bt = { rel: {}, at: {}, msg: null }; // los adelantamientos
     const cfg = () => (pst && pst.cfg) || { gpVmax: 16, gpAcel: 4, gpFreno: 12, gpRoce: 1.5, vueltas: 3 };
     const myH = () => (pst && pst.me && pst.me.rider ? pst.me.rider.horse : -1);
-    const size = () => { const r = host.getBoundingClientRect(); const k = Math.min(2, window.devicePixelRatio || 1); W = Math.max(1, r.width); H = Math.max(1, r.height); cv.width = Math.round(W * k); cv.height = Math.round(H * k); ctx.setTransform(k, 0, 0, k, 0, 0); };
+    const size = () => { const r = host.getBoundingClientRect(); W = Math.max(1, host.offsetWidth || r.width); H = Math.max(1, host.offsetHeight || r.height); const k = Math.min(2, window.devicePixelRatio || 1, 1280 / Math.max(W, H)); cv.width = Math.round(W * k); cv.height = Math.round(H * k); ctx.setTransform(k, 0, 0, k, 0, 0); }; // (hasta 1280 puntos de ancho: fluido también en celulares medianos)
     size(); window.addEventListener('resize', size);
     // Sin pedales en la pantalla (Cote, 19 dic: «me apareció una versión en vertical… Donde tenía que apretar el acelerador desde
     // la pantalla»): el auto acelera solo y se frena inclinando el celular hacia atrás; sin pantalla completa, solo el botón para entrar
@@ -3788,6 +3807,8 @@
       const sm = S.osm || (S.osm = {}); const ddt = S.odt ? Math.min(0.1, (now - S.odt) / 1000) : 0; S.odt = now;
       const others = raw.map((o) => { const p = sm[o.horse]; let d = o.d; if (p != null && Math.abs(o.d - p) < 8) { d = p + (o.v || 0) * ddt; d += (o.d - d) * 0.12; d = Math.max(p, d); } sm[o.horse] = d; return { horse: o.horse, d, lat: o.lat }; });
       const fs = gpFsReal(); const vfs = gpVid.on && fs; host.classList.toggle('gp-fs', fs);
+      { const gi = !vfs && fs && window.innerHeight > window.innerWidth ? gpVidGiro(gpOri(), (gpTilt.st.side || 1) * (gpTilt.conv || 1)) : 0; // la página quedó vertical: se gira la vista
+        if ((host._gi || 0) !== gi) { host._gi = gi; host.classList.toggle('gp-g90', gi === 90); host.classList.toggle('gp-g270', gi === 270); size(); } }
       if (!fs) gpGuiaSet(guia); // sin pantalla completa no se maneja: el mismo botón «Toca aquí», paso a paso
       if (!vfs && fs) { const d3 = gp3dDraw(ctx, W, H, S, others, hs, color, now, M, V, null, true, true); if (!d3) gpScene(ctx, W, H, S, others, hs, color, now, M, V); gpExtras(ctx, W, H, S, others, hs, color, M, V, d3); if (window.__gps) gpsEspDraw(ctx, W, H); }
       if (!vfs && fs && now - S.flash < 350) { ctx.fillStyle = `rgba(255,60,40,${0.45 * (1 - (now - S.flash) / 350)})`; ctx.fillRect(0, 0, W, H); }
