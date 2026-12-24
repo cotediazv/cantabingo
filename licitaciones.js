@@ -167,7 +167,7 @@ module.exports = ({ app, dir }) => {
               const publico = d.VisibilidadMonto === undefined || d.VisibilidadMonto === null || Number(d.VisibilidadMonto) === 1;
               Object.assign(base, {
                 detalle: true, descripcion: d.Descripcion || '', organismo: c.NombreOrganismo || '', region: c.RegionUnidad || '', comuna: c.ComunaUnidad || '',
-                monto: publico && Number(d.MontoEstimado) > 0 ? { valor: Number(d.MontoEstimado), moneda: d.Moneda || '', nombre: ESTIMACION[Number(d.Estimacion)] || 'Monto estimado' } : null,
+                montoOculto: !publico, monto: publico && Number(d.MontoEstimado) > 0 ? { valor: Number(d.MontoEstimado), moneda: d.Moneda || '', nombre: ESTIMACION[Number(d.Estimacion)] || 'Monto estimado' } : null,
                 cierre: fechaApi(d.Fechas && d.Fechas.FechaCierre) || base.cierre, palabras: calza(`${x.Nombre} ${d.Descripcion || ''}`),
               });
             } catch (e) { res.errores.push(e.message); if (e.parar) parar = true; }
@@ -197,7 +197,8 @@ module.exports = ({ app, dir }) => {
                   if (detallesCa >= MAX_DETALLES_CA) continue;
                   detallesCa += 1;
                   await espera(PAUSA_MS);
-                  const d = await v2(`/${encodeURIComponent(x.codigo)}`);
+                  let d;
+                  try { d = await v2(`/${encodeURIComponent(x.codigo)}`); } catch (e) { if (e.parar) throw e; res.errores.push(e.message); continue; } // falla una: se sigue con las demás
                   desc = d.descripcion || '';
                   pal = calza(`${desc} ${(d.productos_solicitados || []).map((y) => `${y.nombre || ''} ${y.descripcion || ''}`).join(' ')}`);
                   if (!pal.length) { L.rechazadas[x.codigo] = Date.now(); continue; }
@@ -277,8 +278,8 @@ module.exports = ({ app, dir }) => {
     return { txt, urge: ms < 48 * 3600e3 };
   };
   const nf = (n, dec) => Number(n).toLocaleString('es-CL', { maximumFractionDigits: dec });
-  const montoTxt = (m) => {
-    if (!m) return 'Monto no publicado';
+  const montoTxt = (m, it) => {
+    if (!m) return it && it.montoOculto ? 'Monto no publicado' : 'Sin monto en la ficha';
     const mon = String(m.moneda || '').toUpperCase();
     const v = mon === 'CLP' ? `$${nf(m.valor, 0)}` : mon === 'CLF' || mon === 'UF' ? `${nf(m.valor, 2)} UF` : mon === 'UTM' ? `${nf(m.valor, 2)} UTM` : mon === 'USD' ? `US$${nf(m.valor, 0)}` : mon === 'EUR' ? `€${nf(m.valor, 0)}` : `${nf(m.valor, 2)}${mon ? ` ${mon}` : ' (moneda sin informar)'}`;
     return `${m.nombre}: ${v}`;
@@ -302,7 +303,7 @@ module.exports = ({ app, dir }) => {
       return `<li class="${nueva ? 'nueva' : ''}">${nueva ? '<b class="tag">Nueva</b>' : ''}<div class="t"><a href="${esc(ficha(it))}" target="_blank" rel="noopener">${esc(it.nombre || it.codigo)}</a></div>
 <div class="d">${esc(lugar(it))}</div>
 <div class="d">${it.cierre ? `Cierra ${esc(fecha(it.cierre))}${q.txt ? ` · <b class="${q.urge ? 'urge' : ''}">${esc(q.txt)}</b>` : ''}` : 'Sin fecha de cierre'}</div>
-<div class="d">${esc(montoTxt(it.monto))} · IVA: ver bases${it.tramo ? ` · ${esc(it.tramo)}` : ''}</div>
+<div class="d">${esc(montoTxt(it.monto, it))} · IVA: ver bases${it.tramo ? ` · ${esc(it.tramo)}` : ''}</div>
 ${it.porDescripcion ? '<div class="d chico">Calza por la descripción, no por el nombre.</div>' : ''}${it.duet ? '<div class="d chico">Ya la revisó Duet el 24 dic.</div>' : ''}
 <div class="d chico">${esc(it.codigo)} · ${esc((it.palabras || []).join(', '))}</div>${boton}</li>`;
     };
