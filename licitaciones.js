@@ -252,11 +252,11 @@ module.exports = ({ app, dir }) => {
   const sha = (s) => crypto.createHash('sha256').update(String(s)).digest();
   const fallos = new Map();
   const conClave = (req, res, next) => {
-    res.set('X-Robots-Tag', 'noindex, nofollow, noarchive'); res.set('Cache-Control', 'no-store'); res.set('Referrer-Policy', 'no-referrer');
+    res.set('X-Robots-Tag', 'noindex, nofollow, noarchive'); res.set('Cache-Control', 'no-store'); res.set('Referrer-Policy', 'same-origin'); // con «no-referrer» Chrome manda «Origin: null» y los botones no andarían
     if (!USER || !PASS) return res.status(503).send('Falta configurar la clave en el servidor');
     // Los botones solo valen desde esta misma página (la clave Basic el navegador la manda sola)
     const origen = req.get('origin');
-    if (req.method === 'POST' && origen) { let h = ''; try { h = new URL(origen).host; } catch (_) { /* mala */ } if (h !== req.get('host')) return res.status(403).send('No permitido'); }
+    if (req.method === 'POST' && origen && !(origen === 'null' && req.get('sec-fetch-site') === 'same-origin')) { let h = ''; try { h = new URL(origen).host; } catch (_) { /* mala */ } if (h !== req.get('host')) return res.status(403).send('No permitido'); }
     const ip = req.ip || ''; const f = fallos.get(ip);
     if (f && f.n >= 8 && f.hasta > Date.now()) return res.status(429).send('Demasiados intentos. Espera 10 minutos.');
     const m = /^Basic\s+(.+)$/i.exec(req.get('authorization') || '');
@@ -287,7 +287,7 @@ module.exports = ({ app, dir }) => {
   const ficha = (it) => (it.tipo === 'compra-agil' ? `https://buscador.mercadopublico.cl/ficha?code=${encodeURIComponent(it.codigo)}` : `https://www.mercadopublico.cl/Procurement/Modules/RFB/DetailsAcquisition.aspx?idlicitacion=${encodeURIComponent(it.codigo)}`);
   const abierta = (it) => it.nombre && (!it.cierre || Date.parse(it.cierre) > Date.now());
   const visibles = () => Object.values(L.items).filter((it) => !it.oculto && abierta(it));
-  const ocultas = () => Object.values(L.items).filter((it) => it.oculto && (it.duet || abierta(it)));
+  const ocultas = () => Object.values(L.items).filter((it) => it.oculto && abierta(it)); // las de Duet que no volvieron a salir no se muestran
   const esNueva = (it, ahora) => !it.vistaCote || ahora - Date.parse(it.vistaCote) < NUEVA_HORAS * 3600e3;
   const lugar = (it) => [it.organismo, ...[it.comuna, it.region].filter((x) => x && !plain(it.organismo).includes(plain(x)))].filter(Boolean).join(' · ');
 
@@ -305,12 +305,12 @@ module.exports = ({ app, dir }) => {
 <div class="d">${it.cierre ? `Cierra ${esc(fecha(it.cierre))}${q.txt ? ` · <b class="${q.urge ? 'urge' : ''}">${esc(q.txt)}</b>` : ''}` : 'Sin fecha de cierre'}</div>
 <div class="d">${esc(montoTxt(it.monto, it))} · IVA: ver bases${it.tramo ? ` · ${esc(it.tramo)}` : ''}</div>
 ${it.porDescripcion ? '<div class="d chico">Calza por la descripción, no por el nombre.</div>' : ''}${it.duet ? '<div class="d chico">Ya la revisó Duet el 24 dic.</div>' : ''}
-<div class="d chico">${esc(it.codigo)} · ${esc((it.palabras || []).join(', '))}</div>${boton}</li>`;
+<div class="d chico">${esc([it.codigo, (it.palabras || []).join(', ')].filter(Boolean).join(' · '))}</div>${boton}</li>`;
     };
     const grupo = (t, xs) => `<h2>${t} (${xs.length})</h2>${xs.length ? `<ul>${xs.map(fila).join('')}</ul>` : `<p class="muted">${verOcultas ? 'Ninguna.' : 'Nada abierto por ahora.'}</p>`}`;
     const u = L.ultima;
     const estado = corriendo ? '<p class="busca">Buscando… (1 a 2 minutos). Esta página se actualiza sola.</p>'
-      : `<p>${u ? `Última búsqueda: ${esc(fecha(u.at))} · ${u.nuevas} nuevas · ${L.uso.dia === hoyChile() ? L.uso.n : 0} de ${TOPE_DIA} consultas hoy` : 'Todavía no se ha buscado.'}</p>`;
+      : `<p>${u ? `Última búsqueda: ${esc(fecha(u.at))} · ${u.nuevas === 1 ? '1 nueva' : `${u.nuevas} nuevas`} · ${L.uso.dia === hoyChile() ? L.uso.n : 0} de ${TOPE_DIA} consultas hoy` : 'Todavía no se ha buscado.'}</p>`;
     const nOcultas = ocultas().length;
     return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">${corriendo ? '<meta http-equiv="refresh" content="10">' : ''}<title>Licitaciones KRB</title>
 <style>body{font:16px system-ui,sans-serif;background:#f6f3ee;color:#222;max-width:760px;margin:24px auto;padding:0 16px}h1{font-size:24px}h2{font-size:19px;margin-top:28px}ul{list-style:none;padding:0}li{background:#fff;border-radius:10px;padding:12px 14px;margin:12px 0;box-shadow:0 1px 3px #0001;border-left:6px solid transparent}li.nueva{border-left-color:#2e9b4f}.t{font-size:17px;font-weight:600;margin-bottom:2px}.t a{color:#222}.d{color:#555;font-size:14px;margin-top:4px}.chico{font-size:12px;color:#888}.tag{display:inline-block;background:#2e9b4f;color:#fff;border-radius:6px;padding:1px 8px;font-size:13px;margin-bottom:6px}.urge{color:#c0392b}.muted{color:#777}.err{background:#fde8e8;color:#8a1c1c;padding:10px;border-radius:8px}.busca{background:#e8f4ec;padding:10px;border-radius:8px}button{font:inherit;min-height:44px;padding:10px 18px;border:0;border-radius:8px;background:#2e9b4f;color:#fff;cursor:pointer}button:disabled{opacity:.6}button.sec{background:#eee;color:#333;margin-top:12px;font-size:15px}textarea{width:100%;box-sizing:border-box;font:inherit;min-height:180px}form{margin:0}a.ver{display:inline-block;margin-top:18px}</style></head><body>

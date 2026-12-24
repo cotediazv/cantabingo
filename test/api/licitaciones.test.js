@@ -100,6 +100,14 @@ test('licitaciones: la página pide la clave de Programación', async () => {
   // Un botón apretado desde otro sitio no vale
   r = await fetch(`${srv.url}/licitaciones/buscar`, { method: 'POST', headers: { ...AUTH, origin: 'https://otro-sitio.example' }, redirect: 'manual' });
   assert.equal(r.status, 403);
+  // Desde la misma página sí: con su dirección, o «null» que manda Chrome en un formulario del mismo sitio
+  const host = new URL(srv.url).host;
+  r = await fetch(`${srv.url}/licitaciones/ocultar`, { method: 'POST', headers: { ...AUTH, origin: `http://${host}`, 'content-type': 'application/x-www-form-urlencoded' }, body: 'codigo=x', redirect: 'manual' });
+  assert.equal(r.status, 303);
+  r = await fetch(`${srv.url}/licitaciones/ocultar`, { method: 'POST', headers: { ...AUTH, origin: 'null', 'sec-fetch-site': 'same-origin', 'content-type': 'application/x-www-form-urlencoded' }, body: 'codigo=x', redirect: 'manual' });
+  assert.equal(r.status, 303);
+  r = await fetch(`${srv.url}/licitaciones/ocultar`, { method: 'POST', headers: { ...AUTH, origin: 'null', 'sec-fetch-site': 'cross-site', 'content-type': 'application/x-www-form-urlencoded' }, body: 'codigo=x', redirect: 'manual' });
+  assert.equal(r.status, 403);
 });
 
 test('licitaciones: la clave sale de Render, filtra el rubro, muestra moneda y hora de Chile, y nunca muestra la clave', async () => {
