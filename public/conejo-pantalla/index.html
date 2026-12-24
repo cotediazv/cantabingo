@@ -96,6 +96,14 @@
   var voz = document.getElementById('voz'), avisoSonido = document.getElementById('sonido'), vozPc = null, vozVive = false;
   var vozN = 0, vozAvisado = null, vozAvisoAt = 0;
   var actx = null, anal = null, datosT = null, vozPico = -40, vozNivel = 0, vozAt = 0, sonidoAvisado = false;
+// Opus mono con paquetes de 10 ms (Cote por Code 0, 24 dic: bajar el retraso entre lo que hablo y lo que sale)
+  function opusSdp(sdp) {
+    var m = /a=rtpmap:(\d+) opus\/48000/i.exec(sdp); if (!m) return sdp;
+    var pt = m[1], re = new RegExp('a=fmtp:' + pt + ' ([^\r\n]*)');
+    sdp = re.test(sdp) ? sdp.replace(re, function (x, p) { return 'a=fmtp:' + pt + ' ' + p.replace(/;?(stereo|sprop-stereo|minptime|usedtx)=\d+/g, '') + ';stereo=0;sprop-stereo=0;minptime=10;usedtx=0'; }) : sdp;
+    if (!/a=ptime:/.test(sdp)) sdp = sdp.replace(/(m=audio[^\r\n]*\r?\n)/, '$1a=ptime:10\r\n');
+    return sdp;
+  }
   function pedir(m, u, cuerpo, cb) {
     var x = new XMLHttpRequest(); x.open(m, u, true); x.timeout = 8000;
     if (cuerpo) x.setRequestHeader('Content-Type', 'application/json');
@@ -106,6 +114,7 @@
     try { if (actx && actx.resume) actx.resume(); } catch (e) {}
     var p = voz.play(); if (p && p.then) p.then(function () { avisoSonido.style.display = 'none'; })['catch'](function () {}); else avisoSonido.style.display = 'none';
   }
+  var VOL = parseFloat(q('vol')); if (VOL >= 0 && VOL <= 1) voz.volume = VOL; // ?vol=0.7 limita el volumen de la voz en la tele
   avisoSonido.onclick = activarSonido;
   document.addEventListener('click', activarSonido); document.addEventListener('keydown', activarSonido); document.addEventListener('touchstart', activarSonido);
   function vozSonar(stream) {
@@ -114,7 +123,7 @@
     if (p && p['catch']) p['catch'](function () { if (!sonidoAvisado) { sonidoAvisado = true; avisoSonido.style.display = ''; } });
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
-      if (!actx && AC) actx = new AC();
+      if (!actx && AC) { try { actx = new AC({ latencyHint: 'interactive' }); } catch (e) { actx = new AC(); } }
       if (actx) {
         if (actx.resume) actx.resume();
         anal = actx.createAnalyser(); anal.fftSize = 512; anal.smoothingTimeConstant = 0; datosT = new Float32Array(anal.fftSize);
@@ -129,9 +138,13 @@
     pedir('GET', '/api/conejo/ice', null, function (s, r) {
       var pc; try { pc = new RTCPeerConnection({ iceServers: r.iceServers || [{ urls: 'stun:stun.l.google.com:19302' }] }); } catch (e) { return; }
       vozPc = pc;
-      pc.ontrack = function (e) { vozSonar(e.streams && e.streams[0] ? e.streams[0] : new MediaStream([e.track])); };
+      pc.ontrack = function (e) {
+        // sin búfer extra: que suene lo antes posible (Cote por Code 0, 24 dic: se notaba el retraso entre hablar y oír)
+        try { if (e.receiver) { if ('jitterBufferTarget' in e.receiver) e.receiver.jitterBufferTarget = 0; if ('playoutDelayHint' in e.receiver) e.receiver.playoutDelayHint = 0; } } catch (x) {}
+        vozSonar(e.streams && e.streams[0] ? e.streams[0] : new MediaStream([e.track]));
+      };
       pc.oniceconnectionstatechange = function () { var c = pc.iceConnectionState; vozVive = c === 'connected' || c === 'completed'; };
-      pc.setRemoteDescription({ type: 'offer', sdp: d.sdp }).then(function () { return pc.createAnswer(); }).then(function (a) { return pc.setLocalDescription(a); }).then(function () {
+      pc.setRemoteDescription({ type: 'offer', sdp: d.sdp }).then(function () { return pc.createAnswer(); }).then(function (a) { return pc.setLocalDescription({ type: 'answer', sdp: opusSdp(a.sdp) }); }).then(function () {
         return new Promise(function (ok) {
           if (pc.iceGatheringState === 'complete') return ok();
           var lim = setTimeout(ok, 3000);
@@ -140,9 +153,22 @@
       }).then(function () {
         if (vozPc !== pc) return;
         vozN = d.n; vozAvisado = null;
-        pedir('POST', '/api/conejo/respuesta', { n: d.n, p: PANT_ID, v: VOZ, sdp: pc.localDescription.sdp }, function (s2) { if (s2 !== 200 && vozPc === pc) { try { pc.close(); } catch (e) {} vozPc = null; } });
+        pedir('POST', '/api/conejo/respuesta', { n: d.n, p: PANT_ID, v: VOZ, sdp: opusSdp(pc.localDescription.sdp) }, function (s2) { if (s2 !== 200 && vozPc === pc) { try { pc.close(); } catch (e) {} vozPc = null; } });
       })['catch'](function () { if (vozPc === pc) { try { pc.close(); } catch (e) {} vozPc = null; } });
     });
+  }
+  // Búfer de la voz en esta pantalla (ms), para mostrar el retraso en el celular
+  var vozJb = null, jbAntes = null;
+  function vozBufer() {
+    if (!vozPc || !vozPc.getStats) return;
+    vozPc.getStats().then(function (st) {
+      st.forEach(function (s) {
+        if (s.type !== 'inbound-rtp' || s.kind !== 'audio' || !s.jitterBufferEmittedCount) return;
+        if (jbAntes && s.jitterBufferEmittedCount > jbAntes.c) vozJb = (s.jitterBufferDelay - jbAntes.d) / (s.jitterBufferEmittedCount - jbAntes.c) * 1000;
+        else if (!jbAntes) vozJb = s.jitterBufferDelay / s.jitterBufferEmittedCount * 1000;
+        jbAntes = { d: s.jitterBufferDelay, c: s.jitterBufferEmittedCount };
+      });
+    })['catch'](function () {});
   }
   // Nivel de la voz que suena, como en el celular (0 a 1)
   function vozMedir() {
@@ -196,12 +222,12 @@
     vozNivel = medido;
     // Avisar al celular si la voz de verdad suena aquí (así se calla él); si no suena (bloqueada sin un toque), que siga sonando él
     var suena = !!(vozPc && vozVive && !voz.paused && (!actx || actx.state === 'running'));
-    if (vozN && (suena !== vozAvisado || ahora - vozAvisoAt > 5000)) { vozAvisado = suena; vozAvisoAt = ahora; pedir('POST', '/api/conejo/sonando', { n: vozN, p: PANT_ID, v: VOZ, sonando: suena }, function () {}); }
+    if (vozN && (suena !== vozAvisado || ahora - vozAvisoAt > 2000)) { vozAvisado = suena; vozAvisoAt = ahora; vozBufer(); pedir('POST', '/api/conejo/sonando', { n: vozN, p: PANT_ID, v: VOZ, sonando: suena, jb: vozJb }, function () {}); }
     if (MEDIR) { // ?medir=1: cuánto tarda la boca en abrirse desde que la voz sube (para la prueba de sincronía)
       if (medido > 0.3 && !medir.sube) medir.sube = ahora;
       if (medir.sube && env > 0.3 && !medir.boca) { medir.lista.push(ahora - medir.sube); medir.boca = ahora; }
       if (medido >= 0 && medido < 0.05 && env < 0.1) { medir.sube = 0; medir.boca = 0; }
-      window.conejoMedir = { retrasos: medir.lista, vozVive: vozVive, sonando: !voz.paused && voz.currentTime > 0, ctx: actx ? actx.state : '' };
+      window.conejoMedir = { retrasos: medir.lista, vozVive: vozVive, sonando: !voz.paused && voz.currentTime > 0, ctx: actx ? actx.state : '', jb: vozJb, nivel: Math.round(medido * 100) / 100, ptime: !!(vozPc && vozPc.localDescription && /a=ptime:10/.test(vozPc.localDescription.sdp)), mono: !!(vozPc && vozPc.remoteDescription && /stereo=0/.test(vozPc.remoteDescription.sdp)) };
     }
     ancho += ((meta.a || 0.5) - ancho) * Math.min(1, dt * 8);
     energia += ((habla ? Math.min(1, 0.35 + env) : 0) - energia) * Math.min(1, dt * (habla ? 3 : 1.5)); // sube al hablar, baja suave

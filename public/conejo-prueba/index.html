@@ -51,6 +51,8 @@
   <div class="fila"><label>Efecto de voz</label><button class="interruptor on" id="efecto">SÍ</button></div>
   <div class="fila"><label>Sonido por el parlante <small style="color:#a7a2b3">(apágalo si hay eco)</small></label><button class="interruptor on" id="sonido">SÍ</button></div>
   <div class="fila"><label>📺 Mandar a la pantalla <small id="pantTxt" style="color:#a7a2b3"></small></label><button class="interruptor" id="pantalla">NO</button></div>
+  <div class="fila"><label>Anti-eco <small style="color:#a7a2b3">(de prueba; al prenderlo suena un pitido corto en la tele para medir el eco)</small></label><select id="eco" style="font-size:16px"><option value="0">Apagado</option><option value="4">Suave</option><option value="7">Medio</option><option value="10">Fuerte</option></select></div>
+  <div id="vozInfo" style="display:none;font-size:13px;color:#a7a2b3;padding:0 4px 8px"><span id="retrasoTxt"></span><div style="margin-top:6px;padding:8px 10px;border-radius:8px;background:#5a4a00;color:#ffe680;font-size:15px;font-weight:600">🎧 Si se repite tu voz: usa audífonos con micrófono, o habla lejos de la tele y con su volumen más bajo.</div></div>
   <form class="fila" id="claveF" style="display:none"><label>🔑 Clave del animador</label><input id="claveK" type="password" autocomplete="current-password" style="font-size:16px;width:9em"><button type="submit">Entrar</button></form>
   <div class="fila" id="enlaceF" style="display:none"><label>📋 Enlace de la tele (con la voz)</label><button id="enlaceB" type="button">Ver</button></div>
   <div id="enlaceTxt" style="display:none;overflow-wrap:anywhere;font-size:13px;color:#a7a2b3;padding:0 4px 8px"></div>
@@ -91,6 +93,9 @@ elegir(actual);
 
 // ---------- Controles ----------
 var UMBRAL = parseFloat(guardado('umbral', '-45')), EFECTO = guardado('efecto', '1') === '1', SONIDO = guardado('sonido', '1') === '1';
+var ECO = parseFloat(guardado('eco3', '0')); // anti-eco: apagado por defecto (Code 0, 24 dic); margen sobre el eco aprendido (dB)
+var elE = document.getElementById('eco'); elE.value = String(ECO);
+elE.onchange = function () { ECO = parseFloat(elE.value); guardar('eco3', ECO); if (nodo) { nodo.port.postMessage({ eco: ECO }); if (ECO > 0 && vozSuena && !hablando) nodo.port.postMessage({ sonda: true }); } };
 var elU = document.getElementById('umbral'); elU.value = UMBRAL; document.getElementById('umbralTxt').textContent = UMBRAL + ' dB';
 elU.oninput = function () { UMBRAL = parseFloat(elU.value); guardar('umbral', UMBRAL); document.getElementById('umbralTxt').textContent = UMBRAL + ' dB'; if (nodo) nodo.port.postMessage({ umbral: UMBRAL }); };
 function pintarInterruptor(id, on) { var b = document.getElementById(id); b.className = 'interruptor' + (on ? ' on' : ''); b.textContent = on ? 'SÍ' : 'NO'; }
@@ -148,6 +153,14 @@ function pantMandar(habla, forzar) {
   };
   x.send(JSON.stringify({ id: pantId, conejo: actual, habla: !!habla, nivel: Math.round(env * 100) / 100, ancho: Math.round(ancho * 100) / 100 }));
 }
+// Opus mono con paquetes de 10 ms (Cote por Code 0, 24 dic: bajar el retraso entre lo que hablo y lo que sale)
+function opusSdp(sdp) {
+  var m = /a=rtpmap:(\d+) opus\/48000/i.exec(sdp); if (!m) return sdp;
+  var pt = m[1], re = new RegExp('a=fmtp:' + pt + ' ([^\r\n]*)');
+  sdp = re.test(sdp) ? sdp.replace(re, function (x, p) { return 'a=fmtp:' + pt + ' ' + p.replace(/;?(stereo|sprop-stereo|minptime|usedtx)=\d+/g, '') + ';stereo=0;sprop-stereo=0;minptime=10;usedtx=0'; }) : sdp;
+  if (!/a=ptime:/.test(sdp)) sdp = sdp.replace(/(m=audio[^\r\n]*\r?\n)/, '$1a=ptime:10\r\n');
+  return sdp;
+}
 // ---------- La voz por la pantalla (Cote por Code 0, 24 dic: «No suena en la tele»; «que por el sistema salga mi voz,
 // independiente de dónde yo esté y de con qué red esté conectado») ----------
 // WebRTC directo del celular a la pantalla: el servidor solo pasa el saludo (oferta y respuesta) y da los servidores para
@@ -163,7 +176,7 @@ function vozPedir(m, u, cuerpo, cb) {
 }
 // El celular se calla solo cuando la pantalla avisa que la voz de verdad suena allá (consejo, 24 dic)
 function vozSalida() { if (salida) salida.gain.value = SONIDO && !(PANT && vozOk && vozSuena) ? 1 : 0; }
-function vozCerrar() { clearTimeout(vozT); vozT = null; if (vozPc) { try { vozPc.close(); } catch (e) {} } vozPc = null; vozOk = false; vozSuena = false; vozSalida(); }
+function vozCerrar() { var vi = document.getElementById('vozInfo'); if (vi && !PANT) vi.style.display = 'none'; clearTimeout(vozT); vozT = null; if (vozPc) { try { vozPc.close(); } catch (e) {} } vozPc = null; vozOk = false; vozSuena = false; vozSalida(); }
 function vozLuego(ms) { clearTimeout(vozT); vozT = setTimeout(function () { vozT = null; vozRevisar(); }, ms); }
 function vozRevisar() {
   if (!PANT || !vozDest || !window.RTCPeerConnection) { vozCerrar(); return; }
@@ -179,7 +192,7 @@ function vozRevisar() {
       if (c === 'connected' || c === 'completed') { vozOk = true; vozSalida(); if (!vozSuena) pantTxt('(conectado: esperando que suene la pantalla…)'); }
       else if (c === 'failed' || c === 'disconnected' || c === 'closed') { if (vozPc === pc) { vozCerrar(); pantTxt('(se cortó la voz: reconectando…)'); vozLuego(2000); } }
     };
-    pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () {
+    pc.createOffer().then(function (o) { return pc.setLocalDescription({ type: 'offer', sdp: opusSdp(o.sdp) }); }).then(function () {
       return new Promise(function (ok) { // sin trickle: los candidatos van dentro de la oferta (como máximo 3 s juntándolos)
         if (pc.iceGatheringState === 'complete') return ok();
         var lim = setTimeout(ok, 3000);
@@ -187,7 +200,7 @@ function vozRevisar() {
       });
     }).then(function () {
       if (vozPc !== pc) return;
-      vozPedir('POST', '/api/conejo/oferta', { id: pantId, sdp: pc.localDescription.sdp }, function (s2, r2) {
+      vozPedir('POST', '/api/conejo/oferta', { id: pantId, sdp: opusSdp(pc.localDescription.sdp) }, function (s2, r2) {
         if (vozPc !== pc) return;
         if (s2 === 401) { vozCerrar(); sinClave(); return; }
         if (s2 !== 200) { vozCerrar(); pantTxt(s2 === 409 ? (r2.sinPantalla ? '(no hay ninguna pantalla para la voz)' : '(otro celular tiene la voz de la pantalla)') : '(no se pudo conectar la voz)'); vozLuego(4000); return; }
@@ -205,6 +218,22 @@ function vozRevisar() {
     })['catch'](function () { vozCerrar(); vozLuego(4000); });
   });
 }
+// Retraso de punta a punta (Cote por Code 0, 24 dic): red (la mitad del ida y vuelta) + búfer de la pantalla + efecto y
+// micrófono/parlante (unos 70 ms). Se muestra en el celular y le dice al anti-eco cuándo vuelve la voz desde la tele.
+function vozMedir(pc, jb) {
+  if (!pc.getStats) return;
+  pc.getStats().then(function (st) {
+    var rtt = null, ruta = '', locales = {};
+    st.forEach(function (s) { if (s.type === 'local-candidate') locales[s.id] = s.candidateType; });
+    st.forEach(function (s) {
+      if (s.type === 'candidate-pair' && (s.nominated || s.selected) && s.state === 'succeeded' && s.currentRoundTripTime != null) { rtt = s.currentRoundTripTime * 1000; ruta = locales[s.localCandidateId] === 'relay' ? 'por TURN' : 'directo'; }
+    });
+    if (rtt == null) return;
+    var red = Math.round(rtt / 2), buf = jb != null ? jb : 40, total = Math.round(red + buf + 70);
+    document.getElementById('vozInfo').style.display = '';
+    document.getElementById('retrasoTxt').textContent = 'Retraso ≈ ' + total + ' ms, más lo que tarde la tele (red ' + red + ' ms ' + ruta + ', búfer ' + Math.round(buf) + ' ms)' + (puerta && puerta.acople > -45 ? ' · eco de la tele: ' + puerta.acople + ' dB a ' + puerta.ecoMs + ' ms' : '');
+  })['catch'](function () {});
+}
 // Si se abre (o se recarga) la pantalla, hay que volver a conectar con ella
 function vozVigilar(pc) {
   setTimeout(function () {
@@ -212,8 +241,10 @@ function vozVigilar(pc) {
     vozPedir('GET', '/api/conejo/respuesta?id=' + encodeURIComponent(pantId) + '&n=' + vozN, null, function (s, r) {
       if (vozPc !== pc) return;
       if (r.pide || !r.vigente) { vozCerrar(); pantTxt('(reconectando la voz…)'); vozLuego(r.vigente ? 300 : 3000); return; }
+      vozMedir(pc, r.jb);
       if (!!r.sonando !== vozSuena) {
         vozSuena = !!r.sonando; vozSalida();
+        if (vozSuena && nodo && !hablando && ECO > 0) nodo.port.postMessage({ sonda: true }); // con el anti-eco prendido: pitido corto en la tele para aprender el eco
         pantTxt(vozSuena ? '(la voz sale por la pantalla ✓)' : '(la pantalla no suena: tócala una vez; mientras, suena aquí)');
       }
       vozVigilar(pc);
@@ -234,16 +265,22 @@ function estado(t) { document.getElementById('estado').textContent = t; }
 document.getElementById('empezar').onclick = function () {
   var AC = window.AudioContext || window.webkitAudioContext;
   if (!AC || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { estado('Este navegador no permite usar el micrófono. Prueba con Safari o Chrome.'); document.getElementById('portada').style.display = 'none'; return; }
-  ctx = new AC();
+  try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { ctx = new AC(); } // el menor retraso posible
   if (ctx.resume) ctx.resume(); // iPhone: el audio se activa con este toque
   document.getElementById('portada').style.display = 'none';
   estado('Pidiendo el micrófono…');
   var mic = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false } });
   if (!ctx.audioWorklet) { estado('Este navegador es muy antiguo para el efecto de voz (iPhone: actualiza iOS).'); return; }
   Promise.all([mic, ctx.audioWorklet.addModule('voz-worklet.js')]).then(function (r) {
-    nodo = new AudioWorkletNode(ctx, 'voz', { processorOptions: { semitonos: 5, umbral: UMBRAL }, outputChannelCount: [1] });
+    nodo = new AudioWorkletNode(ctx, 'voz', { processorOptions: { semitonos: 5, umbral: UMBRAL, eco: ECO }, outputChannelCount: [1] });
     nodo.port.postMessage({ efecto: EFECTO });
-    nodo.port.onmessage = function (m) { puerta = m.data; };
+    // anti-eco: lo aprendido la vez anterior protege desde el primer momento; lo nuevo se guarda
+    try { var pv = JSON.parse(guardado('ecoPrev', 'null')); if (pv && pv.c > -45) nodo.port.postMessage({ previo: pv }); } catch (e) {}
+    var ecoGuardado = '';
+    nodo.port.onmessage = function (m) {
+      puerta = m.data;
+      if (puerta.aprendido) { var g = JSON.stringify({ c: puerta.acople, ms: puerta.ecoMs }); if (g !== ecoGuardado) { ecoGuardado = g; guardar('ecoPrev', g); } }
+    };
     analizador = ctx.createAnalyser(); analizador.fftSize = 1024; analizador.smoothingTimeConstant = 0;
     datosT = new Float32Array(analizador.fftSize); datosF = new Float32Array(analizador.frequencyBinCount);
     salida = ctx.createGain(); salida.gain.value = SONIDO ? 1 : 0;

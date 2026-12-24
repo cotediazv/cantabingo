@@ -135,6 +135,7 @@ module.exports = function conejo(app, opt = {}) {
     const b = req.body || {};
     if (!senal || Number(b.n) !== senal.n || limpio(b.p) !== senal.pantalla || !permisoVoz(b.v)) return res.status(404).json({ error: 'Esa voz ya no está' });
     senal.sonando = !!b.sonando;
+    const jb = Number(b.jb); senal.jb = Number.isFinite(jb) ? Math.max(0, Math.min(5000, Math.round(jb))) : null; // búfer de la pantalla (ms)
     res.json({ ok: true });
   });
   // El celular pregunta por la respuesta y, una vez conectado, avisa cada 2,5 s que sigue vivo
@@ -142,7 +143,7 @@ module.exports = function conejo(app, opt = {}) {
     const id = limpio(req.query.id); const n = Number(req.query.n) || 0;
     const mia = !!(senal && senal.id === id && senal.n === n);
     if (mia) senal.vivoAt = Date.now();
-    res.json({ sdp: mia ? senal.respuesta : null, vigente: mia, sonando: !!(mia && senal.sonando), pide: !!(mia && pideAt > senal.at), pantallas: pantVoz.size });
+    res.json({ sdp: mia ? senal.respuesta : null, vigente: mia, sonando: !!(mia && senal.sonando), jb: mia ? senal.jb : null, pide: !!(mia && pideAt > senal.at), pantallas: pantVoz.size });
   });
   // El celular suelta la voz (apagó «Mandar a la pantalla»)
   app.post('/api/conejo/soltar', (req, res) => {

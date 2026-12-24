@@ -73,9 +73,10 @@ test('voz del conejo: oferta del celular, respuesta de la pantalla de la voz y a
     assert.match(r.sdp, /a=respuesta/); assert.equal(r.pide, false);
     assert.equal(r.sonando, false); // el celular sigue sonando hasta que la tele avise
     assert.equal((await srv.call('POST', '/api/conejo/sonando', { n: o.n, p: 'tv1', sonando: true })).status, 404); // sin permiso
-    await srv.ok('POST', '/api/conejo/sonando', { n: o.n, p: 'tv1', v, sonando: true });
+    await srv.ok('POST', '/api/conejo/sonando', { n: o.n, p: 'tv1', v, sonando: true, jb: 37.6 });
     r = await srv.ok('GET', `/api/conejo/respuesta?id=cel1&n=${o.n}`);
     assert.equal(r.sonando, true);
+    assert.equal(r.jb, 38); // el búfer de la tele llega al celular para mostrar el retraso (24 dic)
     // otra pestaña u OBS que se abre no corta la voz
     const obs2 = srv.sse('/api/conejo/vivo?fondo=transparente'); await obs2.next();
     r = await srv.ok('GET', `/api/conejo/respuesta?id=cel1&n=${o.n}`);
