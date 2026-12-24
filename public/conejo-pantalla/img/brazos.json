@@ -1,0 +1,28 @@
+{
+ "lienzo": {
+  "ancho": 572,
+  "alto": 1000
+ },
+ "orden_de_capas": [
+  "cuerpo-sin-brazos.png",
+  "brazo-izq.png",
+  "brazo-der.png o brazo-der-saludo.png",
+  "boca-1/2/3.png",
+  "parpadeo.png"
+ ],
+ "pivote_hombro": {
+  "brazo-izq.png": [
+   184.2,
+   565.8
+  ],
+  "brazo-der.png": [
+   388.2,
+   565.8
+  ],
+  "brazo-der-saludo.png": [
+   388.2,
+   565.8
+  ]
+ },
+ "nota": "izq/der = como se ve en la pantalla. Giro recomendado: hasta ±12 grados; el saludo puede oscilar ±10 grados."
+}
