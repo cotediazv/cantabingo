@@ -714,7 +714,7 @@ views.rosco = function () {
 
 function votoView(want) {
   var mode = want === 'festival' ? 'karaoke' : 'objeto';
-  if (S.fx !== location.hash) { S.fx = location.hash; api('POST', '/api/stage', { show: 'voto' }); } // solo al entrar (no al refrescar: no pisa un sorteo en pantalla)
+  if (S.fx !== location.hash) { S.fx = location.hash; api('POST', '/api/stage', { show: 'voto', abrir: true }); } // abrir: no cierra un bingo a medias (26 dic); solo al entrar (no al refrescar: no pisa un sorteo en pantalla)
   var checked = false;
   var load = function () {
     api('GET', '/api/current', null, function (e0, r0) { S.sala = r0 ? r0.sessions : null; });

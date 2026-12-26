@@ -115,7 +115,7 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
     db.raffle.game = game;
     db.raffle.mode = 'rosco';
     save();
-    setStage('sorteo');
+    setStage('sorteo', { abrir: true }); // abrir el panel no cierra un bingo a medias (Cote, 26 dic); sí sortear
     res.json({ ok: true });
   });
 

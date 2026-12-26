@@ -55,7 +55,7 @@
       <div id="vc-win" hidden></div>
       ${activitiesNav(want === 'karaoke' ? 'festival' : 'objeto')}
       <details class="vc-more" id="vc-more"><summary>Más opciones</summary><button class="big" id="vc-reset">🗑 Nuevo concurso (borra este)</button></details>`;
-    await api('POST', '/api/stage', { show: 'voto' }).catch(fail);
+    await api('POST', '/api/stage', { show: 'voto', abrir: true }).catch(fail); // abrir el panel no cierra un bingo a medias (26 dic)
     let st = null;
     let last = '';
     const act = async (action, extra = {}) => { try { st = await api('POST', '/api/vote/host', { action, ...extra }); last = ''; paint(); return true; } catch (err) { fail(err); return false; } };
