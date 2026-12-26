@@ -183,3 +183,16 @@ test('jueves en Kennedy: el karaoke automático de las 21:45 espera a que el bin
     assert.equal(show, 'karaoke');
   } finally { for (const l of ls) await l.close(); await k.stop(); }
 });
+
+test('jueves en Kennedy: un bingo a medias que quedó detrás de otra pantalla no detiene el karaoke de las 21:45', async () => {
+  const until = async (fn, ms) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v || Date.now() > end) return v; await sleep(500); } };
+  const k = await startServer({ env: { KRB_FECHA: '2026-11-26T21:44:50-03:00' } });
+  try {
+    const cur = await until(async () => (await k.ok('GET', '/api/current')).sessions[0], 8000);
+    const sid = cur.id;
+    await k.admin.post(`/api/sessions/${sid}/host/patterns`, { patterns: ['linea'] });
+    await k.admin.post('/api/stage', { show: 'show' }); // se eligió la figura y después se puso el Show: el bingo queda a medias detrás
+    const show = await until(async () => ((await k.ok('GET', '/api/stage')).show === 'karaoke' ? 'karaoke' : ''), 45000);
+    assert.equal(show, 'karaoke');
+  } finally { await k.stop(); }
+});

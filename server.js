@@ -1798,7 +1798,7 @@ setInterval(() => {
   const s = Object.values(db.sessions)[0];
   if (!s || s.theme !== AUTO_KARAOKE.venue) return;
   if (roscoLock('karaoke')) return; // con El Rosko en juego se espera a que termine (hasta las 22:00)
-  if (bingoBusy(s)) return; // igual con un bingo empezado sin ganador confirmado (Cote, 26 dic): se espera al ganador (hasta las 22:00)
+  if (familyOf(db.stage) === 'bingo' && bingoBusy(s)) return; // igual con un bingo en pantalla, empezado y sin ganador confirmado (Cote, 26 dic): se espera al ganador (hasta las 22:00); si el bingo quedó a medias detrás de otra pantalla, no se espera (consejo)
   db.autoKaraoke = day;
   if (db.stage !== 'karaoke') { setStage('karaoke'); karaoke.refresh(); console.log('Escenario a Karaoke automático (jueves 21:45, Mercado Kennedy)'); }
   save();
