@@ -1,9 +1,9 @@
 {
-  "carrera.js": "321aa5b889d151d03b50e3bac759b575fe6e9fdc952f83b84d389c3f72a140dc",
+  "carrera.js": "6627faa91b4847b1ca44138472c163b5a5324aa64675638f23aff4b79ab914b0",
   "gp-fisica.js": "0262ffd40dbc119443d0f74ce8430e0f80ed581261edfbad7dc7eb3373ce0205",
   "simulador.js": "6be2325fe6c5bb9abbae1d603079104b207406998c8b1ebb0541b6d8d746e877",
   "momentos.js": "93effcddab388165d9763234b4f4dbdbd594a601e7573024f9a2b1dbc17b4c4b",
-  "public/carrera-ui.js": "72645bbc5ccf0a600ba72a728c73cf3c6a69a51908414bdfaa32489ccfb16845",
+  "public/carrera-ui.js": "35f29fddff9331c760849c2c12e3d8f73483240d19aa2a148938e1279e74d24a",
   "public/gp3d.js": "95b9de590aca87e0f3075eacb41d82d1be291c3bea7b20d3522d49e2c49f077f",
   "public/gp-auto3d.js": "74ed5fc5e491ddc117328f6b10d7c4ad56536491701d396eaadafba0ec746ee0"
 }

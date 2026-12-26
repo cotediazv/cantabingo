@@ -98,3 +98,31 @@ body.gps-podon #cr .cr-qr { z-index: 8; }
    juega», los pilotos, entre carreras) lo de adentro usa casi toda la pantalla, como antes */
 #cr.cr-nopista > .cr-in, #cr.ph-lobby > .cr-in { top: 5vh !important; bottom: 5vh !important; left: 9vw !important; right: 9vw !important; }
 body.cr-nopista-on.cr-on .venue-mark.vm-full, body.cr-lobby-on.cr-on .venue-mark.vm-full { left: auto; right: 1.5vw; bottom: 1.2vh; }
+/* En vivo (consejo, 26 dic: «CARRERA · VUELTA n/3», «PARRILLA» y la tabla de posiciones con letra de ~9 px no se leían a 1080p
+   en la sala): la torre con letra 3,3 veces más grande (gpsComp le da el ancho: 58em) y filas más justas para que quepa en el
+   alto de la transmisión */
+#cr.gps-comp .cr-tvt { font-size: 3.3em; width: 58em; }
+#cr.gps-comp .cr-tvt > b { font-size: 4.4em; padding: .3em .7em .25em; border-top-width: .4em; }
+#cr.gps-comp .cr-tvt li { height: 5em; margin-top: .25em; gap: .6em; }
+#cr.gps-comp .cr-tvt li i { font-size: 3.6em; }
+#cr.gps-comp .cr-tvt li s { font-size: 3em; }
+#cr.gps-comp .cr-tvt li em { font-size: 3em; }
+#cr.gps-comp .cr-tvt li q { font-size: 2.6em; }
+/* el cartel rosado en 2 líneas parejas, nunca 3 (consejo, 26 dic; gpsFit) */
+#cr.gp3dtv.gps-comp .gpt-st.gps-dos { text-wrap: balance; }
+/* GC en vivo (consejo, 26 dic): «N apoyando» ya no tapa el logo del local y el aviso del medio deja aire antes del logo de KRB:
+   la fila de arriba termina antes de los logos (carrera-ui.js mide su ancho: --crg-vmw) */
+#crg.gpm .cr-in > .crg-top { padding-right: calc(var(--crg-vmw, 0px) + 2.5vw); }
+/* (y el aviso del medio, entero: hasta 2 líneas y se achica para caber, nunca cortado; fitLine con data-lines="2") */
+#crg.gpm .cr-in > .crg-top .crg-say { white-space: normal; overflow: visible; line-height: 1.05; }
+/* el celular del público acostado (consejo, 26 dic: el desafío de la rueda se cortaba abajo): el desafío entero en la pantalla;
+   a la izquierda tu equipo, el mensaje, la batería y tu puntaje, y a la derecha el desafío, del alto que queda */
+@media (orientation: landscape) and (max-height: 520px) {
+  .gpd { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: auto auto 1fr auto auto; column-gap: 1rem; row-gap: .35rem; height: calc(100vh - 150px); min-height: 180px; }
+  .gpd > .gpd-cv { grid-column: 2; grid-row: 1 / span 5; min-height: 0; }
+  .gpd > .gpd-top, .gpd > .gpd-fase, .gpd > .gpd-msg, .gpd > .gpd-bat, .gpd > .gpd-me { grid-column: 1; }
+  .gpd > .gpd-msg { align-self: center; }
+  .gpd { height: calc(100vh - 160px); grid-template-rows: auto auto minmax(0, 1fr) auto auto; overflow: hidden; }
+  .gpd-msg b { font-size: 1.15rem; } .gpd-msg small { font-size: .82rem; } .gpd-bat { height: 26px; } .gpd-bat span { line-height: 22px; }
+  .gpd-me { font-size: .82rem; } .gpd-me small { display: none; }
+}

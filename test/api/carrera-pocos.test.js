@@ -108,6 +108,38 @@ test('Más inscritos que lugares: tómbola entre los inscritos conectados; «Rea
   } finally { await srv.stop(); }
 });
 
+test('Con inscripción, «No, gracias» sin otro inscrito: los demás se quedan en su auto (como «Quitar») y con 1 piloto no se abre (consejo, 26 dic)', async () => {
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
+  try {
+    const { sid } = await srv.openRoom({ theme: 'kennedy', count: 30 });
+    const toks = []; for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI']) toks.push((await srv.join(sid, n, 'PRUEBA')).token);
+    const host = (action, x = {}) => srv.admin.post('/api/carrera/host', { action, ...x });
+    await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp' } });
+    await inscribir(srv, sid, toks.slice(0, 4));
+    let st = await host('riders'); assert.equal(st.horses.length, 4);
+    for (const h of st.horses) if (h.horse !== 1) st = await host('confirm', { horse: h.horse });
+    const antes = st.horses.map((h) => ({ token: h.token, horse: h.horse }));
+    const no = antes[1].token; // el Celeste dice que no y no queda otro inscrito
+    await srv.ok('POST', '/api/carrera/ok', { sid, token: no, yes: false });
+    st = await srv.admin.get('/api/carrera/host');
+    assert.equal(st.horses.length, 3, 'su lugar queda libre');
+    for (const a of antes.filter((x) => x.token !== no)) {
+      const h = st.horses.find((y) => y.token === a.token);
+      assert.equal(h.horse, a.horse === 3 ? 1 : a.horse, 'cada uno sigue en su auto; solo el último pasa al hueco, como en «Quitar»');
+      assert.equal(h.ok, true, 'y sigue confirmado');
+    }
+    // con un solo piloto: el mínimo es 2
+    await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp' } });
+    await inscribir(srv, sid, toks.slice(0, 2));
+    st = await host('riders'); assert.equal(st.horses.length, 2);
+    await srv.ok('POST', '/api/carrera/ok', { sid, token: st.horses[1].token, yes: false });
+    st = await srv.admin.get('/api/carrera/host'); assert.equal(st.horses.length, 1);
+    await host('confirm', { horse: 0 });
+    const r = await srv.admin.call('POST', '/api/carrera/host', { action: 'open' });
+    assert.equal(r.status, 409); assert.match(JSON.stringify(r.body || r.data || r), /Falta al menos otro piloto: reabre la inscripción/);
+  } finally { await srv.stop(); }
+});
+
 test('«✖ Quitar» a un piloto: con 5 confirmados se quita al Verde, quedan 4, la carrera abre en la 2 y nadie más cambia (consejo, 26 dic)', async () => {
   const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
   try {
