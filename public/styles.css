@@ -5065,3 +5065,6 @@ body.cr-on .venue-mark.vm-alto i { height: 3.6vh; }
 .fb-idle.fb-invita small:not(.soon) { max-width: 150vh; font-size: 5vh; white-space: normal; } /* diseño anterior: la frase entera, en dos líneas si hace falta */
 /* El animador llega a la sala light desde «Manual › Karaoke»: el título entero, sin cortarse (nombres siempre completos) */
 body.anim h1.lp-title { white-space: normal; font-size: clamp(1.5rem, 7vw, 2.4rem); }
+/* Modo animador (consejo, 26 dic): la marca «KRB STAGE» de la esquina queda detrás de los botones (tapaba la «¿» de
+   «¿Quién quiere ser ganador?» en la lista Manual); solo en /animador */
+body.anim .krb-mark { z-index: -1; }

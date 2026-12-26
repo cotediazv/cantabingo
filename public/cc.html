@@ -1004,10 +1004,10 @@ views.luz = function () {
     api('GET', '/api/current', null, function (e0, r) {
       S.sala = r ? r.sessions : null;
       var s = sala(); var v = s ? s.theme || 'frida' : '';
-      if (!v) { render(topBar(['#/', 'Inicio']) + '<div class="panel"><h1>Karaoke</h1><p class="muted">No hay sala de juegos abierta.</p></div>'); return; }
+      if (!v) { render(topBar(['#/', 'Inicio']) + '<div class="panel"><h1>Karaoke</h1><p class="muted">No hay sala de juegos abierta.</p></div>' + foot()); return; } // sin el botón verde: se vuelve por «← Inicio»
       api('GET', '/api/light?local=' + v, null, function (e1, l) {
         api('GET', '/api/karaoke/cola?local=' + v, null, function (e2, k) {
-          var o = topBar(['#/', 'Inicio']) + '<p class="center">' + btn('🎮 Volver al juego', 'backJuego', '', 'big paso') + '</p>';
+          var o = topBar(null) + '<p class="center">' + btn('🎮 Volver al juego', 'backJuego', '', 'big paso') + '</p>'; // un solo «Volver al juego» (consejo, 26 dic)
           o += '<div class="panel"><h1>🎤 Karaoke · ' + h((l && l.name) || V[v] || v) + '</h1>';
           if (!l || !l.open) o += '<p class="muted">La sala light de este local no está disponible.</p>';
           else {
