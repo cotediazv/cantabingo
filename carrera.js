@@ -1054,7 +1054,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       teams: host ? (run ? run.sup : s.team) : undefined, // el equipo de cada persona (en la carrera: con el que corre)
       vols: host ? Object.values(s.vols) : Object.keys(s.vols).length,
       // inscripción (26 dic): abierta con su reloj, cuántos se anotaron y la tómbola del sorteo entre los anotados
-      insc: s.insc ? { open: !!s.insc.open, until: s.insc.open ? s.insc.until : 0, used: true, n: Object.keys(s.vols).filter((t) => !(s.nope && s.nope[t])).length, libres: Object.keys(s.vols).filter((t) => !(s.nope && s.nope[t]) && !s.riders.some((r) => r.token === t)).length } : null,
+      insc: s.insc ? { open: !!s.insc.open, re: !!s.insc.re, until: s.insc.open ? s.insc.until : 0, used: true, n: Object.keys(s.vols).filter((t) => !(s.nope && s.nope[t])).length, libres: Object.keys(s.vols).filter((t) => !(s.nope && s.nope[t]) && !s.riders.some((r) => r.token === t)).length } : null,
       drawRoll: s.drawRoll && now - s.drawRoll.at < s.drawRoll.ms + 4000 ? s.drawRoll : null,
       volList: host ? Object.keys(s.vols).filter((t) => !s.riders.some((r) => r.token === t)).map((t) => ({ token: t, name: s.vols[t] })) : undefined,
       gcFps: host ? gcFps() : undefined, // cuadros por segundo de cada GC de OBS con El Gran Premio (los últimos 30 s)
@@ -1462,7 +1462,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       if (s.phase !== 'lobby') return fail(res, 409, 'Los pilotos ya corrieron');
       if (b.on !== false && b.on !== 0 && b.on !== '0' && s.riders.length >= RIDERS) return fail(res, 409, 'Ya están los 5 pilotos');
       if (b.on === false || b.on === 0 || b.on === '0') { if (s.insc) s.insc.open = false; } else {
-        s.insc = { open: true, at: now, until: now + INSC_MS }; s.drawRoll = null;
+        s.insc = { open: true, at: now, until: now + INSC_MS, re: s.riders.length > 0 }; s.drawRoll = null; // `re`: «Reabrir inscripción» con pilotos arriba
         for (const t of Object.keys(s.vols)) if (s.nope && s.nope[t]) delete s.vols[t];
       }
     } else if (action === 'riders') { // los pilotos: sin inscripción, el sorteo de 5 entre todos (como antes); con inscripción, entre los inscritos

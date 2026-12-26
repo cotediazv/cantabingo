@@ -2703,7 +2703,7 @@
       if (I && I.open) return `<div class="vc-signup on"><p><b>📲 Inscripciones abiertas · <span data-crclock>${mmss(inscLeft(st) || 0)}</span></b> · ${n === 1 ? '1 inscrito' : `${n} inscritos`}</p><button type="button" data-cr="inscribir" data-on="0">Cerrar</button></div>`;
       if (hay) { // con pilotos ya arriba: «Reabrir inscripción» mantiene a los que están y completa los lugares que faltan (Cote, 26 dic)
         if (hay >= 5) return '';
-        return `${I && lib ? `<button type="button" data-cr="riders">🎲 Completar los ${5 - hay === 1 ? 'lugar que falta' : `${5 - hay} lugares que faltan`} (${lib === 1 ? '1 inscrito' : `${lib} inscritos`})</button>` : ''}<button type="button" data-cr="inscribir" data-on="1">📲 Reabrir inscripción</button>`;
+        return `${I && I.re && lib ? `<button type="button" data-cr="riders">🎲 Completar ${5 - hay === 1 ? 'el lugar que falta' : `los ${5 - hay} lugares que faltan`} (${lib === 1 ? '1 inscrito' : `${lib} inscritos`})</button>` : ''}<button type="button" data-cr="inscribir" data-on="1">📲 Reabrir inscripción</button>`;
       }
       if (!I) return '<button class="primary big paso" data-cr="inscribir" data-on="1">📲 Abrir inscripciones</button>';
       if (n > 5) return `<button class="primary big paso" data-cr="riders">🎲 Sortear los 5 pilotos (${n} inscritos)</button>`;

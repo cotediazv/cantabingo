@@ -895,7 +895,7 @@ views.carrera = function () {
       else {
         if (falta) gp += btn('⏳ Esperando que confirmen ' + (falta === 1 ? '1 piloto' : falta + ' pilotos'), 'crAct', d('x', 'open'), 'big primary paso', true);
         else gp += btn('▶ Abrir ' + (st.first === st.races ? 'la final' : 'la carrera ' + (st.first || 1)), 'crAct', d('x', 'open'), 'big primary paso');
-        if (gpm && hs.length < 5) gp += (I && lib ? btn('🎲 Completar los lugares que faltan (' + lib + (lib === 1 ? ' inscrito)' : ' inscritos)'), 'crAct', d('x', 'riders')) : '') + reab; // «Reabrir inscripción»: se mantienen los pilotos y se completan los lugares (Cote, 26 dic)
+        if (gpm && hs.length < 5) gp += (I && I.re && lib ? btn('🎲 Completar los lugares que faltan (' + lib + (lib === 1 ? ' inscrito)' : ' inscritos)'), 'crAct', d('x', 'riders')) : '') + reab; // «Reabrir inscripción»: se mantienen los pilotos y se completan los lugares (Cote, 26 dic)
       }
       if (hs.length) gp += '<p>Son ' + hs.length + ' pilotos: ' + hs.map(function (x) { return h(x.hname) + ' · ' + h(x.name) + (x.ok ? ' ✅' : ' ⏳'); }).join(' · ') + '. Con 4 se parte desde la segunda carrera; con 3 o 2, una sola carrera.</p>';
       if (hs.length > 2) for (var qi = 0; qi < hs.length; qi++) gp += btn('✖ Quitar a ' + h(hs[qi].name), 'crAct', d('x', 'quitar') + d('h', hs[qi].horse) + d('nm', hs[qi].name) + d('q', hs.length - 1), 'small'); // quitar a un piloto sin sortear a nadie (consejo, 26 dic)
