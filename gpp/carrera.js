@@ -696,7 +696,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   const cargaVivo = (bat, hecho, vale = 1) => { if (!hecho) return bat; const nb = bat + (100 / GP_DES_LLENA) * vale; return nb >= 99.5 ? 100 : Math.round(nb * 10) / 10; };
   const turboAuto = (s, now) => {
     const run = s.run; if (!isGp(s) || !run || run.done || s.phase !== 'race' || kindOf(run) !== 'race' || now < run.start) return false;
-    const G = gx(s); let moved = false;
+    const G = gx(s); const nombres = [];
     for (const r of alive(s)) {
       const h = r.horse; if ((G.bat[h] || 0) < 100 || run.reach[h]) continue;
       const cur = turOf(run, h); if (cur && now < cur.to) continue;
@@ -705,10 +705,12 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       run.tu[h] = { from: now, to: now + GP_TURBO_MS, k: '' };
       G.bat[h] = 0; run.tun[h] = (run.tun[h] || 0) + 1;
       run.tev.push({ h, at: now, k: 'turbo' }); if (run.tev.length > 30) run.tev.splice(0, 10);
-      say(s, `Batería llena: ¡turbo para ${corto(h)}!`, now);
-      s.rev = (s.rev || 0) + 1; moved = true;
+      nombres.push(corto(h));
     }
-    return moved;
+    if (!nombres.length) return false;
+    // si a varios se les llena con el mismo desafío, todos lo reciben juntos (Cote: «Sí, déjalo así») y el aviso los nombra a todos
+    say(s, `Batería llena: ¡turbo para ${nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}` : nombres[0]}!`, now);
+    s.rev = (s.rev || 0) + 1; return true;
   };
   // Si adelanta mientras va con turbo: «¡Rojo pasa a Celeste con turbo!» (y la campanita en las pantallas)
   const turboPasa = (s, now, st) => {
