@@ -1,0 +1,307 @@
+[
+ {
+  "archivo": "12-centro-de-control-01-inicio.png",
+  "panel": "Centro de control",
+  "pantalla": "Inicio (secciones plegadas)"
+ },
+ {
+  "archivo": "12-centro-de-control-02-sala-de-juegos-abierta.png",
+  "panel": "Centro de control",
+  "pantalla": "Sección «Sala de juegos abierta» abierta"
+ },
+ {
+  "archivo": "12-centro-de-control-03-animador.png",
+  "panel": "Centro de control",
+  "pantalla": "Sección «📱 Animador» abierta"
+ },
+ {
+  "archivo": "12-centro-de-control-04-diseno-de-las-pantallas.png",
+  "panel": "Centro de control",
+  "pantalla": "Sección «Diseño de las pantallas» abierta"
+ },
+ {
+  "archivo": "12-centro-de-control-05-direccion-de-los-qr.png",
+  "panel": "Centro de control",
+  "pantalla": "Sección «Dirección de los QR» abierta"
+ },
+ {
+  "archivo": "12-centro-de-control-06-emision-de-la-pantalla-vertical-mercado-.png",
+  "panel": "Centro de control",
+  "pantalla": "Sección «📡 Emisión de la pantalla vertical · Mercado Kennedy» abierta"
+ },
+ {
+  "archivo": "12-centro-de-control-07-aviso-de-datos-personales.png",
+  "panel": "Centro de control",
+  "pantalla": "Sección «Aviso de datos personales» abierta"
+ },
+ {
+  "archivo": "12-centro-de-control-08-respaldo-de-los-datos.png",
+  "panel": "Centro de control",
+  "pantalla": "Sección «Respaldo de los datos» abierta"
+ },
+ {
+  "archivo": "12-centro-de-control-09-otras-paginas.png",
+  "panel": "Centro de control",
+  "pantalla": "Sección «🔗 Otras páginas» abierta"
+ },
+ {
+  "archivo": "12-centro-de-control-10-karaoke.png",
+  "panel": "Centro de control",
+  "pantalla": "Sección «Karaoke» abierta"
+ },
+ {
+  "archivo": "12-centro-de-control-11-programacion.png",
+  "panel": "Centro de control",
+  "pantalla": "Sección «Programación» abierta"
+ },
+ {
+  "archivo": "12-centro-de-control-12-en-pantalla.png",
+  "panel": "Centro de control",
+  "pantalla": "Pestaña «En pantalla» abierta"
+ },
+ {
+  "archivo": "13-cc-01-ingreso.png",
+  "panel": "Panel del iPad antiguo (/cc)",
+  "pantalla": "Ingreso (clave del moderador o «Soy animador»)"
+ },
+ {
+  "archivo": "13-cc-02-ingreso-animador.png",
+  "panel": "Panel del iPad antiguo (/ca)",
+  "pantalla": "Ingreso del animador"
+ },
+ {
+  "archivo": "13-cc-10-inicio.png",
+  "panel": "Panel del iPad antiguo (/cc)",
+  "pantalla": "Inicio"
+ },
+ {
+  "archivo": "13-cc-11-nuevo-proyecto-de-bingo.png",
+  "panel": "Panel del iPad antiguo (/cc)",
+  "pantalla": "Nuevo proyecto de bingo"
+ },
+ {
+  "archivo": "13-cc-12-elegir-el-juego.png",
+  "panel": "Panel del iPad antiguo (/cc)",
+  "pantalla": "Elegir el juego"
+ },
+ {
+  "archivo": "13-cc-13-bingo-en-juego.png",
+  "panel": "Panel del iPad antiguo (/cc)",
+  "pantalla": "Bingo en juego"
+ },
+ {
+  "archivo": "13-cc-14-bingo-ronda-siguiente.png",
+  "panel": "Panel del iPad antiguo (/cc)",
+  "pantalla": "Bingo: ronda siguiente"
+ },
+ {
+  "archivo": "13-cc-15-sorteo-de-concursantes-el-rosko.png",
+  "panel": "Panel del iPad antiguo (/cc)",
+  "pantalla": "Sorteo de concursantes (El Rosko)"
+ },
+ {
+  "archivo": "13-cc-16-el-rosko.png",
+  "panel": "Panel del iPad antiguo (/cc)",
+  "pantalla": "El Rosko"
+ },
+ {
+  "archivo": "13-cc-17-el-festival.png",
+  "panel": "Panel del iPad antiguo (/cc)",
+  "pantalla": "El Festival"
+ },
+ {
+  "archivo": "13-cc-18-el-objeto-mas-extrano.png",
+  "panel": "Panel del iPad antiguo (/cc)",
+  "pantalla": "El objeto más extraño"
+ },
+ {
+  "archivo": "13-cc-19-quien-quiere-ser-ganador.png",
+  "panel": "Panel del iPad antiguo (/cc)",
+  "pantalla": "¿Quién quiere ser ganador?"
+ },
+ {
+  "archivo": "13-cc-20-sorteo-de-concursantes-quien-quiere-ser-.png",
+  "panel": "Panel del iPad antiguo (/cc)",
+  "pantalla": "Sorteo de concursantes (¿Quién quiere ser ganador?)"
+ },
+ {
+  "archivo": "13-cc-21-el-gran-premio.png",
+  "panel": "Panel del iPad antiguo (/cc)",
+  "pantalla": "El Gran Premio"
+ },
+ {
+  "archivo": "13-cc-22-karaoke.png",
+  "panel": "Panel del iPad antiguo (/cc)",
+  "pantalla": "Karaoke"
+ },
+ {
+  "archivo": "13-cc-23-centro-de-control.png",
+  "panel": "Panel del iPad antiguo (/cc)",
+  "pantalla": "Centro de control"
+ },
+ {
+  "archivo": "13-cc-40-animador-inicio.png",
+  "panel": "Panel del iPad antiguo (/ca, modo animador)",
+  "pantalla": "Inicio"
+ },
+ {
+  "archivo": "13-cc-41-animador-nuevo-proyecto-de-bingo.png",
+  "panel": "Panel del iPad antiguo (/ca, modo animador)",
+  "pantalla": "Nuevo proyecto de bingo"
+ },
+ {
+  "archivo": "13-cc-42-animador-elegir-el-juego.png",
+  "panel": "Panel del iPad antiguo (/ca, modo animador)",
+  "pantalla": "Elegir el juego"
+ },
+ {
+  "archivo": "13-cc-43-animador-bingo-en-juego-a.png",
+  "panel": "Panel del iPad antiguo (/ca, modo animador)",
+  "pantalla": "Bingo en juego: aviso «Baja al público»"
+ },
+ {
+  "archivo": "13-cc-43-animador-bingo-en-juego-b.png",
+  "panel": "Panel del iPad antiguo (/ca, modo animador)",
+  "pantalla": "Bingo en juego"
+ },
+ {
+  "archivo": "13-cc-44-animador-bingo-ronda-siguiente.png",
+  "panel": "Panel del iPad antiguo (/ca, modo animador)",
+  "pantalla": "Bingo: ronda siguiente"
+ },
+ {
+  "archivo": "13-cc-45-animador-sorteo-de-concursantes-el-rosko.png",
+  "panel": "Panel del iPad antiguo (/ca, modo animador)",
+  "pantalla": "Sorteo de concursantes (El Rosko)"
+ },
+ {
+  "archivo": "13-cc-46-animador-el-rosko.png",
+  "panel": "Panel del iPad antiguo (/ca, modo animador)",
+  "pantalla": "El Rosko"
+ },
+ {
+  "archivo": "13-cc-47-animador-el-festival.png",
+  "panel": "Panel del iPad antiguo (/ca, modo animador)",
+  "pantalla": "El Festival"
+ },
+ {
+  "archivo": "13-cc-48-animador-el-objeto-mas-extrano.png",
+  "panel": "Panel del iPad antiguo (/ca, modo animador)",
+  "pantalla": "El objeto más extraño"
+ },
+ {
+  "archivo": "13-cc-49-animador-quien-quiere-ser-ganador-a.png",
+  "panel": "Panel del iPad antiguo (/ca, modo animador)",
+  "pantalla": "¿Quién quiere ser ganador?: aviso (se cierra tocando)"
+ },
+ {
+  "archivo": "13-cc-49-animador-quien-quiere-ser-ganador-b.png",
+  "panel": "Panel del iPad antiguo (/ca, modo animador)",
+  "pantalla": "¿Quién quiere ser ganador?"
+ },
+ {
+  "archivo": "13-cc-50-animador-sorteo-de-concursantes-quien-quiere-ser-.png",
+  "panel": "Panel del iPad antiguo (/ca, modo animador)",
+  "pantalla": "Sorteo de concursantes (¿Quién quiere ser ganador?)"
+ },
+ {
+  "archivo": "13-cc-51-animador-el-gran-premio.png",
+  "panel": "Panel del iPad antiguo (/ca, modo animador)",
+  "pantalla": "El Gran Premio"
+ },
+ {
+  "archivo": "13-cc-52-animador-karaoke.png",
+  "panel": "Panel del iPad antiguo (/ca, modo animador)",
+  "pantalla": "Karaoke"
+ },
+ {
+  "archivo": "14-animador-01-ingreso.png",
+  "panel": "Panel del animador (/animador)",
+  "pantalla": "Ingreso con la clave del animador"
+ },
+ {
+  "archivo": "14-animador-10-elegir-el-juego.png",
+  "panel": "Panel del animador (/animador)",
+  "pantalla": "Elegir el juego"
+ },
+ {
+  "archivo": "14-animador-11-bingo-en-juego.png",
+  "panel": "Panel del animador (/animador)",
+  "pantalla": "Bingo en juego"
+ },
+ {
+  "archivo": "14-animador-12-bingo-ronda-siguiente.png",
+  "panel": "Panel del animador (/animador)",
+  "pantalla": "Bingo: ronda siguiente"
+ },
+ {
+  "archivo": "14-animador-13-sorteo-de-concursantes-el-rosko.png",
+  "panel": "Panel del animador (/animador)",
+  "pantalla": "Sorteo de concursantes (El Rosko)"
+ },
+ {
+  "archivo": "14-animador-14-el-rosko.png",
+  "panel": "Panel del animador (/animador)",
+  "pantalla": "El Rosko"
+ },
+ {
+  "archivo": "14-animador-15-el-festival-a.png",
+  "panel": "Panel del animador (/animador)",
+  "pantalla": "El Festival: aviso de instrucciones (se cierra tocando)"
+ },
+ {
+  "archivo": "14-animador-15-el-festival-b.png",
+  "panel": "Panel del animador (/animador)",
+  "pantalla": "El Festival"
+ },
+ {
+  "archivo": "14-animador-16-el-objeto-mas-extrano-a.png",
+  "panel": "Panel del animador (/animador)",
+  "pantalla": "El objeto más extraño: aviso de instrucciones (se cierra tocando)"
+ },
+ {
+  "archivo": "14-animador-16-el-objeto-mas-extrano-b.png",
+  "panel": "Panel del animador (/animador)",
+  "pantalla": "El objeto más extraño"
+ },
+ {
+  "archivo": "14-animador-17-quien-quiere-ser-ganador.png",
+  "panel": "Panel del animador (/animador)",
+  "pantalla": "¿Quién quiere ser ganador?"
+ },
+ {
+  "archivo": "14-animador-18-sorteo-de-concursantes-quien-quiere-ser-.png",
+  "panel": "Panel del animador (/animador)",
+  "pantalla": "Sorteo de concursantes (¿Quién quiere ser ganador?)"
+ },
+ {
+  "archivo": "14-animador-19-el-gran-premio-a.png",
+  "panel": "Panel del animador (/animador)",
+  "pantalla": "El Gran Premio: aviso de instrucciones (se cierra tocando)"
+ },
+ {
+  "archivo": "14-animador-19-el-gran-premio-b.png",
+  "panel": "Panel del animador (/animador)",
+  "pantalla": "El Gran Premio"
+ },
+ {
+  "archivo": "14-animador-20-el-ultimo-en-pie-a.png",
+  "panel": "Panel del animador (/animador)",
+  "pantalla": "El último en pie: aviso de instrucciones (se cierra tocando)"
+ },
+ {
+  "archivo": "14-animador-20-el-ultimo-en-pie-b.png",
+  "panel": "Panel del animador (/animador)",
+  "pantalla": "El último en pie"
+ },
+ {
+  "archivo": "14-animador-21-karaoke.png",
+  "panel": "Panel del animador (/animador)",
+  "pantalla": "Karaoke"
+ },
+ {
+  "archivo": "14-animador-22-crear-sala-simulada.png",
+  "panel": "Panel del animador (/animador)",
+  "pantalla": "Crear sala simulada"
+ }
+]
