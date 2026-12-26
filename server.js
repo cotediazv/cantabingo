@@ -301,7 +301,7 @@ function closeSession(s) {
 // Se hace al cerrarse la sala (a mano o a las 8 horas) y al crear una nueva.
 function resetEvent() {
   db.people = {};
-  db.gameDraw = { played: [], last: null, rule2: true, total: (db.gameDraw || {}).total || 3, list: [], ready: null, free: !!(db.gameDraw || {}).free, how: (db.gameDraw || {}).how }; // sorteo del siguiente juego: parte de cero en cada sala
+  db.gameDraw = { played: [], last: null, rule2: true, list: [], ready: null, free: !!(db.gameDraw || {}).free, how: (db.gameDraw || {}).how }; // sorteo del siguiente juego: parte de cero en cada sala
   gvStopTimer(); db.gameVote = gvBlank(); // y la votación del juego también
   db.raffle = { picked: [], roll: null };
   wheel.clear();
@@ -1357,11 +1357,14 @@ agendaApi = require('./agenda.js')({ glosaHoy: (v) => lightApi.hoyOf(v), reloj: 
 const DRAW_GAMES = ['bingo', 'rosco', 'festival', 'objeto', 'desafio', 'carrera']; // El Gran Premio desde el 13 dic (Cote: «agregar a los juegos disponibles»)
 db.gameDraw ||= { played: [], last: null };
 if (!db.gameDraw.rule2) { db.gameDraw.played = db.gameDraw.last ? [db.gameDraw.last.game] : []; db.gameDraw.rule2 = true; }
-const drawPub = () => ({ ...db.gameDraw, total: Math.max(db.gameDraw.total || 3, (db.gameDraw.list || []).length + 1), how: howOf(), free: howOf() === 'manual', undo: undefined, undoable: !!(db.gameDraw.undo || []).length, games: DRAW_GAMES, evento: EVENTO, ...(EVENTO ? { eventoNombre: eventoNombre() } : {}), venue: (Object.values(db.sessions)[0] || {}).theme || 'frida', now: Date.now() });
+// Sorteo de uno en uno (Cote, 26 dic: «Que el sorteo sea de una vez por vez… Si yo aplico sorteo, es la vez que aprieto
+// sorteo. Después, si quiero hacer otro sorteo, hago otro sorteo. Pero no poner una limitancia»): ya no se fija cuántos
+// juegos se sortean; cada sorteo da un juego y siempre queda el siguiente (total = los que ya salieron + 1)
+const drawPub = () => ({ ...db.gameDraw, total: (db.gameDraw.list || []).length + 1, how: howOf(), free: howOf() === 'manual', undo: undefined, undoable: !!(db.gameDraw.undo || []).length, games: DRAW_GAMES, evento: EVENTO, ...(EVENTO ? { eventoNombre: eventoNombre() } : {}), venue: (Object.values(db.sessions)[0] || {}).theme || 'frida', now: Date.now() });
 app.get('/api/gamedraw', (_req, res) => res.json(drawPub()));
-// Cuántos juegos se sortean esa noche (pedido de Cote): 1.º, 2.º, 3.º… sorteados
+// Los juegos sorteados de la noche, en orden: 1.º, 2.º, 3.º… (sin un total fijado antes: Cote, 26 dic)
 db.gameDraw.list ||= [];
-db.gameDraw.total ||= 3;
+delete db.gameDraw.total;
 // Cómo se elige el juego (pedido de Cote, 21 nov): tres pestañas en el lobby y bajo cada juego: «Manual» (el animador
 // toca el juego), «Por sorteo» (tómbola) y «Por votación» (el público vota desde el celular). La elección queda
 // guardada para las noches siguientes. Al cambiar de pestaña, un sorteo o una votación a medio hacer se cancela.
@@ -1420,15 +1423,7 @@ app.post('/api/gamedraw/free', requireAdmin, (req, res) => {
   if (game === 'bingo' && familyOf(db.stage) === 'bingo') cortinaJuego(); // la pantalla ya estaba en el bingo: igual se carga con la cortina
   db.gameDraw.seq = (db.gameDraw.seq || 0) + 1;
   save();
-  res.json(db.gameDraw);
-});
-app.post('/api/gamedraw/total', requireAdmin, (req, res) => {
-  const n = Math.round(Number((req.body || {}).total));
-  if (!(n >= 1 && n <= 10)) return fail(res, 400, 'Elige entre 1 y 10 juegos');
-  if (n < db.gameDraw.list.length) return fail(res, 400, `Ya se sortearon ${db.gameDraw.list.length} juegos`);
-  db.gameDraw.total = n;
-  save();
-  res.json(db.gameDraw);
+  res.json(drawPub());
 });
 // Sorteo en dos pasos (pedido de Cote, 20 nov): 1) «Iniciar sorteo de juegos»: las pantallas muestran los juegos que
 // pueden salir; 2) «Girar la tómbola». Entre los dos, el animador puede elegir un juego directo, sin tómbola
@@ -1442,52 +1437,47 @@ app.post('/api/gamedraw/undo', requireAdmin, (_req, res) => {
   Object.assign(g, JSON.parse(g.undo.pop()));
   if (howOf() !== 'sorteo') g.ready = null; // fuera de «Por sorteo» no vuelve un sorteo a medio empezar
   save();
-  res.json(db.gameDraw);
+  res.json(drawPub());
 });
 app.post('/api/gamedraw/ready', requireAdmin, (_req, res) => {
   if (!notFree(res)) return;
   const g = db.gameDraw;
-  if (g.list.length >= g.total) g.total = g.list.length + 1; // el sorteo nunca se bloquea (pedido de Cote, 24 nov): la noche suma un juego más
   drawSnap(g);
   g.ready = { at: Date.now(), pool: DRAW_GAMES.filter((x) => !(g.last && g.last.game === x)) };
   save();
   require('./momentos.js').emit('juego_siguiente');
   if (setStage('juego') === false) return fail(res, 409, 'El Rosko está en juego: el sorteo se verá cuando termine la partida');
-  res.json(db.gameDraw);
+  res.json(drawPub());
 });
 app.post('/api/gamedraw/pick', requireAdmin, (req, res) => {
   if (!notFree(res)) return;
   const g = db.gameDraw;
   const game = String((req.body || {}).game);
   if (!DRAW_GAMES.includes(game)) return fail(res, 400, 'Juego no válido');
-  if (g.list.length >= g.total) g.total = g.list.length + 1; // el sorteo nunca se bloquea (pedido de Cote, 24 nov): la noche suma un juego más
   drawSnap(g);
   g.played = [game]; g.list.push(game); g.ready = null; g.seq = (g.seq || 0) + 1;
-  if (g.list.length >= g.total) g.total = g.list.length + 1;
   g.last = { game, pool: [game], at: Date.now(), direct: true };
   require('./momentos.js').emit('juego_siguiente');
   startGame(game);
   save();
   setStage('juego');
-  res.json(db.gameDraw);
+  res.json(drawPub());
 });
 app.post('/api/gamedraw', requireAdmin, (_req, res) => {
   if (!notFree(res)) return;
   const g = db.gameDraw;
-  if (g.list.length >= g.total) g.total = g.list.length + 1; // el sorteo nunca se bloquea (pedido de Cote, 24 nov): la noche suma un juego más
   const pool = DRAW_GAMES.filter((x) => !(g.last && g.last.game === x)); // el que salió recién queda fuera de este sorteo
   drawSnap(g);
   const game = pool[crypto.randomInt(pool.length)];
   g.played = [game]; // bloqueado solo para el sorteo siguiente
   g.list.push(game); // queda en su número (1.º, 2.º…) en la pantalla
-  if (g.list.length >= g.total) g.total = g.list.length + 1; // siempre queda el sorteo siguiente disponible
   g.ready = null; g.seq = (g.seq || 0) + 1;
   g.last = { game, pool, at: Date.now() };
   startGame(game); // la votación queda lista con su título (o la partida nueva de ¿Quién quiere ser ganador?)
   save();
   require('./momentos.js').emit('tombola_gira'); require('./momentos.js').emitLater('tombola_resultado', 4800);
   if (setStage('juego') === false) return fail(res, 409, 'El Rosko está en juego: el sorteo se verá cuando termine la partida');
-  res.json(db.gameDraw);
+  res.json(drawPub());
 });
 
 // Elegir el juego por votación del público (pedido de Cote, 21 nov): 30 segundos para votar desde el celular entre

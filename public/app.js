@@ -1938,7 +1938,8 @@ views.tablero = async () => {
     busy = true;
     try {
       const sr = await api('GET', '/api/stage').catch(() => null);
-      const show = (sr && sr.show) || current || 'none';
+      // «invita»: el QR al abrir la sala, con los juegos de la noche como en el GC (Cote, 26 dic)
+      const show = (sr && sr.show === 'qr' && sr.invita ? 'invita' : sr && sr.show) || current || 'none';
       // GC PER: en el tablero se agrega como una franja abajo, sin quitar lo que se muestra
       if (sr) window.gcPer.over(sr.per && sr.per.on ? sr.per.text : '', document.body.dataset.venue || '');
       // Música del comienzo de ¿Quién quiere ser ganador? (Cote, 26 nov, por el Registro: «al iniciar el juego: desde el
@@ -1957,6 +1958,7 @@ views.tablero = async () => {
         if (show === 'sorteo') stop = await views.sorteo();
         else if (show === 'rueda') stop = await views.rueda();
         else if (show === 'qr') stop = await views.qrFull();
+        else if (show === 'invita') stop = await views.qrFull(true);
         else if (show === 'karaoke') stop = await views.karaokeFull();
         else if (show === 'voto') stop = await views.votoFull();
         else if (show === 'enpie') stop = await views.enpieFull();
@@ -2301,6 +2303,13 @@ views.karaokectl = async (local) => {
     </div>
     ${light ? `<div class="panel" id="kc-lb"></div>${light === 'kennedy' ? '<div id="kc-dell" hidden></div>' : ''}${staff ? '' : '<p class="back"><a href="#/light">← Salas light</a></p>'}` : activitiesNav('karaoke')}`;
   const stopBar = light && views.lightBar ? views.lightBar($('#kc-lt'), $('#kc-lb'), light, staff) : null;
+  // «Volver al juego» (Cote, 26 dic: «una vez ahi un boton volver al juego»): con la sala de juegos abierta en este local, el
+  // animador o el moderador que llegó desde «Manual › Karaoke» vuelve a la sala de juegos (#/juegos). Va en verde arriba,
+  // fijo con los botones del GC (no abajo: en Kennedy ahí está el control de luces). El equipo del local no lo ve.
+  if (light && admin) {
+    const s0 = ((await api('GET', '/api/current').catch(() => ({}))).sessions || [])[0];
+    if (s0 && (s0.theme || 'frida') === light && $('#kc-lt')) $('#kc-lt').insertAdjacentHTML('beforebegin', '<a class="btn big kc-volver" href="#/juegos">🎮 Volver al juego</a>');
+  }
   if (light === 'kennedy') lucesTab(); // pestaña «Luces»: el panel del DJ de las luces, en el mismo lugar
   const stopMini = light === 'kennedy' ? lucesMini() : null; // mini panel de luces fijo abajo
   // Semáforo del Dell de las luces (orden 13 de Code 0, Cote, 28 nov: «eso debería ir en el GC Lite, porque eso muestra el
@@ -2466,9 +2475,9 @@ const GAME_INFO = (venue) => ({
   carrera: { icon: '🏁', name: 'Grand Prix', href: '#/carreractl' }, // el Grand Prix en el lugar de El Gran Premio (Cote por Code 0, 20 dic) // entre los juegos disponibles desde el 13 dic (Cote)
 });
 // Menú de juegos (pedido de Cote, 21 nov): tres botones grandes, «Manual», «Por sorteo» y «Por votación», y nada más;
-// al tocar uno se despliega lo de esa modalidad en su momento (Manual: los juegos para tocar; Por sorteo: cuántos juegos
-// y el botón del sorteo, y los juegos solo para elegir directo después de «Iniciar sorteo»; Por votación: la votación).
-// En el lobby (opts.lobby) no van las otras actividades.
+// al tocar uno se despliega lo de esa modalidad en su momento (Manual: los juegos para tocar y el karaoke; Por sorteo: el
+// botón del sorteo, de uno en uno, y los juegos solo para elegir directo después de «Iniciar sorteo»; Por votación: la
+// votación). En el lobby (opts.lobby) no van las otras actividades.
 function activitiesNav(current, opts = {}) {
   const games = [
     ['bingo', '<button type="button" data-back-bingo data-game="bingo"><span>🎱</span>Bingo</button>'],
@@ -2482,6 +2491,11 @@ function activitiesNav(current, opts = {}) {
     // volante; se elige a mano (no entra en el sorteo ni en la votación del público)
     // y El Gran Premio clásico, chico, como juego de prueba (Cote por Code 0, 20 dic: «déjalo en pequeño como un juego de prueba»); fuera del sorteo y de la votación
     ['grandprix', '<a class="btn g-gp" data-game="carrera" data-gpgame href="#/carreractl/prueba"><span>🧪</span>El Gran Premio <small>prueba</small></a>'],
+    // Karaoke en «Manual» (Cote, 26 dic: «Agregar karaoke, lo lleva a la sesion de gc light del local en que se encuentre,
+    // una vez ahi un boton volver al juego»): lleva al panel de la sala light del local de la sala abierta (#/karaokectl/<local>,
+    // con los botones del GC Light y la lista del karaoke); ahí, «Volver al juego». No es un juego: no entra al sorteo ni a
+    // la votación (solo se ve en «Manual») y no cambia la pantalla de la sala de juegos
+    ['karaoke', '<a class="btn g-kar" data-kar-light href="#/karaokectl"><span>🎤</span>Karaoke</a>'],
   ];
   const more = [
     ['show', '<a class="btn" href="#/showctl"><span>⭐</span>Show</a>'],
@@ -2493,7 +2507,6 @@ function activitiesNav(current, opts = {}) {
   return `<div class="act-nav games-nav ${navFoldState() ? 'g-folded' : ''}${opts.lobby ? ' g-lobby' : ''}"><button type="button" class="g-unfold" data-nav-unfold>▸ Ver otros juegos y actividades</button>
     <div class="g-modes" role="tablist"><button type="button" role="tab" data-draw-mode="manual"><span>👆</span>Manual</button><button type="button" role="tab" data-draw-mode="sorteo"><span>🎲</span>Por sorteo</button><button type="button" role="tab" data-draw-mode="votacion"><span>🗳️</span>Por votación</button></div>
     <section class="g-body"><p class="g-free-title">👆 Toca el siguiente juego</p><section class="g-vote"></section>
-    <div class="g-plan"><div class="g-slots"></div><label>¿Cuántos juegos vamos a sortear?<input type="number" class="g-total" min="1" max="10" value="3"></label></div>
     <button type="button" class="primary big g-draw paso" data-paso="9" data-game-draw>🎲 Sortear juego</button>
     <button type="button" class="g-undo" data-game-undo disabled>⬅️ Un paso atrás</button>
     <p class="g-direct" hidden>…o toca un juego para elegirlo directo, sin tómbola</p>
@@ -2543,28 +2556,19 @@ async function paintGameNav() {
   }
   document.querySelectorAll('.g-fest').forEach((b) => { b.textContent = info.festival.name; });
   document.querySelectorAll('[data-game]').forEach((el) => { const done = how === 'sorteo' && g.played.includes(el.dataset.game); el.classList.toggle('g-played', done); el.title = done ? 'Salió en el último sorteo: queda fuera del próximo' : ''; });
-  // Casilleros de la noche y botón: «Sortear el 2.º juego (de 3)»; al completar, se desactiva
-  document.querySelectorAll('.g-total').forEach((i) => { if (document.activeElement !== i) i.value = g.total; });
-  const slots = []; // la noche ya no parte con un bingo (pedido de Cote, 21 nov): 1.º, 2.º, 3.º…
-  for (let i = 0; i < g.total; i++) slots.push(g.list[i] ? `<span class="done">${i + 1}.º · ${info[g.list[i]].icon} ${esc(info[g.list[i]].name)}</span>` : `<span>${i + 1}.º · 🔒</span>`);
-  document.querySelectorAll('.g-slots').forEach((el) => { el.innerHTML = slots.join(''); });
-  const full = g.list.length >= g.total;
-  const ready = how === 'sorteo' && !full && !!g.ready && (!g.last || g.ready.at > g.last.at);
-  // Pedido de Cote (20 nov): cuántos juegos y sus números se ven solo antes de empezar el sorteo; después se ocultan
-  document.querySelectorAll('.g-plan').forEach((el) => { el.hidden = g.list.length > 0 || ready; });
+  // Karaoke de «Manual»: al panel de la sala light del local de la sala abierta (Cote, 26 dic)
+  document.querySelectorAll('[data-kar-light]').forEach((el) => { el.href = `#/karaokectl/${g.venue}`; el.hidden = !!g.evento; });
+  // Sorteo de uno en uno (Cote, 26 dic: «Que el sorteo sea de una vez por vez»): sin preguntar cuántos juegos se sortean ni
+  // casilleros con candado; cada vez que se aprieta sale un juego y siempre se puede sortear otro
+  const ready = how === 'sorteo' && !!g.ready && (!g.last || g.ready.at > g.last.at);
   window.gameDrawReady = ready;
   if (!navOpen && ready) navOpen = 'sorteo'; // un sorteo iniciado (también desde otro equipo) se despliega solo
   applyNavOpen(ready);
   if (window.paintGvote) window.paintGvote(how);
-  document.querySelectorAll('[data-game-draw]').forEach((b) => { b.disabled = full; b.textContent = full ? `✔ Ya se sortearon los ${g.total} juegos` : ready ? `🎰 Girar la tómbola · ${g.list.length + 1}.º juego` : `🎲 Iniciar sorteo del ${g.list.length + 1}.º juego (de ${g.total})`; });
+  document.querySelectorAll('[data-game-draw]').forEach((b) => { b.disabled = false; b.textContent = ready ? `🎰 Girar la tómbola · ${g.list.length + 1}.º juego` : `🎲 Iniciar sorteo del ${g.list.length + 1}.º juego`; });
   document.querySelectorAll('.g-direct').forEach((el) => { el.hidden = !ready; });
   document.querySelectorAll('[data-game-undo]').forEach((b) => { b.disabled = !g.undoable; });
 }
-document.addEventListener('change', async (e) => {
-  if (!e.target.classList || !e.target.classList.contains('g-total')) return;
-  try { await api('POST', '/api/gamedraw/total', { total: e.target.value }); } catch (err) { fail(err); }
-  paintGameNav();
-});
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-game-draw]');
   if (!b || b.disabled) return;
@@ -2659,14 +2663,14 @@ views.juegoDraw = async (kind) => {
     if (!box || (!g.last && !ready)) { if (box) box.innerHTML = ''; return; }
     const info = GAME_INFO(g.venue);
     // Casilleros de la noche (pedido de Cote): juego inicial y 1.º, 2.º… sorteados; los que ya salieron quedan bloqueados
-    // con su juego; el que se está sorteando gira; los que faltan, con candado
+    // con su juego; el que se está sorteando gira (desde el 26 dic, sin casilleros con candado para los que vendrían)
     const listOf = (rolling) => {
       const cells = []; // sin «Juego inicial · Bingo» (pedido de Cote, 21 nov)
-      for (let i = 0; i < g.total; i++) {
+      // sorteo de uno en uno (Cote, 26 dic): sin casilleros con candado para los que vendrían
+      for (let i = 0; i < g.list.length + (ready ? 1 : 0); i++) {
         if (ready && i === g.list.length) { cells.push(`<span class="now"><small>${i + 1}.º juego</small>${se('🎲 …')}</span>`); continue; }
         const k = g.list[i]; const cur = !ready && i === g.list.length - 1;
-        cells.push(!k ? `<span class="todo"><small>${i + 1}.º juego</small>${se('🔒')}</span>`
-          : cur ? `<span class="${rolling ? 'now' : 'on'}"><small>${i + 1}.º juego</small>${se(rolling ? '🎲 …' : `${info[k].icon} ${esc(info[k].name)}`)}</span>`
+        cells.push(cur ? `<span class="${rolling ? 'now' : 'on'}"><small>${i + 1}.º juego</small>${se(rolling ? '🎲 …' : `${info[k].icon} ${esc(info[k].name)}`)}</span>`
             : `<span class="done"><small>${i + 1}.º juego</small>${se(`${info[k].icon} ${esc(info[k].name)}`)}</span>`);
       }
       return `<div class="jd-list jd-slots">${cells.join('')}</div>`;

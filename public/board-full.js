@@ -4,10 +4,14 @@
 (() => {
   // Bingo a pantalla completa: bolita gigante, tablero de los 75 números, figura, QR y participantes
   // QR a pantalla completa (centro de control): la portada con el QR, aunque haya un juego en curso
-  views.qrFull = async () => {
-    app.innerHTML = `<div id="fb"><div class="fb-idle"><b><i>KRB Stage</i> Sala de juegos</b>
+  // Al abrir la sala (invita, la espera antes del primer juego) van además los juegos de la noche, los mismos de la franja
+  // del GC (Cote, 26 dic: «Agregar juegos… Sí, pues, como en el GC»); el QR puesto a mano queda como siempre
+  views.qrFull = async (invita = false) => {
+    const juegos = invita ? window.SALA_JUEGOS || [] : [];
+    app.innerHTML = `<div id="fb"><div class="fb-idle${juegos.length ? ' fb-invita' : ''}"><b><i>KRB Stage</i> Sala de juegos</b>
       <div class="fb-idle-qr">${qr(joinUrl())}</div>
-      <small>Escanea el código QR con tu celular, pon tu nombre, apellido y participa</small></div></div>`;
+      <small>Escanea el código QR con tu celular, pon tu nombre, apellido y participa</small>
+      ${juegos.length ? `<div class="fb-idle-games">${juegos.map((j) => `<span>${esc(j)}</span>`).join('')}</div>` : ''}</div></div>`;
     return () => {};
   };
   views.bingoFull = async () => {

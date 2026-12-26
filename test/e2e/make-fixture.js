@@ -51,7 +51,6 @@ const T0 = 1795000000000; // fecha fija para lo que guarda hora
   d = await dh('lock', { choice: [0, 1, 2, 3].find((i) => !d.hidden.includes(i) && i !== d.answer) });
 
   // Sorteo de juegos: uno ya sorteado
-  await srv.admin.post('/api/gamedraw/total', { total: 3 });
   await srv.admin.post('/api/gamedraw/pick', { game: 'rosco' });
 
   await srv.admin.post('/api/insta/config', { handles: { kennedy: 'krbstage', frida: 'krbstage', tobalaba: 'krbstage' } });

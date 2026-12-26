@@ -123,13 +123,12 @@ test('escenario: el moderador lo cambia, el QR se retira al sacar un número, y 
   await srv.admin.del(`/api/projects/${project.id}`);
 });
 
-test('sortear juego: total, iniciar, girar, elegir directo, deshacer', async () => {
+test('sortear juego: de uno en uno, iniciar, girar, elegir directo, deshacer', async () => {
   const { project, sid } = await srv.openRoom();
   let g = await srv.ok('GET', '/api/gamedraw');
   assert.deepEqual(g.games, ['bingo', 'rosco', 'festival', 'objeto', 'desafio', 'carrera']);
   assert.equal(g.list.length, 0);
-  assert.equal((await srv.admin.call('POST', '/api/gamedraw/total', { total: 0 })).status, 400);
-  await srv.admin.post('/api/gamedraw/total', { total: 2 });
+  assert.equal(g.total, 1); // de uno en uno (Cote, 26 dic): sin «¿Cuántos juegos vamos a sortear?»
   g = await srv.admin.post('/api/gamedraw/ready');
   assert.ok(g.ready.pool.length >= 3);
   assert.equal((await srv.ok('GET', '/api/stage')).show, 'juego');
@@ -143,10 +142,10 @@ test('sortear juego: total, iniciar, girar, elegir directo, deshacer', async () 
   g = await srv.admin.post('/api/gamedraw/pick', { game: 'festival' });
   assert.deepEqual(g.list, [firstGame, 'festival']);
   assert.equal((await srv.ok('GET', '/api/vote')).mode, 'karaoke'); // el Festival deja lista la votación en modo karaoke
-  // El sorteo nunca se bloquea (pedido de Cote, 24 nov): si ya salieron todos, la noche suma un juego más
+  // El sorteo nunca se bloquea (pedido de Cote, 24 nov): siempre se puede sortear otro
   g = await srv.admin.post('/api/gamedraw');
   assert.equal(g.list.length, 3);
-  assert.ok(g.total > 3);
+  assert.equal(g.total, 4);
   g = await srv.admin.post('/api/gamedraw/undo');
   assert.deepEqual(g.list, [firstGame, 'festival']);
   g = await srv.admin.post('/api/gamedraw/undo');

@@ -28,6 +28,8 @@
   - **La cartelera de la semana con el fondo del local** (Cote, 27 nov: «al poner la cartelera de la semana, que de fondo se vea siempre el fondo del local»): con «Cartelera» en el GC Light, detrás de la tarjeta va el mismo video horizontal del local (`#lg-bg`; `fondoVideo` en `/api/light?local=`, `fondoVid()` en `server.js`); sin video subido, la cartelera queda como antes.
   - Prueba en `test/api/fondo-gc.test.js`.
 
+- **Llegar desde la sala de juegos: Manual › Karaoke** (Cote, 26 dic: «Agregar karaoke, lo lleva a la sesion de gc light del local en que se encuentre, una vez ahi un boton volver al juego»): el animador (o el moderador) toca «🎤 Karaoke» en «Manual» y llega al panel de la sala light del local de la sala abierta (`#/karaokectl/<local>`; en `/cc`, `#/luz`). Con la sala de juegos abierta en ese local, arriba sale en verde «🎮 Volver al juego» (a `#/juegos`). Detalle en `docs/elegir-juego.md`.
+
 ## Botones y pantallas de la sala light
 
 - **GC personalizable** (pedido de Cote, 21 nov) en todas las salas light: debajo de los botones del GC hay un espacio para escribir (hasta 120 letras) y el botón «✏️ GC personalizable»; el texto sale en la franja de abajo del GC de OBS (corto: grande; largo: en líneas) hasta que se toque otro botón; el texto queda guardado para volver a usarlo.

@@ -5049,3 +5049,22 @@ body.cr-on .venue-mark.vm-alto i { height: 3.6vh; }
 .gp-drive.gp-g90, .gp-drive.gp-g270 { right: auto; bottom: auto; width: 100vh; width: 100dvh; height: 100vw; transform-origin: 0 0; }
 .gp-drive.gp-g90 { transform: translateX(100vw) rotate(90deg); }
 .gp-drive.gp-g270 { transform: translateY(100vh) rotate(-90deg); transform: translateY(100dvh) rotate(-90deg); }
+
+/* Elegir el juego (Cote, 26 dic): el Karaoke va solo en «Manual» (lleva a la sala light del local; no entra al sorteo ni
+   a la votación), con el mismo borde de los juegos */
+.games-nav:not(.g-free) .g-games > .g-kar { display: none; }
+.games-nav.g-free .g-games > .g-kar { min-height: 110px; font-size: 1.15rem; border: 2px solid #ffc400; }
+.games-nav .g-games > .g-kar[hidden] { display: none; }
+/* «Volver al juego» en la sala light, cuando el animador llegó desde «Manual › Karaoke» */
+.kc-fijo a.btn.kc-volver { display: block; margin: 0 0 8px; padding: 14px 18px; text-align: center; font-size: 1.25rem; font-weight: 800; background: #16a34a; border-color: #16a34a; color: #fff; text-decoration: none; }
+/* Tablero al abrir la sala (Cote, 26 dic: «Agregar juegos… como en el GC»): debajo de la frase del QR, los juegos de la
+   noche como etiquetas, igual que en la franja de invitación del GC (#si .si-games); el QR y la frase no cambian */
+.fb-idle-games { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2vh; max-width: 150vh; }
+.fb-idle .fb-idle-games span { animation: none; padding: .9vh 2vh; border-radius: 99px; background: #ffc400; color: #1a1a1a; font-size: 3.4vh; font-weight: 800; line-height: 1.1; white-space: nowrap; }
+.fb-idle.fb-invita .fb-idle-qr .qr { width: 38vh; height: 38vh; }
+.fb-idle.fb-invita small:not(.soon) { max-width: 150vh; font-size: 5vh; white-space: normal; } /* diseño anterior: la frase entera, en dos líneas si hace falta */
+/* El animador llega a la sala light desde «Manual › Karaoke»: el título entero, sin cortarse (nombres siempre completos) */
+body.anim h1.lp-title { white-space: normal; font-size: clamp(1.5rem, 7vw, 2.4rem); }
+/* Modo animador (consejo, 26 dic): la marca «KRB STAGE» de la esquina queda detrás de los botones (tapaba la «¿» de
+   «¿Quién quiere ser ganador?» en la lista Manual); solo en /animador */
+body.anim .krb-mark { z-index: -1; }

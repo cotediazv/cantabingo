@@ -22,10 +22,11 @@
   // Inicio de la sala en el GC (Cote, 10 dic: «al momento de partir la sala de juegos, tiene que decir Te invitamos a jugar en
   // la sala de juegos y abajo… los cinco juegos que tenemos. En el GC tiene que verse… el QR tiene que ser más grande en esta
   // etapa… y que esté a un costado»). Franja abajo con el QR grande a la izquierda; el cartel grande (qrBig) queda solo a mano.
+  window.SALA_JUEGOS = ['Bingo', 'El Rosko', 'El Festival', 'El objeto más extraño', '¿Quién quiere ser ganador?'];
   views.salaInvita = async () => {
     document.body.classList.add('obs', 'gc-screen');
     const s = ((await api('GET', '/api/current').catch(() => ({}))).sessions || [])[0];
-    const juegos = ['Bingo', 'El Rosko', 'El Festival', 'El objeto más extraño', '¿Quién quiere ser ganador?'];
+    const juegos = window.SALA_JUEGOS; // los mismos del tablero de espera (Cote, 26 dic: «como en el GC»)
     app.innerHTML = `<div id="si" class="th-${s ? s.theme : 'frida'}"><div class="si-qr">${qr(joinUrl())}<span>Escanea el código QR<br>con tu celular</span></div>
       <div class="si-band"><b class="si-title">Te invitamos a jugar en la Sala de juegos</b>
         <div class="si-games">${juegos.map((j) => `<span>${esc(j)}</span>`).join('')}</div></div></div>`;

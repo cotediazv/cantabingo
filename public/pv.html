@@ -1116,7 +1116,7 @@
       else if (rolling) o += '<div class="abs g-title fit">' + tv('🎲 ', '') + 'Sorteo del ' + n + '.º juego</div><div class="abs big gold r-roll' + tv('', ' fit') + '" style="top:30rem">' + se('🎲 Sorteando…') + '</div>';
       else if (g.last) o += '<div class="abs g-title fit">' + tv('🎲 ', '') + 'El ' + n + '.º juego es</div><div class="abs d-win" style="top:22rem"><b class="big fit gold" style="display:block">' + gname(g.last.game) + '</b></div>';
       o += '<div class="abs d-list" style="top:' + (ready && g.ready.pool.length > 5 ? 60 : 52) + 'rem"><ol class="rows rk">';
-      for (var k = 0; k < g.total; k++) o += '<li class="fit' + (g.list[k] ? '' : ' off') + '"><em>' + (k + 1) + '.º</em>' + (g.list[k] ? gname(g.list[k]) : tv('🔒', '—')) + '</li>';
+      for (var k = 0; k < g.list.length; k++) o += '<li class="fit"><em>' + (k + 1) + '.º</em>' + gname(g.list[k]) + '</li>'; // de uno en uno (Cote, 26 dic): sin casilleros con candado
       o += '</ol></div>';
       view.innerHTML = o;
       fitAll();
