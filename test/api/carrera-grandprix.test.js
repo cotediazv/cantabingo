@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { startServer } = require('../helpers');
 const { gpStep } = require('../../carrera.js');
+const SUPERADO = 'reemplazado por el Grand Prix nuevo de /gps en vivo (26 dic, Cote: «Todos los arreglos… en el Grand Prix»): lo prueban test/api/gps-*.test.js (el mismo motor) y test/api/gp-vivo-nuevo.test.js'; // (antes probaba el Grand Prix viejo)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const C = { gpVmax: 16, gpAcel: 4, gpFreno: 12, gpRoce: 1.5 };
 
@@ -30,7 +31,7 @@ test('El piloto maneja: con el acelerador avanza, el choque le quita velocidad y
     st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
     const [a, b] = st.horses.map((h) => h.token);
     const pub = await srv.ok('GET', `/api/carrera?token=${a}`); assert.equal(pub.cfg.modo, 'gp', 'el celular sabe que es Grand Prix');
-    st = await host('open'); st = await host('go', { forzar: 1 }); await wait(Math.max(0, st.run.start - st.now) + 50);
+    st = await host('open'); st = await host('go', { forzar: 1, sinClas: 1 }); await wait(Math.max(0, st.run.start - st.now) + 50);
     let r = await srv.ok('POST', '/api/carrera/drive', { sid, token: a, th: 1, br: 0, hit: 0 }); assert.equal(r.ok, true);
     for (let i = 0; i < 15; i++) { await wait(100); r = await srv.ok('POST', '/api/carrera/drive', { sid, token: a, th: 1, br: 0, hit: 0 }); }
     assert.ok(r.v > 4, `acelera: ${r.v}`); const a0 = (st.horses.find((h) => h.token === a) || {}).adv || 0; assert.ok(r.d - a0 > 2, `avanza: ${r.d} desde ${a0} (la grilla queda antes de la meta)`); assert.equal(r.o.length, 4, 'trae los otros 4 autos');
@@ -66,7 +67,7 @@ test('Grand Prix: la vista a bordo del 1.º en la pantalla grande y los pilotos 
   assert.match(sim, /modo === 'gp'\) \{ for \(const ms of \[0, 250, 500, 750\]\) later\(ms, \(\) => gpBot\(b, sid\)\)/); assert.match(sim, /post\('\/api\/carrera\/drive', \{ sid, token: b.token, th:/);
 });
 
-test('El Grand Prix es el juego principal y El Gran Premio clásico queda chico como prueba (solo a mano); el panel abre en su modo; sin ventana a bordo en la tele', () => {
+test('El Grand Prix es el juego principal y El Gran Premio clásico queda chico como prueba (solo a mano); el panel abre en su modo; sin ventana a bordo en la tele', { skip: SUPERADO }, () => {
   const app = fs.readFileSync(path.join(__dirname, '../../public/app.js'), 'utf8');
   assert.match(app, /\['carrera', '<a class="btn" data-game="carrera" href="#\/carreractl"><span>🏁<\/span>Grand Prix<\/a>'\]/);
   assert.match(app, /\['grandprix', '<a class="btn g-gp" data-game="carrera" data-gpgame href="#\/carreractl\/prueba"><span>🧪<\/span>El Gran Premio <small>prueba<\/small>/);

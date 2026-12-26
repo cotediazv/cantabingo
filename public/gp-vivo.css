@@ -1,0 +1,100 @@
+/* El Grand Prix en vivo con los arreglos de /gps (26 dic, Cote: «Todos los arreglos que hemos hecho tienen que quedar puestos en
+   el Grand Prix»): las reglas de public/gpsim/gps.css para el tablero (una sola composición: torre · transmisión · QR, el
+   semáforo dentro de la transmisión sin tapar nada), el GC (ordenado, el semáforo en el centro), la torre y el confeti detrás de
+   los textos. Quedan solo en /gps: la barra de la página de prueba, su celular a pantalla completa y su podio de una carrera. */
+/* /gps: el tablero como una sola composición dentro del pasto (Code 0 y Cote, 22 dic; carrera-ui.js, gpsComp): el título a la
+   izquierda y el aviso a la derecha, alineados con los bordes de la transmisión; el QR a su lado, centrado en su alto */
+#cr.gp3dtv.gps-comp .gpt-hd { position: fixed; left: var(--gps-x); top: var(--gps-y); margin: 0; padding: 0; z-index: 4; }
+#cr.gp3dtv.gps-comp .gpt-qr { position: fixed; left: var(--gps-qx); top: var(--gps-qy); margin: 0; z-index: 4; }
+#cr.gp3dtv.gps-comp .gpt-st { visibility: visible; position: fixed; left: var(--gps-sx); right: var(--gps-r); top: var(--gps-y); height: var(--gps-hh); box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-align: center; margin: 0; padding: 0 1.2vw; font-size: 2.2vh; line-height: 1.1; white-space: normal; overflow: hidden; z-index: 4; transform: none; }
+#cr.gp3dtv.gps-comp .gpt-st:empty { visibility: hidden; }
+/* /gps: el GC ordenado (Cote, 22 dic: «que sea todo ordenado»): las 5 tarjetas de abajo con los mismos bordes que la fila
+   de arriba (del QR al logo del local), que va corrida hacia adentro para no pisar las curvas de la pista */
+#crg .cr-riders { margin-left: var(--cr-cx, 0px); margin-right: var(--cr-cx, 0px); }
+/* /gps ronda 4 (consejo, 22 dic): el bloque es torre · transmisión · QR (carrera-ui.js, gpsComp). La torre va fuera de la
+   imagen, a la izquierda (no tapa asfalto ni autos); el aviso es una franja de UNA línea con letra grande y pareja, centrada
+   en el alto del título (gpsFit ajusta la letra); el semáforo va centrado dentro de la transmisión y no oscurece el QR */
+#cr.gps-comp > .cr-tv { overflow: visible; }
+#cr.gps-comp > .cr-tv > .cr-3d { border-radius: 1.2vh; }
+#cr.gps-comp > .cr-tv .cr-tvt { left: auto; right: calc(100% + var(--gps-gap, 2vh)); top: 0; }
+#cr.gp3dtv.gps-comp .gpt-st { display: block; white-space: nowrap; overflow: hidden; height: var(--gps-sth); line-height: var(--gps-sth); top: calc(var(--gps-y) + (var(--gps-hh) - var(--gps-sth)) / 2); padding: 0 1.4em; border-radius: .6vh; letter-spacing: .02em; }
+#cr.gp3dtv.gps-comp .gpt-st * { display: inline !important; white-space: nowrap; line-height: inherit; }
+#cr.gp3dtv.gps-comp .gpt-st > b:first-child { margin-right: .35em; }
+#cr.gps-comp .cr-count { position: fixed; left: var(--gps-tx); top: var(--gps-ty); width: var(--gps-tw); height: var(--gps-th); right: auto; bottom: auto; z-index: 5; font-size: calc(var(--gps-th) * .42); border-radius: 1.2vh; }
+#cr.gps-comp .cr-count.on { background: rgba(8, 6, 16, .38); }
+#cr.gps-comp .cr-count .gp-luces { gap: calc(var(--gps-th) * .035); padding: calc(var(--gps-th) * .035) calc(var(--gps-th) * .05); border-radius: calc(var(--gps-th) * .03); }
+#cr.gps-comp .cr-count .gp-luces i { width: calc(var(--gps-th) * .13); height: calc(var(--gps-th) * .13); }
+/* la torre en la práctica y la clasificación: el tiempo y, más chica, la diferencia con el primero */
+#cr .cr-tvt li q { flex: none; quotes: none; font-family: var(--t-mono, monospace); font-weight: 700; font-size: 2.5em; color: #b9b4c8; font-variant-numeric: tabular-nums; }
+#cr .cr-tvt li q::before, #cr .cr-tvt li q::after { content: none; }
+#cr.gps-comp .cr-tvt { width: 74em; }
+#cr.gps-comp .cr-tvt li b { overflow: hidden; }
+/* GC (consejo, 22 dic): el borde de color de la tarjeta (rojo del último, amarillo del más rápido) se confundía con el color
+   de otro equipo: se quita; el lugar y la diferencia ya van escritos en la tarjeta */
+.cr-rc.gp.fast, .cr-rc.gp.last, .cr-rc.gp.won, .cr-rc.gp.turbo, #crg .cr-rc.gp.fast, #crg .cr-rc.gp.last, #crg .cr-rc.gp.won, #crg .cr-rc.gp.turbo { box-shadow: none !important; }
+/* la fila de arriba del GC llega al mismo borde derecho que las tarjetas */
+#crg .cr-in > .crg-top .crg-say { flex: 1 1 auto; min-width: 0; }
+#crg .cr-in > .crg-top .crg-pot { margin-left: auto; margin-right: 0; }
+/* la pole, entre el título y las tarjetas, sin taparlos */
+#crg .cr-in > .gp-pole { position: absolute; top: 47%; transform: translate(-50%, -50%) scale(.6); }
+#crg .cr-in > .gp-pole { animation-name: gpPoleGc; }
+@keyframes gpPoleGc { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.4); } 8% { opacity: 1; transform: translate(-50%, -50%) scale(.64); } 12% { transform: translate(-50%, -50%) scale(.6); } 88% { opacity: 1; transform: translate(-50%, -50%) scale(.6); } 100% { opacity: 0; visibility: hidden; transform: translate(-50%, -50%) scale(.6); } }
+/* el podio del GC (consejo, 22 dic): el QR (con su texto) y el título sobre el confeti y sin oscurecer; el 2.º y el 3.º sin
+   oscurecer; el rectángulo del ganador del alto justo (sin el bloque vacío) y el «1.º» grande */
+#crg.gpf-on .cr-in { z-index: 7; }
+#crg.gpf-on .crg-low { z-index: 5; }
+#crg .gpf-hl { box-shadow: 0 0 3vh var(--c); height: calc(25vh + 14vh + var(--h, 3) * var(--gpf-u)); }
+#crg { --gpf-u: 4.4vh; }
+#crg .gpf-bar i { font-size: 3.6vh; line-height: 4.4vh; font-weight: 900; }
+#crg .gpf-c.win .gpf-bar i { font-size: 6vh; line-height: 1.1; color: #fff; text-shadow: 0 .3vh .6vh rgba(0, 0, 0, .45); }
+#crg .gpf-gc b { font-size: 3vh; } #crg .gpf-gc small { font-size: 2vh; }
+/* el semáforo del GC (consejo, 22 dic): dentro del centro de la pista, entre la fila de arriba y las tarjetas, sin tocar el
+   asfalto ni el aviso */
+#crg.gpm .cr-count.luces { top: 33vh; height: 16vh; }
+#crg.gpm .cr-count.gp-cd { top: 32vh; height: 18vh; }
+#crg.gpm .cr-count { top: 30vh; height: 24vh; font-size: 20vh; }
+/* el aviso de KRB Kids en el tablero de /gps (consejo, 22 dic): dentro del pasto, bajo la torre, sin tapar la recta */
+body.gps-comp-on #kids-ad { left: var(--gps-kx); top: var(--gps-ky); bottom: auto; --ka-s: .62; }
+/* ronda 5 (Code 0, 22 dic: «en el podio las serpentinas pasan por ENCIMA de los textos; los textos van en una capa sobre todo
+   el confeti y las serpentinas, en el tablero y en el GC»): el lienzo de los fuegos, el confeti y las serpentinas (.gp-fx) va
+   justo sobre el fondo y la pista (.cr-bg, .cr-fx) y debajo de todo lo escrito: el título, el aviso, el podio, las tarjetas,
+   la lista de abajo y el QR con su texto */
+#cr > .gp-fx, #crg > .gp-fx { z-index: 2; }
+#crg .crg-top { z-index: 5; }
+#crg > .cr-qr, #crg .cr-qr.gps-qrt { z-index: 5; }
+#crg .crg-low { z-index: 5; }
+body.gps-podon #cr .cr-qr { z-index: 8; }
+/* ronda 5 (diseñador, punto 7): en la cuenta, el semáforo arriba de la transmisión y sin velo encima; los autos quedan a la vista abajo */
+#cr.gps-comp .cr-count.luces { align-items: flex-start; padding-top: calc(var(--gps-th) * .05); box-sizing: border-box; }
+#cr.gps-comp .cr-count.luces.on { background: none; }
+/* ronda 5 (diseñador 8 y 9): en el GC, la diferencia (o el tiempo) de cada tarjeta en letra grande, al menos como el nombre del
+   piloto; el aviso de arriba siempre en una línea (se achica para caber) */
+#crg .cr-rc.gp .cr-rc-top .cr-lapc { font-size: 2.2vh; font-weight: 800; opacity: 1; letter-spacing: 0; }
+#crg .cr-in > .crg-top .crg-say { white-space: nowrap; overflow: hidden; }
+/* /gps ronda 5 (diseñador 10): con las tarjetas de la carrera en la parrilla, la pole chica va entre el título y las tarjetas sin tocarlas */
+#crg .cr-in > .gp-pole { top: 41.5%; animation-name: gpPoleGc5; }
+@keyframes gpPoleGc5 { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.36); } 8% { opacity: 1; transform: translate(-50%, -50%) scale(.56); } 12% { transform: translate(-50%, -50%) scale(.52); } 88% { opacity: 1; transform: translate(-50%, -50%) scale(.52); } 100% { opacity: 0; visibility: hidden; transform: translate(-50%, -50%) scale(.52); } }
+/* /gps ronda 6 (diseñador 5): el número de cada escalón del podio, entero y al centro, con aire arriba y abajo (el «3» se cortaba:
+   el escalón 3 mide 10vh y el número 9vh) */
+.cr-step .cr-blk { display: flex; align-items: center; justify-content: center; overflow: visible; }
+.cr-step .cr-blk b { line-height: 1; margin: 0; padding: 0; }
+.cr-step.p3 .cr-blk b, .cr-rpod .cr-step.p3 .cr-blk b { font-size: 6.4vh; }
+.cr-podio.sm .cr-step.p3 .cr-blk b { font-size: 2.8vh; } .cr-podio.sm .cr-step.p2 .cr-blk b { font-size: 4.2vh; }
+/* /gps ronda 6 (Code 0): en el podio del tablero el título «GRAND PRIX · LA CARRERA» también va sobre el confeti y las
+   serpentinas (en cualquier podio: el de la carrera y el final, con o sin gps-podon) */
+#cr.ph-result .cr-hd, #cr.ph-done .cr-hd, body.gps-podon #cr .cr-hd { position: relative; z-index: 9; }
+#cr.ph-result > .gp-fx, #cr.ph-done > .gp-fx, #cr.ph-result > .cr-fx, #cr.ph-done > .cr-fx { z-index: 2; }
+/* (diseñador 5, el podio del tablero de /gps: el «3» quedaba cortado por la fila del 4.º: el escalón medía 4vh con el número de
+   3,6vh y 1vh arriba) el número al centro del escalón, entero y con aire arriba y abajo */
+#cr .gpr.gps-pod .gpr-st i, body.gps-podon #cr .gpr.gps-pod .gpr-st i { align-items: center; padding: 0; line-height: 1; overflow: visible; }
+/* /gps (Cote, 23 dic: «DESAFÍO 1: ATRAPA LA BANDERA A CUADROS · ¡A JUGA…» cortado; «…CLASIFICACIÓN» tocando el borde): el
+   cartel siempre entero y con margen interior fijo (no se achica con la letra). Si en una línea la letra quedaría chica, el
+   cartel crece hasta el alto del título, centrado en él, y va en 2 líneas (gpsFit en carrera-ui.js, clase gps-dos) */
+#cr.gp3dtv.gps-comp .gpt-st { padding: 0 calc(var(--gps-sth) * .5); }
+#cr.gp3dtv.gps-comp .gpt-st.gps-dos { white-space: normal; height: auto; max-height: var(--gps-hh); line-height: 1.12; top: calc(var(--gps-y) + var(--gps-hh) / 2); transform: translateY(-50%); padding: calc(var(--gps-hh) * .08) calc(var(--gps-sth) * .5); }
+#cr.gp3dtv.gps-comp .gpt-st.gps-dos * { white-space: normal; }
+.gp-hud > b[data-gplap] { margin-left: auto; white-space: nowrap; overflow: hidden; }
+/* En vivo (26 dic): con la pista nueva más ancha, el centro del óvalo queda chico; mientras la pista no está (la lámina «Así se
+   juega», los pilotos, entre carreras) lo de adentro usa casi toda la pantalla, como antes */
+#cr.cr-nopista > .cr-in, #cr.ph-lobby > .cr-in { top: 5vh !important; bottom: 5vh !important; left: 9vw !important; right: 9vw !important; }
+body.cr-nopista-on.cr-on .venue-mark.vm-full, body.cr-lobby-on.cr-on .venue-mark.vm-full { left: auto; right: 1.5vw; bottom: 1.2vh; }

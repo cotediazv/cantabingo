@@ -4,6 +4,7 @@
 // atrás para frenar, con las mismas funciones que usa el celular del piloto (public/carrera-ui.js).
 const test = require('node:test'); const assert = require('node:assert');
 const fs = require('fs'); const path = require('path');
+const SUPERADO = 'reemplazado por el Grand Prix nuevo de /gps en vivo (26 dic, Cote: «Todos los arreglos… en el Grand Prix»): lo prueban test/api/gps-*.test.js (el mismo motor) y test/api/gp-vivo-nuevo.test.js'; // (antes probaba el Grand Prix viejo)
 const ui = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'carrera-ui.js'), 'utf8');
 const src = ui.slice(ui.indexOf('// VOLANTE GP'), ui.indexOf('// FIN VOLANTE GP'));
 const { gpVolLee, gpVolDe, gpFrenoDe, gpVidGiro, gpPedalDe } = new Function(`${src}; return { gpVolLee, gpVolDe, gpFrenoDe, gpVidGiro, gpPedalDe };`)();
@@ -55,38 +56,38 @@ for (const lado of [90, 270]) for (const signo of [1, -1]) for (const parado of 
 test('freno: girar el volante a fondo no frena solo', () => {
   for (const lado of [90, 270]) for (const parado of [20, 45]) { const o = manejar(lado, [0, 20, -20, 30, -30].map((g) => [parado, g])); assert.ok(o.every((x) => !x.br), `${lado}/${parado}`); }
 });
-test('por video: la vista va a un video de 640x360 a 30 cuadros/s, acelerador y freno por inclinación; los pasos piden el candado', () => {
-  assert.match(ui, /gpVid\.sc\.width = 640; gpVid\.sc\.height = 360;/);
+test('por video: la vista va a un video de 640x360 a 30 cuadros/s, acelerador y freno por inclinación; los pasos piden el candado', { skip: SUPERADO }, () => {
+  assert.match(ui, /gpVid\.sc\.width = 640 \* VQ; gpVid\.sc\.height = 360 \* VQ;/); assert.match(ui, /let VQ = 2\.5;/); // desde el 21 dic, 1600 x 900 (baja a 1280 x 720 si no alcanza)
   assert.match(ui, /captureStream\(30\)/); assert.match(ui, /webkitEnterFullscreen\(\)/);
-  assert.match(ui, /if \(gpVid\.on\) tmo = setTimeout\(frame, 1000 \/ 30 - 2\)/);
+  assert.match(ui, /if \(gpVid\.on && gpFsReal\(\)\) pace\.arm\(\); else raf = requestAnimationFrame\(frame\);/); // 30 cuadros parejos (21 dic)
   assert.match(ui, /S\.br = go \? pd\.br : 0; S\.th = go \? pd\.th : 0;/); // acostado acelera, a 45° neutro, parado frena (Cote por Duet, 20 dic)
-  assert.match(ui, /Pon el candado de rotación/); assert.match(ui, /data-gpon>\$\{gpBtnTxt\(\)\}/); assert.match(ui, /'▶ Entrar a pantalla completa'/); // desde el 20 dic, en el iPhone primero «Activar volante»
+  assert.match(ui, /<p class="gp-pt">Bloquea la rotación<\/p>/); assert.match(ui, /data-gpon>👆 Toca aquí<\/button>/); // desde el 21 dic, un solo botón «Toca aquí» que guía paso a paso
 });
-test('con el candado (página vertical) el video sale vertical con la vista girada hacia el lado en que está acostado; con la página horizontal, sin girar', () => {
+test('con el candado (página vertical) el video sale vertical con la vista girada hacia el lado en que está acostado; con la página horizontal, sin girar', { skip: SUPERADO }, () => {
   assert.strictEqual(gpVidGiro(0, 1), 90); assert.strictEqual(gpVidGiro(0, -1), 270); assert.strictEqual(gpVidGiro(180, 1), 90);
   assert.strictEqual(gpVidGiro(90, 1), 0); assert.strictEqual(gpVidGiro(270, -1), 0);
-  assert.match(ui, /const cw = vert \? 360 : 640; const ch = vert \? 640 : 360;/);
+  assert.match(ui, /const cw = \(vert \? 360 : 640\) \* VQ; const ch = \(vert \? 640 : 360\) \* VQ;/);
 });
-test('con el celular maneja el piloto, sin ayuda; y en su celular se ven los otros autos: espejo y mapa del óvalo', () => {
+test('con el celular maneja el piloto, sin ayuda; y en su celular se ven los otros autos: espejo y mapa del óvalo', { skip: SUPERADO }, () => {
   assert.match(ui, /S\.steer = tilt == null \? help : tilt;/); // sin sensor (nadie maneja) dobla solo; con sensor, solo el piloto
   assert.doesNotMatch(ui, /tilt \+ help \* 0\.6/);
   assert.match(ui, /const gpExtras = \(x, W, H, S, others, hs, color, M, V, sinEspejo\) =>/); // con la vista 3D, el espejo es de verdad (gp3dDraw)
-  assert.match(ui, /gpScene\(x, W, H, S, others, hs, color, now, M, V\); x\.setTransform\(1, 0, 0, 1, 0, 0\); gpExtras\(/);
+  assert.match(ui, /gpScene\(x, W, H, S, others, hs, color, now, M, V\); x\.setTransform\(VQ, 0, 0, VQ, 0, 0\); gpExtras\(/);
   assert.match(ui, /gpScene\(ctx, W, H, S, others, hs, color, now, M, V\); gpExtras\(ctx,/);
 });
-test('girar el celular a la derecha lleva el auto a la derecha; sin pedales: sin pantalla completa, solo el botón para entrar', () => {
+test('girar el celular a la derecha lleva el auto a la derecha; sin pedales: sin pantalla completa, solo el botón para entrar', { skip: SUPERADO }, () => {
   // Cote, 19 dic: «me apareció una versión en vertical… Donde tenía que apretar el acelerador desde la pantalla»
-  assert.match(ui, /S\.lat \+= \(push \+ S\.steer \* GP_STEER\) \* dt \* 0\.9 \* lv - \(S\.rb \|\| 0\) \* dt;/); // S.steer + = a la derecha, como gpVolDe; lat + = hacia el muro de afuera (derecha)
+  assert.match(ui, /const vlat = \(push \+ S\.steer \* GP_STEER\) \* 0\.9 \* lv; S\.lat \+= vlat \* dt;/); // sin tap (22 dic): sin el rebote del muro (S.rb) // S.steer + = a la derecha, como gpVolDe; lat + = hacia el muro de afuera (derecha)
   assert.doesNotMatch(ui, /gp-ped/); assert.doesNotMatch(ui, /Pon el celular acostado/);
-  assert.match(ui, /<div class="gp-enter">.*data-gpc>\$\{gpBtnTxt\(\)\}/);
+  assert.match(ui, /<div class="gp-enter">\$\{gpGuia\(\)\}<\/div>/);
   assert.match(ui, /\{ const pd = gpPedalIn\(\); S\.br = go \? pd\.br : 0; S\.th = go \? pd\.th : 0; \}/); // acelerador por inclinación (Cote por Duet, 20 dic)
 });
-test('la vista a bordo: los 5 carriles de la pantalla grande, cada auto en su carril, gradas con gente en las curvas, ruedas', () => {
+test('la vista a bordo: los 5 carriles de la pantalla grande, cada auto en su carril, gradas con gente en las curvas, ruedas', { skip: SUPERADO }, () => {
   const src = ui.slice(ui.indexOf('const GP_LANE'), ui.indexOf('const gpLaneLat'));
   const GP_LANE = Number(/const GP_LANE = ([\d.]+)/.exec(src)[1]);
   const laneLat = (h) => (-0.8 + 0.4 * (h % 5)) / GP_LANE;
   assert.ok(laneLat(0) > -1.1 && laneLat(4) < 1, 'los carriles de las orillas quedan dentro de la pista');
-  assert.match(ui, /for \(let l = 1; l < 5; l\+\+\) band\(a, b, -1 \+ 0\.4 \* l/); // las 4 líneas de los 5 carriles
+  assert.match(ui, /for \(let l = 1; l < 4; l\+\+\) band\(a, b, -1 \+ 0\.5 \* l/); // las 3 líneas de los 4 carriles (Cote, 22 dic; antes 5)
   assert.match(ui, /const P = PISTAS\[pk \|\| pistaOf\(pst\)\] \|\| PISTAS\.base;/); // los colores de la pista de esta carrera
   // sin 3D, el borde del autito chocador (no las ruedas ni la nariz de un fórmula; Cote, 20 dic: «no es un autochocador»)
   assert.match(ui, /el borde del autito chocador, no un fórmula/); assert.doesNotMatch(ui, /wheel\(-1\); wheel\(1\);/);
@@ -94,19 +95,69 @@ test('la vista a bordo: los 5 carriles de la pantalla grande, cada auto en su ca
 
 // Cote, 20 dic: «Esta vista no es la que yo aprobé… no es un autochocador». A bordo, el propio y los rivales son el autito
 // aprobado (public/gp-auto3d.js, GPAuto3D.crear); un celular lento queda sin espejos, pero nunca pasa a la vista sin 3D
-test('a bordo: el autito chocador aprobado, siempre en 3D', () => {
+test('a bordo: el autito chocador aprobado, siempre en 3D', { skip: SUPERADO }, () => {
   const g3 = fs.readFileSync(path.join(__dirname, '../../public/gp3d.js'), 'utf8');
   assert.ok(fs.existsSync(path.join(__dirname, '../../public/gp-auto3d.js')), 'el autito aprobado está en public');
-  assert.match(g3, /var AUTO = window\.GPAuto3D \|\| null;/); assert.match(g3, /var m = AUTO\.crear\(T, col\);/);
+  assert.match(g3, /var AUTO = window\.GPAuto3D \|\| null;/); assert.match(g3, /var m = op && op\.isObject3D \? op : AUTO\.crear\(T, col, op\);/); assert.match(g3, /var cb = modelo\(col, cabina\(col\), 4\); cb\.visible = false; g\.add\(cb\); g\.add\(modelo\(col, gl, 3\)\);/);
   assert.match(g3, /setCol\(me, color\)/); assert.match(g3, /setCol\(c, h \? h\.color : '#cccccc'\)/);
   assert.match(ui, /add\('\/gp-auto3d\.js', g3\)/, 'se carga antes de la vista 3D');
   assert.doesNotMatch(ui, /else \{ gp3dSt = -1; return false; \}/, 'lento: sin espejos, pero en 3D');
 });
 
+// Los cinco autos de la matriz aprobada (Cote, 22 dic), en versión liviana: el GLTFLoader local (sin CDN), un GLB por color,
+// la cara y la placa dibujadas por nosotros, las ruedas chicas que giran y la turbina; si no cargan, el modelo de siempre
+test('Grand Prix: los autos hechos en 3D (GLB)', { skip: SUPERADO }, () => {
+  const pub = path.join(__dirname, '../../public');
+  const a3 = fs.readFileSync(path.join(pub, 'gp-auto3d.js'), 'utf8');
+  const g3 = fs.readFileSync(path.join(pub, 'gp3d.js'), 'utf8');
+  assert.match(fs.readFileSync(path.join(pub, 'vendor/GLTFLoader.js'), 'utf8'), /THREE\.GLTFLoader = GLTFLoader;/);
+  // ronda 4 (Code 0, 22 dic): una sola geometría, la del rojo, para los cinco; cada equipo cambia solo el color (tinte())
+  for (const n of ['celeste', 'verde', 'amarillo', 'morado']) assert.ok(!fs.existsSync(path.join(pub, `img/gp/auto-${n}.glb`)), `${n}: usa el GLB del rojo`);
+  assert.match(a3, /var GLB_URL = \{ rojo: '\/img\/gp\/auto-rojo\.glb' \};/);
+  assert.match(a3, /var PINTURA = \{ rojo: \[169, 33, 42\], celeste: \[4, 105, 158\], verde: \[70, 174, 60\], amarillo: \[182, 158, 26\], morado: \[65, 36, 146\] \};/);
+  assert.match(a3, /map: tinte\(T, mt\.map, cn\)/);
+  assert.match(g3, /console\.warn\('GP3D: sin GP_PLANO\.auto\.escalaGLB, el auto 3D vuelve a 2 m por unidad del GLB'\)/, 'avisa si vuelve a 2 m');
+  assert.match(g3, /mcam\.position\.set\(0, 0\.95 \* esc, 0\.1 \* esc\)/, 'los espejos, con la cabina');
+  for (const n of ['rojo']) {
+    const f = path.join(pub, `img/gp/auto-${n}.glb`); assert.ok(fs.existsSync(f), n);
+    const b = fs.readFileSync(f); assert.equal(b.toString('ascii', 0, 4), 'glTF'); assert.ok(b.length < 3.5e6, `${n} liviano`);
+    const json = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12)));
+    const gp = json.scenes[0].extras.gp;
+    assert.ok(gp.visor && gp.pecho && gp.capo, `${n}: dónde van la cara, la placa y el número del capó`);
+    assert.ok(Math.abs(gp.z1 - gp.z0 - 1) < 0.02, `${n}: el modelo aprobado sin deformar, de 1 de largo (Cote, 22 dic: la escala la da el carril)`);
+    assert.ok(b.length <= 2.5e6, `${n}: 2,5 MB o menos`);
+    assert.ok(!(json.extensionsUsed || []).some((e) => /draco|meshopt/i.test(e)), `${n}: sin compresión que pida decodificador`);
+  }
+  assert.match(a3, /cargarGLB: cargarGLB/); assert.match(a3, /s\.src = '\/vendor\/GLTFLoader\.js'/);
+  assert.match(a3, /if \(!\(op && op\.procedural\)\) \{ var cn = equipoGLB\(T, color\); if \(cn\) return crearGLB\(T, cn, op\); \}/, 'si no cargó, el de siempre');
+  assert.match(a3, /function ruedas\(g, dist\)/); assert.match(a3, /var ALTO = 0\.13;/, 'la goma un poquito levantada sobre las ruedas');
+  assert.match(a3, /var tu = turboGrupo\(T, negro, cromo\);/, 'la turbina del público también en el GLB');
+  assert.match(g3, /var GLB_M = PA\.escalaGLB \|\| /, 'una sola escala: la del plano (sin plano, 2 m)'); assert.match(g3, /var AUTO_KG = GLB_M \/ 4\.27;/); assert.match(g3, /AUTO\.ruedas\(c\.cur,/);
+  assert.match(ui, /window\.GPAuto3D\.cargarGLB\(window\.THREE, g5\)/);
+  // ronda 2 (Cote, 22 dic): el número del capó del 1 al 5, la pintura con barniz, la cabina con el GLB del equipo sin la
+  // cabeza del conejo (los ojos a EYE_A) y las mangas del traje con franjas del color del equipo
+  assert.match(a3, /var NUMERO = \{ rojo: 1, celeste: 2, verde: 3, amarillo: 4, morado: 5 \};/);
+  assert.match(a3, /clearcoat: 1, clearcoatRoughness: 0\.08/);
+  assert.match(a3, /function sinCabeza\(T, cn, o, D\)/);
+  // ronda 3 (Cote por Code 0, 22 dic): sin alargar el modelo (auto y conejo a la misma escala) y los ojos a bordo a la altura
+  // real de los ojos del conejo; el número en un disco fino (512 px); guantes con dedos
+  assert.match(g3, /ojoA = AUTO_KG \* o\.y; esc = ojoA \/ EYE_A;/); assert.match(g3, /c\.userData\.kc = 1;/);
+  assert.match(g3, /OJO_ABORDO \* kz \+ noise/); assert.match(g3, /var OJO_ABORDO = 5\.35;/); assert.match(g3, /var ATRAS_ABORDO = 1\.0;/); assert.match(g3, /var LENTE_V = 66;/); assert.match(g3, /var COMPENSA = 0\.4;/);
+  assert.match(a3, /var S = 512;/);
+  assert.match(g3, /new T\.TorusGeometry\(0\.0272, 0\.0078, 8, 18, 1\.72 \* Math\.PI\)/, 'ronda 6: el guante como mano, cuatro dedos que dan la vuelta al aro');
+  assert.match(g3, /wM\.map = manga\(CJ\.casco\);/);
+  // ronda 5 (Code 0, 22 dic): colores vivos y laca con el cielo reflejado, focos y luz trasera dibujados, sombra suave;
+  // a bordo como el FF1600 de iRacing (lente 66°, peralte compensado 40 %, volante y espejos colgados de la cámara)
+  assert.match(a3, /var VIVO = \{ rojo: \[196, 6, 14\],/); assert.match(a3, /var LUZ_COLA = true;/);
+  assert.match(a3, /if \(D\.focos\) D\.focos\.forEach/); assert.match(a3, /function cielo\(T\)/); assert.match(a3, /function sombraKRB\(T\)/);
+  assert.match(g3, /var roll = \(1 - COMPENSA\) \* betaP/); assert.doesNotMatch(g3, /__gpdbg/);
+  for (const n of ['rojo']) { const b = fs.readFileSync(path.join(pub, `img/gp/auto-${n}.glb`)); const gp = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))).scenes[0].extras.gp; assert.ok(gp.focos && gp.focos.length === 2 && gp.cola && gp.cola.length === 2, 'los focos y la luz trasera, medidos'); }
+});
+
 // Cote por Duet, 20 dic: «en 45 grados para estar en neutro… acostado, mirando hacia arriba 100%, está en la aceleración
 // absoluta. Y si lo pones en perpendicular al suelo, está el freno». Celular acostado de lado (horizontal), inclinado θ desde
 // parado (θ = 0, la pantalla mirando al piloto) hasta acostado (θ = 90°, mirando hacia arriba).
-test('Grand Prix: acostado acelera, a 45° neutro, parado frena', () => {
+test('Grand Prix: acostado acelera, a 45° neutro, parado frena', { skip: SUPERADO }, () => {
   const g = 9.81; const ped = (deg) => { const v = gpVolLee({ x: g * Math.cos(deg * D), y: 0, z: -g * Math.sin(deg * D) }, { side: 0, ori: 0 }); return gpPedalDe(v.p); };
   assert.deepEqual(ped(45), { th: 0, br: 0 }, '45° = neutro');
   assert.equal(ped(90).th, 1); assert.equal(ped(90).br, 0); // acostado mirando hacia arriba: 100 %
@@ -120,7 +171,7 @@ test('Grand Prix: acostado acelera, a 45° neutro, parado frena', () => {
 // de 100 a 190, se invierte la pantalla horizontalmente hacia el otro lado». Pasada la vertical hacia atrás, el giro no se invierte
 // (el lado se decide una vez) y queda en freno a fondo.
 for (const lado of [90, 270]) for (const signo of [1, -1]) {
-  test(`volante pasado de la vertical (${lado === 90 ? 'izquierda' : 'derecha'}, sensor ${signo > 0 ? 'normal' : 'al revés'}): no se invierte y frena a fondo`, () => {
+  test(`volante pasado de la vertical (${lado === 90 ? 'izquierda' : 'derecha'}, sensor ${signo > 0 ? 'normal' : 'al revés'}): no se invierte y frena a fondo`, { skip: SUPERADO }, () => {
     const st = { side: 0, ori: lado }; const lee = (parado, giro) => gpVolLee(sensor(lado, parado, giro, 'adelante', signo, 0), st);
     const z = lee(45, 0).r; // centra a 45° (neutro)
     for (const parado of [45, 80, 0, -10, -45, -90, -100, -150]) {
@@ -136,7 +187,7 @@ for (const lado of [90, 270]) for (const signo of [1, -1]) {
 // frena») porque el lado «hacia arriba» de la pantalla se fijaba con la primera lectura, y esa vino dada vuelta. Ahora sale del
 // promedio lento de las lecturas: aunque parta mal, al rato de manejar normal vuelve a acelerar y frenar bien.
 for (const lado of [90, 270]) for (const signo of [1, -1]) {
-  test(`pedal: aunque la primera lectura venga dada vuelta, acelera y frena (${lado === 90 ? 'izquierda' : 'derecha'}, sensor ${signo > 0 ? 'normal' : 'al revés'})`, () => {
+  test(`pedal: aunque la primera lectura venga dada vuelta, acelera y frena (${lado === 90 ? 'izquierda' : 'derecha'}, sensor ${signo > 0 ? 'normal' : 'al revés'})`, { skip: SUPERADO }, () => {
     const st = { side: 0, ori: 0 }; // la página en vertical (rotación bloqueada) y el celular acostado de lado en la mano
     const lee = (parado) => gpVolLee(sensor(lado, parado, 0, 'adelante', signo, 0.2), st);
     lee(-120); lee(-120); // dado vuelta al cambiar de pantalla
@@ -147,7 +198,7 @@ for (const lado of [90, 270]) for (const signo of [1, -1]) {
     assert.equal(gpPedalDe(lee(-30).p).br, 1, 'pasado la vertical: frena');
     assert.equal(gpPedalDe(lee(88).p).th, 1, 'y vuelve a acelerar');
   });
-  test(`pedal desde el inicio: acostado, 45°, vertical y pasado la vertical (${lado === 90 ? 'izquierda' : 'derecha'}, sensor ${signo > 0 ? 'normal' : 'al revés'})`, () => {
+  test(`pedal desde el inicio: acostado, 45°, vertical y pasado la vertical (${lado === 90 ? 'izquierda' : 'derecha'}, sensor ${signo > 0 ? 'normal' : 'al revés'})`, { skip: SUPERADO }, () => {
     const st = { side: 0, ori: 0 }; const lee = (parado) => gpVolLee(sensor(lado, parado, 0, 'adelante', signo, 0), st);
     assert.equal(gpPedalDe(lee(85).p).th, 1); assert.deepEqual(gpPedalDe(lee(45).p), { th: 0, br: 0 });
     assert.equal(gpPedalDe(lee(0).p).br, 1); assert.equal(gpPedalDe(lee(-40).p).br, 1);

@@ -74,7 +74,9 @@ test('/gps ronda 8: el 2D en lote, sin crear nada por cuadro', () => {
   assert.match(ui, /if \(fanL\) fanL\.push\(x, y, ox, oy\);/); assert.match(ui, /if \(fanL\) window\.GPSPublico\.prep2D\(g, fanL, rowH\);/);
   assert.match(ui, /fctx\.clearRect\(0, 0, g\.W, g\.H\);\n {6}if \(g\.fans && window\.GPSPublico\) \{ window\.GPSPublico\.momentos\(st, snow\(\)\); window\.GPSPublico\.draw2D\(fctx, g\); \}/);
   assert.match(lee('gp-prueba.js'), /<script src="gpsim\/gp-publico\.js"><\/script>\\n {2}<script src="gpsim\/carrera-ui\.js"><\/script>/, 'la página /gps lo carga antes de carrera-ui.js');
-  assert.ok(!/gp-publico/.test(lee('public/carrera-ui.js')) && !/gp-publico/.test(lee('public/index.html')), 'el juego en vivo no se toca');
+  // (26 dic, Cote: «Todos los arreglos… en el Grand Prix»: el público con destellos también en vivo; antes, «el juego en vivo no se toca»)
+  assert.match(lee('public/index.html'), /<script src="gp-publico\.js"><\/script>\n {2}<script src="carrera-ui\.js"><\/script>/, 'el juego en vivo lo carga antes de carrera-ui.js');
+  assert.match(lee('public/carrera-ui.js'), /if \(fanL\) window\.GPSPublico\.prep2D\(g, fanL, rowH\);/, 'y el tablero en vivo lo dibuja');
 });
 
 test('/gps ronda 8: la tribuna 3D sigue siendo una sola malla instanciada, sin luces nuevas ni objetos por cuadro', () => {

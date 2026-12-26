@@ -1,0 +1,80 @@
+// El Grand Prix en vivo con todos los arreglos de /gps (26 dic, Cote: «Todos los arreglos que hemos hecho tienen que quedar
+// puestos en el Grand Prix»). Tres partes:
+//   1) los archivos del motor nuevo que el vivo usa tal cual (los mismos de /gps, en la raíz y en public/);
+//   2) las pruebas de /gps del motor y de la pantalla (física, choques, sonido, celular del piloto), corridas otra vez
+//      sobre los archivos del juego en vivo (gps/ → la raíz, public/gpsim/ → public/; `window.__gps` → el Grand Prix);
+//   3) lo propio del vivo: el sonido solo en el celular del piloto, sin barras rojas, el pedal a 45°, el giro corregido.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const Module = require('module');
+const ROOT = path.join(__dirname, '..', '..');
+const leer0 = fs.readFileSync; const lee = (f) => leer0(path.join(ROOT, f), 'utf8');
+const sinCabecera = (t) => t.split('\n').filter((l) => !/^\/\/ (COPIA PARA \/gps|El motor nuevo del Grand Prix|El simulador con el motor nuevo|de \/gps llaman a|personas virtuales de \/gps llaman)/.test(l)).join('\n');
+
+test('el vivo usa los mismos archivos del motor nuevo de /gps', () => {
+  for (const f of ['gp3d.js', 'gp-auto3d.js', 'gp-pov.js', 'gp-sonido.js', 'gp-publico.js', 'gp-desafios.js', 'gp-plano.js', 'gp-plano.json', 'gp.css']) {
+    assert.equal(lee(`public/${f}`), lee(`public/gpsim/${f}`), `public/${f} es el de /gps`);
+  }
+  assert.equal(sinCabecera(lee('gp-sintap.js')), sinCabecera(lee('gps/gp-sintap.js')), 'gp-sintap.js es el de /gps');
+  assert.equal(sinCabecera(lee('gp-fisica.js')), sinCabecera(lee('gps/gp-fisica.js')).replace("join(__dirname, '..', 'public', 'gpsim', 'gp-plano.json')", "join(__dirname, 'public', 'gp-plano.json')"), 'gp-fisica.js es el de /gps');
+  // simulador.js es el de /gps, más la inscripción de pilotos del vivo (Cote, 26 dic: las personas virtuales se anotan mientras está abierta)
+  const VOL0 = "        for (const b of m.bots) if (once(`crvol:${cr.gen}:${b.token}`) && chance(0.08)) later(delay(b, 1, 10), () => post('/api/carrera/vol', { sid, token: b.token }));";
+  const simV = sinCabecera(lee('simulador.js')).replace(/ {8}\/\/ Con la inscripción del Grand Prix en vivo[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*crvol:\$\{cr\.gen\}:\$\{ik\}[^\n]*/, VOL0);
+  assert.equal(simV, sinCabecera(lee('gps/simulador.js')), 'simulador.js es el de /gps (más la inscripción)');
+  const idx = lee('public/index.html');
+  assert.match(idx, /<link rel="stylesheet" href="styles\.css">\n {2}<link rel="stylesheet" href="gp\.css">\n {2}<link rel="stylesheet" href="gp-vivo\.css">/, 'las hojas del Grand Prix nuevo');
+  assert.match(idx, /<script src="gp-desafios\.js"><\/script>\n {2}<script src="gp-publico\.js"><\/script>\n {2}<script src="carrera-ui\.js"><\/script>/, 'los desafíos del público y el público de las tribunas antes de carrera-ui.js');
+  const ui = lee('public/carrera-ui.js');
+  for (const m of ui.match(/'\/gpsim\/[^']+'|`\/gpsim\/[^`]+`|"\/gpsim\/[^"]+"/g) || []) assert.match(m, /\/gpsim\/img\//, `el vivo carga sus propios archivos, no los de /gps (salvo las imágenes): ${m}`);
+  assert.match(ui, /add\('\/gp3d\.js'/); assert.match(ui, /'\/gp-pov\.js'/); assert.match(ui, /if \(!window\.GPSonido && document\.head\) \{ const el = document\.createElement\('script'\); el\.src = '\/gp-sonido\.js'/); assert.match(ui, /el\.src = '\/gp-plano\.js'/);
+});
+
+// Las pruebas de /gps que valen igual en vivo, corridas sobre los archivos del vivo
+const DE_GPS = ['gps-ronda7-fisica', 'gps-ronda8-fisica', 'gps-sonido', 'gp-volante-lado', 'gps-volante-r7', 'gps-ronda7-memoria', 'gps-ronda7-parrilla', 'gps-tele-nitida', 'gps-ronda7-espejo', 'gps-espejo-borde', 'gps-ronda7-celular'];
+const enVivo = (src) => src
+  .replace(/(['"`])\.\.\/\.\.\/gps\//g, '$1../../')
+  .replace(/'gps', '(carrera|gp-fisica|gp-sintap|simulador)\.js'/g, "'$1.js'")
+  .replace(/public\/gpsim\/(?!img\/|gps\.css|gps-ui\.js)/g, 'public/') // (gps.css y gps-ui.js son solo de la página de prueba)
+  .replace(/'public', 'gpsim', '(?!img'|gps\.css'|gps-ui\.js')/g, "'public', '")
+  .replace(/\\\/gpsim\\\/(?!img)/g, '\\/') // (en las expresiones: «\/gpsim\/gp-sonido.js» → «\/gp-sonido.js»)
+  .replace(/(test\(\s*)(['`])/g, '$1$2(en vivo) ');
+// Las pruebas de /gps leen public/gpsim/carrera-ui.js, donde lo nuevo va con `window.__gps`; en vivo va con `gpV()` (todo el
+// Grand Prix). Para esas pruebas, la pantalla del vivo se lee con `gpV()` escrito como `window.__gps` (lo mismo en el Grand Prix;
+// el vivo además carga gp-sonido.js en todas sus páginas: lo revisa la prueba de abajo)
+const UI_VIVO = path.join(ROOT, 'public', 'carrera-ui.js');
+fs.readFileSync = function (f, o) { const r = leer0.apply(this, arguments); return path.resolve(String(f)) === UI_VIVO && typeof r === 'string' ? r.replace(/gpV\(\)/g, 'window.__gps').replace('if (!window.GPSonido && document.head) {', 'if (window.__gps && !window.GPSonido && document.head) {') : r; };
+for (const n of DE_GPS) {
+  const f = path.join(__dirname, `${n}.test.js`); if (!fs.existsSync(f)) continue;
+  const m = new Module(f, module); m.filename = f; m.paths = Module._nodeModulePaths(__dirname);
+  m._compile(enVivo(fs.readFileSync(f, 'utf8')), f);
+}
+
+test('el sonido va solo en el celular del piloto: el tablero y el GC del Grand Prix no suenan', () => {
+  const ui = lee('public/carrera-ui.js');
+  assert.match(ui, /const gpV = \(\) => !!window\.__gps \|\| lastModo === 'gp';/, 'los arreglos de /gps valen para todo el Grand Prix');
+  assert.match(ui, /if \(gpV\(\)\) return null; \/\/ \(el Grand Prix no suena en el tablero/, 'los motores y la música del tablero no suenan en el Grand Prix');
+  assert.match(ui, /countdown\(\(\) => st0, box\.querySelector\('\[data-count\]'\), \(\) => !gpV\(\)\)/, 'la cuenta del tablero sin sonido en el Grand Prix');
+  assert.match(ui, /elimShow\(box, st, !gpV\(\)\)/); assert.match(ui, /&& !gpV\(\)\) sfx\.play\('chime'\)/);
+  assert.match(ui, /const gpsSonOn = \(\) => \{ if \(!gpV\(\)\) return; gpAudOn\(\); if \(window\.GPSonido && gpAC\) window\.GPSonido\.iniciar\(gpAC\); \};/, 'el sonido se enciende con el toque del piloto');
+  assert.match(ui, /if \(gpV\(\) && window\.GPSonido\) window\.GPSonido\.cuadro\(/, 'el motor, los neumáticos y los choques en cada cuadro del piloto');
+  assert.doesNotMatch(ui, /data-gpson|data-mudo|🔇/, 'sin botón de silencio');
+});
+
+test('celular del piloto en vivo: pedal a fondo a 45°, sin barras rojas, más agarre, retrovisor arriba, frena tras la meta', () => {
+  const ui = lee('public/carrera-ui.js');
+  assert.match(ui, /const GP_PEDAL = \{ frenoFondo: -15, neutroDesde: 10, neutroHasta: 20, aFondo: 45 \};/);
+  assert.match(ui, /const GP_GRIP = 0\.74;/);
+  assert.match(ui, /if \(!gpV\(\) && now - \(S\.warn \|\| 0\) < 150/, 'las barras rojas de los costados no salen en el Grand Prix');
+  assert.match(ui, /const GPS_FIN_FRENA_S = 3;/);
+  assert.match(ui, /if \(gpV\(\)\) \{ x\.save\(\); x\.shadowColor = 'rgba\(0,0,0,\.85\)'; x\.shadowBlur = 6; gpsBarra\(x, W, txt, d3, gpsEspejoR\(W, H\)\); x\.restore\(\); gpsEspDraw\(x, W, H\); \}/, 'el retrovisor arriba, pegado al borde');
+  assert.match(ui, /if \(gpV\(\)\) gpsFitNombres\(ol, key\);/, 'los nombres enteros en la torre');
+  // lo de la página de prueba que no va en vivo (su tablero en un bloque, su podio, «Ganaste la final» con 3 carreras)
+  assert.match(ui, /const tvRect = \(\) => \(gpV\(\) \? gpsComp\(\) : tvRect0\(\)\);/, 'el tablero en una sola composición: torre · transmisión · QR (tomas sin tapar)');
+  const css = lee('public/gp-vivo.css');
+  assert.match(css, /#cr\.gps-comp \.cr-count \{ position: fixed; left: var\(--gps-tx\); top: var\(--gps-ty\);/, 'el semáforo dentro de la transmisión');
+  assert.match(css, /#crg\.gpm \.cr-count\.luces \{ top: 33vh; height: 16vh; \}/, 'el semáforo del GC en el centro de la pista');
+  assert.doesNotMatch(css, /gps-bar|html\.gps-on/, 'sin la barra de la página de prueba');
+  assert.match(ui, /big\(res\.fin && !window\.__gps \? 'Ganaste la final · 1\.º' : 'Llegaste 1\.º'/);
+});
