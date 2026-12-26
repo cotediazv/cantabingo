@@ -122,6 +122,8 @@ test('la tómbola de El Festival sirve también para los inscritos de El Rosko y
   const rui = await (await fetch(`${srv.url}/raffle-ui.js`)).text();
   assert.match(rui, /window\.drawRollShow\(st\.drawRoll/);
   // el mismo ritmo: uno cada 1,3 s
+  const conns = []; // solo salen los inscritos que siguen conectados
+  for (const p of people) { const c = srv.sse(`/api/sessions/${sid}/events?token=${p.token}`); await c.next(); conns.push(c); }
   await srv.admin.post('/api/raffle/open', { game: 'rosco' });
   await srv.admin.post('/api/raffle/signup', { on: true });
   for (const p of people) await srv.ok('POST', '/api/raffle/join', { sid, token: p.token });
@@ -129,5 +131,6 @@ test('la tómbola de El Festival sirve también para los inscritos de El Rosko y
   await srv.admin.post('/api/raffle/draw');
   const r = await srv.ok('GET', '/api/raffle');
   assert.equal(r.drawRoll.ms, r.drawRoll.picks.length * 1300 + 900);
+  for (const c of conns) await c.close();
   await srv.admin.post('/api/raffle/reset');
 });

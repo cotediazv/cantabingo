@@ -10,12 +10,12 @@ const MAX_PICKS = 4; // un rosko admite hasta 4 concursantes
 const GAMES = { rosco: { max: MAX_PICKS }, desafio: { max: 4 } };
 const gameOf = (r) => (GAMES[r.game] ? r.game : 'rosco');
 // Inscripción desde el celular, como en El Festival (Cote, 26 dic: «Sí, porque de la otra manera perdemos mucho tiempo
-// llamando gente que no quiere participar»): el animador abre las inscripciones (90 s, como El Festival), la gente se anota
+// llamando gente que no quiere participar»): el animador abre las inscripciones (60 s; El Festival, 90 s), la gente se anota
 // sola desde su celular y, si hay más anotados que cupos, se sortea entre ellos con la tómbola de El Festival (uno cada
 // 1,3 s). Si hay menos anotados que cupos, entran todos y el animador sigue con los que hay. Si nadie se anotó (o ya se
 // usaron todos los anotados), el sorteo es el de siempre: entre todos los conectados, con «¿Quieres jugar?» en el celular.
 // Quien se anotó ya dijo que quiere jugar: queda confirmado al salir. Cupos: El Rosko 3; ¿Quién quiere ser ganador?, uno a la vez.
-const SIGNUP_MS = Number(process.env.RAFFLE_SIGNUP_MS) || 90000;
+const SIGNUP_MS = Number(process.env.RAFFLE_SIGNUP_MS) || 60000; // la inscripción de El Rosko y ¿Quién quiere ser ganador? dura 60 s (Cote, 26 dic: «Debe durar 60 segundos»; El Festival sigue en 90)
 const DRAW_STEP_MS = 1300; // la misma tómbola de El Festival: uno cada 1,3 s
 const CUPOS = { rosco: 3, desafio: 1 };
 
@@ -32,7 +32,8 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
   const signups = () => (db.raffle.signups ||= []);
   const signupOn = () => !!db.raffle.signup && (db.raffle.signupUntil || 0) > Date.now();
   // Anotados que todavía pueden salir: ni elegidos ni (después de anotarse) arrepentidos
-  const pending = () => signups().filter((n) => !db.raffle.picked.includes(n) && !declined().includes(n));
+  // Solo los inscritos que siguen conectados (con el celular abierto, como en el sorteo de siempre): quien se fue no sale
+  const pending = (on = connectedNames()) => signups().filter((n) => on.has(n) && !db.raffle.picked.includes(n) && !declined().includes(n));
   // Cupos que faltan: El Rosko, hasta 3; ¿Quién quiere ser ganador?, uno a la vez (0 mientras el último sorteado todavía no sube)
   const need = () => (gameOf(db.raffle) === 'desafio' ? (((db.desafio || {}).team || []).length < db.raffle.picked.length ? 0 : 1) : Math.max(0, CUPOS.rosco - db.raffle.picked.length));
   const rollingDraw = (r) => !!(r.drawRoll && Date.now() - r.drawRoll.at < r.drawRoll.ms);
@@ -55,8 +56,8 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
     const dr = r.drawRoll && Date.now() - r.drawRoll.at < r.drawRoll.ms + 3000 ? r.drawRoll : null;
     return res.json({ mode: 'rosco', game: gameOf(r), picked: r.picked, places, confirm: conf(), declined: declined(), roll: r.roll, rollMs: ROLL_MS, now: Date.now(), pool: names().filter((n) => on.has(n) && !no.has(n)).length,
       // Inscripción (Cote, 26 dic): abierta o no, el reloj, los anotados, cuántos cupos quedan y la tómbola de El Festival
-      signup: signupOn(), clockUntil: signupOn() ? r.signupUntil : 0, clockMs: SIGNUP_MS, signupAt: r.signupAt || 0, signups: signups(), pending: pending().length, need: need(),
-      overflow: !signupOn() && need() > 0 && pending().length > need(), drawRoll: dr, batch: r.batch || null });
+      signup: signupOn(), clockUntil: signupOn() ? r.signupUntil : 0, clockMs: SIGNUP_MS, signupAt: r.signupAt || 0, signups: signups(), away: signups().filter((n) => !on.has(n)), pending: pending(on).length, need: need(),
+      overflow: !signupOn() && need() > 0 && pending(on).length > need(), drawRoll: dr, batch: r.batch || null });
   });
 
   app.get('/api/people', requireAdmin, (_req, res) => { const on = connectedNames(); res.json({ names: names(), connected: names().filter((n) => on.has(n)) }); });
@@ -127,7 +128,9 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
         require('./momentos.js').emit('tombola_gira'); require('./momentos.js').emitLater('tombola_resultado', r.drawRoll.ms); // luces
       } else r.drawRoll = null;
       r.batch = { at: Date.now(), names: picks, drawn: ins.length > n, of: ins.length };
-      for (const p of picks) { r.picked.push(p); conf()[p] = 'ok'; } // se anotó: ya dijo que quiere jugar
+      // A todos los que salen se les pregunta «¿Quieres jugar?» en el celular, igual que en el sorteo de siempre (también al
+      // reemplazo de ¿Quién quiere ser ganador?; Cote, 26 dic)
+      for (const p of picks) { r.picked.push(p); conf()[p] = 'pending'; }
       setStage('sorteo');
       save(); notify();
       return res.json({ winner: picks[0], picks, picked: r.picked, drawn: ins.length > n });
@@ -193,7 +196,7 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
     const r = db.raffle;
     const name = r.picked.find((n) => key(n) === key(pl.name));
     if (!name) return fail(res, 409, 'No estás entre los sorteados');
-    if (r.roll && r.roll.winner === name && Date.now() - r.roll.at < ROLL_MS) return fail(res, 409, 'Espera a que termine el sorteo en pantalla');
+    if ((r.roll && r.roll.winner === name && Date.now() - r.roll.at < ROLL_MS) || (rollingDraw(r) && r.drawRoll.picks.includes(name))) return fail(res, 409, 'Espera a que termine el sorteo en pantalla');
     if (b.play) { if (conf()[name] !== 'ok') festejo(); conf()[name] = 'ok'; } // acepta jugar: confeti en el GC (pedido de Cote, 24 nov)
     else {
       r.picked = r.picked.filter((n) => n !== name);
@@ -229,7 +232,7 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
   });
 
   // ---------- Inscripción desde el celular (Cote, 26 dic) ----------
-  // El animador abre (90 s) o cierra las inscripciones
+  // El animador abre (60 s) o cierra las inscripciones
   app.post('/api/raffle/signup', requireAdmin, (req, res) => {
     const r = db.raffle;
     const on = !!(req.body || {}).on;

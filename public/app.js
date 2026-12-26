@@ -1006,12 +1006,12 @@ window.clockOf = clockOf;
 setInterval(() => { document.querySelectorAll('.insc-clock[data-end]').forEach((el) => { const t = clockOf(el.dataset.end); if (el.textContent !== t) el.textContent = t; }); }, 250);
 // Instrucciones del sorteo con inscripción (recuadro «📢 Instrucciones» del panel y aviso de 2 s en los celulares)
 window.INSC_HOWTO = (des) => (des ? [
-  'Inscripciones desde el celular: 90 segundos.',
+  'Inscripciones desde el celular: 60 segundos.',
   'Un participante a la vez. Si se inscriben más, sorteo entre los inscritos.',
   'Si pierde, el reemplazo sale de los inscritos que quedan.',
   'Si nadie se inscribe, sorteo entre todos los conectados.',
 ] : [
-  'Inscripciones desde el celular: 90 segundos.',
+  'Inscripciones desde el celular: 60 segundos.',
   '3 participantes. Si se inscriben más, sorteo entre los inscritos.',
   'Si se inscriben menos, jugamos con los que hay.',
   'Si nadie se inscribe, sorteo entre todos los conectados.',
@@ -1502,10 +1502,10 @@ views.jugar = async (sid) => {
         const hide = dRolling ? r.drawRoll.picks : rolling ? [r.roll.winner] : [];
         const myName = rolling || dRolling ? null : picked.find(same);
         const seen = picked.filter((n) => !hide.includes(n)); // mientras gira la tómbola no se adelanta el nombre
-        const iIns = (r.signups || []).some(same); // se inscribió (Cote, 26 dic)
+        const iDeclined = (r.declined || []).some(same);
+        const iIns = !iDeclined && (r.signups || []).some(same); // se inscribió (Cote, 26 dic); si salió y dijo que no, ya no está esperando
         const T = window.INSC_TXT;
         const myState = myName ? (r.confirm || {})[myName] : null;
-        const iDeclined = (r.declined || []).some(same);
         // El mismo sorteo sirve para El Rosko y para ¿Quién quiere ser ganador? (principal y suplente; pedido de Cote, 25 nov)
         const des = r.game === 'desafio';
         const gName = des ? '¿Quién quiere ser ganador?' : 'El Rosko';

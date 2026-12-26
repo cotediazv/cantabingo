@@ -619,22 +619,23 @@ views.ronda = function () {
 };
 
 // Inscripción desde el celular para El Rosko y ¿Quién quiere ser ganador? (Cote, 26 dic: como en El Festival): abrir
-// inscripciones (90 s) → si se inscriben más que los cupos, sorteo entre ellos (tómbola de El Festival); si son menos,
+// inscripciones (60 s) → si se inscriben más que los cupos, sorteo entre ellos (tómbola de El Festival); si son menos,
 // seguir con los que hay; si nadie se inscribe, el sorteo de siempre entre todos los conectados. Lo mismo que raffle-ui.js.
 var INSC_HOWTO = {
-  rosco: ['Inscripciones desde el celular: 90 segundos.', '3 participantes. Si se inscriben más, sorteo entre los inscritos.', 'Si se inscriben menos, jugamos con los que hay.', 'Si nadie se inscribe, sorteo entre todos los conectados.'],
-  desafio: ['Inscripciones desde el celular: 90 segundos.', 'Un participante a la vez. Si se inscriben más, sorteo entre los inscritos.', 'Si pierde, el reemplazo sale de los inscritos que quedan.', 'Si nadie se inscribe, sorteo entre todos los conectados.']
+  rosco: ['Inscripciones desde el celular: 60 segundos.', '3 participantes. Si se inscriben más, sorteo entre los inscritos.', 'Si se inscriben menos, jugamos con los que hay.', 'Si nadie se inscribe, sorteo entre todos los conectados.'],
+  desafio: ['Inscripciones desde el celular: 60 segundos.', 'Un participante a la vez. Si se inscriben más, sorteo entre los inscritos.', 'Si pierde, el reemplazo sale de los inscritos que quedan.', 'Si nadie se inscribe, sorteo entre todos los conectados.']
 };
 // Devuelve { main, alt, list, howto, dRolling, hide } o main vacío si el paso no es de la inscripción
 function inscPaso(r, picked, dec, des, roleTxt, rolling) {
   var ins = r.signups || []; var pend = []; var i;
-  for (i = 0; i < ins.length; i++) if (picked.indexOf(ins[i]) < 0 && dec.indexOf(ins[i]) < 0) pend.push(ins[i]);
+  var away = r.away || []; // inscritos que ya no tienen el celular abierto: no entran
+  for (i = 0; i < ins.length; i++) if (picked.indexOf(ins[i]) < 0 && dec.indexOf(ins[i]) < 0 && away.indexOf(ins[i]) < 0) pend.push(ins[i]);
   var nWant = des ? 1 : Math.max(0, 3 - picked.length);
   var o = { main: '', alt: '', list: '', howto: '' };
   if (!r.signupAt && !picked.length && !rolling) o.howto = howto((des ? '¿Quién quiere ser ganador?' : 'El Rosko') + ' · Inscripciones', des ? INSC_HOWTO.desafio : INSC_HOWTO.rosco);
   if (ins.length || r.signup) {
     o.list = '<h2>📲 Inscritos (' + ins.length + ')</h2>';
-    for (i = 0; i < ins.length; i++) o.list += '<div class="item"><b>' + h(ins[i]) + '</b>' + ((r.places || {})[ins[i]] ? ' <span class="muted">📍 ' + h(r.places[ins[i]]) + '</span>' : '') + (picked.indexOf(ins[i]) >= 0 && !rolling ? ' <span class="muted">✅ Participa</span>' : '') + '</div>';
+    for (i = 0; i < ins.length; i++) o.list += '<div class="item"><b>' + h(ins[i]) + '</b>' + ((r.places || {})[ins[i]] ? ' <span class="muted">📍 ' + h(r.places[ins[i]]) + '</span>' : '') + (picked.indexOf(ins[i]) >= 0 && !rolling ? ' <span class="muted">' + ((r.confirm || {})[ins[i]] === 'ok' ? '✅ Participa' : '⏳ Salió: confirma en su celular') + '</span>' : away.indexOf(ins[i]) >= 0 ? ' <span class="muted">⚪ Se desconectó: no entra</span>' : '') + '</div>';
     if (!ins.length) o.list += '<p class="muted">Todavía nadie. Se inscriben desde su celular.</p>';
   }
   if (rolling) return o;

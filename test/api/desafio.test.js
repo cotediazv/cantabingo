@@ -235,6 +235,8 @@ test('¿Quién quiere ser ganador?: inscripción, el primero y los reemplazos sa
   const { sid: id } = await srv.openRoom(); // la prueba anterior cerró la sala
   const ppl = [];
   for (const n of ['ANA', 'LUIS', 'PEDRO']) ppl.push(await srv.join(id, n, 'PRUEBA'));
+  const conns = []; // con el celular abierto: solo salen los inscritos conectados
+  for (const p of ppl) { const c = srv.sse(`/api/sessions/${id}/events?token=${p.token}`); await c.next(); conns.push(c); }
   await srv.admin.post('/api/raffle/open', { game: 'desafio' });
   await srv.admin.post('/api/raffle/signup', { on: true });
   for (const p of ppl) await srv.ok('POST', '/api/raffle/join', { sid: id, token: p.token });
@@ -244,15 +246,17 @@ test('¿Quién quiere ser ganador?: inscripción, el primero y los reemplazos sa
   const d1 = await srv.admin.post('/api/raffle/draw'); // 3 inscritos, 1 cupo: tómbola
   assert.equal(d1.drawn, true); assert.equal(d1.picks.length, 1);
   r = await srv.ok('GET', '/api/raffle');
-  assert.equal(r.confirm[d1.winner], 'ok'); // ya dijo que quiere jugar
+  assert.equal(r.confirm[d1.winner], 'pending'); // se le pregunta «¿Quieres jugar?», como en el sorteo de siempre
   assert.equal((await srv.admin.call('POST', '/api/raffle/draw')).status, 400); // la tómbola sigue girando
   await sleep(2300);
   const d2 = await srv.admin.post('/api/raffle/draw'); // reemplazo: entre los 2 inscritos que quedan
   assert.equal(d2.drawn, true); assert.notEqual(d2.winner, d1.winner);
+  assert.equal((await srv.ok('GET', '/api/raffle')).confirm[d2.winner], 'pending'); // al reemplazo también se le pregunta
   await sleep(2300);
   const d3 = await srv.admin.post('/api/raffle/draw'); // queda uno: entra sin tómbola
   assert.equal(d3.drawn, false);
   assert.deepEqual([d1.winner, d2.winner, d3.winner].sort(), ['ANA PRUEBA', 'LUIS PRUEBA', 'PEDRO PRUEBA']);
+  for (const c of conns) await c.close();
   // Terminar la partida deja el sorteo y la inscripción en blanco
   await h('reset');
   r = await srv.ok('GET', '/api/raffle');

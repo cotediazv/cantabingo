@@ -4,7 +4,7 @@
 
 ## Inscripción desde el celular (26 dic)
 
-- **Inscripción desde el celular, como en El Festival** (Cote, 26 dic, en llamada: «Sí»): el sorteo del participante (`#/sorteoctl/desafio`) parte con «📲 Abrir inscripciones» (90 s). Es el mismo mecanismo de El Rosko (`raffle.js`; detalle en `docs/rosko.md`), con **un cupo a la vez**:
+- **Inscripción desde el celular, como en El Festival** (Cote, 26 dic, en llamada: «Sí»): el sorteo del participante (`#/sorteoctl/desafio`) parte con «📲 Abrir inscripciones» (60 s; Cote, 26 dic; antes 90 s). Solo salen los inscritos que siguen conectados y a todos los que salen, también al reemplazo, se les pregunta «¿Quieres jugar?» en el celular (Cote, 26 dic). Es el mismo mecanismo de El Rosko (`raffle.js`; detalle en `docs/rosko.md`), con **un cupo a la vez**:
   - Más de un inscrito: «🎲 Sortear primer participante (se inscribieron N)» con la tómbola de El Festival; uno solo: «✔ Seguir con <nombre> (el único inscrito)». Quien sale ya está confirmado, así que el botón pasa directo a «✔ Que suba al escenario».
   - **Reemplazos:** si pierde, el reemplazo sale de los inscritos que quedan (sin volver a abrir); si ya no quedan, el sorteo de siempre entre todos los conectados (o «📲 Abrir inscripciones otra vez»).
   - Nadie se inscribió: el sorteo de siempre entre todos los conectados, con «¿Quieres jugar?».
