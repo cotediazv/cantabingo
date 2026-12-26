@@ -29,7 +29,7 @@ const sinActividad = (venue, n) => { const h = horasFijas(venue, n); return !!h 
 // En pausa (Cote por Code 0, 22 dic): desde enero 2027, «Canta y gana» (sábados de Frida), «Tarde de juegos» (domingos de
 // Frida) y los shows de Tobalaba (Noche de juegos XL) no se publican en nada que se vea (cartelera, GC en vivo, «A continuación»,
 // Próximos shows, light-v, pv.html). Un solo filtro: local → días de la semana (0 = domingo). Diciembre no cambia
-const PAUSA = { frida: [6, 0], tobalaba: [0, 1, 2, 3, 4, 5, 6] }; // KRB_SIN_PAUSA=1 la apaga, solo en las pruebas de lo demás
+const PAUSA = { frida: [6] }; // 26 dic (Cote por Duet): salen de la pausa la Tarde de juegos de Frida y Tobalaba; sigue «Canta y Gana» hasta que se apruebe // KRB_SIN_PAUSA=1 la apaga, solo en las pruebas de lo demás
 const pausa = (venue, n) => process.env.KRB_SIN_PAUSA !== '1' && !!n && n.y * 12 + n.m >= 2027 * 12 + 1 && (PAUSA[venue] || []).includes(new Date(Date.UTC(n.y, n.m - 1, n.d)).getUTCDay());
 // Nombre oficial de cada noche (Cote por Code 0, 22 dic: «Lo que está en la cartelera que te envié es lo oficial. El resto,
 // todo tiene que cambiar en base a eso»), por local y día de la semana (0 = domingo). Manda sobre el nombre que traiga la

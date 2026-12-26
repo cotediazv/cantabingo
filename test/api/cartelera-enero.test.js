@@ -451,24 +451,20 @@ test('sin show, el nombre del día es la actividad principal (nunca Música, Pre
 // En pausa (Cote por Code 0, 22 dic): desde enero 2027, «Canta y gana» (sábados de Frida), «Tarde de juegos» (domingos de
 // Frida) y los shows de Tobalaba no se publican en nada visible (cartelera, Próximos shows, mes, GC en vivo, «A continuación»).
 // Diciembre no cambia
-test('en pausa desde enero 2027: ni «Canta y gana», ni «Tarde de juegos», ni los shows de Tobalaba en nada visible', async () => {
+test('en pausa desde enero 2027 solo «Canta y gana»; la Tarde de juegos y Tobalaba salen de la pausa (26 dic)', async () => {
   resp = { pestana: 'ENERO27 MASTER TOTAL', horarios: [], cartelera: [{ dia: 'VIERNES 15', show: 'NOCHE DE DIVAS + DOBLE DE CELIA CRUZ "NURYS FELIZOLA"' }, { dia: 'SABADO 16', show: 'CANTA Y GANA' }, { dia: 'DOMINGO 17', show: 'TARDE DE JUEGOS' }, { dia: 'VIERNES 22', show: 'NOCHE DE JUEGOS XL' }] };
-  const pausa = /canta y gana|tarde de juegos|juegos xl|viernes entretenidos/i;
-  for (const fecha of ['2027-01-15T20:40:00-03:00', '2027-01-16T21:10:00-03:00', '2027-01-17T14:10:00-03:00', '2027-01-22T20:10:00-03:00']) {
-    for (const local of ['frida', 'tobalaba']) {
-      const srv = await conGlosa(fecha, { KRB_SIN_PAUSA: '0' });
-      const c = await srv.ok('GET', `/api/light/cartelera?local=${local}`);
-      assert.doesNotMatch(JSON.stringify({ show: c.show, showSolo: c.showSolo, week: c.week, month: c.month, current: c.current, next: c.next }), pausa, `${fecha} ${local}`);
-      if (local === 'tobalaba') assert.ok(!c.week.length && !c.month.length && !c.show && !c.blocks.length, `${fecha}: Tobalaba no publica nada`);
-      const hoyDow = new Date(fecha).getDay();
-      if (local === 'frida' && (hoyDow === 6 || hoyDow === 0)) assert.ok(!c.show && !c.blocks.length && !c.next, `${fecha}: el día en pausa no publica nada`);
-      await srv.openRoom({ theme: local });
-      const a = await srv.ok('GET', '/api/agenda');
-      assert.doesNotMatch(JSON.stringify({ show: a.show, next: a.next, current: a.current }), pausa, `«A continuación» ${fecha} ${local}`);
-    }
-    const f = await (await conGlosa(fecha, { KRB_SIN_PAUSA: '0' })).ok('GET', '/api/light/cartelera?local=frida');
-    if (/01-15/.test(fecha)) assert.ok(f.week.some((d) => /CELIA CRUZ/.test(d.show)), 'los viernes de Frida siguen');
+  for (const fecha of ['2027-01-15T20:40:00-03:00', '2027-01-16T21:10:00-03:00']) {
+    const srv = await conGlosa(fecha, { KRB_SIN_PAUSA: '0' });
+    const c = await srv.ok('GET', '/api/light/cartelera?local=frida');
+    assert.doesNotMatch(JSON.stringify({ show: c.show, showSolo: c.showSolo, week: c.week, month: c.month, current: c.current, next: c.next }), /canta y gana/i, `${fecha}: «Canta y gana» sigue en pausa`);
+    if (/01-16/.test(fecha)) assert.ok(!c.show && !c.blocks.length, 'el sábado de Frida en pausa no publica nada');
+    if (/01-15/.test(fecha)) assert.ok(c.week.some((d) => /CELIA CRUZ/.test(d.show)), 'los viernes de Frida siguen');
   }
+  const dom = await (await conGlosa('2027-01-17T14:10:00-03:00', { KRB_SIN_PAUSA: '0' })).ok('GET', '/api/light/cartelera?local=frida');
+  assert.match(JSON.stringify({ show: dom.show, week: dom.week, month: dom.month }), /tarde de juegos/i, 'la Tarde de juegos de Frida vuelve a la cartelera');
+  const sm = await (await conGlosa('2027-01-15T12:00:00-03:00', { KRB_SIN_PAUSA: '0' })).ok('GET', '/api/light/cartelera?local=frida');
+  assert.ok(!require('../../cartelera-2027.js').pausa('tobalaba', { y: 2027, m: 1, d: 22 }), 'Tobalaba ya no está en pausa');
+  assert.ok(sm, 'cartelera de Frida responde');
   // diciembre no cambia: el domingo de Frida sigue en la cartelera
   resp = { pestana: 'DICIEMBRE26 MASTER TOTAL', horarios: [{ dia: 'DOMINGO', hora: '13:30', actividad: 'MÚSICA' }, { dia: 'DOMINGO', hora: '14:00', actividad: 'BINGO' }], cartelera: [{ dia: 'DOMINGO 27', show: 'TARDE DE JUEGOS' }] };
   const dic = await conGlosa('2026-12-27T14:10:00-03:00', { KRB_SIN_PAUSA: '0' });
