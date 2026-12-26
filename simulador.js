@@ -76,11 +76,7 @@ const gpBotCon = (db, post) => (b, sid) => { // (/gps ronda 6: fuera del módulo
     G.lat += (tgt - G.lat) * Math.min(1, 0.25 * (0.4 + v / vmax));
     G.env = Math.round(G.lat * 100) / 100;
     post('/api/carrera/drive', { sid, token: b.token, th: Math.round(th * 100) / 100, br: Math.round(br * 100) / 100, hit: G.hit, off: 0, lat: G.env, lb: 1 });
-    // El turbo (Grand Prix sin tap): con la batería de su equipo llena, en una recta y a veces justo al salir de la curva, los
-    // dos pulgares (en la práctica, el de prueba desde los 30 s); en la vuelta lanzada, no
-    const G2 = c0.gpx || {}; const kind = run.kind || 'race'; const llena = kind === 'race' ? ((G2.bat || {})[me.horse] || 0) >= 100 : kind === 'prac' && now - run.start > 30000 && !(run.prueba || {})[me.horse];
-    const lapI = Math.max(0, Math.floor(d / per));
-    if (llena && kind !== 'clas' && !k0 && !(run.tul || {})[`${me.horse}:${lapI}`] && now - (G.tuAt || 0) > 1500 && chance(G.salio ? 0.6 : 0.08)) { G.tuAt = now; post('/api/carrera/turbo', { sid, token: b.token, dt: Math.round(rnd(20, 150)), hold: Math.round(rnd(160, 260)) }); }
+    // (el turbo ya no se pide: es automático al llenarse la batería del equipo; Cote, 26 dic)
     G.salio = !k0 && G.k0 > 0; G.k0 = k0;
   };
 
