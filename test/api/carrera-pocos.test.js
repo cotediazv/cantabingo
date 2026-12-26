@@ -207,8 +207,8 @@ test('«No, gracias» sin más inscritos: reabrir la inscripción o comenzar con
     // reabrir: siguen los 2 pilotos y se completa con un inscrito nuevo
     st = await host('inscribir', { on: true }); assert.equal(st.horses.length, 2, 'al reabrir, siguen los pilotos');
     await srv.ok('POST', '/api/carrera/vol', { sid, token: toks[3] });
-    st = await host('inscribir', { on: false }); st = await host('riders');
-    assert.equal(st.horses.length, 3, 'se completa con el inscrito nuevo');
+    st = await host('inscribir', { on: false }); // al cerrarse, el inscrito nuevo entra solo (Cote, 26 dic: «Es que eso tiene que ser automático»)
+    assert.equal(st.horses.length, 3, 'se completa solo con el inscrito nuevo');
     // o comenzar con los que hay
     for (const h of st.horses) await host('confirm', { horse: h.horse });
     st = await host('open'); assert.equal(st.phase, 'bets', 'el botón verde comienza con los pilotos que hay');
