@@ -184,11 +184,12 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
     for (const b of m.bots) fakeConnect(sid, b.token); // también después de un reinicio del servidor
     const stage = db.stage || 'bingo';
 
-    // Sorteo de concursantes: quien sale sorteado contesta si quiere jugar
+    // Sorteo de concursantes: quien sale sorteado contesta si quiere jugar (también cada vez que sale entre los inscritos:
+    // la tómbola de los inscritos no tiene roll, la marca es la del grupo que salió, batch.at; 26 dic)
     const r = db.raffle || {};
     for (const name of r.picked || []) {
       const b = m.bots.find((x) => x.name === name);
-      if (!b || ((r.confirm || {})[name] === 'ok') || !once(`raffle:${r.roll && r.roll.at}:${name}`)) continue;
+      if (!b || ((r.confirm || {})[name] === 'ok') || !once(`raffle:${(r.roll && r.roll.at) || (r.batch && r.batch.at) || ''}:${name}`)) continue;
       later(6800 + delay(b, 0.5, 2.5), () => post('/api/raffle/answer', { sid, token: b.token, play: chance(0.9) }));
     }
 

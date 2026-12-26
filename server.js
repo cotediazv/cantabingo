@@ -1346,6 +1346,11 @@ const carreraApi = require('./carrera.js')({ dir: path.dirname(DATA_FILE), sidOf
   playersOf: () => (Object.values(db.sessions)[0] || {}).players || {},
   venue: () => (Object.values(db.sessions)[0] || {}).theme || 'frida', push: carreraLive,
   notify: () => { Object.values(db.sessions).forEach((s) => broadcast(s)); aviso(); } });
+// Llave del QR del animador en El Grand Prix (Cote, 26 dic): quien entra con ese QR queda de piloto directo, confirmado
+// (carreraLlave de carrera.js). Vale solo en el lobby, antes de que corran; cada juego nuevo trae otro código (gen)
+llaveJuego.carrera = ({ token }) => { const x = carreraApi.carreraLlave(token) || {}; return x.ok ? null : x.error || 'No se pudo agregar al piloto'; };
+llaveVigente.carrera = () => !!db.carrera && db.carrera.phase === 'lobby';
+llaveGen.carrera = () => (db.carrera && db.carrera.gen) || 0;
 capaFire = require('./capa.js')({ app, requireLocal, fail, aviso }).fire; // capa gráfica sobre la cámara (botones del GC Master)
 // Quién está leyendo cada pantalla (26 nov, para saber desde la casa qué página tiene abierta el deco aunque sea una versión
 // antigua que no avisa): navegador, página y última vez. Solo en memoria.

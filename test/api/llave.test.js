@@ -27,10 +27,9 @@ test('llave: solo el moderador o el animador pide el código; es aleatorio y no 
   assert.equal((await usar({ token: 'x' }, a)).status, 403);
   // el código de ¿Quién quiere ser ganador? no sirve mientras el juego en curso es El Rosko
   assert.equal((await usar(p, await code('desafio'))).status, 409);
-  // El Grand Prix: el enganche (llaveJuego.carrera) lo conecta carrera.js; mientras no está, avisa
+  // El Grand Prix: el enganche (llaveJuego.carrera) está conectado a carreraLlave de carrera.js (ver carrera-qr-llave.test.js)
   const g = await srv.admin.get('/api/llave?juego=carrera');
-  assert.equal(g.listo, false);
-  assert.equal((await usar(p, g.code)).status, 409);
+  assert.equal(g.listo, true);
 });
 
 test('llave en El Rosko: queda como sorteado y confirmado, sin tómbola; otra partida cambia el código', async () => {

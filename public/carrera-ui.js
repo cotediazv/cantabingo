@@ -64,11 +64,13 @@
   // Inscripción de pilotos (Cote, 26 dic: «creo que la forma de inscripción para el Gran Premio sea igual que para el Festival de
   // Karaoke»). TODOS los textos de la inscripción van aquí, en un solo lugar, en el estilo del Festival (vote-ui.js). El texto del
   // celular es el que definió Cote (26 dic), el mismo de El Rosko y ¿Quién quiere ser ganador? (en la rama claude/inscripciones
-  // queda en window.INSC_TXT de app.js: al juntar las ramas, estos tres textos se cambian por esos)
+  // queda en window.INSC_TXT de app.js). Al juntar las ramas (26 dic) el título, la pregunta y el botón salen de INSC_TXT, el
+  // mismo lugar de El Rosko y ¿Quién quiere ser ganador?; lo de aquí queda solo de respaldo
+  const IT = () => window.INSC_TXT || {};
   const GP_INSC = {
-    titulo: () => `¡Sube a jugar El ${nm()}!`, // celular: el título grande, con el nombre que se ve del juego
-    pregunta: '¿Quieres participar en nuestro escenario?', // celular: debajo del título
-    boton: 'Inscribirse',
+    titulo: () => { const n = /^El /.test(nm()) ? nm() : `El ${nm()}`; return IT().big ? IT().big(n) : `¡Sube a jugar ${n}!`; }, // celular: el título grande, con el nombre que se ve del juego
+    get pregunta() { return IT().ask || '¿Quieres participar en nuestro escenario?'; }, // celular: debajo del título
+    get boton() { return IT().btn || 'Inscribirse'; },
     nombre: 'Te inscribes con el nombre con que entraste a la sala.',
     inscrito: '✔ Estás inscrito', que: '🏎️ Piloto del Grand Prix',
     sorteo: 'Se inscribieron más personas que los pilotos: haremos un sorteo. ¡Mira la pantalla!',
@@ -2802,7 +2804,8 @@
     const stop = follow(paint, '/api/carrera/host');
     const first = await api('GET', '/api/carrera/host').catch(() => null);
     // Al entrar: si no hay un juego a medias, parte uno nuevo y la pantalla pasa al juego
-    if (first && ((first.phase === 'done' && first.reveal === 'publico') || (first.phase === 'lobby' && !first.horses.length))) { const st = await api('POST', '/api/carrera/host', { action: 'new' }).catch(fail); if (st) { sync(st); stop.seen(st); paint(st); } }
+    // (con la inscripción de pilotos abierta o ya hecha no es un juego en blanco: no se borra; al juntar las ramas, 26 dic)
+    if (first && ((first.phase === 'done' && first.reveal === 'publico') || (first.phase === 'lobby' && !first.horses.length && !first.insc))) { const st = await api('POST', '/api/carrera/host', { action: 'new' }).catch(fail); if (st) { sync(st); stop.seen(st); paint(st); } }
     const act = async (body, b) => {
       if (b) b.disabled = true;
       try { const st = await api('POST', '/api/carrera/host', body); sync(st); stop.seen(st); shown = ''; paint(st); } catch (err) { fail(err); if (b) b.disabled = false; }
