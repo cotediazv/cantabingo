@@ -1165,7 +1165,9 @@ A.roscoShow = function () { if (W) { W.onScreen = true; renderRosco(W); wheelAct
 A.roscoRank = function () { if (W) wheelAct({ action: 'rank', on: !W.rank }); };
 A.roscoRankOn = function () { if (W) wheelAct({ action: 'rank', on: true }); }; // ranking obligatorio: siempre lo despliega
 A.tieRosco = function () { if (W) act('POST', '/api/wheels/' + W.id + '/tiebreak', null); };
-A.roscoReset = function () { if (W && window.confirm('¿Reiniciar el rosko? Se borran aciertos, fallos y relojes.')) act('POST', '/api/wheels/' + W.id + '/act', { action: 'reset' }); };
+// «Reiniciar» de El Rosko pregunta antes (Cote, 26 dic); si dice que no, no pasa nada (igual en la plataforma, wheel-ui.js)
+var ROSKO_RESET_Q = '¿Estás seguro que quieres cerrar el rosko?';
+A.roscoReset = function () { if (W && window.confirm(ROSKO_RESET_Q)) act('POST', '/api/wheels/' + W.id + '/act', { action: 'reset' }); };
 A.newQ = function () { if (W && window.confirm('¿Cambiar todas las preguntas por otras del banco? El rosko se reinicia.')) act('POST', '/api/wheels/' + W.id + '/newquestions', null); };
 A.vote = function (el) {
   var b = { action: el.getAttribute('data-x') };

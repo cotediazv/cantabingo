@@ -4,6 +4,11 @@
 
 ## Reglas
 
+- **Cambiar de juego cierra el bingo sin ganador confirmado** (Cote, 26 dic: si el animador cambia de juego sin haber confirmado al ganador, el bingo se cierra solo; al volver al bingo no vuelve con la figura anterior a medio jugar, parte de cero, como un bingo nuevo): cuando la pantalla (`db.stage`) pasa a otro juego o actividad (El Rosko y su sorteo de concursantes, El Festival, El objeto más extraño, ¿Quién quiere ser ganador?, Grand Prix, El último en pie, el sorteo o la votación del juego siguiente, Karaoke, Show, Instagram) con un bingo empezado (figura elegida o números sacados) y sin ganador confirmado, esa ronda se descarta: ronda nueva sin números, sin ganadores y con el selector en «Línea (cualquiera)» (`bingoAbandon()` en `setStage`, `server.js`). Al volver al bingo se elige la figura (`#/figura`) y se juega desde cero; los celulares borran sus marcas (cambia la ronda).
+  - No lo cierran: el desempate del bingo (su tómbola es parte del bingo), el «QR en pantalla completa» (una pausa dentro del bingo: el número siguiente vuelve al bingo) ni los botones «En pantalla» de la sala light (no cambian `db.stage`).
+  - Con el ganador confirmado no cambia nada: al volver se pasa a la ronda siguiente (`#/ronda`), como antes.
+  - Antes, el bingo quedaba guardado a medio jugar y al volver seguía con la misma figura y los mismos números.
+  - Prueba en `test/api/bingo.test.js`.
 - **La figura del bingo en grande** (pedido de Cote, 24 nov: «desde el momento en que se elige la figura, debería aparecer en pantalla completa por unos 3 o 4 segundos, en todos los dispositivos»): al elegir la figura (acción `patterns`, `s.figAt` en el estado) el GC, el tablero, la pantalla de pie, los celulares y la pantalla liviana muestran unos 4 s la figura en una grilla grande con su nombre (si tiene varias formas, como «Línea (cualquiera)», van pasando); una vez por figura; no en el panel del animador (`window.figSplash` en `app.js`, llamado desde `subscribe()`; `#figsplash` en `styles.css` y `tema.css`; en `pv.html`, `figSplash()` con `FIGMASK`).
   - Para que se vea en las pantallas del local, el bingo cuenta como «en juego» desde que se elige la figura (`activityOf` en `vertical.js`).
   - En la pantalla de pie, la figura del tablero va un poco más grande (Cote, 25 nov; al final de `tema-bingo.css`).

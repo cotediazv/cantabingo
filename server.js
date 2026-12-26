@@ -903,10 +903,22 @@ let desafioIntroAt = 0;
 // y eso no debería ser así… solamente si yo pongo el GC grande»; «tiene que decir Te invitamos a jugar en la sala de juegos y abajo…
 // los cinco juegos… el QR más grande… a un costado»): el QR que pone el servidor solo (al abrir la sala, al cancelar un sorteo o
 // una votación) va con invita = true y el GC de OBS muestra la franja de invitación; el QR puesto a mano, el cartel grande.
+// El bingo se cierra solo al cambiar de juego sin confirmar al ganador (Cote, 26 dic): si la pantalla pasa a otro juego o
+// actividad (todo lo que no es el bingo, su desempate ni el QR a pantalla completa, que es una pausa dentro del bingo) con
+// un bingo empezado y sin ganador confirmado, esa ronda se descarta. Al volver al bingo se parte de cero: se elige la figura.
+const bingoAbandon = (show) => {
+  if (familyOf(show) === 'bingo' || show === 'qr') return;
+  for (const s of Object.values(db.sessions)) {
+    if (!bingoStarted(s) || roundOver(s)) continue;
+    stopAuto(s);
+    Object.assign(s, { round: s.round + 1, figRound: 0, figAt: 0, drawn: [], results: [], marks: {}, finalists: null, tieWinner: null, hideWin: false, confirmedAt: 0, bigQr: false, patterns: cleanPatterns() });
+  }
+};
 const setStage = (show, opts) => {
-  if (roscoLock(show)) { if (db.stage !== 'rueda') { db.stage = 'rueda'; save(); for (const s of Object.values(db.sessions)) broadcast(s); aviso(); } return false; }
+  if (roscoLock(show)) { if (db.stage !== 'rueda') { bingoAbandon('rueda'); db.stage = 'rueda'; save(); for (const s of Object.values(db.sessions)) broadcast(s); aviso(); } return false; }
   const changed = db.stage !== show;
   const famBefore = familyOf(db.stage);
+  if (changed) bingoAbandon(show);
   db.stage = show;
   const invita = show === 'qr' && !!(opts && opts.invita);
   if (!!db.qrInvita !== invita) { db.qrInvita = invita; if (!changed) aviso(); }
