@@ -22,7 +22,11 @@ test('el vivo usa los mismos archivos del motor nuevo de /gps', () => {
   // simulador.js es el de /gps, más la inscripción de pilotos del vivo (Cote, 26 dic: las personas virtuales se anotan mientras está abierta)
   const VOL0 = "        for (const b of m.bots) if (once(`crvol:${cr.gen}:${b.token}`) && chance(0.08)) later(delay(b, 1, 10), () => post('/api/carrera/vol', { sid, token: b.token }));";
   const simV = sinCabecera(lee('simulador.js')).replace(/ {8}\/\/ Con la inscripción del Grand Prix en vivo[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*crvol:\$\{cr\.gen\}:\$\{ik\}[^\n]*/, VOL0);
-  assert.equal(simV, sinCabecera(lee('gps/simulador.js')), 'simulador.js es el de /gps (más la inscripción)');
+  // y sin el turbo a pedido de las personas virtuales (Cote, 26 dic: en vivo el turbo es automático al llenarse la batería)
+  const gpsSim = sinCabecera(lee('gps/simulador.js'));
+  const TUR0 = gpsSim.slice(gpsSim.indexOf('    // El turbo (Grand Prix sin tap): con la batería de su equipo llena'), gpsSim.indexOf('    G.salio = !k0 && G.k0 > 0; G.k0 = k0;'));
+  const simV2 = simV.replace('    // (el turbo ya no se pide: es automático al llenarse la batería del equipo; Cote, 26 dic)\n', () => TUR0);
+  assert.equal(simV2, gpsSim, 'simulador.js es el de /gps (más la inscripción y sin el turbo a pedido)');
   const idx = lee('public/index.html');
   assert.match(idx, /<link rel="stylesheet" href="styles\.css">\n {2}<link rel="stylesheet" href="gp\.css">\n {2}<link rel="stylesheet" href="gp-vivo\.css">/, 'las hojas del Grand Prix nuevo');
   assert.match(idx, /<script src="gp-desafios\.js"><\/script>\n {2}<script src="gp-publico\.js"><\/script>\n {2}<script src="carrera-ui\.js"><\/script>/, 'los desafíos del público y el público de las tribunas antes de carrera-ui.js');
@@ -39,6 +43,7 @@ const enVivo = (src) => src
   .replace(/public\/gpsim\/(?!img\/|gps\.css|gps-ui\.js)/g, 'public/') // (gps.css y gps-ui.js son solo de la página de prueba)
   .replace(/'public', 'gpsim', '(?!img'|gps\.css'|gps-ui\.js')/g, "'public', '")
   .replace(/\\\/gpsim\\\/(?!img)/g, '\\/') // (en las expresiones: «\/gpsim\/gp-sonido.js» → «\/gp-sonido.js»)
+  .replace(/\n[^\n]*Durante el semáforo el acelerador está <b>trabado[^\n]*'las instrucciones'\);/, '') // (en vivo, la lámina con el texto de Cote del 26 dic)
   .replace(/(test\(\s*)(['`])/g, '$1$2(en vivo) ');
 // Las pruebas de /gps leen public/gpsim/carrera-ui.js, donde lo nuevo va con `window.__gps`; en vivo va con `gpV()` (todo el
 // Grand Prix). Para esas pruebas, la pantalla del vivo se lee con `gpV()` escrito como `window.__gps` (lo mismo en el Grand Prix;
@@ -64,7 +69,7 @@ test('el sonido va solo en el celular del piloto: el tablero y el GC del Grand P
 
 test('celular del piloto en vivo: pedal a fondo a 45°, sin barras rojas, más agarre, retrovisor arriba, frena tras la meta', () => {
   const ui = lee('public/carrera-ui.js');
-  assert.match(ui, /const GP_PEDAL = \{ frenoFondo: -15, neutroDesde: 10, neutroHasta: 20, aFondo: 45 \};/);
+  assert.match(ui, /const GP_PEDAL = \{ frenoFondo: 0, neutroDesde: 22\.5, neutroHasta: 22\.5, aFondo: 45 \};/); // Cote, 26 dic: «90 freno al 100 / 67,5 neutro / 45 acelerador al 100»
   assert.match(ui, /const GP_GRIP = 0\.74;/);
   assert.match(ui, /if \(!gpV\(\) && now - \(S\.warn \|\| 0\) < 150/, 'las barras rojas de los costados no salen en el Grand Prix');
   assert.match(ui, /const GPS_FIN_FRENA_S = 3;/);

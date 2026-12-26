@@ -86,9 +86,8 @@ test('Más inscritos que lugares: tómbola entre los inscritos conectados; «Rea
     st = await host('inscribir', { on: true }); assert.ok(st.insc.open); assert.equal(st.horses.length, 3, 'reabrir no borra a los pilotos');
     for (const t of tok.slice(3, 7).concat([tok[0]])) await srv.ok('POST', '/api/carrera/vol', { sid, token: t });
     // uno de los nuevos dice que no al salir sorteado: no vuelve a salir
-    await host('inscribir', { on: false });
-    st = await host('riders');
-    assert.equal(st.horses.length, 5, 'se completan los 2 lugares que faltan');
+    st = await host('inscribir', { on: false }); // al cerrarse, los nuevos entran solos (Cote, 26 dic: «Es que eso tiene que ser automático»)
+    assert.equal(st.horses.length, 5, 'se completan solos los 2 lugares que faltan');
     for (const a of antes) { const h = st.horses.find((x) => x.token === a.token); assert.ok(h, 'los pilotos que estaban siguen'); assert.equal(h.horse, a.horse, 'en su mismo auto'); assert.equal(h.ok, a.ok, 'y con su confirmación'); }
     const nuevos = st.horses.filter((h) => !antes.some((a) => a.token === h.token));
     assert.ok(nuevos.every((h) => tok.slice(3, 7).includes(h.token)), 'los nuevos salen de los inscritos');

@@ -42,9 +42,13 @@ test('Grand Prix: inscripción de pilotos como en El Festival (abrir, anotarse, 
     st = await host('swap', { horse: 0 });
     assert.ok(fuera.includes(st.horses[0].name.split(' ')[0]), '«Cambiar» trae a un anotado que no había salido');
     st = await host('quitar', { horse: 4 }); assert.equal(st.horses.length, 4, '«Quitar» sigue');
-    // con un lugar libre, «🎲 Completar» lo llena con otro inscrito, sin tocar a los demás (Cote, 26 dic)
+    // con un lugar libre, «Reabrir inscripción»: al cerrarse, un inscrito lo llena solo (con la tómbola si sobran), sin tocar
+    // a los demás (Cote, 26 dic: «Es que eso tiene que ser automático»; «Siempre que haya más inscritos de los que se necesitan
+    // los cupos, tiene que haber un sorteo»)
     const cuatro = st.horses.map((h) => h.token);
-    st = await host('riders'); assert.equal(st.horses.length, 5);
+    st = await host('inscribir', { on: true }); assert.equal(st.horses.length, 4, 'reabrir no cambia a los pilotos');
+    st = await host('inscribir', { on: false }); assert.equal(st.horses.length, 5, 'al cerrar, el lugar libre se llena solo');
+    assert.ok(!st.horses[4].ok, 'y el nuevo confirma con el «¿Quieres jugar?»');
     assert.ok(cuatro.every((t) => st.horses.some((h) => h.token === t)), 'los 4 que estaban siguen');
     assert.ok(st.horses.every((h) => siete.includes(h.name.split(' ')[0])), 'el nuevo también es un anotado');
 
@@ -97,6 +101,7 @@ test('la inscripción en el panel, en el modo animador y en /cc; los textos del 
   assert.match(ui, /el\.id = 'vroll';/, 'la misma tómbola del Festival');
   assert.match(cc, /btn\('📲 Abrir inscripciones', 'crAct', d\('x', 'inscribir'\) \+ d\('on', '1'\)/, '/cc: abrir inscripciones');
   assert.match(cc, /if \(el\.getAttribute\('data-todos'\)\) body\.todos = 1;/);
+  assert.doesNotMatch(ui + cc, /🎲 Completar/, 'sin «Completar los lugares que faltan»: al cerrar la inscripción reabierta entran solos (Cote, 26 dic)');
 });
 
 test('Legibilidad del Grand Prix en vivo (consejo, 26 dic): torre grande, cartel en 2 líneas, GC sin tapar los logos, celular acostado, un solo «Para anunciar» y «Cerrar inscripciones» en el botón verde', () => {

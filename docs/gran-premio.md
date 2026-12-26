@@ -2,6 +2,18 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Turbo automático, puntaje del público, pedal, lámina, reabrir inscripción y podio (26 dic, Cote; rama `claude/gp-vivo-todo`)
+
+Solo en vivo; `/gps` no cambia.
+
+- **Turbo automático** (Cote: «El turbo no se puede apretar en un botón porque el piloto no tiene cómo apretar la pantalla. Por ende, cada vez que alguien consigue enviar turbo, se le aplica inmediatamente al piloto»; «al completar un desafío, no necesariamente es turbo inmediato»; «una especie de batería que tienen que ir llenando, que a lo mejor con 3 desafíos completados se completa una batería y se le envía el turbo»): cada desafío que el equipo **completa** (al menos un celular de su público lo terminó con puntaje mayor que 0) carga **1/3** de la batería, sin importar el puntaje (`GP_DES_LLENA = 3` en `carrera.js`); la caravana del conejo vale 3 (la llena sola). En la carrera, al llegar a 100, `turboAuto` le da el turbo a su piloto en ese momento (3 s, siempre empuja normal: sin «perdido» ni «perfecto») y la batería vuelve a 0; si el auto está fuera de la pista, en cuanto vuelve. Si a varios se les llena con el mismo desafío, todos lo reciben juntos (Cote: «Sí, déjalo así»). Aviso: «Batería llena: ¡turbo para Rojo!». Se quitaron el gesto de los dos pulgares, la ruta `/api/carrera/turbo`, «TURBO LISTO» y el turbo de prueba de la práctica (celular del piloto, servidor y personas virtuales).
+- **Puntaje del público** (Cote: «quien complete más desafíos tiene que tener mayor puntaje… pero se tiene que sumar a los puntos que le da su escudería, su equipo»; «cada desafío vale 50 puntos»): 50 por desafío completado (`GP_DES_PTS`; la caravana, 150; la reacción adivinada de menos de 100 ms vale 0 y no cuenta), más los puntos del lugar de su equipo en cada carrera (1.º 400, 2.º 250, 3.º 100). Ya no son los 8 mejores. El desempate sigue igual (la suma de todos sus puntajes).
+- **Pedal** (Cote: «90 freno al 100 / 67,5 neutro / 45 acelerador al 100»; «justo en 67,5»): `GP_PEDAL = { frenoFondo: 0, neutroDesde: 22.5, neutroHasta: 22.5, aFondo: 45 }` (0 = parado), lineal, sin margen de neutro.
+- **Lámina «Así se juega»:** el texto de Cote tal cual (pilotos 1 a 5 y público 1 a 3); el logo del local, abajo a la izquierda (Cote: «A la izquierda»).
+- **Reabrir inscripción** (Cote: «Es que eso tiene que ser automático»; «Siempre que haya más inscritos de los que se necesitan los cupos, tiene que haber un sorteo»): sin «🎲 Completar»; al cerrarse la inscripción reabierta (a mano o por el reloj), los nuevos inscritos llenan solos los lugares libres (`inscLlena`), con la tómbola si sobran y con el «¿Quieres jugar?»; los que estaban se mantienen. Si aún faltan: reabrir o comenzar con los que hay; nunca con gente de la sala.
+- **Podio final del tablero:** solo los escalones, sin la lista que repetía a los tres ni el segundo «Podio» (Cote: «Sí»). Los números de los autos quedan (Cote: «Deja los números»).
+- **Página de prueba del público `/gpp`** (rama `claude/gp-prueba-publico`): instancia aparte con copias de estos archivos (`gp-prueba-publico.js`, `gpp/`, `public/gppsim/`).
+
 ## El Grand Prix en vivo con todos los arreglos de /gps (26 dic, Cote; rama `claude/gp-vivo-todo`)
 
 Pedido de Cote: «Todos los arreglos que hemos hecho tienen que quedar puestos en el Grand Prix».

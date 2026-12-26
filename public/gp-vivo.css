@@ -97,7 +97,7 @@ body.gps-podon #cr .cr-qr { z-index: 8; }
 /* En vivo (26 dic): con la pista nueva más ancha, el centro del óvalo queda chico; mientras la pista no está (la lámina «Así se
    juega», los pilotos, entre carreras) lo de adentro usa casi toda la pantalla, como antes */
 #cr.cr-nopista > .cr-in, #cr.ph-lobby > .cr-in { top: 5vh !important; bottom: 5vh !important; left: 9vw !important; right: 9vw !important; }
-body.cr-nopista-on.cr-on .venue-mark.vm-full, body.cr-lobby-on.cr-on .venue-mark.vm-full { left: auto; right: 1.5vw; bottom: 1.2vh; }
+body.cr-nopista-on.cr-on .venue-mark.vm-full { left: auto; right: 1.5vw; bottom: 1.2vh; }
 /* En vivo (consejo, 26 dic: «CARRERA · VUELTA n/3», «PARRILLA» y la tabla de posiciones con letra de ~9 px no se leían a 1080p
    en la sala): la torre con letra 3,3 veces más grande (gpsComp le da el ancho: 58em) y filas más justas para que quepa en el
    alto de la transmisión */
@@ -126,3 +126,7 @@ body.cr-nopista-on.cr-on .venue-mark.vm-full, body.cr-lobby-on.cr-on .venue-mark
   .gpd-msg b { font-size: 1.15rem; } .gpd-msg small { font-size: .82rem; } .gpd-bat { height: 26px; } .gpd-bat span { line-height: 22px; }
   .gpd-me { font-size: .82rem; } .gpd-me small { display: none; }
 }
+/* La lámina «Así se juega» (Cote, 26 dic: «A la izquierda»): el logo del local vuelve abajo a la izquierda, como en lo publicado,
+   debajo del recuadro de instrucciones (que deja libre el alto del logo) */
+#cr.ph-lobby > .cr-in { bottom: 16vh !important; }
+body.cr-lobby-on.cr-on .venue-mark.vm-full { left: 1.5vw; right: auto; transform: none; bottom: 1.2vh; }
