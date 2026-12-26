@@ -1,0 +1,148 @@
+// /gpt: la trivia de carreras en el celular del público (Cote, 26 dic: «trivia con preguntas y respuestas con cuatro
+// alternativas y que tenga 4 segundos para responder»; «Trivia con cosas de carrera»). Reemplaza en /gpt a los desafíos de
+// public/gpsim/gp-desafios.js con la misma forma (window.GPDes.mount): el servidor (gpt/carrera.js) agenda cada pregunta
+// {n, q, alts, at, dur}; el celular muestra la cuenta, después la pregunta con sus 4 alternativas y 4 s para responder, y
+// manda UNA sola respuesta {n, alt}. El servidor dice si era la correcta. Sin sintaxis posterior a 2019 (el Chrome
+// antiguo de los decodificadores también carga esta página).
+(function () {
+  'use strict';
+  var TAU = Math.PI * 2;
+  var SPR = { '#e5413a': 'rojo', '#3fb8ea': 'celeste', '#2fb35a': 'verde', '#f2c12e': 'amarillo', '#9b5de5': 'morado' };
+  var hojas = {};
+  var hoja = function (color) { var n = SPR[String(color || '').toLowerCase()] || 'rojo'; if (!hojas[n]) { var im = new Image(); im.src = '/gpsim/img/gp-auto-' + n + '-hoja.png'; hojas[n] = im; } return hojas[n]; };
+  // la hoja: 8 × 4 cuadros de 320 px; el cuadro i mira a i·360/32 grados (0 = a la derecha, en el sentido del reloj)
+  var autoHoja = function (x, color, px, py, ang, L) {
+    var im = hoja(color); var a = ((ang % TAU) + TAU) % TAU; var i = Math.round(a / (TAU / 32)) % 32;
+    if (im.complete && im.naturalWidth) { var s = L / 192 * 320; x.drawImage(im, (i % 8) * 320, Math.floor(i / 8) * 320, 320, 320, px - s / 2, py - s / 2, s, s); return; }
+    x.save(); x.translate(px, py); x.rotate(a); x.fillStyle = color; x.fillRect(-L / 2, -L * 0.2, L, L * 0.4); x.restore();
+  };
+  // Los sonidos del frente D, si la página los tiene (los mismos del desafío)
+  var snd = function (k) { try { if (window.GPSonido && typeof window.GPSonido.desafio === 'function') window.GPSonido.desafio(k); } catch (e) { /* sin sonido */ } };
+  var fuente = function (x, size, w) { x.font = (w || 900) + ' ' + Math.round(size) + 'px Manrope, Arial, sans-serif'; };
+  // Corta el texto en líneas que quepan en el ancho w (sin cortar palabras ni poner «…»: si no cabe, se achica la letra)
+  var lineas = function (x, txt, w) {
+    var pal = String(txt || '').split(' '); var out = []; var cur = '';
+    for (var i = 0; i < pal.length; i++) { var p = cur ? cur + ' ' + pal[i] : pal[i]; if (cur && x.measureText(p).width > w) { out.push(cur); cur = pal[i]; } else cur = p; }
+    if (cur) out.push(cur); return out;
+  };
+  // El tamaño más grande con el que el texto cabe en la caja (w x h), en hasta `max` líneas, y que cada palabra quepa entera
+  var ajusta = function (x, txt, w, h, max, desde, w8) {
+    for (var size = desde; size > 9; size -= 1) {
+      fuente(x, size, w8); var ls = lineas(x, txt, w); var ancho = 0;
+      for (var i = 0; i < ls.length; i++) ancho = Math.max(ancho, x.measureText(ls[i]).width);
+      if (ls.length <= max && ls.length * size * 1.15 <= h && ancho <= w) return { size: size, ls: ls };
+    }
+    fuente(x, 10, w8); return { size: 10, ls: lineas(x, txt, w) };
+  };
+  var caja = function (x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.lineTo(X + w - r, Y); x.quadraticCurveTo(X + w, Y, X + w, Y + r); x.lineTo(X + w, Y + h - r); x.quadraticCurveTo(X + w, Y + h, X + w - r, Y + h); x.lineTo(X + r, Y + h); x.quadraticCurveTo(X, Y + h, X, Y + h - r); x.lineTo(X, Y + r); x.quadraticCurveTo(X, Y, X + r, Y); x.closePath(); };
+  var LETRA = ['A', 'B', 'C', 'D'];
+  // Dónde va cada cosa en el lienzo: arriba la cuenta regresiva, la pregunta y abajo las 4 alternativas, una por fila
+  var plano = function (W, H) {
+    var m = Math.max(6, Math.round(Math.min(W, H) * 0.035)); var top = Math.round(H * 0.19); var qh = Math.round(H * 0.28);
+    var y0 = top + qh + m; var gap = Math.max(5, Math.round(H * 0.018)); var bh = Math.floor((H - y0 - m - gap * 3) / 4);
+    var bs = []; for (var i = 0; i < 4; i++) bs.push({ x: m, y: y0 + i * (bh + gap), w: W - 2 * m, h: bh });
+    return { m: m, top: top, qh: qh, bs: bs };
+  };
+
+  // ---------- La trivia: la pregunta, 4 alternativas y 4 segundos para responder (Cote, 26 dic) ----------
+  // init → estado; down(g, px, py, t, W, H) elige una alternativa (una sola vez); draw(x, g, t, W, H, r) con r el resultado
+  // que confirmó el servidor ({pts, bien}) o null mientras no llega.
+  var J = {};
+  J.trivia = {
+    init: function () { return { sel: -1, at: null }; },
+    down: function (g, px, py, t, W, H) {
+      if (g.sel >= 0) return false; var P = plano(W, H);
+      for (var i = 0; i < 4; i++) { var b = P.bs[i]; if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) { g.sel = i; g.at = t; return true; } }
+      return false;
+    },
+    draw: function (x, g, t, W, H, d, r, col) {
+      var P = plano(W, H); var dur = d.dur || 4000; var fin = g.sel >= 0 || t > dur;
+      // la cuenta regresiva: el número grande y la barra que se acaba
+      if (!fin) {
+        var left = Math.max(0, dur - t); var k = left / dur;
+        var bh0 = Math.max(6, Math.round(P.top * 0.16));
+        x.fillStyle = 'rgba(0,0,0,.45)'; caja(x, P.m, P.m, W - 2 * P.m, bh0, 4); x.fill();
+        x.fillStyle = k > 0.5 ? '#6dff9b' : k > 0.25 ? '#ffd23f' : '#ff5a4a'; caja(x, P.m, P.m, Math.max(1, (W - 2 * P.m) * k), bh0, 4); x.fill();
+        fuente(x, (P.top - P.m - bh0) * 0.8); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(String(Math.ceil(left / 1000)), W / 2, P.m + bh0 + (P.top - P.m - bh0) / 2 + 2);
+      } else {
+        var et = r == null ? (g.sel >= 0 ? 'Enviando…' : '¡Tiempo!') : r.pts > 0 ? '✔ ¡Correcta!' : g.sel >= 0 ? '✖ Incorrecta' : '⏱ ¡Se acabó el tiempo!';
+        var ec = r == null ? '#fff' : r.pts > 0 ? '#6dff9b' : '#ff7a6a';
+        var e2 = ajusta(x, et, W - 2 * P.m, P.top * 0.8, 1, Math.round(P.top * 0.6)); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = ec; x.fillText(e2.ls[0], W / 2, P.top * 0.55);
+      }
+      // la pregunta
+      var q = ajusta(x, d.q, W - 2 * P.m, P.qh, 4, Math.round(Math.min(W * 0.085, P.qh / 2.4)));
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
+      var y = P.top + (P.qh - q.ls.length * q.size * 1.15) / 2 + q.size * 0.575;
+      for (var i = 0; i < q.ls.length; i++) x.fillText(q.ls[i], W / 2, y + i * q.size * 1.15);
+      // las alternativas
+      var alts = d.alts || [];
+      for (var j = 0; j < 4; j++) {
+        var b = P.bs[j]; var bien = r && r.bien === j; var mia = g.sel === j;
+        var fondo = '#f4f6fa'; var tinta = '#111';
+        if (r && bien) { fondo = '#2fb35a'; tinta = '#fff'; } else if (r && mia) { fondo = '#e5413a'; tinta = '#fff'; } else if (mia) { fondo = '#ffd23f'; } else if (fin) { fondo = 'rgba(244,246,250,.45)'; }
+        caja(x, b.x, b.y, b.w, b.h, Math.min(14, b.h * 0.3)); x.fillStyle = fondo; x.fill();
+        if (mia) { x.lineWidth = 4; x.strokeStyle = '#fff'; x.stroke(); }
+        var lw = b.h * 0.9; x.fillStyle = col || '#e5413a'; caja(x, b.x + b.h * 0.12, b.y + b.h * 0.12, lw - b.h * 0.24, b.h * 0.76, Math.min(10, b.h * 0.2)); x.fill();
+        fuente(x, b.h * 0.46); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(LETRA[j], b.x + lw / 2, b.y + b.h / 2);
+        var a = ajusta(x, alts[j] || '', b.w - lw - b.h * 0.3, b.h * 0.9, 2, Math.round(b.h * 0.46), 800);
+        x.textAlign = 'left'; x.fillStyle = tinta; var ya = b.y + (b.h - a.ls.length * a.size * 1.15) / 2 + a.size * 0.575;
+        for (var l = 0; l < a.ls.length; l++) x.fillText(a.ls[l], b.x + lw + b.h * 0.12, ya + l * a.size * 1.15);
+      }
+    },
+  };
+
+  // ---------- El reproductor: avisa, muestra la pregunta 4 s y manda la respuesta una sola vez ----------
+  // o.post(n, alt): alt 0 a 3, o -1 si se acabó el tiempo; o.result(n): {pts, bien} que confirmó el servidor, {no: 1} si no
+  // alcanzó a llegar, o null mientras se envía
+  var mount = function (box, o) {
+    var cv = box.querySelector('canvas'); var x = cv.getContext('2d'); var W = 0; var H = 0; var raf = 0; var alive = true;
+    var cur = null; var sent = {};
+    var size = function () { var r = cv.getBoundingClientRect(); var k = Math.min(2, window.devicePixelRatio || 1); W = Math.max(1, r.width); H = Math.max(1, r.height); cv.width = Math.round(W * k); cv.height = Math.round(H * k); x.setTransform(k, 0, 0, k, 0, 0); };
+    size(); window.addEventListener('resize', size);
+    var pt = function (e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    var manda = function (alt) {
+      if (!cur || cur.done) return; cur.done = true; var d = cur.d;
+      if (sent[d.n]) return; sent[d.n] = 1; o.post(d.n, alt);
+    };
+    cv.onpointerdown = function (e) {
+      e.preventDefault(); if (!cur || cur.done) return; var t = o.now() - cur.d.at; if (t < 0 || t > cur.d.dur) return;
+      var p = pt(e); if (J.trivia.down(cur.g, p.x, p.y, t, W, H)) { snd('toque'); manda(cur.g.sel); }
+    };
+    var frame = function () {
+      if (!alive) return; raf = requestAnimationFrame(frame);
+      var rc = cv.getBoundingClientRect(); if (Math.abs(rc.width - W) > 0.5 || Math.abs(rc.height - H) > 0.5) size(); // si cambió el alto del lienzo, los toques y el dibujo siguen calzando
+      var st = o.state(); var gp = (st && st.gp) || {}; var d = gp.des; var now = o.now(); var col = o.color();
+      x.clearRect(0, 0, W, H);
+      // llegó tarde (más de 0,8 s después de que salió la pregunta): esa no la juega y no manda nada
+      if (d && d.tipo === 'trivia' && (!cur || cur.d.n !== d.n)) { var late = !sent[d.n] && now - d.at > 800; cur = { d: d, g: J.trivia.init(), done: !!sent[d.n] || late, late: late }; }
+      var msg = ''; var sub = '';
+      if (cur && !cur.late && now < cur.d.at + cur.d.dur + 2500) {
+        var t = now - cur.d.at;
+        if (!cur.avisado && t >= -1500) { cur.avisado = true; snd('aviso'); }
+        if (t > cur.d.dur && !cur.done) manda(-1); // sin respuesta en los 4 s: 0
+        if (t < 0) {
+          // la cuenta antes de la pregunta (la pregunta aparece recién cuando parten los 4 s)
+          fuente(x, Math.min(W, H) * 0.09); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText('🏁 Trivia de carreras', W / 2, H * 0.3);
+          fuente(x, Math.min(W, H) * 0.3); x.fillStyle = '#ffd23f'; x.fillText(String(Math.ceil(-t / 1000)), W / 2, H * 0.58);
+          msg = '¡Prepárate!'; sub = 'Tienes 4 segundos para responder';
+        } else {
+          var r = cur.done ? o.result(cur.d.n) : null; var r1 = r && !r.no ? r : null;
+          J.trivia.draw(x, cur.g, t, W, H, cur.d, r1, col);
+          if (!cur.done) { msg = '¡Responde!'; sub = 'Toca la respuesta correcta'; }
+          else if (r && r.no) { msg = 'Tu respuesta no alcanzó a llegar'; sub = 'Prepárate para la próxima pregunta'; }
+          else if (!r1) { msg = 'Enviando tu respuesta…'; sub = ''; }
+          else if (r1.pts > 0) { msg = '¡Correcta! +50 puntos'; sub = 'Tu equipo carga batería'; }
+          else { msg = cur.g.sel >= 0 ? 'Incorrecta: 0 puntos' : 'Sin respuesta: 0 puntos'; sub = 'Esta vez no suma'; }
+          if (r1 && !cur.sono) { cur.sono = true; snd(r1.pts > 0 ? 'bien' : 'mal'); if (navigator.vibrate) { try { navigator.vibrate(r1.pts > 0 ? [40, 40, 40] : 60); } catch (er) { /* sigue */ } } }
+        }
+      } else {
+        if (cur && !cur.fin) { cur.fin = true; if (!cur.late) snd('fin'); }
+        var t2 = o.idle(x, W, H); msg = t2.msg; sub = t2.sub;
+      }
+      o.text(msg, sub);
+    };
+    raf = requestAnimationFrame(frame);
+    return { stop: function () { alive = false; cancelAnimationFrame(raf); window.removeEventListener('resize', size); }, juegos: J };
+  };
+  window.GPDes = { mount: mount, juegos: J, autoHoja: autoHoja };
+}());

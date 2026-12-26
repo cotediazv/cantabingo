@@ -1402,6 +1402,10 @@ require('./gp-prueba.js')({ app, isAdmin: (req) => validToken(req.get('x-admin')
 // Instancia aparte con sus copias en gpp/ y public/gppsim/: no cambia el Grand Prix de los locales ni /gps
 require('./gp-prueba-publico.js')({ app, isAdmin: (req) => validToken(req.get('x-admin')), fail, port: PORT });
 // ---------- fin de /gpp ----------
+// ---------- /gpt: la trivia de carreras en el celular del público (Cote, 26 dic: «crea una página con los nuevos juegos para que yo lo apruebe») ----------
+// Copia de /gpp con sus copias en gpt/ y public/gptsim/: los desafíos del público son una trivia de carreras. No cambia el Grand Prix de los locales, /gps ni /gpp
+require('./gp-trivia.js')({ app, isAdmin: (req) => validToken(req.get('x-admin')), fail, port: PORT });
+// ---------- fin de /gpt ----------
 require('./youtube.js')({ app }); // últimos videos del canal, para la página web
 require('./twitch.js')({ app }); // videos y transmisiones en vivo de Twitch, para la página web
 require('./instagram-web.js')({ app, db, save, insta }); // últimos videos de Instagram de cada local, para la página web

@@ -1,0 +1,4 @@
+/* /gpt: la trivia de carreras en el celular del público (Cote, 26 dic; copia de /gpp): la barra de arriba con la etapa y los botones (como la de /gps) */
+html.gpt-on .gpt-bar { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; gap: .4em; align-items: center; padding: .45em .6em; background: rgba(10, 12, 24, .92); color: #fff; font-size: 14px; }
+html.gpt-on .gpt-bar > b { flex: 1 1 100%; font-size: 15px; }
+html.gpt-on .gpt-bar .btn, html.gpt-on .gpt-bar button { font-size: 13px; padding: .35em .7em; min-height: 0; }
