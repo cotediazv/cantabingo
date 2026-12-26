@@ -640,10 +640,9 @@ function inscPaso(r, picked, dec, des, roleTxt, rolling) {
   if (rolling) return o;
   if (r.signup) {
     var end = new Date().getTime() + (r.clockUntil - r.now);
-    o.main = btn('📲 Inscripciones abiertas · <span class="insc-clock" data-end="' + end + '">' + clock(end - new Date().getTime()) + '</span> · ' + ins.length + ' inscritos', 'none', '', 'big primary paso', true);
-    o.alt = btn('⏹ Cerrar inscripciones', 'inscOff', '', 'big');
-  } else if (pend.length > nWant) o.main = btn('🎲 Sortear ' + (des ? roleTxt : 'los ' + nWant + ' que participan') + ' (se inscribieron ' + pend.length + ')', 'raffleDraw', '', 'big primary paso');
-  else if (pend.length) o.main = btn(des ? '✔ Seguir con ' + h(pend[0]) + ' (el único inscrito)' : '✔ Seguir con ' + (pend.length === 1 ? 'el único inscrito' : 'los ' + pend.length + ' inscritos'), 'raffleDraw', '', 'big primary paso');
+    o.main = btn('⏹ Cerrar inscripciones · <span class="insc-clock" data-end="' + end + '">' + clock(end - new Date().getTime()) + '</span> · ' + ins.length + (ins.length === 1 ? ' inscrito' : ' inscritos'), 'inscOff', '', 'big primary paso'); // el botón verde cierra (consejo KRB, 26 dic)
+  } else if (pend.length > nWant) o.main = btn('🎲 Sortear entre ' + pend.length + ' inscritos', 'raffleDraw', '', 'big primary paso');
+  else if (pend.length) o.main = btn(des || pend.length === 1 ? '✔ Seguir con ' + h(pend[0]) : '✔ Seguir con los ' + pend.length + ' inscritos', 'raffleDraw', '', 'big primary paso');
   else if (!r.signupAt && !picked.length) { o.main = btn('📲 Abrir inscripciones', 'inscOn', '', 'big primary paso'); o.alt = btn('🎲 Sortear entre todos los conectados (sin inscripciones)', 'raffleDraw', '', 'big'); }
   else o.alt = btn('📲 Abrir inscripciones otra vez', 'inscOn', '', 'big');
   return o;

@@ -277,8 +277,10 @@
     const lis = el.querySelectorAll('li');
     const spin = setInterval(() => {
       const t = Date.now() - t0; const k = Math.min(r.picks.length, Math.floor(t / step));
+      // mientras gira, un nombre que ya salió no se repite en la fila que gira (consejo KRB, 26 dic)
+      const out = r.picks.slice(0, k); const free = r.pool.filter((x) => !out.includes(x));
       lis.forEach((li, i) => {
-        if (i < k) { if (!li.classList.contains('ok')) { li.classList.add('ok'); li.textContent = r.picks[i]; } } else if (i === k) { li.className = 'spin'; li.textContent = r.pool[Math.floor(Math.random() * r.pool.length)]; }
+        if (i < k) { if (!li.classList.contains('ok')) { li.classList.add('ok'); li.textContent = r.picks[i]; } } else if (i === k) { li.className = 'spin'; li.textContent = free[Math.floor(Math.random() * free.length)] || '·'; }
       });
       if (t >= r.ms) {
         clearInterval(spin); if (full) { sfx.roll(false); sfx.play('win'); }

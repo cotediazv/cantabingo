@@ -986,16 +986,20 @@ window.ROSCO_HOWTO = [
 ];
 // Inscripción de El Rosko y ¿Quién quiere ser ganador? (Cote, 26 dic: como en El Festival, la gente se anota sola desde el
 // celular; si hay más anotados que cupos, sorteo entre ellos). TEXTOS DEL CELULAR EN UN SOLO LUGAR: para cambiar lo que dice
-// el celular al anotarse, se cambia solo aquí (el mismo estilo de El Festival: «¿Quieres participar?», «Inscribirme»).
+// el celular al anotarse, se cambia solo aquí. Textos de Cote (26 dic): «¡Sube a jugar <juego>!», «¿Quieres participar en
+// nuestro escenario?» y el botón «Inscribirse». Sirve para cualquier juego (también El Grand Prix): window.inscAsk(juego).
 window.INSC_TXT = {
-  ask: '¿Quieres participar?', // arriba, chico
-  big: (game) => `¡Sube a jugar ${game}!`, // grande, con el nombre del juego
-  btn: 'Inscribirme', // el botón
+  big: (game) => `¡Sube a jugar ${game}!`, // grande, con el nombre que se ve del juego
+  ask: '¿Quieres participar en nuestro escenario?', // debajo, chico
+  btn: 'Inscribirse', // el botón
   note: 'Te inscribes con el nombre con que entraste a la sala.',
   done: '✔ Estás inscrito', // ya se inscribió
   doneSub: 'Si se inscriben más personas que los cupos, haremos un sorteo. ¡Mira la pantalla!',
   closed: 'Inscripciones cerradas: ¡mira la pantalla!', // se cerró y no se inscribió
 };
+// La invitación a inscribirse, lista para cualquier juego (por ejemplo, desde carrera-ui.js: window.inscAsk('El Grand Prix')):
+// el título grande, la pregunta debajo y el botón «Inscribirse» (con data-insc="1": el juego decide qué hace al tocarlo)
+window.inscAsk = (game) => { const T = window.INSC_TXT; return `<p class="pvote-ask"><b>${esc(T.big(game))}</b>${esc(T.ask)}</p><button type="button" class="primary big pinsc-btn" data-insc="1">${esc(T.btn)}</button>`; };
 // Reloj de la inscripción en el celular: cada elemento con data-end (hora de término en este equipo) se actualiza solo
 const clockOf = (end) => { const t = Math.max(0, Math.ceil(((Number(end) || 0) - Date.now()) / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 window.clockOf = clockOf;
@@ -1514,7 +1518,7 @@ views.jugar = async (sid) => {
             <p class="pvote-ask">¿Quieres jugar?</p><div class="pact-yesno"><button type="button" class="primary big" data-raffle="1">✅ Sí, quiero jugar</button><button type="button" class="big" data-raffle="0">🙅 No, gracias, prefiero jugar online</button></div>`
           : myName ? `<div class="pvote-win">✅ ¡Confirmado${myRole}!<small>Acércate a nuestro escenario para jugar ${gName}</small></div>`
             // Inscripción abierta (Cote, 26 dic): el botón para anotarse, como en El Festival (textos en INSC_TXT)
-            : r.signup && !iIns ? `<p class="pvote-ask">${esc(T.ask)}<b>${esc(T.big(gName))}</b></p><button type="button" class="primary big pinsc-btn" data-insc="1">${esc(T.btn)}</button>
+            : r.signup && !iIns ? `${window.inscAsk(gName)}
               <p class="pvote-clock">Quedan <b class="insc-clock" data-end="${inscEnd}">${clockOf(inscEnd)}</b></p><p class="muted small" style="text-align:center;margin-top:8px">${esc(T.note)}</p>`
               : iIns ? `<div class="pvote-in">${esc(T.done)}<small>${esc(T.doneSub)}</small></div>`
                 : iDeclined ? `<p class="pvote-ask">👍 Elegiste jugar online<b>Juega ${trivia} desde tu celular</b></p>`
@@ -3419,12 +3423,12 @@ window.qrSala = (() => {
   const gameOf = (hash) => { const g = GAMES.find(([re]) => re.test(hash || '')); return g ? g[1] : ''; };
   const img = () => `<img class="qr" alt="Código QR para entrar a la sala" src="/api/qr?text=${encodeURIComponent(url())}">`;
   const small = (game) => `<div class="qrs-mini"><button type="button" class="qrs-open" aria-label="Agrandar el código QR">${img()}</button>
-    <div class="qrs-txt"><small>QR de la sala${game ? ` · ${esc(game)}` : ''}</small><span>Escanea el código QR con tu celular</span><button type="button" class="qrs-open qrs-btn">🔍 Agrandar imagen</button></div></div>`;
+    <div class="qrs-txt"><small>QR de la sala${game ? ` · ${esc(game)}` : ''}</small><span>Escanea el código QR <i class="nw">con tu celular</i></span><button type="button" class="qrs-open qrs-btn">🔍 Agrandar imagen</button></div></div>`;
   const close = () => { const el = document.getElementById('qrs-big'); if (el) el.remove(); };
   const open = (game) => {
     close();
     const el = document.createElement('div'); el.id = 'qrs-big';
-    el.innerHTML = `<div class="qrs-card">${game ? `<small>${esc(game)}</small>` : ''}${img()}<b>Escanea el código QR con tu celular</b><button type="button" class="big qrs-x">✕ Cerrar</button></div>`;
+    el.innerHTML = `<div class="qrs-card">${game ? `<small>${esc(game)}</small>` : ''}${img()}<b>Escanea el código QR <i class="nw">con tu celular</i></b><button type="button" class="big qrs-x">✕ Cerrar</button></div>`;
     el.onclick = close; // también se cierra tocando cualquier parte
     document.body.appendChild(el);
   };

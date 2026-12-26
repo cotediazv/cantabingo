@@ -356,6 +356,7 @@
   .t2 .r-win { top: 25rem !important; }
   .t2 .r-win .g-sub { font-size: 2rem; }
   .t2 .r-win .big { margin-top: 1.6rem; font-size: 7.2rem; white-space: normal; } /* el nombre entero y grande, en las líneas que necesite */
+  .pv-insc-cta { margin-top: 3rem; } .t2 .pv-insc-cta { color: #fff; } .t2 .r-win.pv-insc-mid { top: 36rem !important; } .t2 .r-win.pv-insc-des { top: 33rem !important; }
   .t2 .r-list { top: 20rem !important; } .t2 .r-list.r-low { top: 46rem !important; }
   .t2 .d-pool { top: 19.5rem !important; } .t2 .d-pool .rows li { font-size: 4.3rem; }
   .t2 .d-pool .rows li, .t2 .d-list .rows li { white-space: nowrap; overflow: hidden; } /* una línea: si no cabe, se achica la letra */
@@ -975,7 +976,9 @@
       var o = '<div class="abs g-title fit">' + se(isRosco ? '🏆 ¡Ganador de El Rosko!' : r.mode === 'tie' ? 'Desempate del bingo' : isDes ? '🎲 ¿Quién quiere ser ganador? · Sorteo' : '🎲 Sorteo de concursantes') + '</div>';
       if (insc) {
         var gN = isDes ? '¿Quién quiere ser ganador?' : 'El Rosko';
-        if (r.signup) o += '<div class="abs r-win" style="top:26rem"><div class="g-sub">Inscripciones abiertas · <b class="pv-insc-clock">' + clock(r.clockUntil - now()) + '</b></div><b class="big fit" style="display:block">' + h('¿Quieres jugar ' + gN + '?') + '</b><div class="g-sub">Inscríbete desde tu celular · ' + (r.signups || []).length + ' inscritos</div></div>';
+        if (r.signup) o += '<div class="abs r-win' + ((r.picked || []).length ? '' : isDes ? ' pv-insc-mid pv-insc-des' : ' pv-insc-mid') + '" style="top:26rem"><div class="g-sub">Inscripciones abiertas · <b class="pv-insc-clock">' + clock(r.clockUntil - now()) + '</b></div><b class="big fit" style="display:block">' + h(isDes ? gN : '¿Quieres jugar ' + gN + '?') + '</b><div class="g-sub">' + (r.signups || []).length + ((r.signups || []).length === 1 ? ' inscrito' : ' inscritos') + '</div>' +
+          // la segunda franja, corta y alineada con la primera; el llamado debajo y el bloque al medio, sin hueco antes del QR (consejo KRB, 26 dic)
+          ((r.picked || []).length ? '</div>' : '<div class="mid pv-insc-cta">Inscríbete desde tu celular</div></div>');
         else o += '<div class="abs r-win" style="top:26rem"><div class="g-sub">Inscripciones cerradas</div><b class="big fit" style="display:block">' + h(isDes ? 'Sorteamos al participante' : 'Sorteamos a los ' + r.need + ' que participan') + '</b><div class="g-sub">Se inscribieron ' + r.pending + ' personas</div></div>';
       }
       if (rolling) o += '<div class="abs big gold r-roll' + tv('', ' fit') + '" style="top:30rem">' + se('🎲 Sorteando…') + '</div>';

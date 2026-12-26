@@ -5092,9 +5092,11 @@ body.anim .krb-mark { z-index: -1; }
 .qrs-txt small { color: var(--muted, #b8b3c4); font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; }
 .qrs-txt span { font-weight: 700; }
 .qrs-txt .qrs-btn { justify-self: start; padding: 8px 12px; }
-#qrs-big { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9500; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(8, 7, 12, .94); }
+#qrs-big { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9500; display: flex; align-items: center; justify-content: center; padding: 16px; background: #08070c; }
 #qrs-big .qrs-card { display: grid; justify-items: center; gap: 14px; width: 100%; max-width: 560px; text-align: center; color: #fff; }
 #qrs-big small { font-size: 1rem; text-transform: uppercase; letter-spacing: .08em; color: #f4bf5a; }
 #qrs-big img.qr { box-sizing: border-box; width: min(92vw, 68vh); height: min(92vw, 68vh); padding: 14px; background: #fff; border-radius: 18px; }
 #qrs-big b { font-size: 1.5rem; line-height: 1.2; }
 #qrs-big .qrs-x { min-width: 60%; }
+/* revisión del consejo (26 dic): «con tu celular» nunca queda partido ni con una palabra sola */
+.qrs-txt .nw, #qrs-big .nw { font-style: normal; white-space: nowrap; }

@@ -115,6 +115,9 @@ test('El Festival: inscripción con canción, sorteo de cupos, 5 notas y redoble
 test('la tómbola de El Festival sirve también para los inscritos de El Rosko y ¿Quién quiere ser ganador?', async () => {
   const vui = await (await fetch(`${srv.url}/vote-ui.js`)).text();
   assert.match(vui, /window\.drawRollShow = \(r, o\) =>/);
+  // mientras gira, la fila que gira no muestra un nombre que ya salió en otra fila (consejo KRB, 26 dic)
+  assert.match(vui, /const out = r\.picks\.slice\(0, k\); const free = r\.pool\.filter\(\(x\) => !out\.includes\(x\)\);/);
+  assert.match(vui, /li\.textContent = free\[Math\.floor\(Math\.random\(\) \* free\.length\)\]/);
   assert.match(vui, /const voteRoll = \(st\) => window\.drawRollShow\(st\.drawRoll/);
   const rui = await (await fetch(`${srv.url}/raffle-ui.js`)).text();
   assert.match(rui, /window\.drawRollShow\(st\.drawRoll/);

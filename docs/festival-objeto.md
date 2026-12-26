@@ -4,7 +4,7 @@
 
 ## Inscripción compartida y QR del animador (26 dic)
 
-- **La misma inscripción en El Rosko y ¿Quién quiere ser ganador?** (Cote, 26 dic): esos dos juegos ahora se inscriben como El Festival (abrir inscripciones de 90 s, «Inscribirme» en el celular, lista en el panel y, si hay más inscritos que cupos, sorteo con **esta misma tómbola**). La tómbola quedó como `window.drawRollShow(drawRoll, { now, venue, head, ask })` en `vote-ui.js` (El Festival la llama igual que antes con `voteRoll`). Detalle en `docs/rosko.md`. El Festival y El objeto más extraño no cambian.
+- **La misma inscripción en El Rosko y ¿Quién quiere ser ganador?** (Cote, 26 dic): esos dos juegos ahora se inscriben como El Festival (abrir inscripciones de 90 s, «Inscribirse» en el celular, lista en el panel y, si hay más inscritos que cupos, sorteo con **esta misma tómbola**). La tómbola quedó como `window.drawRollShow(drawRoll, { now, venue, head, ask })` en `vote-ui.js` (El Festival la llama igual que antes con `voteRoll`). Detalle en `docs/rosko.md`. El Festival y El objeto más extraño no cambian (tampoco sus textos del celular). En la tómbola, la fila que gira ya no muestra un nombre que salió en otra fila (consejo KRB, 26 dic; vale también para El Festival).
 - **QR de la sala en el teléfono del animador** (Cote, 26 dic): también en El Festival y El objeto más extraño (ver `docs/animador.md`).
 
 ## Panel y pasos

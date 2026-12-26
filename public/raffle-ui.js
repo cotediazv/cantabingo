@@ -88,20 +88,21 @@
       const pend = ins.filter((n) => !picked.includes(n) && !dec.includes(n));
       const canMore = !full && !rolling;
       const nWant = des ? 1 : Math.max(0, G.n - picked.length);
-      const what = des ? G.role(picked.length) : `los ${nWant} que participan`;
       const free = p.connected.filter((n) => !picked.includes(n) && !dec.includes(n)).length;
       let alt = null; // botón de abajo (opcional, sin verde)
       $('#rf-draw').dataset.signup = '';
       $('#rf-draw').classList.remove('rf-on');
       if (canMore && r.signup) {
-        $('#rf-draw').innerHTML = `📲 Inscripciones abiertas · <span class="insc-clock" data-end="${Date.now() + (r.clockUntil - (r.now || Date.now()))}">${window.clockOf(Date.now() + (r.clockUntil - (r.now || Date.now())))}</span> · ${ins.length} inscritos`;
-        $('#rf-draw').disabled = true; $('#rf-draw').classList.add('rf-on');
-        alt = { t: '⏹ Cerrar inscripciones', signup: '0' };
+        // el botón verde cierra las inscripciones (consejo KRB, 26 dic: sin franja gris), con el reloj y cuántos van
+        const end = Date.now() + (r.clockUntil - (r.now || Date.now()));
+        $('#rf-draw').innerHTML = `⏹ Cerrar inscripciones · <span class="insc-clock" data-end="${end}">${window.clockOf(end)}</span> · ${ins.length} ${ins.length === 1 ? 'inscrito' : 'inscritos'}`;
+        $('#rf-draw').disabled = false; $('#rf-draw').classList.add('rf-on');
+        $('#rf-draw').dataset.signup = '0'; $('#rf-draw').dataset.load = '';
       } else if (canMore && pend.length > nWant) {
-        $('#rf-draw').textContent = `🎲 Sortear ${what} (se inscribieron ${pend.length})`;
+        $('#rf-draw').textContent = `🎲 Sortear entre ${pend.length} inscritos`;
         $('#rf-draw').disabled = false; $('#rf-draw').dataset.load = '';
       } else if (canMore && pend.length) {
-        $('#rf-draw').textContent = des ? `✔ Seguir con ${pend[0]} (el único inscrito)` : `✔ Seguir con ${pend.length === 1 ? 'el único inscrito' : `los ${pend.length} inscritos`}`;
+        $('#rf-draw').textContent = des || pend.length === 1 ? `✔ Seguir con ${pend[0]}` : `✔ Seguir con los ${pend.length} inscritos`;
         $('#rf-draw').disabled = false; $('#rf-draw').dataset.load = '';
       } else if (canMore && !r.signupAt && !picked.length) { // al empezar: abrir inscripciones
         $('#rf-draw').textContent = '📲 Abrir inscripciones'; $('#rf-draw').disabled = false;
@@ -136,7 +137,7 @@
         location.hash = '#/desafioctl'; return;
       }
       if (d.load) { $('#rf-create').click(); return; }
-      if (d.signup) { try { await api('POST', '/api/raffle/signup', { on: true }); toast('Inscripciones abiertas'); await load(); } catch (err) { fail(err); } return; }
+      if (d.signup) { try { await api('POST', '/api/raffle/signup', { on: d.signup === '1' }); toast(d.signup === '1' ? 'Inscripciones abiertas' : 'Inscripciones cerradas'); await load(); } catch (err) { fail(err); } return; }
       try { await api('POST', '/api/raffle/draw'); toast('Sorteando en pantalla…'); await load(); } catch (err) { fail(err); }
     };
     // Botón de abajo: cerrar o abrir otra vez las inscripciones, o sortear entre todos los conectados
@@ -225,8 +226,8 @@
         $('#rf-stage').dataset.i = iSig;
         const end = Date.now() + ((st.clockUntil || 0) - st.now);
         if (st.signup) {
-          $('#rf-stage').innerHTML = `<div class="rf-card rf-insc"><span class="rf-kicker">Inscripciones abiertas</span><span class="rf-name small">¿Quieres jugar ${esc(gName)}?</span>
-            <span class="rf-sub">Inscríbete desde tu celular · <b class="insc-clock" data-end="${end}">${window.clockOf(end)}</b> · ${(st.signups || []).length} inscritos</span></div>`; // el QR ya está en la esquina (sin información duplicada)
+          $('#rf-stage').innerHTML = `<div class="rf-card rf-insc"><span class="rf-kicker">Inscripciones abiertas</span><span class="rf-name small">${isDes ? esc(gName) : `¿Quieres jugar ${esc(gName)}?`}</span>
+            <span class="rf-sub">Inscríbete desde tu celular · <b class="insc-clock" data-end="${end}">${window.clockOf(end)}</b> · ${(st.signups || []).length} ${(st.signups || []).length === 1 ? 'inscrito' : 'inscritos'}</span></div>`; // el QR ya está en la esquina (sin información duplicada)
         } else if (st.overflow) {
           $('#rf-stage').innerHTML = `<div class="rf-card rf-insc"><span class="rf-kicker">Inscripciones cerradas</span><span class="rf-name small">${isDes ? (st.picked.length ? 'Sorteamos al reemplazo' : 'Sorteamos al participante') : `Sorteamos a los ${st.need} que participan`}</span><span class="rf-sub">Se inscribieron ${st.pending} personas</span></div>`;
         } else {
