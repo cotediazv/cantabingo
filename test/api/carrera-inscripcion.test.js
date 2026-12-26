@@ -1,0 +1,98 @@
+// La inscripción de pilotos del Grand Prix, como la del Festival (Cote, 26 dic: «creo que la forma de inscripción para el Gran
+// Premio sea igual que para el Festival de Karaoke»): el panel abre las inscripciones (con reloj, se cierran solas), la gente
+// se anota desde el celular; con más anotados que pilotos se sortea entre los anotados (con la tómbola en pantalla); con menos,
+// corren los anotados (2 o más); con menos de 2, el sorteo entre todos los de la sala. Quien dijo «No, gracias» queda fuera.
+// «Quitar», «Cambiar» y 4/3/2 pilotos siguen. Las personas virtuales también se anotan.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const { startServer } = require('../helpers');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const ROOT = path.join(__dirname, '../..');
+
+test('Grand Prix: inscripción de pilotos como en El Festival (abrir, anotarse, sortear entre los anotados, menos de 5, menos de 2)', async () => {
+  const srv = await startServer({ env: { CARRERA_INSC_MS: '1500' } });
+  try {
+    const { sid } = await srv.openRoom({ theme: 'kennedy', count: 30 });
+    const gente = {};
+    for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FELI', 'GABI', 'HUGO', 'INES', 'JUAN']) gente[n] = (await srv.join(sid, n, 'PRUEBA')).token;
+    const host = (action, x = {}) => srv.admin.post('/api/carrera/host', { action, ...x });
+    const call = (action, x = {}) => srv.admin.call('POST', '/api/carrera/host', { action, ...x });
+    const anotar = (n, on) => srv.call('POST', '/api/carrera/vol', { sid, token: gente[n], ...(on === false ? { on: false } : {}) });
+    const nuevo = async () => { await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp' } }); };
+
+    // 1) más anotados que pilotos: se sortean los 5 entre los anotados, con la tómbola
+    await nuevo();
+    let st = await host('inscribir', { on: true });
+    assert.equal(st.insc.open, true, 'las inscripciones se abren'); assert.ok(st.insc.until > st.now, 'con su reloj');
+    const siete = ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FELI', 'GABI'];
+    for (const n of siete) assert.equal((await anotar(n)).status, 200, `${n} se anota desde su celular`);
+    st = await srv.admin.get('/api/carrera/host'); assert.equal(st.insc.n, 7, '7 anotados');
+    await wait(2000); st = await srv.admin.get('/api/carrera/host');
+    assert.equal(st.insc.open, false, 'al agotarse el reloj, las inscripciones se cierran solas');
+    assert.equal((await anotar('HUGO')).status, 409, 'con las inscripciones cerradas ya no se anota nadie');
+    st = await host('riders');
+    assert.equal(st.horses.length, 5, 'se sortean 5 pilotos');
+    const nombres = st.horses.map((h) => h.name.split(' ')[0]);
+    assert.ok(nombres.every((n) => siete.includes(n)), `solo entre los anotados: ${nombres.join(', ')}`);
+    assert.ok(st.drawRoll && st.drawRoll.picks.length === 5 && st.drawRoll.pool.length === 7, 'la tómbola en pantalla, como en El Festival');
+    // «Cambiar» y «Quitar» siguen; «Cambiar» toma primero a otro anotado
+    const fuera = siete.filter((n) => !nombres.includes(n));
+    st = await host('swap', { horse: 0 });
+    assert.ok(fuera.includes(st.horses[0].name.split(' ')[0]), '«Cambiar» trae a un anotado que no había salido');
+    st = await host('quitar', { horse: 4 }); assert.equal(st.horses.length, 4, '«Quitar» sigue');
+    // 4/3/2 pilotos: se vuelve a sortear entre los anotados
+    st = await host('riders', { n: 3 }); assert.equal(st.horses.length, 3);
+    assert.ok(st.horses.every((h) => siete.includes(h.name.split(' ')[0])), 'con 3 pilotos, también entre los anotados');
+
+    // 2) «No, gracias» queda fuera (no vuelve a salir ni se puede anotar de nuevo)
+    await nuevo(); await host('inscribir', { on: true });
+    for (const n of ['ANA', 'BETO', 'CATA']) await anotar(n);
+    st = await host('inscribir', { on: false }); assert.equal(st.insc.open, false, '«Cerrar» las inscripciones');
+    st = await host('riders');
+    assert.equal(st.horses.length, 3, 'menos anotados que pilotos: corren los 3 anotados');
+    assert.ok(!st.drawRoll, 'sin sorteo: caben todos');
+    const ana = st.horses.find((h) => h.name.startsWith('ANA'));
+    await srv.call('POST', '/api/carrera/ok', { sid, token: gente.ANA, yes: false });
+    st = await srv.admin.get('/api/carrera/host');
+    assert.ok(!st.horses.some((h) => h.name.startsWith('ANA')), 'quien dijo «No, gracias» sale');
+    assert.ok(ana, 'ANA había salido');
+
+    // 3) menos de 2 anotados: no se sortea entre los anotados; el panel ofrece el sorteo entre todos
+    await nuevo(); await host('inscribir', { on: true }); await anotar('JUAN'); await host('inscribir', { on: false });
+    assert.equal((await call('riders')).status, 409, 'con 1 anotado no alcanza');
+    st = await host('riders', { todos: 1 }); assert.equal(st.horses.length, 5, 'el sorteo de siempre, entre todos los de la sala');
+
+    // 4) sin abrir inscripciones, como antes
+    await nuevo(); st = await host('riders'); assert.equal(st.horses.length, 5); assert.equal(st.insc, null);
+  } finally { await srv.stop(); }
+});
+
+test('Grand Prix: las personas virtuales también se anotan mientras la inscripción está abierta', async () => {
+  const srv = await startServer({ env: { CARRERA_INSC_MS: '30000' } });
+  try {
+    const { sid } = await srv.openRoom({ theme: 'kennedy', count: 200 });
+    await srv.admin.post('/api/sim/start', { sid, n: 120 });
+    await srv.admin.post('/api/stage', { show: 'carrera' });
+    await srv.admin.post('/api/carrera/host', { action: 'new' }); await srv.admin.post('/api/carrera/host', { action: 'cfg', cfg: { modo: 'gp', apuestaSeg: 0 } });
+    await srv.admin.post('/api/carrera/host', { action: 'inscribir', on: true });
+    let st = null;
+    for (let i = 0; i < 50; i++) { await wait(500); st = await srv.admin.get('/api/carrera/host'); if (st.insc.n >= 3) break; }
+    assert.ok(st.insc.n >= 3, `se anotaron ${st.insc.n} personas virtuales`);
+  } finally { await srv.stop(); }
+});
+
+test('la inscripción en el panel, en el modo animador y en /cc; los textos del celular en un solo lugar', () => {
+  const ui = fs.readFileSync(path.join(ROOT, 'public/carrera-ui.js'), 'utf8');
+  const cc = fs.readFileSync(path.join(ROOT, 'public/cc.html'), 'utf8');
+  assert.match(ui, /const GP_INSC = \{\n {4}titulo: \(\) => `¡Sube a jugar El \$\{nm\(\)\}!`,[^\n]*\n {4}pregunta: '¿Quieres participar en nuestro escenario\?',[^\n]*\n {4}boton: 'Inscribirse',/, 'los textos de Cote (26 dic), en un solo lugar');
+  for (const x of ['¡Sube a jugar El', '¿Quieres participar en nuestro escenario?', "'Inscribirse'"]) assert.equal(ui.split(x).length - 1, 1, `«${x}» está una sola vez`);
+  assert.match(ui, /<p class="pvote-ask"><b>\$\{esc\(GP_INSC\.titulo\(\)\)\}<\/b>\$\{esc\(GP_INSC\.pregunta\)\}<\/p>/, 'el título arriba y la pregunta debajo');
+  assert.match(ui, /data-cr="inscribir" data-on="1">📲 Abrir inscripciones</, 'el panel abre las inscripciones (como en El Festival)');
+  assert.match(ui, /🎲 Sortear los 5 pilotos \(\$\{n\} inscritos\)/); assert.match(ui, /🏎️ Corren los \$\{n\} inscritos/);
+  assert.match(ui, /data-cr="riders" data-todos="1">🎲 Sortear entre todos los de la sala/, 'con menos de 2, el sorteo entre todos');
+  assert.match(ui, /el\.id = 'vroll';/, 'la misma tómbola del Festival');
+  assert.match(cc, /btn\('📲 Abrir inscripciones', 'crAct', d\('x', 'inscribir'\) \+ d\('on', '1'\)/, '/cc: abrir inscripciones');
+  assert.match(cc, /if \(el\.getAttribute\('data-todos'\)\) body\.todos = 1;/);
+});

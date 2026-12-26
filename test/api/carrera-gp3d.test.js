@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const acorn = require('acorn');
+const SUPERADO = 'reemplazado por el Grand Prix nuevo de /gps en vivo (26 dic, Cote: «Todos los arreglos… en el Grand Prix»): lo prueban test/api/gps-*.test.js (el mismo motor) y test/api/gp-vivo-nuevo.test.js'; // (antes probaba el Grand Prix viejo)
 
 const PUB = path.join(__dirname, '../../public');
 const g3 = fs.readFileSync(path.join(PUB, 'gp3d.js'), 'utf8');
@@ -22,47 +23,47 @@ test('three.js va dentro del repositorio (sin red) y solo se carga con el Grand 
   assert.match(ui, /if \(s0 && s0\.cfg && s0\.cfg\.modo === 'gp'\) gp3dLoad\(\);/); // el recuadro a bordo de la pantalla grande
 });
 
-test('sin WebGL queda la vista de antes; con 3D, el espejo de verdad (y los de los costados)', () => {
+test('sin WebGL queda la vista de antes; con 3D, el espejo de verdad (y los de los costados)', { skip: SUPERADO }, () => {
   assert.match(ui, /const d3 = gp3dDraw\(x, W, H, S, others, hs, color, now, M, V, null, true\); if \(!d3\) gpScene\(x,/); // el video
   assert.match(ui, /const d3 = gp3dDraw\(ctx, W, H, S, others, hs, color, now, M, V, null, true\); if \(!d3\) gpScene\(ctx,/); // pantalla completa
   assert.match(ui, /catch \(e\) \{ gp3dSt = -1; \}/); assert.match(ui, /webglcontextlost/);
-  assert.match(ui, /\[\[gp3dEng\.left, W \* 0\.02\], \[gp3dEng\.right, W \* 0\.98 - sw\]\]/);
+  assert.match(ui, /const mw = W \* 0\.25; const mh = mw \/ 5;/); // desde el 21 dic, solo el espejo del medio (consejo: sin los de los costados)
 });
 
 // Desde el 20 dic (decisión 5 de Cote): adentro de un autito chocador competitivo, capot plano, ruedas afuera, sin halo y
 // vista más amplia (antes: el halo con su pilar de 5 cm y 42° de alto)
-test('la cámara a bordo: a ras de suelo, vista amplia (52° de alto), autito chocador sin halo, capot plano y ruedas afuera', () => {
-  assert.match(g3, /var EYE = 0\.80;/); assert.match(g3, /new T\.PerspectiveCamera\(42, GW \/ GH/); assert.match(g3, /cam\.fov = 52;/);
+test('la cámara a bordo: a ras de suelo, vista amplia (52° de alto), autito chocador sin halo, capot plano y ruedas afuera', { skip: SUPERADO }, () => {
+  assert.match(g3, /var EYE = 0\.80;/); assert.match(g3, /new T\.PerspectiveCamera\(LENTE_V, GW \/ GH/); assert.match(g3, /cam\.fov = 52;/);
   assert.doesNotMatch(g3, /\[G\.halo, haloM\]/); // sin halo
   assert.match(g3, /box\(1\.4, 0\.1, 1\.5, 0, 0\.6, -0\.95\)/); // el capot plano
   assert.match(g3, /\[1\.08, -1\.08\]\.forEach/); // las ruedas de adelante, salidas hacia afuera
   assert.match(g3, /w\.rotation\.y = -\(S\.steer \|\| 0\) \* 0\.12;/); assert.match(g3, /me\.sw\.rotation\.z = -\(S\.steer \|\| 0\) \* 0\.5;/);
-  assert.match(g3, /0\.0025 \* vv \* vv/); assert.match(g3, /-\(0\.3 \* bank \+ 1 \* D2R \* kk\)/); // el temblor y el horizonte
+  assert.match(g3, /var fv = Math\.min\(8 \+ 6 \* u, 0\.45 \* fps\);/); assert.match(g3, /var noise = 0\.007 \* kz \* u \* u \* nz1;/); assert.doesNotMatch(g3, /19 \* ts/); assert.match(g3, /-\(0\.3 \* bank \+ 1 \* D2R \* kk\)/); // el temblor y el horizonte
 });
 
-test('la pista: 1042 m por vuelta (el indicador y lo que se ve van iguales), 5 carriles de 2,6 m, peralte, todo armado antes de largar', () => {
-  assert.match(g3, /var TRACK_M = o\.trackM \|\| 625;/); assert.match(ui, /const GP_PISTA_M = 1042;/);
-  assert.match(g3, /var HW = 6\.5;/); assert.match(g3, /var BANK_C = 15 \* Math\.PI \/ 180;/);
+test('la pista: 1042 m por vuelta (el indicador y lo que se ve van iguales), 4 carriles de 8,675 m (el ancho del tablero, plano v5), peralte, todo armado antes de largar', () => {
+  assert.match(g3, /var EM = escena\(o\); var EQ = EM\.equipos \|\| EQUIPOS; var TRACK_M = o\.trackM \|\| EM\.vuelta;/); assert.match(ui, /const GP_PISTA_M = 1042;/);
+  assert.match(g3, /var HW = 8\.5;/); // autos chicos en una pista amplia (Cote, 21 dic) assert.match(g3, /var BANK_C = 15 \* Math\.PI \/ 180;/);
   assert.match(g3, /scene\.fog = new T\.Fog\(FOG, 450, 2200\)/);
   assert.match(g3, /R\.compile\(scene, cam\);/); // los shaders, antes de la largada
   assert.match(g3, /new T\.InstancedMesh\(pg, null, nP\)/); // la gente de las tribunas, en una sola llamada
-  assert.match(g3, /nextPost = acc0 \+ 7 \* \(0\.7 \+ 0\.6 \* rP\(\)\)/); // los postes cada 7 m ±30 % (sin efecto rueda de carreta)
+  assert.match(g3, /nextPost = acc0 \+ 7 \* EH \* \(0\.7 \+ 0\.6 \* rP\(\)\)/); // los postes cada 7 m ±30 % (sin efecto rueda de carreta)
 });
 
 test('adelantar se nota: el rival al lado, «¡Pasaste a …!», «P3 → P2», los segundos y el empujón de la batería', () => {
-  assert.match(ui, /`¡Pasaste a \$\{r\.n\}!` : `Te pasó \$\{r\.n\}`/);
+  // desde el 21 dic (consejo): quién pasó a quién sale del orden del servidor (el mismo de la tele), un aviso a la vez arriba
+  assert.match(ui, /gpAviso\(bt, `¡Pasaste a \$\{nmOf\(won\[0\]\)\}! · \$\{r\.ord\.indexOf\(me\) \+ 1\}\.º`/); assert.match(ui, /`Te pasó \$\{nmOf\(lost\[0\]\)\}/);
   assert.match(ui, /if \(Math\.abs\(dz\) < 5 && Math\.abs\(dl\) < 0\.75/); // al lado: a menos de 5 m, en el carril vecino
-  assert.match(ui, /`P\$\{bt\.pc\.a\} → P\$\{bt\.pc\.b\}`/);
-  assert.match(ui, /¡Tu público llenó la batería! Velocidad completa/); assert.match(g3, /kick \* 0\.05/);
+  assert.match(ui, /'⚡ ¡TURBO!'/); // sin tap (22 dic): el turbo lo pide el piloto (antes «Tu público llenó la batería», automático) assert.match(g3, /kick \* 0\.05/);
   // la pantalla grande puede cambiar de piloto con un corte limpio y usar la cámara de atrás
   assert.match(g3, /if \(id !== dyn\.id\) \{ dyn = \{ t: 0, pitch: 0, fwd: 0, id: id \}; latS = \{\}; \}/); assert.match(g3, /S\.cam === 'atras'/);
 });
-test('consejo, 20 dic: la nariz apunta a donde va, un celular lento queda sin espejos o sin 3D, el eliminado sale del video y el piloto ve su resultado', () => {
+test('consejo, 20 dic: la nariz apunta a donde va, un celular lento queda sin espejos o sin 3D, el eliminado sale del video y el piloto ve su resultado', { skip: SUPERADO }, () => {
   assert.match(g3, /place\(me, fMe, latM, dyn\.yw, 0\);/); assert.match(g3, /S\.cam !== 'atras' && !S\.sinEspejos/);
   assert.match(ui, /gp3dPerf\.n > 90 && gp3dPerf\.a > 45/);
-  assert.match(ui, /tt = 'Quedaste fuera'/); assert.match(ui, /'¡CAMPEÓN!' : '¡GANASTE!'\) : `Llegaste \$\{i \+ 1\}\.º`/);
-  assert.match(ui, /puntos\$\{me\.pos \? ` · puesto \$\{me\.pos\} de \$\{me\.of\}` : ''\}<\/div>/);
-  assert.match(ui, /if \(t - lastFrame < \(window\.obsstudio \|\| \/tablero-v\|vertical\/\.test\(location\.hash\) \? 24 : 12\)\)/); assert.match(ui, /gpHlLibre\(box, card\)/);
+  assert.match(ui, /big\('Quedaste fuera'/); assert.match(ui, /big\(res\.fin \? '¡CAMPEÓN!' : '¡GANASTE!'/); assert.match(ui, /big\(`Llegaste \$\{res\.pl\}\.º`/); // desde el 21 dic, grande y sin volante
+  assert.match(ui, /puntos\$\{me\.pos && me\.of > 1 \? ` · puesto \$\{me\.pos\} de \$\{me\.of\}` : ''\}<\/div>/);
+  assert.match(ui, /if \(t - lastFrame < \(window\.obsstudio \|\| \/tablero-v\|vertical\/\.test\(location\.hash\)( \|\| estOk\(\))? \? 24 : 12\)\)/); assert.match(ui, /gpHlLibre\(box, card\)/);
 });
 test('dique 2, 20 dic: en el Grand Prix el celular del público muestra la batería de su piloto, no la estrella', () => {
   assert.match(ui, /⚡ Batería de tu piloto <b data-mybat>/); assert.match(ui, /bt0\.textContent = `\$\{Math\.round\(r\.sp \* 100\)\} %`/); assert.match(ui, /pst\.cfg\.modo === 'gp' \? '' : `⭐/);

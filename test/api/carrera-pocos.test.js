@@ -16,7 +16,7 @@ const cc = fs.readFileSync(path.join(ROOT, 'public/cc.html'), 'utf8');
 const PLAN = { 5: { races: [1, 2, 3], final: 3 }, 4: { races: [2, 3], final: 3 }, 3: { races: [3], final: 3 }, 2: { races: [3], final: 2 } };
 
 test('Grand Prix con 5, 4, 3 y 2 pilotos: desde qué carrera parte, cuántas se corren y la final', async () => {
-  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10', CARRERA_CLAS_MS: '300' } });
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10', CARRERA_PRACT_MS: '300', CARRERA_CLAS_MAX_MS: '500' } });
   try {
     const { sid } = await srv.openRoom({ theme: 'kennedy', count: 30 });
     for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FELI', 'GABI', 'HUGO']) await srv.join(sid, n, 'PRUEBA');
@@ -33,17 +33,19 @@ test('Grand Prix con 5, 4, 3 y 2 pilotos: desde qué carrera parte, cuántas se 
       for (let i = 0; i < 5 && st.phase !== 'done'; i++) {
         st = await host('open');
         seen.push(st.race);
-        assert.deepEqual(st.row, [st.race, st.race], `con ${n}: la carrera ${st.race} usa los puntos de la carrera ${st.race} del formato de 5`);
-        if (i === 0) { // la clasificación es antes de la primera carrera que se corre (aunque no sea la 1)
-          st = await host('clasif'); assert.ok(st.clas, `con ${n}: hay clasificación antes de la primera carrera`);
-          await wait(800); st = await srv.admin.get('/api/carrera/host');
-          assert.ok(st.clas && st.clas.done, 'la clasificación terminó');
-        } else assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'clasif' })).status, 409, 'desde la segunda que se corre, sin clasificación');
+        // (Grand Prix sin tap, 26 dic: el público suma con sus desafíos, no por el lugar: sin puntos por lugar en el Grand Prix)
+        if (i === 0) { // la práctica y la clasificación (vuelta lanzada) son antes de la primera carrera que se corre (aunque no sea la 1)
+          st = await host('practica', { forzar: 1 }); assert.equal(st.gp.fase, 'practica', `con ${n}: hay práctica antes de la primera carrera`);
+          st = await host('practicastop');
+          st = await host('clasif', { forzar: 1 }); assert.equal(st.gp.fase, 'clas', `con ${n}: hay clasificación antes de la primera carrera`);
+          st = await host('clasifstop');
+          assert.equal(st.gp.next, 'carrera', 'la clasificación terminó');
+        } else assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'clasif', forzar: 1 })).status, 409, 'desde la segunda que se corre, sin clasificación');
         st = await host('pista'); assert.equal(st.pista, true);
         const r = await host('go', { forzar: 1 }); assert.equal(r.phase, 'race', `con ${n}: «Iniciar» larga la carrera ${st.race}`);
         await wait(Math.max(0, r.run.start - r.now) + 100);
         st = await host('stop');
-        if (st.phase === 'result') st = await host('baterias');
+        // (sin tap, 26 dic: ya no hay ranking de baterías entre carreras; el público suma con sus desafíos)
       }
       assert.deepEqual(seen, plan.races, `con ${n}: se corren las carreras ${plan.races.join(', ')}`);
       assert.equal(st.phase, 'done', `con ${n}: termina con el podio final`);
@@ -136,11 +138,11 @@ test('El panel, el modo animador y /cc: elegir 4, 3 o 2 pilotos, abrir desde la 
   assert.match(ui, /data-cr="riders" data-n="\$\{n\}">🎲 \$\{n\} pilotos/, 'botones para sortear 5, 4, 3 o 2 pilotos en el panel');
   assert.match(ui, /n: b\.dataset\.n \? Number\(b\.dataset\.n\) : undefined/, 'el panel manda cuántos pilotos');
   assert.match(ui, /data-cr="open">▶ Abrir \$\{st\.first === st\.races \? 'la final' : `la carrera \$\{st\.first \|\| 1\}`\}/, 'abre la carrera con que parte (con 3 o 2, la final)');
-  assert.match(ui, /st\.race === \(st\.first \|\| 1\) && !st\.pista \? '<button class="primary big paso" data-cr="clasif">/, 'la clasificación, antes de la primera que se corre');
+  assert.match(ui, /G\.next === 'clas' \? '<button class="primary big paso" data-cr="clasif">/, 'la clasificación, antes de la primera que se corre (el servidor dice cuándo: `gp.next`)');
   assert.match(ui, /class="primary big paso" data-cr="go">🏁 Iniciar carrera</, '«Iniciar carrera», verde, con la clase paso y siempre con ese texto (Cote, 26 dic)');
   assert.match(cc, /btn\('🎲 ' \+ ns\[ni\] \+ ' pilotos', 'crAct', d\('x', 'riders'\) \+ d\('n', ns\[ni\]\)/, '/cc: sortear 5, 4, 3 o 2 pilotos');
   assert.match(cc, /if \(n\) body\.n = Number\(n\)/, '/cc manda cuántos pilotos');
-  assert.match(cc, /!cq && st\.race === \(st\.first \|\| 1\) && !st\.pista/, '/cc: la clasificación, antes de la primera que se corre');
+  assert.match(cc, /else if \(G\.next === 'clas'\) gp \+= btn\('⏱ Clasificación · vuelta lanzada'/, '/cc: la clasificación, antes de la primera que se corre');
   assert.match(cc, /btn\('🏁 Iniciar carrera'/, '/cc: «Iniciar carrera», siempre con ese texto (Cote, 26 dic)');
   assert.match(ui, /data-cr="quitar" data-h="\$\{h\.horse\}"[^>]*>✖ Quitar<\/button>/, '«✖ Quitar» en cada piloto del panel');
   assert.match(ui, /st\.horses\.length > 2 \? `<button type="button" class="small" data-cr="quitar"/, 'solo con más de 2 pilotos');

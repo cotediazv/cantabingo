@@ -1,3 +1,6 @@
+// El Grand Prix en vivo con el motor nuevo de /gps (26 dic, Cote: «Todos los arreglos que hemos hecho tienen que quedar
+// puestos en el Grand Prix»): el motor de gps/carrera.js con lo que solo tiene el juego en vivo (las 3 carreras, menos
+// pilotos, «Quitar», volver a sortear). Los momentos de luces llegan por el parámetro `momento` (momentos.js).
 // «El Gran Premio» (antes «La carrera de caballos») — VERSIÓN DE PRUEBA (pedido de Cote, 12 dic, por Duet: «Arma el juego»).
 // Lo que definió Cote:
 //   1) 5 pilotos suben al escenario, uno por equipo (N°1 a N°5, cada uno con su color); cada uno corre su auto de
@@ -47,8 +50,13 @@ const START = 0; // puntos con que parte cada persona (Cote, 12 dic: «todos deb
 const RIDERS = 5; // pilotos (Cote)
 const FINAL_N = 3; // la final la corren 3 pilotos (Cote por Code 0, 13 dic: «Con cinco y con un eliminado por carrera, cosa que la final la corran tres pilotos»: 5 → 4 → 3)
 const CLAS_MS = Number(process.env.CARRERA_CLAS_MS) || 60000; // la clasificación del Grand Prix dura 1 minuto (más corta solo en las pruebas)
+const GP_SEMAFORO_MS = Number(process.env.CARRERA_SEMAFORO_MS) || (process.env.CARRERA_COUNT_MS ? 0 : 5000); // (en las pruebas con la cuenta corta, sin el semáforo salvo que se pida) Grand Prix: las 5 luces rojas de la largada, 1 s cada una (las luces de Kennedy van con ellas)
 const COUNT_MS = Number(process.env.CARRERA_COUNT_MS) || 4000; // cuenta regresiva 3, 2, 1, ¡YA! (más corta solo en las pruebas)
 const SEEN_MS = 20000; // quien leyó el juego desde su celular hace menos de esto cuenta como conectado (además de la conexión en vivo)
+// Inscripción de pilotos como en El Festival (Cote, 26 dic: «creo que la forma de inscripción para el Gran Premio sea igual que
+// para el Festival de Karaoke»): 60 segundos (Cote, 26 dic: «Debe durar 60 segundos»; el Festival sigue en 90)
+const INSC_MS = Math.max(1000, Number(process.env.CARRERA_INSC_MS) || 60000);
+const DRAW_STEP_MS = 1300; // la tómbola saca un nombre cada 1,3 s, como en El Festival (vote.js)
 const PILOT_MAX = 23; // toques por segundo creíbles como máximo de un piloto y del desempate (Cote por Duet, 19 dic, tras probar con el celular en la mesa y las dos manos «como un redoble de tambores» (mejor segundo 21): «yo creo que hasta 23 humanamente es posible». Antes, el mismo día, 18: «yo logré llegar a 15 taps por segundo… con los tres dedos»; «mantener el pulgar apretado y sobre eso apretar más y eso te da 25, 30, son números que son falsos… el sistema sí tiene que ahí aplicar una reducción de velocidad a algo realista»): lo que pase de 18 por segundo no cuenta (`bucket()`)
 const BUCKET_MAX_S = 6; // segundos de toques que se pueden juntar (los que llegan atrasados tras un corte de señal)
 const MAX_RATE = 16; // toques por segundo como máximo (Cote, 13 dic: la gente toca 10 a 12 por segundo, «algunos más»)
@@ -99,14 +107,18 @@ const CFG = {
   gpBatSeg: 2, // y por cuántos segundos su piloto anda al 100 %, de inmediato y solo (sin batería, al 70 %; Cote, 20 dic: «yo pedí que fuera inmediato y durara 2 segundos»)
   gpFreno: 12, // lo que baja por segundo al frenar
   gpRoce: 1.5, // lo que baja por segundo sin acelerar ni frenar
+  gpDesSeg: 15, // Grand Prix sin tap (22 dic): cada cuántos segundos un desafío del público (el panel lo cambia)
 };
 // Grand Prix, la largada en dos filas como en la Fórmula 1 (lista de Cote del 20 dic, punto 5): la fila de adentro
 // (la de la pole) en lat -0,4 y la de afuera en +0,4
 const GP_FILA_LAT = 0.4;
 const GP_KMH = 15; // 1 toque por segundo = 15 km/h en el Grand Prix (16 ≈ 240 km/h, como un Fórmula 3)
 // La física del Grand Prix (velocidad, freno, curva, aspirado, trazada): gp-fisica.js, la misma del celular del piloto
-const { gpStep, gpCurva, gpRebufo, gpTrazada, GP_BASE, GP_REBUFO, GP_LARGO, GP_ANCHO } = require('./gp-fisica.js');
-const LIM = { apuestaSeg: [0, 300], topeSeg: [0, 600], metaToques: [Number(process.env.CARRERA_MIN_META) || 60, 2000] /* más corta solo en las pruebas */, topePiloto: [0, 30], baseToques: [0, 10], barraPct: [0, 100], barraToques: [1, 20], vueltas: [1, 10], cuerpoToques: [1, 50], turboToques: [5, 1000], turboPorPersona: [1, 200], desempateToques: [10, 2000], turboCuerpos: [0, 10], turboSeg: [1, 10], turbosPorCarrera: [0, 5], estrellaToques: [10, 500], estrellaTps: [3, 23], estrellaBono: [0, 1000], estrellaPct: [0, 100], estrellaSeg: [0.5, 10], gpVmax: [6, 30], gpAcel: [1, 20], gpBatCarga: [2, 60], gpBatSeg: [1, 30], gpFreno: [2, 40], gpRoce: [0, 10], ventajaSeg: [0, 10], largadaToques: [0, 50] };
+const { GP_MURO_CURVA, gpPegado, gpStep, gpCurva, gpRebufo, gpTrazada, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_CHOQUE, gpContacto, gpChoque, gpChoqueBarrido, gpCarrilLat, GP_LAT_MURO, GP_LAT_MIN, GP_M, gpRollD, gpRollV, gpRollPlan, gpRollLat } = require('./gp-fisica.js');
+// Grand Prix sin tap (22 dic, docs/gran-premio-sin-tap.md): las cuentas de la práctica, la vuelta lanzada, la parrilla, los
+// desafíos del público y el turbo
+const GX = require('./gp-sintap.js');
+const LIM = { apuestaSeg: [0, 300], topeSeg: [0, 600], metaToques: [Number(process.env.CARRERA_MIN_META) || 60, 2000] /* más corta solo en las pruebas */, topePiloto: [0, 30], baseToques: [0, 10], barraPct: [0, 100], barraToques: [1, 20], vueltas: [1, 10], cuerpoToques: [1, 50], turboToques: [5, 1000], turboPorPersona: [1, 200], desempateToques: [10, 2000], turboCuerpos: [0, 10], turboSeg: [1, 10], turbosPorCarrera: [0, 5], estrellaToques: [10, 500], estrellaTps: [3, 23], estrellaBono: [0, 1000], estrellaPct: [0, 100], estrellaSeg: [0.5, 10], gpVmax: [6, 30], gpAcel: [1, 20], gpBatCarga: [2, 60], gpBatSeg: [1, 30], gpFreno: [2, 40], gpRoce: [0, 10], gpDesSeg: [10, 30], ventajaSeg: [0, 10], largadaToques: [0, 50] };
 
 // Las clasificaciones del desempate (Cote por Duet, 19 dic: «las carreras máximo tienen que tener 8 competidores… Si hay 9…
 // 4 y 5… Si hay 16, 2 de 8. Si hay 17… lo más equitativamente dividido en 3»; «tiene que ser equitativo»): de 2 carreras pasan
@@ -121,8 +133,16 @@ const tbAdv = (k) => (k === 2 ? 3 : k === 3 || k === 4 ? 2 : Math.max(1, Math.fl
 const tbSizes = (n) => { const k = Math.ceil(n / TB_MAX); const base = Math.floor(n / k); const extra = n % k; const out = []; for (let i = 0; i < k; i++) out.push(base + (i >= k - extra ? 1 : 0)); return out; };
 // Los autos que cruzan la meta en una misma revisión (el mismo tick), en el orden en que la cruzaron: primero el que pasó
 // más allá (punto 7, «que gane la foto»); si van exactamente iguales, el que ya iba adelante en la lista (`st`, ordenada).
+// La hora del cruce de la meta: «now» es la revisión en que se vio pasado; pasado = toques más allá de la meta; v = toques por
+// segundo. Se resta lo que tardó en recorrer lo que pasó (como mucho la revisión de 250 ms) y queda después de los que ya cruzaron.
+const crucePreciso = (now, pasado, v, reach) => {
+  const dt = v > 0.05 && pasado > 0 ? Math.min(250, (pasado / v) * 1000) : 0;
+  let t = Math.round((now - dt) * 1000) / 1000;
+  for (const r of Object.values(reach || {})) if (t <= r) t = r + 1;
+  return t;
+};
 const cruzan = (st, meta, reach) => st.map((x, i) => ({ x, i })).filter(({ x }) => x.d >= meta && !reach[x.r.horse]).sort((a, b) => (b.x.d - a.x.d) || (a.i - b.i)).map(({ x }) => x);
-module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () => '', placeOf = () => '', roscoBusy = () => false, app, db, save, requireAdmin, fail, setStage, festejo = () => {}, findPlayer, playersOf = () => ({}), notify = () => {}, venue = () => 'frida', push = () => {} }) {
+module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () => '', placeOf = () => '', roscoBusy = () => false, app, db, save, requireAdmin, fail, setStage, festejo = () => {}, findPlayer, playersOf = () => ({}), notify = () => {}, venue = () => 'frida', push = () => {}, momento = (name) => require('./momentos.js').emit(name), unaCarrera = false }) {
   const blank = (cfg) => ({ sid: sidOf(), tb3: true, r13: true, r13b: true, r13c: true, r13d: true, r13e: true, r13f: true, r19: true, r19b: true, r20g: true, r20h: true, rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, betsUntil: 0, run: null, results: [], champion: null, best: null, reveal: null, tb: null, cfg: fixCfg({ ...CFG, ...(cfg || {}) }) });
   // Juegos guardados con la versión de las apuestas: se quedan con la configuración nueva
   const fixCfg = (c) => { const o = {}; for (const k of Object.keys(CFG)) o[k] = c[k] != null ? c[k] : CFG[k]; if (!parseTabla(o.tabla)) o.tabla = TABLA; return o; };
@@ -163,8 +183,9 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   const changed = () => { const s = g(); s.rev = (s.rev || 0) + 1; save(); notify(); };
   const cfgOf = (s) => ({ ...CFG, ...(s.cfg || {}) });
   const alive = (s) => s.riders.filter((r) => !r.out);
-  const isFinalOf = (n) => n <= FINAL_N; // con 3 autos (o menos) en pista es la final: nadie se elimina
-  const racesOf = (n) => Math.max(1, n - FINAL_N + 1); // 5 pilotos: 3 carreras (5 → 4 → 3)
+  // /gps (22 dic): una sola carrera, que es la final (nadie se elimina, sin «carrera 2»)
+  const isFinalOf = (n) => unaCarrera || n <= FINAL_N; // con 3 autos (o menos) en pista es la final: nadie se elimina
+  const racesOf = (n) => (unaCarrera ? 1 : Math.max(1, n - FINAL_N + 1)); // 5 pilotos: 3 carreras (5 → 4 → 3)
   // Con menos pilotos (Cote, 26 dic): el juego parte en la carrera del formato de 5 que corre ese número de autos y de ahí
   // sigue igual. Con 4, desde la segunda carrera («Carrera 2 de 3» y la final); con 3 y con 2, una sola carrera: la final
   const firstOf = (n) => racesOf(RIDERS) - racesOf(n) + 1; // 5: carrera 1 · 4: carrera 2 · 3 o 2: la final (carrera 3)
@@ -236,7 +257,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     if (assignOne(s, token, pl.name, countsOf(s)) != null) { s.rev = (s.rev || 0) + 1; save(); }
   };
   // Cada 3 s, los que se conectaron y todavía no leen el juego (para que «Lo apoyan N» no quede en 0); sin avisar a todos
-  const sweep = setInterval(() => { const s = db.carrera; if (s && s.clas && !s.clas.done && s.phase === 'bets' && Date.now() >= s.clas.end + 500) clasTick(); // respaldo: la clasificación se cierra sola aunque el temporizador se haya perdido (Cote, 20 dic: no terminó al minuto)
+  const sweep = setInterval(() => { const s = db.carrera;
     if (s && s.team && canAssign(s) && assignAll(s)) { s.rev = (s.rev || 0) + 1; save(); } }, 3000);
   if (sweep.unref) sweep.unref();
 
@@ -296,36 +317,31 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const at = (run.hb || {})[r.token]; const v = (run.r5 || {})[r.token]; if (!at || !v) return 0;
     const ms = Math.min(GHOST_MS, t - at - GAP_MS); return ms > 0 ? (v * ms * (1 + barraOf(s, r.horse, t) / 100)) / 1000 : 0;
   };
-  // ---------- Grand Prix (20 dic) ----------
-  // La batería del público (Cote por Duet, 20 dic: «yo lo haría que los autos anduvieran al 70% de la velocidad y cuando le
-  // llega una batería, anda más rápido»; «su misión es hacerlo lo más rápido posible hasta que… su celular, que es una
-  // batería, se carga por completo»): el público de cada equipo toca su celular y llena la batería de su piloto (con todo el
-  // equipo tocando a `barraToques` por segundo, en `gpBatCarga` s; a la mitad del ritmo, el doble). Llena: su piloto anda al
-  // 100 % por `gpBatSeg` s y la batería vuelve a cero. Sin batería, al 70 % (GP_BASE). Cuenta las baterías de cada equipo (`n`).
-  const batOf = (s, horse, now) => {
-    const run = s.run; const c = cfgOf(s); const bs = run.bat || (run.bat = {});
-    const b = bs[horse] || (bs[horse] = { c: 0, on: 0, at: startOf(run, horse), n: 0 });
-    if (now <= b.at || run.reach[horse] || run.done) return b;
-    if (b.on && now < b.on) { b.at = now; return b; }
-    const from = Math.max(b.at, b.on || 0); b.on = 0;
-    if (now > from) {
-      const n = Math.max(1, teamOf(run, horse)); const rate = Math.min(1, teamRate(run, horse, now) / (c.barraToques * n));
-      b.c += (rate * (now - from)) / 1000 / c.gpBatCarga;
-      if (b.c >= 1) { b.c = 0; b.on = now + c.gpBatSeg * 1000; b.n += 1; b.last = now; s.rev = (s.rev || 0) + 1; if (now - ((run.say || {}).at || 0) > 1500) say(s, `⚡ ¡${HORSES[horse].name.replace(/^Equipo /, '')} a fondo!`, now); } // el aviso grande en la pantalla (Cote, 20 dic: «¡Azul a fondo!»)
-    }
-    b.at = now; return b;
-  };
-  const batOn = (run, horse, t) => { const b = (run.bat || {})[horse]; return !!b && b.on > t; };
-  // Cuánto de la velocidad máxima puede usar: 70 % sin batería, 100 % con batería, y el aspirado suma hasta 6 %
-  const gpMult = (run, r, g0, t) => (batOn(run, r.horse, t) ? 1 : GP_BASE) * (1 + GP_REBUFO * (g0.dk || 0));
+  // ---------- Grand Prix sin tap (22 dic, decisiones de Cote por Code 0; diseño único en docs/gran-premio-sin-tap.md) ----------
+  // Se quita el tap: la batería de cada equipo la cargan los desafíos del público (ya no los toques) y con ella llena el piloto
+  // activa un TURBO con los dos pulgares (+10 % por 3 s). Nunca se enciende solo (antes `batOf` lo encendía al llenarse).
+  // `s.gpx`: la fase, la batería de cada equipo (0..100), la baraja de desafíos, el puntaje de cada persona y la clasificación.
+  const GP_MED = { carriles: GP_M.carriles, ancho: GP_ANCHO, largo: GP_LARGO, latMuro: GP_LAT_MURO, autoM: [GP_M.auto, GP_M.autoAncho] };
+  const gx = (s) => s.gpx || (s.gpx = { fase: '', bat: {}, deck: [], dp: {}, dpAll: {}, act: {}, pausa: false, n: 0, prac: null, clas: null, pole: null, des: null, desR: null, carDone: {} });
+  const isGp = (s) => cfgOf(s).modo === 'gp';
+  const lapOf = (s) => cfgOf(s).metaToques / Math.max(1, Math.round(cfgOf(s).vueltas || 1)); // el largo de una vuelta (toques)
+  const kindOf = (run) => (run && run.kind) || 'race'; // 'prac' (práctica), 'clas' (vuelta lanzada) o 'race'
+  const corto = (h) => HORSES[h].name.replace(/^Equipo /, ''); // «Rojo»
+  const turOf = (run, horse) => (run && run.tu ? run.tu[horse] : null); // el turbo del piloto: { from, to, k: '' | 'perfecto' | 'perdido' }
+  const batOn = (run, horse, t) => { const x = turOf(run, horse); return !!x && x.k !== 'perdido' && t >= x.from && t < x.to; };
+  // La batería del equipo (c: 0..1), hasta cuándo va con turbo (on, ms) y cuántos turbos usó en esta carrera (n)
+  const batOf = (s, horse, now) => { const run = s.run; const t = turOf(run, horse); return { c: Math.min(100, gx(s).bat[horse] || 0) / 100, on: t && t.k !== 'perdido' && now < t.to ? t.to : 0, n: run && run.tun ? run.tun[horse] || 0 : 0 }; };
+  // Cuánto de la velocidad máxima puede usar: 100 % (sin el 70 % de antes); el turbo suma 10 % y el aspirado hasta 6 %
+  const gpMult = (run, r, g0, t) => (batOn(run, r.horse, t) ? 1 + GP_TURBO : 1) * (1 + GP_REBUFO * (g0.dk || 0));
   // Un tramo del auto desde su último aviso hasta `t`, con lo último que mandó su celular (hasta 1,5 s; después suelta el
   // acelerador): la velocidad al final y lo que avanzó, con la trazada (adentro en la curva avanza más) y la salida perfecta
   const gpSeg = (s, run, r, g0, t) => {
     const ms = t - g0.at; if (ms <= 0) return { v: g0.v, d: 0 };
     const c = cfgOf(s); const m = gpMult(run, r, g0, g0.at); const th = g0.at < (g0.nt || 0) ? 0 : g0.th;
-    const live = Math.min(ms, 1500); const a = gpStep(g0.v, th, g0.br, g0.off, live, c, m, g0.sl);
-    const z = ms > live ? gpStep(a.v, 0, 0, g0.off, Math.min(3000, ms - live), c, m, 0) : { v: a.v, d: 0 };
     const d0 = (run.adv[r.horse] || 0) + (run.dist[r.token] || 0); const kk = gpCurva((d0 / c.metaToques) * Math.max(1, Math.round(c.vueltas || 1)));
+    const peg = gpPegado(g0.lat, kk); const m1 = peg ? Math.min(m, GP_MURO_CURVA) : m; const sl1 = peg ? Math.max(1, g0.sl || 0) : g0.sl; // pegado al muro en la curva (GP_MURO_CURVA)
+    const live = Math.min(ms, 1500); const a = gpStep(g0.v, th, g0.br, g0.off, live, c, m1, sl1);
+    const z = ms > live ? gpStep(a.v, 0, 0, g0.off, Math.min(3000, ms - live), c, m1, 0) : { v: a.v, d: 0 };
     const pb = g0.pb ? (1.5 * Math.max(0, Math.min(t, g0.pb) - Math.max(g0.at, g0.pb - 1000))) / 1000 : 0; // salida perfecta: +1,5 por 1 s
     return { v: z.v, d: (a.d + z.d) * gpTrazada(g0.lat, kk) + pb };
   };
@@ -334,11 +350,84 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   // Lleva el auto hasta `now` (lo que avanzó queda sumado)
   const gpAdv = (s, run, r, now) => {
     const g0 = (run.gp || {})[r.token]; if (!g0 || now <= g0.at || run.reach[r.horse]) return 0;
+    const t0 = g0.at; const d0 = (run.adv[r.horse] || 0) + (run.dist[r.token] || 0);
     const x = gpSeg(s, run, r, g0, now); g0.v = x.v; g0.at = now;
-    if (x.d > 0) { run.dist[r.token] = (run.dist[r.token] || 0) + x.d; (run.rw[r.token] ||= []).push([now, x.d]); }
+    if (x.d > 0) { run.dist[r.token] = (run.dist[r.token] || 0) + x.d; (run.rw[r.token] ||= []).push([now, x.d]); if (run.rw[r.token].length > 80) run.rw[r.token].splice(0, 40); tmAdv(s, run, r, t0, d0, now, d0 + x.d); }
     return x.d;
   };
+  // Autos chocadores (Cote, 22 dic: «Los autos no se chocan, uno pasa por encima. Hay que arreglar esa física»): entre dos autos
+  // hay choque de verdad, en todas las etapas y también entre los virtuales. Cada auto es un rectángulo de GP_LARGO (a lo largo,
+  // en toques) por GP_ANCHO (de lado, en lat); si dos se montan, se separan por donde menos se montan (gpChoque, gp-fisica.js):
+  //  - por detrás: el de atrás queda justo a un largo del de adelante y se cambian velocidad con rebote (el de atrás pierde, el
+  //    de adelante recibe el empujón);
+  //  - de lado: se separan de carril hasta dejar de tocarse (el que está contra el muro no pasa del muro: se corre el otro) y
+  //    pierden un poco de velocidad.
+  // Se resuelve con todos los autos llevados a la misma hora (gpAdv), en cada aviso de cualquier auto (unas 10 veces por segundo
+  // por auto). Al celular le llega el empujón de lado (lp) y cuántos choques lleva (cho, para sacudir la cámara).
+  const gpChoques = (s, run, now) => {
+    const gp = run.gp || (run.gp = {});
+    for (const r of alive(s)) if (!gp[r.token] && !run.reach[r.horse] && now >= startOf(run, r.horse)) gp[r.token] = { v: 0, at: now, th: 0, br: 0, off: 0, hit: 0, dk: 0, lat: latOf(run, r) }; // (sin aviso de su celular: quieto, pero también choca)
+    const lv = alive(s).filter((r) => !run.reach[r.horse] && gp[r.token]); if (lv.length < 2) return;
+    const com = (r) => (run.adv[r.horse] || 0) + (run.dist[r.token] || 0);
+    run.roceAt ||= {}; run.roceSaid ||= {}; run.cpv ||= {};
+    for (let it = 0; it < 6; it++) {
+      let otra = false;
+      for (let i = 0; i < lv.length; i++) for (let j = i + 1; j < lv.length; j++) {
+        const A = lv[i]; const B = lv[j]; const ga = run.gp[A.token]; const gb = run.gp[B.token];
+        const L = lapOf(s); const dA = com(A); let dB = com(B); dB = dA + (dB - dA) - Math.round((dB - dA) / L) * L; // (en la misma vuelta: el doblado también choca)
+        // ronda 8: el choque continuo (gpChoqueBarrido): desde dónde estaban los dos en el choque anterior (cpv) hasta ahora
+        const pA = run.cpv[A.token]; const pB = run.cpv[B.token]; let x;
+        if (pA && pB) { const g0 = (pB.d - pA.d) - Math.round((pB.d - pA.d) / L) * L; const g1 = g0 + (com(B) - pB.d) - (dA - pA.d);
+          x = gpChoqueBarrido({ d: pA.d, lat: pA.lat }, { d: dA, lat: latOf(run, A), v: ga.v || 0 }, { d: pA.d + g0, lat: pB.lat }, { d: dA + g1, lat: latOf(run, B), v: gb.v || 0 }); }
+        else x = gpChoque(dA, latOf(run, A), ga.v || 0, dB, latOf(run, B), gb.v || 0);
+        if (!x) continue;
+        otra = true;
+        if (x.da) run.dist[A.token] = (run.dist[A.token] || 0) + x.da; if (x.db) run.dist[B.token] = (run.dist[B.token] || 0) + x.db;
+        const dv0 = Math.abs((ga.v || 0) - (gb.v || 0)); ga.v = x.va; gb.v = x.vb;
+        for (const [g0, dl] of [[ga, x.la], [gb, x.lb]]) if (dl) { g0.lat = Math.round(Math.max(GP_LAT_MIN, Math.min(GP_LAT_MURO, (g0.lat != null ? g0.lat : 0) + dl)) * 1000) / 1000; if (!g0.lb) g0.lp = (g0.lp || 0) + dl; }
+        const key = `${Math.min(A.horse, B.horse)}-${Math.max(A.horse, B.horse)}`;
+        if (now - (run.roceAt[key] || 0) > 700 && x.golpe) { // un choque nuevo (con fuerza): se cuenta, se avisa y sacude
+          run.roceAt[key] = now; const pega = x.pega === 'a' ? A : B; const recibe = pega === A ? B : A;
+          for (const r of [A, B]) { tmOf(run, r.horse).inc += 1; const g1 = run.gp[r.token]; g1.cho = (g1.cho || 0) + 1; g1.chf = Math.round(Math.max(0.2, Math.min(1, dv0 / 6)) * 100) / 100; } // chf: la fuerza del golpe (0 a 1), para el sonido del celular (gp-sonido.js)
+          if (x.tipo === 'atras') tmOf(run, pega.horse).ra = (tmOf(run, pega.horse).ra || 0) + 1; else tmOf(run, pega.horse).rl = (tmOf(run, pega.horse).rl || 0) + 1;
+          (run.roces ||= []).push({ a: pega.horse, b: recibe.horse, at: now, k: x.tipo });
+          if (!run.roceSaid[key] && now - ((run.say || {}).at || 0) > 3000) { run.roceSaid[key] = true; say(s, `¡Choque entre ${HORSES[pega.horse].name} y ${HORSES[recibe.horse].name}!`, now); }
+        }
+      }
+      if (!otra) break;
+    }
+    for (const r of lv) run.cpv[r.token] = { d: com(r), lat: latOf(run, r) }; // dónde quedó cada uno: el comienzo del próximo barrido
+    if (run.roces && run.roces.length > 40) run.roces.splice(0, 20);
+  };
   const ghostOn = (run, r, now) => { const at = (run.hb || {})[r.token]; return !!at && now - at > GAP_MS && now - at < GAP_MS + GHOST_MS && !!(run.r5 || {})[r.token]; };
+  // /gps (consejo, 22 dic): pasada la bandera el auto sigue rodando más lento (45 % de la máxima, frenando de a poco hasta el
+  // 30 %) y se va hacia afuera de la trazada, sin quedar parado en la recta ni chocar a nadie (ya no cuenta para los choques).
+  // Solo para lo que se dibuja: el orden y los tiempos siguen saliendo de la hora en que cruzó (distOf)
+  // ronda 5 (simracing, S1): los que ya cruzaron, juntos: cada uno a su carril (gpRollPlan, por orden de llegada), en rampa y
+  // sin congelarse en run.fin; si aun así uno quedara a menos de un largo detrás de otro en su mismo carril, va detrás de él
+  const rollAll = (s, run, now) => {
+    const c = cfgOf(s); const vm = c.gpVmax || 16; const fin = run.fin && now > run.fin ? run.fin : 0;
+    // los que cruzaron (desde la meta, a la hora del cruce) y, terminada la carrera, los que no alcanzaron (desde donde iban)
+    const nt = fin ? alive(s).filter((r) => run.reach[r.horse] == null) : [];
+    const t0 = Object.assign({}, run.reach); for (const r of nt) t0[r.horse] = fin + r.horse * 0.001;
+    const hs = Object.keys(t0).map(Number).sort((a, b) => t0[a] - t0[b]); const l0 = (h) => ((run.latR || {})[h] != null ? run.latR[h] : gpCarrilLat(h));
+    if (!run.rollP || run.rollP.n !== hs.length) {
+      for (const r of nt) { (run.latR ||= {})[r.horse] = latOf(run, r); (run.d0 ||= {})[r.horse] = distOf(s, r, fin); }
+      run.rollP = { n: hs.length, plan: gpRollPlan(hs.map((h) => ({ h, t: t0[h], lat: l0(h) })), vm) };
+    }
+    if (run.rollC && run.rollC.now === now && run.rollC.n === hs.length) return run.rollC.x;
+    const x = {}; const done = [];
+    for (const h of hs) {
+      const ms = now - t0[h]; const d0 = run.reach[h] != null ? c.metaToques : (run.d0 || {})[h] || 0;
+      let d = d0 + gpRollD(vm, (run.vR || {})[h], ms); const lat = Math.round(gpRollLat(l0(h), run.rollP.plan[h], ms) * 100) / 100;
+      for (const o of done) if (Math.abs(o.lat - lat) < GP_ANCHO && d <= o.d && o.d - d < GP_LARGO) d = o.d - GP_LARGO;
+      x[h] = { d, lat }; done.push(x[h]);
+    }
+    run.rollC = { now, n: hs.length, x }; return x;
+  };
+
+  const dispOf = (s, r, now) => { const run = s.run; const c = cfgOf(s); if (!run || c.modo !== 'gp' || (run.reach[r.horse] == null && !(run.fin && now > run.fin))) return distOf(s, r, now); const x = rollAll(s, run, now)[r.horse]; return x ? x.d : distOf(s, r, now); };
+  const dispLat = (s, run, r, now) => { const l0 = latOf(run, r); if ((run.reach[r.horse] == null && !(run.fin && now > run.fin)) || cfgOf(s).modo !== 'gp') return l0; const x = rollAll(s, run, now)[r.horse]; return x ? x.lat : l0; };
   // Distancia de cada caballo, en toques: ventaja + toques del jinete + turbos del público (cada turbo avanza de a poco)
   // (con la potencia de la barra ya sumada a cada toque del jinete)
   const distOf = (s, r, now) => {
@@ -382,44 +471,266 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   };
   // Grand Prix: dónde va cada auto de lado (Cote por Duet, 20 dic: «lo que se está viendo desde arriba realmente sea lo que
   // está pasando abajo»): el `lat` que manda el celular del piloto (-1 adentro, +1 contra el muro); sin aviso, su carril de largada
-  const gpLat0 = (horse) => Math.round(((-0.8 + 0.4 * (horse % 5)) / 0.82) * 100) / 100; // el mismo `gpLaneLat` del celular
-  const latOf = (run, r) => { const g0 = (run.gp || {})[r.token]; return g0 && g0.lat != null ? g0.lat : r.gl != null ? r.gl : gpLat0(r.horse); }; // sin aviso: su fila de la grilla (dos filas) o su carril de siempre
+  const gpLat0 = (horse) => gpCarrilLat(horse); // su carril (4 carriles, Cote 22 dic; el mismo `gpLaneLat` del celular)
+  const latOf = (run, r) => { const g0 = (run.gp || {})[r.token]; return g0 && g0.lat != null ? g0.lat : run.lat0 && run.lat0[r.horse] != null ? run.lat0[r.horse] : r.gl != null ? r.gl : gpLat0(r.horse); }; // la vuelta lanzada: cada uno en su carril (run.lat0) // sin aviso: su fila de la grilla (dos filas) o su carril de siempre
   // ---------- Grand Prix: grilla en dos filas y clasificación por batería (lista de Cote, 20 dic, punto 5) ----------
   // La grilla en dos filas, como en la Fórmula 1 («vamos a hacerlos largar… en dos líneas, como es en la Fórmula 1»; «con
   // una pole position»): el 1.º (la pole) por dentro y adelante, el 2.º por fuera medio puesto más atrás, el 3.º por dentro
   // un puesto atrás… (cada auto `largadaToques`/2 detrás del anterior, alternando adentro y afuera).
   const gridSet = (s, order) => {
-    const step = Number(cfgOf(s).largadaToques) || 0; const n = order.length;
     for (const r of s.riders) { r.lar = 0; r.adv = 0; r.gl = null; }
-    // la grilla ANTES de la meta (Code 0 por Cote, 20 dic: «los autos la cruzan al partir»): la pole medio puesto detrás de la línea
-    // con aire entre los autos (Cote, 20 dic: «en la largada tiene que haber espacio, no pueden estar todos los autos juntos
-    // apretados»): la nariz del 1.º un largo antes de la meta y 2 largos de auto entre un puesto y el siguiente
-    // (en la tele el auto dibujado mide unos 5 toques: la pole a 6 toques de la meta y 4,5 entre puestos, así toda la grilla cabe en la recta)
-    order.forEach((r, i) => { r.lar = i + 1; r.adv = step ? -Math.round((9.6 + 7.1 * i) * (step / 6) * 100) / 100 : 0; /* grilla reglamentaria (Cote, 20 dic: «Usa las medidas de una grilla reglamentaria»), como la F1 a escala del auto de la tele (5 toques): 8 m entre puestos seguidos = 1,43 largos (7,1 toques), 16 m del mismo lado, y el 1.º con la nariz 8 m antes de la meta (9,6 toques al centro); con largadaToques 0, todos en la línea */ r.gl = i % 2 ? GP_FILA_LAT : -GP_FILA_LAT; });
+    // Grand Prix sin tap (22 dic, sim racing): la parrilla de 2 filas como la F1, a la escala de la pista de 34,7 m (GX.parrilla):
+    // la pole adentro (lat −0,4) con la nariz en la línea y 8 m entre un puesto y el siguiente
+    // (con largadaToques 0, todos en la línea: solo en las pruebas)
+    const step = Number(cfgOf(s).largadaToques) || 0;
+    for (const p of GX.parrilla(order.map((r) => r.horse))) { const r = s.riders.find((x) => x.horse === p.horse); if (r) { r.lar = p.pos; r.adv = step ? p.adv : 0; r.gl = p.lat; } }
   };
-  // La clasificación (Cote por Code 0, 20 dic: «Primero, clasificación… los cinco pilotos tienen el control… apretaban el
-  // botón en la pantalla»; «de un minuto con un contador en pantalla… el que haga más tap queda en primer lugar»): antes de
-  // la 1.ª carrera, en la preparación, SOLO los pilotos tocan un botón grande en su celular durante `CLAS_MS` (1 minuto). La
-  // grilla es por cantidad de toques (el que más, la pole; si empatan, el que llegó antes a esa cantidad). Termina sola al
-  // minuto, o antes con «clasifstop». (Antes, 20 dic: el público llenaba la batería de su piloto; reemplazado.)
-  // `s.clas` = { start, end, c: {equipo: toques}, at: {equipo: ms de su último toque}, order: [equipos], done }.
-  const clasLive = (s, now) => !!(s.clas && !s.clas.done && s.phase === 'bets' && now >= s.clas.start && now < s.clas.end);
-  const clasEnd = (s, now) => {
-    const q = s.clas; if (!q || q.done) return;
-    q.order = alive(s).map((r) => r.horse).sort((a, b) => ((q.c[b] || 0) - (q.c[a] || 0)) || ((q.at[a] || Infinity) - (q.at[b] || Infinity)) || a - b);
-    q.done = true; q.fin = now;
-    gridSet(s, q.order.map((h) => s.riders.find((r) => r.horse === h)).filter(Boolean));
+  // (La clasificación de 1 minuto con tap de los pilotos, del 20 dic, se quitó el 22 dic: Cote, «el TAP es algo que deberíamos
+  // quitar». Ahora es la vuelta lanzada con fantasmas: ver «Grand Prix sin tap» más abajo.)
+  // ---------- Grand Prix sin tap: cronometraje, práctica, vuelta lanzada, desafíos del público y turbo (22 dic) ----------
+  // El cronometraje (sim racing): 10 lazos por vuelta; cada cruce interpolado al milisegundo entre dos avisos del celular.
+  // `run.tm[equipo]`: lz (hora de cada lazo), lap0 (la última vez que cruzó la meta), last, best, laps, cuts (cortes de la vuelta
+  // lanzada), inc (incidentes: muros y cortes), ct (el tiempo de la vuelta lanzada, con los cortes).
+  const tmOf = (run, h) => (run.tm || (run.tm = {}))[h] || (run.tm[h] = { lz: {}, li: -1, lap0: null, last: 0, best: 0, laps: 0, cuts: 0, inc: 0, cutAcc: 0, cutOn: false, ct: null });
+  const tmAdv = (s, run, r, tA, dA, tB, dB) => {
+    if (!isGp(s)) return; const L = lapOf(s); const tm = tmOf(run, r.horse); const clas = kindOf(run) === 'clas';
+    for (const [i, t] of GX.lazos(tA, dA, tB, dB, L)) {
+      if (tm.lz[i] != null) continue; tm.lz[i] = t; if (i > tm.li) tm.li = i;
+      if (i % GX.LAZOS) continue; // la línea de meta
+      if (clas) { if (i === 0) tm.lap0 = t; else if (i === GX.LAZOS && tm.ct == null && tm.lz[0] != null) { tm.ct = t - tm.lz[0] + tm.cuts * GX.CORTE_PEN; tm.last = tm.ct; tm.best = tm.ct; s.rev = (s.rev || 0) + 1; } continue; }
+      if (tm.lap0 != null) { const lt = t - tm.lap0; tm.last = lt; tm.best = tm.best ? Math.min(tm.best, lt) : lt; tm.laps += 1; }
+      tm.lap0 = t;
+    }
   };
-  let clasTimer = null;
-  const clasTick = () => { // al minuto termina sola (y avisa a las pantallas)
-    clearTimeout(clasTimer); clasTimer = null; const s = g(); const q = s.clas; if (!q || q.done) return;
-    const now = Date.now(); if (s.phase !== 'bets') return;
-    if (now >= q.end) { clasEnd(s, now); changed(); return; }
-    clasTimer = setTimeout(clasTick, Math.min(1000, q.end - now + 5));
+  // El corte de pista (lat < −1,1 en la curva más de 0,3 s): +1 s en la vuelta lanzada; en todas, un incidente
+  const tmCut = (s, run, r, lat, d, now) => {
+    const tm = tmOf(run, r.horse); const dt = Math.max(0, Math.min(500, now - (tm.cutT || now))); tm.cutT = now;
+    if (lat < GX.CORTE_LAT && gpCurva(d / lapOf(s)) > GX.CORTE_K) {
+      tm.cutAcc += dt;
+      if (tm.cutAcc >= GX.CORTE_MS && !tm.cutOn) {
+        tm.cutOn = true; tm.inc += 1;
+        if (kindOf(run) === 'clas' && tm.lz[0] != null && tm.ct == null) { tm.cuts += 1; s.rev = (s.rev || 0) + 1; if (now - ((run.say || {}).at || 0) > 1200) say(s, `+1 s para ${corto(r.horse)}: cortó la curva`, now); }
+      }
+    } else { tm.cutAcc = 0; tm.cutOn = false; }
+  };
+  // La tabla única (sim racing, punto 5): lo único que dibujan la tele, el GC, el piloto y el público. Por auto: h, pos, lap
+  // (de laps), d, cur (la vuelta que corre, ms), last, best, gap e int (ms contra el líder y el de adelante, en el último lazo
+  // común), lv (vueltas de diferencia: «+1 V»), tur (turbos usados, encendido, tipo), inc (incidentes), cuts y st.
+  const GAP_DET = 0.5; // (/gps ronda 6) bajo esta velocidad (toques por segundo; a fondo, unos 16) el auto está detenido: en la torre, «—»
+  const tabOf = (s, now) => {
+    const run = s.run && s.phase === 'race' ? s.run : null; if (!run || !isGp(s)) return null;
+    const L = lapOf(s); const V = Math.max(1, Math.round(cfgOf(s).vueltas || 1)); const kind = kindOf(run); const G = gx(s);
+    const cars = alive(s).map((r) => ({ r, h: r.horse, d: distOf(s, r, now), tm: tmOf(run, r.horse) }));
+    let ord;
+    if (kind === 'race') ord = standings(s, now).map((x) => x.r.horse);
+    else if (kind === 'clas') ord = GX.clasOrden(cars.map((x) => ({ horse: x.h, t: x.tm.ct, cuts: x.tm.cuts, prac: (G.prac && G.prac.best[x.h]) || 0, d: x.d })));
+    else ord = cars.slice().sort((a, b) => ((a.tm.best || Infinity) - (b.tm.best || Infinity)) || (b.d - a.d)).map((x) => x.h);
+    const by = {}; for (const x of cars) by[x.h] = x;
+    const lead = by[ord[0]]; const bestCt = Math.min(...cars.map((x) => (x.tm.ct != null ? x.tm.ct : Infinity)));
+    const bestP = Math.min(...cars.map((x) => x.tm.best || Infinity));
+    const gapAt = (a, b) => { if (!a || !b || a === b) return null; const i = a.tm.li; if (i < 0 || b.tm.lz[i] == null || a.tm.lz[i] == null) return null; return a.tm.lz[i] - b.tm.lz[i]; };
+    const rows = ord.map((h, i) => {
+      const x = by[h]; const tm = x.tm; const tu = turOf(run, h);
+      let cur = 0; let gap = null; let int = null;
+      if (kind === 'clas') { cur = tm.ct != null ? tm.ct : tm.lz[0] != null ? now - tm.lz[0] + tm.cuts * GX.CORTE_PEN : 0; gap = tm.ct != null && Number.isFinite(bestCt) && i > 0 ? tm.ct - bestCt : null; }
+      else { cur = tm.lap0 != null && !run.reach[h] ? now - tm.lap0 : 0; if (kind === 'race') { gap = gapAt(x, lead); int = gapAt(x, by[ord[i - 1]]); } else gap = tm.best && Number.isFinite(bestP) && i > 0 ? tm.best - bestP : null; }
+      const lv = kind === 'race' && lead && lead.d - x.d >= L ? Math.floor((lead.d - x.d) / L) : 0;
+      return { h, pos: i + 1, lap: kind === 'race' ? Math.max(1, Math.min(V, Math.floor(Math.max(0, x.d) / L) + 1)) : tm.laps + 1, laps: kind === 'race' ? V : 0, d: Math.round(x.d * 10) / 10,
+        cur: Math.round(cur), last: tm.last || 0, best: tm.best || 0, gap: gap == null ? null : Math.round(gap), int: int == null ? null : Math.round(int), lv,
+        tur: { n: (run.tun || {})[h] || 0, on: batOn(run, h, now) ? 1 : 0, k: tu && now < tu.to + 1500 ? tu.k : '', to: tu ? tu.to : 0 }, inc: tm.inc || 0, ra: tm.ra || 0, rl: tm.rl || 0, cuts: tm.cuts || 0, // ra/rl: los roces que causó (por detrás / de lado)
+        st: run.reach[h] ? 'meta' : kind === 'clas' && tm.ct != null ? 'listo' : kind === 'clas' && tm.lz[0] == null ? 'lanza' : 'pista' };
+    });
+    // En la carrera, la diferencia con el líder es la suma de los intervalos (como la tabla de iRacing): siempre crece del 2.º
+    // al último (Code 0, 22 dic: «+1.405, +1.337, +1.310» salía al medir a cada uno en su propio lazo). Un intervalo que no
+    // se puede medir o queda negativo (justo después de un adelantamiento) cuenta 0
+    // (consejo, 22 dic) Un auto con vueltas de atraso va con «+N V» (sin tiempos); un intervalo que no se pudo medir queda en
+    // null («—» en las pantallas): nunca +0.000 ni la diferencia del de adelante
+    if (kind === 'race') for (let i = 1; i < rows.length; i++) {
+      const a = rows[i - 1]; const b = rows[i];
+      if (b.lv >= 1) { b.gap = null; b.int = null; continue; }
+      const iv = b.int != null && b.int > 0 ? b.int : null; b.int = iv;
+      const sum = iv != null && (i === 1 || a.gap != null) ? (i === 1 ? 0 : a.gap) + iv : null;
+      const own = b.gap != null && (i === 1 || a.gap == null || b.gap > a.gap) && b.gap > 0 ? b.gap : null; // (ronda 5, A5: sin la del de adelante, la propia ya medida con el líder)
+      b.gap = sum != null ? Math.max(sum, own || 0) : own;
+    }
+    // /gps ronda 6 (Code 0, 22 dic: «el 3.º sale con "—" mientras corre; la raya es solo para el auto detenido o que no
+    // partió»): un auto que corre y todavía no tiene intervalo nuevo muestra la última diferencia conocida (run.gapK); det = 1
+    // solo para el que está detenido o no partió (ahí va la raya)
+    if (kind === 'race') {
+      const mem = run.gapK || (run.gapK = {});
+      rows.forEach((b, i) => {
+        const x = by[b.h]; const det = now < startOf(run, b.h) || (!run.reach[b.h] && velOf(s, x.r, now) < GAP_DET); b.det = det ? 1 : 0;
+        if (i === 0 || b.lv >= 1) return;
+        if (b.gap != null) { mem[b.h] = b.gap; return; }
+        if (det) return;
+        // SU propia diferencia (Code 0, ronda 6: «el 2.º y el 3.º salían los dos con +0.357»: antes se copiaba la del de
+        // adelante): la última medida si sigue detrás de la del de adelante; si no (lo pasaron o la medida quedó vieja), la del
+        // de adelante más lo que tarda en recorrer la distancia que los separa a su velocidad. Siempre crece del 2.º al último
+        let lo = 0; for (let j = i - 1; j > 0; j--) if (rows[j].gap != null) { lo = rows[j].gap; break; }
+        let hi = Infinity; for (let j = i + 1; j < rows.length; j++) if (rows[j].gap != null) { hi = rows[j].gap; break; }
+        const a = rows[i - 1]; const base = i === 1 ? 0 : a.gap; const v = Math.max(1, velOf(s, x.r, now));
+        const est = base != null ? base + Math.max(1, ((a.d - b.d) / v) * 1000) : null;
+        const own = mem[b.h] != null && mem[b.h] > lo ? mem[b.h] : est; if (own == null) return;
+        b.gap = Math.round(own); if (b.gap >= hi) b.gap = Math.max(lo + 1, hi - 1);
+      });
+    }
+    return rows;
+  };
+  // Una carrera, práctica o vuelta lanzada nueva: cada persona alienta a su equipo; la largada con la cuenta regresiva
+  const runNew = (s, now, kind) => {
+    assignAll(s);
+    const start = now + COUNT_MS;
+    const sup = {}; for (const [t, h] of Object.entries(s.team)) if (alive(s).some((r) => r.horse === h) && !isRider(s, t)) sup[t] = h;
+    const on = onlineSet(); const act = {}; for (const t of Object.keys(sup)) if (on.has(t)) act[t] = 1;
+    const adv = {}; const lat0 = {};
+    if (kind === 'clas') for (const [i, r] of alive(s).entries()) { const o = GX.clasSalida(lapOf(s), r.horse, i); adv[r.horse] = o.adv; lat0[r.horse] = o.lat; }
+    else for (const r of alive(s)) if (r.adv) adv[r.horse] = r.adv;
+    const text = kind === 'prac' ? '¡A probar el volante: sin choques ni puntos!' : kind === 'clas' ? '¡Vuelta lanzada! Los 5 a la vez, sin chocarse' : s.race > (s.r0 || 1) ? '¡Largan en el orden en que llegaron!' : '¡Largan en el orden de la clasificación!';
+    return { kind, start, end: kind === 'prac' ? start + GX.PRACT_MS : 0, fin: 0, taps: {}, dist: {}, rw: {}, ttaps: {}, sup, act, sw: {}, pr: {}, tpool: {}, turbo: {}, reach: {}, lastAt: {}, lead: null, adv, lat0, roces: [], roceAt: {}, roceSaid: {}, early: null,
+      tu: {}, tun: {}, tul: {}, tev: [], tm: {}, prueba: {}, say: { at: start, text }, done: false };
+  };
+  // ---------- Los desafíos del público (fiesta, punto 4) ----------
+  // El servidor agenda `des` {n, tipo, semilla, at} al menos 3 s antes; cada celular juega con su reloj y manda un POST {n, pts}
+  // (hasta at + 8 s). Al cerrar, el valor de cada equipo es el promedio de la mitad mejor de sus activos y suma valor/100 × 25 %
+  // de batería (la caravana vale como 3). Cada persona guarda sus puntajes: su puntaje es la suma de sus 8 mejores.
+  const desPub = (d) => (d ? { n: d.n, tipo: d.tipo, nombre: GX.DES_NOMBRE[d.tipo], semilla: d.semilla, at: d.at, dur: d.dur, cierre: d.cierre, vale: d.vale } : null);
+  const desCierra = (s, now) => {
+    const G = gx(s); const d = G.des; if (!d || d.closed) return; d.closed = true;
+    const run = s.run; const sup = run ? run.sup : s.team; const prev = G.desPrev || {};
+    const val = {}; const raw = {};
+    for (const r of alive(s)) {
+      const pts = []; let rs = 0;
+      for (const [t, h] of Object.entries(sup)) { if (h !== r.horse) continue; if (d.res[t] != null || prev[t] != null) pts.push(d.res[t] || 0); if (d.raw[t] != null) rs += d.raw[t]; }
+      val[r.horse] = GX.mitadMejor(pts); raw[r.horse] = rs;
+      G.bat[r.horse] = Math.min(100, Math.round(((G.bat[r.horse] || 0) + GX.cargaDe(val[r.horse], d.vale)) * 10) / 10);
+    }
+    for (const [t, p] of Object.entries(d.res)) {
+      const all = G.dpAll[t] || (G.dpAll[t] = []); for (let k = 0; k < d.vale; k++) all.push(p);
+      const w = s.wallets[t]; if (w) { w.dp = GX.sumaMejores(all); w.pts = w.dp; w.played = true; w.desN = all.length; }
+    }
+    const top = Object.entries(d.res).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t, p]) => ({ name: (s.wallets[t] || {}).name || '', pts: p, horse: sup[t] }));
+    G.desPrev = d.res;
+    G.desR = { n: d.n, tipo: d.tipo, nombre: GX.DES_NOMBRE[d.tipo], at: now, val, raw: d.tipo === 'caravana' ? raw : null, top, bat: Object.fromEntries(alive(s).map((r) => [r.horse, Math.round(G.bat[r.horse] || 0)])), jugaron: Object.keys(d.res).length };
+    s.rev = (s.rev || 0) + 1;
+  };
+  // Al terminar la práctica o la carrera: el desafío que ya partió se cierra con lo que llegó; el que no partió, no se juega
+  const desFin = (s, now) => { const G = gx(s); if (G.des && !G.des.closed) { if (now >= G.des.at) desCierra(s, now); else G.des = null; } };
+  const desTick = (s, now) => {
+    const run = s.run; if (!isGp(s) || !run || run.done || s.phase !== 'race') return false; const kind = kindOf(run); if (kind === 'clas') return false;
+    const G = gx(s); const d = G.des; let moved = false;
+    if (d && !d.closed && now > d.cierre) { desCierra(s, now); moved = true; }
+    if (G.pausa || (G.des && !G.des.closed)) return moved;
+    const c = cfgOf(s); const L = lapOf(s); const V = Math.max(1, Math.round(c.vueltas || 1)); const mine = G.des && G.des.run === run.start ? G.des : null;
+    let at = mine ? mine.at + (mine.tipo === 'caravana' ? mine.dur + 4000 : GX.DES_CICLO_MS || c.gpDesSeg * 1000) : run.start + (kind === 'prac' ? 2500 : 1000);
+    at = Math.max(at, now + GX.DES_ANTES);
+    let tipo = null; let dur = GX.DES_JUEGO;
+    if (kind === 'prac') {
+      if (!G.carDone[run.start]) { tipo = 'caravana'; dur = GX.CAR_PRACT; }
+      if (at + dur + 1000 > run.end) { if (tipo) { G.carDone[run.start] = 1; tipo = null; dur = GX.DES_JUEGO; } if (at + dur + 1000 > run.end) return moved; }
+    } else {
+      if (V < 2) return moved; // una sola vuelta: es la última, sin juegos
+      const st = standings(s, now); if (!st.length) return moved;
+      const lead = st[0].d; const v = Math.max(6, velOf(s, st[0].r, now)); const proj = (t) => lead + (v * Math.max(0, t - now)) / 1000;
+      const ult = (V - 1) * L; // la última vuelta, sin juegos
+      if (!G.carDone[run.start] && proj(at) >= 0.75 * L) { if (proj(at + GX.CAR_CARRERA) <= ult + 0.1 * L) { tipo = 'caravana'; dur = GX.CAR_CARRERA; } else G.carDone[run.start] = 1; }
+      if (!tipo && proj(at + dur + 500) >= ult) return moved;
+    }
+    if (tipo === 'caravana') G.carDone[run.start] = 1;
+    tipo = tipo || GX.baraja(G.deck);
+    G.n += 1;
+    G.des = { n: G.n, run: run.start, tipo, semilla: crypto.randomInt(1e9), at, dur, cierre: at + (tipo === 'caravana' ? dur + 4000 : GX.DES_VENTANA), vale: tipo === 'caravana' ? GX.CAR_VALE : 1, res: {}, raw: {}, closed: false };
+    s.rev = (s.rev || 0) + 1;
+    return true;
+  };
+  // ---------- Fin de la práctica y de la vuelta lanzada ----------
+  const pracFin = (s, now) => {
+    const G = gx(s); const run = s.run; desFin(s, now);
+    for (const r of alive(s)) gpAdv(s, run, r, now);
+    G.prac = { done: true, at: now, best: Object.fromEntries(alive(s).map((r) => [r.horse, tmOf(run, r.horse).best || 0])) };
+    G.fase = ''; s.phase = 'bets'; s.run = null; s.pista = true; G.des = null;
+    for (const h of Object.keys(G.bat || {})) G.bat[h] = Math.min(G.bat[h], GX.PRACT_BAT_MAX); // lo de la práctica pasa a la carrera hasta 50 %
+    changed();
+  };
+  const clasFin = (s, now) => {
+    const G = gx(s); const run = s.run;
+    for (const r of alive(s)) gpAdv(s, run, r, now);
+    const cars = alive(s).map((r) => { const tm = tmOf(run, r.horse); return { horse: r.horse, t: tm.ct, cuts: tm.cuts, prac: (G.prac && G.prac.best[r.horse]) || 0, d: (run.adv[r.horse] || 0) + (run.dist[r.token] || 0) }; });
+    const order = GX.clasOrden(cars);
+    const best = Math.min(...cars.map((x) => (x.t != null ? x.t : Infinity)));
+    G.clas = { done: true, at: now, order, t: Object.fromEntries(cars.map((x) => [x.horse, x.t])), cuts: Object.fromEntries(cars.map((x) => [x.horse, x.cuts || 0])), best: Number.isFinite(best) ? best : 0 };
+    G.pole = { horse: order[0], t: G.clas.t[order[0]] || 0, at: now };
+    gridSet(s, order.map((h) => s.riders.find((r) => r.horse === h)).filter(Boolean));
+    G.fase = 'parrilla'; G.parrAt = now; s.phase = 'bets'; s.run = null; s.pista = true;
+    // la pole: «📣 Para anunciar» en el panel, sin confeti (Code 0, 22 dic: el confeti va solo en el festejo del ganador, nunca en la
+    // práctica, la clasificación ni la carrera; antes, el festejo chico del consejo del 22 dic)
+    changed();
+  };
+  // La práctica termina a los 60 s; la vuelta lanzada, cuando todos la completaron o pasaron el tope (2 × la más rápida, mínimo 25 s)
+  const gpRunEnd = (s, now) => {
+    const run = s.run; const kind = kindOf(run); if (now < run.start) return false;
+    if (kind === 'prac') { if (now < run.end) return false; pracFin(s, now); return true; }
+    if (kind !== 'clas') return false;
+    for (const r of alive(s)) gpAdv(s, run, r, now);
+    const tms = alive(s).map((r) => tmOf(run, r.horse)); const best = Math.min(...tms.map((x) => (x.ct != null ? x.ct : Infinity)));
+    const tope = GX.clasTope(Number.isFinite(best) ? best : 0);
+    const done = tms.every((x) => x.ct != null || (x.lz[0] != null && now - x.lz[0] > tope)) || (Number.isFinite(best) && now - run.start > tope + 15000) || now - run.start > GX.CLAS_MAX;
+    if (!done) return false;
+    clasFin(s, now); return true;
+  };
+  // ---------- El turbo del piloto (videojuegos + sim racing, punto 3) ----------
+  // Se pide con el gesto de los dos pulgares; el servidor revisa: batería llena, dentro de la pista, uno por vuelta, no en la
+  // vuelta lanzada. En la práctica, uno de prueba desde los 30 s (no gasta batería). En la curva es «turbo perdido» (se gasta y
+  // no empuja); al salir de una curva (0,5 s) y sin patinar, «turbo perfecto» (3,5 s).
+  const turboPide = (s, rider, b, now) => {
+    const run = s.run; const kind = kindOf(run); const G = gx(s); const h = rider.horse;
+    if (kind === 'clas') return { ok: false, motivo: 'clas' };
+    if (now < run.start || run.reach[h]) return { ok: false, motivo: 'espera' };
+    if (!GX.gestoOk(b.dt, b.hold)) return { ok: false, motivo: 'gesto' };
+    for (const r of alive(s)) gpAdv(s, run, r, now);
+    const g0 = (run.gp || {})[rider.token]; if (!g0) return { ok: false, motivo: 'espera' };
+    if (g0.off || (g0.lat != null && (g0.lat > 1 || g0.lat < -1.05))) return { ok: false, motivo: 'fuera' };
+    const cur = turOf(run, h); if (cur && now < cur.to) return { ok: false, motivo: 'activo' };
+    const d = (run.adv[h] || 0) + (run.dist[rider.token] || 0); const L = lapOf(s); const key = `${h}:${Math.max(0, Math.floor(d / L))}`;
+    const prueba = kind === 'prac';
+    if (prueba) { if (now - run.start < GX.PRUEBA_MS) return { ok: false, motivo: 'prueba', en: run.start + GX.PRUEBA_MS - now }; if (run.prueba[h]) return { ok: false, motivo: 'usado' }; }
+    else { if ((G.bat[h] || 0) < 100) return { ok: false, motivo: 'bateria', bat: Math.round(G.bat[h] || 0) }; if (run.tul[key]) return { ok: false, motivo: 'vuelta' }; }
+    const perdido = gpCurva(d / L) > 0.5; const perfecto = !perdido && !!g0.cOut && now - g0.cOut <= 500 && !(g0.sl > 0);
+    const ms = perfecto ? GP_TURBO_PERF_MS : GP_TURBO_MS; const k = perdido ? 'perdido' : perfecto ? 'perfecto' : '';
+    run.tu[h] = { from: now, to: now + ms, k };
+    if (prueba) run.prueba[h] = 1; else { G.bat[h] = 0; run.tul[key] = 1; run.tun[h] = (run.tun[h] || 0) + 1; }
+    run.tev.push({ h, at: now, k: k || 'turbo', prueba: prueba ? 1 : 0 }); if (run.tev.length > 30) run.tev.splice(0, 10);
+    say(s, perdido ? `¡Turbo perdido! ${corto(h)} lo activó en la curva` : `¡${corto(h)} activa el turbo${perfecto ? ' perfecto' : ''}!`, now);
+    s.rev = (s.rev || 0) + 1;
+    return { ok: true, k, ms, to: now + ms, prueba: prueba ? 1 : 0 };
+  };
+  // Si adelanta mientras va con turbo: «¡Rojo pasa a Celeste con turbo!» (y la campanita en las pantallas)
+  const turboPasa = (s, now, st) => {
+    const run = s.run; const ord = st.map((x) => x.r.horse); const prev = run.ordPrev; run.ordPrev = ord; if (!prev) return false;
+    for (const h of ord) {
+      if (!batOn(run, h, now)) continue; const i1 = ord.indexOf(h); const i0 = prev.indexOf(h); if (i0 < 0 || i1 >= i0) continue;
+      const p = ord.slice(i1 + 1).find((x) => prev.indexOf(x) < i0 && prev.indexOf(x) >= 0); if (p == null) continue;
+      say(s, `¡${corto(h)} pasa a ${corto(p)} con turbo!`, now); run.tev.push({ h, at: now, k: 'pasa', p }); s.rev = (s.rev || 0) + 1; return true;
+    }
+    return false;
+  };
+  // El tablero del Grand Prix para todas las pantallas: la fase, qué viene, la tabla, la batería de cada equipo, el desafío
+  const gpPub = (s, now) => {
+    const G = gx(s); const run = s.run && s.phase === 'race' ? s.run : null; const c = cfgOf(s); const kind = run ? kindOf(run) : '';
+    const fase = run ? (kind === 'prac' ? 'practica' : kind === 'clas' ? 'clas' : 'carrera') : s.phase === 'bets' && G.fase === 'parrilla' ? 'parrilla' : '';
+    const next = s.phase === 'bets' ? (s.race <= (s.r0 || 1) && !(G.clas && G.clas.done) ? (G.prac && G.prac.done ? 'clas' : 'practica') : 'carrera') : s.phase === 'race' ? (kind === 'prac' ? 'clas' : kind === 'clas' ? 'parrilla' : '') : '';
+    const d = G.des && !G.des.closed && run ? G.des : null;
+    return { fase, next, t0: run ? run.start : G.parrAt || 0, fin: run && run.end ? run.end : 0, laps: Math.max(1, Math.round(c.vueltas || 1)), lap: lapOf(s),
+      med: GP_MED, // las medidas del plano (4 carriles, el auto del ancho del carril): el celular y la tele dibujan con esto
+      tab: run ? tabOf(s, now) : null, bat: Object.fromEntries(alive(s).map((r) => [r.horse, Math.round(G.bat[r.horse] || 0)])),
+      des: desPub(d), desR: G.desR && now - G.desR.at < 12000 ? G.desR : null, pausa: !!G.pausa, int: c.gpDesSeg,
+      prac: G.prac ? { best: G.prac.best } : null, clas: G.clas ? { order: G.clas.order, t: G.clas.t, cuts: G.clas.cuts, best: G.clas.best, at: G.clas.at } : null, pole: G.pole || null,
+      tev: run ? (run.tev || []).filter((e) => now - e.at < 5000) : [], prueba: run && kind === 'prac' ? run.start + GX.PRUEBA_MS : 0 };
   };
   // La velocidad de cada auto en toques por segundo (para que las pantallas lo muevan parejo entre una lectura y otra)
   const velOf = (s, r, now) => {
-    const run = s.run; const c = cfgOf(s); if (!run || run.done || r.out || run.reach[r.horse] || now < startOf(run, r.horse)) return 0;
+    const run = s.run; const c = cfgOf(s);
+    if (run && !r.out && c.modo === 'gp' && (run.reach[r.horse] != null || (run.fin && now > run.fin))) { const t0 = run.reach[r.horse] != null ? run.reach[r.horse] : run.fin; return Math.round(gpRollV(c.gpVmax || 16, (run.vR || {})[r.horse], now - t0) * 100) / 100; } // /gps ronda 5 (A4): tras la bandera, la velocidad de rodar (nunca 0 mientras rueda)
+    if (!run || run.done || r.out || run.reach[r.horse] || now < startOf(run, r.horse)) return 0;
     const turbo = (run.turbo[r.horse] || []).some((at) => now >= at && now - at < c.turboSeg * 1000) ? (c.turboCuerpos * c.cuerpoToques) / c.turboSeg : 0;
     // ventana de 5 s (Code 0, 13 dic): un corte de red de 1 o 2 s no hace frenar ni saltar al auto en las pantallas
     if (c.modo === 'gp') { const g0 = (run.gp || {})[r.token]; return g0 ? gpSeg(s, run, r, g0, now).v : 0; } // la velocidad de ahora (al frenar, la pantalla grande frena al mismo tiempo)
@@ -436,17 +747,20 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     return b.d - a.d >= 1 ? a.r.horse : null;
   };
   const say = (s, text, now) => { s.run.say = { at: now, text }; };
+  // El lugar de cada auto en carrera: los que cruzaron, por orden de llegada; los demás, por distancia
+  const posMap = (s, now) => { const out = {}; standings(s, now).forEach((x, i) => { out[x.r.horse] = i + 1; }); return out; };
   // El relato: quién toma la punta, quién viene desde atrás, los turbos y los últimos 10 segundos
   const relato = (s, now) => {
     const run = s.run; if (!run || run.done || now < run.start) return;
     const st = standings(s, now); if (!st.length) return;
+    if (isGp(s) && turboPasa(s, now, st)) return; // «¡Rojo pasa a Celeste con turbo!»
     const lead = st[0].r.horse; const last = st.length > 1 && st[st.length - 1].d < st[st.length - 2].d - 1 ? st[st.length - 1].r.horse : null;
     if (last != null) run.lastAt[last] = now;
     const sinceSay = now - ((run.say || {}).at || 0);
     const meta = cfgOf(s).metaToques;
     const laps = Math.max(1, Math.round(cfgOf(s).vueltas || 1));
     const isFinal = isFinalOf(st.length);
-    if (!run.saidFinal && st[0].d >= (laps > 1 ? (meta * (laps - 1)) / laps : meta * 0.8)) { run.saidFinal = true; say(s, laps > 1 ? `¡Última vuelta${isFinal ? ' de la final' : ''}! ${HORSES[lead].name} adelante` : `¡Recta final! ${HORSES[lead].name} adelante`, now); return; }
+    if (!run.saidFinal && st[0].d >= (laps > 1 ? (meta * (laps - 1)) / laps : meta * 0.8)) { run.saidFinal = true; say(s, laps > 1 ? `¡Última vuelta${isFinal && !unaCarrera ? ' de la final' : ''}! ${HORSES[lead].name} adelante` : `¡Recta final! ${HORSES[lead].name} adelante`, now); return; }
     // La final emocionante (Cote, 13 dic: «que el final sea emocionante»): si en el último tramo van pegados, «¡Mano a mano!»
     if (isFinal && st[1] && !run.saidMano && st[0].d >= meta * 0.85 && st[0].d - st[1].d < meta * 0.03 && sinceSay > 1500) { run.saidMano = true; say(s, `¡Mano a mano! ${HORSES[st[0].r.horse].name} y ${HORSES[st[1].r.horse].name}, ¡nadie sabe quién gana!`, now); return; }
     // Cada vuelta nueva del que va primero se anuncia (consejo, 20 dic: el titular quedaba en «¡Largan…!» hasta la última vuelta)
@@ -464,15 +778,23 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     if (second != null && run.lastAt[second] && now - run.lastAt[second] < 6000 && run.saidBack !== second && sinceSay > 3000) { run.saidBack = second; say(s, `¡${HORSES[second].name} viene desde atrás!`, now); }
   };
 
+  // Grand Prix: el bono de baterías guardado al terminar la carrera se suma al marcador de cada persona (con el paso del
+  // animador; si lo salta, al abrir la carrera siguiente o mostrar al ganador del público)
+  const batApply = (s) => {
+    for (const w of Object.values(s.wallets)) {
+      const x = w.batPend || 0; if (!x) continue;
+      w.batPend = 0; w.won += x; w.pts += x; w.batBono = x; const hh = w.hist && w.hist[w.hist.length - 1]; if (hh) hh[2] += x;
+    }
+  };
   // Termina la carrera: orden de llegada, puntos para cada persona del equipo y para el piloto, y el eliminado
   const finish = (s, at) => {
     const run = s.run; if (!run || run.done) return;
     const c = cfgOf(s); const end = at || Date.now();
     run.done = true; run.fin = end;
     const st = standings(s, end);
-    const row = rowOf(s, s.race);
+    const row = c.modo === 'gp' ? [] : rowOf(s, s.race); // Grand Prix sin tap: el público suma con los desafíos (sus 8 mejores), no por el lugar
     const members = {}; for (const h of Object.values(run.sup)) members[h] = (members[h] || 0) + 1;
-    const order = st.map((x, i) => ({ horse: x.r.horse, name: x.r.name, d: Math.round(Math.min(x.d, c.metaToques) * 10) / 10, pts: row[i] || 0, team: members[x.r.horse] || 0 }));
+    const order = st.map((x, i) => ({ horse: x.r.horse, name: x.r.name, d: Math.round(Math.min(x.d, c.metaToques) * 10) / 10, pts: row[i] || 0, team: members[x.r.horse] || 0, t: run.reach[x.r.horse] ? Math.round(run.reach[x.r.horse] - run.start) : 0, best: c.modo === 'gp' ? tmOf(run, x.r.horse).best || 0 : 0, lv: run.reach[x.r.horse] ? 0 : Math.floor((c.metaToques - x.d) / lapOf(s)) })); // best: su mejor vuelta; lv: vueltas de atraso del que no llegó (consejo, 22 dic); t: cuándo cruzó la meta (ms desde la largada), para «+1,2 s» con el ganador
     const win = st[0].r; const final = isFinalOf(st.length);
     const out = !final && st.length > 1 ? st[st.length - 1].r : null; // en la final no se elimina a nadie: es el podio
     // Los pilotos no suman puntos (Cote, 13 dic: «Ellos no tienen puntaje… simplemente van pasando etapas»)
@@ -492,20 +814,12 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       if (!starTeams.includes(h)) continue; const w = s.wallets[t]; if (!w) continue;
       w.won += c.estrellaBono; w.pts += c.estrellaBono; w.starBono = c.estrellaBono; const hh = w.hist && w.hist[w.hist.length - 1]; if (hh) hh[2] += c.estrellaBono;
     }
-    // Grand Prix: el ranking de baterías (Cote, 20 dic: «pasamos a quién dio más baterías. Qué equipo y mostramos un ranking
-    // y el equipo que dio más batería 200 puntos, el segundo 100 puntos»): por cada persona del equipo, el 1.º +200 y el 2.º
-    // +100 (si empatan, los empatados se llevan lo mismo; con 0 baterías, nada)
-    let bats = null;
+    // Grand Prix: sin el ranking de baterías (Code 0, 22 dic, opción 2: se quitan el ranking y sus +200/+100; el público suma
+    // solo con sus 8 mejores desafíos). El desafío que estaba en juego se cierra con lo que llegó
+    const bats = null;
     if (c.modo === 'gp') {
-      for (const x of st) batOf(s, x.r.horse, end);
-      const bn = (h) => ((run.bat || {})[h] || {}).n || 0;
-      const ns = [...new Set(st.map((x) => bn(x.r.horse)).filter((n) => n > 0))].sort((a, b) => b - a);
-      bats = st.map((x) => ({ horse: x.r.horse, n: bn(x.r.horse) })).sort((a, b) => b.n - a.n || a.horse - b.horse).map((x) => ({ ...x, pts: x.n > 0 && x.n === ns[0] ? 200 : x.n > 0 && x.n === ns[1] ? 100 : 0 }));
-      for (const w of Object.values(s.wallets)) w.batBono = 0;
-      for (const [t, h] of Object.entries(run.sup)) {
-        const x = bats.find((y) => y.horse === h); const w = s.wallets[t]; if (!x || !x.pts || !w) continue;
-        w.won += x.pts; w.pts += x.pts; w.batBono = x.pts; const hh = w.hist && w.hist[w.hist.length - 1]; if (hh) hh[2] += x.pts;
-      }
+      desFin(s, end); gx(s).fase = '';
+      for (const w of Object.values(s.wallets)) { w.batBono = 0; w.batPend = 0; }
     }
     const starP = run.starP || {};
     const starTop = Object.entries(starP).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([t, n]) => ({ name: (s.wallets[t] || {}).name || '', n, horse: run.sup[t] }));
@@ -519,7 +833,8 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const ra = run.reach[st[0].r.horse]; const rb = st[1] && run.reach[st[1].r.horse];
     const close = !!(ra && rb && rb - ra < 500);
     for (const o of order) o.stars = sn[o.horse] || 0;
-    s.rstep = c.modo === 'gp' ? 'podio' : null; // Grand Prix: el podio queda fijo hasta que el animador pasa al ranking de baterías
+    s.rstep = c.modo === 'gp' ? 'podio' : null; // Grand Prix: el podio queda fijo hasta el paso del animador (abrir la carrera que sigue o el ganador del público)
+    if (c.modo === 'gp') { gpMom(run, 'gp_meta'); gpMom(run, 'gp_podio'); } // las luces: el podio (gp_meta antes, por si la cortó el animador)
     s.results.push({ bats, stars: { teams: starTeams, n: smax, bono: starTeams.length ? c.estrellaBono : 0, top: starTop, total: Object.values(sn).reduce((x, y) => x + y, 0) }, race: s.race, order, winner: win.horse, out: out ? out.horse : null, row, people: Object.keys(run.sup).length, final, nose: final && close, at: end }); // `at`: desde ahí, el eliminado a pantalla completa
     // En la final, el campeón; si llegaron pegados, «¡Por una nariz!» (Cote, 13 dic: «que el final sea emocionante»)
     say(s, final ? `${close ? '¡Por una nariz! ' : ''}¡${HORSES[win.horse].name} es el campeón del Gran Premio!` : `¡${HORSES[win.horse].name} gana la carrera!`, end);
@@ -531,7 +846,11 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       // Grand Prix: el podio sale al instante en el GC y la cortina lo tapaba unos segundos (Cote, 20 dic): solo el confeti,
       // que no pasa sobre los GC ni el rectángulo del ganador (data-capa-libre). El clásico sigue con cortina y confeti.
       festejo(c.modo === 'gp' ? undefined : 'final');
-    } else { s.phase = 'result'; festejo(); }
+    } else {
+      s.phase = 'result'; festejo();
+      // Grand Prix: la gente del equipo eliminado ve al tiro su equipo nuevo (consejo, 21 dic); conserva sus puntos
+      if (c.modo === 'gp' && out) { const pl = playersOf(); const counts = countsOf(s); for (const [t, h] of Object.entries(run.sup)) if (h === out.horse && pl[t] && s.team[t] == null) assignOne(s, t, pl[t].name, counts); }
+    }
     changed();
   };
   // El ganador del público (Cote, 12 dic): después del podio, con el botón del animador. La persona con más puntos; si
@@ -585,23 +904,42 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     runTimer = setInterval(() => {
       const st = g(); const now = Date.now();
       if (st.phase !== 'race' || !st.run || st.run.done) { clearInterval(runTimer); runTimer = null; return; }
+      // Grand Prix sin tap: la práctica y la vuelta lanzada terminan solas; los desafíos del público se agendan aquí
+      if (isGp(st) && kindOf(st.run) !== 'race') { if (gpRunEnd(st, now)) { clearInterval(runTimer); runTimer = null; return; } if (desTick(st, now)) changed(); return; }
       if (checkEnd(st, now)) { clearInterval(runTimer); runTimer = null; return; }
-      if (cfgOf(st).modo === 'gp') { for (const r of alive(st)) batOf(st, r.horse, now); } else roces(st, now); // Grand Prix: los roces son de verdad (en /api/carrera/drive); la batería de cada equipo se va cargando
+      if (isGp(st)) { if (desTick(st, now)) changed(); } else roces(st, now); // Grand Prix: los roces son de verdad (en /api/carrera/drive)
       relato(st, now);
     }, 250);
     if (runTimer.unref) runTimer.unref();
   };
-  setTimeout(() => { runLoop(); clasTick(); }, 1000); // si el servidor se reinició en medio de una carrera (o de la clasificación)
+  setTimeout(() => { runLoop(); }, 1000); // si el servidor se reinició en medio de una carrera (o de la práctica o la vuelta lanzada)
   // ¿Terminó? Cuando cruza la meta el penúltimo (Cote por Duet, 13 dic: «todos los corredores tienen que pasar la meta
   // para poder cerrar la carrera… por lo menos hasta asegurar quién es el penúltimo»; antes terminaba con el primero):
   // así queda claro todo el orden y quién se elimina. En la final (2 autos) basta el primero. O al tope de segundos, si ya cruzó alguien.
+  // Los momentos de luces de Kennedy en el Grand Prix (Code 4, rama code4/gp-luces): cada uno una sola vez por carrera, justo
+  // en su momento (momentos.js solo actúa si la sala abierta es de Mercado Kennedy; al volver a la sala, el 'juego_siguiente'
+  // de siempre devuelve la base). Orden: gp_semaforo (5 s antes) → gp_largada → gp_ultima_vuelta → gp_meta → gp_podio (→ premio_entrega)
+  const gpMom = (run, name) => { if (!run || (run.mom || (run.mom = {}))[name]) return; run.mom[name] = 1; momento(name); };
+  const gpMomTick = (s, now) => {
+    const run = s.run; if (!isGp(s) || !run || kindOf(run) !== 'race' || run.done) return;
+    if (now >= run.start) gpMom(run, 'gp_largada');
+    const V = Math.max(1, Math.round(cfgOf(s).vueltas || 1));
+    if (V > 1 && now >= run.start && !(run.mom || {}).gp_ultima_vuelta) { const st = standings(s, now); if (st.length && st[0].d >= (V - 1) * lapOf(s)) gpMom(run, 'gp_ultima_vuelta'); }
+  };
   const checkEnd = (s, now) => {
-    const run = s.run; if (s.phase !== 'race' || !run || run.done || now < run.start) return false;
-    const c = cfgOf(s); const st = standings(s, now);
-    let k = 0; // si cruzan varios en la misma revisión, va primero el que pasó más allá de la meta (consejo, 20 dic: antes quedaban con la misma hora y ganaba el equipo de número más bajo)
-    for (const x of cruzan(st, c.metaToques, run.reach)) { // la hora en que cruzó la meta da su lugar (igual en el Grand Prix)
-      const first = !Object.keys(run.reach).length; run.reach[x.r.horse] = now + (k++) * 0.001;
+    const run = s.run; if (s.phase !== 'race' || !run || run.done || now < run.start || kindOf(run) !== 'race') return false;
+    const c = cfgOf(s); gpMomTick(s, now); const st0 = isGp(s) ? null : standings(s, now);
+    // ronda 5 (abogado, A1 y A2): primero se avanzan todos (como gpRunEnd), así el paso por la meta queda anotado en tm.lz y la
+    // última vuelta entra en «last» y «best»; la hora del cruce es ese paso (crucePreciso solo si falta), se ordena por esa hora
+    // y solo se separan 1 ms dos horas exactamente iguales (antes un auto rápido que alcanzaba a uno lento en la meta salía 2.º)
+    const st = isGp(s) ? (alive(s).forEach((r) => gpAdv(s, run, r, now)), standings(s, now)) : st0;
+    const iMeta = Math.round((c.metaToques / lapOf(s)) * GX.LAZOS);
+    const xs = cruzan(st, c.metaToques, run.reach).map((x, i) => { const lz = isGp(s) ? tmOf(run, x.r.horse).lz[iMeta] : null; return { x, i, t: lz != null ? Math.round(lz * 1000) / 1000 : crucePreciso(now, x.d - c.metaToques, velOf(s, x.r, now), run.reach) }; }).sort((a, b) => (a.t - b.t) || (a.i - b.i));
+    for (const { x, t } of xs) { // la hora en que cruzó la meta da su lugar (igual en el Grand Prix)
+      const vx = velOf(s, x.r, now); const first = !Object.keys(run.reach).length; let t1 = t; while (Object.values(run.reach).includes(t1)) t1 = Math.round((t1 + 0.001) * 1000) / 1000; run.reach[x.r.horse] = t1;
+      (run.latR ||= {})[x.r.horse] = latOf(run, x.r); (run.vR ||= {})[x.r.horse] = vx; // (ronda 5, S1: dónde y a qué velocidad cruzó)
       if (first && st.length > 2) say(s, `¡${HORSES[x.r.horse].name} cruza la meta primero! Siguen corriendo los demás`, now);
+      if (first && c.modo === 'gp') gpMom(run, 'gp_meta'); // las luces: cruza el primero
     }
     const need = Math.max(1, st.length - 1);
     // El tope de segundos solo cuenta después de que alguien cruzó la meta: nunca decide al ganador (Cote, 19 dic, en la sala de
@@ -611,7 +949,9 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     if (n0 >= need || (c.topeSeg && n0 && now >= run.start + c.topeSeg * 1000)) { finish(s, now); return true; }
     return false;
   };
-  const tick = (s) => { checkEnd(s, Date.now()); };
+  const tick = (s) => { if (s.insc && s.insc.open && Date.now() >= s.insc.until) { s.insc.open = false; s.rev = (s.rev || 0) + 1; } checkEnd(s, Date.now()); };
+  // las inscripciones se cierran solas al agotarse el reloj (como en El Festival)
+  setInterval(() => { const s = db.carrera; if (s && s.insc && s.insc.open && Date.now() >= s.insc.until) { s.insc.open = false; s.rev = (s.rev || 0) + 1; save(); changed(); } }, 500).unref();
 
   // ---------- Lo que ven las pantallas, el panel y los celulares ----------
   const teamSize = (s, horse) => Object.values(s.team).filter((h) => h === horse).length;
@@ -623,15 +963,16 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       adv: run ? run.adv[r.horse] || 0 : r.adv || 0, // ventaja de la largada (toques)
       lar: r.lar || 0, // puesto en la largada (desde la 2.ª carrera; 0 = todos juntos)
       nb: teamSize(s, r.horse), // cuántos eligieron ese equipo
-      d: Math.round(distOf(s, r, now) * 10) / 10,
+      d: Math.round(dispOf(s, r, now) * 10) / 10,
       bot: ((db.sim && db.sim.bots) || []).some((x) => x.token === r.token) ? 1 : 0, // piloto virtual de la sala simulada (no tiene volante)
+      paso: cfgOf(s).modo === 'gp' && s.vol && s.vol[r.horse] && Date.now() - s.vol[r.horse].at < 4000 ? s.vol[r.horse].paso || '' : '', // en qué paso del volante va (el panel lo dice: consejo, 21 dic)
       vol: cfgOf(s).modo === 'gp' && s.vol && s.vol[r.horse] && Date.now() - s.vol[r.horse].at < 4000 && s.vol[r.horse].on ? 1 : 0, // Grand Prix: el volante del piloto está encendido
       fin: run && run.reach[r.horse] ? Math.round((run.reach[r.horse] - run.start) * 1000) / 1000 : 0, // ya cruzó la meta: cuándo (ms desde la largada); su lugar lo da esa hora
       turbo: run ? (run.turbo[r.horse] || []).some((at) => now >= at && now - at < c.turboSeg * 1000) || starOn(run, r.horse, now) : false, // el escape encendido: turbo o estrella
       stars: run ? (run.starN || {})[r.horse] || 0 : 0, starOn: run ? starOn(run, r.horse, now) : false, starBy: run ? starBy(run, r.horse, now) : '',
       tps: run && !r.out ? Math.round(rateOf((run.rr || {})[r.token] || run.rw[r.token], now, AVG_MS, startOf(run, r.horse)) * 10) / 10 : 0, // toques por segundo del piloto: promedio de los últimos 5 s, los que tocó de verdad (sin el tope de 16; Code 0, 13 dic)
       bat: run && c.modo === 'gp' ? Math.round(batOf(s, r.horse, now).c * 100) : undefined, batOn: run && c.modo === 'gp' ? batOn(run, r.horse, now) : undefined, batN: run && c.modo === 'gp' ? batOf(s, r.horse, now).n : undefined, // Grand Prix: la batería del público (%), si anda al 100 % y cuántas lleva
-      lat: run && c.modo === 'gp' ? latOf(run, r) : undefined, // Grand Prix: dónde va de lado (el mismo `lat` del celular del piloto: -1 adentro, +1 contra el muro), para que la pantalla grande lo ponga en su carril de verdad
+      lat: run && c.modo === 'gp' ? dispLat(s, run, r, now) : undefined, // Grand Prix: dónde va de lado (el mismo `lat` del celular del piloto: -1 adentro, +1 contra el muro), para que la pantalla grande lo ponga en su carril de verdad
       kmh: run && c.modo === 'gp' && !r.out ? Math.round(velOf(s, r, now) * GP_KMH) : 0, // Grand Prix: la velocidad del auto en km/h
       v: run ? Math.round(velOf(s, r, now) * 100) / 100 : 0, // velocidad (toques por segundo, con la barra y el turbo)
       barra: run && !r.out ? Math.round(barraOf(s, r.horse, now)) : 0, // % de potencia extra que le da su barra
@@ -664,11 +1005,26 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       all: tb.tokens.map((t, i) => ({ n: i + 1, f: String((s.wallets[t] || {}).name || '').trim().split(/\s+/)[0], nm: String((s.wallets[t] || {}).name || '').trim(), taps: Math.min(tb.taps[t] || 0, tb.meta), v: tb.winner ? 0 : Math.round(rateOf(tb.rw && tb.rw[t], now, WIN_MS, tb.start) * 100) / 100 })), // v: toques por segundo, para que la pantalla lo mueva parejo entre lecturas
       top: list.slice(0, 10).map((x) => ({ n: x.n, name: x.name, taps: Math.min(x.taps, tb.meta), place: placeOf(x.name), win: x.t === tb.winner })) };
   };
-  const ranking = (s) => Object.entries(s.wallets).filter(([t, w]) => w.played && !wasRider(s, t)) /* quien subió al escenario no entra al ganador del público ni al desempate (Cote por Duet, 19 dic) */.sort((a, b) => (b[1].pts - a[1].pts) || ((b[1].taps || 0) - (a[1].taps || 0)));
+  // Grand Prix sin tap: el puntaje de cada persona es la suma de sus 8 mejores desafíos (w.pts = w.dp); si empatan, la suma de
+  // todos sus desafíos (sin carrera de desempate a toques: Cote, 22 dic, se quita el tap)
+  const dpSum = (s, t) => ((gx(s).dpAll || {})[t] || []).reduce((a, x) => a + x, 0);
+  const ranking = (s) => Object.entries(s.wallets).filter(([t, w]) => w.played && !wasRider(s, t)) /* quien subió al escenario no entra al ganador del público ni al desempate (Cote por Duet, 19 dic) */.sort((a, b) => (b[1].pts - a[1].pts) || (isGp(s) ? dpSum(s, b[0]) - dpSum(s, a[0]) : ((b[1].taps || 0) - (a[1].taps || 0))));
   const common = (s, now, host) => {
     const c = cfgOf(s);
     const run = s.run && s.phase === 'race' ? s.run : null;
     const horses = s.riders.map((r) => horseOf(s, r, now, host));
+    // Autos chocadores (Cote, 22 dic: «uno pasa por encima»): entre dos avisos de los celulares el servidor adelanta cada auto
+    // a su velocidad; el que viene más rápido no se ve encima del de adelante: queda pegado detrás (el choque de verdad lo
+    // resuelve gpChoques con el próximo aviso)
+    if (run && c.modo === 'gp' && !run.done) {
+      const L = lapOf(s); const hz = []; const vivos = horses.filter((h) => !h.out && !run.reach[h.horse] && h.lat != null).sort((x, y) => y.d - x.d);
+      for (const h of vivos) {
+        for (let k = 0; k < 6; k++) { const q = hz.find((o) => { const gg = o.d - h.d - Math.round((o.d - h.d) / L) * L; return gg >= 0 && gg < GP_LARGO && Math.abs(o.lat - h.lat) < GP_ANCHO; }); if (!q) break; const gg = q.d - h.d - Math.round((q.d - h.d) / L) * L; h.d = Math.round((h.d - (GP_LARGO - gg) - 0.001) * 1000) / 1000; }
+        hz.push(h);
+      }
+    }
+    // Grand Prix: el lugar de cada auto lo da el servidor (consejo, 21 dic: una sola verdad para la tele, el GC, el público y la cabina)
+    if (run && c.modo === 'gp') { const tb = tabOf(s, now) || []; for (const h of horses) { const x = tb.find((y) => y.h === h.horse); if (x) h.pos = x.pos; } } // en la práctica y la vuelta lanzada, el orden de sus tiempos
     const lead = horses.filter((h) => !h.out).reduce((m, h) => Math.max(m, h.d), 0);
     const players = ranking(s);
     const last = s.results[s.results.length - 1] || null;
@@ -676,18 +1032,18 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const out = {
       test: true, rev: s.rev, gen: s.gen, venue: venue(), phase: s.phase, race: s.race, races: s.races || (s.riders.length ? racesOf(RIDERS) : 1), first: s.phase === 'lobby' ? firstOf(s.riders.length) : s.r0 || 1, now, // `first`: la carrera con que partió (con menos pilotos, no es la 1)
       start: START, cfg: host ? c : { topeSeg: c.topeSeg, topePiloto: c.topePiloto, turboToques: c.turboToques, turboPorPersona: c.turboPorPersona, turboCuerpos: c.turboCuerpos, cuerpoToques: c.cuerpoToques, turbosPorCarrera: c.turbosPorCarrera, estrellaTps: c.estrellaTps, estrellaBono: c.estrellaBono, ventajaSeg: c.ventajaSeg, barraPct: c.barraPct, barraToques: c.barraToques, vueltas: c.vueltas, modo: c.modo, gpVmax: c.gpVmax, gpAcel: c.gpAcel, gpFreno: c.gpFreno, gpRoce: c.gpRoce, gpBatCarga: c.gpBatCarga, gpBatSeg: c.gpBatSeg },
-      row: s.riders.length ? rowOf(s, next) : [], // los puntos por lugar de la carrera que viene (o la que corre)
+      row: s.riders.length && c.modo !== 'gp' ? rowOf(s, next) : [], // los puntos por lugar de la carrera que viene (o la que corre); el Grand Prix sin tap no da puntos por lugar
       // Grand Prix (decisión 8 de Cote, 20 dic): entre carreras la pista sale y queda el GC; el animador la pone con
       // «Pista en pantalla» y después larga. Durante la carrera, siempre está. En El Gran Premio clásico, siempre está
       pista: c.modo !== 'gp' || s.phase === 'race' || (s.phase === 'bets' && !!s.pista),
       horses, betsUntil: s.phase === 'bets' && c.modo !== 'gp' ? s.betsUntil : 0, betsOpen: s.phase === 'bets' && (!s.betsUntil || now < s.betsUntil),
       inTeams: Object.keys(s.team).length, people: players.length,
-      run: run ? { start: run.start, fin: run.fin || 0, tope: c.topeSeg ? run.start + c.topeSeg * 1000 : 0, lead: Math.round(Math.min(lead, c.metaToques) * 10) / 10, last: lastOf(s, now), say: run.say || null, people: Object.keys(run.sup).length, early: run.early ? { horse: run.early.horse, at: startOf(run, run.early.horse), seg: run.early.ms / 1000 } : null, roces: (run.roces || []).filter((x) => now - x.at < 1500) } : null,
+      run: run ? { start: run.start, fin: run.fin || 0, tope: c.topeSeg ? run.start + c.topeSeg * 1000 : 0, lead: Math.round(Math.min(lead, c.metaToques) * 10) / 10, last: lastOf(s, now), say: run.say || null, people: Object.keys(run.sup).length, early: run.early ? { horse: run.early.horse, at: startOf(run, run.early.horse), seg: run.early.ms / 1000 } : null, roces: (run.roces || []).filter((x) => now - x.at < 1500), kind: run.kind || 'race', end: run.end || 0, sup: host ? run.sup : undefined /* el panel: quién alienta a quién */ } : null,
       meta: c.metaToques,
       last: last ? { ...last, order: last.order.map((o) => ({ ...o, hname: HORSES[o.horse].name, color: HORSES[o.horse].color, place: placeOf(o.name) })) } : null,
       champion: s.champion ? { ...s.champion, hname: HORSES[s.champion.horse].name, color: HORSES[s.champion.horse].color, place: placeOf(s.champion.name) } : null,
       fx: s.phase === 'done' || s.phase === 'result' ? s.fx || 0 : 0, // la última vez que el animador tiró el champán (fuegos, serpentinas y chaya), en todos los modos
-      rstep: (s.phase === 'result' || s.phase === 'done') && c.modo === 'gp' ? s.rstep || null : null, // Grand Prix: 'podio' (fijo) → 'baterias' (el ranking), con el paso del animador
+      rstep: (s.phase === 'result' || s.phase === 'done') && c.modo === 'gp' ? s.rstep || null : null, // Grand Prix: 'podio' (fijo), hasta el paso del animador
       reveal: revealOf(s), // al final: 'podio' → ('tb': carrera de desempate del público) → 'publico'
       podium: s.phase === 'done' ? podiumOf(s) : null,
       tb: s.tb ? tbPub(s, now) : null,
@@ -697,9 +1053,13 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       all: host ? players.map(([t, x]) => ({ token: t, name: x.name, pts: x.pts, taps: x.taps || 0, team: s.team[t] != null ? s.team[t] : null })) : undefined,
       teams: host ? (run ? run.sup : s.team) : undefined, // el equipo de cada persona (en la carrera: con el que corre)
       vols: host ? Object.values(s.vols) : Object.keys(s.vols).length,
+      // inscripción (26 dic): abierta con su reloj, cuántos se anotaron y la tómbola del sorteo entre los anotados
+      insc: s.insc ? { open: !!s.insc.open, until: s.insc.open ? s.insc.until : 0, used: true, n: Object.keys(s.vols).filter((t) => !(s.nope && s.nope[t])).length } : null,
+      drawRoll: s.drawRoll && now - s.drawRoll.at < s.drawRoll.ms + 4000 ? s.drawRoll : null,
       volList: host ? Object.keys(s.vols).filter((t) => !s.riders.some((r) => r.token === t)).map((t) => ({ token: t, name: s.vols[t] })) : undefined,
       gcFps: host ? gcFps() : undefined, // cuadros por segundo de cada GC de OBS con El Gran Premio (los últimos 30 s)
-      clas: s.clas && s.phase === 'bets' ? { start: s.clas.start, end: s.clas.end, live: clasLive(s, now), done: !!s.clas.done, c: Object.fromEntries(alive(s).map((r) => [r.horse, s.clas.c[r.horse] || 0])), order: s.clas.order } : null, // Grand Prix: la clasificación (toques de cada piloto en 1 minuto)
+      clas: null, // (la clasificación de toques del 20 dic: se quitó el 22 dic)
+      gp: c.modo === 'gp' ? gpPub(s, now) : null, // Grand Prix sin tap: la fase, la tabla única (gp.tab), la batería de cada equipo y el desafío del público
       me: null, // lo de cada celular va aparte (meOf), siempre al final
     };
     return { out, players };
@@ -710,11 +1070,11 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const run = s.run && s.phase === 'race' ? s.run : null;
     const w = s.wallets[token];
     const rider = s.riders.find((r) => r.token === token);
-    const pos = w && w.played ? players.findIndex(([t]) => t === token) + 1 : 0;
+    const pos = w && w.played && players.some(([t]) => t === token) ? players.filter(([, x]) => x.pts > w.pts).length + 1 : 0; // con los mismos puntos, el mismo puesto (consejo, 21 dic)
     // Mi equipo: el elegido (fuera de la carrera) o el que alienta en esta carrera
     const myTeam = run && run.sup[token] != null ? run.sup[token] : s.team[token] != null ? s.team[token] : null;
     return {
-      pts: w ? w.pts : START, won: w ? w.won : 0, played: !!(w && w.played), starBono: w ? w.starBono || 0 : 0,
+      pts: w ? w.pts : START, won: w ? w.won : 0, played: !!(w && w.played), starBono: w ? w.starBono || 0 : 0, batBono: w ? w.batBono || 0 : 0, // batBono: lo de las baterías (Grand Prix), aparte de los puntos por el lugar
       stars: s.run && s.run.starP ? s.run.starP[token] || 0 : 0, charge: s.run && s.run.sc && !s.run.done ? Math.round((s.run.sc[token] || 0) * 100) / 100 : 0, // sus estrellas en esta carrera y la carga de su batería
       team: myTeam, // el equipo que eligió (null: todavía no elige o su equipo quedó fuera)
       lost: !!(w && w.hist && w.hist.length && myTeam == null && s.riders.some((r) => r.out && w.hist[w.hist.length - 1][1] === r.horse)), // su equipo quedó fuera
@@ -725,7 +1085,10 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       best: !!(s.best && s.best.token === token && revealOf(s) === 'publico'),
       tb: s.tb && s.tb.tokens.includes(token) ? { taps: s.tb.taps[token] || 0, sent: s.tb.bk && s.tb.bk[token] ? s.tb.bk[token].got + s.tb.bk[token].over : s.tb.taps[token] || 0, n: s.tb.tokens.indexOf(token) + 1 } : null, // está en la carrera de desempate
       tbq: s.tbp && revealOf(s) === 'tb' && !(s.tb && s.tb.tokens.includes(token)) ? (s.tbp.qual.includes(token) ? 'clasificado' : s.tbp.groups.some((g, i) => i >= ((s.tb && s.tb.heat) || 99) && g.includes(token)) ? 'espera' : s.tbp.groups.some((g) => g.includes(token)) ? 'fuera' : '') : '', // en la clasificación: ya pasó, espera su carrera o quedó fuera
+      nuevo: !!(w && w.hist && w.hist.length && myTeam != null && w.hist[w.hist.length - 1][1] !== myTeam && s.riders.some((r) => r.out && w.hist[w.hist.length - 1][1] === r.horse)), // su equipo anterior quedó fuera y la Sala le dio otro (consejo, 21 dic)
       lastTeam: w && w.hist && w.hist.length && w.hist[w.hist.length - 1][0] === s.race ? w.hist[w.hist.length - 1][1] : null, // con qué equipo corrió la última carrera
+      dp: w ? w.dp || 0 : 0, desN: w ? w.desN || 0 : 0, // Grand Prix sin tap: su puntaje (sus 8 mejores desafíos) y cuántos lleva
+      des: s.gpx && s.gpx.des && s.gpx.des.res && s.gpx.des.res[token] != null ? { n: s.gpx.des.n, pts: s.gpx.des.res[token] } : null, // lo que ya mandó en el desafío de ahora
     };
   };
   // Todo junto, armado en el momento (el panel, las respuestas a las acciones y la prueba que compara con el estado común).
@@ -774,8 +1137,10 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   const pushOf = (s, now) => {
     if (s.phase === 'race' && s.run && !s.run.done) {
       const run = s.run;
-      return { k: 'r', rev: s.rev, gen: s.gen, race: s.race, now, sa: run.say ? run.say.at : 0, last: lastOf(s, now),
-        h: alive(s).map((r) => [r.horse, r1(distOf(s, r, now)), r2(velOf(s, r, now)), r1(rateOf((run.rr || {})[r.token] || run.rw[r.token], now, AVG_MS, startOf(run, r.horse))), Math.round(barraOf(s, r.horse, now)), (run.starN || {})[r.horse] || 0, starOn(run, r.horse, now) ? 1 : 0, starBy(run, r.horse, now)].concat(cfgOf(s).modo === 'gp' ? [latOf(run, r), Math.round(batOf(s, r.horse, now).c * 100), batOn(run, r.horse, now) ? 1 : 0, Math.round((((run.gp || {})[r.token] || {}).dk || 0) * 100) / 100] : [])) }; // Grand Prix: de lado, batería, al 100 % y aspirado
+      const gtab = isGp(s) ? tabOf(s, now) : null; const G = isGp(s) ? gx(s) : null;
+      return { k: 'r', rev: s.rev, gen: s.gen, race: s.race, now, sa: run.say ? run.say.at : 0, last: lastOf(s, now), o: gtab ? gtab.map((x) => x.h) : undefined, // Grand Prix: el orden del servidor (el lugar de cada auto)
+        gp: G ? { fase: kindOf(run) === 'prac' ? 'practica' : kindOf(run) === 'clas' ? 'clas' : 'carrera', tab: gtab, bat: Object.fromEntries(alive(s).map((r) => [r.horse, Math.round(G.bat[r.horse] || 0)])), des: desPub(G.des && !G.des.closed ? G.des : null), tev: (run.tev || []).filter((e) => now - e.at < 5000) } : undefined, // Grand Prix sin tap: la tabla única, ~4 por segundo
+        h: alive(s).map((r) => [r.horse, r1(dispOf(s, r, now)), r2(velOf(s, r, now)), r1(rateOf((run.rr || {})[r.token] || run.rw[r.token], now, AVG_MS, startOf(run, r.horse))), Math.round(barraOf(s, r.horse, now)), (run.starN || {})[r.horse] || 0, starOn(run, r.horse, now) ? 1 : 0, starBy(run, r.horse, now)].concat(cfgOf(s).modo === 'gp' ? [dispLat(s, run, r, now), Math.round(batOf(s, r.horse, now).c * 100), batOn(run, r.horse, now) ? 1 : 0, Math.round((((run.gp || {})[r.token] || {}).dk || 0) * 100) / 100] : [])) }; // Grand Prix: de lado, batería, al 100 % y aspirado
     }
     const tb = s.tb;
     if (revealOf(s) === 'tb' && tb && !tb.wait && !tb.winner) {
@@ -809,6 +1174,9 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const pl = findPlayer(String(b.sid || ''), token);
     if (!pl) return fail(res, 403, 'Entra primero a la sala');
     if (s.phase !== 'lobby' || s.riders.length) return fail(res, 409, 'Los pilotos ya están elegidos');
+    // con la inscripción (26 dic), como en El Festival: solo mientras está abierta; quien dijo «No, gracias» no vuelve a anotarse
+    if (b.on !== false && s.insc && !s.insc.open) return fail(res, 409, 'Las inscripciones están cerradas');
+    if (b.on !== false && s.nope && s.nope[token]) return fail(res, 409, 'Dijiste «No, gracias»: esta vez no corres');
     if (b.on === false) delete s.vols[token]; else s.vols[token] = pl.name;
     s.rev = (s.rev || 0) + 1; save(); // el panel lo ve en su lectura; no se avisa a todos los celulares
     return res.json({ ok: true, vol: !!s.vols[token] });
@@ -857,61 +1225,95 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const run = s.run; const c = cfgOf(s);
     // Volante apagado (Cote por Duet, 20 dic: «No se mueve mi auto», «No toma ningún control de mi teléfono»): antes de la
     // largada el celular del piloto avisa cada segundo si su sensor anda (sen) o si acelera (th); el panel lo muestra
-    if (c.modo === 'gp' && s.phase !== 'race') { const r0 = alive(s).find((r) => r.token === token); if (r0) { (s.vol || (s.vol = {}))[r0.horse] = { at: now, on: b.sen || Number(b.th) > 0 ? 1 : 0 }; } }
+    if (c.modo === 'gp' && s.phase !== 'race') { const r0 = alive(s).find((r) => r.token === token); if (r0) { (s.vol || (s.vol = {}))[r0.horse] = { at: now, on: (b.sen || Number(b.th) > 0) && (!b.paso || b.paso === 'listo') ? 1 : 0, paso: ['activa', 'dale', 'nopermiso', 'rota', 'volver', 'listo'].includes(b.paso) ? b.paso : '' }; } }
+    // La llegada del piloto (consejo, 21 dic: «sigue en carrera tras la meta»): si ya cruzó, el celular recibe `fin` con su
+    // lugar (pl), si ganó y si era la final, también cuando su cruce terminó la carrera
+    const finOf = (r) => { const res0 = s.results[s.results.length - 1]; const done0 = !!(run && run.done && res0 && res0.race === s.race); const pl = done0 ? res0.order.findIndex((o) => o.horse === r.horse) + 1 : posMap(s, now)[r.horse] || 0; const n0 = done0 ? res0.order.length : alive(s).length; return { ok: false, v: 0, fin: true, pl, of: n0, win: pl === 1, final: isFinalOf(n0), out: done0 && res0.out === r.horse, done: done0, meta: !!(run && run.reach && run.reach[r.horse] != null) }; }; // meta: si cruzó la meta (/gps ronda 5, V2: el que no la cruzó ve «No terminó»)
+    if (c.modo === 'gp' && run && run.done && s.results.length) { const r0 = s.riders.find((r) => r.token === token); if (r0 && s.results[s.results.length - 1].race === s.race) return res.json(finOf(r0)); }
     if (s.phase !== 'race' || !run || run.done || c.modo !== 'gp') return res.json({ ok: false, phase: s.phase });
     const rider = alive(s).find((r) => r.token === token); if (!rider) return res.json({ ok: false });
     const t0 = startOf(run, rider.horse);
     const pedal = (x) => (x === true ? 1 : Math.max(0, Math.min(1, Number(x) || 0))); // de 0 a 1 (antes solo 0 o 1)
-    const lane0 = (h) => (-0.8 + 0.4 * (h % 5)) / 0.82; // el carril de largada (el `gpLaneLat` del celular)
-    const gp = run.gp || (run.gp = {}); const g0 = gp[token] || (gp[token] = { v: 0, at: t0, th: 0, br: 0, off: 0, hit: 0, dk: 0, lat: rider.gl != null ? rider.gl : undefined }); // parte en su fila de la grilla
-    const setLat = () => { if (b.lat != null && Number.isFinite(Number(b.lat))) g0.lat = Math.round(Math.max(-1.3, Math.min(1.2, Number(b.lat))) * 100) / 100; }; // dónde va de lado
-    // La largada (consejo del Grand Prix, 20 dic): acelerar antes de «¡YA!» es salida en falso (1 s detenido); acelerar dentro
-    // de los 300 ms después es la salida perfecta (+1,5 por 1 s)
-    if (now < t0) { setLat(); if (pedal(b.th) > 0.3 && t0 - now < 1200) g0.fs = 1; return res.json({ ok: false, wait: t0 - now, fs: g0.fs ? 1 : 0 }); }
-    if (run.reach[rider.horse]) return res.json({ ok: true, v: 0, fin: true });
-    if (!g0.go) { g0.go = 1; if (g0.fs) { g0.nt = t0 + 1000; say(s, `¡Salida en falso de ${HORSES[rider.horse].name}!`, now); } else if (pedal(b.th) > 0.5 && now - t0 <= 300) g0.pb = t0 + 1000; }
-    for (const h of alive(s)) batOf(s, h.horse, now);
-    const com = (r) => (run.adv[r.horse] || 0) + (run.dist[r.token] || 0); const pre = {}; for (const r of alive(s)) pre[r.token] = com(r); // dónde iba cada uno antes de este tramo (para que nadie atraviese a otro)
+    const lane0 = (h) => gpCarrilLat(h); // el carril de largada (el `gpLaneLat` del celular)
+    const gp = run.gp || (run.gp = {}); const g0 = gp[token] || (gp[token] = { v: 0, at: t0, th: 0, br: 0, off: 0, hit: 0, dk: 0, lat: run.lat0 && run.lat0[rider.horse] != null ? run.lat0[rider.horse] : rider.gl != null ? rider.gl : undefined }); // parte en su fila de la grilla
+    const setLat = () => { if (b.lat != null && Number.isFinite(Number(b.lat))) g0.lat = Math.round(Math.max(GP_LAT_MIN, Math.min(GP_LAT_MURO, Number(b.lat))) * 100) / 100; }; // dónde va de lado (el auto entero en el asfalto: /gps, Cote 23 dic)
+    // La largada (Cote, 22 dic: «No es necesario penalizar ni decir que uno tuvo una partida en falso. Simplemente, cuando
+    // empieza, se destraba el acelerador nomás»): durante el semáforo el acelerador está trabado (apretarlo no hace nada, sin
+    // castigo ni aviso) y al apagarse las luces se destraba. Acelerar dentro de los 300 ms después es la salida perfecta (+1,5 por 1 s)
+    if (now < t0) { setLat(); return res.json({ ok: false, wait: t0 - now }); }
+    if (run.reach[rider.horse]) return res.json(finOf(rider));
+    if (!g0.go) { g0.go = 1; if (pedal(b.th) > 0.5 && now - t0 <= 300) g0.pb = t0 + 1000; }
+    const kind = kindOf(run); const ghost = kind !== 'race'; // la práctica y la vuelta lanzada: sin aspirado (los choques, en todas las etapas: autos chocadores, Cote 22 dic)
+    const com = (r) => (run.adv[r.horse] || 0) + (run.dist[r.token] || 0);
     for (const r of alive(s)) gpAdv(s, run, r, now); // todos los autos llevados hasta ahora (para el aspirado, el bloqueo y el roce)
-    // Nadie atraviesa a otro (20 dic, con la grilla de dos filas): si en este tramo uno cruzó al de adelante por el mismo carril
-    // (más de un largo de auto entre dos avisos), queda justo detrás y con su velocidad
-    { const lv = alive(s).filter((r) => !run.reach[r.horse] && (run.gp || {})[r.token]); const lt = (r) => { const q = run.gp[r.token]; return q.lat != null ? q.lat : r.gl != null ? r.gl : lane0(r.horse); };
-      for (const x of lv) for (const y of lv) {
-        if (x === y || !(pre[y.token] - pre[x.token] > 0) || Math.abs(lt(x) - lt(y)) >= GP_ANCHO) continue;
-        const dx = com(x); const dy = com(y); if (dx < dy) continue;
-        run.dist[x.token] = (run.dist[x.token] || 0) - (dx - (dy - 0.6)); run.gp[x.token].v = Math.min(run.gp[x.token].v, (run.gp[y.token].v || 0) + 0.3);
-      } }
-    // el choque contra el muro (consejo, 20 dic: «un choque debe costar más de 1 s»): pierde el 40 % y 0,4 s sin acelerador
-    const hit = Math.max(0, Math.floor(Number(b.hit) || 0)); if (hit > g0.hit) { g0.v *= Math.pow(0.6, Math.min(3, hit - g0.hit)); g0.hit = hit; g0.nt = Math.max(g0.nt || 0, now + 400); }
+    // El muro sin rebote (sim racing, 22 dic): el celular dice cuántas veces tocó el muro (hit) y cuánto perdió la última (hl,
+    // del 12 al 35 % según el ángulo por la velocidad); el acelerador se corta 0,3 s solo si perdió más del 25 %
+    const hit = Math.max(0, Math.floor(Number(b.hit) || 0));
+    if (hit > g0.hit) { const hl = Math.max(0.12, Math.min(0.35, Number(b.hl) || 0.2)); g0.v *= Math.pow(1 - hl, Math.min(3, hit - g0.hit)); g0.hit = hit; if (hl > GP_MURO_CORTE) g0.nt = Math.max(g0.nt || 0, now + GP_MURO_CORTE_MS); tmOf(run, rider.horse).inc += 1; }
+    g0.lb = b.lb ? 1 : 0; // (los pilotos virtuales leen su lat del servidor: el empujón de lado no se les suma dos veces)
     g0.th = pedal(b.th); g0.br = pedal(b.br); g0.off = b.off ? 1 : 0; g0.sl = Math.max(0, Math.min(1, Number(b.sl) || 0)); setLat();
+    if (g0.lp) { g0.lat = Math.round(Math.max(GP_LAT_MIN, Math.min(GP_LAT_MURO, (g0.lat || 0) + g0.lp)) * 100) / 100; } // el empujón de lado que le dio otro auto (se lo cuenta al celular abajo)
+    const lp = g0.lp || 0; g0.lp = 0;
     const lat = g0.lat != null ? g0.lat : lane0(rider.horse);
     const others = alive(s).filter((r) => r !== rider && !run.reach[r.horse]).map((r) => { const o = gp[r.token] || {}; return { r, o, d: distOf(s, r, now), v: o.v || 0, lat: o.lat != null ? o.lat : latOf(run, r) }; });
     const d = distOf(s, rider, now);
+    // la salida de cada curva (para el «turbo perfecto») y el corte de pista
+    { const kk = gpCurva(d / lapOf(s)); if ((g0.kPrev || 0) >= 0.3 && kk < 0.3) g0.cOut = now; g0.kPrev = kk; }
+    tmCut(s, run, rider, lat, d, now);
     // El aspirado («aspirar más lejos», Cote, 20 dic): detrás de otro, de 2 a 18 toques y a menos de 0,6 de lado; al salir
-    // hacia el lado para pasarlo, el empuje se mantiene 0,8 s; entra y sale suave (0,6 s)
+    // hacia el lado para pasarlo, el empuje se mantiene 0,8 s; entra y sale suave (0,6 s). En la práctica y la vuelta lanzada, no.
     let want = 0; let side = 0;
-    for (const o of others) { const gap = o.d - d; want = Math.max(want, gpRebufo(gap, Math.abs(o.lat - lat))); side = Math.max(side, gpRebufo(gap, 0)); }
+    if (!ghost) for (const o of others) { const gap = o.d - d; want = Math.max(want, gpRebufo(gap, Math.abs(o.lat - lat))); side = Math.max(side, gpRebufo(gap, 0)); }
     if (want > 0) { g0.dkAt = now; g0.dkw = want; } else if (side > 0 && now - (g0.dkAt || 0) < 800) want = g0.dkw || 0;
     const dtk = Math.min(3, Math.max(0, (now - (g0.dkT || now)) / 1000)); g0.dkT = now; g0.dk = (g0.dk || 0) + (want - (g0.dk || 0)) * (1 - Math.exp(-dtk / 0.6));
-    // Bloqueo y roce de verdad (20 dic): con un auto justo adelante (a menos de un largo de auto) y en su carril, no se lo puede
-    // atravesar: la velocidad queda topada en la suya + 0,3; si llegó con más de 2 de diferencia, se tocan y los dos pierden 8 %
-    for (const o of others) {
-      const gap = o.d - d; if (gap <= 0 || gap >= GP_LARGO || Math.abs(o.lat - lat) >= GP_ANCHO || !o.o.at) continue;
-      if (g0.v - o.v > 2) {
-        const key = `${Math.min(rider.horse, o.r.horse)}-${Math.max(rider.horse, o.r.horse)}`; run.roceAt ||= {}; run.roceSaid ||= {};
-        if (now - (run.roceAt[key] || 0) > 1000) {
-          run.roceAt[key] = now; g0.v *= 0.92; o.o.v *= 0.92; o.v = o.o.v; (run.roces ||= []).push({ a: rider.horse, b: o.r.horse, at: now });
-          if (!run.roceSaid[key] && now - ((run.say || {}).at || 0) > 3000) { run.roceSaid[key] = true; say(s, `¡Roce entre ${HORSES[rider.horse].name} y ${HORSES[o.r.horse].name}!`, now); }
-        }
-      }
-      g0.v = Math.min(g0.v, o.v + 0.3);
-    }
+    // Autos chocadores (Cote, 22 dic): el choque entre todos los autos (gpChoques); lo que corrió de lado a este auto le llega
+    // a su celular ahora (lp), junto con lo que le corrieron los otros desde su aviso anterior
+    gpChoques(s, run, now); const lp2 = g0.lp || 0; g0.lp = 0; const pushLat = lp + lp2;
     tel({ t: now, race: s.race, car: rider.horse, gp: 1, th: g0.th, br: g0.br, off: g0.off, hit: g0.hit, lat: g0.lat, dk: Math.round(g0.dk * 100) / 100, v: Math.round(g0.v * 10) / 10, d: Math.round(d * 10) / 10 });
     checkEnd(s, now);
-    const bat = batOf(s, rider.horse, now);
-    return res.json({ ok: true, v: Math.round(g0.v * 1000) / 1000, m: Math.round(gpMult(run, rider, g0, now) * 1000) / 1000, dk: Math.round(g0.dk * 100) / 100, d: Math.round(d * 10) / 10,
-      bat: Math.round(bat.c * 100), batOn: bat.on > now ? Math.round((bat.on - now) / 100) / 10 : 0, nt: g0.nt > now ? 1 : 0, fs: g0.fs ? 1 : 0, pb: g0.pb ? 1 : 0,
-      o: others.map((o) => [o.r.horse, Math.round(o.d * 10) / 10, Math.round(o.v * 100) / 100, Math.round(o.lat * 100) / 100]) }); // los otros autos: equipo, distancia, velocidad y de lado
+    if (run.reach[rider.horse]) return res.json(finOf(rider)); // cruzó la meta en este tramo
+    const bat = batOf(s, rider.horse, now); const tu = turOf(run, rider.horse); const tm = tmOf(run, rider.horse); const G = gx(s);
+    const tab = tabOf(s, now) || []; const ord = tab.map((x) => x.h); // el orden del servidor: el lugar y los adelantamientos de la cabina son los mismos de la tele
+    const L = lapOf(s); const lapI = Math.max(0, Math.floor(com(rider) / L));
+    // ¿puede activar el turbo? batería llena y no lo usó en esta vuelta (en la práctica: el de prueba desde los 30 s)
+    const tok = kind === 'race' ? ((G.bat[rider.horse] || 0) >= 100 && !run.tul[`${rider.horse}:${lapI}`] ? 1 : 0) : kind === 'prac' ? (now - run.start >= GX.PRUEBA_MS && !run.prueba[rider.horse] ? 1 : 0) : 0;
+    return res.json({ ok: true, kind, pos: ord.indexOf(rider.horse) + 1, of: ord.length, ord, v: Math.round(g0.v * 1000) / 1000, m: Math.round(gpMult(run, rider, g0, now) * 1000) / 1000, dk: Math.round(g0.dk * 100) / 100, d: Math.round(d * 10) / 10,
+      bat: Math.round(bat.c * 100), batOn: bat.on > now ? Math.round((bat.on - now) / 100) / 10 : 0, nt: g0.nt > now ? 1 : 0, pb: g0.pb ? 1 : 0, lp: Math.round(pushLat * 100) / 100,
+      tok, tu: tu && now < tu.to + 1500 ? { k: tu.k, to: tu.to, ms: tu.to - tu.from } : null,
+      tm: { cur: kind === 'clas' ? (tm.ct != null ? tm.ct : tm.lz[0] != null ? now - tm.lz[0] + tm.cuts * GX.CORTE_PEN : 0) : tm.lap0 != null ? now - tm.lap0 : 0, last: tm.last || 0, best: tm.best || 0, laps: tm.laps, cuts: tm.cuts, ct: tm.ct, lz: tm.li },
+      cho: g0.cho || 0, chf: g0.chf || 0, // los choques de este auto (el celular sacude la cámara cuando sube)
+      o: others.map((o) => [o.r.horse, Math.round(distOf(s, o.r, now) * 10) / 10, Math.round((o.o.v || 0) * 100) / 100, Math.round(latOf(run, o.r) * 100) / 100]) }); // los otros autos: equipo, distancia, velocidad y de lado
+  });
+  // El turbo del piloto: el gesto de los dos pulgares (dt: diferencia entre los dos, hold: cuánto los mantuvo apretados, en ms)
+  app.post('/api/carrera/turbo', (req, res) => {
+    const b = req.body || {}; const s = g(); const token = String(b.token || ''); const now = Date.now();
+    const pl = findPlayer(String(b.sid || ''), token);
+    if (!pl) return fail(res, 403, 'Entra primero a la sala');
+    tick(s);
+    const run = s.run; if (!isGp(s) || s.phase !== 'race' || !run || run.done) return res.json({ ok: false, motivo: 'fase' });
+    const rider = alive(s).find((r) => r.token === token); if (!rider) return res.json({ ok: false, motivo: 'piloto' });
+    const out = turboPide(s, rider, b, now);
+    if (out.ok) changed();
+    return res.json(out);
+  });
+  // El desafío del público: un solo envío por persona {n, pts (0 a 100), ms (la reacción del semáforo), raw (la caravana)}
+  app.post('/api/carrera/des', (req, res) => {
+    const b = req.body || {}; const s = g(); const token = String(b.token || ''); const now = Date.now();
+    const pl = findPlayer(String(b.sid || ''), token);
+    if (!pl) return fail(res, 403, 'Entra primero a la sala');
+    const G = gx(s); const d = G.des;
+    if (!isGp(s) || !d || d.closed || Number(b.n) !== d.n) return res.json({ ok: false, motivo: 'no' });
+    if (now < d.at) return res.json({ ok: false, motivo: 'antes' });
+    if (now > d.cierre) return res.json({ ok: false, motivo: 'tarde' });
+    if (isRider(s, token)) return res.json({ ok: false, motivo: 'piloto' });
+    if (d.res[token] != null) return res.json({ ok: true, ya: 1, pts: d.res[token] });
+    const run = s.run; let h = run ? run.sup[token] : s.team[token];
+    if (h == null) { seen[token] = now; h = assignOne(s, token, pl.name, countsOf(s)); }
+    if (h == null) return res.json({ ok: false, motivo: 'equipo' });
+    const p = GX.ptsOk(d.tipo, b.pts, b.ms); if (p == null) return fail(res, 400, 'Dato inválido');
+    wallet(s, token, pl.name); if (run && run.act) run.act[token] = 1;
+    d.res[token] = p; if (d.tipo === 'caravana' && Number.isFinite(Number(b.raw))) d.raw[token] = Math.max(0, Math.min(999, Math.round(Number(b.raw))));
+    return res.json({ ok: true, pts: p, h });
   });
   app.post('/api/carrera/tap', (req, res) => {
     const b = req.body || {}; const s = g(); const token = String(b.token || ''); const now = Date.now();
@@ -932,20 +1334,9 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       else if (!tb.winner && tb.taps[token] >= tb.meta) { crown(s, token, tbWhy(s)); changed(); }
       return res.json({ ok: true, tb: true, taps: tb.taps[token], meta: tb.meta, winner: !!tb.winner });
     }
-    // Grand Prix, la clasificación: solo los pilotos tocan (el público mira); cada toque suma uno a su auto
-    if (s.clas && !s.clas.done && s.phase === 'bets') {
-      const q = s.clas; if (now < q.start) return res.json({ ok: false, clas: true, wait: q.start - now });
-      const rider = alive(s).find((r) => r.token === token);
-      if (!rider) return res.json({ ok: false, clas: true, pub: true });
-      if (now >= q.end) { clasEnd(s, now); changed(); return res.json({ ok: false, clas: true, done: true }); }
-      const horse = rider.horse;
-      const n = Math.max(0, Math.floor(Number(b.n) || 0)); const cap = Math.ceil(((now - q.start) / 1000) * MAX_RATE) + 3;
-      const raw = q.raw[token]; const got = q.got[token] || 0;
-      const delta = raw == null ? Math.min(n, cap) : n >= raw ? n - raw : n; // la cuenta del celular volvió a cero: lo que trae ahora
-      q.raw[token] = n; const take = Math.max(0, Math.min(delta, cap - got)); q.got[token] = got + take;
-      if (take) { q.c[horse] = (q.c[horse] || 0) + take; q.at[horse] = now - q.start; s.rev = (s.rev || 0) + 1; }
-      return res.json({ ok: true, clas: true, horse, c: q.c[horse] || 0 });
-    }
+    // Grand Prix sin tap (Cote, 22 dic: «el TAP es algo que deberíamos quitar»): en el Grand Prix nadie toca repetido; los
+    // celulares de antes que todavía manden toques reciben que no cuentan
+    if (isGp(s)) return res.json({ ok: false, sintap: true, phase: s.phase });
     const run = s.run;
     if (s.phase !== 'race' || !run || run.done) return res.json({ ok: false, phase: s.phase });
     const rider = alive(s).find((r) => r.token === token);
@@ -1041,7 +1432,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   });
 
   // ---------- El panel del animador ----------
-  const drawRiders = (s, keep) => {
+  const drawRiders = (s, keep, soloAnot) => { // soloAnot: solo entre los que se anotaron (inscripción, 26 dic)
     const sess = playersOf();
     const taken = new Set(keep.map((r) => r.token).concat(Object.keys(s.nope || {}))); // quien dijo «No, gracias» no vuelve a salir
     const pool = (list) => { const a = list.filter((t) => !taken.has(t)); for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -1049,7 +1440,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const bots = new Set(((db.sim && db.sim.bots) || []).map((x) => x.token));
     const real = (list) => list.filter((t) => !bots.has(t)); const virt = (list) => list.filter((t) => bots.has(t));
     const vl = Object.keys(s.vols).filter((t) => sess[t]); const rl = Object.keys(sess).filter((t) => !s.vols[t]);
-    return [...pool(real(vl)), ...pool(virt(vl)), ...pool(real(rl)), ...pool(virt(rl))].map((t) => ({ token: t, name: sess[t].name }));
+    return [...pool(real(vl)), ...pool(virt(vl)), ...(soloAnot ? [] : [...pool(real(rl)), ...pool(virt(rl))])].map((t) => ({ token: t, name: sess[t].name }));
   };
   app.post('/api/carrera/host', requireAdmin, (req, res) => {
     const b = req.body || {}; const action = String(b.action || ''); let s = g(); const now = Date.now();
@@ -1065,10 +1456,27 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
         nc.tabla = t.map((r) => r.join(',')).join(' / ');
       }
       s.cfg = fixCfg(nc);
+    } else if (action === 'inscribir') { // abrir o cerrar la inscripción de pilotos (como en El Festival, Cote 26 dic)
+      if (s.phase !== 'lobby' || s.riders.length) return fail(res, 409, 'Los pilotos ya están elegidos');
+      if (b.on === false || b.on === 0 || b.on === '0') { if (s.insc) s.insc.open = false; } else {
+        s.insc = { open: true, at: now, until: now + INSC_MS }; s.drawRoll = null;
+        for (const t of Object.keys(s.vols)) if (s.nope && s.nope[t]) delete s.vols[t];
+      }
     } else if (action === 'riders') { // sortear los 5 pilotos (o 4, 3 o 2: Cote, 26 dic): primero entre los que pidieron ser piloto, después entre todos
       if (s.phase !== 'lobby') return fail(res, 409, 'Los pilotos ya corrieron: empieza un juego nuevo');
-      const want = b.n == null || b.n === '' ? RIDERS : Math.round(Number(b.n));
+      let want = b.n == null || b.n === '' ? RIDERS : Math.round(Number(b.n));
       if (!(want >= 2 && want <= RIDERS)) return fail(res, 400, `Los pilotos son de 2 a ${RIDERS}`);
+      // Con inscripción (Cote, 26 dic: «igual que para el Festival»): se sortea solo entre los anotados (y los pilotos que ya
+      // confirmaron); si son menos que los pilotos pedidos, corren los anotados (2 o más); con menos de 2, el panel ofrece el
+      // sorteo entre todos los de la sala (`todos`)
+      const soloAnot = !!s.insc && !b.todos;
+      if (soloAnot) {
+        if (s.insc.open) s.insc.open = false;
+        const sess0 = playersOf(); const anot = Object.keys(s.vols).filter((t) => sess0[t] && !(s.nope && s.nope[t]));
+        const conf = s.riders.filter((r) => r.ok && !s.vols[r.token]).length;
+        if (anot.length + conf < 2) return fail(res, 409, 'Se anotaron menos de 2 personas: abre las inscripciones otra vez o sortea entre todos los de la sala');
+        want = Math.min(want, anot.length + conf);
+      }
       // Sortear de nuevo con pilotos ya arriba (consejo, 26 dic: se sortean 5, confirman, uno se va y el animador toca «4 pilotos»):
       // quedan los que confirmaron y siguen conectados (los virtuales de la sala simulada siempre cuentan como conectados);
       // si son más que los pedidos, quedan los primeros que confirmaron. Salen los que no confirmaron y los que se fueron, y
@@ -1079,7 +1487,11 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       const keep = s.riders.filter((r) => r.ok && here(r)).sort((x, y) => ((x.okAt || 0) - (y.okAt || 0)) || (x.horse - y.horse)).slice(0, want);
       const drop = s.riders.filter((r) => !keep.includes(r));
       // (si no alcanzan, vuelven a entrar al sorteo los que salieron sin confirmar y siguen en la sala, como antes)
-      const got = drawRiders(s, keep.concat(drop)).concat(drop.filter((r) => !r.ok && sess[r.token]).map((r) => ({ token: r.token, name: r.name }))).slice(0, want - keep.length);
+      let got = drawRiders(s, keep.concat(drop), soloAnot).concat(drop.filter((r) => !r.ok && sess[r.token] && (!soloAnot || s.vols[r.token])).map((r) => ({ token: r.token, name: r.name }))).slice(0, want - keep.length);
+      if (soloAnot) { // la tómbola en pantalla, como en El Festival, si hubo que sortear (más anotados que lugares)
+        const pool = Object.keys(s.vols).filter((t) => sess[t] && !(s.nope && s.nope[t]) && !keep.some((r) => r.token === t));
+        if (pool.length > got.length && got.length) { s.drawRoll = { at: now, ms: got.length * DRAW_STEP_MS + 900, pool: pool.map((t) => sess[t].name), picks: got.map((p) => p.name) }; momento('tombola_gira'); }
+      }
       if (keep.length + got.length < 2) return fail(res, 409, 'Se necesitan al menos 2 personas en la sala para correr');
       s.nope ||= {};
       for (const r of drop) delete s.vols[r.token];
@@ -1127,13 +1539,14 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       if (s.riders.length < 2) return fail(res, 409, 'Primero sortea a los pilotos');
       if (s.phase === 'lobby' && s.riders.some((r) => r.ok === false)) return fail(res, 409, 'Falta que confirmen todos los pilotos');
       if (s.phase === 'lobby') { s.races = racesOf(RIDERS); s.r0 = firstOf(s.riders.length); s.race = s.r0 - 1; } // con menos de 5 pilotos se salta las primeras carreras (Cote, 26 dic)
+      batApply(s); // el bono de baterías, si el animador no pasó por el ranking
       s.race += 1; s.phase = 'bets'; s.run = null;
       // La largada (Cote, 13 dic): en la 1.ª carrera, todos juntos; desde la 2.ª, en el orden en que llegaron a la anterior
       const prevR = s.results[s.results.length - 1]; const step = Number(cfgOf(s).largadaToques) || 0;
       const grid = prevR ? prevR.order.map((o) => s.riders.find((r) => r.horse === o.horse)).filter((r) => r && !r.out) : [];
       for (const r of s.riders) { r.adv = 0; r.lar = 0; r.gl = null; }
       s.clas = null;
-      if (cfgOf(s).modo === 'gp') gridSet(s, grid.length ? grid : alive(s)); // Grand Prix: siempre en dos filas tipo F1 (1.ª carrera: por número de auto hasta que se corra la clasificación)
+      if (cfgOf(s).modo === 'gp') { gridSet(s, grid.length ? grid : alive(s)); const G = gx(s); G.fase = grid.length ? 'parrilla' : ''; G.parrAt = grid.length ? now : 0; G.des = null; } // Grand Prix: siempre en dos filas tipo F1 (1.ª carrera: por número de auto hasta la vuelta lanzada; desde la 2.ª, la parrilla por el orden de llegada)
       else grid.forEach((r, i) => { r.lar = i + 1; r.adv = step * (grid.length - 1 - i); });
       for (const w of Object.values(s.wallets)) w.won = 0;
       const c = cfgOf(s); s.betsUntil = c.apuestaSeg && c.modo !== 'gp' ? now + c.apuestaSeg * 1000 : 0; s.pista = false; // Grand Prix: la preparación no tiene tiempo fijo
@@ -1143,17 +1556,21 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       s.pista = true;
     } else if (action === 'go') { // largar: se cierran los equipos, cuenta regresiva y a correr hasta la meta
       if (s.phase !== 'bets') return fail(res, 409, 'Primero abre la elección de equipos');
-      if (s.clas && !s.clas.done) return fail(res, 409, 'Espera que termine la clasificación');
+      // El orden del Grand Prix (Cote, 26 dic: «Primero, tener tiempo para que todos configuren su equipo. Luego, una sesión de
+      // práctica. Luego, una clasificación. Y luego comienzan las carreras. Entre las carreras no hay más clasificaciones»): la
+      // primera carrera que se corre (con menos pilotos, la 2 o la final) larga solo con la clasificación hecha; las siguientes,
+      // en el orden de llegada de la anterior (`sinClas`: solo las pruebas de otras partes del juego; el panel y /cc no lo mandan)
+      if (cfgOf(s).modo === 'gp' && !unaCarrera && !b.sinClas && !s.results.length && !(gx(s).clas && gx(s).clas.done)) return fail(res, 409, 'Primero la práctica y la clasificación (una vuelta lanzada)');
       // Grand Prix: no larga con un volante apagado (Code 0 por Cote, 20 dic: en el iPhone el permiso duraba medio segundo); los virtuales no cuentan
       if (cfgOf(s).modo === 'gp' && !b.forzar) {
         const bots = new Set(((db.sim && db.sim.bots) || []).map((x) => x.token));
         const off = alive(s).filter((r) => !bots.has(r.token) && !(s.vol && s.vol[r.horse] && now - s.vol[r.horse].at < 4000 && s.vol[r.horse].on));
-        if (off.length) return fail(res, 409, `Volante apagado: ${off.map((r) => HORSES[r.horse].name).join(', ')}. Que toque «Activar volante» en su celular y acepte el permiso`);
+        if (off.length) return fail(res, 409, `Volante apagado: ${off.map((r) => HORSES[r.horse].name).join(', ')}. Que toque «Toca aquí» en su celular hasta quedar a pantalla completa`);
       }
       const c = cfgOf(s); const prev = s.results[s.results.length - 1];
-      const ew = prev && c.ventajaSeg > 0 && alive(s).some((r) => r.horse === prev.winner) ? prev.winner : null; // ganó la anterior: parte antes
+      const ew = prev && c.ventajaSeg > 0 && c.modo !== 'gp' && alive(s).some((r) => r.horse === prev.winner) ? prev.winner : null; // ganó la anterior: parte antes (en el Grand Prix sin tap, no: la parrilla es el premio)
       const ems = ew != null ? Math.round(c.ventajaSeg * 1000) : 0;
-      const start = now + COUNT_MS + ems; // dos cuentas regresivas (Cote, 12 dic): 3-2-1 para el de la preferencia y, cuando sale, otra para los demás
+      const start = now + (c.modo === 'gp' ? Math.max(COUNT_MS, GP_SEMAFORO_MS) : COUNT_MS) + ems; // Grand Prix: el semáforo de 5 luces rojas, 1 s cada una (Code 4, 22 dic: gp_semaforo 5 s antes de la largada) // dos cuentas regresivas (Cote, 12 dic): 3-2-1 para el de la preferencia y, cuando sale, otra para los demás
       s.betsUntil = 0;
       assignAll(s);
       const sup = {}; for (const [t, h] of Object.entries(s.team)) if (alive(s).some((r) => r.horse === h) && !isRider(s, t)) sup[t] = h; // cada persona alienta a su equipo (y cobra sus puntos)
@@ -1162,30 +1579,46 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       const on = onlineSet(); const act = {}; for (const t of Object.keys(sup)) if (on.has(t)) act[t] = 1;
       const adv = {}; for (const r of alive(s)) if (r.adv) adv[r.horse] = r.adv; // la largada escalonada
       s.run = { start, fin: 0, taps: {}, dist: {}, rw: {}, ttaps: {}, sup, act, sw: {}, pr: {}, tpool: {}, turbo: {}, reach: {}, lastAt: {}, lead: null, adv, roces: [], roceAt: {}, roceSaid: {}, early: ew != null ? { horse: ew, ms: ems } : null,
-        say: ew != null ? { at: start - ems, text: `¡${HORSES[ew].name} ganó la anterior y parte ${String(c.ventajaSeg).replace('.', ',')} ${c.ventajaSeg === 1 ? 'segundo' : 'segundos'} antes!` } : { at: start, text: Object.keys(adv).length ? '¡Largan en el orden en que llegaron!' : '¡Y largaron!' }, done: false };
+        say: ew != null ? { at: start - ems, text: `¡${HORSES[ew].name} ganó la anterior y parte ${String(c.ventajaSeg).replace('.', ',')} ${c.ventajaSeg === 1 ? 'segundo' : 'segundos'} antes!` } : { at: start, text: Object.keys(adv).length ? (s.race > (s.r0 || 1) ? '¡Largan en el orden en que llegaron!' : '¡Largan en el orden de la clasificación!') : '¡Y largaron!' }, done: false };
+      if (c.modo === 'gp') { // Grand Prix sin tap: la batería que traía cada equipo (la de la práctica o la carrera anterior) pasa hasta 50 %
+        const G = gx(s); for (const r of alive(s)) G.bat[r.horse] = Math.min(GX.PRACT_BAT_MAX, G.bat[r.horse] || 0); G.fase = 'carrera'; G.des = null;
+        Object.assign(s.run, { kind: 'race', tu: {}, tun: {}, tul: {}, tev: [], tm: {}, prueba: {} });
+      }
+      if (c.modo === 'gp') gpMom(s.run, 'gp_semaforo'); // las luces: el semáforo, 5 s antes de la largada (5 escalones rojos de 1 s; Code 4, commit 85d84df)
       s.phase = 'race'; s.rstep = null; s.fx = 0;
       runLoop();
-    } else if (action === 'clasif') { // Grand Prix: largar la clasificación (1 minuto de toques de los pilotos), en la preparación de la 1.ª carrera
-      if (cfgOf(s).modo !== 'gp') return fail(res, 409, 'La clasificación es del Grand Prix');
-      if (s.phase !== 'bets') return fail(res, 409, 'La clasificación es en la preparación: primero abre la carrera');
-      if (s.results.length) return fail(res, 409, 'La clasificación es antes de la 1.ª carrera; desde la 2.ª largan en el orden de llegada');
-      if (s.clas && !s.clas.done) return fail(res, 409, 'La clasificación ya está corriendo');
-      assignAll(s);
-      s.clas = { start: now + COUNT_MS, end: now + COUNT_MS + CLAS_MS, c: {}, at: {}, order: [], done: false, raw: {}, got: {} };
-      setTimeout(clasTick, COUNT_MS + CLAS_MS + 5);
-    } else if (action === 'clasifstop') { // terminar la clasificación ahora: por cuántos toques llevan
-      if (!s.clas || s.clas.done) return fail(res, 409, 'No hay una clasificación corriendo');
-      clasEnd(s, now);
-    } else if (action === 'baterias') { // Grand Prix: del podio fijo al ranking de baterías (Cote, 20 dic)
-      if ((s.phase !== 'result' && s.phase !== 'done') || cfgOf(s).modo !== 'gp' || !s.rstep) return fail(res, 409, 'Primero termina la carrera');
-      s.rstep = 'baterias';
+    } else if (action === 'practica' || action === 'clasif') { // Grand Prix sin tap: la práctica de 60 s y la vuelta lanzada con fantasmas, antes de la 1.ª carrera
+      if (cfgOf(s).modo !== 'gp') return fail(res, 409, 'La práctica y la clasificación son del Grand Prix');
+      if (s.phase !== 'bets') return fail(res, 409, 'Primero abre la carrera');
+      if (s.results.length) return fail(res, 409, 'La práctica y la clasificación son antes de la 1.ª carrera; desde la 2.ª largan en el orden de llegada');
+      if (!b.forzar) {
+        const bots = new Set(((db.sim && db.sim.bots) || []).map((x) => x.token));
+        const off = alive(s).filter((r) => !bots.has(r.token) && !(s.vol && s.vol[r.horse] && now - s.vol[r.horse].at < 4000 && s.vol[r.horse].on));
+        if (off.length) return fail(res, 409, `Volante apagado: ${off.map((r) => HORSES[r.horse].name).join(', ')}. Que toque «Toca aquí» en su celular hasta quedar a pantalla completa`);
+      }
+      const kind = action === 'practica' ? 'prac' : 'clas'; const G = gx(s);
+      if (kind === 'prac') G.bat = {}; // la batería del público parte en 0 con la práctica
+      s.run = runNew(s, now, kind); s.phase = 'race'; s.rstep = null; s.fx = 0; s.pista = true; G.fase = kind === 'prac' ? 'practica' : 'clas'; G.des = null;
+      runLoop();
+    } else if (action === 'practicastop' || action === 'clasifstop') { // terminar ahora la práctica o la vuelta lanzada (los que no completaron, por distancia)
+      if (s.phase !== 'race' || !s.run || kindOf(s.run) !== (action === 'practicastop' ? 'prac' : 'clas')) return fail(res, 409, action === 'practicastop' ? 'No hay una práctica corriendo' : 'No hay una clasificación corriendo');
+      clearInterval(runTimer); runTimer = null;
+      if (action === 'practicastop') pracFin(s, now); else clasFin(s, now);
+      return res.json(pub('', true));
+    } else if (action === 'despausa') { // pausar (o seguir) los desafíos del público
+      if (cfgOf(s).modo !== 'gp') return fail(res, 409, 'Los desafíos son del Grand Prix');
+      const G = gx(s); G.pausa = b.on != null ? !!b.on : !G.pausa;
+    } else if (action === 'baterias') { // el ranking de baterías se quitó (Code 0, 22 dic): ya no hay ese paso
+      return fail(res, 409, 'Ya no hay ranking de baterías: el público suma con sus 8 mejores desafíos');
     } else if (action === 'fuegos') { // Grand Prix: «🎆 Fuegos artificiales» en el podio final (Cote, 20 dic): fuegos, confeti y serpentinas en la pantalla grande y el GC
       // también en el modo clásico y en el podio de cada carrera (Cote por Duet, 20 dic: «a las personas ganadoras les regalo un champán… cuando les paso
       // el champán, tiene que aparecer fuegos artificiales y serpentinas y chaya»): todo junto, en la tele y en la capa gráfica
       if (s.phase !== 'done' && s.phase !== 'result') return fail(res, 409, 'El champán es para el podio');
+      if (cfgOf(s).modo === 'gp' && s.results.length) { const res0 = s.results[s.results.length - 1]; if (!res0.premioMom) { res0.premioMom = 1; momento('premio_entrega'); } } // las luces: la entrega del premio (el champán), el mismo momento de los otros juegos (Code 4, 22 dic), una vez por carrera
       s.fx = now; festejo(); // y el confeti de la capa gráfica; las pantallas se enteran con el aviso (changed → notify → aviso())
     } else if (action === 'publico') { // después del podio: el ganador del público (o la carrera de desempate si empatan)
       if (s.phase !== 'done') return fail(res, 409, 'Primero termina la final');
+      batApply(s); // el bono de baterías de la final, si no se mostró el ranking
       const rv = revealOf(s);
       if (rv === 'publico') return fail(res, 409, 'El ganador del público ya está en pantalla');
       if (rv === 'tb') return fail(res, 409, 'La carrera de desempate está corriendo');
@@ -1193,7 +1626,10 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       if (!list.length) { s.best = null; s.reveal = 'publico'; } else {
         const max = list[0][1].pts; const tied = list.filter(([, w]) => w.pts === max).map(([t]) => t);
         if (tied.length === 1) crown(s, tied[0], '');
-        else {
+        else if (isGp(s)) { // Grand Prix sin tap: sin carrera de desempate a toques; gana la suma de todos sus desafíos y, si siguen iguales, sorteo
+          const mx = Math.max(...tied.map((t) => dpSum(s, t))); const t2 = tied.filter((t) => dpSum(s, t) === mx);
+          crown(s, t2.length === 1 ? t2[0] : t2[crypto.randomInt(t2.length)], `${tieTxt(max, tied.length)}: ${t2.length === 1 ? 'ganó con la suma de todos sus desafíos' : 'iban iguales en todos sus desafíos: ganó por sorteo'}`, tied.length);
+        } else {
           // Corren solo los empatados conectados (Cote, 13 dic: en Frida, de 12 empatados solo 3 estaban conectados). Si queda
           // uno, gana directo; si no hay ninguno, sorteo entre los empatados.
           const on = onlineSet(); const live = tied.filter((t) => on.has(t));
@@ -1219,6 +1655,8 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     } else if (action === 'stop') { // terminar la carrera ahora, con el orden de este momento (si alguien dejó de tocar)
       if (s.phase !== 'race' || !s.run || s.run.done) return fail(res, 409, 'No hay una carrera corriendo');
       if (now < s.run.start) return fail(res, 409, 'Espera que larguen');
+      if (kindOf(s.run) === 'prac') { clearInterval(runTimer); runTimer = null; pracFin(s, now); return res.json(pub('', true)); }
+      if (kindOf(s.run) === 'clas') { clearInterval(runTimer); runTimer = null; clasFin(s, now); return res.json(pub('', true)); }
       finish(s, now);
     } else return fail(res, 400, 'Acción desconocida');
     if (db.stage !== 'carrera') setStage('carrera'); // cualquier paso del juego lo pone en pantalla
@@ -1234,3 +1672,4 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
 };
 module.exports.tbPlan = (n) => { const sizes = tbSizes(n); return { sizes, adv: tbAdv(sizes.length) }; }; // para las pruebas
 module.exports.cruzan = cruzan; module.exports.gpStep = gpStep; module.exports.starCharge = starCharge; // para las pruebas
+module.exports.crucePreciso = crucePreciso; // (para las pruebas)
