@@ -2,6 +2,25 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## El Grand Prix con menos pilotos (26 dic, Cote; rama `claude/gp-pocos`, sin publicar)
+
+Pedido de Cote: «Con 4 pilotos, parte desde la segunda carrera. Con 3 pilotos, una sola carrera. Con 2 pilotos, también una sola carrera. Que haya un botón «Iniciar carrera» para partir».
+
+- **Cómo era antes:** el sorteo tomaba siempre 5 pilotos (menos solo si la sala tenía menos de 5 personas) y el número de carreras salía de los pilotos (`racesOf`: 5 → 3 carreras, 4 → 2, 3 o 2 → 1), pero siempre se numeraban desde la carrera 1 («Carrera 1 de 2» con 4).
+- **Elegir cuántos pilotos:** en el panel (también en el modo animador) y en `/cc`, además del botón verde «🎲 Sortear a los 5 pilotos», van «🎲 4 pilotos», «🎲 3 pilotos» y «🎲 2 pilotos» (y, ya sorteados, para sortear de nuevo con otra cantidad). En el servidor, `action: 'riders'` con `n` de 2 a 5 (sin `n`, 5 como siempre).
+- **Sortear de nuevo con pilotos ya arriba** (consejo, 26 dic: se sortean 5, confirman, uno se va y el animador toca «🎲 4 pilotos»): quedan los pilotos que **confirmaron y siguen conectados** (el celular abierto en los últimos 20 s; los virtuales de la sala simulada siempre cuentan); si son más que los pedidos, quedan **los primeros que confirmaron** (`okAt`). Salen los que no confirmaron y los que se fueron. Cada uno conserva su equipo si cabe; el que tenía un equipo que ya no está pasa a un lugar libre. Los lugares libres se completan sorteando entre los demás, **nunca entre quienes dijeron «No, gracias»** (la lista ya no se borra al sortear) ni, mientras alcancen los demás, entre los que acaban de salir. «↻ Cambiar» (reemplazar a un piloto) sigue igual y tampoco saca a quien dijo que no.
+- **«✖ Quitar» a un piloto** (consejo, 26 dic: el que se va puede dejar el celular abierto y para la Sala sigue conectado): botón chico en cada piloto, solo antes de abrir la primera carrera y con más de 2 pilotos, junto a «↻ Cambiar», en el panel (también en el modo animador) y en `/cc`. Pide «¿Quitar a <nombre>? El Grand Prix queda con N pilotos.». El piloto sale sin sortear a nadie y vuelve a un equipo del público (`assignAll`); los demás conservan su confirmación y su equipo, y si queda un hueco de color el último auto pasa a ese lugar (los autos siempre van seguidos desde el Rojo). La carrera parte según cuántos quedan (`firstOf`): con 4, en la carrera 2; con 3 o 2, la final. No se baja de 2 pilotos (`action: 'quitar'`).
+- **El formato es siempre el de 5** (3 carreras: 5 → 4 → 3, la última es la final) y el juego **parte en la carrera que corre ese número de autos** (`firstOf` en `carrera.js`, `s.r0`, `first` en lo que se publica):
+  - **5 pilotos:** carreras 1, 2 y la final (igual que antes).
+  - **4 pilotos:** se salta la carrera 1: «Carrera 2 de 3» (sale el último) y después la final de 3. Los puntos, la música y la pista son los de la carrera 2 del formato de 5.
+  - **3 pilotos:** una sola carrera: la final.
+  - **2 pilotos:** una sola carrera: la final, de 2.
+- **La clasificación** (1 minuto) va antes de la primera carrera que se corre, aunque no sea la 1 (`st.race === st.first`).
+- **Los botones verdes (clase `paso`)**: «▶ Abrir la carrera 2» o «▶ Abrir la final» y, después de la clasificación y de «Pista en pantalla», **«🏁 Iniciar carrera»**, siempre con ese texto (Cote, 26 dic: «Simplemente un botón que diga iniciar carrera»): es el que larga con 2, 3, 4 y 5 pilotos (también en `/cc`).
+- **Instrucciones con menos pilotos** (panel y lámina del tablero): cambian solo las líneas de cuántos suben, cuántas carreras son y cómo largan; con 5 queda el texto aprobado.
+- `/gps` (el Grand Prix de prueba) no cambia: ahí siempre es una sola carrera (`unaCarrera`).
+- Prueba: `test/api/carrera-pocos.test.js` (5, 4, 3 y 2 pilotos).
+
 ## Pantalla completa en Android y otros celulares (24 dic, Cote; rama `claude/gp-android`, sin publicar)
 
 Cote: en un Xiaomi («Redmi 14, algo así»), en el Grand Prix de prueba (/gps), «no entraba a pantalla completa y se veía muy cortado»; en el iPhone anda fluido. «Tiene que ser un arreglo universal.»
