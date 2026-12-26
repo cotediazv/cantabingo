@@ -32,7 +32,15 @@
   ];
   // En el Grand Prix el piloto no toca: maneja con el celular como volante
   const GP_PILOTO = 'Manejan con su celular <b>como volante</b>, a pantalla completa: <b>acostado acelera</b>, a medio camino (unos 45°) va en neutro y <b>parado frena</b>; para doblar, se gira el celular.'; // acelerador por inclinación (Cote por Duet, 20 dic); antes, sin pedales y acelerando solo (Cote, 19 dic)
-  const pilotos = () => (lastModo === 'gp' ? PILOTOS.map((l, i) => (i === 1 ? GP_PILOTO : l)) : PILOTOS);
+  // Con menos pilotos (Cote, 26 dic: con 4 parte desde la segunda carrera; con 3 o 2, una sola carrera) cambian solo las
+  // líneas de cuántos suben, cuántas carreras son y cómo largan; con 5 (o antes de sortear) queda el texto aprobado
+  const pocos = (n) => {
+    const cols = ['rojo', 'celeste', 'verde', 'amarillo', 'morado'].slice(0, n); const yc = `${cols.slice(0, -1).join(', ')} y ${cols[n - 1]}`;
+    const sube = `Subimos <b>${n} voluntarios del público</b>. Cada uno es el piloto de un equipo: <b>${yc}</b>.`;
+    if (n === 4) return [sube, null, 'Con 4 pilotos partimos <b>desde la segunda carrera</b>: son <b>2 carreras</b>. En la primera <b>se elimina al último</b>: la final la corren <b>3 pilotos</b>.', 'En la primera <b>largan todos juntos</b>. En la final, largan <b>en el orden en que llegaron</b>: mejor lugar, más adelante.'];
+    return [sube, null, `Es <b>una sola carrera</b>: la final, entre los <b>${n} pilotos</b>.`, 'Largan <b>todos juntos</b>.'];
+  };
+  const pilotos = (n) => { const p = n >= 2 && n < 5 ? pocos(n) : []; return PILOTOS.map((l, i) => p[i] || (i === 1 && lastModo === 'gp' ? GP_PILOTO : l)); };
   const PREMIO = 'Premio: una botella de vino o un postre.';
   const PUBLICO = [
     'La Sala te asigna <b>un equipo y su piloto</b>: los equipos quedan parejos.',
@@ -44,7 +52,7 @@
   // Las instrucciones del panel y del teléfono del animador: las mismas de la lámina, con sus dos títulos y su numeración
   // (Cote por Duet, 13 dic: «Las instrucciones de la pantalla tienen que ser las mismas que salen en el teléfono para el
   // animador»). Una sola lista, porque el modo animador copia la lista del recuadro en su aviso.
-  const howtoPanel = () => `<details class="panel howto" open><summary>📢 Instrucciones · ${esc(nm())}</summary><ul class="cr-howp"><li class="h">Los pilotos</li>${pilotos().map((l, i) => `<li><i>${i + 1}.</i> ${l}</li>`).join('')}<li class="pr">${PREMIO}</li><li class="h">El público</li>${PUBLICO.map((l, i) => `<li><i>${i + 1}.</i> ${l}</li>`).join('')}</ul></details>`;
+  const howtoPanel = (n) => `<details class="panel howto" open><summary>📢 Instrucciones · ${esc(nm())}</summary><ul class="cr-howp"><li class="h">Los pilotos</li>${pilotos(n).map((l, i) => `<li><i>${i + 1}.</i> ${l}</li>`).join('')}<li class="pr">${PREMIO}</li><li class="h">El público</li>${PUBLICO.map((l, i) => `<li><i>${i + 1}.</i> ${l}</li>`).join('')}</ul></details>`;
   // En qué vuelta va el primero (Cote por Duet, 13 dic: «Tiene que verse qué vuelta es… la vuelta 2 de 3»)
   // el nombre del circuito, en el cartel del juego (19 dic: ya no va pintado en la pista)
   const circTxt = (st) => { if (!st || (st.phase !== 'race' && st.phase !== 'bets') || !st.race) return ''; const P = PISTAS[pistaOf(st)]; return P && P.nombre ? gpTxt(P.nombre).replace(/ /g, '\u00a0') : ''; }; // el nombre del circuito entero en una línea (consejo, 20 dic)
@@ -57,7 +65,7 @@
   };
   // La vuelta en que va cada auto (Cote por Duet, 19 dic: en la carrera 2 parecía que Gabriela había llegado y le faltaba una vuelta)
   const carLap = (st, h) => { const nv = Math.max(1, Math.round((st.cfg && st.cfg.vueltas) || 1)); const M = st.meta || 400; return h.d >= M ? 'Meta' : `V${Math.max(1, Math.min(nv, Math.floor(((h.d || 0) / M) * nv) + 1))}/${nv}`; };
-  const lamina = () => `<div class="cr-how cr-lam"><div><small>Los pilotos</small><ol>${pilotos().map((l) => `<li>${l}</li>`).join('')}</ol><p class="cr-premio">${PREMIO}</p></div><div><small>El público</small><ol>${PUBLICO.map((l) => `<li>${l}</li>`).join('')}</ol></div></div>`;
+  const lamina = (n) => `<div class="cr-how cr-lam"><div><small>Los pilotos</small><ol>${pilotos(n).map((l) => `<li>${l}</li>`).join('')}</ol><p class="cr-premio">${PREMIO}</p></div><div><small>El público</small><ol>${PUBLICO.map((l) => `<li>${l}</li>`).join('')}</ol></div></div>`;
   // Los puntos por lugar de una carrera, en una línea: «300 · 200 · 100»
   const rowTxt = (row) => (row || []).map((p, i) => (p ? `${i + 1}.º ${nf(p)}` : '')).filter(Boolean).join(' · '); // las carreras que no dan puntos quedan vacías
   const ptsTxt = (n) => `${nf(n)} ${n === 1 ? 'punto' : 'puntos'}`;
@@ -1880,7 +1888,7 @@
         over = `<div class="cr-res cr-res2${xo ? '' : ' uno'}"><div class="cr-card win" style="--c:${w.color}"><small>Gana</small><b>${esc(w.hname)}</b><span>${esc(w.name)}</span></div>${xo ? `<div class="cr-card fuera" style="--c:${xo.color}"><small>Queda fuera</small><b>${esc(xo.hname)}</b><span>${esc(xo.name)}</span></div>` : ''}</div>`; } else if (st.phase === 'done' && st.champion) over = towerOn(st) ? '<div class="cr-twsp"></div>' : doneHTML(st, false); // la final del público corriendo: la torre a la izquierda y el centro libre
       const alive = st.horses.filter((h) => !h.out); // el eliminado ya no sale (Cote: «hay que quitar al jugador que ya no está»)
       const cards = alive.length && !over && !lobby ? `<div class="cr-riders n${alive.length}">${alive.map((h) => cardHTML(st, h, rk[h.horse], false)).join('')}</div>` : '';
-      const how = lobby ? lamina() : ''; // en la presentación va sola, sin las tarjetas debajo: así se lee de lejos (consejo, 20 dic: con las tarjetas quedaba en unos 5 px)
+      const how = lobby ? lamina(st.horses.length) : ''; // en la presentación va sola, sin las tarjetas debajo: así se lee de lejos (consejo, 20 dic: con las tarjetas quedaba en unos 5 px)
       const gpt = !over && gpTabOn(st);
       box.classList.toggle('gpt-on', gpt); document.body.classList.toggle('gpt-on', gpt); // el logo del local no se monta sobre la franja
       const html = gpt ? gpTabHTML(st) : `${head}<div class="cr-mid">${how}${cards}${over}</div><div class="cr-ft"><p class="cr-say" data-say>${esc(sayOf(st))}</p>${lobby ? '' : qrBox()}</div>`;
@@ -2037,17 +2045,19 @@
       if (st.phase === 'lobby') {
         const vols = Array.isArray(st.vols) ? st.vols : [];
         const wait = st.horses.filter((h) => !h.ok).length;
-        step = st.horses.length ? (wait ? `<button class="primary big paso" disabled>⏳ Esperando que confirmen ${wait === 1 ? '1 piloto' : `${wait} pilotos`}</button>` : '<button class="primary big paso" data-cr="open">▶ Abrir la carrera 1</button>') : '<button class="primary big paso" data-cr="riders">🎲 Sortear a los 5 pilotos</button>';
-        body = `${howtoPanel()}
+        step = st.horses.length ? (wait ? `<button class="primary big paso" disabled>⏳ Esperando que confirmen ${wait === 1 ? '1 piloto' : `${wait} pilotos`}</button>` : `<button class="primary big paso" data-cr="open">▶ Abrir ${st.first === st.races ? 'la final' : `la carrera ${st.first || 1}`}</button>`) : '<button class="primary big paso" data-cr="riders">🎲 Sortear a los 5 pilotos</button>';
+        // Menos pilotos (Cote, 26 dic): con 4 parte desde la segunda carrera; con 3 o 2, una sola carrera (la final)
+        const nPil = `<div class="cr-npil"><p class="muted">${st.horses.length ? `Son ${st.horses.length} pilotos. Sortear de nuevo con otra cantidad.` : '¿Menos pilotos?'} Con 4 se parte desde la segunda carrera; con 3 o 2, una sola carrera:</p>${[5, 4, 3, 2].filter((n) => n !== (st.horses.length || 5)).map((n) => `<button type="button" data-cr="riders" data-n="${n}">🎲 ${n} pilotos</button>`).join(' ')}</div>`;
+        body = `${howtoPanel(st.horses.length)}${nPil}
           <p class="muted">${vols.length ? `Quieren ser pilotos (${vols.length}): ${vols.map(esc).join(', ')}` : 'Desde el celular se puede pedir ser piloto. Si nadie lo pide, se sortea entre todos los de la sala.'}</p>
           ${st.horses.length && Array.isArray(st.volList) && st.volList.length ? `<div class="cr-pick"><p class="muted">Hacer piloto a alguien que lo pidió (toma el lugar de un piloto virtual o de uno que no ha confirmado):</p>${st.volList.map((v) => `<button type="button" data-cr="pick" data-tok="${esc(v.token)}">🏎️ ${esc(v.name)}</button>`).join(' ')}</div>` : ''}
-          ${st.horses.length ? `<h2>Pilotos · que suban al escenario con su celular, en este orden de izquierda a derecha</h2><p class="muted">La Sala reparte sola al público en los equipos, parejo (también a quien llega tarde).</p>${list((h) => `<i>${h.ok ? '✅ Confirmó' : '⏳ Esperando que confirme'} · lo apoyan ${nf(h.nb)}</i>${h.ok ? '' : `<button type="button" data-cr="confirm" data-h="${h.horse}">✔ Confirmar a mano</button>`}<button type="button" data-cr="swap" data-h="${h.horse}">↻ Cambiar</button>`)}<button type="button" data-cr="riders">🎲 Sortear de nuevo a los 5</button>` : ''}`;
+          ${st.horses.length ? `<h2>Pilotos · que suban al escenario con su celular, en este orden de izquierda a derecha</h2><p class="muted">La Sala reparte sola al público en los equipos, parejo (también a quien llega tarde).</p>${list((h) => `<i>${h.ok ? '✅ Confirmó' : '⏳ Esperando que confirme'} · lo apoyan ${nf(h.nb)}</i>${h.ok ? '' : `<button type="button" data-cr="confirm" data-h="${h.horse}">✔ Confirmar a mano</button>`}<button type="button" data-cr="swap" data-h="${h.horse}">↻ Cambiar</button>`)}<button type="button" data-cr="riders" data-n="${st.horses.length}">🎲 Sortear de nuevo a los ${st.horses.length}</button>` : ''}`;
       } else if (st.phase === 'bets') {
         const left = st.betsUntil ? secsLeft(st.betsUntil) : null;
         // Grand Prix (decisión 8 de Cote, 20 dic): primero «Pista en pantalla» y después «Iniciar carrera»
         const cq = st.cfg.modo === 'gp' ? st.clas : null; // Grand Prix: la clasificación (1 minuto de toques de los pilotos), antes de la 1.ª carrera (Code 0, 20 dic)
         step = cq && !cq.done ? '<button class="primary big paso" data-cr="clasifstop">⏹ Terminar clasificación</button>'
-          : st.cfg.modo === 'gp' && !cq && st.race === 1 && !st.pista ? '<button class="primary big paso" data-cr="clasif">⏱ Clasificación · 1 minuto</button>'
+          : st.cfg.modo === 'gp' && !cq && st.race === (st.first || 1) && !st.pista ? '<button class="primary big paso" data-cr="clasif">⏱ Clasificación · 1 minuto</button>'
           : st.cfg.modo === 'gp' && !st.pista ? '<button class="primary big paso" data-cr="pista">🛣️ Pista en pantalla</button>'
           : st.cfg.modo === 'gp' ? `<button class="primary big paso" data-cr="go">🏁 Iniciar ${st.race === st.races ? 'la final' : `la carrera ${st.race}`}</button>`
           : `<button class="primary big paso" data-cr="go">🏁 Largar ${st.race === st.races ? 'la final' : `la carrera ${st.race}`}</button>`;
@@ -2131,7 +2141,7 @@
       if (b.dataset.cr === 'new' && !confirm('¿Empezar un juego nuevo? Se borra el que está en curso.')) return;
       if (b.dataset.cr === 'tbstop' && !confirm('¿Terminar el desempate ahora? Gana quien tocó más (si van iguales, por sorteo).')) return;
       if (b.dataset.cr === 'stop' && !confirm('¿Terminar la carrera ahora? Gana el que va primero y queda fuera el último.')) return;
-      act({ action: b.dataset.cr, horse: b.dataset.h != null ? Number(b.dataset.h) : undefined, token: b.dataset.tok || undefined }, b);
+      act({ action: b.dataset.cr, horse: b.dataset.h != null ? Number(b.dataset.h) : undefined, token: b.dataset.tok || undefined, n: b.dataset.n ? Number(b.dataset.n) : undefined }, b);
     });
     document.body.addEventListener('submit', views.carreractl.onSubmit = (e) => {
       if (e.target.id !== 'cr-cfgf') return;
@@ -2907,7 +2917,7 @@
         body = `<p class="pvote-ask">Clasificación<b>Los pilotos tocan su botón 1 minuto: el que más toca larga primero</b></p>${myTeamHTML(team)}<p class="pep-hint">Mira la pantalla: ahí va el conteo de cada piloto.</p>`;
       } else if ((st.phase === 'bets' || st.phase === 'result') && rider) {
         body = st.phase === 'result' && st.last ? `<div class="pvote-win" style="--c:${st.last.order[0].color}">🏆 Gana ${esc(st.last.order[0].hname)}<small>${esc(st.last.order[0].name)}</small></div>${(() => { const o = st.last.order.find((x) => x.horse === rider.horse); return o && st.last.out !== rider.horse ? `<div class="pep-res ok">🎉 ¡Pasaste a ${next}!</div>` : ''; })()}<p class="pvote-wait">Prepárate para ${next}</p>`
-          : st.cfg.modo === 'gp' && st.phase === 'bets' && st.race === 1 && !(st.clas && st.clas.done) && !st.pista ? `<div class="pvote-win">🏎️ Eres el piloto del ${esc(rider.hname)}</div><p class="pvote-ask gp-clasT">Espera la clasificación<b>⏱</b></p><p class="pep-hint">Primero la clasificación: 1 minuto tocando tu celular. Después activas el volante.</p>` // Cote, 20 dic: el volante, recién después de la clasificación
+          : st.cfg.modo === 'gp' && st.phase === 'bets' && st.race === (st.first || 1) && !(st.clas && st.clas.done) && !st.pista ? `<div class="pvote-win">🏎️ Eres el piloto del ${esc(rider.hname)}</div><p class="pvote-ask gp-clasT">Espera la clasificación<b>⏱</b></p><p class="pep-hint">Primero la clasificación: 1 minuto tocando tu celular. Después activas el volante.</p>` // Cote, 20 dic: el volante, recién después de la clasificación
           : st.cfg.modo === 'gp' ? `${st.clas && st.clas.done && (st.horses[rider.horse] || {}).grid ? `<div class="pvote-win gp-larg" style="--c:${rider.color}">🏁 Largas ${st.horses[rider.horse].grid.pos}.º<small>Así quedaste en la clasificación</small></div>` : ''}<div class="pvote-win">🏎️ Eres el piloto del ${esc(rider.hname)}</div>${GP_CORTO}<p class="gp-volst" data-gpvol></p>${GP_PASOS}<button type="button" class="primary big paso" data-gpon>${gpBtnTxt()}</button>${rider.lar ? `<p class="pep-hint">🏁 <b>Largas ${rider.lar}.º</b>, en el orden en que llegaron a la carrera anterior</p>` : ''}`
           : `<div class="pvote-win">🏎️ Eres el piloto del ${esc(rider.hname)}<small>Cuando parta la carrera, toca tu botón lo más rápido que puedas hasta llegar a la meta</small></div>${rider.lar ? `<p class="pep-hint">🏁 <b>Largas ${rider.lar}.º</b>, en el orden en que llegaron a la carrera anterior</p>` : ''}`;
       } else if (st.phase === 'bets') {

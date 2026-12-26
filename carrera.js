@@ -165,6 +165,9 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   const alive = (s) => s.riders.filter((r) => !r.out);
   const isFinalOf = (n) => n <= FINAL_N; // con 3 autos (o menos) en pista es la final: nadie se elimina
   const racesOf = (n) => Math.max(1, n - FINAL_N + 1); // 5 pilotos: 3 carreras (5 → 4 → 3)
+  // Con menos pilotos (Cote, 26 dic): el juego parte en la carrera del formato de 5 que corre ese número de autos y de ahí
+  // sigue igual. Con 4, desde la segunda carrera («Carrera 2 de 3» y la final); con 3 y con 2, una sola carrera: la final
+  const firstOf = (n) => racesOf(RIDERS) - racesOf(n) + 1; // 5: carrera 1 · 4: carrera 2 · 3 o 2: la final (carrera 3)
   const wallet = (s, token, name) => (s.wallets[token] ||= { name, pts: START, won: 0, taps: 0, played: false });
   const isRider = (s, token) => s.riders.some((r) => r.token === token && !r.out);
   const wasRider = (s, token) => s.riders.some((r) => r.token === token); // fue piloto en este juego (aunque lo eliminaran)
@@ -671,7 +674,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const last = s.results[s.results.length - 1] || null;
     const next = s.phase === 'result' ? s.race + 1 : s.race || 1;
     const out = {
-      test: true, rev: s.rev, gen: s.gen, venue: venue(), phase: s.phase, race: s.race, races: s.races || racesOf(s.riders.length), now,
+      test: true, rev: s.rev, gen: s.gen, venue: venue(), phase: s.phase, race: s.race, races: s.races || (s.riders.length ? racesOf(RIDERS) : 1), first: s.phase === 'lobby' ? firstOf(s.riders.length) : s.r0 || 1, now, // `first`: la carrera con que partió (con menos pilotos, no es la 1)
       start: START, cfg: host ? c : { topeSeg: c.topeSeg, topePiloto: c.topePiloto, turboToques: c.turboToques, turboPorPersona: c.turboPorPersona, turboCuerpos: c.turboCuerpos, cuerpoToques: c.cuerpoToques, turbosPorCarrera: c.turbosPorCarrera, estrellaTps: c.estrellaTps, estrellaBono: c.estrellaBono, ventajaSeg: c.ventajaSeg, barraPct: c.barraPct, barraToques: c.barraToques, vueltas: c.vueltas, modo: c.modo, gpVmax: c.gpVmax, gpAcel: c.gpAcel, gpFreno: c.gpFreno, gpRoce: c.gpRoce, gpBatCarga: c.gpBatCarga, gpBatSeg: c.gpBatSeg },
       row: s.riders.length ? rowOf(s, next) : [], // los puntos por lugar de la carrera que viene (o la que corre)
       // Grand Prix (decisión 8 de Cote, 20 dic): entre carreras la pista sale y queda el GC; el animador la pone con
@@ -1062,9 +1065,11 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
         nc.tabla = t.map((r) => r.join(',')).join(' / ');
       }
       s.cfg = fixCfg(nc);
-    } else if (action === 'riders') { // sortear los 5 pilotos: primero entre los que pidieron ser piloto, después entre todos
+    } else if (action === 'riders') { // sortear los 5 pilotos (o 4, 3 o 2: Cote, 26 dic): primero entre los que pidieron ser piloto, después entre todos
       if (s.phase !== 'lobby') return fail(res, 409, 'Los pilotos ya corrieron: empieza un juego nuevo');
-      const got = drawRiders(s, []).slice(0, RIDERS);
+      const want = b.n == null || b.n === '' ? RIDERS : Math.round(Number(b.n));
+      if (!(want >= 2 && want <= RIDERS)) return fail(res, 400, `Los pilotos son de 2 a ${RIDERS}`);
+      const got = drawRiders(s, []).slice(0, want);
       if (got.length < 2) return fail(res, 409, 'Se necesitan al menos 2 personas en la sala para correr');
       s.nope = {};
       s.riders = got.map((p, i) => ({ ...p, horse: i, out: false, adv: 0, wins: 0, pts: 0, ok: false })); // cada piloto confirma en su celular (Cote, 13 dic)
@@ -1095,7 +1100,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       if (s.phase !== 'lobby' && s.phase !== 'result') return fail(res, 409, s.phase === 'done' ? 'El juego ya terminó: empieza uno nuevo' : 'Ya se está eligiendo equipo');
       if (s.riders.length < 2) return fail(res, 409, 'Primero sortea a los pilotos');
       if (s.phase === 'lobby' && s.riders.some((r) => r.ok === false)) return fail(res, 409, 'Falta que confirmen todos los pilotos');
-      if (s.phase === 'lobby') s.races = racesOf(s.riders.length);
+      if (s.phase === 'lobby') { s.races = racesOf(RIDERS); s.r0 = firstOf(s.riders.length); s.race = s.r0 - 1; } // con menos de 5 pilotos se salta las primeras carreras (Cote, 26 dic)
       s.race += 1; s.phase = 'bets'; s.run = null;
       // La largada (Cote, 13 dic): en la 1.ª carrera, todos juntos; desde la 2.ª, en el orden en que llegaron a la anterior
       const prevR = s.results[s.results.length - 1]; const step = Number(cfgOf(s).largadaToques) || 0;

@@ -25,7 +25,7 @@ test('El Gran Premio: 40 toques en un segundo no son humanos: el auto y la tarje
     const host = (action, extra = {}) => srv.admin.post('/api/carrera/host', { action, ...extra });
     await host('new'); await host('cfg', { cfg: { metaToques: 2000, apuestaSeg: 0 } });
     let st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
-    assert.equal(st.races, 1, 'con 3 pilotos, la única carrera es la final');
+    assert.equal(st.first, st.races, 'con 3 pilotos, la única carrera es la final (desde el 26 dic se cuenta como la carrera 3 de 3)');
     st = await host('open'); st = await host('go');
     await wait(Math.max(0, st.run.start - st.now) + 1000);
     const tok = st.horses[0].token;

@@ -1,0 +1,72 @@
+// El Grand Prix con menos pilotos (Cote, 26 dic): con 5, las 3 carreras de siempre (5 → 4 → 3, la última es la final);
+// con 4 parte desde la segunda carrera («Carrera 2 de 3» y después la final); con 3, una sola carrera; con 2, también una
+// sola. El botón verde «🏁 Iniciar …» es el que larga en todos los casos.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const { startServer } = require('../helpers');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const ROOT = path.join(__dirname, '../..');
+const ui = fs.readFileSync(path.join(ROOT, 'public/carrera-ui.js'), 'utf8');
+const cc = fs.readFileSync(path.join(ROOT, 'public/cc.html'), 'utf8');
+
+// Lo que se espera con cada número de pilotos: las carreras que se corren (su número dentro del formato de 5) y cuántos
+// autos corren la final
+const PLAN = { 5: { races: [1, 2, 3], final: 3 }, 4: { races: [2, 3], final: 3 }, 3: { races: [3], final: 3 }, 2: { races: [3], final: 2 } };
+
+test('Grand Prix con 5, 4, 3 y 2 pilotos: desde qué carrera parte, cuántas se corren y la final', async () => {
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10', CARRERA_CLAS_MS: '300' } });
+  try {
+    const { sid } = await srv.openRoom({ theme: 'kennedy', count: 30 });
+    for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FELI', 'GABI', 'HUGO']) await srv.join(sid, n, 'PRUEBA');
+    const host = (action, x = {}) => srv.admin.post('/api/carrera/host', { action, ...x });
+    for (const n of [5, 4, 3, 2]) {
+      const plan = PLAN[n];
+      await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp', metaToques: 2000, tabla: '1,1 / 2,2 / 3,3' } });
+      let st = await host('riders', { n });
+      assert.equal(st.horses.length, n, `con ${n}: se sortean ${n} pilotos aunque haya 8 personas en la sala`);
+      assert.equal(st.first, plan.races[0], `con ${n}: parte en la carrera ${plan.races[0]}`);
+      assert.equal(st.races, 3, 'el formato es siempre el de 5: 3 carreras');
+      for (const h of st.horses) st = await host('confirm', { horse: h.horse });
+      const seen = [];
+      for (let i = 0; i < 5 && st.phase !== 'done'; i++) {
+        st = await host('open');
+        seen.push(st.race);
+        assert.deepEqual(st.row, [st.race, st.race], `con ${n}: la carrera ${st.race} usa los puntos de la carrera ${st.race} del formato de 5`);
+        if (i === 0) { // la clasificación es antes de la primera carrera que se corre (aunque no sea la 1)
+          st = await host('clasif'); assert.ok(st.clas, `con ${n}: hay clasificación antes de la primera carrera`);
+          await wait(800); st = await srv.admin.get('/api/carrera/host');
+          assert.ok(st.clas && st.clas.done, 'la clasificación terminó');
+        } else assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'clasif' })).status, 409, 'desde la segunda que se corre, sin clasificación');
+        st = await host('pista'); assert.equal(st.pista, true);
+        const r = await host('go', { forzar: 1 }); assert.equal(r.phase, 'race', `con ${n}: «Iniciar» larga la carrera ${st.race}`);
+        await wait(Math.max(0, r.run.start - r.now) + 100);
+        st = await host('stop');
+        if (st.phase === 'result') st = await host('baterias');
+      }
+      assert.deepEqual(seen, plan.races, `con ${n}: se corren las carreras ${plan.races.join(', ')}`);
+      assert.equal(st.phase, 'done', `con ${n}: termina con el podio final`);
+      assert.equal(st.last.final, true, 'la última es la final');
+      assert.equal(st.last.order.length, plan.final, `con ${n}: la final la corren ${plan.final}`);
+      assert.ok(st.champion, 'hay piloto campeón');
+    }
+    // 1 piloto o más de 5: no
+    await host('new');
+    assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'riders', n: 1 })).status, 400);
+    assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'riders', n: 6 })).status, 400);
+    assert.equal((await host('riders')).horses.length, 5, 'sin decir cuántos, son 5 como siempre');
+  } finally { await srv.stop(); }
+});
+
+test('El panel, el modo animador y /cc: elegir 4, 3 o 2 pilotos, abrir desde la carrera que toca e «Iniciar»', () => {
+  assert.match(ui, /data-cr="riders" data-n="\$\{n\}">🎲 \$\{n\} pilotos/, 'botones para sortear 5, 4, 3 o 2 pilotos en el panel');
+  assert.match(ui, /n: b\.dataset\.n \? Number\(b\.dataset\.n\) : undefined/, 'el panel manda cuántos pilotos');
+  assert.match(ui, /data-cr="open">▶ Abrir \$\{st\.first === st\.races \? 'la final' : `la carrera \$\{st\.first \|\| 1\}`\}/, 'abre la carrera con que parte (con 3 o 2, la final)');
+  assert.match(ui, /st\.race === \(st\.first \|\| 1\) && !st\.pista \? '<button class="primary big paso" data-cr="clasif">/, 'la clasificación, antes de la primera que se corre');
+  assert.match(ui, /class="primary big paso" data-cr="go">🏁 Iniciar /, '«Iniciar», verde y con la clase paso');
+  assert.match(cc, /btn\('🎲 ' \+ ns\[ni\] \+ ' pilotos', 'crAct', d\('x', 'riders'\) \+ d\('n', ns\[ni\]\)/, '/cc: sortear 5, 4, 3 o 2 pilotos');
+  assert.match(cc, /if \(n\) body\.n = Number\(n\)/, '/cc manda cuántos pilotos');
+  assert.match(cc, /!cq && st\.race === \(st\.first \|\| 1\) && !st\.pista/, '/cc: la clasificación, antes de la primera que se corre');
+  assert.match(cc, /btn\('🏁 Iniciar ' \+/, '/cc: «Iniciar»');
+});
