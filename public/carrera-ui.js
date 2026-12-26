@@ -4082,16 +4082,35 @@
       <p class="gpd-msg"><b data-gpdmsg></b><small data-gpdsub></small></p>
       <div class="gpd-bat"><i data-gpdbat style="width:${gpBatOf(st, cheer.horse)}%"></i><span data-gpdbatt>Batería ${gpBatOf(st, cheer.horse)} %</span></div>
       <p class="gpd-me">Tu puntaje: <b data-gpdpts>${nf(me.pts || 0)}</b> <small>· 50 por desafío + los puntos de tu equipo</small></p></div>`;
-  let gpdes = null;
+  let gpdes = null; const desOk = {}; const desNo = {}; let desUlt = null; // el resultado de cada desafío que confirmó el servidor (consejo, 26 dic)
   const gpDesMount = (box, sid, token) => {
     const el = box.querySelector('[data-gpdes]'); if (!el || !window.GPDes) return null;
     const cheerOf = () => { const me = (pst && pst.me) || {}; return pst && me.team != null ? pst.horses.find((h) => h.horse === me.team) : null; };
     const set = (sel, t) => { const e = el.querySelector(sel); if (e && e.textContent !== t) e.textContent = t; };
+    // (Cote, 26 dic: «la pantalla se mueve desde el momento que yo tengo que mover con el dedo») al arrastrar en el desafío,
+    // la página no hace scroll mientras dure el desafío
+    const cvb = el.querySelector('.gpd-cv'); if (cvb) cvb.addEventListener('touchmove', (e) => { if (pst && pst.gp && pst.gp.des && e.cancelable) e.preventDefault(); }, { passive: false });
     return window.GPDes.mount(el, {
       now: snow, state: () => pst, color: () => { const c = cheerOf(); return c ? c.color : '#e5413a'; },
-      post: (n, pts, ms, raw) => api('POST', '/api/carrera/des', { sid, token, n, pts, ms, raw }).catch(() => null),
+      // (consejo, 26 dic) el resultado se reintenta hasta que el servidor lo recibe, dentro del plazo del desafío (el servidor
+      // guarda uno por persona: un reintento no se cuenta dos veces); «¡Listo!» solo con la confirmación del servidor
+      post: (n, pts, ms, raw) => {
+        const d0 = pst && pst.gp && pst.gp.des; const hasta = d0 && d0.n === n && d0.cierre ? d0.cierre : snow() + 8000; desUlt = n; delete desOk[n]; delete desNo[n]; // (n vuelve a 1 en un juego nuevo)
+        const otra = () => { if (snow() < hasta - 300) setTimeout(manda, 700); else desNo[n] = 1; };
+        const manda = () => api('POST', '/api/carrera/des', { sid, token, n, pts, ms, raw }).then((r) => {
+          if (r && r.ok) { desOk[n] = r.pts; return; }
+          if (r && r.motivo === 'antes') otra(); else desNo[n] = 1; // tarde, otro desafío o no le toca: no se reintenta
+        }).catch(otra);
+        manda();
+      },
       idle: (x, W, H) => gpPubIdle(x, W, H, pst, cheerOf()),
       text: (msg, sub) => {
+        if (/^¡Listo! \d/.test(msg) && desUlt != null) { // (consejo, 26 dic) lo que confirmó el servidor; con 0, que no sumó (el que llegó tarde y no jugó queda igual)
+          const p = desOk[desUlt];
+          if (p == null) { msg = desNo[desUlt] ? 'Tu resultado no alcanzó a llegar' : 'Enviando tu resultado…'; sub = desNo[desUlt] ? 'Prepárate para el próximo desafío' : ''; }
+          else if (!(p > 0)) { msg = '0 puntos: esta vez no sumó'; sub = 'Tu equipo no suma batería con este desafío'; }
+          else msg = `¡Listo! ${p} puntos`;
+        }
         set('[data-gpdmsg]', msg); set('[data-gpdsub]', sub || ''); set('[data-gpdfase]', gpFaseTxt(pst));
         const c = cheerOf(); if (!c) return; const b = gpBatOf(pst, c.horse); const bi = el.querySelector('[data-gpdbat]'); if (bi && bi.style.width !== `${b}%`) bi.style.width = `${b}%`; set('[data-gpdbatt]', b >= 100 ? (gpF(pst).fase === 'carrera' ? '¡Batería llena = turbo!' : 'Batería llena para la carrera') : `Batería ${b} %`);
         const r = gpRowOf(pst, c.horse); set('[data-gpdpos]', r ? `${r.pos}.º` : ''); set('[data-gpdpts]', nf(((pst && pst.me) || {}).pts || 0));
