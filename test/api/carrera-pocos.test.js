@@ -137,11 +137,11 @@ test('El panel, el modo animador y /cc: elegir 4, 3 o 2 pilotos, abrir desde la 
   assert.match(ui, /n: b\.dataset\.n \? Number\(b\.dataset\.n\) : undefined/, 'el panel manda cuántos pilotos');
   assert.match(ui, /data-cr="open">▶ Abrir \$\{st\.first === st\.races \? 'la final' : `la carrera \$\{st\.first \|\| 1\}`\}/, 'abre la carrera con que parte (con 3 o 2, la final)');
   assert.match(ui, /st\.race === \(st\.first \|\| 1\) && !st\.pista \? '<button class="primary big paso" data-cr="clasif">/, 'la clasificación, antes de la primera que se corre');
-  assert.match(ui, /class="primary big paso" data-cr="go">🏁 Iniciar /, '«Iniciar», verde y con la clase paso');
+  assert.match(ui, /class="primary big paso" data-cr="go">🏁 Iniciar carrera</, '«Iniciar carrera», verde, con la clase paso y siempre con ese texto (Cote, 26 dic)');
   assert.match(cc, /btn\('🎲 ' \+ ns\[ni\] \+ ' pilotos', 'crAct', d\('x', 'riders'\) \+ d\('n', ns\[ni\]\)/, '/cc: sortear 5, 4, 3 o 2 pilotos');
   assert.match(cc, /if \(n\) body\.n = Number\(n\)/, '/cc manda cuántos pilotos');
   assert.match(cc, /!cq && st\.race === \(st\.first \|\| 1\) && !st\.pista/, '/cc: la clasificación, antes de la primera que se corre');
-  assert.match(cc, /btn\('🏁 Iniciar ' \+/, '/cc: «Iniciar»');
+  assert.match(cc, /btn\('🏁 Iniciar carrera'/, '/cc: «Iniciar carrera», siempre con ese texto (Cote, 26 dic)');
   assert.match(ui, /data-cr="quitar" data-h="\$\{h\.horse\}"[^>]*>✖ Quitar<\/button>/, '«✖ Quitar» en cada piloto del panel');
   assert.match(ui, /st\.horses\.length > 2 \? `<button type="button" class="small" data-cr="quitar"/, 'solo con más de 2 pilotos');
   assert.match(ui, /confirm\(`¿Quitar a \$\{b\.dataset\.nm\}\? \$\{lastModo === 'gp' \? 'El Grand Prix' : 'El Gran Premio'\} queda con \$\{b\.dataset\.q\} pilotos\.`\)/, 'pide confirmación');
