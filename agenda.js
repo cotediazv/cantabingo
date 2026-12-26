@@ -29,8 +29,8 @@ Vier 06 - Especial Salsa (Miguel Angel Caballero)
 Vier 13 - Especial 80's (Marcelo Durán)
 Vier 20 - Especial México (Verónica Yañez)
 Vier 27 - Especial Balada Italiana (Matias Fajardo)`,
-  frida: `Viernes: 19:00 Música / 19:30 Previa en vivo + karaoke / 21:00 Dobles / 22:00 Karaoke y Fiesta / 00:00 Cierre
-Sábado: 19:00 Música / 19:30 Previa en vivo + karaoke / 21:00 Dobles / 22:00 Karaoke y Fiesta / 00:00 Cierre
+  frida: `Viernes: 19:00 Música / 19:30 Previa en vivo + karaoke / 21:00 Dobles / 22:00 Karaoke interactivo
+Sábado: 19:00 Música / 19:30 Previa en vivo + karaoke / 21:00 Dobles / 22:00 Karaoke interactivo
 Domingo: 13:30 Música / 14:00 Bingo / 16:00 Cierre
 Dom 1 - El Bingo de Frida
 Vie 6 - Doble de Lucero
