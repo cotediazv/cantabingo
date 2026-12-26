@@ -352,8 +352,7 @@ function nav(current, inGame, lobby) {
   var folded = inGame && !S.foldOpen;
   if (folded) return '<button type="button" class="big" data-a="unfold">▸ Ver otros juegos y actividades</button>';
   var how = howOf(g);
-  var full = g ? g.list.length >= g.total : false;
-  var ready = !!g && how === 'sorteo' && !full && g.ready && (!g.last || g.ready.at > g.last.at);
+  var ready = !!g && how === 'sorteo' && g.ready && (!g.last || g.ready.at > g.last.at);
   // Se despliega sola la modalidad que tiene algo a medio hacer: un sorteo iniciado o una votación abierta o con segunda vuelta
   if (!S.navMode && ready) S.navMode = 'sorteo';
   if (!S.navMode && how === 'votacion' && S.gv && (S.gv.phase === 'voting' || (S.gv.phase === 'result' && S.gv.runoff))) S.navMode = 'votacion';
@@ -369,15 +368,12 @@ function nav(current, inGame, lobby) {
     }
     return r + '</div>';
   };
-  if (open === 'manual') o += '<p class="center" style="color:#ffc400;font-weight:bold;margin:4px 0">👆 Toca el siguiente juego</p>' + games(false);
+  // Karaoke en «Manual» (Cote, 26 dic): lleva a los botones del GC Light del local de la sala abierta, con «Volver al juego»
+  if (open === 'manual') o += '<p class="center" style="color:#ffc400;font-weight:bold;margin:4px 0">👆 Toca el siguiente juego</p>' + games(false).replace(/<\/div>$/, '') + (g && g.evento ? '' : btn('🎤<br>Karaoke', 'goLuz', '', 'game' + (current === 'luz' ? ' cur' : ''))) + '</div>';
   if (open === 'votacion') o += '<div id="gvbox">' + gvHtml() + '</div>';
   if (open === 'sorteo' && g) {
-    if (!g.list.length && !ready) {
-      o += '<div class="plan"><div class="slots">';
-      for (var i = 0; i < g.total; i++) o += '<span>' + (i + 1) + '.º · 🔒</span>';
-      o += '</div><div class="count">¿Cuántos juegos vamos a sortear?<b>' + g.total + '</b>' + btn('−', 'total', d('n', g.total - 1), '', g.total <= 1) + btn('+', 'total', d('n', g.total + 1), '', g.total >= 10) + '</div></div>';
-    }
-    o += btn(full ? '✔ Ya se sortearon los ' + g.total + ' juegos' : ready ? '🎰 Girar la tómbola · ' + (g.list.length + 1) + '.º juego' : '🎲 Iniciar sorteo del ' + (g.list.length + 1) + '.º juego (de ' + g.total + ')', 'draw', '', 'big ' + (ready ? 'warn' : 'primary'), full);
+    // Sorteo de uno en uno (Cote, 26 dic: «Que el sorteo sea de una vez por vez»): sin preguntar cuántos juegos se sortean
+    o += btn(ready ? '🎰 Girar la tómbola · ' + (g.list.length + 1) + '.º juego' : '🎲 Iniciar sorteo del ' + (g.list.length + 1) + '.º juego', 'draw', '', 'big ' + (ready ? 'warn' : 'primary'));
     o += '<div class="center">' + btn('⬅️ Un paso atrás', 'undo', '', '', !g.undoable) + '</div>';
     if (ready) o += '<p class="center" style="color:#ffc400;font-weight:bold;margin:4px 0">…o toca un juego para elegirlo directo, sin tómbola</p>' + games(true);
   }
@@ -999,6 +995,45 @@ views.karaoke = function () {
   load(); poll = setInterval(load, 5000);
 };
 
+// Karaoke de «Manual» (Cote, 26 dic: «Agregar karaoke, lo lleva a la sesion de gc light del local en que se encuentre, una vez
+// ahi un boton volver al juego»): los botones del GC Light del local de la sala abierta y la lista de su karaoke (como el
+// panel de la sala light de la plataforma, #/karaokectl/<local>); arriba, en verde, «Volver al juego» (#/juegos). No cambia
+// la pantalla de la sala de juegos.
+views.luz = function () {
+  var load = function () {
+    api('GET', '/api/current', null, function (e0, r) {
+      S.sala = r ? r.sessions : null;
+      var s = sala(); var v = s ? s.theme || 'frida' : '';
+      if (!v) { render(topBar(['#/', 'Inicio']) + '<div class="panel"><h1>Karaoke</h1><p class="muted">No hay sala de juegos abierta.</p></div>'); return; }
+      api('GET', '/api/light?local=' + v, null, function (e1, l) {
+        api('GET', '/api/karaoke/cola?local=' + v, null, function (e2, k) {
+          var o = topBar(['#/', 'Inicio']) + '<p class="center">' + btn('🎮 Volver al juego', 'backJuego', '', 'big paso') + '</p>';
+          o += '<div class="panel"><h1>🎤 Karaoke · ' + h((l && l.name) || V[v] || v) + '</h1>';
+          if (!l || !l.open) o += '<p class="muted">La sala light de este local no está disponible.</p>';
+          else {
+            o += '<p class="muted">GC Light del local: ' + (l.sala ? 'ahora el GC muestra el juego en vivo.' : 'ahora el GC muestra el botón que tocaste.') + '</p><div class="row">';
+            var keys = luzKeys(v);
+            for (var i = 0; i < keys.length; i++) { var kk = keys[i][0]; if (kk === 'insta') continue; o += btn(keys[i][1], 'luz', d('s', kk) + d('v', v), 'half' + ((kk === 'sala' ? l.sala : !l.sala && l.stage === kk) ? ' on' : '')); }
+            o += '</div><p><input id="luztext" maxlength="120" placeholder="Escribe aquí el texto del GC" value="' + h(l.text || '') + '"> ' + btn('✏️ GC personalizable', 'luzText', d('v', v), (!l.sala && l.stage === 'custom') ? 'on' : '') + '</p>';
+          }
+          o += '</div><div class="panel"><h2>Lista del karaoke</h2>';
+          var list = (k && k.list) || [];
+          if (!list.length) o += '<p class="muted">' + (k ? 'Cuando alguien pida una canción, aparecerá aquí.' : 'No se pudo leer la lista.') + '</p>';
+          for (var j = 0; j < list.length; j++) {
+            var p = list[j];
+            o += '<div class="item">' + (k.edit && p.id ? '<span class="r">' + btn('✔ Ya cantó', 'karLuz', d('id', p.id) + d('v', v), 'ok') + '</span>' : '') +
+              '<small style="color:#ffc400">' + (j === 0 ? '🎤 Ahora canta' : j === 1 ? 'Sigue' : (j + 1) + '.') + '</small><br><b>' + h(p.name) + '</b><br><span class="muted">' + h(p.song) + (p.artist ? ' · ' + h(p.artist) : '') + '</span></div>';
+          }
+          render(o + '</div>');
+        });
+      });
+    });
+  };
+  load(); poll = setInterval(function () { if (!document.activeElement || document.activeElement.id !== 'luztext') load(); }, 5000);
+};
+A.backJuego = function () { go('#/juegos'); };
+A.karLuz = function (el) { act('POST', '/api/karaoke/accion', { accion: 'cantado', id: el.getAttribute('data-id'), local: el.getAttribute('data-v') }, 'Marcado: ya cantó'); };
+
 views.control = function () {
   var load = function () {
     api('GET', '/api/current', null, function (e0, r) {
@@ -1105,7 +1140,6 @@ function gvAutoIntro() {
   });
 }
 A.unfold = function () { S.foldOpen = true; refresh(); };
-A.total = function (el) { act('POST', '/api/gamedraw/total', { total: Number(el.getAttribute('data-n')) }); };
 A.undo = function () { clearTimeout(goTimer); act('POST', '/api/gamedraw/undo', null, '↩️ Sorteo de juegos: se volvió al paso anterior'); };
 A.draw = function () {
   var g = S.draw; if (!g || howOf(g) !== 'sorteo') return;
@@ -1122,7 +1156,7 @@ A.game = function (el) {
   var k = el.getAttribute('data-g'); var g = S.draw;
   // «Manual»: el juego empieza de cero, sin número de la noche
   if (g && howOf(g) === 'manual') { api('POST', '/api/gamedraw/free', { game: k }, function (err) { if (err) { toast(err); return; } toGame(k); }); return; }
-  var ready = g && howOf(g) === 'sorteo' && g.list.length < g.total && g.ready && (!g.last || g.ready.at > g.last.at);
+  var ready = g && howOf(g) === 'sorteo' && g.ready && (!g.last || g.ready.at > g.last.at);
   if (ready) { api('POST', '/api/gamedraw/pick', { game: k }, function (err, r) { if (err) { toast(err); return; } if (r) S.draw = r; toast('Siguiente juego: ' + gameName(k)); toGame(k); }); return; }
   toGame(k);
 };
@@ -1130,6 +1164,7 @@ A.luz = function (el) { act('POST', '/api/light/stage', { local: el.getAttribute
 A.luzText = function (el) { var t = ($('luztext').value || '').replace(/^\s+|\s+$/g, ''); if (!t) { toast('Escribe el texto del GC'); return; } act('POST', '/api/light/stage', { local: el.getAttribute('data-v'), show: 'custom', text: t }, 'GC personalizable en pantalla'); };
 A.stage = function (el) { var s = el.getAttribute('data-s'); act('POST', '/api/stage', { show: s }, s === 'qr' ? 'QR en pantalla completa' : 'En pantalla'); };
 A.goKaraoke = function () { go('#/karaoke'); };
+A.goLuz = function () { go('#/luz'); };
 A.raffleDraw = function () { act('POST', '/api/raffle/draw', null, 'Sorteando en pantalla…'); };
 A.confirmPick = function (el) { act('POST', '/api/raffle/confirm', { name: el.getAttribute('data-n') }, '✅ Confirmado'); };
 A.raffleReset = function () { act('POST', '/api/raffle/reset', null); };
