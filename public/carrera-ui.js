@@ -2051,7 +2051,7 @@
         body = `${howtoPanel(st.horses.length)}${nPil}
           <p class="muted">${vols.length ? `Quieren ser pilotos (${vols.length}): ${vols.map(esc).join(', ')}` : 'Desde el celular se puede pedir ser piloto. Si nadie lo pide, se sortea entre todos los de la sala.'}</p>
           ${st.horses.length && Array.isArray(st.volList) && st.volList.length ? `<div class="cr-pick"><p class="muted">Hacer piloto a alguien que lo pidió (toma el lugar de un piloto virtual o de uno que no ha confirmado):</p>${st.volList.map((v) => `<button type="button" data-cr="pick" data-tok="${esc(v.token)}">🏎️ ${esc(v.name)}</button>`).join(' ')}</div>` : ''}
-          ${st.horses.length ? `<h2>Pilotos · que suban al escenario con su celular, en este orden de izquierda a derecha</h2><p class="muted">La Sala reparte sola al público en los equipos, parejo (también a quien llega tarde).</p>${list((h) => `<i>${h.ok ? '✅ Confirmó' : '⏳ Esperando que confirme'} · lo apoyan ${nf(h.nb)}</i>${h.ok ? '' : `<button type="button" data-cr="confirm" data-h="${h.horse}">✔ Confirmar a mano</button>`}<button type="button" data-cr="swap" data-h="${h.horse}">↻ Cambiar</button>`)}<button type="button" data-cr="riders" data-n="${st.horses.length}">🎲 Sortear de nuevo a los ${st.horses.length}</button>` : ''}`;
+          ${st.horses.length ? `<h2>Pilotos · que suban al escenario con su celular, en este orden de izquierda a derecha</h2><p class="muted">La Sala reparte sola al público en los equipos, parejo (también a quien llega tarde).</p>${list((h) => `<i>${h.ok ? '✅ Confirmó' : '⏳ Esperando que confirme'} · lo apoyan ${nf(h.nb)}</i>${h.ok ? '' : `<button type="button" data-cr="confirm" data-h="${h.horse}">✔ Confirmar a mano</button>`}<button type="button" data-cr="swap" data-h="${h.horse}">↻ Cambiar</button>${st.horses.length > 2 ? `<button type="button" class="small" data-cr="quitar" data-h="${h.horse}" data-nm="${esc(h.name)}" data-q="${st.horses.length - 1}">✖ Quitar</button>` : ''}`)}<button type="button" data-cr="riders" data-n="${st.horses.length}">🎲 Sortear de nuevo a los ${st.horses.length}</button>` : ''}`;
       } else if (st.phase === 'bets') {
         const left = st.betsUntil ? secsLeft(st.betsUntil) : null;
         // Grand Prix (decisión 8 de Cote, 20 dic): primero «Pista en pantalla» y después «Iniciar carrera»
@@ -2140,6 +2140,7 @@
       if (!b || !$('#cr-ctl')) return;
       if (b.dataset.cr === 'new' && !confirm('¿Empezar un juego nuevo? Se borra el que está en curso.')) return;
       if (b.dataset.cr === 'tbstop' && !confirm('¿Terminar el desempate ahora? Gana quien tocó más (si van iguales, por sorteo).')) return;
+      if (b.dataset.cr === 'quitar' && !confirm(`¿Quitar a ${b.dataset.nm}? ${lastModo === 'gp' ? 'El Grand Prix' : 'El Gran Premio'} queda con ${b.dataset.q} pilotos.`)) return;
       if (b.dataset.cr === 'stop' && !confirm('¿Terminar la carrera ahora? Gana el que va primero y queda fuera el último.')) return;
       act({ action: b.dataset.cr, horse: b.dataset.h != null ? Number(b.dataset.h) : undefined, token: b.dataset.tok || undefined, n: b.dataset.n ? Number(b.dataset.n) : undefined }, b);
     });

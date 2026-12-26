@@ -891,6 +891,7 @@ views.carrera = function () {
       else if (falta) gp += btn('⏳ Esperando que confirmen ' + (falta === 1 ? '1 piloto' : falta + ' pilotos'), 'crAct', d('x', 'open'), 'big primary paso', true);
       else gp += btn('▶ Abrir ' + (st.first === st.races ? 'la final' : 'la carrera ' + (st.first || 1)), 'crAct', d('x', 'open'), 'big primary paso');
       gp += '<p>' + (hs.length ? 'Son ' + hs.length + ' pilotos: ' + hs.map(function (x) { return h(x.hname) + ' · ' + h(x.name) + (x.ok ? ' ✅' : ' ⏳'); }).join(' · ') + '. Sortear de nuevo con otra cantidad: quedan los que ya confirmaron y siguen conectados.' : '¿Menos pilotos?') + ' Con 4 se parte desde la segunda carrera; con 3 o 2, una sola carrera:</p>';
+      if (hs.length > 2) for (var qi = 0; qi < hs.length; qi++) gp += btn('✖ Quitar a ' + h(hs[qi].name), 'crAct', d('x', 'quitar') + d('h', hs[qi].horse) + d('nm', hs[qi].name) + d('q', hs.length - 1), 'small'); // quitar a un piloto sin sortear a nadie (consejo, 26 dic)
       var ns = [5, 4, 3, 2]; for (var ni = 0; ni < ns.length; ni++) if (ns[ni] !== (hs.length || 5)) gp += btn('🎲 ' + ns[ni] + ' pilotos', 'crAct', d('x', 'riders') + d('n', ns[ni]), '');
     }
     // Grand Prix: el aviso de volante apagado antes de largar (Code 0 por Cote, 20 dic), también aquí
@@ -912,7 +913,8 @@ views.carrera = function () {
 };
 // El Gran Premio clásico, chico, como juego de prueba (Cote por Code 0, 20 dic); el Grand Prix es el principal
 A.crModo = function (el) { var m = el.getAttribute('data-m'); api('POST', '/api/carrera/host', { action: 'cfg', cfg: { modo: m } }, function (err) { if (err) { toast(err); return; } toast(m === 'gp' ? '🏁 Grand Prix' : '🧪 El Gran Premio (prueba)'); }); };
-A.crAct = function (el) { var x = el.getAttribute('data-x'); var n = el.getAttribute('data-n'); var body = { action: x }; if (n) body.n = Number(n); api('POST', '/api/carrera/host', body, function (err) { if (err) { toast(err); return; } toast(x === 'riders' ? '🎲 Pilotos sorteados' : x === 'open' ? '▶ Carrera abierta' : x === 'fuegos' ? '🍾 ¡Champán! Fuegos, serpentinas y chaya' : x === 'pista' ? '🛣️ Pista en pantalla' : x === 'clasif' ? '🔋 Clasificación' : x === 'clasifstop' ? '⏹ Clasificación terminada' : x === 'go' ? '🏁 ¡Largaron!' : '🔋 Ranking de baterías en pantalla'); }); };
+A.crAct = function (el) { var x = el.getAttribute('data-x'); var n = el.getAttribute('data-n'); var body = { action: x }; if (n) body.n = Number(n);
+  if (x === 'quitar') { if (!window.confirm('¿Quitar a ' + el.getAttribute('data-nm') + '? El Grand Prix queda con ' + el.getAttribute('data-q') + ' pilotos.')) return; body.horse = Number(el.getAttribute('data-h')); } api('POST', '/api/carrera/host', body, function (err) { if (err) { toast(err); return; } toast(x === 'riders' ? '🎲 Pilotos sorteados' : x === 'quitar' ? '✖ Piloto quitado' : x === 'open' ? '▶ Carrera abierta' : x === 'fuegos' ? '🍾 ¡Champán! Fuegos, serpentinas y chaya' : x === 'pista' ? '🛣️ Pista en pantalla' : x === 'clasif' ? '🔋 Clasificación' : x === 'clasifstop' ? '⏹ Clasificación terminada' : x === 'go' ? '🏁 ¡Largaron!' : '🔋 Ranking de baterías en pantalla'); }); };
 views.desafio = function () {
   var load = function () {
     if (desBusy) return;

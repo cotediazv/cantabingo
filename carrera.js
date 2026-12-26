@@ -1099,6 +1099,16 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       if (!other) return fail(res, 409, 'No hay más personas en la sala para sortear');
       delete s.vols[r.token]; r.token = other.token; r.name = other.name; r.ok = false; delete s.team[other.token];
       assignAll(s); // el que dejó de ser piloto queda en un equipo
+    } else if (action === 'quitar') { // quitar a un piloto sin sortear a nadie (consejo, 26 dic: el que se fue puede dejar el celular abierto)
+      if (s.phase !== 'lobby') return fail(res, 409, 'Ya no se pueden cambiar los pilotos');
+      const r = s.riders.find((x) => x.horse === Number(b.horse)); if (!r) return fail(res, 400, 'Ese auto no tiene piloto');
+      if (s.riders.length <= 2) return fail(res, 409, 'El juego necesita al menos 2 pilotos');
+      delete s.vols[r.token]; s.riders = s.riders.filter((x) => x !== r);
+      // los demás conservan su equipo y su confirmación; si queda un hueco de color, el último auto pasa a ese lugar (como al sortear
+      // con menos): los autos siempre van seguidos desde el Rojo y la carrera parte según cuántos quedan (`firstOf`)
+      const last = s.riders.find((x) => x.horse === s.riders.length); if (last) last.horse = r.horse;
+      s.riders.sort((x, y) => x.horse - y.horse);
+      assignAll(s); // el que salió queda en un equipo del público
     } else if (action === 'pick') { // hacer piloto a una persona puntual de «Quieren ser pilotos» (Cote, 19 dic): toma el lugar de un piloto virtual o de uno que no ha confirmado
       if (s.phase !== 'lobby') return fail(res, 409, 'Ya no se pueden cambiar los pilotos');
       const sess = playersOf(); const tok = String(b.token || ''); if (!sess[tok]) return fail(res, 400, 'Esa persona no está en la sala');

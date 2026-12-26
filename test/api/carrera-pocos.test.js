@@ -101,6 +101,37 @@ test('Sortear de nuevo con menos: quedan los confirmados, sale el que se fue y n
   } finally { await srv.stop(); }
 });
 
+test('«✖ Quitar» a un piloto: con 5 confirmados se quita al Verde, quedan 4, la carrera abre en la 2 y nadie más cambia (consejo, 26 dic)', async () => {
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
+  try {
+    const { sid } = await srv.openRoom({ theme: 'kennedy', count: 30 });
+    for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FELI', 'GABI']) await srv.join(sid, n, 'PRUEBA');
+    const host = (action, x = {}) => srv.admin.post('/api/carrera/host', { action, ...x });
+    await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp' } });
+    let st = await host('riders', { n: 5 }); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
+    const antes = st.horses.map((h) => ({ token: h.token, horse: h.horse, ok: h.ok }));
+    const verde = antes[2].token;
+    st = await host('quitar', { horse: 2 });
+    assert.equal(st.horses.length, 4, 'quedan 4 pilotos, sin sortear a nadie');
+    assert.ok(!st.horses.some((h) => h.token === verde), 'el Verde salió');
+    assert.deepEqual(st.horses.map((h) => h.horse), [0, 1, 2, 3], 'los autos siguen seguidos desde el Rojo');
+    for (const x of antes.filter((a) => a.token !== verde)) {
+      const h = st.horses.find((y) => y.token === x.token); assert.ok(h, 'nadie más sale');
+      assert.equal(h.ok, true, 'siguen confirmados');
+      assert.equal(h.horse, x.horse === 4 ? 2 : x.horse, 'conservan su equipo; solo el Morado pasa al lugar libre del Verde');
+    }
+    const pub = await srv.ok('GET', `/api/carrera?token=${encodeURIComponent(verde)}`);
+    assert.ok(pub.me ? !pub.me.rider : true, 'el que salió ya no es piloto');
+    assert.equal(st.first, 2, 'con 4, parte desde la segunda carrera');
+    st = await host('open'); assert.equal(st.race, 2, 'la carrera abre en la 2'); assert.equal(st.races, 3);
+    // no se baja de 2 pilotos
+    await host('new'); await host('cfg', { cfg: { modo: 'gp' } });
+    st = await host('riders', { n: 2 });
+    assert.equal((await srv.admin.call('POST', '/api/carrera/host', { action: 'quitar', horse: 0 })).status, 409, 'con 2 pilotos no se quita a nadie');
+    st = await host('riders', { n: 3 }); st = await host('quitar', { horse: 0 }); assert.equal(st.horses.length, 2); assert.equal(st.first, 3, 'con 2, una sola carrera');
+  } finally { await srv.stop(); }
+});
+
 test('El panel, el modo animador y /cc: elegir 4, 3 o 2 pilotos, abrir desde la carrera que toca e «Iniciar»', () => {
   assert.match(ui, /data-cr="riders" data-n="\$\{n\}">🎲 \$\{n\} pilotos/, 'botones para sortear 5, 4, 3 o 2 pilotos en el panel');
   assert.match(ui, /n: b\.dataset\.n \? Number\(b\.dataset\.n\) : undefined/, 'el panel manda cuántos pilotos');
@@ -111,4 +142,9 @@ test('El panel, el modo animador y /cc: elegir 4, 3 o 2 pilotos, abrir desde la 
   assert.match(cc, /if \(n\) body\.n = Number\(n\)/, '/cc manda cuántos pilotos');
   assert.match(cc, /!cq && st\.race === \(st\.first \|\| 1\) && !st\.pista/, '/cc: la clasificación, antes de la primera que se corre');
   assert.match(cc, /btn\('🏁 Iniciar ' \+/, '/cc: «Iniciar»');
+  assert.match(ui, /data-cr="quitar" data-h="\$\{h\.horse\}"[^>]*>✖ Quitar<\/button>/, '«✖ Quitar» en cada piloto del panel');
+  assert.match(ui, /st\.horses\.length > 2 \? `<button type="button" class="small" data-cr="quitar"/, 'solo con más de 2 pilotos');
+  assert.match(ui, /confirm\(`¿Quitar a \$\{b\.dataset\.nm\}\? \$\{lastModo === 'gp' \? 'El Grand Prix' : 'El Gran Premio'\} queda con \$\{b\.dataset\.q\} pilotos\.`\)/, 'pide confirmación');
+  assert.match(cc, /btn\('✖ Quitar a ' \+ h\(hs\[qi\]\.name\), 'crAct', d\('x', 'quitar'\)/, '/cc: «✖ Quitar»');
+  assert.match(cc, /window\.confirm\('¿Quitar a ' \+ el\.getAttribute\('data-nm'\) \+ '\? El Grand Prix queda con '/, '/cc: pide confirmación');
 });
