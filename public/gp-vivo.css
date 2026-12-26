@@ -159,3 +159,8 @@ body.cr-lobby-on.cr-on .venue-mark.vm-full { left: 1.5vw; right: auto; transform
 #crg .cr-rc.gp .cr-barra b { white-space: nowrap; margin-left: auto; }
 /* Desafío del público (Cote, 26 dic): arrastrar el dedo en el desafío no mueve la página */
 .gpd-cv, .gpd-cv canvas { touch-action: none; }
+
+/* Aviso del turbo en el celular del público (diseñador, 26 dic): arriba, en una fila, sin tapar el dibujo del desafío ni «puntos» */
+.pcr-starfx.gp-turbo { flex-direction: row; align-items: center; justify-content: center; bottom: auto; padding: 6px 16px; gap: 8px; background: rgba(6, 8, 18, .92); box-shadow: 0 6px 18px rgba(0, 0, 0, .6); }
+.pcr-starfx.gp-turbo b { font-size: 1.7rem; }
+.pcr-starfx.gp-turbo span { padding: 4px 8px; font-size: .95rem; white-space: nowrap; background: none; }
