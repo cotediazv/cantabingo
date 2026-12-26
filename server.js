@@ -1347,6 +1347,10 @@ require('./simulador.js')({ app, db, save, requireAdmin, fail, port: PORT, place
 // Instancia aparte del motor nuevo, con datos en memoria: no toca la sala en vivo, el escenario, las salas light ni data.json
 require('./gp-prueba.js')({ app, isAdmin: (req) => validToken(req.get('x-admin')), fail, port: PORT });
 // ---------- fin de /gps ----------
+// ---------- /gpp: el Grand Prix nuevo desde el celular del público (Cote, 26 dic) ----------
+// Instancia aparte con sus copias en gpp/ y public/gppsim/: no cambia el Grand Prix de los locales ni /gps
+require('./gp-prueba-publico.js')({ app, isAdmin: (req) => validToken(req.get('x-admin')), fail, port: PORT });
+// ---------- fin de /gpp ----------
 require('./youtube.js')({ app }); // últimos videos del canal, para la página web
 require('./twitch.js')({ app }); // videos y transmisiones en vivo de Twitch, para la página web
 require('./instagram-web.js')({ app, db, save, insta }); // últimos videos de Instagram de cada local, para la página web
