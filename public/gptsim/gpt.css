@@ -2,3 +2,6 @@
 html.gpt-on .gpt-bar { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; gap: .4em; align-items: center; padding: .45em .6em; background: rgba(10, 12, 24, .92); color: #fff; font-size: 14px; }
 html.gpt-on .gpt-bar > b { flex: 1 1 100%; font-size: 15px; }
 html.gpt-on .gpt-bar .btn, html.gpt-on .gpt-bar button { font-size: 13px; padding: .35em .7em; min-height: 0; }
+
+/* Trivia (diseñador, 26 dic): lienzo más alto para que las 4 alternativas midan 44 px o más */
+html.gpt-on .gpd-cv { min-height: 380px; } /* con html.gpt-on: si no, la gana el min-height de 220 px de /gp.css, que la página carga después */

@@ -4080,7 +4080,9 @@
         const d0 = pst && pst.gp && pst.gp.des; const hasta = d0 && d0.n === n && d0.cierre ? d0.cierre : snow() + 5000; desUlt = n; delete desOk[n]; delete desNo[n]; // (n vuelve a 1 en un juego nuevo)
         const otra = () => { if (snow() < hasta - 300) setTimeout(manda, 700); else desNo[n] = 1; };
         const manda = () => api('POST', '/api/carrera/des', { sid, token, n, alt }).then((r) => {
-          if (r && r.ok) { desOk[n] = { pts: r.pts, bien: r.bien }; return; }
+          if (r && r.ok && r.bien != null) { desOk[n] = { pts: r.pts, bien: r.bien }; return; }
+          // (fiesta, 26 dic) recibida, pero el resultado sale recién al terminar los 4 s: vuelve a preguntar en ese momento
+          if (r && r.ok) { desOk[n] = { enviada: 1 }; setTimeout(manda, Math.max(0, (r.espera || snow()) - snow()) + 80); return; }
           if (r && r.motivo === 'antes') otra(); else desNo[n] = 1; // tarde, otro desafío o no le toca: no se reintenta
         }).catch(otra);
         manda();

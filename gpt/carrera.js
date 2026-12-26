@@ -1340,7 +1340,10 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     if (now < d.at) return res.json({ ok: false, motivo: 'antes' });
     if (now > d.cierre) return res.json({ ok: false, motivo: 'tarde' });
     if (isRider(s, token)) return res.json({ ok: false, motivo: 'piloto' });
-    if (d.res[token] != null) return res.json({ ok: true, ya: 1, pts: d.res[token], bien: d.ok });
+    // /gpt (fiesta, 26 dic): el resultado y la correcta, recién al terminar los 4 s (antes, el primero que responde se lo podía
+    // decir a la mesa); hasta entonces solo «recibida». El celular vuelve a preguntar al terminar el tiempo
+    const yaSe = now >= d.at + d.dur;
+    if (d.res[token] != null) return res.json(yaSe ? { ok: true, ya: 1, pts: d.res[token], bien: d.ok } : { ok: true, ya: 1, espera: d.at + d.dur });
     const run = s.run; let h = run ? run.sup[token] : s.team[token];
     if (h == null) { seen[token] = now; h = assignOne(s, token, pl.name, countsOf(s)); }
     if (h == null) return res.json({ ok: false, motivo: 'equipo' });
@@ -1349,7 +1352,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const p = alt === d.ok ? 100 : 0;
     wallet(s, token, pl.name); if (run && run.act) run.act[token] = 1;
     d.res[token] = p;
-    return res.json({ ok: true, pts: p, h, bien: d.ok });
+    return res.json(yaSe ? { ok: true, pts: p, h, bien: d.ok } : { ok: true, h, espera: d.at + d.dur });
   });
   app.post('/api/carrera/tap', (req, res) => {
     const b = req.body || {}; const s = g(); const token = String(b.token || ''); const now = Date.now();

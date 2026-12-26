@@ -38,7 +38,7 @@
   var LETRA = ['A', 'B', 'C', 'D'];
   // Dónde va cada cosa en el lienzo: arriba la cuenta regresiva, la pregunta y abajo las 4 alternativas, una por fila
   var plano = function (W, H) {
-    var m = Math.max(6, Math.round(Math.min(W, H) * 0.035)); var top = Math.round(H * 0.19); var qh = Math.round(H * 0.28);
+    var m = Math.max(6, Math.round(Math.min(W, H) * 0.035)); var top = Math.round(H * 0.15); var qh = Math.round(H * 0.24); // diseñador 26 dic: alternativas de 44 px o más
     var y0 = top + qh + m; var gap = Math.max(5, Math.round(H * 0.018)); var bh = Math.floor((H - y0 - m - gap * 3) / 4);
     var bs = []; for (var i = 0; i < 4; i++) bs.push({ x: m, y: y0 + i * (bh + gap), w: W - 2 * m, h: bh });
     return { m: m, top: top, qh: qh, bs: bs };
@@ -56,16 +56,18 @@
       return false;
     },
     draw: function (x, g, t, W, H, d, r, col) {
+      // r: el resultado del servidor ({pts, bien}), que llega recién al terminar los 4 s (fiesta, 26 dic: antes, el primero que
+      // respondía se lo podía decir a la mesa); hasta entonces la elegida va en un color neutro
       var P = plano(W, H); var dur = d.dur || 4000; var fin = g.sel >= 0 || t > dur;
-      // la cuenta regresiva: el número grande y la barra que se acaba
-      if (!fin) {
+      // la cuenta regresiva: el número grande y la barra que se acaba (sigue mientras no haya resultado)
+      if (!r && t <= dur) {
         var left = Math.max(0, dur - t); var k = left / dur;
         var bh0 = Math.max(6, Math.round(P.top * 0.16));
         x.fillStyle = 'rgba(0,0,0,.45)'; caja(x, P.m, P.m, W - 2 * P.m, bh0, 4); x.fill();
         x.fillStyle = k > 0.5 ? '#6dff9b' : k > 0.25 ? '#ffd23f' : '#ff5a4a'; caja(x, P.m, P.m, Math.max(1, (W - 2 * P.m) * k), bh0, 4); x.fill();
-        fuente(x, (P.top - P.m - bh0) * 0.8); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(String(Math.ceil(left / 1000)), W / 2, P.m + bh0 + (P.top - P.m - bh0) / 2 + 2);
+        fuente(x, Math.max(28, (P.top - P.m - bh0) * 0.8)); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(String(Math.ceil(left / 1000)), W / 2, P.m + bh0 + (P.top - P.m - bh0) / 2 + 2);
       } else {
-        var et = r == null ? (g.sel >= 0 ? 'Enviando…' : '¡Tiempo!') : r.pts > 0 ? '✔ ¡Correcta!' : g.sel >= 0 ? '✖ Incorrecta' : '⏱ ¡Se acabó el tiempo!';
+        var et = r == null ? '¡Tiempo!' : r.pts > 0 ? '✔ ¡Correcta!' : g.sel >= 0 ? '✖ Incorrecta' : '⏱ ¡Se acabó el tiempo!';
         var ec = r == null ? '#fff' : r.pts > 0 ? '#6dff9b' : '#ff7a6a';
         var e2 = ajusta(x, et, W - 2 * P.m, P.top * 0.8, 1, Math.round(P.top * 0.6)); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = ec; x.fillText(e2.ls[0], W / 2, P.top * 0.55);
       }
@@ -79,14 +81,15 @@
       for (var j = 0; j < 4; j++) {
         var b = P.bs[j]; var bien = r && r.bien === j; var mia = g.sel === j;
         var fondo = '#f4f6fa'; var tinta = '#111';
-        if (r && bien) { fondo = '#2fb35a'; tinta = '#fff'; } else if (r && mia) { fondo = '#e5413a'; tinta = '#fff'; } else if (mia) { fondo = '#ffd23f'; } else if (fin) { fondo = 'rgba(244,246,250,.45)'; }
+        if (r && bien) { fondo = '#2fb35a'; tinta = '#fff'; } else if (r && mia) { fondo = '#e5413a'; tinta = '#fff'; } else if (mia) { fondo = '#9fb8e6'; } else if (fin) { fondo = 'rgba(244,246,250,.45)'; }
         caja(x, b.x, b.y, b.w, b.h, Math.min(14, b.h * 0.3)); x.fillStyle = fondo; x.fill();
         if (mia) { x.lineWidth = 4; x.strokeStyle = '#fff'; x.stroke(); }
         var lw = b.h * 0.9; x.fillStyle = col || '#e5413a'; caja(x, b.x + b.h * 0.12, b.y + b.h * 0.12, lw - b.h * 0.24, b.h * 0.76, Math.min(10, b.h * 0.2)); x.fill();
-        fuente(x, b.h * 0.46); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(LETRA[j], b.x + lw / 2, b.y + b.h / 2);
-        var a = ajusta(x, alts[j] || '', b.w - lw - b.h * 0.3, b.h * 0.9, 2, Math.round(b.h * 0.46), 800);
+        fuente(x, Math.max(16, b.h * 0.46)); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(LETRA[j], b.x + lw / 2, b.y + b.h / 2);
+        var a = ajusta(x, alts[j] || '', b.w - lw - b.h * 0.3 - (mia && !r ? b.h * 1.7 : 0), b.h * 0.9, 2, Math.max(16, Math.round(b.h * 0.46)), 800);
         x.textAlign = 'left'; x.fillStyle = tinta; var ya = b.y + (b.h - a.ls.length * a.size * 1.15) / 2 + a.size * 0.575;
         for (var l = 0; l < a.ls.length; l++) x.fillText(a.ls[l], b.x + lw + b.h * 0.12, ya + l * a.size * 1.15);
+        if (mia && !r) { fuente(x, Math.max(12, b.h * 0.28), 800); x.textAlign = 'right'; x.fillStyle = '#1b2a48'; x.fillText('Elegida', b.x + b.w - b.h * 0.25, b.y + b.h / 2); }
       }
     },
   };
@@ -126,10 +129,11 @@
           fuente(x, Math.min(W, H) * 0.3); x.fillStyle = '#ffd23f'; x.fillText(String(Math.ceil(-t / 1000)), W / 2, H * 0.58);
           msg = '¡Prepárate!'; sub = 'Tienes 4 segundos para responder';
         } else {
-          var r = cur.done ? o.result(cur.d.n) : null; var r1 = r && !r.no ? r : null;
+          var r = cur.done ? o.result(cur.d.n) : null; var r1 = r && r.bien != null && t >= cur.d.dur ? r : null;
           J.trivia.draw(x, cur.g, t, W, H, cur.d, r1, col);
           if (!cur.done) { msg = '¡Responde!'; sub = 'Toca la respuesta correcta'; }
           else if (r && r.no) { msg = 'Tu respuesta no alcanzó a llegar'; sub = 'Prepárate para la próxima pregunta'; }
+          else if (!r1 && r && r.enviada) { msg = 'Respuesta enviada'; sub = 'El resultado, al terminar el tiempo'; }
           else if (!r1) { msg = 'Enviando tu respuesta…'; sub = ''; }
           else if (r1.pts > 0) { msg = '¡Correcta! +50 puntos'; sub = 'Tu equipo carga batería'; }
           else { msg = cur.g.sel >= 0 ? 'Incorrecta: 0 puntos' : 'Sin respuesta: 0 puntos'; sub = 'Esta vez no suma'; }

@@ -48,7 +48,15 @@ test('/gpt: correcta = 50 puntos y batería; incorrecta o tarde = 0; con 3 corre
       assert.equal(d.tipo, 'trivia'); assert.equal(d.dur, 600); assert.equal(d.alts.length, 4); assert.equal(d.ok, undefined, 'la correcta no se manda a las pantallas');
       const q = PREGUNTAS.find((p) => p.p === d.q); assert.ok(q, 'una pregunta de gpt/trivia.js'); qs.push(d.q);
       const ok = d.alts.indexOf(q.ok); let r = null;
-      if (como) r = await srv.ok('POST', '/gpt/api/carrera/des', { sid, token, n: d.n, alt: como === 'bien' ? ok : (ok + 1) % 4 });
+      if (como) {
+        const alt = como === 'bien' ? ok : (ok + 1) % 4;
+        const r0 = await srv.ok('POST', '/gpt/api/carrera/des', { sid, token, n: d.n, alt });
+        // (fiesta, 26 dic) antes de que terminen los 4 s: solo «recibida», sin el resultado ni la correcta
+        assert.equal(r0.ok, true); assert.equal(r0.pts, undefined, 'sin resultado antes del fin'); assert.equal(r0.bien, undefined, 'sin la correcta antes del fin');
+        for (let i = 0; i < 60 && st.now < d.at + d.dur; i++) { await wait(40); st = await get(); }
+        r = await srv.ok('POST', '/gpt/api/carrera/des', { sid, token, n: d.n, alt }); // al terminar el tiempo, el celular vuelve a preguntar
+        assert.equal(r.ya, 1, 'la misma respuesta, no otra');
+      }
       for (let i = 0; i < 60; i++) { await wait(50); st = await get(); if (st.gp.desR && st.gp.desR.n === d.n) break; }
       if (!como) r = await srv.ok('POST', '/gpt/api/carrera/des', { sid, token, n: d.n, alt: ok }); // después de los 4 s (aquí 600 ms + 1 s de margen)
       await wait(400); // el tick del turbo
