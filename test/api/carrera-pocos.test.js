@@ -188,3 +188,38 @@ test('El panel, el modo animador y /cc: sin botones de cantidad, abrir desde la 
   assert.match(cc, /btn\('✖ Quitar a ' \+ h\(hs\[qi\]\.name\), 'crAct', d\('x', 'quitar'\)/, '/cc: «✖ Quitar»');
   assert.match(cc, /window\.confirm\('¿Quitar a ' \+ el\.getAttribute\('data-nm'\) \+ '\? El Grand Prix queda con '/, '/cc: pide confirmación');
 });
+
+// Cote, 26 dic: un inscrito dice «No, gracias» y ya no quedan inscritos: «Puede volver a abrir la inscripción» y «con un botón
+// reabrir la inscripción o comenzar el juego»: el panel, el modo animador y /cc muestran las dos opciones juntas
+test('«No, gracias» sin más inscritos: reabrir la inscripción o comenzar con los pilotos que hay', async () => {
+  const srv = await startServer();
+  try {
+    const { sid } = await srv.openRoom({ theme: 'kennedy', count: 30 });
+    const toks = []; for (const n of ['ANA', 'BETO', 'CATA', 'DANI']) toks.push((await srv.join(sid, n, 'PRUEBA')).token);
+    const host = (action, x = {}) => srv.admin.post('/api/carrera/host', { action, ...x });
+    await host('new'); await host('cfg', { cfg: { modo: 'gp' } });
+    await inscribir(srv, sid, toks.slice(0, 3));
+    let st = await host('riders'); assert.equal(st.horses.length, 3);
+    await srv.ok('POST', '/api/carrera/ok', { sid, token: toks[2], yes: false }); // dice «No, gracias»
+    st = await srv.admin.get('/api/carrera/host');
+    assert.equal(st.horses.length, 2, 'no queda otro inscrito: corren los 2 que hay');
+    assert.equal(st.insc.libres, 0, 'no quedan inscritos');
+    for (const h of st.horses) await host('confirm', { horse: h.horse });
+    // reabrir: siguen los 2 pilotos y se completa con un inscrito nuevo
+    st = await host('inscribir', { on: true }); assert.equal(st.horses.length, 2, 'al reabrir, siguen los pilotos');
+    await srv.ok('POST', '/api/carrera/vol', { sid, token: toks[3] });
+    st = await host('inscribir', { on: false }); st = await host('riders');
+    assert.equal(st.horses.length, 3, 'se completa con el inscrito nuevo');
+    // o comenzar con los que hay
+    for (const h of st.horses) await host('confirm', { horse: h.horse });
+    st = await host('open'); assert.equal(st.phase, 'bets', 'el botón verde comienza con los pilotos que hay');
+  } finally { await srv.stop(); }
+});
+
+test('«No, gracias» sin más inscritos, en el panel, el modo animador y /cc: las dos opciones juntas', () => {
+  assert.match(ui, /No quedan inscritos: reabre la inscripción o comienza con/, 'el panel lo dice');
+  assert.match(ui, /if \(hay < 2\) return `<p class="muted">No quedan inscritos: reabre la inscripción para completar los pilotos\.<\/p><button class="primary big paso" data-cr="inscribir" data-on="1">📲 Reabrir inscripción/, 'con 1 piloto, el verde es reabrir');
+  assert.match(ui, /!\(st\.cfg\.modo === 'gp' && st\.horses\.length < 2\)/, 'con 1 piloto no se ofrece abrir la carrera');
+  assert.match(cc, /No quedan inscritos: reabre la inscripción o comienza con los ' \+ hs\.length/, '/cc lo dice');
+  assert.match(cc, /else if \(gpm && hs\.length < 2\) gp \+= '<p>No quedan inscritos[^\n]*btn\('📲 Reabrir inscripción', 'crAct', d\('x', 'inscribir'\) \+ d\('on', '1'\), 'big primary paso'\)/, '/cc: con 1 piloto, el verde es reabrir');
+});

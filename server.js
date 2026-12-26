@@ -1205,7 +1205,6 @@ const llaveJuego = {};
 const llaveVigente = {};
 const llaveGen = {};
 const LLAVE_TXT = { rosco: 'El Rosko', desafio: '¿Quién quiere ser ganador?', festival: 'El Festival', objeto: 'El objeto más extraño', carrera: 'El Grand Prix' };
-app.post(['/api/raffle/reset', '/api/raffle/open'], (_req, _res, next) => { if (db.llaves) { delete db.llaves.rosco; delete db.llaves.desafio; } next(); }); // otra partida: llave nueva
 app.get('/api/llave', requireAdmin, (req, res) => {
   const fam = String(req.query.juego || '');
   if (!LLAVE_TXT[fam]) return fail(res, 400, 'Juego desconocido');
@@ -1244,6 +1243,12 @@ const vote = require('./vote.js')({ eventoNombre, placeOf, app, db, save, requir
 // Llave del QR del animador: El Rosko y ¿Quién quiere ser ganador? (sorteado y confirmado), El Festival y El objeto más
 // extraño (inscrito y dentro, sin sorteo)
 for (const g of ['rosco', 'desafio']) { llaveJuego[g] = ({ name }) => raffleApi.llave(name); llaveVigente[g] = () => raffleApi.game() === g; }
+// La llave cambia solo con otra partida (abrir o recargar el panel no la cambia: el QR sigue valiendo mientras alguien escribe
+// su nombre; abogado del diablo, 26 dic): El Rosko, al cambiar de juego, «Empezar de nuevo» el sorteo, crear o reiniciar el
+// rosko; ¿Quién quiere ser ganador?, al cambiar de juego, «Empezar de nuevo», empezar o terminar una partida
+const lastWheel = () => Object.values(db.wheels || {}).sort((a, b) => b.created - a.created)[0] || null;
+llaveGen.rosco = () => { const w = lastWheel(); return `${(db.raffle || {}).partida || 0}:${w ? w.id : ''}:${(w && w.resetAt) || 0}`; };
+llaveGen.desafio = () => `${(db.raffle || {}).partida || 0}:${(db.desafio || {}).gen || 0}:${(db.desafio || {}).partidas || 0}`;
 llaveJuego.festival = ({ token, name }) => vote.llave(token, name); llaveVigente.festival = () => vote.mode() === 'karaoke'; llaveGen.festival = () => vote.gen();
 llaveJuego.objeto = ({ token, name }) => vote.llave(token, name); llaveVigente.objeto = () => vote.mode() === 'objeto'; llaveGen.objeto = () => vote.gen();
 // «¿Quién quiere ser ganador?» (antes «billonario»): trivia de 12 escalones con un concursante en el escenario
@@ -1349,7 +1354,7 @@ const carreraApi = require('./carrera.js')({ dir: path.dirname(DATA_FILE), sidOf
 // Llave del QR del animador en El Grand Prix (Cote, 26 dic): quien entra con ese QR queda de piloto directo, confirmado
 // (carreraLlave de carrera.js). Vale solo en el lobby, antes de que corran; cada juego nuevo trae otro código (gen)
 llaveJuego.carrera = ({ token }) => { const x = carreraApi.carreraLlave(token) || {}; return x.ok ? null : x.error || 'No se pudo agregar al piloto'; };
-llaveVigente.carrera = () => !!db.carrera && db.carrera.phase === 'lobby';
+llaveVigente.carrera = () => db.stage === 'carrera' && !!db.carrera && db.carrera.phase === 'lobby'; // solo con el Grand Prix en pantalla y antes de correr
 llaveGen.carrera = () => (db.carrera && db.carrera.gen) || 0;
 capaFire = require('./capa.js')({ app, requireLocal, fail, aviso }).fire; // capa gráfica sobre la cámara (botones del GC Master)
 // Quién está leyendo cada pantalla (26 nov, para saber desde la casa qué página tiene abierta el deco aunque sea una versión

@@ -136,3 +136,40 @@ test('el QR del animador lleva la llave del juego en curso y el celular la usa a
   assert.match(js, /location\.hash\.match\(\/\^#\\\/jugar\(\\\/\[\^\?\]\*\)\?\\\?llave=/);
   assert.match(js, /api\('POST', '\/api\/llave', \{ sid, token: me\.token, llave \}\)/);
 });
+
+// Abogado del diablo (26 dic): abrir o recargar el panel (con los paneles sincronizados se abre a cada rato) no cambia la
+// llave; otra partida sí; la llave del Grand Prix vale solo con el Grand Prix en pantalla
+test('llave: abrir el panel otra vez no la cambia; otra partida sí', async () => {
+  await srv.admin.post('/api/raffle/open', { game: 'rosco' });
+  const k = await code('rosco');
+  const p = await srv.join(sid, 'BEA', 'PANEL');
+  for (let i = 0; i < 3; i++) await srv.admin.post('/api/raffle/open', { game: 'rosco' }); // el panel se abre en otros equipos
+  assert.equal(await code('rosco'), k);
+  // crear un rosko es otra partida
+  const w = await srv.admin.post('/api/wheels', { name: 'Rosko de prueba', players: ['UNO', 'DOS'], letters: 'ABCDE', seconds: 60 });
+  assert.equal((await usar(p, k)).status, 410);
+  const k2 = await code('rosco'); assert.notEqual(k2, k);
+  await srv.admin.post(`/api/wheels/${w.id}/act`, { action: 'reset' });
+  const k3 = await code('rosco'); assert.notEqual(k3, k2); // reiniciar el rosko también
+  await srv.admin.del(`/api/wheels/${w.id}`);
+  // ¿Quién quiere ser ganador?: abrir el panel no la cambia; empezar y terminar una partida, sí
+  await srv.admin.post('/api/raffle/open', { game: 'desafio' });
+  const d = await code('desafio');
+  await srv.admin.post('/api/raffle/open', { game: 'desafio' });
+  assert.equal(await code('desafio'), d);
+  await srv.admin.post('/api/desafio/host', { action: 'new', player: 'BEA PANEL' });
+  const d2 = await code('desafio'); assert.notEqual(d2, d);
+  assert.equal((await usar(p, d)).status, 410);
+  await srv.admin.post('/api/desafio/host', { action: 'reset' });
+  assert.notEqual(await code('desafio'), d2);
+  await srv.admin.post('/api/raffle/reset');
+});
+
+test('llave del Grand Prix: con otro juego en pantalla no vale', async () => {
+  await srv.admin.post('/api/carrera/host', { action: 'new' });
+  const k = await srv.admin.get('/api/llave?juego=carrera');
+  await srv.admin.post('/api/raffle/open', { game: 'rosco' }); // otro juego en pantalla (el sorteo de El Rosko)
+  const p = await srv.join(sid, 'CAMI', 'OTRO');
+  const r = await usar(p, k.code);
+  assert.equal(r.status, 409); assert.match(r.body.error, /Grand Prix no está en juego/);
+});

@@ -935,7 +935,9 @@ views.carrera = function () {
         else if (ni >= 2) gp += btn('🏎️ Corren los ' + ni + ' inscritos', 'crAct', d('x', 'riders'), 'big primary paso') + reab;
         else gp += '<p>Se inscribieron menos de 2 personas.</p>' + btn('📲 Reabrir inscripción', 'crAct', d('x', 'inscribir') + d('on', '1'), 'big primary paso') + btn('🎲 Sortear entre todos los de la sala', 'crAct', d('x', 'riders') + d('todos', '1'));
       } else if (!hs.length) gp += btn('🎲 Sortear a los 5 pilotos', 'crAct', d('x', 'riders'), 'big primary paso');
+      else if (gpm && hs.length < 2) gp += '<p>No quedan inscritos: reabre la inscripción para completar los pilotos.</p>' + btn('📲 Reabrir inscripción', 'crAct', d('x', 'inscribir') + d('on', '1'), 'big primary paso'); // alguien dijo «No, gracias» (Cote, 26 dic)
       else {
+        if (gpm && hs.length < 5 && I && !lib) gp += '<p>No quedan inscritos: reabre la inscripción o comienza con los ' + hs.length + ' pilotos que hay (botón verde).</p>'; // «con un botón reabrir la inscripción o comenzar el juego» (Cote, 26 dic)
         if (falta) gp += btn('⏳ Esperando que confirmen ' + (falta === 1 ? '1 piloto' : falta + ' pilotos'), 'crAct', d('x', 'open'), 'big primary paso', true);
         else gp += btn('▶ Abrir ' + (st.first === st.races ? 'la final' : 'la carrera ' + (st.first || 1)), 'crAct', d('x', 'open'), 'big primary paso');
         if (gpm && hs.length < 5) gp += (I && I.re && lib ? btn('🎲 Completar los lugares que faltan (' + lib + (lib === 1 ? ' inscrito)' : ' inscritos)'), 'crAct', d('x', 'riders')) : '') + reab; // «Reabrir inscripción»: se mantienen los pilotos y se completan los lugares (Cote, 26 dic)

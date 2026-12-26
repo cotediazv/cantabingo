@@ -1569,16 +1569,20 @@
     /* Grand Prix (Code 0, 22 dic): también el nombre del piloto, en 1 línea y los 5 del mismo tamaño */
     for (const sel of gp ? ['.cr-rc-top b', '.cr-rc.gp .cr-rc-name'] : ['.cr-rc-top b']) {
     const bs = box.querySelectorAll(sel);
+    /* el nombre del piloto no baja de 14 px (diseñador, 26 dic: con 5 equipos quedaba en 9 px); si así no cabe, va en 2 líneas */
+    const piso = gp && /cr-rc-name/.test(sel) ? 14 : 8;
     bs.forEach((b) => {
-      b.style.fontSize = '';
+      b.style.fontSize = ''; b.classList.remove('cr-2l', 'cr-2h');
       if (b.clientWidth < 10) return;
       if (b.scrollWidth <= b.clientWidth + 1) return;
       for (let k = 0; k < 4 && b.scrollWidth > b.clientWidth + 1; k++) { /* hasta 4 pasadas: el ancho de la letra no baja parejo (Code 0, 22 dic: «EQUIPO CELESTE0:14,100») */
         const fs = parseFloat(getComputedStyle(b).fontSize);
-        b.style.fontSize = `${Math.max(8, Math.floor(fs * (b.clientWidth / b.scrollWidth)) - (k ? 1 : 0))}px`;
+        b.style.fontSize = `${Math.max(piso, Math.floor(fs * (b.clientWidth / b.scrollWidth)) - (k ? 1 : 0))}px`;
       }
+      if (piso > 8 && b.scrollWidth > b.clientWidth + 1) b.classList.add('cr-2l');
     });
     // Grand Prix (Code 0, 22 dic): los 5 nombres de equipo siempre del mismo tamaño (el del que menos cabe)
+    if (gp && piso > 8 && box.querySelector('.cr-rc-name.cr-2l')) bs.forEach((b) => b.classList.add('cr-2h')); // si uno va en 2 líneas, las 5 tarjetas quedan parejas
     if (gp) { let m = Infinity; bs.forEach((b) => { if (b.clientWidth >= 10) m = Math.min(m, parseFloat(getComputedStyle(b).fontSize)); }); if (m < Infinity) bs.forEach((b) => { if (b.clientWidth >= 10) b.style.fontSize = `${m}px`; }); }
     }
   };
@@ -2362,6 +2366,16 @@
   // «lado» (tres cuartos mirando a la izquierda: tabla de resultados) y «heroe» (tres cuartos de frente: piloto y título)
   const gpAutoImg = (o, cls, v) => { const n = GP_SPR[String(o.color).toLowerCase()]; return n ? `<img class="${cls}" src="/gpsim/img/gp-auto-${n}-${v || 'frente'}.png" alt="">` : ''; };
   const gpTeamC = (o) => `<span class="gp-tc" style="color:${o.color}">${esc(o.hname)}</span>`;
+  // El color del equipo como letra sobre el fondo morado oscuro del celular (diseñador, 26 dic: «Rojo» no llegaba a 4,5:1):
+  // se aclara hacia el blanco hasta llegar a 4,5:1; solo en el texto (la barra y los bordes siguen con el color del equipo)
+  const gpTxtC = (hex) => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); if (!m) return hex;
+    const n = parseInt(m[1], 16); const c0 = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    const lum = (c) => { const v = c.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+    const fondo = lum([0x24, 0x1f, 0x38]); // el más claro de los fondos de la tarjeta del celular
+    for (let t = 0; t <= 1.001; t += 0.05) { const c = c0.map((x) => Math.round(x + (255 - x) * t)); if ((lum(c) + 0.05) / (fondo + 0.05) >= 4.5) return `rgb(${c.join(',')})`; }
+    return '#fff';
+  };
   const gpRows = (l) => l.order.map((o, i) => `<li class="${l.out === o.horse ? 'gp-fuera' : ''}" style="--c:${o.color};--d:${gpStep(l, i + 1, o.horse)}">${gpAutoImg(o, 'gp-rcar', 'lado')}<b>${i + 1}.º lugar · ${gpTeamC(o)}</b>${l.out === o.horse ? `<em class="gp-fuera-tag">${GP_FUERA_TXT}</em>` : ''}<span data-fit>${esc(o.name)}${gpGap(l, i)}</span></li>`).join(''); /* sin «N puntos»: en el Grand Prix sin tap no hay puntos por el lugar */
   const GP_FUERA_TXT = 'Queda fuera: llegó último'; /* por qué está tachado (Code 0, 22 dic); en las dos primeras carreras se elimina al último */
   // La pantalla grande: el podio, fijo hasta el paso del animador
@@ -2714,7 +2728,11 @@
       if (I && I.open) return `<button class="primary big paso" data-cr="inscribir" data-on="0">⏹ Cerrar inscripciones · <span data-crclock>${mmss(inscLeft(st) || 0)}</span> · ${n === 1 ? '1 inscrito' : `${n} inscritos`}</button>`; // el botón verde de abajo, como en El Rosko (consejo, 26 dic)
       if (hay) { // con pilotos ya arriba: «Reabrir inscripción» mantiene a los que están y completa los lugares que faltan (Cote, 26 dic)
         if (hay >= 5) return '';
-        return `${I && I.re && lib ? `<button type="button" data-cr="riders">🎲 Completar ${5 - hay === 1 ? 'el lugar que falta' : `los ${5 - hay} lugares que faltan`} (${lib === 1 ? '1 inscrito' : `${lib} inscritos`})</button>` : ''}<button type="button" data-cr="inscribir" data-on="1">📲 Reabrir inscripción</button>`;
+        // Alguien dijo «No, gracias» y no quedan inscritos (Cote, 26 dic: «con un botón reabrir la inscripción o comenzar el juego»):
+        // las dos opciones juntas; con 1 piloto, solo reabrir (el verde)
+        if (hay < 2) return `<p class="muted">No quedan inscritos: reabre la inscripción para completar los pilotos.</p><button class="primary big paso" data-cr="inscribir" data-on="1">📲 Reabrir inscripción</button>`;
+        const nadie = I && !lib ? `<p class="muted">No quedan inscritos: reabre la inscripción o comienza con ${hay === 1 ? 'el piloto' : `los ${hay} pilotos`} que hay (botón verde).</p>` : '';
+        return `${nadie}${I && I.re && lib ? `<button type="button" data-cr="riders">🎲 Completar ${5 - hay === 1 ? 'el lugar que falta' : `los ${5 - hay} lugares que faltan`} (${lib === 1 ? '1 inscrito' : `${lib} inscritos`})</button>` : ''}<button type="button" data-cr="inscribir" data-on="1">📲 Reabrir inscripción</button>`;
       }
       if (!I) return '<button class="primary big paso" data-cr="inscribir" data-on="1">📲 Abrir inscripciones</button>';
       if (n > 5) return `<button class="primary big paso" data-cr="riders">🎲 Sortear los 5 pilotos (${n} inscritos)</button>`;
@@ -2730,7 +2748,7 @@
         const vols = Array.isArray(st.vols) ? st.vols : [];
         const wait = st.horses.filter((h) => !h.ok).length;
         const insOn = st.cfg.modo === 'gp' && st.insc && st.insc.open;
-        step = st.horses.length && !insOn ? `${wait ? `<button class="primary big paso" disabled>⏳ Esperando que confirmen ${wait === 1 ? '1 piloto' : `${wait} pilotos`}</button>` : `<button class="primary big paso" data-cr="open">▶ Abrir ${st.first === st.races ? 'la final' : `la carrera ${st.first || 1}`}</button>`}${st.cfg.modo === 'gp' ? inscPanel(st) : ''}` : st.cfg.modo === 'gp' ? inscPanel(st) : '<button class="primary big paso" data-cr="riders">🎲 Sortear a los 5 pilotos</button>';
+        step = st.horses.length && !insOn && !(st.cfg.modo === 'gp' && st.horses.length < 2) ? `${wait ? `<button class="primary big paso" disabled>⏳ Esperando que confirmen ${wait === 1 ? '1 piloto' : `${wait} pilotos`}</button>` : `<button class="primary big paso" data-cr="open">▶ Abrir ${st.first === st.races ? 'la final' : `la carrera ${st.first || 1}`}</button>`}${st.cfg.modo === 'gp' ? inscPanel(st) : ''}` : st.cfg.modo === 'gp' ? inscPanel(st) : '<button class="primary big paso" data-cr="riders">🎲 Sortear a los 5 pilotos</button>';
         // Menos pilotos (Cote, 26 dic): con 4 parte desde la segunda carrera; con 3 o 2, una sola carrera (la final)
         // (los botones «🎲 4/3/2 pilotos» se quitaron, Cote 26 dic: la cantidad es la de pilotos que hay al abrir la carrera)
         body = `${howtoPanel(st.horses.length)}
@@ -4069,7 +4087,7 @@
     return { msg: 'Viene un desafío', sub: 'Cada desafío carga la batería de tu piloto: llena, puede usar el turbo' };
   };
   const gpPubRaceHTML = (st, cheer, me) => `<div class="gpd" data-gpdes style="--c:${cheer.color}">
-      <p class="gpd-top"><span>Tu equipo:</span> <span class="gp-tc" style="color:${cheer.color}">${esc(cheer.hname.replace(/^Equipo\s+/i, ''))}</span> <b data-gpdpos></b></p><p class="gpd-fase" data-gpdfase>${esc(gpFaseTxt(st))}</p>
+      <p class="gpd-top"><span>Tu equipo:</span> <span class="gp-tc gpd-tc" style="color:${gpTxtC(cheer.color)}">${esc(cheer.hname.replace(/^Equipo\s+/i, ''))}</span> <b data-gpdpos></b></p><p class="gpd-fase" data-gpdfase>${esc(gpFaseTxt(st))}</p>
       <div class="gpd-cv"><canvas aria-hidden="true"></canvas></div>
       <p class="gpd-msg"><b data-gpdmsg></b><small data-gpdsub></small></p>
       <div class="gpd-bat"><i data-gpdbat style="width:${gpBatOf(st, cheer.horse)}%"></i><span data-gpdbatt>Batería ${gpBatOf(st, cheer.horse)} %</span></div>

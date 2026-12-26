@@ -285,7 +285,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
         w.reveal = null; w.flash = null; w.winAccepted = false; w.tieWinner = null; w.ready = false;
         return null;
       }
-      case 'reset': settle(w); w.onScreen = false; w.ready = false; if (w.crowd) { w.crowd.ans = {}; w.crowd.shown = {}; w.crowd.winner = null; } w.winAccepted = false; w.tieWinner = null; w.history = []; w.turn = 0; w.plays = []; w.turnPlayed = false; w.reveal = null; w.players = freshPlayers(w); return null;
+      case 'reset': settle(w); w.resetAt = Date.now(); w.onScreen = false; w.ready = false; if (w.crowd) { w.crowd.ans = {}; w.crowd.shown = {}; w.crowd.winner = null; } w.winAccepted = false; w.tieWinner = null; w.history = []; w.turn = 0; w.plays = []; w.turnPlayed = false; w.reveal = null; w.players = freshPlayers(w); return null;
       default: return 'Acción desconocida';
     }
   }

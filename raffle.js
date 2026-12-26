@@ -157,7 +157,7 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
   // ganador?), el sorteo parte de nuevo: los elegidos de un juego no pasan al otro
   app.post('/api/raffle/open', requireAdmin, (req, res) => {
     const game = GAMES[(req.body || {}).game] ? req.body.game : 'rosco';
-    if (gameOf(db.raffle) !== game) Object.assign(db.raffle, { picked: [], roll: null, confirm: {}, declined: [] }, blankInsc());
+    if (gameOf(db.raffle) !== game) Object.assign(db.raffle, { picked: [], roll: null, confirm: {}, declined: [], partida: (db.raffle.partida || 0) + 1 }, blankInsc()); // otro juego: otra partida (la llave del QR cambia)
     db.raffle.game = game;
     db.raffle.mode = 'rosco';
     save();
@@ -226,7 +226,7 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
   });
 
   app.post('/api/raffle/reset', requireAdmin, (_req, res) => {
-    db.raffle = { picked: [], roll: null, confirm: {}, declined: [], game: gameOf(db.raffle), ...blankInsc() };
+    db.raffle = { picked: [], roll: null, confirm: {}, declined: [], game: gameOf(db.raffle), partida: (db.raffle.partida || 0) + 1, ...blankInsc() }; // otra partida: la llave del QR cambia
     save(); notify();
     res.json({ ok: true });
   });

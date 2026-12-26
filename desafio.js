@@ -207,7 +207,7 @@ module.exports = function desafio({ placeOf = () => '', roscoBusy = () => false,
       const prizes = [0, 1, 2].map((i) => clean((b.prizes || [])[i], 60) || (db.desafioPrizes || DEFAULT_PRIZES)[i] || DEFAULT_PRIZES[i]);
       db.desafioPrizes = prizes; // quedan escritos para la próxima partida
       clearTimeout(audienceTimer);
-      Object.assign(s, blank(), { rev: s.rev, phase: 'intro', player, team: [player], prizes, gen: Date.now() }); // gen: cada partida (instrucciones en el celular)
+      Object.assign(s, blank(), { rev: s.rev, partidas: s.partidas || 0, phase: 'intro', player, team: [player], prizes, gen: Date.now() }); // gen: cada partida (instrucciones en el celular)
       setStage('desafio');
     },
     // Sube el reemplazo que salió en el sorteo: sigue desde la pregunta en que quedó el anterior
@@ -322,7 +322,7 @@ module.exports = function desafio({ placeOf = () => '', roscoBusy = () => false,
       s.rankShow = false;
     },
     reset(s) {
-      clearTimeout(audienceTimer); Object.assign(s, blank(), { rev: s.rev });
+      clearTimeout(audienceTimer); Object.assign(s, blank(), { rev: s.rev, partidas: (s.partidas || 0) + 1 }); // partidas: la llave del QR cambia
       if (db.raffle && db.raffle.game === 'desafio') Object.assign(db.raffle, { picked: [], roll: null, confirm: {}, declined: [], signup: false, signupUntil: 0, signupAt: 0, signups: [], drawRoll: null, batch: null }); // la próxima partida parte con un sorteo nuevo (y sin anotados)
     },
   };

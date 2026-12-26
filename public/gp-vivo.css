@@ -126,3 +126,20 @@ body.cr-nopista-on.cr-on .venue-mark.vm-full, body.cr-lobby-on.cr-on .venue-mark
   .gpd-msg b { font-size: 1.15rem; } .gpd-msg small { font-size: .82rem; } .gpd-bat { height: 26px; } .gpd-bat span { line-height: 22px; }
   .gpd-me { font-size: .82rem; } .gpd-me small { display: none; }
 }
+/* GC de OBS con 5 equipos (diseñador, 26 dic): el nombre del piloto no baja de 14 px (si no cabe en 1 línea, va en 2; carrera-ui.js,
+   fitNames) y «km/h» y «lo apoyan» van legibles: «lo apoyan» baja a su propia fila */
+#crg .cr-rc.gp .cr-rc-name { font-size: 1.5vh; }
+.cr-rc.gp .cr-rc-name.cr-2l { white-space: normal; overflow: visible; overflow-wrap: normal; }
+#crg .cr-rc.gp .cr-tps small { font-size: 1.3vh; }
+#crg .cr-rc.gp .cr-apoyo { grid-column: 1 / -1; grid-row: 4; justify-self: start; font-size: 1.3vh; } #crg .cr-rc.gp .cr-apoyo b { font-size: 2vh; }
+#crg .cr-rc.gp .cr-barra { grid-row: 5; } #crg .cr-rc.gp .cr-barra small { font-size: 1.15vh; }
+#crg .cr-rc.gp .cr-meter.gold { grid-row: 6; }
+.cr-rc.gp .cr-rc-name.cr-2h { min-height: 2.2em; }
+#crg.gpm .cr-count.gp-cd { top: 30vh; font-size: 14vh; } /* el «¡YA!» no toca las tarjetas */
+/* las tarjetas no crecen hacia el semáforo: menos aire entre filas y en el espacio de la estrella */
+#crg .cr-rc.gp { row-gap: .2vh; }
+#crg .cr-rc.gp.stv { padding-bottom: 4.6vh; } #crg .cr-rc.gp.stv .cr-star { height: 4.3vh; }
+#crg .cr-rc.gp .cr-tps b { font-size: 3.6vh; }
+/* «Tu equipo: Rojo» en el celular del público (diseñador, 26 dic): el nombre del equipo sin transparencia, para llegar a 4,5:1
+   (el color lo aclara gpTxtC en carrera-ui.js; solo en el texto) */
+.gpd-top span.gpd-tc { opacity: 1; font-size: .95rem; font-weight: 700; }
