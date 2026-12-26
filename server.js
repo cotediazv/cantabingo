@@ -223,6 +223,7 @@ function publicState(s, full = false) { // eslint-disable-line complexity
     celebrateAt: s.celebrateAt || 0,
     voteRev: (db.vote || {}).rev || 0, // los celulares vuelven a leer la votación cuando cambia
     desafioRev: (db.desafio || {}).rev || 0, // ídem para ¿Quién quiere ser ganador? (la Trivia del público)
+    inscGen: db.stage === 'sorteo' && (db.raffle || {}).signup ? (db.raffle || {}).signupAt || 0 : 0, // inscripción abierta (Cote, 26 dic): sus instrucciones en el celular
     desafioGen: (db.desafio || {}).gen || 0, // cada partida de ¿Quién quiere ser ganador?: sus instrucciones en el celular
     carreraRev: ((db.carrera || {}).phase || '') + ((db.carrera || {}).race || 0) + ((db.carrera || {}).gen || 0), // «La carrera de caballos» (versión de prueba): cambia solo con cada paso del juego, no con cada elección de equipo
     enpieRev: (db.enpie || {}).rev || 0, // «El último en pie» (versión de prueba): los celulares vuelven a leer cuando cambia
@@ -331,7 +332,7 @@ app.use(express.json({ limit: '1mb' }));
 // para ir supervisando y otro para ir operando… que la otra sesión también vaya avanzando… porque ahí se producen de
 // repente conflictos»): si dos paneles distintos (cabecera x-panel, una marca por página abierta) mandan el mismo paso
 // de un juego con 3 s o menos de diferencia, el segundo no se hace (el otro panel todavía no veía el paso nuevo)
-const STEP_RE = /^\/api\/(sessions\/[^/]+\/host\/[a-z]+|wheels\/[^/]+\/act|desafio\/host|enpie\/host|carrera\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/;
+const STEP_RE = /^\/api\/(sessions\/[^/]+\/host\/[a-z]+|wheels\/[^/]+\/act|desafio\/host|enpie\/host|carrera\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak|signup)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/;
 let lastStep = null;
 const DUP_MS = 1200;
 app.use((req, res, next) => {
@@ -1175,7 +1176,7 @@ const connectedNames = () => {
   }
   return out;
 };
-require('./raffle.js')({ placeOf, app, db, save, requireAdmin, fail, setStage, refreshAll, connectedNames, festejo });
+const raffleApi = require('./raffle.js')({ placeOf, app, db, save, requireAdmin, fail, setStage, refreshAll, connectedNames, festejo, notify: () => { Object.values(db.sessions).forEach((s) => broadcast(s)); aviso(); } }); // aviso(): las pantallas leen al instante la inscripción
 
 let lightApi = null; // sala light (light.js): se conecta más abajo
 const karaoke = require('./karaoke.js')({ karAbierto: () => luzKar(), app, db, save, requireAdmin, requireLocal, fail, salaVenue: () => (Object.values(db.sessions)[0] || {}).theme || '',
@@ -1401,6 +1402,7 @@ const startContest = (game) => {
 const startGame = (game) => {
   if (game === 'festival' || game === 'objeto') startContest(game);
   if (game === 'desafio') desafio.fresh();
+  if (game === 'rosco') raffleApi.fresh(); // El Rosko de nuevo: sin los anotados del rosko anterior
   if (game === 'carrera') carreraApi.fresh();
 };
 // Cada pestaña permite solo su forma de elegir
@@ -1419,7 +1421,7 @@ app.post('/api/gamedraw/free', requireAdmin, (req, res) => {
     startContest(game); // un concurso del mismo tipo sin ganador no se borra: tocarlo en el menú solo vuelve a su panel
     setStage('voto'); // las pantallas y los celulares pasan de inmediato al juego elegido
   }
-  if (game === 'desafio' || game === 'carrera') startGame(game); // partida nueva si la anterior terminó; el panel lleva al sorteo del participante
+  if (game === 'desafio' || game === 'carrera' || game === 'rosco') startGame(game); // partida nueva si la anterior terminó; el panel lleva al sorteo del participante
   if (game === 'bingo' && familyOf(db.stage) === 'bingo') cortinaJuego(); // la pantalla ya estaba en el bingo: igual se carga con la cortina
   db.gameDraw.seq = (db.gameDraw.seq || 0) + 1;
   save();

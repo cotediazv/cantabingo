@@ -2,6 +2,14 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## QR de la sala e inscripciones (26 dic)
+
+- **QR de la sala en el teléfono del animador** (Cote, 26 dic, en llamada: «como opción para los juegos que estén en tránsito, por ejemplo, si vamos a jugar Grand Prix, que aparezca abajo como opción… pequeñito y que si lo aprieta encima, que diga agrandar imagen para que la gente pueda escanearlo directamente… solamente en los juegos que requieran esto… el bingo no lo necesita»): abajo del panel, un recuadro chico con el QR, «Escanea el código QR con tu celular» y «🔍 Agrandar imagen»; al tocar el QR o el botón, el QR ocupa la pantalla del teléfono para que la gente lo escanee desde ahí; se cierra con «✕ Cerrar» o tocando cualquier parte.
+  - Solo en el modo animador (`/animador`) y solo en **El Rosko** (`#/ruedactl`, `#/sorteoctl`), **¿Quién quiere ser ganador?** (`#/desafioctl`, `#/sorteoctl/desafio`), **El Festival**, **El objeto más extraño** (`#/votoctl/…`) y el **Grand Prix** (`#/carreractl`). No en el bingo ni en los demás.
+  - Es el QR de la sala de siempre (`#/jugar`, en la dirección elegida en el Centro de control → «Dirección de los QR»; si no hay, la raíz del sitio, no `/animador`): quien lo escanea entra a la sala y ve el juego en curso; si hay inscripción abierta, se inscribe ahí.
+  - Componente común `window.qrSala` al final de `public/app.js` (lista `GAMES` con la dirección de cada panel); el Grand Prix se engancha por la dirección del panel, **sin tocar `carrera-ui.js`**. CSS `#qrs`, `#qrs-big` al final de `styles.css`. No va en `/cc` (es para el teléfono). Prueba en `test/api/animador.test.js`.
+- **Inscripción desde el celular en El Rosko y ¿Quién quiere ser ganador?** (Cote, 26 dic): en el modo animador, el botón verde abajo lleva paso a paso: «📲 Abrir inscripciones» → (reloj) → «🎲 Sortear los 3 que participan» o «✔ Seguir con los N inscritos» → «✔ Cargar El Rosko» / «✔ Que suba al escenario»; lo opcional («⏹ Cerrar inscripciones», «Sortear entre todos los conectados», «Abrir inscripciones otra vez») va en gris, bajo el botón «Para anunciar». Las instrucciones salen como aviso. Detalle en `docs/rosko.md`.
+
 ## Modo animador
 
 - **Sesión del animador** (pedido de Cote, 25 nov; respuestas 26 a 32 del Registro; «se publica ahora para probarlo»): el animador entra desde su teléfono por **`/animador`** (ruta de `server.js` con su propio nombre «Animador KRB» y `manifest-animador.webmanifest`, para guardarla en el inicio) con **una clave solo para animadores** que se pone en Centro de control → «📱 Animador» (`/api/animador/clave`, cifrada en `db.animador`; `/api/animador/login` entrega una sesión de 16 h que sirve para los paneles).

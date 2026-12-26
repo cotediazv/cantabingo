@@ -173,3 +173,85 @@ test('rosco: sale del GC al pasar o cambiar turno, vuelve con Iniciar pregunta y
   await srv.admin.post('/api/light/stage', { local: 'kennedy', show: 'sala' });
   await srv.admin.del(`/api/wheels/${id}`);
 });
+
+// Inscripción como la de El Festival (Cote, 26 dic: «Sí, porque de la otra manera perdemos mucho tiempo llamando gente que
+// no quiere participar»): la gente se inscribe sola desde el celular; si hay más inscritos que cupos (3), sorteo entre ellos
+// con la tómbola de El Festival; si hay menos, entran todos; si nadie se inscribe, el sorteo de siempre entre los conectados
+test('El Rosko: inscripción desde el celular, sorteo entre los inscritos, menos que los cupos y nadie inscrito', async () => {
+  const more = [];
+  for (const n of ['PEDRO', 'ROSA', 'IRMA']) more.push(await srv.join(sid, n, 'PRUEBA'));
+  const all = [ana, luis, ...more];
+  await srv.admin.post('/api/raffle/open', { game: 'rosco' });
+  await srv.admin.post('/api/raffle/reset');
+  let r = await srv.ok('GET', '/api/raffle');
+  assert.equal(r.signup, false); assert.deepEqual(r.signups, []); assert.equal(r.need, 3);
+  assert.equal((await srv.call('POST', '/api/raffle/join', { sid, token: ana.token })).status, 409); // cerradas
+  // Abrir inscripciones: 90 s, como El Festival; la pantalla pasa al sorteo
+  const op = await srv.admin.post('/api/raffle/signup', { on: true });
+  assert.equal(op.signup, true);
+  assert.ok(op.clockUntil - Date.now() > 85000 && op.clockUntil - Date.now() <= 90000);
+  assert.equal((await srv.ok('GET', '/api/stage')).show, 'sorteo');
+  assert.equal((await srv.call('POST', '/api/raffle/join', { sid, token: 'no-existe' })).status, 403);
+  for (const p of all) await srv.ok('POST', '/api/raffle/join', { sid, token: p.token });
+  await srv.ok('POST', '/api/raffle/join', { sid, token: ana.token }); // dos veces: queda una sola
+  r = await srv.ok('GET', '/api/raffle');
+  assert.equal(r.signups.length, 5); assert.equal(r.pending, 5);
+  assert.equal(r.overflow, false); // todavía abiertas
+  await srv.admin.post('/api/raffle/signup', { on: false });
+  r = await srv.ok('GET', '/api/raffle');
+  assert.equal(r.signup, false); assert.equal(r.overflow, true); // «Inscripciones cerradas · Sorteamos a los 3 que participan»
+  // Más inscritos que cupos: la tómbola de El Festival saca a los 3 entre los inscritos, ya confirmados (se inscribieron)
+  const d = await srv.admin.post('/api/raffle/draw');
+  assert.equal(d.drawn, true); assert.equal(d.picks.length, 3);
+  r = await srv.ok('GET', '/api/raffle');
+  assert.deepEqual(r.picked, d.picks);
+  for (const n of d.picks) { assert.ok(r.signups.includes(n)); assert.equal(r.confirm[n], 'ok'); }
+  assert.deepEqual(r.drawRoll.picks, d.picks); assert.equal(r.drawRoll.pool.length, 5);
+  assert.equal(r.drawRoll.ms, 3 * 1300 + 900);
+  assert.equal(r.roll, null);
+  assert.equal((await srv.admin.call('POST', '/api/raffle/draw')).status, 400); // ya están los 3
+  // Menos inscritos que cupos: entran los que hay, sin tómbola
+  await srv.admin.post('/api/raffle/reset');
+  await srv.admin.post('/api/raffle/signup', { on: true });
+  for (const p of [ana, luis]) await srv.ok('POST', '/api/raffle/join', { sid, token: p.token });
+  await srv.admin.post('/api/raffle/signup', { on: false });
+  r = await srv.ok('GET', '/api/raffle');
+  assert.equal(r.overflow, false); assert.equal(r.pending, 2);
+  const d2 = await srv.admin.post('/api/raffle/draw');
+  assert.equal(d2.drawn, false); assert.deepEqual([...d2.picks].sort(), ['ANA PRUEBA', 'LUIS PRUEBA']);
+  r = await srv.ok('GET', '/api/raffle');
+  assert.equal(r.drawRoll, null); assert.equal(r.batch.names.length, 2); assert.equal(r.need, 1);
+  // ya salieron los inscritos: el siguiente sorteo es el de siempre, entre los conectados (aquí nadie tiene el celular abierto)
+  const r3 = await srv.admin.call('POST', '/api/raffle/draw');
+  assert.equal(r3.status, 400); assert.match(r3.body.error, /conectados/);
+  // Nadie se inscribió: el sorteo de siempre entre los conectados, con «¿Quieres jugar?» en su celular
+  await srv.admin.post('/api/raffle/reset');
+  await srv.admin.post('/api/raffle/signup', { on: true });
+  await srv.admin.post('/api/raffle/signup', { on: false });
+  const live = srv.sse(`/api/sessions/${sid}/events?token=${more[0].token}`); await live.next();
+  const d3 = await srv.admin.post('/api/raffle/draw');
+  assert.equal(d3.winner, 'PEDRO PRUEBA');
+  r = await srv.ok('GET', '/api/raffle');
+  assert.equal(r.confirm['PEDRO PRUEBA'], 'pending'); assert.ok(r.roll);
+  await live.close();
+  await srv.admin.post('/api/raffle/reset');
+});
+
+test('El Rosko: la inscripción se cierra sola al terminar el tiempo y el celular ve sus instrucciones', async () => {
+  const s2 = await startServer({ env: { RAFFLE_SIGNUP_MS: '1500' } });
+  try {
+    const { sid: id } = await s2.openRoom();
+    const p = await s2.join(id, 'ANA', 'PRUEBA');
+    const live = s2.sse(`/api/sessions/${id}/events?token=${p.token}`); await live.next();
+    await s2.admin.post('/api/raffle/open', { game: 'rosco' });
+    await s2.admin.post('/api/raffle/signup', { on: true });
+    const st = await live.next((m) => m.stage === 'sorteo' && m.inscGen > 0); // el celular muestra las instrucciones de la inscripción
+    assert.ok(st.inscGen > 0);
+    await s2.ok('POST', '/api/raffle/join', { sid: id, token: p.token });
+    await live.next((m) => !m.inscGen);
+    const r = await s2.ok('GET', '/api/raffle');
+    assert.equal(r.signup, false); assert.deepEqual(r.signups, ['ANA PRUEBA']);
+    assert.equal((await s2.call('POST', '/api/raffle/join', { sid: id, token: p.token })).status, 409);
+    await live.close();
+  } finally { await s2.stop(); }
+});

@@ -66,7 +66,7 @@ const PANEL_ID = rnd(6);
 // (5) tiempo límite de 10 s: con wifi malo la consulta no queda colgada y el botón no queda gris para siempre;
 // si el servidor dice que el mismo paso se repitió desde este mismo panel (doble toque), no se muestra ningún aviso
 // 10 s solo para los pasos de los juegos; el karaoke espera a la planilla de Google (hasta 25 s) y el respaldo a Drive
-const STEP_URL = /^\/api\/(sessions\/[^/]+\/host\/[a-z]+|wheels\/[^/]+\/act|desafio\/host|enpie\/host|carrera\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/;
+const STEP_URL = /^\/api\/(sessions\/[^/]+\/host\/[a-z]+|wheels\/[^/]+\/act|desafio\/host|enpie\/host|carrera\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak|signup)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/;
 const apiMs = (url) => (STEP_URL.test(url) ? 10000 : /^\/api\/respaldo/.test(url) ? 90000 : 30000);
 const inFlight = new Map();
 async function api(method, url, body) {
@@ -984,6 +984,34 @@ window.ROSCO_HOWTO = [
   '<b>Premio mayor</b> para el que gana El Rosko.',
   '<b>Premio especial</b> para el ganador del público que juega la Trivia del Rosko.',
 ];
+// Inscripción de El Rosko y ¿Quién quiere ser ganador? (Cote, 26 dic: como en El Festival, la gente se anota sola desde el
+// celular; si hay más anotados que cupos, sorteo entre ellos). TEXTOS DEL CELULAR EN UN SOLO LUGAR: para cambiar lo que dice
+// el celular al anotarse, se cambia solo aquí (el mismo estilo de El Festival: «¿Quieres participar?», «Inscribirme»).
+window.INSC_TXT = {
+  ask: '¿Quieres participar?', // arriba, chico
+  big: (game) => `¡Sube a jugar ${game}!`, // grande, con el nombre del juego
+  btn: 'Inscribirme', // el botón
+  note: 'Te inscribes con el nombre con que entraste a la sala.',
+  done: '✔ Estás inscrito', // ya se inscribió
+  doneSub: 'Si se inscriben más personas que los cupos, haremos un sorteo. ¡Mira la pantalla!',
+  closed: 'Inscripciones cerradas: ¡mira la pantalla!', // se cerró y no se inscribió
+};
+// Reloj de la inscripción en el celular: cada elemento con data-end (hora de término en este equipo) se actualiza solo
+const clockOf = (end) => { const t = Math.max(0, Math.ceil(((Number(end) || 0) - Date.now()) / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+window.clockOf = clockOf;
+setInterval(() => { document.querySelectorAll('.insc-clock[data-end]').forEach((el) => { const t = clockOf(el.dataset.end); if (el.textContent !== t) el.textContent = t; }); }, 250);
+// Instrucciones del sorteo con inscripción (recuadro «📢 Instrucciones» del panel y aviso de 2 s en los celulares)
+window.INSC_HOWTO = (des) => (des ? [
+  'Inscripciones desde el celular: 90 segundos.',
+  'Un participante a la vez. Si se inscriben más, sorteo entre los inscritos.',
+  'Si pierde, el reemplazo sale de los inscritos que quedan.',
+  'Si nadie se inscribe, sorteo entre todos los conectados.',
+] : [
+  'Inscripciones desde el celular: 90 segundos.',
+  '3 participantes. Si se inscriben más, sorteo entre los inscritos.',
+  'Si se inscriben menos, jugamos con los que hay.',
+  'Si nadie se inscribe, sorteo entre todos los conectados.',
+]);
 const BINGO_HOWTO = [
   'Todos juegan desde las mesas, con su cartón en el celular.',
   'Gana quien complete primero la <b>figura</b>.',
@@ -1403,6 +1431,7 @@ views.jugar = async (sid) => {
   // Pedido de Cote (21 nov): en todo momento el celular muestra el nombre de la actividad y lo que viene; el cartón del
   // bingo solo mientras se juega el bingo. Sorteo de concursantes, sorteo del próximo juego, QR, show o espera entre juegos
   let actTimer = null; let actKey = ''; let actShown = ''; let actSoon = null;
+  let inscKey = 0; let inscEnd = 0; let inscGenSeen = 0; // reloj de la inscripción del sorteo (Cote, 26 dic), en la hora de este celular
   // «El último en pie» (versión de prueba): el celular muestra la pregunta, sus vidas y el ranking
   let epTimer = null; let epRev = null;
   const syncEnpie = () => {
@@ -1452,9 +1481,13 @@ views.jugar = async (sid) => {
       const r = await api('GET', '/api/raffle').catch(() => null);
       if (!r || actKey !== k) return;
       const rolling = r.roll && (r.now || Date.now()) < r.roll.at + (r.rollMs || 6000) + 500; // con la hora del servidor
+      // La tómbola de los inscritos (la de El Festival, Cote, 26 dic): mientras gira no se adelantan los nombres
+      const dRolling = r.mode !== 'tie' && r.drawRoll && (r.now || Date.now()) < r.drawRoll.at + r.drawRoll.ms + 300;
       // Al terminar la tómbola se vuelve a leer enseguida (con una pequeña espera distinta en cada celular), sin esperar la próxima vuelta
       clearTimeout(actSoon);
       if (rolling) actSoon = setTimeout(drawAct, Math.max(0, r.roll.at + (r.rollMs || 6000) + 500 - (r.now || Date.now())) + 100 + Math.random() * 900);
+      else if (dRolling) actSoon = setTimeout(drawAct, Math.max(0, r.drawRoll.at + r.drawRoll.ms + 300 - (r.now || Date.now())) + 100 + Math.random() * 900);
+      if (r.clockUntil !== inscKey) { inscKey = r.clockUntil; inscEnd = r.clockUntil ? Date.now() + (r.clockUntil - (r.now || Date.now())) : 0; }
       if (r.mode === 'tie') {
         const isRosco = r.roll && r.roll.game === 'rosco'; // El Rosko usa el mismo sorteo para su desempate
         head = isRosco ? '🎡 El Rosko · Desempate' : '🎲 Desempate del bingo';
@@ -1462,8 +1495,11 @@ views.jugar = async (sid) => {
       } else {
         const picked = r.picked || [];
         const same = (n) => String(n).toLowerCase() === String(me.name || '').toLowerCase();
-        const myName = rolling ? null : picked.find(same);
-        const seen = rolling ? picked.filter((n) => n !== r.roll.winner) : picked; // mientras gira la tómbola no se adelanta el nombre
+        const hide = dRolling ? r.drawRoll.picks : rolling ? [r.roll.winner] : [];
+        const myName = rolling || dRolling ? null : picked.find(same);
+        const seen = picked.filter((n) => !hide.includes(n)); // mientras gira la tómbola no se adelanta el nombre
+        const iIns = (r.signups || []).some(same); // se inscribió (Cote, 26 dic)
+        const T = window.INSC_TXT;
         const myState = myName ? (r.confirm || {})[myName] : null;
         const iDeclined = (r.declined || []).some(same);
         // El mismo sorteo sirve para El Rosko y para ¿Quién quiere ser ganador? (principal y suplente; pedido de Cote, 25 nov)
@@ -1472,14 +1508,19 @@ views.jugar = async (sid) => {
         const trivia = des ? 'la Trivia del Ganador' : 'la Trivia del Rosko';
         const role = (i) => `${i + 1}.º`;
         const myRole = myName && des && picked.indexOf(myName) > 0 ? ' como reemplazo' : '';
-        head = `🎲 Sorteo de concursantes · ${gName}`;
+        head = r.signup ? `📲 Inscripciones · ${gName}` : `🎲 Sorteo de concursantes · ${gName}`;
         // Pedido de Cote (21 nov): quien sale sorteado confirma si quiere jugar en el escenario o prefiere jugar online
         body = (myName && myState !== 'ok' ? `<div class="pvote-win">🎉 ¡Saliste sorteado${myRole}!<small>Para jugar ${gName} en nuestro escenario</small></div>
             <p class="pvote-ask">¿Quieres jugar?</p><div class="pact-yesno"><button type="button" class="primary big" data-raffle="1">✅ Sí, quiero jugar</button><button type="button" class="big" data-raffle="0">🙅 No, gracias, prefiero jugar online</button></div>`
           : myName ? `<div class="pvote-win">✅ ¡Confirmado${myRole}!<small>Acércate a nuestro escenario para jugar ${gName}</small></div>`
-            : iDeclined ? `<p class="pvote-ask">👍 Elegiste jugar online<b>Juega ${trivia} desde tu celular</b></p>`
-              : '<p class="pvote-ask">¡Prepárate!<b>Puedes salir elegido para participar en nuestro escenario</b></p>') +
-          (rolling ? '<p class="pvote-wait">🎲 Sorteando en pantalla…</p>' : '') +
+            // Inscripción abierta (Cote, 26 dic): el botón para anotarse, como en El Festival (textos en INSC_TXT)
+            : r.signup && !iIns ? `<p class="pvote-ask">${esc(T.ask)}<b>${esc(T.big(gName))}</b></p><button type="button" class="primary big pinsc-btn" data-insc="1">${esc(T.btn)}</button>
+              <p class="pvote-clock">Quedan <b class="insc-clock" data-end="${inscEnd}">${clockOf(inscEnd)}</b></p><p class="muted small" style="text-align:center;margin-top:8px">${esc(T.note)}</p>`
+              : iIns ? `<div class="pvote-in">${esc(T.done)}<small>${esc(T.doneSub)}</small></div>`
+                : iDeclined ? `<p class="pvote-ask">👍 Elegiste jugar online<b>Juega ${trivia} desde tu celular</b></p>`
+                  : r.signupAt && !r.signup && (r.signups || []).length ? `<p class="pvote-ask">${esc(T.closed)}<b>Puedes jugar ${trivia} desde tu celular</b></p>`
+                    : '<p class="pvote-ask">¡Prepárate!<b>Puedes salir elegido para participar en nuestro escenario</b></p>') +
+          (rolling || dRolling ? '<p class="pvote-wait">🎲 Sorteando en pantalla…</p>' : '') +
           (seen.length ? `<div class="pact-list"><small>Ya salieron</small>${seen.map((n, i) => `<p><em>${role(i)}</em><span>${esc(n)}</span><i>${(r.confirm || {})[n] === 'ok' ? '✅' : '⏳'}</i></p>`).join('')}</div>` : '') +
           `<p class="pact-next">Después: <b>${des ? '🏆' : '🎡'} ${gName}</b> · y tú juegas ${trivia} desde el celular</p>`;
       }
@@ -1515,6 +1556,12 @@ views.jugar = async (sid) => {
     const html = `<div class="pvote-head"><b>${esc(head)}</b></div>${body}`;
     if (html !== actShown) { actShown = html; box.innerHTML = html; }
     box.onclick = async (e) => {
+      const ib = e.target.closest('[data-insc]');
+      if (ib) { // «Inscribirme» (Cote, 26 dic)
+        ib.disabled = true;
+        try { await api('POST', '/api/raffle/join', { sid, token: me.token }); } catch (err) { fail(err); }
+        actShown = ''; drawAct(); return;
+      }
       const b = e.target.closest('[data-raffle]');
       if (!b) return;
       box.querySelectorAll('[data-raffle]').forEach((x) => { x.disabled = true; });
@@ -1525,7 +1572,8 @@ views.jugar = async (sid) => {
   const syncAct = () => {
     const k = actOf();
     $('#pact').hidden = !k;
-    if (k !== actKey) { actKey = k; actShown = ''; clearInterval(actTimer); actTimer = null; if (k) { drawAct(); if (k === 'sorteo' || k === 'juego') actTimer = setInterval(drawAct, 3000); } } else if (k === 'bingofin') drawAct(); // por si se confirma otro ganador
+    if (k !== actKey) { actKey = k; actShown = ''; clearInterval(actTimer); actTimer = null; inscGenSeen = st.inscGen || 0; if (k) { drawAct(); if (k === 'sorteo' || k === 'juego') actTimer = setInterval(drawAct, 3000); } } else if (k === 'bingofin') drawAct(); // por si se confirma otro ganador
+    else if (k === 'sorteo' && (st.inscGen || 0) !== inscGenSeen) { inscGenSeen = st.inscGen || 0; drawAct(); } // se abrió o cerró la inscripción: al tiro
     return !!k;
   };
   // Votación del próximo juego (pedido de Cote, 21 nov): los juegos para votar; se vuelve a leer al abrir o cerrar cada
@@ -1562,13 +1610,18 @@ views.jugar = async (sid) => {
   };
   const syncHowto = async () => {
     const s = st.stage || 'bingo';
-    const key = st.stageDone ? null : s === 'desafio' && st.desafioGen ? `desafio:${st.desafioGen}` : s === 'rueda' && st.roscoId ? `rosco:${st.roscoId}` : s === 'voto' ? `voto:${st.voteGen}` : s === 'bingo' && st.started && !st.winConfirmed ? `bingo:${st.round}` : null;
+    const key = st.stageDone ? null : s === 'sorteo' && st.inscGen ? `insc:${st.inscGen}` : s === 'desafio' && st.desafioGen ? `desafio:${st.desafioGen}` : s === 'rueda' && st.roscoId ? `rosco:${st.roscoId}` : s === 'voto' ? `voto:${st.voteGen}` : s === 'bingo' && st.started && !st.winConfirmed ? `bingo:${st.round}` : null;
     if (!key || howtoShown.has(key)) return;
     howtoShown.add(key); howtoKey = key;
     if (key.startsWith('voto')) {
       const v = await api('GET', '/api/vote').catch(() => null);
       if (!v || !window.voteHowto || howtoKey !== key) return;
       const h = window.voteHowto(v); phoneHowto(h.title, h.lines);
+    } else if (key.startsWith('insc')) { // inscripción del sorteo (Cote, 26 dic): El Rosko o ¿Quién quiere ser ganador?
+      const r = await api('GET', '/api/raffle').catch(() => null);
+      if (!r || howtoKey !== key) return;
+      const des = r.game === 'desafio';
+      phoneHowto(`${des ? '¿Quién quiere ser ganador?' : 'El Rosko'} · Inscripciones`, window.INSC_HOWTO(des));
     } else if (key.startsWith('rosco')) phoneHowto('El Rosko', window.ROSCO_HOWTO);
     else if (key.startsWith('desafio')) phoneHowto('¿Quién quiere ser ganador?', window.DESAFIO_HOWTO);
     else phoneHowto(bingoName(st.name, st.theme), BINGO_HOWTO);
@@ -3343,4 +3396,58 @@ if (new URLSearchParams(location.search).has('diag')) {
   window.addEventListener('hashchange', () => setTimeout(send, 60));
   setTimeout(check, 1200);
   setInterval(check, 1500);
+})();
+
+// QR de la sala en el teléfono del animador (Cote, 26 dic: «como opción para los juegos que estén en tránsito, por
+// ejemplo, si vamos a jugar Grand Prix, que aparezca abajo como opción… pequeñito y que si lo aprieta encima, que diga
+// agrandar imagen para que la gente pueda escanearlo directamente… solamente en los juegos que requieran esto… el bingo
+// no lo necesita»). Componente común: abajo del panel, un QR chico con «🔍 Agrandar imagen»; al tocarlo, el QR ocupa la
+// pantalla del teléfono para que la gente lo escanee; se cierra con «✕ Cerrar» o tocando cualquier parte.
+// El QR es el de siempre (regla de Cote, 20 nov): entra a la sala (#/jugar, en la dirección elegida en el Centro de
+// control), y quien entra ve el juego en curso (y, si hay inscripción abierta, se inscribe ahí mismo).
+// Solo en el modo animador (/animador) y solo en El Rosko, ¿Quién quiere ser ganador?, El Festival, El objeto más extraño
+// y el Grand Prix. El Grand Prix se engancha aquí por la dirección del panel (#/carreractl), sin tocar carrera-ui.js.
+window.qrSala = (() => {
+  const GAMES = [
+    [/^#\/(ruedactl|ruedas)\b/, 'El Rosko'], [/^#\/sorteoctl\/desafio\b/, '¿Quién quiere ser ganador?'], [/^#\/sorteoctl\b/, 'El Rosko'],
+    [/^#\/desafioctl\b/, '¿Quién quiere ser ganador?'], [/^#\/votoctl\/festival\b/, 'El Festival'], [/^#\/votoctl\/objeto\b/, 'El objeto más extraño'],
+    [/^#\/carreractl\b/, 'Grand Prix'],
+  ];
+  // La dirección de la sala: la del público si se eligió una en el Centro de control; si no, la raíz de este mismo sitio
+  // (no /animador: el QR del teléfono del animador lleva a la sala, no al ingreso del animador)
+  const url = () => `${window.__pub ? `${window.__pub}/` : `${location.origin}/`}#/jugar`;
+  const gameOf = (hash) => { const g = GAMES.find(([re]) => re.test(hash || '')); return g ? g[1] : ''; };
+  const img = () => `<img class="qr" alt="Código QR para entrar a la sala" src="/api/qr?text=${encodeURIComponent(url())}">`;
+  const small = (game) => `<div class="qrs-mini"><button type="button" class="qrs-open" aria-label="Agrandar el código QR">${img()}</button>
+    <div class="qrs-txt"><small>QR de la sala${game ? ` · ${esc(game)}` : ''}</small><span>Escanea el código QR con tu celular</span><button type="button" class="qrs-open qrs-btn">🔍 Agrandar imagen</button></div></div>`;
+  const close = () => { const el = document.getElementById('qrs-big'); if (el) el.remove(); };
+  const open = (game) => {
+    close();
+    const el = document.createElement('div'); el.id = 'qrs-big';
+    el.innerHTML = `<div class="qrs-card">${game ? `<small>${esc(game)}</small>` : ''}${img()}<b>Escanea el código QR con tu celular</b><button type="button" class="big qrs-x">✕ Cerrar</button></div>`;
+    el.onclick = close; // también se cierra tocando cualquier parte
+    document.body.appendChild(el);
+  };
+  // Lo pone (o lo vuelve a poner, si el panel se volvió a dibujar) al final del panel
+  const mount = (box, game) => {
+    let el = box.querySelector(':scope > #qrs');
+    if (el && el.dataset.g === game) return el;
+    if (el) el.remove();
+    el = document.createElement('div'); el.id = 'qrs'; el.className = 'panel qrs'; el.dataset.g = game;
+    el.innerHTML = small(game);
+    el.addEventListener('click', (e) => { if (e.target.closest('.qrs-open')) open(game); });
+    box.appendChild(el);
+    return el;
+  };
+  const sync = () => {
+    const box = document.getElementById('app');
+    const on = document.body.classList.contains('anim') && !!box;
+    const game = on ? gameOf(location.hash) : '';
+    const el = box && box.querySelector(':scope > #qrs');
+    if (!game) { if (el) el.remove(); close(); return; }
+    mount(box, game);
+  };
+  setInterval(sync, 700);
+  window.addEventListener('hashchange', () => { close(); setTimeout(sync, 50); });
+  return { url, gameOf, small, open, close, mount, sync };
 })();

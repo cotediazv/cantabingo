@@ -2,6 +2,16 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Inscripción desde el celular (26 dic)
+
+- **Inscripción desde el celular, como en El Festival** (Cote, 26 dic, en llamada: «Sí»): el sorteo del participante (`#/sorteoctl/desafio`) parte con «📲 Abrir inscripciones» (90 s). Es el mismo mecanismo de El Rosko (`raffle.js`; detalle en `docs/rosko.md`), con **un cupo a la vez**:
+  - Más de un inscrito: «🎲 Sortear primer participante (se inscribieron N)» con la tómbola de El Festival; uno solo: «✔ Seguir con <nombre> (el único inscrito)». Quien sale ya está confirmado, así que el botón pasa directo a «✔ Que suba al escenario».
+  - **Reemplazos:** si pierde, el reemplazo sale de los inscritos que quedan (sin volver a abrir); si ya no quedan, el sorteo de siempre entre todos los conectados (o «📲 Abrir inscripciones otra vez»).
+  - Nadie se inscribió: el sorteo de siempre entre todos los conectados, con «¿Quieres jugar?».
+  - «Terminar partida» deja también la lista de inscritos en blanco. Mientras el último sorteado no sube, no hay cupo (`need` 0).
+  - En el celular, «¡Sube a jugar ¿Quién quiere ser ganador?!» con «Inscribirme» (textos en `window.INSC_TXT` de `app.js`). Igual en `/animador` y `/cc`. Prueba en `test/api/desafio.test.js`.
+- **QR de la sala en el teléfono del animador** (Cote, 26 dic): ver `docs/animador.md`.
+
 ## Reglas y archivos
 
 - **En el GC de OBS de Frida, la escalera y los comodines van debajo del logo** (revisión del 20 dic, antes de la tarde de juegos): el logo de Frida, con el dibujo encima de las letras, es más alto que los otros y tapaba la fila de comodines; en Frida la columna empieza en 21,5vh y termina donde antes (`#dg.th-frida .dg-side` en `tema-desafio.css`). Prueba: `test/api/frida-colores.test.js`.

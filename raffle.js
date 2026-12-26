@@ -9,8 +9,17 @@ const MAX_PICKS = 4; // un rosko admite hasta 4 concursantes
 // queda en db.raffle.game.
 const GAMES = { rosco: { max: MAX_PICKS }, desafio: { max: 4 } };
 const gameOf = (r) => (GAMES[r.game] ? r.game : 'rosco');
+// Inscripción desde el celular, como en El Festival (Cote, 26 dic: «Sí, porque de la otra manera perdemos mucho tiempo
+// llamando gente que no quiere participar»): el animador abre las inscripciones (90 s, como El Festival), la gente se anota
+// sola desde su celular y, si hay más anotados que cupos, se sortea entre ellos con la tómbola de El Festival (uno cada
+// 1,3 s). Si hay menos anotados que cupos, entran todos y el animador sigue con los que hay. Si nadie se anotó (o ya se
+// usaron todos los anotados), el sorteo es el de siempre: entre todos los conectados, con «¿Quieres jugar?» en el celular.
+// Quien se anotó ya dijo que quiere jugar: queda confirmado al salir. Cupos: El Rosko 3; ¿Quién quiere ser ganador?, uno a la vez.
+const SIGNUP_MS = Number(process.env.RAFFLE_SIGNUP_MS) || 90000;
+const DRAW_STEP_MS = 1300; // la misma tómbola de El Festival: uno cada 1,3 s
+const CUPOS = { rosco: 3, desafio: 1 };
 
-module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdmin, fail, setStage, refreshAll, connectedNames, festejo = () => {} }) {
+module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdmin, fail, setStage, refreshAll, connectedNames, festejo = () => {}, notify = () => {} }) {
   const key = (name) => String(name).trim().toLowerCase().replace(/\s+/g, ' ');
   db.people ||= {}; // clave normalizada -> { name, at }
   db.raffle ||= { picked: [], roll: null };
@@ -19,6 +28,15 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
   // al sorteo de este rosco. confirm: nombre -> 'pending' | 'ok'; declined: los que prefirieron jugar online
   const conf = () => (db.raffle.confirm ||= {});
   const declined = () => (db.raffle.declined ||= []);
+  // Inscripción: signups = nombres de quienes se anotaron en esta ronda del sorteo (en el orden en que se anotaron)
+  const signups = () => (db.raffle.signups ||= []);
+  const signupOn = () => !!db.raffle.signup && (db.raffle.signupUntil || 0) > Date.now();
+  // Anotados que todavía pueden salir: ni elegidos ni (después de anotarse) arrepentidos
+  const pending = () => signups().filter((n) => !db.raffle.picked.includes(n) && !declined().includes(n));
+  // Cupos que faltan: El Rosko, hasta 3; ¿Quién quiere ser ganador?, uno a la vez (0 mientras el último sorteado todavía no sube)
+  const need = () => (gameOf(db.raffle) === 'desafio' ? (((db.desafio || {}).team || []).length < db.raffle.picked.length ? 0 : 1) : Math.max(0, CUPOS.rosco - db.raffle.picked.length));
+  const rollingDraw = (r) => !!(r.drawRoll && Date.now() - r.drawRoll.at < r.drawRoll.ms);
+  const blankInsc = () => ({ signup: false, signupUntil: 0, signupAt: 0, signups: [], drawRoll: null, batch: null });
 
   const names = () => Object.values(db.people).sort((a, b) => a.name.localeCompare(b.name, 'es')).map((p) => p.name);
   const shuffle = (a) => {
@@ -33,14 +51,19 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
     if (r.mode === 'tie' && r.tie) return res.json({ mode: 'tie', picked: [], roll: r.tie, rollMs: ROLL_MS, now: Date.now(), pool: r.tie.tied });
     const on = connectedNames(); const no = new Set(declined()); // una sola vez por consulta (la leen todos los celulares)
     const places = {}; for (const n of r.picked.concat(r.roll && r.roll.winner ? [r.roll.winner] : [])) { const p = placeOf(n); if (p) places[n] = p; } // dónde está cada sorteado
-    return res.json({ mode: 'rosco', game: gameOf(r), picked: r.picked, places, confirm: conf(), declined: declined(), roll: r.roll, rollMs: ROLL_MS, now: Date.now(), pool: names().filter((n) => on.has(n) && !no.has(n)).length });
+    for (const n of signups()) { const p = placeOf(n); if (p) places[n] = p; }
+    const dr = r.drawRoll && Date.now() - r.drawRoll.at < r.drawRoll.ms + 3000 ? r.drawRoll : null;
+    return res.json({ mode: 'rosco', game: gameOf(r), picked: r.picked, places, confirm: conf(), declined: declined(), roll: r.roll, rollMs: ROLL_MS, now: Date.now(), pool: names().filter((n) => on.has(n) && !no.has(n)).length,
+      // Inscripción (Cote, 26 dic): abierta o no, el reloj, los anotados, cuántos cupos quedan y la tómbola de El Festival
+      signup: signupOn(), clockUntil: signupOn() ? r.signupUntil : 0, clockMs: SIGNUP_MS, signupAt: r.signupAt || 0, signups: signups(), pending: pending().length, need: need(),
+      overflow: !signupOn() && need() > 0 && pending().length > need(), drawRoll: dr, batch: r.batch || null });
   });
 
   app.get('/api/people', requireAdmin, (_req, res) => { const on = connectedNames(); res.json({ names: names(), connected: names().filter((n) => on.has(n)) }); });
 
   app.delete('/api/people', requireAdmin, (_req, res) => {
     db.people = {};
-    db.raffle = { picked: [], roll: null, confirm: {}, declined: [] };
+    db.raffle = { picked: [], roll: null, confirm: {}, declined: [], ...blankInsc() };
     save();
     res.json({ ok: true });
   });
@@ -59,6 +82,7 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
     db.raffle.picked = db.raffle.picked.map(fix);
     if (conf()[from]) { conf()[to] = conf()[from]; delete conf()[from]; }
     db.raffle.declined = declined().map(fix);
+    db.raffle.signups = signups().map(fix);
     if (db.raffle.roll) { db.raffle.roll.winner = fix(db.raffle.roll.winner); db.raffle.roll.names = db.raffle.roll.names.map(fix); }
     for (const s of Object.values(db.sessions || {})) {
       for (const pl of Object.values(s.players)) pl.name = fix(pl.name);
@@ -78,6 +102,7 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
     const name = String((req.body || {}).name || '');
     delete db.people[key(name)];
     db.raffle.picked = db.raffle.picked.filter((n) => n !== name);
+    db.raffle.signups = signups().filter((n) => n !== name);
     delete conf()[name];
     if (db.raffle.roll && db.raffle.roll.winner === name) db.raffle.roll = null;
     save();
@@ -88,7 +113,25 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
     const r = db.raffle;
     const max = GAMES[gameOf(r)].max;
     if (r.picked.length >= max) return fail(res, 400, gameOf(r) === 'desafio' ? 'Ya se sortearon los 4 participantes de esta partida' : `Ya hay ${max} concursantes elegidos`);
-    if (r.roll && Date.now() - r.roll.at < ROLL_MS) return fail(res, 400, 'Espera a que termine el sorteo en curso');
+    if ((r.roll && Date.now() - r.roll.at < ROLL_MS) || rollingDraw(r)) return fail(res, 400, 'Espera a que termine el sorteo en curso');
+    // Con anotados: el sorteo es entre ellos (si caben todos, entran todos, sin tómbola)
+    const ins = pending();
+    if (ins.length) {
+      const n = Math.min(need() || 1, max - r.picked.length);
+      shuffle(ins);
+      const picks = ins.slice(0, n);
+      r.signup = false; r.signupUntil = 0;
+      r.roll = null; r.mode = 'rosco';
+      if (ins.length > n) { // más anotados que cupos: la tómbola de El Festival en pantalla
+        r.drawRoll = { at: Date.now(), ms: picks.length * DRAW_STEP_MS + 900, pool: ins.slice(), picks };
+        require('./momentos.js').emit('tombola_gira'); require('./momentos.js').emitLater('tombola_resultado', r.drawRoll.ms); // luces
+      } else r.drawRoll = null;
+      r.batch = { at: Date.now(), names: picks, drawn: ins.length > n, of: ins.length };
+      for (const p of picks) { r.picked.push(p); conf()[p] = 'ok'; } // se anotó: ya dijo que quiere jugar
+      setStage('sorteo');
+      save(); notify();
+      return res.json({ winner: picks[0], picks, picked: r.picked, drawn: ins.length > n });
+    }
     const all = names();
     // Solo entran al sorteo quienes están conectados en este momento
     const online = connectedNames();
@@ -98,7 +141,7 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
     // Nombres que desfilan durante la animación (el elegido va incluido)
     const parade = shuffle(eligible.filter((n) => n !== winner)).slice(0, 24);
     r.roll = { winner, names: shuffle([...parade, winner]), at: Date.now() };
-    r.mode = 'rosco';
+    r.mode = 'rosco'; r.batch = null; r.drawRoll = null;
     r.picked.push(winner);
     conf()[winner] = 'pending'; // espera que confirme desde su celular
     setStage('sorteo');
@@ -111,7 +154,7 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
   // ganador?), el sorteo parte de nuevo: los elegidos de un juego no pasan al otro
   app.post('/api/raffle/open', requireAdmin, (req, res) => {
     const game = GAMES[(req.body || {}).game] ? req.body.game : 'rosco';
-    if (gameOf(db.raffle) !== game) Object.assign(db.raffle, { picked: [], roll: null, confirm: {}, declined: [] });
+    if (gameOf(db.raffle) !== game) Object.assign(db.raffle, { picked: [], roll: null, confirm: {}, declined: [] }, blankInsc());
     db.raffle.game = game;
     db.raffle.mode = 'rosco';
     save();
@@ -172,6 +215,7 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
   app.post('/api/raffle/remove', requireAdmin, (req, res) => {
     const name = String((req.body || {}).name || '');
     db.raffle.picked = db.raffle.picked.filter((n) => n !== name);
+    db.raffle.signups = signups().filter((n) => n !== name); // quitado por el animador: no vuelve a salir de los anotados
     delete conf()[name];
     if (db.raffle.roll && db.raffle.roll.winner === name) db.raffle.roll = null;
     save();
@@ -179,8 +223,74 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
   });
 
   app.post('/api/raffle/reset', requireAdmin, (_req, res) => {
-    db.raffle = { picked: [], roll: null, confirm: {}, declined: [], game: gameOf(db.raffle) };
-    save();
+    db.raffle = { picked: [], roll: null, confirm: {}, declined: [], game: gameOf(db.raffle), ...blankInsc() };
+    save(); notify();
     res.json({ ok: true });
   });
+
+  // ---------- Inscripción desde el celular (Cote, 26 dic) ----------
+  // El animador abre (90 s) o cierra las inscripciones
+  app.post('/api/raffle/signup', requireAdmin, (req, res) => {
+    const r = db.raffle;
+    const on = !!(req.body || {}).on;
+    if (on && r.picked.length >= GAMES[gameOf(r)].max) return fail(res, 400, 'Ya están todos los participantes');
+    if (on && rollingDraw(r)) return fail(res, 400, 'Espera a que termine el sorteo en curso');
+    r.signup = on;
+    r.signupUntil = on ? Date.now() + SIGNUP_MS : 0;
+    if (on) { r.signupAt = Date.now(); r.mode = 'rosco'; r.roll = null; r.batch = null; setStage('sorteo'); }
+    save(); notify();
+    res.json({ signup: signupOn(), clockUntil: r.signupUntil });
+  });
+  // Desde el celular: «Anotarme». Con el nombre con que entró a la sala; una vez por persona
+  app.post('/api/raffle/join', (req, res) => {
+    const b = req.body || {};
+    const pl = (((db.sessions || {})[String(b.sid || '')] || {}).players || {})[String(b.token || '')];
+    if (!pl) return fail(res, 403, 'Primero únete a la sala con tu nombre');
+    if (!signupOn()) return fail(res, 409, 'Las inscripciones están cerradas en este momento');
+    const r = db.raffle;
+    if (r.picked.some((n) => key(n) === key(pl.name))) return fail(res, 409, 'Ya saliste elegido');
+    if (signups().some((n) => key(n) === key(pl.name))) return res.json({ ok: true, n: signups().length });
+    if (signups().length >= 500) return fail(res, 409, 'Ya se completaron las inscripciones');
+    addSignup(pl.name);
+    return res.json({ ok: true, n: signups().length });
+  });
+  function addSignup(name) {
+    signups().push(name);
+    db.raffle.declined = declined().filter((n) => key(n) !== key(name)); // se inscribió: vuelve a poder salir
+    save(); notify();
+  }
+  // Sala simulada: las personas virtuales también se inscriben (más o menos 1 de cada 12, cada una a su ritmo). Va aquí y
+  // no en simulador.js porque ese archivo es del Grand Prix en vivo (resumen fijo en test/api/gp-simulacion.vivos.json)
+  let simAt = 0;
+  const simInsc = () => {
+    const m = db.sim; const r = db.raffle;
+    if (!m || !Array.isArray(m.bots) || !signupOn() || simAt === r.signupAt) return;
+    simAt = r.signupAt;
+    const s = (db.sessions || {})[m.sid];
+    for (const b of m.bots) {
+      if (crypto.randomInt(1000) >= 85) continue;
+      setTimeout(() => {
+        const pl = s && s.players && s.players[b.token];
+        if (!pl || !signupOn() || db.raffle.signupAt !== simAt) return;
+        if (signups().some((n) => key(n) === key(pl.name)) || db.raffle.picked.some((n) => key(n) === key(pl.name))) return;
+        addSignup(pl.name);
+      }, 2000 + crypto.randomInt(16000)).unref();
+    }
+  };
+  // El Rosko elegido otra vez en el menú de juegos: si los sorteados ya se cargaron en un rosko, el sorteo parte en blanco
+  // (sin los anotados del rosko anterior)
+  const fresh = () => {
+    const r = db.raffle;
+    if (gameOf(r) !== 'rosco' || r.mode === 'tie') return;
+    const lastAt = Math.max((r.roll || {}).at || 0, (r.batch || {}).at || 0);
+    const w = Object.values(db.wheels || {}).sort((x, y) => y.created - x.created)[0];
+    if (w && lastAt && w.created > lastAt) { db.raffle = { picked: [], roll: null, confirm: {}, declined: [], game: 'rosco', ...blankInsc() }; save(); }
+  };
+  // Al agotarse el reloj, las inscripciones se cierran solas
+  setInterval(() => {
+    const r = db.raffle;
+    if (r && r.signup && r.signupUntil && Date.now() >= r.signupUntil) { r.signup = false; save(); notify(); }
+    simInsc();
+  }, 500).unref();
+  return { fresh };
 };

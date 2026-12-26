@@ -2,6 +2,11 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Inscripción compartida y QR del animador (26 dic)
+
+- **La misma inscripción en El Rosko y ¿Quién quiere ser ganador?** (Cote, 26 dic): esos dos juegos ahora se inscriben como El Festival (abrir inscripciones de 90 s, «Inscribirme» en el celular, lista en el panel y, si hay más inscritos que cupos, sorteo con **esta misma tómbola**). La tómbola quedó como `window.drawRollShow(drawRoll, { now, venue, head, ask })` en `vote-ui.js` (El Festival la llama igual que antes con `voteRoll`). Detalle en `docs/rosko.md`. El Festival y El objeto más extraño no cambian.
+- **QR de la sala en el teléfono del animador** (Cote, 26 dic): también en El Festival y El objeto más extraño (ver `docs/animador.md`).
+
 ## Panel y pasos
 
 - **El Festival y El objeto más extraño, panel paso a paso** (pedido de Cote, 20 nov): un solo botón grande que avanza: «Abrir inscripciones» (90 s en los dos) → «Iniciar participante» (acción `present`, `onstage`: en pantalla su nombre y su canción u objeto) → «Iniciar votación» → (al cerrar) «Ya viene el siguiente participante» / «Iniciar participante»… → «Pasar a los resultados». Instrucciones y cupos se ven solo antes de abrir las inscripciones. El Festival parte con 3 participantes (`K_MAX`). En el celular, la canción del Festival tiene la ayuda de iTunes (`wireSongSearch`).

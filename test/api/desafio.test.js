@@ -227,3 +227,34 @@ test('¿Quién quiere ser ganador?: al cargarlo en pantalla avisa desafio_inicio
   m = (await srv.ok('GET', `/api/momentos?desde=${s2}`)).momentos.map((x) => x.nombre || x.name);
   assert.ok(!m.includes('desafio_inicio'));
 });
+
+// Inscripción como la de El Festival (Cote, 26 dic): un participante a la vez; si hay más inscritos, sorteo entre ellos;
+// los inscritos que no salen quedan para el reemplazo; al terminar la partida, la lista queda en blanco
+test('¿Quién quiere ser ganador?: inscripción, el primero y los reemplazos salen de los inscritos', async () => {
+  await h('reset');
+  const { sid: id } = await srv.openRoom(); // la prueba anterior cerró la sala
+  const ppl = [];
+  for (const n of ['ANA', 'LUIS', 'PEDRO']) ppl.push(await srv.join(id, n, 'PRUEBA'));
+  await srv.admin.post('/api/raffle/open', { game: 'desafio' });
+  await srv.admin.post('/api/raffle/signup', { on: true });
+  for (const p of ppl) await srv.ok('POST', '/api/raffle/join', { sid: id, token: p.token });
+  await srv.admin.post('/api/raffle/signup', { on: false });
+  let r = await srv.ok('GET', '/api/raffle');
+  assert.equal(r.game, 'desafio'); assert.equal(r.need, 1); assert.equal(r.overflow, true);
+  const d1 = await srv.admin.post('/api/raffle/draw'); // 3 inscritos, 1 cupo: tómbola
+  assert.equal(d1.drawn, true); assert.equal(d1.picks.length, 1);
+  r = await srv.ok('GET', '/api/raffle');
+  assert.equal(r.confirm[d1.winner], 'ok'); // ya dijo que quiere jugar
+  assert.equal((await srv.admin.call('POST', '/api/raffle/draw')).status, 400); // la tómbola sigue girando
+  await sleep(2300);
+  const d2 = await srv.admin.post('/api/raffle/draw'); // reemplazo: entre los 2 inscritos que quedan
+  assert.equal(d2.drawn, true); assert.notEqual(d2.winner, d1.winner);
+  await sleep(2300);
+  const d3 = await srv.admin.post('/api/raffle/draw'); // queda uno: entra sin tómbola
+  assert.equal(d3.drawn, false);
+  assert.deepEqual([d1.winner, d2.winner, d3.winner].sort(), ['ANA PRUEBA', 'LUIS PRUEBA', 'PEDRO PRUEBA']);
+  // Terminar la partida deja el sorteo y la inscripción en blanco
+  await h('reset');
+  r = await srv.ok('GET', '/api/raffle');
+  assert.deepEqual(r.picked, []); assert.deepEqual(r.signups, []); assert.equal(r.signup, false);
+});

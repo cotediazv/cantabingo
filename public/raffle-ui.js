@@ -1,4 +1,4 @@
-/* global views, app, $, esc, api, fail, toast, isAdmin, viewLogin, BACK_BINGO */
+/* global views, app, $, esc, api, fail, toast, isAdmin, viewLogin, BACK_BINGO, sfx, paintGameNav */
 // Sorteo de concursantes para El Rosko: panel del moderador y animación para la pantalla de OBS.
 (() => {
   // ---------- Moderador ----------
@@ -10,10 +10,13 @@
     const G = des ? { name: '¿Quién quiere ser ganador?', n: 4, role: (i) => (i === 0 ? 'primer participante' : `reemplazo (participante ${i + 1} de 4)`), Role: (i) => `${i + 1}.` }
       : { name: 'El Rosko', n: 3, role: (i) => `concursante (${i + 1}.º de 3)`, Role: (i) => `${i + 1}.` };
     app.innerHTML = `<h1>Sorteo de concursantes${des ? ` · ${G.name}` : ''}</h1>
+      <div id="rf-howto"></div>
       <div class="cols">
         <div class="panel">
           <div id="rf-ann"></div>
           <p style="margin:14px 0"><button class="primary big rf-main paso" id="rf-draw">🎲 Sortear un concursante</button></p>
+          <p class="rf-alt" id="rf-alt" hidden><button class="big" id="rf-alt-b"></button></p>
+          <div id="rf-insc"></div>
           <h2>Concursantes elegidos</h2>
           <div id="rf-picked" style="margin:10px 0"></div>
           <div class="row">
@@ -43,17 +46,24 @@
         : '<p class="muted">Todavía no has sorteado a nadie.</p>';
       // Pedido de Cote (21 nov): el concursante que salió, grande para anunciarlo (cuando la tómbola ya terminó en pantalla)
       const off = (r.now || Date.now()) - Date.now();
-      const rolling = r.mode !== 'tie' && r.roll && Date.now() + off < r.roll.at + (r.rollMs || 6000);
+      // La tómbola de los inscritos (la de El Festival; Cote, 26 dic): mientras gira, el panel no adelanta a los sorteados
+      const dRolling = r.mode !== 'tie' && r.drawRoll && Date.now() + off < r.drawRoll.at + r.drawRoll.ms;
+      const rolling = (r.mode !== 'tie' && r.roll && Date.now() + off < r.roll.at + (r.rollMs || 6000)) || dRolling;
+      const hideNow = dRolling ? r.drawRoll.picks : [];
+      if (hideNow.length) $('#rf-picked').innerHTML = '<p class="muted">🎲 Sorteando en pantalla… Los sorteados aparecen aquí cuando termina la tómbola.</p>';
       const lastP = picked[picked.length - 1];
       const dec = r.declined || [];
-      const annKey = rolling ? 'roll' : `${picked.join('|')}#${lastP ? cf[lastP] : ''}#${dec.join('|')}`;
+      const bt = r.batch && !rolling && r.batch.names.every((n) => picked.includes(n)) && r.batch.names.includes(lastP) ? r.batch : null; // entraron los inscritos
+      const annKey = rolling ? 'roll' : `${picked.join('|')}#${lastP ? cf[lastP] : ''}#${dec.join('|')}#${bt ? bt.at : ''}`;
       if ($('#rf-ann').dataset.k !== annKey) {
         $('#rf-ann').dataset.k = annKey;
         $('#rf-ann').innerHTML = rolling ? '<div class="panel ann"><small>📣 Para anunciar</small><span class="ann-t">🎲 Sorteando en pantalla…</span></div>'
+          : bt && bt.names.length > 1 ? window.annHtml(`${bt.drawn ? '🎲 ¡Ellos participan!' : '✔ Participan los inscritos'} · ${G.name}`, bt.names.map((n) => ((r.places || {})[n] ? `${n} · 📍 ${r.places[n]}` : n)), ['Que se acerquen a nuestro escenario'])
+          : bt ? window.annHtml(`${bt.drawn ? '🎲 Salió sorteado entre los inscritos' : '✔ Participa el inscrito'} · ${des ? G.role(picked.length - 1) : G.name}`, [lastP], [(r.places || {})[lastP] ? `📍 ${r.places[lastP]}` : '', 'Que se acerque a nuestro escenario'])
           : picked.length ? window.annHtml(des ? `🎲 Salió sorteado · ${G.role(picked.length - 1)} de ${G.name}` : `🎲 Salió sorteado · ${picked.length}.º de 3 para El Rosko`, [lastP], [(r.places || {})[lastP] ? `📍 ${r.places[lastP]}` : '', cf[lastP] === 'ok' ? '✅ ¡Confirmó! Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar'])
           : '';
         if (!rolling && dec.length) $('#rf-ann').insertAdjacentHTML('beforeend', `<p class="rf-dec">🙅 Prefirieron jugar online (no entran al sorteo): ${dec.map(esc).join(', ')}</p>`);
-        if (rolling) setTimeout(load, r.roll.at + (r.rollMs || 6000) - (Date.now() + off) + 300);
+        if (rolling) setTimeout(load, (dRolling ? r.drawRoll.at + r.drawRoll.ms : r.roll.at + (r.rollMs || 6000)) - (Date.now() + off) + 300);
       }
       // Pedido de Cote (20 nov): un solo botón que avanza: sortear a los 3 concursantes y, con los 3, cargar El Rosko
       // ¿Quién quiere ser ganador?: uno a la vez; el que salió y confirmó sube al escenario (si es reemplazo, sigue desde
@@ -70,6 +80,49 @@
       $('#rf-draw').dataset.swap = waiting && lastOk && dg && dg.phase === 'swap' ? '1' : '';
       $('#rf-draw').disabled = des ? (waiting ? !lastOk : full || p.connected.filter((n) => !picked.includes(n) && !dec.includes(n)).length === 0)
         : full ? !allOk : p.connected.filter((n) => !picked.includes(n) && !dec.includes(n)).length === 0;
+      // ---------- Inscripción desde el celular (Cote, 26 dic: como en El Festival) ----------
+      // Abrir inscripciones (90 s) → si se inscriben más que los cupos, «Sortear los N que participan» (tómbola de El
+      // Festival); si son menos, «Seguir con los N inscritos»; si nadie se inscribe, el sorteo de siempre entre todos los
+      // conectados. Los inscritos que no salen quedan para el próximo cupo (en ¿Quién quiere ser ganador?, el reemplazo).
+      const ins = r.signups || [];
+      const pend = ins.filter((n) => !picked.includes(n) && !dec.includes(n));
+      const canMore = !full && !rolling;
+      const nWant = des ? 1 : Math.max(0, G.n - picked.length);
+      const what = des ? G.role(picked.length) : `los ${nWant} que participan`;
+      const free = p.connected.filter((n) => !picked.includes(n) && !dec.includes(n)).length;
+      let alt = null; // botón de abajo (opcional, sin verde)
+      $('#rf-draw').dataset.signup = '';
+      $('#rf-draw').classList.remove('rf-on');
+      if (canMore && r.signup) {
+        $('#rf-draw').innerHTML = `📲 Inscripciones abiertas · <span class="insc-clock" data-end="${Date.now() + (r.clockUntil - (r.now || Date.now()))}">${window.clockOf(Date.now() + (r.clockUntil - (r.now || Date.now())))}</span> · ${ins.length} inscritos`;
+        $('#rf-draw').disabled = true; $('#rf-draw').classList.add('rf-on');
+        alt = { t: '⏹ Cerrar inscripciones', signup: '0' };
+      } else if (canMore && pend.length > nWant) {
+        $('#rf-draw').textContent = `🎲 Sortear ${what} (se inscribieron ${pend.length})`;
+        $('#rf-draw').disabled = false; $('#rf-draw').dataset.load = '';
+      } else if (canMore && pend.length) {
+        $('#rf-draw').textContent = des ? `✔ Seguir con ${pend[0]} (el único inscrito)` : `✔ Seguir con ${pend.length === 1 ? 'el único inscrito' : `los ${pend.length} inscritos`}`;
+        $('#rf-draw').disabled = false; $('#rf-draw').dataset.load = '';
+      } else if (canMore && !r.signupAt && !picked.length) { // al empezar: abrir inscripciones
+        $('#rf-draw').textContent = '📲 Abrir inscripciones'; $('#rf-draw').disabled = false;
+        $('#rf-draw').dataset.signup = '1'; $('#rf-draw').dataset.load = '';
+        alt = { t: '🎲 Sortear entre todos los conectados (sin inscripciones)', disabled: !free };
+      } else if (canMore && !des && bt && picked.every((n) => cf[n] === 'ok')) { // entraron menos inscritos que cupos: se sigue con los que hay
+        $('#rf-draw').textContent = `✔ Cargar El Rosko con ${picked.length}`; $('#rf-draw').disabled = false; $('#rf-draw').dataset.load = '1';
+        alt = { t: `🎲 Sortear uno más entre todos los conectados (${picked.length + 1}.º de 3)`, disabled: !free };
+      } else if (canMore) { // nadie se inscribió (o ya salieron todos los inscritos): el sorteo de siempre
+        if (r.signupAt && !pend.length) $('#rf-draw').textContent = `🎲 ${r.signups && r.signups.length ? 'Ya salieron los inscritos' : 'Nadie se inscribió'}: sortear entre todos los conectados (${des ? G.role(picked.length) : `${picked.length + 1}.º de 3`})`;
+        alt = { t: '📲 Abrir inscripciones otra vez', signup: '1' };
+      }
+      $('#rf-alt').hidden = !alt;
+      if (alt) { $('#rf-alt-b').textContent = alt.t; $('#rf-alt-b').disabled = !!alt.disabled; $('#rf-alt-b').dataset.signup = alt.signup || ''; }
+      $('#rf-howto').innerHTML = !r.signupAt && !picked.length && !rolling ? window.readAloud(`${G.name} · Inscripciones`, window.INSC_HOWTO(des)) : '';
+      // Lista de inscritos en el panel (con su lugar); los que ya salieron, marcados
+      const insSig = JSON.stringify([ins, picked, dec, r.places, hideNow]);
+      if ($('#rf-insc').dataset.k !== insSig) {
+        $('#rf-insc').dataset.k = insSig;
+        $('#rf-insc').innerHTML = ins.length || r.signup ? `<h2>📲 Inscritos (${ins.length})</h2><div class="rf-ins">${ins.map((n) => `<div class="rf-ins-row ${picked.includes(n) && !hideNow.includes(n) ? 'in' : ''}"><b>${esc(n)}</b>${window.placeTag((r.places || {})[n])}<em>${picked.includes(n) && !hideNow.includes(n) ? '✅ Participa' : dec.includes(n) ? '🙅' : ''}</em></div>`).join('') || '<p class="muted">Todavía nadie. Se inscriben desde su celular.</p>'}</div>` : '';
+      }
       // Mientras gira la tómbola en pantalla no se puede volver a sortear (simulación del 26 nov: el botón quedaba activo y daba error)
       if (rolling) { $('#rf-draw').disabled = true; $('#rf-draw').textContent = '🎲 Sorteando en pantalla…'; }
       $('#rf-create').hidden = full || !picked.length || des; // ¿Quién quiere ser ganador? necesita a los 2
@@ -83,7 +136,17 @@
         location.hash = '#/desafioctl'; return;
       }
       if (d.load) { $('#rf-create').click(); return; }
+      if (d.signup) { try { await api('POST', '/api/raffle/signup', { on: true }); toast('Inscripciones abiertas'); await load(); } catch (err) { fail(err); } return; }
       try { await api('POST', '/api/raffle/draw'); toast('Sorteando en pantalla…'); await load(); } catch (err) { fail(err); }
+    };
+    // Botón de abajo: cerrar o abrir otra vez las inscripciones, o sortear entre todos los conectados
+    $('#rf-alt-b').onclick = async () => {
+      const sg = $('#rf-alt-b').dataset.signup;
+      try {
+        if (sg) await api('POST', '/api/raffle/signup', { on: sg === '1' });
+        else { await api('POST', '/api/raffle/draw', { all: true }); toast('Sorteando en pantalla…'); }
+      } catch (err) { fail(err); }
+      await load();
     };
     // Corregir un nombre mal escrito o inapropiado; el cambio llega también al bingo y al rosco
     const edit = async (from) => {
@@ -147,6 +210,34 @@
       isDes = st.mode !== 'tie' && st.game === 'desafio';
       PL = st.places || {};
       $('#rf-title').textContent = st.mode === 'tie' ? 'Desempate' : isDes ? '¿Quién quiere ser ganador? · Sorteo' : 'Sorteo de concursantes';
+      // Inscripción desde el celular (Cote, 26 dic: como en El Festival): llamado con el reloj (el QR va en la esquina); si se inscribieron
+      // más que los cupos, «Inscripciones cerradas · Sorteamos a los N que participan»; la tómbola es la de El Festival
+      const gName = isDes ? '¿Quién quiere ser ganador?' : 'El Rosko';
+      if (st.mode !== 'tie' && st.drawRoll) {
+        window.drawRollShow(st.drawRoll, { now: st.now, venue: document.body.dataset.venue || '', head: `${gName} · Sorteo de participantes`, ask: st.drawRoll.picks.length > 1 ? '🎲 ¿Quiénes participan?' : isDes && st.picked.length > 1 ? '🎲 ¿Quién es el reemplazo?' : '🎲 ¿Quién participa?' });
+        const left = st.drawRoll.ms - (st.now - st.drawRoll.at);
+        if (left > 0) { list(st.picked.filter((n) => !st.drawRoll.picks.includes(n))); $('#rf-stage').innerHTML = '<div class="rf-card rolling"><span class="rf-kicker">Sorteando entre los inscritos…</span></div>'; return; }
+      }
+      const iSig = JSON.stringify([st.signup, st.clockUntil, (st.signups || []).length, st.overflow, st.batch && st.batch.at, st.picked]);
+      if (st.mode !== 'tie' && !st.roll && (st.signup || st.overflow || st.batch)) {
+        clearTimeout(spin); spin = null; shownRoll = 0;
+        if ($('#rf-stage').dataset.i === iSig) return;
+        $('#rf-stage').dataset.i = iSig;
+        const end = Date.now() + ((st.clockUntil || 0) - st.now);
+        if (st.signup) {
+          $('#rf-stage').innerHTML = `<div class="rf-card rf-insc"><span class="rf-kicker">Inscripciones abiertas</span><span class="rf-name small">¿Quieres jugar ${esc(gName)}?</span>
+            <span class="rf-sub">Inscríbete desde tu celular · <b class="insc-clock" data-end="${end}">${window.clockOf(end)}</b> · ${(st.signups || []).length} inscritos</span></div>`; // el QR ya está en la esquina (sin información duplicada)
+        } else if (st.overflow) {
+          $('#rf-stage').innerHTML = `<div class="rf-card rf-insc"><span class="rf-kicker">Inscripciones cerradas</span><span class="rf-name small">${isDes ? (st.picked.length ? 'Sorteamos al reemplazo' : 'Sorteamos al participante') : `Sorteamos a los ${st.need} que participan`}</span><span class="rf-sub">Se inscribieron ${st.pending} personas</span></div>`;
+        } else {
+          const b = st.batch;
+          $('#rf-stage').innerHTML = b.names.length > 1 ? `<div class="rf-card win"><span class="rf-kicker">${window.sinEmoji(b.drawn ? '🎲 ¡Ellos participan!' : '🎉 ¡Ellos participan!')}</span><span class="rf-name small">Prepárense para subir al escenario</span></div>`
+            : `<div class="rf-card win"><span class="rf-kicker">${window.sinEmoji(isDes ? (st.picked.indexOf(b.names[0]) > 0 ? `🎉 Reemplazo · participante ${st.picked.indexOf(b.names[0]) + 1} de 4` : '🎉 Primer participante') : '🎉 ¡A jugar El Rosko!')}</span><span class="rf-name" style="--n:${b.names[0].length}">${esc(b.names[0])}</span>${window.placeTag((st.places || {})[b.names[0]], 'rf-place')}</div>`;
+        }
+        list(st.picked);
+        return;
+      }
+      $('#rf-stage').dataset.i = '';
       if (!st.roll) {
         clearTimeout(spin); spin = null; shownRoll = 0;
         $('#rf-stage').innerHTML = `<div class="rf-card"><span class="rf-dice">🎲</span><span class="rf-kicker">${st.pool} participantes</span><span class="rf-name small">${isDes ? (st.picked.length ? '¿Quién será el reemplazo?' : '¿Quién será el primer participante?') : '¿Quién jugará El Rosko?'}</span></div>`;

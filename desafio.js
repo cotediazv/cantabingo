@@ -323,7 +323,7 @@ module.exports = function desafio({ placeOf = () => '', roscoBusy = () => false,
     },
     reset(s) {
       clearTimeout(audienceTimer); Object.assign(s, blank(), { rev: s.rev });
-      if (db.raffle && db.raffle.game === 'desafio') Object.assign(db.raffle, { picked: [], roll: null, confirm: {}, declined: [] }); // la próxima partida parte con un sorteo nuevo
+      if (db.raffle && db.raffle.game === 'desafio') Object.assign(db.raffle, { picked: [], roll: null, confirm: {}, declined: [], signup: false, signupUntil: 0, signupAt: 0, signups: [], drawRoll: null, batch: null }); // la próxima partida parte con un sorteo nuevo (y sin anotados)
     },
   };
 

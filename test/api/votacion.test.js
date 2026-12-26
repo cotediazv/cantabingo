@@ -109,3 +109,22 @@ test('El Festival: inscripción con canción, sorteo de cupos, 5 notas y redoble
   assert.ok(st.winner.score > 0);
   assert.equal(st.second.dec >= 1, true);
 });
+
+// La tómbola de El Festival es la misma que sortea a los inscritos de El Rosko y de ¿Quién quiere ser ganador? (Cote,
+// 26 dic: «con la misma animación»): vote-ui.js la deja en window.drawRollShow y el sorteo (raffle-ui.js) la usa
+test('la tómbola de El Festival sirve también para los inscritos de El Rosko y ¿Quién quiere ser ganador?', async () => {
+  const vui = await (await fetch(`${srv.url}/vote-ui.js`)).text();
+  assert.match(vui, /window\.drawRollShow = \(r, o\) =>/);
+  assert.match(vui, /const voteRoll = \(st\) => window\.drawRollShow\(st\.drawRoll/);
+  const rui = await (await fetch(`${srv.url}/raffle-ui.js`)).text();
+  assert.match(rui, /window\.drawRollShow\(st\.drawRoll/);
+  // el mismo ritmo: uno cada 1,3 s
+  await srv.admin.post('/api/raffle/open', { game: 'rosco' });
+  await srv.admin.post('/api/raffle/signup', { on: true });
+  for (const p of people) await srv.ok('POST', '/api/raffle/join', { sid, token: p.token });
+  await srv.admin.post('/api/raffle/signup', { on: false });
+  await srv.admin.post('/api/raffle/draw');
+  const r = await srv.ok('GET', '/api/raffle');
+  assert.equal(r.drawRoll.ms, r.drawRoll.picks.length * 1300 + 900);
+  await srv.admin.post('/api/raffle/reset');
+});

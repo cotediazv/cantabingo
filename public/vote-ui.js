@@ -256,10 +256,13 @@
   // Tómbola del sorteo de participantes (pedido de Cote, 24 nov: «al momento de sortear los participantes tiene que haber
   // un sorteo en pantalla, con el redoble de tambores»; en El Festival «que vaya sacando a los sorteados de a uno, pero
   // rápido»): una capa encima de la pantalla que saca un nombre cada 1,3 s; mientras gira, la lista final queda oculta
+  // La misma tómbola sirve para el sorteo de los inscritos de El Rosko y de ¿Quién quiere ser ganador? (Cote, 26 dic:
+  // «con la misma animación»): window.drawRollShow(drawRoll, { now, venue, head, ask }) desde raffle-ui.js
   let rollAt = 0;
-  const voteRoll = (st) => {
-    const r = st.drawRoll;
+  const voteRoll = (st) => window.drawRollShow(st.drawRoll, { now: st.now, venue: st.venue, head: `${title(st)} · Sorteo de participantes`, ask: isK(st) ? '🎲 ¿Quiénes cantan?' : '🎲 ¿Quiénes participan?' });
+  window.drawRollShow = (r, o) => {
     if (!r || rollAt === r.at) return;
+    const st = { now: o.now, venue: o.venue };
     const left = r.ms - (st.now - r.at);
     if (left < 400) return;
     rollAt = r.at;
@@ -268,7 +271,7 @@
     const full = document.body.classList.contains('full');
     const el = document.createElement('div');
     el.id = 'vroll'; el.className = `th-${st.venue} ${full ? 'vr-full' : 'vr-gc'}`;
-    el.innerHTML = `<div class="vr-card"><small>${esc(title(st))} · Sorteo de participantes</small><b>${window.sinEmoji(isK(st) ? '🎲 ¿Quiénes cantan?' : '🎲 ¿Quiénes participan?')}</b><ol>${r.picks.map(() => '<li>·</li>').join('')}</ol></div>`;
+    el.innerHTML = `<div class="vr-card"><small>${esc(o.head)}</small><b>${window.sinEmoji(o.ask)}</b><ol>${r.picks.map(() => '<li>·</li>').join('')}</ol></div>`;
     document.body.appendChild(el); document.body.classList.add('vroll-on');
     if (full) { sfx.unlock(); sfx.roll(true); }
     const lis = el.querySelectorAll('li');

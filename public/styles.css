@@ -5068,3 +5068,33 @@ body.anim h1.lp-title { white-space: normal; font-size: clamp(1.5rem, 7vw, 2.4re
 /* Modo animador (consejo, 26 dic): la marca «KRB STAGE» de la esquina queda detrás de los botones (tapaba la «¿» de
    «¿Quién quiere ser ganador?» en la lista Manual); solo en /animador */
 body.anim .krb-mark { z-index: -1; }
+
+/* ---------- Inscripción de El Rosko y ¿Quién quiere ser ganador? (Cote, 26 dic: como en El Festival) ---------- */
+#rf .rf-card.rf-insc { gap: 1.4vh; }
+#rf .rf-sub { font-size: 3.4vh; font-weight: 600; }
+#rf .rf-sub b { color: #ffe14d; }
+.rf-alt { margin: -4px 0 14px; }
+.rf-alt button { width: 100%; }
+#rf-draw.rf-on:disabled { opacity: 1; filter: none; }
+.rf-ins { display: grid; gap: 6px; margin: 8px 0 14px; max-height: 340px; overflow: auto; }
+.rf-ins-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .05); }
+.rf-ins-row b { overflow-wrap: anywhere; }
+.rf-ins-row em { margin-left: auto; font-style: normal; font-size: .9rem; }
+.rf-ins-row.in { background: rgba(63, 224, 143, .14); }
+.pinsc-btn { width: 100%; margin-top: 6px; }
+
+/* ---------- QR de la sala en el teléfono del animador (Cote, 26 dic) ---------- */
+#qrs.qrs { margin-top: 14px; padding: 12px; }
+.qrs-mini { display: flex; align-items: center; gap: 14px; }
+.qrs-mini .qrs-open:first-child { flex: 0 0 auto; padding: 6px; border: 0; border-radius: 10px; background: #fff; line-height: 0; cursor: pointer; }
+.qrs-mini .qrs-open:first-child img.qr { width: 84px; height: 84px; }
+.qrs-txt { display: grid; gap: 4px; min-width: 0; }
+.qrs-txt small { color: var(--muted, #b8b3c4); font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; }
+.qrs-txt span { font-weight: 700; }
+.qrs-txt .qrs-btn { justify-self: start; padding: 8px 12px; }
+#qrs-big { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9500; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(8, 7, 12, .94); }
+#qrs-big .qrs-card { display: grid; justify-items: center; gap: 14px; width: 100%; max-width: 560px; text-align: center; color: #fff; }
+#qrs-big small { font-size: 1rem; text-transform: uppercase; letter-spacing: .08em; color: #f4bf5a; }
+#qrs-big img.qr { box-sizing: border-box; width: min(92vw, 68vh); height: min(92vw, 68vh); padding: 14px; background: #fff; border-radius: 18px; }
+#qrs-big b { font-size: 1.5rem; line-height: 1.2; }
+#qrs-big .qrs-x { min-width: 60%; }
