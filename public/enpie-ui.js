@@ -200,7 +200,7 @@
     const stop = follow(paint, '/api/enpie/host');
     const first = await api('GET', '/api/enpie/host').catch(() => null);
     // Al entrar: si no hay un juego a medias, parte uno nuevo y la pantalla pasa al juego
-    if (first && (first.phase === 'done' || first.phase === 'lobby')) { const st = await api('POST', '/api/enpie/host', { action: 'new' }).catch(fail); if (st) { setClock(st); paint(st); } }
+    if (first && (first.phase === 'done' || first.phase === 'lobby')) { const st = await api('POST', '/api/enpie/host', { action: 'new', abrir: true }).catch(fail); if (st) { setClock(st); paint(st); } } // abrir: no cierra un bingo a medias (26 dic)
     document.body.addEventListener('click', views.enpiectl.onClick = async (e) => {
       const b = e.target.closest('[data-ep]');
       if (!b || !$('#ep-ctl')) return;

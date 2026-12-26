@@ -165,7 +165,7 @@ module.exports = function enpie({ placeOf = () => '', roscoBusy = () => false, a
     const b = req.body || {}; const action = String(b.action || ''); let s = g();
     // Con El Rosko en juego la pantalla no puede cambiar: el juego no parte ni avanza (simulación del 26 nov: se jugaba sin que nadie lo viera)
     if (roscoBusy()) return fail(res, 409, 'El Rosko está en juego: este juego se juega cuando termine la partida');
-    if (action === 'new') { db.enpie = blank(); s = db.enpie; setStage('enpie'); } else if (action === 'next') {
+    if (action === 'new') { db.enpie = blank(); s = db.enpie; setStage('enpie', { abrir: !!b.abrir }); } else if (action === 'next') {
       if (s.phase === 'done') return fail(res, 409, 'El juego ya terminó: empieza uno nuevo');
       if (s.phase === 'final') return fail(res, 409, 'La final se maneja con «Correcta» e «Incorrecta»');
       if (s.phase === 'question') close(s); // un solo botón: con la pregunta abierta, la cierra y muestra la respuesta
@@ -193,7 +193,8 @@ module.exports = function enpie({ placeOf = () => '', roscoBusy = () => false, a
     } else return fail(res, 400, 'Acción desconocida');
     // Cualquier paso del juego lo pone en pantalla, como en El Festival (simulación del 26 nov: la final se jugó desde el panel
     // con la pantalla todavía en el juego anterior y nadie la vio)
-    if (db.stage !== 'enpie') setStage('enpie');
+    // un paso hecho a propósito cierra un bingo a medias; el juego nuevo que parte solo al abrir el panel (abrir) no (Cote, 26 dic)
+    setStage('enpie', { abrir: action === 'new' && !!b.abrir });
     changed();
     return res.json(pub('', true));
   });

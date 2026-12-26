@@ -4,6 +4,7 @@
 
 ## El Rosko
 
+- **«Reiniciar» pregunta antes** (Cote, 26 dic: el botón «Reiniciar» tiene que preguntar «¿Estás seguro que quieres cerrar el rosco?»; si dice que no, no pasa nada): «¿Estás seguro que quieres cerrar el rosko?» (con K, como todo lo que se ve) en el panel de la plataforma (`RESET_Q` en `wheel-ui.js`), en el modo animador (el mismo botón, en «⋯ Opciones») y en `/cc` y `/ca` (`ROSKO_RESET_Q`, `A.roscoReset` en `cc.html`). Es el mismo `confirm()` que ya usaba el proyecto (por ejemplo, «¿Seguro que confirmas a este ganador?» del bingo); antes decía «¿Reiniciar el rosko? Se borran aciertos, fallos y relojes.». Prueba en `test/api/rosco.test.js`.
 - **El Rosko: 2 minutos por participante** (pedido de Cote, 21 nov: «Que el rosko dure 2 minutos»; antes 90 s; valor por defecto en `wheel.js` y en el formulario, y en la presentación de los juegos de `gameintro.js`).
 - **Instrucciones de El Rosko** antes de empezar (pantalla horizontal bajo el título y vertical): «Elegimos 3 participantes al azar entre todos los conectados».
 - **El Rosko en juego tiene prioridad** (pedido de Cote, 20 nov): mientras un rosko está en juego (empezó, alguien sigue jugando y no hay ganador), la pantalla queda en El Rosko aunque se apriete otra cosa (botones del bingo, escenario a mano, karaoke automático): `roscoLock()` en `server.js` y `inPlay()` en `wheel.js`.

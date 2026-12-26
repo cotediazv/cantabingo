@@ -173,3 +173,16 @@ test('rosco: sale del GC al pasar o cambiar turno, vuelve con Iniciar pregunta y
   await srv.admin.post('/api/light/stage', { local: 'kennedy', show: 'sala' });
   await srv.admin.del(`/api/wheels/${id}`);
 });
+
+// «Reiniciar» de El Rosko pregunta antes (Cote, 26 dic): «¿Estás seguro que quieres cerrar el rosko?»; si dice que no,
+// no pasa nada. En el panel (también en el modo animador, donde va en «⋯ Opciones») y en /cc (también /ca)
+test('rosko: «Reiniciar» pregunta antes de cerrar el rosko, en el panel y en /cc', async () => {
+  const Q = '¿Estás seguro que quieres cerrar el rosko?';
+  const ui = await (await fetch(`${srv.url}/wheel-ui.js`)).text();
+  assert.ok(ui.includes(`const RESET_Q = '${Q}'`));
+  assert.match(ui, /\$\('#w-reset'\)\.onclick = \(\) => \{ if \(confirm\(RESET_Q\)\) act\('reset'\); \};/);
+  const cc = await (await fetch(`${srv.url}/cc`)).text();
+  assert.ok(cc.includes(`var ROSKO_RESET_Q = '${Q}'`));
+  assert.match(cc, /A\.roscoReset = function \(\) \{ if \(W && window\.confirm\(ROSKO_RESET_Q\)\) act\(/);
+  assert.ok(!ui.includes('¿Reiniciar el rosko?') && !cc.includes('¿Reiniciar el rosko?'));
+});

@@ -903,17 +903,36 @@ let desafioIntroAt = 0;
 // y eso no debería ser así… solamente si yo pongo el GC grande»; «tiene que decir Te invitamos a jugar en la sala de juegos y abajo…
 // los cinco juegos… el QR más grande… a un costado»): el QR que pone el servidor solo (al abrir la sala, al cancelar un sorteo o
 // una votación) va con invita = true y el GC de OBS muestra la franja de invitación; el QR puesto a mano, el cartel grande.
+// El bingo se cierra solo al cambiar de juego sin confirmar al ganador (Cote, 26 dic; ajustado tras el consejo): si se
+// pone a propósito otro JUEGO en pantalla (familyOf distinto de null y del bingo) con un bingo empezado y sin ganador
+// confirmado, esa ronda se descarta y al volver al bingo se parte de cero (se elige la figura). No lo cierran las pantallas
+// que no son juego (QR, Karaoke, Show, Instagram, Nada) ni el desempate del bingo, ni abrir el panel de un juego (opts.abrir:
+// el Festival/objeto y el sorteo de concursantes ponen su pantalla al abrirse); sí el primer paso que se hace en ese juego.
+const bingoBusy = (s) => bingoStarted(s) && !roundOver(s);
+const bingoAbandon = (show) => {
+  const fam = familyOf(show);
+  if (!fam || fam === 'bingo') return false;
+  let closed = false;
+  for (const s of Object.values(db.sessions)) {
+    if (!bingoBusy(s)) continue;
+    stopAuto(s);
+    Object.assign(s, { round: s.round + 1, figRound: 0, figAt: 0, drawn: [], results: [], marks: {}, finalists: null, tieWinner: null, hideWin: false, confirmedAt: 0, bigQr: false, patterns: cleanPatterns() });
+    closed = true;
+  }
+  return closed;
+};
 const setStage = (show, opts) => {
   if (roscoLock(show)) { if (db.stage !== 'rueda') { db.stage = 'rueda'; save(); for (const s of Object.values(db.sessions)) broadcast(s); aviso(); } return false; }
   const changed = db.stage !== show;
   const famBefore = familyOf(db.stage);
+  const bingoClosed = !(opts && opts.abrir) && bingoAbandon(show);
   db.stage = show;
   const invita = show === 'qr' && !!(opts && opts.invita);
   if (!!db.qrInvita !== invita) { db.qrInvita = invita; if (!changed) aviso(); }
   if (changed && familyOf(show) && familyOf(show) !== famBefore) { cortinaJuego(); setTimeout(() => emisorCheck(), 0); if (familyOf(show) === 'desafio') { desafioIntroAt = Date.now(); require('./momentos.js').emit('desafio_inicio'); } } // desafio_inicio: 15 s de fiesta de luces con la música del comienzo (pedido de Cote por Code 4, 26 nov) // se cargó otro juego: la cortina (y en Kennedy, el emisor de la pantalla vertical)
   if (changed) { perOff(); if (db.carton) db.carton.on = false; db.salaAt = Date.now(); } // un juego tomó la pantalla: el GC PER y el cartón salen
   save();
-  if (changed) for (const s of Object.values(db.sessions)) broadcast(s); // los celulares se enteran del cambio de juego
+  if (changed || bingoClosed) for (const s of Object.values(db.sessions)) broadcast(s); // los celulares se enteran del cambio de juego
   if (changed) aviso(); // y las pantallas, al instante
 };
 // Confeti en el GC de OBS cada vez que hay un ganador (pedido de Cote, 23 nov: «tiene que haber confeti en el GC cada vez
@@ -1268,10 +1287,20 @@ require('./enpie.js')({ placeOf, roscoBusy: () => roscoLock('enpie'), app, db, s
   findPlayer: (sid, token) => ((db.sessions[sid] || {}).players || {})[token] || null,
   venue: () => (Object.values(db.sessions)[0] || {}).theme || 'frida',
   notify: () => { Object.values(db.sessions).forEach((s) => broadcast(s)); aviso(); } });
+// El Grand Prix y el bingo a medias (Cote, 26 dic): carrera.js (archivo del juego en vivo, con su resumen fijo en
+// test/api/gp-simulacion.vivos.json) no se toca. Su panel parte solo una partida nueva al abrirse (acción «new») y pone la
+// pantalla; eso no cierra un bingo a medias. Cualquier otro paso del Grand Prix que resulte bien sí lo cierra.
+app.post('/api/carrera/host', (req, res, next) => {
+  if (String((req.body || {}).action || '') !== 'new') {
+    const json = res.json.bind(res); // justo antes de responder, si el paso resultó (antes de que el panel lea el bingo)
+    res.json = (body) => { if (res.statusCode < 300 && db.stage === 'carrera' && bingoAbandon('carrera')) { for (const s of Object.values(db.sessions)) broadcast(s); } return json(body); };
+  }
+  next();
+});
 // «La carrera de caballos», versión de prueba (pedido de Cote, 12 dic)
 const carreraApi = require('./carrera.js')({ dir: path.dirname(DATA_FILE), sidOf: () => Object.keys(db.sessions)[0] || '', placeOf,
   // quiénes tienen la sala abierta en el celular ahora (como «Conectados»; las personas virtuales de la sala simulada también)
-  onlineOf: () => { const s = Object.values(db.sessions)[0]; return s ? [...(clients[s.id] || [])].map((r) => r.playerToken).filter((t) => t && s.players[t]) : []; }, roscoBusy: () => roscoLock('carrera'), app, db, save, requireAdmin, fail, setStage, festejo,
+  onlineOf: () => { const s = Object.values(db.sessions)[0]; return s ? [...(clients[s.id] || [])].map((r) => r.playerToken).filter((t) => t && s.players[t]) : []; }, roscoBusy: () => roscoLock('carrera'), app, db, save, requireAdmin, fail, setStage: (show, o) => setStage(show, { ...(o || {}), abrir: true }) /* el cierre del bingo a medias lo hace el paso de arriba */, festejo,
   findPlayer: (sid, token) => ((db.sessions[sid] || {}).players || {})[token] || null,
   playersOf: () => (Object.values(db.sessions)[0] || {}).players || {},
   venue: () => (Object.values(db.sessions)[0] || {}).theme || 'frida', push: carreraLive,
@@ -1732,7 +1761,8 @@ app.post('/api/gcper', requireAdmin, (req, res) => {
 app.post('/api/stage', requireAdmin, (req, res) => {
   const show = String((req.body || {}).show);
   if (!STAGES.includes(show)) return fail(res, 400, 'Opción no válida');
-  if (setStage(show) === false) return fail(res, 409, 'El Rosko está en juego: la pantalla sigue en El Rosko hasta que termine la partida');
+  // abrir: el panel de un juego pone su pantalla al abrirse; eso no cierra un bingo a medias (solo un paso hecho a propósito)
+  if (setStage(show, { abrir: !!(req.body || {}).abrir }) === false) return fail(res, 409, 'El Rosko está en juego: la pantalla sigue en El Rosko hasta que termine la partida');
   db.salaAt = Date.now(); aviso(); // un botón del GC de la sala de juegos: el GC Light vuelve a la sala (ver salaManda)
   if (perOff()) aviso(); // tocar un botón del GC saca el GC PER, aunque el escenario sea el mismo
   if (show === 'karaoke') karaoke.refresh(); // primera lectura inmediata, sin esperar al siguiente ciclo
@@ -1758,6 +1788,7 @@ setInterval(() => {
   const s = Object.values(db.sessions)[0];
   if (!s || s.theme !== AUTO_KARAOKE.venue) return;
   if (roscoLock('karaoke')) return; // con El Rosko en juego se espera a que termine (hasta las 22:00)
+  if (familyOf(db.stage) === 'bingo' && bingoBusy(s)) return; // igual con un bingo en pantalla, empezado y sin ganador confirmado (Cote, 26 dic): se espera al ganador (hasta las 22:00); si el bingo quedó a medias detrás de otra pantalla, no se espera (consejo)
   db.autoKaraoke = day;
   if (db.stage !== 'karaoke') { setStage('karaoke'); karaoke.refresh(); console.log('Escenario a Karaoke automático (jueves 21:45, Mercado Kennedy)'); }
   save();
