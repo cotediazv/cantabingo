@@ -210,11 +210,15 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
       if (s.phase !== 'voting') return null; // también en El objeto más extraño (pedido de Cote, 23 nov)
       if (s.players.length <= cap()) return 'No hace falta sortear: caben todos';
       if (s.players.some((p) => p.done) || s.open) return 'Ya empezó la votación';
-      const pool = [...s.players];
+      // quien entró con la llave del QR del animador ya está dentro: no pasa por el sorteo (Cote, 26 dic)
+      const fixed = s.players.filter((p) => p.llave);
+      const pool = s.players.filter((p) => !p.llave);
       for (let i = pool.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-      const keep = new Set(pool.slice(0, cap()).map((p) => p.id));
+      const n = Math.max(0, cap() - fixed.length);
+      if (!n) return 'No hace falta sortear: los cupos ya están completos';
+      const keep = new Set(fixed.concat(pool.slice(0, n)).map((p) => p.id));
       // Tómbola en pantalla que va sacando a los sorteados de a uno, rápido, con redoble (pedido de Cote, 24 nov)
-      const picks = pool.slice(0, cap()).map((p) => p.name);
+      const picks = pool.slice(0, n).map((p) => p.name);
       s.drawRoll = { at: Date.now(), ms: picks.length * DRAW_STEP_MS + 900, pool: pool.map((p) => p.name), picks };
       s.players = s.players.filter((p) => keep.has(p.id));
       s.signup = false;
@@ -359,5 +363,23 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
 
   // Sorteo de juegos: cuando sale El Festival o El objeto más extraño, la votación parte de cero con ese juego
   const start = (mode) => { db.vote = blank(mode === 'karaoke' ? 'karaoke' : 'objeto'); changed(); };
-  return { rev: () => v().rev, clear: () => { db.vote = blank(); }, start };
+  // Llave del QR del animador (Cote, 26 dic): la persona queda inscrita y dentro de los participantes, sin pasar por el
+  // sorteo. Si ya no cabe (sorteo hecho o más llaves que cupos), se suma un cupo. Devuelve un texto de error o null.
+  const llave = (token, name) => {
+    const s = v();
+    if (s.phase !== 'voting') return 'El concurso ya pasó a los resultados';
+    if (rollingNow(s)) return 'Espera a que termine el sorteo en pantalla';
+    let p = s.players.find((x) => x.by === token || x.name === name);
+    if (!p) {
+      if (s.players.length >= 200) return 'Ya se completaron las inscripciones';
+      p = { id: crypto.randomBytes(4).toString('hex'), name, thing: '', by: token, votes: {}, done: false };
+      s.players.push(p);
+    }
+    p.llave = true;
+    const fixed = s.players.filter((x) => x.llave).length;
+    if (fixed > cap() || (s.drawnAt && s.players.length > cap())) s.max = Math.min(30, Math.max(fixed, s.players.length));
+    changed();
+    return null;
+  };
+  return { rev: () => v().rev, clear: () => { db.vote = blank(); }, start, llave, mode: () => v().mode, gen: () => v().gen };
 };

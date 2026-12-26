@@ -16,7 +16,8 @@
   - Elegir El Rosko otra vez en el menú deja el sorteo en blanco si los sorteados ya se cargaron en un rosko (`fresh()` en `raffle.js`).
   - Igual en el modo animador (`/animador`) y en `/cc` (`inscPaso()` en `cc.html`). API: `/api/raffle/signup` (abrir o cerrar), `/api/raffle/join` (celular); `signup`, `signups`, `pending`, `need`, `overflow`, `drawRoll`, `batch` en `/api/raffle`. Prueba en `test/api/rosco.test.js`.
   - La frase de las pantallas antes de empezar pasó de «Elegimos 3 participantes al azar entre todos los conectados» a «Elegimos 3 participantes al azar entre los inscritos» (`wheel-ui.js`).
-- **QR de la sala en el teléfono del animador** (Cote, 26 dic): ver `docs/animador.md`.
+- **«📲 Reabrir inscripciones»** (Cote, 26 dic: «Reabrir inscripción… mantienes a los que ya están, para agregar a los que falten»): después de cerrar (y después del sorteo, si faltan participantes), el botón de abajo reabre las inscripciones: los inscritos y los que ya salieron se quedan y se suman los nuevos (antes «Abrir inscripciones otra vez», que tampoco borraba). Prueba en `test/api/llave.test.js`.
+- **QR de la sala en el teléfono del animador** (Cote, 26 dic): es una llave; quien lo escanea queda como sorteado y confirmado. Ver `docs/animador.md`.
 
 ## El Rosko
 

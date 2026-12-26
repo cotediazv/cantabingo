@@ -1176,6 +1176,41 @@ const connectedNames = () => {
   }
   return out;
 };
+// Llave del QR del teléfono del animador (Cote, 26 dic: «el participante escanee este código QR y tenga ingreso directo al
+// juego»): el QR lleva a #/jugar?llave=<código>; el código es aleatorio, lo genera el servidor para el juego en curso y se
+// guarda en los datos (db.llaves[familia] = { code, gen }). Nunca va en el repositorio.
+// Punto de enganche: llaveJuego[familia] = ({ sid, token, name }) => texto de error o null. Familias: rosco, desafio,
+// festival, objeto y carrera (El Grand Prix lo conecta carrera.js: llaveJuego.carrera = …). llaveVigente[familia]() dice
+// si ese juego es el que está en curso y llaveGen[familia]() cambia cuando empieza otra partida (el código viejo deja de valer).
+const llaveJuego = {};
+const llaveVigente = {};
+const llaveGen = {};
+const LLAVE_TXT = { rosco: 'El Rosko', desafio: '¿Quién quiere ser ganador?', festival: 'El Festival', objeto: 'El objeto más extraño', carrera: 'El Grand Prix' };
+app.post(['/api/raffle/reset', '/api/raffle/open'], (_req, _res, next) => { if (db.llaves) { delete db.llaves.rosco; delete db.llaves.desafio; } next(); }); // otra partida: llave nueva
+app.get('/api/llave', requireAdmin, (req, res) => {
+  const fam = String(req.query.juego || '');
+  if (!LLAVE_TXT[fam]) return fail(res, 400, 'Juego desconocido');
+  db.llaves ||= {};
+  const gen = llaveGen[fam] ? String(llaveGen[fam]()) : '';
+  let k = db.llaves[fam];
+  if (!k || k.gen !== gen) { k = db.llaves[fam] = { code: crypto.randomBytes(6).toString('hex'), gen }; save(); }
+  res.json({ code: k.code, juego: fam, listo: !!llaveJuego[fam] });
+});
+app.post('/api/llave', (req, res) => {
+  const b = req.body || {};
+  const sid = String(b.sid || ''); const token = String(b.token || '');
+  const pl = ((db.sessions[sid] || {}).players || {})[token];
+  if (!pl) return fail(res, 403, 'Primero únete a la sala con tu nombre');
+  const code = String(b.llave || '');
+  const fam = Object.keys(db.llaves || {}).find((f) => code && db.llaves[f].code === code);
+  const k = fam && db.llaves[fam];
+  if (!k || (llaveGen[fam] && String(llaveGen[fam]()) !== k.gen)) return fail(res, 410, 'Este código QR ya no vale: pídele al animador el nuevo');
+  if (llaveVigente[fam] && !llaveVigente[fam]()) return fail(res, 409, `${LLAVE_TXT[fam]} no está en juego ahora`);
+  if (!llaveJuego[fam]) return fail(res, 409, `${LLAVE_TXT[fam]} todavía no recibe participantes por QR`);
+  const err = llaveJuego[fam]({ sid, token, name: pl.name });
+  if (err) return fail(res, 409, err);
+  res.json({ ok: true, juego: fam, nombre: LLAVE_TXT[fam], name: pl.name });
+});
 const raffleApi = require('./raffle.js')({ placeOf, app, db, save, requireAdmin, fail, setStage, refreshAll, connectedNames, festejo, notify: () => { Object.values(db.sessions).forEach((s) => broadcast(s)); aviso(); } }); // aviso(): las pantallas leen al instante la inscripción
 
 let lightApi = null; // sala light (light.js): se conecta más abajo
@@ -1187,6 +1222,11 @@ const vote = require('./vote.js')({ eventoNombre, placeOf, app, db, save, requir
   findPlayer: (sid, token) => ((db.sessions[sid] || {}).players || {})[token] || null,
   venue: () => (Object.values(db.sessions)[0] || {}).theme || 'frida',
   notify: () => Object.values(db.sessions).forEach((s) => broadcast(s)) });
+// Llave del QR del animador: El Rosko y ¿Quién quiere ser ganador? (sorteado y confirmado), El Festival y El objeto más
+// extraño (inscrito y dentro, sin sorteo)
+for (const g of ['rosco', 'desafio']) { llaveJuego[g] = ({ name }) => raffleApi.llave(name); llaveVigente[g] = () => raffleApi.game() === g; }
+llaveJuego.festival = ({ token, name }) => vote.llave(token, name); llaveVigente.festival = () => vote.mode() === 'karaoke'; llaveGen.festival = () => vote.gen();
+llaveJuego.objeto = ({ token, name }) => vote.llave(token, name); llaveVigente.objeto = () => vote.mode() === 'objeto'; llaveGen.objeto = () => vote.gen();
 // «¿Quién quiere ser ganador?» (antes «billonario»): trivia de 12 escalones con un concursante en el escenario
 const desafio = require('./desafio.js')({ placeOf, roscoBusy: () => roscoLock('desafio'), app, db, save, requireAdmin, fail, setStage, festejo,
   findPlayer: (sid, token) => ((db.sessions[sid] || {}).players || {})[token] || null,

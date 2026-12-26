@@ -37,7 +37,7 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
   // Cupos que faltan: El Rosko, hasta 3; ¿Quién quiere ser ganador?, uno a la vez (0 mientras el último sorteado todavía no sube)
   const need = () => (gameOf(db.raffle) === 'desafio' ? (((db.desafio || {}).team || []).length < db.raffle.picked.length ? 0 : 1) : Math.max(0, CUPOS.rosco - db.raffle.picked.length));
   const rollingDraw = (r) => !!(r.drawRoll && Date.now() - r.drawRoll.at < r.drawRoll.ms);
-  const blankInsc = () => ({ signup: false, signupUntil: 0, signupAt: 0, signups: [], drawRoll: null, batch: null });
+  const blankInsc = () => ({ signup: false, signupUntil: 0, signupAt: 0, signups: [], drawRoll: null, batch: null, llaves: [] });
 
   const names = () => Object.values(db.people).sort((a, b) => a.name.localeCompare(b.name, 'es')).map((p) => p.name);
   const shuffle = (a) => {
@@ -57,7 +57,7 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
     return res.json({ mode: 'rosco', game: gameOf(r), picked: r.picked, places, confirm: conf(), declined: declined(), roll: r.roll, rollMs: ROLL_MS, now: Date.now(), pool: names().filter((n) => on.has(n) && !no.has(n)).length,
       // Inscripción (Cote, 26 dic): abierta o no, el reloj, los anotados, cuántos cupos quedan y la tómbola de El Festival
       signup: signupOn(), clockUntil: signupOn() ? r.signupUntil : 0, clockMs: SIGNUP_MS, signupAt: r.signupAt || 0, signups: signups(), away: signups().filter((n) => !on.has(n)), pending: pending(on).length, need: need(),
-      overflow: !signupOn() && need() > 0 && pending(on).length > need(), drawRoll: dr, batch: r.batch || null });
+      overflow: !signupOn() && need() > 0 && pending(on).length > need(), drawRoll: dr, batch: r.batch || null, llaves: (r.llaves || []).filter((n) => r.picked.includes(n)) });
   });
 
   app.get('/api/people', requireAdmin, (_req, res) => { const on = connectedNames(); res.json({ names: names(), connected: names().filter((n) => on.has(n)) }); });
@@ -295,5 +295,21 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
     if (r && r.signup && r.signupUntil && Date.now() >= r.signupUntil) { r.signup = false; save(); notify(); }
     simInsc();
   }, 500).unref();
-  return { fresh };
+  // Llave del QR del animador (Cote, 26 dic: «si tenemos 4 confirmados y necesito 5, yo poder con el QR agregar a alguien
+  // manualmente»): la persona queda como sorteada y confirmada, sin tómbola y sin «¿Quieres jugar?» (el animador la llamó).
+  // En ¿Quién quiere ser ganador?, como el siguiente concursante. Devuelve un texto de error o null.
+  const llave = (name) => {
+    const r = db.raffle; const g = gameOf(r);
+    if (r.mode === 'tie') return 'Ahora hay un desempate del bingo';
+    if ((r.roll && Date.now() - r.roll.at < ROLL_MS) || rollingDraw(r)) return 'Espera a que termine el sorteo en pantalla';
+    const have = r.picked.find((n) => key(n) === key(name));
+    if (!have && r.picked.length >= GAMES[g].max) return g === 'desafio' ? 'Ya están los 4 participantes de esta partida' : 'Ya están todos los participantes';
+    if (have) conf()[have] = 'ok';
+    else { r.picked.push(name); conf()[name] = 'ok'; r.mode = 'rosco'; }
+    r.llaves = (r.llaves || []).filter((n) => key(n) !== key(name)).concat(have || name); // el panel anuncia «Entró con el QR»
+    r.declined = declined().filter((n) => key(n) !== key(name));
+    save(); notify();
+    return null;
+  };
+  return { fresh, llave, game: () => gameOf(db.raffle) };
 };

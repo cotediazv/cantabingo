@@ -645,7 +645,8 @@ function inscPaso(r, picked, dec, des, roleTxt, rolling) {
   } else if (pend.length > nWant) o.main = btn('🎲 Sortear entre ' + pend.length + ' inscritos', 'raffleDraw', '', 'big primary paso');
   else if (pend.length) o.main = btn(des || pend.length === 1 ? '✔ Seguir con ' + h(pend[0]) : '✔ Seguir con los ' + pend.length + ' inscritos', 'raffleDraw', '', 'big primary paso');
   else if (!r.signupAt && !picked.length) { o.main = btn('📲 Abrir inscripciones', 'inscOn', '', 'big primary paso'); o.alt = btn('🎲 Sortear entre todos los conectados (sin inscripciones)', 'raffleDraw', '', 'big'); }
-  else o.alt = btn('📲 Abrir inscripciones otra vez', 'inscOn', '', 'big');
+  else o.alt = btn(r.signupAt ? '📲 Reabrir inscripciones' : '📲 Abrir inscripciones', 'inscOn', '', 'big');
+  if (r.signupAt && !r.signup && pend.length) o.alt = btn('📲 Reabrir inscripciones', 'inscOn', '', 'big'); // mantiene a los que ya están (Cote, 26 dic)
   return o;
 }
 setInterval(function () { var els = document.querySelectorAll('.insc-clock[data-end]'); for (var i = 0; i < els.length; i++) els[i].innerHTML = clock(Number(els[i].getAttribute('data-end')) - new Date().getTime()); }, 500);

@@ -60,6 +60,7 @@
         $('#rf-ann').innerHTML = rolling ? '<div class="panel ann"><small>📣 Para anunciar</small><span class="ann-t">🎲 Sorteando en pantalla…</span></div>'
           : bt && bt.names.length > 1 ? window.annHtml(`${bt.drawn ? '🎲 ¡Ellos participan!' : '✔ Participan los inscritos'} · ${G.name}`, bt.names.map((n) => ((r.places || {})[n] ? `${n} · 📍 ${r.places[n]}` : n)), [bt.names.every((n) => cf[n] === 'ok') ? 'Que se acerquen a nuestro escenario' : '⏳ Esperando que confirmen en su celular'])
           : bt ? window.annHtml(`${bt.drawn ? '🎲 Salió sorteado entre los inscritos' : '✔ Participa el inscrito'} · ${des ? G.role(picked.length - 1) : G.name}`, [lastP], [(r.places || {})[lastP] ? `📍 ${r.places[lastP]}` : '', cf[lastP] === 'ok' ? 'Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar'])
+          : picked.length && (r.llaves || []).includes(lastP) ? window.annHtml(`📱 Entró con el QR · ${des ? G.role(picked.length - 1) : `${picked.length}.º de 3`} de ${G.name}`, [lastP], [(r.places || {})[lastP] ? `📍 ${r.places[lastP]}` : '', 'Que se acerque a nuestro escenario'])
           : picked.length ? window.annHtml(des ? `🎲 Salió sorteado · ${G.role(picked.length - 1)} de ${G.name}` : `🎲 Salió sorteado · ${picked.length}.º de 3 para El Rosko`, [lastP], [(r.places || {})[lastP] ? `📍 ${r.places[lastP]}` : '', cf[lastP] === 'ok' ? '✅ ¡Confirmó! Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar'])
           : '';
         if (!rolling && dec.length) $('#rf-ann').insertAdjacentHTML('beforeend', `<p class="rf-dec">🙅 Prefirieron jugar online (no entran al sorteo): ${dec.map(esc).join(', ')}</p>`);
@@ -102,19 +103,21 @@
       } else if (canMore && pend.length > nWant) {
         $('#rf-draw').textContent = `🎲 Sortear entre ${pend.length} inscritos`;
         $('#rf-draw').disabled = false; $('#rf-draw').dataset.load = '';
+        alt = { t: '📲 Reabrir inscripciones', signup: '1' }; // mantiene a los que ya están y suma a los nuevos (Cote, 26 dic)
       } else if (canMore && pend.length) {
         $('#rf-draw').textContent = des || pend.length === 1 ? `✔ Seguir con ${pend[0]}` : `✔ Seguir con los ${pend.length} inscritos`;
         $('#rf-draw').disabled = false; $('#rf-draw').dataset.load = '';
+        alt = { t: '📲 Reabrir inscripciones', signup: '1' };
       } else if (canMore && !r.signupAt && !picked.length) { // al empezar: abrir inscripciones
         $('#rf-draw').textContent = '📲 Abrir inscripciones'; $('#rf-draw').disabled = false;
         $('#rf-draw').dataset.signup = '1'; $('#rf-draw').dataset.load = '';
         alt = { t: '🎲 Sortear entre todos los conectados (sin inscripciones)', disabled: !free };
       } else if (canMore && !des && bt && picked.every((n) => cf[n] === 'ok')) { // entraron menos inscritos que cupos: se sigue con los que hay
         $('#rf-draw').textContent = `✔ Cargar El Rosko con ${picked.length}`; $('#rf-draw').disabled = false; $('#rf-draw').dataset.load = '1';
-        alt = { t: `🎲 Sortear uno más entre todos los conectados (${picked.length + 1}.º de 3)`, disabled: !free };
+        alt = { t: '📲 Reabrir inscripciones', signup: '1' }; // faltan participantes: se reabre y quedan los que ya están (Cote, 26 dic)
       } else if (canMore) { // nadie se inscribió (o ya salieron todos los inscritos): el sorteo de siempre
         if (r.signupAt && !pend.length) $('#rf-draw').textContent = `🎲 ${r.signups && r.signups.length ? 'Ya salieron los inscritos' : 'Nadie se inscribió'}: sortear entre todos los conectados (${des ? G.role(picked.length) : `${picked.length + 1}.º de 3`})`;
-        alt = { t: '📲 Abrir inscripciones otra vez', signup: '1' };
+        alt = { t: r.signupAt ? '📲 Reabrir inscripciones' : '📲 Abrir inscripciones', signup: '1' };
       }
       $('#rf-alt').hidden = !alt;
       if (alt) { $('#rf-alt-b').textContent = alt.t; $('#rf-alt-b').disabled = !!alt.disabled; $('#rf-alt-b').dataset.signup = alt.signup || ''; }

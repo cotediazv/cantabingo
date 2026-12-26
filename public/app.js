@@ -1264,6 +1264,11 @@ views.jugar = async (sid) => {
     const gone = setInterval(async () => { const r = await fetch(`/api/sessions/${sid}`).catch(() => null); if (r && r.status === 404) backToStart(); }, 5000);
     return () => { clearInterval(gone); refreshOnShow = false; };
   }
+  const llave = store.get('llave');
+  if (llave) { // entró con la llave del QR del animador: queda dentro del juego en curso, sin sorteo
+    store.del('llave');
+    api('POST', '/api/llave', { sid, token: me.token, llave }).then((x) => toast(`✅ ¡Estás dentro de ${x.nombre}! Acércate a nuestro escenario`)).catch(fail);
+  }
   let st = null;
   let round = null;
   const marks = Object.fromEntries(me.cards.map((c) => [c.no, new Set(c.marks)]));
@@ -2920,6 +2925,10 @@ let cleanup = null;
 async function route() {
   if (typeof cleanup === 'function') cleanup();
   cleanup = null;
+  // Llave del QR del animador (Cote, 26 dic): #/jugar?llave=<código> → se guarda, la persona entra (o pone su nombre) y queda
+  // agregada directo al juego en curso
+  const lm = location.hash.match(/^#\/jugar(\/[^?]*)?\?llave=([A-Za-z0-9]+)/);
+  if (lm) { store.set('llave', lm[2]); history.replaceState(null, '', `#/jugar${lm[1] || ''}`); }
   app.onclick = null;
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
   const screen = !arg && (name === 'gc' || name === 'obs') ? 'escena' : name;
@@ -3413,13 +3422,17 @@ if (new URLSearchParams(location.search).has('diag')) {
 // y el Grand Prix. El Grand Prix se engancha aquí por la dirección del panel (#/carreractl), sin tocar carrera-ui.js.
 window.qrSala = (() => {
   const GAMES = [
-    [/^#\/(ruedactl|ruedas)\b/, 'El Rosko'], [/^#\/sorteoctl\/desafio\b/, '¿Quién quiere ser ganador?'], [/^#\/sorteoctl\b/, 'El Rosko'],
-    [/^#\/desafioctl\b/, '¿Quién quiere ser ganador?'], [/^#\/votoctl\/festival\b/, 'El Festival'], [/^#\/votoctl\/objeto\b/, 'El objeto más extraño'],
-    [/^#\/carreractl\b/, 'Grand Prix'],
+    [/^#\/(ruedactl|ruedas)\b/, 'El Rosko', 'rosco'], [/^#\/sorteoctl\/desafio\b/, '¿Quién quiere ser ganador?', 'desafio'], [/^#\/sorteoctl\b/, 'El Rosko', 'rosco'],
+    [/^#\/desafioctl\b/, '¿Quién quiere ser ganador?', 'desafio'], [/^#\/votoctl\/festival\b/, 'El Festival', 'festival'], [/^#\/votoctl\/objeto\b/, 'El objeto más extraño', 'objeto'],
+    [/^#\/carreractl\b/, 'Grand Prix', 'carrera'],
   ];
+  // El QR es una llave (Cote, 26 dic): lleva a la sala con el código del juego en curso, que da el servidor; quien lo escanea
+  // queda agregado directo al juego (sin sorteo). Si no se puede pedir el código, el QR lleva a la sala como antes.
+  const codes = {}; let codeAt = 0;
+  const famOf = (hash) => { const g = GAMES.find(([re]) => re.test(hash || '')); return g ? g[2] : ''; };
   // La dirección de la sala: la del público si se eligió una en el Centro de control; si no, la raíz de este mismo sitio
   // (no /animador: el QR del teléfono del animador lleva a la sala, no al ingreso del animador)
-  const url = () => `${window.__pub ? `${window.__pub}/` : `${location.origin}/`}#/jugar`;
+  const url = () => { const c = codes[famOf(location.hash)]; return `${window.__pub ? `${window.__pub}/` : `${location.origin}/`}#/jugar${c ? `?llave=${c}` : ''}`; };
   const gameOf = (hash) => { const g = GAMES.find(([re]) => re.test(hash || '')); return g ? g[1] : ''; };
   const img = () => `<img class="qr" alt="Código QR para entrar a la sala" src="/api/qr?text=${encodeURIComponent(url())}">`;
   const small = (game) => `<div class="qrs-mini"><button type="button" class="qrs-open" aria-label="Agrandar el código QR">${img()}</button>
@@ -3435,9 +3448,9 @@ window.qrSala = (() => {
   // Lo pone (o lo vuelve a poner, si el panel se volvió a dibujar) al final del panel
   const mount = (box, game) => {
     let el = box.querySelector(':scope > #qrs');
-    if (el && el.dataset.g === game) return el;
+    if (el && el.dataset.g === game && el.dataset.u === url()) return el;
     if (el) el.remove();
-    el = document.createElement('div'); el.id = 'qrs'; el.className = 'panel qrs'; el.dataset.g = game;
+    el = document.createElement('div'); el.id = 'qrs'; el.className = 'panel qrs'; el.dataset.g = game; el.dataset.u = url();
     el.innerHTML = small(game);
     el.addEventListener('click', (e) => { if (e.target.closest('.qrs-open')) open(game); });
     box.appendChild(el);
@@ -3449,6 +3462,11 @@ window.qrSala = (() => {
     const game = on ? gameOf(location.hash) : '';
     const el = box && box.querySelector(':scope > #qrs');
     if (!game) { if (el) el.remove(); close(); return; }
+    const fam = famOf(location.hash);
+    if (fam && (!(fam in codes) || Date.now() - codeAt > 15000)) { // el código del juego en curso (cambia con cada partida)
+      codeAt = Date.now(); if (!(fam in codes)) codes[fam] = '';
+      api('GET', `/api/llave?juego=${fam}`).then((x) => { codes[fam] = x.code; }).catch(() => {});
+    }
     mount(box, game);
   };
   setInterval(sync, 700);
