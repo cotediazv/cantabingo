@@ -609,7 +609,8 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       const all = G.dpAll[t] || (G.dpAll[t] = []); for (let k = 0; k < d.vale; k++) all.push(p);
       // (Cote, 26 dic: «cada desafío vale 50 puntos», «se tiene que sumar a los puntos que le da su escudería»): cada desafío
       // completado (puntaje mayor que 0) suma GP_DES_PTS a su puntaje, que también lleva los puntos de su equipo en cada carrera
-      const w = s.wallets[t]; if (w) { const gan = p > 0 ? GP_DES_PTS * d.vale : 0; w.dp = (w.dp || 0) + gan; w.pts = (w.pts || 0) + gan; w.played = true; w.desN = (w.desN || 0) + (p > 0 ? d.vale : 0); }
+      // (Cote, 26 dic) los desafíos de la práctica no dan puntos: los 50 cuentan solo en las carreras (la batería sí carga)
+      const w = s.wallets[t]; if (w) { const gan = p > 0 && kindOf(run) !== 'prac' ? GP_DES_PTS * d.vale : 0; w.dp = (w.dp || 0) + gan; w.pts = (w.pts || 0) + gan; w.played = true; w.desN = (w.desN || 0) + (p > 0 ? d.vale : 0); }
     }
     const top = Object.entries(d.res).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t, p]) => ({ name: (s.wallets[t] || {}).name || '', pts: p, horse: sup[t] }));
     G.desPrev = d.res;
@@ -691,6 +692,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   // elige el momento: sin «perdido» ni «perfecto»). Si el auto está fuera de la pista, se aplica en cuanto vuelve. Sin gesto,
   // sin botón y sin el turbo de prueba de la práctica.
   const GP_DES_LLENA = 3; // desafíos completados que llenan la batería
+  const GP_TURBO_VMIN = 0.35; // menos de unos 5 km/h (16 toques/s ≈ 240 km/h) cuenta como detenido para el turbo
   const GP_DES_PTS = 50; // lo que vale cada desafío completado en el puntaje del público (Cote, 26 dic)
   const cargaVivo = (bat, hecho, vale = 1) => { if (!hecho) return bat; const nb = bat + (100 / GP_DES_LLENA) * vale; return nb >= 99.5 ? 100 : Math.round(nb * 10) / 10; };
   const turboAuto = (s, now) => {
@@ -701,6 +703,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       const cur = turOf(run, h); if (cur && now < cur.to) continue;
       const g0 = (run.gp || {})[r.token];
       if (g0 && (g0.off || (g0.lat != null && (g0.lat > 1 || g0.lat < -1.05)))) continue; // fuera de la pista: en cuanto vuelva
+      if (velOf(s, r, now) < GP_TURBO_VMIN) continue; // (Cote, 26 dic) detenido (0 km/h o casi): el turbo se guarda y sale cuando vuelve a andar
       run.tu[h] = { from: now, to: now + GP_TURBO_MS, k: '' };
       G.bat[h] = 0; run.tun[h] = (run.tun[h] || 0) + 1;
       run.tev.push({ h, at: now, k: 'turbo' }); if (run.tev.length > 30) run.tev.splice(0, 10);
@@ -984,7 +987,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   };
   // Al cerrarse la inscripción reabierta (a mano o por el reloj), los nuevos inscritos entran solos
   const inscCierra = (s, now) => { const re = s.insc && s.insc.open && s.insc.re; if (s.insc) s.insc.open = false; if (re && s.phase === 'lobby' && s.riders.length < RIDERS) inscLlena(s, now); };
-  const tick = (s) => { if (s.insc && s.insc.open && Date.now() >= s.insc.until) { inscCierra(s, Date.now()); s.rev = (s.rev || 0) + 1; } checkEnd(s, Date.now()); };
+  const tick = (s) => { if (s.insc && s.insc.open && Date.now() >= s.insc.until) { inscCierra(s, Date.now()); s.rev = (s.rev || 0) + 1; save(); } checkEnd(s, Date.now()); }; // (consejo, 26 dic: si el reloj cerró y entraron pilotos nuevos, queda guardado)
   // las inscripciones se cierran solas al agotarse el reloj (como en El Festival)
   setInterval(() => { const s = db.carrera; if (s && s.insc && s.insc.open && Date.now() >= s.insc.until) { inscCierra(s, Date.now()); s.rev = (s.rev || 0) + 1; save(); changed(); } }, 500).unref();
 

@@ -147,3 +147,15 @@ body.cr-nopista-on.cr-on .venue-mark.vm-full { left: auto; right: 1.5vw; bottom:
    debajo del recuadro de instrucciones (que deja libre el alto del logo) */
 #cr.ph-lobby > .cr-in { bottom: 16vh !important; }
 body.cr-lobby-on.cr-on .venue-mark.vm-full { left: 1.5vw; right: auto; transform: none; bottom: 1.2vh; }
+/* Celular del público (consejo, 26 dic): «Batería 83 %» en blanco sobre un celeste más oscuro (contraste 4,5:1 o más) y el
+   aviso del turbo con margen a los lados, arriba y sobre un fondo propio (no encima del dibujo de la mano) */
+.gpd-bat i { background: linear-gradient(90deg, #0a5a90, #0b6aa8); }
+.pcr-starfx.gp-turbo { justify-content: flex-start; padding: 14vh 16px 0; box-sizing: border-box; background: rgba(6, 8, 18, .82); }
+.pcr-starfx.gp-turbo b { font-size: 6rem; }
+.pcr-starfx.gp-turbo span { max-width: 100%; box-sizing: border-box; padding: 10px 14px; border-radius: 12px; background: rgba(20, 24, 40, .95); }
+/* GC con 5 equipos en carrera y en turbo (consejo, 26 dic): «⚡ 100 %» no se sale de la tarjeta (pasa abajo del rótulo si no
+   cabe, alineado a la derecha) */
+#crg .cr-rc.gp .cr-barra { flex-wrap: wrap; justify-content: space-between; row-gap: .2vh; min-width: 0; }
+#crg .cr-rc.gp .cr-barra b { white-space: nowrap; margin-left: auto; }
+/* Desafío del público (Cote, 26 dic): arrastrar el dedo en el desafío no mueve la página */
+.gpd-cv, .gpd-cv canvas { touch-action: none; }

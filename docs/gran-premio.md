@@ -2,6 +2,15 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Arreglos del consejo y decisiones de Cote (26 dic; rama `claude/juegos-26dic`)
+
+- **Turbo con el auto detenido** (Cote): si al auto le llega el turbo a 0 km/h o casi (menos de unos 5 km/h, `GP_TURBO_VMIN`), se guarda y sale cuando vuelve a andar; no se pierde.
+- **La práctica no da puntos** (Cote): los 50 por desafío cuentan solo en las carreras; la batería de la práctica sigue cargando, con el tope del 50 % que pasa a la carrera. La batería llena pasa a la largada de la siguiente carrera (Cote: no cambia). Sin margen de conexión (Cote: no cambia).
+- **Resultado del desafío:** el celular lo reintenta hasta que el servidor lo recibe, dentro del plazo del desafío; dice «¡Listo! N puntos» solo con la confirmación (mientras, «Enviando tu resultado…»); el servidor no cuenta dos veces el mismo. Con 0 puntos: «0 puntos: esta vez no sumó».
+- **Celular del público:** la barra de la batería en celeste oscuro (el texto blanco se lee); el aviso «¡TURBO!» arriba, con margen a los lados y sobre fondo propio.
+- **GC:** el nombre del piloto a 14 px o más en carrera y en turbo; «⚡ 100 %» dentro de la tarjeta.
+- Al cerrar el reloj la inscripción reabierta durante una lectura, lo que cambió queda guardado (`save()` en `tick`).
+
 ## Turbo automático, puntaje del público, pedal, lámina, reabrir inscripción y podio (26 dic, Cote; rama `claude/gp-vivo-todo`)
 
 Solo en vivo; `/gps` no cambia.
