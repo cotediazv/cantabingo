@@ -67,8 +67,8 @@ const PANEL_ID = rnd(6);
 // si el servidor dice que el mismo paso se repitió desde este mismo panel (doble toque), no se muestra ningún aviso
 // 10 s solo para los pasos de los juegos; el karaoke espera a la planilla de Google (hasta 25 s) y el respaldo a Drive
 const STEP_URL = /^\/api\/(sessions\/[^/]+\/host\/[a-z]+|wheels\/[^/]+\/act|desafio\/host|enpie\/host|carrera\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak|signup)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/;
-// el resultado de un desafío del Grand Prix: 2 s, para que alcance a reintentar antes del cierre (consejo, 26 dic)
-const apiMs = (url) => (/^(\/gp[ps])?\/api\/carrera\/des$/.test(url) ? 2000 : STEP_URL.test(url) ? 10000 : /^\/api\/respaldo/.test(url) ? 90000 : 30000);
+// el resultado de un desafío del Grand Prix (en vivo y /gpp, que reintentan; /gps, marcado con window.__gps, no reintenta y queda con 30 s): 2 s, para que alcance a reintentar antes del cierre (consejo, 26 dic)
+const apiMs = (url) => (/^\/api\/carrera\/des$/.test(url) && !window.__gps ? 2000 : STEP_URL.test(url) ? 10000 : /^\/api\/respaldo/.test(url) ? 90000 : 30000);
 const inFlight = new Map();
 async function api(method, url, body) {
   const key = method !== 'GET' ? `${method} ${url} ${body ? JSON.stringify(body) : ''}` : '';

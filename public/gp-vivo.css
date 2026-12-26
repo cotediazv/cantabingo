@@ -161,6 +161,7 @@ body.cr-lobby-on.cr-on .venue-mark.vm-full { left: 1.5vw; right: auto; transform
 .gpd-cv, .gpd-cv canvas { touch-action: none; }
 
 /* Aviso del turbo en el celular del público (diseñador, 26 dic): arriba, en una fila, sin tapar el dibujo del desafío ni «puntos» */
-.pcr-starfx.gp-turbo { flex-direction: row; align-items: center; justify-content: center; bottom: auto; padding: 6px 16px; gap: 8px; background: rgba(6, 8, 18, .92); box-shadow: 0 6px 18px rgba(0, 0, 0, .6); }
+.pcr-starfx.gp-turbo { flex-direction: row; align-items: center; justify-content: center; bottom: auto; padding: 6px 16px; gap: 8px; background: rgb(6, 8, 18); box-shadow: 0 6px 18px rgba(0, 0, 0, .6); }
 .pcr-starfx.gp-turbo b { font-size: 1.7rem; }
 .pcr-starfx.gp-turbo span { padding: 4px 8px; font-size: .95rem; white-space: nowrap; background: none; }
+@media (max-width: 340px) { .pcr-starfx.gp-turbo { padding: 8px 6px; gap: 4px; } .pcr-starfx.gp-turbo b { font-size: 1.4rem; } .pcr-starfx.gp-turbo span { padding: 4px 2px; font-size: .8rem; } }
