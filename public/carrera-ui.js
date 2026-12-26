@@ -886,7 +886,9 @@
       const m = Math.round(hr.height * 0.035); const gap = Math.round(hr.height * 0.025); // el margen con el borde del pasto y el espacio entre las piezas
       // ronda 4 (consejo, 22 dic: «la torre no tapa asfalto ni autos»): la torre va a la izquierda, fuera de la imagen; su ancho
       // es GPS_TORRE del alto de la transmisión (56em con 1em = alto/100, gp.css). Bloque: torre · transmisión · QR
-      const GPS_TORRE = 0.74;
+      // En vivo (consejo, 26 dic: la letra de la torre, ~9 px, no se leía a 1080p en la sala): la torre va con letra 3,3 veces más
+      // grande (gp-vivo.css, .cr-tvt 3.3em) y 58em de ancho: 0,58 × 3,3 del alto de la transmisión
+      const GPS_TORRE = window.__gps ? 0.74 : 0.58 * 3.3;
       const aw = r.width - 2 * m - (qrW ? qrW + gap : 0) - gap; const ah = r.height - 2 * m - (hdH ? hdH + gap : 0);
       let w = aw / (1 + (GPS_TORRE * 9) / 16); let h = (w * 9) / 16; if (h > ah) { h = ah; w = (h * 16) / 9; }
       if (w < 160 || h < 90) return null;
@@ -1876,7 +1878,10 @@
     while (f > H * GPS_CARTEL_MIN && sobra()) { f = Math.floor(f * 0.93); el.style.fontSize = `${f}px`; }
     if (!sobra() || !el.classList) return;
     el.classList.add('gps-dos'); const H2 = parseFloat(getComputedStyle(el).maxHeight) || el.clientHeight * 1.6; f = Math.round(H2 * 0.36); el.style.fontSize = `${f}px`; // el cartel crece: 2 líneas en el alto del título
-    while (f > 6 && sobra()) { f = Math.max(6, Math.floor(f * 0.94)); el.style.fontSize = `${f}px`; if (f === 6) break; }
+    // en vivo (consejo, 26 dic: el cartel rosado «DESAFÍO 4…» se cortaba mal en 3 líneas): como mucho 2 líneas, parejas
+    const cs = getComputedStyle(el); const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    const tres = () => !window.__gps && el.scrollHeight - pad > f * 1.12 * 2.6;
+    while (f > 6 && (sobra() || tres())) { f = Math.max(6, Math.floor(f * 0.94)); el.style.fontSize = `${f}px`; if (f === 6) break; }
   };
   const gpTvFmt = (ms) => `+${(Math.max(0, ms) / 1000).toFixed(3)}`; // la diferencia con el líder, con punto (Cote: «tiempos con punto»)
   // /gps (Cote, 23 dic, mirando su tele: «EQUIPO AMAR», «EQUIPO ROJ» tapados por los tiempos y en la parrilla «EQUIPO AMARIL»
@@ -2666,6 +2671,10 @@
       const poleH = window.__gps && st.phase === 'bets' ? gpPole(st) : '';
       const html = gpS ? (st.horses.length ? gpScene2(st) : gpScene1(st)) : `${poleH}${top}${qrBox()}${banner}${cards}`;
       const key = `${inscOn(st) ? `i${st.insc.open}${st.insc.n}` : ''}${st.phase}:${st.race}:${left != null}:${st.horses.map((h) => `${h.name}${h.out}${h.turbo}${st.run && st.run.last === h.horse}${st.phase === 'bets' || st.phase === 'lobby' ? `${h.nb}${h.lar || ''}` : ''}`).join()}:${st.clas ? `${st.clas.done}${st.clas.order.join('')}` : ''}:${banner}:${gpS}:${st.pista}:${poleH ? 'pole' : ''}`;
+      { // en vivo (consejo, 26 dic: «N apoyando» tapaba el logo del local y el aviso tocaba el de KRB): la fila de arriba deja libre el ancho de los logos, con aire
+        const vm = document.getElementById('venue-mark'); const vw = vm && vm.getClientRects().length ? Math.round(vm.getBoundingClientRect().width) : 0; const v = `${vw}px`;
+        if (!window.__gps && box.style.getPropertyValue('--crg-vmw') !== v) { box.style.setProperty('--crg-vmw', v); shell = ''; }
+      }
       if (key !== shell) { shell = key; inf.innerHTML = html; patchTb(inf, st, 3); fitNames(inf); fitAll(inf); } else {
         patchCards(inf, st); patchTb(inf, st, 3);
         const s = inf.querySelector('[data-say]'); const sv = sayOf(st); if (setSay(s, st, sv)) fitLine(s);
@@ -2700,7 +2709,7 @@
     // anotados (2 o más); con menos de 2, el sorteo entre todos los de la sala, como antes
     const inscPanel = (st) => {
       const I = st.insc; const n = I ? I.n : 0; const lib = I ? I.libres : 0; const hay = st.horses.length;
-      if (I && I.open) return `<div class="vc-signup on"><p><b>📲 Inscripciones abiertas · <span data-crclock>${mmss(inscLeft(st) || 0)}</span></b> · ${n === 1 ? '1 inscrito' : `${n} inscritos`}</p><button type="button" data-cr="inscribir" data-on="0">Cerrar</button></div>`;
+      if (I && I.open) return `<button class="primary big paso" data-cr="inscribir" data-on="0">⏹ Cerrar inscripciones · <span data-crclock>${mmss(inscLeft(st) || 0)}</span> · ${n === 1 ? '1 inscrito' : `${n} inscritos`}</button>`; // el botón verde de abajo, como en El Rosko (consejo, 26 dic)
       if (hay) { // con pilotos ya arriba: «Reabrir inscripción» mantiene a los que están y completa los lugares que faltan (Cote, 26 dic)
         if (hay >= 5) return '';
         return `${I && I.re && lib ? `<button type="button" data-cr="riders">🎲 Completar ${5 - hay === 1 ? 'el lugar que falta' : `los ${5 - hay} lugares que faltan`} (${lib === 1 ? '1 inscrito' : `${lib} inscritos`})</button>` : ''}<button type="button" data-cr="inscribir" data-on="1">📲 Reabrir inscripción</button>`;
@@ -2737,7 +2746,7 @@
           : st.cfg.modo === 'gp' && !st.pista ? '<button class="primary big paso" data-cr="pista">🛣️ Pista en pantalla</button>'
           : st.cfg.modo === 'gp' ? '<button class="primary big paso" data-cr="go">🏁 Iniciar carrera</button>'
           : `<button class="primary big paso" data-cr="go">🏁 Largar ${st.race === st.races ? 'la final' : `la carrera ${st.race}`}</button>`;
-        if (st.cfg.modo === 'gp' && G.pole && G.fase === 'parrilla' && st.race === (st.first || 1)) { const ph = st.horses.find((h) => h.horse === G.pole.horse); if (ph) step += window.annHtml('📣 Para anunciar · la pole', [`Pole position: ${ph.hname} · ${ph.name} · ${gpMs(G.pole.t)}`], (G.clas.order || []).map((hh, i) => { const o = st.horses.find((x) => x.horse === hh) || {}; const t = G.clas.t[hh]; return `${i + 1}.º ${o.hname} · ${t ? gpMs(t) : 'sin tiempo'}${G.clas.cuts[hh] ? ` (+${G.clas.cuts[hh]} s por cortar)` : ''}`; })); }
+        if (st.cfg.modo === 'gp' && G.pole && G.fase === 'parrilla' && st.race === (st.first || 1)) { const ph = st.horses.find((h) => h.horse === G.pole.horse); if (ph) step += window.annHtml('La pole', [`Pole position: ${ph.hname} · ${ph.name} · ${gpMs(G.pole.t)}`], (G.clas.order || []).map((hh, i) => { const o = st.horses.find((x) => x.horse === hh) || {}; const t = G.clas.t[hh]; return `${i + 1}.º ${o.hname} · ${t ? gpMs(t) : 'sin tiempo'}${G.clas.cuts[hh] ? ` (+${G.clas.cuts[hh]} s por cortar)` : ''}`; })); }
         body = `<div class="cr-now"><small>${esc(raceName(st))} · equipos repartidos por la Sala${left != null ? ` · <span data-crleft>${mmss(left)}</span>` : ''} · larga cuando quieras</small><b>${nf(st.inTeams)} ${st.inTeams === 1 ? 'persona apoyando' : 'personas apoyando'}</b><span>${rowTxt(st.row) ? `Puntos de esta carrera: ${esc(rowTxt(st.row))} para cada persona del equipo` : 'Esta carrera no da puntos: el público gana puntos solo con el podio final (400 · 250 · 100)'}</span></div>
           ${st.cfg.modo === 'gp' ? (() => { const off = st.horses.filter((h) => !h.out && !h.vol && !h.bot); /* los virtuales de la sala simulada no tienen volante */ return off.length ? `<p class="cr-voloff">⚠ Volante apagado: ${off.map((h) => `${esc(h.hname)}${h.paso ? ` (${esc(GP_PASO_TXT[h.paso] || '')})` : ''}`).join(', ')}. Que toque «Toca aquí» en su celular hasta quedar a pantalla completa</p>` : '<p class="cr-volon">✅ Todos los volantes encendidos</p>'; })() : ''}
           ${cq ? `<p class="cr-clasp">${cq.done ? '⏱ Clasificación terminada: así largan' : cq.live ? `⏱ Clasificación: los pilotos tocan su celular · quedan <span data-cqleft>${cqLeft(cq)}</span> s` : '⏱ La clasificación parte en segundos (1 minuto)'}</p>` : ''}
@@ -2802,7 +2811,7 @@
     const stop = follow(paint, '/api/carrera/host');
     const first = await api('GET', '/api/carrera/host').catch(() => null);
     // Al entrar: si no hay un juego a medias, parte uno nuevo y la pantalla pasa al juego
-    if (first && ((first.phase === 'done' && first.reveal === 'publico') || (first.phase === 'lobby' && !first.horses.length))) { const st = await api('POST', '/api/carrera/host', { action: 'new' }).catch(fail); if (st) { sync(st); stop.seen(st); paint(st); } }
+    if (first && ((first.phase === 'done' && first.reveal === 'publico') || (first.phase === 'lobby' && !first.horses.length && !first.insc))) { const st = await api('POST', '/api/carrera/host', { action: 'new' }).catch(fail); if (st) { sync(st); stop.seen(st); paint(st); } }
     const act = async (body, b) => {
       if (b) b.disabled = true;
       try { const st = await api('POST', '/api/carrera/host', body); sync(st); stop.seen(st); shown = ''; paint(st); } catch (err) { fail(err); if (b) b.disabled = false; }
@@ -3593,7 +3602,7 @@
       else { if (ahead) rows.push([`▲ ${nm(ahead.o.horse).n}  +${sec(ahead)} s`, nm(ahead.o.horse).c]); if (behind) rows.push([`▼ ${nm(behind.o.horse).n}  −${sec(behind)} s`, nm(behind.o.horse).c]); }
       if (S.dk > 0.1 && S.v * (S.k || 1) * GP_KMH > 60) rows.push(['REBUFO · detrás de otro auto, vas más rápido', '#9fe3ff']);
       sides.forEach((q) => rows.push([`${q.left ? '◀' : '▶'} Al lado: ${nm(q.o.horse).n}`, nm(q.o.horse).c]));
-      rows.forEach((r, i) => { const bw = W * 0.24; const by = (gpV() ? top : top + 40) + i * 26; x.save(); x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(8, by, bw, 22); x.fillStyle = r[1]; x.fillRect(8, by, 5, 22); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'left'; fit(r[0], bw - 16, 14, 800); x.fillText(r[0], 16, by + 12); x.restore(); });
+      rows.forEach((r, i) => { const bw = W * 0.24; const by = (gpV() ? (window.__gps ? top : top + 28 /* en vivo (consejo, 26 dic): bajo el «km/h», sin montarse */) : top + 40) + i * 26; x.save(); x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(8, by, bw, 22); x.fillStyle = r[1]; x.fillRect(8, by, 5, 22); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'left'; fit(r[0], bw - 16, 14, 800); x.fillText(r[0], 16, by + 12); x.restore(); });
     }
     // las luces de la largada (las mismas del GC) y el «¡YA!»
     const ms = pst && pst.run && !pst.run.fin ? (S.ms0 != null ? S.ms0 : myStart() - snow()) : -9999; // (S.ms0: la misma hora del cuadro que el texto de la espera, así nunca salen juntos)

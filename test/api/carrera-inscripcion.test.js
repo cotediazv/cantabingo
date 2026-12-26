@@ -98,3 +98,21 @@ test('la inscripción en el panel, en el modo animador y en /cc; los textos del 
   assert.match(cc, /btn\('📲 Abrir inscripciones', 'crAct', d\('x', 'inscribir'\) \+ d\('on', '1'\)/, '/cc: abrir inscripciones');
   assert.match(cc, /if \(el\.getAttribute\('data-todos'\)\) body\.todos = 1;/);
 });
+
+test('Legibilidad del Grand Prix en vivo (consejo, 26 dic): torre grande, cartel en 2 líneas, GC sin tapar los logos, celular acostado, un solo «Para anunciar» y «Cerrar inscripciones» en el botón verde', () => {
+  const fs2 = require('fs'); const path2 = require('path'); const R = path2.join(__dirname, '../..');
+  const ui = fs2.readFileSync(path2.join(R, 'public/carrera-ui.js'), 'utf8');
+  const css = fs2.readFileSync(path2.join(R, 'public/gp-vivo.css'), 'utf8');
+  const cc = fs2.readFileSync(path2.join(R, 'public/cc.html'), 'utf8');
+  assert.match(css, /#cr\.gps-comp \.cr-tvt \{ font-size: 3\.3em; width: 58em; \}/, 'la torre con letra 3,3 veces más grande');
+  assert.match(ui, /const GPS_TORRE = window\.__gps \? 0\.74 : 0\.58 \* 3\.3;/, 'y su lugar en la composición (en /gps, igual)');
+  assert.match(ui, /const tres = \(\) => !window\.__gps && el\.scrollHeight - pad > f \* 1\.12 \* 2\.6;/, 'el cartel rosado en 2 líneas como mucho');
+  assert.match(css, /#crg\.gpm \.cr-in > \.crg-top \{ padding-right: calc\(var\(--crg-vmw, 0px\) \+ 2\.5vw\); \}/, 'GC: la fila de arriba termina antes de los logos');
+  assert.match(ui, /box\.style\.setProperty\('--crg-vmw', v\)/, 'GC: mide el ancho de los logos');
+  assert.match(css, /@media \(orientation: landscape\) and \(max-height: 520px\) \{\n {2}\.gpd \{ display: grid;/, 'celular acostado: el desafío entero');
+  assert.match(ui, /window\.__gps \? top : top \+ 28/, 'celular del piloto: las diferencias bajo el «km/h»');
+  assert.match(ui, /window\.annHtml\('La pole',/, 'un solo «Para anunciar»');
+  assert.match(ui, /class="primary big paso" data-cr="inscribir" data-on="0">⏹ Cerrar inscripciones · <span data-crclock>/, 'panel: «Cerrar inscripciones» en el botón verde');
+  assert.match(cc, /btn\('⏹ Cerrar inscripciones · '/, '/cc: lo mismo');
+  assert.match(ui, /first\.phase === 'lobby' && !first\.horses\.length && !first\.insc\)/, 'abrir el panel con la inscripción abierta no borra a los inscritos');
+});

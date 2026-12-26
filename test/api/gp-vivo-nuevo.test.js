@@ -44,7 +44,7 @@ const enVivo = (src) => src
 // Grand Prix). Para esas pruebas, la pantalla del vivo se lee con `gpV()` escrito como `window.__gps` (lo mismo en el Grand Prix;
 // el vivo además carga gp-sonido.js en todas sus páginas: lo revisa la prueba de abajo)
 const UI_VIVO = path.join(ROOT, 'public', 'carrera-ui.js');
-fs.readFileSync = function (f, o) { const r = leer0.apply(this, arguments); return path.resolve(String(f)) === UI_VIVO && typeof r === 'string' ? r.replace(/gpV\(\)/g, 'window.__gps').replace('if (!window.GPSonido && document.head) {', 'if (window.__gps && !window.GPSonido && document.head) {') : r; };
+fs.readFileSync = function (f, o) { const r = leer0.apply(this, arguments); return path.resolve(String(f)) === UI_VIVO && typeof r === 'string' ? r.replace(/gpV\(\)/g, 'window.__gps').replace(/\(window\.__gps \? top : top \+ 28 \/\*[^*]*\*\/\)/, 'top') /* (en vivo las filas ▲/▼ van 28 px más abajo, bajo el «km/h»: consejo, 26 dic) */.replace('if (!window.GPSonido && document.head) {', 'if (window.__gps && !window.GPSonido && document.head) {') : r; };
 for (const n of DE_GPS) {
   const f = path.join(__dirname, `${n}.test.js`); if (!fs.existsSync(f)) continue;
   const m = new Module(f, module); m.filename = f; m.paths = Module._nodeModulePaths(__dirname);

@@ -1195,7 +1195,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     if (b.yes === false) {
       (s.nope ||= {})[token] = 1; delete s.vols[token];
       const other = drawRiders(s, s.riders, !!s.insc)[0]; // con inscripción, otro inscrito; si no queda ninguno, el lugar queda libre
-      if (other) { r.token = other.token; r.name = other.name; r.ok = false; delete s.team[other.token]; } else if (s.insc) { s.riders = s.riders.filter((x) => x !== r); s.riders.forEach((x, i) => { x.horse = i; }); } else { r.ok = false; }
+      if (other) { r.token = other.token; r.name = other.name; r.ok = false; delete s.team[other.token]; } else if (s.insc) { s.riders = s.riders.filter((x) => x !== r); const last = s.riders.find((x) => x.horse === s.riders.length); if (last) last.horse = r.horse; s.riders.sort((x, y) => x.horse - y.horse); assignAll(s); } // como «Quitar»: los demás se quedan en su auto; solo el último pasa al hueco else { r.ok = false; }
     } else { r.ok = true; }
     assignAll(s); // quien dejó de ser piloto queda en un equipo
     s.rev = (s.rev || 0) + 1; save(); changed();
@@ -1525,6 +1525,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       r.ok = true;
     } else if (action === 'open') { // abrir el tiempo para elegir o cambiar de equipo antes de la carrera siguiente
       if (s.phase !== 'lobby' && s.phase !== 'result') return fail(res, 409, s.phase === 'done' ? 'El juego ya terminó: empieza uno nuevo' : 'Ya se está eligiendo equipo');
+      if (s.riders.length === 1) return fail(res, 409, 'Falta al menos otro piloto: reabre la inscripción'); // mínimo 2, como en «Quitar»
       if (s.riders.length < 2) return fail(res, 409, 'Primero sortea a los pilotos');
       if (s.phase === 'lobby' && s.riders.some((r) => r.ok === false)) return fail(res, 409, 'Falta que confirmen todos los pilotos');
       if (s.phase === 'lobby') { s.races = racesOf(RIDERS); s.r0 = firstOf(s.riders.length); s.race = s.r0 - 1; } // con menos de 5 pilotos se salta las primeras carreras (Cote, 26 dic)

@@ -885,7 +885,7 @@ views.carrera = function () {
       var hs = st.horses || []; var falta = hs.filter(function (x) { return !x.ok; }).length;
       var I = st.insc; var ni = I ? I.n : 0; var lib = I ? I.libres : 0; var gpm = st.cfg && st.cfg.modo === 'gp'; // la inscripción de pilotos, como en El Festival (Cote, 26 dic)
       var reab = btn('📲 Reabrir inscripción', 'crAct', d('x', 'inscribir') + d('on', '1'));
-      if (gpm && I && I.open) { var sl = Math.max(0, Math.ceil((I.until - st.now) / 1000)); gp += '<p class="big"><b>📲 Inscripciones abiertas · ' + Math.floor(sl / 60) + ':' + (sl % 60 < 10 ? '0' : '') + (sl % 60) + '</b> · ' + (ni === 1 ? '1 inscrito' : ni + ' inscritos') + '</p>' + btn('Cerrar', 'crAct', d('x', 'inscribir') + d('on', '0')); }
+      if (gpm && I && I.open) { var sl = Math.max(0, Math.ceil((I.until - st.now) / 1000)); gp += btn('⏹ Cerrar inscripciones · ' + Math.floor(sl / 60) + ':' + (sl % 60 < 10 ? '0' : '') + (sl % 60) + ' · ' + (ni === 1 ? '1 inscrito' : ni + ' inscritos'), 'crAct', d('x', 'inscribir') + d('on', '0'), 'big primary paso'); } // el botón verde, como en El Rosko (consejo, 26 dic)
       else if (!hs.length && gpm) {
         if (!I) gp += btn('📲 Abrir inscripciones', 'crAct', d('x', 'inscribir') + d('on', '1'), 'big primary paso');
         else if (ni > 5) gp += btn('🎲 Sortear los 5 pilotos (' + ni + ' inscritos)', 'crAct', d('x', 'riders'), 'big primary paso');
