@@ -42,9 +42,11 @@ test('Grand Prix: inscripción de pilotos como en El Festival (abrir, anotarse, 
     st = await host('swap', { horse: 0 });
     assert.ok(fuera.includes(st.horses[0].name.split(' ')[0]), '«Cambiar» trae a un anotado que no había salido');
     st = await host('quitar', { horse: 4 }); assert.equal(st.horses.length, 4, '«Quitar» sigue');
-    // 4/3/2 pilotos: se vuelve a sortear entre los anotados
-    st = await host('riders', { n: 3 }); assert.equal(st.horses.length, 3);
-    assert.ok(st.horses.every((h) => siete.includes(h.name.split(' ')[0])), 'con 3 pilotos, también entre los anotados');
+    // con un lugar libre, «🎲 Completar» lo llena con otro inscrito, sin tocar a los demás (Cote, 26 dic)
+    const cuatro = st.horses.map((h) => h.token);
+    st = await host('riders'); assert.equal(st.horses.length, 5);
+    assert.ok(cuatro.every((t) => st.horses.some((h) => h.token === t)), 'los 4 que estaban siguen');
+    assert.ok(st.horses.every((h) => siete.includes(h.name.split(' ')[0])), 'el nuevo también es un anotado');
 
     // 2) «No, gracias» queda fuera (no vuelve a salir ni se puede anotar de nuevo)
     await nuevo(); await host('inscribir', { on: true });

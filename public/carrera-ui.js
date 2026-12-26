@@ -1457,7 +1457,7 @@
   // Arriba a la derecha: cuántas personas juegan en equipos (en la carrera, las que alientan)
   const peopleOf = (st) => (st.phase === 'race' && st.run ? st.run.people : st.phase === 'result' && st.last ? st.last.people : st.inTeams) || 0;
   // La inscripción en el tablero y el GC: el subtítulo, y el reloj mientras está abierta (26 dic)
-  const inscOn = (st) => !!(st && st.phase === 'lobby' && !st.horses.length && st.insc);
+  const inscOn = (st) => !!(st && st.phase === 'lobby' && st.insc && (st.insc.open || !st.horses.length)); // (también al «Reabrir inscripción»)
   const inscSub = (st) => (!inscOn(st) ? '' : st.insc.open ? `Inscripciones abiertas · ${GP_INSC.pantalla}` : st.insc.n > 5 ? 'Inscripciones cerradas · Sorteamos a los 5 pilotos' : st.insc.n >= 2 ? `Inscripciones cerradas · Corren los ${st.insc.n} anotados` : 'Inscripciones cerradas');
   const inscLeft = (st) => (inscOn(st) && st.insc.open && st.insc.until ? secsLeft(st.insc.until) : null);
   // La tómbola del sorteo de pilotos entre los anotados: la misma capa, los mismos textos y el mismo ritmo que la de El Festival
@@ -2699,12 +2699,16 @@
     // desde el celular → «Sortear los 5 pilotos» entre los anotados (con la tómbola en pantalla); si se anotan menos, corren los
     // anotados (2 o más); con menos de 2, el sorteo entre todos los de la sala, como antes
     const inscPanel = (st) => {
-      const I = st.insc; const n = I ? I.n : 0;
-      if (!I) return '<button class="primary big paso" data-cr="inscribir" data-on="1">📲 Abrir inscripciones</button><button type="button" data-cr="riders" data-todos="1">🎲 Sin inscripción: sortear entre todos los de la sala</button>';
-      if (I.open) return `<div class="vc-signup on"><p><b>📲 Inscripciones abiertas · <span data-crclock>${mmss(inscLeft(st) || 0)}</span></b> · ${n === 1 ? '1 inscrito' : `${n} inscritos`}</p><button type="button" data-cr="inscribir" data-on="0">Cerrar</button></div>`;
+      const I = st.insc; const n = I ? I.n : 0; const lib = I ? I.libres : 0; const hay = st.horses.length;
+      if (I && I.open) return `<div class="vc-signup on"><p><b>📲 Inscripciones abiertas · <span data-crclock>${mmss(inscLeft(st) || 0)}</span></b> · ${n === 1 ? '1 inscrito' : `${n} inscritos`}</p><button type="button" data-cr="inscribir" data-on="0">Cerrar</button></div>`;
+      if (hay) { // con pilotos ya arriba: «Reabrir inscripción» mantiene a los que están y completa los lugares que faltan (Cote, 26 dic)
+        if (hay >= 5) return '';
+        return `${I && lib ? `<button type="button" data-cr="riders">🎲 Completar los ${5 - hay === 1 ? 'lugar que falta' : `${5 - hay} lugares que faltan`} (${lib === 1 ? '1 inscrito' : `${lib} inscritos`})</button>` : ''}<button type="button" data-cr="inscribir" data-on="1">📲 Reabrir inscripción</button>`;
+      }
+      if (!I) return '<button class="primary big paso" data-cr="inscribir" data-on="1">📲 Abrir inscripciones</button>';
       if (n > 5) return `<button class="primary big paso" data-cr="riders">🎲 Sortear los 5 pilotos (${n} inscritos)</button>`;
-      if (n >= 2) return `<button class="primary big paso" data-cr="riders" data-n="${n}">🏎️ Corren los ${n} inscritos</button><button type="button" data-cr="inscribir" data-on="1">📲 Abrir inscripciones otra vez</button>`;
-      return `<p class="muted">Se ${n === 1 ? 'inscribió 1 persona' : 'inscribieron menos de 2 personas'}.</p><button class="primary big paso" data-cr="inscribir" data-on="1">📲 Abrir inscripciones otra vez</button><button type="button" data-cr="riders" data-todos="1">🎲 Sortear entre todos los de la sala</button>`;
+      if (n >= 2) return `<button class="primary big paso" data-cr="riders">🏎️ Corren los ${n} inscritos</button><button type="button" data-cr="inscribir" data-on="1">📲 Reabrir inscripción</button>`;
+      return `<p class="muted">Se ${n === 1 ? 'inscribió 1 persona' : 'inscribieron menos de 2 personas'}.</p><button class="primary big paso" data-cr="inscribir" data-on="1">📲 Reabrir inscripción</button><button type="button" data-cr="riders" data-todos="1">🎲 Sortear entre todos los de la sala</button>`;
     };
     const box = $('#cr-ctl'); let shown = ''; let cfgShown = '';
     const paint = (st) => {
@@ -2714,13 +2718,14 @@
       if (st.phase === 'lobby') {
         const vols = Array.isArray(st.vols) ? st.vols : [];
         const wait = st.horses.filter((h) => !h.ok).length;
-        step = st.horses.length ? (wait ? `<button class="primary big paso" disabled>⏳ Esperando que confirmen ${wait === 1 ? '1 piloto' : `${wait} pilotos`}</button>` : `<button class="primary big paso" data-cr="open">▶ Abrir ${st.first === st.races ? 'la final' : `la carrera ${st.first || 1}`}</button>`) : st.cfg.modo === 'gp' ? inscPanel(st) : '<button class="primary big paso" data-cr="riders">🎲 Sortear a los 5 pilotos</button>';
+        const insOn = st.cfg.modo === 'gp' && st.insc && st.insc.open;
+        step = st.horses.length && !insOn ? `${wait ? `<button class="primary big paso" disabled>⏳ Esperando que confirmen ${wait === 1 ? '1 piloto' : `${wait} pilotos`}</button>` : `<button class="primary big paso" data-cr="open">▶ Abrir ${st.first === st.races ? 'la final' : `la carrera ${st.first || 1}`}</button>`}${st.cfg.modo === 'gp' ? inscPanel(st) : ''}` : st.cfg.modo === 'gp' ? inscPanel(st) : '<button class="primary big paso" data-cr="riders">🎲 Sortear a los 5 pilotos</button>';
         // Menos pilotos (Cote, 26 dic): con 4 parte desde la segunda carrera; con 3 o 2, una sola carrera (la final)
-        const nPil = `<div class="cr-npil"><p class="muted">${st.horses.length ? `Son ${st.horses.length} pilotos. Sortear de nuevo con otra cantidad: quedan los que ya confirmaron y siguen conectados.` : '¿Menos pilotos?'} Con 4 se parte desde la segunda carrera; con 3 o 2, una sola carrera:</p>${[5, 4, 3, 2].filter((n) => n !== (st.horses.length || 5)).map((n) => `<button type="button" data-cr="riders" data-n="${n}">🎲 ${n} pilotos</button>`).join(' ')}</div>`;
-        body = `${howtoPanel(st.horses.length)}${nPil}
+        // (los botones «🎲 4/3/2 pilotos» se quitaron, Cote 26 dic: la cantidad es la de pilotos que hay al abrir la carrera)
+        body = `${howtoPanel(st.horses.length)}
           <p class="muted">${vols.length ? `${st.insc ? 'Inscritos' : 'Quieren ser pilotos'} (${vols.length}): ${vols.map(esc).join(', ')}` : 'Desde el celular se puede pedir ser piloto. Si nadie lo pide, se sortea entre todos los de la sala.'}</p>
           ${st.horses.length && Array.isArray(st.volList) && st.volList.length ? `<div class="cr-pick"><p class="muted">Hacer piloto a alguien que lo pidió (toma el lugar de un piloto virtual o de uno que no ha confirmado):</p>${st.volList.map((v) => `<button type="button" data-cr="pick" data-tok="${esc(v.token)}">🏎️ ${esc(v.name)}</button>`).join(' ')}</div>` : ''}
-          ${st.horses.length ? `<h2>Pilotos · que suban al escenario con su celular, en este orden de izquierda a derecha</h2><p class="muted">La Sala reparte sola al público en los equipos, parejo (también a quien llega tarde).</p>${list((h) => `<i>${h.ok ? '✅ Confirmó' : '⏳ Esperando que confirme'} · lo apoyan ${nf(h.nb)}</i>${h.ok ? '' : `<button type="button" data-cr="confirm" data-h="${h.horse}">✔ Confirmar a mano</button>`}<button type="button" data-cr="swap" data-h="${h.horse}">↻ Cambiar</button>${st.horses.length > 2 ? `<button type="button" class="small" data-cr="quitar" data-h="${h.horse}" data-nm="${esc(h.name)}" data-q="${st.horses.length - 1}">✖ Quitar</button>` : ''}`)}<button type="button" data-cr="riders" data-n="${st.horses.length}">🎲 Sortear de nuevo a los ${st.horses.length}</button>` : ''}`;
+          ${st.horses.length ? `<h2>Pilotos · que suban al escenario con su celular, en este orden de izquierda a derecha</h2><p class="muted">La Sala reparte sola al público en los equipos, parejo (también a quien llega tarde).</p>${list((h) => `<i>${h.ok ? '✅ Confirmó' : '⏳ Esperando que confirme'} · lo apoyan ${nf(h.nb)}</i>${h.ok ? '' : `<button type="button" data-cr="confirm" data-h="${h.horse}">✔ Confirmar a mano</button>`}<button type="button" data-cr="swap" data-h="${h.horse}">↻ Cambiar</button>${st.horses.length > 2 ? `<button type="button" class="small" data-cr="quitar" data-h="${h.horse}" data-nm="${esc(h.name)}" data-q="${st.horses.length - 1}">✖ Quitar</button>` : ''}`)}${st.insc ? '' : '<button type="button" data-cr="riders">🎲 Sortear de nuevo a los 5</button>'}` : ''}`;
       } else if (st.phase === 'bets') {
         const left = st.betsUntil ? secsLeft(st.betsUntil) : null;
         // Grand Prix (decisión 8 de Cote, 20 dic): primero «Pista en pantalla» y después «Iniciar carrera»
@@ -4105,7 +4110,7 @@
       if (st.phase === 'lobby') {
         body = me.rider && !me.rider.ok ? `<div class="pvote-win">🏎️ ¡Saliste sorteado para ser piloto!<small>Correrías con el ${esc(st.horses[me.rider.horse].hname)}. ¿Quieres subir a nuestro escenario con tu celular?</small></div><button type="button" class="primary big" data-crok="1">✅ Sí, quiero</button><button type="button" class="big" data-crok="0">🙅 No, gracias</button>`
           : me.rider ? `<div class="pvote-win">🏎️ ¡Eres piloto!<small>Corres con el ${esc(st.horses[me.rider.horse].hname)}. Sube a nuestro escenario con tu celular</small></div>${st.cfg.modo === 'gp' ? gpGuia() : ''}`
-          : !st.horses.length && st.insc ? (me.vol ? `<div class="pvote-in">${esc(GP_INSC.inscrito)}<b>${esc(GP_INSC.que)}</b><small>${!st.insc.open && st.insc.n > 5 ? esc(GP_INSC.sorteo) : esc(GP_INSC.atento)}</small></div>` // la inscripción, como en El Festival (26 dic)
+          : st.insc && (st.insc.open || !st.horses.length) ? (me.vol ? `<div class="pvote-in">${esc(GP_INSC.inscrito)}<b>${esc(GP_INSC.que)}</b><small>${!st.insc.open && st.insc.n > 5 ? esc(GP_INSC.sorteo) : esc(GP_INSC.atento)}</small></div>` // la inscripción, como en El Festival (26 dic)
             : st.insc.open ? `<div id="pv-join"><p class="pvote-ask"><b>${esc(GP_INSC.titulo())}</b>${esc(GP_INSC.pregunta)}</p><button type="button" class="primary big" style="margin-top:10px" data-vol="1">${esc(GP_INSC.boton)}</button><p class="pvote-clock">Quedan <b data-crclock>${mmss(inscLeft(st) || 0)}</b></p><p class="muted small" style="text-align:center;margin-top:8px">${esc(GP_INSC.nombre)}</p></div>`
               : `<p class="pvote-wait">${GP_INSC.cerradas}</p>`)
           : !st.horses.length ? `<p class="pvote-ask">¡Prepárate!<b>Te asignamos un equipo y sumas puntos con su piloto</b></p><ul class="pep-how">${PUBLICO.map((l) => `<li>${l}</li>`).join('')}</ul><button type="button" class="primary big pcr-vol ${me.vol ? 'on' : ''}" data-vol="${me.vol ? 0 : 1}">${me.vol ? '✔ Pediste ser piloto · tocar para quitar' : '🏎️ ¿Quieres ser piloto en nuestro escenario?'}</button>`

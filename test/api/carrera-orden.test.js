@@ -17,12 +17,13 @@ test('Grand Prix en vivo: configuración → práctica → una clasificación �
   const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10', CARRERA_PRACT_MS: '400', CARRERA_CLAS_MAX_MS: '600', CARRERA_CLAS_TOPE_MS: '400' } });
   try {
     const { sid } = await srv.openRoom({ theme: 'kennedy', count: 30 });
-    for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FELI', 'GABI']) await srv.join(sid, n, 'PRUEBA');
+    const toks = []; for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FELI', 'GABI']) toks.push((await srv.join(sid, n, 'PRUEBA')).token);
     const host = (action, x = {}) => srv.admin.post('/api/carrera/host', { action, ...x });
     const call = (action, x = {}) => srv.admin.call('POST', '/api/carrera/host', { action, ...x });
     for (const n of [5, 4, 3, 2]) {
       await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp', metaToques: 2000 } });
-      let st = await host('riders', { n });
+      await host('inscribir', { on: true }); for (const t of toks.slice(0, n)) await srv.ok('POST', '/api/carrera/vol', { sid, token: t }); // n inscritos (Cote, 26 dic)
+      let st = await host('riders'); assert.equal(st.horses.length, n);
       for (const h of st.horses) st = await host('confirm', { horse: h.horse });
       // 1) la configuración: sin tiempo fijo (nadie apura a los pilotos) y lo siguiente es la práctica
       st = await host('open');

@@ -883,19 +883,22 @@ views.carrera = function () {
     // Los pilotos, también aquí (Cote, 26 dic: el Grand Prix con menos pilotos): 5, 4 (parte desde la segunda carrera), 3 o 2 (una sola carrera)
     if (st && st.phase === 'lobby') {
       var hs = st.horses || []; var falta = hs.filter(function (x) { return !x.ok; }).length;
-      var I = st.insc; var ni = I ? I.n : 0; // la inscripción de pilotos, como en El Festival (Cote, 26 dic)
-      if (!hs.length && st.cfg && st.cfg.modo === 'gp') {
-        if (!I) gp += btn('📲 Abrir inscripciones', 'crAct', d('x', 'inscribir') + d('on', '1'), 'big primary paso') + btn('🎲 Sin inscripción: sortear entre todos los de la sala', 'crAct', d('x', 'riders') + d('todos', '1'));
-        else if (I.open) { var sl = Math.max(0, Math.ceil((I.until - st.now) / 1000)); gp += '<p class="big"><b>📲 Inscripciones abiertas · ' + Math.floor(sl / 60) + ':' + (sl % 60 < 10 ? '0' : '') + (sl % 60) + '</b> · ' + (ni === 1 ? '1 inscrito' : ni + ' inscritos') + '</p>' + btn('Cerrar', 'crAct', d('x', 'inscribir') + d('on', '0')); }
+      var I = st.insc; var ni = I ? I.n : 0; var lib = I ? I.libres : 0; var gpm = st.cfg && st.cfg.modo === 'gp'; // la inscripción de pilotos, como en El Festival (Cote, 26 dic)
+      var reab = btn('📲 Reabrir inscripción', 'crAct', d('x', 'inscribir') + d('on', '1'));
+      if (gpm && I && I.open) { var sl = Math.max(0, Math.ceil((I.until - st.now) / 1000)); gp += '<p class="big"><b>📲 Inscripciones abiertas · ' + Math.floor(sl / 60) + ':' + (sl % 60 < 10 ? '0' : '') + (sl % 60) + '</b> · ' + (ni === 1 ? '1 inscrito' : ni + ' inscritos') + '</p>' + btn('Cerrar', 'crAct', d('x', 'inscribir') + d('on', '0')); }
+      else if (!hs.length && gpm) {
+        if (!I) gp += btn('📲 Abrir inscripciones', 'crAct', d('x', 'inscribir') + d('on', '1'), 'big primary paso');
         else if (ni > 5) gp += btn('🎲 Sortear los 5 pilotos (' + ni + ' inscritos)', 'crAct', d('x', 'riders'), 'big primary paso');
-        else if (ni >= 2) gp += btn('🏎️ Corren los ' + ni + ' inscritos', 'crAct', d('x', 'riders') + d('n', ni), 'big primary paso') + btn('📲 Abrir inscripciones otra vez', 'crAct', d('x', 'inscribir') + d('on', '1'));
-        else gp += '<p>Se inscribieron menos de 2 personas.</p>' + btn('📲 Abrir inscripciones otra vez', 'crAct', d('x', 'inscribir') + d('on', '1'), 'big primary paso') + btn('🎲 Sortear entre todos los de la sala', 'crAct', d('x', 'riders') + d('todos', '1'));
+        else if (ni >= 2) gp += btn('🏎️ Corren los ' + ni + ' inscritos', 'crAct', d('x', 'riders'), 'big primary paso') + reab;
+        else gp += '<p>Se inscribieron menos de 2 personas.</p>' + btn('📲 Reabrir inscripción', 'crAct', d('x', 'inscribir') + d('on', '1'), 'big primary paso') + btn('🎲 Sortear entre todos los de la sala', 'crAct', d('x', 'riders') + d('todos', '1'));
       } else if (!hs.length) gp += btn('🎲 Sortear a los 5 pilotos', 'crAct', d('x', 'riders'), 'big primary paso');
-      else if (falta) gp += btn('⏳ Esperando que confirmen ' + (falta === 1 ? '1 piloto' : falta + ' pilotos'), 'crAct', d('x', 'open'), 'big primary paso', true);
-      else gp += btn('▶ Abrir ' + (st.first === st.races ? 'la final' : 'la carrera ' + (st.first || 1)), 'crAct', d('x', 'open'), 'big primary paso');
-      gp += '<p>' + (hs.length ? 'Son ' + hs.length + ' pilotos: ' + hs.map(function (x) { return h(x.hname) + ' · ' + h(x.name) + (x.ok ? ' ✅' : ' ⏳'); }).join(' · ') + '. Sortear de nuevo con otra cantidad: quedan los que ya confirmaron y siguen conectados.' : '¿Menos pilotos?') + ' Con 4 se parte desde la segunda carrera; con 3 o 2, una sola carrera:</p>';
+      else {
+        if (falta) gp += btn('⏳ Esperando que confirmen ' + (falta === 1 ? '1 piloto' : falta + ' pilotos'), 'crAct', d('x', 'open'), 'big primary paso', true);
+        else gp += btn('▶ Abrir ' + (st.first === st.races ? 'la final' : 'la carrera ' + (st.first || 1)), 'crAct', d('x', 'open'), 'big primary paso');
+        if (gpm && hs.length < 5) gp += (I && lib ? btn('🎲 Completar los lugares que faltan (' + lib + (lib === 1 ? ' inscrito)' : ' inscritos)'), 'crAct', d('x', 'riders')) : '') + reab; // «Reabrir inscripción»: se mantienen los pilotos y se completan los lugares (Cote, 26 dic)
+      }
+      if (hs.length) gp += '<p>Son ' + hs.length + ' pilotos: ' + hs.map(function (x) { return h(x.hname) + ' · ' + h(x.name) + (x.ok ? ' ✅' : ' ⏳'); }).join(' · ') + '. Con 4 se parte desde la segunda carrera; con 3 o 2, una sola carrera.</p>';
       if (hs.length > 2) for (var qi = 0; qi < hs.length; qi++) gp += btn('✖ Quitar a ' + h(hs[qi].name), 'crAct', d('x', 'quitar') + d('h', hs[qi].horse) + d('nm', hs[qi].name) + d('q', hs.length - 1), 'small'); // quitar a un piloto sin sortear a nadie (consejo, 26 dic)
-      var ns = [5, 4, 3, 2]; for (var ni = 0; ni < ns.length; ni++) if (ns[ni] !== (hs.length || 5)) gp += btn('🎲 ' + ns[ni] + ' pilotos', 'crAct', d('x', 'riders') + d('n', ns[ni]), '');
     }
     // Grand Prix sin tap: en la práctica y la vuelta lanzada, terminar ahora; en la carrera, pausar o seguir los desafíos del público
     if (st && st.cfg && st.cfg.modo === 'gp' && st.phase === 'race' && st.gp) {
@@ -923,7 +926,7 @@ views.carrera = function () {
       btn('📺 Poner ' + (st && st.cfg && st.cfg.modo === 'gp' ? 'el Grand Prix' : 'El Gran Premio') + ' en pantalla', 'stage', d('s', 'carrera'), '') + (st && !(st.horses || []).length ? (st.cfg && st.cfg.modo === 'gp' ? btn('🧪 El Gran Premio (prueba)', 'crModo', d('m', 'tap'), 'small') : btn('🏁 Volver al Grand Prix', 'crModo', d('m', 'gp'), 'small')) : '') + '</div>' + nav('carrera', true) + foot());
   };
   var key = '-';
-  var load = function () { api('GET', '/api/carrera/host', null, function (err, st) { var k = st ? [st.insc ? [st.insc.open, st.insc.n, Math.ceil((st.insc.until - st.now) / 1000)].join('/') : '', st.phase, st.rstep, st.reveal, st.pista, st.clas ? [st.clas.live, st.clas.done, JSON.stringify(st.clas.c)].join('/') : '', (st.horses || []).map(function (h) { return (h.vol ? 1 : 0) + (h.ok ? 'k' : '') + h.name + (h.paso || ''); }).join(''), st.gp ? [st.gp.fase, st.gp.next, st.gp.pausa, st.gp.des ? st.gp.des.n : 0, st.gp.pole ? st.gp.pole.horse : ''].join('/') : ''].join(':') : ''; if (k === key) return; key = k; draw(err ? null : st); }); };
+  var load = function () { api('GET', '/api/carrera/host', null, function (err, st) { var k = st ? [st.insc ? [st.insc.open, st.insc.n, st.insc.libres, Math.ceil((st.insc.until - st.now) / 1000)].join('/') : '', st.phase, st.rstep, st.reveal, st.pista, st.clas ? [st.clas.live, st.clas.done, JSON.stringify(st.clas.c)].join('/') : '', (st.horses || []).map(function (h) { return (h.vol ? 1 : 0) + (h.ok ? 'k' : '') + h.name + (h.paso || ''); }).join(''), st.gp ? [st.gp.fase, st.gp.next, st.gp.pausa, st.gp.des ? st.gp.des.n : 0, st.gp.pole ? st.gp.pole.horse : ''].join('/') : ''].join(':') : ''; if (k === key) return; key = k; draw(err ? null : st); }); };
   draw(null); load(); poll = setInterval(load, 1500);
 };
 // El Gran Premio clásico, chico, como juego de prueba (Cote por Code 0, 20 dic); el Grand Prix es el principal

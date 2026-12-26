@@ -1054,7 +1054,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       teams: host ? (run ? run.sup : s.team) : undefined, // el equipo de cada persona (en la carrera: con el que corre)
       vols: host ? Object.values(s.vols) : Object.keys(s.vols).length,
       // inscripción (26 dic): abierta con su reloj, cuántos se anotaron y la tómbola del sorteo entre los anotados
-      insc: s.insc ? { open: !!s.insc.open, until: s.insc.open ? s.insc.until : 0, used: true, n: Object.keys(s.vols).filter((t) => !(s.nope && s.nope[t])).length } : null,
+      insc: s.insc ? { open: !!s.insc.open, until: s.insc.open ? s.insc.until : 0, used: true, n: Object.keys(s.vols).filter((t) => !(s.nope && s.nope[t])).length, libres: Object.keys(s.vols).filter((t) => !(s.nope && s.nope[t]) && !s.riders.some((r) => r.token === t)).length } : null,
       drawRoll: s.drawRoll && now - s.drawRoll.at < s.drawRoll.ms + 4000 ? s.drawRoll : null,
       volList: host ? Object.keys(s.vols).filter((t) => !s.riders.some((r) => r.token === t)).map((t) => ({ token: t, name: s.vols[t] })) : undefined,
       gcFps: host ? gcFps() : undefined, // cuadros por segundo de cada GC de OBS con El Gran Premio (los últimos 30 s)
@@ -1173,7 +1173,8 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const b = req.body || {}; const s = g(); const token = String(b.token || '');
     const pl = findPlayer(String(b.sid || ''), token);
     if (!pl) return fail(res, 403, 'Entra primero a la sala');
-    if (s.phase !== 'lobby' || s.riders.length) return fail(res, 409, 'Los pilotos ya están elegidos');
+    seen[token] = Date.now(); // se acaba de inscribir desde su celular: está conectado
+    if (s.phase !== 'lobby' || (s.riders.length && !(s.insc && s.insc.open))) return fail(res, 409, 'Los pilotos ya están elegidos');
     // con la inscripción (26 dic), como en El Festival: solo mientras está abierta; quien dijo «No, gracias» no vuelve a anotarse
     if (b.on !== false && s.insc && !s.insc.open) return fail(res, 409, 'Las inscripciones están cerradas');
     if (b.on !== false && s.nope && s.nope[token]) return fail(res, 409, 'Dijiste «No, gracias»: esta vez no corres');
@@ -1193,9 +1194,9 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     if (s.phase !== 'lobby') return res.json({ ok: true });
     if (b.yes === false) {
       (s.nope ||= {})[token] = 1; delete s.vols[token];
-      const other = drawRiders(s, s.riders)[0];
-      if (other) { r.token = other.token; r.name = other.name; r.ok = false; delete s.team[other.token]; } else { r.ok = false; }
-    } else { r.ok = true; r.okAt = Date.now(); } // `okAt`: al sortear de nuevo con menos, quedan los primeros que confirmaron
+      const other = drawRiders(s, s.riders, !!s.insc)[0]; // con inscripción, otro inscrito; si no queda ninguno, el lugar queda libre
+      if (other) { r.token = other.token; r.name = other.name; r.ok = false; delete s.team[other.token]; } else if (s.insc) { s.riders = s.riders.filter((x) => x !== r); s.riders.forEach((x, i) => { x.horse = i; }); } else { r.ok = false; }
+    } else { r.ok = true; }
     assignAll(s); // quien dejó de ser piloto queda en un equipo
     s.rev = (s.rev || 0) + 1; save(); changed();
     return res.json({ ok: true });
@@ -1456,59 +1457,47 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
         nc.tabla = t.map((r) => r.join(',')).join(' / ');
       }
       s.cfg = fixCfg(nc);
-    } else if (action === 'inscribir') { // abrir o cerrar la inscripción de pilotos (como en El Festival, Cote 26 dic)
-      if (s.phase !== 'lobby' || s.riders.length) return fail(res, 409, 'Los pilotos ya están elegidos');
+    } else if (action === 'inscribir') { // abrir o cerrar la inscripción de pilotos (como en El Festival, Cote 26 dic); con pilotos ya
+      // arriba es «Reabrir inscripción» (Cote: «mantienes a los que ya están, para agregar a los que falten»)
+      if (s.phase !== 'lobby') return fail(res, 409, 'Los pilotos ya corrieron');
+      if (b.on !== false && b.on !== 0 && b.on !== '0' && s.riders.length >= RIDERS) return fail(res, 409, 'Ya están los 5 pilotos');
       if (b.on === false || b.on === 0 || b.on === '0') { if (s.insc) s.insc.open = false; } else {
         s.insc = { open: true, at: now, until: now + INSC_MS }; s.drawRoll = null;
         for (const t of Object.keys(s.vols)) if (s.nope && s.nope[t]) delete s.vols[t];
       }
-    } else if (action === 'riders') { // sortear los 5 pilotos (o 4, 3 o 2: Cote, 26 dic): primero entre los que pidieron ser piloto, después entre todos
+    } else if (action === 'riders') { // los pilotos: sin inscripción, el sorteo de 5 entre todos (como antes); con inscripción, entre los inscritos
       if (s.phase !== 'lobby') return fail(res, 409, 'Los pilotos ya corrieron: empieza un juego nuevo');
-      let want = b.n == null || b.n === '' ? RIDERS : Math.round(Number(b.n));
-      if (!(want >= 2 && want <= RIDERS)) return fail(res, 400, `Los pilotos son de 2 a ${RIDERS}`);
-      // Con inscripción (Cote, 26 dic: «igual que para el Festival»): se sortea solo entre los anotados (y los pilotos que ya
-      // confirmaron); si son menos que los pilotos pedidos, corren los anotados (2 o más); con menos de 2, el panel ofrece el
-      // sorteo entre todos los de la sala (`todos`)
-      const soloAnot = !!s.insc && !b.todos;
-      if (soloAnot) {
-        if (s.insc.open) s.insc.open = false;
-        const sess0 = playersOf(); const anot = Object.keys(s.vols).filter((t) => sess0[t] && !(s.nope && s.nope[t]));
-        const conf = s.riders.filter((r) => r.ok && !s.vols[r.token]).length;
-        if (anot.length + conf < 2) return fail(res, 409, 'Se anotaron menos de 2 personas: abre las inscripciones otra vez o sortea entre todos los de la sala');
-        want = Math.min(want, anot.length + conf);
-      }
-      // Sortear de nuevo con pilotos ya arriba (consejo, 26 dic: se sortean 5, confirman, uno se va y el animador toca «4 pilotos»):
-      // quedan los que confirmaron y siguen conectados (los virtuales de la sala simulada siempre cuentan como conectados);
-      // si son más que los pedidos, quedan los primeros que confirmaron. Salen los que no confirmaron y los que se fueron, y
-      // los lugares libres se completan sorteando entre los demás, nunca entre quienes dijeron «No, gracias» (no se borra) ni
-      // (mientras alcancen los demás) entre los que acaban de salir
       const sess = playersOf(); const on = onlineSet(); const bots = new Set(((db.sim && db.sim.bots) || []).map((x) => x.token));
-      const here = (r) => !!sess[r.token] && (bots.has(r.token) || on.has(r.token));
-      const keep = s.riders.filter((r) => r.ok && here(r)).sort((x, y) => ((x.okAt || 0) - (y.okAt || 0)) || (x.horse - y.horse)).slice(0, want);
-      const drop = s.riders.filter((r) => !keep.includes(r));
-      // (si no alcanzan, vuelven a entrar al sorteo los que salieron sin confirmar y siguen en la sala, como antes)
-      let got = drawRiders(s, keep.concat(drop), soloAnot).concat(drop.filter((r) => !r.ok && sess[r.token] && (!soloAnot || s.vols[r.token])).map((r) => ({ token: r.token, name: r.name }))).slice(0, want - keep.length);
-      if (soloAnot) { // la tómbola en pantalla, como en El Festival, si hubo que sortear (más anotados que lugares)
-        const pool = Object.keys(s.vols).filter((t) => sess[t] && !(s.nope && s.nope[t]) && !keep.some((r) => r.token === t));
-        if (pool.length > got.length && got.length) { s.drawRoll = { at: now, ms: got.length * DRAW_STEP_MS + 900, pool: pool.map((t) => sess[t].name), picks: got.map((p) => p.name) }; momento('tombola_gira'); }
+      if (!s.insc || b.todos) { // sin inscripción (o, con menos de 2 inscritos, «Sortear entre todos los de la sala»): el sorteo de siempre
+        const got = drawRiders(s, []).slice(0, RIDERS);
+        if (got.length < 2) return fail(res, 409, 'Se necesitan al menos 2 personas en la sala para correr');
+        s.nope = {};
+        s.riders = got.map((p, i) => ({ ...p, horse: i, out: false, adv: 0, wins: 0, pts: 0, ok: false })); // cada piloto confirma en su celular (Cote, 13 dic)
+      } else {
+        // Con inscripción (Cote, 26 dic): «si hay más inscritos que 5, se sortea entre ellos»; al que sale se le pregunta si
+        // quiere jugar (como en el sorteo de siempre); solo entran los que siguen conectados (los virtuales cuentan como
+        // conectados). Después de «Reabrir inscripción» los pilotos que ya están se mantienen y solo se completan los lugares libres
+        if (s.insc.open) s.insc.open = false;
+        const free = RIDERS - s.riders.length;
+        if (free <= 0) return fail(res, 409, 'Ya están los 5 pilotos');
+        const pool = Object.keys(s.vols).filter((t) => sess[t] && (bots.has(t) || on.has(t)) && !(s.nope && s.nope[t]) && !s.riders.some((r) => r.token === t));
+        if (!pool.length) return fail(res, 409, 'No hay inscritos conectados para completar los pilotos');
+        if (!s.riders.length && pool.length < 2) return fail(res, 409, 'Se inscribieron menos de 2 personas: reabre la inscripción o sortea entre todos los de la sala');
+        for (let i = pool.length - 1; i > 0; i--) { const k = crypto.randomInt(i + 1); [pool[i], pool[k]] = [pool[k], pool[i]]; }
+        const got = pool.slice(0, free).map((t) => ({ token: t, name: sess[t].name }));
+        if (pool.length > free) { s.drawRoll = { at: now, ms: got.length * DRAW_STEP_MS + 900, pool: pool.map((t) => sess[t].name), picks: got.map((x) => x.name) }; momento('tombola_gira'); } // la tómbola, como en El Festival
+        s.nope ||= {};
+        const n0 = s.riders.length;
+        s.riders = s.riders.concat(got.map((x, i) => ({ ...x, horse: n0 + i, out: false, adv: 0, wins: 0, pts: 0, ok: false }))); // cada uno confirma en su celular
       }
-      if (keep.length + got.length < 2) return fail(res, 409, 'Se necesitan al menos 2 personas en la sala para correr');
-      s.nope ||= {};
-      for (const r of drop) delete s.vols[r.token];
-      // cada uno conserva su equipo si cabe en los pedidos; los nuevos (y quien tenía un equipo que ya no está) toman los libres
-      const used = new Set(keep.filter((r) => r.horse < want).map((r) => r.horse)); const free = []; for (let i = 0; i < want; i++) if (!used.has(i)) free.push(i);
-      const kept = keep.map((r) => ({ ...r, horse: r.horse < want ? r.horse : free.shift(), out: false, adv: 0, wins: 0, pts: 0 }));
-      const nuevos = got.map((p) => ({ ...p, horse: free.shift(), out: false, adv: 0, wins: 0, pts: 0, ok: false })); // cada piloto confirma en su celular (Cote, 13 dic)
-      s.riders = kept.concat(nuevos).sort((x, y) => x.horse - y.horse);
-      s.riders.forEach((r, i) => { r.horse = i; }); // si la sala tenía menos personas que los pedidos, los equipos quedan seguidos desde el Rojo
       for (const r of s.riders) delete s.team[r.token]; // los pilotos no son parte del público
       assignAll(s); // y el público queda repartido en los equipos, parejo (Cote, 13 dic)
     } else if (action === 'swap') { // cambiar a un piloto (no subió o no quiere) por otro sorteado
       if (s.phase !== 'lobby') return fail(res, 409, 'Ya no se pueden cambiar los pilotos');
       const i = Number(b.horse); const r = s.riders.find((x) => x.horse === i);
       if (!r) return fail(res, 400, 'Ese auto no tiene piloto');
-      const other = drawRiders(s, s.riders)[0];
-      if (!other) return fail(res, 409, 'No hay más personas en la sala para sortear');
+      const other = drawRiders(s, s.riders, !!s.insc)[0]; // con inscripción, solo entre los inscritos
+      if (!other) return fail(res, 409, s.insc ? 'No hay más inscritos para sortear: reabre la inscripción' : 'No hay más personas en la sala para sortear');
       delete s.vols[r.token]; r.token = other.token; r.name = other.name; r.ok = false; delete s.team[other.token];
       assignAll(s); // el que dejó de ser piloto queda en un equipo
     } else if (action === 'quitar') { // quitar a un piloto sin sortear a nadie (consejo, 26 dic: el que se fue puede dejar el celular abierto)
@@ -1533,7 +1522,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     } else if (action === 'confirm') { // confirmar a mano a un piloto que ya está en el escenario y no contestó
       if (s.phase !== 'lobby') return fail(res, 409, 'Los pilotos ya corrieron');
       const r = s.riders.find((x) => x.horse === Number(b.horse)); if (!r) return fail(res, 400, 'Ese auto no tiene piloto');
-      r.ok = true; r.okAt = Date.now();
+      r.ok = true;
     } else if (action === 'open') { // abrir el tiempo para elegir o cambiar de equipo antes de la carrera siguiente
       if (s.phase !== 'lobby' && s.phase !== 'result') return fail(res, 409, s.phase === 'done' ? 'El juego ya terminó: empieza uno nuevo' : 'Ya se está eligiendo equipo');
       if (s.riders.length < 2) return fail(res, 409, 'Primero sortea a los pilotos');
@@ -1668,7 +1657,23 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   // Premio»): si el juego anterior ya terminó, queda uno nuevo en blanco con la misma configuración; uno en curso no se borra
   const fresh = () => { const s = g(); if (s.phase === 'done') { db.carrera = blank(s.cfg); clearInterval(runTimer); runTimer = null; } };
   const clear = () => { const c = db.carrera && db.carrera.cfg; db.carrera = blank(c); clearInterval(runTimer); runTimer = null; }; // al abrir o cerrar la sala
-  return { HORSES, CFG, fresh, clear, _pub: pub, _pubText: pubText, lastNow: () => { const s = g(); return s.phase === 'race' ? lastOf(s, Date.now()) : null; } };
+  // El QR del animador (Cote, 26 dic: «si tenemos 4 confirmados y necesito 5, yo poder con el QR agregar a alguien
+  // manualmente»): quien entra por ese QR queda de piloto directo, sin sorteo y ya confirmado, en el primer lugar libre.
+  // carreraLlave(token) → { ok: true, horse } o { error }. La conecta la entrada del QR (rama claude/inscripciones)
+  const carreraLlave = (token) => {
+    const s = g(); token = String(token || '');
+    const pl = playersOf()[token]; if (!pl) return { error: 'Entra primero a la sala' };
+    if (s.phase !== 'lobby') return { error: 'Los pilotos ya corrieron' };
+    const ya = s.riders.find((r) => r.token === token); if (ya) { ya.ok = true; s.rev = (s.rev || 0) + 1; save(); changed(); return { ok: true, horse: ya.horse }; }
+    if (s.riders.length >= RIDERS) return { error: 'Ya están los 5 pilotos' };
+    const horse = s.riders.length;
+    s.riders.push({ token, name: pl.name, horse, out: false, adv: 0, wins: 0, pts: 0, ok: true });
+    delete s.team[token]; if (s.nope) delete s.nope[token];
+    assignAll(s); s.rev = (s.rev || 0) + 1; save(); changed();
+    return { ok: true, horse };
+  };
+  if (app && app.locals) app.locals.carreraLlave = carreraLlave;
+  return { HORSES, CFG, fresh, clear, carreraLlave, _pub: pub, _pubText: pubText, lastNow: () => { const s = g(); return s.phase === 'race' ? lastOf(s, Date.now()) : null; } };
 };
 module.exports.tbPlan = (n) => { const sizes = tbSizes(n); return { sizes, adv: tbAdv(sizes.length) }; }; // para las pruebas
 module.exports.cruzan = cruzan; module.exports.gpStep = gpStep; module.exports.starCharge = starCharge; // para las pruebas
