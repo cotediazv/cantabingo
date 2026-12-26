@@ -2059,7 +2059,7 @@
         step = cq && !cq.done ? '<button class="primary big paso" data-cr="clasifstop">⏹ Terminar clasificación</button>'
           : st.cfg.modo === 'gp' && !cq && st.race === (st.first || 1) && !st.pista ? '<button class="primary big paso" data-cr="clasif">⏱ Clasificación · 1 minuto</button>'
           : st.cfg.modo === 'gp' && !st.pista ? '<button class="primary big paso" data-cr="pista">🛣️ Pista en pantalla</button>'
-          : st.cfg.modo === 'gp' ? `<button class="primary big paso" data-cr="go">🏁 Iniciar ${st.race === st.races ? 'la final' : `la carrera ${st.race}`}</button>`
+          : st.cfg.modo === 'gp' ? '<button class="primary big paso" data-cr="go">🏁 Iniciar carrera</button>'
           : `<button class="primary big paso" data-cr="go">🏁 Largar ${st.race === st.races ? 'la final' : `la carrera ${st.race}`}</button>`;
         body = `<div class="cr-now"><small>${esc(raceName(st))} · equipos repartidos por la Sala${left != null ? ` · <span data-crleft>${mmss(left)}</span>` : ''} · larga cuando quieras</small><b>${nf(st.inTeams)} ${st.inTeams === 1 ? 'persona apoyando' : 'personas apoyando'}</b><span>${rowTxt(st.row) ? `Puntos de esta carrera: ${esc(rowTxt(st.row))} para cada persona del equipo` : 'Esta carrera no da puntos: el público gana puntos solo con el podio final (400 · 250 · 100)'}</span></div>
           ${st.cfg.modo === 'gp' ? (() => { const off = st.horses.filter((h) => !h.out && !h.vol && !h.bot); /* los virtuales de la sala simulada no tienen volante */ return off.length ? `<p class="cr-voloff">⚠ Volante apagado: ${off.map((h) => esc(h.hname)).join(', ')}. Que toque «Entrar» en su celular y acepte el permiso antes de largar</p>` : '<p class="cr-volon">✅ Todos los volantes encendidos</p>'; })() : ''}

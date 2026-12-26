@@ -16,7 +16,7 @@ Pedido de Cote: «Con 4 pilotos, parte desde la segunda carrera. Con 3 pilotos, 
   - **3 pilotos:** una sola carrera: la final.
   - **2 pilotos:** una sola carrera: la final, de 2.
 - **La clasificación** (1 minuto) va antes de la primera carrera que se corre, aunque no sea la 1 (`st.race === st.first`).
-- **Los botones verdes (clase `paso`)**: «▶ Abrir la carrera 2» o «▶ Abrir la final» y, después de la clasificación y de «Pista en pantalla», **«🏁 Iniciar la carrera 2» o «🏁 Iniciar la final»**: es el que larga con 2, 3 y 4 pilotos (también en `/cc`).
+- **Los botones verdes (clase `paso`)**: «▶ Abrir la carrera 2» o «▶ Abrir la final» y, después de la clasificación y de «Pista en pantalla», **«🏁 Iniciar carrera»**, siempre con ese texto (Cote, 26 dic: «Simplemente un botón que diga iniciar carrera»): es el que larga con 2, 3, 4 y 5 pilotos (también en `/cc`).
 - **Instrucciones con menos pilotos** (panel y lámina del tablero): cambian solo las líneas de cuántos suben, cuántas carreras son y cómo largan; con 5 queda el texto aprobado.
 - `/gps` (el Grand Prix de prueba) no cambia: ahí siempre es una sola carrera (`unaCarrera`).
 - Prueba: `test/api/carrera-pocos.test.js` (5, 4, 3 y 2 pilotos).
