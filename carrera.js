@@ -827,7 +827,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       (s.nope ||= {})[token] = 1; delete s.vols[token];
       const other = drawRiders(s, s.riders)[0];
       if (other) { r.token = other.token; r.name = other.name; r.ok = false; delete s.team[other.token]; } else { r.ok = false; }
-    } else r.ok = true;
+    } else { r.ok = true; r.okAt = Date.now(); } // `okAt`: al sortear de nuevo con menos, quedan los primeros que confirmaron
     assignAll(s); // quien dejó de ser piloto queda en un equipo
     s.rev = (s.rev || 0) + 1; save(); changed();
     return res.json({ ok: true });
@@ -1069,10 +1069,26 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       if (s.phase !== 'lobby') return fail(res, 409, 'Los pilotos ya corrieron: empieza un juego nuevo');
       const want = b.n == null || b.n === '' ? RIDERS : Math.round(Number(b.n));
       if (!(want >= 2 && want <= RIDERS)) return fail(res, 400, `Los pilotos son de 2 a ${RIDERS}`);
-      const got = drawRiders(s, []).slice(0, want);
-      if (got.length < 2) return fail(res, 409, 'Se necesitan al menos 2 personas en la sala para correr');
-      s.nope = {};
-      s.riders = got.map((p, i) => ({ ...p, horse: i, out: false, adv: 0, wins: 0, pts: 0, ok: false })); // cada piloto confirma en su celular (Cote, 13 dic)
+      // Sortear de nuevo con pilotos ya arriba (consejo, 26 dic: se sortean 5, confirman, uno se va y el animador toca «4 pilotos»):
+      // quedan los que confirmaron y siguen conectados (los virtuales de la sala simulada siempre cuentan como conectados);
+      // si son más que los pedidos, quedan los primeros que confirmaron. Salen los que no confirmaron y los que se fueron, y
+      // los lugares libres se completan sorteando entre los demás, nunca entre quienes dijeron «No, gracias» (no se borra) ni
+      // (mientras alcancen los demás) entre los que acaban de salir
+      const sess = playersOf(); const on = onlineSet(); const bots = new Set(((db.sim && db.sim.bots) || []).map((x) => x.token));
+      const here = (r) => !!sess[r.token] && (bots.has(r.token) || on.has(r.token));
+      const keep = s.riders.filter((r) => r.ok && here(r)).sort((x, y) => ((x.okAt || 0) - (y.okAt || 0)) || (x.horse - y.horse)).slice(0, want);
+      const drop = s.riders.filter((r) => !keep.includes(r));
+      // (si no alcanzan, vuelven a entrar al sorteo los que salieron sin confirmar y siguen en la sala, como antes)
+      const got = drawRiders(s, keep.concat(drop)).concat(drop.filter((r) => !r.ok && sess[r.token]).map((r) => ({ token: r.token, name: r.name }))).slice(0, want - keep.length);
+      if (keep.length + got.length < 2) return fail(res, 409, 'Se necesitan al menos 2 personas en la sala para correr');
+      s.nope ||= {};
+      for (const r of drop) delete s.vols[r.token];
+      // cada uno conserva su equipo si cabe en los pedidos; los nuevos (y quien tenía un equipo que ya no está) toman los libres
+      const used = new Set(keep.filter((r) => r.horse < want).map((r) => r.horse)); const free = []; for (let i = 0; i < want; i++) if (!used.has(i)) free.push(i);
+      const kept = keep.map((r) => ({ ...r, horse: r.horse < want ? r.horse : free.shift(), out: false, adv: 0, wins: 0, pts: 0 }));
+      const nuevos = got.map((p) => ({ ...p, horse: free.shift(), out: false, adv: 0, wins: 0, pts: 0, ok: false })); // cada piloto confirma en su celular (Cote, 13 dic)
+      s.riders = kept.concat(nuevos).sort((x, y) => x.horse - y.horse);
+      s.riders.forEach((r, i) => { r.horse = i; }); // si la sala tenía menos personas que los pedidos, los equipos quedan seguidos desde el Rojo
       for (const r of s.riders) delete s.team[r.token]; // los pilotos no son parte del público
       assignAll(s); // y el público queda repartido en los equipos, parejo (Cote, 13 dic)
     } else if (action === 'swap') { // cambiar a un piloto (no subió o no quiere) por otro sorteado
@@ -1095,7 +1111,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     } else if (action === 'confirm') { // confirmar a mano a un piloto que ya está en el escenario y no contestó
       if (s.phase !== 'lobby') return fail(res, 409, 'Los pilotos ya corrieron');
       const r = s.riders.find((x) => x.horse === Number(b.horse)); if (!r) return fail(res, 400, 'Ese auto no tiene piloto');
-      r.ok = true;
+      r.ok = true; r.okAt = Date.now();
     } else if (action === 'open') { // abrir el tiempo para elegir o cambiar de equipo antes de la carrera siguiente
       if (s.phase !== 'lobby' && s.phase !== 'result') return fail(res, 409, s.phase === 'done' ? 'El juego ya terminó: empieza uno nuevo' : 'Ya se está eligiendo equipo');
       if (s.riders.length < 2) return fail(res, 409, 'Primero sortea a los pilotos');

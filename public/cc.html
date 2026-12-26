@@ -890,7 +890,7 @@ views.carrera = function () {
       if (!hs.length) gp += btn('🎲 Sortear a los 5 pilotos', 'crAct', d('x', 'riders'), 'big primary paso');
       else if (falta) gp += btn('⏳ Esperando que confirmen ' + (falta === 1 ? '1 piloto' : falta + ' pilotos'), 'crAct', d('x', 'open'), 'big primary paso', true);
       else gp += btn('▶ Abrir ' + (st.first === st.races ? 'la final' : 'la carrera ' + (st.first || 1)), 'crAct', d('x', 'open'), 'big primary paso');
-      gp += '<p>' + (hs.length ? 'Son ' + hs.length + ' pilotos: ' + hs.map(function (x) { return h(x.hname) + ' · ' + h(x.name) + (x.ok ? ' ✅' : ' ⏳'); }).join(' · ') + '. Sortear de nuevo con otra cantidad.' : '¿Menos pilotos?') + ' Con 4 se parte desde la segunda carrera; con 3 o 2, una sola carrera:</p>';
+      gp += '<p>' + (hs.length ? 'Son ' + hs.length + ' pilotos: ' + hs.map(function (x) { return h(x.hname) + ' · ' + h(x.name) + (x.ok ? ' ✅' : ' ⏳'); }).join(' · ') + '. Sortear de nuevo con otra cantidad: quedan los que ya confirmaron y siguen conectados.' : '¿Menos pilotos?') + ' Con 4 se parte desde la segunda carrera; con 3 o 2, una sola carrera:</p>';
       var ns = [5, 4, 3, 2]; for (var ni = 0; ni < ns.length; ni++) if (ns[ni] !== (hs.length || 5)) gp += btn('🎲 ' + ns[ni] + ' pilotos', 'crAct', d('x', 'riders') + d('n', ns[ni]), '');
     }
     // Grand Prix: el aviso de volante apagado antes de largar (Code 0 por Cote, 20 dic), también aquí

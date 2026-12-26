@@ -59,6 +59,48 @@ test('Grand Prix con 5, 4, 3 y 2 pilotos: desde qué carrera parte, cuántas se 
   } finally { await srv.stop(); }
 });
 
+test('Sortear de nuevo con menos: quedan los confirmados, sale el que se fue y no vuelve quien dijo «No, gracias» (consejo, 26 dic)', async () => {
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
+  try {
+    const { sid } = await srv.openRoom({ theme: 'kennedy', count: 30 });
+    const tok = {}; const names = ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FELI', 'GABI', 'HUGO', 'IVÁN'];
+    for (const n of names) tok[(await srv.join(sid, n, 'PRUEBA')).token] = n;
+    const host = (action, x = {}) => srv.admin.post('/api/carrera/host', { action, ...x });
+    const verCel = (t) => srv.ok('GET', `/api/carrera?token=${encodeURIComponent(t)}`); // el celular abierto: cuenta como conectado
+    await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp' } });
+    let st = await host('riders', { n: 5 }); assert.equal(st.horses.length, 5);
+    // uno dice «No, gracias»: entra otro en su lugar, y el que dijo que no queda en la lista
+    const no = st.horses[4].token;
+    await srv.ok('POST', '/api/carrera/ok', { sid, token: no, yes: false });
+    st = await srv.admin.get('/api/carrera/host');
+    assert.ok(!st.horses.some((h) => h.token === no), 'el que dijo que no sale');
+    // los 5 confirman en su celular, en orden (Rojo primero … Morado último), y tienen el celular abierto
+    for (const h of st.horses) { await verCel(h.token); await srv.ok('POST', '/api/carrera/ok', { sid, token: h.token, yes: true }); await wait(5); }
+    st = await srv.admin.get('/api/carrera/host'); assert.ok(st.horses.every((h) => h.ok));
+    const antes = st.horses.map((h) => ({ token: h.token, horse: h.horse }));
+    // el Verde (asiento 2) se va: su celular deja de leer el juego (pasan los 20 s de conectado); los demás siguen
+    const ido = antes[2].token; const quedan = antes.filter((x) => x.token !== ido);
+    const t0 = Date.now(); while (Date.now() - t0 < 20500) { for (const x of quedan) await verCel(x.token); await wait(2000); }
+    st = await host('riders', { n: 4 });
+    assert.equal(st.horses.length, 4, 'quedan 4 pilotos');
+    assert.deepEqual(st.horses.map((h) => h.token).sort(), quedan.map((x) => x.token).sort(), 'quedan los 4 que confirmaron y siguen; sale solo el que se fue');
+    assert.ok(st.horses.every((h) => h.ok), 'siguen confirmados: no hay que confirmar de nuevo');
+    for (const x of quedan.filter((q) => q.horse < 4)) assert.equal(st.horses.find((h) => h.token === x.token).horse, x.horse, 'los que caben conservan su equipo');
+    assert.equal(st.horses.find((h) => h.token === antes[4].token).horse, 2, 'el Morado pasa al lugar libre (el Verde)');
+    // con más de los que siguen: se completa sorteando, nunca con quien dijo «No, gracias»
+    for (let i = 0; i < 4; i++) {
+      st = await host('riders', { n: 5 });
+      assert.equal(st.horses.length, 5);
+      assert.ok(!st.horses.some((h) => h.token === no), 'quien dijo «No, gracias» no vuelve a salir');
+      assert.equal(st.horses.filter((h) => h.ok).length, 4, 'los 4 confirmados siguen');
+      for (const x of quedan) await verCel(x.token);
+    }
+    // con menos confirmados que los que siguen: quedan los primeros que confirmaron
+    st = await host('riders', { n: 2 });
+    assert.deepEqual(st.horses.map((h) => h.token), [antes[0].token, antes[1].token], 'quedan los 2 primeros que confirmaron');
+  } finally { await srv.stop(); }
+});
+
 test('El panel, el modo animador y /cc: elegir 4, 3 o 2 pilotos, abrir desde la carrera que toca e «Iniciar»', () => {
   assert.match(ui, /data-cr="riders" data-n="\$\{n\}">🎲 \$\{n\} pilotos/, 'botones para sortear 5, 4, 3 o 2 pilotos en el panel');
   assert.match(ui, /n: b\.dataset\.n \? Number\(b\.dataset\.n\) : undefined/, 'el panel manda cuántos pilotos');
