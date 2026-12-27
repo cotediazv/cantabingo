@@ -118,3 +118,23 @@ test('el aviso «¿Seguro que quieres salir del juego?» está en el panel, en l
   assert.ok(cc.includes('salirJuego(k, function () { gameGo(k); });'));
   assert.equal(cc.split("salirJuego('', ").length - 1, 4); // iniciar sorteo, iniciar votación, presentación (botón y al entrar)
 });
+
+test('un doble toque en «Cargar El Rosko» deja un solo rosko: el nuevo borra los anteriores sin empezar (consejo KRB)', async () => {
+  for (const w of await roskos()) await srv.admin.del(`/api/wheels/${w.id}`);
+  const a = await srv.admin.post('/api/wheels', { players: ['carla'], letters: 'ABCDE' });
+  const b = await srv.admin.post('/api/wheels', { players: ['carla'], letters: 'ABCDE' });
+  assert.deepEqual((await roskos()).map((w) => w.id), [b.id]);
+  assert.notEqual(a.id, b.id);
+  const ui = await (await fetch(`${srv.url}/raffle-ui.js`)).text();
+  assert.ok(ui.includes('if (window.rfLoading) return;'));
+  const cc = await (await fetch(`${srv.url}/cc`)).text();
+  assert.ok(cc.includes('A.loadRosco = function () { if (rfLoading) return;'));
+  await srv.admin.del(`/api/wheels/${b.id}`);
+});
+
+test('sin conexión, el panel no sigue (nunca se borra una partida sin el aviso)', async () => {
+  const app = await (await fetch(`${srv.url}/app.js`)).text();
+  assert.ok(app.includes("if (!g) { toast('Sin conexión, prueba de nuevo'); return false; }"));
+  const cc = await (await fetch(`${srv.url}/cc`)).text();
+  assert.ok(cc.includes("if (err || !g) { toast('Sin conexión, prueba de nuevo'); return; }"));
+});

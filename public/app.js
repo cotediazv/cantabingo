@@ -2616,7 +2616,8 @@ window.lugarCorto = (v) => ({ frida: 'Frida', kennedy: 'Mercado Kennedy', tobala
 // (keep: el juego elegido, que no se borra). Devuelve false si dijo que no
 window.salirDelJuego = async (keep) => {
   const g = await api('GET', '/api/gamedraw').catch(() => null);
-  const out = ((g && g.enCurso) || []).filter((x) => x !== keep);
+  if (!g) { toast('Sin conexión, prueba de nuevo'); return false; } // sin saber qué hay en curso no se sigue (consejo KRB, 27 dic)
+  const out = (g.enCurso || []).filter((x) => x !== keep);
   if (!out.length) return true;
   const info = GAME_INFO(g.venue);
   const nm = out.map((x) => (info[x] ? info[x].name : x === 'enpie' ? 'El último en pie' : x));

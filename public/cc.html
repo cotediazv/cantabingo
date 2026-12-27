@@ -1300,7 +1300,8 @@ A.draw = function () {
 // juego elegido). cb() solo si se puede seguir
 function salirJuego(keep, cb) {
   api('GET', '/api/gamedraw', null, function (err, g) {
-    var out = []; var all = (g && g.enCurso) || []; var i;
+    if (err || !g) { toast('Sin conexión, prueba de nuevo'); return; } // sin saber qué hay en curso no se sigue (consejo KRB, 27 dic)
+    var out = []; var all = g.enCurso || []; var i;
     for (i = 0; i < all.length; i++) if (all[i] !== keep) out.push(all[i]);
     if (!out.length) { cb(); return; }
     var nm = []; for (i = 0; i < out.length; i++) nm.push(out[i] === 'enpie' ? 'El último en pie' : gameName(out[i]));
@@ -1330,7 +1331,8 @@ A.confirmPick = function (el) { act('POST', '/api/raffle/confirm', { name: el.ge
 A.raffleReset = function () { act('POST', '/api/raffle/reset', null); };
 A.unpick = function (el) { act('POST', '/api/raffle/remove', { name: el.getAttribute('data-n') }); };
 A.rename = function (el) { var from = el.getAttribute('data-n'); var to = window.prompt('Corrige el nombre:', from); if (to === null || to === from) return; act('POST', '/api/people/rename', { from: from, to: to }, 'Nombre corregido'); };
-A.loadRosco = function () { api('GET', '/api/raffle', null, function (e, r) { if (!r) return; api('POST', '/api/wheels', { name: 'El Rosko', players: r.picked }, function (err) { if (err) toast(err); else go('#/rosco'); }); }); };
+var rfLoading = false; // un doble toque con mala señal no carga dos roskos (consejo KRB, 27 dic)
+A.loadRosco = function () { if (rfLoading) return; rfLoading = true; api('GET', '/api/raffle', null, function (e, r) { if (!r) { rfLoading = false; toast('Sin conexión, prueba de nuevo'); return; } api('POST', '/api/wheels', { name: 'El Rosko', players: r.picked }, function (err) { rfLoading = false; if (err) toast(err); else go('#/rosco'); }); }); };
 // Pedido de Cote (21 nov): «Iniciar pregunta» tenía casi un segundo de desfase en el iPad (se esperaba la respuesta y dos
 // lecturas más). Ahora la pregunta y el reloj aparecen al instante con lo que el panel ya tiene, y el panel se vuelve a
 // dibujar con la respuesta de la acción misma

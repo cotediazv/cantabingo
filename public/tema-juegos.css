@@ -454,3 +454,7 @@ html.t2 #gv .gv-k-carrera .gv-art, #gv .gv-k-carrera .gv-art { position: absolut
 #gv .gv-k-carrera .gv-art svg text { font-family: var(--t-disp, inherit); }
 #gv .gv-k-carrera .gv-dots { position: absolute; left: 0; right: 0; bottom: 2.4vh; margin: 0; }
 html.t2 #gv .gv-intro.gv-k-carrera::before { display: none; }
+/* En el GC de OBS la lámina también va a pantalla completa (Frida, 27 dic: salía en una franja angosta a la izquierda y un
+   cuadro negro hasta el 80 % del ancho, porque mandaban el ancho del cuadro del GC, 80vw, y el de la imagen, 16vh) */
+html #gv.gv-gc .gv-intro.gv-k-carrera { width: auto; margin-left: 0; justify-self: stretch; transform: none; }
+html #gv.gv-gc .gv-intro.gv-k-carrera .gv-art { width: auto; }

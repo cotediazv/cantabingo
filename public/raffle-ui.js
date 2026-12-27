@@ -197,10 +197,13 @@
     };
     $('#rf-create').onclick = async () => {
       if (des) { location.hash = '#/desafioctl'; return; } // el panel del juego toma a los 2 confirmados (principal y suplente)
+      if (window.rfLoading) return; // un doble toque con mala señal no carga dos roskos (consejo KRB, 27 dic)
+      window.rfLoading = true; $('#rf-create').disabled = true; $('#rf-draw').disabled = true;
       try {
         const w = await api('POST', '/api/wheels', { name: 'El Rosko', players: picked });
         location.hash = `#/ruedactl/${w.id}`;
       } catch (err) { fail(err); }
+      window.rfLoading = false;
     };
     await load();
     const timer = setInterval(load, 4000);
