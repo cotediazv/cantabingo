@@ -165,3 +165,28 @@ body.cr-lobby-on.cr-on .venue-mark.vm-full { left: 1.5vw; right: auto; transform
 .pcr-starfx.gp-turbo b { font-size: 1.7rem; }
 .pcr-starfx.gp-turbo span { padding: 4px 8px; font-size: .95rem; white-space: nowrap; background: none; }
 @media (max-width: 340px) { .pcr-starfx.gp-turbo { padding: 8px 6px; gap: 4px; } .pcr-starfx.gp-turbo b { font-size: 1.4rem; } .pcr-starfx.gp-turbo span { padding: 4px 2px; font-size: .8rem; } }
+
+/* La trivia en el celular del público (Cote por Duet, 27 dic): el conejo del equipo arriba, a la izquierda del puesto
+   («Un monito mirando a la izquierda… al lado donde dice primero… con su auto»), en el espacio libre de esa fila, sin tapar nada */
+.gpd-top { align-items: center; }
+.gpd-top .gpd-conejo { margin-left: auto; height: 44px; width: auto; flex: none; display: block; }
+.gpd-top .gpd-conejo + b[data-gpdpos] { margin-left: .25rem; }
+/* La trivia (Cote, 27 dic; como en /gpt, diseñador 26 dic): la cuenta, la pregunta y las 4 alternativas de 44 px o más sin
+   scroll en 360x640 y 320x568. Lo de arriba, más compacto (sin quitar nada), y el lienzo con el resto de la pantalla (316 px
+   como mínimo). «Tu puntaje» y la batería no van debajo del logo de KRB (fijo abajo a la izquierda) */
+@media (orientation: portrait), (min-height: 521px) {
+  html.gp-triv-on main { padding-top: 4px; padding-left: 8px; padding-right: 8px; }
+  html.gp-triv-on .pcarrera { margin-top: 4px; padding: 6px 8px; }
+  html.gp-triv-on .pcarrera > .pvote-head, html.gp-triv-on .pcarrera > .pcr-wallet { display: inline-flex; vertical-align: middle; margin: 0; }
+  html.gp-triv-on .pcarrera > .pvote-head b { font-size: 15px; }
+  html.gp-triv-on .pcarrera > .pcr-wallet { margin-left: .8em; gap: 4px; } html.gp-triv-on .pcarrera > .pcr-wallet b { font-size: 18px; }
+  html.gp-triv-on .gpd { height: auto; min-height: 0; gap: .2rem; margin-top: 2px; }
+  html.gp-triv-on .gpd-top { font-size: 14px; } html.gp-triv-on .gpd-top b[data-gpdpos] { font-size: 17px; }
+  html.gp-triv-on .gpd-top .gpd-conejo { height: 40px; }
+  html.gp-triv-on .gpd-fase { font-size: 11px; }
+  html.gp-triv-on .gpd-cv { min-height: 316px; height: calc(100vh - 250px); flex: none; }
+  html.gp-triv-on .gpd-msg b { font-size: 19px; } html.gp-triv-on .gpd-msg small { font-size: 14px; }
+  html.gp-triv-on .gpd-me, html.gp-triv-on .gpd-bat { margin-left: 44px; }
+  html.gp-triv-on .gpd-bat { flex: none; }
+  html.gp-triv-on .gpd-me { font-size: 13px; line-height: 1.2; } html.gp-triv-on .gpd-me b { font-size: 16px; }
+}

@@ -950,7 +950,7 @@ views.carrera = function () {
       if (st.gp.fase === 'practica') gp += btn('⏹ Terminar la práctica', 'crAct', d('x', 'practicastop'), 'big primary paso');
       if (st.gp.fase === 'clas') gp += btn('⏹ Terminar la clasificación', 'crAct', d('x', 'clasifstop'), 'big primary paso');
       if (st.gp.fase !== 'clas') gp += btn(st.gp.pausa ? '▶ Seguir con los desafíos' : '⏸ Pausar los desafíos', 'crAct', d('x', 'despausa'), '');
-      gp += '<p><b>' + h(st.gp.fase === 'practica' ? 'Práctica libre' : st.gp.fase === 'clas' ? 'Clasificación · vuelta lanzada' : 'Carrera') + '</b>' + (st.gp.des ? ' · desafío: ' + h(st.gp.des.nombre || '') : '') + '</p>';
+      gp += '<p><b>' + h(st.gp.fase === 'practica' ? 'Práctica libre' : st.gp.fase === 'clas' ? 'Clasificación · vuelta lanzada' : 'Carrera') + '</b>' + (st.gp.des ? ' · pregunta ' + h(String(st.gp.des.n || '')) + ': ' + h(st.gp.des.nombre || '') : '') + '</p>';
     }
     // la pole: «📣 Para anunciar»
     if (st && st.gp && st.gp.pole && st.gp.fase === 'parrilla' && st.phase === 'bets' && st.race === (st.first || 1)) { var ph = (st.horses || []).filter(function (x) { return x.horse === st.gp.pole.horse; })[0]; if (ph) gp += '<p style="background:#222;color:#fff;padding:.6em .8em;border-radius:10px"><b>📣 Para anunciar:</b> pole position para ' + h(ph.hname) + ' · ' + h(ph.name) + '</p>'; }
