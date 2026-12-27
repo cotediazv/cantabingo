@@ -877,8 +877,24 @@
     const tvBox = () => {
       if (tvEl) return tvEl;
       tvEl = document.createElement('div'); tvEl.className = 'cr-tv';
-      tvEl.innerHTML = '<div class="cr-tvt"><b data-tvlap></b><ol data-tvrows></ol></div><div class="cr-tvob" data-tvob hidden></div>'; // (27 dic) el letrero «ON BOARD EQUIPO …» de la toma a bordo
+      tvEl.innerHTML = '<div class="cr-tvt"><b data-tvlap></b><ol data-tvrows></ol></div><div class="cr-tvob" data-tvob hidden></div>' // (27 dic) el letrero «ON BOARD EQUIPO …» de la toma a bordo
+        + '<div class="cr-tvr" data-tvr><div class="cr-tvlg" data-tvlg></div><b class="cr-tvv" data-tvv></b></div><div class="cr-tvq" data-tvq hidden></div><div class="cr-repe" data-repe hidden><i>R</i><b>Repetición</b><p data-repet></p></div>'; // la pantalla completa (Cote, 27 dic): arriba a la derecha los logos, la vuelta y «ON BOARD», uno bajo el otro; el GC de la trivia y el recuadro de la repetición
       host.appendChild(tvEl); return tvEl;
+    };
+    // La carrera en 3D a pantalla completa en el tablero (Cote, 27 dic: «En la pantalla del tablero, quisiera que en vez de que
+    // se viera la pista, se viera a pantalla completa la transmisión»; «No la carrera en 3D, como carrera a pantalla completa, y
+    // sobre eso un GC donde va apareciendo las preguntas de la trivia»; «Al lado izquierdo la lista con las distancias relativas
+    // de cada piloto, como en la Fórmula 1. Arriba que diga las 500 millas y al lado derecho diga vuelta 2 de 3»; «Al lado derecho
+    // arriba o al medio puede también decir on board de equipo rojo… Y al lado derecho arriba el logo de Frida y de KRB Stage»):
+    // la transmisión ocupa todo el tablero (la pista 2D queda debajo, sin dibujar los autos). En vivo y en /gpp y /gpt; /gps
+    // sigue con su bloque torre · transmisión · QR. Sin WebGL o lenta, el respaldo de siempre (la pista 2D).
+    const tvFull = () => mode === 'full' && !window.__gps && gpV();
+    const tvRectFull = () => {
+      const hr = host.getBoundingClientRect(); if (!hr.width || !hr.height) return null;
+      host.classList.remove('gps-comp'); host.classList.add('gp-tvfull'); document.body.classList.remove('gps-comp-on');
+      const set = (k, v) => host.style.setProperty(k, `${Math.round(v)}px`);
+      set('--gps-tx', hr.left); set('--gps-ty', hr.top); set('--gps-tw', hr.width); set('--gps-th', hr.height); // el semáforo, centrado en la pantalla
+      return { x: 0, y: 0, w: Math.round(hr.width), h: Math.round(hr.height) };
     };
     // /gps (Code 0, 22 dic: «el título, la vuelta y el QR alineados con la transmisión, dentro de la pista y con márgenes
     // parejos, como una sola composición»; Cote: «los carteles dentro de la pista, todo ordenado»): en el pasto del centro, un
@@ -903,11 +919,11 @@
       const set = (k, v) => host.style.setProperty(k, `${Math.round(v)}px`);
       set('--gps-x', x0); set('--gps-y', y0); set('--gps-r', hr.right - (x0 + bw)); set('--gps-hh', hdH); set('--gps-qx', tx + w + gap); set('--gps-sx', x0 + ttW + gap); set('--gps-gap', gap); // el aviso: entre el título y el borde derecho del bloque
       set('--gps-qy', ty + (h - qrH) / 2); set('--gps-tx', tx); set('--gps-ty', ty); set('--gps-tw', w); set('--gps-th', h); set('--gps-sth', Math.max(24, hdH * 0.62)); // la franja del aviso // la transmisión (el semáforo va centrado dentro de ella)
-      host.classList.add('gps-comp');
+      host.classList.add('gps-comp'); host.classList.remove('gp-tvfull');
       const bs = document.body.style; bs.setProperty('--gps-kx', `${Math.round(x0)}px`); bs.setProperty('--gps-ky', `${Math.round(ty + h * 0.6)}px`); bs.setProperty('--gps-kw', `${Math.round(tw)}px`); document.body.classList.add('gps-comp-on'); // el aviso de KRB Kids, en el pasto bajo la torre (no tapa la recta)
       return { x: Math.round(tx - hr.left), y: Math.round(ty - hr.top), w: Math.round(w), h: Math.round(h) };
     };
-    const tvRect = () => (gpV() ? gpsComp() : tvRect0()); // (en vivo también desde el 26 dic: «tomas sin tapar»)
+    const tvRect = () => (tvFull() ? tvRectFull() : gpV() ? gpsComp() : tvRect0()); // (en vivo también desde el 26 dic: «tomas sin tapar»; desde el 27 dic, a pantalla completa)
     const tvRect0 = () => { // entre el título y el borde de abajo del centro, y entre el borde izquierdo y el QR (todo en px del tablero)
       const hr = host.getBoundingClientRect(); const pin = host.querySelector('.cr-in'); if (!pin || !hr.width) return null;
       const r = pin.getBoundingClientRect(); const vis = (sel) => { const e = pin.querySelector(sel); return e && e.getBoundingClientRect().width ? e.getBoundingClientRect() : null; }; const hd = vis('.gpt-hd') || vis('.cr-hd'); const qr = vis('.gpt-qr') || vis('.cr-qr');
@@ -923,14 +939,68 @@
       Object.assign(tvEl.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px`, fontSize: `${(r.h / 100).toFixed(2)}px` });
       if (est.eng && est.eng.resize) est.eng.resize(r.w, r.h);
     };
-    const tvOff = (why) => { est.st = -1; est.why = why || 'apagada'; host.classList.remove('gp3dtv'); if (tvEl) { tvEl.remove(); tvEl = null; } if (est.eng) { try { est.eng.dispose(); } catch (e) { /* sigue */ } est.eng = null; } };
+    const tvOff = (why) => { est.st = -1; est.why = why || 'apagada'; host.classList.remove('gp3dtv', 'gp-tvfull'); document.body.classList.remove('gp-tvfull-on'); repeFin(); if (tvEl) { tvEl.remove(); tvEl = null; } if (est.eng) { try { est.eng.dispose(); } catch (e) { /* sigue */ } est.eng = null; } };
     const gpObTxt = (h) => (h ? `ON BOARD ${String(h.hname || '').toUpperCase()}` : ''); // «ON BOARD EQUIPO ROJO» (h.hname: «Equipo Rojo»)
     const tvTower = () => {
-      const lap = tvEl.querySelector('[data-tvlap]'); const ht = gpTvHead(st); if (lap.textContent !== ht) lap.textContent = ht;
+      const full = tvFull(); const lap = tvEl.querySelector('[data-tvlap]'); const ht = full ? 'LAS 500 MILLAS' : gpTvHead(st); if (lap.textContent !== ht) lap.textContent = ht; // a pantalla completa, arriba de la torre «LAS 500 MILLAS» y la vuelta a la derecha
+      if (full) tvDer();
       const ol = tvEl.querySelector('[data-tvrows]'); const rows = gpTvRows(st);
       const key = rows.map((x) => `${x.h}|${x.gap}|${x.dif}`).join(';');
       if (ol.dataset.k !== key) { ol.dataset.k = key; ol.innerHTML = rows.map((x) => `<li style="--c:${x.color}"><i>${x.pos}</i><s>${x.num}</s><b>${esc(x.name)}</b>${x.dif ? `<q>${x.dif}</q>` : ''}${x.gap ? `<em>${x.gap}</em>` : ''}</li>`).join(''); }
       if (gpV()) gpsFitNombres(ol, key); // el nombre entero (nunca se corta ni se monta): también cuando cambia el tamaño de la torre o llega la letra
+    };
+    // Arriba a la derecha, uno bajo el otro (así nunca se tapan): los logos de KRB Stage y del local (los mismos del tablero,
+    // #venue-mark de app.js; Tobalaba, solo KRB Stage), la etapa («VUELTA 2/3», «PARRILLA», «CLASIFICACIÓN»…) y «ON BOARD …»
+    const tvDer = () => {
+      const r = tvEl.querySelector('[data-tvr]'); const ob = tvEl.querySelector('[data-tvob]'); if (ob && ob.parentNode !== r) r.appendChild(ob);
+      const vm = document.getElementById('venue-mark'); const lg = vm && vm.innerHTML ? vm.innerHTML : '<img src="krb-stage.svg" alt="">';
+      const le = tvEl.querySelector('[data-tvlg]'); if (le.dataset.h !== lg) { le.dataset.h = lg; le.innerHTML = lg; }
+      const v = tvEl.querySelector('[data-tvv]'); const vt = gpsEtapa(st).replace(/^CARRERA · /, ''); if (v.textContent !== vt) v.textContent = vt;
+    };
+    // El GC de la trivia sobre la transmisión (Cote, 27 dic: «Sobre la transmisión, que aparezca un GC donde se vea la pregunta y
+    // las alternativas. El GC usando la estética que tenemos»): abajo al centro, mientras la pregunta está abierta en los
+    // celulares (los 10 s), con las mismas letras A, B, C y D del celular y la cuenta. La correcta nunca llega a las pantallas.
+    const tvFitTxt = (el, min) => { el.style.fontSize = ''; let f = parseFloat(getComputedStyle(el).fontSize) || 16; for (let i = 0; i < 24 && f > min && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1); i++) { f *= 0.93; el.style.fontSize = `${f.toFixed(1)}px`; } };
+    const tvTriv = () => {
+      const el = tvEl.querySelector('[data-tvq]'); const d = st.gp && st.gp.des; const now = snow();
+      const on = !!(tvFull() && d && d.q && d.alts && d.alts.length && now >= d.at && now < d.at + d.dur);
+      host.classList.toggle('gp-tvq-on', on); if (!on) { if (!el.hidden) el.hidden = true; return; }
+      if (el.hidden) el.hidden = false;
+      const k = `${st.gen}|${d.n}|${d.at}|${tvEl.dataset.k}`;
+      if (el.dataset.k !== k) {
+        el.dataset.k = k;
+        el.innerHTML = `<div class="cr-tvq-hd"><b>Pregunta ${d.n}</b><span>La trivia de las 500 Millas · ¡Responde en tu celular!</span><em data-tvqs></em></div><p class="cr-tvq-p">${esc(d.q)}</p><ol class="cr-tvq-a">${d.alts.map((a, i) => `<li><s>${'ABCD'.charAt(i)}</s><b>${esc(a)}</b></li>`).join('')}</ol><i class="cr-tvq-t"><u data-tvqt></u></i>`;
+        const px = tvEl.clientHeight / 100; tvFitTxt(el.querySelector('.cr-tvq-hd span'), px * 1.6); tvFitTxt(el.querySelector('.cr-tvq-p'), px * 2); el.querySelectorAll('.cr-tvq-a b').forEach((b) => tvFitTxt(b, px * 1.5)); // todo entero: si no cabe, se achica la letra
+      }
+      const left = Math.max(0, d.at + d.dur - now); const sg = String(Math.ceil(left / 1000));
+      const se = el.querySelector('[data-tvqs]'); if (se && se.textContent !== sg) se.textContent = sg;
+      const tb = el.querySelector('[data-tvqt]'); if (tb) tb.style.transform = `scaleX(${(left / d.dur).toFixed(3)})`;
+    };
+    // La repetición de cada choque (GP REPE, arriba): se guardan los últimos 6 s de la carrera tal como se dibujó y, con un choque
+    // nuevo (run.roces), se vuelven a mostrar en cámara lenta, con una cámara cercana a los dos autos, en un recuadro sobre la
+    // transmisión (gp3d.js, repe). La carrera sigue en vivo detrás.
+    const REPE = { buf: [], seen: {}, last: -1e12, cur: null };
+    const repeFin = () => { if (REPE.cur) { REPE.cur = null; host.classList.remove('gp-repe-on'); const e = tvEl && tvEl.querySelector('[data-repe]'); if (e) e.hidden = true; } };
+    const tvRepe = (list, racing) => {
+      const now = snow();
+      if (racing) { REPE.buf.push({ t: now, l: list.map((q) => ({ horse: q.horse, f: q.f, lat: q.lat, yaw: q.yaw, rank: q.rank, lvl: q.lvl })) }); while (REPE.buf.length && now - REPE.buf[0].t > 6000) REPE.buf.shift(); } else REPE.buf.length = 0;
+      for (const rc of (racing && st.run && st.run.roces) || []) {
+        const key = `${st.gen}:${st.race}:${rc.a}-${rc.b}-${rc.at}`; if (REPE.seen[key]) continue; REPE.seen[key] = rc.at;
+        if (!REPE.cur && tvFull() && est.eng.repe && gpRepeOk(st, rc, now, REPE.last)) {
+          const A = st.horses.find((h) => h.horse === rc.a); const B = st.horses.find((h) => h.horse === rc.b); if (!A || !B) continue;
+          REPE.cur = { a: rc.a, b: rc.b, at: rc.at, p0: performance.now() }; REPE.last = now;
+          const e = tvEl.querySelector('[data-repe]'); e.querySelector('[data-repet]').innerHTML = `${esc(gpRepeTxt(A, B))}`; e.style.setProperty('--ca', A.color); e.style.setProperty('--cb', B.color); e.hidden = false; host.classList.add('gp-repe-on');
+        }
+      }
+      for (const k of Object.keys(REPE.seen)) if (now - REPE.seen[k] > 20000) delete REPE.seen[k];
+      if (!REPE.cur) return;
+      host.classList.add('gp-repe-on'); // (la vista vuelve a escribir las clases del tablero con cada lectura)
+      const el = performance.now() - REPE.cur.p0;
+      if (el > (window.GP_REPE_MS || GP_REPE.ms) || !racing || !tvFull() || gpRepeMeta(st)) { repeFin(); return; } // (window.GP_REPE_MS: solo para las capturas de prueba) // nunca con un auto por llegar a la meta (si alguien se acerca, se corta)
+      const l2 = gpRepeEn(REPE.buf, REPE.cur.at - GP_REPE.antes + el * GP_REPE.lento);
+      const e = tvEl.querySelector('[data-repe]'); const r = { x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight };
+      let ok = false; try { ok = !!(l2 && est.eng.repe(l2, st.horses, snow(), { a: REPE.cur.a, b: REPE.cur.b, k: el / GP_REPE.ms, x: r.x, y: r.y, w: r.w, h: r.h })); } catch (er) { ok = false; }
+      if (!ok) repeFin();
     };
     const paint3d = (drawn, racing, leadH) => {
       const t = performance.now(); if (!racing || (tvTs.length && t - tvTs[tvTs.length - 1] > 2000)) tvTs.length = 0; tvTs.push(t); while (tvTs.length && t - tvTs[0] > GP_TV_APAGA * 1000 + 500) tvTs.shift(); // fuera de la carrera (o tras una pausa del navegador) se vuelve a contar
@@ -947,6 +1017,7 @@
       // board equipo rojo»); est.cam y est.abordo también los lee el sonido del tablero (su motor, más fuerte)
       est.cam = r3 ? r3.cam : ''; est.abordo = r3 && r3.abordo != null ? r3.abordo : null;
       const ob = tvEl && tvEl.querySelector('[data-tvob]'); if (ob) { const oh = est.abordo != null ? st.horses.find((h) => h.horse === est.abordo) : null; const otx = gpObTxt(oh); if (ob.textContent !== otx) { ob.textContent = otx; ob.style.setProperty('--c', oh ? oh.color : '#fff'); } ob.hidden = !otx; }
+      if (tvEl && est.eng) { tvTriv(); tvRepe(list, racing); } // a pantalla completa: el GC de la trivia y la repetición de los choques
     };
     const size = () => {
       const r = bg.getBoundingClientRect(); if (!r.width || !r.height) return; // el lienzo (en el GC del Grand Prix, la mini pista del tercio de abajo)
@@ -980,7 +1051,7 @@
       raf = 0; if (!g || !st) return;
       if (t - lastFrame < (window.obsstudio || /tablero-v|vertical/.test(location.hash) || estOk() ? 24 : 12)) { raf = requestAnimationFrame(frame); return; } // 30 cuadros solo en OBS y en la pantalla de pie; el tablero y el celular, hasta 60 (Cote por Duet, 20 dic: «el juego se ve trabado»; consejo: un celular de 120 Hz no gasta el doble): a 30 cuadros (lo que transmite OBS; Code 0, 13 dic). Con 24 ms y no 30: el navegador de OBS va a 30 cuadros con pasos de 28 a 38 ms, y con 30 ms se saltaba uno de cada varios cuadros (el GC se veía cortado y el tablero no; Cote, 14 dic). A 60 cuadros sigue dibujando uno sí y uno no
       const dt = Math.min(0.5, Math.max(0, (t - (lastFrame || t)) / 1000)); lastFrame = t; // un cuadro atrasado no frena al auto
-      const goal = goals(); const now = snow(); const run = live(); const M = meta(); let moving = false;
+      const goal = goals(); const now = snow(); const run = live(); const M = meta(); let moving = false; const xSeg = g.gp ? gpExtraSeg(llega.g) : 1; // (GP FLUIDO)
       // Grand Prix, «¡Lista la grilla!» (Cote, 20 dic: «tienes que mostrarme una animación de cómo llegan… solamente a sus
       // lugares en la grilla de largada»): al terminar la clasificación, los autos entran manejando desde atrás y se estacionan
       // en su casilla, uno tras otro en el orden de la clasificación (la pole primero). Solo si se vio la clasificación corriendo.
@@ -1000,7 +1071,7 @@
         }
         let est; let vel;
         // sin noticias, sigue a su velocidad solo 1 s y nunca se dibuja cruzando la meta antes de que el servidor diga que llegó (consejo, 20 dic: la carrera 2 de Cote)
-        if (run && s.st) { est = Math.min(s.sd >= M ? (gpV() ? Infinity : M) /* /gps ronda 5 (A4): el que llegó sigue rodando */ : Math.max(s.sd, M - 0.5), s.sd + s.sv * Math.min(g.gp ? 0.6 : 1, Math.max(0, (now - s.st) / 1000))); vel = s.sv; } else { est = goal[hk]; vel = 0; } // Grand Prix: llegan 4 por segundo, sigue a su velocidad solo 0,6 s (sin pasarse de lo que de verdad avanzó)
+        if (run && s.st) { est = Math.min(s.sd >= M ? (gpV() ? Infinity : M) /* /gps ronda 5 (A4): el que llegó sigue rodando */ : Math.max(s.sd, M - 0.5), s.sd + s.sv * Math.min(xSeg, Math.max(0, (now - s.st) / 1000))); vel = s.sv; } else { est = goal[hk]; vel = 0; } // Grand Prix: llegan 4 por segundo, sigue a su velocidad solo 0,6 s (sin pasarse de lo que de verdad avanzó)
         const err = est - s.p;
         // Nunca hacia atrás (Cote, 21 dic: «en ningún momento los autos van a andar para atrás»): si el servidor lo corrige hacia
         // atrás, se queda donde iba hasta que la lectura lo alcance; solo salta hacia adelante (más de media vuelta: se reconectó)
@@ -1066,8 +1137,9 @@
     const paint = (goal, dt, run) => {
       dt = dt || 0;
       fctx.clearRect(0, 0, g.W, g.H);
-      if (g.fans && window.GPSPublico) { window.GPSPublico.momentos(st, snow()); window.GPSPublico.draw2D(fctx, g); } // /gps ronda 8: destellos y brazos en las tribunas (en lote), más en la largada, los adelantamientos y la llegada
+      if (g.fans && window.GPSPublico) { window.GPSPublico.momentos(st, snow()); if (!(host.classList.contains('gp3dtv') && host.classList.contains('gp-tvfull'))) window.GPSPublico.draw2D(fctx, g); } // (a pantalla completa no se ve: no se dibuja) // /gps ronda 8: destellos y brazos en las tribunas (en lote), más en la largada, los adelantamientos y la llegada
       if (g.gp) estLoad(); const e3 = estOk() && (st.phase === 'race' || gpsParr(st)); if (e3 !== host.classList.contains('gp3dtv')) { host.classList.toggle('gp3dtv', e3); fitAll(host); } // la transmisión, solo durante la carrera
+      const e3f = e3 && tvFull(); if (e3f !== document.body.classList.contains('gp-tvfull-on')) document.body.classList.toggle('gp-tvfull-on', e3f); // (a pantalla completa: los logos, el QR y el aviso de KRB Kids van en su lugar)
       if (tbMode(st)) return paintTb(goal, dt); // true mientras los autos se acomodan
       const list = st.horses.filter((h) => goal[h.horse] != null);
       const leadH = st.phase === 'race' && list.length ? list.slice().sort(byPos)[0].horse : null;
@@ -1151,6 +1223,7 @@
         return { h, p: { ...p, h: p.h + s.yaw } };
       });
       if (e3) paint3d(drawn, racing, leadH); // la transmisión: los mismos lugares, dibujados en el estadio (y la pista 2D sigue alrededor)
+      if (e3f && est.st === 2) return settling; // a pantalla completa la pista 2D queda tapada: sin dibujar sus autos, nombres ni chispas (más fluido)
       // Roces: los dos autos se tocan (se acercan un poco de lado) y saltan chispas entre ellos, alrededor de 1 s
       const now = snow(); const sparks = [];
       for (const rc of (st.phase === 'race' && st.run && st.run.roces) || []) {
@@ -1324,6 +1397,7 @@
       }
     };
     const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+    const llega = { t: 0, g: [], at: [] }; // (GP FLUIDO) cada cuánto llegan de verdad las posiciones (los últimos 4 s)
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => size()) : null;
     if (ro) { ro.observe(host); ro.observe(bg); } else addEventListener('resize', size);
     if (document.fonts && document.fonts.load) document.fonts.load('800 20px "Big Shoulders Display"').then(() => { for (const k of Object.keys(tagSprites)) delete tagSprites[k]; if (g) { drawTrack(bctx, g, venue, pista); kick(); } }).catch(() => {});
@@ -1344,6 +1418,7 @@
           }
         }
         if (next.phase === 'race' && next.run) {
+          { const tn = performance.now(); if (llega.t) { llega.g.push(tn - llega.t); llega.at.push(tn); } llega.t = tn; while (llega.at.length && tn - llega.at[0] > 4000) { llega.at.shift(); llega.g.shift(); } } // (GP FLUIDO)
           const t = next.now || snow(); const M = next.meta || 400;
           for (const h of next.horses) {
             if (h.out) continue;
@@ -1417,7 +1492,8 @@
     const horses = st.horses.map((h) => { const x = by[h.horse]; return x ? (x.length > 5 ? { ...h, d: x[1], v: x[2], tps: x[3], barra: x[4], stars: x[5], starOn: !!x[6], turbo: !!x[6] || (h.turbo && !h.starOn), starBy: x[7] || '', lat: x.length > 8 ? x[8] : h.lat, bat: x.length > 9 ? x[9] : h.bat, batOn: x.length > 10 ? !!x[10] : h.batOn, dk: x.length > 11 ? x[11] : h.dk } : { ...h, d: x[1], v: x[2], tps: x[3], barra: x[4] }) : h; });
     if (p.o) horses.forEach((h, i) => { const k = p.o.indexOf(h.horse); if (k >= 0) horses[i] = { ...h, pos: k + 1, kmh: Math.round((h.v || 0) * GP_KMH) }; }); // Grand Prix: el lugar y los km/h del servidor (la misma cuenta en todas las vistas)
     const lead = p.h.reduce((m, x) => Math.max(m, x[1]), 0);
-    return { ...st, now: p.now, horses, run: { ...st.run, lead: Math.round(Math.min(lead, st.meta || lead) * 10) / 10, last: p.last } };
+    const ro = p.ro ? { roces: p.ro } : {}; // Las 500 Millas: los choques también en el aviso (la repetición del tablero no espera la lectura completa)
+    return { ...st, now: p.now, horses, run: { ...st.run, lead: Math.round(Math.min(lead, st.meta || lead) * 10) / 10, last: p.last, ...ro } };
   };
   const follow = (paint, url = '/api/carrera') => {
     let alive = true; let t = 0; let busy = false; let cur = null; let pushAt = 0; let pushNow = 0; let askAt = 0;
@@ -1978,6 +2054,41 @@
     return true;
   };
   // FIN GP TV
+  // GP REPE (lo prueba test/api/carrera-tablero-tv.test.js). La repetición de los choques en el tablero de Las 500 Millas
+  // (Cote, 27 dic: «cuando haya un choque, una cámara cercana que muestre en cámara lenta, con una R en pantalla que diga
+  // repetición, de 3-4 segundos, choque entre el verde y el amarillo»; decidió que va en un recuadro sobre la carrera, que
+  // sigue corriendo detrás). Recomendación de Code 0 (sin respuesta de Cote todavía): como mucho una repetición cada 10 s y
+  // ninguna cuando un auto está por llegar a la meta. ms: lo que dura en pantalla; lento: la velocidad de la cámara lenta
+  // (0,45: 3,6 s muestran 1,6 s de carrera); antes: desde cuánto antes del choque parte; metaSeg: sin repetición si a algún
+  // auto le faltan menos de esos segundos para la meta (o si alguien ya llegó)
+  const GP_REPE = { ms: 3600, lento: 0.45, antes: 1300, cada: 10000, metaSeg: 8, vieja: 2500 };
+  const gpRepeMeta = (st) => {
+    if (!st) return true; const M = st.meta || 0; const tab = (st.gp && st.gp.tab) || [];
+    if (tab.some((x) => x.st === 'meta')) return true;
+    return (st.horses || []).some((h) => !h.out && M > 0 && (M - (h.d || 0)) / Math.max(0.5, h.v || 0) < GP_REPE.metaSeg);
+  };
+  const gpRepeOk = (st, rc, now, ultima) => {
+    if (!st || !rc || st.phase !== 'race' || !st.run || !st.gp || st.gp.fase !== 'carrera') return false; // solo en la carrera (en la práctica y la clasificación no se chocan)
+    if (now - ultima < GP_REPE.cada || now - rc.at > GP_REPE.vieja || rc.at < st.run.start) return false;
+    return !gpRepeMeta(st);
+  };
+  const gpRepeNom = (h) => { const m = /^Equipo (.+)$/i.exec(String((h && h.hname) || '')); return m ? `el ${m[1].toLocaleLowerCase('es')}` : String((h && h.hname) || ''); }; // «el verde»; en el desempate, el nombre de la persona
+  const gpRepeTxt = (a, b) => { const l = [gpRepeNom(a), gpRepeNom(b)]; return `Choque entre ${typeof window.yJoin === 'function' ? window.yJoin(l) : l.join(' y ')}`; };
+  // el cuadro de la carrera a la hora t (entre dos cuadros guardados, sin saltar al cambiar de vuelta)
+  const gpRepeEn = (buf, t) => {
+    if (!buf.length) return null; if (t <= buf[0].t) return buf[0].l; const z = buf[buf.length - 1]; if (t >= z.t) return z.l;
+    let i = 1; while (i < buf.length && buf[i].t < t) i++;
+    const A = buf[i - 1]; const B = buf[i]; const k = (t - A.t) / Math.max(1, B.t - A.t);
+    return A.l.map((a) => { const b = B.l.find((x) => x.horse === a.horse); if (!b) return a; let df = b.f - a.f; df -= Math.round(df); return { horse: a.horse, f: a.f + df * k, lat: (a.lat || 0) + ((b.lat || 0) - (a.lat || 0)) * k, yaw: (a.yaw || 0) + ((b.yaw || 0) - (a.yaw || 0)) * k, rank: a.rank, lvl: a.lvl }; });
+  };
+  // FIN GP REPE
+  // GP FLUIDO (lo prueba test/api/carrera-tablero-tv.test.js). En el local los autos del tablero avanzaban a saltos (medido en
+  // video el 27 dic: saltos de 50 a 100 px cada ~0,83 s, mientras en el GC iban fluidos, con el servidor tranquilo): en ese
+  // equipo las posiciones llegaban de a tirones, cada ~0,8 s, y cada auto seguía a su velocidad solo 0,6 s después de la última
+  // lectura; se quedaba quieto hasta la siguiente y saltaba. Ahora sigue a su velocidad hasta 1,3 veces el mayor espacio entre
+  // lecturas de los últimos 4 s (entre 0,6 y 1,5 s): donde llegan 4 por segundo queda igual que antes (0,6 s)
+  const gpExtraSeg = (gaps) => { let m = 0; for (const x of gaps || []) if (x > m) m = x; return Math.max(0.6, Math.min(1.5, (m * 1.3) / 1000)); };
+  // FIN GP FLUIDO
   const towerRows = (st) => {
     const tb = st.tb; const now = st.now || snow(); const meta = tb.meta || 1;
     if (TW.gen !== `${st.gen}:${tb.start}`) { TW.gen = `${st.gen}:${tb.start}`; TW.hist = {}; TW.pos = {}; TW.mv = {}; TW.last = 0; TW.order = []; TW.at = 0; }
@@ -2597,7 +2708,7 @@
       turN = k; if (t < 1500) window.GPTururin.play();
     }, 150);
     const stop = follow(paint);
-    return () => { stop(); stopCount(); stopElim(); clearInterval(turT); hip.stop(); clearInterval(qrT); snd.stop(); gpo.stop(); fx.stop(); document.body.classList.remove('cr-on', 'cr-tw', 'cr-tw2', 'gpt-on'); };
+    return () => { stop(); stopCount(); stopElim(); clearInterval(turT); hip.stop(); clearInterval(qrT); snd.stop(); gpo.stop(); fx.stop(); document.body.classList.remove('cr-on', 'cr-tw', 'cr-tw2', 'gpt-on', 'gp-tvfull-on'); };
   };
 
   // ---------- GC de OBS: la pista alrededor y el centro libre para la cámara ----------

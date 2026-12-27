@@ -89,7 +89,9 @@ test('celular del piloto en vivo: pedal a fondo a 45°, sin barras rojas, más a
   assert.match(ui, /if \(gpV\(\)\) \{ x\.save\(\); x\.shadowColor = 'rgba\(0,0,0,\.85\)'; x\.shadowBlur = 6; gpsBarra\(x, W, txt, d3, gpsEspejoR\(W, H\)\); x\.restore\(\); gpsEspDraw\(x, W, H\); \}/, 'el retrovisor arriba, pegado al borde');
   assert.match(ui, /if \(gpV\(\)\) gpsFitNombres\(ol, key\);/, 'los nombres enteros en la torre');
   // lo de la página de prueba que no va en vivo (su tablero en un bloque, su podio, «Ganaste la final» con 3 carreras)
-  assert.match(ui, /const tvRect = \(\) => \(gpV\(\) \? gpsComp\(\) : tvRect0\(\)\);/, 'el tablero en una sola composición: torre · transmisión · QR (tomas sin tapar)');
+  // (desde el 27 dic, Cote: «se viera a pantalla completa la transmisión»: el tablero en vivo va a pantalla completa, tvRectFull;
+  // la composición torre · transmisión · QR queda para /gps; lo prueba test/api/carrera-tablero-tv.test.js)
+  assert.match(ui, /const tvRect = \(\) => \(tvFull\(\) \? tvRectFull\(\) : gpV\(\) \? gpsComp\(\) : tvRect0\(\)\);/, 'el tablero a pantalla completa (/gps: torre · transmisión · QR)');
   const css = lee('public/gp-vivo.css');
   assert.match(css, /#cr\.gps-comp \.cr-count \{ position: fixed; left: var\(--gps-tx\); top: var\(--gps-ty\);/, 'el semáforo dentro de la transmisión');
   assert.match(css, /#crg\.gpm \.cr-count\.luces \{ top: 33vh; height: 16vh; \}/, 'el semáforo del GC en el centro de la pista');

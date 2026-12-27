@@ -194,3 +194,59 @@ body.cr-lobby-on.cr-on .venue-mark.vm-full { left: 1.5vw; right: auto; transform
 
 /* Las 500 Millas: con eliminados quedan menos tarjetas, más anchas (Cote, 27 dic); con un solo equipo, todo el ancho */
 #crg.gc5 .cr-riders.n1 { grid-template-columns: minmax(0, 1fr); }
+
+/* La carrera en 3D a pantalla completa en el tablero (Cote, 27 dic: «En la pantalla del tablero, quisiera que en vez de que se
+   viera la pista, se viera a pantalla completa la transmisión»; «sobre eso un GC donde va apareciendo las preguntas de la
+   trivia»; «Al lado izquierdo la lista con las distancias relativas de cada piloto, como en la Fórmula 1. Arriba que diga las
+   500 millas y al lado derecho diga vuelta 2 de 3»; «on board de equipo rojo»; «el logo de Frida y de KRB Stage»). carrera-ui.js,
+   tvFull: la transmisión (.cr-tv) ocupa todo el tablero y dentro de ella 1em = 1 % del alto. A la izquierda la torre con
+   «LAS 500 MILLAS» arriba; a la derecha, uno bajo el otro (nunca se tapan), los logos, la vuelta y «ON BOARD …»; abajo al
+   centro el GC de la trivia (o el relato, cuando no hay pregunta); abajo a la izquierda el QR; a la derecha, la repetición */
+#cr.gp-tvfull > .cr-tv { border-radius: 0; box-shadow: none; overflow: hidden; }
+#cr.gp-tvfull > .cr-tv > .cr-3d { border-radius: 0; }
+#cr.gp-tvfull .cr-tvt { left: 3em; top: 3em; right: auto; width: 56em; font-size: .82em; filter: drop-shadow(0 .6em 1.6em rgba(0, 0, 0, .55)); }
+#cr.gp-tvfull .cr-tvt > b { letter-spacing: .05em; }
+#cr.gp-tvfull .cr-tvt li b { overflow: hidden; line-height: 1.3; }
+#cr .cr-tv .cr-tvr, #cr .cr-tv .cr-tvq, #cr .cr-tv .cr-repe { display: none; }
+#cr.gp-tvfull .cr-tv .cr-tvr { display: flex; position: absolute; z-index: 2; right: 3em; top: 3em; flex-direction: column; align-items: flex-end; gap: 1.3em; }
+#cr.gp-tvfull .cr-tvlg { display: flex; align-items: center; gap: 1.5em; filter: drop-shadow(0 .3em .6em rgba(0, 0, 0, .7)); }
+#cr.gp-tvfull .cr-tvlg img { display: block; height: 5.4em; width: auto; }
+#cr.gp-tvfull .cr-tvlg i { display: block; width: .25em; height: 4.6em; border-radius: 1em; background: rgba(255, 255, 255, .75); }
+#cr.gp-tvfull .cr-tvv { display: block; padding: .28em .6em .2em; background: #0c0b12; border-top: .12em solid #f4bf5a; color: #fff; font-family: var(--t-disp, 'Big Shoulders Display', sans-serif); font-weight: 900; font-size: 4.6em; line-height: 1; letter-spacing: .05em; white-space: nowrap; box-shadow: 0 .2em .5em rgba(0, 0, 0, .5); }
+#cr.gp-tvfull .cr-tvv:empty { display: none; }
+#cr.gp-tvfull .cr-tv .cr-tvr .cr-tvob { position: static; transform: none; font-size: 2.9em; white-space: nowrap; }
+#cr.gp-tvfull .cr-tv .cr-tvr .cr-tvob[hidden] { display: none; }
+/* el GC de la trivia: abajo al centro, el mismo lenguaje de la torre (fondo noche, filo dorado, letra Big Shoulders) */
+#cr.gp-tvfull .cr-tv .cr-tvq { display: block; position: absolute; z-index: 3; left: 50%; bottom: 3.6vh; width: 62vw; transform: translateX(-50%); box-sizing: border-box; padding: 1.5vh 1.6vw 2.2vh; background: rgba(12, 11, 18, .93); border-top: .6vh solid #f4bf5a; box-shadow: 0 1.6vh 4vh rgba(0, 0, 0, .6); color: #fff; }
+#cr.gp-tvfull .cr-tv .cr-tvq[hidden] { display: none; }
+#cr.gp-tvfull .cr-tvq-hd { display: flex; align-items: center; gap: 1.2vw; height: 5vh; }
+#cr.gp-tvfull .cr-tvq-hd b { flex: none; padding: .2vh 1.1vw; background: #e0338a; transform: skewX(-10deg); font-family: var(--t-disp, 'Big Shoulders Display', sans-serif); font-weight: 900; font-size: 3.6vh; line-height: 1.15; text-transform: uppercase; letter-spacing: .03em; }
+#cr.gp-tvfull .cr-tvq-hd span { flex: 1 1 auto; min-width: 0; height: 5vh; line-height: 5vh; overflow: hidden; white-space: nowrap; color: #f4bf5a; font-family: var(--t-disp, 'Big Shoulders Display', sans-serif); font-weight: 800; font-size: 3vh; text-transform: uppercase; letter-spacing: .03em; }
+#cr.gp-tvfull .cr-tvq-hd em { flex: none; min-width: 5vh; height: 5vh; line-height: 5vh; border-radius: .6vh; background: #f4bf5a; color: #0c0b12; text-align: center; font-style: normal; font-family: var(--t-mono, monospace); font-weight: 700; font-size: 3.6vh; }
+#cr.gp-tvfull .cr-tvq-p { display: flex; align-items: center; margin: 1.1vh 0 1.2vh; height: 10vh; overflow: hidden; font-family: Manrope, 'Source Sans 3', Arial, sans-serif; font-weight: 800; font-size: 4.2vh; line-height: 1.15; }
+#cr.gp-tvfull .cr-tvq-a { display: grid; grid-template-columns: 1fr 1fr; gap: 1vh 1vw; margin: 0; padding: 0; list-style: none; }
+#cr.gp-tvfull .cr-tvq-a li { display: flex; align-items: stretch; height: 7vh; background: rgba(255, 255, 255, .08); border-radius: .5vh; overflow: hidden; }
+#cr.gp-tvfull .cr-tvq-a s { flex: none; display: flex; align-items: center; justify-content: center; width: 6vh; background: #f4bf5a; color: #0c0b12; text-decoration: none; font-family: var(--t-disp, 'Big Shoulders Display', sans-serif); font-weight: 900; font-size: 4.4vh; }
+#cr.gp-tvfull .cr-tvq-a b { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; padding: 0 1vw; overflow: hidden; font-family: Manrope, 'Source Sans 3', Arial, sans-serif; font-weight: 800; font-size: 3.2vh; line-height: 1.1; }
+#cr.gp-tvfull .cr-tvq-t { position: absolute; left: 0; right: 0; bottom: 0; height: .7vh; background: rgba(255, 255, 255, .14); }
+#cr.gp-tvfull .cr-tvq-t u { display: block; height: 100%; background: #f4bf5a; transform-origin: left center; }
+/* la repetición: un recuadro a la derecha, con la «R», «REPETICIÓN» y «CHOQUE ENTRE EL VERDE Y EL AMARILLO»; el 3D se dibuja
+   justo en su rectángulo (gp3d.js, repe) y la carrera sigue en vivo alrededor */
+#cr.gp-tvfull .cr-tv .cr-repe { display: block; position: absolute; z-index: 2; right: 3em; top: 24.5vh; width: 30vw; height: 16.875vw; box-shadow: 0 0 0 .4vh #0c0b12, 0 0 0 .8vh #f4bf5a, 0 1.6vh 4vh rgba(0, 0, 0, .6); pointer-events: none; }
+#cr.gp-tvfull .cr-tv .cr-repe[hidden] { display: none; }
+#cr.gp-tvfull .cr-repe i { position: absolute; left: 1.4vh; top: 1.4vh; display: flex; align-items: center; justify-content: center; width: 7vh; height: 7vh; border-radius: 50%; background: #f4bf5a; color: #0c0b12; font-style: normal; font-family: var(--t-disp, 'Big Shoulders Display', sans-serif); font-weight: 900; font-size: 5.6vh; line-height: 1; box-shadow: 0 .3vh .8vh rgba(0, 0, 0, .6); }
+#cr.gp-tvfull .cr-repe b { position: absolute; left: 9.6vh; top: 2.6vh; padding: .3vh .8vw .2vh; background: #0c0b12; color: #fff; font-family: var(--t-disp, 'Big Shoulders Display', sans-serif); font-weight: 900; font-size: 3.2vh; line-height: 1.15; text-transform: uppercase; letter-spacing: .06em; }
+#cr.gp-tvfull .cr-repe p { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: .9vh 1vw .8vh; background: rgba(12, 11, 18, .9); border-left: .9vh solid var(--ca, #fff); border-right: .9vh solid var(--cb, #fff); color: #fff; text-align: center; font-family: var(--t-disp, 'Big Shoulders Display', sans-serif); font-weight: 900; font-size: 3.1vh; line-height: 1.1; text-transform: uppercase; letter-spacing: .03em; }
+/* lo de la pista que queda: sin el título (va en la torre), el QR abajo a la izquierda y el relato abajo al centro (cuando no hay pregunta) */
+#cr.gp3dtv.gp-tvfull .gpt-hd { display: none; }
+#cr.gp3dtv.gp-tvfull .gpt-qr { position: fixed; left: 3vh; bottom: 3vh; top: auto; z-index: 4; width: 9.6vw; margin: 0; }
+#cr.gp3dtv.gp-tvfull .gpt-qr p { font-size: 2vh; margin-top: .6vh; padding: .5vh .6vw; background: rgba(12, 11, 18, .88); color: #fff; text-shadow: none; line-height: 1.25; } /* sobre el 3D que se mueve, con fondo fijo (consejo, 27 dic) */
+#cr.gp3dtv.gp-tvfull .gpt-st { visibility: visible; position: fixed; z-index: 4; left: 50%; right: auto; top: auto; bottom: 4vh; max-width: 60vw; height: 6vh; line-height: 6vh; margin: 0; padding: 0 1.8vw; box-sizing: border-box; transform: translateX(-50%) skewX(-10deg); white-space: nowrap; overflow: hidden; font-size: 3.4vh; }
+#cr.gp3dtv.gp-tvfull .gpt-st * { white-space: nowrap; }
+#cr.gp3dtv.gp-tvfull .gpt-st:empty, #cr.gp3dtv.gp-tvfull.gp-tvq-on .gpt-st, #cr.gp3dtv.gp-tvfull.gp-repe-on .gpt-st { visibility: hidden; } /* (con la pregunta o la repetición en pantalla, el relato no se repite) */
+#cr.gp-tvfull .cr-count { position: fixed; left: var(--gps-tx); top: var(--gps-ty); width: var(--gps-tw); height: var(--gps-th); right: auto; bottom: auto; z-index: 5; font-size: calc(var(--gps-th) * .3); }
+#cr.gp-tvfull .cr-count.luces { align-items: flex-start; padding-top: 6vh; box-sizing: border-box; }
+#cr.gp-tvfull .cr-count.luces.on { background: none; }
+#cr.gp-tvfull .cr-count .gp-luces { gap: 1.6vh; padding: 1.6vh 2.2vh; border-radius: 1.4vh; }
+#cr.gp-tvfull .cr-count .gp-luces i { width: 7vh; height: 7vh; }
+body.gp-tvfull-on .krb-mark { display: none; } /* (el logo de KRB Stage ya va arriba a la derecha; en Tobalaba el chico de la esquina chocaba con «Escanea el código QR…») */
