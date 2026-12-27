@@ -299,3 +299,26 @@ test('respuesta incorrecta: música de derrota de cinco notas que bajan de a med
   assert.equal(f.length, 5);
   for (let i = 1; i < 5; i++) { const semis = 12 * Math.log2(f[i - 1] / f[i]); assert.ok(Math.abs(semis - 1) < 0.02, `nota ${i + 1}: medio tono abajo`); }
 });
+
+// Papelitos en el GC al pasar las preguntas 4, 8 y 12 (Cote, 27 dic: «Al pasar la respuesta 4 las 8 y las 12 tiene que
+// caer papelitos sobre las personas. En el GC»)
+test('confeti en el GC al revelar la correcta de las preguntas 4, 8 y 12 (y no en las otras)', async () => {
+  await srv.openRoom({ theme: 'kennedy' }).catch(() => {}); // la sala de Kennedy (si una prueba anterior la cerró)
+  const capa = () => srv.ok('GET', '/api/capa?local=kennedy');
+  const reveal = async () => { const st = await srv.admin.get('/api/desafio/host'); await h('lock', { choice: st.answer }); return h('reveal'); };
+  await h('reset');
+  await h('new', { player: 'Papelitos' });
+  await h('next');
+  for (let step = 1; step <= 12; step++) {
+    const before = (await capa()).id;
+    const st = await reveal();
+    assert.equal(st.step, step);
+    const c = await capa();
+    if (step % 4 === 0) { assert.equal(c.kind, 'confeti', `pregunta ${step}`); assert.ok(c.id > before, `pregunta ${step}: confeti nuevo`); }
+    else assert.equal(c.id, before, `pregunta ${step}: sin confeti`);
+    await sleep(5);
+    await h('next');
+  }
+  assert.equal((await srv.admin.get('/api/desafio/host')).outcome, 'won');
+  await h('reset');
+});

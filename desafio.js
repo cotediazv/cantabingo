@@ -351,6 +351,9 @@ module.exports = function desafio({ placeOf = () => '', roscoBusy = () => false,
           : b.action === 'audience' ? 'desafio_publico' : b.action === 'phone' ? 'desafio_llamada' : b.action === 'fifty' ? 'desafio_5050'
             : b.action === 'retire' ? 'desafio_retiro' : b.action === 'rank' ? (s.rankShow ? 'desafio_ranking' : 'desafio_ranking_fin') : '';
     if (name) m.emit(name, name === 'desafio_pregunta' ? { escalon: s.step } : undefined);
+    // Papelitos en el GC al pasar las preguntas 4, 8 y 12 (Cote, 27 dic: «Al pasar la respuesta 4 las 8 y las 12 tiene que
+    // caer papelitos sobre las personas. En el GC»): al revelar la correcta, junto con la música del premio
+    if (b.action === 'reveal' && s.chosen === s.q.correct && s.step % STAGE === 0) festejo();
     if (before !== 'end' && s.phase === 'end' && s.outcome === 'won') { m.emit('desafio_ganador'); m.emitLater('premio_entrega', 9000); festejo('final'); }
     // Luces y confeti con el ganador de la Trivia (como en El Rosko): la tómbola gira y, al detenerse, el ganador
     const cw = s.crowd.winner;
