@@ -2239,8 +2239,9 @@
       const now = snow(); const t = ctx.currentTime;
       // Las 500 Millas en el tablero (Cote, 27 dic: «Semáforo, motores y reforzar el audio que trae el onboard»; «ojo que este es
       // el que da el audio»): suenan los motores, y el del auto a bordo más fuerte (ENG_ABORDO); el semáforo lo toca la cuenta
-      // (countdown). Lo demás de este tablero (fanfarria, aplausos, chirridos, soplidos, turbo, roces) sigue sin sonar en Las 500
-      // Millas: Cote no lo pidió. Antes (22 dic) el tablero no sonaba nada en el Grand Prix
+      // (countdown). También suenan las frenadas (antes de las curvas y al llegar) y los choques (chirrido y golpe): Cote, 27 dic,
+      // «No quiero música, quiero el audio. El sonido de los autos, los frenajes, los choques». Lo demás (fanfarria, aplausos,
+      // soplidos, turbo) sigue sin sonar en Las 500 Millas. Antes (22 dic) el tablero no sonaba nada en el Grand Prix
       const gpT = gpV(); const onb = gpT && getOnb ? getOnb() : null;
       const racing = st.phase === 'race' && st.run && !st.run.fin && now >= st.run.start - ((st.run.early && st.run.early.seg) || 0) * 1000;
       const counting = st.phase === 'race' && st.run && now < st.run.start;
@@ -2270,7 +2271,7 @@
       } else if (roar) { roar.g.gain.cancelScheduledValues(t); roar.g.gain.setTargetAtTime(0.0001, t, 0.25); roar = null; }
       // Frenada al llegar: chirrido de todos
       const bk = st.phase === 'race' && st.run && st.run.fin ? `${st.gen}:${st.race}` : '';
-      if (brakeKey === null) brakeKey = bk; else if (bk && bk !== brakeKey) { brakeKey = bk; if (!gpT) squeal(t, 0.9, 0.12); } else if (!bk) brakeKey = '';
+      if (brakeKey === null) brakeKey = bk; else if (bk && bk !== brakeKey) { brakeKey = bk; squeal(t, 0.9, 0.12); } else if (!bk) brakeKey = '';
       // Música: el tema de la carrera; en la última vuelta, «Última vuelta»; se calla en la cuenta 3-2-1 y tras la fanfarria
       const want = temaOf(st, lastLap);
       if (want !== tema) { tema = want; step = 0; nextAt = 0; }
@@ -2304,7 +2305,7 @@
         const vc = vis[h.horse]; const cf = vc && racing ? vc.cf || 0 : 0;
         // antes de la curva frena (el motor baja) y en el vértice chirrían las ruedas, una vez por curva
         const k = crv[h.horse] || (crv[h.horse] = { in: false });
-        if (racing && v > 1 && cf > 0.6 && !k.in) { k.in = true; c.brakeUntil = t + 0.45; if (!gpT && Math.random() < 0.6) squeal(t + 0.25, 0.4, 0.05); }
+        if (racing && v > 1 && cf > 0.6 && !k.in) { k.in = true; c.brakeUntil = t + 0.45; if (Math.random() < 0.6) squeal(t + 0.25, 0.4, 0.05); }
         if (cf < 0.2 && cf > -0.2 && k.in) k.in = false;
         const brake = t < c.brakeUntil ? 0.72 : 1;
         drive(c, v, h.turbo, brake, gpT && onb === h.horse ? ENG_ABORDO : ENG_VOL[rk.indexOf(h.horse)] || 0); // solo cambia lo que cambió (antes se reprogramaba todo cada 0,1 s aunque el auto fuera igual)
@@ -2319,7 +2320,7 @@
       const ord = racing ? st.horses.filter((h) => !h.out).slice().sort((a, b) => (b.d || 0) - (a.d || 0)).map((h) => h.horse).join() : '';
       if (!gpT && ord && lastOrder && ord !== lastOrder) whoosh(t); lastOrder = ord;
       // Roce: chirrido de neumáticos y golpe metálico
-      for (const rc of (racing && !gpT && st.run.roces) || []) if (rc.at > roceSeen) {
+      for (const rc of (racing && st.run.roces) || []) if (rc.at > roceSeen) {
         roceSeen = rc.at;
         noise(t, 0.5, 0.3, 2600, bus, 6); noise(t + 0.05, 0.35, 0.2, 3400, bus, 8);
         const o = ctx.createOscillator(); const g = ctx.createGain(); o.type = 'square'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.12);
