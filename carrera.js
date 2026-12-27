@@ -107,7 +107,8 @@ const CFG = {
   gpBatSeg: 2, // y por cuántos segundos su piloto anda al 100 %, de inmediato y solo (sin batería, al 70 %; Cote, 20 dic: «yo pedí que fuera inmediato y durara 2 segundos»)
   gpFreno: 12, // lo que baja por segundo al frenar
   gpRoce: 1.5, // lo que baja por segundo sin acelerar ni frenar
-  gpDesSeg: 15, // Grand Prix sin tap (22 dic): cada cuántos segundos un desafío del público (el panel lo cambia)
+  gpDesSeg: 25, // cada cuántos segundos una pregunta de la trivia del público (el panel lo cambia; Cote por Duet, 27 dic: «Hazlo cada 25 segundos mejor»; antes 15)
+  cfgV: 27, // la versión de la configuración guardada: sin ella es de antes del 27 dic y sus 15 s pasan a 25 (fixCfg)
 };
 // Grand Prix, la largada en dos filas como en la Fórmula 1 (lista de Cote del 20 dic, punto 5): la fila de adentro
 // (la de la pole) en lat -0,4 y la de afuera en +0,4
@@ -143,9 +144,9 @@ const crucePreciso = (now, pasado, v, reach) => {
 };
 const cruzan = (st, meta, reach) => st.map((x, i) => ({ x, i })).filter(({ x }) => x.d >= meta && !reach[x.r.horse]).sort((a, b) => (b.x.d - a.x.d) || (a.i - b.i)).map(({ x }) => x);
 module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () => '', placeOf = () => '', roscoBusy = () => false, app, db, save, requireAdmin, fail, setStage, festejo = () => {}, findPlayer, playersOf = () => ({}), notify = () => {}, venue = () => 'frida', push = () => {}, momento = (name) => require('./momentos.js').emit(name), unaCarrera = false }) {
-  const blank = (cfg) => ({ sid: sidOf(), tb3: true, r13: true, r13b: true, r13c: true, r13d: true, r13e: true, r13f: true, r19: true, r19b: true, r20g: true, r20h: true, rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, betsUntil: 0, run: null, results: [], champion: null, best: null, reveal: null, tb: null, cfg: fixCfg({ ...CFG, ...(cfg || {}) }) });
+  const blank = (cfg) => ({ sid: sidOf(), tb3: true, r13: true, r13b: true, r13c: true, r13d: true, r13e: true, r13f: true, r19: true, r19b: true, r20g: true, r20h: true, rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, betsUntil: 0, run: null, results: [], champion: null, best: null, reveal: null, tb: null, cfg: fixCfg(cfg || {}) }); // (fixCfg completa con CFG; la guardada de antes del 27 dic pasa a una pregunta cada 25 s)
   // Juegos guardados con la versión de las apuestas: se quedan con la configuración nueva
-  const fixCfg = (c) => { const o = {}; for (const k of Object.keys(CFG)) o[k] = c[k] != null ? c[k] : CFG[k]; if (!parseTabla(o.tabla)) o.tabla = TABLA; return o; };
+  const fixCfg = (c) => { const o = {}; for (const k of Object.keys(CFG)) o[k] = c[k] != null ? c[k] : CFG[k]; if (!parseTabla(o.tabla)) o.tabla = TABLA; if (c.cfgV == null && Number(c.gpDesSeg) === 15) o.gpDesSeg = CFG.gpDesSeg; o.cfgV = CFG.cfgV; return o; }; // (Cote por Duet, 27 dic) la de antes, con una pregunta cada 15 s, pasa a 25
   const g = () => {
     if (!db.carrera || !db.carrera.team) db.carrera = blank(db.carrera && db.carrera.cfg);
     // Nunca un juego de otra sala (Cote, 13 dic: en Frida, al poner El Gran Premio salió unos 15 s el juego de prueba de la
@@ -167,6 +168,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     // Una vez: el público suma en cada carrera (Cote por Duet, 19 dic: «Cada carrera ellos suman»)
     if (!s.r20g) { s.r20g = true; if (s.cfg && s.cfg.gpAcel === 4) s.cfg.gpAcel = CFG.gpAcel; } // Grand Prix: la largada más viva (20 dic)
     if (!s.r20h) { s.r20h = true; if (s.cfg && s.cfg.gpBatSeg === 5) s.cfg.gpBatSeg = CFG.gpBatSeg; } // Grand Prix: la batería dura 2 s (Cote, 20 dic)
+    if (s.cfg && s.cfg.cfgV == null) s.cfg = fixCfg(s.cfg); // la configuración guardada de antes del 27 dic: una pregunta cada 25 s (fixCfg)
     if (!s.r19p) { s.r19p = true; if (s.cfg && s.cfg.tabla === TABLA_19DIC) s.cfg.tabla = TABLA; }
     if (!s.r13f) { s.r13f = true; if (s.cfg && s.cfg.apuestaSeg === 30) s.cfg.apuestaSeg = 0; }
     // Una vez: sin tope de 12, con velocidad base y carreras más cortas (Cote por Duet, 19 dic)
@@ -593,7 +595,22 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   // El servidor agenda `des` {n, tipo, semilla, at} al menos 3 s antes; cada celular juega con su reloj y manda un POST {n, pts}
   // (hasta at + 8 s). Al cerrar, el valor de cada equipo es el promedio de la mitad mejor de sus activos y suma valor/100 × 25 %
   // de batería (la caravana vale como 3). Cada desafío completado vale 50 puntos (turboAuto, GP_DES_PTS).
-  const desPub = (d) => (d ? { n: d.n, tipo: d.tipo, nombre: GX.DES_NOMBRE[d.tipo], semilla: d.semilla, at: d.at, dur: d.dur, cierre: d.cierre, vale: d.vale } : null);
+  // La trivia de carreras del público (Cote, 26 dic: «trivia con preguntas y respuestas con cuatro alternativas»; «Trivia con
+  // cosas de carrera»; aprobada en /gpt y pasada al juego en vivo por Duet, 27 dic: «Aprobado»): cada desafío es una pregunta
+  // de gpt/trivia.js (las 45 de /gpt) con 4 alternativas (barajadas) y 6 s para responder (Cote por Duet, 27 dic: «Sí» a
+  // «6 de pregunta…»; antes 4). El celular recibe la pregunta y las alternativas, nunca cuál es la correcta (`ok` queda en el
+  // servidor). Una correcta cuenta como un desafío completado (puntaje 100: 50 puntos y carga de batería); una incorrecta o sin
+  // respuesta a tiempo, 0. Sin la caravana ni los otros juegos.
+  const TRIV_MS = Number(process.env.CARRERA_TRIVIA_MS) || 6000; // el tiempo para responder (más corto solo en las pruebas)
+  const TRIV_GRACIA = 1000; // lo que se espera la respuesta después de los 6 s (lo que tarda en llegar del celular)
+  const { PREGUNTAS } = require('./gpt/trivia.js');
+  const triviaNueva = (G, rnd = Math.random) => {
+    if (!G.tq || !G.tq.length) { const a = PREGUNTAS.map((_, i) => i); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } G.tq = a; } // sin repetir hasta que salgan todas
+    const q = PREGUNTAS[G.tq.shift()]; const alts = [q.ok].concat(q.malas);
+    for (let i = alts.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = alts[i]; alts[i] = alts[j]; alts[j] = t; }
+    return { q: q.p, alts, ok: alts.indexOf(q.ok) };
+  };
+  const desPub = (d) => (d ? { n: d.n, tipo: d.tipo, nombre: 'Trivia de carreras', semilla: d.semilla, at: d.at, dur: d.dur, cierre: d.cierre, vale: d.vale, q: d.q, alts: d.alts } : null);
   const desCierra = (s, now) => {
     const G = gx(s); const d = G.des; if (!d || d.closed) return; d.closed = true;
     const run = s.run; const sup = run ? run.sup : s.team; const prev = G.desPrev || {};
@@ -614,7 +631,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     }
     const top = Object.entries(d.res).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t, p]) => ({ name: (s.wallets[t] || {}).name || '', pts: p, horse: sup[t] }));
     G.desPrev = d.res;
-    G.desR = { n: d.n, tipo: d.tipo, nombre: GX.DES_NOMBRE[d.tipo], at: now, val, car, raw: d.tipo === 'caravana' ? raw : null, top, bat: Object.fromEntries(alive(s).map((r) => [r.horse, Math.round(G.bat[r.horse] || 0)])), jugaron: Object.keys(d.res).length };
+    G.desR = { n: d.n, tipo: d.tipo, nombre: 'Trivia de carreras', at: now, val, car, raw: d.tipo === 'caravana' ? raw : null, top, bat: Object.fromEntries(alive(s).map((r) => [r.horse, Math.round(G.bat[r.horse] || 0)])), jugaron: Object.keys(d.res).length };
     s.rev = (s.rev || 0) + 1;
   };
   // Al terminar la práctica o la carrera: el desafío que ya partió se cierra con lo que llegó; el que no partió, no se juega
@@ -625,24 +642,24 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     if (d && !d.closed && now > d.cierre) { desCierra(s, now); moved = true; }
     if (G.pausa || (G.des && !G.des.closed)) return moved;
     const c = cfgOf(s); const L = lapOf(s); const V = Math.max(1, Math.round(c.vueltas || 1)); const mine = G.des && G.des.run === run.start ? G.des : null;
-    let at = mine ? mine.at + (mine.tipo === 'caravana' ? mine.dur + 4000 : GX.DES_CICLO_MS || c.gpDesSeg * 1000) : run.start + (kind === 'prac' ? 2500 : 1000);
+    let at = mine ? mine.at + (GX.DES_CICLO_MS || c.gpDesSeg * 1000) : run.start + (kind === 'prac' ? 2500 : 1000);
     at = Math.max(at, now + GX.DES_ANTES);
-    let tipo = null; let dur = GX.DES_JUEGO;
+    const tipo = 'trivia'; const dur = TRIV_MS; // siempre la trivia (sin la caravana)
     if (kind === 'prac') {
-      if (!G.carDone[run.start]) { tipo = 'caravana'; dur = GX.CAR_PRACT; }
-      if (at + dur + 1000 > run.end) { if (tipo) { G.carDone[run.start] = 1; tipo = null; dur = GX.DES_JUEGO; } if (at + dur + 1000 > run.end) return moved; }
+      if (at + dur + 1000 > run.end) return moved;
     } else {
       if (V < 2) return moved; // una sola vuelta: es la última, sin juegos
       const st = standings(s, now); if (!st.length) return moved;
       const lead = st[0].d; const v = Math.max(6, velOf(s, st[0].r, now)); const proj = (t) => lead + (v * Math.max(0, t - now)) / 1000;
       const ult = (V - 1) * L; // la última vuelta, sin juegos
-      if (!G.carDone[run.start] && proj(at) >= 0.75 * L) { if (proj(at + GX.CAR_CARRERA) <= ult + 0.1 * L) { tipo = 'caravana'; dur = GX.CAR_CARRERA; } else G.carDone[run.start] = 1; }
-      if (!tipo && proj(at + dur + 500) >= ult) return moved;
+      if (proj(at + dur + 500) >= ult) return moved;
     }
-    if (tipo === 'caravana') G.carDone[run.start] = 1;
-    tipo = tipo || GX.baraja(G.deck);
     G.n += 1;
-    G.des = { n: G.n, run: run.start, tipo, semilla: crypto.randomInt(1e9), at, dur, cierre: at + (tipo === 'caravana' ? dur + 4000 : GX.DES_VENTANA), vale: tipo === 'caravana' ? GX.CAR_VALE : 1, res: {}, raw: {}, closed: false };
+    const tq = triviaNueva(G);
+    G.des = { n: G.n, run: run.start, tipo, semilla: crypto.randomInt(1e9), at, dur, cierre: at + dur + TRIV_GRACIA, vale: 1, q: tq.q, alts: tq.alts, ok: tq.ok, res: {}, raw: {}, closed: false };
+    // (fiesta, 26 dic) las últimas preguntas quedan guardadas: el que respondió a tiempo recibe su resultado aunque lo pida
+    // después del cierre (mala señal)
+    const H = G.trivH || (G.trivH = {}); H[G.n] = G.des; delete H[G.n - 6];
     s.rev = (s.rev || 0) + 1;
     return true;
   };
@@ -1321,24 +1338,33 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       o: others.map((o) => [o.r.horse, Math.round(distOf(s, o.r, now) * 10) / 10, Math.round((o.o.v || 0) * 100) / 100, Math.round(latOf(run, o.r) * 100) / 100]) }); // los otros autos: equipo, distancia, velocidad y de lado
   });
   // (el turbo del piloto ya no se pide: es automático al llenarse la batería, turboAuto; Cote, 26 dic)
-  // El desafío del público: un solo envío por persona {n, pts (0 a 100), ms (la reacción del semáforo), raw (la caravana)}
+  // La pregunta de la trivia del público: un solo envío por persona {n, alt (0 a 3; -1 = se acabó el tiempo)}
   app.post('/api/carrera/des', (req, res) => {
     const b = req.body || {}; const s = g(); const token = String(b.token || ''); const now = Date.now();
     const pl = findPlayer(String(b.sid || ''), token);
     if (!pl) return fail(res, 403, 'Entra primero a la sala');
     const G = gx(s); const d = G.des;
+    // (fiesta, 26 dic) si ya respondió a tiempo esa pregunta, su resultado y la correcta cada vez que los pida después de los
+    // 6 s, también después del cierre o con otra pregunta en juego (mala señal)
+    const hd = (G.trivH || {})[Number(b.n)];
+    if (isGp(s) && hd && hd.res[token] != null && (hd.closed || now >= hd.at + hd.dur)) return res.json({ ok: true, ya: 1, pts: hd.res[token], bien: hd.ok });
     if (!isGp(s) || !d || d.closed || Number(b.n) !== d.n) return res.json({ ok: false, motivo: 'no' });
     if (now < d.at) return res.json({ ok: false, motivo: 'antes' });
     if (now > d.cierre) return res.json({ ok: false, motivo: 'tarde' });
     if (isRider(s, token)) return res.json({ ok: false, motivo: 'piloto' });
-    if (d.res[token] != null) return res.json({ ok: true, ya: 1, pts: d.res[token] });
+    // (fiesta, 26 dic) el resultado y la correcta, recién al terminar los 6 s (antes, el primero que responde se lo podía decir
+    // a la mesa); hasta entonces solo «recibida». El celular vuelve a preguntar al terminar el tiempo
+    const yaSe = now >= d.at + d.dur;
+    if (d.res[token] != null) return res.json(yaSe ? { ok: true, ya: 1, pts: d.res[token], bien: d.ok } : { ok: true, ya: 1, espera: d.at + d.dur });
     const run = s.run; let h = run ? run.sup[token] : s.team[token];
     if (h == null) { seen[token] = now; h = assignOne(s, token, pl.name, countsOf(s)); }
     if (h == null) return res.json({ ok: false, motivo: 'equipo' });
-    const p = GX.ptsOk(d.tipo, b.pts, b.ms); if (p == null) return fail(res, 400, 'Dato inválido');
+    // la respuesta es la alternativa elegida (alt 0 a 3; -1 = se acabó el tiempo): correcta 100, si no 0
+    const alt = Math.round(Number(b.alt)); if (!Number.isFinite(alt) || alt < -1 || alt > 3) return fail(res, 400, 'Dato inválido');
+    const p = alt === d.ok ? 100 : 0;
     wallet(s, token, pl.name); if (run && run.act) run.act[token] = 1;
-    d.res[token] = p; if (d.tipo === 'caravana' && Number.isFinite(Number(b.raw))) d.raw[token] = Math.max(0, Math.min(999, Math.round(Number(b.raw))));
-    return res.json({ ok: true, pts: p, h });
+    d.res[token] = p;
+    return res.json(yaSe ? { ok: true, pts: p, h, bien: d.ok } : { ok: true, h, espera: d.at + d.dur });
   });
   app.post('/api/carrera/tap', (req, res) => {
     const b = req.body || {}; const s = g(); const token = String(b.token || ''); const now = Date.now();
