@@ -70,13 +70,17 @@
       for (var q = 0; q < 4; q++) s += '<rect' + (q === 2 ? ' class="gi-pulse"' : '') + ' x="' + (100 + (q % 2) * 58) + '" y="' + (44 + Math.floor(q / 2) * 34) + '" width="52" height="26" rx="6" fill="' + (q === 2 ? C.desafio : '#1b1838') + '" stroke="#ffffff" stroke-width="2"/><text x="' + (126 + (q % 2) * 58) + '" y="' + (62 + Math.floor(q / 2) * 34) + '" text-anchor="middle" font-size="14" fill="#ffffff">' + AB[q] + '</text>';
       s += '<text x="155" y="30" text-anchor="middle" font-size="20" fill="#ffc400">🏆</text>';
     } else if (key === 'carrera') {
-      // pista ovalada con 3 autos y, al lado, el dedo que hace tap
-      s += '<rect x="14" y="22" width="132" height="96" rx="48" fill="#24203a" stroke="#ffffff" stroke-width="3"/><rect x="40" y="46" width="80" height="48" rx="24" fill="#0c0b12" stroke="#ffffff" stroke-width="2"/>' +
-        '<rect x="78" y="22" width="4" height="24" fill="#ffffff"/>';
-      var cars = [[52, 30, C.carrera], [100, 30, C.rosco], [124, 104, C.festival]];
-      for (var c2 = 0; c2 < cars.length; c2++) s += '<rect' + (c2 === 0 ? ' class="gi-pulse"' : '') + ' x="' + cars[c2][0] + '" y="' + cars[c2][1] + '" width="20" height="10" rx="3" fill="' + cars[c2][2] + '" stroke="#ffffff" stroke-width="1.5"/>';
-      s += '<rect x="160" y="20" width="48" height="96" rx="10" fill="#1b1838" stroke="#ffffff" stroke-width="3"/><circle class="gi-ring" cx="184" cy="68" r="16" fill="none" stroke="#ffc400" stroke-width="3"/>' +
-        '<text x="184" y="74" text-anchor="middle" font-size="16" fill="#ffc400">TAP</text><text x="184" y="134" text-anchor="middle" font-size="11" fill="#ffffff">+ potencia</text>';
+      // Las 500 Millas (Cote, 27 dic): su imagen del conejo piloto en el autito chocador, con el nombre correcto, en pantalla completa
+      // y a los costados del conejo solo los conceptos básicos («Corre desde el celular. Trivia del público… Premios para el público… Transmisión en vivo»)
+      var tags = [[205, 262, 'Corre desde', 'el celular'], [205, 418, 'Trivia', 'del público'], [1075, 262, 'Premios para', 'el público'], [1075, 418, 'Transmisión', 'en vivo']];
+      var t = '';
+      for (var n = 0; n < tags.length; n++) {
+        var tx = tags[n][0], ty = tags[n][1];
+        t += '<g><rect x="' + (tx - 170) + '" y="' + (ty - 62) + '" width="340" height="124" rx="16" fill="#0c0b12" fill-opacity=".82" stroke="#e5413a" stroke-width="5"/>' +
+          '<text x="' + tx + '" y="' + (ty - 9) + '" text-anchor="middle" font-size="42" font-weight="900" font-style="italic" fill="#ffffff">' + tags[n][2] + '</text>' +
+          '<text x="' + tx + '" y="' + (ty + 40) + '" text-anchor="middle" font-size="42" font-weight="900" font-style="italic" fill="#ffffff">' + tags[n][3] + '</text></g>';
+      }
+      return '<svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><image href="/img/lamina-500-millas.jpg" xlink:href="/img/lamina-500-millas.jpg" x="0" y="0" width="1280" height="720"/>' + t + '</svg>';
     } else {
       var ks = ['bingo', 'rosco', 'festival', 'objeto', 'desafio', 'carrera']; var hs = [62, 96, 48, 30, 74, 84];
       for (var k = 0; k < 6; k++) s += '<rect class="gi-bar" style="animation-delay:' + (k * 0.2).toFixed(1) + 's" x="' + (26 + k * 29) + '" y="' + (120 - hs[k]) + '" width="22" height="' + hs[k] + '" rx="6" fill="' + C[ks[k]] + '"/>';

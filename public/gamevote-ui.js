@@ -56,7 +56,7 @@
   const introHtml = (g, i, qrBox) => {
     const sl = introSlide(g, i);
     if (!sl) return '';
-    return `<div class="gv-card gv-intro"><div class="gv-main"><small class="gv-top">${window.sinEmoji(`📢 Antes de votar · ${i + 1} de 8`)}</small><b class="gv-big">${esc(window.sinEmoji(`${sl.icon} ${sl.title}`))}</b>
+    return `<div class="gv-card gv-intro gv-k-${sl.key}"><div class="gv-main"><small class="gv-top">${window.sinEmoji(`📢 Antes de votar · ${i + 1} de 8`)}</small><b class="gv-big">${esc(window.sinEmoji(`${sl.icon} ${sl.title}`))}</b>
       <div class="gv-introbody"><div class="gi gv-art">${window.GAME_INTRO.art(sl.key)}</div><ul class="gv-lines">${sl.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>${introDots(i)}</div>${qrBox}</div>`;
   };
 
@@ -71,6 +71,7 @@
       if (!card) return;
       card.querySelectorAll('.gv-big, .gv-line, .gv-top').forEach(fitText);
       card.style.transform = '';
+      if (card.classList.contains('gv-k-carrera')) return; // Las 500 Millas va en pantalla completa (Cote, 27 dic): no se achica
       const cs = getComputedStyle(box);
       const avail = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
       if (card.offsetHeight > avail && avail > 0) card.style.transform = `scale(${(avail / card.offsetHeight).toFixed(3)})`;

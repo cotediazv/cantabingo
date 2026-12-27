@@ -437,3 +437,20 @@ html.t2 #si .si-games span { padding: .9vh 1.8vh; border-radius: 0; background: 
 html.t2 #si .si-games span:nth-child(even) { background: var(--t-c); color: var(--t-onc); }
 @keyframes t2si-entra { from { opacity: 0; transform: translateY(3vh); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { html.t2 #si .si-qr, html.t2 #si .si-band { animation: none; } }
+
+/* Las 500 Millas, lámina de la votación (Cote, 27 dic: «tiene que ser mucho mejor… algo así, pero con el nombre correcto»; «la explicación tiene que salir a un costado»): su imagen grande, con el nombre adentro, y la explicación al lado */
+#gv .gv-k-carrera .gv-big { display: none; }
+#gv .gv-k-carrera .gv-introbody { grid-template-columns: minmax(0, 54%) minmax(0, 1fr); }
+html.t2 #gv .gv-k-carrera .gv-art { padding: 0; border: 0; background: none; }
+#gv .gv-k-carrera .gv-art svg { border-radius: 1vh; box-shadow: 0 1.4vh 4vh rgba(0, 0, 0, .55); }
+
+/* Las 500 Millas, lámina en pantalla completa (Cote, 27 dic: «Tiene que estar en pantalla completa las 500 millas»; los conceptos básicos «escrito a los costados del conejo»): la imagen ocupa toda la pantalla, sin la lista ni el QR de esa lámina */
+html #gv .gv-intro.gv-k-carrera, html.t2 #gv .gv-intro.gv-k-carrera { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 40; margin: 0; padding: 0; max-width: none; border: 0; border-radius: 0; background: #000; box-shadow: none; }
+html #gv .gv-k-carrera .gv-main, html.t2 #gv .gv-k-carrera .gv-main { position: absolute; top: 0; right: 0; bottom: 0; left: 0; margin: 0; padding: 0; max-width: none; }
+#gv .gv-k-carrera .gv-top, #gv .gv-k-carrera .gv-lines, #gv .gv-k-carrera .gv-qr { display: none; }
+#gv .gv-k-carrera .gv-introbody { display: block; position: absolute; top: 0; right: 0; bottom: 0; left: 0; margin: 0; }
+html.t2 #gv .gv-k-carrera .gv-art, #gv .gv-k-carrera .gv-art { position: absolute; top: 0; right: 0; bottom: 0; left: 0; padding: 0; border: 0; background: none; }
+#gv .gv-k-carrera .gv-art svg { display: block; width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+#gv .gv-k-carrera .gv-art svg text { font-family: var(--t-disp, inherit); }
+#gv .gv-k-carrera .gv-dots { position: absolute; left: 0; right: 0; bottom: 2.4vh; margin: 0; }
+html.t2 #gv .gv-intro.gv-k-carrera::before { display: none; }
