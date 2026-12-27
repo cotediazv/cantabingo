@@ -1255,7 +1255,8 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   };
   const pushT = setInterval(() => {
     const c = db.carrera; if (!c || !c.team || (c.phase !== 'race' && c.phase !== 'done')) return; // sin juego en marcha, nada que revisar
-    const s = g(); const p = pushOf(s, Date.now()); if (p) push(p);
+    const s = g(); const now = Date.now(); const p = pushOf(s, now); if (p && p.gp && s.run) p.ro = (s.run.roces || []).filter((x) => now - x.at < 1500); // (Las 500 Millas: los choques de los últimos 1,5 s, para la repetición del tablero; Cote, 27 dic)
+    if (p) push(p);
   }, PUSH_MS);
   if (pushT.unref) pushT.unref();
 

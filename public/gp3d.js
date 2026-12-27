@@ -1120,6 +1120,7 @@
     }
     R.compile(scene, cam); // los shaders, antes de la largada
     var LANE = o.lane; var laneLat = o.laneLat;
+    var repeV = { cam: new T.PerspectiveCamera(30, 16 / 9, 0.1, 4000), mid: new T.Vector3(), fw: new T.Vector3(), ad: new T.Vector3(), mira: new T.Vector3() }; // la cámara de la repetición de los choques (repe)
     var dyn = { t: 0, pitch: 0, fwd: 0, id: null }; var latS = {}; // el movimiento de la cabeza y el carril de cada rival (suavizado)
     return {
       canvas: cv, q: Q, setQ: function (q) { if (q === this.q) return; if (q < this.q && sombraBaja()) return; this.q = q; R.setPixelRatio(q); R.setSize(GW, GH + MH, false); }, gw: GW, setW: function (w) { w = Math.round(w); if (w === GW || EST) return; GW = w; this.gw = w; this.main = [0, 0, GW, GH]; cam.aspect = GW / GH; cam.updateProjectionMatrix(); R.setSize(GW, GH + MH, false); }, /* /gps (consejo, 22 dic): el ancho de la pantalla del celular (19,5:9), sin bandas negras */ main: [0, 0, GW, GH], mirror: [0, GH, MW, MH], left: [MW, GH + MH - SH, SW, SH], right: [MW + SW, GH + MH - SH, SW, SH], trackM: TRACK_M,
@@ -1293,6 +1294,37 @@
         cu.uPx.value = (CH * prT) / (2 * Math.tan((rc.fov * D2R) / 2));
         R.setScissorTest(false); R.setViewport(0, 0, CW, CH); R.render(scene, rc);
         return { canvas: cv, cam: n, abordo: n === 'abordo' && abQ ? abQ.horse : null }; // abordo: el auto de la toma a bordo (el letrero «ON BOARD EQUIPO …» y su motor más fuerte en el tablero)
+      },
+      // La repetición de un choque en el tablero (Cote, 27 dic: «una cámara cercana que muestre en cámara lenta… choque entre
+      // el verde y el amarillo», en un recuadro sobre la carrera): después de la toma en vivo, los autos se ponen donde iban
+      // (list, el cuadro guardado de esa hora) y una cámara cercana, desde el lado de adentro de la pista, a la altura de los
+      // autos y con teleobjetivo, mira el punto entre los dos y los rodea de adelante hacia atrás (op.k, de 0 a 1). Se dibuja
+      // solo en el recuadro (op.x, op.y, op.w, op.h, en píxeles del lienzo desde arriba a la izquierda); lo demás queda en vivo.
+      repe: function (list, hs, now, op) {
+        if (!EST || !op || !(op.w > 10) || !(op.h > 10)) return false;
+        me.g.visible = false; var used = 0; var ca = null; var cb = null; var qa = null;
+        list.forEach(function (q) {
+          if (used >= rivals.length) return; var c = rivals[used++]; var h = null; for (var b = 0; b < hs.length; b++) if (hs[b].horse === q.horse) h = hs[b];
+          c.g.visible = true; setCol(c, h ? h.color : '#cccccc'); place(c, q.f, q.lat != null ? q.lat * HW : q.off || 0, q.yaw || 0, 0, ES || 1);
+          if (q.horse === op.a) { ca = c; qa = q; } if (q.horse === op.b) cb = c;
+        });
+        for (var u = used; u < rivals.length; u++) rivals[u].g.visible = false;
+        if (!ca || !cb) return false;
+        var L = EM.autoLargo || 1; var ea = ca.g.matrix.elements; var eb = cb.g.matrix.elements;
+        repeV.mid.set((ea[12] + eb[12]) / 2, (ea[13] + eb[13]) / 2, (ea[14] + eb[14]) / 2);
+        repeV.fw.set(-ea[8], 0, -ea[10]); if (repeV.fw.lengthSq() < 1e-9) repeV.fw.set(1, 0, 0); repeV.fw.normalize();
+        var k0 = Math.floor((((qa.f % 1) + 1) % 1) * N) % N; repeV.ad.set(HZ[k0], 0, -HX[k0]); // hacia adentro de la pista (at(): afuera es (-HZ, HX))
+        var kk = Math.max(0, Math.min(1, op.k || 0)); var sep = Math.min(4 * L, Math.hypot(ea[12] - eb[12], ea[14] - eb[14]));
+        var dist = 3.4 * L + sep * 0.8; var adel = (1.9 - 2.8 * kk) * L; // de adelante hacia atrás durante la repetición
+        var rc = repeV.cam; rc.layers.mask = ecam.layers.mask; rc.up.set(0, 1, 0);
+        rc.position.copy(repeV.mid).addScaledVector(repeV.ad, dist).addScaledVector(repeV.fw, adel); rc.position.y = repeV.mid.y + 1.05 * L;
+        rc.near = 0.05 * L; rc.far = 4000; rc.fov = 30; rc.aspect = op.w / op.h; rc.updateProjectionMatrix();
+        repeV.mira.copy(repeV.mid); repeV.mira.y += 0.3 * L; rc.lookAt(repeV.mira);
+        scene.updateMatrixWorld(); rc.updateMatrixWorld();
+        var y = CH - op.y - op.h; R.setScissorTest(true); R.setScissor(op.x, y, op.w, op.h); R.setViewport(op.x, y, op.w, op.h);
+        R.render(scene, rc); R.setScissorTest(false); R.setViewport(0, 0, CW, CH);
+        tele.t0 = 0; // (los cuadros con repetición no cuentan para bajar la nitidez de la transmisión)
+        return true;
       },
       camara: function (n) { camFija = n || null; },
       subio: function () { return { frente: CAMS.frente.subio || 0, costado: CAMS.costado.subio || 0, meta: CAMS.meta.subio || 0 }; }, // (ronda 7, pruebas: cuánto subió cada cámara fija para ver la pista)
