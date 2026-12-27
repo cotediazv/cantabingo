@@ -86,12 +86,14 @@
   var meta = { h: 0, n: 0, a: 0.5, c: 'rojo' }, llegoAt = 0, espera = document.getElementById('espera');
   // Dónde está y hacia dónde mira (Cote por Duet, 27 dic): lo ubica el celular (/conejo-prueba/ con el celular en horizontal).
   // Sin pose, el lugar de siempre (?lado, ?alto). Mirar a un lado o arriba/abajo gira al conejo en 3D desde los pies.
+  // La última pose queda guardada en esta pantalla: si el servidor se reinicia, el conejo sigue donde estaba hasta que el celular mande otra.
   var POSE = null, giroAntes = '';
+  try { var poseGuardada = JSON.parse(localStorage.getItem('conejoPose') || 'null'); if (poseGuardada && typeof poseGuardada.x === 'number') POSE = poseGuardada; } catch (e) {}
   var GIRO = { centro: '', izq: 'rotateY(-45deg)', der: 'rotateY(45deg)', arriba: 'rotateX(18deg)', abajo: 'rotateX(-16deg)' };
   function conectar() {
     if (!window.EventSource) { espera.textContent = 'Este navegador no puede recibir al conejo (sin EventSource)'; return; }
     var es = new EventSource('/api/conejo/vivo' + (VOZ ? '?voz=' + encodeURIComponent(VOZ) + '&p=' + PANT_ID : ''));
-    es.onmessage = function (e) { var d; try { d = JSON.parse(e.data); } catch (x) { return; } if (d.s === 'oferta') { vozResponder(d); return; } if (d.p) { POSE = d.p; return; } meta = d; llegoAt = Date.now(); imgPrueba(meta.c || 'rojo'); };
+    es.onmessage = function (e) { var d; try { d = JSON.parse(e.data); } catch (x) { return; } if (d.s === 'oferta') { vozResponder(d); return; } if (d.p) { POSE = d.p; try { localStorage.setItem('conejoPose', JSON.stringify(d.p)); } catch (x) {} return; } meta = d; llegoAt = Date.now(); imgPrueba(meta.c || 'rojo'); };
     es.onerror = function () { meta.h = 0; }; // el navegador vuelve a conectar solo
   }
   // ---------- La voz (Cote por Code 0, 24 dic: «No suena en la tele»; «Y tiene que ser sincronizado con su boca») ----------
