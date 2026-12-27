@@ -44,7 +44,7 @@ test('animador: QR de la sala abajo del panel en los 5 juegos, que se agranda; n
   assert.equal(gameOf('#/desafioctl'), '¿Quién quiere ser ganador?');
   assert.equal(gameOf('#/votoctl/festival'), 'El Festival');
   assert.equal(gameOf('#/votoctl/objeto'), 'El objeto más extraño');
-  assert.equal(gameOf('#/carreractl'), 'Grand Prix');
+  assert.equal(gameOf('#/carreractl'), 'Las 500 Millas');
   for (const h of ['#/juegos', '#/bingo', '#/anfitrion/x', '#/control', '#/enpiectl']) assert.equal(gameOf(h), '', h);
   assert.match(js, /Escanea el código QR <i class="nw">con tu celular<\/i>/); // «celular» nunca queda sola en una línea
   assert.match(js, /🔍 Agrandar imagen/);

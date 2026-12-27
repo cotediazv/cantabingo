@@ -32,6 +32,6 @@ test('/gpp usa sus propias copias (turbo automático, 50 puntos por desafío, pe
   assert.match(g, /require\('\.\/gpp\/carrera\.js'\)/); assert.match(g, /require\('\.\/gpp\/simulador\.js'\)/);
   const cj = lee('gpp/carrera.js'); assert.match(cj, /const GP_DES_LLENA = 3;/); assert.match(cj, /const GP_DES_PTS = 50;/); assert.doesNotMatch(cj, /app\.post\('\/api\/carrera\/turbo'/);
   const ui = lee('public/gppsim/carrera-ui.js'); assert.match(ui, /const GP_PEDAL = \{ frenoFondo: 0, neutroDesde: 22\.5, neutroHasta: 22\.5, aFondo: 45 \};/);
-  assert.match(ui, /add\('\/gpsim\/gp3d\.js'/, 'el 3D nuevo de /gpsim (igual al del vivo nuevo)');
+  assert.match(ui, /add\('\/gp3d\.js'/, 'el 3D del vivo (27 dic: el de /gpsim con «LAS 500 MILLAS» en el pasto)');
   assert.match(lee('server.js'), /require\('\.\/gp-prueba-publico\.js'\)\(\{ app,/);
 });

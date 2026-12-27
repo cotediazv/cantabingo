@@ -133,8 +133,10 @@ test('la lámina «Así se juega» del Grand Prix en vivo: el texto de Cote (26 
     'Cada piloto maneja con su celular <b>como volante</b>, a pantalla completa. A 90 grados: <b>freno al 100 %</b>. A 67,5: <b>neutro</b>. A 45: <b>acelerador al 100 %</b>.',
     'Son <b>tres carreras</b>. En las dos primeras <b>se elimina el último</b>. La final la corren <b>tres pilotos</b>.',
     'Habrá <b>sesión de práctica</b> para aclimatarse, y una <b>clasificación</b> para determinar en qué posiciones van a largar.',
-    'En tu celular salen <b>desafíos cortos</b> (4 segundos). Cada uno <b>carga la batería</b> de tu piloto: con <b>3 completados</b> se llena y recibe el <b>TURBO</b> de inmediato.',
-    'Cada desafío vale <b>50 puntos</b> y se suma a los puntos que te da tu equipo. Gana quien junte <b>más</b>.']) assert.ok(ui.includes(t), t);
+    // (Cote, 27 dic: «El mismo») las dos frases de los desafíos pasan a ser la de la trivia
+    'En tu celular salen <b>preguntas de carreras</b> (10 segundos para responder). Cada respuesta correcta vale <b>50 puntos</b> y carga la batería de tu equipo.']) assert.ok(ui.includes(t), t);
+  assert.ok(!ui.includes('desafíos cortos</b> (4 segundos)') && !ui.includes('Cada desafío vale <b>50 puntos</b>'), 'sin las frases de los desafíos');
+  assert.ok(ui.includes('const publico = () => (lastModo === \'gp\' ? [PUBLICO[0], GP_PUB[0]] : PUBLICO);'));
   assert.match(css, /body\.cr-lobby-on\.cr-on \.venue-mark\.vm-full \{ left: 1\.5vw; right: auto;/);
 });
 

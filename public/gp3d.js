@@ -404,7 +404,7 @@
     var BXc = 0; for (i = 0; i < N; i++) BXc = Math.max(BXc, Math.abs(PX[i]) - HW - APW); // el medio largo del pasto
     var gpT = cnv(2048, 400, function (x, w, h) {
       x.clearRect(0, 0, w, h); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 300px "Arial Black", Arial, Helvetica, sans-serif';
-      x.fillStyle = 'rgba(255,255,255,.9)'; x.fillText('GRAND PRIX', w / 2, h / 2 + 10, w * 0.96);
+      x.fillStyle = 'rgba(255,255,255,.9)'; var gpTx = 'LAS 500 MILLAS'; var gpW = x.measureText(gpTx).width; if (gpW > w * 0.96) x.font = '900 ' + Math.floor(300 * (w * 0.96) / gpW) + 'px "Arial Black", Arial, Helvetica, sans-serif'; x.fillText(gpTx, w / 2, h / 2 + 10, w * 0.96); // (Cote, 27 dic: «Ya, las 500 millas»; antes «GRAND PRIX»): si no cabe, la letra más chica
     });
     // «GRAND PRIX» escrito en el pasto (Cote, 22 dic), al medio del centro y leído desde la recta de la meta; los pits quedan
     // entre las letras y la recta

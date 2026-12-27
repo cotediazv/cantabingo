@@ -20,4 +20,4 @@ html.gpt-on .gpd-fase { font-size: 11px; }
 html.gpt-on .gpd-cv { min-height: 316px; height: calc(100vh - 250px); flex: none; } /* el resto de la pantalla, con 316 px como mínimo (27 dic: así cada alternativa mide 44 px o más; antes 300); abajo queda el espacio del mensaje (diseñador, 26 dic) */
 html.gpt-on .gpd-msg b { font-size: 19px; } html.gpt-on .gpd-msg small { font-size: 14px; } /* el mensaje de abajo completo y sobre el logo de KRB (diseñador, 26 dic) */
 /* «Tu puntaje» y la batería no van debajo del logo de KRB, que está fijo abajo a la izquierda (diseñador, 26 dic) */
-html.gpt-on .gpd-me, html.gpt-on .gpd-bat { margin-left: 44px; }
+html.gpt-on .gpd-me, html.gpt-on .gpd-bat { margin-left: 44px; margin-right: 44px; } /* centrados (diseñador, 27 dic) */

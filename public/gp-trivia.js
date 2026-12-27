@@ -1,8 +1,8 @@
 // La trivia de carreras en el celular del público (Cote, 26 dic: «trivia con preguntas y respuestas con cuatro
 // alternativas»; «Trivia con cosas de carrera»; aprobada en /gpt y pasada al Grand Prix en vivo, Cote por Duet, 27 dic:
 // «Aprobado»). Reemplaza a los desafíos de gp-desafios.js con la misma forma (window.GPDes.mount): el servidor (carrera.js)
-// agenda cada pregunta {n, q, alts, at, dur}; el celular muestra la cuenta, después la pregunta con sus 4 alternativas y 6 s
-// para responder (Cote: «Sí» a «6 de pregunta…»; antes 4), y manda UNA sola respuesta {n, alt}. El servidor dice si era la
+// agenda cada pregunta {n, q, alts, at, dur}; el celular muestra la cuenta, después la pregunta con sus 4 alternativas y 10 s
+// para responder (Cote, 27 dic: «démosle 10 segundos a las preguntas, 20 segundos de juego»; antes 6 y 4), y manda UNA sola respuesta {n, alt}. El servidor dice si era la
 // correcta. Al salir cada pregunta suena el «tururín» (window.GPTururin, abajo), en el celular y en el tablero.
 // El mismo archivo en public/ (vivo), public/gptsim/ (/gpt) y public/gppsim/ (/gpp). Sin sintaxis posterior a 2019 (el
 // Chrome antiguo de los decodificadores también carga esta página).
@@ -80,7 +80,7 @@
     return { m: m, top: top, qh: qh, bs: bs };
   };
 
-  // ---------- La trivia: la pregunta, 4 alternativas y 6 segundos para responder (Cote, 26 y 27 dic) ----------
+  // ---------- La trivia: la pregunta, 4 alternativas y 10 segundos para responder (Cote, 26 y 27 dic) ----------
   // init → estado; down(g, px, py, t, W, H) elige una alternativa (una sola vez); draw(x, g, t, W, H, r) con r el resultado
   // que confirmó el servidor ({pts, bien}) o null mientras no llega.
   var J = {};
@@ -92,16 +92,17 @@
       return false;
     },
     draw: function (x, g, t, W, H, d, r, col) {
-      // r: el resultado del servidor ({pts, bien}), que llega recién al terminar los 6 s (fiesta, 26 dic: antes, el primero que
+      // r: el resultado del servidor ({pts, bien}), que llega recién al terminar los 10 s (fiesta, 26 dic: antes, el primero que
       // respondía se lo podía decir a la mesa); hasta entonces la elegida va en un color neutro
-      var P = plano(W, H); var dur = d.dur || 6000; var fin = g.sel >= 0 || t > dur;
+      var P = plano(W, H); var dur = d.dur || 10000; var fin = g.sel >= 0 || t > dur;
       // la cuenta regresiva: el número grande y la barra que se acaba (sigue mientras no haya resultado)
       if (!r && t <= dur) {
         var left = Math.max(0, dur - t); var k = left / dur;
         var bh0 = Math.max(6, Math.round(P.top * 0.16));
         x.fillStyle = 'rgba(0,0,0,.45)'; caja(x, P.m, P.m, W - 2 * P.m, bh0, 4); x.fill();
         x.fillStyle = k > 0.5 ? '#6dff9b' : k > 0.25 ? '#ffd23f' : '#ff5a4a'; caja(x, P.m, P.m, Math.max(1, (W - 2 * P.m) * k), bh0, 4); x.fill();
-        fuente(x, Math.max(28, (P.top - P.m - bh0) * 0.8)); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(String(Math.ceil(left / 1000)), W / 2, P.m + bh0 + (P.top - P.m - bh0) / 2);
+        var gapN = Math.max(6, Math.round(P.top * 0.12)); var hN = P.top - P.m - bh0 - gapN; // (diseñador, 27 dic) el número, separado de la barra
+        fuente(x, Math.max(24, hN * 0.85)); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(String(Math.ceil(left / 1000)), W / 2, P.m + bh0 + gapN + hN / 2);
       } else {
         var et = r == null ? '¡Tiempo!' : r.pts > 0 ? '✔ ¡Correcta!' : g.sel >= 0 ? '✖ Incorrecta' : '⏱ ¡Se acabó el tiempo!';
         var ec = r == null ? '#fff' : r.pts > 0 ? '#6dff9b' : '#ff7a6a';
@@ -130,7 +131,7 @@
     },
   };
 
-  // ---------- El reproductor: avisa, muestra la pregunta 6 s y manda la respuesta una sola vez ----------
+  // ---------- El reproductor: avisa, muestra la pregunta 10 s y manda la respuesta una sola vez ----------
   // o.post(n, alt): alt 0 a 3, o -1 si se acabó el tiempo; o.result(n): {pts, bien} que confirmó el servidor, {no: 1} si no
   // alcanzó a llegar, o null mientras se envía
   var mount = function (box, o) {
@@ -155,18 +156,19 @@
       // llegó tarde (más de 0,8 s después de que salió la pregunta): esa no la juega y no manda nada
       if (d && d.tipo === 'trivia' && (!cur || cur.d.n !== d.n)) { var late = !sent[d.n] && now - d.at > 800; cur = { d: d, g: J.trivia.init(), done: !!sent[d.n] || late, late: late }; }
       var msg = ''; var sub = '';
-      // la cuenta antes de la pregunta, solo sus últimos 10 s (con una pregunta cada 25 s la siguiente se agenda mucho antes;
+      // la cuenta antes de la pregunta, solo sus últimos 10 s (con una pregunta cada 30 s la siguiente se agenda mucho antes;
       // antes, la pantalla de espera con el auto)
       if (cur && !cur.late && now >= cur.d.at - 10000 && now < cur.d.at + cur.d.dur + 2500) {
         var t = now - cur.d.at;
         if (!cur.avisado && t >= -1500) { cur.avisado = true; snd('aviso'); }
         if (!cur.tururin && t >= 0) { cur.tururin = true; if (t < 1500) tururin.play(); } // al salir la pregunta (Cote por Duet, 27 dic)
-        if (t > cur.d.dur && !cur.done) manda(-1); // sin respuesta en los 6 s: 0
+        if (t > cur.d.dur && !cur.done) manda(-1); // sin respuesta en los 10 s: 0
         if (t < 0) {
-          // la cuenta antes de la pregunta (la pregunta aparece recién cuando parten los 6 s)
-          fuente(x, Math.min(W, H) * 0.09); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText('🏁 Trivia de carreras', W / 2, H * 0.3);
+          // la cuenta antes de la pregunta (la pregunta aparece recién cuando parten los 10 s)
+          var tit = '🏁 La trivia de las 500 Millas'; var ft = Math.min(W, H) * 0.09; fuente(x, ft); var tw = x.measureText(tit).width; if (tw > W * 0.92) { ft = Math.max(10, ft * (W * 0.92) / tw); fuente(x, ft); } // (Cote, 27 dic) el nombre entero: si no cabe, se achica la letra
+          x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(tit, W / 2, H * 0.3);
           fuente(x, Math.min(W, H) * 0.3); x.fillStyle = '#ffd23f'; x.fillText(String(Math.ceil(-t / 1000)), W / 2, H * 0.58);
-          msg = '¡Prepárate!'; sub = 'Tienes ' + Math.round((cur.d.dur || 6000) / 1000) + ' segundos para responder';
+          msg = '¡Prepárate!'; sub = 'Tienes ' + Math.round((cur.d.dur || 10000) / 1000) + ' segundos para responder';
         } else {
           var r = cur.done ? o.result(cur.d.n) : null; var r1 = r && r.bien != null && t >= cur.d.dur ? r : null;
           J.trivia.draw(x, cur.g, t, W, H, cur.d, r1, col);

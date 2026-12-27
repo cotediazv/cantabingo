@@ -53,7 +53,7 @@ test('El celular del piloto del Grand Prix: volante, sin pedales (acelera solo) 
   const src = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(src, /\/api\/carrera\/drive/); assert.match(src, /devicemotion/); assert.match(src, /requestPermission/);
   assert.doesNotMatch(src, /gp-ped gp-br">FRENO/); assert.doesNotMatch(src, /gp-ped gp-th">ACELERA/); // sin pedales (Cote, 19 dic: «Donde tenía que apretar el acelerador desde la pantalla»)
-  assert.match(src, /'Grand Prix'/); assert.match(src, /el peralte/);
+  assert.match(src, /'Las 500 Millas'/); // (Cote, 27 dic; antes «Grand Prix») assert.match(src, /el peralte/);
 });
 
 test('Grand Prix: la vista a bordo del 1.º en la pantalla grande y los pilotos virtuales manejan en la sala simulada', () => {
@@ -69,10 +69,10 @@ test('Grand Prix: la vista a bordo del 1.º en la pantalla grande y los pilotos 
 
 test('El Grand Prix es el juego principal y El Gran Premio clásico queda chico como prueba (solo a mano); el panel abre en su modo; sin ventana a bordo en la tele', { skip: SUPERADO }, () => {
   const app = fs.readFileSync(path.join(__dirname, '../../public/app.js'), 'utf8');
-  assert.match(app, /\['carrera', '<a class="btn" data-game="carrera" href="#\/carreractl"><span>🏁<\/span>Grand Prix<\/a>'\]/);
+  assert.match(app, /\['carrera', '<a class="btn" data-game="carrera" href="#\/carreractl"><span>🏁<\/span>Las 500 Millas<\/a>'\]/);
   assert.match(app, /\['grandprix', '<a class="btn g-gp" data-game="carrera" data-gpgame href="#\/carreractl\/prueba"><span>🧪<\/span>El Gran Premio <small>prueba<\/small>/);
   const cc = fs.readFileSync(path.join(__dirname, '../../public/cc.html'), 'utf8');
-  assert.match(cc, /\['carrera', '🏁', 'Grand Prix'\]\]/); assert.match(cc, /btn\('🧪 El Gran Premio \(prueba\)', 'crModo', d\('m', 'tap'\)/);
+  assert.match(cc, /\['carrera', '🏁', 'Las 500 Millas'\]\]/); assert.match(cc, /btn\('🧪 El Gran Premio \(prueba\)', 'crModo', d\('m', 'tap'\)/);
   const src = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(src, /const want = \/\^#\\\/carreractl\\\/prueba\/\.test\(location\.hash\) \? 'tap' : 'gp'/);
   assert.match(src, /const gpo = \{ set\(\) \{\}, stop\(\) \{\} \};/);

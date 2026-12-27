@@ -1204,7 +1204,7 @@ const connectedNames = () => {
 const llaveJuego = {};
 const llaveVigente = {};
 const llaveGen = {};
-const LLAVE_TXT = { rosco: 'El Rosko', desafio: '¿Quién quiere ser ganador?', festival: 'El Festival', objeto: 'El objeto más extraño', carrera: 'El Grand Prix' };
+const LLAVE_TXT = { rosco: 'El Rosko', desafio: '¿Quién quiere ser ganador?', festival: 'El Festival', objeto: 'El objeto más extraño', carrera: 'Las 500 Millas' };
 app.get('/api/llave', requireAdmin, (req, res) => {
   const fam = String(req.query.juego || '');
   if (!LLAVE_TXT[fam]) return fail(res, 400, 'Juego desconocido');
@@ -1412,7 +1412,7 @@ require('./instagram-web.js')({ app, db, save, insta }); // últimos videos de I
 require('./historias.js')({ app, ahora: () => ahora() }); // historias de los shows para las pantallas verticales (14 dic)
 
 // Consola general: en qué está cada local (sala principal o sala light), su bloque del horario y su karaoke
-const STAGE_NAMES = { bingo: 'Bingo', rueda: 'El Rosko', sorteo: 'Sorteo', qr: 'QR grande', karaoke: 'Karaoke', show: 'Show', voto: 'Votación', enpie: 'El último en pie', carrera: 'El Gran Premio', desafio: '¿Quién quiere ser ganador?', insta: 'Instagram', juego: 'Sorteo de juegos', votojuego: 'Votación del juego', none: 'Nada', cartelera: 'Cartelera de la semana', custom: 'GC personalizable', info: 'Información que va cambiando' };
+const STAGE_NAMES = { bingo: 'Bingo', rueda: 'El Rosko', sorteo: 'Sorteo', qr: 'QR grande', karaoke: 'Karaoke', show: 'Show', voto: 'Votación', enpie: 'El último en pie', carrera: 'Las 500 Millas' /* (Cote, 27 dic) */, desafio: '¿Quién quiere ser ganador?', insta: 'Instagram', juego: 'Sorteo de juegos', votojuego: 'Votación del juego', none: 'Nada', cartelera: 'Cartelera de la semana', custom: 'GC personalizable', info: 'Información que va cambiando' };
 app.get('/api/consola', requireAdmin, async (_req, res) => {
   const main = Object.values(db.sessions)[0] || null;
   const out = await Promise.all(['kennedy', 'frida', 'tobalaba'].map(async (v) => {
@@ -1786,7 +1786,7 @@ const cartonInfo = () => {
     out.lines.push(`${pl.length - up} en la banca`);
   } else if (st === 'carrera') {
     const c = db.carrera || {};
-    out.title = 'El Gran Premio';
+    out.title = c.cfg && c.cfg.modo === 'tap' ? 'El Gran Premio' : 'Las 500 Millas'; // (Cote, 27 dic: «Ya, las 500 millas»; El Gran Premio a toques sigue con su nombre)
     const left = (c.riders || []).filter((r) => !r.out);
     out.big = c.champion ? c.champion.name : c.race ? `Carrera ${c.race}` : '¡Elegimos a los pilotos!'; out.small = c.champion ? 'Campeón' : c.phase === 'bets' ? 'El público elige a qué piloto apoyar' : '';
     if (left.length) out.lines.push(`${left.length} ${left.length === 1 ? 'piloto' : 'pilotos'} en carrera: ${left.map((r) => r.name).join(' · ')}`);

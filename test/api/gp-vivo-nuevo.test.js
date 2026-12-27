@@ -14,7 +14,11 @@ const leer0 = fs.readFileSync; const lee = (f) => leer0(path.join(ROOT, f), 'utf
 const sinCabecera = (t) => t.split('\n').filter((l) => !/^\/\/ (COPIA PARA \/gps|El motor nuevo del Grand Prix|El simulador con el motor nuevo|de \/gps llaman a|personas virtuales de \/gps llaman)/.test(l)).join('\n');
 
 test('el vivo usa los mismos archivos del motor nuevo de /gps', () => {
-  for (const f of ['gp3d.js', 'gp-auto3d.js', 'gp-pov.js', 'gp-sonido.js', 'gp-publico.js', 'gp-desafios.js', 'gp-plano.js', 'gp-plano.json', 'gp.css']) {
+  // gp3d.js: el de /gps, salvo el nombre escrito en el pasto (Cote, 27 dic: «Ya, las 500 millas»; /gps queda con «GRAND PRIX»)
+  const LET0 = "x.fillStyle = 'rgba(255,255,255,.9)'; x.fillText('GRAND PRIX', w / 2, h / 2 + 10, w * 0.96);";
+  const g3 = lee('public/gp3d.js'); const i3 = g3.indexOf("x.fillStyle = 'rgba(255,255,255,.9)'; var gpTx = 'LAS 500 MILLAS';"); assert.ok(i3 > 0, 'en el pasto, «LAS 500 MILLAS»');
+  const fin3 = g3.indexOf('\n', i3); assert.equal(g3.slice(0, i3) + LET0 + g3.slice(fin3), lee('public/gpsim/gp3d.js'), 'public/gp3d.js es el de /gps (salvo el nombre del pasto)');
+  for (const f of ['gp-auto3d.js', 'gp-pov.js', 'gp-sonido.js', 'gp-publico.js', 'gp-desafios.js', 'gp-plano.js', 'gp-plano.json', 'gp.css']) {
     assert.equal(lee(`public/${f}`), lee(`public/gpsim/${f}`), `public/${f} es el de /gps`);
   }
   assert.equal(sinCabecera(lee('gp-sintap.js')), sinCabecera(lee('gps/gp-sintap.js')), 'gp-sintap.js es el de /gps');

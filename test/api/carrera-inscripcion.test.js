@@ -94,7 +94,7 @@ test('la inscripción en el panel, en el modo animador y en /cc; los textos del 
   const cc = fs.readFileSync(path.join(ROOT, 'public/cc.html'), 'utf8');
   // al juntar las ramas (26 dic): el título, la pregunta y el botón salen de window.INSC_TXT (app.js), el mismo lugar de El Rosko
   // y ¿Quién quiere ser ganador?; GP_INSC queda de respaldo
-  assert.match(ui, /const IT = \(\) => window\.INSC_TXT \|\| \{\};\n {2}const GP_INSC = \{\n {4}titulo: \(\) => \{ const n = \/\^El \/\.test\(nm\(\)\) \? nm\(\) : `El \$\{nm\(\)\}`; return IT\(\)\.big \? IT\(\)\.big\(n\) : `¡Sube a jugar \$\{n\}!`; \},[^\n]*\n {4}get pregunta\(\) \{ return IT\(\)\.ask \|\| '¿Quieres participar en nuestro escenario\?'; \},[^\n]*\n {4}get boton\(\) \{ return IT\(\)\.btn \|\| 'Inscribirse'; \},/, 'los textos de Cote (26 dic), desde INSC_TXT');
+  assert.match(ui, /const IT = \(\) => window\.INSC_TXT \|\| \{\};\n {2}const GP_INSC = \{\n {4}titulo: \(\) => \{ const n = \/\^\(El\|Las\) \/\.test\(nm\(\)\) \? nm\(\) : `El \$\{nm\(\)\}`; return IT\(\)\.big \? IT\(\)\.big\(n\) : `¡Sube a jugar \$\{n\}!`; \},[^\n]*\n {4}get pregunta\(\) \{ return IT\(\)\.ask \|\| '¿Quieres participar en nuestro escenario\?'; \},[^\n]*\n {4}get boton\(\) \{ return IT\(\)\.btn \|\| 'Inscribirse'; \},/, 'los textos de Cote (26 dic), desde INSC_TXT');
   for (const x of ['¡Sube a jugar ', '¿Quieres participar en nuestro escenario?', "'Inscribirse'"]) assert.equal(ui.split(x).length - 1, 1, `«${x}» está una sola vez`);
   const app = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
   assert.match(app, /big: \(game\) => `¡Sube a jugar \$\{game\}!`/); assert.match(app, /ask: '¿Quieres participar en nuestro escenario\?'/); assert.match(app, /btn: 'Inscribirse'/);

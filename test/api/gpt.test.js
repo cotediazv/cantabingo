@@ -91,7 +91,7 @@ test('/gpt usa sus propias copias y no toca /gps', () => {
   const g = lee('gp-trivia.js');
   assert.match(g, /require\('\.\/gpt\/carrera\.js'\)/); assert.match(g, /require\('\.\/gpt\/simulador\.js'\)/);
   assert.match(lee('server.js'), /require\('\.\/gp-trivia\.js'\)\(\{ app,/);
-  const cj = lee('gpt/carrera.js'); assert.match(cj, /const GP_DES_LLENA = 3;/); assert.match(cj, /const GP_DES_PTS = 50;/); assert.match(cj, /Number\(process\.env\.GPT_TRIVIA_MS\) \|\| 6000/); // 6 s (Cote por Duet, 27 dic; antes 4)
+  const cj = lee('gpt/carrera.js'); assert.match(cj, /const GP_DES_LLENA = 3;/); assert.match(cj, /const GP_DES_PTS = 50;/); assert.match(cj, /Number\(process\.env\.GPT_TRIVIA_MS\) \|\| 10000/); // 10 s (Cote, 27 dic: «démosle 10 segundos a las preguntas»; antes 6 y 4)
   // (27 dic) la trivia pasó al juego en vivo y a /gpp (test/api/carrera-trivia.test.js); /gps sigue sin ella
   assert.doesNotMatch(lee('gps/carrera.js'), /trivia/i);
 });

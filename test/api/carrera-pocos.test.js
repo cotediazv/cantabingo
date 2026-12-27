@@ -183,9 +183,9 @@ test('El panel, el modo animador y /cc: sin botones de cantidad, abrir desde la 
   assert.match(cc, /btn\('🏁 Iniciar carrera'/, '/cc: «Iniciar carrera», siempre con ese texto (Cote, 26 dic)');
   assert.match(ui, /data-cr="quitar" data-h="\$\{h\.horse\}"[^>]*>✖ Quitar<\/button>/, '«✖ Quitar» en cada piloto del panel');
   assert.match(ui, /st\.horses\.length > 2 \? `<button type="button" class="small" data-cr="quitar"/, 'solo con más de 2 pilotos');
-  assert.match(ui, /confirm\(`¿Quitar a \$\{b\.dataset\.nm\}\? \$\{lastModo === 'gp' \? 'El Grand Prix' : 'El Gran Premio'\} queda con \$\{b\.dataset\.q\} pilotos\.`\)/, 'pide confirmación');
+  assert.match(ui, /confirm\(`¿Quitar a \$\{b\.dataset\.nm\}\? \$\{lastModo === 'gp' \? 'Las 500 Millas' : 'El Gran Premio'\} queda con \$\{b\.dataset\.q\} pilotos\.`\)/, 'pide confirmación');
   assert.match(cc, /btn\('✖ Quitar a ' \+ h\(hs\[qi\]\.name\), 'crAct', d\('x', 'quitar'\)/, '/cc: «✖ Quitar»');
-  assert.match(cc, /window\.confirm\('¿Quitar a ' \+ el\.getAttribute\('data-nm'\) \+ '\? El Grand Prix queda con '/, '/cc: pide confirmación');
+  assert.match(cc, /window\.confirm\('¿Quitar a ' \+ el\.getAttribute\('data-nm'\) \+ '\? Las 500 Millas queda con '/, '/cc: pide confirmación');
 });
 
 // Cote, 26 dic: un inscrito dice «No, gracias» y ya no quedan inscritos: «Puede volver a abrir la inscripción» y «con un botón

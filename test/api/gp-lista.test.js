@@ -274,8 +274,8 @@ test('Puntos 9 y 10: en el iPhone, primero «Activar volante» (solo el permiso)
 test('Tablero v8: «GRAND PRIX», la vuelta con segmentos, filas ordenadas con batería, una franja y el QR; la grilla pintada con POLE', () => {
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(ui, /const gpTabOn = \(st\) => lastModo === 'gp' && \(st\.phase === 'bets' \|\| st\.phase === 'race'\)/);
-  assert.match(ui, /<b class="gpt-t">Grand Prix<\/b>/); assert.match(ui, /class="gpt-ls" data-gtls/);
-  assert.match(ui, /Trivia en tu celular: las correctas cargan la batería <em>= Turbo<\/em>/); // la trivia (27 dic); antes «Desafíos en tu celular: cargan la batería» (sin tap, 22 dic) y «Toca tu celular y llena la batería»
+  assert.match(ui, /<b class="gpt-t">Las 500 Millas<\/b>/); // (Cote, 27 dic; antes «Grand Prix») assert.match(ui, /class="gpt-ls" data-gtls/);
+  assert.match(ui, /La trivia de las 500 Millas en tu celular: las correctas cargan la batería <em>= Turbo<\/em>/); // la trivia (27 dic); antes «Desafíos en tu celular: cargan la batería» (sin tap, 22 dic) y «Toca tu celular y llena la batería»
   assert.match(ui, /<p>Escanea el código QR con tu celular<\/p>/);
   assert.match(ui, /const lbl = h\.grid\.pos === 1 \? 'POLE' : String\(h\.grid\.pos\);/, 'la grilla pintada, con POLE');
   assert.match(ui, /box\.classList\.toggle\('gps-in', gpS && !gpNoPista\(st\) && st\.phase === 'bets'\);/, 'en el GC, las tarjetas dentro del cuadro');
@@ -567,7 +567,7 @@ test('pits del plano v5: rampas suaves, muro de -110 a +110, 5 garajes de 17,8 m
   assert.match(g3, /\/\/ el portón enrollado arriba/); assert.match(g3, /\/\/ el fondo, oscuro/);
   assert.match(g3, /add\(plano\(q, cPit, 6\.4, 3\.2, 0\.05, -Math\.PI \/ 2, -Math\.PI \/ 2\), t60M\);/, '«60» leído en el sentido de carrera');
   assert.match(g3, /var EQUIPOS = \[\['Rojo', '#e5413a'\], \['Celeste', '#3fb8ea'\], \['Verde', '#2fb35a'\], \['Amarillo', '#f2c12e'\], \['Morado', '#9b5de5'\]\];/, 'los 5 garajes');
-  assert.match(g3, /fillText\('GRAND PRIX'/, '«GRAND PRIX» en el pasto');
+  assert.match(g3, /var gpTx = 'LAS 500 MILLAS';/, '«LAS 500 MILLAS» en el pasto (Cote, 27 dic; antes «GRAND PRIX»)');
   assert.match(g3, /function manosColor\(h, col\)/, 'mangas y guantes del color del equipo');
   assert.match(g3, /if \(car\.hands\) manosColor\(car\.hands, col\);/);
 });

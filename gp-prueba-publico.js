@@ -138,7 +138,7 @@ module.exports = function gpPruebaPublico({ app, isAdmin, fail, port, venue = 'k
     fs.readFile(path.join(__dirname, 'public', 'index.html'), 'utf8', (err, html) => {
       if (err) return res.status(500).send('No se pudo abrir la página');
       return res.set('Cache-Control', 'no-cache').type('html').send(html
-        .replace('<title>KRB Stage · Sala de juegos</title>', '<title>Grand Prix · prueba del público</title>')
+        .replace('<title>KRB Stage · Sala de juegos</title>', '<title>Las 500 Millas · prueba del público</title>')
         .replace('<head>', `<head>\n  ${PATCH}`)
         .replace('<link rel="stylesheet" href="styles.css">', '<link rel="stylesheet" href="styles.css">\n  <link rel="stylesheet" href="gpsim/gp.css">\n  <link rel="stylesheet" href="gppsim/gp-vivo.css">\n  <link rel="stylesheet" href="gppsim/gpp.css">')
         .replace('<script src="gp-trivia.js"></script>\n  ', '') // (27 dic) la trivia del vivo no: va la copia de esta página

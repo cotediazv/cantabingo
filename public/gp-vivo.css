@@ -186,7 +186,7 @@ body.cr-lobby-on.cr-on .venue-mark.vm-full { left: 1.5vw; right: auto; transform
   html.gp-triv-on .gpd-fase { font-size: 11px; }
   html.gp-triv-on .gpd-cv { min-height: 316px; height: calc(100vh - 250px); flex: none; }
   html.gp-triv-on .gpd-msg b { font-size: 19px; } html.gp-triv-on .gpd-msg small { font-size: 14px; }
-  html.gp-triv-on .gpd-me, html.gp-triv-on .gpd-bat { margin-left: 44px; }
+  html.gp-triv-on .gpd-me, html.gp-triv-on .gpd-bat { margin-left: 44px; margin-right: 44px; } /* centrados: el mismo margen a los dos lados (diseñador, 27 dic) */
   html.gp-triv-on .gpd-bat { flex: none; }
   html.gp-triv-on .gpd-me { font-size: 13px; line-height: 1.2; } html.gp-triv-on .gpd-me b { font-size: 16px; }
 }

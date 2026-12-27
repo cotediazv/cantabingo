@@ -171,5 +171,5 @@ test('llave del Grand Prix: con otro juego en pantalla no vale', async () => {
   await srv.admin.post('/api/raffle/open', { game: 'rosco' }); // otro juego en pantalla (el sorteo de El Rosko)
   const p = await srv.join(sid, 'CAMI', 'OTRO');
   const r = await usar(p, k.code);
-  assert.equal(r.status, 409); assert.match(r.body.error, /Grand Prix no está en juego/);
+  assert.equal(r.status, 409); assert.match(r.body.error, /Las 500 Millas no está en juego/);
 });

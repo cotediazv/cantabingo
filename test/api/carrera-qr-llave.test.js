@@ -27,7 +27,7 @@ test('Grand Prix: 4 pilotos inscritos más uno con la llave del QR terminan en 5
   const k = await srv.admin.get('/api/llave?juego=carrera');
   assert.equal(k.listo, true);
   const r = await srv.call('POST', '/api/llave', { sid, token: ppl[4].token, llave: k.code });
-  assert.equal(r.status, 200); assert.equal(r.body.juego, 'carrera'); assert.equal(r.body.nombre, 'El Grand Prix');
+  assert.equal(r.status, 200); assert.equal(r.body.juego, 'carrera'); assert.equal(r.body.nombre, 'Las 500 Millas');
   h = await srv.admin.get('/api/carrera/host');
   assert.equal(h.horses.length, 5); assert.ok(h.horses.every((x) => x.ok));
   assert.ok(h.horses.some((x) => x.name === 'ELI GP'));
