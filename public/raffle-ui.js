@@ -147,13 +147,16 @@
       $('#rf-create').textContent = `✔ Cargar El Rosko con ${picked.length}`;
       $('#rf-create').disabled = !allOk;
       // Con un rosko en juego, el sorteo no carga otro encima (Cote, 27 dic: «la idea es que no se vuelva a trabar»)
+      delete $('#rf-draw').dataset.vuelve;
       if (!des && r.roscoEnJuego) {
-        $('#rf-draw').textContent = 'El Rosko ya está en juego'; $('#rf-draw').disabled = true; $('#rf-draw').dataset.load = ''; $('#rf-draw').dataset.signup = '';
+        // y el botón lleva de vuelta al rosko en curso: el panel nunca queda sin salida (consejo KRB, 27 dic)
+        $('#rf-draw').textContent = 'Volver a El Rosko en juego'; $('#rf-draw').disabled = false; $('#rf-draw').dataset.load = ''; $('#rf-draw').dataset.signup = ''; $('#rf-draw').dataset.vuelve = '1';
         $('#rf-create').hidden = true; $('#rf-alt').hidden = true;
       }
     };
     $('#rf-draw').onclick = async () => {
       const d = $('#rf-draw').dataset;
+      if (d.vuelve) { const w = ((await api('GET', '/api/wheel-current').catch(() => ({}))).wheels || [])[0]; if (w) location.hash = `#/ruedactl/${w.id}`; else toast('Sin conexión, prueba de nuevo'); return; }
       if (des && d.sube) { // sube al escenario: si es un reemplazo, entra en la partida; si es el primero, va al formulario del juego
         if (d.swap) { try { await api('POST', '/api/desafio/host', { action: 'sub', player: d.sube }); } catch (err) { fail(err); return; } }
         location.hash = '#/desafioctl'; return;

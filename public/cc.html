@@ -702,7 +702,7 @@ views.sorteoctl = function (arg) {
           (rollingR ? '<div class="panel ann"><small>📣 PARA ANUNCIAR</small><span class="ann-t">🎲 Sorteando en pantalla…</span></div>' : bt ? ann((bt.drawn ? '🎲 ¡Ellos participan!' : '✔ Participan los inscritos') + ' · El Rosko', bt.names, ['Que se acerquen a nuestro escenario']) : picked.length ? ann('🎲 Salió sorteado · ' + picked.length + '.º de 3 para El Rosko', [lastP], [cf[lastP] === 'ok' ? '✅ ¡Confirmó! Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar']) : '') +
           (!rollingR && dec.length ? '<p class="muted" style="text-align:center">🙅 Prefirieron jugar online (no entran al sorteo): ' + h(dec.join(', ')) + '</p>' : '') +
           '<div class="panel">' +
-          (r.roscoEnJuego ? btn('El Rosko ya está en juego', '', '', 'big', true) : !full && ip.main ? ip.main : !full && bt && allOk ? btn('✔ Cargar El Rosko con ' + picked.length, 'loadRosco', '', 'big primary paso') :
+          (r.roscoEnJuego ? btn('Volver a El Rosko en juego', 'goRosco', '', 'big primary paso') : !full && ip.main ? ip.main : !full && bt && allOk ? btn('✔ Cargar El Rosko con ' + picked.length, 'loadRosco', '', 'big primary paso') :
             btn(rollingR ? '🎲 Sorteando en pantalla…' : full ? (allOk ? '✔ Cargar El Rosko con los 3' : '⏳ Esperando que confirmen en su celular') : (r.signupAt ? ((r.signups || []).length ? 'Ya salieron los inscritos: ' : 'Nadie se inscribió: ') + 'sortear entre todos los conectados (' : '🎲 Sortear concursante (') + (picked.length + 1) + '.º de 3)', full ? 'loadRosco' : 'raffleDraw', '', 'big primary paso', rollingR || (full ? !allOk : !free))) +
           (!full && !rollingR && !r.roscoEnJuego && ip.alt ? '<div class="center">' + ip.alt + '</div>' : '') + ip.list +
           (picked.length ? '' : eleg);
@@ -837,6 +837,7 @@ views.festival = function () { votoView('festival'); };
 views.objeto = function () { votoView('objeto'); };
 var A = {}; // acciones de los botones (data-a)
 // Inscripción del sorteo (Cote, 26 dic)
+A.goRosco = function () { go('#/rosco'); }; // vuelve al rosko en curso desde el sorteo (consejo KRB, 27 dic)
 A.inscOn = function () { act('POST', '/api/raffle/signup', { on: true }, 'Inscripciones abiertas'); };
 A.inscOff = function () { act('POST', '/api/raffle/signup', { on: false }, 'Inscripciones cerradas'); };
 // ---------- ¿Quién quiere ser ganador? (pedido de Cote, 26 nov: «hay que arreglar el botón… del iPad también») ----------

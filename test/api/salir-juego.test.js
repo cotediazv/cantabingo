@@ -31,9 +31,9 @@ test('no se puede cargar un rosko nuevo encima de uno en juego, y el sorteo no l
   assert.equal((await srv.ok('GET', '/api/raffle')).roscoEnJuego, true);
   // el panel del sorteo (plataforma y /cc) no muestra «Cargar El Rosko» con un rosko en juego
   const ui = await (await fetch(`${srv.url}/raffle-ui.js`)).text();
-  assert.match(ui, /if \(!des && r\.roscoEnJuego\) \{\s*\$\('#rf-draw'\)\.textContent = 'El Rosko ya está en juego'; \$\('#rf-draw'\)\.disabled = true;/);
+  assert.ok(ui.includes("$('#rf-create').hidden = true; $('#rf-alt').hidden = true;"));
   const cc = await (await fetch(`${srv.url}/cc`)).text();
-  assert.ok(cc.includes("(r.roscoEnJuego ? btn('El Rosko ya está en juego', '', '', 'big', true) :"));
+  assert.ok(cc.includes("(r.roscoEnJuego ? btn('Volver a El Rosko en juego', 'goRosco', '', 'big primary paso') :"));
   assert.ok(cc.includes('if (picked.length && !full && !bt && !r.roscoEnJuego)'));
   // terminado (aquí: borrado), se puede cargar otro
   await srv.admin.post('/api/juego/salir', {});
@@ -84,14 +84,16 @@ test('Por votación: la presentación cierra El Rosko a medias (antes respondía
   await srv.admin.post('/api/gamevote/reset');
 });
 
-test('otro juego que toma la pantalla cierra El Rosko; una pantalla que no es juego no', async () => {
+test('ningún botón que cambie la pantalla borra El Rosko en juego sin el aviso (GC Master, bingo, karaoke): solo /api/juego/salir', async () => {
   await roscoEnJuego();
-  assert.equal((await srv.admin.call('POST', '/api/stage', { show: 'karaoke' })).status, 409);
-  assert.equal((await srv.ok('GET', '/api/stage')).show, 'rueda');
-  assert.equal((await roskos()).length, 1);
-  assert.equal((await srv.admin.call('POST', '/api/stage', { show: 'bingo' })).status, 200);
-  assert.equal((await srv.ok('GET', '/api/stage')).show, 'bingo');
+  for (const show of ['karaoke', 'bingo', 'voto', 'desafio']) {
+    assert.equal((await srv.admin.call('POST', '/api/stage', { show })).status, 409, show);
+    assert.equal((await srv.ok('GET', '/api/stage')).show, 'rueda');
+    assert.equal((await roskos()).length, 1, show);
+  }
+  await srv.admin.post('/api/juego/salir', { keep: '' });
   assert.deepEqual(await roskos(), []);
+  assert.equal((await srv.admin.call('POST', '/api/stage', { show: 'bingo' })).status, 200);
 });
 
 test('vale para todos los juegos: una partida a medias de otro juego también se avisa y se borra', async () => {
@@ -137,4 +139,11 @@ test('sin conexión, el panel no sigue (nunca se borra una partida sin el aviso)
   assert.ok(app.includes("if (!g) { toast('Sin conexión, prueba de nuevo'); return false; }"));
   const cc = await (await fetch(`${srv.url}/cc`)).text();
   assert.ok(cc.includes("if (err || !g) { toast('Sin conexión, prueba de nuevo'); return; }"));
+});
+
+test('con un rosko en juego, el sorteo lleva de vuelta al rosko (el panel nunca queda sin salida)', async () => {
+  const ui = await (await fetch(`${srv.url}/raffle-ui.js`)).text();
+  assert.ok(ui.includes("'Volver a El Rosko en juego'") && ui.includes('location.hash = `#/ruedactl/${w.id}`'));
+  const cc = await (await fetch(`${srv.url}/cc`)).text();
+  assert.ok(cc.includes("btn('Volver a El Rosko en juego', 'goRosco'") && cc.includes("A.goRosco = function () { go('#/rosco'); };"));
 });

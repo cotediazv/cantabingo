@@ -880,10 +880,10 @@ app.get('/api/live', (req, res) => {
   const ping = setInterval(() => res.write('event: p\ndata: 1\n\n'), 25000);
   req.on('close', () => { clearInterval(ping); avisoClients.delete(res); });
 });
-// Con El Rosko en juego, las pantallas que no son juego (QR, Karaoke, Show, Nada…) no lo sacan de pantalla; otro JUEGO sí:
-// lo cierra (Cote, 27 dic: «si yo quiero salir del rosco, simplemente voy y elijo otro juego y en teoría se cierra»)
-const otroJuego = (show) => { const f = familyOf(show); return !!f && f !== 'rosco'; };
-const roscoLock = (show) => show !== 'rueda' && !otroJuego(show) && !!roscoRef && roscoRef.inPlay();
+// Con El Rosko en juego, ningún botón lo saca de pantalla (Cote, 20 nov); se cierra solo al elegir otro juego en el menú, después
+// del aviso «¿Seguro que quieres salir del juego?» (Cote, 27 dic): lo borran /api/juego/salir y salirDe() al elegir el juego,
+// nunca setStage (consejo KRB, 27 dic: el GC Master o «Siguiente ronda» del bingo lo borraban sin preguntar)
+const roscoLock = (show) => show !== 'rueda' && !!roscoRef && roscoRef.inPlay();
 // «GC PER» de la sala de juegos (pedido de Cote, 22 nov: «que vuelva al panel de control la opción de GC personalizado…
 // «GC PER»… puesto en el lugar donde normalmente va el GC»): un texto escrito en el GC Master que sale en la franja de
 // abajo del GC de OBS, en lugar del GC, y que en el tablero, la pantalla de pie y las pantallas del local se agrega como
@@ -930,7 +930,6 @@ const bingoCierra = () => {
 };
 const setStage = (show, opts) => {
   if (roscoLock(show)) { if (db.stage !== 'rueda') { db.stage = 'rueda'; save(); for (const s of Object.values(db.sessions)) broadcast(s); aviso(); } return false; }
-  if (otroJuego(show) && roscoRef && roscoRef.inPlay()) roscoRef.clear(); // otro juego toma la pantalla: El Rosko a medias se cierra
   const changed = db.stage !== show;
   const famBefore = familyOf(db.stage);
   const bingoClosed = !(opts && opts.abrir) && bingoAbandon(show);
