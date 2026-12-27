@@ -1708,7 +1708,7 @@ namespace KRB {
     }
 
     // ---- Lo ultimo que se apreto (Cote, 4 dic: reglas 1 y 2) ----
-    static string djUltLineas = null, djUltGrupo = ""; static bool djUltApagar = false, djUltAuto = false, djUltMusica = false;
+    static string djUltLineas = null, djUltGrupo = ""; static bool djUltApagar = false, djUltAuto = true, djUltMusica = false;
     static int djUltEscena = -1; static DateTime djUltLuzT = DateTime.MinValue;
     static bool juegoManda = false; static int genVuelta = 0;
     public static int VueltaDjSeg = 60;                                    // cuanto se queda la luz del premio antes de volver a lo del DJ
@@ -1850,7 +1850,7 @@ namespace KRB {
     static readonly object DL = new object();
     // ---- Panel del DJ (Cote, 25 nov): escena, automatico e intensidad compartidos; la estacion de ritmo avisa que esta viva ----
     static readonly object DJL = new object();
-    static int djEscena = -1, djInt = 100; static bool djAuto = false, djMusica = false;
+    static int djEscena = -1, djInt = 100; static bool djAuto = true, djMusica = false;
     static string djClase = "", djClaseUsada = "", djGrupo = ""; static DateTime djClaseT = DateTime.MinValue;
     static DateTime djCambio = DateTime.MinValue, djEstacion = DateTime.MinValue;
     static string djFuente = ""; static DateTime djFuenteT = DateTime.MinValue;   // fuente de golpes que manda ahora (ver /api/pulso)
@@ -1879,7 +1879,7 @@ namespace KRB {
           if (Arg(query, "nombre") != null && !nom.StartsWith("Standby") && Dmx.Master < 0.999) {
             Dmx.Master = 1f; GuardarMaster(); Bitacora.Anotar("Intensidad general de vuelta al 100 % (" + nom + ")"); } }
         // Code 0 (4 dic): tocar una escena = ultimo boton: la escena queda fija y el Automatico se apaga (solo su boton lo prende)
-        if (Arg(query, "escena") != null && Arg(query, "auto") == null && djAuto) { djAuto = false; Bitacora.Anotar("DJ: Automatico apagado (se toco una escena)"); }
+        // Cote (27 dic): «El automatico si deberia ser siempre»: tocar una escena ya no lo apaga (solo auto=0: su boton o Apagar)
         if ((v = Arg(query, "auto")) != null) { bool a = v == "1"; if (a != djAuto) Bitacora.Anotar("DJ: Automatico " + (a ? "encendido" : "apagado")); djAuto = a; if (djAuto) djCambio = DateTime.MinValue; }
         // «Auto musica» ya no existe: un aparato viejo que mande musica=1 ya NO prende el Automatico (Cote: la musica no manda nada)
         if (Arg(query, "musica") == "1") Bitacora.Anotar("DJ: un aparato pidio Auto musica (ya no existe; no se cambia nada)");
@@ -1900,7 +1900,7 @@ namespace KRB {
         bool mismoGrupo = grupoPedido != null && djGrupo != "" && grupoPedido == djGrupo;
         long pul = Dmx.Pulsos, org = Dmx.Origen, frase = org + Dmx.GolpesFrase * ((pul - org) / Dmx.GolpesFrase + 1);
         double falta = (frase - pul - Dmx.Fraccion) * 60.0 / Dmx.Bpm;
-        if (lista != null && djAuto && mismoGrupo && !juegoManda && frase != djFrase && falta > 0.5 && falta <= 4.5 && (DateTime.UtcNow - djCambio).TotalSeconds >= 5) {
+        if (lista != null && djAuto && mismoGrupo && !juegoManda && frase != djFrase && falta > 0.5 && falta <= 4.5 && (DateTime.UtcNow - djCambio).TotalSeconds >= 24) {   // Cote (27 dic): un cambio cada ~30 s, en el borde de una frase
           if (clase != null && clase != "" && clase != djClaseUsada) { Bitacora.Anotar("DJ: la musica esta " + clase + " (" + djGrupo + ")"); djClaseUsada = clase; }
           List<int> op = new List<int>();
           foreach (string x in lista.Split(',')) { int k; if (int.TryParse(x, out k) && k != djEscena) op.Add(k); }

@@ -2959,7 +2959,7 @@ function marcaAnimador(a){                                              // el an
    solas; si se activa «Ritmo», el panel escucha la musica (bombo y caja), calcula el tempo y le manda cada golpe
    al Dell, que hace avanzar los efectos al compas. Sin microfono, «Tap» marca el ritmo a mano.
    ===================================================================== */
-const djEstado = { escena: -1, auto: false, autoTimer: null, bpm: 120, nivel: 2 };
+const djEstado = { escena: -1, auto: true, autoTimer: null, bpm: 120, nivel: 2 };
 /* Intensidad (Cote, 4 dic): 7 niveles que elige SIEMPRE el DJ («La intensidad ustedes no la mandan»): nunca cambian solos.
    La misma escena cambia con el nivel: más lenta y más tenue abajo, más rápida y más fuerte arriba. Nunca más rápido que la
    música (como mínimo un golpe por cambio: «el ritmo estaba en 120 y la luz iba en 200, eso no puede ser»). El frente
@@ -3050,6 +3050,9 @@ const ESC_CARA = [0, 1.75, -1.8];
 const djPosEsc = (dp, dt) => { const o = {}; djCab12().forEach((id, j) => { const z = {}; fijarPosicion(z, 'escenario', id);
   const m = modeloCabeza(id); if (m){ const r = panTiltModelo(m, ESC_CARA, null); z.pan = r.pan; z.tilt = r.tilt; }
   o[id] = { pan: (z.pan || 128) + (dp || 0) * (j ? -1 : 1), tilt: (z.tilt || 100) + (dt || 0), zoom: z.zoom }; }); return o; };
+// Mini cabezas que pintan techo y pared (Cote, 27 dic): cada una con su posición, recorriendo de lado a lado
+const miniPinta = k => { const o = {}; djMini().forEach((id, i) => { const f = (k * 0.37 + i * 0.29) % 1;
+  o[id] = { pan: Math.round(25 + 205 * (f < 0.5 ? f * 2 : 2 - f * 2)), tilt: [5, 30, 55, 20][(k + i) % 4] }; }); return o; };
 const djMiniSuave = () => grupos(djMini(), { pan: azar(50, 205), tilt: azar(0, 35) });
 const djSuave = (c, k) => pasoColor(grupos(djPared(), c[k % c.length]), { perimetrales: 45, fondo: 45 });
 // Standby (Cote, 25 nov): las cabezas grandes apuntan EN DIAGONAL AL TECHO (sobre el salon, frente al escenario) y lo
@@ -3464,12 +3467,12 @@ function gamaCapas(G, a){
   if (a <= 2){                                                           // por tiempo: unos colores ~30 s y fundido de 6 s a otros
     const col = Z.map((t, zk) => {
       const subePared = F === 'Terciopelo' ? Math.round(45 + zk * 7) : null;   // Terciopelo: la pared sube de a poco
-      if (F === 'Galaxia' && a >= 1) return pasoColor({ ...reparte(pared, t.slice(0, 3), zk), ...grupos(mini, gamaTono(G, 4)), ...reparte(cabs, t.slice(0, 3), zk + 1), ...(a === 1 ? { frontales: t[0] } : {}) },
-        { ...inten(pared, a === 1 ? 50 : 70), ...inten(mini, 45), ...inten(cabs, 60), ...(a === 1 ? { frontales: 20 } : {}) });   // estrellas blancas tenues
+      if (F === 'Galaxia' && a >= 1) return pasoColor({ ...reparte(pared, t.slice(0, 3), zk), ...grupos(mini, gamaTono(G, 4)), ...reparte(cabs, t.slice(0, 3), zk + 1), ...(a === 1 ? { frontales: null } : {}) },
+        { ...inten(pared, a === 1 ? 50 : 70), ...inten(mini, 45), ...inten(cabs, 60) });   // estrellas blancas tenues
       if (a === 0) return pasoColor({ ...reparte(mini, t, 0), ...reparte(pared, t, 2), ...grupos(cabs, null), frontales: null },
         { ...inten(pared, 12), ...i100(mini) });                        // mini cabezas del escenario y muy poquita luz de fondo
-      if (a === 1) return pasoColor({ ...reparte(pared, t, 0), ...reparte(mini, t, 2), ...reparte(cabs, t, 4), frontales: t[1] },
-        { ...inten(pared, 55), ...inten(mini, 60), ...inten(cabs, 45), frontales: 25 });   // Standby: sin blanco, suave
+      if (a === 1) return pasoColor({ ...reparte(pared, t, 0), ...reparte(mini, t, 2), ...reparte(cabs, t, 4), frontales: null },
+        { ...inten(pared, 55), ...inten(mini, 60), ...inten(cabs, 45) });   // Standby: suave y los frontales apagados (Cote, 27 dic)
       return pasoColor({ ...reparte(pared, t, 0), ...reparte(mini, t, 2) },
         { ...inten(pared, subePared || 80), ...inten(mini, 80) });   // Previa: el frente y las cabezas van aparte, en blanco
     });
@@ -3480,7 +3483,9 @@ function gamaCapas(G, a){
     if (a === 2){ out.push({ ...capa('frente', [pasoColor({ frontales: 'blanco_calido' })], 0, 0), seg: 60 });
       // Cote (4 dic 12:49): de la Previa al final del Show las cabezas grandes van en BLANCO y apuntando al escenario
       out.push({ ...capa('cabezas', [{ ...pasoColor(grupos(cabs, 'blanco_calido'), i100(cabs)), ...(F === 'Medianoche' ? {} : pasoPos(posCabEscena())) }], 0, 0), seg: 60 });
-      out.push({ ...capa('mov', N(6).map(() => pasoPos(djMiniSuave())), 0, 0.8), seg: 16 }); }
+      // Cote (27 dic): «la gracia… es que cuando se mueven y todo el tiempo girando van pintando el techo y la pared… es como un
+      // piano bar»: cada mini por su lado, cada compás, con fundido largo (antes, todas juntas cada 16 s: se veían quietas)
+      out.push(capa('mov', N(16).map(k => pasoPos(miniPinta(k))), 4, 0.95)); }
     if (F === 'Medianoche' && a >= 2) out.push(capaCantante());
     return out;
   }
@@ -3539,12 +3544,15 @@ function showRitmo(G, a){
     return out.concat(cab3Techo(c3)).map(c => ({ ...c, libre: true }));
   }
   if (a < 6){
-    const pat = a === 4 ? [1, 1, 1, 0] : [1, 1, 0, 1, 1, 0, 1, 0], luz = 100; let c = 0;
-    const pasos = N(16).map(k => { const on = pat[k % pat.length]; if (on && !pat[(k + pat.length - 1) % pat.length]) c++;
-      return pasoColor(grupos(pared, on ? tono(c) : null), grupos(pared, luz)); });   // apagada = sin color (pasoColor toma la intensidad 0 como 100)
-    out.push(capa('pared', pasos, a === 4 ? 2 : 1, a === 4 ? 0.35 : 0.2));
-    out.push(capa('pulso', N(8).map(k => pasoColor(grupos(mini, tono(k + 1)), grupos(mini, 100))), 2, 0.4));
-    out.push(capa('mov', N(8).map(() => pasoPos(a === 5 ? grupos(mini, posMini()) : djMiniSuave())), 2, 0.6));
+    // Cote (27 dic): el parpadeo de atrás es «exclusivamente de la última etapa fuerte… al doble de velocidad»: en Show y Show
+    // alto la pared queda siempre prendida y el crescendo se nota en el cambio de color. Show (4): toda la pared cambia cada
+    // 2 tiempos con fundido corto. Show alto (5): cada tiempo, sin fundido, con arriba y abajo cruzados en colores distintos.
+    const abajo = pared.filter(id => djAbajo().includes(id)), arriba = pared.filter(id => !abajo.includes(id));
+    const pasos = N(16).map(k => a === 4 ? pasoColor(grupos(pared, tono(k)), grupos(pared, 100))
+      : pasoColor({ ...grupos(abajo, tono(k)), ...grupos(arriba, tono(k + 1)) }, grupos(pared, 100)));
+    out.push(capa('pared', pasos, a === 4 ? 2 : 1, a === 4 ? 0.3 : 0));
+    out.push(capa('pulso', N(8).map(k => pasoColor(grupos(mini, tono(k + 1)), grupos(mini, 100))), a === 4 ? 2 : 1, a === 4 ? 0.4 : 0.1));
+    out.push(capa('mov', N(16).map(k => pasoPos(a === 5 ? grupos(mini, posMini()) : miniPinta(k))), 2, a === 5 ? 0.4 : 0.7));
     out.push({ ...capa('cabezas', [pasoPos(solo(posCabEscena(), c12))], 0, 0), seg: 60 });
     out.push(capa('blanco', [pasoColor(blanco(c12), grupos(c12, 100)), pasoColor(blanco(c12), grupos(c12, 45))], 32, 0.6));
     return out.concat(cab3Techo(c3)).map(c => ({ ...c, libre: true }));
@@ -3659,7 +3667,9 @@ const ENERGIA = {
 const djGrupoActual = () => (DJ_ESCENAS[djEstado.escena] || {}).grupo || '';
 const djGrupo = () => { const g = djGrupoActual(), ea = DJ_ESCENAS[djEstado.escena];
   // gamas: el Automático solo salta a la gama vecina (la de número de al lado), nunca de Fríos a Intensos de golpe
-  if (ea && ea.gama) return DJ_ESCENAS.map((x, i) => x.gama && Math.abs(x.gama.n - ea.gama.n) === 1 ? i : -1).filter(i => i >= 0);
+  // Cote (27 dic): «por más que cambio… siguen los mismos colores»: antes solo saltaba a la de número vecino (desde «Azul, rojo y
+  // violeta» solo a Fiesta). Ahora: toda su familia y las dos gamas vecinas, nunca de Fríos a Intensos de golpe.
+  if (ea && ea.gama) return DJ_ESCENAS.map((x, i) => x.gama && x !== ea && (x.gama.fam === ea.gama.fam || Math.abs(x.gama.n - ea.gama.n) === 1) ? i : -1).filter(i => i >= 0);
   if (!g || g === 'Standby') return [];                               // sin escena: nada; en Standby el Automatico es un fundido continuo
   const todas = DJ_ESCENAS.map((e, i) => e.grupo === g ? i : -1).filter(i => i >= 0);
   const fuerza = ENERGIA[g] && ENERGIA[g][NIV_CLASE[djEstado.nivel]];       // el nivel que eligió el DJ (no el volumen de la música)
@@ -3807,7 +3817,9 @@ async function djAplicar(i, auto, golpe){
   djEstado.tomaTecho = e.grupo === 'Standby';
   if (DJ && !document.body.classList.contains('dj-cabezas')) djToma();
   // tocar una escena = último botón: queda fija y el Automático se apaga (Code 0, 4 dic); el Automático solo con su botón
-  if (!auto){ djEstado.auto = false; djServidor({ escena: i, int: nivInt(), nombre: djModo(e) + ' · ' + e.n, auto: '0' }); }   // los demas aparatos ven la misma escena y el mismo nivel
+  // Cote (27 dic): «El automático sí debería ser siempre»: tocar una escena o una intensidad NO lo apaga; la escena tocada pasa
+  // a ser el punto de partida. Solo lo apagan su botón y Apagar.
+  if (!auto) djServidor({ escena: i, int: nivInt(), nombre: djModo(e) + ' · ' + e.n, auto: djEstado.auto ? '1' : '0' });   // los demas aparatos ven la misma escena y el mismo nivel
   // Standby a la mitad de la intensidad (Cote, 26 nov: «por lo menos al 50 % de la intensidad que estan actualmente»)
   const mg = master; if (e.grupo === 'Standby') master = mg * 0.5;
   let capas; try { capas = djCapas(e); } finally { master = mg; }
@@ -4037,7 +4049,7 @@ function autoNivMedir(nv){
   if (prom(W.slice(-2)) > 1.3 * prom(W.slice(-6, -2)) && rel('e') >= 0.85) autoNiv.coroPend = true;   // la canción saltó: coro
 }
 function coroOk(){ const e = DJ_ESCENAS[djEstado.escena];
-  return !!(ritmo.mic && djEstado.nivAuto && !djEstado.juego && e && e.gama && djEstado.nivel >= 3 && djEstado.nivel <= 6); }
+  return !!(ritmo.mic && (djEstado.nivAuto || djEstado.auto) && !djEstado.juego && e && e.gama && djEstado.nivel >= 3 && djEstado.nivel <= 6); }
 function autoNivGolpe(){
   if (autoNiv.silencio){ autoNiv.silencio = false; autoNiv.golpes = 0; autoNiv.ultGolpe = 0; autoNiv.coroUlt = -999; }   // parte la canción: tiempo 1
   autoNiv.golpes++; const g = autoNiv.golpes;
