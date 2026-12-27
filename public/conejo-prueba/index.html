@@ -34,9 +34,43 @@
              align-items: center; justify-content: center; padding: 24px; text-align: center; z-index: 5; }
   #portada button { font-size: 22px; font-weight: 800; padding: 20px 28px; border-radius: 16px; border: 0; background: #1fae4b; color: #fff; }
   #portada p { color: #a7a2b3; font-size: 15px; max-width: 320px; line-height: 1.4; }
+  /* Mando en horizontal (Cote por Duet, 27 dic): «yo poder poner mi celular en horizontal»; «un botón… bien pegado al lado
+     izquierdo»; «Monito en pantalla… micrófono encendido, y apagado»; «tomar el monito, agrandarlo, achicarlo… y desplazarlo»;
+     «al lado derecho… costado derecho, costado izquierdo, que mire para abajo, que mire para arriba, que mire para el centro» */
+  #mando { display: none; }
+  @media (orientation: landscape) and (max-height: 600px) {
+    header, #escena, #controles { display: none; }
+    #mando { display: flex; position: fixed; top: 0; right: 0; bottom: 0; left: 0; gap: 10px; align-items: stretch;
+             padding: 8px calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left)); }
+    .mcol { display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+    .mcol button { border: 0; border-radius: 14px; font-weight: 800; color: #fff; background: #2b2836; font-size: 15px; padding: 0 10px; }
+    #mIzq { width: 118px; } #mIzq button { flex: 1; font-size: 17px; }
+    #mDer { width: 104px; } #mDer button { flex: 1; }
+    .mcol button.on { background: #1fae4b; } #mMic.on { background: #e53935; }
+    .mcol button.si { background: #f4bf5a; color: #0c0b12; }
+    #mCentro { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    #mZona { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
+    #mTele { position: relative; background: #1b1924; border: 2px solid #3a3648; border-radius: 6px; overflow: hidden; touch-action: none; }
+    #mConejo { position: absolute; pointer-events: none; transform-origin: 50% 100%; transition: transform .3s ease; }
+    #mTxt { text-align: center; font-size: 12px; color: #a7a2b3; padding-top: 4px; min-height: 16px; }
+  }
 </style>
 </head>
 <body>
+<div id="mando">
+  <div class="mcol" id="mIzq">
+    <button id="mMonito" type="button">🐰 Monito en pantalla</button>
+    <button id="mMic" type="button">🎙 Micrófono apagado</button>
+  </div>
+  <div id="mCentro"><div id="mZona"><div id="mTele"><img id="mConejo" alt=""></div></div><div id="mTxt">Arrastra el conejo con un dedo · con dos dedos lo agrandas o achicas</div></div>
+  <div class="mcol" id="mDer">
+    <button type="button" data-m="izq">⬅️ Costado izquierdo</button>
+    <button type="button" data-m="der">➡️ Costado derecho</button>
+    <button type="button" data-m="arriba">⬆️ Mira arriba</button>
+    <button type="button" data-m="abajo">⬇️ Mira abajo</button>
+    <button type="button" data-m="centro">⏺ Al centro</button>
+  </div>
+</div>
 <div id="portada">
   <p style="color:#f4bf5a;font-size:18px;font-weight:700">PRUEBA: EL CONEJO QUE HABLA</p>
   <button id="empezar">🎙 Tocar para empezar</button>
@@ -229,7 +263,7 @@ function pantCuadro() {
 }
 
 // ---------- Audio ----------
-var ctx = null, nodo = null, salida = null, analizador = null, datosT = null, datosF = null, puerta = { db: -100, abierta: false }, hablando = false;
+var micFijo = false, ctx = null, nodo = null, salida = null, analizador = null, datosT = null, datosF = null, puerta = { db: -100, abierta: false }, hablando = false;
 function estado(t) { document.getElementById('estado').textContent = t; }
 document.getElementById('empezar').onclick = function () {
   var AC = window.AudioContext || window.webkitAudioContext;
@@ -264,7 +298,7 @@ btn.addEventListener('touchstart', apretar, { passive: false });
 btn.addEventListener('touchend', soltar, { passive: false });
 btn.addEventListener('touchcancel', soltar, { passive: false });
 btn.addEventListener('mousedown', apretar);
-window.addEventListener('mouseup', soltar);
+window.addEventListener('mouseup', function (e) { if (!micFijo) soltar(e); }); // el micrófono fijo del mando no se suelta con cualquier toque
 btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
 // ---------- Boca según la voz ----------
@@ -339,6 +373,80 @@ function cuadro() {
   requestAnimationFrame(cuadro);
 }
 requestAnimationFrame(cuadro);
+
+// ---------- Mando en horizontal: ubicar al conejo en la tele y la capa de OBS (Cote por Duet, 27 dic) ----------
+// «Simplemente lo aprieto una vez queda activado hasta que lo desactivo»: en horizontal el micrófono queda encendido hasta
+// volver a tocarlo. La pose (lugar, tamaño y hacia dónde mira) va a /api/conejo/pose y de ahí a todas las pantallas del conejo.
+var POSE = { x: 0.85, y: 1, a: 0.88, m: 'centro', v: 0 };
+try { var pg = JSON.parse(guardado('pose', '') || 'null'); if (pg && typeof pg.x === 'number') POSE = pg; } catch (e) {}
+var mTele = document.getElementById('mTele'), mImg = document.getElementById('mConejo'), MI = { w: 382, h: 480 };
+mImg.onload = function () { MI.w = mImg.naturalWidth || 382; MI.h = mImg.naturalHeight || 480; mPintar(); };
+mImg.onerror = function () { mImg.onerror = null; mImg.src = actual + '.png'; };
+mImg.src = '../conejo-pantalla/img/cuerpo.png';
+var MGIRO = { centro: '', izq: 'perspective(300px) rotateY(-45deg)', der: 'perspective(300px) rotateY(45deg)', arriba: 'perspective(300px) rotateX(18deg)', abajo: 'perspective(300px) rotateX(-16deg)' };
+function mMedidas() {
+  var z = document.getElementById('mZona'); if (!z.clientWidth) return;
+  var w = z.clientWidth, h = z.clientHeight; if (w / h > 16 / 9) w = h * 16 / 9; else h = w * 9 / 16;
+  mTele.style.width = Math.round(w) + 'px'; mTele.style.height = Math.round(h) + 'px'; mPintar();
+}
+function mPintar() {
+  var W = mTele.clientWidth, H = mTele.clientHeight; if (!W) return;
+  var alto = H * POSE.a, ancho = MI.w * alto / MI.h;
+  mImg.style.height = alto + 'px'; mImg.style.width = ancho + 'px';
+  mImg.style.left = (POSE.x * W - ancho / 2) + 'px'; mImg.style.top = (POSE.y * H - alto) + 'px';
+  mImg.style.transform = MGIRO[POSE.m] || 'none';
+  mImg.style.opacity = POSE.v || hablando ? 1 : 0.45;
+  var b = document.querySelectorAll('#mDer button'); for (var i = 0; i < b.length; i++) b[i].className = b[i].getAttribute('data-m') === POSE.m ? 'si' : '';
+  var mo = document.getElementById('mMonito'); mo.className = POSE.v ? 'on' : ''; mo.textContent = POSE.v ? '🐰 Monito en pantalla' : '🐰 Monito oculto';
+  var mc = document.getElementById('mMic'); mc.className = hablando ? 'on' : ''; mc.textContent = hablando ? '🔴 Micrófono encendido' : '🎙 Micrófono apagado';
+}
+var poseOcupado = false, posePend = false, poseUlt = 0;
+function poseMandar() {
+  guardar('pose', JSON.stringify(POSE)); mPintar();
+  if (!token()) { document.getElementById('mTxt').textContent = 'Falta la clave del animador: gira el celular en vertical y entra con ella'; return; }
+  var ahora = Date.now();
+  if (poseOcupado || ahora - poseUlt < 80) { posePend = true; if (!poseOcupado) setTimeout(function () { if (posePend) poseMandar(); }, 90); return; }
+  poseOcupado = true; posePend = false; poseUlt = ahora;
+  vozPedir('POST', '/api/conejo/pose', POSE, function (s, r) {
+    poseOcupado = false;
+    if (s === 401) { sinClave(); document.getElementById('mTxt').textContent = 'Falta la clave del animador: gira el celular en vertical y entra con ella'; return; }
+    document.getElementById('mTxt').textContent = s === 200 ? (r.pantallas ? 'En ' + r.pantallas + ' pantalla' + (r.pantallas === 1 ? '' : 's') + ' · arrastra con un dedo, agranda con dos' : 'No hay ninguna pantalla del conejo abierta') : 'Sin conexión con la pantalla';
+    if (posePend) poseMandar();
+  });
+}
+// Arrastrar con un dedo; con dos, agrandar o achicar
+var dedos = {}, gesto = null;
+function dedosLista() { var l = []; for (var k in dedos) l.push(dedos[k]); return l; }
+mTele.addEventListener('pointerdown', function (e) {
+  e.preventDefault(); try { mTele.setPointerCapture(e.pointerId); } catch (x) {}
+  dedos[e.pointerId] = { x: e.clientX, y: e.clientY }; gesto = null;
+});
+mTele.addEventListener('pointermove', function (e) {
+  if (!dedos[e.pointerId]) return; e.preventDefault();
+  var antes = dedosLista(); dedos[e.pointerId] = { x: e.clientX, y: e.clientY }; var l = dedosLista();
+  var W = mTele.clientWidth, H = mTele.clientHeight;
+  if (l.length === 1) {
+    var d0 = antes[0]; POSE.x = Math.max(0, Math.min(1, POSE.x + (l[0].x - d0.x) / W)); POSE.y = Math.max(0.15, Math.min(1.15, POSE.y + (l[0].y - d0.y) / H));
+  } else if (l.length >= 2) {
+    var dist = Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y);
+    if (!gesto) gesto = { d: dist, a: POSE.a };
+    POSE.a = Math.max(0.15, Math.min(1.2, gesto.a * dist / Math.max(20, gesto.d)));
+  }
+  poseMandar();
+});
+function dedoFuera(e) { delete dedos[e.pointerId]; gesto = null; }
+mTele.addEventListener('pointerup', dedoFuera); mTele.addEventListener('pointercancel', dedoFuera);
+var mb = document.querySelectorAll('#mDer button');
+for (var mi = 0; mi < mb.length; mi++) mb[mi].onclick = function () { POSE.m = this.getAttribute('data-m'); poseMandar(); };
+document.getElementById('mMonito').onclick = function () { POSE.v = POSE.v ? 0 : 1; poseMandar(); };
+document.getElementById('mMic').onclick = function () {
+  if (!ctx) { document.getElementById('mTxt').textContent = 'Primero toca «Tocar para empezar»'; return; }
+  if (!PANT) document.getElementById('pantalla').onclick(); // la voz va a la pantalla
+  if (hablando) { micFijo = false; soltar(); } else { micFijo = true; apretar(); }
+  mPintar();
+};
+window.addEventListener('resize', function () { mMedidas(); if (micFijo && !matchMedia('(orientation: landscape)').matches) { micFijo = false; soltar(); } });
+setTimeout(mMedidas, 50);
 </script>
 </body>
 </html>

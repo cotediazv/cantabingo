@@ -47,3 +47,24 @@ test('conejo: al soltar el botón, otro celular puede tomar la pantalla', async 
   const r = await srv.admin.call('POST', '/api/conejo/boca', { id: 'b1', habla: true, nivel: 0.3 });
   assert.equal(r.status, 200);
 });
+
+// Ubicar al conejo desde el celular en horizontal (Cote por Duet, 27 dic: «tomar el monito, agrandarlo, achicarlo… y
+// desplazarlo»; «costado derecho, costado izquierdo, que mire para abajo, que mire para arriba, que mire para el centro»)
+test('conejo: la pose llega a las pantallas, con clave y dentro de rango', async () => {
+  const vivo = srv.sse('/api/conejo/vivo');
+  await vivo.next();
+  assert.equal((await srv.call('POST', '/api/conejo/pose', { x: 0.2, y: 0.9, a: 0.5, m: 'izq', v: 1 })).status, 401);
+  const r = await srv.admin.post('/api/conejo/pose', { x: 0.2, y: 0.9, a: 0.5, m: 'izq', v: 1 });
+  assert.equal(r.pantallas, 1);
+  const m = await vivo.next((x) => x.p);
+  assert.deepEqual(m.p, { x: 0.2, y: 0.9, a: 0.5, m: 'izq', v: 1 });
+  await srv.admin.post('/api/conejo/pose', { x: 7, y: -2, a: 9, m: 'loco' });
+  const m2 = await vivo.next((x) => x.p && x.p.x === 1);
+  assert.deepEqual(m2.p, { x: 1, y: 0, a: 1.2, m: 'centro', v: 0 });
+  await vivo.close();
+  // una pantalla que se abre después recibe la última pose al conectarse
+  const otra = srv.sse('/api/conejo/vivo');
+  const p = await otra.next((x) => x.p);
+  assert.equal(p.p.a, 1.2);
+  await otra.close();
+});

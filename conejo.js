@@ -152,10 +152,30 @@ module.exports = function conejo(app, opt = {}) {
     res.json({ ok: true });
   });
 
+  // ---------- Ubicar al conejo desde el celular (Cote por Duet, 27 dic: «yo poder tomar el monito, agrandarlo, achicarlo,
+  // tomarlo con el dedo y desplazarlo por la pantalla»; «al lado derecho, botón como de que se ponga de costado al costado
+  // derecho, costado izquierdo, que mire para abajo, que mire para arriba, que mire para el centro»; «Una fuente en OBS.
+  // Superpuesto a las otras»; «más que estar moviendo, lo quiero como ubicar. De repente en la toma»).
+  // La pose va a todas las pantallas del conejo (la tele y la capa de OBS) por el mismo canal; en memoria, como lo demás.
+  //   x: centro del conejo (0 = borde izquierdo, 1 = derecho) · y: los pies (0 = arriba, 1 = abajo) · a: alto del conejo
+  //   (parte del alto de la pantalla) · m: hacia dónde mira · v: a la vista aunque no hable («Monito en pantalla»)
+  const MIRAS = ['centro', 'izq', 'der', 'arriba', 'abajo'];
+  let pose = null;
+  app.post('/api/conejo/pose', (req, res) => {
+    if (!conClave(req, res)) return;
+    const b = req.body || {};
+    const a = Number(b.a);
+    pose = { x: num(b.x, 0.85), y: num(b.y, 1), a: Number.isFinite(a) ? Math.max(0.15, Math.min(1.2, a)) : 0.88, m: MIRAS.includes(b.m) ? b.m : 'centro', v: b.v ? 1 : 0 };
+    enviar({ p: pose });
+    res.json({ ok: true, pantallas: pantallas.size });
+  });
+  app.get('/api/conejo/pose', (_req, res) => { res.set('Cache-Control', 'no-store'); res.json({ pose }); });
+
   app.get('/api/conejo/vivo', (req, res) => {
     res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
     res.flushHeaders();
     res.write(`data: ${JSON.stringify({ ...ultimo, h: 0, n: 0 })}\n\n`);
+    if (pose) res.write(`data: ${JSON.stringify({ p: pose })}\n\n`);
     pantallas.add(res);
     const p = permisoVoz(req.query.voz) ? limpio(req.query.p) : ''; // solo la pantalla con permiso recibe la voz
     if (p) {
