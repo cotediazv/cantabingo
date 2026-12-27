@@ -931,15 +931,43 @@
     })();
     CAMS.dron.pos.set(0, camPl('dron').alto, 0); CAMS.dron.mira = new T.Vector3(0, 0, 0); CAMS.dron.near = 20; // fijo sobre el centro del pasto, mirando abajo
     var ATR = camPl('atras'); var ABO = camPl('abordo');
+    // Las cámaras frontales desde las esquinas (Cote, 27 dic: «tienen que haber cámaras frontales. Frontales desde las
+    // esquinas, por ejemplo»): una por curva, por fuera, al entrar a la curva (donde la recta de antes «choca» con el muro),
+    // detrás de la reja y antes de la tribuna (ST0 = muro + 4 × escala humana); mira de frente a los autos que vienen por la recta y los sigue con un
+    // teleobjetivo que se abre a medida que se acercan (el auto ocupa siempre más o menos lo mismo del cuadro). Sirve mientras
+    // el seguido viene entre ESQ.desde y ESQ.hasta metros antes de ella
+    var ABO_TURNO = [1, 2, 3]; // a bordo: el 1.º, el 2.º y el 3.º, por turno
+    var ESQ = { entra: 0.3, afuera: 2.4, alto: 6.4, desde: 18, hasta: 330, cuadro: 2.3, fovMin: 7, fovMax: 38 }; // afuera y alto en metros × escala humana; cuadro: el alto del cuadro en altos de auto
+    var ESQS = CURV.map(function (cr) { var ic = Math.round(cr[0] + (cr[1] - cr[0]) * ESQ.entra) % N; var p0 = at(ic, WALL + ESQ.afuera * EH, 0); return { i: ic, pos: new T.Vector3(p0.x, p0.y + ESQ.alto * EH, p0.z) }; });
+    CAMS.esquina = { pos: new T.Vector3(), mira: null, fov: 20, sigue: true, near: 1 }; var esqI = -1; var ldK = 0; // ldK: la muestra de la pista donde va el seguido
+    function esqDe(k, todas) { // la esquina que tiene de frente al auto en la muestra k (la más cercana adelante, en rango); -1 si ninguna (todas: sin el tope de lejos, para la toma fija de las pruebas)
+      var b = -1; var bd = 1e9; for (var q = 0; q < ESQS.length; q++) { var dd = (((ESQS[q].i - k) % N) + N) % N * DS; if (dd > ESQ.desde && (todas || dd < ESQ.hasta) && dd < bd) { bd = dd; b = q; } } return b;
+    }
+    // El dron de cine (Cote, 27 dic: «Un dron, que se vean los conejos. Tiene que ser mucho más cinematográfico»): ya no el
+    // fijo a 295 m (ese queda para antes de largar); baja y vuela junto al auto que sigue, siempre por el lado de adentro de
+    // la pista (nunca entra a las tribunas), dando media vuelta a su alrededor durante la toma, de atrás hacia adelante, y
+    // acercándose: los conejos se ven. La cámara va pegada al auto (su posición ya viene suavizada) y su vuelo es una curva suave en el tiempo: no salta
+    var VUELO = { radio: [4.2, 2.6], alto: [2.6, 1.25], giro: [0.35, 2.75], mira: 0.45, fov: 34 }; // radio y alto en largos de auto (de inicio a fin de la toma); giro: de atrás (0) a adelante (π), por adentro
+    var vuS = new T.Vector3(); var vuT = 0;
+    function vuelo(cp, now, cut) {
+      var L = EM.autoLargo || 13.6; vuS.copy(cp); if (cut) vuT = now; // (la posición del auto ya viene suavizada: la cámara va pegada a él, sin quedarse atrás)
+      var u = Math.max(0, Math.min(1, (now - vuT) / (EM.corte * 1000))); var e = u * u * (3 - 2 * u); var mix = function (ab) { return ab[0] + (ab[1] - ab[0]) * e; };
+      var k = sCerca(vuS.x, vuS.z); var th = mix(VUELO.giro); var R = mix(VUELO.radio) * L;
+      var ax = -Math.cos(th) * R; var lx = -Math.sin(th) * R; // a lo largo (− atrás) y hacia adentro (− es adentro)
+      var px = vuS.x + HX[k] * ax - HZ[k] * lx; var pz = vuS.z + HZ[k] * ax + HX[k] * lx;
+      ecam.up.set(0, 1, 0); ecam.position.set(px, vuS.y + mix(VUELO.alto) * L, pz); ecam.near = 1; ecam.fov = VUELO.fov; ecam.aspect = CW / CH; sinCorrer(); ecam.updateProjectionMatrix();
+      vL.set(vuS.x + HX[k] * L * 0.6, vuS.y + (EM.autoAlto || 11) * VUELO.mira, vuS.z + HZ[k] * L * 0.6); ecam.lookAt(vL); camS.n = 'vuelo'; camS.last = now;
+    }
     function enRango(id, sv) { // ¿la cámara tiene al líder? (sv: metros desde el centro de la recta; la línea, en MO)
       if (id === 'frente') return sv > -60 && sv < 115; // los que vienen por la recta de la meta, de frente
       if (id === 'costado') return Math.abs(sv) > TRACK_M / 2 - 110; // por la recta opuesta
       if (id === 'meta') return sv - MO > -100 && sv - MO < 30; // llegando a la meta (sv: desde el centro de la recta)
+      if (id === 'esquina') return esqDe(ldK) >= 0 && (camS.n !== 'esquina' || esqDe(ldK) === esqI); // de frente, mientras viene hacia la misma esquina
       return true;
     }
     var camS = { n: '', hasta: 0, k: 0, tgt: new T.Vector3(), last: 0 }; var camFija = null;
     var vL = new T.Vector3(); var vF = new T.Vector3();
-    function camOk(n, sv, racing) { if (n === 'abordo' && window.GPPov && !(POV && POV.glb)) return false; if (n === 'abordo') return !!racing; if (n === 'atras') return !!racing && (!OCL.listo || detrasPos(OCL.lq) != null); /* (/gps: a bordo solo con la v5, nunca con la cabina hecha a mano) */ return !!CAMS[n] && enRango(n, sv) && !fijaTapada(n, sv); }
+    function camOk(n, sv, racing) { if (n === 'abordo' && window.GPPov && !(POV && POV.glb)) return false; if (n === 'abordo' || n === 'vuelo') return !!racing; if (n === 'atras') return !!racing && (!OCL.listo || detrasPos(OCL.lq) != null); /* (/gps: a bordo solo con la v5, nunca con la cabina hecha a mano) */ return !!CAMS[n] && enRango(n, sv) && !fijaTapada(n, sv); }
     // /gps ronda 7 (consejo: «no puede haber tomas tapadas»): con el líder en OCL, una cámara fija no sirve si un auto queda entre
     // ella y el líder a menos de TAPA.dmax metros, o si algo del estadio (los pits, una tribuna, un muro) tapa al líder
     var TAPA = { dmax: 15 * EH, radio: 0.6, sube: [0, 1, 2] }; // dmax: los ~15 m del consejo, a la escala humana del estadio (EH); radio y sube, en largos de auto
@@ -972,14 +1000,15 @@
       });
     }
     function fijaTapada(n, sv) {
+      if (n === 'esquina') { var e0 = esqDe(ldK); if (e0 < 0) return true; CAMS.esquina.pos.copy(ESQS[e0].pos); sv = e0 * 1000 + sv; } // (cada esquina con su propio registro de lo que tapa)
       if (!OCL.listo) return false; var c = CAMS[n]; var Lc = EM.autoLargo || 13.6;
       if (tapada(c.pos.toArray(), OCL.lp.toArray(), OCL.autos, Lc * TAPA.radio, TAPA.dmax, Math.tan((c.fov || 40) * D2R / 2) * CW / CH)) return true;
       var key = n + ':' + Math.round(sv / 8); if (ocCache[key] == null) ocCache[key] = estaticaTapa(c.pos, OCL.lp); return ocCache[key];
     }
     function elegir(now, sv, racing) { // el director: corta cada EM.corte s, y antes si la cámara perdió al líder
-      var f = camFija || window.GP_CAM; if (f && f.abordo != null && camOk('abordo', sv, true)) return 'abordo'; if (f && (f === 'abordo' || f === 'atras' || CAMS[f] || f.pos)) return f; // { abordo: n }: a bordo del auto n (pruebas)
+      var f = camFija || window.GP_CAM; if (f && f.abordo != null && camOk('abordo', sv, true)) return 'abordo'; if (f && (f === 'abordo' || f === 'atras' || f === 'vuelo' || CAMS[f] || f.pos)) return f; // { abordo: n }: a bordo del auto n (pruebas)
       if (camS.n && now < camS.hasta && camOk(camS.n, sv, racing)) return camS.n;
-      var seq = racing ? ['frente', 'atras', 'costado', 'abordo', 'dron', 'atras', 'meta'] : ['dron', 'frente', 'meta'];
+      var seq = racing ? ['esquina', 'abordo', 'vuelo', 'frente', 'atras', 'esquina', 'abordo', 'costado', 'vuelo', 'abordo', 'meta'] : ['dron', 'frente', 'meta']; // (27 dic: las esquinas de frente, a bordo del 1.º, 2.º y 3.º por turno y el dron de cine)
       for (var t = 0; t < seq.length; t++) { camS.k++; var n = seq[camS.k % seq.length]; if (n !== camS.n && camOk(n, sv, racing)) { camS.hasta = now + EM.corte * 1000; return n; } }
       camS.hasta = now + EM.corte * 1000; return 'dron';
     }
@@ -987,6 +1016,7 @@
       var c = CAMS[n]; var dt = camS.last ? Math.min(0.5, Math.max(0, (now - camS.last) / 1000)) : 1; camS.last = now;
       var cut = n !== camS.n; var kk0 = cut ? 1 : 1 - Math.exp(-dt * 2.5);
       if (c.sigue) { vL.copy(lp); vL.y += EM.autoAlto * 0.4; camS.tgt.lerp(vL, kk0); } else camS.tgt.copy(c.mira);
+      if (n === 'esquina') { var e1 = esqDe(ldK); if (e1 < 0) e1 = esqDe(ldK, true); if (e1 >= 0) { esqI = e1; c.pos.copy(ESQS[e1].pos); } var fq = Math.max(ESQ.fovMin, Math.min(ESQ.fovMax, 2 * Math.atan((ESQ.cuadro * (EM.autoAlto || 11)) / 2 / Math.max(1, c.pos.distanceTo(camS.tgt))) / D2R)); c.fov = cut || !c.fq ? fq : c.fq + (fq - c.fq) * kk0; c.fq = c.fov; } // el teleobjetivo se abre suave a medida que el auto se acerca
       ecam.up.set(0, 1, 0); if (n === 'dron') ecam.up.set(0, 0, -1); // el dron: la recta de la meta abajo en el cuadro
       ecam.position.copy(c.pos); ecam.near = c.near; ecam.fov = c.fov; ecam.aspect = CW / CH; sinCorrer();
       if (n === 'dron' && bajoV > 0) { // el óvalo entero arriba de la franja del tablero: la misma toma del plano, en el alto que queda libre
@@ -1210,24 +1240,33 @@
         var lp = new T.Vector3(); if (lead) { var le = lead.g.matrix.elements; lp.set(le[12], le[13], le[14]); } else { at(0, 0, 0); lp.set(tmp.x, tmp.y, tmp.z); }
         var sv0 = leadQ ? sOf(Math.round(((leadQ.f % 1) + 1) % 1 * N) % N) : 0;
         if (!despejado && !window.GP_SIN_TAPA) despejar(); OCL.listo = !!lead && !window.GP_SIN_TAPA; OCL.lq = leadQ; OCL.autos = []; if (lead) { var hA = (EM.autoAlto || 8) * 0.5; OCL.lp.set(lp.x, lp.y + hA, lp.z); for (var ua = 0; ua < used; ua++) if (rivals[ua] !== lead) { var ea = rivals[ua].g.matrix.elements; OCL.autos.push([ea[12], ea[13] + hA, ea[14]]); } } // (ronda 7: lo que puede tapar la toma)
-        var n = elegir(now, sv0, op.racing && !!lead); var rc = ecam; beamM.visible = !perf.lite && n !== 'abordo'; if (glowS) glowS.forEach(function (g0) { g0.visible = n !== 'abordo'; }); // a bordo, sin los haces ni los halos de los focos: de cerca tapan el cielo de blanco
-        if (n === 'abordo' && lead && window.GPPov) { var lc0 = ''; for (var b1 = 0; b1 < hs.length; b1++) if (hs[b1].horse === leadQ.horse) lc0 = hs[b1].color; if (!povYo(lc0)) { n = 'dron'; camS.n = ''; } } // (/gps: sin el GLB v5 de ese color, no hay toma a bordo)
-        if (n === 'abordo' && lead) { // a bordo del líder: su auto pasa a ser el propio (el GLB v5 de su color, con su volante)
-          lead.g.visible = false; me.g.visible = true; var lh = null; for (var b2 = 0; b2 < hs.length; b2++) if (hs[b2].horse === leadQ.horse) lh = hs[b2];
-          setCol(me, lh ? lh.color : '#cccccc'); place(me, leadQ.f, leadQ.lat != null ? leadQ.lat * HW : leadQ.off, leadQ.yaw || 0, 0, ES || 1);
+        ldK = leadQ ? Math.floor(((leadQ.f % 1) + 1) % 1 * N) % N : 0;
+        var n = elegir(now, sv0, op.racing && !!lead); var rc = ecam; var cutT = n !== camS.n;
+        // A bordo del 1.º, del 2.º y del 3.º, por turno (Cote, 27 dic: «ver el ángulo desde el tercer lugar, el segundo lugar, que
+        // arriba diga on board equipo rojo»): al cortar a bordo se elige el que sigue en ABO_TURNO (si ese lugar no corre, el
+        // líder); el dron de cine sigue al líder. El auto elegido se mantiene toda la toma (camS.tH)
+        var abC = lead; var abQ = leadQ; var cfT = camFija || window.GP_CAM;
+        if ((n === 'abordo' || n === 'vuelo') && lead && !(cfT && cfT.abordo != null)) {
+          if (cutT) { var quiere = 1; if (n === 'abordo') { camS.abT = (camS.abT || 0) + 1; quiere = ABO_TURNO[camS.abT % ABO_TURNO.length]; } camS.tH = null; for (var iq = 0; iq < used; iq++) if ((list[iq].rank || 0) === quiere) camS.tH = list[iq].horse; if (camS.tH == null) camS.tH = leadQ.horse; }
+          for (var ib = 0; ib < used; ib++) if (list[ib].horse === camS.tH) { abC = rivals[ib]; abQ = list[ib]; }
+        } beamM.visible = !perf.lite && n !== 'abordo'; if (glowS) glowS.forEach(function (g0) { g0.visible = n !== 'abordo'; }); // a bordo, sin los haces ni los halos de los focos: de cerca tapan el cielo de blanco
+        if (n === 'abordo' && lead && window.GPPov) { var lc0 = ''; for (var b1 = 0; b1 < hs.length; b1++) if (hs[b1].horse === abQ.horse) lc0 = hs[b1].color; if (!povYo(lc0)) { n = 'dron'; camS.n = ''; } } // (/gps: sin el GLB v5 de ese color, no hay toma a bordo)
+        if (n === 'abordo' && lead) { // a bordo del líder (o del 2.º o el 3.º, por turno): su auto pasa a ser el propio (el GLB v5 de su color, con su volante)
+          abC.g.visible = false; me.g.visible = true; var lh = null; for (var b2 = 0; b2 < hs.length; b2++) if (hs[b2].horse === abQ.horse) lh = hs[b2];
+          setCol(me, lh ? lh.color : '#cccccc'); place(me, abQ.f, abQ.lat != null ? abQ.lat * HW : abQ.off, abQ.yaw || 0, 0, ES || 1);
           // a bordo como el FF1600 (rama gp-glb): la cámara OJO_ABORDO sobre la pista y ATRAS_ABORDO detrás de los ojos del
           // conejo, lente de LENTE_V, mirada MIRA° abajo, la cabeza deja el (1 − COMPENSA) del peralte y mira hacia el vértice
-          var kz = kP(); var fr0 = ((leadQ.f % 1) + 1) % 1; var ki = Math.floor(fr0 * N) % N; var bank = Math.atan(TB[ki]);
+          var kz = kP(); var fr0 = ((abQ.f % 1) + 1) % 1; var ki = Math.floor(fr0 * N) % N; var bank = Math.atan(TB[ki]);
           var betaP = PLANO && PLANO.peralte ? PLANO.peralte(fr0 + MF) * D2R : bank;
           var kA = KAP[(ki + 40) % N]; var lk = Math.max(-7, Math.min(7, 6 * kA / KAPM)) * D2R;
-          if (POV && POV.glb) povGiro(lh ? lh.color : '#cccccc', giroTele(leadQ.yaw, KAP[ki])); // (/gps v5: el volante del GLB; ronda 7: la curva y el cambio de carril, con el tope del celular)
+          if (POV && POV.glb) povGiro(lh ? lh.color : '#cccccc', giroTele(abQ.yaw, KAP[ki])); // (/gps v5: el volante del GLB; ronda 7: la curva y el cambio de carril, con el tope del celular)
           cam.layers.disable(3); cam.layers.enable(4); cam.fov = LENTE_V; cam.aspect = CW / CH; cam.near = 0.2 * kz;
           cam.position.set(0, OJO_ABORDO * kz, zOjo + ATRAS_ABORDO * kz);
           var roll = Math.max(-12 * D2R, Math.min(12 * D2R, (1 - COMPENSA) * betaP)); cam.rotation.set(-MIRA * D2R, lk, roll - bank); cam.updateProjectionMatrix();
-          var sa2 = sacude(leadQ.cho, now); cam.position.x += sa2.x * kz; cam.position.y += sa2.y * kz; cam.rotation.z += sa2.r; cam.rotation.x += sa2.p; // /gps: si choca, la toma a bordo de la tele también se sacude
+          var sa2 = sacude(abQ.cho, now); cam.position.x += sa2.x * kz; cam.position.y += sa2.y * kz; cam.rotation.z += sa2.r; cam.rotation.x += sa2.p; // /gps: si choca, la toma a bordo de la tele también se sacude
           var povBien = !!(POV && POV.glb && povCam()); if (povBien) { cam.aspect = CW / CH; cam.rotation.x += (MIRA - (POV.mira || 0)) * D2R; cam.updateProjectionMatrix(); } // /gps v5 (Cote, 22 dic): la toma a bordo, la misma cámara del celular dentro del GLB del auto que muestra la tele
-          if (window.GPPov && !povBien) { lead.g.visible = true; me.g.visible = false; n = 'dron'; camS.hasta = 0; apuntar('dron', lp, now); rc = ecam; } // (/gps ronda 7: a bordo en la tele, siempre la cámara de la v5 con su lente; si su GLB no está armado, el dron, nunca el lente viejo)
-          var posL = 1; list.forEach(function (q) { if (q.f > leadQ.f) posL++; }); if (leadQ.rank) posL = leadQ.rank; // (el lugar de la torre, si viene)
+          if (window.GPPov && !povBien) { abC.g.visible = true; me.g.visible = false; n = 'dron'; camS.hasta = 0; apuntar('dron', lp, now); rc = ecam; } // (/gps ronda 7: a bordo en la tele, siempre la cámara de la v5 con su lente; si su GLB no está armado, el dron, nunca el lente viejo)
+          var posL = 1; list.forEach(function (q) { if (q.f > abQ.f) posL++; }); if (abQ.rank) posL = abQ.rank; // (el lugar de la torre, si viene)
           // ronda 5 (Code 0, 22 dic: «en la transmisión la pantallita del volante sale negra»): la llamada había quedado dentro del
           // comentario de arriba; ahora la pantallita muestra el lugar y la vuelta de ese piloto, como en su celular
           if (n === 'abordo') { rc = cam; camS.n = 'abordo'; camS.last = now; }
@@ -1241,9 +1280,10 @@
           ecam.near = 0.05; ecam.fov = gc0.fov || 35; ecam.aspect = CW / CH; sinCorrer(); ecam.updateProjectionMatrix(); vL.y += (gc0.mira || 0.3) * Lc; ecam.lookAt(vL); n = 'cerca';
         } else if (op.parr && !(camFija && camFija.pos) && used) { parrilla(used); n = 'parrilla'; } // (/gps ronda 5, diseñador 7: en la parrilla y la cuenta, los 5 autos)
         else if (n === 'atras' && lead && detras(leadQ, now)) { /* (la de atrás, libre) */ }
+        else if (n === 'vuelo' && lead) { var ve = abC.g.matrix.elements; tmpV.set(ve[12], ve[13], ve[14]); vuelo(tmpV, now, cutT); }
         else if (camFija && camFija.pos) { // una toma libre, para revisar de cerca (pruebas): { pos: [x, y, z], mira: [x, y, z], fov }
           ecam.up.set(0, 1, 0); ecam.position.fromArray(camFija.pos); ecam.near = 0.2; ecam.fov = camFija.fov || 40; ecam.aspect = CW / CH; sinCorrer(); ecam.updateProjectionMatrix(); vL.fromArray(camFija.mira); ecam.lookAt(vL); n = 'libre';
-        } else { if (n === 'abordo' || n === 'atras') n = 'dron'; apuntar(n, lp, now); }
+        } else { if (n === 'abordo' || n === 'atras' || n === 'vuelo') n = 'dron'; apuntar(n, lp, now); }
         scene.updateMatrixWorld(); rc.updateMatrixWorld();
         crowdM.uniforms.uT.value = (now % 100000) / 1000; setLuces(luces || 0); publico(null, now);
         // el confeti, solo en el festejo del final (antes caía toda la carrera y ensuciaba el cuadro)
@@ -1252,7 +1292,7 @@
         teleMide(now); teleAplica(); var prT = R.getPixelRatio(); cu.uMax.value = Math.max(3, (CH * prT) / 90); // (/gps: la tele nítida, con los mismos escalones en todas las tomas, también a bordo)
         cu.uPx.value = (CH * prT) / (2 * Math.tan((rc.fov * D2R) / 2));
         R.setScissorTest(false); R.setViewport(0, 0, CW, CH); R.render(scene, rc);
-        return { canvas: cv, cam: n };
+        return { canvas: cv, cam: n, abordo: n === 'abordo' && abQ ? abQ.horse : null }; // abordo: el auto de la toma a bordo (el letrero «ON BOARD EQUIPO …» y su motor más fuerte en el tablero)
       },
       camara: function (n) { camFija = n || null; },
       subio: function () { return { frente: CAMS.frente.subio || 0, costado: CAMS.costado.subio || 0, meta: CAMS.meta.subio || 0 }; }, // (ronda 7, pruebas: cuánto subió cada cámara fija para ver la pista)

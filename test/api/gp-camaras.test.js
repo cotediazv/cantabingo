@@ -9,6 +9,33 @@ const ROOT = path.join(__dirname, '..', '..');
 const lee = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const UIS = ['public/carrera-ui.js', 'public/gppsim/carrera-ui.js', 'public/gptsim/carrera-ui.js'];
 
+test('cámaras: esquinas de frente, a bordo por turno (1.º, 2.º, 3.º) y el dron de cine en el director', () => {
+  const g3 = lee('public/gp3d.js');
+  assert.match(g3, /var ESQS = CURV\.map\(function \(cr\) \{/, 'una cámara por curva');
+  assert.match(g3, /if \(id === 'esquina'\) return esqDe\(ldK\) >= 0/, 'la esquina solo con el líder viniendo de frente');
+  assert.match(g3, /var ABO_TURNO = \[1, 2, 3\];/, 'a bordo del 1.º, 2.º y 3.º');
+  assert.match(g3, /var seq = racing \? \['esquina', 'abordo', 'vuelo', 'frente', 'atras', 'esquina', 'abordo', 'costado', 'vuelo', 'abordo', 'meta'\] : \['dron', 'frente', 'meta'\];/);
+  assert.match(g3, /if \(n === 'abordo' \|\| n === 'vuelo'\) return !!racing;/);
+  assert.match(g3, /return \{ canvas: cv, cam: n, abordo: n === 'abordo' && abQ \? abQ\.horse : null \};/, 'la tele dice de quién es la toma a bordo');
+  assert.match(g3, /var VUELO = \{ radio: \[4\.2, 2\.6\], alto: \[2\.6, 1\.25\]/, 'el dron baja hasta ver los conejos');
+  assert.match(g3, /CAMS\.dron\.pos\.set\(0, camPl\('dron'\)\.alto, 0\);/, 'el dron fijo sigue para antes de largar');
+  assert.ok(!/public\/gpsim/.test(lee('public/carrera-ui.js').match(/add\('\/gp3d\.js', make\)/)[0]), 'el vivo usa el gp3d.js de la raíz');
+});
+
+test('el letrero «ON BOARD EQUIPO …» con el nombre del equipo', () => {
+  for (const f of UIS) {
+    const ui = lee(f); const lin = ui.split('\n').find((l) => /const gpObTxt = /.test(l));
+    assert.ok(lin, `${f}: gpObTxt`);
+    const gpObTxt = new Function(`${lin.replace(/ \/\/ .*$/, '')}; return gpObTxt;`)();
+    assert.equal(gpObTxt({ hname: 'Equipo Rojo' }), 'ON BOARD EQUIPO ROJO');
+    assert.equal(gpObTxt({ hname: 'Equipo Amarillo' }), 'ON BOARD EQUIPO AMARILLO');
+    assert.equal(gpObTxt(null), '', 'sin toma a bordo, sin letrero');
+    assert.match(ui, /<div class="cr-tvob" data-tvob hidden><\/div>/);
+    assert.match(ui, /est\.cam = r3 \? r3\.cam : ''; est\.abordo = r3 && r3\.abordo != null \? r3\.abordo : null;/);
+  }
+  for (const f of ['public/gp-vivo.css', 'public/gppsim/gp-vivo.css', 'public/gptsim/gp-vivo.css']) assert.match(lee(f), /#cr \.cr-tv \.cr-tvob \{/, `${f}: el letrero`);
+});
+
 test('autos sólidos en la práctica y la vuelta lanzada', () => {
   for (const f of UIS) assert.doesNotMatch(lee(f), /fctx\.globalAlpha = 0\.55/, `${f}: sin autos fantasma`);
 });

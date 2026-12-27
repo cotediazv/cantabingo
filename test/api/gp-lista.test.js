@@ -534,7 +534,8 @@ test('la tele como el estadio 3D del plano v5: escala del auto, escala humana, c
   assert.match(g3, /\[0\.48, 0\.5, 0\.06, 0, 0\.68, -0\.33, 3\]/, 'la butaca con respaldo, en el modelito de cada persona sentada');
   assert.match(g3, /\['Espacio gastronómico',/, 'los letreros');
   assert.match(g3, /EM\.peralteF \? Math\.tan\(EM\.peralteF\(i \/ N\) \* D2R\)/, 'el peralte del plano');
-  assert.match(g3, /var seq = racing \? \['frente', 'atras', 'costado', 'abordo', 'dron', 'atras', 'meta'\] : \['dron', 'frente', 'meta'\];/, 'el director con las cámaras del plano');
+  // (27 dic, Cote: frontales desde las esquinas, a bordo del 1.º, 2.º y 3.º y el dron de cine; gp-camaras.test.js)
+  assert.match(g3, /var seq = racing \? \['esquina', 'abordo', 'vuelo', 'frente', 'atras', 'esquina', 'abordo', 'costado', 'vuelo', 'abordo', 'meta'\] : \['dron', 'frente', 'meta'\];/, 'el director con las cámaras del plano');
   assert.match(g3, /if \(n === 'dron'\) ecam\.up\.set\(0, 0, -1\);/, 'el dron fijo mirando abajo');
   assert.match(g3, /var gp = pre && q\.pos \? EM\.parrilla\[q\.pos - 1\] : null;/, 'la parrilla del plano antes de largar');
   assert.match(g3, /AUTO\.crear\(T0, c, \{ conejo: \{ casco: c \} \}\)/, 'cada conejo del color de su auto');

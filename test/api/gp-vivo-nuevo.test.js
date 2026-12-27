@@ -17,7 +17,11 @@ test('el vivo usa los mismos archivos del motor nuevo de /gps', () => {
   // gp3d.js: el de /gps, salvo el nombre escrito en el pasto (Cote, 27 dic: «Ya, las 500 millas»; /gps queda con «GRAND PRIX»)
   const LET0 = "x.fillStyle = 'rgba(255,255,255,.9)'; x.fillText('GRAND PRIX', w / 2, h / 2 + 10, w * 0.96);";
   const g3 = lee('public/gp3d.js'); const i3 = g3.indexOf("x.fillStyle = 'rgba(255,255,255,.9)'; var gpTx = 'LAS 500 MILLAS';"); assert.ok(i3 > 0, 'en el pasto, «LAS 500 MILLAS»');
-  const fin3 = g3.indexOf('\n', i3); assert.equal(g3.slice(0, i3) + LET0 + g3.slice(fin3), lee('public/gpsim/gp3d.js'), 'public/gp3d.js es el de /gps (salvo el nombre del pasto)');
+  // y salvo las cámaras de Las 500 Millas (Cote, 27 dic: frontales desde las esquinas, a bordo del 1.º, 2.º y 3.º, el dron de
+  // cine; gp-camaras.test.js): las líneas de /gps que el vivo cambió son solo las del pasto y las de esas cámaras
+  const vivo3 = new Set(g3.split('\n')); const solo = lee('public/gpsim/gp3d.js').split('\n').filter((l) => !vivo3.has(l));
+  assert.ok(solo.length <= 16, `public/gp3d.js es el de /gps salvo el pasto y las cámaras (${solo.length} líneas distintas)`);
+  for (const l of solo) assert.match(l, /GRAND PRIX|abordo|seq = racing|leadQ|lead\.g\.visible|cam: n \}|camOk\(/, `solo cambia lo de las cámaras: ${l.trim().slice(0, 80)}`);
   for (const f of ['gp-auto3d.js', 'gp-pov.js', 'gp-sonido.js', 'gp-publico.js', 'gp-desafios.js', 'gp-plano.js', 'gp-plano.json', 'gp.css']) {
     assert.equal(lee(`public/${f}`), lee(`public/gpsim/${f}`), `public/${f} es el de /gps`);
   }
@@ -51,6 +55,7 @@ const enVivo = (src) => src
   .replace(/'public', 'gpsim', '(?!img'|gps\.css'|gps-ui\.js')/g, "'public', '")
   .replace(/\\\/gpsim\\\/(?!img)/g, '\\/') // (en las expresiones: «\/gpsim\/gp-sonido.js» → «\/gp-sonido.js»)
   .replace(/\n[^\n]*Durante el semáforo el acelerador está <b>trabado[^\n]*'las instrucciones'\);/, '') // (en vivo, la lámina con el texto de Cote del 26 dic)
+  .replace(/sacude\\\(leadQ\\\.cho/g, 'sacude\\(abQ\\.cho').replace(/giroTele\\\(leadQ\\\.yaw/g, 'giroTele\\(abQ\\.yaw') // (27 dic: la toma a bordo puede ser del 1.º, el 2.º o el 3.º: abQ)
   .replace(/(test\(\s*)(['`])/g, '$1$2(en vivo) ');
 // Las pruebas de /gps leen public/gpsim/carrera-ui.js, donde lo nuevo va con `window.__gps`; en vivo va con `gpV()` (todo el
 // Grand Prix). Para esas pruebas, la pantalla del vivo se lee con `gpV()` escrito como `window.__gps` (lo mismo en el Grand Prix;

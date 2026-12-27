@@ -875,7 +875,7 @@
     const tvBox = () => {
       if (tvEl) return tvEl;
       tvEl = document.createElement('div'); tvEl.className = 'cr-tv';
-      tvEl.innerHTML = '<div class="cr-tvt"><b data-tvlap></b><ol data-tvrows></ol></div>';
+      tvEl.innerHTML = '<div class="cr-tvt"><b data-tvlap></b><ol data-tvrows></ol></div><div class="cr-tvob" data-tvob hidden></div>'; // (27 dic) el letrero «ON BOARD EQUIPO …» de la toma a bordo
       host.appendChild(tvEl); return tvEl;
     };
     // /gps (Code 0, 22 dic: «el título, la vuelta y el QR alineados con la transmisión, dentro de la pista y con márgenes
@@ -922,6 +922,7 @@
       if (est.eng && est.eng.resize) est.eng.resize(r.w, r.h);
     };
     const tvOff = (why) => { est.st = -1; est.why = why || 'apagada'; host.classList.remove('gp3dtv'); if (tvEl) { tvEl.remove(); tvEl = null; } if (est.eng) { try { est.eng.dispose(); } catch (e) { /* sigue */ } est.eng = null; } };
+    const gpObTxt = (h) => (h ? `ON BOARD ${String(h.hname || '').toUpperCase()}` : ''); // «ON BOARD EQUIPO ROJO» (h.hname: «Equipo Rojo»)
     const tvTower = () => {
       const lap = tvEl.querySelector('[data-tvlap]'); const ht = gpTvHead(st); if (lap.textContent !== ht) lap.textContent = ht;
       const ol = tvEl.querySelector('[data-tvrows]'); const rows = gpTvRows(st);
@@ -939,7 +940,11 @@
       const choAt = {}; for (const rc of (racing && st.run && st.run.roces) || []) { choAt[rc.a] = Math.max(choAt[rc.a] || 0, rc.at); choAt[rc.b] = Math.max(choAt[rc.b] || 0, rc.at); } // (/gps: el último choque de cada auto: la toma a bordo se sacude)
       const list = drawn.map((d) => ({ horse: d.h.horse, f: d.f + (racing && lapOf[d.h.horse] ? Math.max(0, Math.min(laps(), lapOf[d.h.horse]) - 1) : 0), lat: (d.lane - 2) / 2.5, pos: null, cho: choAt[d.h.horse] || 0, rank: posTab[d.h.horse] || 0, lead: d.h.horse === leadH, yaw: (cars[d.h.horse] && cars[d.h.horse].yaw) || 0, lvl: st.phase === 'race' ? (d.h.batOn ? 1 : Math.max(0, Math.min(1, (d.h.bat || 0) / 100))) : 0.15 })); // lat: el lado en la pista (-1 adentro, 1 afuera)
       if (est.eng.setLocal) est.eng.setLocal(gpLocal());
-      try { est.eng.estadio(list, st.horses, snow(), P, pista, 0, { racing, fiesta: (st.phase === 'result' || st.phase === 'done') && !!st.last, bajo: 0, vueltas: laps(), parr: !!gpV() && !racing && (st.phase === 'race' || gpsParr(st)) }); } catch (e) { tvOff(`error: ${e.message}`); }
+      let r3 = null; try { r3 = est.eng.estadio(list, st.horses, snow(), P, pista, 0, { racing, fiesta: (st.phase === 'result' || st.phase === 'done') && !!st.last, bajo: 0, vueltas: laps(), parr: !!gpV() && !racing && (st.phase === 'race' || gpsParr(st)) }); } catch (e) { tvOff(`error: ${e.message}`); }
+      // A bordo: arriba, «ON BOARD EQUIPO <COLOR>» con el color del equipo del auto que se ve (Cote, 27 dic: «que arriba diga on
+      // board equipo rojo»); est.cam y est.abordo también los lee el sonido del tablero (su motor, más fuerte)
+      est.cam = r3 ? r3.cam : ''; est.abordo = r3 && r3.abordo != null ? r3.abordo : null;
+      const ob = tvEl && tvEl.querySelector('[data-tvob]'); if (ob) { const oh = est.abordo != null ? st.horses.find((h) => h.horse === est.abordo) : null; const otx = gpObTxt(oh); if (ob.textContent !== otx) { ob.textContent = otx; ob.style.setProperty('--c', oh ? oh.color : '#fff'); } ob.hidden = !otx; }
     };
     const size = () => {
       const r = bg.getBoundingClientRect(); if (!r.width || !r.height) return; // el lienzo (en el GC del Grand Prix, la mini pista del tercio de abajo)

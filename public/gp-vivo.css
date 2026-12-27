@@ -190,3 +190,6 @@ body.cr-lobby-on.cr-on .venue-mark.vm-full { left: 1.5vw; right: auto; transform
   html.gp-triv-on .gpd-bat { flex: none; }
   html.gp-triv-on .gpd-me { font-size: 13px; line-height: 1.2; } html.gp-triv-on .gpd-me b { font-size: 16px; }
 }
+/* (Cote, 27 dic: «que arriba diga on board equipo rojo») el letrero de la toma a bordo, arriba al centro de la transmisión, con el color del equipo */
+#cr .cr-tv .cr-tvob { position: absolute; z-index: 2; top: .5em; left: 50%; transform: translateX(-50%); padding: .18em .7em .14em .55em; border-radius: .14em; background: rgba(8, 8, 14, .84); border-left: .32em solid var(--c, #fff); color: #fff; font-family: var(--t-display, inherit); font-weight: 900; font-size: 6.6em; line-height: 1.1; letter-spacing: .05em; white-space: nowrap; box-shadow: 0 .1em .4em rgba(0, 0, 0, .45); }
+#cr .cr-tv .cr-tvob[hidden] { display: none; }
