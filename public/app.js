@@ -1862,7 +1862,45 @@ const sfx = (() => {
       o.stop(t + dur + 0.05);
     }
   };
+  // Una nota de orquesta (bronces y cuerdas): varias sierras un poco desafinadas entre sí, con una octava abajo, por un
+  // filtro que se abre y se cierra («wah»); la última nota lleva vibrato y se cae un poquito al final
+  const orch = (freq, at, dur, vol, last) => {
+    const t = ctx.currentTime + at;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 4;
+    lp.frequency.setValueAtTime(500, t);
+    lp.frequency.exponentialRampToValueAtTime(2600, t + Math.min(0.12, dur * 0.4));
+    lp.frequency.exponentialRampToValueAtTime(last ? 700 : 900, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.04);
+    g.gain.setValueAtTime(vol, t + dur * (last ? 0.55 : 0.7));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    lp.connect(g).connect(ctx.destination);
+    let lfo = null; let depth = null;
+    if (last) {
+      lfo = ctx.createOscillator(); lfo.frequency.value = 5.5; depth = ctx.createGain(); depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(freq * 0.018, t + 0.35);
+      lfo.connect(depth); lfo.start(t); lfo.stop(t + dur + 0.05);
+    }
+    for (const [m, v] of [[0.996, 0.32], [1, 0.4], [1.005, 0.32], [0.5, 0.45], [0.502, 0.25], [2, 0.08]]) {
+      const o = ctx.createOscillator(); const og = ctx.createGain();
+      o.type = m === 2 ? 'square' : 'sawtooth';
+      o.frequency.setValueAtTime(freq * m, t);
+      if (last) o.frequency.exponentialRampToValueAtTime(freq * m * 0.97, t + dur);
+      if (depth) { const dm = ctx.createGain(); dm.gain.value = m; depth.connect(dm).connect(o.frequency); }
+      og.gain.value = v;
+      o.connect(og).connect(lp);
+      o.start(t); o.stop(t + dur + 0.05);
+    }
+  };
   const sounds = {
+    // Derrota (Cote, 27 dic: «Cuando alguien pierde, en ¿Quién quiere ser ganador? Tiene que salir una música de derrota…
+    // Una baja cromática… Cinco notas… como una orquesta que baje así. Tarararara»): cinco notas que bajan de a medio tono
+    // (sol, fa sostenido, fa, mi, re sostenido), cada una un poco más lenta, y la última larga, con vibrato
+    derrota: () => {
+      const f = [392, 369.99, 349.23, 329.63, 311.13]; const d = [0.2, 0.23, 0.27, 0.32, 1.7];
+      let at = 0;
+      f.forEach((x, i) => { orch(x, at, d[i] + (i < 4 ? 0.06 : 0), i < 4 ? 0.13 : 0.15, i === 4); at += d[i]; });
+    },
     // Acierto: campanita brillante de dos notas
     hit: () => { note(1319, 0, 0.5, 'sine', 0.35); note(2637, 0, 0.35, 'sine', 0.12); note(1760, 0.12, 0.8, 'sine', 0.35); note(3520, 0.12, 0.5, 'sine', 0.1); },
     // Fallo: zumbador grave

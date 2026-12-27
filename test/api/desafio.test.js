@@ -285,3 +285,17 @@ test('comodines, retiro y terminar partida: confirmación dentro de la página, 
   for (const fn of ['A.desLife', 'A.desReset']) { const line = cc.slice(cc.indexOf(fn), cc.indexOf('\n', cc.indexOf(fn))); assert.doesNotMatch(line, /confirm\(/); assert.match(line, /desArmTap\(/); }
   assert.doesNotMatch(cc.slice(cc.indexOf('A.des = function'), cc.indexOf('A.desPickOpt')), /confirm\(/);
 });
+
+// Música de derrota (Cote, 27 dic: «Cuando alguien pierde… una baja cromática… Cinco notas… como una orquesta»): la
+// respuesta incorrecta toca «derrota» en el tablero (antes el error de siempre, «miss»)
+test('respuesta incorrecta: música de derrota de cinco notas que bajan de a medio tono', () => {
+  const fs = require('node:fs'); const path = require('node:path');
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/desafio-ui.js'), 'utf8');
+  assert.match(ui, /st\.phase === 'reveal' && prev\.phase !== 'reveal' && !st\.right\) sfx\.play\('derrota'\)/);
+  const app = fs.readFileSync(path.join(__dirname, '../../public/app.js'), 'utf8');
+  const m = app.match(/derrota: \(\) => \{\s*const f = \[([^\]]+)\]/);
+  assert.ok(m, 'falta el sonido «derrota» en sfx');
+  const f = m[1].split(',').map(Number);
+  assert.equal(f.length, 5);
+  for (let i = 1; i < 5; i++) { const semis = 12 * Math.log2(f[i - 1] / f[i]); assert.ok(Math.abs(semis - 1) < 0.02, `nota ${i + 1}: medio tono abajo`); }
+});

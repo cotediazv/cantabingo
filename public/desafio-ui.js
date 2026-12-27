@@ -381,7 +381,8 @@
   const cues = (st, prev) => {
     if (!prev) return;
     if (st.phase === 'locked' && prev.phase !== 'locked') sfx.play('pass');
-    if (st.phase === 'reveal' && prev.phase !== 'reveal' && !st.right) sfx.play('miss'); // la correcta tiene su propia música
+    // la correcta tiene su propia música; la incorrecta, la música de derrota (Cote, 27 dic; antes el error de siempre, «miss»)
+    if (st.phase === 'reveal' && prev.phase !== 'reveal' && !st.right) sfx.play('derrota');
     if (st.phase === 'end' && prev.phase !== 'end' && st.outcome === 'won') sfx.play('win');
     if (st.phase === 'question' && prev.step !== st.step) sfx.play('chime');
   };
