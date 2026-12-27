@@ -2092,13 +2092,12 @@
     const r = st.race || 1;
     return r === st.races ? 'recta' : GP_ORDEN[Math.min(GP_ORDEN.length - 1, r - 1)];
   };
-  const crSound = (getCars) => {
+  const crSound = (getCars, getOnb) => { // getOnb: el auto de la toma a bordo de la transmisión (Las 500 Millas), o null
     const MUDO = new URLSearchParams(location.search).has('mudo');
     let ctx = null; let bus = null; let mus = null; let eng = null; let dl = null; let tick = 0; let step = 0; let nextAt = 0;
     const cars = {}; let roceSeen = 0; const turboSeen = {}; const starSeen = {}; let st = null; let musVol = 0; let tema = ''; let winKey = null; let lastOrder = ''; let brakeKey = null;
     const crv = {}; // por auto: en qué curva va (para chirriar y frenar una vez por curva)
     const get = () => {
-      if (gpV()) return null; // (el Grand Prix no suena en el tablero: solo en el celular del piloto)
       if (ctx) return ctx;
       if (MUDO || typeof sfx === 'undefined' || !sfx.ready()) return null;
       ctx = sfx.unlock(); if (!ctx) return null;
@@ -2151,6 +2150,7 @@
     // como un escape, con el golpeteo de los cilindros (el volumen late al ritmo del motor) y un filtro que se abre al
     // acelerar; sube de revoluciones y cambia de marcha. Suenan solo los 3 que van adelante, cada uno en su tono
     const ENG_VOL = [0.06, 0.04, 0.03]; // el que va primero, más fuerte
+    const ENG_ABORDO = 0.14; // Las 500 Millas: el motor del auto que muestra la toma a bordo, más del doble que el del líder (Cote, 27 dic)
     let wsCurve = null;
     const engine = (h) => {
       if (!wsCurve) { wsCurve = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = (i / 1023) * 2 - 1; wsCurve[i] = Math.tanh(x * 3.2) / Math.tanh(3.2); } }
@@ -2237,6 +2237,11 @@
       // funciona cuando quiere»)
       if (ctx.state !== 'running') { if (Date.now() >= wakeAt) { wakeAt = Date.now() + 1500; try { Promise.resolve(ctx.resume()).catch(() => {}); } catch (e) { /* sin audio */ } } return; }
       const now = snow(); const t = ctx.currentTime;
+      // Las 500 Millas en el tablero (Cote, 27 dic: «Semáforo, motores y reforzar el audio que trae el onboard»; «ojo que este es
+      // el que da el audio»): suenan los motores, y el del auto a bordo más fuerte (ENG_ABORDO); el semáforo lo toca la cuenta
+      // (countdown). Lo demás de este tablero (fanfarria, aplausos, chirridos, soplidos, turbo, roces) sigue sin sonar en Las 500
+      // Millas: Cote no lo pidió. Antes (22 dic) el tablero no sonaba nada en el Grand Prix
+      const gpT = gpV(); const onb = gpT && getOnb ? getOnb() : null;
       const racing = st.phase === 'race' && st.run && !st.run.fin && now >= st.run.start - ((st.run.early && st.run.early.seg) || 0) * 1000;
       const counting = st.phase === 'race' && st.run && now < st.run.start;
       const nv = Math.max(1, Math.round((st.cfg && st.cfg.vueltas) || 1)); const M = st.meta || 400;
@@ -2245,11 +2250,11 @@
       const tbRun = tbMode(st) && !st.tb.winner;
       // Ganador: fanfarria, aplausos y gritos, una vez por carrera (y por el desempate y el ganador del público)
       const wk = st.phase === 'result' && st.last ? `r${st.gen}:${st.last.race}` : st.phase !== 'done' ? '' : st.reveal === 'tb' ? (st.tb && st.tb.winner ? `t${st.gen}` : '') : `${st.reveal}${st.gen}`;
-      if (winKey === null) winKey = wk; else if (wk && wk !== winKey) { winKey = wk; if (/^podio/.test(wk)) { champion(); musPause = t + 12; } else { celebrate(); musPause = t + 7; } } else if (!wk) winKey = '';
+      if (winKey === null) winKey = wk; else if (wk && wk !== winKey) { winKey = wk; if (gpT) { /* (Las 500 Millas: sin fanfarria) */ } else if (/^podio/.test(wk)) { champion(); musPause = t + 12; } else { celebrate(); musPause = t + 7; } } else if (!wk) winKey = '';
       const sk = st.phase === 'bets' ? `b${st.gen}:${st.race}` : st.phase === 'lobby' ? `l${st.gen}:${st.horses.length}` : tbMode(st) && st.tb.wait ? `w${st.gen}` : '';
-      if (stageKey === null) stageKey = sk; else if (sk && sk !== stageKey) { stageKey = sk; stinger(); } else if (!sk) stageKey = '';
+      if (stageKey === null) stageKey = sk; else if (sk && sk !== stageKey) { stageKey = sk; if (!gpT) stinger(); } else if (!sk) stageKey = '';
       // La final: redoble durante la cuenta 3-2-1 (cada vez más rápido) y un golpe con platillo al largar
-      const isFinal = st.race && st.race === st.races && st.phase === 'race';
+      const isFinal = st.race && st.race === st.races && st.phase === 'race' && !gpT;
       if (isFinal && counting) {
         const left = Math.max(0, (st.run.start - now) / 1000); const gap = Math.max(0.035, 0.03 + left * 0.04);
         if (t >= rollAt) { noise(t, 0.07, 0.05 + 0.09 * Math.max(0, 1 - left / 4), 1900, bus, 0.8); rollAt = t + gap; }
@@ -2265,7 +2270,7 @@
       } else if (roar) { roar.g.gain.cancelScheduledValues(t); roar.g.gain.setTargetAtTime(0.0001, t, 0.25); roar = null; }
       // Frenada al llegar: chirrido de todos
       const bk = st.phase === 'race' && st.run && st.run.fin ? `${st.gen}:${st.race}` : '';
-      if (brakeKey === null) brakeKey = bk; else if (bk && bk !== brakeKey) { brakeKey = bk; squeal(t, 0.9, 0.12); } else if (!bk) brakeKey = '';
+      if (brakeKey === null) brakeKey = bk; else if (bk && bk !== brakeKey) { brakeKey = bk; if (!gpT) squeal(t, 0.9, 0.12); } else if (!bk) brakeKey = '';
       // Música: el tema de la carrera; en la última vuelta, «Última vuelta»; se calla en la cuenta 3-2-1 y tras la fanfarria
       const want = temaOf(st, lastLap);
       if (want !== tema) { tema = want; step = 0; nextAt = 0; }
@@ -2299,22 +2304,22 @@
         const vc = vis[h.horse]; const cf = vc && racing ? vc.cf || 0 : 0;
         // antes de la curva frena (el motor baja) y en el vértice chirrían las ruedas, una vez por curva
         const k = crv[h.horse] || (crv[h.horse] = { in: false });
-        if (racing && v > 1 && cf > 0.6 && !k.in) { k.in = true; c.brakeUntil = t + 0.45; if (Math.random() < 0.6) squeal(t + 0.25, 0.4, 0.05); }
+        if (racing && v > 1 && cf > 0.6 && !k.in) { k.in = true; c.brakeUntil = t + 0.45; if (!gpT && Math.random() < 0.6) squeal(t + 0.25, 0.4, 0.05); }
         if (cf < 0.2 && cf > -0.2 && k.in) k.in = false;
         const brake = t < c.brakeUntil ? 0.72 : 1;
-        drive(c, v, h.turbo, brake, ENG_VOL[rk.indexOf(h.horse)] || 0); // solo cambia lo que cambió (antes se reprogramaba todo cada 0,1 s aunque el auto fuera igual)
+        drive(c, v, h.turbo, brake, gpT && onb === h.horse ? ENG_ABORDO : ENG_VOL[rk.indexOf(h.horse)] || 0); // solo cambia lo que cambió (antes se reprogramaba todo cada 0,1 s aunque el auto fuera igual)
         // Turbo: un silbido que sube
         const tk = `${st.race}:${h.turbos}`;
-        if (h.turbos && turboSeen[h.horse] !== tk) { if (turboSeen[h.horse] != null && racing) { const fl = noise(t, 1.2, 0.35, 600, bus, 2); fl.f.frequency.exponentialRampToValueAtTime(5000, t + 1.1); } turboSeen[h.horse] = tk; }
+        if (h.turbos && turboSeen[h.horse] !== tk) { if (turboSeen[h.horse] != null && racing && !gpT) { const fl = noise(t, 1.2, 0.35, 600, bus, 2); fl.f.frequency.exponentialRampToValueAtTime(5000, t + 1.1); } turboSeen[h.horse] = tk; }
         if (!h.turbos) turboSeen[h.horse] = `${st.race}:0`;
         // La estrella del público: ¡trin! (dos campanitas)
-        const sk = `${st.race}:${h.stars || 0}`; if (starSeen[h.horse] !== sk) { if (starSeen[h.horse] != null && racing && h.stars) trin(ctx, bus, t); starSeen[h.horse] = sk; }
+        const sk = `${st.race}:${h.stars || 0}`; if (starSeen[h.horse] !== sk) { if (starSeen[h.horse] != null && racing && !gpT && h.stars) trin(ctx, bus, t); starSeen[h.horse] = sk; }
       }
       // Adelantamiento: cuando cambia el orden, el soplido de un auto que pasa
       const ord = racing ? st.horses.filter((h) => !h.out).slice().sort((a, b) => (b.d || 0) - (a.d || 0)).map((h) => h.horse).join() : '';
-      if (ord && lastOrder && ord !== lastOrder) whoosh(t); lastOrder = ord;
+      if (!gpT && ord && lastOrder && ord !== lastOrder) whoosh(t); lastOrder = ord;
       // Roce: chirrido de neumáticos y golpe metálico
-      for (const rc of (racing && st.run.roces) || []) if (rc.at > roceSeen) {
+      for (const rc of (racing && !gpT && st.run.roces) || []) if (rc.at > roceSeen) {
         roceSeen = rc.at;
         noise(t, 0.5, 0.3, 2600, bus, 6); noise(t + 0.05, 0.35, 0.2, 3400, bus, 8);
         const o = ctx.createOscillator(); const g = ctx.createGain(); o.type = 'square'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.12);
@@ -2546,7 +2551,7 @@
     const hip = hippodrome(box, 'full', (g) => { setInfield(inf, g); fitBox(inf); keepQR(box, g); });
     const qrT = setInterval(() => keepQR(box, hip.geo()), 700);
     let shell = ''; let st0 = null; let saidAt = 0; let elimKey = '';
-    const snd = crSound(() => box._crCars); box._crSnd = snd;
+    const snd = crSound(() => box._crCars, () => (box._crEst && box._crEst.cam === 'abordo' ? box._crEst.abordo : null)); box._crSnd = snd;
     const gpo = { set() {}, stop() {} }; /* sin la ventana «A bordo» en la tele (Cote por Code 0, 20 dic: «Ya, dejémoslo sin onboard»); antes gpOnboard(box) */ const fx = gpFx(box, () => []); let fxAt = -1;
     const paint = (st) => {
       st0 = st; hip.set(st); snd.set(st); gpo.set(st);
@@ -2586,11 +2591,11 @@
         const lp = inf.querySelector('[data-lap]'); if (lp && lp.textContent !== gpsLapTxt(st)) lp.textContent = gpsLapTxt(st);
       }
       patchTower(box, st);
-      if (st.phase === 'race' && st.run && st.run.say && st.run.say.at !== saidAt && snow() > st.run.start + 500) { saidAt = st.run.say.at; if (/Turbo|barra/.test(st.run.say.text) && !gpV()) sfx.play('chime'); } // (el Grand Prix no suena en el tablero ni en el GC: Cote, 22 dic, el sonido solo en el celular del piloto)
+      if (st.phase === 'race' && st.run && st.run.say && st.run.say.at !== saidAt && snow() > st.run.start + 500) { saidAt = st.run.say.at; if (/Turbo|barra/.test(st.run.say.text) && !gpV()) sfx.play('chime'); } // (Las 500 Millas: el tablero toca el semáforo y los motores, Cote 27 dic; este aviso no, y el GC nunca)
       const wk = st.phase === 'result' || st.phase === 'done' ? `${st.gen}:${st.race}:${st.reveal === 'publico'}` : '';
       elimShow(box, st, !gpV());
     };
-    const stopCount = countdown(() => st0, box.querySelector('[data-count]'), () => !gpV());
+    const stopCount = countdown(() => st0, box.querySelector('[data-count]'), true); // el semáforo también suena en Las 500 Millas (Cote, 27 dic: «Semáforo, motores…»); mudo con ?mudo=1 o de pie (sfx no se activa)
     const stopElim = elimTimer(box, () => st0);
     // El «tururín» de cada pregunta de la trivia también en el tablero, por los parlantes (Cote por Duet, 27 dic: «No, eso tiene
     // que sonar en el tablero.» «Para que suene por los parlantes.»): la única excepción a «el tablero no suena» (22 dic).

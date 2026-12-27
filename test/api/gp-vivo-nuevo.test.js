@@ -68,11 +68,12 @@ for (const n of DE_GPS) {
   m._compile(enVivo(fs.readFileSync(f, 'utf8')), f);
 }
 
-test('el sonido va solo en el celular del piloto: el tablero y el GC del Grand Prix no suenan', () => {
+test('el sonido del piloto en su celular; el tablero de Las 500 Millas, solo el semáforo y los motores (27 dic); el GC no suena', () => {
   const ui = lee('public/carrera-ui.js');
   assert.match(ui, /const gpV = \(\) => !!window\.__gps \|\| lastModo === 'gp';/, 'los arreglos de /gps valen para todo el Grand Prix');
-  assert.match(ui, /if \(gpV\(\)\) return null; \/\/ \(el Grand Prix no suena en el tablero/, 'los motores y la música del tablero no suenan en el Grand Prix');
-  assert.match(ui, /countdown\(\(\) => st0, box\.querySelector\('\[data-count\]'\), \(\) => !gpV\(\)\)/, 'la cuenta del tablero sin sonido en el Grand Prix');
+  // (27 dic, Cote: «Semáforo, motores y reforzar el audio que trae el onboard»: el tablero sí suena el semáforo y los motores; gp-camaras.test.js)
+  assert.doesNotMatch(ui, /if \(gpV\(\)\) return null; \/\/ \(el Grand Prix no suena en el tablero/, 'los motores del tablero suenan en Las 500 Millas');
+  assert.match(ui, /countdown\(\(\) => st0, box\.querySelector\('\[data-count\]'\), true\)/, 'el semáforo del tablero suena en Las 500 Millas');
   assert.match(ui, /elimShow\(box, st, !gpV\(\)\)/); assert.match(ui, /&& !gpV\(\)\) sfx\.play\('chime'\)/);
   assert.match(ui, /const gpsSonOn = \(\) => \{ if \(!gpV\(\)\) return; gpAudOn\(\); if \(window\.GPSonido && gpAC\) window\.GPSonido\.iniciar\(gpAC\); \};/, 'el sonido se enciende con el toque del piloto');
   assert.match(ui, /if \(gpV\(\) && window\.GPSonido\) window\.GPSonido\.cuadro\(/, 'el motor, los neumáticos y los choques en cada cuadro del piloto');
