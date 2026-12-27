@@ -3576,14 +3576,19 @@ function showRitmo(G, a){
   // por compás: [color del tiempo par, color del tiempo impar, mini cabezas, pared partida (abajo/arriba cruzados)]
   const BARRAS = [[AZ, RO, RO, false], [MO, AZ, AZ, false], [RO, AZ, MO, true], [RO, RO, AM, false]];
   const abajo = pared.filter(id => djAbajo().includes(id)), arriba = pared.filter(id => !abajo.includes(id));
-  const CLIMAX = 56, pasos = [];
+  // Parpadeo de la pared (Cote, 27 dic: «6 golpes, 3 van a ser de luz y 3 van a ser de oscuridad… tiene que ser el doble de eso»):
+  // 3 destellos por segundo (6 pasos por segundo, luz y oscuridad), nunca más de 3,5 (bajo los 4 del aviso de epilepsia). Cada
+  // tiempo se parte en K pasos para que siga el pulso: a 100 BPM K = 4 (3,3 destellos por segundo), a 128 BPM K = 3 (3,2).
+  const bpm = Math.max(60, Math.min(180, djEstado.bpm || 100));
+  let K = Math.max(1, Math.round(360 / bpm)); while (K > 1 && bpm * K / 120 > 3.5) K--;
+  const CLIMAX = 56, pasos = []; let sub = 0;
   for (let k = 0; k < 64; k++){
     const [p0, p1, m, partida] = BARRAS[Math.floor(k / 4) % 4], x = k % 2 ? p1 : p0, y = partida ? (k % 2 ? p0 : p1) : x;
     const xm = m === AM ? (k % 2 ? AM : RO) : m;                      // rojo con rayos amarillos: las mini alternan amarillo y rojo
-    for (let h = 0; h < 2; h++){ const prende = k < CLIMAX || h === 0, cx = k >= CLIMAX ? (k % 2 ? RO : AZ) : x, cy = k >= CLIMAX ? cx : y;
+    for (let h = 0; h < K; h++, sub++){ const prende = k < CLIMAX || sub % 2 === 0, cx = k >= CLIMAX ? (k % 2 ? RO : AZ) : x, cy = k >= CLIMAX ? cx : y;
       pasos.push(pasoColor({ ...grupos(abajo, prende ? cx : null), ...grupos(arriba, prende ? cy : null), ...grupos(mini, k >= CLIMAX ? (k % 2 ? AZ : RO) : xm) }, { ...grupos(pared, 100), ...grupos(mini, 100) })); }
   }
-  out.push(capa('pared-x2', pasos, 0.5, 0));
+  out.push(capa('pared-x2', pasos, 1 / K, 0));
   const techo = k => { const o = {}; mini.forEach((id, i) => o[id] = { pan: Math.round(30 + ((k * 37 + i * 90) % 200)), tilt: 5 }); return o; };
   out.push(capa('mov', N(32).map(k => pasoPos(Math.floor(k / 4) % 2 ? techo(k) : grupos(mini, posMini()))), 2, 0.6));   // escenario y techo
   out.push({ ...capa('cabezas', [pasoPos(solo(posCabEscena(), c12))], 0, 0), seg: 60 });
