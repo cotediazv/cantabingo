@@ -797,6 +797,8 @@ function valoresGrupo(g, zOverride){
   // de las gamas traían blanco (w); en los focos sin canal blanco ese blanco se repartía en rojo+verde+azul y el color salía
   // lavado, casi blanco (Hielo, Galaxia, Lavanda) o naranjo (Rojo intenso). Los tonos de las gamas van ahora solo con r, g, b.
   if (on && /^g\d+t\d+$/.test(z.color) && col.w) col = { r: col.r, g: col.g, b: col.b, w: 0 };
+  // Amarillo (Cote, 27 dic: «Déjalo amarillo»): 255/135/0 en LED se veía naranjo; con más verde se ve amarillo, solo r, g, b
+  if (on && (z.color === 'amarillo' || z.color === 'sf_amarillo')) col = { r: 255, g: 190, b: 0, w: 0 };
   const k = on ? (z.intensidad / 100) * (master / 100) * (djNivK && djNivK[g.id] != null ? djNivK[g.id] : 1) : 0;
   const rgbw = ['r','g','b','w'];
   if (ch.dimmer && g.dimmer_pleno){
