@@ -3,7 +3,7 @@
   "gp-fisica.js": "0262ffd40dbc119443d0f74ce8430e0f80ed581261edfbad7dc7eb3373ce0205",
   "simulador.js": "3fe83987e8773692ebbe35790f625fadc0f085294e17ccf36a9e39a6e84c7e43",
   "momentos.js": "93effcddab388165d9763234b4f4dbdbd594a601e7573024f9a2b1dbc17b4c4b",
-  "public/carrera-ui.js": "665754426df7b27e26ad3cbf3b2eacbd18331535e3d93aa1c2d27fd536a7bf00",
+  "public/carrera-ui.js": "4d6f45186e814f0bca7b5d3df690cc64ed1e45b52382324b299ffb7fce4c38df",
   "public/gp3d.js": "8b6a0eb06aa9d4ad2c10a1357fa7eb989d3f5dae06c8fdb0662b11258a7c0391",
   "public/gp-auto3d.js": "74ed5fc5e491ddc117328f6b10d7c4ad56536491701d396eaadafba0ec746ee0"
 }

@@ -5186,3 +5186,7 @@ body.anim #rosco-ctl .barra-abajo { display: contents; }
 @keyframes kcjSaluda { 0%, 46%, 100% { transform: rotate(0); } 6% { transform: rotate(-12deg); } 13% { transform: rotate(8deg); } 20% { transform: rotate(-12deg); } 27% { transform: rotate(8deg); } 34% { transform: rotate(-8deg); } 40% { transform: rotate(3deg); } }
 @keyframes kcjParpadea { 0%, 100% { opacity: 0; } 92% { opacity: 1; } 96% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .kcj, .kcj-anim .kcj-mano, .kcj-anim .kcj-ojos { animation: none; } }
+
+/* GC de Las 500 Millas sin la pista (Cote, 27 dic: «el logo de Frida y de KR State… no están en una esquina»): los logos del local
+   en la misma esquina y del mismo tamaño que en el GC de los otros juegos (antes quedaban donde iría el centro de la pista) */
+body.gc-screen.crg-nopista-on .venue-mark.vm-obs { top: 10vh; right: 10vh; }
