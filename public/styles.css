@@ -5211,3 +5211,13 @@ body.gc-screen.crg-nopista-on .venue-mark.vm-obs { top: 10vh; right: 10vh; }
 
 /* Autito grande de Las 500 Millas en la pantalla «Sala de juegos», diseño anterior (Cote, 28 dic) */
 .fb-idle .fb-idle-auto { display: block; width: auto; height: 18vh; margin: 0 auto; animation: none; }
+
+/* Las 500 Millas (Cote, 27 dic): en el panel del celular las filas de los equipos no se salen de su recuadro (el texto largo baja de línea) */
+.cr-plist p i { white-space: normal; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+/* Los pasos para activar el celular del piloto, antes de la práctica: en el panel y en la pantalla, sin tapar el QR (Cote, 27 dic: «importantísimo») */
+.cr-pasos { margin: 10px 0; padding: 12px 14px; border-radius: 12px; border: 3px solid #f4bf5a; background: rgba(244, 191, 90, .14); }
+.cr-pasos b { display: block; font-size: 1.25em; margin-bottom: 6px; }
+.cr-pasos ol { margin: 0; padding-left: 1.4em; font-size: 1.15em; font-weight: 700; line-height: 1.4; }
+.gp-pasos-tv { position: absolute; z-index: 60; left: 8vw; top: 50%; transform: translateY(-50%); width: 64vw; padding: 3vh 3vw; border-radius: 2vw; border: .5vw solid #f4bf5a; background: rgba(12, 10, 30, .94); color: #fff; box-shadow: 0 2vh 6vh rgba(0, 0, 0, .6); }
+.gp-pasos-tv b { display: block; font-size: 3.4vw; line-height: 1.1; margin-bottom: 2vh; color: #f4bf5a; }
+.gp-pasos-tv ol { margin: 0; padding-left: 1.2em; font-size: 2.7vw; font-weight: 800; line-height: 1.35; }

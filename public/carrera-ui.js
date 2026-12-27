@@ -2597,6 +2597,7 @@
         const p = inf.querySelector('[data-pot]'); if (p && p.textContent !== nf(peopleOf(st))) p.textContent = nf(peopleOf(st));
         const lp = inf.querySelector('[data-lap]'); if (lp && lp.textContent !== gpsLapTxt(st)) lp.textContent = gpsLapTxt(st);
       }
+      { const pz = box.querySelector('.gp-pasos-tv'); const on = gpPasosOn(st); if (on && !pz) box.insertAdjacentHTML('beforeend', gpPasosHTML('gp-pasos-tv')); else if (!on && pz) pz.parentNode.removeChild(pz); } // los pasos del celular antes de la práctica (Cote, 27 dic)
       patchTower(box, st);
       if (st.phase === 'race' && st.run && st.run.say && st.run.say.at !== saidAt && snow() > st.run.start + 500) { saidAt = st.run.say.at; if (/Turbo|barra/.test(st.run.say.text) && !gpV()) sfx.play('chime'); } // (Las 500 Millas: el tablero toca el semáforo y los motores, Cote 27 dic; este aviso no, y el GC nunca)
       const wk = st.phase === 'result' || st.phase === 'done' ? `${st.gen}:${st.race}:${st.reveal === 'publico'}` : '';
@@ -2833,7 +2834,7 @@
         const cq = st.cfg.modo === 'gp' ? st.clas : null; // Grand Prix: la clasificación (1 minuto de toques de los pilotos), antes de la 1.ª carrera (Code 0, 20 dic)
         // Grand Prix sin tap (22 dic): Práctica (60 s) → Clasificación (vuelta lanzada) → Pista → Largar; con «📣 Para anunciar» la pole
         const G = st.gp || {};
-        step = st.cfg.modo === 'gp' && G.next === 'practica' ? '<button class="primary big paso" data-cr="practica">🏎️ Práctica · 1 minuto</button><button type="button" data-cr="clasif">Saltar la práctica: clasificación</button>'
+        step = st.cfg.modo === 'gp' && G.next === 'practica' ? gpPasosHTML('cr-pasos') + '<button class="primary big paso" data-cr="practica">🏎️ Práctica · 1 minuto</button><button type="button" data-cr="clasif">Saltar la práctica: clasificación</button>'
           : st.cfg.modo === 'gp' && G.next === 'clas' ? '<button class="primary big paso" data-cr="clasif">⏱ Clasificación · vuelta lanzada</button>'
           : st.cfg.modo === 'gp' && !st.pista ? '<button class="primary big paso" data-cr="pista">🛣️ Pista en pantalla</button>'
           : st.cfg.modo === 'gp' ? '<button class="primary big paso" data-cr="go">🏁 Iniciar carrera</button>'
@@ -2843,7 +2844,7 @@
           ${st.cfg.modo === 'gp' ? (() => { const off = st.horses.filter((h) => !h.out && !h.vol && !h.bot); /* los virtuales de la sala simulada no tienen volante */ return off.length ? `<p class="cr-voloff">⚠ Volante apagado: ${off.map((h) => `${esc(h.hname)}${h.paso ? ` (${esc(GP_PASO_TXT[h.paso] || '')})` : ''}`).join(', ')}. Que toque «Toca aquí» en su celular hasta quedar a pantalla completa</p>` : '<p class="cr-volon">✅ Todos los volantes encendidos</p>'; })() : ''}
           ${cq ? `<p class="cr-clasp">${cq.done ? '⏱ Clasificación terminada: así largan' : cq.live ? `⏱ Clasificación: los pilotos tocan su celular · quedan <span data-cqleft>${cqLeft(cq)}</span> s` : '⏱ La clasificación parte en segundos (1 minuto)'}</p>` : ''}
           ${st.cfg.modo === 'gp' && !(cq && !cq.done) && st.horses.some((h) => h.grid) ? `<p class="muted">Grilla: ${alive.filter((h) => h.grid).sort((a, b) => a.grid.pos - b.grid.pos).map((h) => `${h.grid.pos}.º ${esc(h.hname)} (${h.grid.fila})`).join(' · ')}</p>` : ''}
-          ${list((h) => (h.out ? '<i>Fuera</i>' : `<i>lo apoyan ${nf(h.nb)}${cq ? ` · ${nf(cqN(cq, h.horse))} toques` : ''}${h.lar && !(cq && !cq.done) ? ` · larga ${h.lar}.º` : ''}${st.cfg.modo === 'gp' ? (h.vol ? ` · ✅ volante encendido${h.paso && h.paso !== 'listo' ? ` · ${GP_PASO_TXT[h.paso] || ''}` : h.paso === 'listo' ? ' · pantalla completa' : ''}` : ` · <b class="cr-voloff1">⚠ volante apagado${h.paso ? ` · ${GP_PASO_TXT[h.paso] || ''}` : ' · sin señal del celular'}</b>`) : ''}</i>`))}`;
+          ${list((h) => (h.out ? '<i>Fuera</i>' : `<i>lo apoyan ${nf(h.nb)}${cq ? ` · ${nf(cqN(cq, h.horse))} toques` : ''}${h.lar && !(cq && !cq.done) ? ` · larga ${h.lar}.º` : ''}${st.cfg.modo === 'gp' ? (h.bot ? '' : h.vol ? ` · ✅ volante encendido${h.paso && h.paso !== 'listo' ? ` · ${GP_PASO_TXT[h.paso] || ''}` : h.paso === 'listo' ? ' · pantalla completa' : ''}` : ` · <b class="cr-voloff1">⚠ volante apagado${h.paso ? ` · ${GP_PASO_TXT[h.paso] || ''}` : ' · sin señal del celular'}</b>`) : ''}</i>`))}`;
       } else if (st.phase === 'race' && st.run && st.gp && st.gp.fase && st.gp.fase !== 'carrera') { // Grand Prix sin tap: la práctica o la vuelta lanzada
         const G = st.gp; const tb = G.tab || [];
         step = G.fase === 'practica' ? '<button class="primary big paso" data-cr="practicastop">⏹ Terminar la práctica</button>' : '<button class="primary big paso" data-cr="clasifstop">⏹ Terminar la clasificación</button>';
@@ -3135,6 +3136,11 @@
   const gpPaso = () => (gpNeedOn() ? (gpPermNo ? 'nopermiso' : Date.now() - gpPermAt < 9000 ? 'dale' : 'activa') : gpFsReal() ? 'listo' : gpVid.was ? 'volver' : 'rota');
   const GP_ROTA = { iphone: ['la esquina de arriba a la derecha', 'Toca el candado 🔒'], samsung: ['arriba, con dos dedos', 'Toca «Rotación automática» hasta que diga «Vertical»'], android: ['arriba, con dos dedos', 'Apaga «Girar automáticamente»'] };
   // lo que el animador lee en el panel sobre cada piloto (consejo, 21 dic: «Eli: falta pantalla completa»)
+  // Antes de la práctica (Cote, 27 dic: «Esos pasos tienen que aparecerle como instrucciones o como un pop-up al animador… importantísimo»):
+  // los pasos para activar el celular del piloto, en el panel del animador y en la pantalla
+  const GP_PASOS = ['Aceptar el permiso: tocar «Toca aquí» y luego «Permitir»', 'Bloquear el giro de pantalla', 'Apretar el botón para quedar a pantalla completa'];
+  const gpPasosHTML = (cls) => `<div class="${cls}"><b>📱 Pilotos: activen su celular</b><ol>${GP_PASOS.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></div>`;
+  const gpPasosOn = (st) => !!(st && st.cfg && st.cfg.modo === 'gp' && st.phase === 'bets' && st.gp && st.gp.next === 'practica');
   const GP_PASO_TXT = { activa: 'falta tocar «Toca aquí»', dale: 'falta tocar «Permitir»', nopermiso: 'tocó «No permitir»: que cierre la pestaña y vuelva a escanear el QR', rota: 'falta la pantalla completa', volver: 'salió de la pantalla completa', listo: 'listo' };
   const gpPasoIn = (k) => {
     if (k === 'activa') return `<div class="gp-pic">${GP_VOLANTE}</div><p class="gp-pt">Activa el volante</p>`; // un volante, no un control de consola (consejo, 21 dic)
