@@ -996,6 +996,7 @@ views.carrera = function () {
       // El orden (Cote, 26 dic): configuración, práctica (60 s), una sola clasificación (vuelta lanzada) y después las carreras;
       // entre las carreras no hay más clasificaciones: largan en el orden de llegada de la anterior
       var G = st.gp || {};
+      if (G.next === 'practica') gp += '<div class="cr-pasos" style="margin:10px 0;padding:12px 14px;border-radius:12px;border:3px solid #f4bf5a;background:rgba(244,191,90,.14)"><b style="display:block;font-size:1.25em;margin-bottom:6px">📱 Pilotos: activen su celular</b><ol style="margin:0;padding-left:1.4em;font-size:1.15em;font-weight:700;line-height:1.4"><li>Aceptar el permiso: tocar «Toca aquí» y luego «Permitir»</li><li>Bloquear el giro de pantalla</li><li>Apretar el botón para quedar a pantalla completa</li></ol></div>'; // Cote, 27 dic: los pasos del celular antes de la práctica
       if (G.next === 'practica') gp += btn('🏎️ Práctica · 1 minuto', 'crAct', d('x', 'practica'), 'big primary paso') + btn('Saltar la práctica: clasificación', 'crAct', d('x', 'clasif'), '');
       else if (G.next === 'clas') gp += btn('⏱ Clasificación · vuelta lanzada', 'crAct', d('x', 'clasif'), 'big primary paso');
       else gp += st.pista ? btn('🏁 Iniciar carrera', 'crAct', d('x', 'go'), 'big primary paso') : btn('🛣️ Pista en pantalla', 'crAct', d('x', 'pista'), 'big primary paso');
