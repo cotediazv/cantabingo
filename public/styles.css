@@ -5140,3 +5140,7 @@ body:not(.anim) #rosco-ctl .cols > .panel { padding-top: 14px; padding-bottom: 1
 /* Pantalla «Sala de juegos», diseño anterior (Cote, 27 dic): los juegos también en el cartel grande del QR puesto a mano en el GC */
 .gc-big-games { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2vh; max-width: 150vh; }
 .gc-big-games span { padding: .8vh 1.6vh; border-radius: 99px; background: #ffc400; color: #1a1a1a; font-size: 2.9vh; font-weight: 800; white-space: nowrap; }
+
+/* GC de Las 500 Millas sin la pista (Cote, 27 dic: «el logo de Frida y de KR State… no están en una esquina»): los logos del local
+   en la misma esquina y del mismo tamaño que en el GC de los otros juegos (antes quedaban donde iría el centro de la pista) */
+body.gc-screen.crg-nopista-on .venue-mark.vm-obs { top: 10vh; right: 10vh; }

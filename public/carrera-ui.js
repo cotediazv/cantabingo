@@ -2706,6 +2706,7 @@
       const cards = alive.length && st.phase !== 'done' ? `<div class="cr-riders n${alive.length}">${alive.map((h) => cardHTML(st, h, rk[h.horse], true)).join('')}</div>` : '';
       const gpS = lastModo === 'gp' && (st.phase === 'lobby' || st.phase === 'bets') && !(window.__gps && st.horses.length); // /gps (consejo, 22 dic): la parrilla con el mismo título y las mismas tarjetas que la carrera // escenas 1 y 2 del GC aprobado; con la pista, dentro del cuadro de la cámara (Code 0, 20 dic: las tarjetas se salían sobre la pista)
       box.classList.toggle('gps-in', gpS && !gpNoPista(st) && st.phase === 'bets');
+      document.body.classList.toggle('crg-nopista-on', gpNoPista(st)); // sin la pista, los logos del local en su esquina, como en el GC de los otros juegos (Cote, 27 dic: «el logo de Frida y de KR State… no están en una esquina»)
       const poleH = window.__gps && st.phase === 'bets' ? gpPole(st) : '';
       const html = gpS ? (st.horses.length ? gpScene2(st) : gpScene1(st)) : `${poleH}${top}${qrBox()}${banner}${cards}`;
       // El reloj y la cuenta de inscritos se cambian en su lugar, sin rehacer la escena (Cote, 27 dic: «Al abrir las inscripciones, el GC
@@ -2731,7 +2732,7 @@
     const cardT = setInterval(() => { if (st0) { paintCard(st0); box.classList.toggle('card-on', !!cardKey); } }, 500);
     const stop = follow((st) => { paint(st); paintCard(st); box.classList.toggle('card-on', !!cardKey); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitAll(card)).catch(() => {});
-    return () => { stop(); stopCount(); clearInterval(cardT); fx.stop(); hip.stop(); clearInterval(qrT); document.body.classList.remove('obs', 'gc-screen', 'cr-on', 'cr-tw', 'cr-tw2'); };
+    return () => { stop(); stopCount(); clearInterval(cardT); fx.stop(); hip.stop(); clearInterval(qrT); document.body.classList.remove('obs', 'gc-screen', 'cr-on', 'cr-tw', 'cr-tw2', 'crg-nopista-on'); };
   };
 
   // ---------- Panel del animador ----------
