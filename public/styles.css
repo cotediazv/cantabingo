@@ -5140,3 +5140,6 @@ body:not(.anim) #rosco-ctl .cols > .panel { padding-top: 14px; padding-bottom: 1
 /* Pantalla «Sala de juegos», diseño anterior (Cote, 27 dic): los juegos también en el cartel grande del QR puesto a mano en el GC */
 .gc-big-games { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.2vh; max-width: 150vh; }
 .gc-big-games span { padding: .8vh 1.6vh; border-radius: 99px; background: #ffc400; color: #1a1a1a; font-size: 2.9vh; font-weight: 800; white-space: nowrap; }
+/* Botón armado (Cote, 27 dic): el primer toque pide «Toca de nuevo» dentro de la página, sin la ventana confirm() del navegador */
+button.armado, .dc-life button.armado { background: #ffc400 !important; color: #1a1a1a !important; border-color: #ffc400 !important; box-shadow: 0 0 0 3px rgba(255, 196, 0, .45); }
+button.armado small { color: #1a1a1a !important; }

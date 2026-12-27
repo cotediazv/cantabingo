@@ -262,3 +262,18 @@ test('¿Quién quiere ser ganador?: inscripción, el primero y los reemplazos sa
   r = await srv.ok('GET', '/api/raffle');
   assert.deepEqual(r.picked, []); assert.deepEqual(r.signups, []); assert.equal(r.signup, false);
 });
+
+// Comodines (Cote, 27 dic: «No me deja apretar los comodines… Se ve normal y no pasa nada… al recargarlo sí funcionó»):
+// los paneles ya no usan la ventana confirm() del navegador, que puede quedar bloqueada hasta recargar; el primer toque
+// arma el botón («Toca de nuevo») y el segundo hace la acción
+test('comodines, retiro y terminar partida: confirmación dentro de la página, sin confirm()', () => {
+  const fs = require('node:fs'); const path = require('node:path');
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/desafio-ui.js'), 'utf8');
+  const panel = ui.slice(ui.indexOf('views.desafioctl'), ui.indexOf('window.phoneDesafio'));
+  assert.doesNotMatch(panel, /confirm\(/);
+  assert.match(panel, /Toca de nuevo para usarlo/);
+  assert.match(panel, /if \(arm\(b\.dataset\.life\)\) await act\(b\.dataset\.life\)/);
+  const cc = fs.readFileSync(path.join(__dirname, '../../public/cc.html'), 'utf8');
+  for (const fn of ['A.desLife', 'A.desReset']) { const line = cc.slice(cc.indexOf(fn), cc.indexOf('\n', cc.indexOf(fn))); assert.doesNotMatch(line, /confirm\(/); assert.match(line, /desArmTap\(/); }
+  assert.doesNotMatch(cc.slice(cc.indexOf('A.des = function'), cc.indexOf('A.desPickOpt')), /confirm\(/);
+});

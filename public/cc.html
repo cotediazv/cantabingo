@@ -185,6 +185,7 @@
   .dopt.on { border-color: #ffc400; background: #3a2f08; }
   .dopt.gone { opacity: .3; }
   button.half { float: left; width: 48%; margin: 1%; }
+button.armado { background: #ffc400 !important; color: #1a1a1a !important; border-color: #ffc400 !important; } /* «Toca de nuevo» (Cote, 27 dic) */
 </style>
 </head>
 <body>
@@ -879,9 +880,9 @@ function desRender(st) {
     var chosen = desPick != null && st.hidden.indexOf(desPick) < 0 ? desPick : null;
     // con la llamada esperando, el botón verde es «Iniciar el tiempo» (va antes de la respuesta definitiva)
     o += rankBox + head + read + desOpts(st, true) + (st.phoneWait ? desExtras(st) : '') + btn('🔒 Respuesta definitiva' + (chosen != null ? ': ' + DL[chosen] : ''), 'des', d('x', 'lock'), 'big primary' + (st.phoneWait ? '' : ' paso'), chosen == null) + (st.phoneWait ? '' : desExtras(st)) + '<h2>Comodines</h2><div class="row">';
-    for (var l = 0; l < DES_LIFE.length; l++) o += btn(DES_LIFE[l][2] + ' ' + DES_LIFE[l][1] + (st.used[DES_LIFE[l][0]] ? '<br><small>Ya usado</small>' : ''), 'desLife', d('x', DES_LIFE[l][0]) + d('n', DES_LIFE[l][1]), 'half', st.used[DES_LIFE[l][0]]);
+    for (var l = 0; l < DES_LIFE.length; l++) { var arm1 = desArm === DES_LIFE[l][0] && !st.used[DES_LIFE[l][0]]; o += btn(DES_LIFE[l][2] + ' ' + (arm1 ? '¿Usar ' + DES_LIFE[l][1] + '?<br><small>Toca de nuevo para usarlo</small>' : DES_LIFE[l][1]) + (st.used[DES_LIFE[l][0]] ? '<br><small>Ya usado</small>' : ''), 'desLife', d('x', DES_LIFE[l][0]) + d('n', DES_LIFE[l][1]), 'half' + (arm1 ? ' armado' : ''), st.used[DES_LIFE[l][0]]); }
     var mine = []; for (var w = 0; w < (st.prizeWinners || []).length; w++) if (st.prizeWinners[w].by === st.player) mine.push(st.prizeWinners[w].prize);
-    o += '</div>' + btn('🏳 Se retira con ' + h(yJoin(mine) || 'nada'), 'des', d('x', 'retire'), 'big') + rankBtn;
+    o += '</div>' + btn(desArm === 'retire' ? '🏳 ¿Se retira? Toca de nuevo para confirmar' : '🏳 Se retira con ' + h(yJoin(mine) || 'nada'), 'des', d('x', 'retire'), 'big' + (desArm === 'retire' ? ' armado' : '')) + rankBtn;
   } else if (st.phase === 'locked') {
     o += rankBox + head + read + desOpts(st, false) + '<p>Respuesta definitiva: <b>' + DL[st.pick] + '</b>. En pantalla queda marcada, en suspenso.</p>' + desExtras(st) +
       btn('✨ Revelar', 'des', d('x', 'reveal'), 'big primary paso') + btn('↩ Cambiar la respuesta', 'des', d('x', 'unlock'), 'big');
@@ -907,7 +908,7 @@ function desRender(st) {
       rankBox + rankBtn + btn('▶ Nueva partida', 'des', d('x', 'reset'), 'big');
   }
   var inGame = st.phase !== 'setup' && !(st.phase === 'end' && st.crowdWinner);
-  o += '</div>' + nav('desafio', inGame) + '<div class="center">' + btn('🗑 Terminar partida (vuelve a empezar)', 'desReset', '', '') + '</div>' + foot();
+  o += '</div>' + nav('desafio', inGame) + '<div class="center">' + btn(desArm === 'reset' ? '🗑 ¿Terminar la partida? Toca de nuevo para confirmar' : '🗑 Terminar partida (vuelve a empezar)', 'desReset', '', desArm === 'reset' ? 'armado' : '') + '</div>' + foot();
   render(o);
 }
 function desAct(b) {
@@ -996,14 +997,25 @@ views.desafio = function () {
 A.des = function (el) {
   var x = el.getAttribute('data-x'); var b = { action: x };
   if (x === 'lock') b.choice = desPick;
-  if (x === 'retire' && !window.confirm('¿El concursante se retira con lo que lleva?')) return;
+  if (x === 'retire' && !desArmTap('retire')) return;
   desAct(b);
 };
 A.desPickOpt = function (el) { desPick = Number(el.getAttribute('data-i')); desRender(desSt); };
-A.desLife = function (el) { if (window.confirm('¿Usar el comodín «' + el.getAttribute('data-n') + '»?')) desAct({ action: el.getAttribute('data-x') }); };
+// Confirmación dentro de la página, sin la ventana «confirm» del navegador (Cote, 27 dic: «No me deja apretar los
+// comodines… al recargarlo sí funcionó»: el navegador puede dejar de mostrar esas ventanas y el botón no hacía nada).
+// El primer toque arma el botón («Toca de nuevo») y el segundo, antes de 4 s, hace la acción.
+var desArm = null; var desArmT = null;
+function desArmTap(k) {
+  clearTimeout(desArmT);
+  if (desArm === k) { desArm = null; return true; }
+  desArm = k; desArmT = setTimeout(function () { desArm = null; if (desSt) desRender(desSt); }, 4000);
+  if (desSt) desRender(desSt);
+  return false;
+}
+A.desLife = function (el) { if (desArmTap(el.getAttribute('data-x'))) desAct({ action: el.getAttribute('data-x') }); };
 A.desRank = function () { if (desSt) desAct({ action: 'rank', on: !desSt.rank }); };
 A.desGoRaffle = function () { go('#/sorteoctl/desafio'); };
-A.desReset = function () { if (window.confirm('¿Terminar esta partida y volver a empezar?')) desAct({ action: 'reset' }); };
+A.desReset = function () { if (desArmTap('reset')) desAct({ action: 'reset' }); };
 A.desNew = function () {
   var f = desRaffleFirst(); if (!f || !f.ok) return;
   var ins = document.querySelectorAll('[data-prize]'); var pz = []; for (var i = 0; i < ins.length; i++) pz.push(ins[i].value);

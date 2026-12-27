@@ -73,7 +73,20 @@
         <div class="dc-prizes dc-prizes3">${[0, 1, 2].map((i) => `<label><b>Premio ${i + 1}</b><span class="muted small">${['al pasar la pregunta 4', 'al pasar la pregunta 8', 'al ganar (pregunta 12)'][i]}</span><input type="text" data-prize="${i}" maxlength="60" value="${esc(prizes[i] || '')}" placeholder="Ej.: una tabla para compartir"></label>`).join('')}</div>
         <button class="primary big" style="margin-top:14px" disabled>▶ Presentar en pantalla</button></form>`;
     };
-    const lifelines = () => `<div class="dc-life">${LIFELINES.map(([k, name, icon]) => `<button type="button" data-life="${k}" ${st.used[k] ? 'disabled' : ''}><span>${icon}</span>${name}${st.used[k] ? '<small>Ya usado en esta partida</small>' : ''}</button>`).join('')}</div>`;
+    // Confirmación dentro de la página (Cote, 27 dic: «No me deja apretar los comodines… Se ve normal y no pasa nada… al
+    // recargarlo sí funcionó»): el «¿Seguro?» era la ventana «confirm» del navegador, que el navegador puede dejar de mostrar
+    // (después de varias ventanas seguidas, o si se marcó «no mostrar más») y entonces el botón no hace nada hasta recargar.
+    // Ahora el primer toque arma el botón («¿Usar 50:50? Toca de nuevo») y el segundo, antes de 4 s, hace la acción.
+    let armed = null; let armT = null;
+    const ARM_MS = 4000;
+    const arm = (k) => {
+      if (armed === k) { armed = null; clearTimeout(armT); sig = ''; paint(); return true; }
+      armed = k; clearTimeout(armT);
+      armT = setTimeout(() => { armed = null; sig = ''; paint(); }, ARM_MS);
+      sig = ''; paint();
+      return false;
+    };
+    const lifelines = () => `<div class="dc-life">${LIFELINES.map(([k, name, icon]) => `<button type="button" data-life="${k}" class="${armed === k && !st.used[k] ? 'armado' : ''}" ${st.used[k] ? 'disabled' : ''}><span>${icon}</span>${armed === k && !st.used[k] ? `¿Usar ${name}?<small>Toca de nuevo para usarlo</small>` : name}${st.used[k] ? '<small>Ya usado en esta partida</small>' : ''}</button>`).join('')}</div>`;
     const options = (clickable) => `<div class="dc-opts">${st.q.options.map((o, i) => {
       const cls = [i === st.answer ? 'ok' : '', st.hidden.includes(i) ? 'gone' : '', i === (st.pick != null ? st.pick : pick) ? 'on' : ''].join(' ');
       return `<button type="button" class="${cls}" ${clickable && !st.hidden.includes(i) ? `data-pick="${i}"` : 'disabled'}><b>${L[i]}</b><span>${esc(o)}</span>${i === st.answer ? '<i>✔ correcta</i>' : ''}</button>`;
@@ -97,7 +110,7 @@
       const box = $('#dc-body');
       if (!box || !st) return;
       syncClocks(st);
-      const s = JSON.stringify([st.phase, st.step, st.q && st.q.text, st.hidden, st.pick, st.used, st.audience, st.live, st.phoneUntil > st.now, st.phoneWait, pick, st.crowd, st.rank, st.rankPlayers, st.crowdWinner, rollLeft(st) > 200]);
+      const s = JSON.stringify([st.phase, st.step, st.q && st.q.text, st.hidden, st.pick, st.used, st.audience, st.live, st.phoneUntil > st.now, st.phoneWait, pick, armed, st.crowd, st.rank, st.rankPlayers, st.crowdWinner, rollLeft(st) > 200]);
       if (s === sig) return;
       if (st.phase === 'setup' && sig && JSON.parse(sig)[0] === 'setup') return; // no se borra lo que se está escribiendo
       sig = s;
@@ -117,7 +130,7 @@
         window.morph(box, `${rankBox}${head}${read}${options(true)}
           <button class="primary big ${st.phoneWait ? '' : 'paso'}" data-paso="1" data-lock ${chosen == null ? 'disabled' : ''}>🔒 Respuesta definitiva${chosen != null ? `: ${L[chosen]}` : ''}</button>
           ${extras()}<h2 style="margin:18px 0 6px">Comodines</h2>${lifelines()}
-          <button class="big dc-retire" data-do="retire">🏳 Se retira con ${esc(window.yJoin((st.prizeWinners || []).filter((x) => x.by === st.player).map((x) => x.prize)) || 'nada')}</button>${rankBtn}`);
+          <button class="big dc-retire ${armed === 'retire' ? 'armado' : ''}" data-do="retire">${armed === 'retire' ? '🏳 ¿Se retira? Toca de nuevo para confirmar' : `🏳 Se retira con ${esc(window.yJoin((st.prizeWinners || []).filter((x) => x.by === st.player).map((x) => x.prize)) || 'nada')}`}</button>${rankBtn}`);
       } else if (st.phase === 'locked') {
         window.morph(box, `${rankBox}${head}${read}${options(false)}<p class="dc-note">Respuesta definitiva: <b>${L[st.pick]}</b>. En pantalla queda marcada, en suspenso.</p>
           ${extras()}<button class="primary big paso" data-paso="1" data-do="reveal">✨ Revelar</button>
@@ -174,14 +187,22 @@
       if (b.dataset.pick != null) { pick = Number(b.dataset.pick); paint(); return; }
       if (b.hasAttribute('data-lock')) { if (await act('lock', { choice: pick })) pick = null; return; }
       if (b.dataset.life) {
-        const name = LIFELINES.find(([k]) => k === b.dataset.life)[1];
-        if (confirm(`¿Usar el comodín «${name}»?`)) await act(b.dataset.life);
+        if (arm(b.dataset.life)) await act(b.dataset.life);
         return;
       }
-      if (b.dataset.do === 'retire' && !confirm('¿El concursante se retira con lo que lleva?')) return;
+      if (b.dataset.do === 'retire' && !arm('retire')) return;
+      if (armed) { armed = null; clearTimeout(armT); }
       if (b.dataset.do) { if (b.dataset.do === 'next' || b.dataset.do === 'unlock') pick = null; await act(b.dataset.do); }
     };
-    $('#dc-reset').onclick = async () => { if (confirm('¿Terminar esta partida y volver a empezar?')) { pick = null; await act('reset'); } };
+    // «Terminar partida», también con la confirmación en la página
+    let resetT = null;
+    const RESET_TXT = '🗑 Terminar partida (vuelve a empezar)';
+    $('#dc-reset').onclick = async (e) => {
+      const b = e.currentTarget;
+      if (!resetT) { b.textContent = '🗑 ¿Terminar la partida? Toca de nuevo para confirmar'; b.classList.add('armado'); resetT = setTimeout(() => { resetT = null; b.textContent = RESET_TXT; b.classList.remove('armado'); }, ARM_MS); return; }
+      clearTimeout(resetT); resetT = null; b.textContent = RESET_TXT; b.classList.remove('armado');
+      pick = null; await act('reset');
+    };
     // Sorteo del primer participante (pedido de Cote, 25 nov): el panel muestra cómo va y, con el sorteado confirmado,
     // completa su nombre en el formulario
     // Sin espacio para escribir el nombre (Cote, 25 nov: «quitar donde se escribe el nombre y reemplazar por el botón
