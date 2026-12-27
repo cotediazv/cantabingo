@@ -32,6 +32,19 @@
   .kcj { position: absolute; }
   .kcj img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
   .kcj-sale { display: none; }
+  /* también aquí se mueven y saludan (Cote, 28 dic: «Creo que se muevan. Sonrían. Saluden con la mano.») */
+  .kcj-anim .kcj { -webkit-transform-origin: 50% 100%; transform-origin: 50% 100%; -webkit-animation: kcjMece 3s ease-in-out infinite; animation: kcjMece 3s ease-in-out infinite; }
+  .kcj-anim .kcj-mano { -webkit-transform-origin: 66.1% 56.1%; transform-origin: 66.1% 56.1%; -webkit-animation: kcjSaluda 1.5s ease-in-out infinite; animation: kcjSaluda 1.5s ease-in-out infinite; }
+  .kcj-anim .kcj-espejo .kcj-mano { -webkit-transform-origin: 33.9% 56.1%; transform-origin: 33.9% 56.1%; -webkit-animation-name: kcjSaludaEsp; animation-name: kcjSaludaEsp; }
+  .kcj-anim .kcj-ojos { opacity: 0; -webkit-animation: kcjParpadea 4s step-end infinite; animation: kcjParpadea 4s step-end infinite; }
+  @-webkit-keyframes kcjMece { 0%, 100% { -webkit-transform: translateY(0) rotate(0); } 25% { -webkit-transform: translateY(-2.5%) rotate(-2deg); } 50% { -webkit-transform: translateY(0) rotate(0); } 75% { -webkit-transform: translateY(-2.5%) rotate(2deg); } }
+  @keyframes kcjMece { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-2.5%) rotate(-2deg); } 50% { transform: translateY(0) rotate(0); } 75% { transform: translateY(-2.5%) rotate(2deg); } }
+  @-webkit-keyframes kcjSaluda { 0%, 100% { -webkit-transform: rotate(-16deg); } 50% { -webkit-transform: rotate(14deg); } }
+  @keyframes kcjSaluda { 0%, 100% { transform: rotate(-16deg); } 50% { transform: rotate(14deg); } }
+  @-webkit-keyframes kcjSaludaEsp { 0%, 100% { -webkit-transform: rotate(16deg); } 50% { -webkit-transform: rotate(-14deg); } }
+  @keyframes kcjSaludaEsp { 0%, 100% { transform: rotate(16deg); } 50% { transform: rotate(-14deg); } }
+  @-webkit-keyframes kcjParpadea { 0%, 100% { opacity: 0; } 92% { opacity: 1; } 96% { opacity: 0; } }
+  @keyframes kcjParpadea { 0%, 100% { opacity: 0; } 92% { opacity: 1; } 96% { opacity: 0; } }
   #cv.vpre { background: transparent !important; } /* el video ya girado va detrás de la página (vidPlace) */
   /* «GC PER» (pedido de Cote, 22 nov): el texto escrito en el GC Master, como una franja abajo, sobre lo que se esté mostrando; lo que va entre comillas sale en amarillo */
   #per { position: absolute; left: 2.5rem; right: 2.5rem; bottom: 2.2rem; z-index: 40; padding: 1.3rem 2.2rem 1.1rem; border-top: .45rem solid #f4bf5a; background: #0c0b12; background: rgba(12, 11, 18, .96); color: #fff; font-size: 2.6rem; font-weight: 900; line-height: 1.2; text-align: center; }
@@ -886,7 +899,7 @@
         else if (stage === 'insta') sInsta();
         else sQr();
         // Los conejos de KRB en los espacios libres de la «Sala de juegos» y de los juegos (Cote, 27 dic), quietos en esta pantalla
-        if (window.krbConejos) { if (/^(bingo|rueda|sorteo|voto|enpie|desafio|qr|carrera|none|)$/.test(stage)) { window.krbConejos.on({ anim: false, marco: cv }); window.krbConejos.nueva(); } else window.krbConejos.off(); }
+        if (window.krbConejos) { if (/^(bingo|rueda|sorteo|voto|enpie|desafio|qr|carrera|none|)$/.test(stage)) { window.krbConejos.on({ marco: cv }); window.krbConejos.nueva(); } else window.krbConejos.off(); }
       });
     }
     loop();

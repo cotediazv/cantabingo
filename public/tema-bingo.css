@@ -335,3 +335,15 @@ html.t2 #gc .gc-big-games span:nth-child(even) { background: var(--t-c); color: 
 @media (orientation: portrait) and (min-width: 300px) {
   html.t2 #fb .fb-idle.fb-espera { grid-template-rows: none; grid-template-areas: "b" "qr" "s" "z" "g"; }
 }
+
+/* Autito grande de Las 500 Millas arriba de los juegos en la pantalla «Sala de juegos» (Cote, 28 dic: «En sala de juegos
+   quisiera que se viera un autito grande, arriba de juegos») */
+html.t2 #fb .fb-idle.fb-invita { grid-template-rows: 1fr auto auto auto auto 1fr; grid-template-areas: "qr ." "qr b" "qr s" "qr a" "qr z" "qr ."; }
+html.t2 #fb .fb-idle.fb-espera { grid-template-rows: 1fr auto auto auto auto auto 1fr; grid-template-areas: "qr ." "qr b" "qr s" "qr z" "qr a" "qr g" "qr ."; }
+html.t2 #fb .fb-idle-auto { grid-area: a; justify-self: start; display: block; width: auto; height: 24vh; animation: none; }
+@media (orientation: portrait) and (min-width: 300px) {
+  html.t2 #fb .fb-idle.fb-invita { grid-template-rows: none; grid-template-areas: "b" "qr" "s" "a" "z"; }
+  html.t2 #fb .fb-idle.fb-espera { grid-template-rows: none; grid-template-areas: "b" "qr" "s" "z" "a" "g"; }
+  html.t2 #fb .fb-idle.fb-invita .fb-idle-qr .qr { width: 46vw; height: 46vw; }
+  html.t2 #fb .fb-idle-auto { justify-self: center; height: 9vh; }
+}
