@@ -38,6 +38,7 @@ Texto completo de cada regla, con sus citas: `docs/trabajo-con-cote.md`.
 Texto completo: `docs/reglas-generales.md` (y `docs/sala-y-paneles.md` para paneles y Centro de control).
 
 - **«El Rosko»** con K normal en todo lo que se ve (22 nov); en el código sigue `rosco`/`rueda`. Nunca el nombre del programa de TV.
+- **«Las 500 Millas»** (antes «Grand Prix») en todo lo que se ve (27 dic); lo que juega el público es «La trivia de las 500 Millas». En el código sigue `carrera`/`gp` (`docs/gran-premio.md`).
 - **El QR siempre es para entrar a la sala**; junto al QR: **«Escanea el código QR con tu celular»** (20 nov).
 - Paneles simples; lo que el animador lee va grande. Cada juego tiene el recuadro **«📢 Instrucciones»** (`window.readAloud`).
 - **«y» o «e» entre nombres** (25 nov): al juntar nombres, usar `yJoin` (en `app.js`, `cc.html`, `pv.html`; `andJoin` en `desafio.js`).
