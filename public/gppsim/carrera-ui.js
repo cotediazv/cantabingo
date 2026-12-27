@@ -2631,6 +2631,7 @@
         return `<div class="gps2-c" style="--c:${h.color}"><small>${esc(h.hname)}</small><b data-fit>${esc(h.name)}</b>${cq ? `<span>${cp ? `Larga ${cp}.º · ` : ''}<b data-cqb="${h.horse}">${nf(cqN(cq, h.horse))}</b> toques</span><i class="gps2-bat"><i data-cqbar="${h.horse}" style="width:${cqPct(cq, h.horse)}%"></i></i>` : `<span>${apoyaTxt(h.nb)}${h.grid && !(st.clas && !st.clas.done) && gridYa(st) ? ` · larga ${h.grid.pos}.º por ${h.grid.fila === 'afuera' ? 'fuera' : 'dentro'}` : ''}</span>`}</div>`; }).join('')}</div>`;
   };
   const gpScene8 = (st) => `<div class="cgl-c gps8"><i class="gps8-cup" aria-hidden="true">🏆</i><div><small>Premio del público · Las 500 Millas</small><b data-fit>${esc(st.best.name)}</b><span data-fit><em>${nf(st.best.pts)} puntos</em>${st.best.place ? ` · ${esc(st.best.place)}` : ''}${st.best.why ? ` · ${esc(gpTxt(st.best.why))}` : ''}</span></div></div>`;
+  const inscN = (st) => `${nf(st.insc.n)} ${st.insc.n === 1 ? 'inscrito' : 'inscritos'}`; // «12 inscritos» del aviso del GC
   views.carreraGC = async () => {
     document.body.classList.add('obs', 'gc-screen', 'cr-on');
     app.innerHTML = '<div id="crg"><div class="cr-in"></div><div class="crg-low" data-cgl></div><div class="cr-count" data-count></div></div>';
@@ -2681,7 +2682,7 @@
       // letra chica, tapando a la persona): solo él, en grande y abajo; el campeón se retira
       else if (st.phase === 'done' && st.best) banner = `<div class="crg-ban crg-best"><small>Ganador del público · ${nm()}</small><b>${esc(st.best.name)}</b><span>${nf(st.best.pts)} puntos${st.best.place ? ` · ${esc(st.best.place)}` : ''}</span>${st.best.why ? `<p>${esc(gpTxt(st.best.why))}</p>` : ''}</div>`;
       else if (st.phase === 'done' && st.champion) banner = `<div class="crg-ban crg-best" style="--c:${st.champion.color}"><small>Campeón ${delNm()} · ${esc(st.champion.hname)}</small><b>${esc(st.champion.name)}</b><span>${st.champion.place ? esc(st.champion.place) : `con ${esc(st.champion.hname)}`}</span></div>`;
-      else if (inscOn(st) && st.insc.open) banner = `<div class="crg-ban"><small>Inscripciones abiertas · <span data-crclock>${mmss(inscLeft(st) || 0)}</span></small><b>${esc(GP_INSC.titulo())} ${esc(GP_INSC.pantalla)}</b><span>${nf(st.insc.n)} ${st.insc.n === 1 ? 'inscrito' : 'inscritos'}</span></div>`;
+      else if (inscOn(st) && st.insc.open) banner = `<div class="crg-ban"><small>Inscripciones abiertas · <span data-crclock>${mmss(inscLeft(st) || 0)}</span></small><b>${esc(GP_INSC.titulo())} ${esc(GP_INSC.pantalla)}</b><span data-crinsc>${inscN(st)}</span></div>`;
       else if (st.phase === 'lobby' && !st.horses.length) banner = '<div class="crg-ban"><small>Prepárate</small><b>Escanea el QR: elige a qué piloto apoyas y suma puntos</b><span>5 pilotos · gana el primero que llega a la meta · el último queda fuera</span></div>';
       const left = st.phase === 'bets' && st.betsUntil ? secsLeft(st.betsUntil) : inscLeft(st); crRoll(st);
       const top = `<div class="crg-top"><div class="crg-tag"><b>${nm()}${gpTit()}</b><small>${gpV() && st.gp && st.phase !== 'lobby' /* (en vivo, 26 dic: antes de abrir, «Así se juega» / «Elegimos a los pilotos», no «GRAND PRIX» dos veces) */ ? `<span data-lap>${esc(gpsEtapa(st))}</span>` /* /gps (Cote, 23 dic): la etapa real */ : `${gpPrev(st) ? '' : `${st.race ? esc(raceName(st)) : 'Nuevo juego'}${st.phase === 'race' ? ' · ' : ''}`}${st.phase === 'race' ? `<span data-lap>${esc(lapTxt(st))}</span>` : ''}`}</small></div>
@@ -2692,7 +2693,10 @@
       box.classList.toggle('gps-in', gpS && !gpNoPista(st) && st.phase === 'bets');
       const poleH = window.__gps && st.phase === 'bets' ? gpPole(st) : '';
       const html = gpS ? (st.horses.length ? gpScene2(st) : gpScene1(st)) : `${poleH}${top}${qrBox()}${banner}${cards}`;
-      const key = `${inscOn(st) ? `i${st.insc.open}${st.insc.n}` : ''}${st.phase}:${st.race}:${left != null}:${st.horses.map((h) => `${h.name}${h.out}${h.turbo}${st.run && st.run.last === h.horse}${st.phase === 'bets' || st.phase === 'lobby' ? `${h.nb}${h.lar || ''}` : ''}`).join()}:${st.clas ? `${st.clas.done}${st.clas.order.join('')}` : ''}:${banner}:${gpS}:${st.pista}:${poleH ? 'pole' : ''}`;
+      // El reloj y la cuenta de inscritos se cambian en su lugar, sin rehacer la escena (Cote, 27 dic: «Al abrir las inscripciones, el GC
+      // se carga y se vuelve a cerrar. Se prende y se apaga»: con el reloj y la cuenta en la llave, la escena se rehacía cada segundo y
+      // con cada inscrito, y su entrada animada partía de nuevo desde invisible)
+      const key = `${inscOn(st) ? `i${st.insc.open}` : ''}${st.phase}:${st.race}:${left != null}:${st.horses.map((h) => `${h.name}${h.out}${h.turbo}${st.run && st.run.last === h.horse}${st.phase === 'bets' || st.phase === 'lobby' ? `${h.nb}${h.lar || ''}` : ''}`).join()}:${st.clas ? `${st.clas.done}${st.clas.order.join('')}` : ''}:${banner.replace(/(<span data-cr(?:clock|insc)>)[^<]*/g, '$1')}:${gpS}:${st.pista}:${poleH ? 'pole' : ''}`;
       { // en vivo (consejo, 26 dic: «N apoyando» tapaba el logo del local y el aviso tocaba el de KRB): la fila de arriba deja libre el ancho de los logos, con aire
         const vm = document.getElementById('venue-mark'); const vw = vm && vm.getClientRects().length ? Math.round(vm.getBoundingClientRect().width) : 0; const v = `${vw}px`;
         if (!window.__gps && box.style.getPropertyValue('--crg-vmw') !== v) { box.style.setProperty('--crg-vmw', v); shell = ''; }
@@ -2700,7 +2704,8 @@
       if (key !== shell) { shell = key; inf.innerHTML = html; patchTb(inf, st, 3); fitNames(inf); fitAll(inf); } else {
         patchCards(inf, st); patchTb(inf, st, 3);
         const s = inf.querySelector('[data-say]'); const sv = sayOf(st); if (setSay(s, st, sv)) fitLine(s);
-        const c = inf.querySelector('[data-crclock]'); if (c && left != null && c.textContent !== mmss(left)) c.textContent = mmss(left);
+        inf.querySelectorAll('[data-crclock]').forEach((c) => { if (left != null && c.textContent !== mmss(left)) c.textContent = mmss(left); }); // (todos: el del aviso y el de arriba)
+        const ni = inf.querySelector('[data-crinsc]'); if (ni && inscOn(st) && ni.textContent !== inscN(st)) ni.textContent = inscN(st);
         const p = inf.querySelector('[data-pot]'); if (p && p.textContent !== nf(peopleOf(st))) p.textContent = nf(peopleOf(st));
         const lp = inf.querySelector('[data-lap]'); if (lp && lp.textContent !== gpsLapTxt(st)) lp.textContent = gpsLapTxt(st);
       }
