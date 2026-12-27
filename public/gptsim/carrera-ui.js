@@ -2699,7 +2699,9 @@
       const alive = st.horses.filter((h) => !h.out); // el eliminado ya no sale
       // Las 500 Millas (Cote, 27 dic: «los GC tienen que ser fijos siempre en el mismo lugar. Porque las personas van a estar sentadas y la
       // cámara está fija»): los 5 equipos siempre, en el orden de sus asientos y del mismo ancho; el que queda fuera, apagado en su lugar
-      const seat = gc5(st) ? st.horses : alive;
+      // (Cote, 27 dic, 12:14: «cuando vayan desapareciendo, simplemente tienen que salir… se mantiene el mismo ancho, pero los GCs quedan
+      // un poquito más grandes»): el eliminado sale y los que quedan se estiran a todo el ancho, en el mismo orden de los asientos
+      const seat = gc5(st) ? st.horses.filter((h) => !h.out) : alive;
       const cards = seat.length && (st.phase !== 'done' || gc5(st)) ? `<div class="cr-riders n${seat.length}">${seat.map((h) => cardHTML(st, h, rk[h.horse], true, gc5(st))).join('')}</div>` : '';
       const gpS = !gc5(st) && lastModo === 'gp' && (st.phase === 'lobby' || st.phase === 'bets') && !(window.__gps && st.horses.length); // /gps (consejo, 22 dic): la parrilla con el mismo título y las mismas tarjetas que la carrera // escenas 1 y 2 del GC aprobado; con la pista, dentro del cuadro de la cámara (Code 0, 20 dic: las tarjetas se salían sobre la pista)
       box.classList.toggle('gps-in', gpS && !gpNoPista(st) && st.phase === 'bets');

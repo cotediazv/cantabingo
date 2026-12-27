@@ -191,3 +191,6 @@ body.cr-lobby-on.cr-on .venue-mark.vm-full { left: 1.5vw; right: auto; transform
 /* (Cote, 27 dic: «La pista tiene que ir superpuesta a los textos o a las cajas… los pianos tienen que pasar por sobre la caja»):
    la pista (asfalto, pianos y «META") y sus autos, encima de las tarjetas, el QR y el título; el centro de la pista es transparente */
 #crg.gc5 > .cr-bg { z-index: 8; } #crg.gc5 > .cr-fx { z-index: 9; }
+
+/* Las 500 Millas: con eliminados quedan menos tarjetas, más anchas (Cote, 27 dic); con un solo equipo, todo el ancho */
+#crg.gc5 .cr-riders.n1 { grid-template-columns: minmax(0, 1fr); }
