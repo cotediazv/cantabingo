@@ -1851,6 +1851,8 @@ namespace KRB {
     // ---- Panel del DJ (Cote, 25 nov): escena, automatico e intensidad compartidos; la estacion de ritmo avisa que esta viva ----
     static readonly object DJL = new object();
     static int djEscena = -1, djInt = 100; static bool djAuto = true, djMusica = false;
+    // Programa del DJ (Cote, 27 dic: «programa tradicional, ritmico, muy intenso y jugado»): trad, ritmo, intenso o jugado
+    static string djProg = "ritmo";
     static string djClase = "", djClaseUsada = "", djGrupo = ""; static DateTime djClaseT = DateTime.MinValue;
     static DateTime djCambio = DateTime.MinValue, djEstacion = DateTime.MinValue;
     static string djFuente = ""; static DateTime djFuenteT = DateTime.MinValue;   // fuente de golpes que manda ahora (ver /api/pulso)
@@ -1880,7 +1882,13 @@ namespace KRB {
             Dmx.Master = 1f; GuardarMaster(); Bitacora.Anotar("Intensidad general de vuelta al 100 % (" + nom + ")"); } }
         // Code 0 (4 dic): tocar una escena = ultimo boton: la escena queda fija y el Automatico se apaga (solo su boton lo prende)
         // Cote (27 dic): «El automatico si deberia ser siempre»: tocar una escena ya no lo apaga (solo auto=0: su boton o Apagar)
-        if ((v = Arg(query, "auto")) != null) { bool a = v == "1"; if (a != djAuto) Bitacora.Anotar("DJ: Automatico " + (a ? "encendido" : "apagado")); djAuto = a; if (djAuto) djCambio = DateTime.MinValue; }
+        if ((v = Arg(query, "auto")) != null) { bool a = v == "1"; if (a != djAuto) Bitacora.Anotar("DJ: Automatico " + (a ? "encendido" : "apagado")); djAuto = a; if (djAuto) djCambio = DateTime.MinValue; else djCambio = DateTime.UtcNow; }   // apagado: los 2 minutos cuentan desde ahora
+        if ((v = Arg(query, "prog")) != null && (v == "trad" || v == "ritmo" || v == "intenso" || v == "jugado") && v != djProg) { djProg = v; Bitacora.Anotar("DJ: programa " + v); }
+        // Cote (27 dic): «si despues de 2 minutos o 3 minutos no hay actividad… Si esta en stand-by, no pasa nada. Si esta en previa y
+        // paso mas de 2 minutos y no hay algun cambio de escena, empieza a cambiar automatico»: con el Auto apagado y una escena puesta
+        // (que no sea Standby ni la de base), sin juego, a los 2 minutos sin cambios el Automatico se prende solo.
+        if (!djAuto && !juegoManda && djEscena >= 0 && djGrupo != "" && djGrupo != "Standby" && djGrupo != "Escenario" && (DateTime.UtcNow - djCambio).TotalSeconds >= 120) {
+          djAuto = true; djCambio = DateTime.MinValue; Bitacora.Anotar("DJ: Automatico encendido solo (2 minutos sin cambio de escena)"); }
         // «Auto musica» ya no existe: un aparato viejo que mande musica=1 ya NO prende el Automatico (Cote: la musica no manda nada)
         if (Arg(query, "musica") == "1") Bitacora.Anotar("DJ: un aparato pidio Auto musica (ya no existe; no se cambia nada)");
         djMusica = false;
@@ -1920,7 +1928,7 @@ namespace KRB {
       string j = "{\"escena\":" + djEscena + ",\"auto\":" + (djAuto ? "true" : "false") + ",\"musica\":" + (djMusica ? "true" : "false") + ",\"clase\":\"" + cl + "\",\"int\":" + djInt +
         ",\"aplicar\":" + (aplicar ? "true" : "false") + ",\"golpe\":" + golpeCambio + ",\"estacion\":" + ((DateTime.UtcNow - djEstacion).TotalSeconds < 10 ? "true" : "false") +
         ",\"ritmo\":" + (Dmx.ConRitmo ? "true" : "false") + ",\"base\":" + (Dmx.EnBase ? "true" : "false") + ",\"bpm\":" + Math.Round(Dmx.Bpm).ToString(System.Globalization.CultureInfo.InvariantCulture) +
-        ",\"pulsos\":" + Dmx.Pulsos + ",\"juego\":" + (juegoManda ? "true" : "false") + "}";
+        ",\"pulsos\":" + Dmx.Pulsos + ",\"juego\":" + (juegoManda ? "true" : "false") + ",\"prog\":\"" + djProg + "\"}";
       Enviar(s, "200 OK", "application/json", Encoding.UTF8.GetBytes(j));
     }
     // Cuantas marcas de calibracion hay en un datos.json (las marcas se llaman abajo, ei, ed, fi y fd)
