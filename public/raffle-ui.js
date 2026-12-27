@@ -51,33 +51,39 @@
       const rolling = (r.mode !== 'tie' && r.roll && Date.now() + off < r.roll.at + (r.rollMs || 6000)) || dRolling;
       const hideNow = dRolling ? r.drawRoll.picks : [];
       if (hideNow.length) $('#rf-picked').innerHTML = '<p class="muted">🎲 Sorteando en pantalla… Los sorteados aparecen aquí cuando termina la tómbola.</p>';
-      const lastP = picked[picked.length - 1];
+      // ¿Quién quiere ser ganador?: uno a la vez; el que salió y confirmó sube al escenario (si es reemplazo, sigue desde
+      // la pregunta en que quedó el anterior)
+      const dg = des ? await api('GET', '/api/desafio').catch(() => null) : null;
+      // El que sube: el primero de los sorteados que todavía no jugó en esta partida (prueba del 27 dic: quien entra con la
+      // llave del QR va a la cola, después del reemplazo que ya confirmó, y nunca se ofrece a alguien que ya jugó)
+      const team = des && dg ? (dg.team || []).map((n) => n.toLocaleUpperCase('es')) : [];
+      const upP = des ? picked.find((n) => !team.includes(n.toLocaleUpperCase('es'))) : null;
+      const waiting = des && dg && picked.length > (dg.team || []).length && !!upP; // un sorteado todavía no sube
+      // «📣 Para anunciar» nombra al mismo que ofrece el botón verde mientras alguien espera subir (experto, 27 dic)
+      const lastP = waiting ? upP : picked[picked.length - 1];
+      const lastI = picked.indexOf(lastP);
       const dec = r.declined || [];
       const bt = r.batch && !rolling && r.batch.names.every((n) => picked.includes(n)) && r.batch.names.includes(lastP) ? r.batch : null; // entraron los inscritos
-      const annKey = rolling ? 'roll' : `${picked.join('|')}#${picked.map((n) => cf[n]).join('|')}#${dec.join('|')}#${bt ? bt.at : ''}`;
+      const annKey = rolling ? 'roll' : `${picked.join('|')}#${picked.map((n) => cf[n]).join('|')}#${dec.join('|')}#${bt ? bt.at : ''}#${lastP}`;
       if ($('#rf-ann').dataset.k !== annKey) {
         $('#rf-ann').dataset.k = annKey;
         $('#rf-ann').innerHTML = rolling ? '<div class="panel ann"><small>📣 Para anunciar</small><span class="ann-t">🎲 Sorteando en pantalla…</span></div>'
           : bt && bt.names.length > 1 ? window.annHtml(`${bt.drawn ? '🎲 ¡Ellos participan!' : '✔ Participan los inscritos'} · ${G.name}`, bt.names.map((n) => ((r.places || {})[n] ? `${n} · 📍 ${r.places[n]}` : n)), [bt.names.every((n) => cf[n] === 'ok') ? 'Que se acerquen a nuestro escenario' : '⏳ Esperando que confirmen en su celular'])
-          : bt ? window.annHtml(`${bt.drawn ? '🎲 Salió sorteado entre los inscritos' : '✔ Participa el inscrito'} · ${des ? G.role(picked.length - 1) : G.name}`, [lastP], [(r.places || {})[lastP] ? `📍 ${r.places[lastP]}` : '', cf[lastP] === 'ok' ? 'Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar'])
-          : picked.length && (r.llaves || []).includes(lastP) ? window.annHtml(`📱 Entró con el QR · ${des ? G.role(picked.length - 1) : `${picked.length}.º de 3`} de ${G.name}`, [lastP], [(r.places || {})[lastP] ? `📍 ${r.places[lastP]}` : '', 'Que se acerque a nuestro escenario'])
-          : picked.length ? window.annHtml(des ? `🎲 Salió sorteado · ${G.role(picked.length - 1)} de ${G.name}` : `🎲 Salió sorteado · ${picked.length}.º de 3 para El Rosko`, [lastP], [(r.places || {})[lastP] ? `📍 ${r.places[lastP]}` : '', cf[lastP] === 'ok' ? '✅ ¡Confirmó! Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar'])
+          : bt ? window.annHtml(`${bt.drawn ? '🎲 Salió sorteado entre los inscritos' : '✔ Participa el inscrito'} · ${des ? G.role(lastI) : G.name}`, [lastP], [(r.places || {})[lastP] ? `📍 ${r.places[lastP]}` : '', cf[lastP] === 'ok' ? 'Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar'])
+          : picked.length && (r.llaves || []).includes(lastP) ? window.annHtml(`📱 Entró con el QR · ${des ? G.role(lastI) : `${picked.length}.º de 3`} de ${G.name}`, [lastP], [(r.places || {})[lastP] ? `📍 ${r.places[lastP]}` : '', 'Que se acerque a nuestro escenario'])
+          : picked.length ? window.annHtml(des ? `🎲 Salió sorteado · ${G.role(lastI)} de ${G.name}` : `🎲 Salió sorteado · ${picked.length}.º de 3 para El Rosko`, [lastP], [(r.places || {})[lastP] ? `📍 ${r.places[lastP]}` : '', cf[lastP] === 'ok' ? '✅ ¡Confirmó! Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar'])
           : '';
         if (!rolling && dec.length) $('#rf-ann').insertAdjacentHTML('beforeend', `<p class="rf-dec">🙅 Prefirieron jugar online (no entran al sorteo): ${dec.map(esc).join(', ')}</p>`);
         if (rolling) setTimeout(load, (dRolling ? r.drawRoll.at + r.drawRoll.ms : r.roll.at + (r.rollMs || 6000)) - (Date.now() + off) + 300);
       }
       // Pedido de Cote (20 nov): un solo botón que avanza: sortear a los 3 concursantes y, con los 3, cargar El Rosko
-      // ¿Quién quiere ser ganador?: uno a la vez; el que salió y confirmó sube al escenario (si es reemplazo, sigue desde
-      // la pregunta en que quedó el anterior)
-      const dg = des ? await api('GET', '/api/desafio').catch(() => null) : null;
-      const waiting = des && dg && picked.length > (dg.team || []).length; // el último sorteado todavía no sube
       const full = des ? waiting || picked.length >= G.n : picked.length >= G.n;
-      const lastOk = lastP && cf[lastP] === 'ok';
+      const lastOk = upP && cf[upP] === 'ok';
       // Con los 3 elegidos, El Rosko se carga cuando los 3 confirmaron (pedido de Cote, 21 nov)
-      $('#rf-draw').textContent = des ? (waiting ? (lastOk ? `✔ Que suba al escenario: ${lastP}` : '⏳ Esperando que confirme en su celular') : full ? 'Ya jugaron los 4 participantes' : `🎲 Sortear ${G.role(picked.length)}`)
+      $('#rf-draw').textContent = des ? (waiting ? (lastOk ? `✔ Que suba al escenario: ${upP}` : '⏳ Esperando que confirme en su celular') : full ? 'Ya jugaron los 4 participantes' : `🎲 Sortear ${G.role(picked.length)}`)
         : full ? (allOk ? '✔ Cargar El Rosko con los 3' : '⏳ Esperando que confirmen en su celular') : `🎲 Sortear ${G.role(picked.length)}`;
       $('#rf-draw').dataset.load = full ? '1' : '';
-      $('#rf-draw').dataset.sube = waiting && lastOk ? lastP : '';
+      $('#rf-draw').dataset.sube = waiting && lastOk ? upP : '';
       $('#rf-draw').dataset.swap = waiting && lastOk && dg && dg.phase === 'swap' ? '1' : '';
       $('#rf-draw').disabled = des ? (waiting ? !lastOk : full || p.connected.filter((n) => !picked.includes(n) && !dec.includes(n)).length === 0)
         : full ? !allOk : p.connected.filter((n) => !picked.includes(n) && !dec.includes(n)).length === 0;

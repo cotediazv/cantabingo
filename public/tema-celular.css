@@ -85,3 +85,6 @@ html.t2 body[data-view="jugar"][data-local="tobalaba"] { --t-c: #e5413a; --t-onc
 html.t2 body[data-view="jugar"][data-local="kennedy"] { --t-c: #7350c8; --t-onc: #fff; --t-ct: #a58bf0; }
 /* La indicación bajo «¡Eres piloto!» o «¡Confirmado!» (diseñador, 26 dic): con la letra del texto, 16 px y sin mayúsculas angostas */
 html.t2 body[data-view="jugar"] .pvote-win small { text-wrap: balance; font-family: var(--t-txt); font-size: 16px; font-weight: 700; line-height: 1.35; text-transform: none; letter-spacing: 0; color: #fff; margin-top: 6px; }
+/* «✅ Sí, quiero jugar» (prueba del 27 dic): el fondo noche de la línea de las teclas lo dejaba con letra oscura sobre
+   negro; el botón principal va con el color de foco, como la tecla elegida */
+html.t2 body[data-view="jugar"] .pact .pact-yesno button.primary { background: var(--t-foco); border-color: var(--t-foco); color: var(--t-foco-tinta); }
