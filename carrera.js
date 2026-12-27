@@ -1636,7 +1636,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       if (cfgOf(s).modo !== 'gp') return fail(res, 409, 'La trivia es de Las 500 Millas');
       const G = gx(s); G.pausa = b.on != null ? !!b.on : !G.pausa;
     } else if (action === 'baterias') { // el ranking de baterías se quitó (Code 0, 22 dic): ya no hay ese paso
-      return fail(res, 409, 'Ya no hay ranking de baterías: el público suma con sus desafíos y los puntos de su equipo');
+      return fail(res, 409, 'Ya no hay ranking de baterías: el público suma con la trivia de las 500 Millas y los puntos de su equipo');
     } else if (action === 'fuegos') { // Grand Prix: «🎆 Fuegos artificiales» en el podio final (Cote, 20 dic): fuegos, confeti y serpentinas en la pantalla grande y el GC
       // también en el modo clásico y en el podio de cada carrera (Cote por Duet, 20 dic: «a las personas ganadoras les regalo un champán… cuando les paso
       // el champán, tiene que aparecer fuegos artificiales y serpentinas y chaya»): todo junto, en la tele y en la capa gráfica
@@ -1655,7 +1655,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
         if (tied.length === 1) crown(s, tied[0], '');
         else if (isGp(s)) { // Grand Prix sin tap: sin carrera de desempate a toques; gana la suma de todos sus desafíos y, si siguen iguales, sorteo
           const mx = Math.max(...tied.map((t) => dpSum(s, t))); const t2 = tied.filter((t) => dpSum(s, t) === mx);
-          crown(s, t2.length === 1 ? t2[0] : t2[crypto.randomInt(t2.length)], `${tieTxt(max, tied.length)}: ${t2.length === 1 ? 'ganó con la suma de todos sus desafíos' : 'iban iguales en todos sus desafíos: ganó por sorteo'}`, tied.length);
+          crown(s, t2.length === 1 ? t2[0] : t2[crypto.randomInt(t2.length)], `${tieTxt(max, tied.length)}: ${t2.length === 1 ? 'ganó con más puntos en la trivia de las 500 Millas' : 'iban iguales también en la trivia de las 500 Millas: ganó por sorteo'}`, tied.length);
         } else {
           // Corren solo los empatados conectados (Cote, 13 dic: en Frida, de 12 empatados solo 3 estaban conectados). Si queda
           // uno, gana directo; si no hay ninguno, sorteo entre los empatados.
