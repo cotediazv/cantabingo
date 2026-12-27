@@ -4044,6 +4044,16 @@
   const gpMs = (ms) => { if (ms == null || !(ms > 0)) return '—'; const s = ms / 1000; const m = Math.floor(s / 60); const r = (s - m * 60).toFixed(3); return `${m}:${r.length < 6 ? `0${r}` : r}`; };
   const gpSeg = (ms, d) => `${(ms / 1000).toFixed(d == null ? 1 : d)}`;
   const gpGapTxt = (row) => (!row ? '' : row.lv ? (gpV() ? (row.lv === 1 ? '+1 vuelta' : `+${row.lv} vueltas`) : `+${row.lv} V`) : row.gap == null ? '—' : `+${gpSeg(row.gap, 3)}`); // (consejo, 22 dic) sin medir, «—» (nunca +0.0); siempre con milésimas
+  // El color del equipo como letra sobre el fondo morado oscuro del celular (diseñador, 26 dic: «Rojo» no llegaba a 4,5:1):
+  // se aclara hacia el blanco hasta llegar a 4,5:1; solo en el texto (la barra y los bordes siguen con el color del equipo)
+  const gpTxtC = (hex) => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); if (!m) return hex;
+    const n = parseInt(m[1], 16); const c0 = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    const lum = (c) => { const v = c.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+    const fondo = lum([0x24, 0x1f, 0x38]); // el más claro de los fondos de la tarjeta del celular
+    for (let t = 0; t <= 1.001; t += 0.05) { const c = c0.map((x) => Math.round(x + (255 - x) * t)); if ((lum(c) + 0.05) / (fondo + 0.05) >= 4.5) return `rgb(${c.join(',')})`; }
+    return '#fff';
+  };
   const gpRowOf = (st, h) => { const t = gpF(st).tab; if (!t) return null; for (let i = 0; i < t.length; i++) if (t[i].h === h) return t[i]; return null; };
   const gpLeadLap = (st) => { const t = ((st && st.gp && st.gp.tab) || []).slice().sort((a, b) => a.pos - b.pos); return t.length ? Math.max(1, t[0].lap || 1) : 1; }; // la vuelta del líder: la misma fuente (st.gp.tab) para el tablero, la torre, el GC y el celular
   const gpUltima = (st) => { const g = gpF(st); return g.fase === 'carrera' && g.laps > 1 && gpLeadLap(st) >= g.laps; };
