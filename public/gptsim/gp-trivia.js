@@ -38,7 +38,7 @@
   var LETRA = ['A', 'B', 'C', 'D'];
   // Dónde va cada cosa en el lienzo: arriba la cuenta regresiva, la pregunta y abajo las 4 alternativas, una por fila
   var plano = function (W, H) {
-    var m = Math.max(6, Math.round(Math.min(W, H) * 0.035)); var top = Math.round(H * 0.15); var qh = Math.round(H * 0.24); // diseñador 26 dic: alternativas de 44 px o más
+    var m = Math.max(6, Math.round(Math.min(W, H) * 0.035)); var top = Math.max(48, Math.round(H * 0.13)); var qh = Math.max(48, Math.round(H * 0.16)); // diseñador 26 dic: la cuenta (28 px), la pregunta en 2 líneas y alternativas de 44 px o más (con 310 px de alto)
     var y0 = top + qh + m; var gap = Math.max(5, Math.round(H * 0.018)); var bh = Math.floor((H - y0 - m - gap * 3) / 4);
     var bs = []; for (var i = 0; i < 4; i++) bs.push({ x: m, y: y0 + i * (bh + gap), w: W - 2 * m, h: bh });
     return { m: m, top: top, qh: qh, bs: bs };
@@ -65,14 +65,14 @@
         var bh0 = Math.max(6, Math.round(P.top * 0.16));
         x.fillStyle = 'rgba(0,0,0,.45)'; caja(x, P.m, P.m, W - 2 * P.m, bh0, 4); x.fill();
         x.fillStyle = k > 0.5 ? '#6dff9b' : k > 0.25 ? '#ffd23f' : '#ff5a4a'; caja(x, P.m, P.m, Math.max(1, (W - 2 * P.m) * k), bh0, 4); x.fill();
-        fuente(x, Math.max(28, (P.top - P.m - bh0) * 0.8)); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(String(Math.ceil(left / 1000)), W / 2, P.m + bh0 + (P.top - P.m - bh0) / 2 + 2);
+        fuente(x, Math.max(28, (P.top - P.m - bh0) * 0.8)); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(String(Math.ceil(left / 1000)), W / 2, P.m + bh0 + (P.top - P.m - bh0) / 2);
       } else {
         var et = r == null ? '¡Tiempo!' : r.pts > 0 ? '✔ ¡Correcta!' : g.sel >= 0 ? '✖ Incorrecta' : '⏱ ¡Se acabó el tiempo!';
         var ec = r == null ? '#fff' : r.pts > 0 ? '#6dff9b' : '#ff7a6a';
         var e2 = ajusta(x, et, W - 2 * P.m, P.top * 0.8, 1, Math.round(P.top * 0.6)); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = ec; x.fillText(e2.ls[0], W / 2, P.top * 0.55);
       }
       // la pregunta
-      var q = ajusta(x, d.q, W - 2 * P.m, P.qh, 4, Math.round(Math.min(W * 0.085, P.qh / 2.4)));
+      var q = ajusta(x, d.q, W - 2 * P.m, P.qh, 2, Math.round(Math.min(W * 0.085, P.qh / 2.4)));
       x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
       var y = P.top + (P.qh - q.ls.length * q.size * 1.15) / 2 + q.size * 0.575;
       for (var i = 0; i < q.ls.length; i++) x.fillText(q.ls[i], W / 2, y + i * q.size * 1.15);

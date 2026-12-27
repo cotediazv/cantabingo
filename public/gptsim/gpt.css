@@ -3,5 +3,18 @@ html.gpt-on .gpt-bar { position: sticky; top: 0; z-index: 50; display: flex; fle
 html.gpt-on .gpt-bar > b { flex: 1 1 100%; font-size: 15px; }
 html.gpt-on .gpt-bar .btn, html.gpt-on .gpt-bar button { font-size: 13px; padding: .35em .7em; min-height: 0; }
 
-/* Trivia (diseñador, 26 dic): lienzo más alto para que las 4 alternativas midan 44 px o más */
-html.gpt-on .gpd-cv { min-height: 380px; } /* con html.gpt-on: si no, la gana el min-height de 220 px de /gp.css, que la página carga después */
+
+/* Trivia (diseñador, 26 dic): que la cuenta, la pregunta y las 4 alternativas (44 px o más) se vean sin scroll en 360x640 y
+   320x568. Solo en /gpt: lo de arriba, más compacto (sin quitar nada) y el lienzo con el alto justo (310 px como mínimo) */
+html.gpt-on main { padding-top: 4px; padding-left: 8px; padding-right: 8px; }
+html.gpt-on .gpt-bar { flex-wrap: nowrap; gap: .3em; padding: .25em .4em; }
+html.gpt-on .gpt-bar > b { flex: 1 1 0; min-width: 0; font-size: 11px; line-height: 1.15; }
+html.gpt-on .gpt-bar .btn, html.gpt-on .gpt-bar button { flex: none; font-size: 11px; padding: .3em .45em; white-space: nowrap; }
+html.gpt-on .pcarrera { margin-top: 4px; padding: 6px 8px; }
+html.gpt-on .pcarrera > .pvote-head, html.gpt-on .pcarrera > .pcr-wallet { display: inline-flex; vertical-align: middle; margin: 0; }
+html.gpt-on .pcarrera > .pvote-head b { font-size: 15px; }
+html.gpt-on .pcarrera > .pcr-wallet { margin-left: .8em; gap: 4px; } html.gpt-on .pcarrera > .pcr-wallet b { font-size: 18px; }
+html.gpt-on .gpd { height: auto; min-height: 0; gap: .2rem; margin-top: 2px; }
+html.gpt-on .gpd-top { font-size: 14px; } html.gpt-on .gpd-top b[data-gpdpos] { font-size: 17px; }
+html.gpt-on .gpd-fase { font-size: 11px; }
+html.gpt-on .gpd-cv { min-height: 310px; height: calc(100vh - 190px); flex: none; } /* el resto de la pantalla, con 310 px como mínimo */
