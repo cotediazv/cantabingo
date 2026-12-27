@@ -54,3 +54,22 @@ test('la parrilla sin los equipos eliminados', () => {
     assert.equal(rows[0].gap, 'POLE'); assert.equal(rows[0].pos, 1); assert.equal(rows[1].gap, '+0.500');
   }
 });
+
+test('el tablero suena en Las 500 Millas: semáforo, motores y el motor a bordo más fuerte; el GC y ?mudo, no', () => {
+  for (const f of UIS) {
+    const ui = lee(f);
+    assert.doesNotMatch(ui, /if \(gpV\(\)\) return null; \/\/ \(el Grand Prix no suena en el tablero/, `${f}: el tablero ya no se calla en Las 500 Millas`);
+    assert.match(ui, /const MUDO = new URLSearchParams\(location\.search\)\.has\('mudo'\);/, `${f}: ?mudo=1 lo calla`);
+    assert.match(ui, /if \(MUDO \|\| typeof sfx === 'undefined' \|\| !sfx\.ready\(\)\) return null;/, `${f}: solo con «Activar sonido» (sfx, que de pie no se activa)`);
+    assert.match(ui, /const stopCount = countdown\(\(\) => st0, box\.querySelector\('\[data-count\]'\), true\);/, `${f}: el semáforo en el tablero`);
+    assert.match(ui, /const stopCount = countdown\(\(\) => st0, box\.querySelector\('\[data-count\]'\), false\);/, `${f}: el GC sin sonido`);
+    assert.match(ui, /const ENG_ABORDO = 0\.14;/); assert.match(ui, /drive\(c, v, h\.turbo, brake, gpT && onb === h\.horse \? ENG_ABORDO : ENG_VOL\[rk\.indexOf\(h\.horse\)\] \|\| 0\);/, `${f}: el motor a bordo, más fuerte`);
+    assert.match(ui, /const snd = crSound\(\(\) => box\._crCars, \(\) => \(box\._crEst && box\._crEst\.cam === 'abordo' \? box\._crEst\.abordo : null\)\);/, `${f}: el tablero sabe de quién es la toma a bordo`);
+    assert.match(ui, /if \(gpT\) \{ \/\* \(Las 500 Millas: sin fanfarria\) \*\/ \}/, `${f}: solo lo pedido: sin fanfarria`);
+    assert.match(ui, /const isFinal = st\.race && st\.race === st\.races && st\.phase === 'race' && !gpT;/);
+    assert.match(ui, /if \(!gpT && ord && lastOrder && ord !== lastOrder\) whoosh\(t\);/);
+  }
+  const app = lee('public/app.js');
+  assert.match(app, /const mute = new URLSearchParams\(location\.search\)\.has\('mudo'\) \|\| innerHeight > innerWidth;/, 'de pie o con ?mudo=1, sin sonido (la misma regla del tururín)');
+  assert.match(app, /const enableSound = \(\) => \{ if \(mute\) return;/);
+});
