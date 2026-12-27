@@ -5143,3 +5143,32 @@ body:not(.anim) #rosco-ctl .cols > .panel { padding-top: 14px; padding-bottom: 1
 /* Botón armado (Cote, 27 dic): el primer toque pide «Toca de nuevo» dentro de la página, sin la ventana confirm() del navegador */
 button.armado, .dc-life button.armado { background: #ffc400 !important; color: #1a1a1a !important; border-color: #ffc400 !important; box-shadow: 0 0 0 3px rgba(255, 196, 0, .45); }
 button.armado small { color: #1a1a1a !important; }
+
+/* Botones fijos abajo en el celular, en todos los juegos (pedido de Cote, 27 dic: «necesito que el panel de botones en
+   todos los juegos siempre sea fijo… todos los botones tienen que ir en la parte baja del celular, como lo hace, por
+   ejemplo, para el panel del GC… del GC Lite. Pero en este caso, del porte que son, simplemente puestos en la parte de
+   abajo… En todos los juegos»). Solo en pantallas angostas (≤ 820 px; en el computador queda como estaba):
+   - el botón verde del paso que sigue («paso-fijo») va fijo abajo en vez de arriba, con una franja de fondo como la del
+     control de luces del GC Light (.lm-bar);
+   - la fila de botones principal de cada juego lleva la clase «barra-abajo» y queda fija abajo, justo encima del botón
+     verde, del mismo tamaño que tenía (El Rosko: «Un paso atrás», poner en pantalla, iniciar pregunta, Correcta,
+     Incorrecta y Pasa; ¿Quién quiere ser ganador?: las 4 alternativas; El último en pie: Correcta/Incorrecta de la
+     final; Festival y objeto: «Cerrar» las inscripciones). Si no cabe, la barra se desplaza por dentro (máx. 40 % del alto);
+   - app.js mide la barra (--barra-h) y la página deja ese espacio abajo, más la barra de inicio del iPhone, para que
+     nada quede tapado. */
+@media (max-width: 820px) {
+  .paso.paso-fijo { top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 0 0 4px #0e0d18, 0 -6px 20px rgba(0, 0, 0, .5); }
+  body.con-paso::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 58; height: calc(var(--paso-h, 64px) + 20px + env(safe-area-inset-bottom)); background: rgba(14, 13, 24, .97); border-top: 1px solid var(--line, #333); pointer-events: none; }
+  body.con-paso #app { padding-top: 24px !important; padding-bottom: calc(var(--paso-h, 64px) + 44px + env(safe-area-inset-bottom)); }
+  body.con-paso #ctl-reload-fixed, body.con-paso #ctl-carton { top: 8px; }
+  .barra-abajo { position: fixed; left: 0; right: 0; bottom: 0; z-index: 59; box-sizing: border-box; max-height: 40vh; overflow-y: auto; overscroll-behavior: contain;
+    margin: 0 !important; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: rgba(14, 13, 24, .97); border-top: 1px solid var(--line, #333); box-shadow: 0 -8px 22px rgba(0, 0, 0, .5); }
+  body.con-paso .barra-abajo { padding-bottom: calc(var(--paso-h, 64px) + 20px + env(safe-area-inset-bottom)); }
+  body.con-barra::after { display: none; }
+  body.con-barra #app { padding-bottom: calc(var(--barra-h, 0px) + 24px) !important; }
+  body.con-barra .krb-mark { display: none; }
+  .barra-abajo.vc-signup { border-radius: 0; }
+}
+/* modo animador: El Rosko ya tiene sus botones fijos abajo (más grandes); ahí la envoltura no hace nada */
+body.anim #rosco-ctl .barra-abajo { display: contents; }
+#rosco-ctl.rosco-done .barra-abajo { display: none !important; }

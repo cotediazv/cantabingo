@@ -3438,6 +3438,13 @@ if (new URLSearchParams(location.search).has('diag')) {
     document.body.classList.toggle('con-paso', !!cur);
     const h = cur ? `${Math.ceil(cur.getBoundingClientRect().height)}px` : '';
     if (document.documentElement.style.getPropertyValue('--paso-h') !== h) document.documentElement.style.setProperty('--paso-h', h);
+    // Botones fijos abajo en el celular (Cote, 27 dic: «todos los botones tienen que ir en la parte baja del celular»):
+    // la fila principal del juego («barra-abajo», fija abajo por la hoja de estilos en pantallas angostas) se mide para
+    // dejar ese espacio al final de la página y que nada quede tapado
+    const bar = [...app.querySelectorAll('.barra-abajo')].find((b) => b.getClientRects().length && getComputedStyle(b).position === 'fixed') || null;
+    document.body.classList.toggle('con-barra', !!bar);
+    const bh = bar ? `${Math.ceil(bar.getBoundingClientRect().height)}px` : '';
+    if (document.documentElement.style.getPropertyValue('--barra-h') !== bh) document.documentElement.style.setProperty('--barra-h', bh);
   };
   const later = () => { if (!queued) { queued = true; requestAnimationFrame(pick); } };
   // Revisión de los juegos (11 dic): cuando el botón verde cambia (por ejemplo «Generar un número» → «Confirmar

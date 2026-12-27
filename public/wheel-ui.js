@@ -170,7 +170,7 @@
           <div id="w-accepted" hidden><div class="w-accepted">✔ Ganador aceptado</div>
             <button class="primary big w-accept paso" data-paso="2" id="w-crowd">🏅 Resultados del público: ranking y ganador</button>
             <div class="w-ann" id="w-crowd-res" hidden></div><div id="w-after" hidden>${BACK_BINGO}</div></div>
-          <div class="w-flow">
+          <div class="barra-abajo"><div class="w-flow">
             <button class="w-back" id="w-back" data-do="undo" title="Un paso atrás"><b>⬅️</b><small>Un paso atrás</small></button>
             <button class="w-show" id="w-show"></button>
             <button class="w-go" id="w-clock"></button>
@@ -179,7 +179,7 @@
             <button class="w-hit" data-do="hit">✔ Correcta <kbd>A</kbd></button>
             <button class="w-miss" data-do="miss">✘ Incorrecta <kbd>F</kbd></button>
             <button class="w-pass" data-do="pass">↷ Pasa <kbd>P</kbd></button>
-          </div>
+          </div></div>
           <div class="row w-ctlrow" style="margin-top:14px">
             <button data-do="undo" id="w-undo">⬅️ Un paso atrás</button>
             <button data-do="turn" id="w-swap">Cambiar turno</button>

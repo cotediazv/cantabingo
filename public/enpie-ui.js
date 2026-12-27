@@ -174,7 +174,7 @@
         const p = st.fin.players[st.fin.turn];
         body = `<div class="ep-turn"><small>La final · es el turno de</small><b>${esc(p.name)}</b>${p.place ? `<small>📍 ${esc(p.place)}</small>` : ''}</div>
           <div class="ep-now"><small>Pregunta ${st.fin.asked} · léela en voz alta</small><b>${esc(st.fin.q.text)}</b><p class="ep-ans">Respuesta: <b>${esc(st.fin.q.answer)}</b></p></div>
-          <div class="ep-yn"><button type="button" class="ep-yes" data-ep="right">✔ Correcta</button><button type="button" class="ep-no" data-ep="wrong">✘ Incorrecta · queda eliminado</button></div>
+          <div class="ep-yn barra-abajo"><button type="button" class="ep-yes" data-ep="right">✔ Correcta</button><button type="button" class="ep-no" data-ep="wrong">✘ Incorrecta · queda eliminado</button></div>
           <div class="ep-flist">${st.fin.players.map((x, i) => `<p class="${x.out ? 'out' : ''}"><b>${esc(x.name)}</b><span>${x.out ? 'Eliminado' : i === st.fin.turn ? 'Su turno' : 'En pie'}</span></p>`).join('')}</div>`;
       } else if (st.phase === 'question') {
         step = `<button class="primary big paso" data-ep="next">⏹ Cerrar la pregunta y mostrar la respuesta</button>`;

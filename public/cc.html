@@ -186,6 +186,14 @@
   .dopt.gone { opacity: .3; }
   button.half { float: left; width: 48%; margin: 1%; }
 button.armado { background: #ffc400 !important; color: #1a1a1a !important; border-color: #ffc400 !important; } /* «Toca de nuevo» (Cote, 27 dic) */
+  /* Botones fijos abajo en el celular, en todos los juegos (pedido de Cote, 27 dic: «todos los botones tienen que ir en la
+     parte baja del celular, como lo hace… el panel del GC Lite»). En pantallas angostas el botón verde va abajo y la fila
+     principal del juego («barra»: los botones de El Rosko, las 4 alternativas de ¿Quién quiere ser ganador?, «Cerrar» las
+     inscripciones) queda fija abajo, encima del botón verde; fijarPaso() deja ese espacio al final de la página. */
+  @media (max-width: 820px) {
+    .paso.fijo { top: auto; bottom: 8px; -webkit-box-shadow: 0 0 0 8px #120f24, 0 -6px 18px rgba(0,0,0,.6); box-shadow: 0 0 0 8px #120f24, 0 -6px 18px rgba(0,0,0,.6); }
+    .barra { position: fixed; left: 0; right: 0; bottom: 0; z-index: 49; max-height: 40vh; overflow-y: auto; -webkit-overflow-scrolling: touch; margin: 0; padding: 8px 2%; background: #120f24; border-top: 1px solid #3a3470; -webkit-box-shadow: 0 -8px 20px rgba(0,0,0,.6); box-shadow: 0 -8px 20px rgba(0,0,0,.6); }
+  }
 </style>
 </head>
 <body>
@@ -476,7 +484,20 @@ function fijarPaso() {
   if (pk !== pasoKey) { pasoKey = pk; var ya = new Date().getTime(); pasoAt = lastTap && ya - lastTap.t < 1500 ? 0 : ya; } // si lo cambió un toque del animador, no se espera
   var pad = best ? (best.offsetHeight + 14) + 'px' : '';
   if (ANIM) pad = ''; // modo animador: el botón va abajo y el espacio de abajo lo da la hoja de estilos
+  // En el celular (Cote, 27 dic) el botón verde va abajo y la fila principal del juego («barra») queda fija encima de él:
+  // la página deja abajo el espacio de los dos, para que nada quede tapado
+  var movil = !!(window.matchMedia && window.matchMedia('(max-width: 820px)').matches);
+  var padB = '';
+  if (movil && !ANIM) { padB = pad ? (best.offsetHeight + 24) + 'px' : ''; pad = ''; }
+  var bar = null; var bars = app.querySelectorAll('.barra');
+  for (i = 0; i < bars.length && !bar; i++) if (bars[i].offsetWidth) bar = bars[i];
+  if (bar) {
+    var bp = movil && best ? (best.offsetHeight + 16) + 'px' : '';
+    if (bar.style.paddingBottom !== bp) bar.style.paddingBottom = bp;
+    if (movil && !ANIM) padB = (bar.offsetHeight + 16) + 'px';
+  }
   if (app.style.paddingTop !== pad) app.style.paddingTop = pad;
+  if (app.style.paddingBottom !== padB) app.style.paddingBottom = padB;
 }
 setInterval(fijarPaso, 250);
 
@@ -722,7 +743,7 @@ function renderRosco(w) {
     if (w.tie && !w.tie.rolling) o += btn('🎲 Desempatar por sorteo', 'tieRosco', '', 'big warn');
     if (w.rankDue && !w.runningSince) o += '<div class="ann" style="padding:12px;border-radius:14px;margin:8px 0"><b style="font-size:20px">📊 Terminaron ' + (w.rankEvery || 2) + ' rondas.</b><br>Antes de la próxima pregunta, despliega el ranking de la Trivia del Rosko en pantalla.</div>' + btn('📊 Terminaron ' + (w.rankEvery || 2) + ' rondas: despliega el ranking de la Trivia (obligatorio)', 'roscoRankOn', '', 'big warn rankdue');
     // «⬅️ Un paso atrás» a la vista, sobre los botones del paso (pedido de Cote, 27 nov): vuelve 1 paso con el tiempo pausado
-    o += '<div class="wkeys">' + btn('⬅️ Un paso atrás', 'wheel', d('x', 'undo'), 'wback', !w.canUndo) + btn(w.onScreen ? '📺 Rosko en pantalla ✓' : '📺 Poner rosko en pantalla', 'roscoShow', '', 'big wshow' + (step === 2 && !w.onScreen ? ' wopt' : ''), !(step === 1 || (step === 2 && !w.onScreen)) || w.rankDue);
+    o += '<div class="wkeys' + (ANIM ? '' : ' barra') + '">' + btn('⬅️ Un paso atrás', 'wheel', d('x', 'undo'), 'wback', !w.canUndo) + btn(w.onScreen ? '📺 Rosko en pantalla ✓' : '📺 Poner rosko en pantalla', 'roscoShow', '', 'big wshow' + (step === 2 && !w.onScreen ? ' wopt' : ''), !(step === 1 || (step === 2 && !w.onScreen)) || w.rankDue);
     o += btn(w.runningSince ? '⏱ Pregunta en curso' : '▶ Iniciar pregunta', 'wheel', d('x', 'start'), 'big primary', step !== 2 || w.rankDue);
     o += '<div class="row">' + btn('✔ Correcta', 'wheel', d('x', 'hit'), 'third ok', step !== 3) + btn('✘ Incorrecta', 'wheel', d('x', 'miss'), 'third bad', step !== 3) + btn('↷ Pasa', 'wheel', d('x', 'pass'), 'third warn', step !== 3) + '</div></div>';
     o += '<div class="row">' + (w.players.length > 1 ? btn('Cambiar turno', 'wheel', d('x', 'turn')) : '') + btn('Reiniciar', 'roscoReset', '', 'bad') + (w.fromBank ? btn('↻ Preguntas nuevas', 'newQ') : '') + '</div>';
@@ -784,7 +805,7 @@ function votoView(want) {
         if (rolling) o += btn('🎲 Sorteando en pantalla…', 'noop', '', 'big primary paso', true); // la tómbola sigue girando: no se sube a nadie todavía (simulación, 26 nov)
         else if (st.open && isK) o += '<div class="now"><small>🎤 Cantando · 🗳️ votación abierta · ' + (st.counts[st.open.id] || 0) + ' votos</small><b>' + h(st.open.name) + '</b><br><span class="muted">' + h(st.open.thing) + '</span></div>' + btn('🏁 Terminó la canción · Terminar votación', 'vote', d('x', 'close'), 'big primary paso');
         else if (st.open) o += '<div class="now"><small>🗳️ Votación abierta · ' + (st.counts[st.open.id] || 0) + ' votos</small><b>' + h(st.open.name) + '</b><br><span class="muted">' + h(st.open.thing) + '</span></div>' + btn('Cerrar votación', 'vote', d('x', 'close'), 'big primary paso');
-        else if (st.signup) o += '<div class="now"><small>📲 Inscripciones abiertas</small>' + st.players.length + ' inscritos</div>' + btn('Cerrar', 'vote', d('x', 'signup'), 'big');
+        else if (st.signup) o += '<div class="now"><small>📲 Inscripciones abiertas</small>' + st.players.length + ' inscritos</div>' + '<div class="barra">' + btn('Cerrar', 'vote', d('x', 'signup'), 'big') + '</div>';
         else if (!st.players.length) o += btn('📲 Abrir inscripciones', 'vote', d('x', 'signup') + d('on', '1'), 'big primary paso');
         else if (st.overflow) o += btn('🎲 Sortear los ' + st.max + ' que ' + (isK ? 'cantan' : 'participan') + ' (se inscribieron ' + st.players.length + ')', 'vote', d('x', 'draw'), 'big primary paso'); // el paso que sigue: verde y fijo, como en la plataforma (simulación, 26 nov)
         else if (next && isK) o += (st.onstage && st.onstage.id === next.id ? '<div class="now"><small>🎤 En el escenario</small><b>' + h(next.name) + '</b><br><span class="muted">' + h(next.thing) + (next.place ? ' · 📍 ' + h(next.place) : '') + '</span></div>' : soonV(voted)) + btn('🎤 Iniciar participante', 'vote', d('x', 'open') + d('id', next.id), 'big primary paso');
@@ -831,7 +852,7 @@ function desPrizeOf(st, step) { return st.prizes[Math.ceil(step / 4) - 1] || '';
 function desNth(n) { return n + '.º'; }
 function desRaffleFirst() { var r = desRaf; if (!r || r.mode === 'tie' || r.game !== 'desafio') return null; var f = (r.picked || [])[0]; return f ? { name: f, ok: (r.confirm || {})[f] === 'ok' } : null; }
 function desOpts(st, clickable) {
-  var o = '<div class="dopts">';
+  var o = '<div class="dopts' + (clickable ? ' barra' : '') + '">';
   for (var i = 0; i < st.q.options.length; i++) {
     var gone = st.hidden.indexOf(i) >= 0; var on = i === (st.pick != null ? st.pick : desPick);
     var cls = 'dopt' + (i === st.answer ? ' cor' : '') + (gone ? ' gone' : '') + (on ? ' on' : '');
