@@ -322,3 +322,15 @@ test('confeti en el GC al revelar la correcta de las preguntas 4, 8 y 12 (y no e
   assert.equal((await srv.admin.get('/api/desafio/host')).outcome, 'won');
   await h('reset');
 });
+
+// Preguntas más difíciles (Cote, 27 dic: «son demasiado fáciles… que tengan un poco de picardía»): el banco mantiene sus
+// cantidades por nivel, sin las regaladas que nombró Cote, con 4 alternativas distintas y sin preguntas repetidas
+test('banco de preguntas: 175 fáciles, 221 medias y 168 difíciles, sin las regaladas', () => {
+  const { BANK } = require('../../questions-desafio.js');
+  const count = (lv) => BANK.filter((b) => b.level === lv).length;
+  assert.equal(count('f'), 175); assert.equal(count('m'), 221); assert.equal(count('d'), 168);
+  assert.ok(!BANK.some((b) => /minutos tiene una hora/.test(b.q)), '«¿Cuántos minutos tiene una hora?» ya no está');
+  assert.ok(!BANK.some((b) => b.level !== 'f' && /De música ligera/.test(b.q)), '«De música ligera» no va en la pregunta 8');
+  assert.equal(new Set(BANK.map((b) => b.key)).size, BANK.length);
+  for (const b of BANK) assert.equal(new Set([b.a, ...b.wrong]).size, 4, b.q);
+});
