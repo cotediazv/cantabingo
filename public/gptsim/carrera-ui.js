@@ -2802,8 +2802,9 @@
         const G = st.gp; const tb = G.tab || [];
         step = G.fase === 'practica' ? '<button class="primary big paso" data-cr="practicastop">⏹ Terminar la práctica</button>' : '<button class="primary big paso" data-cr="clasifstop">⏹ Terminar la clasificación</button>';
         body = `<div class="cr-now"><small>${esc(gpFaseTxt(st))}${G.fase === 'clas' ? ' · termina sola cuando todos completan su vuelta' : ' · termina sola al minuto'}</small><b>${G.fase === 'practica' ? 'Práctica libre' : 'Vuelta lanzada'}</b></div>
-          <div class="cr-plist">${tb.map((r) => { const h = st.horses.find((x) => x.horse === r.h) || {}; return `<p style="--c:${h.color}"><em>${r.pos}.º</em><b>${esc(h.hname || '')}</b><span>${esc(h.name || '')}</span><i>${esc(gpTabCell(st, h, r.pos - 1))}</i></p>`; }).join('')}</div>
-          ${G.fase === 'practica' ? `<p class="muted">La trivia de las 500 Millas: ${G.pausa ? 'en pausa' : 'en juego'}</p><button type="button" data-cr="despausa">${G.pausa ? '▶ Seguir con la trivia' : '⏸ Pausar la trivia'}</button>` : ''}`;
+          <div class="cr-plist">${tb.map((r) => { const h = st.horses.find((x) => x.horse === r.h) || {}; return `<p style="--c:${h.color}"><em>${r.pos}.º</em><b>${esc(h.hname || '')}</b><span>${esc(h.name || '')}</span><i>${gpTabCell(st, h, r.pos - 1)}</i></p>`; }).join('')}</div>
+          ${G.fase === 'practica' ? `<p class="muted">La trivia de las 500 Millas: ${G.pausa ? 'en pausa' : 'en juego'}</p><button type="button" data-cr="despausa">${G.pausa ? '▶ Seguir con la trivia' : '⏸ Pausar la trivia'}</button>` : ''}
+          ${G.fase === 'practica' && !st.dsp && G.des && G.des.q ? `<div class="cr-trivq"><small>📢 Pregunta de la trivia</small><b>${esc(G.des.q)}</b><ol>${(G.des.alts || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>` : ''}`;
       } else if (st.phase === 'race' && st.run) {
         const order = alive.slice().sort(byPos);
         const ms = st.run.start - snow();
@@ -2812,6 +2813,7 @@
         body = `<div class="cr-now"><small>${esc(raceName(st))} · ${ms > 0 ? `largan en <span data-crleft>${Math.ceil(ms / 1000)}</span> s` : (nv > 1 ? `el primero va en la vuelta ${Math.min(nv, Math.floor(pct * nv / 100) + 1)} de ${nv} (${pct} % de la carrera)` : `el primero lleva el ${pct} % de la carrera`)}</small><b>${esc(st.run.say ? st.run.say.text : '¡Corren!')}</b></div>
           <div class="cr-plist">${order.map((h, i) => `<p style="--c:${h.color}" class="${st.run.last === h.horse ? 'last' : ''}"><em>${i + 1}.º</em><b>${esc(h.hname)}</b><span>${esc(h.name)}</span><i>${lastModo === 'gp' ? `${h.kmh || 0} km/h · batería ${Math.round(h.bat || 0)} %${h.batOn ? ' · ⚡ turbo' : ''}` : `${dec(h.tps)} t/s · potencia del público +${h.barra} %${h.turbo ? ' 🔥' : ''}`}</i>${st.cfg.turbosPorCarrera && lastModo !== 'gp' ? `<small>${h.turbos >= st.cfg.turbosPorCarrera ? '🔥 Turbo usado' : `Turbo del público: ${h.tp} de ${h.need} toques`}</small>` : ''}</p>`).join('')}</div>
           ${st.gp ? `<p class="muted">La trivia de las 500 Millas: ${st.gp.pausa ? 'en pausa' : `una pregunta cada ${st.gp.int} s`}${st.gp.des ? ` · ahora: ${esc(st.gp.des.nombre || '')}` : ''}</p><button type="button" data-cr="despausa">${st.gp.pausa ? '▶ Seguir con la trivia' : '⏸ Pausar la trivia'}</button>` : ''}
+          ${st.gp && !st.dsp && st.gp.des && st.gp.des.q ? `<div class="cr-trivq"><small>📢 Pregunta de la trivia</small><b>${esc(st.gp.des.q)}</b><ol>${(st.gp.des.alts || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>` : ''}
           <button type="button" data-cr="stop">⏹ Terminar la carrera ahora (con el orden de este momento)</button>`;
       } else if (st.rstep && st.last && (st.phase === 'result' || st.reveal === 'podio')) { // Grand Prix: el podio fijo → sigue (sin el ranking de baterías: Code 0, 22 dic; el público suma con sus 8 mejores desafíos)
         const l = st.last;

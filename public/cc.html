@@ -194,6 +194,7 @@ button.armado { background: #ffc400 !important; color: #1a1a1a !important; borde
     .paso.fijo { top: auto; bottom: 8px; -webkit-box-shadow: 0 0 0 8px #120f24, 0 -6px 18px rgba(0,0,0,.6); box-shadow: 0 0 0 8px #120f24, 0 -6px 18px rgba(0,0,0,.6); }
     .barra { position: fixed; left: 0; right: 0; bottom: 0; z-index: 49; max-height: 40vh; overflow-y: auto; -webkit-overflow-scrolling: touch; margin: 0; padding: 8px 2%; background: #120f24; border-top: 1px solid #3a3470; -webkit-box-shadow: 0 -8px 20px rgba(0,0,0,.6); box-shadow: 0 -8px 20px rgba(0,0,0,.6); }
   }
+.cr-trivq{margin:12px 0;padding:14px 16px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16)}.cr-trivq small{display:block;font-weight:700;opacity:.8;margin-bottom:6px}.cr-trivq b{display:block;font-size:1.45rem;line-height:1.25}.cr-trivq ol{margin:10px 0 0;padding-left:1.6em;list-style:upper-alpha;font-size:1.2rem;line-height:1.45}
 </style>
 </head>
 <body>
@@ -985,6 +986,8 @@ views.carrera = function () {
       if (st.gp.fase === 'practica') gp += btn('⏹ Terminar la práctica', 'crAct', d('x', 'practicastop'), 'big primary paso');
       if (st.gp.fase === 'clas') gp += btn('⏹ Terminar la clasificación', 'crAct', d('x', 'clasifstop'), 'big primary paso');
       if (st.gp.fase !== 'clas' && !st.dsp) gp += btn(st.gp.pausa ? '▶ Seguir con la trivia' : '⏸ Pausar la trivia', 'crAct', d('x', 'despausa'), '');
+      // la pregunta de la trivia y sus alternativas, grande, para el animador (Cote, 27 dic)
+      if (!st.dsp && st.gp.des && st.gp.des.q) gp += '<div class="cr-trivq"><small>📢 Pregunta de la trivia</small><b>' + h(st.gp.des.q) + '</b><ol>' + (st.gp.des.alts || []).map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ol></div>';
       gp += '<p><b>' + h(st.gp.fase === 'practica' ? 'Práctica libre' : st.gp.fase === 'clas' ? 'Clasificación · vuelta lanzada' : 'Carrera') + '</b>' + (st.gp.des ? ' · pregunta ' + h(String(st.gp.des.n || '')) + ': ' + h(st.gp.des.nombre || '') : '') + '</p>';
     }
     // la pole: «📣 Para anunciar»

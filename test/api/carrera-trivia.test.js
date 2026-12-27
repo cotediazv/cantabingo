@@ -183,3 +183,13 @@ test('el celular: «Tienes 10 segundos», la cuenta antes de la pregunta solo su
   // la práctica no da puntos: el celular no dice «+50 puntos» en la práctica
   assert.ok(src.includes("if (gp.fase === 'practica') { msg = '¡Correcta!'; sub = 'La práctica no da puntos: tu equipo carga batería'; }"));
 });
+
+// Cote, 27 dic: «La pregunta de la trivia en el panel del animador»: la pregunta y sus 4 alternativas, grande, en el panel de la
+// plataforma (práctica y carrera) y en /cc. Probado además con capturas (Playwright) con una pregunta real.
+test('la pregunta de la trivia y sus alternativas salen en el panel del animador y en /cc', () => {
+  const ui = lee('public/carrera-ui.js');
+  assert.ok(ui.includes('<div class="cr-trivq"><small>📢 Pregunta de la trivia</small><b>${esc(G.des.q)}</b>'));
+  assert.ok(ui.includes('<div class="cr-trivq"><small>📢 Pregunta de la trivia</small><b>${esc(st.gp.des.q)}</b>'));
+  assert.ok(!ui.includes('esc(gpTabCell(')); // el reloj de la vuelta ya no se ve como código
+  assert.ok(lee('public/cc.html').includes("gp += '<div class=\"cr-trivq\"><small>📢 Pregunta de la trivia</small><b>' + h(st.gp.des.q)"));
+});
