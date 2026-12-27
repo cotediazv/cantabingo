@@ -6,7 +6,7 @@ const { startServer, sleep } = require('../helpers');
 
 let srv; let sid; let people;
 before(async () => {
-  srv = await startServer({ env: { DESAFIO_AUDIENCE_MS: '1200' } });
+  srv = await startServer({ env: { DESAFIO_AUDIENCE_MS: '1200', DESAFIO_RANK_AFTER_MS: '300' } });
   ({ sid } = await srv.openRoom());
   people = [];
   for (const n of ['ANA', 'LUIS', 'PEDRO']) people.push(await srv.join(sid, n, 'PRUEBA'));
@@ -189,6 +189,14 @@ test('Trivia del Billonario: puntos por rapidez al revelar, cierre, 50:50, cambi
   assert.ok(st.crowdWinner.roll.includes(luis.name));
   assert.equal(st.crowdWinner.rollMs, 5500);
   assert.match(await hErr('crowdwin'), /ya está en pantalla/);
+  // Primero la tómbola, sin la tabla; la tabla de posiciones entra después de que sale el ganador (Cote, 27 dic)
+  assert.equal(st.rank, null);
+  await sleep(3000);
+  assert.equal((await srv.admin.get('/api/desafio/host')).rank, null); // la tómbola sigue girando
+  await sleep(3300);
+  st = await srv.admin.get('/api/desafio/host');
+  assert.ok(st.rank && st.rank.length >= 1);
+  assert.equal(st.rank[0].name, ana.name);
   // Partida nueva: la Trivia parte de cero; sin puntos no hay ganador
   await h('new', { player: 'Otra' });
   st = await h('next');

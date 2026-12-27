@@ -33,6 +33,7 @@
 
 ## Comodines
 
+- **Confirmación dentro de la página, sin la ventana del navegador** (Cote, 27 dic: «No me deja apretar los comodines… Se ve normal y no pasa nada… al recargarlo sí funcionó»): el «¿Seguro?» era `confirm()`, que el navegador puede dejar de mostrar (y entonces devuelve «no» sin preguntar) hasta recargar. Ahora el primer toque deja el botón en amarillo («¿Usar 50:50? Toca de nuevo para usarlo») y el segundo, antes de 4 s, lo usa. Igual en «Se retira» y «Terminar partida», en el panel y en `/cc`. No usar `confirm()` en los paneles de este juego. Prueba en `test/api/desafio.test.js`.
 - **La llamada en dos pasos** (pedido de Cote, 26 nov: «debería ser ir a la llamada y luego iniciar el tiempo… la persona tiene que llamar por teléfono a quien quiera y una vez que ya tenga la persona conectada, empieza a correr el tiempo. Y ahí el animador tiene que marcarlo con el botón verde… y cuando empieza a correr el tiempo, ya empieza a correr el audio»): el comodín «Llamada» (con su «¿Seguro?») deja la llamada esperando sin reloj (`phoneWait`, acción `phone`); el botón verde «⏱️ Iniciar el tiempo de la llamada (30 s)» (acción `phonestart`, `data-paso="0"`; mientras tanto «Respuesta definitiva» no es el paso) parte los 30 s y la música de la llamada; «Cancelar la llamada» (`stopphone`).
   - En las pantallas y la liviana dice «Llamada · Llamando…» mientras espera.
   - Igual en `/cc`. Prueba en `test/api/desafio.test.js`.
@@ -43,6 +44,7 @@
   - Vale más responder rápido (100 al instante, −6 por segundo, mínimo 40, como en El Rosko) y los puntos se suman **al revelar**; las respuestas de una pregunta cambiada no cuentan.
   - El comodín «Pregunta al público» usa esas mismas respuestas: **descubre al tiro su porcentaje** (Cote, 26 nov: «la gente ya va a haber marcado la opción… simplemente se descubre el resultado con el porcentaje») y cierra la pregunta para el público (antes abría 20 s de votación).
   - Ranking con el botón «Desplegar ranking» del panel (libre, sin pasos obligatorios; lo recoge la pregunta siguiente): top 10 en el tablero, el GC y los celulares.
+  - **Primero la tómbola y después la tabla** (Cote, 27 dic: «Al poner mostrar ganador del público, no hay que mostrar la tabla de posiciones. Porque primero viene como un sorteo… tenemos que esperar que salga y ahí luego mostrar la tabla»): el botón verde «🏅 Resultados del público: ganador y ranking» parte la tómbola y el servidor pone la tabla de posiciones 4 s después de que sale el ganador (`RANK_AFTER_MS` en `desafio.js`). Antes era al revés (la tabla 8 s y después la tómbola). Solo en este juego; El Rosko sigue como estaba. Igual en `/cc`.
   - Al terminar la partida, «Mostrar ganador de la Trivia del Ganador» con tómbola de 5,5 s, confeti, luces (`tombola_gira`, `trivia_ganador`) y «📣 Premio especial» en el panel.
   - La sala simulada también la juega. `/api/desafio/answer` (antes `/api/desafio/vote`), acciones `rank` y `crowdwin`, `crowd` en `db.desafio` (`desafio.js`); `phoneDesafio` en `desafio-ui.js`.
 

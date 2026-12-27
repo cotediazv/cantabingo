@@ -826,7 +826,7 @@ var DES_HOWTO = ['Un concursante sube 12 preguntas en 3 etapas, con un premio po
   'Tú también juegas: <b>responde cada pregunta desde tu celular</b> antes de la respuesta definitiva del concursante.',
   'Mientras más rápido, más puntos. Se suman al revelar la respuesta.', '<b>Premio especial</b> para el ganador de la Trivia del Ganador.'];
 var DES_LIFE = [['fifty', '50:50', '✂️'], ['audience', 'Pregunta al público', '📱'], ['phone', 'Llamada', '📞'], ['swap', 'Cambiar pregunta', '🔄']];
-var desSt = null; var desPick = null; var desPrizes = null; var desRaf = null; var desBusy = false; var desResT = null;
+var desSt = null; var desPick = null; var desPrizes = null; var desRaf = null; var desBusy = false;
 function desPrizeOf(st, step) { return st.prizes[Math.ceil(step / 4) - 1] || ''; }
 function desNth(n) { return n + '.º'; }
 function desRaffleFirst() { var r = desRaf; if (!r || r.mode === 'tie' || r.game !== 'desafio') return null; var f = (r.picked || [])[0]; return f ? { name: f, ok: (r.confirm || {})[f] === 'ok' } : null; }
@@ -902,7 +902,7 @@ function desRender(st) {
       (st.q ? '<p class="muted">La respuesta correcta era ' + DL[st.answer] + ': ' + h(st.q.options[st.answer]) + '</p>' : '');
     var cw = st.crowdWinner;
     var rolling = cw && cw.roll && cw.rollMs && new Date().getTime() + offset < cw.at + cw.rollMs;
-    if (!cw) o += rankBox + btn(desResT ? '🏅 Mostrando el ranking… en 8 s sale el ganador' : '🏅 Resultados del público: ranking y ganador', 'desResults', '', 'big primary paso', !!desResT);
+    if (!cw) o += rankBox + btn('🏅 Resultados del público: ganador y ranking', 'desResults', '', 'big primary paso');
     else if (rolling) o += ann('🥁 Trivia del Ganador', ['Sorteando en pantalla…'], ['El nombre sale aquí cuando se detenga la tómbola']);
     else o += (cw.none ? ann('🏅 Trivia del Ganador', ['Nadie sumó puntos'], ['Jugaron ' + many(cw.players, 'persona', 'personas')]) : ann('🏅 Premio especial · Ganó la Trivia del Ganador', [cw.name], [many(cw.score, 'punto', 'puntos') + ' · ' + many(cw.hits, 'acierto', 'aciertos'), 'Jugaron ' + many(cw.players, 'persona', 'personas')])) +
       rankBox + rankBtn + btn('▶ Nueva partida', 'des', d('x', 'reset'), 'big');
@@ -1021,13 +1021,9 @@ A.desNew = function () {
   var ins = document.querySelectorAll('[data-prize]'); var pz = []; for (var i = 0; i < ins.length; i++) pz.push(ins[i].value);
   desAct({ action: 'new', player: f.name, prizes: pz });
 };
-// Resultados del público en un solo botón verde (como en la plataforma): el ranking final y, a los 8 s, el ganador
-A.desResults = function () {
-  if (!desSt || desResT) return;
-  if (!desSt.rank) desAct({ action: 'rank', on: true });
-  desResT = setTimeout(function () { desResT = null; desBusy = false; desAct({ action: 'crowdwin' }); }, 8000);
-  desRender(desSt);
-};
+// Resultados del público en un solo botón verde (como en la plataforma): primero la tómbola con el ganador y, cuando sale,
+// la tabla de posiciones (Cote, 27 dic; la pone el servidor al detenerse la tómbola)
+A.desResults = function () { if (desSt) desAct({ action: 'crowdwin' }); };
 // Sorteo del participante (uno a la vez, hasta 4): el que salió y confirmó sube al escenario; si es un reemplazo, entra
 // en la partida y sigue desde la pregunta en que quedó el anterior
 function sorteoDes() {

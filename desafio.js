@@ -26,6 +26,7 @@ const GRACE_MS = 1000; // margen para los votos que venían en camino al llegar 
 const STAGE = 4; // preguntas por etapa
 const DEFAULT_PRIZES = ['Premio 1', 'Premio 2', 'Premio 3'];
 const MAX_TEAM = 4; // participantes por partida: el primero y hasta 3 reemplazos
+const RANK_AFTER_MS = Number(process.env.DESAFIO_RANK_AFTER_MS) || 4000; // la tabla de posiciones, 4 s después de que sale el ganador de la Trivia (Cote, 27 dic)
 const CROWD_ROLL_MS = 5500; // la «tómbola» del ganador de la Trivia (igual que en El Rosko)
 const points = (ms) => Math.max(40, Math.round(100 - (ms / 1000) * 6)); // 100 al instante, baja 6 por segundo, mínimo 40
 // Dificultad según el escalón: 1 a 4 fácil, 5 a 8 medio, 9 a 12 difícil (los mismos 3 niveles de las luces de Code 4)
@@ -355,7 +356,14 @@ module.exports = function desafio({ placeOf = () => '', roscoBusy = () => false,
     const cw = s.crowd.winner;
     if (b.action === 'crowdwin' && cw && !cw.none) {
       m.emit('tombola_gira');
-      setTimeout(() => { m.emit('trivia_ganador'); m.emitLater('premio_entrega', 9000); festejo(); }, CROWD_ROLL_MS);
+      // Primero la tómbola y, recién cuando sale el ganador, la tabla de posiciones (Cote, 27 dic: «Al poner mostrar
+      // ganador del público, no hay que mostrar la tabla de posiciones. Porque primero viene como un sorteo… tenemos que
+      // esperar que salga y ahí luego mostrar la tabla»; antes era al revés: la tabla 8 s y después la tómbola)
+      setTimeout(() => {
+        m.emit('trivia_ganador'); m.emitLater('premio_entrega', 9000); festejo();
+      }, CROWD_ROLL_MS);
+      // la tabla entra unos segundos después de detenerse la tómbola, para que alcance a leerse el nombre del ganador
+      setTimeout(() => { if (g().crowd.winner === cw && g().phase === 'end') { g().rankShow = true; changed(); } }, CROWD_ROLL_MS + RANK_AFTER_MS);
     }
     res.json(hostState());
   });
