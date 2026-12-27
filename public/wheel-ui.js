@@ -168,7 +168,7 @@
           <div class="w-question" id="w-question"></div>
           <button class="primary big w-accept" id="w-tie" hidden>🎲 Desempatar por sorteo</button>
           <div id="w-accepted" hidden><div class="w-accepted">✔ Ganador aceptado</div>
-            <button class="primary big w-accept paso" data-paso="2" id="w-crowd">🏅 Resultados del público: ranking y ganador</button>
+            <button class="primary big w-accept paso" data-paso="2" id="w-crowd">🏅 Resultados del público: lugares y ganador</button>
             <div class="w-ann" id="w-crowd-res" hidden></div><div id="w-after" hidden>${BACK_BINGO}</div></div>
           <div class="barra-abajo"><div class="w-flow">
             <button class="w-back" id="w-back" data-do="undo" title="Un paso atrás"><b>⬅️</b><small>Un paso atrás</small></button>
@@ -217,8 +217,15 @@
       $('#w-tie').hidden = !st.tie || st.tie.rolling;
       $('#w-accepted').hidden = !st.winAccepted;
       $('#w-crowd').hidden = !!st.crowdWinner;
-      $('#w-crowd-res').hidden = !st.crowdWinner;
+      $('#w-crowd-res').hidden = !st.crowdWinner && !st.crowdPodium;
       const many = (n, one, more) => `${n} ${n === 1 ? one : more}`; // «1 acierto», «2 aciertos»
+      // Como en El Festival (Cote, 27 dic): cada toque revela un lugar (3.º, 2.º) y el último, al gran ganador
+      const pd = st.crowdPodium;
+      if (!st.crowdWinner) {
+        const label = !pd ? '🏅 Resultados del público: lugares y ganador' : pd.next === 2 ? '🥈 Revelar el 2.º lugar' : '🏆 Revelar al gran ganador';
+        if ($('#w-crowd').textContent !== label) $('#w-crowd').textContent = label;
+        if (pd) $('#w-crowd-res').innerHTML = window.annHtml('🏅 Trivia del Rosko', pd.places.slice().reverse().map((x) => `${x.place}.º lugar: ${x.name}`), [pd.places.map((x) => `${x.name}: ${many(x.score, 'punto', 'puntos')}`).join(' · ')]);
+      }
       const cwRoll = st.crowdWinner && !st.crowdWinner.none && st.crowdWinner.rollMs && Date.now() + (st.now ? st.now - Date.now() : 0) - st.crowdWinner.at < st.crowdWinner.rollMs;
       if (cwRoll) { $('#w-crowd-res').innerHTML = window.annHtml('🥁 Trivia del Rosko', ['Sorteando en pantalla…'], ['El nombre sale aquí cuando se detiene']); clearTimeout(window.__cwT); window.__cwT = setTimeout(() => render(), st.crowdWinner.rollMs - (st.now - st.crowdWinner.at) + 300); } else
       if (st.crowdWinner) $('#w-crowd-res').innerHTML = st.crowdWinner.none ? window.annHtml('🏅 Trivia del Rosko', ['Nadie sumó puntos'], [`Jugaron ${many(st.crowdWinner.players, 'persona', 'personas')}`])
@@ -277,14 +284,13 @@
     $('#w-clock').onclick = toggleClock;
     $('#w-show').onclick = () => { if (!st.onScreen && stepOf(st) <= 2 && stepOf(st) > 0) act('show', { on: true }); };
     $('#w-rank').onclick = () => act('rank', { on: !st.rank });
-    // Resultados del público en un solo botón verde (pedido de Cote, 25 nov: «hoy son dos procesos, primero la lista y
-    // después el ganador, y deberían ser uno»): despliega el ranking final, lo deja 8 s en pantalla y saca al ganador
-    // de la Trivia con su tómbola
+    // Resultados del público en un solo botón verde (pedido de Cote, 25 nov): como en El Festival (Cote, 27 dic: «mostrar el
+    // tercer lugar, luego el segundo y luego el gran ganador. Con papelitos»), cada toque revela un lugar y el último, al
+    // ganador; la tabla de posiciones entra sola después del ganador (antes: la tabla 8 s y después la tómbola)
     $('#w-crowd').onclick = async () => {
       const b = $('#w-crowd'); if (b.disabled) return;
-      b.disabled = true; b.textContent = '🏅 Mostrando el ranking… en 8 s sale el ganador';
-      if (!st.rank) await act('rank', { on: true });
-      setTimeout(async () => { await act('crowdwin'); b.disabled = false; b.textContent = '🏅 Resultados del público: ranking y ganador'; }, 8000);
+      b.disabled = true;
+      try { await act('crowdwin'); } finally { setTimeout(() => { b.disabled = false; }, 1300); }
     };
     $('#w-tie').onclick = async () => { try { await api('POST', `/api/wheels/${id}/tiebreak`); } catch (err) { fail(err); } };
     $('#w-reset').onclick = () => { if (confirm(RESET_Q)) act('reset'); };
@@ -524,7 +530,7 @@
     })();
     const onWheel = (s) => {
       st = s;
-      if (st.winner || st.crowdWinner) rankV.hide();
+      if (st.winner || st.crowdWinner || st.crowdPodium) rankV.hide();
       soundFor(s);
       clockSound(s);
       // Ranking desplegado con el ganador ya en pantalla: los resultados finales encima (al recogerlo vuelve la felicitación)
@@ -533,6 +539,22 @@
         $('#pw').innerHTML = kind === 'obs' && !document.body.classList.contains('full')
           ? `<div class="obs-side obs-rankside wide">${rankHTML(st, 'obs-rank')}</div>`
           : `<div class="pw-rankwrap">${rankHTML(st, 'pw-rank')}</div>`;
+        return;
+      }
+      // Lugares del público antes del ganador, como en El Festival (Cote, 27 dic): el 3.º, luego el 2.º (y después el ganador)
+      if (!st.crowdWinner && st.crowdPodium) {
+        const full = document.body.classList.contains('full');
+        const pd = st.crowdPodium; const x = pd.places[pd.places.length - 1];
+        const key = `pod|${pd.at}`;
+        clearTimeout(winTimer); clearTimeout(shrinkTimer);
+        if (wonBy === key) return;
+        wonBy = key;
+        if (full) sfx.play('hit'); // el golpe del Festival al revelar un lugar
+        const ord = x.place === 2 ? '2.º' : '3.er'; const cup = x.place === 2 ? '🥈' : '🥉';
+        const before = pd.places.slice(0, -1).map((y) => `${y.place === 2 ? '2.º' : '3.er'} lugar: ${esc(y.name)}`).join(' · ');
+        $('#pw').innerHTML = full ? `<div class="win-screen"><div class="win-card"><span class="win-trophy">${cup}</span><span class="win-text">${ord} lugar de la Trivia del Rosko</span><span class="win-name" style="--n:${x.name.length}">${esc(x.name)}</span>
+              <span class="win-sub">${x.score} puntos${before ? ` · ${before}` : ''}</span></div></div>`
+          : `<div class="rosco-winlow"><span class="rosco-winlow-tag">${window.sinEmoji(`${cup} ${ord} lugar · Trivia del Rosko`)}</span><b style="--n:${x.name.length}">${esc(x.name)}</b><small>${x.score} puntos${before ? ` · ${before}` : ''}</small></div>`;
         return;
       }
       // Ganador del Rosko en línea (el público): 15 segundos en pantalla y después se retira

@@ -463,8 +463,9 @@ function animRank(w) {
   for (var i = 0; i < top.length; i++) o += '<p class="an-rk' + (i < 3 ? ' top' : '') + '"><em>' + (i + 1) + '.º</em><i>' + top[i].score + ' pts</i>' + h(top[i].name) + '</p>';
   pop('an-rank', o);
 }
-// Resultados del público en un solo botón verde: despliega el ranking y a los 8 s muestra al ganador de la Trivia
-function anim_crowdBoth() { if (!W) return; if (!W.rank) wheelAct({ action: 'rank', on: true }); setTimeout(function () { wheelAct({ action: 'crowdwin' }); }, 8000); toast('Ranking en pantalla; en 8 segundos, el ganador de la Trivia'); };
+// Resultados del público en un solo botón verde: como en El Festival (Cote, 27 dic), cada toque revela un lugar (3.º, 2.º)
+// y el último, al gran ganador; la tabla entra sola después del ganador (antes: la tabla 8 s y después la tómbola)
+function anim_crowdBoth() { if (!W) return; wheelAct({ action: 'crowdwin' }); };
 
 // ---------- Vistas ----------
 var views = {};
@@ -750,7 +751,7 @@ function renderRosco(w) {
   } else {
     if (w.winner) o += ann('🏆 Premio mayor · ' + (w.winner.full ? '¡Completó el rosko!' : 'Ganó El Rosko'), [w.winner.name], [many(w.winner.hits, 'acierto', 'aciertos') + ' · ' + many(w.winner.misses, 'fallo', 'fallos') + (w.winner.byDraw ? ' · salió en el desempate' : '')]);
     if (!w.crowdWinner && w.canUndo) o += btn('⬅️ Un paso atrás (si el ganador fue un error)', 'wheel', d('x', 'undo'), 'wback'); // ya no hay «Aceptar ganador» (Cote, 27 nov)
-    if (!w.crowdWinner) o += ANIM ? btn('🏅 Resultados del público: ranking y ganador', 'crowdBoth', '', 'big primary paso') : btn('🏅 Mostrar ganador de la Trivia del Rosko', 'wheel', d('x', 'crowdwin'), 'big primary');
+    if (!w.crowdWinner) o += podAnn(w.crowdPodium, 'Trivia del Rosko') + (ANIM ? btn(podLabel(w.crowdPodium), 'crowdBoth', '', 'big primary paso') : btn(podLabel(w.crowdPodium), 'wheel', d('x', 'crowdwin'), 'big primary'));
     else o += w.crowdWinner.none ? ann('🏅 Trivia del Rosko', ['Nadie sumó puntos'], ['Jugaron ' + many(w.crowdWinner.players, 'persona', 'personas')]) : ann('🏅 Premio especial · Ganó la Trivia del Rosko', [w.crowdWinner.name], [many(w.crowdWinner.score, 'punto', 'puntos') + ' · ' + many(w.crowdWinner.hits, 'acierto', 'aciertos'), 'Jugaron ' + many(w.crowdWinner.players, 'persona', 'personas')]);
   }
   if (!(w.rankDue && !w.rank) && (w.rankReady || w.rank)) o += btn(w.rank ? '🏅 Recoger ranking (está en pantalla)' : w.rankLate ? '🔒 Últimos 60 segundos: el ranking se revela al final' : '🏅 Desplegar ranking de la Trivia (top 10)', 'roscoRank', '', 'big' + (w.rank ? ' on' : ''), !w.rank && w.rankLate); // con el ranking obligatorio, un solo botón (el de arriba)
@@ -923,7 +924,9 @@ function desRender(st) {
       (st.q ? '<p class="muted">La respuesta correcta era ' + DL[st.answer] + ': ' + h(st.q.options[st.answer]) + '</p>' : '');
     var cw = st.crowdWinner;
     var rolling = cw && cw.roll && cw.rollMs && new Date().getTime() + offset < cw.at + cw.rollMs;
-    if (!cw) o += rankBox + btn('🏅 Resultados del público: ganador y ranking', 'desResults', '', 'big primary paso');
+    // Como en El Festival (Cote, 27 dic): cada toque revela un lugar (3.º, 2.º) y el último, al ganador; la tabla después
+    var pd = st.crowdPodium;
+    if (!cw) o += podAnn(pd, 'Trivia del Ganador') + rankBox + btn(podLabel(pd), 'desResults', '', 'big primary paso');
     else if (rolling) o += ann('🥁 Trivia del Ganador', ['Sorteando en pantalla…'], ['El nombre sale aquí cuando se detenga la tómbola']);
     else o += (cw.none ? ann('🏅 Trivia del Ganador', ['Nadie sumó puntos'], ['Jugaron ' + many(cw.players, 'persona', 'personas')]) : ann('🏅 Premio especial · Ganó la Trivia del Ganador', [cw.name], [many(cw.score, 'punto', 'puntos') + ' · ' + many(cw.hits, 'acierto', 'aciertos'), 'Jugaron ' + many(cw.players, 'persona', 'personas')])) +
       rankBox + rankBtn + btn('▶ Nueva partida', 'des', d('x', 'reset'), 'big');
@@ -1045,6 +1048,15 @@ A.desNew = function () {
 // Resultados del público en un solo botón verde (como en la plataforma): primero la tómbola con el ganador y, cuando sale,
 // la tabla de posiciones (Cote, 27 dic; la pone el servidor al detenerse la tómbola)
 A.desResults = function () { if (desSt) desAct({ action: 'crowdwin' }); };
+// Lugares del público ya revelados (El Rosko y ¿Quién quiere ser ganador?) y el texto del botón que sigue
+function podAnn(pd, trivia) {
+  if (!pd) return '';
+  var lines = []; var sub = [];
+  for (var i = pd.places.length - 1; i >= 0; i--) lines.push(pd.places[i].place + '.º lugar: ' + pd.places[i].name);
+  for (var j = 0; j < pd.places.length; j++) sub.push(pd.places[j].name + ': ' + many(pd.places[j].score, 'punto', 'puntos'));
+  return ann('🏅 ' + trivia, lines, [sub.join(' · ')]);
+}
+function podLabel(pd) { return !pd ? '🏅 Resultados del público: lugares y ganador' : pd.next === 2 ? '🥈 Revelar el 2.º lugar' : '🏆 Revelar al gran ganador'; }
 // Sorteo del participante (uno a la vez, hasta 4): el que salió y confirmó sube al escenario; si es un reemplazo, entra
 // en la partida y sigue desde la pregunta en que quedó el anterior
 function sorteoDes() {

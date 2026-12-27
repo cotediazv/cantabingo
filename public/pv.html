@@ -1072,6 +1072,9 @@
         if (rolling) o += '<div class="mid" style="margin-top:3rem">Y el ganador de la Trivia es…</div><div class="big gold" style="margin-top:2rem">' + se('🥁') + '</div>';
         else if (cw.none) o += '<div class="mid" style="margin-top:3rem">La Trivia del Ganador</div><b class="big fit" style="display:block">Nadie sumó puntos</b>';
         else o += '<div class="mid gold" style="margin-top:3rem">Premio especial · Ganó la Trivia</div><b class="big fit" style="display:block">' + h(cw.name) + '</b><div class="mid">' + cw.score + ' puntos · ' + cw.hits + (cw.hits === 1 ? ' acierto' : ' aciertos') + '</div>';
+      } else if (s.phase === 'end' && s.crowdPodium) { // los lugares del público antes del ganador, como en El Festival (Cote, 27 dic)
+        var px = s.crowdPodium.places[s.crowdPodium.places.length - 1];
+        o += '<div class="mid gold" style="margin-top:3rem">' + px.place + '.º lugar de la Trivia</div><b class="big fit" style="display:block">' + h(px.name) + '</b><div class="mid">' + px.score + ' puntos</div>';
       } else if (s.phase === 'end') {
         o += '<b class="big gold fit" style="display:block;margin-top:3rem">' + ({ won: '¡Ganó el juego!', retired: 'Se retira', lost: 'Fin del juego' }[s.outcome] || '') + '</b>';
         var pw = s.prizeWinners || [];

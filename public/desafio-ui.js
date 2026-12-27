@@ -109,7 +109,7 @@
       const box = $('#dc-body');
       if (!box || !st) return;
       syncClocks(st);
-      const s = JSON.stringify([st.phase, st.step, st.q && st.q.text, st.hidden, st.pick, st.used, st.audience, st.live, st.phoneUntil > st.now, st.phoneWait, pick, armed, st.crowd, st.rank, st.rankPlayers, st.crowdWinner, rollLeft(st) > 200]);
+      const s = JSON.stringify([st.phase, st.step, st.q && st.q.text, st.hidden, st.pick, st.used, st.audience, st.live, st.phoneUntil > st.now, st.phoneWait, pick, armed, st.crowd, st.rank, st.rankPlayers, st.crowdWinner, st.crowdPodium, rollLeft(st) > 200]);
       if (s === sig) return;
       if (st.phase === 'setup' && sig && JSON.parse(sig)[0] === 'setup') return; // no se borra lo que se está escribiendo
       sig = s;
@@ -172,7 +172,14 @@
       const rankBtn = `<button type="button" class="big dc-rankbtn ${st.rank ? 'on' : ''}" data-rank>${st.rank ? '🏅 Recoger ranking (está en pantalla)' : '🏅 Desplegar ranking final'}</button>`;
       // Resultados del público en un solo botón verde (pedido de Cote, 25 nov): primero la tómbola con el ganador y, cuando
       // sale, la tabla de posiciones (Cote, 27 dic; la pone el servidor al detenerse la tómbola)
-      if (!cw) return `${rankBox}<button class="primary big paso" data-paso="2" data-results>🏅 Resultados del público: ganador y ranking</button>`;
+      // Como en El Festival (Cote, 27 dic: «mostrar el tercer lugar, luego el segundo y luego el gran ganador. Con
+      // papelitos»): cada toque del botón verde revela un lugar y el último, al ganador; la tabla entra después
+      if (!cw) {
+        const pd = st.crowdPodium;
+        const said = pd ? window.annHtml(`📣 🏅 ${TRIVIA}`, pd.places.slice().reverse().map((x) => `${x.place}.º lugar: ${x.name}`), [pd.places.map((x) => `${x.name}: ${many(x.score, 'punto', 'puntos')}`).join(' · ')]) : '';
+        const label = !pd ? '🏅 Resultados del público: lugares y ganador' : pd.next === 2 ? '🥈 Revelar el 2.º lugar' : '🏆 Revelar al gran ganador';
+        return `${said}${rankBox}<button class="primary big paso" data-paso="2" data-results>${label}</button>`;
+      }
       const left = rollLeft(st);
       if (left > 200) { setTimeout(() => { sig = ''; paint(); }, left + 50); return window.annHtml(`🥁 ${TRIVIA}`, ['Sorteando en pantalla…'], ['El nombre sale aquí cuando se detenga la tómbola']); }
       const ann = cw.none ? window.annHtml(`🏅 ${TRIVIA}`, ['Nadie sumó puntos'], [`Jugaron ${many(cw.players, 'persona', 'personas')}`])
@@ -256,6 +263,9 @@
       } else if (cw) {
         body = cw.none ? `<div class="prosco-win">🏅 ${TRIVIA}<small>Esta vez nadie sumó puntos</small></div>`
           : `<div class="prosco-win">🏅 ${esc(cw.name)}<small>¡Ganó ${TRIVIA_L}! · ${many(cw.score, 'punto', 'puntos')}</small></div>`;
+      } else if (st.phase === 'end' && st.crowdPodium) { // los lugares del público, como en El Festival
+        const x = st.crowdPodium.places[st.crowdPodium.places.length - 1];
+        body = `<div class="prosco-win">${x.place === 2 ? '🥈' : '🥉'} ${esc(x.name)}<small>${x.place}.º lugar de ${TRIVIA_L} · ¡Ya viene el ganador! Mira la pantalla</small></div>`;
       } else if (st.phase === 'question' && st.q) {
         const mine = st.mine != null ? st.mine : sending;
         const open = st.crowd && st.crowd.open;
@@ -354,8 +364,18 @@
     ${st.rank.length ? `<ol>${st.rank.map((x) => `<li><span>${esc(x.name)}</span><em>${x.score} pts</em></li>`).join('')}</ol>` : '<p>Todavía nadie suma puntos</p>'}
     <span>${many(st.rankPlayers, 'persona jugando', 'personas jugando')}</span></div>`;
   let rolled = '';
+  const ORD = { 1: '1.er', 2: '2.º', 3: '3.er' };
+  // Los lugares del público, como en El Festival: el último revelado en grande y los anteriores abajo (Cote, 27 dic)
+  const podiumHTML = (st, full) => {
+    const pd = st.crowdPodium;
+    const last = pd.places[pd.places.length - 1];
+    if (full && rolled !== `p${pd.at}`) { rolled = `p${pd.at}`; sfx.play('hit'); } // el golpe del Festival al revelar un lugar
+    const before = pd.places.slice(0, -1).map((x) => `${ORD[x.place]} lugar: ${esc(x.name)}`).join(' · ');
+    return `<div class="d-cw d-podio"><span class="d-cup">${last.place === 2 ? '🥈' : '🥉'}</span><small>${ORD[last.place]} lugar · ${TRIVIA}</small><b ${n(last.name)}>${esc(last.name)}</b><span>${many(last.score, 'punto', 'puntos')} · ${many(last.hits, 'acierto', 'aciertos')}${before ? ` · ${before}` : ''}</span></div>`;
+  };
   const winnerHTML = (st, full) => {
     const cw = st.crowdWinner;
+    if (!cw) return podiumHTML(st, full);
     const left = rollLeft(st);
     if (left > 200) {
       const key = `${cw.at}`;
@@ -474,7 +494,7 @@
       else if (st.phase === 'swap') main = `<section class="d-cover"><small>${esc(st.out)} quedó fuera</small><b ${n('Sorteamos un reemplazo')}>Sorteamos un reemplazo</b><span>Sigue desde la pregunta ${st.step} · ${esc(stageTxt(st, st.step))}</span><span class="d-sub">Participante <b>${st.team.length + 1} de 4</b></span></section>`;
       else if (st.phase === 'subintro') main = `<section class="d-cover"><small>Entra el reemplazo · participante ${st.team.length} de 4</small><b ${n(st.player)}>${esc(st.player)}</b>${window.placeTag(st.place, 'd-place')}<span>Sigue desde la pregunta ${st.step} · ${esc(stageTxt(st, st.step))}</span></section>`;
       else if (st.rank) main = `<section class="d-cover d-wide">${rankList(st)}</section>`; // a todo el ancho, para que quepan los nombres
-      else if (st.phase === 'end' && st.crowdWinner) main = `<section class="d-cover">${winnerHTML(st, true)}</section>`;
+      else if (st.phase === 'end' && (st.crowdWinner || st.crowdPodium)) main = `<section class="d-cover">${winnerHTML(st, true)}</section>`;
       else if (st.phase === 'end') main = `<section class="d-cover">${endHTML(st)}</section>`;
       else {
         main = `<section class="d-play">
@@ -502,7 +522,7 @@
       const bottom = st.phase === 'intro' ? `<div class="dg-bar dg-intro"><small>${esc(st.title)} · Concursante · Premios: ${st.prizes.map((x, i) => `${i + 1}) ${esc(x)}`).join(' · ')}</small><b ${n(st.player)}>${esc(st.player)}</b>${window.placeTag(st.place, 'd-place')}</div>`
         : st.phase === 'swap' ? `<div class="dg-bar dg-intro"><small>${esc(st.out)} quedó fuera · sigue desde la pregunta ${st.step}</small><b>Sorteamos un reemplazo</b></div>`
         : st.phase === 'subintro' ? `<div class="dg-bar dg-intro"><small>Entra el reemplazo · participante ${st.team.length} de 4 · sigue desde la pregunta ${st.step}</small><b ${n(st.player)}>${esc(st.player)}</b>${window.placeTag(st.place, 'd-place')}</div>`
-        : st.phase === 'end' && st.crowdWinner ? `<div class="dg-bar dg-intro">${winnerHTML(st, false)}</div>`
+        : st.phase === 'end' && (st.crowdWinner || st.crowdPodium) ? `<div class="dg-bar dg-intro">${winnerHTML(st, false)}</div>`
         : st.phase === 'end' ? `<div class="dg-bar dg-intro"><small>${esc(st.player)} · ${{ won: '¡Ganó el juego!', retired: 'Se retira', lost: 'Fin del juego' }[st.outcome]}</small><b>${esc(prizesTxt(st))}</b></div>`
           : `<div class="dg-bar"><div class="d-q"><small>Pregunta ${st.step} · ${esc(stageTxt(st, st.step))}</small><b ${n(st.q.text)}>${esc(st.q.text)}</b></div>${optionsHTML(st)}</div>`;
       box.innerHTML = `<aside class="dg-side">${lifeIcons(st)}${ladder(st)}</aside>

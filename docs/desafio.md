@@ -45,8 +45,7 @@
   - Vale más responder rápido (100 al instante, −6 por segundo, mínimo 40, como en El Rosko) y los puntos se suman **al revelar**; las respuestas de una pregunta cambiada no cuentan.
   - El comodín «Pregunta al público» usa esas mismas respuestas: **descubre al tiro su porcentaje** (Cote, 26 nov: «la gente ya va a haber marcado la opción… simplemente se descubre el resultado con el porcentaje») y cierra la pregunta para el público (antes abría 20 s de votación).
   - Ranking con el botón «Desplegar ranking» del panel (libre, sin pasos obligatorios; lo recoge la pregunta siguiente): top 10 en el tablero, el GC y los celulares.
-  - **Primero la tómbola y después la tabla** (Cote, 27 dic: «Al poner mostrar ganador del público, no hay que mostrar la tabla de posiciones. Porque primero viene como un sorteo… tenemos que esperar que salga y ahí luego mostrar la tabla»): el botón verde «🏅 Resultados del público: ganador y ranking» parte la tómbola y el servidor pone la tabla de posiciones 4 s después de que sale el ganador (`RANK_AFTER_MS` en `desafio.js`). Antes era al revés (la tabla 8 s y después la tómbola). Solo en este juego; El Rosko sigue como estaba. Igual en `/cc`.
-  - Al terminar la partida, «Mostrar ganador de la Trivia del Ganador» con tómbola de 5,5 s, confeti, luces (`tombola_gira`, `trivia_ganador`) y «📣 Premio especial» en el panel.
+  - **Ganador del público como en El Festival: 3.º, 2.º y el gran ganador, con papelitos** (Cote, 27 dic: «Que mostráramos primero, como es en el festival, casi similar, a mostrar el tercer lugar, luego el segundo y luego el gran ganador. Con papelitos.»): el botón verde «🏅 Resultados del público: lugares y ganador» revela el **3.er lugar**; el siguiente toque, «🥈 Revelar el 2.º lugar»; el último, «🏆 Revelar al gran ganador», con confeti en el GC (`festejo()`), «Premio especial» y luces (`trivia_ganador`). Si sumaron solo dos, parte en el 2.º; si sumó uno, el primer toque ya es el ganador. **Con empate arriba**, el ganador sale de la tómbola entre los empatados (5,5 s, `tombola_gira`; el otro empatado queda 2.º); sin empate, sin tómbola. Cada lugar sale en el tablero, el GC, la pantalla liviana y los celulares, y en el panel («📣 Para anunciar» con los lugares y sus puntos). **La tabla de posiciones entra después**, sola, 4 s después de que sale el ganador (`RANK_AFTER_MS`). Lógica común en `podio.js` (`crowdStep`, `podiumView`, `crowdPodium` en el estado). Igual en El Rosko y en ¿Quién quiere ser ganador?, en el panel, `/cc` y la sesión del animador.
   - La sala simulada también la juega. `/api/desafio/answer` (antes `/api/desafio/vote`), acciones `rank` y `crowdwin`, `crowd` en `db.desafio` (`desafio.js`); `phoneDesafio` en `desafio-ui.js`.
 
 ## Audios
@@ -71,3 +70,7 @@
 ## Pendiente
 
 - «¿Quién quiere ser ganador?» (juego de Gabriel): el 25 nov Cote pidió el nombre, las 12 preguntas, los avisos de luces, un participante a la vez con hasta 3 reemplazos y los premios por etapa (hecho y publicado por Code 1). Lo que siga en ese juego, solo con pedido de Cote.
+
+## Historia
+
+- 27 dic: ganador del público, antes del podio (3.º, 2.º y ganador): primero la tómbola entre los 8 mejores (5,5 s) y después la tabla; antes de eso, la tabla 8 s y después la tómbola.

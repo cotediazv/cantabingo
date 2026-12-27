@@ -1,11 +1,11 @@
 // El Rosco y la Trivia del Rosco (el público responde desde el celular con 3 alternativas).
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer } = require('../helpers');
+const { startServer, sleep } = require('../helpers');
 
 let srv; let sid; let ana; let luis;
 before(async () => {
-  srv = await startServer();
+  srv = await startServer({ env: { DESAFIO_RANK_AFTER_MS: '300' } });
   ({ sid } = await srv.openRoom());
   ana = await srv.join(sid, 'ANA', 'PRUEBA');
   luis = await srv.join(sid, 'LUIS', 'PRUEBA');
@@ -71,12 +71,22 @@ test('rosco: preguntas del banco, la respuesta no sale al público, prioridad en
   assert.deepEqual(rk.people.sort(), ['ANA PRUEBA', 'LUIS PRUEBA']);
   await act(id, 'rank');
   assert.equal((await srv.admin.get(`/api/wheels/${id}`)).rank[0].name, 'ANA PRUEBA');
-  // Ganador de la Trivia: el ranking se recoge para que se vea la tómbola, y el ganador queda 6 s después de detenerse
+  // Ganador de la Trivia como en El Festival (Cote, 27 dic): el ranking se recoge, primero el 2.º lugar y después el
+  // ganador (6 s en pantalla); la tabla vuelve sola después del ganador
   await act(id, 'crowdwin');
-  const cw = await srv.admin.get(`/api/wheels/${id}`);
+  let cw = await srv.admin.get(`/api/wheels/${id}`);
   assert.equal(cw.rank, null);
+  if (cw.crowdPodium) { // LUIS sumó puntos: primero su lugar
+    assert.equal(cw.crowdWinner, null);
+    assert.equal(cw.crowdPodium.places[0].name, 'LUIS PRUEBA');
+    await act(id, 'crowdwin');
+    cw = await srv.admin.get(`/api/wheels/${id}`);
+  }
   assert.equal(cw.crowdWinner.name, 'ANA PRUEBA');
   assert.equal(cw.crowdWinner.holdMs, 6000);
+  assert.equal(cw.crowdWinner.rollMs, 0); // sin empate, sin tómbola
+  await sleep(800);
+  assert.equal((await srv.admin.get(`/api/wheels/${id}`)).rank[0].name, 'ANA PRUEBA');
 
   // Terminó la partida: la pantalla vuelve a obedecer
   assert.deepEqual(await srv.admin.post('/api/stage', { show: 'bingo' }), { show: 'bingo' });

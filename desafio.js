@@ -16,6 +16,7 @@
 // cierra la pregunta para el público. Ranking con botón y, al final, el ganador del público con tómbola.
 const crypto = require('crypto');
 const { BANK } = require('./questions-desafio.js');
+const { crowdStep, podiumView } = require('./podio.js');
 
 const TITLE = '¿Quién quiere ser ganador?';
 const STEPS = 12;
@@ -137,7 +138,7 @@ module.exports = function desafio({ placeOf = () => '', roscoBusy = () => false,
       // La Trivia del Billonario
       crowd: { qid: s.qid, open: !!s.open && s.phase === 'question', answered: t.total, players: standings().table.length },
       rank: s.rankShow ? topOf(10) : null, rankPlayers: s.rankShow ? standings().table.length : 0,
-      crowdWinner: s.crowd.winner,
+      crowdWinner: s.crowd.winner, crowdPodium: podiumView(s.crowd),
     };
   };
 
@@ -311,15 +312,12 @@ module.exports = function desafio({ placeOf = () => '', roscoBusy = () => false,
     },
     // Ranking de la Trivia en pantalla (botón libre); se recoge con el mismo botón o con la pregunta siguiente
     rank(s, b) { s.rankShow = b.on !== false; },
-    // Ganador del público, al terminar la partida: entre los empatados arriba, al azar, con una tómbola en pantalla
+    // Ganador del público como en El Festival (Cote, 27 dic): cada toque revela un lugar (3.º, 2.º) y el último, al ganador
+    // (con tómbola solo si hay empate arriba); la tabla de posiciones entra después (ver más abajo). podio.js
     crowdwin(s) {
       if (s.phase !== 'end') throw new Error('El ganador de la Trivia se muestra al terminar la partida');
-      if (s.crowd.winner) throw new Error('El ganador de la Trivia ya está en pantalla');
-      const table = standings().table.filter((t) => t.score > 0);
-      if (!table.length) { s.crowd.winner = { none: true, name: '', score: 0, hits: 0, players: standings().table.length, at: Date.now() }; return; }
-      const top = table.filter((t) => t.score === table[0].score && t.hits === table[0].hits);
-      const pick = top[crypto.randomInt(top.length)];
-      s.crowd.winner = { name: pick.name, score: pick.score, hits: pick.hits, players: standings().table.length, at: Date.now(), roll: table.slice(0, 8).map((t) => t.name), rollMs: CROWD_ROLL_MS };
+      const r = crowdStep(s.crowd, standings().table.filter((t) => t.score > 0), standings().table.length, { rollMs: CROWD_ROLL_MS });
+      if (r !== 'place' && r !== 'winner') throw new Error(r);
       s.rankShow = false;
     },
     reset(s) {
@@ -333,7 +331,7 @@ module.exports = function desafio({ placeOf = () => '', roscoBusy = () => false,
     const act = actions[String(b.action)];
     if (!act) return fail(res, 400, 'Acción no válida');
     if (roscoBusy() && String(b.action) !== 'reset') return fail(res, 409, 'El Rosko está en juego: este juego se juega cuando termine la partida'); // la pantalla no puede cambiar (simulación, 26 nov)
-    const before = g().phase;
+    const before = g().phase; const hadCw = g().crowd.winner;
     try { act(g(), b); } catch (err) { return fail(res, 400, err.message); }
     // Cualquier paso de la partida la pone en pantalla, como en El Festival (simulación del 26 nov); el sorteo del reemplazo
     // tiene su propia pantalla y «Terminar partida» la deja en blanco
@@ -357,16 +355,15 @@ module.exports = function desafio({ placeOf = () => '', roscoBusy = () => false,
     if (before !== 'end' && s.phase === 'end' && s.outcome === 'won') { m.emit('desafio_ganador'); m.emitLater('premio_entrega', 9000); festejo('final'); }
     // Luces y confeti con el ganador de la Trivia (como en El Rosko): la tómbola gira y, al detenerse, el ganador
     const cw = s.crowd.winner;
-    if (b.action === 'crowdwin' && cw && !cw.none) {
-      m.emit('tombola_gira');
+    if (b.action === 'crowdwin' && cw && !cw.none && cw !== hadCw) {
+      const ms = cw.rollMs || 0;
+      if (ms) m.emit('tombola_gira');
+      setTimeout(() => { m.emit('trivia_ganador'); m.emitLater('premio_entrega', 9000); festejo(); }, ms);
       // Primero la tómbola y, recién cuando sale el ganador, la tabla de posiciones (Cote, 27 dic: «Al poner mostrar
       // ganador del público, no hay que mostrar la tabla de posiciones. Porque primero viene como un sorteo… tenemos que
       // esperar que salga y ahí luego mostrar la tabla»; antes era al revés: la tabla 8 s y después la tómbola)
-      setTimeout(() => {
-        m.emit('trivia_ganador'); m.emitLater('premio_entrega', 9000); festejo();
-      }, CROWD_ROLL_MS);
-      // la tabla entra unos segundos después de detenerse la tómbola, para que alcance a leerse el nombre del ganador
-      setTimeout(() => { if (g().crowd.winner === cw && g().phase === 'end') { g().rankShow = true; changed(); } }, CROWD_ROLL_MS + RANK_AFTER_MS);
+      // la tabla entra unos segundos después de que sale el ganador, para que alcance a leerse su nombre
+      setTimeout(() => { if (g().crowd.winner === cw && g().phase === 'end') { g().rankShow = true; changed(); } }, ms + RANK_AFTER_MS);
     }
     res.json(hostState());
   });

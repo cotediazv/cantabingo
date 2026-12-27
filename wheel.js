@@ -3,6 +3,7 @@
 const crypto = require('crypto');
 const { BANK, CONTAINS } = require('./questions-bank.js');
 const ALTERNATIVES = require('./questions-alternatives.js');
+const { crowdStep, podiumView } = require('./podio.js');
 
 const LETTERS = 'ABCDEFGHIJLMNÑOPQRSTUVXYZ';
 const OPEN = (st) => st === 'pending' || st === 'pass';
@@ -113,6 +114,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
   // queda a los que siguen jugando
   const LATE_MS = 60000;
   const CROWD_ROLL_MS = 5500; // la «tómbola» del ganador de la Trivia
+  const RANK_AFTER_MS = Number(process.env.DESAFIO_RANK_AFTER_MS) || 4000; // la tabla, 4 s después del ganador (como en ¿Quién quiere ser ganador?)
   const CROWD_HOLD_MS = 6000; // y después de detenerse, el ganador queda 6 s en pantalla y sale solo (Cote, 27 nov)
   const late = (w) => winnerOf(w) < 0 && w.players.reduce((t, c, i) => t + (active(c) ? liveRemaining(w, i) : 0), 0) <= LATE_MS;
   const rankDue = (w) => {
@@ -240,16 +242,13 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
         // (pedido de Cote: con un fallo o un paso el rosko sale al instante del GC y queda solo el marcador, hasta la próxima pregunta)
         return null;
       }
-      case 'crowdwin': { // el animador da a conocer al ganador del público
-        const table = standings(w).filter((t) => t.score > 0);
-        // Sin puntos no hay ganador, pero se puede seguir: queda anotado que nadie sumó (pedido de Cote: el paso es obligatorio)
-        if (!table.length) { crowdOf(w).winner = { none: true, name: '', score: 0, hits: 0, players: standings(w).length, at: Date.now(), holdMs: CROWD_HOLD_MS }; w.rankShow = false; return null; }
-        const top = table.filter((t) => t.score === table[0].score && t.hits === table[0].hits);
-        const pick = top[crypto.randomInt(top.length)];
-        // Con redoble y una «tómbola» que pasa por los mejores antes de detenerse en el ganador (pedido de Cote, 24 nov)
-        const roll = table.slice(0, 8).map((t) => t.name);
-        crowdOf(w).winner = { name: pick.name, score: pick.score, hits: pick.hits, players: standings(w).length, at: Date.now(), roll, rollMs: CROWD_ROLL_MS, holdMs: CROWD_HOLD_MS };
-        w.rankShow = false; // el ranking se recoge para que se vea la tómbola y el ganador (como en ¿Quién quiere ser ganador?)
+      // Ganador del público como en El Festival (Cote, 27 dic: «mostrar el tercer lugar, luego el segundo y luego el gran
+      // ganador. Con papelitos»): cada toque revela un lugar y el último, al ganador (tómbola solo si hay empate arriba).
+      // Sin puntos no hay ganador, pero se puede seguir: queda anotado que nadie sumó (pedido de Cote: el paso es obligatorio)
+      case 'crowdwin': {
+        const r = crowdStep(crowdOf(w), standings(w).filter((t) => t.score > 0), standings(w).length, { rollMs: CROWD_ROLL_MS, extra: { holdMs: CROWD_HOLD_MS } });
+        if (r !== 'place' && r !== 'winner') return r;
+        w.rankShow = false; // el ranking se recoge para que se vean los lugares y el ganador; vuelve después del ganador
         return null;
       }
       case 'acceptwin': // ya no hay botón (Cote, 27 nov: el ganador es un hecho); queda por compatibilidad con paneles viejos
@@ -288,7 +287,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
       }
       // «Reiniciar» también trae preguntas nuevas del banco (Cote, 27 dic: «El juego tiene que ir refrescando sus preguntas cada vez
       // que se juega»): las menos usadas, así no repite las que se acaban de jugar (`b.mismas`: «Preguntas nuevas» ya las eligió)
-      case 'reset': settle(w); if (w.bank && !(b && b.mismas)) { w.questions = pickQuestions(w.letters, w.players.length, w.bank.cats, w.bank.levels); w.crowd = null; } w.resetAt = Date.now(); w.rankOk = false; w.onScreen = false; w.ready = false; if (w.crowd) { w.crowd.ans = {}; w.crowd.shown = {}; w.crowd.winner = null; } w.winAccepted = false; w.tieWinner = null; w.history = []; w.turn = 0; w.plays = []; w.turnPlayed = false; w.reveal = null; w.players = freshPlayers(w); return null;
+      case 'reset': settle(w); if (w.bank && !(b && b.mismas)) { w.questions = pickQuestions(w.letters, w.players.length, w.bank.cats, w.bank.levels); w.crowd = null; } w.resetAt = Date.now(); w.rankOk = false; w.onScreen = false; w.ready = false; if (w.crowd) { w.crowd.ans = {}; w.crowd.shown = {}; w.crowd.winner = null; w.crowd.podium = null; } w.winAccepted = false; w.tieWinner = null; w.history = []; w.turn = 0; w.plays = []; w.turnPlayed = false; w.reveal = null; w.players = freshPlayers(w); return null;
       default: return 'Acción desconocida';
     }
   }
@@ -319,7 +318,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     // Rosko en línea: alternativas de la pregunta en juego, respuestas de las letras ya resueltas y ganador del público
     crowd: liveKey(w) && optionsFor(w, liveKey(w)) ? { key: liveKey(w), options: optionsFor(w, liveKey(w)) } : null,
     crowdSolved: solvedKeys(w),
-    crowdWinner: (w.crowd || {}).winner || null,
+    crowdWinner: (w.crowd || {}).winner || null, crowdPodium: podiumView(w.crowd),
     // Ranking de la Trivia del Rosko desplegado (pedido de Cote): los 10 primeros puestos, en pantalla y en el GC
     rank: w.rankShow ? standings(w).filter((t) => t.score > 0).slice(0, 10).map((t) => ({ name: t.name, score: t.score, hits: t.hits })) : null,
     rankPlayers: w.rankShow ? standings(w).length : 0,
@@ -463,9 +462,10 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
       const name = { start: 'rosko_pregunta', hit: 'rosko_correcta', miss: 'rosko_incorrecta', pass: 'rosko_pasa' }[act2] || (act2 === 'rank' ? (on ? 'rosko_ranking' : 'rosko_ranking_fin') : '')
         || (act2 === 'show' ? (on ? 'rosko_pantalla' : 'rosko_pantalla_fin') : '') || (act2 === 'turn' && wasOn ? 'rosko_pantalla_fin' : '');
       if (act2 === 'start' && !w.runningSince) { /* no partió (sin letras): nada */ } else if (name) require('./momentos.js').emit(name);
-      if (act2 === 'crowdwin' && (w.crowd || {}).winner && !w.crowd.winner.none) { // luces: la tómbola y, al detenerse, el ganador
-        require('./momentos.js').emit('tombola_gira');
-        setTimeout(() => { require('./momentos.js').emit('trivia_ganador'); require('./momentos.js').emitLater('premio_entrega', 9000); }, CROWD_ROLL_MS);
+      if (act2 === 'crowdwin' && !hadCrowd && (w.crowd || {}).winner && !w.crowd.winner.none) { // luces: la tómbola (si hay empate) y el ganador
+        const ms = w.crowd.winner.rollMs || 0;
+        if (ms) require('./momentos.js').emit('tombola_gira');
+        setTimeout(() => { require('./momentos.js').emit('trivia_ganador'); require('./momentos.js').emitLater('premio_entrega', 9000); }, ms);
       }
     }
     rankSeen(w);
@@ -473,7 +473,11 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     // Confeti en el GC cuando aparece el ganador de El Rosko o el de la Trivia (pedido de Cote, 23 nov)
     const cw = (w.crowd || {}).winner;
     if (!had) crown(w); else crown(w, true); // apareció el ganador: celebración al tiro (si ya estaba, solo queda aceptado)
-    if (!hadCrowd && cw && !cw.none) setTimeout(festejo, CROWD_ROLL_MS); // el de la Trivia, cuando la tómbola se detiene
+    if (!hadCrowd && cw && !cw.none) {
+      setTimeout(festejo, cw.rollMs || 0); // el de la Trivia, al revelarlo (con empate, cuando la tómbola se detiene)
+      // y después del ganador, la tabla de posiciones (Cote, 27 dic: primero los lugares y el ganador; la tabla, después)
+      setTimeout(() => { if ((w.crowd || {}).winner === cw) { w.rankShow = true; broadcast(w); save(); } }, (cw.rollMs || 0) + RANK_AFTER_MS);
+    }
     broadcast(w);
     // El estado completo en la respuesta: el panel del iPad se dibuja al instante, sin volver a leer (pedido de Cote, 21 nov)
     res.json({ ok: true, ...publicState(w), questions: w.questions, fromBank: !!w.bank });

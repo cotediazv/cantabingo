@@ -181,19 +181,24 @@ test('Trivia del Billonario: puntos por rapidez al revelar, cierre, 50:50, cambi
   assert.equal(st.rank, null);
   assert.equal((await mine(luis)).me.hits, 1); // la respuesta de la pregunta cambiada no sumó
 
-  // El ganador se muestra solo al terminar, con la tómbola
+  // El ganador se muestra solo al terminar y como en El Festival (Cote, 27 dic): primero los lugares, después el ganador
   assert.match(await hErr('crowdwin'), /al terminar/);
   st = await h('retire');
+  const scored = (await h('rank', { on: true })).rank.length; await h('rank', { on: false });
+  assert.equal(scored, 2); // sumaron dos: se revela el 2.º y después el ganador
+  st = await h('crowdwin');
+  assert.equal(st.crowdWinner, null);
+  assert.deepEqual(st.crowdPodium.places.map((x) => [x.place, x.name]), [[2, luis.name]]);
+  assert.equal(st.crowdPodium.next, 1);
+  assert.equal(st.rank, null);
   st = await h('crowdwin');
   assert.equal(st.crowdWinner.name, ana.name);
-  assert.ok(st.crowdWinner.roll.includes(luis.name));
-  assert.equal(st.crowdWinner.rollMs, 5500);
+  assert.equal(st.crowdWinner.roll, null); // sin empate arriba, sin tómbola: el ganador sale al tiro
+  assert.equal(st.crowdWinner.rollMs, 0);
   assert.match(await hErr('crowdwin'), /ya está en pantalla/);
-  // Primero la tómbola, sin la tabla; la tabla de posiciones entra después de que sale el ganador (Cote, 27 dic)
+  // la tabla de posiciones entra después de que sale el ganador (Cote, 27 dic)
   assert.equal(st.rank, null);
-  await sleep(3000);
-  assert.equal((await srv.admin.get('/api/desafio/host')).rank, null); // la tómbola sigue girando
-  await sleep(3300);
+  await sleep(800);
   st = await srv.admin.get('/api/desafio/host');
   assert.ok(st.rank && st.rank.length >= 1);
   assert.equal(st.rank[0].name, ana.name);
@@ -333,4 +338,45 @@ test('banco de preguntas: 175 fáciles, 221 medias y 168 difíciles, sin las reg
   assert.ok(!BANK.some((b) => b.level !== 'f' && /De música ligera/.test(b.q)), '«De música ligera» no va en la pregunta 8');
   assert.equal(new Set(BANK.map((b) => b.key)).size, BANK.length);
   for (const b of BANK) assert.equal(new Set([b.a, ...b.wrong]).size, 4, b.q);
+});
+
+// Ganador del público como en El Festival (Cote, 27 dic: «mostrar el tercer lugar, luego el segundo y luego el gran
+// ganador. Con papelitos»): 3.º, 2.º y ganador; con empate arriba, el ganador sale de una tómbola entre los empatados
+test('podio del público: 3.º, 2.º y ganador; tómbola solo con empate arriba', () => {
+  const { crowdStep, podiumView } = require('../../podio.js');
+  const t = (name, score, hits) => ({ name, score, hits });
+  let c = {};
+  const table = [t('ANA', 90, 3), t('LUIS', 70, 2), t('EVA', 50, 2), t('JUAN', 10, 1)];
+  assert.equal(crowdStep(c, table, 6, { rollMs: 5500 }), 'place');
+  assert.deepEqual(podiumView(c).places, [{ place: 3, name: 'EVA', score: 50, hits: 2 }]);
+  assert.equal(podiumView(c).next, 2);
+  assert.equal(crowdStep(c, table, 6, { rollMs: 5500 }), 'place');
+  assert.deepEqual(podiumView(c).places.map((x) => x.name), ['EVA', 'LUIS']);
+  assert.equal(podiumView(c).next, 1);
+  assert.equal(c.winner, undefined);
+  assert.equal(crowdStep(c, table, 6, { rollMs: 5500 }), 'winner');
+  assert.equal(c.winner.name, 'ANA');
+  assert.equal(c.winner.rollMs, 0);
+  assert.match(crowdStep(c, table, 6, { rollMs: 5500 }), /ya está en pantalla/);
+  // empate arriba: tómbola entre los empatados al revelar al ganador; el otro empatado queda 2.º
+  c = {};
+  const tie = [t('ANA', 90, 3), t('LUIS', 90, 3), t('EVA', 50, 2)];
+  crowdStep(c, tie, 3, { rollMs: 5500 }); crowdStep(c, tie, 3, { rollMs: 5500 });
+  const second = podiumView(c).places[1].name;
+  crowdStep(c, tie, 3, { rollMs: 5500 });
+  assert.deepEqual(c.winner.roll.sort(), ['ANA', 'LUIS']);
+  assert.equal(c.winner.rollMs, 5500);
+  assert.deepEqual([c.winner.name, second].sort(), ['ANA', 'LUIS']);
+  // uno solo con puntos: el primer toque ya es el ganador; nadie con puntos: «nadie sumó»
+  c = {}; assert.equal(crowdStep(c, [t('ANA', 10, 1)], 2, { rollMs: 5500 }), 'winner'); assert.equal(c.winner.name, 'ANA');
+  c = {}; assert.equal(crowdStep(c, [], 2, { rollMs: 5500 }), 'winner'); assert.equal(c.winner.none, true);
+});
+
+// Los paneles y el tablero tienen el podio: la pantalla muestra el lugar y el botón dice qué se revela
+test('podio del público en el panel, /cc, tablero, GC y celular de ¿Quién quiere ser ganador? y El Rosko', () => {
+  const fs = require('fs'); const path = require('path');
+  const read = (f) => fs.readFileSync(path.join(__dirname, '../../public', f), 'utf8');
+  for (const f of ['desafio-ui.js', 'wheel-ui.js', 'cc.html', 'app.js', 'pv.html']) assert.match(read(f), /crowdPodium/, f);
+  for (const f of ['desafio-ui.js', 'wheel-ui.js', 'cc.html']) assert.match(read(f), /Revelar al gran ganador/, f);
+  assert.doesNotMatch(read('wheel-ui.js'), /en 8 s sale el ganador/);
 });
