@@ -279,3 +279,13 @@ for (const lado of [90, 270]) for (const signo of [1, -1]) {
     });
   }
 }
+
+// Cote, 27 dic (tras Frida, dos pilotos 15 a 25 s frenando con el celular parado): «Inclina hacia adelante para acelerar».
+// El freno y los puntos de inclinación quedan igual; el aviso sale con el auto casi detenido y el pedal en freno más de 1,5 s
+test('el celular del piloto avisa «Inclina hacia adelante para acelerar» si queda detenido frenando', () => {
+  for (const f of ['public/carrera-ui.js', 'public/gpsim/carrera-ui.js', 'public/gppsim/carrera-ui.js', 'public/gptsim/carrera-ui.js']) {
+    const s = require('fs').readFileSync(require('path').join(__dirname, '../..', f), 'utf8');
+    assert.ok(s.includes("const t = 'Inclina hacia adelante para acelerar';"), f);
+    assert.ok(s.includes('if (gpFrenoAt && now - gpFrenoAt > 1500)'), f);
+  }
+});

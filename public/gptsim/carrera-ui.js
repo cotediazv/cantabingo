@@ -3419,6 +3419,7 @@
   };
   window.__gpsEspejoR = gpsEspejoR; // (para la prueba: fuera de la franja del horizonte)
   // La vista del piloto en el video: la pista, y encima el lugar, la velocidad, la vuelta, la cuenta y el freno
+  let gpFrenoAt = 0; // desde cuándo el piloto está casi detenido con el pedal en freno (el aviso «Inclina hacia adelante para acelerar»)
   const gpVidDraw = (S, others, hs, color, now, M, V, txt) => {
     const t0 = performance.now(); gp3dQ = VQ;
     const x = gpVid.x; const W = GVW; const H = 360; x.setTransform(VQ, 0, 0, VQ, 0, 0);
@@ -3432,6 +3433,12 @@
     if (txt.cd) { const cy = /^[0-9]+$/.test(txt.cd) ? H * 0.58 : H * 0.42; x.font = '900 64px Manrope, Arial, sans-serif'; x.lineWidth = 8; x.strokeStyle = 'rgba(0,0,0,.6)'; x.strokeText(txt.cd, W / 2, cy); x.fillText(txt.cd, W / 2, cy); } // la cuenta, más abajo: deja ver las luces del pórtico
     if (gpTilt.cal) { x.save(); x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(W / 2 - 150, H * 0.73 - 22, 300, 44); x.fillStyle = '#ffd84d'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 26px Manrope, Arial, sans-serif'; x.fillText('Quédate quieto', W / 2, H * 0.73 + 1); x.restore(); } // mientras centra el volante
     // (Cote, 22 dic: sin «salida en falso» ni «Espera el ¡YA!»: durante el semáforo el acelerador está trabado y al apagarse las luces se destraba)
+    // «Inclina hacia adelante para acelerar» (Cote, 27 dic, tras Frida: dos pilotos quedaron 15 a 25 s frenando con el celular
+    // parado sin saber cómo partir; eligió el aviso, el freno y los puntos de inclinación quedan igual): sale con el auto casi
+    // detenido y el pedal en la zona de freno por más de 1,5 s, ya sin cuenta regresiva ni centrado; se va al acelerar
+    { const pb = gpPedalIn(); const lento = !txt.cd && !gpTilt.cal && (pb.br || 0) > 0.1 && (Number(S.v) || 0) * (S.k || 1) * GP_KMH < 15;
+      if (!lento) gpFrenoAt = 0; else if (!gpFrenoAt) gpFrenoAt = now;
+      if (gpFrenoAt && now - gpFrenoAt > 1500) { x.save(); x.font = '900 24px Manrope, Arial, sans-serif'; const t = 'Inclina hacia adelante para acelerar'; const tw = Math.min(W - 24, x.measureText(t).width + 32); x.fillStyle = 'rgba(0,0,0,.7)'; x.fillRect(W / 2 - tw / 2, H * 0.6 - 24, tw, 48); x.fillStyle = '#ffd84d'; x.textAlign = 'center'; x.textBaseline = 'middle'; if (x.measureText(t).width > W - 40) x.font = `900 ${Math.floor(24 * (W - 40) / x.measureText(t).width)}px Manrope, Arial, sans-serif`; x.fillText(t, W / 2, H * 0.6 + 1); x.restore(); } }
     { // los dos pedales en vivo, sin texto (Code 0 por Cote, 20 dic): el freno rojo a la izquierda y el acelerador verde a la derecha, como en la calibración
       const pd = gpPedalIn(); const pq = gpPedX(W); const bw = pq.bw; const bh = 16; const by = H - 30; const bl = pq.bl; const br = pq.br; // al centro (Cote, 21 dic: «el acelerador al centro de la pantalla»)
       x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(bl - 2, by - 2, bw + 4, bh + 4); x.fillRect(br - 2, by - 2, bw + 4, bh + 4);
