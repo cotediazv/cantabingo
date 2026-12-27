@@ -25,7 +25,8 @@ test('Las 500 Millas: el panel, el celular y el servidor hablan de la trivia, no
   for (const f of ['carrera.js', 'gpp/carrera.js', 'gpt/carrera.js']) {
     const s = lee(f);
     assert.doesNotMatch(s, /sus desafíos y los puntos de su equipo'|la suma de todos sus desafíos'|iban iguales en todos sus desafíos/, f);
-    assert.match(s, /'ganó con más puntos en la trivia de las 500 Millas'/);
+    // el juego en vivo desempata con la carrera en el escenario (Cote, 27 dic: carrera-desempate.test.js); las copias siguen igual
+    if (f === 'carrera.js') assert.match(s, /else if \(isGp\(s\)\) s = dspStart\(s, tied, max, now\);/); else assert.match(s, /'ganó con más puntos en la trivia de las 500 Millas'/);
   }
   const cc = lee('public/cc.html');
   assert.match(cc, /'⏸ Pausar la trivia'/); assert.doesNotMatch(cc, /Pausar los desafíos/);

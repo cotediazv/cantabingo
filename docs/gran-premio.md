@@ -2,6 +2,19 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Las 500 Millas: el desempate del público en el escenario (27 dic, Cote; rama `claude/desempate-500`, sin publicar) — VIGENTE
+
+Pedido de Cote (27 dic), solo en el juego en vivo (`carrera.js`, `public/carrera-ui.js`, `public/cc.html`, `server.js`); `/gps`, `/gpp` y `/gpt` no cambian:
+
+1. **Si el público empata en el primer lugar, corren los empatados** («Ojo que si hay empate, hay una carrera final donde participan los que quedaron primero»). Con «🎉 Mostrar al ganador del público» y empate: corren los empatados conectados (como desde el 13 dic); si queda uno conectado gana directo y, si no hay ninguno, sorteo.
+2. **Con su auto, desde el celular, como los pilotos** («desempatan haciendo una carrera con un monito. Al igual que compiten en el escenario»): cada empatado maneja su auto con el celular-volante de los pilotos (acelerador, freno y dirección), sin toques ni trivia.
+3. **Un sorteo elige a 5** («Un sorteo elige a los cinco que corren»): con más de 5 empatados, la tómbola del sorteo de pilotos (mismo sonido, «Sorteo del desempate») elige 5; con 5 o menos, corren todos.
+4. **En el escenario: práctica, clasificación y carrera** («En el escenario… una práctica, una clasificación y una carrera»): el mismo motor y las mismas pantallas de las carreras de los pilotos. Mientras dura, `db.carrera` es un juego aparte (`s.dsp`; el juego terminado queda en `s.main`) con los empatados de pilotos, sin equipos del público, sin trivia y sin puntos, y una sola carrera. Panel: «▶ Abrir el desempate» (verde, `paso`) → práctica → clasificación → pista → iniciar carrera; recuadro «📢 Instrucciones · Desempate del público». Tablero y GC: «DESEMPATE · RECONOCIMIENTO / CLASIFICACIÓN / VUELTA 1/3». El celular de los empatados: «¡Corres el desempate del público!» y el volante; el resto del público: «Desempate del público · ¡Mira la pantalla!» con los nombres. `/cc`: «▶ Abrir el desempate» y los mismos pasos (sin el botón de la trivia).
+5. **El ganador** es el primero que llega a la meta (o el primero cuando el animador termina la carrera): vuelve el juego terminado con ese ganador del público (`crown`: confeti con `festejo()` y «📣 Para anunciar» en el panel), con el motivo «Empate en N puntos entre M personas: ganó la carrera de desempate» (y, si hubo sorteo, «corrieron 5, por sorteo entre las K conectadas»).
+6. **Prestar el celular** («En el caso de que alguien su celular no funcione… yo a través de mi celular escaneo el QR y le presto mi teléfono»; «me va a preguntar el nombre. Y el apellido»): en el panel, cada auto del desempate tiene «📱 Prestar celular», que muestra su QR (`#/jugar?llave=<clave>h<auto>`, la clave cambia con cada desempate). El teléfono que lo escanea pide nombre y apellido (como el QR del animador) y desde ahí maneja ese auto, también a mitad de carrera (sigue donde iba). El premio sigue siendo de la persona empatada (`r.of`). El QR general de Las 500 Millas no agrega pilotos al desempate.
+- Pruebas: `test/api/carrera-desempate.test.js`.
+- Antes (desde el 22 dic, en Las 500 Millas): sin carrera; ganaba la suma de la trivia y, si seguían iguales, sorteo (ver «Historia»).
+
 ## Las 500 Millas: cámaras, autos sólidos, parrilla sin eliminados y sonido del tablero (27 dic, Cote; rama `claude/gp-camaras`, sin publicar) — VIGENTE
 
 Pedidos de Cote (27 dic), en el juego en vivo y en las copias `/gpp` y `/gpt` (`public/gp3d.js` lo usan las tres; `/gps` y su `public/gpsim/` no cambian):
@@ -603,3 +616,5 @@ Cote por Duet, 19 dic: «que pudieran manejar como que su teléfono fuera un vol
 - **(Reemplazado el 22 dic) La parrilla del plano v5:** la nariz de la pole a 1,43 largos de la meta y 1,43 largos entre puestos en el plano, mientras el servidor ponía la pole con la nariz en la línea y 0,75 largos entre puestos; las líneas de los 4 carriles pintadas a trazos. Ahora, la parrilla y el asfalto de arriba.
 - **(Reemplazado el 22 dic) La v5 de 262ef90:** el celular bajaba los cinco propios, con 25 s de tope definitivo; la cabina hecha a mano quedaba de respaldo y la tele podía mostrarla; las cámaras de verde, amarillo y morado con otro encuadre.
 - **(Reemplazado por la ronda 4b) Pendiente (punto 28, sensación de velocidad):** con el auto de 0,9 carril (Cote, 22 dic) y los ojos a 5,35 m, llegar a 25 alturas de ojo por segundo pide la pista 2,74 veces más larga (otro plano) o la cámara a 1,95 m (dentro del capó, a 4,4 m): queda para decidir.
+
+- **Desempate del público en Las 500 Millas, del 22 al 27 dic** (reemplazado el 27 dic por la carrera en el escenario): sin carrera de desempate; ganaba quien sumó más en todos sus desafíos (desde el 27 dic, la trivia de las 500 Millas: «ganó con más puntos en la trivia de las 500 Millas») y, si seguían iguales, sorteo.

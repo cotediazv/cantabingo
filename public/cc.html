@@ -953,7 +953,10 @@ views.carrera = function () {
     }
     if (st && st.last && (st.phase === 'result' || st.phase === 'done') && !(st.cfg && st.cfg.modo === 'gp' && !st.last.final)) gp += btn('🍾 Champán: fuegos artificiales, serpentinas y chaya', 'crAct', d('x', 'fuegos'), 'big'); // también en el modo clásico (Cote por Duet, 20 dic)
     // Los pilotos, también aquí (Cote, 26 dic: el Grand Prix con menos pilotos): 5, 4 (parte desde la segunda carrera), 3 o 2 (una sola carrera)
-    if (st && st.phase === 'lobby') {
+    // el desempate del público de Las 500 Millas (Cote, 27 dic): los empatados suben al escenario y corren práctica, clasificación y carrera
+    if (st && st.dsp) gp += '<p><b>Desempate del público</b>: empate en ' + h(String(st.dsp.pts)) + ' puntos entre ' + st.dsp.tied + ' personas. ' + (st.dsp.of > st.dsp.n ? 'Un sorteo eligió a los que corren: ' : 'Corren: ') + h(yJoin(st.dsp.names || [])) + '. Quien gane la carrera es el ganador del público. El QR para prestar un celular está en el panel del juego.</p>';
+    if (st && st.dsp && st.phase === 'lobby') gp += btn('▶ Abrir el desempate', 'crAct', d('x', 'open'), 'big primary paso');
+    else if (st && st.phase === 'lobby') {
       var hs = st.horses || []; var falta = hs.filter(function (x) { return !x.ok; }).length;
       var I = st.insc; var ni = I ? I.n : 0; var lib = I ? I.libres : 0; var gpm = st.cfg && st.cfg.modo === 'gp'; // la inscripción de pilotos, como en El Festival (Cote, 26 dic)
       var reab = btn('📲 Reabrir inscripción', 'crAct', d('x', 'inscribir') + d('on', '1'));
@@ -978,7 +981,7 @@ views.carrera = function () {
     if (st && st.cfg && st.cfg.modo === 'gp' && st.phase === 'race' && st.gp) {
       if (st.gp.fase === 'practica') gp += btn('⏹ Terminar la práctica', 'crAct', d('x', 'practicastop'), 'big primary paso');
       if (st.gp.fase === 'clas') gp += btn('⏹ Terminar la clasificación', 'crAct', d('x', 'clasifstop'), 'big primary paso');
-      if (st.gp.fase !== 'clas') gp += btn(st.gp.pausa ? '▶ Seguir con la trivia' : '⏸ Pausar la trivia', 'crAct', d('x', 'despausa'), '');
+      if (st.gp.fase !== 'clas' && !st.dsp) gp += btn(st.gp.pausa ? '▶ Seguir con la trivia' : '⏸ Pausar la trivia', 'crAct', d('x', 'despausa'), '');
       gp += '<p><b>' + h(st.gp.fase === 'practica' ? 'Práctica libre' : st.gp.fase === 'clas' ? 'Clasificación · vuelta lanzada' : 'Carrera') + '</b>' + (st.gp.des ? ' · pregunta ' + h(String(st.gp.des.n || '')) + ': ' + h(st.gp.des.nombre || '') : '') + '</p>';
     }
     // la pole: «📣 Para anunciar»

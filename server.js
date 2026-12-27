@@ -1220,6 +1220,10 @@ app.post('/api/llave', (req, res) => {
   const pl = ((db.sessions[sid] || {}).players || {})[token];
   if (!pl) return fail(res, 403, 'Primero únete a la sala con tu nombre');
   const code = String(b.llave || '');
+  // El QR de un auto del desempate del público de Las 500 Millas (Cote, 27 dic: «yo a través de mi celular escaneo el QR y le
+  // presto mi teléfono»): <código>h<auto>; ese celular maneja el auto de la persona empatada
+  const dq = code.match(/^([0-9a-f]+)h([0-9])$/);
+  if (dq) { const err = carreraApi.dspLlave(dq[1], Number(dq[2]), token); if (err) return fail(res, 409, err); return res.json({ ok: true, juego: 'carrera', nombre: 'Las 500 Millas', name: pl.name }); }
   const fam = Object.keys(db.llaves || {}).find((f) => code && db.llaves[f].code === code);
   const k = fam && db.llaves[fam];
   if (!k || (llaveGen[fam] && String(llaveGen[fam]()) !== k.gen)) return fail(res, 410, 'Este código QR ya no vale: pídele al animador el nuevo');

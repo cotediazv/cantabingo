@@ -196,7 +196,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   const wasRider = (s, token) => s.riders.some((r) => r.token === token); // fue piloto en este juego (aunque lo eliminaran)
   const nf = (n) => Math.round(n).toLocaleString('es-CL');
   // Los puntos por lugar de una carrera: la última fila de la tabla es la final (con menos pilotos, se juegan las últimas)
-  const rowOf = (s, race) => { const t = parseTabla(cfgOf(s).tabla) || parseTabla(TABLA); const races = s.races || racesOf(s.riders.length); return t[Math.max(0, Math.min(t.length - 1, t.length - races + race - 1))] || []; };
+  const rowOf = (s, race) => { if (s.dsp) return []; /* el desempate del público no da puntos */ const t = parseTabla(cfgOf(s).tabla) || parseTabla(TABLA); const races = s.races || racesOf(s.riders.length); return t[Math.max(0, Math.min(t.length - 1, t.length - races + race - 1))] || []; };
 
   // ---------- Los equipos, repartidos por la Sala (Cote, 13 dic) ----------
   // Antes el público elegía equipo en el celular y en Frida el GC mostró 8 minutos «0 apoyando». Ahora, en cuanto hay
@@ -212,7 +212,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     return on;
   };
   const racing = (s) => (s.phase === 'race' && s.run && !s.run.done ? s.run : null);
-  const canAssign = (s) => s.riders.length > 0 && (s.phase === 'lobby' || s.phase === 'bets' || !!racing(s));
+  const canAssign = (s) => !s.dsp /* el desempate del público (27 dic): sin equipos */ && s.riders.length > 0 && (s.phase === 'lobby' || s.phase === 'bets' || !!racing(s));
   const countsOf = (s) => {
     const run = racing(s); const c = {};
     for (const r of alive(s)) c[r.horse] = 0;
@@ -787,8 +787,8 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const sinceSay = now - ((run.say || {}).at || 0);
     const meta = cfgOf(s).metaToques;
     const laps = Math.max(1, Math.round(cfgOf(s).vueltas || 1));
-    const isFinal = isFinalOf(st.length);
-    if (!run.saidFinal && st[0].d >= (laps > 1 ? (meta * (laps - 1)) / laps : meta * 0.8)) { run.saidFinal = true; say(s, laps > 1 ? `¡Última vuelta${isFinal && !unaCarrera ? ' de la final' : ''}! ${HORSES[lead].name} adelante` : `¡Recta final! ${HORSES[lead].name} adelante`, now); return; }
+    const isFinal = !!s.dsp || isFinalOf(st.length);
+    if (!run.saidFinal && st[0].d >= (laps > 1 ? (meta * (laps - 1)) / laps : meta * 0.8)) { run.saidFinal = true; say(s, laps > 1 ? `¡Última vuelta${isFinal && !unaCarrera && !s.dsp ? ' de la final' : ''}! ${HORSES[lead].name} adelante` : `¡Recta final! ${HORSES[lead].name} adelante`, now); return; }
     // La final emocionante (Cote, 13 dic: «que el final sea emocionante»): si en el último tramo van pegados, «¡Mano a mano!»
     if (isFinal && st[1] && !run.saidMano && st[0].d >= meta * 0.85 && st[0].d - st[1].d < meta * 0.03 && sinceSay > 1500) { run.saidMano = true; say(s, `¡Mano a mano! ${HORSES[st[0].r.horse].name} y ${HORSES[st[1].r.horse].name}, ¡nadie sabe quién gana!`, now); return; }
     // Cada vuelta nueva del que va primero se anuncia (consejo, 20 dic: el titular quedaba en «¡Largan…!» hasta la última vuelta)
@@ -823,7 +823,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const row = rowOf(s, s.race); // el público suma los puntos del lugar de su equipo (1.º 400, 2.º 250, 3.º 100), también en el Grand Prix (Cote, 26 dic: «se tiene que sumar a los puntos que le da su escudería»), más 50 por desafío
     const members = {}; for (const h of Object.values(run.sup)) members[h] = (members[h] || 0) + 1;
     const order = st.map((x, i) => ({ horse: x.r.horse, name: x.r.name, d: Math.round(Math.min(x.d, c.metaToques) * 10) / 10, pts: row[i] || 0, team: members[x.r.horse] || 0, t: run.reach[x.r.horse] ? Math.round(run.reach[x.r.horse] - run.start) : 0, best: c.modo === 'gp' ? tmOf(run, x.r.horse).best || 0 : 0, lv: run.reach[x.r.horse] ? 0 : Math.floor((c.metaToques - x.d) / lapOf(s)) })); // best: su mejor vuelta; lv: vueltas de atraso del que no llegó (consejo, 22 dic); t: cuándo cruzó la meta (ms desde la largada), para «+1,2 s» con el ganador
-    const win = st[0].r; const final = isFinalOf(st.length);
+    const win = st[0].r; const final = !!s.dsp || isFinalOf(st.length); // el desempate del público: una sola carrera
     const out = !final && st.length > 1 ? st[st.length - 1].r : null; // en la final no se elimina a nadie: es el podio
     // Los pilotos no suman puntos (Cote, 13 dic: «Ellos no tienen puntaje… simplemente van pasando etapas»)
     // Cada persona del equipo (los que alentaban a ese auto en esta carrera) suma los puntos del lugar de su auto
@@ -865,6 +865,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     if (c.modo === 'gp') { gpMom(run, 'gp_meta'); gpMom(run, 'gp_podio'); } // las luces: el podio (gp_meta antes, por si la cortó el animador)
     s.results.push({ bats, stars: { teams: starTeams, n: smax, bono: starTeams.length ? c.estrellaBono : 0, top: starTop, total: Object.values(sn).reduce((x, y) => x + y, 0) }, race: s.race, order, winner: win.horse, out: out ? out.horse : null, row, people: Object.keys(run.sup).length, final, nose: final && close, at: end }); // `at`: desde ahí, el eliminado a pantalla completa
     // En la final, el campeón; si llegaron pegados, «¡Por una nariz!» (Cote, 13 dic: «que el final sea emocionante»)
+    if (s.dsp) { say(s, `${close ? '¡Por una nariz! ' : ''}¡${win.name} gana el desempate del público!`, end); dspFin(s, win); changed(); return; }
     say(s, final ? `${close ? '¡Por una nariz! ' : ''}¡${HORSES[win.horse].name} es el campeón del Gran Premio!` : `¡${HORSES[win.horse].name} gana la carrera!`, end);
     if (final) {
       s.phase = 'done';
@@ -892,6 +893,52 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     festejo('final');
   };
   const tieTxt = (pts, n) => `Empate en ${nf(pts)} ${pts === 1 ? 'punto' : 'puntos'} entre ${n} personas`;
+  // ---------- El desempate del público en Las 500 Millas (Cote, 27 dic) ----------
+  // «Ojo que si hay empate, hay una carrera final donde participan los que quedaron primero»; «desempatan haciendo una carrera
+  // con un monito. Al igual que compiten en el escenario»; «Un sorteo elige a los cinco que corren»; «En el escenario… una
+  // práctica, una clasificación y una carrera»: los empatados (conectados) suben al escenario y manejan su auto desde el celular
+  // igual que los pilotos. Con más de 5, la tómbola elige 5. Se juega con el mismo motor: mientras dura, `db.carrera` es un juego
+  // de Las 500 Millas aparte (`s.dsp`, sin equipos, sin trivia y sin puntos) con los empatados de pilotos, y el juego terminado
+  // queda guardado en `s.main`. Al llegar el primero a la meta vuelve el juego terminado con ese ganador del público (crown).
+  // Préstamo del celular (Cote: «si alguien su celular no funcione… yo a través de mi celular escaneo el QR y le presto mi
+  // teléfono»): cada auto tiene su QR en el panel (`dsp.key` + «h» + auto); el celular que lo escanea maneja ese auto, y el
+  // premio sigue siendo de la persona empatada (`r.of`).
+  const dspStart = (s, tied, max, now) => {
+    const bots = new Set(((db.sim && db.sim.bots) || []).map((x) => x.token)); const on = onlineSet();
+    const live = tied.filter((t) => on.has(t) || bots.has(t)); // corren los empatados conectados (Cote, 13 dic)
+    if (live.length === 1) { crown(s, live[0], `${tieTxt(max, tied.length)}: era la única conectada`, tied.length); return s; }
+    if (!live.length) { crown(s, tied[crypto.randomInt(tied.length)], `${tieTxt(max, tied.length)}: nadie estaba conectado, ganó por sorteo`, tied.length); return s; }
+    const pool = live.slice(); for (let i = pool.length - 1; i > 0; i--) { const k = crypto.randomInt(i + 1); [pool[i], pool[k]] = [pool[k], pool[i]]; }
+    const picks = pool.slice(0, RIDERS); const nameOf = (t) => (s.wallets[t] || {}).name || '';
+    const d = blank(s.cfg);
+    d.dsp = { tied: tied.length, pts: max, of: live.length, at: now, key: crypto.randomBytes(5).toString('hex') };
+    d.riders = picks.map((t, i) => ({ token: t, of: t, name: nameOf(t), horse: i, out: false, adv: 0, wins: 0, pts: 0, ok: true }));
+    if (live.length > RIDERS) { d.drawRoll = { at: now, ms: picks.length * DRAW_STEP_MS + 900, pool: live.map(nameOf), picks: picks.map(nameOf), t: 'Sorteo del desempate' }; momento('tombola_gira'); } // la tómbola, como en el sorteo de pilotos
+    gx(d).pausa = true; // sin la trivia del público
+    s.reveal = 'tb'; d.main = s; db.carrera = d;
+    return d;
+  };
+  const dspFin = (s, win) => {
+    const m = s.main; if (!m) return;
+    const D = s.dsp; const n = s.riders.length;
+    db.carrera = m; m.reveal = 'podio';
+    crown(m, win.of || win.token, `${tieTxt(D.pts, D.tied)}: ganó la carrera de desempate${D.of > n ? ` (corrieron ${n}, por sorteo entre las ${D.of} conectadas)` : D.tied > D.of ? ` (corrieron las ${D.of} conectadas)` : ''}`, D.tied);
+    m.rev = (m.rev || 0) + 1; save();
+  };
+  // El celular que escanea el QR de un auto del desempate maneja ese auto (devuelve el motivo si no se pudo)
+  const dspLlave = (key, horse, token) => {
+    const s = g(); token = String(token || '');
+    if (!s.dsp || s.dsp.key !== key) return 'Este código QR ya no vale: pídele al animador el nuevo';
+    if (!playersOf()[token]) return 'Entra primero a la sala';
+    const r = s.riders.find((x) => x.horse === horse); if (!r) return 'Ese auto no corre en el desempate';
+    if (r.token === token) return null;
+    if (s.riders.some((x) => x.token === token)) return 'Este celular ya maneja otro auto';
+    const old = r.token; r.token = token;
+    if (s.run) for (const v of Object.values(s.run)) if (v && typeof v === 'object' && !Array.isArray(v) && Object.prototype.hasOwnProperty.call(v, old)) { v[token] = v[old]; delete v[old]; } // a mitad de carrera, el auto sigue donde iba
+    if (s.vol) delete s.vol[horse];
+    s.rev = (s.rev || 0) + 1; save(); changed();
+    return null;
+  };
   // (si algunos empatados no estaban conectados, corrieron solo los conectados: Cote, 13 dic)
   const tbWhy = (s) => `${tieTxt(s.tb.pts, s.tb.tied || s.tb.tokens.length)}: ganó ${s.tbp ? `la gran final (después de ${s.tbp.groups.length} carreras de clasificación)` : 'el Gran Premio Final'}${!s.tbp && s.tb.tied > s.tb.tokens.length ? ` (corrieron las ${s.tb.tokens.length} conectadas)` : s.tbp && s.tbp.tied > s.tbp.live ? ` (corrieron las ${s.tbp.live} conectadas)` : ''}`;
   // El Gran Premio Final larga solo con el botón del animador (Cote, 14 dic: «Que parta con el botón»; un rato antes partía solo a los 8 s)
@@ -1085,7 +1132,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const last = s.results[s.results.length - 1] || null;
     const next = s.phase === 'result' ? s.race + 1 : s.race || 1;
     const out = {
-      test: true, rev: s.rev, gen: s.gen, venue: venue(), phase: s.phase, race: s.race, races: s.races || (s.riders.length ? racesOf(RIDERS) : 1), first: s.phase === 'lobby' ? firstOf(s.riders.length) : s.r0 || 1, now, // `first`: la carrera con que partió (con menos pilotos, no es la 1)
+      test: true, rev: s.rev, gen: s.gen, venue: venue(), phase: s.phase, race: s.race, races: s.dsp ? 1 : s.races || (s.riders.length ? racesOf(RIDERS) : 1), first: s.dsp ? 1 : s.phase === 'lobby' ? firstOf(s.riders.length) : s.r0 || 1, now, // `first`: la carrera con que partió (con menos pilotos, no es la 1)
       start: START, cfg: host ? c : { topeSeg: c.topeSeg, topePiloto: c.topePiloto, turboToques: c.turboToques, turboPorPersona: c.turboPorPersona, turboCuerpos: c.turboCuerpos, cuerpoToques: c.cuerpoToques, turbosPorCarrera: c.turbosPorCarrera, estrellaTps: c.estrellaTps, estrellaBono: c.estrellaBono, ventajaSeg: c.ventajaSeg, barraPct: c.barraPct, barraToques: c.barraToques, vueltas: c.vueltas, modo: c.modo, gpVmax: c.gpVmax, gpAcel: c.gpAcel, gpFreno: c.gpFreno, gpRoce: c.gpRoce, gpBatCarga: c.gpBatCarga, gpBatSeg: c.gpBatSeg },
       row: s.riders.length && c.modo !== 'gp' ? rowOf(s, next) : [], // los puntos por lugar de la carrera que viene (o la que corre); el Grand Prix sin tap no da puntos por lugar
       // Grand Prix (decisión 8 de Cote, 20 dic): entre carreras la pista sale y queda el GC; el animador la pone con
@@ -1102,6 +1149,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       reveal: revealOf(s), // al final: 'podio' → ('tb': carrera de desempate del público) → 'publico'
       podium: s.phase === 'done' ? podiumOf(s) : null,
       tb: s.tb ? tbPub(s, now) : null,
+      dsp: s.dsp ? { tied: s.dsp.tied, pts: s.dsp.pts, of: s.dsp.of, n: s.riders.length, names: s.riders.map((r) => r.name), key: host ? s.dsp.key : undefined } : null, // el desempate del público de Las 500 Millas (27 dic)
       best: s.best && revealOf(s) === 'publico' ? { name: s.best.name, pts: s.best.pts, taps: s.best.taps, tied: s.best.tied, why: s.best.why, place: placeOf(s.best.name) } : null,
       pilots: s.riders.map((r) => ({ horse: r.horse, hname: HORSES[r.horse].name, color: HORSES[r.horse].color, name: r.name, pts: r.pts || 0, out: !!r.out })).sort((a, b) => b.pts - a.pts),
       top: (host || s.phase !== 'done' || revealOf(s) === 'publico' ? players : []).slice(0, 10).map(([, x]) => ({ name: x.name, pts: x.pts, place: placeOf(x.name) })),
@@ -1285,7 +1333,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     if (c.modo === 'gp' && s.phase !== 'race') { const r0 = alive(s).find((r) => r.token === token); if (r0) { (s.vol || (s.vol = {}))[r0.horse] = { at: now, on: (b.sen || Number(b.th) > 0) && (!b.paso || b.paso === 'listo') ? 1 : 0, paso: ['activa', 'dale', 'nopermiso', 'rota', 'volver', 'listo'].includes(b.paso) ? b.paso : '' }; } }
     // La llegada del piloto (consejo, 21 dic: «sigue en carrera tras la meta»): si ya cruzó, el celular recibe `fin` con su
     // lugar (pl), si ganó y si era la final, también cuando su cruce terminó la carrera
-    const finOf = (r) => { const res0 = s.results[s.results.length - 1]; const done0 = !!(run && run.done && res0 && res0.race === s.race); const pl = done0 ? res0.order.findIndex((o) => o.horse === r.horse) + 1 : posMap(s, now)[r.horse] || 0; const n0 = done0 ? res0.order.length : alive(s).length; return { ok: false, v: 0, fin: true, pl, of: n0, win: pl === 1, final: isFinalOf(n0), out: done0 && res0.out === r.horse, done: done0, meta: !!(run && run.reach && run.reach[r.horse] != null) }; }; // meta: si cruzó la meta (/gps ronda 5, V2: el que no la cruzó ve «No terminó»)
+    const finOf = (r) => { const res0 = s.results[s.results.length - 1]; const done0 = !!(run && run.done && res0 && res0.race === s.race); const pl = done0 ? res0.order.findIndex((o) => o.horse === r.horse) + 1 : posMap(s, now)[r.horse] || 0; const n0 = done0 ? res0.order.length : alive(s).length; return { ok: false, v: 0, fin: true, pl, of: n0, win: pl === 1, final: !!s.dsp || isFinalOf(n0), out: done0 && res0.out === r.horse, done: done0, meta: !!(run && run.reach && run.reach[r.horse] != null) }; }; // meta: si cruzó la meta (/gps ronda 5, V2: el que no la cruzó ve «No terminó»)
     if (c.modo === 'gp' && run && run.done && s.results.length) { const r0 = s.riders.find((r) => r.token === token); if (r0 && s.results[s.results.length - 1].race === s.race) return res.json(finOf(r0)); }
     if (s.phase !== 'race' || !run || run.done || c.modo !== 'gp') return res.json({ ok: false, phase: s.phase });
     const rider = alive(s).find((r) => r.token === token); if (!rider) return res.json({ ok: false });
@@ -1565,7 +1613,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       if (s.riders.length === 1) return fail(res, 409, 'Falta al menos otro piloto: reabre la inscripción'); // mínimo 2, como en «Quitar»
       if (s.riders.length < 2) return fail(res, 409, 'Primero sortea a los pilotos');
       if (s.phase === 'lobby' && s.riders.some((r) => r.ok === false)) return fail(res, 409, 'Falta que confirmen todos los pilotos');
-      if (s.phase === 'lobby') { s.races = racesOf(RIDERS); s.r0 = firstOf(s.riders.length); s.race = s.r0 - 1; } // con menos de 5 pilotos se salta las primeras carreras (Cote, 26 dic)
+      if (s.phase === 'lobby') { s.races = s.dsp ? 1 : racesOf(RIDERS); s.r0 = s.dsp ? 1 : firstOf(s.riders.length); s.race = s.r0 - 1; } // (el desempate del público: una sola carrera) // con menos de 5 pilotos se salta las primeras carreras (Cote, 26 dic)
       batApply(s); // el bono de baterías, si el animador no pasó por el ranking
       s.race += 1; s.phase = 'bets'; s.run = null;
       // La largada (Cote, 13 dic): en la 1.ª carrera, todos juntos; desde la 2.ª, en el orden en que llegaron a la anterior
@@ -1634,6 +1682,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       return res.json(pub('', true));
     } else if (action === 'despausa') { // pausar (o seguir) los desafíos del público
       if (cfgOf(s).modo !== 'gp') return fail(res, 409, 'La trivia es de Las 500 Millas');
+      if (s.dsp) return fail(res, 409, 'En el desempate del público no hay trivia');
       const G = gx(s); G.pausa = b.on != null ? !!b.on : !G.pausa;
     } else if (action === 'baterias') { // el ranking de baterías se quitó (Code 0, 22 dic): ya no hay ese paso
       return fail(res, 409, 'Ya no hay ranking de baterías: el público suma con la trivia de las 500 Millas y los puntos de su equipo');
@@ -1653,10 +1702,8 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       if (!list.length) { s.best = null; s.reveal = 'publico'; } else {
         const max = list[0][1].pts; const tied = list.filter(([, w]) => w.pts === max).map(([t]) => t);
         if (tied.length === 1) crown(s, tied[0], '');
-        else if (isGp(s)) { // Grand Prix sin tap: sin carrera de desempate a toques; gana la suma de todos sus desafíos y, si siguen iguales, sorteo
-          const mx = Math.max(...tied.map((t) => dpSum(s, t))); const t2 = tied.filter((t) => dpSum(s, t) === mx);
-          crown(s, t2.length === 1 ? t2[0] : t2[crypto.randomInt(t2.length)], `${tieTxt(max, tied.length)}: ${t2.length === 1 ? 'ganó con más puntos en la trivia de las 500 Millas' : 'iban iguales también en la trivia de las 500 Millas: ganó por sorteo'}`, tied.length);
-        } else {
+        else if (isGp(s)) s = dspStart(s, tied, max, now); // Las 500 Millas: los empatados corren en el escenario (Cote, 27 dic)
+        else {
           // Corren solo los empatados conectados (Cote, 13 dic: en Frida, de 12 empatados solo 3 estaban conectados). Si queda
           // uno, gana directo; si no hay ninguno, sorteo entre los empatados.
           const on = onlineSet(); const live = tied.filter((t) => on.has(t));
@@ -1702,6 +1749,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const s = g(); token = String(token || '');
     const pl = playersOf()[token]; if (!pl) return { error: 'Entra primero a la sala' };
     if (s.phase !== 'lobby') return { error: 'Los pilotos ya corrieron' };
+    if (s.dsp) return { error: 'Es el desempate del público: usa el QR de cada auto' };
     const ya = s.riders.find((r) => r.token === token); if (ya) { ya.ok = true; s.rev = (s.rev || 0) + 1; save(); changed(); return { ok: true, horse: ya.horse }; }
     if (s.riders.length >= RIDERS) return { error: 'Ya están los 5 pilotos' };
     const horse = s.riders.length;
@@ -1711,7 +1759,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     return { ok: true, horse };
   };
   if (app && app.locals) app.locals.carreraLlave = carreraLlave;
-  return { HORSES, CFG, fresh, clear, carreraLlave, _pub: pub, _pubText: pubText, lastNow: () => { const s = g(); return s.phase === 'race' ? lastOf(s, Date.now()) : null; } };
+  return { HORSES, CFG, fresh, clear, carreraLlave, dspLlave, _pub: pub, _pubText: pubText, lastNow: () => { const s = g(); return s.phase === 'race' ? lastOf(s, Date.now()) : null; } };
 };
 module.exports.tbPlan = (n) => { const sizes = tbSizes(n); return { sizes, adv: tbAdv(sizes.length) }; }; // para las pruebas
 module.exports.cruzan = cruzan; module.exports.gpStep = gpStep; module.exports.starCharge = starCharge; // para las pruebas
