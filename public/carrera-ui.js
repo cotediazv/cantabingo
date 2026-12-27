@@ -3140,8 +3140,8 @@
   // lo que el animador lee en el panel sobre cada piloto (consejo, 21 dic: «Eli: falta pantalla completa»)
   // Antes de la práctica (Cote, 27 dic: «Esos pasos tienen que aparecerle como instrucciones o como un pop-up al animador… importantísimo»):
   // los pasos para activar el celular del piloto, en el panel del animador y en la pantalla
-  const GP_PASOS = ['Aceptar el permiso: tocar «Toca aquí» y luego «Permitir»', 'Bloquear el giro de pantalla', 'Apretar el botón para quedar a pantalla completa'];
-  const gpPasosHTML = (cls) => `<div class="${cls}"><b>📱 Pilotos: activen su celular</b><ol>${GP_PASOS.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></div>`;
+  const GP_ACTIVA_PASOS = ['Aceptar el permiso: tocar «Toca aquí» y luego «Permitir»', 'Bloquear el giro de pantalla', 'Apretar el botón para quedar a pantalla completa'];
+  const gpPasosHTML = (cls) => `<div class="${cls}"><b>📱 Pilotos: activen su celular</b><ol>${GP_ACTIVA_PASOS.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></div>`;
   const gpPasosOn = (st) => !!(st && st.cfg && st.cfg.modo === 'gp' && st.phase === 'bets' && st.gp && st.gp.next === 'practica');
   const GP_PASO_TXT = { activa: 'falta tocar «Toca aquí»', dale: 'falta tocar «Permitir»', nopermiso: 'tocó «No permitir»: que cierre la pestaña y vuelva a escanear el QR', rota: 'falta la pantalla completa', volver: 'salió de la pantalla completa', listo: 'listo' };
   const gpPasoIn = (k) => {
