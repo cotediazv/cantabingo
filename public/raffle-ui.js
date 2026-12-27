@@ -70,14 +70,18 @@
       // ¿Quién quiere ser ganador?: uno a la vez; el que salió y confirmó sube al escenario (si es reemplazo, sigue desde
       // la pregunta en que quedó el anterior)
       const dg = des ? await api('GET', '/api/desafio').catch(() => null) : null;
-      const waiting = des && dg && picked.length > (dg.team || []).length; // el último sorteado todavía no sube
+      // El que sube: el primero de los sorteados que todavía no jugó en esta partida (prueba del 27 dic: quien entra con la
+      // llave del QR va a la cola, después del reemplazo que ya confirmó, y nunca se ofrece a alguien que ya jugó)
+      const team = des && dg ? (dg.team || []).map((n) => n.toLocaleUpperCase('es')) : [];
+      const upP = des ? picked.find((n) => !team.includes(n.toLocaleUpperCase('es'))) : null;
+      const waiting = des && dg && picked.length > (dg.team || []).length && !!upP; // un sorteado todavía no sube
       const full = des ? waiting || picked.length >= G.n : picked.length >= G.n;
-      const lastOk = lastP && cf[lastP] === 'ok';
+      const lastOk = upP && cf[upP] === 'ok';
       // Con los 3 elegidos, El Rosko se carga cuando los 3 confirmaron (pedido de Cote, 21 nov)
-      $('#rf-draw').textContent = des ? (waiting ? (lastOk ? `✔ Que suba al escenario: ${lastP}` : '⏳ Esperando que confirme en su celular') : full ? 'Ya jugaron los 4 participantes' : `🎲 Sortear ${G.role(picked.length)}`)
+      $('#rf-draw').textContent = des ? (waiting ? (lastOk ? `✔ Que suba al escenario: ${upP}` : '⏳ Esperando que confirme en su celular') : full ? 'Ya jugaron los 4 participantes' : `🎲 Sortear ${G.role(picked.length)}`)
         : full ? (allOk ? '✔ Cargar El Rosko con los 3' : '⏳ Esperando que confirmen en su celular') : `🎲 Sortear ${G.role(picked.length)}`;
       $('#rf-draw').dataset.load = full ? '1' : '';
-      $('#rf-draw').dataset.sube = waiting && lastOk ? lastP : '';
+      $('#rf-draw').dataset.sube = waiting && lastOk ? upP : '';
       $('#rf-draw').dataset.swap = waiting && lastOk && dg && dg.phase === 'swap' ? '1' : '';
       $('#rf-draw').disabled = des ? (waiting ? !lastOk : full || p.connected.filter((n) => !picked.includes(n) && !dec.includes(n)).length === 0)
         : full ? !allOk : p.connected.filter((n) => !picked.includes(n) && !dec.includes(n)).length === 0;

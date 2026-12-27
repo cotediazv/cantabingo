@@ -1028,13 +1028,18 @@ function sorteoDes() {
           var dRoll = r.mode !== 'tie' && r.drawRoll && new Date().getTime() + offset < r.drawRoll.at + r.drawRoll.ms; // tómbola de los inscritos
           var rolling = (r.roll && new Date().getTime() + offset < r.roll.at + (r.rollMs || 6000)) || dRoll;
           if (dRoll) { var keep = []; for (var q = 0; q < picked.length; q++) if (r.drawRoll.picks.indexOf(picked[q]) < 0) keep.push(picked[q]); picked = keep; lastP = picked[picked.length - 1]; lastOk = lastP && cf[lastP] === 'ok'; waiting = picked.length > (dg.team || []).length; full = picked.length >= 4; setTimeout(load, r.drawRoll.at + r.drawRoll.ms - (new Date().getTime() + offset) + 300); }
+          // El que sube: el primero de los sorteados que todavía no jugó en esta partida (prueba del 27 dic: quien entra con la
+          // llave del QR va a la cola, después del reemplazo que ya confirmó, y nunca se ofrece a alguien que ya jugó)
+          var team = []; for (var t = 0; t < (dg.team || []).length; t++) team.push(String(dg.team[t]).toLocaleUpperCase('es'));
+          var upP = null; for (var u = 0; u < picked.length && !upP; u++) if (team.indexOf(String(picked[u]).toLocaleUpperCase('es')) < 0) upP = picked[u];
+          var upOk = upP && cf[upP] === 'ok'; if (!upP) waiting = false;
           var role = picked.length === 0 ? 'primer participante' : 'reemplazo (participante ' + (picked.length + 1) + ' de 4)';
           var ip = inscPaso(r, picked, dec, true, role, rolling);
           var o = topBar(['#/desafio', '¿Quién quiere ser ganador?'], 1) + '<h1>Sorteo de concursantes · ¿Quién quiere ser ganador?</h1>' + (!waiting ? ip.howto : '') +
             (rolling ? '<div class="panel ann"><small>📣 PARA ANUNCIAR</small><span class="ann-t">🎲 Sorteando en pantalla…</span></div>' : lastP ? ann('🎲 Salió sorteado · ' + (picked.length === 1 ? 'primer participante' : 'reemplazo (participante ' + picked.length + ' de 4)'), [lastP], [(r.places || {})[lastP] ? '📍 ' + r.places[lastP] : '', lastOk ? '✅ ¡Confirmó! Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar']) : '') +
             (!rolling && dec.length ? '<p class="muted" style="text-align:center">🙅 Prefirieron jugar online (no entran al sorteo): ' + h(dec.join(', ')) + '</p>' : '') + '<div class="panel">';
           if (rolling) o += btn('🎲 Sorteando en pantalla…', 'none', '', 'big primary paso', true);
-          else if (waiting && lastOk) o += btn('✔ Que suba al escenario: ' + h(lastP), 'desSube', d('n', lastP) + (dg.phase === 'swap' ? d('swap', '1') : ''), 'big primary paso');
+          else if (waiting && upOk) o += btn('✔ Que suba al escenario: ' + h(upP), 'desSube', d('n', upP) + (dg.phase === 'swap' ? d('swap', '1') : ''), 'big primary paso');
           else if (waiting) o += btn('⏳ Esperando que confirme en su celular', 'none', '', 'big primary paso', true);
           else if (full) o += btn('Ya jugaron los 4 participantes', 'none', '', 'big primary', true);
           else if (ip.main) o += ip.main;
