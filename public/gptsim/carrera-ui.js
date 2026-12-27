@@ -3113,7 +3113,7 @@
   // Nitidez (consejo, 21 dic, sim racing): el video del piloto se dibuja a 1600 x 900 (2,5 veces 640 x 360); si un cuadro tarda
   // más de 28 ms (promedio de 10 cuadros), baja solo a 1280 x 720 (2 veces); solo en el modo liviano (un celular muy lento, sin
   // espejo) baja a 640 x 360 (consejo, sistemas, 21 dic). La vista 3D va a la misma escala.
-  let VQ = 2.5;
+  let VQ = 2; // fluidez (Cote, 27 dic): igual que el juego
   // La llegada del piloto: lo que dice /drive al cruzar la meta (fin, pl, win, final, out), de esta carrera
   let gpFin = null;
   // solo para las capturas de prueba (Playwright): el celular de un piloto virtual sigue a su auto sin manejar
@@ -3125,7 +3125,7 @@
   const gpVidAsp = () => { let a = 16 / 9; try { const sw = window.screen.width; const sh = window.screen.height; if (sw && sh) a = Math.max(sw, sh) / Math.min(sw, sh); } catch (e) { /* sigue */ } return gpV() ? Math.floor(360 * Math.min(2.4, Math.max(1.5, a))) : 640; }; // (ronda 8: hacia abajo y desde 3:2, así el video nunca es más ancho que la pantalla y no deja franja arriba; la vista 3D sigue de 640 como mínimo)
   if (gpV()) window.__gpsVid = gpVid; // /gps: el cuadro de la vista a bordo, para las capturas de prueba
   const gpVidQ = (q) => { if (q === VQ) return; VQ = q; if (gpVid.sc) { gpVid.sc.width = GVW * VQ; gpVid.sc.height = 360 * VQ; } };
-  const gpVidCost = (ms) => { gpVid.cost = gpVid.nc ? gpVid.cost * 0.9 + ms * 0.1 : ms; gpVid.nc += 1; if (VQ > 2 && gpVid.nc >= 10 && gpVid.cost > 28) gpVidQ(2); if (gp3dPerf.lite && VQ !== 1) gpVidQ(1); };
+  const gpVidCost = (ms) => { gpVid.cost = gpVid.nc ? gpVid.cost * 0.9 + ms * 0.1 : ms; gpVid.nc += 1; if (VQ > 1.5 && gpVid.nc >= 10 && gpVid.cost > 20) { gpVidQ(1.5); gpVid.nc = 0; } if (gp3dPerf.lite && VQ !== 1) gpVidQ(1); };
   // Fluidez (consejo, 21 dic): un ritmo parejo de 30 cuadros por segundo, sobre una grilla fija de 33,3 ms (sin ir quedándose
   // atrás). Usa requestAnimationFrame cuando llega (va con el refresco de la pantalla) y, de respaldo, setTimeout: detrás del
   // video a pantalla completa la página puede no recibir requestAnimationFrame
