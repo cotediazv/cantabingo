@@ -146,7 +146,7 @@
       const ht = $('#vc-howto');
       const htKey = `${st.mode}|${st.max}|${st.venue}`;
       if (ht && ht.dataset.k !== htKey) { const wasOpen = !ht.firstElementChild || ht.firstElementChild.open; ht.dataset.k = htKey; ht.innerHTML = howto(st); ht.firstElementChild.open = wasOpen; }
-      if (ht) ht.hidden = st.phase !== 'voting' || st.signup || st.players.length > 0; // las instrucciones, solo al principio
+      if (ht) ht.hidden = st.phase !== 'voting' || (!st.signup && st.players.length > 0); // las instrucciones al cargar el juego y durante la inscripción; desaparecen al cerrarla con participantes (Cote, 27 dic: «Esto para todos los juegos»)
       // Pedido de Cote (20 nov): con el ganador anunciado desaparece el juego y queda solo lo que viene (el menú)
       $('#vc-panel').hidden = st.phase === 'winner';
       // Pedido de Cote (21 nov): con el ganador anunciado, su nombre y su nota grandes para anunciarlo

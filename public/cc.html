@@ -632,7 +632,7 @@ function inscPaso(r, picked, dec, des, roleTxt, rolling) {
   for (i = 0; i < ins.length; i++) if (picked.indexOf(ins[i]) < 0 && dec.indexOf(ins[i]) < 0 && away.indexOf(ins[i]) < 0) pend.push(ins[i]);
   var nWant = des ? 1 : Math.max(0, 3 - picked.length);
   var o = { main: '', alt: '', list: '', howto: '' };
-  if (!r.signupAt && !picked.length && !rolling) o.howto = howto((des ? '¿Quién quiere ser ganador?' : 'El Rosko') + ' · Inscripciones', des ? INSC_HOWTO.desafio : INSC_HOWTO.rosco);
+  if (!picked.length && !rolling) o.howto = howto((des ? '¿Quién quiere ser ganador?' : 'El Rosko') + ' · Inscripciones', des ? INSC_HOWTO.desafio : INSC_HOWTO.rosco);
   if (ins.length || r.signup) {
     o.list = '<h2>📲 Inscritos (' + ins.length + ')</h2>';
     for (i = 0; i < ins.length; i++) o.list += '<div class="item"><b>' + h(ins[i]) + '</b>' + ((r.places || {})[ins[i]] ? ' <span class="muted">📍 ' + h(r.places[ins[i]]) + '</span>' : '') + (picked.indexOf(ins[i]) >= 0 && !rolling ? ' <span class="muted">' + ((r.confirm || {})[ins[i]] === 'ok' ? '✅ Participa' : '⏳ Salió: confirma en su celular') + '</span>' : away.indexOf(ins[i]) >= 0 ? ' <span class="muted">⚪ Se desconectó: no entra</span>' : '') + '</div>';
@@ -670,16 +670,19 @@ views.sorteoctl = function (arg) {
         var ip = inscPaso(r, picked, dec, false, '', rollingR);
         var bt = r.batch && !rollingR && r.batch.names.length && picked.indexOf(r.batch.names[r.batch.names.length - 1]) >= 0 && r.batch.names[r.batch.names.length - 1] === lastP ? r.batch : null;
         if (dRoll) setTimeout(load, r.drawRoll.at + r.drawRoll.ms - (new Date().getTime() + offset) + 300);
-        var o = topBar(['#/', 'Inicio'], 1) + '<h1>Sorteo de concursantes</h1>' + ip.howto +
+        // (Cote, 27 dic: «lo primero que tiene que aparecer es la lista de las personas que van a jugar. En primer lugar.»): ya
+        // sorteados, «Concursantes elegidos» va arriba de todo; antes del sorteo, donde estaba
+        var eleg = '<h2>Concursantes elegidos</h2>';
+        for (var k = 0; k < picked.length; k++) eleg += '<div class="item"><b>' + (k + 1) + '. ' + h(picked[k]) + '</b>' + ((r.places || {})[picked[k]] ? ' <span class="muted">📍 ' + h(r.places[picked[k]]) + '</span>' : '') + ' <span class="muted">' + (cf[picked[k]] === 'ok' ? '✅ Confirmó' : '⏳ Esperando que confirme en su celular') + '</span><span class="r">' + (cf[picked[k]] === 'ok' ? '' : btn('✔ Confirmar a mano', 'confirmPick', d('n', picked[k]))) + btn('✏️ Editar', 'rename', d('n', picked[k])) + btn('Quitar', 'unpick', d('n', picked[k])) + '</span></div>';
+        if (!picked.length) eleg += '<p class="muted">Todavía no has sorteado a nadie.</p>';
+        var o = topBar(['#/', 'Inicio'], 1) + '<h1>Sorteo de concursantes</h1>' + (picked.length ? '<div class="panel">' + eleg + '</div>' : '') + ip.howto +
           (rollingR ? '<div class="panel ann"><small>📣 PARA ANUNCIAR</small><span class="ann-t">🎲 Sorteando en pantalla…</span></div>' : bt ? ann((bt.drawn ? '🎲 ¡Ellos participan!' : '✔ Participan los inscritos') + ' · El Rosko', bt.names, ['Que se acerquen a nuestro escenario']) : picked.length ? ann('🎲 Salió sorteado · ' + picked.length + '.º de 3 para El Rosko', [lastP], [cf[lastP] === 'ok' ? '✅ ¡Confirmó! Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar']) : '') +
           (!rollingR && dec.length ? '<p class="muted" style="text-align:center">🙅 Prefirieron jugar online (no entran al sorteo): ' + h(dec.join(', ')) + '</p>' : '') +
           '<div class="panel">' +
           (!full && ip.main ? ip.main : !full && bt && allOk ? btn('✔ Cargar El Rosko con ' + picked.length, 'loadRosco', '', 'big primary paso') :
             btn(rollingR ? '🎲 Sorteando en pantalla…' : full ? (allOk ? '✔ Cargar El Rosko con los 3' : '⏳ Esperando que confirmen en su celular') : (r.signupAt ? ((r.signups || []).length ? 'Ya salieron los inscritos: ' : 'Nadie se inscribió: ') + 'sortear entre todos los conectados (' : '🎲 Sortear concursante (') + (picked.length + 1) + '.º de 3)', full ? 'loadRosco' : 'raffleDraw', '', 'big primary paso', rollingR || (full ? !allOk : !free))) +
           (!full && !rollingR && ip.alt ? '<div class="center">' + ip.alt + '</div>' : '') + ip.list +
-          '<h2>Concursantes elegidos</h2>';
-        for (var k = 0; k < picked.length; k++) o += '<div class="item"><b>' + (k + 1) + '. ' + h(picked[k]) + '</b>' + ((r.places || {})[picked[k]] ? ' <span class="muted">📍 ' + h(r.places[picked[k]]) + '</span>' : '') + ' <span class="muted">' + (cf[picked[k]] === 'ok' ? '✅ Confirmó' : '⏳ Esperando que confirme en su celular') + '</span><span class="r">' + (cf[picked[k]] === 'ok' ? '' : btn('✔ Confirmar a mano', 'confirmPick', d('n', picked[k]))) + btn('✏️ Editar', 'rename', d('n', picked[k])) + btn('Quitar', 'unpick', d('n', picked[k])) + '</span></div>';
-        if (!picked.length) o += '<p class="muted">Todavía no has sorteado a nadie.</p>';
+          (picked.length ? '' : eleg);
         if (picked.length && !full && !bt) o += btn('✔ Cargar El Rosko con ' + picked.length, 'loadRosco', '', '', !allOk);
         o += btn('Empezar de nuevo', 'raffleReset', '') + '</div>';
         o += '<div class="panel"><b>▸ ' + p.connected.length + ' conectados ahora · ' + p.names.length + ' en la lista</b></div>';
@@ -766,7 +769,8 @@ function votoView(want) {
         o += nav(want, false) + foot(); render(o); return;
       }
       var startedV = st.signup || st.players.length > 0;
-      if (st.phase === 'voting' && !startedV && st.mode === mode) o += howto(name, isK ? [st.max + ' participantes cantan. Si se inscriben más, sorteo.', 'Canciones cortas.', 'Todos votan desde las mesas: nota del 1 al 10.', 'Al terminar la votación, se muestran en pantalla <em>5 notas del público al azar</em>, que no determinan el promedio. El promedio se conoce al final del concurso.', 'Gana el mejor <em>promedio</em>.'] : [st.max + ' participantes muestran su objeto. Si se inscriben más, sorteo.', 'Todos votan desde las mesas: nota del 1 al 10.', 'Gran final entre los dos primeros.']);
+      var howV = !st.signup && st.players.length > 0; // (Cote, 27 dic: «Esto para todos los juegos»): las instrucciones al cargar y durante la inscripción
+      if (st.phase === 'voting' && !howV && st.mode === mode) o += howto(name, isK ? [st.max + ' participantes cantan. Si se inscriben más, sorteo.', 'Canciones cortas.', 'Todos votan desde las mesas: nota del 1 al 10.', 'Al terminar la votación, se muestran en pantalla <em>5 notas del público al azar</em>, que no determinan el promedio. El promedio se conoce al final del concurso.', 'Gana el mejor <em>promedio</em>.'] : [st.max + ' participantes muestran su objeto. Si se inscriben más, sorteo.', 'Todos votan desde las mesas: nota del 1 al 10.', 'Gran final entre los dos primeros.']);
       o += '<div class="panel"><h1>' + (isK ? '🎤 ' : '🗳️ ') + h(name) + '</h1>';
       if (st.mode !== mode) o += '<p class="muted">Hay un concurso de «' + h(st.title) + '» en curso</p>' + btn('Empezar ' + h(name) + ' (borra el anterior)', 'voteReset', d('mode', mode), 'big primary paso');
       else if (st.phase === 'voting') {

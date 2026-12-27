@@ -17,8 +17,8 @@
           <p style="margin:14px 0"><button class="primary big rf-main paso" id="rf-draw">🎲 Sortear un concursante</button></p>
           <p class="rf-alt" id="rf-alt" hidden><button class="big" id="rf-alt-b"></button></p>
           <div id="rf-insc"></div>
-          <h2>Concursantes elegidos</h2>
-          <div id="rf-picked" style="margin:10px 0"></div>
+          <div id="rf-pickbox"><h2>Concursantes elegidos</h2>
+          <div id="rf-picked" style="margin:10px 0"></div></div>
           <div class="row">
             <button class="primary" id="rf-create" hidden>✔ Aceptar y cargar ${G.name}</button>
             <button id="rf-reset">Empezar de nuevo</button>
@@ -127,7 +127,14 @@
       }
       $('#rf-alt').hidden = !alt;
       if (alt) { $('#rf-alt-b').textContent = alt.t; $('#rf-alt-b').disabled = !!alt.disabled; $('#rf-alt-b').dataset.signup = alt.signup || ''; }
-      $('#rf-howto').innerHTML = !r.signupAt && !picked.length && !rolling ? window.readAloud(`${G.name} · Inscripciones`, window.INSC_HOWTO(des)) : '';
+      // (Cote, 27 dic: «Las instrucciones al momento de cargar el juego le tienen que aparecer al animador. Después desaparecen»,
+      // lo mismo que en Las 500 Millas): se ven al cargar y durante la inscripción; desaparecen con el sorteo
+      // (Cote, 27 dic: «lo primero que tiene que aparecer es la lista de las personas que van a jugar. En primer lugar.»): ya
+      // sorteados, «Concursantes elegidos» sube arriba de todo en el panel; antes del sorteo queda donde estaba
+      { const pb = $('#rf-pickbox'); const pn = pb.parentNode; const top = picked.length > 0;
+        if (top && pn.firstElementChild !== pb) pn.insertBefore(pb, pn.firstElementChild);
+        else if (!top && pb.previousElementSibling !== $('#rf-insc')) pn.insertBefore(pb, $('#rf-insc').nextSibling); }
+      $('#rf-howto').innerHTML = !picked.length && !rolling ? window.readAloud(`${G.name} · Inscripciones`, window.INSC_HOWTO(des)) : '';
       // Lista de inscritos en el panel (con su lugar); los que ya salieron, marcados
       const insSig = JSON.stringify([ins, picked, dec, r.places, hideNow, away, picked.map((n) => cf[n])]);
       if ($('#rf-insc').dataset.k !== insSig) {
