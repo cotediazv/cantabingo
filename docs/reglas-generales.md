@@ -46,6 +46,13 @@
 
 - **Aviso de KRB Kids** en las pantallas del local (body.full; no en GC ni celulares): cada 15 min durante 12 s, «KRB Kids · Juegos para niños dentro de la plataforma», siempre centrado con la imagen (globos arriba, texto abajo) y en un lugar libre de la pantalla, sin tapar textos, QR ni videos; si no cabe, más chico (`#kids-ad` y `place()` en `app.js`).
 
+## Conejos de KRB en las pantallas de los juegos (27 dic)
+
+- Pedido de Cote (27 dic): «aprovecha los conejos, tienen que aparecer, po. Ya habíamos dicho que los conejos se tenían que integrar a las pantallas de los juegos» · «Es simplemente meter a los conejos entre medio de lo que ya hay.» · «Sin tapar.» · «En los espacios que queden hay que meterlos» · «Que aparezcan saludando, sonriendo».
+- `public/conejos.js` (ES5): busca en la pantalla los espacios libres (sin textos, imágenes, QR, videos ni recuadros, como el aviso de KRB Kids; también los textos puestos con `::before`/`::after`) y para hasta **2 conejos**, de colores distintos, en los más grandes: primero parados (sobre el borde de abajo o sobre algo), lo más abajo posible. Si algo aparece donde está un conejo, se va al tiro y se busca otro espacio; si no hay espacio, no hay conejos (por ejemplo, con la pista de Las 500 Millas en pantalla). No cuentan el fondo de neuronas, el confeti ni las capas de fuegos (`gp-fx`, `cr-fx`).
+- Dónde: tablero (`#/tablero`, también de pie) en la «Sala de juegos» con el QR, la espera del bingo y los juegos: bingo, El Rosko (y el sorteo de concursantes), Festival y Objeto, ¿Quién quiere ser ganador?, El último en pie y Las 500 Millas (`CONEJOS_EN` en `app.js`). No en karaoke, show, Instagram ni la elección del juego. En `pv.html` quietos (`anim: false`, dentro de `#cv`, también girada). No en el GC de OBS (ahí todo lo libre es la cámara).
+- Dibujos en `public/img/conejos/saludo-<rojo|morado|celeste|verde>.png` (entero, para pv.html), `-cuerpo.png` y `-mano.png` (el brazo que saluda, gira en el hombro: `transform-origin: 66.1% 56.1%`) y `saludo-ojos.png` (parpadeo feliz); 164x300, 3 a 18 KB, hechos del conejo rojo por partes de `conejo-pantalla/img/` (cara sonriente `boca-2`) y teñidos. Animación solo con `transform`/`opacity`; quietos con `prefers-reduced-motion`. CSS al final de `styles.css` (`.kcj`). Prueba: `test/api/conejos-pantallas.test.js`.
+
 ## Pantalla fija en todos los celulares (19 dic)
 
 - Cote por Duet: «Pantalla fija en todos los celulares» («ver que los celulares no se muevan porque se me seguía moviendo»).

@@ -51,6 +51,7 @@ Texto completo: `docs/reglas-generales.md` (y `docs/sala-y-paneles.md` para pane
 - **Sin información duplicada en pantalla** (20 nov).
 - **Cada tómbola suena a tómbola** (27 dic): mientras gira, `sfx.tombola(true)` en el tablero; al agregar una tómbola nueva, usarlo.
 - **Aviso de KRB Kids** cada 15 min en las pantallas del local, sin tapar nada (`#kids-ad`).
+- **Conejos de KRB en las pantallas de los juegos** (27 dic): saludando y sonriendo, en los espacios libres, sin tapar nada (`conejos.js`; `CONEJOS_EN` en `app.js`; quietos en `pv.html`; no en el GC).
 - **El botón que sigue: siempre verde y en el mismo lugar** (clase `paso`; 23 nov). Al agregar un paso nuevo a un panel, ponerle la clase `paso`.
 - **La sala se llama «Noche de juegos»** (Kennedy y Tobalaba) y **«Tarde de juegos»** (Frida), sin el local (28 nov; `salaNombre()`); el bingo sigue «El Bingo de <local>».
 - **El local se llama «Mercado Kennedy»** en todo lo que se ve (21 nov).

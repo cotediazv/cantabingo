@@ -27,6 +27,11 @@
   #cv.th-frida { background: #3a0b3f; background: -webkit-linear-gradient(290deg, #2a0a3a, #8a1f6b 55%, #2a0a3a); background: linear-gradient(160deg, #2a0a3a, #8a1f6b 55%, #2a0a3a); }
   #cv.th-tobalaba { background: #3b0508; background: -webkit-linear-gradient(290deg, #2a0406, #8f1d1d 55%, #2a0406); background: linear-gradient(160deg, #2a0406, #8f1d1d 55%, #2a0406); }
   .hide { display: none !important; }
+  /* los conejos de KRB (conejos.js), quietos: van en los espacios libres de la pantalla dibujada */
+  .kcj-capa { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 30; pointer-events: none; }
+  .kcj { position: absolute; }
+  .kcj img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  .kcj-sale { display: none; }
   #cv.vpre { background: transparent !important; } /* el video ya girado va detrás de la página (vidPlace) */
   /* «GC PER» (pedido de Cote, 22 nov): el texto escrito en el GC Master, como una franja abajo, sobre lo que se esté mostrando; lo que va entre comillas sale en amarillo */
   #per { position: absolute; left: 2.5rem; right: 2.5rem; bottom: 2.2rem; z-index: 40; padding: 1.3rem 2.2rem 1.1rem; border-top: .45rem solid #f4bf5a; background: #0c0b12; background: rgba(12, 11, 18, .96); color: #fff; font-size: 2.6rem; font-weight: 900; line-height: 1.2; text-align: center; }
@@ -419,6 +424,7 @@
 </div>
 <div id="t2pre"><b>.</b><s>.</s><i>.</i><u>.</u><em>.</em></div>
 <script src="gameintro.js"></script>
+<script src="conejos.js"></script>
 <script>
 (function () {
   'use strict';
@@ -668,6 +674,7 @@
   var cur = ''; var viewSeq = 0; var marksBase = '';
   function go(want) {
     cur = want; viewSeq++;
+    if (window.krbConejos) window.krbConejos.off(); // los conejos solo en los juegos de la sala
     emiShow(); // la transmisión, si ya está conectada, se pone encima al instante al pasar a los juegos
     clearList(viewTimers); clearList(stageTimers); cartNow = null;
     tap.className = 'hide'; view.className = ''; // sin el flyer grande (lo pone viewInfo)
@@ -878,6 +885,8 @@
         else if (stage === 'show') sShow();
         else if (stage === 'insta') sInsta();
         else sQr();
+        // Los conejos de KRB en los espacios libres de la «Sala de juegos» y de los juegos (Cote, 27 dic), quietos en esta pantalla
+        if (window.krbConejos) { if (/^(bingo|rueda|sorteo|voto|enpie|desafio|qr|carrera|none|)$/.test(stage)) { window.krbConejos.on({ anim: false, marco: cv }); window.krbConejos.nueva(); } else window.krbConejos.off(); }
       });
     }
     loop();

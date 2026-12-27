@@ -2032,6 +2032,10 @@ const sfx = (() => {
 
 // Tablero del DJ: pantalla completa (no transparente) que sigue sola lo que está pasando,
 // igual que la gráfica de OBS: bingo, sorteo o desempate, El Rosko.
+// Pantallas del tablero con los conejos de KRB (Cote, 27 dic: «Ya habíamos dicho que los conejos se tenían que integrar a las
+// pantallas de los juegos»): la «Sala de juegos» con el QR y los juegos (con el sorteo de concursantes de El Rosko y ¿Quién
+// quiere ser ganador?); no en el karaoke, el show, Instagram ni la elección del juego
+const CONEJOS_EN = ['qr', 'invita', 'bingo', 'rueda', 'sorteo', 'voto', 'desafio', 'enpie', 'carrera', 'none'];
 views.tablero = async () => {
   let current = null;
   let desIntroSeen = null; // última carga de ¿Quién quiere ser ganador? ya vista (para tocar su música del comienzo una vez)
@@ -2104,6 +2108,8 @@ views.tablero = async () => {
         else if (show === 'show') stop = await views.showFull();
         else stop = await views.bingoFull(); // bingo, o la portada si no hay nada en juego
         joinQr({ sorteo: 'tr', rueda: 'tr', show: 'br', enpie: 'br' }[show]);
+        // Los conejos de KRB en la pantalla «Sala de juegos» y en las de los juegos, en los espacios libres (Cote, 27 dic)
+        if (window.krbConejos) { if (CONEJOS_EN.includes(show)) { window.krbConejos.on(); window.krbConejos.nueva(); } else window.krbConejos.off(); }
       }
       mark();
     } finally { busy = false; if (again) { again = false; apply(); } }
@@ -2111,7 +2117,7 @@ views.tablero = async () => {
   await apply();
   const timer = setInterval(apply, 2000);
   const offAviso = window.onAviso(apply);
-  return () => { clearInterval(timer); offAviso(); window.gcPer.over(''); if (typeof stop === 'function') stop(); joinQr(); document.body.classList.remove('full'); soundBtn.remove(); window.removeEventListener('krb-momento', onMomento); document.removeEventListener('pointerdown', enableSound); document.removeEventListener('keydown', enableSound); };
+  return () => { if (window.krbConejos) window.krbConejos.off(); clearInterval(timer); offAviso(); window.gcPer.over(''); if (typeof stop === 'function') stop(); joinQr(); document.body.classList.remove('full'); soundBtn.remove(); window.removeEventListener('krb-momento', onMomento); document.removeEventListener('pointerdown', enableSound); document.removeEventListener('keydown', enableSound); };
 };
 
 // Tablero para una pantalla puesta de pie (girada 90° a la izquierda) que recibe la señal horizontal de siempre:
