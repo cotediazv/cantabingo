@@ -221,18 +221,15 @@ test('El Rosko: inscripción desde el celular, sorteo entre los inscritos, menos
   await srv.admin.post('/api/raffle/signup', { on: false });
   r = await srv.ok('GET', '/api/raffle');
   assert.equal(r.signup, false); assert.equal(r.overflow, true); // «Inscripciones cerradas · Sorteamos a los 3 que participan»
-  // Más inscritos que cupos: la tómbola de El Festival saca a los 3 entre los 4 inscritos conectados; a cada uno se le
-  // pregunta «¿Quieres jugar?» en el celular, igual que en el sorteo de siempre
+  // Más inscritos que cupos: la tómbola de El Festival saca a los 3 entre los 4 inscritos conectados; se inscribieron
+  // voluntariamente, así que quedan confirmados al salir, sin «¿Quieres jugar?» (Cote por Duet, 27 dic)
   const d = await srv.admin.post('/api/raffle/draw');
   assert.equal(d.drawn, true); assert.equal(d.picks.length, 3); assert.ok(!d.picks.includes('IRMA PRUEBA'));
   r = await srv.ok('GET', '/api/raffle');
   assert.deepEqual(r.picked, d.picks);
-  for (const n of d.picks) { assert.ok(r.signups.includes(n)); assert.equal(r.confirm[n], 'pending'); }
+  for (const n of d.picks) { assert.ok(r.signups.includes(n)); assert.equal(r.confirm[n], 'ok'); }
   assert.deepEqual(r.drawRoll.picks, d.picks); assert.equal(r.drawRoll.pool.length, 4); assert.ok(!r.drawRoll.pool.includes('IRMA PRUEBA'));
-  const tokOf = (n) => all[['ANA PRUEBA', 'LUIS PRUEBA', 'PEDRO PRUEBA', 'ROSA PRUEBA', 'IRMA PRUEBA'].indexOf(n)].token;
-  assert.equal((await srv.call('POST', '/api/raffle/answer', { sid, token: tokOf(d.picks[0]), play: true })).status, 409); // todavía gira
   await new Promise((ok) => setTimeout(ok, r.drawRoll.ms + 100));
-  await srv.ok('POST', '/api/raffle/answer', { sid, token: tokOf(d.picks[0]), play: true });
   assert.equal((await srv.ok('GET', '/api/raffle')).confirm[d.picks[0]], 'ok');
   assert.equal(r.drawRoll.ms, 3 * 1300 + 900);
   assert.equal(r.roll, null);
@@ -251,7 +248,7 @@ test('El Rosko: inscripción desde el celular, sorteo entre los inscritos, menos
   assert.equal(d2.drawn, false); assert.deepEqual([...d2.picks].sort(), ['ANA PRUEBA', 'LUIS PRUEBA']);
   r = await srv.ok('GET', '/api/raffle');
   assert.equal(r.drawRoll, null); assert.equal(r.batch.names.length, 2); assert.equal(r.need, 1);
-  assert.equal(r.confirm['ANA PRUEBA'], 'pending'); assert.equal(r.confirm['LUIS PRUEBA'], 'pending');
+  assert.equal(r.confirm['ANA PRUEBA'], 'ok'); assert.equal(r.confirm['LUIS PRUEBA'], 'ok');
   // ya salieron los inscritos: el siguiente sorteo es el de siempre, entre los conectados (aquí ya nadie tiene el celular abierto)
   for (const c of conns) await c.close();
   await until((x) => x.pool === 0);

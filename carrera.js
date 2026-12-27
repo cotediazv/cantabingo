@@ -980,7 +980,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     if (pool.length > free) { s.drawRoll = { at: now, ms: got.length * DRAW_STEP_MS + 900, pool: pool.map((t) => sess[t].name), picks: got.map((x) => x.name) }; momento('tombola_gira'); } // la tómbola, como en El Festival
     s.nope ||= {};
     const n0 = s.riders.length;
-    s.riders = s.riders.concat(got.map((x, i) => ({ ...x, horse: n0 + i, out: false, adv: 0, wins: 0, pts: 0, ok: false }))); // cada uno confirma en su celular
+    s.riders = s.riders.concat(got.map((x, i) => ({ ...x, horse: n0 + i, out: false, adv: 0, wins: 0, pts: 0, ok: true }))); // se inscribió: queda confirmado al salir, sin «¿Quieres jugar?» (Cote por Duet, 27 dic)
     for (const r of s.riders) delete s.team[r.token]; // los pilotos no son parte del público
     assignAll(s);
     return null;

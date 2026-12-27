@@ -128,9 +128,9 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
         require('./momentos.js').emit('tombola_gira'); require('./momentos.js').emitLater('tombola_resultado', r.drawRoll.ms); // luces
       } else r.drawRoll = null;
       r.batch = { at: Date.now(), names: picks, drawn: ins.length > n, of: ins.length };
-      // A todos los que salen se les pregunta «¿Quieres jugar?» en el celular, igual que en el sorteo de siempre (también al
-      // reemplazo de ¿Quién quiere ser ganador?; Cote, 26 dic)
-      for (const p of picks) { r.picked.push(p); conf()[p] = 'pending'; }
+      // Quien se inscribió ya lo hizo voluntariamente: queda confirmado al salir, sin «¿Quieres jugar?» (Cote por Duet, 27 dic:
+      // «Sacar el botón "Sí, quiero jugar"»). Si no sube, el animador lo quita y reabre la inscripción
+      for (const p of picks) { r.picked.push(p); conf()[p] = 'ok'; }
       setStage('sorteo');
       save(); notify();
       return res.json({ winner: picks[0], picks, picked: r.picked, drawn: ins.length > n });

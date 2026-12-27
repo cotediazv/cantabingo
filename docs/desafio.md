@@ -11,6 +11,7 @@
   - «Terminar partida» deja también la lista de inscritos en blanco. Mientras el último sorteado no sube, no hay cupo (`need` 0).
   - En el celular, «¡Sube a jugar ¿Quién quiere ser ganador?!», «¿Quieres participar en nuestro escenario?» y «Inscribirse» (textos de Cote, 26 dic, en `window.INSC_TXT` de `app.js`; antes «Inscribirme»). En el panel, con las inscripciones abiertas el botón verde es «⏹ Cerrar inscripciones · reloj · N inscritos» y, con más inscritos que el cupo, «🎲 Sortear entre N inscritos» (consejo KRB, 26 dic). Las pantallas muestran «¿Quién quiere ser ganador?» como título (sin «¿Quieres jugar …??»). Igual en `/animador` y `/cc`. Prueba en `test/api/desafio.test.js`.
 - **«📲 Reabrir inscripciones»** (Cote, 26 dic): igual que en El Rosko, mantiene a los que ya están y suma a los nuevos.
+- **Sin «¿Quieres jugar?» para los inscritos** (Cote por Duet, 27 dic): quien sale de los inscritos, también el reemplazo, queda confirmado al tiro; si no sube, el animador lo quita y reabre la inscripción.
 - **QR de la sala en el teléfono del animador** (Cote, 26 dic): es una llave; quien lo escanea entra como el siguiente concursante, confirmado. Ver `docs/animador.md`.
 
 ## Reglas y archivos

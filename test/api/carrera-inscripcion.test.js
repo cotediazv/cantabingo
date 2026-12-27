@@ -48,7 +48,7 @@ test('Grand Prix: inscripción de pilotos como en El Festival (abrir, anotarse, 
     const cuatro = st.horses.map((h) => h.token);
     st = await host('inscribir', { on: true }); assert.equal(st.horses.length, 4, 'reabrir no cambia a los pilotos');
     st = await host('inscribir', { on: false }); assert.equal(st.horses.length, 5, 'al cerrar, el lugar libre se llena solo');
-    assert.ok(!st.horses[4].ok, 'y el nuevo confirma con el «¿Quieres jugar?»');
+    assert.ok(st.horses[4].ok, 'y el nuevo queda confirmado al salir, sin «¿Quieres jugar?» (Cote por Duet, 27 dic)');
     assert.ok(cuatro.every((t) => st.horses.some((h) => h.token === t)), 'los 4 que estaban siguen');
     assert.ok(st.horses.every((h) => siete.includes(h.name.split(' ')[0])), 'el nuevo también es un anotado');
 
