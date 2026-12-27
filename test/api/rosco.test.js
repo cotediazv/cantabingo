@@ -285,3 +285,40 @@ test('El Rosko: la inscripción se cierra sola al terminar el tiempo y el celula
     await live.close();
   } finally { await s2.stop(); }
 });
+
+// (Cote, 27 dic: «El juego tiene que ir refrescando sus preguntas cada vez que se juega»): «Reiniciar» trae preguntas nuevas
+// del banco (las menos usadas: no repite las que se acaban de jugar); «Preguntas nuevas» sigue
+test('rosko: «Reiniciar» trae preguntas nuevas, distintas de las que se acaban de jugar', async () => {
+  const { id } = await srv.admin.post('/api/wheels', { players: ['ana', 'beto'], letters: 'ABCDE', seconds: 60 });
+  const qs = (w) => w.questions.flat().map((x) => x.q);
+  const antes = qs(await srv.admin.get(`/api/wheels/${id}`));
+  await act(id, 'reset');
+  const despues = qs(await srv.admin.get(`/api/wheels/${id}`));
+  assert.equal(despues.length, antes.length);
+  assert.ok(despues.every((q) => !antes.includes(q)), 'ninguna repetida de las recién jugadas');
+  await srv.admin.post(`/api/wheels/${id}/newquestions`);
+  const nuevas = qs(await srv.admin.get(`/api/wheels/${id}`));
+  assert.ok(nuevas.every((q) => !despues.includes(q)), '«Preguntas nuevas» sigue trayendo otras');
+  await srv.admin.del(`/api/wheels/${id}`);
+});
+
+// (Cote, 27 dic: «el botón desplegar ranking de la trivia… tiene que aparecer una vez que se completaron dos rondas»)
+test('rosko: «Desplegar ranking» aparece recién al completar 2 rondas (panel y /cc)', async () => {
+  const { id } = await srv.admin.post('/api/wheels', { players: ['ana', 'beto'], letters: 'ABCDE', seconds: 60 });
+  let w = await srv.admin.get(`/api/wheels/${id}`);
+  assert.equal(w.rankReady, false, 'al empezar, sin el botón');
+  await act(id, 'start'); await act(id, 'miss'); await act(id, 'start'); await act(id, 'miss');
+  w = await srv.admin.get(`/api/wheels/${id}`); assert.equal(w.rankReady, false, 'con 1 ronda, todavía no');
+  await act(id, 'start'); await act(id, 'miss'); await act(id, 'start'); await act(id, 'miss');
+  w = await srv.admin.get(`/api/wheels/${id}`); assert.equal(w.rankDue, true); assert.equal(w.rankReady, true, 'con 2 rondas, aparece');
+  await act(id, 'rank'); await act(id, 'rank', { on: false });
+  w = await srv.admin.get(`/api/wheels/${id}`); assert.equal(w.rankReady, true, 'y queda');
+  await act(id, 'reset');
+  assert.equal((await srv.admin.get(`/api/wheels/${id}`)).rankReady, false, 'al reiniciar, otra vez desde cero');
+  const fs = require('fs'); const path = require('path');
+  assert.match(fs.readFileSync(path.join(__dirname, '../../public/wheel-ui.js'), 'utf8'), /\$\('#w-rank'\)\.hidden = !st\.rankReady && !st\.rank;/);
+  assert.match(fs.readFileSync(path.join(__dirname, '../../public/cc.html'), 'utf8'), /if \(!\(w\.rankDue && !w\.rank\) && \(w\.rankReady \|\| w\.rank\)\) o \+= btn\(/);
+  const ui = fs.readFileSync(path.join(__dirname, '../../public/wheel-ui.js'), 'utf8');
+  assert.doesNotMatch(ui, /<h2>Pantalla del público|Paso a paso: 1\) Poner rosko|<b>Fuente de navegador para OBS/, 'sin la ayuda ni la «Pantalla del público» (Cote, 27 dic)');
+  await srv.admin.del(`/api/wheels/${id}`);
+});

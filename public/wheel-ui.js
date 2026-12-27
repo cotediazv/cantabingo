@@ -5,8 +5,8 @@
   // «Reiniciar» pregunta antes (Cote, 26 dic); si dice que no, no pasa nada. Igual en /cc y en el modo animador («⋯ Opciones»)
   const RESET_Q = '¿Estás seguro que quieres cerrar el rosko?';
   const COLORS = { pending: '#2f55d4', hit: '#22a862', miss: '#d64545', pass: '#e0a019' };
-  const publicUrl = () => `${location.origin}${location.pathname}#/rueda`;
-  const obsUrl = () => `${location.origin}${location.pathname}#/obs`;
+  // (Cote, 27 dic: «Nada de eso es necesario»: se quitó del panel la «Pantalla del público», con su enlace, la fuente de OBS y
+  // la explicación; y la ayuda «Paso a paso… Teclado…» de abajo: el teclado sigue funcionando)
   const clock = (ms) => { const s = Math.ceil(ms / 1000); return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : String(s); };
 
   // La rueda se dibuja en SVG para que escale igual en un celular, una TV o una fuente de OBS.
@@ -186,16 +186,11 @@
             <button class="danger" id="w-reset">Reiniciar</button>
             ${fromBank ? '<button id="w-newq">↻ Preguntas nuevas</button>' : ''}
           </div>
-          <p class="muted small" style="margin-top:12px">Paso a paso: 1) Poner rosko en pantalla, 2) Iniciar pregunta, 3) Correcta, Incorrecta o Pasa. Solo se puede apretar el botón del paso que toca. Teclado: Espacio inicia la pregunta; A correcta, F incorrecta, P pasa. Con «Incorrecta» o «Pasa» el rosko sale del GC (queda el marcador). Toca una letra del rosko para saltar a ella o reabrirla.</p>
           <button class="w-rankbtn" id="w-rank"></button>
           <div class="w-ranklist" id="w-ranklist" hidden></div>
         </div>
-        <div class="panel"><div class="wheels" id="w-wheels"></div></div>
       </div>
-      <div class="panel an-hide"><h2>Pantalla del público</h2>
-        <div class="row between"><div class="small"><b>Enlace para celulares o TV:</b> <a class="link" href="${publicUrl()}" target="_blank">${esc(publicUrl())}</a><br>
-          <b>Fuente de navegador para OBS</b> (fondo transparente): <a class="link" href="${obsUrl()}" target="_blank">${esc(obsUrl())}</a><br>
-          <span class="muted">El público ve el rosko, el reloj y el marcador. La pregunta aparece solo mientras el reloj corre; la respuesta, nunca.</span></div>${qr(publicUrl())}</div></div>${BACK_BINGO}<p class="small an-hide" style="margin-top:12px"><a href="#/ruedas">Ver todos los roskos</a></p></div>`;
+      ${BACK_BINGO}<p class="small an-hide" style="margin-top:12px"><a href="#/ruedas">Ver todos los roskos</a></p></div>`;
     if (typeof paintGameNav === 'function') paintGameNav(); // el menú de juegos (BACK_BINGO) se completa al entrar
     const render = () => {
       if (!$('#w-name')) return; // el panel ya pasó a otra vista (un redibujo atrasado)
@@ -248,6 +243,7 @@
       // Ranking de la Trivia del Rosko (pedido de Cote): se despliega en la pantalla del local y a un costado del GC
       $('#w-rank').disabled = !st.rank && !!st.rankLate; // últimos 60 s: el ranking se revela al final (Cote, 24 nov)
       $('#w-rank').textContent = st.rank ? '🏅 Recoger ranking (está en pantalla)' : st.rankLate ? '🔒 Últimos 60 segundos: el ranking se revela al final' : st.rankDue ? `📊 Terminaron ${st.rankEvery || 2} rondas: despliega el ranking de la Trivia (obligatorio)` : '🏅 Desplegar ranking de la Trivia (top 10)';
+      $('#w-rank').hidden = !st.rankReady && !st.rank; // solo una vez completadas 2 rondas (Cote, 27 dic)
       $('#w-rank').classList.toggle('on', !!st.rank);
       $('#w-rank').classList.toggle('due', !!st.rankDue); // paso obligatorio cada 2 rondas (pedido de Cote, 21 nov)
       if (st.rankDue && !st.runningSince) $('#w-question').innerHTML = `<b>📊 Terminaron ${st.rankEvery || 2} rondas.</b> Antes de la próxima pregunta, despliega el ranking de la Trivia del Rosko en pantalla (botón de abajo).`;
@@ -260,13 +256,18 @@
       $('#w-back').disabled = !st.canUndo; // a la vista junto a los botones del paso (pedido de Cote, 27 nov): vuelve 1 paso con el tiempo pausado
       $('#w-undo').hidden = !!st.crowdWinner; // con el ganador (ya sin «Aceptar»), «Un paso atrás» sigue a mano por si fue un error
       $('#w-swap').hidden = st.players.length < 2;
-      $('#w-wheels').innerHTML = st.players.map((_, i) => `<div class="wheel-box ${i === st.turn ? 'on' : 'off'}">${wheelSVG(st, i)}</div>`).join(''); // sin elegir letra tocando la rueda (Cote, 12 dic: «no debería existir esa opción»)
+      // (Cote, 27 dic: «después abajo aparecen los roscos de las personas. Que es lo mismo que se ve en todas las pantallas»): los
+      // roscos de los concursantes ya no van en el panel (las pantallas siguen igual)
+      if ($('#w-wheels')) $('#w-wheels').innerHTML = st.players.map((_, i) => `<div class="wheel-box ${i === st.turn ? 'on' : 'off'}">${wheelSVG(st, i)}</div>`).join(''); // sin elegir letra tocando la rueda (Cote, 12 dic: «no debería existir esa opción»)
       // Pedido de Cote (20 nov): las instrucciones desaparecen al empezar; con el ganador aceptado desaparece el juego y
       // queda solo lo que viene (ganador de la Trivia, ranking y el menú); mientras se juega, el menú queda plegado
       const started = !!st.runningSince || st.players.some((p) => p.status.some((x) => x !== 'pending'));
       $('#rosco-ctl').classList.toggle('rosco-started', started);
       $('#rosco-ctl').classList.toggle('rosco-done', !!st.winAccepted);
-      window.setNavFold(started && !st.winAccepted);
+      // «El panel del animador tiene que ser una pura pantalla» (Cote, 27 dic): hasta el ganador, el menú plegado y sin lo de abajo
+      // (el QR de la sala va en el sorteo de concursantes, donde está la inscripción; styles.css)
+      window.setNavFold(!st.winAccepted);
+      document.body.classList.toggle('rosco-jugando', !st.winAccepted);
     };
     const toggleClock = () => { if (stepOf(st) === 2) act('start'); };
     app.onclick = (e) => {
@@ -300,7 +301,7 @@
     document.addEventListener('keydown', onKey);
     const stopClocks = startClocks(() => st);
     const off = watch(id, apply, () => { location.hash = '#/ruedas'; });
-    return () => { off(); stopClocks(); document.removeEventListener('keydown', onKey); };
+    return () => { off(); stopClocks(); document.removeEventListener('keydown', onKey); document.body.classList.remove('rosco-jugando'); };
   };
 
   // ---------- Público: solo la rueda ----------

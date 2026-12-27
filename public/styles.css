@@ -5100,3 +5100,40 @@ body.anim .krb-mark { z-index: -1; }
 #qrs-big .qrs-x { min-width: 60%; }
 /* revisión del consejo (26 dic): «con tu celular» nunca queda partido ni con una palabra sola */
 .qrs-txt .nw, #qrs-big .nw { font-style: normal; white-space: nowrap; }
+
+/* El Rosko, panel del moderador (Cote, 27 dic: «El panel del animador tiene que ser una pura pantalla»): sin los roscos de los
+   concursantes (se ven en las pantallas), una sola columna */
+#rosco-ctl > .cols { grid-template-columns: 1fr; }
+/* Hasta el ganador: sin el QR de la sala (la inscripción es en el sorteo de concursantes), sin «Ver todos los roskos» y sin «Centro de control» abajo */
+body.rosco-jugando:not(.anim) #app > #qrs, body.rosco-jugando:not(.anim) #rosco-ctl > p.small, body.rosco-jugando:not(.anim) #ctl-home-link { display: none; }
+body:not(.anim) #rosco-ctl .w-question { margin: 10px 0; }
+body:not(.anim) #rosco-ctl .w-flow { margin: 8px 0; gap: 8px; }
+body:not(.anim) #rosco-ctl .w-flow button { padding: 10px; }
+body:not(.anim) #rosco-ctl .w-flow .w-go { padding: 14px 10px !important; }
+body:not(.anim) #rosco-ctl .w-keys button { padding: 18px 6px; }
+body:not(.anim) #rosco-ctl .w-ctlrow { margin-top: 10px !important; }
+@media (max-width: 600px) {
+  body:not(.anim) #rosco-ctl .cols > .panel { padding: 12px; }
+  body:not(.anim) #rosco-ctl #w-name { font-size: 1.2rem; }
+  body:not(.anim) #rosco-ctl .w-topright { gap: 8px; }
+  body:not(.anim) #rosco-ctl .w-who { padding: 6px 10px; }
+  body:not(.anim) #rosco-ctl .w-who b { font-size: 1.45rem; }
+  body:not(.anim) #rosco-ctl .w-letter { width: 58px; height: 58px; font-size: 1.9rem; }
+  body:not(.anim) #rosco-ctl .w-question { padding: 10px 12px; min-height: 0; }
+  body:not(.anim) #rosco-ctl .w-flow { grid-template-columns: 64px 1fr; }
+  body:not(.anim) #rosco-ctl .w-flow .w-back b { font-size: 1.4rem; }
+  body:not(.anim) #rosco-ctl .w-flow button { font-size: 1rem; padding: 8px; }
+  body:not(.anim) #rosco-ctl .w-flow .w-go { font-size: 1.25rem !important; padding: 12px 8px !important; }
+  body:not(.anim) #rosco-ctl .w-keys { gap: 6px; }
+  body:not(.anim) #rosco-ctl .w-keys button { padding: 14px 2px; font-size: 1.05rem; }
+  body:not(.anim) #rosco-ctl .w-keys kbd { display: none; }
+  body:not(.anim) #rosco-ctl .w-ctlrow { gap: 6px; flex-wrap: nowrap; }
+  body:not(.anim) #rosco-ctl .w-ctlrow button { padding: 6px 8px; font-size: .82rem; white-space: nowrap; }
+}
+body.rosco-jugando:not(.anim) #app, body.rosco-jugando:not(.anim) main { padding-bottom: 8px; margin-bottom: 0; }
+body.rosco-jugando:not(.anim) #rosco-ctl > .games-nav { margin-top: 10px; }
+body.rosco-jugando:not(.anim) #rosco-ctl > .howto { margin-bottom: 10px; }
+body:not(.anim) #rosco-ctl > .howto { padding-top: 10px; padding-bottom: 10px; }
+body:not(.anim) #rosco-ctl > .howto ul { gap: 4px; margin-top: 6px; }
+body:not(.anim) #rosco-ctl .w-question { min-height: 0; }
+body:not(.anim) #rosco-ctl .cols > .panel { padding-top: 14px; padding-bottom: 14px; }

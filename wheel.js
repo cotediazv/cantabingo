@@ -106,6 +106,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     w.plays = Array.isArray(w.plays) ? w.plays : [];
     w.plays[w.turn] = (w.plays[w.turn] || 0) + 1;
     w.turnPlayed = false;
+    if (rankDue(w)) w.rankOk = true; // ya se completaron 2 rondas: desde aquí se ve «Desplegar ranking» (Cote, 27 dic)
   }
   // Los últimos 60 segundos (pedido de Cote, 24 nov: «cuando ya vayan quedando los últimos 60 segundos (la suma), ya no
   // desplegar más el ranking ni mostrarlo en pantalla, para que podamos revelarlo al final»): la suma del tiempo que les
@@ -285,7 +286,9 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
         w.reveal = null; w.flash = null; w.winAccepted = false; w.tieWinner = null; w.ready = false;
         return null;
       }
-      case 'reset': settle(w); w.resetAt = Date.now(); w.onScreen = false; w.ready = false; if (w.crowd) { w.crowd.ans = {}; w.crowd.shown = {}; w.crowd.winner = null; } w.winAccepted = false; w.tieWinner = null; w.history = []; w.turn = 0; w.plays = []; w.turnPlayed = false; w.reveal = null; w.players = freshPlayers(w); return null;
+      // «Reiniciar» también trae preguntas nuevas del banco (Cote, 27 dic: «El juego tiene que ir refrescando sus preguntas cada vez
+      // que se juega»): las menos usadas, así no repite las que se acaban de jugar (`b.mismas`: «Preguntas nuevas» ya las eligió)
+      case 'reset': settle(w); if (w.bank && !(b && b.mismas)) { w.questions = pickQuestions(w.letters, w.players.length, w.bank.cats, w.bank.levels); w.crowd = null; } w.resetAt = Date.now(); w.rankOk = false; w.onScreen = false; w.ready = false; if (w.crowd) { w.crowd.ans = {}; w.crowd.shown = {}; w.crowd.winner = null; } w.winAccepted = false; w.tieWinner = null; w.history = []; w.turn = 0; w.plays = []; w.turnPlayed = false; w.reveal = null; w.players = freshPlayers(w); return null;
       default: return 'Acción desconocida';
     }
   }
@@ -322,6 +325,8 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     rankPlayers: w.rankShow ? standings(w).length : 0,
     // Ranking obligatorio cada 2 rondas (pedido de Cote): hay que desplegarlo antes de la próxima pregunta
     rankDue: rankDue(w), rankEvery: RANK_EVERY, rankLate: late(w),
+    // «Desplegar ranking» solo una vez completadas 2 rondas (Cote, 27 dic: «tiene que aparecer una vez que se completaron dos rondas»)
+    rankReady: !!(w.rankOk || rankDue(w) || w.rankShow),
     players: w.players.map((c) => ({
       name: c.name, place: placeOf(c.name), status: c.status, current: c.current, remainingMs: c.remainingMs, active: active(c),
       hits: c.status.filter((x) => x === 'hit').length, misses: c.status.filter((x) => x === 'miss').length,
@@ -427,7 +432,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     if (!w.bank) return fail(res, 400, 'Este rosco usa preguntas escritas a mano');
     w.questions = pickQuestions(w.letters, w.players.length, w.bank.cats, w.bank.levels);
     w.crowd = null; // preguntas nuevas: alternativas y respuestas del público parten de cero
-    act(w, 'reset', {});
+    act(w, 'reset', { mismas: true });
     broadcast(w);
     res.json({ ok: true });
   });
