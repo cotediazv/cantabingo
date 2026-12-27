@@ -17,4 +17,5 @@ html.gpt-on .pcarrera > .pcr-wallet { margin-left: .8em; gap: 4px; } html.gpt-on
 html.gpt-on .gpd { height: auto; min-height: 0; gap: .2rem; margin-top: 2px; }
 html.gpt-on .gpd-top { font-size: 14px; } html.gpt-on .gpd-top b[data-gpdpos] { font-size: 17px; }
 html.gpt-on .gpd-fase { font-size: 11px; }
-html.gpt-on .gpd-cv { min-height: 310px; height: calc(100vh - 190px); flex: none; } /* el resto de la pantalla, con 310 px como mínimo */
+html.gpt-on .gpd-cv { min-height: 300px; height: calc(100vh - 250px); flex: none; } /* el resto de la pantalla, con 300 px como mínimo; abajo queda el espacio del mensaje (diseñador, 26 dic) */
+html.gpt-on .gpd-msg b { font-size: 19px; } html.gpt-on .gpd-msg small { font-size: 14px; } /* el mensaje de abajo completo y sobre el logo de KRB (diseñador, 26 dic) */

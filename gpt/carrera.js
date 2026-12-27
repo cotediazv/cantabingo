@@ -654,6 +654,9 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     G.n += 1;
     const tq = triviaNueva(G);
     G.des = { n: G.n, run: run.start, tipo, semilla: crypto.randomInt(1e9), at, dur, cierre: at + dur + TRIV_GRACIA, vale: 1, q: tq.q, alts: tq.alts, ok: tq.ok, res: {}, raw: {}, closed: false };
+    // (fiesta, 26 dic) las últimas preguntas quedan guardadas: el que respondió a tiempo recibe su resultado aunque lo pida
+    // después del cierre (mala señal)
+    const H = G.trivH || (G.trivH = {}); H[G.n] = G.des; delete H[G.n - 6];
     s.rev = (s.rev || 0) + 1;
     return true;
   };
@@ -1336,6 +1339,10 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const pl = findPlayer(String(b.sid || ''), token);
     if (!pl) return fail(res, 403, 'Entra primero a la sala');
     const G = gx(s); const d = G.des;
+    // /gpt (fiesta, 26 dic): si ya respondió a tiempo esa pregunta, su resultado y la correcta cada vez que los pida después
+    // de los 4 s, también después del cierre o con otra pregunta en juego
+    const hd = (G.trivH || {})[Number(b.n)];
+    if (isGp(s) && hd && hd.res[token] != null && (hd.closed || now >= hd.at + hd.dur)) return res.json({ ok: true, ya: 1, pts: hd.res[token], bien: hd.ok });
     if (!isGp(s) || !d || d.closed || Number(b.n) !== d.n) return res.json({ ok: false, motivo: 'no' });
     if (now < d.at) return res.json({ ok: false, motivo: 'antes' });
     if (now > d.cierre) return res.json({ ok: false, motivo: 'tarde' });

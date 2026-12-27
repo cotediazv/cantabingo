@@ -65,6 +65,11 @@ test('/gpt: correcta = 50 puntos y batería; incorrecta o tarde = 0; con 3 corre
     let j = await juega(0, 'bien');
     assert.equal(j.r.pts, 100); assert.equal(j.r.bien, j.ok, 'el servidor dice cuál era la correcta');
     assert.equal((await yo()).pts, 50, 'correcta: 50 puntos'); assert.equal(j.st.gp.bat[h], 33, 'correcta: un tercio de la batería');
+    // (fiesta, 26 dic) respondió a tiempo y vuelve a preguntar después del cierre (mala señal): igual recibe su resultado
+    assert.ok(j.st.gp.desR && j.st.gp.desR.n === j.n, 'la pregunta ya cerró');
+    const tarde = await srv.ok('POST', '/gpt/api/carrera/des', { sid, token, n: j.n, alt: j.ok });
+    assert.equal(tarde.ya, 1); assert.equal(tarde.pts, 100, 'su resultado después del cierre'); assert.equal(tarde.bien, j.ok, 'y la correcta');
+    assert.equal((await yo()).pts, 50, 'preguntar de nuevo no suma otra vez');
     j = await juega(j.n, 'mal');
     assert.equal(j.r.pts, 0); assert.equal(j.r.bien, j.ok);
     assert.equal((await yo()).pts, 50, 'incorrecta: 0 puntos'); assert.equal(j.st.gp.bat[h], 33, 'incorrecta: no carga');
