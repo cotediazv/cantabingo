@@ -8,12 +8,16 @@
   // del GC (Cote, 26 dic: «Agregar juegos… Sí, pues, como en el GC»); el QR puesto a mano queda como siempre
   // Desde el 27 dic los juegos van siempre que está la pantalla «Sala de juegos» con el QR, también con el QR puesto a mano y en
   // la espera del bingo (Cote: «Cuando aparece en pantalla la sala de juegos, deberían aparecer los juegos al lado del QR»)
+  // Un autito grande de Las 500 Millas arriba de los juegos (Cote, 28 dic: «En sala de juegos quisiera que se viera un autito
+  // grande, arriba de juegos»), cada vez de uno de los 5 colores
+  const AUTOS = ['rojo', 'celeste', 'verde', 'amarillo', 'morado'];
+  const autoSala = () => `<img class="fb-idle-auto" alt="" src="img/conejos/auto-sala-${AUTOS[Math.floor(Math.random() * AUTOS.length)]}.png" height="300">`;
   views.qrFull = async (invita = false) => { // eslint-disable-line no-unused-vars
     const juegos = window.SALA_JUEGOS || [];
     app.innerHTML = `<div id="fb"><div class="fb-idle${juegos.length ? ' fb-invita' : ''}"><b><i>KRB Stage</i> Sala de juegos</b>
       <div class="fb-idle-qr">${qr(joinUrl())}</div>
       <small>Escanea el código QR con tu celular, pon tu nombre, apellido y participa</small>
-      ${juegos.length ? `<div class="fb-idle-games">${juegos.map((j) => `<span>${esc(j)}</span>`).join('')}</div>` : ''}</div></div>`;
+      ${autoSala()}${juegos.length ? `<div class="fb-idle-games">${juegos.map((j) => `<span>${esc(j)}</span>`).join('')}</div>` : ''}</div></div>`;
     return () => {};
   };
   views.bingoFull = async () => {
@@ -29,7 +33,7 @@
       $('#fb').className = '';
       $('#fb').innerHTML = `<div class="fb-idle fb-invita fb-espera"><b><i>KRB Stage</i> Sala de juegos</b>
         <div class="fb-idle-qr">${qr(joinUrl())}</div>
-        <small>Escanea el código QR con tu celular y prepárate</small><small class="soon">En unos momentos comenzamos</small>
+        <small>Escanea el código QR con tu celular y prepárate</small><small class="soon">En unos momentos comenzamos</small>${autoSala()}
         <div class="fb-idle-games">${(window.SALA_JUEGOS || []).map((j) => `<span>${esc(j)}</span>`).join('')}</div></div>`;
     };
 
