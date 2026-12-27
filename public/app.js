@@ -1484,6 +1484,10 @@ views.jugar = async (sid) => {
   };
   const actOf = () => {
     const s = st.stage || 'bingo';
+    // Con un bingo en juego (ya salieron números y no hay ganador confirmado), el cartón no desaparece aunque la pantalla pase
+    // un rato a QR, Show o Nada (Frida, 27 dic: «el cartón se le desaparecía… y volvía a aparecer»; Code 0 lo vio en Twitch a
+    // las 15:14:53, unos 30 s con «Último número» y el QR)
+    if (['qr', 'show', 'none'].includes(s) && st.started && !st.winConfirmed && (st.drawn || []).length) return '';
     if (['sorteo', 'juego', 'qr', 'show', 'none'].includes(s)) return s;
     if (s === 'rueda' && !st.roscoId) return 'rueda';
     if (s === 'bingo' && !st.started && !st.winConfirmed && !(st.drawn || []).length) return 'espera'; // sala abierta, aún sin juego

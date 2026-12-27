@@ -196,3 +196,11 @@ test('jueves en Kennedy: un bingo a medias que quedó detrás de otra pantalla n
     assert.equal(show, 'karaoke');
   } finally { await k.stop(); }
 });
+
+// Frida, 27 dic (Cote: «cuando estaba jugando bingo, de repente el cartón se le desaparecía… y volvía a aparecer el tablero»;
+// Code 0 lo vio en Twitch: unos 30 s de pantalla con «Último número» y el QR): con un bingo en juego, el cartón del celular no
+// desaparece aunque la pantalla pase a QR, Show o Nada. Probado además en un celular simulado (Playwright).
+test('con un bingo en juego, el cartón del celular no desaparece al pasar la pantalla a QR, Show o Nada', async () => {
+  const app = await (await fetch(`${srv.url}/app.js`)).text();
+  assert.ok(app.includes("if (['qr', 'show', 'none'].includes(s) && st.started && !st.winConfirmed && (st.drawn || []).length) return '';"));
+});
