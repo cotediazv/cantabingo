@@ -11,6 +11,9 @@
   Aparece mientras el celular habla y se va al callar. La voz se oye en el celular.
   Opciones: ?lado=izq (por defecto al lado derecho) · ?fondo=transparente (para usarla como capa en OBS; por defecto negro)
   · ?alto=0.9 (alto del conejo, parte de la pantalla) · ?siempre=1 (se queda a la vista aunque no hable, para acomodarlo).
+  Ubicación desde el celular (Cote, 27 dic): con el celular en horizontal, Cote lo arrastra, lo agranda o achica con los dedos
+  y elige hacia dónde mira; llega por /api/conejo/vivo ({ s: 'lugar', x, y, e, m }) y esta página lo guarda (sigue ahí al
+  recargar). Mientras no haya ubicación, vale ?lado y ?alto. Hacia dónde mira: pose.js (igual que en el celular).
   Dibujo (Code 2, 24 dic): img/cuerpo.png (El Turbo parado, sin auto, con la boca cerrada) y encima, del mismo tamaño y
   alineadas, img/boca-1.png, boca-2.png o boca-3.png (de menos a más abierta) según la voz, e img/parpadeo.png unos 130 ms
   cada 3 a 5 s. Si no carga, el conejo de la prueba (../conejo-prueba/<color>.png) con la boca dibujada.
@@ -26,6 +29,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
+<script src="pose.js"></script>
 <div id="sonido" style="display:none">🔊 Tocar para activar el sonido</div>
 <audio id="voz" autoplay playsinline></audio>
 <div id="espera">Conejo en la pantalla · esperando que hable el celular (/conejo-prueba/ → «📺 Mandar a la pantalla»)</div>
@@ -44,7 +48,7 @@
   var CARA = { boca: { x: 191.5, y: 179.5, ancho: 10 }, ojos: [{ x: 170, y: 161, r: 8 }, { x: 212, y: 157.5, r: 7 }], pantalla: 'rgb(15,17,22)' };
   var prueba = {}, propio = {};
   function cargar(src, ok) { var im = new Image(); im.onload = function () { ok(im); }; im.src = src; return im; }
-  var CAPAS = ['cuerpo', 'boca-1', 'boca-2', 'boca-3', 'parpadeo'];
+  var CAPAS = ['cuerpo', 'boca-1', 'boca-2', 'boca-3', 'parpadeo', 'rojo-boca-cerrada'];
   for (var i = 0; i < CAPAS.length; i++) (function (k) { cargar('img/' + k + '.png', function (im) { propio[k] = im; }); })(CAPAS[i]);
   // Brazos en capas (Cote por Code 0, 24 dic: «que también mueva un poco el cuerpo y las manos»): img/brazos.json dice el
   // cuerpo sin brazos y cada brazo con el pivote de su hombro, en píxeles de la imagen; mientras no esté, se mueve el conejo entero
@@ -84,10 +88,18 @@
 
   // ---------- Lo que llega del celular ----------
   var meta = { h: 0, n: 0, a: 0.5, c: 'rojo' }, llegoAt = 0, espera = document.getElementById('espera');
+  // Dónde está y hacia dónde mira (lo manda el celular; se guarda aquí para que siga en su lugar al recargar u OBS)
+  var LUGAR = null, POSE = window.ConejoPose ? window.ConejoPose.nueva() : null;
+  try { LUGAR = JSON.parse(localStorage.getItem('conejo-lugar') || 'null'); } catch (e) { LUGAR = null; }
+  function ponerLugar(d) {
+    if (!d || typeof d.x !== 'number' || typeof d.y !== 'number' || typeof d.e !== 'number') return;
+    LUGAR = { x: d.x, y: d.y, e: d.e, m: d.m || 'centro' };
+    try { localStorage.setItem('conejo-lugar', JSON.stringify(LUGAR)); } catch (e) {}
+  }
   function conectar() {
     if (!window.EventSource) { espera.textContent = 'Este navegador no puede recibir al conejo (sin EventSource)'; return; }
     var es = new EventSource('/api/conejo/vivo' + (VOZ ? '?voz=' + encodeURIComponent(VOZ) + '&p=' + PANT_ID : ''));
-    es.onmessage = function (e) { var d; try { d = JSON.parse(e.data); } catch (x) { return; } if (d.s === 'oferta') { vozResponder(d); return; } meta = d; llegoAt = Date.now(); imgPrueba(meta.c || 'rojo'); };
+    es.onmessage = function (e) { var d; try { d = JSON.parse(e.data); } catch (x) { return; } if (d.s === 'oferta') { vozResponder(d); return; } if (d.s === 'lugar') { ponerLugar(d); return; } meta = d; llegoAt = Date.now(); imgPrueba(meta.c || 'rojo'); };
     es.onerror = function () { meta.h = 0; }; // el navegador vuelve a conectar solo
   }
   // ---------- La voz (Cote por Code 0, 24 dic: «No suena en la tele»; «Y tiene que ser sincronizado con su boca») ----------
@@ -215,17 +227,22 @@
     if (vis > 0.01) {
       var cuerpo = propio.cuerpo || imgPrueba(meta.c || 'rojo');
       if (cuerpo.complete && cuerpo.naturalWidth) {
-        var iw = cuerpo.naturalWidth, ih = cuerpo.naturalHeight, alto = H * ALTO, esc = alto / ih * dpr, ancho2 = iw * alto / ih;
-        var x = LADO === 'der' ? W - ancho2 - W * 0.03 : W * 0.03, y = H - alto + (1 - vis) * H * 0.12; // sube desde abajo al aparecer
+        var iw = cuerpo.naturalWidth, ih = cuerpo.naturalHeight, alto = H * (LUGAR ? LUGAR.e : ALTO), esc = alto / ih * dpr, ancho2 = iw * alto / ih;
+        var x = LUGAR ? W * LUGAR.x - ancho2 / 2 : LADO === 'der' ? W - ancho2 - W * 0.03 : W * 0.03;
+        var y = (LUGAR ? H * LUGAR.y - alto : H - alto) + (1 - vis) * H * 0.12; // sube desde abajo al aparecer
+        var conPose = !!(POSE && propio.cuerpo && iw === 572);
+        if (conPose) window.ConejoPose.acercar(POSE, LUGAR ? LUGAR.m : 'centro', Math.min(1, dt * 8));
         // Cuerpo: respira siempre (sube y baja 1,5 %) y se mece ±1,5°; al hablar, un balanceo que sigue el volumen de la voz
         var respiro = (Math.sin(t * 1.9) * 0.5 + 0.5) * 0.015;
-        var mece = (Math.sin(t * 0.9) * 1.5 + ruido(t * 1.6, 3) * energia * 3.2) * Math.PI / 180;
+        var mece = (Math.sin(t * 0.9) * 1.5 + ruido(t * 1.6, 3) * energia * 3.2 + (conPose ? POSE.lado : 0)) * Math.PI / 180;
         var sube = -energia * 0.012 * Math.sin(t * 7.1);
         g.globalAlpha = vis;
         var pieX = (x + ancho2 / 2) * dpr, pieY = (y + alto) * dpr; // gira y respira desde los pies
         g.translate(pieX, pieY); g.rotate(mece); g.scale(1, 1 + respiro + sube); g.translate(-iw * esc / 2, -ih * esc);
         var sinBrazos = BRAZOS && propio.cuerpo ? BRAZOS : null;
-        g.drawImage(sinBrazos ? sinBrazos.cuerpo : cuerpo, 0, 0, iw * esc, ih * esc);
+        var base = sinBrazos ? sinBrazos.cuerpo : cuerpo;
+        if (conPose) { g.save(); g.scale(esc, esc); window.ConejoPose.cuerpo(g, base); g.restore(); } // la cabeza va después, con su pose
+        else g.drawImage(base, 0, 0, iw * esc, ih * esc);
         if (sinBrazos) {
           // Brazos: quietos y relajados en silencio; al hablar giran ±8 a 15° según el volumen, cada uno distinto,
           // y de vez en cuando un gesto más grande (abrir la mano o señalar)
@@ -239,7 +256,10 @@
             g.restore();
           }
         }
-        if (propio.cuerpo) {
+        if (conPose) {
+          var capaP = env > 0.45 ? propio['boca-3'] : env > 0.22 ? propio['boca-2'] : env > 0.08 ? propio['boca-1'] : (sinBrazos && sinBrazos.boca) || propio['rojo-boca-cerrada'] || null;
+          g.save(); g.scale(esc, esc); window.ConejoPose.cabeza(g, base, POSE, capaP, parpadeo > 0 ? propio.parpadeo || null : null); g.restore();
+        } else if (propio.cuerpo) {
           var capa = env > 0.45 ? propio['boca-3'] : env > 0.22 ? propio['boca-2'] : env > 0.08 ? propio['boca-1'] : null; // cerrada: la de cuerpo.png
           if (!capa && sinBrazos && sinBrazos.boca) capa = sinBrazos.boca; // en silencio, la sonrisa cerrada
           if (capa) g.drawImage(capa, 0, 0, iw * esc, ih * esc);

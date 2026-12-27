@@ -152,10 +152,29 @@ module.exports = function conejo(app, opt = {}) {
     res.json({ ok: true });
   });
 
+  // ---------- Dónde está y hacia dónde mira (Cote, 27 dic: «yo poder tomar el monito, agrandarlo, achicarlo, tomarlo con el
+  // dedo y desplazarlo por la pantalla»; «al lado derecho, botón como de que se ponga de costado…»; «más que estar moviendo,
+  // lo quiero como ubicar») ----------
+  // x: centro del conejo (parte del ancho de la pantalla); y: sus pies (parte del alto, más de 1 = cortado abajo);
+  // e: su alto (parte del alto de la pantalla); m: hacia dónde mira. En memoria; la pantalla y el celular lo guardan también.
+  const MIRAS = ['centro', 'der', 'izq', 'arriba', 'abajo'];
+  let lugar = null;
+  const entre = (v, a, b, d) => { const n = Number(v); return Number.isFinite(n) ? Math.max(a, Math.min(b, Math.round(n * 1000) / 1000)) : d; };
+  app.post('/api/conejo/lugar', (req, res) => {
+    if (!conClave(req, res)) return;
+    const b = req.body || {};
+    const prev = lugar || { x: 0.8, y: 1, e: 0.88, m: 'centro' };
+    lugar = { s: 'lugar', x: entre(b.x, -0.2, 1.2, prev.x), y: entre(b.y, 0.1, 1.8, prev.y), e: entre(b.e, 0.1, 2, prev.e), m: MIRAS.includes(b.m) ? b.m : prev.m };
+    enviar(lugar);
+    res.json({ ok: true, lugar, pantallas: pantallas.size });
+  });
+  app.get('/api/conejo/lugar', (_req, res) => res.json({ lugar }));
+
   app.get('/api/conejo/vivo', (req, res) => {
     res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
     res.flushHeaders();
     res.write(`data: ${JSON.stringify({ ...ultimo, h: 0, n: 0 })}\n\n`);
+    if (lugar) res.write(`data: ${JSON.stringify(lugar)}\n\n`);
     pantallas.add(res);
     const p = permisoVoz(req.query.voz) ? limpio(req.query.p) : ''; // solo la pantalla con permiso recibe la voz
     if (p) {

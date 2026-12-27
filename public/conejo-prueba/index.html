@@ -34,6 +34,27 @@
              align-items: center; justify-content: center; padding: 24px; text-align: center; z-index: 5; }
   #portada button { font-size: 22px; font-weight: 800; padding: 20px 28px; border-radius: 16px; border: 0; background: #1fae4b; color: #fff; }
   #portada p { color: #a7a2b3; font-size: 15px; max-width: 320px; line-height: 1.4; }
+  /* Celular en horizontal (Cote, 27 dic): micrófono pegado a la izquierda, la pantalla con el conejo al medio (arrastrar,
+     agrandar y achicar con los dedos) y a la derecha hacia dónde mira */
+  #horiz { display: none; }
+  body.horiz header, body.horiz #escena, body.horiz #controles { display: none; }
+  body.horiz #horiz { display: block; position: fixed; top: 0; right: 0; bottom: 0; left: 0; }
+  #micBtn { position: absolute; left: 0; top: 0; bottom: 0; width: 104px; border: 0; border-radius: 0 22px 22px 0; margin: 0;
+            padding: 0 6px 0 6px; padding-left: calc(6px + env(safe-area-inset-left)); width: calc(104px + env(safe-area-inset-left));
+            background: #2c2a35; color: #f3eee6; font-size: 17px; font-weight: 800; line-height: 1.3; touch-action: manipulation; }
+  #micBtn span { display: block; font-size: 40px; margin-bottom: 6px; }
+  #micBtn.on { background: #e8323c; color: #fff; }
+  #miras { position: absolute; right: 0; top: 0; bottom: 0; width: 92px; width: calc(92px + env(safe-area-inset-right));
+           padding-right: env(safe-area-inset-right); display: flex; flex-direction: column; background: #17151f; }
+  #miras button { flex: 1; margin: 3px 0 3px 4px; border: 0; border-radius: 14px 0 0 14px; background: #2c2a35; color: #f3eee6;
+                  font-size: 13px; font-weight: 700; line-height: 1.15; padding: 0 2px; touch-action: manipulation; }
+  #miras button b { display: block; font-size: 24px; }
+  #miras button.si { background: #f4bf5a; color: #0c0b12; }
+  #tele { position: absolute; top: 0; bottom: 0; left: 104px; right: 92px; left: calc(104px + env(safe-area-inset-left));
+          right: calc(92px + env(safe-area-inset-right)); touch-action: none; }
+  #tc { position: absolute; left: 0; top: 0; }
+  #teleTxt { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: 12px; color: #a7a2b3; pointer-events: none; }
+  #teleTxt.boton { pointer-events: auto; color: #f4bf5a; font-weight: 700; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -59,6 +80,18 @@
   <div id="estado"></div>
   <button id="hablar">🎙 Mantener para hablar</button>
 </div>
+<div id="horiz">
+  <button id="micBtn" type="button"><span>🎙</span>Micrófono<br>APAGADO</button>
+  <div id="tele"><canvas id="tc"></canvas><div id="teleTxt"></div></div>
+  <div id="miras">
+    <button type="button" data-m="der"><b>➡</b>Costado derecho</button>
+    <button type="button" data-m="izq"><b>⬅</b>Costado izquierdo</button>
+    <button type="button" data-m="arriba"><b>⬆</b>Arriba</button>
+    <button type="button" data-m="abajo"><b>⬇</b>Abajo</button>
+    <button type="button" data-m="centro"><b>⏺</b>Centro</button>
+  </div>
+</div>
+<script src="../conejo-pantalla/pose.js"></script>
 <script>
 var CONEJOS = [
   { id: 'rojo', nombre: '1 · Rojo · El Turbo', color: '#e53935' },
@@ -258,13 +291,19 @@ document.getElementById('empezar').onclick = function () {
 };
 
 var btn = document.getElementById('hablar');
-function apretar(e) { if (e) e.preventDefault(); if (ctx && ctx.resume) ctx.resume(); hablando = true; btn.className = 'activo'; btn.textContent = '🔴 Hablando… (suelta para callar)'; if (nodo) nodo.port.postMessage({ hablando: true }); }
-function soltar(e) { if (e) e.preventDefault(); if (!hablando) return; hablando = false; btn.className = ''; btn.textContent = '🎙 Mantener para hablar'; if (nodo) nodo.port.postMessage({ hablando: false }); }
+function apretar(e) { if (e) e.preventDefault(); if (ctx && ctx.resume) ctx.resume(); hablando = true; btn.className = 'activo'; btn.textContent = '🔴 Hablando… (suelta para callar)'; if (nodo) nodo.port.postMessage({ hablando: true }); pintarMic(); }
+function soltar(e) { if (e) e.preventDefault(); if (!hablando) return; hablando = false; btn.className = ''; btn.textContent = '🎙 Mantener para hablar'; if (nodo) nodo.port.postMessage({ hablando: false }); pintarMic(); }
+// En horizontal (Cote, 27 dic: «Simplemente lo aprieto una vez queda activado hasta que lo desactivo»): un toque enciende el
+// micrófono y queda encendido hasta el otro toque; no hay que mantenerlo apretado
+var micBtn = document.getElementById('micBtn');
+function pintarMic() { micBtn.className = hablando ? 'on' : ''; micBtn.innerHTML = hablando ? '<span>🔴</span>Micrófono<br>ENCENDIDO' : '<span>🎙</span>Micrófono<br>APAGADO'; }
+micBtn.onclick = function (e) { if (hablando) soltar(e); else apretar(e); };
 btn.addEventListener('touchstart', apretar, { passive: false });
 btn.addEventListener('touchend', soltar, { passive: false });
 btn.addEventListener('touchcancel', soltar, { passive: false });
-btn.addEventListener('mousedown', apretar);
-window.addEventListener('mouseup', soltar);
+var sostiene = false; // el botón amarillo se sostiene con el mouse: solo ese soltar apaga (no un toque en otro botón)
+btn.addEventListener('mousedown', function (e) { sostiene = true; apretar(e); });
+window.addEventListener('mouseup', function (e) { if (sostiene) { sostiene = false; soltar(e); } });
 btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
 // ---------- Boca según la voz ----------
@@ -336,8 +375,119 @@ function cuadro() {
   nv.style.width = pct(hablando ? puerta.db : -100) + '%'; nv.style.background = puerta.abierta ? '#1fae4b' : '#777';
   document.getElementById('raya').style.left = pct(UMBRAL) + '%';
   pantCuadro();
+  if (HORIZ) teleCuadro(dt);
   requestAnimationFrame(cuadro);
 }
+
+// ---------- Celular en horizontal: ubicar al conejo en la pantalla (Cote, 27 dic) ----------
+// «yo poder tomar el monito, agrandarlo, achicarlo, tomarlo con el dedo y desplazarlo por la pantalla»; «más que estar
+// moviendo, lo quiero como ubicar»; a la derecha, hacia dónde mira. El recuadro del medio es la pantalla (16:9, como OBS):
+// donde quede aquí el conejo, queda en la pantalla (/conejo-pantalla/). Se guarda en el celular y en la pantalla.
+// Con eventos táctiles (iPhone antiguos no tienen pointer events) y con el mouse para probar en el computador.
+var HORIZ = false, LUGAR = { x: 0.8, y: 1, e: 0.88, m: 'centro' }, POSE = window.ConejoPose ? ConejoPose.nueva() : null;
+try { var lg = JSON.parse(guardado('lugar', 'null')); if (lg && typeof lg.x === 'number') LUGAR = lg; } catch (e) {}
+var tc = document.getElementById('tc'), tg = tc.getContext('2d'), tele = { x: 0, y: 0, w: 0, h: 0, dpr: 1 };
+var capas = {};
+['cuerpo', 'boca-1', 'boca-2', 'boca-3', 'parpadeo', 'rojo-boca-cerrada'].forEach(function (k) { var im = new Image(); im.src = '../conejo-pantalla/img/' + k + '.png'; capas[k] = im; });
+function listaImg(im) { return im && im.complete && im.naturalWidth; }
+function revisarHoriz() {
+  var h = window.innerWidth > window.innerHeight && window.innerHeight <= 600;
+  if (h !== HORIZ) { HORIZ = h; document.body.className = h ? 'horiz' : ''; }
+  if (HORIZ) teleMedidas(); else medidas();
+}
+function teleMedidas() {
+  var el = document.getElementById('tele'), dpr = window.devicePixelRatio || 1, W = el.clientWidth, H = el.clientHeight;
+  tc.width = Math.round(W * dpr); tc.height = Math.round(H * dpr); tc.style.width = W + 'px'; tc.style.height = H + 'px';
+  var pw = W - 12, ph = H - 26, w = Math.min(pw, ph * 16 / 9), hh = w * 9 / 16; // el recuadro de la pantalla, 16:9
+  tele = { x: (W - w) / 2, y: Math.max(4, (H - 22 - hh) / 2), w: w, h: hh, dpr: dpr };
+}
+window.addEventListener('resize', revisarHoriz); window.addEventListener('orientationchange', function () { setTimeout(revisarHoriz, 300); });
+function teleTxt() {
+  var el = document.getElementById('teleTxt');
+  if (!PANT) { el.className = 'boton'; el.textContent = '📺 Tocar aquí para mandar a la pantalla'; return; }
+  if (!token()) { el.className = ''; el.textContent = '🔑 Falta la clave del animador: gira el celular para ponerla'; return; }
+  el.className = ''; el.textContent = 'Arrastra al conejo con un dedo · con dos dedos, agrándalo o achícalo ' + document.getElementById('pantTxt').textContent;
+}
+document.getElementById('teleTxt').onclick = function () { if (!PANT) document.getElementById('pantalla').onclick(); };
+function caja() { // el conejo en el recuadro, en píxeles de la página
+  var alto = tele.h * LUGAR.e, ancho = alto * 572 / 1000;
+  return { x: tele.x + tele.w * LUGAR.x - ancho / 2, y: tele.y + tele.h * LUGAR.y - alto, w: ancho, h: alto };
+}
+function teleCuadro(dt) {
+  var d = tele.dpr; tg.setTransform(1, 0, 0, 1, 0, 0); tg.clearRect(0, 0, tc.width, tc.height);
+  tg.fillStyle = '#000'; tg.fillRect(tele.x * d, tele.y * d, tele.w * d, tele.h * d);
+  tg.save(); tg.beginPath(); tg.rect(tele.x * d, tele.y * d, tele.w * d, tele.h * d); tg.clip();
+  if (POSE) ConejoPose.acercar(POSE, LUGAR.m, Math.min(1, dt * 8));
+  var k = caja(), cu = capas.cuerpo;
+  if (listaImg(cu) && POSE) {
+    var esc = k.h / 1000 * d;
+    tg.translate((k.x + k.w / 2) * d, (k.y + k.h) * d); tg.rotate(POSE.lado * Math.PI / 180); tg.translate(-k.w / 2 * d, -k.h * d);
+    tg.scale(esc, esc);
+    ConejoPose.cuerpo(tg, cu);
+    var boca = env > 0.45 ? capas['boca-3'] : env > 0.22 ? capas['boca-2'] : env > 0.08 ? capas['boca-1'] : capas['rojo-boca-cerrada'];
+    ConejoPose.cabeza(tg, cu, POSE, listaImg(boca) ? boca : null, parpadeo > 0 && listaImg(capas.parpadeo) ? capas.parpadeo : null);
+  }
+  tg.restore();
+  tg.setTransform(1, 0, 0, 1, 0, 0); tg.strokeStyle = 'rgba(255,255,255,.35)'; tg.lineWidth = 1 * d; tg.strokeRect(tele.x * d + 0.5, tele.y * d + 0.5, tele.w * d - 1, tele.h * d - 1);
+  teleTxt();
+}
+// Mandar a la pantalla dónde está y hacia dónde mira (unas 10 veces por segundo mientras se mueve, y siempre al soltar)
+var lugarUlt = 0, lugarT = null, lugarOcupado = false, lugarPend = false;
+function lugarMandar(forzar) {
+  guardar('lugar', JSON.stringify(LUGAR));
+  var ahora = Date.now();
+  if (lugarOcupado || (!forzar && ahora - lugarUlt < 100)) { lugarPend = true; clearTimeout(lugarT); lugarT = setTimeout(function () { if (lugarPend) lugarMandar(true); }, 120); return; }
+  if (!token()) return;
+  lugarOcupado = true; lugarPend = false; lugarUlt = ahora;
+  vozPedir('POST', '/api/conejo/lugar', { x: LUGAR.x, y: LUGAR.y, e: LUGAR.e, m: LUGAR.m }, function (s) {
+    lugarOcupado = false;
+    if (s === 401) sinClave();
+    if (lugarPend) lugarMandar(true);
+  });
+}
+function lim(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function pintarMiras() {
+  var bs = document.getElementById('miras').getElementsByTagName('button');
+  for (var i = 0; i < bs.length; i++) bs[i].className = bs[i].getAttribute('data-m') === LUGAR.m ? 'si' : '';
+}
+(function () {
+  var bs = document.getElementById('miras').getElementsByTagName('button');
+  for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { LUGAR.m = this.getAttribute('data-m'); pintarMiras(); lugarMandar(true); };
+  pintarMiras();
+})();
+// Dedos: uno arrastra; dos agrandan o achican (y arrastran por el medio)
+var gesto = null, teleEl = document.getElementById('tele');
+function puntos(e) { var r = teleEl.getBoundingClientRect(), l = []; for (var i = 0; i < e.touches.length; i++) l.push({ x: e.touches[i].clientX - r.left, y: e.touches[i].clientY - r.top }); return l; }
+function empezarGesto(l) {
+  if (!l.length) { gesto = null; return; }
+  var m = { x: 0, y: 0 }; for (var i = 0; i < l.length; i++) { m.x += l[i].x / l.length; m.y += l[i].y / l.length; }
+  gesto = { n: l.length, m: m, d: l.length > 1 ? Math.max(10, Math.sqrt(Math.pow(l[0].x - l[1].x, 2) + Math.pow(l[0].y - l[1].y, 2))) : 0, x: LUGAR.x, y: LUGAR.y, e: LUGAR.e };
+}
+function moverGesto(l) {
+  if (!gesto || l.length !== gesto.n || !tele.w) { empezarGesto(l); return; }
+  var m = { x: 0, y: 0 }; for (var i = 0; i < l.length; i++) { m.x += l[i].x / l.length; m.y += l[i].y / l.length; }
+  var e = gesto.e;
+  if (l.length > 1) e = lim(gesto.e * Math.sqrt(Math.pow(l[0].x - l[1].x, 2) + Math.pow(l[0].y - l[1].y, 2)) / gesto.d, 0.1, 2);
+  // agrandar desde el medio del conejo: los pies bajan la mitad de lo que crece
+  LUGAR.e = Math.round(e * 1000) / 1000;
+  LUGAR.x = Math.round(lim(gesto.x + (m.x - gesto.m.x) / tele.w, -0.2, 1.2) * 1000) / 1000;
+  LUGAR.y = Math.round(lim(gesto.y + (m.y - gesto.m.y) / tele.h + (e - gesto.e) / 2, 0.1, 1.8) * 1000) / 1000;
+  lugarMandar(false);
+}
+teleEl.addEventListener('touchstart', function (e) { e.preventDefault(); empezarGesto(puntos(e)); }, { passive: false });
+teleEl.addEventListener('touchmove', function (e) { e.preventDefault(); moverGesto(puntos(e)); }, { passive: false });
+teleEl.addEventListener('touchend', function (e) { e.preventDefault(); empezarGesto(puntos(e)); lugarMandar(true); }, { passive: false });
+teleEl.addEventListener('touchcancel', function (e) { empezarGesto(puntos(e)); lugarMandar(true); }, { passive: false });
+// iPhone: que el gesto de dos dedos no haga zoom de la página
+document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+// Mouse (computador): arrastrar; la rueda agranda o achica
+var raton = null;
+teleEl.addEventListener('mousedown', function (e) { var r = teleEl.getBoundingClientRect(); raton = true; empezarGesto([{ x: e.clientX - r.left, y: e.clientY - r.top }]); });
+window.addEventListener('mousemove', function (e) { if (!raton) return; var r = teleEl.getBoundingClientRect(); moverGesto([{ x: e.clientX - r.left, y: e.clientY - r.top }]); });
+window.addEventListener('mouseup', function () { if (raton) { raton = null; gesto = null; lugarMandar(true); } });
+teleEl.addEventListener('wheel', function (e) { e.preventDefault(); var e0 = LUGAR.e; LUGAR.e = Math.round(lim(e0 * (e.deltaY < 0 ? 1.06 : 1 / 1.06), 0.1, 2) * 1000) / 1000; LUGAR.y = Math.round(lim(LUGAR.y + (LUGAR.e - e0) / 2, 0.1, 1.8) * 1000) / 1000; lugarMandar(false); }, { passive: false });
+revisarHoriz();
+if (token()) lugarMandar(true); // al abrir, la pantalla recibe la ubicación guardada en este celular
 requestAnimationFrame(cuadro);
 </script>
 </body>
