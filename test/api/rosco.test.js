@@ -43,8 +43,8 @@ test('rosco: preguntas del banco, la respuesta no sale al público, prioridad en
   const wrong = st.crowd.options.find((o) => o !== full.questions[0][0].a);
   assert.deepEqual(await srv.ok('POST', `/api/wheels/${id}/crowd`, { ...answer, token: luis.token, choice: wrong }), { ok: true, correct: false });
 
-  // Con el rosco en juego, la pantalla no se puede cambiar
-  assert.equal((await srv.admin.call('POST', '/api/stage', { show: 'bingo' })).status, 409);
+  // Con el rosco en juego, una pantalla que no es juego (el QR) no lo saca de pantalla (otro juego sí lo cierra: salir-juego.test.js)
+  assert.equal((await srv.admin.call('POST', '/api/stage', { show: 'qr' })).status, 409);
   assert.equal((await srv.ok('GET', '/api/stage')).show, 'rueda');
 
   // ANA acierta las 5 letras → gana con rosco completo. Ya no hay «Aceptar ganador» (Cote, 27 nov): queda
@@ -188,17 +188,15 @@ test('rosco: sale del GC al pasar o cambiar turno, vuelve con Iniciar pregunta y
   await srv.admin.del(`/api/wheels/${id}`);
 });
 
-// «Reiniciar» de El Rosko pregunta antes (Cote, 26 dic): «¿Estás seguro que quieres cerrar el rosko?»; si dice que no,
-// no pasa nada. En el panel (también en el modo animador, donde va en «⋯ Opciones») y en /cc (también /ca)
-test('rosko: «Reiniciar» pregunta antes de cerrar el rosko, en el panel y en /cc', async () => {
-  const Q = '¿Estás seguro que quieres cerrar el rosko?';
+// Sin «Reiniciar» en El Rosko (Cote, 27 dic, tras El Rosko trabado en Frida: «Hay que quitar esos botones, no son necesarios
+// ni reiniciar el rosco»): ni en el panel (ni en el modo animador) ni en /cc (/ca). Para salir, se elige otro juego
+test('rosko: sin el botón «Reiniciar», en el panel y en /cc', async () => {
   const ui = await (await fetch(`${srv.url}/wheel-ui.js`)).text();
-  assert.ok(ui.includes(`const RESET_Q = '${Q}'`));
-  assert.match(ui, /\$\('#w-reset'\)\.onclick = \(\) => \{ if \(confirm\(RESET_Q\)\) act\('reset'\); \};/);
+  assert.ok(!ui.includes('w-reset') && !ui.includes('RESET_Q'));
   const cc = await (await fetch(`${srv.url}/cc`)).text();
-  assert.ok(cc.includes(`var ROSKO_RESET_Q = '${Q}'`));
-  assert.match(cc, /A\.roscoReset = function \(\) \{ if \(W && window\.confirm\(ROSKO_RESET_Q\)\) act\(/);
-  assert.ok(!ui.includes('¿Reiniciar el rosko?') && !cc.includes('¿Reiniciar el rosko?'));
+  assert.ok(!cc.includes('roscoReset') && !cc.includes("btn('Reiniciar'"));
+  const an = await (await fetch(`${srv.url}/animador-ui.js`)).text();
+  assert.ok(!an.includes('#w-reset'));
 });
 
 // Inscripción como la de El Festival (Cote, 26 dic: «Sí, porque de la otra manera perdemos mucho tiempo llamando gente que

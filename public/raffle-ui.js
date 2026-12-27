@@ -146,6 +146,11 @@
       $('#rf-create').hidden = full || !picked.length || des; // ¿Quién quiere ser ganador? necesita a los 2
       $('#rf-create').textContent = `✔ Cargar El Rosko con ${picked.length}`;
       $('#rf-create').disabled = !allOk;
+      // Con un rosko en juego, el sorteo no carga otro encima (Cote, 27 dic: «la idea es que no se vuelva a trabar»)
+      if (!des && r.roscoEnJuego) {
+        $('#rf-draw').textContent = 'El Rosko ya está en juego'; $('#rf-draw').disabled = true; $('#rf-draw').dataset.load = ''; $('#rf-draw').dataset.signup = '';
+        $('#rf-create').hidden = true; $('#rf-alt').hidden = true;
+      }
     };
     $('#rf-draw').onclick = async () => {
       const d = $('#rf-draw').dataset;

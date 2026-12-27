@@ -3,7 +3,6 @@
 (() => {
   const DEFAULT_LETTERS = 'ABCDEFGHIJLMNÑOPQRSTUVXYZ';
   // «Reiniciar» pregunta antes (Cote, 26 dic); si dice que no, no pasa nada. Igual en /cc y en el modo animador («⋯ Opciones»)
-  const RESET_Q = '¿Estás seguro que quieres cerrar el rosko?';
   const COLORS = { pending: '#2f55d4', hit: '#22a862', miss: '#d64545', pass: '#e0a019' };
   // (Cote, 27 dic: «Nada de eso es necesario»: se quitó del panel la «Pantalla del público», con su enlace, la fuente de OBS y
   // la explicación; y la ayuda «Paso a paso… Teclado…» de abajo: el teclado sigue funcionando)
@@ -183,7 +182,6 @@
           <div class="row w-ctlrow" style="margin-top:14px">
             <button data-do="undo" id="w-undo">⬅️ Un paso atrás</button>
             <button data-do="turn" id="w-swap">Cambiar turno</button>
-            <button class="danger" id="w-reset">Reiniciar</button>
             ${fromBank ? '<button id="w-newq">↻ Preguntas nuevas</button>' : ''}
           </div>
           <button class="w-rankbtn" id="w-rank"></button>
@@ -293,7 +291,6 @@
       try { await act('crowdwin'); } finally { setTimeout(() => { b.disabled = false; }, 1300); }
     };
     $('#w-tie').onclick = async () => { try { await api('POST', `/api/wheels/${id}/tiebreak`); } catch (err) { fail(err); } };
-    $('#w-reset').onclick = () => { if (confirm(RESET_Q)) act('reset'); };
     if (fromBank) $('#w-newq').onclick = async () => {
       if (!confirm('¿Cambiar todas las preguntas por otras del banco? El rosko se reinicia.')) return;
       try { await api('POST', `/api/wheels/${id}/newquestions`); route(); } catch (err) { fail(err); }

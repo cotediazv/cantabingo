@@ -199,5 +199,6 @@ module.exports = function enpie({ placeOf = () => '', roscoBusy = () => false, a
     return res.json(pub('', true));
   });
 
-  return {};
+  // ¿Hay una partida en curso? y borrarla (al elegir otro juego con la partida a medias: Cote, 27 dic)
+  return { enCurso: () => !!db.enpie && !['lobby', 'done'].includes(db.enpie.phase), clear: () => { db.enpie = blank(); changed(); } };
 };

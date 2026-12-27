@@ -19,7 +19,7 @@ const SIGNUP_MS = Number(process.env.RAFFLE_SIGNUP_MS) || 60000; // la inscripci
 const DRAW_STEP_MS = 1300; // la misma tómbola de El Festival: uno cada 1,3 s
 const CUPOS = { rosco: 3, desafio: 1 };
 
-module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdmin, fail, setStage, refreshAll, connectedNames, festejo = () => {}, notify = () => {} }) {
+module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdmin, fail, setStage, refreshAll, connectedNames, festejo = () => {}, notify = () => {}, roscoEnJuego = () => false }) {
   const key = (name) => String(name).trim().toLowerCase().replace(/\s+/g, ' ');
   db.people ||= {}; // clave normalizada -> { name, at }
   db.raffle ||= { picked: [], roll: null };
@@ -57,7 +57,9 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
     return res.json({ mode: 'rosco', game: gameOf(r), picked: r.picked, places, confirm: conf(), declined: declined(), roll: r.roll, rollMs: ROLL_MS, now: Date.now(), pool: names().filter((n) => on.has(n) && !no.has(n)).length,
       // Inscripción (Cote, 26 dic): abierta o no, el reloj, los anotados, cuántos cupos quedan y la tómbola de El Festival
       signup: signupOn(), clockUntil: signupOn() ? r.signupUntil : 0, clockMs: SIGNUP_MS, signupAt: r.signupAt || 0, signups: signups(), away: signups().filter((n) => !on.has(n)), pending: pending(on).length, need: need(),
-      overflow: !signupOn() && need() > 0 && pending(on).length > need(), drawRoll: dr, batch: r.batch || null, llaves: (r.llaves || []).filter((n) => r.picked.includes(n)) });
+      overflow: !signupOn() && need() > 0 && pending(on).length > need(), drawRoll: dr, batch: r.batch || null, llaves: (r.llaves || []).filter((n) => r.picked.includes(n)),
+      // Con un rosko en juego no se carga otro encima (Cote, 27 dic: «la idea es que no se vuelva a trabar»): el panel no ofrece «Cargar El Rosko»
+      roscoEnJuego: roscoEnJuego() });
   });
 
   app.get('/api/people', requireAdmin, (_req, res) => { const on = connectedNames(); res.json({ names: names(), connected: names().filter((n) => on.has(n)) }); });

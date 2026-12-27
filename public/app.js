@@ -2611,6 +2611,19 @@ views.karaokectl = async (local) => {
 // más abajo, las demás actividades
 // Nombre corto del local (o del evento, en la copia de eventos: orden 12 de Code 0, 28 nov)
 window.lugarCorto = (v) => ({ frida: 'Frida', kennedy: 'Mercado Kennedy', tobalaba: 'Tobalaba' })[v] || (v === 'evento' ? (window.EVENTO_NOMBRE || 'el evento') : 'Frida');
+// «¿Seguro que quieres salir del juego? Esto va a borrar el juego» (Cote, 27 dic, tras El Rosko trabado en Frida): antes de
+// pasar a otro juego, si otro juego tiene una partida en curso, el panel pregunta; si dice que sí, esa partida se borra
+// (keep: el juego elegido, que no se borra). Devuelve false si dijo que no
+window.salirDelJuego = async (keep) => {
+  const g = await api('GET', '/api/gamedraw').catch(() => null);
+  const out = ((g && g.enCurso) || []).filter((x) => x !== keep);
+  if (!out.length) return true;
+  const info = GAME_INFO(g.venue);
+  const nm = out.map((x) => (info[x] ? info[x].name : x === 'enpie' ? 'El último en pie' : x));
+  if (!confirm(`¿Seguro que quieres salir del juego? Esto va a borrar el juego en curso: ${window.yJoin(nm)}.`)) return false;
+  await api('POST', '/api/juego/salir', { keep: keep || '' }).catch(() => {});
+  return true;
+};
 const GAME_INFO = (venue) => ({
   bingo: { icon: '🎱', name: 'Bingo', href: '' },
   rosco: { icon: '🎡', name: 'El Rosko', href: '#/sorteoctl' },
@@ -2720,6 +2733,7 @@ document.addEventListener('click', async (e) => {
   b.disabled = true;
   try {
     if (!window.gameDrawReady) { // primer clic: las pantallas muestran los juegos que pueden salir
+      if (!(await window.salirDelJuego(''))) { b.disabled = false; return; } // con una partida en curso, pregunta antes (Cote, 27 dic)
       await api('POST', '/api/gamedraw/ready');
       toast('En pantalla: los juegos que pueden salir. Ahora gira la tómbola o elige un juego directo.');
       await paintGameNav();
@@ -2763,16 +2777,18 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('click', async (e) => {
   const el = e.target.closest('.games-nav [data-game]');
   if (!el) return;
+  // Salir de un juego con una partida en curso (Cote, 27 dic): antes de pasar a otro juego, «¿Seguro que quieres salir del
+  // juego? Esto va a borrar el juego…»; si dice que no, no pasa nada
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (!(await window.salirDelJuego(el.dataset.game))) return;
   // «Elegir libremente»: el juego empieza de cero, sin número de la noche, y el panel pasa a él
   const nav = el.closest('.games-nav');
   if (nav && nav.classList.contains('g-free')) {
-    e.preventDefault(); e.stopImmediatePropagation();
     try { await api('POST', '/api/gamedraw/free', { game: el.dataset.game }); } catch (err) { fail(err); return; }
     if (el.dataset.game === 'bingo') backToBingo(); else location.hash = el.getAttribute('href');
     return;
   }
-  if (!window.gameDrawReady) return;
-  e.preventDefault(); e.stopImmediatePropagation();
+  if (!window.gameDrawReady) { if (el.dataset.game === 'bingo') backToBingo(); else location.hash = el.getAttribute('href'); return; } // solo ir a su panel
   try {
     const g = await api('POST', '/api/gamedraw/pick', { game: el.dataset.game });
     window.gameDrawReady = false;

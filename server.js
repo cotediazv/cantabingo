@@ -880,7 +880,10 @@ app.get('/api/live', (req, res) => {
   const ping = setInterval(() => res.write('event: p\ndata: 1\n\n'), 25000);
   req.on('close', () => { clearInterval(ping); avisoClients.delete(res); });
 });
-const roscoLock = (show) => show !== 'rueda' && !!roscoRef && roscoRef.inPlay();
+// Con El Rosko en juego, las pantallas que no son juego (QR, Karaoke, Show, Nada…) no lo sacan de pantalla; otro JUEGO sí:
+// lo cierra (Cote, 27 dic: «si yo quiero salir del rosco, simplemente voy y elijo otro juego y en teoría se cierra»)
+const otroJuego = (show) => { const f = familyOf(show); return !!f && f !== 'rosco'; };
+const roscoLock = (show) => show !== 'rueda' && !otroJuego(show) && !!roscoRef && roscoRef.inPlay();
 // «GC PER» de la sala de juegos (pedido de Cote, 22 nov: «que vuelva al panel de control la opción de GC personalizado…
 // «GC PER»… puesto en el lugar donde normalmente va el GC»): un texto escrito en el GC Master que sale en la franja de
 // abajo del GC de OBS, en lugar del GC, y que en el tablero, la pantalla de pie y las pantallas del local se agrega como
@@ -913,6 +916,9 @@ const bingoBusy = (s) => bingoStarted(s) && !roundOver(s);
 const bingoAbandon = (show) => {
   const fam = familyOf(show);
   if (!fam || fam === 'bingo') return false;
+  return bingoCierra();
+};
+const bingoCierra = () => {
   let closed = false;
   for (const s of Object.values(db.sessions)) {
     if (!bingoBusy(s)) continue;
@@ -924,6 +930,7 @@ const bingoAbandon = (show) => {
 };
 const setStage = (show, opts) => {
   if (roscoLock(show)) { if (db.stage !== 'rueda') { db.stage = 'rueda'; save(); for (const s of Object.values(db.sessions)) broadcast(s); aviso(); } return false; }
+  if (otroJuego(show) && roscoRef && roscoRef.inPlay()) roscoRef.clear(); // otro juego toma la pantalla: El Rosko a medias se cierra
   const changed = db.stage !== show;
   const famBefore = familyOf(db.stage);
   const bingoClosed = !(opts && opts.abrir) && bingoAbandon(show);
@@ -1233,7 +1240,7 @@ app.post('/api/llave', (req, res) => {
   if (err) return fail(res, 409, err);
   res.json({ ok: true, juego: fam, nombre: LLAVE_TXT[fam], name: pl.name });
 });
-const raffleApi = require('./raffle.js')({ placeOf, app, db, save, requireAdmin, fail, setStage, refreshAll, connectedNames, festejo, notify: () => { Object.values(db.sessions).forEach((s) => broadcast(s)); aviso(); } }); // aviso(): las pantallas leen al instante la inscripción
+const raffleApi = require('./raffle.js')({ roscoEnJuego: () => !!roscoRef && roscoRef.inPlay(), placeOf, app, db, save, requireAdmin, fail, setStage, refreshAll, connectedNames, festejo, notify: () => { Object.values(db.sessions).forEach((s) => broadcast(s)); aviso(); } }); // aviso(): las pantallas leen al instante la inscripción
 
 let lightApi = null; // sala light (light.js): se conecta más abajo
 const karaoke = require('./karaoke.js')({ karAbierto: () => luzKar(), app, db, save, requireAdmin, requireLocal, fail, salaVenue: () => (Object.values(db.sessions)[0] || {}).theme || '',
@@ -1333,7 +1340,7 @@ const progCerrado = (v, n) => {
 lightApi = require('./light.js')({ horasRespaldo: (v, dow) => (agendaApi ? agendaApi.horasDe(v, dow) : []), app, db, save, requireAdmin, requireLocal, fail, karaoke, insta, aviso, salaDe, salaManda, fondoDe, fondoVid, alCambiar: () => { for (const s of Object.values(db.sessions)) broadcast(s); }, reloj: () => ahora(), progShow: (v, n) => prog.showDe(n.y, n.m, n.d, { kennedy: 'MK', frida: 'FRIDA', tobalaba: 'TOB' }[v]), cerradoDe: (v, n) => progCerrado(v, n), progHoras: (v, y, m, dow) => prog.horasCartelera({ kennedy: 'MK', frida: 'FRIDA', tobalaba: 'TOB' }[v], y, m, dow) });
 setTimeout(fondoAuto, 2000); setInterval(fondoAuto, 20e3);
 // «El último en pie», versión de prueba (pedido de Cote, 23 nov)
-require('./enpie.js')({ placeOf, roscoBusy: () => roscoLock('enpie'), app, db, save, requireAdmin, fail, setStage, festejo,
+const enpieApi = require('./enpie.js')({ placeOf, roscoBusy: () => roscoLock('enpie'), app, db, save, requireAdmin, fail, setStage, festejo,
   findPlayer: (sid, token) => ((db.sessions[sid] || {}).players || {})[token] || null,
   venue: () => (Object.values(db.sessions)[0] || {}).theme || 'frida',
   notify: () => { Object.values(db.sessions).forEach((s) => broadcast(s)); aviso(); } });
@@ -1452,7 +1459,41 @@ if (!db.gameDraw.rule2) { db.gameDraw.played = db.gameDraw.last ? [db.gameDraw.l
 // Sorteo de uno en uno (Cote, 26 dic: «Que el sorteo sea de una vez por vez… Si yo aplico sorteo, es la vez que aprieto
 // sorteo. Después, si quiero hacer otro sorteo, hago otro sorteo. Pero no poner una limitancia»): ya no se fija cuántos
 // juegos se sortean; cada sorteo da un juego y siempre queda el siguiente (total = los que ya salieron + 1)
-const drawPub = () => ({ ...db.gameDraw, total: (db.gameDraw.list || []).length + 1, how: howOf(), free: howOf() === 'manual', undo: undefined, undoable: !!(db.gameDraw.undo || []).length, games: DRAW_GAMES, evento: EVENTO, ...(EVENTO ? { eventoNombre: eventoNombre() } : {}), venue: (Object.values(db.sessions)[0] || {}).theme || 'frida', now: Date.now() });
+// Salir de un juego con una partida en curso (Cote, 27 dic, tras El Rosko trabado en Frida: «si yo quiero salir del rosco,
+// simplemente voy y elijo otro juego y en teoría se cierra»; «tiene que haber un pop-up que advierta, seguro que quiere salir
+// del juego, esto va a borrar el juego»; «la idea es que no se vuelva a trabar»). enCurso(): los juegos con una partida a
+// medias (el panel pregunta antes de elegir otro); salirDe(juego): al elegir otro juego (Manual, Por sorteo o Por votación)
+// se borran las partidas a medias de los demás juegos, así ninguna deja la pantalla trabada
+const enCurso = () => {
+  const v = db.vote || {};
+  return [
+    Object.values(db.sessions).some(bingoBusy) && 'bingo',
+    !!roscoRef && roscoRef.inPlay() && 'rosco',
+    !!v.mode && !v.winner && (v.players || []).length > 0 && (v.mode === 'karaoke' ? 'festival' : 'objeto'),
+    !!db.desafio && !['setup', 'end'].includes(db.desafio.phase) && 'desafio',
+    !!db.carrera && !['lobby', 'done'].includes(db.carrera.phase) && 'carrera',
+    enpieApi.enCurso() && 'enpie',
+  ].filter(Boolean);
+};
+const salirDe = (keep) => {
+  const out = enCurso().filter((x) => x !== keep);
+  for (const x of out) {
+    if (x === 'bingo') bingoCierra();
+    if (x === 'rosco') roscoRef.clear();
+    if (x === 'festival' || x === 'objeto') vote.clear();
+    if (x === 'desafio') desafio.clear();
+    if (x === 'carrera') carreraApi.clear();
+    if (x === 'enpie') enpieApi.clear();
+  }
+  if (out.length) { save(); for (const s of Object.values(db.sessions)) broadcast(s); aviso(); }
+  return out;
+};
+// El panel ya preguntó «¿Seguro que quieres salir…?» y el animador dijo que sí: se borran ahora (keep: el juego elegido)
+app.post('/api/juego/salir', requireAdmin, (req, res) => {
+  const keep = String((req.body || {}).keep || '');
+  res.json({ ok: true, borrados: salirDe(keep), enCurso: enCurso() });
+});
+const drawPub = () => ({ enCurso: enCurso(), ...db.gameDraw, total: (db.gameDraw.list || []).length + 1, how: howOf(), free: howOf() === 'manual', undo: undefined, undoable: !!(db.gameDraw.undo || []).length, games: DRAW_GAMES, evento: EVENTO, ...(EVENTO ? { eventoNombre: eventoNombre() } : {}), venue: (Object.values(db.sessions)[0] || {}).theme || 'frida', now: Date.now() });
 app.get('/api/gamedraw', (_req, res) => res.json(drawPub()));
 // Los juegos sorteados de la noche, en orden: 1.º, 2.º, 3.º… (sin un total fijado antes: Cote, 26 dic)
 db.gameDraw.list ||= [];
@@ -1508,6 +1549,7 @@ app.post('/api/gamedraw/free', requireAdmin, (req, res) => {
   if (howOf() !== 'manual') return fail(res, 409, howOf() === 'sorteo' ? 'Está elegida la pestaña «Por sorteo»: el juego sale en el sorteo' : 'Está elegida la pestaña «Por votación»: el juego lo elige el público');
   const game = String((req.body || {}).game);
   if (!DRAW_GAMES.includes(game)) return fail(res, 400, 'Juego no válido');
+  salirDe(game); // las partidas a medias de los otros juegos se borran (el panel ya preguntó)
   if (game === 'festival' || game === 'objeto') {
     startContest(game); // un concurso del mismo tipo sin ganador no se borra: tocarlo en el menú solo vuelve a su panel
     setStage('voto'); // las pantallas y los celulares pasan de inmediato al juego elegido
@@ -1537,9 +1579,10 @@ app.post('/api/gamedraw/ready', requireAdmin, (_req, res) => {
   const g = db.gameDraw;
   drawSnap(g);
   g.ready = { at: Date.now(), pool: DRAW_GAMES.filter((x) => !(g.last && g.last.game === x)) };
+  salirDe(); // el sorteo de juegos deja atrás el juego anterior: su partida a medias se borra (el panel ya preguntó)
   save();
   require('./momentos.js').emit('juego_siguiente');
-  if (setStage('juego') === false) return fail(res, 409, 'El Rosko está en juego: el sorteo se verá cuando termine la partida');
+  setStage('juego');
   res.json(drawPub());
 });
 app.post('/api/gamedraw/pick', requireAdmin, (req, res) => {
@@ -1551,6 +1594,7 @@ app.post('/api/gamedraw/pick', requireAdmin, (req, res) => {
   g.played = [game]; g.list.push(game); g.ready = null; g.seq = (g.seq || 0) + 1;
   g.last = { game, pool: [game], at: Date.now(), direct: true };
   require('./momentos.js').emit('juego_siguiente');
+  salirDe(game);
   startGame(game);
   save();
   setStage('juego');
@@ -1569,7 +1613,7 @@ app.post('/api/gamedraw', requireAdmin, (_req, res) => {
   startGame(game); // la votación queda lista con su título (o la partida nueva de ¿Quién quiere ser ganador?)
   save();
   require('./momentos.js').emit('tombola_gira'); require('./momentos.js').emitLater('tombola_resultado', 4800);
-  if (setStage('juego') === false) return fail(res, 409, 'El Rosko está en juego: el sorteo se verá cuando termine la partida');
+  setStage('juego');
   res.json(drawPub());
 });
 
@@ -1657,7 +1701,7 @@ app.post('/api/gamevote/start', requireAdmin, (_req, res) => {
   const g = db.gameVote;
   if (g.phase === 'voting' && Date.now() >= g.until) gvClose(); // la vuelta ya terminó: primero se cuentan sus votos
   if (g.phase === 'voting' && Date.now() < g.until) return fail(res, 409, 'Ya hay una votación abierta');
-  if (roscoLock('votojuego')) return fail(res, 409, 'El Rosko está en juego: la votación se hace cuando termine la partida');
+  salirDe(); // elegir el juego por votación deja atrás el juego anterior: su partida a medias se borra (el panel ya preguntó)
   const second = g.phase === 'result' && Array.isArray(g.runoff) && g.runoff.length === 2;
   Object.assign(g, { phase: 'voting', round: second ? 2 : 1, options: second ? g.runoff.slice() : DRAW_GAMES.slice(), votes: {}, until: Date.now() + GV_MS,
     counts: null, total: 0, winner: null, tie: false, empty: false, decidedAt: 0 });
@@ -1675,7 +1719,7 @@ app.post('/api/gamevote/intro', requireAdmin, (_req, res) => {
   if (!Object.keys(db.sessions).length) return fail(res, 409, 'Primero crea la sala de juegos');
   const g = db.gameVote;
   if (g.phase === 'voting' && Date.now() < g.until) return fail(res, 409, 'Hay una votación abierta');
-  if (roscoLock('votojuego')) return fail(res, 409, 'El Rosko está en juego: la presentación se hace cuando termine la partida');
+  salirDe(); // elegir el juego por votación deja atrás el juego anterior: su partida a medias se borra (el panel ya preguntó)
   gvStopTimer();
   Object.assign(g, { phase: 'intro', intro: { at: Date.now(), step: 0 }, round: 0, options: DRAW_GAMES.slice(), votes: {}, until: 0, counts: null, total: 0, runoff: null, tie2: false, winner: null, tie: false, empty: false, decidedAt: 0 });
   g.rev++;

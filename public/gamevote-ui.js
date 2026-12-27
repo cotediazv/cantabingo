@@ -186,6 +186,7 @@
   window.startGvIntro = async () => {
     const g = await api('GET', '/api/gamevote').catch(() => null);
     if (!g || g.phase === 'voting' || g.phase === 'intro' || (g.phase === 'result' && g.runoff)) return;
+    if (window.salirDelJuego && !(await window.salirDelJuego(''))) return; // con una partida en curso, pregunta antes (Cote, 27 dic)
     try { await api('POST', '/api/gamevote/intro'); toast('📢 En pantalla: las reglas y cada juego, antes de votar'); } catch (err) { fail(err); }
   };
   window.paintGvote = async (how) => {
@@ -250,6 +251,7 @@
     const next = e.target.closest('[data-gv-next]');
     if (intro || next) {
       if ((intro || next).disabled) return;
+      if (intro && window.salirDelJuego && !(await window.salirDelJuego(''))) return; // con una partida en curso, pregunta antes (Cote, 27 dic)
       try { await api('POST', intro ? '/api/gamevote/intro' : '/api/gamevote/next'); if (intro) toast('📢 En pantalla: las reglas y cada juego, antes de votar'); } catch (err) { fail(err); }
       window.paintGvote('votacion');
       return;
@@ -258,6 +260,7 @@
     if (go) { clearTimeout(window.gameDrawGo); const g = await api('GET', '/api/gamevote').catch(() => null); goGame(go.dataset.gvGo, GAME_INFO((g || {}).venue)); return; }
     const b = start || reset;
     if (b.disabled) return;
+    if (start && window.salirDelJuego && !(await window.salirDelJuego(''))) return; // con una partida en curso, pregunta antes (Cote, 27 dic)
     b.disabled = true;
     clearTimeout(window.gameDrawGo);
     try {

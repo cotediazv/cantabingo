@@ -418,7 +418,7 @@ function pop(id, html) {
   document.body.appendChild(el);
 }
 var howSeen = {}; var animOptsOpen = false; var pubDone = false;
-var OPTS_A = ['manual', 'roscoReset', 'newQ', 'desReset']; var OPTS_X = ['undo', 'turn'];
+var OPTS_A = ['manual', 'newQ', 'desReset']; var OPTS_X = ['undo', 'turn'];
 function animAfter() {
   var app = $('app'); var i;
   // instrucciones: aviso una vez; si el recuadro se va y vuelve (otra ronda), sale de nuevo
@@ -702,11 +702,11 @@ views.sorteoctl = function (arg) {
           (rollingR ? '<div class="panel ann"><small>📣 PARA ANUNCIAR</small><span class="ann-t">🎲 Sorteando en pantalla…</span></div>' : bt ? ann((bt.drawn ? '🎲 ¡Ellos participan!' : '✔ Participan los inscritos') + ' · El Rosko', bt.names, ['Que se acerquen a nuestro escenario']) : picked.length ? ann('🎲 Salió sorteado · ' + picked.length + '.º de 3 para El Rosko', [lastP], [cf[lastP] === 'ok' ? '✅ ¡Confirmó! Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar']) : '') +
           (!rollingR && dec.length ? '<p class="muted" style="text-align:center">🙅 Prefirieron jugar online (no entran al sorteo): ' + h(dec.join(', ')) + '</p>' : '') +
           '<div class="panel">' +
-          (!full && ip.main ? ip.main : !full && bt && allOk ? btn('✔ Cargar El Rosko con ' + picked.length, 'loadRosco', '', 'big primary paso') :
+          (r.roscoEnJuego ? btn('El Rosko ya está en juego', '', '', 'big', true) : !full && ip.main ? ip.main : !full && bt && allOk ? btn('✔ Cargar El Rosko con ' + picked.length, 'loadRosco', '', 'big primary paso') :
             btn(rollingR ? '🎲 Sorteando en pantalla…' : full ? (allOk ? '✔ Cargar El Rosko con los 3' : '⏳ Esperando que confirmen en su celular') : (r.signupAt ? ((r.signups || []).length ? 'Ya salieron los inscritos: ' : 'Nadie se inscribió: ') + 'sortear entre todos los conectados (' : '🎲 Sortear concursante (') + (picked.length + 1) + '.º de 3)', full ? 'loadRosco' : 'raffleDraw', '', 'big primary paso', rollingR || (full ? !allOk : !free))) +
-          (!full && !rollingR && ip.alt ? '<div class="center">' + ip.alt + '</div>' : '') + ip.list +
+          (!full && !rollingR && !r.roscoEnJuego && ip.alt ? '<div class="center">' + ip.alt + '</div>' : '') + ip.list +
           (picked.length ? '' : eleg);
-        if (picked.length && !full && !bt) o += btn('✔ Cargar El Rosko con ' + picked.length, 'loadRosco', '', '', !allOk);
+        if (picked.length && !full && !bt && !r.roscoEnJuego) o += btn('✔ Cargar El Rosko con ' + picked.length, 'loadRosco', '', '', !allOk); // con un rosko en juego no se carga otro encima (Cote, 27 dic)
         o += btn('Empezar de nuevo', 'raffleReset', '') + '</div>';
         o += '<div class="panel"><b>▸ ' + p.connected.length + ' conectados ahora · ' + p.names.length + ' en la lista</b></div>';
         o += nav('rosco', false) + foot();
@@ -747,7 +747,7 @@ function renderRosco(w) {
     o += '<div class="wkeys' + (ANIM ? '' : ' barra') + '">' + btn('⬅️ Un paso atrás', 'wheel', d('x', 'undo'), 'wback', !w.canUndo) + btn(w.onScreen ? '📺 Rosko en pantalla ✓' : '📺 Poner rosko en pantalla', 'roscoShow', '', 'big wshow' + (step === 2 && !w.onScreen ? ' wopt' : ''), !(step === 1 || (step === 2 && !w.onScreen)) || w.rankDue);
     o += btn(w.runningSince ? '⏱ Pregunta en curso' : '▶ Iniciar pregunta', 'wheel', d('x', 'start'), 'big primary', step !== 2 || w.rankDue);
     o += '<div class="row">' + btn('✔ Correcta', 'wheel', d('x', 'hit'), 'third ok', step !== 3) + btn('✘ Incorrecta', 'wheel', d('x', 'miss'), 'third bad', step !== 3) + btn('↷ Pasa', 'wheel', d('x', 'pass'), 'third warn', step !== 3) + '</div></div>';
-    o += '<div class="row">' + (w.players.length > 1 ? btn('Cambiar turno', 'wheel', d('x', 'turn')) : '') + btn('Reiniciar', 'roscoReset', '', 'bad') + (w.fromBank ? btn('↻ Preguntas nuevas', 'newQ') : '') + '</div>';
+    o += '<div class="row">' + (w.players.length > 1 ? btn('Cambiar turno', 'wheel', d('x', 'turn')) : '') + (w.fromBank ? btn('↻ Preguntas nuevas', 'newQ') : '') + '</div>';
   } else {
     if (w.winner) o += ann('🏆 Premio mayor · ' + (w.winner.full ? '¡Completó el rosko!' : 'Ganó El Rosko'), [w.winner.name], [many(w.winner.hits, 'acierto', 'aciertos') + ' · ' + many(w.winner.misses, 'fallo', 'fallos') + (w.winner.byDraw ? ' · salió en el desempate' : '')]);
     if (!w.crowdWinner && w.canUndo) o += btn('⬅️ Un paso atrás (si el ganador fue un error)', 'wheel', d('x', 'undo'), 'wback'); // ya no hay «Aceptar ganador» (Cote, 27 nov)
@@ -1268,17 +1268,18 @@ A.drawMode = function (el) {
   refresh();
   api('POST', '/api/gamedraw/mode', { how: how }, function (err) { if (err) toast(err); if (how === 'votacion') gvAutoIntro(); else refresh(); });
 };
-A.gvStart = function () { clearTimeout(goTimer); api('POST', '/api/gamevote/start', null, function (err, r) { if (err) { toast(err); return; } S.gv = r; S.gvVoting = r.id; toast('🗳️ Votación abierta: 30 segundos para votar desde el celular'); refresh(); gvPoll(); }); };
+A.gvStart = function () { clearTimeout(goTimer); salirJuego('', gvStartGo); };
+function gvStartGo() { api('POST', '/api/gamevote/start', null, function (err, r) { if (err) { toast(err); return; } S.gv = r; S.gvVoting = r.id; toast('🗳️ Votación abierta: 30 segundos para votar desde el celular'); refresh(); gvPoll(); }); };
 A.gvReset = function () { clearTimeout(goTimer); api('POST', '/api/gamevote/reset', null, function (err, r) { if (err) { toast(err); return; } S.gv = r; toast('Votación cancelada'); refresh(); }); };
 A.carton = function () { api('POST', '/api/carton', { on: !S.carton }, function (err, r) { if (err) { toast(err); return; } S.carton = !!r.on; paintCt(); toast(S.carton ? '🗂️ Cartón al centro en el GC' : 'Volvió la franja del GC'); }); };
 A.gvGo = function (el) { clearTimeout(goTimer); toGame(el.getAttribute('data-g')); };
-A.gvIntro = function () { clearTimeout(goTimer); act('POST', '/api/gamevote/intro', null, '📢 En pantalla: las reglas y cada juego, antes de votar'); };
+A.gvIntro = function () { clearTimeout(goTimer); salirJuego('', function () { act('POST', '/api/gamevote/intro', null, '📢 En pantalla: las reglas y cada juego, antes de votar'); }); };
 A.gvNext = function () { act('POST', '/api/gamevote/next', null, ''); };
 // Al entrar en «Por votación», primero la presentación (salvo que haya una votación abierta o una segunda vuelta pendiente)
 function gvAutoIntro() {
   api('GET', '/api/gamevote', null, function (err, g) {
     if (!g || g.phase === 'voting' || g.phase === 'intro' || (g.phase === 'result' && g.runoff)) return;
-    api('POST', '/api/gamevote/intro', null, function (e2, r) { if (e2) { toast(e2); return; } S.gv = r; toast('📢 En pantalla: las reglas y cada juego, antes de votar'); refresh(); });
+    salirJuego('', function () { api('POST', '/api/gamevote/intro', null, function (e2, r) { if (e2) { toast(e2); return; } S.gv = r; toast('📢 En pantalla: las reglas y cada juego, antes de votar'); refresh(); }); });
   });
 }
 A.unfold = function () { S.foldOpen = true; refresh(); };
@@ -1286,7 +1287,7 @@ A.undo = function () { clearTimeout(goTimer); act('POST', '/api/gamedraw/undo', 
 A.draw = function () {
   var g = S.draw; if (!g || howOf(g) !== 'sorteo') return;
   var ready = g.ready && (!g.last || g.ready.at > g.last.at);
-  if (!ready) { act('POST', '/api/gamedraw/ready', null, 'En pantalla: los juegos que pueden salir. Ahora gira la tómbola o elige un juego directo.'); return; }
+  if (!ready) { salirJuego('', function () { act('POST', '/api/gamedraw/ready', null, 'En pantalla: los juegos que pueden salir. Ahora gira la tómbola o elige un juego directo.'); }); return; }
   api('POST', '/api/gamedraw', null, function (err, r) {
     if (err) { toast(err); return; }
     toast('🎲 Se está sorteando en pantalla… Salió: ' + gameIcon(r.last.game) + ' ' + gameName(r.last.game));
@@ -1294,8 +1295,25 @@ A.draw = function () {
     goTimer = setTimeout(function () { toGame(r.last.game); }, 6000); // cuando termina la tómbola en pantalla, el panel pasa a ese juego
   });
 };
+// «¿Seguro que quieres salir del juego? Esto va a borrar el juego» (Cote, 27 dic, tras El Rosko trabado en Frida): antes de
+// pasar a otro juego, si otro juego tiene una partida en curso, pregunta; si dice que sí, esa partida se borra (keep: el
+// juego elegido). cb() solo si se puede seguir
+function salirJuego(keep, cb) {
+  api('GET', '/api/gamedraw', null, function (err, g) {
+    var out = []; var all = (g && g.enCurso) || []; var i;
+    for (i = 0; i < all.length; i++) if (all[i] !== keep) out.push(all[i]);
+    if (!out.length) { cb(); return; }
+    var nm = []; for (i = 0; i < out.length; i++) nm.push(out[i] === 'enpie' ? 'El último en pie' : gameName(out[i]));
+    if (!window.confirm('¿Seguro que quieres salir del juego? Esto va a borrar el juego en curso: ' + yJoin(nm) + '.')) return;
+    api('POST', '/api/juego/salir', { keep: keep || '' }, function () { cb(); });
+  });
+}
 A.game = function (el) {
-  var k = el.getAttribute('data-g'); var g = S.draw;
+  var k = el.getAttribute('data-g');
+  salirJuego(k, function () { gameGo(k); });
+};
+function gameGo(k) {
+  var g = S.draw;
   // «Manual»: el juego empieza de cero, sin número de la noche
   if (g && howOf(g) === 'manual') { api('POST', '/api/gamedraw/free', { game: k }, function (err) { if (err) { toast(err); return; } toGame(k); }); return; }
   var ready = g && howOf(g) === 'sorteo' && g.ready && (!g.last || g.ready.at > g.last.at);
@@ -1343,8 +1361,6 @@ A.roscoRank = function () { if (W) wheelAct({ action: 'rank', on: !W.rank }); };
 A.roscoRankOn = function () { if (W) wheelAct({ action: 'rank', on: true }); }; // ranking obligatorio: siempre lo despliega
 A.tieRosco = function () { if (W) act('POST', '/api/wheels/' + W.id + '/tiebreak', null); };
 // «Reiniciar» de El Rosko pregunta antes (Cote, 26 dic); si dice que no, no pasa nada (igual en la plataforma, wheel-ui.js)
-var ROSKO_RESET_Q = '¿Estás seguro que quieres cerrar el rosko?';
-A.roscoReset = function () { if (W && window.confirm(ROSKO_RESET_Q)) act('POST', '/api/wheels/' + W.id + '/act', { action: 'reset' }); };
 A.newQ = function () { if (W && window.confirm('¿Cambiar todas las preguntas por otras del banco? El rosko se reinicia.')) act('POST', '/api/wheels/' + W.id + '/newquestions', null); };
 A.vote = function (el) {
   var b = { action: el.getAttribute('data-x') };

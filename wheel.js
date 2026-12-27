@@ -400,6 +400,10 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
   });
 
   app.post('/api/wheels', (req, res) => {
+    // Un rosko nuevo no se carga encima de uno en juego (Frida, 27 dic: el nuevo partía desde la A en el panel y la pantalla
+    // quedaba pegada en el viejo hasta cerrar la sala; Cote: «la idea es que no se vuelva a trabar»). Para salir de El Rosko
+    // se elige otro juego (eso lo cierra)
+    if (api.inPlay()) return fail(res, 409, 'El Rosko ya está en juego: termina esa partida o elige otro juego para cerrarla');
     const b = req.body || {};
     const letters = [...new Set([...str(b.letters, 40, LETTERS).toUpperCase()].filter((ch) => /\p{L}/u.test(ch)))];
     if (letters.length < 5) return fail(res, 400, 'El rosko necesita al menos 5 letras');

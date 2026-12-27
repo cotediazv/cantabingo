@@ -2,6 +2,14 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Salir de un juego con una partida en curso (27 dic, vigente)
+
+- Cote, 27 dic (tras El Rosko trabado en Frida): «Al momento de que quiera el sistema salir del juego, cuando hay una partida, tiene que haber un pop-up que advierta, seguro que quiere salir del juego, esto va a borrar el juego.» y «la idea es que no se vuelva a trabar». Vale para todos los juegos (lectura de Duet que se le dijo a Cote).
+- Antes de pasar a otro juego (tocar otro juego en el menú de juegos, «Iniciar sorteo de juegos», la presentación de la votación o «Iniciar votación»), si otro juego tiene una partida a medias, el panel pregunta: «¿Seguro que quieres salir del juego? Esto va a borrar el juego en curso: <juego>.». Si dice que no, no pasa nada; si dice que sí, esa partida se borra. Tocar el mismo juego que está en curso no pregunta ni borra (vuelve a su panel).
+- Partida a medias (`enCurso()` en `server.js`, en `/api/gamedraw`): bingo empezado sin ganador, El Rosko en juego, El Festival o El objeto con concursantes y sin ganador, ¿Quién quiere ser ganador? fuera de `setup`/`end`, Las 500 Millas fuera de `lobby`/`done` y El último en pie fuera de `lobby`/`done`.
+- Se borra con `POST /api/juego/salir` (el panel, después del «sí») y, por seguridad, también al elegir el juego en el servidor (`salirDe()` en `/api/gamedraw/free`, `/pick`, `/ready`, `/api/gamevote/intro` y `/start`), así ninguna partida a medias deja la pantalla trabada.
+- En la plataforma y el modo animador (`window.salirDelJuego` en `app.js`, usado en `gamevote-ui.js`) y en `/cc` y `/ca` (`salirJuego()` en `cc.html`). Pruebas en `test/api/salir-juego.test.js`.
+
 ## Correcciones de Cote del 26 dic (vigente)
 
 - **Sorteo de uno en uno** (Cote, 26 dic, en la página de aprobación de pantallas del animador: «Que el sorteo sea de una vez por vez»; en la llamada: «¿Cuántos juegos vamos a jugar? Creo que eso no es necesario. Si yo aplico sorteo, es la vez que aprieto sorteo. Después, si quiero hacer otro sorteo, hago otro sorteo. Pero no poner una limitancia»): se quitó «¿Cuántos juegos vamos a sortear?» (y sus casilleros con candado) del panel, del modo animador y de `/cc`. Cada vez que se aprieta «🎲 Iniciar sorteo del N.º juego» → «🎰 Girar la tómbola» sale **un** juego; para otro, se aprieta de nuevo, sin límite.

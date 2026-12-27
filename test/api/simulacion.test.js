@@ -11,21 +11,15 @@ before(async () => {
 });
 after(async () => { await srv.stop(); });
 
-test('con El Rosko en juego, El último en pie y ¿Quién quiere ser ganador? no parten ni avanzan', async () => {
+// Antes, con El Rosko en juego, los otros juegos no partían (409). Desde el 27 dic (Cote: «si yo quiero salir del rosco,
+// simplemente voy y elijo otro juego y en teoría se cierra»), otro juego lo cierra y parte
+test('con El Rosko en juego, El último en pie parte y cierra El Rosko', async () => {
   const { id } = await srv.admin.post('/api/wheels', { players: ['ana', 'beto'], letters: 'ABCDE', seconds: 60 });
   await srv.admin.post(`/api/wheels/${id}/act`, { action: 'start' }); // El Rosko en juego
   assert.equal((await srv.ok('GET', '/api/stage')).show, 'rueda');
-  const ep = await srv.admin.call('POST', '/api/enpie/host', { action: 'new' });
-  assert.equal(ep.status, 409);
-  assert.match(ep.body.error, /El Rosko está en juego/);
-  assert.equal((await srv.admin.call('POST', '/api/enpie/host', { action: 'next' })).status, 409);
-  const ds = await srv.admin.call('POST', '/api/desafio/host', { action: 'new', player: 'Carla Soto' });
-  assert.equal(ds.status, 409);
-  assert.equal((await srv.ok('GET', '/api/stage')).show, 'rueda'); // la pantalla sigue en El Rosko
-  // Terminado El Rosko (se borra), ya se pueden jugar
-  await srv.admin.call('DELETE', `/api/wheels/${id}`);
   assert.equal((await srv.admin.call('POST', '/api/enpie/host', { action: 'new' })).status, 200);
   assert.equal((await srv.ok('GET', '/api/stage')).show, 'enpie');
+  assert.deepEqual((await srv.ok('GET', '/api/wheel-current')).wheels, []); // El Rosko quedó cerrado
 });
 
 test('cualquier paso de El último en pie y de ¿Quién quiere ser ganador? los vuelve a poner en pantalla', async () => {
