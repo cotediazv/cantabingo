@@ -1236,7 +1236,10 @@ views.jugar = async (sid) => {
   const key = `tok_${sid}`;
   let me = null;
   const token = store.get(key);
-  if (token) me = await api('POST', `/api/sessions/${sid}/join`, { token, vid: window.vid() }).catch(() => null);
+  // Con la llave del QR de ingreso directo, siempre el formulario de nombre (Cote, 27 dic): quien escribe su nombre queda como
+  // participante NUEVO (otra ficha); al que ya estaba en este celular no se le cambia nada (sus cartones y puntos siguen)
+  const llaveNombre = !!store.get('llaveNombre') && !!store.get('llave');
+  if (token && !llaveNombre) me = await api('POST', `/api/sessions/${sid}/join`, { token, vid: window.vid() }).catch(() => null);
   if (!me) {
     let info;
     try { info = await api('GET', `/api/sessions/${sid}`); } catch { backToStart(); return undefined; }
@@ -1244,8 +1247,9 @@ views.jugar = async (sid) => {
     app.innerHTML = `<form class="panel" id="f" style="max-width:460px;margin:0 auto">
       <h1>${esc(info.name)}</h1><p class="muted">Recibirás ${info.cardsPerPlayer} ${info.cardsPerPlayer > 1 ? 'cartones' : 'cartón'} en este dispositivo. No necesitas cuenta.</p>
       <div class="fields" style="grid-template-columns:1fr">
-        <label class="f">Nombre<input type="text" name="name" maxlength="20" autocomplete="given-name" autocapitalize="words" value="${esc(store.get('playerFirst') || '')}" required autofocus></label>
-        <label class="f">Apellido<input type="text" name="surname" maxlength="25" autocomplete="family-name" autocapitalize="words" value="${esc(store.get('playerLast') || '')}" required></label>
+        ${llaveNombre ? '<p class="muted">Escribe el nombre y el apellido de quien va a jugar.</p>' : ''}
+        <label class="f">Nombre<input type="text" name="name" maxlength="20" autocomplete="given-name" autocapitalize="words" value="${llaveNombre ? '' : esc(store.get('playerFirst') || '')}" required autofocus></label>
+        <label class="f">Apellido<input type="text" name="surname" maxlength="25" autocomplete="family-name" autocapitalize="words" value="${llaveNombre ? '' : esc(store.get('playerLast') || '')}" required></label>
         ${info.places && info.places.length ? `<label class="f">¿Dónde estás?<select name="place" required><option value="">Elige tu lugar</option>${info.places.map((x) => `<option>${esc(x)}</option>`).join('')}</select></label>` : ''}
         ${info.locked ? '<label class="f">Contraseña de la sesión<input type="text" name="password" required></label>' : ''}
         <button class="primary big">Unirse</button>${priv}
@@ -1255,8 +1259,8 @@ views.jugar = async (sid) => {
       try {
         const r = await api('POST', `/api/sessions/${sid}/join`, { ...Object.fromEntries(new FormData(e.target)), vid: window.vid() });
         store.set(key, r.token);
-        store.set('playerFirst', e.target.name.value.trim());
-        store.set('playerLast', e.target.surname.value.trim());
+        if (llaveNombre) store.del('llaveNombre'); // (el nombre que se recuerda para la próxima vez sigue siendo el del dueño del celular)
+        else { store.set('playerFirst', e.target.name.value.trim()); store.set('playerLast', e.target.surname.value.trim()); }
         route();
       } catch (err) { if (err.status === 404) backToStart(); else fail(err); }
     };
@@ -2929,7 +2933,9 @@ async function route() {
   // Llave del QR del animador (Cote, 26 dic): #/jugar?llave=<código> → se guarda, la persona entra (o pone su nombre) y queda
   // agregada directo al juego en curso
   const lm = location.hash.match(/^#\/jugar(\/[^?]*)?\?llave=([A-Za-z0-9]+)/);
-  if (lm) { store.set('llave', lm[2]); history.replaceState(null, '', `#/jugar${lm[1] || ''}`); }
+  // (Cote, 27 dic: «Desde el momento que yo escaneo con cualquier teléfono, me va a preguntar el nombre… Y el apellido»): con la
+  // llave, el celular SIEMPRE pide nombre y apellido, aunque ya hubiera entrado (para prestarle el celular a otra persona)
+  if (lm) { store.set('llave', lm[2]); store.set('llaveNombre', '1'); history.replaceState(null, '', `#/jugar${lm[1] || ''}`); }
   app.onclick = null;
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
   const screen = !arg && (name === 'gc' || name === 'obs') ? 'escena' : name;
@@ -3459,7 +3465,10 @@ window.qrSala = (() => {
   };
   const sync = () => {
     const box = document.getElementById('app');
-    const on = document.body.classList.contains('anim') && !!box;
+    // (Cote, 27 dic: «tampoco veo el QR para poder hacer el ingreso fast track»; «En mi panel y en el de todos los juegos que
+    // requieran inscripción»): también en el panel normal del moderador, en los mismos juegos que en el modo animador; El Gran
+    // Premio de prueba (#/carreractl/prueba) sigue sin el QR en el panel normal
+    const on = !!box && (document.body.classList.contains('anim') || (!!store.get('adminToken') && !/^#\/carreractl\/prueba\b/.test(location.hash)));
     const game = on ? gameOf(location.hash) : '';
     const el = box && box.querySelector(':scope > #qrs');
     if (!game) { if (el) el.remove(); close(); return; }
