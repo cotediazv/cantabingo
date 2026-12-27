@@ -1,6 +1,7 @@
 // ¿Quién quiere ser ganador?: la llave del QR no se salta al reemplazo que ya confirmó (prueba B del 27 dic, falla alta 2).
 // Si alguien entra con la llave mientras el reemplazo sorteado (confirmado) aún no sube, va a la cola después de él: el
-// botón verde del panel y de /cc ofrece primero al reemplazo y después al de la llave, y nunca a alguien que ya jugó
+// botón verde del panel y de /cc ofrece primero al reemplazo y después al de la llave, y nunca a alguien que ya jugó;
+// «📣 Para anunciar» nombra a la misma persona que el botón verde
 // (antes ofrecía al último de la lista y, cuando ese perdía, el servidor respondía «Esa persona ya jugó en esta partida»).
 // Mira el panel en un navegador de verdad; si no hay navegador (p. ej. en GitHub), esa parte se salta.
 const { test, after } = require('node:test');
@@ -44,13 +45,19 @@ test('¿Quién quiere ser ganador?: quien entra con la llave espera al reemplazo
     await pg.goto(`${srv.url}${ruta}`);
     await pg.waitForFunction((q) => { const e = document.querySelector(q); return e && /Que suba al escenario/.test(e.textContent); }, sel, { timeout: 15000 });
     const txt = (await pg.locator(sel).first().textContent()).trim();
+    const aviso = await pg.evaluate(() => [...document.querySelectorAll('.ann')].map((e) => e.textContent).join(' '));
     await pg.close();
-    return txt;
+    return { txt, aviso };
   };
   const revisa = async (quien) => {
     if (!browser) { t.diagnostic('sin navegador: no se revisa el botón del panel'); return; }
-    assert.match(await boton('/?mudo=1#/sorteoctl/desafio', '#rf-draw'), new RegExp(`Que suba al escenario: ${quien}$`));
-    assert.match(await boton('/cc#/sorteoctl/desafio', 'button.paso'), new RegExp(`Que suba al escenario: ${quien}$`));
+    // el botón verde y «📣 Para anunciar» nombran a la misma persona (experto, 27 dic), en el panel y en /cc
+    for (const [ruta, sel] of [['/?mudo=1#/sorteoctl/desafio', '#rf-draw'], ['/cc#/sorteoctl/desafio', 'button.paso']]) {
+      const { txt, aviso } = await boton(ruta, sel);
+      assert.match(txt, new RegExp(`Que suba al escenario: ${quien}$`), ruta);
+      assert.ok(aviso.includes(quien), `${ruta}: «Para anunciar» nombra a ${quien}: ${aviso}`);
+      for (const otro of ['ANA PRIMERA', 'BETO REEMPLAZO', 'CATA LLAVE'].filter((n) => n !== quien)) assert.ok(!aviso.includes(otro), `${ruta}: «Para anunciar» no nombra a ${otro}: ${aviso}`);
+    }
   };
   await revisa('BETO REEMPLAZO'); // sube el reemplazo que ya confirmó, no el de la llave
   await h('sub', { player: 'BETO REEMPLAZO' }); await h('next');

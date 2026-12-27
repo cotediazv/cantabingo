@@ -51,22 +51,6 @@
       const rolling = (r.mode !== 'tie' && r.roll && Date.now() + off < r.roll.at + (r.rollMs || 6000)) || dRolling;
       const hideNow = dRolling ? r.drawRoll.picks : [];
       if (hideNow.length) $('#rf-picked').innerHTML = '<p class="muted">🎲 Sorteando en pantalla… Los sorteados aparecen aquí cuando termina la tómbola.</p>';
-      const lastP = picked[picked.length - 1];
-      const dec = r.declined || [];
-      const bt = r.batch && !rolling && r.batch.names.every((n) => picked.includes(n)) && r.batch.names.includes(lastP) ? r.batch : null; // entraron los inscritos
-      const annKey = rolling ? 'roll' : `${picked.join('|')}#${picked.map((n) => cf[n]).join('|')}#${dec.join('|')}#${bt ? bt.at : ''}`;
-      if ($('#rf-ann').dataset.k !== annKey) {
-        $('#rf-ann').dataset.k = annKey;
-        $('#rf-ann').innerHTML = rolling ? '<div class="panel ann"><small>📣 Para anunciar</small><span class="ann-t">🎲 Sorteando en pantalla…</span></div>'
-          : bt && bt.names.length > 1 ? window.annHtml(`${bt.drawn ? '🎲 ¡Ellos participan!' : '✔ Participan los inscritos'} · ${G.name}`, bt.names.map((n) => ((r.places || {})[n] ? `${n} · 📍 ${r.places[n]}` : n)), [bt.names.every((n) => cf[n] === 'ok') ? 'Que se acerquen a nuestro escenario' : '⏳ Esperando que confirmen en su celular'])
-          : bt ? window.annHtml(`${bt.drawn ? '🎲 Salió sorteado entre los inscritos' : '✔ Participa el inscrito'} · ${des ? G.role(picked.length - 1) : G.name}`, [lastP], [(r.places || {})[lastP] ? `📍 ${r.places[lastP]}` : '', cf[lastP] === 'ok' ? 'Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar'])
-          : picked.length && (r.llaves || []).includes(lastP) ? window.annHtml(`📱 Entró con el QR · ${des ? G.role(picked.length - 1) : `${picked.length}.º de 3`} de ${G.name}`, [lastP], [(r.places || {})[lastP] ? `📍 ${r.places[lastP]}` : '', 'Que se acerque a nuestro escenario'])
-          : picked.length ? window.annHtml(des ? `🎲 Salió sorteado · ${G.role(picked.length - 1)} de ${G.name}` : `🎲 Salió sorteado · ${picked.length}.º de 3 para El Rosko`, [lastP], [(r.places || {})[lastP] ? `📍 ${r.places[lastP]}` : '', cf[lastP] === 'ok' ? '✅ ¡Confirmó! Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar'])
-          : '';
-        if (!rolling && dec.length) $('#rf-ann').insertAdjacentHTML('beforeend', `<p class="rf-dec">🙅 Prefirieron jugar online (no entran al sorteo): ${dec.map(esc).join(', ')}</p>`);
-        if (rolling) setTimeout(load, (dRolling ? r.drawRoll.at + r.drawRoll.ms : r.roll.at + (r.rollMs || 6000)) - (Date.now() + off) + 300);
-      }
-      // Pedido de Cote (20 nov): un solo botón que avanza: sortear a los 3 concursantes y, con los 3, cargar El Rosko
       // ¿Quién quiere ser ganador?: uno a la vez; el que salió y confirmó sube al escenario (si es reemplazo, sigue desde
       // la pregunta en que quedó el anterior)
       const dg = des ? await api('GET', '/api/desafio').catch(() => null) : null;
@@ -75,6 +59,24 @@
       const team = des && dg ? (dg.team || []).map((n) => n.toLocaleUpperCase('es')) : [];
       const upP = des ? picked.find((n) => !team.includes(n.toLocaleUpperCase('es'))) : null;
       const waiting = des && dg && picked.length > (dg.team || []).length && !!upP; // un sorteado todavía no sube
+      // «📣 Para anunciar» nombra al mismo que ofrece el botón verde mientras alguien espera subir (experto, 27 dic)
+      const lastP = waiting ? upP : picked[picked.length - 1];
+      const lastI = picked.indexOf(lastP);
+      const dec = r.declined || [];
+      const bt = r.batch && !rolling && r.batch.names.every((n) => picked.includes(n)) && r.batch.names.includes(lastP) ? r.batch : null; // entraron los inscritos
+      const annKey = rolling ? 'roll' : `${picked.join('|')}#${picked.map((n) => cf[n]).join('|')}#${dec.join('|')}#${bt ? bt.at : ''}#${lastP}`;
+      if ($('#rf-ann').dataset.k !== annKey) {
+        $('#rf-ann').dataset.k = annKey;
+        $('#rf-ann').innerHTML = rolling ? '<div class="panel ann"><small>📣 Para anunciar</small><span class="ann-t">🎲 Sorteando en pantalla…</span></div>'
+          : bt && bt.names.length > 1 ? window.annHtml(`${bt.drawn ? '🎲 ¡Ellos participan!' : '✔ Participan los inscritos'} · ${G.name}`, bt.names.map((n) => ((r.places || {})[n] ? `${n} · 📍 ${r.places[n]}` : n)), [bt.names.every((n) => cf[n] === 'ok') ? 'Que se acerquen a nuestro escenario' : '⏳ Esperando que confirmen en su celular'])
+          : bt ? window.annHtml(`${bt.drawn ? '🎲 Salió sorteado entre los inscritos' : '✔ Participa el inscrito'} · ${des ? G.role(lastI) : G.name}`, [lastP], [(r.places || {})[lastP] ? `📍 ${r.places[lastP]}` : '', cf[lastP] === 'ok' ? 'Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar'])
+          : picked.length && (r.llaves || []).includes(lastP) ? window.annHtml(`📱 Entró con el QR · ${des ? G.role(lastI) : `${picked.length}.º de 3`} de ${G.name}`, [lastP], [(r.places || {})[lastP] ? `📍 ${r.places[lastP]}` : '', 'Que se acerque a nuestro escenario'])
+          : picked.length ? window.annHtml(des ? `🎲 Salió sorteado · ${G.role(lastI)} de ${G.name}` : `🎲 Salió sorteado · ${picked.length}.º de 3 para El Rosko`, [lastP], [(r.places || {})[lastP] ? `📍 ${r.places[lastP]}` : '', cf[lastP] === 'ok' ? '✅ ¡Confirmó! Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar'])
+          : '';
+        if (!rolling && dec.length) $('#rf-ann').insertAdjacentHTML('beforeend', `<p class="rf-dec">🙅 Prefirieron jugar online (no entran al sorteo): ${dec.map(esc).join(', ')}</p>`);
+        if (rolling) setTimeout(load, (dRolling ? r.drawRoll.at + r.drawRoll.ms : r.roll.at + (r.rollMs || 6000)) - (Date.now() + off) + 300);
+      }
+      // Pedido de Cote (20 nov): un solo botón que avanza: sortear a los 3 concursantes y, con los 3, cargar El Rosko
       const full = des ? waiting || picked.length >= G.n : picked.length >= G.n;
       const lastOk = upP && cf[upP] === 'ok';
       // Con los 3 elegidos, El Rosko se carga cuando los 3 confirmaron (pedido de Cote, 21 nov)

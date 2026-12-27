@@ -1033,10 +1033,13 @@ function sorteoDes() {
           var team = []; for (var t = 0; t < (dg.team || []).length; t++) team.push(String(dg.team[t]).toLocaleUpperCase('es'));
           var upP = null; for (var u = 0; u < picked.length && !upP; u++) if (team.indexOf(String(picked[u]).toLocaleUpperCase('es')) < 0) upP = picked[u];
           var upOk = upP && cf[upP] === 'ok'; if (!upP) waiting = false;
+          // «📣 Para anunciar» nombra al mismo que ofrece el botón verde mientras alguien espera subir (experto, 27 dic)
+          if (waiting) { lastP = upP; lastOk = upOk; }
+          var lastN = picked.indexOf(lastP) + 1;
           var role = picked.length === 0 ? 'primer participante' : 'reemplazo (participante ' + (picked.length + 1) + ' de 4)';
           var ip = inscPaso(r, picked, dec, true, role, rolling);
           var o = topBar(['#/desafio', '¿Quién quiere ser ganador?'], 1) + '<h1>Sorteo de concursantes · ¿Quién quiere ser ganador?</h1>' + (!waiting ? ip.howto : '') +
-            (rolling ? '<div class="panel ann"><small>📣 PARA ANUNCIAR</small><span class="ann-t">🎲 Sorteando en pantalla…</span></div>' : lastP ? ann('🎲 Salió sorteado · ' + (picked.length === 1 ? 'primer participante' : 'reemplazo (participante ' + picked.length + ' de 4)'), [lastP], [(r.places || {})[lastP] ? '📍 ' + r.places[lastP] : '', lastOk ? '✅ ¡Confirmó! Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar']) : '') +
+            (rolling ? '<div class="panel ann"><small>📣 PARA ANUNCIAR</small><span class="ann-t">🎲 Sorteando en pantalla…</span></div>' : lastP ? ann('🎲 Salió sorteado · ' + (lastN === 1 ? 'primer participante' : 'reemplazo (participante ' + lastN + ' de 4)'), [lastP], [(r.places || {})[lastP] ? '📍 ' + r.places[lastP] : '', lastOk ? '✅ ¡Confirmó! Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar']) : '') +
             (!rolling && dec.length ? '<p class="muted" style="text-align:center">🙅 Prefirieron jugar online (no entran al sorteo): ' + h(dec.join(', ')) + '</p>' : '') + '<div class="panel">';
           if (rolling) o += btn('🎲 Sorteando en pantalla…', 'none', '', 'big primary paso', true);
           else if (waiting && upOk) o += btn('✔ Que suba al escenario: ' + h(upP), 'desSube', d('n', upP) + (dg.phase === 'swap' ? d('swap', '1') : ''), 'big primary paso');
