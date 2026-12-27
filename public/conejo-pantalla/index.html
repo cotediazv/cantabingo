@@ -18,7 +18,7 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   html.transparente, html.transparente body { background: transparent; }
-  #c { position: absolute; left: 0; top: 0; }
+  #c { position: absolute; left: 0; top: 0; transition: transform .45s ease; }
   #espera { position: absolute; left: 2vw; bottom: 2vh; font: 600 1.6vh/1.3 -apple-system, system-ui, sans-serif; color: #55525e; }
   html.transparente #espera { display: none; }
   #sonido { position: absolute; left: 2vw; top: 2vh; padding: .8vh 1.4vw; border-radius: 1vh; background: rgba(255,255,255,.12); color: #ddd; font: 600 1.8vh/1.3 -apple-system, system-ui, sans-serif; cursor: pointer; }
@@ -84,10 +84,14 @@
 
   // ---------- Lo que llega del celular ----------
   var meta = { h: 0, n: 0, a: 0.5, c: 'rojo' }, llegoAt = 0, espera = document.getElementById('espera');
+  // Dónde está y hacia dónde mira (Cote por Duet, 27 dic): lo ubica el celular (/conejo-prueba/ con el celular en horizontal).
+  // Sin pose, el lugar de siempre (?lado, ?alto). Mirar a un lado o arriba/abajo gira al conejo en 3D desde los pies.
+  var POSE = null, giroAntes = '';
+  var GIRO = { centro: '', izq: 'rotateY(-45deg)', der: 'rotateY(45deg)', arriba: 'rotateX(18deg)', abajo: 'rotateX(-16deg)' };
   function conectar() {
     if (!window.EventSource) { espera.textContent = 'Este navegador no puede recibir al conejo (sin EventSource)'; return; }
     var es = new EventSource('/api/conejo/vivo' + (VOZ ? '?voz=' + encodeURIComponent(VOZ) + '&p=' + PANT_ID : ''));
-    es.onmessage = function (e) { var d; try { d = JSON.parse(e.data); } catch (x) { return; } if (d.s === 'oferta') { vozResponder(d); return; } meta = d; llegoAt = Date.now(); imgPrueba(meta.c || 'rojo'); };
+    es.onmessage = function (e) { var d; try { d = JSON.parse(e.data); } catch (x) { return; } if (d.s === 'oferta') { vozResponder(d); return; } if (d.p) { POSE = d.p; return; } meta = d; llegoAt = Date.now(); imgPrueba(meta.c || 'rojo'); };
     es.onerror = function () { meta.h = 0; }; // el navegador vuelve a conectar solo
   }
   // ---------- La voz (Cote por Code 0, 24 dic: «No suena en la tele»; «Y tiene que ser sincronizado con su boca») ----------
@@ -187,7 +191,7 @@
   function cuadro() {
     var ahora = Date.now(), t = (ahora - t0) / 1000, dt = Math.min(0.1, (ahora - antes) / 1000); antes = ahora;
     var habla = meta.h && ahora - llegoAt < 1500;
-    vis += ((habla || SIEMPRE ? 1 : 0) - vis) * Math.min(1, dt * (habla ? 9 : 4)); // entra rápido y se va suave
+    vis += ((habla || SIEMPRE || (POSE && POSE.v) ? 1 : 0) - vis) * Math.min(1, dt * (habla ? 9 : 4)); // entra rápido y se va suave
     var medido = vozMedir(); var conVoz = medido >= 0;
     if (conVoz && ahora - vozAt < 400) habla = true; // con la voz sonando, el conejo está aunque el aviso del canal llegue después
     var objetivo = conVoz ? medido : habla ? meta.n || 0 : 0;
@@ -215,8 +219,16 @@
     if (vis > 0.01) {
       var cuerpo = propio.cuerpo || imgPrueba(meta.c || 'rojo');
       if (cuerpo.complete && cuerpo.naturalWidth) {
-        var iw = cuerpo.naturalWidth, ih = cuerpo.naturalHeight, alto = H * ALTO, esc = alto / ih * dpr, ancho2 = iw * alto / ih;
-        var x = LADO === 'der' ? W - ancho2 - W * 0.03 : W * 0.03, y = H - alto + (1 - vis) * H * 0.12; // sube desde abajo al aparecer
+        var iw = cuerpo.naturalWidth, ih = cuerpo.naturalHeight, alto = H * (POSE ? POSE.a : ALTO), esc = alto / ih * dpr, ancho2 = iw * alto / ih;
+        var x = POSE ? POSE.x * W - ancho2 / 2 : LADO === 'der' ? W - ancho2 - W * 0.03 : W * 0.03;
+        var y = (POSE ? POSE.y * H : H) - alto + (1 - vis) * H * 0.12; // sube desde abajo al aparecer
+        var giro = POSE ? GIRO[POSE.m] || '' : '';
+        var giroKey = giro + '|' + Math.round(x + ancho2 / 2) + '|' + Math.round(y + alto);
+        if (giroKey !== giroAntes) { // el giro en 3D, desde los pies del conejo (la imagen es de frente)
+          giroAntes = giroKey;
+          c.style.transformOrigin = Math.round(x + ancho2 / 2) + 'px ' + Math.round(y + alto) + 'px';
+          c.style.transform = giro ? 'perspective(' + Math.round(alto * 1.4) + 'px) ' + giro : 'none';
+        }
         // Cuerpo: respira siempre (sube y baja 1,5 %) y se mece ±1,5°; al hablar, un balanceo que sigue el volumen de la voz
         var respiro = (Math.sin(t * 1.9) * 0.5 + 0.5) * 0.015;
         var mece = (Math.sin(t * 0.9) * 1.5 + ruido(t * 1.6, 3) * energia * 3.2) * Math.PI / 180;
