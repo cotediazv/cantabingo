@@ -1,9 +1,11 @@
-// /gpt: la trivia de carreras en el celular del público (Cote, 26 dic: «trivia con preguntas y respuestas con cuatro
-// alternativas y que tenga 4 segundos para responder»; «Trivia con cosas de carrera»). Reemplaza en /gpt a los desafíos de
-// public/gpsim/gp-desafios.js con la misma forma (window.GPDes.mount): el servidor (gpt/carrera.js) agenda cada pregunta
-// {n, q, alts, at, dur}; el celular muestra la cuenta, después la pregunta con sus 4 alternativas y 4 s para responder, y
-// manda UNA sola respuesta {n, alt}. El servidor dice si era la correcta. Sin sintaxis posterior a 2019 (el Chrome
-// antiguo de los decodificadores también carga esta página).
+// La trivia de carreras en el celular del público (Cote, 26 dic: «trivia con preguntas y respuestas con cuatro
+// alternativas»; «Trivia con cosas de carrera»; aprobada en /gpt y pasada al Grand Prix en vivo, Cote por Duet, 27 dic:
+// «Aprobado»). Reemplaza a los desafíos de gp-desafios.js con la misma forma (window.GPDes.mount): el servidor (carrera.js)
+// agenda cada pregunta {n, q, alts, at, dur}; el celular muestra la cuenta, después la pregunta con sus 4 alternativas y 6 s
+// para responder (Cote: «Sí» a «6 de pregunta…»; antes 4), y manda UNA sola respuesta {n, alt}. El servidor dice si era la
+// correcta. Al salir cada pregunta suena el «tururín» (window.GPTururin, abajo), en el celular y en el tablero.
+// El mismo archivo en public/ (vivo), public/gptsim/ (/gpt) y public/gppsim/ (/gpp). Sin sintaxis posterior a 2019 (el
+// Chrome antiguo de los decodificadores también carga esta página).
 (function () {
   'use strict';
   var TAU = Math.PI * 2;
@@ -16,6 +18,40 @@
     if (im.complete && im.naturalWidth) { var s = L / 192 * 320; x.drawImage(im, (i % 8) * 320, Math.floor(i / 8) * 320, 320, 320, px - s / 2, py - s / 2, s, s); return; }
     x.save(); x.translate(px, py); x.rotate(a); x.fillStyle = color; x.fillRect(-L / 2, -L * 0.2, L, L * 0.4); x.restore();
   };
+  // ---------- El «tururín» de cada pregunta (Cote por Duet, 27 dic: «Cada vez que hay una pregunta tiene que sonar un
+  // tururín… como una marca característica de pregunta de trivia»): cuatro notas que suben, unos 0,6 s, hechas aquí con
+  // WebAudio (sin archivos de audio). Suena en el celular del público y en el tablero (Cote: «No, eso tiene que sonar en el
+  // tablero.» «Para que suene por los parlantes.»; en los celulares: «También suene.»). El navegador del celular solo deja
+  // sonar después de un toque: el audio se desbloquea con el primer toque en la página. Si no puede sonar, no pasa nada.
+  var tururin = (function () {
+    var A = window.AudioContext || window.webkitAudioContext; var ac = null;
+    var NOTAS = [659.25, 783.99, 987.77, 1318.51]; // mi, sol, si, mi (más agudo)
+    var ctx = function () { if (!A) return null; if (!ac) { try { ac = new A(); } catch (e) { ac = null; } } return ac; };
+    var reanuda = function (c) { try { if (c.state === 'suspended' && c.resume) { var p = c.resume(); if (p && p.catch) p.catch(function () {}); } } catch (e) { /* sin sonido */ } };
+    var unlock = function () {
+      var c = ctx(); if (!c) return; reanuda(c);
+      try { var b = c.createBuffer(1, 1, 22050); var src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(0); } catch (e) { /* sin sonido */ }
+      if (c.state === 'running') EV.forEach(function (k) { document.removeEventListener(k, unlock, true); });
+    };
+    var EV = ['pointerdown', 'touchend', 'mousedown', 'keydown', 'click'];
+    EV.forEach(function (k) { document.addEventListener(k, unlock, true); });
+    var play = function () {
+      var c = ctx(); if (!c) return false;
+      try {
+        reanuda(c); if (c.state !== 'running') return false; // bloqueado (sin un toque todavía): no suena, y tampoco después a destiempo
+        var t0 = c.currentTime + 0.03; var out = c.createGain(); out.gain.value = 0.32; out.connect(c.destination);
+        for (var i = 0; i < NOTAS.length; i++) {
+          var at = t0 + i * 0.12; var largo = i === NOTAS.length - 1 ? 0.26 : 0.13;
+          var o = c.createOscillator(); var g = c.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(NOTAS[i], at);
+          g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(1, at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, at + largo);
+          o.connect(g); g.connect(out); o.start(at); o.stop(at + largo + 0.02);
+        }
+        return true;
+      } catch (e) { return false; }
+    };
+    return { play: play, unlock: unlock, NOTAS: NOTAS, DUR: 0.62 };
+  }());
+  window.GPTururin = tururin;
   // Los sonidos del frente D, si la página los tiene (los mismos del desafío)
   var snd = function (k) { try { if (window.GPSonido && typeof window.GPSonido.desafio === 'function') window.GPSonido.desafio(k); } catch (e) { /* sin sonido */ } };
   var fuente = function (x, size, w) { x.font = (w || 900) + ' ' + Math.round(size) + 'px Manrope, Arial, sans-serif'; };
@@ -44,7 +80,7 @@
     return { m: m, top: top, qh: qh, bs: bs };
   };
 
-  // ---------- La trivia: la pregunta, 4 alternativas y 4 segundos para responder (Cote, 26 dic) ----------
+  // ---------- La trivia: la pregunta, 4 alternativas y 6 segundos para responder (Cote, 26 y 27 dic) ----------
   // init → estado; down(g, px, py, t, W, H) elige una alternativa (una sola vez); draw(x, g, t, W, H, r) con r el resultado
   // que confirmó el servidor ({pts, bien}) o null mientras no llega.
   var J = {};
@@ -56,9 +92,9 @@
       return false;
     },
     draw: function (x, g, t, W, H, d, r, col) {
-      // r: el resultado del servidor ({pts, bien}), que llega recién al terminar los 4 s (fiesta, 26 dic: antes, el primero que
+      // r: el resultado del servidor ({pts, bien}), que llega recién al terminar los 6 s (fiesta, 26 dic: antes, el primero que
       // respondía se lo podía decir a la mesa); hasta entonces la elegida va en un color neutro
-      var P = plano(W, H); var dur = d.dur || 4000; var fin = g.sel >= 0 || t > dur;
+      var P = plano(W, H); var dur = d.dur || 6000; var fin = g.sel >= 0 || t > dur;
       // la cuenta regresiva: el número grande y la barra que se acaba (sigue mientras no haya resultado)
       if (!r && t <= dur) {
         var left = Math.max(0, dur - t); var k = left / dur;
@@ -94,7 +130,7 @@
     },
   };
 
-  // ---------- El reproductor: avisa, muestra la pregunta 4 s y manda la respuesta una sola vez ----------
+  // ---------- El reproductor: avisa, muestra la pregunta 6 s y manda la respuesta una sola vez ----------
   // o.post(n, alt): alt 0 a 3, o -1 si se acabó el tiempo; o.result(n): {pts, bien} que confirmó el servidor, {no: 1} si no
   // alcanzó a llegar, o null mientras se envía
   var mount = function (box, o) {
@@ -119,15 +155,18 @@
       // llegó tarde (más de 0,8 s después de que salió la pregunta): esa no la juega y no manda nada
       if (d && d.tipo === 'trivia' && (!cur || cur.d.n !== d.n)) { var late = !sent[d.n] && now - d.at > 800; cur = { d: d, g: J.trivia.init(), done: !!sent[d.n] || late, late: late }; }
       var msg = ''; var sub = '';
-      if (cur && !cur.late && now < cur.d.at + cur.d.dur + 2500) {
+      // la cuenta antes de la pregunta, solo sus últimos 10 s (con una pregunta cada 25 s la siguiente se agenda mucho antes;
+      // antes, la pantalla de espera con el auto)
+      if (cur && !cur.late && now >= cur.d.at - 10000 && now < cur.d.at + cur.d.dur + 2500) {
         var t = now - cur.d.at;
         if (!cur.avisado && t >= -1500) { cur.avisado = true; snd('aviso'); }
-        if (t > cur.d.dur && !cur.done) manda(-1); // sin respuesta en los 4 s: 0
+        if (!cur.tururin && t >= 0) { cur.tururin = true; if (t < 1500) tururin.play(); } // al salir la pregunta (Cote por Duet, 27 dic)
+        if (t > cur.d.dur && !cur.done) manda(-1); // sin respuesta en los 6 s: 0
         if (t < 0) {
-          // la cuenta antes de la pregunta (la pregunta aparece recién cuando parten los 4 s)
+          // la cuenta antes de la pregunta (la pregunta aparece recién cuando parten los 6 s)
           fuente(x, Math.min(W, H) * 0.09); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText('🏁 Trivia de carreras', W / 2, H * 0.3);
           fuente(x, Math.min(W, H) * 0.3); x.fillStyle = '#ffd23f'; x.fillText(String(Math.ceil(-t / 1000)), W / 2, H * 0.58);
-          msg = '¡Prepárate!'; sub = 'Tienes 4 segundos para responder';
+          msg = '¡Prepárate!'; sub = 'Tienes ' + Math.round((cur.d.dur || 6000) / 1000) + ' segundos para responder';
         } else {
           var r = cur.done ? o.result(cur.d.n) : null; var r1 = r && r.bien != null && t >= cur.d.dur ? r : null;
           J.trivia.draw(x, cur.g, t, W, H, cur.d, r1, col);
@@ -135,12 +174,12 @@
           else if (r && r.no) { msg = 'Tu respuesta no alcanzó a llegar'; sub = 'Prepárate para la próxima pregunta'; }
           else if (!r1 && r && r.enviada) { msg = 'Respuesta enviada'; sub = 'El resultado, al terminar el tiempo'; }
           else if (!r1) { msg = 'Enviando tu respuesta…'; sub = ''; }
-          else if (r1.pts > 0) { msg = '¡Correcta! +50 puntos'; sub = 'Tu equipo carga batería'; }
+          else if (r1.pts > 0) { if (gp.fase === 'practica') { msg = '¡Correcta!'; sub = 'La práctica no da puntos: tu equipo carga batería'; } else { msg = '¡Correcta! +50 puntos'; sub = 'Tu equipo carga batería'; } } // (Cote, 26 dic) la práctica no da puntos
           else { msg = cur.g.sel >= 0 ? 'Incorrecta: 0 puntos' : 'Sin respuesta: 0 puntos'; sub = 'Esta vez no suma'; }
           if (r1 && !cur.sono) { cur.sono = true; snd(r1.pts > 0 ? 'bien' : 'mal'); if (navigator.vibrate) { try { navigator.vibrate(r1.pts > 0 ? [40, 40, 40] : 60); } catch (er) { /* sigue */ } } }
         }
       } else {
-        if (cur && !cur.fin) { cur.fin = true; if (!cur.late) snd('fin'); }
+        if (cur && !cur.fin && now >= cur.d.at) { cur.fin = true; if (!cur.late) snd('fin'); }
         var t2 = o.idle(x, W, H); msg = t2.msg; sub = t2.sub;
       }
       o.text(msg, sub);
@@ -148,5 +187,5 @@
     raf = requestAnimationFrame(frame);
     return { stop: function () { alive = false; cancelAnimationFrame(raf); window.removeEventListener('resize', size); }, juegos: J };
   };
-  window.GPDes = { mount: mount, juegos: J, autoHoja: autoHoja };
+  window.GPDes = { mount: mount, juegos: J, autoHoja: autoHoja, tururin: tururin };
 }());

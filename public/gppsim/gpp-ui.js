@@ -6,11 +6,11 @@
   const ETAPA = {
     nada: 'Preparando…', preparando: 'Preparando…',
     config: '1 · Los pilotos se preparan',
-    practica: '2 · Práctica: ¡juega los desafíos!',
+    practica: '2 · Práctica: ¡responde la trivia!',
     trasPractica: '2 · Práctica terminada',
     clas: '3 · Clasificación: vuelta lanzada',
     parrilla: '3 · La parrilla',
-    carrera: '4 · Carrera: ¡juega los desafíos!',
+    carrera: '4 · Carrera: ¡responde la trivia!',
     final: '🏁 Llegada y podio',
   };
   const bar = (e) => {

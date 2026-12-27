@@ -108,7 +108,8 @@ const CFG = {
   gpBatSeg: 2, // y por cuántos segundos su piloto anda al 100 %, de inmediato y solo (sin batería, al 70 %; Cote, 20 dic: «yo pedí que fuera inmediato y durara 2 segundos»)
   gpFreno: 12, // lo que baja por segundo al frenar
   gpRoce: 1.5, // lo que baja por segundo sin acelerar ni frenar
-  gpDesSeg: 15, // Grand Prix sin tap (22 dic): cada cuántos segundos un desafío del público (el panel lo cambia)
+  gpDesSeg: 25, // cada cuántos segundos una pregunta de la trivia del público (el panel lo cambia; Cote por Duet, 27 dic: «Hazlo cada 25 segundos mejor»; antes 15)
+  cfgV: 27, // la versión de la configuración guardada: sin ella es de antes del 27 dic y sus 15 s pasan a 25 (fixCfg)
 };
 // Grand Prix, la largada en dos filas como en la Fórmula 1 (lista de Cote del 20 dic, punto 5): la fila de adentro
 // (la de la pole) en lat -0,4 y la de afuera en +0,4
@@ -144,9 +145,9 @@ const crucePreciso = (now, pasado, v, reach) => {
 };
 const cruzan = (st, meta, reach) => st.map((x, i) => ({ x, i })).filter(({ x }) => x.d >= meta && !reach[x.r.horse]).sort((a, b) => (b.x.d - a.x.d) || (a.i - b.i)).map(({ x }) => x);
 module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () => '', placeOf = () => '', roscoBusy = () => false, app, db, save, requireAdmin, fail, setStage, festejo = () => {}, findPlayer, playersOf = () => ({}), notify = () => {}, venue = () => 'frida', push = () => {}, momento = (name) => require('./momentos.js').emit(name), unaCarrera = false }) {
-  const blank = (cfg) => ({ sid: sidOf(), tb3: true, r13: true, r13b: true, r13c: true, r13d: true, r13e: true, r13f: true, r19: true, r19b: true, r20g: true, r20h: true, rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, betsUntil: 0, run: null, results: [], champion: null, best: null, reveal: null, tb: null, cfg: fixCfg({ ...CFG, ...(cfg || {}) }) });
+  const blank = (cfg) => ({ sid: sidOf(), tb3: true, r13: true, r13b: true, r13c: true, r13d: true, r13e: true, r13f: true, r19: true, r19b: true, r20g: true, r20h: true, rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, betsUntil: 0, run: null, results: [], champion: null, best: null, reveal: null, tb: null, cfg: fixCfg(cfg || {}) }); // (fixCfg completa con CFG; la guardada de antes del 27 dic pasa a una pregunta cada 25 s)
   // Juegos guardados con la versión de las apuestas: se quedan con la configuración nueva
-  const fixCfg = (c) => { const o = {}; for (const k of Object.keys(CFG)) o[k] = c[k] != null ? c[k] : CFG[k]; if (!parseTabla(o.tabla)) o.tabla = TABLA; return o; };
+  const fixCfg = (c) => { const o = {}; for (const k of Object.keys(CFG)) o[k] = c[k] != null ? c[k] : CFG[k]; if (!parseTabla(o.tabla)) o.tabla = TABLA; if (c.cfgV == null && Number(c.gpDesSeg) === 15) o.gpDesSeg = CFG.gpDesSeg; o.cfgV = CFG.cfgV; return o; }; // (Cote por Duet, 27 dic) la de antes, con una pregunta cada 15 s, pasa a 25
   const g = () => {
     if (!db.carrera || !db.carrera.team) db.carrera = blank(db.carrera && db.carrera.cfg);
     // Nunca un juego de otra sala (Cote, 13 dic: en Frida, al poner El Gran Premio salió unos 15 s el juego de prueba de la
@@ -168,6 +169,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     // Una vez: el público suma en cada carrera (Cote por Duet, 19 dic: «Cada carrera ellos suman»)
     if (!s.r20g) { s.r20g = true; if (s.cfg && s.cfg.gpAcel === 4) s.cfg.gpAcel = CFG.gpAcel; } // Grand Prix: la largada más viva (20 dic)
     if (!s.r20h) { s.r20h = true; if (s.cfg && s.cfg.gpBatSeg === 5) s.cfg.gpBatSeg = CFG.gpBatSeg; } // Grand Prix: la batería dura 2 s (Cote, 20 dic)
+    if (s.cfg && s.cfg.cfgV == null) s.cfg = fixCfg(s.cfg); // la configuración guardada de antes del 27 dic: una pregunta cada 25 s (fixCfg)
     if (!s.r19p) { s.r19p = true; if (s.cfg && s.cfg.tabla === TABLA_19DIC) s.cfg.tabla = TABLA; }
     if (!s.r13f) { s.r13f = true; if (s.cfg && s.cfg.apuestaSeg === 30) s.cfg.apuestaSeg = 0; }
     // Una vez: sin tope de 12, con velocidad base y carreras más cortas (Cote por Duet, 19 dic)
@@ -594,13 +596,14 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   // El servidor agenda `des` {n, tipo, semilla, at} al menos 3 s antes; cada celular juega con su reloj y manda un POST {n, pts}
   // (hasta at + 8 s). Al cerrar, el valor de cada equipo es el promedio de la mitad mejor de sus activos y suma valor/100 × 25 %
   // de batería (la caravana vale como 3). Cada desafío completado vale 50 puntos (turboAuto, GP_DES_PTS).
-  // /gpt (Cote, 26 dic: «trivia con preguntas y respuestas con cuatro alternativas y que tenga 4 segundos para responder»;
-  // «Trivia con cosas de carrera»): cada desafío es una pregunta de gpt/trivia.js con 4 alternativas (barajadas) y 4 s para
-  // responder. El celular recibe la pregunta y las alternativas, nunca cuál es la correcta (`ok` queda en el servidor).
-  // Una correcta cuenta como un desafío completado (puntaje 100: 50 puntos y carga de batería, como en /gpp); una incorrecta
-  // o sin respuesta a tiempo, 0. Sin la caravana ni los otros juegos.
-  const TRIV_MS = Number(process.env.GPT_TRIVIA_MS) || 4000; // el tiempo para responder (más corto solo en las pruebas)
-  const TRIV_GRACIA = 1000; // lo que se espera la respuesta después de los 4 s (lo que tarda en llegar del celular)
+  // La trivia de carreras del público (Cote, 26 dic: «trivia con preguntas y respuestas con cuatro alternativas»; «Trivia con
+  // cosas de carrera»; aprobada en /gpt y pasada al juego en vivo por Duet, 27 dic: «Aprobado»): cada desafío es una pregunta
+  // de gpt/trivia.js (las 45 de /gpt) con 4 alternativas (barajadas) y 6 s para responder (Cote por Duet, 27 dic: «Sí» a
+  // «6 de pregunta…»; antes 4). El celular recibe la pregunta y las alternativas, nunca cuál es la correcta (`ok` queda en el
+  // servidor). Una correcta cuenta como un desafío completado (puntaje 100: 50 puntos y carga de batería); una incorrecta o sin
+  // respuesta a tiempo, 0. Sin la caravana ni los otros juegos.
+  const TRIV_MS = Number(process.env.GPT_TRIVIA_MS) || 6000; // el tiempo para responder (más corto solo en las pruebas)
+  const TRIV_GRACIA = 1000; // lo que se espera la respuesta después de los 6 s (lo que tarda en llegar del celular)
   const { PREGUNTAS } = require('./trivia.js');
   const triviaNueva = (G, rnd = Math.random) => {
     if (!G.tq || !G.tq.length) { const a = PREGUNTAS.map((_, i) => i); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } G.tq = a; } // sin repetir hasta que salgan todas
@@ -624,7 +627,8 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       const all = G.dpAll[t] || (G.dpAll[t] = []); for (let k = 0; k < d.vale; k++) all.push(p);
       // (Cote, 26 dic: «cada desafío vale 50 puntos», «se tiene que sumar a los puntos que le da su escudería»): cada desafío
       // completado (puntaje mayor que 0) suma GP_DES_PTS a su puntaje, que también lleva los puntos de su equipo en cada carrera
-      const w = s.wallets[t]; if (w) { const gan = p > 0 ? GP_DES_PTS * d.vale : 0; w.dp = (w.dp || 0) + gan; w.pts = (w.pts || 0) + gan; w.played = true; w.desN = (w.desN || 0) + (p > 0 ? d.vale : 0); }
+      // (Cote, 26 dic) los desafíos de la práctica no dan puntos: los 50 cuentan solo en las carreras (la batería sí carga)
+      const w = s.wallets[t]; if (w) { const gan = p > 0 && kindOf(run) !== 'prac' ? GP_DES_PTS * d.vale : 0; w.dp = (w.dp || 0) + gan; w.pts = (w.pts || 0) + gan; w.played = true; w.desN = (w.desN || 0) + (p > 0 ? d.vale : 0); }
     }
     const top = Object.entries(d.res).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t, p]) => ({ name: (s.wallets[t] || {}).name || '', pts: p, horse: sup[t] }));
     G.desPrev = d.res;
@@ -1340,14 +1344,14 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     if (!pl) return fail(res, 403, 'Entra primero a la sala');
     const G = gx(s); const d = G.des;
     // /gpt (fiesta, 26 dic): si ya respondió a tiempo esa pregunta, su resultado y la correcta cada vez que los pida después
-    // de los 4 s, también después del cierre o con otra pregunta en juego
+    // de los 6 s, también después del cierre o con otra pregunta en juego
     const hd = (G.trivH || {})[Number(b.n)];
     if (isGp(s) && hd && hd.res[token] != null && (hd.closed || now >= hd.at + hd.dur)) return res.json({ ok: true, ya: 1, pts: hd.res[token], bien: hd.ok });
     if (!isGp(s) || !d || d.closed || Number(b.n) !== d.n) return res.json({ ok: false, motivo: 'no' });
     if (now < d.at) return res.json({ ok: false, motivo: 'antes' });
     if (now > d.cierre) return res.json({ ok: false, motivo: 'tarde' });
     if (isRider(s, token)) return res.json({ ok: false, motivo: 'piloto' });
-    // /gpt (fiesta, 26 dic): el resultado y la correcta, recién al terminar los 4 s (antes, el primero que responde se lo podía
+    // /gpt (fiesta, 26 dic): el resultado y la correcta, recién al terminar los 6 s (antes, el primero que responde se lo podía
     // decir a la mesa); hasta entonces solo «recibida». El celular vuelve a preguntar al terminar el tiempo
     const yaSe = now >= d.at + d.dur;
     if (d.res[token] != null) return res.json(yaSe ? { ok: true, ya: 1, pts: d.res[token], bien: d.ok } : { ok: true, ya: 1, espera: d.at + d.dur });

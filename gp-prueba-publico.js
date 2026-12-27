@@ -141,7 +141,8 @@ module.exports = function gpPruebaPublico({ app, isAdmin, fail, port, venue = 'k
         .replace('<title>KRB Stage · Sala de juegos</title>', '<title>Grand Prix · prueba del público</title>')
         .replace('<head>', `<head>\n  ${PATCH}`)
         .replace('<link rel="stylesheet" href="styles.css">', '<link rel="stylesheet" href="styles.css">\n  <link rel="stylesheet" href="gpsim/gp.css">\n  <link rel="stylesheet" href="gppsim/gp-vivo.css">\n  <link rel="stylesheet" href="gppsim/gpp.css">')
-        .replace('<script src="carrera-ui.js"></script>', '<script src="gpsim/gp-desafios.js"></script>\n  <script src="gpsim/gp-publico.js"></script>\n  <script src="gppsim/carrera-ui.js"></script>\n  <script src="gppsim/gpp-ui.js"></script>')
+        .replace('<script src="gp-trivia.js"></script>\n  ', '') // (27 dic) la trivia del vivo no: va la copia de esta página
+        .replace('<script src="carrera-ui.js"></script>', '<script src="gppsim/gp-trivia.js"></script>\n  <script src="gpsim/gp-publico.js"></script>\n  <script src="gppsim/carrera-ui.js"></script>\n  <script src="gppsim/gpp-ui.js"></script>')
         .replace('<body>', '<body>\n  <script>if (!/^#\\/gpp/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search + "#/gpp");</script>'));
     });
   });

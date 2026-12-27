@@ -143,6 +143,7 @@ module.exports = function gpTrivia({ app, isAdmin, fail, port, venue = 'kennedy'
         .replace('<title>KRB Stage · Sala de juegos</title>', '<title>Grand Prix · trivia de carreras</title>')
         .replace('<head>', `<head>\n  ${PATCH}`)
         .replace('<link rel="stylesheet" href="styles.css">', '<link rel="stylesheet" href="styles.css">\n  <link rel="stylesheet" href="gpsim/gp.css">\n  <link rel="stylesheet" href="gptsim/gp-vivo.css">\n  <link rel="stylesheet" href="gptsim/gpt.css">')
+        .replace('<script src="gp-trivia.js"></script>\n  ', '') // (27 dic) la trivia del vivo no: va la copia de esta página
         .replace('<script src="carrera-ui.js"></script>', '<script src="gptsim/gp-trivia.js"></script>\n  <script src="gpsim/gp-publico.js"></script>\n  <script src="gptsim/carrera-ui.js"></script>\n  <script src="gptsim/gpt-ui.js"></script>')
         .replace('<body>', '<body>\n  <script>if (!/^#\\/gpt/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search + "#/gpt");</script>'));
     });

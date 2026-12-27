@@ -2573,8 +2573,16 @@
     };
     const stopCount = countdown(() => st0, box.querySelector('[data-count]'), () => !gpV());
     const stopElim = elimTimer(box, () => st0);
+    // El «tururín» de cada pregunta de la trivia también en el tablero, por los parlantes (Cote por Duet, 27 dic: «No, eso tiene
+    // que sonar en el tablero.» «Para que suene por los parlantes.»): la única excepción a «el tablero no suena» (22 dic).
+    // Suena cuando sale la pregunta (gp-trivia.js, window.GPTururin); si el navegador no deja sonar, no pasa nada
+    let turN = ''; const turT = setInterval(() => {
+      const d = st0 && st0.gp && st0.gp.des; if (!d || d.tipo !== 'trivia' || !window.GPTururin) return;
+      const k = `${st0.gen}:${d.n}:${d.at}`; const t = snow() - d.at; if (k === turN || t < 0) return;
+      turN = k; if (t < 1500) window.GPTururin.play();
+    }, 150);
     const stop = follow(paint);
-    return () => { stop(); stopCount(); stopElim(); hip.stop(); clearInterval(qrT); snd.stop(); gpo.stop(); fx.stop(); document.body.classList.remove('cr-on', 'cr-tw', 'cr-tw2', 'gpt-on'); };
+    return () => { stop(); stopCount(); stopElim(); clearInterval(turT); hip.stop(); clearInterval(qrT); snd.stop(); gpo.stop(); fx.stop(); document.body.classList.remove('cr-on', 'cr-tw', 'cr-tw2', 'gpt-on'); };
   };
 
   // ---------- GC de OBS: la pista alrededor y el centro libre para la cámara ----------
@@ -2700,7 +2708,7 @@
     ['apuestaSeg', 'Reloj en pantalla antes de largar (segundos; 0 = sin reloj: larga el animador). Los equipos los reparte la Sala'], ['largadaToques', 'Largada desde la 2.ª carrera: ventaja por cada puesto mejor en la anterior (toques; 0 = todos juntos)'], ['ventajaSeg', 'Además, el que ganó la anterior parte antes (segundos; 0 = no)'], ['metaToques', 'Largo de la carrera (toques del piloto; 750 ≈ 55 s a 10 toques por segundo)'], ['topePiloto', 'Tope de toques por segundo del piloto (0 = sin tope propio)'], ['vueltas', 'Vueltas a la pista en cada carrera'], ['topeSeg', 'Tope de seguridad de cada carrera (segundos; 0 = sin tope). Cuenta solo después de que el primero cruza la meta: nunca decide al ganador'],
     ['barraPct', 'Potencia del público: máximo (%)'], ['barraToques', 'Potencia del público: toques por segundo por persona del equipo para el máximo'],
     // sin el golpe de turbo (Cote, 13 dic): ya no se ajusta desde el panel
-    ['gpDesSeg', 'Grand Prix: segundos entre un desafío del público y el siguiente (10 a 30)'],
+    ['gpDesSeg', 'Grand Prix: segundos entre una pregunta de la trivia del público y la siguiente (10 a 30)'],
   ];
   views.carreractl = async () => {
     if (!(await isAdmin())) return viewLogin();
@@ -4041,7 +4049,7 @@
     if (r && now - r.at < 6000) { const best = Object.keys(r.val || {}).map((k) => ({ h: Number(k), v: r.val[k] })).sort((a, b) => b.v - a.v)[0]; const hh = best && st.horses.find((x) => x.horse === best.h); return hh ? `<b>🔋</b> ${esc(r.nombre || '')}: ganó ${gpTeamC(hh)} · +${Math.round((best.v / 100) * 25 * (r.raw ? 3 : 1))} % de batería` : ''; }
     if (g.fase === 'clas') return '<b>⏱</b> Vuelta lanzada: el más rápido larga primero';
     if (gpV() && (g.fase === 'parrilla' || (st.phase === 'bets' && g.clas && g.clas.order) || (st.phase === 'race' && g.fase === 'carrera' && st.run && st.run.start && snow() < st.run.start))) return '<b>🚦</b> Parrilla · largan en el orden de la clasificación'; // (consejo, 22 dic: en la parrilla quedaba el aviso de la clasificación)
-    if (gpUltima(st)) return '<b>🏁</b> ¡Última vuelta! Sin desafíos: ¡mira la pantalla!';
+    if (gpUltima(st)) return '<b>🏁</b> ¡Última vuelta! Sin preguntas: ¡mira la pantalla!';
     return '';
   };
   // el público: lo que muestra el celular entre un desafío y otro
@@ -4049,15 +4057,20 @@
     const g = gpF(st); const now = snow(); const col = cheer ? cheer.color : '#fff';
     if (window.GPDes && cheer) { const L = Math.min(W, H) * 0.42; window.GPDes.autoHoja(x, col, W / 2, H * 0.5, (now / 900) % (Math.PI * 2), L); }
     const tu = (g.tev || []).filter((e) => cheer && e.h === cheer.horse && (e.k === 'turbo' || e.k === 'perfecto') && !e.prueba && now - e.at < 4000)[0];
-    if (tu) return { msg: `Batería llena: ¡turbo para ${cheer.hname.replace(/^Equipo\s+/i, '')}!`, sub: 'Lo cargaste con tus desafíos' };
+    if (tu) return { msg: `Batería llena: ¡turbo para ${cheer.hname.replace(/^Equipo\s+/i, '')}!`, sub: 'Lo cargaste con tus respuestas' };
     if (g.fase === 'clas') return { msg: '¡MIRA LA PANTALLA!', sub: 'La vuelta lanzada: el más rápido larga primero' };
-    if (gpUltima(st)) return { msg: '¡MIRA LA PANTALLA!', sub: 'Última vuelta: sin desafíos' };
+    if (gpUltima(st)) return { msg: '¡MIRA LA PANTALLA!', sub: 'Última vuelta: sin preguntas' };
     const r = g.desR; if (r && cheer && now - r.at < 6000 && r.val) { const v = r.car ? r.car[cheer.horse] || 0 : 0; return { msg: v > 0 ? `Tu equipo cargó +${v} %` : 'Tu equipo no acertó esta pregunta', sub: `Batería: ${gpBatOf(st, cheer.horse)} %` }; }
     if (g.pausa) return { msg: '¡Mira la pantalla!', sub: 'Las preguntas vuelven en un momento' };
     return { msg: 'Viene una pregunta', sub: 'Cada respuesta correcta carga la batería: llena, ¡turbo para tu piloto!' };
   };
-  const gpPubRaceHTML = (st, cheer, me) => `<div class="gpd" data-gpdes style="--c:${cheer.color}">
-      <p class="gpd-top"><span>Tu equipo:</span> <span class="gp-tc" style="color:${cheer.color}">${esc(cheer.hname.replace(/^Equipo\s+/i, ''))}</span> <b data-gpdpos></b></p><p class="gpd-fase" data-gpdfase>${esc(gpFaseTxt(st))}</p>
+  // El conejo del equipo, arriba a la izquierda del puesto (Cote por Duet, 27 dic: «Arriba podrían siempre aparecer un monito en
+  // ese espacio que hay. Un monito mirando a la izquierda… al lado donde dice primero… con su auto… si es el auto rojo, auto
+  // rojo»): las 5 imágenes que mandó Cote (public/img/conejos/), la del color del equipo de esa persona
+  const GP_CONEJO = { '#e5413a': 'rojo', '#3fb8ea': 'celeste', '#2fb35a': 'verde', '#f2c12e': 'amarillo', '#9b5de5': 'morado' };
+  const gpConejo = (color) => { const n = GP_CONEJO[String(color || '').toLowerCase()]; return n ? `<img class="gpd-conejo" src="/img/conejos/conejo-${n}.png" alt="" width="160" height="202">` : ''; };
+  const gpPubRaceHTML = (st, cheer, me) => `<div class="gpd gpd-triv" data-gpdes style="--c:${cheer.color}">
+      <p class="gpd-top"><span>Tu equipo:</span> <span class="gp-tc gpd-tc" style="color:${gpTxtC(cheer.color)}">${esc(cheer.hname.replace(/^Equipo\s+/i, ''))}</span> ${gpConejo(cheer.color)}<b data-gpdpos></b></p><p class="gpd-fase" data-gpdfase>${esc(gpFaseTxt(st))}</p>
       <div class="gpd-cv"><canvas aria-hidden="true"></canvas></div>
       <p class="gpd-msg"><b data-gpdmsg></b><small data-gpdsub></small></p>
       <div class="gpd-bat"><i data-gpdbat style="width:${gpBatOf(st, cheer.horse)}%"></i><span data-gpdbatt>Batería ${gpBatOf(st, cheer.horse)} %</span></div>
@@ -4070,11 +4083,14 @@
     // (Cote, 26 dic: «la pantalla se mueve desde el momento que yo tengo que mover con el dedo») al arrastrar en el desafío,
     // la página no hace scroll mientras dure el desafío
     const cvb = el.querySelector('.gpd-cv'); if (cvb) cvb.addEventListener('touchmove', (e) => { if (pst && pst.gp && pst.gp.des && e.cancelable) e.preventDefault(); }, { passive: false });
-    return window.GPDes.mount(el, {
+    // la trivia ocupa casi toda la pantalla del celular (alternativas de 44 px o más, sin scroll en 360x640 ni 320x568):
+    // html.gp-triv-on (gp-vivo.css) mientras está montada
+    const H0 = document.documentElement; H0.classList.add('gp-triv-on');
+    const pl = window.GPDes.mount(el, {
       now: snow, state: () => pst, color: () => { const c = cheerOf(); return c ? c.color : '#e5413a'; },
       // (consejo, 26 dic) el resultado se reintenta hasta que el servidor lo recibe, dentro del plazo del desafío (el servidor
       // guarda uno por persona: un reintento no se cuenta dos veces); «¡Listo!» solo con la confirmación del servidor
-      // /gpt: lo que se manda es la alternativa elegida (alt 0 a 3, o -1 si se acabó el tiempo); el servidor dice si era la
+      // la trivia (Cote, 26 y 27 dic): lo que se manda es la alternativa elegida (alt 0 a 3, o -1 si se acabó el tiempo); el servidor dice si era la
       // correcta (pts 100 o 0) y cuál era (bien)
       post: (n, alt) => {
         const d0 = pst && pst.gp && pst.gp.des; const hasta = d0 && d0.n === n && d0.cierre ? d0.cierre : snow() + 5000; desUlt = n; delete desOk[n]; delete desNo[n]; // (n vuelve a 1 en un juego nuevo)
@@ -4087,7 +4103,7 @@
         const recibida = () => !!(desOk[n] && desOk[n].enviada);
         const manda = () => api('POST', '/api/carrera/des', { sid, token, n, alt }).then((r) => {
           if (r && r.ok && r.bien != null) { desOk[n] = { pts: r.pts, bien: r.bien }; return; }
-          // (fiesta, 26 dic) recibida, pero el resultado sale recién al terminar los 4 s: vuelve a preguntar en ese momento
+          // (fiesta, 26 dic) recibida, pero el resultado sale recién al terminar los 6 s: vuelve a preguntar en ese momento
           if (r && r.ok) { desOk[n] = { enviada: 1 }; setTimeout(manda, Math.max(0, (r.espera || snow()) - snow()) + 80); return; }
           if (recibida()) insiste(); else if (r && r.motivo === 'antes') otra(); else desNo[n] = 1; // tarde, otra pregunta o no le toca: no se reintenta
         }).catch(() => (recibida() ? insiste() : otra()));
@@ -4101,6 +4117,7 @@
         const r = gpRowOf(pst, c.horse); set('[data-gpdpos]', r ? `${r.pos}.º` : ''); set('[data-gpdpts]', nf(((pst && pst.me) || {}).pts || 0));
       },
     });
+    return { stop() { H0.classList.remove('gp-triv-on'); pl.stop(); }, juegos: pl.juegos };
   };
   // FIN GP SIN TAP
   window.phoneCarrera = {
@@ -4138,7 +4155,7 @@
             : st.insc.open ? `<div id="pv-join"><p class="pvote-ask"><b>${esc(GP_INSC.titulo())}</b>${esc(GP_INSC.pregunta)}</p><button type="button" class="primary big" style="margin-top:10px" data-vol="1">${esc(GP_INSC.boton)}</button><p class="pvote-clock">Quedan <b data-crclock>${mmss(inscLeft(st) || 0)}</b></p><p class="muted small" style="text-align:center;margin-top:8px">${esc(GP_INSC.nombre)}</p></div>`
               : `<p class="pvote-wait">${GP_INSC.cerradas}</p>`)
           : !st.horses.length ? `<p class="pvote-ask">¡Prepárate!<b>Te asignamos un equipo y sumas puntos con su piloto</b></p><ul class="pep-how">${PUBLICO.map((l) => `<li>${l}</li>`).join('')}</ul><button type="button" class="primary big pcr-vol ${me.vol ? 'on' : ''}" data-vol="${me.vol ? 0 : 1}">${me.vol ? '✔ Pediste ser piloto · tocar para quitar' : '🏎️ ¿Quieres ser piloto en nuestro escenario?'}</button>`
-            : `<p class="pvote-ask">Los pilotos ya están elegidos<b>Ya suben al escenario</b></p>${myTeamHTML(team)}<p class="pep-hint">${st.cfg.modo === 'gp' ? 'En tu celular saldrán desafíos cortos: cada uno carga la batería de tu piloto.' : 'Cuando parta la carrera, toca tu celular para darle potencia a tu piloto.'}</p>`; // la Sala reparte los equipos (Cote, 13 dic)
+            : `<p class="pvote-ask">Los pilotos ya están elegidos<b>Ya suben al escenario</b></p>${myTeamHTML(team)}<p class="pep-hint">${st.cfg.modo === 'gp' ? 'En tu celular saldrán preguntas de trivia: cada correcta carga la batería de tu piloto.' : 'Cuando parta la carrera, toca tu celular para darle potencia a tu piloto.'}</p>`; // la Sala reparte los equipos (Cote, 13 dic)
       } else if ((st.phase === 'bets' || st.phase === 'result') && rider) {
         body = st.phase === 'result' && st.last ? `<div class="pvote-win" style="--c:${st.last.order[0].color}">🏆 Gana ${esc(st.last.order[0].hname)}<small>${esc(st.last.order[0].name)}</small></div>${(() => { const o = st.last.order.find((x) => x.horse === rider.horse); return o && st.last.out !== rider.horse ? `<div class="pep-res ok">🎉 ¡Pasaste a ${next}!</div>` : ''; })()}<p class="pvote-wait">Prepárate para ${next}</p>`
           : st.cfg.modo === 'gp' ? gpPreLarga(st, rider)
@@ -4149,7 +4166,7 @@
         const nuevo = !!me.nuevo && st.race > (st.first || 1);
         body = `${nuevo ? `<div class="pvote-win gp-nuevo" style="--c:${team ? team.color : '#fff'}">🔄 ¡Tienes nuevo equipo!<small>Tu equipo anterior quedó fuera: ahora apoyas al ${team ? gpTeamC(team) : 'equipo que te asigne la Sala'}</small></div>` : `<p class="pvote-ask">${esc(raceName(st))}<b>¡Prepárate!</b></p>`}
           ${team && team.grid ? `<p class="gp-larga" style="--c:${team.color}">Tu equipo larga <b>${team.grid.pos}.º</b></p>` : ''}${myTeamHTML(team)}
-          <p class="pep-hint">Tu batería: <b>${team ? gpBatOf(st, team.horse) : 0} %</b>. En la carrera salen <b>desafíos</b> en tu celular: cada uno que completes carga la batería; llena, ¡<b>TURBO</b> para tu piloto!</p>`;
+          <p class="pep-hint">Tu batería: <b>${team ? gpBatOf(st, team.horse) : 0} %</b>. En la carrera salen <b>preguntas de trivia</b> en tu celular: cada correcta carga la batería; llena, ¡<b>TURBO</b> para tu piloto!</p>`;
       } else if (st.phase === 'bets') {
         body = st.betsOpen ? `<p class="pvote-ask">${esc(raceName(st))}<b>¡Prepárate!</b></p>${myTeamHTML(team)}
           <p class="pep-hint">${rowTxt(st.row) ? `Puntos de esta carrera si tu piloto queda en el podio: <b>${esc(rowTxt(st.row))}</b>.` : 'Los puntos son solo para el podio final: <b>1º 400, 2º 250, 3º 100</b>.'} Si tu piloto pierde, no pierdes puntos.</p>

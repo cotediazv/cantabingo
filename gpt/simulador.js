@@ -279,7 +279,7 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
     // Sin batería (al 70 %) o con batería (al 100 %), igual que las personas. Así el que maneja bien les gana y el que deja el
     // celular quieto (en neutro no avanza; acostado sin doblar choca en cada curva) pierde.
     const gpBot = gpBotCon(db, post);
-    // /gpt: la trivia de carreras del público (Cote, 26 dic): casi todos responden dentro de los 4 s; aciertan según su nivel
+    // La trivia de carreras del público (Cote, 26 dic; en vivo desde el 27 dic): casi todos responden dentro de los 6 s; aciertan según su nivel
     // (skill) y a veces alguno no responde. GPT_SIM_TRIVIA=0 (solo en las pruebas): el público virtual no responde
     const desBot = (b, sid) => {
       if (process.env.GPT_SIM_TRIVIA === '0') return;

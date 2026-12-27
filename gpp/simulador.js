@@ -279,13 +279,15 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
     // Sin batería (al 70 %) o con batería (al 100 %), igual que las personas. Así el que maneja bien les gana y el que deja el
     // celular quieto (en neutro no avanza; acostado sin doblar choca en cada curva) pierde.
     const gpBot = gpBotCon(db, post);
-    // Los desafíos del público (Grand Prix sin tap): casi todos juegan, con 30 a 95 puntos; a veces alguno no responde
+    // La trivia de carreras del público (Cote, 26 dic; en vivo desde el 27 dic): casi todos responden dentro de los 6 s; aciertan según su nivel
+    // (skill) y a veces alguno no responde. GPT_SIM_TRIVIA=0 (solo en las pruebas): el público virtual no responde
     const desBot = (b, sid) => {
+      if (process.env.GPT_SIM_TRIVIA === '0') return;
       const c0 = db.carrera; const G2 = c0 && c0.gpx; const d0 = G2 && G2.des; if (!d0 || d0.closed || Date.now() < d0.at - 1000) return;
       if (!once(`des:${c0.gen}:${d0.n}:${b.token}`) || !chance(Math.max(0.6, b.active || 0.85))) return;
-      const pts = Math.round(rnd(30, 95) * (0.7 + 0.3 * (b.skill || 0.6))); const raw = Math.round(pts / 4);
-      const fin = d0.tipo === 'caravana' ? d0.dur : 4000; const at = d0.at + fin + rnd(0, 600) - Date.now();
-      later(Math.max(0, at), () => post('/api/carrera/des', { sid, token: b.token, n: d0.n, pts, ms: d0.tipo === 'semaforo' ? Math.round(rnd(180, 600)) : undefined, raw: d0.tipo === 'caravana' ? raw : undefined }));
+      const bien = chance(b.skill || 0.6); const alt = bien ? d0.ok : (d0.ok + 1 + Math.floor(rnd(0, 3))) % 4;
+      const at = d0.at + rnd(0.25, 0.9) * d0.dur - Date.now();
+      later(Math.max(0, at), () => post('/api/carrera/des', { sid, token: b.token, n: d0.n, alt }));
     };
     if (stage === 'carrera' && cr && cr.team) {
       const riders = new Set((cr.riders || []).filter((r) => !r.out).map((r) => r.token));

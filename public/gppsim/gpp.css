@@ -2,3 +2,22 @@
 html.gpp-on .gpp-bar { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; gap: .4em; align-items: center; padding: .45em .6em; background: rgba(10, 12, 24, .92); color: #fff; font-size: 14px; }
 html.gpp-on .gpp-bar > b { flex: 1 1 100%; font-size: 15px; }
 html.gpp-on .gpp-bar .btn, html.gpp-on .gpp-bar button { font-size: 13px; padding: .35em .7em; min-height: 0; }
+
+
+/* Trivia (diseñador, 26 dic): que la cuenta, la pregunta y las 4 alternativas (44 px o más) se vean sin scroll en 360x640 y
+   320x568. Solo en /gpp (como en /gpt; la trivia pasó a /gpp, Cote por Duet, 27 dic: «Actualizar pagina de prueba»): lo de arriba, más compacto (sin quitar nada) y el lienzo con el alto justo (310 px como mínimo) */
+html.gpp-on main { padding-top: 4px; padding-left: 8px; padding-right: 8px; }
+html.gpp-on .gpp-bar { flex-wrap: nowrap; gap: .3em; padding: .25em .4em; }
+html.gpp-on .gpp-bar > b { flex: 1 1 0; min-width: 0; font-size: 11px; line-height: 1.15; }
+html.gpp-on .gpp-bar .btn, html.gpp-on .gpp-bar button { flex: none; font-size: 11px; padding: .3em .45em; white-space: nowrap; }
+html.gpp-on .pcarrera { margin-top: 4px; padding: 6px 8px; }
+html.gpp-on .pcarrera > .pvote-head, html.gpp-on .pcarrera > .pcr-wallet { display: inline-flex; vertical-align: middle; margin: 0; }
+html.gpp-on .pcarrera > .pvote-head b { font-size: 15px; }
+html.gpp-on .pcarrera > .pcr-wallet { margin-left: .8em; gap: 4px; } html.gpp-on .pcarrera > .pcr-wallet b { font-size: 18px; }
+html.gpp-on .gpd { height: auto; min-height: 0; gap: .2rem; margin-top: 2px; }
+html.gpp-on .gpd-top { font-size: 14px; } html.gpp-on .gpd-top b[data-gpdpos] { font-size: 17px; }
+html.gpp-on .gpd-fase { font-size: 11px; }
+html.gpp-on .gpd-cv { min-height: 316px; height: calc(100vh - 250px); flex: none; } /* el resto de la pantalla, con 316 px como mínimo (27 dic: así cada alternativa mide 44 px o más; antes 300); abajo queda el espacio del mensaje (diseñador, 26 dic) */
+html.gpp-on .gpd-msg b { font-size: 19px; } html.gpp-on .gpd-msg small { font-size: 14px; } /* el mensaje de abajo completo y sobre el logo de KRB (diseñador, 26 dic) */
+/* «Tu puntaje» y la batería no van debajo del logo de KRB, que está fijo abajo a la izquierda (diseñador, 26 dic) */
+html.gpp-on .gpd-me, html.gpp-on .gpd-bat { margin-left: 44px; }
