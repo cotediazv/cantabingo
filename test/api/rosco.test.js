@@ -73,6 +73,7 @@ test('rosco: preguntas del banco, la respuesta no sale al público, prioridad en
   assert.equal((await srv.admin.get(`/api/wheels/${id}`)).rank[0].name, 'ANA PRUEBA');
   // Ganador de la Trivia como en El Festival (Cote, 27 dic): el ranking se recoge, primero el 2.º lugar y después el
   // ganador (6 s en pantalla); la tabla vuelve sola después del ganador
+  const capa0 = (await srv.ok('GET', '/api/capa?local=kennedy')).id || 0;
   await act(id, 'crowdwin');
   let cw = await srv.admin.get(`/api/wheels/${id}`);
   assert.equal(cw.rank, null);
@@ -85,6 +86,9 @@ test('rosco: preguntas del banco, la respuesta no sale al público, prioridad en
   assert.equal(cw.crowdWinner.name, 'ANA PRUEBA');
   assert.equal(cw.crowdWinner.holdMs, 6000);
   assert.equal(cw.crowdWinner.rollMs, 0); // sin empate, sin tómbola
+  await sleep(100);
+  const cf = await srv.ok('GET', '/api/capa?local=kennedy'); // papelitos en el GC con el ganador de la Trivia
+  assert.equal(cf.kind, 'confeti'); assert.ok(cf.id > capa0);
   await sleep(800);
   assert.equal((await srv.admin.get(`/api/wheels/${id}`)).rank[0].name, 'ANA PRUEBA');
 

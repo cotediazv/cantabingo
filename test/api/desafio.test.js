@@ -186,6 +186,7 @@ test('Trivia del Billonario: puntos por rapidez al revelar, cierre, 50:50, cambi
   st = await h('retire');
   const scored = (await h('rank', { on: true })).rank.length; await h('rank', { on: false });
   assert.equal(scored, 2); // sumaron dos: se revela el 2.º y después el ganador
+  const capa0 = (await srv.ok('GET', '/api/capa?local=kennedy')).id || 0;
   st = await h('crowdwin');
   assert.equal(st.crowdWinner, null);
   assert.deepEqual(st.crowdPodium.places.map((x) => [x.place, x.name]), [[2, luis.name]]);
@@ -196,6 +197,10 @@ test('Trivia del Billonario: puntos por rapidez al revelar, cierre, 50:50, cambi
   assert.equal(st.crowdWinner.roll, null); // sin empate arriba, sin tómbola: el ganador sale al tiro
   assert.equal(st.crowdWinner.rollMs, 0);
   assert.match(await hErr('crowdwin'), /ya está en pantalla/);
+  // papelitos en el GC con el ganador del público (Cote, 27 dic: «cada vez que hay un ganador, tiene que haber papelitos»)
+  await sleep(100);
+  const cf = await srv.ok('GET', '/api/capa?local=kennedy');
+  assert.equal(cf.kind, 'confeti'); assert.ok(cf.id > capa0);
   // la tabla de posiciones entra después de que sale el ganador (Cote, 27 dic)
   assert.equal(st.rank, null);
   await sleep(800);
@@ -379,4 +384,23 @@ test('podio del público en el panel, /cc, tablero, GC y celular de ¿Quién qui
   for (const f of ['desafio-ui.js', 'wheel-ui.js', 'cc.html', 'app.js', 'pv.html']) assert.match(read(f), /crowdPodium/, f);
   for (const f of ['desafio-ui.js', 'wheel-ui.js', 'cc.html']) assert.match(read(f), /Revelar al gran ganador/, f);
   assert.doesNotMatch(read('wheel-ui.js'), /en 8 s sale el ganador/);
+});
+
+// «Y cada vez que hay un ganador, tiene que haber papelitos» (Cote, 27 dic): cada ganador de cada juego llama a festejo()
+// (confeti en el GC). Revisión de todos los juegos: bingo (confirmar ganador), El Rosko (ganador y desempate), Trivia del
+// Rosko, El Festival / El objeto más extraño, ¿Quién quiere ser ganador? (gana el juego, premios 4/8/12 y Trivia), El
+// último en pie, Las 500 Millas / Grand Prix (cada carrera, campeón y ganador del público)
+test('papelitos con cada ganador: todos los juegos llaman a festejo() al dar a conocer al ganador', () => {
+  const fs = require('fs'); const path = require('path');
+  const src = (f) => fs.readFileSync(path.join(__dirname, '../..', f), 'utf8');
+  const near = (code, mark, n = 900) => { const i = code.indexOf(mark); assert.ok(i >= 0, mark); return code.slice(i, i + n); };
+  assert.match(near(src('server.js'), "case 'confirmwin'"), /festejo\('final'\)/); // bingo
+  assert.match(near(src('wheel.js'), 'function crown(w, quiet)'), /festejo\('final'\)/); // El Rosko (también tras el desempate)
+  assert.match(src('wheel.js'), /setTimeout\(festejo, cw\.rollMs \|\| 0\)/); // Trivia del Rosko
+  assert.match(near(src('vote.js'), 's.tie = null;', 2600), /festejo\('final'\)/); // El Festival y El objeto más extraño
+  assert.match(src('desafio.js'), /outcome === 'won'\) \{[^}]*festejo\('final'\)/); // ¿Quién quiere ser ganador?
+  assert.match(src('desafio.js'), /trivia_ganador'\);[^}]*festejo\(\)/); // la Trivia del Ganador
+  assert.match(src('enpie.js'), /const win = [^\n]*festejo\('final'\)/); // El último en pie
+  assert.match(near(src('carrera.js'), 'const crown = (s, token'), /festejo\('final'\)/); // ganador del público de las carreras
+  assert.match(src('carrera.js'), /s\.phase = 'result'; festejo\(\)/); // cada carrera
 });
