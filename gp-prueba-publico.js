@@ -8,8 +8,11 @@
 // - Rutas bajo /gpp/api/… (la página /gpp reescribe /api/carrera, /api/live y /api/stage hacia aquí). Todo con la clave del
 //   moderador, salvo lo que manda un celular (el de Cote o una persona virtual), que se valida con su ficha de /gpp.
 // - 5 pilotos virtuales que manejan solos + público virtual (gpp/simulador.js) + Cote en el público de un equipo.
-// - Avanza solo, como lo haría el panel: configuración → práctica → clasificación → parrilla → carrera → podio.
-//   «⏭ Siguiente» apura la etapa; «🔁 Otra carrera» parte de nuevo.
+// - Parte como el juego en vivo (Cote, 27 dic: «la prueba tiene que ser eh, igual al juego»): sin pilotos y con la
+//   inscripción cerrada; el botón de la barra la abre («📲 Abrir inscripciones»), las personas virtuales se inscriben de a
+//   poco, se cierra (con el botón o sola, como en vivo) y «🎲 Sortear los 5 pilotos» sortea entre los inscritos; después
+//   «▶ Abrir la carrera». Desde ahí avanza solo, como lo haría el panel: configuración → práctica → clasificación →
+//   parrilla → carrera → podio. «⏭ Siguiente» apura la etapa; «🔁 Otra carrera» parte de nuevo.
 const crypto = require('crypto');
 const express = require('express');
 
@@ -52,25 +55,35 @@ module.exports = function gpPruebaPublico({ app, isAdmin, fail, port, venue = 'k
   const etapa = () => {
     const s = db.carrera; if (!s || !s.team || !sid) return 'nada';
     const G = s.gpx || {}; const run = s.run;
+    if (s.phase === 'lobby') { // la inscripción, como en vivo (27 dic)
+      if (!s.insc) return 'inscripcion';
+      if (s.insc.open) return 'inscAbierta';
+      return s.riders && s.riders.length ? 'pilotos' : 'inscCerrada';
+    }
     if (s.phase === 'race' && run) return run.kind === 'prac' ? 'practica' : run.kind === 'clas' ? 'clas' : 'carrera';
     if (s.phase === 'bets') return G.clas && G.clas.done ? 'parrilla' : G.prac && G.prac.done ? 'trasPractica' : 'config';
     if (s.phase === 'result' || s.phase === 'done') return 'final';
     return 'preparando';
   };
 
-  // Una carrera nueva: los 5 pilotos son virtuales (inscritos), todos confirmados; Cote queda en el público
+  // Una carrera nueva, como el juego en vivo (Cote, 27 dic): en modo Las 500 Millas, sin pilotos y con la inscripción sin
+  // abrir; la abre el botón de la barra. Cote queda en el público (si no se inscribe)
   let armando = false;
   const armar = async () => {
     armando = true; gen += 1;
     try {
       await host('new'); await host('cfg', { cfg: { modo: 'gp' } });
-      const s = db.carrera; const bots = ((db.sim && db.sim.bots) || []).slice(0, 5);
-      s.insc = { open: false, at: Date.now(), until: Date.now(), re: false }; s.vols = {}; for (const b of bots) s.vols[b.token] = true;
-      await host('riders');
-      for (const x of db.carrera.riders) await host('confirm', { horse: x.horse });
-      await host('open');
     } finally { armando = false; }
     paso = { k: '', at: Date.now() };
+  };
+  // Mientras la inscripción está abierta, las personas virtuales se inscriben de a poco (además de las que inscribe el
+  // simulador), una cada INSC_CADA ms, hasta INSC_MAX: así hay más inscritos que los 5 cupos y se ve el sorteo
+  const INSC_CADA = Number(process.env.GPP_INSC_CADA_MS) || 1500; const INSC_MAX = 9; let inscAt = 0;
+  const inscribeBot = async () => {
+    const s = db.carrera; const now = Date.now(); if (now - inscAt < INSC_CADA) return; inscAt = now;
+    const vols = s.vols || {}; if (Object.keys(vols).length >= INSC_MAX) return;
+    const b = ((db.sim && db.sim.bots) || []).find((x) => !vols[x.token]); if (!b) return;
+    await fetch(`${base}/api/carrera/vol`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sid, token: b.token }), signal: AbortSignal.timeout(8000) }).catch(() => {});
   };
   const nuevaSala = () => {
     sid = `gpp-${crypto.randomBytes(4).toString('hex')}`; human = crypto.randomBytes(12).toString('hex'); online.clear();
@@ -90,6 +103,7 @@ module.exports = function gpPruebaPublico({ app, isAdmin, fail, port, venue = 'k
   let paso = { k: '', at: 0 };
   const auto = async () => {
     if (armando || !sid) return;
+    if (etapa() === 'inscAbierta') { await inscribeBot(); await fetch(`${base}/api/carrera/host`, { headers: { 'x-gpp-interno': secreto }, signal: AbortSignal.timeout(8000) }).catch(() => {}); } // (leer el panel deja que la inscripción se cierre sola al terminar su reloj, como en vivo)
     const e = etapa(); const now = Date.now();
     if (e !== paso.k) { paso = { k: e, at: now }; return; }
     const ya = now - paso.at;
@@ -99,15 +113,24 @@ module.exports = function gpPruebaPublico({ app, isAdmin, fail, port, venue = 'k
   };
   const autoT = setInterval(() => { auto().catch(() => {}); }, 500); if (autoT.unref) autoT.unref();
 
-  const estado = () => { const s = db.carrera || {}; return { on: !!sid, sid, token: human, etapa: etapa(), venue, rev: `${gen}:${s.phase || ''}:${s.race || 0}:${s.rstep || ''}:${s.reveal || ''}:${((s.gpx || {}).clas || {}).done ? 'c' : ''}` }; };
+  const estado = () => {
+    const s = db.carrera || {}; const I = s.insc; const n = Object.keys(s.vols || {}).filter((t) => !(s.nope && s.nope[t])).length; const np = (s.riders || []).length;
+    return { on: !!sid, sid, token: human, etapa: etapa(), venue, insc: I ? { open: !!I.open, n, left: I.open ? Math.max(0, Math.ceil((I.until - Date.now()) / 1000)) : 0 } : null, pilotos: np,
+      rev: `${gen}:${s.phase || ''}:${s.race || 0}:${s.rstep || ''}:${s.reveal || ''}:${((s.gpx || {}).clas || {}).done ? 'c' : ''}:${I ? (I.open ? 'io' : 'ic') : ''}:${np}:${(s.riders || []).filter((x) => x.ok).length}` };
+  };
   r.get('/api/gpp', (req, res) => { const e = estado(); if (admin(req)) return res.json(Object.assign(e, { admin: true })); delete e.token; delete e.sid; return res.json(Object.assign(e, { admin: false })); });
   r.post('/api/gpp/start', async (_req, res) => { if (!sid) { nuevaSala(); await armar(); } res.json(estado()); });
   r.post('/api/gpp/otra', async (_req, res) => { if (armando) return fail(res, 409, 'Ya se está armando la carrera'); nuevaSala(); await armar(); aviso(); res.json(estado()); });
   r.post('/api/gpp/siguiente', async (_req, res) => {
     const e = etapa();
-    const act = { config: ['practica', { forzar: true }], practica: ['practicastop'], trasPractica: ['clasif', { forzar: true }], clas: ['clasifstop'], parrilla: ['go', { forzar: true }] }[e];
+    const n = ((db.carrera || {}).insc || {}).n || Object.keys((db.carrera || {}).vols || {}).length;
+    const act = { inscripcion: ['inscribir', { on: 1 }], inscAbierta: ['inscribir', { on: 0 }], inscCerrada: n >= 2 ? ['riders'] : ['inscribir', { on: 1 }], pilotos: ['open'],
+      config: ['practica', { forzar: true }], practica: ['practicastop'], trasPractica: ['clasif', { forzar: true }], clas: ['clasifstop'], parrilla: ['go', { forzar: true }] }[e];
     if (!act) return fail(res, 409, e === 'carrera' ? 'La carrera está corriendo' : 'Nada que apurar');
     const x = await host(act[0], act[1]); if (!x.ok) return fail(res, 409, x.body.error || 'No se pudo');
+    // en vivo, el inscrito que sale sorteado queda confirmado (Cote por Duet, 27 dic: «quien se inscribió ya lo hizo
+    // voluntariamente»); el motor de /gpp (el mismo de /gpt) todavía pregunta: aquí se confirma igual que en vivo
+    if (act[0] === 'riders') for (const r of ((db.carrera || {}).riders || [])) if (!r.ok) await host('confirm', { horse: r.horse });
     return res.json(estado());
   });
   r.get('/api/stage', (_req, res) => res.json({ show: 'carrera', venue }));

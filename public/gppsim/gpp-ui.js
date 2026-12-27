@@ -5,6 +5,8 @@
 (() => {
   const ETAPA = {
     nada: 'Preparando…', preparando: 'Preparando…',
+    // (Cote, 27 dic: «la prueba tiene que ser eh, igual al juego»): la inscripción de pilotos, con los textos del panel en vivo
+    inscripcion: '0 · Inscripción', inscAbierta: '0 · Inscripción', inscCerrada: '0 · Inscripción', pilotos: '0 · Pilotos',
     config: '1 · Los pilotos se preparan',
     practica: '2 · Práctica: ¡responde la trivia!',
     trasPractica: '2 · Práctica terminada',
@@ -15,8 +17,15 @@
   };
   const bar = (e) => {
     const sig = e.etapa !== 'carrera' && e.etapa !== 'final' && e.etapa !== 'nada' && e.etapa !== 'preparando';
+    const I = e.insc || { n: 0, left: 0 }; const n = I.n || 0; const mm = `${Math.floor((I.left || 0) / 60)}:${String((I.left || 0) % 60).padStart(2, '0')}`;
+    const txt = { // los mismos botones del panel en vivo (public/carrera-ui.js, inscPanel)
+      inscripcion: '📲 Abrir inscripciones',
+      inscAbierta: `⏹ Cerrar · ${mm} · ${n === 1 ? '1 inscrito' : `${n} inscritos`}`, // (corto: la barra es angosta en el celular)
+      inscCerrada: n > 5 ? `🎲 Sortear los 5 pilotos (${n} inscritos)` : n >= 2 ? `🏎️ Corren los ${n} inscritos` : '📲 Reabrir inscripción',
+      pilotos: '▶ Abrir la carrera',
+    }[e.etapa] || '⏭ Siguiente';
     return `<b data-gpse>${esc(ETAPA[e.etapa] || '')}</b>
-      ${sig ? '<button type="button" class="primary gps-sig" data-gppsig>⏭ Siguiente</button>' : ''}
+      ${sig ? `<button type="button" class="primary gps-sig" data-gppsig>${esc(txt)}</button>` : ''}
       <button type="button" class="gps-sig" data-gppotra>🔁 Otra carrera</button>
       <a class="btn" href="/gpp#/gpp-tablero" target="_blank" rel="noopener">📺 Tablero</a>`;
   };
