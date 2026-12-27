@@ -80,7 +80,12 @@ test('tablero de espera: con la sala recién abierta, los juegos como en el GC',
   assert.match(pub('bingo-gc.js'), /const juegos = window\.SALA_JUEGOS;/);
   assert.match(pub('board-full.js'), /views\.qrFull = async \(invita = false\)/);
   assert.match(pub('app.js'), /show === 'invita'\) stop = await views\.qrFull\(true\)/);
-  // el QR puesto a mano no lleva los juegos (como en el GC, que muestra el cartel grande)
+  // todos los juegos de la sala, también Las 500 Millas, y siempre que está la pantalla «Sala de juegos» con el QR: al abrir la
+  // sala, con el QR puesto a mano (tablero y cartel grande del GC) y en la espera del bingo (Cote, 27 dic)
+  assert.match(pub('bingo-gc.js'), /window\.SALA_JUEGOS = \['Bingo', 'El Rosko', 'El Festival', 'El objeto más extraño', '¿Quién quiere ser ganador\?', 'Las 500 Millas'\]/);
+  assert.match(pub('board-full.js'), /const juegos = window\.SALA_JUEGOS \|\| \[\];/);
+  assert.match(pub('board-full.js'), /fb-idle fb-invita fb-espera[\s\S]*fb-idle-games/);
+  assert.match(pub('bingo-gc.js'), /gc-big-games">\$\{window\.SALA_JUEGOS\.map/);
   await srv.admin.post('/api/stage', { show: 'qr' });
   assert.equal((await srv.ok('GET', '/api/stage')).invita, false);
   await srv.admin.post(`/api/sessions/${sid}/host/close`);

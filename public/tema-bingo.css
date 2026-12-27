@@ -323,3 +323,15 @@ html.t2 #fb .fb-idle.fb-invita .fb-idle-qr .qr { width: 52vh; height: 52vh; }
   html.t2 #fb .fb-idle-games span { padding: 1.6vw 3vw; font-size: 3.6vw; }
   html.t2 #fb .fb-idle.fb-invita .fb-idle-qr .qr { width: 56vw; height: 56vw; }
 }
+
+/* Pantalla «Sala de juegos» (Cote, 27 dic: «Cuando aparece en pantalla la sala de juegos, deberían aparecer los juegos al lado
+   del QR… con todo lo que tenemos»): en la espera del bingo los juegos van debajo de «En unos momentos comenzamos»; y en el
+   cartel grande del QR puesto a mano en el GC, debajo de la frase. Mismas etiquetas que la franja de invitación del GC. */
+html.t2 #fb .fb-idle.fb-espera { grid-template-rows: 1fr auto auto auto auto 1fr; grid-template-areas: "qr ." "qr b" "qr s" "qr z" "qr g" "qr ."; }
+html.t2 #fb .fb-idle.fb-espera .fb-idle-games { grid-area: g; }
+html.t2 #gc .gc-big-games { grid-area: count; display: flex; flex-wrap: wrap; gap: 1vh; max-width: 84vh; }
+html.t2 #gc .gc-big-games span { padding: .9vh 1.8vh; border-radius: 0; background: var(--t-foco); color: #1a1407; font: 800 3.1vh/1 var(--t-disp); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
+html.t2 #gc .gc-big-games span:nth-child(even) { background: var(--t-c); color: var(--t-onc); }
+@media (orientation: portrait) and (min-width: 300px) {
+  html.t2 #fb .fb-idle.fb-espera { grid-template-rows: none; grid-template-areas: "b" "qr" "s" "z" "g"; }
+}

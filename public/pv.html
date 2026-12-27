@@ -350,6 +350,10 @@
   .t2 .q-head b.mid, .t2 .bq-head b.mid { white-space: normal; font-family: "Big Shoulders Display", "Arial Narrow", "HelveticaNeue-CondensedBold", "Roboto Condensed", sans-serif-condensed, Impact, sans-serif; font-size: 5.8rem; font-weight: 900; line-height: 1; letter-spacing: .005em; text-transform: uppercase; }
   .t2 .q-head { top: 15rem !important; } .t2 .q-qr { top: 30rem !important; } .t2 .q-qr .qrw { width: 44rem !important; padding: 1.2rem; } .t2 .q-sub { top: 80rem !important; }
   .t2 .bq-head { top: 18.5rem !important; } .t2 .bq-qr { top: 32.5rem !important; } .t2 .bq-qr .qrw { width: 40rem !important; padding: 1.2rem; } .t2 .bq-sub { top: 76.5rem !important; }
+  .q-games span { display: inline-block; margin: 0 .3em .4em; padding: .25em .6em; border-radius: 99px; background: #ffc400; color: #1a1a1a; font-size: 2.6rem; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+  .t2 .q-games { top: 82rem !important; }
+  .t2 .q-qr.q-qrj { top: 28rem !important; } .t2 .q-qr.q-qrj .qrw { width: 40rem !important; } .t2 .q-sub.q-subj { top: 74rem !important; } /* con los juegos, el QR un poco más chico para que quepan */
+  .t2 .q-games span { border-radius: 0; background: #f4bf5a; color: #1a1407; font-family: "Big Shoulders Display", "Arial Narrow", "HelveticaNeue-CondensedBold", "Roboto Condensed", sans-serif-condensed, Impact, sans-serif; font-size: 3rem; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; }
   .t2 .q-sub, .t2 .bq-sub { font-size: 3rem; color: #f3eee6; }
   /* sorteos */
   .t2 .r-roll { top: 30rem !important; font-size: 9rem; -webkit-animation: pv2pulso 1.2s ease-in-out infinite; animation: pv2pulso 1.2s ease-in-out infinite; }
@@ -883,10 +887,21 @@
   function qrFoot(text) { return '<div class="abs qr-foot"><div class="qrw">' + qrImg(JOIN()) + '</div><div class="qrp">' + h(text || 'Escanea el código QR con tu celular') + '</div></div>'; }
   function sQr() {
     view.innerHTML = '<div class="abs q-head" style="top:8rem"><b class="big" style="display:block">' + se('📱') + '</b><b class="mid fit" style="display:block">Escanea el código QR con tu celular</b></div>' +
-      '<div class="abs q-qr" style="top:30rem"><div class="qrw" style="width:40rem">' + qrImg(JOIN()) + '</div></div>' +
-      '<div class="abs mid q-sub" style="top:78rem">pon tu nombre, apellido y participa</div>';
-    fitAll();
+      '<div class="abs q-qr q-qrj" style="top:28rem"><div class="qrw" style="width:38rem">' + qrImg(JOIN()) + '</div></div>' +
+      '<div class="abs mid q-sub q-subj" style="top:75rem">pon tu nombre, apellido y participa</div>' +
+      '<div class="abs q-games" style="top:86rem">' + salaJuegos() + '</div>'; // los juegos al lado del QR (Cote, 27 dic)
+    fitAll(); fitGames();
   }
+  // los nombres de los juegos enteros: si no caben en lo que queda de pantalla, se achica la letra (nunca se cortan)
+  function fitGames() {
+    var g = view.querySelector('.q-games'); if (!g) return;
+    var fs = parseFloat(window.getComputedStyle(g.firstChild).fontSize); var lim = view.clientHeight || cv.clientHeight;
+    for (var i = 0; i < 25 && g.offsetTop + g.offsetHeight > lim - 10 && fs > 8; i++) { fs *= 0.92; for (var k = 0; k < g.childNodes.length; k++) g.childNodes[k].style.fontSize = fs.toFixed(1) + 'px'; }
+  }
+  // Todos los juegos de la sala, los mismos de la pantalla completa (window.SALA_JUEGOS en bingo-gc.js; Cote, 27 dic: «Cuando
+  // aparece en pantalla la sala de juegos, deberían aparecer los juegos al lado del QR… con todo lo que tenemos»)
+  var SALA_JUEGOS = ['Bingo', 'El Rosko', 'El Festival', 'El objeto más extraño', '¿Quién quiere ser ganador?', 'Las 500 Millas'];
+  function salaJuegos() { var o = ''; for (var i = 0; i < SALA_JUEGOS.length; i++) o += '<span>' + h(SALA_JUEGOS[i]) + '</span>'; return o; }
   function letra(st, v) { var hs = String(st.headers || 'BINGO'); for (var c = 0; c < 5; c++) if (v <= Math.floor(((c + 1) * (st.values || 75)) / 5)) return hs.charAt(c); return hs.charAt(4); }
   function sBingo() {
     var sid = ''; var last = '';

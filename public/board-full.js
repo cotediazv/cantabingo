@@ -6,8 +6,10 @@
   // QR a pantalla completa (centro de control): la portada con el QR, aunque haya un juego en curso
   // Al abrir la sala (invita, la espera antes del primer juego) van además los juegos de la noche, los mismos de la franja
   // del GC (Cote, 26 dic: «Agregar juegos… Sí, pues, como en el GC»); el QR puesto a mano queda como siempre
-  views.qrFull = async (invita = false) => {
-    const juegos = invita ? window.SALA_JUEGOS || [] : [];
+  // Desde el 27 dic los juegos van siempre que está la pantalla «Sala de juegos» con el QR, también con el QR puesto a mano y en
+  // la espera del bingo (Cote: «Cuando aparece en pantalla la sala de juegos, deberían aparecer los juegos al lado del QR»)
+  views.qrFull = async (invita = false) => { // eslint-disable-line no-unused-vars
+    const juegos = window.SALA_JUEGOS || [];
     app.innerHTML = `<div id="fb"><div class="fb-idle${juegos.length ? ' fb-invita' : ''}"><b><i>KRB Stage</i> Sala de juegos</b>
       <div class="fb-idle-qr">${qr(joinUrl())}</div>
       <small>Escanea el código QR con tu celular, pon tu nombre, apellido y participa</small>
@@ -25,9 +27,10 @@
     // Sin nada en juego: portada con el QR, para que la gente vaya entrando desde ya
     const idle = () => {
       $('#fb').className = '';
-      $('#fb').innerHTML = `<div class="fb-idle"><b><i>KRB Stage</i> Sala de juegos</b>
+      $('#fb').innerHTML = `<div class="fb-idle fb-invita fb-espera"><b><i>KRB Stage</i> Sala de juegos</b>
         <div class="fb-idle-qr">${qr(joinUrl())}</div>
-        <small>Escanea el código QR con tu celular y prepárate</small><small class="soon">En unos momentos comenzamos</small></div>`;
+        <small>Escanea el código QR con tu celular y prepárate</small><small class="soon">En unos momentos comenzamos</small>
+        <div class="fb-idle-games">${(window.SALA_JUEGOS || []).map((j) => `<span>${esc(j)}</span>`).join('')}</div></div>`;
     };
 
     const fitTitle = () => { if (window.fitOneLine) window.fitOneLine($('#fb .fb-title'), 14); };

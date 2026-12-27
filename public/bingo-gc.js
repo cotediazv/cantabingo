@@ -15,14 +15,17 @@
     const s = ((await api('GET', '/api/current').catch(() => ({}))).sessions || [])[0];
     app.innerHTML = `<div id="gc" class="th-${s ? s.theme : 'frida'}"><div class="gc-big-wrap"><div class="gc-big"><b class="gc-big-title">KRB Stage · Sala de juegos</b>
       <div class="gc-big-qr">${qr(joinUrl())}</div>
-      <span class="gc-big-text">Escanea el código QR con tu celular, pon tu nombre, apellido y participa</span></div></div></div>`;
+      <span class="gc-big-text">Escanea el código QR con tu celular, pon tu nombre, apellido y participa</span>
+      <div class="gc-big-games">${window.SALA_JUEGOS.map((j) => `<span>${esc(j)}</span>`).join('')}</div></div></div></div>`; // los juegos al lado del QR (Cote, 27 dic)
     return () => document.body.classList.remove('obs', 'gc-screen');
   };
 
   // Inicio de la sala en el GC (Cote, 10 dic: «al momento de partir la sala de juegos, tiene que decir Te invitamos a jugar en
   // la sala de juegos y abajo… los cinco juegos que tenemos. En el GC tiene que verse… el QR tiene que ser más grande en esta
   // etapa… y que esté a un costado»). Franja abajo con el QR grande a la izquierda; el cartel grande (qrBig) queda solo a mano.
-  window.SALA_JUEGOS = ['Bingo', 'El Rosko', 'El Festival', 'El objeto más extraño', '¿Quién quiere ser ganador?'];
+  // Todos los juegos de la sala, los mismos que se pueden elegir (DRAW_GAMES en server.js): con Las 500 Millas (Cote, 27 dic:
+  // «Cuando aparece en pantalla la sala de juegos, deberían aparecer los juegos al lado del QR… con todo lo que tenemos»)
+  window.SALA_JUEGOS = ['Bingo', 'El Rosko', 'El Festival', 'El objeto más extraño', '¿Quién quiere ser ganador?', 'Las 500 Millas'];
   views.salaInvita = async () => {
     document.body.classList.add('obs', 'gc-screen');
     const s = ((await api('GET', '/api/current').catch(() => ({}))).sessions || [])[0];
