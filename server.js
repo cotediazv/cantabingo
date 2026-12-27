@@ -1212,7 +1212,7 @@ app.get('/api/llave', requireAdmin, (req, res) => {
   const gen = llaveGen[fam] ? String(llaveGen[fam]()) : '';
   let k = db.llaves[fam];
   if (!k || k.gen !== gen) { k = db.llaves[fam] = { code: crypto.randomBytes(6).toString('hex'), gen }; save(); }
-  res.json({ code: k.code, juego: fam, listo: !!llaveJuego[fam] });
+  res.json({ code: k.code, juego: fam, listo: !!llaveJuego[fam], vigente: fam === 'carrera' && llaveVigente[fam] ? !!llaveVigente[fam]() : true }); // Las 500 Millas: el QR, solo mientras se definen los pilotos (Cote, 27 dic)
 });
 app.post('/api/llave', (req, res) => {
   const b = req.body || {};

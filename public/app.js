@@ -1272,7 +1272,10 @@ views.jugar = async (sid) => {
   const llave = store.get('llave');
   if (llave) { // entró con la llave del QR del animador: queda dentro del juego en curso, sin sorteo
     store.del('llave');
-    api('POST', '/api/llave', { sid, token: me.token, llave }).then((x) => toast(`✅ ¡Estás dentro de ${x.nombre}! Acércate a nuestro escenario`)).catch(fail);
+    api('POST', '/api/llave', { sid, token: me.token, llave }).then((x) => toast(`✅ ¡Estás dentro de ${x.nombre}! Acércate a nuestro escenario`)).catch((err) => { // Cote, 27 dic: quedó de público sin saber por qué
+      const d = document.createElement('div'); d.id = 'qrs-big'; d.innerHTML = `<div class="qrs-card"><small>🔑 Llave de emergencia</small><b>No pudiste entrar directo al juego</b><p>${esc((err && err.message) || 'Inténtalo de nuevo')}</p><p>Muéstrale este mensaje al animador</p><button type="button" class="big qrs-x">Entendido</button></div>`;
+      d.onclick = () => d.remove(); document.body.appendChild(d);
+    });
   }
   let st = null;
   let round = null;
@@ -3526,12 +3529,12 @@ window.qrSala = (() => {
   const gameOf = (hash) => { const g = GAMES.find(([re]) => re.test(hash || '')); return g ? g[1] : ''; };
   const img = () => `<img class="qr" alt="Código QR para entrar a la sala" src="/api/qr?text=${encodeURIComponent(url())}">`;
   const small = (game) => `<div class="qrs-mini"><button type="button" class="qrs-open" aria-label="Agrandar el código QR">${img()}</button>
-    <div class="qrs-txt"><small>QR de la sala${game ? ` · ${esc(game)}` : ''}</small><span>Escanea el código QR <i class="nw">con tu celular</i></span><button type="button" class="qrs-open qrs-btn">🔍 Agrandar imagen</button></div></div>`;
+    <div class="qrs-txt"><small>${famOf(location.hash) ? `🔑 Llave de emergencia · ${esc(game)}` : `QR de la sala${game ? ` · ${esc(game)}` : ''}`}</small><span>Escanea el código QR <i class="nw">con tu celular</i></span><button type="button" class="qrs-open qrs-btn">🔍 Agrandar imagen</button></div></div>`;
   const close = () => { const el = document.getElementById('qrs-big'); if (el) el.remove(); };
   const open = (game) => {
     close();
-    const el = document.createElement('div'); el.id = 'qrs-big';
-    el.innerHTML = `<div class="qrs-card">${game ? `<small>${esc(game)}</small>` : ''}${img()}<b>Escanea el código QR <i class="nw">con tu celular</i></b><button type="button" class="big qrs-x">✕ Cerrar</button></div>`;
+    const el = document.createElement('div'); el.id = 'qrs-big'; el.dataset.u = url();
+    el.innerHTML = `<div class="qrs-card">${game ? `<small>${famOf(location.hash) ? '🔑 Llave de emergencia · ' : ''}${esc(game)}</small>` : ''}${img()}<b>Escanea el código QR <i class="nw">con tu celular</i></b><button type="button" class="big qrs-x">✕ Cerrar</button></div>`;
     el.onclick = close; // también se cierra tocando cualquier parte
     document.body.appendChild(el);
   };
@@ -3558,8 +3561,12 @@ window.qrSala = (() => {
     const fam = famOf(location.hash);
     if (fam && (!(fam in codes) || Date.now() - codeAt > 15000)) { // el código del juego en curso (cambia con cada partida)
       codeAt = Date.now(); if (!(fam in codes)) codes[fam] = '';
-      api('GET', `/api/llave?juego=${fam}`).then((x) => { codes[fam] = x.code; }).catch(() => {});
+      api('GET', `/api/llave?juego=${fam}`).then((x) => { codes[fam] = x.vigente === false ? '' : x.code; }).catch(() => {});
     }
+    // «Llave de emergencia» (Cote, 27 dic: el QR lo dejó en la sala, no jugando): el QR de un juego sale solo con su código ya
+    // recibido y en su momento (Las 500 Millas: mientras se definen los pilotos); nunca un QR sin llave que deja de público
+    if (fam && !codes[fam]) { if (el) el.remove(); close(); return; }
+    const big = document.getElementById('qrs-big'); if (big && big.dataset.u !== url()) open(game);
     mount(box, game);
   };
   setInterval(sync, 700);
