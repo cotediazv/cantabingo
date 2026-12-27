@@ -11,9 +11,12 @@ const { startServer } = require('../helpers');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const ROOT = path.join(__dirname, '../..');
 const lee = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const { PREGUNTAS } = require('../../gpt/trivia.js');
 
+// Desde el 27 dic los desafíos del público son la trivia de carreras (Cote por Duet: «Aprobado»): cada pregunta dura 300 ms
+// aquí (6 s en el sitio) y las personas virtuales no responden
 const ENV = { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10', CARRERA_PRACT_MS: '400', CARRERA_CLAS_MAX_MS: '600', CARRERA_CLAS_TOPE_MS: '400',
-  CARRERA_DES_ORDEN: 'rueda,curva,marcha,conos,bandera,semaforo', CARRERA_DES_CICLO_MS: '700', CARRERA_DES_ANTES_MS: '100', CARRERA_DES_VENTANA_MS: '450' };
+  CARRERA_TRIVIA_MS: '300', GPT_SIM_TRIVIA: '0', CARRERA_DES_CICLO_MS: '700', CARRERA_DES_ANTES_MS: '100' };
 
 // Hasta la carrera: 5 pilotos inscritos, práctica, clasificación y largada (sin que nadie juegue los desafíos de la práctica)
 const hastaLaCarrera = async (srv) => {
@@ -34,33 +37,35 @@ const hastaLaCarrera = async (srv) => {
 };
 // Los pilotos aceleran (el turbo sale solo con el auto andando; detenido se guarda: Cote, 26 dic)
 const maneja = (srv, sid, pil) => { const iv = setInterval(() => { for (const t of pil) srv.ok('POST', '/api/carrera/drive', { sid, token: t, th: 1, br: 0, hit: 0 }).catch(() => null); }, 150); return () => clearInterval(iv); };
-// Espera el próximo desafío de la carrera y, si `envios` trae algo, lo manda desde esos celulares
+// Espera la próxima pregunta de la carrera y, si `envios` trae algo ([persona, 'bien' | 'mal']), la responde desde esos
+// celulares (la correcta se busca en gpt/trivia.js: el servidor no la manda a las pantallas)
 const juega = async (srv, sid, get, prevN, envios) => {
   let st = await get();
   for (let i = 0; i < 60 && !(st.gp.des && st.gp.des.n > prevN && st.now >= st.gp.des.at); i++) { await wait(50); st = await get(); }
-  const d = st.gp.des; assert.ok(d && d.n > prevN, 'sale un desafío nuevo');
-  const out = []; for (const [p, pts, ms] of envios) out.push(await srv.ok('POST', '/api/carrera/des', { sid, token: p.token, n: d.n, pts, ms }));
+  const d = st.gp.des; assert.ok(d && d.n > prevN, 'sale una pregunta nueva'); assert.equal(d.tipo, 'trivia');
+  const ok = d.alts.indexOf(PREGUNTAS.find((q) => q.p === d.q).ok);
+  const out = []; for (const [p, como] of envios) out.push(await srv.ok('POST', '/api/carrera/des', { sid, token: p.token, n: d.n, alt: como === 'bien' ? ok : (ok + 1) % 4 }));
   for (let i = 0; i < 40; i++) { await wait(50); st = await get(); if (!st.gp.des || st.gp.des.n !== d.n || (st.gp.desR && st.gp.desR.n === d.n)) break; }
   await wait(400); // el cierre y el tick del turbo (cada 250 ms)
   return { n: d.n, out, st: await get() };
 };
 
-test('turbo automático: 3 desafíos completados (con cualquier puntaje) llenan la batería, el turbo sale solo y la batería vuelve a 0; 2 no', async () => {
+test('turbo automático: 3 respuestas correctas llenan la batería, el turbo sale solo y la batería vuelve a 0; 2 no', async () => {
   const srv = await startServer({ env: { ...ENV, CARRERA_MODO: 'gp' } });
   try {
     const { sid, get, pub, pil } = await hastaLaCarrera(srv); const para = maneja(srv, sid, pil);
     const p = pub[0];
-    let r = await juega(srv, sid, get, 0, [[p, 12]]); const h = r.out[0].h; assert.ok(h != null, 'la persona tiene equipo');
+    let r = await juega(srv, sid, get, 0, [[p, 'bien']]); const h = r.out[0].h; assert.ok(h != null, 'la persona tiene equipo');
     const nm = r.st.horses.find((x) => x.horse === h).hname.replace(/^Equipo /, '');
-    assert.equal(r.st.gp.bat[h], 33, '1 desafío completado (12 puntos): un tercio de la batería');
+    assert.equal(r.st.gp.bat[h], 33, '1 correcta: un tercio de la batería');
     assert.equal(r.st.gp.desR.car[h], 33);
-    r = await juega(srv, sid, get, r.n, [[p, 5]]);
-    assert.equal(r.st.gp.bat[h], 67, '2 completados: dos tercios');
+    r = await juega(srv, sid, get, r.n, [[p, 'bien']]);
+    assert.equal(r.st.gp.bat[h], 67, '2 correctas: dos tercios');
     assert.ok(!(r.st.gp.tev || []).some((e) => e.h === h && e.k === 'turbo'), 'con 2 no hay turbo');
-    r = await juega(srv, sid, get, r.n, []); // nadie de su equipo lo completa: no carga
-    assert.equal(r.st.gp.bat[h], 67, 'un desafío que su público no completó no carga');
-    r = await juega(srv, sid, get, r.n, [[p, 40]]);
-    assert.ok((r.st.gp.tev || []).some((e) => e.h === h && e.k === 'turbo'), 'con el 3.º completado, el turbo sale solo');
+    r = await juega(srv, sid, get, r.n, [[p, 'mal']]); // nadie de su equipo acierta: no carga
+    assert.equal(r.st.gp.bat[h], 67, 'una pregunta que su público no acertó no carga');
+    r = await juega(srv, sid, get, r.n, [[p, 'bien']]);
+    assert.ok((r.st.gp.tev || []).some((e) => e.h === h && e.k === 'turbo'), 'con la 3.ª correcta, el turbo sale solo');
     assert.equal(r.st.gp.bat[h], 0, 'y la batería vuelve a 0');
     assert.equal(r.st.run.say.text, `Batería llena: ¡turbo para ${nm}!`, 'el aviso de la tele y el GC');
     // el turbo de cada auto se ve en la tabla del Grand Prix (encendido)
@@ -71,25 +76,25 @@ test('turbo automático: 3 desafíos completados (con cualquier puntaje) llenan 
   } finally { await srv.stop(); }
 });
 
-test('puntaje del público: 50 por desafío completado (la reacción adivinada no cuenta) más los puntos de su equipo en cada carrera', async () => {
-  const srv = await startServer({ env: { ...ENV, CARRERA_MODO: 'gp', CARRERA_DES_ORDEN: 'semaforo,rueda,curva,marcha,conos,bandera' } });
+test('puntaje del público: 50 por respuesta correcta (la incorrecta no cuenta) más los puntos de su equipo en cada carrera', async () => {
+  const srv = await startServer({ env: { ...ENV, CARRERA_MODO: 'gp' } });
   try {
     const { sid, host, get, pub } = await hastaLaCarrera(srv);
     const [a, b] = pub;
-    let r = await juega(srv, sid, get, 0, [[a, 80, 300], [b, 90, 50]]); // b adivinó (menos de 100 ms): 0 y no cuenta
+    let r = await juega(srv, sid, get, 0, [[a, 'bien'], [b, 'mal']]); // b se equivocó: 0 y no cuenta
     let me = (await srv.ok('GET', `/api/carrera?token=${a.token}`)).me;
-    assert.equal(me.pts, 50, 'un desafío completado: 50 puntos'); assert.equal(me.desN, 1);
-    const mb = (await srv.ok('GET', `/api/carrera?token=${b.token}`)).me; assert.equal(mb.pts, 0, 'la reacción adivinada vale 0 y no cuenta');
-    r = await juega(srv, sid, get, r.n, [[a, 3]]);
+    assert.equal(me.pts, 50, 'una correcta: 50 puntos'); assert.equal(me.desN, 1);
+    const mb = (await srv.ok('GET', `/api/carrera?token=${b.token}`)).me; assert.equal(mb.pts, 0, 'la incorrecta vale 0 y no cuenta');
+    r = await juega(srv, sid, get, r.n, [[a, 'bien']]);
     me = (await srv.ok('GET', `/api/carrera?token=${a.token}`)).me;
-    assert.equal(me.pts, 100, 'cada desafío vale 50, sin importar su puntaje (ya no los 8 mejores)');
+    assert.equal(me.pts, 100, 'cada correcta vale 50 (ya no los 8 mejores)');
     // los puntos del equipo al terminar la carrera (1.º 400, 2.º 250, 3.º 100), sumados
     await host('stop').catch(() => null); let st = await get();
     for (let i = 0; i < 40 && st.phase === 'race'; i++) { await wait(100); st = await get(); }
     if (st.last) {
       const pl = st.last.order.findIndex((o) => o.horse === me.team); const eq = [400, 250, 100][pl] || 0;
       me = (await srv.ok('GET', `/api/carrera?token=${a.token}`)).me;
-      assert.equal(me.pts, 100 + eq, `50 × 2 desafíos + ${eq} de su equipo (llegó ${pl + 1}.º)`);
+      assert.equal(me.pts, 100 + eq, `50 × 2 correctas + ${eq} de su equipo (llegó ${pl + 1}.º)`);
     }
   } finally { await srv.stop(); }
 });
@@ -138,32 +143,34 @@ test('el podio final del tablero: solo los escalones, sin la lista que repetía 
   assert.match(ui, /if \(l\.final\) return `<div class="gpr fin">\$\{pod\}<\/div>`;/);
 });
 
-// Consejo, 26 dic: el resultado de un desafío se reintenta hasta que el servidor lo recibe (dentro del plazo del desafío) y
-// el celular dice «¡Listo!» solo con la confirmación; un reintento no se cuenta dos veces; con 0 puntos dice que no sumó
-test('desafío del público: el reintento del mismo resultado se cuenta una sola vez (batería y puntos)', async () => {
+// Consejo, 26 dic (y fiesta, en /gpt): la respuesta se reintenta hasta que el servidor la recibe; un reintento no se cuenta
+// dos veces; el resultado y la correcta llegan recién al terminar el tiempo (también después del cierre, por mala señal)
+test('trivia del público: el reintento de la misma respuesta se cuenta una sola vez (batería y puntos)', async () => {
   const srv = await startServer({ env: { ...ENV, CARRERA_MODO: 'gp' } });
   try {
     const { sid, get, pub } = await hastaLaCarrera(srv);
     const p = pub[0];
-    const r = await juega(srv, sid, get, 0, [[p, 30], [p, 30], [p, 30]]);
-    assert.ok(r.out[0].ok && !r.out[0].ya && r.out[0].pts === 30, 'el primero se recibe');
-    assert.ok(r.out[1].ok && r.out[1].ya === 1 && r.out[1].pts === 30, 'el reintento: ya estaba, con el mismo puntaje');
+    const r = await juega(srv, sid, get, 0, [[p, 'bien'], [p, 'mal'], [p, 'bien']]);
+    assert.ok(r.out[0].ok && !r.out[0].ya && r.out[0].espera, 'la primera se recibe («recibida»: el resultado, al terminar el tiempo)');
+    assert.ok(r.out[1].ok && r.out[1].ya === 1, 'el reintento: ya estaba (no cambia la respuesta)');
     assert.ok(r.out[2].ok && r.out[2].ya === 1);
+    const tarde = await srv.ok('POST', '/api/carrera/des', { sid, token: p.token, n: r.n, alt: 0 });
+    assert.equal(tarde.ya, 1); assert.equal(tarde.pts, 100, 'después del cierre igual recibe su resultado (la primera respuesta)'); assert.ok(tarde.bien >= 0 && tarde.bien <= 3, 'y cuál era la correcta');
     assert.equal(r.st.gp.bat[r.out[0].h], 33, 'carga un tercio, no tres');
     const me = (await srv.ok('GET', `/api/carrera?token=${p.token}`)).me;
-    assert.equal(me.pts, 50, '50 puntos por un desafío, una sola vez'); assert.equal(me.desN, 1);
+    assert.equal(me.pts, 50, '50 puntos por una correcta, una sola vez'); assert.equal(me.desN, 1);
   } finally { await srv.stop(); }
 });
 
-test('desafío del público en el celular: reintento hasta la confirmación, «¡Listo!» con lo confirmado y «0 puntos: esta vez no sumó»', () => {
-  const ui = lee('public/carrera-ui.js'); const css = lee('public/gp-vivo.css'); const c = lee('carrera.js');
-  const post = ui.slice(ui.indexOf('post: (n, pts, ms, raw) => {'), ui.indexOf('text: (msg, sub) => {'));
-  assert.match(post, /d0\.cierre \? d0\.cierre : snow\(\) \+ 8000/, 'reintenta hasta el cierre del desafío (o 8 s)');
-  assert.match(post, /if \(r && r\.ok\) \{ desOk\[n\] = r\.pts; return; \}/, 'se queda con lo que confirmó el servidor');
-  assert.match(post, /\.catch\(otra\)/, 'si falla la red, reintenta');
+test('trivia del público en el celular: reintento hasta la confirmación y el resultado solo con lo que confirmó el servidor', () => {
+  const ui = lee('public/carrera-ui.js'); const css = lee('public/gp-vivo.css'); const c = lee('carrera.js'); const tv = lee('public/gp-trivia.js');
+  const post = ui.slice(ui.indexOf('post: (n, alt) => {'), ui.indexOf('text: (msg, sub) => {'));
+  assert.match(post, /d0\.cierre \? d0\.cierre : snow\(\) \+ 5000/, 'reintenta hasta el cierre de la pregunta (o 5 s)');
+  assert.match(post, /if \(r && r\.ok && r\.bien != null\) \{ desOk\[n\] = \{ pts: r\.pts, bien: r\.bien \}; return; \}/, 'se queda con lo que confirmó el servidor');
+  assert.match(post, /\.catch\(\(\) => \(recibida\(\) \? insiste\(\) : otra\(\)\)\)/, 'si falla la red, reintenta');
   assert.match(post, /r\.motivo === 'antes'\) otra\(\)/);
-  assert.ok(ui.includes("msg = '0 puntos: esta vez no sumó'"), 'con 0 puntos dice que no sumó');
-  assert.ok(ui.includes("'Enviando tu resultado…'"), 'sin confirmación todavía no dice «¡Listo!»');
+  assert.ok(tv.includes("msg = 'Enviando tu respuesta…'"), 'sin confirmación todavía no dice el resultado');
+  assert.ok(tv.includes("'Tu respuesta no alcanzó a llegar'"));
   assert.match(c, /const tick = \(s\) => \{ if \(s\.insc && s\.insc\.open && Date\.now\(\) >= s\.insc\.until\) \{ inscCierra\(s, Date\.now\(\)\); s\.rev = \(s\.rev \|\| 0\) \+ 1; save\(\); \}/, 'al cerrar la inscripción en una lectura queda guardado');
   assert.match(css, /\.gpd-bat i \{ background: linear-gradient\(90deg, #0a5a90, #0b6aa8\); \}/, 'la batería: celeste oscuro, el texto blanco se lee');
   assert.match(css, /\.pcr-starfx\.gp-turbo \{ justify-content: flex-start; padding: 14vh 16px 0;/, 'el aviso del turbo con margen y arriba');
@@ -175,8 +182,8 @@ test('turbo con el auto detenido: la batería llena se guarda y el turbo sale cu
   const srv = await startServer({ env: { ...ENV, CARRERA_MODO: 'gp' } });
   try {
     const { sid, get, pub, pil } = await hastaLaCarrera(srv);
-    const p = pub[0]; let r = await juega(srv, sid, get, 0, [[p, 12]]); const h = r.out[0].h;
-    r = await juega(srv, sid, get, r.n, [[p, 12]]); r = await juega(srv, sid, get, r.n, [[p, 12]]);
+    const p = pub[0]; let r = await juega(srv, sid, get, 0, [[p, 'bien']]); const h = r.out[0].h;
+    r = await juega(srv, sid, get, r.n, [[p, 'bien']]); r = await juega(srv, sid, get, r.n, [[p, 'bien']]);
     assert.equal(r.st.gp.bat[h], 100, 'con 3 completados la batería está llena');
     assert.ok(!(r.st.gp.tev || []).some((e) => e.h === h && e.k === 'turbo'), 'detenido (nadie acelera): el turbo no sale, no se pierde');
     const para = maneja(srv, sid, pil); let st = r.st;
@@ -193,7 +200,7 @@ test('los desafíos de la práctica no dan puntos (los 50 cuentan solo en las ca
   assert.match(c, /if \(velOf\(s, r, now\) < GP_TURBO_VMIN\) continue;/);
 });
 
-test('desafío del público: arrastrar el dedo no mueve la página (touch-action y touchmove con passive: false)', () => {
+test('trivia del público: arrastrar el dedo no mueve la página (touch-action y touchmove con passive: false)', () => {
   const ui = lee('public/carrera-ui.js'); const css = lee('public/gp-vivo.css');
   assert.match(ui, /cvb\.addEventListener\('touchmove', \(e\) => \{ if \(pst && pst\.gp && pst\.gp\.des && e\.cancelable\) e\.preventDefault\(\); \}, \{ passive: false \}\);/);
   assert.match(css, /\.gpd-cv, \.gpd-cv canvas \{ touch-action: none; \}/);

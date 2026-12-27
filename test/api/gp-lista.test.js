@@ -275,7 +275,7 @@ test('Tablero v8: «GRAND PRIX», la vuelta con segmentos, filas ordenadas con b
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(ui, /const gpTabOn = \(st\) => lastModo === 'gp' && \(st\.phase === 'bets' \|\| st\.phase === 'race'\)/);
   assert.match(ui, /<b class="gpt-t">Grand Prix<\/b>/); assert.match(ui, /class="gpt-ls" data-gtls/);
-  assert.match(ui, /Desafíos en tu celular: cargan la batería <em>= Turbo<\/em>/); // sin tap (22 dic): antes «Toca tu celular y llena la batería»
+  assert.match(ui, /Trivia en tu celular: las correctas cargan la batería <em>= Turbo<\/em>/); // la trivia (27 dic); antes «Desafíos en tu celular: cargan la batería» (sin tap, 22 dic) y «Toca tu celular y llena la batería»
   assert.match(ui, /<p>Escanea el código QR con tu celular<\/p>/);
   assert.match(ui, /const lbl = h\.grid\.pos === 1 \? 'POLE' : String\(h\.grid\.pos\);/, 'la grilla pintada, con POLE');
   assert.match(ui, /box\.classList\.toggle\('gps-in', gpS && !gpNoPista\(st\) && st\.phase === 'bets'\);/, 'en el GC, las tarjetas dentro del cuadro');

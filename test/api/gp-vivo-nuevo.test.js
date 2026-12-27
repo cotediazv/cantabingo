@@ -26,10 +26,13 @@ test('el vivo usa los mismos archivos del motor nuevo de /gps', () => {
   const gpsSim = sinCabecera(lee('gps/simulador.js'));
   const TUR0 = gpsSim.slice(gpsSim.indexOf('    // El turbo (Grand Prix sin tap): con la batería de su equipo llena'), gpsSim.indexOf('    G.salio = !k0 && G.k0 > 0; G.k0 = k0;'));
   const simV2 = simV.replace('    // (el turbo ya no se pide: es automático al llenarse la batería del equipo; Cote, 26 dic)\n', () => TUR0);
-  assert.equal(simV2, gpsSim, 'simulador.js es el de /gps (más la inscripción y sin el turbo a pedido)');
+  // y con la trivia de carreras del público en vez de los desafíos (Cote por Duet, 27 dic: «Aprobado»)
+  const DES0 = gpsSim.slice(gpsSim.indexOf('    // Los desafíos del público (Grand Prix sin tap)'), gpsSim.indexOf("    if (stage === 'carrera' && cr && cr.team) {"));
+  const simV3 = simV2.replace(simV2.slice(simV2.indexOf('    // La trivia de carreras del público (Cote, 26 dic; en vivo desde el 27 dic)'), simV2.indexOf("    if (stage === 'carrera' && cr && cr.team) {")), () => DES0);
+  assert.equal(simV3, gpsSim, 'simulador.js es el de /gps (más la inscripción, sin el turbo a pedido y con la trivia)');
   const idx = lee('public/index.html');
   assert.match(idx, /<link rel="stylesheet" href="styles\.css">\n {2}<link rel="stylesheet" href="gp\.css">\n {2}<link rel="stylesheet" href="gp-vivo\.css">/, 'las hojas del Grand Prix nuevo');
-  assert.match(idx, /<script src="gp-desafios\.js"><\/script>\n {2}<script src="gp-publico\.js"><\/script>\n {2}<script src="carrera-ui\.js"><\/script>/, 'los desafíos del público y el público de las tribunas antes de carrera-ui.js');
+  assert.match(idx, /<script src="gp-trivia\.js"><\/script>\n {2}<script src="gp-publico\.js"><\/script>\n {2}<script src="carrera-ui\.js"><\/script>/, 'la trivia del público (desde el 27 dic, en vez de los desafíos) y el público de las tribunas antes de carrera-ui.js');
   const ui = lee('public/carrera-ui.js');
   for (const m of ui.match(/'\/gpsim\/[^']+'|`\/gpsim\/[^`]+`|"\/gpsim\/[^"]+"/g) || []) assert.match(m, /\/gpsim\/img\//, `el vivo carga sus propios archivos, no los de /gps (salvo las imágenes): ${m}`);
   assert.match(ui, /add\('\/gp3d\.js'/); assert.match(ui, /'\/gp-pov\.js'/); assert.match(ui, /if \(!window\.GPSonido && document\.head\) \{ const el = document\.createElement\('script'\); el\.src = '\/gp-sonido\.js'/); assert.match(ui, /el\.src = '\/gp-plano\.js'/);
