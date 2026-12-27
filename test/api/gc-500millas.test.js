@@ -49,13 +49,14 @@ test('C) el GC de Las 500 Millas deja el centro libre: pista siempre, títulos a
     assert.match(ui, /const k = mode === 'gc' && lastModo === 'gp' \? 1 : GP_ANCHO_K;/, `${f}: sin el ensanche en el GC`);
     assert.match(gc, /\$\{gpNoPista\(st\) && !gc5\(st\) \? ' cr-nopista' : ''\}\$\{gc5\(st\) \? ' gc5' : ''\}/, `${f}: la pista siempre`);
     assert.match(gc, /if \(gc5\(st\) && \(st\.phase === 'result' \|\| \(st\.phase === 'done' && st\.reveal === 'podio'\)\)\) return '';/, `${f}: sin el podio al centro`);
-    assert.match(gc, /const seat = gc5\(st\) \? st\.horses : alive;/, `${f}: los 5 equipos siempre, en su lugar`);
+    assert.match(gc, /const seat = gc5\(st\) \? st\.horses\.filter\(\(h\) => !h\.out\) : alive;/, `${f}: los equipos que siguen, en el orden de sus asientos; el eliminado sale (Cote, 27 dic 12:14)`);
     assert.match(gc, /const gpS = !gc5\(st\) && lastModo === 'gp'/, `${f}: sin las escenas a pantalla completa`);
     assert.match(ui, /\$\{gc5 && won \? gpAutoImg\(h, 'cr-wcar', 'frente'\) : ''\}/, `${f}: el autito del ganador en su tarjeta`);
     assert.match(gc, /const vm = document\.getElementById\('venue-mark'\); const tg = gc5\(st\) && inf\.querySelector\('\.crg-tag'\);/, `${f}: los logos en la línea del título`);
   }
   for (const f of ['public/gp-vivo.css', 'public/gppsim/gp-vivo.css', 'public/gptsim/gp-vivo.css']) {
     const css = lee(f);
+    assert.match(css, /#crg\.gc5 \.cr-riders\.n1 \{ grid-template-columns: minmax\(0, 1fr\); \}/, `${f}: con uno solo, todo el ancho`);
     assert.match(css, /#crg\.gc5 > \.cr-bg \{ z-index: 8; \} #crg\.gc5 > \.cr-fx \{ z-index: 9; \}/, `${f}: la pista sobre las cajas`);
     assert.match(css, /#crg\.gc5 \.cr-in > \.cr-riders \{ margin-top: auto;/, `${f}: las tarjetas abajo`);
   }
