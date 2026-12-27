@@ -2553,7 +2553,7 @@ function activitiesNav(current, opts = {}) {
     // modo de prueba. Al igual que están los otros juegos»): el mismo juego de El Gran Premio con el celular del piloto como
     // volante; se elige a mano (no entra en el sorteo ni en la votación del público)
     // y El Gran Premio clásico, chico, como juego de prueba (Cote por Code 0, 20 dic: «déjalo en pequeño como un juego de prueba»); fuera del sorteo y de la votación
-    ['grandprix', '<a class="btn g-gp" data-game="carrera" data-gpgame href="#/carreractl/prueba"><span>🧪</span>El Gran Premio <small>prueba</small></a>'],
+    // (27 dic, Cote: «No, no tiene que aparecer el Gran Premio»: se quitó el botón «🧪 El Gran Premio prueba» del menú; la ruta #/carreractl/prueba sigue)
     // Karaoke en «Manual» (Cote, 26 dic: «Agregar karaoke, lo lleva a la sesion de gc light del local en que se encuentre,
     // una vez ahi un boton volver al juego»): lleva al panel de la sala light del local de la sala abierta (#/karaokectl/<local>,
     // con los botones del GC Light y la lista del karaoke); ahí, «Volver al juego». No es un juego: no entra al sorteo ni a
