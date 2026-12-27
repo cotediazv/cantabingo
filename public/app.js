@@ -3547,7 +3547,9 @@ window.qrSala = (() => {
   const img = () => `<img class="qr" alt="Código QR para entrar a la sala" src="/api/qr?text=${encodeURIComponent(url())}">`;
   const small = (game) => `<div class="qrs-mini"><button type="button" class="qrs-open" aria-label="Agrandar el código QR">${img()}</button>
     <div class="qrs-txt"><small>${famOf(location.hash) ? `🔑 Llave de emergencia · ${esc(game)}` : `QR de la sala${game ? ` · ${esc(game)}` : ''}`}</small><span>Escanea el código QR <i class="nw">con tu celular</i></span><button type="button" class="qrs-open qrs-btn">🔍 Agrandar imagen</button></div></div>`;
-  const close = () => { const el = document.getElementById('qrs-big'); if (el) el.remove(); };
+  // (solo el QR agrandado: el aviso «No pudiste entrar directo al juego» del celular usa el mismo estilo y no se borra solo;
+  // Frida, 27 dic: este sync, que corre también en el celular, lo borraba en menos de un segundo y la persona quedaba de público sin saber por qué)
+  const close = () => { const el = document.getElementById('qrs-big'); if (el && el.dataset.u) el.remove(); };
   const open = (game) => {
     close();
     const el = document.createElement('div'); el.id = 'qrs-big'; el.dataset.u = url();

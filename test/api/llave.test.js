@@ -173,3 +173,12 @@ test('llave del Grand Prix: con otro juego en pantalla no vale', async () => {
   const r = await usar(p, k.code);
   assert.equal(r.status, 409); assert.match(r.body.error, /Las 500 Millas no está en juego/);
 });
+
+// Frida, 27 dic (Cote: «Entró de público sin decirle nada»): el aviso «No pudiste entrar directo al juego» usa el mismo estilo
+// que el QR agrandado (#qrs-big) y el sync del QR, que corre cada 700 ms también en el celular, lo borraba en menos de un
+// segundo. Ahora ese sync solo cierra el QR agrandado (el que lleva data-u), nunca el aviso.
+test('el aviso de rechazo de la llave no se borra solo en el celular', async () => {
+  const app = await (await fetch(`${srv.url}/app.js`)).text();
+  assert.ok(app.includes("const close = () => { const el = document.getElementById('qrs-big'); if (el && el.dataset.u) el.remove(); };"));
+  assert.ok(app.includes("el.id = 'qrs-big'; el.dataset.u = url();")); // el QR agrandado sí lleva data-u
+});
