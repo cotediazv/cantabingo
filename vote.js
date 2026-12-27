@@ -364,7 +364,7 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
   // Sorteo de juegos: cuando sale El Festival o El objeto más extraño, la votación parte de cero con ese juego
   const start = (mode) => { db.vote = blank(mode === 'karaoke' ? 'karaoke' : 'objeto'); changed(); };
   // Llave del QR del animador (Cote, 26 dic): la persona queda inscrita y dentro de los participantes, sin pasar por el
-  // sorteo. Si ya no cabe (sorteo hecho o más llaves que cupos), se suma un cupo. Devuelve un texto de error o null.
+  // sorteo. Si ya no cabe (sorteo hecho, votación empezada o más llaves que cupos), se suma un cupo. Devuelve un texto de error o null.
   const llave = (token, name) => {
     const s = v();
     if (s.phase !== 'voting') return 'El concurso ya pasó a los resultados';
@@ -377,7 +377,9 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
     }
     p.llave = true;
     const fixed = s.players.filter((x) => x.llave).length;
-    if (fixed > cap() || (s.drawnAt && s.players.length > cap())) s.max = Math.min(30, Math.max(fixed, s.players.length));
+    // con la votación ya empezada tampoco se puede sortear: se suma el cupo para que el concurso siga (prueba del 27 dic)
+    const started = s.players.some((x) => x.done) || !!s.open || !!s.onstage;
+    if (fixed > cap() || ((s.drawnAt || started) && s.players.length > cap())) s.max = Math.min(30, Math.max(fixed, s.players.length));
     changed();
     return null;
   };
