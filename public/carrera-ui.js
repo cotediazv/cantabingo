@@ -1181,10 +1181,8 @@
         }
         fctx.restore();
       }
-      const ghost = g.gp && st.phase === 'race' && st.gp && (st.gp.fase === 'clas' || st.gp.fase === 'practica'); // Grand Prix sin tap: en la práctica y la vuelta lanzada los autos son fantasmas (no se chocan): semitransparentes
-      if (ghost) fctx.globalAlpha = 0.55;
+      // los autos siempre sólidos, también en la práctica y la vuelta lanzada (Cote, 27 dic: «Los quiero sólidos»; antes, fantasmas al 55 %). Solo el aspecto: siguen sin chocarse
       for (const { h, p } of drawn.slice().sort((a, b) => cars[a.h.horse].p - cars[b.h.horse].p)) drawCar(fctx, p.x, p.y, p.h, carSprite(h.color, 0, wpx, Math.max(2, fdpr), g.gp), { glow: st.phase === 'race' ? (g.gp ? (h.batOn ? 1 : (h.bat || 0) / 200) : (h.barra || 0) / 25) : 0, turbo: h.turbo || (g.gp && !!h.batOn), star: st.phase === 'race' && !!h.starOn, vec: !g.gp && (mode === 'gc' || mode === 'full') ? { color: h.color, n: 0 } : null }); // el que va adelante, encima
-      if (ghost) fctx.globalAlpha = 1;
       const drawSparks = () => { for (const sp of sparks) { // chispas: rayitas amarillas y blancas que salen del punto de contacto (encima de todo)
         const n = 9; const len = g.lw * (0.55 + 0.7 * (sp.age / 1100)); fctx.save(); fctx.lineCap = 'round'; fctx.lineWidth = Math.max(2, g.lw * 0.1);
         for (let i = 0; i < n; i++) {
