@@ -266,7 +266,7 @@ test('Puntos 9 y 10: en el iPhone, primero «Activar volante» (solo el permiso)
   const ui = fs.readFileSync(path.join(__dirname, '../../public/carrera-ui.js'), 'utf8');
   assert.match(ui, /const gpGo = \(\) => \{ if \(gpNeedOn\(\)\) \{ gpPermAt = Date\.now\(\); gpWheelOn\(true\); gpVidPrep\(\); return false; \}/, 'el primer toque pide solo el permiso (el video parte escondido, sin pantalla completa: 21 dic)');
   assert.match(ui, /¡Eres piloto![^\n]*gpGuia\(\)/, 'en la espera');
-  assert.match(ui, /st\.cfg\.modo === 'gp' \? gpPreLarga\(st, rider\)/, 'en la preparación'); assert.match(ui, /<p class="gp-escu">Tu escudería es el \$\{gpTeam\(h\)\}<\/p>\$\{gpGuia\(\)\}/);
+  assert.match(ui, /st\.cfg\.modo === 'gp' \? gpPreLarga\(st, rider\)/, 'en la preparación'); assert.match(ui, /\$\{st\.dsp \? '' : `<p class="gp-escu">Tu escudería es el \$\{gpTeam\(h\)\}<\/p>`\}\$\{gpGuia\(\)\}/); // (sin escudería en el desempate del público)
   assert.match(ui, /<div class="gp-enter">\$\{gpGuia\(\)\}<\/div>/, 'en la carrera');
 });
 
@@ -296,7 +296,7 @@ test('Flujo de Cote: pantalla del piloto en la clasificación, «Largas N.º» y
   assert.doesNotMatch(ui, /CLASIFICACIÓN<b data-cd>/);
   assert.match(ui, /<li class="\$\{l\.out === o\.horse \? 'gp-fuera' : ''\}"/, 'el 5.º, eliminado: la fila tachada y de otro color (Cote, 21 dic: sin escribir «eliminado»)'); assert.doesNotMatch(ui, /' · eliminado'/);
   // los nombres completos siguen en el panel (la lista de pilotos) y en las tablas de posiciones
-  assert.match(ui, /<b>\$\{esc\(h\.hname\)\}<\/b><span>\$\{esc\(h\.name\)\}/);
+  assert.match(ui, /<b>\$\{esc\(h\.hname\)\}<\/b><span>\$\{st\.dsp \? '' : esc\(h\.name\)\}/); // (en el desempate del público, hname ya es el nombre: Cote, 27 dic)
 });
 
 // Cote en vivo (20 dic): «No se puede hacer eso. Son autitos chocadores» (el verde encima del amarillo cerca de la meta). En la

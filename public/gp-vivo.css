@@ -211,3 +211,5 @@ body.cr-lobby-on.cr-on .venue-mark.vm-full { left: 1.5vw; right: auto; transform
 /* (Cote, 27 dic: «La pista tiene que ir superpuesta a los textos o a las cajas… los pianos tienen que pasar por sobre la caja»):
    la pista (asfalto, pianos y «META") y sus autos, encima de las tarjetas, el QR y el título; el centro de la pista es transparente */
 #crg.gc5 > .cr-bg { z-index: 8; } #crg.gc5 > .cr-fx { z-index: 9; }
+/* El desempate del público (27 dic): la torre lleva nombres de personas; con line-height 1 y overflow hidden se cortaban las tildes de las mayúsculas (SEBASTIÁN salía SEBASTIAN) */
+#cr.gps-comp .cr-tvt li b { line-height: 1.3; }

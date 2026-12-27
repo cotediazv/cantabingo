@@ -774,7 +774,8 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const a = st[st.length - 1]; const b = st[st.length - 2];
     return b.d - a.d >= 1 ? a.r.horse : null;
   };
-  const say = (s, text, now) => { s.run.say = { at: now, text }; };
+  // (el desempate del público, Cote 27 dic: «ya se quita lo de los equipos. Ahí ya son personas participando por su premio»: el relato dice el nombre de la persona)
+  const say = (s, text, now) => { if (s.dsp) for (const r of s.riders) text = text.split(HORSES[r.horse].name).join(r.name); s.run.say = { at: now, text }; };
   // El lugar de cada auto en carrera: los que cruzaron, por orden de llegada; los demás, por distancia
   const posMap = (s, now) => { const out = {}; standings(s, now).forEach((x, i) => { out[x.r.horse] = i + 1; }); return out; };
   // El relato: quién toma la punta, quién viene desde atrás, los turbos y los últimos 10 segundos
@@ -904,10 +905,10 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
   // teléfono»): cada auto tiene su QR en el panel (`dsp.key` + «h» + auto); el celular que lo escanea maneja ese auto, y el
   // premio sigue siendo de la persona empatada (`r.of`).
   const dspStart = (s, tied, max, now) => {
-    const bots = new Set(((db.sim && db.sim.bots) || []).map((x) => x.token)); const on = onlineSet();
-    const live = tied.filter((t) => on.has(t) || bots.has(t)); // corren los empatados conectados (Cote, 13 dic)
-    if (live.length === 1) { crown(s, live[0], `${tieTxt(max, tied.length)}: era la única conectada`, tied.length); return s; }
-    if (!live.length) { crown(s, tied[crypto.randomInt(tied.length)], `${tieTxt(max, tied.length)}: nadie estaba conectado, ganó por sorteo`, tied.length); return s; }
+    // Corren TODOS los empatados, conectados o no (Cote, 27 dic: «si una persona no se pudiera conectar reemplazar con un teléfono y
+    // ahí debería desplegarse un QR para poder reemplazar. Ese jugador»): el que no tiene el celular conectado sale en el panel con su
+    // QR abierto; con más de 5, la tómbola elige entre todos los empatados
+    const live = tied.slice();
     const pool = live.slice(); for (let i = pool.length - 1; i > 0; i--) { const k = crypto.randomInt(i + 1); [pool[i], pool[k]] = [pool[k], pool[i]]; }
     const picks = pool.slice(0, RIDERS); const nameOf = (t) => (s.wallets[t] || {}).name || '';
     const d = blank(s.cfg);
@@ -922,7 +923,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const m = s.main; if (!m) return;
     const D = s.dsp; const n = s.riders.length;
     db.carrera = m; m.reveal = 'podio';
-    crown(m, win.of || win.token, `${tieTxt(D.pts, D.tied)}: ganó la carrera de desempate${D.of > n ? ` (corrieron ${n}, por sorteo entre las ${D.of} conectadas)` : D.tied > D.of ? ` (corrieron las ${D.of} conectadas)` : ''}`, D.tied);
+    crown(m, win.of || win.token, `${tieTxt(D.pts, D.tied)}: ganó la carrera de desempate${D.of > n ? ` (corrieron ${n}, por sorteo entre las ${D.of} empatadas)` : ''}`, D.tied);
     m.rev = (m.rev || 0) + 1; save();
   };
   // El celular que escanea el QR de un auto del desempate maneja ese auto (devuelve el motivo si no se pudo)
@@ -1061,7 +1062,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     const c = cfgOf(s);
     const run = s.run && s.phase === 'race' ? s.run : null;
     return {
-      horse: r.horse, hname: HORSES[r.horse].name, color: HORSES[r.horse].color, name: r.name, place: placeOf(r.name), out: !!r.out, ok: r.ok !== false, wins: r.wins || 0, pts: r.pts || 0,
+      horse: r.horse, hname: s.dsp ? r.name : HORSES[r.horse].name /* desempate: personas, no equipos (Cote, 27 dic) */, color: HORSES[r.horse].color, name: r.name, place: placeOf(r.name), out: !!r.out, ok: r.ok !== false, wins: r.wins || 0, pts: r.pts || 0,
       adv: run ? run.adv[r.horse] || 0 : r.adv || 0, // ventaja de la largada (toques)
       lar: r.lar || 0, // puesto en la largada (desde la 2.ª carrera; 0 = todos juntos)
       nb: teamSize(s, r.horse), // cuántos eligieron ese equipo
@@ -1149,9 +1150,9 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       reveal: revealOf(s), // al final: 'podio' → ('tb': carrera de desempate del público) → 'publico'
       podium: s.phase === 'done' ? podiumOf(s) : null,
       tb: s.tb ? tbPub(s, now) : null,
-      dsp: s.dsp ? { tied: s.dsp.tied, pts: s.dsp.pts, of: s.dsp.of, n: s.riders.length, names: s.riders.map((r) => r.name), key: host ? s.dsp.key : undefined } : null, // el desempate del público de Las 500 Millas (27 dic)
+      dsp: s.dsp ? { tied: s.dsp.tied, pts: s.dsp.pts, of: s.dsp.of, n: s.riders.length, names: s.riders.map((r) => r.name), on: (() => { const o = onlineSet(); const bots = new Set(((db.sim && db.sim.bots) || []).map((x) => x.token)); return Object.fromEntries(s.riders.map((r) => [r.horse, o.has(r.token) || bots.has(r.token) ? 1 : 0])); })(), key: host ? s.dsp.key : undefined } : null, // el desempate del público de Las 500 Millas (27 dic)
       best: s.best && revealOf(s) === 'publico' ? { name: s.best.name, pts: s.best.pts, taps: s.best.taps, tied: s.best.tied, why: s.best.why, place: placeOf(s.best.name) } : null,
-      pilots: s.riders.map((r) => ({ horse: r.horse, hname: HORSES[r.horse].name, color: HORSES[r.horse].color, name: r.name, pts: r.pts || 0, out: !!r.out })).sort((a, b) => b.pts - a.pts),
+      pilots: s.riders.map((r) => ({ horse: r.horse, hname: s.dsp ? r.name : HORSES[r.horse].name, color: HORSES[r.horse].color, name: r.name, pts: r.pts || 0, out: !!r.out })).sort((a, b) => b.pts - a.pts),
       top: (host || s.phase !== 'done' || revealOf(s) === 'publico' ? players : []).slice(0, 10).map(([, x]) => ({ name: x.name, pts: x.pts, place: placeOf(x.name) })),
       all: host ? players.map(([t, x]) => ({ token: t, name: x.name, pts: x.pts, taps: x.taps || 0, team: s.team[t] != null ? s.team[t] : null })) : undefined,
       teams: host ? (run ? run.sup : s.team) : undefined, // el equipo de cada persona (en la carrera: con el que corre)
@@ -1639,7 +1640,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       // Grand Prix: no larga con un volante apagado (Code 0 por Cote, 20 dic: en el iPhone el permiso duraba medio segundo); los virtuales no cuentan
       if (cfgOf(s).modo === 'gp' && !b.forzar) {
         const bots = new Set(((db.sim && db.sim.bots) || []).map((x) => x.token));
-        const off = alive(s).filter((r) => !bots.has(r.token) && !(s.vol && s.vol[r.horse] && now - s.vol[r.horse].at < 4000 && s.vol[r.horse].on));
+        const onD = s.dsp ? onlineSet() : null; const off = alive(s).filter((r) => !bots.has(r.token) && !(onD && !onD.has(r.token)) /* desempate: el auto sin celular conectado no frena la largada (queda quieto) */ && !(s.vol && s.vol[r.horse] && now - s.vol[r.horse].at < 4000 && s.vol[r.horse].on));
         if (off.length) return fail(res, 409, `Volante apagado: ${off.map((r) => HORSES[r.horse].name).join(', ')}. Que toque «Toca aquí» en su celular hasta quedar a pantalla completa`);
       }
       const c = cfgOf(s); const prev = s.results[s.results.length - 1];
@@ -1668,7 +1669,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       if (s.results.length) return fail(res, 409, 'La práctica y la clasificación son antes de la 1.ª carrera; desde la 2.ª largan en el orden de llegada');
       if (!b.forzar) {
         const bots = new Set(((db.sim && db.sim.bots) || []).map((x) => x.token));
-        const off = alive(s).filter((r) => !bots.has(r.token) && !(s.vol && s.vol[r.horse] && now - s.vol[r.horse].at < 4000 && s.vol[r.horse].on));
+        const onD = s.dsp ? onlineSet() : null; const off = alive(s).filter((r) => !bots.has(r.token) && !(onD && !onD.has(r.token)) /* desempate: el auto sin celular conectado no frena la largada (queda quieto) */ && !(s.vol && s.vol[r.horse] && now - s.vol[r.horse].at < 4000 && s.vol[r.horse].on));
         if (off.length) return fail(res, 409, `Volante apagado: ${off.map((r) => HORSES[r.horse].name).join(', ')}. Que toque «Toca aquí» en su celular hasta quedar a pantalla completa`);
       }
       const kind = action === 'practica' ? 'prac' : 'clas'; const G = gx(s);
