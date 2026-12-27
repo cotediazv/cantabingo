@@ -262,7 +262,7 @@ body.cr-lobby-on.cr-on .venue-mark.vm-full { left: 1.5vw; right: auto; transform
 /* lo de la pista que queda: sin el título (va en la torre), el QR abajo a la izquierda y el relato abajo al centro (cuando no hay pregunta) */
 #cr.gp3dtv.gp-tvfull .gpt-hd { display: none; }
 #cr.gp3dtv.gp-tvfull .gpt-qr { position: fixed; left: 3vh; bottom: 3vh; top: auto; z-index: 4; width: 9.6vw; margin: 0; }
-#cr.gp3dtv.gp-tvfull .gpt-qr p { font-size: 1.8vh; text-shadow: 0 .2vh .5vh rgba(0, 0, 0, .8); }
+#cr.gp3dtv.gp-tvfull .gpt-qr p { font-size: 2vh; margin-top: .6vh; padding: .5vh .6vw; background: rgba(12, 11, 18, .88); color: #fff; text-shadow: none; line-height: 1.25; } /* sobre el 3D que se mueve, con fondo fijo (consejo, 27 dic) */
 #cr.gp3dtv.gp-tvfull .gpt-st { visibility: visible; position: fixed; z-index: 4; left: 50%; right: auto; top: auto; bottom: 4vh; max-width: 60vw; height: 6vh; line-height: 6vh; margin: 0; padding: 0 1.8vw; box-sizing: border-box; transform: translateX(-50%) skewX(-10deg); white-space: nowrap; overflow: hidden; font-size: 3.4vh; }
 #cr.gp3dtv.gp-tvfull .gpt-st * { white-space: nowrap; }
 #cr.gp3dtv.gp-tvfull .gpt-st:empty, #cr.gp3dtv.gp-tvfull.gp-tvq-on .gpt-st, #cr.gp3dtv.gp-tvfull.gp-repe-on .gpt-st { visibility: hidden; } /* (con la pregunta o la repetición en pantalla, el relato no se repite) */
