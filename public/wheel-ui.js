@@ -557,7 +557,7 @@
           const names = cw.roll.length > 1 ? cw.roll : [cw.name, cw.name];
           $('#pw').innerHTML = full ? `<div class="win-screen cw-roll"><div class="win-card"><span class="win-trophy">🥁</span><span class="win-text">Y el ganador de la Trivia del Rosko es…</span><span class="win-name cw-name"></span></div></div>`
             : `<div class="rosco-winlow cw-roll"><span class="rosco-winlow-tag">${window.sinEmoji('🥁 La Trivia del Rosko')}</span><b class="cw-name"></b><small>Y el ganador es…</small></div>`;
-          if (full) sfx.roll(true);
+          if (full) sfx.tombola(true); // sonido de tómbola (Cote, 27 dic: «Taca, taca, taca, taca»; antes el redoble)
           let i = 0; let wait = 70; const t0 = Date.now();
           const spin = () => {
             const el = $('#pw .cw-name'); if (!el || wonBy !== `${key}|roll`) return;
@@ -566,7 +566,7 @@
             if (Date.now() - t0 + wait < rollLeft) winTimer = setTimeout(spin, wait);
           };
           spin();
-          clearTimeout(shrinkTimer); shrinkTimer = setTimeout(() => { if (full) sfx.roll(false); onWheel({ ...st, now: st.now + rollLeft + 50 }); }, rollLeft + 50);
+          clearTimeout(shrinkTimer); shrinkTimer = setTimeout(() => { if (full) sfx.tombola(false); onWheel({ ...st, now: st.now + rollLeft + 50 }); }, rollLeft + 50);
           return;
         }
         winTimer = setTimeout(gone, left);
@@ -651,7 +651,7 @@
       scheduleRevealEnd(st);
     };
     const off = watch(id, onWheel, () => { leave(); if (['#/escena', '#/gc', '#/obs', '#/tablero', `#/${kind}`].includes(location.hash) || /^#\/light-gc/.test(location.hash)) route(); else location.hash = `#/${kind}`; });
-    return () => { off(); stopClocks(); leave(); };
+    return () => { off(); stopClocks(); leave(); sfx.tombola(false); };
   }
   views.rueda = (id) => publicView('rueda', id);
   views.obs = (id) => publicView('obs', id);

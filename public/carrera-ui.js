@@ -1481,13 +1481,13 @@
     const el = document.createElement('div'); el.id = 'vroll'; el.className = `th-${st.venue} ${full ? 'vr-full' : 'vr-gc'}`;
     el.innerHTML = `<div class="vr-card"><small>${esc(nm())} · Sorteo de pilotos</small><b>${window.sinEmoji ? window.sinEmoji('🎲 ¿Quiénes corren?') : '🎲 ¿Quiénes corren?'}</b><ol>${r.picks.map(() => '<li>·</li>').join('')}</ol></div>`;
     document.body.appendChild(el); document.body.classList.add('vroll-on');
-    const snd = full && !/[?&]mudo=1/.test(location.search) && typeof sfx !== 'undefined' && sfx.roll;
-    if (snd) { sfx.unlock(); sfx.roll(true); }
+    const snd = full && !/[?&]mudo=1/.test(location.search) && typeof sfx !== 'undefined' && sfx.tombola;
+    if (snd) { sfx.unlock(); sfx.tombola(true); } // sonido de tómbola (Cote, 27 dic: «Taca, taca, taca, taca»; antes el redoble)
     const lis = el.querySelectorAll('li');
     const spin = setInterval(() => {
       const t = Date.now() - t0; const k = Math.min(r.picks.length, Math.floor(t / step));
       lis.forEach((li, i) => { if (i < k) { if (!li.classList.contains('ok')) { li.classList.add('ok'); li.textContent = r.picks[i]; } } else if (i === k) { li.className = 'spin'; li.textContent = r.pool[Math.floor(Math.random() * r.pool.length)]; } });
-      if (t >= r.ms) { clearInterval(spin); if (snd) { sfx.roll(false); sfx.play('win'); } el.classList.add('vr-out'); document.body.classList.remove('vroll-on'); setTimeout(() => el.remove(), 450); }
+      if (t >= r.ms) { clearInterval(spin); if (snd) { sfx.tombola(false); sfx.play('win'); } el.classList.add('vr-out'); document.body.classList.remove('vroll-on'); setTimeout(() => el.remove(), 450); }
     }, 70);
   };
   const secsLeft = (until) => Math.max(0, Math.ceil((until - snow()) / 1000));

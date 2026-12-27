@@ -275,13 +275,13 @@
       const end = Date.now() + left;
       const tick = () => {
         const remaining = end - Date.now();
-        if (remaining <= 0) { spin = null; reveal(st, true); if (document.body.classList.contains('full')) { sfx.played.push('tada'); sfx.play('tada'); } return; }
+        if (remaining <= 0) { spin = null; reveal(st, true); if (document.body.classList.contains('full')) { sfx.tombola(false); sfx.played.push('tada'); sfx.play('tada'); } return; }
         const el = $('#rf-roll');
         const pool = st.roll.names;
         if (el) {
           el.textContent = pool[i % pool.length];
           el.style.setProperty('--n', pool[i % pool.length].length);
-          if (document.body.classList.contains('full')) { sfx.ticks++; sfx.play('ratchet'); } // sonido de tómbola en el tablero del DJ
+          if (document.body.classList.contains('full')) { sfx.ticks++; if (!sfx.tombolando()) sfx.tombola(true); } // sonido de tómbola en el tablero del DJ (Cote, 27 dic: «Taca, taca, taca, taca»; antes un golpe por nombre)
           const prev = $('#rf-prev');
           const next = $('#rf-next');
           if (prev) prev.textContent = pool[(i + pool.length - 1) % pool.length];
@@ -295,6 +295,6 @@
     };
     await poll();
     const timer = setInterval(poll, 700);
-    return () => { clearInterval(timer); clearTimeout(spin); document.body.classList.remove('obs', 'raffle-screen'); };
+    return () => { clearInterval(timer); clearTimeout(spin); sfx.tombola(false); document.body.classList.remove('obs', 'raffle-screen'); };
   };
 })();

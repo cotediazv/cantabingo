@@ -1973,6 +1973,35 @@ const sfx = (() => {
     };
     sched(); rollTimer = setInterval(sched, 250);
   };
+  // Sonido de tómbola (Cote, 27 dic: «cada vez que hay una tómbola, tiene que tener sonido de tómbola. Taca, taca, taca,
+  // taca»): las bolitas golpeando la jaula que gira. Golpecitos secos de madera y plástico, de a dos («ta-ca»), con el
+  // tiempo y el tono un poco al azar, sobre un rumor suave del tambor; suena mientras dura la animación (tope 30 s).
+  // tombola(true) / tombola(false). No suena con ?mudo=1 ni en la pantalla de pie.
+  let tomTimer = null;
+  const clack = (at, vol) => {
+    const f = 1700 + Math.random() * 1500;
+    noise(at, 0.03 + Math.random() * 0.02, vol, f, 6 + Math.random() * 4);
+    note(f / (2.2 + Math.random()), Math.max(0, at), 0.035, 'triangle', vol * 0.55, f / 4);
+  };
+  const tombola = (on) => {
+    clearInterval(tomTimer); tomTimer = null;
+    if (!on || !ready() || /[?&]mudo=1/.test(location.search) || innerHeight > innerWidth) return;
+    const t0 = ctx.currentTime; let next = 0.02; let k = 0;
+    const sched = () => {
+      try {
+        const now = ctx.currentTime - t0;
+        if (now > 30) { tombola(false); return; }
+        while (next < now + 0.5) {
+          const v = 0.38 + Math.random() * 0.2;
+          clack(next - now, v); // «ta»
+          clack(next - now + 0.055 + Math.random() * 0.03, v * 0.75); // «ca»
+          if (k++ % 4 === 0) noise(next - now, 0.5, 0.035, 180, 0.8); // el tambor que gira
+          next += 0.17 + Math.random() * 0.07;
+        }
+      } catch { /* sin audio */ }
+    };
+    sched(); tomTimer = setInterval(sched, 200);
+  };
   // Música de un archivo (pedido de Cote, 26 nov: la cortina de la pregunta en ¿Quién quiere ser ganador?): se baja una
   // vez, suena con el mismo permiso de «Activar sonido», se repite desde `loop` segundos (sin volver a dar el golpe del
   // comienzo) y al parar se apaga de a poco. music(url, {from, loop, vol}) / music(null) la detiene.
@@ -1998,7 +2027,7 @@ const sfx = (() => {
     bufs[url] = fetch(url).then((r) => r.arrayBuffer()).then((a) => new Promise((ok, ko) => ctx.decodeAudioData(a, ok, ko)))
       .then((buf) => { bufs[url] = buf; }).catch(() => { delete bufs[url]; });
   };
-  return { unlock, ready, play, roll, music, playing: () => (cur ? cur.url : ''), rolling: () => !!rollTimer, played: [], ticks: 0 };
+  return { unlock, ready, play, roll, tombola, tombolando: () => !!tomTimer, music, playing: () => (cur ? cur.url : ''), rolling: () => !!rollTimer, played: [], ticks: 0 };
 })();
 
 // Tablero del DJ: pantalla completa (no transparente) que sigue sola lo que está pasando,
@@ -2795,8 +2824,9 @@ views.juegoDraw = async (kind) => {
       box.innerHTML = `<div class="jd-card"><small>${se(`🎲 Sorteo del ${nth}`)}</small><b class="jd-roll"></b>${listOf(true)}</div>`;
       let i = 0; let wait = 70;
       fitJd();
-      const spin = () => { if (!alive || !$('.jd-roll')) return; const x = pool[i++ % pool.length]; $('.jd-roll').textContent = se(`${x.icon} ${x.name}`); fitText($('.jd-roll')); wait *= 1.13; if (Date.now() + (g.offset || 0) - g.last.at < ROLL_MS - 200) timer = setTimeout(spin, wait); else paintWin(); };
-      const paintWin = () => { if (alive) paint({ ...g, last: { ...g.last, at: g.last.at - ROLL_MS } }); };
+      const spin = () => { if (!alive || !$('.jd-roll')) { sfx.tombola(false); return; } const x = pool[i++ % pool.length]; $('.jd-roll').textContent = se(`${x.icon} ${x.name}`); fitText($('.jd-roll')); wait *= 1.13; if (Date.now() + (g.offset || 0) - g.last.at < ROLL_MS - 200) timer = setTimeout(spin, wait); else paintWin(); };
+      const paintWin = () => { sfx.tombola(false); if (alive) paint({ ...g, last: { ...g.last, at: g.last.at - ROLL_MS } }); };
+      if (!sfx.tombolando()) sfx.tombola(true); // sonido de tómbola mientras gira (Cote, 27 dic: «Taca, taca, taca, taca»)
       spin();
       return;
     }
@@ -2818,7 +2848,7 @@ views.juegoDraw = async (kind) => {
   await tick();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (alive) fitJd(); }); // al llegar las letras, se ajusta de nuevo
   const poll = setInterval(tick, 2000);
-  return () => { alive = false; clearTimeout(timer); clearInterval(poll); };
+  return () => { alive = false; clearTimeout(timer); clearInterval(poll); sfx.tombola(false); };
 };
 document.addEventListener('click', (e) => { if (e.target.closest('[data-back-bingo]')) backToBingo(); });
 // «QR en pantalla completa» desde cualquier panel: lo pone en OBS y en el tablero sin salir de donde estás

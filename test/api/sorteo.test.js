@@ -72,3 +72,22 @@ test('sorteo de ¿Quién quiere ser ganador?: juego propio y vuelve a El Rosko e
   assert.equal(pub.game, 'rosco');
   assert.deepEqual(pub.picked, []);
 });
+
+// Sonido de tómbola en cada tómbola (Cote, 27 dic: «cada vez que hay una tómbola, tiene que tener sonido de tómbola. Taca,
+// taca, taca, taca»): el sorteo de concursantes y el desempate, la tómbola de los inscritos (El Festival, El Rosko,
+// ¿Quién quiere ser ganador?), el sorteo de pilotos, el sorteo de juegos y la tómbola del ganador de las Trivias
+test('todas las tómbolas suenan con sfx.tombola (no con el redoble)', () => {
+  const fs = require('node:fs'); const path = require('node:path');
+  const rd = (f) => fs.readFileSync(path.join(__dirname, '../../public', f), 'utf8');
+  const app = rd('app.js');
+  assert.match(app, /const tombola = \(on\) =>/);
+  assert.match(app, /return \{ unlock, ready, play, roll, tombola, tombolando/);
+  assert.match(app, /if \(!sfx\.tombolando\(\)\) sfx\.tombola\(true\); \/\/ sonido de tómbola mientras gira/); // sorteo de juegos
+  assert.match(rd('raffle-ui.js'), /sfx\.tombola\(true\)/); // concursantes y desempate
+  assert.match(rd('vote-ui.js'), /sfx\.tombola\(true\)/); // inscritos
+  assert.match(rd('carrera-ui.js'), /sfx\.tombola\(true\)/); // pilotos
+  assert.match(rd('wheel-ui.js'), /sfx\.tombola\(true\)/); // Trivia del Rosko
+  assert.match(rd('desafio-ui.js'), /sfx\.tombola\(true\)/); // Trivia del Ganador
+  for (const f of ['carrera-ui.js', 'wheel-ui.js', 'desafio-ui.js']) assert.doesNotMatch(rd(f), /sfx\.roll\(true\)/, f);
+  assert.doesNotMatch(rd('raffle-ui.js'), /sfx\.play\('ratchet'\)/);
+});

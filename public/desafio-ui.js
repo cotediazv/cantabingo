@@ -360,7 +360,7 @@
     if (left > 200) {
       const key = `${cw.at}`;
       setTimeout(() => { const el = document.querySelector('.d-cw-name'); if (el) spin(el, cw.roll, left); }, 0);
-      if (full && rolled !== key) { rolled = key; sfx.roll(true); setTimeout(() => sfx.roll(false), left); }
+      if (full && rolled !== key) { rolled = key; sfx.tombola(true); setTimeout(() => sfx.tombola(false), left); } // sonido de tómbola (Cote, 27 dic; antes el redoble)
       return `<div class="d-cw"><span class="d-cup">🥁</span><small>Y el ganador de ${TRIVIA_L} es…</small><b class="d-cw-name"></b></div>`;
     }
     if (full && rolled !== `${cw.at}|win`) { rolled = `${cw.at}|win`; if (!cw.none) sfx.play('win'); }
@@ -455,7 +455,7 @@
       was = on;
       cortina(lastSt); // si el sonido se activó tarde o el audio terminó de bajar, parte aquí
     }, 1000);
-    return () => { clearInterval(tickTimer); lastSt = null; qKey = ''; sfx.music(null); };
+    return () => { clearInterval(tickTimer); lastSt = null; qKey = ''; sfx.music(null); sfx.tombola(false); };
   };
 
   // Tablero del local: pregunta y alternativas a la izquierda, escalera a la derecha
