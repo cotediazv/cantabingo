@@ -16,7 +16,7 @@ Lo que pidió Cote (por Duet, 28 dic), punto por punto:
 
 ## Otros cambios
 
-- Historia: todo el texto queda dentro de la zona que no tapa Instagram (y 270 a 1660): la fecha y el logo bajan, el título se achica de 300 a 270 px y el bloque de abajo sube.
+- Historia: todo el texto queda dentro de la zona que no tapa Instagram (y 270 a 1660): la fecha y el logo bajan, el título se achica de 300 a 258 px y el bloque de abajo sube.
 - Textos y horario sin cambios: 19:30 previa, 20:00 juegos y despecho, 22:00 karaoke interactivo, 00:00 cierre.
 
 Fuente: `fuente/foto.jpg`, `fuente/flyer.html`, `fuente/render.js`.
