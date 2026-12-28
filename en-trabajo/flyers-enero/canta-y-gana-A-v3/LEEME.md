@@ -1,17 +1,23 @@
-# Canta y Gana: propuesta A, versión 3 (sábados en Frida)
+# Canta y Gana: propuesta A, versión 3 (sábados en Frida) — SIN PUBLICAR
 
-Lo que pidió Cote (por Duet, 28 dic):
-1. Usar Nano Banana para arreglar la firma falsa del neón, los micrófonos con dos mangos y el cilindro dorado. «Sí, úsala para arreglarla y el fondo del escenario tiene que ser igual al que hay.»
-2. El fondo del escenario igual al escenario real de Frida: «Igual al de la al original de Frida.»
-3. «Se vean muchas mesas participando, cantando con micrófonos en las mesas.»
-4. Siguen pedidos de antes: el título más abajo y la foto más grande, con más zoom.
+Lo que pidió Cote (por Duet, 28 dic), punto por punto:
 
-Qué se hizo:
-- La foto se editó con Nano Banana en dos pasos, tomando como referencia el escenario real de Frida (neón de Frida con rosas, el letrero «Frida Kahlo» en rosado, los murales de flores y la tarima de madera con luz ámbar).
-- Ya no está la firma falsa, cada micrófono tiene un solo mango, se quitó el cilindro dorado y la banda de la reina no tiene letras.
-- En el público hay gente cantando con micrófono en varias mesas, a la izquierda, al centro y a la derecha.
-- El zoom es de 1,3 en el post y de 1,6 en la historia. Con ese zoom, la cara del neón de Frida queda tapada por la fecha y el logo; se ven las rosas y el letrero «Frida Kahlo».
+| # | Pedido (palabras de Cote) | Estado | Prueba |
+|---|---|---|---|
+| 1 | Nano Banana para arreglar la firma falsa del neón, los micrófonos con dos mangos y el cilindro dorado. «Sí, úsala para arreglarla…» | Hecho | `fuente/foto.jpg`: sin firma, un mango por micrófono, sin cilindro, banda sin letras |
+| 2 | «el fondo del escenario tiene que ser igual al que hay» / «Igual al de la al original de Frida» | Hecho; en el post, decide Cote (ver abajo) | Neón de la cara de Frida con rosas, letrero chico dorado «Frida Kahlo» abajo a la izquierda (como el real), murales de flores, tarima de madera con luz ámbar |
+| 3 | «Se vean muchas mesas participando, cantando con micrófonos en las mesas.» | Hecho | Mesas con micrófono a la izquierda, al centro y a la derecha; cada micrófono en una mano |
+| 4 | Título más abajo y foto con más zoom (pedido anterior) | Título igual que en la v2; zoom: decide Cote | Post zoom 1,3 (la v2 tenía 1,6); historia 1,0 |
+
+## Decide Cote
+
+- **Cara del neón de Frida en el post:** con el zoom grande (1,3) la cara queda fuera del cuadro y se ven las rosas y el letrero. Para que se vea la cara habría que bajar el zoom a 1,0 y las cantantes quedarían bajo el título. En la historia sí se ve la cara completa, pero las cantantes se ven más chicas.
+- **Zoom:** la foto nueva es más abierta (más mesas), así que hay menos zoom que en la v2. Más zoom = menos mesas y sin la cara de Frida.
+
+## Otros cambios
+
+- Historia: la fecha y el logo bajan 50 px y el bloque de abajo sube 60 px, para quedar más cerca de las zonas seguras de Instagram.
 - Textos y horario sin cambios: 19:30 previa, 20:00 juegos y despecho, 22:00 karaoke interactivo, 00:00 cierre.
 
-Fuente: `fuente/n2.jpg` (foto editada) y `fuente/flyer.html` y `fuente/render.js`.
-Comando: `node render.js '[{"id":"A3","foto":"n2.jpg","cx":"0.5","post":{"z":"1.3","fyp":"540"},"historia":{"z":"1.6","fyh":"700"}}]'`
+Fuente: `fuente/foto.jpg`, `fuente/flyer.html`, `fuente/render.js`.
+Comando: `node render.js '[{"id":"A4","foto":"foto.jpg","cx":"0.5","post":{"z":"1.3","fyp":"540"},"historia":{"z":"1.0","fyh":"-37"}}]'`
