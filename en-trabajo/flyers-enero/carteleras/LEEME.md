@@ -12,6 +12,6 @@ Pedido de Cote (por voz, vía Duet, 28 dic): «Que hagan la cartelera de los loc
   - Mercado Kennedy: sábados 2, 9, 16, 23 y 30 (tributos) y viernes 8, 15, 22 y 29 (especiales). Los jueves están cerrados en enero.
   - Frida Kahlo: domingos 3 · 10 · 17 · 24 · 31 (Tarde de juegos, una tarjeta) y viernes 8, 15, 22 y 29 (dobles).
     Los sábados (Canta y Gana) no van: siguen en pausa y están en consulta con Cote.
-  - Tobalaba: viernes 8, 15, 22 y 29 (Noche de juegos XL). El 29 lleva el flyer de Gonzalo hasta que lleguen los artistas de Hits 2000.
+  - Tobalaba: viernes 8, 15, 22 y 29 (Noche de juegos XL). El 29 es Especial KRB Hits 2000 (Robbie Williams, Juanes y Coldplay en historieta, sin nombres), en `../tobalaba-29/`.
 - Se rehacen con `fuente/render-mosaico-enero.js` dentro de `en-trabajo/flyers-diciembre/cartelera-fotos/`, con los
   recortes en `ene/` (`DSF=2 OUT=ene-out node render-mosaico-enero.js kennedy:post kennedy:historia frida:post …`).

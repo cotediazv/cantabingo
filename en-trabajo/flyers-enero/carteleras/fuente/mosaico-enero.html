@@ -80,7 +80,7 @@ const LOC={
   F:[['Vie 8','Noche de juegos XL + Full premios','Especial KRB Rock Latino','08_tobalaba_noche-de-juegos-xl.jpg',.5,.3],
      ['Vie 15','Noche de juegos XL + Full premios','Especial KRB 90<span class="min">s</span>','15_tobalaba_noche-de-juegos-xl.jpg',.5,.3],
      ['Vie 22','Noche de juegos XL + Full premios','Especial KRB Pop Latino','22_tobalaba_noche-de-juegos-xl.jpg',.5,.3],
-     ['Vie 29','Noche de juegos XL + Full premios','Especial KRB Hits 2000','29_tobalaba_noche-de-juegos-xl.jpg',.5,.3]],
+     ['Vie 29','Noche de juegos XL + Full premios','Especial KRB Hits 2000','29_tobalaba_noche-de-juegos-xl.jpg',.5,.3,'',{z:1,dy:0,x:null,alto:1}]],
   rows:[[[0,1],[2,3]],[[0,1],[2,3]]]}};
 const L=LOC[l];set('--ac',L.ac);if(l==='frida')document.head.insertAdjacentHTML('beforeend',`<style>
 /* Frida más clara (Cote, 1 dic: «La cartelera de frida encuentro que esta muy oscura»): fondo magenta/morado, luces más visibles y fotos más luminosas */
@@ -109,7 +109,7 @@ const LUZ=['#e0338f','#47b8e6','#f4bf5a','#8040e8','#e5413a'];
 const load=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=B+s});
 const fit=(x,w,min)=>{let f=parseFloat(getComputedStyle(x).fontSize);while(x.scrollWidth>w&&f>min){f-=1;x.style.fontSize=f+'px'}};
 (async()=>{
-  const I=await Promise.all(L.F.map(f=>load(f[3])));const I2=await Promise.all(L.F.map(f=>f[7]&&f[7].src?load(f[3].replace('.jpg','-ancho.jpg')):null));await document.fonts.ready;
+  const I=await Promise.all(L.F.map(f=>load(f[3])));const I2=await Promise.all(L.F.map(f=>f[7]&&f[7].src?load(f[3].replace('.jpg','-ancho.jpg')):null));const I3=await Promise.all(L.F.map(f=>f[7]&&f[7].alto?load(f[3].replace('.jpg','-alto.jpg')):null));await document.fonts.ready;
   document.querySelectorAll('.hor div').forEach(d=>fit(d,1000,12));
   const cab=document.getElementById('cab').getBoundingClientRect(),pie=document.querySelector('.pie').getBoundingClientRect();
   const top=cab.bottom+(story?40:26),bot=pie.top-(story?36:18),m=document.getElementById('mos');m.style.top=top+'px';
@@ -119,7 +119,7 @@ const fit=(x,w,min)=>{let f=parseFloat(getComputedStyle(x).fontSize);while(x.scr
   let ci=0;
   rows.forEach((r,ri)=>{const h=Hs[ri],w0=Math.floor((W-g*(r.length-1))/r.length);
     const fe=document.createElement('div');fe.className='fila';m.appendChild(fe);
-    r.forEach((idx,j)=>{const f=L.F[idx];let im=I[idx];if(I2[idx]&&w0/h>1.3)im=I2[idx];const w=w0;const t=document.createElement('div');t.className='tj'+(f[6]==='osc'?' osc':'');t.style.width=w+'px';t.style.height=h+'px';
+    r.forEach((idx,j)=>{const f=L.F[idx];let im=I[idx];if(I2[idx]&&w0/h>1.3)im=I2[idx];if(I3[idx]&&w0/h<1)im=I3[idx];const w=w0;const t=document.createElement('div');t.className='tj'+(f[6]==='osc'?' osc':'');t.style.width=w+'px';t.style.height=h+'px';
       t.style.setProperty('--fx',(f[4]*100)+'%');t.style.setProperty('--lc',LUZ[(ci++)%LUZ.length]);
       let img='';if(im){const P=(f[7]&&w/h>1.3)?f[7]:{z:1,dy:0,x:null};const s=Math.max(w/im.naturalWidth,h/im.naturalHeight)*P.z,iw=im.naturalWidth*s,ih=im.naturalHeight*s;
         const x=P.x!==null?P.x*(w-iw):Math.min(0,Math.max(w-iw,w/2-f[4]*iw)),y=Math.min(0,Math.max(h-ih,h*.3-f[5]*ih))+P.dy*h;
