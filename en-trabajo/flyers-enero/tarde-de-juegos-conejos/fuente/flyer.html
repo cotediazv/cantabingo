@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Manrope:wght@600;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Propuesta Tarde de juegos (domingos de Frida), Code 2, 28 dic. Los 5 conejos de KRB jugando a lo que se juega en la sala,
+   delante de la pantalla real de El Rosko. Capturas reales de la Sala (datos de prueba). Sin Nano Banana. */
+:root{--noche:#0c0b12;--texto:#f3eee6;--tenue:#a59fb0;--foco:#f4bf5a;--c:#e0338f;--rosa:#ff8cc6;
+  --disp:"Big Shoulders Display",Impact,sans-serif;--mono:"JetBrains Mono",monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;overflow:hidden;background:var(--noche);color:var(--texto);font-family:Manrope,sans-serif}
+.L{position:relative;width:1080px;overflow:hidden}
+.fondo{position:absolute;left:0;top:0;right:0;bottom:0;background:
+  radial-gradient(ellipse 70% 40% at 50% var(--gy),rgba(224,51,143,.55),rgba(224,51,143,.12) 55%,transparent 75%),
+  radial-gradient(circle at 10% 95%,rgba(244,191,90,.16),transparent 40%),
+  linear-gradient(180deg,#22091d,#120814 45%,#0a080f)}
+.focos{position:absolute;left:0;right:0;top:0;height:var(--fh);background:
+  conic-gradient(from 160deg at 15% -5%,transparent 0 10deg,rgba(255,140,198,.18) 14deg,transparent 22deg 360deg),
+  conic-gradient(from 178deg at 85% -5%,transparent 0 4deg,rgba(244,191,90,.16) 9deg,transparent 16deg 360deg),
+  conic-gradient(from 170deg at 50% -5%,transparent 0 6deg,rgba(255,255,255,.08) 10deg,transparent 14deg 360deg)}
+.conf{position:absolute;width:14px;height:7px;border-radius:2px;opacity:.9}
+.top{position:absolute;left:60px;right:60px;display:flex;align-items:center;gap:20px;z-index:20}
+.top h2{font-family:var(--disp);font-weight:800;font-size:50px;text-transform:uppercase;line-height:1;white-space:nowrap}
+.top h2 b{color:var(--foco)}
+.top i{flex:1;min-width:120px;height:2px;background:linear-gradient(90deg,var(--foco),rgba(244,191,90,.1))}
+.top img{height:110px}
+.tv{position:absolute;left:50%;z-index:2;transform:translateX(-50%);padding:12px;background:#07060b;border-radius:16px;
+  box-shadow:0 0 0 3px #2b2433,0 0 80px rgba(224,51,143,.55),0 30px 60px rgba(0,0,0,.6)}
+.tv img{display:block;width:100%;border-radius:6px}
+.tv:after{content:"";position:absolute;left:12px;right:12px;top:12px;bottom:12px;border-radius:6px;
+  background:linear-gradient(160deg,rgba(255,255,255,.10),transparent 35%)}
+.piso{position:absolute;left:0;right:0;z-index:3;height:260px;background:radial-gradient(ellipse 60% 50% at 50% 50%,rgba(224,51,143,.35),transparent 70%)}
+.k{position:absolute;width:572px;height:1000px;transform-origin:0 0;z-index:5}
+.k img.p{position:absolute;left:0;top:0;width:572px;height:1000px}
+.k .sombra{position:absolute;left:96px;top:960px;width:380px;height:60px;border-radius:50%;background:rgba(0,0,0,.55);filter:blur(10px)}
+.cel{position:absolute;background:#0b0a10;border-radius:34px;padding:12px;box-shadow:0 0 0 4px #3a3343,0 18px 40px rgba(0,0,0,.6);overflow:hidden}
+.cel .v{width:100%;height:100%;border-radius:24px;background-size:100% auto;background-position:50% 0;background-repeat:no-repeat}
+.bola{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff4cf,#f4bf5a 45%,#b9832a 100%);
+  box-shadow:0 14px 30px rgba(0,0,0,.5),inset 0 -10px 24px rgba(120,70,10,.45);display:flex;align-items:center;justify-content:center}
+.bola .in{width:66%;height:66%;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:var(--disp);font-weight:900;color:#1a1407;line-height:.85}
+.mic{position:absolute;transform-origin:50% 100%}
+.mic .cab{width:100%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#c9c3d1 40%,#6e6878);
+  box-shadow:inset 0 0 0 6px rgba(0,0,0,.15)}
+.mic .ca{width:44%;margin:-6px auto 0;height:140px;background:linear-gradient(90deg,#111,#3b3543 45%,#111);border-radius:0 0 30px 30px}
+.nota{position:absolute;font-size:70px;color:var(--rosa);text-shadow:0 0 20px rgba(255,140,198,.8);font-family:serif}
+.sub{position:absolute;left:0;right:0;text-align:center;z-index:20;font-family:var(--mono);font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--rosa);text-shadow:0 2px 14px rgba(0,0,0,.9)}
+.titulo{position:absolute;left:0;right:0;text-align:center;z-index:20;font-family:var(--disp);font-weight:900;text-transform:uppercase;line-height:.85;text-shadow:0 8px 40px rgba(0,0,0,.8)}
+.titulo b{color:var(--foco)}
+.juegos{position:absolute;left:40px;right:40px;text-align:center;z-index:20;font-family:var(--disp);font-weight:800;text-transform:uppercase;letter-spacing:.03em;line-height:1.25}
+.juegos span{white-space:nowrap}
+.juegos i{display:inline-block;width:10px;height:10px;margin:0 14px 5px;background:var(--c);transform:rotate(45deg)}
+.tab{position:absolute;left:60px;right:60px;display:grid;grid-template-columns:1fr 1fr;gap:6px;z-index:20}
+.tab div{background:#1b1622;padding:18px 26px 16px}
+.tab div.on{background:#2b2214;box-shadow:inset 0 3px 0 var(--foco)}
+.tab small{display:block;font-family:var(--mono);font-size:20px;letter-spacing:.14em;text-transform:uppercase;color:var(--tenue)}
+.tab b{display:block;font-family:var(--disp);font-weight:800;font-size:58px;line-height:1;margin-top:6px}
+.tab .on b{color:var(--foco)}
+.lugar{position:absolute;left:0;right:0;text-align:center;z-index:20;font-family:var(--mono);font-weight:700;font-size:28px;letter-spacing:.18em}
+.lugar span{color:var(--rosa)}
+.krb{position:absolute;left:50%;transform:translateX(-50%);z-index:20}
+</style></head><body><div class="L" id="L"><div class="fondo"></div><div class="focos"></div></div>
+<script>
+const q=new URLSearchParams(location.search);const F=q.get('f')||'post';
+const M={post:{H:1350,gy:'38%',fh:700,top:40,lg:110,tv:[150,880],piso:560,ks:.38,ky:465,km:.42,kmy:470,sub:[892,28],tit:[926,120],jg:[1036,30],tab:1116,lu:1254,kb:[1286,42]},
+ historia:{H:1920,gy:'34%',fh:1000,top:150,lg:120,tv:[290,1000],piso:900,ks:.50,ky:720,km:.56,kmy:715,sub:[1272,32],tit:[1312,150],jg:[1458,38],tab:1572,lu:1735,kb:[1790,60]}}[F];
+const L=document.getElementById('L');L.style.height=M.H+'px';document.body.style.height=M.H+'px';
+L.style.setProperty('--gy',M.gy);L.style.setProperty('--fh',M.fh+'px');
+function el(h){const t=document.createElement('template');t.innerHTML=h.trim();const e=t.content.firstChild;L.appendChild(e);return e}
+// confeti
+const cc=['#e0338f','#f4bf5a','#ff8cc6','#7350c8','#33b8e0','#3fcf6a'];let sd=7;const rnd=()=>{sd=(sd*9301+49297)%233280;return sd/233280};
+for(let i=0;i<46;i++){const y=rnd()*M.H*0.62;el(`<i class="conf" style="left:${rnd()*1060}px;top:${y}px;background:${cc[i%6]};transform:rotate(${rnd()*180}deg);z-index:${y<M.tv[0]?1:6}"></i>`)}
+el(`<div class="top" style="top:${M.top}px"><h2>Domingos <b>3 · 10 · 17 · 24 · 31</b> · Enero</h2><i></i><img src="frida-logo.png" style="height:${M.lg}px"></div>`);
+el(`<div class="tv" style="top:${M.tv[0]}px;width:${M.tv[1]}px"><img src="rosko-tablero-sinqr.jpg"></div>`);
+el(`<div class="piso" style="top:${M.piso}px"></div>`);
+// conejo: brazos con pivote (der = izquierda de la pantalla)
+const PV={der:[184.2,565.8],izq:[388.2,565.8]},HV={der:[-69,240],izq:[68,240]};
+function mano(l,a){const r=a*Math.PI/180,[vx,vy]=HV[l],[px,py]=PV[l];return [px+vx*Math.cos(r)-vy*Math.sin(r),py+vx*Math.sin(r)+vy*Math.cos(r)]}
+function conejo(c,cx,y,s,o){const k=el(`<div class="k" style="left:${cx-286*s}px;top:${y}px;transform:scale(${s})"></div>`);
+  k.innerHTML=`<div class="sombra"></div><img class="p" src="k-${c}-cuerpo-sonrie.png">`;
+  const arm=(l,a,src)=>{const [px,py]=PV[l];k.insertAdjacentHTML('beforeend',`<img class="p" src="k-${c}-${src||('brazo-'+l)}.png" style="transform-origin:${px}px ${py}px;transform:rotate(${a}deg)">`)};
+  arm('der',o.der||0);arm('izq',o.izq||0,o.abierta?'brazo-izq-abierta':null);
+  if(o.prop)k.insertAdjacentHTML('beforeend',o.prop(mano));return k}
+const cel=(img,x,y,w,h,rot)=>`<div class="cel" style="left:${x-w/2}px;top:${y-h*0.62}px;width:${w}px;height:${h}px;transform:rotate(${rot||0}deg)"><div class="v" style="background-image:url(${img})"></div></div>`;
+const S=M.ks,Y=M.ky;
+conejo('rojo',150,Y+10,S,{der:-72,prop:m=>{const[x,y]=m('der',-72);return cel('cel-bingo.jpg',x-30,y,230,420,-6)}});
+conejo('amarillo',345,Y-30,S,{der:-62,izq:62,prop:m=>{const[x1,y1]=m('der',-62),[x2,y2]=m('izq',62);const cx=(x1+x2)/2,cy=(y1+y2)/2-20,R=150;
+  return `<div class="bola" style="left:${cx-R}px;top:${cy-R}px;width:${2*R}px;height:${2*R}px"><div class="in"><span style="font-size:52px">G</span><span style="font-size:120px">47</span></div></div>`}});
+conejo('celeste',735,Y-30,S,{izq:72,prop:m=>{const[x,y]=m('izq',72);return cel('desafio-cel-desafio.jpg',x+30,y,230,420,6)}});
+conejo('verde',930,Y+10,S,{abierta:1,der:-72,prop:m=>{const[x,y]=m('der',-72);return cel('festival-cel-voto.jpg',x-20,y,230,420,-4)}});
+const km=conejo('morado',540,M.kmy,M.km,{der:125,izq:-130,prop:m=>{const[x,y]=m('izq',-130);
+  return `<div class="mic" style="left:${x-50}px;top:${y-234}px;width:100px;height:234px;transform:rotate(-78deg)"><div class="cab"></div><div class="ca"></div></div>`+
+  `<span class="nota" style="left:520px;top:30px;font-size:130px">♪</span><span class="nota" style="left:-60px;top:60px;font-size:110px">♫</span>`}});
+km.style.zIndex=6;
+el(`<div class="sub" style="top:${M.sub[0]}px;font-size:${M.sub[1]}px">Con Gonzalo de Santa María</div>`);
+el(`<div class="titulo" style="top:${M.tit[0]}px;font-size:${M.tit[1]}px">Tarde de <b>juegos</b></div>`);
+el(`<div class="juegos" style="top:${M.jg[0]}px;font-size:${M.jg[1]}px"><span>Bingo</span><i></i><span>El Rosko</span><i></i><span>El Festival</span><i></i><span>El objeto más extraño</span><br><span>¿Quién quiere ser ganador?</span></div>`);
+el(`<div class="tab" style="top:${M.tab}px"><div><small>Música</small><b>13:30</b></div><div class="on"><small>Tarde de juegos</small><b>14:00</b></div></div>`);
+el(`<div class="lugar" style="top:${M.lu}px">QINTO · <span>CENCO COSTANERA</span></div>`);
+el(`<img class="krb" src="krb-stage.svg" style="top:${M.kb[0]}px;height:${M.kb[1]}px">`);
+</script></body></html>
