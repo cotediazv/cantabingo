@@ -158,10 +158,16 @@
       // las alternativas sin partir palabras («Charquicá / n»): se achica la letra, igual en las cuatro; en el celular, además,
       // hasta que las cuatro quepan en la barra fija de abajo sin desplazarse por dentro (C y D no quedan bajo el botón verde), con piso de 14 px
       const fitOpts = () => {
+        const bar0 = box.querySelector('.dc-opts.barra-abajo'); if (bar0) bar0.classList.remove('apretado', 'alto');
         const sp = [...box.querySelectorAll('.dc-opts button span')]; window.fitRankList(sp);
-        const bar = box.querySelector('.dc-opts.barra-abajo'); if (!bar || !sp.length || getComputedStyle(bar).position !== 'fixed') return;
+        const bar = bar0; if (!bar || !sp.length || getComputedStyle(bar).position !== 'fixed') return;
+        const over = () => bar.scrollHeight > bar.clientHeight + 1;
         let f = Math.min(...sp.map((x) => parseFloat(getComputedStyle(x).fontSize) || 20));
-        while (bar.scrollHeight > bar.clientHeight + 1 && f > 14) { f = Math.max(14, f - 0.5); sp.forEach((x) => { x.style.fontSize = `${f}px`; }); }
+        while (over() && f > 14) { f = Math.max(14, f - 0.5); sp.forEach((x) => { x.style.fontSize = `${f}px`; }); }
+        // ya en 14 px y aún no caben (pantallas bajas, 360x740): botones con menos relleno y, en /animador, la barra hasta 50vh
+        // (pedido del diseñador del consejo, 28 dic; clases en styles.css)
+        if (over()) bar.classList.add('apretado');
+        if (over() && document.body.classList.contains('anim')) bar.classList.add('alto');
       };
       fitOpts(); requestAnimationFrame(fitOpts);
       const form = $('#dc-new');

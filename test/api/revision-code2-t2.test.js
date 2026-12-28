@@ -32,12 +32,19 @@ test('Las reglas están en su lugar (Rosko, desafío, versión de prueba, 500 Mi
   assert.match(lee('public/app.js'), /document\.body\.classList\.toggle\('con-enlace', !!document\.getElementById\('ctl-home-link'\)\)/);
   assert.ok(!/:has\(/.test(css.slice(css.lastIndexOf('revisión de Code 2, 28 dic') - 4000)), 'sin :has() en lo nuevo');
   // /animador: las cuatro alternativas caben en la barra fija sin desplazarse por dentro (piso 14 px)
-  assert.match(lee('public/desafio-ui.js'), /while \(bar\.scrollHeight > bar\.clientHeight \+ 1 && f > 14\)/);
+  assert.match(lee('public/desafio-ui.js'), /const over = \(\) => bar\.scrollHeight > bar\.clientHeight \+ 1;[\s\S]*while \(over\(\) && f > 14\)/);
   // /cc: la alternativa no hereda el óvalo de los botones
   assert.match(cc, /\.dopt \{ border-radius: 14px; \}/);
   // /animador: las negritas a mitad de frase de las instrucciones siguen en la frase
   assert.match(lee('public/animador-ui.js'), /el\.querySelectorAll\('li b'\)\.forEach\(\(b\) => \{ const p = b\.previousSibling; if \(p && \(p\.nodeType !== 3 \|\| p\.textContent\.trim\(\)\)\) b\.classList\.add\('an-in'\); \}\)/);
   assert.match(css, /#an-howto li b\.an-in \{ display: inline;/);
+  // diseñador (28 dic): en pantallas bajas, «apretado» y, en /animador, «alto»; el aviso de instrucciones se baja por dentro
+  const des = lee('public/desafio-ui.js');
+  assert.match(des, /if \(over\(\)\) bar\.classList\.add\('apretado'\);/);
+  assert.match(des, /if \(over\(\) && document\.body\.classList\.contains\('anim'\)\) bar\.classList\.add\('alto'\);/);
+  assert.match(css, /\.dc-opts\.apretado button \{ padding: 8px 10px; \}/);
+  assert.match(css, /body\.anim \.dc-opts\.barra-abajo\.alto \{ max-height: 50vh; \}/);
+  assert.match(css, /#an-howto \.an-card \{ max-height: 100%; overflow-y: auto;/);
   for (const f of COPIAS) {
     const ui = lee(f);
     assert.ok(ui.includes('freno al 100\u00a0%') && ui.includes('acelerador al 100\u00a0%'), `${f}: la lámina con espacio duro`);
@@ -98,6 +105,15 @@ test('En el celular (390 px): el turno del Rosko sin palabras partidas, la etiqu
   await ph.waitForSelector('#an-howto li', { timeout: 8000 }); await sleep(400);
   const malas = await ph.evaluate(() => [...document.querySelectorAll('#an-howto li')].filter((li) => li.innerText.split('\n').some((x) => /^[,.;:]/.test(x.trim()))).length);
   assert.equal(malas, 0, 'ninguna línea de las instrucciones empieza con puntuación');
+  // el aviso cabe en la pantalla y se baja por dentro hasta «Gana el último en pie» sin cerrarse
+  const av = await ph.evaluate(() => { const c = document.querySelector('#an-howto .an-card'); const r = c.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, alto: globalThis.innerHeight, baja: c.scrollHeight > c.clientHeight }; });
+  assert.ok(av.top >= 0 && av.bottom <= av.alto, `el aviso cabe en la pantalla (${Math.round(av.top)}–${Math.round(av.bottom)} de ${av.alto})`);
+  await ph.mouse.move(195, 420); await ph.mouse.wheel(0, 2000); await sleep(400);
+  const ult = await ph.evaluate(() => { const lis = document.querySelectorAll('#an-howto li'); const r = lis[lis.length - 1].getBoundingClientRect(); return { bottom: r.bottom, abierto: !!document.getElementById('an-howto') }; });
+  assert.ok(ult.abierto, 'bajar dentro del aviso no lo cierra');
+  assert.ok(ult.bottom <= av.bottom, 'bajando se lee la última línea («Gana el último en pie»)');
+  await ph.mouse.click(195, 420); await sleep(300);
+  assert.equal(await ph.evaluate(() => document.getElementById('an-howto')), null, 'tocar sigue cerrando el aviso');
   // 3) «versión de prueba» en una sola línea
   const pe = await abrir('/?mudo=1#/enpiectl');
   await pe.waitForSelector('.ep-test', { timeout: 8000 });

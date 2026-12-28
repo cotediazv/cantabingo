@@ -5278,3 +5278,12 @@ body.gc-screen.crg-nopista-on .venue-mark.vm-obs { top: 10vh; right: 10vh; }
    empezaba con «, pero…» (revisión de Code 2, 28 dic). La que abre la línea («Premio mayor» de El Rosko) queda igual.
    La clase «an-in» la pone animador-ui.js */
 #an-howto li b.an-in { display: inline; font-family: inherit; font-size: inherit; line-height: inherit; text-transform: none; margin: 0; font-weight: 800; }
+/* ¿Quién quiere ser ganador? en el celular: si con la letra ya en 14 px las cuatro alternativas aún no caben en la barra
+   fija de abajo (pantallas bajas, como 360x740), desafio-ui.js pone «apretado» (menos relleno y separación) y, en /animador,
+   «alto» (la barra hasta 50vh): así se ven las cuatro completas sobre «Respuesta definitiva» (diseñador del consejo, 28 dic) */
+.dc-opts.apretado { gap: 6px; }
+.dc-opts.apretado button { padding: 8px 10px; }
+body.anim .dc-opts.barra-abajo.alto { max-height: 50vh; }
+/* /animador, el aviso «📢 Instrucciones»: si es más alto que la pantalla (El último en pie), se baja dentro del aviso, como el
+   de Las 500 Millas. Tocar cierra como antes; deslizar el dedo para bajar no es un toque y no lo cierra (diseñador, 28 dic) */
+#an-howto .an-card { max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
