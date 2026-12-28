@@ -39,6 +39,8 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:#030306;color:
 .lugar{margin-top:20px;font:500 19px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase}.lugar span{color:var(--ac)}
 .krb{display:block;margin:16px auto 0;width:78px}
 .tj .n .min{text-transform:none}
+.tj.osc::after{height:52%;background:linear-gradient(180deg,transparent 0,rgba(14,6,18,.8) 45%,rgba(14,6,18,.96) 100%) !important}
+.tj.osc .tx{text-shadow:0 2px 8px rgba(0,0,0,.9)}
 </style></head><body>
 <div class="fondo"></div>
 <div class="cab" id="cab"></div>
@@ -67,10 +69,10 @@ const LOC={
   lugar:'Qinto · <span>Cenco Costanera</span>',
   hor:[['Viernes','19:00 Música · 19:30 Previa en vivo · 20:00 Karaoke · 21:00 Dobles · 22:00 Karaoke interactivo'],['Domingo','13:30 Música · 14:15 Tarde de juegos · 16:15 Cierre']],
   F:[['Domingos 3 · 10 · 17 · 24 · 31','','Tarde de juegos','03_frida-kahlo_tarde-de-juegos.jpg',.5,.28],
-     ['Vie 8','Doble de','Marc Anthony','08_frida-kahlo_doble-de-marc-anthony.jpg',.55,.3],
-     ['Vie 15','Doble de','Celia Cruz','15_frida-kahlo_doble-de-celia-cruz.jpg',.5,.2],
-     ['Vie 22','Doble de','Thalía','22_frida-kahlo_doble-de-thalia.jpg',.5,.35],
-     ['Vie 29','Doble de','Selena','29_frida-kahlo_doble-de-selena.jpg',.35,.25]],
+     ['Vie 8','Doble de','Marc Anthony','08_frida-kahlo_doble-de-marc-anthony.jpg',.5,0],
+     ['Vie 15','Doble de','Celia Cruz','15_frida-kahlo_doble-de-celia-cruz.jpg',.5,0],
+     ['Vie 22','Doble de','Thalía','22_frida-kahlo_doble-de-thalia.jpg',.5,0],
+     ['Vie 29','Doble de','Selena','29_frida-kahlo_doble-de-selena.jpg',.4,0,'osc']],
   rows:[[[0],[1,2],[3,4]],[[0],[1,2],[3,4]]]},
  tobalaba:{ac:'#ffb3a8',logo:'<div class="eg" style="zoom:ZZ"><span class="e1">Espacio</span><span class="e2">Gastronómico</span><span class="e3">de Mallplaza Tobalaba</span></div>',lw:[1,1.25],
   lugar:'Espacio Gastronómico · <span>Mallplaza Tobalaba</span>',
@@ -78,7 +80,7 @@ const LOC={
   F:[['Vie 8','Noche de juegos XL + Full premios','Especial KRB Rock Latino','08_tobalaba_noche-de-juegos-xl.jpg',.5,.3],
      ['Vie 15','Noche de juegos XL + Full premios','Especial KRB 90<span class="min">s</span>','15_tobalaba_noche-de-juegos-xl.jpg',.5,.3],
      ['Vie 22','Noche de juegos XL + Full premios','Especial KRB Pop Latino','22_tobalaba_noche-de-juegos-xl.jpg',.5,.3],
-     ['Vie 29','Noche de juegos XL + Full premios','Especial KRB Hits 2000','29_tobalaba_noche-de-juegos-xl.jpg',.5,.3]],
+     ['Vie 29','Noche de juegos XL + Full premios','Especial KRB Hits 2000','29_tobalaba_noche-de-juegos-xl.jpg',.5,.15]],
   rows:[[[0,1],[2,3]],[[0,1],[2,3]]]}};
 const L=LOC[l];set('--ac',L.ac);if(l==='frida')document.head.insertAdjacentHTML('beforeend',`<style>
 /* Frida más clara (Cote, 1 dic: «La cartelera de frida encuentro que esta muy oscura»): fondo magenta/morado, luces más visibles y fotos más luminosas */
@@ -117,7 +119,7 @@ const fit=(x,w,min)=>{let f=parseFloat(getComputedStyle(x).fontSize);while(x.scr
   let ci=0;
   rows.forEach((r,ri)=>{const h=Hs[ri],w0=Math.floor((W-g*(r.length-1))/r.length);
     const fe=document.createElement('div');fe.className='fila';m.appendChild(fe);
-    r.forEach((idx,j)=>{const f=L.F[idx],im=I[idx];const w=w0;const t=document.createElement('div');t.className='tj';t.style.width=w+'px';t.style.height=h+'px';
+    r.forEach((idx,j)=>{const f=L.F[idx],im=I[idx];const w=w0;const t=document.createElement('div');t.className='tj'+(f[6]==='osc'?' osc':'');t.style.width=w+'px';t.style.height=h+'px';
       t.style.setProperty('--fx',(f[4]*100)+'%');t.style.setProperty('--lc',LUZ[(ci++)%LUZ.length]);
       let img='';if(im){const s=Math.max(w/im.naturalWidth,h/im.naturalHeight),iw=im.naturalWidth*s,ih=im.naturalHeight*s;
         const x=Math.min(0,Math.max(w-iw,w/2-f[4]*iw)),y=Math.min(0,Math.max(h-ih,h*.3-f[5]*ih));
