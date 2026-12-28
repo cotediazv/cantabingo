@@ -72,7 +72,7 @@ const LOC={
      ['Vie 8','Doble de','Marc Anthony','08_frida-kahlo_doble-de-marc-anthony.jpg',.5,0],
      ['Vie 15','Doble de','Celia Cruz','15_frida-kahlo_doble-de-celia-cruz.jpg',.5,0],
      ['Vie 22','Doble de','Thalía','22_frida-kahlo_doble-de-thalia.jpg',.5,0],
-     ['Vie 29','Doble de','Selena','29_frida-kahlo_doble-de-selena.jpg',.4,0,'osc']],
+     ['Vie 29','Doble de','Selena','29_frida-kahlo_doble-de-selena.jpg',.4,0,'osc',{z:1,dy:0,x:null,src:1}]],
   rows:[[[0],[1,2],[3,4]],[[0],[1,2],[3,4]]]},
  tobalaba:{ac:'#ffb3a8',logo:'<div class="eg" style="zoom:ZZ"><span class="e1">Espacio</span><span class="e2">Gastronómico</span><span class="e3">de Mallplaza Tobalaba</span></div>',lw:[1,1.25],
   lugar:'Espacio Gastronómico · <span>Mallplaza Tobalaba</span>',
@@ -109,7 +109,7 @@ const LUZ=['#e0338f','#47b8e6','#f4bf5a','#8040e8','#e5413a'];
 const load=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=B+s});
 const fit=(x,w,min)=>{let f=parseFloat(getComputedStyle(x).fontSize);while(x.scrollWidth>w&&f>min){f-=1;x.style.fontSize=f+'px'}};
 (async()=>{
-  const I=await Promise.all(L.F.map(f=>load(f[3])));await document.fonts.ready;
+  const I=await Promise.all(L.F.map(f=>load(f[3])));const I2=await Promise.all(L.F.map(f=>f[7]&&f[7].src?load(f[3].replace('.jpg','-ancho.jpg')):null));await document.fonts.ready;
   document.querySelectorAll('.hor div').forEach(d=>fit(d,1000,12));
   const cab=document.getElementById('cab').getBoundingClientRect(),pie=document.querySelector('.pie').getBoundingClientRect();
   const top=cab.bottom+(story?40:26),bot=pie.top-(story?36:18),m=document.getElementById('mos');m.style.top=top+'px';
@@ -119,10 +119,10 @@ const fit=(x,w,min)=>{let f=parseFloat(getComputedStyle(x).fontSize);while(x.scr
   let ci=0;
   rows.forEach((r,ri)=>{const h=Hs[ri],w0=Math.floor((W-g*(r.length-1))/r.length);
     const fe=document.createElement('div');fe.className='fila';m.appendChild(fe);
-    r.forEach((idx,j)=>{const f=L.F[idx],im=I[idx];const w=w0;const t=document.createElement('div');t.className='tj'+(f[6]==='osc'?' osc':'');t.style.width=w+'px';t.style.height=h+'px';
+    r.forEach((idx,j)=>{const f=L.F[idx];let im=I[idx];if(I2[idx]&&w0/h>1.3)im=I2[idx];const w=w0;const t=document.createElement('div');t.className='tj'+(f[6]==='osc'?' osc':'');t.style.width=w+'px';t.style.height=h+'px';
       t.style.setProperty('--fx',(f[4]*100)+'%');t.style.setProperty('--lc',LUZ[(ci++)%LUZ.length]);
-      let img='';if(im){const s=Math.max(w/im.naturalWidth,h/im.naturalHeight),iw=im.naturalWidth*s,ih=im.naturalHeight*s;
-        const x=Math.min(0,Math.max(w-iw,w/2-f[4]*iw)),y=Math.min(0,Math.max(h-ih,h*.3-f[5]*ih));
+      let img='';if(im){const P=(f[7]&&w/h>1.3)?f[7]:{z:1,dy:0,x:null};const s=Math.max(w/im.naturalWidth,h/im.naturalHeight)*P.z,iw=im.naturalWidth*s,ih=im.naturalHeight*s;
+        const x=P.x!==null?P.x*(w-iw):Math.min(0,Math.max(w-iw,w/2-f[4]*iw)),y=Math.min(0,Math.max(h-ih,h*.3-f[5]*ih))+P.dy*h;
         img=`<img src="${im.src}" style="width:${iw}px;height:${ih}px;left:${x}px;top:${y}px">`}
       t.innerHTML=`${img}<div class="tx"><div class="d">${f[0]}</div>${f[1]?`<div class="a">${f[1]}</div>`:''}<div class="n">${f[2]}</div></div>`;fe.appendChild(t)})});
   document.querySelectorAll('.tj .n').forEach(n=>fit(n,n.parentElement.clientWidth,20));
