@@ -972,6 +972,8 @@ window.readAloud = (game, lines) => `<details class="panel howto" open><summary>
 // Top 5 de la Trivia en el celular (pedido de Code 2 por Code 0, 28 nov; regla de Cote: nombres siempre completos): si un
 // nombre no cabe, se achica la letra en vez de cortarlo con «…»
 window.fitTopNames = (root) => { if (root) root.querySelectorAll('.pcrowd-top span').forEach((el) => window.fitOneLine(el, 9)); };
+// Rankings del panel y del aviso del animador (revisión de Code 2, 28 dic): pasan de línea entre palabras y, si una palabra no cabe, se achica la letra
+window.fitRankNames = (root) => { if (root) root.querySelectorAll('.rank-ann-list b, #an-rank li b').forEach((el) => window.fitOneLine(el, 9)); };
 window.fitOneLine = (el, min = 9) => {
   if (!el || !el.isConnected) return;
   el.style.fontSize = '';

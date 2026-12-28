@@ -993,7 +993,7 @@ views.carrera = function () {
       gp += '<p><b>' + h(st.gp.fase === 'practica' ? 'Práctica libre' : st.gp.fase === 'clas' ? 'Clasificación · vuelta lanzada' : 'Carrera') + '</b>' + (st.gp.des ? ' · pregunta ' + h(String(st.gp.des.n || '')) + ': ' + h(st.gp.des.nombre || '') : '') + '</p>';
     }
     // la pole: «📣 Para anunciar»
-    if (st && st.gp && st.gp.pole && st.gp.fase === 'parrilla' && st.phase === 'bets' && st.race === (st.first || 1)) { var ph = (st.horses || []).filter(function (x) { return x.horse === st.gp.pole.horse; })[0]; if (ph) gp += '<p style="background:#222;color:#fff;padding:.6em .8em;border-radius:10px"><b>📣 Para anunciar:</b> pole position para ' + h(ph.hname) + ' · ' + h(ph.name) + '</p>'; }
+    if (st && st.gp && st.gp.pole && st.gp.fase === 'parrilla' && st.phase === 'bets' && st.race === (st.first || 1)) { var ph = (st.horses || []).filter(function (x) { return x.horse === st.gp.pole.horse; })[0]; if (ph) gp += '<p style="background:#222;color:#fff;padding:.6em .8em;border-radius:10px"><b>📣 Para anunciar:</b> pole position para ' + h(ph.hname) + (ph.name !== ph.hname ? ' · ' + h(ph.name) : '') + '</p>'; }
     // Grand Prix: el aviso de volante apagado antes de largar (Code 0 por Cote, 20 dic), también aquí
     if (st && st.cfg && st.cfg.modo === 'gp' && st.phase === 'bets') {
       var PASO = { activa: 'falta tocar «Toca aquí»', dale: 'falta tocar «Permitir»', nopermiso: 'tocó «No permitir»: que cierre la pestaña y vuelva a escanear el QR', rota: 'falta la pantalla completa', volver: 'salió de la pantalla completa' };

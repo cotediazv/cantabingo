@@ -5248,3 +5248,7 @@ body.gc-screen.crg-nopista-on .venue-mark.vm-obs { top: 10vh; right: 10vh; }
 .lm-bar.lm-open .lm-b .lm-off2 { background: #5a1f24; }
 .lm-sc.lm-nuevo .lm-fam { align-self: flex-start; }
 .lm-sc .lm-cg button, .lm-sc .lm-cg button.on { border-left-width: 2px; }
+/* Rankings de la Trivia del Rosko y de ¿Quién quiere ser ganador? en el panel y el aviso del animador: los nombres no se
+   cortan a mitad de palabra («MONTENEGR / O»; revisión de Code 2, 28 dic). Pasan de línea solo entre palabras y, si una
+   palabra no cabe, se achica la letra (window.fitRankNames en app.js) */
+.rank-ann .rank-ann-list b, #an-rank li b { min-width: 0; overflow-wrap: normal; word-break: normal; }

@@ -110,6 +110,7 @@
     el.innerHTML = `<div class="an-card"><b>🏅 Ranking de la Trivia · los 5 primeros</b>${items.length ? `<ol>${items.map((li) => li.outerHTML).join('')}</ol>` : '<p>Todavía nadie suma puntos</p>'}<small>Toca para seguir</small></div>`;
     el.onclick = () => el.remove();
     document.body.appendChild(el);
+    window.fitRankNames(el); // nombres completos: se achica la letra, no se cortan (revisión de Code 2, 28 dic)
   };
   setInterval(rankPop, 500);
 

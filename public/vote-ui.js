@@ -117,7 +117,7 @@
   }).join('')}</div>` : ''}`;
       } else if (st.phase === 'results') {
         html = `<h2>Resultados</h2>
-          ${st.next ? `<div class="vc-read"><small>Lo que viene (el nombre sale en pantalla y aquí al revelarlo, pedido de Cote)</small><em>${ord(st.next.place)}</em></div>
+          ${st.next ? `<div class="vc-read"><small>Lo que viene (el nombre sale en pantalla y aquí al revelarlo)</small><em>${ord(st.next.place)}</em></div>
             <button class="primary big paso" data-act="reveal">Revelar ${ord(st.next.place)}</button>`
     : `<div class="vc-read"><small>Quedan los dos finalistas</small><span>Sus nombres salen en pantalla y aquí al tocar el botón</span></div>
             <button class="primary big paso" data-act="final">${isK(st) ? '🥁 Redoble de tambores: los dos finalistas' : '⚔️ Gran final: abrir votación'}</button>`}

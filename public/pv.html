@@ -1040,7 +1040,9 @@
       if (sig === last) return;
       last = sig;
       var o = '<div class="abs g-title fit">El último en pie</div><div class="abs v-body" style="top:16rem">';
-      o += '<div class="mid gold">' + s.standing + ' en pie · ' + s.bench + (s.direct || s.phase === 'final' || s.phase === 'done' ? ' fuera' : ' en la banca') + '</div>';
+      var up = s.standing, fpl = (s.phase === 'final' || s.phase === 'done') && s.fin && s.fin.players ? s.fin.players : null, q; // en la final y con el ganador, los finalistas que siguen (revisión de Code 2, 28 dic)
+      if (fpl) { up = 0; for (q = 0; q < fpl.length; q++) if (!fpl[q].out) up++; }
+      o += '<div class="mid gold">' + up + ' en pie · ' + (fpl ? s.standing + s.bench - up : s.bench) + (s.direct || s.phase === 'final' || s.phase === 'done' ? ' fuera' : ' en la banca') + '</div>';
       var k; var fp;
       if (s.phase === 'done') o += '<div class="big gold fit" style="margin-top:3rem">' + (s.winner ? '¡Ganó!' : 'Fin del juego') + '</div><b class="big fit" style="display:block">' + h(s.winner ? s.winner.name : 'Nadie quedó en pie') + '</b>';
       else if (s.phase === 'final' && s.fin) { o += '<div class="mid" style="margin-top:2.4rem">La final · en el escenario</div><ol class="rows" style="margin-top:2rem">'; fp = s.fin.players || []; for (k = 0; k < fp.length; k++) o += '<li' + (fp[k].out ? ' style="opacity:.4"' : '') + '>' + h(fp[k].name) + '<i>' + (fp[k].out ? 'Eliminado' : k === s.fin.turn ? 'Su turno' : 'En pie') + '</i></li>'; o += '</ol>'; }

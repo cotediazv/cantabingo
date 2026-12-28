@@ -2,6 +2,14 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Las 500 Millas: revisión de Code 2 de las pantallas del animador (28 dic, Code 1; rama `claude/animador-defectos`, sin publicar) — VIGENTE
+
+- **La pole sin tiempo** (nadie completó la vuelta lanzada: el orden sale de la práctica o de la distancia): la tarjeta «Pole position» del tablero y del GC y «La pole» del panel ya no dicen «… · —»; va el equipo y el piloto, y el tiempo solo si lo hay (lo mismo que pedía el diseñador 2 de `/gps` en la ronda 7). En el desempate del público, donde el auto lleva el nombre de la persona, el nombre va una sola vez (antes «PEDRO … · PEDRO … · —»), también en `/cc`. Juego en vivo y copias `public/gppsim/`, `public/gptsim/` y `public/gpsim/`.
+- **El volante en la lista «Desempate del público · corren»** (`dspList`): no dice «⚠ volante apagado» de los autos virtuales de la sala simulada (el resumen «✅ Todos los volantes encendidos» y la lista de cada auto ya los saltaban, así que se veían los dos a la vez) ni de nadie mientras corren (práctica, clasificación y carrera: el servidor mide el volante solo antes de largar).
+- **El reloj de la vuelta como código** («<small class="gpt-env">…» en la lista de la práctica del panel): ya estaba arreglado desde el 27 dic (`7b748a1`); la prueba nueva lo vigila en las cuatro copias.
+- **«Equipo …» bajo «Ganador del público»**: en «📣 Para anunciar» del final, la línea del equipo es la del **piloto campeón**, no la del ganador del público (que en el desempate corre en el auto que le tocó, y durante el juego puede cambiar de equipo si el suyo queda fuera). No se cambió: pregunta para Cote.
+- Prueba: `test/api/carrera-500-revision.test.js`.
+
 ## Las 500 Millas: el tablero con la carrera en 3D a pantalla completa, el GC de la trivia y la repetición de los choques (27 dic, Cote; rama `claude/tablero-500-pantalla-completa`, sin publicar) — VIGENTE
 
 **Ajuste de Cote al ver la captura (27 dic):** «la vuelta uno de 3, por ejemplo, debería ir al lado izquierdo sobre el tablero de los tiempos, como lo hacen normalmente las carreras de Fórmula 1» → la vuelta va a la cabeza de la torre, sobre «LAS 500 MILLAS». «Y en la repetición debería ir en la esquina arriba, debajo de los logos» → el recuadro de la repetición va arriba a la derecha bajo los logos, y «ON BOARD» baja cuando hay repetición. «Pero el resto está perfecto.»

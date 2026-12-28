@@ -16,8 +16,9 @@
   const hearts = (n, max = 3) => '❤️'.repeat(Math.max(0, n)) + '🖤'.repeat(Math.max(0, max - n));
   const qTag = (st) => (st.direct ? `Recta final · pregunta ${st.n}` : `Ronda ${st.round} de ${st.rounds} · pregunta ${st.inRound} de ${st.perRound}`);
   // En la final cuentan los finalistas que siguen en el escenario (el 3.º puede venir de los que cayeron en la última pregunta;
-  // simulación del 26 nov: arriba decía «2 en pie» con 3 finalistas)
-  const upOf = (st) => (st.phase === 'final' && st.fin && st.fin.players ? st.fin.players.filter((p) => !p.out).length : st.standing);
+  // simulación del 26 nov: arriba decía «2 en pie» con 3 finalistas); con el ganador decidido, también (queda 1 en pie;
+  // revisión de Code 2, 28 dic: decía «3 en pie» con el ganador en pantalla)
+  const upOf = (st) => ((st.phase === 'final' || st.phase === 'done') && st.fin && st.fin.players ? st.fin.players.filter((p) => !p.out).length : st.standing);
   const counters = (st) => `<span class="ep-c up"><b>${upOf(st)}</b> en pie</span><span class="ep-c"><b>${st.standing + st.bench - upOf(st)}</b> ${st.direct || st.phase === 'final' || st.phase === 'done' ? 'fuera' : 'en la banca'}</span>`;
   // Reloj: cuenta local, sincronizada con la hora del servidor
   let end = 0; let endKey = 0;

@@ -154,6 +154,7 @@
           ${st.q ? `<p class="muted">La respuesta correcta era ${L[st.answer]}: ${esc(st.q.options[st.answer])}</p>` : ''}
           ${crowdEnd()}`);
       }
+      window.fitRankNames(box); // nombres completos en el ranking: se achica la letra, no se cortan (revisión de Code 2, 28 dic)
       const form = $('#dc-new');
       if (form) {
         form.onsubmit = async (e) => {
