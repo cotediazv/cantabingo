@@ -1,0 +1,17 @@
+# Carteleras de enero 2027, una por local (Code 2, 28 dic)
+
+Pedido de Cote (por voz, vía Duet, 28 dic): «Que hagan la cartelera de los locales». Sin publicar.
+
+- Molde: el MOSAICO de diciembre (`cartelera-fotos/mosaico.html`, el que eligió Cote el 1 dic). Una tarjeta por fecha con
+  la foto de su flyer de enero, manchas de luces de colores, Frida con fondo magenta y morado más claro.
+- Post 1080×1350 e historia 1080×1920; en `2k/`, al doble.
+- Fotos: recorte de la parte de la foto de cada flyer de enero (Kennedy y Tobalaba, los de la página «Cartelera de enero»;
+  Frida, `../frida-v3/`). En los de Frida se borró el logo de arriba a la izquierda para que no salga dos veces.
+- Textos: los de cada flyer. Horarios: los de los flyers de enero (`cartelera-2027.js`).
+- Qué va:
+  - Mercado Kennedy: sábados 2, 9, 16, 23 y 30 (tributos) y viernes 8, 15, 22 y 29 (especiales). Los jueves están cerrados en enero.
+  - Frida Kahlo: domingos 3 · 10 · 17 · 24 · 31 (Tarde de juegos, una tarjeta) y viernes 8, 15, 22 y 29 (dobles).
+    Los sábados (Canta y Gana) no van: siguen en pausa y están en consulta con Cote.
+  - Tobalaba: viernes 8, 15, 22 y 29 (Noche de juegos XL). El 29 lleva el flyer de Gonzalo hasta que lleguen los artistas de Hits 2000.
+- Se rehacen con `fuente/render-mosaico-enero.js` dentro de `en-trabajo/flyers-diciembre/cartelera-fotos/`, con los
+  recortes en `ene/` (`DSF=2 OUT=ene-out node render-mosaico-enero.js kennedy:post kennedy:historia frida:post …`).
