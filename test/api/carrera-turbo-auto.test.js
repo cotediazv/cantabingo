@@ -142,7 +142,8 @@ test('la lámina «Así se juega» del Grand Prix en vivo: el texto de Cote (26 
 
 test('el podio final del tablero: solo los escalones, sin la lista que repetía a los tres ni el segundo «Podio»', () => {
   const ui = lee('public/carrera-ui.js');
-  assert.match(ui, /if \(l\.final\) return `<div class="gpr fin">\$\{pod\}<\/div>`;/);
+  // (27 dic: los escalones son ahora el podio de carrera, gpPodioHTML; sigue sin la lista ni el segundo «Podio»)
+  assert.match(ui, /if \(l\.final\) return `<div class="gpr fin">\$\{gpPodioHTML\(l\.order\.slice\(0, 3\), 'tab'\)\}<\/div>`;/);
 });
 
 // Consejo, 26 dic (y fiesta, en /gpt): la respuesta se reintenta hasta que el servidor la recibe; un reintento no se cuenta

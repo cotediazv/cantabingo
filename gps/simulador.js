@@ -49,7 +49,7 @@ const gpBotCon = (db, post) => (b, sid) => { // (/gps ronda 6: fuera del módulo
     const lane = gpCarrilLat(me.horse); // su carril (4 carriles)
     if (b.gp == null || b.gp.gen !== `${c0.gen}:${c0.race}:${run.start}`) { // cada práctica, vuelta lanzada y carrera parte de cero
       const k = Math.max(0, Math.min(1, (b.skill - 0.45) / 0.47)); // 0 el más torpe, 1 el mejor
-      b.gp = { gen: `${c0.gen}:${c0.race}:${run.start}`, q: 0.84 + 0.12 * k + rnd(-0.01, 0.01), err: 0.12 - 0.09 * k, hit: 0, lat: lane, tl: null, curva: '', mal: false, drift: 0, def: 0 };
+      b.gp = { gen: `${c0.gen}:${c0.race}:${run.start}`, q: 0.84 + 0.12 * k + rnd(-0.01, 0.01), err: 0.12 - 0.09 * k, hit: 0, lat: run.lat0 && run.lat0[me.horse] != null ? run.lat0[me.horse] : me.gl != null ? me.gl : lane /* parte donde lo pone el servidor: su cajón de la parrilla o, en la clasificación, la línea de meta (Cote, 27 dic) */, tl: null, curva: '', mal: false, drift: 0, def: 0 };
     }
     const G = b.gp; const top = vmax;
     if ((run.gp || {})[b.token] && g0.lat != null && G.env != null && Math.abs(g0.lat - G.env) > 0.02) G.lat = g0.lat; // (autos chocadores, Cote 22 dic: si un choque lo corrió de lado, el virtual sigue desde donde lo dejó el servidor) // Grand Prix sin tap (22 dic): sin el 70 % sin batería; el turbo lo piden abajo

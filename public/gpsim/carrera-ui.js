@@ -1003,14 +1003,14 @@
     // rectángulo) y el mismo auto quedaba hasta 12 m más adelante o más atrás que en el 3D.
     const gpsPt = (lane, f) => { if (!window.__gps) return pointAt(laneRect(g, lane), f); const c = pointAt(laneRect(g, 2), f); const o = (lane - 2) * g.lw; return { x: c.x - Math.sin(c.h) * o, y: c.y + Math.cos(c.h) * o, h: c.h }; };
     const gpsPtLat = (lat, f, yaw) => { const c = pointAt(laneRect(g, 2), f); const o = gpsLatOff(g, lat, c.h + (yaw || 0), gpMed(st).latMuro, c.h); return { x: c.x - Math.sin(c.h) * o, y: c.y + Math.cos(c.h) * o, h: c.h }; }; // /gps (Cote, 23 dic): el auto del 2D con lat del servidor, entero sobre el asfalto
-    const gpsEnGrid = (h, racing) => !!(window.__gps && !racing && h.grid && st && (st.phase === 'bets' || st.phase === 'race'));
+    const gpsEnGrid = (h, racing) => !!(window.__gps && !racing && h.grid && st && (st.phase === 'bets' || (st.phase === 'race' && !(st.run && st.run.kind === 'clas')))); // la clasificación no parte desde la parrilla: en la cuenta, cada auto donde larga de verdad (27 dic)
     const gpPlace = (a, M, V, racing, dt, ppt) => {
       const { h, s } = a; let dp = s.p + (s.gpo || 0);
       if (racing && s.gvd != null && dp < s.gvd && s.gvd - dp < (M / V) * 0.5) dp = s.gvd; // nunca hacia atrás (Cote, 21 dic): ni al quedar detrás de otro
       s.gvd = racing ? dp : null;
       let f = (dp / M) * V; f = f >= V && !window.__gps ? 0 : f - Math.floor(f); // (/gps ronda 5, A4: el que llegó sigue más allá de la meta, no vuelve a dibujarse en ella)
       const grid0 = gpsEnGrid(h, racing); if (grid0) { f = gpsGridF(h, M, V); s.gl = h.grid.lat != null ? h.grid.lat : s.gl; } // (/gps: sobre su cuadro)
-      const want = racing && s.glat != null ? s.glat : h.grid && h.grid.lat != null ? h.grid.lat : -0.75 + 0.5 * (h.horse % 4); // fuera de la carrera, en su fila de la grilla
+      const want = (racing || (st.phase === 'race' && st.run && st.run.kind === 'clas')) && s.glat != null ? s.glat : h.grid && h.grid.lat != null ? h.grid.lat : -0.75 + 0.5 * (h.horse % 4); // fuera de la carrera, en su fila de la grilla
       const before = s.gl == null ? want : s.gl; s.gl = before + (want - before) * Math.min(1, dt * 6); // suave entre una lectura y otra (4 por segundo)
       // con los autos grandes (3 lado a lado), lat ±1 deja el auto justo dentro de cada borde
       const LMx = window.__gps ? gpMed(st).latMuro : 1.05; // /gps (Cote, 23 dic): nunca más afuera que el muro ni más adentro que el borde (el servidor tampoco)
@@ -3689,7 +3689,7 @@
     if (window.__gps) window.__gpsS = S; // /gps: el estado del piloto, para las capturas de prueba (velocidad y turbo)
     if (me0 && me0.gp) { S.v = me0.gp.v || 0; S.hit = me0.gp.hit || 0; }
     { const h0 = ((pst && pst.horses) || []).find((h) => me0 && h.horse === me0.horse); if (h0) S.d = h0.d || 0; } // se recargó la página a mitad de carrera
-    if (me0 && me0.horse != null) { S.lat = gpLaneLat(me0.horse); S.id = me0.horse; } // larga en su carril, como en la pantalla grande
+    if (me0 && me0.horse != null) { const h1 = ((pst && pst.horses) || []).find((h) => h.horse === me0.horse); S.lat = h1 && h1.lat != null ? h1.lat : h1 && h1.grid && h1.grid.lat != null ? h1.grid.lat : gpLaneLat(me0.horse); S.id = me0.horse; } // larga donde lo pone el servidor, como en la pantalla grande: la práctica y la carrera en su cajón de la parrilla, la clasificación en la línea de meta (Cote, 27 dic); antes, siempre en su carril
     gp3dLoad(); // la vista 3D se arma ahora, antes de la largada
     const bt = { rel: {}, at: {}, msg: null }; // los adelantamientos
     const cfg = () => (pst && pst.cfg) || { gpVmax: 16, gpAcel: 4, gpFreno: 12, gpRoce: 1.5, vueltas: 3 };

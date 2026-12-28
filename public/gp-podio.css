@@ -1,0 +1,44 @@
+/* Las 500 Millas: el podio de carrera (Cote, 27 dic: el podio de 1.º, 2.º y 3.º tiene que verse como un podio de carrera).
+   carrera-ui.js, gpPodioHTML: tres cajones (2.º · 1.º · 3.º), el 1.º al medio y más alto; cada cajón del color de su equipo,
+   con la tapa más clara, su número grande al frente y una placa oscura con el equipo y el piloto; el auto encima.
+   Medidas con --u (la unidad de cada pantalla): tablero (.tab), GC de OBS (.gc) y celular (.cel). Sin blur ni 3D con CSS. */
+.gpq { --u: 1vh; display: flex; align-items: flex-end; justify-content: center; gap: calc(var(--u) * .9); margin: 0 auto; text-align: center; }
+.gpq-col { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; width: calc(var(--u) * 30); min-width: 0; }
+.gpq-col.vacio { visibility: hidden; }
+.gpq-car { display: block; height: calc(var(--u) * 17); width: auto; margin: 0 0 calc(var(--u) * -1.2); position: relative; z-index: 2; filter: drop-shadow(0 calc(var(--u) * .8) calc(var(--u) * .9) rgba(0, 0, 0, .55)); }
+.gpq-col.p1 .gpq-car { height: calc(var(--u) * 21); }
+.gpq-caj { position: relative; box-sizing: border-box; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  background: linear-gradient(180deg, var(--c) 0%, var(--c) 55%, rgba(0, 0, 0, .35) 100%), var(--c);
+  border-top: calc(var(--u) * 1.3) solid rgba(255, 255, 255, .38); box-shadow: inset 0 calc(var(--u) * -.6) 0 rgba(0, 0, 0, .35), 0 calc(var(--u) * 1) calc(var(--u) * 2) rgba(0, 0, 0, .45); }
+.gpq-col.p1 .gpq-caj { height: calc(var(--u) * 31); }
+.gpq-col.p2 .gpq-caj { height: calc(var(--u) * 23.5); }
+.gpq-col.p3 .gpq-caj { height: calc(var(--u) * 18); }
+.gpq-n { display: block; font-style: normal; font-family: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif; font-weight: 900; line-height: .9; color: #fff;
+  font-size: calc(var(--u) * 11); margin-top: calc(var(--u) * .6); text-shadow: 0 calc(var(--u) * .35) 0 rgba(0, 0, 0, .45), 0 0 calc(var(--u) * 1.2) rgba(0, 0, 0, .35); }
+.gpq-col.p2 .gpq-n { font-size: calc(var(--u) * 9); } .gpq-col.p3 .gpq-n { font-size: calc(var(--u) * 7.5); }
+.gpq-pl { box-sizing: border-box; width: calc(100% - var(--u) * 1.6); margin-top: auto; margin-bottom: calc(var(--u) * .8); padding: calc(var(--u) * .7) calc(var(--u) * .8); background: rgba(12, 11, 18, .86); border-left: calc(var(--u) * .6) solid var(--c); display: flex; flex-direction: column; gap: calc(var(--u) * .2); min-width: 0; }
+.gpq-pl b { display: block; font-family: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; color: var(--ct, var(--c)); font-size: calc(var(--u) * 3); line-height: 1.05; white-space: nowrap; }
+.gpq-pl span { display: block; font-family: "Manrope", system-ui, sans-serif; font-weight: 700; color: #fff; font-size: calc(var(--u) * 2.1); line-height: 1.2; white-space: nowrap; }
+/* El tablero: al centro del pasto, grande */
+#cr .gpr.fin { max-width: 70vw; }
+#cr .gpr.fin .gpq.tab { --u: 1vh; margin-top: 2vh; }
+#cr .gpq.tab .gpq-col { width: 36vh; }
+#cr .gpq.tab .gpq-pl b { font-size: 3.2vh; } #cr .gpq.tab .gpq-pl span { font-size: 2.4vh; }
+/* El GC de OBS: abajo, en el lugar de las tarjetas de los equipos (nunca al centro: no tapa las caras), más chico */
+#crg .cr-in > .gpq.gc { --u: .62vh; margin-top: auto; flex: 0 0 auto; }
+#crg .gpq.gc .gpq-col { width: 19vw; }
+#crg .gpq.gc .gpq-pl b { font-size: 2.4vh; } #crg .gpq.gc .gpq-pl span { font-size: 1.9vh; }
+#crg .cr-in > .gpq.gc { margin-bottom: 2.6vh; } /* sobre la línea de meta, sin tapar su letrero */
+#crg .gpq.gc .gpq-col.p1 .gpq-caj { height: 20vh; } #crg .gpq.gc .gpq-col.p2 .gpq-caj { height: 15.5vh; } #crg .gpq.gc .gpq-col.p3 .gpq-caj { height: 12.5vh; }
+#crg .gpq.gc .gpq-n { font-size: 6.4vh; } #crg .gpq.gc .gpq-col.p2 .gpq-n { font-size: 5.4vh; } #crg .gpq.gc .gpq-col.p3 .gpq-n { font-size: 4.4vh; }
+#crg .gpq.gc .gpq-car { height: 9vh; } #crg .gpq.gc .gpq-col.p1 .gpq-car { height: 11vh; }
+/* El celular: el ancho de la tarjeta; el nombre completo baja de línea y el cajón crece si hace falta */
+.gpq-tit { margin: 1.2em 0 .4em; font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; letter-spacing: .2em; text-transform: uppercase; color: #f4bf5a; font-size: .85em; text-align: center; }
+.gpq.cel { --u: .9vw; width: 100%; gap: 1.4vw; margin-bottom: 1em; }
+.gpq.cel .gpq-col { width: 32%; }
+.gpq.cel .gpq-car { height: 17vw; margin-bottom: -1vw; } .gpq.cel .gpq-col.p1 .gpq-car { height: 21vw; }
+.gpq.cel .gpq-col.p1 .gpq-caj { height: auto; min-height: 40vw; } .gpq.cel .gpq-col.p2 .gpq-caj { height: auto; min-height: 32vw; } .gpq.cel .gpq-col.p3 .gpq-caj { height: auto; min-height: 26vw; }
+.gpq.cel .gpq-n { font-size: 11vw; } .gpq.cel .gpq-col.p2 .gpq-n { font-size: 9vw; } .gpq.cel .gpq-col.p3 .gpq-n { font-size: 7.5vw; }
+.gpq.cel .gpq-pl { width: calc(100% - 1.6vw); margin-bottom: .8vw; padding: 1vw 1.2vw; border-left-width: .8vw; }
+.gpq.cel .gpq-pl b { font-size: 3.6vw; } .gpq.cel .gpq-pl span { font-size: 2.9vw; }
+.gpq.cel .gpq-pl b, .gpq.cel .gpq-pl span { white-space: normal; overflow-wrap: anywhere; }
