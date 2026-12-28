@@ -3499,7 +3499,7 @@ function gamaCapas(G, a){
       // techo, más fuerte (destello suave). Los otros compases, los tonos de la gama, cambiando despacio.
       const Tp = N(G.t.length).map(j => gamaTono(G, j)), techoMini = k => { const o = {}; mini.forEach((id, i) => o[id] = { pan: Math.round(30 + ((k * 37 + i * 90) % 200)), tilt: 5 }); return o; };
       out.push(capa('mov', N(16).map(k => k % 8 === 7 ? { ...pasoPos(techoMini(k)), ...pasoColor(grupos(mini, 'blanco'), i100(mini)) }
-        : { ...pasoPos(miniPinta(k)), ...pasoColor(reparte(mini, Tp, k), inten(mini, 80)) }), 4, 0.6)); }
+        : { ...pasoPos(miniPinta(k)), ...(F === 'Galaxia' ? {} : pasoColor(reparte(mini, Tp, k), inten(mini, 80))) }), 4, 0.6)); }   // Galaxia: las mini siguen siendo sus estrellas (las pinta la capa col)
     if (F === 'Medianoche' && a >= 2) out.push(capaCantante());
     return out;
   }
