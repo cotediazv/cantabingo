@@ -38,6 +38,7 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:#030306;color:
 .hor div i{font-style:normal;font-weight:800;color:var(--foco)}
 .lugar{margin-top:20px;font:500 19px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase}.lugar span{color:var(--ac)}
 .krb{display:block;margin:16px auto 0;width:78px}
+.tj .n .min{text-transform:none}
 </style></head><body>
 <div class="fondo"></div>
 <div class="cab" id="cab"></div>
@@ -52,32 +53,32 @@ const LOC={
  kennedy:{ac:'#a58bf0',logo:'<img src="../logo-kennedy.png" alt="Mercado Kennedy" style="width:WWpx">',lw:[380,520],
   lugar:'4.º piso · <span>Parque Arauco</span> · Edificio Oriente',
   hor:[['Viernes','19:00 Música · 20:30 Previa · 21:00 Especial · 22:00 Karaoke'],['Sábado','19:00 Música · 20:30 Previa · 21:00 Tributo · 22:00 Karaoke']],
-  F:[['Sáb 2','Tributo a','Aerosmith','02_mercado-kennedy_tributo-a-aerosmith.jpg',.45,.25],
-     ['Vie 8','Especial','Balada Italiana','08_mercado-kennedy_karaoke-night-show-balada-italiana.jpg',.5,.16],
-     ['Sáb 9','Tributo a','Julieta Venegas','09_mercado-kennedy_tributo-a-julieta-venegas.jpg',.45,.2],
-     ['Vie 15','Especial','Salsa','15_mercado-kennedy_karaoke-night-show-salsa.jpg',.5,.2],
-     ['Sáb 16','Tributo a','Creedence','16_mercado-kennedy_tributo-a-creedence.jpg',.55,.2],
-     ['Vie 22','Especial','90s','22_mercado-kennedy_karaoke-night-show-90s.jpg',.45,.16],
-     ['Sáb 23','Tributo a','Cranberries','23_mercado-kennedy_tributo-a-cranberries.jpg',.5,.25],
-     ['Vie 29','Especial','70s & Onda Disco','29_mercado-kennedy_karaoke-night-show-70s-onda-disco.jpg',.4,.2],
-     ['Sáb 30','Tributo a','Gipsy Kings','30_mercado-kennedy_tributo-a-gipsy-kings.jpg',.5,.2]],
+  F:[['Sáb 2','Tributo a','Aerosmith','02_mercado-kennedy_tributo-a-aerosmith.jpg',.45,.22],
+     ['Vie 8','Especial','Balada Italiana','08_mercado-kennedy_karaoke-night-show-balada-italiana.jpg',.5,.22],
+     ['Sáb 9','Tributo a','Julieta Venegas','09_mercado-kennedy_tributo-a-julieta-venegas.jpg',.45,.22],
+     ['Vie 15','Especial','Salsa','15_mercado-kennedy_karaoke-night-show-salsa.jpg',.5,.22],
+     ['Sáb 16','Tributo a','Creedence','16_mercado-kennedy_tributo-a-creedence.jpg',.55,.22],
+     ['Vie 22','Especial','90<span class="min">s</span>','22_mercado-kennedy_karaoke-night-show-90s.jpg',.45,.22],
+     ['Sáb 23','Tributo a','Cranberries','23_mercado-kennedy_tributo-a-cranberries.jpg',.5,.22],
+     ['Vie 29','Especial','70<span class="min">s</span> & Onda Disco','29_mercado-kennedy_karaoke-night-show-70s-onda-disco.jpg',.4,.22],
+     ['Sáb 30','Tributo a','Gipsy Kings','30_mercado-kennedy_tributo-a-gipsy-kings.jpg',.5,.22]],
   rows:[[[0,1,2],[3,4,5],[6,7,8]],[[0,1,2],[3,4],[5,6],[7,8]]]},
  frida:{ac:'#f06aae',acl:'#ff8cc6',logo:'<img src="../logo-frida.png" alt="Frida Kahlo" style="width:WWpx">',lw:[250,330],
   lugar:'Qinto · <span>Cenco Costanera</span>',
-  hor:[['Viernes','19:00 Música · 19:30 Previa en vivo · 20:00 Karaoke · 21:00 Dobles · 22:00 Karaoke interactivo'],['Domingo','13:30 Música · 14:15 Juegos de Frida · 16:15 Cierre']],
+  hor:[['Viernes','19:00 Música · 19:30 Previa en vivo · 20:00 Karaoke · 21:00 Dobles · 22:00 Karaoke interactivo'],['Domingo','13:30 Música · 14:15 Tarde de juegos · 16:15 Cierre']],
   F:[['Domingos 3 · 10 · 17 · 24 · 31','','Tarde de juegos','03_frida-kahlo_tarde-de-juegos.jpg',.5,.28],
-     ['Vie 8','Doble de','Marc Anthony','08_frida-kahlo_doble-de-marc-anthony.jpg',.6,.2],
+     ['Vie 8','Doble de','Marc Anthony','08_frida-kahlo_doble-de-marc-anthony.jpg',.55,.3],
      ['Vie 15','Doble de','Celia Cruz','15_frida-kahlo_doble-de-celia-cruz.jpg',.5,.2],
-     ['Vie 22','Doble de','Thalía','22_frida-kahlo_doble-de-thalia.jpg',.48,.22],
-     ['Vie 29','Doble de','Selena','29_frida-kahlo_doble-de-selena.jpg',.55,.2]],
+     ['Vie 22','Doble de','Thalía','22_frida-kahlo_doble-de-thalia.jpg',.5,.35],
+     ['Vie 29','Doble de','Selena','29_frida-kahlo_doble-de-selena.jpg',.35,.25]],
   rows:[[[0],[1,2],[3,4]],[[0],[1,2],[3,4]]]},
  tobalaba:{ac:'#ffb3a8',logo:'<div class="eg" style="zoom:ZZ"><span class="e1">Espacio</span><span class="e2">Gastronómico</span><span class="e3">de Mallplaza Tobalaba</span></div>',lw:[1,1.25],
   lugar:'Espacio Gastronómico · <span>Mallplaza Tobalaba</span>',
   hor:[['Viernes','18:30 Música · 19:00 Previa · 19:30 Noche de juegos · 21:15 Karaoke · 22:30 Cierre']],
   F:[['Vie 8','Noche de juegos XL + Full premios','Especial KRB Rock Latino','08_tobalaba_noche-de-juegos-xl.jpg',.5,.3],
-     ['Vie 15','Noche de juegos XL + Full premios','Especial KRB 90s','15_tobalaba_noche-de-juegos-xl.jpg',.5,.3],
+     ['Vie 15','Noche de juegos XL + Full premios','Especial KRB 90<span class="min">s</span>','15_tobalaba_noche-de-juegos-xl.jpg',.5,.3],
      ['Vie 22','Noche de juegos XL + Full premios','Especial KRB Pop Latino','22_tobalaba_noche-de-juegos-xl.jpg',.5,.3],
-     ['Vie 29','Noche de juegos XL + Full premios','Especial KRB Hits 2000','29_tobalaba_noche-de-juegos-xl.jpg',.5,.4]],
+     ['Vie 29','Noche de juegos XL + Full premios','Especial KRB Hits 2000','29_tobalaba_noche-de-juegos-xl.jpg',.5,.3]],
   rows:[[[0,1],[2,3]],[[0,1],[2,3]]]}};
 const L=LOC[l];set('--ac',L.ac);if(l==='frida')document.head.insertAdjacentHTML('beforeend',`<style>
 /* Frida más clara (Cote, 1 dic: «La cartelera de frida encuentro que esta muy oscura»): fondo magenta/morado, luces más visibles y fotos más luminosas */
