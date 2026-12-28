@@ -43,12 +43,12 @@ body{width:1080px;position:relative;overflow:hidden;font-family:'JetBrains Mono'
 const q=new URLSearchParams(location.search),H=q.get('f')==='historia',HH=H?1920:1350;
 document.body.style.height=HH+'px';
 // medidas tomadas de los flyers v5 de Frida (post 1080x1350, historia 1080x1920)
-const M=H?{dt:280,lg:270,lw:220,foto:220,fy:+q.get('fyh')||0,fadeA:1050,fadeB:1410,sub:1160,nt:1212,nf:250,tt:1372,lu:1522,kb:1574}
+const M=H?{dt:280,lg:270,lw:220,foto:220,fy:+q.get('fyh')||0,fadeA:1050,fadeB:1410,sub:1154,nt:1204,nf:244,tt:1372,lu:1522,kb:1574}
          :{dt:62,lg:22,lw:220,foto:120,fy:+q.get('fyp')||0,fadeA:700,fadeB:1040,sub:816,nt:876,nf:300,tt:1040,lu:1195,kb:1250};
 const f=document.getElementById('foto');f.src=q.get('foto');const Z=+(q.get('z')||1),CX=+(q.get('cx')||0.5);f.style.width=(1080*Z)+'px';f.style.left=(540-1080*Z*CX)+'px';
 f.style.top=(M.foto-M.fy)+'px';
 const fa=document.getElementById('fa');fa.style.top='0px';fa.style.height=(M.foto+140)+'px';
-fa.style.background='linear-gradient(180deg,#0b0a10 0,#0b0a10 '+(M.foto-30)+'px,rgba(11,10,16,0) 100%)';
+if(H){fa.style.height='440px';fa.style.background='linear-gradient(180deg,#0b0a10 0,#0b0a10 300px,rgba(11,10,16,.85) 345px,rgba(11,10,16,0) 100%)'}else fa.style.background='linear-gradient(180deg,#0b0a10 0,#0b0a10 '+(M.foto-30)+'px,rgba(11,10,16,0) 100%)';
 const fb=document.getElementById('fb');fb.style.top=M.fadeA+'px';fb.style.height=(HH-M.fadeA)+'px';
 fb.style.background='linear-gradient(180deg,rgba(11,10,16,0) 0,rgba(11,10,16,.92) '+(M.fadeB-M.fadeA)+'px,#0b0a10 '+(M.fadeB-M.fadeA+60)+'px)';
 document.getElementById('top').style.top=M.dt+'px';document.getElementById('top').style.right=(M.lw+90)+'px';
