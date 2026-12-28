@@ -2272,31 +2272,21 @@ function lucesMini() {
   // 3 Show suave, 4 Show, 5 Show alto, 6 Show fuerte, 7 Fiesta. Stand By, Previa, Show y Fiesta dejan el fader en 1, 2, 3 y 7.
   // Solo «Cabezas al escenario». Estrobo con su propio botón (se prende y se apaga con el mismo; bloqueado en la Previa).
   // Lo que el Dell todavía no entiende va bloqueado con «pronto» (Code 0); se habilita solo cuando el panel de Code 4 avisa v: 2.
-  // Las 20 gamas aprobadas por Cote (4 dic, 09:53; propuesta de Code 4, KRB_Luces/paletas/gamas.json), por familia y de lo más
-  // tranquilo a lo más intenso. [nombre, color, , ícono, familia]
-  let LM_ESC = [['Medianoche', '#1d3bd1', , '', 'Fríos'], ['Hielo', '#5ab8ff', , '', 'Fríos'], ['Lavanda', '#8a6cff', , '', 'Fríos'], ['Océano', '#1f8fd6', , '', 'Fríos'],
-    ['Vela', '#ff8a1a', , '', 'Cálidos'], ['Dorado', '#f4bf5a', , '', 'Cálidos'], ['Atardecer', '#ff6a3a', , '', 'Cálidos'], ['Terciopelo', '#b8507a', , '', 'Cálidos'],
-    ['Rosa', '#ff4f9a', , '', 'Rosados'], ['Magenta', '#ff1fc8', , '', 'Rosados'], ['Galaxia', '#7a2cff', , '', 'Rosados'], ['Neón Kennedy', '#47b8e6', , '', 'Rosados'],
-    ['Azul y ámbar', '#2f6bff', , '', 'Contraste'], ['Magenta y celeste', '#e0338f', , '', 'Contraste'], ['Morado y dorado', '#9b3cff', , '', 'Contraste'], ['Rojo y azul', '#e5413a', , '', 'Contraste'],
-    ['Brasas', '#ff3a10', , '', 'Intensos'], ['Rojo intenso', '#ff0000', , '', 'Intensos'], ['Fuego', '#ff6a00', , '', 'Intensos'], ['Fiesta', '#ff2fa0', , '', 'Intensos']];
   const LM_GRUPO = { 1: 'Standby', 2: 'Previa', 3: 'Show', 7: 'Fiesta' }; // lo que entiende el panel de las luces de hoy
   const LM_NIV = ['Mini cabezas', 'Standby', 'Previa', 'Show suave', 'Show', 'Show alto', 'Show fuerte', 'Fiesta'];
   bar.insertAdjacentHTML('afterbegin', '<button type="button" class="lm-tab"></button>');
-  // Las escenas y sus familias las manda el Dell (escenas: [{n, grupo}] en el estado v: 2; Cote, 4 dic: «las escenas tienen que
-  // tener una lógica entre sí»): un título por familia y sus escenas debajo, en el orden que vienen. La lista de aquí es la inicial.
-  const LM_FAM = ['#47b8e6', '#f4bf5a', '#ff4f9a', '#c9c3ff', '#e5413a', '#e0338f'];
-  let lmFams = [];
-  const escHtml = () => {
-    let fam = null; let k = -1;
-    return LM_ESC.map(([n, c, , ic, f]) => {
-      let h = '';
-      if (f && f !== fam) { fam = f; k++; h = `<p class="lm-fam" style="--c:${LM_FAM[k % LM_FAM.length]}">${esc(f)}</p>`; }
-      return `${h}<button type="button" data-esc="${esc(n)}" data-fam="${esc(f || '')}" style="--c:${c || LM_FAM[k % LM_FAM.length]}">${ic || ''}${esc(n)}</button>`;
-    }).join('') + '<button type="button" class="lm-cab" data-cab="escenario"><small>CABEZAS</small>🎯 Al escenario</button>';
-  };
-  bar.querySelector('.lm-tit').insertAdjacentHTML('afterend', `<div class="lm-x"><div class="lm-sc lm-fams">${escHtml()}</div>
-    <div class="lm-fd"><small>ACTITUD</small><b class="lm-nv"></b><div class="lm-tr">${LM_NIV.map((t, n) => `<button type="button" data-n="${n}">${n} ${t}</button>`).join('')}</div><button type="button" class="lm-auto">Auto</button></div></div>`);
-  bar.querySelector('.lm-off').insertAdjacentHTML('beforebegin', '<button type="button" class="lm-est">⚡ Estrobo</button>');
+  // Control nuevo (Cote, 27 dic, aprobado el dibujo: «Está bien»): a la izquierda Programa (Tradicional, Rítmico, Muy intenso,
+  // Jugado) y debajo los seis grupos de colores; a la derecha la escalera de intensidad (Fiesta arriba, Standby abajo); abajo
+  // Estrobo, Cabezas al escenario, Auto y Apagar, del mismo tamaño. Se habilita cuando el panel de las luces avisa v3.
+  const LM_PROG = [['trad', 'Tradicional'], ['ritmo', 'Rítmico'], ['intenso', 'Muy intenso'], ['jugado', 'Jugado']];
+  const LM_COL = [['Fríos', 'linear-gradient(135deg,#0010ff,#00a0ff)', 'Fríos'], ['Cálidos', 'linear-gradient(135deg,#ff6e00,#ffb000)', 'Cálidos'],
+    ['Rosados', 'linear-gradient(135deg,#ff1e8c,#c83cff)', 'Rosados'], ['Contraste', 'linear-gradient(135deg,#0014ff,#ff0000,#8200ff)', 'Contraste'],
+    ['Intensos', 'linear-gradient(135deg,#ff0000,#ff5000)', 'Intensos'], ['Verde', 'linear-gradient(135deg,#00c800,#00ff32)', 'Súper verde']];
+  const nuevoHtml = () => `<p class="lm-fam" style="--c:#c9c3ff">Programa</p><div class="lm-pg">${LM_PROG.map(([k, t]) => `<button type="button" data-prog="${k}">${t}</button>`).join('')}</div>
+    <p class="lm-fam" style="--c:#c9c3ff">Colores</p><div class="lm-cg">${LM_COL.map(([f, g, t]) => `<button type="button" data-familia="${esc(f)}" style="--g:${g}">${esc(t)}</button>`).join('')}</div>`;
+  bar.querySelector('.lm-tit').insertAdjacentHTML('afterend', `<div class="lm-x"><div class="lm-sc lm-nuevo">${nuevoHtml()}</div>
+    <div class="lm-fd"><small>INTENSIDAD</small><b class="lm-nv"></b><div class="lm-tr">${LM_NIV.map((t, n) => (n ? `<button type="button" data-n="${n}">${t}</button>` : '')).join('')}</div></div></div>
+    <div class="lm-b"><button type="button" class="lm-est">⚡ Estrobo</button><button type="button" class="lm-cab2" data-cab="escenario">🎯 Cabezas al escenario</button><button type="button" class="lm-au2">🔀 Auto</button><button type="button" class="lm-off2">⏻ Apagar</button></div>`);
   document.body.appendChild(bar); document.body.classList.add('lm-on');
   // El espacio al final de la página mide lo mismo que la barra (con o sin su línea de aviso), para que no tape lo último
   // de la lista (Cote, 29 nov: el control básico quedaba encima de «Ya cantaron»)
@@ -2339,20 +2329,23 @@ function lucesMini() {
   // Auto de la actitud (Cote, 4 dic 01:31: «La intensidad automática yo dije que sí la hicieran»; aprobado por Code 0): apagado
   // al empezar; el Dell la mueve solo entre 3 y 6; si el DJ toca el fader, se apaga
   let v2 = false; let actitud = -1; let estOn = false; let escAhora = ''; let nivAuto = false;
+  let v3 = false; let prog = ''; let famAhora = ''; let autoOn = false; let escFam = {};
   const pintar = () => {
     bar.classList.toggle('lm-v1', !v2);
+    bar.querySelectorAll('[data-prog]').forEach((x) => { x.disabled = !v3; x.classList.toggle('pronto', !v3); x.classList.toggle('on', v3 && x.dataset.prog === prog); });
+    bar.querySelectorAll('[data-familia]').forEach((x) => { x.disabled = !v3; x.classList.toggle('pronto', !v3); x.classList.toggle('on', v3 && x.dataset.familia === famAhora); });
+    const au2 = bar.querySelector('.lm-au2'); au2.disabled = !v3; au2.classList.toggle('pronto', !v3); au2.classList.toggle('on', v3 && autoOn);
+    au2.textContent = !v3 ? '🔀 Auto · pronto' : autoOn ? '🔀 Auto ✓' : '🔀 Auto';
     bar.querySelectorAll('[data-esc]').forEach((x) => {
       const ok = v2;
       x.disabled = !ok; x.classList.toggle('pronto', !ok); x.classList.toggle('on', x.dataset.esc === escAhora);
     });
     const cab = bar.querySelector('[data-cab]'); cab.disabled = !v2; cab.classList.toggle('pronto', !v2);
     bar.querySelectorAll('.lm-tr [data-n]').forEach((x) => { x.disabled = !v2; x.classList.toggle('pronto', !v2); x.classList.toggle('f', +x.dataset.n > 0 && +x.dataset.n <= actitud); x.classList.toggle('on', +x.dataset.n === actitud); });
-    bar.querySelector('.lm-nv').textContent = actitud >= 0 ? `${actitud} ${LM_NIV[actitud]}` : '—';
+    bar.querySelector('.lm-nv').textContent = actitud >= 0 ? LM_NIV[actitud] : '—';
     const est = bar.querySelector('.lm-est'); const enPrevia = actitud === 2;
     est.disabled = !v2 || enPrevia; est.classList.toggle('pronto', !v2); est.classList.toggle('on', v2 && estOn);
-    const au = bar.querySelector('.lm-auto'); au.disabled = !v2; au.classList.toggle('pronto', !v2); au.classList.toggle('on', v2 && nivAuto);
-    au.textContent = !v2 ? 'Auto · pronto' : nivAuto ? 'Auto ✓' : 'Auto';
-    est.textContent = !v2 ? '⚡ Estrobo · pronto' : enPrevia ? '⚡ Estrobo (no en la Previa)' : estOn ? '⚡ Estrobo encendido · tocar para apagar' : '⚡ Estrobo';
+    est.textContent = !v2 ? '⚡ Estrobo · pronto' : enPrevia ? '⚡ No en la Previa' : estOn ? '⚡ Estrobo ✓' : '⚡ Estrobo';
   };
   // Las 4 bases (en la grilla y en el control recogido) dejan el fader en 1, 2, 3 y 7. Con el Dell de hoy mandan su grupo;
   // con el Dell nuevo, la paleta y la actitud
@@ -2371,19 +2364,20 @@ function lucesMini() {
       mandar(x.dataset.fam ? { escena: x.dataset.esc, grupoDe: x.dataset.fam } : { escena: x.dataset.esc });
     }; });
     bar.querySelector('[data-cab]').onclick = () => { if (v2) mandar({ cabezas: 'escenario' }); };
+    bar.querySelectorAll('[data-prog]').forEach((x) => { x.onclick = () => { if (!v3) return; prog = x.dataset.prog; pintar(); mandar({ prog }); }; });
+    bar.querySelectorAll('[data-familia]').forEach((x) => { x.onclick = () => { if (!v3) return; famAhora = x.dataset.familia; pintar(); mandar({ familia: famAhora }); }; });
   };
   enlazar();
   bar.querySelectorAll('.lm-tr [data-n]').forEach((x) => { x.onclick = () => { if (!v2) return; actitud = +x.dataset.n; if (nivAuto) { nivAuto = false; mandar({ nivAuto: false }); } pintar(); ponActitud(actitud); }; });
-  bar.querySelector('.lm-auto').onclick = () => { if (!v2) return; nivAuto = !nivAuto; pintar(); mandar({ nivAuto }); };
+  bar.querySelector('.lm-au2').onclick = () => { if (!v3) return; autoOn = !autoOn; pintar(); mandar({ auto: autoOn }); };
+  bar.querySelector('.lm-off2').onclick = () => { bar.querySelectorAll('[data-g]').forEach((x) => x.classList.remove('on')); autoOn = false; pintar(); mandar({ apagar: 1 }); };
   bar.querySelector('.lm-est').onclick = () => { if (!v2 || actitud === 2) return; estOn = !estOn; pintar(); mandar({ estrobo: estOn }); };
   lmEstado = (st) => { // lo que avisa el panel de Code 4
     if (st.v >= 2) {
       v2 = true; if (st.actitud != null) actitud = +st.actitud; else if (st.nivel != null) actitud = +st.nivel; if (st.estrobo != null) estOn = !!st.estrobo; if (st.escena) escAhora = st.escena; if (st.nivAuto != null) nivAuto = !!st.nivAuto;
-      if (Array.isArray(st.escenas) && st.escenas.length) {
-        const l = st.escenas.filter((e) => e && e.n).map((e) => { const b = LM_ESC.find((y) => y[0] === e.n); return [String(e.n), b ? b[1] : '', undefined, '', String(e.grupo || '')]; });
-        const firma = JSON.stringify(l);
-        if (firma !== JSON.stringify(lmFams)) { lmFams = l; LM_ESC = l; const sc = bar.querySelector('.lm-sc'); sc.innerHTML = escHtml(); sc.classList.toggle('lm-fams', l.some((e) => e[4])); enlazar(); }
-      }
+      v3 = !!st.v3; if (st.prog) prog = String(st.prog); autoOn = !!st.auto;
+      if (Array.isArray(st.escenas)) { escFam = {}; st.escenas.forEach((e) => { if (e && e.n) escFam[e.n] = String(e.grupo || ''); }); }
+      famAhora = st.escena ? (escFam[st.escena] || '') : '';
     }
     else { const n = Object.keys(LM_GRUPO).find((k) => LM_GRUPO[k] === st.grupo); if (n) actitud = +n; }
     pintar();
