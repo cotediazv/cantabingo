@@ -5266,8 +5266,15 @@ body.gc-screen.crg-nopista-on .venue-mark.vm-obs { top: 10vh; right: 10vh; }
 .ep-test { display: inline-block; white-space: nowrap; }
 /* El enlace «🎛️ Centro de control» va después de #app, así que el espacio que #app deja abajo no lo cuida: en el celular
    (≤ 820 px), aun bajando hasta el final, el botón verde fijo lo tapaba casi entero (revisión de Code 2, 28 dic). Ahora el
-   enlace deja abajo el mismo espacio del botón verde (o de la barra de botones), y queda a la vista sobre ellos */
+   enlace deja abajo el mismo espacio del botón verde (o de la barra de botones), y queda a la vista sobre ellos. Ese espacio
+   se deja una sola vez: con el enlace en la página (clase «con-enlace», puesta desde app.js) #app ya no lo deja (consejo) */
 @media (max-width: 820px) {
-  body.con-paso #ctl-home-link { margin-bottom: calc(var(--paso-h, 64px) + 44px + env(safe-area-inset-bottom)); }
-  body.con-barra #ctl-home-link { margin-bottom: calc(var(--barra-h, 0px) + 24px); }
+  body.con-paso #ctl-home-link { margin-bottom: calc(var(--paso-h, 64px) + 32px + env(safe-area-inset-bottom)); }
+  body.con-barra #ctl-home-link { margin-bottom: calc(var(--barra-h, 0px) + 12px); }
+  body.con-enlace.con-paso:not(.anim):not(.rosco-jugando) #app, body.con-enlace.con-barra:not(.anim):not(.rosco-jugando) #app { padding-bottom: 0 !important; }
 }
+/* /animador, el aviso de instrucciones: una negrita a mitad de frase (El último en pie, Bingo, El Festival, ¿Quién quiere ser
+   ganador?) sigue dentro de la frase, como en Las 500 Millas (.cr-howp b); antes pasaba a ser título y la línea siguiente
+   empezaba con «, pero…» (revisión de Code 2, 28 dic). La que abre la línea («Premio mayor» de El Rosko) queda igual.
+   La clase «an-in» la pone animador-ui.js */
+#an-howto li b.an-in { display: inline; font-family: inherit; font-size: inherit; line-height: inherit; text-transform: none; margin: 0; font-weight: 800; }

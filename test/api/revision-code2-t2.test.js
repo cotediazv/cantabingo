@@ -22,11 +22,22 @@ test('Las reglas están en su lugar (Rosko, desafío, versión de prueba, 500 Mi
   const cc = lee('public/cc.html');
   assert.match(cc, /\.who b \{ word-wrap: normal; overflow-wrap: normal; \}/);
   assert.match(cc, /querySelectorAll\('\.who > b'\); for \(j = 0; j < ls\.length; j\+\+\) fitRankList\(\[ls\[j\]\]\)/);
-  assert.match(lee('public/desafio-ui.js'), /window\.fitRankList\(\[\.\.\.box\.querySelectorAll\('\.dc-opts button span'\)\]\)/);
+  assert.match(lee('public/desafio-ui.js'), /const sp = \[\.\.\.box\.querySelectorAll\('\.dc-opts button span'\)\]; window\.fitRankList\(sp\)/);
   assert.match(cola, /\.dc-opts button span \{ min-width: 0; overflow-wrap: normal; \}/);
   assert.match(cola, /\.pdes-opts button \{ overflow-wrap: normal; \}/);
   assert.match(cola, /\.ep-test \{ display: inline-block; white-space: nowrap; \}/);
-  assert.match(cola, /body\.con-paso #ctl-home-link \{ margin-bottom: calc\(var\(--paso-h, 64px\) \+ 44px/);
+  assert.match(cola, /body\.con-paso #ctl-home-link \{ margin-bottom: calc\(var\(--paso-h, 64px\) \+ 32px/);
+  // el espacio del botón verde se deja una sola vez (consejo): con el enlace, #app no lo deja; sin :has() (Chrome antiguo)
+  assert.match(cola, /body\.con-enlace\.con-paso:not\(\.anim\):not\(\.rosco-jugando\) #app, body\.con-enlace\.con-barra:not\(\.anim\):not\(\.rosco-jugando\) #app \{ padding-bottom: 0 !important; \}/);
+  assert.match(lee('public/app.js'), /document\.body\.classList\.toggle\('con-enlace', !!document\.getElementById\('ctl-home-link'\)\)/);
+  assert.ok(!/:has\(/.test(css.slice(css.lastIndexOf('revisión de Code 2, 28 dic') - 4000)), 'sin :has() en lo nuevo');
+  // /animador: las cuatro alternativas caben en la barra fija sin desplazarse por dentro (piso 14 px)
+  assert.match(lee('public/desafio-ui.js'), /while \(bar\.scrollHeight > bar\.clientHeight \+ 1 && f > 14\)/);
+  // /cc: la alternativa no hereda el óvalo de los botones
+  assert.match(cc, /\.dopt \{ border-radius: 14px; \}/);
+  // /animador: las negritas a mitad de frase de las instrucciones siguen en la frase
+  assert.match(lee('public/animador-ui.js'), /el\.querySelectorAll\('li b'\)\.forEach\(\(b\) => \{ const p = b\.previousSibling; if \(p && \(p\.nodeType !== 3 \|\| p\.textContent\.trim\(\)\)\) b\.classList\.add\('an-in'\); \}\)/);
+  assert.match(css, /#an-howto li b\.an-in \{ display: inline;/);
   for (const f of COPIAS) {
     const ui = lee(f);
     assert.ok(ui.includes('freno al 100\u00a0%') && ui.includes('acelerador al 100\u00a0%'), `${f}: la lámina con espacio duro`);
@@ -81,6 +92,12 @@ test('En el celular (390 px): el turno del Rosko sin palabras partidas, la etiqu
     return { link: a.bottom, paso: paso ? paso.getBoundingClientRect().top - 10 : globalThis.innerHeight };
   });
   assert.ok(fin.link <= fin.paso, `el enlace del final no queda bajo el botón verde (${Math.round(fin.link)} > ${Math.round(fin.paso)})`);
+  assert.ok(fin.paso - fin.link < 40, `sin hueco entre el enlace y el botón verde: el espacio se deja una sola vez (${Math.round(fin.paso - fin.link)} px)`);
+  // 4) /animador: las instrucciones de El último en pie sin negritas a mitad de frase como títulos (nada empieza con «, pero…»)
+  const ph = await abrir('/animador#/enpiectl');
+  await ph.waitForSelector('#an-howto li', { timeout: 8000 }); await sleep(400);
+  const malas = await ph.evaluate(() => [...document.querySelectorAll('#an-howto li')].filter((li) => li.innerText.split('\n').some((x) => /^[,.;:]/.test(x.trim()))).length);
+  assert.equal(malas, 0, 'ninguna línea de las instrucciones empieza con puntuación');
   // 3) «versión de prueba» en una sola línea
   const pe = await abrir('/?mudo=1#/enpiectl');
   await pe.waitForSelector('.ep-test', { timeout: 8000 });

@@ -87,6 +87,9 @@
       const el = document.createElement('div'); el.id = 'an-howto';
       const t = d.querySelector('summary'); const ul = d.querySelector('ul');
       el.innerHTML = `<div class="an-card"><b>${t ? t.innerHTML : '📢 Instrucciones'}</b>${ul ? ul.outerHTML : ''}<small>Toca para seguir</small></div>`;
+      // una negrita a mitad de frase («con <b>3 buenas de 4</b> vuelves…») sigue en su línea; solo la que abre la línea
+      // («<b>Premio mayor</b> para…») va como título (revisión de Code 2, 28 dic; clase en vez de :has(), por el Chrome antiguo)
+      el.querySelectorAll('li b').forEach((b) => { const p = b.previousSibling; if (p && (p.nodeType !== 3 || p.textContent.trim())) b.classList.add('an-in'); });
       el.onclick = () => el.remove();
       document.body.appendChild(el);
     });

@@ -4,7 +4,9 @@
 
 ## Las alternativas sin partir palabras (revisión de Code 2, 28 dic) — VIGENTE
 
-- En el panel y en `/animador`, las cuatro alternativas pasan de línea solo entre palabras; si una no cabe, se achica la letra de las cuatro a la vez (`fitRankList` en `desafio-ui.js`). En el celular el botón es de ancho completo y tampoco se parten. Antes: «sobrevivient / es», «Charquicá / n». En `/cc`, el tablero y la pantalla de pie no se partían. Prueba: `test/api/revision-code2-t2.test.js`.
+- En el panel y en `/animador`, las cuatro alternativas pasan de línea solo entre palabras; si una no cabe, se achica la letra de las cuatro a la vez (`fitRankList` en `desafio-ui.js`). En el celular el botón es de ancho completo y tampoco se parten. Antes: «sobrevivient / es», «Charquicá / n». En `/cc`, el tablero y la pantalla de pie no se partían.
+- **En el celular, las cuatro caben sobre el botón verde** (consejo, 28 dic): la barra fija de las alternativas (`.barra-abajo`, máx. 40 % del alto) no debe desplazarse por dentro; `fitOpts` sigue achicando la letra de las cuatro hasta que caben, con piso de 14 px (con la pregunta del avión, a 390x844 se ven A, B, C y D; en pantallas más bajas, como 360x740, a 14 px puede que aún no quepan).
+- **En `/cc`, las alternativas con esquinas redondeadas** (`.dopt { border-radius: 14px }`), no el óvalo de los botones: con una alternativa larga el texto y «✔ correcta» quedan dentro del borde. Prueba: `test/api/revision-code2-t2.test.js`.
 
 ## Inscripción desde el celular (26 dic)
 

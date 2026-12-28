@@ -155,7 +155,14 @@
           ${crowdEnd()}`);
       }
       window.fitRankNames(box); // nombres completos en el ranking: se achica la letra, no se cortan (revisión de Code 2, 28 dic)
-      const fitOpts = () => window.fitRankList([...box.querySelectorAll('.dc-opts button span')]); // las alternativas sin partir palabras («Charquicá / n»): se achica la letra, igual en las cuatro
+      // las alternativas sin partir palabras («Charquicá / n»): se achica la letra, igual en las cuatro; en el celular, además,
+      // hasta que las cuatro quepan en la barra fija de abajo sin desplazarse por dentro (C y D no quedan bajo el botón verde), con piso de 14 px
+      const fitOpts = () => {
+        const sp = [...box.querySelectorAll('.dc-opts button span')]; window.fitRankList(sp);
+        const bar = box.querySelector('.dc-opts.barra-abajo'); if (!bar || !sp.length || getComputedStyle(bar).position !== 'fixed') return;
+        let f = Math.min(...sp.map((x) => parseFloat(getComputedStyle(x).fontSize) || 20));
+        while (bar.scrollHeight > bar.clientHeight + 1 && f > 14) { f = Math.max(14, f - 0.5); sp.forEach((x) => { x.style.fontSize = `${f}px`; }); }
+      };
       fitOpts(); requestAnimationFrame(fitOpts);
       const form = $('#dc-new');
       if (form) {

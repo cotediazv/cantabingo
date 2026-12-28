@@ -3439,6 +3439,7 @@ if (new URLSearchParams(location.search).has('diag')) {
     const homeOn = on && !/^#\/?($|control)/.test(location.hash || '#/');
     if (!homeOn && home) home.remove();
     if (homeOn && !home) { home = document.createElement('p'); home.id = 'ctl-home-link'; home.innerHTML = '<a class="home-control home-control-sm" href="#/control">🎛️ Centro de control</a>'; const appEl = document.getElementById('app'); appEl.parentNode.insertBefore(home, appEl.nextSibling); }
+    document.body.classList.toggle('con-enlace', !!document.getElementById('ctl-home-link')); // styles.css: el espacio del botón verde se deja una sola vez (sin :has(), que el Chrome antiguo no entiende)
     if (!on) { if (b) b.remove(); return; }
     if (!b) { b = document.createElement('button'); b.id = 'ctl-reload-fixed'; b.type = 'button'; b.className = 'ctl-reload'; b.textContent = '↻ Refrescar'; b.onclick = () => location.reload(); document.body.appendChild(b); }
   };
