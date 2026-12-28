@@ -1047,14 +1047,14 @@
     // rectángulo) y el mismo auto quedaba hasta 12 m más adelante o más atrás que en el 3D.
     const gpsPt = (lane, f) => { if (!gpV()) return pointAt(laneRect(g, lane), f); const c = pointAt(laneRect(g, 2), f); const o = (lane - 2) * g.lw; return { x: c.x - Math.sin(c.h) * o, y: c.y + Math.cos(c.h) * o, h: c.h }; };
     const gpsPtLat = (lat, f, yaw) => { const c = pointAt(laneRect(g, 2), f); const o = gpsLatOff(g, lat, c.h + (yaw || 0), gpMed(st).latMuro, c.h); return { x: c.x - Math.sin(c.h) * o, y: c.y + Math.cos(c.h) * o, h: c.h }; }; // /gps (Cote, 23 dic): el auto del 2D con lat del servidor, entero sobre el asfalto
-    const gpsEnGrid = (h, racing) => !!(gpV() && !racing && h.grid && st && (st.phase === 'bets' || st.phase === 'race'));
+    const gpsEnGrid = (h, racing) => !!(gpV() && !racing && h.grid && st && (st.phase === 'bets' || (st.phase === 'race' && !(st.run && st.run.kind === 'clas')))); // la clasificación parte desde la línea de meta, uno al lado del otro (Cote, 27 dic), no desde la parrilla
     const gpPlace = (a, M, V, racing, dt, ppt) => {
       const { h, s } = a; let dp = s.p + (s.gpo || 0);
       if (racing && s.gvd != null && dp < s.gvd && s.gvd - dp < (M / V) * 0.5) dp = s.gvd; // nunca hacia atrás (Cote, 21 dic): ni al quedar detrás de otro
       s.gvd = racing ? dp : null;
       let f = (dp / M) * V; f = f >= V && !gpV() ? 0 : f - Math.floor(f); // (/gps ronda 5, A4: el que llegó sigue más allá de la meta, no vuelve a dibujarse en ella)
       const grid0 = gpsEnGrid(h, racing); if (grid0) { f = gpsGridF(h, M, V); s.gl = h.grid.lat != null ? h.grid.lat : s.gl; } // (/gps: sobre su cuadro)
-      const want = racing && s.glat != null ? s.glat : h.grid && h.grid.lat != null ? h.grid.lat : -0.75 + 0.5 * (h.horse % 4); // fuera de la carrera, en su fila de la grilla
+      const want = (racing || (st.phase === 'race' && st.run && st.run.kind === 'clas')) && s.glat != null ? s.glat : h.grid && h.grid.lat != null ? h.grid.lat : -0.75 + 0.5 * (h.horse % 4); // fuera de la carrera, en su fila de la grilla
       const before = s.gl == null ? want : s.gl; s.gl = before + (want - before) * Math.min(1, dt * 6); // suave entre una lectura y otra (4 por segundo)
       // con los autos grandes (3 lado a lado), lat ±1 deja el auto justo dentro de cada borde
       const LMx = gpV() ? gpMed(st).latMuro : 1.05; // /gps (Cote, 23 dic): nunca más afuera que el muro ni más adentro que el borde (el servidor tampoco)
@@ -2394,17 +2394,21 @@
     return '#fff';
   };
   const gpRows = (l) => l.order.map((o, i) => `<li class="${l.out === o.horse ? 'gp-fuera' : ''}" style="--c:${o.color};--d:${gpStep(l, i + 1, o.horse)}">${gpAutoImg(o, 'gp-rcar', 'lado')}<b>${i + 1}.º lugar · ${gpTeamC(o)}</b>${l.out === o.horse ? `<em class="gp-fuera-tag">${GP_FUERA_TXT}</em>` : ''}<span data-fit>${esc(o.name)}${gpGap(l, i)}</span></li>`).join(''); /* sin «N puntos»: en el Grand Prix sin tap no hay puntos por el lugar */
+  // El podio de carrera (Cote, 27 dic: el podio de 1.º, 2.º y 3.º tiene que verse como un podio de carrera): tres cajones,
+  // el 2.º a la izquierda, el 1.º al medio y más alto, el 3.º a la derecha y más bajo; cada cajón del color de su equipo, con
+  // su número grande al frente, el nombre del equipo y el del piloto, y su auto encima. Lo usan el tablero, el GC y el celular.
+  // tres: el 1.º, el 2.º y el 3.º en ese orden (con {hname, name, color}).
+  const gpPodioHTML = (tres, cls) => `<div class="gpq${cls ? ` ${cls}` : ''}">${[2, 1, 3].map((n) => { const o = tres[n - 1]; return o ? `<div class="gpq-col p${n}" style="--c:${o.color};--ct:${gpTxtC(o.color)}">${gpAutoImg(o, 'gpq-car', 'frente')}<div class="gpq-caj"><i class="gpq-n">${n}</i><div class="gpq-pl"><b data-fit>${esc(o.hname)}</b><span data-fit>${esc(o.name)}</span></div></div></div>` : '<div class="gpq-col vacio"></div>'; }).join('')}</div>`;
   const GP_FUERA_TXT = 'Queda fuera: llegó último'; /* por qué está tachado (Code 0, 22 dic); en las dos primeras carreras se elimina al último */
   // La pantalla grande: el podio, fijo hasta el paso del animador
   const gpResHTML = (st) => {
     const l = st.last; if (!l || !st.rstep) return '';
-    const pod = l.final ? `<div class="gpr-pod">${[1, 0, 2].map((i) => { const o = l.order[i]; return o ? `<div class="gpr-st p${i + 1}" style="--c:${o.color}">${gpAutoImg(o, 'gp-pcar', 'frente')}<b data-fit>${esc(o.hname)}</b><span data-fit>${esc(o.name)}</span><i>${i + 1}</i></div>` : ''; }).join('')}</div>` : '';
     if (window.__gps && l.final) { // /gps (consejo, 22 dic): «Podio» (el título ya dice Grand Prix), escalones bien distintos con la diferencia de cada uno y, abajo, solo del 4.º en adelante (sin repetir el podio)
       const st3 = [1, 0, 2].map((i) => { const o = l.order[i]; return o ? `<div class="gpr-st p${i + 1}" style="--c:${o.color}">${gpAutoImg(o, 'gp-pcar', 'frente')}<i>${i + 1}</i><b data-fit>${esc(o.hname)}</b><span data-fit>${esc(o.name)}</span><em class="gpr-dif">${i ? gpGapCel(l, i) : 'Gana'}</em></div>` : ''; }).join('');
       const resto = gpRows(l).split('</li>').slice(3).filter(Boolean).map((x) => `${x}</li>`).join('');
       return `<div class="gpr fin gps-pod"><small>Podio</small><div class="gpr-pod">${st3}</div>${resto ? `<ol>${resto}</ol>` : ''}</div>`;
     }
-    if (l.final) return `<div class="gpr fin">${pod}</div>`; // la final en vivo: solo el podio con escalones, sin la lista que repetía a los tres ni el segundo «Podio» (Cote, 26 dic: «Sí»)
+    if (l.final) return `<div class="gpr fin">${gpPodioHTML(l.order.slice(0, 3), 'tab')}</div>`; // la final en vivo: solo el podio con escalones, sin la lista que repetía a los tres ni el segundo «Podio» (Cote, 26 dic: «Sí»)
     return `<div class="gpr"><small>Resultado</small><ol>${gpRows(l)}</ol></div>`;
   };
   // El GC de OBS: un GC por piloto en su asiento, repartidos parejo y al centro (5, 4 o 3), cada uno con su escalón y su
@@ -2590,7 +2594,7 @@
         if (key !== shell) { shell = key; inf.innerHTML = html; inf._gpOrd = null; fitAll(inf); }
         gpTabPatch(inf, st);
         const c = inf.querySelector('[data-crclock]'); if (c && left != null && c.textContent !== mmss(left)) c.textContent = mmss(left);
-      } else if (key !== shell) { shell = key; inf.innerHTML = html; patchTb(inf, st, 5); fitNames(inf); fitSay(inf.querySelector('[data-say]')); fitBox(inf); fitHow(inf); fitRiders(inf); } else {
+      } else if (key !== shell) { shell = key; inf.innerHTML = html; patchTb(inf, st, 5); fitNames(inf); fitSay(inf.querySelector('[data-say]')); fitAll(inf.querySelector('.gpq')); /* el podio de carrera: el nombre completo, más chico si no cabe */ fitBox(inf); fitHow(inf); fitRiders(inf); } else {
         patchCards(inf, st); patchTb(inf, st, 5);
         const s = inf.querySelector('[data-say]'); const sv = sayOf(st); if (setSay(s, st, sv)) fitSay(s);
         const c = inf.querySelector('[data-crclock]'); if (c && left != null && c.textContent !== mmss(left)) c.textContent = mmss(left);
@@ -2721,7 +2725,8 @@
       // (Cote, 27 dic, 12:14: «cuando vayan desapareciendo, simplemente tienen que salir… se mantiene el mismo ancho, pero los GCs quedan
       // un poquito más grandes»): el eliminado sale y los que quedan se estiran a todo el ancho, en el mismo orden de los asientos
       const seat = gc5(st) ? st.horses.filter((h) => !h.out) : alive;
-      const cards = seat.length && (st.phase !== 'done' || gc5(st)) ? `<div class="cr-riders n${seat.length}">${seat.map((h) => cardHTML(st, h, rk[h.horse], true, gc5(st))).join('')}</div>` : '';
+      const podGc = gc5(st) && st.phase === 'done' && st.reveal === 'podio' && st.last && st.last.final && !window.__gps; // el podio final de Las 500 Millas: el podio de carrera, abajo en el lugar de las tarjetas (Cote, 27 dic)
+      const cards = podGc ? gpPodioHTML(st.last.order.slice(0, 3), 'gc') : seat.length && (st.phase !== 'done' || gc5(st)) ? `<div class="cr-riders n${seat.length}">${seat.map((h) => cardHTML(st, h, rk[h.horse], true, gc5(st))).join('')}</div>` : '';
       const gpS = !gc5(st) && lastModo === 'gp' && (st.phase === 'lobby' || st.phase === 'bets') && !(window.__gps && st.horses.length); // /gps (consejo, 22 dic): la parrilla con el mismo título y las mismas tarjetas que la carrera // escenas 1 y 2 del GC aprobado; con la pista, dentro del cuadro de la cámara (Code 0, 20 dic: las tarjetas se salían sobre la pista)
       box.classList.toggle('gps-in', gpS && !gpNoPista(st) && st.phase === 'bets');
       document.body.classList.toggle('crg-nopista-on', gpNoPista(st) && !gc5(st)); // sin la pista, los logos del local en su esquina, como en el GC de los otros juegos (Cote, 27 dic: «el logo de Frida y de KR State… no están en una esquina»)
@@ -2759,7 +2764,7 @@
 
   // ---------- Panel del animador ----------
   const CFG_LABELS = [
-    ['apuestaSeg', 'Reloj en pantalla antes de largar (segundos; 0 = sin reloj: larga el animador). Los equipos los reparte la Sala'], ['largadaToques', 'Largada desde la 2.ª carrera: ventaja por cada puesto mejor en la anterior (toques; 0 = todos juntos)'], ['ventajaSeg', 'Además, el que ganó la anterior parte antes (segundos; 0 = no)'], ['metaToques', 'Largo de la carrera (toques del piloto; 750 ≈ 55 s a 10 toques por segundo)'], ['topePiloto', 'Tope de toques por segundo del piloto (0 = sin tope propio)'], ['vueltas', 'Vueltas a la pista en cada carrera'], ['topeSeg', 'Tope de seguridad de cada carrera (segundos; 0 = sin tope). Cuenta solo después de que el primero cruza la meta: nunca decide al ganador'],
+    ['apuestaSeg', 'Reloj en pantalla antes de largar (segundos; 0 = sin reloj: larga el animador). Los equipos los reparte la Sala'], ['largadaToques', 'Largada desde la 2.ª carrera: ventaja por cada puesto mejor en la anterior (toques; 0 = todos juntos)'], ['ventajaSeg', 'Además, el que ganó la anterior parte antes (segundos; 0 = no)'], ['metaToques', 'Largo de la carrera (toques del piloto; 750 ≈ 55 s a 10 toques por segundo)'], ['topePiloto', 'Tope de toques por segundo del piloto (0 = sin tope propio)'], ['vueltas', 'Vueltas a la pista en cada carrera'], ['topeSeg', 'Tope de seguridad de cada carrera (segundos, contados desde que el primero cruza la meta: nunca decide al ganador; 0 = sin tope, y en Las 500 Millas 30 s). Las 500 Millas termina cuando cruzan la meta los 3 primeros'],
     ['barraPct', 'Potencia del público: máximo (%)'], ['barraToques', 'Potencia del público: toques por segundo por persona del equipo para el máximo'],
     // sin el golpe de turbo (Cote, 13 dic): ya no se ajusta desde el panel
     ['gpDesSeg', 'Las 500 Millas: segundos entre una pregunta de la trivia de las 500 Millas y la siguiente (10 a 30; 10 para responder y 20 de juego = 30)'],
@@ -3875,7 +3880,7 @@
     if (gpV()) window.__gpsS = S; // /gps: el estado del piloto, para las capturas de prueba (velocidad y turbo)
     if (me0 && me0.gp) { S.v = me0.gp.v || 0; S.hit = me0.gp.hit || 0; }
     { const h0 = ((pst && pst.horses) || []).find((h) => me0 && h.horse === me0.horse); if (h0) S.d = h0.d || 0; } // se recargó la página a mitad de carrera
-    if (me0 && me0.horse != null) { S.lat = gpLaneLat(me0.horse); S.id = me0.horse; } // larga en su carril, como en la pantalla grande
+    if (me0 && me0.horse != null) { const h1 = ((pst && pst.horses) || []).find((h) => h.horse === me0.horse); S.lat = h1 && h1.lat != null ? h1.lat : h1 && h1.grid && h1.grid.lat != null ? h1.grid.lat : gpLaneLat(me0.horse); S.id = me0.horse; } // larga donde lo pone el servidor, como en la pantalla grande: la práctica y la carrera en su cajón de la parrilla, la clasificación en la línea de meta (Cote, 27 dic); antes, siempre en su carril
     gp3dLoad(); // la vista 3D se arma ahora, antes de la largada
     const bt = { rel: {}, at: {}, msg: null }; // los adelantamientos
     const cfg = () => (pst && pst.cfg) || { gpVmax: 16, gpAcel: 4, gpFreno: 12, gpRoce: 1.5, vueltas: 3 };
@@ -4302,7 +4307,8 @@
     : team ? `<p class="pvote-ask">Para ${next}<b>Sigues en tu equipo</b></p>${myTeamHTML(team)}` : `<p class="pvote-wait">${me.lost ? `Tu equipo quedó fuera: al abrir ${next}, la Sala te asigna otro equipo` : `Al abrir ${next}, la Sala te asigna un equipo`}</p>`}`;
       } else if (st.phase === 'done' && st.reveal === 'podio') {
         const mine = me.rider && (st.podium || []).find((p) => p.horse === me.rider.horse);
-        body = `<div class="pvote-win">🏆 ${st.champion ? esc(st.champion.name) : 'Fin del juego'}<small>${st.champion ? `Piloto campeón con el ${gpTeamC(st.champion)}` : ''}</small></div>
+        const podCel = st.cfg.modo === 'gp' && !window.__gps && (st.podium || []).length; // Las 500 Millas: el podio de carrera también en el celular (Cote, 27 dic), en vez del recuadro del campeón (sin repetirlo)
+        body = `${podCel ? `<p class="gpq-tit">Podio</p>${gpPodioHTML([1, 2, 3].map((n) => (st.podium || []).find((x) => x.pos === n)), 'cel')}` : `<div class="pvote-win">🏆 ${st.champion ? esc(st.champion.name) : 'Fin del juego'}<small>${st.champion ? `Piloto campeón con el ${gpTeamC(st.champion)}` : ''}</small></div>`}
           ${window.__gps ? gpsMiRes(st, me) : mine ? `<div class="pep-res ok">🎉 ¡Quedaste en el ${mine.pos}.º lugar del podio!</div>` : ''}
           <p class="pvote-wait">¡Mira el podio en la pantalla!${window.__gps ? "" : " Ya viene el ganador del público"}</p>`;
       } else if (st.phase === 'done' && st.reveal === 'tb' && st.tb) {

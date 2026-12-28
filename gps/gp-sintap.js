@@ -89,11 +89,19 @@ const parrilla = (order) => order.map((h, i) => ({ horse: h, pos: i + 1, adv: Ma
 // El tiempo corre desde que cada uno cruza la meta, así que la separación no cambia la vuelta lanzada.
 const clasSep = (lap) => Math.round(Math.min(GP_LARGO * 5, lap / 20) * 100) / 100;
 const clasSalida = (lap, horse, i) => ({ adv: -Math.round((lap / 4 + lap * GP_META_F + (i || 0) * clasSep(lap)) * 100) / 100, lat: gpCarrilLat(horse) });
+// La clasificación en vivo (Cote, 27 dic: «las prácticas y la clasificación tienen que ser desde la grilla de largada»; después
+// precisó: «la clasificación deberían partir los cinco autos pegados uno al lado del otro en la línea de meta»): los n autos
+// parados uno al lado del otro con la nariz en la línea (el centro medio largo detrás), centrados en el ancho de la pista y a
+// 0,4 de lado entre uno y otro (CLAS_LAT_PASO: los 5 de muro a muro, ±0,8 con el muro a 0,86; con menos, el auto dibujado en la
+// tele, más ancho que el del choque, quedaba corrido hacia atrás). El tiempo corre desde que cada uno cruza la línea.
+// (clasSalida, la vuelta lanzada de antes, queda para /gps.)
+const CLAS_LAT_PASO = 0.4;
+const clasLinea = (n, i) => ({ adv: -Math.round((GP_LARGO / 2) * 100) / 100, lat: Math.round(((i || 0) - (Math.max(1, n) - 1) / 2) * CLAS_LAT_PASO * 1000) / 1000 });
 // El gesto del turbo: los dos pulgares a la vez (menos de 0,2 s de diferencia) y apretados 0,15 s
 const gestoOk = (dt, hold) => Number.isFinite(Number(dt)) && Number.isFinite(Number(hold)) && Math.abs(Number(dt)) <= 200 && Number(hold) >= 150;
 
 module.exports = {
   PRACT_MS, PRUEBA_MS, CLAS_TOPE_MIN, CLAS_MAX, PARRILLA_MS, CORTE_MS, CORTE_PEN, CORTE_LAT, CORTE_K, LAZOS,
   DES_TIPOS, DES_NOMBRE, DES_AVISO, DES_JUEGO, DES_VENTANA, DES_ANTES, DES_CICLO_MS, DES_PCT, CAR_PRACT, CAR_CARRERA, CAR_VALE, PRACT_BAT_MAX, MEJORES,
-  baraja, mitadMejor, cargaDe, sumaMejores, ptsOk, cruce, lazos, clasOrden, clasTope, parrilla, clasSalida, clasSep, gestoOk, PARR_CARRILES, PARR_POLE, PARR_PASO, PARR_HUECO, PARR_ENTRE,
+  baraja, mitadMejor, cargaDe, sumaMejores, ptsOk, cruce, lazos, clasOrden, clasTope, parrilla, clasSalida, clasSep, clasLinea, CLAS_LAT_PASO, gestoOk, PARR_CARRILES, PARR_POLE, PARR_PASO, PARR_HUECO, PARR_ENTRE,
 };

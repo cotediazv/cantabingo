@@ -1,0 +1,153 @@
+// Las 500 Millas (27 dic, Cote): (1) la carrera termina cuando cruzan la meta los 3 primeros («La carrera no tiene que terminar
+// cuando cruces solamente el primero. Tienen que cruzar por lo menos los primeros tres.» «O cuatro.»; se dejó en 3), con 3 o
+// menos pilotos cuando cruzan todos, y el tope de seguridad cuenta desde que cruza el primero; (2) el podio de carrera (cajones
+// 2-1-3) en el tablero, el GC y el celular; (3) la práctica parte desde la parrilla y la clasificación con los autos uno al lado
+// del otro en la línea de meta («la clasificación deberían partir los cinco autos pegados uno al lado del otro en la línea de meta»).
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const { startServer } = require('../helpers');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const ROOT = path.join(__dirname, '../..');
+const F = require('../../gp-fisica.js');
+const GX = require('../../gp-sintap.js');
+
+const NOMBRES = ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FELI', 'GABI'];
+// Abre un juego de Las 500 Millas con n pilotos inscritos y confirmados; devuelve los tokens de los pilotos por auto
+const setup = async (srv, n, cfg) => {
+  const { sid } = await srv.openRoom({ theme: 'kennedy', count: 30 });
+  const toks = []; for (const nm of NOMBRES) toks.push((await srv.join(sid, nm, 'PRUEBA')).token);
+  const host = (action, x = {}) => srv.admin.post('/api/carrera/host', { action, ...x });
+  await host('new'); await host('cfg', { cfg: { apuestaSeg: 0, modo: 'gp', ...cfg } });
+  await host('inscribir', { on: true }); for (const t of toks.slice(0, n)) await srv.ok('POST', '/api/carrera/vol', { sid, token: t });
+  let st = await host('riders'); for (const h of st.horses) st = await host('confirm', { horse: h.horse });
+  const byHorse = {}; for (const t of toks.slice(0, n)) { const me = (await srv.ok('GET', `/api/carrera?token=${t}`)).me; if (me && me.rider) byHorse[me.rider.horse] = t; }
+  assert.equal(Object.keys(byHorse).length, n, 'cada piloto con su auto');
+  return { sid, host, byHorse };
+};
+// Acelera a fondo los autos pedidos hasta que se cumpla `hasta` (o se acabe el tiempo)
+// (los demás, con el freno apretado: si no, el aspirado los arrastra detrás de los que aceleran)
+const drive = async (srv, sid, tokens, hasta, ms = 30000, quietos = []) => {
+  const t0 = Date.now(); let st;
+  while (Date.now() - t0 < ms) {
+    await Promise.all(tokens.map((t) => srv.call('POST', '/api/carrera/drive', { sid, token: t, th: 1, br: 0 })).concat(quietos.map((t) => srv.call('POST', '/api/carrera/drive', { sid, token: t, th: 0, br: 1 }))));
+    st = await srv.admin.get('/api/carrera/host');
+    if (hasta(st)) return st;
+    await wait(80);
+  }
+  return st;
+};
+const cruzaron = (st) => st.horses.filter((h) => h.fin > 0).length;
+
+test('Fin de la carrera: con 5 pilotos termina cuando cruzan los 3 primeros, no con el primero', async () => {
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
+  try {
+    const { sid, host, byHorse } = await setup(srv, 5, { metaToques: 250, vueltas: 1, gpVmax: 30, gpAcel: 20, topeSeg: 0 });
+    await host('open'); let st = await host('go', { forzar: 1, sinClas: 1 });
+    await wait(Math.max(0, st.run.start - st.now) + 50);
+    st = await drive(srv, sid, [byHorse[0], byHorse[1]], (x) => cruzaron(x) >= 2 || x.phase !== 'race', 30000, [byHorse[2], byHorse[3], byHorse[4]]);
+    assert.equal(st.phase, 'race', 'con 2 en la meta la carrera sigue');
+    assert.equal(cruzaron(st), 2);
+    st = await drive(srv, sid, [byHorse[2]], (x) => x.phase !== 'race', 30000, [byHorse[3], byHorse[4]]);
+    assert.equal(st.phase, 'result', 'termina al cruzar el 3.º');
+    assert.deepEqual(st.last.order.slice(0, 3).map((o) => o.horse).sort(), [0, 1, 2], 'los 3 primeros son los que cruzaron');
+    assert.ok(st.last.order.slice(0, 3).every((o) => o.t > 0), 'los 3 con su hora de llegada');
+  } finally { await srv.stop(); }
+});
+
+test('Fin de la carrera: con 3 pilotos (la final) cruzan los 3; el tope de seguridad cuenta desde que cruza el primero', async () => {
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
+  try {
+    const { sid, host, byHorse } = await setup(srv, 3, { metaToques: 250, vueltas: 1, gpVmax: 30, gpAcel: 20, topeSeg: 2 });
+    await host('open'); let st = await host('go', { forzar: 1, sinClas: 1 });
+    await wait(Math.max(0, st.run.start - st.now) + 2300); // más que el tope desde la largada, sin que nadie cruce
+    st = await srv.admin.get('/api/carrera/host');
+    assert.equal(st.phase, 'race', 'el tope no corre antes de que cruce el primero (antes contaba desde la largada)');
+    st = await drive(srv, sid, [byHorse[0], byHorse[1]], (x) => cruzaron(x) >= 2 || x.phase !== 'race', 30000, [byHorse[2]]);
+    assert.equal(st.phase, 'race', 'en la final de 3, con 2 en la meta sigue');
+    const t1 = Date.now();
+    for (let i = 0; i < 40 && st.phase === 'race'; i++) { await srv.call('POST', '/api/carrera/drive', { sid, token: byHorse[2], th: 0, br: 1 }); await wait(100); st = await srv.admin.get('/api/carrera/host'); }
+    assert.equal(st.phase, 'done', 'el 3.º no llega: termina por el tope de seguridad');
+    assert.ok(Date.now() - t1 > 800, 'no al tiro: el tope cuenta desde el primero que cruzó');
+    assert.equal(st.last.order.length, 3);
+    assert.equal(st.last.order.filter((o) => o.t > 0).length, 2, 'el 3.º no cruzó: queda 3.º por distancia');
+  } finally { await srv.stop(); }
+});
+
+test('Fin de la carrera en el código: 3 que cruzan, tope desde el primero y 30 s de seguridad si el panel dice 0', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'carrera.js'), 'utf8');
+  assert.match(src, /const GP_FIN_N = 3; const GP_TOPE_SEG = 30;/);
+  assert.match(src, /const need = isGp\(s\) \? Math\.min\(GP_FIN_N, st\.length\) : Math\.max\(1, st\.length - 1\);/, 'el modo a toques sigue con el penúltimo');
+  assert.match(src, /now >= t1 \+ tope \* 1000/, 'el tope desde el primero que cruzó');
+  assert.match(src, /«O cuatro\.»/, 'las palabras de Cote');
+});
+
+test('Largada: la práctica desde la parrilla y la clasificación uno al lado del otro en la línea de meta', async () => {
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '400', CARRERA_PRACT_MS: '60000' } });
+  try {
+    const { host } = await setup(srv, 5, {});
+    let st = await host('open');
+    const grid = Object.fromEntries(st.horses.map((h) => [h.horse, h.grid]));
+    st = await host('practica', { forzar: 1 });
+    for (const h of st.horses) {
+      assert.ok(Math.abs(h.d - grid[h.horse].adv) < 0.11, `práctica: el auto ${h.horse} en su cajón de la parrilla (d ${h.d}, cajón ${grid[h.horse].adv})`);
+      assert.equal(h.lat, grid[h.horse].lat, `práctica: el auto ${h.horse} en su fila`);
+      assert.ok(h.d < 0, 'detrás de la línea');
+    }
+    st = await host('practicastop');
+    st = await host('clasif', { forzar: 1 });
+    const lats = st.horses.map((h) => h.lat).sort((a, b) => a - b);
+    for (const h of st.horses) assert.ok(Math.abs(h.d + F.GP_LARGO / 2) < 0.11, `clasificación: el auto ${h.horse} con la nariz en la línea (d ${h.d})`);
+    for (let i = 1; i < lats.length; i++) assert.ok(lats[i] - lats[i - 1] > F.GP_ANCHO, 'uno al lado del otro, sin tocarse');
+    assert.ok(Math.abs(lats[0] + lats[lats.length - 1]) < 1e-6, 'centrados en el ancho de la pista');
+    assert.ok(lats.every((x) => Math.abs(x) <= F.GP_LAT_MURO), 'dentro de los muros');
+    assert.equal(new Set(lats).size, 5, 'los 5 en la misma línea, cada uno en su lugar');
+  } finally { await srv.stop(); }
+});
+
+test('Clasificación desde la línea: el tiempo corre desde que cruza la línea y la vuelta se completa', async () => {
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_PRACT_MS: '60000' } });
+  try {
+    const { sid, host, byHorse } = await setup(srv, 3, { gpVmax: 30, gpAcel: 20 });
+    await host('open'); await host('practica', { forzar: 1 }); await host('practicastop');
+    let st = await host('clasif', { forzar: 1 }); await wait(Math.max(0, st.run.start - st.now) + 50);
+    st = await drive(srv, sid, [byHorse[0]], (x) => { const r = x.gp && x.gp.tab && x.gp.tab.find((y) => y.h === 0); return !!(r && r.st === 'listo') || x.phase !== 'race'; }, 40000, [byHorse[1], byHorse[2]]);
+    const r = st.gp.tab.find((y) => y.h === 0);
+    assert.equal(r.st, 'listo', 'completó su vuelta');
+    assert.ok(r.cur > 3000 && r.cur < 40000, `con su tiempo (${r.cur} ms)`);
+    assert.equal(st.gp.tab.find((y) => y.h === 1).st, 'lanza', 'el que no se movió no cruzó la línea: su tiempo no corre');
+  } finally { await srv.stop(); }
+});
+
+test('clasLinea: con 3, 4 o 5 autos, en la línea y centrados', () => {
+  for (const n of [2, 3, 4, 5]) {
+    const xs = Array.from({ length: n }, (_, i) => GX.clasLinea(n, i));
+    assert.ok(xs.every((x) => x.adv === xs[0].adv && x.adv < 0 && x.adv > -F.GP_LARGO), `con ${n}: todos con la nariz en la línea`);
+    assert.ok(Math.abs(xs[0].lat + xs[n - 1].lat) < 1e-6, `con ${n}: centrados`);
+    assert.ok(xs.every((x) => Math.abs(x.lat) <= F.GP_LAT_MURO), `con ${n}: dentro de los muros`);
+  }
+  assert.match(fs.readFileSync(path.join(ROOT, 'carrera.js'), 'utf8'), /GX\.clasLinea\(al\.length, i\)/, 'el vivo usa clasLinea (clasSalida queda para \/gps)');
+});
+
+test('Largada en las pantallas: el celular del piloto y los virtuales parten donde los pone el servidor; la cuenta de la clasificación no se dibuja en la parrilla', () => {
+  const ui = fs.readFileSync(path.join(ROOT, 'public/carrera-ui.js'), 'utf8');
+  assert.match(ui, /S\.lat = h1 && h1\.lat != null \? h1\.lat : h1 && h1\.grid && h1\.grid\.lat != null \? h1\.grid\.lat : gpLaneLat\(me0\.horse\)/, 'el celular: el lado que dice el servidor');
+  assert.match(ui, /st\.phase === 'race' && !\(st\.run && st\.run\.kind === 'clas'\)/, 'en la cuenta de la clasificación, no sobre la parrilla');
+  const sim = fs.readFileSync(path.join(ROOT, 'simulador.js'), 'utf8');
+  assert.match(sim, /lat: run\.lat0 && run\.lat0\[me\.horse\] != null \? run\.lat0\[me\.horse\] : me\.gl != null \? me\.gl : lane/, 'los virtuales también');
+});
+
+test('El podio de carrera: cajones 2-1-3 en el tablero, el GC y el celular, con su hoja', () => {
+  const ui = fs.readFileSync(path.join(ROOT, 'public/carrera-ui.js'), 'utf8');
+  assert.match(ui, /const gpPodioHTML = \(tres, cls\) =>/);
+  assert.match(ui, /\[2, 1, 3\]\.map\(\(n\) => \{ const o = tres\[n - 1\];/, 'el 2.º, el 1.º y el 3.º');
+  assert.match(ui, /gpPodioHTML\(l\.order\.slice\(0, 3\), 'tab'\)/, 'el tablero');
+  assert.match(ui, /gpPodioHTML\(st\.last\.order\.slice\(0, 3\), 'gc'\)/, 'el GC');
+  assert.match(ui, /gpPodioHTML\(\[1, 2, 3\]\.map\(\(n\) => \(st\.podium \|\| \[\]\)\.find\(\(x\) => x\.pos === n\)\), 'cel'\)/, 'el celular');
+  const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
+  assert.match(html, /<link rel="stylesheet" href="gp-vivo\.css">\n {2}<link rel="stylesheet" href="gp-podio\.css">/, 'la hoja del podio, después de gp-vivo.css (sin romper el reemplazo de \/gps)');
+  const css = fs.readFileSync(path.join(ROOT, 'public/gp-podio.css'), 'utf8');
+  for (const p of ['p1', 'p2', 'p3']) assert.match(css, new RegExp(`\\.gpq-col\\.${p} \\.gpq-caj \\{ height:`), `la altura del cajón ${p}`);
+  for (const d of ['gppsim', 'gptsim']) assert.match(fs.readFileSync(path.join(ROOT, `public/${d}/carrera-ui.js`), 'utf8'), /const gpPodioHTML = /, `/${d === 'gppsim' ? 'gpp' : 'gpt'} con el mismo podio`);
+});
