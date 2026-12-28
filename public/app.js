@@ -986,6 +986,8 @@ window.fitRankList = (bs, min = 14) => {
   const kmin = Math.min(1, min / Math.min(...base));
   let k = 1;
   while (k > kmin && bs.some(over)) { k = Math.max(kmin, k - 0.04); bs.forEach((b, i) => { b.style.fontSize = `${Math.round(base[i] * k * 10) / 10}px`; }); }
+  // la fila que aún no cabe (p. ej. uno de los 3 primeros, que parte más grande) sigue achicándose sola hasta 14 px reales (consejo, 28 dic)
+  bs.forEach((b) => { let fs = parseFloat(b.style.fontSize) || parseFloat(getComputedStyle(b).fontSize) || 20; while (over(b) && fs > min) { fs = Math.max(min, fs - 0.5); b.style.fontSize = `${fs}px`; } });
   for (let p = 0; p < 2; p++) bs.forEach((b) => { if (over(b)) b.style.overflowWrap = 'anywhere'; }); // último recurso
 };
 window.fitRankNames = (root) => {

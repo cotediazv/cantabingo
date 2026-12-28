@@ -494,6 +494,8 @@ function fitRankList(bs) {
   kmin = Math.min(1, 14 / low);
   function over() { for (var q = 0; q < bs.length; q++) if (bs[q].scrollWidth > bs[q].clientWidth + 1) return true; return false; }
   while (k > kmin && over()) { k = Math.max(kmin, k - 0.04); for (i = 0; i < bs.length; i++) bs[i].style.fontSize = (Math.round(base[i] * k * 10) / 10) + 'px'; }
+  // la fila que aún no cabe sigue achicándose sola hasta 14 px reales (consejo, 28 dic)
+  for (i = 0; i < bs.length; i++) { var fs = parseFloat(bs[i].style.fontSize) || parseFloat(window.getComputedStyle(bs[i]).fontSize) || 22; while (bs[i].scrollWidth > bs[i].clientWidth + 1 && fs > 14) { fs = Math.max(14, fs - 0.5); bs[i].style.fontSize = fs + 'px'; } }
   for (p = 0; p < 2; p++) for (i = 0; i < bs.length; i++) if (bs[i].scrollWidth > bs[i].clientWidth + 1) { bs[i].style.overflowWrap = 'break-word'; bs[i].style.wordWrap = 'break-word'; bs[i].style.wordBreak = 'break-all'; }
 }
 // El botón que sigue queda fijo arriba: el primero del panel que se puede apretar (los del menú de juegos van al final)
