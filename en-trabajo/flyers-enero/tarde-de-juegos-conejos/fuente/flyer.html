@@ -42,6 +42,18 @@ html,body{width:1080px;overflow:hidden;background:var(--noche);color:var(--texto
 .mic .cab{width:100%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#c9c3d1 40%,#6e6878);
   box-shadow:inset 0 0 0 6px rgba(0,0,0,.15)}
 .mic .ca{width:44%;margin:-6px auto 0;height:140px;background:linear-gradient(90deg,#111,#3b3543 45%,#111);border-radius:0 0 30px 30px}
+.cel .v{background:#120f18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px}
+.pt{font-family:var(--disp);font-weight:900;font-size:62px;line-height:.95;text-align:center}
+.bg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%}
+.bg span{background:#231d2c;color:#f3eee6;font-family:var(--disp);font-weight:800;font-size:40px;text-align:center;padding:10px 0;border-radius:6px}
+.bg span.on{background:#f4bf5a;color:#1a1407}
+.op{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.op span{background:#231d2c;color:#f3eee6;font-family:var(--disp);font-weight:900;font-size:70px;text-align:center;padding:14px 0;border-radius:8px}
+.op span.on{background:#f4bf5a;color:#1a1407}
+.nt{font-family:var(--mono);font-weight:700;font-size:28px;letter-spacing:.1em;color:#a59fb0}
+.dz{font-family:var(--disp);font-weight:900;font-size:190px;line-height:.85;color:#f4bf5a}
+.pie{position:absolute;width:20px;background:linear-gradient(90deg,#222,#666 50%,#222);border-radius:8px}
+.cartel{position:absolute;width:272px;text-align:center;background:#e0338f;color:#fff;font-family:var(--disp);font-weight:900;font-size:58px;padding:8px 0 4px;border-radius:8px;box-shadow:0 10px 24px rgba(0,0,0,.5)}
 .nota{position:absolute;font-size:70px;color:var(--rosa);text-shadow:0 0 20px rgba(255,140,198,.8);font-family:serif}
 .sub{position:absolute;left:0;right:0;text-align:center;z-index:20;font-family:var(--mono);font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--rosa);text-shadow:0 2px 14px rgba(0,0,0,.9)}
 .titulo{position:absolute;left:0;right:0;text-align:center;z-index:20;font-family:var(--disp);font-weight:900;text-transform:uppercase;line-height:.85;text-shadow:0 8px 40px rgba(0,0,0,.8)}
@@ -53,7 +65,7 @@ html,body{width:1080px;overflow:hidden;background:var(--noche);color:var(--texto
 .tab div{background:#1b1622;padding:18px 26px 16px}
 .tab div.on{background:#2b2214;box-shadow:inset 0 3px 0 var(--foco)}
 .tab small{display:block;font-family:var(--mono);font-size:20px;letter-spacing:.14em;text-transform:uppercase;color:var(--tenue)}
-.tab b{display:block;font-family:var(--disp);font-weight:800;font-size:58px;line-height:1;margin-top:6px}
+.tab b{display:block;font-family:var(--disp);font-weight:800;font-size:54px;line-height:1;margin-top:6px}
 .tab .on b{color:var(--foco)}
 .lugar{position:absolute;left:0;right:0;text-align:center;z-index:20;font-family:var(--mono);font-weight:700;font-size:28px;letter-spacing:.18em}
 .lugar span{color:var(--rosa)}
@@ -61,36 +73,42 @@ html,body{width:1080px;overflow:hidden;background:var(--noche);color:var(--texto
 </style></head><body><div class="L" id="L"><div class="fondo"></div><div class="focos"></div></div>
 <script>
 const q=new URLSearchParams(location.search);const F=q.get('f')||'post';
-const M={post:{H:1350,gy:'38%',fh:700,top:40,lg:110,tv:[150,880],piso:560,ks:.38,ky:465,km:.42,kmy:470,sub:[892,28],tit:[926,120],jg:[1036,30],tab:1116,lu:1254,kb:[1286,42]},
- historia:{H:1920,gy:'34%',fh:1000,top:150,lg:120,tv:[290,1000],piso:900,ks:.50,ky:720,km:.56,kmy:715,sub:[1272,32],tit:[1312,150],jg:[1458,38],tab:1572,lu:1735,kb:[1790,60]}}[F];
+const M={post:{H:1350,gy:'36%',fh:700,top:40,lg:110,tv:[124,700],piso:520,ks:.38,ky:450,km:.42,kmy:446,sub:[870,28],tit:[900,116],jg:[1006,30],tab:1084,lu:1206,kb:[1252,40]},
+ historia:{H:1920,gy:'34%',fh:1000,top:272,lg:110,tv:[392,860],piso:900,ks:.40,ky:770,km:.44,kmy:756,sub:[1196,30],tit:[1234,128],jg:[1350,34],tab:1442,lu:1576,kb:[1622,40]}}[F];
 const L=document.getElementById('L');L.style.height=M.H+'px';document.body.style.height=M.H+'px';
 L.style.setProperty('--gy',M.gy);L.style.setProperty('--fh',M.fh+'px');
 function el(h){const t=document.createElement('template');t.innerHTML=h.trim();const e=t.content.firstChild;L.appendChild(e);return e}
-// confeti
+// confeti (nunca sobre la fecha)
 const cc=['#e0338f','#f4bf5a','#ff8cc6','#7350c8','#33b8e0','#3fcf6a'];let sd=7;const rnd=()=>{sd=(sd*9301+49297)%233280;return sd/233280};
-for(let i=0;i<46;i++){const y=rnd()*M.H*0.62;el(`<i class="conf" style="left:${rnd()*1060}px;top:${y}px;background:${cc[i%6]};transform:rotate(${rnd()*180}deg);z-index:${y<M.tv[0]?1:6}"></i>`)}
+for(let i=0;i<60;i++){const y=rnd()*M.H*0.62,x=rnd()*1060;if(y>M.top-30&&y<M.top+M.lg+20)continue;el(`<i class="conf" style="left:${x}px;top:${y}px;background:${cc[i%6]};transform:rotate(${rnd()*180}deg);z-index:${y<M.tv[0]?1:6}"></i>`)}
 el(`<div class="top" style="top:${M.top}px"><h2>Domingos <b>3 · 10 · 17 · 24 · 31</b> · Enero</h2><i></i><img src="frida-logo.png" style="height:${M.lg}px"></div>`);
 el(`<div class="tv" style="top:${M.tv[0]}px;width:${M.tv[1]}px"><img src="rosko-tablero-sinqr.jpg"></div>`);
 el(`<div class="piso" style="top:${M.piso}px"></div>`);
-// conejo: brazos con pivote (der = izquierda de la pantalla)
-const PV={der:[184.2,565.8],izq:[388.2,565.8]},HV={der:[-69,240],izq:[68,240]};
+// conejo: brazos con pivote (der = izquierda de la pantalla). La mano se dibuja otra vez encima del objeto, para que lo agarre.
+const PV={der:[184.2,565.8],izq:[388.2,565.8]},HV={der:[-69,240],izq:[68,240]},HM={der:[115,806],izq:[456,806]};
 function mano(l,a){const r=a*Math.PI/180,[vx,vy]=HV[l],[px,py]=PV[l];return [px+vx*Math.cos(r)-vy*Math.sin(r),py+vx*Math.sin(r)+vy*Math.cos(r)]}
 function conejo(c,cx,y,s,o){const k=el(`<div class="k" style="left:${cx-286*s}px;top:${y}px;transform:scale(${s})"></div>`);
-  k.innerHTML=`<div class="sombra"></div><img class="p" src="k-${c}-cuerpo-sonrie.png">`;
-  const arm=(l,a,src)=>{const [px,py]=PV[l];k.insertAdjacentHTML('beforeend',`<img class="p" src="k-${c}-${src||('brazo-'+l)}.png" style="transform-origin:${px}px ${py}px;transform:rotate(${a}deg)">`)};
+  k.innerHTML=`<div class="sombra"></div>`+(o.atras||'')+`<img class="p" src="k-${c}-cuerpo-sonrie.png">`;
+  const arm=(l,a,src,clip)=>{const [px,py]=PV[l],[hx,hy]=HM[l];k.insertAdjacentHTML('beforeend',`<img class="p" src="k-${c}-${src||('brazo-'+l)}.png" style="transform-origin:${px}px ${py}px;transform:rotate(${a}deg)${clip?`;clip-path:circle(52px at ${hx}px ${hy-6}px)`:''}">`)};
   arm('der',o.der||0);arm('izq',o.izq||0,o.abierta?'brazo-izq-abierta':null);
-  if(o.prop)k.insertAdjacentHTML('beforeend',o.prop(mano));return k}
-const cel=(img,x,y,w,h,rot)=>`<div class="cel" style="left:${x-w/2}px;top:${y-h*0.62}px;width:${w}px;height:${h}px;transform:rotate(${rot||0}deg)"><div class="v" style="background-image:url(${img})"></div></div>`;
-const S=M.ks,Y=M.ky;
-conejo('rojo',150,Y+10,S,{der:-72,prop:m=>{const[x,y]=m('der',-72);return cel('cel-bingo.jpg',x-30,y,230,420,-6)}});
-conejo('amarillo',345,Y-30,S,{der:-62,izq:62,prop:m=>{const[x1,y1]=m('der',-62),[x2,y2]=m('izq',62);const cx=(x1+x2)/2,cy=(y1+y2)/2-20,R=150;
-  return `<div class="bola" style="left:${cx-R}px;top:${cy-R}px;width:${2*R}px;height:${2*R}px"><div class="in"><span style="font-size:52px">G</span><span style="font-size:120px">47</span></div></div>`}});
-conejo('celeste',735,Y-30,S,{izq:72,prop:m=>{const[x,y]=m('izq',72);return cel('desafio-cel-desafio.jpg',x+30,y,230,420,6)}});
-conejo('verde',930,Y+10,S,{abierta:1,der:-72,prop:m=>{const[x,y]=m('der',-72);return cel('festival-cel-voto.jpg',x-20,y,230,420,-4)}});
-const km=conejo('morado',540,M.kmy,M.km,{der:125,izq:-130,prop:m=>{const[x,y]=m('izq',-130);
-  return `<div class="mic" style="left:${x-50}px;top:${y-234}px;width:100px;height:234px;transform:rotate(-78deg)"><div class="cab"></div><div class="ca"></div></div>`+
-  `<span class="nota" style="left:520px;top:30px;font-size:130px">♪</span><span class="nota" style="left:-60px;top:60px;font-size:110px">♫</span>`}});
-km.style.zIndex=6;
+  if(o.prop)k.insertAdjacentHTML('beforeend',o.prop(mano));
+  (o.agarra||[]).forEach(l=>arm(l,o[l],null,1));return k}
+// celulares: una sola cosa grande en cada pantalla
+const PANT={
+ bingo:`<div class="pt" style="color:#f4bf5a">BINGO</div><div class="bg">${[[5,26,42,57,74],[7,22,'★',54,64],[9,30,43,58,73]].map(r=>r.map(n=>`<span class="${[26,54,58,7].indexOf(n)>=0?'on':''}">${n}</span>`).join('')).join('')}</div>`,
+ gana:`<div class="pt" style="color:#f4bf5a;font-size:44px">¿QUIÉN QUIERE<br>SER GANADOR?</div><div class="op"><span>A</span><span class="on">B</span><span>C</span><span>D</span></div>`,
+ obj:`<div class="pt" style="color:#ff8cc6;font-size:46px">EL OBJETO<br>MÁS EXTRAÑO</div><div class="nt">TU NOTA</div><div class="dz">10</div>`};
+const cel=(p,x,y,w,h,rot)=>`<div class="cel" style="left:${x}px;top:${y-h/2}px;width:${w}px;height:${h}px;transform:rotate(${rot||0}deg)"><div class="v">${PANT[p]}</div></div>`;
+const S=M.ks,Y=M.ky,XS=F=='historia'?[135,330,540,720,895]:[150,345,540,735,930];
+const kr=conejo('rojo',XS[0],Y+10,S,{der:-72,agarra:['der'],prop:m=>{const[x,y]=m('der',-72);return cel('bingo',x-24,y-40,300,500,-4)}});
+conejo('amarillo',XS[1],Y-20,S,{der:0,izq:0,agarra:['der','izq'],prop:()=>{const cx=286,cy=770,R=168;
+  return `<div class="bola" style="left:${cx-R}px;top:${cy-R}px;width:${2*R}px;height:${2*R}px"><div class="in"><span style="font-size:${R*.34}px">G</span><span style="font-size:${R*.8}px">47</span></div></div>`}});
+const kc=conejo('celeste',XS[3],Y-20,S,{der:-72,agarra:['der'],prop:m=>{const[x,y]=m('der',-72);return cel('gana',x-24,y-40,300,500,4)}});
+conejo('verde',XS[4],Y+10,S,{abierta:1,der:-72,agarra:['der'],prop:m=>{const[x,y]=m('der',-72);return cel('obj',x-24,y-40,300,500,-4)}});
+const km=conejo('morado',540,M.kmy,M.km,{der:125,abierta:1,
+  prop:()=>`<div class="pie" style="left:276px;top:470px;height:560px"></div><div class="cartel" style="left:150px;top:640px">EL FESTIVAL</div><div class="mic" style="left:236px;top:395px;width:96px;height:96px;transform:rotate(-12deg)"><div class="cab"></div></div>`+
+  `<span class="nota" style="left:500px;top:40px;font-size:130px">♪</span><span class="nota" style="left:-60px;top:80px;font-size:110px">♫</span>`});
+km.style.zIndex=6;kr.style.zIndex=7;kc.style.zIndex=7;
 el(`<div class="sub" style="top:${M.sub[0]}px;font-size:${M.sub[1]}px">Con Gonzalo de Santa María</div>`);
 el(`<div class="titulo" style="top:${M.tit[0]}px;font-size:${M.tit[1]}px">Tarde de <b>juegos</b></div>`);
 el(`<div class="juegos" style="top:${M.jg[0]}px;font-size:${M.jg[1]}px"><span>Bingo</span><i></i><span>El Rosko</span><i></i><span>El Festival</span><i></i><span>El objeto más extraño</span><br><span>¿Quién quiere ser ganador?</span></div>`);

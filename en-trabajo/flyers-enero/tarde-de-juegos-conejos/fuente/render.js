@@ -3,5 +3,5 @@ const srv=http.createServer((q,r)=>{const p=path.join(__dirname,decodeURICompone
  const b=await chromium.launch();
  for(const f of (process.argv[2]||'post,historia').split(',')){const H=f=='post'?1350:1920;const pg=await b.newPage({viewport:{width:1080,height:H}});
   await pg.goto('http://localhost:3481/flyer.html?f='+f);await pg.evaluate(()=>document.fonts.ready);await pg.waitForTimeout(800);
-  await pg.screenshot({path:'dom-'+f+'.png'});console.log(f)}
+  await pg.screenshot({path:'dom-'+f+'.png'});await pg.screenshot({path:'tarde-de-juegos-conejos_'+f+'.jpg',type:'jpeg',quality:92});console.log(f)}
  await b.close();srv.close()});

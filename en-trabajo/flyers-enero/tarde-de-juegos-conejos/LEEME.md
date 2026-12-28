@@ -7,12 +7,22 @@ a las carreras. Los conejos tienen que estar jugando bingo, cantando» y que jun
 - `tarde-de-juegos-conejos_post.jpg` (1080×1350) y `_historia.jpg` (1080×1920).
 - `hoja-actual-vs-propuesta.jpg`: a la izquierda lo actual (post del domingo 27 dic e historia de enero), a la derecha la propuesta.
 
-Qué se ve: la pantalla real de El Rosko (captura de la Sala con datos de prueba; el cuadro del QR se borró) y, delante, los 5
-conejos de KRB jugando: el rojo con el cartón del bingo en el celular, el amarillo con la bola 47, el morado cantando con
-micrófono, el celeste con «¿Quién quiere ser ganador?» en el celular y el verde saludando con la votación de El Festival.
-Los nombres de los 5 juegos, «Con Gonzalo de Santa María», horas (Música 13:30 · Tarde de juegos 14:00), domingos 3, 10, 17,
-24 y 31 de enero y «Qinto · Cenco Costanera», iguales a la historia actual de enero.
+Qué se ve: la pantalla real de El Rosko (captura de la Sala con datos de prueba; el QR se borró) y, delante, los 5 conejos
+de KRB jugando, cada uno agarrando lo suyo: el rojo con el cartón del BINGO en el celular, el amarillo con la bola 47 entre las
+manos, el morado cantando en el pie de micrófono con el cartel EL FESTIVAL, el celeste con ¿QUIÉN QUIERE SER GANADOR? (A B C D)
+y el verde saludando con EL OBJETO MÁS EXTRAÑO (tu nota 10). Las pantallas de los celulares son dibujos simples de la Sala con
+letra grande (no capturas), para que se lean en el celular.
+Textos iguales a la historia actual de enero: domingos 3, 10, 17, 24 y 31 de enero, «Con Gonzalo de Santa María», Música 13:30 ·
+Tarde de juegos 14:00, «Qinto · Cenco Costanera» y los nombres de los 5 juegos. En la historia todo va entre y 270 y y 1670.
+
+Para que decida Cote:
+1. Hora: el material de los domingos dice «Tarde de juegos 14:00», pero la programación (`programacion.js`) y la cartelera dicen
+   13:30 Música · 14:15 Juegos de Frida · 16:15 Cierre. ¿Cuál vale?
+2. Los conejos siguen con traje de piloto (es el único dibujo de cuerpo entero que hay). Cote, 26 dic: «no todo tiene que ser
+   relacionado a las carreras». Opciones: a) dejarlo así por ahora; b) dibujar conejos sin traje (necesita Nano Banana u otro gasto).
+3. Gonzalo va solo en texto («Con Gonzalo de Santa María»), sin su foto. ¿Lo quiere con foto?
+4. «Interactiva» se entendió como mostrar los juegos y a los conejos jugando, en imagen fija. ¿Quiere también una versión en video?
 
 Conejos: los de `public/conejo-pantalla/img/` (rojo), pintados en los 5 colores con `fuente/colorear.py`, con los brazos girados
 en su hombro. Siguen con el traje de piloto (es el único dibujo de cuerpo entero que hay). Sin Nano Banana.
-Para armar: en `fuente/`, correr `colorear.py` (ver su primera línea) y luego `node render.js post,historia` (Playwright).
+Para armar: en `fuente/`, correr `colorear.py` (ver su primera línea) y luego `node render.js post,historia` (Playwright): deja `tarde-de-juegos-conejos_post.jpg` y `_historia.jpg`.
