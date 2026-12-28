@@ -180,3 +180,10 @@ test('el GC de OBS redibuja al entrar y salir el podio (no queda pegado bajo «G
     assert.ok(s.indexOf('const podGc') < s.indexOf("const key = `${podGc ? 'pod:' : ''}"), `${f}: podGc antes de la clave`);
   }
 });
+
+// Consejo, 27 dic: la final ya no tiene tope; /cc necesita el mismo «Terminar la carrera ahora» del panel
+test('/cc tiene «⏹ Terminar la carrera ahora» en la carrera, con confirmación', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'public/cc.html'), 'utf8');
+  assert.ok(s.includes("gp += btn('⏹ Terminar la carrera ahora (con el orden de este momento)', 'crAct', d('x', 'stop'), '');"));
+  assert.ok(s.includes("if (x === 'stop' && !window.confirm("));
+});
