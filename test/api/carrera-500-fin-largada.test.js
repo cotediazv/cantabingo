@@ -171,3 +171,12 @@ test('El podio de carrera: cajones 2-1-3 en el tablero, el GC y el celular, con 
   for (const p of ['p1', 'p2', 'p3']) assert.match(css, new RegExp(`\\.gpq-col\\.${p} \\.gpq-caj \\{ height:`), `la altura del cajón ${p}`);
   for (const d of ['gppsim', 'gptsim']) assert.match(fs.readFileSync(path.join(ROOT, `public/${d}/carrera-ui.js`), 'utf8'), /const gpPodioHTML = /, `/${d === 'gppsim' ? 'gpp' : 'gpt'} con el mismo podio`);
 });
+
+// Consejo, 27 dic: en el GC de OBS el podio quedaba pegado bajo «Ganador del público» (la clave del GC no lo incluía)
+test('el GC de OBS redibuja al entrar y salir el podio (no queda pegado bajo «Ganador del público»)', () => {
+  for (const f of ['public/carrera-ui.js', 'public/gppsim/carrera-ui.js', 'public/gptsim/carrera-ui.js']) {
+    const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    assert.ok(s.includes("const key = `${podGc ? 'pod:' : ''}"), f);
+    assert.ok(s.indexOf('const podGc') < s.indexOf("const key = `${podGc ? 'pod:' : ''}"), `${f}: podGc antes de la clave`);
+  }
+});
