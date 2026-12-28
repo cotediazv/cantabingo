@@ -65,6 +65,9 @@ test('El último en pie: con el ganador decidido queda 1 en pie', async () => {
     assert.equal(pub.fin.players.filter((p) => !p.out).length, 1); // con esto cuentan las pantallas
     const ui = fs.readFileSync(path.join(ROOT, 'public/enpie-ui.js'), 'utf8');
     assert.match(ui, /const upOf = \(st\) => \(\(st\.phase === 'final' \|\| st\.phase === 'done'\) && st\.fin/);
+    // el ranking del panel sigue a los finalistas: el ganador primero, los eliminados «fuera» sin corazón (consejo, 28 dic)
+    assert.match(ui, /const rankTop = \(st\) =>/); assert.match(ui, /rankTop\(st\)\.slice\(0, n\)/);
+    assert.equal(pub.fin.players.filter((p) => p.out).length, 2);
     const pv = fs.readFileSync(path.join(ROOT, 'public/pv.html'), 'utf8');
     assert.match(pv, /fpl = \(s\.phase === 'final' \|\| s\.phase === 'done'\) && s\.fin && s\.fin\.players/);
   } finally { await s2.stop(); }

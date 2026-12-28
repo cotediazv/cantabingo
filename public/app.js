@@ -972,8 +972,27 @@ window.readAloud = (game, lines) => `<details class="panel howto" open><summary>
 // Top 5 de la Trivia en el celular (pedido de Code 2 por Code 0, 28 nov; regla de Cote: nombres siempre completos): si un
 // nombre no cabe, se achica la letra en vez de cortarlo con «…»
 window.fitTopNames = (root) => { if (root) root.querySelectorAll('.pcrowd-top span').forEach((el) => window.fitOneLine(el, 9)); };
-// Rankings del panel y del aviso del animador (revisión de Code 2, 28 dic): pasan de línea entre palabras y, si una palabra no cabe, se achica la letra
-window.fitRankNames = (root) => { if (root) root.querySelectorAll('.rank-ann-list b, #an-rank li b').forEach((el) => window.fitOneLine(el, 9)); };
+// Rankings del panel y del aviso del animador (revisión de Code 2, 28 dic; ajuste del consejo): los nombres pasan de línea
+// entre palabras y, si una palabra no cabe, se achica la letra de TODA la lista a la vez (un solo tamaño; los 3 primeros
+// guardan su proporción), hasta unos 14 px; si aun así no cabe, solo esa fila corta la palabra dentro de su columna
+// (nunca encima de «pts»). Se miden todas las filas juntas en cada paso (el ancho de la caja depende de todas) y otra vez
+// en el cuadro siguiente, con la página ya acomodada.
+window.fitRankList = (bs, min = 14) => {
+  bs = bs.filter((b) => b.isConnected);
+  if (!bs.length) return;
+  bs.forEach((b) => { b.style.fontSize = ''; b.style.overflowWrap = ''; });
+  const base = bs.map((b) => parseFloat(getComputedStyle(b).fontSize) || 20);
+  const over = (b) => b.scrollWidth > b.clientWidth + 1;
+  const kmin = Math.min(1, min / Math.min(...base));
+  let k = 1;
+  while (k > kmin && bs.some(over)) { k = Math.max(kmin, k - 0.04); bs.forEach((b, i) => { b.style.fontSize = `${Math.round(base[i] * k * 10) / 10}px`; }); }
+  for (let p = 0; p < 2; p++) bs.forEach((b) => { if (over(b)) b.style.overflowWrap = 'anywhere'; }); // último recurso
+};
+window.fitRankNames = (root) => {
+  if (!root) return;
+  const run = () => root.querySelectorAll('.rank-ann-list, #an-rank ol').forEach((ol) => window.fitRankList([...ol.querySelectorAll('li > b')]));
+  run(); requestAnimationFrame(run);
+};
 window.fitOneLine = (el, min = 9) => {
   if (!el || !el.isConnected) return;
   el.style.fontSize = '';

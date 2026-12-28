@@ -26,7 +26,16 @@
   const left = () => Math.max(0, Math.ceil((end - Date.now()) / 1000));
   setInterval(() => { if (!endKey) return; const t = String(left()); for (const el of document.querySelectorAll('.ep-clock')) if (el.textContent !== t) el.textContent = t; }, 200);
   const opts = (st, cls = '') => `<div class="ep-opts ${cls}">${st.q.opts.map((o, i) => `<div class="ep-opt ${st.q.correct === i ? 'ok' : st.q.correct != null ? 'no' : ''}"><em>${LET[i]}</em><span>${esc(o)}</span></div>`).join('')}</div>`;
-  const rank = (st, n = 8) => (st.top.length ? `<ol class="ep-rank">${st.top.slice(0, n).map((p, i) => `<li class="${p.up ? 'up' : 'out'}"><em>${i + 1}</em><b>${esc(p.name)}</b><span>${p.up ? hearts(p.lives) : st.direct ? 'fuera' : 'banca'}</span><i>${p.hits}</i></li>`).join('')}</ol>` : '');
+  // En la final y con el ganador, el ranking sigue a los finalistas (revisión del consejo, 28 dic: decía «1 en pie · 2 fuera» y
+  // abajo los 3 finalistas con corazones): el que sigue en el escenario primero, los finalistas eliminados «fuera», sin corazón
+  const rankTop = (st) => {
+    const fp = (st.phase === 'final' || st.phase === 'done') && st.fin && st.fin.players ? st.fin.players : null;
+    if (!fp) return st.top;
+    const inFin = new Set(fp.map((p) => p.name));
+    const fins = fp.slice().sort((a, b) => (a.out ? 1 : 0) - (b.out ? 1 : 0)).map((p) => Object.assign({ name: p.name, hits: 0, lives: 1 }, st.top.find((x) => x.name === p.name) || {}, { up: !p.out }));
+    return fins.concat(st.top.filter((x) => !inFin.has(x.name)).map((x) => Object.assign({}, x, { up: false })));
+  };
+  const rank = (st, n = 8) => (st.top.length ? `<ol class="ep-rank">${rankTop(st).slice(0, n).map((p, i) => `<li class="${p.up ? 'up' : 'out'}"><em>${i + 1}</em><b>${esc(p.name)}</b><span>${p.up ? hearts(p.lives) : st.direct || st.fin ? 'fuera' : 'banca'}</span><i>${p.hits}</i></li>`).join('')}</ol>` : '');
   const lastLine = (st) => {
     const l = st.last; if (!l) return '';
     const a = [];

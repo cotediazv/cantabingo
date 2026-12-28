@@ -80,6 +80,12 @@
   .ann .rk p.top { font-size: 26px; background: #3a2f08; }
   .ann .rk em { font-style: normal; color: #ffc400; margin-right: 8px; }
   .ann .rk i { float: right; font-style: normal; color: #ffc400; margin-left: 10px; }
+  /* nombres completos (revisión de Code 2, 28 dic): el nombre en su columna, los puntos en la suya; las palabras pasan de línea
+     sin cortarse y, si una no cabe, se achica la letra de toda la lista (fitRank) */
+  .ann .rk p { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-box-align: baseline; -webkit-align-items: baseline; align-items: baseline; }
+  .ann .rk em { -webkit-flex: none; flex: none; }
+  .ann .rk b { display: block; -webkit-box-flex: 1; -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; word-wrap: normal; overflow-wrap: normal; }
+  .ann .rk i { float: none; -webkit-box-ordinal-group: 3; -webkit-order: 2; order: 2; -webkit-flex: none; flex: none; white-space: nowrap; }
   .who { float: right; max-width: 58%; margin: 0 0 8px 12px; padding: 8px 14px; border-radius: 14px; border: 3px solid #4fd1ff; background: #0d2633; text-align: right; }
   .who small { display: block; font-size: 14px; color: #a9d8ea; }
   .who b { display: block; font-size: 32px; line-height: 1.1; color: #4fd1ff; word-wrap: break-word; }
@@ -473,7 +479,23 @@ var views = {};
 var poll = null; var tick = null;
 // Si el panel no cambió, no se rehace (11 dic): rehacerlo cada 3 s hacía que en el iPad se perdieran toques
 var lastHtml = '';
-function render(html) { if (html === lastHtml && $('app').innerHTML) { fijarPaso(); return; } lastHtml = html; $('app').innerHTML = html; if (ANIM) animAfter(); pasoCur = null; fijarPaso(); }
+function render(html) { if (html === lastHtml && $('app').innerHTML) { fijarPaso(); return; } lastHtml = html; $('app').innerHTML = html; if (ANIM) animAfter(); pasoCur = null; fijarPaso(); fitRank(); }
+// Rankings: el mismo método de la plataforma (window.fitRankList de app.js): una sola letra para toda la lista, hasta ~14 px;
+// si aun así una palabra no cabe, solo esa fila la corta dentro de su columna
+function fitRank() {
+  var ls = $('app').querySelectorAll('.ann .rk'), j;
+  for (j = 0; j < ls.length; j++) fitRankList(ls[j].querySelectorAll('p > b'));
+}
+function fitRankList(bs) {
+  var i, base = [], low = 0, k = 1, kmin, p;
+  if (!bs.length) return;
+  for (i = 0; i < bs.length; i++) { bs[i].style.fontSize = ''; bs[i].style.overflowWrap = ''; bs[i].style.wordWrap = ''; bs[i].style.wordBreak = ''; }
+  for (i = 0; i < bs.length; i++) { base.push(parseFloat(window.getComputedStyle(bs[i]).fontSize) || 22); if (!low || base[i] < low) low = base[i]; }
+  kmin = Math.min(1, 14 / low);
+  function over() { for (var q = 0; q < bs.length; q++) if (bs[q].scrollWidth > bs[q].clientWidth + 1) return true; return false; }
+  while (k > kmin && over()) { k = Math.max(kmin, k - 0.04); for (i = 0; i < bs.length; i++) bs[i].style.fontSize = (Math.round(base[i] * k * 10) / 10) + 'px'; }
+  for (p = 0; p < 2; p++) for (i = 0; i < bs.length; i++) if (bs[i].scrollWidth > bs[i].clientWidth + 1) { bs[i].style.overflowWrap = 'break-word'; bs[i].style.wordWrap = 'break-word'; bs[i].style.wordBreak = 'break-all'; }
+}
 // El botón que sigue queda fijo arriba: el primero del panel que se puede apretar (los del menú de juegos van al final)
 var pasoCur = null; var pasoKey = ''; var pasoAt = 0; var lastTap = null;
 function fijarPaso() {

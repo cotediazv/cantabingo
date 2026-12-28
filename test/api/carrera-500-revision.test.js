@@ -29,7 +29,8 @@ test('La pole sin tiempo: sin «· —», y el nombre una sola vez en el desempa
 test('Desempate del público: la lista «corren» no dice «volante apagado» de los virtuales ni mientras corren', () => {
   const ui = leer('public/carrera-ui.js');
   const dsp = ui.slice(ui.indexOf('const dspList = '), ui.indexOf('let dspQrOpen'));
-  assert.match(dsp, /\$\{h\.bot \|\| st\.phase === 'race' \? ''/);
+  assert.match(dsp, /\$\{h\.bot \|\| st\.phase === 'race' \|\| st\.cfg\.modo === 'gp' \? ''/); // en Las 500 Millas lo dicen el aviso rojo y la grilla (consejo)
+  assert.match(dsp, /📱 Prestar celular/); assert.match(dsp, /📵 Sin celular conectado/);
   // el resumen de arriba y la lista de cada auto también saltan a los virtuales
   assert.match(ui, /const off = st\.horses\.filter\(\(h\) => !h\.out && !h\.vol && !h\.bot\)/);
 });

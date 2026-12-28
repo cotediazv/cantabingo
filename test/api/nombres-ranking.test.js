@@ -20,10 +20,14 @@ test('Rankings del panel: la regla de no cortar palabras y el achique de la letr
   assert.ok(last > css.lastIndexOf('.rank-ann .rank-ann-list b { flex: 1; overflow-wrap: anywhere; }'));
   assert.ok(last > css.lastIndexOf('#an-rank li b { font-weight: 800; overflow-wrap: anywhere; }'));
   assert.match(fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8'), /window\.fitRankNames = /);
+  assert.match(fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8'), /window\.fitRankList = \(bs, min = 14\)/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'public/cc.html'), 'utf8'), /function fitRankList\(bs\)/);
   for (const f of ['wheel-ui.js', 'desafio-ui.js', 'animador-ui.js']) assert.match(fs.readFileSync(path.join(ROOT, 'public', f), 'utf8'), /window\.fitRankNames\(/, f);
 });
 
-test('Ranking de la Trivia del Rosko en el panel del celular: ningún nombre cortado', async (t) => {
+// Ajuste del consejo (28 dic): una sola letra para toda la lista (los 3 primeros guardan su proporción), mínimo ~14 px, el
+// último recurso solo en la fila que no cabe, medido con el panel ya abierto cuando el ranking entra en vivo, y lo mismo en /cc.
+test('Ranking de la Trivia del Rosko con el panel abierto antes: ningún nombre desborda y un solo tamaño (panel, /animador y /cc)', async (t) => {
   if (!chromium) { t.skip('sin navegador'); return; }
   try { browser = await chromium.launch(); } catch (e) {
     try { browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium' }); } catch (e2) { t.skip('sin navegador'); return; }
@@ -31,21 +35,37 @@ test('Ranking de la Trivia del Rosko en el panel del celular: ningún nombre cor
   srv = await startServer();
   const { sid } = await srv.openRoom({ theme: 'kennedy' });
   const ppl = [];
-  for (const [n, a] of [['FRANCISCO JAVIER', 'MONTENEGRO ALCALDE'], ['MAXIMILIANO', 'VILLAVICENCIO'], ['ANA', 'PÉREZ']]) ppl.push(await srv.join(sid, n, a));
+  for (const [n, a] of [['FRANCISCO JAVIER', 'MONTENEGRO ALCALDE'], ['MAXIMILIANO', 'VILLAVICENCIOSEPULVEDAGON'], ['ANA', 'PÉREZ'], ['JOSEFINA', 'UNDURRAGA LARRAÍN']]) ppl.push(await srv.join(sid, n, a));
   const { id } = await srv.admin.post('/api/wheels', { players: ['ana', 'beto'], letters: 'ABCDE', seconds: 120 });
   const act = (action) => srv.admin.post(`/api/wheels/${id}/act`, { action });
   const full = await srv.admin.get(`/api/wheels/${id}`);
+  // los paneles, abiertos ANTES de desplegar el ranking
+  const pags = {};
+  for (const [k, u] of [['panel', `/?mudo=1#/ruedactl/${id}`], ['animador', `/animador#/ruedactl/${id}`], ['cc', '/cc#/rosco']]) {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await ctx.addInitScript((tk) => { localStorage.setItem('adminToken', tk); }, srv.adminToken());
+    const pg = await ctx.newPage(); await pg.goto(srv.url + u); pags[k] = pg;
+  }
+  await sleep(2000);
   await act('start');
   const w = await srv.admin.get(`/api/wheels/${id}`);
-  for (const p of ppl) await srv.ok('POST', `/api/wheels/${id}/crowd`, { sid, token: p.token, key: w.crowd.key, choice: full.questions[0][0].a });
+  for (const p of ppl) { await srv.ok('POST', `/api/wheels/${id}/crowd`, { sid, token: p.token, key: w.crowd.key, choice: full.questions[0][0].a }); await sleep(150); } // en orden: el más rápido primero
   await act('hit'); await act('rank');
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  await ctx.addInitScript((tk) => { localStorage.setItem('adminToken', tk); }, srv.adminToken());
-  const pg = await ctx.newPage();
-  await pg.goto(`${srv.url}/animador#/ruedactl/${id}`);
-  await pg.waitForSelector('.rank-ann-list b'); await sleep(800);
-  const rows = await pg.evaluate(() => [...document.querySelectorAll('.rank-ann-list b, #an-rank li b')].map((e) => ({ t: e.textContent, wrap: globalThis.getComputedStyle(e).overflowWrap, over: e.scrollWidth > e.clientWidth + 1 })));
-  assert.ok(rows.some((r) => r.t === 'FRANCISCO JAVIER MONTENEGRO ALCALDE'));
-  for (const r of rows) { assert.equal(r.wrap, 'normal', r.t); assert.equal(r.over, false, r.t); }
-  await ctx.close();
+  for (const [k, pg] of Object.entries(pags)) {
+    await pg.waitForSelector(k === 'cc' ? '.ann .rk p > b' : '.rank-ann-list li > b', { timeout: 8000 }); await sleep(1500);
+    const listas = await pg.evaluate(() => [...document.querySelectorAll('.rank-ann-list, #an-rank ol, .ann .rk')].map((ol) => [...ol.querySelectorAll('li > b, p > b')].map((b) => ({
+      t: b.textContent, top: /\btop\b/.test(b.parentElement.className), fs: parseFloat(globalThis.getComputedStyle(b).fontSize), over: b.scrollWidth > b.clientWidth + 1 }))).filter((l) => l.length));
+    assert.ok(listas.length, `${k}: hay ranking`);
+    if (k === 'animador') assert.equal(listas.length, 2, 'el panel y la ventana de los 5 primeros');
+    for (const [li, l] of listas.entries()) {
+      assert.equal(l[0].t, 'FRANCISCO JAVIER MONTENEGRO ALCALDE', `${k}: el orden`);
+      assert.match(l[1].t, /VILLAVICENCIOSEPULVEDAGON/);
+      for (const r of l) assert.equal(r.over, false, `${k}: ${r.t} no desborda`);
+      const tops = l.filter((r) => r.top); const rest = l.filter((r) => !r.top);
+      assert.equal(new Set(tops.map((r) => r.fs)).size, 1, `${k}: los 3 primeros, un solo tamaño (${tops.map((r) => r.fs)})`);
+      assert.ok(new Set(rest.map((r) => r.fs)).size <= 1, `${k}: el resto, un solo tamaño`);
+      if (rest.length) { const prop = k === 'cc' ? 26 / 22 : k === 'animador' && li === 1 ? 1 /* en la ventana de los 5 primeros todas las filas tienen la misma letra */ : 1.5 / 1.25; assert.ok(Math.abs(tops[0].fs / rest[0].fs - prop) < 0.03, `${k}: proporción ${tops[0].fs}/${rest[0].fs}`); }
+      for (const r of l) assert.ok(r.fs >= 13.9, `${k}: mínimo ~14 px (${r.fs})`);
+    }
+  }
 });
