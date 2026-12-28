@@ -193,3 +193,12 @@ test('la pregunta de la trivia y sus alternativas salen en el panel del animador
   assert.ok(!ui.includes('esc(gpTabCell(')); // el reloj de la vuelta ya no se ve como código
   assert.ok(lee('public/cc.html').includes("gp += '<div class=\"cr-trivq\"><small>📢 Pregunta de la trivia</small><b>' + h(st.gp.des.q)"));
 });
+
+// Consejo, 27 dic en la noche: ahora hay preguntas en la última vuelta; ninguna pantalla dice «sin preguntas»
+test('la última vuelta ya no dice «sin preguntas» (tablero, GC y celular) y el celular muestra antes el resultado', () => {
+  for (const f of ['public/carrera-ui.js', 'public/gppsim/carrera-ui.js', 'public/gptsim/carrera-ui.js']) {
+    const ui = lee(f);
+    assert.doesNotMatch(ui, /[Ss]in preguntas/, f);
+    assert.ok(ui.indexOf("const r = g.desR; if (r && cheer && now - r.at < 6000 && r.val)") < ui.indexOf("sub: 'Última vuelta' }"), `${f}: el resultado antes que «Última vuelta»`);
+  }
+});

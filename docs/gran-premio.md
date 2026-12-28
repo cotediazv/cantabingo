@@ -73,6 +73,8 @@ Pedidos de Cote (27 dic), en el juego en vivo y en las copias `/gpp` y `/gpt` (`
 - **La causa:** con una pregunta cada 30 s y la última vuelta sin juegos, en una carrera de 3 vueltas (unos 50 s) la segunda pregunta caía en la última vuelta y no se abría: salía una sola.
 - **Lo que cambió:** `gpDesSeg` 15 (10 para responder + 5 de juego) en vivo, `/gpp` y `/gpt`; la configuración guardada con 25 o 30 pasa sola a 15 (`cfgV` 31); si después el panel elige otro valor, queda. `desTick` ya no corta en la última vuelta: solo no abre una pregunta que el primero ya no alcance a terminar antes de cruzar la meta (`const meta = V * L`).
 - **Comprobado** con una carrera real de 5 autos (3 vueltas, distancia y tiempos de verdad, 52 s): salen 3 preguntas (a los 0, 14 y 29 s); antes, 1. Con autos más lentos caben más.
+- **Textos de la última vuelta** (consejo): la franja del tablero y del GC dice «🏁 ¡Última vuelta! ¡Mira la pantalla!» (sin «Sin preguntas», que se veía un instante entre una pregunta y su resultado); en el celular, entre preguntas, «¡MIRA LA PANTALLA!» con «Última vuelta» (antes «Última vuelta: sin preguntas»), y el resultado del equipo («Tu equipo cargó +33 %») se muestra antes que ese aviso.
+- Con 15 s, el celular muestra su resultado («¡Correcta! +50 puntos») un par de segundos y luego la cuenta «¡Prepárate!» de la siguiente, que parte 10 s antes de cada pregunta.
 - Pruebas: `test/api/carrera-trivia.test.js`.
 
 ## Las 500 Millas: el nombre, la trivia de las 500 Millas, 10 s y 30 s, y la lámina (27 dic; rama `claude/gp-trivia-vivo`, sin publicar) — VIGENTE

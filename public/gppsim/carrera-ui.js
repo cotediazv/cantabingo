@@ -4264,7 +4264,7 @@
     if (r && now - r.at < 6000) { const best = Object.keys(r.val || {}).map((k) => ({ h: Number(k), v: r.val[k] })).sort((a, b) => b.v - a.v)[0]; const hh = best && st.horses.find((x) => x.horse === best.h); return hh ? `<b>🔋</b> ${esc(r.nombre || '')}: ganó ${gpTeamC(hh)} · +${r.car && r.car[best.h] != null ? r.car[best.h] : Math.round((best.v / 100) * 25 * (r.raw ? 3 : 1))} % de batería` : ''; } // (27 dic) lo que cargó de verdad (1/3 = 33 %), no el 25 % de los desafíos de antes
     if (g.fase === 'clas') return '<b>⏱</b> Vuelta lanzada: el más rápido larga primero';
     if (gpV() && (g.fase === 'parrilla' || (st.phase === 'bets' && g.clas && g.clas.order) || (st.phase === 'race' && g.fase === 'carrera' && st.run && st.run.start && snow() < st.run.start))) return '<b>🚦</b> Parrilla · largan en el orden de la clasificación'; // (consejo, 22 dic: en la parrilla quedaba el aviso de la clasificación)
-    if (gpUltima(st)) return '<b>🏁</b> ¡Última vuelta! Sin preguntas: ¡mira la pantalla!';
+    if (gpUltima(st)) return '<b>🏁</b> ¡Última vuelta! ¡Mira la pantalla!';
     return '';
   };
   // el público: lo que muestra el celular entre un desafío y otro
@@ -4274,8 +4274,8 @@
     const tu = (g.tev || []).filter((e) => cheer && e.h === cheer.horse && (e.k === 'turbo' || e.k === 'perfecto') && !e.prueba && now - e.at < 4000)[0];
     if (tu) return { msg: `Batería llena: ¡turbo para ${cheer.hname.replace(/^Equipo\s+/i, '')}!`, sub: 'Lo cargaste con tus respuestas' };
     if (g.fase === 'clas') return { msg: '¡MIRA LA PANTALLA!', sub: 'La vuelta lanzada: el más rápido larga primero' };
-    if (gpUltima(st)) return { msg: '¡MIRA LA PANTALLA!', sub: 'Última vuelta: sin preguntas' };
     const r = g.desR; if (r && cheer && now - r.at < 6000 && r.val) { const v = r.car ? r.car[cheer.horse] || 0 : 0; return { msg: v > 0 ? `Tu equipo cargó +${v} %` : 'Tu equipo no acertó esta pregunta', sub: `Batería: ${gpBatOf(st, cheer.horse)} %` }; }
+    if (gpUltima(st)) return { msg: '¡MIRA LA PANTALLA!', sub: 'Última vuelta' }; // ahora también hay preguntas en la última vuelta (Cote, 27 dic en la noche); el resultado va antes
     if (g.pausa) return { msg: '¡Mira la pantalla!', sub: 'Las preguntas vuelven en un momento' };
     return { msg: 'Viene una pregunta', sub: 'Cada respuesta correcta carga la batería: llena, ¡turbo para tu piloto!' };
   };
