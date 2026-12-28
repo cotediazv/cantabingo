@@ -13,4 +13,6 @@ Pedido de Cote (28 dic, por Duet): «Estoy entre la uno y la 3. ¿Me puedes hace
 Para que decida Cote (no está en estos flyers):
 1. `cartelera-2027.js` (22 dic) dice para los sábados de Frida: Música 19:00 · Previa en vivo 19:30 · Juegos y despecho 20:00 · Karaoke interactivo 22:00, sin cierre. Hoy Cote dijo: 19:30 previa, 20:00 juegos y despecho, 22:00 karaoke interactivo, 00:00 cierre. Si vale lo de hoy, hay que cambiarlo en toda la cadena.
 2. Los sábados de Frida siguen en pausa en `cartelera-2027.js`; elegir A o C no la levanta.
-3. Las bandas de la reina tienen letras inventadas por la IA; si se elige una, se limpian antes de publicar.
+3. Fallas de la IA que hay que limpiar antes de publicar la que se elija: en A y en C, las bandas de la reina tienen letras inventadas; en A, además, los micrófonos rosado y verde tienen dos mangos (el rosado pegado a un pie) y la reina tiene un cilindro dorado grande en la cintura. En A ya se borró la firma falsa del neón (se rellenó con el confeti de al lado).
+
+Diferencia con el v5: la fecha de arriba va en 50 px (en el v5, 58 px) para que la raya dorada mida al menos 150 px, porque «Sábados · desde enero 2027» es más largo que «Viernes 29 · Enero».
