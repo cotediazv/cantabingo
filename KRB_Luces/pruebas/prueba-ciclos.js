@@ -19,6 +19,10 @@ const { chromium } = require('playwright');
         if (!c) { out.push([false, `${prog} nivel ${n} a ${bpm} BPM: no tiene su capa`]); continue; }
         const x2 = /-x2$/.test(c.id), min = x2 ? 0.172 : 0.35, paso = c.ritmo * golpe, m = paso < min ? Math.ceil(min / paso) : 1;
         const tiempos = c.pasos.length * c.ritmo * m, hay = c.pasos.some(apagada);
+        if (prog === 'jugado' && n >= 4) {   // en la calma las mini alternan colores (investigador, 28 dic)
+          const g = grupo(djMini()[0]), chs = Object.values(g.canales || {}).map(o => g.direccion - 1 + o);
+          const calma = c.pasos.slice(0, Math.round((32 - [4, 8, 8, 12][n - 3]) / c.ritmo)), cols = new Set(calma.map(p => chs.map(ch => p[ch]).join('/')));
+          out.push([cols.size >= 2, `jugado nivel ${n} a ${bpm} BPM: las mini alternan ${cols.size} colores en la calma (deben ser 2 o más)`]); }
         out.push([Math.abs(tiempos - 32) < 0.01 && hay, `${prog} nivel ${n} a ${bpm} BPM: ciclo de ${tiempos} tiempos (debe ser 32), ${prog === 'jugado' ? 'ráfaga' : 'parpadeo'} ${hay ? 'sí' : 'NO'}`]);
       }
     }

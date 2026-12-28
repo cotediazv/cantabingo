@@ -3566,7 +3566,7 @@ function jugadoCapas(G, a){
   const medio = 30 / Math.max(60, djEstado.bpm || 100) >= 0.36, PT = medio ? 2 : 1;
   for (let h = 0; h < calma * PT; h++){ const g = Math.floor(h / PT), f = Math.floor(g / cada);
     pasos.push(pasoColor({ ...grupos(abajo, T[0]), ...grupos(arriba, f % 2 ? T[(1 + Math.floor(f / 2)) % n] : T[0]),
-      ...grupos(mini, Math.floor(h * 2 / PT / miniCada) % 2 ? T[(2 + f) % n] : T[1 % n]) }, { ...grupos(abajo, 100), ...grupos(arriba, 100), ...grupos(mini, 100) })); }
+      ...grupos(mini, Math.floor(h / Math.max(1, miniCada * PT / 2)) % 2 ? T[(2 + f) % n] : T[1 % n]) }, { ...grupos(abajo, 100), ...grupos(arriba, 100), ...grupos(mini, 100) })); }
   for (let h = 0; h < rafaga * PT; h++){ const on = h % 2 === 0;
     pasos.push(pasoColor({ ...grupos(abajo, on ? T[0] : null), ...grupos(arriba, on ? null : T[(1 + Math.floor(h * 2 / PT / 4)) % n]), ...grupos(mini, on ? 'blanco' : T[1 % n]) },
       { ...grupos(abajo, on ? 100 : 0), ...grupos(arriba, on ? 0 : 100), ...grupos(mini, 100) })); }
