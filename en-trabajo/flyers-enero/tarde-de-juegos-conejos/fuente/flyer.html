@@ -42,6 +42,8 @@ html,body{width:1080px;overflow:hidden;background:var(--noche);color:var(--texto
 .mic .cab{width:100%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#c9c3d1 40%,#6e6878);
   box-shadow:inset 0 0 0 6px rgba(0,0,0,.15)}
 .mic .ca{width:44%;margin:-6px auto 0;height:140px;background:linear-gradient(90deg,#111,#3b3543 45%,#111);border-radius:0 0 30px 30px}
+.cel.mano .v{padding:10px 10px 112px;gap:8px;justify-content:center}
+.cel.mano .pt{font-size:38px!important}.cel.mano .bg span{font-size:34px;padding:6px 0}.cel.mano .op span{font-size:58px;padding:6px 0}.cel.mano .nt{font-size:22px}.cel.mano .dz{font-size:130px!important;line-height:.85}
 .cel .v{background:#120f18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px}
 .pt{font-family:var(--disp);font-weight:900;font-size:62px;line-height:.95;text-align:center}
 .bg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%}
@@ -109,13 +111,13 @@ const PANT={
  bingo:`<div class="pt" style="color:#f4bf5a">BINGO</div><div class="bg">${[[5,26,42,57,74],[7,22,'★',54,64],[9,30,43,58,73]].map(r=>r.map(n=>`<span class="${[26,54,58,7].indexOf(n)>=0?'on':''}">${n}</span>`).join('')).join('')}</div>`,
  gana:`<div class="pt" style="color:#f4bf5a;font-size:44px">¿QUIÉN QUIERE<br>SER GANADOR?</div><div class="op"><span>A</span><span class="on">B</span><span>C</span><span>D</span></div>`,
  obj:`<div class="pt" style="color:#ff8cc6;font-size:46px">EL OBJETO<br>MÁS EXTRAÑO</div><div class="nt">TU NOTA</div><div class="dz">10</div>`};
-const cel=(p,x,y,w,h,rot)=>`<div class="cel" style="left:${x}px;top:${y-h/2}px;width:${w}px;height:${h}px;transform:rotate(${rot||0}deg)"><div class="v">${PANT[p]}</div></div>`;
+const cel=(p,x,y,w,h,rot,cl)=>`<div class="cel ${cl||''}" style="left:${x}px;top:${y-h/2}px;width:${w}px;height:${h}px;transform:rotate(${rot||0}deg)"><div class="v">${PANT[p]}</div></div>`;
 const S=M.ks,Y=M.ky,XS=F=='historia'?[135,330,540,720,895]:[145,335,540,715,880];
-const kr=conejo('rojo',XS[0],Y+10,S,{gesto:'guino',der:0,agarra:['der'],prop:m=>{const[x,y]=m('der',0);return cel('bingo',x-40,y-30,280,460,-4)}});
+const kr=conejo('rojo',XS[0],Y+10,S,{gesto:'guino',der:0,agarra:['der'],prop:m=>{const[x,y]=m('der',0);return cel('bingo',x-80,y-150,280,430,-4,'mano')}});
 conejo('amarillo',XS[1],Y-20,S,{gesto:'habla',der:0,izq:0,agarra:['der','izq'],prop:()=>{const cx=286,cy=770,R=168;
   return `<div class="bola" style="left:${cx-R}px;top:${cy-R}px;width:${2*R}px;height:${2*R}px"><div class="in"><span style="font-size:${R*.34}px">G</span><span style="font-size:${R*.8}px">47</span></div></div>`}});
-const kc=conejo('celeste',XS[3],Y-20,S,{der:0,agarra:['der'],prop:m=>{const[x,y]=m('der',0);return cel('gana',x-40,y-30,280,460,4)}});
-conejo('verde',XS[4],Y+10,S,{gesto:'felices',abierta:1,der:0,agarra:['der'],prop:m=>{const[x,y]=m('der',0);return cel('obj',x-40,y-30,280,460,-4)}});
+const kc=conejo('celeste',XS[3],Y-20,S,{der:0,agarra:['der'],prop:m=>{const[x,y]=m('der',0);return cel('gana',x-80,y-150,280,430,4,'mano')}});
+conejo('verde',XS[4],Y+10,S,{gesto:'felices',abierta:1,der:0,agarra:['der'],prop:m=>{const[x,y]=m('der',0);return cel('obj',x-80,y-150,280,430,-4,'mano')}});
 const km=conejo('morado',540,M.kmy,M.km,{gesto:'canta',der:125,abierta:1,
   prop:()=>`<div class="pie" style="left:276px;top:560px;height:380px"></div><div class="base" style="left:196px;top:925px"></div><div class="cartel" style="left:150px;top:640px">EL FESTIVAL</div><div class="mic" style="left:244px;top:470px;width:84px;height:84px"><div class="cab"></div></div>`+
   `<span class="nota" style="left:500px;top:40px;font-size:130px">♪</span><span class="nota" style="left:-60px;top:80px;font-size:110px">♫</span>`});
