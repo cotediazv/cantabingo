@@ -115,7 +115,7 @@ const CFG = {
 const GP_FILA_LAT = 0.4;
 // Las 500 Millas, el fin de cada carrera (Cote, 27 dic: «Tienen que cruzar por lo menos los primeros tres.» «O cuatro.»; se dejó
 // en 3): cuántos tienen que cruzar la meta, y el tope de seguridad (segundos desde que cruza el primero) si el panel dice 0
-const GP_FIN_N = 3; const GP_TOPE_SEG = 30;
+const GP_FIN_N = 3; // con más de 3 autos cruzan todos menos uno (5 → 4, 4 → 3); con 3 o menos, todos (checkEnd)
 const GP_KMH = 15; // 1 toque por segundo = 15 km/h en el Grand Prix (16 ≈ 240 km/h, como un Fórmula 3)
 // La física del Grand Prix (velocidad, freno, curva, aspirado, trazada): gp-fisica.js, la misma del celular del piloto
 const { GP_MURO_CURVA, gpPegado, gpStep, gpCurva, gpRebufo, gpTrazada, GP_REBUFO, GP_LARGO, GP_ANCHO, GP_TURBO, GP_TURBO_MS, GP_TURBO_PERF_MS, GP_MURO_CORTE, GP_MURO_CORTE_MS, GP_CHOQUE, gpContacto, gpChoque, gpChoqueBarrido, gpCarrilLat, GP_LAT_MURO, GP_LAT_MIN, GP_M, gpRollD, gpRollV, gpRollPlan, gpRollLat } = require('./gp-fisica.js');
@@ -1030,16 +1030,17 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     }
     // Las 500 Millas (Cote, 27 dic: «La carrera no tiene que terminar cuando cruces solamente el primero. Tienen que cruzar por
     // lo menos los primeros tres.» «O cuatro. Si la carrera termina cuando cruzas la meta por tercera vuelta.»; se dejó en 3,
-    // GP_FIN_N): termina cuando cruzan la meta los 3 primeros (con 3 o menos pilotos, todos). El modo a toques sigue con el penúltimo.
-    const need = isGp(s) && !s.dsp ? Math.min(GP_FIN_N, st.length) : Math.max(1, st.length - 1); // el desempate del público, sin cambios (Cote, 27 dic: queda fuera hasta que responda)
+    // GP_FIN_N). Lo acordado con Cote (27 dic, por Duet): con 5 autos termina cuando cruzan 4, con 4 cuando cruzan 3, y en la final
+    // (3 o menos) cruzan todos, sin tope de segundos. El modo a toques sigue con el penúltimo.
+    const need = isGp(s) && !s.dsp ? (st.length <= GP_FIN_N ? st.length : Math.max(GP_FIN_N, st.length - 1)) : Math.max(1, st.length - 1); // el desempate del público, sin cambios (Cote, 27 dic: queda fuera hasta que responda)
     // El tope de segundos solo cuenta después de que alguien cruzó la meta: nunca decide al ganador (Cote, 19 dic, en la sala de
     // prueba: «acabo de ganar, pero no crucé la meta», «El ganador tiene que hacer las tres vueltas. Independiente de los toques
     // que haga», «el que llega a la tercera vuelta y pasa la meta gana»; con el tope de 30 s ganó el que iba adelante, a 555 de 750).
     // Desde el 27 dic se cuenta desde que cruza el primero (antes desde la largada: en la final del 27 dic, con el tope de 30 s, la
     // carrera terminó apenas cruzó el primero y el 2.º y el 3.º quedaron a 1,8 m de la meta). En Las 500 Millas, con 0, 30 s de
-    // seguridad (GP_TOPE_SEG), para que nunca quede colgada si un auto no llega (celular apagado).
+    // tope del panel (si tiene); en la final no hay tope: cruzan todos.
     const n0 = Object.keys(run.reach).length;
-    const tope = c.topeSeg || (isGp(s) && !s.dsp ? GP_TOPE_SEG : 0); const t1 = s.dsp ? run.start : n0 ? Math.min(...Object.values(run.reach)) : 0; // el desempate, como antes: desde la largada
+    const tope = isGp(s) && !s.dsp && st.length <= GP_FIN_N ? 0 /* la final: cruzan todos, sin tope (Cote, 27 dic) */ : c.topeSeg; const t1 = s.dsp ? run.start : n0 ? Math.min(...Object.values(run.reach)) : 0; // el desempate, como antes: desde la largada
     if (n0 >= need || (tope && n0 && now >= t1 + tope * 1000)) { finish(s, now); return true; }
     return false;
   };
@@ -1159,7 +1160,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       pista: c.modo !== 'gp' || s.phase === 'race' || (s.phase === 'bets' && !!s.pista),
       horses, betsUntil: s.phase === 'bets' && c.modo !== 'gp' ? s.betsUntil : 0, betsOpen: s.phase === 'bets' && (!s.betsUntil || now < s.betsUntil),
       inTeams: Object.keys(s.team).length, people: players.length,
-      run: run ? { start: run.start, fin: run.fin || 0, tope: (() => { if (s.dsp) return c.topeSeg ? run.start + c.topeSeg * 1000 : 0; const tp = c.topeSeg || (c.modo === 'gp' ? GP_TOPE_SEG : 0); const r0 = Object.values(run.reach || {}); return tp && r0.length ? Math.min(...r0) + tp * 1000 : 0; })(), /* desde que cruza el primero (27 dic) */ lead: Math.round(Math.min(lead, c.metaToques) * 10) / 10, last: lastOf(s, now), say: run.say || null, people: Object.keys(run.sup).length, early: run.early ? { horse: run.early.horse, at: startOf(run, run.early.horse), seg: run.early.ms / 1000 } : null, roces: (run.roces || []).filter((x) => now - x.at < 1500), kind: run.kind || 'race', end: run.end || 0, sup: host ? run.sup : undefined /* el panel: quién alienta a quién */ } : null,
+      run: run ? { start: run.start, fin: run.fin || 0, tope: (() => { if (s.dsp) return c.topeSeg ? run.start + c.topeSeg * 1000 : 0; const tp = c.modo === 'gp' && alive(s).length <= GP_FIN_N ? 0 : c.topeSeg; const r0 = Object.values(run.reach || {}); return tp && r0.length ? Math.min(...r0) + tp * 1000 : 0; })(), /* desde que cruza el primero (27 dic) */ lead: Math.round(Math.min(lead, c.metaToques) * 10) / 10, last: lastOf(s, now), say: run.say || null, people: Object.keys(run.sup).length, early: run.early ? { horse: run.early.horse, at: startOf(run, run.early.horse), seg: run.early.ms / 1000 } : null, roces: (run.roces || []).filter((x) => now - x.at < 1500), kind: run.kind || 'race', end: run.end || 0, sup: host ? run.sup : undefined /* el panel: quién alienta a quién */ } : null,
       meta: c.metaToques,
       last: last ? { ...last, order: last.order.map((o) => ({ ...o, hname: HORSES[o.horse].name, color: HORSES[o.horse].color, place: placeOf(o.name) })) } : null,
       champion: s.champion ? { ...s.champion, hname: HORSES[s.champion.horse].name, color: HORSES[s.champion.horse].color, place: placeOf(s.champion.name) } : null,

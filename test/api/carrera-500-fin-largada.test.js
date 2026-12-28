@@ -40,45 +40,64 @@ const drive = async (srv, sid, tokens, hasta, ms = 30000, quietos = []) => {
 };
 const cruzaron = (st) => st.horses.filter((h) => h.fin > 0).length;
 
-test('Fin de la carrera: con 5 pilotos termina cuando cruzan los 3 primeros, no con el primero', async () => {
+// Lo acordado con Cote (27 dic, por Duet): con 5 autos la carrera se cierra cuando cruzan 4, con 4 cuando cruzan 3, y en la
+// final cruzan los tres, sin tope de segundos
+test('Fin de la carrera: con 5 pilotos sigue con 3 en la meta y termina cuando cruza el 4.º', async () => {
   const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
   try {
     const { sid, host, byHorse } = await setup(srv, 5, { metaToques: 250, vueltas: 1, gpVmax: 30, gpAcel: 20, topeSeg: 0 });
     await host('open'); let st = await host('go', { forzar: 1, sinClas: 1 });
     await wait(Math.max(0, st.run.start - st.now) + 50);
-    st = await drive(srv, sid, [byHorse[0], byHorse[1]], (x) => cruzaron(x) >= 2 || x.phase !== 'race', 30000, [byHorse[2], byHorse[3], byHorse[4]]);
-    assert.equal(st.phase, 'race', 'con 2 en la meta la carrera sigue');
-    assert.equal(cruzaron(st), 2);
-    st = await drive(srv, sid, [byHorse[2]], (x) => x.phase !== 'race', 30000, [byHorse[3], byHorse[4]]);
-    assert.equal(st.phase, 'result', 'termina al cruzar el 3.º');
-    assert.deepEqual(st.last.order.slice(0, 3).map((o) => o.horse).sort(), [0, 1, 2], 'los 3 primeros son los que cruzaron');
-    assert.ok(st.last.order.slice(0, 3).every((o) => o.t > 0), 'los 3 con su hora de llegada');
+    st = await drive(srv, sid, [byHorse[0], byHorse[1], byHorse[2]], (x) => cruzaron(x) >= 3 || x.phase !== 'race', 30000, [byHorse[3], byHorse[4]]);
+    assert.equal(st.phase, 'race', 'con 3 en la meta la carrera sigue');
+    assert.equal(cruzaron(st), 3);
+    st = await drive(srv, sid, [byHorse[3]], (x) => x.phase !== 'race', 30000, [byHorse[4]]);
+    assert.equal(st.phase, 'result', 'termina al cruzar el 4.º');
+    assert.deepEqual(st.last.order.slice(0, 4).map((o) => o.horse).sort(), [0, 1, 2, 3], 'los 4 primeros son los que cruzaron');
+    assert.ok(st.last.order.slice(0, 4).every((o) => o.t > 0), 'los 4 con su hora de llegada');
   } finally { await srv.stop(); }
 });
 
-test('Fin de la carrera: con 3 pilotos (la final) cruzan los 3; el tope de seguridad cuenta desde que cruza el primero', async () => {
+test('Fin de la carrera: con 4 pilotos el tope del panel cuenta desde que cruza el primero', async () => {
   const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
   try {
-    const { sid, host, byHorse } = await setup(srv, 3, { metaToques: 250, vueltas: 1, gpVmax: 30, gpAcel: 20, topeSeg: 2 });
+    const { sid, host, byHorse } = await setup(srv, 4, { metaToques: 250, vueltas: 1, gpVmax: 30, gpAcel: 20, topeSeg: 2 });
     await host('open'); let st = await host('go', { forzar: 1, sinClas: 1 });
     await wait(Math.max(0, st.run.start - st.now) + 2300); // más que el tope desde la largada, sin que nadie cruce
     st = await srv.admin.get('/api/carrera/host');
     assert.equal(st.phase, 'race', 'el tope no corre antes de que cruce el primero (antes contaba desde la largada)');
-    st = await drive(srv, sid, [byHorse[0], byHorse[1]], (x) => cruzaron(x) >= 2 || x.phase !== 'race', 30000, [byHorse[2]]);
-    assert.equal(st.phase, 'race', 'en la final de 3, con 2 en la meta sigue');
+    st = await drive(srv, sid, [byHorse[0], byHorse[1]], (x) => cruzaron(x) >= 2 || x.phase !== 'race', 30000, [byHorse[2], byHorse[3]]);
+    assert.equal(st.phase, 'race', 'con 4 autos, 2 en la meta: sigue');
     const t1 = Date.now();
-    for (let i = 0; i < 40 && st.phase === 'race'; i++) { await srv.call('POST', '/api/carrera/drive', { sid, token: byHorse[2], th: 0, br: 1 }); await wait(100); st = await srv.admin.get('/api/carrera/host'); }
-    assert.equal(st.phase, 'done', 'el 3.º no llega: termina por el tope de seguridad');
+    for (let i = 0; i < 40 && st.phase === 'race'; i++) { for (const k of [2, 3]) await srv.call('POST', '/api/carrera/drive', { sid, token: byHorse[k], th: 0, br: 1 }); await wait(100); st = await srv.admin.get('/api/carrera/host'); }
+    assert.notEqual(st.phase, 'race', 'el 3.º no llega: termina por el tope del panel');
     assert.ok(Date.now() - t1 > 800, 'no al tiro: el tope cuenta desde el primero que cruzó');
-    assert.equal(st.last.order.length, 3);
-    assert.equal(st.last.order.filter((o) => o.t > 0).length, 2, 'el 3.º no cruzó: queda 3.º por distancia');
   } finally { await srv.stop(); }
 });
 
-test('Fin de la carrera en el código: 3 que cruzan, tope desde el primero y 30 s de seguridad si el panel dice 0', () => {
+test('Fin de la carrera: en la final de 3 cruzan los 3, sin tope de segundos', async () => {
+  const srv = await startServer({ env: { CARRERA_COUNT_MS: '150', CARRERA_MIN_META: '10' } });
+  try {
+    const { sid, host, byHorse } = await setup(srv, 3, { metaToques: 250, vueltas: 1, gpVmax: 30, gpAcel: 20, topeSeg: 2 });
+    await host('open'); let st = await host('go', { forzar: 1, sinClas: 1 });
+    await wait(Math.max(0, st.run.start - st.now) + 50);
+    st = await drive(srv, sid, [byHorse[0], byHorse[1]], (x) => cruzaron(x) >= 2 || x.phase !== 'race', 30000, [byHorse[2]]);
+    assert.equal(st.phase, 'race', 'en la final de 3, con 2 en la meta sigue');
+    for (let i = 0; i < 30; i++) { await srv.call('POST', '/api/carrera/drive', { sid, token: byHorse[2], th: 0, br: 1 }); await wait(100); }
+    st = await srv.admin.get('/api/carrera/host');
+    assert.equal(st.phase, 'race', 'pasado el tope del panel (2 s) la final sigue: sin tope');
+    assert.equal(st.run.tope, 0, 'el panel no muestra tope en la final');
+    st = await drive(srv, sid, [byHorse[2]], (x) => x.phase !== 'race', 30000, []);
+    assert.equal(st.phase, 'done', 'termina cuando cruza el 3.º');
+    assert.equal(st.last.order.filter((o) => o.t > 0).length, 3, 'los 3 cruzaron');
+  } finally { await srv.stop(); }
+});
+
+test('Fin de la carrera en el código: 5 → 4, 4 → 3, la final todos y sin tope; tope desde el primero', () => {
   const src = fs.readFileSync(path.join(ROOT, 'carrera.js'), 'utf8');
-  assert.match(src, /const GP_FIN_N = 3; const GP_TOPE_SEG = 30;/);
-  assert.match(src, /const need = isGp\(s\) && !s\.dsp \? Math\.min\(GP_FIN_N, st\.length\) : Math\.max\(1, st\.length - 1\);/, 'el modo a toques y el desempate del público siguen con el penúltimo');
+  assert.match(src, /const GP_FIN_N = 3;/);
+  assert.doesNotMatch(src, /GP_TOPE_SEG/, 'sin el tope de 30 s');
+  assert.match(src, /const need = isGp\(s\) && !s\.dsp \? \(st\.length <= GP_FIN_N \? st\.length : Math\.max\(GP_FIN_N, st\.length - 1\)\) : Math\.max\(1, st\.length - 1\);/, 'el modo a toques y el desempate del público siguen con el penúltimo');
   assert.match(src, /const t1 = s\.dsp \? run\.start :/, 'el desempate del público, con el tope desde la largada como antes (Cote, 27 dic: queda fuera)');
   assert.match(src, /now >= t1 \+ tope \* 1000/, 'el tope desde el primero que cruzó');
   assert.match(src, /«O cuatro\.»/, 'las palabras de Cote');

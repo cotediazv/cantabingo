@@ -76,7 +76,9 @@ test('el tablero a pantalla completa: la transmisión en todo el tablero, la tor
     assert.match(ui, /return \{ x: 0, y: 0, w: Math\.round\(hr\.width\), h: Math\.round\(hr\.height\) \};/, f);
     assert.match(ui, /const ht = full \? 'LAS 500 MILLAS' : gpTvHead\(st\);/, `${f}: arriba de la torre, «LAS 500 MILLAS»`);
     assert.match(ui, /const vt = gpsEtapa\(st\)\.replace\(\/\^CARRERA · \/, ''\);/, `${f}: a la derecha «VUELTA 2/3»`);
-    assert.match(ui, /<div class="cr-tvr" data-tvr><div class="cr-tvlg" data-tvlg><\/div><b class="cr-tvv" data-tvv><\/b><\/div>/, `${f}: logos y vuelta en una columna`);
+    // Cote, 27 dic: «la vuelta… debería ir al lado izquierdo sobre el tablero de los tiempos»; «la repetición… en la esquina arriba, debajo de los logos»
+    assert.match(ui, /<div class="cr-tvt"><b class="cr-tvv" data-tvv><\/b><b data-tvlap><\/b>/, `${f}: la vuelta sobre la torre, a la izquierda`);
+    assert.match(ui, /<div class="cr-tvr" data-tvr><div class="cr-tvlg" data-tvlg><\/div><\/div>/, `${f}: arriba a la derecha, los logos`);
     assert.match(ui, /if \(ob && ob\.parentNode !== r\) r\.appendChild\(ob\);/, `${f}: «ON BOARD» bajo la vuelta (no se tapan)`);
     assert.match(ui, /const vm = document\.getElementById\('venue-mark'\); const lg = vm && vm\.innerHTML \? vm\.innerHTML : '<img src="krb-stage\.svg" alt="">';/, `${f}: los logos de siempre del local (Tobalaba: KRB Stage)`);
     assert.match(ui, /now >= d\.at && now < d\.at \+ d\.dur\);/, `${f}: el GC de la trivia mientras la pregunta está abierta`);
@@ -101,4 +103,13 @@ test('el tablero a pantalla completa: la transmisión en todo el tablero, la tor
   assert.match(lee('carrera.js'), /if \(p && p\.gp && s\.run\) p\.ro = \(s\.run\.roces \|\| \[\]\)\.filter\(\(x\) => now - x\.at < 1500\);/);
   // /gps no cambia
   assert.doesNotMatch(lee('public/gpsim/carrera-ui.js'), /tvFull|GP REPE/);
+});
+
+test('el tablero: la repetición arriba a la derecha bajo los logos, y «ON BOARD» baja para no taparse (Cote, 27 dic)', () => {
+  for (const f of ['public/gp-vivo.css', 'public/gppsim/gp-vivo.css', 'public/gptsim/gp-vivo.css']) {
+    const c = fs.readFileSync(path.join(__dirname, '../..', f), 'utf8');
+    assert.ok(c.includes('#cr.gp-tvfull .cr-tv .cr-repe { top: 13vh; }'), f);
+    assert.ok(c.includes('#cr.gp-tvfull.gp-repe-on .cr-tv .cr-tvr .cr-tvob { margin-top:'), f);
+    assert.ok(c.includes('#cr.gp-tvfull .cr-tv .cr-tvt .cr-tvv { display: block;'), f);
+  }
 });

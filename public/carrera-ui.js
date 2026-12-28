@@ -878,8 +878,8 @@
     const tvBox = () => {
       if (tvEl) return tvEl;
       tvEl = document.createElement('div'); tvEl.className = 'cr-tv';
-      tvEl.innerHTML = '<div class="cr-tvt"><b data-tvlap></b><ol data-tvrows></ol></div><div class="cr-tvob" data-tvob hidden></div>' // (27 dic) el letrero «ON BOARD EQUIPO …» de la toma a bordo
-        + '<div class="cr-tvr" data-tvr><div class="cr-tvlg" data-tvlg></div><b class="cr-tvv" data-tvv></b></div><div class="cr-tvq" data-tvq hidden></div><div class="cr-repe" data-repe hidden><i>R</i><b>Repetición</b><p data-repet></p></div>'; // la pantalla completa (Cote, 27 dic): arriba a la derecha los logos, la vuelta y «ON BOARD», uno bajo el otro; el GC de la trivia y el recuadro de la repetición
+      tvEl.innerHTML = '<div class="cr-tvt"><b class="cr-tvv" data-tvv></b><b data-tvlap></b><ol data-tvrows></ol></div><div class="cr-tvob" data-tvob hidden></div>' // (27 dic) el letrero «ON BOARD EQUIPO …» de la toma a bordo
+        + '<div class="cr-tvr" data-tvr><div class="cr-tvlg" data-tvlg></div></div><div class="cr-tvq" data-tvq hidden></div><div class="cr-repe" data-repe hidden><i>R</i><b>Repetición</b><p data-repet></p></div>'; // la pantalla completa (Cote, 27 dic): arriba a la derecha los logos, la vuelta y «ON BOARD», uno bajo el otro; el GC de la trivia y el recuadro de la repetición
       host.appendChild(tvEl); return tvEl;
     };
     // La carrera en 3D a pantalla completa en el tablero (Cote, 27 dic: «En la pantalla del tablero, quisiera que en vez de que

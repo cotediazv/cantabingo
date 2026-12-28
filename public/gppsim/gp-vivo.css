@@ -250,3 +250,12 @@ body.cr-lobby-on.cr-on .venue-mark.vm-full { left: 1.5vw; right: auto; transform
 #cr.gp-tvfull .cr-count .gp-luces { gap: 1.6vh; padding: 1.6vh 2.2vh; border-radius: 1.4vh; }
 #cr.gp-tvfull .cr-count .gp-luces i { width: 7vh; height: 7vh; }
 body.gp-tvfull-on .krb-mark { display: none; } /* (el logo de KRB Stage ya va arriba a la derecha; en Tobalaba el chico de la esquina chocaba con «Escanea el código QR…») */
+/* Cote, 27 dic, al ver la captura del tablero: «la vuelta uno de 3… debería ir al lado izquierdo sobre el tablero de los
+   tiempos, como lo hacen normalmente las carreras de Fórmula 1» y «la repetición debería ir en la esquina arriba, debajo de los
+   logos». La vuelta pasa a la cabeza de la torre (sobre «LAS 500 MILLAS»); la repetición, arriba a la derecha bajo los logos, y
+   el letrero «ON BOARD» baja cuando hay repetición para no taparse */
+#cr .cr-tv .cr-tvt .cr-tvv { display: none; }
+#cr.gp-tvfull .cr-tv .cr-tvt .cr-tvv { display: block; width: max-content; margin-bottom: .5em; font-size: 5.6em; }
+#cr.gp-tvfull .cr-tv .cr-tvt .cr-tvv:empty { display: none; }
+#cr.gp-tvfull .cr-tv .cr-repe { top: 13vh; }
+#cr.gp-tvfull.gp-repe-on .cr-tv .cr-tvr .cr-tvob { margin-top: calc(16.875vw + 6.5vh); }
