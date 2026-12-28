@@ -6,9 +6,9 @@ body{width:1080px;position:relative;overflow:hidden;font-family:'JetBrains Mono'
 #foto{position:absolute;left:0;width:1080px}
 .fade{position:absolute;left:0;right:0}
 .top{position:absolute;left:60px;right:60px;display:flex;align-items:center;gap:22px}
-.top h2{margin:0;font-family:'Big Shoulders Display';font-weight:800;font-size:58px;line-height:1;color:#f3ece0;text-transform:uppercase;white-space:nowrap}
+.top h2{margin:0;font-family:'Big Shoulders Display';font-weight:800;font-size:50px;line-height:1;color:#f3ece0;text-transform:uppercase;white-space:nowrap}
 .top h2 b{color:#f4bf5a;font-weight:800}
-.top i{flex:1;height:2px;background:linear-gradient(90deg,#f4bf5a,rgba(244,191,90,.15))}
+.top i{flex:1;min-width:150px;height:2px;background:linear-gradient(90deg,#f4bf5a,rgba(244,191,90,.15))}
 .logo{position:absolute;right:52px}
 .sub{position:absolute;left:60px;right:60px;font-weight:700;text-shadow:0 2px 10px rgba(0,0,0,.95),0 0 24px rgba(0,0,0,.8);letter-spacing:.2em;text-transform:uppercase;color:#ff8cc6;white-space:nowrap}
 .nom{position:absolute;left:60px;width:960px}
@@ -43,8 +43,8 @@ body{width:1080px;position:relative;overflow:hidden;font-family:'JetBrains Mono'
 const q=new URLSearchParams(location.search),H=q.get('f')==='historia',HH=H?1920:1350;
 document.body.style.height=HH+'px';
 // medidas tomadas de los flyers v5 de Frida (post 1080x1350, historia 1080x1920)
-const M=H?{dt:150,lg:110,lw:250,foto:220,fy:+q.get('fyh')||0,fadeA:1150,fadeB:1560,sub:1230,nt:1275,nf:300,tt:1545,lu:1735,kb:1790}
-         :{dt:62,lg:22,lw:220,foto:120,fy:+q.get('fyp')||0,fadeA:610,fadeB:960,sub:665,nt:705,nf:300,tt:1030,lu:1185,kb:1240};
+const M=H?{dt:150,lg:110,lw:250,foto:220,fy:+q.get('fyh')||0,fadeA:1180,fadeB:1540,sub:1306,nt:1370,nf:300,tt:1545,lu:1735,kb:1790}
+         :{dt:62,lg:22,lw:220,foto:120,fy:+q.get('fyp')||0,fadeA:660,fadeB:1010,sub:788,nt:850,nf:300,tt:1030,lu:1185,kb:1240};
 const f=document.getElementById('foto');f.src=q.get('foto');
 f.style.top=(M.foto-M.fy)+'px';
 const fa=document.getElementById('fa');fa.style.top='0px';fa.style.height=(M.foto+140)+'px';
@@ -53,7 +53,7 @@ const fb=document.getElementById('fb');fb.style.top=M.fadeA+'px';fb.style.height
 fb.style.background='linear-gradient(180deg,rgba(11,10,16,0) 0,rgba(11,10,16,.92) '+(M.fadeB-M.fadeA)+'px,#0b0a10 '+(M.fadeB-M.fadeA+60)+'px)';
 document.getElementById('top').style.top=M.dt+'px';document.getElementById('top').style.right=(M.lw+90)+'px';
 const lg=document.getElementById('logo');lg.style.top=M.lg+'px';lg.style.width=M.lw+'px';
-const s=document.getElementById('sub');s.style.top=M.sub+'px';s.style.fontSize='30px';
+const s=document.getElementById('sub');s.style.top=M.sub+'px';s.style.fontSize='46px';s.style.letterSpacing='.12em';
 document.getElementById('nom').style.top=M.nt+'px';document.getElementById('tab').style.top=M.tt+'px';
 document.getElementById('lugar').style.top=M.lu+'px';document.getElementById('krb').style.top=M.kb+'px';
 Promise.all([document.fonts.ready,new Promise(r=>{if(f.complete)r();else f.onload=r})]).then(()=>{

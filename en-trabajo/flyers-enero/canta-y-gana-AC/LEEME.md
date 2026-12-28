@@ -8,4 +8,9 @@ Pedido de Cote (28 dic, por Duet): «Estoy entre la uno y la 3. ¿Me puedes hace
 - Formato de los flyers v5 de Frida (aprobados el 22 dic): fecha arriba con raya dorada, logo de Frida, título grande, tabla de horarios, «Qinto · Cenco Costanera» (JetBrains Mono 30 px negrita, «Cenco Costanera» en #ff8cc6) y logo KRB.
 - Información, tal como la dijo Cote: Canta y Gana, La Lotería del Despecho, sábados desde enero 2027; 19:30 Previa, 20:00 Juegos y despecho, 22:00 Karaoke interactivo, 00:00 Cierre.
 - Las imágenes son las mismas de las propuestas (creadas con IA); no se gastó Nano Banana en estos flyers.
-- Fuente: `fuente/flyer.html` y `fuente/render.js` (necesitan `frida-logo.png`, `krb.png` y las fotos a.png y c.png en la misma carpeta).
+- Fuente: en `fuente/` están `flyer.html`, `render.js`, `frida-logo.png`, `krb.png`, `a.jpg` (propuesta A, con la firma falsa del neón borrada) y `c.jpg`. Para armar: `node render.js '[{"id":"A","foto":"a.jpg","fyp":"280","fyh":"60"},{"id":"C","foto":"c.jpg","fyp":"120"}]'`, que saca PNG; los JPG se guardan con calidad 92.
+
+Para que decida Cote (no está en estos flyers):
+1. `cartelera-2027.js` (22 dic) dice para los sábados de Frida: Música 19:00 · Previa en vivo 19:30 · Juegos y despecho 20:00 · Karaoke interactivo 22:00, sin cierre. Hoy Cote dijo: 19:30 previa, 20:00 juegos y despecho, 22:00 karaoke interactivo, 00:00 cierre. Si vale lo de hoy, hay que cambiarlo en toda la cadena.
+2. Los sábados de Frida siguen en pausa en `cartelera-2027.js`; elegir A o C no la levanta.
+3. Las bandas de la reina tienen letras inventadas por la IA; si se elige una, se limpian antes de publicar.
